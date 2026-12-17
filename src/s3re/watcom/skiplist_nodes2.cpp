@@ -68,7 +68,7 @@
 namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h); the lobby message
 // block's members (framework/framework_small.cpp, net/protocol_messages.cpp).
-s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_Construct(s3re::game::framework::CLMMessageBlock* self, void* edx, std::uint32_t key,
+s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_Construct(s3re::game::framework::CLMMessageBlock* self, void* edx, s3re::game::lobby::SocketAddress* key,
                                                          std::uint32_t messageId);
 }  // namespace s3re::game
 

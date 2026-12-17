@@ -267,7 +267,7 @@ VectorBase* __fastcall StringVector_CopyConstruct(VectorBase* self, void* /*edx*
 
 // Purpose: Copies the contents of a vector of strings into another one's
 // base (the derived classes' copy constructors and assignments call it).
-void __fastcall StringVector_BaseCopy(VectorBase* self, void* /*edx*/, const VectorBase* from) {
+void __fastcall StringVector_BaseCopy(VectorBase* self, void* /*edx*/, const s3re::watcom::VectorBase* from) {
     self->unk04 = from->unk04;
     self->filled = from->filled;
     self->capacity = from->capacity;

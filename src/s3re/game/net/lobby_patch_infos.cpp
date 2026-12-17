@@ -82,10 +82,10 @@ std::uint32_t __fastcall LobbyClient_CLobbyClientError_Construct(
     std::uint32_t mostDerived);  // game/net/lobby_player_records.cpp
 ::s3re::msvc6::String* __fastcall Lobby_CSocketAddress_GetText(
     lobby::SocketAddress* self, void*, ::s3re::msvc6::String* result, std::uint32_t withPort);  // game/net/lobby_address_text.cpp
-void* __fastcall Lobby_CLMCheckFileVersion_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b,
+s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMCheckFileVersion_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b,
                                                      std::uint32_t c);  // game/net/lobby_messages.cpp
 std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
-    lobby_protocol::LobbyProtocol* self, void*, std::uint32_t key, void* message,
+    lobby_protocol::LobbyProtocol* self, void*, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message,
     std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
 std::uint32_t __fastcall GetMemberDword18(void* self, void*);  // game/framework/win32_exception_copies.cpp
 std::uint32_t __fastcall Win32_CCriticalSection_Leave(framework::CCriticalSection* self, void*);  // game/framework/win32_locks.cpp
@@ -234,15 +234,15 @@ void SendRequests(Cleanups& c, LobbySession* session, const std::uint32_t* args)
         c.Pop();
         line.Tidy(1);
         EraseAndFree(c, &host);
-        const std::uint32_t sender = reinterpret_cast<lobby::CUDPSession*>(session)->AddSender(
-            AddressAt(session, i));
-        session->connection->OpenPlayer(sender);
-        std::uint8_t request[0x20] = {};
-        const std::uint32_t made = reinterpret_cast<std::uint32_t>(S3RE_CALL(kRequestConstruct, Lobby_CLMCheckFileVersion_Construct)(reinterpret_cast<framework::CLMGeneric*>(request), nullptr, static_cast<std::uint32_t>(args[0]), static_cast<std::uint32_t>(args[1]), static_cast<std::uint32_t>(args[2])));
-        c.Push(kMessageUnwind, request);
-        session->connection->SendMessage(static_cast<std::uint32_t>(sender), reinterpret_cast<void*>(made), 0);
+        lobby::SocketAddress* const server = session->AddSender(AddressAt(session, i));
+        session->connection->OpenPlayer(server);
+        framework::CLMGeneric request{};
+        framework::CLMGeneric* const made = S3RE_CALL(kRequestConstruct, Lobby_CLMCheckFileVersion_Construct)(
+            &request, nullptr, args[0], args[1], args[2]);
+        c.Push(kMessageUnwind, &request);
+        session->connection->SendMessage(server, made, 0);
         c.Pop();
-        reinterpret_cast<framework::CLMGeneric*>(request)->Destroy();
+        request.Destroy();
     }
 }
 

@@ -92,10 +92,10 @@ namespace s3re::game {
 
 using lobby::LobbySession;
 
-using ConnectionClosedFn = std::uint32_t(__fastcall*)(s3re::game::lobby::MessageHandler* self, void* edx, std::uint32_t address,
-                                                      std::uint32_t byLocal, std::uint32_t reason);
+using ConnectionClosedFn = std::uint32_t(__fastcall*)(lobby::MessageHandler* self, void* edx, lobby::SocketAddress* address,
+                                                        std::uint32_t byLocal, std::uint32_t reason);
 
-void __fastcall LobbyClient_CLobbySession_OnConnectionClosed(s3re::game::lobby::MessageHandler* self, void* edx, std::uint32_t address,
+void __fastcall LobbyClient_CLobbySession_OnConnectionClosed(s3re::game::lobby::MessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* address,
                                                                       std::uint32_t byLocal, std::uint32_t reason);
 
 namespace {
@@ -225,7 +225,7 @@ void ServerClosed(Frame& f, LobbySession* session, std::uint32_t byLocal, std::u
         AppendInline(f, list, static_cast<std::uint32_t>(message), kLinkServer);
     }
     session->connectionLost = 1;
-    session->connectionArg = 0;
+    session->server = 0;
 }
 
 // The private chats' element `index` and the ones after it moved down one,
@@ -250,7 +250,7 @@ void RemoveChat(Frame& f, LobbySession* session) {
     --chats->filled;
 }
 
-void ChatClosed(Frame& f, LobbySession* session, std::uint32_t address, std::uint32_t byLocal,
+void ChatClosed(Frame& f, LobbySession* session, lobby::SocketAddress* address, std::uint32_t byLocal,
                 std::uint32_t reason) {
     const lobby::Player* const partner = session->GetPrivateChatPartner(&f.partner, address);
     f.stage = kPartner;
@@ -264,7 +264,7 @@ void ChatClosed(Frame& f, LobbySession* session, std::uint32_t address, std::uin
         f.chat.ConstructWithId(
             reinterpret_cast<lobby::Player*>(f.player)->GetId());
         f.stage = kCloseLocalChat;
-        session->ClosePrivateChat(Address(&f.chat));
+        session->ClosePrivateChat(&f.chat);
         f.stage = kPlayer;
         f.chat.Destroy();
         return;
@@ -310,13 +310,13 @@ void Unwind(Frame& f) {
     }
 }
 
-void Body(Frame& f, LobbySession* session, std::uint32_t address, std::uint32_t byLocal,
+void Body(Frame& f, LobbySession* session, lobby::SocketAddress* address, std::uint32_t byLocal,
           std::uint32_t reason) {
     __try {
         reinterpret_cast<lobby::Player*>(f.player)->Construct();
         f.stage = kPlayer;
         lobby::SocketAddress* const socket = msvc6::DynamicCast<lobby::SocketAddress>(
-            reinterpret_cast<const void*>(static_cast<std::uintptr_t>(address)), type_descriptor::kLobbyCAddress, type_descriptor::kLobbyCSocketAddress);
+            address, type_descriptor::kLobbyCAddress, type_descriptor::kLobbyCSocketAddress);
         const auto* const text = socket
                                   ->GetText(&f.text, 1);
         f.stage = kText;
@@ -327,7 +327,7 @@ void Body(Frame& f, LobbySession* session, std::uint32_t address, std::uint32_t 
         f.text.Erase(0, msvc6::detail::Npos());
         f.stage = kPlayer;
         f.text.Tidy(1);
-        if (address == session->connectionArg) {
+        if (address == session->server) {
             ServerClosed(f, session, byLocal, reason);
         } else {
             ChatClosed(f, session, address, byLocal, reason);
@@ -350,7 +350,7 @@ S3RE_HOOK(0x005cc840, LobbyClient_CLobbySession_OnConnectionClosed, decltype(&Lo
 // in the status messages, forget the server) or a private chat's (close the
 // chat or report its partner gone and drop it).
 void __fastcall LobbyClient_CLobbySession_OnConnectionClosed(s3re::game::lobby::MessageHandler* self, void* /*edx*/,
-                                                                      std::uint32_t address, std::uint32_t byLocal,
+                                                                      s3re::game::lobby::SocketAddress* address, std::uint32_t byLocal,
                                                                       std::uint32_t reason) {
     auto* const session =
         self->Session();
@@ -499,7 +499,8 @@ void Compare(test::Context& ctx, ConnectionClosedFn original, ConnectionClosedFn
         const std::uint32_t allocator =
             rng.Chance(1, 2) ? 0 : static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&TestAllocator));
         std::memcpy(&session->statusList.allocator, &allocator, 4);
-        const std::uint32_t address = rng.Chance(1, 2) ? session->connectionArg : rng.Next32();
+        s3re::game::lobby::SocketAddress* const address =
+            rng.Chance(1, 2) ? session->server : test::AnyPointer(rng.Next32());
         const std::uint32_t byLocal = rng.Chance(1, 2) ? (rng.Next32() & ~0xFFu) : rng.Next32();
         const std::uint32_t reason = rng.Chance(1, 3) ? 0 : (rng.Chance(1, 2) ? 1 : rng.Next32());
         test::scene::RunOptions options;
@@ -526,7 +527,7 @@ void Compare(test::Context& ctx, ConnectionClosedFn original, ConnectionClosedFn
 }
 
 // Wrong: the server's status code for reason 1 is 5 (as for the others).
-std::uint32_t __fastcall WrongConnectionClosed(s3re::game::lobby::MessageHandler* self, void* edx, std::uint32_t address, std::uint32_t byLocal,
+std::uint32_t __fastcall WrongConnectionClosed(s3re::game::lobby::MessageHandler* self, void* edx, lobby::SocketAddress* address, std::uint32_t byLocal,
                                                std::uint32_t reason) {
     LobbyClient_CLobbySession_OnConnectionClosed(self, edx, address, byLocal, reason == 1 ? 2 : reason);
     return 0;

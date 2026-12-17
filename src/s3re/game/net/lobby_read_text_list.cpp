@@ -48,7 +48,7 @@ namespace s3re::watcom {
 std::uint32_t __fastcall StringVector_InsertAt(::s3re::watcom::PtrVector* self, void*, std::int32_t index,
                                                const ::s3re::msvc6::String* value);  // watcom/string_vector.cpp
 void __fastcall StringVector_BaseCopy(::s3re::watcom::VectorBase* self, void*,
-                                      const ::s3re::watcom::VectorBase* from);  // watcom/string_vector.cpp
+                                      const s3re::watcom::VectorBase* from);  // watcom/string_vector.cpp
 std::uint32_t __fastcall StringVectorDestructor_40a280(::s3re::watcom::VectorBase* self,
                                                        void*);  // watcom/string_vector.cpp
 std::uint32_t __fastcall StringVectorDestructor_409d50(::s3re::watcom::VectorBase* self,

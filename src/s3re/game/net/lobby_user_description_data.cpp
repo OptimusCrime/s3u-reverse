@@ -106,7 +106,7 @@ void FailCheck(std::int32_t line) {
     }
 }
 
-std::uint32_t GetUserDescriptionData(framework::CLMGeneric* self, const Layout& layout) {
+const void* GetUserDescriptionData(framework::CLMGeneric* self, const Layout& layout) {
     String first{};
     String second{};
     String third{};
@@ -130,24 +130,22 @@ std::uint32_t GetUserDescriptionData(framework::CLMGeneric* self, const Layout& 
     if (reinterpret_cast<Fn0>(layout.size)(self, nullptr) == 0) {
         return 0;
     }
-    void* const data = self->GetData();
-    return static_cast<std::uint32_t>(
-        reinterpret_cast<std::uintptr_t>((reinterpret_cast<framework::CMemoryBlock*>(data))->CheckedAt(pos)));
+    return self->GetData()->CheckedAt(pos);
 }
 
 }  // namespace
 
-using GetterFn = std::uint32_t(__fastcall*)(void* self, void* edx);
+using GetterFn = const void*(__fastcall*)(framework::CLMGeneric* self, void* edx);
 
 // Purpose: The user description bytes of a lobby group update message
 // (after its three texts and fixed fields), or null without any.
-std::uint32_t __fastcall Lobby_CLMUpdateGroup_GetUserDescriptionData(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
+const void* __fastcall Lobby_CLMUpdateGroup_GetUserDescriptionData(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
     return GetUserDescriptionData(self, kUpdateGroup);
 }
 
 // Purpose: The same for lobby message 33 (another group/user description
 // message, probably).
-std::uint32_t __fastcall Lobby_CLMMessage33_GetUserDescriptionData(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
+const void* __fastcall Lobby_CLMMessage33_GetUserDescriptionData(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
     return GetUserDescriptionData(self, kMessage33);
 }
 
@@ -219,7 +217,8 @@ void Compare(test::Context& ctx, std::uint32_t fixedBytes, GetterFn original, Ge
             stubs.Install<1, kCheckedAt>([](CGameData*, std::uint32_t, const std::uint32_t*) { return g_plan.checked; });
             return test::scene::Run(
                 initial.data(), test::scene::RunOptions{},
-                [&] { return f(test::scene::ScenePtr(kMessage), nullptr); }, &stubs);
+                [&] { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
+                    f(reinterpret_cast<framework::CLMGeneric*>(test::scene::ScenePtr(kMessage)), nullptr))); }, &stubs);
         };
         const test::scene::Result a = run(original);
         const test::scene::Result b = run(ours);
@@ -230,10 +229,10 @@ void Compare(test::Context& ctx, std::uint32_t fixedBytes, GetterFn original, Ge
 }
 
 // Wrong: the fixed part is one byte longer.
-std::uint32_t __fastcall WrongGet(void* self, void* /*edx*/) {
+const void* __fastcall WrongGet(framework::CLMGeneric* self, void* /*edx*/) {
     Layout layout = kUpdateGroup;
     ++layout.fixedBytes;
-    return GetUserDescriptionData(reinterpret_cast<framework::CLMGeneric*>(self), layout);
+    return GetUserDescriptionData(self, layout);
 }
 
 void CompareBoth(test::Context& ctx, GetterFn updateGroup, int cases) {

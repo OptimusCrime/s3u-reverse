@@ -144,7 +144,7 @@ void __fastcall CLobbyManager_CreateChatGroup(CLobbyManager* self, void* /*edx*/
         msvc6::String_AssignSubstr(&title, nullptr, description, 0, g_stringNpos.get());
     }
     self->client->CreateGameGroup(&self->group258, name, &title, flags, password, kAllChars,
-                                  static_cast<Dword>(g_guidNull.address()), 0, 0, 0, 0, 0, 0, 0);
+                                  reinterpret_cast<const framework::Guid*>(&g_guidNull.get()), 0, 0, 0, 0, 0, 0, 0);
     msvc6::String empty;
     msvc6::String_FromChars(&empty, nullptr, texts::kEmpty.c_str(), kAllChars);
     lobby::Group group;
@@ -443,8 +443,9 @@ void HostGameSteps(HostFrame* frame, CLobbyManager* self, const Dword* args, vol
                                  reinterpret_cast<void*>(CallThis0(hostcallee::kGetData, frame->description)));
     self->client->CreateGameGroup(
         &frame->group, reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(args[1])), &frame->b,
-        kHostFlags, &frame->a, args[4], args[2], args[7], g_buildInfo.get()[0], g_buildInfo.get()[1],
-        static_cast<Dword>(g_versionNumber.get()), hostFlag, data, size);
+        kHostFlags, &frame->a, args[4], reinterpret_cast<const framework::Guid*>(args[2]), args[7],
+        g_buildInfo.get()[0], g_buildInfo.get()[1], static_cast<Dword>(g_versionNumber.get()), hostFlag,
+        reinterpret_cast<const void*>(data), size);
     EraseAndTidy(&frame->b);
     EraseAndTidy(&frame->a);
     // 0x454a68: the game list emptied, the group inserted at 0.

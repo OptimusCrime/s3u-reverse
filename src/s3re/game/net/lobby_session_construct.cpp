@@ -202,7 +202,7 @@ int SocketErrorFilter(const EXCEPTION_RECORD* record, void** caught) {
 // The inner try: true when the socket is open; else *caught is the error.
 bool TryOpen(LobbySession* self, std::uint32_t port, void** caught) {
     __try {
-        reinterpret_cast<lobby::CUDPSession*>(self)->Open(port);
+        self->Open(port);
         return true;
     } __except (SocketErrorFilter(GetExceptionInformation()->ExceptionRecord, caught)) {
         return false;
@@ -280,7 +280,7 @@ std::uint32_t __fastcall SessionConstructBody(std::uint32_t self, std::uint8_t* 
         session->lock = nullptr;
         session->helperThread = nullptr;
         session->connection = nullptr;
-        session->connectionArg = 0;
+        session->server = 0;
         session->ownPlayer = 0;
         ConstructMember(c, session->indexServerAddresses, kAddresses60);
         session->connectionLost = 0;
@@ -321,7 +321,7 @@ std::uint32_t __fastcall SessionConstructBody(std::uint32_t self, std::uint8_t* 
         OpenSocket(session);
         const std::uint32_t handler = session != nullptr ? Address(&session->handler) : 0;
         session->connection = static_cast<lobby_protocol::LobbyProtocol*>(
-            Pointer(NewObject(c, kProtocolBytes, kProtocolConstruct, handler, Address(session->unk04), kProtocolArg)));
+            Pointer(NewObject(c, kProtocolBytes, kProtocolConstruct, handler, Address(&session->local), kProtocolArg)));
         if (session->connection == nullptr) {
             ThrowOutOfMemory(texts::kLpProtocol.c_str(), kProtocolLine);
         }

@@ -62,8 +62,8 @@
 // The functions called here.
 namespace s3re::game {
 void __cdecl NoOp();  // 0x59f200
-std::uint32_t __fastcall Lobby_CLMRemovePlayerFromGroup_GetDword4(void* self, void*);  // 0x5e7b60
-std::uint32_t __fastcall Lobby_CLMRemovePlayerFromGroup_GetDword8(void* self, void*);  // 0x5e7db0
+std::uint32_t __fastcall Lobby_CLMRemovePlayerFromGroup_GetDword4(s3re::game::framework::CLMGeneric* self, void*);  // 0x5e7b60
+std::uint32_t __fastcall Lobby_CLMRemovePlayerFromGroup_GetDword8(s3re::game::framework::CLMGeneric* self, void*);  // 0x5e7db0
 }  // namespace s3re::game
 
 namespace s3re::watcom {
@@ -182,12 +182,12 @@ std::uint32_t DropOwnGroup(LobbySession* session, std::uint32_t index) {
     return j;
 }
 
-void HandleRemovePlayer(s3re::game::lobby::MessageHandler* self, std::uint32_t sender, s3re::game::framework::CLMGeneric* message, const Options& options) {
+void HandleRemovePlayer(s3re::game::lobby::MessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message, const Options& options) {
     LobbySession* const session = self->Session();
     Cleanups c;
     lobby::Player player{};
     Guarded(c, [&] {
-        if (sender != session->connectionArg) {
+        if (sender != session->server) {
             AssertFromServer(kTidyTemps, kFromServerLine);
         }
         const std::uint32_t index = FindGroup(c, session, message, kReadGroupId);
@@ -211,10 +211,10 @@ void HandleRemovePlayer(s3re::game::lobby::MessageHandler* self, std::uint32_t s
 
 }  // namespace
 
-using HandlerFn = std::uint32_t(__fastcall*)(s3re::game::lobby::MessageHandler* self, void* edx, std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
+using HandlerFn = std::uint32_t(__fastcall*)(s3re::game::lobby::MessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);
 
 void __fastcall LobbyClient_CLobbySession_OnRemovePlayerFromGroup(s3re::game::lobby::MessageHandler* self, void* edx,
-                                                                           std::uint32_t sender,
+                                                                           s3re::game::lobby::SocketAddress* sender,
                                                                            s3re::game::framework::CLMGeneric* message);
 
 S3RE_HOOK(0x005d6af0, LobbyClient_CLobbySession_OnRemovePlayerFromGroup, decltype(&LobbyClient_CLobbySession_OnRemovePlayerFromGroup),
@@ -226,7 +226,7 @@ S3RE_HOOK(0x005d6af0, LobbyClient_CLobbySession_OnRemovePlayerFromGroup, decltyp
 // the group are closed, and when the player is us, the group and all its
 // private chats are dropped.
 void __fastcall LobbyClient_CLobbySession_OnRemovePlayerFromGroup(s3re::game::lobby::MessageHandler* self, void* /*edx*/,
-                                                                           std::uint32_t sender,
+                                                                           s3re::game::lobby::SocketAddress* sender,
                                                                            s3re::game::framework::CLMGeneric* message) {
     HandleRemovePlayer(self, sender, message, Options{});
 }
@@ -343,7 +343,8 @@ void Compare(test::Context& ctx, HandlerFn original, HandlerFn ours, int cases) 
         }
         session->ownPlayer = reinterpret_cast<lobby::Player*>(test::scene::SceneAt(kOwnPlayerAt));
         put(kOwnPlayerAt + 4, rng.Below(3));
-        const std::uint32_t sender = rng.Chance(7, 8) ? session->connectionArg : rng.Next32();
+        s3re::game::lobby::SocketAddress* const sender =
+            rng.Chance(7, 8) ? session->server : test::AnyPointer(rng.Next32());
         test::scene::RunOptions options;
         options.seed = rng.Next32();
         const std::uint32_t throwAt = rng.Chance(1, 3) ? 1 + rng.Below(40) : 0;
@@ -367,7 +368,7 @@ void Compare(test::Context& ctx, HandlerFn original, HandlerFn ours, int cases) 
 }
 
 // Wrong: the DebugLog's two ids in the other order.
-std::uint32_t __fastcall WrongRemovePlayer(s3re::game::lobby::MessageHandler* self, void* /*edx*/, std::uint32_t sender, s3re::game::framework::CLMGeneric* message) {
+std::uint32_t __fastcall WrongRemovePlayer(s3re::game::lobby::MessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message) {
     Options options;
     options.swapLogArguments = true;
     HandleRemovePlayer(self, sender, message, options);

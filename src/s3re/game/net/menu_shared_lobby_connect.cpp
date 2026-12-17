@@ -47,7 +47,7 @@ namespace s3re::watcom {
 std::uint32_t __fastcall StringVector_Resize(::s3re::watcom::PtrVector* self, void*,
                                              std::uint32_t n);  // watcom/string_vector.cpp
 void __fastcall StringVector_BaseCopy(::s3re::watcom::VectorBase* self, void*,
-                                      const ::s3re::watcom::VectorBase* from);  // watcom/string_vector.cpp
+                                      const s3re::watcom::VectorBase* from);  // watcom/string_vector.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
 void NoOp();                                                                     // game/ai/ai_constant_slots.cpp

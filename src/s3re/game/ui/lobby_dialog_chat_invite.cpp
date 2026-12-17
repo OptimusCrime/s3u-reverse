@@ -82,13 +82,13 @@ void NoOp();
 std::uint32_t __fastcall Lobby_ZeroThreeDwords_5dc810(void* self, void*);
 // framework/win32_locks.cpp
 // net/lobby_client.cpp
-std::uint32_t __fastcall LobbyClient_CLobbyClient_AnswerPrivateChat(lobby::LobbyClient* self, void*, std::uint32_t a0,
+std::uint32_t __fastcall LobbyClient_CLobbyClient_AnswerPrivateChat(lobby::LobbyClient* self, void*, const s3re::game::lobby::PrivateChat* a0,
                                                                     std::uint32_t a1);
 // net/lobby_client_objects.cpp
 // net/lobby_player_records.cpp
 msvc6::String* __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void*, msvc6::String* result);
 // net/lobby_private_chat.cpp
-std::uint32_t __fastcall LobbyClient_CPrivateChat_ConstructWithId(s3re::game::lobby::PrivateChat* self, void*, std::uint32_t id);
+s3re::game::lobby::PrivateChat* __fastcall LobbyClient_CPrivateChat_ConstructWithId(s3re::game::lobby::PrivateChat* self, void*, std::uint32_t id);
 // net/menu_shared_data.cpp
 // ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, const msvc6::String* a, std::uint32_t c);
@@ -194,7 +194,7 @@ void Answer(CLobbyDialog* self, std::uint32_t id, bool yes) {
         lobby::PrivateChat chat;
         chat.ConstructWithId(id);
         __try {
-            self->shared->lobby_client->AnswerPrivateChat(Address(&chat), yes ? 1u : 0u);
+            self->shared->lobby_client->AnswerPrivateChat(&chat, yes ? 1u : 0u);
         } __finally {
             if (AbnormalTermination()) {
                 chat.Destroy();

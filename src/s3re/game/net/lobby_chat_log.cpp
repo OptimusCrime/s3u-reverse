@@ -91,7 +91,7 @@ void* __fastcall ostream_ApplyManipulator(
     void* self, void*, void(__cdecl* manipulator)(void* stream));  // game/framework/console_thread_small.cpp
 std::uint32_t __fastcall Lobby_GetVirtualBaseMember4_5c9e10(void* self,
                                                             void*);  // game/net/lobby_client_records.cpp
-void* __fastcall Lobby_CGroupEntry_Construct(void* self, void*);     // game/net/lobby_socket_address.cpp
+s3re::game::lobby::GroupRecord* __fastcall Lobby_CGroupEntry_Construct(s3re::game::lobby::GroupRecord* self, void*);     // game/net/lobby_socket_address.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);       // game/framework/folded_getters.cpp
 msvc6::String* __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void*,
                                                      msvc6::String* result);  // game/net/lobby_player_records.cpp

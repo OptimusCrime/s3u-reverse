@@ -56,8 +56,8 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 // The functions called here.
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_CLMMessage14_GetDword4(void* self, void*);  // 0x5e8000
-s3re::msvc6::String* __fastcall Lobby_CLMMessage36_GetText(void* self, void*, s3re::msvc6::String* result);  // 0x5e8250
+std::uint32_t __fastcall Lobby_CLMMessage14_GetDword4(s3re::game::framework::CLMGeneric* self, void*);  // 0x5e8000
+s3re::msvc6::String* __fastcall Lobby_CLMMessage36_GetText(s3re::game::framework::CLMGeneric* self, void*, s3re::msvc6::String* result);  // 0x5e8250
 }  // namespace s3re::game
 namespace s3re::msvc6 {
 struct String;
@@ -139,7 +139,7 @@ void LogClanLogon(Cleanups& c, s3re::game::framework::CLMGeneric* message) {
     EraseAndFree(c, &text);
 }
 
-void HandleOwnPlayer(s3re::game::lobby::MessageHandler* self, std::uint32_t sender, s3re::game::framework::CLMGeneric* message, const OwnPlayerHandler& h) {
+void HandleOwnPlayer(s3re::game::lobby::MessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message, const OwnPlayerHandler& h) {
     LobbySession* const session = self->Session();
     Cleanups c;
     volatile std::uint32_t flags = 0;
@@ -147,7 +147,7 @@ void HandleOwnPlayer(s3re::game::lobby::MessageHandler* self, std::uint32_t send
     String second{};
     AddressByValue address{};
     Guarded(c, [&] {
-        if (sender != session->connectionArg) {
+        if (sender != session->server) {
             AssertFromServer(kTidyTemps, h.fromServerLine);
         }
         if (session->ownPlayer != 0) {
@@ -221,11 +221,11 @@ void HandleOwnPlayer(s3re::game::lobby::MessageHandler* self, std::uint32_t send
 
 }  // namespace
 
-using HandlerFn = std::uint32_t(__fastcall*)(s3re::game::lobby::MessageHandler* self, void* edx, std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
+using HandlerFn = std::uint32_t(__fastcall*)(s3re::game::lobby::MessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);
 
-void __fastcall LobbyClient_CLobbySession_OnMessage14(s3re::game::lobby::MessageHandler* self, void* edx, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_OnMessage14(s3re::game::lobby::MessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
                                                                s3re::game::framework::CLMGeneric* message);
-void __fastcall LobbyClient_CLobbySession_OnClanLogon(s3re::game::lobby::MessageHandler* self, void* edx, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_OnClanLogon(s3re::game::lobby::MessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
                                                                s3re::game::framework::CLMGeneric* message);
 
 S3RE_HOOK(0x005d7300, LobbyClient_CLobbySession_OnMessage14, decltype(&LobbyClient_CLobbySession_OnMessage14), Original_LobbyClient_CLobbySession_OnMessage14,
@@ -235,14 +235,14 @@ S3RE_HOOK(0x005d7830, LobbyClient_CLobbySession_OnClanLogon, decltype(&LobbyClie
 
 // Purpose: probably the lobby server's logon answer with the own player's
 // id: the session creates its own player record.
-void __fastcall LobbyClient_CLobbySession_OnMessage14(s3re::game::lobby::MessageHandler* self, void* /*edx*/, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_OnMessage14(s3re::game::lobby::MessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender,
                                                                s3re::game::framework::CLMGeneric* message) {
     HandleOwnPlayer(self, sender, message, kMessage14);
 }
 
 // Purpose: the clan server's logon answer: logged, and the session creates
 // its own player record with the id and name from the message.
-void __fastcall LobbyClient_CLobbySession_OnClanLogon(s3re::game::lobby::MessageHandler* self, void* /*edx*/, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_OnClanLogon(s3re::game::lobby::MessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender,
                                                                s3re::game::framework::CLMGeneric* message) {
     HandleOwnPlayer(self, sender, message, kClanLogon);
 }
@@ -315,7 +315,8 @@ void Compare(test::Context& ctx, HandlerFn original, HandlerFn ours, int cases) 
         if (rng.Chance(7, 8)) {
             session->ownPlayer = 0;
         }
-        const std::uint32_t sender = rng.Chance(7, 8) ? session->connectionArg : rng.Next32();
+        s3re::game::lobby::SocketAddress* const sender =
+            rng.Chance(7, 8) ? session->server : test::AnyPointer(rng.Next32());
         const bool returnNull = rng.Chance(1, 8);
         test::scene::RunOptions options;
         options.seed = rng.Next32();

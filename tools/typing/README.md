@@ -20,6 +20,7 @@ change should leave the machine code alone (`docs/standalone_plan.md`,
 | `typecall.py`, `adddecl.py` | calls through a hand-written function type or a `Call0` helper -> `S3RE_CALL` with the real signature; `adddecl.py` adds missing declarations |
 | `tomethod.py` | `S3RE_CALL(k, F)(object, nullptr, args)` -> `object->Method(args)` where the generated class methods have F |
 | `bufobj.py` | a byte array used as one class of exactly its size -> an object of that class (`--why` lists the others) |
+| `retype.py SPEC` | changes parameter and result types in every declaration of a function at once (`Function  3=type  ret=type`; self is 0, EDX 1) |
 | `wraptests.py` | puts code only tests use under `#if S3RE_WITH_TESTS` |
 
 Fields whose class is known from elsewhere go into `build/typing/hints.txt`

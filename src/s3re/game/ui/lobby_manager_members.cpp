@@ -140,8 +140,8 @@ s3re::watcom::VectorBase* __fastcall VectorConstructor_414510(s3re::watcom::Vect
 void __fastcall WCSkipNonTempBase_Destroy(std::uint32_t* self, void*);  // 0x423a10
 s3re::watcom::VectorBase* __fastcall BareVectorConstructor_428c10(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity);  // 0x428c10
 std::uint32_t __fastcall ElementVectorDestructor_44c580(s3re::watcom::VectorBase* self, void*);  // 0x44c580
-std::uint32_t __fastcall LobbyStringVector_Assign_44cf10(s3re::watcom::VectorBase* self, void*, s3re::watcom::VectorBase* from);  // 0x44cf10
-std::uint32_t __fastcall LobbyGroupVector_CopyPart(s3re::watcom::VectorBase* self, void*, s3re::watcom::VectorBase* from);  // 0x44e5b0
+std::uint32_t __fastcall LobbyStringVector_Assign_44cf10(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* from);  // 0x44cf10
+std::uint32_t __fastcall LobbyGroupVector_CopyPart(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* from);  // 0x44e5b0
 s3re::watcom::VectorBase* __fastcall VectorConstructor_458500(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);  // 0x458500
 s3re::watcom::VectorBase* __fastcall BareVectorConstructor_4586f0(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity);  // 0x4586f0
 std::uint32_t __fastcall ElementVectorDestructor_458980(s3re::watcom::VectorBase* self, void*);  // 0x458980
@@ -454,7 +454,7 @@ lobby::ChatMessageVector* __fastcall CLobbyManager_TakeChatMessages(CLobbyManage
 
 // Purpose: Sends the game's status (players, map...) to the lobby server
 // for the game group.
-void __fastcall CLobbyManager_SendGameStatus(CLobbyManager* self, void*, const msvc6::String* a, std::uint32_t b,
+void __fastcall CLobbyManager_SendGameStatus(CLobbyManager* self, void*, const msvc6::String* a, s3re::watcom::VectorBase* b,
                                                       std::uint32_t c, std::uint32_t d, std::uint32_t e) {
     self->client->SendGameStatus(&self->game_group, a, b, c, d, e);
 }
@@ -1206,11 +1206,11 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         "SendGameStatus", ManagerSetup,
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t a = Arg(r), b = Arg(r), c = Arg(r), d = Arg(r);
-            return Original_CLobbyManager_SendGameStatus(reinterpret_cast<CLobbyManager*>(base + kThis), nullptr, reinterpret_cast<const msvc6::String*>(a), b, c, d, Arg(r));
+            return Original_CLobbyManager_SendGameStatus(reinterpret_cast<CLobbyManager*>(base + kThis), nullptr, reinterpret_cast<const msvc6::String*>(a), test::AnyPointer(b), c, d, Arg(r));
         },
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t a = Arg(r), b = Arg(r), c = Arg(r), d = Arg(r);
-            return CLobbyManager_SendGameStatus(reinterpret_cast<CLobbyManager*>(base + kThis), nullptr, reinterpret_cast<const msvc6::String*>(a), b, c, d, Arg(r));
+            return CLobbyManager_SendGameStatus(reinterpret_cast<CLobbyManager*>(base + kThis), nullptr, reinterpret_cast<const msvc6::String*>(a), test::AnyPointer(b), c, d, Arg(r));
         });
     get0("CanToggleGameFlag", ManagerSetup, reinterpret_cast<Fn0>(Original_CLobbyManager_CanToggleGameFlag),
          reinterpret_cast<Fn0>(&CLobbyManager_CanToggleGameFlag));

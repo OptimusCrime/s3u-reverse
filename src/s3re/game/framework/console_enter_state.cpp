@@ -101,7 +101,7 @@ namespace s3re::watcom {
 std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void* /*edx*/,
                                              std::uint32_t n);  // ../watcom/string_vector.cpp
 void __fastcall StringVector_BaseCopy(VectorBase* self, void* /*edx*/,
-                                      const VectorBase* from);  // ../watcom/string_vector.cpp
+                                      const s3re::watcom::VectorBase* from);  // ../watcom/string_vector.cpp
 VectorBase* __fastcall StringVector_CopyConstruct(VectorBase* self, void* /*edx*/,
                                                   const VectorBase* from);        // ../watcom/string_vector.cpp
 std::uint32_t __fastcall StringVectorDestructor_409d50(VectorBase* self, void*);  // ../watcom/string_vector.cpp

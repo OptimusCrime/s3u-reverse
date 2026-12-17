@@ -372,10 +372,9 @@ void DumpGroup(const char* indent, const game::lobby::Group& g, bool deep) {
              // without a record (flag 0x400) its dwords are what the heap held
              (g.flags & kGroupHasRecord) != 0 ? Dwords(record, 5).c_str() : "-", Dwords(&g.player_count, 3).c_str(),
              Dwords(g.server_numbers, 6).c_str());
-    const auto* block = reinterpret_cast<const std::uint32_t*>(g.blockF0);  // Lobby::CMemoryBlock {vtable, data, reserved, used}
-    if (block[1] != 0 && block[3] != 0 && block[3] < kMaxDataDump) {
+    if (g.user_data.data != nullptr && g.user_data.used != 0 && g.user_data.used < kMaxDataDump) {
         S3RE_LOG("lobby-dump: %s  data=%s", indent,
-                 Hex(reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(block[1])), block[3]).c_str());
+                 Hex(g.user_data.data, g.user_data.used).c_str());
     }
     if (!deep) {
         return;

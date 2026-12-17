@@ -39,10 +39,18 @@ namespace s3re::msvc6 {
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
+// game/net/lobby_messages.cpp
+s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMUpdateGroup_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b, const msvc6::String* text1, const msvc6::String* text2, const msvc6::String* text3, std::uint32_t c, std::uint32_t d, const lobby::GroupRecord* group, const void* data, std::uint32_t size);
+s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMRemoveGroupFromGroup_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b);
+s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMGameStatus_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, const msvc6::String* text, watcom::VectorBase* players, std::uint32_t b, std::uint32_t c, std::uint32_t d);
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // game/framework/folded_getters.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
+// game/net/lobby_messages.cpp
+s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMUpdateGroup_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b, const msvc6::String* text1, const msvc6::String* text2, const msvc6::String* text3, std::uint32_t c, std::uint32_t d, const lobby::GroupRecord* group, const void* data, std::uint32_t size);
+s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMRemoveGroupFromGroup_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b);
+s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMGameStatus_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, const msvc6::String* text, watcom::VectorBase* players, std::uint32_t b, std::uint32_t c, std::uint32_t d);
 
 using lobby::LobbySession;
 
@@ -53,14 +61,14 @@ using Send10Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t
                                             std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6,
                                             std::uint32_t a7, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10);
 
-void __fastcall LobbyClient_CLobbySession_UpdateGroup(lobby::LobbySession* self, void* edx, std::uint32_t group,
-                                                              std::uint32_t a2, std::uint32_t a3, std::uint32_t a4,
-                                                              std::uint32_t a5, std::uint32_t a6, std::uint32_t a7,
-                                                              std::uint32_t a8, std::uint32_t a9, std::uint32_t a10);
-void __fastcall LobbyClient_CLobbySession_RemoveGroup(lobby::LobbySession* self, void* edx, std::uint32_t group,
-                                                              std::uint32_t parent);
-void __fastcall LobbyClient_CLobbySession_SendGameStatus(lobby::LobbySession* self, void* edx, std::uint32_t group,
-                                                                 const msvc6::String* a2, std::uint32_t a3,
+void __fastcall LobbyClient_CLobbySession_UpdateGroup(lobby::LobbySession* self, void* edx, const s3re::game::lobby::Group* group,
+                                                              std::uint32_t a2, const s3re::msvc6::String* a3, const s3re::msvc6::String* a4,
+                                                              const s3re::msvc6::String* a5, std::uint32_t a6, std::uint32_t a7,
+                                                              const s3re::game::lobby::GroupRecord* a8, const void* a9, std::uint32_t a10);
+void __fastcall LobbyClient_CLobbySession_RemoveGroup(lobby::LobbySession* self, void* edx, const s3re::game::lobby::Group* group,
+                                                              const s3re::game::lobby::Group* parent);
+void __fastcall LobbyClient_CLobbySession_SendGameStatus(lobby::LobbySession* self, void* edx, const s3re::game::lobby::Group* group,
+                                                                 const msvc6::String* a2, s3re::watcom::VectorBase* a3,
                                                                  std::uint32_t a4, std::uint32_t a5,
                                                                  std::uint32_t a6);
 
@@ -76,38 +84,11 @@ S3RE_CODE_CONSTANT std::uintptr_t kUpdateGroupConstruct = S3RE_CODE(0x005ea320, 
 S3RE_CODE_CONSTANT std::uintptr_t kRemoveGroupConstruct = S3RE_CODE(0x005e4900, Lobby_CLMRemoveGroupFromGroup_Construct);  // Lobby::CLMRemoveGroupFromGroup (2)
 S3RE_CODE_CONSTANT std::uintptr_t kGameStatusConstruct = S3RE_CODE(0x005ec280, Lobby_CLMGameStatus_Construct);   // Lobby::CLMGameStatus (6)
 
-std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
-void* Pointer(std::uint32_t value) { return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value)); }
-
-std::uint32_t GetId(std::uint32_t object) {
-    return reinterpret_cast<framework::LobbyIdObject*>(object)->GetId();
-}
-
-// The message's constructor arguments (at most ten) and its constructor.
-struct MessageArgs {
-    std::uintptr_t construct;
-    int count;
-    std::uint32_t a[10];
-};
-
-std::uint32_t ConstructMessage(framework::CLMGeneric* message, const MessageArgs& m) {
-    switch (m.count) {
-    case 2:
-        return reinterpret_cast<Send2Fn>(m.construct)(message, nullptr, m.a[0], m.a[1]);
-    case 6:
-        return reinterpret_cast<Send6Fn>(m.construct)(message, nullptr, m.a[0], m.a[1], m.a[2], m.a[3], m.a[4],
-                                                      m.a[5]);
-    default:
-        return reinterpret_cast<Send10Fn>(m.construct)(message, nullptr, m.a[0], m.a[1], m.a[2], m.a[3], m.a[4],
-                                                       m.a[5], m.a[6], m.a[7], m.a[8], m.a[9]);
-    }
-}
-
 // The message handed to the connection; destroyed when that throws.
-void SendBuilt(LobbySession* session, framework::CLMGeneric* message, std::uint32_t built) {
+void SendBuilt(LobbySession* session, framework::CLMGeneric* message, framework::CLMGeneric* built) {
     __try {
         session->connection
-            ->SendMessage(session->connectionArg, Pointer(built), 0);
+            ->SendMessage(session->server, built, 0);
     } __finally {
         if (AbnormalTermination()) {
             message->Destroy();
@@ -116,17 +97,15 @@ void SendBuilt(LobbySession* session, framework::CLMGeneric* message, std::uint3
     message->Destroy();
 }
 
-// `build` fills the message's arguments (its id reads happen there, after
-// the connection test, as in the original).
+// `build` constructs the message (the groups' ids are read there, after the
+// connection test, as in the original).
 template <typename Build>
 void SendIfConnected(LobbySession* session, framework::CLock* lock, Build build) {
     __try {
         if (static_cast<std::uint8_t>(
                 session->IsConnectionLost()) == 0) {
             framework::CLMGeneric message;
-            const MessageArgs args = build();
-            const std::uint32_t built = ConstructMessage(&message, args);
-            SendBuilt(session, &message, built);
+            SendBuilt(session, &message, build(&message));
         }
     } __finally {
         if (AbnormalTermination()) {
@@ -136,8 +115,7 @@ void SendIfConnected(LobbySession* session, framework::CLock* lock, Build build)
 }
 
 template <typename Build>
-void SendLocked(void* self, Build build) {
-    LobbySession* const session = static_cast<LobbySession*>(self);
+void SendLocked(LobbySession* session, Build build) {
     framework::CLock lock{};  // Win32::CLock (one dword)
     lock.Lock(session->lock);
     SendIfConnected(session, &lock, build);
@@ -150,12 +128,13 @@ S3RE_HOOK(0x005caa90, LobbyClient_CLobbySession_UpdateGroup,decltype(&LobbyClien
           LobbyClient_CLobbySession_UpdateGroup);
 
 // Purpose: sends the lobby server a group's changed settings.
-void __fastcall LobbyClient_CLobbySession_UpdateGroup(lobby::LobbySession* self, void* /*edx*/, std::uint32_t group,
-                                                              std::uint32_t a2, std::uint32_t a3, std::uint32_t a4,
-                                                              std::uint32_t a5, std::uint32_t a6, std::uint32_t a7,
-                                                              std::uint32_t a8, std::uint32_t a9, std::uint32_t a10) {
-    SendLocked(self, [&] {
-        return MessageArgs{kUpdateGroupConstruct, 10, {GetId(group), a2, a3, a4, a5, a6, a7, a8, a9, a10}};
+void __fastcall LobbyClient_CLobbySession_UpdateGroup(lobby::LobbySession* self, void* /*edx*/, const s3re::game::lobby::Group* group,
+                                                              std::uint32_t a2, const s3re::msvc6::String* a3, const s3re::msvc6::String* a4,
+                                                              const s3re::msvc6::String* a5, std::uint32_t a6, std::uint32_t a7,
+                                                              const s3re::game::lobby::GroupRecord* a8, const void* a9, std::uint32_t a10) {
+    SendLocked(self, [&](framework::CLMGeneric* message) {
+        return S3RE_CALL(0x005ea320, Lobby_CLMUpdateGroup_Construct)(message, nullptr, group->GetId(), a2, a3, a4, a5,
+                                                                     a6, a7, a8, a9, a10);
     });
 }
 
@@ -163,11 +142,12 @@ S3RE_HOOK(0x005caf60, LobbyClient_CLobbySession_RemoveGroup,decltype(&LobbyClien
           LobbyClient_CLobbySession_RemoveGroup);
 
 // Purpose: asks the lobby server to remove a group from its parent group.
-void __fastcall LobbyClient_CLobbySession_RemoveGroup(lobby::LobbySession* self, void* /*edx*/, std::uint32_t group,
-                                                              std::uint32_t parent) {
-    SendLocked(self, [&] {
-        const std::uint32_t parentId = GetId(parent);
-        return MessageArgs{kRemoveGroupConstruct, 2, {GetId(group), parentId}};
+void __fastcall LobbyClient_CLobbySession_RemoveGroup(lobby::LobbySession* self, void* /*edx*/, const s3re::game::lobby::Group* group,
+                                                              const s3re::game::lobby::Group* parent) {
+    SendLocked(self, [&](framework::CLMGeneric* message) {
+        const std::uint32_t parentId = parent->GetId();
+        return S3RE_CALL(0x005e4900, Lobby_CLMRemoveGroupFromGroup_Construct)(message, nullptr, group->GetId(),
+                                                                              parentId);
     });
 }
 
@@ -175,12 +155,13 @@ S3RE_HOOK(0x005cb000, LobbyClient_CLobbySession_SendGameStatus,decltype(&LobbyCl
           Original_LobbyClient_CLobbySession_SendGameStatus, LobbyClient_CLobbySession_SendGameStatus);
 
 // Purpose: sends the lobby server the status of a game group.
-void __fastcall LobbyClient_CLobbySession_SendGameStatus(lobby::LobbySession* self, void* /*edx*/, std::uint32_t group,
-                                                                 const msvc6::String* a2, std::uint32_t a3,
+void __fastcall LobbyClient_CLobbySession_SendGameStatus(lobby::LobbySession* self, void* /*edx*/, const s3re::game::lobby::Group* group,
+                                                                 const msvc6::String* a2, s3re::watcom::VectorBase* a3,
                                                                  std::uint32_t a4, std::uint32_t a5,
                                                                  std::uint32_t a6) {
-    SendLocked(self, [&] {
-        return MessageArgs{kGameStatusConstruct, 6, {GetId(group), reinterpret_cast<std::uintptr_t>(a2), a3, a4, a5, a6}};
+    SendLocked(self, [&](framework::CLMGeneric* message) {
+        return S3RE_CALL(0x005ec280, Lobby_CLMGameStatus_Construct)(message, nullptr, group->GetId(), a2, a3, a4, a5,
+                                                                    a6);
     });
 }
 
@@ -198,6 +179,8 @@ void __fastcall LobbyClient_CLobbySession_SendGameStatus(lobby::LobbySession* se
 // calls in order, the world.
 
 namespace {
+
+std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 
 constexpr std::uint32_t kWorldBytes = 0x200;
 constexpr std::uint32_t kObjectAt = 0x40;
@@ -357,10 +340,12 @@ void Compare(test::Context& ctx, const Op* ops, int cases, int onlyOp = -1) {
 #define S3RE_OP(fn) {#fn, reinterpret_cast<void*>(Original_##fn), reinterpret_cast<void*>(&fn)}
 
 // Wrong: the ids read in the other order.
-std::uint32_t __fastcall WrongRemoveGroup(void* self, void* /*edx*/, std::uint32_t group, std::uint32_t parent) {
-    SendLocked(self, [&] {
-        const std::uint32_t groupId = GetId(group);
-        return MessageArgs{kRemoveGroupConstruct, 2, {groupId, GetId(parent)}};
+std::uint32_t __fastcall WrongRemoveGroup(lobby::LobbySession* self, void* /*edx*/, const lobby::Group* group,
+                                          const lobby::Group* parent) {
+    SendLocked(self, [&](framework::CLMGeneric* message) {
+        const std::uint32_t groupId = group->GetId();
+        return S3RE_CALL(0x005e4900, Lobby_CLMRemoveGroupFromGroup_Construct)(message, nullptr, groupId,
+                                                                              parent->GetId());
     });
     return 0;
 }

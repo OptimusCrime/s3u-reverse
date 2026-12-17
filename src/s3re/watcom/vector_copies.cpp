@@ -58,7 +58,7 @@ framework::CConnectionShortcut* __fastcall DirectX_CConnectionShortcut_CopyConst
 namespace s3re::watcom {
 
 // Our replacement called here (S3RE_CALL, game/call.h; lobby_pair_vectors.cpp).
-std::uint32_t __fastcall LobbyPairVector_CopyPart(VectorBase* self, void* edx, std::uint32_t from);
+std::uint32_t __fastcall LobbyPairVector_CopyPart(VectorBase* self, void* edx, const s3re::watcom::VectorBase* from);
 
 namespace {
 
@@ -162,7 +162,7 @@ std::uint32_t __fastcall ConnectionShortcutVector_BareResize(VectorBase* self, v
 // (GetServers 0x5e1710 returns one).
 std::uint32_t __fastcall ServerDataVector_Assign(VectorBase* self, void*, const VectorBase* from) {
     S3RE_CALL(kServerDataBaseCopy, LobbyPairVector_CopyPart)(
-        self, nullptr, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(from)));
+        self, nullptr, from);
     self->grow = from->grow;
     self->length = self->data != 0 ? from->length : 0;
     return self->data;

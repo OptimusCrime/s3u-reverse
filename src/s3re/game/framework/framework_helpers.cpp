@@ -136,7 +136,7 @@ using ObjFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 std::uint32_t __fastcall Net_DeletePointee_49d980(void* self, void* edx);
 std::uint32_t __fastcall NetSession_SetPair_5bd200(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 std::uint32_t __fastcall Lobby_ZeroThreeDwords_5dc810(void* self, void* edx);
-s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Construct(s3re::game::lobby_protocol::PlayerIndex* self, void* edx, std::uint32_t a);
+s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Construct(s3re::game::lobby_protocol::PlayerIndex* self, void* edx, s3re::game::lobby::SocketAddress* a);
 s3re::game::framework::CMemoryBlock* __fastcall Lobby_CMemoryBlock_Construct(s3re::game::framework::CMemoryBlock* self, void* edx);
 std::uint32_t __fastcall Lobby_ZeroSixDwords_5ec1e0(void* self, void* edx);
 credits::TextStyle* __fastcall Credits_TextStyle_Construct(s3re::game::credits::TextStyle* self, void* edx);
@@ -187,8 +187,8 @@ S3RE_HOOK(0x006065f0, Lobby_CPlayerIndex_Construct, decltype(&Lobby_CPlayerIndex
 
 // Purpose: Constructor of the online lobby's player index (a player number
 // with one more field).
-s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Construct(s3re::game::lobby_protocol::PlayerIndex* self, void* /*edx*/, std::uint32_t a) {
-    self->key = a;
+s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Construct(s3re::game::lobby_protocol::PlayerIndex* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key) {
+    self->key = key;
     self->protocol = 0;
     self->vtable = vtables::kCPlayerIndex;
     return self;
@@ -430,7 +430,7 @@ std::uint32_t Run(const FrameworkFunctions& f, int op, std::uint8_t* object, con
         case 1: return f.setPair(object, nullptr, args[0], args[1]);
         case 2: return f.zero3(object, nullptr);
         case 3: return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
-            f.playerIndex(reinterpret_cast<lobby_protocol::PlayerIndex*>(object), nullptr, args[0])));
+            f.playerIndex(reinterpret_cast<lobby_protocol::PlayerIndex*>(object), nullptr, test::AnyPointer(args[0]))));
         case 4: return f.memoryBlock(object, nullptr);
         case 5: return f.zero6(object, nullptr);
         case 6: return f.credits(object, nullptr);

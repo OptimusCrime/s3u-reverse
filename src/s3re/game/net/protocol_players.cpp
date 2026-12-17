@@ -187,11 +187,11 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_GetState(lobby_protocol::PlayerPr
 void __fastcall Lobby_CPlayerProtocol_AdjustConnectionTimeout(lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t value);
 std::uint32_t __fastcall Lobby_CPlayerIndex_ScalarDeletingDestructor(s3re::game::lobby_protocol::PlayerIndex* self, void* edx, std::uint32_t flags);
 void __fastcall Lobby_CPlayerIndex_Destroy(lobby_protocol::PlayerIndex* self, void* edx);
-void __fastcall Lobby_CLobbyProtocol_Update_608ea0(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t index);
-void __fastcall Lobby_CLobbyProtocol_Update_608ec0(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t index);
-void __fastcall Lobby_CLobbyProtocol_OnCloseConnection(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t index,
+void __fastcall Lobby_CLobbyProtocol_Update_608ea0(lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key);
+void __fastcall Lobby_CLobbyProtocol_Update_608ec0(lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key);
+void __fastcall Lobby_CLobbyProtocol_OnCloseConnection(lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key,
                                                            std::uint32_t unused);
-void __fastcall Lobby_CLobbyProtocol_OnMinMissingAcknowledge(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t index,
+void __fastcall Lobby_CLobbyProtocol_OnMinMissingAcknowledge(lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key,
                                                             s3re::game::framework::CLMGeneric* message);
 std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayerCount(lobby_protocol::LobbyProtocol* self, void* edx);
 void __fastcall Lobby_RemoveKey_609c10(void* self, void* edx, std::uint32_t key);
@@ -365,8 +365,8 @@ std::uint32_t __fastcall Lobby_CPlayerIndex_ScalarDeletingDestructor(s3re::game:
 
 namespace {
 
-lobby_protocol::PlayerProtocol* PlayerAt(lobby_protocol::LobbyProtocol* self, std::uint32_t index) {
-    return self->GetPlayer(index);
+lobby_protocol::PlayerProtocol* PlayerAt(lobby_protocol::LobbyProtocol* self, lobby::SocketAddress* key) {
+    return self->GetPlayer(key);
 }
 
 }  // namespace
@@ -374,27 +374,27 @@ lobby_protocol::PlayerProtocol* PlayerAt(lobby_protocol::LobbyProtocol* self, st
 S3RE_HOOK(0x00608ea0, Lobby_CLobbyProtocol_Update_608ea0,decltype(&Lobby_CLobbyProtocol_Update_608ea0), Original_Lobby_CLobbyProtocol_Update_608ea0,
           Lobby_CLobbyProtocol_Update_608ea0);
 
-// Purpose: Runs a step of one player's protocol (0x604790) by index.
-void __fastcall Lobby_CLobbyProtocol_Update_608ea0(lobby_protocol::LobbyProtocol* self, void* /*edx*/, std::uint32_t index) {
-    PlayerAt(self, index)->Close();
+// Purpose: Runs a step of one player's protocol (0x604790), found by its address.
+void __fastcall Lobby_CLobbyProtocol_Update_608ea0(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key) {
+    PlayerAt(self, key)->Close();
 }
 
 S3RE_HOOK(0x00608ec0, Lobby_CLobbyProtocol_Update_608ec0,decltype(&Lobby_CLobbyProtocol_Update_608ec0), Original_Lobby_CLobbyProtocol_Update_608ec0,
           Lobby_CLobbyProtocol_Update_608ec0);
 
-// Purpose: Runs a step of one player's protocol (0x606310) by index.
-void __fastcall Lobby_CLobbyProtocol_Update_608ec0(lobby_protocol::LobbyProtocol* self, void* /*edx*/, std::uint32_t index) {
-    S3RE_CALL(kPlayerUpdate_606310, Lobby_CPlayerProtocol_CheckIdle)(PlayerAt(self, index), nullptr);
+// Purpose: Runs a step of one player's protocol (0x606310), found by its address.
+void __fastcall Lobby_CLobbyProtocol_Update_608ec0(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key) {
+    S3RE_CALL(kPlayerUpdate_606310, Lobby_CPlayerProtocol_CheckIdle)(PlayerAt(self, key), nullptr);
 }
 
 S3RE_HOOK(0x006095e0, Lobby_CLobbyProtocol_OnCloseConnection,decltype(&Lobby_CLobbyProtocol_OnCloseConnection), Original_Lobby_CLobbyProtocol_OnCloseConnection,
           Lobby_CLobbyProtocol_OnCloseConnection);
 
-// Purpose: Runs a step of one player's protocol (0x606050) by index (the
+// Purpose: Runs a step of one player's protocol (0x606050), found by its address (the
 // second argument is not used).
-void __fastcall Lobby_CLobbyProtocol_OnCloseConnection(lobby_protocol::LobbyProtocol* self, void* /*edx*/, std::uint32_t index,
+void __fastcall Lobby_CLobbyProtocol_OnCloseConnection(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key,
                                                            std::uint32_t /*unused*/) {
-    PlayerAt(self, index)->ReceivedCloseConnection();
+    PlayerAt(self, key)->ReceivedCloseConnection();
 }
 
 S3RE_HOOK(0x006095b0, Lobby_CLobbyProtocol_OnMinMissingAcknowledge,decltype(&Lobby_CLobbyProtocol_OnMinMissingAcknowledge), Original_Lobby_CLobbyProtocol_OnMinMissingAcknowledge,
@@ -402,15 +402,15 @@ S3RE_HOOK(0x006095b0, Lobby_CLobbyProtocol_OnMinMissingAcknowledge,decltype(&Lob
 
 // Purpose: Passes the value of a received one-dword message to a player's
 // protocol (0x605d90), if the player exists.
-void __fastcall Lobby_CLobbyProtocol_OnMinMissingAcknowledge(lobby_protocol::LobbyProtocol* self, void* /*edx*/, std::uint32_t index,
+void __fastcall Lobby_CLobbyProtocol_OnMinMissingAcknowledge(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key,
                                                             s3re::game::framework::CLMGeneric* message) {
-    const std::uint32_t found = self->HasPlayer(index);
+    const std::uint32_t found = self->HasPlayer(key);
     if ((found & 0xFF) == 0) {
         return;
     }
     const std::uint32_t value =
         message->GetDwordPayload();
-    PlayerAt(self, index)->AcknowledgeUpTo(value);
+    PlayerAt(self, key)->AcknowledgeUpTo(value);
 }
 
 S3RE_HOOK(0x00608f70, Lobby_CLobbyProtocol_GetPlayerCount, decltype(&Lobby_CLobbyProtocol_GetPlayerCount), Original_Lobby_CLobbyProtocol_GetPlayerCount,

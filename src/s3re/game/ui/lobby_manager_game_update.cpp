@@ -94,9 +94,9 @@ void __fastcall CLobbyManager_UpdateGameGroup(CLobbyManager* self, void*, const 
     const lobby::GroupRecord* const builtInfo = info.ConstructInfo();
     const std::uint32_t size =
         description.GetData()->Size();
-    const std::uint32_t member4 = description.GetData()->GetData();
+    const void* const data = reinterpret_cast<const void*>(description.GetData()->GetData());
     self->client->UpdateGroup(&self->game_group, gu::kGameUpdateKind, &texts[2], &texts[1], &texts[0], 0, value,
-                              builtInfo, member4, size);
+                              builtInfo, data, size);
     // 0x455071..0x45512f: the info's host name, then the texts (last first).
     msvc6::String* const hostName = &info.address.host;
     msvc6::String_Erase(hostName, nullptr, 0, g_stringNpos.get());

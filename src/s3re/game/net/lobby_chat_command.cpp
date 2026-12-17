@@ -67,7 +67,7 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 // The functions called here.
 namespace s3re::game {
-void* __fastcall Lobby_CLMChatCommand_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, const s3re::msvc6::String* text, std::uint32_t c);  // 0x5e2c80
+s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMChatCommand_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, const s3re::msvc6::String* text, std::uint32_t c);  // 0x5e2c80
 }  // namespace s3re::game
 namespace s3re::game::framework {
 struct CLMGeneric;
@@ -80,11 +80,11 @@ namespace s3re::game {
 s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_Construct(s3re::game::lobby::Group* self, void*);  // game/net/lobby_group.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);             // game/framework/folded_getters.cpp
 void __fastcall LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self, void*);  // game/net/lobby_chat_message.cpp
-void* __fastcall Lobby_CLMChatMessage2_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b,
+s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMChatMessage2_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b,
                                                  const ::s3re::msvc6::String* text,
                                                  std::uint32_t d);           // game/net/lobby_messages.cpp
 std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
-    lobby_protocol::LobbyProtocol* self, void*, std::uint32_t key, void* message,
+    lobby_protocol::LobbyProtocol* self, void*, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message,
     std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
 void __fastcall Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self, void*);  // game/net/lobby_memory_block.cpp
 }  // namespace s3re::game
@@ -384,14 +384,13 @@ bool Command::IsPlayer(const Whisper& w, std::uint32_t i, msvc6::String* upperNa
 void Command::WhisperTo(const Whisper& w, std::uint32_t i) {
     framework::CLMGeneric* const message = reinterpret_cast<framework::CLMGeneric*>(frame_ + kLobbyMessageAt);
     const std::uint32_t own = session_->ownPlayer->GetId();
-    const std::uint32_t made = reinterpret_cast<std::uint32_t>(S3RE_CALL(
+    framework::CLMGeneric* const made = S3RE_CALL(
         kWhisperConstruct, Lobby_CLMChatMessage2_Construct)(message, nullptr,
                                                             reinterpret_cast<lobby::Group*>(frame_ + kGroupAt)->GetId(),
-                                                            static_cast<std::uint32_t>(own), Message(), kWhisperFlag));
+                                                            own, Message(), kWhisperFlag);
     c_.Push(kMessageUnwind, message);
     lobby::SocketAddress* const address = PlayerAt(i)->GetAddress();
-    session_->connection->SendMessage(reinterpret_cast<std::uintptr_t>(address), reinterpret_cast<void*>(made),
-                                      kSendDirect);
+    session_->connection->SendMessage(address, made, kSendDirect);
     c_.Pop();
     message->Destroy();
     String* const first = At(w.lineFirst);
@@ -489,11 +488,11 @@ void Command::RunWhisper(const Whisper& w) {
 
 void Command::SendCommand() {
     framework::CLMGeneric* const message = reinterpret_cast<framework::CLMGeneric*>(frame_ + kLobbyMessageAt);
-    const std::uint32_t made = reinterpret_cast<std::uint32_t>(S3RE_CALL(
+    framework::CLMGeneric* const made = S3RE_CALL(
         kCommandConstruct, Lobby_CLMChatCommand_Construct)(message, nullptr,
-                                                           reinterpret_cast<lobby::Group*>(group_)->GetId(), text_, 0));
+                                                           reinterpret_cast<lobby::Group*>(group_)->GetId(), text_, 0);
     c_.Push(kMessageUnwind, message);
-    session_->connection->SendMessage(session_->connectionArg, reinterpret_cast<void*>(made), kSendServer);
+    session_->connection->SendMessage(session_->server, made, kSendServer);
     c_.Pop();
     message->Destroy();
 }

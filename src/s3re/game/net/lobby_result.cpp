@@ -7,7 +7,7 @@
 // +0x115 bLobbyServer, +0x118 LogonRetval (3: LogonPending), +0x138 the
 // private chats, +0x18c the status list.
 //
-// - found: whether a private chat's address (CPrivateChat::GetUnk178Address
+// - found: whether a private chat's address (CPrivateChat::GetAddress
 //   0x5dc770, on the element at base_index_check 0x44db00 (i)) is the
 //   sender (the count re-read; stops at the first). ASSERT(found ||
 //   (lpServer == NULL) || (lpServer == lpFrom)) (line 1540; both strings
@@ -74,8 +74,8 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 // The functions called here.
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_CLMResult_GetDword4(void* self, void*);  // 0x5e1e30
-std::uint32_t __fastcall Lobby_CLMResult_GetDword8(void* self, void*);  // 0x5e2080
+std::uint32_t __fastcall Lobby_CLMResult_GetDword4(s3re::game::framework::CLMGeneric* self, void*);  // 0x5e1e30
+std::uint32_t __fastcall Lobby_CLMResult_GetDword8(s3re::game::framework::CLMGeneric* self, void*);  // 0x5e2080
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -185,13 +185,12 @@ lobby::PrivateChat* ChatAt(LobbySession* session, std::uint32_t index) {
     return reinterpret_cast<lobby::PrivateChat*>(chats->data + at * kPrivateChatBytes);
 }
 
-std::uint32_t ChatAddress(LobbySession* session, std::uint32_t index) {
-    return *static_cast<const std::uint32_t*>(
-        Pointer(ChatAt(session, index)->GetUnk178Address()));
+lobby::SocketAddress* ChatAddress(LobbySession* session, std::uint32_t index) {
+    return *ChatAt(session, index)->GetAddress();
 }
 
 // Whether the sender is one of our private chat partners.
-bool FromChatPartner(LobbySession* session, std::uint32_t sender) {
+bool FromChatPartner(LobbySession* session, s3re::game::lobby::SocketAddress* sender) {
     bool found = false;
     for (std::uint32_t i = 0; i < ChatsOf(session)->length && !found; ++i) {
         if (ChatAddress(session, i) == sender) {
@@ -202,7 +201,7 @@ bool FromChatPartner(LobbySession* session, std::uint32_t sender) {
 }
 
 // The protocol's players updated (all but the sender when `keepSender`).
-void UpdatePlayers(LobbySession* session, std::uint32_t sender, bool keepSender) {
+void UpdatePlayers(LobbySession* session, s3re::game::lobby::SocketAddress* sender, bool keepSender) {
     auto* const protocol = session->connection;
     for (std::int32_t i = 0; i < static_cast<std::int32_t>(protocol->GetPlayerCount()); ++i) {
         if (!keepSender || protocol->GetPlayerKeyAt(i) != sender) {
@@ -212,8 +211,8 @@ void UpdatePlayers(LobbySession* session, std::uint32_t sender, bool keepSender)
 }
 
 // After a logon or index server answer: the sender is the server now.
-void TakeServer(LobbySession* session, std::uint32_t sender) {
-    session->connectionArg = sender;
+void TakeServer(LobbySession* session, s3re::game::lobby::SocketAddress* sender) {
+    session->server = sender;
     if (session->lobbyServer != 0) {
         UpdatePlayers(session, sender, session->logonRetval == 0);
     }
@@ -224,7 +223,7 @@ void TakeServer(LobbySession* session, std::uint32_t sender) {
 
 // Results 100 and 101: the private chat of GetDword8's player, checked;
 // returns its partner's id.
-std::uint32_t AnsweredChat(Cleanups& c, LobbySession* session, std::uint32_t sender, s3re::game::framework::CLMGeneric* message,
+std::uint32_t AnsweredChat(Cleanups& c, LobbySession* session, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message,
                            std::int32_t firstLine, bool accept) {
     lobby::PrivateChat key{};
     key.ConstructWithId(S3RE_CALL(kGetResultValue, Lobby_CLMResult_GetDword8)(message, nullptr));
@@ -248,9 +247,9 @@ std::uint32_t AnsweredChat(Cleanups& c, LobbySession* session, std::uint32_t sen
     return ChatAt(session, index)->GetPartner()->GetId();
 }
 
-void HandleResult(Cleanups& c, LobbySession* session, std::uint32_t sender, s3re::game::framework::CLMGeneric* message,
+void HandleResult(Cleanups& c, LobbySession* session, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message,
                   const Options& options) {
-    if (!FromChatPartner(session, sender) && session->connectionArg != 0 && session->connectionArg != sender) {
+    if (!FromChatPartner(session, sender) && session->server != 0 && session->server != sender) {
         Assert(kTidyTemps, texts::kFoundOrNoServerOrServer, kTidyTemps, kThrowDataError, kFoundLine);
     }
     const std::uint32_t result = S3RE_CALL(kGetResult, Lobby_CLMResult_GetDword4)(message, nullptr);
@@ -314,7 +313,7 @@ void HandleResult(Cleanups& c, LobbySession* session, std::uint32_t sender, s3re
     GameDebugLog(texts::kLogUnknownResult, result);
 }
 
-void Handle(s3re::game::lobby::MessageHandler* self, std::uint32_t sender, s3re::game::framework::CLMGeneric* message, const Options& options) {
+void Handle(s3re::game::lobby::MessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message, const Options& options) {
     LobbySession* const session = self->Session();
     Cleanups c;
     Guarded(c, [&] { HandleResult(c, session, sender, message, options); });
@@ -322,9 +321,9 @@ void Handle(s3re::game::lobby::MessageHandler* self, std::uint32_t sender, s3re:
 
 }  // namespace
 
-using HandlerFn = std::uint32_t(__fastcall*)(s3re::game::lobby::MessageHandler* self, void* edx, std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
+using HandlerFn = std::uint32_t(__fastcall*)(s3re::game::lobby::MessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);
 
-void __fastcall LobbyClient_CLobbySession_OnResult(s3re::game::lobby::MessageHandler* self, void* edx, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_OnResult(s3re::game::lobby::MessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
                                                             s3re::game::framework::CLMGeneric* message);
 
 S3RE_HOOK(0x005cd820, LobbyClient_CLobbySession_OnResult, decltype(&LobbyClient_CLobbySession_OnResult), Original_LobbyClient_CLobbySession_OnResult,
@@ -334,7 +333,7 @@ S3RE_HOOK(0x005cd820, LobbyClient_CLobbySession_OnResult, decltype(&LobbyClient_
 // partner: logon answers set the logon state and make the sender our
 // server; private chat answers accept or refuse the chat; others become
 // status messages for the lobby screen (probably).
-void __fastcall LobbyClient_CLobbySession_OnResult(s3re::game::lobby::MessageHandler* self, void* /*edx*/, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_OnResult(s3re::game::lobby::MessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender,
                                                             s3re::game::framework::CLMGeneric* message) {
     Handle(self, sender, message, Options{});
 }
@@ -364,7 +363,7 @@ constexpr std::uint32_t kResultCodes[] = {0,  1,  2,  3,   4,   5,   6,   7,   8
                                           13, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109,
                                           110};
 
-std::uint32_t g_sender = 0;
+lobby::SocketAddress* g_sender = nullptr;
 
 void InstallStubs(test::CalleeStubs& stubs) {
     using A = const std::uint32_t*;
@@ -413,7 +412,7 @@ void InstallStubs(test::CalleeStubs& stubs) {
     stubs.Install<1, kPlayerKeyAt>([](CGameData*, std::uint32_t, A) {
         MaybeThrow();
         test::Rng& rng = test::scene::Current().rng;
-        return rng.Chance(1, 3) ? g_sender : rng.Next32();
+        return rng.Chance(1, 3) ? static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_sender)) : rng.Next32();
     });
     stubs.Install<1, kProtocolUpdatePlayer>(plain);
 }
@@ -428,7 +427,7 @@ void Compare(test::Context& ctx, HandlerFn original, HandlerFn ours, int cases) 
         chats->data = test::scene::SceneAt(kChatsAt);
         chats->length = rng.Chance(1, 5) ? 0 : 1 + rng.Below(4);
         if (rng.Chance(1, 4)) {
-            session->connectionArg = 0;
+            session->server = 0;
         }
         if (rng.Chance(1, 3)) {
             session->indexServer = 0;
@@ -445,9 +444,9 @@ void Compare(test::Context& ctx, HandlerFn original, HandlerFn ours, int cases) 
             std::uint8_t* const chat = initial.data() + kChatsAt + k * kPrivateChatBytes;
             chat[0x174] = rng.Chance(2, 3) ? 0 : static_cast<std::uint8_t>(rng.Next32());
         }
-        std::uint32_t sender = rng.Next32();
+        lobby::SocketAddress* sender = test::AnyPointer(rng.Next32());
         if (rng.Chance(1, 3)) {
-            sender = session->connectionArg;
+            sender = session->server;
         } else if (rng.Chance(1, 2)) {
             std::memcpy(&sender, initial.data() + kChatsAt + rng.Below(4) * kPrivateChatBytes + 0x178, 4);
         }
@@ -475,7 +474,7 @@ void Compare(test::Context& ctx, HandlerFn original, HandlerFn ours, int cases) 
 }
 
 // Wrong: result 2 sets LogonRetval 5 instead of 4.
-std::uint32_t __fastcall WrongResult(s3re::game::lobby::MessageHandler* self, void* /*edx*/, std::uint32_t sender, s3re::game::framework::CLMGeneric* message) {
+std::uint32_t __fastcall WrongResult(s3re::game::lobby::MessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message) {
     Options options;
     options.wrongRetval = true;
     Handle(self, sender, message, options);

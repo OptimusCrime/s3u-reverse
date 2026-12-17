@@ -27,6 +27,7 @@
 
 #include "game/net/socket_address.h"
 #include "game/call.h"
+#include "game/net/lobby_udp_session_layout.h"
 #include "game/texts.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
@@ -156,7 +157,7 @@ std::uint32_t SenderIndex(VectorBase* senders, const std::uint8_t* from) {
 // sender's address object (added to the session's sender list the first
 // time it is seen).
 std::uint32_t __fastcall Lobby_CUDPSession_Receive(s3re::game::lobby::CUDPSession* self, void* /*edx*/, char* buffer, std::uint32_t length,
-                                                   std::uint32_t* lplpFrom) {
+                                                   s3re::game::lobby::SocketAddress** lplpFrom) {
     auto* const p = reinterpret_cast<UdpReceiveFields*>(self);
     // `from` at an address with the original's low byte (the constructor
     // stores it as the address string's allocator byte).
@@ -178,25 +179,24 @@ std::uint32_t __fastcall Lobby_CUDPSession_Receive(s3re::game::lobby::CUDPSessio
     VectorBase* const senders = &p->senders;
     if (!IsKnownSender(senders, from)) {
         void* const block = msvc6::GameOperatorNew(sizeof(SocketAddress));
-        std::uint32_t address = 0;
+        SocketAddress* address = nullptr;
         if (block != nullptr) {
-            address = Word(
-                reinterpret_cast<lobby::SocketAddress*>(block)->ConstructFromSockAddr(from));
+            address = static_cast<SocketAddress*>(block)->ConstructFromSockAddr(from);
         }
         *lplpFrom = address;
-        if (address == 0) {
+        if (address == nullptr) {
             S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLplpFrom, texts::kLobbyFile,
                                                                  kLineOutOfMemory);
         }
         std::uint32_t index = 0;
-        std::uint32_t value = *lplpFrom;
+        std::uint32_t value = Word(*lplpFrom);
         if (senders->length != 0) {
             Find(senders, &value, kFindInsertPosition, &index);
         }
         watcom::IntVectorOf(senders)->InsertAt(index, &value);
     }
     const std::uint32_t index = SenderIndex(senders, from);
-    *lplpFrom = static_cast<const std::uint32_t*>(Ptr(senders->data))[index];
+    *lplpFrom = self->senders.Elements()[index];
     return n;
 }
 
@@ -290,7 +290,7 @@ void Compare(test::Context& ctx, ReceiveFn ours, int cases) {
                     p->senders.grow = 5;
                     const std::uint32_t r =
                         f(reinterpret_cast<s3re::game::lobby::CUDPSession*>(p), nullptr, reinterpret_cast<char*>(test::scene::ScenePtr(0x1800)), 512,
-                          reinterpret_cast<std::uint32_t*>(test::scene::ScenePtr(kFromOut)));
+                          reinterpret_cast<SocketAddress**>(test::scene::ScenePtr(kFromOut)));
                     test::scene::Current().thisResult = nullptr;
                     return r;
                 },
@@ -308,7 +308,7 @@ void Compare(test::Context& ctx, ReceiveFn ours, int cases) {
 
 // Wrong: the received length is one more.
 std::uint32_t __fastcall WrongReceive(s3re::game::lobby::CUDPSession* self, void* edx, char* buffer, std::uint32_t length,
-                                      std::uint32_t* lplpFrom) {
+                                      SocketAddress** lplpFrom) {
     return Lobby_CUDPSession_Receive(self, edx, buffer, length, lplpFrom) + 1;
 }
 

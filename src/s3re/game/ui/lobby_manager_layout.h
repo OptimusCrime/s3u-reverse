@@ -89,7 +89,7 @@ struct CLobbyManager {
     s3re::game::lobby::GroupVector* MergeGroupLists(s3re::game::lobby::GroupVector* result);
     void MoveSelection(std::uint32_t direction);
     void ReleaseGroup(s3re::game::lobby::Group* group);
-    void SendGameStatus(const s3re::msvc6::String* a, std::uint32_t b, std::uint32_t c, std::uint32_t d, std::uint32_t e);
+    void SendGameStatus(const s3re::msvc6::String* a, s3re::watcom::VectorBase* b, std::uint32_t c, std::uint32_t d, std::uint32_t e);
     void SendGroupChat(const s3re::msvc6::String* text);
     std::uint32_t SetGroup(s3re::game::lobby::Group* group, const s3re::game::lobby::Group* newGroup, const s3re::msvc6::String* password);
     std::uint32_t SetOption(std::uint32_t on, std::uint32_t type);

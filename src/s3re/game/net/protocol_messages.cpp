@@ -351,9 +351,9 @@ std::uint32_t __fastcall Lobby_CLMGeneric_GetDwordPayload(framework::CLMGeneric*
 std::uint32_t __fastcall Lobby_CLMCloseConnection_Construct(s3re::game::framework::CLMGeneric* self, void* edx);
 s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMOpenConnection_Construct(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t value);
 s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMAdjustConnectionTimeout_Construct(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t value);
-s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_Construct(s3re::game::framework::CLMMessageBlock* self, void* edx, std::uint32_t key,
+s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_Construct(s3re::game::framework::CLMMessageBlock* self, void* edx, s3re::game::lobby::SocketAddress* key,
                                                          std::uint32_t messageId);
-std::uint32_t __fastcall Lobby_CLMMessageBlock_ConstructFromBytes(s3re::game::framework::CLMMessageBlock* self, void* edx, std::uint32_t key,
+std::uint32_t __fastcall Lobby_CLMMessageBlock_ConstructFromBytes(s3re::game::framework::CLMMessageBlock* self, void* edx, s3re::game::lobby::SocketAddress* key,
                                                                   const void* p, std::uint32_t n);
 void __fastcall Lobby_CLMMessageBlock_Destroy(s3re::game::framework::CLMMessageBlock* self, void* edx);
 std::uint32_t __fastcall Lobby_CLMMessageBlock_ScalarDeletingDestructor(s3re::game::framework::CLMMessageBlock* self, void* edx, std::uint32_t flags);
@@ -723,7 +723,7 @@ s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMAdjustConnectionTimeout_C
 
 namespace {
 
-void ConstructBlockStart(framework::CLMMessageBlock* self, std::uint32_t key) {
+void ConstructBlockStart(framework::CLMMessageBlock* self, lobby::SocketAddress* key) {
     CLMMessageBlock* const block = MessageBlock(self);
     S3RE_CALL(kMemoryBlockConstruct, Lobby_CMemoryBlock_Construct)(&block->block, nullptr);
     block->key = key;
@@ -740,7 +740,7 @@ S3RE_HOOK(0x00601370, Lobby_CLMMessageBlock_Construct, decltype(&Lobby_CLMMessag
 
 // Purpose: Constructor of a block of protocol messages to send, starting
 // with a message number unless it is 0.
-s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_Construct(framework::CLMMessageBlock* self, void* /*edx*/, std::uint32_t key,
+s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_Construct(framework::CLMMessageBlock* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key,
                                                          std::uint32_t messageId) {
     ConstructBlockStart(self, key);
     if (messageId != 0) {
@@ -754,7 +754,7 @@ S3RE_HOOK(0x00601400, Lobby_CLMMessageBlock_ConstructFromBytes, decltype(&Lobby_
 
 // Purpose: Constructor of a block of protocol messages from their bytes
 // (probably a received block).
-std::uint32_t __fastcall Lobby_CLMMessageBlock_ConstructFromBytes(s3re::game::framework::CLMMessageBlock* self, void* /*edx*/, std::uint32_t key,
+std::uint32_t __fastcall Lobby_CLMMessageBlock_ConstructFromBytes(s3re::game::framework::CLMMessageBlock* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key,
                                                                   const void* p, std::uint32_t n) {
     ConstructBlockStart(self, key);
     MessageBlock(self)->block.AppendBytes(p, n);
@@ -794,7 +794,7 @@ s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_Assign(
         CLMMessageBlock* const to = self;
         const CLMMessageBlock* const from = other;
         self->Clear();
-        static_cast<framework::CMemoryBlock*>(&to->block)->Assign(Address(&from->block));
+        to->block.Assign(&from->block);
         to->key = from->key;
         to->firstSent = from->firstSent;
         to->resendAt = from->resendAt;
@@ -870,7 +870,7 @@ std::uint32_t __fastcall Lobby_CLMMessageBlock_FirstMessageId(framework::CLMMess
     const std::uint32_t size = BlockSize(bytes);
     CLMGeneric parsed;
     parsed.ConstructFromData(CheckedAt(bytes, 0), 0, size);
-    static_cast<framework::CMemoryBlock*>(&first.block)->Assign(Address(&parsed.block));
+    first.block.Assign(&parsed.block);
     parsed.Destroy();
     std::uint32_t id = 0;
     if ((first.GetId() & 0xFF) == static_cast<std::uint32_t>(MessageId::MessageId)) {

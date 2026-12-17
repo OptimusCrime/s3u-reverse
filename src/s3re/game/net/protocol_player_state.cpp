@@ -340,10 +340,10 @@ void InsertMessage(watcom::VectorBase* queue, std::int32_t index, std::uint32_t 
         }
         for (std::int32_t k = static_cast<std::int32_t>(queue->length) - 2; k >= index; --k) {
             (reinterpret_cast<framework::CMemoryBlock*>(element(k + 1) + kGenericBlockOffset))
-                ->Assign(element(k) + kGenericBlockOffset);
+                ->Assign(reinterpret_cast<const framework::CMemoryBlock*>(element(k) + kGenericBlockOffset));
         }
         (reinterpret_cast<framework::CMemoryBlock*>(element(index) + kGenericBlockOffset))
-            ->Assign(message + kGenericBlockOffset);
+            ->Assign(reinterpret_cast<const framework::CMemoryBlock*>(message + kGenericBlockOffset));
     }
     ++queue->length;
     ++queue->filled;

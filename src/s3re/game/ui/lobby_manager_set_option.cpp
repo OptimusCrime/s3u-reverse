@@ -34,7 +34,7 @@
 // The functions called here.
 namespace s3re::watcom {
 struct VectorBase;
-std::uint32_t __fastcall SortedVector_Contains_5dfba0(s3re::watcom::VectorBase* self, void*, const game::lobby::Group* value);  // 0x5dfba0
+std::uint32_t __fastcall SortedVector_Contains_5dfba0(s3re::watcom::VectorBase* self, void*, const void* value);  // 0x5dfba0
 std::uint32_t __fastcall SortedVector_Index_5dfca0(s3re::watcom::VectorBase* self, void*, std::uint32_t value);  // 0x5dfca0
 }  // namespace s3re::watcom
 

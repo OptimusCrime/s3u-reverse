@@ -14,8 +14,8 @@ void __fastcall Lobby_CLMMessageBlock_AppendMessage(s3re::game::framework::CLMMe
 void __fastcall Lobby_CLMMessageBlock_AppendMessageId(s3re::game::framework::CLMMessageBlock* self, void* edx, std::uint32_t id);
 s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_Assign(s3re::game::framework::CLMMessageBlock* self, void* edx, const s3re::game::framework::CLMMessageBlock* other);
 std::uint32_t __fastcall Lobby_CLMMessageBlock_Clear(s3re::game::framework::CLMMessageBlock* self, void* edx);
-s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_Construct(s3re::game::framework::CLMMessageBlock* self, void* edx, std::uint32_t key, std::uint32_t messageId);
-std::uint32_t __fastcall Lobby_CLMMessageBlock_ConstructFromBytes(s3re::game::framework::CLMMessageBlock* self, void* edx, std::uint32_t key, const void* p, std::uint32_t n);
+s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_Construct(s3re::game::framework::CLMMessageBlock* self, void* edx, s3re::game::lobby::SocketAddress* key, std::uint32_t messageId);
+std::uint32_t __fastcall Lobby_CLMMessageBlock_ConstructFromBytes(s3re::game::framework::CLMMessageBlock* self, void* edx, s3re::game::lobby::SocketAddress* key, const void* p, std::uint32_t n);
 s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_Copy(s3re::game::framework::CLMMessageBlock* self, void* edx, const s3re::game::framework::CLMMessageBlock* other);
 void __fastcall Lobby_CLMMessageBlock_Destroy(s3re::game::framework::CLMMessageBlock* self, void* edx);
 std::uint32_t __fastcall Lobby_CLMMessageBlock_FirstMessageId(s3re::game::framework::CLMMessageBlock* self, void* edx);
@@ -41,10 +41,10 @@ __forceinline s3re::game::framework::CLMMessageBlock* CLMMessageBlock::Assign(co
 __forceinline std::uint32_t CLMMessageBlock::Clear() {
     return S3RE_CALL(0x00601e20, s3re::game::Lobby_CLMMessageBlock_Clear)(this, nullptr);
 }
-__forceinline s3re::game::framework::CLMMessageBlock* CLMMessageBlock::Construct(std::uint32_t key, std::uint32_t messageId) {
+__forceinline s3re::game::framework::CLMMessageBlock* CLMMessageBlock::Construct(s3re::game::lobby::SocketAddress* key, std::uint32_t messageId) {
     return S3RE_CALL(0x00601370, s3re::game::Lobby_CLMMessageBlock_Construct)(this, nullptr, key, messageId);
 }
-__forceinline std::uint32_t CLMMessageBlock::ConstructFromBytes(std::uint32_t key, const void* p, std::uint32_t n) {
+__forceinline std::uint32_t CLMMessageBlock::ConstructFromBytes(s3re::game::lobby::SocketAddress* key, const void* p, std::uint32_t n) {
     return S3RE_CALL(0x00601400, s3re::game::Lobby_CLMMessageBlock_ConstructFromBytes)(this, nullptr, key, p, n);
 }
 __forceinline s3re::game::framework::CLMMessageBlock* CLMMessageBlock::Copy(const s3re::game::framework::CLMMessageBlock* other) {

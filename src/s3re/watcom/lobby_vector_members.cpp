@@ -96,8 +96,8 @@ namespace s3re::game {
 s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_Copy(lobby::Player* self, void* edx, const s3re::game::lobby::Player* other);
 s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_Assign(lobby::Player* self, void* edx, const s3re::game::lobby::Player* other);
 s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_Assign(game::lobby::Group* self, void* edx, const s3re::game::lobby::Group* other);
-std::uint32_t __fastcall LobbyClient_CPrivateChat_Construct(s3re::game::lobby::PrivateChat* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CPrivateChat_Copy(game::lobby::PrivateChat* self, void* edx, const s3re::game::lobby::PrivateChat* other);
+s3re::game::lobby::PrivateChat* __fastcall LobbyClient_CPrivateChat_Construct(s3re::game::lobby::PrivateChat* self, void* edx);
+s3re::game::lobby::PrivateChat* __fastcall LobbyClient_CPrivateChat_Copy(game::lobby::PrivateChat* self, void* edx, const s3re::game::lobby::PrivateChat* other);
 s3re::game::lobby::PrivateChat* __fastcall LobbyClient_CPrivateChat_Assign(game::lobby::PrivateChat* self, void* edx, const s3re::game::lobby::PrivateChat* other);
 void __fastcall LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat* self, void* edx);
 s3re::game::lobby::SocketAddress* __fastcall Lobby_CSocketAddress_Copy(lobby::SocketAddress* self, void* edx, const s3re::game::lobby::SocketAddress* other);
@@ -126,13 +126,13 @@ std::uint32_t __fastcall PrivateChatVector_RemoveAtChecked(VectorBase* self, voi
 std::uint32_t __fastcall SocketAddressVector_CheckIndex(VectorBase* self, void* edx, std::uint32_t index);
 std::uint32_t __fastcall LobbyVector_CheckIndex_5df6b0(VectorBase* self, void* edx, std::uint32_t index);
 std::uint32_t __fastcall LobbyVector_CheckIndex_5e00e0(VectorBase* self, void* edx, std::uint32_t index);
-std::uint32_t __fastcall DwordVector_AssignFull_5de1a0(VectorBase* self, void* edx, std::uint32_t other);
-std::uint32_t __fastcall SocketAddressVector_CopyPart(VectorBase* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall DwordVector_AssignFull_5de1a0(VectorBase* self, void* edx, const s3re::watcom::VectorBase* other);
+std::uint32_t __fastcall SocketAddressVector_CopyPart(VectorBase* self, void* edx, const s3re::watcom::VectorBase* other);
 std::uint32_t __fastcall PrivateChatVector_Find(VectorBase* self, void* edx, std::uint32_t value, std::uint32_t result);
 using LobbyVector2Fn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint32_t a, std::uint32_t b);
 std::uint32_t __fastcall LobbyPlayerVector_InsertAt(VectorBase* self, void* edx, std::uint32_t index, std::uint32_t value);
 std::uint32_t __fastcall PrivateChatVector_InsertAt(VectorBase* self, void* edx, std::uint32_t index,
-                                                    std::uint32_t value);
+                                                    const s3re::game::lobby::PrivateChat* value);
 std::uint32_t __fastcall SocketAddressVector_InsertAt(VectorBase* self, void* edx, std::uint32_t index,
                                                       std::uint32_t value);
 
@@ -427,8 +427,8 @@ S3RE_HOOK(0x005de1a0, DwordVector_AssignFull_5de1a0, decltype(&DwordVector_Assig
           DwordVector_AssignFull_5de1a0);
 
 // Purpose: assignment of a vector of dwords (lobby protocol code).
-std::uint32_t __fastcall DwordVector_AssignFull_5de1a0(VectorBase* self, void* /*edx*/, std::uint32_t other) {
-    const VectorBase* const from = AsVector(other);
+std::uint32_t __fastcall DwordVector_AssignFull_5de1a0(VectorBase* self, void* /*edx*/, const s3re::watcom::VectorBase* other) {
+    const VectorBase* const from = other;
     if (from == self) {
         return 0;  // the original leaves the caller's EAX
     }
@@ -455,8 +455,8 @@ S3RE_HOOK(0x005e11c0, SocketAddressVector_CopyPart, decltype(&SocketAddressVecto
 
 // Purpose: the copy part of a vector of socket addresses (its copy
 // constructor and assignment).
-std::uint32_t __fastcall SocketAddressVector_CopyPart(VectorBase* self, void* /*edx*/, std::uint32_t other) {
-    return CopyPart(self, AsVector(other), kAddressSize, CopyAddress);
+std::uint32_t __fastcall SocketAddressVector_CopyPart(VectorBase* self, void* /*edx*/, const s3re::watcom::VectorBase* other) {
+    return CopyPart(self, other, kAddressSize, CopyAddress);
 }
 
 S3RE_HOOK(0x005e04e0, LobbyPlayerVector_InsertAt, decltype(&LobbyPlayerVector_InsertAt), Original_PlayerVector_InsertAt, LobbyPlayerVector_InsertAt);
@@ -472,8 +472,8 @@ S3RE_HOOK(0x005df950, PrivateChatVector_InsertAt, decltype(&PrivateChatVector_In
 
 // Purpose: inserts a private chat into a vector of private chats.
 std::uint32_t __fastcall PrivateChatVector_InsertAt(VectorBase* self, void* /*edx*/, std::uint32_t index,
-                                                    std::uint32_t value) {
-    return InsertAt(self, static_cast<std::int32_t>(index), value, kPrivateChatElement);
+                                                    const s3re::game::lobby::PrivateChat* value) {
+    return InsertAt(self, static_cast<std::int32_t>(index), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(value)), kPrivateChatElement);
 }
 
 S3RE_HOOK(0x005def20, SocketAddressVector_InsertAt, decltype(&SocketAddressVector_InsertAt), Original_SocketAddressVector_InsertAt,
@@ -737,7 +737,7 @@ void Compare(test::Context& ctx, const Op* ops, int cases, int onlyOp) {
     }
 }
 
-#define S3RE_OP(fn) {#fn, Original_##fn, &fn}
+#define S3RE_OP(fn) {#fn, test::AnyFunction(Original_##fn), test::AnyFunction(&fn)}
 
 // Wrong: the last element destroyed before the shift.
 std::uint32_t __fastcall WrongRemove(VectorBase* self, void* /*edx*/, std::uint32_t index) {
@@ -975,7 +975,7 @@ std::uint32_t __fastcall WrongInsert(VectorBase* self, void* /*edx*/, std::uint3
 S3RE_TEST(LobbyVectorInsert_MatchOriginal) {
     const InsertOp ops[3] = {
         {"LobbyPlayerVector_InsertAt", Original_PlayerVector_InsertAt, &LobbyPlayerVector_InsertAt, kPlayerSize},
-        {"PrivateChatVector_InsertAt", Original_PrivateChatVector_InsertAt, &PrivateChatVector_InsertAt,
+        {"PrivateChatVector_InsertAt", test::AnyFunction(Original_PrivateChatVector_InsertAt), test::AnyFunction(&PrivateChatVector_InsertAt),
          kPrivateChatSize},
         {"SocketAddressVector_InsertAt", Original_SocketAddressVector_InsertAt, &SocketAddressVector_InsertAt,
          kAddressSize}};

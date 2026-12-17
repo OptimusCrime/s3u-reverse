@@ -47,8 +47,8 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Construct(void* self, void*,
-                                                      std::uint32_t a);  // game/framework/framework_helpers.cpp
+s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Construct(s3re::game::lobby_protocol::PlayerIndex* self, void*,
+                                                      s3re::game::lobby::SocketAddress* key);  // game/framework/framework_helpers.cpp
 void __fastcall Lobby_CPlayerIndex_Destroy(lobby_protocol::PlayerIndex* self, void*);  // game/net/protocol_players.cpp
 std::uint32_t __fastcall Lobby_CLMMessageBlock_GetSize(framework::CLMMessageBlock* self, void* edx);  // game/net/protocol_lifetime.cpp
 }  // namespace s3re::game
@@ -110,7 +110,7 @@ void SendToEntry(LobbyProtocol* self, std::uint32_t index, void* message) {
 }
 
 // The index of the player `key` in the index (-1: none).
-std::int32_t FindPlayer(LobbyProtocol* self, std::uint32_t key) {
+std::int32_t FindPlayer(LobbyProtocol* self, lobby::SocketAddress* key) {
     PlayerIndex probe;
     std::int32_t found = -1;
     probe.Construct(key);
@@ -127,9 +127,9 @@ std::int32_t FindPlayer(LobbyProtocol* self, std::uint32_t key) {
     return found;
 }
 
-void SendMessage(LobbyProtocol* self, std::uint32_t key, void* message, bool direct,
+void SendMessage(LobbyProtocol* self, lobby::SocketAddress* key, void* message, bool direct,
                  framework::CLMMessageBlock* block) {
-    if (key != 0) {
+    if (key != nullptr) {
         CountMessage(self, message);
         if (direct) {
             block->AppendMessage(message);
@@ -159,13 +159,13 @@ void SendMessage(LobbyProtocol* self, std::uint32_t key, void* message, bool dir
 
 }  // namespace
 
-using SendMessageFn = std::uint32_t(__fastcall*)(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key, void* message,
+using SendMessageFn = std::uint32_t(__fastcall*)(lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, framework::CLMGeneric* message,
                                                  std::uint32_t direct);
 
 // Purpose: Sends a lobby protocol message to one player (queued in its
 // protocol, or directly as a block through the listener) or to every
 // player (key 0), counting the bytes and messages sent per message id.
-std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(lobby_protocol::LobbyProtocol* self, void* /*edx*/, std::uint32_t key, void* message,
+std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message,
                                                           std::uint32_t direct) {
     framework::CLMMessageBlock block;
     block.Construct(key, 0);
@@ -208,15 +208,15 @@ void Compare(test::Context& ctx, SendMessageFn ours, int cases) {
         std::memset(initial.data(), 0, initial.size());
         rng.Fill(initial.data() + kProtocol, sizeof(LobbyProtocol));
         const std::uint32_t count = rng.Below(6);
-        std::vector<std::uint32_t> keys;
+        std::vector<lobby::SocketAddress*> keys;
         for (std::uint32_t i = 0; i < count; ++i) {
-            keys.push_back(1 + rng.Below(20));
+            keys.push_back(test::AnyPointer(1 + rng.Below(20)));
         }
         const std::uint8_t id = static_cast<std::uint8_t>(rng.Next32());
         const std::uint32_t payload = rng.Below(16);
-        std::uint32_t key = 0;
+        lobby::SocketAddress* key = nullptr;
         if (rng.Chance(2, 3)) {
-            key = !keys.empty() && rng.Chance(3, 4) ? keys[rng.Below(count)] : 1 + rng.Below(20);
+            key = !keys.empty() && rng.Chance(3, 4) ? keys[rng.Below(count)] : static_cast<lobby::SocketAddress*>(test::AnyPointer(1 + rng.Below(20)));
         }
         const std::uint32_t direct = rng.Chance(1, 3) ? (rng.Chance(1, 2) ? 1 : 0x100) : 0;
         const bool noCapacity = count == 0 && rng.Chance(1, 2);
@@ -259,7 +259,7 @@ void Compare(test::Context& ctx, SendMessageFn ours, int cases) {
                     test::scene::Put32(kMessage + 8, test::scene::SceneAt(kMessageBytes));
                     test::scene::Put32(kMessage + 0xc, size);
                     test::scene::Put32(kMessage + 0x10, size);
-                    f(p, nullptr, key, test::scene::ScenePtr(kMessage), direct);
+                    f(p, nullptr, key, reinterpret_cast<framework::CLMGeneric*>(test::scene::ScenePtr(kMessage)), direct);
                     return 0u;
                 },
                 &stubs);
@@ -273,7 +273,7 @@ void Compare(test::Context& ctx, SendMessageFn ours, int cases) {
 }
 
 // Wrong: the direct count is not counted.
-std::uint32_t __fastcall WrongSendMessage(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key, void* message,
+std::uint32_t __fastcall WrongSendMessage(lobby_protocol::LobbyProtocol* self, void* edx, lobby::SocketAddress* key, framework::CLMGeneric* message,
                                           std::uint32_t direct) {
     const std::uint32_t before = static_cast<LobbyProtocol*>(self)->directCount;
     Lobby_CLobbyProtocol_SendMessage(self, edx, key, message, direct);

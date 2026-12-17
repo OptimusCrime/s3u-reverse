@@ -17,6 +17,7 @@
 
 #include "game/net/socket_address.h"
 #include "game/call.h"
+#include "game/net/lobby_client_layout.h"
 #include "game/framework/framework_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -52,28 +53,6 @@ constexpr std::uintptr_t kRecordAssign = 0x005ed590;  // LobbyRecord_Assign
 constexpr std::uintptr_t kFreeBlock = 0x00601250;     // Lobby::FreeBlock_601250
 constexpr std::uintptr_t kAppendBytes = 0x006011c0;   // CMemoryBlock::AppendBytes(p, n)
 
-#pragma pack(push, 1)
-struct SessionFields {
-    std::uint8_t unk00[8];
-    String a;                 // +0x08
-    String b;                 // +0x18
-    std::uint8_t unk28[4];
-    std::uint32_t d;          // +0x2c
-    lobby::SocketAddress record;  // +0x30 (LobbyRecord_Assign's part)
-    std::uint32_t recordTail1[4];  // +0x54
-    std::uint32_t recordTail2[5];  // +0x64
-    std::uint8_t unk78[4];
-    std::uint32_t e;          // +0x7c
-    std::uint8_t unk80[0xf0 - 0x80];
-    framework::CMemoryBlock block;  // +0xf0 Lobby::CMemoryBlock
-};
-#pragma pack(pop)
-static_assert(offsetof(SessionFields, b) == 0x18);
-static_assert(offsetof(SessionFields, d) == 0x2c);
-static_assert(offsetof(SessionFields, recordTail1) == 0x54);
-static_assert(offsetof(SessionFields, recordTail2) == 0x64);
-static_assert(offsetof(SessionFields, e) == 0x7c);
-static_assert(offsetof(SessionFields, block) == 0xf0);
 
 
 // std::string::assign(x, 0, npos) as inlined here.
@@ -109,33 +88,33 @@ void AssignString(String* self, const String* x) {
 // Purpose: Updates the chosen fields of a lobby session/game description
 // record (names, two values, the embedded record and a data block),
 // probably when the lobby server reports a change.
-void __fastcall Lobby_SetSessionFields(void* selfPtr, void* /*edx*/, std::uint32_t flags, const String* a,
-                                       const String* b, std::uint32_t /*unused*/, std::uint32_t d, std::uint32_t e,
-                                       const void* record, const void* bytes, std::uint32_t count) {
-    auto* self = static_cast<SessionFields*>(selfPtr);
+void __fastcall Lobby_SetSessionFields(s3re::game::lobby::Group* self, void* /*edx*/, std::uint32_t flags, const String* a,
+                                       const String* b, const s3re::msvc6::String* /*unused*/, std::uint32_t d, std::uint32_t e,
+                                       const s3re::game::lobby::GroupRecord* record, const void* bytes, std::uint32_t count) {
     if ((flags & kFlagA) != 0) {
-        AssignString(&self->a, a);
+        AssignString(&self->name, a);
     }
     if ((flags & kFlagB) != 0) {
-        AssignString(&self->b, b);
+        AssignString(&self->description, b);
     }
     if ((flags & kFlagD) != 0) {
-        self->d = d;
+        self->flags = d;
     }
     if ((flags & kFlagE) != 0) {
-        self->e = e;
+        self->max_players = e;
     }
     if ((flags & kFlagRecord) != 0) {
-        self->record.Assign(reinterpret_cast<const lobby::SocketAddress*>(record));
-        const auto* source = static_cast<const std::uint8_t*>(record);
-        std::memcpy(self->recordTail1, source + 0x24, sizeof(self->recordTail1));
-        std::memcpy(self->recordTail2, source + 0x34, sizeof(self->recordTail2));
+        self->entry.address.Assign(&record->address);
+        std::memcpy(self->entry.guid, record->guid, sizeof(self->entry.guid));
+        self->entry.version = record->version;
+        self->entry.build[0] = record->build[0];
+        self->entry.build[1] = record->build[1];
+        self->entry.flags = record->flags;
+        self->entry.league = record->league;
     }
     if ((flags & kFlagBytes) != 0) {
-        S3RE_CALL(kFreeBlock, Lobby_FreeBlock_601250)(
-            &self->block, nullptr);
-        (&self->block)
-            ->AppendBytes(bytes, count);
+        S3RE_CALL(kFreeBlock, Lobby_FreeBlock_601250)(&self->user_data, nullptr);
+        self->user_data.AppendBytes(bytes, count);
     }
 }
 
@@ -184,10 +163,10 @@ void Compare(test::Context& ctx, SetSessionFieldsFn ours, int cases) {
             return test::scene::Run(
                 initial.data(), options,
                 [&] {
-                    f(test::scene::ScenePtr(kSelf), nullptr, flags,
+                    f(reinterpret_cast<lobby::Group*>(test::scene::ScenePtr(kSelf)), nullptr, flags,
                       reinterpret_cast<const String*>(test::scene::ScenePtr(a)),
-                      reinterpret_cast<const String*>(test::scene::ScenePtr(b)), args[0], args[1], args[2],
-                      test::scene::ScenePtr(kRecord), test::scene::ScenePtr(args[3] & 0xfff), args[4]);
+                      reinterpret_cast<const String*>(test::scene::ScenePtr(b)), test::AnyPointer(args[0]), args[1], args[2],
+                      reinterpret_cast<const lobby::GroupRecord*>(test::scene::ScenePtr(kRecord)), test::scene::ScenePtr(args[3] & 0xfff), args[4]);
                     return 0u;
                 },
                 &stubs);
@@ -201,8 +180,8 @@ void Compare(test::Context& ctx, SetSessionFieldsFn ours, int cases) {
 }
 
 // Wrong: flag 0x10 is ignored.
-void __fastcall WrongSet(void* self, void* edx, std::uint32_t flags, const String* a, const String* b,
-                         std::uint32_t unused, std::uint32_t d, std::uint32_t e, const void* record,
+void __fastcall WrongSet(lobby::Group* self, void* edx, std::uint32_t flags, const String* a, const String* b,
+                         const String* unused, std::uint32_t d, std::uint32_t e, const lobby::GroupRecord* record,
                          const void* bytes, std::uint32_t count) {
     Lobby_SetSessionFields(self, edx, flags & ~kFlagE, a, b, unused, d, e, record, bytes, count);
 }

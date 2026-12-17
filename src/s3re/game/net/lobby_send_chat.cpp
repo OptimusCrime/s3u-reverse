@@ -65,11 +65,11 @@ namespace s3re::game {
 std::uint32_t __fastcall Lobby_EqualField4(const void* self, void*,
                                            const s3re::game::framework::LobbyIdObject* other);  // game/framework/misc_helpers.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // game/framework/folded_getters.cpp
-void* __fastcall Lobby_CLMChatMessage2_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b,
+s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMChatMessage2_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b,
                                                  const ::s3re::msvc6::String* text,
                                                  std::uint32_t d);           // game/net/lobby_messages.cpp
 std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
-    lobby_protocol::LobbyProtocol* self, void*, std::uint32_t key, void* message,
+    lobby_protocol::LobbyProtocol* self, void*, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message,
     std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
 void __fastcall LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self, void*);  // game/net/lobby_chat_message.cpp
 }  // namespace s3re::game
@@ -175,18 +175,15 @@ void SendToGroup(Cleanups& c, std::uint8_t* frame, LobbySession* session, lobby:
             continue;
         }
         const std::uint32_t from = session->ownPlayer->GetId();
-        const std::uint32_t made =
-            reinterpret_cast<std::uint32_t>(S3RE_CALL(kChatMessageConstruct, Lobby_CLMChatMessage2_Construct)(
-                message, nullptr, local->GetId(),
-                static_cast<std::uint32_t>(from), copy, 0));
+        framework::CLMGeneric* const made = S3RE_CALL(kChatMessageConstruct, Lobby_CLMChatMessage2_Construct)(
+            message, nullptr, local->GetId(), from, copy, 0);
         c.Push(kMessageUnwind, message);
         players = local->GetPlayers();
         auto* to = reinterpret_cast<lobby::Player*>(
             players->data +
             S3RE_CALL(kPlayersIndexCheck, watcom::LobbyPlayerVector_FixIndex)(players, nullptr, i) * kPlayerBytes);
         lobby::SocketAddress* const address = to->GetAddress();
-        session->connection->SendMessage(reinterpret_cast<std::uintptr_t>(address), reinterpret_cast<void*>(made),
-                                         kSendDirect);
+        session->connection->SendMessage(address, made, kSendDirect);
         c.Pop();
         message->Destroy();
     }

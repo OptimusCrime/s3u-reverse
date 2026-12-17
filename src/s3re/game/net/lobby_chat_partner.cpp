@@ -2,7 +2,7 @@
 // Lobby_sub_5cb7e0) (Dirk\lobbyclient.cpp; r19-part6): thiscall (result,
 // id) ret 8, EAX = result. Called by the private-chat handler vf05_sub48
 // (0x5cc840): the partner (a LobbyClient::CPlayer) of the private chat
-// whose id (CPrivateChat +0x178, GetUnk178Address 0x5dc770) is `id`.
+// whose id (CPrivateChat +0x178, GetAddress 0x5dc770) is `id`.
 //
 // - A local CPlayer (0x54 bytes; CPlayer() 0x5d9e20).
 // - For i = 0 while i < the private chats' length (+0x138, re-read each
@@ -52,7 +52,7 @@ using lobby::LobbySession;
 using ChatPartnerFn = std::uint32_t(__fastcall*)(lobby::LobbySession* self, void* edx, std::uint32_t result, std::uint32_t id);
 
 s3re::game::lobby::Player* __fastcall LobbyClient_CLobbySession_GetPrivateChatPartner(lobby::LobbySession* self, void* edx, s3re::game::lobby::Player* result,
-                                                                         std::uint32_t id);
+                                                                         const s3re::game::lobby::SocketAddress* id);
 
 namespace {
 
@@ -61,7 +61,7 @@ constexpr std::uintptr_t kPlayerCopy = 0x005da0a0;       // CPlayer(const CPlaye
 constexpr std::uintptr_t kPlayerDestroy = 0x005da200;    // ~CPlayer
 constexpr std::uintptr_t kPlayerAssign = 0x005da500;     // CPlayer::operator=
 constexpr std::uintptr_t kChatPartner = 0x005dc760;      // CPrivateChat::GetPartner (+0x120)
-constexpr std::uintptr_t kChatId = 0x005dc770;           // CPrivateChat::GetUnk178Address (+0x178)
+constexpr std::uintptr_t kChatId = 0x005dc770;           // CPrivateChat::GetAddress (+0x178)
 constexpr std::uintptr_t kErrorHook = 0x0059f200;        // the Watcom containers' (empty) error hook
 constexpr std::uint32_t kPrivateChatBytes = 0x17c;
 constexpr std::uint32_t kPlayerBytes = 0x54;
@@ -98,7 +98,7 @@ S3RE_HOOK(0x005cb7e0, LobbyClient_CLobbySession_GetPrivateChatPartner, decltype(
 // Purpose: the lobby's private-chat handling: who the other side of the
 // private chat with a given id is (an empty player when there is none).
 s3re::game::lobby::Player* __fastcall LobbyClient_CLobbySession_GetPrivateChatPartner(lobby::LobbySession* self, void* /*edx*/,
-                                                                         s3re::game::lobby::Player* result, std::uint32_t id) {
+                                                                         s3re::game::lobby::Player* result, const s3re::game::lobby::SocketAddress* id) {
     auto* const session = self;
     auto* const chats = &session->privateChats;
     lobby::Player local;
@@ -109,9 +109,7 @@ s3re::game::lobby::Player* __fastcall LobbyClient_CLobbySession_GetPrivateChatPa
         stage = 1;
         std::uint32_t i = 0;
         while (i < chats->length) {
-            const std::uint32_t chatId =
-                (PrivateChatAt(chats, i))->GetUnk178Address();
-            if (*static_cast<const std::uint32_t*>(AsPointer(chatId)) == id) {
+            if (*PrivateChatAt(chats, i)->GetAddress() == id) {
                 break;
             }
             ++i;
@@ -147,7 +145,7 @@ s3re::game::lobby::Player* __fastcall LobbyClient_CLobbySession_GetPrivateChatPa
 // (the private chats' block at kElementsAt with up to 4 chats, each id equal
 // to the asked one 1 time in 3; the result at kResultAt). The CPlayer
 // members are recording stubs (any call may throw a game C++ exception);
-// GetPartner / GetUnk178Address run for real. Compared (scene::Same): EAX,
+// GetPartner / GetAddress run for real. Compared (scene::Same): EAX,
 // the exception, the stub calls (ECX and arguments normalized), the heap
 // log, the scene.
 

@@ -6107,7 +6107,7 @@
 16 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1001.6" y="826.6" width="3.1" height="3.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CPrivateChat::GetPartner @ 0x005dc760
 16 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="998.5" y="829.9" width="3.1" height="3.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CPrivateChat::GetUnk178Address @ 0x005dc770
+<rect x="998.5" y="829.9" width="3.1" height="3.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CPrivateChat::GetAddress @ 0x005dc770
 16 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1001.6" y="829.9" width="3.1" height="3.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CPrivateChat::SetFlag174 @ 0x005dc800
 16 bytes — Verified, and identical in a whole-game check</title></rect>

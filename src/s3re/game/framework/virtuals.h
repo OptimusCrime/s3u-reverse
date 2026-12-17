@@ -171,8 +171,8 @@ struct MessageHandlerVirtuals {
     virtual std::uint32_t Unknown1(std::uint32_t a) = 0;               // +0x04
     virtual std::uint32_t Unknown2(std::uint32_t a) = 0;               // +0x08
     virtual std::uint32_t Unknown3(std::uint32_t a) = 0;               // +0x0c
-    virtual void Dispatch(std::uint32_t sender, CLMGeneric* message) = 0;  // +0x10
-    virtual std::uint32_t OnConnectionClosed(std::uint32_t player, std::uint32_t lost,
+    virtual void Dispatch(CLMMessageBlock* block, CLMGeneric* message) = 0;  // +0x10
+    virtual std::uint32_t OnConnectionClosed(lobby::SocketAddress* player, std::uint32_t lost,
                                              std::uint32_t kind) = 0;  // +0x14
 };
 

@@ -50,6 +50,7 @@
 //   upper bytes of EAX are those of this->+0 (EAX was loaded with it), on
 //   the second they are 0.
 
+#include "game/net/lobby_client_layout.h"
 #include "game/net/socket_address.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -86,22 +87,6 @@ using msvc6::String;
 #pragma pack(push, 1)
 using lobby::SocketAddress;
 
-
-struct GroupInfo {
-    SocketAddress address;  // +0x00
-    std::uint32_t guid[4];  // +0x24
-    std::uint32_t a34;      // +0x34
-    std::uint32_t a38;      // +0x38
-    std::uint32_t a3c;      // +0x3c
-};
-static_assert(sizeof(GroupInfo) == 0x40);
-
-struct GroupEntry {
-    GroupInfo info;      // +0x00
-    std::uint32_t a40;   // +0x40
-    std::uint32_t a44;   // +0x44
-};
-static_assert(sizeof(GroupEntry) == 0x48);
 #pragma pack(pop)
 
 constexpr std::uint16_t kAfInet = 2;
@@ -207,38 +192,34 @@ std::uint32_t __fastcall Lobby_CSocketAddress_vf00(lobby::SocketAddress* self, v
 
 // Purpose: Constructor of a lobby group description (an empty address,
 // a null GUID).
-void* __fastcall Lobby_CGroupInfo_Construct(void* self, void*) {
-    Lobby_CSocketAddress_Construct(static_cast<s3re::game::lobby::SocketAddress*>(self), nullptr, 0, 0);
-    auto* g = static_cast<GroupInfo*>(self);
-    std::memcpy(g->guid, &g_guidNull.get(), sizeof(g->guid));
-    g->a34 = 0;
+s3re::game::lobby::GroupRecord* __fastcall Lobby_CGroupInfo_Construct(s3re::game::lobby::GroupRecord* self, void*) {
+    Lobby_CSocketAddress_Construct(&self->address, nullptr, 0, 0);
+    std::memcpy(self->guid, &g_guidNull.get(), sizeof(self->guid));
+    self->version = 0;
     return self;
 }
 
 // Purpose: Constructor of a lobby group entry (a group description with
 // two more values, cleared).
-void* __fastcall Lobby_CGroupEntry_Construct(void* self, void*) {
-    Lobby_CSocketAddress_Construct(static_cast<s3re::game::lobby::SocketAddress*>(self), nullptr, 0, 0);
-    auto* g = static_cast<GroupEntry*>(self);
-    std::memcpy(g->info.guid, &g_guidNull.get(), sizeof(g->info.guid));
-    g->info.a34 = 0;
-    g->a40 = 0;
-    g->a44 = 0;
+s3re::game::lobby::GroupRecord* __fastcall Lobby_CGroupEntry_Construct(s3re::game::lobby::GroupRecord* self, void*) {
+    Lobby_CSocketAddress_Construct(&self->address, nullptr, 0, 0);
+    std::memcpy(self->guid, &g_guidNull.get(), sizeof(self->guid));
+    self->version = 0;
+    self->flags = 0;
+    self->league = 0;
     return self;
 }
 
 // Purpose: Copy constructor of a lobby group entry (the two extra values
 // are cleared, not copied).
-void* __fastcall Lobby_CGroupEntry_Copy(void* self, void*, const void* other) {
-    Lobby_CSocketAddress_Copy(reinterpret_cast<lobby::SocketAddress*>(self), nullptr, reinterpret_cast<const s3re::game::lobby::SocketAddress*>(other));
-    auto* g = static_cast<GroupEntry*>(self);
-    const auto* o = static_cast<const GroupEntry*>(other);
-    std::memcpy(g->info.guid, o->info.guid, sizeof(g->info.guid));
-    g->info.a34 = o->info.a34;
-    g->info.a38 = o->info.a38;
-    g->info.a3c = o->info.a3c;
-    g->a40 = 0;
-    g->a44 = 0;
+s3re::game::lobby::GroupRecord* __fastcall Lobby_CGroupEntry_Copy(s3re::game::lobby::GroupRecord* self, void*, const s3re::game::lobby::GroupRecord* other) {
+    Lobby_CSocketAddress_Copy(&self->address, nullptr, &other->address);
+    std::memcpy(self->guid, other->guid, sizeof(self->guid));
+    self->version = other->version;
+    self->build[0] = other->build[0];
+    self->build[1] = other->build[1];
+    self->flags = 0;
+    self->league = 0;
     return self;
 }
 
@@ -543,8 +524,9 @@ std::uint32_t CallConstruct(bool o, void* obj, const void*, std::uint32_t a, std
                                                                                                            a, b));
 }
 std::uint32_t CallFromSockAddr(bool o, void* obj, const void* other, std::uint32_t, std::uint32_t) {
-    return U(Pick<PointerFn>(o, test::AnyFunction(Original_Lobby_CSocketAddress_ConstructFromSockAddr),
-                             test::AnyFunction(&Lobby_CSocketAddress_ConstructFromSockAddr))(obj, nullptr, other));
+    return U(Pick<decltype(&Lobby_CSocketAddress_ConstructFromSockAddr)>(
+        o, Original_Lobby_CSocketAddress_ConstructFromSockAddr, &Lobby_CSocketAddress_ConstructFromSockAddr)(
+        static_cast<lobby::SocketAddress*>(obj), nullptr, other));
 }
 std::uint32_t CallCopy(bool o, void* obj, const void* other, std::uint32_t, std::uint32_t) {
     return U(Pick<decltype(&Lobby_CSocketAddress_Copy)>(o, Original_Lobby_CSocketAddress_Copy, &Lobby_CSocketAddress_Copy)(reinterpret_cast<lobby::SocketAddress*>(obj), nullptr, reinterpret_cast<const s3re::game::lobby::SocketAddress*>(other)));
@@ -561,13 +543,14 @@ std::uint32_t CallVf00(bool o, void* obj, const void*, std::uint32_t a, std::uin
     return Pick<decltype(&Lobby_CSocketAddress_vf00)>(o, Original_Lobby_CSocketAddress_vf00, &Lobby_CSocketAddress_vf00)(reinterpret_cast<lobby::SocketAddress*>(obj), nullptr, reinterpret_cast<const s3re::game::lobby::SocketAddress*>(a));
 }
 std::uint32_t CallGroupInfo(bool o, void* obj, const void*, std::uint32_t, std::uint32_t) {
-    return U(Pick<ThisFn>(o, Original_Lobby_CGroupInfo_Construct, &Lobby_CGroupInfo_Construct)(obj, nullptr));
+    return U(Pick<decltype(&Lobby_CGroupInfo_Construct)>(o, Original_Lobby_CGroupInfo_Construct, &Lobby_CGroupInfo_Construct)(static_cast<lobby::GroupRecord*>(obj), nullptr));
 }
 std::uint32_t CallGroupEntry(bool o, void* obj, const void*, std::uint32_t, std::uint32_t) {
-    return U(Pick<ThisFn>(o, Original_Lobby_CGroupEntry_Construct, &Lobby_CGroupEntry_Construct)(obj, nullptr));
+    return U(Pick<decltype(&Lobby_CGroupEntry_Construct)>(o, Original_Lobby_CGroupEntry_Construct, &Lobby_CGroupEntry_Construct)(static_cast<lobby::GroupRecord*>(obj), nullptr));
 }
 std::uint32_t CallGroupEntryCopy(bool o, void* obj, const void* other, std::uint32_t, std::uint32_t) {
-    return U(Pick<PointerFn>(o, Original_Lobby_CGroupEntry_Copy, &Lobby_CGroupEntry_Copy)(obj, nullptr, other));
+    return U(Pick<decltype(&Lobby_CGroupEntry_Copy)>(o, Original_Lobby_CGroupEntry_Copy, &Lobby_CGroupEntry_Copy)(
+        static_cast<lobby::GroupRecord*>(obj), nullptr, static_cast<const lobby::GroupRecord*>(other)));
 }
 std::uint32_t CallRead(bool o, void* obj, const void*, std::uint32_t, std::uint32_t) {
     return Pick<ReadFn>(o, Original_Lobby_ReadMessageDword, &Lobby_ReadMessageDword)(static_cast<framework::CLMGeneric*>(obj), nullptr);
@@ -636,7 +619,7 @@ const Call kCalls[] = {&CallConstruct,   &CallFromSockAddr, &CallCopy,       &Ca
 std::uint32_t CallWrongGroupEntryCopy(bool o, void* obj, const void* other, std::uint32_t a, std::uint32_t b) {
     const std::uint32_t r = CallGroupEntryCopy(o, obj, other, a, b);
     if (!o) {
-        static_cast<GroupEntry*>(obj)->a40 = static_cast<const GroupEntry*>(other)->a40;
+        static_cast<lobby::GroupRecord*>(obj)->flags = static_cast<const lobby::GroupRecord*>(other)->flags;
     }
     return r;
 }

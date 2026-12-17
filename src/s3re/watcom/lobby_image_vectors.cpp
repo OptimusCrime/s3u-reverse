@@ -60,7 +60,7 @@ using msvc6::String;
 using ImageVectorFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint32_t a);
 
 std::uint32_t __fastcall LobbyImageVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
-std::uint32_t __fastcall LobbyImageVector_CopyPart(VectorBase* self, void* edx, std::uint32_t from);
+std::uint32_t __fastcall LobbyImageVector_CopyPart(VectorBase* self, void* edx, const s3re::watcom::VectorBase* from);
 
 namespace {
 
@@ -150,11 +150,10 @@ std::uint32_t __fastcall LobbyImageVector_BareResize(VectorBase* self, void* /*e
 
 // Purpose: copies another image description list into an unbuilt one (the
 // copy part of its copy constructor and operator=).
-std::uint32_t __fastcall LobbyImageVector_CopyPart(VectorBase* self, void* /*edx*/, std::uint32_t from) {
-    const auto* const source = AsPointer<const VectorBase>(from);
-    self->unk04 = source->unk04;
-    self->filled = source->filled;
-    self->capacity = source->capacity;
+std::uint32_t __fastcall LobbyImageVector_CopyPart(VectorBase* self, void* /*edx*/, const s3re::watcom::VectorBase* from) {
+    self->unk04 = from->unk04;
+    self->filled = from->filled;
+    self->capacity = from->capacity;
     if (static_cast<std::int32_t>(self->capacity) <= 0) {
         self->data = 0;
         return self->capacity;
@@ -169,7 +168,7 @@ std::uint32_t __fastcall LobbyImageVector_CopyPart(VectorBase* self, void* /*edx
         const std::uint32_t offset = static_cast<std::uint32_t>(i) * kImageBytes;
         const std::uint32_t to = self->data + offset;
         if (to != 0) {
-            CopyImage(to, source->data + offset, static_cast<std::uint8_t>(from), from);
+            CopyImage(to, from->data + offset, static_cast<std::uint8_t>(Word(from)), Word(from));
         }
     }
     return static_cast<std::uint32_t>(self->filled);
@@ -419,7 +418,7 @@ void Compare(test::Context& ctx, ImageVectorFn resize, ImageVectorFn copy, int c
             v->filled = g_case.filled[w];
             v->capacity = g_case.capacity[w];
         }
-        ImageVectorFn original = g_case.copy ? Original_LobbyImageVector_CopyPart : Original_LobbyImageVector_BareResize;
+        ImageVectorFn original = g_case.copy ? static_cast<ImageVectorFn>(test::AnyFunction(Original_LobbyImageVector_CopyPart)) : Original_LobbyImageVector_BareResize;
         const Run a = RunOne(original, start);
         const Run b = RunOne(g_case.copy ? copy : resize, start);
         bool same = S3RE_EXPECT_EQ(a.eax, b.eax);
@@ -529,12 +528,12 @@ std::uint32_t __fastcall WrongResize(VectorBase* self, void* edx, std::uint32_t 
 }  // namespace
 
 S3RE_TEST(LobbyImageVectors_MatchOriginal) {
-    Compare(ctx, &LobbyImageVector_BareResize, &LobbyImageVector_CopyPart, 4000);
+    Compare(ctx, &LobbyImageVector_BareResize, test::AnyFunction(&LobbyImageVector_CopyPart), 4000);
 }
 
 S3RE_TEST(LobbyImageVectors_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongResize, &LobbyImageVector_CopyPart, 400);
+    Compare(probe, &WrongResize, test::AnyFunction(&LobbyImageVector_CopyPart), 400);
     S3RE_EXPECT(probe.failures() > 0);
 }
 

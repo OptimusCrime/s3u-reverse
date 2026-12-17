@@ -552,10 +552,10 @@ struct CMemoryBlock {
     // <generated methods: python tools/class_methods.py gen>
     void Append(const void* other);
     std::uint32_t AppendBytes(const void* p, std::uint32_t n);
-    s3re::game::framework::CMemoryBlock* Assign(std::uint32_t other);
+    s3re::game::framework::CMemoryBlock* Assign(const s3re::game::framework::CMemoryBlock* other);
     std::uint8_t* At(std::uint32_t index);
     std::uint8_t* CheckedAt(std::uint32_t index);
-    s3re::game::framework::CMemoryBlock* Copy(const void* other);
+    s3re::game::framework::CMemoryBlock* Copy(const s3re::game::framework::CMemoryBlock* other);
     void Destroy();
     std::uint32_t Equal(const s3re::game::framework::CMemoryBlock* other);
     std::uint32_t Reserve(std::uint32_t n);
@@ -607,18 +607,21 @@ static_assert(sizeof(CLMGeneric) == 0x14);
 struct CLMMessageBlock {
     std::uint32_t vtable;      // +0x00
     CMemoryBlock block;        // +0x04
-    std::uint32_t key;         // +0x14 the constructors' first argument (meaning unknown)
+    lobby::SocketAddress* key; // +0x14 the address it goes to or came from (CUDPSession::SendTo's `to`)
     std::uint32_t firstSent;   // +0x18 a time (ms): set with +0x1c by 0x6017b0
     std::uint32_t resendAt;    // +0x1c the time of the next resend
     std::int32_t resends;      // +0x20 resends so far (stops counting at 4)
+
+    // Shared member (game/net/lobby_group_access.h).
+    lobby::SocketAddress* GetAddress();
 
     // <generated methods: python tools/class_methods.py gen>
     void AppendMessage(const void* message);
     void AppendMessageId(std::uint32_t id);
     s3re::game::framework::CLMMessageBlock* Assign(const s3re::game::framework::CLMMessageBlock* other);
     std::uint32_t Clear();
-    s3re::game::framework::CLMMessageBlock* Construct(std::uint32_t key, std::uint32_t messageId);
-    std::uint32_t ConstructFromBytes(std::uint32_t key, const void* p, std::uint32_t n);
+    s3re::game::framework::CLMMessageBlock* Construct(s3re::game::lobby::SocketAddress* key, std::uint32_t messageId);
+    std::uint32_t ConstructFromBytes(s3re::game::lobby::SocketAddress* key, const void* p, std::uint32_t n);
     s3re::game::framework::CLMMessageBlock* Copy(const s3re::game::framework::CLMMessageBlock* other);
     void Destroy();
     std::uint32_t FirstMessageId();

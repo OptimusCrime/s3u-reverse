@@ -7,9 +7,9 @@
 // CPrivateChat() (0x005dc4e0): CGroup() (0x5da750) on +4, CPlayer()
 //   (0x5d9e20) on +0x120, +0x174 = +0x175 = 0, +0x178 = 0, vtable 0x65d27c.
 //   EAX = this.
-// CPrivateChat(group, partner, value178, flag175) (0x005dc570) ret 0x10:
+// CPrivateChat(group, partner, address, flag175) (0x005dc570) ret 0x10:
 //   CGroup(const CGroup&) (0x5daa50) on +4, CPlayer(const CPlayer&)
-//   (0x5da0a0) on +0x120, +0x178 = value178, +0x174 = 0, +0x175 = the low
+//   (0x5da0a0) on +0x120, +0x178 = address, +0x174 = 0, +0x175 = the low
 //   byte of flag175, vtable. EAX = this.
 // CPrivateChat(id) (0x005dc5f0) ret 4: CGroup() on +4, CPlayer(id)
 //   (0x5d9ec0) on +0x120, the three fields 0, vtable. EAX = this.
@@ -50,12 +50,12 @@ using PrivateChat1Fn = std::uint32_t(__fastcall*)(s3re::game::lobby::PrivateChat
 using PrivateChat4Fn = std::uint32_t(__fastcall*)(s3re::game::lobby::PrivateChat* self, void* edx, std::uint32_t a, std::uint32_t b,
                                                   std::uint32_t c, std::uint32_t d);
 
-std::uint32_t __fastcall LobbyClient_CPrivateChat_Construct(s3re::game::lobby::PrivateChat* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CPrivateChat_ConstructFrom(s3re::game::lobby::PrivateChat* self, void* edx, const s3re::game::lobby::Group* group,
-                                                               const s3re::game::lobby::Player* partner, std::uint32_t value178,
+s3re::game::lobby::PrivateChat* __fastcall LobbyClient_CPrivateChat_Construct(s3re::game::lobby::PrivateChat* self, void* edx);
+s3re::game::lobby::PrivateChat* __fastcall LobbyClient_CPrivateChat_ConstructFrom(s3re::game::lobby::PrivateChat* self, void* edx, const s3re::game::lobby::Group* group,
+                                                               const s3re::game::lobby::Player* partner, s3re::game::lobby::SocketAddress* address,
                                                                std::uint32_t flag175);
-std::uint32_t __fastcall LobbyClient_CPrivateChat_ConstructWithId(s3re::game::lobby::PrivateChat* self, void* edx, std::uint32_t id);
-std::uint32_t __fastcall LobbyClient_CPrivateChat_Copy(lobby::PrivateChat* self, void* edx, const s3re::game::lobby::PrivateChat* other);
+s3re::game::lobby::PrivateChat* __fastcall LobbyClient_CPrivateChat_ConstructWithId(s3re::game::lobby::PrivateChat* self, void* edx, std::uint32_t id);
+s3re::game::lobby::PrivateChat* __fastcall LobbyClient_CPrivateChat_Copy(lobby::PrivateChat* self, void* edx, const s3re::game::lobby::PrivateChat* other);
 void __fastcall LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat* self, void* edx);
 s3re::game::lobby::PrivateChat* __fastcall LobbyClient_CPrivateChat_Assign(lobby::PrivateChat* self, void* edx, const s3re::game::lobby::PrivateChat* other);
 
@@ -92,12 +92,12 @@ void BuildPartner(PrivateChat* chat, Build build) {
     }
 }
 
-std::uint32_t Finish(PrivateChat* chat, std::uint8_t flag174, std::uint8_t flag175, std::uint32_t value178) {
+PrivateChat* Finish(PrivateChat* chat, std::uint8_t flag174, std::uint8_t flag175, lobby::SocketAddress* address) {
     chat->flag174 = flag174;
     chat->flag175 = flag175;
-    chat->unk178 = value178;
+    chat->address = address;
     chat->vtable = vtables::kCPrivateChat;
-    return Word(chat);
+    return chat;
 }
 
 }  // namespace
@@ -106,7 +106,7 @@ S3RE_HOOK(0x005dc4e0, LobbyClient_CPrivateChat_Construct, decltype(&LobbyClient_
           LobbyClient_CPrivateChat_Construct);
 
 // Purpose: constructor of an empty private chat.
-std::uint32_t __fastcall LobbyClient_CPrivateChat_Construct(s3re::game::lobby::PrivateChat* self, void* /*edx*/) {
+s3re::game::lobby::PrivateChat* __fastcall LobbyClient_CPrivateChat_Construct(s3re::game::lobby::PrivateChat* self, void* /*edx*/) {
     PrivateChat* const chat = self;
     chat->group.Construct();
     BuildPartner(chat,
@@ -119,22 +119,22 @@ S3RE_HOOK(0x005dc570, LobbyClient_CPrivateChat_ConstructFrom, decltype(&LobbyCli
 
 // Purpose: constructor of a private chat from its group, the partner and
 // two values.
-std::uint32_t __fastcall LobbyClient_CPrivateChat_ConstructFrom(s3re::game::lobby::PrivateChat* self, void* /*edx*/, const s3re::game::lobby::Group* group,
-                                                               const s3re::game::lobby::Player* partner, std::uint32_t value178,
+s3re::game::lobby::PrivateChat* __fastcall LobbyClient_CPrivateChat_ConstructFrom(s3re::game::lobby::PrivateChat* self, void* /*edx*/, const s3re::game::lobby::Group* group,
+                                                               const s3re::game::lobby::Player* partner, s3re::game::lobby::SocketAddress* address,
                                                                std::uint32_t flag175) {
     PrivateChat* const chat = self;
     chat->group.Copy(group);
     BuildPartner(chat, [chat, partner] {
         chat->partner.Copy(partner);
     });
-    return Finish(chat, 0, static_cast<std::uint8_t>(flag175), value178);
+    return Finish(chat, 0, static_cast<std::uint8_t>(flag175), address);
 }
 
 S3RE_HOOK(0x005dc5f0, LobbyClient_CPrivateChat_ConstructWithId, decltype(&LobbyClient_CPrivateChat_ConstructWithId),
           Original_LobbyClient_CPrivateChat_ConstructWithId, LobbyClient_CPrivateChat_ConstructWithId);
 
 // Purpose: constructor of a private chat with the partner's id only.
-std::uint32_t __fastcall LobbyClient_CPrivateChat_ConstructWithId(s3re::game::lobby::PrivateChat* self, void* /*edx*/, std::uint32_t id) {
+s3re::game::lobby::PrivateChat* __fastcall LobbyClient_CPrivateChat_ConstructWithId(s3re::game::lobby::PrivateChat* self, void* /*edx*/, std::uint32_t id) {
     PrivateChat* const chat = self;
     chat->group.Construct();
     BuildPartner(chat, [chat, id] {
@@ -147,14 +147,14 @@ S3RE_HOOK(0x005dc660, LobbyClient_CPrivateChat_Copy, decltype(&LobbyClient_CPriv
           LobbyClient_CPrivateChat_Copy);
 
 // Purpose: copy constructor.
-std::uint32_t __fastcall LobbyClient_CPrivateChat_Copy(lobby::PrivateChat* self, void* /*edx*/, const s3re::game::lobby::PrivateChat* other) {
+s3re::game::lobby::PrivateChat* __fastcall LobbyClient_CPrivateChat_Copy(lobby::PrivateChat* self, void* /*edx*/, const s3re::game::lobby::PrivateChat* other) {
     PrivateChat* const chat = self;
     const PrivateChat* const source = other;
     chat->group.Copy(&source->group);
     BuildPartner(chat, [chat, source] {
         chat->partner.Copy(&source->partner);
     });
-    return Finish(chat, source->flag174, source->flag175, source->unk178);
+    return Finish(chat, source->flag174, source->flag175, source->address);
 }
 
 S3RE_HOOK(0x005dc6f0, LobbyClient_CPrivateChat_Destroy,decltype(&LobbyClient_CPrivateChat_Destroy), Original_LobbyClient_CPrivateChat_Destroy,
@@ -181,7 +181,7 @@ s3re::game::lobby::PrivateChat* __fastcall LobbyClient_CPrivateChat_Assign(lobby
         chat->partner.Assign(&source->partner);
         chat->flag174 = source->flag174;
         chat->flag175 = source->flag175;
-        chat->unk178 = source->unk178;
+        chat->address = source->address;
     }
     return self;
 }
@@ -307,12 +307,10 @@ void Compare(test::Context& ctx, const Functions& ours, int cases) {
 }
 
 // Wrong: the copy constructor leaves +0x175 out.
-std::uint32_t __fastcall WrongCopy(void* self, void* /*edx*/, std::uint32_t other) {
-    PrivateChat* const chat = AsChat(self);
-    const PrivateChat* const source = reinterpret_cast<const s3re::game::lobby::PrivateChat*>(other);
-    Call1(kGroupCopy, &chat->group, Word(&source->group));
-    Call1(kPlayerCopy, &chat->partner, Word(&source->partner));
-    return Finish(chat, source->flag174, 0, source->unk178);
+PrivateChat* __fastcall WrongCopy(PrivateChat* self, void* /*edx*/, const PrivateChat* other) {
+    self->group.Copy(&other->group);
+    self->partner.Copy(&other->partner);
+    return Finish(self, other->flag174, 0, other->address);
 }
 
 }  // namespace

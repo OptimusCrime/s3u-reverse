@@ -152,7 +152,6 @@ void DumpMessages(void* block, VectorBase* list) {
     }
 }
 
-
 // One step of the loop: the message at pos into `message`; collected unless
 // it is a CLMMessageId. Returns the new position.
 std::uint32_t TakeMessage(void* block, CLMGeneric* message, VectorBase* list, std::uint32_t pos) {
@@ -165,7 +164,7 @@ std::uint32_t TakeMessage(void* block, CLMGeneric* message, VectorBase* list, st
     temporary.ConstructFromData(Ptr(at), 0,
                                                                     BlockSize(block) - pos);
     __try {
-        message->block.Assign(Word(&temporary.block));
+        message->block.Assign(&temporary.block);
     } __finally {
         temporary.Destroy();
     }
@@ -327,7 +326,6 @@ S3RE_TEST(LobbyBlockMessages_ComparisonDetectsWrongImplementation) {
 }
 #endif  // S3RE_WITH_TESTS
 
-
 // ===========================================================================
 // Lobby::priv::CPlayerProtocol::HoldBackMessagesFrom (0x00605600; was
 // Lobby_sub_605600; r19-part7): (const CLMMessageBlock* block, index) ret 8.
@@ -355,13 +353,11 @@ S3RE_TEST(LobbyBlockMessages_ComparisonDetectsWrongImplementation) {
 
 namespace {
 
-constexpr std::uintptr_t kGetKey = 0x0049f590;            // GetMemberDword14 (the block's key)
 constexpr std::uintptr_t kVectorBareResize = 0x0060a1d0;  // WCValOrderedVector<CLMGeneric>::bare_resize
 constexpr std::uintptr_t kTemporaryDestroy = 0x0060a130;  // ~WCBareVectorBase<CLMGeneric> (the temporary)
 constexpr std::uintptr_t kDictInsert = 0x0060bbe0;        // WCSkipNonTempBase::base_insert(&pair)
 constexpr std::uintptr_t kPairUnwind = 0x0060b2d0;        // the pair's destructor (unwinding)
 constexpr std::uintptr_t kBareListUnwind = 0x00423a10;    // the list's destructor while destroyed inline
-
 
 // The dictionary's key/value pair.
 struct BlockPair {
@@ -402,7 +398,7 @@ void __fastcall Lobby_CPlayerProtocol_HoldBackMessagesFrom(lobby_protocol::Playe
     BlockPair pair;
     int stage = 0;  // 1: out, 2: + list, 3: + temporary, 4: + pair, 5: list destroyed inline
     const std::uint32_t firstId = FirstMessageId(block);
-    out.Construct(S3RE_CALL(kGetKey, GetMemberDword14)(block, nullptr), firstId);
+    out.Construct(block->GetAddress(), firstId);
     stage = 1;
     __try {
         S3RE_CALL(kVectorConstruct, watcom::VectorConstructor_60a070)(&list, nullptr, kListCapacity, kListGrow);
@@ -483,7 +479,7 @@ std::uint32_t LogPair(CGameData*, std::uint32_t, const std::uint32_t* args) {
     const auto* pair = static_cast<const BlockPair*>(Ptr(args[0]));
     test::scene::Log({0xb10cu, pair->id, pair->block.vtable, pair->block.block.vtable,
                       test::scene::Norm(Word(pair->block.block.data)), pair->block.block.reserved,
-                      pair->block.block.used, pair->block.key, pair->block.firstSent, pair->block.resendAt,
+                      pair->block.block.used, Word(pair->block.key), pair->block.firstSent, pair->block.resendAt,
                       static_cast<std::uint32_t>(pair->block.resends)});
     for (std::uint32_t i = 0; i < pair->block.block.used; ++i) {
         test::scene::Log({pair->block.block.data[i]});

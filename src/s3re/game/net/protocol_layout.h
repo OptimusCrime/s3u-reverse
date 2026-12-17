@@ -57,7 +57,7 @@ struct PlayerProtocol {
     std::uint32_t unk274;                // +0x274
     std::int32_t state;                  // +0x278 0 idle .. 8 (the list: protocol_player_state.cpp, re/structs.md)
     std::uint32_t arg27c;                // +0x27c
-    std::uint32_t key;                   // +0x280 the player's key, the receiver of the blocks it builds
+    lobby::SocketAddress* key;           // +0x280 the player's address (its key), the receiver of the blocks it builds
     framework::MessageHandlerVirtuals* connection;            // +0x284 the object blocks are sent through (slot 0)
     std::uint32_t ackedSends;            // +0x288 the sends of the acknowledged blocks
     std::uint32_t ackedBlocks;           // +0x28c the blocks acknowledged
@@ -122,12 +122,12 @@ static_assert(sizeof(PlayerProtocol) == 0x2ac);
 // Lobby::priv::CPlayerIndex (12 bytes): an entry of CLobbyProtocol's players.
 struct PlayerIndex {
     std::uint32_t vtable;    // +0 0x65d5ec
-    std::uint32_t key;       // +4
+    lobby::SocketAddress* key;  // +4 the player's address (a sender of the UDP session); the order is by pointer
     PlayerProtocol* protocol;  // +8 the player's CPlayerProtocol (owned)
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::lobby_protocol::PlayerIndex* Assign(const s3re::game::lobby_protocol::PlayerIndex* otherPtr);
-    s3re::game::lobby_protocol::PlayerIndex* Construct(std::uint32_t a);
+    s3re::game::lobby_protocol::PlayerIndex* Construct(s3re::game::lobby::SocketAddress* key);
     s3re::game::lobby_protocol::PlayerIndex* Copy(const s3re::game::lobby_protocol::PlayerIndex* otherPtr);
     void Destroy();
     std::uint32_t ScalarDeletingDestructor(std::uint32_t flags);
@@ -152,23 +152,23 @@ struct LobbyProtocol {
     std::uint32_t directCount;             // +0x850 the blocks sent directly
 
     // <generated methods: python tools/class_methods.py gen>
-    void AnswerPlayer(std::uint32_t key);
-    void FilterReceivedBlock(std::uint32_t key, s3re::game::framework::CLMMessageBlock* msg, s3re::watcom::VectorBase* messages);
-    s3re::game::lobby_protocol::PlayerProtocol* GetPlayer(std::uint32_t key);
+    void AnswerPlayer(s3re::game::lobby::SocketAddress* key);
+    void FilterReceivedBlock(s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMMessageBlock* msg, s3re::watcom::VectorBase* messages);
+    s3re::game::lobby_protocol::PlayerProtocol* GetPlayer(s3re::game::lobby::SocketAddress* key);
     std::uint32_t GetPlayerCount();
-    std::uint32_t GetPlayerKeyAt(std::uint32_t index);
-    void HandleBlockMessages(std::uint32_t key, s3re::game::framework::CLMMessageBlock* msg, s3re::watcom::VectorBase* messages, std::uint32_t haveMessages, std::uint32_t updatePlayer, std::uint32_t* index, std::uint32_t deliver);
-    std::uint32_t HasPlayer(std::uint32_t key);
-    void OnCloseConnection(std::uint32_t index, std::uint32_t unused);
-    void OnMinMissingAcknowledge(std::uint32_t index, s3re::game::framework::CLMGeneric* message);
-    void OnOpenConnection(std::uint32_t key, s3re::game::framework::CLMGeneric* message, std::uint32_t accept);
-    void OpenPlayer(std::uint32_t key);
-    void ReceiveData(std::uint32_t key, std::uint32_t data, std::uint32_t size);
+    s3re::game::lobby::SocketAddress* GetPlayerKeyAt(std::uint32_t index);
+    void HandleBlockMessages(s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMMessageBlock* msg, s3re::watcom::VectorBase* messages, std::uint32_t haveMessages, std::uint32_t updatePlayer, std::uint32_t* index, std::uint32_t deliver);
+    std::uint32_t HasPlayer(s3re::game::lobby::SocketAddress* key);
+    void OnCloseConnection(s3re::game::lobby::SocketAddress* key, std::uint32_t unused);
+    void OnMinMissingAcknowledge(s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message);
+    void OnOpenConnection(s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message, std::uint32_t accept);
+    void OpenPlayer(s3re::game::lobby::SocketAddress* key);
+    void ReceiveData(s3re::game::lobby::SocketAddress* key, std::uint32_t data, std::uint32_t size);
     std::uint32_t ScalarDeletingDestructor(std::uint32_t flags);
-    std::uint32_t SendMessage(std::uint32_t key, void* message, std::uint32_t direct);
+    std::uint32_t SendMessage(s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message, std::uint32_t direct);
     void UpdatePlayers();
-    void Update_608ea0(std::uint32_t index);
-    void Update_608ec0(std::uint32_t index);
+    void Update_608ea0(s3re::game::lobby::SocketAddress* key);
+    void Update_608ec0(s3re::game::lobby::SocketAddress* key);
     // </generated methods>
 };
 static_assert(offsetof(LobbyProtocol, players) == 0x20);

@@ -237,7 +237,7 @@ void __fastcall CLobbyDialog_OnClosePrivateChat(CLobbyDialog* self, void*, std::
         lobby::PrivateChat* const chatAddress = &chat;
         chatAddress->ConstructWithId(partner);
         __try {
-            static_cast<lobby::LobbyClient*>(self->shared->lobby_client)->ClosePrivateChat(reinterpret_cast<std::uintptr_t>(chatAddress));
+            self->shared->lobby_client->ClosePrivateChat(chatAddress);
         } __finally {
             chatAddress->Destroy();
         }

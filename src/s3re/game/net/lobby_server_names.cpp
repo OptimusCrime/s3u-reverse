@@ -53,8 +53,8 @@ std::uint32_t __fastcall LobbyVector_CheckIndex_5e00e0(::s3re::watcom::VectorBas
                                                                 std::uint32_t capacity,
                                                                 std::uint32_t grow);  // watcom/bare_vectors.cpp
 std::uint32_t __fastcall VectorResize_5e1140(VectorBase* self, void*, std::uint32_t n);  // watcom/lobby_containers.cpp
-std::uint32_t __fastcall VectorAssign_5e00a0(VectorBase* self, void*,
-                                             std::uint32_t other);  // watcom/lobby_containers.cpp
+std::uint32_t __fastcall VectorAssign_5e00a0(s3re::watcom::VectorBase* self, void*,
+                                             const s3re::watcom::VectorBase* other);  // watcom/lobby_containers.cpp
 std::uint32_t __fastcall ElementVectorDestructor_5ddba0(::s3re::watcom::VectorBase* self,
                                                         void*);  // watcom/element_vectors.cpp
 std::uint32_t __fastcall ElementVectorDestructor_5dff70(::s3re::watcom::VectorBase* self,
@@ -64,7 +64,7 @@ std::uint32_t __fastcall StringVector_InsertAt(::s3re::watcom::PtrVector* self, 
 ::s3re::watcom::VectorBase* __fastcall BareVectorConstructor_428c10(
     ::s3re::watcom::VectorBase* self, void*, std::uint32_t capacity);  // watcom/bare_vectors.cpp
 void __fastcall StringVector_BaseCopy(::s3re::watcom::VectorBase* self, void*,
-                                      const ::s3re::watcom::VectorBase* from);  // watcom/string_vector.cpp
+                                      const s3re::watcom::VectorBase* from);  // watcom/string_vector.cpp
 std::uint32_t __fastcall StringVectorDestructor_5df310(::s3re::watcom::VectorBase* self,
                                                        void*);  // watcom/string_vector.cpp
 std::uint32_t __fastcall StringVectorDestructor_44c980(::s3re::watcom::VectorBase* self,
@@ -154,8 +154,7 @@ VectorBase* __fastcall LobbyClient_GetLobbyServerNames(void* selfPtr, void* /*ed
                     if (servers != fresh) {
                         S3RE_CALL(kServersResize, watcom::VectorResize_5e1140)(servers, nullptr,
                                                                                0);
-                        S3RE_CALL(kServersAssign, watcom::VectorAssign_5e00a0)(servers, nullptr,
-                                                                               Word(fresh));
+                        S3RE_CALL(kServersAssign, watcom::VectorAssign_5e00a0)(servers, nullptr, fresh);
                     }
                 },
                 [&] {

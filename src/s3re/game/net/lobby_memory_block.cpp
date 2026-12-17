@@ -120,7 +120,7 @@ void __fastcall Lobby_MemoryBlock_Append(framework::CMemoryBlock* self, void* ed
 std::uint32_t __fastcall Lobby_MemoryBlock_AppendBytes(framework::CMemoryBlock* self, void* edx, const void* p, std::uint32_t n);
 std::uint8_t* __fastcall Lobby_MemoryBlock_At(framework::CMemoryBlock* self, void* edx, std::uint32_t index);
 std::uint32_t __fastcall Lobby_MemoryBlock_Equal(framework::CMemoryBlock* self, void* edx, const framework::CMemoryBlock* other);
-s3re::game::framework::CMemoryBlock* __fastcall Lobby_MemoryBlock_Copy(framework::CMemoryBlock* self, void* edx, const void* other);
+s3re::game::framework::CMemoryBlock* __fastcall Lobby_MemoryBlock_Copy(framework::CMemoryBlock* self, void* edx, const s3re::game::framework::CMemoryBlock* other);
 void __fastcall Lobby_MemoryBlock_Destroy(s3re::game::framework::CMemoryBlock* self, void* edx);
 void __fastcall Lobby_CLMGeneric_SetHeader(framework::CLMGeneric* self, void* edx, std::uint32_t header);
 std::uint32_t __fastcall Lobby_CLMGeneric_Construct(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t id);
@@ -244,7 +244,7 @@ std::uint32_t __fastcall Lobby_MemoryBlock_Equal(framework::CMemoryBlock* self, 
 S3RE_HOOK(0x00600e40, Lobby_MemoryBlock_Copy, decltype(&Lobby_MemoryBlock_Copy), Original_Lobby_MemoryBlock_Copy, Lobby_MemoryBlock_Copy);
 
 // Purpose: Copy constructor of a protocol buffer.
-s3re::game::framework::CMemoryBlock* __fastcall Lobby_MemoryBlock_Copy(framework::CMemoryBlock* self, void* /*edx*/, const void* other) {
+s3re::game::framework::CMemoryBlock* __fastcall Lobby_MemoryBlock_Copy(framework::CMemoryBlock* self, void* /*edx*/, const s3re::game::framework::CMemoryBlock* other) {
     self->data = nullptr;
     self->reserved = 0;
     self->used = 0;

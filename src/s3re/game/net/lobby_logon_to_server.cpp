@@ -177,13 +177,13 @@ std::uint32_t __fastcall LogonToServerBody(std::uint32_t self, std::uint8_t* fra
     if (client->loginArg == kLoginArgFlagged) {
         flags |= kFlagLoginArg;
     }
-    auto* const addresses = reinterpret_cast<VectorBase*>(client->addresses);
+    VectorBase* const addresses = &client->addresses;
     if (client->unkB1 == 0) {
         client->unkB1 = 1;
         client->serverName.AssignSubstr(server, 0, Npos());
         S3RE_CALL(kAddressesResize, watcom::SocketAddressVector_BareResize)(addresses, nullptr, 0);
         addresses->length = 0;
-        auto* const servers = reinterpret_cast<VectorBase*>(client->servers);
+        VectorBase* const servers = &client->servers;
         for (std::uint32_t i = 0; i < servers->length; ++i) {
             const std::uint32_t at =
                 S3RE_CALL(kServerIndexCheck, watcom::LobbyVector_CheckIndex_5e00e0)(servers, nullptr, i);
@@ -195,8 +195,7 @@ std::uint32_t __fastcall LogonToServerBody(std::uint32_t self, std::uint8_t* fra
         }
     }
     const std::uint32_t result = client->session
-                                     ->Logon(Address(addresses), Address(client->logon80), Address(client->logon90),
-                                             flags, Address(client->logon6c));
+                                     ->Logon(addresses, &client->logon80, &client->logon90, flags, &client->logon6c);
     if (result == kLogonDone) {
         client->loggedIn = 1;
     }
@@ -286,7 +285,7 @@ void Compare(test::Context& ctx, LogonToServerFn original, LogonToServerFn ours,
                 PutRandomString(&client->serverName, 0x3500);
                 auto* const name = reinterpret_cast<String*>(test::scene::ScenePtr(kNameAt));
                 PutRandomString(name, kNameBufferAt);
-                auto* const list = reinterpret_cast<VectorBase*>(client->servers);
+                VectorBase* const list = &client->servers;
                 list->vtable = test::scene::ThisVtableAddress();
                 list->data = test::scene::SceneAt(kServersAt);
                 list->length = servers;

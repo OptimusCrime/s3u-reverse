@@ -30,7 +30,7 @@ void __fastcall CLobbyManager_LeaveState(s3re::game::CLobbyManager* self, void* 
 s3re::game::lobby::GroupVector* __fastcall CLobbyManager_MergeGroupLists(s3re::game::CLobbyManager* self, void* edx, s3re::game::lobby::GroupVector* result);
 void __fastcall CLobbyManager_MoveSelection(s3re::game::CLobbyManager* self, void* edx, std::uint32_t direction);
 void __fastcall CLobbyManager_ReleaseGroup(s3re::game::CLobbyManager* self, void* edx, s3re::game::lobby::Group* group);
-void __fastcall CLobbyManager_SendGameStatus(s3re::game::CLobbyManager* self, void* edx, const s3re::msvc6::String* a, std::uint32_t b, std::uint32_t c, std::uint32_t d, std::uint32_t e);
+void __fastcall CLobbyManager_SendGameStatus(s3re::game::CLobbyManager* self, void* edx, const s3re::msvc6::String* a, s3re::watcom::VectorBase* b, std::uint32_t c, std::uint32_t d, std::uint32_t e);
 void __fastcall CLobbyManager_SendGroupChat(s3re::game::CLobbyManager* self, void* edx, const s3re::msvc6::String* text);
 std::uint32_t __fastcall CLobbyManager_SetGroup(s3re::game::CLobbyManager* self, void* edx, s3re::game::lobby::Group* group, const s3re::game::lobby::Group* newGroup, const s3re::msvc6::String* password);
 std::uint32_t __fastcall CLobbyManager_SetOption(s3re::game::CLobbyManager* self, void* edx, std::uint32_t on, std::uint32_t type);
@@ -109,7 +109,7 @@ __forceinline void CLobbyManager::MoveSelection(std::uint32_t direction) {
 __forceinline void CLobbyManager::ReleaseGroup(s3re::game::lobby::Group* group) {
     return S3RE_CALL(0x00451eb0, s3re::game::ui::CLobbyManager_ReleaseGroup)(this, nullptr, group);
 }
-__forceinline void CLobbyManager::SendGameStatus(const s3re::msvc6::String* a, std::uint32_t b, std::uint32_t c, std::uint32_t d, std::uint32_t e) {
+__forceinline void CLobbyManager::SendGameStatus(const s3re::msvc6::String* a, s3re::watcom::VectorBase* b, std::uint32_t c, std::uint32_t d, std::uint32_t e) {
     return S3RE_CALL(0x00454d80, s3re::game::ui::CLobbyManager_SendGameStatus)(this, nullptr, a, b, c, d, e);
 }
 __forceinline void CLobbyManager::SendGroupChat(const s3re::msvc6::String* text) {

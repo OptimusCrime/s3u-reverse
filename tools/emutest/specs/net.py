@@ -1003,7 +1003,7 @@ SPECS += [
     # AL only: the upper bytes are the caller's.
     Spec("LobbyClient_CPrivateChat_IsFlag174", 0x005dc750, "thiscall", [], eax_mask=0xFF),
     Spec("LobbyClient_CPrivateChat_GetPartner", 0x005dc760, "thiscall", []),
-    Spec("LobbyClient_CPrivateChat_GetUnk178Address", 0x005dc770, "thiscall", []),
+    Spec("LobbyClient_CPrivateChat_GetAddress", 0x005dc770, "thiscall", []),
     Spec("LobbyClient_CPrivateChat_SetFlag174", 0x005dc800, "thiscall", [], eax_mask=0),
     # Lobby::EqualField4 0x606ac0 runs (S3.EXE's code).
     Spec("LobbyClient_CPrivateChat_Equal", 0x005dc780, "thiscall", [one_of(LC_OTHER, WORLD_BASE)]),
@@ -2059,7 +2059,9 @@ SPECS += [
     Spec("LobbyClient_CGroup_Assign", 0x005db590, "thiscall", [one_of(STRING_OTHER_PTR, STRING_OTHER_PTR, WORLD_BASE)],
          presets=GROUP_ASSIGN_STRINGS, globals=null_string_count, callees=GROUP_ASSIGN_CALLEES),
     Spec("LobbyClient_CGroup_Clear", 0x005dadf0, "thiscall", [], presets=group_clear_world,
-         globals=group_clear_globals, callees=GROUP_CLEAR_CALLEES, ignore_bytes=GROUP_SIN_ZERO,
+         globals=group_clear_globals, callees=GROUP_CLEAR_CALLEES,
+         # +0x68..+0x77: the local CGroupInfo's bytes its constructor never writes (ours 0)
+         ignore_bytes=GROUP_SIN_ZERO + tuple(range(0x68, 0x78)),
          exempt_blocks=(0x005dae85, 0x005daf13)),  # dead: the inlined string(text)'s null-text paths
 ]
 
@@ -5448,7 +5450,7 @@ SPECS += [
 
 # -- b2-part3: CLobbySession::GetPrivateChatPartner (net/lobby_chat_partner.cpp;
 # result at STRING_RESULT): the private chats as in b2c_world (0x17c-byte
-# chats at world 0x2000 whose id at +0x178 is 0..3), GetUnk178Address
+# chats at world 0x2000 whose id at +0x178 is 0..3), GetAddress
 # probed answering the chat's +0x178; the local CPlayer's constructor,
 # operator=, the partner getter, the result's copy and ~CPlayer probed.
 # Dead (exempt): the inlined operator[]'s out-of-range paths (the index

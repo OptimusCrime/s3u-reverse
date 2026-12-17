@@ -44,7 +44,7 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 // The functions called here.
 namespace s3re::game {
-void* __fastcall Lobby_CLMAddGroupToGroup_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b, const s3re::msvc6::String* text1, const s3re::msvc6::String* text2, const s3re::msvc6::String* text3, std::uint32_t flags, std::uint32_t d, const s3re::game::lobby::GroupRecord* group);  // 0x5e2d60
+s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMAddGroupToGroup_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b, const s3re::msvc6::String* text1, const s3re::msvc6::String* text2, const s3re::msvc6::String* text3, std::uint32_t flags, std::uint32_t d, const s3re::game::lobby::GroupRecord* group);  // 0x5e2d60
 }  // namespace s3re::game
 namespace s3re::game::framework {
 struct CLMGeneric;
@@ -59,10 +59,10 @@ struct String;
 namespace s3re::game {
 std::uint32_t __fastcall LobbyClient_CLobbySession_IsConnectionLost(lobby::LobbySession* self,
                                                                     void*);  // game/net/lobby_client_records.cpp
-void* __fastcall Lobby_CGroupInfo_Construct(void* self, void*);              // game/net/lobby_socket_address.cpp
+s3re::game::lobby::GroupRecord* __fastcall Lobby_CGroupInfo_Construct(s3re::game::lobby::GroupRecord* self, void*);              // game/net/lobby_socket_address.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);               // game/framework/folded_getters.cpp
 std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
-    lobby_protocol::LobbyProtocol* self, void*, std::uint32_t key, void* message,
+    lobby_protocol::LobbyProtocol* self, void*, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message,
     std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
 }  // namespace s3re::game
 
@@ -83,7 +83,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kMessageUnwind = S3RE_CODE(0x00434680, JmpThun
 constexpr std::uintptr_t kMessageDestroy = 0x00602190;    // Lobby::CLMGeneric::~CLMGeneric
 constexpr std::uintptr_t kSendMessage = 0x00606ff0;       // Lobby::CLobbyProtocol::SendMessage
 
-constexpr std::uint32_t kInfoBytes = 0x38;
 constexpr std::uint32_t kInfoHostOffset = 0x14;
 
 constexpr StringRecipe kFirstRecipe{Make::TidyThenTemps, FirstTemp::TidyAssign};
@@ -102,22 +101,22 @@ void EraseAndFree(Cleanups& c, String* s) {
 using CreateGroupFn = std::uint32_t(__fastcall*)(LobbySession* self, void* edx, std::uint32_t group,
                                                  std::uint32_t parent);
 
-void __fastcall LobbyClient_CLobbySession_CreateGroup(LobbySession* self, void* edx, lobby::Group* group,
-                                                               lobby::Group* parent);
+void __fastcall LobbyClient_CLobbySession_CreateGroup(LobbySession* self, void* edx, const s3re::game::lobby::Group* group,
+                                                               const s3re::game::lobby::Group* parent);
 
 S3RE_HOOK(0x005cab50, LobbyClient_CLobbySession_CreateGroup, decltype(&LobbyClient_CLobbySession_CreateGroup), Original_LobbyClient_CLobbySession_CreateGroup,
           LobbyClient_CLobbySession_CreateGroup);
 
 // Purpose: asks the lobby server to add a group (probably a new game or
 // chat room) to a parent group.
-void __fastcall LobbyClient_CLobbySession_CreateGroup(LobbySession* self, void* /*edx*/, lobby::Group* group,
-                                                               lobby::Group* parent) {
+void __fastcall LobbyClient_CLobbySession_CreateGroup(LobbySession* self, void* /*edx*/, const s3re::game::lobby::Group* group,
+                                                               const s3re::game::lobby::Group* parent) {
     Cleanups c;
     framework::CLock lock{};
     String first{};
     String second{};
     String third{};
-    std::uint8_t info[kInfoBytes] = {};
+    lobby::GroupRecord info{};
     framework::CLMGeneric message{};
     Guarded(c, [&] {
         lock.Lock(self->lock);
@@ -132,19 +131,18 @@ void __fastcall LobbyClient_CLobbySession_CreateGroup(LobbySession* self, void* 
         BuildString(c, &first, empty, kFirstRecipe);
         BuildString(c, &second, empty, kOtherRecipe);
         BuildString(c, &third, empty, kOtherRecipe);
-        const std::uint32_t infoAddress = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(S3RE_CALL(kInfoConstruct, Lobby_CGroupInfo_Construct)(info, nullptr)));
-        c.Push(kInfoDestroy, info);
+        const lobby::GroupRecord* const madeInfo = info.ConstructInfo();
+        c.Push(kInfoDestroy, &info);
         const std::uint32_t parentId = parent->GetId();
         const std::uint32_t groupId = group->GetId();
-        const std::uint32_t made =
-            Call(kAddGroupConstruct, &message, groupId, parentId,
-                 Address(&third), Address(&second), Address(&first), 0, 0, infoAddress);
+        framework::CLMGeneric* const made = S3RE_CALL(0x005e2d60, Lobby_CLMAddGroupToGroup_Construct)(
+            &message, nullptr, groupId, parentId, &third, &second, &first, 0, 0, madeInfo);
         c.Push(kMessageUnwind, &message);
-        self->connection->SendMessage(self->connectionArg, reinterpret_cast<void*>(made), 0);
+        self->connection->SendMessage(self->server, made, 0);
         c.Pop();
         message.Destroy();
         c.Pop();
-        auto* const host = reinterpret_cast<String*>(info + kInfoHostOffset);
+        String* const host = &info.address.host;
         c.Push(kStringDestroy, host);
         EraseAndFree(c, host);
         EraseAndFree(c, &third);

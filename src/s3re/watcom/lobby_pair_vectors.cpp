@@ -67,7 +67,8 @@ using msvc6::String;
 using PairVectorFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint32_t a);
 
 std::uint32_t __fastcall LobbyPairVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
-std::uint32_t __fastcall LobbyPairVector_CopyPart(VectorBase* self, void* edx, std::uint32_t from);
+std::uint32_t __fastcall LobbyPairVector_CopyPart(VectorBase* self, void* edx, const s3re::watcom::VectorBase* from);
+using PairCopyFn = decltype(&LobbyPairVector_CopyPart);
 std::uint32_t __fastcall SocketAddressVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
 
 namespace {
@@ -247,11 +248,10 @@ std::uint32_t __fastcall LobbyPairVector_BareResize(VectorBase* self, void* /*ed
 
 // Purpose: copies another string-pair vector into an unbuilt one (the copy
 // part of its copy constructor and operator=).
-std::uint32_t __fastcall LobbyPairVector_CopyPart(VectorBase* self, void* /*edx*/, std::uint32_t from) {
-    const auto* const source = AsPointer<const VectorBase>(from);
-    self->unk04 = source->unk04;
-    self->filled = source->filled;
-    self->capacity = source->capacity;
+std::uint32_t __fastcall LobbyPairVector_CopyPart(VectorBase* self, void* /*edx*/, const s3re::watcom::VectorBase* from) {
+    self->unk04 = from->unk04;
+    self->filled = from->filled;
+    self->capacity = from->capacity;
     if (static_cast<std::int32_t>(self->capacity) <= 0) {
         self->data = 0;
         return self->capacity;
@@ -267,7 +267,7 @@ std::uint32_t __fastcall LobbyPairVector_CopyPart(VectorBase* self, void* /*edx*
         const std::uint32_t offset = static_cast<std::uint32_t>(i) * kPairBytes;
         const std::uint32_t to = self->data + offset;
         if (to != 0) {
-            BaseCopyPair(to, source->data + offset, static_cast<std::uint8_t>(from), from);
+            BaseCopyPair(to, from->data + offset, static_cast<std::uint8_t>(Word(from)), Word(from));
         }
     }
     return static_cast<std::uint32_t>(i);
@@ -477,7 +477,10 @@ Run RunOne(PairVectorFn fn, const std::vector<std::uint8_t>& start) {
 }
 
 void Compare(test::Context& ctx, const Kind& kind, PairVectorFn originalResize, PairVectorFn resize,
-             PairVectorFn originalCopy, PairVectorFn copy, int cases) {
+             PairCopyFn originalCopyFn, PairCopyFn copyFn, int cases) {
+    // RunOne passes the source as a number.
+    const PairVectorFn originalCopy = reinterpret_cast<PairVectorFn>(originalCopyFn);
+    const PairVectorFn copy = reinterpret_cast<PairVectorFn>(copyFn);
     std::vector<std::uint8_t> start(kWorldBytes);
     g_case.kind = &kind;
     for (int n = 0; n < cases; ++n) {
@@ -532,7 +535,7 @@ std::uint32_t __fastcall WrongPairResize(VectorBase* self, void* edx, std::uint3
 }
 
 // Wrong: the copy's count of copied elements one less.
-std::uint32_t __fastcall WrongPairCopy(VectorBase* self, void* edx, std::uint32_t from) {
+std::uint32_t __fastcall WrongPairCopy(VectorBase* self, void* edx, const VectorBase* from) {
     const std::uint32_t eax = LobbyPairVector_CopyPart(self, edx, from);
     return eax != 0 && self->filled > 0 ? eax - 1 : eax;
 }

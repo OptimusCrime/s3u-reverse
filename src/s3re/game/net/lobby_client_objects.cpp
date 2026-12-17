@@ -64,7 +64,7 @@ void __fastcall LobbyClient_CHelperThread_Destroy(void* self,
                                                            void*);  // game/net/lobby_helper_thread_lifetime.cpp
 void __fastcall Win32_CThread_Destroy(void* self, void*);  // game/framework/win32_thread_destructors.cpp
 void __fastcall Lobby_CLobbyProtocol_AdjustPlayerTimeout(
-    lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key, framework::CLMMessageBlock* value);  // game/net/protocol_lifetime.cpp
+    lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, framework::CLMMessageBlock* value);  // game/net/protocol_lifetime.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
 void LobbyClient_CLobbySession_Construct();                 // game/net/lobby_session_construct.cpp (naked)
@@ -76,7 +76,7 @@ namespace s3re::watcom {
 std::uint32_t __fastcall LobbyPlayerVector_InsertAt(::s3re::watcom::VectorBase* self, void*, std::uint32_t index,
                                                     std::uint32_t value);  // watcom/lobby_vector_members.cpp
 void __fastcall LobbyClient_CLobbySession_SetVector60(game::lobby::LobbySession* self, void*,
-                                                      std::uint32_t other);  // watcom/lobby_containers.cpp
+                                                      const s3re::watcom::VectorBase* other);  // watcom/lobby_containers.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -216,7 +216,7 @@ void __fastcall LobbyClient_CLobbySession_SendLocked(game::lobby::LobbySession* 
         if (static_cast<std::uint8_t>(
                 self->IsConnectionLost()) == 0) {
             S3RE_CALL(kConnectionSend, Lobby_CLobbyProtocol_AdjustPlayerTimeout)(
-                session->connection, nullptr, session->connectionArg,
+                session->connection, nullptr, session->server,
                 message);
         }
     } __finally {
@@ -296,7 +296,7 @@ void __fastcall LobbyClient_CLobbyClient_NewSession(lobby::LobbyClient* self, vo
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
             texts::kLpSession.c_str(), texts::kLobbyClientSourceFile.c_str(), kNewSessionLine);
     }
-    client->session->SetVector60(reinterpret_cast<std::uint32_t>(client->vector08));
+    client->session->SetVector60(&client->vector08);
 }
 
 #if S3RE_WITH_TESTS

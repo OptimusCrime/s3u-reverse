@@ -290,6 +290,11 @@ needs a decision.
     recorded by contents), Menus::CDrawThread::Update 0x493880 (the intro
     video's error message), OnMainMenuResult 0x494990 (the video error
     message) and OnGameLaunchResult 0x4955b0 (the briefing strings).
+  - Record bytes: LobbyClient::CGroup::Clear 0x5dadf0 (the group's
+    entry +0x68..+0x77, i.e. the record's +0x38..+0x47: copied from its
+    local CGroupInfo, whose constructor 0x5e2d20 writes only up to +0x37;
+    ours 0; masked in the spec; found 2026-12-17 when the local became a
+    typed `GroupRecord`, the old byte buffer was 8 bytes too small).
   - Allocator bytes the original takes from a stack address (rule (a)
     would replicate them; not done yet, behaviour-irrelevant):
     CDirectPlay::EnumSessions 0x5bbd60 (CopyPart gives each name the low

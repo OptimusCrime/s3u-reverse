@@ -152,7 +152,7 @@ std::uint32_t __fastcall Lobby_MessageVector_Resize_60b1c0(s3re::watcom::VectorB
 std::uint32_t __fastcall Lobby_MessageVector_CopyContents_60a350(
     s3re::watcom::VectorBase* self, void*, std::uint32_t other);  // game/net/protocol_lists.cpp
 void __fastcall Lobby_CLobbyProtocol_AcknowledgeMessageIds(
-    lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key, s3re::game::framework::CLMGeneric* message);  // game/net/protocol_lifetime.cpp
+    lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message);  // game/net/protocol_lifetime.cpp
 std::uint32_t __fastcall Lobby_ReadMessageDword(s3re::game::framework::CLMGeneric* self, void*);  // game/net/lobby_socket_address.cpp
 std::uint32_t __fastcall Lobby_MessagesHaveOnlyIds0And1(
     void*, void*, s3re::watcom::VectorBase* messages);  // game/net/protocol_player_state.cpp
@@ -168,7 +168,7 @@ std::uint32_t __fastcall ElementVectorDestructor_60a630(::s3re::watcom::VectorBa
                                                                 std::uint32_t capacity,
                                                                 std::uint32_t grow);  // watcom/bare_vectors.cpp
 std::uint32_t __fastcall DwordVector_AssignFull_5de1a0(::s3re::watcom::VectorBase* self, void*,
-                                                       std::uint32_t other);  // watcom/lobby_vector_members.cpp
+                                                       const s3re::watcom::VectorBase* other);  // watcom/lobby_vector_members.cpp
 std::uint32_t __fastcall VectorDestructor_457a10(::s3re::watcom::VectorBase* self,
                                                  void*);  // watcom/bare_vectors.cpp
 std::uint32_t __fastcall VectorDestructor_5de2d0(::s3re::watcom::VectorBase* self,
@@ -257,12 +257,12 @@ bool Low(std::uint32_t al) {
     return static_cast<std::uint8_t>(al) != 0;
 }
 
-bool HasPlayer(void* self, std::uint32_t key) {
-    return Low(reinterpret_cast<lobby_protocol::LobbyProtocol*>(self)->HasPlayer(key));
+bool HasPlayer(lobby_protocol::LobbyProtocol* self, lobby::SocketAddress* key) {
+    return Low(self->HasPlayer(key));
 }
 
-lobby_protocol::PlayerProtocol* GetPlayer(void* self, std::uint32_t key) {
-    return reinterpret_cast<lobby_protocol::LobbyProtocol*>(self)->GetPlayer(key);
+lobby_protocol::PlayerProtocol* GetPlayer(lobby_protocol::LobbyProtocol* self, lobby::SocketAddress* key) {
+    return self->GetPlayer(key);
 }
 
 // &vMsgs[i]: the index check, then the element (the block re-read).
@@ -316,8 +316,7 @@ void ReadIdList(framework::CLMGeneric* message) {
     ids.vtable = vtables::kWCValSortedVector_uint;
     __try {
         VectorBase read;
-        const std::uint32_t result = Word((message)
-                                              ->ReadDwordList(&read));
+        const VectorBase* const result = message->ReadDwordList(&read);
         __try {
             S3RE_CALL(kIdsAssign, watcom::DwordVector_AssignFull_5de1a0)(
                 &ids, nullptr, result);
@@ -343,7 +342,7 @@ void ReadIdList(framework::CLMGeneric* message) {
 
 }  // namespace
 
-using FilterReceivedBlockFn = std::uint32_t(__fastcall*)(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key, void* msg,
+using FilterReceivedBlockFn = std::uint32_t(__fastcall*)(lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, void* msg,
                                                          VectorBase* messages);
 
 // Purpose: Checks a block of messages a lobby player sent before it is
@@ -351,7 +350,7 @@ using FilterReceivedBlockFn = std::uint32_t(__fastcall*)(lobby_protocol::LobbyPr
 // accept the block and each message, and a player without a protocol may
 // not send acknowledgements or a close; the block's messages are stored in
 // `messages`.
-void __fastcall Lobby_CLobbyProtocol_FilterReceivedBlock(lobby_protocol::LobbyProtocol* self, void* /*edx*/, std::uint32_t key,
+void __fastcall Lobby_CLobbyProtocol_FilterReceivedBlock(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key,
                                                                   framework::CLMMessageBlock* msg, VectorBase* messages) {
     const auto* const p = self;
     if (HasPlayer(self, key) &&
@@ -423,7 +422,7 @@ void* DispatchedMessage(VectorBase* messages, std::uint32_t i) {
 
 }  // namespace
 
-using HandleBlockMessagesFn = std::uint32_t(__fastcall*)(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key, void* msg,
+using HandleBlockMessagesFn = std::uint32_t(__fastcall*)(lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, void* msg,
                                                          VectorBase* messages, std::uint32_t haveMessages,
                                                          std::uint32_t updatePlayer, std::uint32_t* index,
                                                          std::uint32_t deliver);
@@ -432,7 +431,7 @@ using HandleBlockMessagesFn = std::uint32_t(__fastcall*)(lobby_protocol::LobbyPr
 // the protocol (acknowledgements, close and open requests) or, when
 // delivering, to the message handler; afterwards the player's protocol
 // learns the block's sequence number and acknowledgement.
-void __fastcall Lobby_CLobbyProtocol_HandleBlockMessages(lobby_protocol::LobbyProtocol* self, void* /*edx*/, std::uint32_t key,
+void __fastcall Lobby_CLobbyProtocol_HandleBlockMessages(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key,
                                                                   s3re::game::framework::CLMMessageBlock* msg, VectorBase* messages,
                                                                   std::uint32_t haveMessages,
                                                                   std::uint32_t updatePlayer, std::uint32_t* index,
@@ -466,7 +465,7 @@ void __fastcall Lobby_CLobbyProtocol_HandleBlockMessages(lobby_protocol::LobbyPr
             if (delivering) {
                 void* const message = MessageAt(messages, *index);
                 const std::uint32_t value = reinterpret_cast<framework::CLMGeneric*>(message)->FirstDword();
-                CallListener2(p, kSlotTimeout, key, value);
+                CallListener2(p, kSlotTimeout, Word(key), value);
             }
             break;
         case kIdOpenConnection:
@@ -556,8 +555,8 @@ int CatchProtocolError(const EXCEPTION_RECORD* record, Caught* caught) {
 
 // The receive loop's state (the original's frame).
 struct ReceiveFrame {
-    void* self;
-    std::uint32_t key;
+    lobby_protocol::LobbyProtocol* self;
+    lobby::SocketAddress* key;
     VectorBase* messages;
     void* block;         // the received block
     void* held;          // a held-back block taken from the player's protocol
@@ -565,13 +564,13 @@ struct ReceiveFrame {
     bool tookBlock;      // the player's protocol took the block (0x6076bd)
 };
 
-std::uint32_t PlayerState(void* self, std::uint32_t key) {
+std::uint32_t PlayerState(lobby_protocol::LobbyProtocol* self, lobby::SocketAddress* key) {
     return GetPlayer(self, key)->GetState();
 }
 
 // 0x607862..0x60788c / 0x6078e9..0x607907: unless the player is still opening (state 1),
 // its protocol is closed.
-void CloseUnlessOpening(void* self, std::uint32_t key) {
+void CloseUnlessOpening(lobby_protocol::LobbyProtocol* self, lobby::SocketAddress* key) {
     if (static_cast<std::int32_t>(PlayerState(self, key)) != kStateOpening) {
         GetPlayer(self, key)->SetClosed();
     }
@@ -580,7 +579,7 @@ void CloseUnlessOpening(void* self, std::uint32_t key) {
 // HandleBlockMessages through its address (the flags zero-extended, see
 // the header).
 void HandleMessages(ReceiveFrame* f, void* block, bool haveMessages, bool updatePlayer, std::uint8_t deliver) {
-    reinterpret_cast<lobby_protocol::LobbyProtocol*>(f->self)
+    f->self
         ->HandleBlockMessages(f->key, static_cast<s3re::game::framework::CLMMessageBlock*>(block),
                               f->messages, haveMessages ? 1u : 0u,
                               updatePlayer ? 1u : 0u, &f->index, deliver);
@@ -588,7 +587,7 @@ void HandleMessages(ReceiveFrame* f, void* block, bool haveMessages, bool update
 
 // 0x607657..0x607729: the try block.
 void ReceiveOnce(ReceiveFrame* f) {
-    reinterpret_cast<lobby_protocol::LobbyProtocol*>(f->self)
+    f->self
         ->FilterReceivedBlock(f->key, reinterpret_cast<game::framework::CLMMessageBlock*>(f->block), f->messages);
     const auto onlyAcks = static_cast<std::uint8_t>(
         S3RE_CALL(kOnlyIds0And1, Lobby_MessagesHaveOnlyIds0And1)(f->self, nullptr, f->messages));
@@ -612,7 +611,7 @@ void ReceiveOnce(ReceiveFrame* f) {
 // 0x60773a..0x60789e: catch (CDataError*).
 void OnDataError(ReceiveFrame* f) {
     lobby::SocketAddress* const address = msvc6::DynamicCast<lobby::SocketAddress>(
-        reinterpret_cast<const void*>(static_cast<std::uintptr_t>(f->key)), type_descriptor::kLobbyCAddress,
+        f->key, type_descriptor::kLobbyCAddress,
         type_descriptor::kLobbyCSocketAddress);
     String text;
     const auto* const result = address->GetText(&text, kWithPort);
@@ -696,14 +695,14 @@ void RunReceive(ReceiveFrame* f) {
 
 }  // namespace
 
-using ReceiveDataFn = std::uint32_t(__fastcall*)(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key, std::uint32_t data,
+using ReceiveDataFn = std::uint32_t(__fastcall*)(lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, std::uint32_t data,
                                                  std::uint32_t size);
 
 // Purpose: Takes a datagram a lobby player sent: the block of messages is
 // checked and handed out (held-back blocks first when the player's protocol
 // has them); a data error closes the player's protocol, a sync error holds
 // the block back or closes it, and a reparse request runs it again.
-void __fastcall Lobby_CLobbyProtocol_ReceiveData(lobby_protocol::LobbyProtocol* self, void* /*edx*/, std::uint32_t key,
+void __fastcall Lobby_CLobbyProtocol_ReceiveData(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key,
                                                           std::uint32_t data, std::uint32_t size) {
     VectorBase messages;
     watcom::ConstructVector(&messages, kMessagesCapacity, kMessagesGrow, kGenericBytes,
@@ -839,7 +838,7 @@ void CompareFilter(test::Context& ctx, FilterReceivedBlockFn ours, int cases) {
             std::memcpy(initial.data() + kBuffer, bytes.data(), bytes.size());
         }
         const auto used = static_cast<std::uint32_t>(bytes.size());
-        const std::uint32_t key = rng.Next32();
+        lobby::SocketAddress* const key = test::AnyPointer(rng.Next32());
         const std::uint32_t grow = rng.Below(6);
         const StubState stub{RandomHasPlayerBits(rng), 0, rng.Chance(1, 6) ? 0xabcd01u : 0xabcd00u,
                              rng.Chance(1, 3) ? 0u : 4 + rng.Below(20)};
@@ -858,7 +857,7 @@ void CompareFilter(test::Context& ctx, FilterReceivedBlockFn ours, int cases) {
                     test::scene::Put32(kListener, test::scene::ThisVtableAddress());
                     PutBlock(kBlock, kBuffer, used);
                     PutEmptyMessages(kMessages, grow);
-                    return f(reinterpret_cast<lobby_protocol::LobbyProtocol*>(test::scene::ScenePtr(kProtocol)), nullptr, key, test::scene::ScenePtr(kBlock),
+                    return f(reinterpret_cast<lobby_protocol::LobbyProtocol*>(test::scene::ScenePtr(kProtocol)), nullptr, key, reinterpret_cast<framework::CLMMessageBlock*>(test::scene::ScenePtr(kBlock)),
                              reinterpret_cast<VectorBase*>(test::scene::ScenePtr(kMessages)));
                 },
                 &stubs);
@@ -873,7 +872,7 @@ void CompareFilter(test::Context& ctx, FilterReceivedBlockFn ours, int cases) {
 }
 
 // Wrong: vMsgs' grow field changed after a successful run.
-std::uint32_t __fastcall WrongFilterReceivedBlock(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key, void* msg,
+std::uint32_t __fastcall WrongFilterReceivedBlock(lobby_protocol::LobbyProtocol* self, void* edx, lobby::SocketAddress* key, void* msg,
                                                   VectorBase* messages) {
     Lobby_CLobbyProtocol_FilterReceivedBlock(self, edx, key, reinterpret_cast<game::framework::CLMMessageBlock*>(msg), messages);
     const std::uint32_t r = 0;
@@ -980,7 +979,7 @@ void CompareHandle(test::Context& ctx, HandleBlockMessagesFn ours, int cases) {
         }
         const auto used = static_cast<std::uint32_t>(bytes.size());
         const auto usedSecond = static_cast<std::uint32_t>(second.size());
-        const std::uint32_t key = rng.Next32();
+        lobby::SocketAddress* const key = test::AnyPointer(rng.Next32());
         const std::uint32_t haveMessages = RandomFlag(rng);
         const std::uint32_t updatePlayer = RandomFlag(rng);
         const std::uint32_t deliver = RandomFlag(rng);
@@ -1010,7 +1009,7 @@ void CompareHandle(test::Context& ctx, HandleBlockMessagesFn ours, int cases) {
                         (reinterpret_cast<framework::CLMMessageBlock*>(test::scene::ScenePtr(from)))
                             ->GetMessages(messages);
                     }
-                    return f(reinterpret_cast<lobby_protocol::LobbyProtocol*>(test::scene::ScenePtr(kProtocol)), nullptr, key, test::scene::ScenePtr(kBlock),
+                    return f(reinterpret_cast<lobby_protocol::LobbyProtocol*>(test::scene::ScenePtr(kProtocol)), nullptr, key, reinterpret_cast<framework::CLMMessageBlock*>(test::scene::ScenePtr(kBlock)),
                              messages, haveMessages, updatePlayer,
                              reinterpret_cast<std::uint32_t*>(test::scene::ScenePtr(kIndex)), deliver);
                 },
@@ -1026,7 +1025,7 @@ void CompareHandle(test::Context& ctx, HandleBlockMessagesFn ours, int cases) {
 }
 
 // Wrong: the index is left one past the end.
-std::uint32_t __fastcall WrongHandleBlockMessages(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key, s3re::game::framework::CLMMessageBlock* msg,
+std::uint32_t __fastcall WrongHandleBlockMessages(lobby_protocol::LobbyProtocol* self, void* edx, lobby::SocketAddress* key, s3re::game::framework::CLMMessageBlock* msg,
                                                   VectorBase* messages, std::uint32_t haveMessages,
                                                   std::uint32_t updatePlayer, std::uint32_t* index,
                                                   std::uint32_t deliver) {
@@ -1218,7 +1217,7 @@ void CompareReceive(test::Context& ctx, ReceiveDataFn ours, int cases) {
                 initial.data(), options,
                 [&] {
                     test::scene::Put32(kAddress, vtables::kCSocketAddress);
-                    return f(reinterpret_cast<lobby_protocol::LobbyProtocol*>(test::scene::ScenePtr(kProtocol)), nullptr, test::scene::SceneAt(kAddress),
+                    return f(reinterpret_cast<lobby_protocol::LobbyProtocol*>(test::scene::ScenePtr(kProtocol)), nullptr, reinterpret_cast<lobby::SocketAddress*>(test::scene::ScenePtr(kAddress)),
                              test::scene::SceneAt(kData), size);
                 },
                 &stubs);
@@ -1234,7 +1233,7 @@ void CompareReceive(test::Context& ctx, ReceiveDataFn ours, int cases) {
 }
 
 // Wrong: the protocol's first byte changed afterwards.
-std::uint32_t __fastcall WrongReceiveData(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key, std::uint32_t data,
+std::uint32_t __fastcall WrongReceiveData(lobby_protocol::LobbyProtocol* self, void* edx, lobby::SocketAddress* key, std::uint32_t data,
                                           std::uint32_t size) {
     Lobby_CLobbyProtocol_ReceiveData(self, edx, key, data, size);
     const std::uint32_t r = 0;

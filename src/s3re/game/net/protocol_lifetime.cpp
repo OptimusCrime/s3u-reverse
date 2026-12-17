@@ -136,7 +136,7 @@ std::uint32_t __fastcall DwordVector_Assign(::s3re::watcom::VectorBase* self, vo
 }  // namespace s3re::watcom
 namespace s3re::game {
 s3re::game::lobby_protocol::PlayerProtocol* __fastcall Lobby_CPlayerProtocol_Construct(s3re::game::lobby_protocol::PlayerProtocol* self, void* edx, framework::MessageHandlerVirtuals* connection,
-                                                         std::uint32_t arg27c, std::uint32_t key,
+                                                         std::uint32_t arg27c, s3re::game::lobby::SocketAddress* key,
                                                          std::uint32_t arg250);  // game/net/protocol_lifetime.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
@@ -244,7 +244,7 @@ std::uint32_t StampTwice() {
 // is freed while the exception unwinds (the originals' EH state 0, unwind
 // funclets 0x651800 / 0x651820: operator delete), after the constructor's
 // own frames.
-lobby_protocol::PlayerProtocol* ConstructProtocol(lobby_protocol::PlayerProtocol* block, framework::MessageHandlerVirtuals* a, std::uint32_t b, std::uint32_t key, std::uint32_t c) {
+lobby_protocol::PlayerProtocol* ConstructProtocol(lobby_protocol::PlayerProtocol* block, framework::MessageHandlerVirtuals* a, std::uint32_t b, lobby::SocketAddress* key, std::uint32_t c) {
     lobby_protocol::PlayerProtocol* protocol = 0;
     bool constructed = false;
     __try {
@@ -293,7 +293,7 @@ void DestroyEntries(watcom::VectorBase* index) {
 // Purpose: builds a lobby player's protocol state (the message queues,
 // acknowledgement lists and timers of one connection).
 s3re::game::lobby_protocol::PlayerProtocol* __fastcall Lobby_CPlayerProtocol_Construct(PlayerProtocol* p, void* edx, framework::MessageHandlerVirtuals* connection,
-                                                         std::uint32_t arg27c, std::uint32_t key,
+                                                         std::uint32_t arg27c, s3re::game::lobby::SocketAddress* key,
                                                          std::uint32_t arg250) {
     static_cast<void>(edx);
     S3RE_CALL(kGenericVectorConstruct, watcom::VectorConstructor_60a070)(
@@ -496,7 +496,7 @@ std::uint32_t __fastcall Lobby_CLMMessageBlock_GetSize(framework::CLMMessageBloc
 
 // Purpose: changes the connection timeout of a lobby player (probably),
 // checking that the player is known.
-void __fastcall Lobby_CLobbyProtocol_AdjustPlayerTimeout(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key,
+void __fastcall Lobby_CLobbyProtocol_AdjustPlayerTimeout(lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key,
                                                                   framework::CLMMessageBlock* value) {
     static_cast<void>(edx);
     if ((self->HasPlayer(key) & 0xFF) == 0) {
@@ -508,7 +508,7 @@ void __fastcall Lobby_CLobbyProtocol_AdjustPlayerTimeout(lobby_protocol::LobbyPr
 
 // Purpose: applies the message ids of a lobby message to a player's
 // protocol state (probably the acknowledgements it carries).
-void __fastcall Lobby_CLobbyProtocol_AcknowledgeMessageIds(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key,
+void __fastcall Lobby_CLobbyProtocol_AcknowledgeMessageIds(lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key,
                                                                     s3re::game::framework::CLMGeneric* message) {
     static_cast<void>(edx);
     watcom::IntVector local{};
@@ -700,7 +700,7 @@ std::uint32_t RunOp(const Op& op, std::uintptr_t fn) {
     void* const self = test::scene::ScenePtr(kSelf);
     switch (op.kind) {
         case Kind::PlayerProtocolCtor:
-            return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<Ctor4Fn>(fn)(reinterpret_cast<s3re::game::lobby_protocol::PlayerProtocol*>(self), nullptr, test::AnyPointer(g_args[0]), g_args[1], g_args[2], g_args[3])));
+            return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<Ctor4Fn>(fn)(reinterpret_cast<s3re::game::lobby_protocol::PlayerProtocol*>(self), nullptr, test::AnyPointer(g_args[0]), g_args[1], test::AnyPointer(g_args[2]), g_args[3])));
         case Kind::Open:
         case Kind::LobbyCtor:
             return reinterpret_cast<Open3Fn>(fn)(self, nullptr, g_args[0], g_args[1], g_args[2]);
