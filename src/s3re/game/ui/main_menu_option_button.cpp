@@ -77,7 +77,6 @@ constexpr std::uintptr_t kGetByte189 = 0x00414030;      // GetMemberByte189
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;     // CGraphicsData::TextAddress
 constexpr std::uintptr_t kShowMessageBox = 0x00496d50;  // Menus::CDrawThread::ShowMessageBox
 constexpr std::uintptr_t kSetText = 0x0041b810;         // CTextButton::SetText
-constexpr std::uintptr_t kTidy = 0x00402170;            // string::_Tidy(built)
 
 constexpr std::uint32_t kTextMessageSet = 0x90172;  // raw-ok: a text id
 constexpr std::uint32_t kTextLabelSet = 0x90170;  // raw-ok: a text id
@@ -130,7 +129,7 @@ void SetFromText(String* target, const char* text, Build build) {
 
 void Free(String* s) {
     s->Erase(0, g_stringNpos.get());
-    S3RE_CALL(kTidy, msvc6::String_Tidy)(s, nullptr, 1);
+    s->Tidy(1);
 }
 
 const char* Text(const MainMenuOption* menu, std::uint32_t id) {

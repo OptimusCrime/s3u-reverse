@@ -169,8 +169,7 @@ void ThrowError(Cleanups& c, String* text, const char* message, FirstTemp how, s
         c.Pop();
         flags = flags | built;
         c.PushIf(kStringDestroy, Address(text), &flags, built);
-        error = Call(S3RE_CALL(kErrorConstruct, LobbyClient_CLobbyClientError_Construct), block, Address(text),
-                     code, kErrorFlag);
+        error = S3RE_CALL(kErrorConstruct, LobbyClient_CLobbyClientError_Construct)(static_cast<lobby::CLobbyClientError*>(block), nullptr, reinterpret_cast<std::uint32_t>(text), code, kErrorFlag);
     }
     c.PopTo(base);
     c.PushIf(kStringDestroy, Address(text), &flags, built);
@@ -225,8 +224,8 @@ void SendRequests(Cleanups& c, LobbySession* session, const std::uint32_t* args)
     auto* const addresses = &session->indexServerAddresses;
     for (std::uint32_t i = 0; i < addresses->length; ++i) {
         String host{};
-        const msvc6::String* const hostMade = reinterpret_cast<const msvc6::String*>(Call(S3RE_CALL(kAddressGetText, Lobby_CSocketAddress_GetText),
-                                            AddressAt(session, i), Address(&host), kWithPort));
+        const msvc6::String* const hostMade =
+            reinterpret_cast<lobby::SocketAddress*>(AddressAt(session, i))->GetText(&host, kWithPort);
         c.Push(kStringDestroy, &host);
         String line{};
         msvc6::Join(&line, texts::kSearchingIndexServer.c_str(), hostMade);
@@ -239,10 +238,9 @@ void SendRequests(Cleanups& c, LobbySession* session, const std::uint32_t* args)
             reinterpret_cast<lobby::CUDPSession*>(session)->AddSender(AddressAt(session, i));
         session->connection->OpenPlayer(sender);
         std::uint8_t request[0x20] = {};
-        const std::uint32_t made = Call(S3RE_CALL(kRequestConstruct, Lobby_CLMCheckFileVersion_Construct), request,
-                                        args[0], args[1], args[2]);
+        const std::uint32_t made = reinterpret_cast<std::uint32_t>(S3RE_CALL(kRequestConstruct, Lobby_CLMCheckFileVersion_Construct)(reinterpret_cast<framework::CLMGeneric*>(request), nullptr, static_cast<std::uint32_t>(args[0]), static_cast<std::uint32_t>(args[1]), static_cast<std::uint32_t>(args[2])));
         c.Push(kMessageUnwind, request);
-        Call(S3RE_CALL(kSendMessage, Lobby_CLobbyProtocol_SendMessage), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->connection)), sender, made, 0);
+        session->connection->SendMessage(static_cast<std::uint32_t>(sender), reinterpret_cast<void*>(made), 0);
         c.Pop();
         reinterpret_cast<framework::CLMGeneric*>(request)->Destroy();
     }
@@ -300,10 +298,10 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_GetPatchInfos(LobbySession* s
         if (session->protocolPending == 0) {
             session->indexServer = 1;
             VectorBase* const fileList = &session->patchFiles;
-            Call(S3RE_CALL(kStringsResize, watcom::StringVector_Resize), fileList, 0);
+            S3RE_CALL(kStringsResize, watcom::StringVector_Resize)(fileList, nullptr, 0);
             fileList->length = 0;
             VectorBase* const versionList = &session->patchVersions;
-            Call(S3RE_CALL(kStringsResize, watcom::StringVector_Resize), versionList, 0);
+            S3RE_CALL(kStringsResize, watcom::StringVector_Resize)(versionList, nullptr, 0);
             versionList->length = 0;
             VectorBase* const idList = &session->patchIds;
             idList->Resize(0);

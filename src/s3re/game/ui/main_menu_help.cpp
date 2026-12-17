@@ -57,7 +57,6 @@ using msvc6::String;
 using SpawnlFn = std::int32_t(__cdecl*)(std::int32_t mode, const char* path, const char* arg0, const char* arg1,
                                         const char* end);
 
-constexpr std::uintptr_t kDestroy = 0x00401b60;       // ~string (ours)
 constexpr std::uintptr_t kSpawnl = 0x00620814;        // _spawnl (CRT)
 constexpr std::uint32_t kInfoBytes = 0x3c;            // sizeof(SHELLEXECUTEINFOA)
 constexpr std::uint32_t kErrorNoAssociation = 0x483;  // ERROR_NO_ASSOCIATION
@@ -159,7 +158,7 @@ void __fastcall CMainMenu_OnHelpButton(CMainMenu* self, void*, std::uintptr_t se
     }
     viewer.Destroy();
     page.Destroy();
-    S3RE_CALL(kDestroy, msvc6::String_Destroy)(&folder, nullptr);
+    folder.Destroy();
 }
 
 using OnHelpButtonFn = std::uint32_t(__fastcall*)(CMainMenu* self, void* edx, std::uintptr_t sender);

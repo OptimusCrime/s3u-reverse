@@ -120,7 +120,6 @@ constexpr std::uint32_t kNoSelection = 0xFFFFFFFFu;
 constexpr std::uint32_t kNoPlayer = 0xFFFFFFFFu;
 constexpr std::uint32_t kNoPartner = 0xFFFFFFFFu;  // a private chat slot without a partner
 constexpr std::int32_t kInvalidSenderLine = 1645;   // LobbyDialogs.cpp
-constexpr std::size_t kPrivateChatBytes = 0x17c;   // sizeof (LobbyClient::CPrivateChat)
 constexpr std::int32_t kSharedStateHosting = 4;  // CMenuSharedData +8 states that allow the ready toggle (probably
 constexpr std::int32_t kSharedStateInGame = 5;   // the session's open / joined states)
 
@@ -161,7 +160,7 @@ bool DiffersFrom(const char* text, std::uint32_t length, const char* other) {
 // Purpose: The logon dialog's Cancel button: closes it without logging on
 // (and probably forgets the half-entered login).
 void __fastcall CLogonDialog_OnCancel(CLogonDialog* self, void*, std::uint32_t) {
-    Call1(S3RE_CALL(kForgetLogin, Lobby_ForgetLogin), reinterpret_cast<std::uintptr_t>(self), 1);
+    S3RE_CALL(kForgetLogin, Lobby_ForgetLogin)(self, nullptr, 1);
 }
 
 // Purpose: The Cancel button of the "logging on" status dialog.
@@ -234,8 +233,8 @@ void __fastcall CLobbyDialog_OnClosePrivateChat(CLobbyDialog* self, void*, std::
     framework::CLock lock{};  // the local Win32::CLock (one pointer)
     lock.Lock(self->shared->GetLock());
     __try {
-        alignas(4) std::uint8_t chat[kPrivateChatBytes];
-        lobby::PrivateChat* const chatAddress = reinterpret_cast<lobby::PrivateChat*>(chat);
+        alignas(4) lobby::PrivateChat chat;
+        lobby::PrivateChat* const chatAddress = &chat;
         chatAddress->ConstructWithId(partner);
         __try {
             static_cast<lobby::LobbyClient*>(self->shared->lobby_client)->ClosePrivateChat(reinterpret_cast<std::uintptr_t>(chatAddress));

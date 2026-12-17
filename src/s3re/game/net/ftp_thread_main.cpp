@@ -383,8 +383,9 @@ void BuildFolder(Frame& f, const GameText& name, int built) {
 // 0x4659a6..0x465a43: session = FTPConnect(...) through a temporary.
 void Connect(Frame& f, const char* user, const char* password, int assigning) {
     CFTPThread* const t = f.thread;
-    CallThis(S3RE_CALL(kFtpConnect, Win32_CInternetConnection_FTPConnect), t->connection, Word(&f.connected),
-             Word(CStr(&t->host)), kFtpPort, Word(user), Word(password), 0);
+    S3RE_CALL(kFtpConnect, Win32_CInternetConnection_FTPConnect)(
+        reinterpret_cast<framework::CInternetHandle*>(t->connection), nullptr,
+        reinterpret_cast<framework::CFTPSession*>(&f.connected), CStr(&t->host), kFtpPort, user, password, 0);
     f.state = assigning;
     reinterpret_cast<framework::CInternetHandle*>(&t->session)->Assign(&f.connected);
     f.state = kTryState;
@@ -469,7 +470,7 @@ std::int32_t ReadPatchId(Frame& f) {
     f.state = 46;
     __try {
         id = static_cast<std::int32_t>(
-            reinterpret_cast<framework::CRegistryKey*>(&f.patches)->QueryDword(&g_ftpPatchIdValueName.get()));
+            f.patches.QueryDword(&g_ftpPatchIdValueName.get()));
     } __except (CatchCHResult(GetExceptionInformation()->ExceptionRecord, &caught)) {
         msvc6::DeleteCaughtException(caught);
     }
@@ -479,39 +480,38 @@ std::int32_t ReadPatchId(Frame& f) {
 
 // 0x465dcf..0x465f09: a downloaded patch recorded in the registry.
 void RegisterPatch(Frame& f, std::uint32_t index) {
-    reinterpret_cast<framework::CRegistryKey*>(&f.patches)
+    (&f.patches)
         ->Create(kHkeyLocalMachine, CStr(&g_ftpPatchesKeyPath.get()), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
     std::int32_t id = ReadPatchId(f);
     const std::int32_t count =
-        static_cast<std::int32_t>(reinterpret_cast<framework::CRegistryKey*>(&f.patches)->GetSubKeyCount()) + 1;
+        static_cast<std::int32_t>(f.patches.GetSubKeyCount()) + 1;
     if (count > id) {
         id = count;
     }
-    reinterpret_cast<framework::CRegistryKey*>(&f.patches)
+    (&f.patches)
         ->SetDword(&g_ftpPatchIdValueName.get(), static_cast<std::uint32_t>(id + 1));
     char name[kPathBytes];
     msvc6::Sprintf(
         name, texts::kIntFormat.c_str(), id);
     GameDebugLog(texts::kPatchInstalledLog, id, name);
-    reinterpret_cast<framework::CRegistryKey*>(&f.patch)->Create(
-        reinterpret_cast<framework::CRegistryKey*>(&f.patches)->GetHandle(), name, nullptr, 0, kKeyAllAccess, nullptr,
+    f.patch.Create(
+        f.patches.GetHandle(), name, nullptr, 0, kKeyAllAccess, nullptr,
         nullptr);
     // SetString(name, string(file.c_str(), -1), 0): the argument built in
     // place (the callee destroys it).
-    const auto text = reinterpret_cast<const char*>(
-        static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kCStr, msvc6::String_CStr), &f.file)));
+    const auto text = S3RE_CALL(kCStr, msvc6::String_CStr)(&f.file, nullptr);
     String value;
     value.allocator = 0;  // the original's: stack garbage
     value.FromChars(text, kAll);
-    S3RE_CALL(kSetString, Win32_CRegistryKey_SetString)(reinterpret_cast<framework::CRegistryKey*>(&f.patch), nullptr,
+    S3RE_CALL(kSetString, Win32_CRegistryKey_SetString)(&f.patch, nullptr,
                                                         &g_ftpFileNameValueName.get(), value, 0);
-    reinterpret_cast<framework::CRegistryKey*>(&f.patch)->SetDword(&g_ftpInstalledValueName.get(), 0);
+    f.patch.SetDword(&g_ftpInstalledValueName.get(), 0);
     CFTPThread* const t = f.thread;
     const std::uint32_t at = t->versions.Index(index);
     const std::uint32_t version = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(t->versions.data))[at];
-    reinterpret_cast<framework::CRegistryKey*>(&f.patch)->SetDword(&g_ftpVersionValueName.get(), version);
-    reinterpret_cast<framework::CRegistryKey*>(&f.patch)->Close();
-    reinterpret_cast<framework::CRegistryKey*>(&f.patches)->Close();
+    f.patch.SetDword(&g_ftpVersionValueName.get(), version);
+    f.patch.Close();
+    f.patches.Close();
 }
 
 // 0x4655a2..0x465f2d: the try block's body.
@@ -536,8 +536,9 @@ void Body(Frame& f) {
         VerifyFailed(f, texts::kVerifyBRetval, kLineRestoreDirectory, 4, 19);
     }
 
-    CallThis(S3RE_CALL(kOpen, Win32_CInternetConnection_Open), t->connection, Word(texts::kSiedler3Agent.c_str()),
-             kOpenPreconfig, 0, 0, 0);
+    S3RE_CALL(kOpen, Win32_CInternetConnection_Open)(reinterpret_cast<framework::CInternetHandle*>(t->connection),
+                                                     nullptr, texts::kSiedler3Agent.c_str(), kOpenPreconfig, nullptr,
+                                                     nullptr, 0);
     GameDebugLog(texts::kFtpConnectionEstablished);
     GameDebugLog(texts::kFtpConnecting, CStr(&t->host));
     if (t->host.CompareText(texts::kFtpPatchServer.c_str()) == 0) {
@@ -654,9 +655,9 @@ std::uint32_t __fastcall CFTPThread_Main(void* threadPart, void*) {
     Frame f{};
     f.thread = reinterpret_cast<CFTPThread*>(reinterpret_cast<std::uintptr_t>(threadPart) - kThreadPart);
     f.state = -1;
-    reinterpret_cast<framework::CRegistryKey*>(&f.patches)->Construct();
+    f.patches.Construct();
     __try {
-        reinterpret_cast<framework::CRegistryKey*>(&f.patch)->Construct();
+        f.patch.Construct();
         __try {
             const std::uint8_t allocator = 0;  // the original's: an uninitialized frame byte
             framework::MakeEmpty(&f.folder, allocator);
@@ -684,10 +685,10 @@ std::uint32_t __fastcall CFTPThread_Main(void* threadPart, void*) {
                 }
             }
         } __finally {
-            reinterpret_cast<framework::CRegistryKey*>(&f.patch)->Destroy();
+            f.patch.Destroy();
         }
     } __finally {
-        reinterpret_cast<framework::CRegistryKey*>(&f.patches)->Destroy();
+        f.patches.Destroy();
     }
     return 0;
 }

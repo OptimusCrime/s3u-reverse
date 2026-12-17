@@ -122,16 +122,16 @@ void AssignText(String* to, String* local) {
 void CopyFields(DirkPlayer* setup, framework::CLMGeneric* message) {
     __try {
         setup->flag54 =
-            static_cast<std::uint8_t>(Call0(S3RE_CALL(kPlayerdataIsFlagSet, CLMPlayerdata_IsFlagSet), message));
+            static_cast<std::uint8_t>(S3RE_CALL(kPlayerdataIsFlagSet, CLMPlayerdata_IsFlagSet)(message, nullptr));
         setup->value58 = message->DwordAt4();
         setup->party70 = message->DwordAt12();
-        setup->request74 = Call0(S3RE_CALL(kPlayerdataValue4, CLMPlayerdata_Value4), message);
+        setup->request74 = S3RE_CALL(kPlayerdataValue4, CLMPlayerdata_Value4)(message, nullptr);
         setup->race6c = message->DwordAt8();
-        setup->version = Call0(S3RE_CALL(kPlayerdataValue5, CLMPlayerdata_Value5), message);
-        setup->clan = Call0(S3RE_CALL(kPlayerdataClanPack, CLMPlayerdata_ClanPack), message);
+        setup->version = S3RE_CALL(kPlayerdataValue5, CLMPlayerdata_Value5)(message, nullptr);
+        setup->clan = S3RE_CALL(kPlayerdataClanPack, CLMPlayerdata_ClanPack)(message, nullptr);
         String local{};
         const auto* text = reinterpret_cast<String*>(
-            static_cast<std::uintptr_t>(Call1(S3RE_CALL(kPlayerdataText, CLMPlayerdata_Text), message, Ptr(&local))));
+            static_cast<std::uintptr_t>(S3RE_CALL(kPlayerdataText, CLMPlayerdata_Text)(reinterpret_cast<std::uint32_t>(message), nullptr, reinterpret_cast<std::uint32_t>(&local))));
         AssignText(&setup->textBC, const_cast<String*>(text));
         // The local destroyed, inlined: _Split, erase(0, npos), _Tidy(true).
         local.Split();

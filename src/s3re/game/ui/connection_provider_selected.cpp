@@ -120,7 +120,7 @@ std::uint32_t ShortcutIndex(watcom::VectorBase& list, std::int32_t index) {
     watcom::ErrorHook(self);
     watcom::ErrorHook(self);
     if (list.capacity == 0 &&
-        CallThis(S3RE_CALL(kShortcutResize, WCValOrderedVector_CConnectionShortcut_resize), self, 1u) == 0) {
+        S3RE_CALL(kShortcutResize, WCValOrderedVector_CConnectionShortcut_resize)(reinterpret_cast<s3re::watcom::VectorBase*>(self), nullptr, 1u) == 0) {
         return 0;
     }
     watcom::VectorAt(self).LengthChanged(0);

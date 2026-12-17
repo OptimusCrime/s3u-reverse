@@ -105,13 +105,13 @@ std::int32_t PlayerCount() {
 // The original's frame from the lock on: the lock, the setup, the packet.
 struct SendFrame {
     framework::CLock lock;
-    std::uint8_t setup[kSetupBytes];
+    DirkPlayer setup;
     std::uint8_t packet[kPacketBytes];
 };
 
 // One player's entry from the setup copied into the frame.
 void FillEntry(SendFrame& frame, SetupEntry* entry, std::int32_t index) {
-    DirkPlayer* const setup = reinterpret_cast<DirkPlayer*>(frame.setup);
+    DirkPlayer* const setup = &frame.setup;
     setup
         ->Assign(g_gameSettings->PlayerSetup(static_cast<std::uint32_t>(index)));
     entry->member4 = setup->NetPlayerId();
@@ -145,7 +145,7 @@ S3RE_HOOK(0x004718b0, CNetSession_SendPlayerSetups,decltype(&CNetSession_SendPla
 void __fastcall CNetSession_SendPlayerSetups(net::NetSession* self, void*, std::uint32_t closed) {
     static_assert(sizeof(SendFrame) == 4 + kSetupBytes + kPacketBytes);
     SendFrame frame{};
-    DirkPlayer* const setup = reinterpret_cast<DirkPlayer*>(frame.setup);
+    DirkPlayer* const setup = &frame.setup;
     setup->Construct();
     frame.lock.Lock(static_cast<framework::CCriticalSection*>(
         S3RE_CALL(kReturnThis, ReturnThis)(Settings(), nullptr)));
@@ -166,7 +166,7 @@ void __fastcall CNetSession_SendPlayerSetups(net::NetSession* self, void*, std::
     frame.lock.Unlock();
     const std::uint32_t size = static_cast<std::uint32_t>(PlayerCount()) * kEntryBytes + kSizeExtra;
     self->local_player->Send(kSendToAll, kSendGuaranteed, frame.packet, size);
-    S3RE_CALL(kSetupDestruct, DirkPlayer_Destruct)(setup, nullptr);
+    setup->Destruct();
 }
 
 #if S3RE_WITH_TESTS

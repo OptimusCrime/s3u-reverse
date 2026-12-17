@@ -700,8 +700,7 @@ void SendAddGroup(LobbySession* session, const GameGroupArgs& g, GroupEntryValue
                   volatile GroupStage* stage) {
     framework::CLMGeneric message;
     const std::uint32_t parentId = reinterpret_cast<lobby::Group*>(g.parent)->GetId();
-    S3RE_CALL_AS(kAddGroupConstruct, Lobby_CLMAddGroupToGroup2_Construct, Fn8)(
-        Address(&message), nullptr, parentId, kNoParent, g.a2, g.a3, g.a5, g.flags, g.a6, Address(entry));
+    S3RE_CALL(kAddGroupConstruct, Lobby_CLMAddGroupToGroup2_Construct)(&message, nullptr, static_cast<std::uint32_t>(parentId), kNoParent, reinterpret_cast<const s3re::msvc6::String*>(g.a2), reinterpret_cast<const s3re::msvc6::String*>(g.a3), reinterpret_cast<const s3re::msvc6::String*>(g.a5), static_cast<std::uint32_t>(g.flags), static_cast<std::uint32_t>(g.a6), reinterpret_cast<const lobby::GroupRecord*>(entry));
     *stage = GroupStage::Message;
     __try {
         if ((g.flags & kFlagSizedBlock) != 0) {

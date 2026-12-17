@@ -71,7 +71,6 @@ namespace panel {
 namespace {
 
 constexpr std::uintptr_t kPanelString = 0x004d6bf0;
-constexpr std::uintptr_t kPanelCaption = 0x004d7630;
 constexpr std::uintptr_t kDrawValueBar = 0x004d79c0;       // Render::DrawValueBar (on the drawer)
 constexpr std::uintptr_t kPutPixel = 0x004c7ac0;           // Render::PutPixel16 (on the drawer)
 constexpr std::uintptr_t kRaceOfPlayer = 0x004c7ab0;       // Render::Entry204
@@ -193,7 +192,7 @@ std::uint32_t PanelDrawer::PanelHundredths(std::uint32_t font, std::uint32_t x, 
     return self_->PanelHundredths(font, x, y, value);
 }
 void PanelDrawer::PanelCaption(std::int32_t row, const char* text) {
-    ThisCall(CallAddress(S3RE_CALL(kPanelCaption, CDrawer_PanelCaption)), U(self_), row, U(text));
+    self_->PanelCaption(row, text);
 }
 void PanelDrawer::PanelString(std::int32_t row, std::int32_t lines, msvc6::String text) {
     S3RE_CALL(kPanelString, CDrawer_PanelString)(self_, nullptr, row, lines, text);
@@ -203,13 +202,13 @@ void PanelDrawer::DrawStatisticsBar(std::uint32_t column, std::uint32_t row, std
 }
 void PanelDrawer::DrawValueBar(std::uint32_t left, std::uint32_t top, std::uint32_t right, std::uint32_t bottom,
                                std::uint32_t value, std::uint32_t limit) {
-    ThisCall(CallAddress(S3RE_CALL(kDrawValueBar, Render_DrawValueBar)), U(self_), left, top, right, bottom, value, limit);
+    S3RE_CALL(kDrawValueBar, Render_DrawValueBar)(self_, nullptr, left, top, right, bottom, value, limit);
 }
 void PanelDrawer::PutPixel(std::uint32_t x, std::uint32_t y, std::uint32_t colour) {
-    ThisCall(CallAddress(S3RE_CALL(kPutPixel, Render_PutPixel16)), U(self_), x, y, colour);
+    S3RE_CALL(kPutPixel, Render_PutPixel16)(self_, nullptr, x, y, colour);
 }
 std::uint32_t PanelDrawer::RaceOfPlayer(std::uint32_t player) {
-    return ThisCall(CallAddress(S3RE_CALL(kRaceOfPlayer, Render_Entry204)), U(self_), player);
+    return S3RE_CALL(kRaceOfPlayer, Render_Entry204)(self_, nullptr, player);
 }
 std::uint32_t PanelDrawer::BuildingAnimationSlot(std::uint32_t type) {
     return self_->BuildingAnimationSlot(type);
@@ -287,11 +286,7 @@ constexpr std::uint32_t kTickOff = 7;
 constexpr std::uint32_t kWholeString = 0xffffffff;  // the n of a substring, pushed as -1 (not npos)
 
 constexpr std::uintptr_t kStringDestroy = 0x00401b60;       // ~string
-constexpr std::uintptr_t kStringAssignSubstr = 0x00401d60;   // assign(x, pos, n)
 constexpr std::uintptr_t kStringCompareText = 0x0040a0e0;    // compare(const char*)
-constexpr std::uintptr_t kStringFromText = 0x00407a50;       // string(const char*, alloc)
-constexpr std::uintptr_t kStringFromSubstr = 0x004078a0;     // string(x, pos, n, alloc)
-constexpr std::uintptr_t kStringFromSubstrDefault = 0x00408cc0;  // string(x, pos, n)
 
 struct PlayerRow {  // data +0xa4 + 12 i
     std::int32_t shown;   // 0: no row; 1: the name without parentheses
@@ -321,12 +316,12 @@ void PanelDrawer::DrawPlayers() {
         }
         // The name: a copy of the player's, "no name" for an empty one
         // (0x4c203d..0x4c20e9).
-        ThisCall(CallAddress(S3RE_CALL(kStringAssignSubstr, msvc6::String_AssignSubstr)), U(&name_), U(&g_playerInfo[player].name), 0, g_stringNpos.get());
-        if (ThisCall(CallAddress(S3RE_CALL(kStringCompareText, msvc6::String_CompareText)), U(&name_), U(texts::kEmpty.c_str())) == 0) {
+        name_.AssignSubstr(&g_playerInfo[player].name, 0, static_cast<std::uint32_t>(g_stringNpos.get()));
+        if (static_cast<std::uint32_t>(S3RE_CALL(kStringCompareText, msvc6::String_CompareText)(&name_, nullptr, texts::kEmpty.c_str())) == 0) {
             msvc6::String noName{};
             std::uint8_t allocator = 0;
-            const std::uint32_t made = ThisCall(CallAddress(S3RE_CALL(kStringFromText, msvc6::String_FromText)), U(&noName), U(texts::kNoName.c_str()), U(&allocator));
-            ThisCall(CallAddress(S3RE_CALL(kStringAssignSubstr, msvc6::String_AssignSubstr)), U(&name_), made, 0, g_stringNpos.get());
+            const std::uint32_t made = reinterpret_cast<std::uint32_t>(noName.FromText(texts::kNoName.c_str(), &allocator));
+            name_.AssignSubstr(reinterpret_cast<const s3re::msvc6::String*>(made), 0, static_cast<std::uint32_t>(g_stringNpos.get()));
             noName.Tidy(1);
         }
         // The player's colour (0x4c20f0..0x4c2199).
@@ -341,14 +336,14 @@ void PanelDrawer::DrawPlayers() {
         msvc6::String text{};
         if (entry.shown == 1) {
             std::uint8_t allocator = 0;
-            ThisCall(CallAddress(S3RE_CALL(kStringFromSubstr, msvc6::String_FromSubstr)), U(&text), U(&name_), 0, kWholeString, U(&allocator));
+            text.FromSubstr(&name_, 0, kWholeString, &allocator);
             PanelString(static_cast<std::int32_t>(row + 35), 1, text);
         } else {
             msvc6::String opened{};
             msvc6::Join(&opened, texts::kOpenParenthesisOnly, &name_);
             msvc6::String closed{};
             msvc6::Join(&closed, &opened, texts::kCloseParenthesis);
-            ThisCall(CallAddress(S3RE_CALL(kStringFromSubstrDefault, msvc6::String_FromSubstrDefault)), U(&text), U(&closed), 0, kWholeString);
+            text.FromSubstrDefault(&closed, 0, kWholeString);
             PanelString(static_cast<std::int32_t>(row + 35), 1, text);
             closed.Destroy();
             opened.Destroy();

@@ -149,7 +149,6 @@ constexpr std::uintptr_t kEqualField4 = 0x00606ac0;     // Lobby::EqualField4 (o
 constexpr std::uint32_t kResultAccepted = 100;
 constexpr std::uint32_t kResultDeclined = 101;
 constexpr std::uint32_t kChatBytes = 0x17c;
-constexpr std::uint32_t kChatMessageBytes = 0x20;
 constexpr std::uint32_t kChatMessage2First = 0;
 constexpr std::uint32_t kChatMessage2Last = 0;
 constexpr std::uint32_t kSendLast = 0;
@@ -176,12 +175,12 @@ std::uint32_t Call3(std::uintptr_t fn, void* self, std::uint32_t a, std::uint32_
 }
 
 void AssignDefaultChat(lobby::PrivateChat* chat) {
-    std::uint8_t local[kChatBytes];
-    reinterpret_cast<lobby::PrivateChat*>(local)->Construct();
+    lobby::PrivateChat local;
+    local.Construct();
     __try {
-        (chat)->Assign(reinterpret_cast<const lobby::PrivateChat*>(local));
+        (chat)->Assign(&local);
     } __finally {
-        reinterpret_cast<lobby::PrivateChat*>(local)->Destroy();
+        local.Destroy();
     }
 }
 
@@ -215,16 +214,16 @@ S3RE_HOOK(0x005ca100, LobbyClient_CLobbySession_ClosePrivateChat,decltype(&Lobby
 // Purpose: closes a private chat with another lobby player (tells the
 // server through the protocol).
 void __fastcall LobbyClient_CLobbySession_ClosePrivateChat(lobby::LobbySession* self, void* /*edx*/, std::uint32_t key) {
-    std::uint8_t chat[kChatBytes];
-    reinterpret_cast<lobby::PrivateChat*>(chat)->Construct();
+    lobby::PrivateChat chat;
+    chat.Construct();
     __try {
-        CloseUnderSection(self, key, reinterpret_cast<game::lobby::PrivateChat*>(chat));
+        CloseUnderSection(self, key, &chat);
     } __finally {
         if (AbnormalTermination()) {
-            reinterpret_cast<lobby::PrivateChat*>(chat)->Destroy();
+            chat.Destroy();
         }
     }
-    reinterpret_cast<lobby::PrivateChat*>(chat)->Destroy();
+    chat.Destroy();
 }
 
 namespace {
@@ -253,13 +252,13 @@ void SendToServer(LobbySession* session, lobby::PrivateChat* chat, const msvc6::
 void AddOwnCopy(LobbySession* session, lobby::PrivateChat* chat, const msvc6::String* text) {
     const std::uint32_t own = session->ownPlayer->GetId();
     const std::uint32_t partner = (chat)->GetPartner()->GetId();
-    std::uint8_t message[kChatMessageBytes];
-    lobby::ChatMessage* const built = reinterpret_cast<lobby::ChatMessage*>(message)->ConstructFull(
+    lobby::ChatMessage message;
+    lobby::ChatMessage* const built = message.ConstructFull(
         partner, own, text, kPrivateMessage);
     __try {
         session->AddChatMessage(built);
     } __finally {
-        reinterpret_cast<lobby::ChatMessage*>(message)->Destroy();
+        message.Destroy();
     }
 }
 
@@ -287,18 +286,18 @@ S3RE_HOOK(0x005c9f60, LobbyClient_CLobbySession_SendPrivateChatMessage,decltype(
 void __fastcall LobbyClient_CLobbySession_SendPrivateChatMessage(lobby::LobbySession* self, void* /*edx*/, std::uint32_t key,
                                                                          const msvc6::String* text) {
     auto* const session = self;
-    std::uint8_t chat[kChatBytes];
-    reinterpret_cast<lobby::PrivateChat*>(chat)->Construct();
+    lobby::PrivateChat chat;
+    chat.Construct();
     __try {
         if ((session->IsConnectionLost() & 0xFF) == 0) {
-            SendUnderSection(session, key, text, reinterpret_cast<game::lobby::PrivateChat*>(chat));
+            SendUnderSection(session, key, text, &chat);
         }
     } __finally {
         if (AbnormalTermination()) {
-            reinterpret_cast<lobby::PrivateChat*>(chat)->Destroy();
+            chat.Destroy();
         }
     }
-    reinterpret_cast<lobby::PrivateChat*>(chat)->Destroy();
+    chat.Destroy();
 }
 
 namespace {

@@ -271,7 +271,7 @@ void __fastcall DirkPlayer_RefreshSlots(DirkPlayer*, void*) {
     if ((multiplayer & 0xff) == 0) {
         return;
     }
-    S3RE_CALL(kRequestSlotInfos, GameSettings_RequestSlotInfos)(Settings(), nullptr);
+    Settings()->RequestSlotInfos();
 }
 
 // Purpose: Records the race the player asks for; the host applies it at

@@ -285,7 +285,7 @@ void ResetMilitary() {
     }
     S3RE_CALL(kArmyReset, AI_Army_Reset)(Army(), nullptr);
     S3RE_CALL(kArmyStateReset, AI_ArmyState_Reset)(&g_aiArmyState.get(), nullptr);
-    Call(CallAddress(S3RE_CALL(kResetAgentData, AI_ResetAgentData)), Census());
+    S3RE_CALL(kResetAgentData, AI_ResetAgentData)(Census(), nullptr);
     Sender()->InitBattleSpellSlots();
     for (std::uint32_t p = 0; p < kPlayers; ++p) {
         AiVector& hunters = g_aiHunterVectors.get()[p];
@@ -325,19 +325,19 @@ void Upkeep(std::uint32_t player) {
         }
     }
     if (Fires(state.settler_census_steps, kSettlerCensusSteps)) {
-        Call(CallAddress(S3RE_CALL(kCountSettlers, AI_Census_CountSettlers)), Census());
+        S3RE_CALL(kCountSettlers, AI_Census_CountSettlers)(Census(), nullptr);
         if (g_aiCensus.get().settlers_counted == 0) {
             state.settler_census_steps = kSettlerCensusNextSlice;
         }
         return;
     }
     if (Fires(state.building_census_steps, kBuildingCensusSteps)) {
-        Call(CallAddress(S3RE_CALL(kCountBuildings, AI_Census_CountBuildings)), Census());
+        S3RE_CALL(kCountBuildings, AI_Census_CountBuildings)(Census(), nullptr);
         return;
     }
     AiAgentData& census = g_aiCensus.get();
     if (census.buildings_counted != 0 && settlersCounted != 0 && census.unk002 != 0) {
-        Call(CallAddress(S3RE_CALL(kComputeTeamStrength, AI_Census_ComputeTeamStrength)), Census());
+        S3RE_CALL(kComputeTeamStrength, AI_Census_ComputeTeamStrength)(Census(), nullptr);
         census.unk002 = 0;
     }
 }

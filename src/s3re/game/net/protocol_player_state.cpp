@@ -517,33 +517,33 @@ void __fastcall Lobby_CPlayerProtocol_Answer(lobby_protocol::PlayerProtocol* sel
 // (probably) and naming the next id expected.
 void __fastcall Lobby_CPlayerProtocol_SendAcknowledgements(lobby_protocol::PlayerProtocol* self, void* /*edx*/) {
     PlayerProtocol* const p = self;
-    std::uint8_t block[0x24];        // Lobby::CLMMessageBlock
-    std::uint32_t acknowledge[5];    // Lobby::CLMAcknowledgeMessages
-    std::uint32_t minMissing[5];     // Lobby::CLMMinMissingAcknowledge
-    reinterpret_cast<framework::CLMMessageBlock*>(block)->Construct(p->key, 0);
-    S3RE_CALL(kAcknowledgeConstruct, Lobby_CLMAcknowledgeMessages_Construct)(reinterpret_cast<s3re::game::framework::CLMGeneric*>(acknowledge), nullptr);
-    S3RE_CALL(kMinMissingConstruct, Lobby_CLMMinMissingAcknowledge_Construct)(reinterpret_cast<s3re::game::framework::CLMGeneric*>(minMissing), nullptr, 0);
-    (reinterpret_cast<framework::CLMMessageBlock*>(block))->AppendMessageId(p->unk274);
+    framework::CLMMessageBlock block;        // Lobby::CLMMessageBlock
+    framework::CLMGeneric acknowledge;    // Lobby::CLMAcknowledgeMessages
+    framework::CLMGeneric minMissing;     // Lobby::CLMMinMissingAcknowledge
+    block.Construct(p->key, 0);
+    S3RE_CALL(kAcknowledgeConstruct, Lobby_CLMAcknowledgeMessages_Construct)(&acknowledge, nullptr);
+    S3RE_CALL(kMinMissingConstruct, Lobby_CLMMinMissingAcknowledge_Construct)(&minMissing, nullptr, 0);
+    (&block)->AppendMessageId(p->unk274);
     watcom::VectorBase* const pending = &p->pending;
     if (pending->length != 0) {
         for (std::uint32_t i = 0; i < pending->length; ++i) {
             const std::uint32_t at = watcom::CheckedIndex(pending, static_cast<std::int32_t>(i), [pending] {
                 return pending->Resize(1);
             });
-            (reinterpret_cast<framework::CLMGeneric*>(acknowledge))
+            (&acknowledge)
                 ->WriteDword(reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(pending->data))[at]);
         }
-        (reinterpret_cast<framework::CLMMessageBlock*>(block))->AppendMessage(acknowledge);
+        (&block)->AppendMessage(&acknowledge);
     }
-    (reinterpret_cast<framework::CLMGeneric*>(minMissing))->WriteDword(p->acknowledgedInOrder + 1);
-    (reinterpret_cast<framework::CLMMessageBlock*>(block))->AppendMessage(minMissing);
+    (&minMissing)->WriteDword(p->acknowledgedInOrder + 1);
+    (&block)->AppendMessage(&minMissing);
     const auto* connectionVtable =
         *reinterpret_cast<const unsigned int *const*>(p->connection);
     reinterpret_cast<Fn1>(static_cast<std::uintptr_t>(connectionVtable[0]))(
-        reinterpret_cast<std::uintptr_t>(p->connection), nullptr, Address(block));
-    reinterpret_cast<framework::CLMGeneric*>(minMissing)->Destroy();
-    reinterpret_cast<framework::CLMGeneric*>(acknowledge)->Destroy();
-    reinterpret_cast<framework::CLMMessageBlock*>(block)->Destroy();
+        reinterpret_cast<std::uintptr_t>(p->connection), nullptr, Address(&block));
+    minMissing.Destroy();
+    acknowledge.Destroy();
+    block.Destroy();
 }
 
 // Purpose: Packs the queued messages into one numbered block, keeps the

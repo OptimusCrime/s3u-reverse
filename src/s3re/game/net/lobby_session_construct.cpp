@@ -307,7 +307,8 @@ std::uint32_t __fastcall SessionConstructBody(std::uint32_t self, std::uint8_t* 
         c.Push(kStringDestroy, &text);
         ConstructMember(c, session->textArguments, kStrings1b8);
         session->chatLogEnabled = 0;
-        Call(S3RE_CALL(kIfstreamConstruct, msvc6::old_ios::Host_Ofstream_Ctor), session->chatLog, kIfstreamArg);
+        S3RE_CALL(kIfstreamConstruct, msvc6::old_ios::Host_Ofstream_Ctor)(
+            reinterpret_cast<s3re::msvc6::old_ios::Ostream*>(session->chatLog), nullptr, kIfstreamArg);
         c.Push(kIfstreamDestroy, session->chatLog);
         ConstructMember(c, session->chatBacklog, kChatMessages230);
         session->vtable = kSessionVtable;
@@ -330,7 +331,8 @@ std::uint32_t __fastcall SessionConstructBody(std::uint32_t self, std::uint8_t* 
         if (session->helperThread == nullptr) {
             ThrowOutOfMemory(texts::kLpHelperThread.c_str(), kHelperLine);
         }
-        Call(S3RE_CALL(kThreadStart, Win32_CMessagedThread_Start), session->helperThread, AppVirtualBase());
+        reinterpret_cast<framework::CMessagedThread*>(session->helperThread)
+            ->Start(reinterpret_cast<void*>(AppVirtualBase()));
     });
     return self;
 }

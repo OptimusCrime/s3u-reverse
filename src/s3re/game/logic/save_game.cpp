@@ -72,9 +72,6 @@ std::uint32_t __stdcall AI_SaveGlobals(void* file);  // ai/ai_state.cpp
 namespace {
 
 using AiSaveFn = void(__fastcall*)(std::uint32_t computerPlayer, void* edx, CMapFile* file);
-constexpr std::uintptr_t kWriteChunk = 0x004a6540;           // verified
-constexpr std::uintptr_t kWriteChunkWithTail = 0x004a6600;   // verified
-constexpr std::uintptr_t kWriteChunkData = 0x004a66d0;       // verified
 constexpr std::uintptr_t kMakeDirectory = 0x00621556;        // the CRT's _mkdir
 constexpr std::uintptr_t kTime = 0x0061f6a7;                 // the CRT's time
 constexpr std::uintptr_t kAiSave = 0x00551220;               // AI::SaveGlobals (AI range)
@@ -141,16 +138,17 @@ void SetHeader(ChunkHeader& header, SaveChunk type, std::uint32_t subIndex, std:
 }
 
 void WriteChunk(CMapFile* file, SaveChunk type, const void* chunk) {
-    S3RE_CALL(kWriteChunk, CMapFile_WriteChunk)(file, nullptr, static_cast<std::uint32_t>(type), 0, static_cast<const std::uint8_t*>(chunk));
+    file->WriteChunk(static_cast<std::uint32_t>(type), 0, static_cast<const std::uint8_t*>(chunk));
 }
 
 void WriteChunkWithTail(CMapFile* file, SaveChunk type, std::uint32_t subIndex, const void* chunk,
                         std::uint32_t tailBytes, const void* tail) {
-    S3RE_CALL(kWriteChunkWithTail, CMapFile_WriteChunkWithTail)(file, nullptr, static_cast<std::uint32_t>(type), subIndex, static_cast<const std::uint8_t*>(chunk), tailBytes, static_cast<const std::uint8_t*>(tail));
+    file->WriteChunkWithTail(static_cast<std::uint32_t>(type), subIndex, static_cast<const std::uint8_t*>(chunk),
+                             tailBytes, static_cast<const std::uint8_t*>(tail));
 }
 
 void WriteChunkData(CMapFile* file, SaveChunk type, std::uint32_t subIndex, std::uint32_t bytes, const void* data) {
-    S3RE_CALL(kWriteChunkData, CMapFile_WriteChunkData)(file, nullptr, static_cast<std::uint32_t>(type), subIndex, bytes, static_cast<const std::uint8_t*>(data));
+    file->WriteChunkData(static_cast<std::uint32_t>(type), subIndex, bytes, static_cast<const std::uint8_t*>(data));
 }
 
 void FreeChunk(void* chunk) {
@@ -412,8 +410,8 @@ void WriteVersionedChunks(CGameData* world, CMapFile* file) {
 // probably also by the automatic saves).
 bool __fastcall CLogicThread_SaveGame(CLogicThread* self, void* /*edx*/, const msvc6::String* name) {
     // The CMapFile lives on the original's stack (constructed with rethrow 0).
-    alignas(4) std::uint8_t fileBytes[sizeof(CMapFile)];
-    auto* file = reinterpret_cast<CMapFile*>(fileBytes);
+    alignas(4) fileformats::CMapFile fileBytes;
+    auto* file = &fileBytes;
     file->Construct(0);
 
     MakeFolder(texts::kSaveFolder);

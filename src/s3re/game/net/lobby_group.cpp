@@ -620,7 +620,7 @@ void MakeEmptyString(String* s, std::uint8_t allocator) {
 // The entry record: its address part copied, then its dwords
 // +0x24..+0x44.
 void CopyEntry(Group* group, std::uint32_t entry) {
-    Call1(kAddressCopy, &group->entry, entry);
+    reinterpret_cast<lobby::SocketAddress*>(&group->entry)->Copy(reinterpret_cast<const lobby::SocketAddress*>(entry));
     auto* const to = reinterpret_cast<std::uint32_t*>(reinterpret_cast<std::uint8_t*>(group) + kEntryAt +
                                                       kEntryDwordsFrom);
     const auto* const from = AsPointer<const std::uint32_t>(entry + kEntryDwordsFrom);
@@ -731,7 +731,8 @@ s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_ConstructFull(Group* gro
     __try {
         BuildFullGroup(group, id, unk28, name, text, unk2c, entry, &state);
         if ((group->flags & kFlagAppendBlock) != 0) {
-            Call2(kBlockAppend, group->blockF0, data, size);
+            reinterpret_cast<framework::CMemoryBlock*>(group->blockF0)
+                ->AppendBytes(reinterpret_cast<const void*>(data), size);
         }
     } __finally {
         if (AbnormalTermination()) {
@@ -797,7 +798,8 @@ void AssignGroup(Group* group, const Group* other) {
     if (VectorAt(group, offsetof(Group, text_ids)) != otherIds) {
         AssignVectorInline(VectorAt(group, offsetof(Group, text_ids)), otherIds, kIdsBareResize, kIdsBaseCopy);
     }
-    S3RE_CALL(kAddressAssign, LobbyRecord_Assign_5ed590)(reinterpret_cast<lobby::SocketAddress*>(&group->entry), nullptr, reinterpret_cast<const lobby::SocketAddress*>(&other->entry));
+    reinterpret_cast<lobby::SocketAddress*>(&group->entry)
+        ->Assign(reinterpret_cast<const lobby::SocketAddress*>(&other->entry));
     CopyEntryDwords(group, &other->entry);
     group->player_count = other->player_count;
     group->max_players = other->max_players;
@@ -849,7 +851,8 @@ void AssignDefaultEntry(Group* group, std::uint32_t info) {
     std::uint8_t entry[kEntryBytes];
     S3RE_CALL(kEntryCopy, Lobby_CGroupEntry_Copy)(entry, nullptr, reinterpret_cast<const void*>(info));
     __try {
-        S3RE_CALL(kAddressAssign, LobbyRecord_Assign_5ed590)(reinterpret_cast<lobby::SocketAddress*>(&group->entry), nullptr, reinterpret_cast<const lobby::SocketAddress*>(entry));
+        reinterpret_cast<lobby::SocketAddress*>(&group->entry)
+            ->Assign(reinterpret_cast<const lobby::SocketAddress*>(entry));
     } __finally {
         if (AbnormalTermination()) {
             S3RE_CALL(kEntryDestroy, DestroyStringMember14_450ae0)(entry, nullptr);

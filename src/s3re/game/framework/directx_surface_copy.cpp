@@ -131,8 +131,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kCopyRectsMmx = S3RE_CODE(0x005c3f00, SurfaceC
 S3RE_CODE_CONSTANT std::uintptr_t kCopyBlt = S3RE_CODE(0x005c4070, SurfaceCopy_Blt);
 S3RE_CODE_CONSTANT std::uintptr_t kCopyBltFast = S3RE_CODE(0x005c40f0, SurfaceCopy_BltFast);
 constexpr std::uintptr_t kMeasureTime = 0x005c4140;
-constexpr std::uintptr_t kSurfaceBlt = 0x005bf0c0;      // CSurface::DDBlt(dstRect, src, srcRect, flags, fx)
-constexpr std::uintptr_t kSurfaceBltFast = 0x005bf130;  // CSurface::DDBltFast(x, y, src, srcRect, flags)
 constexpr std::uintptr_t kGetBltStatus = 0x005bf1a0;    // CSimpleSurface::DDGetBltStatus(flags)
 
 constexpr std::uint32_t kCpuidFeatures = 1;          // cpuid leaf: signature and feature bits
@@ -172,7 +170,6 @@ std::uint8_t* ByteAt(std::uint8_t* base, std::int32_t offset) { return base + of
 std::uint32_t UnlockChecked(void* surface, void* bits) {
     return static_cast<std::uint32_t>(ddraw::UnlockChecked(static_cast<framework::CSurface*>(surface), bits));
 }
-
 
 void LockWhole(void* surface, ddraw::SurfaceDesc* desc, std::uint32_t flags) {
     std::memset(desc, 0, sizeof(*desc));
@@ -550,8 +547,9 @@ std::uint32_t __fastcall SurfaceCopy_Blt(void* src, void* dst, std::uint32_t cou
         fx.size = sizeof(fx);
         fx.ddfx = kBltFxNoTearing;
         fx.rop = kRopSourceCopy;
-        result = S3RE_CALL_AS(kSurfaceBlt, DirectX_CSurface_DDBlt, BltFn)(dst, nullptr, &dstRects[i], src, &srcRects[i],
-                                                                          kBltFlags, &fx);
+        result = static_cast<framework::CSurface*>(dst)->DDBlt(reinterpret_cast<const tagRECT*>(&dstRects[i]), src,
+                                                               reinterpret_cast<const tagRECT*>(&srcRects[i]),
+                                                               kBltFlags, &fx);
     }
     return result;
 }
@@ -565,7 +563,9 @@ std::uint32_t __fastcall SurfaceCopy_BltFast(void* src, void* dst, std::uint32_t
                                              const SurfaceCopyRect* dstRects) {
     std::uint32_t result = 0;
     for (std::uint32_t i = 0; i != count; ++i) {
-        result = S3RE_CALL(kSurfaceBltFast, DirectX_CSurface_DDBltFast)(static_cast<framework::CSurface*>(dst), nullptr, static_cast<std::uint32_t>(dstRects[i].left), static_cast<std::uint32_t>(dstRects[i].top), src, reinterpret_cast<const tagRECT*>(&srcRects[i]), kBltFastWait);
+        result = static_cast<framework::CSurface*>(dst)->DDBltFast(
+            static_cast<std::uint32_t>(dstRects[i].left), static_cast<std::uint32_t>(dstRects[i].top), src,
+            reinterpret_cast<const tagRECT*>(&srcRects[i]), kBltFastWait);
     }
     return result;
 }

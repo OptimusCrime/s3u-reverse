@@ -149,7 +149,7 @@ void __fastcall CDropdown_Destroy(std::uintptr_t self, void*) {
     auto* const dropdown = ObjectFromElement<CDropdown>(self);
     auto& list = dropdown->list;  // ~CListBox inlined
     list.items.vtable = vtables::kWCValOrderedVector_String;
-    Call0(S3RE_CALL(kStringVectorDestroy, watcom::StringVectorDestructor_40a280), At(list.items));
+    S3RE_CALL(kStringVectorDestroy, watcom::StringVectorDestructor_40a280)(reinterpret_cast<s3re::watcom::VectorBase*>(At(list.items)), nullptr);
     DestroyControl(list.scroll_bar);
     DestroyGroupAndControl(&list);
     list.own_element.Destroy();
@@ -194,9 +194,11 @@ void __fastcall CListView_Destroy(std::uintptr_t self, void*) {
     watcom::SkipListOf(&view->cells)->Clear();
     view->cells.vtable = vtables::kWCExcept;
     view->lines.vtable = vtables::kWCVectorBase_CLine;
-    Call0(S3RE_CALL(kLineVectorDestroy, watcom::ElementVectorDestructor_429480), At(view->lines));
+    S3RE_CALL(kLineVectorDestroy, watcom::ElementVectorDestructor_429480)(
+        reinterpret_cast<s3re::watcom::VectorBase*>(At(view->lines)), nullptr);
     view->columns.vtable = vtables::kWCVectorBase_CColumn;
-    Call0(S3RE_CALL(kColumnVectorDestroy, watcom::ElementVectorDestructor_4290f0), At(view->columns));
+    S3RE_CALL(kColumnVectorDestroy, watcom::ElementVectorDestructor_4290f0)(
+        reinterpret_cast<s3re::watcom::VectorBase*>(At(view->columns)), nullptr);
     DestroyGroupAndControl(view);
 }
 

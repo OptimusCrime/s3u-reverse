@@ -315,8 +315,9 @@ void TakePlayers(GameSettings* self, const std::uint8_t* players) {
     for (std::int32_t i = 0; i < static_cast<std::int32_t>(chunk->count); ++i) {
         DirkPlayer setup;
         setup.Construct();
-        CallThis(S3RE_CALL(kPlayerInsertAt, PlayerVector_InsertAt), &self->player_setups, self->player_setups.length,
-                 AddressOf(&setup));
+        S3RE_CALL(kPlayerInsertAt, PlayerVector_InsertAt)(
+            reinterpret_cast<s3re::watcom::VectorBase*>(&self->player_setups), nullptr,
+            static_cast<std::int32_t>(self->player_setups.length), &setup);
         setup.Destruct();
     }
     for (std::int32_t i = 0; i < static_cast<std::int32_t>(chunk->count); ++i) {
@@ -335,7 +336,8 @@ std::uint32_t ReadSetup(GameSettings* self, std::uint32_t multiplayer) {
     self->by_clan = 0;
     S3RE_CALL(kTeamResize, TeamVector_Resize)(&self->teams, nullptr, 0);
     self->teams.length = 0;
-    CallThis(S3RE_CALL(kPlayerResize, PlayerVector_Resize), &self->player_setups, 0);
+    S3RE_CALL(kPlayerResize, PlayerVector_Resize)(reinterpret_cast<s3re::watcom::VectorBase*>(&self->player_setups),
+                                                  nullptr, 0);
     self->player_setups.length = 0;
     self->net_ids.Resize(0);
     self->net_ids.length = 0;

@@ -300,7 +300,8 @@ std::uint32_t OpenSavedGame(CMapSelectDialog* self, Frame& f, volatile int& stat
         result = kResultNeedsAmazons;
     } else {
         SetStaticText(self->saved_text1, f, state, header->map_name, 7);
-        const std::uint32_t tm = CallCdecl(kLocaltime, &header->save_time);  // the save time, before the name
+        const std::uint32_t tm = reinterpret_cast<std::uint32_t>(S3RE_CALL(kLocaltime, msvc6::HostCrt_Localtime)(
+            reinterpret_cast<const std::int32_t*>(&header->save_time)));  // the save time, before the name
         S3RE_CALL(kStrftime, msvc6::Crt_strftime)(f.date, kDateBytes, texts::kDateFormat.c_str(), reinterpret_cast<const s3re::msvc6::CrtTm*>(tm));
         SetStaticText(self->saved_text2, f, state, f.date, 10);
         self->player_list.Clear();

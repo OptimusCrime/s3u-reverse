@@ -323,7 +323,7 @@ void CreateConsoleQueue(ConsoleThreadFields* self) {
         return;
     }
     self->console_queue = reinterpret_cast<MessageQueue*>(NewObject(kConsoleQueueBytes, [](std::uint32_t block) {
-        return CallThis(S3RE_CALL(kEventQueue, CEventQueue_Construct), block, kConsoleQueueSize);
+        return reinterpret_cast<std::uint32_t>(S3RE_CALL(kEventQueue, CEventQueue_Construct)(reinterpret_cast<MessageQueue*>(block), nullptr, kConsoleQueueSize));
     }));
     if (self->console_queue == 0) {
         ThrowOutOfMemory(texts::kLpConsoleQueue, kLineConsoleQueue);
@@ -359,8 +359,9 @@ void CreateMainWindow(ConsoleThreadFields* self) {
     }
     self->main_window =
         reinterpret_cast<game::CSiedlerMainWindowFields*>(NewObject(kMainWindowBytes, [self](std::uint32_t block) {
-            return CallThis(S3RE_CALL(kMainWindow, CSiedlerMainWindow_Construct), block, Word(self),
-                            Word(self->console_queue));
+            return reinterpret_cast<std::uint32_t>(S3RE_CALL(kMainWindow, CSiedlerMainWindow_Construct)(
+                reinterpret_cast<CSiedlerMainWindowFields*>(block), nullptr, reinterpret_cast<std::uint32_t>(self),
+                reinterpret_cast<std::uint32_t>(self->console_queue)));
         }));
     if (self->main_window == 0) {
         ThrowOutOfMemory(texts::kLpMainWindow, kLineMainWindow);
@@ -368,7 +369,7 @@ void CreateMainWindow(ConsoleThreadFields* self) {
     CreateWindowWithTitle(self);
     const std::uint32_t cdArgument = self->value08;
     const std::uint32_t window = reinterpret_cast<game::framework::CWindowBase*>(self->main_window)->GetHandle();
-    CallThis(S3RE_CALL(kCDAudioInit, Win32_CCDAudio_Init), Word(&g_cdAudio.get()), cdArgument, window);
+    S3RE_CALL(kCDAudioInit, Win32_CCDAudio_Init)(&g_cdAudio.get(), nullptr, reinterpret_cast<void*>(cdArgument), reinterpret_cast<void*>(window));
 }
 
 void ThrowIfDDFailed(std::int32_t hr, const GameText& where) {
@@ -453,7 +454,7 @@ void AssignServerList(VectorBase* list, const VectorBase* source) {
     if (list == source) {
         return;
     }
-    if (CallThis(S3RE_CALL(kVectorResize, watcom::StringVector_Resize), Word(list), 0) != 0 && list->length > 0) {
+    if (S3RE_CALL(kVectorResize, watcom::StringVector_Resize)(list, nullptr, 0) != 0 && list->length > 0) {
         list->length = 0;
     }
     S3RE_CALL(kVectorBaseCopy, watcom::StringVector_BaseCopy)(list, nullptr, source);
@@ -468,8 +469,8 @@ void DestroyListString(String* s) {
     // The count byte (just before the buffer) is fetched twice through
     // 0x409e50, as the original does.
     const auto countByte = [s] {
-        return *static_cast<const std::uint8_t*>(
-            Ptr(CallThis(S3RE_CALL(kDecrementIndex, App_DecrementIndex), Word(s), Word(s->ptr))));
+        return *static_cast<const std::uint8_t*>(Ptr(static_cast<std::uint32_t>(
+            S3RE_CALL(kDecrementIndex, App_DecrementIndex)(s, nullptr, reinterpret_cast<std::int32_t>(s->ptr)))));
     };
     if (s->ptr != nullptr && countByte() != 0 && countByte() != kSharedFrozen) {
         char* const old = s->ptr;  // a shared buffer: the string gets its own copy
@@ -502,7 +503,7 @@ void DestroyServerList(VectorBase* list) {
 
 std::uint32_t ConstructLobby(std::uint32_t block, const VectorBase* list) {
     VectorByValue copy;
-    CallThis(S3RE_CALL(kVectorCopy, watcom::StringVector_CopyConstruct), Word(&copy), Word(list));
+    S3RE_CALL(kVectorCopy, watcom::StringVector_CopyConstruct)(reinterpret_cast<s3re::watcom::VectorBase*>(&copy), nullptr, list);
     // The callee owns (and destroys) its by-value argument.
     using Fn = std::uint32_t(__fastcall*)(std::uint32_t, void*, VectorByValue, const void*);
     return reinterpret_cast<Fn>(kLobbyClient)(block, nullptr, copy, &g_applicationGuid.get());

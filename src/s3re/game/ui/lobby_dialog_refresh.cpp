@@ -160,7 +160,7 @@ void FillPlayers(CLobbyDialog* self) {
         if ((PlayerAt(self, i)->GetUnk50() & 1) != 0) {
             String extra;
             const Dword got = reinterpret_cast<std::uint32_t>(S3RE_CALL(rf::kPlayerString1c, GetMemberString1c)(PlayerAt(self, i), nullptr, &extra));
-            const bool bb = CallThis(rf::kCompareText, got, texts::kBb.address()) == 0;
+            const bool bb = static_cast<std::uint32_t>(S3RE_CALL(rf::kCompareText, msvc6::String_CompareText)(reinterpret_cast<const s3re::msvc6::String*>(got), nullptr, reinterpret_cast<const char*>(texts::kBb.address()))) == 0;
             EraseAndTidy(&extra);
             if (bb) {
                 list.SetCellTextColor(i, 0, rf::kBbHighlight);

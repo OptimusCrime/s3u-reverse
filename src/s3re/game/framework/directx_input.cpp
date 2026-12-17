@@ -157,7 +157,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kDrawErrorCodeToString = S3RE_CODE(0x005be800,
 constexpr std::uintptr_t kCheckResult = 0x005b9bb0;        // CDirectInputErrorHandler::CheckResult
 constexpr std::uintptr_t kItoa = 0x006213aa;               // _itoa(value, buffer, radix)
 constexpr std::uintptr_t kGetApplication = 0x005b8c00;     // DirectX::GetApplication
-constexpr std::uintptr_t kDeviceCreate = 0x005b9ec0;
 constexpr std::uintptr_t kSetDataFormat = 0x005ba040;
 
 constexpr std::int32_t kNoInterface = static_cast<std::int32_t>(0x80004002);  // E_NOINTERFACE
@@ -704,7 +703,7 @@ S3RE_HOOK(0x005ba230, DirectX_CDIMouse_Initialize, decltype(&DirectX_CDIMouse_In
 // connects it to the event.
 std::uint32_t __fastcall DirectX_CDIMouse_Initialize(s3re::game::framework::CDIMouse* self, void* /*edx*/) {
     CDIMouse* const mouse = self;
-    S3RE_CALL(kDeviceCreate, DirectX_CDirectInputDevice_Create)(self, nullptr, &g_guidSysMouse.get());
+    self->Create(&g_guidSysMouse.get());
     S3RE_CALL(kSetDataFormat, DirectX_CDirectInputFormat_DISetDataFormat)(self, nullptr, reinterpret_cast<std::uint32_t>(&g_mouseDataFormat.get()));
     const std::uint32_t handle = reinterpret_cast<framework::CWin32Handle*>(mouse->event + 4)->GetHandle();
     return static_cast<std::uint32_t>(self->DISetEventNotification(handle));

@@ -126,7 +126,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kErrorHook = S3RE_CODE(0x0059f200, NoOp);     
 constexpr std::uintptr_t kTcpShortcutConstruct = 0x005bacb0;  // CTCPConnectionShortcut(string)
 S3RE_CODE_CONSTANT std::uintptr_t kShortcutAssign = S3RE_CODE(0x005ba9c0, DirectX_CConnectionShortcut_Assign);      // CConnectionShortcut::operator=
 S3RE_CODE_CONSTANT std::uintptr_t kShortcutDestroy = S3RE_CODE(0x005ba7b0, DirectX_CConnectionShortcut_Destroy);     // ~CConnectionShortcut
-S3RE_CODE_CONSTANT std::uintptr_t kSessionFromGuid = S3RE_CODE(0x005bb060, DirectX_CRunningSession_Construct);     // CRunningSession(const GUID*)
 S3RE_CODE_CONSTANT std::uintptr_t kSessionDestroy = S3RE_CODE(0x0045f060, DestroyStringMember50_45f060);      // ~CRunningSession (DestroyStringMember50_45f060)
 S3RE_CODE_CONSTANT std::uintptr_t kGroupClear = S3RE_CODE(0x005dadf0, LobbyClient_CGroup_Clear);          // LobbyClient::CGroup::Clear
 S3RE_CODE_CONSTANT std::uintptr_t kGroupAddressText = S3RE_CODE(0x005db390, LobbyClient_CGroup_GetAddressText);    // LobbyClient::CGroup::GetAddressText
@@ -352,13 +351,13 @@ std::uint32_t RequestOpenConnection(MenuSharedData* self, std::uint32_t provider
             msvc6::String_AssignSubstr(&name, nullptr, address, 0, kAllChars);
             const framework::CConnectionShortcut* const made = S3RE_CALL(kTcpShortcutConstruct, DirectX_CTCPConnectionShortcut_Construct)(&f.local.shortcut, nullptr, name);
             state = 0;
-            S3RE_CALL(kShortcutAssign, DirectX_CConnectionShortcut_Assign)(&shared.shortcut, nullptr, made);
+            shared.shortcut.Assign(made);
             state = -1;
             f.local.shortcut.Destroy();
             msvc6::String_AssignSubstr(&shared.text_bc, nullptr, address, 0, msvc6::detail::Npos());
         } else {
             const std::uint32_t index = ShortcutIndex(shared.shortcuts, static_cast<std::int32_t>(providerIndex));
-            S3RE_CALL(kShortcutAssign, DirectX_CConnectionShortcut_Assign)(&shared.shortcut, nullptr, reinterpret_cast<const framework::CConnectionShortcut*>(shared.shortcuts.data + (index << 6)));
+            shared.shortcut.Assign(reinterpret_cast<const framework::CConnectionShortcut*>(shared.shortcuts.data + (index << 6)));
         }
         shared.requested_state = static_cast<std::int32_t>(MenuNetState::kConnectionOpen);
         f.local.session.ConstructEmpty();
@@ -454,7 +453,7 @@ std::uint32_t RequestCreateSession(MenuSharedData* self, const String* gameName,
             state = -1;
             const framework::CConnectionShortcut* const made = S3RE_CALL(kTcpShortcutConstruct, DirectX_CTCPConnectionShortcut_Construct)(&f.local, nullptr, name);
             state = 3;
-            S3RE_CALL(kShortcutAssign, DirectX_CConnectionShortcut_Assign)(&shared.shortcut, nullptr, made);
+            shared.shortcut.Assign(made);
             state = -1;
             f.local.Destroy();
         }
@@ -538,7 +537,7 @@ std::uint32_t RequestJoinLobbyGame(MenuSharedData* self, lobby::Group* game, con
         msvc6::String_AssignSubstr(&name, nullptr, host, 0, kAllChars);
         const framework::CConnectionShortcut* const made = S3RE_CALL(kTcpShortcutConstruct, DirectX_CTCPConnectionShortcut_Construct)(&f.local.shortcut, nullptr, name);
         state = 1;
-        S3RE_CALL(kShortcutAssign, DirectX_CConnectionShortcut_Assign)(&shared.shortcut, nullptr, made);
+        shared.shortcut.Assign(made);
         state = 0;
         f.local.shortcut.Destroy();
         state = 2;
@@ -547,7 +546,7 @@ std::uint32_t RequestJoinLobbyGame(MenuSharedData* self, lobby::Group* game, con
         msvc6::String_Tidy(&f.text, nullptr, 1);
         // 0x467ee1: the session from the game's GUID (written over the text's slot).
         const framework::Guid* const guid = reinterpret_cast<const framework::Guid*>(game->GetGuid(Word(&f.text)));
-        S3RE_CALL(kSessionFromGuid, DirectX_CRunningSession_Construct)(&f.local.session, nullptr, guid);
+        f.local.session.Construct(guid);
         String* const sessionName = &f.local.session.name;
         state = 3;
         TakeSession(shared, f.local.session);

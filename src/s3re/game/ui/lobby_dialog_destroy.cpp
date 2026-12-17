@@ -230,8 +230,7 @@ void MakeEmptyString(msvc6::String* s, std::uint8_t* allocatorA, std::uint8_t* a
     s->Tidy(0);
     msvc6::String fromText{};
     msvc6::String copy{};
-    const std::uint32_t text = Call2(S3RE_CALL(kStringFromText, msvc6::String_FromText), Address(&fromText),
-                                     static_cast<std::uint32_t>(texts::kEmpty.address()), Address(allocatorA));
+    const std::uint32_t text = reinterpret_cast<std::uint32_t>(fromText.FromText(reinterpret_cast<const char*>(texts::kEmpty.address()), allocatorA));
     const msvc6::String* const whole =
         (&copy)
                                             ->FromSubstr(reinterpret_cast<const msvc6::String*>(text), 0, 0xffffffffu,
@@ -273,12 +272,14 @@ std::uintptr_t At(const watcom::VectorBase& vector) { return reinterpret_cast<st
 
 void EmptyLists(CLobbyDialog* dialog) {
     for (lobby::GroupVector* const groups : {&dialog->zones, &dialog->channels, &dialog->games, &dialog->groups}) {
-        Call1(S3RE_CALL(kGroupResize, watcom::LobbyGroupVector_BareResize), At(*groups), 0);
+        S3RE_CALL(kGroupResize, watcom::LobbyGroupVector_BareResize)(reinterpret_cast<s3re::watcom::VectorBase*>(At(*groups)), nullptr, 0);
         groups->length = 0;
     }
-    Call1(S3RE_CALL(kPlayerResize, watcom::LobbyPlayerVector_BareResize), At(dialog->players), 0);
+    S3RE_CALL(kPlayerResize, watcom::LobbyPlayerVector_BareResize)(
+        reinterpret_cast<s3re::watcom::VectorBase*>(At(dialog->players)), nullptr, 0);
     dialog->players.length = 0;
-    Call1(S3RE_CALL(kChatResize, watcom::LobbyPrivateChatVector_BareResize), At(dialog->private_chats), 0);
+    S3RE_CALL(kChatResize, watcom::LobbyPrivateChatVector_BareResize)(
+        reinterpret_cast<s3re::watcom::VectorBase*>(At(dialog->private_chats)), nullptr, 0);
     dialog->private_chats.length = 0;
 }
 
@@ -317,16 +318,19 @@ void __fastcall CLobbyDialog_Destroy(std::uintptr_t self, void*) {
 
     // Step 6.
     dialog->messages.vtable = vtables::kWCOrderedVectorBase_CStatusMessage;
-    Call0(S3RE_CALL(kStatusVectorDestroy, watcom::VectorDestructor_44e240), At(dialog->messages));
+    S3RE_CALL(kStatusVectorDestroy, watcom::VectorDestructor_44e240)(
+        reinterpret_cast<s3re::watcom::VectorBase*>(At(dialog->messages)), nullptr);
     dialog->banner_image.name.Destroy();
     EraseString(dialog->group_name);
     dialog->private_chats.vtable = vtables::kWCOrderedVectorBase_CPrivateChat;
-    Call0(S3RE_CALL(kChatVectorDestroy, watcom::ElementVectorDestructor_44db90), At(dialog->private_chats));
+    S3RE_CALL(kChatVectorDestroy, watcom::ElementVectorDestructor_44db90)(
+        reinterpret_cast<s3re::watcom::VectorBase*>(At(dialog->private_chats)), nullptr);
     dialog->players.vtable = vtables::kWCSortedVectorBase_LobbyCPlayer;
-    Call0(S3RE_CALL(kPlayerVectorDestroy, watcom::ElementVectorDestructor_44d290), At(dialog->players));
+    S3RE_CALL(kPlayerVectorDestroy, watcom::ElementVectorDestructor_44d290)(
+        reinterpret_cast<s3re::watcom::VectorBase*>(At(dialog->players)), nullptr);
     for (lobby::GroupVector* const groups : {&dialog->groups, &dialog->games, &dialog->channels, &dialog->zones}) {
         groups->vtable = vtables::kWCSortedVectorBase_CGroup;
-        Call0(S3RE_CALL(kGroupVectorDestroy, watcom::ElementVectorDestructor_44d690), At(*groups));
+        S3RE_CALL(kGroupVectorDestroy, watcom::ElementVectorDestructor_44d690)(reinterpret_cast<s3re::watcom::VectorBase*>(At(*groups)), nullptr);
     }
     DestroyMembers(dialog);
     DestroyGroupAndControl(dialog);

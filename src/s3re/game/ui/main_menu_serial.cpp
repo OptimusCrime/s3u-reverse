@@ -74,7 +74,6 @@ constexpr std::uintptr_t kStoreSerial = 0x00411bc0;      // GameConfig: store th
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;      // CGraphicsData::TextAddress
 constexpr std::uintptr_t kInputBox = 0x00496f20;         // Menus::CDrawThread input box
 constexpr std::uintptr_t kShowMessageBox = 0x00496d50;   // Menus::CDrawThread::ShowMessageBox
-constexpr std::uintptr_t kTidy = 0x00402170;             // string::_Tidy(built)
 
 constexpr std::uint32_t kTextPrompt = 0x90004;   // raw-ok: a text id ("Please enter your ... serial number")
 constexpr std::uint32_t kTextInvalid = 0x90017;  // raw-ok: a text id
@@ -97,7 +96,7 @@ game::GameConfig* Config() { return &g_config.get(); }
 
 void Free(String* s) {
     s->Erase(0, g_stringNpos.get());
-    S3RE_CALL(kTidy, msvc6::String_Tidy)(s, nullptr, 1);
+    s->Tidy(1);
 }
 
 // target = text through string(text) and a copy (target already empty).

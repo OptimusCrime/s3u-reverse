@@ -235,9 +235,8 @@ void FillVariants(CGameSetupDialog* self, Frame& f, volatile int& state) {
             return;
         }
         // 0x488f55: the party setups' names.
-        while (CallThis(S3RE_CALL(kIterIncrement, watcom::SkipListIter_Increment), &f.iter) != 0) {
-            const auto* const name = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(
-                CallThis(S3RE_CALL(kIterValue, StringDictIter_Value), &f.iter, &f.t2c)));
+        while (S3RE_CALL(kIterIncrement, watcom::SkipListIter_Increment)(reinterpret_cast<s3re::watcom::SkipListIterBase*>(&f.iter), nullptr) != 0) {
+            const auto* const name = S3RE_CALL(kIterValue, StringDictIter_Value)(reinterpret_cast<std::uint32_t>(&f.iter), nullptr, &f.t2c);
             state = 7;
             f.items.Append(name);
             state = 8;
@@ -364,7 +363,9 @@ std::uint32_t __fastcall CGameSetupDialog_UpdateControls(CGameSetupDialog* self,
         S3RE_CALL(kStringVectorConstruct, watcom::VectorConstructor_414510)(&f.items, nullptr, kListCapacity, kListGrow);
         f.items.vtable = vtables::kWCValOrderedVector_String;
         state = 0;
-        CallThis(S3RE_CALL(kIterConstruct, watcom::SkipListIterConstructor_499600), &f.iter, &self->team_setups);
+        S3RE_CALL(kIterConstruct, watcom::SkipListIterConstructor_499600)(
+            reinterpret_cast<s3re::watcom::SkipListIterBase*>(&f.iter), nullptr,
+            reinterpret_cast<std::uint32_t>(&self->team_setups));
         f.iter.words[0] = vtables::kStringDictIter;
         state = 1;
         self->updating = 1;
@@ -427,7 +428,7 @@ std::uint32_t __fastcall CGameSetupDialog_UpdateControls(CGameSetupDialog* self,
         if (f.items.data != 0) {
             watcom::ErrorHook(&f.items);
             for (std::int32_t i = 0; i < f.items.filled; ++i) {
-                CallThis(S3RE_CALL(kStringDestroyFlags, msvc6::ScalarDeletingDestructor_44e300), f.items.Strings() + i, 0u);
+                S3RE_CALL(kStringDestroyFlags, msvc6::ScalarDeletingDestructor_44e300)(reinterpret_cast<std::uint32_t>(f.items.Strings() + i), nullptr, 0u);
             }
             msvc6::GameOperatorDelete(f.items.data);
         }

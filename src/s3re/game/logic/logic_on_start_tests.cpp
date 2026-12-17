@@ -128,7 +128,7 @@ void SetName(String* s, std::uint32_t name) {
 void BuildRecords(const Case& c) {
     if (!g_setupsBuilt) {
         for (DirkPlayer& setup : g_setups) {
-            S3RE_CALL(0x0049e8f0, DirkPlayer_Construct)(&setup, nullptr);
+            setup.Construct();
         }
         g_setupsBuilt = true;
     }

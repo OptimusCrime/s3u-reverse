@@ -89,7 +89,6 @@ constexpr std::uintptr_t kCheckSerialNumber = 0x00476920;  // CMainMenu::CheckSe
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;        // CGraphicsData::TextAddress
 constexpr std::uintptr_t kShowMessageBox = 0x00496d50;     // Menus::CDrawThread::ShowMessageBox
 constexpr std::uintptr_t kPostCommand = 0x00416140;        // CScreenElement::PostCommand
-constexpr std::uintptr_t kTidy = 0x00402170;               // string::_Tidy(built)
 constexpr std::uintptr_t kGrow = 0x00401f80;               // string::_Grow(n, trim)
 constexpr std::uintptr_t kMemmove = 0x0061e860;            // the CRT's memmove
 
@@ -118,7 +117,7 @@ using FlagFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using GrowFn = std::uint8_t(__fastcall*)(String* self, void* edx, std::uint32_t n, std::uint32_t trim);
 
 void Tidy(String* s, std::uint32_t built) {
-    S3RE_CALL(kTidy, msvc6::String_Tidy)(s, nullptr, built);
+    s->Tidy(built);
 }
 
 // An empty string (its allocator byte an uninitialized frame byte in the original).

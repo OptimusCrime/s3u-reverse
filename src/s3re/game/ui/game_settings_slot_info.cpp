@@ -96,14 +96,15 @@ watcom::VectorBase* Setups(GameSettings* self) {
 void JoinTeam(GameSettings* self, std::uint32_t party, std::uint32_t slot) {
     watcom::VectorBase* teams = Teams(self);
     while (party >= teams->length) {
-        alignas(4) std::uint8_t team[kTeamBytes];
-        CallThis(S3RE_CALL(kTeamConstruct, CTeam_ConstructId), reinterpret_cast<std::uintptr_t>(team), teams->length);
+        alignas(4) CTeam team;
+        S3RE_CALL(kTeamConstruct, CTeam_ConstructId)(&team, nullptr,
+                                                     static_cast<std::int32_t>(teams->length));
         std::int32_t index = 0;
         if (teams->length > 0) {
-            teams->Find(team, kFindOccurrence, &index);
+            teams->Find(&team, kFindOccurrence, &index);
         }
-        S3RE_CALL(kTeamInsertAt, TeamVector_InsertAt)(teams, nullptr, index, team);
-        CallThis(S3RE_CALL(kTeamDestroy, CTeam_Destroy), reinterpret_cast<std::uintptr_t>(team));
+        S3RE_CALL(kTeamInsertAt, TeamVector_InsertAt)(teams, nullptr, index, &team);
+        S3RE_CALL(kTeamDestroy, CTeam_Destroy)(&team, nullptr);
     }
     const std::uintptr_t entry =
         InlinedVectorAtResize<kTeamBytes, kTeamResize, false>(teams, static_cast<std::int32_t>(party));
@@ -121,15 +122,13 @@ std::uint32_t __fastcall GameSettings_ApplySlotInfo(GameSettings* self, void*, S
     const auto index = static_cast<std::int32_t>(slot);
     watcom::VectorBase* setups = Setups(self);
     const auto checked = static_cast<std::uint32_t>(
-        CallThis(S3RE_CALL(kPlayerIndexCheck, PlayerVector_Index), reinterpret_cast<std::uintptr_t>(setups), slot));
+        static_cast<std::uint32_t>(S3RE_CALL(kPlayerIndexCheck, PlayerVector_Index)(setups, nullptr, static_cast<std::int32_t>(slot))));
     DirkPlayer* const setup = reinterpret_cast<DirkPlayer*>(setups->data + checked * kSetupBytes);
     if (static_cast<std::int32_t>(setup->Party()) == kNoParty) {
         JoinTeam(self, info.party, slot);
     }
     const std::uintptr_t forSet = InlinedVectorAtResize<kSetupBytes, kSetupResize, false>(setups, index);
-    CallThis(S3RE_CALL(kSetupSet, DirkPlayer_SetHook), forSet, static_cast<std::uint32_t>(info.type), 0u,
-             static_cast<std::uint32_t>(info.party), static_cast<std::uint32_t>(info.race), Dword09(info), info.a,
-             info.b, info.c, static_cast<std::uint32_t>(info.colour));
+    S3RE_CALL(kSetupSet, DirkPlayer_SetHook)(reinterpret_cast<DirkPlayer*>(forSet), nullptr, info.type, 0u, info.party, info.race, Dword09(info), info.a, info.b, info.c, info.colour);
     auto* forAttach = reinterpret_cast<DirkPlayer*>(InlinedVectorAtResize<kSetupBytes, kSetupResize, false>(setups, index));
     forAttach->AttachNetPlayer(static_cast<std::uint32_t>(info.id), info.netId, netPlayer, isLocal);
     const DirkPlayer* const forLog = reinterpret_cast<const DirkPlayer*>(InlinedVectorAtResize<kSetupBytes, kSetupResizeClamp, true>(setups, index));

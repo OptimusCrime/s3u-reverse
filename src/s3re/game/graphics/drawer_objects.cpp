@@ -121,8 +121,8 @@ void __fastcall CDrawer_QueueCellObject(CDrawer* self, void*, const std::uint8_t
     // The shadow.
     std::uint32_t slot = 0;
     const std::uint32_t k = S3RE_CALL(kEntry204, Render_Entry204)(self, nullptr, owner);
-    std::uint32_t* animation = S3RE_CALL_AS(kShadowAnimationPointer, CGraphicsData_ShadowAnimationPointer, OutGetterFn)(
-        self->graphics, nullptr, &slot, AnimationId(typeBase + k));
+    std::uint32_t* animation = reinterpret_cast<std::uint32_t*>(
+        self->graphics->ShadowAnimationPointer(reinterpret_cast<gfx::GfxDword*>(&slot), AnimationId(typeBase + k)));
     locals[2] = *animation;  // (the original's GfxDword local at [esp+0xc])
     const std::uint32_t shadow =
         *S3RE_CALL_AS(kListImageChecked, GfxDword_ListImageChecked, OutGetterFn)(&locals[2], nullptr, &slot, static_cast<std::uint32_t>(frame));
@@ -132,8 +132,8 @@ void __fastcall CDrawer_QueueCellObject(CDrawer* self, void*, const std::uint8_t
     // The sprite (the frame's image inlined).
     std::uint32_t spriteSlot = owner;
     const std::uint32_t k2 = S3RE_CALL(kEntry204, Render_Entry204)(self, nullptr, owner);
-    const std::uint32_t sequence = *S3RE_CALL_AS(kAnimationPointer, CGraphicsData_AnimationPointer, OutGetterFn)(
-        self->graphics, nullptr, &spriteSlot, AnimationId(typeBase + kSpriteAnimations + k2));
+    const std::uint32_t sequence = *reinterpret_cast<std::uint32_t*>(self->graphics->AnimationPointer(
+        reinterpret_cast<gfx::GfxDword*>(&spriteSlot), AnimationId(typeBase + kSpriteAnimations + k2)));
     const auto* bytes = reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(sequence));
     std::uint32_t offset;
     if (frame >= 0 && frame < static_cast<std::int32_t>(bytes[7])) {

@@ -132,7 +132,7 @@ std::uint32_t __fastcall SkipListDestructor_5c33e0(std::uint32_t self, void*) {
     // The value is a CSoundEffectBuffer (a CDirectSoundBuffer).
     auto* const dict = DictAt<SkipListDict<std::uint32_t>>(self);
     dict->vtable = vt::kEffectBufferDict;
-    S3RE_CALL(kBufferDestroy, game::DirectX_CDirectSoundBuffer_Destroy)(reinterpret_cast<game::framework::CDirectSoundBuffer*>(&dict->last.value), nullptr);
+    reinterpret_cast<game::framework::CDirectSoundBuffer*>(&dict->last.value)->Destroy();
     return DestroySkipList(self, vt::kEffectBufferSkipListBase);
 }
 
@@ -196,7 +196,7 @@ std::uint32_t __fastcall SkipListDestructor_616150(std::uint32_t self, void*) { 
 std::uint32_t __fastcall SkipListDestructor_609aa0(std::uint32_t self, void*) {
     auto* const dict = DictAt<SkipListDict<game::framework::CLMMessageBlock>>(self);
     dict->vtable = vt::kWCValSkipListDict_UIntMessageBlock;
-    S3RE_CALL(kMessageBlockDestroy, game::Lobby_CLMMessageBlock_Destroy)(&dict->last.value, nullptr);
+    dict->last.value.Destroy();
     return DestroySkipList(self, vt::kWCSkipListBase_UIntMessageBlock);
 }
 

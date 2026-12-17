@@ -213,8 +213,7 @@ void CopyDword(std::uint32_t to, std::uint32_t from) {
 }
 
 void CopyAddress(std::uint32_t to, std::uint32_t from) {
-    S3RE_CALL(kAddressCopy, game::Lobby_CSocketAddress_Copy)(reinterpret_cast<game::lobby::SocketAddress*>(to), nullptr,
-        reinterpret_cast<const game::lobby::SocketAddress*>(from));
+    reinterpret_cast<game::lobby::SocketAddress*>(to)->Copy(reinterpret_cast<const game::lobby::SocketAddress*>(from));
 }
 
 // The copy part (no vtable, the old block not freed).
@@ -339,13 +338,13 @@ std::uint32_t InsertAt(VectorBase* self, std::int32_t index, std::uint32_t value
 
 // The default result: a local CPrivateChat assigned to the result.
 void AssignDefaultChat(std::uint32_t result) {
-    std::uint8_t local[kPrivateChatSize];
-    const auto localAddress = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(local));
-    S3RE_CALL(kPrivateChatConstruct, game::LobbyClient_CPrivateChat_Construct)(reinterpret_cast<game::lobby::PrivateChat*>(local), nullptr);
+    game::lobby::PrivateChat local;
+    const auto localAddress = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&local));
+    local.Construct();
     __try {
         CallOn(S3RE_CALL_AS(kPrivateChatAssign, game::LobbyClient_CPrivateChat_Assign, This1Fn), result, localAddress);
     } __finally {
-        S3RE_CALL(kPrivateChatDestroy, game::LobbyClient_CPrivateChat_Destroy)(reinterpret_cast<game::lobby::PrivateChat*>(local), nullptr);
+        local.Destroy();
     }
 }
 

@@ -296,8 +296,7 @@ void __fastcall LobbyClient_CLobbyClient_NewSession(lobby::LobbyClient* self, vo
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
             texts::kLpSession.c_str(), texts::kLobbyClientSourceFile.c_str(), kNewSessionLine);
     }
-    S3RE_CALL(kSessionSetVector60, watcom::LobbyClient_CLobbySession_SetVector60)(
-        client->session, nullptr, reinterpret_cast<std::uint32_t>(client->vector08));
+    client->session->SetVector60(reinterpret_cast<std::uint32_t>(client->vector08));
 }
 
 #if S3RE_WITH_TESTS

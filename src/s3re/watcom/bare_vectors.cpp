@@ -161,7 +161,7 @@ constexpr std::uint32_t kPlayerSize = 0xcc;
 
 std::uint32_t DestroyPlayerVector(VectorBase* self) {
     return DestroyVector(self, vt::kWCBareVectorBase_CPlayer, vt::kWCExcept, kPlayerSize, [](std::uint32_t player) {
-        S3RE_CALL(kDestroyPlayer, game::DirkPlayer_Destruct)(reinterpret_cast<s3re::game::DirkPlayer*>(player), nullptr);
+        reinterpret_cast<s3re::game::DirkPlayer*>(player)->Destruct();
     });
 }
 

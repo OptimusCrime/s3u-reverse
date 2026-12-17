@@ -101,7 +101,7 @@ constexpr std::uint32_t kExStyleTopmost = 8;     // WS_EX_TOPMOST
 Self* __fastcall CSiedlerMainWindow_Construct(Self* self, void*, std::uint32_t consoleThread,
                                               std::uint32_t consoleQueue) {
     const auto address = reinterpret_cast<std::uintptr_t>(self);
-    CallThis(S3RE_CALL(kBaseConstruct, DirectX_CGameMainWindow_Construct), address);
+    S3RE_CALL(kBaseConstruct, DirectX_CGameMainWindow_Construct)(reinterpret_cast<void*>(address), nullptr);
     self->console_thread = reinterpret_cast<ConsoleThreadFields*>(consoleThread);
     self->console_queue = reinterpret_cast<MessageQueue*>(consoleQueue);
     self->mouse = 0;
@@ -130,7 +130,7 @@ void __fastcall CSiedlerMainWindow_Destroy(Self* self, void*) {
     self->cursor_cache.vtable = vtables::kWCSkipListBase_IntHICON;
     watcom::SkipListOf(&self->cursor_cache)->Clear();
     self->cursor_cache.vtable = vtables::kWCExcept;
-    CallThis(S3RE_CALL(kBaseDestroy, DirectX_CGameMainWindow_Destructor), address);
+    S3RE_CALL(kBaseDestroy, DirectX_CGameMainWindow_Destructor)(reinterpret_cast<void*>(address), nullptr);
 }
 
 // Purpose: Creates the game's window: a topmost popup over the whole

@@ -327,8 +327,8 @@ std::uint32_t __fastcall CGameSetupDialog_OnChooseMap(CGameSetupDialog* self, vo
         self->map_file);
     const std::uint32_t result =
         self->draw_thread->RunModalDialog(reinterpret_cast<std::uintptr_t>(dialog));
-    CallThis(S3RE_CALL(kGetSelectedMap, CMapSelectDialog_GetSelectedMap), reinterpret_cast<std::uintptr_t>(dialog), &self->map_folder, &self->map_name,
-             &self->teams_locked, &self->map_file);
+    dialog->GetSelectedMap(&self->map_folder, &self->map_name, &self->teams_locked,
+                           reinterpret_cast<std::uint32_t*>(&self->map_file));
     if (result == kResultOk) {
         if (IsSavedMultiFolder(self)) {
             self->OnOk(self->Element());

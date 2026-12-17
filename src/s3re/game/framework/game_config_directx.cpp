@@ -77,9 +77,7 @@ constexpr std::uintptr_t kDrawDestroy = 0x005beb30;      // ~CDirectDraw (verifi
 
 // The objects' sizes (the original's frame slots).
 constexpr std::size_t kInputBytes = 0x20;
-constexpr std::size_t kPlayBytes = 0x10;
 constexpr std::size_t kDrawBytes = 0x0c;
-constexpr std::size_t kSoundBytes = 0x08;
 
 template <typename Target, typename... Args>
 std::uint32_t CallThis(Target address, const void* self, Args... args) {
@@ -108,8 +106,8 @@ int Filter(const EXCEPTION_RECORD* record, const Catch& clause, void** caught) {
 void TryInput(GameConfig* self, void* input) {
     void* caught = nullptr;
     __try {
-        CallThis(S3RE_CALL(kInputCreate, DirectX_CDirectInputDevice_Create), input,
-                 static_cast<std::uint32_t>(g_guidSysMouse.address()));
+        static_cast<framework::CDirectInputDevice*>(input)->Create(
+            reinterpret_cast<const void*>(g_guidSysMouse.address()));
         static_cast<framework::CDirectInputDevice*>(input)->Release();
         self->has_direct_input = 1;
     } __except (Filter(GetExceptionInformation()->ExceptionRecord, kInputCatch, &caught)) {
@@ -160,22 +158,22 @@ class DirectXProbes {
 public:
     DirectXProbes() {
         reinterpret_cast<framework::CDirectDraw*>(draw)->Construct(0);
-        reinterpret_cast<framework::CDirectPlay*>(play)->Construct();
-        reinterpret_cast<framework::CDirectSound*>(sound)->Construct();
+        play.Construct();
+        sound.Construct();
         reinterpret_cast<framework::CDirectInputDevice*>(input)->Construct();
     }
     ~DirectXProbes() {
         reinterpret_cast<framework::CDirectInputDevice*>(input)->Destroy();
-        reinterpret_cast<framework::CDirectSound*>(sound)->Destroy();
-        reinterpret_cast<framework::CDirectPlay*>(play)->Destroy();
+        sound.Destroy();
+        play.Destroy();
         reinterpret_cast<framework::CDirectDraw*>(draw)->Destroy();
     }
     DirectXProbes(const DirectXProbes&) = delete;
     DirectXProbes& operator=(const DirectXProbes&) = delete;
 
     alignas(4) std::uint8_t draw[kDrawBytes];
-    alignas(4) std::uint8_t play[kPlayBytes];
-    alignas(4) std::uint8_t sound[kSoundBytes];
+    alignas(4) framework::CDirectPlay play;
+    alignas(4) framework::CDirectSound sound;
     alignas(4) std::uint8_t input[kInputBytes];
 };
 
@@ -186,8 +184,8 @@ void __fastcall GameConfig_DetectDirectX(GameConfig* self, void*) {
     DirectXProbes probes;
     TryInput(self, probes.input);
     TryDraw(self, reinterpret_cast<game::framework::CDirectDraw*>(probes.draw));
-    TryPlay(self, reinterpret_cast<game::framework::CDirectPlay*>(probes.play));
-    TrySound(self, reinterpret_cast<game::framework::CDirectSound*>(probes.sound));
+    TryPlay(self, &probes.play);
+    TrySound(self, &probes.sound);
 }
 
 using DetectFn = decltype(&GameConfig_DetectDirectX);

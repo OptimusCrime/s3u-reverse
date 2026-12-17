@@ -31,6 +31,7 @@
 //   the base copy 0x5e1280 (called), then +0x18 from `from` and length =
 //   from's when there is a block, else 0. EAX = data (+8).
 
+#include "game/framework/running_session.h"
 #include "game/framework/virtuals.h"
 #include "game/call.h"
 #include "watcom/vector_base.h"
@@ -73,9 +74,7 @@ void CopyRaw(std::uint32_t to, std::uint32_t from, std::uint32_t size) {
 }
 
 void CopyShortcut(std::uint32_t to, std::uint32_t from, std::uint32_t) {
-    S3RE_CALL(kShortcutCopy, game::DirectX_CConnectionShortcut_CopyConstruct)(
-        reinterpret_cast<s3re::game::framework::CConnectionShortcut*>(static_cast<std::uintptr_t>(to)), nullptr,
-        reinterpret_cast<const game::framework::CConnectionShortcut*>(static_cast<std::uintptr_t>(from)));
+    reinterpret_cast<s3re::game::framework::CConnectionShortcut*>(static_cast<std::uintptr_t>(to))->CopyConstruct(reinterpret_cast<const game::framework::CConnectionShortcut*>(static_cast<std::uintptr_t>(from)));
 }
 
 template <typename CopyElement>

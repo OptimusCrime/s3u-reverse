@@ -72,8 +72,6 @@ constexpr std::uintptr_t kQueueConstruct = 0x0060d690;        // Win32::CMessage
 constexpr std::uintptr_t kGameAppDrawConstruct = 0x005b58d0;  // DirectX::CGameAppDraw::CGameAppDraw
 constexpr std::uintptr_t kEventConstruct = 0x0060c510;        // Win32::CEvent::CEvent
 constexpr std::uintptr_t kMutexConstruct = 0x0060c9e0;        // Win32::CMutex::CMutex
-constexpr std::uintptr_t kStringAssignText = 0x004021c0;      // std::string::assign(text, n)
-constexpr std::uintptr_t kStringSubstr = 0x004078a0;          // std::string::string(x, pos, n, allocator)
 constexpr std::uintptr_t kStringAssign = 0x00401d60;          // std::string::assign(x, pos, n)
 
 constexpr std::uint32_t kThreadPart = 0xd8;
@@ -120,12 +118,11 @@ void AssignThroughCopies(String* target, const char* text) {
     String copy;
     std::uint8_t allocator = 0;
     NewString(&built);
-    Call(S3RE_CALL(kStringAssignText, msvc6::String_AssignChars), &built, Arg(text),
-         static_cast<std::uint32_t>(std::strlen(text)));
+    built.AssignChars(text, std::strlen(text));
     std::memset(&copy, 0, sizeof(copy));
     const std::uint32_t made =
-        Call(S3RE_CALL(kStringSubstr, msvc6::String_FromSubstr), &copy, Arg(&built), 0u, kWholeString, Arg(&allocator));
-    Call(S3RE_CALL(kStringAssign, msvc6::String_AssignSubstr), target, made, 0u, msvc6::detail::Npos());
+        reinterpret_cast<std::uint32_t>(copy.FromSubstr(&built, 0u, kWholeString, &allocator));
+    target->AssignSubstr(reinterpret_cast<const s3re::msvc6::String*>(made), 0u, msvc6::detail::Npos());
     copy.Tidy(1u);
     built.Tidy(1u);
 }
@@ -202,7 +199,8 @@ void* __fastcall CConsoleThread_ConstructBody(void* self, void*, std::uint32_t i
     fields->winsock_b3 = 0;
     fields->steps_b4 = kStateB4;
     fields->step_key_b8 = 0;
-    Call(S3RE_CALL(kMutexConstruct, Win32_CMutex_Construct), fields->mutex_c0);
+    S3RE_CALL(kMutexConstruct, Win32_CMutex_Construct)(reinterpret_cast<framework::CWaitable*>(fields->mutex_c0),
+                                                       nullptr);
 
     // The vtables and vtordisps (0x40450e).
     std::uint8_t* const vbptr = object + 4;
@@ -219,17 +217,17 @@ void* __fastcall CConsoleThread_ConstructBody(void* self, void*, std::uint32_t i
     String first;
     NewString(&first);
     AssignThroughCopies(&first, texts::kConsoleFolderPlaceholder.c_str());
-    Call(S3RE_CALL(kStringAssign, msvc6::String_AssignSubstr), folder, Arg(&first), 0u, msvc6::detail::Npos());
+    folder->AssignSubstr(&first, 0u, msvc6::detail::Npos());
     String folderCopy;
     NewString(&folderCopy);
-    Call(S3RE_CALL(kStringAssign, msvc6::String_AssignSubstr), &folderCopy, Arg(folder), 0u, kWholeString);
+    folderCopy.AssignSubstr(folder, 0u, kWholeString);
     String leftover;
     NewString(&leftover);
     AssignThroughCopies(&leftover, g_consoleLeftover);
     String limited;
     NewString(&limited);
-    Call(S3RE_CALL(kStringAssign, msvc6::String_AssignSubstr), &limited, Arg(&leftover), 0u, kFolderChars);
-    Call(S3RE_CALL(kStringAssign, msvc6::String_AssignSubstr), folder, Arg(&limited), 0u, msvc6::detail::Npos());
+    limited.AssignSubstr(&leftover, 0u, kFolderChars);
+    folder->AssignSubstr(&limited, 0u, msvc6::detail::Npos());
     DestroyString(&limited);
     DestroyString(&leftover);
     folderCopy.Erase(0u, msvc6::detail::Npos());

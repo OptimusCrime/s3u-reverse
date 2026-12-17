@@ -259,13 +259,13 @@ framework::CSurface* VirtualBase(void* surface) {
 // and the back surface of the same size.
 void CreateMainSurfaces(CDrawer* self, ddraw::SurfaceDesc* desc) {
     void* const primary = NewObject(kPrimaryBytes, [](void* block) {
-        return Call(S3RE_CALL(kPrimaryConstruct, DirectX_CPrimarySurface_Construct), block, 1);
+        return reinterpret_cast<std::uint32_t>(S3RE_CALL(kPrimaryConstruct, DirectX_CPrimarySurface_Construct)(static_cast<framework::CPrimarySurfaceObject*>(block), nullptr, 1));
     });
     self->primary = Word(primary);
     if (primary == nullptr) {
         OutOfMemory(texts::kLpPrimary, kLinePrimary);
     }
-    Call(S3RE_CALL(kSetDirectDraw, DirectX_CSimpleSurface_SetDirectDraw), VirtualBase(primary), Word(self));
+    S3RE_CALL(kSetDirectDraw, DirectX_CSimpleSurface_SetDirectDraw)(VirtualBase(primary), nullptr, self);
     S3RE_CALL(kPrimaryCreate, DirectX_CPrimarySurface_Create)(primary, nullptr);
     reinterpret_cast<framework::CGameDrawer*>(self)->SetPrimarySurface(primary);
     ddraw::BltFx fx;  // only these two fields are set, as in the original (0x497fc5, 0x497fd1)
@@ -283,7 +283,7 @@ void CreateMainSurfaces(CDrawer* self, ddraw::SurfaceDesc* desc) {
     if (back == nullptr) {
         OutOfMemory(texts::kLpBack, kLineBack);
     }
-    Call(S3RE_CALL(kSetDirectDraw, DirectX_CSimpleSurface_SetDirectDraw), back, Word(self));
+    S3RE_CALL(kSetDirectDraw, DirectX_CSimpleSurface_SetDirectDraw)(static_cast<framework::CSurface*>(back), nullptr, self);
     reinterpret_cast<framework::COffscreenSurface*>(back)->Create(desc->width, desc->height);
     reinterpret_cast<framework::CGameDrawer*>(self)->AddSurface(back);
 }
@@ -413,7 +413,7 @@ void WaitForMouseType() {
 // and sound data and shows the wait cursor.
 std::uint32_t __fastcall MenuDrawer_InitSurfaces(CDrawer* self, void* /*edx*/, std::uint32_t flag) {
     const bool noSoftwareCursor = (Config()->Byte59() & 0xff) != 0;
-    Call(S3RE_CALL(kSetByte7C, SetMemberByte7CToOne), self, flag);
+    S3RE_CALL(kSetByte7C, SetMemberByte7CToOne)(reinterpret_cast<framework::CGameDrawer*>(self), nullptr, flag);
     ddraw::SurfaceDesc desc;
     CreateMainSurfaces(self, &desc);
     OpenData(self, &desc);

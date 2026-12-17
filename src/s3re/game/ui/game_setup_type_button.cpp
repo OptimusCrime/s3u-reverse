@@ -213,7 +213,7 @@ void ChooseGoodsObjectiveTeams(CGameSetupDialog* self) {
 void AskNgoMinutes(CGameSetupDialog* self, String* value) {
     ShowText(self, kTextNgoQuestion, value);
     const char* digits = value->ptr != nullptr ? value->ptr : reinterpret_cast<const char*>(g_stringNullBuffer.address());
-    const std::uint32_t minutes = CallCdecl(S3RE_CALL(kAtoi, msvc6::Crt_atoi), digits);
+    const std::uint32_t minutes = static_cast<std::uint32_t>(S3RE_CALL(kAtoi, msvc6::Crt_atoi)(digits));
     self->ngo_minutes = minutes;
     if (static_cast<std::int32_t>(minutes) < kMinMinutes || static_cast<std::int32_t>(minutes) > kMaxMinutes) {
         self->ngo_minutes = kDefaultMinutes;

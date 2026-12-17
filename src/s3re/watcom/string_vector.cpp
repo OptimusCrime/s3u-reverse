@@ -241,7 +241,7 @@ std::uint32_t __fastcall StringVector_RemoveAt(PtrVector* self, void* /*edx*/, s
     for (std::int32_t i = index; i < static_cast<std::int32_t>(self->length - 1); ++i) {
         msvc6::String_AssignSubstr(&Entries(self)[i], nullptr, &Entries(self)[i + 1], 0, msvc6::detail::Npos());
     }
-    S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(&Entries(self)[self->length - 1], nullptr);
+    (&Entries(self)[self->length - 1])->Destroy();
     --self->length;
     return static_cast<std::uint32_t>(--self->filled);
 }

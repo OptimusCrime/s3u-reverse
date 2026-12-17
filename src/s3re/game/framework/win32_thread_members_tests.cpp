@@ -366,14 +366,14 @@ int CompareConstructorThrows(test::Context& ctx, GameThreadCtorFn construct, int
 // Wrong: no catch (the code before 2026-12-10): the event is not deleted.
 void* __fastcall ConstructWithoutCatch(void* self, void* /*edx*/) {
     auto* const bytes = static_cast<std::uint8_t*>(self);
-    S3RE_CALL(kThreadConstruct, Win32_CThread_Construct)(reinterpret_cast<s3re::game::framework::CThread*>(self), nullptr, 0, 0);
+    reinterpret_cast<s3re::game::framework::CThread*>(self)->Construct(0, 0);
     try {
         void* const memory = S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(0x14);
         void* event = memory != nullptr ? reinterpret_cast<void*>(
-                                              S3RE_CALL(kEventConstruct, Win32_CEvent_Construct)(reinterpret_cast<s3re::game::framework::CEvent*>(memory), nullptr))
+                                              reinterpret_cast<s3re::game::framework::CEvent*>(memory)->Construct())
                                         : nullptr;
         std::memcpy(bytes + 0x38, &event, 4);
-        S3RE_CALL(kEventCreate, Win32_CEvent_Create)(reinterpret_cast<framework::CEvent*>(event), nullptr, 0, 1, 1, 0);
+        reinterpret_cast<framework::CEvent*>(event)->Create(0, 1, 1, 0);
     } catch (...) {
         S3RE_CALL(kThreadPartDestruct, Win32_CThread_Destroy)(bytes + 4, nullptr);
         throw;

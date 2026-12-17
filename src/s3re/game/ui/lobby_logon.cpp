@@ -205,8 +205,7 @@ void LogOn(LogonDialogFields* d, String* serial, std::uint32_t arg) {
     CopyEditText(d->password_edit, &d->password, false);
     {
         String temp{};
-        const auto* text = reinterpret_cast<const String*>(
-            static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kAskSerial, Lobby_AskSerial), d, Word(&temp))));
+        const auto* text = S3RE_CALL(kAskSerial, Lobby_AskSerial)(reinterpret_cast<std::uint32_t>(d), nullptr, &temp);
         msvc6::String_AssignSubstr(serial, nullptr, text, 0, g_stringNpos.get());
         msvc6::String_Destroy(&temp, nullptr);
     }

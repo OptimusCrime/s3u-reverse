@@ -73,7 +73,6 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kTidy = 0x00402170;             // _Tidy(built) (ours)
 // The old iostream library (MSVCIRT, statically linked; platform).
 constexpr std::uintptr_t kOfstreamConstruct = 0x0061ccc8;  // ofstream::ofstream() (+ vbase flag)
 constexpr std::uintptr_t kOfstreamOpen = 0x0061cdba;       // ofstream::open(name, mode, prot)
@@ -172,14 +171,14 @@ bool TakeArgument(const String* line, const GameText& option, std::uint32_t opti
 }
 
 void* PutText(void* stream, const GameText& text) {
-    return AsPointer(CallThis(S3RE_CALL(kStreamPutText, msvc6::old_ios::Host_Ostream_PutText), stream, text.c_str()));
+    return S3RE_CALL(kStreamPutText, msvc6::old_ios::Host_Ostream_PutText)(static_cast<s3re::msvc6::old_ios::Ostream*>(stream), nullptr, text.c_str());
 }
 void* PutInt(void* stream, std::int32_t value) {
-    return AsPointer(CallThis(S3RE_CALL(kStreamPutInt, msvc6::old_ios::Host_Ostream_PutInt), stream, value));
+    return S3RE_CALL(kStreamPutInt, msvc6::old_ios::Host_Ostream_PutInt)(static_cast<s3re::msvc6::old_ios::Ostream*>(stream), nullptr, value);
 }
 void EndLine(void* stream) {
     const std::uint32_t afterNewline =
-        CallThis(S3RE_CALL(kStreamPut, msvc6::old_ios::Host_Ostream_PutChar), stream, kNewline);
+        reinterpret_cast<std::uint32_t>(S3RE_CALL(kStreamPut, msvc6::old_ios::Host_Ostream_PutChar)(static_cast<s3re::msvc6::old_ios::Ostream*>(stream), nullptr, kNewline));
     CallThis(S3RE_CALL(kApplyManipulator, ostream_ApplyManipulator), AsPointer(afterNewline), kFlushManipulator);
 }
 
@@ -205,9 +204,8 @@ void SetHex(void* stream) {
 // 0x411250..0x4113e0: the version file, then exit(0).
 void WriteVersionFile(const String* fileName) {
     alignas(4) std::uint8_t file[kOfstreamBytes];
-    CallThis(S3RE_CALL(kOfstreamConstruct, msvc6::old_ios::Host_Ofstream_Ctor), file, 1u);
-    CallThis(S3RE_CALL(kOfstreamOpen, msvc6::old_ios::Host_Ofstream_Open), file, msvc6::detail::CStr(fileName),
-             kModeOut, g_filebufOpenprot.get());
+    S3RE_CALL(kOfstreamConstruct, msvc6::old_ios::Host_Ofstream_Ctor)(reinterpret_cast<s3re::msvc6::old_ios::Ostream*>(file), nullptr, 1u);
+    S3RE_CALL(kOfstreamOpen, msvc6::old_ios::Host_Ofstream_Open)(reinterpret_cast<s3re::msvc6::old_ios::Ostream*>(file), nullptr, msvc6::detail::CStr(fileName), kModeOut, g_filebufOpenprot.get());
     EndLine(PutText(file, texts::kVersionInfosTitle));
 
     const std::int32_t version = g_versionNumber;
@@ -262,7 +260,7 @@ void __fastcall GameConfig_ParseCommandLine(GameConfig* self, void*, const Strin
         GameDebugLog(texts::kCfgVersionFilename, msvc6::detail::CStr(&fileName));
     }
     msvc6::detail::Erase(&fileName, 0, msvc6::detail::Npos());
-    CallThis(S3RE_CALL(kTidy, msvc6::String_Tidy), &fileName, 1u);
+    fileName.Tidy(1u);
 }
 
 using ParseFn = std::uint32_t(__fastcall*)(GameConfig* self, void* edx, const String* line);

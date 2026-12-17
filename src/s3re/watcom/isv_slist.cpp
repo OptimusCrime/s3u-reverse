@@ -91,7 +91,7 @@ S3RE_HOOK(0x0060b4b0, WCIsvSListBase_BeforeFind, decltype(&WCIsvSListBase_Before
 
 // Purpose: The link before the one at an index (for unlinking it).
 SLink* __fastcall WCIsvSListBase_BeforeFind(IsvSList* self, void* /*edx*/, std::int32_t index) {
-    const std::int32_t steps = S3RE_CALL(0x0060b460, WCIsvSListBase_IndexCheck)(self, nullptr, index);
+    const std::int32_t steps = self->IndexCheck(index);
     SLink* link = self->last;
     for (std::int32_t i = 0; i < steps; ++i) {
         link = link->next;
@@ -105,7 +105,7 @@ S3RE_HOOK(0x0060b500, WCIsvSListBase_Get, decltype(&WCIsvSListBase_Get), Origina
 // get; the game takes threads, surfaces and palettes off their lists with
 // get(0)).
 SLink* __fastcall WCIsvSListBase_Get(IsvSList* self, void* /*edx*/, std::int32_t index) {
-    SLink* const before = S3RE_CALL(0x0060b4b0, WCIsvSListBase_BeforeFind)(self, nullptr, index);
+    SLink* const before = self->BeforeFind(index);
     if (before == nullptr) {
         return nullptr;
     }
@@ -147,7 +147,7 @@ std::uint32_t __fastcall WCIsvSListBase_ClearAndDestroy(IsvSList* self, void* /*
         (*reinterpret_cast<DestroyFn const*>(vtable + kSlotDestroyLink))(self, nullptr, link);
         link = following;
     }
-    return S3RE_CALL(0x0060b550, WCIsvSListBase_Clear)(self, nullptr);
+    return self->Clear();
 }
 
 using IterAdvanceFn = decltype(&WCIsvSListIter_Advance);

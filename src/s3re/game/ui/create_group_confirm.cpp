@@ -80,7 +80,6 @@ constexpr std::uintptr_t kEditGetText = 0x00418a10;    // CEditControl::GetText(
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;    // CGraphicsData::TextAddress (ours)
 constexpr std::uintptr_t kShowMessageBox = 0x00496d50; // Menus::CDrawThread::ShowMessageBox (ours)
 constexpr std::uintptr_t kPostCommand = 0x00416140;    // CScreenElement::PostCommand (ours)
-constexpr std::uintptr_t kTidy = 0x00402170;           // _Tidy(built) (ours)
 constexpr std::uint32_t kEmptyNameText = 0x90020;  // raw-ok: a text id (CGraphicsData::TextAddress)
 constexpr std::int32_t kAllVariants = -1;
 constexpr std::uint32_t kAll = 0xffffffffu;  // the literal -1 the original pushes as n
@@ -104,7 +103,7 @@ static_assert(offsetof(CreateGroupDialog, graphics) == 0xc4);
 static_assert(offsetof(CreateGroupDialog, nameEdit) == 0xc8);
 
 void Tidy(String* s, bool built) {
-    S3RE_CALL(kTidy, msvc6::String_Tidy)(s, nullptr, static_cast<std::uint32_t>(built ? 1 : 0));
+    s->Tidy(static_cast<std::uint32_t>(built ? 1 : 0));
 }
 
 void Empty(String* s) {
@@ -184,7 +183,6 @@ static_assert(offsetof(CreatePlayerDialog, nameEdit) == 0xc8);
 static_assert(offsetof(CreatePlayerDialog, passwordEdit) == 0x158);
 static_assert(offsetof(CreatePlayerDialog, repeatEdit) == 0x1e8);
 
-constexpr std::uintptr_t kDestroy = 0x00401b60;         // ~string (ours)
 constexpr std::uint32_t kEmptyPlayerNameText = 0x90070;  // raw-ok: a text id (CGraphicsData::TextAddress)
 constexpr std::uint32_t kEmptyPasswordText = 0x90071;    // raw-ok: a text id
 constexpr std::uint32_t kPasswordMismatchText = 0x90072; // raw-ok: a text id
@@ -280,7 +278,7 @@ void __fastcall CCreatePlayerDialog_OnConfirm(CCreatePlayerDialog* self, void*, 
     (dialog->drawThread)
         ->ShowMessageBox(&message,
                          kShowFlag);
-    S3RE_CALL(kDestroy, msvc6::String_Destroy)(&message, nullptr);
+    message.Destroy();
 }
 
 using FunctorFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t sender);

@@ -197,7 +197,7 @@ void __fastcall CGameLaunchDialog_CheckLobbyConnection(CGameLaunchDialog* self, 
     const std::uint8_t allocator = 0;  // the original's uninitialized byte (see the header)
     volatile int state = -1;
     __try {
-        Call0(S3RE_CALL(kSetupClear, Lobby_ZeroThreeDwords_5dc810), reinterpret_cast<std::uintptr_t>(Addr(&frame.status)));
+        S3RE_CALL(kSetupClear, Lobby_ZeroThreeDwords_5dc810)(Addr(&frame.status), nullptr);
         frame.lock1.Lock(self->shared->GetLock());
         state = 0;
         if (self->shared->online == 0) {

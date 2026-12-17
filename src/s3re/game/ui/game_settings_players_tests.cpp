@@ -717,8 +717,8 @@ void CompareSetupCopy(test::Context& ctx, SetupCopyHookFn candidate, bool assign
         std::uint32_t results[2] = {};
         for (int side = 0; side < 2; ++side) {
             test::Rng rng(seed);
-            alignas(4) std::uint8_t fromBytes[sizeof(DirkPlayer)], toBytes[sizeof(DirkPlayer)];
-            auto* from = reinterpret_cast<DirkPlayer*>(fromBytes);
+            alignas(4) DirkPlayer fromBytes, toBytes[sizeof(DirkPlayer)];
+            auto* from = &fromBytes;
             auto* to = reinterpret_cast<DirkPlayer*>(toBytes);
             FillSetupForCopy(rng, from);
             if (assign) {
@@ -1005,8 +1005,8 @@ VectorOutcome RunVectorCase(const VectorFns& fns, int op, std::uint64_t seed) {
         }
         case 5:
         case 6: {  // CTeam copy constructor / operator=
-            alignas(4) std::uint8_t fromBytes[sizeof(CTeam)], toBytes[sizeof(CTeam)];
-            auto* from = reinterpret_cast<CTeam*>(fromBytes);
+            alignas(4) CTeam fromBytes, toBytes[sizeof(CTeam)];
+            auto* from = &fromBytes;
             auto* to = reinterpret_cast<CTeam*>(toBytes);
             FillTeam(rng, from);
             const bool self = op == 6 && rng.Chance(1, 8);
@@ -1024,8 +1024,8 @@ VectorOutcome RunVectorCase(const VectorFns& fns, int op, std::uint64_t seed) {
             break;
         }
         case 7: {  // AddPlayerId (the real sorted vector's find)
-            alignas(4) std::uint8_t teamBytes[sizeof(CTeam)];
-            auto* team = reinterpret_cast<CTeam*>(teamBytes);
+            alignas(4) CTeam teamBytes;
+            auto* team = &teamBytes;
             FillTeam(rng, team);
             team->player_ids.grow = rng.Chance(1, 4) ? 0 : rng.Below(3);
             const std::int32_t id = static_cast<std::int32_t>(rng.Below(30)) - 4;
@@ -1035,8 +1035,8 @@ VectorOutcome RunVectorCase(const VectorFns& fns, int op, std::uint64_t seed) {
             break;
         }
         case 8: {  // LogSlot
-            alignas(4) std::uint8_t bytes[sizeof(DirkPlayer)];
-            auto* player = reinterpret_cast<DirkPlayer*>(bytes);
+            alignas(4) DirkPlayer bytes;
+            auto* player = &bytes;
             FillSetupForCopy(rng, player);
             {
                 DebugLogRecorder recorder;

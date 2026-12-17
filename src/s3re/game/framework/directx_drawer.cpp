@@ -102,11 +102,9 @@ using framework::PtrSList;
 using framework::PtrSListIter;
 
 constexpr std::uintptr_t kDDDirectDrawEnumerate = 0x005beb90;
-constexpr std::uintptr_t kDDEnumDisplayModes = 0x005bed10;
 constexpr std::uintptr_t kPaletteRelease = 0x005bfd60;
 constexpr std::uintptr_t kReturnThis = 0x005b6c20;
 constexpr std::uintptr_t kListIterConstruct = 0x005b72b0;
-constexpr std::uintptr_t kListInsert = 0x0060b430;
 constexpr std::uintptr_t kListNewLink = 0x00463b50;
 // Callbacks the drawer hands to DirectDraw.
 S3RE_CODE_CONSTANT std::uintptr_t kEnumDevicesCallback = S3RE_CODE(0x005b7430, DirectX_CGameDrawer_EnumDevicesCallback);
@@ -180,7 +178,7 @@ std::uint32_t Append(PtrSList* list, void* element) {
     if (link == nullptr) {
         return 0;  // (error hook)
     }
-    const std::uint32_t result = S3RE_CALL(kListInsert, WCIsvList_Insert)(list, nullptr, reinterpret_cast<std::uint32_t>(link));
+    const std::uint32_t result = list->Insert(reinterpret_cast<std::uint32_t>(link));
     list->last = link;
     return result;
 }
@@ -269,7 +267,7 @@ std::uint32_t ConnectAndListModes(framework::CGameDrawer* self, const void* devi
     self->Connect(device);
     using EnumFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t flags, void* desc, void* context,
                                               std::uintptr_t callback);
-    return S3RE_CALL(kDDEnumDisplayModes, DirectX_CDirectDraw_DDEnumDisplayModes)(self, nullptr, 0, nullptr, self, reinterpret_cast<void*>(kEnumModesCallback));
+    return self->DDEnumDisplayModes(0, nullptr, self, reinterpret_cast<void*>(kEnumModesCallback));
 }
 
 }  // namespace

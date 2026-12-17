@@ -668,7 +668,7 @@ void __fastcall CLobbyDialog_CloseDownloadDialog(CLobbyDialog* self, void*) {
         self->download->Delete();
     }
     self->download = nullptr;
-    S3RE_CALL(callee::kAfterDownload, CLobbyDialog_LoadBanner)(self, nullptr);
+    self->LoadBanner();
 }
 
 // Purpose: The main window's activation: releases the cursor clip, stores
@@ -686,7 +686,8 @@ std::uint32_t __fastcall CSiedlerMainWindow_SetActiveMode(CSiedlerMainWindowFiel
         eax = (eax & 0xffffff00u) | self->close_pending;
         if (self->close_pending != 0) {
             self->close_pending = 0;
-            eax = CallThis(callee::kOnClose, address, self->hwnd);
+            eax = S3RE_CALL(callee::kOnClose, DirectX_CGameMainWindow_OnClose)(
+                reinterpret_cast<void*>(address), nullptr, reinterpret_cast<void*>(self->hwnd));
         }
     }
     self->signal_queue = self->mouse_mode == 1 ? 0 : 1;
@@ -2349,7 +2350,7 @@ S3RE_CODE_CONSTANT std::uint32_t kItemIndexCheck = S3RE_CODE(0x00428c80, WCValOr
 
 const watcom::VectorBase& ItemsOf(CListBox* listBox) {
     return *reinterpret_cast<const watcom::VectorBase*>(
-        static_cast<std::uintptr_t>(S3RE_CALL(kListGetItems, CListBox_GetItems)(listBox, nullptr)));
+        static_cast<std::uintptr_t>(listBox->GetItems()));
 }
 
 }  // namespace
@@ -2362,19 +2363,19 @@ void __fastcall CLobbyDialog_FillGroupList(std::uintptr_t /*self*/, void*, CList
     msvc6::String selected;
     selected.allocator = static_cast<std::uint8_t>(Address(listBox));
     msvc6::String_Tidy(&selected, nullptr, 0);
-    if (S3RE_CALL(kListGetSelection, CListBox_GetSelection)(listBox, nullptr) != kNone) {
-        const std::uint32_t index = S3RE_CALL(kListGetSelection, CListBox_GetSelection)(listBox, nullptr);
+    if (listBox->GetSelection() != kNone) {
+        const std::uint32_t index = listBox->GetSelection();
         const watcom::VectorBase& items = ItemsOf(listBox);
         const std::uint32_t i = CallThis(kItemIndexCheck, Address(&items), index);
         const auto* const texts = reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(items.data));
         msvc6::String_AssignSubstr(&selected, nullptr, texts + i, 0, g_stringNpos.get());
     }
-    S3RE_CALL(kListClear, CListBox_Clear)(listBox, nullptr);
+    listBox->Clear();
     for (std::uint32_t b = 0; b < groups->length; ++b) {
         const std::int32_t k = ClampedIndex(*groups, static_cast<std::int32_t>(b), kGroupResize);
         msvc6::String name;  // constructed by GetName
         const std::uint32_t text = (groups->Elements() + k)->GetName(Address(&name));
-        S3RE_CALL(kListAddItem, CListBox_AddItem)(listBox, nullptr, reinterpret_cast<const s3re::msvc6::String*>(text), 0u);
+        listBox->AddItem(reinterpret_cast<const s3re::msvc6::String*>(text), 0u);
         msvc6::detail::Erase(&name, 0, msvc6::detail::Npos());
         msvc6::String_Tidy(&name, nullptr, 1);
     }
@@ -2385,7 +2386,7 @@ void __fastcall CLobbyDialog_FillGroupList(std::uintptr_t /*self*/, void*, CList
     if (items.length != 0 && watcom::VectorAt(Address(&items)).Find(&selected, 1, &found) != 0) {
         index = found;
     }
-    S3RE_CALL(kListSetSelection, CListBox_SetSelection)(listBox, nullptr, static_cast<std::uint32_t>(index), 1u);
+    listBox->SetSelection(static_cast<std::uint32_t>(index), 1u);
     msvc6::detail::Erase(&selected, 0, msvc6::detail::Npos());
     msvc6::String_Tidy(&selected, nullptr, 1);
 }

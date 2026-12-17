@@ -188,9 +188,9 @@ void MakeStructured(CStructuredException* e, std::uint32_t code) {
 
 
 [[noreturn]] void ThrowStructured(std::uint32_t code) {
-    alignas(4) std::uint8_t object[sizeof(CStructuredException)];
-    MakeStructured(reinterpret_cast<CStructuredException*>(object), code);
-    msvc6::ThrowObject(object, throw_info::kCStructuredException);
+    alignas(4) framework::CStructuredException object;
+    MakeStructured(&object, code);
+    msvc6::ThrowObject(&object, throw_info::kCStructuredException);
     __assume(false);
 }
 

@@ -368,7 +368,7 @@ std::uint32_t __fastcall DirectX_CGameApp_StopThreads(s3re::game::framework::Gam
     // (the compiler's null check of the bag: null only for a null object)
     PtrSList* const list = reinterpret_cast<std::uintptr_t>(app) + 0x20 != 0 ? &app->threads : nullptr;  // noqa-style: offsets
     using IterCtorFn = void*(__fastcall*)(PtrSListIter* self, void* edx, PtrSList* list);
-    S3RE_CALL_AS(kThreadIterConstruct, watcom::ListIterConstructor_5b7d10, IterCtorFn)(&iterator, nullptr, list);
+    S3RE_CALL(kThreadIterConstruct, watcom::ListIterConstructor_5b7d10)(reinterpret_cast<s3re::watcom::SkipListIterBase*>(&iterator), nullptr, reinterpret_cast<std::uint32_t>(list));
     iterator.vtable = vtables::kGameThreadValListIter;
     if (g_stoppingThreads != 0) {
         return 0;  // (EAX not used by the callers)

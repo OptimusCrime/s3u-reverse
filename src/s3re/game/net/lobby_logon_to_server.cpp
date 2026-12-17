@@ -136,8 +136,8 @@ std::uint32_t ServerAt(VectorBase* servers, std::uint32_t i) {
 void AppendAddress(VectorBase* addresses, std::uint32_t server, SocketAddress* local) {
     Cleanups c;
     Guarded(c, [&] {
-        const std::uint32_t made = Call(S3RE_CALL(kAddressFromText, Lobby_CSocketAddress_ConstructFromText), local,
-                                        Call(S3RE_CALL(kReturnThis, ReturnThis), server));
+        const std::uint32_t made = reinterpret_cast<std::uint32_t>(local->ConstructFromText(
+            reinterpret_cast<const s3re::msvc6::String*>(Call(S3RE_CALL(kReturnThis, ReturnThis), server))));
         c.Push(kAddressDestroy, local);
         S3RE_CALL(kAddressesInsertAt, watcom::SocketAddressVector_InsertAt)(addresses, nullptr, addresses->length, made);
         c.Pop();

@@ -382,7 +382,7 @@ void PollChat(Cleanups& c, CLogicThread* self) {
         c.Push(kChatVectorDestroy, &taken);
         if (result != Address(&messages)) {
             S3RE_CALL(kChatVectorResize, watcom::LobbyChatMessageVector_Resize)(&messages, nullptr, 0);
-            Call(CallAddress(S3RE_CALL(kChatVectorAssign, watcom::LobbyChatMessageVector_Assign)), &messages, result);
+            S3RE_CALL(kChatVectorAssign, watcom::LobbyChatMessageVector_Assign)(&messages, nullptr, reinterpret_cast<s3re::watcom::VectorBase*>(result));
         }
         c.Pop();
         taken.vtable = vtables::kWCVectorBase_CChatMessage;
@@ -391,7 +391,7 @@ void PollChat(Cleanups& c, CLogicThread* self) {
     for (std::uint32_t i = 0; i < messages.length; ++i) {
         const std::uint32_t at = S3RE_CALL(kChatIndexCheck, watcom::LobbyChatMessageVector_FixIndex)(&messages, nullptr, i);
         const std::uint32_t element = messages.data + at * kChatMessageBytes;
-        if (Call(CallAddress(S3RE_CALL(kGetSender, game::ui::Folded_GetMember8)), element) != kServerSender) {
+        if (S3RE_CALL(kGetSender, game::ui::Folded_GetMember8)(reinterpret_cast<const void*>(element), nullptr) != kServerSender) {
             continue;
         }
         const std::uint32_t colour = g_playerColourIndex[self->world->local_player];
@@ -660,7 +660,9 @@ void PushClearPlayerFlag(CLogicThread* self) {
     message[1] = kClearPlayerFlag;
     message[2] = static_cast<std::uint8_t>(kCommandBytes);
     message[4] = static_cast<std::uint8_t>(self->world->local_player);  // the payload's first byte
-    Call(CallAddress(S3RE_CALL(kPushMessage, replay::Hooked_MessageQueue_Push)), self->toNet, Address(message), kCommandBytes / 4, 1);
+    S3RE_CALL(kPushMessage, replay::Hooked_MessageQueue_Push)(self->toNet, nullptr,
+                                                              reinterpret_cast<const std::uint32_t*>(message),
+                                                              static_cast<std::int32_t>(kCommandBytes / 4), 1);
 }
 
 void PollStatus(Cleanups& c, CLogicThread* self) {

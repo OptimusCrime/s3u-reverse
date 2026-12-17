@@ -168,8 +168,9 @@ const std::uint32_t* CurrentPair(DictIter* iter) {
 // The collection pass over every effect (id -1).
 void CollectStoppedEffects(CSoundData* sound, KeyVector* keys, std::uint32_t now) {
     DictIter iter;
-    S3RE_CALL_AS(kIterConstruct, watcom::SkipListIterConstructor_5ffc60, IterConstructFn)(&iter, nullptr,
-                                                                                          &sound->effects);
+    S3RE_CALL(kIterConstruct, watcom::SkipListIterConstructor_5ffc60)(
+        reinterpret_cast<s3re::watcom::SkipListIterBase*>(&iter), nullptr,
+        reinterpret_cast<std::uint32_t>(&sound->effects));
     iter.vtable = vtables::kSoundEffectDictIter;
     while (S3RE_CALL(kIterIncrement, watcom::SkipListIter_Increment)(reinterpret_cast<s3re::watcom::SkipListIterBase*>(&iter), nullptr) != 0) {
         const std::uint32_t* pair = CurrentPair(&iter);

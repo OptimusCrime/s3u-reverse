@@ -149,7 +149,6 @@ constexpr std::uintptr_t kSetType = 0x0049f360;         // Dirk::CPlayer::SetTyp
 constexpr std::uint32_t kTypeHuman = 0;
 constexpr std::uint32_t kTypeLeft = 3;                  // (the type 3 of re/structs.md: probably a left player)
 S3RE_CODE_CONSTANT std::uintptr_t kSetupType = S3RE_CODE(0x0049f350, GetMemberDword5C);       // GetMemberDword5C (the setup's type)
-constexpr std::uintptr_t kNetPlayer = 0x0049fbb0;       // Dirk::CPlayer::NetPlayer
 S3RE_CODE_CONSTANT std::uintptr_t kResizeNoClamp = S3RE_CODE(0x00438070, PlayerVector_ResizeClampLength);   // WCValOrderedVector<CPlayer>::resize_clamp_length
 constexpr std::uintptr_t kSetupDelete = 0x00437fc0;     // DirkPlayer scalar deleting destructor
 constexpr std::uint32_t kTypeLocal = 1;
@@ -201,16 +200,16 @@ DirkPlayer* SetupAddress(GameSettings* self, std::int32_t index) {
 // The index of the setup made for `id`, found through the vector's slot 3
 // (-1: none or an empty vector); the local setup destroyed.
 std::int32_t FindSetup(GameSettings* self, std::uint32_t id) {
-    alignas(4) std::uint8_t local[sizeof(DirkPlayer)];
-    S3RE_CALL(0x0049e9f0, DirkPlayer_ConstructId)(reinterpret_cast<game::DirkPlayer*>(local), nullptr, id);
+    alignas(4) DirkPlayer local;
+    S3RE_CALL(0x0049e9f0, DirkPlayer_ConstructId)(&local, nullptr, id);
     std::int32_t found = 0;
     std::int32_t index = kNotFound;
     if (self->player_setups.length != 0) {
-        if (self->player_setups.Find(local, kFirstOccurrence, &found) != 0) {
+        if (self->player_setups.Find(&local, kFirstOccurrence, &found) != 0) {
             index = found;
         }
     }
-    reinterpret_cast<DirkPlayer*>(local)->Destruct();
+    local.Destruct();
     return index;
 }
 
@@ -326,10 +325,12 @@ std::uint8_t __fastcall GameSettings_AddNetPlayer(GameSettings* self, void*, s3r
         if (i < self->player_setups.length) {
             const std::uint32_t playerId = player->id;
             const auto index = static_cast<std::int32_t>(i);
-            S3RE_CALL(kSetType, DirkPlayer_SetType)(reinterpret_cast<DirkPlayer*>(InlinedVectorAtResize<sizeof(DirkPlayer), kResizeNoClamp, false>(Setups(self), index)), nullptr, kTypeLocal);
-            S3RE_CALL_AS(kAttachNetPlayer, DirkPlayer_AttachNetPlayer, AttachNetFn)(
-                InlinedVectorAtResize<sizeof(DirkPlayer), kResizeNoClamp, false>(Setups(self), index), nullptr, freeId,
-                playerId, player, 0);
+            reinterpret_cast<DirkPlayer*>(
+                InlinedVectorAtResize<sizeof(DirkPlayer), kResizeNoClamp, false>(Setups(self), index))
+                ->SetType(kTypeLocal);
+            reinterpret_cast<DirkPlayer*>(
+                InlinedVectorAtResize<sizeof(DirkPlayer), kResizeNoClamp, false>(Setups(self), index))
+                ->AttachNetPlayer(static_cast<std::uint32_t>(freeId), static_cast<std::uint32_t>(playerId), player, 0);
             self->RequestSlotInfos();
             added = 1;
         }
@@ -366,7 +367,9 @@ std::uint32_t __fastcall GameSettings_NetIdOfPlayer(GameSettings* self, void*, s
             return SetupAddress(self, checked)->Type();
         };
         auto netPlayerAt = [self](std::int32_t i) {
-            return S3RE_CALL(kNetPlayer, DirkPlayer_NetPlayer)(reinterpret_cast<DirkPlayer*>(InlinedVectorAtResize<sizeof(DirkPlayer), kResizeNoClamp, false>(Setups(self), i)), nullptr);
+            return reinterpret_cast<DirkPlayer*>(
+                       InlinedVectorAtResize<sizeof(DirkPlayer), kResizeNoClamp, false>(Setups(self), i))
+                ->NetPlayer();
         };
         for (std::uint32_t i = 0; i < self->player_setups.length && result == kNoNetId; ++i) {
             const auto index = static_cast<std::int32_t>(i);

@@ -56,7 +56,6 @@ extern FindFn Original_WCPtrSList_CWin32Waitable_Find;
 
 namespace {
 
-constexpr std::uintptr_t kListInsert = 0x0060b430;      // WCIsvList::insert (verified)
 constexpr std::uintptr_t kProcessMessage = 0x0060d740;  // Win32::CMessageQueue::ProcessMessage
 constexpr std::uint32_t kMaxWaitables = 5;
 constexpr std::uint32_t kForcedEnd = 8;
@@ -93,8 +92,8 @@ void BuildBag(test::Rng& rng, TestBag* t, std::uint32_t n) {
         rng.Fill(&t->waitables[i], sizeof(Waitable));
         t->links[i].next = 0;
         t->links[i].element = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&t->waitables[i]));
-        S3RE_CALL(kListInsert, WCIsvList_Insert)(reinterpret_cast<s3re::watcom::IsvSList*>(&t->bag.list), nullptr,
-                                                 static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&t->links[i])));
+        reinterpret_cast<s3re::watcom::IsvSList*>(&t->bag.list)
+            ->Insert(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&t->links[i])));
     }
 }
 

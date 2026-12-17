@@ -195,7 +195,6 @@ constexpr std::uintptr_t kMission56FinalAssault = 0x00594d40;  // AI::Mission56F
 constexpr std::uintptr_t kStartPositionWalkRegion = 0x0055b6e0;  // AI::StartPositionWalkRegion (thiscall on the census)
 constexpr std::uintptr_t kWeakestFrontier = 0x0058a7e0;    // AI::WeakestFrontierMilitaryBuilding
 constexpr std::uintptr_t kCountEnemySoldiers = 0x0058a2c0;  // AI::CountEnemySoldiersNear
-constexpr std::uintptr_t kFindSpareGroup = 0x005923e0;     // AI::Army::FindSpareGroup
 constexpr std::uintptr_t kNearestInterior = 0x0058acd0;    // AI::NearestInteriorMilitaryBuilding
 constexpr std::int32_t kFinalAssaultMission = 56;
 constexpr std::uint32_t kFinalAssaultTick = 81000;
@@ -465,7 +464,7 @@ bool TeamHasActivePlayer(std::uint32_t player) {
 }
 
 std::int32_t FindSpareGroup(std::uint32_t player, std::uint32_t building, std::uint32_t anyDelay) {
-    return S3RE_CALL(kFindSpareGroup, AI_Army_FindSpareGroup)(&g_aiGroupOrders.get(), nullptr, player, building, static_cast<std::uint8_t>(anyDelay));
+    return g_aiGroupOrders.get().FindSpareGroup(player, building, static_cast<std::uint8_t>(anyDelay));
 }
 
 std::uint32_t CountEnemySoldiersNear(std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player) {

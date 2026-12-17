@@ -56,8 +56,6 @@ using ui::message::CopyBy;
 using ui::message::HeldBy;
 using ui::message::MessageForm;
 
-constexpr std::uintptr_t kStringTidy = 0x00402170;    // string::_Tidy
-
 constexpr std::uint32_t kNoMap = 0xffffffffu;
 constexpr std::uint32_t kOpenUnreadable = 1;
 constexpr std::uint32_t kOpenRefused = 2;
@@ -78,7 +76,7 @@ void ClearName(CMapSelectDialog* self, std::uint8_t allocator) {
             ui::message::TidyFree(&empty);
         }
     }
-    CallThis(S3RE_CALL(kStringTidy, msvc6::String_Tidy), &empty, 1u);
+    empty.Tidy(1u);
 }
 
 void Refuse(CMapSelectDialog* self, std::uint32_t textId, MessageForm form, std::uint8_t allocator) {
@@ -130,7 +128,6 @@ void __fastcall CMapSelectDialog_OnMapSelected(CMapSelectDialog* self, void*, st
 // ---------------------------------------------------------------------------
 
 namespace {
-
 
 constexpr std::size_t kMapName = 0x262c;  // std::string
 

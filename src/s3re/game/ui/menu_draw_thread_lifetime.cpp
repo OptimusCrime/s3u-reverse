@@ -168,7 +168,7 @@ s3re::game::menus::CDrawThread* __fastcall MenusDrawThread_Construct(CDrawThread
     self->wait_inactive = 1;
     std::uint32_t timer = reinterpret_cast<std::uint32_t>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kTimerBytes));
     if (timer != 0) {
-        timer = Call1(S3RE_CALL(kTimerConstruct, Win32_CTimer_Construct), timer, 0);
+        timer = reinterpret_cast<std::uint32_t>(S3RE_CALL(kTimerConstruct, Win32_CTimer_Construct)(reinterpret_cast<framework::CTimer*>(timer), nullptr, 0));
     }
     self->timer = timer;
     if (timer == 0) {
@@ -193,7 +193,7 @@ void __fastcall MenusDrawThread_Destroy(std::uintptr_t handlePart, void*) {
     framework::DestroyListBases(&self->screen.messages, vtables::kWCValListBase_MsgConsole,
                                 vtables::kWCIsvSListBase_MsgConsole);
     self->screen.CScreenGroup::Destroy();
-    Call0(S3RE_CALL(kGameDrawThreadDestroy, DirectX_CGameDrawThread_Destroy), handlePart);
+    S3RE_CALL(kGameDrawThreadDestroy, DirectX_CGameDrawThread_Destroy)(reinterpret_cast<void*>(handlePart), nullptr);
 }
 
 using ConstructFn = decltype(&MenusDrawThread_Construct);

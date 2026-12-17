@@ -66,7 +66,6 @@ S3RE_CODE_CONSTANT std::uint32_t kBlockSize = S3RE_CODE(0x00601270, Lobby_Memory
 S3RE_CODE_CONSTANT std::uint32_t kGetMember4 = S3RE_CODE(0x00618250, Folded_GetMember4);            // Folded_GetMember4
 S3RE_CODE_CONSTANT std::uint32_t kUpdateGroup = S3RE_CODE(0x005dd5d0, LobbyClient_CLobbyClient_UpdateGroup);           // CLobbyClient::UpdateGroup (10 args)
 S3RE_CODE_CONSTANT std::uint32_t kGenericDestroy = S3RE_CODE(0x00602190, Lobby_CLMGeneric_Destroy);        // Lobby::CLMGeneric::~CLMGeneric
-constexpr std::size_t kDescriptionBytes = 0x14;              // the original's local (0x58..0x6c)
 }  // namespace gu
 
 template <typename... Args>
@@ -83,8 +82,8 @@ std::uint32_t CallThis(std::uint32_t address, std::uintptr_t self, Args... args)
 void __fastcall CLobbyManager_UpdateGameGroup(CLobbyManager* self, void*, std::uint32_t name,
                                                        std::uint32_t value, std::uint32_t b, std::uint32_t a,
                                                        std::uint32_t c) {
-    alignas(4) std::uint8_t description[gu::kDescriptionBytes];
-    S3RE_CALL(gu::kDescriptionConstruct, CLMGameDescription_Construct)(reinterpret_cast<framework::CLMGeneric*>(description), nullptr, reinterpret_cast<const s3re::msvc6::String*>(name), a, b, c);
+    alignas(4) framework::CLMGeneric description;
+    S3RE_CALL(gu::kDescriptionConstruct, CLMGameDescription_Construct)(&description, nullptr, reinterpret_cast<const s3re::msvc6::String*>(name), a, b, c);
     // 0x454df9..0x455000: three empty texts (from "" through temporaries).
     msvc6::String texts[3];
     for (msvc6::String& text : texts) {
@@ -94,8 +93,8 @@ void __fastcall CLobbyManager_UpdateGameGroup(CLobbyManager* self, void*, std::u
     lobby::GroupRecord info;
     const lobby::GroupRecord* const builtInfo = info.ConstructInfo();
     const std::uint32_t size =
-        reinterpret_cast<framework::CLMGeneric*>(description)->GetData()->Size();
-    const std::uint32_t member4 = reinterpret_cast<framework::CLMGeneric*>(description)->GetData()->GetData();
+        description.GetData()->Size();
+    const std::uint32_t member4 = description.GetData()->GetData();
     self->client->UpdateGroup(&self->game_group, gu::kGameUpdateKind, &texts[2], &texts[1], &texts[0], 0, value,
                               builtInfo, member4, size);
     // 0x455071..0x45512f: the info's host name, then the texts (last first).
@@ -106,7 +105,7 @@ void __fastcall CLobbyManager_UpdateGameGroup(CLobbyManager* self, void*, std::u
         msvc6::String_Erase(&texts[k], nullptr, 0, g_stringNpos.get());
         msvc6::String_Tidy(&texts[k], nullptr, 1);
     }
-    reinterpret_cast<framework::CLMGeneric*>(description)->Destroy();
+    description.Destroy();
 }
 
 using UpdateGameGroupFn = std::uint32_t(__fastcall*)(CLobbyManager* self, void* edx, std::uint32_t name,

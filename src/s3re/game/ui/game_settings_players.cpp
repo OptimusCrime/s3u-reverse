@@ -468,9 +468,9 @@ using SetupConstructIdFn = DirkPlayer*(__fastcall*)(DirkPlayer* self, void* edx,
 // The vector's virtual find (slot 3) for a temporary setup with network id
 // `id` (destroyed again before returning); false on an empty vector.
 bool FindSetupById(PlayerSetupVector* vector, std::uint32_t id, std::int32_t occurrence, std::int32_t* index) {
-    alignas(4) std::uint8_t keyBytes[sizeof(DirkPlayer)];
+    alignas(4) DirkPlayer keyBytes;
     auto* key =
-        S3RE_CALL(0x0049e9f0, DirkPlayer_ConstructId)(reinterpret_cast<DirkPlayer*>(keyBytes), nullptr, id);
+        S3RE_CALL(0x0049e9f0, DirkPlayer_ConstructId)(&keyBytes, nullptr, id);
     bool found = false;
     if (vector->length != 0) {
         found = vector->Find(key, occurrence, index) != 0;
@@ -504,9 +504,9 @@ std::uint32_t __fastcall GameSettings_HasPlayerId(GameSettings* self, void* /*ed
 // id, the start goods and the other options) into a savegame.
 void __fastcall GameSettings_SaveSetup(GameSettings* self, void* /*edx*/, CMapFile* file, std::uint32_t tick,
                                        std::uint32_t seed) {
-    alignas(4) std::uint8_t localBytes[sizeof(DirkPlayer)];
+    alignas(4) DirkPlayer localBytes;
     DirkPlayer* local =
-        reinterpret_cast<DirkPlayer*>(localBytes)->Construct();
+        localBytes.Construct();
 
     // Chunk 0x14: the count, then one record per player setup.
     fileformats::SaveSetupPlayersChunk players;

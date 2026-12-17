@@ -479,16 +479,17 @@ std::uint8_t __fastcall GameSettings_RemoteSetup(
 
                     // Step 4 (0x432a20..0x432a63).
                     for (auto n = static_cast<std::int32_t>(playerCount); n > 0; --n) {
-                        alignas(4) std::uint8_t setup[sizeof(DirkPlayer)];
+                        alignas(4) DirkPlayer setup;
                         DirkPlayer* const constructed =
-                            reinterpret_cast<DirkPlayer*>(setup)->Construct();  // (EAX = the setup)
-                        framework::UndoOnUnwind(                                                // state 20
+                            setup.Construct();  // (EAX = the setup)
+                        framework::UndoOnUnwind(                                // state 20
                             [&] {
-                                CallThis(S3RE_CALL(kPlayerInsertAt, PlayerVector_InsertAt), &self->player_setups,
-                                         self->player_setups.length, reinterpret_cast<std::uintptr_t>(constructed));
+                                S3RE_CALL(kPlayerInsertAt, PlayerVector_InsertAt)(
+                                    reinterpret_cast<s3re::watcom::VectorBase*>(&self->player_setups), nullptr,
+                                    static_cast<std::int32_t>(self->player_setups.length), constructed);
                             },
-                            [&] { reinterpret_cast<DirkPlayer*>(setup)->Destruct(); });
-                        reinterpret_cast<DirkPlayer*>(setup)->Destruct();
+                            [&] { setup.Destruct(); });
+                        setup.Destruct();
                     }
 
                     // Step 5.
@@ -502,7 +503,7 @@ std::uint8_t __fastcall GameSettings_RemoteSetup(
                             reinterpret_cast<void*>(static_cast<std::uintptr_t>(unused.data)));
                     }
                 },
-                [&] { CallThis(S3RE_CALL(kVectorBaseDestroy, watcom::WCSkipNonTempBase_Destroy), &unused); });
+                [&] { S3RE_CALL(kVectorBaseDestroy, watcom::WCSkipNonTempBase_Destroy)(reinterpret_cast<std::uint32_t*>(&unused), nullptr); });
         },
         [&] { lock.Unlock(); });
     lock.Unlock();

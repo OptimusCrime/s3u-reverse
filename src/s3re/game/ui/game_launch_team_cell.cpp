@@ -69,8 +69,6 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kTidy = 0x00402170;                // string::_Tidy(built)
-
 constexpr std::int32_t kStateSetup = 4;  // the shared data's states in which teams can change
 constexpr std::int32_t kStateSetupToo = 5;
 constexpr std::uint32_t kTextHost = 0x900b1;      // raw-ok: a text id
@@ -84,7 +82,7 @@ constexpr std::uint32_t kNotReady = 0;
 
 GameSettings& Settings() { return g_gameSettings.get(); }
 void Tidy(String* s, std::uint32_t built) {
-    S3RE_CALL(kTidy, msvc6::String_Tidy)(s, nullptr, built);
+    s->Tidy(built);
 }
 
 // The text in a message box (0x48da56..0x48db37 and its two copies).

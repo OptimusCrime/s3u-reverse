@@ -83,8 +83,6 @@ using framework::SkipListIter;
 using test::CaughtException;
 using test::FakeDSound;
 
-constexpr std::uintptr_t kBufferDestroy = 0x005c1fe0;  // ~CDirectSoundBuffer
-
 struct Functions {
     EffectThisFn construct;
     EffectValueFn destroy;
@@ -408,8 +406,7 @@ std::uint32_t RunStep(const Guarded* g) {
             CSoundEffectBuffer copy{};
             const void* const r = f->iterValue(&iter, nullptr, &copy);
             DumpBuffer(out, &copy, effect);
-            S3RE_CALL(kBufferDestroy, DirectX_CDirectSoundBuffer_Destroy)(
-                reinterpret_cast<framework::CDirectSoundBuffer*>(&copy), nullptr);  // drops the copy's reference
+            reinterpret_cast<framework::CDirectSoundBuffer*>(&copy)->Destroy();  // drops the copy's reference
             return r == &copy ? 1 : 0;
         }
         case Kind::Node: {

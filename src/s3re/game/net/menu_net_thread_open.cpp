@@ -117,7 +117,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kNewLink = S3RE_CODE(0x00463b50, WCPtrListBase
 S3RE_CODE_CONSTANT std::uintptr_t kListInsert = S3RE_CODE(0x0060b430, WCIsvList_Insert);         // WCIsvList::insert
 S3RE_CODE_CONSTANT std::uintptr_t kSessionsResize = S3RE_CODE(0x00463510, RunningSessionVector_BareResize);     // WCBareVectorBase<CRunningSession>::resize
 constexpr std::uintptr_t kErrorCodeToString = 0x005c0430;  // CDirectPlayException::ErrorCodeToString (fastcall)
-S3RE_CODE_CONSTANT std::uintptr_t kStringAssign = S3RE_CODE(0x00401d60, String_AssignSubstr);       // std::string::assign(x, pos, n)
 
 constexpr std::uint32_t kVectorCapacity = 10;
 constexpr std::uint32_t kVectorGrow = 5;
@@ -155,7 +154,9 @@ void MakeString(String* s, std::uint8_t allocator) {
     s->allocator = allocator;
     s->Tidy(0);
 }
-void Assign(String* target, const msvc6::String* source) { S3RE_CALL(kStringAssign, msvc6::String_AssignSubstr)(target, nullptr, source, 0, static_cast<std::uint32_t>(g_stringNpos.get())); }
+void Assign(String* target, const msvc6::String* source) {
+    target->AssignSubstr(source, 0, static_cast<std::uint32_t>(g_stringNpos.get()));
+}
 void DestroyString(String* s) {
     s->Erase(0, g_stringNpos.get());
     s->Tidy(1);
@@ -223,7 +224,8 @@ std::int32_t CheckLobbySession(const menus::CNetThread* thread, RunningSession* 
 std::int32_t OpenGame(menus::CNetThread* thread, const String* name) {
     void* caught = nullptr;
     __try {
-        S3RE_CALL(kOpenGame, CNetSession_OpenGame)(thread->session, nullptr, reinterpret_cast<framework::CRunningSession*>(&thread->chosen.desc), name, &thread->password, 0);
+        thread->session->OpenGame(reinterpret_cast<framework::CRunningSession*>(&thread->chosen.desc), name,
+                                  &thread->password, 0);
         return 0;
     } __except (CatchDirectPlay(GetExceptionInformation()->ExceptionRecord, &caught)) {
         return TakeHResult(caught);
@@ -261,19 +263,19 @@ void AddLocalPlayerBody(menus::CNetThread* thread, const msvc6::String* playerNa
     if ((lobby & 0xff) != 0) {
         alignas(4) std::uint8_t player[kLobbyPlayerBytes] = {};
         lobby::LobbyClient* const client = thread->shared->lobby_client;
-        id = S3RE_CALL(kPlayerId, ui::Folded_GetMember8)(reinterpret_cast<const void*>(Call1(kGetOwnPlayer, client, Word(player))), nullptr);
+        id = S3RE_CALL(kPlayerId, ui::Folded_GetMember8)(client->GetOwnPlayer(reinterpret_cast<lobby::Player*>(player)),
+                                                         nullptr);
         reinterpret_cast<lobby::Player*>(player)->Destroy();
         String text{};
-        lobby::Player* const owner = S3RE_CALL(kGetOwnPlayer, LobbyClient_CLobbyClient_GetOwnPlayer)(
-            thread->shared->lobby_client, nullptr, reinterpret_cast<lobby::Player*>(player));
+        lobby::Player* const owner =
+            thread->shared->lobby_client->GetOwnPlayer(reinterpret_cast<lobby::Player*>(player));
         Assign(lobbyName,
                S3RE_CALL(kPlayerName, GetMemberString1c)(owner, nullptr, &text));
         DestroyString(&text);
         reinterpret_cast<lobby::Player*>(player)->Destroy();
         GameDebugLog(texts::kNetClanCreate, id, TextOrEmpty(lobbyName));
     }
-    thread->local_player = S3RE_CALL(kCreateLocalPlayer, CNetSession_CreateLocalPlayer)(thread->session, nullptr,
-                                                                                        playerName, id, lobbyName);
+    thread->local_player = thread->session->CreateLocalPlayer(playerName, id, lobbyName);
     std::uint32_t value = Word(framework::CLocalPlayer::WaitableOf(thread->local_player));
     framework::AppendLink(&thread->waits.waitables,
                           S3RE_CALL(kNewLink, watcom::WCPtrListBase_NewLink)(&thread->waits.waitables, nullptr, &value));

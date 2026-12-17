@@ -570,7 +570,8 @@ std::uint32_t __fastcall Menu_RemoveWaitable(std::uintptr_t self, void*, std::ui
 
 // Purpose: Compares two waitables by handle (a list predicate).
 std::uint32_t __stdcall Menu_SameWaitable(std::uint32_t a, std::uint32_t b) {
-    return S3RE_CALL(kWaitableIsSame, Win32_CWin32Waitable_IsSame)(reinterpret_cast<framework::CWaitable*>(*As<std::uint32_t>(a)), nullptr, reinterpret_cast<void*>(*As<std::uint32_t>(b)));
+    return reinterpret_cast<framework::CWaitable*>(*As<std::uint32_t>(a))
+        ->IsSame(reinterpret_cast<void*>(*As<std::uint32_t>(b)));
 }
 
 // Purpose: Extends a Watcom vector's filled part with zeroed entries up to

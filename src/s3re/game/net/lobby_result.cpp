@@ -170,9 +170,9 @@ void Assert(const StringRecipe& fileRecipe, const GameText& condition, const Str
 }
 
 std::uint32_t AppendStatus(LobbySession* session, std::uint32_t category, std::uint32_t code, std::uint32_t value) {
-    std::uint32_t status[3] = {};
+    lobby::StatusMessage status{};
     const std::uint32_t made =
-        Call(S3RE_CALL(kStatusConstruct, LobbyClient_CStatusMessage_Construct), status, category, code, value);
+        reinterpret_cast<std::uint32_t>(S3RE_CALL(kStatusConstruct, LobbyClient_CStatusMessage_Construct)(&status, nullptr, category, code, value));
     return S3RE_CALL(kStatusAppend, watcom::StatusList_Append)(&session->statusList, nullptr, made);
 }
 
@@ -226,13 +226,13 @@ void TakeServer(LobbySession* session, std::uint32_t sender) {
 // returns its partner's id.
 std::uint32_t AnsweredChat(Cleanups& c, LobbySession* session, std::uint32_t sender, s3re::game::framework::CLMGeneric* message,
                            std::int32_t firstLine, bool accept) {
-    std::uint8_t key[kPrivateChatBytes] = {};
-    reinterpret_cast<lobby::PrivateChat*>(key)->ConstructWithId(S3RE_CALL(kGetResultValue, Lobby_CLMResult_GetDword8)(message, nullptr));
-    c.Push(kChatDestroy, key);
+    lobby::PrivateChat key{};
+    key.ConstructWithId(S3RE_CALL(kGetResultValue, Lobby_CLMResult_GetDword8)(message, nullptr));
+    c.Push(kChatDestroy, &key);
     const std::uint32_t index =
-        S3RE_CALL(kChatsIndex, watcom::SortedVector_Index_5dfca0)(ChatsOf(session), nullptr, Address(key));
+        S3RE_CALL(kChatsIndex, watcom::SortedVector_Index_5dfca0)(ChatsOf(session), nullptr, Address(&key));
     c.Pop();
-    reinterpret_cast<lobby::PrivateChat*>(key)->Destroy();
+    key.Destroy();
     if (index == kNotFound) {
         Assert(kFromChars, texts::kIndexFound, kFromChars, kThrowSyncError, firstLine);
     }

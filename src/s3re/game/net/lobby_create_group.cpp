@@ -85,7 +85,6 @@ constexpr std::uintptr_t kSendMessage = 0x00606ff0;       // Lobby::CLobbyProtoc
 
 constexpr std::uint32_t kInfoBytes = 0x38;
 constexpr std::uint32_t kInfoHostOffset = 0x14;
-constexpr std::uint32_t kMessageBytes = 0x14;
 
 constexpr StringRecipe kFirstRecipe{Make::TidyThenTemps, FirstTemp::TidyAssign};
 constexpr StringRecipe kOtherRecipe{Make::TidyThenTemps, FirstTemp::FromText};
@@ -119,7 +118,7 @@ void __fastcall LobbyClient_CLobbySession_CreateGroup(LobbySession* self, void* 
     String second{};
     String third{};
     std::uint8_t info[kInfoBytes] = {};
-    std::uint8_t message[kMessageBytes] = {};
+    framework::CLMGeneric message{};
     Guarded(c, [&] {
         lock.Lock(self->lock);
         c.Push(kLockDestroy, &lock);
@@ -138,13 +137,12 @@ void __fastcall LobbyClient_CLobbySession_CreateGroup(LobbySession* self, void* 
         const std::uint32_t parentId = parent->GetId();
         const std::uint32_t groupId = group->GetId();
         const std::uint32_t made =
-            Call(kAddGroupConstruct, message, groupId, parentId,
+            Call(kAddGroupConstruct, &message, groupId, parentId,
                  Address(&third), Address(&second), Address(&first), 0, 0, infoAddress);
-        c.Push(kMessageUnwind, message);
-        Call(S3RE_CALL(kSendMessage, Lobby_CLobbyProtocol_SendMessage), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->connection)), self->connectionArg,
-             made, 0);
+        c.Push(kMessageUnwind, &message);
+        self->connection->SendMessage(self->connectionArg, reinterpret_cast<void*>(made), 0);
         c.Pop();
-        reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
+        message.Destroy();
         c.Pop();
         auto* const host = reinterpret_cast<String*>(info + kInfoHostOffset);
         c.Push(kStringDestroy, host);

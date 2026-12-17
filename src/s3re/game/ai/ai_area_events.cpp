@@ -422,8 +422,8 @@ void __fastcall AI_CEvaLand_AddArea(AiLandEvaluation* self, void* /*edx*/, std::
     // bytes (the comparator and allocator bytes, copied into the node's
     // trees, never read); ours 0.
     static constexpr std::uint8_t kEmptyObject = 0;
-    alignas(4) std::uint8_t storage[sizeof(AiArea)];
-    auto* record = reinterpret_cast<AiArea*>(storage);
+    alignas(4) ai::AiArea storage;
+    auto* record = &storage;
     for (SiteTree& tree : record->site_trees) {
         tree.Construct(&kEmptyObject, &kEmptyObject);
     }

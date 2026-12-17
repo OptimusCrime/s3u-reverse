@@ -278,7 +278,9 @@ std::uint8_t* ReadSample(CSoundEffect* effect, std::uint32_t line) {
 
 // The iterator over the duplicates as the original builds it on its stack.
 void StartIterator(SkipListIter* iter, CSoundEffect* effect) {
-    S3RE_CALL_AS(kIterConstruct, watcom::SkipListIterConstructor_5c34f0, ThisPtrFn)(iter, nullptr, &effect->duplicates);
+    S3RE_CALL(kIterConstruct, watcom::SkipListIterConstructor_5c34f0)(
+        reinterpret_cast<s3re::watcom::SkipListIterBase*>(iter), nullptr,
+        reinterpret_cast<std::uint32_t>(&effect->duplicates));
     iter->vtable = vtables::kEffectBufferDictIter;
 }
 

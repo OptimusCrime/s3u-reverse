@@ -181,7 +181,7 @@ void HandleInputError(ConsoleThreadFields* thread, const CaughtInput& caught) {
     const std::uint32_t self = Word(caught.object);
     if (reinterpret_cast<framework::CException*>(self)->GetCode() == kInputLost) {
         msvc6::DeleteCaughtException(caught.object);
-        CallThis(S3RE_CALL(kReleaseCursorClip, CSiedlerMainWindow_ReleaseCursorClip), reinterpret_cast<std::uintptr_t>(thread->main_window));
+        S3RE_CALL(kReleaseCursorClip, CSiedlerMainWindow_ReleaseCursorClip)(thread->main_window, nullptr);
         return;
     }
     if (reinterpret_cast<framework::CException*>(self)->GetCode() == kNotAcquired) {
@@ -198,7 +198,7 @@ void FeedMouseEvents(ConsoleThreadFields* thread, MouseEvent* events) {
         const std::int32_t count =
             static_cast<std::int32_t>(thread->mouse->ReadBufferedData(events, kEventsAsked, 0));
         for (std::int32_t i = 0; i < count; ++i) {
-            CallThis(S3RE_CALL(kOnMouseData, CSiedlerMainWindow_OnMouseData), reinterpret_cast<std::uintptr_t>(thread->main_window), Word(&events[i]));
+            thread->main_window->OnMouseData(reinterpret_cast<const std::uint32_t*>(&events[i]));
         }
         thread->main_window->FlushMouseDelta();
     }
@@ -250,7 +250,7 @@ std::uint32_t __fastcall CConsoleThread_Main(void* part, void*) {
             thread->main_window->FlushMouseDelta();
             while (AlOf(CallThis(S3RE_CALL(kHasPendingMessage, Win32_HasPendingMessage), reinterpret_cast<std::uintptr_t>(QueueOf(thread))))) {
                 if (QueueOf(thread)->ProcessMessage(&code) == kQuitMessage) {
-                    CallThis(S3RE_CALL(kReleaseCursorClip, CSiedlerMainWindow_ReleaseCursorClip), reinterpret_cast<std::uintptr_t>(thread->main_window));
+                    S3RE_CALL(kReleaseCursorClip, CSiedlerMainWindow_ReleaseCursorClip)(thread->main_window, nullptr);
                     g_importPostQuitMessage.get()(static_cast<std::int32_t>(code));
                 }
             }

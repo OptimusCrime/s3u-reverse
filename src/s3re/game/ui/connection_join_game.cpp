@@ -280,7 +280,7 @@ void __fastcall CConnectionDialog_OnJoinGame(CConnectionDialog* self, void* /*ed
             ui::message::TidyFree(name);
         }
     }
-    CallThis(S3RE_CALL(kStringTidy, msvc6::String_Tidy), name, 1u);
+    name->Tidy(1u);
 }
 
 using JoinGameFn = std::uint32_t(__fastcall*)(CConnectionDialog* self, void* edx, std::uint32_t sender);

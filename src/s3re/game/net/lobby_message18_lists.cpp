@@ -180,7 +180,7 @@ void ReadTextThroughTemporary(Cleanups& c, String* s, std::uint32_t address) {
 // The text at `address` into `s` through string(text, -1), destroyed.
 void ReadTextFromChars(Cleanups& c, String* s, std::uint32_t address) {
     String u{};
-    Call(S3RE_CALL(kStringFromChars, msvc6::String_FromChars), &u, address, 0xFFFFFFFFu);
+    u.FromChars(reinterpret_cast<const char*>(address), 0xFFFFFFFFu);
     c.Push(kStringDestroy, &u);
     s->AssignSubstr(&u, 0, Npos());
     c.Pop();
@@ -265,7 +265,7 @@ std::uint32_t __fastcall GetSortedTextsBody(s3re::game::framework::CLMGeneric* m
             if (list.length > 0) {
                 list.Find(&s, kFindPosition, &index);
             }
-            Call(S3RE_CALL(kStringsInsertAt, watcom::StringVector_InsertAt), &list, index, Address(&s));
+            S3RE_CALL(kStringsInsertAt, watcom::StringVector_InsertAt)(&list, nullptr, static_cast<std::int32_t>(index), &s);
         }
         S3RE_CALL(kSortedStringsEmpty, watcom::VectorConstructor_4993f0)(result, nullptr, 0, 0);
         c.Push(kSortedStringsDestroy, result);
@@ -311,7 +311,7 @@ std::uint32_t __fastcall GetEntryTextsBody(s3re::game::framework::CLMGeneric* me
             }
             ReadTextFromChars(c, &s, MessageAt(message, offset));
             offset += s.len + 5;  // the text, its zero and the entry's dword
-            Call(S3RE_CALL(kStringsInsertAt, watcom::StringVector_InsertAt), &list, list.length, Address(&s));
+            S3RE_CALL(kStringsInsertAt, watcom::StringVector_InsertAt)(&list, nullptr, static_cast<std::int32_t>(list.length), &s);
         }
         S3RE_CALL(kStringsCopy, watcom::StringVector_CopyConstruct)(result, nullptr, &list);
         resultConstructed = 1;

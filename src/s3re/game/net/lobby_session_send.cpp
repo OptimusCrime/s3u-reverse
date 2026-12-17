@@ -126,7 +126,7 @@ void SendIfConnected(LobbySession* session, framework::CLock* lock, Build build)
             framework::CLMGeneric message;
             const MessageArgs args = build();
             const std::uint32_t built = ConstructMessage(&message, args);
-            SendBuilt(session, reinterpret_cast<game::framework::CLMGeneric*>(&message), built);
+            SendBuilt(session, &message, built);
         }
     } __finally {
         if (AbnormalTermination()) {

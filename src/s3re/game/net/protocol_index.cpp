@@ -112,7 +112,7 @@ using lobby_protocol::PlayerProtocol;
 // A skip-list dictionary element as base_insert takes it.
 struct MessageBlockElement {
     std::uint32_t key;
-    std::uint8_t block[0x24];  // Lobby::CLMMessageBlock
+    framework::CLMMessageBlock block;  // Lobby::CLMMessageBlock
 };
 
 // By-value arguments.
@@ -376,10 +376,10 @@ std::uint32_t __fastcall Lobby_MessageBlockDict_Insert(lobby_protocol::BlockDict
                                                        s3re::game::framework::CLMMessageBlock* value) {
     MessageBlockElement element;
     element.key = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(key));
-    (reinterpret_cast<framework::CLMMessageBlock*>(element.block))
+    (&element.block)
         ->Copy(value);
     const std::uint32_t* const inserted = watcom::SkipListOf(self)->BaseInsert(&element);
-    reinterpret_cast<framework::CLMMessageBlock*>(element.block)->Destroy();
+    element.block.Destroy();
     return inserted != nullptr ? 1 : 0;
 }
 

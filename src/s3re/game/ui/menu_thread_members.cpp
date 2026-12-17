@@ -347,7 +347,7 @@ void StartGameIfCD(CDrawThread* self, std::uint32_t cd) {
 // Purpose: Deletes the menu thread (called through its handle part).
 std::uint32_t __fastcall MenuDrawThread_ScalarDeletingDestructor(std::uintptr_t part, void*, std::uint32_t flags) {
     const std::uintptr_t thread = part - kHandlePart;
-    Call0(S3RE_CALL(kDrawThreadDestroy, MenusDrawThread_Destroy), thread + kHandlePart);
+    S3RE_CALL(kDrawThreadDestroy, MenusDrawThread_Destroy)(thread + kHandlePart, nullptr);
     reinterpret_cast<ui::CScreenElement*>(thread + kElementPart)->Destroy();
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(reinterpret_cast<void*>(thread));
@@ -359,7 +359,7 @@ std::uint32_t __fastcall MenuDrawThread_ScalarDeletingDestructor(std::uintptr_t 
 // and the menu resources, and remembers the chosen campaign mission.
 void __fastcall MenuDrawThread_OnExit(menus::CDrawThread* self, void*) {
     self->waits.waitables.ClearAndDestroy();
-    Call0(S3RE_CALL(kTimerStop, Win32_CTimer_Stop), self->timer);
+    S3RE_CALL(kTimerStop, Win32_CTimer_Stop)(reinterpret_cast<framework::CTimer*>(self->timer), nullptr);
     self->screen.GroupVirtual().RemoveChild(ui::ElementOrNull(self->current_screen));
     if (self->current_screen != nullptr) {
         DeleteDialog(self->current_screen);
@@ -643,7 +643,7 @@ std::uint32_t __fastcall MenuDrawThread_OnGameSetupResult(menus::CDrawThread* se
 std::uint32_t __fastcall MenuDrawThread_PopEvent(menus::CDrawThread* self, void*, std::uint32_t out) {
     std::uint32_t event[kEventDwords];
     for (std::uint32_t& dword : event) {
-        dword = *As<std::uint32_t>(Call0(S3RE_CALL(kQueuePop, MessageQueue_Pop), self->event_queue));
+        dword = *S3RE_CALL(kQueuePop, MessageQueue_Pop)(reinterpret_cast<MessageQueue*>(self->event_queue), nullptr);
     }
     std::memcpy(As<std::uint32_t>(out), event, sizeof(event));
     return out;
@@ -737,7 +737,8 @@ std::uint32_t __fastcall MenuDrawThread_OnVideoFinished(menus::CDrawThread* self
     MenuDrawer(self)->StopVideo();
     const std::uint32_t graphics = Address(self->graphics);
     const std::uint32_t surface = reinterpret_cast<menus::CDrawer*>(self->drawer)->GetBackSurface();
-    Call2(S3RE_CALL(kInitDialogs, CScreen_InitDialogs), Address(&self->screen), surface, graphics);
+    self->screen.InitDialogs(reinterpret_cast<framework::CSurface*>(surface),
+                             reinterpret_cast<gfx::CGraphicsData*>(graphics));
     CNationSelectDialog* dialog = nullptr;
     if (self->unk108 == kStateNationSelect) {
         dialog = NewScreen<CNationSelectDialog>(self->graphics, self, 2u);
@@ -759,7 +760,7 @@ std::uint32_t __fastcall MenuDrawThread_SetCursor(menus::CDrawThread* self, void
 // configuration (640 x 480 when the config asks for it).
 std::uint32_t __fastcall MenuDrawer_Construct(s3re::game::menus::CDrawer* self, void*, std::uint32_t a, s3re::game::gfx::CGraphicsData* graphics,
                                               std::uint32_t c) {
-    Call1(S3RE_CALL(kGameDrawerConstruct, DirectX_CGameDrawer_Construct), reinterpret_cast<std::uintptr_t>(self), a);
+    reinterpret_cast<framework::CGameDrawer*>(self)->Construct(reinterpret_cast<const framework::CDirectDraw*>(a));
     CDrawer* const drawer = self;
     const GameConfig* const config = reinterpret_cast<const game::GameConfig*>(g_config.address());
     drawer->width = static_cast<std::int32_t>(g_config.get().GetDisplayWidth());
@@ -787,7 +788,8 @@ std::uint32_t __fastcall MenuDrawer_DrawAndFlip(s3re::game::menus::CDrawer* self
     RECT source{0, 0, drawer->width, drawer->height};
     element->DrawClipped(reinterpret_cast<s3re::game::framework::CSurface*>(drawer->back), &clip);
     const std::uintptr_t primary = SurfaceOf(drawer->primary);
-    return Call5(S3RE_CALL(kDDBltFast, DirectX_CSurface_DDBltFast), primary, 0, 0, drawer->back, Address(&source), 0);
+    return reinterpret_cast<framework::CSurface*>(primary)->DDBltFast(0, 0, reinterpret_cast<void*>(drawer->back),
+                                                                      &source, 0);
 }
 
 // Purpose: Asks the window to change the display mode (message 0x804).

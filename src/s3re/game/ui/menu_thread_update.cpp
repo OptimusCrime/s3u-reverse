@@ -281,8 +281,9 @@ void StartStartupMapWith(CDrawThread* self, watcom::VectorBase& players, watcom:
                                                              kLineMapFile);
     }
     String name{};
-    CallThis(S3RE_CALL(kMapFileOpen, CMapFile_Open), reinterpret_cast<std::uintptr_t>(mapFile),
-             CallThis(S3RE_CALL(kStartMap, GameConfig_StartMap), g_config.address(), &name), 1);
+    mapFile->Open(reinterpret_cast<const s3re::msvc6::String*>(
+                      CallThis(S3RE_CALL(kStartMap, GameConfig_StartMap), g_config.address(), &name)),
+                  1);
     EraseAndFree(&name);
     std::uint8_t hasComputer = 0;
     mapFile->ReadPartySetup(0, &players, &computers, &hasComputer);

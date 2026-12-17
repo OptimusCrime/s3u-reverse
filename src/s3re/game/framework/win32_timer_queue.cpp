@@ -110,7 +110,7 @@ std::uint32_t __fastcall Win32_CTimer_Create(TimerFields* self, void*, std::uint
 std::uint32_t __fastcall Win32_CTimer_StartPeriodic(TimerFields* self, void*, std::uint32_t ms) {
     const auto product = static_cast<std::int32_t>(ms * kHundredNsPerMs);
     const std::int64_t due = product;
-    return CallThis(S3RE_CALL(kTimerStart, Win32_CTimer_Start), AddressOf(self), AddressOf(&due), ms, 0);
+    return S3RE_CALL(kTimerStart, Win32_CTimer_Start)(reinterpret_cast<framework::CTimer*>(self), nullptr, &due, ms, 0);
 }
 
 using LoopFn = std::uint32_t(__fastcall*)(void* self, void* edx);

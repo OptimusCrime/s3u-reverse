@@ -266,7 +266,7 @@ std::uint32_t __fastcall SkipDictCopy_609a20(std::uint32_t self, void*, std::uin
     const auto* const source = PointerTo<const MessageBlockDict>(from);
     SkipListOf(dict)->Construct(source->probability, source->maxLevels, 0);
     dict->vtable = vt::kWCSkipListBase_UIntMessageBlock;
-    S3RE_CALL(kMessageBlockConstruct, game::Lobby_CLMMessageBlock_Construct)(&dict->last.value, nullptr, 0, 0);
+    dict->last.value.Construct(0, 0);
     dict->vtable = vt::kWCValSkipListDict_UIntMessageBlock;
     SkipListOf(dict)->BaseAssign(source);
     return self;

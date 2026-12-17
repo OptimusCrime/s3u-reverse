@@ -330,7 +330,7 @@ using Self = CSiedlerMainWindowFields;
 std::uint32_t __fastcall CSiedlerMainWindow_OnDestroy(Self* self, void*, std::uint32_t hwnd) {
     self->mouse_surface = nullptr;
     ShowWindowsCursor(self);
-    return CallThis(S3RE_CALL(kMainWindowOnDestroy, Win32_CMainWindow_OnDestroy), AddressOf(self), hwnd);
+    return S3RE_CALL(kMainWindowOnDestroy, Win32_CMainWindow_OnDestroy)(self, nullptr, reinterpret_cast<void*>(hwnd));
 }
 
 // Purpose: The game was switched to or away from: drops the modifier keys
@@ -351,8 +351,7 @@ std::uint32_t __fastcall CSiedlerMainWindow_OnActivateApp(Self* self, void*, std
     if (self->mouse != 0) {
         CallThis(active != 0 ? kDIAcquire : kDIUnacquire, self->mouse);
     }
-    return CallThis(S3RE_CALL(kDirectXOnActivateApp, DirectX_CDirectXMainWindow_OnActivateApp), AddressOf(self), hwnd,
-                    active, threadId);
+    return S3RE_CALL(kDirectXOnActivateApp, DirectX_CDirectXMainWindow_OnActivateApp)(self, nullptr, reinterpret_cast<void*>(hwnd), active, threadId);
 }
 
 // Purpose: Windows asks for the cursor: sets the game's.
@@ -407,8 +406,7 @@ std::uint32_t __fastcall CSiedlerMainWindow_OnSysKey(Self* self, void*, std::uin
                                                      std::uint32_t down, std::uint32_t repeat, std::uint32_t flags) {
     HandleKey(self, vk, down);
     const std::uint32_t lParam = (flags & 0xffff) << 16 | (repeat & 0xffff);
-    return CallThis(S3RE_CALL(kGameMainWindowProc, DirectX_CGameMainWindow_WindowProc), AddressOf(self), hwnd,
-                    down != 0 ? kWmSysKeyDown : kWmSysKeyUp, vk, lParam);
+    return S3RE_CALL(kGameMainWindowProc, DirectX_CGameMainWindow_WindowProc)(self, nullptr, reinterpret_cast<void*>(hwnd), static_cast<std::uint32_t>(down != 0 ? kWmSysKeyDown : kWmSysKeyUp), vk, static_cast<std::uint32_t>(lParam));
 }
 
 // Purpose: The left mouse button went down in the window: posts it (in

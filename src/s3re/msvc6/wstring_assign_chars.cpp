@@ -38,10 +38,10 @@ constexpr std::uint8_t kFrozen = 0xff;
 std::uint8_t& Count(std::uint16_t* ptr) { return reinterpret_cast<std::uint8_t*>(ptr)[-1]; }
 
 void Tidy(WString* self) {
-    S3RE_CALL(kTidy, WString_Tidy)(self, nullptr, 1);
+    self->Tidy(1);
 }
 void Copy(WString* self, std::uint32_t n) {
-    S3RE_CALL(kCopy, WString_Copy)(self, nullptr, n);
+    self->Copy(n);
 }
 
 }  // namespace

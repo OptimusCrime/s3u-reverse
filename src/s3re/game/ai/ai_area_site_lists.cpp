@@ -77,7 +77,6 @@ constexpr std::uintptr_t kCellCentreOwner = 0x00554850;             // AI::CellC
 constexpr std::uintptr_t kTileCentre = 0x00554880;                  // AI::TileCentre_554880 (stdcall)
 constexpr std::uintptr_t kCountResourceInOwnersLand = 0x00599a30;   // (fastcall)
 constexpr std::uintptr_t kCountPlayersResourcesAround = 0x00599f50;  // (fastcall, pointers)
-constexpr std::uintptr_t kSiteTreeBegin = 0x00559260;
 constexpr std::uintptr_t kSiteTreeInsert = 0x00559270;
 
 constexpr std::uint32_t kRichAround = 5;      // an amount in the 3 x 3 cells above this is worth a mine / cutter
@@ -94,7 +93,7 @@ void EraseAll(SiteTree& tree) {
     SiteTreeNode* const end = tree.head;
     SiteTreeNode* first;
     SiteTreeNode* next;
-    S3RE_CALL(kSiteTreeBegin, AI_SiteTree_begin)(&tree, nullptr, reinterpret_cast<std::uint32_t*>(&first));
+    tree.begin(reinterpret_cast<std::uint32_t*>(&first));
     tree.erase_range(&next, first, end);
 }
 

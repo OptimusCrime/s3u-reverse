@@ -92,7 +92,6 @@ using watcom::PtrVector;
 
 S3RE_CODE_CONSTANT std::uintptr_t kGetSelectionThunk = S3RE_CODE(0x00422110, AdjustorThunk_422110);  // adjustor thunk to CListBox::GetSelection
 constexpr std::uintptr_t kIsChecked = 0x0041a9a0;          // CButton::IsChecked
-constexpr std::uintptr_t kAssignSubstr = 0x00401d60;       // std::string::assign(x, pos, n)
 constexpr std::uintptr_t kVectorError = 0x0059f200;        // NoOp (the library's error hook)
 
 // The controls (elements of the dialog; only passed on as `this`).
@@ -168,8 +167,7 @@ void ReadGameName(CGameSetupDialog* self, CGameSetupDialog* dialog) {
     __try {
         const msvc6::String* const got = self->name_edit.GetText(&text);
         state = 0;
-        CallThis(S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr), &dialog->game_name, reinterpret_cast<std::uintptr_t>(got), 0u,
-                 msvc6::detail::Npos());
+        dialog->game_name.AssignSubstr(got, 0u, msvc6::detail::Npos());
         state = 1;
         msvc6::detail::Erase(&text, 0, msvc6::detail::Npos());
         state = -1;

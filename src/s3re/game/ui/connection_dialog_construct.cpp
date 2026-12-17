@@ -157,7 +157,6 @@ constexpr std::uintptr_t kSetMaxLength = 0x00418e50;       // CEditControl::SetM
 constexpr std::uintptr_t kEditSetText = 0x00418b40;        // CEditControl::SetText
 constexpr std::uintptr_t kGroupAddChild = 0x00416f10;      // CScreenGroup::AddChild
 constexpr std::uintptr_t kString14 = 0x00412120;           // GameConfig::String14
-constexpr std::uintptr_t kStringDefault = 0x00407880;      // string(const allocator&)
 S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);      // std::string::~string
 S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);     // std::string::_Tidy(true)
 constexpr std::uintptr_t kGetLock = 0x004672d0;            // CMenuSharedData::GetLock
@@ -436,7 +435,7 @@ void PulseEvents(Context& c, MenuSharedData* sharedArg) {
     };
     if (pulse(shared->net_to_event) == 0) {
         // 0x47d636: the location string "" (string(string(""))).
-        CallThis(S3RE_CALL(kStringDefault, msvc6::String_Default), &f.s3c, &f.slot6c);
+        f.s3c.Default(reinterpret_cast<const std::uint8_t*>(&f.slot6c));
         c.state = 83;
         f.s1c.FromText(texts::kEmpty.c_str(), reinterpret_cast<const std::uint8_t*>(&f.slot78));
         c.state = 84;

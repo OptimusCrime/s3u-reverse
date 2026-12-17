@@ -92,9 +92,9 @@ struct LocalVector {
 
 void UnwindVector(LocalVector& vector, int state) {
     if (state == 1) {
-        CallThis(S3RE_CALL(kOrderedVectorDestroy, watcom::StringVectorDestructor_409d50), &vector);
+        S3RE_CALL(kOrderedVectorDestroy, watcom::StringVectorDestructor_409d50)(reinterpret_cast<s3re::watcom::VectorBase*>(&vector), nullptr);
     } else if (state >= 0) {
-        CallThis(S3RE_CALL(kBareVectorDestroy, watcom::WCSkipNonTempBase_Destroy), &vector);
+        S3RE_CALL(kBareVectorDestroy, watcom::WCSkipNonTempBase_Destroy)(reinterpret_cast<std::uint32_t*>(&vector), nullptr);
     }
 }
 

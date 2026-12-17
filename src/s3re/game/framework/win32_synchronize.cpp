@@ -87,7 +87,6 @@ using msvc6::String;
 
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;
 constexpr std::uintptr_t kThrowTimeout = 0x00610ba0;
-constexpr std::uintptr_t kHandleSet = 0x0060bf00;  // Win32::CWin32Handle::Set(handle, owned)
 
 constexpr std::uint32_t kWaitTimeout = 0x102;  // WAIT_TIMEOUT
 constexpr std::uint32_t kOwned = 1;            // CWin32Handle::Set's second argument
@@ -145,12 +144,11 @@ std::uint32_t KeepHandle(void* self, void* handle, const GameText& expression, s
     if (handle == nullptr) {
         ThrowLastError(expression.c_str(), texts::kSynchronizeFile.c_str(), line);
     }
-    return S3RE_CALL_AS(kHandleSet, Win32_CWin32Handle_Set, HandleSetFn)(static_cast<std::uint8_t*>(self) + 4, nullptr,
-                                                                         handle, kOwned);
+    return reinterpret_cast<framework::CWin32Handle*>(static_cast<std::uint8_t*>(self) + 4)
+        ->Set(reinterpret_cast<std::uint32_t>(handle), kOwned);
 }
 
 }  // namespace
-
 
 std::uint32_t __fastcall Win32_CEvent_Set(framework::CEvent* self, void* edx);
 std::uint32_t __fastcall Win32_CEvent_Reset(framework::CEvent* self, void* edx);
@@ -346,7 +344,6 @@ constexpr std::uint32_t kCreateSuspended = 4;   // CREATE_SUSPENDED
 constexpr std::int32_t kShowWindow = 5;          // SW_SHOW
 constexpr std::uint32_t kLineThreadStart = 85;   // Win32\Classes.cpp
 
-
 }  // namespace
 
 std::uint32_t __fastcall Win32_CThread_Start(framework::CThread* self, void* edx, framework::CThread* parameter);
@@ -354,7 +351,6 @@ void __fastcall Win32_CWindowBase_Show(s3re::game::framework::CWindowBase* self,
 std::uint32_t __cdecl Win32_HasPendingMessage();
 void* __fastcall Win32_CCriticalSection_Construct(s3re::game::framework::CCriticalSection* self, void* edx);
 void __fastcall DirectX_CGameThread_OnExit(framework::CGameThread* self, void* edx);
-
 
 S3RE_HOOK(0x0060e060, Win32_CThread_Start, decltype(&Win32_CThread_Start), Original_Win32_CThread_Start, Win32_CThread_Start);
 S3RE_HOOK(0x0060fe40, Win32_CWindowBase_Show, decltype(&Win32_CWindowBase_Show), Original_Win32_CWindowBase_Show, Win32_CWindowBase_Show);

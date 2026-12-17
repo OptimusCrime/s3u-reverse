@@ -304,8 +304,9 @@ void AddPlayer(NewGameState& s, CTeam* team, std::int32_t party, std::int32_t pl
         values = FromStartPosition(s.positions, position, position);
     }
     S3RE_CALL(kSetupSet, DirkPlayer_SetHook)(&setup, nullptr, type, 0, static_cast<std::uint32_t>(party), values.race, values.race != kRandomRace ? 1 : 0, values.slot, values.valueC, values.value10, values.colour);
-    CallThis(S3RE_CALL(kPlayerInsertAt, PlayerVector_InsertAt), &self->player_setups, self->player_setups.length,
-             AddressOf(&setup));
+    S3RE_CALL(kPlayerInsertAt, PlayerVector_InsertAt)(reinterpret_cast<s3re::watcom::VectorBase*>(&self->player_setups),
+                                                      nullptr, static_cast<std::int32_t>(self->player_setups.length),
+                                                      &setup);
     team->AddPlayerId(self->player_setups.length - 1);
     setup.Destruct();
 }
@@ -341,20 +342,16 @@ void InsertTeam(GameSettings* self, const CTeam* team) {
     const auto length = static_cast<std::int32_t>(teams->length);
     if (index == length) {
         if (const std::uint32_t slot = TeamAt(teams, index); slot != 0) {
-            CallThis(S3RE_CALL(kTeamCopyConstruct, CTeam_CopyConstruct),
-                     reinterpret_cast<void*>(static_cast<std::uintptr_t>(slot)), AddressOf(team));
+            S3RE_CALL(kTeamCopyConstruct, CTeam_CopyConstruct)(reinterpret_cast<CTeam*>(slot), nullptr, team);
         }
     } else {
         if (const std::uint32_t slot = TeamAt(teams, length); slot != 0) {
-            CallThis(S3RE_CALL(kTeamCopyConstruct, CTeam_CopyConstruct),
-                     reinterpret_cast<void*>(static_cast<std::uintptr_t>(slot)), TeamAt(teams, length - 1));
+            S3RE_CALL(kTeamCopyConstruct, CTeam_CopyConstruct)(reinterpret_cast<CTeam*>(slot), nullptr, reinterpret_cast<const CTeam*>(TeamAt(teams, length - 1)));
         }
         for (std::int32_t i = length - 2; i >= index; --i) {
-            CallThis(S3RE_CALL(kTeamAssign, CTeam_Assign),
-                     reinterpret_cast<void*>(static_cast<std::uintptr_t>(TeamAt(teams, i + 1))), TeamAt(teams, i));
+            S3RE_CALL(kTeamAssign, CTeam_Assign)(reinterpret_cast<CTeam*>(TeamAt(teams, i + 1)), nullptr, reinterpret_cast<const CTeam*>(TeamAt(teams, i)));
         }
-        CallThis(S3RE_CALL(kTeamAssign, CTeam_Assign),
-                 reinterpret_cast<void*>(static_cast<std::uintptr_t>(TeamAt(teams, index))), AddressOf(team));
+        S3RE_CALL(kTeamAssign, CTeam_Assign)(reinterpret_cast<CTeam*>(TeamAt(teams, index)), nullptr, team);
     }
     ++teams->length;
     ++teams->filled;

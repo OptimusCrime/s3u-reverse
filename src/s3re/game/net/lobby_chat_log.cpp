@@ -180,23 +180,22 @@ std::uint32_t StreamOf(LobbySession* session) { return Address(session->chatLog)
 // --- the stream --------------------------------------------------------------
 
 std::uint32_t Put(std::uint32_t stream, const char* text) {
-    return Call(S3RE_CALL(kStreamPutText, msvc6::old_ios::Host_Ostream_PutText), stream, Address(text));
+    return reinterpret_cast<std::uint32_t>(S3RE_CALL(kStreamPutText, msvc6::old_ios::Host_Ostream_PutText)(reinterpret_cast<s3re::msvc6::old_ios::Ostream*>(stream), nullptr, text));
 }
 
 // "<< endl" as the original writes it: put('\n'), then the flush manipulator.
 void EndLine(std::uint32_t stream) {
     Call(S3RE_CALL(kApplyManipulator, ostream_ApplyManipulator),
-         Call(S3RE_CALL(kStreamPut, msvc6::old_ios::Host_Ostream_PutChar), stream, kNewline), kFlushManipulator);
+         reinterpret_cast<std::uint32_t>(S3RE_CALL(kStreamPut, msvc6::old_ios::Host_Ostream_PutChar)(reinterpret_cast<s3re::msvc6::old_ios::Ostream*>(stream), nullptr, kNewline)), kFlushManipulator);
 }
 
 // The stream opened (with the session header) unless it has a file.
 void OpenIfClosed(std::uint32_t stream) {
-    const std::uint32_t buffer = Call(S3RE_CALL(kStreamBuffer, Lobby_GetVirtualBaseMember4_5c9e10), stream);
+    const std::uint32_t buffer = S3RE_CALL(kStreamBuffer, Lobby_GetVirtualBaseMember4_5c9e10)(reinterpret_cast<void*>(stream), nullptr);
     if (*static_cast<const std::int32_t*>(Pointer(buffer + kFileNoneAt)) != kNoFile) {
         return;
     }
-    Call(S3RE_CALL(kStreamOpen, msvc6::old_ios::Host_Ofstream_Open), stream, Address(texts::kChatLogFile.c_str()),
-         kOpenAppend, g_filebufOpenprot.get());
+    S3RE_CALL(kStreamOpen, msvc6::old_ios::Host_Ofstream_Open)(reinterpret_cast<s3re::msvc6::old_ios::Ostream*>(stream), nullptr, texts::kChatLogFile.c_str(), kOpenAppend, g_filebufOpenprot.get());
     EndLine(stream);
     EndLine(stream);
     EndLine(stream);
@@ -214,26 +213,26 @@ std::uint32_t FindMessageGroup(Cleanups& c, LobbySession* session, ReadId readId
     String first{};
     String second{};
     std::uint8_t entry[0x48] = {};
-    std::uint8_t group[kGroupBytes] = {};
+    lobby::Group group{};
     const char* const empty = texts::kEmpty.c_str();
     BuildString(c, &first, empty, kDefaultTemps);
     BuildString(c, &second, empty, kDefaultTemps);
     const std::uint32_t entryAddress = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(S3RE_CALL(kEntryConstruct, Lobby_CGroupEntry_Construct)(entry, nullptr)));
     c.Push(kEntryDestroy, entry);
     const std::uint32_t id = reinterpret_cast<framework::LobbyIdObject*>(readId())->GetId();
-    reinterpret_cast<lobby::Group*>(group)->ConstructFull(id, 0, Address(&second), Address(&first), 0, entryAddress, 0,
+    group.ConstructFull(id, 0, Address(&second), Address(&first), 0, entryAddress, 0,
                                                           0);
-    c.Push(kGroupDestroy, group);
+    c.Push(kGroupDestroy, &group);
     VectorBase* const groups = GroupsOf(session);
     std::uint32_t found = 0;
     std::uint32_t index = kNotFound;
     if (groups->length != 0) {
-        if (groups->Find(group, kFindGroupMode, &found) != 0) {
+        if (groups->Find(&group, kFindGroupMode, &found) != 0) {
             index = found;
         }
     }
     c.Pop();
-    reinterpret_cast<lobby::Group*>(group)->Destroy();
+    group.Destroy();
     c.Pop();
     reinterpret_cast<msvc6::String*>(entry + kEntryHostOffset)->Destroy();
     EraseAndFree(c, &second);
@@ -246,7 +245,7 @@ void AssignFromTemporary(Cleanups& c, String* target, std::uintptr_t getter, std
     String temporary{};
     const std::uint32_t made = Call(getter, self, Address(&temporary));
     c.Push(kStringDestroy, &temporary);
-    Call(S3RE_CALL(kStringAssignSubstr, msvc6::String_AssignSubstr), target, made, 0, Npos());
+    target->AssignSubstr(reinterpret_cast<const s3re::msvc6::String*>(made), 0, Npos());
     EraseAndFree(c, &temporary);
 }
 
@@ -278,20 +277,20 @@ void ResolveNames(Cleanups& c, LobbySession* session, std::uint32_t index, Messa
         AssignFromText(c, sender, texts::kServerName.c_str());
         return;
     }
-    std::uint8_t player[kPlayerBytes] = {};
-    reinterpret_cast<lobby::Player*>(player)->ConstructWithId(
+    lobby::Player player{};
+    player.ConstructWithId(
         Call(S3RE_CALL(kGetSender, game::ui::Folded_GetMember8), message()));
-    c.Push(kPlayerDestroy, player);
+    c.Push(kPlayerDestroy, &player);
     auto* const players = PlayersOf(session, index);
     std::uint32_t found = 0;
     std::uint32_t at = kNotFound;
     if (players->length != 0) {
-        if (players->Find(player, kFindPlayerMode, &found) != 0) {
+        if (players->Find(&player, kFindPlayerMode, &found) != 0) {
             at = found;
         }
     }
     c.Pop();
-    reinterpret_cast<lobby::Player*>(player)->Destroy();
+    player.Destroy();
     if (static_cast<std::int32_t>(at) >= 0) {
         auto* const list = PlayersOf(session, index);
         const std::uint32_t checked =
@@ -432,14 +431,14 @@ constexpr std::size_t kOnLineAllocatorAt = 0x12;   // "Chat log activated"
 
 // A chat line of `group` from the own player (0x5c905b..0x5c90ab).
 void AddStatusLine(Cleanups& c, LobbySession* session, std::uint32_t group, const String* text) {
-    std::uint8_t chat[kChatBytes] = {};
+    lobby::ChatMessage chat{};
     const std::uint32_t own = session->ownPlayer->GetId();
-    lobby::ChatMessage* const made = reinterpret_cast<lobby::ChatMessage*>(chat)->ConstructFull(
+    lobby::ChatMessage* const made = chat.ConstructFull(
         reinterpret_cast<lobby::Group*>(group)->GetId(), own, text, 0);
-    c.Push(kChatDestroy, chat);
+    c.Push(kChatDestroy, &chat);
     session->AddChatMessage(made);
     c.Pop();
-    reinterpret_cast<lobby::ChatMessage*>(chat)->Destroy();
+    chat.Destroy();
 }
 
 std::uint32_t BacklogAt(LobbySession* session, std::uint32_t i) {

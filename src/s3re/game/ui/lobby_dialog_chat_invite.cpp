@@ -100,7 +100,6 @@ using msvc6::String;
 
 constexpr std::uintptr_t kZeroRecord = 0x005dc810;       // Lobby::ZeroThreeDwords_5dc810
 constexpr std::uintptr_t kRequestIndex = 0x0044df60;     // WCValOrderedVector<CStatusMessage>::base_index_check
-constexpr std::uintptr_t kStringTidy = 0x00402170;       // string::_Tidy
 
 constexpr std::uint32_t kAskYesNo = 3;             // ShowMessageBox's kind: probably yes / no
 constexpr std::uint32_t kAnswerYes = 1;
@@ -247,7 +246,7 @@ void __fastcall CLobbyDialog_OnPrivateChatInvite(CLobbyDialog* self, void*, std:
             TidyFree(&message);
         }
     }
-    CallThis(S3RE_CALL(kStringTidy, msvc6::String_Tidy), &message, 1u);
+    message.Tidy(1u);
 }
 
 #if S3RE_WITH_TESTS

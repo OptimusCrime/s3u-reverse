@@ -96,10 +96,14 @@ std::uint32_t Call(Target fn, void* self) {
 
 // The unwind actions of state 4 (Shutdown threw).
 void DestroyMembersAfterThrow(CGameDrawer* drawer) {
-    Call(S3RE_CALL(kModeVectorDestroy, watcom::VectorDestructor_5b7c10), &drawer->modes);
-    Call(S3RE_CALL(kDeviceVectorDestroy, watcom::ElementVectorDestructor_5b7ac0), &drawer->devices);
-    Call(S3RE_CALL(kPaletteListDestroy, watcom::SListDestructor_5b7a30), &drawer->palettes);
-    Call(S3RE_CALL(kSurfaceListDestroy, watcom::SListDestructor_5b79c0), &drawer->surfaces);
+    S3RE_CALL(kModeVectorDestroy, watcom::VectorDestructor_5b7c10)(
+        reinterpret_cast<s3re::watcom::VectorBase*>(&drawer->modes), nullptr);
+    S3RE_CALL(kDeviceVectorDestroy, watcom::ElementVectorDestructor_5b7ac0)(
+        reinterpret_cast<s3re::watcom::VectorBase*>(&drawer->devices), nullptr);
+    S3RE_CALL(kPaletteListDestroy, watcom::SListDestructor_5b7a30)(
+        reinterpret_cast<s3re::watcom::SListObject*>(&drawer->palettes), nullptr);
+    S3RE_CALL(kSurfaceListDestroy, watcom::SListDestructor_5b79c0)(
+        reinterpret_cast<s3re::watcom::SListObject*>(&drawer->surfaces), nullptr);
     drawer->CDirectDraw::Destroy();
 }
 
@@ -148,7 +152,7 @@ void DestroySurfaces(framework::PtrSList& surfaces) {
     if (surfaces.last != nullptr) {
         surfaces.ClearAndDestroy();
     }
-    Call(S3RE_CALL(kSurfaceIsvListDestroy, watcom::IsvSListDestructor_5b7fe0), &surfaces);
+    S3RE_CALL(kSurfaceIsvListDestroy, watcom::IsvSListDestructor_5b7fe0)(reinterpret_cast<s3re::watcom::SListObject*>(&surfaces), nullptr);
 }
 
 }  // namespace

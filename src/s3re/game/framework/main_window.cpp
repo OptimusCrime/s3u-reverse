@@ -318,8 +318,7 @@ std::uint32_t __fastcall CSiedlerMainWindow_OnMessage(CSiedlerMainWindowFields* 
     case wm::kDisplayMode:
         return self->console_thread->SetDisplayMode(wParam) & 0xff;
     default:
-        return CallThis(S3RE_CALL(kGameMainWindowProc, DirectX_CGameMainWindow_WindowProc), AddressOf(self), hwnd, message, wParam,
-                        lParam);
+        return S3RE_CALL(kGameMainWindowProc, DirectX_CGameMainWindow_WindowProc)(self, nullptr, reinterpret_cast<void*>(hwnd), message, wParam, lParam);
     }
 }
 
@@ -333,7 +332,7 @@ std::uint32_t __fastcall CSiedlerMainWindow_OnClose(CSiedlerMainWindowFields* se
     }
     self->console_thread->Virtual().StopThreads();
     self->console_thread->ReleaseDirectDraw();
-    return CallThis(S3RE_CALL(kGameMainWindowOnClose, DirectX_CGameMainWindow_OnClose), AddressOf(self), hwnd);
+    return S3RE_CALL(kGameMainWindowOnClose, DirectX_CGameMainWindow_OnClose)(self, nullptr, reinterpret_cast<void*>(hwnd));
 }
 
 // Purpose: The mouse moved over the window's frame: moves the software

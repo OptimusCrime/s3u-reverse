@@ -215,7 +215,7 @@ void __fastcall MenuCNetThread_SelectSession(menus::CNetThread* self, void*, fra
             (&name)->Eos(rest);
         }
     }
-    S3RE_CALL(kStringTidy, msvc6::String_Tidy)(&name, nullptr, 1);
+    name.Tidy(1);
 }
 
 #if S3RE_WITH_TESTS

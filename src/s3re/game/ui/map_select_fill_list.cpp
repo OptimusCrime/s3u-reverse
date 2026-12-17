@@ -118,7 +118,6 @@ namespace {
 using msvc6::String;
 using namespace ui::dialog;
 
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;   // std::string::~string
 constexpr std::uintptr_t kSortedConstruct = 0x004993f0;  // WCValSortedVector<String> base (capacity, grow)
 constexpr std::uintptr_t kSortedDestroy = 0x0044c980;    // ~WCValSortedVector<String>
 constexpr std::uintptr_t kLongConstruct = 0x00499580;    // WCOrderedVectorBase<long> (capacity, grow)
@@ -323,7 +322,7 @@ bool NamedAfterItsGame(watcom::StringVector& found, std::uint32_t i, const filef
 // EH states 38..41.
 void AddSave(CMapSelectDialog* self, Locals& l, std::uint32_t i, const fileformats::SaveHeaderChunk* header) {
     const std::uint32_t* const time = &header->save_time;
-    const std::uint32_t tm = CallCdecl(kLocaltime, time);
+    const std::uint32_t tm = reinterpret_cast<std::uint32_t>(S3RE_CALL(kLocaltime, msvc6::HostCrt_Localtime)(reinterpret_cast<const std::int32_t*>(time)));
     S3RE_CALL(kStrftime, msvc6::Crt_strftime)(l.date, kDateBytes, texts::kDateFormat.c_str(), reinterpret_cast<const s3re::msvc6::CrtTm*>(tm));
     l.times.AppendFrom(time);
     self->file_names.Append(l.found.At(i));
@@ -429,7 +428,7 @@ void __fastcall CMapSelectDialog_FillMapList(CMapSelectDialog* self, void*) {
         constructed = 1;
         S3RE_CALL(kSortedDestroy, watcom::StringVectorDestructor_44c980)(&l.found, nullptr);
         constructed = 0;
-        CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &l.pattern);
+        l.pattern.Destroy();
     } __finally {
         if (_abnormal_termination()) {
             if (constructed >= 4) {

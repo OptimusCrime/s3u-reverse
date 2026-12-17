@@ -188,7 +188,7 @@ std::uint32_t __fastcall CGameLaunchDialog_OnChatCell(CGameLaunchDialog* self, v
                         ->CompareChars(0, frame.line.len, TextOrEmpty(frame.typed), frame.typed.len)) != 0) {
                 // 0x48d7a0: the difference as keys.
                 const std::uint16_t* clearText = &g_setupWideText.get()[0];
-                const std::uint32_t clearLength = CallCdecl(S3RE_CALL(kWcslen, msvc6::Crt_wcslen), clearText);
+                const std::uint32_t clearLength = S3RE_CALL(kWcslen, msvc6::Crt_wcslen)(reinterpret_cast<const wchar_t*>(clearText));
                 if (static_cast<std::uint32_t>(static_cast<msvc6::WString*>(&frame.typed)
                                                    ->CompareChars(0, frame.typed.len, clearText, clearLength)) == 0) {
                     TypeKey(kKeyClear);

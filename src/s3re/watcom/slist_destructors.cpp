@@ -85,7 +85,7 @@ std::uint32_t DestroyValList(SListObject* self, std::uint32_t valueListVtable, s
     self->vtable = valueListVtable;
     if (self->last != 0) {
         // (the library's empty error hook 0x59f200: "not empty")
-        S3RE_CALL(kClearAndDestroy, WCIsvSListBase_ClearAndDestroy)(reinterpret_cast<IsvSList*>(self), nullptr);
+        reinterpret_cast<IsvSList*>(self)->ClearAndDestroy();
     }
     return DestroyIsvSList(self, isvVtable);
 }

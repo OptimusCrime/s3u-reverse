@@ -271,7 +271,7 @@ using Lock = framework::CLock;
 CLobbyManager* Manager(CLobbyDialog* self) { return self->shared->lobby_manager; }
 
 void TakeLock(CLobbyDialog* self, Lock& lock) {
-    S3RE_CALL(oi::kLockConstruct, Win32_CLock_Construct)(&lock, nullptr, reinterpret_cast<framework::CCriticalSection*>(CallThis(oi::kGetLock, Addr(self->shared))));
+    lock.Lock(self->shared->GetLock());
 }
 
 // dst = src (a Watcom vector's resize(0) and assign) unless the same object.

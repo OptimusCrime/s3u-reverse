@@ -12,6 +12,7 @@
 // is a leftover of 0x60b840's own frame (or of our frame for the texts
 // built by 0x53ba60); 0x51e440 doesn't keep it, so it doesn't matter.
 
+#include "game/ai/ai_layout.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/world.h"
 #include "game/ui/game_settings_layout.h"
@@ -175,7 +176,8 @@ void ShowPlayerText(Run& run, std::uint32_t id, std::uint32_t player, std::uint3
     void* setup = g_gameSettings->PlayerSetup(player);
     String name;
     using NameFn = String*(__fastcall*)(void*, void*, String*);
-    String* got = S3RE_CALL_AS(kPlayerName, game::LobbyClient_CGroup_GetText, NameFn)(setup, nullptr, &name);
+    String* got = reinterpret_cast<s3re::msvc6::String*>(
+        static_cast<lobby::Group*>(setup)->GetText(reinterpret_cast<std::uint32_t>(&name)));
     const char* nameText = got->CStr();
     char buffer[2048];
     Format(buffer, GfxText(id), nameText);
@@ -244,8 +246,8 @@ void HandOverToComputer(Run& run, std::uint32_t player, std::uint32_t upperBits,
         world = run.world();
         const std::uint32_t firstComputer = world->flag15394b0 == 0 ? 1 : 0;
         using CtorFn = std::uint32_t(__fastcall*)(void*, void*, CGameData*, MessageQueue*, std::uint32_t, std::uint32_t);
-        computer = S3RE_CALL_AS(kNewComputerPlayer, game::CComputerPlayer_Construct, CtorFn)(block, nullptr, world, run.thread->toNet, player,
-                                                                (upperBits & ~0xffu) | firstComputer);
+        computer = reinterpret_cast<std::uint32_t>(static_cast<ai::ComputerPlayer*>(block)->Construct(
+            world, reinterpret_cast<std::uint32_t>(run.thread->toNet), player, (upperBits & ~0xffu) | firstComputer));
     }
     run.thread->computer_players[player] = computer;
     GameDebugLog(texts::kNewComputer, player, g_gameTick.get());
@@ -334,7 +336,7 @@ void ReportDesync(Run& run, std::uint32_t kind) {
     default: start = world->buildings; end = world->buildings + world->building_high_water + 1; break;
     }
     using DumpFn = void(__fastcall*)(CGameData*, void*, const void*, const void*, std::uint32_t);
-    S3RE_CALL(kSyncDump, game::CGameData_DumpTableToFile)(world, nullptr, static_cast<const std::uint8_t*>(start), static_cast<const std::uint8_t*>(end), kind);
+    world->DumpTableToFile(static_cast<const std::uint8_t*>(start), static_cast<const std::uint8_t*>(end), kind);
 }
 
 }  // namespace

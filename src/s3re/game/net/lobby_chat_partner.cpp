@@ -101,10 +101,10 @@ s3re::game::lobby::Player* __fastcall LobbyClient_CLobbySession_GetPrivateChatPa
                                                                          s3re::game::lobby::Player* result, std::uint32_t id) {
     auto* const session = self;
     auto* const chats = &session->privateChats;
-    std::uint8_t local[kPlayerBytes];
+    lobby::Player local;
     volatile int stage = -1;
     volatile bool resultBuilt = false;
-    reinterpret_cast<lobby::Player*>(local)->Construct();
+    local.Construct();
     __try {
         stage = 1;
         std::uint32_t i = 0;
@@ -117,18 +117,18 @@ s3re::game::lobby::Player* __fastcall LobbyClient_CLobbySession_GetPrivateChatPa
             ++i;
         }
         if (i < chats->length) {
-            (reinterpret_cast<lobby::Player*>(local))
+            (&local)
                 ->Assign((PrivateChatAt(chats, i))->GetPartner());
         }
-        result->Copy(reinterpret_cast<const lobby::Player*>(local));
+        result->Copy(&local);
         resultBuilt = true;
         stage = 0;
-        reinterpret_cast<lobby::Player*>(local)->Destroy();
+        local.Destroy();
         stage = -1;
     } __finally {
         if (AbnormalTermination()) {
             if (stage == 1) {
-                reinterpret_cast<lobby::Player*>(local)->Destroy();
+                local.Destroy();
             }
             if (resultBuilt) {
                 result->Destroy();

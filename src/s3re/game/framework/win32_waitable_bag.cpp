@@ -112,7 +112,6 @@ namespace {
 constexpr std::uintptr_t kIterConstruct = 0x00463be0;   // WCPtrSListIter<CWin32Waitable>::WCPtrSListIter (verified)
 constexpr std::uintptr_t kIterDestroy = 0x00499620;     // WCIterExcept::~WCIterExcept (verified)
 constexpr std::uintptr_t kListFind = 0x00463db0;        // WCPtrSList<CWin32Waitable>::find (ours)
-constexpr std::uintptr_t kProcessMessage = 0x0060d740;  // Win32::CMessageQueue::ProcessMessage (verified)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory (verified)
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;   // Win32::ThrowWin32Error (verified)
 constexpr std::uintptr_t kTimeoutConstruct = 0x00615120;  // Win32::CTimeout::CTimeout (verified)
@@ -144,8 +143,9 @@ std::uintptr_t CurrentWaitable(PtrSListIter* iterator) {
 std::uint32_t* CollectHandles(CWaitableBag* bag, const char* file) {
     PtrSListIter iterator;
     using IterCtorFn = void*(__fastcall*)(PtrSListIter* self, void* edx, PtrSList* list);
-    S3RE_CALL_AS(kIterConstruct, watcom::ListIterConstructor_463be0, IterCtorFn)(
-        &iterator, nullptr, bag != nullptr ? &bag->waitables : nullptr);
+    S3RE_CALL(kIterConstruct, watcom::ListIterConstructor_463be0)(
+        reinterpret_cast<s3re::watcom::SkipListIterBase*>(&iterator), nullptr,
+        reinterpret_cast<std::uint32_t>(bag != nullptr ? &bag->waitables : nullptr));
     iterator.vtable = vtables::kWaitablePtrSListIter;
     std::uint32_t* handles = nullptr;
     __try {
@@ -260,8 +260,8 @@ std::uint32_t __fastcall Win32_CWin32WaitableBag_WaitForDispatchingMessages(void
                 GameDebugLog(texts::kMsgWaitForMessageDetected);
                 std::int32_t code = 0;
                 using ProcessFn = std::uint32_t(__fastcall*)(std::uint32_t queue, void* edx, std::int32_t* code);
-                if (S3RE_CALL_AS(kProcessMessage, Win32_CMessageQueue_ProcessMessage, ProcessFn)(
-                        queue, nullptr, &code) == kProcessMessageQuit) {
+                if (reinterpret_cast<framework::CMessageQueue*>(queue)->ProcessMessage(
+                        reinterpret_cast<std::uint32_t*>(&code)) == kProcessMessageQuit) {
                     quit = true;
                     exitCode = code;
                 }

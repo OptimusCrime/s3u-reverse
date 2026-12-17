@@ -79,8 +79,7 @@ void AskLogOn(CLogonDialog* self) {
     form.answer = &answer;
     ui::message::ShowTextMessage(self->graphics, self->draw_thread, kTextAskLogOn, kAnyRace, 0, form);
     if (answer == kAnswerYes) {
-        CallThis(S3RE_CALL(kLogOn, CLogonDialog_LogOn), reinterpret_cast<std::uintptr_t>(self),
-                 self->log_on_button.Element());
+        self->LogOn(reinterpret_cast<std::uint32_t>(self->log_on_button.Element()));
     }
 }
 
@@ -109,7 +108,7 @@ void StoreName(CLogonDialog* self) {
 void LogOnNow(CLogonDialog* self) {
     if (self->shared->online == 0) {
         ui::CScreenElement* const element = self != nullptr ? self->Element() : nullptr;
-        CallThis(S3RE_CALL(kLogOn, CLogonDialog_LogOn), reinterpret_cast<std::uintptr_t>(self), element);
+        self->LogOn(reinterpret_cast<std::uint32_t>(element));
         return;
     }
     framework::CLock lock{};  // a Win32::CLock

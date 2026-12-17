@@ -59,13 +59,13 @@ struct SessionFields {
     String b;                 // +0x18
     std::uint8_t unk28[4];
     std::uint32_t d;          // +0x2c
-    std::uint8_t record[0x24];  // +0x30 (LobbyRecord_Assign's part)
+    lobby::SocketAddress record;  // +0x30 (LobbyRecord_Assign's part)
     std::uint32_t recordTail1[4];  // +0x54
     std::uint32_t recordTail2[5];  // +0x64
     std::uint8_t unk78[4];
     std::uint32_t e;          // +0x7c
     std::uint8_t unk80[0xf0 - 0x80];
-    std::uint8_t block[0x10];  // +0xf0 Lobby::CMemoryBlock
+    framework::CMemoryBlock block;  // +0xf0 Lobby::CMemoryBlock
 };
 #pragma pack(pop)
 static_assert(offsetof(SessionFields, b) == 0x18);
@@ -126,15 +126,15 @@ void __fastcall Lobby_SetSessionFields(void* selfPtr, void* /*edx*/, std::uint32
         self->e = e;
     }
     if ((flags & kFlagRecord) != 0) {
-        reinterpret_cast<lobby::SocketAddress*>(self->record)->Assign(reinterpret_cast<const lobby::SocketAddress*>(record));
+        self->record.Assign(reinterpret_cast<const lobby::SocketAddress*>(record));
         const auto* source = static_cast<const std::uint8_t*>(record);
         std::memcpy(self->recordTail1, source + 0x24, sizeof(self->recordTail1));
         std::memcpy(self->recordTail2, source + 0x34, sizeof(self->recordTail2));
     }
     if ((flags & kFlagBytes) != 0) {
         S3RE_CALL(kFreeBlock, Lobby_FreeBlock_601250)(
-            reinterpret_cast<s3re::game::framework::CMemoryBlock*>(self->block), nullptr);
-        (reinterpret_cast<framework::CMemoryBlock*>(self->block))
+            &self->block, nullptr);
+        (&self->block)
             ->AppendBytes(bytes, count);
     }
 }

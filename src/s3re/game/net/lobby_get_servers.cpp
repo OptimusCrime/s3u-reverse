@@ -100,7 +100,7 @@ void ReadText(Cleanups& c, String* target, std::uint32_t address, const std::uin
         return;
     }
     String temp{};
-    Call(S3RE_CALL(kStringFromText, msvc6::String_FromText), &temp, address, Address(allocator));
+    temp.FromText(reinterpret_cast<const char*>(address), allocator);
     c.Push(kStringTidyFree, &temp);
     target->AssignSubstr(&temp, 0, Npos());
     c.Pop();

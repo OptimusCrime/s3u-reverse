@@ -216,7 +216,7 @@ bool SoundOn(const CDrawer* drawer) {
 // stack are the arguments of the following Play(volume, pan, flags).
 void PlayEffect(const CDrawer* drawer, std::uint32_t id, std::int32_t volume, std::int32_t pan) {
     framework::CSoundEffect* const effect =
-        S3RE_CALL(kSoundGetEffect, CSoundData_GetEffect)(drawer->sound, nullptr, id, kAnyVariant);
+        drawer->sound->GetEffect(id, kAnyVariant);
     (effect)->Play(volume, pan, 0);
 }
 

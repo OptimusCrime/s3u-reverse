@@ -173,7 +173,7 @@ void SendOpenMessage(Cleanups& c, std::uint8_t* frame, LobbySession* session, st
                                     reinterpret_cast<lobby::Group*>(group)->GetId(), 0, Address(third),
                                     Address(second), Address(first), a3, kMessageNoTarget, infoAddress);
     c.Push(kMessageUnwind, message);
-    Call(S3RE_CALL(kSendMessage, Lobby_CLobbyProtocol_SendMessage), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->connection)), peer, made, 0);
+    session->connection->SendMessage(peer, reinterpret_cast<void*>(made), 0);
     c.Pop();
     reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
     c.Pop();

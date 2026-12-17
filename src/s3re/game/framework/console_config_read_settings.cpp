@@ -372,8 +372,8 @@ void ReadIndexServerValues(framework::CRegistryKey* key, watcom::VectorBase* ser
             const auto* got =
                 key->GetValueInfo(&info, static_cast<std::uint32_t>(i));
             infoLive = true;
-            CallThis(S3RE_CALL(kVectorInsertAt, watcom::StringVector_InsertAt), servers, servers->length,
-                     Word(&got->name));
+            S3RE_CALL(kVectorInsertAt, watcom::StringVector_InsertAt)(
+                servers, nullptr, static_cast<std::int32_t>(servers->length), &got->name);
         } __finally {
             if (AbnormalTermination() && infoLive) {
                 S3RE_CALL(kValueInfoDestroy, Win32_CRegistryValueInfo_Destroy)(&info, nullptr);
@@ -385,13 +385,13 @@ void ReadIndexServerValues(framework::CRegistryKey* key, watcom::VectorBase* ser
 
 void ReadIndexServers(GameConfig* self, framework::CRegistryKey* key) {
     watcom::VectorBase* servers = IndexServers(self);
-    CallThis(S3RE_CALL(kVectorResize, watcom::StringVector_Resize), servers, 0u);
+    S3RE_CALL(kVectorResize, watcom::StringVector_Resize)(servers, nullptr, 0u);
     servers->length = 0;
     void* caught = nullptr;
     __try {
         ReadIndexServerValues(key, servers);
     } __except (CatchCHResult(GetExceptionInformation()->ExceptionRecord, &caught)) {
-        CallThis(S3RE_CALL(kVectorResize, watcom::StringVector_Resize), servers, 0u);
+        S3RE_CALL(kVectorResize, watcom::StringVector_Resize)(servers, nullptr, 0u);
         servers->length = 0;
         msvc6::DeleteCaughtException(caught);
     }
@@ -423,8 +423,8 @@ void ReadAll(GameConfig* self, framework::CRegistryKey* key) {
     key->Close();
     watcom::VectorBase* servers = IndexServers(self);
     if (servers->length == 0) {
-        CallThis(S3RE_CALL(kVectorInsertAt, watcom::StringVector_InsertAt), servers, servers->length,
-                 Word(&g_defaultIndexServer.get()));
+        S3RE_CALL(kVectorInsertAt, watcom::StringVector_InsertAt)(
+            servers, nullptr, static_cast<std::int32_t>(servers->length), &g_defaultIndexServer.get());
     }
 }
 

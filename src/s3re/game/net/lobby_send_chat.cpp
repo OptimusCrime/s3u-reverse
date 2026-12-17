@@ -160,7 +160,7 @@ void ShortenSpaceRuns(Cleanups& c, std::uint8_t* frame, String* copy) {
 void SendToGroup(Cleanups& c, std::uint8_t* frame, LobbySession* session, std::uint32_t group, String* copy) {
     lobby::Group* const local = reinterpret_cast<lobby::Group*>(frame + kGroupAt);
     std::uint8_t* const message = frame + kObjectAt;
-    Call(S3RE_CALL(kGroupsFind, watcom::LobbyGroupVector_Find), GroupsOf(session), group, Address(local));
+    S3RE_CALL(kGroupsFind, watcom::LobbyGroupVector_Find)(GroupsOf(session), nullptr, reinterpret_cast<const lobby::Group*>(group), local);
     auto* players =
         local->GetPlayers();
     for (std::uint32_t i = 0; i < players->length;
@@ -169,21 +169,24 @@ void SendToGroup(Cleanups& c, std::uint8_t* frame, LobbySession* session, std::u
         const std::uint32_t player =
             players->data +
             S3RE_CALL(kPlayersIndexCheck, watcom::LobbyPlayerVector_FixIndex)(players, nullptr, i) * kPlayerBytes;
-        if (static_cast<std::uint8_t>(Call(S3RE_CALL(kSamePlayer, Lobby_EqualField4), player,
-                                           reinterpret_cast<std::uintptr_t>(session->ownPlayer))) != 0) {
+        if (static_cast<std::uint8_t>(S3RE_CALL(kSamePlayer, Lobby_EqualField4)(
+                reinterpret_cast<const void*>(player), nullptr,
+                reinterpret_cast<const framework::LobbyIdObject*>(session->ownPlayer))) != 0) {
             continue;
         }
         const std::uint32_t from = session->ownPlayer->GetId();
-        const std::uint32_t made = Call(S3RE_CALL(kChatMessageConstruct, Lobby_CLMChatMessage2_Construct), message,
-                                        local->GetId(), from, Address(copy), 0);
+        const std::uint32_t made =
+            reinterpret_cast<std::uint32_t>(S3RE_CALL(kChatMessageConstruct, Lobby_CLMChatMessage2_Construct)(
+                reinterpret_cast<framework::CLMGeneric*>(message), nullptr, local->GetId(),
+                static_cast<std::uint32_t>(from), copy, 0));
         c.Push(kMessageUnwind, message);
         players = local->GetPlayers();
         auto* to = reinterpret_cast<lobby::Player*>(
             players->data +
             S3RE_CALL(kPlayersIndexCheck, watcom::LobbyPlayerVector_FixIndex)(players, nullptr, i) * kPlayerBytes);
         const std::uint32_t address = to->GetAddress();
-        Call(S3RE_CALL(kSendMessage, Lobby_CLobbyProtocol_SendMessage), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->connection)), address, made,
-             kSendDirect);
+        session->connection->SendMessage(static_cast<std::uint32_t>(address), reinterpret_cast<void*>(made),
+                                         kSendDirect);
         c.Pop();
         reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
     }
@@ -220,8 +223,7 @@ void __fastcall SendChatMessageBody(std::uint32_t self, std::uint8_t* frame, con
     Guarded(c, [&] {
         lock->Lock(session->lock);
         c.Push(kLockDestroy, lock);
-        Call(S3RE_CALL(kStringSubstr, msvc6::String_FromSubstr), copy, args[1], 0, Npos(),
-             Address(frame + kCopyAllocatorAt));
+        copy->FromSubstr(reinterpret_cast<const s3re::msvc6::String*>(args[1]), 0, Npos(), frame + kCopyAllocatorAt);
         c.Push(kStringDestroy, copy);
         if (static_cast<std::uint8_t>(
                 session->IsConnectionLost()) != 0) {

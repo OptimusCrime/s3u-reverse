@@ -107,8 +107,6 @@ constexpr std::uintptr_t kGetLock = 0x004672d0;            // CMenuSharedData::G
 constexpr std::uintptr_t kLockConstruct = 0x0060da00;      // Win32::CLock::CLock
 constexpr std::uintptr_t kLockDestroy = 0x0060da20;        // Win32::CLock::~CLock
 S3RE_CODE_CONSTANT std::uintptr_t kPromptForCD = S3RE_CODE(0x00497040, MenuDrawThread_PromptForCD);        // Menus::CDrawThread::PromptForCD(result, kind, b)
-constexpr std::uintptr_t kStringSubstr = 0x004078a0;       // std::string::string(x, pos, n, allocator)
-constexpr std::uintptr_t kStringAssign = 0x00401d60;       // std::string::assign(x, pos, n)
 S3RE_CODE_CONSTANT std::uintptr_t kLoadSaveGame = S3RE_CODE(0x00432b00, GameSettings_LoadSaveGame);       // GameSettings::LoadSaveGame(path, b)
 constexpr std::uintptr_t kNewGame = 0x00431ab0;            // GameSettings::NewGame (13 arguments)
 constexpr std::uintptr_t kIsSavegame = 0x004373c0;         // GameSettings::IsSavegame
@@ -214,10 +212,10 @@ void AssignTextThroughCopies(String* target, String* made, String* copy, const c
     std::memset(copy, 0, sizeof(String));
     const std::uint32_t first = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(made->FromText(text, &allocator)));
     state = madeState;
-    const std::uint32_t second =
-        CallThis(S3RE_CALL(kStringSubstr, msvc6::String_FromSubstr), copy, first, 0u, kWholeString, &allocator);
+    const std::uint32_t second = reinterpret_cast<std::uint32_t>(
+        copy->FromSubstr(reinterpret_cast<const s3re::msvc6::String*>(first), 0u, kWholeString, &allocator));
     state = copyState;
-    CallThis(S3RE_CALL(kStringAssign, msvc6::String_AssignSubstr), target, second, 0u, msvc6::detail::Npos());
+    target->AssignSubstr(reinterpret_cast<const s3re::msvc6::String*>(second), 0u, msvc6::detail::Npos());
     copy->Tidy(1u);
     made->Tidy(1u);
 }
@@ -284,8 +282,8 @@ void CreateSession(CGameSetupDialog* dialog, OkFrame& frame, volatile int& state
         state = 16;
         AssignTextThroughCopies(&frame.s5c, &frame.s2c, &frame.s1c, texts::kEmpty.c_str(), state, 17, 18);
         state = 19;
-        CallThis(S3RE_CALL(kRequestCreateSessionTcp, CMenuSharedData_RequestCreateSessionTCP), reinterpret_cast<std::uintptr_t>(shared),
-                 &dialog->game_name, &frame.s5c);
+        shared->RequestCreateSessionTCP(reinterpret_cast<std::uint32_t>(&dialog->game_name),
+                                        reinterpret_cast<std::uint32_t>(&frame.s5c));
         DestroyString(&frame.s5c, state, 20, 0);
     } else {
         std::memset(&frame.s5c, 0, sizeof(String));

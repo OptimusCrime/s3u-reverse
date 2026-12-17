@@ -37,7 +37,6 @@ constexpr std::uint32_t kTicks = 0x40006;  // raw-ok: animation (group 4), image
 constexpr std::uint32_t kEmptySlot = 0xff;   // an input slot's value: an empty place
 constexpr std::uint32_t kLockedSlot = 0xfe;  // probably a locked place
 constexpr std::int32_t kGridSize = 6;
-constexpr std::uintptr_t kStringFromChars = 0x00401a10;  // string(const char*, n)
 constexpr std::uintptr_t kDrawText = 0x004a8090;         // Dirk::CTextSurface::DrawText(result, font, rect, flags, text)
 constexpr std::uint32_t kAllChars = 0xffffffff;
 constexpr std::uint32_t kCentered = 9;
@@ -365,8 +364,9 @@ void PanelDrawer::DrawTradePage() {
             Rect result{};
             if (count == kTradeArrow) {
                 msvc6::String arrow{};
-                ThisCall(CallAddress(S3RE_CALL(kStringFromChars, msvc6::String_FromChars)), U(&arrow), U(texts::kArrow.c_str()), kAllChars);
-                ThisCall(CallAddress(S3RE_CALL(kDrawText, game::CTextSurface_DrawText)), U(self_->text_surface), U(&result), 1, U(&rect), kCentered, U(&arrow));
+                arrow.FromChars(texts::kArrow.c_str(), kAllChars);
+                S3RE_CALL(kDrawText, game::CTextSurface_DrawText)(self_->text_surface, nullptr, &result, 1, &rect,
+                                                                  kCentered, &arrow);
                 arrow.Destroy();
             } else {
                 DrawTextFormat(rect, texts::kFormatUnsigned, static_cast<std::uint32_t>(count));

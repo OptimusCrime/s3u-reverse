@@ -255,7 +255,7 @@ void SetGameFolder() {
     path[0] = 0;  // the original's buffer is uninitialized (only read if the call fails)
     g_importGetModuleFileNameA.get()(nullptr, path, kPathBytes);
     const std::uint32_t lastBackslash =
-        CallCdecl(S3RE_CALL(kMbsrchr, msvc6::HostCrt_Mbsrchr), path, static_cast<std::uint32_t>('\\'));
+        reinterpret_cast<std::uint32_t>(S3RE_CALL(kMbsrchr, msvc6::HostCrt_Mbsrchr)(reinterpret_cast<const std::uint8_t*>(path), '\\'));
     String program;
     MakeEmpty(&program);
     framework::UndoOnUnwind([&] { AssignUnwinding(&program, path); },  // state 1
@@ -301,8 +301,8 @@ void ParseCommandLines(ConsoleThreadStart* thread) {
 void BuildTestRunText() {
     std::uint32_t now = 0;
     S3RE_CALL(kTime, msvc6::HostCrt_Time)(reinterpret_cast<std::int32_t*>(&now));
-    const std::uint32_t calendar = CallCdecl(kLocaltime, &now);
-    const auto* text = reinterpret_cast<const char*>(static_cast<std::uintptr_t>(CallCdecl(kAsctime, calendar)));
+    const std::uint32_t calendar = reinterpret_cast<std::uint32_t>(S3RE_CALL(kLocaltime, msvc6::HostCrt_Localtime)(reinterpret_cast<const std::int32_t*>(&now)));
+    const auto* text = S3RE_CALL(kAsctime, msvc6::HostCrt_Asctime)(reinterpret_cast<const s3re::msvc6::Msvc6Tm*>(calendar));
     String date;
     MakeEmpty(&date);
     if (text != nullptr) {

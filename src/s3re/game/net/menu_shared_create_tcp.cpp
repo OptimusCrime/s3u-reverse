@@ -130,13 +130,13 @@ std::uint32_t RequestCreateSessionTcp(MenuSharedData* self, const msvc6::String*
     copy.Tidy(1);
     DestroyInline(chars);
     // 0x467d9d: the shortcut made current.
-    alignas(4) std::uint8_t shortcut[kShortcutBytes] = {};
+    alignas(4) framework::CConnectionShortcut shortcut{};
     const framework::CConnectionShortcut* const made =
         S3RE_CALL(kTcpShortcutConstruct, DirectX_CTCPConnectionShortcut_Construct)(
-            reinterpret_cast<framework::CConnectionShortcut*>(shortcut), nullptr, name);
+            &shortcut, nullptr, name);
     reinterpret_cast<framework::CConnectionShortcut*>(reinterpret_cast<std::uintptr_t>(self) + kCurrentShortcut)
         ->Assign(made);
-    reinterpret_cast<framework::CConnectionShortcut*>(shortcut)->Destroy();
+    shortcut.Destroy();
     (self)->RequestCreateSession(gameName, playerName);
     return (self)->Unlock();
 }

@@ -140,13 +140,13 @@ void TrimSpaces(Cleanups& c, std::uint8_t* frame, String* copy) {
     String* const part = FrameAt<String>(frame, kPartAt);
     const std::uint32_t allocator = Address(frame + kPartAllocatorAt);
     while (CharAt(copy, 0) == kSpace) {
-        Call(S3RE_CALL(kStringSubstr, msvc6::String_FromSubstr), part, Address(copy), 1, kAllChars, allocator);
+        part->FromSubstr(copy, 1, kAllChars, reinterpret_cast<const std::uint8_t*>(allocator));
         c.Push(kStringDestroy, part);
         copy->AssignSubstr(part, 0, Npos());
         EraseAndFree(c, part);
     }
     while (CharAt(copy, copy->len - 1) == kSpace) {
-        Call(S3RE_CALL(kStringSubstr, msvc6::String_FromSubstr), part, Address(copy), 0, copy->len - 1, allocator);
+        part->FromSubstr(copy, 0, copy->len - 1, reinterpret_cast<const std::uint8_t*>(allocator));
         c.Push(kStringDestroy, part);
         copy->AssignSubstr(part, 0, Npos());
         EraseAndFree(c, part);
@@ -184,10 +184,10 @@ bool NameMatches(Cleanups& c, std::uint8_t* frame, LobbySession* session, String
     c.Push(kStringDestroy, name);
     String* const upperName = FrameAt<String>(frame, kPartAt);
     const std::uint32_t upperNameMade =
-        Call(S3RE_CALL(kToUpperCopy, game::ui::Lobby_ToUpperCopy), nameMade, Address(upperName));
+        reinterpret_cast<std::uint32_t>(S3RE_CALL(kToUpperCopy, game::ui::Lobby_ToUpperCopy)(reinterpret_cast<const s3re::msvc6::String*>(nameMade), nullptr, upperName));
     c.Push(kStringDestroy, upperName);
     const bool same =
-        Call(S3RE_CALL(kCompareString, msvc6::String_CompareString), upperNameMade, reinterpret_cast<std::uintptr_t>(upperCopyMade)) == 0;
+        static_cast<std::uint32_t>(S3RE_CALL(kCompareString, msvc6::String_CompareString)(reinterpret_cast<const s3re::msvc6::String*>(upperNameMade), nullptr, upperCopyMade)) == 0;
     EraseAndFree(c, upperName);
     EraseAndFree(c, name);
     EraseAndFree(c, upperCopy);
@@ -210,8 +210,8 @@ void AddLine(Cleanups& c, std::uint8_t* frame, LobbySession* session, std::uint3
     }
     lobby::ChatMessage* const chat = reinterpret_cast<lobby::ChatMessage*>(frame + chatAt);
     const std::uint32_t own = session->ownPlayer->GetId();
-    lobby::ChatMessage* const chatMade = reinterpret_cast<lobby::ChatMessage*>(Call(S3RE_CALL(kChatConstruct, LobbyClient_CChatMessage_ConstructFull), chat,
-                                        reinterpret_cast<lobby::Group*>(group)->GetId(), own, reinterpret_cast<std::uintptr_t>(made), 0));
+    lobby::ChatMessage* const chatMade =
+        chat->ConstructFull(reinterpret_cast<lobby::Group*>(group)->GetId(), static_cast<std::uint32_t>(own), made, 0);
     c.Push(kChatDestroy, chat);
     session->AddChatMessage(chatMade);
     c.Pop();

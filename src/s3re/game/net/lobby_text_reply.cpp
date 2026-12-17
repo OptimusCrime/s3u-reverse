@@ -608,7 +608,7 @@ struct FindFrame {
     msvc6::String secondA;  // +0x4c / +0x3c: the second string's
     msvc6::String secondB;
     std::uint8_t entry[0x48];   // Lobby::CGroupEntry
-    std::uint8_t group[0x11c];  // LobbyClient::CGroup
+    lobby::Group group;  // LobbyClient::CGroup
 };
 
 // The EH map's stages of the find block (0x6866e0 states 10..21).
@@ -641,7 +641,7 @@ void UnwindFind(int stage, FindFrame* frame) {
         frame->first.TidyFree();
         return;
     case kGroupBuilt:
-        reinterpret_cast<lobby::Group*>(frame->group)->Destroy();
+        frame->group.Destroy();
         [[fallthrough]];
     case kEntryBuilt:
         S3RE_CALL(kEntryDestroy, DestroyStringMember14_450ae0)(frame->entry, nullptr);
@@ -691,8 +691,7 @@ void FindGroupSteps(FindFrame* frame, LobbySession* session, s3re::game::framewo
         Address(S3RE_CALL(kEntryConstruct, Lobby_CGroupEntry_Construct)(frame->entry, nullptr));
     *stage = kEntryBuilt;
     const std::uint32_t id = Call(readId, Address(message));
-    reinterpret_cast<lobby::Group*>(frame->group)
-        ->ConstructFull(id, 0, Address(&frame->second), Address(&frame->first), 0, entry, 0, 0);
+    frame->group.ConstructFull(id, 0, Address(&frame->second), Address(&frame->first), 0, entry, 0, 0);
     *stage = kGroupBuilt;
     watcom::VectorBase* groups = &session->groups;
     if (parent >= 0) {  // vf36 / vf37: among the visible groups of the parent group
@@ -703,12 +702,12 @@ void FindGroupSteps(FindFrame* frame, LobbySession* session, s3re::game::framewo
     std::uint32_t found = 0;
     *index = kNotFound;
     if (groups->length > 0) {
-        if (Find(groups, Address(frame->group), kFindGroupMode, &found) != 0) {
+        if (Find(groups, Address(&frame->group), kFindGroupMode, &found) != 0) {
             *index = found;
         }
     }
     *stage = kEntryBuilt;
-    reinterpret_cast<lobby::Group*>(frame->group)->Destroy();
+    frame->group.Destroy();
     *stage = kSecondDone;
     reinterpret_cast<msvc6::String*>(frame->entry + kEntryHostOffset)->Destroy();
     *stage = kErasingSecond;
@@ -1176,7 +1175,7 @@ struct RemoveFrame {
     msvc6::String first;   // +0x4c
     msvc6::String second;  // +0x3c
     std::uint8_t entry[0x48];
-    std::uint8_t group[0x11c];
+    lobby::Group group;
 };
 
 enum RemoveStage : int { kRemoveNone = -1, kRemoveFirst = 28, kRemoveSecond = 29, kRemoveEntry = 30, kRemoveGroup = 31 };
@@ -1193,15 +1192,14 @@ void RemoveFromParentSteps(RemoveFrame* frame, watcom::VectorBase* groups, std::
     *stage = kRemoveEntry;
     const std::uint32_t id =
         S3RE_CALL(kRemoveChildId, Lobby_CLMRemoveGroupFromGroup_GetDword8)(message, nullptr);
-    reinterpret_cast<lobby::Group*>(frame->group)
-        ->ConstructFull(id, 0, Address(&frame->second), Address(&frame->first), 0, entry, 0, 0);
+    frame->group.ConstructFull(id, 0, Address(&frame->second), Address(&frame->first), 0, entry, 0, 0);
     *stage = kRemoveGroup;
     const std::uint32_t at = S3RE_CALL(kGroupIndexCheck, watcom::LobbyGroupVector_FixIndex)(
         groups, nullptr, index);
     S3RE_CALL(kGroupRemoveVisible, Lobby_HideGroup)(AsPointer(groups->data + at * kGroupBytes), nullptr,
-                                                    frame->group);
+                                                    &frame->group);
     *stage = kRemoveEntry;
-    reinterpret_cast<lobby::Group*>(frame->group)->Destroy();
+    frame->group.Destroy();
     *stage = kRemoveSecond;
     reinterpret_cast<msvc6::String*>(frame->entry + kEntryHostOffset)->Destroy();
     *stage = kRemoveFirst;
@@ -1219,7 +1217,7 @@ void RemoveFromParent(watcom::VectorBase* groups, std::uint32_t index, s3re::gam
         if (AbnormalTermination()) {
             switch (stage) {
             case kRemoveGroup:
-                reinterpret_cast<lobby::Group*>(frame.group)->Destroy();
+                frame.group.Destroy();
                 [[fallthrough]];
             case kRemoveEntry:
                 S3RE_CALL(kEntryDestroy, DestroyStringMember14_450ae0)(frame.entry, nullptr);
@@ -1520,7 +1518,7 @@ std::uint32_t TextsLength(s3re::game::framework::CLMGeneric* message) {
 
 void HandOutChat(LobbySession* session, s3re::game::framework::CLMGeneric* message, std::uint32_t i) {
     watcom::VectorBase texts;
-    std::uint8_t chat[0x20];
+    lobby::ChatMessage chat;
     volatile int stage = -1;
     __try {
         const std::uint32_t list =
@@ -1531,17 +1529,17 @@ void HandOutChat(LobbySession* session, s3re::game::framework::CLMGeneric* messa
             reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(list)), nullptr, i);
         const std::uint32_t text = v->data + at * kStringBytes;
         const std::uint32_t id = message->FirstDword();
-        lobby::ChatMessage* const made = reinterpret_cast<lobby::ChatMessage*>(chat)->ConstructFull(
+        lobby::ChatMessage* const made = chat.ConstructFull(
             id, 0, reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(text)), 0);
         stage = 11;
         session->AddChatMessage(made);
         stage = 10;
-        reinterpret_cast<lobby::ChatMessage*>(chat)->Destroy();
+        chat.Destroy();
         stage = -1;
     } __finally {
         if (AbnormalTermination()) {
             if (stage == 11) {
-                reinterpret_cast<lobby::ChatMessage*>(chat)->Destroy();
+                chat.Destroy();
             }
             if (stage >= 10) {
                 S3RE_CALL(kStringVectorDestroy, watcom::StringVectorDestructor_409d50)(

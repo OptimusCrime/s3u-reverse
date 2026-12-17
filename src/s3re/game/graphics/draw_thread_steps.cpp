@@ -148,7 +148,9 @@ void* ConstructDrawer(void* block, CDrawThread* thread) {
     bool constructed = false;
     void* drawer = nullptr;
     __try {
-        drawer = S3RE_CALL(kDrawerConstruct, CDrawer_Construct)(static_cast<CDrawer*>(block), nullptr, thread, reinterpret_cast<const framework::CDirectDraw*>(thread->drawer_arg), static_cast<std::uint32_t>(lobby));
+        drawer = static_cast<CDrawer*>(block)->Construct(
+            thread, reinterpret_cast<const framework::CDirectDraw*>(thread->drawer_arg),
+            static_cast<std::uint32_t>(lobby));
         constructed = true;
     } __finally {
         if (!constructed) {
@@ -252,7 +254,8 @@ std::uint32_t __fastcall CDrawThread_Draw(gfx::CDrawThread* self, void* /*edx*/,
     }
     self->FetchDrawData();
     if (self->draw_data != nullptr) {
-        return S3RE_CALL(kDrawFrame, CDrawer_DrawFrame)(reinterpret_cast<CDrawer*>(self->drawer), nullptr, static_cast<DrawDataView*>(self->draw_data), fullRedraw);
+        return reinterpret_cast<CDrawer*>(self->drawer)
+            ->DrawFrame(static_cast<DrawDataView*>(self->draw_data), fullRedraw);
     }
     LogNoDrawData();
     return 0;

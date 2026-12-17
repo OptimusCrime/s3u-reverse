@@ -184,8 +184,7 @@ bool StartsWithWhisper(CLobbyDialog* self, const std::uint8_t* allocator) {
             String upper;
             S3RE_CALL(kToUpperCopy, game::ui::Lobby_ToUpperCopy)(&head, nullptr, &upper);
             LiveThenInline(&upper, [&] {
-                equal = CallThis(S3RE_CALL(kCompareChars, msvc6::String_CompareText), &upper,
-                                 texts::kWhisperCommandSpace.address()) == 0;
+                equal = static_cast<std::uint32_t>(S3RE_CALL(kCompareChars, msvc6::String_CompareText)(&upper, nullptr, reinterpret_cast<const char*>(texts::kWhisperCommandSpace.address()))) == 0;
             });
         });
     });

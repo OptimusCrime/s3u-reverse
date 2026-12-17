@@ -150,10 +150,9 @@ void RequestServerList(Cleanups& c, LobbySession* session, std::uint8_t* frame) 
     session->protocolPending = 1;
     session->answerReceived = 0;
     framework::CLMGeneric* const request = reinterpret_cast<game::framework::CLMGeneric*>(frame + kRequestAt);
-    const std::uint32_t made = Call(S3RE_CALL(kRequestConstruct, Lobby_CLMGetLobbyServerList_Construct), request);
+    const std::uint32_t made = reinterpret_cast<std::uint32_t>(S3RE_CALL(kRequestConstruct, Lobby_CLMGetLobbyServerList_Construct)(request, nullptr));
     c.Push(kMessageUnwind, request);
-    Call(S3RE_CALL(kSendMessage, Lobby_CLobbyProtocol_SendMessage), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->connection)), session->connectionArg,
-         made, 0);
+    session->connection->SendMessage(session->connectionArg, reinterpret_cast<void*>(made), 0);
     c.Pop();
     request->Destroy();
 }
@@ -172,8 +171,7 @@ void ThrowNoServer(Cleanups& c, std::uint8_t* frame, std::uint32_t result, volat
         c.Pop();
         flags = flags | kTextBuilt;
         c.PushIf(kStringDestroy, Address(text), &flags, kTextBuilt);
-        error = Call(S3RE_CALL(kErrorConstruct, LobbyClient_CLobbyClientError_Construct), block, Address(text),
-                     kErrorCode, kErrorFlag);
+        error = S3RE_CALL(kErrorConstruct, LobbyClient_CLobbyClientError_Construct)(static_cast<lobby::CLobbyClientError*>(block), nullptr, reinterpret_cast<std::uint32_t>(text), kErrorCode, kErrorFlag);
     }
     c.PopTo(base);
     c.PushIf(kStringDestroy, Address(text), &flags, kTextBuilt);
@@ -223,7 +221,7 @@ void ReturnList(Cleanups& c, std::uint32_t result, VectorBase* list, std::uintpt
     Call(construct, result, 0, 0);
     c.Push(kListBaseDestroy, reinterpret_cast<game::framework::CCriticalSection*>(result));
     static_cast<VectorBase*>(Pointer(result))->vtable = kSortedVtable;
-    Call(S3RE_CALL(kListAssign, watcom::VectorAssign_5e00a0), result, Address(list));
+    S3RE_CALL(kListAssign, watcom::VectorAssign_5e00a0)(reinterpret_cast<s3re::watcom::VectorBase*>(result), nullptr, reinterpret_cast<std::uint32_t>(list));
     flags = flags | kResultBuilt;
     c.PopTo(resultDepth);
     list->vtable = baseVtable;

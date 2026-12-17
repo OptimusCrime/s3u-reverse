@@ -444,9 +444,8 @@ void __fastcall CConsoleThread_EnterMenus(ConsoleThreadFields* self, void*, std:
     }
     self->menu_shared = reinterpret_cast<MenuSharedData*>(
         static_cast<std::uintptr_t>(NewConstructed(kMenuSharedBytes, [&](std::uintptr_t block) {
-            return S3RE_CALL_AS(kMenuSharedConstruct, CMenuSharedData_Construct, MemberFn2)(
-                block, nullptr, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->lobby)),
-                reinterpret_cast<std::uintptr_t>(self->lobby_manager));
+            return reinterpret_cast<std::uint32_t>(reinterpret_cast<MenuSharedData*>(block)->Construct(
+                reinterpret_cast<std::uint32_t>(self->lobby), self->lobby_manager));
         })));
     if (self->menu_shared == nullptr) {
         ThrowOutOfMemory(texts::kLpMenuSharedData, kMenuSharedLine);
@@ -536,7 +535,7 @@ void __fastcall CConsoleThread_EnterGame(ConsoleThreadFields* self, void*) {
     ++self->step_key_b8;
     std::uintptr_t fromQueueBlock = 0;
     auto makeQueue = [](std::uintptr_t block) {
-        return S3RE_CALL_AS(kEventQueueConstruct, CEventQueue_Construct, MemberFn1)(block, nullptr, kQueueSize);
+        return reinterpret_cast<std::uint32_t>(S3RE_CALL(kEventQueueConstruct, CEventQueue_Construct)(reinterpret_cast<MessageQueue*>(block), nullptr, kQueueSize));
     };
     self->object4c = reinterpret_cast<MessageQueue*>(NewObject(kQueueBytes, makeQueue));
     fromQueueBlock = NewBlock(kQueueBytes);
@@ -553,7 +552,7 @@ void __fastcall CConsoleThread_EnterGame(ConsoleThreadFields* self, void*) {
         g_gameSettings.get().LocalPlayerId() & 0xff;
     framework::CWaitable*& graphicsLock = g_graphicsDataLock.get();
     graphicsLock = reinterpret_cast<framework::CWaitable*>(static_cast<std::uintptr_t>(NewObject(kSemaphoreBytes, [](std::uintptr_t b) {
-        return S3RE_CALL_AS(kSemaphoreConstruct, Win32_CSemaphore_Construct, MemberFn0)(b, nullptr);
+        return reinterpret_cast<std::uint32_t>(S3RE_CALL(kSemaphoreConstruct, Win32_CSemaphore_Construct)(reinterpret_cast<framework::CWaitable*>(b), nullptr));
     })));
     if (graphicsLock == nullptr) {
         ThrowOutOfMemory(texts::kGraphicsDataLockName, kGraphicsLockLine);
@@ -566,7 +565,7 @@ void __fastcall CConsoleThread_EnterGame(ConsoleThreadFields* self, void*) {
         });
     } else {
         self->net_a0 = NewObject(kBounceThreadBytes, [](std::uintptr_t b) {
-            return S3RE_CALL_AS(kBounceThreadConstruct, CNetBounceThread_Construct, MemberFn0)(b, nullptr);
+            return reinterpret_cast<std::uint32_t>(S3RE_CALL(kBounceThreadConstruct, CNetBounceThread_Construct)(reinterpret_cast<net::BounceThread*>(b), nullptr));
         });
     }
     if (self->net_a0 == 0) {
@@ -586,13 +585,13 @@ void __fastcall CConsoleThread_EnterGame(ConsoleThreadFields* self, void*) {
         self->lobby != nullptr &&
         (self->lobby->IsLoggedIn() & 0xff) != 0;
     const std::uintptr_t drawSlot = AddressOf(&self->object60);
-    S3RE_CALL_AS(kDrawThreadSetup, CDrawThread_Setup, MemberFn7)(
-        self->value8c, nullptr, static_cast<std::uint32_t>(drawSlot), AddressOf(&self->event64),
-        AddressOf(&self->event78), AddressOf(self->direct_draw), g_drawSetupByte.get(), self->step_key_b8,
-        lobby ? 1 : 0);
+    reinterpret_cast<gfx::CDrawThread*>(self->value8c)
+        ->Setup(reinterpret_cast<void*>(drawSlot), &self->event64, &self->event78,
+                reinterpret_cast<std::uint32_t>(self->direct_draw), g_drawSetupByte.get(), self->step_key_b8,
+                static_cast<std::uint32_t>(lobby ? 1 : 0));
     S3RE_CALL(kAppMenusStarted, DirectX_CGameAppDraw_Initialize)(reinterpret_cast<framework::GameAppView*>(self), nullptr);
     self->logic_90 = reinterpret_cast<CLogicThread*>(static_cast<std::uintptr_t>(NewObject(kLogicThreadBytes, [](std::uintptr_t b) {
-        return S3RE_CALL_AS(kLogicThreadConstruct, CLogicThread_Construct, MemberFn0)(b, nullptr);
+        return reinterpret_cast<std::uint32_t>(S3RE_CALL(kLogicThreadConstruct, CLogicThread_Construct)(reinterpret_cast<CLogicThread*>(b), nullptr));
     })));
     if (self->logic_90 == nullptr) {
         ThrowOutOfMemory(texts::kLpLogicThread, kLogicThreadLine);
@@ -656,8 +655,7 @@ void __fastcall CConsoleThread_OnExit(std::uintptr_t part, void*) {
 void __fastcall CConsoleThread_ForwardUnhandledException(std::uintptr_t part, void*, std::uint32_t a,
                                                                   std::uint32_t b) {
     ConsoleThreadFields* self = ThreadFrom(part, kForwardPart);
-    S3RE_CALL_AS(kHandleUnhandled, Win32_CApplication_HandleUnhandledException, MemberFn2)(
-        AddressOf(self) + kOnExitPart, nullptr, a, b);
+    S3RE_CALL(kHandleUnhandled, Win32_CApplication_HandleUnhandledException)(reinterpret_cast<framework::CThread*>(AddressOf(self) + kOnExitPart), nullptr, a, reinterpret_cast<void*>(b));
 }
 
 // Purpose: Destroys the console thread's members (the events and the

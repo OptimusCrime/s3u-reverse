@@ -121,7 +121,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kComputerCount = S3RE_CODE(0x00435ca0, GameSet
 S3RE_CODE_CONSTANT std::uintptr_t kHumanCount = S3RE_CODE(0x00435ac0, GameSettings_HumanPlayerCount);         // GameSettings::HumanPlayerCount
 S3RE_CODE_CONSTANT std::uintptr_t kTeamLayoutKind = S3RE_CODE(0x00436b90, GameSettings_TeamLayoutKind);     // GameSettings::TeamLayoutKind
 constexpr std::uintptr_t kErrorCodeToString = 0x005c0430;  // CDirectPlayException::ErrorCodeToString (fastcall)
-S3RE_CODE_CONSTANT std::uintptr_t kStringAssign = S3RE_CODE(0x00401d60, String_AssignSubstr);       // std::string::assign(x, pos, n)
 
 constexpr std::uint32_t kStatusCreating = 0x90014;  // raw-ok: text id
 constexpr std::uint32_t kCountdown = 5;
@@ -146,7 +145,9 @@ void MakeString(String* s, std::uint8_t allocator) {
     s->allocator = allocator;
     s->Tidy(0);
 }
-void Assign(String* target, const msvc6::String* source) { S3RE_CALL(kStringAssign, msvc6::String_AssignSubstr)(target, nullptr, source, 0, static_cast<std::uint32_t>(g_stringNpos.get())); }
+void Assign(String* target, const msvc6::String* source) {
+    target->AssignSubstr(source, 0, static_cast<std::uint32_t>(g_stringNpos.get()));
+}
 // erase(0, npos), _Tidy(true): the destructor as inlined.
 void DestroyString(String* s) {
     s->Erase(0, g_stringNpos.get());
@@ -222,11 +223,10 @@ std::int32_t OpenGame(const menus::CNetThread* thread) {
 std::uint32_t OwnLobbyPlayer(MenuSharedData* shared, String* name) {
     alignas(4) std::uint8_t player[kLobbyPlayerBytes] = {};
     const std::uint32_t id = S3RE_CALL(kPlayerId, ui::Folded_GetMember8)(
-        reinterpret_cast<const void*>(Call1(kGetOwnPlayer, shared->lobby_client, Word(player))), nullptr);
+        shared->lobby_client->GetOwnPlayer(reinterpret_cast<lobby::Player*>(player)), nullptr);
     reinterpret_cast<lobby::Player*>(player)->Destroy();
     String text{};
-    lobby::Player* const owner = S3RE_CALL(kGetOwnPlayer, LobbyClient_CLobbyClient_GetOwnPlayer)(
-        shared->lobby_client, nullptr, reinterpret_cast<lobby::Player*>(player));
+    lobby::Player* const owner = shared->lobby_client->GetOwnPlayer(reinterpret_cast<lobby::Player*>(player));
     Assign(name, S3RE_CALL(kPlayerName, GetMemberString1c)(owner, nullptr, &text));
     DestroyString(&text);
     reinterpret_cast<lobby::Player*>(player)->Destroy();
@@ -237,8 +237,7 @@ std::uint32_t OwnLobbyPlayer(MenuSharedData* shared, String* name) {
 // 0x4614ec..0x4615a3: the local player, its list link, the instance GUID.
 void AddLocalPlayer(menus::CNetThread* thread, const msvc6::String* playerName, std::uint32_t id, String* lobbyName,
                     std::uint32_t guid[4]) {
-    thread->local_player = S3RE_CALL(kCreateLocalPlayer, CNetSession_CreateLocalPlayer)(thread->session, nullptr,
-                                                                                        playerName, id, lobbyName);
+    thread->local_player = thread->session->CreateLocalPlayer(playerName, id, lobbyName);
     std::uint32_t value = Word(framework::CLocalPlayer::WaitableOf(thread->local_player));
     framework::AppendLink(&thread->waits.waitables,
                           S3RE_CALL(kNewLink, watcom::WCPtrListBase_NewLink)(&thread->waits.waitables, nullptr, &value));

@@ -118,7 +118,6 @@ namespace {
 
 using msvc6::WString;
 
-constexpr std::uintptr_t kWideTidy = 0x004286d0;        // std::wstring::_Tidy (ours)
 constexpr std::uintptr_t kWideConcat = 0x00429600;      // operator+(wstring, wstring) (ours)
 constexpr std::uintptr_t kWideEos = 0x00428880;         // std::wstring::_Eos (ours)
 constexpr std::uintptr_t kCopyWords = 0x00418fb0;       // UI_CopyWords (ours)
@@ -452,7 +451,7 @@ void __fastcall CEditControl_Draw(std::uintptr_t self, void*, framework::CSurfac
     DestroyNarrow(&shown);
     shownGuard.armed = false;
     visibleGuard.armed = false;
-    S3RE_CALL(kWideTidy, msvc6::WString_Tidy)(&visible, nullptr, 1);
+    visible.Tidy(1);
 }
 
 // ui::Message: game/ui/ui_message.h.

@@ -137,7 +137,6 @@ constexpr std::uintptr_t kErrorCodeToString = 0x005c0430;     // CDirectPlayExce
 constexpr std::uintptr_t kDebugLog = 0x00428720;              // DebugLog (cdecl)
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;       // Win32::ThrowWin32Error (fastcall)
 constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;  // Win32::ThrowAssertmentFailed (fastcall)
-constexpr std::uintptr_t kStringTidy = 0x00402170;            // std::string::_Tidy(built)
 constexpr std::uintptr_t kConcatChars2 = 0x00437480;          // its twin in GameParams.cpp's unit
 
 // The dialog.
@@ -540,7 +539,7 @@ void __fastcall CGameLaunchDialog_OnIdle(CGameLaunchDialog* self, void*, std::ui
     }
 
     msvc6::detail::Erase(&message, 0, msvc6::detail::Npos());
-    CallThis(S3RE_CALL(kStringTidy, msvc6::String_Tidy), &message, 1u);
+    message.Tidy(1u);
 }
 
 #if S3RE_WITH_TESTS

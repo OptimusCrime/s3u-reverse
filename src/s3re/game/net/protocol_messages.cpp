@@ -383,7 +383,7 @@ std::uint32_t Header(void* message) {
 }
 
 std::uint32_t MessageSize(framework::CLMGeneric* message) {
-    return S3RE_CALL(protocol::kGetSize, Lobby_CLMGeneric_GetSize)(message, nullptr);
+    return message->GetSize();
 }
 
 CMemoryBlock* Data(void* message) {

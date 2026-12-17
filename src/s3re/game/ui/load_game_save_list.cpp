@@ -132,7 +132,6 @@ constexpr std::uintptr_t kFindClose = 0x00621273;        // the CRT's _findclose
 S3RE_CODE_CONSTANT std::uintptr_t kLocalTime = S3RE_CODE(0x0061f547, HostCrt_Localtime);        // the CRT's localtime
 S3RE_CODE_CONSTANT std::uintptr_t kStrftime = S3RE_CODE(0x0062082c, Crt_strftime);         // the CRT's strftime
 
-constexpr std::uint32_t kMapFileBytes = 0x134;  // the original's frame space for the local CMapFile
 constexpr std::uint32_t kFindDataBytes = 0x118; // sizeof(_finddata_t)
 constexpr std::size_t kFindDataName = 0x14;     // _finddata_t::name
 constexpr std::uint32_t kTextBytes = 0x800;
@@ -187,7 +186,7 @@ void EraseThenTidy(String* s) {
             msg::TidyFree(s);
         }
     }
-    CallThis(S3RE_CALL(msg::kStringTidy, msvc6::String_Tidy), s, 1u);
+    s->Tidy(1u);
 }
 
 // The inline string from `text` passed to `use`, then erased (the held and
@@ -219,7 +218,7 @@ void WithInlineString(const char* text, msg::HeldBy held, msg::CopyBy copy, Use 
             msg::TidyFree(&s);
         }
     }
-    CallThis(S3RE_CALL(msg::kStringTidy, msvc6::String_Tidy), &s, 1u);
+    s.Tidy(1u);
 }
 
 using fileformats::SaveHeaderChunk;
@@ -260,10 +259,13 @@ void ReadSave(CLoadGameDialog* self, fileformats::CMapFile* mapFile, const Strin
         const std::int32_t version = chunk->version;
         if (version >= kMinimumVersion && version <= g_versionNumber.get()) {
             auto* headers = &self->chunks;
-            CallThis(S3RE_CALL(kHeadersInsert, watcom::ChunkDescriptionInsertAt), headers, headers->length, chunk);
+            S3RE_CALL(kHeadersInsert, watcom::ChunkDescriptionInsertAt)(
+                reinterpret_cast<s3re::watcom::VectorBase*>(headers), nullptr,
+                static_cast<std::int32_t>(headers->length), reinterpret_cast<std::uint32_t>(chunk));
             auto* names = &self->names;
             WithInlineString(fileName, msg::HeldBy::kConstruct, msg::CopyBy::kConstruct, [&](String* name) {
-                CallThis(S3RE_CALL(kNamesInsert, watcom::StringVector_InsertAt), names, names->length, name);
+                S3RE_CALL(kNamesInsert, watcom::StringVector_InsertAt)(names, nullptr,
+                                                                       static_cast<std::int32_t>(names->length), name);
             });
         }
     }
@@ -301,7 +303,7 @@ void FormatMission(CLoadGameDialog* self, std::uint32_t row, char* buffer) {
 
 void FillRow(CLoadGameDialog* self, std::uint32_t row, char* buffer) {
     self->list.AddLine(kAppendRow, 0u);
-    const std::uint32_t when = CallCdecl(kLocalTime, &Header(self, row).save_time);
+    const std::uint32_t when = reinterpret_cast<std::uint32_t>(S3RE_CALL(kLocalTime, msvc6::HostCrt_Localtime)(reinterpret_cast<const std::int32_t*>(&Header(self, row).save_time)));
     S3RE_CALL(kStrftime, msvc6::Crt_strftime)(buffer, kTextBytes, texts::kDateFormat.c_str(), reinterpret_cast<const s3re::msvc6::CrtTm*>(when));
     SetCell(self, row, 0, buffer, msg::HeldBy::kConstruct, msg::CopyBy::kConstruct);
     if (Header(self, row).mission_minus_one == kNoMission) {
@@ -335,10 +337,10 @@ void __fastcall CLoadGameDialog_FillSaveGameList(CLoadGameDialog* self, void*) {
     String pattern{};
     String joinedFolder{};
     String joinedPattern{};
-    alignas(4) std::uint8_t mapFile[kMapFileBytes];
+    alignas(4) fileformats::CMapFile mapFile;
     alignas(4) std::uint8_t findData[kFindDataBytes];
     char buffer[kTextBytes];
-    fileformats::CMapFile* const mapFileAt = reinterpret_cast<game::fileformats::CMapFile*>(mapFile);
+    fileformats::CMapFile* const mapFileAt = &mapFile;
     // The EH map 0x6777c8 (handler 0x63c7f9) for the locals: the folder is
     // destroyed (~string) from its construction to its final erase (state
     // 2 and those above it), the pattern likewise (state 6), the map file
@@ -352,7 +354,7 @@ void __fastcall CLoadGameDialog_FillSaveGameList(CLoadGameDialog* self, void*) {
             mapFileAt->Construct(0u);
             __try {
                 auto* names = &self->names;
-                CallThis(S3RE_CALL(kNamesResize, watcom::StringVector_Resize), names, 0u);
+                S3RE_CALL(kNamesResize, watcom::StringVector_Resize)(names, nullptr, 0u);
                 names->length = 0;
                 auto* headers = &self->chunks;
                 S3RE_CALL(kHeadersResize, watcom::ChunkDescriptionBareResize)(headers, nullptr, 0u);

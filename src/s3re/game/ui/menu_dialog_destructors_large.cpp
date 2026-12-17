@@ -365,13 +365,13 @@ void __fastcall CGameSetupDialog_Destroy(std::uintptr_t self, void*) {
     const auto dictionary = reinterpret_cast<std::uintptr_t>(&dialog->team_setups);
     dialog->team_setups.vtable = vtables::kWCValSkipListDict_IntString;
     dialog->team_setups_value.Destroy();
-    Call0(S3RE_CALL(kSkipListDestroy, watcom::SkipListDestructor_499290), dictionary);
+    S3RE_CALL(kSkipListDestroy, watcom::SkipListDestructor_499290)(static_cast<std::uint32_t>(dictionary), nullptr);
     EraseString(dialog->game_name);
     EraseString(dialog->map_name);
     EraseString(dialog->map_folder);
     for (watcom::PtrVector* const vector : {&dialog->computers_per_team, &dialog->humans_per_team}) {
         vector->vtable = vtables::kWCValOrderedVector_int;
-        Call0(S3RE_CALL(kIntVectorDestroy, watcom::VectorDestructor_499630), reinterpret_cast<std::uintptr_t>(vector));
+        S3RE_CALL(kIntVectorDestroy, watcom::VectorDestructor_499630)(static_cast<s3re::watcom::VectorBase*>(vector), nullptr);
     }
     DestroyGameSetupMembers(dialog);
     DestroyGroupControl(dialog);

@@ -19,6 +19,10 @@ def spell(t):
     if 'anonymous' in s: s=re.sub(r'(?:\w+::)*\(anonymous namespace\)::','',s)
     return s.replace('s3re::game::','') if s.startswith(('s3re::game::','const s3re::game::')) else s
 def casts(s): return len(re.findall(r'reinterpret_cast\s*<',s))
+# Call(CallAddress(S3RE_CALL(a, F)), ...) and Call(S3RE_CALL(a, F), ...): a local
+# wrapper that only forwards; CallAt<Fn>(CallAddress(S3RE_CALL(a, F)))(...)
+WRAP=re.compile(r'((?:Call(?:This|\d|Cdecl\d?)?|ThisCall))\((?:CallAddress\()?S3RE_CALL\(([\w:]+),\s*([\w:]+)\)\)?\s*[,)]')
+CALLAT=re.compile(r'CallAt<\w+>\((?:CallAddress\()?S3RE_CALL\(([\w:]+),\s*([\w:]+)\)\)?\)\s*\(')
 HC={}
 def headercodes():
     if not HC:
@@ -72,7 +76,12 @@ def edits_of(p):
             if m: addr,F=m[1],m[2]; mode='as'
             elif c.referenced is not None and c.referenced.kind in (K.FUNCTION_DECL,K.FUNCTION_TEMPLATE) and ar:
                 k=txt(ar[0]).split('::')[-1]
-                if k in codes and re.match(r'(Call|CallThis|Call\d|CallCdecl|CallAt)$',c.spelling): addr,F=txt(ar[0]),codes[k][1]; mode='helper'
+                w=WRAP.match(s,a)
+                if w and c.spelling==w[1] and c.spelling!='CallAt': addr,F=w[2],w[3]; mode='helper'
+                elif k in codes and re.match(r'(Call|CallThis|Call\d|CallCdecl|CallAt)$',c.spelling): addr,F=txt(ar[0]),codes[k][1]; mode='helper'
+            if not mode:
+                w=CALLAT.match(s,a)
+                if w and s[b-1:b]==')': addr,F=w[1],w[2]; mode='as'
             if mode:
                 d=fns.get(F.split('::')[-1]); new=None; r=''
                 if d is None: r='not declared'; need.add((codes.get(addr.split('::')[-1],(addr,))[0],F))
@@ -85,6 +94,7 @@ def edits_of(p):
                         elif len(ps)==1 and len(A)==1: L=[(A[0],ps[0])]
                         elif c.spelling=='CallCdecl' and len(A)==len(ps): L=list(zip(A,ps))
                         else: L=None
+                    elif len(A)==2 and len(ps)==1 and str(d.type.spelling).find('fastcall')>=0 and txt(A[1])=='nullptr': L=[(A[0],ps[0])]  # no dummy EDX
                     else: L=list(zip(A,ps)) if len(A)==len(ps) else None
                     if L is None: r='argument count'
                     else:
@@ -105,7 +115,9 @@ def edits_of(p):
                                 g=weight(new)-weight(s[a:b])
                                 if g>LIMIT: r=f'more casts';new=None
                 if new is not None: out.append((a,b,new)); why['done '+mode]+=1
-                else: why[mode+' '+r]+=1
+                else:
+                    why[mode+' '+r]+=1
+                    if '--why' in sys.argv: print(p[14:],c.extent.start.line,r,F,re.sub(r'\s+',' ',s[a:b])[:150],flush=True)
                 if new is not None: return
         for d in c.get_children(): visit(d,c)
     for c in u.cursor.get_children():
@@ -113,7 +125,7 @@ def edits_of(p):
     return p,out,why,need
 if __name__=='__main__':
 
-    fs=[f for f in subprocess.run(['git','grep','-lE','S3RE_CALL_AS|Call(This|[0-9]|Cdecl|At)?\\((\\w+::)*k[A-Z]','--','src/s3re'],capture_output=True,text=True,cwd=R).stdout.split() if f.endswith('.cpp')]
+    fs=[f for f in subprocess.run(['git','grep','-lE','S3RE_CALL_AS|Call(This|[0-9]|Cdecl[0-9]?|At<[A-Za-z]+>)?\\((CallAddress\\()?((\\w+::)*k[A-Z]|S3RE_CALL)','--','src/s3re'],capture_output=True,text=True,cwd=R).stdout.split() if f.endswith('.cpp')]
     tot=collections.Counter(); n=0; NEED={}
     with ProcessPoolExecutor(14) as ex:
         for p,es,w,nd in ex.map(edits_of,fs):

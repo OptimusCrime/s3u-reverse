@@ -164,8 +164,7 @@ void DestroyCreditsView(credits::CreditsView* view) {
         GameDelete(reinterpret_cast<std::uintptr_t>(scroller));
     }
     if (credits::TextPiece* const piece = view->text.layout.head; piece != nullptr) {
-        Call0(S3RE_CALL(kTextPieceDestroy, game::credits::Credits_TextStueck_Destroy),
-              reinterpret_cast<std::uintptr_t>(piece));
+        S3RE_CALL(kTextPieceDestroy, game::credits::Credits_TextStueck_Destroy)(piece, nullptr);
         GameDelete(reinterpret_cast<std::uintptr_t>(piece));
     }
 }
@@ -206,7 +205,7 @@ void __fastcall CCreditsDialog_Destroy(std::uintptr_t self, void*) {
     StoreOwnVtables(dialog, vtables::kCCreditsDialog, vtables::kCCreditsDialog_group, vtables::kCCreditsDialog_element);
     const auto view = reinterpret_cast<std::uintptr_t>(&dialog->view);
     reinterpret_cast<framework::CCDAudio*>(g_cdAudio.address())->Stop();
-    Call0(S3RE_CALL(kViewClearSurface, game::credits::Credits_CreditsView_ClearSurface), view);
+    S3RE_CALL(kViewClearSurface, game::credits::Credits_CreditsView_ClearSurface)(reinterpret_cast<credits::CreditsView*>(view), nullptr);
     DestroyButton(dialog->close_button);
     DestroyCreditsView(reinterpret_cast<credits::CreditsView*>(view));
     DestroyGroupAndControl(dialog);
