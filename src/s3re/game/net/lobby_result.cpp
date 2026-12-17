@@ -176,13 +176,13 @@ std::uint32_t AppendStatus(LobbySession* session, std::uint32_t category, std::u
     return S3RE_CALL(kStatusAppend, watcom::StatusList_Append)(&session->statusList, nullptr, made);
 }
 
-VectorBase* ChatsOf(LobbySession* session) { return &session->privateChats; }
+lobby::PrivateChatVector* ChatsOf(LobbySession* session) { return &session->privateChats; }
 
 lobby::PrivateChat* ChatAt(LobbySession* session, std::uint32_t index) {
-    VectorBase* const chats = ChatsOf(session);
+    lobby::PrivateChatVector* const chats = ChatsOf(session);
     const std::uint32_t at =
         S3RE_CALL(kChatIndexCheck, watcom::LobbyPrivateChatVector_FixIndex)(chats, nullptr, index);
-    return reinterpret_cast<lobby::PrivateChat*>(chats->data + at * kPrivateChatBytes);
+    return &(*chats)[at];
 }
 
 lobby::SocketAddress* ChatAddress(LobbySession* session, std::uint32_t index) {

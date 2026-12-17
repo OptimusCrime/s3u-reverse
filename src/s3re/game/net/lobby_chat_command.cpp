@@ -129,7 +129,6 @@ constexpr std::uintptr_t kAddChatMessage = 0x005cbd00;    // CLobbySession::AddC
 S3RE_CODE_CONSTANT std::uintptr_t kIgnorePlayer = S3RE_CODE(0x005c8630, LobbyClient_CLobbySession_IgnorePlayer);      // CLobbySession::IgnorePlayer
 S3RE_CODE_CONSTANT std::uintptr_t kToggleChatLog = S3RE_CODE(0x005c8e50, LobbyClient_CLobbySession_ToggleChatLog);     // CLobbySession::ToggleChatLog
 
-constexpr std::uint32_t kPlayerBytes = 0x54;
 constexpr std::uint32_t kSendDirect = 1;   // SendMessage's last argument for the whisper
 constexpr std::uint32_t kSendServer = 0;   // and for the command
 constexpr std::uint32_t kWhisperFlag = 1;  // CLMChatMessage2's last argument
@@ -190,24 +189,24 @@ constexpr Whisper kMsg{kMsgLength, true, kByte27, 0, kSlotA4, kSlot58, kSlot38, 
 
 class Command {
 public:
-    Command(Cleanups& c, std::uint8_t* frame, LobbySession* session, std::uint32_t group, const String* text)
+    Command(Cleanups& c, std::uint8_t* frame, LobbySession* session, lobby::Group* group, const String* text)
         : c_(c), frame_(frame), session_(session), group_(group), text_(text) {}
 
     void Run();
 
 private:
     String* At(std::size_t offset) const { return FrameAt<String>(frame_, offset); }
-    std::uint32_t Alloc(std::size_t offset) const { return Address(frame_ + offset); }
+    const std::uint8_t* Alloc(std::size_t offset) const { return frame_ + offset; }
     String* Name() const { return At(kNameAt); }
     String* Message() const { return At(kMessageAt); }
-    VectorBase* Players() const {
-        return reinterpret_cast<lobby::Group*>(frame_ + kGroupAt)->GetPlayers();
-    }
+    // The local group (a copy of the session's).
+    lobby::Group* LocalGroup() const { return FrameAt<lobby::Group>(frame_, kGroupAt); }
+    lobby::PlayerVector* Players() const { return LocalGroup()->GetPlayers(); }
     lobby::Player* PlayerAt(std::uint32_t i) const {
-        VectorBase* const players = Players();
+        lobby::PlayerVector* const players = Players();
         const std::uint32_t at =
             S3RE_CALL(kPlayersIndexCheck, watcom::LobbyPlayerVector_FixIndex)(players, nullptr, i);
-        return reinterpret_cast<lobby::Player*>(players->data + at * kPlayerBytes);
+        return &(*players)[at];
     }
 
     void EraseAndFree(String* s) {
@@ -232,7 +231,7 @@ private:
     bool StartsWith(std::uint32_t length, std::size_t alloc, std::size_t upperAt, const char* command);
     void IgnorePlayer(std::uint32_t cut, std::uint32_t ignore);
     void AddLine(const msvc6::String* line);
-    void Assign(const Whisper& w, String* target, std::uint32_t source, std::uint32_t pos, std::uint32_t n);
+    void Assign(const Whisper& w, String* target, const String* source, std::uint32_t pos, std::uint32_t n);
     std::uint32_t Find(const Whisper& w, const char* what);
     bool ParseWhisper(const Whisper& w);
     bool IsPlayer(const Whisper& w, std::uint32_t i, msvc6::String* upperName);
@@ -246,23 +245,23 @@ private:
     Cleanups& c_;
     std::uint8_t* frame_;
     LobbySession* session_;
-    std::uint32_t group_;
+    lobby::Group* group_;
     const String* text_;
 };
 
 // The local group: the session's group, or an empty one.
 void Command::FindLocalGroup() {
-    lobby::Group* const local = reinterpret_cast<lobby::Group*>(frame_ + kGroupAt);
-    VectorBase* const groups = GroupsOf(session_);
+    lobby::Group* const local = LocalGroup();
+    lobby::GroupVector* const groups = &session_->groups;
     auto* const index = FrameAt<std::uint32_t>(frame_, kIndexAt);
     *index = 0;
     if (groups->length != 0) {
-        if (groups->Find(Pointer(group_), kFindGroupMode, index) != 0) {
-            local->Assign(reinterpret_cast<const s3re::game::lobby::Group*>(groups->data + *index * kGroupBytes));
+        if (groups->Find(group_, kFindGroupMode, index) != 0) {
+            local->Assign(&(*groups)[*index]);
             return;
         }
     }
-    lobby::Group* const empty = reinterpret_cast<lobby::Group*>(frame_ + kEmptyGroupAt);
+    lobby::Group* const empty = FrameAt<lobby::Group>(frame_, kEmptyGroupAt);
     empty->Construct();
     c_.Push(kGroupDestroy, empty);
     local->Assign(empty);
@@ -274,7 +273,7 @@ void Command::FindLocalGroup() {
 bool Command::StartsWith(std::uint32_t length, std::size_t alloc, std::size_t upperAt, const char* command) {
     String* const head = At(kSlot14);
     String* const upper = At(upperAt);
-    head->FromSubstr(text_, 0, length, reinterpret_cast<const std::uint8_t*>(Alloc(alloc)));
+    head->FromSubstr(text_, 0, length, Alloc(alloc));
     c_.Push(kStringDestroy, head);
     const msvc6::String* const made = S3RE_CALL(kToUpperCopy, game::ui::Lobby_ToUpperCopy)(head, nullptr, upper);
     c_.Push(kStringDestroy, upper);
@@ -286,18 +285,18 @@ bool Command::StartsWith(std::uint32_t length, std::size_t alloc, std::size_t up
 
 void Command::IgnorePlayer(std::uint32_t cut, std::uint32_t ignore) {
     String* const rest = At(kSlot14);
-    rest->FromSubstr(text_, cut, Npos(), reinterpret_cast<const std::uint8_t*>(Alloc(kMatchAt)));
+    rest->FromSubstr(text_, cut, Npos(), Alloc(kMatchAt));
     c_.Push(kStringDestroy, rest);
-    Call(kIgnorePlayer, session_, Address(rest), group_, ignore);
+    Call(kIgnorePlayer, session_, Address(rest), Address(group_), ignore);
     EraseAndFree(rest);
 }
 
 // A line for the group's chat (a CChatMessage handed to AddChatMessage).
 void Command::AddLine(const msvc6::String* line) {
-    lobby::ChatMessage* const chat = reinterpret_cast<lobby::ChatMessage*>(frame_ + kChatAt);
+    lobby::ChatMessage* const chat = FrameAt<lobby::ChatMessage>(frame_, kChatAt);
     const std::uint32_t own = session_->ownPlayer->GetId();
     lobby::ChatMessage* const made =
-        chat->ConstructFull(reinterpret_cast<lobby::Group*>(group_)->GetId(), own, line, 0);
+        chat->ConstructFull(group_->GetId(), own, line, 0);
     c_.Push(kChatDestroy, chat);
     session_->AddChatMessage(made);
     c_.Pop();
@@ -305,19 +304,18 @@ void Command::AddLine(const msvc6::String* line) {
 }
 
 // target = string(source, pos, n) through a temporary.
-void Command::Assign(const Whisper& w, String* target, std::uint32_t source, std::uint32_t pos, std::uint32_t n) {
+void Command::Assign(const Whisper& w, String* target, const String* source, std::uint32_t pos, std::uint32_t n) {
     if (w.plain) {
         String* const part = At(kSlot38);
         const msvc6::String* const made =
-            part->FromSubstrDefault(reinterpret_cast<const s3re::msvc6::String*>(source), pos, n);
+            part->FromSubstrDefault(source, pos, n);
         c_.Push(kStringDestroy, part);
         target->AssignSubstr(made, 0, Npos());
         Destroy(part);
         return;
     }
     String* const part = At(kSlot14);
-    part->FromSubstr(reinterpret_cast<const s3re::msvc6::String*>(source), pos, n,
-                     reinterpret_cast<const std::uint8_t*>(Alloc(w.partAlloc)));
+    part->FromSubstr(source, pos, n, Alloc(w.partAlloc));
     c_.Push(kStringDestroy, part);
     target->AssignSubstr(part, 0, Npos());
     EraseAndFree(part);
@@ -331,7 +329,7 @@ std::uint32_t Command::Find(const Whisper& w, const char* what) {
 }
 
 std::uint8_t CharAt(String* s, std::uint32_t pos) {
-    return *reinterpret_cast<const std::uint8_t *>(s->At(pos));
+    return static_cast<std::uint8_t>(*s->At(pos));
 }
 
 // The text after the prefix split into the name and the message; false:
@@ -341,7 +339,7 @@ bool Command::ParseWhisper(const Whisper& w) {
         return false;
     }
     String* const name = Name();
-    Assign(w, name, Address(text_), w.cut, Npos());
+    Assign(w, name, text_, w.cut, Npos());
     std::uint32_t at = Find(w, texts::kColon.c_str());
     if (at == Npos()) {
         at = Find(w, texts::kSpace.c_str());
@@ -352,13 +350,13 @@ bool Command::ParseWhisper(const Whisper& w) {
     if (name->len <= at + 1) {
         return false;
     }
-    Assign(w, Message(), Address(name), at + 1, Npos());
-    Assign(w, name, Address(name), 0, at);
+    Assign(w, Message(), name, at + 1, Npos());
+    Assign(w, name, name, 0, at);
     while (CharAt(name, 0) == kSpaceChar) {
-        Assign(w, name, Address(name), 1, Npos());
+        Assign(w, name, name, 1, Npos());
     }
     while (CharAt(name, name->len - 1) == kSpaceChar) {
-        Assign(w, name, Address(name), 0, name->len - 1);
+        Assign(w, name, name, 0, name->len - 1);
     }
     return true;
 }
@@ -382,11 +380,11 @@ bool Command::IsPlayer(const Whisper& w, std::uint32_t i, msvc6::String* upperNa
 
 // The message sent to player i; the line "Whispering to name: message".
 void Command::WhisperTo(const Whisper& w, std::uint32_t i) {
-    framework::CLMGeneric* const message = reinterpret_cast<framework::CLMGeneric*>(frame_ + kLobbyMessageAt);
+    framework::CLMGeneric* const message = FrameAt<framework::CLMGeneric>(frame_, kLobbyMessageAt);
     const std::uint32_t own = session_->ownPlayer->GetId();
     framework::CLMGeneric* const made = S3RE_CALL(
         kWhisperConstruct, Lobby_CLMChatMessage2_Construct)(message, nullptr,
-                                                            reinterpret_cast<lobby::Group*>(frame_ + kGroupAt)->GetId(),
+                                                            LocalGroup()->GetId(),
                                                             own, Message(), kWhisperFlag);
     c_.Push(kMessageUnwind, message);
     lobby::SocketAddress* const address = PlayerAt(i)->GetAddress();
@@ -427,11 +425,11 @@ void Command::AddText(const char* text, const std::size_t (&alloc)[3]) {
     String* const line = At(kSlot14);
     String* const first = At(kSlot58);
     String* const second = At(kSlot38);
-    line->Default(reinterpret_cast<const std::uint8_t*>(Alloc(alloc[0])));
+    line->Default(Alloc(alloc[0]));
     c_.Push(kStringTidyFree, line);
-    first->FromText(text, reinterpret_cast<const std::uint8_t*>(Alloc(alloc[1])));
+    first->FromText(text, Alloc(alloc[1]));
     c_.Push(kStringTidyFree, first);
-    second->FromSubstr(first, 0, Npos(), reinterpret_cast<const std::uint8_t*>(Alloc(alloc[2])));
+    second->FromSubstr(first, 0, Npos(), Alloc(alloc[2]));
     c_.Push(kStringTidyFree, second);
     line->AssignSubstr(second, 0, Npos());
     c_.Pop();
@@ -460,7 +458,7 @@ void Command::InvalidSyntax(const Whisper& w) {
 
 void Command::RunWhisper(const Whisper& w) {
     String* const message = Message();
-    message->Default(reinterpret_cast<const std::uint8_t*>(Alloc(w.messageAlloc)));
+    message->Default(Alloc(w.messageAlloc));
     c_.Push(kStringDestroy, message);
     frame_[kFoundAt] = 0;
     if (!ParseWhisper(w)) {
@@ -487,10 +485,10 @@ void Command::RunWhisper(const Whisper& w) {
 }
 
 void Command::SendCommand() {
-    framework::CLMGeneric* const message = reinterpret_cast<framework::CLMGeneric*>(frame_ + kLobbyMessageAt);
+    framework::CLMGeneric* const message = FrameAt<framework::CLMGeneric>(frame_, kLobbyMessageAt);
     framework::CLMGeneric* const made = S3RE_CALL(
         kCommandConstruct, Lobby_CLMChatCommand_Construct)(message, nullptr,
-                                                           reinterpret_cast<lobby::Group*>(group_)->GetId(), text_, 0);
+                                                           group_->GetId(), text_, 0);
     c_.Push(kMessageUnwind, message);
     session_->connection->SendMessage(session_->server, made, kSendServer);
     c_.Pop();
@@ -504,7 +502,7 @@ void Command::Run() {
     } else if (StartsWith(kUnignoreLength, kMatchAt, kMessageAt, texts::kUnignoreCommand.c_str())) {
         IgnorePlayer(kUnignoreLength, kUnignore);
     } else if (StartsWith(kChatLogLength, kMatchAt, kMessageAt, texts::kChatLogCommand.c_str())) {
-        Call(kToggleChatLog, session_, group_);
+        Call(kToggleChatLog, session_, Address(group_));
     } else if (StartsWith(kWhisperLength, kMatchAt, kMessageAt, texts::kWhisperCommand.c_str())) {
         RunWhisper(kWhisper);
     } else if (StartsWith(kWLength, kByte27, kSlot38, texts::kWCommand.c_str())) {
@@ -518,7 +516,7 @@ void Command::Run() {
 
 }  // namespace
 
-using RunChatCommandFn = std::uint32_t(__fastcall*)(LobbySession* self, void* edx, std::uint32_t group,
+using RunChatCommandFn = std::uint32_t(__fastcall*)(LobbySession* self, void* edx, lobby::Group* group,
                                                     const String* text);
 void LobbyClient_CLobbySession_RunChatCommand();
 void __fastcall RunChatCommandBody(std::uint32_t self, std::uint8_t* frame, const std::uint32_t* args);
@@ -533,10 +531,10 @@ S3RE_HOOK_NAKED(0x005c67a0, LobbyClient_CLobbySession_RunChatCommand, RunChatCom
 // player of the group; any other command goes to the lobby server.
 void __fastcall RunChatCommandBody(std::uint32_t self, std::uint8_t* frame, const std::uint32_t* args) {
     auto* const session = static_cast<LobbySession*>(Pointer(self));
-    const std::uint32_t group = args[0];
+    auto* const group = static_cast<lobby::Group*>(Pointer(args[0]));
     const auto* const text = static_cast<const String*>(Pointer(args[1]));
-    framework::CLock* const lock = reinterpret_cast<framework::CLock*>(frame + kLockAt);
-    lobby::Group* const local = reinterpret_cast<lobby::Group*>(frame + kGroupAt);
+    framework::CLock* const lock = FrameAt<framework::CLock>(frame, kLockAt);
+    lobby::Group* const local = FrameAt<lobby::Group>(frame, kGroupAt);
     String* const name = FrameAt<String>(frame, kNameAt);
     Cleanups c;
     Guarded(c, [&] {
@@ -707,7 +705,7 @@ void Compare(test::Context& ctx, RunChatCommandFn original, RunChatCommandFn our
             return test::scene::Run(initial.data(), options, [&] {
                 test::ZeroStackBelow();
                 return f(reinterpret_cast<LobbySession*>(test::scene::ScenePtr(0)), nullptr,
-                         test::scene::SceneAt(kGroupArgumentAt),
+                         reinterpret_cast<lobby::Group*>(test::scene::ScenePtr(kGroupArgumentAt)),
                          reinterpret_cast<const String*>(test::scene::ScenePtr(kTextAt)));
             }, &stubs);
         };
@@ -720,7 +718,7 @@ void Compare(test::Context& ctx, RunChatCommandFn original, RunChatCommandFn our
 }
 
 // Wrong: a text one character shorter.
-std::uint32_t __fastcall WrongRunChatCommand(LobbySession* self, void* edx, std::uint32_t group, const String* text) {
+std::uint32_t __fastcall WrongRunChatCommand(LobbySession* self, void* edx, lobby::Group* group, const String* text) {
     String* const shortened = const_cast<String*>(text);
     if (shortened->len > 0) {
         shortened->len = shortened->len - 1;

@@ -122,7 +122,7 @@ S3RE_HOOK(0x005da4e0, LobbyClient_CPlayer_GetAddress, decltype(&LobbyClient_CPla
 
 // Purpose: the player's lobby address record.
 lobby::SocketAddress* __fastcall LobbyClient_CPlayer_GetAddress(lobby::Player* self, void* /*edx*/) {
-    return reinterpret_cast<lobby::SocketAddress *>(self->address);
+    return &self->address;
 }
 
 S3RE_HOOK(0x005da4f0, LobbyClient_CPlayer_GetUnk50, decltype(&LobbyClient_CPlayer_GetUnk50), Original_LobbyClient_CPlayer_GetUnk50,

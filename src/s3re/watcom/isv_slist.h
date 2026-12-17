@@ -27,7 +27,8 @@ struct IsvSList {
     std::uint32_t unk04;
     SLink* last;           // +0x08 the last link (its next is the first); 0: empty
     std::int32_t count;    // +0x0c
-    void* allocator;       // +0x10 WCPtrSList: link allocator (fastcall size), or 0
+    // +0x10 WCPtrSList: the link allocator (ECX = size), or 0.
+    void*(__fastcall* allocator)(std::uint32_t size);
 
     ListVirtuals& Virtual() { return *reinterpret_cast<ListVirtuals*>(this); }
 

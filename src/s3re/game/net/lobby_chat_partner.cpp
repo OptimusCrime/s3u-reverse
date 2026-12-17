@@ -79,15 +79,14 @@ std::uint32_t Call(std::uintptr_t fn, std::uint32_t self, std::uint32_t a) {
 // The inlined operator[] for an index below the length (the only case the
 // function reaches): an index outside 0..length-1 (signed; only for a
 // length above 0x80000001) is clamped and reported to the error hook.
-lobby::PrivateChat* PrivateChatAt(watcom::VectorBase* chats, std::uint32_t i) {
+lobby::PrivateChat* PrivateChatAt(lobby::PrivateChatVector* chats, std::uint32_t i) {
     const std::int32_t last = static_cast<std::int32_t>(chats->length - 1);
     std::int32_t index = static_cast<std::int32_t>(i);
     if (index < 0 || index > last) {
         index = index < 0 ? 0 : last;
-        watcom::ErrorHook(Address(chats));
+        watcom::ErrorHook(chats);
     }
-    return reinterpret_cast<game::lobby::PrivateChat*>(chats->data +
-                                                       static_cast<std::uint32_t>(index) * kPrivateChatBytes);
+    return &(*chats)[static_cast<std::uint32_t>(index)];
 }
 
 }  // namespace
@@ -115,8 +114,7 @@ s3re::game::lobby::Player* __fastcall LobbyClient_CLobbySession_GetPrivateChatPa
             ++i;
         }
         if (i < chats->length) {
-            (&local)
-                ->Assign((PrivateChatAt(chats, i))->GetPartner());
+            local.Assign(PrivateChatAt(chats, i)->GetPartner());
         }
         result->Copy(&local);
         resultBuilt = true;
@@ -230,12 +228,12 @@ std::uint32_t __fastcall WrongPartner(lobby::LobbySession* self, void* /*edx*/, 
     Call(kPlayerConstruct, Address(local));
     std::uint32_t found = chats->length;
     for (std::uint32_t i = 0; i < chats->length; ++i) {
-        if (*static_cast<const std::uint32_t*>(AsPointer(Call(kChatId, reinterpret_cast<std::uintptr_t>(PrivateChatAt(chats, i))))) == id) {
+        if (*static_cast<const std::uint32_t*>(AsPointer(Call(kChatId, Address(PrivateChatAt(chats, i))))) == id) {
             found = i;
         }
     }
     if (found < chats->length) {
-        Call(kPlayerAssign, Address(local), Call(kChatPartner, reinterpret_cast<std::uintptr_t>(PrivateChatAt(chats, found))));
+        Call(kPlayerAssign, Address(local), Call(kChatPartner, Address(PrivateChatAt(chats, found))));
     }
     Call(kPlayerCopy, result, Address(local));
     Call(kPlayerDestroy, Address(local));

@@ -159,7 +159,7 @@ VectorBase* IgnoredOf(LobbySession* session) { return &session->ignoredPlayers; 
 lobby::Player* PlayerAt(LobbySession* session, std::uint32_t i, std::uint32_t j) {
     auto* const players = GroupAt(session, i)->GetPlayers();
     const std::uint32_t at = S3RE_CALL(kPlayersIndexCheck, watcom::LobbyPlayerVector_FixIndex)(players, nullptr, j);
-    return reinterpret_cast<lobby::Player*>(players->data + at * kPlayerBytes);
+    return &(*players)[at];
 }
 
 VectorBase* PlayersOf(LobbySession* session, std::uint32_t i) {

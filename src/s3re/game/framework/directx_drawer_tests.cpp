@@ -73,7 +73,7 @@ std::uint32_t Log32(const void* p) {
     return Relative(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)), g_side);
 }
 
-watcom::SLink* __fastcall PoolAllocate(std::uint32_t size) {
+void* __fastcall PoolAllocate(std::uint32_t size) {
     g_log->insert(g_log->end(), {0xa110cu, size});
     return g_poolNext < kPoolLinks ? &g_pools[g_side][g_poolNext++] : nullptr;
 }
@@ -151,7 +151,7 @@ Outcome Run(const void* fn, std::uint32_t arity, void* self, std::uint32_t arg) 
 void BuildList(std::uint8_t* arena, std::size_t at, const std::vector<std::uint32_t>& elements, int side) {
     auto* const list = reinterpret_cast<framework::PtrSList*>(arena + at);
     list->vtable = Address(g_listVtable);
-    list->allocator = reinterpret_cast<void*>(&PoolAllocate);
+    list->allocator = &PoolAllocate;
     list->count = static_cast<std::int32_t>(elements.size());
     list->last = nullptr;
     const std::size_t first = g_poolNext;

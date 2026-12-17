@@ -107,7 +107,6 @@ constexpr std::uintptr_t kChatConstruct = 0x005dc570;     // LobbyClient::CPriva
 S3RE_CODE_CONSTANT std::uintptr_t kChatDestroy = S3RE_CODE(0x005dc6f0, LobbyClient_CPrivateChat_Destroy);       // LobbyClient::CPrivateChat::~CPrivateChat
 constexpr std::uintptr_t kChatsInsertAt = 0x005df950;     // WCValOrderedVector<CPrivateChat>::InsertAt
 
-constexpr std::uint32_t kPlayerBytes = 0x54;
 constexpr std::uint32_t kInfoHostOffset = 0x14;
 constexpr std::uint32_t kMessageNoTarget = 0xFFFFFFFFu;  // CLMAddGroupToGroup's seventh argument
 constexpr std::uint32_t kChatOpened = 1;                 // CPrivateChat's last argument
@@ -145,7 +144,7 @@ void TakePartner(Cleanups& c, LobbySession* session, const lobby::Group* group, 
     auto* const players = GroupAt(session, index)->GetPlayers();
     found = 0;
     if (players->length != 0 && FindIn(players, partner, &found) != 0) {
-        local->Assign(reinterpret_cast<const s3re::game::lobby::Player*>(players->data + found * kPlayerBytes));
+        local->Assign(&(*players)[found]);
         return;
     }
     temporary->Construct();

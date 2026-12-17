@@ -77,7 +77,7 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall LobbyClient_CLobbyClientError_Construct(
+s3re::game::lobby::CLobbyClientError* __fastcall LobbyClient_CLobbyClientError_Construct(
     s3re::game::lobby::CLobbyClientError* self, void*, msvc6::String* text, std::uint32_t code,
     std::uint32_t mostDerived);  // game/net/lobby_player_records.cpp
 ::s3re::msvc6::String* __fastcall Lobby_CSocketAddress_GetText(
@@ -124,7 +124,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kMessageUnwind = S3RE_CODE(0x00434680, JmpThun
 constexpr std::uintptr_t kMessageDestroy = 0x00602190;    // Lobby::CLMGeneric::~CLMGeneric
 constexpr std::uintptr_t kErrorConstruct = 0x005d9a30;    // LobbyClient::CLobbyClientError::CLobbyClientError
 
-constexpr std::uint32_t kAddressBytes = 0x24;
 constexpr std::uint32_t kErrorBytes = 0x1c;
 constexpr std::uint32_t kErrorFlag = 1;           // the CLobbyClientError's third argument
 constexpr std::uint32_t kWithPort = 1;            // GetText's argument
@@ -160,7 +159,7 @@ void ThrowError(Cleanups& c, String* text, const char* message, FirstTemp how, s
     const int base = c.Depth();
     void* const block = msvc6::GameOperatorNew(kErrorBytes);
     c.Push(Address(&FreeBlock), block);
-    std::uint32_t error = 0;
+    lobby::CLobbyClientError* error = nullptr;
     if (block != nullptr) {
         text->allocator = allocator;
         text->Tidy(0);
@@ -173,7 +172,7 @@ void ThrowError(Cleanups& c, String* text, const char* message, FirstTemp how, s
     }
     c.PopTo(base);
     c.PushIf(kStringDestroy, Address(text), &flags, built);
-    std::uint32_t thrown = error;
+    lobby::CLobbyClientError* thrown = error;
     msvc6::ThrowObject(&thrown, throw_info::kCLobbyClientErrorPointer);
 }
 
@@ -181,7 +180,7 @@ lobby::SocketAddress* AddressAt(LobbySession* session, std::uint32_t i) {
     auto* const addresses = &session->indexServerAddresses;
     const std::uint32_t at =
         S3RE_CALL(kAddressCheckIndex, watcom::SocketAddressVector_CheckIndex)(addresses, nullptr, i);
-    return reinterpret_cast<lobby::SocketAddress*>(addresses->data + at * kAddressBytes);
+    return &(*addresses)[at];
 }
 
 // 0x5c5205..0x5c524f: every server address resolved, the texts discarded.

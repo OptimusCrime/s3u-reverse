@@ -74,7 +74,7 @@ struct Player {
     std::uint32_t clan;          // +0x08 probably the clan's id, 0 = none (the game setup shows the clan button)
     msvc6::String name;          // +0x0c
     msvc6::String text1c;        // +0x1c
-    std::uint8_t address[0x24];  // +0x2c a lobby address record (constructor 0x5ec9f0)
+    SocketAddress address;       // +0x2c a lobby address record (constructor 0x5ec9f0)
     std::uint32_t unk50;         // +0x50
 
     // With typed arguments (game/net/lobby_group_access.h).

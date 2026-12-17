@@ -5,18 +5,16 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "game/framework/framework_layout.h"
 #include "msvc6/string.h"
 
 namespace s3re::game::lobby {
 
 #pragma pack(push, 1)
 
-// CLobbyClientError (a Win32::CRunTimeError): the vbtable pointer at +4,
-// the text at +8, the code at +0x18.
-struct CLobbyClientError {
-    std::uint32_t vtable;  // +0x00
-    std::uint32_t vbtable; // +0x04
-    msvc6::String text;           // +0x08
+// CLobbyClientError (a Win32::CRunTimeError, the exception base with its
+// vbtable pointer at +4 and text at +8): the code at +0x18.
+struct CLobbyClientError : framework::CException {
     std::uint32_t code;    // +0x18
 };
 static_assert(offsetof(CLobbyClientError, code) == 0x18);

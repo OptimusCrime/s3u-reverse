@@ -134,7 +134,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kGenericDestroy = S3RE_CODE(0x00602190, Lobby_
 S3RE_CODE_CONSTANT std::uintptr_t kSendMessage = S3RE_CODE(0x00606ff0, Lobby_CLobbyProtocol_SendMessage);         // Lobby::CLobbyProtocol::SendMessage (to, message, 0)
 constexpr std::uintptr_t kStatusConstruct = 0x005dc820;     // CStatusMessage(category, code, value)
 constexpr std::uintptr_t kStatusAppend = 0x005dfef0;        // WCValSList<CStatusMessage>::append
-constexpr std::uint32_t kPlayerBytes = 0x54;
 constexpr std::uint32_t kInsertPositionMode = 3;    // the groups' slot 3: where a group goes
 constexpr std::uint32_t kWantsImages = 0x4000000;   // the flag that asks for the group's images
 constexpr std::uint32_t kStatusGroupAdded = 2;      // status message categories
@@ -259,7 +258,7 @@ void AddTopLevel(Cleanups& c, LobbySession* session, s3re::game::framework::CLMG
     AppendStatus(session, kStatusGroupAdded, message->DwordAt4());
 }
 
-VectorBase* PlayersOf(lobby::Group* group) {
+lobby::PlayerVector* PlayersOf(lobby::Group* group) {
     return group->GetPlayers();
 }
 
@@ -279,9 +278,9 @@ void OpenPrivateChat(Cleanups& c, LobbySession* session, s3re::game::lobby::Sock
     std::uint32_t i = 0;
     if (PlayersOf(group)->length != 0) {
         do {
-            VectorBase* const players = PlayersOf(group);
+            lobby::PlayerVector* const players = PlayersOf(group);
             const std::uint32_t at = S3RE_CALL(kPlayerIndexCheck, watcom::LobbyPlayerVector_FixIndex)(players, nullptr, i);
-            lobby::Player* const record = reinterpret_cast<lobby::Player*>(players->data + at * kPlayerBytes);
+            lobby::Player* const record = &(*players)[at];
             if ((record->GetAddress()->Equal(sender) & 0xff) != 0) {
                 break;
             }
@@ -291,10 +290,9 @@ void OpenPrivateChat(Cleanups& c, LobbySession* session, s3re::game::lobby::Sock
     if (i >= PlayersOf(group)->length) {
         Assert(h.memberFileRecipe, texts::kMemberIndexValid, kFromChars, kThrowSyncError, h.firstLine + 37);
     }
-    VectorBase* const players = PlayersOf(group);
+    lobby::PlayerVector* const players = PlayersOf(group);
     const std::uint32_t at = S3RE_CALL(kPlayerIndexCheck, watcom::LobbyPlayerVector_FixIndex)(players, nullptr, i);
-    player->Assign(
-        reinterpret_cast<const s3re::game::lobby::Player*>(players->data + at * kPlayerBytes));
+    player->Assign(&(*players)[at]);
 
     VectorBase* const chats = &session->privateChats;
     lobby::PrivateChat key{};

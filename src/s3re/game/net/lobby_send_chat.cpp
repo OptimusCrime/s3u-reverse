@@ -98,7 +98,6 @@ constexpr std::uintptr_t kAddChatMessage = 0x005cbd00;    // CLobbySession: a ch
 S3RE_CODE_CONSTANT std::uintptr_t kRunChatCommand = S3RE_CODE(0x005c67a0, LobbyClient_CLobbySession_RunChatCommand);    // CLobbySession: "/" commands
 
 constexpr std::uint32_t kFindGroupExact = 0;  // the groups' slot 3 mode used here
-constexpr std::uint32_t kPlayerBytes = 0x54;
 constexpr std::uint32_t kSendDirect = 1;      // SendMessage's last argument
 constexpr std::uint32_t kSpaceRun = 5;        // "     " (0x7a1a88)
 
@@ -166,11 +165,10 @@ void SendToGroup(Cleanups& c, std::uint8_t* frame, LobbySession* session, lobby:
     for (std::uint32_t i = 0; i < players->length;
          ++i, players = local->GetPlayers()) {
         players = local->GetPlayers();
-        const std::uint32_t player =
-            players->data +
-            S3RE_CALL(kPlayersIndexCheck, watcom::LobbyPlayerVector_FixIndex)(players, nullptr, i) * kPlayerBytes;
+        const lobby::Player* const player =
+            &(*players)[S3RE_CALL(kPlayersIndexCheck, watcom::LobbyPlayerVector_FixIndex)(players, nullptr, i)];
         if (static_cast<std::uint8_t>(S3RE_CALL(kSamePlayer, Lobby_EqualField4)(
-                reinterpret_cast<const void*>(player), nullptr,
+                player, nullptr,
                 reinterpret_cast<const framework::LobbyIdObject*>(session->ownPlayer))) != 0) {
             continue;
         }
@@ -179,9 +177,8 @@ void SendToGroup(Cleanups& c, std::uint8_t* frame, LobbySession* session, lobby:
             message, nullptr, local->GetId(), from, copy, 0);
         c.Push(kMessageUnwind, message);
         players = local->GetPlayers();
-        auto* to = reinterpret_cast<lobby::Player*>(
-            players->data +
-            S3RE_CALL(kPlayersIndexCheck, watcom::LobbyPlayerVector_FixIndex)(players, nullptr, i) * kPlayerBytes);
+        lobby::Player* const to =
+            &(*players)[S3RE_CALL(kPlayersIndexCheck, watcom::LobbyPlayerVector_FixIndex)(players, nullptr, i)];
         lobby::SocketAddress* const address = to->GetAddress();
         session->connection->SendMessage(address, made, kSendDirect);
         c.Pop();

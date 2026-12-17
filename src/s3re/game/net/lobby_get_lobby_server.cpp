@@ -72,7 +72,7 @@ s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMGetLobbyServerList_Constr
 std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
     lobby_protocol::LobbyProtocol* self, void*, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message,
     std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
-std::uint32_t __fastcall LobbyClient_CLobbyClientError_Construct(
+s3re::game::lobby::CLobbyClientError* __fastcall LobbyClient_CLobbyClientError_Construct(
     s3re::game::lobby::CLobbyClientError* self, void*, msvc6::String* text, std::uint32_t code,
     std::uint32_t mostDerived);  // game/net/lobby_player_records.cpp
 framework::CLobbyServer* __fastcall LobbyClient_CLobbyServer_ConstructFrom(
@@ -162,7 +162,7 @@ void ThrowNoServer(Cleanups& c, std::uint8_t* frame, std::uint32_t result, volat
     void* const block = msvc6::GameOperatorNew(kErrorBytes);
     c.Push(Address(&FreeBlock), block);
     String* const text = FrameAt<String>(frame, kTextAt);
-    std::uint32_t error = 0;
+    lobby::CLobbyClientError* error = nullptr;
     if (block != nullptr) {
         text->allocator = static_cast<std::uint8_t>(result >> 24);  // the original reads [ebp+0Bh]
         text->Tidy(0);
@@ -175,7 +175,7 @@ void ThrowNoServer(Cleanups& c, std::uint8_t* frame, std::uint32_t result, volat
     }
     c.PopTo(base);
     c.PushIf(kStringDestroy, Address(text), &flags, kTextBuilt);
-    std::uint32_t thrown = error;
+    lobby::CLobbyClientError* thrown = error;
     msvc6::ThrowObject(&thrown, kErrorThrowInfo);
 }
 

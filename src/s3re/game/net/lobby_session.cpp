@@ -37,7 +37,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall GetMemberDword18(void* self, void*);  // game/framework/win32_exception_copies.cpp
 s3re::game::lobby::StatusMessage* __fastcall LobbyClient_CStatusMessage_Construct(
     s3re::game::lobby::StatusMessage* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // game/net/lobby_client_records.cpp
 void NoOp();                                                                // game/ai/ai_constant_slots.cpp
@@ -48,8 +47,8 @@ std::uint32_t __fastcall Lobby_ZeroThreeDwords_5dc810(void* self, void*);   // g
 namespace s3re::watcom {
 struct IsvSList;
 struct SLink;
-std::uint32_t __fastcall StatusList_NewLink(void* self, void*,
-                                            std::uint32_t value);                 // watcom/lobby_containers.cpp
+s3re::game::lobby::StatusMessageNode* __fastcall StatusList_NewLink(s3re::game::framework::PtrSList* self, void*,
+                                            const s3re::game::lobby::StatusMessage* value);                 // watcom/lobby_containers.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -77,15 +76,9 @@ constexpr std::uintptr_t kPlayerCopy = 0x005da0a0;         // CPlayer::CPlayer(c
 
 constexpr std::uint32_t kStatusConnectionError = 6;  // the status message's first value ...
 constexpr std::uint32_t kStatusDetailError = 5;      // ... and second, for a lost connection
-constexpr std::uint32_t kStatusListLast = 0x08;      // the list's last link
-constexpr std::uint32_t kStatusListCount = 0x0c;     // its entry count
 
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
-lobby::StatusMessageNode* Pointer(lobby::StatusMessageNode* value) { return value; }
 
-std::uint32_t& ListWord(LobbySession* session, std::uint32_t offset) {
-    return *reinterpret_cast<std::uint32_t*>(reinterpret_cast<std::uint8_t*>(&session->statusList) + offset);
-}
 
 }  // namespace
 
@@ -102,15 +95,15 @@ void __fastcall LobbyClient_CLobbySession_ReportConnectionError(lobby::LobbySess
     StatusMessage message;
     S3RE_CALL(kStatusMessageConstruct, LobbyClient_CStatusMessage_Construct)(
         &message, nullptr, kStatusConnectionError, kStatusDetailError, code);
-    void* const list = &session->statusList;
-    const std::uint32_t link =
-        S3RE_CALL(kStatusListNewLink, watcom::StatusList_NewLink)(list, nullptr, Word(&message));
-    if (link == 0) {
+    framework::PtrSList* const list = &session->statusList;
+    lobby::StatusMessageNode* const link =
+        S3RE_CALL(kStatusListNewLink, watcom::StatusList_NewLink)(list, nullptr, &message);
+    if (link == nullptr) {
         watcom::ErrorHook(list);
         return;  // the null link (the hook is a bare `ret`)
     }
-    reinterpret_cast<watcom::IsvSList*>(list)->Insert(link);
-    ListWord(session, kStatusListLast) = link;
+    list->Insert(Word(link));
+    list->last = reinterpret_cast<watcom::SLink*>(link);
 }
 
 S3RE_HOOK(0x005c6110, LobbyClient_CLobbySession_GetOwnPlayer, decltype(&LobbyClient_CLobbySession_GetOwnPlayer),
@@ -138,20 +131,18 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_TakeStatusMessage(lobby::Lobb
     LobbySession* const session = self;
     StatusMessage* const out = message;
     StatusMessage value;
-    if (ListWord(session, kStatusListCount) == 0) {
+    if (session->statusList.count == 0) {
         S3RE_CALL(kStatusMessageEmpty, Lobby_ZeroThreeDwords_5dc810)(&value, nullptr);
         *out = value;
         return 0;
     }
-    void* const list = &session->statusList;
-    lobby::StatusMessageNode* const link =
-        reinterpret_cast<lobby::StatusMessageNode*>(reinterpret_cast<watcom::IsvSList*>(list)->Get(0));
+    framework::PtrSList* const list = &session->statusList;
+    lobby::StatusMessageNode* const link = reinterpret_cast<lobby::StatusMessageNode*>(list->Get(0));
     if (link == 0) {
         S3RE_CALL(kStatusMessageEmpty, Lobby_ZeroThreeDwords_5dc810)(&value, nullptr);
     } else {
-        value = Pointer(link)->value;
-        static_cast<watcom::IsvSList*>(list)->Virtual().DestroyLink(
-            reinterpret_cast<watcom::SLink*>(link));
+        value = link->value;
+        list->Virtual().DestroyLink(reinterpret_cast<watcom::SLink*>(link));
     }
     *out = value;
     return (Word(message) & 0xFFFFFF00u) | 1;  // AL = 1; the upper bytes: the original's EAX held `message`
@@ -218,7 +209,7 @@ Run RunOne(Session1Fn fn, int op, const std::vector<std::uint8_t>& start, std::u
         };
         stubs.Install<0, kGetErrorCode>(result(0));
         stubs.Install<1, kStatusListNewLink>([](CGameData*, std::uint32_t, const std::uint32_t* args) {
-            const auto* const m = reinterpret_cast<const std::uint32_t*>(Pointer(reinterpret_cast<lobby::StatusMessageNode*>(args[0])));
+            const auto* const m = reinterpret_cast<const std::uint32_t*>(args[0]);
             g_messages->insert(g_messages->end(), m, m + 3);
             return g_results[1];
         });
@@ -266,7 +257,7 @@ void Compare(test::Context& ctx, const Session1Fn ours[3], int cases) {
         rng.Fill(start.data(), start.size());
         const int op = static_cast<int>(rng.Below(3));
         if (rng.Chance(1, 3)) {
-            std::memset(start.data() + 0x18c + kStatusListCount, 0, 4);  // an empty status list
+            std::memset(start.data() + 0x18c + offsetof(watcom::IsvSList, count), 0, 4);  // an empty status list
         }
         const std::uint32_t error = rng.Next32();
         const bool own = rng.Chance(1, 2);
@@ -290,21 +281,21 @@ void Compare(test::Context& ctx, const Session1Fn ours[3], int cases) {
 }
 
 // Wrong: the status message's first two values swapped.
-std::uint32_t __fastcall WrongReport(LobbySession* session, void* /*edx*/, std::uint32_t error) {
+std::uint32_t __fastcall WrongReport(LobbySession* session, void* /*edx*/, framework::CException* error) {
     session->connectionLost = 1;
-    const std::uint32_t code = S3RE_CALL(kGetErrorCode, GetMemberDword18)(Pointer(reinterpret_cast<lobby::StatusMessageNode*>(error)), nullptr);
+    const std::uint32_t code = error->GetCode();
     StatusMessage message;
     S3RE_CALL(kStatusMessageConstruct, LobbyClient_CStatusMessage_Construct)(
         &message, nullptr, kStatusDetailError, kStatusConnectionError, code);
-    void* const list = &session->statusList;
-    const std::uint32_t link =
-        S3RE_CALL(kStatusListNewLink, watcom::StatusList_NewLink)(list, nullptr, Word(&message));
-    if (link == 0) {
+    framework::PtrSList* const list = &session->statusList;
+    lobby::StatusMessageNode* const link =
+        S3RE_CALL(kStatusListNewLink, watcom::StatusList_NewLink)(list, nullptr, &message);
+    if (link == nullptr) {
         watcom::ErrorHook(list);
         return 0;  // the null link (the hook is a bare `ret`)
     }
-    const std::uint32_t result = static_cast<watcom::IsvSList*>(list)->Insert(link);
-    ListWord(session, kStatusListLast) = link;
+    const std::uint32_t result = list->Insert(Word(link));
+    list->last = reinterpret_cast<watcom::SLink*>(link);
     return result;
 }
 

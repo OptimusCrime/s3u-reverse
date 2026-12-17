@@ -197,8 +197,7 @@ S3RE_HOOK(0x00463b50, WCPtrListBase_NewLink, NewLinkFn, Original_WCPtrListBase_N
 SLink* __fastcall WCPtrListBase_NewLink(IsvSList* self, void* /*edx*/, const std::uint32_t* value) {
     void* block;
     if (self->allocator != nullptr) {
-        using AllocFn = void*(__fastcall*)(std::uint32_t size);
-        block = reinterpret_cast<AllocFn>(self->allocator)(kLinkBytes);
+        block = self->allocator(kLinkBytes);
     } else {
         block = msvc6::GameOperatorNew(kLinkBytes);
     }
@@ -368,9 +367,7 @@ void Compare(test::Context& ctx, const Functions& ours, int cases) {
             list->count = countMode < 6 || links == 0
                               ? static_cast<std::int32_t>(links)
                               : (countMode == 6 ? 0 : static_cast<std::int32_t>(1 + countMode * 3));
-            list->allocator = allocMode == 0 ? nullptr
-                                             : (allocMode == 1 ? reinterpret_cast<void*>(&FakeAllocate)
-                                                               : reinterpret_cast<void*>(&FakeAllocateNothing));
+            list->allocator = allocMode == 0 ? nullptr : (allocMode == 1 ? &FakeAllocate : &FakeAllocateNothing);
             iter->list = iterMode == 0 ? nullptr : list;
             iter->current = iterMode == 1 || links == 0 ? nullptr : linkAt(iterAt);
             iter->state = state;

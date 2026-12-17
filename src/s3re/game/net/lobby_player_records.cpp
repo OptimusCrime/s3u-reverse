@@ -110,17 +110,14 @@ s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_Copy(lobby::Player* se
 void __fastcall LobbyClient_CPlayer_Destroy(s3re::game::lobby::Player* self, void* edx);
 msvc6::String* __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void* edx, msvc6::String* result);
 s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_Assign(lobby::Player* self, void* edx, const s3re::game::lobby::Player* other);
-std::uint32_t __fastcall LobbyClient_CLobbyClientError_Construct(s3re::game::lobby::CLobbyClientError* self, void* edx, msvc6::String* text,
+s3re::game::lobby::CLobbyClientError* __fastcall LobbyClient_CLobbyClientError_Construct(s3re::game::lobby::CLobbyClientError* self, void* edx, msvc6::String* text,
                                                                 std::uint32_t code, std::uint32_t mostDerived);
 void __fastcall LobbyClient_CLobbyClientError_Destroy(s3re::game::lobby::CLobbyClientError* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CLobbyClientError_Describe(s3re::game::lobby::CLobbyClientError* self, void* edx, std::uint32_t result);
+s3re::msvc6::String* __fastcall LobbyClient_CLobbyClientError_Describe(s3re::game::lobby::CLobbyClientError* self, void* edx, s3re::msvc6::String* result);
 
 namespace {
 
 using lobby::CLobbyClientError;
-S3RE_CODE_CONSTANT std::uintptr_t kTidy = S3RE_CODE(0x00402170, String_Tidy);           // std::string::_Tidy(built)
-S3RE_CODE_CONSTANT std::uintptr_t kTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);       // std::string::_Tidy(true), out of line
-S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);  // std::string::~string
 constexpr std::uintptr_t kAddressCopy = 0x005ecd50;    // Lobby::CSocketAddress(const CSocketAddress&)
 S3RE_CODE_CONSTANT std::uintptr_t kAddressDestroy = S3RE_CODE(0x00411980, DestroyStringMember14_411980); // the by-value address's destructor (its +0x14 string)
 constexpr std::uintptr_t kAddressAssign = 0x005ed590;  // the address record's operator=
@@ -150,11 +147,7 @@ void CallAssignSubstr(String* s, const String* x) {
     s->AssignSubstr(x, 0, msvc6::detail::Npos());
 }
 
-void CallTidy(String* s, std::uint32_t built) {
-    reinterpret_cast<Record1Fn>(kTidy)(reinterpret_cast<s3re::game::lobby::CLobbyClientError*>(s), nullptr, built);
-}
-
-void Call0(std::uintptr_t fn, void* self) { reinterpret_cast<Record0Fn>(fn)(static_cast<s3re::game::lobby::CLobbyClientError*>(self), nullptr); }
+void CallTidy(String* s, std::uint32_t built) { s->Tidy(built); }
 
 // The inlined erase(0, npos).
 void EraseAll(String* s) { msvc6::detail::Erase(s, 0, msvc6::detail::Npos()); }
@@ -166,54 +159,40 @@ void ReleaseInline(String* s) {
     }
 }
 
-// An unwind table: per state, a destructor on a member and the state
-// before it.
-struct UnwindAction {
-    std::uint32_t offset;
-    std::uintptr_t destroy;
-    std::int32_t previous;
-};
-
-void Unwind(std::uint8_t* object, const UnwindAction* table, std::int32_t state) {
+// ~CPlayer's unwind states (0x64b5ee): per state, a destructor on a
+// string and the state before it.
+void Unwind(Player* player, std::int32_t state) {
     while (state >= 0) {
-        Call0(table[state].destroy, object + table[state].offset);
-        state = table[state].previous;
+        switch (state) {
+            case 0: player->name.Destroy(); state = -1; break;
+            case 1: player->text1c.Destroy(); state = 0; break;
+            case 2: player->address.host.TidyFree(); state = 1; break;
+            case 3: player->text1c.TidyFree(); state = 0; break;
+            default: player->name.TidyFree(); state = -1; break;
+        }
     }
 }
-
-// ~CPlayer's unwind states (0x64b5ee).
-S3RE_CODE_CONSTANT UnwindAction kPlayerDestroyUnwind[] = {
-    {0x0c, kStringDestroy, -1},  // 0
-    {0x1c, kStringDestroy, 0},   // 1
-    {0x40, kTidyFree, 1},        // 2
-    {0x1c, kTidyFree, 0},        // 3
-    {0x0c, kTidyFree, -1},       // 4
-};
-
-constexpr std::uint32_t kPlayerHost = 0x40;  // the address's host name
-constexpr std::uint32_t kPlayerText = 0x1c;
-constexpr std::uint32_t kPlayerName = 0x0c;
 
 String* StringAt(void* object, std::uint32_t offset) {
     return reinterpret_cast<String*>(static_cast<std::uint8_t*>(object) + offset);
 }
 
 // ~CPlayer's body;
-void DestroyPlayerStrings(std::uint8_t* object, volatile std::int32_t* state) {
+void DestroyPlayerStrings(Player* player, volatile std::int32_t* state) {
     *state = 2;
-    msvc6::String_Split(StringAt(object, kPlayerHost), nullptr);
-    EraseAll(StringAt(object, kPlayerHost));
+    msvc6::String_Split(&player->address.host, nullptr);
+    EraseAll(&player->address.host);
     *state = 1;
-    CallTidy(StringAt(object, kPlayerHost), 1);
+    CallTidy(&player->address.host, 1);
     *state = 3;
-    msvc6::String_Split(StringAt(object, kPlayerText), nullptr);
-    EraseAll(StringAt(object, kPlayerText));
+    msvc6::String_Split(&player->text1c, nullptr);
+    EraseAll(&player->text1c);
     *state = 0;
-    CallTidy(StringAt(object, kPlayerText), 1);
+    CallTidy(&player->text1c, 1);
     *state = 4;
-    EraseAll(StringAt(object, kPlayerName));
+    EraseAll(&player->name);
     *state = -1;
-    CallTidy(StringAt(object, kPlayerName), 1);
+    CallTidy(&player->name, 1);
 }
 
 // The full constructor's steps after id and unk08, with its unwind states
@@ -222,8 +201,7 @@ void BuildPlayerText(Player* player, const String* text, std::uint8_t allocator,
     MakeEmpty(&player->text1c, allocator);
     CallAssignSubstr(&player->text1c, text);
     __try {
-        reinterpret_cast<lobby::SocketAddress*>(player->address)
-            ->Copy(address);
+        player->address.Copy(address);
     } __finally {
         if (AbnormalTermination()) {
             static_cast<msvc6::String*>(&player->text1c)->Destroy();
@@ -271,8 +249,7 @@ void CopyPlayerRest(Player* player, const Player* other) {
     MakeEmpty(&player->text1c, player->name.allocator);
     msvc6::String_AssignSubstr(&player->text1c, nullptr, &other->text1c, 0, msvc6::detail::Npos());
     __try {
-        reinterpret_cast<lobby::SocketAddress*>(player->address)
-            ->Copy(reinterpret_cast<const lobby::SocketAddress*>(other->address));
+        player->address.Copy(&other->address);
     } __finally {
         if (AbnormalTermination()) {
             static_cast<msvc6::String*>(&player->text1c)->Destroy();
@@ -284,7 +261,7 @@ void CopyPlayerRest(Player* player, const Player* other) {
 // and dropped.
 void DescribeAndDrop(lobby::CLobbyClientError* self) {
     String local;  // its fields are written by Describe
-    S3RE_CALL(kDescribe, LobbyClient_CLobbyClientError_Describe)(self, nullptr, Word(&local));
+    S3RE_CALL(kDescribe, LobbyClient_CLobbyClientError_Describe)(self, nullptr, &local);
     __try {
         EraseAll(&local);
     } __finally {
@@ -300,19 +277,19 @@ void DescribeAndDropGuarded(lobby::CLobbyClientError* self) {
         DescribeAndDrop(self);
     } __finally {
         if (AbnormalTermination()) {
-            S3RE_CALL(kRunTimeErrorDestroy, Win32_CRunTimeError_Destroy)(reinterpret_cast<framework::CException*>(self), nullptr);
+            S3RE_CALL(kRunTimeErrorDestroy, Win32_CRunTimeError_Destroy)(self, nullptr);
         }
     }
 }
 
 void DestroyErrorText(CLobbyClientError* error) {
     __try {
-        EraseAll(&error->text);
-        ReleaseInline(&error->text);
-        msvc6::detail::Clear(&error->text);
+        EraseAll(&error->message);
+        ReleaseInline(&error->message);
+        msvc6::detail::Clear(&error->message);
     } __finally {
         if (AbnormalTermination()) {
-            error->text.TidyFree();
+            error->message.TidyFree();
             reinterpret_cast<framework::CObject*>(error)->Destroy();
         }
     }
@@ -397,14 +374,13 @@ S3RE_HOOK(0x005da200, LobbyClient_CPlayer_Destroy,decltype(&LobbyClient_CPlayer_
 
 // Purpose: destructor of a lobby player record.
 void __fastcall LobbyClient_CPlayer_Destroy(s3re::game::lobby::Player* self, void* /*edx*/) {
-    std::uint8_t* const object = reinterpret_cast<std::uint8_t*>(self);
     self->vtable = vtables::kLobbyClientCPlayer;
     volatile std::int32_t state = 0;
     __try {
-        DestroyPlayerStrings(object, &state);
+        DestroyPlayerStrings(self, &state);
     } __finally {
         if (AbnormalTermination()) {
-            Unwind(object, kPlayerDestroyUnwind, state);
+            Unwind(self, state);
         }
     }
 }
@@ -434,8 +410,7 @@ s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_Assign(lobby::Player* 
     player->clan = source->clan;
     msvc6::String_AssignSubstr(&player->name, nullptr, &source->name, 0, msvc6::detail::Npos());
     msvc6::String_AssignSubstr(&player->text1c, nullptr, &source->text1c, 0, msvc6::detail::Npos());
-    reinterpret_cast<lobby::SocketAddress*>(player->address)
-        ->Assign(reinterpret_cast<const lobby::SocketAddress*>(source->address));
+    player->address.Assign(&source->address);
     player->unk50 = source->unk50;
     return self;
 }
@@ -446,17 +421,17 @@ S3RE_HOOK(0x005d9a30, LobbyClient_CLobbyClientError_Construct, Record3Fn, Origin
 
 // Purpose: constructor of the lobby client's exception (a runtime error
 // with a code).
-std::uint32_t __fastcall LobbyClient_CLobbyClientError_Construct(s3re::game::lobby::CLobbyClientError* self, void* /*edx*/, msvc6::String* text,
+s3re::game::lobby::CLobbyClientError* __fastcall LobbyClient_CLobbyClientError_Construct(s3re::game::lobby::CLobbyClientError* self, void* /*edx*/, msvc6::String* text,
                                                                 std::uint32_t code, std::uint32_t mostDerived) {
     CLobbyClientError* const error = self;
     if (mostDerived != 0) {
-        error->vbtable = vbtables::kCLobbyClientError;
+        error->vbase = vbtables::kCLobbyClientError;
     }
-    S3RE_CALL(kRunTimeErrorConstruct, Win32_CRunTimeError_Construct)(reinterpret_cast<s3re::game::framework::CException*>(self), nullptr, text, 0);
+    S3RE_CALL(kRunTimeErrorConstruct, Win32_CRunTimeError_Construct)(self, nullptr, text, 0);
     error->code = code;
     error->vtable = vtables::kCLobbyClientError;
     DescribeAndDropGuarded(self);
-    return Word(self);
+    return self;
 }
 
 S3RE_HOOK(0x005d9bc0, LobbyClient_CLobbyClientError_Destroy, decltype(&LobbyClient_CLobbyClientError_Destroy), Original_LobbyClient_CLobbyClientError_Destroy,
@@ -473,12 +448,12 @@ S3RE_HOOK(0x005d9cc0, LobbyClient_CLobbyClientError_Describe, decltype(&LobbyCli
 
 // Purpose: the error's message, "Lobby Client error #<code> occurred at
 // <text>".
-std::uint32_t __fastcall LobbyClient_CLobbyClientError_Describe(s3re::game::lobby::CLobbyClientError* self, void* /*edx*/, std::uint32_t result) {
+s3re::msvc6::String* __fastcall LobbyClient_CLobbyClientError_Describe(s3re::game::lobby::CLobbyClientError* self, void* /*edx*/, s3re::msvc6::String* result) {
     const CLobbyClientError* const error = self;
     char buffer[kDescribeBytes];
     msvc6::Sprintf(buffer, texts::kLobbyClientErrorFormat.c_str(), error->code,
-                                                          msvc6::detail::CStr(&error->text));
-    String* const out = AsPointer<String>(result);
+                                                          msvc6::detail::CStr(&error->message));
+    String* const out = result;
     out->allocator = 0;  // the original's: an uninitialized byte of its frame (see the header)
     CallTidy(out, 0);
     __try {
@@ -633,7 +608,7 @@ bool RunGuarded(void* fn, int op, std::uint8_t* base, std::uint32_t* eax) {
                                                                                          : base + kResultAt));
             break;
         case kErrorConstruct:
-            *eax = reinterpret_cast<Record3Fn>(fn)(static_cast<s3re::game::lobby::CLobbyClientError*>(self), nullptr, reinterpret_cast<msvc6::String*>(static_cast<std::uintptr_t>(g_case.args[0])), g_case.args[1], g_case.args[3]);
+            *eax = Word(reinterpret_cast<Record3Fn>(fn)(static_cast<s3re::game::lobby::CLobbyClientError*>(self), nullptr, reinterpret_cast<msvc6::String*>(static_cast<std::uintptr_t>(g_case.args[0])), g_case.args[1], g_case.args[3]));
             break;
         default:
             *eax = reinterpret_cast<Record0Fn>(fn)(static_cast<s3re::game::lobby::CLobbyClientError*>(self), nullptr);
@@ -772,8 +747,7 @@ std::uint32_t __fastcall WrongAssign(void* self, void* /*edx*/, std::uint32_t ot
     player->clan = source->clan;
     msvc6::String_AssignSubstr(&player->name, nullptr, &source->name, 0, msvc6::detail::Npos());
     msvc6::String_AssignSubstr(&player->text1c, nullptr, &source->text1c, 0, msvc6::detail::Npos());
-    reinterpret_cast<lobby::SocketAddress*>(player->address)
-        ->Assign(reinterpret_cast<const lobby::SocketAddress*>(source->address));
+    player->address.Assign(&source->address);
     player->unk50 = source->unk50;
     return Word(self);
 }
