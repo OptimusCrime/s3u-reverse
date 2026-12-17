@@ -115,11 +115,7 @@ constexpr LONG kListGap = 2;
 constexpr LONG kListRightInset = 10;
 constexpr LONG kListExtra = 8;
 
-using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using Thiscall2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
-using MessageFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, Message message);
-
 // 0x41aa4f..0x41aa7f (and the same in OnLButtonUp / OnMouseLeave): a
 // pressed button is released: pressed = 0, the state functor, Invalidate.
 std::uint32_t Release(CButton& button) {
@@ -134,7 +130,7 @@ std::uint32_t Release(CButton& button) {
 // global open one.
 void CloseIfNotCurrent(CDropdown* dropdown) {
     if (dropdown->open != 0 && g_openDropdown.get() != reinterpret_cast<std::uintptr_t>(dropdown)) {
-        dropdown->OnArrowClicked(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(dropdown->Element())));
+        dropdown->OnArrowClicked(dropdown->Element());
     }
 }
 
@@ -282,7 +278,7 @@ std::uint32_t __fastcall CVScrollBar_GetPosition(const CVScrollBar* self, void*)
 
 // Purpose: The dropdown's arrow was clicked: opens the list below the field
 // or closes it.
-void __fastcall CDropdown_OnArrowClicked(CDropdown* self, void*, std::uint32_t) {
+void __fastcall CDropdown_OnArrowClicked(CDropdown* self, void*, ui::CScreenElement*) {
     const RECT field = *self->Element()->Rect();
     if (self->open == 0) {
         const RECT list{field.left - kListLeftOverhang, field.bottom + kListGap, field.right - kListRightInset,
@@ -754,7 +750,7 @@ std::uint32_t __fastcall WrongScrollBy(CVScrollBar* self, void* edx, std::int32_
 }
 std::uint32_t __fastcall WrongArrow(CDropdown* self, void* edx, std::uint32_t button) {
     self->list_height += 1;
-    const std::uint32_t result = (CDropdown_OnArrowClicked(self, edx, button), 0u);
+    const std::uint32_t result = (CDropdown_OnArrowClicked(self, edx, reinterpret_cast<ui::CScreenElement*>(button)), 0u);
     self->list_height -= 1;
     return result;
 }

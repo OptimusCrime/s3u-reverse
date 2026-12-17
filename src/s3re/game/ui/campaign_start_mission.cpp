@@ -144,7 +144,7 @@ struct CampaignDialogStart {
     std::uint8_t unk000[4];
     const std::int32_t* vbptr;  // 0x04: CScreenElement virtual base
     std::uint8_t unk008[0xc0 - 8];
-    std::uint32_t drawThread;   // 0xc0: PromptForCD's this
+    menus::CDrawThread* drawThread;   // 0xc0: PromptForCD's this
     std::uint32_t graphicsData; // 0xc4
     std::int32_t mission;       // 0xc8: campaign mission 0..71
 };
@@ -193,7 +193,7 @@ bool CdPresent(const CampaignDialogStart* dialog) {
     String cd;
     bool present = false;
     const std::uint32_t which = MissionCd(dialog->mission);
-    const String* got = reinterpret_cast<menus::CDrawThread*>(dialog->drawThread)
+    const String* got = dialog->drawThread
                             ->PromptForCD(&cd, which, kCdPromptFlag);
     __try {  // state 2 from here
         present = got->CompareText(texts::kEmpty.c_str()) != 0;
@@ -226,17 +226,17 @@ void* NewMapFile() {
 const char* MissionMapName(std::int32_t mission) { return (&g_missionMapNames.get()[0])[mission]; }
 
 // map->Open(PathString(mission's CD) + g_missionMapNames[mission], 1).
-void OpenMissionMap(void* map, std::int32_t mission) {
-    void* config = &g_config.get();
+void OpenMissionMap(fileformats::CMapFile* map, std::int32_t mission) {
+    GameConfig* config = &g_config.get();
     const std::uint32_t index =
-        (reinterpret_cast<GameConfig*>(config))->PathIndexForFileKind(MissionCd(mission));
+        (config)->PathIndexForFileKind(MissionCd(mission));
     String folder;
-    const String* left = reinterpret_cast<const game::GameConfig*>(config)->PathString(&folder, index);
+    const String* left = config->PathString(&folder, index);
     __try {  // state 5 from here
         String path;
         const String* full = S3RE_CALL(kConcatChars2, msvc6::String_ConcatChars2)(&path, left, MissionMapName(mission));
         __try {  // state 6
-            reinterpret_cast<game::fileformats::CMapFile*>(map)->Open(full, kOpenMode);
+            map->Open(full, kOpenMode);
         } __finally {
             if (AbnormalTermination()) {
                 Destroy(&path);
@@ -276,7 +276,7 @@ void AssignMapName(String* name, const char* chars) {
     Tidy(&text, 1);
 }
 
-void StartGame(void* settings, void* map, std::int32_t mission, std::uint8_t* listA, std::uint8_t* listB,
+void StartGame(GameSettings* settings, fileformats::CMapFile* map, std::int32_t mission, watcom::VectorBase* listA, watcom::VectorBase* listB,
                std::uint8_t flag) {
     String name;
     name.allocator = flag;
@@ -289,10 +289,10 @@ void StartGame(void* settings, void* map, std::int32_t mission, std::uint8_t* li
         }
         assigned = true;  // state 9 -> 12: the unwinding changes from _Tidy to ~string
         const std::uint32_t race = (&g_config.get())->HasAmazons();
-        S3RE_CALL_TOOLED(0x00431ab0, Hooked_GameSettings_NewGame, decltype(&GameSettings_NewGame))(static_cast<GameSettings*>(settings), nullptr, 0, 0, 0,
-                                                  reinterpret_cast<watcom::VectorBase*>(listA),
-                                                  reinterpret_cast<watcom::VectorBase*>(listB),
-                                                  static_cast<fileformats::CMapFile*>(map), &name, 0, 0, 0, race, 0,
+        S3RE_CALL_TOOLED(0x00431ab0, Hooked_GameSettings_NewGame, decltype(&GameSettings_NewGame))(settings, nullptr, 0, 0, 0,
+                                                  listA,
+                                                  listB,
+                                                  map, &name, 0, 0, 0, race, 0,
                                                   kNewGameLast);
     } __finally {
         if (AbnormalTermination()) {
@@ -306,25 +306,25 @@ void StartGame(void* settings, void* map, std::int32_t mission, std::uint8_t* li
     EraseAndFree(&name);
 }
 
-void StartMission(CCampaignDialog* self, std::uint8_t* listA, std::uint8_t* listB) {
+void StartMission(CCampaignDialog* self, watcom::VectorBase* listA, watcom::VectorBase* listB) {
     auto* dialog = reinterpret_cast<CampaignDialogStart *>(self);
-    void* settings = &g_gameSettings.get();
-    if (static_cast<std::uint8_t>(reinterpret_cast<GameSettings*>(settings)->FirstSetupHasParty()) != 0) {
+    GameSettings* settings = &g_gameSettings.get();
+    if (static_cast<std::uint8_t>(settings->FirstSetupHasParty()) != 0) {
         return;
     }
     if (!CdPresent(dialog)) {
         PostToElement(dialog, kCommandNoCd);
         return;
     }
-    void* map = NewMapFile();
-    if (map == nullptr) {
+    fileformats::CMapFile* map = reinterpret_cast<game::fileformats::CMapFile*>(NewMapFile());
+    if (map == reinterpret_cast<game::fileformats::CMapFile*>(nullptr)) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpMap.c_str(), texts::kNetdialogsFile.c_str(),
                                                              kLineNewMap);
     }
     OpenMissionMap(map, dialog->mission);
     std::uint8_t flag = 0;  // ReadPartySetup's out byte (an uninitialized stack byte before)
-    (reinterpret_cast<game::fileformats::CMapFile*>(map))
-        ->ReadPartySetup(0, reinterpret_cast<watcom::VectorBase*>(listA), reinterpret_cast<watcom::VectorBase*>(listB),
+    (map)
+        ->ReadPartySetup(0, listA, listB,
                          &flag);
     StartGame(settings, map, dialog->mission, listA, listB, flag);
     watcom::ErrorHook(settings);
@@ -347,7 +347,7 @@ std::uint32_t __fastcall CCampaignDialog_OnStartMission(CCampaignDialog* self, v
         ConstructList(listB);
         bool bDone = false;
         __try {
-            StartMission(self, listA, listB);
+            StartMission(self, reinterpret_cast<watcom::VectorBase*>(listA), reinterpret_cast<watcom::VectorBase*>(listB));
             bDone = true;
             SetVtable(listB, vtables::kWCOrderedVectorBase_int);
             S3RE_CALL(kListBDtor, watcom::VectorDestructor_4145f0)(reinterpret_cast<watcom::VectorBase*>(listB),

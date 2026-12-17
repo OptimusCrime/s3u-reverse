@@ -19,7 +19,7 @@ std::uint32_t __fastcall DirectX_CDirectDraw_DDGetCaps(s3re::game::framework::CD
 std::uint32_t __fastcall DirectX_CDirectDraw_DDGetDisplayMode(s3re::game::framework::CDirectDraw* self, void* edx, s3re::game::ddraw::SurfaceDesc* desc);
 std::uint32_t __fastcall DirectX_CDirectDraw_DDRestoreDisplayMode(s3re::game::framework::CDirectDraw* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectDraw_DDWaitForVerticalBlank(s3re::game::framework::CDirectDraw* self, void* edx, std::uint32_t flags, void* event);
-void* __fastcall DirectX_CDirectDraw_DeletingDestroy(s3re::game::framework::CDirectDraw* self, void* edx, std::uint32_t flags);
+s3re::game::framework::CDirectDraw* __fastcall DirectX_CDirectDraw_DeletingDestroy(s3re::game::framework::CDirectDraw* self, void* edx, std::uint32_t flags);
 void __fastcall DirectX_CDirectDraw_Destroy(s3re::game::framework::CDirectDraw* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectDraw_Disconnect(s3re::game::framework::CDirectDraw* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectDraw_RestoreSurfaces(s3re::game::framework::CDirectDraw* self, void* edx);
@@ -55,7 +55,7 @@ __forceinline std::uint32_t CDirectDraw::DDRestoreDisplayMode() {
 __forceinline std::uint32_t CDirectDraw::DDWaitForVerticalBlank(std::uint32_t flags, void* event) {
     return S3RE_CALL(0x005bee00, s3re::game::DirectX_CDirectDraw_DDWaitForVerticalBlank)(this, nullptr, flags, event);
 }
-__forceinline void* CDirectDraw::DeletingDestroy(std::uint32_t flags) {
+__forceinline s3re::game::framework::CDirectDraw* CDirectDraw::DeletingDestroy(std::uint32_t flags) {
     return S3RE_CALL(0x005beb10, s3re::game::DirectX_CDirectDraw_DeletingDestroy)(this, nullptr, flags);
 }
 __forceinline void CDirectDraw::Destroy() {

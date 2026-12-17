@@ -56,7 +56,7 @@ std::uint32_t __fastcall CDrawer_RestoreSurfaces(s3re::game::CDrawer* self, void
 std::uint32_t __fastcall CDrawer_SetConfiguredDisplayMode(s3re::game::CDrawer* self, void* edx);
 std::uint32_t __fastcall CDrawer_SetDisplayMode(s3re::game::CDrawer* self, void* edx, std::uint32_t width, std::uint32_t height, std::uint32_t bpp, std::uint32_t refresh, std::uint32_t arg6);
 std::uint32_t __fastcall CDrawer_SetMouseCursor(s3re::game::CDrawer* self, void* edx, std::int32_t id);
-void __fastcall CDrawer_ShowPeerConnectionMessages(s3re::game::CDrawer* self, void* edx, void* surface, void* graphics);
+void __fastcall CDrawer_ShowPeerConnectionMessages(s3re::game::CDrawer* self, void* edx, void* surface, s3re::game::gfx::CGraphicsData* graphics);
 
 }  // namespace s3re::game
 
@@ -200,7 +200,7 @@ __forceinline std::uint32_t CDrawer::SetDisplayMode(std::uint32_t width, std::ui
 __forceinline std::uint32_t CDrawer::SetMouseCursor(std::int32_t id) {
     return S3RE_CALL(0x0042cb60, CDrawer_SetMouseCursor)(this, nullptr, id);
 }
-__forceinline void CDrawer::ShowPeerConnectionMessages(void* surface, void* graphics) {
+__forceinline void CDrawer::ShowPeerConnectionMessages(void* surface, s3re::game::gfx::CGraphicsData* graphics) {
     return S3RE_CALL(0x0042de80, CDrawer_ShowPeerConnectionMessages)(this, nullptr, surface, graphics);
 }
 

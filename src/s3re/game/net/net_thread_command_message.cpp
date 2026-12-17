@@ -64,8 +64,8 @@ constexpr std::uintptr_t kPtrVectorResize = 0x00429a00;   // watcom::PtrVector::
 constexpr std::uintptr_t kSendDirect = 0x0046c8d0;        // CNetThread member (copy, slot)
 const std::uint32_t kLogOwnMessage = texts::kNetOnLogicRequest.address();
 const std::uint32_t kLogQueued = texts::kNetLogicRequestBuffered.address();
-const std::uint32_t kOutOfMemoryText = texts::kLpNew.address();
-const std::uint32_t kOutOfMemoryFile = texts::kNetCppFile.address();
+char* const kOutOfMemoryText = reinterpret_cast<char*>(texts::kLpNew.address());
+char* const kOutOfMemoryFile = reinterpret_cast<char*>(texts::kNetCppFile.address());
 constexpr std::uint32_t kOutOfMemoryLine = 0x40f;
 constexpr std::uint32_t kPacketBytes = 0x14;
 
@@ -150,8 +150,8 @@ std::uint32_t __fastcall CNetThread_OnLogicRequest(net::NetThread* self, void*, 
     auto* const copy = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(message[2] + 4u));
     if (copy == nullptr) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
-            reinterpret_cast<const char*>(static_cast<std::uintptr_t>(kOutOfMemoryText)),
-            reinterpret_cast<const char*>(static_cast<std::uintptr_t>(kOutOfMemoryFile)), kOutOfMemoryLine);
+            kOutOfMemoryText,
+            kOutOfMemoryFile, kOutOfMemoryLine);
     }
     std::memcpy(copy, message, 4);
     copy[2] = static_cast<std::uint8_t>(copy[2] + 4);
@@ -249,13 +249,13 @@ void __cdecl LogStub(std::uint32_t format, std::uint32_t a, std::uint32_t b) {
 
 // The resize: fails one time in four, else gives a block of the test buffer
 // (the original's own resize would free the buffer's block).
-std::uint32_t __fastcall ResizeStub(std::uint32_t self, void*, std::uint32_t size) {
+std::uint32_t __fastcall ResizeStub(watcom::VectorBase* self, void*, std::uint32_t size) {
     const std::uint32_t args[2] = {size, 0};
-    const std::uint32_t h = kit::Record(static_cast<std::uint32_t>(kPtrVectorResize), self, args, 1, false);
+    const std::uint32_t h = kit::Record(static_cast<std::uint32_t>(kPtrVectorResize), reinterpret_cast<std::uintptr_t>(self), args, 1, false);
     if (h % 4 == 0) {
         return 0;
     }
-    auto& v = *reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(self));
+    auto& v = *self;
     v.capacity = size;
     return 1;
 }

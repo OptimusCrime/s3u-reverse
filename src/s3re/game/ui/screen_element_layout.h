@@ -37,7 +37,7 @@ struct CScreenElement {
     std::uint32_t vtable;       // 0x00
     std::uint32_t background;   // 0x04 fill colour (0x1111 after construction)
     RECT rect;                  // 0x08 screen coordinates
-    std::uint32_t parent;       // 0x18 the container: a CScreenGroup (sub)object
+    CScreenGroup* parent;       // 0x18 the container: a CScreenGroup (sub)object
     std::uint8_t has_focus;     // 0x1c
     std::uint8_t mouse_inside;  // 0x1d
     std::uint8_t needs_redraw;  // 0x1e
@@ -50,7 +50,7 @@ struct CScreenElement {
     void* Construct();
     void* ConstructRect(const RECT* rect);
     std::uint32_t ContainsPoint(std::uint32_t x, std::uint32_t y);
-    void* DeletingDestroy(std::uint32_t flags);
+    s3re::game::ui::CScreenElement* DeletingDestroy(std::uint32_t flags);
     void Destroy();
     std::uint32_t DispatchMessage(s3re::game::ui::Message message);
     void DrawClipped(s3re::game::framework::CSurface* surface, const RECT* clip);
@@ -72,7 +72,7 @@ struct CScreenElement {
     std::int32_t ReleaseDC(s3re::game::framework::CSurface* surface, std::uint32_t dc);
     void SetFlag1F(std::uint32_t unused);
     std::uint32_t SetFocus(std::uint32_t unused);
-    std::uint32_t SetParent(std::uint32_t parent);
+    s3re::game::ui::CScreenGroup* SetParent(s3re::game::ui::CScreenGroup* parent);
     std::uint32_t SetRect(const RECT* rect);
     std::uint32_t TrackMouse(s3re::game::ui::Message message);
     std::uint32_t WantsMessage(const s3re::game::ui::Message* message);
@@ -191,7 +191,7 @@ struct CScreen : CScreenGroup {
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::ui::CScreen* Construct(std::uint32_t mostDerived);
     void Destroy();
-    std::uint32_t GetScreen();
+    s3re::game::ui::CScreen* GetScreen();
     std::uint32_t HandleMessage(s3re::game::ui::Message message);
     std::uint32_t HasQueuedMessages() const;
     std::uint32_t InitDialogs(s3re::game::framework::CSurface* surface, s3re::game::gfx::CGraphicsData* graphicsData);

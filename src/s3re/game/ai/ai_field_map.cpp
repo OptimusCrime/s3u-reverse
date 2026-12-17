@@ -227,7 +227,7 @@ SiteTreeNode** __fastcall AI_FieldMap_erase(SiteTree* self, void* edx, SiteTreeN
 void __fastcall AI_FieldMap_EraseSubtree(SiteTree* self, void* edx, SiteTreeNode* node);
 SiteTreeNode** __fastcall AI_FieldMap_InsertBelow(SiteTree* self, void* edx, SiteTreeNode** out, SiteTreeNode* x,
                                                   SiteTreeNode* y, const SiteValue* value);
-SiteTreeNode* __fastcall AI_FieldMap_BuyNode(void* self, void* edx, SiteTreeNode* parent, std::uint32_t color);
+SiteTreeNode* __fastcall AI_FieldMap_BuyNode(ai::SiteTree* self, void* edx, SiteTreeNode* parent, std::uint32_t color);
 void __fastcall AI_FieldMap_iterator_Dec(SiteTreeNode** self, void* edx);
 void __fastcall AI_FieldMap_iterator_Inc(SiteTreeNode** self, void* edx);
 void __fastcall AI_FieldMap_Destruct(SiteTree* self, void* edx);
@@ -509,7 +509,7 @@ SiteTreeNode** __fastcall AI_FieldMap_InsertBelow(SiteTree* self, void* /*edx*/,
 
 // Purpose: The library's _Buynode: a new tree node with its parent and
 // colour set (the rest is left as the heap gives it).
-SiteTreeNode* __fastcall AI_FieldMap_BuyNode(void* /*self*/, void* /*edx*/, SiteTreeNode* parent, std::uint32_t color) {
+SiteTreeNode* __fastcall AI_FieldMap_BuyNode(ai::SiteTree* /*self*/, void* /*edx*/, SiteTreeNode* parent, std::uint32_t color) {
     SiteTreeNode* const node = NewNode();
     node->parent = parent;
     node->color = color;

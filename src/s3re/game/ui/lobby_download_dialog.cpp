@@ -507,7 +507,7 @@ void ConstructCompare(test::Context& ctx, DownloadConstructFn ours, int cases) {
         scene::Put32(kAppVbTable + 4, 0x10 * fill.Below(8));
         const std::uint32_t app = fill.Chance(1, 4) ? 0 : scene::SceneAt(kAppAt);
         std::memcpy(initial, s, sizeof(initial));
-        const std::uint32_t drawThread = fill.Next32();
+        menus::CDrawThread* const drawThread = reinterpret_cast<game::menus::CDrawThread*>(fill.Next32());
         const std::uint32_t mostDerived = fill.Chance(1, 4) ? 0 : 1 + fill.Below(0x300);
         scene::RunOptions options;
         options.seed = fill.Next64();
@@ -522,7 +522,7 @@ void ConstructCompare(test::Context& ctx, DownloadConstructFn ours, int cases) {
             test::WriteCode(g_app.address(), &app, 4);
             return scene::Run(initial, options, [&] {
                 return ds::Norm(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
-                    fn(reinterpret_cast<s3re::game::CDownloadDialog*>(scene::SceneAt(kThis)), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(scene::SceneAt(kGraphicsAt)), reinterpret_cast<s3re::game::menus::CDrawThread*>(drawThread),
+                    fn(reinterpret_cast<s3re::game::CDownloadDialog*>(scene::SceneAt(kThis)), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(scene::SceneAt(kGraphicsAt)), drawThread,
                        reinterpret_cast<s3re::game::MenuSharedData*>(scene::SceneAt(kShared)), mostDerived))));
             });
         };
@@ -536,12 +536,12 @@ void ConstructCompare(test::Context& ctx, DownloadConstructFn ours, int cases) {
 }
 
 // Wrong: the patch files are logged with the server line.
-std::uintptr_t __fastcall WrongConstruct(CDownloadDialog* self, void* edx, gfx::CGraphicsData* graphics,
+CDownloadDialog* __fastcall WrongConstruct(CDownloadDialog* self, void* edx, gfx::CGraphicsData* graphics,
                                          menus::CDrawThread* drawThread, MenuSharedData* sharedData,
                                          std::uint32_t mostDerived) {
     CDownloadDialog_Construct(self, edx, graphics, drawThread, sharedData, mostDerived);
     GameDebugLog(texts::kPatchUsingFtpServer, "x");
-    return reinterpret_cast<std::uintptr_t>(self);
+    return self;
 }
 
 }  // namespace

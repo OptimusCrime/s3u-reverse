@@ -110,9 +110,9 @@ S3RE_HOOK(0x00467c80, CMenuSharedData_RequestCreateSessionTCP, decltype(&CMenuSh
 
 namespace {
 
-std::uint32_t RequestCreateSessionTcp(std::uint32_t self, std::uint32_t gameName, std::uint32_t playerName,
+std::uint32_t RequestCreateSessionTcp(MenuSharedData* self, std::uint32_t gameName, std::uint32_t playerName,
                                       std::uint8_t allocator) {
-    (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(self)))->Lock();
+    (self)->Lock();
     // 0x467ca2: string(""), built into the by-value argument.
     msvc6::String name = NewString(allocator);
     name.Tidy(0);
@@ -131,16 +131,16 @@ std::uint32_t RequestCreateSessionTcp(std::uint32_t self, std::uint32_t gameName
     DestroyInline(chars);
     // 0x467d9d: the shortcut made current.
     alignas(4) std::uint8_t shortcut[kShortcutBytes] = {};
-    const std::uint32_t made =
-        Word(S3RE_CALL(kTcpShortcutConstruct, DirectX_CTCPConnectionShortcut_Construct)(
-            reinterpret_cast<framework::CConnectionShortcut*>(shortcut), nullptr, name));
-    reinterpret_cast<framework::CConnectionShortcut*>(self + kCurrentShortcut)
-        ->Assign(reinterpret_cast<const framework::CConnectionShortcut*>(static_cast<std::uintptr_t>(made)));
+    const framework::CConnectionShortcut* const made =
+        S3RE_CALL(kTcpShortcutConstruct, DirectX_CTCPConnectionShortcut_Construct)(
+            reinterpret_cast<framework::CConnectionShortcut*>(shortcut), nullptr, name);
+    reinterpret_cast<framework::CConnectionShortcut*>(reinterpret_cast<std::uintptr_t>(self) + kCurrentShortcut)
+        ->Assign(made);
     reinterpret_cast<framework::CConnectionShortcut*>(shortcut)->Destroy();
-    (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(self)))
+    (self)
         ->RequestCreateSession(reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(gameName)),
                                reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(playerName)));
-    return (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(self)))->Unlock();
+    return (self)->Unlock();
 }
 
 }  // namespace
@@ -150,7 +150,7 @@ std::uint32_t RequestCreateSessionTcp(std::uint32_t self, std::uint32_t gameName
 // session as for the other connection types.
 std::uint32_t __fastcall CMenuSharedData_RequestCreateSessionTCP(MenuSharedData* self, void*, std::uint32_t gameName,
                                                                  std::uint32_t playerName) {
-    return RequestCreateSessionTcp(reinterpret_cast<std::uintptr_t>(self), gameName, playerName, static_cast<std::uint8_t>(playerName & 0xff));
+    return RequestCreateSessionTcp(self, gameName, playerName, static_cast<std::uint8_t>(playerName & 0xff));
 }
 
 #if S3RE_WITH_TESTS
@@ -201,13 +201,13 @@ int CompareAll(test::Context& ctx, RequestCreateSessionTcpFn ours, int cases) {
 }
 
 // Wrong: the session is requested before the shortcut is made current.
-std::uint32_t __fastcall WrongOrder(std::uint32_t self, void*, std::uint32_t gameName, std::uint32_t playerName) {
+std::uint32_t __fastcall WrongOrder(std::uint32_t self, void*, const msvc6::String* gameName, const msvc6::String* playerName) {
     Call0(kLock, self);
-    msvc6::String name = NewString(static_cast<std::uint8_t>(playerName & 0xff));
+    msvc6::String name = NewString(static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(playerName) & 0xff));
     Call1(kStringTidy, Word(&name), 0);
     reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(self))
-        ->RequestCreateSession(reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(gameName)),
-                               reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(playerName)));
+        ->RequestCreateSession(gameName,
+                               playerName);
     alignas(4) std::uint8_t shortcut[kShortcutBytes] = {};
     const std::uint32_t made =
         Word(S3RE_CALL(kTcpShortcutConstruct, DirectX_CTCPConnectionShortcut_Construct)(
@@ -218,7 +218,7 @@ std::uint32_t __fastcall WrongOrder(std::uint32_t self, void*, std::uint32_t gam
 }
 
 // Wrong: the allocator byte comes from gameName.
-std::uint32_t __fastcall WrongAllocator(std::uint32_t self, void*, std::uint32_t gameName, std::uint32_t playerName) {
+std::uint32_t __fastcall WrongAllocator(MenuSharedData* self, void*, std::uint32_t gameName, std::uint32_t playerName) {
     return RequestCreateSessionTcp(self, gameName, playerName, static_cast<std::uint8_t>(gameName & 0xff));
 }
 
@@ -229,7 +229,7 @@ S3RE_TEST(MenuSharedCreateTcp_MatchOriginal) {
 }
 
 S3RE_TEST(MenuSharedCreateTcp_ComparisonDetectsWrongImplementation) {
-    for (RequestCreateSessionTcpFn wrong : {test::AnyFunction(&WrongOrder), test::AnyFunction(&WrongAllocator)}) {
+    for (RequestCreateSessionTcpFn wrong : {test::AnyFunction(&WrongOrder), test::AnyFunction(reinterpret_cast<MenuSharedData*>(&WrongAllocator))}) {
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
         S3RE_EXPECT(CompareAll(probe, wrong, 500) > 0);
     }

@@ -181,8 +181,8 @@ void __cdecl FakeDelete(std::uint32_t block) {
 
 // SetText: the view (an offset in the dialog) and the string's fields and
 // characters (not the padding after its allocator byte).
-std::uint32_t __fastcall FakeSetText(std::uintptr_t self, void*, std::uint32_t text) {
-    const auto* s = reinterpret_cast<const msvc6::String*>(text);
+std::uint32_t __fastcall FakeSetText(std::uintptr_t self, void*, const msvc6::String* text) {
+    const auto* s = text;
     std::uint32_t chars = 0;
     for (std::uint32_t k = 0; s->ptr != nullptr && k < s->len; ++k) {
         chars = chars * 31 + static_cast<std::uint8_t>(s->ptr[k]);

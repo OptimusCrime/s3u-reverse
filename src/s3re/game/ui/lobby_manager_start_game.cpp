@@ -232,14 +232,14 @@ int Compare(test::Context& ctx, StartGameFn ours, int cases) {
 }  // namespace
 
 // Wrong: the highest option bit wins instead of the lowest.
-std::uint32_t __fastcall WrongStartGame(std::uintptr_t self, void* edx, Dword mask) {
+std::uint32_t __fastcall WrongStartGame(CLobbyManager* self, void* edx, Dword mask) {
     Dword top = 0;
     for (std::uint32_t bit = 0; bit < sg::kOptionBits; ++bit) {
         if ((mask & (1u << bit)) != 0) {
             top = 1u << bit;
         }
     }
-    CLobbyManager_StartGame(reinterpret_cast<CLobbyManager*>(self), edx, top);
+    CLobbyManager_StartGame(self, edx, top);
     return 0;
 }
 

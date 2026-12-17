@@ -47,7 +47,7 @@ using LobbyServerGetFn = std::uint32_t(__fastcall*)(s3re::game::framework::CLobb
 using LobbyServerLessFn = std::uint32_t(__fastcall*)(framework::CLobbyServer* self, void* edx, const void* other);
 
 void* __fastcall LobbyClient_CLobbyServer_Construct(s3re::game::framework::CLobbyServer* self, void* edx);
-void* __fastcall LobbyClient_CLobbyServer_ConstructFrom(s3re::game::framework::CLobbyServer* self, void* edx, const String* first,
+framework::CLobbyServer* __fastcall LobbyClient_CLobbyServer_ConstructFrom(s3re::game::framework::CLobbyServer* self, void* edx, const String* first,
                                                         const String* second);
 std::uint32_t __fastcall LobbyClient_CLobbyServer_GetSecond(framework::CLobbyServer* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CLobbyServer_Less(framework::CLobbyServer* self, void* edx, const s3re::game::framework::CLobbyServer* other);
@@ -57,7 +57,7 @@ namespace {
 
 constexpr std::uint32_t kWhole = 0xFFFFFFFFu;  // npos, as the original pushes it
 
-CLobbyServer* AsServer(void* self) { return static_cast<CLobbyServer*>(self); }
+CLobbyServer* AsServer(framework::CLobbyServer* self) { return self; }
 
 void MakeEmpty(String* s, std::uint8_t allocator) {
     s->allocator = allocator;
@@ -100,7 +100,7 @@ S3RE_HOOK(0x005c46e0, LobbyClient_CLobbyServer_ConstructFrom, LobbyServerCtor2Fn
           Original_LobbyClient_CLobbyServer_ConstructFrom, LobbyClient_CLobbyServer_ConstructFrom);
 
 // Purpose: constructor of a lobby server record from its two strings.
-void* __fastcall LobbyClient_CLobbyServer_ConstructFrom(s3re::game::framework::CLobbyServer* self, void* /*edx*/, const String* first,
+framework::CLobbyServer* __fastcall LobbyClient_CLobbyServer_ConstructFrom(s3re::game::framework::CLobbyServer* self, void* /*edx*/, const String* first,
                                                         const String* second) {
     CLobbyServer* const server = self;
     const auto allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(first));

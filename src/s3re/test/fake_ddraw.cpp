@@ -289,7 +289,7 @@ std::uint32_t GameId(const FakeDDrawGameObject* self) {
     return DDrawLogPointer(self);
 }
 
-void* __fastcall GameDelete(FakeDDrawGameObject* self, void* /*edx*/, std::uint32_t flags) {
+FakeDDrawGameObject* __fastcall GameDelete(FakeDDrawGameObject* self, void* /*edx*/, std::uint32_t flags) {
     Log({kLogTag | 0xff, GameId(self), 0, flags});
     return self;
 }

@@ -644,8 +644,8 @@ void Compare(test::Context& ctx, FillMapListFn ours, int cases) {
 }
 
 // Wrong: an extra logged step after the original work.
-std::uint32_t __fastcall WrongFillMapList(std::uintptr_t self, void* edx) {
-    CMapSelectDialog_FillMapList(reinterpret_cast<CMapSelectDialog*>(self), edx);
+std::uint32_t __fastcall WrongFillMapList(CMapSelectDialog* self, void* edx) {
+    CMapSelectDialog_FillMapList(self, edx);
     const std::uint32_t result = 0;
     scene::Log({0xbadu});
     return result;

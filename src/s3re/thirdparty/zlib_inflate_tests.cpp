@@ -59,7 +59,7 @@ using TreesDynamicFn = std::int32_t(__cdecl*)(std::uint32_t nl, std::uint32_t nd
 // zlib_inflate_setup.cpp / zlib_checksums.cpp
 using TreesFixedFn = std::int32_t(__cdecl*)(std::uint32_t* bl, std::uint32_t* bd, const void** tl, const void** td,
                                             ZStream* z);
-using CodesNewFn = InflateCodes*(__cdecl*)(std::uint32_t bl, std::uint32_t bd, const void* tl, const void* td,
+using CodesNewFn = InflateCodes*(__cdecl*)(std::uint32_t bl, std::uint32_t bd, const InflateHuft* tl, const InflateHuft* td,
                                            ZStream* z);
 using CodesFreeFn = void(__cdecl*)(void* codes, ZStream* z);
 using BlocksResetFn = void(__cdecl*)(InflateBlocks* s, ZStream* z, std::uint32_t* check);

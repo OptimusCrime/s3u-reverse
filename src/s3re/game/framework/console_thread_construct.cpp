@@ -139,7 +139,7 @@ static_assert(kLeftoverBytes == 200 && kLeftoverBelowEntry == 0xd4, "the thunk's
 
 void* __fastcall CConsoleThread_ConstructBody(void* self, void* edx, std::uint32_t instance, std::uint32_t cmdLine,
                                               std::uint32_t showCmd, std::uint32_t mostDerived);
-void* __fastcall CConsoleThread_Construct(void* self, void* edx, std::uint32_t instance, std::uint32_t cmdLine,
+void* __fastcall CConsoleThread_Construct(ConsoleThreadFields* self, void* edx, std::uint32_t instance, std::uint32_t cmdLine,
                                           std::uint32_t showCmd, std::uint32_t mostDerived);
 using ConsoleThreadConstructFn = decltype(&CConsoleThread_Construct);
 
@@ -148,7 +148,7 @@ S3RE_HOOK(0x004043d0, CConsoleThread_Construct, ConsoleThreadConstructFn,
 
 // Purpose: the entry: saves the stack leftover the original reads as its
 // folder text (see the header), then runs the constructor.
-__declspec(naked) void* __fastcall CConsoleThread_Construct(void*, void*, std::uint32_t, std::uint32_t,
+__declspec(naked) void* __fastcall CConsoleThread_Construct(ConsoleThreadFields*, void*, std::uint32_t, std::uint32_t,
                                                             std::uint32_t, std::uint32_t) {
     __asm {
         push esi
@@ -277,7 +277,7 @@ __declspec(noinline) void FillStackBelow() {
 __declspec(noinline) std::uint32_t RunPrimed(ConsoleThreadConstructFn fn, std::uint32_t mostDerived) {
     FillStackBelow();
     return static_cast<std::uint32_t>(
-        reinterpret_cast<std::uintptr_t>(fn(g_arena + 0x40, nullptr, 0x11110000u, 0x22220000u, 5, mostDerived)));
+        reinterpret_cast<std::uintptr_t>(fn(reinterpret_cast<ConsoleThreadFields*>(g_arena + 0x40), nullptr, 0x11110000u, 0x22220000u, 5, mostDerived)));
 }
 
 Outcome RunOnce(ConsoleThreadConstructFn fn, const std::uint8_t* arena, std::uint32_t mostDerived) {
@@ -333,11 +333,11 @@ void Compare(test::Context& ctx, ConsoleThreadConstructFn ours, int cases) {
 }
 
 // Wrong: the folder keeps the whole leftover text (no 150 limit).
-void* __fastcall WrongConstruct(void* self, void* edx, std::uint32_t instance, std::uint32_t cmdLine,
+void* __fastcall WrongConstruct(ConsoleThreadFields* self, void* edx, std::uint32_t instance, std::uint32_t cmdLine,
                                 std::uint32_t showCmd, std::uint32_t mostDerived) {
     void* const result = CConsoleThread_Construct(self, edx, instance, cmdLine, showCmd, mostDerived);
     Call(kStringAssign, &g_gameFolder, Arg(&g_gameFolder), 0u, msvc6::detail::Npos());
-    static_cast<ConsoleThreadFields*>(self)->value_bc += 1;
+    self->value_bc += 1;
     return result;
 }
 

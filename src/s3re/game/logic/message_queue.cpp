@@ -53,7 +53,7 @@ namespace s3re::msvc6 {
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-void* __fastcall CEventQueueOverflow_Construct(s3re::game::framework::CException* self, void*, const msvc6::String* msg, std::uint32_t mostDerived);  // logic/event_queue_overflow.cpp
+framework::CException* __fastcall CEventQueueOverflow_Construct(s3re::game::framework::CException* self, void*, const msvc6::String* msg, std::uint32_t mostDerived);  // logic/event_queue_overflow.cpp
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error, const msvc6::String* location);  // framework/win32_throwers.cpp
 
 namespace {

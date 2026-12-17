@@ -76,8 +76,8 @@ std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
 
-std::uint32_t DwordAt(void* message, std::uint32_t offset) {
-    void* const data = reinterpret_cast<framework::CLMGeneric*>(message)->GetData();
+std::uint32_t DwordAt(framework::CLMGeneric* message, std::uint32_t offset) {
+    void* const data = message->GetData();
     return *reinterpret_cast<const std::uint32_t*>(
         (reinterpret_cast<framework::CMemoryBlock*>(data))->CheckedAt(offset));
 }
@@ -220,8 +220,8 @@ void Compare(test::Context& ctx, GetIdsFn ours, int cases) {
 }
 
 // Wrong: the last id is left out.
-VectorBase* __fastcall WrongGetIds(void* self, void* edx, VectorBase* result) {
-    Lobby_CLMIdList_GetIds(reinterpret_cast<s3re::game::framework::CLMGeneric*>(self), edx, result);
+VectorBase* __fastcall WrongGetIds(framework::CLMGeneric* self, void* edx, VectorBase* result) {
+    Lobby_CLMIdList_GetIds(self, edx, result);
     if (result->length > 0) {
         --result->length;
     }
@@ -236,7 +236,7 @@ S3RE_TEST(LobbyGetIds_MatchOriginal) {
 
 S3RE_TEST(LobbyGetIds_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, test::AnyFunction(&WrongGetIds), 300);
+    Compare(probe, test::AnyFunction(reinterpret_cast<framework::CLMGeneric*>(&WrongGetIds)), 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

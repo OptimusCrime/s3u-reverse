@@ -27,16 +27,16 @@ const char* __fastcall DirectX_DSErrorText(std::int32_t hr);
 std::uint32_t __fastcall DirectX_CheckDSResult(void* self, void* edx, std::int32_t hr, const char* where);
 void* __fastcall DirectX_CDirectSound_Construct(s3re::game::framework::CDirectSound* self, void* edx);
 void __fastcall DirectX_CDirectSound_Destroy(s3re::game::framework::CDirectSound* self, void* edx);
-void* __fastcall DirectX_CDirectSound_DeletingDestroy(s3re::game::framework::CDirectSound* self, void* edx, std::uint32_t flags);
+framework::CDirectSound* __fastcall DirectX_CDirectSound_DeletingDestroy(s3re::game::framework::CDirectSound* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall DirectX_CDirectSound_Connect(framework::CDirectSound* self, void* edx, const void* device);
 void __fastcall DirectX_CDirectSound_Disconnect(framework::CDirectSound* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectSound_DSDuplicateSoundBuffer(framework::CDirectSound* self, void* edx, void* original,
                                                                     void** copy);
 std::uint32_t __fastcall DirectX_CDirectSoundBuffer_Release(framework::CDirectSoundBuffer* self, void* edx);
 void __fastcall DirectX_CDirectSoundBuffer_Destroy(s3re::game::framework::CDirectSoundBuffer* self, void* edx);
-void* __fastcall DirectX_CDirectSoundBuffer_DeletingDestroy(s3re::game::framework::CDirectSoundBuffer* self, void* edx, std::uint32_t flags);
-void* __fastcall DirectX_CPrimaryBuffer_DeletingDestroy(s3re::game::framework::CDirectSoundBuffer* self, void* edx, std::uint32_t flags);
-void* __fastcall DirectX_CDirectSoundBuffer_CopyConstruct(s3re::game::framework::CDirectSoundBuffer* self, void* edx, const s3re::game::framework::CDirectSoundBuffer* other);
+framework::CDirectSoundBuffer* __fastcall DirectX_CDirectSoundBuffer_DeletingDestroy(s3re::game::framework::CDirectSoundBuffer* self, void* edx, std::uint32_t flags);
+framework::CDirectSoundBuffer* __fastcall DirectX_CPrimaryBuffer_DeletingDestroy(s3re::game::framework::CDirectSoundBuffer* self, void* edx, std::uint32_t flags);
+framework::CDirectSoundBuffer* __fastcall DirectX_CDirectSoundBuffer_CopyConstruct(s3re::game::framework::CDirectSoundBuffer* self, void* edx, const s3re::game::framework::CDirectSoundBuffer* other);
 s3re::game::framework::CDirectSoundBuffer* __fastcall DirectX_CDirectSoundBuffer_Assign(framework::CDirectSoundBuffer* self, void* edx, const s3re::game::framework::CDirectSoundBuffer* other);
 std::int32_t __fastcall DirectX_CDirectSoundBuffer_CheckResult(framework::CDirectSoundBuffer* self, void* edx, std::int32_t hr,
                                                                const char* where);
@@ -46,11 +46,11 @@ std::uint32_t __fastcall DirectX_CDirectSoundBuffer_DSGetStatus(framework::CDire
 std::uint32_t __fastcall DirectX_CDirectSoundBuffer_RestoreAll(void* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectSoundBuffer_DSRestore(framework::CDirectSoundBuffer* self, void* edx);
 std::int32_t __fastcall DirectX_CDirectSoundBuffer_DSGetVolume(framework::CDirectSoundBuffer* self, void* edx, std::int32_t* volume);
-void* __fastcall DirectX_CPrimaryBuffer_Construct(s3re::game::framework::CDirectSoundBuffer* self, void* edx);
+framework::CDirectSoundBuffer* __fastcall DirectX_CPrimaryBuffer_Construct(s3re::game::framework::CDirectSoundBuffer* self, void* edx);
 void* __fastcall DirectX_CPrimaryBuffer_Create(s3re::game::framework::CDirectSoundBuffer* self, void* edx);
-void* __fastcall DirectX_CSecondaryBuffer_Construct(s3re::game::framework::CDirectSoundBuffer* self, void* edx);
+framework::CDirectSoundBuffer* __fastcall DirectX_CSecondaryBuffer_Construct(s3re::game::framework::CDirectSoundBuffer* self, void* edx);
 void* __fastcall DirectX_CSecondaryBuffer_Create(s3re::game::framework::CDirectSoundBuffer* self, void* edx, const void* format, std::uint32_t bytes);
-void* __fastcall DirectX_CSoundEffectBuffer_Construct(s3re::game::framework::CSoundEffectBuffer* self, void* edx, const void* effect);
+framework::CSoundEffectBuffer* __fastcall DirectX_CSoundEffectBuffer_Construct(s3re::game::framework::CSoundEffectBuffer* self, void* edx, const void* effect);
 
 extern decltype(&DirectX_DSErrorText) Original_DirectX_DSErrorText;
 extern CheckDSResultFn Original_DirectX_CheckDSResult;

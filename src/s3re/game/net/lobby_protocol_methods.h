@@ -19,7 +19,7 @@ void __fastcall Lobby_CLobbyProtocol_HandleBlockMessages(s3re::game::lobby_proto
 std::uint32_t __fastcall Lobby_CLobbyProtocol_HasPlayer(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key);
 void __fastcall Lobby_CLobbyProtocol_OnCloseConnection(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t index, std::uint32_t unused);
 void __fastcall Lobby_CLobbyProtocol_OnMinMissingAcknowledge(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t index, s3re::game::framework::CLMGeneric* message);
-void __fastcall Lobby_CLobbyProtocol_OnOpenConnection(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key, void* message, std::uint32_t accept);
+void __fastcall Lobby_CLobbyProtocol_OnOpenConnection(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key, s3re::game::framework::CLMGeneric* message, std::uint32_t accept);
 void __fastcall Lobby_CLobbyProtocol_OpenPlayer(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key);
 void __fastcall Lobby_CLobbyProtocol_ReceiveData(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key, std::uint32_t data, std::uint32_t size);
 std::uint32_t __fastcall Lobby_CLobbyProtocol_ScalarDeletingDestructor(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t flags);
@@ -59,7 +59,7 @@ __forceinline void LobbyProtocol::OnCloseConnection(std::uint32_t index, std::ui
 __forceinline void LobbyProtocol::OnMinMissingAcknowledge(std::uint32_t index, s3re::game::framework::CLMGeneric* message) {
     return S3RE_CALL(0x006095b0, s3re::game::Lobby_CLobbyProtocol_OnMinMissingAcknowledge)(this, nullptr, index, message);
 }
-__forceinline void LobbyProtocol::OnOpenConnection(std::uint32_t key, void* message, std::uint32_t accept) {
+__forceinline void LobbyProtocol::OnOpenConnection(std::uint32_t key, s3re::game::framework::CLMGeneric* message, std::uint32_t accept) {
     return S3RE_CALL(0x00609600, s3re::game::Lobby_CLobbyProtocol_OnOpenConnection)(this, nullptr, key, message, accept);
 }
 __forceinline void LobbyProtocol::OpenPlayer(std::uint32_t key) {

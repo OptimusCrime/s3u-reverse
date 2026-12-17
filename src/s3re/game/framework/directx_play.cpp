@@ -166,7 +166,7 @@ std::uint32_t ThrowIfFailed(std::int32_t hr, const char* where) {
     return S3RE_CALL(kThrowIfDPFailed, DirectX_ThrowIfDPFailed)(hr, where);
 }
 
-std::uint32_t ReleasePlay(void* self) {
+std::uint32_t ReleasePlay(framework::CDirectPlay* self) {
     return reinterpret_cast<framework::CDirectSoundBuffer*>(self)->Release();
 }
 
@@ -176,7 +176,7 @@ const void* Guid(std::uintptr_t address) { return reinterpret_cast<const void*>(
 // starts as `self` (the original's uninitialized local shares the slot of
 // the saved ECX).
 // EAX: ThrowIfDPFailed's.
-std::uint32_t CreateChecked(void* self, std::uintptr_t clsid, std::uintptr_t iid, const char* where, void** created) {
+std::uint32_t CreateChecked(framework::CDirectPlay* self, std::uintptr_t clsid, std::uintptr_t iid, const char* where, void** created) {
     void* local = SlotValue(self);
     const std::int32_t hr = g_importCoCreateInstance.get()(Guid(clsid), nullptr, kAllContexts, Guid(iid), &local);
     const std::uint32_t result = ThrowIfFailed(hr, where);
@@ -214,11 +214,11 @@ std::uint32_t __fastcall DirectX_CDirectPlay_DPLGetConnectionSettings(framework:
                                                                       std::uint32_t b, std::uint32_t c);
 std::uint32_t __fastcall DirectX_CDirectPlay_DPLSetConnectionSettings(framework::CDirectPlay* self, void* edx, std::uint32_t a,
                                                                       std::uint32_t b, std::uint32_t c);
-void* __fastcall DirectX_CPlayer_ConstructDefault(s3re::game::framework::CPlayer* self, void* edx);
-void* __fastcall DirectX_CPlayer_Construct(s3re::game::framework::CPlayer* self, void* edx, std::uint32_t id, String name0c, String name1c);
+framework::CPlayer* __fastcall DirectX_CPlayer_ConstructDefault(s3re::game::framework::CPlayer* self, void* edx);
+framework::CPlayer* __fastcall DirectX_CPlayer_Construct(s3re::game::framework::CPlayer* self, void* edx, std::uint32_t id, String name0c, String name1c);
 void __fastcall DirectX_CPlayer_Destroy(s3re::game::framework::CPlayer* self, void* edx);
 void __fastcall DirectX_CPlayer_SetDirectPlay(framework::CPlayer* self, void* edx, s3re::game::framework::CDirectPlay* directPlay);
-std::uint32_t __fastcall DirectX_CPlayer_GetName(framework::CPlayer* self, void* edx);
+const msvc6::String* __fastcall DirectX_CPlayer_GetName(framework::CPlayer* self, void* edx);
 std::uint32_t __fastcall DirectX_CPlayer_GetPlayerData(framework::CPlayer* self, void* edx, void* data, std::uint32_t size,
                                                        std::uint32_t flags);
 void __fastcall DirectX_CPlayer_SetPlayerData(framework::CPlayer* self, void* edx, const void* data, std::uint32_t size,
@@ -267,7 +267,7 @@ namespace {
 // catch (...) { Release; throw; }: releases the IDirectPlay4A and lets every
 // exception pass (ours in a __finally while the exception unwinds, after
 // the inner frames).
-int ReleaseOnException(void* self) {
+int ReleaseOnException(framework::CDirectPlay* self) {
     ReleasePlay(self);
     return EXCEPTION_CONTINUE_SEARCH;
 }
@@ -359,11 +359,11 @@ std::uint32_t __fastcall DirectX_CDirectPlay_DPLConnectApplication(framework::CD
 
 namespace {
 
-std::uint32_t PlayCall(void* self, std::uint32_t slot, const char* where, std::uint32_t a, std::uint32_t b) {
+std::uint32_t PlayCall(framework::CDirectPlay* self, std::uint32_t slot, const char* where, std::uint32_t a, std::uint32_t b) {
     return ThrowIfFailed(ComCall(AsPlay(self)->play, slot, a, b), where);
 }
 
-std::uint32_t PlayCall(void* self, std::uint32_t slot, const char* where, std::uint32_t a, std::uint32_t b,
+std::uint32_t PlayCall(framework::CDirectPlay* self, std::uint32_t slot, const char* where, std::uint32_t a, std::uint32_t b,
                        std::uint32_t c, std::uint32_t d) {
     return ThrowIfFailed(ComCall(AsPlay(self)->play, slot, a, b, c, d), where);
 }
@@ -483,7 +483,7 @@ S3RE_HOOK(0x005c0b50, DirectX_CPlayer_ConstructDefault, decltype(&DirectX_CPlaye
           DirectX_CPlayer_ConstructDefault);
 
 // Purpose: constructor of an empty network player record.
-void* __fastcall DirectX_CPlayer_ConstructDefault(s3re::game::framework::CPlayer* self, void* /*edx*/) {
+framework::CPlayer* __fastcall DirectX_CPlayer_ConstructDefault(s3re::game::framework::CPlayer* self, void* /*edx*/) {
     CPlayer* const player = self;
     // The original's allocator object shares the stack slot of the saved
     // ECX; the byte it copies is the top byte of `this`.
@@ -505,7 +505,7 @@ S3RE_HOOK(0x005c0bb0, DirectX_CPlayer_Construct, decltype(&DirectX_CPlayer_Const
 
 // Purpose: constructor of a network player record from its DirectPlay id
 // and its two names (taken by value and destroyed here).
-void* __fastcall DirectX_CPlayer_Construct(s3re::game::framework::CPlayer* self, void* /*edx*/, std::uint32_t id, String name0c,
+framework::CPlayer* __fastcall DirectX_CPlayer_Construct(s3re::game::framework::CPlayer* self, void* /*edx*/, std::uint32_t id, String name0c,
                                            String name1c) {
     CPlayer* const player = self;
     const auto allocator = static_cast<std::uint8_t>(id);  // the argument's slot, reused by the compiler
@@ -546,8 +546,8 @@ void __fastcall DirectX_CPlayer_SetDirectPlay(framework::CPlayer* self, void* /*
 S3RE_HOOK(0x005c0f20, DirectX_CPlayer_GetName, decltype(&DirectX_CPlayer_GetName), Original_DirectX_CPlayer_GetName, DirectX_CPlayer_GetName);
 
 // Purpose: the player's name (the string at +0xc).
-std::uint32_t __fastcall DirectX_CPlayer_GetName(framework::CPlayer* self, void* /*edx*/) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&self->name0c));
+const msvc6::String* __fastcall DirectX_CPlayer_GetName(framework::CPlayer* self, void* /*edx*/) {
+    return &self->name0c;
 }
 
 S3RE_HOOK(0x005c0f30, DirectX_CPlayer_GetPlayerData, decltype(&DirectX_CPlayer_GetPlayerData), Original_DirectX_CPlayer_GetPlayerData,

@@ -68,8 +68,6 @@ constexpr std::uint32_t kStateGroup = 3;
 constexpr std::uint32_t kOperatorDelete = 0x0061e4ef;
 }  // namespace jg
 
-std::uintptr_t Address(const void* p) { return reinterpret_cast<std::uintptr_t>(p); }
-
 // The list's group at `index` (index checked).
 game::lobby::Group* GroupAt(CLobbyDialog* self, std::uint32_t index) {
     const std::uint32_t at = self->channels.FixIndex(index);
@@ -199,14 +197,14 @@ std::size_t g_arenaUsed = 0;
 // (fixed values), the shared data and the vector's block (in the buffer).
 alignas(16) std::uint8_t g_dialog[jg::kGroups + 0x20];
 
-std::uintptr_t PrepareDialog(std::uintptr_t base) {
+CLobbyDialog* PrepareDialog(std::uintptr_t base) {
     const auto self = reinterpret_cast<std::uintptr_t>(g_dialog);
     std::memset(g_dialog, 0x5a, sizeof(g_dialog));
     Field<std::uint32_t>(self, jg::kDrawThread) = 0x0d0d0000u;
     Field<std::uint32_t>(self, jg::kGraphics) = 0x0c0c0000u;
     Field<std::uint32_t>(self, jg::kSharedData) = static_cast<std::uint32_t>(base + kShared);
     Field<std::uint32_t>(self, jg::kGroups + jg::kVectorData) = static_cast<std::uint32_t>(base + kGroupBlock);
-    return self;
+    return reinterpret_cast<game::CLobbyDialog*>(self);
 }
 
 std::uint32_t __cdecl FakeNew(std::uint32_t size) {
@@ -223,8 +221,8 @@ void __cdecl FakeDelete(std::uint32_t block) {
 // A string argument as recorded: allocator byte, pointer, length,
 // capacity, a hash of the characters (not the padding after the allocator
 // byte: uninitialized frame bytes in the original).
-void PutString(std::uint32_t* out, std::uint32_t address) {
-    const auto* text = reinterpret_cast<const msvc6::String*>(address);
+void PutString(std::uint32_t* out, const msvc6::String* address) {
+    const auto* text = address;
     std::uint32_t chars = 0;
     for (std::uint32_t k = 0; text->ptr != nullptr && k < text->len; ++k) {
         chars = chars * 31 + static_cast<std::uint8_t>(text->ptr[k]);
@@ -237,11 +235,11 @@ void PutString(std::uint32_t* out, std::uint32_t address) {
 
 // ShowMessageBox: recorded, then the text's buffer gets a count byte 0, 1,
 // 5 or 0xff.
-std::uint32_t __fastcall FakeShowMessageBox(std::uintptr_t self, void*, std::uint32_t textAddress, std::uint32_t flag) {
+std::uint32_t __fastcall FakeShowMessageBox(std::uintptr_t self, void*, msvc6::String* textAddress, std::uint32_t flag) {
     std::uint32_t args[5] = {flag};
     PutString(args + 1, textAddress);
     const std::uint32_t h = kit::Record(jg::kShowMessageBox, static_cast<std::uint32_t>(self), args, 5, false);
-    auto* text = reinterpret_cast<msvc6::String*>(textAddress);
+    auto* text = textAddress;
     if (text->ptr != nullptr) {
         static constexpr std::uint8_t kCounts[] = {0, 1, 5, 0xff};
         text->ptr[-1] = static_cast<char>(kCounts[h % 4]);
@@ -250,8 +248,8 @@ std::uint32_t __fastcall FakeShowMessageBox(std::uintptr_t self, void*, std::uin
 }
 
 // ShowMessageBox3: both strings recorded field by field.
-std::uint32_t __fastcall FakeShowMessageBox3(std::uintptr_t self, void*, std::uint32_t textAddress,
-                                             std::uint32_t passwordAddress, std::uint32_t kind) {
+std::uint32_t __fastcall FakeShowMessageBox3(std::uintptr_t self, void*, const msvc6::String* textAddress,
+                                             const msvc6::String* passwordAddress, std::uint32_t kind) {
     std::uint32_t args[8];  // Record keeps 8: the password's characters hash folded into its length
     PutString(args, textAddress);
     PutString(args + 4, passwordAddress);
@@ -303,7 +301,7 @@ int CompareJoinGroupAt(test::Context& ctx, JoinGroupAtFn ours, int cases) {
             g_arenaUsed = 0;
             const std::uint32_t unused = r.Next32();
             const std::uint32_t index = r.Below(4) == 0 ? jg::kNoIndex : r.Next32();
-            fn(reinterpret_cast<CLobbyDialog*>(PrepareDialog(base)), nullptr, unused, index);
+            fn(PrepareDialog(base), nullptr, unused, index);
             return 0u;  // EAX: a _Tidy's leftover (no direct callers)
         };
     };

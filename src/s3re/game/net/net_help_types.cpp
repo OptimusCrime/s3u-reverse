@@ -167,8 +167,8 @@ T* As(std::uintptr_t self) {
     return reinterpret_cast<T*>(self);
 }
 
-std::uint32_t ReadDwordAt(std::uintptr_t message, std::int32_t offset) {
-    return (reinterpret_cast<framework::CLMGeneric*>(message))->ReadDword(&offset);
+std::uint32_t ReadDwordAt(framework::CLMGeneric* message, std::int32_t offset) {
+    return (message)->ReadDword(&offset);
 }
 
 }  // namespace
@@ -179,7 +179,7 @@ std::uint32_t ReadDwordAt(std::uintptr_t message, std::int32_t offset) {
 
 // Purpose: Builds the lobby message with a player's data (seven values and a
 // text; logged as the clan pack).
-std::uint32_t __fastcall CLMPlayerdata_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t flag, std::uint32_t v1,
+framework::CLMGeneric* __fastcall CLMPlayerdata_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t flag, std::uint32_t v1,
                                                  std::uint32_t v2, std::uint32_t v3, std::uint32_t v4,
                                                  std::uint32_t v5, std::uint32_t clanPack, std::uint32_t text) {
     self->Construct(kPlayerdataMessageId);
@@ -191,33 +191,33 @@ std::uint32_t __fastcall CLMPlayerdata_Construct(s3re::game::framework::CLMGener
         ->WriteString(reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(text)));
     const char* chars = As<String>(text)->ptr;
     GameDebugLog(texts::kClanPackLog, clanPack, chars != nullptr ? chars : g_stringNullBuffer.get());
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
+    return self;
 }
 
 // Purpose: Builds a player-data message from received bytes.
-std::uint32_t __fastcall CLMPlayerdata_ConstructFromData(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t data,
+framework::CLMGeneric* __fastcall CLMPlayerdata_ConstructFromData(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t data,
                                                          std::uint32_t size) {
     self->ConstructFromData(reinterpret_cast<const void*>(static_cast<std::uintptr_t>(data)), size, 0);
     self->vtable = vtables::kCLMPlayerdata;
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
+    return self;
 }
 
 // Purpose: Reads the player-data message's flag (its first value).
 std::uint32_t __fastcall CLMPlayerdata_IsFlagSet(s3re::game::framework::CLMGeneric* self, void*) {
-    return ReadDwordAt(reinterpret_cast<std::uintptr_t>(self), kOffsetFlag) != 0 ? 1 : 0;
+    return ReadDwordAt(self, kOffsetFlag) != 0 ? 1 : 0;
 }
 
 // Purpose: Read the player-data message's fifth and sixth values.
 std::uint32_t __fastcall CLMPlayerdata_Value4(s3re::game::framework::CLMGeneric* self, void*) {
-    return ReadDwordAt(reinterpret_cast<std::uintptr_t>(self), kOffsetValue4);
+    return ReadDwordAt(self, kOffsetValue4);
 }
 std::uint32_t __fastcall CLMPlayerdata_Value5(s3re::game::framework::CLMGeneric* self, void*) {
-    return ReadDwordAt(reinterpret_cast<std::uintptr_t>(self), kOffsetValue5);
+    return ReadDwordAt(self, kOffsetValue5);
 }
 
 // Purpose: Reads the player-data message's clan pack value.
 std::uint32_t __fastcall CLMPlayerdata_ClanPack(s3re::game::framework::CLMGeneric* self, void*) {
-    return ReadDwordAt(reinterpret_cast<std::uintptr_t>(self), kOffsetClanPack);
+    return ReadDwordAt(self, kOffsetClanPack);
 }
 
 // Purpose: Reads the player-data message's text.
@@ -258,13 +258,13 @@ std::uint32_t __fastcall CRequestType_Construct(s3re::game::net::CRequestType* s
 }
 
 // Purpose: Key without a packet, for looking a request up.
-std::uint32_t __fastcall CRequestType_ConstructKey(s3re::game::net::CRequestType* self, void*, std::uint32_t a, std::uint32_t b) {
+net::CRequestType* __fastcall CRequestType_ConstructKey(s3re::game::net::CRequestType* self, void*, std::uint32_t a, std::uint32_t b) {
     CRequestType* const key = self;
     key->packet = 0;
     key->byte4 = a;
     key->byte5 = b;
     key->vtable = vtables::kCRequestType;
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
+    return self;
 }
 
 // Purpose: Destructor: frees the packet.
@@ -276,12 +276,12 @@ void __fastcall CRequestType_Destroy(s3re::game::net::CRequestType* self, void*)
     msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(key->packet)));
 }
 
-std::uint32_t __fastcall CRequestType_ScalarDeletingDestructor(s3re::game::net::CRequestType* self, void*, std::uint32_t flags) {
+net::CRequestType* __fastcall CRequestType_ScalarDeletingDestructor(s3re::game::net::CRequestType* self, void*, std::uint32_t flags) {
     static_cast<net::CRequestType*>(self)->Destroy();  // ~CRequestType
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
     }
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
+    return self;
 }
 
 // Purpose: Request keys are equal when both packet bytes are.
@@ -684,7 +684,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
 }
 
 // Deliberately wrong versions for the self-check.
-std::uint32_t __fastcall WrongPlayerdata(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t flag, std::uint32_t v1,
+framework::CLMGeneric* __fastcall WrongPlayerdata(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t flag, std::uint32_t v1,
                                          std::uint32_t v2, std::uint32_t v3, std::uint32_t v4, std::uint32_t v5,
                                          std::uint32_t clanPack, std::uint32_t text) {
     return CLMPlayerdata_Construct(self, edx, flag, v1, v2, v3, v4, v5, v4, text);  // logs the wrong value
@@ -694,10 +694,10 @@ std::uint32_t __fastcall WrongText(std::uintptr_t self, void* edx, std::uint32_t
     As<String>(result)->allocator = 0;
     return result;
 }
-std::uint32_t __fastcall WrongRequest(s3re::game::net::CRequestType* self, void* edx, std::uint32_t packet, std::uint32_t value) {
+net::CRequestType* __fastcall WrongRequest(s3re::game::net::CRequestType* self, void* edx, std::uint32_t packet, std::uint32_t value) {
     CRequestType_Construct(self, edx, packet, value);
     self->byte5 = As<std::int8_t>(packet)[5];  // sign-extended
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
+    return self;
 }
 std::uint32_t __fastcall WrongAnnounceLess(std::uintptr_t self, void*, std::uint32_t other) {
     const AnnounceRecord& a = Record(self);
@@ -712,11 +712,11 @@ std::uint32_t __fastcall WrongExecuteLess(std::uintptr_t self, void*, std::uint3
     const CExecuteType* const b = As<CExecuteType>(other);
     return a->first < b->first || (a->first == b->first && a->second <= b->second) ? 1 : 0;
 }
-std::uint32_t __fastcall WrongPending(s3re::game::net::NetPendingPacket* self, void* edx, std::uint32_t data, std::uint32_t time,
+net::NetPendingPacket* __fastcall WrongPending(s3re::game::net::NetPendingPacket* self, void* edx, std::uint32_t data, std::uint32_t time,
                                       std::uint32_t present) {
     NetPendingPacket_Construct(self, edx, data, time, present);
     self->acknowledged[kPlayers - 1] = 0;
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
+    return self;
 }
 std::uint32_t __fastcall WrongAcknowledge(std::uintptr_t self, void*, std::uint32_t player) {
     NetPendingPacket* const packet = reinterpret_cast<s3re::game::net::NetPendingPacket*>(self);

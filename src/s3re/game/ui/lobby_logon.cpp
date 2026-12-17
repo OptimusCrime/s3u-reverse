@@ -102,7 +102,7 @@ struct LogonDialogFields {
     std::uint8_t unk008[0xc0 - 0x08];
     std::uint32_t value_c0;      // +0x0c0 passed to the status dialog
     std::uint32_t graphics_c4;   // +0x0c4 passed to the dialogs
-    std::uint32_t thread_c8;     // +0x0c8 the menu thread (RunModalDialog)
+    menus::CDrawThread* thread_c8;     // +0x0c8 the menu thread (RunModalDialog)
     std::uint8_t unk0cc[4];
     String name;                 // +0x0d0
     String password;             // +0x0e0
@@ -217,12 +217,12 @@ void LogOn(LogonDialogFields* d, String* serial, std::uint32_t arg) {
     const std::uint32_t base2e0 = Word(VirtualBase(&d->vbptr2e0));
     if (arg == base2e0) {
         arg = (arg & ~0xFFu) | 1;
-        void* dialog = NewDialog(kCreatePlayerDialogBytes, kCreatePlayerDialog, d->graphics_c4, d->thread_c8, 1);
+        void* dialog = NewDialog(kCreatePlayerDialogBytes, kCreatePlayerDialog, d->graphics_c4, reinterpret_cast<std::uintptr_t>(d->thread_c8), 1);
         if (dialog == nullptr) {
             ThrowOutOfMemory(texts::kLpDialog.c_str(), kCreatePlayerLine);
         }
         reinterpret_cast<CCreatePlayerDialog*>(dialog)->SetNameText(&d->name);
-        if (reinterpret_cast<menus::CDrawThread*>(d->thread_c8)->RunModalDialog(Word(dialog)) != kModalOk) {
+        if (d->thread_c8->RunModalDialog(Word(dialog)) != kModalOk) {
             return;
         }
         static_cast<CCreatePlayerDialog*>(dialog)->GetTexts(&d->name, &d->password);
@@ -231,13 +231,13 @@ void LogOn(LogonDialogFields* d, String* serial, std::uint32_t arg) {
     }
     g_config->SetPlayerName(&d->name);
     g_config.get().SetByte24(remember);
-    void* dialog = NewDialog(kLogonStatusDialogBytes, kLogonStatusDialog, d->graphics_c4, d->thread_c8,
+    void* dialog = NewDialog(kLogonStatusDialogBytes, kLogonStatusDialog, d->graphics_c4, reinterpret_cast<std::uintptr_t>(d->thread_c8),
                              d->value_c0, Word(&d->name), Word(&d->password), arg, remember, 1);
     if (dialog == nullptr) {
         ThrowOutOfMemory(texts::kLpStatusDialog.c_str(), kStatusDialogLine);
     }
     const std::uint32_t result =
-        reinterpret_cast<menus::CDrawThread*>(d->thread_c8)->RunModalDialog(Word(dialog));
+        d->thread_c8->RunModalDialog(Word(dialog));
     if (dialog != nullptr) {
         void* base = VirtualBase(reinterpret_cast<const std::uint32_t*>(static_cast<std::uint8_t*>(dialog) + 4));
         using DeletingFn = void*(__fastcall*)(void*, void*, std::uint32_t);
@@ -385,16 +385,16 @@ std::uint32_t __fastcall ModalStub(const void* thread, void*, const void* dialog
     scene::Log({kIdModal, scene::Norm(scene::Address(thread)), scene::Norm(scene::Address(dialog))});
     return scene::Current().rng.Below(4);
 }
-std::uint32_t __fastcall SetStringStub(const void* config, void*, const String* s) {
+std::uint32_t __fastcall SetStringStub(GameConfig* config, void*, const String* s) {
     scene::Log({kIdSetString, config == &g_config.get() ? 1u : 0u, scene::Norm(scene::Address(s))});
     LogText(s);
     return 0;
 }
-std::uint32_t __fastcall SetByteStub(const void* config, void*, std::uint32_t value) {
+std::uint32_t __fastcall SetByteStub(GameConfig* config, void*, std::uint32_t value) {
     scene::Log({kIdSetByte, config == &g_config.get() ? 1u : 0u, value & 0xFF});  // see kRememberMask
     return 0;
 }
-std::uint32_t __fastcall SetLoginStub(const void* config, void*, std::uint32_t a, const String* name,
+std::uint32_t __fastcall SetLoginStub(GameConfig* config, void*, std::uint32_t a, const String* name,
                                       const String* password, std::uint32_t remember) {
     scene::Log({kIdSetLogin, config == &g_config.get() ? 1u : 0u, a, scene::Norm(scene::Address(name)),
                 scene::Norm(scene::Address(password)), remember & 0xFF});  // see kRememberMask

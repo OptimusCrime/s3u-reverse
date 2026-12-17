@@ -112,13 +112,11 @@ constexpr std::uint32_t kLineAssign = 116;
 constexpr std::uint32_t kWholeString = 0xFFFFFFFFu;
 
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using ThrowOutOfMemoryFn = void(__fastcall*)(const char* name, const char* file, std::uint32_t line);
-
 std::uint8_t LowByte(const void* p) {
     return static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(p));
 }
 
-CConnectionShortcut* AsShortcut(void* self) { return static_cast<CConnectionShortcut*>(self); }
+CConnectionShortcut* AsShortcut(framework::CConnectionShortcut* self) { return self; }
 CRunningSession* AsSession(void* self) { return static_cast<CRunningSession*>(self); }
 
 // A string member as its constructor leaves it: the allocator byte, no
@@ -190,7 +188,7 @@ void* __fastcall DirectX_CConnectionShortcut_ConstructEmpty(s3re::game::framewor
 }
 
 // Purpose: destroys a connection record and frees it when asked.
-void* __fastcall DirectX_CConnectionShortcut_ScalarDeletingDestructor(framework::CConnectionShortcut* self, void*, std::uint32_t flags) {
+framework::CConnectionShortcut* __fastcall DirectX_CConnectionShortcut_ScalarDeletingDestructor(framework::CConnectionShortcut* self, void*, std::uint32_t flags) {
     self->Destroy();
     if ((flags & 1) != 0) {
         DeleteBlock(self);
@@ -223,7 +221,7 @@ void* __fastcall DirectX_CConnectionShortcut_Construct(s3re::game::framework::CC
 
 // Purpose: copy constructor of a connection record (with its own copy of
 // the address data).
-void* __fastcall DirectX_CConnectionShortcut_CopyConstruct(s3re::game::framework::CConnectionShortcut* self, void*, const CConnectionShortcut* other) {
+framework::CConnectionShortcut* __fastcall DirectX_CConnectionShortcut_CopyConstruct(s3re::game::framework::CConnectionShortcut* self, void*, const CConnectionShortcut* other) {
     CConnectionShortcut* const shortcut = self;
     shortcut->serviceProvider = other->serviceProvider;
     shortcut->connection = nullptr;
@@ -295,20 +293,13 @@ Guid* __fastcall DirectX_CConnectionShortcut_GetServiceProvider(framework::CConn
 }
 
 // Purpose: destroys a TCP/IP connection record and frees it when asked.
-void* __fastcall DirectX_CTCPConnectionShortcut_ScalarDeletingDestructor(s3re::game::framework::CConnectionShortcut* self, void*, std::uint32_t flags) {
+framework::CConnectionShortcut* __fastcall DirectX_CTCPConnectionShortcut_ScalarDeletingDestructor(s3re::game::framework::CConnectionShortcut* self, void*, std::uint32_t flags) {
     S3RE_CALL_AS(kShortcutDestroyThunk, msvc6::JmpThunk_460110, ThisFn)(self, nullptr);
     if ((flags & 1) != 0) {
         DeleteBlock(self);
     }
     return self;
 }
-
-using CtorFn = void*(__fastcall*)(s3re::game::framework::CConnectionShortcut* self, void* edx);
-using ScalarDtorFn = void*(__fastcall*)(s3re::game::framework::CConnectionShortcut* self, void* edx, std::uint32_t flags);
-using ShortcutCtorFn = void*(__fastcall*)(s3re::game::framework::CConnectionShortcut* self, void* edx, const Guid* provider, const void* data,
-                                          std::uint32_t size, const framework::DirectPlayName* name, std::uint32_t flags);
-using ShortcutCopyFn = void*(__fastcall*)(s3re::game::framework::CConnectionShortcut* self, void* edx, const CConnectionShortcut* other);
-using ShortcutDtorFn = std::uint32_t(__fastcall*)(s3re::game::framework::CConnectionShortcut* self, void* edx);
 
 S3RE_HOOK(0x005ba300, DirectX_CConnectionShortcut_ConstructEmpty, decltype(&DirectX_CConnectionShortcut_ConstructEmpty),
           Original_DirectX_CConnectionShortcut_ConstructEmpty, DirectX_CConnectionShortcut_ConstructEmpty);
@@ -395,11 +386,6 @@ bool __fastcall DirectX_CRunningSession_Less(s3re::game::framework::CRunningSess
 std::uint8_t __fastcall DirectX_CGameNetSession_IsLobbyConnected(framework::CGameNetSession* self, void*) {
     return self->lobbyConnected;  // the byte as stored
 }
-
-using SessionCtorFn = void*(__fastcall*)(s3re::game::framework::CRunningSession* self, void* edx, const Guid* instance);
-using SessionInstanceFn = const void*(__fastcall*)(s3re::game::framework::CRunningSession* self, void* edx);
-using SessionNameFn = String*(__fastcall*)(s3re::game::framework::CRunningSession* self, void* edx, String* out);
-using SessionCompareFn = bool(__fastcall*)(void* self, void* edx, const CRunningSession* other);
 
 S3RE_HOOK(0x005bb060, DirectX_CRunningSession_Construct, decltype(&DirectX_CRunningSession_Construct), Original_DirectX_CRunningSession_Construct,
           DirectX_CRunningSession_Construct);
@@ -590,7 +576,7 @@ int Compare(test::Context& ctx, bool wrong, int cases) {
 
 // Wrong versions: the assignment forgets the flags; operator< compares the
 // lengths first.
-void* __fastcall WrongAssign(framework::CConnectionShortcut* self, void* edx, const CConnectionShortcut* other) {
+framework::CConnectionShortcut* __fastcall WrongAssign(framework::CConnectionShortcut* self, void* edx, const CConnectionShortcut* other) {
     const std::uint32_t flags = AsShortcut(self)->flags;
     DirectX_CConnectionShortcut_Assign(self, edx, other);
     if (self != other) {

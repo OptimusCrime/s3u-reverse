@@ -221,7 +221,7 @@ void CopyDword(std::uint32_t to, std::uint32_t from) {
 
 void CopyAddress(std::uint32_t to, std::uint32_t from) {
     S3RE_CALL(kAddressCopy, game::Lobby_CSocketAddress_Copy)(reinterpret_cast<game::lobby::SocketAddress*>(to), nullptr,
-        reinterpret_cast<const s3re::game::lobby::SocketAddress*>(static_cast<std::uintptr_t>(from)));
+        reinterpret_cast<const game::lobby::SocketAddress*>(from));
 }
 
 // The copy part (no vtable, the old block not freed).

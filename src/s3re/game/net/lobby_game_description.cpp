@@ -47,20 +47,20 @@ constexpr std::uint32_t kGameDescriptionId = 0;
 constexpr std::int32_t kNameCursor = 12;            // behind the three dwords
 constexpr std::uint32_t kStringAll = 0xFFFFFFFF;    // the -1 the copy passes as length
 
-void AppendDword(void* self, std::uint32_t value) {
-    (reinterpret_cast<framework::CLMGeneric*>(self))->WriteDword(value);
+void AppendDword(framework::CLMGeneric* self, std::uint32_t value) {
+    (self)->WriteDword(value);
 }
 
-void AppendString(void* self, const String* text) {
-    (reinterpret_cast<framework::CLMGeneric*>(self))->WriteString(text);
+void AppendString(framework::CLMGeneric* self, const String* text) {
+    (self)->WriteString(text);
 }
 
-int DestroyAndPass(void* self) {
-    Lobby_CLMGeneric_Destroy(static_cast<s3re::game::framework::CLMGeneric*>(self), nullptr);
+int DestroyAndPass(framework::CLMGeneric* self) {
+    Lobby_CLMGeneric_Destroy(self, nullptr);
     return EXCEPTION_CONTINUE_SEARCH;
 }
 
-void AppendFields(void* self, const String* name, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
+void AppendFields(framework::CLMGeneric* self, const String* name, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
     __try {
         AppendDword(self, a);
         AppendDword(self, b);
@@ -77,7 +77,7 @@ void AppendFields(void* self, const String* name, std::uint32_t a, std::uint32_t
 
 // Purpose: Builds the lobby message describing a game on offer (its name
 // and three values), probably sent when a game is announced in the lobby.
-void* __fastcall CLMGameDescription_Construct(s3re::game::framework::CLMGeneric* self, void*, const String* name, std::uint32_t a,
+framework::CLMGeneric* __fastcall CLMGameDescription_Construct(s3re::game::framework::CLMGeneric* self, void*, const String* name, std::uint32_t a,
                                               std::uint32_t b, std::uint32_t c) {
     Lobby_CLMGeneric_Construct(self, nullptr, kGameDescriptionId);
     *reinterpret_cast<std::uint32_t*>(self) = vtables::kCLMGameDescription;
@@ -86,7 +86,7 @@ void* __fastcall CLMGameDescription_Construct(s3re::game::framework::CLMGeneric*
 }
 
 // Purpose: Rebuilds a received game description message from its bytes.
-void* __fastcall CLMGameDescription_ConstructFromData(s3re::game::framework::CLMGeneric* self, void*, const void* data, std::uint32_t size) {
+framework::CLMGeneric* __fastcall CLMGameDescription_ConstructFromData(s3re::game::framework::CLMGeneric* self, void*, const void* data, std::uint32_t size) {
     Lobby_CLMGeneric_ConstructFromData(self, nullptr, data, size, 0);
     *reinterpret_cast<std::uint32_t*>(self) = vtables::kCLMGameDescription;
     return self;
@@ -197,7 +197,7 @@ int CompareDescriptions(test::Context& ctx, ConstructFn ours, FromDataFn oursFro
         MessageObject x{}, y{};
         rng.Fill(&x, sizeof(x));
         y = x;
-        void* rx = Original_CLMGameDescription_Construct(test::AnyPointer(&x), nullptr, &name, a, b, c);
+        framework::CLMGeneric* rx = Original_CLMGameDescription_Construct(test::AnyPointer(&x), nullptr, &name, a, b, c);
         void* ry = ours(test::AnyPointer(&y), nullptr, &name, a, b, c);
         bool same = SameMessage(ctx, x, y, rx, ry);
         if (same) {
@@ -205,7 +205,7 @@ int CompareDescriptions(test::Context& ctx, ConstructFn ours, FromDataFn oursFro
             rng.Fill(&p, sizeof(p));
             q = p;
             const void* data = rng.Chance(1, 5) ? nullptr : x.data;
-            void* rp = Original_CLMGameDescription_ConstructFromData(reinterpret_cast<s3re::game::framework::CLMGeneric*>(&p), nullptr, data, x.used);
+            framework::CLMGeneric* rp = Original_CLMGameDescription_ConstructFromData(reinterpret_cast<s3re::game::framework::CLMGeneric*>(&p), nullptr, data, x.used);
             void* rq = oursFromData(reinterpret_cast<s3re::game::framework::CLMGeneric*>(&q), nullptr, data, x.used);
             same &= SameMessage(ctx, p, q, rp, rq);
             same &= SameName(ctx, x, oursGetName, rng);
@@ -223,7 +223,7 @@ int CompareDescriptions(test::Context& ctx, ConstructFn ours, FromDataFn oursFro
 }
 
 // Wrong: the third value appended whole.
-void* __fastcall WrongConstruct(s3re::game::framework::CLMGeneric* self, void*, const String* name, std::uint32_t a, std::uint32_t b,
+framework::CLMGeneric* __fastcall WrongConstruct(s3re::game::framework::CLMGeneric* self, void*, const String* name, std::uint32_t a, std::uint32_t b,
                                 std::uint32_t c) {
     Lobby_CLMGeneric_Construct(self, nullptr, kGameDescriptionId);
     *reinterpret_cast<std::uint32_t*>(self) = vtables::kCLMGameDescription;

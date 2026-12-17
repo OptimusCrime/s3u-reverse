@@ -171,7 +171,7 @@ InflateBlocks* __cdecl zlib_inflate_blocks_new(ZStream* z, void* check, std::uin
 void __cdecl zlib_inflate_blocks_reset(InflateBlocks* s, ZStream* z, std::uint32_t* check);
 std::int32_t __cdecl zlib_inflate_codes(InflateBlocks* s, ZStream* z, std::int32_t r);
 void __cdecl zlib_inflate_codes_free(void* codes, ZStream* z);
-InflateCodes* __cdecl zlib_inflate_codes_new(std::uint32_t bl, std::uint32_t bd, const void* tl, const void* td,
+InflateCodes* __cdecl zlib_inflate_codes_new(std::uint32_t bl, std::uint32_t bd, const InflateHuft* tl, const InflateHuft* td,
                                              ZStream* z);
 std::int32_t __cdecl zlib_inflate_fast(std::uint32_t bl, std::uint32_t bd, const InflateHuft* tl, const InflateHuft* td,
                                        InflateBlocks* s, ZStream* z);

@@ -20,7 +20,7 @@ struct CScreenElement;
 // them EAX.
 struct ElementVirtuals {
     virtual std::uint32_t DeletingDestructor(std::uint32_t flags) = 0;  // +0x00
-    virtual std::uint32_t SetParent(std::uint32_t parent) = 0;          // +0x04
+    virtual std::uint32_t SetParent(CScreenGroup* parent) = 0;          // +0x04
     virtual std::uint32_t OnMessage(Message message) = 0;               // +0x08
     virtual std::uint32_t SetFocus(CScreenElement* child) = 0;          // +0x0c a group remembers the child
     virtual std::uint32_t KillFocus() = 0;                              // +0x10
@@ -45,7 +45,7 @@ struct ElementVirtuals {
     virtual std::uint32_t OnMouseEnter(Message message) = 0;            // +0x5c
     virtual std::uint32_t OnMouseLeave(Message message) = 0;            // +0x60
     virtual std::uint32_t OnFocusChanged(std::uint32_t focused) = 0;    // +0x64
-    virtual std::uint32_t OnParentChanged(std::uint32_t attached) = 0;  // +0x68
+    virtual CScreenGroup* OnParentChanged(std::uint32_t attached) = 0;  // +0x68
     virtual std::uint32_t OnShow(std::uint32_t shown) = 0;              // +0x6c
     virtual std::uint32_t OnMoved(const RECT* rect, const void* delta) = 0;    // +0x70
     virtual std::uint32_t OnResized(const RECT* rect, const void* delta) = 0;  // +0x74

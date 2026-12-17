@@ -364,19 +364,19 @@ void Compare(test::Context& ctx, ConnectionButtonFn ours, ConnectionButtonFn ori
 }
 
 // Wrong: a new game is started even without a player name.
-std::uint32_t __fastcall WrongOnNewGame(std::uintptr_t self, void* edx, std::uint32_t sender) {
-    const auto* const shared = reinterpret_cast<CConnectionDialog*>(self)->shared;
+std::uint32_t __fastcall WrongOnNewGame(CConnectionDialog* self, void* edx, std::uint32_t sender) {
+    const auto* const shared = self->shared;
     if (shared->busy != 0 || shared->requested_state == static_cast<std::int32_t>(MenuNetState::kIdle)) {
-        CConnectionDialog_OnNewGame(reinterpret_cast<CConnectionDialog*>(self), edx, sender);
+        CConnectionDialog_OnNewGame(self, edx, sender);
         return 0;
     }
-    if (Selection(reinterpret_cast<CConnectionDialog*>(self)) == kNoSelection) {
-        CConnectionDialog_OnNewGame(reinterpret_cast<CConnectionDialog*>(self), edx, sender);
+    if (Selection(self) == kNoSelection) {
+        CConnectionDialog_OnNewGame(self, edx, sender);
         return 0;
     }
     std::uint32_t lock = 0;
-    CallThis(kLockConstruct, &lock, CallThis(kGetLock, Field(self, kShared)));
-    StartNewGame(reinterpret_cast<CConnectionDialog*>(self));
+    CallThis(kLockConstruct, &lock, CallThis(kGetLock, Field(reinterpret_cast<std::uintptr_t>(self), kShared)));
+    StartNewGame(self);
     return CallThis(kLockDestroy, &lock);
 }
 

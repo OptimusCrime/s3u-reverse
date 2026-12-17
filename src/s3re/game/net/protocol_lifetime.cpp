@@ -243,12 +243,12 @@ std::uint32_t StampTwice() {
 // is freed while the exception unwinds (the originals' EH state 0, unwind
 // funclets 0x651800 / 0x651820: operator delete), after the constructor's
 // own frames.
-std::uint32_t ConstructProtocol(void* block, std::uint32_t a, std::uint32_t b, std::uint32_t key, std::uint32_t c) {
-    std::uint32_t protocol = 0;
+lobby_protocol::PlayerProtocol* ConstructProtocol(lobby_protocol::PlayerProtocol* block, std::uint32_t a, std::uint32_t b, std::uint32_t key, std::uint32_t c) {
+    lobby_protocol::PlayerProtocol* protocol = 0;
     bool constructed = false;
     __try {
         protocol =
-            static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(S3RE_CALL(kPlayerProtocolConstruct, Lobby_CPlayerProtocol_Construct)(reinterpret_cast<s3re::game::lobby_protocol::PlayerProtocol*>(block), nullptr, a, b, key, c)));
+            S3RE_CALL(kPlayerProtocolConstruct, Lobby_CPlayerProtocol_Construct)(block, nullptr, a, b, key, c);
         constructed = true;
     } __finally {
         if (!constructed) {
@@ -266,11 +266,11 @@ void EnsureProtocol(PlayerIndex* self, std::uint32_t a, std::uint32_t b, std::ui
         return;
     }
     void* const block = msvc6::GameOperatorNew(kPlayerProtocolSize);
-    std::uint32_t protocol = 0;
+    lobby_protocol::PlayerProtocol* protocol = 0;
     if (block != nullptr) {
-        protocol = ConstructProtocol(block, a, b, self->key, c);
+        protocol = ConstructProtocol(reinterpret_cast<game::lobby_protocol::PlayerProtocol*>(block), a, b, self->key, c);
     }
-    self->protocol = protocol;
+    self->protocol = reinterpret_cast<std::uintptr_t>(protocol);
     if (protocol == 0) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpProtocol.c_str(),
                                                              texts::kProtocolFile.c_str(), checkLine);
@@ -499,13 +499,13 @@ std::uint32_t __fastcall Lobby_CLMMessageBlock_GetSize(framework::CLMMessageBloc
 // Purpose: changes the connection timeout of a lobby player (probably),
 // checking that the player is known.
 void __fastcall Lobby_CLobbyProtocol_AdjustPlayerTimeout(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key,
-                                                                  std::uint32_t value) {
+                                                                  framework::CLMMessageBlock* value) {
     static_cast<void>(edx);
     if ((self->HasPlayer(key) & 0xFF) == 0) {
         protocol::CheckFailed(texts::kIsPlayerContained, kPlayerContainedLine);
     }
     auto* player = reinterpret_cast<lobby_protocol::PlayerProtocol*>(self->GetPlayer(key));
-    player->AdjustConnectionTimeout(value);
+    player->AdjustConnectionTimeout(reinterpret_cast<std::uintptr_t>(value));
 }
 
 // Purpose: applies the message ids of a lobby message to a player's

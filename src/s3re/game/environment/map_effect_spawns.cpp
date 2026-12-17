@@ -66,29 +66,29 @@ std::uint32_t __fastcall MapEffects_Spawn_545860(MapEffectTable* self, void* edx
                                                  std::uint32_t a3, std::uint32_t a4, std::uint32_t a5,
                                                  std::uint32_t a6, std::uint32_t a7, std::uint32_t a8,
                                                  std::uint32_t a9);
-void* __fastcall MapEffect_Make_543930(MapEffect* self, void* edx, std::uint32_t, std::uint32_t, std::uint32_t,
+layout::MapEffect* __fastcall MapEffect_Make_543930(MapEffect* self, void* edx, std::uint32_t, std::uint32_t, std::uint32_t,
                                        std::uint32_t, std::uint32_t, std::uint32_t);
-void* __fastcall MapEffect_Make_543a10(MapEffect* self, void* edx, std::uint32_t, std::uint32_t, std::uint32_t,
+layout::MapEffect* __fastcall MapEffect_Make_543a10(MapEffect* self, void* edx, std::uint32_t, std::uint32_t, std::uint32_t,
                                        std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
                                        std::uint32_t, std::uint32_t);
-void* __fastcall MapEffect_Make_543aa0(MapEffect* self, void* edx, std::uint32_t, std::uint32_t, std::uint32_t,
+layout::MapEffect* __fastcall MapEffect_Make_543aa0(MapEffect* self, void* edx, std::uint32_t, std::uint32_t, std::uint32_t,
                                        std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
                                        std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
-void* __fastcall MapEffect_Make_543b40(MapEffect* self, void* edx, std::uint32_t, std::uint32_t, std::uint32_t,
+layout::MapEffect* __fastcall MapEffect_Make_543b40(MapEffect* self, void* edx, std::uint32_t, std::uint32_t, std::uint32_t,
                                        std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
-void* __fastcall MapEffect_Make_543bc0(MapEffect* self, void* edx, std::uint32_t, std::uint32_t, std::uint32_t,
+layout::MapEffect* __fastcall MapEffect_Make_543bc0(MapEffect* self, void* edx, std::uint32_t, std::uint32_t, std::uint32_t,
                                        std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
                                        std::uint32_t, std::uint32_t);
-void* __fastcall MapEffect_Make_543c40(MapEffect* self, void* edx, std::uint32_t, std::uint32_t, std::uint32_t,
+layout::MapEffect* __fastcall MapEffect_Make_543c40(MapEffect* self, void* edx, std::uint32_t, std::uint32_t, std::uint32_t,
                                        std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
                                        std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
-void* __fastcall MapEffect_Make_543d60(MapEffect* self, void* edx, std::uint32_t, std::uint32_t, std::uint32_t,
+layout::MapEffect* __fastcall MapEffect_Make_543d60(MapEffect* self, void* edx, std::uint32_t, std::uint32_t, std::uint32_t,
                                        std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
                                        std::uint32_t, std::uint32_t);
-void* __fastcall MapEffect_Make_543df0(MapEffect* self, void* edx, std::uint32_t, std::uint32_t, std::uint32_t,
+layout::MapEffect* __fastcall MapEffect_Make_543df0(MapEffect* self, void* edx, std::uint32_t, std::uint32_t, std::uint32_t,
                                        std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
                                        std::uint32_t, std::uint32_t, std::uint32_t);
-void* __fastcall MapEffect_Make_543f70(MapEffect* self, void* edx, std::uint32_t, std::uint32_t, std::uint32_t);
+layout::MapEffect* __fastcall MapEffect_Make_543f70(MapEffect* self, void* edx, std::uint32_t, std::uint32_t, std::uint32_t);
 
 namespace {
 

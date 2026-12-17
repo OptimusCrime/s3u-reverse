@@ -188,8 +188,8 @@ using Set2Fn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::u
 // ---------------------------------------------------------------------------
 
 // Purpose: The root screen of an element tree (a CScreen answers with itself).
-std::uint32_t __fastcall CScreen_GetScreen(std::uintptr_t self, void*) {
-    return reinterpret_cast<std::uint32_t>(ui::ObjectFromElement<ui::CScreen>(self));
+ui::CScreen* __fastcall CScreen_GetScreen(std::uintptr_t self, void*) {
+    return ui::ObjectFromElement<ui::CScreen>(self);
 }
 
 // Purpose: Whether a toggle button is checked.
@@ -503,7 +503,7 @@ std::int32_t __fastcall CScreenElement_ReleaseDC(std::uintptr_t /*self*/, void*,
 
 // Purpose: Passes a message up to the element's container (to the screen's queue).
 std::uint32_t __fastcall CScreenElement_PostMessage(ui::CScreenElement* self, void*, Message message) {
-    const auto* const parent = reinterpret_cast<const ui::CScreenGroup*>(self->parent);
+    const auto* const parent = self->parent;
     if (parent == nullptr) {
         using AssertFn = std::uint32_t(__fastcall*)(const char* expression, const char* file, std::int32_t line);
         return S3RE_CALL_AS(kThrowAssert, Win32_ThrowAssertmentFailed, AssertFn)(texts::kNotConnectedToScreen,
@@ -920,16 +920,15 @@ std::uint32_t __fastcall WrongClear(ui::CImageButton* self, void* edx) {
     Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), off::kListViewColumnCount) -= 1;  // one column left
     return CListView_Clear(reinterpret_cast<ui::CListView*>(self), edx);
 }
-std::uint32_t __fastcall WrongGetCell(ui::CImageButton* self, void* edx, std::uint32_t line, std::uint32_t column) {
-    return reinterpret_cast<std::uint32_t>(
-        CListView_GetCell(reinterpret_cast<ui::CListView*>(self), edx, column, line));
+ui::CScreenElement* __fastcall WrongGetCell(ui::CImageButton* self, void* edx, std::uint32_t line, std::uint32_t column) {
+    return CListView_GetCell(reinterpret_cast<ui::CListView*>(self), edx, column, line);
 }
-std::int32_t __fastcall WrongReleaseDC(CButton* self, void* edx, std::uintptr_t surface, std::uint32_t dc) {
-    const std::int32_t hr = reinterpret_cast<framework::CSurface*>(surface)->simple.surface->ReleaseDC(
+std::int32_t __fastcall WrongReleaseDC(CButton* self, void* edx, framework::CSurface* surface, std::uint32_t dc) {
+    const std::int32_t hr = surface->simple.surface->ReleaseDC(
         reinterpret_cast<void*>(static_cast<std::uintptr_t>(dc)));  // no retry
     (void)self;
     (void)edx;
-    return (reinterpret_cast<framework::CSurface*>(surface))->CheckResult(hr, texts::kDDReleaseDC);
+    return (surface)->CheckResult(hr, texts::kDDReleaseDC);
 }
 
 }  // namespace

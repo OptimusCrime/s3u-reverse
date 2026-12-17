@@ -115,8 +115,8 @@ void* HandleOf(void* self) {
 }
 
 // The window of a CWindowBase.
-void* WindowOf(void* self) {
-    return reinterpret_cast<void*>(static_cast<framework::CWindowBase*>(self)->window);
+void* WindowOf(framework::CWindowBase* self) {
+    return reinterpret_cast<void*>(self->window);
 }
 
 // VERIFY failed: ThrowWin32Error with GetLastError() and the empty location.

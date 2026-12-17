@@ -192,8 +192,8 @@ static_assert(sizeof(LogFont) == 60);
 
 using DrawTextFn = decltype(&CTextSurface_DrawText);
 
-CTextSurface* Surface(void* self) {
-    return static_cast<CTextSurface*>(self);
+CTextSurface* Surface(CTextSurface* self) {
+    return self;
 }
 
 // VERIFY failed: Win32::ThrowWin32Error with an empty message (see the
@@ -283,8 +283,6 @@ namespace {
 
 constexpr std::uint32_t kFontsProbability = 3;
 constexpr std::uint32_t kFontsLevels = 8;
-
-using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 
 // The font dictionary's skip-list base (WCSkipNonTempBase, 0x78 bytes).
 struct FontDictionary {
@@ -387,8 +385,6 @@ TextRect* __fastcall CTextSurface_DrawWideText(CTextSurface* self, void* /*edx*/
     return result;
 }
 
-using CreateFn = decltype(&CTextSurface_Create);
-
 S3RE_HOOK(0x004a78f0, CTextSurface_Create, decltype(&CTextSurface_Create), Original_CTextSurface_Create, CTextSurface_Create);
 
 // Purpose: creates the surface's bitmap for the screen size (called when
@@ -421,8 +417,6 @@ void __fastcall CTextSurface_Create(CTextSurface* self, void* /*edx*/, std::int3
     }
     surface->pitch = static_cast<std::uint32_t>(dwords) * 4;
 }
-
-using AddFontFn = decltype(&CTextSurface_AddFont);
 
 S3RE_HOOK(0x004a7df0, CTextSurface_AddFont, decltype(&CTextSurface_AddFont), Original_CTextSurface_AddFont, CTextSurface_AddFont);
 

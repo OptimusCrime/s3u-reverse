@@ -62,7 +62,7 @@ const std::uint32_t kButtonType = type_descriptor::kCButton;
 constexpr std::uint32_t kSetFlagBits = 0x00444b00;    // Lobby_SetFlagBits (stdcall)
 }  // namespace ob
 
-std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
+std::uint32_t Address(CScreenElement* p) { return reinterpret_cast<std::uintptr_t>(p); }
 
 void CheckAll(CLobbyDialog* self, std::uint32_t check) {
     for (auto& box : self->filter_buttons) {

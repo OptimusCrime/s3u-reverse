@@ -92,7 +92,7 @@ ai::SiteTreeNode** __fastcall AI_FieldMap_erase_range(ai::SiteTree* self, void*,
 std::uint32_t __fastcall AI_BuildingRecordArea(const layout::Building* building);  // ai/ai_map_queries.cpp
 std::uint32_t __fastcall AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);  // ai/ai_helpers.cpp
 ai::SiteTreeInsertResult* __fastcall AI_SiteTree_insert(ai::SiteTree* self, void*, ai::SiteTreeInsertResult* out, const ai::SiteValue* value);  // ai/ai_site_tree.cpp
-ai::SiteTreeNode* __fastcall AI_FieldMap_BuyNode(void*, void*, ai::SiteTreeNode* parent, std::uint32_t color);  // ai/ai_field_map.cpp
+ai::SiteTreeNode* __fastcall AI_FieldMap_BuyNode(ai::SiteTree*, void*, ai::SiteTreeNode* parent, std::uint32_t color);  // ai/ai_field_map.cpp
 s3re::game::ai::AiGridCell* __fastcall AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
 
 namespace {

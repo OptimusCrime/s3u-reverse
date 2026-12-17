@@ -27,7 +27,7 @@ struct CUDPSession {
     std::uint32_t Open(std::uint32_t port);
     std::uint32_t Receive(char* buffer, std::uint32_t length, std::uint32_t* lplpFrom);
     void RemoveSender(void* address);
-    void* ScalarDeletingDestructor(std::uint32_t flags);
+    s3re::game::lobby::CUDPSession* ScalarDeletingDestructor(std::uint32_t flags);
     std::int32_t SendTo(s3re::game::lobby::SocketAddress* to, const void* data, std::uint32_t size);
     std::uint32_t Wait(std::uint32_t milliseconds, std::uint32_t throwOnTimeout);
     // </generated methods>

@@ -134,7 +134,7 @@ using StreamFn = std::int32_t(__cdecl*)(ZStream* z);
 
 std::int32_t __cdecl zlib_inflate_trees_fixed(std::uint32_t* bl, std::uint32_t* bd, const void** tl, const void** td,
                                               ZStream* z);
-InflateCodes* __cdecl zlib_inflate_codes_new(std::uint32_t bl, std::uint32_t bd, const void* tl, const void* td,
+InflateCodes* __cdecl zlib_inflate_codes_new(std::uint32_t bl, std::uint32_t bd, const InflateHuft* tl, const InflateHuft* td,
                                              ZStream* z);
 void __cdecl zlib_inflate_codes_free(void* codes, ZStream* z);
 void __cdecl zlib_inflate_blocks_reset(InflateBlocks* s, ZStream* z, std::uint32_t* check);
@@ -179,15 +179,15 @@ std::int32_t __cdecl zlib_inflate_trees_fixed(std::uint32_t* bl, std::uint32_t* 
 }
 
 // Purpose: Allocates the decoder state of one compressed block.
-InflateCodes* __cdecl zlib_inflate_codes_new(std::uint32_t bl, std::uint32_t bd, const void* tl, const void* td,
+InflateCodes* __cdecl zlib_inflate_codes_new(std::uint32_t bl, std::uint32_t bd, const InflateHuft* tl, const InflateHuft* td,
                                              ZStream* z) {
     auto* c = static_cast<InflateCodes*>(Allocate(z, 1, sizeof(InflateCodes)));
     if (c != nullptr) {
         c->mode = 0;  // START
         c->lbits = static_cast<std::uint8_t>(bl);
         c->dbits = static_cast<std::uint8_t>(bd);
-        c->ltree = static_cast<const InflateHuft*>(tl);
-        c->dtree = static_cast<const InflateHuft*>(td);
+        c->ltree = tl;
+        c->dtree = td;
     }
     return c;
 }
@@ -371,8 +371,8 @@ std::uint32_t RunSetup(const SetupFunctions& f, int op, Arena& arena, ZStream& z
                                                              reinterpret_cast<const void**>(outs + 3), &z));
             break;
         case 1:
-            result = Offset(f.codesNew(v[0], v[1], reinterpret_cast<const void*>(static_cast<std::uintptr_t>(v[2])),
-                                       reinterpret_cast<const void*>(static_cast<std::uintptr_t>(v[3])), &z));
+            result = Offset(f.codesNew(v[0], v[1], reinterpret_cast<const InflateHuft*>(static_cast<std::uintptr_t>(v[2])),
+                                       reinterpret_cast<const InflateHuft*>(static_cast<std::uintptr_t>(v[3])), &z));
             break;
         case 2: f.codesFree(arena.bytes.data() + 0x40, &z); break;
         case 3: f.blocksReset(blocks, &z, (v[0] & 1) != 0 ? outs : nullptr); break;

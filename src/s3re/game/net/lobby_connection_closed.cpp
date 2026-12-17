@@ -261,10 +261,9 @@ void RemoveChat(Frame& f, LobbySession* session) {
 
 void ChatClosed(Frame& f, LobbySession* session, std::uint32_t address, std::uint32_t byLocal,
                 std::uint32_t reason) {
-    const std::uint32_t partner = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
-        session->GetPrivateChatPartner(reinterpret_cast<lobby::Player*>(f.partner), address)));
+    const lobby::Player* const partner = session->GetPrivateChatPartner(reinterpret_cast<lobby::Player*>(f.partner), address);
     f.stage = kPartner;
-    (reinterpret_cast<lobby::Player*>(f.player))->Assign(reinterpret_cast<const s3re::game::lobby::Player*>(partner));
+    (reinterpret_cast<lobby::Player*>(f.player))->Assign(partner);
     f.stage = kPlayer;
     reinterpret_cast<lobby::Player*>(f.partner)->Destroy();
     if (static_cast<std::uint8_t>(S3RE_CALL(kPlayerIsSet, Lobby_HasField4_5da3a0)(reinterpret_cast<framework::LobbyIdObject*>(f.player), nullptr)) == 0) {
@@ -327,9 +326,9 @@ void Body(Frame& f, LobbySession* session, std::uint32_t address, std::uint32_t 
         f.stage = kPlayer;
         using CastFn = std::uint32_t(__cdecl*)(std::uint32_t, std::uint32_t, std::uintptr_t, std::uintptr_t,
                                                std::uint32_t);
-        const std::uint32_t socket = S3RE_CALL_AS(kDynamicCast, msvc6::Rtti_DynamicCast, CastFn)(
-            address, 0, type_descriptor::kLobbyCAddress, type_descriptor::kLobbyCSocketAddress, 0);
-        const auto* const text = reinterpret_cast<lobby::SocketAddress *>(socket)
+        lobby::SocketAddress* const socket = reinterpret_cast<game::lobby::SocketAddress*>(S3RE_CALL_AS(kDynamicCast, msvc6::Rtti_DynamicCast, CastFn)(
+            address, 0, type_descriptor::kLobbyCAddress, type_descriptor::kLobbyCSocketAddress, 0));
+        const auto* const text = socket
                                   ->GetText(&f.text, 1);
         f.stage = kText;
         const char* chars = text->ptr != nullptr ? text->ptr : g_stringNullBuffer.get();

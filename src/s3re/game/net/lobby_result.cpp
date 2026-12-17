@@ -79,7 +79,7 @@ void __fastcall LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat*
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);           // game/framework/folded_getters.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t __fastcall StatusList_Append(void* self, void*, std::uint32_t value);  // watcom/lobby_containers.cpp
+std::uint32_t __fastcall StatusList_Append(game::framework::PtrSList* self, void*, std::uint32_t value);  // watcom/lobby_containers.cpp
 std::uint32_t __fastcall LobbyPrivateChatVector_FixIndex(::s3re::watcom::VectorBase* self, void*,
                                                          std::uint32_t index);  // watcom/lobby_record_vectors.cpp
 std::uint32_t __fastcall SortedVector_Index_5dfca0(s3re::watcom::VectorBase* self, void*,
@@ -172,16 +172,16 @@ std::uint32_t AppendStatus(LobbySession* session, std::uint32_t category, std::u
 
 VectorBase* ChatsOf(LobbySession* session) { return &session->privateChats; }
 
-std::uint32_t ChatAt(LobbySession* session, std::uint32_t index) {
+lobby::PrivateChat* ChatAt(LobbySession* session, std::uint32_t index) {
     VectorBase* const chats = ChatsOf(session);
     const std::uint32_t at =
         S3RE_CALL(kChatIndexCheck, watcom::LobbyPrivateChatVector_FixIndex)(chats, nullptr, index);
-    return chats->data + at * kPrivateChatBytes;
+    return reinterpret_cast<lobby::PrivateChat*>(chats->data + at * kPrivateChatBytes);
 }
 
 std::uint32_t ChatAddress(LobbySession* session, std::uint32_t index) {
     return *static_cast<const std::uint32_t*>(
-        Pointer(reinterpret_cast<lobby::PrivateChat*>(ChatAt(session, index))->GetUnk178Address()));
+        Pointer(ChatAt(session, index)->GetUnk178Address()));
 }
 
 // Whether the sender is one of our private chat partners.
@@ -233,13 +233,13 @@ std::uint32_t AnsweredChat(Cleanups& c, LobbySession* session, std::uint32_t sen
     if (ChatAddress(session, index) != sender) {
         Assert(kFromChars, texts::kChatIndexAddressIsSender, kFromChars, kThrowDataError, firstLine + 1);
     }
-    if ((reinterpret_cast<lobby::PrivateChat*>(ChatAt(session, index))->IsFlag174() & 0xff) != 0) {
+    if ((ChatAt(session, index)->IsFlag174() & 0xff) != 0) {
         Assert(kFromChars, texts::kChatIndexNotAccepted, kFromChars, kThrowDataError, firstLine + 2);
     }
     if (accept) {
-        reinterpret_cast<lobby::PrivateChat*>(ChatAt(session, index))->SetFlag174();
+        ChatAt(session, index)->SetFlag174();
     }
-    return reinterpret_cast<lobby::Player*>(reinterpret_cast<lobby::PrivateChat*>(ChatAt(session, index))->GetPartner())->GetId();
+    return ChatAt(session, index)->GetPartner()->GetId();
 }
 
 void HandleResult(Cleanups& c, LobbySession* session, std::uint32_t sender, s3re::game::framework::CLMGeneric* message,

@@ -74,8 +74,8 @@ T* AsPointer(std::uint32_t value) {
     return reinterpret_cast<T*>(static_cast<std::uintptr_t>(value));
 }
 
-void CallDebugLog(std::uint32_t a, std::uint32_t b) {
-    S3RE_CALL(kDebugLog, game::Hooked_DebugLog)(reinterpret_cast<const char*>(static_cast<std::uintptr_t>(a)), b);
+void CallDebugLog(char* a, std::uint32_t b) {
+    S3RE_CALL(kDebugLog, game::Hooked_DebugLog)(a, b);
 }
 
 // An element copied into raw memory: the two dwords, the string made empty
@@ -95,7 +95,7 @@ void CopyImage(std::uint32_t to, std::uint32_t from, std::uint8_t allocator, std
                                    msvc6::detail::Npos());
     } __finally {
         if (AbnormalTermination()) {
-            CallDebugLog(logArg, to);
+            CallDebugLog(reinterpret_cast<char*>(logArg), to);
         }
     }
 }

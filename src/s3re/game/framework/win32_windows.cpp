@@ -80,10 +80,12 @@
 #include <cstring>
 #include <vector>
 
+namespace s3re::game { struct CSiedlerMainWindowFields; }
+
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall Win32_CWindow_CreateEx(void* self, void* /*edx*/,
+std::uint32_t __fastcall Win32_CWindow_CreateEx(CSiedlerMainWindowFields* self, void* /*edx*/,
                                                 const void* createStruct);  // framework/win32_windows.cpp
 std::uint8_t* __cdecl DirectX_GetApplication();                             // framework/directx_gamebase.cpp
 
@@ -204,8 +206,8 @@ using WindowProcFn = std::uint32_t(__fastcall*)(void* self, void* edx, void* win
 using WindowDestroyFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 
 std::uint32_t __fastcall Win32_CWindow_Create(void* self, void* edx, const msvc6::String* title);
-std::uint32_t __fastcall Win32_CWindow_CreateEx(void* self, void* edx, const void* cs);
-void* __fastcall Win32_CWindow_GetWindowClass(void* self, void* edx, void* out);
+std::uint32_t __fastcall Win32_CWindow_CreateEx(CSiedlerMainWindowFields* self, void* edx, const void* cs);
+void* __fastcall Win32_CWindow_GetWindowClass(CSiedlerMainWindowFields* self, void* edx, void* out);
 std::uint32_t __fastcall Win32_CWindow_WindowProc(void* self, void* edx, void* window, std::uint32_t message,
                                                   std::uint32_t wParam, std::uint32_t lParam);
 std::uint32_t __stdcall Win32_CWindow_StaticWindowProc(void* window, std::uint32_t message, std::uint32_t wParam,
@@ -270,7 +272,7 @@ std::uint32_t __fastcall Win32_CWindow_Create(void* self, void* /*edx*/, const m
 
 // Purpose: registers the window's class (with the framework's window
 // procedure) and creates the window for this object.
-std::uint32_t __fastcall Win32_CWindow_CreateEx(void* self, void* /*edx*/, const void* createStruct) {
+std::uint32_t __fastcall Win32_CWindow_CreateEx(CSiedlerMainWindowFields* self, void* /*edx*/, const void* createStruct) {
     const auto* cs = static_cast<const CreateStruct*>(createStruct);
     WindowClass windowClass;
     std::memcpy(&windowClass, reinterpret_cast<const void*>(Slot<Arg1Fn>(self, kSlotGetWindowClass)(
@@ -289,7 +291,7 @@ std::uint32_t __fastcall Win32_CWindow_CreateEx(void* self, void* /*edx*/, const
 
 // Purpose: the window class of a plain framework window ("CWindow": the
 // standard icon and arrow cursor, the window colour as background).
-void* __fastcall Win32_CWindow_GetWindowClass(void* /*self*/, void* /*edx*/, void* out) {
+void* __fastcall Win32_CWindow_GetWindowClass(CSiedlerMainWindowFields* /*self*/, void* /*edx*/, void* out) {
     WindowClass windowClass{};
     windowClass.procedure = kStaticWindowProc;
     windowClass.instance = reinterpret_cast<const ApplicationView*>(g_app.get())->instance;
@@ -521,8 +523,8 @@ std::uint32_t __stdcall FakeDefWindowProc(void* w, std::uint32_t m, std::uint32_
     Log(kLogImport + 1, {Pointer(w), m, a, b});
     return Answer();
 }
-std::uint16_t __stdcall FakeRegisterClass(const void* wc) {
-    const auto* c = static_cast<const WindowClass*>(wc);
+std::uint16_t __stdcall FakeRegisterClass(const WindowClass* wc) {
+    const auto* c = wc;
     Log(kLogImport + 2, {c->style, static_cast<std::uint32_t>(c->procedure), static_cast<std::uint32_t>(c->classExtra),
                          static_cast<std::uint32_t>(c->windowExtra), Pointer(c->instance), Pointer(c->icon),
                          Pointer(c->cursor), static_cast<std::uint32_t>(c->background), Pointer(c->menuName),
@@ -721,20 +723,20 @@ Outcome RunCase(const Functions& f, const CaseInput& in) {
     {
         InstalledFakes installed(&fakes);
         switch (in.op) {
-            case 0: out.eax = f.windowCreate(object, nullptr, &title); break;
-            case 1: out.eax = f.createEx(object, nullptr, &cs); break;
-            case 2: out.eax = Pointer(f.getWindowClass(object, nullptr, out.out + 4)) - Pointer(out.out); break;
-            case 3: out.eax = f.windowProc(object, nullptr, window, in.args[1], in.args[2], in.args[3]); break;
+            case 0: out.eax = f.windowCreate(reinterpret_cast<CSiedlerMainWindowFields*>(object), nullptr, &title); break;
+            case 1: out.eax = f.createEx(reinterpret_cast<CSiedlerMainWindowFields*>(object), nullptr, &cs); break;
+            case 2: out.eax = Pointer(f.getWindowClass(reinterpret_cast<CSiedlerMainWindowFields*>(object), nullptr, out.out + 4)) - Pointer(out.out); break;
+            case 3: out.eax = f.windowProc(reinterpret_cast<CSiedlerMainWindowFields*>(object), nullptr, window, in.args[1], in.args[2], in.args[3]); break;
             case 4: out.eax = f.staticWindowProc(window, in.args[1], in.args[2], in.args[3]); break;
-            case 5: f.onDestroy(object, nullptr, window); break;
-            case 6: out.eax = f.mainWindowProc(object, nullptr, window, in.args[1], in.args[2], in.args[3]); break;
-            case 7: out.eax = f.onActivateApp(object, nullptr, window, in.args[1], in.args[2]); break;
-            case 8: out.eax = f.directXWindowProc(object, nullptr, window, in.args[1], in.args[2], in.args[3]); break;
-            case 9: out.eax = f.gameCreate(object, nullptr, &title); break;
-            case 10: out.eax = f.gameWindowProc(object, nullptr, window, in.args[1], in.args[2], in.args[3]); break;
-            case 11: f.windowBaseDestroy(object, nullptr); break;
-            case 12: f.windowDestroy(object, nullptr); break;
-            default: f.gameDestroy(object, nullptr); break;
+            case 5: f.onDestroy(reinterpret_cast<CSiedlerMainWindowFields*>(object), nullptr, window); break;
+            case 6: out.eax = f.mainWindowProc(reinterpret_cast<CSiedlerMainWindowFields*>(object), nullptr, window, in.args[1], in.args[2], in.args[3]); break;
+            case 7: out.eax = f.onActivateApp(reinterpret_cast<CSiedlerMainWindowFields*>(object), nullptr, window, in.args[1], in.args[2]); break;
+            case 8: out.eax = f.directXWindowProc(reinterpret_cast<CSiedlerMainWindowFields*>(object), nullptr, window, in.args[1], in.args[2], in.args[3]); break;
+            case 9: out.eax = f.gameCreate(reinterpret_cast<CSiedlerMainWindowFields*>(object), nullptr, &title); break;
+            case 10: out.eax = f.gameWindowProc(reinterpret_cast<CSiedlerMainWindowFields*>(object), nullptr, window, in.args[1], in.args[2], in.args[3]); break;
+            case 11: f.windowBaseDestroy(reinterpret_cast<CSiedlerMainWindowFields*>(object), nullptr); break;
+            case 12: f.windowDestroy(reinterpret_cast<CSiedlerMainWindowFields*>(object), nullptr); break;
+            default: f.gameDestroy(reinterpret_cast<CSiedlerMainWindowFields*>(object), nullptr); break;
         }
     }
     out.log = fakes.log;

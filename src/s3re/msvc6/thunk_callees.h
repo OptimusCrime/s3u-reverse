@@ -33,8 +33,13 @@ struct CWindowBase;
 struct GameAppView;
 }  // namespace s3re::game::framework
 
+namespace s3re::game::menus {
+struct CDrawThread;
+}  // namespace s3re::game::menus
+
 namespace s3re::game::ui {
 struct CListBox;
+struct CScreen;
 struct CScreenElement;
 struct Message;
 }  // namespace s3re::game::ui
@@ -90,7 +95,7 @@ std::uint32_t __fastcall CScreenGroup_OnShow(std::uintptr_t self, void*, std::ui
 std::uint32_t __fastcall CScreenGroup_OnMoved(std::uintptr_t self, void*, const RECT*, const std::int32_t* delta);  // 0x417ab0 game/ui/screen_element.cpp
 std::uint32_t __fastcall CScreen_OnMessage(std::uintptr_t self, void*, s3re::game::ui::Message message);  // 0x417e70 game/ui/ui_screen_queue.cpp
 std::uint32_t __fastcall CScreen_HandleMessage(std::uintptr_t self, void*, s3re::game::ui::Message message);  // 0x417f60 game/ui/screen_element.cpp
-std::uint32_t __fastcall CScreen_GetScreen(std::uintptr_t self, void*);  // 0x417f90 game/ui/ui_dialog_setters.cpp
+s3re::game::ui::CScreen* __fastcall CScreen_GetScreen(std::uintptr_t self, void*);  // 0x417f90 game/ui/ui_dialog_setters.cpp
 std::uint32_t __fastcall CScreen_PostMessage(std::uintptr_t self, void*, s3re::game::ui::Message message);  // 0x417fa0 game/ui/controls.cpp
 std::uint32_t __fastcall CControl_Draw(std::uintptr_t self, void*, s3re::game::framework::CSurface* surface, const RECT* a, const RECT* b);  // 0x4187d0 game/ui/ui_control_members.cpp
 std::uint32_t __fastcall CControl_OnLButtonDown(std::uintptr_t self, void*, s3re::game::ui::Message);  // 0x418380 game/ui/screen_element.cpp
@@ -129,7 +134,7 @@ std::uint32_t __fastcall CFTPThread_Main(void* threadPart, void*);  // 0x465520 
 std::uint32_t __fastcall MenuDrawThread_ScalarDeletingDestructor(std::uintptr_t part, void*, std::uint32_t flags);  // 0x493110 game/ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawThread_OnKeyDown(std::uintptr_t element, void*, std::uint32_t m0, std::uint32_t m1, std::uint32_t m2, std::uint32_t m3, std::uint32_t m4);  // 0x494210 game/ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawThread_OnMessage10(std::uintptr_t element, void*, std::uint32_t m0, std::uint32_t m1, std::uint32_t m2, std::uint32_t m3, std::uint32_t m4);  // 0x4941c0 game/ui/menu_thread_members.cpp
-std::uint32_t __fastcall MenuDrawThread_OnResultMessage(std::uintptr_t element, void*, std::uint32_t m0, std::uint32_t m1, std::uint32_t m2, std::uint32_t m3, std::uint32_t m4);  // 0x494260 game/ui/menu_thread_screens.cpp
+std::uint32_t __fastcall MenuDrawThread_OnResultMessage(s3re::game::menus::CDrawThread* element, void*, std::uint32_t m0, std::uint32_t m1, std::uint32_t m2, std::uint32_t m3, std::uint32_t m4);  // 0x494260 game/ui/menu_thread_screens.cpp
 std::uint32_t __fastcall CCreditsDialog_Draw(std::uintptr_t self, void*, s3re::game::framework::CSurface* surface, const RECT* a, const RECT* b);  // 0x492790 game/ui/menu_dialog_members.cpp
 std::uint32_t __fastcall CCreditsDialog_OnMessage20(std::uintptr_t, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);  // 0x492750 game/ui/menu_dialog_members.cpp
 std::uint32_t __fastcall CGameSetupDialog_OnParentChanged(std::uintptr_t self, void*, std::uint32_t shown);  // 0x486e60 game/ui/menu_dialog_members.cpp
@@ -167,7 +172,7 @@ void __fastcall DirectX_CGameDrawer_Destroy_5b6d70(s3re::game::framework::CGameD
 void __fastcall DirectX_CSurface_Destroy(s3re::game::framework::CSurface* self, void*);  // 0x5bf240 game/graphics/directx_surface.cpp
 void __fastcall Win32_CWindowedApp_Destructor(void* self, void*);  // 0x60f7c0 game/framework/win32_app_destructors.cpp
 void __fastcall DirectX_CPlayer_Destroy(s3re::game::framework::CPlayer* self, void*);  // 0x5c0d20 game/framework/directx_play.cpp
-void* __fastcall DirectX_CGameLocalPlayer_ScalarDeletingDestructor(s3re::game::framework::CPlayer* self, void*, std::uint32_t flags);  // 0x5bd2a0 game/framework/directx_netsession_game.cpp
+s3re::game::framework::CPlayer* __fastcall DirectX_CGameLocalPlayer_ScalarDeletingDestructor(s3re::game::framework::CPlayer* self, void*, std::uint32_t flags);  // 0x5bd2a0 game/framework/directx_netsession_game.cpp
 std::uint32_t __fastcall DirectX_CGameLocalPlayer_Clear(s3re::game::framework::CPlayer* self, void*);  // 0x5bd330 game/framework/directx_netsession_game.cpp
 void __fastcall Win32_CObject_Destroy(s3re::game::framework::CObject* self, void*);  // 0x610330 game/framework/win32_classes.cpp
 void* __fastcall DirectX_CLocalPlayer_ScalarDeletingDestructor(void* self, void*, std::uint32_t flags);  // 0x5c1200 game/framework/directx_play_players.cpp

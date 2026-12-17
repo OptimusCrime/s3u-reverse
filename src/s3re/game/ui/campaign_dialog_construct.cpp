@@ -324,8 +324,8 @@ bool HasPath(const String* path) {
     return path->CompareChars(0, path->len, empty, msvc6::detail::Length(empty)) != 0;
 }
 
-std::uint32_t AudioFile(std::int32_t mission) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>((&g_missionBriefingAudio.get()[0])[mission]));
+const char* AudioFile(std::int32_t mission) {
+    return (&g_missionBriefingAudio.get()[0])[mission];
 }
 
 }  // namespace
@@ -441,7 +441,7 @@ s3re::game::CCampaignDialog* __fastcall CCampaignDialog_Construct(CCampaignDialo
                     const auto* folder = g_config.get().PathString(&frame.chars, index);
                     state = 29;
                     const String* file = S3RE_CALL(kConcatChars2, msvc6::String_ConcatChars2)(
-                        &frame.text, folder, reinterpret_cast<const char*>(AudioFile(dialog->mission)));
+                        &frame.text, folder, AudioFile(dialog->mission));
                     state = 30;
                     S3RE_CALL(kPlayBriefingAudio, Menus_PlayBriefingAudio)(file);
                     state = 31;
@@ -475,7 +475,7 @@ s3re::game::CCampaignDialog* __fastcall CCampaignDialog_Construct(CCampaignDialo
                     const auto* folder = g_config.get().PathString(&frame.text, index);
                     state = 35;
                     const String* file = S3RE_CALL(kConcatChars2, msvc6::String_ConcatChars2)(
-                        &frame.chars, folder, reinterpret_cast<const char*>(AudioFile(dialog->mission)));
+                        &frame.chars, folder, AudioFile(dialog->mission));
                     state = 36;
                     S3RE_CALL(kPlayBriefingAudio, Menus_PlayBriefingAudio)(file);
                     state = 37;
@@ -536,13 +536,13 @@ std::uint32_t __fastcall DialogStub(std::uint32_t self, void*, RECT rect, std::u
     return dt::LogCall(kDialogConstruct, self, values, 6);
 }
 
-std::uint32_t __fastcall ConcatStub(String* self, const String* left, std::uint32_t right) {
+msvc6::String* __fastcall ConcatStub(String* self, const String* left, std::uint32_t right) {
     const std::uint32_t values[2] = {static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(left)), right};
     dt::LogCall(static_cast<std::uint32_t>(kConcatChars2), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self)),
                 values, 2);
     std::memset(self, 0, sizeof(String));
     msvc6::String_AssignSubstr(self, nullptr, left, 0, msvc6::detail::Npos());
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
+    return self;
 }
 
 void MakeString(std::uint32_t at) {
@@ -629,7 +629,7 @@ void Compare(test::Context& ctx, CampaignConstructFn ours, int cases) {
         std::memcpy(initial, s, sizeof(initial));
         const std::uint32_t self = scene::SceneAt(kThis);
         const std::uint32_t graphics = fill.Next32();
-        const std::uint32_t draw = fill.Next32();
+        menus::CDrawThread* const draw = reinterpret_cast<game::menus::CDrawThread*>(fill.Next32());
         const std::int32_t mission =
             fill.Chance(1, 10) ? static_cast<std::int32_t>(fill.Below(8)) - 4 + (fill.Chance(1, 2) ? 0 : 76)
                                : static_cast<std::int32_t>(fill.Below(72));
@@ -638,10 +638,10 @@ void Compare(test::Context& ctx, CampaignConstructFn ours, int cases) {
         scene::RunOptions options;
         options.seed = fill.Next64();
         const scene::Result a = dt::RunCase(initial, options, throwAt, [&] {
-            return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(Original_CCampaignDialog_Construct(reinterpret_cast<s3re::game::CCampaignDialog*>(self), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(graphics), reinterpret_cast<s3re::game::menus::CDrawThread*>(draw), mission, most)));
+            return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(Original_CCampaignDialog_Construct(reinterpret_cast<s3re::game::CCampaignDialog*>(self), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(graphics), draw, mission, most)));
         });
         const scene::Result b = dt::RunCase(initial, options, throwAt, [&] {
-            return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(ours(reinterpret_cast<s3re::game::CCampaignDialog*>(self), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(graphics), reinterpret_cast<s3re::game::menus::CDrawThread*>(draw), mission, most)));
+            return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(ours(reinterpret_cast<s3re::game::CCampaignDialog*>(self), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(graphics), draw, mission, most)));
         });
         if (!scene::Same(ctx, a, b, 0xffffffffu, "CCampaignDialog", i)) {
             break;

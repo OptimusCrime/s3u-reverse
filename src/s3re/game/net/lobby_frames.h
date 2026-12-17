@@ -116,7 +116,7 @@ inline std::uint32_t Npos() { return msvc6::detail::Npos(); }
 class Cleanups {
 public:
     void Push(std::uintptr_t destructor, const void* object) { PushIf(destructor, Address(object), nullptr); }
-    void Push(std::uintptr_t destructor, std::uint32_t object) { PushIf(destructor, object, nullptr); }
+    void Push(std::uintptr_t destructor, framework::CCriticalSection* object) { PushIf(destructor, reinterpret_cast<std::uintptr_t>(object), nullptr); }
     // Destroyed only while (*flag & mask) is non-zero (checked when unwinding).
     void PushIf(std::uintptr_t destructor, std::uint32_t object, const volatile std::uint32_t* flag,
                 std::uint32_t mask = 1) {

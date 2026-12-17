@@ -117,8 +117,7 @@ s3re::game::lobby::Player* __fastcall LobbyClient_CLobbySession_GetPrivateChatPa
         }
         if (i < chats->length) {
             (reinterpret_cast<lobby::Player*>(local))
-                ->Assign(reinterpret_cast<const s3re::game::lobby::Player*>(
-                    (reinterpret_cast<lobby::PrivateChat *>(PrivateChatAt(chats, i)))->GetPartner()));
+                ->Assign((reinterpret_cast<lobby::PrivateChat *>(PrivateChatAt(chats, i)))->GetPartner());
         }
         result->Copy(reinterpret_cast<const lobby::Player*>(local));
         resultBuilt = true;

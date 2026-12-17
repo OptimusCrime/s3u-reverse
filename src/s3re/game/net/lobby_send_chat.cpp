@@ -127,10 +127,10 @@ bool IsCommand(Cleanups& c, std::uint8_t* frame, String* copy) {
     String* const upper = FrameAt<String>(frame, kHighAt);
     first->FromSubstr(copy, 0, 1, frame + kPartAllocatorAt);
     c.Push(kStringDestroy, first);
-    const std::uint32_t made = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(S3RE_CALL(kToUpperCopy, game::ui::Lobby_ToUpperCopy)(first, nullptr, upper)));
+    const msvc6::String* const made = S3RE_CALL(kToUpperCopy, game::ui::Lobby_ToUpperCopy)(first, nullptr, upper);
     c.Push(kStringDestroy, upper);
     const bool command =
-        reinterpret_cast<const msvc6::String*>(made)->CompareText(texts::kSlash.c_str()) == 0;
+        made->CompareText(texts::kSlash.c_str()) == 0;
     EraseAndFree(c, upper);
     EraseAndFree(c, first);
     return command;
@@ -188,10 +188,10 @@ void SendToGroup(Cleanups& c, std::uint8_t* frame, LobbySession* session, std::u
         reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
     }
     const std::uint32_t own = reinterpret_cast<lobby::Player*>(session->ownPlayer)->GetId();
-    const std::uint32_t chat = reinterpret_cast<lobby::ChatMessage*>(message)->ConstructFull(
+    lobby::ChatMessage* const chat = reinterpret_cast<lobby::ChatMessage*>(message)->ConstructFull(
         reinterpret_cast<lobby::Group*>(group)->GetId(), own, copy, 0);
     c.Push(kChatDestroy, message);
-    session->AddChatMessage(reinterpret_cast<s3re::game::lobby::ChatMessage*>(chat));
+    session->AddChatMessage(chat);
     c.Pop();
     reinterpret_cast<lobby::ChatMessage*>(message)->Destroy();
 }

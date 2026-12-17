@@ -53,7 +53,7 @@ void* __fastcall CSoundData_GetEffect(sound::CSoundData* self, void* edx, std::u
 void __fastcall CSoundData_PurgeEffects(sound::CSoundData* self, void* edx, std::uint32_t id, std::uint32_t variant,
                                         std::uint32_t keep);
 s3re::game::sound::CSoundData* __fastcall CSoundData_Construct(s3re::game::sound::CSoundData* self, void* edx);
-void* __fastcall CSoundData_DeletingDestroy(s3re::game::sound::CSoundData* self, void* edx, std::uint32_t flags);
+sound::CSoundData* __fastcall CSoundData_DeletingDestroy(s3re::game::sound::CSoundData* self, void* edx, std::uint32_t flags);
 void __fastcall CSoundData_Open(sound::CSoundData* self, void* edx, std::uint32_t window, const msvc6::String* basePath,
                                 std::uint32_t detachMode, std::uint32_t format);
 
@@ -61,8 +61,6 @@ using SndGetEffectFn = decltype(&CSoundData_GetEffect);
 using SndPurgeEffectsFn = decltype(&CSoundData_PurgeEffects);
 using SndConstructFn = decltype(&CSoundData_Construct);
 using SndDeletingFn = decltype(&CSoundData_DeletingDestroy);
-using SndOpenFn = decltype(&CSoundData_Open);
-
 extern decltype(&CSoundData_GetEffect) Original_CSoundData_GetEffect;
 extern decltype(&CSoundData_PurgeEffects) Original_CSoundData_PurgeEffects;
 extern SndConstructFn Original_CSoundData_Construct;
@@ -425,11 +423,11 @@ void __fastcall WrongPurge(void* self, void* edx, std::uint32_t id, std::uint32_
 }
 
 // Wrong: the key keeps the file number.
-void* __fastcall WrongGetEffect(void* self, void* edx, std::uint32_t id, std::uint32_t variant) {
-    if ((id >> 16) != 0 && static_cast<CSoundData*>(self)->enabled != 0) {
+void* __fastcall WrongGetEffect(sound::CSoundData* self, void* edx, std::uint32_t id, std::uint32_t variant) {
+    if ((id >> 16) != 0 && self->enabled != 0) {
         return nullptr;
     }
-    return CSoundData_GetEffect(reinterpret_cast<sound::CSoundData*>(self), edx, id, variant);
+    return CSoundData_GetEffect(self, edx, id, variant);
 }
 
 }  // namespace
@@ -443,7 +441,7 @@ S3RE_TEST(SoundEffects_ComparisonDetectsWrongImplementation) {
     Compare(probe, {test::AnyFunction(&CSoundData_GetEffect), test::AnyFunction(&WrongPurge)}, 40);
     S3RE_EXPECT(probe.failures() > 0);
     test::Context probe2(ctx.name(), 2, /*quiet=*/true);
-    Compare(probe2, {test::AnyFunction(&WrongGetEffect), test::AnyFunction(&CSoundData_PurgeEffects)}, 40);
+    Compare(probe2, {test::AnyFunction(reinterpret_cast<game::sound::CSoundData*>(&WrongGetEffect)), test::AnyFunction(&CSoundData_PurgeEffects)}, 40);
     S3RE_EXPECT(probe2.failures() > 0);
 }
 

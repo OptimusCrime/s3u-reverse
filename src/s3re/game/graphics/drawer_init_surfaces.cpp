@@ -60,8 +60,6 @@ constexpr std::uint32_t kWordBreak = 0x10;         // DT_WORDBREAK
 constexpr std::uint32_t kLineSetBkMode = 28;       // DrawInitSurfaces.cpp
 constexpr std::uint8_t kRefCountFrozen = 0xff;
 
-using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-
 // The by-value parameter's destructor as inlined at the end (0x42dda0..):
 // split and erase(0, npos), then the buffer released without clearing the
 // fields. Returns the EAX it leaves.
@@ -250,9 +248,9 @@ void CompareShow(test::Context& ctx, ShowTextScreenFn candidate, int cases) {
 }
 
 // Wrong: skips one scripted result before starting (a call too many).
-std::uint32_t __fastcall WrongShowTextScreen(void* self, void* edx, s3re::game::framework::CSurface* surface, String text) {
+std::uint32_t __fastcall WrongShowTextScreen(CDrawer* self, void* edx, s3re::game::framework::CSurface* surface, String text) {
     ShowResult();
-    CDrawer_ShowTextScreen(reinterpret_cast<CDrawer*>(self), edx, surface, text);
+    CDrawer_ShowTextScreen(self, edx, surface, text);
     return 0;
 }
 
@@ -264,7 +262,7 @@ S3RE_TEST(ShowTextScreen_MatchesOriginal) {
 
 S3RE_TEST(ShowTextScreen_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareShow(probe, test::AnyFunction(&WrongShowTextScreen), 1000);
+    CompareShow(probe, test::AnyFunction(reinterpret_cast<CDrawer*>(&WrongShowTextScreen)), 1000);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

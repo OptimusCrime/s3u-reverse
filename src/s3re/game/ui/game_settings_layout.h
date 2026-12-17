@@ -204,7 +204,7 @@ struct GameSettings {
     std::uint32_t local_player_id;  // +0x78 logged by SaveSetup ("CFG: Saving local player id %i"), chunk 0x1a
     std::uint8_t is_host;        // +0x7c GameSettings::IsHost 0x4318a0; LoadSaveGame sets it to 1
     std::uint8_t unk07d[3];
-    std::uint32_t value80;       // +0x80 set by GameSettings::SetValue80 0x435a70 (from CConsoleThread::vf04)
+    net::NetSession* value80;       // +0x80 set by GameSettings::SetValue80 0x435a70 (from CConsoleThread::vf04)
     fileformats::CMapFile* map_file;  // +0x84 the map or savegame being started (a random map: a memory file
                                       //       with chunk 5, re/game_setup.md)
     std::uint16_t seed;          // +0x88 the game's random seed (CGameData::SeedRandom; re/globals.csv)

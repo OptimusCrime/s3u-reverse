@@ -352,7 +352,7 @@ struct Outcome {
     std::vector<std::uint32_t> log;
     std::vector<test::StubCall> calls;
     test::CaughtException caught;
-    std::uint32_t gfxData = 0;
+    gfx::CGraphicsData* gfxData = 0;
 };
 
 enum class Target { SetMouseCursor, RestoreSurfaces, ReleaseSurfaces, CreateSurfaces, SetConfiguredDisplayMode };
@@ -514,7 +514,7 @@ Outcome Run(const Case& c, Target target, const Functions& f) {
             call.args[0] = call.args[1] = call.args[2] = 0;
         }
     }
-    out.gfxData = reinterpret_cast<std::uint32_t>(g_gfxData.get());
+    out.gfxData = g_gfxData.get();
     g_graphicsDataLock = savedLock;
     g_gfxData = savedGfx;
     g_displayWidth = savedDisplay[0];

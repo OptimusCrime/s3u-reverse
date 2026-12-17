@@ -440,10 +440,10 @@ std::uint32_t __stdcall FakeSetFilePointer(void* file, std::int32_t low, std::in
     return 0;
 }
 
-int __stdcall FakeWriteFile(void* file, const void* buffer, std::uint32_t size, std::uint32_t* done,
+int __stdcall FakeWriteFile(void* file, char* buffer, std::uint32_t size, std::uint32_t* done,
                             void* overlapped) {
     Log("WriteFile %p %u %d %p [%s]", file, size, done != nullptr, overlapped,
-        std::string(static_cast<const char*>(buffer), size).c_str());
+        std::string(buffer, size).c_str());
     *done = size;
     return g_fake->rng.Chance(1, 8) ? 0 : 1;
 }

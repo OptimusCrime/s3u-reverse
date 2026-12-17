@@ -130,11 +130,6 @@ constexpr std::uint32_t kListSlotEquivalent = 0x08;
 using Link = watcom::SLink;
 
 template <typename Fn>
-Fn CallAt(std::uintptr_t address) {
-    return reinterpret_cast<Fn>(address);
-}
-
-template <typename Fn>
 Fn Method(const void* object, std::uint32_t offset) {
     return *reinterpret_cast<Fn const*>(*static_cast<const std::uint8_t* const*>(object) + offset);
 }
@@ -147,8 +142,6 @@ using ThisPtrsFn = std::uint32_t(__fastcall*)(void* self, void* edx, const void*
 std::uint32_t Address(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
-
-CGameDrawer* AsDrawer(void* self) { return static_cast<CGameDrawer*>(self); }
 
 // The CSurface part of an object with a virtual CSurface base (the primary
 // surface): vbtable[1] from its vbptr.
@@ -282,8 +275,8 @@ std::uint32_t __fastcall DirectX_CGameDrawer_Initialize(framework::CGameDrawer* 
 namespace {
 
 // Create's and CreateOnDevice's common part.
-std::uint32_t ConnectAndListModes(void* self, const void* device) {
-    reinterpret_cast<framework::CDirectDraw*>(self)->Connect(device);
+std::uint32_t ConnectAndListModes(framework::CGameDrawer* self, const void* device) {
+    reinterpret_cast<game::framework::CDirectDraw*>(self)->Connect(device);
     using EnumFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t flags, void* desc, void* context,
                                               std::uintptr_t callback);
     return S3RE_CALL_AS(kDDEnumDisplayModes, DirectX_CDirectDraw_DDEnumDisplayModes, EnumFn)(self, nullptr, 0, nullptr,

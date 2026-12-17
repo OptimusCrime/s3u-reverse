@@ -225,9 +225,9 @@ void* OpenLoop(LobbySession* self) {
     }
 }
 
-void OnSocketInitFailed(LobbySession* self, void* error) {
+void OnSocketInitFailed(LobbySession* self, framework::CException* error) {
     GameDebugLog(texts::kLogSocketInitFailed,
-                                                         reinterpret_cast<framework::CException*>(error)->GetCode());
+                                                         error->GetCode());
     self->connectionLost = 1;
     msvc6::DeleteCaughtException(error);
 }
@@ -241,7 +241,7 @@ void OpenSocket(LobbySession* self) {
         rethrown = caught;
     }
     if (rethrown != nullptr) {
-        OnSocketInitFailed(self, rethrown);  // the outer catch's body (outside its try)
+        OnSocketInitFailed(self, reinterpret_cast<game::framework::CException*>(rethrown));  // the outer catch's body (outside its try)
     }
 }
 
@@ -275,7 +275,7 @@ std::uint32_t __fastcall SessionConstructBody(std::uint32_t self, std::uint8_t* 
     Cleanups c;
     Guarded(c, [&] {
         reinterpret_cast<lobby::CUDPSession*>(self)->Construct();
-        c.Push(kUdpDestroy, self);
+        c.Push(kUdpDestroy, reinterpret_cast<game::framework::CCriticalSection*>(self));
         session->vtable48 = kHandlerVtableConstructing;
         session->lock = nullptr;
         session->helperThread = nullptr;

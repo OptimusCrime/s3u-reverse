@@ -78,16 +78,16 @@ namespace {
 using framework::CLMGeneric;
 using framework::CMemoryBlock;
 
-CMemoryBlock* Block(void* self) {
-    return static_cast<CMemoryBlock*>(self);
+CMemoryBlock* Block(framework::CMemoryBlock* self) {
+    return self;
 }
 
 const CMemoryBlock* Block(const void* self) {
     return static_cast<const CMemoryBlock*>(self);
 }
 
-CLMGeneric* Generic(void* self) {
-    return static_cast<CLMGeneric*>(self);
+CLMGeneric* Generic(framework::CLMGeneric* self) {
+    return self;
 }
 
 const CLMGeneric* Generic(const void* self) {
@@ -119,7 +119,7 @@ std::uint32_t __fastcall Lobby_MemoryBlock_Reserve(framework::CMemoryBlock* self
 void __fastcall Lobby_MemoryBlock_Append(framework::CMemoryBlock* self, void* edx, const void* other);
 std::uint32_t __fastcall Lobby_MemoryBlock_AppendBytes(framework::CMemoryBlock* self, void* edx, const void* p, std::uint32_t n);
 std::uint8_t* __fastcall Lobby_MemoryBlock_At(framework::CMemoryBlock* self, void* edx, std::uint32_t index);
-std::uint32_t __fastcall Lobby_MemoryBlock_Equal(framework::CMemoryBlock* self, void* edx, const void* other);
+std::uint32_t __fastcall Lobby_MemoryBlock_Equal(framework::CMemoryBlock* self, void* edx, const framework::CMemoryBlock* other);
 s3re::game::framework::CMemoryBlock* __fastcall Lobby_MemoryBlock_Copy(framework::CMemoryBlock* self, void* edx, const void* other);
 void __fastcall Lobby_MemoryBlock_Destroy(s3re::game::framework::CMemoryBlock* self, void* edx);
 void __fastcall Lobby_CLMGeneric_SetHeader(framework::CLMGeneric* self, void* edx, std::uint32_t header);
@@ -136,9 +136,9 @@ std::uint32_t __fastcall Lobby_MemoryBlock_Size(framework::CMemoryBlock* self, v
 
 namespace {
 
-void Reserve(void* self, std::uint32_t n) {
+void Reserve(framework::CMemoryBlock* self, std::uint32_t n) {
     if (n == 0) {
-        Lobby_FreeBlock_601250(reinterpret_cast<s3re::game::framework::CMemoryBlock*>(self), nullptr);
+        Lobby_FreeBlock_601250(self, nullptr);
         return;
     }
     const std::uint32_t capacity = (((n - 1) >> 4) + 1) << 4;
@@ -159,9 +159,9 @@ void Reserve(void* self, std::uint32_t n) {
     Block(self)->reserved = n;
 }
 
-void AppendBytes(void* self, const void* p, std::uint32_t n) {
+void AppendBytes(framework::CMemoryBlock* self, const void* p, std::uint32_t n) {
     if (n != 0) {
-        Lobby_MemoryBlock_Reserve(reinterpret_cast<framework::CMemoryBlock*>(self), nullptr, Block(self)->used + n);
+        Lobby_MemoryBlock_Reserve(self, nullptr, Block(self)->used + n);
         std::memcpy(Block(self)->data + Block(self)->used, p, n);
         Block(self)->used += n;
     }
@@ -229,7 +229,7 @@ std::uint8_t* __fastcall Lobby_MemoryBlock_At(framework::CMemoryBlock* self, voi
 S3RE_HOOK(0x00600ea0, Lobby_MemoryBlock_Equal, decltype(&Lobby_MemoryBlock_Equal), Original_Lobby_MemoryBlock_Equal, Lobby_MemoryBlock_Equal);
 
 // Purpose: Compares two protocol buffers byte by byte (e.g. two messages).
-std::uint32_t __fastcall Lobby_MemoryBlock_Equal(framework::CMemoryBlock* self, void* /*edx*/, const void* other) {
+std::uint32_t __fastcall Lobby_MemoryBlock_Equal(framework::CMemoryBlock* self, void* /*edx*/, const framework::CMemoryBlock* other) {
     const auto thisBits = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self)) & 0xFFFFFF00u;
     const std::uint32_t n = self->used;
     if (n != Block(other)->used) {

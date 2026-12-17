@@ -54,7 +54,7 @@ struct MenuSharedData {
     std::int32_t last_error;           // +0x06c
     std::uint8_t error_flag;           // +0x070
     std::uint8_t unk071[3];
-    std::uint32_t unk074;              // +0x074
+    framework::CLocalPlayer* unk074;              // +0x074
     std::uint32_t status_text;         // +0x078 text id (0x90010: error)
     framework::CConnectionShortcut shortcut;  // +0x07c the connection in use
     msvc6::String text_bc;             // +0x0bc

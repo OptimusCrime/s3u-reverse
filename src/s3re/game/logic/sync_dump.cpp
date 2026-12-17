@@ -173,15 +173,15 @@ std::vector<std::string>* g_dumpLog = nullptr;
 bool g_dumpOpens = true;
 char g_dumpFile[4];
 
-void* __cdecl FakeFopen(const char* path, const char* mode) {
+char* __cdecl FakeFopen(const char* path, const char* mode) {
     g_dumpLog->push_back(std::string("open ") + path + " " + mode);
     return g_dumpOpens && path[0] != 0 ? g_dumpFile : nullptr;
 }
-int __cdecl FakeFprintf(void* file, const char* text, ...) {
+int __cdecl FakeFprintf(char* file, const char* text, ...) {
     g_dumpLog->push_back(std::string(file == g_dumpFile ? "file " : "other ") + text);
     return 0;
 }
-int __cdecl FakeFclose(void* file) {
+int __cdecl FakeFclose(char* file) {
     g_dumpLog->push_back(file == g_dumpFile ? "close" : "close other");
     return 0;
 }

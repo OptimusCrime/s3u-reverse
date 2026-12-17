@@ -92,24 +92,22 @@ struct Call {
     const msvc6::WString* wide;
 };
 
-std::uint32_t Dispatch(const Functions* f, const Call* c) {
+gfx::ClipRect* Dispatch(const Functions* f, const Call* c) {
     switch (c->op) {
-    case Op::Lock: return f->lock(test::AnyPointer(c->surface), nullptr);
+    case Op::Lock: return reinterpret_cast<gfx::ClipRect*>(f->lock(test::AnyPointer(c->surface), nullptr));
     case Op::Unlock: f->unlock(test::AnyPointer(c->surface), nullptr); return 0;
     case Op::DrawText:
-        return reinterpret_cast<std::uint32_t>(f->drawText(test::AnyPointer(c->surface), nullptr, c->result, c->font, c->rect, c->flags,
-                                                           c->text));
+        return f->drawText(test::AnyPointer(c->surface), nullptr, c->result, c->font, c->rect, c->flags,
+                                                           c->text);
     case Op::DrawTextF:
-        return reinterpret_cast<std::uint32_t>(
-            f->drawTextF(c->surface, c->result, c->font, c->rect, c->flags, c->format, c->a, c->s, c->b));
-    case Op::AddFont: return (f->addFont(test::AnyPointer(c->surface), nullptr, c->font, c->text, static_cast<std::int32_t>(c->a), c->b,
+        return f->drawTextF(c->surface, c->result, c->font, c->rect, c->flags, c->format, c->a, c->s, c->b);
+    case Op::AddFont: return reinterpret_cast<gfx::ClipRect*>(f->addFont(test::AnyPointer(c->surface), nullptr, c->font, c->text, static_cast<std::int32_t>(c->a), c->b,
                                         c->flags), 0u);
     case Op::Create:
         f->create(test::AnyPointer(c->surface), nullptr, static_cast<std::int32_t>(c->a), static_cast<std::int32_t>(c->b));
         return 0;
     case Op::DrawWideText:
-        return reinterpret_cast<std::uint32_t>(
-            f->drawWideText(test::AnyPointer(c->surface), nullptr, c->result, c->font, c->rect, c->flags, c->wide));
+        return f->drawWideText(test::AnyPointer(c->surface), nullptr, c->result, c->font, c->rect, c->flags, c->wide);
     case Op::Count: break;
     }
     return 0;
@@ -123,7 +121,7 @@ struct Outcome {
 Outcome Run(const Functions* f, const Call* call) {
     Outcome out;
     __try {
-        out.eax = Dispatch(f, call);
+        out.eax = reinterpret_cast<std::uintptr_t>(Dispatch(f, call));
     } __except (test::CatchGameException(GetExceptionInformation(), &out.caught)) {
     }
     return out;
@@ -418,9 +416,9 @@ void CompareLifetime(test::Context& ctx, TextThisFn construct, TextThisFn destro
 }
 
 // Wrong: deletes the wrong bitmap handle.
-std::uint32_t __fastcall WrongDestroyFonts(void* self, void* edx) {
-    static_cast<CTextSurface*>(self)->bitmap ^= 1;
-    CTextSurface_DestroyBitmapAndFonts(reinterpret_cast<CTextSurface*>(self), edx);
+std::uint32_t __fastcall WrongDestroyFonts(CTextSurface* self, void* edx) {
+    self->bitmap ^= 1;
+    CTextSurface_DestroyBitmapAndFonts(self, edx);
     return 0;
 }
 
@@ -432,7 +430,7 @@ S3RE_TEST(TextSurfaceLifetime_MatchesOriginal) {
 
 S3RE_TEST(TextSurfaceLifetime_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareLifetime(probe, test::AnyFunction(&CTextSurface_Construct), test::AnyFunction(&CTextSurface_Destroy), test::AnyFunction(&WrongDestroyFonts), 1000);
+    CompareLifetime(probe, test::AnyFunction(&CTextSurface_Construct), test::AnyFunction(&CTextSurface_Destroy), test::AnyFunction(reinterpret_cast<CTextSurface*>(&WrongDestroyFonts)), 1000);
     S3RE_EXPECT(probe.failures() > 0);
 }
 

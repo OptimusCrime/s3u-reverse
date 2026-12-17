@@ -131,8 +131,6 @@ constexpr std::uint32_t kFont = 0x24;
 
 // ---- the inlined std::string code (allocator bytes: see the header).
 
-using DeleteFn = void(__cdecl*)(void* p);
-
 std::uint32_t Npos() { return static_cast<std::uint32_t>(g_stringNpos); }
 
 // The inlined free of a string's buffer (the reference count before it:
@@ -790,14 +788,7 @@ R CallThis(std::uint32_t address, std::uintptr_t self, Args... args) {
     return reinterpret_cast<Fn>(address)(self, nullptr, args...);
 }
 
-std::uintptr_t Ptr(std::uint32_t value) { return static_cast<std::uintptr_t>(value); }
-
-using DialogFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void*, RECT rect, std::uint32_t background,
-                                            std::uint32_t mostDerived);
-using EditFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void*, RECT rect, String text,
-                                          std::uint32_t mostDerived);
-using ListBoxFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void*, RECT rect, std::uint32_t a,
-                                             std::uint32_t b);
+msvc6::String* Ptr(std::uint32_t value) { return reinterpret_cast<msvc6::String*>(value); }
 
 constexpr std::size_t kBytes = 0x8000;
 constexpr std::size_t kThis = offsetof(CLobbyDialog, private_page.children.data);
@@ -868,7 +859,7 @@ std::uint32_t __fastcall FakeScale(std::uint32_t self, void*, std::uint32_t out,
                                    std::uint32_t r, std::uint32_t b) {
     const std::uint32_t args[5] = {kit::OnStack(out) ? kit::kStackTag : out, l, t, r, b};
     kit::Record(lobby::kScaleRect, 0, args, 5, false);
-    *reinterpret_cast<RECT*>(Ptr(out)) = RECT{
+    *reinterpret_cast<tagRECT*>(Ptr(out)) = RECT{
         static_cast<LONG>(l * 4), static_cast<LONG>(t * 4), static_cast<LONG>(r * 4 + 1), static_cast<LONG>(b * 4 + 2)};
     return out;
 }
@@ -893,28 +884,28 @@ std::uint32_t __fastcall FakeListBox(std::uint32_t self, void*, RECT rect, std::
 
 std::uint32_t __fastcall FakeTextButton(std::uint32_t self, void*, std::uint32_t rect, std::uint32_t text,
                                         std::uint32_t a, std::uint32_t b, std::uint32_t c) {
-    const auto* r = reinterpret_cast<const RECT*>(Ptr(rect));
+    const auto* r = reinterpret_cast<const tagRECT*>(Ptr(rect));
     const std::uint32_t args[8] = {r->left, r->top, r->right, r->bottom,
-                                   TextHash(reinterpret_cast<const String*>(Ptr(text))), a, b, c};
+                                   TextHash(Ptr(text)), a, b, c};
     return kit::Record(lobby::kTextButtonConstruct, self, args, 8, false);
 }
 
 std::uint32_t __fastcall FakeStaticText(std::uint32_t self, void*, std::uint32_t rect, std::uint32_t text,
                                         std::uint32_t flags) {
-    const auto* r = reinterpret_cast<const RECT*>(Ptr(rect));
+    const auto* r = reinterpret_cast<const tagRECT*>(Ptr(rect));
     const std::uint32_t args[6] = {r->left, r->top, r->right, r->bottom,
-                                   TextHash(reinterpret_cast<const String*>(Ptr(text))), flags};
+                                   TextHash(Ptr(text)), flags};
     return kit::Record(lobby::kStaticTextConstruct, self, args, 6, false);
 }
 
 std::uint32_t __fastcall FakeSetString(std::uint32_t self, void*, std::uint32_t text) {
-    const std::uint32_t args[1] = {TextHash(reinterpret_cast<const String*>(Ptr(text)))};
+    const std::uint32_t args[1] = {TextHash(Ptr(text))};
     return kit::Record(lobby::kSetStringMember, self, args, 1, false);
 }
 
 std::uint32_t __fastcall FakeSetCellText(std::uint32_t self, void*, std::uint32_t row, std::uint32_t column,
                                          std::uint32_t text) {
-    const std::uint32_t args[3] = {row, column, TextHash(reinterpret_cast<const String*>(Ptr(text)))};
+    const std::uint32_t args[3] = {row, column, TextHash(Ptr(text))};
     return kit::Record(lobby::kSetCellText, self, args, 3, false);
 }
 
@@ -1070,11 +1061,11 @@ int CompareConstruct(test::Context& ctx, LobbyConstructFn ours, int cases) {
 }
 
 // Wrong: the second filter reads bit 1 (the "obvious" order).
-std::uintptr_t __fastcall WrongConstruct(CLobbyDialog* self, void* edx, gfx::CGraphicsData* graphics, menus::CDrawThread* owner,
+CLobbyDialog* __fastcall WrongConstruct(CLobbyDialog* self, void* edx, gfx::CGraphicsData* graphics, menus::CDrawThread* owner,
                                          MenuSharedData* shared, std::uint32_t mostDerived) {
     CLobbyDialog_Construct(self, edx, graphics, owner, shared, mostDerived);
     self->filter_buttons[1].SetChecked((self->option_mask >> 1) & 1);
-    return reinterpret_cast<std::uintptr_t>(self);
+    return self;
 }
 
 }  // namespace

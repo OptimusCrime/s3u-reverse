@@ -69,12 +69,12 @@ void PutBytes(std::uint32_t address, std::size_t n) {
         Put(*reinterpret_cast<const std::uint8_t*>(address + i));
     }
 }
-void PutText(std::uint32_t address) {
+void PutText(const char* address) {
     if (address == 0) {
         Put(0);
         return;
     }
-    const char* s = reinterpret_cast<const char*>(address);
+    const char* s = address;
     for (; *s != 0; ++s) {
         Put(static_cast<std::uint8_t>(*s));
     }
@@ -89,7 +89,7 @@ TextRect* __cdecl FakeDrawTextF(void* self, TextRect* result, std::int32_t font,
     Put(static_cast<std::uint32_t>(font));
     PutBytes(reinterpret_cast<std::uint32_t>(rect), sizeof(TextRect));
     Put(flags);
-    PutText(reinterpret_cast<std::uint32_t>(format));
+    PutText(format);
     if (flags == 0 && format != nullptr && std::strncmp(format, "FMT", 3) == 0) {  // only the caption passes values
         va_list args;
         va_start(args, format);
@@ -334,7 +334,7 @@ Outcome RunFrame(DrawFrameFn fn, const Fixture& fx, std::vector<std::uint8_t>& w
             Put(0xd7e);
             PutBytes(a[2], 16);
             const auto* s = reinterpret_cast<const std::uint32_t*>(a[4]);
-            PutText(s[1]);
+            PutText(reinterpret_cast<const char*>(s[1]));
             Put(s[2]);
             return a[0];
         };

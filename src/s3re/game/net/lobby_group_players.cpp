@@ -131,7 +131,7 @@ std::uint32_t AddPlayer(Cleanups& c, LobbySession* session, s3re::game::framewor
     const std::uint32_t made = S3RE_CALL_AS(kPlayerFull, LobbyClient_CPlayer_ConstructFull, PlayerFullFn)(
         &player, nullptr, id, count, textAAddress, textBAddress, address, last);
     c.Push(kPlayerDestroy, &player);
-    reinterpret_cast<lobby::Group*>(GroupAt(session, index))->InsertVector9c(made);
+    GroupAt(session, index)->InsertVector9c(made);
     c.Pop();
     player.Destroy();
     if (h.shape == Shape::AddPlayer) {

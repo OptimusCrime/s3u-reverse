@@ -143,9 +143,6 @@ void DeleteOwned(Object* object) {
         reinterpret_cast<OwnedVirtuals*>(object)->DeletingDestructor(1);
     }
 }
-inline void DeleteOwned(std::uint32_t object) {
-    DeleteOwned(reinterpret_cast<OwnedVirtuals*>(static_cast<std::uintptr_t>(object)));
-}
 
 }  // namespace ui
 }  // namespace s3re::game

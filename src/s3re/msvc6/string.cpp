@@ -44,11 +44,11 @@ void* GameNew(std::int32_t size) {
     return S3RE_CALL(0x0061efb9, Crt_OperatorNew)(static_cast<std::uint32_t>(size));
 }
 
-void GameDelete(void* block) {
+void GameDelete(char* block) {
     msvc6::GameOperatorDelete(block);
 }
 
-void GameMemmove(void* to, const void* from, std::uint32_t count) {
+void GameMemmove(char* to, char* from, std::uint32_t count) {
     S3RE_CALL(0x0061e860, Crt_memmove)(to, from, count);
 }
 

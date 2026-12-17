@@ -188,18 +188,18 @@ void CompareAll(test::Context& ctx, Fn ours, int cases) {
 }
 
 // Wrong: the last key changed.
-std::uint32_t __fastcall WrongSend(std::uintptr_t self, void* edx, const VectorBase* keys) {
+std::uint32_t __fastcall WrongSend(net::NetSession* self, void* edx, const VectorBase* keys) {
     VectorBase shorter = *keys;
     if (shorter.length != 0) {
         auto* const block = reinterpret_cast<std::uint16_t*>(static_cast<std::uintptr_t>(shorter.data));
         const std::uint16_t last = block[shorter.length - 1];
         block[shorter.length - 1] = static_cast<std::uint16_t>(last ^ 1);
-        CNetSession_SendTypedKeys(reinterpret_cast<net::NetSession*>(self), edx, keys);
+        CNetSession_SendTypedKeys(self, edx, keys);
         const std::uint32_t result = 0;
         block[shorter.length - 1] = last;
         return result;
     }
-    CNetSession_SendTypedKeys(reinterpret_cast<net::NetSession*>(self), edx, keys);
+    CNetSession_SendTypedKeys(self, edx, keys);
     return 0;
 }
 
@@ -211,7 +211,7 @@ S3RE_TEST(NetSessionSendKeys_MatchOriginal) {
 
 S3RE_TEST(NetSessionSendKeys_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareAll(probe, test::AnyFunction(&WrongSend), 200);
+    CompareAll(probe, test::AnyFunction(reinterpret_cast<net::NetSession*>(&WrongSend)), 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

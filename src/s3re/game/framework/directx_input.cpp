@@ -129,7 +129,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);     // framework/folded_getters.cpp
 
 // win32_exceptions.cpp
-void* __fastcall Win32_CRunTimeError_Construct(s3re::game::framework::CException* self, void* edx, const msvc6::String* msg,
+framework::CException* __fastcall Win32_CRunTimeError_Construct(s3re::game::framework::CException* self, void* edx, const msvc6::String* msg,
                                                std::uint32_t mostDerived);
 
 namespace {
@@ -225,8 +225,6 @@ std::int32_t DeviceCall(CDirectInputDevice* self, std::uint32_t offset, Args... 
 using DIExceptionConstructFn = void*(__fastcall*)(void* self, void* edx, std::int32_t hr, const char* where,
                                                   std::uint32_t mostDerived);
 using DIDescribeFn = String*(__fastcall*)(void* self, void* edx, String* result);
-using DIErrorCodeToStringFn = String*(__fastcall*)(String* result, std::int32_t code);
-
 void* __fastcall DirectX_CDirectInputException_Construct(s3re::game::framework::CDirectInputException* self, void* edx, std::int32_t hr,
                                                          const char* where, std::uint32_t mostDerived);
 String* __fastcall DirectX_CDirectInputException_GetDescription(s3re::game::framework::CDirectInputException* self, void* edx, String* result);

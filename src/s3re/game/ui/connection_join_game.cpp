@@ -390,8 +390,8 @@ void Compare(test::Context& ctx, JoinGameFn ours, int cases) {
             shared->session.desc.build[0] = g_buildInfo.get()[0];
             shared->session.desc.build[1] = g_buildInfo.get()[1];
         }
-        const std::uint32_t namePtr = fill.Chance(1, 4) ? 0 : scene::SceneAt(kText);
-        shared->session.desc.name = reinterpret_cast<const char*>(static_cast<std::uintptr_t>(namePtr));
+        char* const namePtr = reinterpret_cast<char*>(fill.Chance(1, 4) ? 0 : scene::SceneAt(kText));
+        shared->session.desc.name = namePtr;
         std::memset(&shared->session.name, 0, sizeof(String));
         std::memset(&shared->player_name, 0, sizeof(String));
         std::memset(&shared->game_name, 0, sizeof(String));

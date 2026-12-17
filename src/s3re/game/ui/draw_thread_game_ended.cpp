@@ -148,7 +148,7 @@ struct Frame {
     String temp;      // +0x14
     String temp34;    // +0x34
     String temp70;    // +0x70
-    std::uint32_t allocation;  // +0x4c the new dialog
+    CLogonDialog* allocation;  // +0x4c the new dialog
     char text[0x800];          // +0x80
 };
 
@@ -200,7 +200,7 @@ void UnwindFrame(Frame& frame, int state) {
     while (state >= 0) {
         const FrameUnwind& entry = kUnwindMap[state];
         if (entry.slot == nullptr) {
-            msvc6::GameOperatorDelete(frame.allocation);
+            msvc6::GameOperatorDelete(reinterpret_cast<std::uintptr_t>(frame.allocation));
         } else {
             CallThis(entry.destroy, &(frame.*entry.slot));
         }
@@ -384,11 +384,11 @@ std::uint32_t __fastcall MenuDrawThread_OnGameEnded(menus::CDrawThread* self, vo
                                           ->GetLobbyLogin(&frame.login, &frame.password, &extra));
         if (online != 0) {
             // 0x496219: back to the lobby logon.
-            frame.allocation = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kLogonDialogBytes)));
+            frame.allocation = reinterpret_cast<game::CLogonDialog*>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kLogonDialogBytes));
             state = 3;
             CLogonDialog* dialog = nullptr;
             if (frame.allocation != 0) {
-                dialog = reinterpret_cast<CLogonDialog*>(static_cast<std::uintptr_t>(frame.allocation))
+                dialog = frame.allocation
                         ->Construct(self->graphics, self, self->shared, 0, static_cast<std::uint32_t>(online),
                                     &frame.login, &frame.password, static_cast<std::uint32_t>(extra), 1);
             }
@@ -401,11 +401,11 @@ std::uint32_t __fastcall MenuDrawThread_OnGameEnded(menus::CDrawThread* self, vo
             if (mission == kNoMission || mission == kMissionSpecialB || mission == kMissionSpecialA) {
                 // 0x496b3e: the main menu.
                 self->unk144 = kNoMission;
-                frame.allocation = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kMainMenuBytes)));
+                frame.allocation = reinterpret_cast<game::CLogonDialog*>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kMainMenuBytes));
                 state = 4;
                 CMainMenu* menu = nullptr;
                 if (frame.allocation != 0) {
-                    menu = reinterpret_cast<CMainMenu*>(frame.allocation)->Construct(self->graphics, self, 1);
+                    menu = reinterpret_cast<game::CMainMenu*>(frame.allocation)->Construct(self->graphics, self, 1);
                 }
                 state = 2;
                 self->SetActualScreen(kStateMainMenu, menu);
@@ -493,7 +493,7 @@ std::uint32_t __fastcall LogonStub(std::uint32_t self, void*, std::uint32_t a, s
     return dt::LogCall(static_cast<std::uint32_t>(kLogonConstruct), self, values, 9);
 }
 
-std::uint32_t __fastcall ConcatStub(String* self, const String* left, const String* right) {
+msvc6::String* __fastcall ConcatStub(String* self, const String* left, const String* right) {
     const std::uint32_t values[2] = {dt::StringContents(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(left))),
                                      dt::StringContents(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(right)))};
     dt::LogCall(static_cast<std::uint32_t>(kConcat), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self)),
@@ -501,7 +501,7 @@ std::uint32_t __fastcall ConcatStub(String* self, const String* left, const Stri
     std::memset(self, 0, sizeof(String));
     msvc6::String_AssignSubstr(self, nullptr, left, 0, msvc6::detail::Npos());
     msvc6::String_AppendSubstr(self, nullptr, right, 0, msvc6::detail::Npos());
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
+    return self;
 }
 
 void Compare(test::Context& ctx, OnGameEndedFn ours, int cases) {

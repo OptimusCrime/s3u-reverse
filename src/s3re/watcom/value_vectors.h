@@ -78,6 +78,6 @@ static_assert(sizeof(IntVector) == sizeof(VectorBase));
 
 // Any vector of dwords (numbers or pointers) as that class.
 inline IntVector* IntVectorOf(void* vector) { return static_cast<IntVector*>(vector); }
-inline IntVector* IntVectorOf(std::uintptr_t vector) { return reinterpret_cast<IntVector*>(vector); }
+inline IntVector* IntVectorOf(IntVector* vector) { return vector; }
 
 }  // namespace s3re::watcom

@@ -384,7 +384,7 @@ void ConstructCompare(test::Context& ctx, LogonStatusConstructFn ours, int cases
         // name copy (the inlined assign's self-assignment branch) sometimes.
         const std::size_t shared = fill.Chance(1, 8) ? kThis + lsd::kName - lsd::kSharedLogonName : kShared;
         std::memcpy(initial, s, sizeof(initial));
-        const std::uint32_t drawThread = fill.Next32();
+        menus::CDrawThread* const drawThread = reinterpret_cast<game::menus::CDrawThread*>(fill.Next32());
         // The password: the name's string itself sometimes.
         const std::size_t password = fill.Chance(1, 8) ? kNameAt : kPasswordAt;
         const std::uint32_t newPlayer = fill.Next32();
@@ -397,7 +397,7 @@ void ConstructCompare(test::Context& ctx, LogonStatusConstructFn ours, int cases
                 g_clock = 1000;
                 const std::uintptr_t self = scene::SceneAt(kThis);
                 return Norm(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
-                    fn(reinterpret_cast<s3re::game::CLogonStatusDialog*>(self), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(scene::SceneAt(kGraphicsAt)), reinterpret_cast<s3re::game::menus::CDrawThread*>(drawThread), reinterpret_cast<s3re::game::MenuSharedData*>(scene::SceneAt(shared)),
+                    fn(reinterpret_cast<s3re::game::CLogonStatusDialog*>(self), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(scene::SceneAt(kGraphicsAt)), drawThread, reinterpret_cast<s3re::game::MenuSharedData*>(scene::SceneAt(shared)),
                        reinterpret_cast<const String*>(scene::ScenePtr(kNameAt)),
                        reinterpret_cast<const String*>(scene::ScenePtr(password)), newPlayer, remember,
                        mostDerived))));
@@ -413,14 +413,14 @@ void ConstructCompare(test::Context& ctx, LogonStatusConstructFn ours, int cases
 }
 
 // Wrong: the remember flag lands in the newPlayer byte too.
-std::uintptr_t __fastcall WrongConstruct(CLogonStatusDialog* self, void* edx, gfx::CGraphicsData* graphics,
+CLogonStatusDialog* __fastcall WrongConstruct(CLogonStatusDialog* self, void* edx, gfx::CGraphicsData* graphics,
                                          menus::CDrawThread* drawThread, MenuSharedData* sharedData, const String* name,
                                          const String* password, std::uint32_t newPlayer, std::uint32_t remember,
                                          std::uint32_t mostDerived) {
     CLogonStatusDialog_Construct(self, edx, graphics, drawThread, sharedData, name, password, newPlayer, remember,
                                  mostDerived);
     Field<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self), lsd::kNewPlayer) = static_cast<std::uint8_t>(remember);
-    return reinterpret_cast<std::uintptr_t>(self);
+    return self;
 }
 
 }  // namespace

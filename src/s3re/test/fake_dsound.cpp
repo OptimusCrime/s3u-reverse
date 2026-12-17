@@ -275,7 +275,7 @@ void* const kBufferVtable[] = {
 };
 
 // ---- game objects: thiscall slots
-void* __fastcall GameDelete(FakeGameObject* self, void* /*edx*/, std::uint32_t flags) {
+FakeGameObject* __fastcall GameDelete(FakeGameObject* self, void* /*edx*/, std::uint32_t flags) {
     Log({kLogTag | self->id << 8 | 0, flags});
     return self;
 }

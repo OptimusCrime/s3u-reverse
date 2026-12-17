@@ -173,9 +173,9 @@ int LogAndPass(const GameText& text) {
 }
 
 // 0x4704f2..0x470506: as the host while the game starts.
-void KillJoiningPlayer(std::uint32_t self, std::uint32_t id, std::uint32_t reason, const GameText& catchText) {
+void KillJoiningPlayer(net::NetSession* self, std::uint32_t id, std::uint32_t reason, const GameText& catchText) {
     __try {
-        (reinterpret_cast<net::NetSession*>(self))
+        (self)
             ->SendKillPlayer(reinterpret_cast<s3re::game::framework::CPlayer*>(
                                  (reinterpret_cast<framework::CGameNetSession*>(self))->GetPlayer(id)),
                              kAllPlayers, reason);
@@ -186,9 +186,9 @@ void KillJoiningPlayer(std::uint32_t self, std::uint32_t id, std::uint32_t reaso
     }
 }
 
-void AttachPlayerGuarded(std::uint32_t self, std::uint32_t id) {
+void AttachPlayerGuarded(framework::CGameNetSession* self, std::uint32_t id) {
     __try {
-        g_gameSettings->AttachNetPlayerToSlot((reinterpret_cast<framework::CGameNetSession*>(self))->GetPlayer(id));
+        g_gameSettings->AttachNetPlayerToSlot((self)->GetPlayer(id));
     } __finally {
         if (AbnormalTermination()) {
             LogAndPass(texts::kLobGetPlayerFromId1_5);
@@ -197,12 +197,12 @@ void AttachPlayerGuarded(std::uint32_t self, std::uint32_t id) {
 }
 
 // 0x4705d1..0x4705fe: AL 1 for a savegame, else AddNetPlayer's AL.
-std::uint8_t AddPlayerGuarded(std::uint32_t self, std::uint32_t id) {
+std::uint8_t AddPlayerGuarded(framework::CGameNetSession* self, std::uint32_t id) {
     std::uint8_t added = 1;
     __try {
         if (SettingsFlag(kIsSavegame) == 0) {
             added = static_cast<std::uint8_t>(g_gameSettings->AddNetPlayer(
-                (reinterpret_cast<framework::CGameNetSession*>(self))->GetPlayer(id), kAllPlayers));
+                (self)->GetPlayer(id), kAllPlayers));
         }
     } __finally {
         if (AbnormalTermination()) {
@@ -212,11 +212,11 @@ std::uint8_t AddPlayerGuarded(std::uint32_t self, std::uint32_t id) {
     return added;
 }
 
-void SendSetupGuarded(std::uint32_t self, std::uint32_t id, const GameSetupPacket* packet) {
+void SendSetupGuarded(net::NetSession* self, std::uint32_t id, const GameSetupPacket* packet) {
     __try {
         auto* const player = reinterpret_cast<framework::CPlayer*>(
             static_cast<std::uintptr_t>((reinterpret_cast<framework::CGameNetSession*>(self))->GetPlayer(id)));
-        reinterpret_cast<net::NetSession*>(self)->local_player->Send(player, kSendGuaranteed, packet,
+        self->local_player->Send(player, kSendGuaranteed, packet,
                                                                      sizeof(GameSetupPacket));
     } __finally {
         if (AbnormalTermination()) {
@@ -287,7 +287,7 @@ std::uint32_t __fastcall CNetSession_OnCreatePlayer(net::NetSession* self, void*
             (reinterpret_cast<framework::CGameNetSession*>(self))
                 ->OnCreatePlayer(reinterpret_cast<const s3re::game::framework::CreatePlayerMessage*>(player));
             GameDebugLog(texts::kNetKillPlayerDuringGameStart);
-            KillJoiningPlayer(reinterpret_cast<std::uintptr_t>(self), id, kKillReasonGameStart, texts::kNetGetPlayerFromIdOnAddPlayer1);
+            KillJoiningPlayer(self, id, kKillReasonGameStart, texts::kNetGetPlayerFromIdOnAddPlayer1);
         }
     } else {
         GameDebugLog(texts::kNetOnAddPlayer, id);
@@ -301,15 +301,15 @@ std::uint32_t __fastcall CNetSession_OnCreatePlayer(net::NetSession* self, void*
             GameDebugLog(texts::kNetDeletingAddSync, id);
         }
         if (SettingsFlag(S3RE_CALL(kIsHost, GameSettings_IsHost)) == 0) {
-            AttachPlayerGuarded(reinterpret_cast<std::uintptr_t>(self), id);
-        } else if (AddPlayerGuarded(reinterpret_cast<std::uintptr_t>(self), id) == 0) {
+            AttachPlayerGuarded(reinterpret_cast<framework::CGameNetSession*>(self), id);
+        } else if (AddPlayerGuarded(reinterpret_cast<framework::CGameNetSession*>(self), id) == 0) {
             GameDebugLog(texts::kNetKillPlayerGameFull);
-            KillJoiningPlayer(reinterpret_cast<std::uintptr_t>(self), id, kKillReasonGameFull, texts::kLobGetPlayerFromId4);
+            KillJoiningPlayer(self, id, kKillReasonGameFull, texts::kLobGetPlayerFromId4);
         } else {
             GameSetupPacket packet;
             BuildGameSetup(&packet);
             GameDebugLog(texts::kNetSendingGameSetup);
-            SendSetupGuarded(reinterpret_cast<std::uintptr_t>(self), id, &packet);
+            SendSetupGuarded(self, id, &packet);
         }
     }
     GameDebugLog(texts::kNetLeavingOnAddPlayer);

@@ -1863,20 +1863,20 @@ constexpr std::size_t kStringsRecord = 0x2c00;   // found - 0x1c: the record's s
 
 // The local's constructor: records the call and gives the vector a block
 // of strings (at kBlock, `filled` 0..3) or none.
-std::uint32_t __fastcall FakeStringVectorConstruct(std::uintptr_t self, void*, std::uint32_t capacity,
+std::uint32_t __fastcall FakeStringVectorConstruct(watcom::VectorBase* self, void*, std::uint32_t capacity,
                                                    std::uint32_t grow) {
     const std::uint32_t args[2] = {capacity, grow};
-    const std::uint32_t eax = kit::Record(kStringVectorConstruct, static_cast<std::uint32_t>(self), args, 2);
-    auto* vector = reinterpret_cast<watcom::VectorBase*>(self);
+    const std::uint32_t eax = kit::Record(kStringVectorConstruct, reinterpret_cast<std::uintptr_t>(self), args, 2);
+    auto* vector = self;
     vector->data = (eax & 1) != 0 ? static_cast<std::uint32_t>(kit::Current().base + kBlock) : 0;
     vector->filled = static_cast<std::int32_t>(eax >> 1) % 4;
     return eax;
 }
 
 // The base copy: gives the local a block or none (as a real copy would).
-std::uint32_t __fastcall FakeStringVectorCopy(std::uintptr_t self, void*, std::uint32_t other) {
-    const std::uint32_t eax = kit::Record(kStringVectorCopy, static_cast<std::uint32_t>(self), &other, 1);
-    auto* vector = reinterpret_cast<watcom::VectorBase*>(self);
+std::uint32_t __fastcall FakeStringVectorCopy(watcom::VectorBase* self, void*, std::uint32_t other) {
+    const std::uint32_t eax = kit::Record(kStringVectorCopy, reinterpret_cast<std::uintptr_t>(self), &other, 1);
+    auto* vector = self;
     vector->data = (eax & 2) != 0 ? static_cast<std::uint32_t>(kit::Current().base + kBlock) : 0;
     return eax;
 }
@@ -2072,11 +2072,11 @@ namespace {
 constexpr std::size_t kSubList = 0x2e00;    // the vector GetVectorB8 returns
 constexpr std::size_t kSubBlock = 0x700;    // its block (elements only addressed)
 
-std::uint32_t __fastcall FakeGroupVectorConstruct(std::uintptr_t self, void*, std::uint32_t capacity,
+std::uint32_t __fastcall FakeGroupVectorConstruct(watcom::VectorBase* self, void*, std::uint32_t capacity,
                                                   std::uint32_t grow) {
     const std::uint32_t args[2] = {capacity, grow};
-    const std::uint32_t eax = kit::Record(kGroupVectorConstruct, static_cast<std::uint32_t>(self), args, 2);
-    auto* vector = reinterpret_cast<watcom::VectorBase*>(self);
+    const std::uint32_t eax = kit::Record(kGroupVectorConstruct, reinterpret_cast<std::uintptr_t>(self), args, 2);
+    auto* vector = self;
     vector->data = (eax & 1) != 0 ? static_cast<std::uint32_t>(kit::Current().base + kBlock) : 0;
     vector->filled = static_cast<std::int32_t>(eax >> 1) % 4;
     vector->length = (eax >> 3) % 3;

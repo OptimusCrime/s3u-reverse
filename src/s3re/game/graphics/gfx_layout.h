@@ -110,7 +110,7 @@ struct CGraphicsData {
     void Close();
     s3re::game::gfx::GfxDword* ColorIndexedAnimationPointer(s3re::game::gfx::GfxDword* out, std::uint32_t id);
     s3re::game::gfx::CGraphicsData* Construct();
-    void* DeletingDestroy(std::uint32_t flags);
+    s3re::game::gfx::CGraphicsData* DeletingDestroy(std::uint32_t flags);
     void Destroy();
     void DetachFromMedium(std::uint32_t otherwise);
     s3re::msvc6::String* FindDirectoryContainingFile(s3re::msvc6::String* result, void* folders, const s3re::msvc6::String* file);

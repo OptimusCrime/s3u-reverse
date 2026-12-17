@@ -40,7 +40,7 @@ void __fastcall LobbyClient_CLobbySession_OnMessage38(void* self, void* edx, std
 void __fastcall LobbyClient_CLobbySession_OnRemovePlayerFromGroup(void* self, void* edx, std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
 void __fastcall LobbyClient_CLobbySession_OnResult(void* self, void* edx, std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
 void __fastcall LobbyClient_CLobbySession_RemoveGroup(s3re::game::lobby::LobbySession* self, void* edx, std::uint32_t group, std::uint32_t parent);
-void __fastcall LobbyClient_CLobbySession_ReportConnectionError(s3re::game::lobby::LobbySession* self, void* edx, std::uint32_t error);
+void __fastcall LobbyClient_CLobbySession_ReportConnectionError(s3re::game::lobby::LobbySession* self, void* edx, s3re::game::framework::CException* error);
 void __fastcall LobbyClient_CLobbySession_SendGameStatus(s3re::game::lobby::LobbySession* self, void* edx, std::uint32_t group, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6);
 void __fastcall LobbyClient_CLobbySession_SendLocked(s3re::game::lobby::LobbySession* self, void* edx, s3re::game::framework::CLMMessageBlock* message);
 void __fastcall LobbyClient_CLobbySession_SendPrivateChatMessage(s3re::game::lobby::LobbySession* self, void* edx, std::uint32_t key, std::uint32_t text);
@@ -161,7 +161,7 @@ __forceinline void LobbySession::OnResult(std::uint32_t sender, s3re::game::fram
 __forceinline void LobbySession::RemoveGroup(std::uint32_t group, std::uint32_t parent) {
     return S3RE_CALL(0x005caf60, s3re::game::LobbyClient_CLobbySession_RemoveGroup)(this, nullptr, group, parent);
 }
-__forceinline void LobbySession::ReportConnectionError(std::uint32_t error) {
+__forceinline void LobbySession::ReportConnectionError(s3re::game::framework::CException* error) {
     return S3RE_CALL(0x005c4fe0, s3re::game::LobbyClient_CLobbySession_ReportConnectionError)(this, nullptr, error);
 }
 __forceinline void LobbySession::SendGameStatus(std::uint32_t group, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6) {

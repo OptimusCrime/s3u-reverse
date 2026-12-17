@@ -77,11 +77,11 @@ AiAgentData* AsCensus(void* self) { return static_cast<AiAgentData*>(self); }
 
 }  // namespace
 
-std::uint32_t __fastcall AI_Census_Construct(s3re::game::ai::AiAgentData* self, void* edx);
+ai::AiAgentData* __fastcall AI_Census_Construct(s3re::game::ai::AiAgentData* self, void* edx);
 std::uint32_t __fastcall AI_Census_CountBuildings(s3re::game::ai::AiAgentData* self, void* edx);
-std::uint32_t __fastcall AI_Census_ComputeTeamStrength(s3re::game::ai::AiAgentData* self, void* edx);
+ai::AiAgentData* __fastcall AI_Census_ComputeTeamStrength(s3re::game::ai::AiAgentData* self, void* edx);
 std::uint32_t __stdcall AI_StartPositionWalkRegion(std::uint32_t player);
-std::uint32_t __fastcall AI_PtrVector_Size(void* self, void* edx);
+std::uint32_t __fastcall AI_PtrVector_Size(PtrVector* self, void* edx);
 std::uint32_t __stdcall AI_UninitializedCopyPtrs(const std::uint32_t* first, const std::uint32_t* last,
                                                  std::uint32_t* dest);
 void __fastcall AI_CEvaLand_SumAllCells(ai::AiLandEvaluation* self, void* edx);
@@ -89,12 +89,12 @@ void __fastcall AI_CEvaLand_SumAllCells(ai::AiLandEvaluation* self, void* edx);
 S3RE_HOOK(0x0055b6b0, AI_Census_Construct, decltype(&AI_Census_Construct), Original_AI_Census_Construct, AI_Census_Construct);
 
 // Purpose: Constructor of the computer players' census of the world.
-std::uint32_t __fastcall AI_Census_Construct(s3re::game::ai::AiAgentData* self, void* /*edx*/) {
+ai::AiAgentData* __fastcall AI_Census_Construct(s3re::game::ai::AiAgentData* self, void* /*edx*/) {
     for (std::uint32_t& value : self->dwords18e4) {
         value = 0;
     }
     AI_ResetAgentData(self, nullptr);
-    return reinterpret_cast<std::uint32_t>(self);
+    return self;
 }
 
 S3RE_HOOK(0x0055be00, AI_Census_CountBuildings, decltype(&AI_Census_CountBuildings), Original_AI_Census_CountBuildings, AI_Census_CountBuildings);
@@ -126,7 +126,7 @@ S3RE_HOOK(0x0055bea0, AI_Census_ComputeTeamStrength, decltype(&AI_Census_Compute
 // Purpose: Rates the military strength of each player's team (soldiers and
 // towers of all players in it), probably for the computer players' attack
 // and defence decisions.
-std::uint32_t __fastcall AI_Census_ComputeTeamStrength(s3re::game::ai::AiAgentData* self, void* /*edx*/) {
+ai::AiAgentData* __fastcall AI_Census_ComputeTeamStrength(s3re::game::ai::AiAgentData* self, void* /*edx*/) {
     AiAgentData* census = self;
     for (std::size_t i = 0; i < kPlayers; ++i) {
         census->team_strength[i] = 0;
@@ -153,7 +153,7 @@ std::uint32_t __fastcall AI_Census_ComputeTeamStrength(s3re::game::ai::AiAgentDa
         }
     }
     census->team_strength_valid = 1;
-    return reinterpret_cast<std::uint32_t>(self);
+    return self;
 }
 
 using PlayerFn = decltype(&AI_StartPositionWalkRegion);
@@ -182,8 +182,8 @@ using ThisFn = decltype(&AI_PtrVector_Size);
 S3RE_HOOK(0x0055bfc0, AI_PtrVector_Size, ThisFn, Original_AI_PtrVector_Size, AI_PtrVector_Size);
 
 // Purpose: std::vector::size for a vector of pointers (inlined library code).
-std::uint32_t __fastcall AI_PtrVector_Size(void* self, void* /*edx*/) {
-    const auto* vector = static_cast<const PtrVector*>(self);
+std::uint32_t __fastcall AI_PtrVector_Size(PtrVector* self, void* /*edx*/) {
+    const auto* vector = self;
     if (vector->first == 0) {
         return 0;
     }
@@ -368,18 +368,18 @@ void CompareCensus(test::Context& ctx, const CensusFunctions& candidate, int cas
             const auto base = reinterpret_cast<std::uint32_t>(p);
             switch (op) {
                 case 0:
-                    return f.construct(p, nullptr) - base;
+                    return f.construct(reinterpret_cast<PtrVector*>(p), nullptr) - base;
                 case 1:
-                    return f.countBuildings(p, nullptr);
+                    return f.countBuildings(reinterpret_cast<PtrVector*>(p), nullptr);
                 case 2:
-                    return f.teamStrength(p, nullptr) - base;
+                    return f.teamStrength(reinterpret_cast<PtrVector*>(p), nullptr) - base;
                 case 3:
                     return f.walkRegion(player);
                 case 4: {
                     auto* vector = reinterpret_cast<PtrVector*>(p);
                     vector->first = nullFirst ? 0 : static_cast<std::int32_t>(base + firstOffset);
                     vector->last = static_cast<std::int32_t>(base + lastOffset);
-                    const std::uint32_t r = f.vectorSize(p, nullptr);
+                    const std::uint32_t r = f.vectorSize(reinterpret_cast<PtrVector*>(p), nullptr);
                     vector->first = vector->last = 0;
                     return r;
                 }
@@ -391,7 +391,7 @@ void CompareCensus(test::Context& ctx, const CensusFunctions& candidate, int cas
                     return nullDest ? r : r - base;
                 }
                 default:
-                    return f.sumAllCells(p, nullptr);
+                    return f.sumAllCells(reinterpret_cast<PtrVector*>(p), nullptr);
             }
         };
         if (op == 5 && nullDest && lastOffset != firstOffset) {
@@ -422,7 +422,7 @@ void CompareCensus(test::Context& ctx, const CensusFunctions& candidate, int cas
     worlds.Checkpoint(ctx);  // nothing writes the world
 }
 
-std::uint32_t __fastcall WrongCountBuildings(void* self, void* /*edx*/) {
+std::uint32_t __fastcall WrongCountBuildings(PtrVector* self, void* /*edx*/) {
     // Wrong: also counts buildings under construction.
     AiAgentData* census = AsCensus(self);
     std::memset(census->buildings, 0, sizeof(census->buildings));
@@ -441,7 +441,7 @@ std::uint32_t __fastcall WrongCountBuildings(void* self, void* /*edx*/) {
 
 std::uint32_t __fastcall WrongTeamStrength(s3re::game::ai::AiAgentData* self, void* edx) {
     // Wrong: castles count once.
-    const std::uint32_t result = AI_Census_ComputeTeamStrength(self, edx);
+    const std::uint32_t result = reinterpret_cast<std::uintptr_t>(AI_Census_ComputeTeamStrength(self, edx));
     AiAgentData* census = AsCensus(self);
     for (std::size_t i = 0; i < kPlayers; ++i) {
         for (std::size_t j = 0; j < kPlayers; ++j) {
@@ -464,9 +464,9 @@ std::uint32_t __stdcall WrongWalkRegion(std::uint32_t player) {
     return g_aiMapWorld.get()->tiles[record.start_x][record.start_y].walk_region;
 }
 
-std::uint32_t __fastcall WrongVectorSize(void* self, void* /*edx*/) {
+std::uint32_t __fastcall WrongVectorSize(PtrVector* self, void* /*edx*/) {
     // Wrong: no null check (a null first gives last >> 2).
-    const auto* vector = static_cast<const PtrVector*>(self);
+    const auto* vector = self;
     return static_cast<std::uint32_t>((vector->last - vector->first) >> 2);
 }
 

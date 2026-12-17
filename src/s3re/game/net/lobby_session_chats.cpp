@@ -189,11 +189,11 @@ struct ChatVector {
 };
 static_assert(sizeof(ChatVector) == sizeof(LobbySession::privateChats));
 
-void AssignDefaultChat(void* chat) {
+void AssignDefaultChat(lobby::PrivateChat* chat) {
     std::uint8_t local[kChatBytes];
     reinterpret_cast<lobby::PrivateChat*>(local)->Construct();
     __try {
-        (reinterpret_cast<lobby::PrivateChat*>(chat))->Assign(reinterpret_cast<const lobby::PrivateChat*>(local));
+        (chat)->Assign(reinterpret_cast<const lobby::PrivateChat*>(local));
     } __finally {
         reinterpret_cast<lobby::PrivateChat*>(local)->Destroy();
     }
@@ -213,14 +213,14 @@ void FindChat(ChatVector* chats, std::uint32_t key, void* chat) {
             return;
         }
     }
-    AssignDefaultChat(chat);
+    AssignDefaultChat(reinterpret_cast<game::lobby::PrivateChat*>(chat));
 }
 
-void CloseUnderSection(LobbySession* session, std::uint32_t key, void* chat) {
+void CloseUnderSection(LobbySession* session, std::uint32_t key, lobby::PrivateChat* chat) {
     session->lock->Enter();
     FindChat(reinterpret_cast<ChatVector*>(&session->privateChats), key, chat);
     const auto* const id = static_cast<const std::uint32_t*>(
-        AsPointer((reinterpret_cast<lobby::PrivateChat*>(chat))->GetUnk178Address()));
+        AsPointer((chat)->GetUnk178Address()));
     session->connection->Update_608ea0(*id);
     session->lock->Leave();
 }
@@ -236,7 +236,7 @@ void __fastcall LobbyClient_CLobbySession_ClosePrivateChat(lobby::LobbySession* 
     std::uint8_t chat[kChatBytes];
     reinterpret_cast<lobby::PrivateChat*>(chat)->Construct();
     __try {
-        CloseUnderSection(self, key, chat);
+        CloseUnderSection(self, key, reinterpret_cast<game::lobby::PrivateChat*>(chat));
     } __finally {
         if (AbnormalTermination()) {
             reinterpret_cast<lobby::PrivateChat*>(chat)->Destroy();
@@ -270,12 +270,12 @@ void SendToServer(LobbySession* session, void* chat, std::uint32_t text) {
 // The session's own copy of the message (from the own player to the partner).
 void AddOwnCopy(LobbySession* session, void* chat, std::uint32_t text) {
     const std::uint32_t own = reinterpret_cast<lobby::Player*>(session->ownPlayer)->GetId();
-    const std::uint32_t partner = reinterpret_cast<lobby::Player*>((reinterpret_cast<lobby::PrivateChat*>(chat))->GetPartner())->GetId();
+    const std::uint32_t partner = (reinterpret_cast<lobby::PrivateChat*>(chat))->GetPartner()->GetId();
     std::uint8_t message[kChatMessageBytes];
-    const std::uint32_t built = reinterpret_cast<lobby::ChatMessage*>(message)->ConstructFull(
+    lobby::ChatMessage* const built = reinterpret_cast<lobby::ChatMessage*>(message)->ConstructFull(
         partner, own, reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(text)), kPrivateMessage);
     __try {
-        session->AddChatMessage(reinterpret_cast<s3re::game::lobby::ChatMessage*>(built));
+        session->AddChatMessage(built);
     } __finally {
         reinterpret_cast<lobby::ChatMessage*>(message)->Destroy();
     }
@@ -735,11 +735,11 @@ std::uint32_t __fastcall WrongLeave(void* self, void* /*edx*/, std::uint32_t gro
 }
 
 // Wrong: the accepted chat marked at the checked index.
-std::uint32_t __fastcall WrongAnswer(void* self, void* /*edx*/, std::uint32_t key, std::uint32_t accept) {
-    auto* const session = static_cast<LobbySession*>(self);
+std::uint32_t __fastcall WrongAnswer(lobby::LobbySession* self, void* /*edx*/, std::uint32_t key, std::uint32_t accept) {
+    auto* const session = reinterpret_cast<s3re::game::lobby::LobbySession*const>(self);
     auto* const chats = reinterpret_cast<ChatVector*>(&session->privateChats);
     if ((accept & 0xFF) == 0) {
-        return LobbyClient_CLobbySession_AnswerPrivateChat(reinterpret_cast<lobby::LobbySession*>(self), nullptr, key, accept);
+        return LobbyClient_CLobbySession_AnswerPrivateChat(self, nullptr, key, accept);
     }
     Call0(kSectionEnter, AsPointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->lock))));
     std::int32_t index = 0;

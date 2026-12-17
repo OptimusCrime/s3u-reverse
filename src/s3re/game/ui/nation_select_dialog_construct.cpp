@@ -529,7 +529,7 @@ constexpr std::size_t kTexts = 0x1400;  // 8 texts of 0x40
 constexpr std::size_t kChildElement = 0x3c00;
 constexpr std::size_t kVbTables = 0x3e00;
 
-std::uint32_t Addr(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
+msvc6::String* Addr(msvc6::String* p) { return p; }
 
 void GiveElement(std::uint32_t object) {
     const std::uint32_t element = scene::SceneAt(kChildElement);
@@ -557,7 +557,7 @@ std::uint32_t __fastcall ButtonStub(std::uint32_t self, void*, RECT rect, std::u
 // The by-value string's contents (its allocator byte not: see
 // known-differences), then destroyed as the callee does.
 void __fastcall SetTextStub(std::uint32_t self, void*, String text) {
-    const std::uint32_t values[1] = {dt::StringContents(Addr(&text))};
+    const std::uint32_t values[1] = {dt::StringContents(reinterpret_cast<std::uintptr_t>(Addr(&text)))};
     msvc6::String_Destroy(&text, nullptr);
     dt::LogCall(kSetText, self, values, 1);
 }
@@ -616,7 +616,7 @@ void Compare(test::Context& ctx, NationSelectConstructFn ours, int cases) {
         std::memcpy(initial, s, sizeof(initial));
         const std::uint32_t self = scene::SceneAt(kThis);
         const std::uint32_t graphics = fill.Next32();
-        const std::uint32_t unused = fill.Next32();
+        menus::CDrawThread* const unused = reinterpret_cast<game::menus::CDrawThread*>(fill.Next32());
         const std::uint32_t mode = fill.Chance(1, 8) ? fill.Next32() : fill.Below(3);
         const std::uint32_t most = fill.Chance(1, 4) ? 0 : 1 + fill.Below(0x300);
         const int throwAt = fill.Chance(1, 4) ? static_cast<int>(fill.Below(70)) : -1;
@@ -624,10 +624,10 @@ void Compare(test::Context& ctx, NationSelectConstructFn ours, int cases) {
         options.seed = fill.Next64();
         const scene::Result a = dt::RunCase(initial, options, throwAt, [&] {
             return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
-                Original_CNationSelectDialog_Construct(reinterpret_cast<s3re::game::CNationSelectDialog*>(self), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(graphics), reinterpret_cast<s3re::game::menus::CDrawThread*>(unused), mode, most)));
+                Original_CNationSelectDialog_Construct(reinterpret_cast<s3re::game::CNationSelectDialog*>(self), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(graphics), unused, mode, most)));
         });
         const scene::Result b = dt::RunCase(initial, options, throwAt, [&] {
-            return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(ours(reinterpret_cast<s3re::game::CNationSelectDialog*>(self), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(graphics), reinterpret_cast<s3re::game::menus::CDrawThread*>(unused), mode, most)));
+            return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(ours(reinterpret_cast<s3re::game::CNationSelectDialog*>(self), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(graphics), unused, mode, most)));
         });
         if (!scene::Same(ctx, a, b, 0xffffffffu, "CNationSelectDialog", i)) {
             dt::ReportLogDifference(ctx, a, b);

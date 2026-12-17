@@ -17,7 +17,7 @@ std::uint8_t* __fastcall Lobby_MemoryBlock_At(s3re::game::framework::CMemoryBloc
 std::uint8_t* __fastcall Lobby_MemoryBlock_CheckedAt(s3re::game::framework::CMemoryBlock* self, void* edx, std::uint32_t index);
 s3re::game::framework::CMemoryBlock* __fastcall Lobby_MemoryBlock_Copy(s3re::game::framework::CMemoryBlock* self, void* edx, const void* other);
 void __fastcall Lobby_MemoryBlock_Destroy(s3re::game::framework::CMemoryBlock* self, void* edx);
-std::uint32_t __fastcall Lobby_MemoryBlock_Equal(s3re::game::framework::CMemoryBlock* self, void* edx, const void* other);
+std::uint32_t __fastcall Lobby_MemoryBlock_Equal(s3re::game::framework::CMemoryBlock* self, void* edx, const s3re::game::framework::CMemoryBlock* other);
 std::uint32_t __fastcall Lobby_MemoryBlock_Reserve(s3re::game::framework::CMemoryBlock* self, void* edx, std::uint32_t n);
 std::uint32_t __fastcall Lobby_MemoryBlock_Size(s3re::game::framework::CMemoryBlock* self, void* edx);
 std::uint32_t __fastcall Folded_GetMember4(void* self, void* edx);
@@ -47,7 +47,7 @@ __forceinline s3re::game::framework::CMemoryBlock* CMemoryBlock::Copy(const void
 __forceinline void CMemoryBlock::Destroy() {
     return S3RE_CALL(0x00600e70, s3re::game::Lobby_MemoryBlock_Destroy)(this, nullptr);
 }
-__forceinline std::uint32_t CMemoryBlock::Equal(const void* other) {
+__forceinline std::uint32_t CMemoryBlock::Equal(const s3re::game::framework::CMemoryBlock* other) {
     return S3RE_CALL(0x00600ea0, s3re::game::Lobby_MemoryBlock_Equal)(this, nullptr, other);
 }
 __forceinline std::uint32_t CMemoryBlock::Reserve(std::uint32_t n) {

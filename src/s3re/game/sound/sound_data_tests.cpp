@@ -63,7 +63,7 @@ namespace s3re::game {
 using msvc6::String;
 
 s3re::game::sound::CSoundData* __fastcall CSoundData_Construct(s3re::game::sound::CSoundData* self, void* edx);
-void* __fastcall CSoundData_DeletingDestroy(s3re::game::sound::CSoundData* self, void* edx, std::uint32_t flags);
+sound::CSoundData* __fastcall CSoundData_DeletingDestroy(s3re::game::sound::CSoundData* self, void* edx, std::uint32_t flags);
 void __fastcall CSoundData_Destroy(s3re::game::sound::CSoundData* self, void* edx);
 void __fastcall CSoundData_Close(sound::CSoundData* self, void* edx);
 void __fastcall CSoundData_ReleaseBuffers(sound::CSoundData* self, void* edx);
@@ -188,7 +188,7 @@ struct Call {
     void* self;
     std::uint32_t a;
     String* result;
-    void* folders;
+    StringVector* folders;
     const String* file;
     const String* basePath;
     std::uint32_t b;
@@ -279,7 +279,7 @@ struct State {
     std::uint32_t views[sound::kFiles];
     bool sound;
     bool primary;
-    void* primaryBuffer;
+    test::FakeComObject* primaryBuffer;
     std::uint32_t createFlags;
     std::uint32_t effectKeys[4];
     std::size_t effects;
@@ -303,8 +303,6 @@ State RandomState(test::Rng& rng) {
     st.enabled = rng.Chance(2, 3);
     return st;
 }
-
-using DictFindFn = std::uint32_t(__fastcall*)(void* dict, void* edx, const std::uint32_t* key);
 
 // dict[key] = value, as GetEffect's inlined operator[] does it.
 void DictSet(fileformats::SkipListDict* dict, std::uint32_t key, std::uint32_t value) {
@@ -751,10 +749,10 @@ String* __fastcall WrongFind(void* self, void* edx, String* result, void* folder
 }
 
 // Wrong: Close leaves the sound enabled.
-void __fastcall WrongClose(void* self, void* edx) {
-    const std::uint8_t enabled = static_cast<CSoundData*>(self)->enabled;
-    CSoundData_Close(reinterpret_cast<sound::CSoundData*>(self), edx);
-    static_cast<CSoundData*>(self)->enabled = enabled;
+void __fastcall WrongClose(sound::CSoundData* self, void* edx) {
+    const std::uint8_t enabled = self->enabled;
+    CSoundData_Close(self, edx);
+    self->enabled = enabled;
 }
 
 // Wrong: unk148 from the last file instead of the first.
@@ -784,7 +782,7 @@ S3RE_TEST(SoundData_ComparisonDetectsWrongImplementation) {
     CompareScripted(probe, wrong, 300);
     S3RE_EXPECT(probe.failures() > 0);
     wrong = Ours();
-    wrong.close = test::AnyFunction(&WrongClose);
+    wrong.close = test::AnyFunction(reinterpret_cast<game::sound::CSoundData*>(&WrongClose));
     test::Context probe2(ctx.name(), 2, /*quiet=*/true);
     CompareScripted(probe2, wrong, 600);
     S3RE_EXPECT(probe2.failures() > 0);
@@ -802,7 +800,7 @@ namespace s3re::game {
 // For the emulator's self-test (tools/emutest/specs/self_test.py): the
 // constructor with a wrong folder length (+0x18, near the ignored
 // allocator byte +0x10).
-void* __fastcall WrongSoundConstruct(sound::CSoundData* self, void* edx) {
+sound::CSoundData* __fastcall WrongSoundConstruct(sound::CSoundData* self, void* edx) {
     CSoundData_Construct(reinterpret_cast<s3re::game::sound::CSoundData*>(self), edx);
     self->folder.len = 1;
     return self;

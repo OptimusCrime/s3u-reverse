@@ -113,7 +113,7 @@ struct BlackBoardNote {
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t ClearFlags(std::uint32_t bits);
     s3re::game::ai::BlackBoardNote* Construct();
-    void* DeletingDestroy(std::uint32_t flags);
+    s3re::game::ai::BlackBoardNote* DeletingDestroy(std::uint32_t flags);
     void Destroy();
     std::uint32_t ExecuteAtHandler();
     s3re::game::ai::BlackBoardNote* FindChildOfType(std::uint32_t type);
@@ -286,7 +286,7 @@ struct ComputerPlayer {
     void DeleteAgent(s3re::game::ai::BlackBoardAgent* agentAddress);
     void DeleteDoomedNotes();
     std::uint32_t DeleteNote(std::uint32_t id);
-    void* DeletingDestroy(std::uint32_t flags);
+    s3re::game::ai::ComputerPlayer* DeletingDestroy(std::uint32_t flags);
     void Destroy();
     void DispatchNote(s3re::game::ai::BlackBoardNote* noteAddress);
     void DispatchPendingNotes();
@@ -1039,6 +1039,25 @@ struct AiAreaNode {
 static_assert(sizeof(AiAreaNode) == 0x744);
 
 #pragma pack(pop)
+
+// CCentrumCheckAgent's counters (0x28 bytes; the constructor 0x560dd0 sets
+// +8 to 140 and clears the rest).
+#pragma pack(push, 1)
+struct CentrumCheckAgent {
+    std::uint32_t vtable;            // 0x00
+    std::uint16_t kind;              // 0x04 10
+    std::uint16_t unk06;
+    std::uint16_t run_count;         // 0x08 checks every 42nd run
+    std::uint16_t unk0a;             // 0x0a counts runs, not read here
+    std::uint16_t waterworks_steps;  // 0x0c +1 per run and per waterworks; above 60: its work area is renewed
+    std::uint16_t unk0e;             // 0x0e counts runs
+    std::uint16_t unk10;             // 0x10 counts runs
+    std::uint16_t forester_steps;    // 0x12 +1 per run and per forester, back to 0 above 60 (not read otherwise)
+    std::uint16_t unk14[10];         // 0x14 cleared by the constructor
+};
+#pragma pack(pop)
+static_assert(offsetof(CentrumCheckAgent, forester_steps) == 0x12);
+static_assert(sizeof(CentrumCheckAgent) == 0x28);
 
 }  // namespace s3re::game::ai
 

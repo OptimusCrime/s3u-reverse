@@ -65,7 +65,7 @@ namespace s3re::game {
 s3re::game::framework::CMemoryBlock* __fastcall Lobby_MemoryBlock_Copy(framework::CMemoryBlock* self, void*, const void* other);  // net/lobby_memory_block.cpp
 s3re::game::framework::CMemoryBlock* __fastcall Lobby_MemoryBlock_Assign(framework::CMemoryBlock* self, void*,
                                                   std::uint32_t other);  // framework/framework_small.cpp
-void* __fastcall Lobby_CPlayerIndex_Copy(void* selfPtr, void*,
+lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Copy(void* selfPtr, void*,
                                          const s3re::game::lobby_protocol::PlayerIndex* otherPtr);  // net/protocol_player_index_copy.cpp
 s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Assign(s3re::game::lobby_protocol::PlayerIndex* selfPtr, void*,
                                            const s3re::game::lobby_protocol::PlayerIndex* otherPtr);  // net/protocol_player_index_copy.cpp
@@ -101,7 +101,7 @@ constexpr std::uintptr_t kMessageBlockAssign = 0x00601510; // Lobby::CLMMessageB
 
 using Copy1Fn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t other);
 
-std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
+VectorBase* Address(VectorBase* p) { return p; }
 
 std::uint32_t CallCopy(Copy1Fn function, std::uint32_t to, std::uint32_t from) {
     return function(to, nullptr, from);
@@ -280,7 +280,7 @@ void AssignMessageBlock(std::uint32_t to, std::uint32_t from) {
 std::uint32_t __fastcall LobbyMessageVector_InsertAt(VectorBase* self, void* /*edx*/, std::int32_t index,
                                                      std::uint32_t value) {
     return InsertAt(self, index, value, kGenericSize, CopyGeneric, AssignGeneric, [self](std::uint32_t n) {
-        return CallCopy(S3RE_CALL_AS(kGenericResize, LobbyMessageVector_BareResize, Copy1Fn), Address(self), n);
+        return CallCopy(S3RE_CALL_AS(kGenericResize, LobbyMessageVector_BareResize, Copy1Fn), reinterpret_cast<std::uintptr_t>(Address(self)), n);
     });
 }
 
@@ -299,8 +299,6 @@ std::uint32_t __fastcall LobbyMessageBlockVector_InsertAt(VectorBase* self, void
 }
 
 using VectorNFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint32_t n);
-using VectorIndexFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::int32_t index);
-
 S3RE_HOOK(0x0060a1d0, LobbyMessageVector_BareResize, decltype(&LobbyMessageVector_BareResize), Original_LobbyMessageVector_BareResize,
           LobbyMessageVector_BareResize);
 S3RE_HOOK(0x0060a820, LobbyPlayerIndexVector_BareResize, decltype(&LobbyPlayerIndexVector_BareResize), Original_LobbyPlayerIndexVector_BareResize,

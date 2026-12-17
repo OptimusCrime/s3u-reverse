@@ -172,8 +172,8 @@ std::mutex& TypeInfoLock() {
 
 // Purpose: Destroys a type_info object (frees the readable type name the
 // runtime may have cached for it).
-void __fastcall HostTypeInfoDestroy(void* self, void* /*edx*/) {
-    auto* info = static_cast<TypeInfo*>(self);
+void __fastcall HostTypeInfoDestroy(TypeInfo* self, void* /*edx*/) {
+    auto* info = self;
     info->vtable = game::vtables::kTypeInfo;
     std::lock_guard<std::mutex> lock(TypeInfoLock());
     if (info->undecoratedName != nullptr) {
@@ -428,17 +428,17 @@ struct TestObject {
 };
 
 // The thrown objects' members (thiscall).
-void* __fastcall TestObjectCopy(void* self, void* /*edx*/, const void* from) {
-    const auto* source = static_cast<const TestObject*>(from);
+TestObject* __fastcall TestObjectCopy(TestObject* self, void* /*edx*/, const TestObject* from) {
+    const auto* source = from;
     Record(kEventCopy, source->value);
-    auto* target = static_cast<TestObject*>(self);
+    auto* target = self;
     target->value = source->value + 1;
     target->check = source->check;
     return self;
 }
 
-void __fastcall TestObjectDestroy(void* self, void* /*edx*/) {
-    Record(kEventDestroy, static_cast<TestObject*>(self)->value);
+void __fastcall TestObjectDestroy(TestObject* self, void* /*edx*/) {
+    Record(kEventDestroy, self->value);
 }
 
 const TypeDescriptor kTypeDerived{game::vtables::kTypeInfo, nullptr, ".?AUHostEhDerived@@"};

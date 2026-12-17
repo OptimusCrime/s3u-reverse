@@ -130,10 +130,10 @@ ConsoleThreadFields* ThreadOf(void* part) {
 
 // The virtual base Win32::CMessageQueue: the vbptr at the thread's +4,
 // its entry [2] the displacement from there.
-std::uint32_t QueueOf(ConsoleThreadFields* thread) {
+framework::CMessageQueue* QueueOf(ConsoleThreadFields* thread) {
     const std::uint32_t vbptrAt = Word(thread) + 4;
     const auto* vbtable = static_cast<const std::int32_t*>(Ptr(*static_cast<const std::uint32_t*>(Ptr(vbptrAt))));
-    return vbptrAt + static_cast<std::uint32_t>(vbtable[2]);
+    return reinterpret_cast<game::framework::CMessageQueue*>(vbptrAt + static_cast<std::uint32_t>(vbtable[2]));
 }
 
 bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
@@ -170,7 +170,7 @@ int CatchInputException(const EXCEPTION_RECORD* record, CaughtInput* caught) {
 void TryAcquire(ConsoleThreadFields* thread) {
     CaughtInput caught;
     __try {
-        reinterpret_cast<framework::CDirectInputDevice*>(thread->mouse)->DIAcquire();
+        reinterpret_cast<game::framework::CDirectInputDevice*>(thread->mouse)->DIAcquire();
     } __except (CatchInputException(GetExceptionInformation()->ExceptionRecord, &caught)) {
         msvc6::DeleteCaughtException(caught.object);
     }
@@ -181,7 +181,7 @@ void HandleInputError(ConsoleThreadFields* thread, const CaughtInput& caught) {
     const std::uint32_t self = Word(caught.object);
     if (reinterpret_cast<framework::CException*>(self)->GetCode() == kInputLost) {
         msvc6::DeleteCaughtException(caught.object);
-        CallThis(S3RE_CALL(kReleaseCursorClip, CSiedlerMainWindow_ReleaseCursorClip), thread->main_window);
+        CallThis(S3RE_CALL(kReleaseCursorClip, CSiedlerMainWindow_ReleaseCursorClip), reinterpret_cast<std::uintptr_t>(thread->main_window));
         return;
     }
     if (reinterpret_cast<framework::CException*>(self)->GetCode() == kNotAcquired) {
@@ -194,21 +194,21 @@ void HandleInputError(ConsoleThreadFields* thread, const CaughtInput& caught) {
 
 // 0x4048b6..0x404907: the buffered mouse events to the window.
 void FeedMouseEvents(ConsoleThreadFields* thread, MouseEvent* events) {
-    while (AlOf(reinterpret_cast<framework::CDIMouse*>(thread->mouse)->HasBufferedData())) {
+    while (AlOf(thread->mouse->HasBufferedData())) {
         const std::int32_t count =
-            static_cast<std::int32_t>(reinterpret_cast<framework::CDIMouse*>(thread->mouse)->ReadBufferedData(events, kEventsAsked, 0));
+            static_cast<std::int32_t>(thread->mouse->ReadBufferedData(events, kEventsAsked, 0));
         for (std::int32_t i = 0; i < count; ++i) {
-            CallThis(S3RE_CALL(kOnMouseData, CSiedlerMainWindow_OnMouseData), thread->main_window, Word(&events[i]));
+            CallThis(S3RE_CALL(kOnMouseData, CSiedlerMainWindow_OnMouseData), reinterpret_cast<std::uintptr_t>(thread->main_window), Word(&events[i]));
         }
-        reinterpret_cast<CSiedlerMainWindowFields*>(thread->main_window)->FlushMouseDelta();
+        thread->main_window->FlushMouseDelta();
     }
 }
 
 // 0x404a29..0x404a4c: the buffered mouse events read and dropped (the
 // window is not active).
 void DropMouseEvents(ConsoleThreadFields* thread, MouseEvent* events) {
-    while (AlOf(reinterpret_cast<framework::CDIMouse*>(thread->mouse)->HasBufferedData())) {
-        reinterpret_cast<framework::CDIMouse*>(thread->mouse)->ReadBufferedData(events, kEventsAsked, 0);
+    while (AlOf(thread->mouse->HasBufferedData())) {
+        thread->mouse->ReadBufferedData(events, kEventsAsked, 0);
     }
 }
 
@@ -227,7 +227,7 @@ void GuardedMouseEvents(ConsoleThreadFields* thread, MouseEvent* events, bool fe
 
 // 0x40489c..0x4048ac: slot 2 of the vtable at the mouse's +4.
 void WaitForMouse(ConsoleThreadFields* thread) {
-    const std::uint32_t waitable = thread->mouse + 4;
+    const std::uint32_t waitable = reinterpret_cast<std::uintptr_t>(thread->mouse) + 4;
     const std::uint32_t vtable = *static_cast<const std::uint32_t*>(Ptr(waitable));
     const std::uintptr_t slot = *static_cast<const std::uint32_t*>(Ptr(vtable + kSlotMouseWait));
     CallThis(slot, waitable, kWaitForever, kWaitArgument);
@@ -244,13 +244,13 @@ std::uint32_t __fastcall CConsoleThread_Main(void* part, void*) {
     MouseEvent events[kEventSlots];  // uninitialized, as in the original
     std::uint32_t code;              // written by ProcessMessage when it returns 1
     for (;;) {
-        if (AlOf(reinterpret_cast<const CSiedlerMainWindowFields*>(thread->main_window)->IsRightButtonHeld())) {
+        if (AlOf(thread->main_window->IsRightButtonHeld())) {
             WaitForMouse(thread);
             GuardedMouseEvents(thread, events, true);
-            reinterpret_cast<CSiedlerMainWindowFields*>(thread->main_window)->FlushMouseDelta();
-            while (AlOf(CallThis(S3RE_CALL(kHasPendingMessage, Win32_HasPendingMessage), QueueOf(thread)))) {
-                if (reinterpret_cast<framework::CMessageQueue*>(QueueOf(thread))->ProcessMessage(&code) == kQuitMessage) {
-                    CallThis(S3RE_CALL(kReleaseCursorClip, CSiedlerMainWindow_ReleaseCursorClip), thread->main_window);
+            thread->main_window->FlushMouseDelta();
+            while (AlOf(CallThis(S3RE_CALL(kHasPendingMessage, Win32_HasPendingMessage), reinterpret_cast<std::uintptr_t>(QueueOf(thread))))) {
+                if (QueueOf(thread)->ProcessMessage(&code) == kQuitMessage) {
+                    CallThis(S3RE_CALL(kReleaseCursorClip, CSiedlerMainWindow_ReleaseCursorClip), reinterpret_cast<std::uintptr_t>(thread->main_window));
                     g_importPostQuitMessage.get()(static_cast<std::int32_t>(code));
                 }
             }
@@ -259,7 +259,7 @@ std::uint32_t __fastcall CConsoleThread_Main(void* part, void*) {
         if (AlOf(S3RE_CALL(kIsActive, DirectX_CApplication_IsActive)(thread, nullptr))) {
             GuardedMouseEvents(thread, events, false);
         }
-        if (reinterpret_cast<framework::CMessageQueue*>(QueueOf(thread))->ProcessMessage(&code) ==
+        if (QueueOf(thread)->ProcessMessage(&code) ==
             kQuitMessage) {
             return code;
         }

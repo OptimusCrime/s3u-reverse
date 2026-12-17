@@ -225,11 +225,11 @@ void SendRequests(Cleanups& c, LobbySession* session, const std::uint32_t* args)
     auto* const addresses = &session->indexServerAddresses;
     for (std::uint32_t i = 0; i < addresses->length; ++i) {
         String host{};
-        const std::uint32_t hostMade = Call(S3RE_CALL(kAddressGetText, Lobby_CSocketAddress_GetText),
-                                            AddressAt(session, i), Address(&host), kWithPort);
+        const msvc6::String* const hostMade = reinterpret_cast<const msvc6::String*>(Call(S3RE_CALL(kAddressGetText, Lobby_CSocketAddress_GetText),
+                                            AddressAt(session, i), Address(&host), kWithPort));
         c.Push(kStringDestroy, &host);
         String line{};
-        msvc6::Join(&line, texts::kSearchingIndexServer.c_str(), reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(hostMade)));
+        msvc6::Join(&line, texts::kSearchingIndexServer.c_str(), hostMade);
         c.Push(kStringTidyFree, &line);
         line.Erase(0, Npos());
         c.Pop();
@@ -295,7 +295,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_GetPatchInfos(LobbySession* s
                        allocator, flags, kLostTextBuilt);
         }
         session->lock->Enter();
-        cleanups.Push(kLeave, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->lock)));  // catch (...) { Leave; throw; }
+        cleanups.Push(kLeave, session->lock);  // catch (...) { Leave; throw; }
         std::uint8_t answered = 0;
         if (session->protocolPending == 0) {
             session->indexServer = 1;

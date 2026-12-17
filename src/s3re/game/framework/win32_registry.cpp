@@ -155,15 +155,12 @@ constexpr std::uint32_t kLineSubKeyName = 182;  // GetSubKey's buffer
 constexpr std::uint32_t kLineValueName = 216;   // GetValueInfo's buffer
 constexpr std::uint32_t kLineValueData = 312;   // QueryString's buffer
 
-using ThrowWin32ErrorFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line,
-                                            std::uint32_t error, const String* location);
-using ThrowOutOfMemoryFn = void(__fastcall*)(const char* name, const char* file, std::uint32_t line);
 // CRegistryValueInfo(std::string name by value, value) (0x6161e0), ret 14h.
 
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 
-CRegistryKey* KeyOf(void* self) {
-    return static_cast<CRegistryKey*>(self);
+CRegistryKey* KeyOf(framework::CRegistryKey* self) {
+    return self;
 }
 
 // The check failed: ThrowWin32Error with the registry call's result.
@@ -233,8 +230,6 @@ struct LocalKey {
 };
 
 }  // namespace
-
-using MemberFn = std::uint32_t(__fastcall*)(s3re::game::framework::CRegistryKey* self, void* edx);
 
 std::uint32_t __fastcall Win32_CRegistryKey_Create(framework::CRegistryKey* self, void* edx, std::uint32_t parent, const char* subKey, const char* keyClass, std::uint32_t options, std::uint32_t sam, const void* security, std::uint32_t* disposition);
 std::uint32_t __fastcall Win32_CRegistryKey_DeleteSubKey(framework::CRegistryKey* self, void* edx, const char* subKey);

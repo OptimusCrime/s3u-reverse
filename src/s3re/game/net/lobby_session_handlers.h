@@ -92,10 +92,10 @@ inline VectorBase* GroupsOf(LobbySession* session) {
 }
 
 // The address of group `index` after the vector's index check (0x44d600).
-inline std::uint32_t GroupAt(LobbySession* session, std::uint32_t index) {
+inline lobby::Group* GroupAt(LobbySession* session, std::uint32_t index) {
     VectorBase* const groups = GroupsOf(session);
     const std::uint32_t at = S3RE_CALL(kGroupIndexCheck, watcom::LobbyGroupVector_FixIndex)(groups, nullptr, index);
-    return groups->data + at * kGroupBytes;
+    return reinterpret_cast<game::lobby::Group*>(groups->data + at * kGroupBytes);
 }
 
 inline void AssertFromServer(const StringRecipe& conditionRecipe, std::int32_t line) {

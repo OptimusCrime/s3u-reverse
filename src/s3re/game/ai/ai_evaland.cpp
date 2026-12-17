@@ -112,8 +112,8 @@ AiLandEvaluation* MakeEvaLand(test::Context& ctx) {
 }
 
 // A pointer global's value as a dword (for comparing and printing).
-std::uint32_t PointerBits(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
+std::uint32_t PointerBits(ai::AiLandEvaluation* p) {
+    return reinterpret_cast<std::uintptr_t>(p);
 }
 
 void CompareEvaLand(test::Context& ctx, ThisFn destroy, GlobalFn release, int cases) {

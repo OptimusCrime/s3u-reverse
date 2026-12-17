@@ -69,7 +69,7 @@ void ThrowOutOfMemory(const char* expression, std::uint32_t line) {
 // block is freed if the constructor throws.
 using ConstructFn = std::uint32_t (*)(std::uint32_t block, const void* arguments);
 
-std::uint32_t NewObject(std::uint32_t size, ConstructFn construct, const void* arguments) {
+ui::CScreenElement* NewObject(std::uint32_t size, ConstructFn construct, const void* arguments) {
     const std::uint32_t block = AddressOf(msvc6::GameOperatorNew(size));
     if (block == 0) {
         return 0;
@@ -82,7 +82,7 @@ std::uint32_t NewObject(std::uint32_t size, ConstructFn construct, const void* a
             msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(block)));
         }
     }
-    return object;
+    return reinterpret_cast<ui::CScreenElement*>(object);
 }
 
 struct HeaderArguments {
@@ -116,7 +116,7 @@ ListColumn* __fastcall CListView_CColumn_CColumn(ListColumn* self, void*, std::u
     self->click_listener = nullptr;
     self->header = nullptr;
     const HeaderArguments arguments{{0, 0, kHeaderSize, kHeaderSize}, text};
-    self->header = reinterpret_cast<ui::CScreenElement*>(NewObject(kStaticTextBytes, &ConstructHeader, &arguments));
+    self->header = NewObject(kStaticTextBytes, &ConstructHeader, &arguments);
     if (self->header == nullptr) {
         ThrowOutOfMemory(texts::kLpHeading.c_str(), kHeadingLine);
     }

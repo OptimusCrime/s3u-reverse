@@ -110,9 +110,9 @@ void AssignEmptyThroughTemporaries(msvc6::String* target, std::uint8_t* firstAll
     msvc6::String copy;
     const std::uint32_t built = CallThis(ctor::kStringFromCString, Address(&fromText),
                                          static_cast<std::uint32_t>(texts::kEmpty.address()), Address(firstAllocator));
-    const std::uint32_t copied =
-        CallThis(ctor::kStringSubstr, Address(&copy), built, 0u, ctor::kAllChars, Address(secondAllocator));
-    target->AssignSubstr(reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(copied)), 0,
+    const msvc6::String* const copied =
+        reinterpret_cast<const msvc6::String*>(CallThis(ctor::kStringSubstr, Address(&copy), built, 0u, ctor::kAllChars, Address(secondAllocator)));
+    target->AssignSubstr(copied, 0,
                          g_stringNpos.get());
     copy.Tidy(1u);
     fromText.Tidy(1u);

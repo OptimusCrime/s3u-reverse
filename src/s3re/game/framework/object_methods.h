@@ -12,7 +12,7 @@ namespace s3re::game {
 
 s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::framework::CObject* self, void* edx);
 void* __fastcall Win32_CObject_CopyConstruct(s3re::game::framework::CObject* self, void* edx, const void* other);
-void* __fastcall Win32_CObject_DeletingDestroy(s3re::game::framework::CObject* self, void* edx, std::uint32_t flags);
+s3re::game::framework::CObject* __fastcall Win32_CObject_DeletingDestroy(s3re::game::framework::CObject* self, void* edx, std::uint32_t flags);
 void __fastcall Win32_CObject_Destroy(s3re::game::framework::CObject* self, void* edx);
 
 }  // namespace s3re::game
@@ -25,7 +25,7 @@ __forceinline s3re::game::framework::CObject* CObject::Construct() {
 __forceinline void* CObject::CopyConstruct(const void* other) {
     return S3RE_CALL(0x00610800, s3re::game::Win32_CObject_CopyConstruct)(this, nullptr, other);
 }
-__forceinline void* CObject::DeletingDestroy(std::uint32_t flags) {
+__forceinline s3re::game::framework::CObject* CObject::DeletingDestroy(std::uint32_t flags) {
     return S3RE_CALL(0x0060bfc0, s3re::game::Win32_CObject_DeletingDestroy)(this, nullptr, flags);
 }
 __forceinline void CObject::Destroy() {

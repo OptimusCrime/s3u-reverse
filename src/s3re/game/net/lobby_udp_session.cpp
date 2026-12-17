@@ -237,7 +237,7 @@ void StartWinsock(CUDPSession* session) {
     }
 }
 
-std::int32_t __fastcall CloseSocket(void* self);
+std::int32_t __fastcall CloseSocket(lobby::CUDPSession* self);
 
 // The destructor's first part: closing the socket and stopping WinSock.
 void CloseAndCleanUp(CUDPSession* session) {
@@ -266,7 +266,7 @@ std::int32_t SelectReadable(const CUDPSession* session, const TimeVal* timeout) 
 
 void* __fastcall Lobby_CUDPSession_Construct(s3re::game::lobby::CUDPSession* self, void* edx);
 void __fastcall Lobby_CUDPSession_Destroy(s3re::game::lobby::CUDPSession* self, void* edx);
-void* __fastcall Lobby_CUDPSession_ScalarDeletingDestructor(s3re::game::lobby::CUDPSession* self, void* edx, std::uint32_t flags);
+lobby::CUDPSession* __fastcall Lobby_CUDPSession_ScalarDeletingDestructor(s3re::game::lobby::CUDPSession* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall Lobby_CUDPSession_Open(s3re::game::lobby::CUDPSession* self, void* edx, std::uint32_t port);
 std::int32_t __fastcall Lobby_CUDPSession_Close(s3re::game::lobby::CUDPSession* self, void* edx);
 std::int32_t __fastcall Lobby_CUDPSession_SendTo(s3re::game::lobby::CUDPSession* self, void* edx, s3re::game::lobby::SocketAddress* to, const void* data, std::uint32_t size);
@@ -341,7 +341,7 @@ void __fastcall Lobby_CUDPSession_Destroy(s3re::game::lobby::CUDPSession* self, 
 }
 
 // Purpose: The deleting destructor of the lobby's UDP socket object.
-void* __fastcall Lobby_CUDPSession_ScalarDeletingDestructor(s3re::game::lobby::CUDPSession* self, void* /*edx*/, std::uint32_t flags) {
+lobby::CUDPSession* __fastcall Lobby_CUDPSession_ScalarDeletingDestructor(s3re::game::lobby::CUDPSession* self, void* /*edx*/, std::uint32_t flags) {
     // Through the original's address, as the original calls it (the hook
     // runs ours; the emulator spec probes it there).
     static_cast<lobby::CUDPSession*>(self)->Destroy();
@@ -401,8 +401,8 @@ std::int32_t __fastcall Lobby_CUDPSession_Close(s3re::game::lobby::CUDPSession* 
 }
 
 namespace {
-std::int32_t __fastcall CloseSocket(void* self) {
-    return Lobby_CUDPSession_Close(static_cast<s3re::game::lobby::CUDPSession*>(self), nullptr);
+std::int32_t __fastcall CloseSocket(lobby::CUDPSession* self) {
+    return Lobby_CUDPSession_Close(self, nullptr);
 }
 }  // namespace
 
@@ -677,22 +677,22 @@ Functions Ours() {
             test::AnyFunction(&Lobby_CUDPSession_RemoveSender), &Lobby_CUDPSession_IsReadable, &Lobby_CUDPSession_Wait};
 }
 
-std::uint32_t Invoke(const Functions& f, void* session, const Call& call, Thrown* thrown) {
+std::uint32_t Invoke(const Functions& f, lobby::CUDPSession* session, const Call& call, Thrown* thrown) {
     std::uint32_t eax = 0;
     __try {
         switch (call.kind) {
-        case 0: eax = Ptr(f.construct(static_cast<s3re::game::lobby::CUDPSession*>(session), nullptr)); break;
-        case 1: f.destroy(static_cast<s3re::game::lobby::CUDPSession*>(session), nullptr); break;
-        case 2: eax = Ptr(f.deleting(static_cast<s3re::game::lobby::CUDPSession*>(session), nullptr, call.a)); break;
-        case 3: f.open(static_cast<s3re::game::lobby::CUDPSession*>(session), nullptr, call.a); break;
-        case 4: eax = static_cast<std::uint32_t>(f.close(static_cast<s3re::game::lobby::CUDPSession*>(session), nullptr)); break;
+        case 0: eax = Ptr(f.construct(session, nullptr)); break;
+        case 1: f.destroy(session, nullptr); break;
+        case 2: eax = Ptr(f.deleting(session, nullptr, call.a)); break;
+        case 3: f.open(session, nullptr, call.a); break;
+        case 4: eax = static_cast<std::uint32_t>(f.close(session, nullptr)); break;
         case 5:
-            eax = static_cast<std::uint32_t>(f.sendTo(static_cast<s3re::game::lobby::CUDPSession*>(session), nullptr, test::AnyPointer(call.a),
+            eax = static_cast<std::uint32_t>(f.sendTo(session, nullptr, test::AnyPointer(call.a),
                                                       reinterpret_cast<const void*>(call.b), call.c));
             break;
-        case 6: f.remove(static_cast<s3re::game::lobby::CUDPSession*>(session), nullptr, reinterpret_cast<void*>(call.a)); break;
-        case 7: eax = f.readable(static_cast<s3re::game::lobby::CUDPSession*>(session), nullptr); break;
-        default: eax = f.wait(static_cast<s3re::game::lobby::CUDPSession*>(session), nullptr, call.a, call.b); break;
+        case 6: f.remove(session, nullptr, reinterpret_cast<void*>(call.a)); break;
+        case 7: eax = f.readable(session, nullptr); break;
+        default: eax = f.wait(session, nullptr, call.a, call.b); break;
         }
     } __except (Capture(GetExceptionInformation(), thrown)) {
     }

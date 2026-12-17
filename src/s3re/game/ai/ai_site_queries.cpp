@@ -392,7 +392,7 @@ constexpr std::size_t kOrdersBlockBytes = offsetof(AiGroupOrders, gather_buildin
 static_assert(kArmyBlockBytes == 0x88c && kOrdersBlockBytes == 0x898);
 
 std::uint8_t* ArmyBlock() { return reinterpret_cast<std::uint8_t*>(&g_aiArmyState.get()); }
-std::uint8_t* OrdersBlock() { return reinterpret_cast<std::uint8_t*>(&g_aiGroupOrders.get()); }
+ai::AiGroupOrders* OrdersBlock() { return reinterpret_cast<ai::AiGroupOrders*>(&g_aiGroupOrders.get()); }
 
 struct Saved {
     CGameData* world = g_aiWorld;

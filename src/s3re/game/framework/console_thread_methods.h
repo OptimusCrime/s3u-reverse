@@ -32,7 +32,6 @@ void __fastcall CConsoleThread_RunPatches(s3re::game::ConsoleThreadFields* self,
 s3re::game::ConsoleThreadFields* __fastcall CConsoleThread_ScalarDeletingDestructor(std::uintptr_t self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall CConsoleThread_SetDisplayMode(s3re::game::ConsoleThreadFields* self, void* edx, std::uint32_t mode);
 std::uint32_t __fastcall CConsoleThread_SetGameState(s3re::game::ConsoleThreadFields* self, void* edx, std::uint32_t state, std::uint32_t flag);
-std::uint32_t __fastcall CConsoleThread_vf06(const s3re::game::ConsoleThreadFields* self, void* edx, std::uint8_t* out);
 std::uint32_t __fastcall CConsoleThread_vf07(const s3re::game::ConsoleThreadFields* self, void* edx);
 
 }  // namespace s3re::game
@@ -104,9 +103,6 @@ __forceinline std::uint32_t ConsoleThreadFields::SetDisplayMode(std::uint32_t mo
 }
 __forceinline std::uint32_t ConsoleThreadFields::SetGameState(std::uint32_t state, std::uint32_t flag) {
     return S3RE_CALL(0x00405de0, CConsoleThread_SetGameState)(this, nullptr, state, flag);
-}
-__forceinline std::uint32_t ConsoleThreadFields::vf06(std::uint8_t* out) const {
-    return S3RE_CALL(0x00405b00, CConsoleThread_vf06)(this, nullptr, out);
 }
 __forceinline std::uint32_t ConsoleThreadFields::vf07() const {
     return S3RE_CALL(0x00405b10, CConsoleThread_vf07)(this, nullptr);

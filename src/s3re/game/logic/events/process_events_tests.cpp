@@ -93,8 +93,8 @@ SharedQueueObjects& Shared() {
 CLogicThread* ThreadOf(CGameData* world) {
     return reinterpret_cast<CLogicThread*>(reinterpret_cast<std::uint8_t*>(world) + kThreadOffset);  // raw-ok: the bench's objects after the world
 }
-std::uint8_t* At(CGameData* world, std::size_t offset) {
-    return reinterpret_cast<std::uint8_t*>(world) + offset;  // raw-ok: the bench's objects after the world
+MessageQueue* At(CGameData* world, std::size_t offset) {
+    return reinterpret_cast<MessageQueue*>(reinterpret_cast<std::uint8_t*>(world) + offset);  // raw-ok: the bench's objects after the world
 }
 
 void InitQueue(MessageQueue* queue, std::uint32_t* ring, std::uint32_t count) {
@@ -314,8 +314,8 @@ void PrepareThread(CGameData* w, const Case& c) {
     CLogicThread* thread = ThreadOf(w);
     std::memset(thread, 0, kThreadBytes);
     thread->world = w;
-    thread->ui_events = reinterpret_cast<MessageQueue*>(At(w, kEventsOffset));
-    thread->toNet = reinterpret_cast<MessageQueue*>(At(w, kToNetOffset));
+    thread->ui_events = At(w, kEventsOffset);
+    thread->toNet = At(w, kToNetOffset);
     thread->idle_steps = c.idle;
     thread->mouse_x = c.mouseX;
     thread->mouse_y = c.mouseY;

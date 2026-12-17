@@ -14,7 +14,7 @@ std::uint32_t __fastcall CGameLaunchDialog_CanStartGame(s3re::game::CGameLaunchD
 void __fastcall CGameLaunchDialog_CheckLobbyConnection(s3re::game::CGameLaunchDialog* self, void* edx);
 std::uintptr_t __fastcall CGameLaunchDialog_Construct(s3re::game::CGameLaunchDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, std::uint32_t inLobby, std::uint32_t mostDerived);
 void __fastcall CGameLaunchDialog_Destroy(std::uintptr_t self, void* edx);
-void __fastcall CGameLaunchDialog_OnCancel(s3re::game::CGameLaunchDialog* self, void* edx, std::uint32_t arg2);
+void __fastcall CGameLaunchDialog_OnCancel(s3re::game::CGameLaunchDialog* self, void* edx, s3re::game::ui::CScreenElement* arg2);
 std::uint32_t __fastcall CGameLaunchDialog_OnChatCell(s3re::game::CGameLaunchDialog* self, void* edx, std::uint32_t arg2, std::uint32_t row, std::uint32_t cell);
 std::uint32_t __fastcall CGameLaunchDialog_OnCloseSlotCell(s3re::game::CGameLaunchDialog* self, void* edx, std::uint32_t arg2, std::uint32_t row, std::uint32_t arg4);
 s3re::game::CGameLaunchDialog* __fastcall CGameLaunchDialog_OnHoverOff(s3re::game::CGameLaunchDialog* self, void* edx, std::uint32_t arg2);
@@ -45,7 +45,7 @@ __forceinline std::uintptr_t CGameLaunchDialog::Construct(s3re::game::gfx::CGrap
 __forceinline void CGameLaunchDialog::Destroy() {
     return S3RE_CALL(0x0049bcf0, CGameLaunchDialog_Destroy)(s3re::game::ui::ElementPlace(this), nullptr);
 }
-__forceinline void CGameLaunchDialog::OnCancel(std::uint32_t arg2) {
+__forceinline void CGameLaunchDialog::OnCancel(s3re::game::ui::CScreenElement* arg2) {
     return S3RE_CALL(0x0048c550, CGameLaunchDialog_OnCancel)(this, nullptr, arg2);
 }
 __forceinline std::uint32_t CGameLaunchDialog::OnChatCell(std::uint32_t arg2, std::uint32_t row, std::uint32_t cell) {

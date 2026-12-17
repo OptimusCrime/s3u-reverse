@@ -480,12 +480,12 @@ std::uint8_t __fastcall GameSettings_RemoteSetup(
                     // Step 4 (0x432a20..0x432a63).
                     for (auto n = static_cast<std::int32_t>(playerCount); n > 0; --n) {
                         alignas(4) std::uint8_t setup[sizeof(DirkPlayer)];
-                        const std::uint32_t constructed =
-                            static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<DirkPlayer*>(setup)->Construct()));  // (EAX = the setup)
+                        DirkPlayer* const constructed =
+                            reinterpret_cast<DirkPlayer*>(setup)->Construct();  // (EAX = the setup)
                         framework::UndoOnUnwind(                                                // state 20
                             [&] {
                                 CallThis(S3RE_CALL(kPlayerInsertAt, PlayerVector_InsertAt), &self->player_setups,
-                                         self->player_setups.length, constructed);
+                                         self->player_setups.length, reinterpret_cast<std::uintptr_t>(constructed));
                             },
                             [&] { reinterpret_cast<DirkPlayer*>(setup)->Destruct(); });
                         reinterpret_cast<DirkPlayer*>(setup)->Destruct();

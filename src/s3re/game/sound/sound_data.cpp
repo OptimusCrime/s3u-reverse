@@ -536,7 +536,7 @@ void AppendJoinedFolder(StringVector* folders, const String* basePath, const cha
 }  // namespace
 
 s3re::game::sound::CSoundData* __fastcall CSoundData_Construct(s3re::game::sound::CSoundData* self, void* edx);
-void* __fastcall CSoundData_DeletingDestroy(s3re::game::sound::CSoundData* self, void* edx, std::uint32_t flags);
+sound::CSoundData* __fastcall CSoundData_DeletingDestroy(s3re::game::sound::CSoundData* self, void* edx, std::uint32_t flags);
 void __fastcall CSoundData_Destroy(s3re::game::sound::CSoundData* self, void* edx);
 void __fastcall CSoundData_Close(sound::CSoundData* self, void* edx);
 void __fastcall CSoundData_ReleaseBuffers(sound::CSoundData* self, void* edx);
@@ -615,7 +615,7 @@ S3RE_HOOK(0x005fdc70, CSoundData_DeletingDestroy, SndDeletingFn, Original_CSound
           CSoundData_DeletingDestroy);
 
 // Purpose: the compiler-generated "delete this object" entry of the vtable.
-void* __fastcall CSoundData_DeletingDestroy(s3re::game::sound::CSoundData* self, void* /*edx*/, std::uint32_t flags) {
+sound::CSoundData* __fastcall CSoundData_DeletingDestroy(s3re::game::sound::CSoundData* self, void* /*edx*/, std::uint32_t flags) {
     CSoundData_Destroy(self, nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);

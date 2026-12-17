@@ -690,7 +690,7 @@ S3RE_HOST_IOS(0x0061dd3a, filebuf_open, Host_Filebuf_Open);
 
 namespace {
 
-void FreeStrstreamBuffer(Strstreambuf* self, void* block) {
+void FreeStrstreamBuffer(Strstreambuf* self, char* block) {
     if (self->free != nullptr) {
         self->free(block);
     } else {

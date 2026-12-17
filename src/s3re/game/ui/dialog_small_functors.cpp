@@ -213,13 +213,12 @@ std::uint32_t __fastcall CLobbyDialog_OnEditActivated(CLobbyDialog* self, void*,
 // Purpose: One of the lobby's private chat windows is closed (its button):
 // the lobby client ends the chat with that partner.
 void __fastcall CLobbyDialog_OnClosePrivateChat(CLobbyDialog* self, void*, std::uint32_t sender) {
-    std::uint32_t element = 0;
+    ui::CScreenElement* element = 0;
     std::uint32_t partner = kNoPartner;
     bool found = false;
     for (std::size_t k = 0; k < std::size(self->private_send_buttons) && !found; ++k) {
-        element = static_cast<std::uint32_t>(
-            reinterpret_cast<std::uintptr_t>(self->private_send_buttons[k].Element()));
-        if (sender == element) {
+        element = self->private_send_buttons[k].Element();
+        if (sender == reinterpret_cast<std::uintptr_t>(element)) {
             partner = self->slot_ids[k];
             found = true;
         }
@@ -236,12 +235,12 @@ void __fastcall CLobbyDialog_OnClosePrivateChat(CLobbyDialog* self, void*, std::
     lock.Lock(self->shared->GetLock());
     __try {
         alignas(4) std::uint8_t chat[kPrivateChatBytes];
-        const std::uint32_t chatAddress = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(chat));
-        reinterpret_cast<lobby::PrivateChat*>(chatAddress)->ConstructWithId(partner);
+        lobby::PrivateChat* const chatAddress = reinterpret_cast<lobby::PrivateChat*>(chat);
+        chatAddress->ConstructWithId(partner);
         __try {
-            static_cast<lobby::LobbyClient*>(self->shared->lobby_client)->ClosePrivateChat(chatAddress);
+            static_cast<lobby::LobbyClient*>(self->shared->lobby_client)->ClosePrivateChat(reinterpret_cast<std::uintptr_t>(chatAddress));
         } __finally {
-            reinterpret_cast<lobby::PrivateChat*>(chatAddress)->Destroy();
+            chatAddress->Destroy();
         }
     } __finally {
         if (AbnormalTermination()) {

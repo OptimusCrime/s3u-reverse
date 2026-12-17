@@ -195,7 +195,7 @@ int CatchSocketError(const EXCEPTION_POINTERS* info, void** caught) {
 // The catch blocks' body: the error reported to the session and deleted,
 // the thread told to quit.
 void ReportSocketError(HelperThread* thread, void* error) {
-    thread->session->ReportConnectionError(Word(error));
+    thread->session->ReportConnectionError(reinterpret_cast<game::framework::CException *>(error));
     if (error != nullptr) {
         msvc6::DeleteCaughtException(error);
     }
@@ -228,14 +228,14 @@ void WaitForSession(HelperThread* thread) {
 }
 
 // Hands every waiting frame to the protocol handler.
-void ReceiveFrames(HelperThread* thread, std::uint8_t* buffer) {
+void ReceiveFrames(HelperThread* thread, char* buffer) {
     void* const session = thread->session;
     void* const protocol = Pointer(thread->protocol);
     std::uint32_t capacity = kFrameBytes;
     while (static_cast<std::uint8_t>(static_cast<s3re::game::lobby::CUDPSession*>(session)->IsReadable()) != 0) {
         std::uint32_t id;  // written by the receive
         const std::uint32_t length = static_cast<s3re::game::lobby::CUDPSession*>(session)->Receive(
-            reinterpret_cast<char*>(buffer), capacity, &id);
+            buffer, capacity, &id);
         reinterpret_cast<lobby_protocol::LobbyProtocol*>(protocol)->ReceiveData(id, Word(buffer), length);
         if (static_cast<std::uint8_t>(
                 reinterpret_cast<lobby_protocol::LobbyProtocol*>(protocol)->HasPlayer(id)) == 0) {
@@ -244,7 +244,7 @@ void ReceiveFrames(HelperThread* thread, std::uint8_t* buffer) {
     }
 }
 
-void ReceiveFramesLocked(HelperThread* thread, framework::CLock* lock, std::uint8_t* buffer) {
+void ReceiveFramesLocked(HelperThread* thread, framework::CLock* lock, char* buffer) {
     __try {
         void* error = nullptr;
         __try {
@@ -315,7 +315,7 @@ void __fastcall LobbyClient_CHelperThread_OnIdle(void* self, void* /*edx*/) {
     }
     framework::CLock lock{};  // Win32::CLock (one dword)
     lock.Lock(thread->lock);
-    ReceiveFramesLocked(thread, &lock, buffer);
+    ReceiveFramesLocked(thread, &lock, reinterpret_cast<char*>(buffer));
     lock.Unlock();
 }
 
@@ -575,8 +575,8 @@ void Compare(test::Context& ctx, const Op* ops, int cases, int onlyOp = -1) {
 #define S3RE_OP(fn) {#fn, reinterpret_cast<void*>(Original_##fn), reinterpret_cast<void*>(&fn)}
 
 // Wrong: the constructor's unwinding forgets the CThread base.
-std::uint32_t __fastcall WrongConstruct(void* self, void* /*edx*/, std::uint32_t protocol, std::uint32_t session,
-                                        std::uint32_t lock, std::uint32_t mostDerived) {
+std::uint32_t __fastcall WrongConstruct(void* self, void* /*edx*/, std::uint32_t protocol, lobby::LobbySession* session,
+                                        framework::CCriticalSection* lock, std::uint32_t mostDerived) {
     std::uint8_t* const object = Bytes(self);
     std::uint32_t built = 0;
     if (mostDerived != 0) {
@@ -588,8 +588,8 @@ std::uint32_t __fastcall WrongConstruct(void* self, void* /*edx*/, std::uint32_t
     BuildMessagedThread(object, built);
     HelperThread* const thread = static_cast<HelperThread*>(self);
     thread->protocol = protocol;
-    thread->session = reinterpret_cast<lobby::LobbySession*>(static_cast<std::uintptr_t>(session));
-    thread->lock = reinterpret_cast<framework::CCriticalSection*>(static_cast<std::uintptr_t>(lock));
+    thread->session = session;
+    thread->lock = lock;
     SetBaseVtables(object);
     return Word(self);
 }

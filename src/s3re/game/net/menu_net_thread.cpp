@@ -226,10 +226,10 @@ std::uint32_t __fastcall MenuCNetThread_Construct(std::uintptr_t self, void*, s3
     thread->waitable.vtable = vtables::kMenuCNetThread;
     thread->waitable.handle.vtable = vtables::kMenuCNetThread_sub4;
     void* const block = msvc6::GameOperatorNew(kTimerBytes);
-    const std::uint32_t timer = block != nullptr ? Address(S3RE_CALL(kTimerConstruct, Win32_CTimer_Construct)(
+    framework::CTimer* const timer = reinterpret_cast<framework::CTimer*>(block != nullptr ? Address(S3RE_CALL(kTimerConstruct, Win32_CTimer_Construct)(
                                                        reinterpret_cast<framework::CTimer*>(block), nullptr, 0))
-                                                 : 0;
-    thread->timer = reinterpret_cast<framework::CTimer*>(static_cast<std::uintptr_t>(timer));
+                                                 : 0);
+    thread->timer = timer;
     if (timer == 0) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpTimer, texts::kMenuNetThreadFile,
                                                              kLineTimer);
@@ -249,7 +249,7 @@ void __fastcall MenuCNetThread_Destroy(std::uintptr_t part, void*) {
     framework::EraseAndFree(&thread->password);
     framework::EraseAndFree(&thread->game_name);
     framework::EraseAndFree(&thread->chosen.name);
-    const std::uint32_t bag = Address(&thread->waits);
+    framework::CObject* const bag = reinterpret_cast<framework::CObject *>(&thread->waits);
     const std::uint32_t list = Address(&thread->waits.waitables);
     thread->waits.vtable = vtables::kCWin32WaitableBag;
     thread->waits.waitables.vtable = vtables::kWaitablePtrSList;
@@ -263,7 +263,7 @@ void __fastcall MenuCNetThread_Destroy(std::uintptr_t part, void*) {
     thread->waits.waitables.vtable = vtables::kWaitableValListBase_Menu;
     S3RE_CALL(kWaitableListBaseDestroy, watcom::SListDestructor_462f80)(
         reinterpret_cast<watcom::SListObject*>(static_cast<std::uintptr_t>(list)), nullptr);
-    reinterpret_cast<framework::CObject*>(bag)->Destroy();
+    bag->Destroy();
     S3RE_CALL(kGameThreadDestroy, DirectX_CGameThread_Destroy)(
         reinterpret_cast<void*>(static_cast<std::uintptr_t>(part)), nullptr);
 }
@@ -598,13 +598,13 @@ std::uint32_t __fastcall WrongPoll(std::uintptr_t self, void* edx) {
 // Wrong: the timer appended before the shared data's waitable.
 std::uint32_t __fastcall WrongOnStart(std::uintptr_t self, void* edx) {
     menus::CNetThread* const thread = AsThread(self);
-    const std::uint32_t shared = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->shared));
+    MenuSharedData* const shared = thread->shared;
     const std::uint32_t first = *reinterpret_cast<const std::uint32_t*>(shared);
     *reinterpret_cast<std::uint32_t*>(shared) = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->timer));
-    const std::uint32_t timer = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->timer));
+    framework::CTimer* const timer = thread->timer;
     thread->timer = reinterpret_cast<framework::CTimer*>(static_cast<std::uintptr_t>(first));
     MenuCNetThread_OnStart(reinterpret_cast<menus::CNetThread*>(self), edx);
-    thread->timer = reinterpret_cast<framework::CTimer*>(static_cast<std::uintptr_t>(timer));
+    thread->timer = timer;
     *reinterpret_cast<std::uint32_t*>(shared) = first;
     return 0;
 }

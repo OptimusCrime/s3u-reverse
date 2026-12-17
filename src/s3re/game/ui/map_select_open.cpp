@@ -647,8 +647,8 @@ void Compare(test::Context& ctx, OpenMapFn ours, int cases) {
 }
 
 // Wrong: a saved game needing the Amazons is accepted.
-std::uint32_t __fastcall WrongOpenMap(std::uintptr_t self, void* edx) {
-    const std::uint32_t result = CMapSelectDialog_OpenSelectedMap(reinterpret_cast<CMapSelectDialog*>(self), edx);
+std::uint32_t __fastcall WrongOpenMap(CMapSelectDialog* self, void* edx) {
+    const std::uint32_t result = CMapSelectDialog_OpenSelectedMap(self, edx);
     return result == kResultNeedsAmazons ? kResultDone : result;
 }
 

@@ -65,7 +65,7 @@ struct CFileMapping {
     std::uint32_t Close();
     s3re::game::framework::CFileMapping* Construct();
     std::uint32_t Create(void* file, void* security, std::uint32_t protect, std::uint32_t sizeHigh, std::uint32_t sizeLow, const char* name);
-    void* DeletingDestroy(std::uint32_t flags);
+    s3re::game::framework::CFileMapping* DeletingDestroy(std::uint32_t flags);
     void Destroy();
     std::uint32_t MapView(std::uint32_t access, std::uint32_t offsetHigh, std::uint32_t offsetLow, std::uint32_t size);
     std::uint32_t UnmapView(std::uint32_t view);
@@ -155,7 +155,7 @@ struct CException {
 
     // <generated methods: python tools/class_methods.py gen>
     void* Construct(const s3re::msvc6::String* msg, std::uint32_t mostDerived);
-    void* CopyConstruct(const s3re::game::framework::CException* other, std::uint32_t mostDerived);
+    s3re::game::framework::CException* CopyConstruct(const s3re::game::framework::CException* other, std::uint32_t mostDerived);
     s3re::msvc6::String* Describe(s3re::msvc6::String* result);
     void Destroy();
     std::uint32_t GetCode() const;
@@ -237,7 +237,7 @@ struct CSurface {
     std::uint32_t DDGetSurfaceDesc();
     std::int32_t DDLock(void* rect, s3re::game::ddraw::SurfaceDesc* desc, std::uint32_t flags, void* event);
     std::int32_t DDRestore();
-    void* DeletingDestroy(std::uint32_t flags);
+    s3re::game::framework::CSurface* DeletingDestroy(std::uint32_t flags);
     void Destroy();
     std::uint32_t Lock(void* rect, s3re::game::ddraw::SurfaceDesc* desc, std::uint32_t flags);
     std::uint32_t Release();
@@ -262,7 +262,7 @@ struct COffscreenSurface {
     // <generated methods: python tools/class_methods.py gen>
     void* Construct();
     void Create(std::uint32_t width, std::uint32_t height);
-    void* DeletingDestroy(std::uint32_t flags);
+    s3re::game::framework::COffscreenSurface* DeletingDestroy(std::uint32_t flags);
     std::uint32_t RestoreIfLost();
     // </generated methods>
 };
@@ -315,7 +315,7 @@ struct CDirectDraw {
     std::uint32_t DDGetDisplayMode(s3re::game::ddraw::SurfaceDesc* desc);
     std::uint32_t DDRestoreDisplayMode();
     std::uint32_t DDWaitForVerticalBlank(std::uint32_t flags, void* event);
-    void* DeletingDestroy(std::uint32_t flags);
+    s3re::game::framework::CDirectDraw* DeletingDestroy(std::uint32_t flags);
     void Destroy();
     std::uint32_t Disconnect();
     std::uint32_t RestoreSurfaces();
@@ -430,7 +430,7 @@ struct CDirectSound {
     std::uint32_t Connect(const void* device);
     void* Construct();
     std::uint32_t DSDuplicateSoundBuffer(void* original, void** copy);
-    void* DeletingDestroy(std::uint32_t flags);
+    s3re::game::framework::CDirectSound* DeletingDestroy(std::uint32_t flags);
     void Destroy();
     void Disconnect();
     std::uint32_t RestoreIfActive();
@@ -450,12 +450,12 @@ struct CDirectSoundBuffer {
     s3re::game::framework::CDirectSoundBuffer* Assign(const s3re::game::framework::CDirectSoundBuffer* other);
     std::int32_t CheckResult(std::int32_t hr, const char* where);
     s3re::game::framework::CDirectSoundBuffer* Construct();
-    void* CopyConstruct(const s3re::game::framework::CDirectSoundBuffer* other);
+    s3re::game::framework::CDirectSoundBuffer* CopyConstruct(const s3re::game::framework::CDirectSoundBuffer* other);
     void* DSCreateSoundBuffer(void* desc);
     std::uint32_t DSGetStatus();
     std::int32_t DSGetVolume(std::int32_t* volume);
     std::uint32_t DSRestore();
-    void* DeletingDestroy(std::uint32_t flags);
+    s3re::game::framework::CDirectSoundBuffer* DeletingDestroy(std::uint32_t flags);
     void Destroy();
     std::uint32_t Release();
     std::uint32_t RestoreAll();
@@ -513,12 +513,12 @@ struct CPlayer {
     msvc6::String name1c;     // +0x1c probably the computer name
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t Clear();
-    void* ConstructDefault();
+    s3re::msvc6::String* Clear();
+    s3re::game::framework::CPlayer* ConstructDefault();
     void Destroy();
     std::uint32_t Equals(const s3re::game::framework::CPlayer* other);
     std::uint32_t GetDirectPlayVersion();
-    std::uint32_t GetName();
+    const s3re::msvc6::String* GetName();
     std::uint32_t GetPlayerData(void* data, std::uint32_t size, std::uint32_t flags);
     std::uint32_t Less(const s3re::game::framework::CPlayer* other);
     void SetDirectPlay(s3re::game::framework::CDirectPlay* directPlay);
@@ -538,7 +538,7 @@ struct CLobbyServer {
 
     // <generated methods: python tools/class_methods.py gen>
     void* Construct();
-    void* ConstructFrom(const s3re::msvc6::String* first, const s3re::msvc6::String* second);
+    s3re::game::framework::CLobbyServer* ConstructFrom(const s3re::msvc6::String* first, const s3re::msvc6::String* second);
     void Destroy();
     std::uint32_t GetSecond();
     std::uint32_t Less(const s3re::game::framework::CLobbyServer* other);
@@ -565,7 +565,7 @@ struct CMemoryBlock {
     std::uint8_t* CheckedAt(std::uint32_t index);
     s3re::game::framework::CMemoryBlock* Copy(const void* other);
     void Destroy();
-    std::uint32_t Equal(const void* other);
+    std::uint32_t Equal(const s3re::game::framework::CMemoryBlock* other);
     std::uint32_t Reserve(std::uint32_t n);
     std::uint32_t Size();
     std::uint32_t GetData() const;

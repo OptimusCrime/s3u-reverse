@@ -83,7 +83,7 @@ msvc6::String* __fastcall DirectX_CDirectSoundException_Describe(
 void __fastcall Win32_CObject_Destroy(s3re::game::framework::CObject* self, void* /*edx*/);  // framework/win32_classes.cpp
 
 // win32_exceptions.cpp
-void* __fastcall Win32_CRunTimeError_Construct(s3re::game::framework::CException* self, void* edx, const msvc6::String* msg,
+framework::CException* __fastcall Win32_CRunTimeError_Construct(s3re::game::framework::CException* self, void* edx, const msvc6::String* msg,
                                                std::uint32_t mostDerived);
 
 namespace {
@@ -149,10 +149,6 @@ void CallEraseAndFree(String* s) {
     msvc6::String_Tidy(s, nullptr, 1);
 }
 
-CMemorySoundFile* AsMemoryFile(void* self) {
-    return static_cast<CMemorySoundFile*>(self);
-}
-
 // The mode 4 and mode 2 conversions of the constructor.
 void ApplyConversion(CMemorySoundFile* file) {
     WaveFormat& format = file->format;
@@ -180,9 +176,6 @@ void ApplyConversion(CMemorySoundFile* file) {
 }
 
 }  // namespace
-
-using SoundFileDestroyFn = std::uint32_t(__fastcall*)(s3re::game::framework::CSoundFile* self, void* edx);
-using ExceptionDestroyFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 
 s3re::game::framework::CSoundFile* __fastcall DirectX_CSoundFile_Construct(s3re::game::framework::CSoundFile* self, void* edx, const String* name);
 void __fastcall DirectX_CSoundFile_Destroy(s3re::game::framework::CSoundFile* self, void* edx);

@@ -33,7 +33,7 @@ using msvc6::String;
 
 using ChatDestroyFn = std::uint32_t(__fastcall*)(s3re::game::lobby::ChatMessage* self, void* edx);
 
-std::uint32_t __fastcall LobbyClient_CChatMessage_ConstructFull(s3re::game::lobby::ChatMessage* self, void* edx, std::uint32_t unk04,
+lobby::ChatMessage* __fastcall LobbyClient_CChatMessage_ConstructFull(s3re::game::lobby::ChatMessage* self, void* edx, std::uint32_t unk04,
                                                             std::uint32_t unk08, const String* text,
                                                             std::uint32_t unk1c);
 void __fastcall LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self, void* edx);
@@ -58,7 +58,7 @@ S3RE_HOOK(0x005dc350, LobbyClient_CChatMessage_Destroy, decltype(&LobbyClient_CC
 
 // Purpose: builds a lobby chat message record (a line of chat text and
 // its sender/channel fields).
-std::uint32_t __fastcall LobbyClient_CChatMessage_ConstructFull(s3re::game::lobby::ChatMessage* self, void* /*edx*/, std::uint32_t unk04,
+lobby::ChatMessage* __fastcall LobbyClient_CChatMessage_ConstructFull(s3re::game::lobby::ChatMessage* self, void* /*edx*/, std::uint32_t unk04,
                                                             std::uint32_t unk08, const String* text,
                                                             std::uint32_t unk1c) {
     auto* const message = self;
@@ -71,7 +71,7 @@ std::uint32_t __fastcall LobbyClient_CChatMessage_ConstructFull(s3re::game::lobb
     msvc6::String_AssignSubstr(&message->text, nullptr, text, 0, msvc6::detail::Npos());
     message->vtable = vtables::kCChatMessage;
     message->unk1c = unk1c;
-    return Word(self);
+    return self;
 }
 
 // Purpose: destroys a lobby chat message record.
@@ -177,8 +177,8 @@ Run RunOne(ChatConstructFn construct, ChatDestroyFn destroy, const Case& c, cons
         if (!c.selfSource) {
             text->ptr = nullptr;  // the constructor overwrites the fields
         }
-        run.eax = construct(reinterpret_cast<s3re::game::lobby::ChatMessage*>(base + kMessageAt), nullptr, c.args[0], c.args[1], c.selfSource ? text : source,
-                            c.args[2]);
+        run.eax = reinterpret_cast<std::uintptr_t>(construct(reinterpret_cast<s3re::game::lobby::ChatMessage*>(base + kMessageAt), nullptr, c.args[0], c.args[1], c.selfSource ? text : source,
+                            c.args[2]));
     } else {
         run.eax = destroy(reinterpret_cast<s3re::game::lobby::ChatMessage*>(base + kMessageAt), nullptr);
     }
@@ -219,11 +219,11 @@ void Compare(test::Context& ctx, ChatConstructFn construct, ChatDestroyFn destro
 }
 
 // Wrong: the allocator byte from unk08.
-std::uint32_t __fastcall WrongConstruct(s3re::game::lobby::ChatMessage* self, void* edx, std::uint32_t unk04, std::uint32_t unk08,
+lobby::ChatMessage* __fastcall WrongConstruct(s3re::game::lobby::ChatMessage* self, void* edx, std::uint32_t unk04, std::uint32_t unk08,
                                         const String* text, std::uint32_t unk1c) {
-    const std::uint32_t eax = LobbyClient_CChatMessage_ConstructFull(self, edx, unk04, unk08, text, unk1c);
+    const std::uint32_t eax = reinterpret_cast<std::uintptr_t>(LobbyClient_CChatMessage_ConstructFull(self, edx, unk04, unk08, text, unk1c));
     static_cast<ChatMessage*>(self)->text.allocator = static_cast<std::uint8_t>(unk08);
-    return eax;
+    return reinterpret_cast<lobby::ChatMessage*>(eax);
 }
 
 }  // namespace

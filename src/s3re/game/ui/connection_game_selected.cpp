@@ -389,11 +389,11 @@ void Compare(test::Context& ctx, GameSelectedFn ours, int cases) {
 }
 
 // Wrong: index -1 leaves the net state alone.
-std::uint32_t __fastcall WrongGameSelected(std::uintptr_t self, void* edx, std::uint32_t unused, std::uint32_t index) {
-    const std::uint32_t shared = Field(self, kSharedData);
+std::uint32_t __fastcall WrongGameSelected(CConnectionDialog* self, void* edx, std::uint32_t unused, std::uint32_t index) {
+    const std::uint32_t shared = Field(reinterpret_cast<std::uintptr_t>(self), kSharedData);
     const std::uint32_t before = Field(shared, kSharedNetState);
     const bool busy = Byte(shared, kSharedBusy) != 0;
-    const std::uint32_t result = CConnectionDialog_OnGameSelected(reinterpret_cast<CConnectionDialog*>(self), edx, unused, index);
+    const std::uint32_t result = CConnectionDialog_OnGameSelected(self, edx, unused, index);
     if (!busy && index == kNoGame) {
         Field(shared, kSharedNetState) = before;
     }

@@ -71,8 +71,6 @@ constexpr std::uint32_t kPaintStructBytes = 0x40;
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Arg1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 
-CGameThread* AsThread(void* self) { return static_cast<CGameThread*>(self); }
-
 std::uint32_t Enter(CGameThread* thread) {
     return thread->section->Enter();
 }
@@ -96,10 +94,6 @@ std::uint32_t MakeLong(std::uint32_t low, std::uint32_t high) {
 }
 
 }  // namespace
-
-using WindowHandlerFn = std::uint32_t(__fastcall*)(void* self, void* edx, void* window);
-using WindowHandler4Fn = std::uint32_t(__fastcall*)(void* self, void* edx, void* window, std::uint32_t a,
-                                                    std::uint32_t b, std::uint32_t c);
 
 void __fastcall DirectX_CGameThread_RequestQuit(framework::CGameThread* self, void* edx);
 std::uint32_t __fastcall DirectX_CGameThread_SetActive(framework::CGameThread* self, void* edx, std::uint32_t active);

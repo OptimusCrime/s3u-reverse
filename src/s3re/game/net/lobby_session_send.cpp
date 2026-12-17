@@ -105,16 +105,16 @@ std::uint32_t ConstructMessage(void* message, const MessageArgs& m) {
 }
 
 // The message handed to the connection; destroyed when that throws.
-void SendBuilt(LobbySession* session, void* message, std::uint32_t built) {
+void SendBuilt(LobbySession* session, framework::CLMGeneric* message, std::uint32_t built) {
     __try {
         session->connection
             ->SendMessage(session->connectionArg, Pointer(built), 0);
     } __finally {
         if (AbnormalTermination()) {
-            reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
+            message->Destroy();
         }
     }
-    reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
+    message->Destroy();
 }
 
 // `build` fills the message's arguments (its id reads happen there, after
@@ -127,7 +127,7 @@ void SendIfConnected(LobbySession* session, framework::CLock* lock, Build build)
             std::uint32_t message[kMessageBytes / 4];
             const MessageArgs args = build();
             const std::uint32_t built = ConstructMessage(message, args);
-            SendBuilt(session, message, built);
+            SendBuilt(session, reinterpret_cast<game::framework::CLMGeneric*>(message), built);
         }
     } __finally {
         if (AbnormalTermination()) {

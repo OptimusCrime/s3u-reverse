@@ -119,13 +119,13 @@ void ReleaseInline(const WString& s) {
     }
 }
 
-std::uint32_t LocalSetup() {
+DirkPlayer* LocalSetup() {
     const std::uint32_t id = g_gameSettings.get().LocalPlayerId();
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_gameSettings.get().PlayerSetupById(id)));
+    return g_gameSettings.get().PlayerSetupById(id);
 }
 
 void TypeKey(std::uint32_t key) {
-    auto* setup = reinterpret_cast<DirkPlayer*>(LocalSetup());
+    auto* setup = LocalSetup();
     setup->TypeChatKey(key);
 }
 
@@ -177,7 +177,7 @@ std::uint32_t __fastcall CGameLaunchDialog_OnChatCell(CGameLaunchDialog* self, v
             frame.typed.AssignSubstr(text, 0, g_wstringNpos.get());
             state = 1;
             frame.temp.Tidy(1);
-            const auto* line = reinterpret_cast<DirkPlayer*>(LocalSetup())->ChatLine(&frame.temp);
+            const auto* line = LocalSetup()->ChatLine(&frame.temp);
             state = 3;
             frame.line.AssignSubstr(line, 0, g_wstringNpos.get());
             state = 1;
@@ -210,7 +210,7 @@ std::uint32_t __fastcall CGameLaunchDialog_OnChatCell(CGameLaunchDialog* self, v
                 } else {
                     TypeKey(kKeyBackspace);
                 }
-                const auto* shown = reinterpret_cast<DirkPlayer*>(LocalSetup())->ChatLine(&frame.temp);
+                const auto* shown = LocalSetup()->ChatLine(&frame.temp);
                 state = 4;
                 edit->SetTextW(shown);
                 ReleaseInline(frame.temp);
@@ -274,7 +274,7 @@ namespace dt = ui::dialogtest;
 constexpr std::size_t kThis = 0x100;
 constexpr std::size_t kShared = 0x1000;
 
-void MakeWide(std::uint32_t at) {
+void MakeWide(msvc6::WString* at) {
     test::Rng& rng = scene::Current().rng;
     std::uint16_t text[8] = {};
     const std::uint32_t length = rng.Below(6);
@@ -282,7 +282,7 @@ void MakeWide(std::uint32_t at) {
         text[i] = static_cast<std::uint16_t>('a' + rng.Below(2));
     }
     const std::uint8_t allocator = 0;
-    msvc6::WString_FromWcs(reinterpret_cast<WString*>(static_cast<std::uintptr_t>(at)), nullptr, text, &allocator);
+    msvc6::WString_FromWcs(at, nullptr, text, &allocator);
 }
 
 std::uint32_t __fastcall TypeChatKeyStub(std::uint32_t self, void*, std::uint32_t key) {
@@ -313,7 +313,7 @@ void Compare(test::Context& ctx, ChatCellFn ours, int cases) {
         if (id == kFirstSetupHasParty) {
             *eax = (rng.Next32() & 0xffffff00u) | (rng.Chance(7, 8) ? 1u : 0u);
         } else if (id == kGetTextW || id == kChatLine) {
-            MakeWide(args[0]);
+            MakeWide(reinterpret_cast<WString*>(args[0]));
             *eax = args[0];
         }
         return true;
@@ -349,13 +349,13 @@ void Compare(test::Context& ctx, ChatCellFn ours, int cases) {
 }
 
 // Wrong: the edit control of the next cell (and no extra stubs).
-std::uint32_t __fastcall WrongChatCell(std::uintptr_t self, void* edx, std::uint32_t column, std::uint32_t row,
+std::uint32_t __fastcall WrongChatCell(CGameLaunchDialog* self, void* edx, std::uint32_t column, std::uint32_t row,
                                        std::uint32_t cell) {
     std::uint32_t result = 0;
     {
         dt::Stubs skip;
         skip.Custom(kTypeChatKey, reinterpret_cast<const void*>(&TypeChatKeyStub));
-        result = CGameLaunchDialog_OnChatCell(reinterpret_cast<CGameLaunchDialog*>(self), edx, column, row, cell + 1);
+        result = CGameLaunchDialog_OnChatCell(self, edx, column, row, cell + 1);
     }
     return result;
 }

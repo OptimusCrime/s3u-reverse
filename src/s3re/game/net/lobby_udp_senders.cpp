@@ -75,7 +75,7 @@ int FreeAndPass(void* block) {
 }
 
 // operator new + the copy constructor (the block freed when it throws).
-std::uint32_t NewCopy(std::uint32_t address) {
+std::uint32_t NewCopy(const lobby::SocketAddress* address) {
     void* const block = msvc6::GameOperatorNew(kSocketAddressBytes);
     if (block == nullptr) {
         return 0;
@@ -84,7 +84,7 @@ std::uint32_t NewCopy(std::uint32_t address) {
     __try {
         copy = static_cast<std::uint32_t>(
             reinterpret_cast<std::uintptr_t>(reinterpret_cast<lobby::SocketAddress*>(block)->Copy(
-                reinterpret_cast<const s3re::game::lobby::SocketAddress*>(static_cast<std::uintptr_t>(address)))));
+                address)));
     } __finally {
         if (AbnormalTermination()) {
             FreeAndPass(block);
@@ -146,7 +146,7 @@ std::uint32_t __fastcall Lobby_CUDPSession_AddSender(s3re::game::lobby::CUDPSess
     std::int32_t index = 0;
     const std::uint32_t key = address;
     if (senders->length == 0 || Find(senders, &key, kFindExact, &index) == 0) {
-        const std::uint32_t copy = NewCopy(address);
+        const std::uint32_t copy = NewCopy(reinterpret_cast<const lobby::SocketAddress*>(address));
         if (copy == 0) {
             S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpAddr.c_str(), texts::kLobbyFile.c_str(),
                                                                  kLineAddSender);

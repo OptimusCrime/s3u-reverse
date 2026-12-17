@@ -197,9 +197,9 @@ void __fastcall CComputerPlayer_Init(ComputerPlayer* self, void* /*edx*/) {
     std::uint32_t upper = static_cast<std::uint32_t>(g_aiAgentKinds[1]) << 16;
     for (std::uint32_t k = 0; g_aiAgentKinds[k] != kEndOfKinds; k = (k + 1) & 0xffff) {
         using CreateFn = std::uint32_t(__fastcall*)(std::uint32_t kind);
-        const std::uint32_t agent = S3RE_CALL_AS(kCreateAgent, AI_CreateAgent, CreateFn)(upper | g_aiAgentKinds[k]);
+        ai::BlackBoardAgent* const agent = reinterpret_cast<ai::BlackBoardAgent*>(S3RE_CALL_AS(kCreateAgent, AI_CreateAgent, CreateFn)(upper | g_aiAgentKinds[k]));
         upper = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self)) & 0xffff0000u;
-        self->AddAgent(reinterpret_cast<s3re::game::ai::BlackBoardAgent*>(agent));
+        self->AddAgent(agent);
     }
     self->land_evaluation = static_cast<ai::AiLandEvaluation*>(S3RE_CALL(kAcquire, AI_CEvaLand_Acquire)());
 

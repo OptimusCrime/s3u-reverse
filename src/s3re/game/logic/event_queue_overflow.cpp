@@ -45,7 +45,7 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 
 // win32_exceptions.cpp
-void* __fastcall Win32_CRunTimeError_Construct(s3re::game::framework::CException* self, void* edx, const msvc6::String* msg,
+framework::CException* __fastcall Win32_CRunTimeError_Construct(s3re::game::framework::CException* self, void* edx, const msvc6::String* msg,
                                                std::uint32_t mostDerived);
 
 namespace {
@@ -55,8 +55,6 @@ using msvc6::String;
 
 constexpr std::uint32_t kWholeString = 0xFFFFFFFFu;    // the literal -1 of assign(that, 0, -1)
 
-using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-
 CException* AsException(void* self) {
     return static_cast<CException*>(self);
 }
@@ -65,7 +63,7 @@ CException* AsException(void* self) {
 
 using OverflowDestroyFn = std::uint32_t(__fastcall*)(s3re::game::framework::CException* self, void* edx);
 
-void* __fastcall CEventQueueOverflow_Construct(s3re::game::framework::CException* self, void* edx, const String* msg, std::uint32_t mostDerived);
+framework::CException* __fastcall CEventQueueOverflow_Construct(s3re::game::framework::CException* self, void* edx, const String* msg, std::uint32_t mostDerived);
 void __fastcall CEventQueueOverflow_Destroy(s3re::game::framework::CException* self, void* edx);
 String* __fastcall CEventQueueOverflow_Describe(s3re::game::framework::CException* self, void* edx, String* result);
 
@@ -80,7 +78,7 @@ S3RE_HOOK(0x00430560, CEventQueueOverflow_Describe, OverflowDescribeFn, Original
 
 // Purpose: Constructor of the exception thrown when the message queue
 // between the logic and the network thread overflows.
-void* __fastcall CEventQueueOverflow_Construct(s3re::game::framework::CException* self, void* /*edx*/, const String* msg,
+framework::CException* __fastcall CEventQueueOverflow_Construct(s3re::game::framework::CException* self, void* /*edx*/, const String* msg,
                                                std::uint32_t mostDerived) {
     if (mostDerived != 0) {
         self->vbase = vbtables::kCEventQueueOverflow;
@@ -286,7 +284,7 @@ String* __fastcall WrongOverflowDescribe(s3re::game::framework::CException* self
 }
 
 // Wrong: mostDerived is ignored.
-void* __fastcall WrongConstruct(s3re::game::framework::CException* self, void* edx, const String* msg, std::uint32_t /*mostDerived*/) {
+framework::CException* __fastcall WrongConstruct(s3re::game::framework::CException* self, void* edx, const String* msg, std::uint32_t /*mostDerived*/) {
     return CEventQueueOverflow_Construct(self, edx, msg, 1);
 }
 

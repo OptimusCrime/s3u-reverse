@@ -98,7 +98,7 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-void* __fastcall Win32_CInternetConnection_FTPConnect(s3re::game::framework::CInternetHandle* self, void*, s3re::game::framework::CFTPSession* result, const char* server,
+framework::CFTPSession* __fastcall Win32_CInternetConnection_FTPConnect(s3re::game::framework::CInternetHandle* self, void*, s3re::game::framework::CFTPSession* result, const char* server,
                                                       std::uint32_t port, const char* user, const char* password,
                                                       std::uint32_t flags);  // game/framework/win32_internet.cpp
 std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(::s3re::watcom::VectorBase* self, void*,
@@ -574,13 +574,13 @@ void Body(Frame& f) {
 
 // 0x465fee..0x46610c: the catch block (states 48..54); the message
 // temporary is `copy`.
-void OnError(Frame& f, void* caught) {
+void OnError(Frame& f, framework::CException* caught) {
     CFTPThread* const t = f.thread;
     const auto error = reinterpret_cast<std::uintptr_t>(caught);
     String* const message = &f.copy;
     int state = 48;
     __try {
-        t->error = reinterpret_cast<framework::CException*>(caught)->GetCode();
+        t->error = caught->GetCode();
         S3RE_CALL(kExceptionMessage, GetMemberString1c)(caught, nullptr, message);
         state = 49;
         const bool empty = message->CompareText(texts::kEmpty.c_str()) == 0;
@@ -623,7 +623,7 @@ void TryBody(Frame& f) {
             }
         }
     } __except (CatchCHResult(GetExceptionInformation()->ExceptionRecord, &caught)) {
-        OnError(f, caught);
+        OnError(f, reinterpret_cast<framework::CException*>(caught));
     }
 }
 

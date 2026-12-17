@@ -108,8 +108,8 @@ struct MainMenuNetwork {
     std::uint8_t unk000[4];
     const std::int32_t* vbptr;  // 0x04: the menu's CScreenElement virtual base
     std::uint8_t unk008[0xc0 - 8];
-    std::uint32_t drawThread;    // 0xc0
-    std::uint32_t graphicsData;  // 0xc4
+    menus::CDrawThread* drawThread;    // 0xc0
+    gfx::CGraphicsData* graphicsData;  // 0xc4
 };
 #pragma pack(pop)
 static_assert(offsetof(MainMenuNetwork, drawThread) == 0xc0);
@@ -199,13 +199,13 @@ void EraseMessage(String* message, EraseKind kind) {
 
 // The text in a message box; `message` is left erased.
 void ShowText(const MainMenuNetwork* menu, String* message, std::uint32_t textId, CopyKind kind, EraseKind erase) {
-    const char* text = (reinterpret_cast<gfx::CGraphicsData*>(menu->graphicsData))->TextAddress(textId, kAnyRace);
+    const char* text = (menu->graphicsData)->TextAddress(textId, kAnyRace);
     MakeEmpty(message);
     __try {
         if (text != nullptr) {
             FillMessage(message, text, kind);
         }
-        (reinterpret_cast<menus::CDrawThread*>(menu->drawThread))
+        (menu->drawThread)
             ->ShowMessageBox(message,
                              kMessageBoxOk);
         EraseMessage(message, erase);

@@ -69,9 +69,9 @@ constexpr int kSlotScalarDeletingDestructor = 0;
 constexpr std::uint32_t kDeleteFlag = 1;
 
 // An event object: deleted through the vtable of its base at +4.
-void DeleteEvent(std::uint32_t event) {
+void DeleteEvent(framework::CEvent* event) {
     if (event != 0) {
-        CallVirtual(event + 4, kSlotScalarDeletingDestructor, kDeleteFlag);
+        CallVirtual(reinterpret_cast<std::uintptr_t>(event) + 4, kSlotScalarDeletingDestructor, kDeleteFlag);
     }
 }
 
@@ -103,8 +103,8 @@ void __fastcall CMenuSharedData_Destroy(MenuSharedData* self, void*) {
         if (self->online != 0 && self->unlinked == 0) {
             self->DisconnectFromLobby();
         }
-        DeleteEvent(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->net_to_event)));
-        DeleteEvent(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->net_from_event)));
+        DeleteEvent(self->net_to_event);
+        DeleteEvent(self->net_from_event);
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 13
             reinterpret_cast<framework::CLock*>(&lock)->Unlock();

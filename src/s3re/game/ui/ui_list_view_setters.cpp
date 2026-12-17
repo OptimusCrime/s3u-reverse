@@ -532,8 +532,8 @@ std::uint32_t Effect(const kit::Call& call, const std::uint32_t*) {
 
 // operator++ of the iterator: walks the nodes (count at kNodeCount; the
 // iterator's own count of steps in its +4), recorded with its fields.
-std::uint32_t __fastcall IterStub(std::uint32_t iter, void*) {
-    auto* it = reinterpret_cast<CellsIter*>(static_cast<std::uintptr_t>(iter));
+std::uint32_t __fastcall IterStub(CellsIter* iter, void*) {
+    auto* it = iter;
     const auto base = static_cast<std::uint32_t>(kit::Current().base);
     const std::uint32_t values[3] = {it->vtable, it->dict, it->current};
     kit::Record(kIterIncrement, 0, values, 3);

@@ -963,7 +963,10 @@ target_compile_definitions(s3re PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
 
 # The test sections of the source files (`#if S3RE_WITH_TESTS`).
 target_compile_definitions(s3re PRIVATE S3RE_WITH_TESTS=$<NOT:$<BOOL:${S3RE_DIRECT_CALLS}>>)
-target_compile_options(s3re PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/W4> $<$<COMPILE_LANGUAGE:CXX>:/utf-8>)
+target_compile_options(s3re PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/W4> $<$<COMPILE_LANGUAGE:CXX>:/utf-8>
+    # A function that always calls itself: what an overload turns into when a
+    # cleanup gives it the type of the function it forwards to.
+    $<$<COMPILE_LANGUAGE:CXX>:/we4717>)
 # The assembler file only registers a safe exception handler (SafeSEH table).
 set_source_files_properties(game/framework/win32_thread_execute_safeseh.asm PROPERTIES COMPILE_OPTIONS /safeseh)
 set_source_files_properties(msvc6/host_crt_eh_safeseh.asm PROPERTIES COMPILE_OPTIONS /safeseh)

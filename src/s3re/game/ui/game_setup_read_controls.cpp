@@ -161,9 +161,9 @@ void ReadGameName(CGameSetupDialog* self, CGameSetupDialog* dialog) {
     std::memset(&text, 0, sizeof(text));
     volatile int state = -1;
     __try {
-        const std::uint32_t got = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->name_edit.GetText(&text)));
+        const msvc6::String* const got = self->name_edit.GetText(&text);
         state = 0;
-        CallThis(S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr), &dialog->game_name, got, 0u,
+        CallThis(S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr), &dialog->game_name, reinterpret_cast<std::uintptr_t>(got), 0u,
                  msvc6::detail::Npos());
         state = 1;
         msvc6::detail::Erase(&text, 0, msvc6::detail::Npos());
@@ -332,9 +332,9 @@ void Compare(test::Context& ctx, ReadControlsFn ours, int cases) {
 }
 
 // Wrong: +0x31c4 from the second check box only.
-std::uint32_t __fastcall WrongReadControls(std::uintptr_t self, void* edx) {
-    const std::uint32_t result = CGameSetupDialog_ReadControls(reinterpret_cast<CGameSetupDialog*>(self), edx);
-    auto* dialog = reinterpret_cast<CGameSetupDialog*>(self);
+std::uint32_t __fastcall WrongReadControls(CGameSetupDialog* self, void* edx) {
+    const std::uint32_t result = CGameSetupDialog_ReadControls(self, edx);
+    auto* dialog = self;
     dialog->ladder = dialog->by_clan;
     return result;
 }

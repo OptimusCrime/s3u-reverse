@@ -230,7 +230,7 @@ void CallWorld(CGameData* world, std::uintptr_t address) {
     reinterpret_cast<WorldFn>(address)(world, nullptr);
 }
 
-std::uint32_t CallThread(void* self, std::uintptr_t address) {
+std::uint32_t CallThread(CLogicThread* self, std::uintptr_t address) {
     return reinterpret_cast<ThreadFn>(address)(self, nullptr);
 }
 
@@ -430,7 +430,7 @@ void UpdateWorld(CLogicThread* self) {
     }
     for (const std::uint32_t player : self->computer_players) {
         if (player != 0) {
-            CallThread(reinterpret_cast<void*>(player), CallAddress(S3RE_CALL(kComputerPlayerStep, CComputerPlayer_Step)));
+            CallThread(reinterpret_cast<game::CLogicThread*>(player), CallAddress(S3RE_CALL(kComputerPlayerStep, CComputerPlayer_Step)));
         }
     }
 }

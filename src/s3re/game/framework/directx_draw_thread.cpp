@@ -124,7 +124,7 @@ std::uint32_t CallSlot(void* object, std::uint32_t slot, std::uint32_t argument)
     return Slot<Member1Fn>(object, slot)(object, nullptr, argument);
 }
 
-CGameDrawThread* AsThread(void* self) { return static_cast<CGameDrawThread*>(self); }
+CGameDrawThread* AsThread(framework::CGameDrawThread* self) { return self; }
 
 // 0x5b6641: catch (...) { delete drawer; CGameThread::OnExit; throw; }.
 void CleanUpFailedStart(CGameDrawThread* thread) {

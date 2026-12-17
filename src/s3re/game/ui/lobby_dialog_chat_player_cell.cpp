@@ -129,7 +129,7 @@ void LiveThenDestroy(String* s, F&& body) {
     }
 }
 
-std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
+msvc6::String* Address(msvc6::String* p) { return p; }
 
 // The edit gets its text + ": " (parts 2..4).
 void AppendColon(CLobbyDialog* self, bool inlineDestroy) {
@@ -156,7 +156,7 @@ void AppendColon(CLobbyDialog* self, bool inlineDestroy) {
 void AppendName(CLobbyDialog* self, std::uint32_t index) {
     const std::uint32_t at = self->players.FixIndex(index);
     String name;
-    self->players.Elements()[at].GetName(Address(&name));
+    self->players.Elements()[at].GetName(reinterpret_cast<std::uintptr_t>(Address(&name)));
     LiveThenInline(&name, [&] {
         String text;
         self->chat_edit.GetText(&text);
@@ -385,20 +385,20 @@ int Compare(test::Context& ctx, OnChatPlayerCellFn ours, int cases) {
 }
 
 // Wrong: "/w " is not recognized.
-std::uint32_t __fastcall WrongOnChatPlayerCell(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t index) {
+std::uint32_t __fastcall WrongOnChatPlayerCell(CLobbyDialog* self, void*, std::uint32_t a, std::uint32_t index) {
     if (index == kNone) {
         return index;
     }
-    AppendName(reinterpret_cast<CLobbyDialog*>(self), index);
+    AppendName(self, index);
     const std::uint32_t argumentSlot = a;
-    if (StartsWithWhisper(reinterpret_cast<CLobbyDialog*>(self), reinterpret_cast<const std::uint8_t*>(&argumentSlot))) {
-        AppendColon(reinterpret_cast<CLobbyDialog*>(self), true);
+    if (StartsWithWhisper(self, reinterpret_cast<const std::uint8_t*>(&argumentSlot))) {
+        AppendColon(self, true);
     }
-    if (StartsWith(reinterpret_cast<CLobbyDialog*>(self), kMsgLength, texts::kMsgCommand.address())) {
-        AppendColon(reinterpret_cast<CLobbyDialog*>(self), false);
+    if (StartsWith(self, kMsgLength, texts::kMsgCommand.address())) {
+        AppendColon(self, false);
     }
-    CallThis(kSelectLine, self + kPlayerList, kNoLine, 1u);
-    return reinterpret_cast<ui::CScreenElement*>(ElementAt(self + kChatEditVbPtr))->Virtual().SetFocus(nullptr);
+    CallThis(kSelectLine, reinterpret_cast<std::uintptr_t>(self) + kPlayerList, kNoLine, 1u);
+    return ElementAt(reinterpret_cast<std::uintptr_t>(self) + kChatEditVbPtr)->Virtual().SetFocus(nullptr);
 }
 
 }  // namespace

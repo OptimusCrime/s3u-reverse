@@ -196,11 +196,11 @@ void __fastcall DestroyStringMember04_49a070(void* self, void* edx);
 void __fastcall DestroyStringMembers10And00_5e1b10(void* self, void* edx);
 void __fastcall SetStringMember14_412130(void* self, void* edx, const String* x);
 void __fastcall SetStringMember10_4181f0(void* self, void* edx, const String* x);
-void* __fastcall AssignTwoDwordsAndString_4499e0(void* self, void* edx, const void* x);
+lobby::ImageDescription* __fastcall AssignTwoDwordsAndString_4499e0(lobby::ImageDescription* self, void* edx, lobby::ImageDescription* x);
 s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_Assign(s3re::game::framework::CRunningSession* self, void* edx, s3re::game::framework::CRunningSession* x);
 s3re::game::lobby::SocketAddress* __fastcall LobbyRecord_Assign_5ed590(s3re::game::lobby::SocketAddress* self, void* edx, const s3re::game::lobby::SocketAddress* x);
 s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_ConstructFromDescription(s3re::game::framework::CRunningSession* self, void* edx, s3re::game::framework::SessionDescription* desc);
-void* __fastcall CDirectDrawDevice_Construct(s3re::game::framework::DirectDrawDevice* self, void* edx, const void* guid, const char* description,
+framework::DirectDrawDevice* __fastcall CDirectDrawDevice_Construct(s3re::game::framework::DirectDrawDevice* self, void* edx, const void* guid, const char* description,
                                              const char* name);
 s3re::game::framework::CRegistryValueInfo* __fastcall CRegistryValueInfo_Construct(s3re::game::framework::CRegistryValueInfo* self, void* edx, String name, std::uint32_t value);
 
@@ -321,7 +321,7 @@ S3RE_HOOK(0x004499e0, AssignTwoDwordsAndString_4499e0, AssignFn,
           Original_AssignTwoDwordsAndString_4499e0, AssignTwoDwordsAndString_4499e0);
 
 // Purpose: Copies an object of two numbers and a string (operator=).
-void* __fastcall AssignTwoDwordsAndString_4499e0(void* self, void* /*edx*/, const void* x) {
+lobby::ImageDescription* __fastcall AssignTwoDwordsAndString_4499e0(lobby::ImageDescription* self, void* /*edx*/, lobby::ImageDescription* x) {
     TwoDwordsAndString* const to = As<TwoDwordsAndString>(self);
     const TwoDwordsAndString* const from = As<TwoDwordsAndString>(x);
     to->first = from->first;
@@ -403,7 +403,7 @@ S3RE_HOOK(0x005b6790, CDirectDrawDevice_Construct, DirectDrawDeviceConstructFn,
 // GUID, description and name), used when the game lists the display devices
 // (CGameDrawer::EnumDevicesCallback): the GUID defaults to GUID_NULL, null
 // names stay empty.
-void* __fastcall CDirectDrawDevice_Construct(s3re::game::framework::DirectDrawDevice* self, void* /*edx*/, const void* guid,
+framework::DirectDrawDevice* __fastcall CDirectDrawDevice_Construct(s3re::game::framework::DirectDrawDevice* self, void* /*edx*/, const void* guid,
                                              const char* description, const char* name) {
     DirectDrawDevice* const device = self;
     CopyDwords(device->guid, &g_guidNull, kGuidDwords);
@@ -654,8 +654,8 @@ void CompareMembers(test::Context& ctx, const Members& candidate, int iterations
                                                                             : original.assign5ed590;
             const AssignFn fb = op == 12 ? candidate.assign4499e0 : op == 13 ? candidate.assign5be000
                                                                              : candidate.assign5ed590;
-            void* ra = fa(a1.data(), nullptr, self ? a1.data() : a2.data());
-            void* rb = fb(b1.data(), nullptr, self ? b1.data() : b2.data());
+            void* ra = fa(reinterpret_cast<lobby::ImageDescription*>(a1.data()), nullptr, reinterpret_cast<lobby::ImageDescription*>(self ? a1.data() : a2.data()));
+            void* rb = fb(reinterpret_cast<lobby::ImageDescription*>(b1.data()), nullptr, reinterpret_cast<lobby::ImageDescription*>(self ? b1.data() : b2.data()));
             same &= S3RE_EXPECT(ra == a1.data() && rb == b1.data());
         } else {
             // Constructors: build into fresh objects a1/b1 (their string

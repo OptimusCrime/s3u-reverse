@@ -87,7 +87,7 @@ namespace s3re::game {
 std::uint32_t __stdcall NetPlayerOfId(std::uint32_t id);               // game/net/net_small.cpp
 void __fastcall CNetThreadBase_Destroy(std::uintptr_t part, void*);  // game/net/net_thread_base.cpp
 void NoOp();                                                                  // game/ai/ai_constant_slots.cpp
-void* __fastcall DirectX_CGameRemotePlayer_Construct(
+framework::CPlayer* __fastcall DirectX_CGameRemotePlayer_Construct(
     s3re::game::framework::CPlayer* self, void*, std::uint32_t id, const s3re::game::framework::DirectPlayName* name);  // game/framework/directx_netsession_game.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
@@ -201,7 +201,7 @@ void __fastcall CNetBounceThread_Destroy(std::uintptr_t part, void*) {
     auto* const thread = reinterpret_cast<net::BounceThread*>(part - kHandlePart);
     thread->vtable = vtables::kCNetBounceThread;
     thread->handle_vtable = vtables::kCNetBounceThread_sub4;
-    const std::uint32_t owned = thread->event_file;
+    const std::uint32_t owned = reinterpret_cast<std::uintptr_t>(thread->event_file);
     if (owned != 0) {
         // Its first virtual function: the deleting destructor.
         using Slots = Member1 const*;

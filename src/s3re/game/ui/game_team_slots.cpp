@@ -310,7 +310,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         [&](std::uintptr_t base, test::Rng&) { return ours.place(reinterpret_cast<s3re::game::CTeam*>(base + kThis), nullptr); }, 0xffffffffu, &Effect);
 }
 
-std::int32_t __fastcall WrongMissing(std::uintptr_t self, void* edx) { return CTeam_MissingFreeSlots(reinterpret_cast<s3re::game::CTeam*>(self), edx) + 1; }
+std::int32_t __fastcall WrongMissing(CTeam* self, void* edx) { return CTeam_MissingFreeSlots(self, edx) + 1; }
 std::uint32_t __fastcall WrongFits(CTeam* self, void* edx, std::int32_t a, std::int32_t b, std::int32_t c,
                                    std::int32_t /*d*/) {
     return CTeam_FitsPlayerCounts(self, edx, a, b, c, kNoMaximum);  // no computer maximum
@@ -335,7 +335,7 @@ S3RE_TEST(GameTeamSlots_ComparisonDetectsWrongImplementation) {
     for (int k = 0; k < 4; ++k) {
         Members wrong;
         switch (k) {
-        case 0: wrong.missing = test::AnyFunction(&WrongMissing); break;
+        case 0: wrong.missing = test::AnyFunction(reinterpret_cast<CTeam*>(&WrongMissing)); break;
         case 1: wrong.fits = &WrongFits; break;
         case 2: wrong.add = test::AnyFunction(&WrongAdd); break;
         default: wrong.place = &WrongPlace; break;

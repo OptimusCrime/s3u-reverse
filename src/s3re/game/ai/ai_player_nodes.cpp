@@ -100,14 +100,14 @@ void CompareNodeLookups(test::Context& ctx, const NodeLookups& candidate, int ca
         for (std::uint32_t p = 0; p < kTestPlayers; ++p) {
             land.lists[p].head = &heads[p];
             counts[p] = rng.Below(kMaxNodes + 1);
-            std::uint32_t previous = reinterpret_cast<std::uint32_t>(&heads[p]);
+            ai::AiListNode* previous = reinterpret_cast<ai::AiListNode*>(&heads[p]);
             for (std::uint32_t k = 0; k < counts[p]; ++k) {
                 AiPlayerData& node = nodes[p * kMaxNodes + k];
                 node.area = areas[p][k] = static_cast<std::uint16_t>(rng.Below(10));
                 node.force_production = rng.Next32();
                 node.next = reinterpret_cast<ai::AiPlayerData*>(static_cast<std::uintptr_t>(reinterpret_cast<std::uint32_t>(&heads[p])));
                 *reinterpret_cast<std::uint32_t*>(previous) = reinterpret_cast<std::uint32_t>(&node);
-                previous = reinterpret_cast<std::uint32_t>(&node);
+                previous = reinterpret_cast<ai::AiListNode*>(&node);
             }
             if (counts[p] == 0) {
                 heads[p].next = reinterpret_cast<std::uint32_t>(&heads[p]);

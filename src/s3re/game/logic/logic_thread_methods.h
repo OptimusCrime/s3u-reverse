@@ -50,7 +50,7 @@ std::uint32_t __fastcall CLogicThread_SaveGameToSlot(s3re::game::CLogicThread* s
 std::uint32_t __fastcall CLogicThread_SelectSettlerGroup(s3re::game::CLogicThread* self, void* edx, std::uint32_t group);
 void __fastcall CLogicThread_SelectSettlersOfType(s3re::game::CLogicThread* self, void* edx, std::uint32_t type, std::uint32_t mode);
 void __fastcall CLogicThread_SendGameStatusToLobby(s3re::game::CLogicThread* self, void* edx, std::uint32_t force);
-void __fastcall CLogicThread_Setup(s3re::game::CLogicThread* self, void* edx, s3re::game::MessageQueue* a1, s3re::game::MessageQueue* a2, s3re::game::MessageQueue* a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10);
+void __fastcall CLogicThread_Setup(s3re::game::CLogicThread* self, void* edx, s3re::game::MessageQueue* a1, s3re::game::MessageQueue* a2, s3re::game::MessageQueue* a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, s3re::game::lobby::LobbyClient* a9, std::uint32_t a10);
 void __fastcall CLogicThread_ShowTutorialText(s3re::game::CLogicThread* self, void* edx, const s3re::msvc6::WString* text, std::int32_t kind);
 void __fastcall CLogicThread_StartMusic(s3re::game::CLogicThread* self, void* edx, std::int32_t playlist);
 void __fastcall CLogicThread_StopMusic(s3re::game::CLogicThread* self, void* edx);
@@ -186,7 +186,7 @@ __forceinline void CLogicThread::SelectSettlersOfType(std::uint32_t type, std::u
 __forceinline void CLogicThread::SendGameStatusToLobby(std::uint32_t force) {
     return S3RE_CALL(0x00540500, CLogicThread_SendGameStatusToLobby)(this, nullptr, force);
 }
-__forceinline void CLogicThread::Setup(s3re::game::MessageQueue* a1, s3re::game::MessageQueue* a2, s3re::game::MessageQueue* a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10) {
+__forceinline void CLogicThread::Setup(s3re::game::MessageQueue* a1, s3re::game::MessageQueue* a2, s3re::game::MessageQueue* a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, s3re::game::lobby::LobbyClient* a9, std::uint32_t a10) {
     return S3RE_CALL(0x0053c970, CLogicThread_Setup)(this, nullptr, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10);
 }
 __forceinline void CLogicThread::ShowTutorialText(const s3re::msvc6::WString* text, std::int32_t kind) {

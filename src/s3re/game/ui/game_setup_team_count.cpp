@@ -255,11 +255,11 @@ void Compare(test::Context& ctx, OnTeamCountChangedFn ours, int cases) {
 }
 
 // Wrong: B's new entries get A's default value.
-std::uint32_t __fastcall WrongOnTeamCountChanged(std::uintptr_t self, void* edx, std::uint32_t a) {
-    auto* dialog = reinterpret_cast<CGameSetupDialog*>(self);
+std::uint32_t __fastcall WrongOnTeamCountChanged(CGameSetupDialog* self, void* edx, std::uint32_t a) {
+    auto* dialog = self;
     const std::uint32_t saved = dialog->computers_default;
     dialog->computers_default = dialog->humans_default;
-    const std::uint32_t result = CGameSetupDialog_OnTeamCountChanged(reinterpret_cast<CGameSetupDialog*>(self), edx, a);
+    const std::uint32_t result = CGameSetupDialog_OnTeamCountChanged(self, edx, a);
     dialog->computers_default = saved;
     return result;
 }

@@ -19,10 +19,10 @@ struct CRequestType {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Construct(std::uint32_t packet, std::uint32_t value);
-    std::uint32_t ConstructKey(std::uint32_t a, std::uint32_t b);
+    s3re::game::net::CRequestType* ConstructKey(std::uint32_t a, std::uint32_t b);
     void Destroy();
     std::uint32_t Equal(s3re::game::net::CRequestType* other);
-    std::uint32_t ScalarDeletingDestructor(std::uint32_t flags);
+    s3re::game::net::CRequestType* ScalarDeletingDestructor(std::uint32_t flags);
     // </generated methods>
 };
 static_assert(sizeof(CRequestType) == 0x14);

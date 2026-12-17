@@ -155,7 +155,7 @@ void __fastcall CComputerPlayer_DeleteDoomedNotes(ai::ComputerPlayer* self, void
 void __fastcall CComputerPlayer_UpdateBlackboard(ai::ComputerPlayer* self, void* edx);
 void __fastcall CComputerPlayer_Shutdown(ai::ComputerPlayer* self, void* edx);
 void __fastcall CComputerPlayer_Destroy(s3re::game::ai::ComputerPlayer* self, void* edx);
-void* __fastcall CComputerPlayer_DeletingDestroy(s3re::game::ai::ComputerPlayer* self, void* edx, std::uint32_t flags);
+ai::ComputerPlayer* __fastcall CComputerPlayer_DeletingDestroy(s3re::game::ai::ComputerPlayer* self, void* edx, std::uint32_t flags);
 void __fastcall CComputerPlayer_StartBestBuilding(ai::ComputerPlayer* self, void* edx);
 void __fastcall BLACK_BOARD_NOTE_ReportToRequester(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t result,
                                                    std::uint32_t value);
@@ -171,7 +171,7 @@ void __fastcall AI_TakeBestCandidate(std::uint32_t typeArg);  // ai/ai_map_queri
 
 namespace {
 
-ComputerPlayer* AsPlayer(void* self) { return static_cast<ComputerPlayer*>(self); }
+ComputerPlayer* AsPlayer(ai::ComputerPlayer* self) { return self; }
 BlackBoardNote* AsNote(void* self) { return static_cast<BlackBoardNote*>(self); }
 
 // The shape of the list methods 0x5517f0..0x551940: the word list
@@ -768,7 +768,7 @@ S3RE_HOOK(0x005509b0, CComputerPlayer_DeletingDestroy, decltype(&CComputerPlayer
 
 // Purpose: The compiler-generated "delete this computer player" entry of
 // its vtable: destroys it and frees it if asked to.
-void* __fastcall CComputerPlayer_DeletingDestroy(s3re::game::ai::ComputerPlayer* self, void* /*edx*/, std::uint32_t flags) {
+ai::ComputerPlayer* __fastcall CComputerPlayer_DeletingDestroy(s3re::game::ai::ComputerPlayer* self, void* /*edx*/, std::uint32_t flags) {
     CComputerPlayer_Destroy(self, nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);  // the game's operator delete

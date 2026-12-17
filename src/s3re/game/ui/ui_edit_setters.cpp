@@ -143,8 +143,8 @@ std::uint32_t __fastcall CEditControl_SetTextW(ui::CEditControl* self, void*, co
     self->cursor = current.len;
     self->first_visible = 0;
     self->ScrollToCursor();
-    const std::uintptr_t element = reinterpret_cast<std::uintptr_t>(self->Element());
-    return reinterpret_cast<ui::CScreenElement*>(element)->Virtual().Invalidate();
+    ui::CScreenElement* const element = self->Element();
+    return element->Virtual().Invalidate();
 }
 
 // Purpose: Sets how many characters an edit field takes (player names, the

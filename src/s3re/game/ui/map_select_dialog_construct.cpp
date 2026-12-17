@@ -592,11 +592,11 @@ void ConstructCompare(test::Context& ctx, MapSelectConstructFn ours, int cases) 
 }
 
 // Wrong: the random map's default size 448 instead of 384.
-std::uintptr_t __fastcall WrongConstruct(CMapSelectDialog* self, void* edx, gfx::CGraphicsData* graphics, menus::CDrawThread* owner,
+CMapSelectDialog* __fastcall WrongConstruct(CMapSelectDialog* self, void* edx, gfx::CGraphicsData* graphics, menus::CDrawThread* owner,
                                          std::uint32_t showSavedTab, std::uint32_t mostDerived) {
     CMapSelectDialog_Construct(self, edx, graphics, owner, showSavedTab, mostDerived);
     self->random_chunk.map_size = 448;
-    return reinterpret_cast<std::uintptr_t>(self);
+    return self;
 }
 
 }  // namespace

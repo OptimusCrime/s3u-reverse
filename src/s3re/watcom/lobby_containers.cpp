@@ -67,13 +67,13 @@ using Watcom1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_
 
 std::uint32_t __fastcall StatusList_NewLink(void* self, void* edx, std::uint32_t value);
 s3re::game::lobby::StatusMessageNode* __fastcall StatusLink_Construct(s3re::game::lobby::StatusMessageNode* self, void* edx, std::uint32_t value);
-std::uint32_t __fastcall StatusList_Append(void* self, void* edx, std::uint32_t value);
+std::uint32_t __fastcall StatusList_Append(game::framework::PtrSList* self, void* edx, std::uint32_t value);
 std::uint32_t __fastcall SortedVector_Contains_5dfba0(s3re::watcom::VectorBase* self, void* edx, std::uint32_t value);
 std::uint32_t __fastcall SortedVector_Index_5dfca0(s3re::watcom::VectorBase* self, void* edx, std::uint32_t value);
 std::uint32_t __fastcall VectorAssign_5de930(void* self, void* edx, std::uint32_t other);
 std::uint32_t __fastcall VectorAssign_5e00a0(void* self, void* edx, std::uint32_t other);
 std::uint32_t __fastcall VectorAssign_5e09d0(void* self, void* edx, std::uint32_t other);
-std::uint32_t __fastcall VectorResize_5e0a10(void* self, void* edx, std::uint32_t n);
+std::uint32_t __fastcall VectorResize_5e0a10(VectorBase* self, void* edx, std::uint32_t n);
 std::uint32_t __fastcall VectorResize_5e1140(void* self, void* edx, std::uint32_t n);
 void __fastcall VectorAssignFull_5df2b0(s3re::watcom::VectorBase* self, void* edx, std::uint32_t other);
 void __fastcall VectorAssignFull_5df650(s3re::watcom::VectorBase* self, void* edx, std::uint32_t other);
@@ -83,8 +83,6 @@ std::uint32_t __fastcall VectorFind_5df140(void* self, void* edx, std::uint32_t 
                                            std::uint32_t index);
 std::uint32_t __fastcall VectorFind_5df740(void* self, void* edx, std::uint32_t value, std::uint32_t unused,
                                            std::uint32_t index);
-
-using WatcomVoid1Fn = void(__fastcall*)(s3re::watcom::VectorBase* self, void* edx, std::uint32_t a);
 
 // Our replacements called here (S3RE_CALL, game/call.h). The vectors' own
 // resize / copy members take their vector types; the shared helpers below
@@ -285,13 +283,13 @@ s3re::game::lobby::StatusMessageNode* __fastcall StatusLink_Construct(StatusMess
 S3RE_HOOK(0x005dfef0, StatusList_Append, decltype(&StatusList_Append), Original_StatusList_Append, StatusList_Append);
 
 // Purpose: queues a status message at the end of the list.
-std::uint32_t __fastcall StatusList_Append(void* self, void* /*edx*/, std::uint32_t value) {
+std::uint32_t __fastcall StatusList_Append(game::framework::PtrSList* self, void* /*edx*/, std::uint32_t value) {
     const std::uint32_t link = S3RE_CALL(kStatusListNewLink, StatusList_NewLink)(self, nullptr, value);
     if (link == 0) {
         watcom::ErrorHook(self);
         return 0;
     }
-    static_cast<IsvSList*>(self)->Insert(link);
+    self->Insert(link);
     At(self, kListLast) = link;
     return 1;
 }
@@ -350,7 +348,7 @@ S3RE_HOOK(0x005e0a10, VectorResize_5e0a10, decltype(&VectorResize_5e0a10), Origi
 
 // Purpose: resize of a lobby vector (0x24-byte elements), keeping the
 // length within the new size.
-std::uint32_t __fastcall VectorResize_5e0a10(void* self, void* /*edx*/, std::uint32_t n) {
+std::uint32_t __fastcall VectorResize_5e0a10(VectorBase* self, void* /*edx*/, std::uint32_t n) {
     return Resize(S3RE_CALL_AS(0x005deca0, SocketAddressVector_BareResize, Watcom1Fn), self, n);
 }
 

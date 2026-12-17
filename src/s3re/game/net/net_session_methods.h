@@ -26,8 +26,8 @@ std::uint32_t __fastcall CNetSession_OpenGame(s3re::game::net::NetSession* self,
 std::uint32_t __fastcall CNetSession_ReadConnectionSettings(s3re::game::net::NetSession* self, void* edx);
 std::uint32_t __fastcall CNetSession_ReceiveSetupMessage(s3re::game::net::NetSession* self, void* edx);
 void __fastcall CNetSession_RememberRemotePlayer(s3re::game::net::NetSession* self, void* edx, std::uint32_t player);
-std::uint32_t __fastcall CNetSession_RemotePlayer(s3re::game::net::NetSession* self, void* edx);
-std::uint32_t __fastcall CNetSession_ScalarDeletingDestructor(s3re::game::net::NetSession* self, void* edx, std::uint32_t flags);
+s3re::game::framework::CPlayer* __fastcall CNetSession_RemotePlayer(s3re::game::net::NetSession* self, void* edx);
+s3re::game::net::NetSession* __fastcall CNetSession_ScalarDeletingDestructor(s3re::game::net::NetSession* self, void* edx, std::uint32_t flags);
 void __fastcall CNetSession_SendAliveToPlayers(s3re::game::net::NetSession* self, void* edx);
 void __fastcall CNetSession_SendKillPlayer(s3re::game::net::NetSession* self, void* edx, s3re::game::framework::CPlayer* to, std::uint32_t target, std::uint32_t reason);
 void __fastcall CNetSession_SendPlayerSetups(s3re::game::net::NetSession* self, void* edx, std::uint32_t closed);
@@ -89,10 +89,10 @@ __forceinline std::uint32_t NetSession::ReceiveSetupMessage() {
 __forceinline void NetSession::RememberRemotePlayer(std::uint32_t player) {
     return S3RE_CALL(0x004714d0, s3re::game::CNetSession_RememberRemotePlayer)(this, nullptr, player);
 }
-__forceinline std::uint32_t NetSession::RemotePlayer() {
+__forceinline s3re::game::framework::CPlayer* NetSession::RemotePlayer() {
     return S3RE_CALL(0x00470df0, s3re::game::CNetSession_RemotePlayer)(this, nullptr);
 }
-__forceinline std::uint32_t NetSession::ScalarDeletingDestructor(std::uint32_t flags) {
+__forceinline s3re::game::net::NetSession* NetSession::ScalarDeletingDestructor(std::uint32_t flags) {
     return S3RE_CALL(0x0046fab0, s3re::game::CNetSession_ScalarDeletingDestructor)(this, nullptr, flags);
 }
 __forceinline void NetSession::SendAliveToPlayers() {

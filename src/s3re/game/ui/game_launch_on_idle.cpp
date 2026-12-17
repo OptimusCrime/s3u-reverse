@@ -350,7 +350,7 @@ void AcknowledgeError(CGameLaunchDialog* self) {
                   shared.requested_state, shared.net_state);
         shared.requested_state = shared.net_state;
         if (shared.net_state < kStateSetup) {
-            self->OnCancel(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->Element())));
+            self->OnCancel(self->Element());
         }
         const std::uint32_t handle = self->shared->net_to_event->waitable.handle.handle;
         String location{};
@@ -799,10 +799,10 @@ void Compare(test::Context& ctx, OnIdleFn ours, int cases) {
 }
 
 // Wrong: the error is never acknowledged (the shared error flag set again).
-std::uint32_t __fastcall WrongOnIdle(std::uintptr_t self, void* edx, std::uint32_t unused) {
-    CGameLaunchDialog_OnIdle(reinterpret_cast<CGameLaunchDialog*>(self), edx, unused);
+std::uint32_t __fastcall WrongOnIdle(CGameLaunchDialog* self, void* edx, std::uint32_t unused) {
+    CGameLaunchDialog_OnIdle(self, edx, unused);
     const std::uint32_t result = 0;
-    reinterpret_cast<CGameLaunchDialog*>(self)->shared->error_flag = 1;
+    self->shared->error_flag = 1;
     return result;
 }
 

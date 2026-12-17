@@ -484,8 +484,8 @@ void Compare(test::Context& ctx, ValidateFn ours, ValidateFn original, int cases
 }
 
 // Wrong: AL inverted.
-std::uint32_t __fastcall WrongValidate(std::uintptr_t self, void* edx) {
-    return CGameSetupDialog_Validate(reinterpret_cast<CGameSetupDialog*>(self), edx) ^ 1u;
+std::uint32_t __fastcall WrongValidate(CGameSetupDialog* self, void* edx) {
+    return CGameSetupDialog_Validate(self, edx) ^ 1u;
 }
 
 }  // namespace

@@ -65,8 +65,8 @@ using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::u
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
-std::uint32_t Push(std::uint32_t queue, std::uint32_t data, std::uint32_t dwords, std::uint32_t flag) {
-    return S3RE_CALL_TOOLED(0x004309c0, Hooked_MessageQueue_Push, Member3)(queue, nullptr, data, dwords, flag);
+std::uint32_t Push(MessageQueue* queue, std::uint32_t data, std::uint32_t dwords, std::uint32_t flag) {
+    return S3RE_CALL_TOOLED(0x004309c0, Hooked_MessageQueue_Push, Member3)(reinterpret_cast<std::uintptr_t>(queue), nullptr, data, dwords, flag);
 }
 
 // The map entry of `key` (find, else insert); null when both fail.
@@ -119,10 +119,10 @@ void __fastcall CNetThread_OnLogicCurrentStep(net::NetThread* self, void*, const
                 }
                 const std::uint32_t* const first = Element(Entry(self, tick + 1), j);
                 const std::uint32_t* const second = Element(Entry(self, tick + 1), j);
-                const std::uint32_t inner = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(*first));
-                const std::uint32_t dwords = reinterpret_cast<const TickMessage*>(static_cast<std::uintptr_t>(inner))->size >> 2;
+                const net::TickMessage* const inner = reinterpret_cast<const game::net::TickMessage*>(*reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(*first)));
+                const std::uint32_t dwords = inner->size >> 2;
                 const std::uint32_t data = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(*second));
-                Push(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->from_net_queue)), data, dwords, 0);
+                Push(self->from_net_queue, data, dwords, 0);
             }
             // 0x46c2e7: delete them and forget the tick.
             watcom::VectorBase* const v = Entry(self, tick + 1);
@@ -144,10 +144,10 @@ void __fastcall CNetThread_OnLogicCurrentStep(net::NetThread* self, void*, const
         ++self->late_ticks;
     }
     if (self->playing != 0 && tick + 1 == self->play_last_step) {
-        Push(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->from_net_queue)), Word(&ack), 1, 0);
+        Push(self->from_net_queue, Word(&ack), 1, 0);
     }
     done.value = self->last_step;
-    Push(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->from_net_queue)), Word(&done), done.size >> 2, 1);
+    Push(self->from_net_queue, Word(&done), done.size >> 2, 1);
 }
 
 #if S3RE_WITH_TESTS

@@ -36,17 +36,17 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall CLMPlayerdata_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t flag, std::uint32_t v1,
+framework::CLMGeneric* __fastcall CLMPlayerdata_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t flag, std::uint32_t v1,
                                                  std::uint32_t v2, std::uint32_t v3, std::uint32_t v4,
                                                  std::uint32_t v5, std::uint32_t clanPack,
                                                  std::uint32_t text);  // game/net/net_help_types.cpp
-void* __fastcall DirectX_CGameLocalPlayer_Construct(s3re::game::framework::CPlayer* self,
+framework::CPlayer* __fastcall DirectX_CGameLocalPlayer_Construct(s3re::game::framework::CPlayer* self,
                                                     void*);  // game/framework/directx_netsession_game.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);         // game/framework/folded_getters.cpp
 void __fastcall DirectX_CLocalPlayer_CreateWithDefaultFlags(
-    void* self, void*, const s3re::game::framework::DirectPlayName* name, const void* data,
+    framework::CLocalPlayer* self, void*, const s3re::game::framework::DirectPlayName* name, const void* data,
     std::uint32_t size);  // game/framework/directx_play_players.cpp
 }  // namespace s3re::game
 

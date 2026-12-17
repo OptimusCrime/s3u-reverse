@@ -128,10 +128,10 @@ ai::AiGroupOrders* __fastcall AI_Army_Reset(ai::AiGroupOrders* self, void*);  //
 s3re::game::ai::AiArmyState* __fastcall AI_ArmyState_Reset(ai::AiArmyState* self, void*);  // ai/ai_site_queries.cpp
 std::uint32_t __fastcall AI_ResetAgentData(s3re::game::ai::AiAgentData* self, void*);  // ai/ai_helpers.cpp
 void __fastcall AI_CastBattleSpells(void* self, void*, std::uint32_t player);  // ai/ai_battle_spells.cpp
-void __fastcall AI_RecruitGeologistsAndThieves(void*, void*);  // ai/ai_army_attack.cpp
+void __fastcall AI_RecruitGeologistsAndThieves(ai::AiGroupOrders*, void*);  // ai/ai_army_attack.cpp
 std::uint32_t __fastcall AI_Census_CountSettlers(ai::AiAgentData* self, void*);  // ai/ai_census_settlers.cpp
 std::uint32_t __fastcall AI_Census_CountBuildings(s3re::game::ai::AiAgentData* self, void*);  // ai/ai_census.cpp
-std::uint32_t __fastcall AI_Census_ComputeTeamStrength(s3re::game::ai::AiAgentData* self, void*);  // ai/ai_census.cpp
+ai::AiAgentData* __fastcall AI_Census_ComputeTeamStrength(s3re::game::ai::AiAgentData* self, void*);  // ai/ai_census.cpp
 std::uint32_t __fastcall AI_FreeInteriorMilitaryBuildingNear_AlwaysNone(void*, void*, std::uint32_t player, std::uint32_t x, std::uint32_t y);  // ai/ai_army_orders.cpp
 std::uint32_t __fastcall AI_NearestFreeInteriorMilitaryBuilding(void*, void*, std::uint32_t player, std::uint32_t x, std::uint32_t y);  // ai/ai_army_orders.cpp
 std::uint32_t __fastcall AI_FirstUnassignedMilitaryBuilding(void*, void*, std::uint32_t player);  // ai/ai_army_orders.cpp
@@ -203,7 +203,7 @@ using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using ThisPlayerFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t player);
 
 ai::AiGroupOrders* Army() { return &g_aiGroupOrders.get(); }
-void* Census() { return &g_aiCensus.get(); }
+ai::AiAgentData* Census() { return &g_aiCensus.get(); }
 void* EnemySearch() { return &g_aiEnemySearch.get(); }
 ai::AiCommandSender* Sender() { return &g_aiCommandSender.get(); }
 

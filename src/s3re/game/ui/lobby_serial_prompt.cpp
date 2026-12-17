@@ -111,7 +111,7 @@ constexpr std::uint32_t kCancelCommand = 1;  // PostCommand(1, 0)
 constexpr std::uint8_t kAllocator = 0;       // uninitialized stack bytes in the original
 const std::uint8_t kAllocatorByte = kAllocator;
 
-const void* Config() { return &g_config.get(); }
+const GameConfig* Config() { return &g_config.get(); }
 
 #pragma pack(push, 1)
 struct SerialPromptOwner {
@@ -173,7 +173,7 @@ std::uintptr_t Element(const SerialPromptOwner* owner) {
 // Asks for the serial until a valid one is entered (stored) or the prompt
 // is cancelled (the stored serial cleared, `serial` set to "").
 void PromptForSerial(SerialPromptOwner* owner, String* serial) {
-    const void* config = Config();
+    const GameConfig* config = Config();
     const void* drawThread = reinterpret_cast<const void*>(owner->drawThread);
     for (;;) {
         String prompt;
@@ -220,7 +220,7 @@ String* __fastcall Lobby_AskSerial(std::uintptr_t self, void*, String* result) {
     Empty(&serial);
     {
         String stored;
-        String* text = reinterpret_cast<const GameConfig*>(Config())->SerialNumber(&stored);
+        String* text = Config()->SerialNumber(&stored);
         serial.AssignSubstr(static_cast<const String*>(text), 0u, msvc6::detail::Npos());
         EraseAndTidy(&stored);
     }
@@ -328,7 +328,7 @@ void PutShortText(String* out, std::size_t chars, test::Rng& rng) {
     out->res = length + rng.Below(4);
 }
 
-String* __fastcall SerialNumberStub(const void* config, void*, String* out) {
+String* __fastcall SerialNumberStub(const GameConfig* config, void*, String* out) {
     scene::Log({static_cast<std::uint32_t>(kSerialNumber), config == Config() ? 1u : 0u,
                 scene::Norm(scene::Address(out))});
     test::Rng& rng = scene::Current().rng;
@@ -342,14 +342,14 @@ String* __fastcall SerialNumberStub(const void* config, void*, String* out) {
     return out;
 }
 
-std::uint32_t __fastcall IsValidStub(const void* config, void*, const String* serial) {
+std::uint32_t __fastcall IsValidStub(const GameConfig* config, void*, const String* serial) {
     scene::Log({static_cast<std::uint32_t>(kIsValidSerial), config == Config() ? 1u : 0u,
                 scene::Norm(scene::Address(serial))});
     LogString(serial);
     return 0x1a2b3c00u | (scene::Current().rng.Chance(1, 3) ? 1u : 0u);
 }
 
-std::uint32_t __fastcall SetSerialStub(const void* config, void*, const String* serial) {
+std::uint32_t __fastcall SetSerialStub(const GameConfig* config, void*, const String* serial) {
     scene::Log({static_cast<std::uint32_t>(kSetSerial), config == Config() ? 1u : 0u,
                 scene::Norm(scene::Address(serial))});
     LogString(serial);
@@ -461,7 +461,7 @@ String* __fastcall WrongAskSerial(std::uintptr_t self, void*, String* result) {
 
 }  // namespace
 
-std::uint32_t __fastcall SetLoginStub(const void* config, void*, std::uint32_t flag, const String* first,
+std::uint32_t __fastcall SetLoginStub(const GameConfig* config, void*, std::uint32_t flag, const String* first,
                                       const String* second, std::uint32_t last) {
     scene::Log({static_cast<std::uint32_t>(kSetLobbyLogin), config == Config() ? 1u : 0u, flag,
                 scene::Norm(scene::Address(first)) != 0 ? 1u : 0u, last});

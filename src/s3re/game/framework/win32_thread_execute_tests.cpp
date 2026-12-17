@@ -254,7 +254,7 @@ std::uint32_t __fastcall SlotOther(void*, void*) {
     return 0;
 }
 
-void __fastcall SlotHandleUnhandled(void* self, void*, std::uint32_t kind, const void* exception) {
+void __fastcall SlotHandleUnhandled(FakeThread* self, void*, std::uint32_t kind, const void* exception) {
     const Plan& plan = *g_script->plan;
     const auto address = reinterpret_cast<std::uintptr_t>(exception);
     Log({kTagHandleUnhandled, self == &g_thread ? 1u : 0u, kind, address == g_caughtStructuredException.address() ? 1u

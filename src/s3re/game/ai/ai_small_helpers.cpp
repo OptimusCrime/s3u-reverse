@@ -436,9 +436,9 @@ void CompareEmptyVirtual(test::Context& ctx, ThisValueFn ours, int cases) {
     }
 }
 
-std::uint32_t __fastcall WrongEmptyVirtual(ai::AiLandEvaluation* self, void* edx, std::uint32_t value) {
+ai::AiLandEvaluation* __fastcall WrongEmptyVirtual(ai::AiLandEvaluation* self, void* edx, std::uint32_t value) {
     AI_BlackBoardEmptyVirtual(self, edx, value);
-    return reinterpret_cast<std::uint32_t>(self);  // Wrong: EAX = this
+    return self;  // Wrong: EAX = this
 }
 
 }  // namespace
@@ -466,7 +466,7 @@ struct DeleteCall {
 DeleteCall g_deleteCall;
 std::uint32_t g_deleteAnswer = 0;
 
-std::uint32_t __fastcall RecordDelete(void* self, void*, std::uint32_t flags) {
+std::uint32_t __fastcall RecordDelete(ai::AiLandEvaluation* self, void*, std::uint32_t flags) {
     g_deleteCall = {self, flags, g_deleteCall.count + 1};
     return g_deleteAnswer;
 }

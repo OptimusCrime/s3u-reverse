@@ -250,8 +250,6 @@ std::uint32_t ShowTextMessage(CGameLaunchDialog* self, Frame& frame, volatile in
     return answer;
 }
 
-using RegisterGetterFn = std::uint32_t(__fastcall*)(const GameSettings* self, void* edx);
-
 void SetPlayerType(CGameLaunchDialog* self, std::uint32_t row, std::uint32_t type) {
     g_gameSettings.get().SetPlayerType(self->PlayerIdForRow(row), type);
 }
@@ -591,10 +589,10 @@ void Compare(test::Context& ctx, CellFn original, CellFn ours, int cases, const 
 }
 
 // Wrong: a computer player's slot never opened (the Byte60 test inverted).
-std::uint32_t __fastcall WrongRemove(std::uintptr_t self, void* edx, std::uint32_t column, std::uint32_t row,
+std::uint32_t __fastcall WrongRemove(CGameLaunchDialog* self, void* edx, std::uint32_t column, std::uint32_t row,
                                      std::uint32_t unused) {
-    const std::uint32_t result = CGameLaunchDialog_OnRemovePlayerCell(reinterpret_cast<CGameLaunchDialog*>(self), edx, column, row, unused);
-    Field(self, 0) ^= 1;
+    const std::uint32_t result = CGameLaunchDialog_OnRemovePlayerCell(self, edx, column, row, unused);
+    Field(reinterpret_cast<std::uintptr_t>(self), 0) ^= 1;
     return result;
 }
 

@@ -179,7 +179,7 @@ void __fastcall CNetThread_PlayEventsFromFile(net::NetThread* self, void*) {
         }
     }
     for (;;) {
-        const std::uint32_t packet = reinterpret_cast<net::CEventFile*>(self->event_file)->ReadEvent();
+        const std::uint32_t packet = self->event_file->ReadEvent();
         if (packet == 0) {
             return;
         }

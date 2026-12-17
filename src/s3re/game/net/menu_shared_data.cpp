@@ -92,7 +92,7 @@ constexpr std::uintptr_t kShortcutBareResize = 0x00463c10;     // WCBareVectorBa
 constexpr std::int32_t kNoRequest = -1;
 constexpr std::uint32_t kStatusTextNetError = 0x90010;  // a text id, not an offset (raw-ok)
 
-std::uintptr_t Address(const void* p) {
+std::uintptr_t Address(framework::CCriticalSection* p) {
     return reinterpret_cast<std::uintptr_t>(p);
 }
 

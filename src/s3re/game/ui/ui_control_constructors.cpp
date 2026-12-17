@@ -172,7 +172,7 @@ LONG Minus(LONG a, LONG b) { return static_cast<LONG>(static_cast<std::uint32_t>
 
 void Destroy(std::uintptr_t destructor, std::uintptr_t object) { CallAt<Thiscall0>(destructor)(object, nullptr); }
 
-void SetFlag1F(std::uintptr_t element) { reinterpret_cast<ui::CScreenElement*>(element)->Virtual().SetFlag1F(1); }
+void SetFlag1F(ui::CScreenElement* element) { element->Virtual().SetFlag1F(1); }
 
 // CProgressBar's.
 constexpr std::int32_t kProgressBarColour = 0xf8;

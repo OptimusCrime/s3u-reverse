@@ -212,7 +212,7 @@ void WriteFlags(const Flags& f) {
     g_optionNoPatch = f.nopatch;
 }
 
-std::uint32_t __fastcall SetStub(const void* config, void*, std::uint32_t value) {
+std::uint32_t __fastcall SetStub(GameConfig* config, void*, std::uint32_t value) {
     scene::Log({static_cast<std::uint32_t>(kSetDword2C), config == &g_config.get() ? 1u : 0u, value});
     return 0x2c00u ^ value;
 }

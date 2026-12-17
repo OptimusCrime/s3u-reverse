@@ -95,8 +95,8 @@ std::uint32_t Word(const void* p) {
 std::uint32_t Call0(std::uintptr_t fn, std::uint32_t self) {
     return reinterpret_cast<Member0>(fn)(self, nullptr);
 }
-std::uint32_t Call1(std::uintptr_t fn, std::uint32_t self, std::uint32_t a) {
-    return reinterpret_cast<Member1>(fn)(self, nullptr, a);
+std::uint32_t Call1(std::uintptr_t fn, MenuSharedData* self, std::uint32_t a) {
+    return reinterpret_cast<Member1>(fn)(reinterpret_cast<std::uintptr_t>(self), nullptr, a);
 }
 
 // The inlined clear of a vector: the block freed, data, capacity and length
@@ -324,8 +324,8 @@ std::uint32_t __fastcall WrongSelect(menus::CNetThread* self, void* edx, framewo
 // Wrong: the shortcut is destroyed before the operation ends.
 std::uint32_t __fastcall WrongOpen(menus::CNetThread* self, void*, framework::CConnectionShortcut shortcut) {
     const menus::CNetThread* const thread = self;
-    Call1(kBeginNetOperation, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->shared)), 0);
-    Call1(kConnect, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->session)), Word(&shortcut));
+    Call1(kBeginNetOperation, thread->shared, 0);
+    Call1(kConnect, reinterpret_cast<MenuSharedData*>(thread->session), Word(&shortcut));
     framework::CLock lock{};
     lock.Lock(
         reinterpret_cast<framework::CCriticalSection*>(static_cast<std::uintptr_t>(Call0(kGetLock, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->shared))))));
@@ -337,7 +337,7 @@ std::uint32_t __fastcall WrongOpen(menus::CNetThread* self, void*, framework::CC
     shared->status_text = kStatusConnectionOpen;
     lock.Unlock();
     const std::uint32_t result = Call0(kShortcutDestroy, Word(&shortcut));
-    Call1(kEndNetOperation, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->shared)), 0);
+    Call1(kEndNetOperation, thread->shared, 0);
     return result;
 }
 

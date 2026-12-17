@@ -114,8 +114,8 @@ constexpr std::uintptr_t kAppendDword = 0x006038e0;
 constexpr std::uintptr_t kZeroSixDwords = 0x005ec1e0;  // CGamePlayerStatus's constructor
 constexpr std::uint32_t kGamePlayerStatusBytes = 0x18;
 
-SocketAddress* Address(void* self) {
-    return static_cast<SocketAddress*>(self);
+SocketAddress* Address(lobby::SocketAddress* self) {
+    return self;
 }
 
 // The parts all three constructors share: the CAddress vtable, the loader,
@@ -153,7 +153,7 @@ void* __fastcall Lobby_CSocketAddress_Construct(s3re::game::lobby::SocketAddress
 
 // Purpose: Makes a lobby socket address from a WinSock sockaddr (e.g. the
 // sender of a received packet).
-void* __fastcall Lobby_CSocketAddress_ConstructFromSockAddr(s3re::game::lobby::SocketAddress* self, void*, const void* sockaddr) {
+lobby::SocketAddress* __fastcall Lobby_CSocketAddress_ConstructFromSockAddr(s3re::game::lobby::SocketAddress* self, void*, const void* sockaddr) {
     SocketAddress* a = Address(self);
     a->vtable = vtables::kCAddress;
     Lobby_CWinsockLoader_Construct(&a->family, nullptr);
@@ -244,8 +244,8 @@ void* __fastcall Lobby_CGroupEntry_Copy(void* self, void*, const void* other) {
 
 namespace {
 
-std::uint32_t ReadDwordAt(void* self, std::uint32_t* cursor) {
-    return (reinterpret_cast<framework::CLMGeneric*>(self))->ReadDword(reinterpret_cast<std::int32_t*>(cursor));
+std::uint32_t ReadDwordAt(framework::CLMGeneric* self, std::uint32_t* cursor) {
+    return (self)->ReadDword(reinterpret_cast<std::int32_t*>(cursor));
 }
 
 constexpr std::uint32_t kFirstField = 4;   // after the message header
@@ -320,7 +320,6 @@ std::uint32_t __fastcall Lobby_CGamePlayerStatus_Less(const void* self, void*, c
     return a[1] < b[1] ? 1u : 0u;
 }
 
-using SetPortFn = std::uint32_t(__fastcall*)(void*, void*, std::uint32_t);
 using ThisFn = void*(__fastcall*)(void*, void*);
 using ReadFn = std::uint32_t(__fastcall*)(framework::CLMGeneric*, void*);
 using BlockFn = std::uint32_t(__fastcall*)(s3re::game::framework::CLMGeneric*, void*, const void*, std::uint32_t);

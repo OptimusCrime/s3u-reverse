@@ -526,10 +526,10 @@ void BuildEmptyGroups(VectorBase* result) {
 // session), probably for the lobby dialogs.
 s3re::game::lobby::GroupVector* __fastcall LobbyClient_CLobbyClient_GetGroups(lobby::LobbyClient* self, void* /*edx*/, lobby::GroupVector* result) {
     VectorBase* const out = result;
-    const std::uint32_t session = self->session;
+    lobby::LobbySession* const session = reinterpret_cast<game::lobby::LobbySession*>(self->session);
     if (session != 0) {
         const auto* const groups = AsPointer<const VectorBase>(
-            (reinterpret_cast<lobby::LobbySession *>(session))->GetMember11c());
+            (session)->GetMember11c());
         S3RE_CALL(kGroupsBare, watcom::BareVectorConstructor_4586f0)(out,
                                                                      nullptr, 0);
         out->length = 0;
@@ -1367,8 +1367,8 @@ void Compare(test::Context& ctx, const Op* ops, int cases, int onlyOp = -1) {
 #define S3RE_OP(fn) {#fn, reinterpret_cast<void*>(Original_##fn), reinterpret_cast<void*>(&fn)}
 
 // Wrong: the elements moved up to the last one (one assignment too many).
-std::uint32_t __fastcall WrongRemove(void* self, void* /*edx*/, std::uint32_t player) {
-    auto* const players = &static_cast<Group*>(self)->players;
+std::uint32_t __fastcall WrongRemove(lobby::Group* self, void* /*edx*/, std::uint32_t player) {
+    auto* const players = &self->players;
     std::int32_t index = 0;
     if (players->length == 0) {
         return 0;
@@ -1429,9 +1429,9 @@ std::uint32_t __fastcall WrongGroupConstruct(lobby::Group* self, void* edx) {
 
 // The reset with a wrong address byte (+0x38, near the ignored sin_zero
 // +0x3c..+0x43).
-std::uint32_t __fastcall WrongGroupClear(void* self, void* edx) {
-    const std::uint32_t eax = LobbyClient_CGroup_Clear(reinterpret_cast<lobby::Group*>(self), edx);
-    static_cast<std::uint8_t*>(self)[0x38] ^= 1;
+std::uint32_t __fastcall WrongGroupClear(lobby::Group* self, void* edx) {
+    const std::uint32_t eax = LobbyClient_CGroup_Clear(self, edx);
+    reinterpret_cast<std::uint8_t*>(self)[0x38] ^= 1;
     return eax;
 }
 

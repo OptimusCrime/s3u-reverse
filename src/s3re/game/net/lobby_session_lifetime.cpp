@@ -125,8 +125,8 @@ int CatchCHResult(const EXCEPTION_POINTERS* info, void** caught) {
 }
 
 // The quit message and the wait for the thread's end.
-void QuitAndWait(void* thread) {
-    reinterpret_cast<framework::CMessagedThread*>(thread)->Post(kWmQuit, 0, 0);
+void QuitAndWait(framework::CMessagedThread* thread) {
+    thread->Post(kWmQuit, 0, 0);
     std::uint8_t* const base = ThreadBase(thread);
     reinterpret_cast<Session2Fn>(VirtualSlot(base, 0))(base, nullptr, kStopWaitMilliseconds, 1);
 }
@@ -265,7 +265,7 @@ void __fastcall LobbyClient_CLobbySession_StopHelperThread(lobby::LobbySession* 
     if (session->helperThread != nullptr) {
         void* error = nullptr;
         __try {
-            QuitAndWait(session->helperThread);
+            QuitAndWait(reinterpret_cast<game::framework::CMessagedThread*>(session->helperThread));
         } __except (CatchCHResult(GetExceptionInformation(), &error)) {
             if (error != nullptr) {
                 msvc6::DeleteCaughtException(error);
@@ -387,9 +387,9 @@ struct Run {
     std::vector<std::uint8_t> world;
 };
 
-bool RunGuarded(void* fn, void* self, std::uint32_t* eax) {
+bool RunGuarded(void* fn, lobby::LobbySession* self, std::uint32_t* eax) {
     __try {
-        *eax = reinterpret_cast<Session0Fn>(fn)(reinterpret_cast<s3re::game::lobby::LobbySession*>(self), nullptr);
+        *eax = reinterpret_cast<Session0Fn>(fn)(self, nullptr);
         return false;
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         return true;
@@ -449,7 +449,7 @@ Run RunOne(void* fn, bool destroy, const std::vector<std::uint8_t>& start, bool 
         if (stopStubbed) {
             stubs.Install<0, kStopHelperThread>(plain);
         }
-        run.threw = RunGuarded(fn, object, &run.eax);
+        run.threw = RunGuarded(fn, reinterpret_cast<game::lobby::LobbySession*>(object), &run.eax);
         run.calls = stubs.Take();
     }
     for (auto& call : run.calls) {

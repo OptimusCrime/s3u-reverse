@@ -222,15 +222,15 @@ struct StepRecorder {
     std::vector<Call>* calls = nullptr;
     const ComputerPlayer* self = nullptr;
     std::uint32_t pendingResult = 0;
-    std::uint32_t NodeIndex(std::uint32_t node) const {
+    std::uint32_t NodeIndex(const ai::AiListNode* node) const {
         const AiList& list = LandOf(self)->lists[self->player];
         std::uint32_t index = 0;
         for (auto* n = NextNode(list.head); n != list.head; n = NextNode(n), ++index) {
-            if (reinterpret_cast<std::uint32_t>(n) == node) {
+            if (n == node) {
                 return index;
             }
         }
-        return node == reinterpret_cast<std::uint32_t>(list.head) ? 0xfffe : 0xffff;
+        return node == list.head ? 0xfffe : 0xffff;
     }
     void Add(std::uintptr_t callee, std::uint32_t a, std::uint32_t b = 0) { calls->push_back(Call{callee, a, b}); }
 };
@@ -257,7 +257,7 @@ std::uint32_t __fastcall RecordDiscount(std::uint32_t ecx) {
     return 0;
 }
 
-std::uint32_t __fastcall RecordBasicEconomy(const std::uint16_t* player, void*, std::uint32_t data) {
+std::uint32_t __fastcall RecordBasicEconomy(const std::uint16_t* player, void*, const ai::AiListNode* data) {
     g_recorder.Add(kCheckBasicEconomy, *player, g_recorder.NodeIndex(data));
     return 0;
 }
@@ -377,8 +377,8 @@ void CompareStep(test::Context& ctx, StepFn ours, int cases) {
             fns[side](object, nullptr);
             out.globals = {g_aiPlayer.get() == object ? 1u : 0u, g_aiPlayerNumber,
                            static_cast<std::uint32_t>(g_aiPlayerSetup.get() - &g_aiPlayerSetups[0]),
-                           g_recorder.NodeIndex(reinterpret_cast<std::uint32_t>(g_aiPlayerData.get()))};
-            const std::uint32_t dataIndex = g_recorder.NodeIndex(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(object->data)));
+                           g_recorder.NodeIndex(reinterpret_cast<const ai::AiListNode*>(g_aiPlayerData.get()))};
+            const std::uint32_t dataIndex = g_recorder.NodeIndex(reinterpret_cast<const ai::AiListNode*>(object->data));
             object->data = reinterpret_cast<ai::AiPlayerData*>(static_cast<std::uintptr_t>(dataIndex));
             object->land_evaluation = reinterpret_cast<ai::AiLandEvaluation*>(
                 static_cast<std::uintptr_t>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(object->land_evaluation)) == reinterpret_cast<std::uint32_t>(&land) ? 1 : 0));

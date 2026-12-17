@@ -223,7 +223,7 @@ struct Event {  // a menu event / message (5 dwords; the code in the low byte)
 
 std::uintptr_t Self(CDrawThread* self) { return reinterpret_cast<std::uintptr_t>(self); }
 
-std::uintptr_t ScreenPart(CDrawThread* self) { return Self(self) + offsetof(CDrawThread, screen); }
+ui::CScreen* ScreenPart(CDrawThread* self) { return reinterpret_cast<game::ui::CScreen*>(Self(self) + offsetof(CDrawThread, screen)); }
 
 ui::CScreenElement* ScreenElement(CDrawThread* self) { return self->screen.Element(); }
 
@@ -258,7 +258,7 @@ std::uint32_t Index(watcom::VectorBase& vector, std::uint32_t index) {
     return reinterpret_cast<watcom::PtrVector*>(&vector)->Index(index);
 }
 
-std::uint32_t NewMapFile() {
+fileformats::CMapFile* NewMapFile() {
     void* const block = msvc6::GameOperatorNew(kMapFileBytes);
     if (block == nullptr) {
         return 0;
@@ -271,22 +271,22 @@ std::uint32_t NewMapFile() {
             msvc6::GameOperatorDelete(block);
         }
     }
-    return file;
+    return reinterpret_cast<game::fileformats::CMapFile*>(file);
 }
 
 // 0x4938ee..0x493bfb with the vectors built.
 void StartStartupMapWith(CDrawThread* self, watcom::VectorBase& players, watcom::VectorBase& computers) {
-    const std::uint32_t mapFile = NewMapFile();
+    fileformats::CMapFile* const mapFile = NewMapFile();
     if (mapFile == 0) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpMap.c_str(), texts::kNetdialogsFile.c_str(),
                                                              kLineMapFile);
     }
     String name{};
-    CallThis(S3RE_CALL(kMapFileOpen, CMapFile_Open), mapFile,
+    CallThis(S3RE_CALL(kMapFileOpen, CMapFile_Open), reinterpret_cast<std::uintptr_t>(mapFile),
              CallThis(S3RE_CALL(kStartMap, GameConfig_StartMap), g_config.address(), &name), 1);
     EraseAndFree(&name);
     std::uint8_t hasComputer = 0;
-    reinterpret_cast<fileformats::CMapFile*>(mapFile)->ReadPartySetup(0, &players, &computers, &hasComputer);
+    mapFile->ReadPartySetup(0, &players, &computers, &hasComputer);
 
     // Every player is a computer but the human in party 0.
     const std::uint32_t* first = &Element(players, Index(players, 0));
@@ -301,15 +301,15 @@ void StartStartupMapWith(CDrawThread* self, watcom::VectorBase& players, watcom:
     const std::uint32_t mapName = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_config.get().StartMap(&name)));
     const std::uint32_t amazons = g_config.get().HasAmazons();
     g_inStartupMapNewGame = true;  // tooling only (IsStartupMapNewGameCall)
-    CallThis(kNewGame, g_gameSettings.address(), 0, 0, 0, &players, &computers, mapFile, mapName, 0, 0, 0, amazons,
+    CallThis(kNewGame, g_gameSettings.address(), 0, 0, 0, &players, &computers, reinterpret_cast<std::uintptr_t>(mapFile), mapName, 0, 0, 0, amazons,
              0, kGoodsObjectiveMinutes);
     g_inStartupMapNewGame = false;
     EraseAndFree(&name);  // (the _Tidy inlined)
     // (0x493a9d: the containers' empty error hook 0x59f200 on g_gameSettings.)
 
-    if (reinterpret_cast<fileformats::CMapFile*>(mapFile)->GetChunk(kSpecialChunk, 0) != 0) {
+    if (mapFile->GetChunk(kSpecialChunk, 0) != 0) {
         self->unk144 = kSpecialMission;
-        reinterpret_cast<fileformats::CMapFile*>(mapFile)->ReleaseChunk(kSpecialChunk, 0);
+        mapFile->ReleaseChunk(kSpecialChunk, 0);
         self->menuState = kStateStartGame;
         ExitMenus(self, kExitStart);
         g_cdTriedFirst = -1;
@@ -415,7 +415,7 @@ std::int32_t QueuedEvents(CDrawThread* self) {
 }
 
 bool ScreenHasMessages(CDrawThread* self) {
-    return static_cast<std::uint8_t>(reinterpret_cast<const ui::CScreen*>(ScreenPart(self))->HasQueuedMessages()) != 0;
+    return static_cast<std::uint8_t>(ScreenPart(self)->HasQueuedMessages()) != 0;
 }
 
 void SendToScreen(CDrawThread* self, const Event& event) {
@@ -429,7 +429,7 @@ void DispatchEvents(CDrawThread* self, Event& event) {
             return;
         }
         while (ScreenHasMessages(self)) {
-            reinterpret_cast<ui::CScreen*>(ScreenPart(self))->ProcessQueuedMessage();
+            ScreenPart(self)->ProcessQueuedMessage();
         }
         if (QueuedEvents(self) == 0) {
             continue;

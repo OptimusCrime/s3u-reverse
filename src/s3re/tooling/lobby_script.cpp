@@ -473,12 +473,12 @@ void Dump(std::uintptr_t dialog, const char* when) {
     S3RE_LOG("lobby-dump: #%d %s", ++g_script.dumps, when);
     DumpDialog(dialog);
     const std::uintptr_t client = At(At(dialog + kSharedData) + kSharedClient);
-    const std::uint32_t sessionAddress = client != 0 ? At(client + kClientSession) : 0;
+    game::lobby::LobbySession* const sessionAddress = reinterpret_cast<game::lobby::LobbySession*>(client != 0 ? At(client + kClientSession) : 0);
     if (sessionAddress == 0) {
         S3RE_LOG("lobby-dump: no session");
         return;
     }
-    auto* session = reinterpret_cast<game::lobby::LobbySession*>(static_cast<std::uintptr_t>(sessionAddress));
+    auto* session = sessionAddress;
     reinterpret_cast<Thiscall0>(kSectionEnter)(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->lock)), nullptr);
     __try {
         DumpSession(session);

@@ -241,8 +241,8 @@ void Compare(test::Context& ctx, CanStartGameFn ours, CanStartGameFn original, i
 }
 
 // Wrong: AL inverted.
-std::uint32_t __fastcall WrongCanStartGame(std::uintptr_t self, void* edx) {
-    return CGameLaunchDialog_CanStartGame(reinterpret_cast<CGameLaunchDialog*>(self), edx) ^ 1u;
+std::uint32_t __fastcall WrongCanStartGame(CGameLaunchDialog* self, void* edx) {
+    return CGameLaunchDialog_CanStartGame(self, edx) ^ 1u;
 }
 
 }  // namespace

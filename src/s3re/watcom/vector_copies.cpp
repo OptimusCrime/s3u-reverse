@@ -49,7 +49,7 @@ struct CConnectionShortcut;
 
 namespace s3re::game {
 // Our replacement called here (S3RE_CALL, game/call.h; framework/directx_netsession.cpp).
-void* __fastcall DirectX_CConnectionShortcut_CopyConstruct(s3re::game::framework::CConnectionShortcut* self, void* edx,
+framework::CConnectionShortcut* __fastcall DirectX_CConnectionShortcut_CopyConstruct(s3re::game::framework::CConnectionShortcut* self, void* edx,
                                                            const framework::CConnectionShortcut* other);
 }  // namespace s3re::game
 

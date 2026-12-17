@@ -77,10 +77,6 @@ constexpr std::uint32_t kStringBytes = 16;  // an MSVC 6 std::string
 namespace off {  // CDropdown, from its group part
 }  // namespace off
 
-std::uintptr_t VirtualBase(std::uintptr_t self, std::int32_t vbptr) {
-    return self + vbptr + (*reinterpret_cast<const std::int32_t* const*>(self + vbptr))[1];
-}
-
 template <typename Fn>
 Fn Slot(std::uintptr_t object, std::uint32_t slot) {
     const auto* vtable = *reinterpret_cast<const std::uint32_t* const*>(object);
@@ -130,10 +126,10 @@ using OnListSelectFn = std::uint32_t(__fastcall*)(CDropdown* self, void* edx, st
 // Purpose: Sets an edit field's text from an 8-bit string (names, chat lines).
 std::uint32_t __fastcall CEditControl_SetText(ui::CEditControl* self, void*, const s3re::msvc6::String* text) {
     WideLocal wide;  // filled by NarrowToWideString
-    const std::uint32_t widened = reinterpret_cast<std::uint32_t>(S3RE_CALL(kNarrowToWide, NarrowToWideString)(
-        reinterpret_cast<msvc6::WString*>(&wide), text));
+    const msvc6::WString* const widened = S3RE_CALL(kNarrowToWide, NarrowToWideString)(
+        reinterpret_cast<msvc6::WString*>(&wide), text);
     std::uint32_t result =
-        self->SetTextW(reinterpret_cast<const msvc6::WString*>(widened));
+        self->SetTextW(widened);
     // ~wstring, inlined.
     if (wide.buffer != nullptr) {
         const std::uint8_t count = wide.buffer[-1];
@@ -283,11 +279,11 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
 
 std::uint32_t __fastcall WrongSetText(ui::CEditControl* self, void* edx, std::uint32_t text) {
     WideLocal wide;
-    const std::uint32_t widened = reinterpret_cast<std::uint32_t>(S3RE_CALL(kNarrowToWide, NarrowToWideString)(
-        reinterpret_cast<msvc6::WString*>(&wide), reinterpret_cast<const msvc6::String*>(text)));
+    const msvc6::WString* const widened = S3RE_CALL(kNarrowToWide, NarrowToWideString)(
+        reinterpret_cast<msvc6::WString*>(&wide), reinterpret_cast<const msvc6::String*>(text));
     (void)edx;
     return S3RE_CALL(kEditSetTextW, CEditControl_SetTextW)(self, nullptr,
-                                                           reinterpret_cast<const msvc6::WString*>(widened));  // the local leaks
+                                                           widened);  // the local leaks
 }
 std::uint32_t __fastcall WrongSelect(CDropdown* self, void* edx, std::uint32_t list, std::uint32_t index) {
     self->open = 1;

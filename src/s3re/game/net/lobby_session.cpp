@@ -59,7 +59,7 @@ using lobby::StatusMessage;
 
 using Session1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 
-void __fastcall LobbyClient_CLobbySession_ReportConnectionError(lobby::LobbySession* self, void* edx, std::uint32_t error);
+void __fastcall LobbyClient_CLobbySession_ReportConnectionError(lobby::LobbySession* self, void* edx, framework::CException* error);
 s3re::game::lobby::Player* __fastcall LobbyClient_CLobbySession_GetOwnPlayer(lobby::LobbySession* self, void* edx, s3re::game::lobby::Player* result);
 std::uint32_t __fastcall LobbyClient_CLobbySession_TakeStatusMessage(lobby::LobbySession* self, void* edx, s3re::game::lobby::StatusMessage* message);
 
@@ -97,10 +97,10 @@ S3RE_HOOK(0x005c4fe0, LobbyClient_CLobbySession_ReportConnectionError,decltype(&
 // Purpose: marks the session's connection as lost and queues a status
 // message with the error's code for the lobby screens.
 void __fastcall LobbyClient_CLobbySession_ReportConnectionError(lobby::LobbySession* self, void* /*edx*/,
-                                                                        std::uint32_t error) {
+                                                                        framework::CException* error) {
     LobbySession* const session = self;
     session->connectionLost = 1;
-    const std::uint32_t code = reinterpret_cast<framework::CException*>(error)->GetCode();
+    const std::uint32_t code = error->GetCode();
     StatusMessage message;
     S3RE_CALL(kStatusMessageConstruct, LobbyClient_CStatusMessage_Construct)(
         &message, nullptr, kStatusConnectionError, kStatusDetailError, code);
@@ -121,9 +121,9 @@ S3RE_HOOK(0x005c6110, LobbyClient_CLobbySession_GetOwnPlayer, decltype(&LobbyCli
 // Purpose: a copy of the own player's record (an empty one before the
 // login has made it).
 s3re::game::lobby::Player* __fastcall LobbyClient_CLobbySession_GetOwnPlayer(lobby::LobbySession* self, void* /*edx*/, s3re::game::lobby::Player* result) {
-    const std::uint32_t own = self->ownPlayer;
+    const lobby::Player* const own = reinterpret_cast<const lobby::Player*>(self->ownPlayer);
     if (own != 0) {
-        result->Copy(reinterpret_cast<const s3re::game::lobby::Player*>(own));
+        result->Copy(own);
     } else {
         result->Construct();
     }

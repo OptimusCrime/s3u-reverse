@@ -86,14 +86,14 @@ static_assert(kPixelFormatDwords == 8);
 
 // The virtual base reached through a vbtable pointer field (the vbtable's
 // second entry is the base's offset from the field).
-void* VirtualBase(const std::int32_t* const& vbptr) {
+ui::CScreenElement* VirtualBase(const std::int32_t* const& vbptr) {
     auto* at = reinterpret_cast<std::uint8_t*>(const_cast<const std::int32_t**>(&vbptr));
-    return at + vbptr[1];
+    return reinterpret_cast<ui::CScreenElement*>(at + vbptr[1]);
 }
 
 // The parent's CScreenElement part (the parent is a CScreenGroup
 // (sub)object).
-void* ParentBase(void* parent) {
+ui::CScreenElement* ParentBase(void* parent) {
     return VirtualBase(static_cast<CScreenGroup*>(parent)->vbptr);
 }
 
@@ -129,11 +129,11 @@ using Draw3PtrFn = std::uint32_t(__fastcall*)(ui::CScreenGroup* self, void* edx,
 void* __fastcall CScreenElement_Construct(s3re::game::ui::CScreenElement* self, void* edx);
 void* __fastcall CScreenElement_ConstructRect(s3re::game::ui::CScreenElement* self, void* edx, const RECT* rect);
 void __fastcall CScreenElement_Destroy(s3re::game::ui::CScreenElement* self, void* edx);
-void* __fastcall CScreenElement_DeletingDestroy(s3re::game::ui::CScreenElement* self, void* edx, std::uint32_t flags);
+ui::CScreenElement* __fastcall CScreenElement_DeletingDestroy(s3re::game::ui::CScreenElement* self, void* edx, std::uint32_t flags);
 RECT* __fastcall CScreenElement_Rect(ui::CScreenElement* self, void* edx);
 std::uint32_t __fastcall CScreenElement_SetRect(ui::CScreenElement* self, void* edx, const RECT* rect);
 std::uint32_t __fastcall CScreenElement_MoveBy(ui::CScreenElement* self, void* edx, std::int32_t dx, std::int32_t dy);
-std::uint32_t __fastcall CScreenElement_SetParent(ui::CScreenElement* self, void* edx, std::uint32_t parent);
+ui::CScreenGroup* __fastcall CScreenElement_SetParent(ui::CScreenElement* self, void* edx, ui::CScreenGroup* parent);
 std::uint32_t __fastcall CScreenElement_ContainsPoint(ui::CScreenElement* self, void* edx, std::uint32_t x, std::uint32_t y);
 std::uint32_t __fastcall CScreenElement_NeedsRedraw(ui::CScreenElement* self, void* edx);
 std::uint32_t __fastcall CScreenElement_IsOffScreen(ui::CScreenElement* self, void* edx);
@@ -200,7 +200,7 @@ std::uint32_t __fastcall DirectX_CSurface_DDBlt(framework::CSurface* self, void*
 
 namespace {
 
-void InitScreenElement(void* self) {
+void InitScreenElement(ui::CScreenElement* self) {
     CScreenElement* element = AsElement(self);
     element->background = kDefaultBackground;
     element->parent = 0;
@@ -240,11 +240,11 @@ S3RE_HOOK(0x004156b0, CScreenElement_Destroy, decltype(&CScreenElement_Destroy),
 // Purpose: Destructor of a UI element: removes it from its parent.
 void __fastcall CScreenElement_Destroy(ui::CScreenElement* self, void* /*edx*/) {
     AsElement(self)->vtable = vtables::kCScreenElement;
-    void* parent = reinterpret_cast<void*>(AsElement(self)->parent);
-    if (parent == nullptr) {
+    ui::CScreenGroup* parent = AsElement(self)->parent;
+    if (parent == reinterpret_cast<ui::CScreenGroup*>(nullptr)) {
         return;
     }
-    reinterpret_cast<ui::CScreenGroup*>(parent)->GroupVirtual().RemoveChild(self);
+    parent->GroupVirtual().RemoveChild(self);
 }
 
 using DeletingDtorFn = decltype(&CScreenElement_DeletingDestroy);
@@ -253,7 +253,7 @@ S3RE_HOOK(0x00415640, CScreenElement_DeletingDestroy, DeletingDtorFn, Original_C
 
 // Purpose: The "delete this element" entry of the vtable: destroys it and
 // frees it if asked to.
-void* __fastcall CScreenElement_DeletingDestroy(s3re::game::ui::CScreenElement* self, void* /*edx*/, std::uint32_t flags) {
+ui::CScreenElement* __fastcall CScreenElement_DeletingDestroy(s3re::game::ui::CScreenElement* self, void* /*edx*/, std::uint32_t flags) {
     CScreenElement_Destroy(self, nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
@@ -338,7 +338,7 @@ S3RE_HOOK(0x004157d0, CScreenElement_SetParent, decltype(&CScreenElement_SetPare
 
 // Purpose: Puts the element into a container (or takes it out with null)
 // and tells it.
-std::uint32_t __fastcall CScreenElement_SetParent(ui::CScreenElement* self, void* /*edx*/, std::uint32_t parent) {
+ui::CScreenGroup* __fastcall CScreenElement_SetParent(ui::CScreenElement* self, void* /*edx*/, ui::CScreenGroup* parent) {
     if (AsElement(self)->parent == parent) {
         return parent;
     }
@@ -369,8 +369,8 @@ S3RE_HOOK(0x00415ba0, CScreenElement_SetFocus, decltype(&CScreenElement_SetFocus
 // element itself.
 std::uint32_t __fastcall CScreenElement_SetFocus(ui::CScreenElement* self, void* /*edx*/, std::uint32_t /*unused*/) {
     AsElement(self)->has_focus = 1;
-    if (void* parent = reinterpret_cast<void*>(AsElement(self)->parent); parent != nullptr) {
-        reinterpret_cast<ui::CScreenElement*>(ParentBase(parent))->Virtual().SetFocus(ui::AsElement(self));
+    if (void* parent = AsElement(self)->parent; parent != nullptr) {
+        ParentBase(parent)->Virtual().SetFocus(ui::AsElement(self));
     }
     return ui::AsElement(self)->Virtual().OnFocusChanged(1u);
 }
@@ -396,11 +396,11 @@ S3RE_HOOK(0x00415bf0, CScreenElement_Invalidate, decltype(&CScreenElement_Invali
 // parent.
 std::uint32_t __fastcall CScreenElement_Invalidate(ui::CScreenElement* self, void* /*edx*/) {
     AsElement(self)->needs_redraw = 1;
-    void* parent = reinterpret_cast<void*>(AsElement(self)->parent);
+    void* parent = AsElement(self)->parent;
     if (parent == nullptr) {
         return 0;
     }
-    return reinterpret_cast<ui::CScreenElement*>(ParentBase(parent))->Virtual().Invalidate();
+    return ParentBase(parent)->Virtual().Invalidate();
 }
 
 S3RE_HOOK(0x00415ca0, CScreenElement_OnParentChanged, decltype(&CScreenElement_OnParentChanged), Original_CScreenElement_OnParentChanged, CScreenElement_OnParentChanged);
@@ -426,11 +426,11 @@ S3RE_HOOK(0x004160d0, CScreenElement_GetScreen, decltype(&CScreenElement_GetScre
 // Purpose: The screen (CScreen) the element is on: asks the parent (slot
 // 0x78), 0 without a parent. Was ParentQuery78.
 std::uint32_t __fastcall CScreenElement_GetScreen(ui::CScreenElement* self, void* /*edx*/) {
-    void* parent = reinterpret_cast<void*>(AsElement(self)->parent);
+    void* parent = AsElement(self)->parent;
     if (parent == nullptr) {
         return 0;
     }
-    return reinterpret_cast<ui::CScreenElement*>(ParentBase(parent))->Virtual().GetScreen();
+    return ParentBase(parent)->Virtual().GetScreen();
 }
 
 S3RE_HOOK(0x00416c60, CScreenElement_SetFlag1F, decltype(&CScreenElement_SetFlag1F), Original_CScreenElement_SetFlag1F,
@@ -937,11 +937,11 @@ S3RE_HOOK(0x004187b0, CControl_DeleteTooltip, VoidNoArgFn, Original_CControl_Del
 // Purpose: Closes a control's tooltip, if one is open. ECX is the control
 // itself here.
 void __fastcall CControl_DeleteTooltip(CControl* part, void* /*edx*/) {
-    void* tooltip = part->tooltip;
-    if (tooltip == nullptr) {
+    ui::CScreenElement* tooltip = part->tooltip;
+    if (tooltip == reinterpret_cast<ui::CScreenElement*>(nullptr)) {
         return;
     }
-    reinterpret_cast<ui::CScreenElement*>(tooltip)->Virtual().DeletingDestructor(1);  // scalar deleting destructor
+    tooltip->Virtual().DeletingDestructor(1);  // scalar deleting destructor
     part->tooltip = 0;
 }
 
@@ -1461,14 +1461,14 @@ std::uint32_t HandleMessageResult(MessageFn fn, void* self, void* group, Inputs&
 
 // Runs operation `op`; returns EAX (masked where only AL is defined).
 std::uint32_t RunOperation(const Functions& f, int op, std::uint8_t* buffer, Inputs& in) {
-    void* element = buffer + kElement;
+    ui::CScreenElement* element = reinterpret_cast<ui::CScreenElement*>(buffer + kElement);
     void* group = buffer + kGroup;
     const auto ptr = [](const void* p) { return reinterpret_cast<std::uint32_t>(p); };
     switch (op) {
-        case 0: return ptr(f.construct(static_cast<s3re::game::ui::CScreenElement*>(element), nullptr));
-        case 1: return ptr(f.constructRect(reinterpret_cast<ui::CScreenElement*>(element), nullptr, &in.rects[0]));
-        case 2: return f.destroy(reinterpret_cast<s3re::game::ui::CScreenElement*>(element), nullptr);
-        case 3: return ptr(f.deletingDestroy(static_cast<s3re::game::ui::CScreenElement*>(element), nullptr, in.a & ~1u));
+        case 0: return ptr(f.construct(element, nullptr));
+        case 1: return ptr(f.constructRect(element, nullptr, &in.rects[0]));
+        case 2: return f.destroy(element, nullptr);
+        case 3: return ptr(f.deletingDestroy(element, nullptr, in.a & ~1u));
         case 4: return ptr(f.rect(test::AnyPointer(element), nullptr));
         case 5:
             return f.setRect(test::AnyPointer(element), nullptr,
@@ -1552,7 +1552,7 @@ void SetUpBuffer(test::Context& ctx, std::uint8_t* buffer) {
     parent->vbptr = kParentVbtable;
     AsElement(buffer + kParent + 0x24)->vtable = vtableWord;
     AsElement(buffer + kChild)->vtable = vtableWord;
-    element->parent = ctx.rng().Chance(1, 3) ? 0 : reinterpret_cast<std::uint32_t>(buffer + kParent);
+    element->parent = reinterpret_cast<ui::CScreenGroup*>(ctx.rng().Chance(1, 3) ? 0 : reinterpret_cast<std::uint32_t>(buffer + kParent));
     element->has_focus = static_cast<std::uint8_t>(ctx.rng().Below(2));
     element->mouse_inside = static_cast<std::uint8_t>(ctx.rng().Below(3));
     CScreenGroup* group = ui::ObjectFromElement<CScreenGroup>(reinterpret_cast<std::uintptr_t>(buffer + kGroup));
@@ -1577,7 +1577,7 @@ void SetUpBuffer(test::Context& ctx, std::uint8_t* buffer) {
         group->children.data[k] = reinterpret_cast<std::uint32_t>(childBytes);
         CScreenElement* child = AsElement(childBytes);
         child->vtable = vtableWord;
-        child->parent = ctx.rng().Chance(1, 2) ? 0 : reinterpret_cast<std::uint32_t>(buffer + kParent);
+        child->parent = reinterpret_cast<ui::CScreenGroup*>(ctx.rng().Chance(1, 2) ? 0 : reinterpret_cast<std::uint32_t>(buffer + kParent));
         child->has_focus = static_cast<std::uint8_t>(ctx.rng().Below(2));
         if (count == 0x80000001u && k == 0) {
             // The mouse arrives at the first child (TrackMouse calls 0x5c),

@@ -127,8 +127,8 @@ std::uint32_t Call0(std::uintptr_t fn, std::uint32_t self) { return reinterpret_
 std::uint32_t Call1(std::uintptr_t fn, std::uint32_t self, std::uint32_t a) {
     return reinterpret_cast<Member1>(fn)(self, nullptr, a);
 }
-std::uint32_t Call3(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
-    return reinterpret_cast<Member3>(fn)(self, nullptr, a, b, c);
+framework::CLocalPlayer* Call3(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
+    return reinterpret_cast<framework::CLocalPlayer*>(reinterpret_cast<Member3>(fn)(self, nullptr, a, b, c));
 }
 std::uint32_t Settings0(std::uintptr_t fn) { return Call0(fn, static_cast<std::uint32_t>(g_gameSettings.address())); }
 bool SettingsFlag(std::uintptr_t fn) { return (Settings0(fn) & 0xff) != 0; }
@@ -227,16 +227,15 @@ std::uint32_t OwnLobbyPlayer(MenuSharedData* shared, String* name) {
 // 0x4614ec..0x4615a3: the local player, its list link, the instance GUID.
 void AddLocalPlayer(menus::CNetThread* thread, std::uint32_t playerName, std::uint32_t id, String* lobbyName,
                     std::uint32_t guid[4]) {
-    thread->local_player = reinterpret_cast<framework::CLocalPlayer*>(static_cast<std::uintptr_t>(
-        Call3(kCreateLocalPlayer, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->session)),
-              playerName, id, Word(lobbyName))));
+    thread->local_player = Call3(kCreateLocalPlayer, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->session)),
+              playerName, id, Word(lobbyName));
     std::uint32_t value = Word(framework::CLocalPlayer::WaitableOf(thread->local_player));
     framework::AppendLink(&thread->waits.waitables,
                           reinterpret_cast<watcom::SLink*>(static_cast<std::uintptr_t>(
                               Call1(kNewLink, Word(&thread->waits.waitables), Word(&value)))));
     thread->poll_countdown = kCountdown;
     framework::CRunningSession desc{};
-    const std::uint32_t out = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<framework::CGameNetSession*>(thread->session)->GetSessionDesc(&desc)));
+    const std::uint32_t out = reinterpret_cast<std::uintptr_t>(reinterpret_cast<framework::CGameNetSession*>(thread->session)->GetSessionDesc(&desc));
     std::memcpy(guid, reinterpret_cast<framework::CRunningSession*>(out)->GetInstance(), 16);
     DestroyString(&desc.name);
 }
@@ -257,8 +256,8 @@ void LobbyMapName(String* map, std::uint8_t allocator) {
     chars.AssignChars(backslash, std::strlen(backslash));
     String copy;
     std::uint8_t allocatorByte = allocator;
-    const std::uint32_t made = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(copy.FromSubstr(&chars, 0, 0xffffffffu, &allocatorByte)));
-    Assign(&prefix, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(made)));
+    const msvc6::String* const made = copy.FromSubstr(&chars, 0, 0xffffffffu, &allocatorByte);
+    Assign(&prefix, made);
     copy.Tidy(1);
     chars.Tidy(1);
     String sum{};
@@ -311,7 +310,7 @@ void PublishCreated(menus::CNetThread* thread, std::int32_t hr, String* map, con
     }
     reinterpret_cast<watcom::PtrVector*>(players)->Resize(0);
     players->length = 0;
-    thread->shared->unk074 = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->local_player));
+    thread->shared->unk074 = thread->local_player;
     thread->shared->last_error = hr;
     thread->shared->status_text = kStatusCreating;
     if (hr < 0) {
@@ -452,11 +451,11 @@ std::uint32_t StringHash(std::uint32_t address) {
     return Mix(TextHash(s->ptr), s->len);
 }
 
-std::uint32_t __cdecl DebugLogStub(std::uint32_t format, std::uint32_t a, std::uint32_t b) {
+std::uint32_t __cdecl DebugLogStub(std::uint32_t format, std::uint32_t a, char* b) {
     std::uint32_t args[3] = {format, 0, 0};
     if (format == Word(texts::kNetClanCreate.c_str()) || format == Word(texts::kNetLeaveCreateSession.c_str())) {
         args[1] = a;
-        args[2] = TextHash(reinterpret_cast<const char*>(static_cast<std::uintptr_t>(b)));
+        args[2] = TextHash(b);
     }
     return kit::Record(static_cast<std::uint32_t>(kDebugLog), 0, args, 3, false);
 }

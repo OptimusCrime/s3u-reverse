@@ -278,20 +278,20 @@ void StartNewGame(CGameSetupDialog* dialog, std::uint32_t teamValue, OkFrame& fr
 
 // Asks the net thread to host the game (0x488584).
 void CreateSession(CGameSetupDialog* dialog, OkFrame& frame, volatile int& state) {
-    const std::uintptr_t shared = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(dialog->shared));
-    if (*reinterpret_cast<const std::uint8_t*>(shared + kSharedOnline) != 0) {
+    MenuSharedData* const shared = dialog->shared;
+    if (*reinterpret_cast<const std::uint8_t*>(reinterpret_cast<std::uintptr_t>(shared) + kSharedOnline) != 0) {
         StartEmpty(&frame.s5c);
         state = 16;
         AssignTextThroughCopies(&frame.s5c, &frame.s2c, &frame.s1c, texts::kEmpty.c_str(), state, 17, 18);
         state = 19;
-        CallThis(S3RE_CALL(kRequestCreateSessionTcp, CMenuSharedData_RequestCreateSessionTCP), shared,
+        CallThis(S3RE_CALL(kRequestCreateSessionTcp, CMenuSharedData_RequestCreateSessionTCP), reinterpret_cast<std::uintptr_t>(shared),
                  &dialog->game_name, &frame.s5c);
         DestroyString(&frame.s5c, state, 20, 0);
     } else {
         std::memset(&frame.s5c, 0, sizeof(String));
         frame.s5c.FromChars(texts::kEmpty.c_str(), kWholeString);
         state = 21;
-        reinterpret_cast<MenuSharedData*>(shared)->RequestCreateSession(&dialog->game_name, &frame.s5c);
+        shared->RequestCreateSession(&dialog->game_name, &frame.s5c);
         DestroyString(&frame.s5c, state, 22, 0);
     }
 }
@@ -301,11 +301,11 @@ void OkUnderLock(CGameSetupDialog* self, CGameSetupDialog* dialog, OkFrame& fram
     // The CD prompt.
     const std::uint32_t kind = dialog->single_player != 0 ? kPromptSinglePlayer : kPromptFreeGame + (dialog->random_amazons != 0 ? 1 : 0);
     std::memset(&frame.s5c, 0, sizeof(String));
-    const std::uint32_t got =
-        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(dialog->draw_thread->PromptForCD(&frame.s5c, kind, 1u)));
+    const msvc6::String* const got =
+        dialog->draw_thread->PromptForCD(&frame.s5c, kind, 1u);
     state = 1;
     const bool answered = static_cast<std::uint32_t>(
-                              reinterpret_cast<const msvc6::String*>(got)->CompareText(texts::kEmpty.c_str())) != 0;
+                              got->CompareText(texts::kEmpty.c_str())) != 0;
     DestroyString(&frame.s5c, state, 2, 0);
     if (!answered) {
         return;
@@ -339,7 +339,7 @@ void OkUnderLock(CGameSetupDialog* self, CGameSetupDialog* dialog, OkFrame& fram
 
 }  // namespace
 
-void __fastcall CGameSetupDialog_OnOk(CGameSetupDialog* self, void* edx, std::uint32_t sender);
+void __fastcall CGameSetupDialog_OnOk(CGameSetupDialog* self, void* edx, ui::CScreenElement* sender);
 using OnOkFn = decltype(&CGameSetupDialog_OnOk);
 
 S3RE_HOOK(0x00488300, CGameSetupDialog_OnOk, decltype(&CGameSetupDialog_OnOk), Original_CGameSetupDialog_OnOk, CGameSetupDialog_OnOk);
@@ -347,7 +347,7 @@ S3RE_HOOK(0x00488300, CGameSetupDialog_OnOk, decltype(&CGameSetupDialog_OnOk), O
 // Purpose: the OK button of the game setup dialog: checks the settings and
 // the CD, then starts the new (or saved) multiplayer game and asks the net
 // thread to host it, and closes the dialog.
-void __fastcall CGameSetupDialog_OnOk(CGameSetupDialog* self, void*, std::uint32_t) {
+void __fastcall CGameSetupDialog_OnOk(CGameSetupDialog* self, void*, ui::CScreenElement*) {
     const std::uint32_t valid = self->Validate();
     if (static_cast<std::uint8_t>(valid) == 0) {
         return;
@@ -512,11 +512,11 @@ void Compare(test::Context& ctx, OnOkFn ours, int cases) {
 }
 
 // Wrong: the single-player game also asks the net thread to host.
-std::uint32_t __fastcall WrongOnOk(std::uintptr_t self, void* edx, std::uint32_t sender) {
-    auto* dialog = reinterpret_cast<CGameSetupDialog*>(self);
+std::uint32_t __fastcall WrongOnOk(CGameSetupDialog* self, void* edx, ui::CScreenElement* sender) {
+    auto* dialog = self;
     const std::uint8_t saved = dialog->single_player;
     dialog->single_player = 0;
-    CGameSetupDialog_OnOk(reinterpret_cast<CGameSetupDialog*>(self), edx, sender);
+    CGameSetupDialog_OnOk(self, edx, sender);
     const std::uint32_t result = 0;
     dialog->single_player = saved;
     return result;

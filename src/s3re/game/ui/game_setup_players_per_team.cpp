@@ -78,7 +78,7 @@ constexpr std::size_t kVectorA = 0x31e8;
 constexpr std::size_t kVectorB = 0x3204;
 constexpr std::size_t kUpdating = 0x3250;
 
-PtrVector* Vector(std::uintptr_t self, std::size_t offset) { return reinterpret_cast<PtrVector*>(self + offset); }
+PtrVector* Vector(CGameSetupDialog* self, std::size_t offset) { return reinterpret_cast<PtrVector*>(reinterpret_cast<std::uintptr_t>(self) + offset); }
 
 std::int32_t AsInt(std::uint32_t value) { return static_cast<std::int32_t>(value); }
 
@@ -90,8 +90,8 @@ std::uint32_t& At(PtrVector* v, std::int32_t index) {
 
 // One line of the players-per-team update (0x487daf..0x48810b).
 void UpdateTeamRow(CGameSetupDialog* self, std::int32_t row) {
-    PtrVector* a = Vector(reinterpret_cast<std::uintptr_t>(self), kVectorA);
-    PtrVector* b = Vector(reinterpret_cast<std::uintptr_t>(self), kVectorB);
+    PtrVector* a = Vector(self, kVectorA);
+    PtrVector* b = Vector(self, kVectorB);
     At(a, row) = self->humans_default;
     const bool flag = self->single_player != 0;
     if (row == 0) {
@@ -135,7 +135,7 @@ void UpdateTeamRow(CGameSetupDialog* self, std::int32_t row) {
 
 // One line of the second up-down's update (0x488165..0x488274).
 void UpdateSecondRow(CGameSetupDialog* self, std::int32_t row) {
-    PtrVector* b = Vector(reinterpret_cast<std::uintptr_t>(self), kVectorB);
+    PtrVector* b = Vector(self, kVectorB);
     if (row == 0) {
         const std::uint32_t own = self->computers_default;
         const std::uint32_t limit = self->humans_default - 1;
@@ -281,7 +281,7 @@ void Compare(test::Context& ctx, OnPlayersPerTeamChangedFn ours, int cases) {
 // Wrong: with the flag clear, row 0's B keeps max instead of min.
 std::uint32_t __fastcall WrongOnPlayersPerTeamChanged(std::uintptr_t self, void* edx, std::uint32_t sender) {
     const std::uint32_t result = CGameSetupDialog_OnPlayersPerTeamChanged(reinterpret_cast<CGameSetupDialog*>(self), edx, sender);
-    PtrVector* b = Vector(self, kVectorB);
+    PtrVector* b = Vector(reinterpret_cast<game::CGameSetupDialog*>(self), kVectorB);
     if (Byte(self, kUpdating) == 0 && Byte(self, kTeamFlag) == 0 &&
         sender == static_cast<std::uint32_t>(ElementOf(self, kPlayersPerTeam)) && b->length != 0 &&
         b->data != nullptr) {

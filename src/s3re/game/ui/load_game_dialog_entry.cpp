@@ -183,7 +183,7 @@ std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(CLoadGameDialog* self, vo
         frame.chosen.allocator = static_cast<std::uint8_t>(index);
         msvc6::String_Tidy(&frame.chosen, nullptr, 0);
         state = 0;
-        const std::uintptr_t drawThread = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->draw_thread));
+        menus::CDrawThread* const drawThread = self->draw_thread;
         if (static_cast<std::uint8_t>(
                 g_gameSettings.get().FirstSetupHasParty()) == 0) {
             if (self->campaign_tab != 0) {
@@ -198,7 +198,7 @@ std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(CLoadGameDialog* self, vo
                     }
                     if (cd != 0) {
                         const int base = 1 + 2 * static_cast<int>(cd - kFirstCampaignCD);
-                        const auto* path = reinterpret_cast<menus::CDrawThread*>(drawThread)->PromptForCD(&frame.temp, cd, 1);
+                        const auto* path = drawThread->PromptForCD(&frame.temp, cd, 1);
                         state = base;
                         msvc6::String_AssignSubstr(&frame.chosen, nullptr, path, 0, msvc6::detail::Npos());
                         state = base + 1;
@@ -214,7 +214,7 @@ std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(CLoadGameDialog* self, vo
                 }
             } else if (index != kNoEntry) {
                 // 0x47aa85: a savegame.
-                const auto* path = reinterpret_cast<menus::CDrawThread*>(drawThread)->PromptForCD(&frame.temp, kSaveGameCD, 1);
+                const auto* path = drawThread->PromptForCD(&frame.temp, kSaveGameCD, 1);
                 state = 7;
                 const bool haveCD = !IsEmptyText(path);
                 state = 8;
@@ -264,7 +264,7 @@ std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(CLoadGameDialog* self, vo
                             msvc6::String_Tidy(textCopy, nullptr, 1);
                         }
                         state = base + 3;
-                        reinterpret_cast<menus::CDrawThread*>(drawThread)->ShowMessageBox(&frame.temp, 1);
+                        drawThread->ShowMessageBox(&frame.temp, 1);
                         state = base + 4;
                         msvc6::String_Erase(&frame.temp, nullptr, 0, msvc6::detail::Npos());
                         msvc6::String_Tidy(&frame.temp, nullptr, 1);
@@ -365,7 +365,7 @@ std::uint32_t __fastcall IndexStub(std::uintptr_t self, void*, std::uint32_t ind
     Step();
     return index & 3;
 }
-std::uint32_t __fastcall PromptStub(std::uintptr_t self, void*, String* result, std::uint32_t cd,
+msvc6::String* __fastcall PromptStub(std::uintptr_t self, void*, String* result, std::uint32_t cd,
                                     std::uint32_t flag) {
     scene::Log({static_cast<std::uint32_t>(kPromptForCD), N(self), N(reinterpret_cast<std::uintptr_t>(result)), cd,
                 flag});
@@ -380,7 +380,7 @@ std::uint32_t __fastcall PromptStub(std::uintptr_t self, void*, String* result, 
         }
         msvc6::String_AssignChars(result, nullptr, text, length);
     }
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(result));
+    return result;
 }
 std::uint32_t __fastcall LoadStub(std::uintptr_t self, void*, const String* path, std::uint32_t flag) {
     scene::Log({static_cast<std::uint32_t>(kLoadSaveGame), N(self), Contents(path), flag});

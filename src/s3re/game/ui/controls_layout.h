@@ -425,7 +425,7 @@ struct CUpDown : ui::CGroupControl {
     s3re::game::CUpDown* Construct(const RECT* rect, std::uint32_t minimum, std::uint32_t maximum, std::uint32_t mostDerived);
     void Destroy();
     std::int32_t GetValue();
-    void OnButtonClicked(std::uintptr_t button);
+    void OnButtonClicked(s3re::game::ui::CScreenElement* button);
     std::uint32_t OnResized(const RECT* rect, std::uint32_t arg3);
     void SetRange(std::int32_t min, std::int32_t max);
     void SetValue(std::int32_t value);
@@ -456,7 +456,7 @@ struct CDropdown : ui::CGroupControl {
     s3re::game::CDropdown* Construct(const RECT* rect, std::uint32_t mostDerived);
     void Destroy();
     std::uint32_t Draw(s3re::game::framework::CSurface* surface, const RECT* a, const RECT* b);
-    void OnArrowClicked(std::uint32_t arg2);
+    void OnArrowClicked(s3re::game::ui::CScreenElement* arg2);
     std::uint32_t OnFocusChanged(std::uint32_t focused);
     std::uint32_t OnListSelect(std::uint32_t list, std::uint32_t index);
     std::uint32_t OnResized(const RECT* rect, std::uint32_t arg3);
@@ -477,7 +477,7 @@ static_assert(offsetof(CDropdown, list_height) == 0x664);
 void __fastcall CVScrollBar_SetPosition(CVScrollBar* self, void*, std::int32_t position);
 void __fastcall CVScrollBar_SetRange(CVScrollBar* self, void*, std::int32_t position, std::int32_t range,
                                               std::int32_t page);
-void __fastcall CDropdown_OnArrowClicked(CDropdown* self, void*, std::uint32_t);
+void __fastcall CDropdown_OnArrowClicked(CDropdown* self, void*, ui::CScreenElement*);
 
 }  // namespace s3re::game
 

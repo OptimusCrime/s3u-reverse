@@ -553,8 +553,8 @@ void Compare(test::Context& ctx, GameLaunchConstructFn ours, int cases) {
         std::memcpy(initial, s, sizeof(initial));
         const std::uint32_t self = scene::SceneAt(kThis);
         const std::uint32_t graphics = fill.Next32();
-        const std::uint32_t draw = fill.Next32();
-        const std::uint32_t shared = scene::SceneAt(kShared);
+        menus::CDrawThread* const draw = reinterpret_cast<menus::CDrawThread*>(fill.Next32());
+        MenuSharedData* const shared = reinterpret_cast<MenuSharedData*>(scene::SceneAt(kShared));
         const std::uint32_t lobby = (fill.Next32() & 0xffffff00u) | (fill.Chance(1, 2) ? 0u : 1u + fill.Below(255));
         const std::uint32_t most = fill.Chance(1, 4) ? 0 : 1 + fill.Below(0x300);
         const int throwAt = fill.Chance(1, 4) ? static_cast<int>(fill.Below(70)) : -1;
@@ -562,10 +562,10 @@ void Compare(test::Context& ctx, GameLaunchConstructFn ours, int cases) {
         options.seed = fill.Next64();
         const scene::Result a = dt::RunCase(initial, options, throwAt, [&] {
             return static_cast<std::uint32_t>(
-                Original_CGameLaunchDialog_Construct(reinterpret_cast<s3re::game::CGameLaunchDialog*>(self), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(graphics), reinterpret_cast<s3re::game::menus::CDrawThread*>(draw), reinterpret_cast<s3re::game::MenuSharedData*>(shared), lobby, most));
+                Original_CGameLaunchDialog_Construct(reinterpret_cast<s3re::game::CGameLaunchDialog*>(self), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(graphics), draw, shared, lobby, most));
         });
         const scene::Result b = dt::RunCase(initial, options, throwAt, [&] {
-            return static_cast<std::uint32_t>(ours(reinterpret_cast<s3re::game::CGameLaunchDialog*>(self), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(graphics), reinterpret_cast<s3re::game::menus::CDrawThread*>(draw), reinterpret_cast<s3re::game::MenuSharedData*>(shared), lobby, most));
+            return static_cast<std::uint32_t>(ours(reinterpret_cast<s3re::game::CGameLaunchDialog*>(self), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(graphics), draw, shared, lobby, most));
         });
         if (!scene::Same(ctx, a, b, 0xffffffffu, "CGameLaunchDialog", i)) {
             dt::ReportLogDifference(ctx, a, b);

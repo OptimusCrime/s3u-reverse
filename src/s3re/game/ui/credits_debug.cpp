@@ -56,6 +56,8 @@
 #include <string>
 #include <vector>
 
+namespace s3re::game::credits { struct Scroller; }
+
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/crt_format.cpp
@@ -105,7 +107,7 @@ void __fastcall Credits_ReportCaughtUnknown(const char* message, const char* fil
 void __fastcall Credits_ReportCaughtException(void* exception, const char* message, const char* file,
                                               std::uint32_t line);
 void __fastcall Credits_ReportCreatingException(const char* message, const char* file, std::uint32_t line);
-cmy::Timer* __fastcall cmy_impuls_Timer_Construct(cmy::Timer* self, void* edx, void* owner);
+cmy::Timer* __fastcall cmy_impuls_Timer_Construct(cmy::Timer* self, void* edx, credits::Scroller* owner);
 std::uint32_t __fastcall cmy_impuls_Timer_Fire(cmy::Timer* self, void* edx, std::int32_t now);
 void __fastcall cmy_impuls_Timer_Update(cmy::Timer* self, void* edx, std::int32_t now);
 void __fastcall cmy_impuls_Timer_Restart(cmy::Timer* self, void* edx, std::int32_t now);
@@ -185,7 +187,7 @@ void __fastcall Credits_ReportCreatingException(const char* message, const char*
 }
 
 // Purpose: Constructor of the credits' tick timer.
-cmy::Timer* __fastcall cmy_impuls_Timer_Construct(cmy::Timer* self, void* /*edx*/, void* owner) {
+cmy::Timer* __fastcall cmy_impuls_Timer_Construct(cmy::Timer* self, void* /*edx*/, credits::Scroller* owner) {
     self->owner = owner;
     self->catch_up = 0;
     self->clamp = 0;
@@ -341,8 +343,8 @@ void CompareTimer(test::Context& ctx, const TimerFunctions& candidate, int cases
         std::uint32_t ra = 0, rb = 0;
         switch (op) {
         case 0:
-            ra = reinterpret_cast<std::uint32_t>(original.construct(&a, nullptr, &ownerA)) - reinterpret_cast<std::uint32_t>(&a);
-            rb = reinterpret_cast<std::uint32_t>(candidate.construct(&b, nullptr, &ownerB)) - reinterpret_cast<std::uint32_t>(&b);
+            ra = reinterpret_cast<std::uint32_t>(original.construct(&a, nullptr, reinterpret_cast<credits::Scroller*>(&ownerA))) - reinterpret_cast<std::uint32_t>(&a);
+            rb = reinterpret_cast<std::uint32_t>(candidate.construct(&b, nullptr, reinterpret_cast<credits::Scroller*>(&ownerB))) - reinterpret_cast<std::uint32_t>(&b);
             break;
         case 1:
             ra = original.fire(&a, nullptr, now);

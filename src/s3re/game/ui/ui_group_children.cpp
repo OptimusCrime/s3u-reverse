@@ -100,11 +100,7 @@ std::uint32_t AddressOf(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
 
-using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using Thiscall3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                             std::uint32_t c);
-
 std::uint32_t FindChild(const ui::CScreenGroup* group, std::uint32_t* child, std::uint32_t occurrence,
                         std::int32_t* index) {
     return watcom::VectorAt(group->children).Find(child, occurrence, index);
@@ -167,7 +163,7 @@ std::uint32_t __fastcall CScreenGroup_AddChild(ui::CScreenGroup* self, void*, ui
         ++children.length;
         ++children.filled;
     }
-    child->Virtual().SetParent(reinterpret_cast<std::uint32_t>(self));
+    child->Virtual().SetParent(self);
     return self->Element()->Virtual().Invalidate();
 }
 

@@ -124,7 +124,7 @@ S3RE_HOOK(0x0041c810, CStaticText_SetText,decltype(&CStaticText_SetText), Origin
 
 namespace {
 using InvalidateFn = void(__fastcall*)(void* self, void* edx);
-void Invalidate(void* self) {
+void Invalidate(ui::CStaticText* self) {
     const auto* vtable = reinterpret_cast<const std::uintptr_t*>(TextOf(self)->vtable);
     reinterpret_cast<InvalidateFn>(vtable[ui::element_slot::kInvalidate / 4])(self, nullptr);
 }
@@ -219,7 +219,7 @@ void CompareStaticText(test::Context& ctx, StaticTextCtorFn ctor, SetFontTypeFn 
     }
 }
 
-void* __fastcall WrongStaticText(ui::CStaticText* self, void* edx, const RECT* rect, const String* text, std::uint32_t font) {
+ui::CStaticText* __fastcall WrongStaticText(ui::CStaticText* self, void* edx, const RECT* rect, const String* text, std::uint32_t font) {
     CStaticText_Construct(self, edx, rect, text, font);
     TextOf(self)->text.allocator = 0;  // wrong: allocator byte not taken from the rectangle's address
     return self;

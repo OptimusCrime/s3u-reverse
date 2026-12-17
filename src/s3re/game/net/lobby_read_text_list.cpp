@@ -126,12 +126,11 @@ VectorBase* __fastcall Lobby_CLMGeneric_ReadTextList(framework::CLMGeneric* self
     __try {
         const auto count = static_cast<std::int32_t>(self->ReadDword(reinterpret_cast<std::int32_t*>(cursor)));
         for (std::int32_t i = count; i > 0; --i) {
-            const std::uint32_t read = Word(
-                self->ReadString(&temp, reinterpret_cast<std::int32_t*>(cursor)));
+            const msvc6::String* const read = self->ReadString(&temp, reinterpret_cast<std::int32_t*>(cursor));
             tempLive = true;
             S3RE_CALL(kStringVectorInsertAt, watcom::StringVector_InsertAt)(
                 reinterpret_cast<watcom::PtrVector*>(&list), nullptr, list.length,
-                reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(read)));
+                read);
             tempLive = false;
             msvc6::detail::Erase(&temp, 0, msvc6::detail::Npos());
             msvc6::String_Tidy(&temp, nullptr, 1);

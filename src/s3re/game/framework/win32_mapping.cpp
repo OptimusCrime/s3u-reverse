@@ -235,7 +235,7 @@ std::uint32_t __fastcall Win32_CFile_Seek(s3re::game::framework::CWin32Handle* s
 std::uint32_t __fastcall Win32_CFile_GetSize(s3re::game::framework::CWin32Handle* self, void* edx, std::uint32_t* high);
 s3re::game::framework::CFileMapping* __fastcall Win32_CFileMapping_Construct(s3re::game::framework::CFileMapping* self, void* edx);
 void __fastcall Win32_CFileMapping_Destroy(s3re::game::framework::CFileMapping* self, void* edx);
-void* __fastcall Win32_CFileMapping_DeletingDestroy(s3re::game::framework::CFileMapping* self, void* edx, std::uint32_t flags);
+framework::CFileMapping* __fastcall Win32_CFileMapping_DeletingDestroy(s3re::game::framework::CFileMapping* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall Win32_CFileMapping_Close(framework::CFileMapping* self, void* edx);
 std::uint32_t __fastcall Win32_CFileMapping_Create(framework::CFileMapping* self, void* edx, void* file, void* security,
                                                    std::uint32_t protect, std::uint32_t sizeHigh,
@@ -371,7 +371,7 @@ S3RE_HOOK(0x0061a440, Win32_CFileMapping_DeletingDestroy, MappingDeletingFn,
           Original_Win32_CFileMapping_DeletingDestroy, Win32_CFileMapping_DeletingDestroy);
 
 // Purpose: the compiler-generated "delete this mapping" entry of its vtable.
-void* __fastcall Win32_CFileMapping_DeletingDestroy(framework::CFileMapping* self, void* /*edx*/, std::uint32_t flags) {
+framework::CFileMapping* __fastcall Win32_CFileMapping_DeletingDestroy(framework::CFileMapping* self, void* /*edx*/, std::uint32_t flags) {
     self->Destroy();
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);

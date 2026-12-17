@@ -273,8 +273,8 @@ void Compare(test::Context& ctx, FillCampaignListFn ours, FillCampaignListFn ori
 }
 
 // Wrong: an extra logged step after the original work.
-std::uint32_t __fastcall WrongFillCampaignList(std::uintptr_t self, void* edx) {
-    const std::uint32_t result = CLoadGameDialog_FillCampaignList(reinterpret_cast<CLoadGameDialog*>(self), edx);
+std::uint32_t __fastcall WrongFillCampaignList(CLoadGameDialog* self, void* edx) {
+    const std::uint32_t result = CLoadGameDialog_FillCampaignList(self, edx);
     scene::Log({0xbadu});
     return result;
 }

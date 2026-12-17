@@ -68,8 +68,6 @@ struct DirectPlayPlayerView {
 };
 #pragma pack(pop)
 
-using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using Member2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
 using DebugLog1Fn = std::uint32_t(__cdecl*)(const char* format, std::uint32_t a);
 
 std::uint32_t Log(const GameText& format, std::uint32_t value) {
@@ -77,11 +75,11 @@ std::uint32_t Log(const GameText& format, std::uint32_t value) {
 }
 
 // The catch (...) around GetPlayer: log, then the exception goes on.
-std::uint32_t GetPlayerGuarded(std::uintptr_t self, std::uint32_t id) {
+std::uint32_t GetPlayerGuarded(framework::CGameNetSession* self, std::uint32_t id) {
     std::uint32_t player = 0;
     msvc6::CatchAllCleanUpRethrow(
         [&] {
-            player = (reinterpret_cast<framework::CGameNetSession*>(self))->GetPlayer(id);
+            player = (self)->GetPlayer(id);
         },
         [] { GameDebugLog(texts::kLobGetPlayerFromId5); });
     return player;
@@ -102,7 +100,7 @@ std::uint32_t __fastcall CNetSession_OnDeletePlayer(net::NetSession* self, void*
     Log(texts::kNetOnDeletePlayer, leaving->id);
     const std::uint32_t index =
         g_gameSettings->NetIdOfPlayer(leaving->id);
-    if (GetPlayerGuarded(reinterpret_cast<std::uintptr_t>(self), leaving->id) == self->remote_player) {
+    if (GetPlayerGuarded(reinterpret_cast<framework::CGameNetSession*>(self), leaving->id) == self->remote_player) {
         self->remote_player = 0;
         if (self->closed == 0) {
             self->became_host = 1;

@@ -251,7 +251,7 @@ void __fastcall CListView_CreateCell(ui::CListView* self, void*, std::uint32_t l
         break;
     case kEditColumn: {
         const std::uint32_t block = NewBlock(kEditBytes);
-        std::uint32_t edit = 0;
+        ui::CEditControl* edit = 0;
         if (block != 0) {
             struct EditArguments {
                 RECT rect;
@@ -260,7 +260,7 @@ void __fastcall CListView_CreateCell(ui::CListView* self, void*, std::uint32_t l
             __try {
                 String text{};
                 text.FromChars(texts::kEmpty.c_str(), kWhole);
-                edit = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(S3RE_CALL(kEditConstruct, CEditControl_Construct)(reinterpret_cast<s3re::game::ui::CEditControl*>(block), nullptr, arguments.rect, text, 1)));
+                edit = S3RE_CALL(kEditConstruct, CEditControl_Construct)(reinterpret_cast<s3re::game::ui::CEditControl*>(block), nullptr, arguments.rect, text, 1);
             } __finally {
                 if (AbnormalTermination()) {
                     msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(block)));
@@ -270,7 +270,7 @@ void __fastcall CListView_CreateCell(ui::CListView* self, void*, std::uint32_t l
         if (edit == 0) {
             ThrowOutOfMemory(texts::kLpEdit.c_str(), kEditLine);
         }
-        auto* const control = reinterpret_cast<ui::CEditControl*>(edit);
+        auto* const control = edit;
         control->ControlVirtual().SetEnabled(1);
         cell = FinishControl(self, control, control->change_functor, column);
         break;
@@ -326,9 +326,9 @@ void __fastcall CListView_CreateCell(ui::CListView* self, void*, std::uint32_t l
     }
     case kProgressColumn: {
         const std::uint32_t block = NewBlock(kProgressBytes);
-        const std::uint32_t bar =
-            block == 0 ? 0 : ConstructGuarded(block, {kProgressConstruct, 2, {r, 1}}, nullptr);
-        cell = bar == 0 ? nullptr : reinterpret_cast<ui::CProgressBar*>(bar)->Element();
+        ui::CProgressBar* const bar =
+            reinterpret_cast<game::ui::CProgressBar*>(block == 0 ? 0 : ConstructGuarded(block, {kProgressConstruct, 2, {r, 1}}, nullptr));
+        cell = bar == 0 ? nullptr : bar->Element();
         if (cell == nullptr) {
             ThrowOutOfMemory(texts::kLpCell.c_str(), kProgressLine);
         }

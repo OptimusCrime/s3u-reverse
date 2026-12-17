@@ -126,7 +126,7 @@ std::uint32_t __fastcall GameSettings_TeamCount(GameSettings* self, void*) {
 // (meaning unknown).
 void __fastcall GameSettings_SetValue80(GameSettings* self, void*, std::uint32_t value) {
     GameLock lock(&self->lock);
-    self->value80 = value;
+    self->value80 = reinterpret_cast<net::NetSession*>(value);
 }
 
 // Purpose: Asks the network code to send the slot infos (player slots) again.
@@ -193,10 +193,6 @@ std::uint32_t __fastcall GameSettings_FirstSetupHasParty(GameSettings* self, voi
     // DirkPlayer's party getter (0x0049f590).
     return setup->Party() != kNoParty ? 1 : 0;
 }
-
-using ByteGetterFn = std::uint8_t(__fastcall*)(const GameSettings* self, void* edx);
-using LockedGetterFn = std::uint32_t(__fastcall*)(GameSettings* self, void* edx);
-using ActionFn = void(__fastcall*)(GameSettings* self, void* edx);
 
 using SeedGetterFn = decltype(&GameSettings_GetRandomSeed);
 S3RE_HOOK(0x00437050, GameSettings_GetRandomSeed, SeedGetterFn, Original_GameSettings_GetRandomSeed,
@@ -392,7 +388,7 @@ struct FakeMapFile {
     std::uint32_t flags;
 };
 
-void* __fastcall FakeDeletingDestructor(FakeMapFile* self, void*, std::uint32_t flags) {
+FakeMapFile* __fastcall FakeDeletingDestructor(FakeMapFile* self, void*, std::uint32_t flags) {
     ++self->calls;
     self->flags = flags;
     return self;

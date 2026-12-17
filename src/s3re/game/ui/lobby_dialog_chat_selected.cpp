@@ -254,7 +254,7 @@ std::uint32_t __fastcall WrongOnChatPlayerSelected(std::uintptr_t self, void*, s
     PutWhisper(reinterpret_cast<CLobbyDialog*>(self), &name);
     DestroyInline(&name);
     CallThis(kSelectLine, self + kPlayerList, 0u, 1u);
-    return reinterpret_cast<ui::CScreenElement*>(ElementAt(self + kChatEditVbPtr))->Virtual().SetFocus(nullptr);
+    return ElementAt(self + kChatEditVbPtr)->Virtual().SetFocus(nullptr);
 }
 
 }  // namespace

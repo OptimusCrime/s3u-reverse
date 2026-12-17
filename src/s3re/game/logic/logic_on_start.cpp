@@ -441,7 +441,7 @@ void ReadMapPlayers(CLogicThread* self, DirkPlayer* setup, std::uint32_t* slotTo
 // The inlined Watcom operator[] of the member vector (0x53d15d..0x53d1c8,
 // again at 0x53d356..0x53d3b7): an index outside 0..count-1 is clamped (an
 // empty vector first grows to one entry); the member's address.
-std::uint8_t* MemberAt(MemberVector* members, std::int32_t index) {
+lobby::Player* MemberAt(MemberVector* members, std::int32_t index) {
     std::int32_t at = index;
     const std::uint32_t count = members->count;
     if (index < 0 || index > static_cast<std::int32_t>(count - 1)) {
@@ -465,7 +465,7 @@ std::uint8_t* MemberAt(MemberVector* members, std::int32_t index) {
             watcom::ErrorHook(members);
         }
     }
-    return members->data + static_cast<std::uint32_t>(at) * kMemberBytes;
+    return reinterpret_cast<game::lobby::Player*>(members->data + static_cast<std::uint32_t>(at) * kMemberBytes);
 }
 
 // The inlined string compare of 0x53d1e4..0x53d22c: true when the texts
@@ -508,10 +508,10 @@ void ReadLobbyId(CLogicThread* self, std::uint32_t i) {
                     const String* playerName = P<String>(Call(CallAddress(S3RE_CALL(kSetupName, LobbyClient_CGroup_GetText)), setup, U(&name)));
                     bool differ = false;
                     WithStringLive(&name, [&] {  // state 4
-                        std::uint8_t* member = MemberAt(members(), found);
+                        lobby::Player* member = MemberAt(members(), found);
                         String memberName;
                         const String* nameOfMember =
-                            P<String>(reinterpret_cast<lobby::Player*>(member)->GetName(U(&memberName)));
+                            P<String>(member->GetName(U(&memberName)));
                         differ = NamesDiffer(playerName, nameOfMember);
                         EraseAndFreeUnwinding(&memberName);  // state 6
                     });
@@ -526,8 +526,8 @@ void ReadLobbyId(CLogicThread* self, std::uint32_t i) {
                 }
             }
             if (static_cast<std::uint32_t>(found) < members()->count) {
-                std::uint8_t* member = MemberAt(members(), found);
-                self->world->per_player_1195d7c[i] = static_cast<std::int32_t>(reinterpret_cast<lobby::Player*>(member)->GetId());
+                lobby::Player* member = MemberAt(members(), found);
+                self->world->per_player_1195d7c[i] = static_cast<std::int32_t>(member->GetId());
             }
             Settings()->Option2A();
         },
@@ -556,8 +556,8 @@ void SetUpMapPlayerSlots(CLogicThread* self) {
 }
 
 // 3b. 0x53cdf9..0x53d5da: a map.
-void StartFromMap(CLogicThread* self, DirkPlayer* setup, void* mapFile, std::uint32_t* slotToPlayer) {
-    const auto* chunk = reinterpret_cast<fileformats::CMapFile*>(mapFile)->GetChunk(kRandomMapChunk, 0);
+void StartFromMap(CLogicThread* self, DirkPlayer* setup, fileformats::CMapFile* mapFile, std::uint32_t* slotToPlayer) {
+    const auto* chunk = mapFile->GetChunk(kRandomMapChunk, 0);
     if (chunk != nullptr) {
         struct RandomMapChunk {
             std::uint8_t header[8];
@@ -571,7 +571,7 @@ void StartFromMap(CLogicThread* self, DirkPlayer* setup, void* mapFile, std::uin
         // every register, so the whole dword is passed.)
         GameDebugLog(texts::kCreateRandomWorld, random->seed, random->size, random->symmetry);
         self->world->GenerateRandomMap(random->seed, random->size, random->symmetry);
-        reinterpret_cast<fileformats::CMapFile*>(mapFile)->ReleaseChunk(kRandomMapChunk, 0);
+        mapFile->ReleaseChunk(kRandomMapChunk, 0);
     }
     S3RE_CALL(kSeedRandom, CGameData_SeedRandom)(self->world, nullptr, Call(CallAddress(S3RE_CALL(kSettingsRandomSeed, GameSettings_GetRandomSeed)), Settings()));
     GameDebugLog(texts::kGameLogicSeed, Call(CallAddress(S3RE_CALL(kSettingsRandomSeed, GameSettings_GetRandomSeed)), Settings()) & 0xffff);
@@ -712,7 +712,7 @@ void __fastcall CLogicThread_OnStart(CLogicThread* self, void* /*edx*/) {
                 player = kNoSlot;
             }
             CreateWorld(self);
-            void* mapFile = P(Settings()->GetMapFile());
+            fileformats::CMapFile* mapFile = reinterpret_cast<game::fileformats::CMapFile *>(Settings()->GetMapFile());
             if (static_cast<std::uint8_t>(Settings()->IsSavegame()) != 0) {
                 StartFromSavegame(self, &setup);
             } else {

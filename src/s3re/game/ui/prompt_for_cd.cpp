@@ -462,8 +462,8 @@ constexpr std::size_t kConfigCopy = 0x440;
 constexpr std::size_t kTextAt = 0x3c00;
 constexpr std::uintptr_t kDebugLog = 0x00428720;
 
-void MakeString(std::uint32_t at) {
-    auto* s = reinterpret_cast<String*>(static_cast<std::uintptr_t>(at));
+void MakeString(msvc6::String* at) {
+    auto* s = at;
     std::memset(s, 0, sizeof(String));
     test::Rng& rng = scene::Current().rng;
     if (!rng.Chance(1, 3)) {
@@ -479,7 +479,7 @@ void MakeString(std::uint32_t at) {
 String* __fastcall FindCDDriveStub(String* result, const String* file) {
     const std::uint32_t values[1] = {static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(file))};
     dt::LogCall(static_cast<std::uint32_t>(kFindCDDrive), 0, values, 1);
-    MakeString(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(result)));
+    MakeString(result);
     return result;
 }
 
@@ -548,7 +548,7 @@ void Compare(test::Context& ctx, PromptForCDFn ours, int cases) {
             } else if (id == kProtectCD) {
                 *eax = rng.Chance(1, 2) ? 0 : rng.Next32() | 1u;
             } else if (id == kPathString) {
-                MakeString(args[0]);
+                MakeString(reinterpret_cast<String*>(args[0]));
                 *eax = args[0];
             }
             return true;
@@ -598,10 +598,10 @@ void Compare(test::Context& ctx, PromptForCDFn ours, int cases) {
 }
 
 // Wrong: the embedded check's flag not set.
-String* __fastcall WrongPromptForCD(std::uintptr_t self, void* edx, String* result, std::uint32_t fileKind,
+String* __fastcall WrongPromptForCD(menus::CDrawThread* self, void* edx, String* result, std::uint32_t fileKind,
                                     std::uint32_t embeddedCheck) {
-    String* answer = MenuDrawThread_PromptForCD(reinterpret_cast<menus::CDrawThread*>(self), edx, result, fileKind, embeddedCheck);
-    Byte(self, kEmbeddedChecked) = 0;
+    String* answer = MenuDrawThread_PromptForCD(self, edx, result, fileKind, embeddedCheck);
+    Byte(reinterpret_cast<std::uintptr_t>(self), kEmbeddedChecked) = 0;
     return answer;
 }
 

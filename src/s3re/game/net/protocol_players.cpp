@@ -163,11 +163,11 @@ void* Pointer(std::uint32_t address) {
     return reinterpret_cast<void*>(static_cast<std::uintptr_t>(address));
 }
 
-PlayerProtocol* Player(void* self) {
-    return static_cast<PlayerProtocol*>(self);
+PlayerProtocol* Player(lobby_protocol::PlayerProtocol* self) {
+    return self;
 }
 
-std::int32_t State(void* self) {
+std::int32_t State(lobby_protocol::PlayerProtocol* self) {
     return Player(self)->state;
 }
 
@@ -365,8 +365,8 @@ std::uint32_t __fastcall Lobby_CPlayerIndex_ScalarDeletingDestructor(s3re::game:
 
 namespace {
 
-void* PlayerAt(void* self, std::uint32_t index) {
-    return Pointer(reinterpret_cast<lobby_protocol::LobbyProtocol*>(self)->GetPlayer(index));
+lobby_protocol::PlayerProtocol* PlayerAt(lobby_protocol::LobbyProtocol* self, std::uint32_t index) {
+    return reinterpret_cast<lobby_protocol::PlayerProtocol *>(self->GetPlayer(index));
 }
 
 }  // namespace
@@ -376,7 +376,7 @@ S3RE_HOOK(0x00608ea0, Lobby_CLobbyProtocol_Update_608ea0,decltype(&Lobby_CLobbyP
 
 // Purpose: Runs a step of one player's protocol (0x604790) by index.
 void __fastcall Lobby_CLobbyProtocol_Update_608ea0(lobby_protocol::LobbyProtocol* self, void* /*edx*/, std::uint32_t index) {
-    reinterpret_cast<lobby_protocol::PlayerProtocol*>(PlayerAt(self, index))->Close();
+    PlayerAt(self, index)->Close();
 }
 
 S3RE_HOOK(0x00608ec0, Lobby_CLobbyProtocol_Update_608ec0,decltype(&Lobby_CLobbyProtocol_Update_608ec0), Original_Lobby_CLobbyProtocol_Update_608ec0,
@@ -384,7 +384,7 @@ S3RE_HOOK(0x00608ec0, Lobby_CLobbyProtocol_Update_608ec0,decltype(&Lobby_CLobbyP
 
 // Purpose: Runs a step of one player's protocol (0x606310) by index.
 void __fastcall Lobby_CLobbyProtocol_Update_608ec0(lobby_protocol::LobbyProtocol* self, void* /*edx*/, std::uint32_t index) {
-    S3RE_CALL(kPlayerUpdate_606310, Lobby_CPlayerProtocol_CheckIdle)(reinterpret_cast<lobby_protocol::PlayerProtocol*>(PlayerAt(self, index)), nullptr);
+    S3RE_CALL(kPlayerUpdate_606310, Lobby_CPlayerProtocol_CheckIdle)(PlayerAt(self, index), nullptr);
 }
 
 S3RE_HOOK(0x006095e0, Lobby_CLobbyProtocol_OnCloseConnection,decltype(&Lobby_CLobbyProtocol_OnCloseConnection), Original_Lobby_CLobbyProtocol_OnCloseConnection,
@@ -394,7 +394,7 @@ S3RE_HOOK(0x006095e0, Lobby_CLobbyProtocol_OnCloseConnection,decltype(&Lobby_CLo
 // second argument is not used).
 void __fastcall Lobby_CLobbyProtocol_OnCloseConnection(lobby_protocol::LobbyProtocol* self, void* /*edx*/, std::uint32_t index,
                                                            std::uint32_t /*unused*/) {
-    reinterpret_cast<lobby_protocol::PlayerProtocol*>(PlayerAt(self, index))->ReceivedCloseConnection();
+    PlayerAt(self, index)->ReceivedCloseConnection();
 }
 
 S3RE_HOOK(0x006095b0, Lobby_CLobbyProtocol_OnMinMissingAcknowledge,decltype(&Lobby_CLobbyProtocol_OnMinMissingAcknowledge), Original_Lobby_CLobbyProtocol_OnMinMissingAcknowledge,
@@ -410,7 +410,7 @@ void __fastcall Lobby_CLobbyProtocol_OnMinMissingAcknowledge(lobby_protocol::Lob
     }
     const std::uint32_t value =
         message->GetDwordPayload();
-    reinterpret_cast<lobby_protocol::PlayerProtocol*>(PlayerAt(self, index))->AcknowledgeUpTo(value);
+    PlayerAt(self, index)->AcknowledgeUpTo(value);
 }
 
 S3RE_HOOK(0x00608f70, Lobby_CLobbyProtocol_GetPlayerCount, decltype(&Lobby_CLobbyProtocol_GetPlayerCount), Original_Lobby_CLobbyProtocol_GetPlayerCount,
@@ -603,9 +603,9 @@ std::uint32_t __fastcall OwnedDeleter(void* self, void* /*edx*/, std::uint32_t f
 // The bytes of the messages the stubbed 0x60a420 was given.
 std::vector<std::uint8_t>* g_sentBytes = nullptr;
 
-void SetUpBuffer(test::Context& ctx, std::uint8_t* buffer) {
+void SetUpBuffer(test::Context& ctx, lobby_protocol::PlayerProtocol* buffer) {
     ctx.rng().Fill(buffer, kBuffer);
-    PlayerProtocol* player = reinterpret_cast<PlayerProtocol*>(buffer);
+    PlayerProtocol* player = buffer;
     player->state = static_cast<std::int32_t>(ctx.rng().Chance(1, 8) ? ctx.rng().Next32() : ctx.rng().Below(10));
     if (ctx.rng().Chance(1, 3)) {
         player->receivedAhead.length = 0;
@@ -758,7 +758,7 @@ void CompareProtocolPlayers(test::Context& ctx, const Ops& candidate, int cases)
     DWORD fakeTime = 0;
     for (int i = 0; i < cases; ++i) {
         const int op = static_cast<int>(ctx.rng().Below(kOperations));
-        SetUpBuffer(ctx, bufferA.data());
+        SetUpBuffer(ctx, reinterpret_cast<lobby_protocol::PlayerProtocol*>(bufferA.data()));
         SetUpOperation(ctx, op, bufferA.data());
         bufferB = bufferA;
         // Re-aim B's self-pointers at B.

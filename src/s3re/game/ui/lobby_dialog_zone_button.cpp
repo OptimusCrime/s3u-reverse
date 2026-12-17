@@ -203,8 +203,8 @@ std::uint32_t __fastcall FakeLockConstruct(std::uintptr_t self, void*, std::uint
 // ChangeState: (state, group, text's pointer and length; not its
 // allocator byte).
 std::uint32_t __fastcall FakeChangeState(std::uintptr_t self, void*, std::uint32_t state, std::uint32_t group,
-                                         std::uint32_t text) {
-    const auto* s = reinterpret_cast<const msvc6::String*>(text);
+                                         const msvc6::String* text) {
+    const auto* s = text;
     const std::uint32_t args[5] = {state, group, reinterpret_cast<std::uint32_t>(s->ptr), s->len, s->res};
     return kit::Record(zb::kChangeState, static_cast<std::uint32_t>(self), args, 5, false);
 }

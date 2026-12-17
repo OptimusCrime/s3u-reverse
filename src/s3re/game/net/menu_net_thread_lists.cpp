@@ -144,8 +144,8 @@ using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::u
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
-std::uint32_t Call0(std::uintptr_t fn, std::uint32_t self) {
-    return reinterpret_cast<Member0>(fn)(self, nullptr);
+framework::CCriticalSection* Call0(std::uintptr_t fn, MenuSharedData* self) {
+    return reinterpret_cast<game::framework::CCriticalSection*>(reinterpret_cast<Member0>(fn)(reinterpret_cast<std::uintptr_t>(self), nullptr));
 }
 std::uint32_t Call1(std::uintptr_t fn, std::uint32_t self, std::uint32_t a) {
     return reinterpret_cast<Member1>(fn)(self, nullptr, a);
@@ -601,7 +601,7 @@ std::uint32_t __fastcall WrongRefresh(menus::CNetThread* self, void*) {
     const menus::CNetThread* const thread = self;
     framework::CLock lock{};
     lock.Lock(
-        reinterpret_cast<framework::CCriticalSection*>(static_cast<std::uintptr_t>(Call0(kGetLock, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->shared))))));
+        Call0(kGetLock, thread->shared));
     thread->shared->net_state = static_cast<std::int32_t>(MenuNetState::kIdle);
     VectorBase list;
     const auto* const from =
@@ -636,7 +636,7 @@ std::uint32_t __fastcall WrongSend(menus::CNetThread* self, void* edx) {
 // Wrong: +0x74 left alone.
 std::uint32_t __fastcall WrongReset(menus::CNetThread* self, void* edx, std::uint32_t state) {
     const menus::CNetThread* const thread = self;
-    const std::uint32_t old = thread->shared->unk074;
+    framework::CLocalPlayer* const old = thread->shared->unk074;
     MenuCNetThread_ResetSessions(self, edx, state);
     const std::uint32_t result = 0;
     thread->shared->unk074 = old;

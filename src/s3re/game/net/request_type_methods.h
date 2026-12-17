@@ -11,10 +11,10 @@
 namespace s3re::game {
 
 std::uint32_t __fastcall CRequestType_Construct(s3re::game::net::CRequestType* self, void* edx, std::uint32_t packet, std::uint32_t value);
-std::uint32_t __fastcall CRequestType_ConstructKey(s3re::game::net::CRequestType* self, void* edx, std::uint32_t a, std::uint32_t b);
+s3re::game::net::CRequestType* __fastcall CRequestType_ConstructKey(s3re::game::net::CRequestType* self, void* edx, std::uint32_t a, std::uint32_t b);
 void __fastcall CRequestType_Destroy(s3re::game::net::CRequestType* self, void* edx);
 std::uint32_t __fastcall CRequestType_Equal(s3re::game::net::CRequestType* self, void* edx, s3re::game::net::CRequestType* other);
-std::uint32_t __fastcall CRequestType_ScalarDeletingDestructor(s3re::game::net::CRequestType* self, void* edx, std::uint32_t flags);
+s3re::game::net::CRequestType* __fastcall CRequestType_ScalarDeletingDestructor(s3re::game::net::CRequestType* self, void* edx, std::uint32_t flags);
 
 }  // namespace s3re::game
 
@@ -23,7 +23,7 @@ namespace s3re::game::net {
 __forceinline std::uint32_t CRequestType::Construct(std::uint32_t packet, std::uint32_t value) {
     return S3RE_CALL(0x0049d760, s3re::game::CRequestType_Construct)(this, nullptr, packet, value);
 }
-__forceinline std::uint32_t CRequestType::ConstructKey(std::uint32_t a, std::uint32_t b) {
+__forceinline s3re::game::net::CRequestType* CRequestType::ConstructKey(std::uint32_t a, std::uint32_t b) {
     return S3RE_CALL(0x0049d7b0, s3re::game::CRequestType_ConstructKey)(this, nullptr, a, b);
 }
 __forceinline void CRequestType::Destroy() {
@@ -32,7 +32,7 @@ __forceinline void CRequestType::Destroy() {
 __forceinline std::uint32_t CRequestType::Equal(s3re::game::net::CRequestType* other) {
     return S3RE_CALL(0x0049d7f0, s3re::game::CRequestType_Equal)(this, nullptr, other);
 }
-__forceinline std::uint32_t CRequestType::ScalarDeletingDestructor(std::uint32_t flags) {
+__forceinline s3re::game::net::CRequestType* CRequestType::ScalarDeletingDestructor(std::uint32_t flags) {
     return S3RE_CALL(0x0049d790, s3re::game::CRequestType_ScalarDeletingDestructor)(this, nullptr, flags);
 }
 

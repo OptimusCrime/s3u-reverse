@@ -149,7 +149,7 @@ void FindPlayers(NetThread* thread) {
     } else {
         thread->is_host = 0;
         thread->host_player =
-            reinterpret_cast<framework::CPlayer*>(static_cast<std::uintptr_t>(thread->session->RemotePlayer()));
+            thread->session->RemotePlayer();
         reported = thread->host_player;
     }
     thread->host_index = PlayerNetId(reported);
@@ -208,12 +208,12 @@ void AddWaitable(net::NetThread* view, std::uint32_t value) {
 // 0x46aa09..0x46aa5b: the -record / -play event file.
 void OpenEventFile(NetThread* thread) {
     if (thread->recording != 0) {
-        reinterpret_cast<s3re::game::net::CEventFile*>(thread->event_file)
+        thread->event_file
             ->Open(g_gameSettings->String18(), kWriteMode);
     } else if (thread->playing != 0) {
-        reinterpret_cast<s3re::game::net::CEventFile*>(thread->event_file)
+        thread->event_file
             ->Open(g_gameSettings->String18(), kReadMode);
-        thread->play_last_step = reinterpret_cast<net::CEventFile*>(thread->event_file)->GetLastStep();
+        thread->play_last_step = thread->event_file->GetLastStep();
     }
 }
 

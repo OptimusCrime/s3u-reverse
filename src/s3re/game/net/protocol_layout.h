@@ -128,7 +128,7 @@ struct PlayerIndex {
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::lobby_protocol::PlayerIndex* Assign(const s3re::game::lobby_protocol::PlayerIndex* otherPtr);
     s3re::game::lobby_protocol::PlayerIndex* Construct(std::uint32_t a);
-    void* Copy(const s3re::game::lobby_protocol::PlayerIndex* otherPtr);
+    s3re::game::lobby_protocol::PlayerIndex* Copy(const s3re::game::lobby_protocol::PlayerIndex* otherPtr);
     void Destroy();
     std::uint32_t ScalarDeletingDestructor(std::uint32_t flags);
     // </generated methods>
@@ -161,7 +161,7 @@ struct LobbyProtocol {
     std::uint32_t HasPlayer(std::uint32_t key);
     void OnCloseConnection(std::uint32_t index, std::uint32_t unused);
     void OnMinMissingAcknowledge(std::uint32_t index, s3re::game::framework::CLMGeneric* message);
-    void OnOpenConnection(std::uint32_t key, void* message, std::uint32_t accept);
+    void OnOpenConnection(std::uint32_t key, s3re::game::framework::CLMGeneric* message, std::uint32_t accept);
     void OpenPlayer(std::uint32_t key);
     void ReceiveData(std::uint32_t key, std::uint32_t data, std::uint32_t size);
     std::uint32_t ScalarDeletingDestructor(std::uint32_t flags);

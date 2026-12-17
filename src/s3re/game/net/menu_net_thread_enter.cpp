@@ -71,11 +71,11 @@ using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::u
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
-std::uint32_t Call0(std::uintptr_t fn, std::uint32_t self) {
-    return reinterpret_cast<Member0>(fn)(self, nullptr);
+std::uint32_t Call0(std::uintptr_t fn, net::NetSession* self) {
+    return reinterpret_cast<Member0>(fn)(reinterpret_cast<std::uintptr_t>(self), nullptr);
 }
-std::uint32_t Call1(std::uintptr_t fn, std::uint32_t self, std::uint32_t a) {
-    return reinterpret_cast<Member1>(fn)(self, nullptr, a);
+watcom::SLink* Call1(std::uintptr_t fn, std::uint32_t self, std::uint32_t a) {
+    return reinterpret_cast<watcom::SLink*>(reinterpret_cast<Member1>(fn)(self, nullptr, a));
 }
 
 // string("") as the compiler inlined it (0x460eb8..0x460f66).
@@ -116,7 +116,7 @@ S3RE_HOOK(0x00460e80, MenuCNetThread_EnterSession,decltype(&MenuCNetThread_Enter
 void __fastcall MenuCNetThread_EnterSession(menus::CNetThread* self, void*) {
     self->shared->BeginNetOperation(0);
     self->RefreshConnectionShortcuts();
-    Call0(kSessionCall, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->session)));
+    Call0(kSessionCall, self->session);
     msvc6::String first;
     MakeEmptyString(first);
     msvc6::String second;
@@ -129,8 +129,7 @@ void __fastcall MenuCNetThread_EnterSession(menus::CNetThread* self, void*) {
     // 0x4610a6: the local player into the list.
     std::uint32_t link = Word(framework::CLocalPlayer::WaitableOf(self->local_player));
     framework::AppendLink(&self->waits.waitables,
-                          reinterpret_cast<watcom::SLink*>(static_cast<std::uintptr_t>(
-                              Call1(kNewLink, Word(&self->waits.waitables), Word(&link)))));
+                          Call1(kNewLink, Word(&self->waits.waitables), Word(&link)));
     self->poll_countdown = kEnterCountdown;
 
     // 0x4610e3: the shared state.
@@ -157,7 +156,7 @@ void __fastcall MenuCNetThread_EnterSession(menus::CNetThread* self, void*) {
         pointers.data = 0;
         pointers.capacity = 0;
         pointers.length = 0;
-        shared->unk074 = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->local_player));
+        shared->unk074 = self->local_player;
         shared->last_error = 0;
         shared->status_text = kStatusEntering;
     } __finally {

@@ -292,7 +292,7 @@ std::uint32_t __fastcall FakeSetRect(std::uintptr_t self, void*, std::uint32_t r
     return kit::Record(cols::kSetRect, Normalized(static_cast<std::uint32_t>(self)), args, 1, false);
 }
 
-std::uintptr_t PrepareDialog(test::Rng& r) {
+CLobbyDialog* PrepareDialog(test::Rng& r) {
     r.Fill(g_dialog, sizeof(g_dialog));
     const auto self = reinterpret_cast<std::uintptr_t>(g_dialog);
     for (const std::int32_t id : cols::kListIds) {
@@ -312,7 +312,7 @@ std::uintptr_t PrepareDialog(test::Rng& r) {
         }
     }
     link(cols::kColumnGroup);
-    return self;
+    return reinterpret_cast<CLobbyDialog*>(self);
 }
 
 void NoSetup(test::Rng&, std::uint8_t*) {}
@@ -332,7 +332,7 @@ int CompareLayout(test::Context& ctx, LayoutColumnsFn ours, int cases) {
     }
     auto make = [](LayoutColumnsFn fn) {
         return [fn](std::uintptr_t, test::Rng& r) {
-            auto* self = reinterpret_cast<CLobbyDialog*>(PrepareDialog(r));
+            auto* self = PrepareDialog(r);
             return fn(self, nullptr);
         };
     };
@@ -370,7 +370,7 @@ std::uint32_t __fastcall FakeSetDefaultButton(std::uintptr_t self, void*, std::u
     return kit::Record(chat::kSetDefaultButton, Normalized(static_cast<std::uint32_t>(self)), args, 1, false);
 }
 
-std::uintptr_t PrepareChatDialog(test::Rng& r) {
+CLobbyDialog* PrepareChatDialog(test::Rng& r) {
     r.Fill(g_dialog, sizeof(g_dialog));
     const auto self = reinterpret_cast<std::uintptr_t>(g_dialog);
     std::size_t k = 0;
@@ -395,7 +395,7 @@ std::uintptr_t PrepareChatDialog(test::Rng& r) {
     if (r.Below(3) == 0) {
         Field<std::uint32_t>(self, chat::kDefaultButton) = 0;
     }
-    return self;
+    return reinterpret_cast<CLobbyDialog*>(self);
 }
 
 int CompareChatZone(test::Context& ctx, LayoutChatZoneFn ours, int cases) {
@@ -417,7 +417,7 @@ int CompareChatZone(test::Context& ctx, LayoutChatZoneFn ours, int cases) {
     }
     auto make = [](LayoutChatZoneFn fn) {
         return [fn](std::uintptr_t, test::Rng& r) {
-            auto* self = reinterpret_cast<CLobbyDialog*>(PrepareChatDialog(r));
+            auto* self = PrepareChatDialog(r);
             return fn(self, nullptr);
         };
     };

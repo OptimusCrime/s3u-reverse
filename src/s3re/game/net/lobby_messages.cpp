@@ -129,20 +129,20 @@ static_assert(sizeof(GamePlayerStatus) == 0x18);
 
 constexpr std::uint32_t kGroupHasAddress = 0x400;     // flags: the group record follows
 
-void AppendField(void* self, const void* bytes, std::uint32_t size) {
-    (reinterpret_cast<framework::CLMGeneric*>(self))->Write(bytes, size);
+void AppendField(framework::CLMGeneric* self, const void* bytes, std::uint32_t size) {
+    (self)->Write(bytes, size);
 }
 
 void AppendDword(void* self, std::uint32_t value) {
     (reinterpret_cast<framework::CLMGeneric*>(self))->WriteDword(value);
 }
 
-void AppendString(void* self, const String* text) {
-    (reinterpret_cast<framework::CLMGeneric*>(self))->WriteString(text);
+void AppendString(framework::CLMGeneric* self, const String* text) {
+    (self)->WriteString(text);
 }
 
 // The sockaddr of a CSocketAddress (resolved first), copied once more.
-void AppendSockAddr(void* self, const void* address) {
+void AppendSockAddr(framework::CLMGeneric* self, const void* address) {
     std::uint8_t resolved[16];
     const auto* p = static_cast<const std::uint8_t*>(
         reinterpret_cast<lobby::SocketAddress*>(const_cast<void*>(address))
@@ -152,7 +152,7 @@ void AppendSockAddr(void* self, const void* address) {
     AppendField(self, copy, sizeof(copy));
 }
 
-void AppendGroup(void* self, const GroupRecord* group, bool entry) {
+void AppendGroup(framework::CLMGeneric* self, const GroupRecord* group, bool entry) {
     AppendSockAddr(self, group);
     AppendField(self, group->guid, sizeof(group->guid));
     AppendDword(self, group->version);
@@ -209,7 +209,7 @@ void* __fastcall Lobby_CLMResult_Construct(s3re::game::framework::CLMGeneric* se
 }
 
 // Purpose: Builds the lobby logout request (no fields).
-void* __fastcall Lobby_CLMLogout_Construct(s3re::game::framework::CLMGeneric* self, void*) {
+framework::CLMGeneric* __fastcall Lobby_CLMLogout_Construct(s3re::game::framework::CLMGeneric* self, void*) {
     Lobby_CLMGeneric_Construct(self, nullptr, kIdLogout);
     *reinterpret_cast<std::uint32_t*>(self) = vtables::kCLMLogout;
     return self;
@@ -277,7 +277,7 @@ void* __fastcall Lobby_CLMGetImageList_Construct(s3re::game::framework::CLMGener
 
 namespace {
 
-void* AddGroup(void* self, std::uint32_t id, std::uint32_t vtable, bool entry, std::uint32_t a, std::uint32_t b,
+void* AddGroup(framework::CLMGeneric* self, std::uint32_t id, std::uint32_t vtable, bool entry, std::uint32_t a, std::uint32_t b,
                const String* text1, const String* text2, const String* text3, std::uint32_t flags, std::uint32_t d,
                const GroupRecord* group) {
     return Build(self, id, vtable, [&] {
@@ -622,7 +622,7 @@ int CompareMessages(test::Context& ctx, const Runner* runners, int count, int ca
 void* RunWrongChatCommand(bool, void* self, const Inputs& in) {
     return Build(self, kIdChatCommand, vtables::kCLMChatCommand, [&] {
         AppendDword(self, in.d[0]);
-        AppendString(self, &in.s[0]);
+        AppendString(reinterpret_cast<framework::CLMGeneric*>(self), &in.s[0]);
         AppendDword(self, in.d[1]);
     });
 }

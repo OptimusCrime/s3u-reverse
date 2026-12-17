@@ -35,7 +35,7 @@ struct FakeComObject {
 // g_directSound.
 struct FakeGameObject {
     void* const* vtable;
-    void* sound;
+    FakeComObject* sound;
     std::uint32_t id;
     std::uint8_t padding[0x40];
 };

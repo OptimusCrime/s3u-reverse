@@ -121,8 +121,8 @@ bool HashDirectDrawSurface(void* surface, ScreenHash* out, const char* dumpPath)
     return true;
 }
 
-void LogMenuScreen(const void* thread, const char* label) {
-    const auto* menus = static_cast<const game::menus::CDrawThread*>(thread);
+void LogMenuScreen(const game::menus::CDrawThread* thread, const char* label) {
+    const auto* menus = thread;
     const auto* drawer = reinterpret_cast<const game::menus::CDrawer*>(menus->drawer);
     void* surface = nullptr;
     if (drawer != nullptr && drawer->back != 0) {

@@ -175,8 +175,6 @@ bool NearOwnFieldWork(std::uint16_t x, std::uint16_t y) {
 
 }  // namespace
 
-using CheckAndImproveFn = std::uint32_t(__fastcall*)(s3re::game::ai::HouseGroundRequestNote* self, void* edx);
-
 std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_CheckSite(s3re::game::ai::HouseGroundRequestNote* self, void* edx, const void* x, const void* y);
 std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(s3re::game::ai::HouseGroundRequestNote* self, void* edx);
 std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition(s3re::game::ai::HouseGroundRequestNote* self, void* edx);
@@ -266,7 +264,7 @@ bool FindBestMinePlace(const HouseGroundRequestNote& note, std::uint16_t x, std:
 
 // 0x575fd0..0x576068: a better place among the first 150 offsets around
 // (x, y): the first rated 1 or 2, else the lowest rating below `value`.
-void FindBetterPlace(void* self, std::uint16_t x, std::uint16_t y, std::uint8_t value, std::uint32_t& bestX,
+void FindBetterPlace(ai::HouseGroundRequestNote* self, std::uint16_t x, std::uint16_t y, std::uint8_t value, std::uint32_t& bestX,
                      std::uint32_t& bestY) {
     std::uint8_t best = value;
     for (std::size_t k = 0; k < kSiteCandidates; ++k) {
@@ -279,7 +277,7 @@ void FindBetterPlace(void* self, std::uint16_t x, std::uint16_t y, std::uint8_t 
         // CheckSite reads the words of these dwords
         const std::uint32_t copyX = placeX, copyY = placeY;
         const auto rating = static_cast<std::uint8_t>(
-            reinterpret_cast<s3re::game::ai::HouseGroundRequestNote*>(self)->CheckSite(&copyX, &copyY));
+            self->CheckSite(&copyX, &copyY));
         if (rating == 0) {
             continue;
         }
@@ -568,8 +566,8 @@ void CompareGround(test::Context& ctx, const GroundFunctions& candidate, int cas
 
 // Wrong: the field check also made one tile to the right (x + 1), as if
 // the work radius were one larger in that direction.
-std::uint32_t __fastcall WrongCheckSite(void* self, void* edx, const void* x, const void* y) {
-    const std::uint32_t result = HOUSE_GROUND_REQUEST_NOTE_CheckSite(reinterpret_cast<s3re::game::ai::HouseGroundRequestNote*>(self), edx, x, y);
+std::uint32_t __fastcall WrongCheckSite(ai::HouseGroundRequestNote* self, void* edx, const void* x, const void* y) {
+    const std::uint32_t result = HOUSE_GROUND_REQUEST_NOTE_CheckSite(self, edx, x, y);
     if (result == 0 || NearOwnFieldWork(static_cast<std::uint16_t>(*static_cast<const std::uint32_t*>(x) + 1),
                                         *static_cast<const std::uint16_t*>(y))) {
         return 0;
@@ -609,7 +607,7 @@ S3RE_TEST(AiGroundRequest_MatchOriginal) {
 S3RE_TEST(AiGroundRequest_ComparisonDetectsWrongImplementation) {
     const GroundFunctions ours = OurGroundFunctions();
     const GroundFunctions wrongs[] = {
-        {test::AnyFunction(&WrongCheckSite), ours.improve, ours.nextSpiral},
+        {test::AnyFunction(reinterpret_cast<ai::HouseGroundRequestNote*>(&WrongCheckSite)), ours.improve, ours.nextSpiral},
         {ours.checkSite, &WrongImprove, ours.nextSpiral},
         {ours.checkSite, ours.improve, &WrongNextSpiral},
     };

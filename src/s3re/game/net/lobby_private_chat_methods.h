@@ -17,7 +17,7 @@ std::uint32_t __fastcall LobbyClient_CPrivateChat_ConstructWithId(s3re::game::lo
 std::uint32_t __fastcall LobbyClient_CPrivateChat_Copy(s3re::game::lobby::PrivateChat* self, void* edx, const s3re::game::lobby::PrivateChat* other);
 void __fastcall LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CPrivateChat_Equal(s3re::game::lobby::PrivateChat* self, void* edx, std::uint32_t other);
-std::uint32_t __fastcall LobbyClient_CPrivateChat_GetPartner(s3re::game::lobby::PrivateChat* self, void* edx);
+s3re::game::lobby::Player* __fastcall LobbyClient_CPrivateChat_GetPartner(s3re::game::lobby::PrivateChat* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CPrivateChat_GetUnk178Address(s3re::game::lobby::PrivateChat* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CPrivateChat_IsFlag174(s3re::game::lobby::PrivateChat* self, void* edx);
 void __fastcall LobbyClient_CPrivateChat_SetFlag174(s3re::game::lobby::PrivateChat* self, void* edx);
@@ -47,7 +47,7 @@ __forceinline void PrivateChat::Destroy() {
 __forceinline std::uint32_t PrivateChat::Equal(std::uint32_t other) {
     return S3RE_CALL(0x005dc780, s3re::game::LobbyClient_CPrivateChat_Equal)(this, nullptr, other);
 }
-__forceinline std::uint32_t PrivateChat::GetPartner() {
+__forceinline s3re::game::lobby::Player* PrivateChat::GetPartner() {
     return S3RE_CALL(0x005dc760, s3re::game::LobbyClient_CPrivateChat_GetPartner)(this, nullptr);
 }
 __forceinline std::uint32_t PrivateChat::GetUnk178Address() {

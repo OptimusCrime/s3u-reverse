@@ -171,7 +171,7 @@ using Link = watcom::SLink;
 // folded into DebugLog, whose "format" is then the EDI it pushed (the list
 // in ~CGameApp, the thread in ~CWin32WaitableBag). Nothing reads it; the
 // emulator records DebugLog arguments, so ours passes the same.
-std::uint32_t CallDestroyLink(std::uintptr_t function, void* list, void* link, void* ediValue) {
+std::uint32_t CallDestroyLink(std::uintptr_t function, void* list, watcom::SLink* link, void* ediValue) {
     std::uint32_t result = 0;
     __asm {
         push edi

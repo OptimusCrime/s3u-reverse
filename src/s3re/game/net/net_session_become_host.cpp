@@ -72,7 +72,7 @@ constexpr std::uint32_t kMarkGone = 1;          // DestroyPlayer's flag: SetType
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
-std::uint32_t Settings() { return static_cast<std::uint32_t>(g_gameSettings.address()); }
+framework::CGameDrawer* Settings() { return reinterpret_cast<framework::CGameDrawer*>(g_gameSettings.address()); }
 
 }  // namespace
 
@@ -91,7 +91,7 @@ void __fastcall CNetSession_BecomeHost(net::NetSession* self, void*, std::uint32
     if (self->closed != 0 && self->became_host == 0) {
         self->remote_player = 0;
         S3RE_CALL(kSetIsHost, SetMemberByte7CToOne)(
-            reinterpret_cast<s3re::game::framework::CGameDrawer*>(static_cast<std::uintptr_t>(Settings())), nullptr, kSetIsHostArgument);
+            Settings(), nullptr, kSetIsHostArgument);
         watcom::IntVector fetched;  // filled by the callee
         const std::uint32_t from =
             Word(g_gameSettings->SortedPlayerIdsOfType1(reinterpret_cast<watcom::VectorBase*>(&fetched)));
@@ -205,10 +205,10 @@ void CompareAll(test::Context& ctx, BecomeHostFn ours, int cases) {
 }
 
 // Wrong: the local player's id compared by its low byte.
-std::uint32_t __fastcall WrongBecomeHost(std::uintptr_t self, void* edx, std::uint32_t unused) {
+std::uint32_t __fastcall WrongBecomeHost(net::NetSession* self, void* edx, std::uint32_t unused) {
     const std::uint32_t local = g_choices.local;
     g_choices.local = local & 0xff;
-    CNetSession_BecomeHost(reinterpret_cast<net::NetSession*>(self), edx, unused);
+    CNetSession_BecomeHost(self, edx, unused);
     const std::uint32_t result = 0;
     g_choices.local = local;
     return result;
@@ -222,7 +222,7 @@ S3RE_TEST(NetSessionBecomeHost_MatchOriginal) {
 
 S3RE_TEST(NetSessionBecomeHost_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareAll(probe, test::AnyFunction(&WrongBecomeHost), 200);
+    CompareAll(probe, test::AnyFunction(reinterpret_cast<net::NetSession*>(&WrongBecomeHost)), 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

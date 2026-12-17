@@ -39,12 +39,12 @@ struct CConnectionShortcut {
     s3re::game::framework::CConnectionShortcut* Assign(const s3re::game::framework::CConnectionShortcut* other);
     void* Construct(const s3re::game::framework::Guid* provider, const void* data, std::uint32_t size, const s3re::game::framework::DirectPlayName* name, std::uint32_t flags);
     void* ConstructEmpty();
-    void* CopyConstruct(const s3re::game::framework::CConnectionShortcut* other);
+    s3re::game::framework::CConnectionShortcut* CopyConstruct(const s3re::game::framework::CConnectionShortcut* other);
     void Destroy();
     s3re::game::framework::Guid* GetServiceProvider();
     s3re::msvc6::String* GetShortName();
     bool SameConnection(const s3re::game::framework::CConnectionShortcut* other);
-    void* ScalarDeletingDestructor(std::uint32_t flags);
+    s3re::game::framework::CConnectionShortcut* ScalarDeletingDestructor(std::uint32_t flags);
     // </generated methods>
 };
 static_assert(offsetof(CConnectionShortcut, connection) == 0x14);

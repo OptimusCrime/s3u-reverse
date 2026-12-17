@@ -6,6 +6,9 @@
 #include <cstddef>
 #include <cstdint>
 
+namespace s3re::game { struct MessageQueue; }
+namespace s3re::game::net { struct CEventFile; }
+
 namespace s3re::game::net {
 
 #pragma pack(push, 1)
@@ -14,9 +17,9 @@ struct BounceThread {
     std::uint32_t handle_vtable;   // +0x04
     std::uint8_t unk08[0x48 - 0x08];
     std::uint32_t to_net_queue;    // +0x48 logic -> net messages
-    std::uint32_t from_net_queue;  // +0x4c net -> logic messages
+    MessageQueue* from_net_queue;  // +0x4c net -> logic messages
     std::uint32_t game_counter;    // +0x50
-    std::uint32_t event_file;      // +0x54 the CEventFile of -record / -play (0: none)
+    CEventFile* event_file;      // +0x54 the CEventFile of -record / -play (0: none)
     std::uint8_t netmon;           // +0x58 -netmon: log the events
     std::uint8_t recording;        // +0x59 -record
     std::uint8_t playing;          // +0x5a -play

@@ -86,7 +86,7 @@ s3re::game::lobby::StatusMessage* __fastcall LobbyClient_CStatusMessage_Construc
     s3re::game::lobby::StatusMessage* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // game/net/lobby_client_records.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t __fastcall StatusList_Append(void* self, void*, std::uint32_t value);  // watcom/lobby_containers.cpp
+std::uint32_t __fastcall StatusList_Append(game::framework::PtrSList* self, void*, std::uint32_t value);  // watcom/lobby_containers.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -221,7 +221,7 @@ void AddToParent(Cleanups& c, LobbySession* session, s3re::game::framework::CLMG
         Assert(kTidyTemps, texts::kIndexFound, kTidyTemps, kThrowSyncError, h.firstLine);
     }
     MakeGroup(c, message, h, 0, [&](std::uint32_t made) {
-        reinterpret_cast<lobby::Group*>(GroupAt(session, index))->AddVisibleGroup(made);
+        GroupAt(session, index)->AddVisibleGroup(made);
     });
 }
 
@@ -256,7 +256,7 @@ VectorBase* PlayersOf(std::uint8_t* group) {
 
 // A player opens a private chat with us.
 void OpenPrivateChat(Cleanups& c, LobbySession* session, std::uint32_t sender, s3re::game::framework::CLMGeneric* message,
-                     const AddGroupHandler& h, std::uint8_t* group, std::uint8_t* player) {
+                     const AddGroupHandler& h, std::uint8_t* group, lobby::Player* player) {
     if (message->DwordAt4() != 0) {
         Assert(kDefaultTemps, texts::kGroupIdIsZero, kDefaultTemps, kThrowDataError, h.firstLine + 24);
     }
@@ -265,7 +265,7 @@ void OpenPrivateChat(Cleanups& c, LobbySession* session, std::uint32_t sender, s
         Assert(kDefaultTemps, texts::kIndexFound, kDefaultTemps, kThrowSyncError, h.firstLine + 28);
     }
     reinterpret_cast<lobby::Group*>(group)->Assign(
-        reinterpret_cast<const s3re::game::lobby::Group*>(GroupAt(session, index)));
+        GroupAt(session, index));
 
     // The member whose address is the sender's.
     std::uint32_t i = 0;
@@ -285,12 +285,12 @@ void OpenPrivateChat(Cleanups& c, LobbySession* session, std::uint32_t sender, s
     }
     VectorBase* const players = PlayersOf(group);
     const std::uint32_t at = Call(kPlayerIndexCheck, players, i);
-    reinterpret_cast<lobby::Player*>(player)->Assign(
+    player->Assign(
         reinterpret_cast<const s3re::game::lobby::Player*>(players->data + at * kPlayerBytes));
 
     VectorBase* const chats = &session->privateChats;
     std::uint8_t key[kPrivateChatBytes] = {};
-    reinterpret_cast<lobby::PrivateChat*>(key)->ConstructWithId(reinterpret_cast<lobby::Player*>(player)->GetId());
+    reinterpret_cast<lobby::PrivateChat*>(key)->ConstructWithId(player->GetId());
     c.Push(kChatDestroy, key);
     const bool known = Call(kChatsContain, chats, Address(key)) != 0;
     c.Pop();
@@ -305,7 +305,7 @@ void OpenPrivateChat(Cleanups& c, LobbySession* session, std::uint32_t sender, s
     Call(kChatInsertAt, chats, chats->length, made);
     c.Pop();
     reinterpret_cast<lobby::PrivateChat*>(chat)->Destroy();
-    AppendStatus(session, kStatusPrivateChat, reinterpret_cast<lobby::Player*>(player)->GetId());
+    AppendStatus(session, kStatusPrivateChat, player->GetId());
 }
 
 void HandleAddGroup(void* self, std::uint32_t sender, s3re::game::framework::CLMGeneric* message, const AddGroupHandler& h) {
@@ -325,7 +325,7 @@ void HandleAddGroup(void* self, std::uint32_t sender, s3re::game::framework::CLM
                 AddTopLevel(c, session, message, h);
             }
         } else {
-            OpenPrivateChat(c, session, sender, message, h, group, player);
+            OpenPrivateChat(c, session, sender, message, h, group, reinterpret_cast<lobby::Player*>(player));
         }
         c.Pop();
         Call(kGroupDestroy, group);

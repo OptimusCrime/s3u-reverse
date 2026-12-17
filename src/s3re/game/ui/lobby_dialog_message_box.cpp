@@ -66,8 +66,6 @@ constexpr std::uint32_t kOperatorDelete = 0x0061e4ef;
 constexpr std::uint32_t kMemmove = 0x0061e860;
 }  // namespace mb
 
-std::uintptr_t Address(const void* p) { return reinterpret_cast<std::uintptr_t>(p); }
-
 // The inlined release of a string's buffer (count byte 0 or 0xff: freed,
 // else decremented), then the string emptied.
 void ReleaseInline(msvc6::String* s) {
@@ -202,8 +200,8 @@ void __cdecl FakeDelete(std::uint32_t block) {
 
 // ShowMessageBox: records the text (pointer, length, capacity, characters)
 // without its allocator byte and makes its buffer shared now and then.
-std::uint32_t __fastcall FakeShowMessageBox(std::uintptr_t self, void*, std::uint32_t textAddress, std::uint32_t flag) {
-    auto* text = reinterpret_cast<msvc6::String*>(textAddress);
+std::uint32_t __fastcall FakeShowMessageBox(std::uintptr_t self, void*, msvc6::String* textAddress, std::uint32_t flag) {
+    auto* text = textAddress;
     std::uint32_t args[4] = {reinterpret_cast<std::uint32_t>(text->ptr), text->len, text->res, flag};
     std::uint32_t chars = 0;
     for (std::uint32_t k = 0; text->ptr != nullptr && k < text->len; ++k) {

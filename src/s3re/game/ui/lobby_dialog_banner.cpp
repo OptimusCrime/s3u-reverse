@@ -66,9 +66,9 @@ s3re::thirdparty::CBmp* __fastcall CAnyBmp_Construct(s3re::thirdparty::CBmp* sel
 void __fastcall CAnyBmp_Destroy(s3re::thirdparty::CBmp* self, void* edx);                                     // thirdparty/paintlib.cpp
 void __fastcall CTextException_Destroy(s3re::thirdparty::CTextException* self, void* edx);                              // thirdparty/paintlib.cpp
 void* __fastcall CTextException_CopyConstruct(s3re::thirdparty::CTextException* self, void* edx, const void* other);  // thirdparty/paintlib2.cpp
-void* __fastcall CPNGDecoder_Construct(s3re::thirdparty::CPicDecoder* self, void* edx);                              // thirdparty/paintlib2.cpp
+CPicDecoder* __fastcall CPNGDecoder_Construct(s3re::thirdparty::CPicDecoder* self, void* edx);                              // thirdparty/paintlib2.cpp
 void __fastcall CPNGDecoder_Destroy(s3re::thirdparty::CPicDecoder* self, void* edx);                        // thirdparty/paintlib2.cpp
-void __fastcall CPicDecoder_MakeBmpFromFile(CPicDecoder* self, void* edx, const char* fileName, void* bitmap,
+void __fastcall CPicDecoder_MakeBmpFromFile(CPicDecoder* self, void* edx, const char* fileName, CBmp* bitmap,
                                             std::int32_t bpp);  // thirdparty/paintlib_decode.cpp
 void __cdecl CPicDecoder_raiseError(std::int32_t code, const char* text);  // thirdparty/paintlib_errors.cpp
 std::uint32_t __fastcall CBmp_Create(s3re::thirdparty::CBmp* self, void* edx, std::int32_t width, std::int32_t height, std::uint32_t bpp,

@@ -327,11 +327,11 @@ int Compare(test::Context& ctx, OnJoinGameFn ours, int cases) {
 }  // namespace
 
 // Wrong: the busy check is skipped.
-std::uint32_t __fastcall WrongOnJoinGame(std::uintptr_t self, void* edx, Dword unused, Dword index) {
-    auto& busy = Field<std::uint8_t>(Field<Dword>(self, jg::kSharedData), jg::kSharedBusy);
+std::uint32_t __fastcall WrongOnJoinGame(CLobbyDialog* self, void* edx, Dword unused, Dword index) {
+    auto& busy = Field<std::uint8_t>(Field<Dword>(reinterpret_cast<std::uintptr_t>(self), jg::kSharedData), jg::kSharedBusy);
     const std::uint8_t saved = busy;
     busy = 0;
-    CLobbyDialog_OnJoinGame(reinterpret_cast<CLobbyDialog*>(self), edx, unused, index);
+    CLobbyDialog_OnJoinGame(self, edx, unused, index);
     const std::uint32_t result = 0;
     busy = saved;
     return result;

@@ -208,7 +208,7 @@ using FreeFn = void(__cdecl*)(void* block);
 }
 
 void Fclose(CrtFile* file) { S3RE_CALL_AS(kFclose, msvc6::HostCrt_Fclose, FcloseFn)(file); }
-void Free(void* block) { S3RE_CALL_AS(kFree, msvc6::HostCrt_Free, FreeFn)(block); }
+void Free(char* block) { S3RE_CALL_AS(kFree, msvc6::HostCrt_Free, FreeFn)(block); }
 
 // The file read by FileData's constructor while the handle is owned.
 void ReadFileData(FileData* self, CrtFile* file) {

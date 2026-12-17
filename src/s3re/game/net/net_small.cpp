@@ -255,16 +255,16 @@ T* As(std::uintptr_t self) {
 std::uint32_t Call0(std::uintptr_t function, std::uintptr_t self) {
     return reinterpret_cast<Member0>(function)(self, nullptr);
 }
-std::uint32_t Call1(std::uintptr_t function, std::uintptr_t self, std::uint32_t a) {
-    return reinterpret_cast<Member1>(function)(self, nullptr, a);
+std::uint32_t Call1(std::uintptr_t function, watcom::VectorBase* self, std::uint32_t a) {
+    return reinterpret_cast<Member1>(function)(reinterpret_cast<std::uintptr_t>(self), nullptr, a);
 }
-std::uint32_t Call3(std::uintptr_t function, std::uintptr_t self, std::uint32_t a, std::uint32_t b,
+std::uint32_t Call3(std::uintptr_t function, MessageQueue* self, std::uint32_t a, std::uint32_t b,
                     std::uint32_t c) {
-    return reinterpret_cast<Member3>(function)(self, nullptr, a, b, c);
+    return reinterpret_cast<Member3>(function)(reinterpret_cast<std::uintptr_t>(self), nullptr, a, b, c);
 }
 
-std::uintptr_t Settings() {
-    return g_gameSettings.address();
+framework::CGameDrawer* Settings() {
+    return reinterpret_cast<game::framework::CGameDrawer*>(g_gameSettings.address());
 }
 
 // The thread deleting destructors: ECX is the handle part.
@@ -279,19 +279,19 @@ std::uintptr_t DeleteThreadAtPart(std::uintptr_t part, std::uint32_t flags, std:
 }
 
 // The shared OnExit of the two in-game network threads.
-void FinishEventFile(std::uint8_t recording, std::uint8_t playing, std::uint32_t file, std::uint32_t headerValue) {
+void FinishEventFile(std::uint8_t recording, std::uint8_t playing, net::CEventFile* file, std::uint32_t headerValue) {
     if (recording != 0) {
-        reinterpret_cast<s3re::game::net::CEventFile*>(file)->SetHeaderValue(headerValue);
-        reinterpret_cast<s3re::game::net::CEventFile*>(file)->Close();
+        file->SetHeaderValue(headerValue);
+        file->Close();
     } else if (playing != 0) {
-        reinterpret_cast<s3re::game::net::CEventFile*>(file)->Close();
+        file->Close();
     }
 }
 
 // The Watcom vector assignments 0x472ad0 / 0x463b80.
-std::uint32_t AssignPtrVector(std::uintptr_t self, std::uint32_t other, std::uintptr_t assignBase) {
+std::uint32_t AssignPtrVector(watcom::VectorBase* self, std::uint32_t other, std::uintptr_t assignBase) {
     Call1(assignBase, self, other);
-    PtrVector* const vector = As<PtrVector>(self);
+    PtrVector* const vector = As<PtrVector>(reinterpret_cast<std::uintptr_t>(self));
     const PtrVector* const source = As<PtrVector>(other);
     vector->unk18 = source->unk18;
     if (vector->data != 0) {
@@ -388,17 +388,17 @@ std::uint32_t __fastcall CNetThread_Crc32(net::NetThread* self, void*, std::uint
 // ---------------------------------------------------------------------------
 
 // Purpose: Deletes a network session.
-std::uint32_t __fastcall CNetSession_ScalarDeletingDestructor(net::NetSession* self, void*, std::uint32_t flags) {
+net::NetSession* __fastcall CNetSession_ScalarDeletingDestructor(net::NetSession* self, void*, std::uint32_t flags) {
     self->Destroy();
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
     }
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
+    return self;
 }
 
 // Purpose: The session's remote player (the game's other side), if known.
-std::uint32_t __fastcall CNetSession_RemotePlayer(net::NetSession* self, void*) {
-    return self->remote_player;
+framework::CPlayer* __fastcall CNetSession_RemotePlayer(net::NetSession* self, void*) {
+    return reinterpret_cast<game::framework::CPlayer*>(self->remote_player);
 }
 
 // Purpose: Forgets the remote player; probably the session's reaction to a
@@ -410,7 +410,7 @@ std::uint32_t __fastcall CNetSession_vf11(net::NetSession* self, void*, std::uin
         self->became_host = 1;
     } else {
         S3RE_CALL(kSetMemberByte7CToOne, SetMemberByte7CToOne)(
-            reinterpret_cast<s3re::game::framework::CGameDrawer*>(static_cast<std::uintptr_t>(Settings())), nullptr, 1);  // keeps EAX
+            Settings(), nullptr, 1);  // keeps EAX
     }
     return flag;  // AL; the rest of EAX is the caller's in the original
 }
@@ -456,9 +456,8 @@ std::uint32_t __stdcall Net_IsLocalPlayerId(std::uint32_t id) {
     if ((g_gameSettings->HasPlayerId(player) & 0xff) == 0) {
         return 0;
     }
-    const std::uint32_t setup = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
-        g_gameSettings->PlayerSetupById(player)));
-    return reinterpret_cast<DirkPlayer*>(setup)->Type() == kLocalPlayerType
+    DirkPlayer* const setup = g_gameSettings->PlayerSetupById(player);
+    return setup->Type() == kLocalPlayerType
                ? 1
                : 0;
 }
@@ -509,12 +508,12 @@ std::uint32_t __fastcall Net_InsertRecord20(std::uintptr_t self, void*, std::uin
 
 // Purpose: Assignment of a WCValOrderedVector<DirectX::CConnectionShortcut> (0x40-byte elements).
 std::uint32_t __fastcall ConnectionShortcutVector_Assign(s3re::watcom::VectorBase* self, void*, std::uint32_t other) {
-    return AssignPtrVector(reinterpret_cast<std::uintptr_t>(self), other, kNetVectorAssignBase);
+    return AssignPtrVector(self, other, kNetVectorAssignBase);
 }
 
 // Purpose: Assignment of a WCValOrderedVector<DirectX::CRunningSession> (0x60-byte elements; the session list).
 std::uint32_t __fastcall RunningSessionVector_Assign(s3re::watcom::VectorBase* self, void*, std::uint32_t other) {
-    return AssignPtrVector(reinterpret_cast<std::uintptr_t>(self), other, kMenuVectorAssignBase);
+    return AssignPtrVector(self, other, kMenuVectorAssignBase);
 }
 
 // Purpose: Removes one entry of a Watcom pointer vector and returns it.
@@ -573,7 +572,7 @@ std::uint32_t __fastcall Menu_RemoveWaitable(std::uintptr_t self, void*, std::ui
 
 // Purpose: Compares two waitables by handle (a list predicate).
 std::uint32_t __stdcall Menu_SameWaitable(std::uint32_t a, std::uint32_t b) {
-    return Call1(kWaitableIsSame, *As<std::uint32_t>(a), *As<std::uint32_t>(b));
+    return Call1(kWaitableIsSame, reinterpret_cast<watcom::VectorBase*>(*As<std::uint32_t>(a)), *As<std::uint32_t>(b));
 }
 
 // Purpose: Extends a Watcom vector's filled part with zeroed entries up to
@@ -593,7 +592,7 @@ std::uint32_t __fastcall Menu_VectorGrowZeroed(std::uintptr_t self, void*, std::
 
 // Purpose: Resizes the vector of running sessions, clamping its length.
 std::uint32_t __fastcall RunningSessionVector_Resize(s3re::watcom::VectorBase* self, void*, std::uint32_t n) {
-    const std::uint32_t result = Call1(kBareResize463510, reinterpret_cast<std::uintptr_t>(self), n);
+    const std::uint32_t result = Call1(kBareResize463510, self, n);
     if (result != 0 && self->length > n) {
         self->length = n;
     }
@@ -673,7 +672,7 @@ void __fastcall CNetThread_PostStatus(net::NetThread* self, void*, std::uint32_t
         words[2] = static_cast<std::uint16_t>(self->average_ping[player]);
         words[3] = static_cast<std::uint16_t>(self->now - self->player_times[player]);
     }
-    Call3(kMessageQueuePush, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->from_net_queue)), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(copy)),
+    Call3(kMessageQueuePush, self->from_net_queue, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(copy)),
           kStatusDwords, 0);
     self->last_status = self->now;
 }
@@ -1148,9 +1147,9 @@ std::uint32_t __fastcall WrongCrc(net::NetThread* self, void* edx, std::uint32_t
     return ~CNetThread_Crc32(self, edx, data, dwords);
 }
 // Wrong: the kill message without the reason byte.
-std::uint32_t __fastcall WrongSendKill(std::uintptr_t self, void* edx, s3re::game::framework::CPlayer* to, std::uint32_t target,
+std::uint32_t __fastcall WrongSendKill(net::NetSession* self, void* edx, s3re::game::framework::CPlayer* to, std::uint32_t target,
                                        std::uint32_t) {
-    return (CNetSession_SendKillPlayer(reinterpret_cast<net::NetSession*>(self), edx, to, target, 0), 0u);
+    return (CNetSession_SendKillPlayer(self, edx, to, target, 0), 0u);
 }
 // Wrong: the vector's length not decremented.
 std::uint32_t __fastcall WrongRemoveAt(std::uintptr_t self, void* edx, std::int32_t index) {
@@ -1209,7 +1208,7 @@ S3RE_TEST(NetSmall_ComparisonDetectsWrongImplementation) {
         case 6: wrong.postStatus = &WrongPostStatus; break;
         case 0: wrong.bounceOnExit = &WrongBounceOnExit; break;
         case 1: wrong.crc = &WrongCrc; break;
-        case 2: wrong.sendKill = test::AnyFunction(&WrongSendKill); break;
+        case 2: wrong.sendKill = test::AnyFunction(reinterpret_cast<game::net::NetSession*>(&WrongSendKill)); break;
         case 3: wrong.removeAt = &WrongRemoveAt; break;
         default: wrong.growZeroed = &WrongGrowZeroed; break;
         }

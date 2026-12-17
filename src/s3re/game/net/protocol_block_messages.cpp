@@ -366,8 +366,8 @@ struct BlockPair {
     framework::CLMMessageBlock block;
 };
 
-std::uint32_t FirstMessageId(void* block) {
-    return (reinterpret_cast<framework::CLMMessageBlock*>(block))->FirstMessageId();
+std::uint32_t FirstMessageId(framework::CLMMessageBlock* block) {
+    return (block)->FirstMessageId();
 }
 
 // The local list's inlined destructor (WCBareVectorBase<CLMGeneric>).

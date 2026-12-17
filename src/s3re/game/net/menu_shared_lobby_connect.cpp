@@ -125,9 +125,9 @@ std::uint32_t DestroyLocal(watcom::VectorBase& v) {
     }
     watcom::ErrorHook(Word(&v));
     for (std::int32_t i = 0; i < v.filled; ++i) {
-        const std::uint32_t element = v.data + static_cast<std::uint32_t>(i) * kStringBytes;
-        reinterpret_cast<msvc6::String*>(static_cast<std::uintptr_t>(element))->Erase(0, g_stringNpos.get());
-        reinterpret_cast<msvc6::String*>(static_cast<std::uintptr_t>(element))->Tidy(1);
+        msvc6::String* const element = reinterpret_cast<msvc6::String*>(v.data + static_cast<std::uint32_t>(i) * kStringBytes);
+        element->Erase(0, g_stringNpos.get());
+        element->Tidy(1);
     }
     return msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(v.data)));
 }

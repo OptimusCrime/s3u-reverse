@@ -240,18 +240,17 @@ void ConstructBody(CTimer* self, std::uint32_t resolution) {
         }
     }
     void* const block = S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kEventSize);
-    std::uint32_t event = 0;
+    framework::CEvent* event = 0;
     if (block != nullptr) {
         __try {  // the block freed if CEvent's constructor throws (EH state 6)
-            event = static_cast<std::uint32_t>(
-                reinterpret_cast<std::uintptr_t>(reinterpret_cast<framework::CEvent*>(block)->Construct()));
+            event = reinterpret_cast<framework::CEvent*>(block)->Construct();
         } __finally {
             if (AbnormalTermination()) {
                 msvc6::GameOperatorDelete(block);
             }
         }
     }
-    self->event = event;
+    self->event = reinterpret_cast<std::uintptr_t>(event);
     if (self->event == 0) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
             texts::kLpEvent.c_str(), texts::kSynchronizeFile.c_str(), kLineEvent);

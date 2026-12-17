@@ -104,13 +104,13 @@ Caught MatchClauses(const EXCEPTION_RECORD* record, bool withFileNotFound) {
 }
 
 // Win32::CHResult's code (the folded getter 0x613900: +0x18).
-std::uint32_t HResultCode(void* exception) {
-    return reinterpret_cast<framework::CException*>(exception)->GetCode();
+std::uint32_t HResultCode(framework::CException* exception) {
+    return exception->GetCode();
 }
 
 // The part of the catch block before `throw;` / delete.
 void StoreError(CMapFileStream* stream, const Caught& caught) {
-    stream->error = caught.clause == CatchClause::FileNotFound ? kFileNotFoundError : HResultCode(caught.object);
+    stream->error = caught.clause == CatchClause::FileNotFound ? kFileNotFoundError : HResultCode(reinterpret_cast<framework::CException*>(caught.object));
 }
 
 struct FilterState {

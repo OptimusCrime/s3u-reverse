@@ -290,8 +290,8 @@ struct StartReport {
     std::uint32_t result;
 };
 
-std::uint32_t __stdcall ReportStart(void* parameter) {
-    auto* report = static_cast<StartReport*>(parameter);
+std::uint32_t __stdcall ReportStart(StartReport* parameter) {
+    auto* report = parameter;
     report->threadId = GetCurrentThreadId();
     std::memcpy(&report->copy, report->getPtd(), sizeof(ThreadData));
     return report->result;

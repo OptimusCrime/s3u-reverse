@@ -12,6 +12,8 @@
 #include <cstddef>
 #include <cstdint>
 
+namespace s3re::game { struct CSiedlerMainWindowFields; }
+
 namespace s3re::game {
 struct CLogicThread;
 struct MenuSharedData;
@@ -49,11 +51,11 @@ struct ConsoleThreadFields {
     std::uint32_t object4c;       // +0x4c the queue to the network thread (EnterGame; deleted by LeaveGame
                                   //       through its +4 subobject's vtable)
     std::uint32_t object50;       // +0x50 the queue from the network thread (the same)
-    std::uint32_t main_window;    // +0x54 "lpMainWindow": the CSiedlerMainWindow (0xc8 bytes, vf04 0x404c53;
+    CSiedlerMainWindowFields* main_window;    // +0x54 "lpMainWindow": the CSiedlerMainWindow (0xc8 bytes, vf04 0x404c53;
                                   //       vf06 returns it; Lobby_sub_45ae60, PostMessage)
     std::uint32_t direct_draw;    // +0x58 the DirectX::CDirectDraw (0xc bytes, vf04 0x404de2; its +4 the
                                   //       IDirectDraw); passed to the menu draw thread (EnterMenus)
-    std::uint32_t mouse;          // +0x5c "lpMouse": a DirectX::CDirectInputDevice (0x24 bytes, vf04 0x404f16)
+    framework::CDIMouse* mouse;          // +0x5c "lpMouse": a DirectX::CDirectInputDevice (0x24 bytes, vf04 0x404f16)
     std::uint32_t object60;       // +0x60 the draw data (DrawData, EnterGame passes its address); destroyed by
                                   //       DrawData::~DrawData 0x405a50 and freed by LeaveGame
     EventObject event64;          // +0x64 the draw event (a Win32::CEvent; EnterGame)
@@ -101,7 +103,6 @@ struct ConsoleThreadFields {
     s3re::game::ConsoleThreadFields* ScalarDeletingDestructor(std::uint32_t flags);
     std::uint32_t SetDisplayMode(std::uint32_t mode);
     std::uint32_t SetGameState(std::uint32_t state, std::uint32_t flag);
-    std::uint32_t vf06(std::uint8_t* out) const;
     std::uint32_t vf07() const;
     // </generated methods>
 };

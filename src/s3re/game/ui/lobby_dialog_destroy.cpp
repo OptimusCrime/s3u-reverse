@@ -232,12 +232,12 @@ void MakeEmptyString(msvc6::String* s, std::uint8_t* allocatorA, std::uint8_t* a
     msvc6::String copy{};
     const std::uint32_t text = Call2(S3RE_CALL(kStringFromText, msvc6::String_FromText), Address(&fromText),
                                      static_cast<std::uint32_t>(texts::kEmpty.address()), Address(allocatorA));
-    const std::uint32_t whole =
-        reinterpret_cast<std::uint32_t>((&copy)
+    const msvc6::String* const whole =
+        (&copy)
                                             ->FromSubstr(reinterpret_cast<const msvc6::String*>(text), 0, 0xffffffffu,
-                                                         allocatorB));
+                                                         allocatorB);
     s
-        ->AssignSubstr(reinterpret_cast<const msvc6::String*>(whole), 0, msvc6::detail::Npos());
+        ->AssignSubstr(whole, 0, msvc6::detail::Npos());
     copy.Tidy(1);
     fromText.Tidy(1);
 }

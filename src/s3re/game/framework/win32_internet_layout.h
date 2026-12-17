@@ -17,13 +17,13 @@ struct CInternetHandle {
     std::uint32_t lastStatus;  // +0x0c the last status the status callback reported
 
     // <generated methods: python tools/class_methods.py gen>
-    void* Assign(void* other);
+    s3re::game::framework::CInternetHandle* Assign(void* other);
     std::uint32_t Attach(void* handle, std::uint32_t owns);
     std::uint32_t Close();
     void* Construct(void* handle, std::uint32_t owns);
     void Destroy();
     std::uint32_t OnStatusCallback(std::uint32_t status, std::uint32_t arg3, std::uint32_t arg4);
-    void* ScalarDeletingDestructor(std::uint32_t flags);
+    s3re::game::framework::CInternetHandle* ScalarDeletingDestructor(std::uint32_t flags);
     std::uint32_t GetHandle() const;
     // </generated methods>
 };

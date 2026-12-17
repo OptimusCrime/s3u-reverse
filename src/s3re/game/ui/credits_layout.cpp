@@ -87,9 +87,9 @@
 namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/framework_helpers.cpp
-std::uint32_t __fastcall Credits_TextStyle_Construct(s3re::game::credits::TextStyle* self, void*);
+credits::TextStyle* __fastcall Credits_TextStyle_Construct(s3re::game::credits::TextStyle* self, void*);
 // ui/credits_debug.cpp
-cmy::Timer* __fastcall cmy_impuls_Timer_Construct(cmy::Timer* self, void*, void* owner);
+cmy::Timer* __fastcall cmy_impuls_Timer_Construct(cmy::Timer* self, void*, credits::Scroller* owner);
 void __fastcall Credits_ReportCaughtUnknown(const char* message, const char* file, std::uint32_t line);
 void __fastcall Credits_ReportCreatingException(const char* message, const char* file, std::uint32_t line);
 }  // namespace s3re::game
@@ -105,7 +105,7 @@ void __fastcall Credits_TextLayout_AppendPiece(TextLayout* self, void*, TextPiec
 void __fastcall Credits_TextLayout_NewLine(TextLayout* self, void*);
 void* __fastcall Credits_FileData_Destroy(s3re::game::credits::FileData* self, void*);
 void* __fastcall Credits_TextLayout_Construct(s3re::game::credits::TextLayout* self, void*);
-void* __fastcall Credits_TextStueck_DeletingDestroy(TextPiece* self, void*, std::uint32_t flags);
+TextPiece* __fastcall Credits_TextStueck_DeletingDestroy(TextPiece* self, void*, std::uint32_t flags);
 void* __fastcall Credits_TextStueck_Destroy(s3re::game::credits::TextPiece* self, void*);
 }  // namespace s3re::game::credits
 
@@ -159,7 +159,7 @@ template <typename F>
 void CallThis(F address, void* self) {
     reinterpret_cast<ThisFn>(address)(self, nullptr);
 }
-void Free(void* block) { S3RE_CALL_AS(kFree, msvc6::HostCrt_Free, FreeFn)(block); }
+void Free(char* block) { S3RE_CALL_AS(kFree, msvc6::HostCrt_Free, FreeFn)(block); }
 
 // The credits code's VERIFY: the report, then a cmy::exceptions::Exception
 // thrown by value (an empty class: its one byte is never initialized).
@@ -185,9 +185,6 @@ bool Is(const char* token, std::uint32_t length, const GameText& tag) {
 
 }  // namespace
 
-using ObjectFn = void*(__fastcall*)(void* self, void* edx);
-using LayoutFn = void(__fastcall*)(TextLayout* self, void* edx);
-
 Scanner* __fastcall Credits_Scanner_Construct(Scanner* self, void* edx, FileData** source);
 std::uint32_t __fastcall Credits_Scanner_NextToken(Scanner* self, void* edx);
 char __stdcall Credits_DecodeEntity(const char* token, std::uint32_t length);
@@ -199,7 +196,7 @@ void __fastcall Credits_TextLayout_AddToken(TextLayout* self, void* edx, const c
                                             void* dc, std::int32_t width, std::int32_t height);
 void* __fastcall Credits_TextLayout_Construct(s3re::game::credits::TextLayout* self, void* edx);
 void* __fastcall Credits_TextStueck_Destroy(s3re::game::credits::TextPiece* self, void* edx);
-void* __fastcall Credits_TextStueck_DeletingDestroy(TextPiece* self, void* edx, std::uint32_t flags);
+TextPiece* __fastcall Credits_TextStueck_DeletingDestroy(TextPiece* self, void* edx, std::uint32_t flags);
 void* __fastcall Credits_CharOwner_Destroy(void* self, void* edx);
 void* __fastcall Credits_FontCache_Destroy(void* self, void* edx);
 void* __fastcall Credits_FileData_Destroy(s3re::game::credits::FileData* self, void* edx);
@@ -688,7 +685,7 @@ void* __fastcall Credits_TextLayout_Destroy(s3re::game::credits::TextLayout* sel
 }
 
 // Purpose: Destroys a text piece and frees it if asked (delete).
-void* __fastcall Credits_TextStueck_DeletingDestroy(TextPiece* self, void* /*edx*/, std::uint32_t flags) {
+TextPiece* __fastcall Credits_TextStueck_DeletingDestroy(TextPiece* self, void* /*edx*/, std::uint32_t flags) {
     S3RE_CALL(kPieceDestroy, Credits_TextStueck_Destroy)(self, nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);

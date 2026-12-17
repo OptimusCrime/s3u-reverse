@@ -241,13 +241,13 @@ int Compare(test::Context& ctx, OnPrivateChatFn ours, int cases) {
 }  // namespace
 
 // Wrong: a chat is started even when the last slot is empty.
-std::uint32_t __fastcall WrongOnPrivateChatButton(std::uintptr_t self, void* edx, Dword unused) {
-    Dword& last = Field<Dword>(self, pc::kSlotIds + 8);
+std::uint32_t __fastcall WrongOnPrivateChatButton(CLobbyDialog* self, void* edx, Dword unused) {
+    Dword& last = Field<Dword>(reinterpret_cast<std::uintptr_t>(self), pc::kSlotIds + 8);
     const Dword saved = last;
     if (saved == pc::kNone) {
         last = 12345;
     }
-    CLobbyDialog_OnPrivateChatButton(reinterpret_cast<CLobbyDialog*>(self), edx, unused);
+    CLobbyDialog_OnPrivateChatButton(self, edx, unused);
     const std::uint32_t result = 0;
     last = saved;
     return result;

@@ -117,18 +117,8 @@ constexpr std::uint32_t kKeyVectorCapacity = 10;
 constexpr std::uint32_t kKeyVectorGrowth = 5;
 
 using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using ThrowAtFn = void(__fastcall*)(const char* text, const char* file, std::uint32_t line);
 using IterConstructFn = void*(__fastcall*)(void* self, void* edx, void* dict);
 using VectorConstructFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t capacity, std::uint32_t grow);
-
-template <typename Fn>
-Fn CallAt(std::uintptr_t address) {
-    return reinterpret_cast<Fn>(address);
-}
-
-CSoundData* AsSound(void* self) {
-    return static_cast<CSoundData*>(self);
-}
 
 // The inlined operator[] of a WCValSkipListDict: the value slot of `key`,
 // inserted if missing; 0 (the original's null slot) if the insert failed.

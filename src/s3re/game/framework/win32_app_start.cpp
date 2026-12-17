@@ -141,7 +141,7 @@ void __fastcall Win32_CThread_OnStart(void* self, void* edx);
 void __fastcall Win32_CMessagedThread_OnStart(void* self, void* edx);
 std::uint32_t __fastcall Win32_CMessagedThread_Main(void* self, void* edx);
 void __fastcall Win32_CWindowedApp_OnStart(void* self, void* edx);
-std::uint32_t __fastcall Win32_CWindowedApp_OnException(void* self, void* edx, std::uint32_t kind,
+std::uint32_t __fastcall Win32_CWindowedApp_OnException(framework::CThread* self, void* edx, std::uint32_t kind,
                                                         std::uint32_t exception);
 std::uint32_t __fastcall Win32_CWindowedApp_OnThreadMessage(void* self, void* edx, std::uint32_t message,
                                                             std::uint32_t wParam, std::uint32_t lParam);
@@ -208,7 +208,7 @@ void __fastcall Win32_CWindowedApp_OnStart(void* self, void* /*edx*/) {
 // Purpose: an exception that another thread caught and posted to the
 // application thread is thrown again here, so it reaches the application's
 // error report.
-std::uint32_t __fastcall Win32_CWindowedApp_OnException(void* /*self*/, void* /*edx*/, std::uint32_t kind,
+std::uint32_t __fastcall Win32_CWindowedApp_OnException(framework::CThread* /*self*/, void* /*edx*/, std::uint32_t kind,
                                                         std::uint32_t exception) {
     GameDebugLog(texts::kWindowedAppOnException);
     switch (kind) {

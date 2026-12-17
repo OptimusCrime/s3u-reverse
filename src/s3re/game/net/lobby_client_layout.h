@@ -245,7 +245,7 @@ struct ChatMessage {
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::lobby::ChatMessage* Construct();
-    std::uint32_t ConstructFull(std::uint32_t unk04, std::uint32_t unk08, const s3re::msvc6::String* text, std::uint32_t unk1c);
+    s3re::game::lobby::ChatMessage* ConstructFull(std::uint32_t unk04, std::uint32_t unk08, const s3re::msvc6::String* text, std::uint32_t unk1c);
     void Destroy();
     std::uint32_t Equal(std::uint32_t other);
     std::uint32_t GetUnk1c();
@@ -272,7 +272,7 @@ struct PrivateChat {
     std::uint32_t Copy(const s3re::game::lobby::PrivateChat* other);
     void Destroy();
     std::uint32_t Equal(std::uint32_t other);
-    std::uint32_t GetPartner();
+    s3re::game::lobby::Player* GetPartner();
     std::uint32_t GetUnk178Address();
     std::uint32_t IsFlag174();
     void SetFlag174();
@@ -414,7 +414,7 @@ struct LobbySession {
     void OnRemovePlayerFromGroup(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
     void OnResult(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
     void RemoveGroup(std::uint32_t group, std::uint32_t parent);
-    void ReportConnectionError(std::uint32_t error);
+    void ReportConnectionError(s3re::game::framework::CException* error);
     void SendGameStatus(std::uint32_t group, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6);
     void SendLocked(s3re::game::framework::CLMMessageBlock* message);
     void SendPrivateChatMessage(std::uint32_t key, std::uint32_t text);
@@ -463,7 +463,7 @@ static_assert(offsetof(LobbySession, chatBacklog) == 0x230);
 
 // The session's Watcom vectors are kept as byte arrays above; this views
 // one as the vector it is.
-inline watcom::VectorBase* VectorOf(std::uint8_t* bytes) { return reinterpret_cast<watcom::VectorBase*>(bytes); }
+inline watcom::VectorBase* VectorOf(watcom::VectorBase* bytes) { return bytes; }
 
 // LobbyClient::priv::CHelperThread (the part before its virtual bases;
 // vbtable 0x65d00c: CThread at +0x18, CMessageQueue at +0x44). Its

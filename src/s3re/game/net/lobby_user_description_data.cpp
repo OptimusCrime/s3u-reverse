@@ -69,7 +69,7 @@ constexpr std::uintptr_t kThrowDataError = 0x005ffcc0;  // Lobby::ThrowDataError
 using Fn0 = std::uint32_t(__fastcall*)(void* self, void* edx);
 using TextFn = String*(__fastcall*)(void* self, void* edx, String* result);
 
-std::uint32_t TextLength(void* self, std::uintptr_t getter, String* temp) {
+std::uint32_t TextLength(framework::CLMGeneric* self, std::uintptr_t getter, String* temp) {
     return reinterpret_cast<TextFn>(getter)(self, nullptr, temp)->len;
 }
 
@@ -106,7 +106,7 @@ void FailCheck(std::int32_t line) {
     }
 }
 
-std::uint32_t GetUserDescriptionData(void* self, const Layout& layout) {
+std::uint32_t GetUserDescriptionData(framework::CLMGeneric* self, const Layout& layout) {
     String first{};
     String second{};
     String third{};
@@ -123,14 +123,14 @@ std::uint32_t GetUserDescriptionData(void* self, const Layout& layout) {
         msvc6::detail::Release(first.ptr);
     }
     const std::uint32_t needed = reinterpret_cast<Fn0>(layout.size)(self, nullptr) + pos;
-    if (static_cast<std::int32_t>((reinterpret_cast<framework::CLMGeneric*>(self))->GetSize()) <
+    if (static_cast<std::int32_t>((self)->GetSize()) <
         static_cast<std::int32_t>(needed)) {
         FailCheck(layout.line);
     }
     if (reinterpret_cast<Fn0>(layout.size)(self, nullptr) == 0) {
         return 0;
     }
-    void* const data = reinterpret_cast<framework::CLMGeneric*>(self)->GetData();
+    void* const data = self->GetData();
     return static_cast<std::uint32_t>(
         reinterpret_cast<std::uintptr_t>((reinterpret_cast<framework::CMemoryBlock*>(data))->CheckedAt(pos)));
 }
@@ -233,7 +233,7 @@ void Compare(test::Context& ctx, std::uint32_t fixedBytes, GetterFn original, Ge
 std::uint32_t __fastcall WrongGet(void* self, void* /*edx*/) {
     Layout layout = kUpdateGroup;
     ++layout.fixedBytes;
-    return GetUserDescriptionData(self, layout);
+    return GetUserDescriptionData(reinterpret_cast<framework::CLMGeneric*>(self), layout);
 }
 
 void CompareBoth(test::Context& ctx, GetterFn updateGroup, int cases) {

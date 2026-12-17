@@ -644,7 +644,7 @@ using CatapultsFn = void(__fastcall*)(AiGroupOrders* self, void* edx, std::uint3
 
 void __fastcall AI_ArmyState_TickAttackDelays(AiArmyState* self, void* edx);
 void __fastcall AI_Army_AttackEnemyCatapults(AiGroupOrders* self, void* edx, std::uint32_t player);
-void __fastcall AI_RecruitGeologistsAndThieves(void* ecx, void* edx);
+void __fastcall AI_RecruitGeologistsAndThieves(ai::AiGroupOrders* ecx, void* edx);
 void __fastcall AI_Army_SendHunter(AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t prey);
 void __fastcall AI_Army_HuntEnemyThieves(AiGroupOrders* self, void* edx, std::uint32_t player);
 void __fastcall AI_Army_HuntEnemyMages(AiGroupOrders* self, void* edx, std::uint32_t player);
@@ -708,7 +708,7 @@ void __fastcall AI_Army_AttackEnemyCatapults(AiGroupOrders* self, void* /*edx*/,
 
 // Purpose: Has the computer players turn carriers into geologists and
 // thieves, one of each per 64 settlers, once they have residences.
-void __fastcall AI_RecruitGeologistsAndThieves(void* /*ecx*/, void* /*edx*/) {
+void __fastcall AI_RecruitGeologistsAndThieves(ai::AiGroupOrders* /*ecx*/, void* /*edx*/) {
     AiAgentData& census = g_aiCensus.get();
     for (std::uint32_t player = 0; player < kPlayers; ++player) {
         if (g_aiMapWorld.get()->players[player].active != kComputerControlled || census.buildings_counted == 0) {
@@ -1276,7 +1276,7 @@ void __fastcall WrongCatapults(AiGroupOrders* self, void* edx, std::uint32_t pla
     }
 }
 
-void __fastcall WrongRecruit(void* ecx, void* edx) {
+void __fastcall WrongRecruit(ai::AiGroupOrders* ecx, void* edx) {
     // Wrong: thieves first.
     AiAgentData& census = g_aiCensus.get();
     std::int32_t geologists[kPlayers];

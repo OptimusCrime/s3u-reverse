@@ -40,7 +40,6 @@ namespace s3re::game {
 using msvc6::String;
 
 using DPThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using DPCtorFn = void*(__fastcall*)(void* self, void* edx);
 using DPArg1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 using DPArg2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 using DPArg3Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c);
@@ -107,11 +106,11 @@ std::uint32_t __fastcall DirectX_CDirectPlay_DPLGetConnectionSettings(framework:
                                                                       std::uint32_t b, std::uint32_t c);
 std::uint32_t __fastcall DirectX_CDirectPlay_DPLSetConnectionSettings(framework::CDirectPlay* self, void* edx, std::uint32_t a,
                                                                       std::uint32_t b, std::uint32_t c);
-void* __fastcall DirectX_CPlayer_ConstructDefault(s3re::game::framework::CPlayer* self, void* edx);
-void* __fastcall DirectX_CPlayer_Construct(s3re::game::framework::CPlayer* self, void* edx, std::uint32_t id, String name0c, String name1c);
+framework::CPlayer* __fastcall DirectX_CPlayer_ConstructDefault(s3re::game::framework::CPlayer* self, void* edx);
+framework::CPlayer* __fastcall DirectX_CPlayer_Construct(s3re::game::framework::CPlayer* self, void* edx, std::uint32_t id, String name0c, String name1c);
 void __fastcall DirectX_CPlayer_Destroy(s3re::game::framework::CPlayer* self, void* edx);
 void __fastcall DirectX_CPlayer_SetDirectPlay(framework::CPlayer* self, void* edx, s3re::game::framework::CDirectPlay* directPlay);
-std::uint32_t __fastcall DirectX_CPlayer_GetName(framework::CPlayer* self, void* edx);
+const msvc6::String* __fastcall DirectX_CPlayer_GetName(framework::CPlayer* self, void* edx);
 std::uint32_t __fastcall DirectX_CPlayer_GetPlayerData(framework::CPlayer* self, void* edx, void* data, std::uint32_t size,
                                                        std::uint32_t flags);
 void __fastcall DirectX_CPlayer_SetPlayerData(framework::CPlayer* self, void* edx, const void* data, std::uint32_t size,

@@ -96,10 +96,10 @@ std::int32_t __fastcall CGameLaunchDialog_PlayerIdForRow(CGameLaunchDialog*, voi
     for (std::int32_t team = 0;
          team < static_cast<std::int32_t>(settings->TeamCount()); ++team) {
         watcom::VectorBase teamIds;
-        const std::uintptr_t teamObject =
-            reinterpret_cast<std::uintptr_t>(S3RE_CALL(kTeamAt, GameSettings_TeamAt)(settings, nullptr, team));
+        const CTeam* const teamObject =
+            S3RE_CALL(kTeamAt, GameSettings_TeamAt)(settings, nullptr, team);
         watcom::VectorBase* got =
-            S3RE_CALL(kPlayerIds, CTeam_PlayerIds)(reinterpret_cast<const CTeam*>(teamObject), nullptr, &teamIds);
+            S3RE_CALL(kPlayerIds, CTeam_PlayerIds)(teamObject, nullptr, &teamIds);
         if (&ids != got) {
             reinterpret_cast<watcom::PtrVector*>(&ids)->ResizeClampLength(0);
             ids.Assign(got);
@@ -158,7 +158,7 @@ struct Scenario {
 
 Scenario g_scenario;
 std::vector<std::uint32_t>* g_log = nullptr;
-std::uintptr_t g_local = 0;  // the local vector of the run (for returnLocal)
+watcom::VectorBase* g_local = 0;  // the local vector of the run (for returnLocal)
 
 bool OnStack(std::uintptr_t value) {
     const NT_TIB* tib = reinterpret_cast<const NT_TIB*>(NtCurrentTeb());
@@ -166,7 +166,7 @@ bool OnStack(std::uintptr_t value) {
            value < reinterpret_cast<std::uintptr_t>(tib->StackBase);
 }
 
-std::uint32_t Tag(std::uintptr_t value) { return OnStack(value) ? kLocalTag : static_cast<std::uint32_t>(value); }
+std::uint32_t Tag(const watcom::VectorBase* value) { return OnStack(reinterpret_cast<std::uintptr_t>(value)) ? kLocalTag : reinterpret_cast<std::uintptr_t>(value); }
 
 void Log(std::uint32_t callee, std::initializer_list<std::uint32_t> values) {
     g_log->push_back(callee);
@@ -179,9 +179,9 @@ void LogVector(const watcom::VectorBase* v) {
     Log(0, {v->vtable, v->data, v->capacity, v->length, v->grow});
 }
 
-void* __fastcall ConstructStub(watcom::VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
-    Log(kIntVectorConstruct, {Tag(reinterpret_cast<std::uintptr_t>(self)), capacity, grow});
-    g_local = reinterpret_cast<std::uintptr_t>(self);
+watcom::VectorBase* __fastcall ConstructStub(watcom::VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
+    Log(kIntVectorConstruct, {Tag(self), capacity, grow});
+    g_local = self;
     self->vtable = 0x11110000u;
     self->unk04 = 0;
     self->data = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_scenario.localBlock));
@@ -203,7 +203,7 @@ std::uintptr_t __fastcall TeamAtStub(GameSettings* self, void*, std::int32_t ind
 }
 
 watcom::VectorBase* __fastcall PlayerIdsStub(std::uintptr_t team, void*, watcom::VectorBase* result) {
-    Log(kPlayerIds, {static_cast<std::uint32_t>(team), Tag(reinterpret_cast<std::uintptr_t>(result))});
+    Log(kPlayerIds, {static_cast<std::uint32_t>(team), Tag(result)});
     const auto index = static_cast<int>((team - reinterpret_cast<std::uintptr_t>(g_scenario.teamObjects)) / 4);
     result->vtable = 0x22220000u;
     result->data = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_scenario.ids[index]));
@@ -211,20 +211,20 @@ watcom::VectorBase* __fastcall PlayerIdsStub(std::uintptr_t team, void*, watcom:
     result->length = g_scenario.lengths[index];
     result->grow = 3;
     if (g_scenario.returnLocal && index == 0) {
-        return reinterpret_cast<watcom::VectorBase*>(g_local);
+        return g_local;
     }
     return result;
 }
 
 std::uint32_t __fastcall ResizeStub(watcom::VectorBase* self, void*, std::uint32_t length) {
-    Log(kResize, {Tag(reinterpret_cast<std::uintptr_t>(self)), length});
+    Log(kResize, {Tag(self), length});
     LogVector(self);
     self->length = 0;
     return 1;
 }
 
 watcom::VectorBase* __fastcall AssignStub(watcom::VectorBase* self, void*, const watcom::VectorBase* from) {
-    Log(kAssign, {Tag(reinterpret_cast<std::uintptr_t>(self)), Tag(reinterpret_cast<std::uintptr_t>(from))});
+    Log(kAssign, {Tag(self), Tag(from)});
     LogVector(from);
     // The local's block takes the copied ids.
     std::memcpy(g_scenario.localBlock, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(from->data)),
@@ -234,12 +234,12 @@ watcom::VectorBase* __fastcall AssignStub(watcom::VectorBase* self, void*, const
 }
 
 void __fastcall DestroyStub(watcom::VectorBase* self, void*) {
-    Log(kIntVectorDestroy, {Tag(reinterpret_cast<std::uintptr_t>(self))});
+    Log(kIntVectorDestroy, {Tag(self)});
     LogVector(self);
 }
 
 std::int32_t __fastcall IndexCheckStub(watcom::VectorBase* self, void*, std::int32_t index) {
-    Log(kIndexCheck, {Tag(reinterpret_cast<std::uintptr_t>(self)), static_cast<std::uint32_t>(index)});
+    Log(kIndexCheck, {Tag(self), static_cast<std::uint32_t>(index)});
     LogVector(self);
     const auto length = static_cast<std::int32_t>(self->length);
     if (index >= 0 && index < length) {

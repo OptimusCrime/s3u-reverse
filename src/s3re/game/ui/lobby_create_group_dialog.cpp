@@ -270,11 +270,11 @@ void ConstructCompare(test::Context& ctx, CreateGroupConstructFn ours, int cases
 }
 
 // Wrong: the third caption is added to the group too.
-std::uintptr_t __fastcall WrongConstruct(CCreateGroupDialog* self, void* edx, gfx::CGraphicsData* graphics, std::uint32_t owner,
+CCreateGroupDialog* __fastcall WrongConstruct(CCreateGroupDialog* self, void* edx, gfx::CGraphicsData* graphics, std::uint32_t owner,
                                          std::uint32_t mostDerived) {
     CCreateGroupDialog_Construct(self, edx, graphics, owner, mostDerived);
     CallThis(cgd::kAddChild, reinterpret_cast<std::uintptr_t>(self) + cgd::kGroupPart, reinterpret_cast<std::uintptr_t>(self) + cgd::kCaptions[2]);
-    return reinterpret_cast<std::uintptr_t>(self);
+    return self;
 }
 
 }  // namespace

@@ -222,7 +222,7 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayer(lobby_protocol::LobbyPro
 void __fastcall Lobby_CLobbyProtocol_OpenPlayer(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key);
 void __fastcall Lobby_CLobbyProtocol_AnswerPlayer(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key);
 void __fastcall Lobby_CPlayerProtocol_AcknowledgeUpTo(lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t value);
-std::uint32_t __fastcall Lobby_MessageBlockDict_Insert(void* self, void* edx, std::uint32_t key,
+std::uint32_t __fastcall Lobby_MessageBlockDict_Insert(lobby_protocol::BlockDict* self, void* edx, std::uint32_t key,
                                                        s3re::game::framework::CLMMessageBlock* value);
 s3re::game::framework::CLMMessageBlock* __fastcall Lobby_MessageBlockIterator_Value(void* self, void* edx, s3re::game::framework::CLMMessageBlock* result);
 void __fastcall Lobby_AssignTemporaryMessageBlock(void* self, void* edx, MessageBlockValue value);
@@ -309,9 +309,9 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayer(lobby_protocol::LobbyPro
 namespace {
 
 // The entry of a key, added to the index first when it is new.
-PlayerIndex* AddOrFindEntry(void* self, std::uint32_t key) {
-    watcom::VectorBase* const players = &static_cast<LobbyProtocol*>(self)->players;
-    if ((reinterpret_cast<lobby_protocol::LobbyProtocol*>(self)->HasPlayer(key) & 0xFF) == 0) {
+PlayerIndex* AddOrFindEntry(lobby_protocol::LobbyProtocol* self, std::uint32_t key) {
+    watcom::VectorBase* const players = &self->players;
+    if ((self->HasPlayer(key) & 0xFF) == 0) {
         PlayerIndex entry;
         entry.Construct(key);
         S3RE_CALL(kPlayerIndexInsertAt, watcom::LobbyPlayerIndexVector_InsertAt)(
@@ -376,7 +376,7 @@ void __fastcall Lobby_CPlayerProtocol_AcknowledgeUpTo(lobby_protocol::PlayerProt
 
 // Purpose: Inserts a message block under a key into one of the protocol's
 // skip-list dictionaries; whether it was inserted.
-std::uint32_t __fastcall Lobby_MessageBlockDict_Insert(void* self, void* /*edx*/, std::uint32_t key,
+std::uint32_t __fastcall Lobby_MessageBlockDict_Insert(lobby_protocol::BlockDict* self, void* /*edx*/, std::uint32_t key,
                                                        s3re::game::framework::CLMMessageBlock* value) {
     MessageBlockElement element;
     element.key = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(key));
@@ -474,10 +474,10 @@ std::uint32_t __fastcall WrongGetPlayer(LobbyProtocol* self, void* edx, std::uin
     return EntryAt(players, checked)->protocol;
 }
 
-std::uint32_t __fastcall WrongAcknowledge(void* self, void* edx, std::uint32_t value) {
-    const std::uint32_t old = static_cast<PlayerProtocol*>(self)->acknowledged;
-    Lobby_CPlayerProtocol_AcknowledgeUpTo(reinterpret_cast<lobby_protocol::PlayerProtocol*>(self), edx, value);
-    static_cast<PlayerProtocol*>(self)->acknowledged = old;
+std::uint32_t __fastcall WrongAcknowledge(lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t value) {
+    const std::uint32_t old = self->acknowledged;
+    Lobby_CPlayerProtocol_AcknowledgeUpTo(self, edx, value);
+    self->acknowledged = old;
     return 0;
 }
 

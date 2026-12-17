@@ -160,7 +160,7 @@ Fn Code(std::uintptr_t address) {
 CLocalPlayer* AsLocal(void* self) { return static_cast<CLocalPlayer*>(self); }
 CPlayer* AsPlayer(void* self) { return static_cast<CPlayer*>(self); }
 
-std::uint32_t Ptr(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
+framework::CPlayer* Ptr(framework::CPlayer* p) { return p; }
 
 // A virtual call through the object's first vtable.
 template <typename Fn>
@@ -189,9 +189,9 @@ std::uint32_t EventHandle(const CLocalPlayer* local) {
 }
 
 // The player's two names from a DPNAME (assign_cstr_or_empty: null -> "").
-std::uint32_t AssignNames(CPlayer* player, const DirectPlayName* name) {
+msvc6::String* AssignNames(CPlayer* player, const DirectPlayName* name) {
     player->name0c.AssignTextOrEmpty(name->shortName);
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(player->name1c.AssignTextOrEmpty(name->longName)));
+    return player->name1c.AssignTextOrEmpty(name->longName);
 }
 
 void DestroyIfExists(CPlayer* player) {
@@ -211,11 +211,11 @@ void SetLocalVtables(CLocalPlayer* local) {
 // destroys it (~CWin32Waitable on +0x30), then the CPlayer part. Done in a
 // __finally while the exception unwinds (after the inner frames, as the
 // original's unwind actions).
-int UnwindPlayer(void* self, bool waitable) {
+int UnwindPlayer(framework::CPlayer* self, bool waitable) {
     if (waitable) {
         S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)(&AsLocal(self)->waitable.handle, nullptr);
     }
-    reinterpret_cast<framework::CPlayer*>(self)->Destroy();
+    self->Destroy();
     return EXCEPTION_CONTINUE_SEARCH;
 }
 
@@ -308,7 +308,7 @@ void __fastcall DirectX_CLocalPlayer_Destroy(framework::CPlayer* self, void*) {
 }
 
 // Purpose: creates the local player in the session with no flags.
-void __fastcall DirectX_CLocalPlayer_CreateWithDefaultFlags(void* self, void*, const s3re::game::framework::DirectPlayName* name,
+void __fastcall DirectX_CLocalPlayer_CreateWithDefaultFlags(framework::CLocalPlayer* self, void*, const s3re::game::framework::DirectPlayName* name,
                                                                     const void* data, std::uint32_t size) {
     Virtual<Arg4Fn>(self, kSlotCreate)(self, nullptr, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(name)), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(data)), size, 0);
 }
@@ -365,7 +365,7 @@ std::uint32_t __fastcall DirectX_CLocalPlayer_HasMessages(void* self, void*) {
 // Purpose: the number of messages waiting for the local player.
 std::uint32_t __fastcall DirectX_CLocalPlayer_GetMessageCount(s3re::game::framework::CPlayer* self, void*) {
     const CPlayer* const player = self;
-    std::uint32_t count = Ptr(self);  // the original's local is the slot of the saved ECX
+    std::uint32_t count = reinterpret_cast<std::uintptr_t>(Ptr(self));  // the original's local is the slot of the saved ECX
     const std::int32_t hr = PlayCall(player, kPlayGetMessageCount, player->id, &count);
     ThrowIfFailed(hr, texts::kDPGetMessageCount);
     return count;
@@ -373,13 +373,13 @@ std::uint32_t __fastcall DirectX_CLocalPlayer_GetMessageCount(s3re::game::framew
 
 // Purpose: waits for a message for the local player (the waitable's
 // handle is the message event); returns at once when one is waiting.
-std::uint32_t __fastcall DirectX_CLocalPlayer_Wait(void* waitable, void*, std::uint32_t timeout,
+std::uint32_t __fastcall DirectX_CLocalPlayer_Wait(framework::CWaitable* waitable, void*, std::uint32_t timeout,
                                                    std::uint32_t throwOnTimeout) {
-    void* const self = static_cast<std::uint8_t*>(waitable) - offsetof(CLocalPlayer, waitable);
+    void* const self = reinterpret_cast<std::uint8_t*>(waitable) - offsetof(CLocalPlayer, waitable);
     if ((S3RE_CALL(kLocalHasMessages, DirectX_CLocalPlayer_HasMessages)(self, nullptr) & 0xFF) != 0) {
         return 1;
     }
-    return reinterpret_cast<framework::CWaitable*>(waitable)->Wait(timeout, throwOnTimeout);
+    return waitable->Wait(timeout, throwOnTimeout);
 }
 
 S3RE_HOOK(0x005c1140, DirectX_CLocalPlayer_Construct, decltype(&DirectX_CLocalPlayer_Construct), Original_DirectX_CLocalPlayer_Construct,
@@ -412,7 +412,7 @@ S3RE_HOOK(0x005c1480, DirectX_CLocalPlayer_Wait, Arg2Fn, Original_DirectX_CLocal
 // ---------------------------------------------------------------------------
 
 // Purpose: destroys a remote player's record and frees it when asked.
-void* __fastcall DirectX_CRemotePlayer_ScalarDeletingDestructor(s3re::game::framework::CPlayer* self, void*, std::uint32_t flags) {
+framework::CPlayer* __fastcall DirectX_CRemotePlayer_ScalarDeletingDestructor(s3re::game::framework::CPlayer* self, void*, std::uint32_t flags) {
     S3RE_CALL_AS(kPlayerDestroyThunk, msvc6::JmpThunk_5bd9e0, ThisFn)(self, nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
@@ -421,7 +421,7 @@ void* __fastcall DirectX_CRemotePlayer_ScalarDeletingDestructor(s3re::game::fram
 }
 
 // Purpose: sets a remote player's id and names (from DirectPlay's DPNAME).
-std::uint32_t __fastcall DirectX_CRemotePlayer_Set(s3re::game::framework::CPlayer* self, void*, std::uint32_t id, const DirectPlayName* name) {
+msvc6::String* __fastcall DirectX_CRemotePlayer_Set(s3re::game::framework::CPlayer* self, void*, std::uint32_t id, const DirectPlayName* name) {
     CPlayer* const player = self;
     player->id = id;
     return AssignNames(player, name);

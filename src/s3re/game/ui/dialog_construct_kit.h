@@ -148,8 +148,8 @@ inline std::uintptr_t ElementOf(std::uintptr_t self, std::size_t offset) {
 }
 
 // The element of an object whose vbptr is at `vbptrAt` (no null check).
-inline std::uintptr_t ElementAt(std::uintptr_t vbptrAt) {
-    return vbptrAt + static_cast<std::size_t>(Displacement(vbptrAt));
+inline CScreenElement* ElementAt(std::uintptr_t vbptrAt) {
+    return reinterpret_cast<game::ui::CScreenElement*>(vbptrAt + static_cast<std::size_t>(Displacement(vbptrAt)));
 }
 #endif
 

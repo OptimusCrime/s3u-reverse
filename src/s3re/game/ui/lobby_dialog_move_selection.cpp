@@ -170,7 +170,7 @@ int Compare(test::Context& ctx, OnMoveSelectionFn ours, int cases) {
         const auto put = [](std::size_t offset, std::uint32_t value) {
             std::memcpy(g_dialogInitial + offset, &value, 4);
         };
-        const std::uintptr_t dialog = reinterpret_cast<std::uintptr_t>(g_dialog);
+        CLobbyDialog* const dialog = reinterpret_cast<CLobbyDialog*>(g_dialog);
         std::uint32_t elements[3];
         for (int k = 0; k < 3; ++k) {
             // vbptr at control + 4 -> a vbtable in the scene whose [1] leads to scene 0x40 * (k + 1).
@@ -178,7 +178,7 @@ int Compare(test::Context& ctx, OnMoveSelectionFn ours, int cases) {
             const std::uint32_t element = scene::SceneAt(0x40 * (k + 1));
             put(kButtons[k] + 4, scene::SceneAt(table));
             const std::uint32_t displacement =
-                element - static_cast<std::uint32_t>(dialog + kButtons[k] + 4);
+                element - static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(dialog) + kButtons[k] + 4);
             std::memcpy(initial + table + 4, &displacement, 4);
             elements[k] = element;
         }
@@ -196,7 +196,7 @@ int Compare(test::Context& ctx, OnMoveSelectionFn ours, int cases) {
         const int throwAt = fill.Chance(1, 6) ? static_cast<int>(fill.Below(5)) : -1;
         const auto run = [&](OnMoveSelectionFn f, std::vector<std::uint8_t>* out) {
             std::memcpy(g_dialog, g_dialogInitial, sizeof(g_dialog));
-            scene::Result r = dt::RunCase(initial, options, throwAt, [&] { return f(reinterpret_cast<CLobbyDialog*>(dialog), nullptr, sender); });
+            scene::Result r = dt::RunCase(initial, options, throwAt, [&] { return f(dialog, nullptr, sender); });
             out->assign(g_dialog, g_dialog + kDialogBytes);
             return r;
         };

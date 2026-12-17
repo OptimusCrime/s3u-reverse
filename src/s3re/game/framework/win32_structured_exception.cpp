@@ -109,10 +109,10 @@ namespace s3re::msvc6 {
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-void* __fastcall Win32_CStructuredException_Construct(
+framework::CStructuredException* __fastcall Win32_CStructuredException_Construct(
     s3re::game::framework::CStructuredException* self, void* /*edx*/, std::uint32_t code, const EXCEPTION_POINTERS* pointers,
     std::uint32_t mostDerived);  // framework/win32_structured_exception.cpp
-void* __fastcall Win32_CRunTimeError_Construct(s3re::game::framework::CException* self, void* /*edx*/, const msvc6::String* msg,
+framework::CException* __fastcall Win32_CRunTimeError_Construct(s3re::game::framework::CException* self, void* /*edx*/, const msvc6::String* msg,
                                                std::uint32_t mostDerived);  // framework/win32_exceptions.cpp
 msvc6::String* __fastcall Win32_CStructuredException_Describe(
     s3re::game::framework::CStructuredException* self, void* /*edx*/, msvc6::String* result);  // framework/win32_structured_exception.cpp
@@ -256,9 +256,9 @@ struct DescribeFrame {
 }  // namespace
 
 void __cdecl Win32_TranslateStructuredException(std::uint32_t code, EXCEPTION_POINTERS* pointers);
-void* __fastcall Win32_CStructuredException_Construct(s3re::game::framework::CStructuredException* self, void* edx, std::uint32_t code,
+framework::CStructuredException* __fastcall Win32_CStructuredException_Construct(s3re::game::framework::CStructuredException* self, void* edx, std::uint32_t code,
                                                       const EXCEPTION_POINTERS* pointers, std::uint32_t mostDerived);
-void* __fastcall Win32_CStructuredException_CopyConstruct(s3re::game::framework::CStructuredException* self, void* edx, const s3re::game::framework::CStructuredException* other,
+framework::CStructuredException* __fastcall Win32_CStructuredException_CopyConstruct(s3re::game::framework::CStructuredException* self, void* edx, const s3re::game::framework::CStructuredException* other,
                                                           std::uint32_t mostDerived);
 String* __fastcall Win32_CStructuredException_Describe(s3re::game::framework::CStructuredException* self, void* edx, String* result);
 std::uint32_t __fastcall OstrstreamCompleteDestructor(std::uintptr_t self, void* edx);
@@ -300,7 +300,7 @@ void __cdecl Win32_TranslateStructuredException(std::uint32_t code, EXCEPTION_PO
 // Purpose: builds the exception object for a structured exception: message
 // "could not be specified", the code, copies of the record and the context;
 // also writes the crash report (errorlog.txt).
-void* __fastcall Win32_CStructuredException_Construct(s3re::game::framework::CStructuredException* self, void* /*edx*/, std::uint32_t code,
+framework::CStructuredException* __fastcall Win32_CStructuredException_Construct(s3re::game::framework::CStructuredException* self, void* /*edx*/, std::uint32_t code,
                                                       const EXCEPTION_POINTERS* pointers, std::uint32_t mostDerived) {
     CStructuredException* const exception = self;
     if (mostDerived != 0) {
@@ -325,7 +325,7 @@ void* __fastcall Win32_CStructuredException_Construct(s3re::game::framework::CSt
 
 // Purpose: copies a structured exception (the compiler's copy for a catch
 // by value: the message, the code, the record and the context).
-void* __fastcall Win32_CStructuredException_CopyConstruct(s3re::game::framework::CStructuredException* self, void* /*edx*/, const s3re::game::framework::CStructuredException* other,
+framework::CStructuredException* __fastcall Win32_CStructuredException_CopyConstruct(s3re::game::framework::CStructuredException* self, void* /*edx*/, const s3re::game::framework::CStructuredException* other,
                                                           std::uint32_t mostDerived) {
     CStructuredException* const exception = self;
     const auto* source = other;
@@ -605,7 +605,7 @@ int CompareConstruct(test::Context& ctx, StructuredCtorFn candidate, int cases) 
 }
 
 // Wrong: the message's allocator byte from the code instead of mostDerived.
-void* __fastcall WrongStructuredConstruct(s3re::game::framework::CStructuredException* self, void* edx, std::uint32_t code, const EXCEPTION_POINTERS* pointers,
+framework::CStructuredException* __fastcall WrongStructuredConstruct(s3re::game::framework::CStructuredException* self, void* edx, std::uint32_t code, const EXCEPTION_POINTERS* pointers,
                                           std::uint32_t mostDerived) {
     Win32_CStructuredException_Construct(self, edx, code, pointers, mostDerived);
     AsStructured(self)->base.message.allocator = static_cast<std::uint8_t>(code ^ 1);
@@ -670,7 +670,7 @@ int CompareCopy(test::Context& ctx, StructuredCopyFn candidate, int cases) {
 }
 
 // Wrong: the record copied, the context not.
-void* __fastcall WrongStructuredCopy(s3re::game::framework::CStructuredException* self, void* edx, const s3re::game::framework::CStructuredException* other, std::uint32_t mostDerived) {
+framework::CStructuredException* __fastcall WrongStructuredCopy(s3re::game::framework::CStructuredException* self, void* edx, const s3re::game::framework::CStructuredException* other, std::uint32_t mostDerived) {
     const std::uint8_t saved = AsStructured(self)->context.SegCs & 0xff;
     Win32_CStructuredException_CopyConstruct(self, edx, other, mostDerived);
     AsStructured(self)->context.SegCs = (AsStructured(self)->context.SegCs & ~0xffu) | saved;

@@ -82,7 +82,7 @@ std::uint32_t __fastcall UShortVectorInsertAt(::s3re::watcom::VectorBase* self, 
                                               std::uint32_t value);  // watcom/vector_insert.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-std::uint32_t __fastcall CLMPlayerdata_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t flag, std::uint32_t v1,
+framework::CLMGeneric* __fastcall CLMPlayerdata_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t flag, std::uint32_t v1,
                                                  std::uint32_t v2, std::uint32_t v3, std::uint32_t v4,
                                                  std::uint32_t v5, std::uint32_t clanPack,
                                                  std::uint32_t text);  // game/net/net_help_types.cpp
@@ -140,8 +140,8 @@ void Release(WString* s) {
     s->Tidy(1);
 }
 
-DirkPlayer* Setup(std::uintptr_t self) {
-    return reinterpret_cast<DirkPlayer*>(self);
+DirkPlayer* Setup(DirkPlayer* self) {
+    return self;
 }
 VectorBase* Keys(DirkPlayer* setup) {
     return &setup->keys;

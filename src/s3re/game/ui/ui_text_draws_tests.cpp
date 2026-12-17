@@ -598,9 +598,9 @@ bool CompareAll(test::Context& ctx, const Functions& ours, int cases) {
 }
 
 // Wrong versions for the harness check.
-HDC __fastcall WrongGetClippedDC(std::uintptr_t self, void* edx, framework::CSurface* surface, std::int32_t left,
+HDC __fastcall WrongGetClippedDC(ui::CScreenElement* self, void* edx, framework::CSurface* surface, std::int32_t left,
                                  std::int32_t top, std::int32_t right, std::int32_t bottom) {
-    return CScreenElement_GetClippedDC(reinterpret_cast<ui::CScreenElement*>(self), edx, surface, left, top, right, bottom + 1);  // one row more
+    return CScreenElement_GetClippedDC(self, edx, surface, left, top, right, bottom + 1);  // one row more
 }
 std::int32_t __fastcall WrongStaticTextDraw(ui::CStaticText* self, void* edx, framework::CSurface* surface,
                                             const RECT* clip, std::uint32_t b) {
@@ -654,10 +654,10 @@ std::uint32_t __fastcall WrongOnChar(std::uintptr_t self, void* edx, ui::Message
     maximum = saved;
     return result;
 }
-std::int32_t __fastcall WrongScrollToCursor(std::uintptr_t self, void* edx) {
-    auto& cursor = *reinterpret_cast<std::int32_t*>(self + 0x60);
+std::int32_t __fastcall WrongScrollToCursor(ui::CEditControl* self, void* edx) {
+    auto& cursor = *reinterpret_cast<std::int32_t*>(reinterpret_cast<std::uintptr_t>(self) + 0x60);
     cursor += 1;  // scrolls to the character after the cursor
-    const std::int32_t result = (CEditControl_ScrollToCursor(reinterpret_cast<ui::CEditControl*>(self), edx), 0u);
+    const std::int32_t result = (CEditControl_ScrollToCursor(self, edx), 0u);
     cursor -= 1;
     return result;
 }
@@ -671,13 +671,13 @@ std::uint32_t __fastcall WrongEditDraw(std::uintptr_t self, void* edx, framework
     password = saved;
     return result;
 }
-std::int32_t __fastcall WrongReflow(std::uintptr_t self, void* edx) {
-    auto& limit = *reinterpret_cast<std::int32_t*>(self + 0x420);
+std::int32_t __fastcall WrongReflow(ui::CTextView* self, void* edx) {
+    auto& limit = *reinterpret_cast<std::int32_t*>(reinterpret_cast<std::uintptr_t>(self) + 0x420);
     const std::int32_t saved = limit;
     if (limit != -1) {
         limit += 1;  // one line more allowed
     }
-    CTextView_Reflow(reinterpret_cast<ui::CTextView*>(self), edx);
+    CTextView_Reflow(self, edx);
     limit = saved;
     return saved;
 }
@@ -693,7 +693,7 @@ S3RE_TEST(UiTextDraws_ComparisonDetectsWrongImplementation) {
         const char* name;
         void (*patch)(Functions&);
     } kWrong[] = {
-        {"CScreenElement::GetClippedDC", [](Functions& f) { f.getClippedDC = test::AnyFunction(&WrongGetClippedDC); }},
+        {"CScreenElement::GetClippedDC", [](Functions& f) { f.getClippedDC = test::AnyFunction(reinterpret_cast<ui::CScreenElement*>(&WrongGetClippedDC)); }},
         {"CStaticText::Draw", [](Functions& f) { f.staticTextDraw = &WrongStaticTextDraw; }},
         {"CScreenElement::GetLineHeight", [](Functions& f) { f.getLineHeight = &WrongGetLineHeight; }},
         {"DirectX::CSurface::ReleaseDC", [](Functions& f) { f.surfaceReleaseDC = &WrongSurfaceReleaseDC; }},

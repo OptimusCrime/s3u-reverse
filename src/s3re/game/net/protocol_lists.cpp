@@ -117,9 +117,9 @@ RemovalVector* Vector(void* self) {
 }
 
 // 0x60a350's body (also the end of 0x60a2f0).
-std::uint32_t CopyMessages(void* self, const void* other) {
+std::uint32_t CopyMessages(watcom::VectorBase* self, const void* other) {
     S3RE_CALL(kMessageVectorCopy_60b0c0, watcom::LobbyMessageVector_CopyPart)(
-        reinterpret_cast<watcom::VectorBase*>(self), nullptr, reinterpret_cast<const watcom::VectorBase*>(other));
+        self, nullptr, reinterpret_cast<const watcom::VectorBase*>(other));
     const MessageVector* const from = static_cast<const MessageVector*>(other);
     Messages(self)->unk18 = from->unk18;
     const std::uint32_t elements = Messages(self)->elements;

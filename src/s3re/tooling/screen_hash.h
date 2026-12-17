@@ -7,6 +7,8 @@
 
 #include <cstdint>
 
+namespace s3re::game::menus { struct CDrawThread; }
+
 namespace s3re::tooling {
 
 struct ScreenHash {
@@ -28,6 +30,6 @@ bool HashDirectDrawSurface(void* surface, ScreenHash* out, const char* dumpPath 
 // is the Menus::CDrawThread. Logs "screen: <label> <hash> <w>x<h>x<bits>"
 // (or "screen: <label> unavailable"), and with S3RE_SCREEN_DUMP=<dir> writes
 // <dir>\<label>.bmp. Call it on the menu thread (between frames).
-void LogMenuScreen(const void* thread, const char* label);
+void LogMenuScreen(const game::menus::CDrawThread* thread, const char* label);
 
 }  // namespace s3re::tooling

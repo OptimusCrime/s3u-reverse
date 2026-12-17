@@ -65,9 +65,9 @@ std::uint8_t* Bytes(std::uint32_t address) {
 }
 
 // pending[index] through IndexCheck: the NetPendingPacket*.
-std::uint32_t Pending(net::NetThread* thread, std::uint32_t index) {
+net::NetPendingPacket* Pending(net::NetThread* thread, std::uint32_t index) {
     const std::uint32_t at = reinterpret_cast<watcom::PtrVector*>(&thread->pending)->Index(index);
-    return reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(thread->pending.data))[at];
+    return reinterpret_cast<net::NetPendingPacket*>(reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(thread->pending.data))[at]);
 }
 // A packet's record (its first dword).
 std::uint32_t Record(std::uint32_t packet) {
@@ -116,12 +116,12 @@ void __fastcall CNetThread_BundleNetDataServer(net::NetThread* self, void*, std:
             if (index >= kFirstPacketsAlways && count >= start + kBundleDwords) {
                 break;
             }
-            if ((reinterpret_cast<net::NetPendingPacket *>(Pending(self, index))->IsAcknowledged(id) &
+            if ((Pending(self, index)->IsAcknowledged(id) &
                  0xff) != 0) {
                 continue;
             }
-            reinterpret_cast<net::NetPendingPacket *>(Pending(self, index))->CountResend(id);
-            const std::uint32_t first = Pending(self, index);
+            Pending(self, index)->CountResend(id);
+            const std::uint32_t first = reinterpret_cast<std::uintptr_t>(Pending(self, index));
             Pending(self, index);  // (the second access's IndexCheck)
             const std::uint32_t resends = reinterpret_cast<s3re::game::net::NetPendingPacket*>(first)->Resends(id);
             Bytes(Record(PendingDirect(self, index)))[3] = static_cast<std::uint8_t>(resends);

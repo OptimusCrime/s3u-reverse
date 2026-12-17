@@ -314,9 +314,9 @@ void StepUp(menus::CNetThread& thread, Locals& l, const Snapshot& s) {
             String address;
             msvc6::String_FromChars(&address, nullptr, texts::kEmpty.c_str(), kAllChars);
             Shortcut tcp;
-            const std::uint32_t made = Word(S3RE_CALL(
-                kTcpShortcutConstruct, DirectX_CTCPConnectionShortcut_Construct)(&tcp, nullptr, address));
-            OpenConnection(thread, *reinterpret_cast<const Shortcut*>(static_cast<std::uintptr_t>(made)));
+            const framework::CConnectionShortcut* const made = S3RE_CALL(
+                kTcpShortcutConstruct, DirectX_CTCPConnectionShortcut_Construct)(&tcp, nullptr, address);
+            OpenConnection(thread, *made);
             tcp.Destroy();
         }
         thread.CreateSession(Word(&l.player_name), &l.game_name,

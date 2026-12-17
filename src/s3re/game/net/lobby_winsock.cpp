@@ -204,8 +204,8 @@ std::uint32_t __stdcall Lobby_Winsock_inet_ntoa(std::uint32_t address) {
 std::uint32_t __stdcall Lobby_Winsock_WSAGetLastError() {
     return Call0<kWSAGetLastError, kWsaEFault>();
 }
-std::uint32_t __fastcall Lobby_Winsock_gethostbyname(std::uint32_t name) {
-    return Call1<kGetHostByName, 0>(name);
+std::uint32_t __fastcall Lobby_Winsock_gethostbyname(const char* name) {
+    return Call1<kGetHostByName, 0>(reinterpret_cast<std::uintptr_t>(name));
 }
 std::uint32_t __fastcall Lobby_Winsock_WSAStartup(std::uint32_t version, std::uint32_t data) {
     return Call2<kWSAStartup>(version, data);

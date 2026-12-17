@@ -122,7 +122,7 @@ static_assert(sizeof(CDirectSoundException) == 0x20);
 struct SkipListIter {
     std::uint32_t vtable;
     std::uint32_t unk04;
-    void* dict;
+    EffectBufferDict* dict;
     std::uint32_t node;   // +0x0c the current node (its forward array)
     std::uint32_t atEnd;  // +0x10
 };

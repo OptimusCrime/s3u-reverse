@@ -65,8 +65,6 @@ constexpr std::int32_t kInvalidSenderLine = 3075;         // dialog.cpp line of 
 
 constexpr std::size_t kTextBufferSize = 1024;
 
-using Thiscall1 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
-
 // The element reached through a vbptr stored at `vbptrField` (vbptr +
 // vbtable[1]).
 std::uintptr_t ElementThrough(const std::int32_t* const& vbptrField) {
@@ -84,7 +82,7 @@ std::int32_t __fastcall CUpDown_GetValue(CUpDown* self, void* edx);
 void __fastcall CUpDown_SetValue(CUpDown* self, void* edx, std::int32_t value);
 void __fastcall CUpDown_SetRange(CUpDown* self, void* edx, std::int32_t min, std::int32_t max);
 void __fastcall CUpDown_UpdateText(CUpDown* self, void* edx);
-void __fastcall CUpDown_OnButtonClicked(CUpDown* self, void* edx, std::uintptr_t button);
+void __fastcall CUpDown_OnButtonClicked(CUpDown* self, void* edx, ui::CScreenElement* button);
 
 using GetValueFn = decltype(&CUpDown_GetValue);
 S3RE_HOOK(0x00422b80, CUpDown_GetValue, GetValueFn, Original_CUpDown_GetValue, CUpDown_GetValue);
@@ -148,13 +146,13 @@ void __fastcall CUpDown_UpdateText(CUpDown* self, void* /*edx*/) {
 
 // Purpose: Reacts to a click on a spinner's up or down button: one step
 // up or down within the range.
-void __fastcall CUpDown_OnButtonClicked(CUpDown* self, void* /*edx*/, std::uintptr_t button) {
+void __fastcall CUpDown_OnButtonClicked(CUpDown* self, void* /*edx*/, ui::CScreenElement* button) {
     std::int32_t value = self->value;
-    if (button == reinterpret_cast<std::uintptr_t>(self->up.Element())) {
+    if (button == self->up.Element()) {
         if (value < self->max) {
             ++value;
         }
-    } else if (button == reinterpret_cast<std::uintptr_t>(self->down.Element())) {
+    } else if (button == self->down.Element()) {
         if (value > self->min) {
             --value;
         }
@@ -338,7 +336,7 @@ void CompareMembers(test::Context& ctx, const Members& ours, int cases) {
                     button = reinterpret_cast<std::uintptr_t>(self->down.Element());
                 }
                 if (original) {
-                    Original_CUpDown_OnButtonClicked(self, nullptr, button);
+                    Original_CUpDown_OnButtonClicked(self, nullptr, reinterpret_cast<game::ui::CScreenElement*>(button));
                 } else {
                     ours.onButtonClicked(self, nullptr, button);
                 }

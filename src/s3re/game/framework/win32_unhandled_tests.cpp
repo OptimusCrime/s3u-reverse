@@ -88,17 +88,17 @@ const char* Name(const void* object) {
     return "other";
 }
 
-std::uint32_t __fastcall FakeIsMessaged(void* self, void*) {
+std::uint32_t __fastcall FakeIsMessaged(FakeObject* self, void*) {
     Event("IsMessagedThread %s", Name(self));
     return self == &g_parent ? g_case->parentMessaged : g_case->appMessaged;
 }
 
-void* __fastcall FakeDeletingDestructor(void* self, void*, std::uint32_t flags) {
+FakeObject* __fastcall FakeDeletingDestructor(FakeObject* self, void*, std::uint32_t flags) {
     Event("delete %s %u", self == &g_exception ? "exception" : "other", flags);
     return self;
 }
 
-String* __fastcall FakeDescribe(void* self, void*, String* result) {
+String* __fastcall FakeDescribe(FakeObject* self, void*, String* result) {
     Event("Describe %s", self == &g_exception ? "exception" : "other");
     result->allocator = 0;
     msvc6::String_Tidy(result, nullptr, 0);

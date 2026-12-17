@@ -199,8 +199,8 @@ void __fastcall CScreenGroup_Destroy(std::uintptr_t self, void* /*edx*/) {
 
     watcom::PtrVector& children = group->children;
     while (children.length != 0) {
-        const std::uint32_t child = children.data[children.Index(0)];
-        group->GroupVirtual().RemoveChild(reinterpret_cast<CScreenElement*>(child));
+        ui::CScreenElement* const child = reinterpret_cast<game::ui::CScreenElement*>(children.data[children.Index(0)]);
+        group->GroupVirtual().RemoveChild(child);
     }
 
     DestroyWatcomList(group->saved_added, vtables::kWCValListBase_bool, vtables::kWCIsvSListBase_bool);
@@ -353,7 +353,7 @@ std::uint32_t __fastcall CImageButton_OnMouseLeave(std::uintptr_t self, void* /*
 // default control (probably).
 std::uint32_t __fastcall CDialog_SetParent(std::uintptr_t self, void* /*edx*/, std::uint32_t parent) {
     auto* const dialog = ObjectFromElement<CDialog>(self);
-    dialog->Element()->SetParent(parent);
+    dialog->Element()->SetParent(reinterpret_cast<game::ui::CScreenGroup*>(parent));
     return dialog->Element()->Virtual().SetFocus(reinterpret_cast<CScreenElement*>(dialog->focus));
 }
 

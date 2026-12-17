@@ -792,10 +792,10 @@ void Compare(test::Context& ctx, UpdatePlayerListFn ours, int cases) {
 }
 
 // Wrong: the colour toggle is not flipped back.
-std::uint32_t __fastcall WrongUpdatePlayerList(std::uintptr_t self, void* edx) {
-    CGameLaunchDialog_UpdatePlayerList(reinterpret_cast<CGameLaunchDialog*>(self), edx);
+std::uint32_t __fastcall WrongUpdatePlayerList(CGameLaunchDialog* self, void* edx) {
+    CGameLaunchDialog_UpdatePlayerList(self, edx);
     const std::uint32_t result = 0;
-    reinterpret_cast<CGameLaunchDialog*>(self)->show_colour = 1;
+    self->show_colour = 1;
     return result;
 }
 

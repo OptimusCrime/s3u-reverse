@@ -777,8 +777,8 @@ std::int32_t Displacement(std::uintptr_t vbptr) {
     return Field<const std::int32_t*>(vbptr)[1];
 }
 
-std::uintptr_t VirtualBase(std::uintptr_t vbptr) {
-    return vbptr + Displacement(vbptr);
+ui::CScreenElement* VirtualBase(std::uintptr_t vbptr) {
+    return reinterpret_cast<game::ui::CScreenElement*>(vbptr + Displacement(vbptr));
 }
 
 // Stores a class's vtables: its own at the object's start, the element's in
@@ -786,7 +786,7 @@ std::uintptr_t VirtualBase(std::uintptr_t vbptr) {
 // displacement minus the class's own size before it).
 void StoreVtables(std::uintptr_t object, std::uint32_t own, std::uint32_t element, std::int32_t classBytes) {
     Field<std::uint32_t>(object) = own;
-    Field<std::uint32_t>(VirtualBase(object + 4)) = element;
+    Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(VirtualBase(object + 4))) = element;
     const std::int32_t displacement = Displacement(object + 4);
     Field<std::int32_t>(object + displacement) = displacement - (classBytes - 4);
 }
@@ -1452,23 +1452,23 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
 }
 
 // Wrong implementations.
-std::uintptr_t __fastcall WrongControlConstruct(ui::CControl* self, void* edx, RECT rect, std::uint32_t mostDerived) {
+ui::CControl* __fastcall WrongControlConstruct(ui::CControl* self, void* edx, RECT rect, std::uint32_t mostDerived) {
     CControl_Construct(self, edx, rect, mostDerived);
     self->tooltip_text.allocator = 0;  // the allocator byte is the argument's
-    return reinterpret_cast<std::uintptr_t>(self);
+    return self;
 }
 std::uint32_t __fastcall WrongOnTimer(std::uintptr_t self, void*) {
     // Ignores the tooltip delay.
     const std::uintptr_t object = self - kControlElement;
     auto* control = reinterpret_cast<ui::CControl*>(object);
-    if (reinterpret_cast<const ui::CScreenElement*>(VirtualBase(object + 4))->mouse_inside != 0 &&
+    if (VirtualBase(object + 4)->mouse_inside != 0 &&
         control->tooltip == 0) {
         control->ShowTooltip();
     }
     if (control->timer_functor == 0) {
         return 0;
     }
-    return control->timer_functor->Invoke(reinterpret_cast<ui::CScreenElement*>(VirtualBase(object + 4))) |
+    return control->timer_functor->Invoke(VirtualBase(object + 4)) |
            1;
 }
 s3re::game::ui::CAnimatedButton* __fastcall WrongAnimatedButton(ui::CAnimatedButton* self, void* edx, const RECT* rect, std::uint32_t toggle,

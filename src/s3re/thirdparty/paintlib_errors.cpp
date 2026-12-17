@@ -39,7 +39,7 @@ std::int32_t __cdecl HostCrt_Fclose(Msvc6File* file);                           
 namespace s3re::thirdparty {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-void* __fastcall CTextException_Construct(s3re::thirdparty::CTextException* self, void*, std::int32_t code, const char* text);  // paintlib2.cpp
+CTextException* __fastcall CTextException_Construct(s3re::thirdparty::CTextException* self, void*, std::int32_t code, const char* text);  // paintlib2.cpp
 
 namespace {
 

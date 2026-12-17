@@ -79,8 +79,8 @@ std::uint8_t* __fastcall CDataSource_Attach(s3re::thirdparty::CDataSource* self,
 void __fastcall CDataSource_Destroy(s3re::thirdparty::CDataSource* self, void*);           // paintlib.cpp
 void __fastcall CPicDecoder_Destroy(s3re::thirdparty::CPicDecoder* self, void*);           // paintlib.cpp
 std::uint32_t __fastcall CDataSource_Release(s3re::thirdparty::CDataSource* self, void*);  // paintlib.cpp
-void* __fastcall CPicDecoder_Construct(void* self, void*);        // paintlib.cpp
-void* __fastcall CDataSource_Construct(s3re::thirdparty::CDataSource* self, void*);        // paintlib.cpp
+CPicDecoder* __fastcall CPicDecoder_Construct(CPicDecoder* self, void*);        // paintlib.cpp
+CDataSource* __fastcall CDataSource_Construct(s3re::thirdparty::CDataSource* self, void*);        // paintlib.cpp
 
 namespace {
 
@@ -93,13 +93,13 @@ using ResultFn = std::uint32_t(__fastcall*)(s3re::thirdparty::CPicDecoder* self,
 using ExceptionConstructFn = void*(__fastcall*)(s3re::thirdparty::CTextException* self, void* edx, std::int32_t code, const char* text);
 using OpenFn = std::uint32_t(__fastcall*)(s3re::thirdparty::CFileSource* self, void* edx, const char* path);
 
-void* __fastcall CTextException_Construct(s3re::thirdparty::CTextException* self, void* edx, std::int32_t code, const char* text);
-void* __fastcall CPNGDecoder_Construct(s3re::thirdparty::CPicDecoder* self, void* edx);
+CTextException* __fastcall CTextException_Construct(s3re::thirdparty::CTextException* self, void* edx, std::int32_t code, const char* text);
+CPicDecoder* __fastcall CPNGDecoder_Construct(s3re::thirdparty::CPicDecoder* self, void* edx);
 void __fastcall CPNGDecoder_Destroy(s3re::thirdparty::CPicDecoder* self, void* edx);
-void* __fastcall CPNGDecoder_DeletingDestructor(s3re::thirdparty::CPicDecoder* self, void* edx, std::uint32_t flags);
+CPicDecoder* __fastcall CPNGDecoder_DeletingDestructor(s3re::thirdparty::CPicDecoder* self, void* edx, std::uint32_t flags);
 void* __fastcall CFileSource_Construct(s3re::thirdparty::CFileSource* self, void* edx);
 std::uint32_t __fastcall CFileSource_Destroy(s3re::thirdparty::CFileSource* self, void* edx);
-void* __fastcall CFileSource_DeletingDestructor(s3re::thirdparty::CFileSource* self, void* edx, std::uint32_t flags);
+CFileSource* __fastcall CFileSource_DeletingDestructor(s3re::thirdparty::CFileSource* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall CFileSource_Close(s3re::thirdparty::CFileSource* self, void* edx);
 std::uint32_t __fastcall CFileSource_Open(s3re::thirdparty::CFileSource* self, void* edx, const char* path);
 void* __fastcall CTextException_CopyConstruct(s3re::thirdparty::CTextException* self, void* edx, const void* other);
@@ -169,7 +169,7 @@ void ReleaseFile(CFileSource* source) {
 
 // Purpose: Constructs PaintLib's exception (an error code and a copy of the
 // message).
-void* __fastcall CTextException_Construct(s3re::thirdparty::CTextException* self, void*, std::int32_t code, const char* text) {
+CTextException* __fastcall CTextException_Construct(s3re::thirdparty::CTextException* self, void*, std::int32_t code, const char* text) {
     auto* exception = self;
     exception->vtable = game::vtables::kCTextException;
     game::g_importSetErrorMode.get()(0);
@@ -230,7 +230,7 @@ void* __cdecl CPNGDecoder_ReadData(void* png, std::uint8_t* data, std::uint32_t 
 }
 
 // Purpose: Constructs the PNG decoder object (the lobby's banner).
-void* __fastcall CPNGDecoder_Construct(s3re::thirdparty::CPicDecoder* self, void*) {
+CPicDecoder* __fastcall CPNGDecoder_Construct(s3re::thirdparty::CPicDecoder* self, void*) {
     S3RE_CALL(kPicDecoderConstruct, CPicDecoder_Construct)(self, nullptr);
     *reinterpret_cast<std::uint32_t*>(self) = game::vtables::kCPNGDecoder;
     return self;
@@ -243,7 +243,7 @@ void __fastcall CPNGDecoder_Destroy(s3re::thirdparty::CPicDecoder* self, void*) 
 }
 
 // Purpose: Destroys the PNG decoder and frees it if asked to.
-void* __fastcall CPNGDecoder_DeletingDestructor(s3re::thirdparty::CPicDecoder* self, void*, std::uint32_t flags) {
+CPicDecoder* __fastcall CPNGDecoder_DeletingDestructor(s3re::thirdparty::CPicDecoder* self, void*, std::uint32_t flags) {
     S3RE_CALL(kPngDecoderDestroy, CPNGDecoder_Destroy)(self, nullptr);
     if ((flags & kDeleteSelf) != 0) {
         msvc6::GameOperatorDelete(self);
@@ -272,7 +272,7 @@ std::uint32_t __fastcall CFileSource_Destroy(s3re::thirdparty::CFileSource* self
 }
 
 // Purpose: Destroys the file source and frees it if asked to.
-void* __fastcall CFileSource_DeletingDestructor(s3re::thirdparty::CFileSource* self, void*, std::uint32_t flags) {
+CFileSource* __fastcall CFileSource_DeletingDestructor(s3re::thirdparty::CFileSource* self, void*, std::uint32_t flags) {
     S3RE_CALL(kFileSourceDestroy, CFileSource_Destroy)(self, nullptr);
     if ((flags & kDeleteSelf) != 0) {
         msvc6::GameOperatorDelete(self);

@@ -208,7 +208,7 @@ void __fastcall CNetThread_Destroy(std::uintptr_t handle, void*) {
     Empty(&thread->acknowledge_vector);
     thread->waits.waitables.ClearAndDestroy();
     if (thread->event_file != 0) {
-        DeleteVirtual(thread->event_file);
+        DeleteVirtual(reinterpret_cast<std::uintptr_t>(thread->event_file));
     }
     thread->event_file = 0;
     // (the counters follow each other in the order of the texts)

@@ -285,18 +285,17 @@ void ApplyChosenMap(CGameSetupDialog* self) {
     self->ApplyTeamSetup();
 }
 
-std::uintptr_t NewMapSelectDialog(CGameSetupDialog* self) {
+CMapSelectDialog* NewMapSelectDialog(CGameSetupDialog* self) {
     const std::uint32_t memory = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kMapSelectBytes)));
     if (memory == 0) {
         return 0;
     }
     const std::uint32_t singlePlayer = self->single_player == 0 ? 1u : 0u;
     bool built = false;
-    std::uint32_t dialog = 0;
+    CMapSelectDialog* dialog = 0;
     __try {
-        dialog = static_cast<std::uint32_t>(
-            reinterpret_cast<std::uintptr_t>(reinterpret_cast<CMapSelectDialog*>(memory)->Construct(
-                self->graphics, self->draw_thread, singlePlayer, 1u)));
+        dialog = reinterpret_cast<CMapSelectDialog*>(memory)->Construct(
+                self->graphics, self->draw_thread, singlePlayer, 1u);
         built = true;
     } __finally {
         if (!built) {
@@ -318,21 +317,21 @@ S3RE_HOOK(0x004878b0, CGameSetupDialog_OnChooseMap, OnChooseMapFn, Original_CGam
 // when the player picks a map, takes over its players and team setups.
 std::uint32_t __fastcall CGameSetupDialog_OnChooseMap(CGameSetupDialog* self, void*, std::uintptr_t sender) {
     self->ReadControls();
-    const std::uintptr_t dialog = NewMapSelectDialog(self);
+    CMapSelectDialog* const dialog = NewMapSelectDialog(self);
     if (dialog == 0) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpDialog.c_str(), texts::kNetdialogsFile.c_str(),
                                                              kOutOfMemoryLine);
     }
-    reinterpret_cast<CMapSelectDialog*>(dialog)->SetCurrentMap(
+    dialog->SetCurrentMap(
         &self->map_folder, &self->map_name,
         self->map_file);
     const std::uint32_t result =
-        self->draw_thread->RunModalDialog(dialog);
-    CallThis(S3RE_CALL(kGetSelectedMap, CMapSelectDialog_GetSelectedMap), dialog, &self->map_folder, &self->map_name,
+        self->draw_thread->RunModalDialog(reinterpret_cast<std::uintptr_t>(dialog));
+    CallThis(S3RE_CALL(kGetSelectedMap, CMapSelectDialog_GetSelectedMap), reinterpret_cast<std::uintptr_t>(dialog), &self->map_folder, &self->map_name,
              &self->teams_locked, &self->map_file);
     if (result == kResultOk) {
         if (IsSavedMultiFolder(self)) {
-            self->OnOk(reinterpret_cast<std::uintptr_t>(self->Element()));
+            self->OnOk(self->Element());
         } else {
             ApplyChosenMap(self);
         }
@@ -343,7 +342,7 @@ std::uint32_t __fastcall CGameSetupDialog_OnChooseMap(CGameSetupDialog* self, vo
     argument.AssignSubstr(&self->map_name, 0u, kAll);
     S3RE_CALL(kStaticSetText, CStaticText_SetText)(&self->map_folder_text, nullptr, argument);
     if (dialog != 0) {
-        reinterpret_cast<CMapSelectDialog*>(dialog)->Element()->Virtual().DeletingDestructor(1);
+        dialog->Element()->Virtual().DeletingDestructor(1);
     }
     return self->UpdateControls();
 }
@@ -539,8 +538,8 @@ void Compare(test::Context& ctx, OnChooseMapFn ours, int cases) {
 }
 
 // Wrong: an extra logged step after the original work.
-std::uint32_t __fastcall WrongOnChooseMap(std::uintptr_t self, void* edx, std::uintptr_t sender) {
-    const std::uint32_t result = CGameSetupDialog_OnChooseMap(reinterpret_cast<CGameSetupDialog*>(self), edx, sender);
+std::uint32_t __fastcall WrongOnChooseMap(CGameSetupDialog* self, void* edx, std::uintptr_t sender) {
+    const std::uint32_t result = CGameSetupDialog_OnChooseMap(self, edx, sender);
     scene::Log({0xbadu});
     return result;
 }

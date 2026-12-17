@@ -386,7 +386,7 @@ std::uint32_t __fastcall FakeQueryDword(void* self, void*, std::uint32_t name) {
     const std::uint32_t h = Step({6, KeyOf(self)->key, name});
     return h % 3 == 0 ? 1 : 0;
 }
-void* __fastcall FakeQueryString(void* self, void*, String* result, std::uint32_t name) {
+msvc6::String* __fastcall FakeQueryString(void* self, void*, String* result, std::uint32_t name) {
     const std::uint32_t h = Step({7, KeyOf(self)->key, name});
     std::string text = "patch" + std::to_string(h % 1000) + ".exe";
     if (h % 7 == 0) {

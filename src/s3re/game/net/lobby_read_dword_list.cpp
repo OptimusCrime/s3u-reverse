@@ -79,8 +79,8 @@ std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
 
-std::uint32_t GetSize(void* message) {
-    return (reinterpret_cast<framework::CLMGeneric*>(message))->GetSize();
+std::uint32_t GetSize(framework::CLMGeneric* message) {
+    return (message)->GetSize();
 }
 
 }  // namespace

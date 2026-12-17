@@ -72,7 +72,7 @@ constexpr std::uintptr_t kPlayerDestroy = 0x005da200;     // CPlayer::~CPlayer
 constexpr std::uintptr_t kPlayerAssign = 0x005da500;      // CPlayer::operator=
 
 PrivateChat* AsChat(void* self) { return static_cast<PrivateChat*>(self); }
-PrivateChat* AsChat(std::uint32_t value) { return reinterpret_cast<PrivateChat*>(static_cast<std::uintptr_t>(value)); }
+PrivateChat* AsChat(lobby::PrivateChat* value) { return value; }
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 
 std::uint32_t Call1(std::uintptr_t fn, void* self, std::uint32_t a) {

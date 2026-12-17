@@ -203,8 +203,8 @@ std::uint32_t Call(std::uintptr_t address, void* self, std::uint32_t a, std::uin
     return GameFunction<This3Fn>(address)(self, nullptr, a, b, c);
 }
 
-CLMGeneric* Generic(void* self) {
-    return static_cast<CLMGeneric*>(self);
+CLMGeneric* Generic(framework::CLMGeneric* self) {
+    return self;
 }
 
 CLMMessageBlock* MessageBlock(void* self) {
@@ -373,7 +373,7 @@ std::uint32_t Header(void* message) {
     return *GameFunction<GetHeaderFn>(protocol::kGetHeader)(message, nullptr, &header);
 }
 
-std::uint32_t MessageSize(void* message) {
+std::uint32_t MessageSize(framework::CLMGeneric* message) {
     return Call(protocol::kGetSize, message);
 }
 
@@ -393,8 +393,8 @@ std::uint32_t ReadPos(const std::int32_t* offset) {
     return offset != nullptr ? static_cast<std::uint32_t>(*offset) + kHeaderBytes : kHeaderBytes;
 }
 
-void ConstructWithId(void* self, MessageId id, std::uint32_t vtable) {
-    static_cast<framework::CLMGeneric*>(self)->Construct(static_cast<std::uint32_t>(id));
+void ConstructWithId(framework::CLMGeneric* self, MessageId id, std::uint32_t vtable) {
+    self->Construct(static_cast<std::uint32_t>(id));
     Generic(self)->vtable = vtable;
 }
 
@@ -619,7 +619,7 @@ std::uint32_t __fastcall Lobby_CLMMessageId_Construct(s3re::game::framework::CLM
 namespace {
 
 // 0x603310 / 0x6038f0: the dword payload of a message that holds exactly one.
-std::uint32_t DwordPayload(void* self, const GameText& check, std::int32_t line) {
+std::uint32_t DwordPayload(framework::CLMGeneric* self, const GameText& check, std::int32_t line) {
     if (MessageSize(self) - kHeaderBytes != sizeof(std::uint32_t)) {
         protocol::CheckFailed(check, line);
     }
@@ -714,7 +714,7 @@ s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMAdjustConnectionTimeout_C
 
 namespace {
 
-void ConstructBlockStart(void* self, std::uint32_t key) {
+void ConstructBlockStart(framework::CLMMessageBlock* self, std::uint32_t key) {
     CLMMessageBlock* const block = MessageBlock(self);
     Call(kMemoryBlockConstruct, &block->block);
     block->key = key;
@@ -1093,8 +1093,8 @@ void FreeString(String* s) {
 void BuildMessage(test::Context& ctx, const Ops& original, const Ops& candidate, Side& a, Side& b, int i,
                   std::uint32_t& ra, std::uint32_t& rb) {
     const std::uint32_t value = ctx.rng().Chance(1, 4) ? 0 : ctx.rng().Next32();
-    void* ma = &a.messages[i];
-    void* mb = &b.messages[i];
+    framework::CLMGeneric* ma = &a.messages[i];
+    framework::CLMGeneric* mb = &b.messages[i];
     switch (ctx.rng().Below(8)) {
         case 0: ra = original.messageId(ma, nullptr, value); rb = candidate.messageId(mb, nullptr, value); break;
         case 1: ra = original.acknowledge(ma, nullptr); rb = candidate.acknowledge(mb, nullptr); break;
@@ -1112,8 +1112,8 @@ void BuildMessage(test::Context& ctx, const Ops& original, const Ops& candidate,
             const std::uint32_t size = ctx.rng().Chance(1, 2) ? 0 : ctx.rng().Below(48);
             const std::int32_t maxSize = static_cast<std::int32_t>(headerSize + ctx.rng().Below(8));
             const void* data = ctx.rng().Chance(1, 8) ? nullptr : bytes;
-            ra = original.fromData(static_cast<s3re::game::framework::CLMGeneric*>(ma), nullptr, data, size, maxSize);
-            rb = candidate.fromData(static_cast<s3re::game::framework::CLMGeneric*>(mb), nullptr, data, size, maxSize);
+            ra = original.fromData(ma, nullptr, data, size, maxSize);
+            rb = candidate.fromData(mb, nullptr, data, size, maxSize);
             break;
         }
     }

@@ -184,7 +184,7 @@ struct CDrawer {
     std::uint32_t SetConfiguredDisplayMode();
     std::uint32_t SetDisplayMode(std::uint32_t width, std::uint32_t height, std::uint32_t bpp, std::uint32_t refresh, std::uint32_t arg6);
     std::uint32_t SetMouseCursor(std::int32_t id);
-    void ShowPeerConnectionMessages(void* surface, void* graphics);
+    void ShowPeerConnectionMessages(void* surface, s3re::game::gfx::CGraphicsData* graphics);
     // </generated methods>
 };
 

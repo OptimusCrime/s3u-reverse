@@ -102,7 +102,7 @@ constexpr std::uint32_t kAllChars = 0xffffffffu;
 constexpr std::uint32_t kLinePulseEvent = 289;  // Win32\synchronize.ipp, CEvent::Pulse
 constexpr std::int32_t kRequestedState = 1;     // probably "close / pick a connection"
 
-std::uintptr_t Addr(const void* p) { return reinterpret_cast<std::uintptr_t>(p); }
+watcom::VectorBase* Addr(watcom::VectorBase* p) { return p; }
 
 // The inlined WCValOrderedVector<CConnectionShortcut>::operator[](index)
 // (0x47dd1a..0x47dd72): the element's index.
@@ -111,7 +111,7 @@ std::uint32_t ShortcutIndex(watcom::VectorBase& list, std::int32_t index) {
     if (index >= 0 && index <= lastIndex) {
         return static_cast<std::uint32_t>(index);
     }
-    const std::uintptr_t self = Addr(&list);
+    const std::uintptr_t self = reinterpret_cast<std::uintptr_t>(Addr(&list));
     if (list.length != 0) {
         const std::int32_t clamped = index < 0 ? 0 : lastIndex;
         watcom::ErrorHook(self);

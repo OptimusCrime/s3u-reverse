@@ -226,7 +226,7 @@ std::int32_t CheckResult(void* surface, std::int32_t hr, const char* where) {
     return reinterpret_cast<framework::CSurface*>(surface)->CheckResult(hr, where);
 }
 
-CDirectDraw* AsDirectDraw(void* self) { return static_cast<CDirectDraw*>(self); }
+CDirectDraw* AsDirectDraw(framework::CDirectDraw* self) { return self; }
 CSurface* AsSurface(void* self) { return static_cast<CSurface*>(self); }
 
 // The CSurface part of an object with a virtual CSurface base: its vbptr
@@ -302,7 +302,7 @@ S3RE_HOOK(0x005beb10, DirectX_CDirectDraw_DeletingDestroy, decltype(&DirectX_CDi
           Original_DirectX_CDirectDraw_DeletingDestroy, DirectX_CDirectDraw_DeletingDestroy);
 
 // Purpose: The compiler's deleting destructor of the DirectDraw wrapper.
-void* __fastcall DirectX_CDirectDraw_DeletingDestroy(framework::CDirectDraw* self, void* /*edx*/, std::uint32_t flags) {
+framework::CDirectDraw* __fastcall DirectX_CDirectDraw_DeletingDestroy(framework::CDirectDraw* self, void* /*edx*/, std::uint32_t flags) {
     self->Destroy();
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
@@ -654,7 +654,7 @@ S3RE_HOOK(0x005bf5c0, DirectX_CFlipSurface_Construct, decltype(&DirectX_CFlipSur
 
 // Purpose: Constructor of the flip-chain part of a surface (the number of
 // back buffers); the most derived object also builds the CSurface base.
-void* __fastcall DirectX_CFlipSurface_Construct(s3re::game::framework::CFlipSurface* self, void* /*edx*/, std::uint32_t backBuffers,
+framework::CFlipSurface* __fastcall DirectX_CFlipSurface_Construct(s3re::game::framework::CFlipSurface* self, void* /*edx*/, std::uint32_t backBuffers,
                                                 std::uint32_t mostDerived) {
     auto* const flip = self;
     if (mostDerived != 0) {
@@ -692,10 +692,10 @@ S3RE_HOOK(0x005bf610, DirectX_CFlipSurface_DeletingDestroy, decltype(&DirectX_CF
 
 // Purpose: The compiler's deleting destructor of a flip surface (called with
 // its CSurface part).
-void* __fastcall DirectX_CFlipSurface_DeletingDestroy(void* base, void* /*edx*/, std::uint32_t flags) {
-    void* const object = static_cast<std::uint8_t*>(base) - sizeof(CFlipSurface);
+void* __fastcall DirectX_CFlipSurface_DeletingDestroy(framework::CSurface* base, void* /*edx*/, std::uint32_t flags) {
+    void* const object = reinterpret_cast<std::uint8_t*>(base) - sizeof(CFlipSurface);
     S3RE_CALL(0x005bf640, DirectX_CFlipSurface_Destroy)(base, nullptr);
-    reinterpret_cast<framework::CSurface*>(base)->Destroy();
+    base->Destroy();
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(object);
     }
@@ -781,9 +781,9 @@ S3RE_HOOK(0x005bf7d0, DirectX_CPrimarySurface_DeletingDestroy, decltype(&DirectX
 
 // Purpose: The compiler's deleting destructor of the primary surface
 // (called with its CSurface part, 4 bytes in).
-void* __fastcall DirectX_CPrimarySurface_DeletingDestroy(void* base, void* /*edx*/, std::uint32_t flags) {
-    reinterpret_cast<framework::CSurface*>(base)->Destroy();
-    void* const object = static_cast<std::uint8_t*>(base) - 4;
+void* __fastcall DirectX_CPrimarySurface_DeletingDestroy(framework::CSurface* base, void* /*edx*/, std::uint32_t flags) {
+    base->Destroy();
+    void* const object = reinterpret_cast<std::uint8_t*>(base) - 4;
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(object);
     }
@@ -845,10 +845,10 @@ S3RE_HOOK(0x005bf930, DirectX_CPrimaryFlipSurface_DeletingDestroy,
 
 // Purpose: The compiler's deleting destructor of the full-screen flip
 // surface (called with its CSurface part, 0x14 bytes in).
-void* __fastcall DirectX_CPrimaryFlipSurface_DeletingDestroy(void* base, void* /*edx*/, std::uint32_t flags) {
-    void* const object = static_cast<std::uint8_t*>(base) - offsetof(framework::CPrimaryFlipSurfaceObject, base);
+void* __fastcall DirectX_CPrimaryFlipSurface_DeletingDestroy(framework::CSurface* base, void* /*edx*/, std::uint32_t flags) {
+    void* const object = reinterpret_cast<std::uint8_t*>(base) - offsetof(framework::CPrimaryFlipSurfaceObject, base);
     S3RE_CALL(0x005bf960, DirectX_CPrimaryFlipSurface_Destroy)(base, nullptr);
-    reinterpret_cast<framework::CSurface*>(base)->Destroy();
+    base->Destroy();
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(object);
     }
@@ -911,7 +911,7 @@ S3RE_HOOK(0x005bfad0, DirectX_COffscreenSurface_DeletingDestroy,
 
 // Purpose: The compiler's deleting destructor of the off-screen and overlay
 // surfaces (one folded function; it destroys the CSurface).
-void* __fastcall DirectX_COffscreenSurface_DeletingDestroy(s3re::game::framework::COffscreenSurface* self, void* /*edx*/, std::uint32_t flags) {
+framework::COffscreenSurface* __fastcall DirectX_COffscreenSurface_DeletingDestroy(s3re::game::framework::COffscreenSurface* self, void* /*edx*/, std::uint32_t flags) {
     S3RE_CALL_AS(kSurfaceDestroyThunk, msvc6::JmpThunk_54be60, ThisFn)(self, nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
@@ -1015,8 +1015,8 @@ S3RE_HOOK(0x005bfc50, DirectX_COverlaySurface_Hide, decltype(&DirectX_COverlaySu
           Original_DirectX_COverlaySurface_Hide, DirectX_COverlaySurface_Hide);
 
 // Purpose: Hides the overlay (the hardware mouse cursor).
-std::uint32_t __fastcall DirectX_COverlaySurface_Hide(s3re::game::framework::CSurface* self, void* /*edx*/, void* destination) {
-    return S3RE_CALL(0x005bfc70, DirectX_COverlaySurface_DDUpdateOverlay)(self, nullptr, nullptr, static_cast<s3re::game::framework::CSurface*>(destination), nullptr,
+std::uint32_t __fastcall DirectX_COverlaySurface_Hide(s3re::game::framework::CSurface* self, void* /*edx*/, framework::CSurface* destination) {
+    return S3RE_CALL(0x005bfc70, DirectX_COverlaySurface_DDUpdateOverlay)(self, nullptr, nullptr, destination, nullptr,
                                                                           kOverlayHide, nullptr);
 }
 

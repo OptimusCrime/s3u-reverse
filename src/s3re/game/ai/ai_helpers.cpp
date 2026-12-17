@@ -845,7 +845,7 @@ void CompareAi(test::Context& ctx, const AiFunctions& candidate, int cases) {
                 gridA = empty ? nullptr : static_cast<AiGridCell*>(newFn(16));
                 std::memcpy(ob, oa, sizeof(oa));
                 gridB = empty ? nullptr : static_cast<AiGridCell*>(newFn(16));
-                void* blockB = gridB;
+                ai::AiGridCell* blockB = gridB;
                 original.freeGrid(test::AnyPointer(oa), nullptr);
                 candidate.freeGrid(test::AnyPointer(ob), nullptr);
                 same &= S3RE_EXPECT_MEM_EQ(oa, ob, sizeof(oa));

@@ -180,7 +180,7 @@ struct CLogicThread : framework::CGameThread {
     std::uint32_t SelectSettlerGroup(std::uint32_t group);
     void SelectSettlersOfType(std::uint32_t type, std::uint32_t mode);
     void SendGameStatusToLobby(std::uint32_t force);
-    void Setup(s3re::game::MessageQueue* a1, s3re::game::MessageQueue* a2, s3re::game::MessageQueue* a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10);
+    void Setup(s3re::game::MessageQueue* a1, s3re::game::MessageQueue* a2, s3re::game::MessageQueue* a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, s3re::game::lobby::LobbyClient* a9, std::uint32_t a10);
     void ShowTutorialText(const s3re::msvc6::WString* text, std::int32_t kind);
     void StartMusic(std::int32_t playlist);
     void StopMusic();

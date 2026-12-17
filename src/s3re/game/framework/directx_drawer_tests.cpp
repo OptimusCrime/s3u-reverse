@@ -73,7 +73,7 @@ std::uint32_t Log32(const void* p) {
     return Relative(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)), g_side);
 }
 
-void* __fastcall PoolAllocate(std::uint32_t size) {
+watcom::SLink* __fastcall PoolAllocate(std::uint32_t size) {
     g_log->insert(g_log->end(), {0xa110cu, size});
     return g_poolNext < kPoolLinks ? &g_pools[g_side][g_poolNext++] : nullptr;
 }

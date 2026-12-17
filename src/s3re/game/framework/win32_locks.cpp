@@ -156,7 +156,7 @@ void CompareLocks(test::Context& ctx, const LockFunctions& candidate, int cases)
 }
 
 // Wrong: the scoped lock leaves instead of entering.
-void* __fastcall WrongLockConstruct(framework::CLock* self, void* /*edx*/, framework::CCriticalSection* section) {
+framework::CLock* __fastcall WrongLockConstruct(framework::CLock* self, void* /*edx*/, framework::CCriticalSection* section) {
     self->section = section;
     S3RE_CALL(kLeave, Win32_CCriticalSection_Leave)(section, nullptr);
     return self;

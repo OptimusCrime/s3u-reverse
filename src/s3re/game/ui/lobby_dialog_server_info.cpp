@@ -55,7 +55,7 @@ namespace s3re::game {
 void __cdecl Hooked_DebugLog(const char*, ...);
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
-void* __fastcall AssignTwoDwordsAndString_4499e0(void* self, void* edx, const void* x);  // framework/string_members.cpp
+lobby::ImageDescription* __fastcall AssignTwoDwordsAndString_4499e0(lobby::ImageDescription* self, void* edx, lobby::ImageDescription* x);  // framework/string_members.cpp
 // framework/win32_thread_members.cpp
 std::uint32_t __fastcall Win32_CMessagedThread_Start(s3re::game::framework::CMessagedThread* self, void* edx, void* parent);
 std::uint32_t __fastcall Lobby_CImageDescription_Equal(const void* self, void*, const void* other);  // net/lobby_socket_address.cpp
@@ -419,9 +419,9 @@ int Compare(test::Context& ctx, ShowServerInfoFn ours, int cases) {
 }  // namespace
 
 // Wrong: two cells swapped.
-std::uint32_t __fastcall WrongShowServerInfo(std::uintptr_t self, void* edx, ServerInfoArgs args) {
+std::uint32_t __fastcall WrongShowServerInfo(CLobbyDialog* self, void* edx, ServerInfoArgs args) {
     std::swap(args.stats[1], args.stats[4]);
-    return CLobbyDialog_ShowServerInfo(reinterpret_cast<CLobbyDialog*>(self), edx, args);
+    return CLobbyDialog_ShowServerInfo(self, edx, args);
 }
 
 S3RE_TEST(LobbyShowServerInfo_MatchOriginal) { S3RE_EXPECT_EQ(Compare(ctx, &CLobbyDialog_ShowServerInfo, 2000), 0); }

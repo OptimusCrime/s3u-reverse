@@ -438,7 +438,7 @@ void* __fastcall WrongRead(framework::CMemorySoundFile* file, void* edx, std::ui
 }
 
 // Wrong: mode 4 also for 8-bit samples.
-void* __fastcall WrongMemoryConstruct(framework::CMemorySoundFile* file, void* edx, const void* format, const void* data,
+framework::CMemorySoundFile* __fastcall WrongMemoryConstruct(framework::CMemorySoundFile* file, void* edx, const void* format, const void* data,
                                       std::uint32_t bytes, std::uint32_t mode) {
     DirectX_CMemorySoundFile_Construct(file, edx, format, data, bytes, mode);
     if (mode == 4 && file->mode == 1) {
@@ -450,7 +450,7 @@ void* __fastcall WrongMemoryConstruct(framework::CMemorySoundFile* file, void* e
 // For the emulator's self-test (specs/self_test.py): wrong next to the
 // ignored allocator bytes (the padding byte after the name's / result's
 // allocator byte).
-void* __fastcall WrongMemorySoundFileName(s3re::game::framework::CMemorySoundFile* self, void* edx, const void* format, const void* data,
+framework::CMemorySoundFile* __fastcall WrongMemorySoundFileName(s3re::game::framework::CMemorySoundFile* self, void* edx, const void* format, const void* data,
                                           std::uint32_t bytes, std::uint32_t mode) {
     DirectX_CMemorySoundFile_Construct(self, edx, format, data, bytes, mode);
     reinterpret_cast<std::uint8_t*>(self)[5] ^= 1;

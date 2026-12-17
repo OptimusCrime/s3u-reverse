@@ -511,8 +511,8 @@ S3RE_HOOK(0x005723a0, AI_MarkBuildingTypesInLandGrid,decltype(&AI_MarkBuildingTy
 // isn't the computer player's (probably a sign that the place is at the
 // border, where the AI wants to expand).
 std::uint32_t __fastcall AI_HasForeignCellAround(const std::uint16_t* x, const std::uint16_t* y) {
-    void* land = g_aiLandEvaluation.get();
-    const auto* evaluation = static_cast<const AiLandEvaluation*>(land);
+    const ai::AiLandEvaluation* land = g_aiLandEvaluation.get();
+    const auto* evaluation = land;
     const std::uint32_t width = evaluation->width, height = evaluation->height;
     const auto firstX = static_cast<std::uint16_t>((*x >> kCellShift) - 1);
     const auto firstY = static_cast<std::uint16_t>((*y >> kCellShift) - 1);

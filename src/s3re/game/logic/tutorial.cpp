@@ -363,7 +363,7 @@ struct TutorialLog {
 };
 TutorialLog* g_tutorialLog = nullptr;
 
-std::uint32_t Rel(const void* p) {
+std::uint32_t Rel(CLogicThread* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p) - g_tutorialLog->base);
 }
 

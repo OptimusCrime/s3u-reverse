@@ -92,8 +92,8 @@ void DeleteObject(std::uint32_t object) {
 void DropRequest(net::NetThread* view, const ExecuteEntry* entry) {
     const std::uint32_t block = Word(msvc6::GameOperatorNew(kRequestBytes));
     const std::uint32_t key = block == 0 ? 0
-                                         : reinterpret_cast<s3re::game::net::CRequestType*>(block)->ConstructKey(
-                                               Bytes(entry->data)[4], Bytes(entry->data)[5]);
+                                         : reinterpret_cast<std::uintptr_t>(reinterpret_cast<s3re::game::net::CRequestType*>(block)->ConstructKey(
+                                               Bytes(entry->data)[4], Bytes(entry->data)[5]));
     if (key == 0) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kReq.c_str(), texts::kNetCppFile.c_str(),
                                                              kLineRequest);

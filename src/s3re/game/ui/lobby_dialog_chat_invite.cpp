@@ -395,12 +395,12 @@ int Compare(test::Context& ctx, OnPrivateChatInviteFn ours, int cases) {
 }
 
 // Wrong: the request stays in the vector (the filled count isn't lowered).
-std::uint32_t __fastcall WrongOnPrivateChatInvite(std::uintptr_t self, void* edx, std::uint32_t a) {
-    const bool any = reinterpret_cast<CLobbyDialog*>(self)->messages.length != 0;
-    CLobbyDialog_OnPrivateChatInvite(reinterpret_cast<CLobbyDialog*>(self), edx, a);
+std::uint32_t __fastcall WrongOnPrivateChatInvite(CLobbyDialog* self, void* edx, std::uint32_t a) {
+    const bool any = self->messages.length != 0;
+    CLobbyDialog_OnPrivateChatInvite(self, edx, a);
     const std::uint32_t result = 0;
     if (any) {
-        reinterpret_cast<CLobbyDialog*>(self)->messages.filled += 1;
+        self->messages.filled += 1;
     }
     return result;
 }

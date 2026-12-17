@@ -135,7 +135,7 @@ std::uint32_t Call1(std::uintptr_t fn, std::uintptr_t self, std::uint32_t a) {
     return reinterpret_cast<Thiscall1>(fn)(self, nullptr, a);
 }
 
-MenuSharedData& Shared(std::uintptr_t self) { return *reinterpret_cast<MenuSharedData*>(self); }
+MenuSharedData& Shared(MenuSharedData* self) { return *self; }
 
 // An empty string as the inlined constructors leave it: the allocator byte
 // (an uninitialized frame byte in the original, see the header), _Tidy(false).
@@ -507,7 +507,7 @@ void UnwindJoin(JoinFrame& f, int state) {
     }
 }
 
-std::uint32_t RequestJoinLobbyGame(MenuSharedData* self, std::uintptr_t game, const String* password) {
+std::uint32_t RequestJoinLobbyGame(MenuSharedData* self, lobby::Group* game, const String* password) {
     MenuSharedData& shared = *self;
     JoinFrame f;
     f.pulse.flags = 0;
@@ -520,7 +520,7 @@ std::uint32_t RequestJoinLobbyGame(MenuSharedData* self, std::uintptr_t game, co
         }
         shared.requested_state = static_cast<std::int32_t>(MenuNetState::kJoin);
         const auto* host =
-            reinterpret_cast<lobby::Group*>(game)->GetAddressText(&f.text);
+            game->GetAddressText(&f.text);
         state = 0;
         String name;
         MakeEmpty(&name);
@@ -536,7 +536,7 @@ std::uint32_t RequestJoinLobbyGame(MenuSharedData* self, std::uintptr_t game, co
         state = -1;
         msvc6::String_Tidy(&f.text, nullptr, 1);
         // 0x467ee1: the session from the game's GUID (written over the text's slot).
-        const std::uint32_t guid = reinterpret_cast<lobby::Group*>(game)->GetGuid(Word(&f.text));
+        const std::uint32_t guid = game->GetGuid(Word(&f.text));
         Call1(kSessionFromGuid, Addr(&f.local.session), guid);
         String* const sessionName = &f.local.session.name;
         state = 3;
@@ -557,7 +557,7 @@ std::uint32_t RequestJoinLobbyGame(MenuSharedData* self, std::uintptr_t game, co
         }
         msvc6::String_AssignSubstr(&shared.password, nullptr, password, 0, msvc6::detail::Npos());
         reinterpret_cast<lobby::Group*>(shared.lobby_group)
-            ->Assign(reinterpret_cast<const s3re::game::lobby::Group*>(game));
+            ->Assign(game);
         PulseNetThread(shared, f.pulse, FirstCopy::kAssignChars, state, 6, 9, 10);
     } __finally {
         if (AbnormalTermination()) {
@@ -609,15 +609,15 @@ void __fastcall CMenuSharedData_RequestCreateSession(MenuSharedData* self, void*
 // lobby: its host's address and session become the connection to open.
 void __fastcall CMenuSharedData_RequestJoinLobbyGame(MenuSharedData* self, void*, std::uintptr_t game,
                                                               const String* password) {
-    RequestJoinLobbyGame(self, game, password);
+    RequestJoinLobbyGame(self, reinterpret_cast<lobby::Group*>(game), password);
 }
 
 // For the emulator's self-test (specs/self_test.py): RequestOpenConnection
 // with the description's dwSize (+0xcc) left at 1, next to the bytes the
 // spec ignores.
-std::uint32_t __fastcall WrongRequestOpenConnectionSize(std::uintptr_t self, void* edx, std::uint32_t providerIndex,
+std::uint32_t __fastcall WrongRequestOpenConnectionSize(MenuSharedData* self, void* edx, std::uint32_t providerIndex,
                                                         const String* address) {
-    const std::uint32_t result = CMenuSharedData_RequestOpenConnection(reinterpret_cast<MenuSharedData*>(self), edx, providerIndex, address);
+    const std::uint32_t result = CMenuSharedData_RequestOpenConnection(self, edx, providerIndex, address);
     Shared(self).session.desc.size = 1;
     return result;
 }
@@ -871,7 +871,7 @@ int Compare(test::Context& ctx, Which which, const Functions& f, int cases) {
 std::uint32_t __fastcall WrongOpen(std::uintptr_t self, void* edx, std::uint32_t index, const String* address) {
     // "Session selected" requested instead of "connection open".
     const std::uint32_t result = CMenuSharedData_RequestOpenConnection(test::AnyPointer(self), edx, index, address);
-    Shared(self).requested_state = static_cast<std::int32_t>(MenuNetState::kSessionSelected);
+    Shared(reinterpret_cast<MenuSharedData*>(self)).requested_state = static_cast<std::int32_t>(MenuNetState::kSessionSelected);
     return result;
 }
 std::uint32_t __fastcall WrongCreate(MenuSharedData* self, void* edx, const String* gameName,
@@ -880,7 +880,7 @@ std::uint32_t __fastcall WrongCreate(MenuSharedData* self, void* edx, const Stri
     return 0;  // names swapped
 }
 std::uint32_t __fastcall WrongJoin(std::uintptr_t self, void* edx, std::uintptr_t game, const String* password) {
-    Shared(self).net_state = static_cast<std::int32_t>(MenuNetState::kNone);  // the state check ignored
+    Shared(reinterpret_cast<MenuSharedData*>(self)).net_state = static_cast<std::int32_t>(MenuNetState::kNone);  // the state check ignored
     CMenuSharedData_RequestJoinLobbyGame(test::AnyPointer(self), edx, game, password);
     return 0;
 }

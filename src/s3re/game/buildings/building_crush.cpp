@@ -837,14 +837,14 @@ std::uint32_t __fastcall CGameData_CrushBuilding(CGameData* world, void*, std::u
     CGameData_QueuePendingEvent(world, nullptr, kPendingEventCrushedAt, b.x, b.y);
     CGameData_QueuePendingEvent(world, nullptr, kPendingEventCrushedType, b.art, b.owner);
     CGameData_QueueEvent(world, nullptr, kEventBuildingCrushed, number, b.art, b.owner);
-    void* effects = &world->map_effects;
+    layout::MapEffectTable* effects = &world->map_effects;
     {
         // The destruction effect; the screen y is computed before the screen x, as in the original.
         const std::uint32_t x = b.x;
         const std::uint32_t y = b.y;
         const std::uint32_t sy = CGameData_TileScreenY(world, nullptr, x, y);
         const std::uint32_t sx = CGameData_TileScreenX(world, nullptr, x, y);
-        (static_cast<layout::MapEffectTable*>(effects))->Spawn_544f20(g_gameTick, sx, sy, x, y);
+        (effects)->Spawn_544f20(g_gameTick, sx, sy, x, y);
     }
     // The war machine workshops, the shipyard and the gong give back their extra tiles (state nibble 0x20
     // and up, extra_tiles set).
@@ -861,7 +861,7 @@ std::uint32_t __fastcall CGameData_CrushBuilding(CGameData* world, void*, std::u
     {
         const std::uint32_t sy = CGameData_TileScreenY(world, nullptr, b.x, b.y);
         const std::uint32_t sx = CGameData_TileScreenX(world, nullptr, b.x, b.y);
-        (static_cast<layout::MapEffectTable*>(effects))->RemoveMatching(0, number, sx, sy);
+        (effects)->RemoveMatching(0, number, sx, sy);
     }
     GameDebugLog(texts::kCrush1);
     world->ClearBuildingFootprint(number);

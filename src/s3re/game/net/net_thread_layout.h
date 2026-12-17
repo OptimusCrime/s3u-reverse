@@ -51,7 +51,7 @@ struct NetThread : framework::CGameThread {
     std::uint8_t unk08b;
     std::uint32_t play_last_step;   // +0x8c -play: the event file's header value (its last step)
     std::uint32_t play_next_step;   // +0x90 -play: the ExecuteStep of the last packet played
-    std::uint32_t event_file;       // +0x94 the CEventFile
+    CEventFile* event_file;       // +0x94 the CEventFile
     framework::CLocalPlayer* local_player;  // +0x98 (a CGameLocalPlayer)
     std::uint32_t local_index;      // +0x9c the local player's index in the per-player arrays
     framework::CPlayer* host_player;  // +0xa0 the host's player record (OnNetNewHost; Step transfers when it or is_host

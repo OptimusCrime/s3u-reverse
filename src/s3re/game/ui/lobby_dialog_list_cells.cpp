@@ -305,8 +305,8 @@ int Compare(test::Context& ctx, OnListCellFn ours, OnListCellFn original, std::s
 }
 
 // Wrong: the room list joins as a game group (kind 2).
-std::uint32_t __fastcall WrongOnRoomListCell(std::uintptr_t self, void*, std::uint32_t, std::uint32_t index) {
-    OnListCell(reinterpret_cast<CLobbyDialog*>(self), &reinterpret_cast<CLobbyDialog*>(self)->zones, kKindGroup, index);
+std::uint32_t __fastcall WrongOnRoomListCell(CLobbyDialog* self, void*, std::uint32_t, std::uint32_t index) {
+    OnListCell(self, &self->zones, kKindGroup, index);
     return 0;
 }
 

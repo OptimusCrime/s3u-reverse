@@ -18,7 +18,7 @@ std::uint32_t __fastcall Lobby_CUDPSession_IsReadable(s3re::game::lobby::CUDPSes
 std::uint32_t __fastcall Lobby_CUDPSession_Open(s3re::game::lobby::CUDPSession* self, void* edx, std::uint32_t port);
 std::uint32_t __fastcall Lobby_CUDPSession_Receive(s3re::game::lobby::CUDPSession* self, void* edx, char* buffer, std::uint32_t length, std::uint32_t* lplpFrom);
 void __fastcall Lobby_CUDPSession_RemoveSender(s3re::game::lobby::CUDPSession* self, void* edx, void* address);
-void* __fastcall Lobby_CUDPSession_ScalarDeletingDestructor(s3re::game::lobby::CUDPSession* self, void* edx, std::uint32_t flags);
+s3re::game::lobby::CUDPSession* __fastcall Lobby_CUDPSession_ScalarDeletingDestructor(s3re::game::lobby::CUDPSession* self, void* edx, std::uint32_t flags);
 std::int32_t __fastcall Lobby_CUDPSession_SendTo(s3re::game::lobby::CUDPSession* self, void* edx, s3re::game::lobby::SocketAddress* to, const void* data, std::uint32_t size);
 std::uint32_t __fastcall Lobby_CUDPSession_Wait(s3re::game::lobby::CUDPSession* self, void* edx, std::uint32_t milliseconds, std::uint32_t throwOnTimeout);
 
@@ -50,7 +50,7 @@ __forceinline std::uint32_t CUDPSession::Receive(char* buffer, std::uint32_t len
 __forceinline void CUDPSession::RemoveSender(void* address) {
     return S3RE_CALL(0x005eea60, s3re::game::Lobby_CUDPSession_RemoveSender)(this, nullptr, address);
 }
-__forceinline void* CUDPSession::ScalarDeletingDestructor(std::uint32_t flags) {
+__forceinline s3re::game::lobby::CUDPSession* CUDPSession::ScalarDeletingDestructor(std::uint32_t flags) {
     return S3RE_CALL(0x005ee0c0, s3re::game::Lobby_CUDPSession_ScalarDeletingDestructor)(this, nullptr, flags);
 }
 __forceinline std::int32_t CUDPSession::SendTo(s3re::game::lobby::SocketAddress* to, const void* data, std::uint32_t size) {

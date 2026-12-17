@@ -103,8 +103,8 @@ struct MainMenuCampaign {
     std::uint8_t unk000[4];
     const std::int32_t* vbptr;  // 0x04: the menu's CScreenElement virtual base
     std::uint8_t unk008[0xc0 - 8];
-    std::uint32_t drawThread;    // 0xc0
-    std::uint32_t graphicsData;  // 0xc4
+    menus::CDrawThread* drawThread;    // 0xc0
+    gfx::CGraphicsData* graphicsData;  // 0xc4
     std::uint8_t unk0c8[0x15c - 0xc8];
     std::uint8_t campaignButton[4];      // 0x15c
     const std::int32_t* campaignVbptr;   // 0x160
@@ -134,7 +134,7 @@ void PromptInto(const MainMenuCampaign* menu, String* cd, std::uint32_t which) {
     String temporary;
     const String* got = nullptr;
     __try {
-        got = reinterpret_cast<menus::CDrawThread*>(menu->drawThread)
+        got = menu->drawThread
                   ->PromptForCD(&temporary, which, kCdPromptFlag);
         cd->AssignSubstr(got, 0, g_stringNpos.get());
     } __finally {
@@ -175,7 +175,7 @@ void StartWithCd(CMainMenu* self, String* cd, std::uint32_t which, std::uint32_t
 
 // "The mission CD is needed" (probably), in a message box.
 void ShowNeedsMissionCd(const MainMenuCampaign* menu, std::uint8_t allocatorByte, const std::uint32_t* senderSlot) {
-    const char* text = (reinterpret_cast<gfx::CGraphicsData*>(menu->graphicsData))->TextAddress(kTextNeedsMissionCd, kAnyRace);
+    const char* text = (menu->graphicsData)->TextAddress(kTextNeedsMissionCd, kAnyRace);
     String message;
     message.allocator = allocatorByte;
     message.Tidy(0);
@@ -204,7 +204,7 @@ void ShowNeedsMissionCd(const MainMenuCampaign* menu, std::uint8_t allocatorByte
             }
             first.Tidy(1);
         }
-        (reinterpret_cast<menus::CDrawThread*>(menu->drawThread))
+        (menu->drawThread)
             ->ShowMessageBox(&message,
                              kMessageBoxOk);
     } __finally {

@@ -195,7 +195,7 @@ void __fastcall GameSettings_SetPlayerType(GameSettings* self, void*, std::int32
         if (current == kLocal) {
             const std::uint32_t netId =
                 GrowingSetupAt(self, index)->PlayerId();
-            (reinterpret_cast<net::NetSession*>(self->value80))->KillPlayer(netId, 0);
+            (self->value80)->KillPlayer(netId, 0);
         }
         (GrowingSetupAt(self, index))->SetType(type);
     }

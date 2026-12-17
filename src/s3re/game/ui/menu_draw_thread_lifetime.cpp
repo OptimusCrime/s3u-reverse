@@ -324,11 +324,11 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
         g_campaignMission.get() = static_cast<std::int32_t>(r.Range(-1, 80));
         const std::uint32_t queue = r.Next32();
         const std::uint32_t a2 = r.Next32();
-        const std::uint32_t a3 = r.Next32();
+        MenuSharedData* const a3 = reinterpret_cast<game::MenuSharedData*>(r.Next32());
         const std::uint32_t setup = r.Chance(1, 2) ? 0 : r.Next32();
         const std::uint32_t state = r.Below(24);
         const std::uint32_t mostDerived = r.Chance(1, 2) ? 0 : 1;
-        return fn(reinterpret_cast<CDrawThread*>(base + kObject), nullptr, queue, a2, reinterpret_cast<s3re::game::MenuSharedData*>(a3), setup, state, mostDerived);
+        return fn(reinterpret_cast<CDrawThread*>(base + kObject), nullptr, queue, a2, a3, setup, state, mostDerived);
     };
     kit::Compare(
         ctx, "CDrawThread()", cases, Setup,

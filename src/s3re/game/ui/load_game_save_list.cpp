@@ -233,13 +233,13 @@ const SaveHeaderChunk& HeaderInlined(CLoadGameDialog* self, std::uint32_t i) {
 }
 
 // One save file: its header chunk and its name kept when the version fits.
-void ReadSave(CLoadGameDialog* self, std::uintptr_t mapFile, const String* folder, const char* fileName) {
+void ReadSave(CLoadGameDialog* self, fileformats::CMapFile* mapFile, const String* folder, const char* fileName) {
     // The path temporary (folder + name): ~string while the file is opened
     // (state 9), _Tidy_free while erased (state 10).
     String path{};
     msvc6::Join(&path, folder, fileName);
     __try {
-        reinterpret_cast<fileformats::CMapFile*>(mapFile)->Open(&path, kOpenMode);
+        mapFile->Open(&path, kOpenMode);
     } __finally {
         if (AbnormalTermination()) {
             path.Destroy();
@@ -247,7 +247,7 @@ void ReadSave(CLoadGameDialog* self, std::uintptr_t mapFile, const String* folde
     }
     EraseThenTidy(&path);
     const auto* const chunk = reinterpret_cast<const SaveHeaderChunk*>(
-        reinterpret_cast<fileformats::CMapFile*>(mapFile)->GetChunk(kHeaderChunk, 0u));
+        mapFile->GetChunk(kHeaderChunk, 0u));
     if (chunk != nullptr) {
         const std::int32_t version = chunk->version;
         if (version >= kMinimumVersion && version <= g_versionNumber.get()) {
@@ -259,7 +259,7 @@ void ReadSave(CLoadGameDialog* self, std::uintptr_t mapFile, const String* folde
             });
         }
     }
-    reinterpret_cast<fileformats::CMapFile*>(mapFile)->Close();
+    mapFile->Close();
 }
 
 void SetCell(CLoadGameDialog* self, std::uint32_t row, std::uint32_t column, const char* text, msg::HeldBy held,
@@ -330,7 +330,7 @@ void __fastcall CLoadGameDialog_FillSaveGameList(CLoadGameDialog* self, void*) {
     alignas(4) std::uint8_t mapFile[kMapFileBytes];
     alignas(4) std::uint8_t findData[kFindDataBytes];
     char buffer[kTextBytes];
-    const std::uintptr_t mapFileAt = reinterpret_cast<std::uintptr_t>(mapFile);
+    fileformats::CMapFile* const mapFileAt = reinterpret_cast<game::fileformats::CMapFile*>(mapFile);
     // The EH map 0x6777c8 (handler 0x63c7f9) for the locals: the folder is
     // destroyed (~string) from its construction to its final erase (state
     // 2 and those above it), the pattern likewise (state 6), the map file
@@ -341,7 +341,7 @@ void __fastcall CLoadGameDialog_FillSaveGameList(CLoadGameDialog* self, void*) {
         JoinInto(&pattern, &joinedPattern, &g_gameFolder.get(), texts::kSaveGamePattern.c_str());
         __try {
             EraseThenTidy(&joinedPattern);
-            reinterpret_cast<fileformats::CMapFile*>(mapFileAt)->Construct(0u);
+            mapFileAt->Construct(0u);
             __try {
                 auto* names = &self->names;
                 CallThis(S3RE_CALL(kNamesResize, watcom::StringVector_Resize), names, 0u);
@@ -367,7 +367,7 @@ void __fastcall CLoadGameDialog_FillSaveGameList(CLoadGameDialog* self, void*) {
                 }
                 list->ScrollTo(0u);
             } __finally {
-                reinterpret_cast<fileformats::CMapFile*>(mapFileAt)->Destruct();
+                mapFileAt->Destruct();
             }
         } __finally {
             if (AbnormalTermination()) {
@@ -581,8 +581,8 @@ void Compare(test::Context& ctx, FillSaveGameListFn ours, int cases) {
 }
 
 // Wrong: an extra logged step after the original work.
-std::uint32_t __fastcall WrongFillSaveGameList(std::uintptr_t self, void* edx) {
-    CLoadGameDialog_FillSaveGameList(reinterpret_cast<CLoadGameDialog*>(self), edx);
+std::uint32_t __fastcall WrongFillSaveGameList(CLoadGameDialog* self, void* edx) {
+    CLoadGameDialog_FillSaveGameList(self, edx);
     const std::uint32_t result = 0;
     scene::Log({0xbadu});
     return result;

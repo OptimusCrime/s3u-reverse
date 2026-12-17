@@ -96,7 +96,7 @@ template <typename F>
 std::uint32_t Call0(F fn, std::uintptr_t self) {
     return reinterpret_cast<Thiscall0>(fn)(self, nullptr);
 }
-std::uintptr_t Addr(const void* p) { return reinterpret_cast<std::uintptr_t>(p); }
+lobby::StatusMessage* Addr(lobby::StatusMessage* p) { return p; }
 
 // The locals (the original's frame slots).
 struct Frame {
@@ -197,7 +197,7 @@ void __fastcall CGameLaunchDialog_CheckLobbyConnection(CGameLaunchDialog* self, 
     const std::uint8_t allocator = 0;  // the original's uninitialized byte (see the header)
     volatile int state = -1;
     __try {
-        Call0(S3RE_CALL(kSetupClear, Lobby_ZeroThreeDwords_5dc810), Addr(&frame.status));
+        Call0(S3RE_CALL(kSetupClear, Lobby_ZeroThreeDwords_5dc810), reinterpret_cast<std::uintptr_t>(Addr(&frame.status)));
         frame.lock1.Lock(self->shared->GetLock());
         state = 0;
         if (self->shared->online == 0) {
@@ -376,9 +376,9 @@ std::uint32_t __fastcall TextAddressStub(std::uintptr_t self, void*, std::uint32
     Step();
     return scene::Current().rng.Chance(1, 4) ? 0 : scene::SceneAt(kText);
 }
-std::uint32_t __fastcall ShowMessageBoxStub(std::uintptr_t self, void*, std::uint32_t text, std::uint32_t kind) {
-    scene::Log({static_cast<std::uint32_t>(kShowMessageBox), N(self), N(text),
-                Contents(reinterpret_cast<const String*>(static_cast<std::uintptr_t>(text))), kind});
+std::uint32_t __fastcall ShowMessageBoxStub(std::uintptr_t self, void*, const msvc6::String* text, std::uint32_t kind) {
+    scene::Log({static_cast<std::uint32_t>(kShowMessageBox), N(self), N(reinterpret_cast<std::uintptr_t>(text)),
+                Contents(text), kind});
     Step();
     return 0x5b0000u;
 }
@@ -392,11 +392,11 @@ std::uint32_t __fastcall Shared1Stub(std::uintptr_t self, void*) {
     Step();
     return 0;
 }
-std::uint32_t __fastcall SetLobbyLoginStub(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t password,
-                                           std::uint32_t name, std::uint32_t b) {
-    scene::Log({static_cast<std::uint32_t>(kSetLobbyLogin), N(self), a, N(password),
-                Contents(reinterpret_cast<const String*>(static_cast<std::uintptr_t>(password))), N(name),
-                Contents(reinterpret_cast<const String*>(static_cast<std::uintptr_t>(name))), b});
+std::uint32_t __fastcall SetLobbyLoginStub(std::uintptr_t self, void*, std::uint32_t a, const msvc6::String* password,
+                                           const msvc6::String* name, std::uint32_t b) {
+    scene::Log({static_cast<std::uint32_t>(kSetLobbyLogin), N(self), a, N(reinterpret_cast<std::uintptr_t>(password)),
+                Contents(password), N(reinterpret_cast<std::uintptr_t>(name)),
+                Contents(name), b});
     Step();
     return 0;
 }
@@ -455,9 +455,9 @@ void Compare(test::Context& ctx, CheckLobbyConnectionFn ours, int cases) {
 }
 
 // Wrong: the second CLock left out (its ~CLock still runs).
-std::uint32_t __fastcall WrongCheck(std::uintptr_t self, void* edx) {
+std::uint32_t __fastcall WrongCheck(CGameLaunchDialog* self, void* edx) {
     g_skipLock2 = true;
-    CGameLaunchDialog_CheckLobbyConnection(reinterpret_cast<CGameLaunchDialog*>(self), edx);
+    CGameLaunchDialog_CheckLobbyConnection(self, edx);
     const std::uint32_t result = 0;
     g_skipLock2 = false;
     return result;
@@ -471,7 +471,7 @@ S3RE_TEST(CheckLobbyConnection_MatchOriginal) {
 
 S3RE_TEST(CheckLobbyConnection_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, static_cast<CheckLobbyConnectionFn>(test::AnyFunction(&WrongCheck)), 300);
+    Compare(probe, static_cast<CheckLobbyConnectionFn>(test::AnyFunction(reinterpret_cast<CGameLaunchDialog*>(&WrongCheck))), 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

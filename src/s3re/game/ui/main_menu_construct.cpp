@@ -647,7 +647,7 @@ void Compare(test::Context& ctx, MainMenuConstructFn ours, int cases) {
         std::memcpy(initial, scene::Current().scene, sizeof(initial));
         const std::uint32_t self = scene::SceneAt(kThis);
         const std::uint32_t graphics = fill.Next32();
-        const std::uint32_t drawThread = fill.Next32();
+        menus::CDrawThread* const drawThread = reinterpret_cast<game::menus::CDrawThread*>(fill.Next32());
         const std::uint32_t most = fill.Chance(1, 4) ? 0 : 1 + fill.Below(0x300);
         const int throwAt = fill.Chance(1, 3) ? static_cast<int>(fill.Below(110)) : -1;
         const auto version = static_cast<std::int32_t>(fill.Chance(1, 4) ? fill.Next32() : 100 + fill.Below(1000));
@@ -656,7 +656,7 @@ void Compare(test::Context& ctx, MainMenuConstructFn ours, int cases) {
         const auto run = [&](MainMenuConstructFn fn) {
             g_versionNumber = version;
             return dt::RunCase(initial, options, throwAt,
-                               [&] { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(fn(reinterpret_cast<s3re::game::CMainMenu*>(self), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(graphics), reinterpret_cast<s3re::game::menus::CDrawThread*>(drawThread), most))); });
+                               [&] { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(fn(reinterpret_cast<s3re::game::CMainMenu*>(self), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(graphics), drawThread, most))); });
         };
         const scene::Result a = run(Original_CMainMenu_Construct);
         const scene::Result b = run(ours);

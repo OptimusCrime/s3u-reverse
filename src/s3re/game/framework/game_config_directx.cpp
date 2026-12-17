@@ -117,34 +117,34 @@ void TryInput(GameConfig* self, void* input) {
     }
 }
 
-void TryDraw(GameConfig* self, void* draw) {
+void TryDraw(GameConfig* self, framework::CDirectDraw* draw) {
     void* caught = nullptr;
     __try {
-        reinterpret_cast<framework::CDirectDraw*>(draw)->Connect(0);
-        reinterpret_cast<framework::CDirectDraw*>(draw)->Disconnect();
+        draw->Connect(0);
+        draw->Disconnect();
         self->has_direct_draw = 1;
     } __except (Filter(GetExceptionInformation()->ExceptionRecord, kDrawCatch, &caught)) {
         msvc6::DeleteCaughtException(caught);
     }
 }
 
-void TryPlay(GameConfig* self, void* play) {
+void TryPlay(GameConfig* self, framework::CDirectPlay* play) {
     void* caught = nullptr;
     __try {
-        reinterpret_cast<framework::CDirectPlay*>(play)->Connect();
-        const std::uint32_t version = reinterpret_cast<framework::CMemoryBlock*>(play)->Size();
-        reinterpret_cast<framework::CDirectPlay*>(play)->Disconnect();
+        play->Connect();
+        const std::uint32_t version = reinterpret_cast<game::framework::CMemoryBlock*>(play)->Size();
+        play->Disconnect();
         self->directplay = version;
     } __except (Filter(GetExceptionInformation()->ExceptionRecord, kPlayCatch, &caught)) {
         msvc6::DeleteCaughtException(caught);
     }
 }
 
-void TrySound(GameConfig* self, void* sound) {
+void TrySound(GameConfig* self, framework::CDirectSound* sound) {
     void* caught = nullptr;
     __try {
-        reinterpret_cast<framework::CDirectSound*>(sound)->Connect(0);
-        reinterpret_cast<framework::CDirectSound*>(sound)->Disconnect();
+        sound->Connect(0);
+        sound->Disconnect();
         self->has_direct_sound = 1;
     } __except (Filter(GetExceptionInformation()->ExceptionRecord, kSoundCatch, &caught)) {
         msvc6::DeleteCaughtException(caught);
@@ -185,9 +185,9 @@ public:
 void __fastcall GameConfig_DetectDirectX(GameConfig* self, void*) {
     DirectXProbes probes;
     TryInput(self, probes.input);
-    TryDraw(self, probes.draw);
-    TryPlay(self, probes.play);
-    TrySound(self, probes.sound);
+    TryDraw(self, reinterpret_cast<game::framework::CDirectDraw*>(probes.draw));
+    TryPlay(self, reinterpret_cast<game::framework::CDirectPlay*>(probes.play));
+    TrySound(self, reinterpret_cast<game::framework::CDirectSound*>(probes.sound));
 }
 
 using DetectFn = decltype(&GameConfig_DetectDirectX);

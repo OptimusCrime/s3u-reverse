@@ -776,8 +776,8 @@ void Compare(test::Context& ctx, ConnectionConstructFn ours, int cases) {
         std::memcpy(initial, s, sizeof(initial));
         const std::uint32_t self = scene::SceneAt(kThis);
         const std::uint32_t graphics = fill.Next32();
-        const std::uint32_t arg2 = fill.Next32();
-        const std::uint32_t shared = scene::SceneAt(kShared);
+        menus::CDrawThread* const arg2 = reinterpret_cast<game::menus::CDrawThread*>(fill.Next32());
+        MenuSharedData* const shared = reinterpret_cast<game::MenuSharedData*>(scene::SceneAt(kShared));
         const std::uint32_t most = fill.Chance(1, 4) ? 0 : 1 + fill.Below(0x300);
         const int throwAt = fill.Chance(1, 4) ? static_cast<int>(fill.Below(100)) : -1;
         scene::RunOptions options;
@@ -789,11 +789,11 @@ void Compare(test::Context& ctx, ConnectionConstructFn ours, int cases) {
         // terminate(), so the two are not combined.
         const int throwCall = options.failSize != 0 ? -1 : throwAt;
         const scene::Result a = dt::RunCase(initial, options, throwCall, [&] {
-            return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(Original_CConnectionDialog_Construct(reinterpret_cast<s3re::game::CConnectionDialog*>(self), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(graphics), reinterpret_cast<s3re::game::menus::CDrawThread*>(arg2),
-                                                                                   reinterpret_cast<s3re::game::MenuSharedData*>(shared), most)));
+            return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(Original_CConnectionDialog_Construct(reinterpret_cast<s3re::game::CConnectionDialog*>(self), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(graphics), arg2,
+                                                                                   shared, most)));
         });
         const scene::Result b = dt::RunCase(initial, options, throwCall, [&] {
-            return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(ours(reinterpret_cast<s3re::game::CConnectionDialog*>(self), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(graphics), reinterpret_cast<s3re::game::menus::CDrawThread*>(arg2), reinterpret_cast<s3re::game::MenuSharedData*>(shared), most)));
+            return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(ours(reinterpret_cast<s3re::game::CConnectionDialog*>(self), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(graphics), arg2, shared, most)));
         });
         if (!scene::Same(ctx, a, b, 0xffffffffu, "CConnectionDialog", i)) {
             dt::ReportLogDifference(ctx, a, b);

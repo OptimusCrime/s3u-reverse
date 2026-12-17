@@ -205,8 +205,8 @@ void __fastcall CMapSelectDialog_SetCurrentMap(CMapSelectDialog* self, void*, co
 
 namespace {
 
-std::uint32_t& Dword(std::uintptr_t self, std::size_t offset) {
-    return *reinterpret_cast<std::uint32_t*>(self + offset);  // raw-ok: the dialog's fields
+std::uint32_t& Dword(CMapSelectDialog* self, std::size_t offset) {
+    return *reinterpret_cast<std::uint32_t*>(reinterpret_cast<std::uintptr_t>(self) + offset);  // raw-ok: the dialog's fields
 }
 
 constexpr std::size_t kChunkBytes = 24;
@@ -279,9 +279,9 @@ std::uint32_t __fastcall Stub1(std::uintptr_t self, void*, std::uint32_t a) {
     Step();
     return 0;
 }
-std::uint32_t __fastcall SetTextStub(std::uintptr_t self, void*, std::uint32_t text) {
-    scene::Log({static_cast<std::uint32_t>(kSetText), N(self), N(text),
-                Contents(reinterpret_cast<const String*>(static_cast<std::uintptr_t>(text)))});
+std::uint32_t __fastcall SetTextStub(std::uintptr_t self, void*, const msvc6::String* text) {
+    scene::Log({static_cast<std::uint32_t>(kSetText), N(self), N(reinterpret_cast<std::uintptr_t>(text)),
+                Contents(text)});
     Step();
     return 0;
 }
@@ -345,20 +345,20 @@ void Compare(test::Context& ctx, SetCurrentMapFn ours, int cases) {
         auto* self = reinterpret_cast<CMapSelectDialog*>(scene::SceneAt(kThis));
         const auto* dir = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(scene::SceneAt(kDirArg)));
         const auto* name = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(scene::SceneAt(kNameArg)));
-        const std::uintptr_t map = scene::SceneAt(kMapAt);
+        fileformats::CMapFile* const map = reinterpret_cast<game::fileformats::CMapFile*>(scene::SceneAt(kMapAt));
         const int throwAt = fill.Chance(1, 4) ? static_cast<int>(fill.Below(9)) : -1;
         scene::RunOptions options;
         options.seed = fill.Next64();
         const scene::Result a = scene::Run(initial, options, [&] {
             g_stubCalls = 0;
             g_throwAt = throwAt;
-            Original_CMapSelectDialog_SetCurrentMap(self, nullptr, dir, name, reinterpret_cast<s3re::game::fileformats::CMapFile*>(map));
+            Original_CMapSelectDialog_SetCurrentMap(self, nullptr, dir, name, map);
             return 0u;
         });
         const scene::Result b = scene::Run(initial, options, [&] {
             g_stubCalls = 0;
             g_throwAt = throwAt;
-            ours(self, nullptr, dir, name, reinterpret_cast<s3re::game::fileformats::CMapFile*>(map));
+            ours(self, nullptr, dir, name, map);
             return 0u;
         });
         if (!scene::Same(ctx, a, b, 0xffffffffu, "SetCurrentMap", i)) {
@@ -368,9 +368,9 @@ void Compare(test::Context& ctx, SetCurrentMapFn ours, int cases) {
 }
 
 // Wrong: the first dropdown without the base.
-std::uint32_t __fastcall WrongSetCurrentMap(std::uintptr_t self, void* edx, const String* directory,
+std::uint32_t __fastcall WrongSetCurrentMap(CMapSelectDialog* self, void* edx, const String* directory,
                                             const String* name, s3re::game::fileformats::CMapFile* map) {
-    CMapSelectDialog_SetCurrentMap(reinterpret_cast<CMapSelectDialog*>(self), edx, directory, name, map);
+    CMapSelectDialog_SetCurrentMap(self, edx, directory, name, map);
     const std::uint32_t result = 0;
     Dword(self, kChunkA) += 1;
     return result;

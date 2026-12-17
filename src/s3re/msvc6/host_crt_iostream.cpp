@@ -83,13 +83,13 @@ void AddState(Ios* ios, std::int32_t bits) {
     ios->state |= bits;
 }
 
-std::int32_t Opfx(void* stream) {
+std::int32_t Opfx(Ostream* stream) {
     return CallThis<std::int32_t>(addr::kOstreamOpfx, stream);
 }
-void Osfx(void* stream) {
+void Osfx(Ostream* stream) {
     CallThis<void>(addr::kOstreamOsfx, stream);
 }
-void Writepad(void* stream, const char* leader, const char* text) {
+void Writepad(Ostream* stream, const char* leader, const char* text) {
     CallThis<void*>(addr::kOstreamWritepad, stream, leader, text);
 }
 std::int32_t Sputc(Streambuf* buffer, std::int32_t c) {
@@ -468,8 +468,8 @@ void __fastcall Host_Ostream_Dtor(void* self, void*) {
 
 // Purpose: Old iostream: ostream's deleting destructor (vtable slot 0, in
 // the ios part).
-void* __fastcall Host_Ostream_DeletingDtor(void* self, void*, std::uint32_t flags) {
-    void* stream = PartOfElementPlace(self, kOstreamIos);
+char* __fastcall Host_Ostream_DeletingDtor(void* self, void*, std::uint32_t flags) {
+    char* stream = PartOfElementPlace(self, kOstreamIos);
     S3RE_CALL(addr::kOstreamDtor, Host_Ostream_Dtor)(self, nullptr);
     CallThis<void>(addr::kIosDtor, self);
     if ((flags & 1) != 0) {
@@ -626,8 +626,8 @@ void __fastcall Host_Istream_Dtor(void* self, void*) {
 }
 
 // Purpose: Old iostream: istream's deleting destructor (vtable slot 0).
-void* __fastcall Host_Istream_DeletingDtor(void* self, void*, std::uint32_t flags) {
-    void* stream = PartOfElementPlace(self, kIstreamIos);
+char* __fastcall Host_Istream_DeletingDtor(void* self, void*, std::uint32_t flags) {
+    char* stream = PartOfElementPlace(self, kIstreamIos);
     S3RE_CALL(addr::kIstreamDtor, Host_Istream_Dtor)(self, nullptr);
     CallThis<void>(addr::kIosDtor, self);
     if ((flags & 1) != 0) {
@@ -675,8 +675,8 @@ void __fastcall Host_Iostream_Dtor(void* self, void*) {
 }
 
 // Purpose: Old iostream: iostream's deleting destructor (vtable slot 0).
-void* __fastcall Host_Iostream_DeletingDtor(void* self, void*, std::uint32_t flags) {
-    void* stream = PartOfElementPlace(self, kIostreamIos);
+char* __fastcall Host_Iostream_DeletingDtor(void* self, void*, std::uint32_t flags) {
+    char* stream = PartOfElementPlace(self, kIostreamIos);
     S3RE_CALL(addr::kIostreamDtor, Host_Iostream_Dtor)(self, nullptr);
     CallThis<void>(addr::kIosDtor, self);
     if ((flags & 1) != 0) {
@@ -711,8 +711,8 @@ void __fastcall Host_Fstream_Dtor(void* self, void*) {
 }
 
 // Purpose: Old iostream: fstream's deleting destructor (vtable slot 0).
-void* __fastcall Host_Fstream_DeletingDtor(void* self, void*, std::uint32_t flags) {
-    void* stream = PartOfElementPlace(self, kIostreamIos);
+char* __fastcall Host_Fstream_DeletingDtor(void* self, void*, std::uint32_t flags) {
+    char* stream = PartOfElementPlace(self, kIostreamIos);
     S3RE_CALL(addr::kFstreamDtor, Host_Fstream_Dtor)(self, nullptr);
     CallThis<void>(addr::kIosDtor, self);
     if ((flags & 1) != 0) {
@@ -792,8 +792,8 @@ void __fastcall Host_Ofstream_Dtor(void* self, void*) {
 }
 
 // Purpose: Old iostream: ofstream's deleting destructor (vtable slot 0).
-void* __fastcall Host_Ofstream_DeletingDtor(void* self, void*, std::uint32_t flags) {
-    void* stream = PartOfElementPlace(self, kOstreamIos);
+char* __fastcall Host_Ofstream_DeletingDtor(void* self, void*, std::uint32_t flags) {
+    char* stream = PartOfElementPlace(self, kOstreamIos);
     S3RE_CALL(addr::kOfstreamDtor, Host_Ofstream_Dtor)(self, nullptr);
     CallThis<void>(addr::kIosDtor, self);
     if ((flags & 1) != 0) {
@@ -843,8 +843,8 @@ void __fastcall Host_Ostrstream_Dtor(void* self, void*) {
 }
 
 // Purpose: Old iostream: ostrstream's deleting destructor (vtable slot 0).
-void* __fastcall Host_Ostrstream_DeletingDtor(void* self, void*, std::uint32_t flags) {
-    void* stream = PartOfElementPlace(self, kOstreamIos);
+char* __fastcall Host_Ostrstream_DeletingDtor(void* self, void*, std::uint32_t flags) {
+    char* stream = PartOfElementPlace(self, kOstreamIos);
     S3RE_CALL(addr::kOstrstreamDtor, Host_Ostrstream_Dtor)(self, nullptr);
     CallThis<void>(addr::kIosDtor, self);
     if ((flags & 1) != 0) {
@@ -875,8 +875,8 @@ void __fastcall Host_OstreamWithassign_Dtor(void* self, void*) {
 
 // Purpose: Old iostream: ostream_withassign's deleting destructor (vtable
 // slot 0).
-void* __fastcall Host_OstreamWithassign_DeletingDtor(void* self, void*, std::uint32_t flags) {
-    void* stream = PartOfElementPlace(self, kOstreamIos);
+char* __fastcall Host_OstreamWithassign_DeletingDtor(void* self, void*, std::uint32_t flags) {
+    char* stream = PartOfElementPlace(self, kOstreamIos);
     S3RE_CALL(addr::kOstreamWithassignDtor, Host_OstreamWithassign_Dtor)(self, nullptr);
     CallThis<void>(addr::kIosDtor, self);
     if ((flags & 1) != 0) {

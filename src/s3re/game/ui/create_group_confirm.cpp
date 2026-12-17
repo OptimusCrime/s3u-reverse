@@ -93,7 +93,7 @@ struct CreateGroupDialog {
     std::uint8_t unk000[4];
     std::uintptr_t vbptr;        // 0x04: the virtual base's vbtable
     std::uint8_t unk008[0xb8];
-    std::uintptr_t drawThread;   // 0xc0: the menu thread (Menus::CDrawThread)
+    menus::CDrawThread* drawThread;   // 0xc0: the menu thread (Menus::CDrawThread)
     std::uintptr_t graphics;     // 0xc4: CGraphicsData
     std::uint8_t nameEdit[4];    // 0xc8: CEditControl (the group name)
 };
@@ -160,7 +160,7 @@ void __fastcall CCreateGroupDialog_OnConfirm(CCreateGroupDialog* self, void*, st
         Tidy(&second, true);
         Tidy(&first, true);
     }
-    (reinterpret_cast<menus::CDrawThread*>(dialog->drawThread))
+    (dialog->drawThread)
         ->ShowMessageBox(&message,
                          kShowFlag);
     message.Erase(0, msvc6::detail::Npos());
@@ -174,7 +174,7 @@ struct CreatePlayerDialog {
     std::uint8_t unk000[4];
     std::uintptr_t vbptr;          // 0x04: the virtual base's vbtable
     std::uint8_t unk008[0xb8];
-    std::uintptr_t drawThread;     // 0xc0: the menu thread (Menus::CDrawThread)
+    menus::CDrawThread* drawThread;     // 0xc0: the menu thread (Menus::CDrawThread)
     std::uintptr_t graphics;       // 0xc4: CGraphicsData
     std::uint8_t nameEdit[0x90];   // 0xc8: CEditControl (the player name)
     std::uint8_t passwordEdit[0x90];  // 0x158: CEditControl (the password)
@@ -233,7 +233,7 @@ void ShowEmptyFieldMessage(CreatePlayerDialog* dialog, std::uint32_t id) {
     if (text != nullptr) {
         CopyTextInto(&message, text);
     }
-    (reinterpret_cast<menus::CDrawThread*>(dialog->drawThread))
+    (dialog->drawThread)
         ->ShowMessageBox(&message,
                          kShowFlag);
     message.Erase(0, msvc6::detail::Npos());
@@ -282,7 +282,7 @@ void __fastcall CCreatePlayerDialog_OnConfirm(CCreatePlayerDialog* self, void*, 
     if (text != nullptr) {
         CopyTextInto(&message, text);
     }
-    (reinterpret_cast<menus::CDrawThread*>(dialog->drawThread))
+    (dialog->drawThread)
         ->ShowMessageBox(&message,
                          kShowFlag);
     S3RE_CALL_AS(kDestroy, msvc6::String_Destroy, DestroyFn)(&message, nullptr);

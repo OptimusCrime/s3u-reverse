@@ -299,12 +299,12 @@ int Compare(test::Context& ctx, SetOptionFn ours, int cases) {
 }  // namespace
 
 // Wrong: an existing option is added a second time.
-std::uint32_t __fastcall WrongSetOption(std::uintptr_t self, void* edx, Dword on, Dword type) {
+std::uint32_t __fastcall WrongSetOption(CLobbyManager* self, void* edx, Dword on, Dword type) {
     if (on != 0) {
         TypeGroup group(type, Strings::kBuilt);
-        CallThis(so::kInsertAt, self + so::kOptions, 0, Addr(group.get()));
+        CallThis(so::kInsertAt, reinterpret_cast<std::uintptr_t>(self) + so::kOptions, 0, Addr(group.get()));
     }
-    return CLobbyManager_SetOption(reinterpret_cast<CLobbyManager*>(self), edx, on, type);
+    return CLobbyManager_SetOption(self, edx, on, type);
 }
 
 S3RE_TEST(LobbySetOption_MatchOriginal) { S3RE_EXPECT_EQ(Compare(ctx, &CLobbyManager_SetOption, 3000), 0); }

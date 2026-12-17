@@ -59,7 +59,7 @@ namespace s3re::game {
 using msvc6::String;
 
 s3re::game::gfx::CGraphicsData* __fastcall CGraphicsData_Construct(s3re::game::gfx::CGraphicsData* self, void* edx);
-void* __fastcall CGraphicsData_DeletingDestroy(s3re::game::gfx::CGraphicsData* self, void* edx, std::uint32_t flags);
+gfx::CGraphicsData* __fastcall CGraphicsData_DeletingDestroy(s3re::game::gfx::CGraphicsData* self, void* edx, std::uint32_t flags);
 void __fastcall CGraphicsData_Destroy(s3re::game::gfx::CGraphicsData* self, void* edx);
 String* __fastcall CGraphicsData_FindDirectoryContainingFile(void* self, void* edx, String* result, void* folders,
                                                             const String* file);
@@ -137,7 +137,7 @@ struct Call {
     Op op;
     void* self;
     String* result;
-    void* folders;
+    StringVector* folders;
     const String* file;
     std::uint32_t a;
     const void* format;
@@ -626,7 +626,7 @@ namespace s3re::game {
 // For the emulator's self-test (tools/emutest/specs/self_test.py): the
 // constructor with a wrong name length (+0x2c, near the ignored
 // allocator byte +0x24).
-void* __fastcall WrongGfxConstruct(gfx::CGraphicsData* self, void* edx) {
+gfx::CGraphicsData* __fastcall WrongGfxConstruct(gfx::CGraphicsData* self, void* edx) {
     CGraphicsData_Construct(self, edx);
     self->name.len = 1;
     return self;

@@ -127,7 +127,7 @@ using Member3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::
 // The CMenuSharedData field OnWarp reads.
 struct MenuSharedDataFields {
     std::uint8_t unk000[0x164];
-    std::uint32_t lobby_manager;  // +0x164
+    CLobbyManager* lobby_manager;  // +0x164
 };
 static_assert(offsetof(MenuSharedDataFields, lobby_manager) == 0x164);
 
@@ -195,7 +195,7 @@ std::uint32_t __fastcall CCreditsDialog_Draw(std::uintptr_t self, void*, framewo
 
 // Purpose: The launch screen's Cancel button: leaves the network session (or
 // resets the lobby game's settings) and closes the screen.
-void __fastcall CGameLaunchDialog_OnCancel(CGameLaunchDialog* self, void*, std::uint32_t) {
+void __fastcall CGameLaunchDialog_OnCancel(CGameLaunchDialog* self, void*, ui::CScreenElement*) {
     const CGameLaunchDialog* const dialog = self;
     if (dialog->in_lobby == 0) {
         dialog->shared->RequestLeaveSession();
@@ -213,13 +213,13 @@ void __fastcall CGameLaunchDialog_OnWarp(CGameLaunchDialog* self, void*, std::ui
     if (static_cast<std::uint8_t>(hosts) == 0) {
         return;
     }
-    const std::uint32_t sharedData = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared));
+    MenuSharedData* const sharedData = self->shared;
     framework::CLock lock{};  // the local Win32::CLock (one pointer)
-    lock.Lock(reinterpret_cast<MenuSharedData*>(sharedData)->GetLock());
+    lock.Lock(sharedData->GetLock());
     __try {
         const std::uint32_t kind =
             g_gameSettings.get().TeamLayoutKind();
-        reinterpret_cast<CLobbyManager*>(As<MenuSharedDataFields>(sharedData)->lobby_manager)->StartGame(kind);
+        As<MenuSharedDataFields>(reinterpret_cast<std::uintptr_t>(sharedData))->lobby_manager->StartGame(kind);
     } __finally {
         lock.Unlock();
     }
@@ -409,7 +409,7 @@ std::uint32_t __fastcall WrongOnWarp(std::uintptr_t self, void*, std::uint32_t) 
     const std::uint32_t kind = Call0(kTeamLayoutKind, g_gameSettings.address());  // outside the lock
     framework::CLock lock{};
     lock.Lock(reinterpret_cast<framework::CCriticalSection*>(static_cast<std::uintptr_t>(Call0(kGetLock, sharedData))));
-    Call1(kLobbySetGameType, As<MenuSharedDataFields>(sharedData)->lobby_manager, kind);
+    Call1(kLobbySetGameType, reinterpret_cast<std::uintptr_t>(As<MenuSharedDataFields>(sharedData)->lobby_manager), kind);
     lock.Unlock();
     return 0;
 }

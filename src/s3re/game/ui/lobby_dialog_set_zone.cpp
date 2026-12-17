@@ -164,8 +164,8 @@ std::uint32_t __fastcall FakeViewClear(std::uintptr_t self, void*) {
     return kit::Record(sz::kViewClear, Normalized(static_cast<std::uint32_t>(self)), nullptr, 0, false);
 }
 
-std::uint32_t __fastcall FakeEditSetText(std::uintptr_t self, void*, std::uint32_t text) {
-    const auto* s = reinterpret_cast<const msvc6::String*>(text);
+std::uint32_t __fastcall FakeEditSetText(std::uintptr_t self, void*, const msvc6::String* text) {
+    const auto* s = text;
     const std::uint32_t args[4] = {s->allocator, reinterpret_cast<std::uint32_t>(s->ptr), s->len, s->res};
     return kit::Record(sz::kEditSetText, Normalized(static_cast<std::uint32_t>(self)), args, 4, false);
 }
@@ -186,7 +186,7 @@ std::uint32_t __fastcall FakeFind(std::uintptr_t self, void*, std::uint32_t elem
 
 std::uint32_t g_findTable[4] = {0, 0, 0, 0};
 
-std::uintptr_t PrepareDialog(std::uintptr_t base, test::Rng& r) {
+CLobbyDialog* PrepareDialog(std::uintptr_t base, test::Rng& r) {
     std::memset(g_dialog, 0x5a, sizeof(g_dialog));
     const auto self = reinterpret_cast<std::uintptr_t>(g_dialog);
     g_findTable[sz::kSlotFind] = reinterpret_cast<std::uint32_t>(&FakeFind);
@@ -199,7 +199,7 @@ std::uintptr_t PrepareDialog(std::uintptr_t base, test::Rng& r) {
     }
     // The edit's element (+0x2a60 + 0x10) has the kit's fake vtable.
     Field<std::uint32_t>(self, sz::kChatEdit + sz::kVbPtr + 0x10) = static_cast<std::uint32_t>(base + kit::kVtable);
-    return self;
+    return reinterpret_cast<game::CLobbyDialog*>(self);
 }
 
 void NoSetup(test::Rng&, std::uint8_t*) {}
@@ -220,7 +220,7 @@ int CompareSetZone(test::Context& ctx, SetZoneFn ours, int cases) {
     }
     auto make = [](SetZoneFn fn) {
         return [fn](std::uintptr_t base, test::Rng& r) {
-            auto* self = reinterpret_cast<CLobbyDialog*>(PrepareDialog(base, r));
+            auto* self = PrepareDialog(base, r);
             const std::uint32_t zone = r.Below(4) == 0 ? r.Next32() : r.Below(8);
             fn(self, nullptr, zone);
             return 0u;  // EAX unused by the caller

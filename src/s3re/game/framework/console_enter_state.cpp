@@ -350,7 +350,7 @@ void CreateWindowWithTitle(ConsoleThreadFields* self) {
         }
     }
     __try {
-        CallVirtual(self->main_window, kSlotCreate, Word(&title));
+        CallVirtual(reinterpret_cast<std::uintptr_t>(self->main_window), kSlotCreate, Word(&title));
     } __finally {
         if (AbnormalTermination()) {
             msvc6::String_Destroy(&title, nullptr);  // the unwind action: ~string 0x401b60
@@ -364,15 +364,15 @@ void CreateMainWindow(ConsoleThreadFields* self) {
     if (self->main_window != 0) {
         return;
     }
-    self->main_window = NewObject(kMainWindowBytes, [self](std::uint32_t block) {
+    self->main_window = reinterpret_cast<game::CSiedlerMainWindowFields*>(NewObject(kMainWindowBytes, [self](std::uint32_t block) {
         return CallThis(S3RE_CALL(kMainWindow, CSiedlerMainWindow_Construct), block, Word(self), self->console_queue);
-    });
+    }));
     if (self->main_window == 0) {
         ThrowOutOfMemory(texts::kLpMainWindow, kLineMainWindow);
     }
     CreateWindowWithTitle(self);
     const std::uint32_t cdArgument = self->value08;
-    const std::uint32_t window = reinterpret_cast<framework::CWindowBase*>(self->main_window)->GetHandle();
+    const std::uint32_t window = reinterpret_cast<game::framework::CWindowBase*>(self->main_window)->GetHandle();
     CallThis(S3RE_CALL(kCDAudioInit, Win32_CCDAudio_Init), Word(&g_cdAudio.get()), cdArgument, window);
 }
 
@@ -393,7 +393,7 @@ void CreateDirectDraw(ConsoleThreadFields* self) {
         ThrowOutOfMemory(texts::kLpDirectDraw, kLineDirectDraw);
     }
     CallVirtual(self->direct_draw, kSlotCreate, 0);
-    const std::uint32_t window = reinterpret_cast<framework::CWindowBase*>(self->main_window)->GetHandle();
+    const std::uint32_t window = reinterpret_cast<game::framework::CWindowBase*>(self->main_window)->GetHandle();
     const auto directDraw = [self] {
         return static_cast<const framework::CDirectDraw*>(Ptr(self->direct_draw))->directDraw;
     };
@@ -419,7 +419,7 @@ int CatchInputException(const EXCEPTION_RECORD* record, void** caught) {
 void TryAcquire(ConsoleThreadFields* self) {
     void* caught = nullptr;
     __try {
-        reinterpret_cast<framework::CDirectInputDevice*>(self->mouse)->DIAcquire();
+        reinterpret_cast<game::framework::CDirectInputDevice*>(self->mouse)->DIAcquire();
     } __except (CatchInputException(GetExceptionInformation()->ExceptionRecord, &caught)) {
         msvc6::DeleteCaughtException(caught);
     }
@@ -431,20 +431,20 @@ void CreateMouse(ConsoleThreadFields* self) {
         return;
     }
     DIPropDword bufferSize{sizeof(DIPropDword), 0x10, 0, 0, kMouseBufferEvents};  // header 0x10, DIPH_DEVICE
-    self->mouse = NewObject(kMouseBytes, [](std::uint32_t block) {
+    self->mouse = reinterpret_cast<game::framework::CDIMouse*>(NewObject(kMouseBytes, [](std::uint32_t block) {
         return reinterpret_cast<framework::CDIMouse*>(block)->Construct();
-    });
+    }));
     if (self->mouse == 0) {
         ThrowOutOfMemory(texts::kLpMouse, kLineMouse);
     }
-    reinterpret_cast<framework::CDIMouse*>(self->mouse)->Initialize();
-    const std::uint32_t window = reinterpret_cast<framework::CWindowBase*>(self->main_window)->GetHandle();
-    reinterpret_cast<framework::CDirectInputDevice*>(self->mouse)->DISetCooperativeLevel(window,
+    self->mouse->Initialize();
+    const std::uint32_t window = reinterpret_cast<game::framework::CWindowBase*>(self->main_window)->GetHandle();
+    reinterpret_cast<game::framework::CDirectInputDevice*>(self->mouse)->DISetCooperativeLevel(window,
              kDISCLExclusiveForeground);
-    reinterpret_cast<framework::CDirectInputDevice*>(self->mouse)->DISetProperty(kDIPropBufferSize,
+    reinterpret_cast<game::framework::CDirectInputDevice*>(self->mouse)->DISetProperty(kDIPropBufferSize,
              Word(&bufferSize));
     TryAcquire(self);
-    reinterpret_cast<ListColumn*>(self->main_window)->SetTooltipTextId(self->mouse);
+    reinterpret_cast<game::ListColumn*>(self->main_window)->SetTooltipTextId(reinterpret_cast<std::uintptr_t>(self->mouse));
 }
 
 // 0x404fe5..0x405021: WCValOrderedVector<String>(10, 5).

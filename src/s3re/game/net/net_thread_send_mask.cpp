@@ -72,8 +72,8 @@ using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::u
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
-std::uint32_t Call0(std::uintptr_t fn, std::uint32_t self) {
-    return reinterpret_cast<Member0>(fn)(self, nullptr);
+framework::CPlayer* Call0(std::uintptr_t fn, std::uint32_t self) {
+    return reinterpret_cast<framework::CPlayer*>(reinterpret_cast<Member0>(fn)(self, nullptr));
 }
 std::uint32_t Call1(std::uintptr_t fn, std::uint32_t self, std::uint32_t a) {
     return reinterpret_cast<Member1>(fn)(self, nullptr, a);
@@ -267,8 +267,8 @@ std::uint32_t __fastcall WrongSize(net::NetThread* self, void* edx, const NetMes
     (void)edx;
     const net::NetThread* const thread = self;
     if ((message->players & 1) != 0) {
-        const std::uint32_t netPlayer = Call0(kNetPlayer, Call1(kPlayerSetupById, g_gameSettings.address(), 0));
-        thread->local_player->Send(reinterpret_cast<framework::CPlayer*>(static_cast<std::uintptr_t>(netPlayer)), 0,
+        framework::CPlayer* const netPlayer = Call0(kNetPlayer, Call1(kPlayerSetupById, g_gameSettings.address(), 0));
+        thread->local_player->Send(netPlayer, 0,
                                    nullptr, 0);
     }
     CNetThread_SendToPlayerMask(self, nullptr, message);

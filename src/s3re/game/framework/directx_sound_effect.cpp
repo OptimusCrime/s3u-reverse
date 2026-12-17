@@ -134,7 +134,7 @@ std::uint32_t __fastcall DirectX_CApplication_IsActive(void* self, void* /*edx*/
 std::uint32_t __fastcall DirectX_CSoundEffect_Unload(framework::CSoundEffect* self, void* /*edx*/);  // framework/directx_sound_effect.cpp
 void* __fastcall DirectX_CSoundEffectBuffer_DuplicateInto(s3re::game::framework::CSoundEffectBuffer* self, void* /*edx*/,
                                                           s3re::game::framework::CSoundEffectBuffer* dest);  // framework/directx_sound_effect.cpp
-void* __fastcall EffectBufferDict_Index(s3re::game::framework::EffectBufferDict* self, void* /*edx*/,
+framework::CSoundEffectBuffer* __fastcall EffectBufferDict_Index(s3re::game::framework::EffectBufferDict* self, void* /*edx*/,
                                         const std::int32_t* key);  // framework/directx_sound_effect.cpp
 std::uint32_t __fastcall DirectX_CSoundEffect_PurgeStoppedDuplicates(
     framework::CSoundEffect* self, void* /*edx*/);  // framework/directx_sound_effect.cpp
@@ -221,10 +221,6 @@ std::uint32_t Virtual(void* object, std::uint32_t slot) {
     return Method<ThisFn>(object, slot)(object, nullptr);
 }
 
-CSoundEffect* AsEffect(void* self) {
-    return static_cast<CSoundEffect*>(self);
-}
-
 std::int32_t CheckResult(void* buffer, std::int32_t hr, const char* where) {
     return reinterpret_cast<framework::CDirectSoundBuffer*>(buffer)->CheckResult(hr, where);
 }
@@ -233,12 +229,12 @@ void* BufferInterface(const void* buffer) {
     return static_cast<const CDirectSoundBuffer*>(buffer)->buffer;
 }
 
-void DestroyBuffer(void* buffer) {
-    reinterpret_cast<framework::CDirectSoundBuffer*>(buffer)->Destroy();
+void DestroyBuffer(framework::CSoundEffectBuffer* buffer) {
+    reinterpret_cast<game::framework::CDirectSoundBuffer*>(buffer)->Destroy();
 }
 
-bool IsPlaying(void* buffer) {
-    return reinterpret_cast<framework::CDirectSoundBuffer*>(buffer)->DSGetStatus() != 0;
+bool IsPlaying(framework::CSoundEffectBuffer* buffer) {
+    return reinterpret_cast<game::framework::CDirectSoundBuffer*>(buffer)->DSGetStatus() != 0;
 }
 
 // The locked parts of a buffer (Lock's out values).
@@ -249,7 +245,7 @@ struct LockedParts {
     std::uint32_t secondBytes;
 };
 
-void LockBuffer(void* buffer, std::uint32_t bytes, LockedParts* parts) {
+void LockBuffer(framework::CSoundEffectBuffer* buffer, std::uint32_t bytes, LockedParts* parts) {
     void* const sound = BufferInterface(buffer);
     using LockFn = std::int32_t(__stdcall*)(void* sound, std::uint32_t offset, std::uint32_t bytes, void** first,
                                             std::uint32_t* firstBytes, void** second, std::uint32_t* secondBytes,
@@ -264,7 +260,7 @@ void CopyIntoParts(const LockedParts& parts, const std::uint8_t* block) {
     std::memcpy(parts.second, block + parts.firstBytes, parts.secondBytes);
 }
 
-void UnlockBuffer(void* buffer, const LockedParts& parts) {
+void UnlockBuffer(framework::CSoundEffectBuffer* buffer, const LockedParts& parts) {
     void* const sound = BufferInterface(buffer);
     using UnlockFn = std::int32_t(__stdcall*)(void* sound, void* first, std::uint32_t firstBytes, void* second,
                                               std::uint32_t secondBytes);
@@ -344,17 +340,17 @@ using BufferValueFn = std::int32_t(__stdcall*)(void* sound, std::int32_t value);
 using BufferPlayFn = std::int32_t(__stdcall*)(void* sound, std::uint32_t reserved, std::uint32_t priority,
                                              std::uint32_t flags);
 
-void SetPan(void* buffer, std::int32_t pan) {
+void SetPan(framework::CSoundEffectBuffer* buffer, std::int32_t pan) {
     void* const sound = BufferInterface(buffer);
     CheckResult(buffer, Method<BufferValueFn>(sound, kComSetPan)(sound, pan), texts::kDSSetPan);
 }
 
-void SetVolume(void* buffer, std::int32_t volume) {
+void SetVolume(framework::CSoundEffectBuffer* buffer, std::int32_t volume) {
     void* const sound = BufferInterface(buffer);
     CheckResult(buffer, Method<BufferValueFn>(sound, kComSetVolume)(sound, volume), texts::kDSSetVolume);
 }
 
-void PlayBuffer(void* buffer, std::uint32_t flags) {
+void PlayBuffer(framework::CSoundEffectBuffer* buffer, std::uint32_t flags) {
     void* const sound = BufferInterface(buffer);
     CheckResult(buffer, Method<BufferPlayFn>(sound, kComPlay)(sound, 0, 0, flags), texts::kDSPlay);
 }
@@ -448,7 +444,7 @@ void* __fastcall DirectX_CSoundEffectBuffer_DuplicateInto(s3re::game::framework:
 std::uint32_t __fastcall EffectBufferDict_NewNode(s3re::game::fileformats::SkipListDict* self, void* edx, const void* pair, std::uint32_t level);
 std::uint32_t __fastcall EffectBufferDict_DestroyNode(s3re::game::fileformats::SkipListDict* self, void* edx, std::uint32_t node,
                                                       std::uint32_t level);
-void* __fastcall EffectBufferDict_Index(s3re::game::framework::EffectBufferDict* self, void* edx, const std::int32_t* key);
+framework::CSoundEffectBuffer* __fastcall EffectBufferDict_Index(s3re::game::framework::EffectBufferDict* self, void* edx, const std::int32_t* key);
 s3re::game::framework::CSoundEffectBuffer* __fastcall EffectBufferDictIter_Value(s3re::game::framework::SkipListIter* self, void* edx, s3re::game::framework::CSoundEffectBuffer* result);
 
 // ---------------------------------------------------------------------------
@@ -748,7 +744,7 @@ using DictIndexFn = decltype(&EffectBufferDict_Index);
 S3RE_HOOK(0x005c3600, EffectBufferDict_Index, DictIndexFn, Original_EffectBufferDict_Index, EffectBufferDict_Index);
 
 // Purpose: the duplicate buffer of a key (inserted if missing).
-void* __fastcall EffectBufferDict_Index(EffectBufferDict* self, void* /*edx*/, const std::int32_t* key) {
+framework::CSoundEffectBuffer* __fastcall EffectBufferDict_Index(EffectBufferDict* self, void* /*edx*/, const std::int32_t* key) {
     return Lookup(self, *key);
 }
 

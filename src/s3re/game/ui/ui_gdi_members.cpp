@@ -230,7 +230,7 @@ std::uint32_t __fastcall CListBox_FillBackground(std::uintptr_t self, void*, fra
     const ui::CScreenElement* const element = list->Element();
     bool inDropdown = false;
     if (element->parent != 0) {
-        const void* type = S3RE_CALL(kRtTypeid, msvc6::Rtti_Typeid)(reinterpret_cast<const void*>(element->parent));
+        const msvc6::rtti::TypeDescriptor* type = S3RE_CALL(kRtTypeid, msvc6::Rtti_Typeid)(element->parent);
         inDropdown = S3RE_CALL(kTypeInfoEqual, msvc6::TypeInfo_Equals)(
                          type, nullptr, reinterpret_cast<const void*>(type_descriptor::kCDropdown)) != 0;
     }
@@ -761,11 +761,11 @@ bool CompareAll(test::Context& ctx, const Members& ours, int cases) {
 }
 
 // Wrong versions for the harness check.
-std::uint32_t __fastcall WrongStaticSurfaceDraw(StaticSurface* self, void*, std::uint32_t surface, std::uint32_t,
+std::uint32_t __fastcall WrongStaticSurfaceDraw(StaticSurface* self, void*, framework::CSurface* surface, std::uint32_t,
                                                 std::uint32_t) {
     const RECT* r = S3RE_CALL(kElementRect, CScreenElement_Rect)(reinterpret_cast<ui::CScreenElement*>(self), nullptr);
     S3RE_CALL(kElementRect, CScreenElement_Rect)(reinterpret_cast<ui::CScreenElement*>(self), nullptr);
-    return S3RE_CALL(kSurfaceBltFast, DirectX_CSurface_DDBltFast)(reinterpret_cast<framework::CSurface*>(surface), nullptr, static_cast<std::uint32_t>(r->top), static_cast<std::uint32_t>(r->left),
+    return S3RE_CALL(kSurfaceBltFast, DirectX_CSurface_DDBltFast)(surface, nullptr, static_cast<std::uint32_t>(r->top), static_cast<std::uint32_t>(r->left),
         reinterpret_cast<void*>(self->surface), nullptr, 0);
 }
 std::uint32_t __fastcall WrongListBoxFill(std::uintptr_t self, void* edx, framework::CSurface* surface, const RECT* rect) {
@@ -773,7 +773,7 @@ std::uint32_t __fastcall WrongListBoxFill(std::uintptr_t self, void* edx, framew
     const auto* list = ui::ObjectFromElement<ui::CListBox>(self);
     const ui::CScreenElement* element = list->Element();
     if (element->parent != 0) {
-        const void* type = S3RE_CALL(kRtTypeid, msvc6::Rtti_Typeid)(reinterpret_cast<const void*>(element->parent));
+        const msvc6::rtti::TypeDescriptor* type = S3RE_CALL(kRtTypeid, msvc6::Rtti_Typeid)(element->parent);
         S3RE_CALL(kTypeInfoEqual, msvc6::TypeInfo_Equals)(type, nullptr,
                                                           reinterpret_cast<const void*>(type_descriptor::kCDropdown));
     }

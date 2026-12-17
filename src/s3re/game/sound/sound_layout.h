@@ -78,7 +78,7 @@ struct CSoundData {
     // <generated methods: python tools/class_methods.py gen>
     void Close();
     s3re::game::sound::CSoundData* Construct();
-    void* DeletingDestroy(std::uint32_t flags);
+    s3re::game::sound::CSoundData* DeletingDestroy(std::uint32_t flags);
     void Destroy();
     void DetachFromMedium(std::uint32_t otherwise);
     s3re::msvc6::String* FindDirectoryContainingFile(s3re::msvc6::String* result, void* folders, const s3re::msvc6::String* file);

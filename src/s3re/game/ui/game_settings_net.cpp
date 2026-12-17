@@ -36,8 +36,8 @@ constexpr std::uintptr_t kTeamVectorBaseResize = 0x00437d00;  // WCValSortedVect
 using Member0 = std::uint32_t(__fastcall*)(GameSettings* self, void* edx);
 using Member2 = std::uint32_t(__fastcall*)(GameSettings* self, void* edx, std::uint32_t a, std::uint32_t b);
 
-GameSettings* Settings(std::uintptr_t self) {
-    return reinterpret_cast<GameSettings*>(self);
+GameSettings* Settings(GameSettings* self) {
+    return self;
 }
 
 }  // namespace
@@ -135,7 +135,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
 
 std::uint32_t __fastcall WrongSavedTick(std::uintptr_t self, void* edx, std::uint32_t tick, std::uint32_t seed) {
     GameSettings_SavedTickAndSeed(test::AnyPointer(self), edx, tick, seed);
-    return Settings(self)->saved_tick;
+    return Settings(reinterpret_cast<GameSettings*>(self))->saved_tick;
 }
 std::uint32_t __fastcall WrongResize(GameSettings* self, void*, std::uint32_t n) {
     const std::uint32_t resized = S3RE_CALL(kTeamVectorBaseResize, TeamVector_Resize)(reinterpret_cast<watcom::VectorBase*>(self), nullptr, n);

@@ -189,8 +189,8 @@ int Compare(test::Context& ctx, CompareFn serverEqual, CompareFn addressEqual, C
         MakeAddress(ctx, &ab);
         bool same = true;
         for (int order = 0; order < 2; ++order) {
-            const void* s1 = order == 0 ? &sa : &sb;
-            const void* s2 = order == 0 ? &sb : &sa;
+            CServerData* s1 = order == 0 ? &sa : &sb;
+            CServerData* s2 = order == 0 ? &sb : &sa;
             SocketAddress* a1 = order == 0 ? &aa : &ab;
             SocketAddress* a2 = order == 0 ? &ab : &aa;
             same &= S3RE_EXPECT_EQ(Original_Lobby_CServerData_Equal(s1, nullptr, s2), serverEqual(s1, nullptr, s2));

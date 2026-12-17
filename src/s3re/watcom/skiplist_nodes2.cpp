@@ -126,15 +126,6 @@ constexpr std::uintptr_t kPtrVectorAssign = 0x004732f0;            // base_copy 
 constexpr std::uint32_t kDefaultCapacity = 10;
 constexpr std::uint32_t kDefaultGrow = 5;
 
-using TwoArgFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
-using VectorConstructFn = VectorBase*(__fastcall*)(VectorBase* self, void* edx, std::uint32_t capacity,
-                                                   std::uint32_t grow);
-using VectorDestroyFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx);
-
-using ThisArgFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t arg);
-using BaseConstructFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                                    std::uint32_t c);
-
 template <typename T>
 T* PointerTo(std::uint32_t address) {
     return reinterpret_cast<T*>(static_cast<std::uintptr_t>(address));
@@ -657,10 +648,10 @@ void __fastcall WrongBaseCopy(VectorBase* self, void* edx, const VectorBase* fro
 }
 
 // Wrong: value() leaves the length at 0.
-std::uint32_t __fastcall WrongIterValue(std::uint32_t self, void* edx, s3re::watcom::VectorBase* result) {
+VectorBase* __fastcall WrongIterValue(std::uint32_t self, void* edx, s3re::watcom::VectorBase* result) {
     SkipIterValue_472ef0(self, edx, result);
     reinterpret_cast<VectorBase*>(result)->length = 0;
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(result));
+    return result;
 }
 
 }  // namespace

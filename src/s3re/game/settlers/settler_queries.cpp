@@ -171,14 +171,7 @@ Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) {
     return TileAtOffset(world, TileOffset(x, y));
 }
 
-std::uint32_t Address(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-
 }  // namespace
-
-using SetTargetFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t settler,
-                                               std::uint32_t x, std::uint32_t y);
 
 // Purpose: Gives a settler a new place to walk to. Clears its remembered path so the path finder starts
 // fresh. Used by nearly every job (45 places in the code).
@@ -309,10 +302,6 @@ void Unlink(CGameData* world, std::uint16_t& head, std::uint32_t settler) {
 }
 
 }  // namespace
-
-using SendToPileFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t pile, std::uint32_t player,
-                                                std::uint32_t building);
-using SendToBuildingFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t building);
 
 // Purpose: Assigns work: finds the nearest idle donkey of a player and sends it to a goods pile to pick
 // up one or two units for a building.
@@ -888,7 +877,7 @@ class GlobalLists {
 public:
     GlobalLists() { std::memcpy(saved_, Base(), sizeof(saved_)); }
     ~GlobalLists() { std::memcpy(Base(), saved_, sizeof(saved_)); }
-    static std::uint8_t* Base() { return reinterpret_cast<std::uint8_t*>(&GlobalSettlerGroups()); }
+    static SettlerGroups* Base() { return reinterpret_cast<SettlerGroups*>(&GlobalSettlerGroups()); }
 
 private:
     std::uint8_t saved_[kGlobalListBytes];

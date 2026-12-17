@@ -19,9 +19,9 @@ struct DirectDrawDevice {
     msvc6::String name;            // +0x20
 
     // <generated methods: python tools/class_methods.py gen>
-    void* Assign(const s3re::game::framework::DirectDrawDevice* x);
-    void* CopyConstruct(const s3re::game::framework::DirectDrawDevice* x);
-    std::uint32_t DefaultConstruct();
+    s3re::game::framework::DirectDrawDevice* Assign(const s3re::game::framework::DirectDrawDevice* x);
+    s3re::game::framework::DirectDrawDevice* CopyConstruct(const s3re::game::framework::DirectDrawDevice* x);
+    s3re::game::framework::DirectDrawDevice* DefaultConstruct();
     void Destroy();
     std::uint32_t IsEqual(const void* other) const;
     // </generated methods>

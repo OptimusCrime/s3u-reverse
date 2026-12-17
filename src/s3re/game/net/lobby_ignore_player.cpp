@@ -60,7 +60,7 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);               // game/framework/folded_getters.cpp
-std::uint32_t __fastcall LobbyClient_CChatMessage_ConstructFull(
+lobby::ChatMessage* __fastcall LobbyClient_CChatMessage_ConstructFull(
     s3re::game::lobby::ChatMessage* self, void*, std::uint32_t unk04, std::uint32_t unk08, const ::s3re::msvc6::String* text,
     std::uint32_t unk1c);  // game/net/lobby_chat_message.cpp
 void __fastcall LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self, void*);  // game/net/lobby_chat_message.cpp
@@ -156,14 +156,14 @@ void TrimSpaces(Cleanups& c, std::uint8_t* frame, String* copy) {
 VectorBase* IgnoredOf(LobbySession* session) { return &session->ignoredPlayers; }
 
 // Player `j` of group `i` (both index checks, data re-read after them).
-std::uint32_t PlayerAt(LobbySession* session, std::uint32_t i, std::uint32_t j) {
-    auto* const players = reinterpret_cast<lobby::Group*>(GroupAt(session, i))->GetPlayers();
+lobby::Player* PlayerAt(LobbySession* session, std::uint32_t i, std::uint32_t j) {
+    auto* const players = GroupAt(session, i)->GetPlayers();
     const std::uint32_t at = S3RE_CALL(kPlayersIndexCheck, watcom::LobbyPlayerVector_FixIndex)(players, nullptr, j);
-    return players->data + at * kPlayerBytes;
+    return reinterpret_cast<lobby::Player*>(players->data + at * kPlayerBytes);
 }
 
 VectorBase* PlayersOf(LobbySession* session, std::uint32_t i) {
-    return reinterpret_cast<lobby::Group*>(GroupAt(session, i))->GetPlayers();
+    return GroupAt(session, i)->GetPlayers();
 }
 
 std::uint32_t FindIn(VectorBase* list, const std::uint32_t* id, std::uint32_t mode, std::uint32_t* index) {
@@ -176,19 +176,19 @@ std::uint32_t FindIn(VectorBase* list, const std::uint32_t* id, std::uint32_t mo
 bool NameMatches(Cleanups& c, std::uint8_t* frame, LobbySession* session, String* copy, std::uint32_t i,
                  std::uint32_t j) {
     String* const upperCopy = FrameAt<String>(frame, kUpperCopyAt);
-    const std::uint32_t upperCopyMade =
-        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(S3RE_CALL(kToUpperCopy, game::ui::Lobby_ToUpperCopy)(copy, nullptr, upperCopy)));
+    msvc6::String* const upperCopyMade =
+        S3RE_CALL(kToUpperCopy, game::ui::Lobby_ToUpperCopy)(copy, nullptr, upperCopy);
     c.Push(kStringDestroy, upperCopy);
     String* const name = FrameAt<String>(frame, kPlayerNameAt);
     const std::uint32_t nameMade =
-        reinterpret_cast<lobby::Player*>(PlayerAt(session, i, j))->GetName(Address(name));
+        PlayerAt(session, i, j)->GetName(Address(name));
     c.Push(kStringDestroy, name);
     String* const upperName = FrameAt<String>(frame, kPartAt);
     const std::uint32_t upperNameMade =
         Call(S3RE_CALL(kToUpperCopy, game::ui::Lobby_ToUpperCopy), nameMade, Address(upperName));
     c.Push(kStringDestroy, upperName);
     const bool same =
-        Call(S3RE_CALL(kCompareString, msvc6::String_CompareString), upperNameMade, upperCopyMade) == 0;
+        Call(S3RE_CALL(kCompareString, msvc6::String_CompareString), upperNameMade, reinterpret_cast<std::uintptr_t>(upperCopyMade)) == 0;
     EraseAndFree(c, upperName);
     EraseAndFree(c, name);
     EraseAndFree(c, upperCopy);
@@ -201,22 +201,20 @@ bool NameMatches(Cleanups& c, std::uint8_t* frame, LobbySession* session, String
 void AddLine(Cleanups& c, std::uint8_t* frame, LobbySession* session, std::uint32_t group, const char* prefix,
              String* copy, std::size_t textAt, const char* suffix, std::size_t suffixTextAt, std::size_t chatAt) {
     String* const text = FrameAt<String>(frame, textAt);
-    std::uint32_t made = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
-        msvc6::Join(text, prefix, copy)));
+    const msvc6::String* made = msvc6::Join(text, prefix, copy);
     c.Push(kStringDestroy, text);
     String* whole = text;
     if (suffix != nullptr) {
         whole = FrameAt<String>(frame, suffixTextAt);
-        made = static_cast<std::uint32_t>(
-            reinterpret_cast<std::uintptr_t>(msvc6::Join(whole, reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(made)), suffix)));
+        made = msvc6::Join(whole, made, suffix);
         c.Push(kStringDestroy, whole);
     }
     std::uint8_t* const chat = frame + chatAt;
     const std::uint32_t own = reinterpret_cast<lobby::Player*>(session->ownPlayer)->GetId();
-    const std::uint32_t chatMade = Call(S3RE_CALL(kChatConstruct, LobbyClient_CChatMessage_ConstructFull), chat,
-                                        reinterpret_cast<lobby::Group*>(group)->GetId(), own, made, 0);
+    lobby::ChatMessage* const chatMade = reinterpret_cast<lobby::ChatMessage*>(Call(S3RE_CALL(kChatConstruct, LobbyClient_CChatMessage_ConstructFull), chat,
+                                        reinterpret_cast<lobby::Group*>(group)->GetId(), own, reinterpret_cast<std::uintptr_t>(made), 0));
     c.Push(kChatDestroy, chat);
-    session->AddChatMessage(reinterpret_cast<s3re::game::lobby::ChatMessage*>(chatMade));
+    session->AddChatMessage(chatMade);
     c.Pop();
     reinterpret_cast<lobby::ChatMessage*>(chat)->Destroy();
     if (suffix != nullptr) {
@@ -231,13 +229,13 @@ void Ignore(Cleanups& c, std::uint8_t* frame, LobbySession* session, std::uint32
     VectorBase* const ignored = IgnoredOf(session);
     auto* const index = FrameAt<std::uint32_t>(frame, kIndexAt);
     auto* const findId = FrameAt<std::uint32_t>(frame, kIgnoreFindIdAt);
-    *findId = reinterpret_cast<lobby::Player*>(PlayerAt(session, i, j))->GetId();
+    *findId = PlayerAt(session, i, j)->GetId();
     *index = 0;
     if (ignored->length != 0 && FindIn(ignored, findId, kFindExact, index) != 0) {
         return;  // already ignored
     }
     auto* const insertId = FrameAt<std::uint32_t>(frame, kInsertIdAt);
-    *insertId = reinterpret_cast<lobby::Player*>(PlayerAt(session, i, j))->GetId();
+    *insertId = PlayerAt(session, i, j)->GetId();
     *index = 0;
     if (ignored->length != 0) {
         FindIn(ignored, insertId, kFindInsertAt, index);
@@ -253,13 +251,13 @@ void Unignore(Cleanups& c, std::uint8_t* frame, LobbySession* session, std::uint
     VectorBase* const ignored = IgnoredOf(session);
     auto* const index = FrameAt<std::uint32_t>(frame, kIndexAt);
     auto* const findId = FrameAt<std::uint32_t>(frame, kFindIdAt);
-    *findId = reinterpret_cast<lobby::Player*>(PlayerAt(session, i, j))->GetId();
+    *findId = PlayerAt(session, i, j)->GetId();
     *index = 0;
     if (ignored->length == 0 || FindIn(ignored, findId, kFindExact, index) == 0) {
         return;  // not ignored
     }
     auto* const removeId = FrameAt<std::uint32_t>(frame, kRemoveIdAt);
-    *removeId = reinterpret_cast<lobby::Player*>(PlayerAt(session, i, j))->GetId();
+    *removeId = PlayerAt(session, i, j)->GetId();
     *index = 0;
     if (ignored->length != 0 && FindIn(ignored, removeId, kFindToRemove, index) != 0) {
         // removeAt inlined (signed index compares).
@@ -315,7 +313,7 @@ void __fastcall IgnorePlayerBody(std::uint32_t self, std::uint8_t* frame, const 
             do {
                 if (NameMatches(c, frame, session, copy, i, j)) {
                     const char* const text = CStr(*copy);
-                    const std::uint32_t player = PlayerAt(session, i, j);
+                    const std::uint32_t player = reinterpret_cast<std::uintptr_t>(PlayerAt(session, i, j));
                     GameDebugLog(texts::kLogIgnoringPlayerId, reinterpret_cast<lobby::Player*>(player)->GetId(),
                                  text, *FrameAt<std::uint32_t>(frame, kFlagAt));
                     if ((args[2] & 0xFF) != 0) {

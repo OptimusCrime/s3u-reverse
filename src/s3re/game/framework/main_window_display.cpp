@@ -85,9 +85,6 @@ constexpr std::uint32_t kLineCachedCursor = 743;
 constexpr std::uintptr_t kCacheFind = 0x0060bab0;    // WCSkipNonTempBase::base_find (thiscall, key*)
 constexpr std::uintptr_t kCacheInsert = 0x0060bbe0;  // WCSkipNonTempBase::base_insert (thiscall, pair*)
 
-using ThrowWin32ErrorFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line,
-                                            std::uint32_t error, const String* location);
-
 void ThrowCursorVerify(std::uint32_t line, const String* location,
                        const char* expression = texts::kVerifyCursorNotNull.c_str()) {
     const std::uint32_t error = g_importGetLastError.get()();
@@ -135,7 +132,7 @@ using OnDisplayChangeFn = decltype(&CSiedlerMainWindow_OnDisplayChange);
 S3RE_HOOK(0x0045b0d0, CSiedlerMainWindow_OnDisplayChange, OnDisplayChangeFn,
           Original_CSiedlerMainWindow_OnDisplayChange, CSiedlerMainWindow_OnDisplayChange);
 
-std::uint32_t __fastcall CSiedlerMainWindow_SetGameCursor(Self* self, void* edx, std::uint32_t hwnd,
+gfx::CMouseSurface* __fastcall CSiedlerMainWindow_SetGameCursor(Self* self, void* edx, std::uint32_t hwnd,
                                                           std::uint32_t id);
 using SetGameCursorFn = decltype(&CSiedlerMainWindow_SetGameCursor);
 
@@ -161,9 +158,9 @@ std::uint32_t __fastcall CSiedlerMainWindow_OnDisplayChange(Self* self, void*, s
         g_importSetCursor.get()(CursorHandle(self));
         if (self->unk28 != kNoCursorResource) {
             void* const instance = *reinterpret_cast<void* const*>(g_app.get() + kAppInstance);
-            const std::uintptr_t resource = static_cast<std::uint16_t>(self->unk28);
+            char* const resource = reinterpret_cast<char*>(static_cast<std::uint16_t>(self->unk28));
             self->cursor = reinterpret_cast<std::uintptr_t>(
-                g_importLoadCursorA.get()(instance, reinterpret_cast<const char*>(resource)));
+                g_importLoadCursorA.get()(instance, resource));
             if (self->cursor == 0) {
                 String location;
                 framework::MakeEmpty(&location, allocator);
@@ -179,10 +176,10 @@ std::uint32_t __fastcall CSiedlerMainWindow_OnDisplayChange(Self* self, void*, s
 // Purpose: switches the mouse pointer to one of the game's cursor shapes
 // (loaded once and cached), or hides it; with the game's own drawn cursor it
 // only remembers the shape.
-std::uint32_t __fastcall CSiedlerMainWindow_SetGameCursor(Self* self, void*, std::uint32_t, std::uint32_t id) {
+gfx::CMouseSurface* __fastcall CSiedlerMainWindow_SetGameCursor(Self* self, void*, std::uint32_t, std::uint32_t id) {
     if (self->mouse_surface != nullptr) {
         self->unk28 = id;
-        return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->mouse_surface));
+        return self->mouse_surface;
     }
     const auto allocator = static_cast<std::uint8_t>(id);
     self->cursor = reinterpret_cast<std::uintptr_t>(
@@ -199,18 +196,18 @@ std::uint32_t __fastcall CSiedlerMainWindow_SetGameCursor(Self* self, void*, std
         g_importShowCursor.get()(1);
     }
     if (id == kNoCursorResource) {
-        const std::int32_t shown = g_importShowCursor.get()(0);
+        gfx::CMouseSurface* const shown = reinterpret_cast<game::gfx::CMouseSurface*>(g_importShowCursor.get()(0));
         self->unk28 = id;
-        return static_cast<std::uint32_t>(shown);
+        return shown;
     }
     std::uint32_t* const key = &self->cached_cursor_id;
     *key = id;
     if (watcom::SkipListOf(&self->cursor_cache)->BaseFind(key) == nullptr) {
         // 0x45c521..0x45c693: load the cursor and cache it.
         void* const instance = *reinterpret_cast<void* const*>(g_app.get() + kAppInstance);
-        const std::uintptr_t resource = static_cast<std::uint16_t>(id);
+        char* const resource = reinterpret_cast<char*>(static_cast<std::uint16_t>(id));
         const std::uint32_t pair[2] = {
-            id, reinterpret_cast<std::uintptr_t>(g_importLoadCursorA.get()(instance, reinterpret_cast<const char*>(resource)))};
+            id, reinterpret_cast<std::uintptr_t>(g_importLoadCursorA.get()(instance, resource))};
         watcom::SkipListOf(&self->cursor_cache)->BaseInsert(pair);
         if (*CachedCursorSlot(self, id) == 0) {
             String location;
@@ -223,7 +220,7 @@ std::uint32_t __fastcall CSiedlerMainWindow_SetGameCursor(Self* self, void*, std
     self->cursor = *CachedCursorSlot(self, id);
     void* const result = g_importSetCursor.get()(CursorHandle(self));
     self->unk28 = id;
-    return reinterpret_cast<std::uintptr_t>(result);
+    return reinterpret_cast<game::gfx::CMouseSurface*>(result);
 }
 
 #if S3RE_WITH_TESTS
@@ -406,7 +403,7 @@ struct GameCursorOutcome {
 std::uint32_t RunGameCursorGuarded(SetGameCursorFn fn, Self* self, std::uint32_t hwnd, std::uint32_t id,
                                    test::CaughtException* caught) {
     __try {
-        return fn(self, nullptr, hwnd, id);
+        return reinterpret_cast<std::uintptr_t>(fn(self, nullptr, hwnd, id));
     } __except (test::CatchGameException(GetExceptionInformation(), caught)) {
         return 0xdead;
     }
@@ -484,7 +481,7 @@ int CompareGameCursor(test::Context& ctx, SetGameCursorFn fn, int cases) {
 }
 
 // Wrong: a hidden cursor is not shown again.
-std::uint32_t __fastcall WrongGameCursor(Self* self, void* edx, std::uint32_t hwnd, std::uint32_t id) {
+gfx::CMouseSurface* __fastcall WrongGameCursor(Self* self, void* edx, std::uint32_t hwnd, std::uint32_t id) {
     if (self->mouse_surface == nullptr && self->unk28 == kNoCursorResource) {
         self->unk28 = 0;
     }

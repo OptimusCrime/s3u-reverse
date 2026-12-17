@@ -59,8 +59,8 @@ using framework::CWaitable;
 using framework::CWin32Handle;
 using framework::CWindowBase;
 
-void* AsPointer(std::uint32_t value) {
-    return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value));
+ddraw::Surface* AsPointer(std::uint32_t value) {
+    return reinterpret_cast<ddraw::Surface*>(value);
 }
 
 }  // namespace
@@ -71,7 +71,7 @@ using Ctor2Fn = void*(__fastcall*)(void* self, void* edx, std::uint32_t a, std::
 
 s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::framework::CObject* self, void* edx);
 void __fastcall Win32_CObject_Destroy(s3re::game::framework::CObject* self, void* edx);
-void* __fastcall Win32_CObject_DeletingDestroy(s3re::game::framework::CObject* self, void* edx, std::uint32_t flags);
+framework::CObject* __fastcall Win32_CObject_DeletingDestroy(s3re::game::framework::CObject* self, void* edx, std::uint32_t flags);
 s3re::game::framework::CWin32Handle* __fastcall Win32_CWin32Handle_Construct(s3re::game::framework::CWin32Handle* self, void* edx, std::uint32_t handle, std::uint32_t b);
 s3re::game::framework::CWaitable* __fastcall Win32_CWaitable_Construct(s3re::game::framework::CWaitable* self, void* edx, std::uint32_t handle, std::uint32_t b);
 s3re::game::framework::CWindowBase* __fastcall Win32_CWindowBase_Construct(s3re::game::framework::CWindowBase* self, void* edx);
@@ -106,7 +106,7 @@ S3RE_HOOK(0x0060bfc0, Win32_CObject_DeletingDestroy, DeletingDtorFn, Original_Wi
 
 // Purpose: The compiler-generated "delete this object" entry of the root
 // class's vtable: destroys the object and frees it if asked to.
-void* __fastcall Win32_CObject_DeletingDestroy(s3re::game::framework::CObject* self, void* /*edx*/, std::uint32_t flags) {
+framework::CObject* __fastcall Win32_CObject_DeletingDestroy(s3re::game::framework::CObject* self, void* /*edx*/, std::uint32_t flags) {
     Win32_CObject_Destroy(self, nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
@@ -188,8 +188,8 @@ S3RE_HOOK(0x005befe0, DirectX_CSimpleSurface_Construct4, Ctor4Fn, Original_Direc
 s3re::game::framework::CSimpleSurface* __fastcall DirectX_CSimpleSurface_Construct4(CSimpleSurface* object, void* /*edx*/, std::uint32_t a, std::uint32_t b,
                                                    std::uint32_t c, std::uint32_t d) {
     Win32_CObject_Construct(reinterpret_cast<s3re::game::framework::CObject*>(object), nullptr);
-    object->createdInterface = static_cast<ddraw::Surface*>(AsPointer(b));
-    object->surface = static_cast<ddraw::Surface*>(AsPointer(c));
+    object->createdInterface = AsPointer(b);
+    object->surface = AsPointer(c);
     object->version = d;
     object->owner = AsPointer(a);
     object->vtable = vtables::kCSimpleSurface;
@@ -314,7 +314,7 @@ void CompareWin32(test::Context& ctx, const Win32Functions& candidate, int cases
     }
 }
 
-void* __fastcall WrongWaitable(CWaitable* self, void* /*edx*/, std::uint32_t handle, std::uint32_t b) {
+framework::CWaitable* __fastcall WrongWaitable(CWaitable* self, void* /*edx*/, std::uint32_t handle, std::uint32_t b) {
     Win32_CWaitable_Construct(self, nullptr, handle, b);
     self->handle.owned = handle;  // wrong: the handle object's second field gets the handle
     return self;

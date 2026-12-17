@@ -557,8 +557,8 @@ std::uint32_t __fastcall SetCheckedStub(std::uint32_t self, void*, std::uint32_t
     return dt::LogCall(static_cast<std::uint32_t>(kSetChecked), self, values, 1);
 }
 
-std::uint32_t __fastcall SetItemsStub(std::uint32_t self, void*, std::uint32_t list) {
-    const auto* items = reinterpret_cast<const Words7*>(static_cast<std::uintptr_t>(list));
+std::uint32_t __fastcall SetItemsStub(std::uint32_t self, void*, const Words7* list) {
+    const auto* items = list;
     std::uint32_t values[17] = {items->words[5]};
     int count = 1;
     for (std::uint32_t i = 0; i < items->words[5] && i < 16 && items->words[2] != 0; ++i) {

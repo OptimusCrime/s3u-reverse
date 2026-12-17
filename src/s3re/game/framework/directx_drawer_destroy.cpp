@@ -196,7 +196,7 @@ struct DestroyOutcome {
     std::uint32_t drawerGlobal = 0;
 };
 
-bool RunDestroyGuarded(DestroyFn fn, void* drawer, std::uint32_t* eax) {
+bool RunDestroyGuarded(DestroyFn fn, framework::CGameDrawer* drawer, std::uint32_t* eax) {
     __try {
         fn(test::AnyPointer(drawer), nullptr);
         *eax = 0;  // (a destructor returns nothing)

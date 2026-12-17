@@ -669,7 +669,7 @@ void __fastcall FakeShowMessage(CLogicThread* thread, void*, WString text, std::
     Log("show %x '%s' len %u res %u colour %u", Rel(thread), content.c_str(), text.len, text.res, colour);
 }
 
-void* __fastcall FakePlayerSetup(void* settings, void*, std::uint32_t player) {
+void* __fastcall FakePlayerSetup(GameSettings* settings, void*, std::uint32_t player) {
     Log("setup %u%s", player, settings == &g_gameSettings ? "" : " (other object)");
     return reinterpret_cast<void*>(static_cast<std::uintptr_t>(0x1000 + player));
 }

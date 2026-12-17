@@ -196,15 +196,15 @@ void AcknowledgeForLeavingPlayer(net::NetThread* thread, std::uint32_t p) {
         }
         std::int32_t j = static_cast<std::int32_t>(reinterpret_cast<watcom::PtrVector*>(pending)->Index(i));
         std::uint32_t* const data = Words(pending->data);
-        const std::uint32_t removed = data[j];
+        net::NetPendingPacket* const removed = reinterpret_cast<game::net::NetPendingPacket*>(data[j]);
         for (; j < static_cast<std::int32_t>(pending->length - 1); ++j) {
             data[j] = data[j + 1];
         }
         --pending->length;
         --pending->filled;
         if (removed != 0) {
-            reinterpret_cast<s3re::game::net::NetPendingPacket*>(removed)->FreeData();
-            msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(removed)));
+            removed->FreeData();
+            msvc6::GameOperatorDelete(removed);
         }
     }
 }

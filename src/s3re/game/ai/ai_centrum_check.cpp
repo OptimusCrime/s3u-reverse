@@ -88,23 +88,6 @@ constexpr std::uint8_t kStones = 2;
 constexpr std::uint32_t kForesterDistance = 30;
 constexpr std::int32_t kWorstMinePercent = 6;  // a mine at 1..6 % is torn down
 
-// CCentrumCheckAgent's counters (0x28 bytes; the constructor 0x560dd0 sets
-// +8 to 140 and clears the rest).
-#pragma pack(push, 1)
-struct CentrumCheckCounters {
-    std::uint32_t vtable;            // 0x00
-    std::uint16_t kind;              // 0x04 10
-    std::uint16_t unk06;
-    std::uint16_t run_count;         // 0x08 checks every 42nd run
-    std::uint16_t unk0a;             // 0x0a counts runs, not read here
-    std::uint16_t waterworks_steps;  // 0x0c +1 per run and per waterworks; above 60: its work area is renewed
-    std::uint16_t unk0e;             // 0x0e counts runs
-    std::uint16_t unk10;             // 0x10 counts runs
-    std::uint16_t forester_steps;    // 0x12 +1 per run and per forester, back to 0 above 60 (not read otherwise)
-};
-#pragma pack(pop)
-static_assert(offsetof(CentrumCheckCounters, forester_steps) == 0x12);
-
 // A building's position as the original keeps it (words, passed by address).
 struct Position {
     std::uint16_t x, y;
@@ -178,7 +161,7 @@ void CheckCutter(const layout::Building* building, std::uint32_t id, bool woodcu
 
 }  // namespace
 
-void __fastcall CCentrumCheckAgent_Run(void* self, void* edx);
+void __fastcall CCentrumCheckAgent_Run(ai::CentrumCheckAgent* self, void* edx);
 using CentrumRunFn = decltype(&CCentrumCheckAgent_Run);
 S3RE_HOOK(0x00560e00, CCentrumCheckAgent_Run, CentrumRunFn, Original_CCentrumCheckAgent_Run, CCentrumCheckAgent_Run);
 
@@ -186,8 +169,7 @@ S3RE_HOOK(0x00560e00, CCentrumCheckAgent_Run, CentrumRunFn, Original_CCentrumChe
 // buildings: woodcutters and stonecutters get new work areas or are torn
 // down when their surroundings are used up, waterworks get new work areas
 // now and then, and mines that hardly find anything are torn down.
-void __fastcall CCentrumCheckAgent_Run(void* selfArg, void* /*edx*/) {
-    auto* self = static_cast<CentrumCheckCounters*>(selfArg);
+void __fastcall CCentrumCheckAgent_Run(ai::CentrumCheckAgent* self, void* /*edx*/) {
     ++self->unk0a;
     ++self->waterworks_steps;
     ++self->unk0e;
@@ -356,12 +338,12 @@ void CompareCentrum(test::Context& ctx, CentrumRunFn candidate, int cases) {
             record.worker = static_cast<std::uint16_t>(rng.Chance(1, 6) ? 0 : 1 + rng.Below(100));
             record.buildup = static_cast<std::uint8_t>(rng.Chance(5, 6) ? 0 : 1 + rng.Below(200));
         }
-        CentrumCheckCounters agentA{};
+        ai::CentrumCheckAgent agentA{};
         rng.Fill(&agentA, sizeof(agentA));
         agentA.run_count = static_cast<std::uint16_t>(rng.Chance(3, 4) ? 41 : rng.Below(0x10000));
         agentA.waterworks_steps = static_cast<std::uint16_t>(rng.Chance(3, 4) ? 58 + rng.Below(4) : rng.Below(0x10000));
         agentA.forester_steps = static_cast<std::uint16_t>(rng.Chance(3, 4) ? 58 + rng.Below(4) : rng.Below(0x10000));
-        CentrumCheckCounters agentB = agentA;
+        ai::CentrumCheckAgent agentB = agentA;
         std::vector<CentrumCall> logA, logB;
         log = &logA;
         answerIndex = 0;
@@ -394,9 +376,9 @@ void CompareCentrum(test::Context& ctx, CentrumRunFn candidate, int cases) {
     g_aiPlayerNumber = savedNumber;
 }
 
-void __fastcall WrongCentrum(void* self, void* edx) {
+void __fastcall WrongCentrum(ai::CentrumCheckAgent* self, void* edx) {
     // Wrong: a mine at 6 % stays.
-    auto* counters = static_cast<CentrumCheckCounters*>(self);
+    auto* counters = self;
     if (counters->run_count + 1 < kRunsPerCheck) {
         CCentrumCheckAgent_Run(self, edx);
         return;

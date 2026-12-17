@@ -49,7 +49,7 @@ namespace s3re::game {
 s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Construct(void* self, void*,
                                                       std::uint32_t a);  // game/framework/framework_helpers.cpp
 void __fastcall Lobby_CPlayerIndex_Destroy(void* self, void*);  // game/net/protocol_players.cpp
-void* __fastcall Lobby_CPlayerIndex_Copy(void* selfPtr, void*,
+lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Copy(void* selfPtr, void*,
                                          const s3re::game::lobby_protocol::PlayerIndex* otherPtr);  // game/net/protocol_player_index_copy.cpp
 std::uint32_t __fastcall Lobby_ReadMessageDword(s3re::game::framework::CLMGeneric* self, void*);          // game/net/lobby_socket_address.cpp
 void __fastcall Lobby_CPlayerIndex_Answer(s3re::game::lobby_protocol::PlayerIndex* self, void* edx, std::uint32_t a, std::uint32_t b,
@@ -170,7 +170,7 @@ using OnOpenConnectionFn = std::uint32_t(__fastcall*)(lobby_protocol::LobbyProto
 // player (when accepted) is added to the index and answered; a known one's
 // protocol takes the request.
 void __fastcall Lobby_CLobbyProtocol_OnOpenConnection(lobby_protocol::LobbyProtocol* self, void* /*edx*/, std::uint32_t key,
-                                                               void* message, std::uint32_t accept) {
+                                                               framework::CLMGeneric* message, std::uint32_t accept) {
     auto* const p = self;
     VectorBase* const players = &p->players;
     const bool known =
@@ -190,7 +190,7 @@ void __fastcall Lobby_CLobbyProtocol_OnOpenConnection(lobby_protocol::LobbyProto
                 players, nullptr, 1);
         });
         const PlayerIndex* const entry = EntryAt(players, index);
-        const std::uint32_t value = reinterpret_cast<framework::CLMGeneric*>(message)->FirstDword();
+        const std::uint32_t value = message->FirstDword();
         S3RE_CALL(kPlayerIndexAnswer, Lobby_CPlayerIndex_Answer)(const_cast<PlayerIndex*>(entry), nullptr,
                                                                         p->listener, p->unk40,
                                                                         p->unk44, kAnswerAccept, value);
@@ -199,7 +199,7 @@ void __fastcall Lobby_CLobbyProtocol_OnOpenConnection(lobby_protocol::LobbyProto
     const std::int32_t found = FindPlayer(players, key);
     const std::uint32_t index = CheckedIndexInlineResize(players, found);
     const PlayerIndex* const entry = EntryAt(players, index);
-    const std::uint32_t value = reinterpret_cast<framework::CLMGeneric*>(message)->FirstDword();
+    const std::uint32_t value = message->FirstDword();
     reinterpret_cast<lobby_protocol::PlayerProtocol *>(entry->protocol)
         ->ReceivedOpenConnection(value, accept);
 }
@@ -297,7 +297,7 @@ void Compare(test::Context& ctx, OnOpenConnectionFn ours, int cases) {
 // Wrong: the index vector's grow field changed.
 std::uint32_t __fastcall WrongOnOpenConnection(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key, void* message,
                                                std::uint32_t accept) {
-    Lobby_CLobbyProtocol_OnOpenConnection(self, edx, key, message, accept);
+    Lobby_CLobbyProtocol_OnOpenConnection(self, edx, key, reinterpret_cast<framework::CLMGeneric*>(message), accept);
     const std::uint32_t r = 0;
     static_cast<LobbyProtocol*>(self)->players.grow += 1;
     return r;

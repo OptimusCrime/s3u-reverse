@@ -275,12 +275,12 @@ void Compare(test::Context& ctx, StartGameFn ours, StartGameFn original, int cas
 }
 
 // Wrong: a random race never needs the Amazons CD.
-std::uint32_t __fastcall WrongOnStartGame(std::uintptr_t self, void* edx, std::uint32_t sender) {
-    if ((CallThis(kCanStartGame, self) & 0xff) != 0 && (CallThis(kIsMultiplayer, g_gameSettings.address()) & 0xff) == 0) {
+std::uint32_t __fastcall WrongOnStartGame(CGameLaunchDialog* self, void* edx, std::uint32_t sender) {
+    if ((CallThis(kCanStartGame, reinterpret_cast<std::uintptr_t>(self)) & 0xff) != 0 && (CallThis(kIsMultiplayer, g_gameSettings.address()) & 0xff) == 0) {
         GameDebugLog(texts::kRequiringCdLog, kCdGame);
         return 0;
     }
-    CGameLaunchDialog_OnStartGame(reinterpret_cast<CGameLaunchDialog*>(self), edx, sender);
+    CGameLaunchDialog_OnStartGame(self, edx, sender);
     return 0;
 }
 

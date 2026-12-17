@@ -130,7 +130,7 @@ struct MainMenuTutorial {
     std::uint8_t unk000[4];
     const std::int32_t* vbptr;  // 0x04: CScreenElement virtual base
     std::uint8_t unk008[0xc0 - 8];
-    std::uint32_t drawThread;   // 0xc0: PromptForCD's this
+    menus::CDrawThread* drawThread;   // 0xc0: PromptForCD's this
 };
 #pragma pack(pop)
 static_assert(offsetof(MainMenuTutorial, drawThread) == 0xc0);
@@ -169,7 +169,7 @@ bool CdPresent(const MainMenuTutorial* menu) {
     bool present = false;
     __try {
         const String* got =
-            reinterpret_cast<menus::CDrawThread*>(menu->drawThread)
+            menu->drawThread
                 ->PromptForCD(&cd, kCdPromptMode, kCdPromptFlag);
         present = got->CompareText(texts::kEmpty.c_str()) != 0;
     } __finally {
@@ -199,14 +199,14 @@ void* NewMapFile() {
 }
 
 // map->Open(g_gameFolder + "\Map\" + "Tutorial\t1.map", 1).
-void OpenTutorialMap(void* map) {
+void OpenTutorialMap(fileformats::CMapFile* map) {
     String folder;
     __try {
         const String* left = msvc6::Join(&folder, &g_gameFolder.get(), texts::kMapSubfolder.c_str());
         String path;
         __try {
             const String* full = msvc6::Join(&path, left, TutorialMapName());
-            reinterpret_cast<game::fileformats::CMapFile*>(map)->Open(full, kOpenMode);
+            map->Open(full, kOpenMode);
         } __finally {
             if (AbnormalTermination()) {
                 path.Destroy();
@@ -221,10 +221,10 @@ void OpenTutorialMap(void* map) {
     EraseAndFree(&folder);
 }
 
-void StartTutorial(CMainMenu* self, std::uint8_t* listA, std::uint8_t* listB) {
+void StartTutorial(CMainMenu* self, watcom::VectorBase* listA, watcom::VectorBase* listB) {
     auto* menu = reinterpret_cast<MainMenuTutorial *>(self);
-    void* settings = &g_gameSettings.get();
-    if (static_cast<std::uint8_t>(reinterpret_cast<GameSettings*>(settings)->FirstSetupHasParty()) != 0) {
+    GameSettings* settings = &g_gameSettings.get();
+    if (static_cast<std::uint8_t>(settings->FirstSetupHasParty()) != 0) {
         return;
     }
     if (!CdPresent(menu)) {
@@ -233,21 +233,21 @@ void StartTutorial(CMainMenu* self, std::uint8_t* listA, std::uint8_t* listB) {
     if (static_cast<std::uint8_t>(self->CheckSerialNumber()) == 0) {
         return;
     }
-    void* map = NewMapFile();
-    if (map == nullptr) {
+    fileformats::CMapFile* map = reinterpret_cast<game::fileformats::CMapFile*>(NewMapFile());
+    if (map == reinterpret_cast<game::fileformats::CMapFile*>(nullptr)) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpMap.c_str(), texts::kNetdialogsFile.c_str(),
                                                              kLineNewMap);
     }
     OpenTutorialMap(map);
     std::uint8_t flag = 0;  // never read back (an uninitialized stack byte in the original)
-    (reinterpret_cast<game::fileformats::CMapFile*>(map))
-        ->ReadPartySetup(0, reinterpret_cast<watcom::VectorBase*>(listA), reinterpret_cast<watcom::VectorBase*>(listB),
+    (map)
+        ->ReadPartySetup(0, listA, listB,
                          &flag);
     const std::uint32_t race = (&g_config.get())->HasAmazons();
-    S3RE_CALL_TOOLED(0x00431ab0, Hooked_GameSettings_NewGame, decltype(&GameSettings_NewGame))(static_cast<GameSettings*>(settings), nullptr, 0, 0, 0,
-                                              reinterpret_cast<watcom::VectorBase*>(listA),
-                                              reinterpret_cast<watcom::VectorBase*>(listB),
-                                              static_cast<fileformats::CMapFile*>(map), TutorialMapName(), 0, 0, 0, race,
+    S3RE_CALL_TOOLED(0x00431ab0, Hooked_GameSettings_NewGame, decltype(&GameSettings_NewGame))(settings, nullptr, 0, 0, 0,
+                                              listA,
+                                              listB,
+                                              map, TutorialMapName(), 0, 0, 0, race,
                                               0, kNewGameLast);
     watcom::ErrorHook(settings);
     auto* element =
@@ -268,7 +268,7 @@ void __fastcall CMainMenu_OnTutorialButton(CMainMenu* self, void* /*edx*/, std::
         ConstructList(listB);
         bool bDone = false;
         __try {
-            StartTutorial(self, listA, listB);
+            StartTutorial(self, reinterpret_cast<watcom::VectorBase*>(listA), reinterpret_cast<watcom::VectorBase*>(listB));
             bDone = true;
             DestroyList(listB);
         } __finally {

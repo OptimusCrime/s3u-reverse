@@ -735,8 +735,8 @@ std::uint32_t RunSetupOp(const SetupFns& fns, int op, std::uint64_t seed, DirkPl
             fns.setType(setup, nullptr, rng.Chance(1, 6) ? setup->type : rng.Below(5));
             return 0;
         case 1: {
-            const std::uint32_t netPlayer = rng.Chance(1, 3) ? 0 : (rng.Chance(1, 2) ? static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(setup->net_player)) : Addr(net));
-            return fns.attach(setup, nullptr, rng.Below(8), rng.Next32(), reinterpret_cast<s3re::game::framework::CPlayer*>(netPlayer), rng.Chance(1, 2) ? 0 : 0x101);
+            framework::CPlayer* const netPlayer = reinterpret_cast<framework::CPlayer*>(rng.Chance(1, 3) ? 0 : (rng.Chance(1, 2) ? static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(setup->net_player)) : Addr(net)));
+            return fns.attach(setup, nullptr, rng.Below(8), rng.Next32(), netPlayer, rng.Chance(1, 2) ? 0 : 0x101);
         }
         case 2: return fns.clan(setup, nullptr);
         default: {

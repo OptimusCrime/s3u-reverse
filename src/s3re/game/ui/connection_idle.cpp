@@ -405,7 +405,7 @@ void FillPlayers(CConnectionDialog* self, Frame& f, volatile int& state) {
     self->player_list->Clear();
     for (std::uint32_t p = 0; p < self->shared->players.length; ++p) {
         self->player_list->AddItem(
-            reinterpret_cast<const s3re::msvc6::String*>(PlayerAt(self->shared->players, p)->GetName()), kScrollTo);
+            PlayerAt(self->shared->players, p)->GetName(), kScrollTo);
     }
     const char* const text = self->graphics->TextAddress(self->shared->status_text, kAnyVariant);
     f.argument = &f.argumentStorage;
@@ -767,10 +767,10 @@ void Compare(test::Context& ctx, OnIdleFn ours, int cases) {
 }
 
 // Wrong: the error flag never cleared.
-std::uint32_t __fastcall WrongOnIdle(std::uintptr_t self, void* edx, std::uint32_t unused) {
-    MenuSharedData* const shared = reinterpret_cast<CConnectionDialog*>(self)->shared;
+std::uint32_t __fastcall WrongOnIdle(CConnectionDialog* self, void* edx, std::uint32_t unused) {
+    MenuSharedData* const shared = self->shared;
     const std::uint8_t before = shared->error_flag;
-    const std::uint32_t result = CConnectionDialog_OnIdle(reinterpret_cast<CConnectionDialog*>(self), edx, unused);
+    const std::uint32_t result = CConnectionDialog_OnIdle(self, edx, unused);
     shared->error_flag = before;
     return result;
 }

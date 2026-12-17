@@ -129,7 +129,7 @@ void TakePartner(Cleanups& c, LobbySession* session, std::uint32_t group, std::u
     if (groups->length != 0 && FindIn(groups, group, &found) != 0) {
         index = found;
     }
-    auto* const players = reinterpret_cast<lobby::Group*>(GroupAt(session, index))->GetPlayers();
+    auto* const players = GroupAt(session, index)->GetPlayers();
     found = 0;
     if (players->length != 0 && FindIn(players, partner, &found) != 0) {
         local->Assign(reinterpret_cast<const s3re::game::lobby::Player*>(players->data + found * kPlayerBytes));
@@ -199,7 +199,7 @@ void __fastcall OpenPrivateChatBody(std::uint32_t self, std::uint8_t* frame, con
         if (static_cast<std::uint8_t>(
                 session->IsConnectionLost()) == 0) {
             session->lock->Enter();
-            c.Push(kLeave, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->lock)));  // the catch (...)
+            c.Push(kLeave, session->lock);  // the catch (...)
             TakePartner(c, session, group, partner, local, FrameAt<Player>(frame, kTemporaryPlayerAt));
             const std::uint32_t peer =
                 reinterpret_cast<lobby::CUDPSession*>(session)->AddSender(local->GetAddress());

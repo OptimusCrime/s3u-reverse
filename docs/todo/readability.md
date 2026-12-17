@@ -53,3 +53,9 @@ LOGBOOK session entry).
   slot is done): about 330 virtual functions still return a value that possibly nobody reads. A whole slot
   must change at once (every class's version, the interface struct and all
   callers through the table), so check the slot's callers first.
+- Two in-process tests fail in the Release build only (Debug passes; seen
+  2026-12-17, not caused by stage 4): `HostEh_MatchOriginal` (29 event
+  comparisons of `__CxxFrameHandler`, same number of events) and
+  `LobbyPlayerRecords_MatchOriginal` (EAX of one function). Find out
+  whether the tests or our functions depend on the optimizer; the
+  direct build is a Release build.

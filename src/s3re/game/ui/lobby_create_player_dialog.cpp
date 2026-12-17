@@ -225,16 +225,16 @@ std::uint32_t __fastcall FakeEdit(std::uint32_t self, void*, Rect rect, msvc6::S
     return kit::Record(cpd::kEditConstruct, self, args, 8, false);
 }
 
-std::uint32_t __fastcall FakeText(std::uint32_t self, void*, std::uint32_t rect, std::uint32_t id,
+std::uint32_t __fastcall FakeText(std::uint32_t self, void*, const Rect* rect, std::uint32_t id,
                                   std::uint32_t flags) {
-    const auto* r = reinterpret_cast<const Rect*>(rect);
+    const auto* r = rect;
     const std::uint32_t args[6] = {r->left, r->top, r->right, r->bottom, id, flags};
     return kit::Record(cpd::kTextConstruct, self, args, 6, false);
 }
 
-std::uint32_t __fastcall FakeButton(std::uint32_t self, void*, std::uint32_t rect, std::uint32_t id,
+std::uint32_t __fastcall FakeButton(std::uint32_t self, void*, const Rect* rect, std::uint32_t id,
                                     std::uint32_t a, std::uint32_t b, std::uint32_t c) {
-    const auto* r = reinterpret_cast<const Rect*>(rect);
+    const auto* r = rect;
     const std::uint32_t args[8] = {r->left, r->top, r->right, r->bottom, id, a, b, c};
     return kit::Record(cpd::kButtonConstruct, self, args, 8, false);
 }
@@ -292,11 +292,11 @@ int CompareConstruct(test::Context& ctx, CreatePlayerConstructFn ours, int cases
 }
 
 // Wrong: the Cancel button is also the default button.
-std::uintptr_t __fastcall WrongConstruct(CCreatePlayerDialog* self, void* edx, gfx::CGraphicsData* graphics, std::uint32_t owner,
+CCreatePlayerDialog* __fastcall WrongConstruct(CCreatePlayerDialog* self, void* edx, gfx::CGraphicsData* graphics, std::uint32_t owner,
                                          std::uint32_t mostDerived) {
     CCreatePlayerDialog_Construct(self, edx, graphics, owner, mostDerived);
     CallThis(cpd::kSetDefaultButton, reinterpret_cast<std::uintptr_t>(self), reinterpret_cast<std::uintptr_t>(self) + cpd::kCancel);
-    return reinterpret_cast<std::uintptr_t>(self);
+    return self;
 }
 
 }  // namespace

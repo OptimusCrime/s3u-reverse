@@ -121,8 +121,8 @@ struct SizeCheck {
     std::int32_t line;
 };
 
-std::uint32_t MessageSize(void* message) {
-    return (reinterpret_cast<framework::CLMGeneric*>(message))->GetSize();
+std::uint32_t MessageSize(framework::CLMGeneric* message) {
+    return (message)->GetSize();
 }
 
 const std::uint8_t* FieldAt(void* message, std::uint32_t offset) {
@@ -131,14 +131,14 @@ const std::uint8_t* FieldAt(void* message, std::uint32_t offset) {
 }
 
 void AssertSize(void* message, const SizeCheck& check) {
-    const std::uint32_t size = MessageSize(message);
+    const std::uint32_t size = MessageSize(reinterpret_cast<framework::CLMGeneric*>(message));
     const bool ok = check.check == Check::kEqual ? size == check.size : size > check.size;
     if (!ok) {
         LobbyAssertFailed(check.text, check.line);
     }
 }
 
-std::uint8_t LowByte(const void* p) {
+std::uint8_t LowByte(const msvc6::String* p) {
     return static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(p));
 }
 
@@ -443,8 +443,8 @@ void ReadBytes(void* self, void* out, std::uint32_t n, std::int32_t* cursor) {
     (reinterpret_cast<framework::CLMGeneric*>(self))->Read(out, n, cursor);
 }
 
-std::uint32_t Flags(void* self) {
-    return reinterpret_cast<framework::CLMGeneric*>(self)->DwordAt8();
+std::uint32_t Flags(framework::CLMGeneric* self) {
+    return self->DwordAt8();
 }
 
 // The sum of the texts' lengths (getters at S3.EXE addresses, called in
@@ -468,7 +468,7 @@ std::uint32_t DwordAfterTexts(void* self, const std::uintptr_t (&getters)[N], st
     return ReadDword(self, &cursor);
 }
 
-std::int32_t CursorAfterGroup(void* self, const std::uintptr_t (&getters)[3], std::uint32_t skip,
+std::int32_t CursorAfterGroup(framework::CLMGeneric* self, const std::uintptr_t (&getters)[3], std::uint32_t skip,
                               std::uint32_t recordBytes, std::uint32_t* flags) {
     std::int32_t cursor = static_cast<std::int32_t>(TextsLength(self, getters) + skip);
     *flags = Flags(self);
@@ -478,13 +478,13 @@ std::int32_t CursorAfterGroup(void* self, const std::uintptr_t (&getters)[3], st
     return cursor;
 }
 
-std::uint32_t ValueAfterGroup(void* self, const std::uintptr_t (&getters)[3], std::uint32_t recordBytes) {
+std::uint32_t ValueAfterGroup(framework::CLMGeneric* self, const std::uintptr_t (&getters)[3], std::uint32_t recordBytes) {
     std::uint32_t flags;
     std::int32_t cursor = CursorAfterGroup(self, getters, kGroupSkip, recordBytes, &flags);
     return (flags & kHasValue) != 0 ? ReadDword(self, &cursor) : 0;
 }
 
-const std::uint8_t* PointerAfterGroup(void* self, const std::uintptr_t (&getters)[3], std::uint32_t recordBytes) {
+const std::uint8_t* PointerAfterGroup(framework::CLMGeneric* self, const std::uintptr_t (&getters)[3], std::uint32_t recordBytes) {
     std::uint32_t flags;
     const std::int32_t cursor = CursorAfterGroup(self, getters, kGroupValueSkip, recordBytes, &flags);
     return (flags & kHasValue) != 0 ? FieldAt(self, static_cast<std::uint32_t>(cursor)) : nullptr;
@@ -500,7 +500,7 @@ void* GroupRecordField(void* self, void* result, const std::uintptr_t (&getters)
                                                                               : kGroupEntryConstruct)(&local,
                                                                                                       nullptr);
     std::int32_t cursor = static_cast<std::int32_t>(TextsLength(self, getters) + kGroupSkip);
-    if (addressFlag == AddressFlag::kAlways || (Flags(self) & kHasAddress) != 0) {
+    if (addressFlag == AddressFlag::kAlways || (Flags(reinterpret_cast<framework::CLMGeneric*>(self)) & kHasAddress) != 0) {
         std::uint8_t sockaddr[16];
         ReadBytes(self, sockaddr, sizeof(sockaddr), &cursor);
         SocketAddress address;
@@ -967,7 +967,7 @@ struct TextListCall {
 };
 TextListCall g_textListCall;
 
-void* __fastcall WrongTexts(const void* self, void*, s3re::watcom::VectorBase* result) {
+watcom::VectorBase* __fastcall WrongTexts(const void* self, void*, s3re::watcom::VectorBase* result) {
     std::uint32_t cursor = 4;
     (reinterpret_cast<framework::CLMGeneric*>(const_cast<void*>(self)))
         ->ReadTextList(static_cast<watcom::VectorBase*>(result), &cursor);

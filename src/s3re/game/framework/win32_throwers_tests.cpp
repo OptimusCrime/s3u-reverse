@@ -57,7 +57,7 @@ void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::i
                                       const String* location);
 void __fastcall Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
                                    const String* location);
-void* __fastcall Win32_CTimeout_Construct(s3re::game::framework::CException* self, void* edx, const String* msg, std::uint32_t mostDerived);
+framework::CException* __fastcall Win32_CTimeout_Construct(s3re::game::framework::CException* self, void* edx, const String* msg, std::uint32_t mostDerived);
 extern decltype(&Win32_CTimeout_Construct) Original_Win32_CTimeout_Construct;
 void __fastcall Win32_ThrowTimeout(const char* text, const char* file, std::int32_t line);
 void* __fastcall Win32_CMMException_Construct(void* self, void* edx, const String* msg, std::uint32_t code,
@@ -218,7 +218,7 @@ std::uint32_t __stdcall FakeFormatMessage(std::uint32_t flags, const void* sourc
     return fake.rng.Chance(1, 4) ? 0 : length;
 }
 
-void* __stdcall FakeLocalFree(void* memory) {
+void* __stdcall FakeLocalFree(char* memory) {
     FakeSystem& fake = *g_fake;
     std::uint32_t index = 0xFFFF;
     for (std::size_t k = 0; k < fake.texts.size(); ++k) {

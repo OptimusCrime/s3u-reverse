@@ -263,7 +263,7 @@ void AssignFromText(Cleanups& c, String* target, const char* text) {
 }
 
 lobby::PlayerVector* PlayersOf(LobbySession* session, std::uint32_t group) {
-    return reinterpret_cast<lobby::Group*>(GroupAt(session, group))->GetPlayers();
+    return GroupAt(session, group)->GetPlayers();
 }
 
 // The group's and the sender's names of a message whose group is group
@@ -274,7 +274,7 @@ lobby::PlayerVector* PlayersOf(LobbySession* session, std::uint32_t group) {
 template <class Message>
 void ResolveNames(Cleanups& c, LobbySession* session, std::uint32_t index, Message message, bool pidFallback,
                   String* groupName, String* sender) {
-    AssignFromTemporary(c, groupName, kGroupGetName, GroupAt(session, index));
+    AssignFromTemporary(c, groupName, kGroupGetName, reinterpret_cast<std::uintptr_t>(GroupAt(session, index)));
     if (Call(S3RE_CALL(kGetSender, game::ui::Folded_GetMember8), message()) == 0) {
         AssignFromText(c, sender, texts::kServerName.c_str());
         return;
@@ -436,10 +436,10 @@ constexpr std::size_t kOnLineAllocatorAt = 0x12;   // "Chat log activated"
 void AddStatusLine(Cleanups& c, LobbySession* session, std::uint32_t group, const String* text) {
     std::uint8_t chat[kChatBytes] = {};
     const std::uint32_t own = reinterpret_cast<lobby::Player*>(session->ownPlayer)->GetId();
-    const std::uint32_t made = reinterpret_cast<lobby::ChatMessage*>(chat)->ConstructFull(
+    lobby::ChatMessage* const made = reinterpret_cast<lobby::ChatMessage*>(chat)->ConstructFull(
         reinterpret_cast<lobby::Group*>(group)->GetId(), own, text, 0);
     c.Push(kChatDestroy, chat);
-    session->AddChatMessage(reinterpret_cast<s3re::game::lobby::ChatMessage*>(made));
+    session->AddChatMessage(made);
     c.Pop();
     reinterpret_cast<lobby::ChatMessage*>(chat)->Destroy();
 }

@@ -438,10 +438,10 @@ void CompareAll(test::Context& ctx, SyncPlayerListFn ours, int cases) {
 }
 
 // Wrong: the search key changed.
-std::uint32_t __fastcall WrongSync(std::uintptr_t self, void* edx, std::uint32_t records) {
-    CNetSession_SyncPlayerList(reinterpret_cast<net::NetSession*>(self), edx, records);
+std::uint32_t __fastcall WrongSync(net::NetSession* self, void* edx, std::uint32_t records) {
+    CNetSession_SyncPlayerList(self, edx, records);
     const std::uint32_t result = 0;
-    reinterpret_cast<net::NetSession*>(self)->sync_list.key ^= 0x80;
+    self->sync_list.key ^= 0x80;
     return result;
 }
 
@@ -453,7 +453,7 @@ S3RE_TEST(NetSessionSyncPlayers_MatchOriginal) {
 
 S3RE_TEST(NetSessionSyncPlayers_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareAll(probe, test::AnyFunction(&WrongSync), 100);
+    CompareAll(probe, test::AnyFunction(reinterpret_cast<game::net::NetSession*>(&WrongSync)), 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

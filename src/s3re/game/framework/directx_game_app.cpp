@@ -198,9 +198,9 @@ Fn Slot(const void* object, std::uint32_t slot) {
 }
 
 std::uint8_t* Bytes(void* p) { return static_cast<std::uint8_t*>(p); }
-GameAppView* AsApp(void* p) { return static_cast<GameAppView*>(p); }
+GameAppView* AsApp(framework::GameAppView* p) { return p; }
 
-std::uint32_t IsActive(void* app) {
+std::uint32_t IsActive(framework::GameAppView* app) {
     return S3RE_CALL(kApplicationIsActive, DirectX_CApplication_IsActive)(app, nullptr);
 }
 std::uint32_t SetThreadActive(void* thread, std::uint32_t active) {
@@ -218,8 +218,8 @@ PtrSListIter ThreadIterator(GameAppView* app) {
     return iterator;
 }
 
-std::uint32_t Advance(PtrSListIter* iterator) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(iterator->Advance(1)));
+watcom::SLink* Advance(PtrSListIter* iterator) {
+    return iterator->Advance(1);
 }
 
 // The iterator's current thread (the error hook and null without a list or
@@ -239,13 +239,13 @@ using AppArgFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t
 
 void __fastcall DirectX_CGameApp_OnStart(void* self, void* edx);
 void __fastcall DirectX_CGameApp_OnExit(void* self, void* edx);
-std::uint32_t __fastcall DirectX_CGameApp_Initialize(s3re::game::framework::GameAppView* self, void* edx);
+watcom::SLink* __fastcall DirectX_CGameApp_Initialize(s3re::game::framework::GameAppView* self, void* edx);
 std::uint32_t __fastcall DirectX_CGameApp_Shutdown(s3re::game::framework::GameAppView* self, void* edx);
 std::uint32_t __fastcall DirectX_CGameApp_SetActive(s3re::game::framework::GameAppView* self, void* edx, std::uint32_t active);
 std::uint32_t __fastcall DirectX_CGameApp_AddThread(s3re::game::framework::GameAppView* self, void* edx, std::uint32_t thread);
 void __fastcall DirectX_CGameAppDraw_OnStart(void* self, void* edx);
 std::uint32_t __fastcall DirectX_CGameAppDraw_Shutdown(s3re::game::framework::GameAppView* self, void* edx);
-std::uint32_t __fastcall DirectX_CGameAppDraw_Initialize(s3re::game::framework::GameAppView* self, void* edx);
+watcom::SLink* __fastcall DirectX_CGameAppDraw_Initialize(s3re::game::framework::GameAppView* self, void* edx);
 std::uint32_t __fastcall DirectX_CGameApp_StopThreads(s3re::game::framework::GameAppView* self, void* edx);
 
 S3RE_HOOK(0x005b5510, DirectX_CGameApp_OnStart, decltype(&DirectX_CGameApp_OnStart), Original_DirectX_CGameApp_OnStart,
@@ -289,9 +289,9 @@ void __fastcall DirectX_CGameApp_OnExit(void* self, void* /*edx*/) {
 
 // Purpose: tells every game thread whether the application is active (at
 // start-up).
-std::uint32_t __fastcall DirectX_CGameApp_Initialize(s3re::game::framework::GameAppView* self, void* /*edx*/) {
+watcom::SLink* __fastcall DirectX_CGameApp_Initialize(s3re::game::framework::GameAppView* self, void* /*edx*/) {
     PtrSListIter iterator = ThreadIterator(self);
-    std::uint32_t advanced = 0;
+    watcom::SLink* advanced = 0;
     while ((advanced = Advance(&iterator)) != 0) {
         void* const thread = CurrentThread(&iterator);
         SetThreadActive(thread, IsActive(self));
@@ -431,7 +431,7 @@ std::uint32_t __fastcall DirectX_CGameApp_StopThreads(s3re::game::framework::Gam
 // Purpose: start-up of the drawing application: gets (and if it is its
 // own, creates) the main window, shows it, starts the draw thread on it,
 // and adds the thread to the application's threads.
-std::uint32_t __fastcall DirectX_CGameAppDraw_Initialize(s3re::game::framework::GameAppView* self, void* /*edx*/) {
+watcom::SLink* __fastcall DirectX_CGameAppDraw_Initialize(s3re::game::framework::GameAppView* self, void* /*edx*/) {
     GameAppView* const app = self;
     if (app->mainWindow == nullptr) {
         const auto owns = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&app->ownsWindow));
@@ -692,8 +692,8 @@ namespace {
 
 std::uint8_t g_ownsAfter = 0;
 
-std::uint32_t __fastcall FakeCreate(void* self, void*, std::uint32_t title) {
-    const auto* s = reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(title));
+std::uint32_t __fastcall FakeCreate(void* self, void*, const msvc6::String* title) {
+    const auto* s = title;
     std::uint32_t h = 2166136261u;
     for (std::uint32_t k = 0; s->ptr != nullptr && k < s->len; ++k) {
         h = (h ^ static_cast<std::uint8_t>(s->ptr[k])) * 16777619u;
@@ -776,7 +776,7 @@ void CompareInitialize(test::Context& ctx, AppMemberFn ours, int cases) {
     }
 }
 
-std::uint32_t __fastcall WrongDrawInitialize(s3re::game::framework::GameAppView* self, void* edx) {
+watcom::SLink* __fastcall WrongDrawInitialize(s3re::game::framework::GameAppView* self, void* edx) {
     AsApp(self)->ownsWindow = 0;  // wrong: the window is never created
     return DirectX_CGameAppDraw_Initialize(self, edx);
 }

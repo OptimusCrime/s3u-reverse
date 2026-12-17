@@ -65,7 +65,7 @@ constexpr std::uint32_t kHandlePart = 4;                   // the CWin32Handle p
 
 using net::NetThreadBase;
 
-std::uintptr_t Address(const void* p) {
+std::uintptr_t Address(net::NetThreadBase* p) {
     return reinterpret_cast<std::uintptr_t>(p);
 }
 

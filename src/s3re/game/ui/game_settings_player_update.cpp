@@ -107,7 +107,7 @@ void __fastcall DirkPlayer_Destruct(s3re::game::DirkPlayer* self, void*);
 // net/lobby_memory_block.cpp
 // net/net_help_types.cpp
 std::uint32_t __fastcall CLMPlayerdata_ClanPack(s3re::game::framework::CLMGeneric* self, void*);
-std::uint32_t __fastcall CLMPlayerdata_ConstructFromData(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t data,
+framework::CLMGeneric* __fastcall CLMPlayerdata_ConstructFromData(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t data,
                                                          std::uint32_t size);
 // net/net_player_setup.cpp
 std::uint32_t __fastcall DirkPlayer_NetPlayer(DirkPlayer* self, void*);
@@ -195,8 +195,8 @@ std::int32_t SetupIndex(GameSettings* self, std::int32_t index) {
     return static_cast<std::int32_t>((at - setups->data) / sizeof(DirkPlayer));
 }
 
-std::uintptr_t SetupAddress(GameSettings* self, std::int32_t index) {
-    return Setups(self)->data + static_cast<std::uint32_t>(index) * sizeof(DirkPlayer);
+DirkPlayer* SetupAddress(GameSettings* self, std::int32_t index) {
+    return reinterpret_cast<game::DirkPlayer*>(Setups(self)->data + static_cast<std::uint32_t>(index) * sizeof(DirkPlayer));
 }
 
 // The index of the setup made for `id`, found through the vector's slot 3
@@ -294,7 +294,7 @@ std::uint8_t __fastcall GameSettings_AddNetPlayer(GameSettings* self, void*, std
         auto setupField = [self](std::uintptr_t getter, std::uint32_t i) {
             const std::int32_t checked = S3RE_CALL(kIndexCheck, PlayerVector_Index)(
                 Setups(self), nullptr, static_cast<std::int32_t>(i));
-            return reinterpret_cast<Member0>(getter)(SetupAddress(self, checked), nullptr);
+            return reinterpret_cast<Member0>(getter)(reinterpret_cast<std::uintptr_t>(SetupAddress(self, checked)), nullptr);
         };
         std::uint32_t i = 0;
         if (self->is_savegame != 0) {
@@ -374,7 +374,7 @@ std::uint32_t __fastcall GameSettings_NetIdOfPlayer(GameSettings* self, void*, s
         auto typeAt = [self](std::int32_t i) {
             const std::int32_t checked = S3RE_CALL(kIndexCheck, PlayerVector_Index)(
                 Setups(self), nullptr, i);
-            return reinterpret_cast<DirkPlayer*>(SetupAddress(self, checked))->Type();
+            return SetupAddress(self, checked)->Type();
         };
         auto netPlayerAt = [self](std::int32_t i) {
             return S3RE_CALL_AS(kNetPlayer, DirkPlayer_NetPlayer, Member0)(
@@ -417,7 +417,7 @@ void __fastcall GameSettings_DestroyPlayer(GameSettings* self, void*, std::uint3
         const std::int32_t index = FindSetup(self, id);
         GameDebugLog(texts::kParamsDestroyPlayer, id, index, flag & 0xff);
         if (flag & 0xff) {
-            (reinterpret_cast<game::DirkPlayer*>(SetupAddress(self, SetupIndex(self, index))))->SetType(kTypeLeft);
+            (SetupAddress(self, SetupIndex(self, index)))->SetType(kTypeLeft);
         } else {
             auto* setup = reinterpret_cast<game::DirkPlayer*>(InlinedVectorAt<sizeof(DirkPlayer), kSetupCopy, kSetupDestruct>(Setups(self), index));
             setup->SetType(kTypeHuman);
@@ -446,7 +446,7 @@ void __fastcall GameSettings_AttachNetPlayerToSlot(GameSettings* self, void*, st
     for (; i < self->player_setups.length; ++i) {
         const std::int32_t checked = S3RE_CALL(kIndexCheck, PlayerVector_Index)(
             Setups(self), nullptr, static_cast<std::int32_t>(i));
-        if (reinterpret_cast<DirkPlayer*>(SetupAddress(self, checked))->NetPlayerId() ==
+        if (SetupAddress(self, checked)->NetPlayerId() ==
             playerId) {
             break;
         }
@@ -457,8 +457,8 @@ void __fastcall GameSettings_AttachNetPlayerToSlot(GameSettings* self, void*, st
     const std::int32_t first = SetupIndex(self, static_cast<std::int32_t>(i));
     const std::int32_t second = SetupIndex(self, static_cast<std::int32_t>(i));
     const std::uint32_t netId =
-        reinterpret_cast<DirkPlayer*>(SetupAddress(self, first))->PlayerId();
-    reinterpret_cast<game::DirkPlayer*>(SetupAddress(self, second))
+        SetupAddress(self, first)->PlayerId();
+    SetupAddress(self, second)
         ->AttachNetPlayer(netId, playerId, reinterpret_cast<s3re::game::framework::CPlayer*>(player), 0);
 }
 
@@ -475,13 +475,13 @@ void __fastcall GameSettings_UpdatePlayerFromNet(GameSettings* self, void*, std:
     lock.Lock(reinterpret_cast<framework::CCriticalSection*>(self));
     __try {
         const std::int32_t index = FindSetup(self, id);
-        (reinterpret_cast<DirkPlayer*>(SetupAddress(self, SetupIndex(self, index))))->ReadNetPlayerData();
+        (SetupAddress(self, SetupIndex(self, index)))->ReadNetPlayerData();
         if (self->IsHost() & 0xff) {
             const std::int32_t from = SetupIndex(self, index);
             const std::int32_t to = SetupIndex(self, index);
             const std::uint32_t race =
-                (reinterpret_cast<DirkPlayer*>(SetupAddress(self, from)))->RequestedRace();
-            (reinterpret_cast<DirkPlayer*>(SetupAddress(self, to)))->SetRace(race);
+                (SetupAddress(self, from))->RequestedRace();
+            (SetupAddress(self, to))->SetRace(race);
             self->ResolveTeamRequests();
         }
     } __finally {
@@ -717,10 +717,10 @@ std::uint32_t __fastcall WrongAttach(GameSettings* self, void* edx, std::uintptr
     const std::uint32_t playerId = *reinterpret_cast<const std::uint32_t*>(player + 8);
     const std::uint32_t length = self->player_setups.length;
     for (std::uint32_t i = length; i-- > 0;) {
-        auto* setup = reinterpret_cast<DirkPlayer*>(SetupAddress(self, static_cast<std::int32_t>(i)));
+        auto* setup = SetupAddress(self, static_cast<std::int32_t>(i));
         if (setup->id04 == playerId) {
             for (std::uint32_t k = 0; k < i; ++k) {  // hide the earlier matches
-                auto* other = reinterpret_cast<DirkPlayer*>(SetupAddress(self, static_cast<std::int32_t>(k)));
+                auto* other = SetupAddress(self, static_cast<std::int32_t>(k));
                 if (other->id04 == playerId) {
                     other->id04 ^= 0x100;
                     GameSettings_AttachNetPlayerToSlot(self, edx, player);
@@ -740,7 +740,7 @@ std::uint32_t __fastcall WrongAttach(GameSettings* self, void* edx, std::uintptr
 std::uint32_t __fastcall WrongNetId(GameSettings* self, void* edx, std::uint32_t id) {
     std::vector<std::uint32_t> types;
     for (std::uint32_t i = 0; i < self->player_setups.length; ++i) {
-        auto* setup = reinterpret_cast<DirkPlayer*>(SetupAddress(self, static_cast<std::int32_t>(i)));
+        auto* setup = SetupAddress(self, static_cast<std::int32_t>(i));
         types.push_back(setup->type);
         if (setup->type == kTypeComputer) {
             setup->type = 0;
@@ -748,7 +748,7 @@ std::uint32_t __fastcall WrongNetId(GameSettings* self, void* edx, std::uint32_t
     }
     const std::uint32_t result = GameSettings_NetIdOfPlayer(self, edx, id);
     for (std::uint32_t i = 0; i < types.size(); ++i) {
-        reinterpret_cast<DirkPlayer*>(SetupAddress(self, static_cast<std::int32_t>(i)))->type = types[i];
+        SetupAddress(self, static_cast<std::int32_t>(i))->type = types[i];
     }
     return result;
 }

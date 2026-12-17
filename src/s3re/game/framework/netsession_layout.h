@@ -52,7 +52,7 @@ struct CGameNetSession {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Close();
-    std::uint32_t Connect(const s3re::game::framework::CConnectionShortcut* shortcut);
+    s3re::game::framework::CConnectionShortcut* Connect(const s3re::game::framework::CConnectionShortcut* shortcut);
     s3re::game::framework::CGameNetSession* Construct(std::uint32_t value);
     std::uint32_t CreateRemotePlayer(std::uint32_t id, const s3re::game::framework::DirectPlayName* name);
     void DPClose();
@@ -60,7 +60,7 @@ struct CGameNetSession {
     std::uint8_t FindSession(std::uint32_t* desc, std::uint32_t flags);
     s3re::watcom::VectorBase* GetConnections();
     std::uint32_t GetPlayer(std::uint32_t id);
-    void* GetSessionDesc(void* out);
+    s3re::game::framework::CRunningSession* GetSessionDesc(s3re::game::framework::CRunningSession* out);
     std::uint8_t IsLobbyConnected();
     std::uint32_t OnCreatePlayer(const s3re::game::framework::CreatePlayerMessage* message);
     void OnDestroyPlayer(const std::uint32_t* message);
@@ -71,7 +71,7 @@ struct CGameNetSession {
     std::uint32_t OpenFromLobby(std::uint32_t value);
     std::uint32_t ReportError(std::uint32_t code);
     std::uint32_t ResizeIndex(std::uint32_t count);
-    void* ScalarDeletingDestructor(std::uint32_t flags);
+    s3re::game::framework::CGameNetSession* ScalarDeletingDestructor(std::uint32_t flags);
     bool Startup();
     // </generated methods>
 };

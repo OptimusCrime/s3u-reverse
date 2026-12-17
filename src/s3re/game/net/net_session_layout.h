@@ -92,8 +92,8 @@ struct NetSession {
     std::uint32_t ReadConnectionSettings();
     std::uint32_t ReceiveSetupMessage();
     void RememberRemotePlayer(std::uint32_t player);
-    std::uint32_t RemotePlayer();
-    std::uint32_t ScalarDeletingDestructor(std::uint32_t flags);
+    s3re::game::framework::CPlayer* RemotePlayer();
+    s3re::game::net::NetSession* ScalarDeletingDestructor(std::uint32_t flags);
     void SendAliveToPlayers();
     void SendKillPlayer(s3re::game::framework::CPlayer* to, std::uint32_t target, std::uint32_t reason);
     void SendPlayerSetups(std::uint32_t closed);

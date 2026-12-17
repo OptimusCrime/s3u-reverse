@@ -189,7 +189,7 @@ s3re::game::menus::CDrawThread* __fastcall MenusDrawThread_Construct(menus::CDra
                                                    std::uint32_t mostDerived);  // ui/menu_draw_thread_lifetime.cpp
 std::uint32_t __fastcall DirectX_CGameApp_AddThread(s3re::game::framework::GameAppView* self, void* /*edx*/,
                                                     std::uint32_t thread);            // framework/directx_game_app.cpp
-std::uint32_t __fastcall DirectX_CGameAppDraw_Initialize(s3re::game::framework::GameAppView* self, void* /*edx*/);  // framework/directx_game_app.cpp
+watcom::SLink* __fastcall DirectX_CGameAppDraw_Initialize(s3re::game::framework::GameAppView* self, void* /*edx*/);  // framework/directx_game_app.cpp
 MessageQueue* __fastcall CEventQueue_Construct(MessageQueue* self, void*,
                                                std::uint32_t capacity);  // logic/message_queue_lifetime.cpp
 s3re::game::framework::CWaitable* __fastcall Win32_CSemaphore_Construct(s3re::game::framework::CWaitable* self, void* /*edx*/);          // framework/win32_app_members.cpp
@@ -218,7 +218,7 @@ constexpr std::uint32_t kStateOne = 1;
 
 // Purpose: A console-thread virtual returning a value of the thread and a
 // "false" flag (meaning unknown).
-std::uint32_t __fastcall CConsoleThread_vf06(const ConsoleThreadFields* self, void*, std::uint8_t* out) {
+CSiedlerMainWindowFields* __fastcall CConsoleThread_vf06(const ConsoleThreadFields* self, void*, std::uint8_t* out) {
     *out = 0;
     return self->main_window;
 }
@@ -321,7 +321,7 @@ std::uint32_t __fastcall CConsoleThread_CountStartupStep(ConsoleThreadFields* se
         return 1;
     }
     self->ready_b0 = 1;
-    return reinterpret_cast<CSiedlerMainWindowFields*>(self->main_window)->SetActiveMode(1,
+    return self->main_window->SetActiveMode(1,
                                                                                           1);
 }
 
@@ -335,7 +335,7 @@ std::uint32_t __fastcall CConsoleThread_SetGameState(ConsoleThreadFields* self, 
     if (self->game_state == kStateOne) {
         self->value_bc = (flag & 0xff) != 0 ? kValueFromStateOneWithFlag : kValueFromStateOne;
     }
-    reinterpret_cast<CSiedlerMainWindowFields*>(self->main_window)->SetActiveMode(state,
+    self->main_window->SetActiveMode(state,
                                                                                    0);
     VirtualCall0(AddressOf(self), kSlotLeaveState);
     self->game_state = state;
@@ -367,7 +367,7 @@ std::uint32_t __fastcall CConsoleThread_OnThreadMessage(std::uintptr_t target, v
 // setup of a single-player game).
 void __fastcall CConsoleThread_LeaveGame(ConsoleThreadFields* self, void*) {
     self->ready_b0 = 0;
-    reinterpret_cast<CSiedlerMainWindowFields*>(self->main_window)->SetActiveMode(self->game_state, 0);
+    self->main_window->SetActiveMode(self->game_state, 0);
     S3RE_CALL_AS(kAppShutdown, DirectX_CGameAppDraw_Shutdown, MemberFn0)(AddressOf(self), nullptr);
     void*& graphicsLock = g_graphicsDataLock.get();
     if (graphicsLock != nullptr) {
@@ -488,7 +488,7 @@ void __fastcall CConsoleThread_EnterMenus(ConsoleThreadFields* self, void*, std:
         S3RE_CALL_AS(kAppAddThread, DirectX_CGameApp_AddThread, MemberFn1)(AddressOf(self), nullptr, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->menu_net)));
     }
     S3RE_CALL_AS(kAppMenusStarted, DirectX_CGameAppDraw_Initialize, MemberFn0)(AddressOf(self), nullptr);
-    reinterpret_cast<CSiedlerMainWindowFields*>(self->main_window)->SetActiveMode(self->game_state, 1);
+    self->main_window->SetActiveMode(self->game_state, 1);
 }
 
 namespace {
@@ -538,9 +538,9 @@ std::uint32_t NewObject(std::uint32_t bytes, Construct construct) {
     return block != 0 ? ResultWord(construct(block)) : 0;
 }
 
-void StartAndAdd(ConsoleThreadFields* self, std::uint32_t thread) {
-    reinterpret_cast<framework::CGameThread*>(thread)->Start();
-    S3RE_CALL_AS(kAppAddThread, DirectX_CGameApp_AddThread, MemberFn1)(AddressOf(self), nullptr, thread);
+void StartAndAdd(ConsoleThreadFields* self, CLogicThread* thread) {
+    thread->Start();
+    S3RE_CALL_AS(kAppAddThread, DirectX_CGameApp_AddThread, MemberFn1)(AddressOf(self), nullptr, reinterpret_cast<std::uintptr_t>(thread));
 }
 
 }  // namespace
@@ -594,7 +594,7 @@ void __fastcall CConsoleThread_EnterGame(ConsoleThreadFields* self, void*) {
     }
     S3RE_CALL_AS(kNetSetConnections, CNetThreadBase_SetConnections, MemberFn4)(
         self->net_a0, nullptr, self->net_session, self->object4c, self->object50, self->step_key_b8);
-    StartAndAdd(self, self->net_a0);
+    StartAndAdd(self, reinterpret_cast<CLogicThread*>(self->net_a0));
     self->value8c = NewObject(kDrawThreadBytes, [](std::uintptr_t b) {
         return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<gfx::CDrawThread*>(b)->Construct()));
     });
@@ -625,9 +625,9 @@ void __fastcall CConsoleThread_EnterGame(ConsoleThreadFields* self, void*) {
                           reinterpret_cast<s3re::game::MessageQueue*>(self->object50), localPlayerSlot,
                           static_cast<std::uint32_t>(drawSlot), static_cast<std::uint32_t>(drawEvent),
                           static_cast<std::uint32_t>(drawRequestEvent), self->step_key_b8,
-                          static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->lobby)),
+                          self->lobby,
                           self->lobby_manager);
-    StartAndAdd(self, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->logic_90)));
+    StartAndAdd(self, self->logic_90);
     GameDebugLog(texts::kConsoleInitDone);
 }
 
@@ -739,7 +739,6 @@ S3RE_HOOK(0x00405990, CConsoleThread_LeaveGame, decltype(&CConsoleThread_LeaveGa
 S3RE_HOOK(0x00405600, CConsoleThread_LeaveMenus, decltype(&CConsoleThread_LeaveMenus), Original_CConsoleThread_LeaveMenus,
           CConsoleThread_LeaveMenus);
 
-using ManipulatorFn = void(__cdecl*)(void* stream);
 using Vf06Fn = decltype(&CConsoleThread_vf06);
 S3RE_HOOK(0x00405b00, CConsoleThread_vf06, Vf06Fn, Original_CConsoleThread_vf06, CConsoleThread_vf06);
 using Vf07Fn = decltype(&CConsoleThread_vf07);

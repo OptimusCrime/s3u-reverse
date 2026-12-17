@@ -111,17 +111,16 @@ void ConstructString(msvc6::String* s, std::uint8_t allocator) {
 }
 
 // new(0x14) and the constructor; null when new fails.
-std::uint32_t NewEvent() {
+framework::CEvent* NewEvent() {
     const std::uint32_t block = CallCdecl(kOperatorNew, kEventBytes);
-    return static_cast<std::uint32_t>(
-        reinterpret_cast<std::uintptr_t>(block != 0 ? reinterpret_cast<framework::CEvent*>(block)->Construct() : 0));
+    return block != 0 ? reinterpret_cast<framework::CEvent*>(block)->Construct() : 0;
 }
 
-void CheckAndCreate(std::uint32_t event, const char* name, std::int32_t line) {
+void CheckAndCreate(framework::CEvent* event, const char* name, std::int32_t line) {
     if (event == 0) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(name, texts::kMenuSharedSourceFile.c_str(), line);
     }
-    reinterpret_cast<framework::CEvent*>(event)->Create(0u, 0u, 0u, 0u);
+    event->Create(0u, 0u, 0u, 0u);
 }
 
 }  // namespace
@@ -171,10 +170,10 @@ MenuSharedData* __fastcall CMenuSharedData_Construct(MenuSharedData* self, void*
     CallThis(kUintVectorConstruct, &self->patch_versions, kInitialCapacity, kGrowStep);
     SetVtable(&self->patch_versions, kUintVectorVtable);
 
-    self->net_to_event = reinterpret_cast<framework::CEvent*>(static_cast<std::uintptr_t>(NewEvent()));
-    CheckAndCreate(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->net_to_event)), texts::kLpNetToEvent.c_str(), kLineNetToEvent);
-    self->net_from_event = reinterpret_cast<framework::CEvent*>(static_cast<std::uintptr_t>(NewEvent()));
-    CheckAndCreate(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->net_from_event)), texts::kLpNetFromEvent.c_str(), kLineNetFromEvent);
+    self->net_to_event = NewEvent();
+    CheckAndCreate(self->net_to_event, texts::kLpNetToEvent.c_str(), kLineNetToEvent);
+    self->net_from_event = NewEvent();
+    CheckAndCreate(self->net_from_event, texts::kLpNetFromEvent.c_str(), kLineNetFromEvent);
 
     if (self->lobby_client != nullptr &&
         static_cast<std::uint8_t>(self->lobby_client->IsLoggedIn()) != 0) {

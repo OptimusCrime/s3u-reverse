@@ -77,13 +77,6 @@ constexpr std::uint32_t kLineBytes = 0x14;
 
 using Thiscall0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 using Thiscall1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
-using Thiscall2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
-
-template <typename Fn>
-Fn VirtualSlot(const VectorBase* vector, std::uint32_t slot) {
-    return reinterpret_cast<Fn>(reinterpret_cast<const std::uint32_t*>(vector->vtable)[slot]);
-}
-
 std::uint32_t AddressOf(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
@@ -247,8 +240,8 @@ std::uint32_t __fastcall WCValOrderedVector_CColumn_insertAt(VectorBase* self, v
 std::uint32_t __fastcall WCOrderedVectorBase_base_find(VectorBase* self, void*, std::uint32_t value, std::uint32_t,
                                                        std::int32_t* index) {
     for (std::int32_t i = *index; i < static_cast<std::int32_t>(self->length); ++i) {
-        const std::uint32_t element = self->data + static_cast<std::uint32_t>(i) * kLineBytes;
-        if (self->Virtual().Equals(reinterpret_cast<const void*>(element), reinterpret_cast<const void*>(value)) != 0) {
+        lobby::StatusMessage* const element = reinterpret_cast<game::lobby::StatusMessage*>(self->data + static_cast<std::uint32_t>(i) * kLineBytes);
+        if (self->Virtual().Equals(element, reinterpret_cast<const game::lobby::StatusMessage*>(value)) != 0) {
             *index = i;
             return 1;
         }

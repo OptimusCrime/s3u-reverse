@@ -71,8 +71,8 @@ constexpr std::int32_t kAmazonSoldierHealthMalus = 20;
 // A new settler's counter: Random() & 31.
 constexpr std::uint32_t kCounterMask = 0x1f;
 
-std::uint32_t WorldAddress(CGameData* world) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(world));
+CGameData* WorldAddress(CGameData* world) {
+    return world;
 }
 
 }  // namespace
@@ -181,7 +181,7 @@ std::uint32_t Relative(std::uint32_t value, CGameData* world) {
     if (value == 0) {  // a function that returns nothing (test::AnyFunction)
         return 0;
     }
-    const std::uint32_t offset = value - WorldAddress(world);
+    const std::uint32_t offset = value - reinterpret_cast<std::uintptr_t>(WorldAddress(world));
     return offset < kTestWorld ? offset : value;
 }
 

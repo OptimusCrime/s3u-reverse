@@ -50,7 +50,7 @@ std::uint32_t __fastcall Win32_CFile_Seek(s3re::game::framework::CWin32Handle* s
 std::uint32_t __fastcall Win32_CFile_GetSize(s3re::game::framework::CWin32Handle* self, void* edx, std::uint32_t* high);
 s3re::game::framework::CFileMapping* __fastcall Win32_CFileMapping_Construct(s3re::game::framework::CFileMapping* self, void* edx);
 void __fastcall Win32_CFileMapping_Destroy(s3re::game::framework::CFileMapping* self, void* edx);
-void* __fastcall Win32_CFileMapping_DeletingDestroy(s3re::game::framework::CFileMapping* self, void* edx, std::uint32_t flags);
+framework::CFileMapping* __fastcall Win32_CFileMapping_DeletingDestroy(s3re::game::framework::CFileMapping* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall Win32_CFileMapping_Close(framework::CFileMapping* self, void* edx);
 std::uint32_t __fastcall Win32_CFileMapping_Create(framework::CFileMapping* self, void* edx, void* file, void* security,
                                                    std::uint32_t protect, std::uint32_t sizeHigh,
@@ -440,7 +440,7 @@ bool CompareMappingSequence(test::Context& ctx, const Functions& ours) {
     const std::uint32_t dataB = b->views.data;
     fa.Install();
     g_fileLog = &fileLogA;
-    const std::uint32_t ra = deleting ? reinterpret_cast<std::uint32_t>(Original_Win32_CFileMapping_DeletingDestroy(
+    const std::uint32_t ra = deleting ? reinterpret_cast<std::uintptr_t>(Original_Win32_CFileMapping_DeletingDestroy(
                                             a, nullptr, 0))
                                       : 0;
     if (!deleting) {

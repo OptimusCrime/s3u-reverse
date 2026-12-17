@@ -57,9 +57,9 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 void* __fastcall DirectX_CGameMainWindow_Construct(void* self, void* /*edx*/);  // framework/win32_app_members.cpp
 void __fastcall DirectX_CGameMainWindow_Destructor(void* self, void* /*edx*/);  // framework/win32_windows.cpp
-std::uint32_t __fastcall Win32_CWindow_CreateEx(void* self, void* /*edx*/,
+std::uint32_t __fastcall Win32_CWindow_CreateEx(CSiedlerMainWindowFields* self, void* /*edx*/,
                                                 const void* createStruct);                // framework/win32_windows.cpp
-void* __fastcall Win32_CWindow_GetWindowClass(void* /*self*/, void* /*edx*/, void* out);  // framework/win32_windows.cpp
+void* __fastcall Win32_CWindow_GetWindowClass(CSiedlerMainWindowFields* /*self*/, void* /*edx*/, void* out);  // framework/win32_windows.cpp
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);  // framework/win32_throwers.cpp
 
@@ -93,9 +93,6 @@ constexpr std::uint32_t kAppInstance = 8;  // g_app +8: the HINSTANCE
 constexpr std::int32_t kNullBrush = 5;     // NULL_BRUSH
 constexpr std::uint32_t kStyleDoubleClicks = 8;  // CS_DBLCLKS
 constexpr std::uint32_t kExStyleTopmost = 8;     // WS_EX_TOPMOST
-
-using ThrowWin32ErrorFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line,
-                                            std::uint32_t error, const String* location);
 
 }  // namespace
 
@@ -190,8 +187,6 @@ WNDCLASSA* __fastcall CSiedlerMainWindow_GetWindowClass(Self* self, void*, WNDCL
     std::memcpy(result, &windowClass, sizeof(windowClass));
     return result;
 }
-
-using DestroyFn = std::uint32_t(__fastcall*)(Self* self, void* edx);
 
 using ConstructFn = decltype(&CSiedlerMainWindow_Construct);
 S3RE_HOOK(0x0045aca0, CSiedlerMainWindow_Construct, ConstructFn, Original_CSiedlerMainWindow_Construct,

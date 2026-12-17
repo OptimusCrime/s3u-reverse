@@ -87,8 +87,8 @@ constexpr std::uint32_t kMessageBoxOk = 1;
 #pragma pack(push, 1)
 struct MainMenuSerial {
     std::uint8_t unk000[0xc0];
-    std::uint32_t drawThread;    // 0xc0
-    std::uint32_t graphicsData;  // 0xc4
+    menus::CDrawThread* drawThread;    // 0xc0
+    gfx::CGraphicsData* graphicsData;  // 0xc4
 };
 #pragma pack(pop)
 static_assert(offsetof(MainMenuSerial, graphicsData) == 0xc4);
@@ -117,7 +117,7 @@ void AssignThroughCopies(String* target, const char* text) {
 
 // A text into an empty string (allocator byte as given), null text: empty.
 void FromTextId(String* target, const MainMenuSerial* menu, std::uint32_t id, std::uint8_t allocator) {
-    const char* text = (reinterpret_cast<gfx::CGraphicsData*>(menu->graphicsData))->TextAddress(id, kAnyRace);
+    const char* text = (menu->graphicsData)->TextAddress(id, kAnyRace);
     target->allocator = allocator;
     target->Tidy(0);
     if (text != nullptr) {
@@ -136,7 +136,7 @@ bool AskForSerial(const MainMenuSerial* menu, String* serial) {
         const std::uint8_t result = 0;
         String prompt;
         FromTextId(&prompt, menu, kTextPrompt, result);
-        const bool ok = (reinterpret_cast<menus::CDrawThread*>(menu->drawThread))
+        const bool ok = (menu->drawThread)
                             ->ShowMessageBox3(
                                 &prompt,
                                 serial,
@@ -157,7 +157,7 @@ bool AskForSerial(const MainMenuSerial* menu, String* serial) {
         }
         String message;
         FromTextId(&message, menu, kTextInvalid, 0);
-        (reinterpret_cast<menus::CDrawThread*>(menu->drawThread))
+        (menu->drawThread)
             ->ShowMessageBox(&message,
                              kMessageBoxOk);
         Free(&message);

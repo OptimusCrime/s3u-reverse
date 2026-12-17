@@ -487,7 +487,7 @@ std::vector<std::uint32_t> ListContents(const AiList& list) {
     return out;
 }
 
-int PositionOf(const AiList& list, const void* node) {
+int PositionOf(const AiList& list, const ai::AiAreaNode* node) {
     const auto* head = reinterpret_cast<const AiAreaNode*>(list.head);
     int k = 0;
     for (const AiAreaNode* n = head->next; n != head; n = n->next, ++k) {

@@ -277,11 +277,11 @@ constexpr std::size_t kPasswordAt = 0xa40;
 
 enum StubId : std::uint32_t { kIdLoginName = 0x60, kIdRemember, kIdAskSerial, kIdForget };
 
-std::uint32_t __fastcall LoginNameStub(void* self, void*) {
+std::uint32_t __fastcall LoginNameStub(GameConfig* self, void*) {
     scene::Log({kIdLoginName, self == &g_config.get() ? 1u : 0u});
     return scene::SceneAt(kLoginNameAt);
 }
-std::uint32_t __fastcall RememberStub(void* self, void*) {
+std::uint32_t __fastcall RememberStub(GameConfig* self, void*) {
     scene::Log({kIdRemember, self == &g_config.get() ? 1u : 0u});
     return scene::Current().rng.Next32();
 }
@@ -346,8 +346,8 @@ void ConstructCompare(test::Context& ctx, LogonConstructFn ours, int cases) {
         scene::PutRandomString(fill, kNameAt, 0x1100);
         scene::PutRandomString(fill, kPasswordAt, 0x1200);
         std::memcpy(initial, s, sizeof(initial));
-        const std::uint32_t drawThread = fill.Next32();
-        const std::uint32_t shared = fill.Next32();
+        menus::CDrawThread* const drawThread = reinterpret_cast<menus::CDrawThread*>(fill.Next32());
+        MenuSharedData* const shared = reinterpret_cast<MenuSharedData*>(fill.Next32());
         const std::uint32_t unkCC = fill.Next32();
         const std::uint32_t prefill = fill.Chance(1, 2) ? fill.Next32() & 0xffffff00u : fill.Next32();
         const std::uint32_t remember = fill.Next32();
@@ -357,7 +357,7 @@ void ConstructCompare(test::Context& ctx, LogonConstructFn ours, int cases) {
         auto run = [&](LogonConstructFn fn) {
             return scene::Run(initial, options, [&] {
                 return ds::Norm(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
-                    fn(reinterpret_cast<s3re::game::CLogonDialog*>(scene::SceneAt(kThis)), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(scene::SceneAt(kGraphicsAt)), reinterpret_cast<s3re::game::menus::CDrawThread*>(drawThread), reinterpret_cast<s3re::game::MenuSharedData*>(shared), unkCC,
+                    fn(reinterpret_cast<s3re::game::CLogonDialog*>(scene::SceneAt(kThis)), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(scene::SceneAt(kGraphicsAt)), drawThread, shared, unkCC,
                        prefill, reinterpret_cast<const String*>(scene::ScenePtr(kNameAt)),
                        reinterpret_cast<const String*>(scene::ScenePtr(kPasswordAt)), remember, mostDerived))));
             });
@@ -371,14 +371,14 @@ void ConstructCompare(test::Context& ctx, LogonConstructFn ours, int cases) {
 }
 
 // Wrong: the third button is also the default button.
-std::uintptr_t __fastcall WrongConstruct(CLogonDialog* self, void* edx, gfx::CGraphicsData* graphics,
+CLogonDialog* __fastcall WrongConstruct(CLogonDialog* self, void* edx, gfx::CGraphicsData* graphics,
                                          menus::CDrawThread* drawThread, MenuSharedData* sharedData, std::uint32_t unkCC,
                                          std::uint32_t prefill, const String* name, const String* password,
                                          std::uint32_t remember, std::uint32_t mostDerived) {
     CLogonDialog_Construct(self, edx, graphics, drawThread, sharedData, unkCC, prefill, name, password, remember,
                            mostDerived);
     CallThis(lgd::kSetDefaultButton, reinterpret_cast<std::uintptr_t>(self), reinterpret_cast<std::uintptr_t>(self) + lgd::kButton404);
-    return reinterpret_cast<std::uintptr_t>(self);
+    return self;
 }
 
 }  // namespace

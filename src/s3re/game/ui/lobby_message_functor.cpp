@@ -59,7 +59,7 @@ constexpr std::uint8_t kAllocator = 0;                  // uninitialized stack b
 struct LobbyMessageOwner {
     std::uint8_t unk000[0xc4];
     std::uintptr_t graphics;    // 0xc4: CGraphicsData
-    std::uintptr_t drawThread;  // 0xc8: the menu thread (Menus::CDrawThread)
+    menus::CDrawThread* drawThread;  // 0xc8: the menu thread (Menus::CDrawThread)
 };
 #pragma pack(pop)
 static_assert(offsetof(LobbyMessageOwner, graphics) == 0xc4);
@@ -94,7 +94,7 @@ void __fastcall Lobby_ShowMessage90159(std::uintptr_t self, void*, std::uint32_t
         Tidy(&second, true);
         msvc6::detail::TidyFreeReturningEax(&first);
     }
-    (reinterpret_cast<menus::CDrawThread*>(owner->drawThread))
+    (owner->drawThread)
         ->ShowMessageBox(&message,
                          kShowFlag);
     msvc6::detail::Erase(&message, 0, msvc6::detail::Npos());
@@ -188,7 +188,7 @@ std::uint32_t __fastcall WrongFunctor(std::uintptr_t self, void*, std::uint32_t)
     if (text != nullptr) {
         message.AssignChars(text, msvc6::detail::Length(text));
     }
-    (reinterpret_cast<menus::CDrawThread*>(owner->drawThread))
+    (owner->drawThread)
         ->ShowMessageBox(reinterpret_cast<const s3re::msvc6::String*>(reinterpret_cast<std::uint32_t>(&message)), 0);
     msvc6::detail::Erase(&message, 0, msvc6::detail::Npos());
     return msvc6::detail::TidyFreeReturningEax(&message);

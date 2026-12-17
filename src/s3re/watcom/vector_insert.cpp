@@ -375,16 +375,16 @@ bool CompareInsert(test::Context& ctx, InsertAtFn original, InsertAtFn candidate
 // (base_find_with_index: writes g_findIndex) record their calls.
 std::vector<std::uint32_t> g_calls;
 std::int32_t g_findIndex = 0;
-std::uintptr_t g_vectorAt = 0;
+VectorBase* g_vectorAt = 0;
 
 std::uint32_t __fastcall RecordLengthChanged(VectorBase* self, void*, std::uint32_t argument) {
-    g_calls.insert(g_calls.end(), {1, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self) - g_vectorAt),
+    g_calls.insert(g_calls.end(), {1, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self) - reinterpret_cast<std::uintptr_t>(g_vectorAt)),
                                    argument, self->length});
     return 0x5eed;
 }
 std::uint32_t __fastcall RecordFind(VectorBase* self, void*, const std::uint32_t* value, std::uint32_t mode,
                                     std::int32_t* index) {
-    g_calls.insert(g_calls.end(), {3, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self) - g_vectorAt),
+    g_calls.insert(g_calls.end(), {3, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self) - reinterpret_cast<std::uintptr_t>(g_vectorAt)),
                                    *value, mode, static_cast<std::uint32_t>(*index)});
     *index = g_findIndex;
     return 0x5eed;
@@ -412,11 +412,11 @@ bool CompareIndex(test::Context& ctx, VectorIndexFn original, VectorIndexFn cand
                                                            : static_cast<std::int32_t>(ctx.rng().Next32());
         VectorBase a = Instantiate(s), b = Instantiate(s);
         g_calls.clear();
-        g_vectorAt = reinterpret_cast<std::uintptr_t>(&a);
+        g_vectorAt = reinterpret_cast<VectorBase*>(&a);
         const std::uint32_t ra = original(&a, nullptr, index);
         const std::vector<std::uint32_t> callsA = g_calls;
         g_calls.clear();
-        g_vectorAt = reinterpret_cast<std::uintptr_t>(&b);
+        g_vectorAt = reinterpret_cast<VectorBase*>(&b);
         const std::uint32_t rb = candidate(&b, nullptr, index);
         std::vector<bool> defined(8);
         const bool reallocated = a.capacity != s.vector.capacity;
@@ -439,11 +439,11 @@ bool CompareSortedInsert(test::Context& ctx, SortedInsertFn original, SortedInse
         const std::uint32_t value = ctx.rng().Next32();
         VectorBase a = Instantiate(s), b = Instantiate(s);
         g_calls.clear();
-        g_vectorAt = reinterpret_cast<std::uintptr_t>(&a);
+        g_vectorAt = reinterpret_cast<VectorBase*>(&a);
         const std::uint32_t ra = original(&a, nullptr, &value);
         const std::vector<std::uint32_t> callsA = g_calls;
         g_calls.clear();
-        g_vectorAt = reinterpret_cast<std::uintptr_t>(&b);
+        g_vectorAt = reinterpret_cast<VectorBase*>(&b);
         const std::uint32_t rb = candidate(&b, nullptr, &value);
         std::vector<bool> defined(s.vector.capacity + 8);
         const bool reallocated = a.capacity != s.vector.capacity;

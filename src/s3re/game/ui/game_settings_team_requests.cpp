@@ -200,9 +200,9 @@ private:
     watcom::VectorBase* Setups() { return reinterpret_cast<watcom::VectorBase*>(&self_->player_setups); }
 
     // The setup / team at a checked index (the block read after the check).
-    std::uintptr_t Setup(std::uint32_t index) {
+    DirkPlayer* Setup(std::uint32_t index) {
         const std::uint32_t checked = Call1(S3RE_CALL(kSetupIndexCheck, PlayerVector_Index), Word(Setups()), index);
-        return Setups()->data + checked * sizeof(DirkPlayer);
+        return reinterpret_cast<game::DirkPlayer*>(Setups()->data + checked * sizeof(DirkPlayer));
     }
     std::uintptr_t Team(std::uint32_t index) {
         const std::uint32_t checked = Call1(S3RE_CALL(kTeamIndexCheck, TeamVector_Index), Word(Teams()), index);
@@ -247,27 +247,27 @@ void Resolver::WalkTeamIds() {
 // their party, with their stamps.
 void Resolver::CollectRequests() {
     for (std::uint32_t i = 0; i < self_->player_setups.length; ++i) {
-        if (reinterpret_cast<DirkPlayer*>(Setup(i))->RequestedParty() == kNoRequest) {
+        if (Setup(i)->RequestedParty() == kNoRequest) {
             continue;
         }
-        const std::uintptr_t first = Setup(i);
-        const std::uintptr_t second = Setup(i);
-        const std::uint32_t request = reinterpret_cast<DirkPlayer*>(second)->RequestedParty();
+        const std::uintptr_t first = reinterpret_cast<std::uintptr_t>(Setup(i));
+        DirkPlayer* const second = Setup(i);
+        const std::uint32_t request = second->RequestedParty();
         if (reinterpret_cast<DirkPlayer*>(first)->Party() == request) {
             continue;
         }
         players_.Append(&i);
-        std::uint32_t stamp = reinterpret_cast<const GameSettings*>(Setup(i))->StartGoods();
+        std::uint32_t stamp = reinterpret_cast<const game::GameSettings*>(Setup(i))->StartGoods();
         std::int32_t position = 0;
         if (stamps_.Length() != 0) {
             const auto* vtable = reinterpret_cast<const FindFn*>(static_cast<std::uintptr_t>(stamps_.v.vtable));
             vtable[kFindSlot](&stamps_.v, nullptr, &stamp, kFindInsertPosition, &position);
         }
         watcom::IntVectorOf(&stamps_.v)->InsertAt(position, &stamp);
-        const std::uintptr_t logged = Setup(i);
-        const std::uintptr_t loggedParty = Setup(i);
-        const std::uint32_t requested = reinterpret_cast<DirkPlayer*>(logged)->RequestedParty();
-        const std::uint32_t party = reinterpret_cast<DirkPlayer*>(loggedParty)->Party();
+        DirkPlayer* const logged = Setup(i);
+        DirkPlayer* const loggedParty = Setup(i);
+        const std::uint32_t requested = logged->RequestedParty();
+        const std::uint32_t party = loggedParty->Party();
         GameDebugLog(texts::kNetPlayerRequest, i, party, requested);
     }
 }
@@ -278,9 +278,9 @@ void Resolver::SortByStamp() {
     for (std::uint32_t i = 0; i < stamps_.Length(); ++i) {
         for (std::uint32_t k = 0; k < players_.Length(); ++k) {
             std::uint32_t player = players_.At(k);
-            const std::uintptr_t setup = Setup(player);
+            const GameSettings* const setup = reinterpret_cast<const game::GameSettings*>(Setup(player));
             const std::uint32_t& stamp = stamps_.At(i);
-            if (reinterpret_cast<const GameSettings*>(setup)->StartGoods() != stamp) {
+            if (setup->StartGoods() != stamp) {
                 continue;
             }
             if (players_.Length() != 0) {  // (always: k is below it)
@@ -311,11 +311,11 @@ bool Resolver::MovePlayer(std::uint32_t player, std::uint32_t party, std::uint32
                 },
                 [&] { Call0(S3RE_CALL(kSortedIntDestroy, watcom::VectorDestructor_4143b0), Word(&ids)); });
             ids.Destroy();
-            if (reinterpret_cast<DirkPlayer*>(Setup(id))->Type() != kOpenSlot) {
+            if (Setup(id)->Type() != kOpenSlot) {
                 continue;
             }
-            const std::uintptr_t from = Setup(player);
-            Call1(S3RE_CALL(kTakePlayer, DirkPlayer_TakePlayer), Setup(id), from);
+            const std::uintptr_t from = reinterpret_cast<std::uintptr_t>(Setup(player));
+            Call1(S3RE_CALL(kTakePlayer, DirkPlayer_TakePlayer), reinterpret_cast<std::uintptr_t>(Setup(id)), from);
             break;
         }
     } else {
@@ -324,7 +324,7 @@ bool Resolver::MovePlayer(std::uint32_t player, std::uint32_t party, std::uint32
         reinterpret_cast<DirkPlayer*>(waiting)->Construct();
         framework::UndoOnUnwind(  // state 6
             [&] {
-                Call1(S3RE_CALL(kTakePlayer, DirkPlayer_TakePlayer), Word(waiting), Setup(player));
+                Call1(S3RE_CALL(kTakePlayer, DirkPlayer_TakePlayer), Word(waiting), reinterpret_cast<std::uintptr_t>(Setup(player)));
                 reinterpret_cast<CTeam*>(Team(request))->AddWaitingPlayer(Word(waiting));
             },
             [&] { reinterpret_cast<DirkPlayer*>(waiting)->Destruct(); });
@@ -346,8 +346,8 @@ void Resolver::MovePlayers() {
         std::uint32_t i = 0;
         for (; i < players_.Length(); ++i) {
             const std::uint32_t player = players_.At(i);
-            const std::uint32_t party = reinterpret_cast<DirkPlayer*>(Setup(player))->Party();
-            const std::uint32_t request = reinterpret_cast<DirkPlayer*>(Setup(player))->RequestedParty();
+            const std::uint32_t party = Setup(player)->Party();
+            const std::uint32_t request = Setup(player)->RequestedParty();
             counts_.At(party) -= 1;
             counts_.At(request) += 1;
             bool fits = true;

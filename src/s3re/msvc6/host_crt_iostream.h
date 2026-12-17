@@ -164,7 +164,7 @@ inline Ios* IosOf(void* stream) {
 }
 
 // A destructor's `this` (part + ios offset) back to its part.
-inline void* PartOfElementPlace(void* self, std::size_t iosOffset) {
+inline char* PartOfElementPlace(void* self, std::size_t iosOffset) {
     return static_cast<char*>(self) - iosOffset;
 }
 

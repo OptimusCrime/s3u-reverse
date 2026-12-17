@@ -112,7 +112,7 @@ Msvc6Tm* __cdecl HostCrt_Localtime(const std::int32_t* timer) {
         return nullptr;
     }
     ThreadData* data = host_crt::CurrentThreadData();
-    auto* result = static_cast<Msvc6Tm*>(data->gmtimeBuffer);
+    auto* result = data->gmtimeBuffer;
     if (result == nullptr) {
         result = static_cast<Msvc6Tm*>(host_crt::Allocate(sizeof(Msvc6Tm)));
         data->gmtimeBuffer = result;

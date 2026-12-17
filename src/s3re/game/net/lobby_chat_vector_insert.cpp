@@ -162,13 +162,13 @@ constexpr std::size_t kValue = 0x2200;   // the value
 constexpr std::size_t kChars = 0x2400;   // character buffers (0x40 each, the count byte first)
 
 // bare_resize: fails one time in four, else keeps the block (room enough).
-std::uint32_t __fastcall ResizeStub(std::uint32_t self, void*, std::uint32_t size) {
+std::uint32_t __fastcall ResizeStub(watcom::VectorBase* self, void*, std::uint32_t size) {
     const std::uint32_t args[2] = {size, 0};
-    const std::uint32_t h = kit::Record(static_cast<std::uint32_t>(kBareResize), self, args, 1, false);
+    const std::uint32_t h = kit::Record(static_cast<std::uint32_t>(kBareResize), reinterpret_cast<std::uintptr_t>(self), args, 1, false);
     if (h % 4 == 0) {
         return 0;
     }
-    reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(self))->capacity = size;
+    self->capacity = size;
     return 1;
 }
 

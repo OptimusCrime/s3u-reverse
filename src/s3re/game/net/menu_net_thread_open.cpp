@@ -135,8 +135,8 @@ std::uint32_t Call1(std::uintptr_t fn, std::uint32_t self, std::uint32_t a) {
 std::uint32_t Call2(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std::uint32_t b) {
     return reinterpret_cast<Member2>(fn)(self, nullptr, a, b);
 }
-std::uint32_t Call3(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
-    return reinterpret_cast<Member3>(fn)(self, nullptr, a, b, c);
+framework::CLocalPlayer* Call3(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
+    return reinterpret_cast<framework::CLocalPlayer*>(reinterpret_cast<Member3>(fn)(self, nullptr, a, b, c));
 }
 bool Superseded(const menus::CNetThread* thread) {
     return (thread->shared
@@ -149,7 +149,7 @@ void MakeString(String* s, std::uint8_t allocator) {
     s->allocator = allocator;
     s->Tidy(0);
 }
-void Assign(String* target, const void* source) { Call3(kStringAssign, Word(target), Word(source), 0, g_stringNpos.get()); }
+void Assign(String* target, const msvc6::String* source) { Call3(kStringAssign, Word(target), Word(source), 0, g_stringNpos.get()); }
 void DestroyString(String* s) {
     s->Erase(0, g_stringNpos.get());
     s->Tidy(1);
@@ -242,8 +242,8 @@ std::int32_t OpenTheSession(menus::CNetThread* thread, const RunningSession* ses
     text.FromText(texts::kEmpty.c_str(), passwordTopByte);
     String copy;
     std::uint8_t frameByte = 0;  // the original's is a never-written frame byte
-    const std::uint32_t made = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(copy.FromSubstr(&text, 0, 0xffffffffu, &frameByte)));
-    Assign(&name, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(made)));
+    const msvc6::String* const made = copy.FromSubstr(&text, 0, 0xffffffffu, &frameByte);
+    Assign(&name, made);
     copy.Tidy(1);
     text.Tidy(1);
     const std::int32_t hr = OpenGame(thread, &name);
@@ -256,20 +256,19 @@ void AddLocalPlayerBody(menus::CNetThread* thread, std::uint32_t playerName, std
     std::uint32_t id = lobby;
     if ((lobby & 0xff) != 0) {
         alignas(4) std::uint8_t player[kLobbyPlayerBytes] = {};
-        const std::uint32_t client = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->shared->lobby_client));
-        id = Call0(kPlayerId, Call1(kGetOwnPlayer, client, Word(player)));
+        lobby::LobbyClient* const client = thread->shared->lobby_client;
+        id = Call0(kPlayerId, Call1(kGetOwnPlayer, reinterpret_cast<std::uintptr_t>(client), Word(player)));
         reinterpret_cast<lobby::Player*>(player)->Destroy();
         String text{};
         const std::uint32_t owner = Call1(kGetOwnPlayer, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->shared->lobby_client)), Word(player));
         Assign(lobbyName,
-               reinterpret_cast<const void*>(static_cast<std::uintptr_t>(Call1(kPlayerName, owner, Word(&text)))));
+               reinterpret_cast<const msvc6::String*>(Call1(kPlayerName, owner, Word(&text))));
         DestroyString(&text);
         reinterpret_cast<lobby::Player*>(player)->Destroy();
         GameDebugLog(texts::kNetClanCreate, id, TextOrEmpty(lobbyName));
     }
-    thread->local_player = reinterpret_cast<framework::CLocalPlayer*>(static_cast<std::uintptr_t>(
-        Call3(kCreateLocalPlayer, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->session)),
-              playerName, id, Word(lobbyName))));
+    thread->local_player = Call3(kCreateLocalPlayer, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->session)),
+              playerName, id, Word(lobbyName));
     std::uint32_t value = Word(framework::CLocalPlayer::WaitableOf(thread->local_player));
     framework::AppendLink(&thread->waits.waitables,
                           reinterpret_cast<watcom::SLink*>(static_cast<std::uintptr_t>(
@@ -306,7 +305,7 @@ void PublishJoined(menus::CNetThread* thread, std::int32_t hr, std::uint8_t allo
     }
     reinterpret_cast<watcom::PtrVector*>(players)->Resize(0);
     players->length = 0;
-    thread->shared->unk074 = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->local_player));
+    thread->shared->unk074 = thread->local_player;
     thread->shared->last_error = hr;
     thread->shared->status_text = kStatusJoined;
     if (thread->shared->online != 0) {
@@ -316,8 +315,8 @@ void PublishJoined(menus::CNetThread* thread, std::int32_t hr, std::uint8_t allo
         MakeFromText(&chars, allocator, texts::kEmpty.c_str());
         String copy;
         std::uint8_t allocatorByte = allocator;
-        const std::uint32_t made = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(copy.FromSubstr(&chars, 0, 0xffffffffu, &allocatorByte)));
-        Assign(&text, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(made)));
+        const msvc6::String* const made = copy.FromSubstr(&chars, 0, 0xffffffffu, &allocatorByte);
+        Assign(&text, made);
         copy.Tidy(1);
         chars.Tidy(1);
         thread->shared->lobby_manager
@@ -474,11 +473,11 @@ std::uint32_t StringHash(std::uint32_t address) {
     std::abort();
 }
 
-std::uint32_t __cdecl DebugLogStub(std::uint32_t format, std::uint32_t a, std::uint32_t b) {
+std::uint32_t __cdecl DebugLogStub(std::uint32_t format, std::uint32_t a, char* b) {
     std::uint32_t args[3] = {format, 0, 0};
     if (format == Word(texts::kNetClanCreate.c_str()) || format == Word(texts::kNetLeaveOpenSession.c_str())) {
         args[1] = a;
-        args[2] = TextHash(reinterpret_cast<const char*>(static_cast<std::uintptr_t>(b)));
+        args[2] = TextHash(b);
     }
     return kit::Record(static_cast<std::uint32_t>(kDebugLog), 0, args, 3, false);
 }

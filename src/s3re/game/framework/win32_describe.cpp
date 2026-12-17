@@ -70,7 +70,7 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-void* __fastcall Win32_CRunTimeError_Construct(s3re::game::framework::CException* self, void* /*edx*/, const msvc6::String* msg,
+framework::CException* __fastcall Win32_CRunTimeError_Construct(s3re::game::framework::CException* self, void* /*edx*/, const msvc6::String* msg,
                                                std::uint32_t mostDerived);  // framework/win32_exceptions.cpp
 void __fastcall Win32_CObject_Destroy(s3re::game::framework::CObject* self, void* /*edx*/);           // framework/win32_classes.cpp
 
@@ -100,7 +100,7 @@ using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 CException* AsException(void* self) { return static_cast<CException*>(self); }
 CFileNotFound* AsFileNotFound(void* self) { return static_cast<CFileNotFound*>(self); }
 
-std::uint8_t LowByte(const void* pointer) {
+std::uint8_t LowByte(msvc6::String* pointer) {
     return static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(pointer));
 }
 

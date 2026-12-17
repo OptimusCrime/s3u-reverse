@@ -80,7 +80,7 @@ namespace s3re::msvc6 {
 
 namespace s3re::game {
 s3re::game::lobby::SocketAddress* __fastcall LobbyRecord_Assign_5ed590(s3re::game::lobby::SocketAddress* self, void* edx, const s3re::game::lobby::SocketAddress* x);  // game/framework/string_members.cpp
-void* __fastcall Win32_CRunTimeError_Construct(s3re::game::framework::CException* self, void* edx, const msvc6::String* msg,
+framework::CException* __fastcall Win32_CRunTimeError_Construct(s3re::game::framework::CException* self, void* edx, const msvc6::String* msg,
                                                std::uint32_t mostDerived);  // game/framework/win32_exceptions.cpp
 }  // namespace s3re::game
 
@@ -273,9 +273,9 @@ void CopyPlayerRest(Player* player, const Player* other) {
 
 // CLobbyClientError's constructor after the base: the description built
 // and dropped.
-void DescribeAndDrop(void* self) {
+void DescribeAndDrop(lobby::CLobbyClientError* self) {
     String local;  // its fields are written by Describe
-    S3RE_CALL(kDescribe, LobbyClient_CLobbyClientError_Describe)(static_cast<s3re::game::lobby::CLobbyClientError*>(self), nullptr, Word(&local));
+    S3RE_CALL(kDescribe, LobbyClient_CLobbyClientError_Describe)(self, nullptr, Word(&local));
     __try {
         EraseAll(&local);
     } __finally {
@@ -286,7 +286,7 @@ void DescribeAndDrop(void* self) {
     ReleaseInline(&local);
 }
 
-void DescribeAndDropGuarded(void* self) {
+void DescribeAndDropGuarded(lobby::CLobbyClientError* self) {
     __try {
         DescribeAndDrop(self);
     } __finally {

@@ -163,10 +163,10 @@ int DirectDrawExceptionFilter(const EXCEPTION_RECORD* record, void** caught) {
 }
 
 // 0x405b7a..0x405b9a: try { DDRestoreDisplayMode } catch (CDirectDrawException* e) { delete e; }
-void RestoreDisplayMode(std::uint32_t directDraw) {
+void RestoreDisplayMode(framework::CDirectDraw* directDraw) {
     void* caught = nullptr;
     __try {
-        reinterpret_cast<framework::CDirectDraw*>(directDraw)->DDRestoreDisplayMode();
+        directDraw->DDRestoreDisplayMode();
     } __except (DirectDrawExceptionFilter(GetExceptionInformation()->ExceptionRecord, &caught)) {
         msvc6::DeleteCaughtException(caught);
     }
@@ -218,10 +218,10 @@ void __fastcall CConsoleThread_LeaveState(ConsoleThreadFields* self, void*) {
         return;
     }
     if (self->mouse != 0) {
-        reinterpret_cast<framework::CDirectInputDevice*>(self->mouse)->DIUnacquire();
+        reinterpret_cast<game::framework::CDirectInputDevice*>(self->mouse)->DIUnacquire();
     }
     if (self->mouse != 0) {
-        DeleteObject(self->mouse);
+        DeleteObject(reinterpret_cast<std::uintptr_t>(self->mouse));
     }
     if (self->direct_draw != 0) {
         reinterpret_cast<ConsoleThreadFields*>(thread)->ReleaseDirectDraw();
@@ -235,7 +235,7 @@ void __fastcall CConsoleThread_LeaveState(ConsoleThreadFields* self, void*) {
     }
     self->lobby = nullptr;
     if (self->main_window != 0) {
-        DeleteObject(self->main_window);
+        DeleteObject(reinterpret_cast<std::uintptr_t>(self->main_window));
     }
     self->main_window = 0;
     if (self->console_queue != 0) {
@@ -253,9 +253,9 @@ void __fastcall CConsoleThread_LeaveState(ConsoleThreadFields* self, void*) {
 void __fastcall CConsoleThread_ReleaseDirectDraw(ConsoleThreadFields* self, void*) {
     std::uint32_t window = 0;
     if (self->main_window != 0) {
-        window = reinterpret_cast<framework::CWindowBase*>(self->main_window)->GetHandle();
+        window = reinterpret_cast<game::framework::CWindowBase*>(self->main_window)->GetHandle();
     }
-    RestoreDisplayMode(self->direct_draw);
+    RestoreDisplayMode(reinterpret_cast<game::framework::CDirectDraw*>(self->direct_draw));
     const std::int32_t hr =
         DirectDrawInterface(self->direct_draw)->SetCooperativeLevel(reinterpret_cast<void*>(window), kDdsclNormal);
     if (hr < 0) {

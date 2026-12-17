@@ -125,8 +125,8 @@ std::uint32_t __fastcall GameSettings_ApplySlotInfo(GameSettings* self, void*, S
     watcom::VectorBase* setups = Setups(self);
     const auto checked = static_cast<std::uint32_t>(
         CallThis(S3RE_CALL(kPlayerIndexCheck, PlayerVector_Index), reinterpret_cast<std::uintptr_t>(setups), slot));
-    const std::uintptr_t setup = setups->data + checked * kSetupBytes;
-    if (static_cast<std::int32_t>(reinterpret_cast<DirkPlayer*>(setup)->Party()) == kNoParty) {
+    DirkPlayer* const setup = reinterpret_cast<DirkPlayer*>(setups->data + checked * kSetupBytes);
+    if (static_cast<std::int32_t>(setup->Party()) == kNoParty) {
         JoinTeam(self, info.party, slot);
     }
     const std::uintptr_t forSet = InlinedVectorAtResize<kSetupBytes, kSetupResize, false>(setups, index);
@@ -135,8 +135,8 @@ std::uint32_t __fastcall GameSettings_ApplySlotInfo(GameSettings* self, void*, S
              info.b, info.c, static_cast<std::uint32_t>(info.colour));
     auto* forAttach = reinterpret_cast<DirkPlayer*>(InlinedVectorAtResize<kSetupBytes, kSetupResize, false>(setups, index));
     forAttach->AttachNetPlayer(static_cast<std::uint32_t>(info.id), info.netId, netPlayer, isLocal);
-    const std::uintptr_t forLog = InlinedVectorAtResize<kSetupBytes, kSetupResizeClamp, true>(setups, index);
-    const std::uint32_t eax = reinterpret_cast<const DirkPlayer*>(forLog)->LogSlot();
+    const DirkPlayer* const forLog = reinterpret_cast<const DirkPlayer*>(InlinedVectorAtResize<kSetupBytes, kSetupResizeClamp, true>(setups, index));
+    const std::uint32_t eax = forLog->LogSlot();
     const auto local = static_cast<std::uint8_t>(isLocal);
     if (local != 0) {
         self->local_player_id = info.id;
@@ -271,14 +271,14 @@ int Compare(test::Context& ctx, ApplySlotInfoFn ours, int cases) {
         ctx, "ApplySlotInfo", cases, Setup,
         [](std::uintptr_t base, test::Rng& r) {
             const SlotInfo info = RandomInfo(r);
-            const std::uint32_t net = Arg(r);
+            framework::CPlayer* const net = reinterpret_cast<framework::CPlayer*>(Arg(r));
             return Original_GameSettings_ApplySlotInfo(reinterpret_cast<GameSettings*>(base + kThis), nullptr, info,
-                                                       reinterpret_cast<s3re::game::framework::CPlayer*>(net), LocalArg(r));
+                                                       net, LocalArg(r));
         },
         [&](std::uintptr_t base, test::Rng& r) {
             const SlotInfo info = RandomInfo(r);
-            const std::uint32_t net = Arg(r);
-            return ours(reinterpret_cast<GameSettings*>(base + kThis), nullptr, info, reinterpret_cast<s3re::game::framework::CPlayer*>(net), LocalArg(r));
+            framework::CPlayer* const net = reinterpret_cast<framework::CPlayer*>(Arg(r));
+            return ours(reinterpret_cast<GameSettings*>(base + kThis), nullptr, info, net, LocalArg(r));
         },
         0xffffffffu, &Effect);
     return ctx.failures() - before;

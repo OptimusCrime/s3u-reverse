@@ -23,7 +23,7 @@ struct CObject {
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::framework::CObject* Construct();
     void* CopyConstruct(const void* other);
-    void* DeletingDestroy(std::uint32_t flags);
+    s3re::game::framework::CObject* DeletingDestroy(std::uint32_t flags);
     void Destroy();
     // </generated methods>
 };

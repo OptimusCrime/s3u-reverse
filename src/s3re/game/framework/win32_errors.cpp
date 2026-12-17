@@ -80,7 +80,7 @@ namespace s3re::game {
 // win32_exceptions.cpp
 void* __fastcall Win32_CException_Construct(s3re::game::framework::CException* self, void* edx, const msvc6::String* msg,
                                             std::uint32_t mostDerived);
-void* __fastcall Win32_CRunTimeError_Construct(s3re::game::framework::CException* self, void* edx, const msvc6::String* msg,
+framework::CException* __fastcall Win32_CRunTimeError_Construct(s3re::game::framework::CException* self, void* edx, const msvc6::String* msg,
                                                std::uint32_t mostDerived);
 
 namespace {
@@ -145,13 +145,13 @@ using CtorFn = void*(__fastcall*)(void* self, void* edx, const String* msg, std:
 using DescribeFn = String*(__fastcall*)(s3re::game::framework::CAssertmentFailed* self, void* edx, String* result);
 using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::int32_t line);
 
-void* __fastcall Win32_CProgrammingError_Construct(s3re::game::framework::CException* self, void* edx, const String* msg,
+framework::CException* __fastcall Win32_CProgrammingError_Construct(s3re::game::framework::CException* self, void* edx, const String* msg,
                                                    std::uint32_t mostDerived);
 String* __fastcall Win32_CAssertmentFailed_Describe(s3re::game::framework::CAssertmentFailed* self, void* edx, String* result);
-void* __fastcall Win32_CAssertmentFailed_Construct(s3re::game::framework::CAssertmentFailed* self, void* edx, const char* expression,
+framework::CAssertmentFailed* __fastcall Win32_CAssertmentFailed_Construct(s3re::game::framework::CAssertmentFailed* self, void* edx, const char* expression,
                                                    const char* file, std::uint32_t line, std::uint32_t mostDerived);
 void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
-void* __fastcall Win32_COutOfMemory_Construct(s3re::game::framework::CException* self, void* edx, const String* msg, std::uint32_t mostDerived);
+framework::CException* __fastcall Win32_COutOfMemory_Construct(s3re::game::framework::CException* self, void* edx, const String* msg, std::uint32_t mostDerived);
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 void Win32_BuildPlaceMessage(String* message, const char* text, const char* file, std::int32_t line);
 
@@ -160,7 +160,7 @@ S3RE_HOOK(0x00614eb0, Win32_CProgrammingError_Construct, decltype(&Win32_CProgra
 
 // Purpose: Constructor of the framework's "programming error" exception
 // (the base of failed assertions).
-void* __fastcall Win32_CProgrammingError_Construct(s3re::game::framework::CException* self, void* /*edx*/, const String* msg,
+framework::CException* __fastcall Win32_CProgrammingError_Construct(s3re::game::framework::CException* self, void* /*edx*/, const String* msg,
                                                    std::uint32_t mostDerived) {
     if (mostDerived != 0) {
         self->vbase = vbtables::kCProgrammingError;
@@ -212,7 +212,7 @@ S3RE_HOOK(0x00612a20, Win32_CAssertmentFailed_Construct, AssertCtorFn, Original_
 
 // Purpose: Constructor of the exception thrown by a failed assertion in the
 // framework: keeps the expression, source file and line for the report.
-void* __fastcall Win32_CAssertmentFailed_Construct(s3re::game::framework::CAssertmentFailed* self, void* /*edx*/, const char* expression,
+framework::CAssertmentFailed* __fastcall Win32_CAssertmentFailed_Construct(s3re::game::framework::CAssertmentFailed* self, void* /*edx*/, const char* expression,
                                                    const char* file, std::uint32_t line, std::uint32_t mostDerived) {
     if (mostDerived != 0) {
         AsException(self)->vbase = vbtables::kCAssertmentFailed;
@@ -269,7 +269,7 @@ S3RE_HOOK(0x006124a0, Win32_COutOfMemory_Construct, decltype(&Win32_COutOfMemory
 
 // Purpose: Constructor of the framework's out-of-memory exception (its
 // message names where the allocation failed).
-void* __fastcall Win32_COutOfMemory_Construct(s3re::game::framework::CException* self, void* /*edx*/, const String* msg,
+framework::CException* __fastcall Win32_COutOfMemory_Construct(s3re::game::framework::CException* self, void* /*edx*/, const String* msg,
                                               std::uint32_t mostDerived) {
     if (mostDerived != 0) {
         self->vbase = vbtables::kCOutOfMemory;

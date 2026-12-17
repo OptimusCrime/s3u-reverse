@@ -104,7 +104,7 @@ namespace s3re::thirdparty {
 // Our replacements called here (S3RE_CALL, game/call.h).
 void* __fastcall CFileSource_Construct(s3re::thirdparty::CFileSource* self, void*);                                          // paintlib2.cpp
 std::int32_t __fastcall CPicDecoder_CalcDestBPP(s3re::thirdparty::CPicDecoder* self, void*, std::int32_t srcBpp);            // paintlib.cpp
-void* __fastcall CTextException_Construct(s3re::thirdparty::CTextException* self, void*, std::int32_t code, const char* text);  // paintlib2.cpp
+CTextException* __fastcall CTextException_Construct(s3re::thirdparty::CTextException* self, void*, std::int32_t code, const char* text);  // paintlib2.cpp
 PngStruct* __cdecl png_create_read_struct(const char* version, void* errorPtr, void* errorFn,
                                           void* warnFn);  // png_create_read.cpp
 
@@ -390,7 +390,7 @@ DataSource* NewFileSource() {
 
 // The try block of MakeBmpFromFile (0x5a4a81..0x5a4b5d); `source` is the
 // function's local, which the catch block reads.
-void DecodeFile(CPicDecoder* self, const char* fileName, void* bitmap, std::int32_t bppWanted, DataSource** source) {
+void DecodeFile(CPicDecoder* self, const char* fileName, CBmp* bitmap, std::int32_t bppWanted, DataSource** source) {
     DataSource* const created = NewFileSource();
     *source = created;
     const std::int32_t error =
@@ -411,7 +411,7 @@ void DeleteSource(DataSource* source) {
 }  // namespace
 
 void __fastcall CPNGDecoder_DoDecode(CPicDecoder* self, void* edx);
-void __fastcall CPicDecoder_MakeBmpFromFile(CPicDecoder* self, void* edx, const char* fileName, void* bitmap,
+void __fastcall CPicDecoder_MakeBmpFromFile(CPicDecoder* self, void* edx, const char* fileName, CBmp* bitmap,
                                             std::int32_t bppWanted);
 
 using DoDecodeFn = decltype(&CPNGDecoder_DoDecode);
@@ -440,7 +440,7 @@ void __fastcall CPNGDecoder_DoDecode(CPicDecoder* self, void* /*edx*/) {
 
 // Purpose: Loads a picture file (the lobby's banner, Banner\Banner.png)
 // into a bitmap: opens it as a PaintLib file source and decodes it.
-void __fastcall CPicDecoder_MakeBmpFromFile(CPicDecoder* self, void* /*edx*/, const char* fileName, void* bitmap,
+void __fastcall CPicDecoder_MakeBmpFromFile(CPicDecoder* self, void* /*edx*/, const char* fileName, CBmp* bitmap,
                                             std::int32_t bppWanted) {
     char message[kMessageBytes];
     msvc6::Sprintf(message, game::texts::kPaintlibDecodingFile, fileName);
@@ -885,7 +885,7 @@ void __cdecl StubDelete(void* block) {
     calls::At<calls::FreeFn>(calls::kFree)(block);
 }
 
-void* __fastcall StubSourceDelete(DataSource* self, void*, std::uint32_t flags) {
+DataSource* __fastcall StubSourceDelete(DataSource* self, void*, std::uint32_t flags) {
     Record(kSourceDelete, BlockRelation(self), flags);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
@@ -930,7 +930,7 @@ struct FileRun {
 
 void RunFileRecorded(MakeBmpFromFileFn fn, CPicDecoder* decoder, const FileCase& c, Outcome* out) {
     __try {
-        fn(decoder, nullptr, c.fileName, c.bitmap, c.bppWanted);
+        fn(decoder, nullptr, c.fileName, static_cast<CBmp*>(c.bitmap), c.bppWanted);
     } __except (CaptureOutcome(GetExceptionInformation(), out)) {
     }
 }
@@ -1036,7 +1036,7 @@ void CompareFile(test::Context& ctx, MakeBmpFromFileFn ours, int cases) {
 }
 
 // Wrong: passes the wanted depth plus one to MakeBmp.
-void __fastcall WrongMakeBmpFromFile(CPicDecoder* self, void* edx, const char* fileName, void* bitmap,
+void __fastcall WrongMakeBmpFromFile(CPicDecoder* self, void* edx, const char* fileName, CBmp* bitmap,
                                      std::int32_t bppWanted) {
     CPicDecoder_MakeBmpFromFile(self, edx, fileName, bitmap, bppWanted + 1);
 }

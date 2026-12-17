@@ -90,8 +90,8 @@ constexpr std::uint32_t kWhole = 0xFFFFFFFFu;  // substr length (a literal, not 
 #pragma pack(push, 1)
 struct MainMenuOption {
     std::uint8_t unk000[0xc0];
-    std::uint32_t drawThread;    // 0xc0: ShowMessageBox's this
-    std::uint32_t graphicsData;  // 0xc4: TextAddress's this
+    menus::CDrawThread* drawThread;    // 0xc0: ShowMessageBox's this
+    gfx::CGraphicsData* graphicsData;  // 0xc4: TextAddress's this
     std::uint8_t unk0c8[0x318 - 0xc8];
     std::uint8_t optionButton[4];  // 0x318: the check button (a CTextButton)
 };
@@ -136,7 +136,7 @@ void Free(String* s) {
 }
 
 const char* Text(const MainMenuOption* menu, std::uint32_t id) {
-    return (reinterpret_cast<gfx::CGraphicsData*>(menu->graphicsData))->TextAddress(id, kAnyRace);
+    return (menu->graphicsData)->TextAddress(id, kAnyRace);
 }
 
 }  // namespace
@@ -147,15 +147,15 @@ const char* Text(const MainMenuOption* menu, std::uint32_t id) {
 void __fastcall CMainMenu_OnOptionButton(CMainMenu* self, void* /*edx*/, std::uintptr_t /*sender*/) {
     auto* menu = reinterpret_cast<MainMenuOption*>(self);
     void* button = menu->optionButton;
-    void* config = &g_config.get();
-    reinterpret_cast<game::GameConfig*>(config)->SetByte189(
+    GameConfig* config = &g_config.get();
+    config->SetByte189(
         reinterpret_cast<CButton*>(button)->IsChecked());
-    const bool set = reinterpret_cast<const GameConfig*>(config)->GetByte189() != 0;
+    const bool set = config->GetByte189() != 0;
     String message;
     SetFromText(&message, Text(menu, set ? kTextMessageSet : kTextMessageClear),
                 set ? Build::Assign : Build::Construct);
     __try {
-        (reinterpret_cast<menus::CDrawThread*>(menu->drawThread))
+        (menu->drawThread)
             ->ShowMessageBox(&message,
                              kMessageBoxOk);
     } __finally {
@@ -265,14 +265,14 @@ void Compare(test::Context& ctx, OnOptionButtonFn ours, int cases) {
 std::uint32_t __fastcall WrongOnOptionButton(CMainMenu* self, void*, std::uintptr_t) {
     auto* menu = reinterpret_cast<MainMenuOption*>(self);
     void* button = menu->optionButton;
-    void* config = &g_config.get();
-    reinterpret_cast<game::GameConfig*>(config)->SetByte189(
+    GameConfig* config = &g_config.get();
+    config->SetByte189(
         reinterpret_cast<CButton*>(button)->IsChecked());
-    const bool set = reinterpret_cast<const GameConfig*>(config)->GetByte189() != 0;
+    const bool set = config->GetByte189() != 0;
     String message;
     SetFromText(&message, Text(menu, set ? kTextMessageSet : kTextMessageClear),
                 set ? Build::Assign : Build::Construct);
-    (reinterpret_cast<menus::CDrawThread*>(menu->drawThread))
+    (menu->drawThread)
         ->ShowMessageBox(reinterpret_cast<const s3re::msvc6::String*>(reinterpret_cast<std::uint32_t>(&message)),
                          kMessageBoxOk);
     Free(&message);

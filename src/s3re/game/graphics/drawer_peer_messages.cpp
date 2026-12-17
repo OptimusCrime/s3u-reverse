@@ -104,8 +104,8 @@ GameSettings* Settings() {
     return &g_gameSettings;
 }
 
-const char* Text(void* graphics, std::uint32_t id) {
-    return reinterpret_cast<gfx::CGraphicsData*>(graphics)->TextAddress(id, kAnyVariant);
+const char* Text(gfx::CGraphicsData* graphics, std::uint32_t id) {
+    return graphics->TextAddress(id, kAnyVariant);
 }
 
 // A screen: a copy of the message (string(message, 0, -1) with `make`),
@@ -166,7 +166,7 @@ void AppendPlayerName(String* message, std::uint32_t index) {
 
 }  // namespace
 
-void __fastcall CDrawer_ShowPeerConnectionMessages(CDrawer* self, void* edx, void* surface, void* graphics);
+void __fastcall CDrawer_ShowPeerConnectionMessages(CDrawer* self, void* edx, void* surface, gfx::CGraphicsData* graphics);
 using ShowPeerConnectionMessagesFn = decltype(&CDrawer_ShowPeerConnectionMessages);
 
 S3RE_HOOK(0x0042de80, CDrawer_ShowPeerConnectionMessages, ShowPeerConnectionMessagesFn,
@@ -175,7 +175,7 @@ S3RE_HOOK(0x0042de80, CDrawer_ShowPeerConnectionMessages, ShowPeerConnectionMess
 // Purpose: While a network game starts, shows the connection progress on
 // the screen: "initiating player-to-player communication", then the name
 // of each player as it is listed, and in the lobby a closing message.
-void __fastcall CDrawer_ShowPeerConnectionMessages(CDrawer* self, void* /*edx*/, void* surface, void* graphics) {
+void __fastcall CDrawer_ShowPeerConnectionMessages(CDrawer* self, void* /*edx*/, void* surface, gfx::CGraphicsData* graphics) {
     const std::uint8_t allocator = 0;
     String message;
     msvc6::String_Default(&message, nullptr, &allocator);
@@ -333,7 +333,7 @@ PeerRun RunPeer(ShowPeerConnectionMessagesFn fn, std::uint8_t lobby) {
             }
             return 0u;
         });
-        fn(&drawer, nullptr, reinterpret_cast<void*>(0x5fac0000), reinterpret_cast<void*>(0x0bad0000));  // fake graphics object
+        fn(&drawer, nullptr, reinterpret_cast<void*>(0x5fac0000), reinterpret_cast<gfx::CGraphicsData*>(0x0bad0000));  // fake graphics object
         run.calls = stubs.Take();
     }
     test::UnpatchBytes(g_importSleep.address());
@@ -387,7 +387,7 @@ bool ComparePeer(test::Context& ctx, ShowPeerConnectionMessagesFn ours, int case
 }
 
 // Wrong: an empty player name becomes one character.
-void __fastcall WrongShowPeerConnectionMessages(CDrawer* self, void* edx, void* surface, void* graphics) {
+void __fastcall WrongShowPeerConnectionMessages(CDrawer* self, void* edx, void* surface, gfx::CGraphicsData* graphics) {
     for (auto& length : g_script.nameLength) {
         length = length == 0 ? 1 : length;
     }

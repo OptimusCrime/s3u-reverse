@@ -69,15 +69,7 @@ struct SafetyAgentDwords {  // ai::SafetyAgent names the fields (ai_safety_agent
     std::uint16_t unk06;
     std::uint32_t unk08[5];
 };
-struct CentrumCheckAgent {
-    AiTaggedRecord base;
-    std::uint16_t unk06;
-    std::uint16_t unk08;     // 140 after the construction
-    std::uint16_t unk0a;
-    std::uint32_t unk0c[7];
-};
 static_assert(sizeof(SafetyAgentDwords) == 0x1c);
-static_assert(sizeof(CentrumCheckAgent) == 0x28);
 
 void SetKind(void* self, AgentKind kind) { AI_SetWord4(reinterpret_cast<s3re::game::ai::AiTaggedRecord*>(self), nullptr, static_cast<std::uint16_t>(kind)); }
 
@@ -107,7 +99,7 @@ std::uint32_t __fastcall T_ATTACK_AGENT_Construct(void* self, void* edx);
 std::uint32_t __fastcall T_ECONOMY_AGENT_Construct(s3re::game::ai::EconomyAgent* self, void* edx);
 std::uint32_t __fastcall T_SAFETY_AGENT_Construct(s3re::game::ai::SafetyAgent* self, void* edx);
 std::uint32_t __fastcall CCentrumCheckAgent_Construct(void* self, void* edx);
-std::uint32_t __fastcall std_multimap_end_580220(void* self, void* edx, std::uint32_t* out);
+std::uint32_t __fastcall std_multimap_end_580220(const TreeHeader* self, void* edx, std::uint32_t* out);
 std::uint32_t __fastcall std_multimap_empty_580230(void* self, void* edx);
 std::uint32_t __fastcall AI_Pair5_Construct(void* self, void* edx, const std::uint32_t* a, const std::uint8_t* b);
 std::uint32_t __cdecl AI_CountPlayersTakingPart();
@@ -192,12 +184,17 @@ S3RE_HOOK(0x00560dd0, CCentrumCheckAgent_Construct, decltype(&CCentrumCheckAgent
 // centre (kind 10; "Centrum", probably its castle).
 std::uint32_t __fastcall CCentrumCheckAgent_Construct(void* self, void* /*edx*/) {
     SetKind(self, AgentKind::CentrumCheck);
-    auto* agent = static_cast<CentrumCheckAgent*>(self);
-    agent->unk0a = 0;  // the original clears the eight dwords from +8 (rep stos), then sets +8
-    for (std::uint32_t& value : agent->unk0c) {
+    auto* agent = static_cast<ai::CentrumCheckAgent*>(self);
+    // the original clears the eight dwords from +8 (rep stos), then sets +8
+    agent->unk0a = 0;
+    agent->waterworks_steps = 0;
+    agent->unk0e = 0;
+    agent->unk10 = 0;
+    agent->forester_steps = 0;
+    for (std::uint16_t& value : agent->unk14) {
         value = 0;
     }
-    agent->unk08 = kCentrumCheckInitial;
+    agent->run_count = kCentrumCheckInitial;
     return 0;
 }
 
@@ -209,8 +206,8 @@ S3RE_HOOK(0x00580220, std_multimap_end_580220, ThisArgFn, Original_std_multimap_
 
 // Purpose: end() of the computer player's build-order tree (an iterator at
 // its head node, returned through a pointer; inlined container code).
-std::uint32_t __fastcall std_multimap_end_580220(void* self, void* /*edx*/, std::uint32_t* out) {
-    *out = static_cast<const TreeHeader*>(self)->head;
+std::uint32_t __fastcall std_multimap_end_580220(const TreeHeader* self, void* /*edx*/, std::uint32_t* out) {
+    *out = self->head;
     return reinterpret_cast<std::uint32_t>(out);
 }
 
@@ -311,9 +308,9 @@ void CompareAgents(test::Context& ctx, const AgentFunctions& candidate, int case
             original.constructors[op](a.data(), nullptr);
             candidate.constructors[op](b.data(), nullptr);
         } else if (op == 7) {
-            ra = original.begin(a.data(), nullptr, reinterpret_cast<std::uint32_t*>(a.data() + 0x21)) -
+            ra = original.begin(reinterpret_cast<const TreeHeader*>(a.data()), nullptr, reinterpret_cast<std::uint32_t*>(a.data() + 0x21)) -
                  reinterpret_cast<std::uint32_t>(a.data());
-            rb = candidate.begin(b.data(), nullptr, reinterpret_cast<std::uint32_t*>(b.data() + 0x21)) -
+            rb = candidate.begin(reinterpret_cast<const TreeHeader*>(b.data()), nullptr, reinterpret_cast<std::uint32_t*>(b.data() + 0x21)) -
                  reinterpret_cast<std::uint32_t>(b.data());
         } else if (op == 8) {
             ra = original.empty(a.data(), nullptr);
@@ -346,8 +343,8 @@ void CompareAgents(test::Context& ctx, const AgentFunctions& candidate, int case
 std::uint32_t __fastcall WrongCentrumCheck(void* self, void* /*edx*/) {
     // Wrong: the initial value goes into the second word.
     CCentrumCheckAgent_Construct(self, nullptr);
-    auto* agent = static_cast<CentrumCheckAgent*>(self);
-    agent->unk08 = 0;
+    auto* agent = static_cast<ai::CentrumCheckAgent*>(self);
+    agent->run_count = 0;
     agent->unk0a = kCentrumCheckInitial;
     return 0;
 }

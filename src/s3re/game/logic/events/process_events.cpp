@@ -144,7 +144,7 @@ void RefreshUi(Run& run) {
 }
 
 bool IsMultiplayer() {
-    return static_cast<std::uint8_t>(reinterpret_cast<GameSettings*>(&g_gameSettings)->IsMultiplayer()) != 0;
+    return static_cast<std::uint8_t>(g_gameSettings->IsMultiplayer()) != 0;
 }
 
 void Run_(CLogicThread* thread, FrameLocals& frame) {

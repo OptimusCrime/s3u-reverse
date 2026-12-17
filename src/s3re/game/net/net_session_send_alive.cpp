@@ -83,15 +83,9 @@ struct AliveMessage {
 #pragma pack(pop)
 static_assert(sizeof(AliveMessage) == kMessageBytes);
 
-using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
-using SendFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t to, std::uint32_t flags,
-                                          std::uint32_t data, std::uint32_t size);
-
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
-std::uint32_t Settings() { return static_cast<std::uint32_t>(g_gameSettings.address()); }
-
 }  // namespace
 
 void __fastcall CNetSession_SendAliveToPlayers(net::NetSession* self, void* edx);
@@ -271,10 +265,10 @@ void CompareAll(test::Context& ctx, SendAliveFn ours, int cases) {
 }
 
 // Wrong: the local player's id compared by its low byte.
-std::uint32_t __fastcall WrongSendAlive(std::uintptr_t self, void* edx) {
+std::uint32_t __fastcall WrongSendAlive(net::NetSession* self, void* edx) {
     const std::uint32_t local = g_choices.local;
     g_choices.local = local & 0xff;
-    CNetSession_SendAliveToPlayers(reinterpret_cast<net::NetSession*>(self), edx);
+    CNetSession_SendAliveToPlayers(self, edx);
     const std::uint32_t result = 0;
     g_choices.local = local;
     return result;
@@ -288,7 +282,7 @@ S3RE_TEST(NetSessionSendAlive_MatchOriginal) {
 
 S3RE_TEST(NetSessionSendAlive_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareAll(probe, test::AnyFunction(&WrongSendAlive), 200);
+    CompareAll(probe, test::AnyFunction(reinterpret_cast<net::NetSession*>(&WrongSendAlive)), 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

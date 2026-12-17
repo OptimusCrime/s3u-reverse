@@ -126,9 +126,9 @@ constexpr std::uint32_t kChangeStateId = start::kChangeState;
 // without the text's first bytes (its allocator byte is uninitialized in
 // the original).
 std::uint32_t __fastcall FakeChangeState(std::uintptr_t self, void*, std::uint32_t state, std::uint32_t group,
-                                         std::uint32_t text) {
-    const auto* string = reinterpret_cast<const msvc6::String*>(text);
-    const std::uint32_t args[] = {state, group, text, reinterpret_cast<std::uint32_t>(string->ptr), string->len,
+                                         const msvc6::String* text) {
+    const auto* string = text;
+    const std::uint32_t args[] = {state, group, reinterpret_cast<std::uintptr_t>(text), reinterpret_cast<std::uint32_t>(string->ptr), string->len,
                                   string->res};
     return kit::Record(kChangeStateId, static_cast<std::uint32_t>(self), args, 6, /*pointees=*/false);
 }

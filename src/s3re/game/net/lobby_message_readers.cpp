@@ -115,12 +115,12 @@ std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
 
-std::uint32_t ReadDword(void* message, std::uint32_t* cursor) {
-    return (reinterpret_cast<framework::CLMGeneric*>(message))->ReadDword(reinterpret_cast<std::int32_t*>(cursor));
+std::uint32_t ReadDword(framework::CLMGeneric* message, std::uint32_t* cursor) {
+    return (message)->ReadDword(reinterpret_cast<std::int32_t*>(cursor));
 }
 
-String* ReadString(void* message, String* result, std::uint32_t* cursor) {
-    return (reinterpret_cast<framework::CLMGeneric*>(message))
+String* ReadString(framework::CLMGeneric* message, String* result, std::uint32_t* cursor) {
+    return (message)
                  ->ReadString(result, reinterpret_cast<std::int32_t*>(cursor));
 }
 
@@ -361,13 +361,13 @@ Outcome RunOne(ReaderFn fn, const std::vector<std::uint8_t>& bytes, bool images)
     out.fields.data = result.data != 0 ? 1 : 0;
     const std::uint32_t size = images ? 0x18 : 0x10;
     for (std::uint32_t i = 0; result.data != 0 && i < result.length && i < 8; ++i) {
-        const std::uint32_t element = result.data + i * size;
+        const ImageDescription* const element = reinterpret_cast<const ImageDescription*>(result.data + i * size);
         if (images) {
-            out.contents.push_back(reinterpret_cast<const ImageDescription*>(element)->f00);
-            out.contents.push_back(reinterpret_cast<const ImageDescription*>(element)->f04);
-            TextContents(reinterpret_cast<const ImageDescription*>(element)->text, &out.contents);
+            out.contents.push_back(element->f00);
+            out.contents.push_back(element->f04);
+            TextContents(element->text, &out.contents);
         } else {
-            TextContents(*reinterpret_cast<const String*>(element), &out.contents);
+            TextContents(*reinterpret_cast<const msvc6::String*>(element), &out.contents);
         }
     }
     msvc6::GameOperatorDelete(message.block.data);

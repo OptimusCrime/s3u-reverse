@@ -13,7 +13,7 @@ namespace s3re::game {
 s3re::game::CUpDown* __fastcall CUpDown_Construct(s3re::game::CUpDown* self, void* edx, const RECT* rect, std::uint32_t minimum, std::uint32_t maximum, std::uint32_t mostDerived);
 void __fastcall CUpDown_Destroy(std::uintptr_t self, void* edx);
 std::int32_t __fastcall CUpDown_GetValue(s3re::game::CUpDown* self, void* edx);
-void __fastcall CUpDown_OnButtonClicked(s3re::game::CUpDown* self, void* edx, std::uintptr_t button);
+void __fastcall CUpDown_OnButtonClicked(s3re::game::CUpDown* self, void* edx, s3re::game::ui::CScreenElement* button);
 std::uint32_t __fastcall CUpDown_OnResized(std::uintptr_t self, void* edx, const RECT* rect, std::uint32_t arg3);
 void __fastcall CUpDown_SetRange(s3re::game::CUpDown* self, void* edx, std::int32_t min, std::int32_t max);
 void __fastcall CUpDown_SetValue(s3re::game::CUpDown* self, void* edx, std::int32_t value);
@@ -32,7 +32,7 @@ __forceinline void CUpDown::Destroy() {
 __forceinline std::int32_t CUpDown::GetValue() {
     return S3RE_CALL(0x00422b80, CUpDown_GetValue)(this, nullptr);
 }
-__forceinline void CUpDown::OnButtonClicked(std::uintptr_t button) {
+__forceinline void CUpDown::OnButtonClicked(s3re::game::ui::CScreenElement* button) {
     return S3RE_CALL(0x00422e50, CUpDown_OnButtonClicked)(this, nullptr, button);
 }
 __forceinline std::uint32_t CUpDown::OnResized(const RECT* rect, std::uint32_t arg3) {

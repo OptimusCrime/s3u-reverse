@@ -98,9 +98,6 @@ constexpr std::uint32_t kLineEventFile = 244;
 constexpr std::uint32_t kNone = 0xffffffffu;
 
 
-using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using Member2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
-
 std::uint32_t Now() {
     return g_importTimeGetTime.get()();
 }
@@ -184,7 +181,7 @@ s3re::game::net::NetThread* __fastcall CNetThread_Construct(net::NetThread* thre
         if (file != 0) {
             file = reinterpret_cast<net::CEventFile*>(file)->Construct();
         }
-        thread->event_file = file;
+        thread->event_file = reinterpret_cast<net::CEventFile*>(file);
         if (file == 0) {
             S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpEventFile, texts::kNetCppFile,
                                                                  kLineEventFile);

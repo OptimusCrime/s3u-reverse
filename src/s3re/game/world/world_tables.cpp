@@ -99,8 +99,8 @@ constexpr std::uint32_t kTimersPerList = 10;
 
 constexpr std::uint32_t kPileClaimCount = 0x80;
 
-std::uint32_t Address(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
+CGameData* Address(CGameData* p) {
+    return p;
 }
 
 std::uint16_t PileClaimsCursor() {
@@ -115,20 +115,12 @@ Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) {
 
 }  // namespace
 
-using Alloc36700Fn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t a0,
-                                                std::uint32_t a1, std::uint32_t a2,
-                                                std::uint32_t a3, std::uint32_t a4,
-                                                std::uint32_t a5, std::uint32_t a6,
-                                                std::uint32_t a7, std::uint32_t a8,
-                                                std::uint32_t a9);
 using QueueEventFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t type,
                                                 std::uint32_t a, std::uint32_t b, std::uint32_t c);
 using QueuePendingEventFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t type,
                                                        std::uint32_t a, std::uint32_t b);
 using QueueTileFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x,
                                                std::uint32_t y, std::uint32_t player);
-using PositionFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x,
-                                              std::uint32_t y);
 using ReplaceTileFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x,
                                                  std::uint32_t y, std::uint32_t expected,
                                                  std::uint32_t value);
@@ -429,7 +421,7 @@ std::uint32_t Relative(std::uint32_t value, CGameData* world) {
     if (value == 0) {  // a function that returns nothing (test::AnyFunction)
         return 0;
     }
-    return value - Address(world);
+    return value - reinterpret_cast<std::uintptr_t>(Address(world));
 }
 
 // Runs `cases` cases of `call` (which prepares both worlds and returns the

@@ -136,11 +136,6 @@ constexpr std::uintptr_t kUnwindSortedBase = 0x005de2d0;    // 9, 11
 constexpr std::uintptr_t kUnwindSorted = 0x00457a10;        // 10, 12, 13
 
 using Fn0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using Fn1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using Fn2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
-using Fn3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                       std::uint32_t c);
-
 
 std::uint32_t Address(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -289,7 +284,7 @@ void CopyProtocol(PlayerProtocol* block, const PlayerProtocol* p) {
 // Purpose: Copies an entry of the lobby protocol's player index, cloning
 // the player's whole protocol state (used when the index vector grows or is
 // copied).
-void* __fastcall Lobby_CPlayerIndex_Copy(void* selfPtr, void* /*edx*/, const s3re::game::lobby_protocol::PlayerIndex* otherPtr) {
+lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Copy(void* selfPtr, void* /*edx*/, const s3re::game::lobby_protocol::PlayerIndex* otherPtr) {
     auto* self = static_cast<PlayerIndex*>(selfPtr);
     const auto* other = otherPtr;
     self->key = other->key;
@@ -445,7 +440,7 @@ void Compare(test::Context& ctx, PlayerIndexCopyFn original, PlayerIndexCopyFn o
 }
 
 // Wrong: the byte +0x29c is not copied.
-void* __fastcall WrongCopy(PlayerIndex* self, void* edx, const s3re::game::lobby_protocol::PlayerIndex* other) {
+lobby_protocol::PlayerIndex* __fastcall WrongCopy(PlayerIndex* self, void* edx, const s3re::game::lobby_protocol::PlayerIndex* other) {
     Lobby_CPlayerIndex_Copy(self, edx, other);
     const std::uint32_t block = self->protocol;
     if (block != 0) {

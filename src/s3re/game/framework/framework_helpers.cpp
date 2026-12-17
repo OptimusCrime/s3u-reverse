@@ -94,7 +94,7 @@ struct DwordPair {
 
 // The credits screen's text record (0x5a0960).
 struct CreditsTextStyle {
-    std::uint32_t font;    // +0x00 probably a default font or palette (an address in .data)
+    const char* font;    // +0x00 probably a default font or palette (an address in .data)
     std::uint32_t unk04;   // +0x04
     std::uint32_t size;    // +0x08 probably the size (12)
     std::uint32_t colour;  // +0x0c probably the colour (255)
@@ -133,20 +133,18 @@ std::uint8_t TopByte(const void* self) {
 }  // namespace
 
 using ObjFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using Obj1Fn = s3re::game::lobby_protocol::PlayerIndex*(__fastcall*)(void* self, void* edx, std::uint32_t a);
-
 std::uint32_t __fastcall Net_DeletePointee_49d980(void* self, void* edx);
 std::uint32_t __fastcall NetSession_SetPair_5bd200(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 std::uint32_t __fastcall Lobby_ZeroThreeDwords_5dc810(void* self, void* edx);
 s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Construct(s3re::game::lobby_protocol::PlayerIndex* self, void* edx, std::uint32_t a);
 s3re::game::framework::CMemoryBlock* __fastcall Lobby_CMemoryBlock_Construct(s3re::game::framework::CMemoryBlock* self, void* edx);
 std::uint32_t __fastcall Lobby_ZeroSixDwords_5ec1e0(void* self, void* edx);
-std::uint32_t __fastcall Credits_TextStyle_Construct(s3re::game::credits::TextStyle* self, void* edx);
+credits::TextStyle* __fastcall Credits_TextStyle_Construct(s3re::game::credits::TextStyle* self, void* edx);
 s3re::game::framework::CWin32Handle* __fastcall Win32_CFile_Construct(s3re::game::framework::CWin32Handle* self, void* edx);
 s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_ConstructEmpty(s3re::game::framework::CRunningSession* self, void* edx);
 std::uint32_t __fastcall Lobby_Init_5ebfb0(void* self, void* edx);
 void __fastcall Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* self, void* edx);
-std::uint32_t __fastcall DirectX_CPlayer_Clear(framework::CPlayer* self, void* edx);
+msvc6::String* __fastcall DirectX_CPlayer_Clear(framework::CPlayer* self, void* edx);
 std::uint32_t __fastcall Win32_CWin32Handle_Close(framework::CWin32Handle* self, void* edx);
 s3re::game::framework::CThread* __fastcall Win32_CThread_Construct(s3re::game::framework::CThread* self, void* edx, std::uint32_t a, std::uint32_t b);
 
@@ -224,15 +222,15 @@ S3RE_HOOK(0x005a0960, Credits_TextStyle_Construct, decltype(&Credits_TextStyle_C
 
 // Purpose: Sets up a text record of the credits screen with its defaults
 // (face "Times New Roman", height 12, colour 255).
-std::uint32_t __fastcall Credits_TextStyle_Construct(s3re::game::credits::TextStyle* self, void* /*edx*/) {
+credits::TextStyle* __fastcall Credits_TextStyle_Construct(s3re::game::credits::TextStyle* self, void* /*edx*/) {
     CreditsTextStyle* const style = As<CreditsTextStyle>(self);
     style->unk10 = 0;
     style->unk14 = 0;
-    style->font = reinterpret_cast<std::uint32_t>(texts::kTimesNewRoman.c_str());
+    style->font = texts::kTimesNewRoman.c_str();
     style->unk04 = 0;
     style->size = 12;
     style->colour = 255;
-    return reinterpret_cast<std::uint32_t>(self);
+    return self;
 }
 
 S3RE_HOOK(0x006195c0, Win32_CFile_Construct, decltype(&Win32_CFile_Construct), Original_Win32_CFile_Construct, Win32_CFile_Construct);
@@ -287,12 +285,12 @@ S3RE_HOOK(0x005c0ef0, DirectX_CPlayer_Clear, decltype(&DirectX_CPlayer_Clear), O
 
 // Purpose: Resets a network player record: two ids to 0 and both names
 // (probably player and computer name) to the empty string.
-std::uint32_t __fastcall DirectX_CPlayer_Clear(framework::CPlayer* self, void* /*edx*/) {
+msvc6::String* __fastcall DirectX_CPlayer_Clear(framework::CPlayer* self, void* /*edx*/) {
     self->directPlay = nullptr;
     self->id = 0;
     const char* empty = texts::kEmpty;
     msvc6::String_AssignTextOrEmpty(&self->name1c, nullptr, empty);
-    return reinterpret_cast<std::uint32_t>(msvc6::String_AssignTextOrEmpty(&self->name0c, nullptr, empty));
+    return msvc6::String_AssignTextOrEmpty(&self->name0c, nullptr, empty);
 }
 
 S3RE_HOOK(0x0060bf20, Win32_CWin32Handle_Close, decltype(&Win32_CWin32Handle_Close), Original_Win32_CWin32Handle_Close, Win32_CWin32Handle_Close);

@@ -180,7 +180,7 @@ void BounceCommand(BounceThread* thread, std::uint32_t at) {
         CopyBytes(Bytes(thread->event + kEventHeaderBytes),
                   reinterpret_cast<const std::uint8_t*>(&thread->messages[thread->command_at]),
                   static_cast<std::uint32_t>(message[2]) - 4);
-        reinterpret_cast<s3re::game::net::CEventFile*>(thread->event_file)->WriteEvent(thread->event);
+        thread->event_file->WriteEvent(thread->event);
         msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(thread->event)));
         thread->event = 0;
     }
@@ -208,7 +208,7 @@ void ReplayEvents(BounceThread* thread, std::uint32_t replayEnd) {
                   static_cast<std::uint32_t>(event[2]) - 4);
         thread->count += static_cast<std::uint32_t>(event[2] >> 2);
         msvc6::GameOperatorDelete(event);
-        thread->event = reinterpret_cast<s3re::game::net::CEventFile*>(thread->event_file)->ReadEvent();
+        thread->event = thread->event_file->ReadEvent();
     }
     if (thread->last_step == thread->execute_step + kStepAhead) {
         Append(thread, replayEnd);
@@ -223,7 +223,7 @@ void BounceStep(BounceThread* thread, std::uint32_t acknowledge, std::uint32_t r
     Append(thread, acknowledge);
     Append(thread, thread->execute_step + kAckStepAhead);
     S3RE_CALL_TOOLED(0x004309c0, Hooked_MessageQueue_Push, decltype(&MessageQueue_Push))(
-        reinterpret_cast<MessageQueue*>(static_cast<std::uintptr_t>(thread->from_net_queue)), nullptr,
+        thread->from_net_queue, nullptr,
         thread->messages, thread->count, kPushFlag);
     thread->count = 0;
     if (thread->playing != 0) {
@@ -262,20 +262,20 @@ s3re::game::net::BounceThread* __fastcall CNetBounceThread_Construct(BounceThrea
     thread->playing = g_optionPlay.get();
     if (thread->recording != 0 || thread->playing != 0) {
         const std::uint32_t block = Word(msvc6::GameOperatorNew(kEventFileBytes));
-        thread->event_file = block != 0 ? reinterpret_cast<net::CEventFile*>(block)->Construct() : 0;
+        thread->event_file = reinterpret_cast<net::CEventFile*>(block != 0 ? reinterpret_cast<net::CEventFile*>(block)->Construct() : 0);
         if (thread->event_file == 0) {
             S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpEventFile.c_str(),
                                                                  texts::kNetCppFile.c_str(), kEventFileLine);
         }
     }
     if (thread->recording != 0) {
-        reinterpret_cast<s3re::game::net::CEventFile*>(thread->event_file)
+        thread->event_file
             ->Open(g_gameSettings->String18(), kOpenWrite);
     } else if (thread->playing != 0) {
-        reinterpret_cast<s3re::game::net::CEventFile*>(thread->event_file)
+        thread->event_file
             ->Open(g_gameSettings->String18(), kOpenRead);
-        thread->last_step = reinterpret_cast<net::CEventFile*>(thread->event_file)->GetLastStep();
-        thread->event = reinterpret_cast<s3re::game::net::CEventFile*>(thread->event_file)->ReadEvent();
+        thread->last_step = thread->event_file->GetLastStep();
+        thread->event = thread->event_file->ReadEvent();
     }
     return thread;
 }
@@ -499,10 +499,10 @@ std::uint32_t __fastcall WrongStep(BounceThread* self, void* edx) {
     return 0;
 }
 // Wrong: the replay flag isn't copied.
-std::uint32_t __fastcall WrongConstruct(BounceThread* self, void* edx) {
+net::BounceThread* __fastcall WrongConstruct(BounceThread* self, void* edx) {
     CNetBounceThread_Construct(self, edx);
     self->playing = 0;
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
+    return self;
 }
 
 }  // namespace

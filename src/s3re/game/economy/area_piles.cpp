@@ -106,8 +106,8 @@ static_assert(offsetof(CGameData, piles) % sizeof(Pile) == 0);
 
 constexpr std::uint8_t kPileCapacity = 8;  // more than this on one pile is logged as an error
 
-std::uint32_t Address(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
+std::uint32_t Address(CGameData* p) {
+    return reinterpret_cast<std::uintptr_t>(p);
 }
 
 // The tile a pile lies on (its x/y words, so always a real tile index).
@@ -136,8 +136,6 @@ void PushFront(CGameData* world, std::uint32_t pile, std::uint16_t& head) {
 
 }  // namespace
 
-using TileFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
-
 // Purpose: A goods pile lying on a tile becomes part of the economy: its goods count towards the tile
 // owner's stock and the pile is listed in its area, so carriers can find it.
 void __fastcall CGameData_AddTilePileToArea(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
@@ -158,8 +156,6 @@ void __fastcall CGameData_AddTilePileToArea(CGameData* world, void*, std::uint32
 
 S3RE_HOOK(0x005051b0, CGameData_AddTilePileToArea, decltype(&CGameData_AddTilePileToArea), Original_CGameData_AddTilePileToArea,
           CGameData_AddTilePileToArea);
-
-using PileFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t pile);
 
 // Purpose: One more unit of goods arrives on a pile. If the pile has become available for collection, it is
 // listed in its area so carriers can find it.

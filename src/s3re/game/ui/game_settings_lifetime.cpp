@@ -126,7 +126,7 @@ void AssignText(msvc6::String* target, const char* text) {
     msvc6::String_Tidy(&temp, nullptr, 1);
 }
 
-void* VectorAt(watcom::VectorBase& vector) {
+watcom::VectorBase* VectorAt(watcom::VectorBase& vector) {
     return &vector;
 }
 
@@ -142,7 +142,7 @@ void __fastcall GameSettings_Reset(GameSettings* self, void*) {
     self->multiplayer = 0;
     self->option2a = 0;
     self->by_clan = 0;
-    S3RE_CALL(kTeamVectorResize, TeamVector_Resize)(reinterpret_cast<watcom::VectorBase*>(VectorAt(self->teams)),
+    S3RE_CALL(kTeamVectorResize, TeamVector_Resize)(VectorAt(self->teams),
                                                     nullptr, 0);
     self->teams.length = 0;
     S3RE_CALL(kPlayerVectorResize, PlayerVector_Resize)(reinterpret_cast<watcom::VectorBase*>(&self->player_setups),
@@ -234,9 +234,9 @@ std::string Text(const msvc6::String& s) {
 }
 
 // The parts of a vector that don't depend on where the heap put its block.
-bool SameVector(test::Context& ctx, const void* a, const void* b) {
-    const auto* va = static_cast<const watcom::VectorBase*>(a);
-    const auto* vb = static_cast<const watcom::VectorBase*>(b);
+bool SameVector(test::Context& ctx, const watcom::VectorBase* a, const watcom::VectorBase* b) {
+    const auto* va = a;
+    const auto* vb = b;
     return S3RE_EXPECT(va->vtable == vb->vtable && va->unk04 == vb->unk04 && va->capacity == vb->capacity &&
                        va->filled == vb->filled && va->length == vb->length && va->grow == vb->grow &&
                        (va->data == 0) == (vb->data == 0));
@@ -267,7 +267,7 @@ struct FakeFile {
     std::uint32_t calls;
 };
 
-void* __fastcall FakeFileDelete(FakeFile* self, void*, std::uint32_t flags) {
+FakeFile* __fastcall FakeFileDelete(FakeFile* self, void*, std::uint32_t flags) {
     self->calls += flags;
     return self;
 }

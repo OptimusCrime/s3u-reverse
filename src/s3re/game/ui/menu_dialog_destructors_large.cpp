@@ -342,7 +342,7 @@ void __fastcall CMapSelectDialog_Destroy(std::uintptr_t self, void*) {
     auto* const dialog = ui::ObjectFromElement<CMapSelectDialog>(self);
     StoreOwnVtables(dialog, vtables::kCMapSelectDialog, vtables::kCMapSelectDialog_group, vtables::kCMapSelectDialog_element);
     DeleteOwned(dialog->map_file);
-    DeleteOwned(dialog->map2654);
+    DeleteOwned(reinterpret_cast<game::ui::OwnedVirtuals*>(dialog->map2654));
     EraseString(dialog->opened_name);
     EraseString(dialog->map_name);
     EraseString(dialog->directory);
@@ -414,12 +414,11 @@ void ThrowPulseEventError() {
         (reinterpret_cast<msvc6::String*>(self(&fromText)))
             ->FromText(reinterpret_cast<const char*>(static_cast<std::uint32_t>(texts::kEmpty.address())),
                        reinterpret_cast<const std::uint8_t*>(static_cast<std::uint32_t>(self(&allocators[0])))));
-    const std::uint32_t whole = reinterpret_cast<std::uint32_t>(
-        (reinterpret_cast<msvc6::String*>(self(&copy)))
+    const msvc6::String* const whole = (reinterpret_cast<msvc6::String*>(self(&copy)))
             ->FromSubstr(reinterpret_cast<const msvc6::String*>(text), 0, 0xffffffffu,
-                         reinterpret_cast<const std::uint8_t*>(static_cast<std::uint32_t>(self(&allocators[1])))));
+                         reinterpret_cast<const std::uint8_t*>(static_cast<std::uint32_t>(self(&allocators[1]))));
     (reinterpret_cast<msvc6::String*>(self(&message)))
-        ->AssignSubstr(reinterpret_cast<const msvc6::String*>(whole), 0, msvc6::detail::Npos());
+        ->AssignSubstr(whole, 0, msvc6::detail::Npos());
     reinterpret_cast<msvc6::String*>(self(&copy))->Tidy(1);
     reinterpret_cast<msvc6::String*>(self(&fromText))->Tidy(1);
     const std::uint32_t error = g_importGetLastError.get()();

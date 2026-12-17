@@ -104,7 +104,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/directx_play.cpp
-std::uint32_t __fastcall DirectX_CPlayer_GetName(framework::CPlayer* self, void*);
+const msvc6::String* __fastcall DirectX_CPlayer_GetName(framework::CPlayer* self, void*);
 // framework/framework_small.cpp
 std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t capacity, std::uint32_t b);
 // net/net_player_setup.cpp

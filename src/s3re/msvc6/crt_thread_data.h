@@ -11,6 +11,8 @@
 #include <cstddef>
 #include <cstdint>
 
+namespace s3re::msvc6 { struct Msvc6Tm; }
+
 namespace s3re::msvc6 {
 
 #pragma pack(push, 1)
@@ -31,7 +33,7 @@ struct ThreadData {
     void* wideNameBuffer1;           // +0x34
     char* asctimeBuffer;             // +0x38 asctime's 26 bytes
     void* wideAsctimeBuffer;         // +0x3c
-    void* gmtimeBuffer;              // +0x40 gmtime / localtime's struct tm
+    Msvc6Tm* gmtimeBuffer;              // +0x40 gmtime / localtime's struct tm
     char* convertBuffer;             // +0x44 ecvt / fcvt
     void* startAddress;              // +0x48 _beginthreadex's function
     void* startArgument;             // +0x4c and its argument

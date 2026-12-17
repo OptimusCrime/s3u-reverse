@@ -75,7 +75,7 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
 std::uint32_t __fastcall LobbyClient_CLobbyClientError_Construct(
     s3re::game::lobby::CLobbyClientError* self, void*, std::uint32_t text, std::uint32_t code,
     std::uint32_t mostDerived);  // game/net/lobby_player_records.cpp
-void* __fastcall LobbyClient_CLobbyServer_ConstructFrom(
+framework::CLobbyServer* __fastcall LobbyClient_CLobbyServer_ConstructFrom(
     s3re::game::framework::CLobbyServer* self, void*, const ::s3re::msvc6::String* first,
     const ::s3re::msvc6::String* second);  // game/net/lobby_server.cpp
 std::uint32_t __fastcall Win32_CCriticalSection_Leave(framework::CCriticalSection* self, void*);    // game/framework/win32_locks.cpp
@@ -225,7 +225,7 @@ void CollectServers(Cleanups& c, LobbySession* session, std::uint8_t* frame, vol
 void ReturnList(Cleanups& c, std::uint32_t result, VectorBase* list, std::uintptr_t construct,
                 std::uintptr_t baseDestroy, std::uint32_t baseVtable, volatile std::uint32_t& flags, int resultDepth) {
     Call(construct, result, 0, 0);
-    c.Push(kListBaseDestroy, result);
+    c.Push(kListBaseDestroy, reinterpret_cast<game::framework::CCriticalSection*>(result));
     static_cast<VectorBase*>(Pointer(result))->vtable = kSortedVtable;
     Call(S3RE_CALL(kListAssign, watcom::VectorAssign_5e00a0), result, Address(list));
     flags = flags | kResultBuilt;
@@ -267,7 +267,7 @@ std::uint32_t __fastcall GetLobbyServerBody(std::uint32_t self, std::uint8_t* fr
             return;
         }
         session->lock->Enter();
-        c.Push(kLeave, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->lock)));  // the catch (...)
+        c.Push(kLeave, session->lock);  // the catch (...)
         if (session->protocolPending == 0) {
             RequestServerList(c, session, frame);
         }

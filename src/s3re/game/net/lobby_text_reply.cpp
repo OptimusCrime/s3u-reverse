@@ -553,9 +553,9 @@ void __fastcall LobbyClient_CLobbySession_vf31_sub48(void* self, void* /*edx*/, 
     for (std::uint32_t i = 0; i < groups->length; ++i) {
         const std::uint32_t group = GroupAt(groups, static_cast<std::int32_t>(i));
         if ((reinterpret_cast<lobby::Group*>(group)->GetFlags() & kGroupPublishedFlag) != 0) {
-            const std::uint32_t target = GroupAt(groups, static_cast<std::int32_t>(i));
+            lobby::Group* const target = reinterpret_cast<game::lobby::Group*>(GroupAt(groups, static_cast<std::int32_t>(i)));
             std::uint8_t status[kStatusBytes];
-            (reinterpret_cast<lobby::Group *>(target))
+            (target)
                 ->SetBlock84(Address(
                     S3RE_CALL(kReadPlayerStatus, Lobby_ReadGamePlayerStatus)(message, nullptr, status)));
         }
@@ -1119,11 +1119,11 @@ void __fastcall LobbyClient_CLobbySession_vf21_sub48(void* self, void* /*edx*/, 
             &static_cast<GroupVisibleFields*>(AsPointer(groups->data + at * kGroupBytes))->visibleGroups;
         const std::uint32_t atVisible = S3RE_CALL(kGroupIndexCheck, watcom::LobbyGroupVector_FixIndex)(
             visible, nullptr, found);
-        const std::uint32_t target = visible->data + atVisible * kGroupBytes;
+        lobby::Group* const target = reinterpret_cast<game::lobby::Group*>(visible->data + atVisible * kGroupBytes);
         const std::uint32_t d12 = message->DwordAt12();
         const std::uint32_t d8 = message->DwordAt8();
         const std::uint32_t d4 = message->DwordAt4();
-        (reinterpret_cast<lobby::Group *>(target))->SetPlayerCounts(d4, d8, d12);
+        (target)->SetPlayerCounts(d4, d8, d12);
     }
 }
 
@@ -1535,10 +1535,10 @@ void HandOutChat(LobbySession* session, s3re::game::framework::CLMGeneric* messa
             reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(list)), nullptr, i);
         const std::uint32_t text = v->data + at * kStringBytes;
         const std::uint32_t id = message->FirstDword();
-        const std::uint32_t made = reinterpret_cast<lobby::ChatMessage*>(chat)->ConstructFull(
+        lobby::ChatMessage* const made = reinterpret_cast<lobby::ChatMessage*>(chat)->ConstructFull(
             id, 0, reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(text)), 0);
         stage = 11;
-        session->AddChatMessage(reinterpret_cast<s3re::game::lobby::ChatMessage*>(made));
+        session->AddChatMessage(made);
         stage = 10;
         reinterpret_cast<lobby::ChatMessage*>(chat)->Destroy();
         stage = -1;
@@ -1839,14 +1839,14 @@ void CompareAddVisible(test::Context& ctx, void* fn, int cases) {
 }
 
 // Wrong: the insertion position searched also in an empty vector.
-std::uint32_t __fastcall WrongAddVisible(void* self, void* edx, std::uint32_t group) {
-    watcom::VectorBase* const groups = &static_cast<GroupVisibleFields*>(self)->visibleGroups;
+std::uint32_t __fastcall WrongAddVisible(GroupVisibleFields* self, void* edx, std::uint32_t group) {
+    watcom::VectorBase* const groups = &self->visibleGroups;
     if (groups->length == 0) {
         std::uint32_t position = 0;
         Find(groups, group, kFindInsert, &position);
         return Call(kGroupInsertAt, Address(groups), position, group);
     }
-    LobbyClient_CGroup_AddVisibleGroup(reinterpret_cast<lobby::Group*>(self), edx, group);
+    LobbyClient_CGroup_AddVisibleGroup(reinterpret_cast<game::lobby::Group*>(self), edx, group);
     return 0;
 }
 

@@ -11,7 +11,7 @@
 namespace s3re::game {
 
 void* __fastcall Win32_CException_Construct(s3re::game::framework::CException* self, void* edx, const s3re::msvc6::String* msg, std::uint32_t mostDerived);
-void* __fastcall Win32_CException_CopyConstruct(s3re::game::framework::CException* self, void* edx, const s3re::game::framework::CException* other, std::uint32_t mostDerived);
+s3re::game::framework::CException* __fastcall Win32_CException_CopyConstruct(s3re::game::framework::CException* self, void* edx, const s3re::game::framework::CException* other, std::uint32_t mostDerived);
 s3re::msvc6::String* __fastcall Win32_CException_Describe(s3re::game::framework::CException* self, void* edx, s3re::msvc6::String* result);
 void __fastcall Win32_CException_Destroy(s3re::game::framework::CException* self, void* edx);
 std::uint32_t __fastcall GetMemberDword18(void* self, void* edx);
@@ -23,7 +23,7 @@ namespace s3re::game::framework {
 __forceinline void* CException::Construct(const s3re::msvc6::String* msg, std::uint32_t mostDerived) {
     return S3RE_CALL(0x00611a20, s3re::game::Win32_CException_Construct)(this, nullptr, msg, mostDerived);
 }
-__forceinline void* CException::CopyConstruct(const s3re::game::framework::CException* other, std::uint32_t mostDerived) {
+__forceinline s3re::game::framework::CException* CException::CopyConstruct(const s3re::game::framework::CException* other, std::uint32_t mostDerived) {
     return S3RE_CALL(0x00610690, s3re::game::Win32_CException_CopyConstruct)(this, nullptr, other, mostDerived);
 }
 __forceinline s3re::msvc6::String* CException::Describe(s3re::msvc6::String* result) {

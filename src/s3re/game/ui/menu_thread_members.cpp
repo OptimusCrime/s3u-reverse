@@ -735,8 +735,8 @@ std::uint32_t __fastcall MenuDrawThread_IsCDPresent(menus::CDrawThread*, void*, 
 
 namespace {
 
-std::uintptr_t MenuDrawer(CDrawThread* self) {
-    return reinterpret_cast<std::uint32_t>(S3RE_CALL(kDynamicCast, msvc6::Rtti_DynamicCast)(
+menus::CDrawer* MenuDrawer(CDrawThread* self) {
+    return reinterpret_cast<game::menus::CDrawer*>(S3RE_CALL(kDynamicCast, msvc6::Rtti_DynamicCast)(
         self->drawer, 0,
         reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type_descriptor::kCGameDrawer),
         reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type_descriptor::kMenusCDrawer), 0));
@@ -747,7 +747,7 @@ std::uintptr_t MenuDrawer(CDrawThread* self) {
 // Purpose: After an intro video: stops it, sets up the dialogs again and
 // shows the screen the video was started from.
 std::uint32_t __fastcall MenuDrawThread_OnVideoFinished(menus::CDrawThread* self, void*) {
-    reinterpret_cast<menus::CDrawer*>(MenuDrawer(self))->StopVideo();
+    MenuDrawer(self)->StopVideo();
     const std::uint32_t graphics = Address(self->graphics);
     const std::uint32_t surface = reinterpret_cast<menus::CDrawer*>(self->drawer)->GetBackSurface();
     Call2(S3RE_CALL(kInitDialogs, CScreen_InitDialogs), Address(&self->screen), surface, graphics);
@@ -761,7 +761,7 @@ std::uint32_t __fastcall MenuDrawThread_OnVideoFinished(menus::CDrawThread* self
 
 // Purpose: Sets the menus' mouse cursor.
 std::uint32_t __fastcall MenuDrawThread_SetCursor(menus::CDrawThread* self, void*, std::uint32_t cursor) {
-    return reinterpret_cast<menus::CDrawer*>(MenuDrawer(self))->SetCursor(cursor);
+    return MenuDrawer(self)->SetCursor(cursor);
 }
 
 // ---------------------------------------------------------------------------
@@ -1265,8 +1265,8 @@ std::uint32_t __fastcall WrongRunModal(std::uintptr_t self, void*, std::uint32_t
     Call1(kPopModal, Address(thread->current_screen) + kScreenGroupPart, static_cast<std::uint32_t>(ElementOf(dialog)));
     return result;
 }
-std::uint32_t __fastcall WrongMessageBox(std::uintptr_t self, void* edx, const msvc6::String* a, std::uint32_t c) {
-    return MenuDrawThread_ShowMessageBox3(reinterpret_cast<menus::CDrawThread*>(self), edx, a, 0, c);
+std::uint32_t __fastcall WrongMessageBox(menus::CDrawThread* self, void* edx, const msvc6::String* a, std::uint32_t c) {
+    return MenuDrawThread_ShowMessageBox3(self, edx, a, 0, c);
 }
 std::uint32_t __fastcall WrongDrawAndFlip(std::uintptr_t self, void*, std::uint32_t element) {
     CDrawer* const drawer = As<CDrawer>(self);
@@ -1274,11 +1274,11 @@ std::uint32_t __fastcall WrongDrawAndFlip(std::uintptr_t self, void*, std::uint3
     Call2(kDrawClipped, element, drawer->back, Address(&clip));
     return Call5(kDDBltFast, SurfaceOf(drawer->primary), 0, 0, drawer->back, Address(&clip), 1);
 }
-std::uint32_t __fastcall WrongDrawer(s3re::game::menus::CDrawer* self, void* edx, std::uint32_t a, s3re::game::gfx::CGraphicsData* graphics,
+menus::CDrawer* __fastcall WrongDrawer(s3re::game::menus::CDrawer* self, void* edx, std::uint32_t a, s3re::game::gfx::CGraphicsData* graphics,
                                      std::uint32_t c) {
     MenuDrawer_Construct(self, edx, a, graphics, c);
     self->unk9c = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(graphics));
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
+    return self;
 }
 
 }  // namespace
@@ -1298,7 +1298,7 @@ S3RE_TEST(MenuThreadMembers_ComparisonDetectsWrongImplementation) {
         case 4: wrong.connection = &WrongConnection; break;
         case 5: wrong.gameSetup = &WrongGameSetup; break;
         case 6: wrong.runModal = &WrongRunModal; break;
-        case 7: wrong.messageBox = test::AnyFunction(&WrongMessageBox); break;
+        case 7: wrong.messageBox = test::AnyFunction(reinterpret_cast<game::menus::CDrawThread*>(&WrongMessageBox)); break;
         case 8: wrong.drawAndFlip = &WrongDrawAndFlip; break;
         default: wrong.drawer = test::AnyFunction(&WrongDrawer); break;
         }

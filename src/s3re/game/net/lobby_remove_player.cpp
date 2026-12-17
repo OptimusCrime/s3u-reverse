@@ -100,16 +100,16 @@ constexpr std::int32_t kIndexFoundLine = 1981;
 VectorBase* ChatsOf(LobbySession* session) { return &session->privateChats; }
 
 // The chat `i` after the vector's index check (0x44db00).
-std::uint32_t ChatAt(VectorBase* chats, std::uint32_t i) {
+framework::CConnectionShortcut* ChatAt(VectorBase* chats, std::uint32_t i) {
     const std::uint32_t at = S3RE_CALL(kChatIndexCheck, watcom::LobbyPrivateChatVector_FixIndex)(chats, nullptr, i);
-    return chats->data + at * kPrivateChatBytes;
+    return reinterpret_cast<game::framework::CConnectionShortcut*>(chats->data + at * kPrivateChatBytes);
 }
 
 bool ChatOfGroup(LobbySession* session, VectorBase* chats, std::uint32_t index, std::uint32_t i) {
-    const std::uint32_t group = GroupAt(session, index);
-    const std::uint32_t chat = ChatAt(chats, i);
+    const std::uint32_t group = reinterpret_cast<std::uintptr_t>(GroupAt(session, index));
+    framework::CConnectionShortcut* const chat = ChatAt(chats, i);
     return (Call(S3RE_CALL(kEqualId, Lobby_EqualField4),
-                 reinterpret_cast<framework::CConnectionShortcut*>(chat)->GetServiceProvider(), group) &
+                 chat->GetServiceProvider(), group) &
             0xff) != 0;
 }
 
@@ -128,9 +128,9 @@ void ClosePartnerChats(Cleanups& c, LobbySession* session, s3re::game::framework
         if (ChatOfGroup(session, chats, index, i)) {
             partner.ConstructWithId(Call(kReadPlayerId, message));
             c.Push(kPlayerDestroy, &partner);
-            const std::uint32_t chat = ChatAt(chats, i);
+            lobby::PrivateChat* const chat = reinterpret_cast<game::lobby::PrivateChat*>(ChatAt(chats, i));
             const bool samePlayer = (Call(S3RE_CALL(kEqualId, Lobby_EqualField4),
-                                          reinterpret_cast<lobby::PrivateChat*>(chat)->GetPartner(),
+                                          reinterpret_cast<std::uintptr_t>(chat->GetPartner()),
                                           Address(&partner)) &
                                      0xff) != 0;
             c.Pop();
@@ -190,7 +190,7 @@ void HandleRemovePlayer(void* self, std::uint32_t sender, s3re::game::framework:
         }
         const std::uint32_t made = player.ConstructWithId(Call(kReadPlayerId, message));
         c.Push(kPlayerDestroy, &player);
-        reinterpret_cast<lobby::Group*>(GroupAt(session, index))->RemovePlayer(made);
+        GroupAt(session, index)->RemovePlayer(made);
         c.Pop();
         player.Destroy();
         ClosePartnerChats(c, session, message, index, options);
