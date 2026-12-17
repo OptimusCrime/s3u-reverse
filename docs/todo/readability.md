@@ -49,7 +49,7 @@ LOGBOOK session entry).
 - `MessageQueue` (logic_thread_layout.h) is opaque; map its ring-buffer
   fields when the net/bounce thread code is reimplemented.
 
-- **Leftover results of virtual functions** (2026-12-16): about 340 virtual
-  functions still return a value that possibly nobody reads. A whole slot
+- **Leftover results of virtual functions** (2026-12-16; the AI agents' Run
+  slot is done): about 330 virtual functions still return a value that possibly nobody reads. A whole slot
   must change at once (every class's version, the interface struct and all
   callers through the table), so check the slot's callers first.

@@ -146,10 +146,10 @@ void AddCellDanger(std::uint32_t low, std::uint32_t high, std::uint16_t race, st
 
 }  // namespace
 
-using SafetyFn = std::uint32_t(__fastcall*)(SafetyAgent* self, void* edx);
+using SafetyFn = void(__fastcall*)(SafetyAgent* self, void* edx);
 
 void __fastcall T_SAFETY_AGENT_CheckNextGridCell(SafetyAgent* self, void* edx);
-std::uint32_t __fastcall T_SAFETY_AGENT_Run(SafetyAgent* self, void* edx);
+void __fastcall T_SAFETY_AGENT_Run(SafetyAgent* self, void* edx);
 
 S3RE_HOOK(0x005868a0, T_SAFETY_AGENT_CheckNextGridCell, decltype(&T_SAFETY_AGENT_CheckNextGridCell), Original_T_SAFETY_AGENT_CheckNextGridCell,
           T_SAFETY_AGENT_CheckNextGridCell);
@@ -219,15 +219,14 @@ void __fastcall T_SAFETY_AGENT_CheckNextGridCell(SafetyAgent* self, void* /*edx*
 
 // Purpose: The safety agent's turn: every few turns it checks a number of
 // land grid cells for unprotected valuable buildings.
-std::uint32_t __fastcall T_SAFETY_AGENT_Run(SafetyAgent* self, void* /*edx*/) {
+void __fastcall T_SAFETY_AGENT_Run(SafetyAgent* self, void* /*edx*/) {
     if (++self->run_count < g_aiPlayerSetup.get()->safety_interval) {
-        return 0;
+        return;
     }
     self->run_count = 0;
     for (std::uint16_t k = 0; k < g_aiPlayerSetup.get()->safety_cells_per_check; ++k) {
         S3RE_CALL(kCheckNextGridCell, T_SAFETY_AGENT_CheckNextGridCell)(self, nullptr);
     }
-    return 0;
 }
 
 #if S3RE_WITH_TESTS
@@ -300,7 +299,6 @@ void SetUpSafety(test::Rng& rng, CGameData* world, SafetyBuffers& b) {
 }
 
 struct SafetyOutcome {
-    std::uint32_t result;
     SafetyAgent agent;
     std::vector<std::uint8_t> data;
     std::uint16_t random[3];
@@ -347,12 +345,12 @@ void CompareSafety(test::Context& ctx, SafetyFn run, SafetyFn check, int cases) 
             std::memcpy(world->random_state, random, sizeof(random));
             SafetyOutcome out{};
             out.agent = start;
-            out.result = f(&out.agent, nullptr);
+            f(&out.agent, nullptr);
             out.data = b.data;
             std::memcpy(out.random, world->random_state, sizeof(out.random));
             return out;
         };
-        const SafetyOutcome a = go(useRun ? Original_T_SAFETY_AGENT_Run : SafetyFn{test::AnyFunction(Original_T_SAFETY_AGENT_CheckNextGridCell)});
+        const SafetyOutcome a = go(useRun ? Original_T_SAFETY_AGENT_Run : Original_T_SAFETY_AGENT_CheckNextGridCell);
         const SafetyOutcome c = go(useRun ? run : check);
         bool same = S3RE_EXPECT_MEM_EQ(&a.agent, &c.agent, sizeof(SafetyAgent));
         same &= S3RE_EXPECT(a.data == c.data);
@@ -372,7 +370,7 @@ void CompareSafety(test::Context& ctx, SafetyFn run, SafetyFn check, int cases) 
     g_aiMapSizeY = savedSizeY;
 }
 
-std::uint32_t __fastcall WrongCheck(SafetyAgent* self, void* edx) {
+void __fastcall WrongCheck(SafetyAgent* self, void* edx) {
     // Wrong: castles don't protect.
     AiLandEvaluation& land = *g_aiLandEvaluation.get();
     std::vector<std::uint32_t> saved;
@@ -383,32 +381,29 @@ std::uint32_t __fastcall WrongCheck(SafetyAgent* self, void* edx) {
         }
     }
     T_SAFETY_AGENT_CheckNextGridCell(self, edx);
-    const std::uint32_t result = 0;
     std::size_t n = 0;
     for (std::uint32_t k = 0; k < land.width * land.height; ++k) {
         for (auto& bits : land.cells[k].building_types) {
             bits[0] = saved[n++];
         }
     }
-    return result;
 }
 
-std::uint32_t __fastcall WrongRun(SafetyAgent* self, void* edx) {
+void __fastcall WrongRun(SafetyAgent* self, void* edx) {
     // Wrong: one cell fewer per check.
     if (++self->run_count < g_aiPlayerSetup.get()->safety_interval) {
-        return 0;
+        return;
     }
     self->run_count = 0;
     for (std::uint16_t k = 1; k < g_aiPlayerSetup.get()->safety_cells_per_check; ++k) {
         T_SAFETY_AGENT_CheckNextGridCell(self, edx);
     }
-    return 0;
 }
 
 }  // namespace
 
 S3RE_TEST(AiSafetyAgent_MatchOriginal) {
-    CompareSafety(ctx, &T_SAFETY_AGENT_Run, test::AnyFunction(&T_SAFETY_AGENT_CheckNextGridCell), 4000);
+    CompareSafety(ctx, &T_SAFETY_AGENT_Run, &T_SAFETY_AGENT_CheckNextGridCell, 4000);
 }
 
 S3RE_TEST(AiSafetyAgent_ComparisonDetectsWrongImplementation) {
@@ -419,7 +414,7 @@ S3RE_TEST(AiSafetyAgent_ComparisonDetectsWrongImplementation) {
     }
     {
         test::Context quiet(ctx.name(), 1, /*quiet=*/true);
-        CompareSafety(quiet, &WrongRun, test::AnyFunction(&T_SAFETY_AGENT_CheckNextGridCell), 4000);
+        CompareSafety(quiet, &WrongRun, &T_SAFETY_AGENT_CheckNextGridCell, 4000);
         S3RE_EXPECT(quiet.failures() > 0);
     }
 }

@@ -630,13 +630,13 @@ void AttackPart(std::uint32_t player) {
 
 }  // namespace
 
-using RunMilitaryFn = std::uint32_t(__fastcall*)(CGameData* world, std::uint32_t player, std::uint32_t queue,
-                                                 std::uint32_t reset);
-using AgentRunFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-
-std::uint32_t __fastcall AI_RunMilitary(CGameData* world, std::uint32_t player, std::uint32_t queue,
+using RunMilitaryFn = void(__fastcall*)(CGameData* world, std::uint32_t player, std::uint32_t queue,
                                         std::uint32_t reset);
-std::uint32_t __fastcall T_ATTACK_AGENT_Run(void* self, void* edx);
+using AgentRunFn = void(__fastcall*)(void* self, void* edx);
+
+void __fastcall AI_RunMilitary(CGameData* world, std::uint32_t player, std::uint32_t queue,
+                                        std::uint32_t reset);
+void __fastcall T_ATTACK_AGENT_Run(void* self, void* edx);
 
 S3RE_HOOK(0x0058f990, AI_RunMilitary, RunMilitaryFn, Original_AI_RunMilitary, AI_RunMilitary);
 S3RE_HOOK(0x0055ec10, T_ATTACK_AGENT_Run, AgentRunFn, Original_T_ATTACK_AGENT_Run, T_ATTACK_AGENT_Run);
@@ -644,11 +644,11 @@ S3RE_HOOK(0x0055ec10, T_ATTACK_AGENT_Run, AgentRunFn, Original_T_ATTACK_AGENT_Ru
 // Purpose: The computer players' military turn: reacts to the world's
 // events, then does one military task (hunts, attacks, garrisons, patrols,
 // or upkeep such as counting the settlers), chosen by step counters.
-std::uint32_t __fastcall AI_RunMilitary(CGameData* world, std::uint32_t player, std::uint32_t queue,
+void __fastcall AI_RunMilitary(CGameData* world, std::uint32_t player, std::uint32_t queue,
                                         std::uint32_t reset) {
     if ((reset & 0xff) != 0) {
         ResetMilitary();
-        return 0;
+        return;
     }
     g_aiMapWorld = world;
     g_aiMilitaryQueue = queue;
@@ -656,15 +656,15 @@ std::uint32_t __fastcall AI_RunMilitary(CGameData* world, std::uint32_t player, 
     AiArmyState& state = g_aiArmyState.get();
     if (Fires(g_aiCatapultHuntSteps.get()[player], kCatapultHuntSteps)) {
         Army()->AttackEnemyCatapults(player);
-        return 0;
+        return;
     }
     if (Fires(state.thief_hunt_steps[player], kThiefHuntSteps)) {
         Army()->HuntEnemyThieves(player);
-        return 0;
+        return;
     }
     if (Fires(state.mage_hunt_steps[player], kMageHuntSteps)) {
         Army()->HuntEnemyMages(player);
-        return 0;
+        return;
     }
     const auto steps = static_cast<std::int32_t>(state.military_steps[player]);
     state.military_steps[player] = static_cast<std::uint32_t>(steps + 1);
@@ -673,30 +673,26 @@ std::uint32_t __fastcall AI_RunMilitary(CGameData* world, std::uint32_t player, 
     } else {
         Upkeep(player);
     }
-    return 0;
 }
 
 namespace {
 
 // T_ATTACK_AGENT::Run's catch (...): log, then the exception goes on.
-std::uint32_t RunMilitaryGuarded(std::uint32_t queue, std::uint32_t reset) {
-    std::uint32_t result = 0;
+void RunMilitaryGuarded(std::uint32_t queue, std::uint32_t reset) {
     msvc6::CatchAllCleanUpRethrow(
-        [&] { result = S3RE_CALL(kRunMilitary, AI_RunMilitary)(g_aiWorld, g_aiPlayerNumber, queue, reset); },
+        [&] { S3RE_CALL(kRunMilitary, AI_RunMilitary)(g_aiWorld, g_aiPlayerNumber, queue, reset); },
         [] {
             S3RE_CALL(kDebugLog, Hooked_DebugLog)(texts::kAiFoeAttackException.c_str());
         });
-    return result;
 }
 
 }  // namespace
 
 // Purpose: The attack agent's turn: runs the military AI for the current
 // computer player.
-std::uint32_t __fastcall T_ATTACK_AGENT_Run(void* /*self*/, void* /*edx*/) {
-    const std::uint32_t result = RunMilitaryGuarded(g_aiPlayer.get()->message_queue, g_aiMilitaryResetRequest);
+void __fastcall T_ATTACK_AGENT_Run(void* /*self*/, void* /*edx*/) {
+    RunMilitaryGuarded(g_aiPlayer.get()->message_queue, g_aiMilitaryResetRequest);
     g_aiMilitaryResetRequest = 0;
-    return result;
 }
 
 #if S3RE_WITH_TESTS
@@ -1075,16 +1071,16 @@ void CompareMilitary(test::Context& ctx, RunMilitaryFn candidate, AgentRunFn can
     g_campaignMission = savedMission;
 }
 
-std::uint32_t __fastcall WrongRunMilitary(CGameData* world, std::uint32_t player, std::uint32_t queue,
+void __fastcall WrongRunMilitary(CGameData* world, std::uint32_t player, std::uint32_t queue,
                                           std::uint32_t reset) {
     // Wrong: the thief hunt fires one step early.
     if ((reset & 0xff) == 0 && g_aiArmyState.get().thief_hunt_steps[player] == 420) {
         g_aiArmyState.get().thief_hunt_steps[player] = 421;
     }
-    return AI_RunMilitary(world, player, queue, reset);
+    AI_RunMilitary(world, player, queue, reset);
 }
 
-std::uint32_t __fastcall WrongPatrolRun(CGameData* world, std::uint32_t player, std::uint32_t queue,
+void __fastcall WrongPatrolRun(CGameData* world, std::uint32_t player, std::uint32_t queue,
                                         std::uint32_t reset) {
     // Wrong: the patrol step counter starts one lower.
     for (std::uint8_t& steps : g_aiGroupOrders.get().patrol_steps[player]) {
@@ -1092,7 +1088,7 @@ std::uint32_t __fastcall WrongPatrolRun(CGameData* world, std::uint32_t player, 
             --steps;
         }
     }
-    return AI_RunMilitary(world, player, queue, reset);
+    AI_RunMilitary(world, player, queue, reset);
 }
 
 }  // namespace

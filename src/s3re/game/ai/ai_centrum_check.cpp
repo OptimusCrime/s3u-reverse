@@ -178,15 +178,15 @@ void CheckCutter(const layout::Building* building, std::uint32_t id, bool woodcu
 
 }  // namespace
 
-using CentrumRunFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-std::uint32_t __fastcall CCentrumCheckAgent_Run(void* self, void* edx);
+using CentrumRunFn = void(__fastcall*)(void* self, void* edx);
+void __fastcall CCentrumCheckAgent_Run(void* self, void* edx);
 S3RE_HOOK(0x00560e00, CCentrumCheckAgent_Run, CentrumRunFn, Original_CCentrumCheckAgent_Run, CCentrumCheckAgent_Run);
 
 // Purpose: Every 42nd run the computer player looks after its resource
 // buildings: woodcutters and stonecutters get new work areas or are torn
 // down when their surroundings are used up, waterworks get new work areas
 // now and then, and mines that hardly find anything are torn down.
-std::uint32_t __fastcall CCentrumCheckAgent_Run(void* selfArg, void* /*edx*/) {
+void __fastcall CCentrumCheckAgent_Run(void* selfArg, void* /*edx*/) {
     auto* self = static_cast<CentrumCheckCounters*>(selfArg);
     ++self->unk0a;
     ++self->waterworks_steps;
@@ -195,7 +195,7 @@ std::uint32_t __fastcall CCentrumCheckAgent_Run(void* selfArg, void* /*edx*/) {
     ++self->forester_steps;
     ++self->run_count;
     if (self->run_count < kRunsPerCheck) {
-        return 0;  // (EAX is not used)
+        return;
     }
     self->run_count = 0;
     std::uint32_t error = 0;
@@ -246,7 +246,6 @@ std::uint32_t __fastcall CCentrumCheckAgent_Run(void* selfArg, void* /*edx*/) {
         default: break;
         }
     } while (error == 0);
-    return 0;
 }
 
 }  // namespace s3re::game
@@ -395,11 +394,12 @@ void CompareCentrum(test::Context& ctx, CentrumRunFn candidate, int cases) {
     g_aiPlayerNumber = savedNumber;
 }
 
-std::uint32_t __fastcall WrongCentrum(void* self, void* edx) {
+void __fastcall WrongCentrum(void* self, void* edx) {
     // Wrong: a mine at 6 % stays.
     auto* counters = static_cast<CentrumCheckCounters*>(self);
     if (counters->run_count + 1 < kRunsPerCheck) {
-        return CCentrumCheckAgent_Run(self, edx);
+        CCentrumCheckAgent_Run(self, edx);
+        return;
     }
     std::vector<std::uint8_t> types;
     for (std::uint32_t id = 1; id <= g_aiWorld.get()->building_high_water; ++id) {
@@ -409,11 +409,10 @@ std::uint32_t __fastcall WrongCentrum(void* self, void* edx) {
             building.art = Value(BuildingType::Sawmill);  // (one kind of mine is skipped)
         }
     }
-    const std::uint32_t result = CCentrumCheckAgent_Run(self, edx);
+    CCentrumCheckAgent_Run(self, edx);
     for (std::uint32_t id = 1; id <= g_aiWorld.get()->building_high_water; ++id) {
         g_aiWorld.get()->buildings[id].art = types[id - 1];
     }
-    return result;
 }
 
 }  // namespace

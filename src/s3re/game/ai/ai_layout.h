@@ -120,7 +120,7 @@ struct BlackBoardNote {
     std::uint32_t HasFlags(std::uint32_t bits);
     void Init(std::uint32_t type);
     void MarkDispatched();
-    std::uint32_t ReportToRequester(std::uint32_t result, std::uint32_t value);
+    void ReportToRequester(std::uint32_t result, std::uint32_t value);
     void ResetLinks();
     std::uint32_t SetFlags(std::uint32_t bits);
     // </generated methods>
@@ -146,7 +146,7 @@ constexpr std::size_t kTakeNote = 3;      // (note) a new note of a type it hand
 constexpr std::size_t kWorkOnNote = 4;    // (note) an active note of its type, when not busy (0x5516e0)
 constexpr std::size_t kBusy = 5;          // () non-zero: kWorkOnNote is skipped this time
 constexpr std::size_t kWantsToRun = 7;    // () non-zero: kRun is called (0x551590)
-constexpr std::size_t kRun = 8;           // () the agent's own work
+constexpr std::size_t kRun = 8;           // () the agent's own work; returns nothing (neither caller reads EAX)
 constexpr std::size_t kNoteReported = 9;  // (parent note, note, result, value) a note made by it reports back (0x582480)
 constexpr std::size_t kExecute = 10;      // (note) carry out a note it took (0x582510; was kCancelNote)
 // kExecute: T_DO_BUILD_HOUSE_AGENT::WorkOnNote 0x5655c0 calls its own slot 10

@@ -77,7 +77,7 @@
 //              4, ret 4: CComputerPlayer::DeactivateNoteOf(g_aiPlayer,
 //              note), BLACK_BOARD_NOTE::SetFlags(note, 8), then
 //              ReportToRequester(note, 100 if CheckWorkerOrTool else 0, 0).
-//              AX = 100 (the upper half is ReportToRequester's).
+//              AX = 100 (the upper half is a leftover, nobody reads it).
 
 #include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
@@ -122,7 +122,7 @@ void __fastcall AI_SendSetBuildingWorking(const void* player, const void* buildi
 std::uint32_t __fastcall AI_SendPrioritizeSite(const std::uint32_t*, const std::uint8_t*);  // ai/ai_prioritize_site.cpp
 void __fastcall CComputerPlayer_DeactivateNoteOf(ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardNote* note);  // ai/ai_computer_player.cpp
 std::uint32_t __fastcall BLACK_BOARD_NOTE_SetFlags(s3re::game::ai::BlackBoardNote* self, void*, std::uint32_t bits);  // ai/ai_computer_player.cpp
-std::uint32_t __fastcall BLACK_BOARD_NOTE_ReportToRequester(s3re::game::ai::BlackBoardNote* self, void*, std::uint32_t result, std::uint32_t value);  // ai/ai_computer_player.cpp
+void __fastcall BLACK_BOARD_NOTE_ReportToRequester(s3re::game::ai::BlackBoardNote* self, void*, std::uint32_t result, std::uint32_t value);  // ai/ai_computer_player.cpp
 
 namespace {
 
@@ -515,9 +515,8 @@ std::uint32_t __fastcall LOCAL_WARE_REQUEST_AGENT_WorkOnNote(void* self, void* /
     S3RE_CALL(kDeactivateNoteOf, CComputerPlayer_DeactivateNoteOf)(g_aiPlayer, nullptr, &note->base);
     reinterpret_cast<s3re::game::ai::BlackBoardNote*>(note)->SetFlags(kNoteFlagWorkedOn);
     const std::uint32_t found = S3RE_CALL(kCheckWorkerOrTool, LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool)(self, nullptr, note);
-    const std::uint32_t report =
-        reinterpret_cast<s3re::game::ai::BlackBoardNote*>(note)->ReportToRequester(found != 0 ? kToolFound : 0, 0);
-    return (report & 0xffff0000u) | kWorkOnNoteResult;
+    reinterpret_cast<s3re::game::ai::BlackBoardNote*>(note)->ReportToRequester(found != 0 ? kToolFound : 0, 0);
+    return kWorkOnNoteResult;
 }
 
 #if S3RE_WITH_TESTS
@@ -982,9 +981,9 @@ void CompareWorkOnNote(test::Context& ctx, WorkOnNoteFn candidate, int cases) {
         reportResult = rng.Next32();
         std::vector<StubCall> logA, logB;
         log = &logA;
-        const std::uint32_t ra = Original_LOCAL_WARE_REQUEST_AGENT_WorkOnNote(self, nullptr, note);
+        const std::uint32_t ra = Original_LOCAL_WARE_REQUEST_AGENT_WorkOnNote(self, nullptr, note) & 0xffff;
         log = &logB;
-        const std::uint32_t rb = candidate(self, nullptr, note);
+        const std::uint32_t rb = candidate(self, nullptr, note) & 0xffff;
         bool same = S3RE_EXPECT_EQ(ra, rb);
         same &= S3RE_EXPECT(logA == logB);
         if (!same) {
@@ -999,9 +998,8 @@ std::uint32_t __fastcall WrongWorkOnNote(void* self, void* edx, RequestNote* not
     S3RE_CALL(kDeactivateNoteOf, CComputerPlayer_DeactivateNoteOf)(g_aiPlayer, nullptr, &note->base);
     S3RE_CALL(kSetFlags, BLACK_BOARD_NOTE_SetFlags)(reinterpret_cast<s3re::game::ai::BlackBoardNote*>(note), nullptr, kNoteFlagWorkedOn);
     const std::uint32_t found = S3RE_CALL(kCheckWorkerOrTool, LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool)(self, edx, note);
-    const std::uint32_t report =
-        S3RE_CALL(kReportToRequester, BLACK_BOARD_NOTE_ReportToRequester)(reinterpret_cast<s3re::game::ai::BlackBoardNote*>(note), nullptr, found != 0 ? 1 : 0, 0);
-    return (report & 0xffff0000u) | kWorkOnNoteResult;
+    S3RE_CALL(kReportToRequester, BLACK_BOARD_NOTE_ReportToRequester)(reinterpret_cast<s3re::game::ai::BlackBoardNote*>(note), nullptr, found != 0 ? 1 : 0, 0);
+    return kWorkOnNoteResult;
 }
 
 }  // namespace

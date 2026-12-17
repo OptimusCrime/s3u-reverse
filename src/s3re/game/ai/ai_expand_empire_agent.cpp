@@ -122,7 +122,6 @@ constexpr std::uintptr_t kAddNote = 0x00551270;              // CComputerPlayer:
 
 constexpr std::uint16_t kNone = 0xffff;
 constexpr std::uint8_t kNoOwner = 0xff;
-constexpr std::uint16_t kBuildOrdered = 100;  // AX once the tower is ordered (or a note is near)
 constexpr std::uint32_t kLongNotExpanded = 4200;  // steps_since_expansion above this: look in every direction
 constexpr std::uint32_t kDirections = 6;
 constexpr std::uint32_t kExtraSteps = 5;         // beyond the territory radius
@@ -361,11 +360,11 @@ bool FindResourceCell(const WrappedPos& pos, const WantedResources& wanted, std:
 
 // 0x56d4db..0x56d567: orders a small tower at the position unless one is
 // already ordered near it.
-std::uint16_t OrderSmallTower(const WrappedPos& pos) {
+void OrderSmallTower(const WrappedPos& pos) {
     const auto x = static_cast<std::uint16_t>(pos.x);
     const auto y = static_cast<std::uint16_t>(pos.y);
     if (S3RE_CALL(kHasSiteNoteNear, AI_HasSiteNoteNear)(Value(BuildingType::SmallTower), x, y, kTowerNoteDistance) != 0) {
-        return kBuildOrdered;
+        return;
     }
     void* note = msvc6::GameOperatorNew(kNoteBytes);
     if (note != nullptr) {
@@ -378,17 +377,16 @@ std::uint16_t OrderSmallTower(const WrappedPos& pos) {
     }
     g_aiPlayer.get()->AddNote(reinterpret_cast<s3re::game::ai::BlackBoardNote*>(reinterpret_cast<std::uint32_t>(note)),
                               kRootNote, reinterpret_cast<const s3re::game::ai::BlackBoardAgent*>(kNoRequester));
-    return kBuildOrdered;
 }
 
 }  // namespace
 
-using ExpandRunFn = std::uint32_t(__fastcall*)(ExpandEmpireAgent* self, void* edx);
-using ExpandOrdersFn = std::uint32_t(__fastcall*)(ExpandEmpireAgent* self, void* edx, std::uint32_t x, std::uint32_t y,
+using ExpandRunFn = void(__fastcall*)(ExpandEmpireAgent* self, void* edx);
+using ExpandOrdersFn = void(__fastcall*)(ExpandEmpireAgent* self, void* edx, std::uint32_t x, std::uint32_t y,
                                                   std::uint32_t radius);
 
-std::uint32_t __fastcall GLOBAL_EXPAND_EMPIRE_AGENT_Run(ExpandEmpireAgent* self, void* edx);
-std::uint32_t __fastcall GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(ExpandEmpireAgent* self, void* edx, std::uint32_t x,
+void __fastcall GLOBAL_EXPAND_EMPIRE_AGENT_Run(ExpandEmpireAgent* self, void* edx);
+void __fastcall GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(ExpandEmpireAgent* self, void* edx, std::uint32_t x,
                                                                     std::uint32_t y, std::uint32_t radius);
 
 S3RE_HOOK(0x0056cd20, GLOBAL_EXPAND_EMPIRE_AGENT_Run, ExpandRunFn, Original_GLOBAL_EXPAND_EMPIRE_AGENT_Run,
@@ -399,24 +397,24 @@ S3RE_HOOK(0x0056cd90, GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders, ExpandOrdersFn
 // Purpose: When the computer player has taken a small tower for building,
 // the expand agent picks its next garrisoned military building and looks
 // for a place to expand beyond that building's territory.
-std::uint32_t __fastcall GLOBAL_EXPAND_EMPIRE_AGENT_Run(ExpandEmpireAgent* self, void* /*edx*/) {
+void __fastcall GLOBAL_EXPAND_EMPIRE_AGENT_Run(ExpandEmpireAgent* self, void* /*edx*/) {
     AiPlayerData* data = g_aiPlayerData;
     AiCandidate& tower = data->best[kOrderedCandidates + Value(BuildingType::SmallTower)];
     if (tower.score == 0) {
-        return reinterpret_cast<std::uint32_t>(data);  // (EAX is not used)
+        return;
     }
     tower.score = 0;
     const std::uint32_t id =
         S3RE_CALL(kNextGarrisonedMilitaryBuilding, AI_NextGarrisonedMilitaryBuilding)(self->military_cursor, g_aiPlayerNumber) & 0xffff;
     self->military_cursor = id;
     if (id == kNone) {
-        return id;
+        return;
     }
     using BuildingFn = const layout::Building*(__fastcall*)(std::uint32_t id);
     const layout::Building* building = S3RE_CALL(kBuildingIfUsed, AI_BuildingIfUsed_58e1c0)(id);
     const std::uint16_t type = building->art;
     const std::uint32_t radius = S3RE_CALL(kTerritoryRadius, AI_TerritoryRadius)(&type);
-    return S3RE_CALL(kMakeBuildOrders, GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders)(self, nullptr, building->x, building->y, radius);
+    S3RE_CALL(kMakeBuildOrders, GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders)(self, nullptr, building->x, building->y, radius);
 }
 
 // Purpose: The expand agent's decision where to put a small tower beyond a
@@ -424,12 +422,12 @@ std::uint32_t __fastcall GLOBAL_EXPAND_EMPIRE_AGENT_Run(ExpandEmpireAgent* self,
 // area of the same walkable region next to foreign land, after a long time
 // without expanding in any such direction, otherwise in a random one, and
 // then (randomly) only when a resource the player lacks sites for is near.
-std::uint32_t __fastcall GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(ExpandEmpireAgent* /*self*/, void* /*edx*/,
+void __fastcall GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(ExpandEmpireAgent* /*self*/, void* /*edx*/,
                                                                     std::uint32_t x, std::uint32_t y,
                                                                     std::uint32_t radius) {
     const auto area = static_cast<std::uint16_t>(ai::AreaAlongRow(x, y));
     if (area == kNone) {
-        return 0;
+        return;
     }
     const auto region = static_cast<std::uint8_t>(WalkRegionAlongRow(x, y));
     WrappedPos pos;  // (the constructor sets every field)
@@ -443,26 +441,28 @@ std::uint32_t __fastcall GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(ExpandEmpire
             pos.SetPosition(x, y);
             if (Advance(&pos, direction, steps) != 0 && IsExpansionSite(pos, kNoStepping, area, region, true)) {
                 GameDebugLog(texts::kExpandLongNotExpanded);
-                return OrderSmallTower(pos);
+                OrderSmallTower(pos);
+                return;
             }
         }
-        return 0;
+        return;
     }
     // 0x56cf1e..0x56d1c8: one random direction.
     const auto direction = static_cast<std::uint16_t>((Random() & 0xffff) % kDirections);
     if (Advance(&pos, direction, steps) == 0 || !IsExpansionSite(pos, direction, area, region, false)) {
-        return 0;
+        return;
     }
     const auto race = static_cast<std::uint16_t>(g_aiWorld.get()->players[g_aiPlayerNumber].race);
     const WantedResources wanted = FindMissingSites(data, race);
     const auto choice = static_cast<std::uint16_t>((Random() & 0xffff) % wanted.options);
     if (choice == 0 && !wanted.trees && !wanted.stones) {
-        return OrderSmallTower(pos);
+        OrderSmallTower(pos);
+        return;
     }
     if (!FindResourceCell(pos, wanted, race, area, region)) {
-        return 0;
+        return;
     }
-    return OrderSmallTower(pos);
+    OrderSmallTower(pos);
 }
 
 }  // namespace s3re::game
@@ -477,9 +477,9 @@ std::uint32_t __fastcall GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(ExpandEmpire
 // area node with random site counts and steps; a computer player with a few
 // small tower notes. CComputerPlayer::AddNote is stubbed (it records the new
 // note's bytes and frees it); CGameData::Random runs on the world, whose RNG
-// state is reset before each version runs. Compared: AX, the stub calls with
+// state is reset before each version runs. Compared: the stub calls with
 // the notes, the DebugLog calls and the RNG state. Run: the garrison
-// search, the building lookup and MakeBuildOrders stubbed; compared EAX,
+// search, the building lookup and MakeBuildOrders stubbed; compared
 // the agent, the area node and the stub calls.
 
 namespace s3re::game {
@@ -649,14 +649,13 @@ void CompareMakeBuildOrders(test::Context& ctx, ExpandOrdersFn candidate, int ca
         std::vector<NoteRecord> notesA, notesB;
         ExpandEmpireAgent agent{};
         log = &notesA;
-        const std::uint32_t ra =
-            Original_GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(&agent, nullptr, x, y, radius) & 0xffff;
+        Original_GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(&agent, nullptr, x, y, radius);
         const std::vector<DebugLogCall> logA = recorder.Take();
         std::uint16_t stateA[3];
         std::memcpy(stateA, scene.world()->random_state, sizeof(stateA));
         std::memcpy(scene.world()->random_state, randomState, sizeof(randomState));
         log = &notesB;
-        const std::uint32_t rb = candidate(&agent, nullptr, x, y, radius) & 0xffff;
+        candidate(&agent, nullptr, x, y, radius);
         const std::vector<DebugLogCall> logB = recorder.Take();
         stubs.Take();
         ordered += notesA.empty() ? 0 : 1;
@@ -664,8 +663,7 @@ void CompareMakeBuildOrders(test::Context& ctx, ExpandOrdersFn candidate, int ca
             searches += call.format == texts::kExpandResources.address() ? 1 : 0;
             longWaits += call.format == texts::kExpandLongNotExpanded.address() ? 1 : 0;
         }
-        bool same = S3RE_EXPECT_EQ(ra, rb);
-        same &= S3RE_EXPECT(notesA == notesB);
+        bool same = S3RE_EXPECT(notesA == notesB);
         same &= S3RE_EXPECT(logA == logB);
         same &= S3RE_EXPECT_MEM_EQ(stateA, scene.world()->random_state, sizeof(stateA));
         if (!same) {
@@ -680,10 +678,10 @@ void CompareMakeBuildOrders(test::Context& ctx, ExpandOrdersFn candidate, int ca
     }
 }
 
-std::uint32_t __fastcall WrongMakeBuildOrders(ExpandEmpireAgent* self, void* edx, std::uint32_t x, std::uint32_t y,
+void __fastcall WrongMakeBuildOrders(ExpandEmpireAgent* self, void* edx, std::uint32_t x, std::uint32_t y,
                                               std::uint32_t radius) {
     // Wrong: one step less beyond the territory.
-    return GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(self, edx, x, y, radius == 0 ? 0 : radius - 1);
+    GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(self, edx, x, y, radius == 0 ? 0 : radius - 1);
 }
 
 void CompareRun(test::Context& ctx, ExpandRunFn candidate, int cases) {
@@ -725,11 +723,11 @@ void CompareRun(test::Context& ctx, ExpandRunFn candidate, int cases) {
         agentB = agentA;
         answerIndex = 0;
         g_aiPlayerData = reinterpret_cast<AiPlayerData*>(dataA.data());
-        const std::uint32_t ra = Original_GLOBAL_EXPAND_EMPIRE_AGENT_Run(&agentA, nullptr);
+        Original_GLOBAL_EXPAND_EMPIRE_AGENT_Run(&agentA, nullptr);
         std::vector<test::StubCall> callsA = stubs.Take();
         answerIndex = 0;
         g_aiPlayerData = reinterpret_cast<AiPlayerData*>(dataB.data());
-        std::uint32_t rb = candidate(&agentB, nullptr);
+        candidate(&agentB, nullptr);
         std::vector<test::StubCall> callsB = stubs.Take();
         // The original passes the ids and coordinates in registers or
         // pushes whose upper halves are leftovers (the callees read words):
@@ -747,12 +745,7 @@ void CompareRun(test::Context& ctx, ExpandRunFn candidate, int cases) {
         };
         normalize(callsA, &agentA);
         normalize(callsB, &agentB);
-        // (EAX is the node's address when no tower was taken)
-        if (ra == reinterpret_cast<std::uint32_t>(dataA.data()) && rb == reinterpret_cast<std::uint32_t>(dataB.data())) {
-            rb = ra;
-        }
-        bool same = S3RE_EXPECT_EQ(ra, rb);
-        same &= S3RE_EXPECT_MEM_EQ(&agentA, &agentB, sizeof(agentA));
+        bool same = S3RE_EXPECT_MEM_EQ(&agentA, &agentB, sizeof(agentA));
         same &= S3RE_EXPECT_MEM_EQ(dataA.data(), dataB.data(), dataA.size());
         same &= S3RE_EXPECT(callsA == callsB);
         if (!same) {
@@ -761,12 +754,11 @@ void CompareRun(test::Context& ctx, ExpandRunFn candidate, int cases) {
     }
 }
 
-std::uint32_t __fastcall WrongRun(ExpandEmpireAgent* self, void* edx) {
+void __fastcall WrongRun(ExpandEmpireAgent* self, void* edx) {
     // Wrong: the cursor keeps its upper half.
     const std::uint32_t high = self->military_cursor & 0xffff0000u;
-    const std::uint32_t result = GLOBAL_EXPAND_EMPIRE_AGENT_Run(self, edx);
+    GLOBAL_EXPAND_EMPIRE_AGENT_Run(self, edx);
     self->military_cursor |= high;
-    return result;
 }
 
 }  // namespace

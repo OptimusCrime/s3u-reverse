@@ -3294,7 +3294,7 @@ SPECS += [
          presets=force_note_world, globals=force_globals, callees=FORCE_CALLEES, max_cases=1500),
     # DeactivateNoteOf, CheckWorkerOrTool and ReportToRequester probed (their
     # own specs cover them); SetFlags runs on the note.
-    Spec("LOCAL_WARE_REQUEST_AGENT_WorkOnNote", 0x0057ab70, "thiscall", [scratch(5)],
+    Spec("LOCAL_WARE_REQUEST_AGENT_WorkOnNote", 0x0057ab70, "thiscall", [scratch(5)], eax_mask=0xFFFF,
          presets=force_note_world, globals=force_globals,
          callees={0x00551610: (1, "thiscall", "probe"), 0x0057abc0: (1, "thiscall", lambda h: h % 2 if h % 3 else h),
                   0x00582480: (2, "thiscall", "probe")}, max_cases=300),

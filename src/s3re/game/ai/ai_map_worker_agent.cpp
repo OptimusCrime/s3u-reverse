@@ -540,11 +540,11 @@ void* __fastcall std_multimap_iterator_Deref_580260(void* self, void* /*edx*/) {
     return &(*static_cast<SiteTreeNode**>(self))->value;
 }
 
-using MapWorkerRunFn = std::uint32_t(__fastcall*)(MapWorkerAgent* self, void* edx);
+using MapWorkerRunFn = void(__fastcall*)(MapWorkerAgent* self, void* edx);
 using MapWorkerOrdersFn = void(__fastcall*)(MapWorkerAgent* self, void* edx, std::uint32_t type,
                                             const std::uint16_t* x, const std::uint16_t* y);
 
-std::uint32_t __fastcall T_MAP_WORKER_AGENT_Run(MapWorkerAgent* self, void* edx);
+void __fastcall T_MAP_WORKER_AGENT_Run(MapWorkerAgent* self, void* edx);
 void __fastcall T_MAP_WORKER_AGENT_MakeBuildOrders(MapWorkerAgent* self, void* edx, std::uint32_t type,
                                                    const std::uint16_t* x, const std::uint16_t* y);
 
@@ -555,10 +555,10 @@ S3RE_HOOK(0x0057ce90, T_MAP_WORKER_AGENT_MakeBuildOrders, MapWorkerOrdersFn,
 // Purpose: Every 14th run the map worker turns each building type the
 // computer player has taken for building into a build order, and clears
 // the taken candidate.
-std::uint32_t __fastcall T_MAP_WORKER_AGENT_Run(MapWorkerAgent* self, void* /*edx*/) {
+void __fastcall T_MAP_WORKER_AGENT_Run(MapWorkerAgent* self, void* /*edx*/) {
     ++self->run_count;
     if (self->run_count < kRunsPerWork) {
-        return self->run_count;  // (EAX is not used; the original's upper bytes are leftovers)
+        return;
     }
     self->run_count = 0;
     AiPlayerData* data = g_aiPlayerData;
@@ -576,7 +576,6 @@ std::uint32_t __fastcall T_MAP_WORKER_AGENT_Run(MapWorkerAgent* self, void* /*ed
         g_aiPlayerData.get()->best[kOrderedCandidates + type].b = kNoPlace;
         data = g_aiPlayerData;
     }
-    return reinterpret_cast<std::uint32_t>(data);
 }
 
 // Purpose: The map worker's build order for one building type: takes the
@@ -903,12 +902,12 @@ void CompareMapWorkerRun(test::Context& ctx, MapWorkerRunFn candidate, int cases
     }
 }
 
-std::uint32_t __fastcall WrongMapWorkerRun(MapWorkerAgent* self, void* edx) {
+void __fastcall WrongMapWorkerRun(MapWorkerAgent* self, void* edx) {
     // Wrong: works every 13th run.
     if (self->run_count == kRunsPerWork - 2) {
         ++self->run_count;
     }
-    return T_MAP_WORKER_AGENT_Run(self, edx);
+    T_MAP_WORKER_AGENT_Run(self, edx);
 }
 
 void CompareHasBuildingTypeNear(test::Context& ctx, HasTypeNearFn candidate, int cases) {

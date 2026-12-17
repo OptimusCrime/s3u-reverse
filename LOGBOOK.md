@@ -25,8 +25,7 @@ game, through `s3re_data.dat`.
 dialogs, the lobby protocol and the threads are typed objects. **Next:**
 the remaining raw offsets in the UI controls' constructors and lists, the
 Watcom containers, the computer player's helpers (`docs/standalone_plan.md`,
-Stage 4), then 64-bit; but first the whole-game checks and the push (end of
-session 79). Whole-game coverage is 92.45%
+Stage 4), then 64-bit. Whole-game coverage is 92.45%
 (round done 2026-12-14; what is left is mostly dead in practice).
 
 **Session 72 (2026-12-11): whole-game coverage 74.5% -> 91.3%** of the
@@ -169,6 +168,23 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 
 ## Session log (recent sessions; older ones in docs/history/)
 
+### 2026-12-17 (80): checks passed, the agents' Run slot
+
+- All 14 whole-game checks of the direct build passed on 926b6346
+  (`build/allchkm.sh`); session 79's three commits are pushed.
+- The computer player's agents: slot 8 (`Run`), `AI_RunMilitary`, the expand
+  agent's `MakeBuildOrders` and `BLACK_BOARD_NOTE::ReportToRequester` return
+  nothing (no caller in S3.EXE reads EAX). Slots 3 and 4 keep their result:
+  the original's dispatch loop reads AX. `LOCAL_WARE_REQUEST_AGENT::WorkOnNote`
+  returns just 100; its test and spec compare AX. Evidence: 24/24 in-process
+  tests, the emulator specs with 0 mismatches. No whole-game check yet.
+
+**Next time:** (1) the drawer's surface slots: the results of 4, 5, 6, 11 and
+12 look like leftovers (the base class's Disconnect, SetDisplayMode and
+PlayVideo ignore them); still to check are the callers of 3, 7, 8, 9 and 10.
+`CSurface::RestoreIfLost` returns a real 0/1. (2) The emulator's slow specs
+with `--full`. (3) Whole-game checks after the next few batches.
+
 ### 2026-12-16 (79): typed calls, and four bugs our own conversion made
 
 Stage 4 went on: calls that described a function with a hand-written type
@@ -212,12 +228,7 @@ thread class's `OnStart`/`OnExit` (`CThread::Execute` ignores both).
 Our naked forwarders are declared `void X();` whatever they return, so they
 are excluded from the emulator rule.
 
-**Next time:** (1) the whole-game checks have not run on the last three
-commits: refreeze `build/x86-directm` from the direct build, run
-`build/allchkm.sh` alone (about 1 h 45 min, takes the screen), then push.
-The push also brings the fix for the animated button. (2) The other virtual
-slots: the drawer's surface slots, the AI agents' `Run`
-(`docs/todo/readability.md`). (3) The emulator's slow specs with `--full`.
+The whole-game checks of these commits passed the next day (session 80).
 
 ### 2026-12-15 (78): methods and objects, and an endless recursion
 
@@ -258,184 +269,3 @@ scroll bar, spin control, progress bar and lists have real sub-objects.
 - **The emulator doesn't cover the constructors:** they have in-process
   tests only, so `run.py --changed` says nothing about them. Run
   `s3re_launcher --test` with a UI filter for every UI batch.
-
-### 2026-12-15 (77): no image range
-
-- **The direct build runs without S3.EXE's addresses** (stage 3 step 6,
-  `docs/standalone_plan.md`): about 1,100 function addresses used as data
-  became `S3RE_CODE` (`game/call.h`, `tools/code_addresses.py`), tests are
-  left out of that build (`S3RE_WITH_TESTS`), the host puts the image in a
-  block anywhere and keeps the function list as a table instead of writing
-  jumps. Direct build vs original: REPLAY OK (3,000 ticks), SAVE CHECK
-  OK, RANDOM MAP CHECK OK, MENU CHECK PASS (4 scripts).
-- **The injected build is the same machine code** but for four functions
-  (`run.py --changed`: 4 of 16,620 specs, all pass).
-- Found on the way: the span tables g_shadeSpans / g_maskedSpans were
-  missing from the relocated pointers (typed as integers); MSVC casts the
-  address instead of the value of a constexpr variable bound to a
-  reference template parameter (`S3RE_CODE_PARAM`).
-- The direct build is one program, `s3re.exe` (step 7); a LAN game on the
-  direct build is identical to the original's.
-- **Real variables (step 8, done):** 316 `S3RE_GLOBAL`s have storage of their
-  own in the direct build, with red zones. Five declarations were too
-  small for the original's object (g_syncChecksums, g_cdAudio, g_cout,
-  g_cerr, g_protectCdImage). Constants stay in the copies: the serial
-  check reads past the end of its table, like the original.
-- Eight names are parts of a larger variable (`S3RE_GLOBAL_PART`); they
-  had separate storage in 61fa4f21 (wrong, fixed after it), overlaps no
-  longer compile. `AiVector` starts at the vector's allocator word now.
-- The direct build no longer constructs the 3,493 static objects nothing
-  uses (`tools/unused_statics.py`): 182 C++ initializers instead of 3,675.
-- Our copy of .data ends at its last constant: no variable is left in it.
-- **Windows functions (step 9):** the 157 import slots are variables filled
-  with s3re.exe's own imports (`S3RE_IMPORT`); S3.EXE's import table is
-  not resolved any more. `check_lobby.py --host`.
-- **Texts, tables, class data, data file (steps 10 to 12):** both copies of
-  S3.EXE's data sections are gone (`S3RE_TEXT`, `S3RE_CONSTANT`,
-  `tools/game_texts.py`, `tools/class_data.py`, `s3re_data.dat`).
-- **First lobby runs of s3re.exe:** 13 calls skipped our tooling's wrappers
-  (no `--lobby-server`: the game tried its default lobby server); fixed
-  with `S3RE_CALL_TOOLED`, checked by `call_lint.py`. Lobby features, patch
-  download, lobby game, faults and focus loss: identical to the original.
-- `check_spells.py` / `check_save_during_run.py --host`; both identical
-  to the original on the direct build.
-- Full `--test` (Debug): 2282/2282, on the build before the LAN tooling
-  and launcher edits and before step 8.
-- The LAN tooling read the menu data's one-byte busy flag as four bytes
-  (the guest could wait forever on uninitialized padding); original-mode
-  tooling version 37.
-- Builds compile in parallel (`/MP`): 12+ minutes -> about 70 s.
-- Check scripts: `--build x86-direct/Release` takes the original's side
-  from the normal build; `check_menus.py` / `check_scripted.py --host`.
-
-### 2026-12-14 (76): coverage round
-
-- **Whole-game coverage round** (user's decision, time-boxed to one
-  evening, target 93-94%): 91.34% -> **92.45%** of all code (+82
-  functions, about 25 KB). Analysis first: of the 1,056 tests-only
-  functions, 190 (51.7 KB) are called directly by code that runs and 615
-  (42.8 KB) are reached through tables, but much of that is dead in
-  practice: libpng's gamma/background/shift transforms (PaintLib never
-  asks for them), the 22 CLMMessageHandler base handlers (CLobbySession
-  overrides every id that reaches them), container error paths. Three
-  agents in worktrees (cov-errors, cov-net, cov-lobby; merged and
-  recorded from build/coverage-logs/round with tools/record_log.py):
-  - error paths: new `--fault` kinds seh-timer, dd-display-mode,
-    dd-pixel-format, dd-overlay-caps, co-create-guid, heap-alloc[:BYTES],
-    box-no, registry-copy, dd-restore; `check_scripted.py
-    --registry-setup` (tools/registry_copy.py: a copy of the game's
-    registry key in HKCU, presets patches, gdi-mouse-off, no-alpha);
-    input-script action `msg`. Checks: registry-detach, no-alpha,
-    fault-seh-timer (appends to Settlers3Ultimate\errorlog.txt as any
-    crash does), fault-dd-display-mode, fault-co-create-guid,
-    overlay-mouse, fault-heap-alloc, window-messages, fault-dd-restore.
-  - net and menus: the game's own -record/-play event file
-    (scripted:evt-record/evt-play), `--lan-team-switch`,
-    `--lan-open-slot`, `check_multiplayer.py --host-ticks N
-    --compare-guests` (lan:host-leaves-540: the guest compared exactly
-    over 540 ticks including the host's leave; timing-dependent, a rerun
-    could fail; the round-1 team-switch run is recorded host side only),
-    menu script `cancels`, input action `open-save-list`
-    (scripted:save-list: CDrawer::PanelCaption).
-  - lobby: server test commands spam/sync/syncbot/kickbot/addbot/kickme/
-    joinextra, logon-plan close-index, scripts coverage2.txt and
-    holdback.txt (ThrowSyncError, CSyncError, HoldBackMessagesFrom).
-  - Left, needs new tooling: a DirectPlay-lobby launch (EnterSession,
-    ReadConnectionSettings), the desync dump (writes to d:\), the
-    campaign-end dialog, priest value bars, mouse mode 1 handlers,
-    CheckLobbyConnections (a lobby game with a player dropping).
-  - Tooling version 36 (both branches had bumped).
-
-### 2026-12-14 (75): stage 3 step 1, round e
-
-- Full Debug `--test` on main (cd47adb3): 2277/2278. The failure,
-  HostCrtLocale_SetMbcpMatchesOriginal (`_setmbcp(0)` with
-  `__lc_codepage` 932), passes alone: the original's setSBUpLow leaves
-  part of its `types` stack array uninitialized when 932 merges lead
-  bytes; that artificial combination is skipped now (comment in the test).
-- Round e (three agents, wt-c1..c3, merged): game/net 176/180, ui +
-  graphics + sound 160/161, the rest 148/153 calls by address converted;
-  types moved out of anonymous namespaces into headers; byte-returning
-  callees masked where callers read AL; NewGame/ReadSettings name the
-  real replacement. After merging: the duplicate `TimerFields` (moved by
-  two agents) unified in framework/win32_timer.h, and
-  CNetThreadBase::SetConnections converted. 494 -> 9 left.
-- Checks on the merge: Debug/Release/direct builds, call lint (9,229
-  sites, 0 errors), inventory check, targeted `--test` (the known flaky
-  ConsoleThreadState failed once, passed twice; noted in
-  docs/todo/evidence.md), emulator `--changed` 0 mismatches (DrawPanel
-  bounded as usual), direct build in the host: REPLAY OK (full-game
-  recording, 3,000 ticks) and SAVE CHECK OK (`slot 1.sav`, 1,000 ticks)
-  against the original.
-- Answered the user: calls by address are scaffolding of the injected
-  approach, not the original's design; S3RE_CALL is a direct call in the
-  direct build and can become a plain call once the injected build is
-  retired (Phase 2).
-
-- Step 2 (compiler stubs), user's request: part 1 (865433f8) the
-  generated static-initializer stubs name their callees
-  (`static_inits.py gen`: 8,230 stub-to-stub calls and atexit
-  registrations, generated `static_stub_decls.h`; 23 constructors and
-  destructors of globals declared by hand); the host runs
-  `ForEachCppInitializer` (generated `static_init_table.cpp`) instead of
-  S3.EXE's __xc table (3,675 initializers and 2,308 onexit functions
-  ours). Part 2 (4f12a2c3): new `tools/declare_callees.py`; the deleting
-  destructors (209 sites, 195 functions) and the 675 thunks (187
-  targets) name their callees; the UI's by-value message views moved to
-  `game/ui/ui_message_views.h` (the tool refused anonymous types).
-  Checks for both parts: all three builds link, targeted `--test` 35/35
-  and 218/218, emulator `--changed` 0 mismatches, direct build in the
-  host REPLAY OK and SAVE CHECK OK against the original. Stub code
-  references in the direct build: 46,812 -> 24,493 uses.
-
-- Step 3 (vtables), mechanical part: `tools/vtable_tables.py gen` writes
-  `msvc6/vtable_tables.cpp` (586 tables, 3,300 slots, each
-  `S3RE_CALL(original, ours)`, [0] the original's RTTI locator) and
-  `msvc6/vtable_callees.h` (1,376 declarations). `S3RE_VTABLE` in
-  game/vtables.h: original address injected, our table direct (85
-  `constexpr` copies became `const`). declare_callees.py learned
-  function-like macros, `using namespace`, aliases of std/Windows types
-  and prefers the definition's own file; five types and two functions
-  left anonymous namespaces. The trace and world dumps record the world's
-  vtable pointer as the original's (`OriginalVtableOf`, hashes
-  unchanged). Bug found: calls of DebugLog's folded `ret` as an empty
-  destructor fed our DebugLog garbage in the direct build (0xC0000409
-  loading slot 1.sav); `S3RE_CALL_FOLDED_RET` drops them there. Checks:
-  three builds, VtableTables_MatchImage (+ detects-wrong), full Debug
-  `--test` 2282/2282, emulator 9 functions 0 mismatches, direct build in the host
-  REPLAY OK (3,000 ticks) and SAVE CHECK OK. Game code's vtable
-  references in the direct build: 483 (1,787 uses) -> 70 (202).
-
-- Step 3 committed (87997474; full Debug `--test` 2282/2282). Step 4
-  (globals), first part, user's request: in the direct build
-  `GameGlobal` maps every .data address to the same offset in
-  `g_ourData` (host/our_data.cpp; `OurDataAddress`, identity in the
-  injected build; `original()` for layout checks), the stub generator
-  wraps data operands in `S3RE_DATA` (static_inits.py gen; 117
-  hand-written ConcatInits and the others too); s3re.dll copies .data
-  first thing at startup in the host. Texts/tables/type descriptors in
-  .data stay at the original address (step 5). Fixed: 15 constexpr uses
-  of `.address()`, the CD-audio window dictionary's raw address (crashed
-  the first run). Checks: direct build in the host REPLAY OK (3,000
-  ticks), SAVE CHECK OK; injected build's machine code unchanged except
-  one function (emulator 0 mismatches); full Debug `--test` 2282/2282.
-- **Stage 3 step 5 (constant tables and texts), parts 1 and 2** (user's
-  request): .rdata copied as well (`g_ourRdata`; `OurDataAddress` maps
-  both sections), `GameText` mapped, the GUIDs, the naked import thunks
-  (`S3RE_IMPORT_SLOT`), DebugLog accepts formats in our copies. Then
-  the relocation: `tools/data_pointers.py` finds the 15,102 pointer
-  words (compiler structures, function/global/string targets; text
-  runs, pointer-free arrays and the import directory excluded),
-  `host/data_relocation.cpp` rewrites them in the copies after the
-  host's jumps (data -> our copy, code -> the jump's target), plus our
-  vtables' RTTI locators and the mouse data format in the code section;
-  vtables.h's vbtables/throw infos/type descriptors via
-  `S3RE_DATA_CONSTANT`. New check `S3RE_HOST_GUARD_DATA=1` (S3.EXE's
-  .rdata/.data NOACCESS after the relocation; AVs logged with the
-  address): it found the vtables.h constants, two hand-written
-  initializer guards without `S3RE_DATA`, catchable types of pointer
-  types (descriptors now found by shape) and the mouse format. With the
-  guard: REPLAY OK (3,000 ticks), SAVE CHECK OK, RANDOM MAP CHECK OK
-  (also unguarded). Injected build: emulator `--changed` nothing
-  changed; full Debug `--test` 2282/2282. The replay's "live command
-  differs" lines are the known AI header byte 3 (re/computer_players.md).

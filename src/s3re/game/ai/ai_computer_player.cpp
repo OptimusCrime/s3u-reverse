@@ -158,8 +158,8 @@ void __fastcall CComputerPlayer_Shutdown(ai::ComputerPlayer* self, void* edx);
 void __fastcall CComputerPlayer_Destroy(s3re::game::ai::ComputerPlayer* self, void* edx);
 void* __fastcall CComputerPlayer_DeletingDestroy(s3re::game::ai::ComputerPlayer* self, void* edx, std::uint32_t flags);
 void __fastcall CComputerPlayer_StartBestBuilding(ai::ComputerPlayer* self, void* edx);
-std::uint32_t __fastcall BLACK_BOARD_NOTE_ReportToRequester(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t result,
-                                                            std::uint32_t value);
+void __fastcall BLACK_BOARD_NOTE_ReportToRequester(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t result,
+                                                   std::uint32_t value);
 std::uint32_t __fastcall BLACK_BOARD_NOTE_ExecuteAtHandler(s3re::game::ai::BlackBoardNote* self, void* edx);
 
 // ai_evaland.cpp, win32_classes.cpp
@@ -836,17 +836,17 @@ S3RE_HOOK(0x00582480, BLACK_BOARD_NOTE_ReportToRequester, decltype(&BLACK_BOARD_
 // Purpose: A note reports back to the agent that asked for it (its slot 9,
 // with the parent note, the note, a result (0 or 100 at the callers) and a
 // value), e.g. when a house request's sub-request is done.
-std::uint32_t __fastcall BLACK_BOARD_NOTE_ReportToRequester(s3re::game::ai::BlackBoardNote* self, void* /*edx*/, std::uint32_t result,
-                                                            std::uint32_t value) {
+void __fastcall BLACK_BOARD_NOTE_ReportToRequester(s3re::game::ai::BlackBoardNote* self, void* /*edx*/, std::uint32_t result,
+                                                   std::uint32_t value) {
     BlackBoardNote* note = self;
     if (note->requester == kNoAgent) {
-        return kNoAgent;  // AX; the original's upper half is the caller's (callers use AX)
+        return;
     }
     ComputerPlayer* player = g_aiPlayer;
     BlackBoardAgent* requester = player->agents[note->requester];
     // A root note (parent kNoNote) reads past the notes array, as the original.
     BlackBoardNote* parent = player->notes[note->parent];
-    return CallSlot(requester, agent_slot::kNoteReported, Address(parent), Address(note), result, value);
+    CallSlot(requester, agent_slot::kNoteReported, Address(parent), Address(note), result, value);
 }
 
 S3RE_HOOK(0x00582510, BLACK_BOARD_NOTE_ExecuteAtHandler, decltype(&BLACK_BOARD_NOTE_ExecuteAtHandler), Original_BLACK_BOARD_NOTE_ExecuteAtHandler,

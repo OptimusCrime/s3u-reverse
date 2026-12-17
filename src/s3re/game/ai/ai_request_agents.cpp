@@ -105,8 +105,8 @@ void SetFlags(BlackBoardNote* note, std::uint32_t bits) {
     note->SetFlags(bits);
 }
 
-std::uint32_t Report(BlackBoardNote* note, std::uint32_t result, std::uint32_t value) {
-    return note->ReportToRequester(result, value);
+void Report(BlackBoardNote* note, std::uint32_t result, std::uint32_t value) {
+    note->ReportToRequester(result, value);
 }
 
 std::uint32_t CallNote(std::uintptr_t function, HouseGroundRequestNote* note) {
@@ -119,14 +119,14 @@ std::uint32_t CallNote(std::uintptr_t function, HouseGroundRequestNote* note) {
 using ReportedFn = void(__fastcall*)(void* self, void* edx, RequestNote* parent, BlackBoardNote* child,
                                      std::uint32_t result, std::uint32_t value);
 using GroundWorkFn = std::uint32_t(__fastcall*)(void* self, void* edx, HouseGroundRequestNote* note);
-using RunFn = std::uint32_t(__fastcall*)(ComputerPlayerAgent* self, void* edx);
+using RunFn = void(__fastcall*)(ComputerPlayerAgent* self, void* edx);
 
 void __fastcall T_DO_BUILD_HOUSE_AGENT_NoteReported(void* self, void* edx, RequestNote* parent, BlackBoardNote* child,
                                                     std::uint32_t result, std::uint32_t value);
 void __fastcall HOUSE_REQUEST_AGENT_NoteReported(void* self, void* edx, RequestNote* parent, BlackBoardNote* child,
                                                  std::uint32_t result, std::uint32_t value);
 std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_WorkOnNote(void* self, void* edx, HouseGroundRequestNote* note);
-std::uint32_t __fastcall COMPUTER_PLAYER_AGENT_Run(ComputerPlayerAgent* self, void* edx);
+void __fastcall COMPUTER_PLAYER_AGENT_Run(ComputerPlayerAgent* self, void* edx);
 
 S3RE_HOOK(0x005656a0, T_DO_BUILD_HOUSE_AGENT_NoteReported, ReportedFn, Original_T_DO_BUILD_HOUSE_AGENT_NoteReported,
           T_DO_BUILD_HOUSE_AGENT_NoteReported);
@@ -218,16 +218,16 @@ std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_WorkOnNote(void* /*self*/, v
 
 // Purpose: Every so many runs (by the player's setup, staggered by player
 // number) the computer player asks for a new small tower, to expand.
-std::uint32_t __fastcall COMPUTER_PLAYER_AGENT_Run(ComputerPlayerAgent* self, void* /*edx*/) {
+void __fastcall COMPUTER_PLAYER_AGENT_Run(ComputerPlayerAgent* self, void* /*edx*/) {
     ++self->runs;
     const std::int32_t limit =
         g_aiPlayerSetup.get()->small_tower_interval * kRunsPerInterval + static_cast<std::int32_t>(g_aiPlayerNumber);
     if (static_cast<std::int32_t>(self->runs) <= limit) {
-        return static_cast<std::uint32_t>(limit);
+        return;
     }
     self->runs = 0;
-    return S3RE_CALL(kRecordBestCandidate, AI_RecordBestCandidate)(Value(BuildingType::SmallTower), kSmallTowerPriority, kAnyPlace,
-                                                      kAnyPlace);
+    S3RE_CALL(kRecordBestCandidate, AI_RecordBestCandidate)(Value(BuildingType::SmallTower), kSmallTowerPriority, kAnyPlace,
+                                                            kAnyPlace);
 }
 
 // ---------------------------------------------------------------------------
@@ -239,7 +239,7 @@ std::uint32_t __fastcall COMPUTER_PLAYER_AGENT_Run(ComputerPlayerAgent* self, vo
 // stubbed (recorded; the last two answer at random, NextSpiralPosition
 // sometimes runs out). TileOwner runs on a small world whose tiles belong
 // to players 0..2. RecordBestCandidate runs on a player data buffer.
-// Compared: the buffers, the stub calls, AX (WorkOnNote) or EAX (Run).
+// Compared: the buffers, the stub calls, AX (WorkOnNote).
 
 namespace {
 
@@ -390,7 +390,7 @@ void CompareAgents(test::Context& ctx, const AgentFunctions& candidate, int case
                         result, value);
                 return 0;
             case 2: return f.ground(nullptr, nullptr, reinterpret_cast<HouseGroundRequestNote*>(note)) & 0xffff;
-            default: return f.run(reinterpret_cast<ComputerPlayerAgent*>(note), nullptr);
+            default: f.run(reinterpret_cast<ComputerPlayerAgent*>(note), nullptr); return 0;
             }
         };
         log = &logA;
@@ -448,14 +448,14 @@ void __fastcall WrongHouseReported(void* self, void* edx, RequestNote* parent, B
     }
 }
 
-std::uint32_t __fastcall WrongRun(ComputerPlayerAgent* self, void* edx) {
+void __fastcall WrongRun(ComputerPlayerAgent* self, void* edx) {
     // Wrong: the limit counts as reached.
     const std::int32_t limit =
         g_aiPlayerSetup.get()->small_tower_interval * kRunsPerInterval + static_cast<std::int32_t>(g_aiPlayerNumber);
     if (static_cast<std::int32_t>(static_cast<std::uint16_t>(self->runs + 1)) == limit) {
         self->runs = static_cast<std::uint16_t>(limit);  // one more, then the original's path
     }
-    return COMPUTER_PLAYER_AGENT_Run(self, edx);
+    COMPUTER_PLAYER_AGENT_Run(self, edx);
 }
 
 }  // namespace
