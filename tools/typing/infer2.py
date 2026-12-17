@@ -1,4 +1,6 @@
-"""choose types, rewrite. usage: infer2.py [--write]   bans in bans.pkl"""
+"""choose types, rewrite. usage: infer2.py [--write] [--fields]   bans in bans.pkl
+hints: build/typing/hints.txt, lines `Struct::field full::Class`: fields whose class is known (a comment says so)
+--fields: lists the untyped fields by the number of casts their uses need, with the classes they are cast to"""
 import os
 import sys,pickle,re,collections,os,glob
 S=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))).replace('\\','/')+'/build/typing'
@@ -7,6 +9,9 @@ sys.path.insert(0,R+'/tools'); import idiomatic
 os.chdir(R)
 gen={R+'/'+p for p,r in idiomatic.working_tree({}).items() if r['generated']}
 sites,decls,frozen,refs,bases=pickle.load(open(S+'/flows.pkl','rb'))
+def top(t): return t[:-5].rstrip() if t and t.endswith('*const') else t   # a pointer's own const doesn't matter
+sites=[x[:6]+(top(x[6]),x[7],top(x[8]))+x[9:] for x in sites]
+decls={n:{d[:4]+(top(d[4]),)+d[5:] for d in v} for n,v in decls.items()}
 bans=pickle.load(open(S+'/bans.pkl','rb')) if os.path.exists(S+'/bans.pkl') else set()
 UNT={'int','void *','const void *','unsigned char *','const unsigned char *'}
 par={}
@@ -102,7 +107,22 @@ for x in sites:
     if c: adj[c].append(e)
     if d: adj[d].append(e)
 typ=dict(old)
-def cost(e,ty):
+TEST=0.25   # a cast in test code weighs less
+regions={}
+def intest(f,a):
+    if f not in regions:
+        s=text(f); out=[]; st=[]
+        if f.endswith('_tests.cpp') or 'test_kit' in f or '/test/' in f or '/host/' in f: out=[(0,len(s))]
+        else:
+            for m in re.finditer(rb'^[ \t]*#[ \t]*(if\w*|endif)\b([^\n]*)',s,re.M):
+                if m[1]!=b'endif': st.append((m.start(),b'S3RE_WITH_TESTS' in m[2]))
+                elif st:
+                    b,w=st.pop()
+                    if w: out.append((b,m.end()))
+        regions[f]=out
+    return any(x<=a<y for x,y in regions[f])
+def cost(e,ty): return cost1(e,ty)*(TEST if intest(e[0],e[1]) else 1)
+def cost1(e,ty):
     f,A,B,a,b,c,ct,d,dt,n,simple,lit,ctx=e
     x=ty.get(c,ct) if c else ct; y=ty.get(d,dt) if d else dt
     if (not c or x==old[c]) and (not d or y==old[d]): return n
@@ -111,8 +131,34 @@ def cost(e,ty):
 def bonus(r,t):
     if t in UNT: return 0
     return -0.6 if any(n[0]=='P' and n[2]==0 for n in members[r]) else -0.3
+hinted={}
+why_frozen=collections.defaultdict(set)
+for n,w in frozen: why_frozen[n].add(w)
+def fname(n): return '::'.join(re.findall(r'@(?:S|FI)@([^@]+)',n[1])[-2:])
+if os.path.exists(S+'/hints.txt'):
+    H=dict(l.split(None,1) for l in open(S+'/hints.txt').read().split('\n') if l.strip() and l[0]!='#')
+    used=set()
+    for n in list(decls):
+        if n[0]=='F' and fname(n) in H:
+            r=find(n); w=H[fname(n)].strip()+' *'; used.add(fname(n))
+            hard={y for q in members[r] for y in why_frozen.get(q,())}-{'&','init list','ref cast','chained ='}
+            if hard or old[r] not in UNT: print('hint not possible:',fname(n),old.get(r),hard); continue
+            if hinted.get(r,w)!=w: print('hints disagree:',fname(n),w,hinted[r]); continue
+            hinted[r]=w; typ[r]=w
+    for h in sorted(set(H)-used): print('hint without a field:',h)
+if '--fields' in sys.argv:
+    use=collections.defaultdict(collections.Counter)
+    for e in S2:
+        for me,ot in ((e[5],e[8]),(e[7],e[6])):
+            if me and ot and ot!=old[me]: use[me][ot]+=1
+    rows=[]
+    for r,u in use.items():
+        fs=[fname(n) for n in members[r] if n[0]=='F']
+        if fs and old[r] in UNT and r not in hinted: rows.append((sum(v for k,v in u.items() if k not in UNT),sum(u.values()),'' if ok[r] else 'FROZEN',', '.join(sorted(fs)[:4]),dict(u.most_common(4))))
+    for x in sorted(rows,key=lambda x:(-x[0],-x[1])): print(*x)
+    sys.exit()
 def solve():
-    order=[r for r in ok if ok[r]]
+    order=[r for r in ok if ok[r] and r not in hinted]
     for it in range(25):
         ch=0
         for r in order:
@@ -131,8 +177,11 @@ def solve():
         print('iteration',it,ch,'changes',file=sys.stderr)
         if not ch: break
 solve()
+for r,w in hinted.items():
+    live=[e for e in adj[r] if not intest(e[0],e[1])]; d=sum(cost1(e,typ)-e[9] for e in live); dt=sum(cost1(e,typ)-e[9] for e in adj[r])-d
+    print(f'hint {d:+d} casts ({dt:+d} in tests)',[fname(n) for n in members[r] if n[0]=='F'][0],w)
 changed={r for r in typ if typ[r]!=old[r]}
-before=sum(e[9] for e in S2); after=sum(cost(e,typ) for e in S2)
+live=[e for e in S2 if not intest(e[0],e[1])]; before=sum(e[9] for e in live); after=sum(cost1(e,typ) for e in live)
 print(len(changed),'groups retyped;',sum(len(members[r]) for r in changed),'declarations; casts in flows',before,'->',after)
 print(collections.Counter(n[0] for r in changed for n in members[r]), collections.Counter((old[r]) for r in changed))
 MAP={'unsigned int':'std::uint32_t','int':'std::int32_t','unsigned short':'std::uint16_t','unsigned char':'std::uint8_t','char':'char','void':'void'}

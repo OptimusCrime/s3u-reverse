@@ -20,7 +20,12 @@ change should leave the machine code alone (`docs/standalone_plan.md`,
 | `typecall.py`, `adddecl.py` | calls through a hand-written function type or a `Call0` helper -> `S3RE_CALL` with the real signature; `adddecl.py` adds missing declarations |
 | `wraptests.py` | puts code only tests use under `#if S3RE_WITH_TESTS` |
 
-The inference is used up for now: a third round (2026-12-17) found 51
+Fields whose class is known from elsewhere go into `build/typing/hints.txt`
+(`Struct::field full::Class`); `infer2.py --fields` lists candidates, and
+without `--write` it prints what each hint gains. Casts in test code count
+a quarter.
+
+An earlier third round (2026-12-17) found 51
 declarations for 16 casts, some of them wrong (a `CSimpleSurface`'s owner, a
 `CDirectDraw`, typed as a surface) and was dropped. Run it again after
 other work has typed more objects, and read what it picks.
