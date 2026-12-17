@@ -173,6 +173,7 @@ std::uint32_t __fastcall CheckMapChecksum(void* /*self*/, void* /*edx*/, const m
 using CheckMapChecksumFn = decltype(&CheckMapChecksum);
 S3RE_HOOK(0x0045dff0, CheckMapChecksum, CheckMapChecksumFn, Original_CheckMapChecksum, CheckMapChecksum);
 
+#if S3RE_WITH_TESTS
 namespace {
 
 constexpr std::size_t kName = 0x100;
@@ -277,5 +278,6 @@ S3RE_TEST(CheckMapChecksum_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareCheckMapChecksum(probe, &WrongCheckMapChecksum, 300) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

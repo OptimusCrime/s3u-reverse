@@ -1354,6 +1354,7 @@ S3RE_HOOK(0x00609e10, ScalarDeletingDestructor_609e10, decltype(&ScalarDeletingD
 S3RE_HOOK(0x00609e30, ScalarDeletingDestructor_609e30, decltype(&ScalarDeletingDestructor_609e30),
           Original_ScalarDeletingDestructor_609e30, ScalarDeletingDestructor_609e30);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: each destructor with its callees (the class destructors and
 // ~CScreenElement) replaced by recording stubs, on objects from the game's
@@ -1762,6 +1763,7 @@ S3RE_TEST(DeletingDestructors_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 // ---------------------------------------------------------------------------
 // The complete-object destructor of a local ifstream (0x00411520, console-r11,
@@ -1792,6 +1794,7 @@ std::uint32_t __fastcall IfstreamCompleteDestructor(std::uintptr_t self, void*) 
     return CallDestructor(kIosDestructor, stream);
 }
 
+#if S3RE_WITH_TESTS
 namespace {
 
 struct IfstreamRun {
@@ -1848,5 +1851,6 @@ S3RE_TEST(IfstreamDestructor_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(!CompareIfstream(probe, &WrongIfstreamDestructor, 20));
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6

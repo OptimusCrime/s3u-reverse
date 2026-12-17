@@ -143,6 +143,7 @@ using SortedIdsFn = decltype(&GameSettings_SortedPlayerIdsOfType1);
 S3RE_HOOK(0x00434cd0, GameSettings_SortedPlayerIdsOfType1, SortedIdsFn, Original_GameSettings_SortedPlayerIdsOfType1,
           GameSettings_SortedPlayerIdsOfType1);
 
+#if S3RE_WITH_TESTS
 namespace {
 
 // Settings with a player-setup vector of 0..6 setups of random types and
@@ -230,5 +231,6 @@ S3RE_TEST(GameSettingsIds_ComparisonDetectsWrongImplementation) {
     CompareIds(probe, &WrongSortedIds, 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

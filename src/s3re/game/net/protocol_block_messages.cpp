@@ -238,6 +238,7 @@ VectorBase* __fastcall Lobby_CLMMessageBlock_GetMessages(framework::CLMMessageBl
 S3RE_HOOK(0x00601810, Lobby_CLMMessageBlock_GetMessages, decltype(&Lobby_CLMMessageBlock_GetMessages), Original_Lobby_CLMMessageBlock_GetMessages,
           Lobby_CLMMessageBlock_GetMessages);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h heap): a CLMMessageBlock at scene 0x100 whose bytes
 // (+4: CMemoryBlock {vtable, data, reserved, used}) are a buffer at 0x400
@@ -323,6 +324,7 @@ S3RE_TEST(LobbyBlockMessages_ComparisonDetectsWrongImplementation) {
     Compare(probe, &WrongGetMessages, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 
 // ===========================================================================
@@ -452,6 +454,7 @@ void __fastcall Lobby_CPlayerProtocol_HoldBackMessagesFrom(lobby_protocol::Playe
 S3RE_HOOK(0x00605600, Lobby_CPlayerProtocol_HoldBackMessagesFrom, decltype(&Lobby_CPlayerProtocol_HoldBackMessagesFrom),
           Original_Lobby_CPlayerProtocol_HoldBackMessagesFrom, Lobby_CPlayerProtocol_HoldBackMessagesFrom);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h heap): a CPlayerProtocol at scene 0x1000 (random
 // bytes), a CLMMessageBlock at 0x100 whose bytes are a buffer at 0x400:
@@ -555,5 +558,6 @@ S3RE_TEST(LobbyHoldBackMessages_ComparisonDetectsWrongImplementation) {
     CompareHoldBack(probe, reinterpret_cast<HoldBackFn>(&WrongHoldBack), 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

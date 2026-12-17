@@ -116,6 +116,7 @@ using NotifyFn = decltype(&CGameData_NotifyLocalPlayer);
 S3RE_HOOK(0x004fec10, CGameData_NotifyLocalPlayer, NotifyFn, Original_CGameData_NotifyLocalPlayer,
           CGameData_NotifyLocalPlayer);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -202,6 +203,7 @@ S3RE_TEST(CGameData_NotifyLocalPlayer_ComparisonDetectsWrongImplementation) {
     CompareNotify(probe, &WrongNotifyLocalPlayer, 5000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 // CGameData::GoToNotification (0x004fee90): (list) thiscall, ret 4; ProcessEvents calls it when the player
 //   clicks one of the four notification buttons (list 1..4, not checked). Takes the list's oldest entry:
@@ -262,6 +264,7 @@ using GoToFn = decltype(&CGameData_GoToNotification);
 S3RE_HOOK(0x004fee90, CGameData_GoToNotification, GoToFn, Original_CGameData_GoToNotification,
           CGameData_GoToNotification);
 
+#if S3RE_WITH_TESTS
 namespace {
 
 void CompareGoTo(test::Context& ctx, GoToFn candidate, int cases) {
@@ -334,5 +337,6 @@ S3RE_TEST(CGameData_GoToNotification_ComparisonDetectsWrongImplementation) {
     CompareGoTo(probe, &WrongGoTo, 2000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

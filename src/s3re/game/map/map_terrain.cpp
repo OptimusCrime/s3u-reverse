@@ -192,6 +192,7 @@ S3RE_HOOK(0x00519470, CGameData_GrowTerrain, GrowTerrainFn, Original_CGameData_G
 S3RE_HOOK(0x0051a420, CGameData_UpdateAllBorderFlags, decltype(&CGameData_UpdateAllBorderFlags), Original_CGameData_UpdateAllBorderFlags,
           CGameData_UpdateAllBorderFlags);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -401,6 +402,7 @@ S3RE_TEST(CGameData_UpdateAllBorderFlags_MatchesOriginal) {
         }
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 // ---------------------------------------------------------------------------
 // CGameData::TileShade (0x00519720): (x, y) -> a brightness 0..127 for the
@@ -431,6 +433,7 @@ std::uint32_t __fastcall CGameData_TileShade(CGameData* world, void*, std::uint3
 using TileShadeFn = decltype(&CGameData_TileShade);
 S3RE_HOOK(0x00519720, CGameData_TileShade, TileShadeFn, Original_CGameData_TileShade, CGameData_TileShade);
 
+#if S3RE_WITH_TESTS
 namespace {
 
 // Tiles (1..30, 1..30) with heights near each other (all branches of the
@@ -481,6 +484,7 @@ S3RE_TEST(CGameData_TileShade_ComparisonDetectsWrongImplementation) {
     CompareTileShade(probe, &WrongTileShade, 20000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 
 // CGameData::InitTileShadesAndMapEdge (0x00519e80): () thiscall, called by InitAfterMapLoad: every inner
@@ -529,6 +533,7 @@ std::uint32_t __fastcall CGameData_InitTileShadesAndMapEdge(CGameData* world, vo
 S3RE_HOOK(0x00519e80, CGameData_InitTileShadesAndMapEdge, decltype(&CGameData_InitTileShadesAndMapEdge), Original_CGameData_InitTileShadesAndMapEdge,
           CGameData_InitTileShadesAndMapEdge);
 
+#if S3RE_WITH_TESTS
 namespace {
 
 void CompareInitTileShades(test::Context& ctx, NoArgsFn candidate, int cases) {
@@ -581,5 +586,6 @@ S3RE_TEST(CGameData_InitTileShadesAndMapEdge_ComparisonDetectsWrongImplementatio
     CompareInitTileShades(probe, &WrongInitTileShades, 4);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

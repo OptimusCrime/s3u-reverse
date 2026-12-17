@@ -346,6 +346,7 @@ constexpr std::size_t kFeedbackWorld = offsetof(CGameData, ui_feedback_count) + 
 constexpr std::size_t kFeedbackBytes = sizeof(CGameData::ui_feedback) + sizeof(CGameData::ui_feedback_count);
 static_assert(offsetof(CGameData, ui_feedback_count) == offsetof(CGameData, ui_feedback) + sizeof(CGameData::ui_feedback));
 
+#if S3RE_WITH_TESTS
 // Two fake logic threads, each pointing at one of the worlds.
 struct ThreadPair {
     explicit ThreadPair(test::WorldPair& worlds) {
@@ -465,9 +466,11 @@ std::uint32_t __fastcall WrongClampCamera(CGameData* world, void* edx) {
     world->camera_x = x;
     return result;
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace
 
+#if S3RE_WITH_TESTS
 S3RE_TEST(CGameData_CenterCameraOnTile_MatchesOriginal) {
     test::WorldPair worlds(ctx, offsetof(CGameData, tiles) + 400 * kTileRowBytes);
     GlobalOverride width(g_screenWidth.get());
@@ -671,6 +674,7 @@ S3RE_TEST(CLogicThread_UpdateGroupMenu_ComparisonDetectsWrongImplementation) {
     CompareGroupMenu(probe, &WrongGroupMenu, 3000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 // Batch 26.
 //
@@ -700,6 +704,7 @@ std::uint32_t __fastcall CLogicThread_ClearPendingUiRefresh(CLogicThread* self, 
     return reinterpret_cast<std::uint32_t>(world);
 }
 
+#if S3RE_WITH_TESTS
 namespace {
 
 void CompareClearPendingUiRefresh(test::Context& ctx, LogicThreadFn candidate, int cases) {
@@ -747,6 +752,7 @@ S3RE_TEST(CLogicThread_ClearPendingUiRefresh_ComparisonDetectsWrongImplementatio
     CompareClearPendingUiRefresh(probe, &WrongClearPendingUiRefresh, 500);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 
 // Session 54 (logic-misc).
@@ -821,6 +827,7 @@ S3RE_HOOK(0x00515b00, CGameData_TutorialWaitDone, decltype(&CGameData_TutorialWa
 using PickFn = decltype(&CGameData_PickHitArea);
 S3RE_HOOK(0x004ff0a0, CGameData_PickHitArea, PickFn, Original_CGameData_PickHitArea, CGameData_PickHitArea);
 
+#if S3RE_WITH_TESTS
 namespace {
 
 void CompareTutorialWait(test::Context& ctx, WorldQueryFn original, WorldQueryFn candidate, int cases) {
@@ -906,6 +913,7 @@ S3RE_TEST(CGameData_PickHitArea_ComparisonDetectsWrongImplementation) {
     ComparePickHitArea(probe, &WrongPickHitArea, 3000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 // ---------------------------------------------------------------------------
 // Session 55 (settings).
@@ -1038,6 +1046,7 @@ using TileAtScreenPointFn = decltype(&CGameData_TileAtScreenPoint);
 S3RE_HOOK(0x004ff170, CGameData_TileAtScreenPoint, TileAtScreenPointFn, Original_CGameData_TileAtScreenPoint,
           CGameData_TileAtScreenPoint);
 
+#if S3RE_WITH_TESTS
 namespace {
 
 constexpr std::uint32_t kTestMapTiles = 64;
@@ -1106,6 +1115,7 @@ S3RE_TEST(CGameData_TileAtScreenPoint_ComparisonDetectsWrongImplementation) {
     CompareTileAtScreenPoint(probe, &WrongTileAtScreenPoint, 2000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game
 
@@ -1134,6 +1144,7 @@ using StartTutorialWaitFn = decltype(&CGameData_StartTutorialWait);
 S3RE_HOOK(0x00515af0, CGameData_StartTutorialWait, StartTutorialWaitFn, Original_CGameData_StartTutorialWait,
           CGameData_StartTutorialWait);
 
+#if S3RE_WITH_TESTS
 S3RE_TEST(CGameData_StartTutorialWait_MatchesOriginal) {
     test::WorldPair worlds(ctx, offsetof(CGameData, tutorial_step));
     for (int i = 0; i < 100; ++i) {
@@ -1147,5 +1158,6 @@ S3RE_TEST(CGameData_StartTutorialWait_MatchesOriginal) {
         }
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

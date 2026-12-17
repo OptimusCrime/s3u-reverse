@@ -40,6 +40,7 @@ void* __fastcall Lobby_CLMResult_Construct(s3re::game::framework::CLMGeneric* se
 
 namespace s3re::game {
 
+#if S3RE_WITH_TESTS
 namespace {
 
 constexpr std::uintptr_t kOpenConnection = 0x00603b60;        // CLMOpenConnection(nonce)
@@ -193,5 +194,6 @@ S3RE_TEST(LobbyServer_ReferenceBytes) {
         SameBytes(ctx, "result", block.object, kResult9, sizeof(kResult9));
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

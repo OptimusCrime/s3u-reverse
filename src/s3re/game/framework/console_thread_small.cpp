@@ -752,6 +752,7 @@ void* __cdecl ostream_Flush(void* stream) {
 using StreamFn = decltype(&ostream_Flush);
 S3RE_HOOK(0x00406410, ostream_Flush, StreamFn, Original_ostream_Flush, ostream_Flush);
 
+#if S3RE_WITH_TESTS
 namespace {
 
 void* g_manipulated = nullptr;
@@ -1226,5 +1227,6 @@ S3RE_TEST(ConsoleThreadSmall_ComparisonDetectsWrongImplementation) {
     S3RE_EXPECT(CountEqualsDifferences(ctx, &WrongEquals, 3000) > 0);
     S3RE_EXPECT(!SameFlush(ctx, &WrongFlush, 20));
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

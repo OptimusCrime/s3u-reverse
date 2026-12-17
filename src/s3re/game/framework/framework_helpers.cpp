@@ -324,6 +324,7 @@ s3re::game::framework::CThread* __fastcall Win32_CThread_Construct(CThread* thre
     return thread;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -530,6 +531,7 @@ S3RE_TEST(FrameworkHelpers_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 // ---------------------------------------------------------------------------
 // DirkPlayer_Destruct (0x0049ec80)
@@ -585,6 +587,7 @@ void __fastcall DirkPlayer_Destruct(s3re::game::DirkPlayer* self, void* /*edx*/)
     msvc6::String_Destroy(&record->text18, nullptr);
 }
 
+#if S3RE_WITH_TESTS
 namespace {
 
 constexpr std::size_t kNetObject = 0xd0;
@@ -685,5 +688,6 @@ S3RE_TEST(DirkPlayer_Destruct_ComparisonDetectsWrongImplementation) {
     CompareSetupDestruct(probe, &WrongNetDestroy, 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

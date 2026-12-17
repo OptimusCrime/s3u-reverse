@@ -122,6 +122,7 @@ S3RE_HOOK(0x005441c0, MapEffect_TileAt, TileAtFn, Original_MapEffect_TileAt, Map
 using VisibleFn = decltype(&MapEffect_IsVisibleIn);
 S3RE_HOOK(0x00544030, MapEffect_IsVisibleIn, VisibleFn, Original_MapEffect_IsVisibleIn, MapEffect_IsVisibleIn);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -268,6 +269,7 @@ S3RE_TEST(MapEffects_Construct_ComparisonDetectsWrongImplementation) {
     CompareConstruct(probe, &WrongConstruct, 2);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 
 // MapEffect::MakeDrawRecord (0x00544100): (LogicRecord24* out, tick, brightness) thiscall on a record,
@@ -403,6 +405,7 @@ std::int32_t __fastcall MapEffects_CollectVisible(MapEffectTable* self, void*, C
     return count;
 }
 
+#if S3RE_WITH_TESTS
 namespace {
 
 void CompareMakeDrawRecord(test::Context& ctx, MakeDrawRecordFn candidate, int cases) {
@@ -559,5 +562,6 @@ S3RE_TEST(MapEffect_MakeDrawRecord_ComparisonDetectsWrongImplementation) {
     CompareMakeDrawRecord(probe, &WrongMakeDrawRecord, 3000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -166,6 +166,7 @@ std::uint64_t __fastcall Win32_ChecksumModuleCode(const void* module) {
     return checksum;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -320,11 +321,13 @@ S3RE_TEST(Win32Checksum_ComparisonDetectsWrongImplementation) {
     test::Context probe2(ctx.name(), 2, /*quiet=*/true);
     S3RE_EXPECT(CompareChecksumModule(probe2, &WrongChecksumModule, 300) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game
 
 namespace s3re::game {
 
+#if S3RE_WITH_TESTS
 // The hooks' jumps in S3.EXE's code must not change the checksum: the game
 // in memory, with every hook installed, reports the unmodified file's code
 // checksum (computed from the GOG S3.EXE's .text with the same algorithm:
@@ -337,5 +340,6 @@ S3RE_TEST(Win32Checksum_UnmodifiedGameCode) {
     S3RE_EXPECT_EQ(static_cast<std::uint32_t>(checksum), 0x3c44fe57u);
     S3RE_EXPECT_EQ(static_cast<std::uint32_t>(checksum >> 32), 0x3d439f21u);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

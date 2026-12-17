@@ -46,6 +46,7 @@ std::uint32_t __fastcall App_WaitTime(std::uint32_t kind) {
 using WaitTimeFn = decltype(&App_WaitTime);
 S3RE_HOOK(0x0040d0e0, App_WaitTime, WaitTimeFn, Original_App_WaitTime, App_WaitTime);
 
+#if S3RE_WITH_TESTS
 namespace {
 
 std::uint32_t __fastcall WrongWaitTime(std::uint32_t kind) {
@@ -76,5 +77,6 @@ S3RE_TEST(App_WaitTime_ComparisonDetectsWrongImplementation) {
     CompareWaitTimes(probe, &WrongWaitTime);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

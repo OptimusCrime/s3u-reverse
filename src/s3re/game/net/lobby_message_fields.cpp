@@ -607,6 +607,7 @@ S3RE_HOOK(0x005e7530, Lobby_CLMMessage38_GetCount, decltype(&Lobby_CLMMessage38_
 S3RE_HOOK(0x005e7900, Lobby_CLMMessage38_GetCount2, decltype(&Lobby_CLMMessage38_GetCount2), Original_Lobby_CLMMessage38_GetCount2, Lobby_CLMMessage38_GetCount2);
 S3RE_HOOK(0x005eac10, Lobby_CLMUpdateGroup_GetCount, decltype(&Lobby_CLMUpdateGroup_GetCount), Original_Lobby_CLMUpdateGroup_GetCount, Lobby_CLMUpdateGroup_GetCount);
 S3RE_HOOK(0x005eb9c0, Lobby_CLMMessage33_GetCount, decltype(&Lobby_CLMMessage33_GetCount), Original_Lobby_CLMMessage33_GetCount, Lobby_CLMMessage33_GetCount);
+#if S3RE_WITH_TESTS
 // clang-format on
 
 // ---------------------------------------------------------------------------
@@ -926,6 +927,7 @@ S3RE_TEST(LobbyMessageFields_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(CompareGetters(probe, getters, 600) > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 // ---------------------------------------------------------------------------
 // CLMMessage35::GetTexts
@@ -954,6 +956,7 @@ s3re::watcom::VectorBase* __fastcall Lobby_CLMMessage35_GetTexts(const void* sel
     return result;
 }
 
+#if S3RE_WITH_TESTS
 namespace {
 
 // The reader replaced by a stub that records (ECX, result, the cursor's
@@ -1017,5 +1020,6 @@ S3RE_TEST(LobbyMessageTexts_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareTexts(probe, test::AnyFunction(&WrongTexts), 50) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

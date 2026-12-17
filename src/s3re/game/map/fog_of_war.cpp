@@ -314,6 +314,7 @@ S3RE_HOOK(0x0051d5f0, CGameData_SeenObjectAt, SeenFn, Original_CGameData_SeenObj
 S3RE_HOOK(0x00519010, CGameData_UpdateFogSlice, decltype(&CGameData_UpdateFogSlice), Original_CGameData_UpdateFogSlice,
           CGameData_UpdateFogSlice);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -638,6 +639,7 @@ S3RE_TEST(CGameData_UpdateFogSlice_ComparisonDetectsWrongImplementation) {
     FogCompare(probe, Original_CGameData_UpdateFogSlice, &WrongUpdateFogSlice, 60);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 // CGameData::RebuildFogOfWar (0x00518e70): () thiscall, called twice by InitAfterMapLoad: runs the whole
 //   56-step fog cycle at once: ClearSightSlice(0..7), MarkRevealPointsSight(), MarkBuildingSight(0..15),
@@ -682,6 +684,7 @@ void __fastcall CGameData_RebuildFogOfWar(CGameData* world, void*) {
 S3RE_HOOK(0x00518e70, CGameData_RebuildFogOfWar, decltype(&CGameData_RebuildFogOfWar), Original_CGameData_RebuildFogOfWar,
           CGameData_RebuildFogOfWar);
 
+#if S3RE_WITH_TESTS
 namespace {
 
 // A map with reveal points, buildings and settlers (the set-ups of the
@@ -734,5 +737,6 @@ S3RE_TEST(CGameData_RebuildFogOfWar_ComparisonDetectsWrongImplementation) {
     CompareRebuildFog(probe, &WrongRebuildFog, 4);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

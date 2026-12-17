@@ -227,6 +227,7 @@ using ConstructFn = decltype(&GameSettings_Construct);
 S3RE_HOOK(0x00431780, GameSettings_Construct, ConstructFn, Original_GameSettings_Construct, GameSettings_Construct);
 S3RE_HOOK(0x0040cf10, GameSettings_Destruct, decltype(&GameSettings_Destruct), Original_GameSettings_Destruct, GameSettings_Destruct);
 
+#if S3RE_WITH_TESTS
 namespace {
 
 std::string Text(const msvc6::String& s) {
@@ -360,5 +361,6 @@ S3RE_TEST(GameSettingsLifetime_ComparisonDetectsWrongImplementation) {
     CompareLifetime(probe, {&GameSettings_Construct, &WrongReset, &GameSettings_Destruct}, 20);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

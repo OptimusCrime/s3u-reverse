@@ -169,6 +169,7 @@ S3RE_HOOK(0x00510440, CGameData_ClearSettlerJob, decltype(&CGameData_ClearSettle
 S3RE_HOOK(0x0050e380, CGameData_RestoreSettlerAnimation, decltype(&CGameData_RestoreSettlerAnimation), Original_CGameData_RestoreSettlerAnimation,
           CGameData_RestoreSettlerAnimation);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -298,6 +299,7 @@ S3RE_TEST(CGameData_RestoreSettlerAnimation_MatchesOriginal) {
     CompareSettlerFn(ctx, test::AnyFunction(Original_CGameData_RestoreSettlerAnimation), test::AnyFunction(&CGameData_RestoreSettlerAnimation), 20000,
                      [](test::WorldPair&, std::uint32_t) {});
 }
+#endif  // S3RE_WITH_TESTS
 
 // ---------------------------------------------------------------------------
 // Job helpers
@@ -329,6 +331,7 @@ S3RE_HOOK(0x004fa6b0, CGameData_IsSettlerJob01Or37, decltype(&CGameData_IsSettle
           CGameData_IsSettlerJob01Or37);
 S3RE_HOOK(0x004faa40, CGameData_JobAfter01Or37, decltype(&CGameData_JobAfter01Or37), Original_CGameData_JobAfter01Or37, CGameData_JobAfter01Or37);
 
+#if S3RE_WITH_TESTS
 namespace {
 
 // Jobs 0..0x3ff and random 32-bit values; EAX must match exactly.
@@ -362,5 +365,6 @@ S3RE_TEST(CGameData_IsSettlerJob01Or37_ComparisonDetectsWrongImplementation) {
 S3RE_TEST(CGameData_JobAfter01Or37_MatchesOriginal) {
     CompareJobFn(ctx, Original_CGameData_JobAfter01Or37, &CGameData_JobAfter01Or37);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

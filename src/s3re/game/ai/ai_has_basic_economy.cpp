@@ -23,6 +23,7 @@ std::uint32_t __cdecl AI_HasBasicEconomy() {
 using HasBasicEconomyFn = decltype(&AI_HasBasicEconomy);
 S3RE_HOOK(0x005720b0, AI_HasBasicEconomy, HasBasicEconomyFn, Original_AI_HasBasicEconomy, AI_HasBasicEconomy);
 
+#if S3RE_WITH_TESTS
 namespace {
 
 // The player data pointer aimed at a local record with random contents.
@@ -55,5 +56,6 @@ S3RE_TEST(AiHasBasicEconomy_ComparisonDetectsWrongImplementation) {
         ctx.Fail(__FILE__, __LINE__, "  wrong HasBasicEconomy not caught");
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

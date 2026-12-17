@@ -198,6 +198,7 @@ using SectionFlagFn = decltype(&Win32_GetSectionDetachFlag);
 S3RE_HOOK(0x0061b130, Win32_GetSectionDetachFlag, SectionFlagFn, Original_Win32_GetSectionDetachFlag,
           Win32_GetSectionDetachFlag);
 
+#if S3RE_WITH_TESTS
 namespace {
 
 // Random section headers and NT headers (the flags' bits mostly from the
@@ -248,5 +249,6 @@ S3RE_TEST(Win32SectionDetachFlag_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareSectionFlags(probe, &WrongSectionFlag, 2000) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

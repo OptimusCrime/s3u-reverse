@@ -252,6 +252,7 @@ using RemoveRequestsFn = decltype(&CGameData_RemoveBuildingFromAreaRequests);
 S3RE_HOOK(0x004def80, CGameData_RemoveBuildingFromAreaRequests, RemoveRequestsFn,
           Original_CGameData_RemoveBuildingFromAreaRequests, CGameData_RemoveBuildingFromAreaRequests);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -491,6 +492,7 @@ S3RE_TEST(CGameData_RemoveBuildingFromAreaRequests_ComparisonDetectsWrongImpleme
     CompareRemoveRequests(probe, &WrongRemoveBuildingFromAreaRequests, 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 // ---------------------------------------------------------------------------
 // CGameData::GoodsRequestPriority (0x004ff380): (amount, coming) -> 64000 -
@@ -514,6 +516,7 @@ using PriorityFn = decltype(&CGameData_GoodsRequestPriority);
 S3RE_HOOK(0x004ff380, CGameData_GoodsRequestPriority, PriorityFn, Original_CGameData_GoodsRequestPriority,
           CGameData_GoodsRequestPriority);
 
+#if S3RE_WITH_TESTS
 namespace {
 
 void ComparePriority(test::Context& ctx, PriorityFn candidate) {
@@ -543,5 +546,6 @@ S3RE_TEST(CGameData_GoodsRequestPriority_ComparisonDetectsWrongImplementation) {
     ComparePriority(probe, &WrongGoodsRequestPriority);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

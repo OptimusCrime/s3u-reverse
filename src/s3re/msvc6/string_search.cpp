@@ -130,6 +130,7 @@ S3RE_HOOK(0x00413ad0, String_NotEqualText, NotEqualTextFn, Original_String_NotEq
 using CompareStringFn = decltype(&String_CompareString);
 S3RE_HOOK(0x00441690, String_CompareString, CompareStringFn, Original_String_CompareString, String_CompareString);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: random strings over a small alphabet (so that find hits often),
 // with and without buffers; texts and patterns from the same alphabet.
@@ -239,6 +240,7 @@ S3RE_TEST(StringSearch_ComparisonDetectsWrongImplementation) {
                    20000);
     S3RE_EXPECT(probe3.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 // ---------------------------------------------------------------------------
 // operator==(const string&, const char*) (0x00444710, r19-part2; was
@@ -260,6 +262,7 @@ using EqualsTextFn = std::uint8_t(__fastcall*)(const String*, const char*);
 
 S3RE_HOOK(0x00444710, String_EqualsText, decltype(&String_EqualsText), Original_String_EqualsText, String_EqualsText);
 
+#if S3RE_WITH_TESTS
 namespace {
 
 int CompareEqualsText(test::Context& ctx, EqualsTextFn ours, int cases) {
@@ -309,5 +312,6 @@ S3RE_TEST(StringEqualsText_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareEqualsText(probe, &WrongEqualsText, 20000) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6

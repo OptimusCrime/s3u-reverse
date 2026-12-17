@@ -301,6 +301,7 @@ std::uint32_t __fastcall SocketAddressVector_BareResize(VectorBase* self, void* 
     return 1;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -577,6 +578,7 @@ S3RE_TEST(LobbyPairVectors_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 // ---------------------------------------------------------------------------
 // removeAt(index) (0x005e0ab0, was Lobby_sub_5e0ab0) ret 4, on a vector of
@@ -634,6 +636,7 @@ std::uint32_t __fastcall LobbyRecordVector_RemoveAt(VectorBase* self, void* /*ed
     return static_cast<std::uint32_t>(self->filled);
 }
 
+#if S3RE_WITH_TESTS
 // Test: a vector (random fields) with a block of 6 records (random dwords,
 // strings built as above, a fake vtable whose slot 0 records its object and
 // flag), length 1..6, filled random, index 0..length-1. Compared: EAX, the
@@ -722,5 +725,6 @@ S3RE_TEST(LobbyRecordVectorRemove_ComparisonDetectsWrongImplementation) {
     CompareRemove(probe, &WrongRemove, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::watcom

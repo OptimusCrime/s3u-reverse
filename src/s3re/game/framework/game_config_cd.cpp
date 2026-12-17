@@ -143,6 +143,7 @@ String* __fastcall GameConfig_FindCDDrive(String* result, const String* file) {
     return result;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: GetDriveTypeA (import 0x6550a4) and _access (0x61f874) are
 // recording fakes; _access says "exists" for a scripted set of roots (each
@@ -278,6 +279,7 @@ S3RE_TEST(GameConfigFindCDDrive_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareFindCDDrive(probe, &WrongFindCDDrive, 400) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 // ---------------------------------------------------------------------------
 // GameConfig::GetCDVideoDirectory
@@ -362,6 +364,7 @@ String* __fastcall GameConfig_GetCDVideoDirectory(const GameConfig* self, void*,
     return result;
 }
 
+#if S3RE_WITH_TESTS
 namespace {
 
 // Tests: a fake configuration (random fields, the six path strings valid
@@ -478,6 +481,7 @@ S3RE_TEST(GameConfigCDVideoDirectory_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareVideo(probe, &WrongVideo, 400) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 // ---------------------------------------------------------------------------
 // GameConfig::SetCDDrive (0x00412830): thiscall (int which, const String&
@@ -510,6 +514,7 @@ String* __fastcall GameConfig_SetCDDrive(GameConfig* self, void*, std::int32_t w
     return msvc6::String_AssignSubstr(&self->paths[slot], nullptr, path, 0, msvc6::detail::Npos());
 }
 
+#if S3RE_WITH_TESTS
 namespace {
 
 // Tests: a configuration whose six paths and the argument are strings in
@@ -620,6 +625,7 @@ S3RE_TEST(GameConfigSetCDDrive_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareSetCDDrive(probe, &WrongSetCDDrive, 400) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 // ---------------------------------------------------------------------------
 // GameConfig::FindCD (0x004131d0): thiscall (int* which) ret 4 -> AL (the
@@ -764,6 +770,7 @@ std::uint32_t __fastcall GameConfig_FindCD(GameConfig* self, void*, std::int32_t
     return result ? 1 : 0;
 }
 
+#if S3RE_WITH_TESTS
 namespace {
 
 // Tests: FindCDDrive and SetCDDrive replaced by recording fakes
@@ -861,5 +868,6 @@ S3RE_TEST(GameConfigFindCD_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareFindCD(probe, &WrongFindCD, 400) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

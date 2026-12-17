@@ -158,6 +158,7 @@ void __fastcall CLobbyManager_CreateChatGroup(CLobbyManager* self, void* /*edx*/
 S3RE_HOOK(0x004542c0, CLobbyManager_CreateChatGroup, decltype(&CLobbyManager_CreateChatGroup), Original_CLobbyManager_CreateChatGroup,
           CLobbyManager_CreateChatGroup);
 
+#if S3RE_WITH_TESTS
 namespace {
 
 using CreateChatGroupFn = void(__fastcall*)(std::uint8_t* self, void* edx, Dword settings, const msvc6::String* name,
@@ -321,6 +322,7 @@ S3RE_TEST(LobbyCreateChatGroup_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareCreateChatGroup(probe, &WrongCreateChatGroup, 300) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui
 
@@ -505,6 +507,7 @@ void __fastcall CLobbyManager_HostGame(CLobbyManager* self, void* /*edx*/, Dword
 
 S3RE_HOOK(0x00454780, CLobbyManager_HostGame, decltype(&CLobbyManager_HostGame), Original_CLobbyManager_HostGame, CLobbyManager_HostGame);
 
+#if S3RE_WITH_TESTS
 namespace {
 
 using HostGameFn = void(__fastcall*)(std::uint8_t* self, void* edx, Dword a1, Dword a2, Dword a3, Dword a4, Dword a5,
@@ -635,5 +638,6 @@ S3RE_TEST(LobbyHostGame_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareHostGame(probe, &WrongHostGame, 300) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

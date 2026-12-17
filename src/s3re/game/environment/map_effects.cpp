@@ -431,6 +431,7 @@ void __fastcall MapEffects_SetMapSize(MapEffectTable* self, void* /*edx*/, std::
     self->block_count_16 = cells;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -717,6 +718,7 @@ S3RE_TEST(MapEffect_Math_ComparisonDetectsWrongImplementation) {
     CompareEffectMath(probe, &WrongPositionAt, test::AnyFunction(&MapEffects_SetMapSize), 5000);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 // ---------------------------------------------------------------------------
 // Batch 26: adding effects to the table and the functions that create them
@@ -1017,6 +1019,7 @@ std::uint32_t __fastcall MapEffects_Spawn_545860(MapEffectTable* self, void* /*e
     return kRepeats * kInterval;
 }
 
+#if S3RE_WITH_TESTS
 namespace {
 
 // Tests: two effect tables (0x668c0 bytes) with identical random contents,
@@ -1185,5 +1188,6 @@ S3RE_TEST(MapEffects_Add_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

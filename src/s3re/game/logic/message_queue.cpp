@@ -178,6 +178,7 @@ void __fastcall MessageQueue_Push(MessageQueue* self, void* /*edx*/, const std::
     Leave(self);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: two identical queues (random indexes, counts and peaks, a ring of
 // 2^k dwords with random contents), each with its own real critical section
@@ -332,6 +333,7 @@ S3RE_TEST(MessageQueue_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 // ---------------------------------------------------------------------------
 // CEventQueue::Wait (0x00430ca0, vtable slot 3; console-r11, was
@@ -363,6 +365,7 @@ std::int32_t __fastcall CEventQueue_Wait(MessageQueue* self, void* /*edx*/, std:
     return self->count;
 }
 
+#if S3RE_WITH_TESTS
 namespace {
 
 // Tests: a queue whose vtable slot 0 is a recording fake: it logs its
@@ -442,5 +445,6 @@ S3RE_TEST(CEventQueueWait_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareWait(probe, &WrongWait, 1000) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

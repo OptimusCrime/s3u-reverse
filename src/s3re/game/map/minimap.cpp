@@ -276,6 +276,7 @@ using SliceFn = decltype(&CGameData_UpdateMinimapSlice);
 S3RE_HOOK(0x004fb520, CGameData_UpdateMinimapSlice, SliceFn, Original_CGameData_UpdateMinimapSlice,
           CGameData_UpdateMinimapSlice);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -443,6 +444,7 @@ S3RE_TEST(CGameData_UpdateMinimapSlice_ComparisonDetectsWrongImplementation) {
     CompareSlices(probe, &WrongUpdateMinimapSlice, 30);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 
 // CGameData::BuildMinimap (0x004fb650): () thiscall: recomputes the whole minimap at once (after loading,
@@ -493,6 +495,7 @@ using BuildMinimapFn = decltype(&CGameData_BuildMinimap);
 S3RE_HOOK(0x004fb650, CGameData_BuildMinimap, BuildMinimapFn, Original_CGameData_BuildMinimap,
           CGameData_BuildMinimap);
 
+#if S3RE_WITH_TESTS
 namespace {
 
 void CompareBuildMinimap(test::Context& ctx, BuildMinimapFn candidate, int cases) {
@@ -542,5 +545,6 @@ S3RE_TEST(CGameData_BuildMinimap_ComparisonDetectsWrongImplementation) {
     CompareBuildMinimap(probe, &WrongBuildMinimap, 4);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

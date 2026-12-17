@@ -515,6 +515,7 @@ std::uint32_t __fastcall PrivateChatVector_Find(VectorBase* self, void* /*edx*/,
     return 0;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -777,9 +778,11 @@ S3RE_TEST(LobbyVectorMembers_ComparisonDetectsWrongImplementation) {
     Compare(probe, ops, 300, kOpRemoveGroup);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 #undef S3RE_OP
 
+#if S3RE_WITH_TESTS
 // LobbyVectorInsert: the three insertions on a vector in a 0x100-byte world
 // (the value at +0x80) whose block is a heap block of `capacity` elements
 // (at least one, and at least `filled`; the elements' vtables the fake
@@ -996,6 +999,7 @@ S3RE_TEST(LobbyVectorInsert_ComparisonDetectsWrongImplementation) {
     CompareInserts(probe, ops, 300, 0);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::watcom
 
@@ -1007,6 +1011,7 @@ S3RE_TEST(LobbyVectorInsert_ComparisonDetectsWrongImplementation) {
 // log: relative in the world, "local" (1) otherwise. Compared: EAX, whether
 // it threw, the log, the world.
 namespace s3re::watcom {
+#if S3RE_WITH_TESTS
 namespace {
 
 constexpr std::uint32_t kFindWorldBytes = 0x2000;
@@ -1149,5 +1154,6 @@ S3RE_TEST(LobbyVectorFind_ComparisonDetectsWrongImplementation) {
     CompareFind(probe, &WrongFind, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::watcom

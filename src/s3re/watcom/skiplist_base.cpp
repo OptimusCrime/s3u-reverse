@@ -156,6 +156,7 @@ S3RE_HOOK(0x004a6aa0, SkipInsertPair_4a6aa0, decltype(&SkipInsertPair_4a6aa0), O
 S3RE_HOOK(0x004a6ba0, SkipInsertPair_4a6ba0, decltype(&SkipInsertPair_4a6ba0), Original_SkipInsertPair_4a6ba0,
           SkipInsertPair_4a6ba0);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: random objects and arguments; base_init, the base constructor (for
 // the derived ones) and base_insert replaced by recording stubs (insert
@@ -355,6 +356,7 @@ S3RE_TEST(WatcomSkipListBase_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 // ---------------------------------------------------------------------------
 // WCValSkipListDict<K, V>::insert(const K& key, const V& value) ret 8
@@ -386,6 +388,7 @@ std::uint32_t __fastcall SkipDictInsert_6160b0(std::uint32_t self, void*, const 
 using KeyValueInsertFn = decltype(&SkipDictInsert_6160b0);
 S3RE_HOOK(0x006160b0, SkipDictInsert_6160b0, KeyValueInsertFn, Original_SkipDictInsert_6160b0, SkipDictInsert_6160b0);
 
+#if S3RE_WITH_TESTS
 namespace {
 
 // Tests: base_insert is a recording fake (this, the pair's two dwords;
@@ -448,5 +451,6 @@ S3RE_TEST(WatcomSkipDictInsert_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(ComparePairInsert(probe, Original_SkipDictInsert_6160b0, &WrongPairInsert, 50) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::watcom

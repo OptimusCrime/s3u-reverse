@@ -100,6 +100,7 @@ std::uint32_t __fastcall SkipNewNode_499b90(std::uint32_t self, void*, const Str
 S3RE_HOOK(0x00458e20, SkipNewNode_458e20, decltype(&SkipNewNode_458e20), Original_SkipNewNode_458e20, SkipNewNode_458e20);
 S3RE_HOOK(0x00499b90, SkipNewNode_499b90, decltype(&SkipNewNode_499b90), Original_SkipNewNode_499b90, SkipNewNode_499b90);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: a dictionary without an allocator; the pair's string without a
 // buffer or with one shared or not (count byte 0..0xff, lengths 0..20),
@@ -197,6 +198,7 @@ S3RE_TEST(WatcomSkipNewNode_ComparisonDetectsWrongImplementation) {
     CompareNewNode(probe, &WrongNewNode, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 using SkipDestroyNodeFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t node,
                                                      std::uint32_t level);
@@ -267,6 +269,7 @@ S3RE_HOOK(0x00472eb0, SkipDestroyNode_472eb0, decltype(&SkipDestroyNode_472eb0),
 S3RE_HOOK(0x0060a760, SkipDestroyNode_60a760, decltype(&SkipDestroyNode_60a760), Original_SkipDestroyNode_60a760,
           SkipDestroyNode_60a760);
 
+#if S3RE_WITH_TESTS
 // Tests: dictionaries with a recording deallocator or none (then a block
 // from operator new), nodes null or not, levels 0..12; the pair destructors
 // replaced by recording stubs. Compared: EAX (with operator delete: as 0 or
@@ -377,5 +380,6 @@ S3RE_TEST(WatcomSkipDestroyNode_ComparisonDetectsWrongImplementation) {
     CompareDestroyNode(probe, {Original_SkipDestroyNode_499d60, &WrongDestroyNode, 0x499d60, 0x14}, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::watcom

@@ -128,6 +128,7 @@ using IsValidSerialFn = std::uint32_t(__fastcall*)(GameConfig* self, void* edx, 
 S3RE_HOOK(0x00411d10, GameConfig_IsValidSerial, decltype(&GameConfig_IsValidSerial), Original_GameConfig_IsValidSerial,
           GameConfig_IsValidSerial);
 
+#if S3RE_WITH_TESTS
 namespace {
 
 // A random serial: digits (sometimes another character) with the dashes
@@ -217,5 +218,6 @@ S3RE_TEST(GameConfigSerial_MatchesOriginal) {
 S3RE_TEST(GameConfigSerial_ComparisonDetectsWrongImplementation) {
     S3RE_EXPECT(CountDifferences(ctx, &WrongIsValidSerial, 4000, nullptr) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

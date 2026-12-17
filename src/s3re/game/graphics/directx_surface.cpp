@@ -240,6 +240,7 @@ std::uint32_t __fastcall DirectX_CSurface_DDBltFast(framework::CSurface* self, v
     return 0;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -567,6 +568,7 @@ S3RE_TEST(DirectXThrowCleanup_ComparisonDetectsWrongImplementation) {
     CompareThrowCleanup(probe, &LeakingThrowIfDDFailed, &DirectX_ThrowIfDPFailed, 400);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 // ---------------------------------------------------------------------------
 // Batch 26: releasing and destroying surfaces
@@ -672,6 +674,7 @@ framework::CLandscapeSurface* __fastcall CLandscapeSurface_DeletingDestroy(s3re:
     return self;
 }
 
+#if S3RE_WITH_TESTS
 namespace {
 
 // Tests: a fake COM interface whose Release logs the call; the surface's
@@ -795,6 +798,7 @@ S3RE_TEST(DirectXSurfaceDestroy_ComparisonDetectsWrongImplementation) {
                    500);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 // ---------------------------------------------------------------------------
 // wip/logic-r4: CLandscapeSurface::CLandscapeSurface (0x0054bd30)
@@ -876,6 +880,7 @@ using LandscapeConstructFn = decltype(&CLandscapeSurface_Construct);
 S3RE_HOOK(0x0054bd30, CLandscapeSurface_Construct, LandscapeConstructFn, Original_CLandscapeSurface_Construct,
           CLandscapeSurface_Construct);
 
+#if S3RE_WITH_TESTS
 namespace {
 
 // Tests: operator new is a fake that hands out static blocks (null for the
@@ -954,5 +959,6 @@ S3RE_TEST(CLandscapeSurface_Construct_ComparisonDetectsWrongImplementation) {
     CompareLandscapeConstruct(probe, test::AnyFunction(reinterpret_cast<game::framework::COffscreenSurface*>(&WrongLandscapeConstruct)), 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

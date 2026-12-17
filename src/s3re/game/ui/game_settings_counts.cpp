@@ -252,6 +252,7 @@ using SetPlayerTypeFn = decltype(&GameSettings_SetPlayerType);
 S3RE_HOOK(0x004347f0, GameSettings_SetPlayerType, SetPlayerTypeFn, Original_GameSettings_SetPlayerType,
           GameSettings_SetPlayerType);
 
+#if S3RE_WITH_TESTS
 namespace {
 
 // Settings whose player vector holds 0..6 setups (plain records: the
@@ -472,5 +473,6 @@ S3RE_TEST(GameSettingsTeamLayout_ComparisonDetectsWrongImplementation) {
     CompareLayout(probe, {&WrongTeamLayoutKind, &GameSettings_SetPlayerType}, 500);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

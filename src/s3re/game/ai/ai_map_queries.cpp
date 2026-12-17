@@ -366,6 +366,7 @@ std::uint32_t __stdcall AI_TeamHasActivePlayer(std::uint32_t player) {
     return 0;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -675,6 +676,7 @@ S3RE_TEST(AiMapQueries_ComparisonDetectsWrongImplementation) {
     probe([](MapQueries& f) { f.team = &WrongTeam; });
     probe([](MapQueries& f) { f.resourceAmount = f.resourceKind; });
 }
+#endif  // S3RE_WITH_TESTS
 
 // ---------------------------------------------------------------------------
 // 0x599760 AI::AreaInDirection (session 55)
@@ -739,6 +741,7 @@ std::uint32_t __fastcall AI_AreaInDirection(const std::uint16_t* x, const std::u
     return AreaAddressHigh(fx, fy) | AiTile(fx, fy).area;
 }
 
+#if S3RE_WITH_TESTS
 // Tests: small maps (sizes 1..40) whose tiles mostly have area 0, positions
 // near and past the edges, directions 0..7 (sometimes with an upper word).
 // Off the map only AX is compared.
@@ -810,5 +813,6 @@ S3RE_TEST(AiAreaInDirection_ComparisonDetectsWrongImplementation) {
     CompareAreaInDirection(quiet, &WrongAreaInDirection, 20000);
     S3RE_EXPECT(quiet.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

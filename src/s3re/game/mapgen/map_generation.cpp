@@ -253,6 +253,7 @@ S3RE_HOOK(0x0051b010, CGameData_ScatterObjects, Scatter5Fn, Original_CGameData_S
 S3RE_HOOK(0x0051b1a0, CGameData_ScatterObjectGroups, decltype(&CGameData_ScatterObjectGroups), Original_CGameData_ScatterObjectGroups,
           CGameData_ScatterObjectGroups);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -392,6 +393,7 @@ S3RE_TEST(CGameData_ScatterObjectGroups_MatchesOriginal) {
         CGameData_ScatterObjectGroups(worlds.ours(), nullptr, required, low, high, density, blockMode, extra);
     });
 }
+#endif  // S3RE_WITH_TESTS
 
 // ---------------------------------------------------------------------------
 // CGameData::ReplaceTerrainNextTo (0x00519270): (terrain, neighbour,
@@ -495,6 +497,7 @@ S3RE_HOOK(0x00519440, CGameData_ExpandTerrain, decltype(&CGameData_ExpandTerrain
 S3RE_HOOK(0x0051a2e0, CGameData_MarkTerrainEdge, decltype(&CGameData_MarkTerrainEdge), Original_CGameData_MarkTerrainEdge,
           CGameData_MarkTerrainEdge);
 
+#if S3RE_WITH_TESTS
 namespace {
 
 // Small maps (sometimes 0..3 or negative sizes) with terrains 0..3 (so
@@ -653,5 +656,6 @@ S3RE_TEST(CGameData_MarkTerrainEdge_ComparisonDetectsWrongImplementation) {
     CompareMarkTerrainEdge(probe, &WrongMarkTerrainEdge, 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

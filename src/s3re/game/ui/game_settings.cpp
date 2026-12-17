@@ -138,6 +138,7 @@ S3RE_HOOK(0x0049fec0, DirkPlayer_Colour, PlayerSetupGetterFn, Original_DirkPlaye
 using MapNameFn = decltype(&GameSettings_MapName);
 S3RE_HOOK(0x00436a60, GameSettings_MapName, MapNameFn, Original_GameSettings_MapName, GameSettings_MapName);
 
+#if S3RE_WITH_TESTS
 namespace {
 
 template <typename Object, typename Fn>
@@ -409,5 +410,6 @@ S3RE_TEST(DirkPlayer_Colour_ComparisonDetectsWrongImplementation) {
     CompareGetter<DirkPlayer>(probe, Original_DirkPlayer_Colour, &WrongColour, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

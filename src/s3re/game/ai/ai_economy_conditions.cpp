@@ -942,6 +942,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderLargeTemple(Agent* agent, void* /*edx*/)
     }
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -1318,6 +1319,7 @@ S3RE_TEST(AiEconomyConditions_ComparisonDetectsWrongImplementation) {
     probe(28, &WrongWoodcutter);
     probe(29, &WrongStonecutter);
 }
+#endif  // S3RE_WITH_TESTS
 
 // ---------------------------------------------------------------------------
 // 0x568890: the residences
@@ -1418,6 +1420,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderResidences(Agent* agent, void* /*edx*/) 
     Request(type, static_cast<std::uint16_t>(agent->last_priority));
 }
 
+#if S3RE_WITH_TESTS
 // Tests: the agent (its population around the stage limits), random
 // residence slopes (also rounding edges and any bits), construction sites
 // of the residences and other types in the agent's area or others, the
@@ -1573,5 +1576,6 @@ S3RE_TEST(AiConsiderResidences_ComparisonDetectsWrongImplementation) {
     CompareResidences(quiet, &WrongResidences, 6000);
     S3RE_EXPECT(quiet.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

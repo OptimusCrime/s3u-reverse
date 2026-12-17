@@ -196,6 +196,7 @@ using Record24Fn = decltype(&LogicRecord24_Construct_args);
 S3RE_HOOK(0x005437e0, LogicRecord24_Construct_args, Record24Fn, Original_LogicRecord24_Construct_args,
           LogicRecord24_Construct_args);
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -497,6 +498,7 @@ S3RE_TEST(LogicRecord24_Construct_args_MatchesOriginal) {
         }
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 
 // CLogicThread::SelectSettlerGroup (0x00542660): (group) thiscall, ret 4; ProcessEvents calls it for a
@@ -638,6 +640,7 @@ S3RE_HOOK(0x00542b60, CLogicThread_SelectSettlersOfType, decltype(&CLogicThread_
 
 namespace {
 
+#if S3RE_WITH_TESTS
 // A full world with a ring table (distance-sorted small offsets), a map,
 // settlers of a few players and types on the tiles around the centre, and
 // random settler groups.
@@ -744,6 +747,7 @@ void CompareSelection(test::Context& ctx, SelectionCall call, bool byType, int c
     g_screenWidth = savedWidth;
     g_screenHeight = savedHeight;
 }
+#endif  // S3RE_WITH_TESTS
 
 // The results compare as "world", "thread" or 0 (the empty-group path's
 // caller EAX is left out).
@@ -761,6 +765,7 @@ std::uint32_t CallSelectGroup(CLogicThread* thread, std::uint32_t group, std::ui
     return empty ? 0 : Normalized(r, thread);
 }
 
+#if S3RE_WITH_TESTS
 std::uint32_t CallSelectType(CLogicThread* thread, std::uint32_t type, std::uint32_t mode, bool original) {
     // (EAX: not used by the callers, and the "nothing found" paths leave
     // registers of the original's own; only the side effects are compared.)
@@ -782,6 +787,7 @@ std::uint32_t CallWrongSelectType(CLogicThread* thread, std::uint32_t type, std:
     }
     return 0;
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace
 
@@ -794,6 +800,7 @@ static std::uint32_t CallWrongSelectGroup(CLogicThread* thread, std::uint32_t gr
     return r;
 }
 
+#if S3RE_WITH_TESTS
 S3RE_TEST(CLogicThread_SelectSettlerGroup_MatchesOriginal) {
     CompareSelection(ctx, &CallSelectGroup, false, 2000);
 }
@@ -810,5 +817,6 @@ S3RE_TEST(CLogicThread_SelectSettlersOfType_ComparisonDetectsWrongImplementation
     CompareSelection(probe, &CallWrongSelectType, true, 600);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

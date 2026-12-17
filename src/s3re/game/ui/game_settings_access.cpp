@@ -224,6 +224,7 @@ S3RE_HOOK(0x00431900, GameSettings_FirstSetupHasParty, decltype(&GameSettings_Fi
 S3RE_HOOK(0x004373d0, GameSettings_DeleteMapFile, decltype(&GameSettings_DeleteMapFile), Original_GameSettings_DeleteMapFile,
           GameSettings_DeleteMapFile);
 
+#if S3RE_WITH_TESTS
 namespace {
 
 // A settings object with random bytes and a working critical section.
@@ -451,5 +452,6 @@ S3RE_TEST(GameSettingsAccess_DeleteMapFile_ComparisonDetectsWrongImplementation)
     CompareDeleteMapFile(probe, &WrongDeleteMapFile);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

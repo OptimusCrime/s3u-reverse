@@ -93,6 +93,7 @@ std::uint32_t __fastcall AiPairVector_Destroy(void* self, void* /*edx*/) {
     return 0;
 }
 
+#if S3RE_WITH_TESTS
 namespace {
 
 void CompareElementConstructors(test::Context& ctx, PlayerScoreConstructFn score, AiPairVectorConstructFn pair,
@@ -175,5 +176,6 @@ S3RE_TEST(EhVectorElements_ComparisonDetectsWrongImplementation) {
     CompareElementDestructor(probe2, &WrongDestroy, 200);
     S3RE_EXPECT(probe2.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6

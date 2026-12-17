@@ -25,6 +25,7 @@
 
 namespace s3re::msvc6 {
 
+#if S3RE_WITH_TESTS
 namespace {
 
 // What Recorder saw (names that are not register names: inline assembly
@@ -193,5 +194,6 @@ S3RE_TEST(ThunkForwarders_ComparisonDetectsWrongImplementation) {
     CompareAll(probe, true);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6

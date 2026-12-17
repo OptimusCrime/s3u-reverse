@@ -230,6 +230,7 @@ void __fastcall COMPUTER_PLAYER_AGENT_Run(ComputerPlayerAgent* self, void* /*edx
                                                             kAnyPlace);
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -480,6 +481,7 @@ S3RE_TEST(AiRequestAgents_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(quiet.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 // ---------------------------------------------------------------------------
 // Taking a note: the build agent and the house request agent (slot 3)
@@ -603,6 +605,7 @@ std::uint32_t __fastcall HOUSE_REQUEST_AGENT_TakeNote(void* self, void* /*edx*/,
     return (added & 0xffff0000u) | kSucceeded;
 }
 
+#if S3RE_WITH_TESTS
 // Tests: the callees stubbed (SetFlags, the Inits, the WrappedPos
 // constructor, AddNoteUnder; recorded), operator new real (the new notes
 // are compared byte for byte up to the stubs, relative to their own
@@ -725,6 +728,7 @@ S3RE_TEST(AiTakeNote_ComparisonDetectsWrongImplementation) {
     CompareTakeNote(quiet, &WrongHouseTakeNote, Original_HOUSE_REQUEST_AGENT_TakeNote, 300);
     S3RE_EXPECT(quiet.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 // ---------------------------------------------------------------------------
 // The build agent's turn on its order (slot 4)
@@ -809,6 +813,7 @@ std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_WorkOnNote(BlackBoardAgent* self
     return result;
 }
 
+#if S3RE_WITH_TESTS
 // ---- tests
 //
 // The agent with a fake vtable whose slots 3 and 10 record (slot 10
@@ -985,5 +990,6 @@ S3RE_TEST(AiBuildWorkOnNote_ComparisonDetectsWrongImplementation) {
     CompareBuildWork(quiet, &WrongBuildWork, 1000);
     S3RE_EXPECT(quiet.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

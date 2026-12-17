@@ -240,6 +240,7 @@ S3RE_HOOK(0x00413f20, GameConfig_SetCampaignId, SetIdFn, Original_GameConfig_Set
 
 namespace {
 
+#if S3RE_WITH_TESTS
 constexpr std::size_t kConfigBytes = sizeof(GameConfig);
 constexpr std::uint32_t kStringOffsets[] = {0x04, 0x14, 0x9c, 0xac, 0xc0, 0xd0, 0xe0, 0xf0, 0x100, 0x110, 0x134, 0x15c};
 constexpr std::uint32_t kVectorOffsets[] = {0x3c, 0x16c};
@@ -277,6 +278,7 @@ bool SameConfig(test::Context& ctx, const std::uint8_t* a, const std::uint8_t* b
     }
     return S3RE_EXPECT_MEM_EQ(maskedA, maskedB, kConfigBytes);
 }
+#endif  // S3RE_WITH_TESTS
 
 using ConstructFn = GameConfig*(__fastcall*)(GameConfig* self, void* edx);
 using DestructFn = void(__fastcall*)(GameConfig* self, void* edx);
@@ -284,6 +286,7 @@ using FontNameFn = msvc6::String*(__fastcall*)(const GameConfig* self, void* edx
 using HasIdFn = std::uint32_t(__fastcall*)(GameConfig* self, void* edx, std::int32_t id);
 using SetIdFn = void(__fastcall*)(GameConfig* self, void* edx, std::int32_t id, std::uint32_t add);
 
+#if S3RE_WITH_TESTS
 struct ConfigMembers {
     ConstructFn construct;
     DestructFn destruct;
@@ -371,9 +374,11 @@ void __fastcall WrongSetCampaignId(GameConfig* self, void* edx, std::int32_t id,
     }
     GameConfig_SetCampaignId(self, edx, id, add);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace
 
+#if S3RE_WITH_TESTS
 S3RE_TEST(GameConfigMembers_MatchOriginal) {
     CompareMembers(ctx,
                    {&GameConfig_Construct, &GameConfig_Destruct, &GameConfig_FontName, &GameConfig_HasCampaignId,
@@ -389,5 +394,6 @@ S3RE_TEST(GameConfigMembers_ComparisonDetectsWrongImplementation) {
                    100);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

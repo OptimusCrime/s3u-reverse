@@ -401,6 +401,7 @@ std::uint32_t __fastcall AI_CountPlayersResourcesAround(const std::uint16_t* cel
     return sum;
 }
 
+#if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -760,6 +761,7 @@ S3RE_TEST(AiResourceCounts_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(quiet.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 // ---------------------------------------------------------------------------
 // Trees and stones near the computer player's fields (session 55)
@@ -866,6 +868,7 @@ std::uint32_t __fastcall AI_FindStonesNearOwnFields(std::uint16_t* x, std::uint1
     return FindNearOwnFields(x, y, /*stones=*/true, kStoneSearchDistance);
 }
 
+#if S3RE_WITH_TESTS
 // Tests: the 80 x 80 test map of the cell queries (owners, trees, stones),
 // a 9 x 9 grid (width and height 1..9) with random trees_around /
 // stones_around, and up to 30 buildings: farms, vineyards, rice farms and
@@ -967,5 +970,6 @@ S3RE_TEST(AiNearOwnFields_ComparisonDetectsWrongImplementation) {
         S3RE_EXPECT(quiet.failures() > 0);
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

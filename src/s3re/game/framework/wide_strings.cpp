@@ -96,6 +96,7 @@ msvc6::String* __fastcall WideToNarrowString(msvc6::String* result, const msvc6:
 
 msvc6::String* __fastcall WrongWideToNarrowString(msvc6::String* result, const msvc6::WString* source);
 
+#if S3RE_WITH_TESTS
 namespace {
 
 void CompareConversion(test::Context& ctx, WideToNarrowFn candidate, int cases) {
@@ -141,6 +142,7 @@ void CompareConversion(test::Context& ctx, WideToNarrowFn candidate, int cases) 
 }
 
 }  // namespace
+#endif  // S3RE_WITH_TESTS
 
 // Wrong (also the emulator self-test's pairing): the last character dropped.
 msvc6::String* __fastcall WrongWideToNarrowString(msvc6::String* result, const msvc6::WString* source) {
@@ -157,6 +159,7 @@ msvc6::String* __fastcall RecursingWideToNarrowString(msvc6::String* result, con
     return S3RE_CALL(0x0060b6a0, WideToNarrowString)(result, source);
 }
 
+#if S3RE_WITH_TESTS
 S3RE_TEST(WideToNarrowString_RecursingVersionIsKept) {
     // Only so that the linker keeps it for the self-test.
     auto* volatile recursing = &RecursingWideToNarrowString;
@@ -172,6 +175,7 @@ S3RE_TEST(WideToNarrowString_ComparisonDetectsWrongImplementation) {
     CompareConversion(probe, &WrongWideToNarrowString, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 
 // ---------------------------------------------------------------------------
@@ -260,6 +264,7 @@ msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc
 
 msvc6::WString* __fastcall WrongNarrowToWideString(msvc6::WString* result, const msvc6::String* source);
 
+#if S3RE_WITH_TESTS
 namespace {
 
 void CompareNarrowToWide(test::Context& ctx, NarrowToWideFn candidate, int cases) {
@@ -306,6 +311,7 @@ void CompareNarrowToWide(test::Context& ctx, NarrowToWideFn candidate, int cases
 }
 
 }  // namespace
+#endif  // S3RE_WITH_TESTS
 
 // Wrong (also the emulator self-test's pairing): the last character dropped.
 msvc6::WString* __fastcall WrongNarrowToWideString(msvc6::WString* result, const msvc6::String* source) {
@@ -317,6 +323,7 @@ msvc6::WString* __fastcall WrongNarrowToWideString(msvc6::WString* result, const
     return result;
 }
 
+#if S3RE_WITH_TESTS
 S3RE_TEST(NarrowToWideString_MatchesOriginal) {
     CompareNarrowToWide(ctx, &NarrowToWideString, 3000);
 }
@@ -326,5 +333,6 @@ S3RE_TEST(NarrowToWideString_ComparisonDetectsWrongImplementation) {
     CompareNarrowToWide(probe, &WrongNarrowToWideString, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

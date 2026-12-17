@@ -47,6 +47,7 @@ std::uint32_t __fastcall CDrawer_BuildingAnimationSlot(CDrawer* /*self*/, void* 
     return kSlots[type - kFirstType];
 }
 
+#if S3RE_WITH_TESTS
 namespace {
 
 std::uint32_t __fastcall WrongBuildingAnimationSlot(CDrawer* self, void* edx, std::uint32_t type) {
@@ -85,5 +86,6 @@ S3RE_TEST(CDrawer_BuildingAnimationSlot_MatchesOriginal) {
 S3RE_TEST(CDrawer_BuildingAnimationSlot_ComparisonDetectsWrongImplementation) {
     S3RE_EXPECT(CompareSlots(ctx, WrongBuildingAnimationSlot, true) > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

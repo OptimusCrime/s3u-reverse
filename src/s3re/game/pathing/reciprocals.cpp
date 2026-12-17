@@ -38,6 +38,7 @@ using InitReciprocalsFn = decltype(&CGameData_InitReciprocals);
 S3RE_HOOK(0x004a1eb0, CGameData_InitReciprocals, InitReciprocalsFn, Original_CGameData_InitReciprocals,
           CGameData_InitReciprocals);
 
+#if S3RE_WITH_TESTS
 namespace {
 
 void CompareReciprocals(test::Context& ctx, InitReciprocalsFn candidate, int cases) {
@@ -72,5 +73,6 @@ S3RE_TEST(CGameData_InitReciprocals_ComparisonDetectsWrongImplementation) {
     CompareReciprocals(probe, &WrongInitReciprocals, 1);
     S3RE_EXPECT(probe.failures() > 0);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game
