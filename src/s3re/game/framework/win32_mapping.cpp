@@ -250,7 +250,6 @@ using FileReadFn = decltype(&Win32_CFile_Read);
 using FileWriteFn = decltype(&Win32_CFile_Write);
 using FileSeekFn = decltype(&Win32_CFile_Seek);
 using FileGetSizeFn = decltype(&Win32_CFile_GetSize);
-using MappingDestroyFn = decltype(&Win32_CFileMapping_Destroy);
 using MappingDeletingFn = decltype(&Win32_CFileMapping_DeletingDestroy);
 using MappingCloseFn = decltype(&Win32_CFileMapping_Close);
 using MappingCreateFn = decltype(&Win32_CFileMapping_Create);
@@ -386,7 +385,7 @@ S3RE_HOOK(0x0061a7a0, Win32_CFileMapping_Close, MappingCloseFn, Original_Win32_C
 // Purpose: closes a file mapping and deletes the file it maps (when the
 // graphics are released).
 std::uint32_t __fastcall Win32_CFileMapping_Close(framework::CFileMapping* self, void* /*edx*/) {
-    CFileMapping* const mapping = reinterpret_cast<CFileMapping*>(self);
+    CFileMapping* const mapping = self;
     if (mapping->file == 0) {
         return 0;
     }
@@ -408,7 +407,7 @@ S3RE_HOOK(0x0061a520, Win32_CFileMapping_Create, MappingCreateFn, Original_Win32
 std::uint32_t __fastcall Win32_CFileMapping_Create(framework::CFileMapping* self, void* /*edx*/, void* file, void* security,
                                                    std::uint32_t protect, std::uint32_t sizeHigh,
                                                    std::uint32_t sizeLow, const char* name) {
-    CFileMapping* const mapping = reinterpret_cast<CFileMapping*>(self);
+    CFileMapping* const mapping = self;
     mapping->file = reinterpret_cast<std::uint32_t>(file);
     // The file's handle (Folded_GetMember4 0x618250), or the paging file.
     void* const fileHandle = file != nullptr ? HandleOf(file) : reinterpret_cast<void*>(kInvalidHandle);
@@ -430,7 +429,7 @@ S3RE_HOOK(0x0061a7d0, Win32_CFileMapping_MapView, MappingMapViewFn, Original_Win
 std::uint32_t __fastcall Win32_CFileMapping_MapView(framework::CFileMapping* self, void* /*edx*/, std::uint32_t access,
                                                     std::uint32_t offsetHigh, std::uint32_t offsetLow,
                                                     std::uint32_t size) {
-    CFileMapping* const mapping = reinterpret_cast<CFileMapping*>(self);
+    CFileMapping* const mapping = self;
     void* const address = g_importMapViewOfFile.get()(HandleOf(self), access, offsetHigh, offsetLow, size);
     if (address == nullptr) {
         ThrowWin32Error(texts::kBaseAddressNotNull, kLineMapView, 0);
@@ -445,7 +444,7 @@ S3RE_HOOK(0x0061aa40, Win32_CFileMapping_UnmapView, MappingUnmapViewFn, Original
 
 // Purpose: unmaps a view and forgets it.
 std::uint32_t __fastcall Win32_CFileMapping_UnmapView(framework::CFileMapping* self, void* /*edx*/, std::uint32_t view) {
-    CFileMapping* const mapping = reinterpret_cast<CFileMapping*>(self);
+    CFileMapping* const mapping = self;
     g_importUnmapViewOfFile.get()(reinterpret_cast<const void*>(view));
     WCPtrOrderedVector* const views = &mapping->views;
     std::int32_t index = 0;

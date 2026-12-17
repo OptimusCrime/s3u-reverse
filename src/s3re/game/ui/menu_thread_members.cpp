@@ -258,8 +258,6 @@ using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::
 using Member2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
 using Member3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c);
-using Member4 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c, std::uint32_t d);
 using Member5 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c, std::uint32_t d, std::uint32_t e);
 
@@ -279,10 +277,6 @@ std::uint32_t Call1(F function, std::uintptr_t self, std::uint32_t a) {
 template <typename F>
 std::uint32_t Call2(F function, std::uintptr_t self, std::uint32_t a, std::uint32_t b) {
     return reinterpret_cast<Member2>(function)(self, nullptr, a, b);
-}
-template <typename F>
-std::uint32_t Call3(F function, std::uintptr_t self, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
-    return reinterpret_cast<Member3>(function)(self, nullptr, a, b, c);
 }
 template <typename F>
 std::uint32_t Call5(F function, std::uintptr_t self, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d,
@@ -743,7 +737,7 @@ namespace {
 
 std::uintptr_t MenuDrawer(CDrawThread* self) {
     return reinterpret_cast<std::uint32_t>(S3RE_CALL(kDynamicCast, msvc6::Rtti_DynamicCast)(
-        reinterpret_cast<void*>(self->drawer), 0,
+        self->drawer, 0,
         reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type_descriptor::kCGameDrawer),
         reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type_descriptor::kMenusCDrawer), 0));
 }

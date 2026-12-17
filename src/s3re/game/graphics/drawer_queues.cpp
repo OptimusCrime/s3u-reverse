@@ -91,13 +91,8 @@ bool HasRoom(const Queue& queue, std::uint32_t capacity) {
 
 }  // namespace
 
-using Queue4Fn = std::uint32_t(__fastcall*)(CDrawer* self, void* edx, std::int32_t row, std::uint32_t x,
-                                            std::uint32_t y, std::uint32_t sprite);
 using Queue5Fn = std::uint32_t(__fastcall*)(CDrawer* self, void* edx, std::int32_t row, std::uint32_t x,
                                             std::uint32_t y, std::uint32_t sprite, std::uint32_t a5);
-using Queue6Fn = std::uint32_t(__fastcall*)(CDrawer* self, void* edx, std::int32_t row, std::uint32_t x,
-                                            std::uint32_t y, std::uint32_t sprite, std::uint32_t a5,
-                                            std::uint32_t a6);
 using HitAreaFn = std::uint32_t(__stdcall*)(std::uint32_t kind, std::uint32_t x, std::uint32_t y,
                                             std::uint32_t value1, std::uint32_t value2);
 using DrawerPixelsFn = std::uint32_t(__fastcall*)(CDrawer* self, void* edx, std::uint32_t a1, std::uint32_t a2,
@@ -107,7 +102,7 @@ using DrawerPixelsFn = std::uint32_t(__fastcall*)(CDrawer* self, void* edx, std:
 // (drawn before the objects themselves).
 void __fastcall CDrawer_QueueShadow(CDrawer* self, void*, std::int32_t row, std::uint32_t x,
                                              std::uint32_t y, std::uint32_t sprite) {
-    auto& queue = DrawerOf(self)->shadows;
+    auto& queue = self->shadows;
     if (IsDrawRow(row) && HasRoom(queue, 4000)) {
         Append(queue, row, [&](ShadowRecord& r) {
             r.x = static_cast<std::int32_t>(x);
@@ -122,7 +117,7 @@ void __fastcall CDrawer_QueueShadow(CDrawer* self, void*, std::int32_t row, std:
 // construction).
 void __fastcall CDrawer_QueueShadowPart(CDrawer* self, void*, std::int32_t row, std::uint32_t x,
                                                  std::uint32_t y, std::uint32_t sprite, std::uint32_t fraction) {
-    auto& queue = DrawerOf(self)->shadows;
+    auto& queue = self->shadows;
     if (IsDrawRow(row) && HasRoom(queue, 4000)) {
         Append(queue, row, [&](ShadowRecord& r) {
             r.x = static_cast<std::int32_t>(x);
@@ -138,7 +133,7 @@ namespace {
 std::uint32_t QueueSpriteRecord(CDrawer* self, std::int32_t row, std::uint32_t x, std::uint32_t y,
                                 std::uint32_t sprite, std::uint32_t param, std::uint32_t fraction,
                                 std::uint32_t colourLayer) {
-    auto& queue = DrawerOf(self)->sprites;
+    auto& queue = self->sprites;
     if (IsDrawRow(row) && HasRoom(queue, 8000)) {
         Append(queue, row, [&](SpriteRecord& r) {
             r.x = static_cast<std::int32_t>(x);
@@ -181,7 +176,7 @@ void __fastcall CDrawer_QueueSpriteWithColour(CDrawer* self, void*, std::int32_t
 // which the image's queue entry then refers to.
 std::uint32_t __fastcall CDrawer_QueueColourLayer(CDrawer* self, void*, std::int32_t row, std::uint32_t x,
                                                   std::uint32_t y, std::uint32_t sprite, std::uint32_t param) {
-    auto& queue = DrawerOf(self)->colour_layers;
+    auto& queue = self->colour_layers;
     // (Read before the row check, as in the original.)
     const std::uint32_t record = queue.tails[row];
     if (IsDrawRow(row) && HasRoom(queue, 4000)) {
@@ -220,7 +215,7 @@ std::uint32_t __stdcall CDrawer_AddHitArea(std::uint32_t kind, std::uint32_t x, 
 // value), `length` cells long.
 void __fastcall CDrawer_DrawStatisticsBar(CDrawer* self, void*, std::uint32_t column, std::uint32_t row,
                                                    std::uint32_t length) {
-    CDrawer* drawer = DrawerOf(self);
+    CDrawer* drawer = self;
     const std::uint32_t cell = static_cast<std::uint32_t>(g_uiCellSize.get());
     const std::uint32_t halfPitch = static_cast<std::uint32_t>(drawer->surface_descriptor.pitch) >> 1;
     const std::uint32_t first = cell * column + g_drawOriginX + (cell * row + g_drawOriginY) * halfPitch;
@@ -244,7 +239,7 @@ void __fastcall CDrawer_DrawStatisticsBar(CDrawer* self, void*, std::uint32_t co
 // shadow.
 void __fastcall CDrawer_DrawGlyphRow(CDrawer* self, void*, std::uint32_t column, std::uint32_t row,
                                               std::uint32_t bits) {
-    CDrawer* drawer = DrawerOf(self);
+    CDrawer* drawer = self;
     const auto colour = static_cast<std::uint16_t>(PackColour(230, 230, 230));
     const bool lastRow = row == static_cast<std::uint32_t>(g_displayHeight.get()) - 1u;
     std::uint32_t mask = 0x80;

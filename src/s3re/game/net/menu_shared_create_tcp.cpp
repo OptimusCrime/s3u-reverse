@@ -119,14 +119,14 @@ std::uint32_t RequestCreateSessionTcp(std::uint32_t self, std::uint32_t gameName
     msvc6::String chars = NewString(allocator);
     chars.Tidy(0);
     const char* const empty = texts::kEmpty.c_str();
-    (reinterpret_cast<msvc6::String*>(&chars))
-        ->AssignChars(reinterpret_cast<const char*>(empty), static_cast<std::uint32_t>(std::strlen(empty)));
+    (&chars)
+        ->AssignChars(empty, static_cast<std::uint32_t>(std::strlen(empty)));
     msvc6::String copy = NewString(allocator);
     copy.Tidy(0);
-    (reinterpret_cast<msvc6::String*>(&copy))
-        ->AssignSubstr(reinterpret_cast<const msvc6::String*>(&chars), 0, 0xffffffffu);
-    (reinterpret_cast<msvc6::String*>(&name))
-        ->AssignSubstr(reinterpret_cast<const msvc6::String*>(&copy), 0, g_stringNpos.get());
+    (&copy)
+        ->AssignSubstr(&chars, 0, 0xffffffffu);
+    (&name)
+        ->AssignSubstr(&copy, 0, g_stringNpos.get());
     copy.Tidy(1);
     DestroyInline(chars);
     // 0x467d9d: the shortcut made current.

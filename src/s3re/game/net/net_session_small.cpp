@@ -151,16 +151,6 @@ using FastFn = std::uint32_t(__fastcall*)(std::uint32_t ecx, std::uint32_t edx);
 std::uint32_t Address(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
-std::uint32_t Call1(std::uintptr_t function, std::uintptr_t self, std::uint32_t a) {
-    return reinterpret_cast<Member1>(function)(self, nullptr, a);
-}
-NetThread* AsThread(std::uintptr_t self) {
-    return reinterpret_cast<NetThread*>(self);
-}
-net::NetSession* AsSession(std::uintptr_t self) {
-    return reinterpret_cast<net::NetSession*>(self);
-}
-
 }  // namespace
 
 // Purpose: Takes a player's "max execute to" message: up to which step the
@@ -311,7 +301,7 @@ std::uint32_t __fastcall CNetSession_CreateRemotePlayer(net::NetSession* self, v
                                                              kLineRemotePlayer);
     }
     (reinterpret_cast<framework::CPlayer*>(player))
-        ->SetDirectPlay(reinterpret_cast<s3re::game::framework::CDirectPlay*>(reinterpret_cast<std::uint32_t>(self)));
+        ->SetDirectPlay(reinterpret_cast<s3re::game::framework::CDirectPlay *>(self));
     return player;
 }
 

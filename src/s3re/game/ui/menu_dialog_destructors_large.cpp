@@ -425,7 +425,7 @@ void ThrowPulseEventError() {
     const std::uint32_t error = g_importGetLastError.get()();
     S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(texts::kVerifyPulseEvent.c_str(), texts::kSynchronizeIpp.c_str(),
                                                        kLinePulseEvent, error,
-                                                       reinterpret_cast<const msvc6::String*>(&message));
+                                                       &message);
     EraseString(message);  // not reached: ThrowWin32Error throws
 }
 

@@ -183,7 +183,6 @@ constexpr std::uint32_t kDeviceSetEventNotification = 0x30;
 constexpr std::uint32_t kDeviceSetCooperativeLevel = 0x34;
 constexpr std::uint32_t kSlotDelete = 0;
 
-using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Member1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 
 template <typename Fn>
@@ -199,9 +198,6 @@ Fn Method(const void* object, std::uint32_t offset) {
 std::uint32_t Value(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
-
-CDirectInputDevice* AsDevice(void* self) { return static_cast<CDirectInputDevice*>(self); }
-CDIMouse* AsMouse(void* self) { return static_cast<CDIMouse*>(self); }
 
 std::int32_t CheckResult(void* self, std::int32_t hr, const char* where) {
     using Fn = std::int32_t(__fastcall*)(void* self, void* edx, std::int32_t hr, const char* where);
@@ -680,8 +676,7 @@ std::uint32_t __fastcall DirectX_CDIMouse_Construct(s3re::game::framework::CDIMo
     mouse->base.waitable.handle.vtable = vtables::kCDIMouse_handle;
     void* event = msvc6::GameOperatorNew(kEventBytes);
     if (event != nullptr) {
-        event = reinterpret_cast<void*>(
-            reinterpret_cast<framework::CEvent*>(event)->Construct());
+        event = reinterpret_cast<framework::CEvent*>(event)->Construct();
     }
     mouse->event = static_cast<std::uint8_t*>(event);
     if (event == nullptr) {

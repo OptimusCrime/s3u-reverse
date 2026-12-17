@@ -139,7 +139,7 @@ std::uint32_t Call3(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std:
     return reinterpret_cast<Member3>(fn)(self, nullptr, a, b, c);
 }
 bool Superseded(const menus::CNetThread* thread) {
-    return ((reinterpret_cast<const MenuSharedData*>(thread->shared))
+    return (thread->shared
                 ->IsRequestSuperseded() &
             0xff) != 0;
 }
@@ -196,7 +196,7 @@ std::int32_t CheckLobbySession(const menus::CNetThread* thread, RunningSession* 
     SessionDescription desc{};
     desc.size = sizeof(desc);
     std::memcpy(&desc.application, &g_applicationGuid, sizeof(desc.application));
-    desc.password = password != nullptr ? password : reinterpret_cast<const char*>(g_stringNullBuffer.get());
+    desc.password = password != nullptr ? password : g_stringNullBuffer.get();
     desc.instance = *static_cast<const framework::Guid*>(session->GetInstance());
     if ((Call2(kFindSession, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->session)), Word(&desc), kFindFlags) & 0xff) == 0) {
         return kSessionNotFound;
@@ -320,7 +320,7 @@ void PublishJoined(menus::CNetThread* thread, std::int32_t hr, std::uint8_t allo
         Assign(&text, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(made)));
         copy.Tidy(1);
         chars.Tidy(1);
-        reinterpret_cast<CLobbyManager*>(thread->shared->lobby_manager)
+        thread->shared->lobby_manager
             ->ChangeState(kLobbyStateJoined, reinterpret_cast<const lobby::Group*>(thread->shared->lobby_group), &text);
         DestroyString(&text);
     }
@@ -442,8 +442,6 @@ constexpr std::size_t kLocalPlayer = 0x29a0;
 constexpr std::size_t kSessionBytes = 0x2a00;  // the by-value session's bytes
 constexpr std::uintptr_t kThrowIfDPFailed = 0x005bb890;  // DirectX::ThrowIfDPFailed(hr, where) stdcall
 constexpr std::uintptr_t kDebugLog = 0x00428720;
-
-using ThrowFn = std::uint32_t(__stdcall*)(std::uint32_t hr, const char* where);
 
 struct CaseChoices {
     bool open_throws = false;

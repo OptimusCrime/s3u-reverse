@@ -324,14 +324,14 @@ void UnwindBody(Frame& f) {
         const BodyUnwind& entry = kBodyUnwind[state - kFirstBodyState];
         switch (entry.action) {
             case kTidyFreeSlot:
-                reinterpret_cast<msvc6::String*>(SlotString(f, entry.slot))->TidyFree();
+                SlotString(f, entry.slot)->TidyFree();
                 break;
             case kDestroySlot:
-                reinterpret_cast<msvc6::String*>(SlotString(f, entry.slot))->Destroy();
+                SlotString(f, entry.slot)->Destroy();
                 break;
             case kDestroyIfFlag:
                 if ((f.verifyFlags & entry.flag) != 0) {
-                    reinterpret_cast<msvc6::String*>(SlotString(f, entry.slot))->Destroy();
+                    SlotString(f, entry.slot)->Destroy();
                 }
                 break;
             case kDestroyHandle:
@@ -595,8 +595,7 @@ void OnError(Frame& f, void* caught) {
             text = reinterpret_cast<DescribeFn>(vtable[1])(error, nullptr, message);
             state = 51;
         } else {
-            text = reinterpret_cast<String*>(static_cast<std::uintptr_t>(
-                static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(S3RE_CALL(kExceptionMessage, GetMemberString1c)(caught, nullptr, message)))));
+            text = S3RE_CALL(kExceptionMessage, GetMemberString1c)(caught, nullptr, message);
             state = 53;
         }
         Assign(&t->status, text);

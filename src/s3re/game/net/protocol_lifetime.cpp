@@ -225,13 +225,6 @@ constexpr std::uint32_t kIndexMark = 0x7f;         // CLobbyProtocol's +0x24
 constexpr std::int32_t kOpenCheckLine = 1589;      // protocol.cpp
 constexpr std::int32_t kAnswerCheckLine = 1602;
 
-using Fn0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
-using Fn2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
-using Fn3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                       std::uint32_t c);
-using Fn4 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                       std::uint32_t c, std::uint32_t d);
-
 std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 
 std::uint32_t Now() {
@@ -423,8 +416,7 @@ void __fastcall Lobby_CPlayerIndex_Open(PlayerIndex* entry, void* edx, std::uint
                                                  std::uint32_t c) {
     static_cast<void>(edx);
     EnsureProtocol(entry, a, b, c, kOpenCheckLine);
-    reinterpret_cast<lobby_protocol::PlayerProtocol*>(
-               reinterpret_cast<lobby_protocol::PlayerProtocol*>(entry->protocol))
+    reinterpret_cast<lobby_protocol::PlayerProtocol *>(entry->protocol)
         ->Open();
 }
 
@@ -434,8 +426,7 @@ void __fastcall Lobby_CPlayerIndex_Answer(PlayerIndex* entry, void* edx, std::ui
                                                    std::uint32_t c, std::uint32_t accept, std::uint32_t value) {
     static_cast<void>(edx);
     EnsureProtocol(entry, a, b, c, kAnswerCheckLine);
-    reinterpret_cast<lobby_protocol::PlayerProtocol*>(
-               reinterpret_cast<lobby_protocol::PlayerProtocol*>(entry->protocol))
+    reinterpret_cast<lobby_protocol::PlayerProtocol *>(entry->protocol)
         ->Answer(accept, value);
 }
 
@@ -514,7 +505,7 @@ void __fastcall Lobby_CLobbyProtocol_AdjustPlayerTimeout(lobby_protocol::LobbyPr
         protocol::CheckFailed(texts::kIsPlayerContained, kPlayerContainedLine);
     }
     auto* player = reinterpret_cast<lobby_protocol::PlayerProtocol*>(self->GetPlayer(key));
-    reinterpret_cast<lobby_protocol::PlayerProtocol*>(player)->AdjustConnectionTimeout(value);
+    player->AdjustConnectionTimeout(value);
 }
 
 // Purpose: applies the message ids of a lobby message to a player's
@@ -533,7 +524,7 @@ void __fastcall Lobby_CLobbyProtocol_AcknowledgeMessageIds(lobby_protocol::Lobby
             watcom::VectorBase temporary;
             const std::uint32_t result =
                 Address((message)
-                            ->ReadDwordList(reinterpret_cast<watcom::VectorBase*>(&temporary)));
+                            ->ReadDwordList(&temporary));
             framework::UndoOnUnwind(  // state 1
                 [&] {
                     if (result != Address(&local)) {
@@ -545,7 +536,7 @@ void __fastcall Lobby_CLobbyProtocol_AcknowledgeMessageIds(lobby_protocol::Lobby
                 },
                 [&] {
                     S3RE_CALL(kUIntSortedDestroy, watcom::VectorDestructor_457a10)(
-                        reinterpret_cast<watcom::VectorBase*>(&temporary), nullptr);
+                        &temporary, nullptr);
                 });
             temporary.vtable = vtables::kWCVectorBase_uint;
             S3RE_CALL(kUIntVectorDestroy, WCUIntVector_Destroy)(&temporary, nullptr);
@@ -556,7 +547,7 @@ void __fastcall Lobby_CLobbyProtocol_AcknowledgeMessageIds(lobby_protocol::Lobby
                 const std::uint32_t id =
                     reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(local.data))[at];
                 auto* player = reinterpret_cast<lobby_protocol::PlayerProtocol*>(self->GetPlayer(key));
-                reinterpret_cast<lobby_protocol::PlayerProtocol*>(player)->ReceivedAcknowledge(id);
+                player->ReceivedAcknowledge(id);
             }
         },
         [&] {

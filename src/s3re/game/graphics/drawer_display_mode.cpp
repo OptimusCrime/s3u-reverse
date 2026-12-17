@@ -140,8 +140,7 @@ std::uint32_t __fastcall CDrawer_SetDisplayMode(CDrawer* self, void*, std::uint3
     if (hadSurfaces) {
         result = CallSlot(self, kSlotCreateSurfaces, 1);
         if (g_drawThread.get() != nullptr) {
-            result = reinterpret_cast<framework::CGameDrawThread*>(
-                         reinterpret_cast<framework::CGameDrawThread*>(g_drawThread.get()))
+            result = reinterpret_cast<framework::CGameDrawThread *>(g_drawThread.get())
                          ->RequestFullRedraw();
         }
     }

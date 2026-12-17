@@ -116,7 +116,7 @@ std::uint32_t __fastcall Lobby_CServerData_Equal(const void* self, void* /*edx*/
 // addresses (with a host name) are compared by name, with the original's
 // "less than" instead of "equal".
 std::uint32_t __fastcall Lobby_CSocketAddress_Equal(lobby::SocketAddress* self, void* /*edx*/, const s3re::game::lobby::SocketAddress* other) {
-    const auto& a = *reinterpret_cast<const SocketAddress*>(self);
+    const auto& a = *self;
     const auto& b = *other;
     if (HasHostName(a) || HasHostName(b)) {
         return HostNameLess(a, b);
@@ -128,7 +128,7 @@ std::uint32_t __fastcall Lobby_CSocketAddress_Equal(lobby::SocketAddress* self, 
 // address lists: by host name when unresolved, else by IP address, then
 // port.
 std::uint32_t __fastcall Lobby_CSocketAddress_Less(lobby::SocketAddress* self, void* /*edx*/, const s3re::game::lobby::SocketAddress* other) {
-    const auto& a = *reinterpret_cast<const SocketAddress*>(self);
+    const auto& a = *self;
     const auto& b = *other;
     if (HasHostName(a) || HasHostName(b)) {
         return HostNameLess(a, b);

@@ -126,7 +126,6 @@ constexpr std::int32_t kSharedStateInGame = 5;   // the session's open / joined 
 
 using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using Member2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
 using Member3 = std::uint32_t(__fastcall*)(CGameLaunchDialog* self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c);
 
@@ -143,11 +142,6 @@ template <typename F>
 std::uint32_t Call1(F function, std::uintptr_t self, std::uint32_t a) {
     return reinterpret_cast<Member1>(function)(self, nullptr, a);
 }
-template <typename F>
-std::uint32_t Call2(F function, std::uintptr_t self, std::uint32_t a, std::uint32_t b) {
-    return reinterpret_cast<Member2>(function)(self, nullptr, a, b);
-}
-
 std::uint32_t PostResult(const ui::CDialog* self, std::uint32_t result) {
     return self->Element()->PostCommand(result, 0);
 }
@@ -324,9 +318,9 @@ void __fastcall CGameLaunchDialog_OnReadyCell(CGameLaunchDialog* self, void*, st
     }
     const bool ready =
         static_cast<std::uint8_t>(
-            reinterpret_cast<DirkPlayer*>(settings->PlayerSetup(player))
+            settings->PlayerSetup(player)
                 ->Flag54()) != 0;
-    reinterpret_cast<DirkPlayer*>(settings->PlayerSetup(player))
+    settings->PlayerSetup(player)
         ->SetFlag54(ready ? 0u : 1u);
 }
 

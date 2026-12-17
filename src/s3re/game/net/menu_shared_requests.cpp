@@ -145,8 +145,7 @@ void MakeEmpty(String* s) {
 }
 
 bool IsTcpIp(std::uintptr_t shortcut) {
-    const auto* provider = reinterpret_cast<const std::uint32_t*>(
-        static_cast<std::uintptr_t>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<framework::CConnectionShortcut*>(shortcut)->GetServiceProvider()))));
+    const auto* provider = reinterpret_cast<const std::uint32_t *>(reinterpret_cast<framework::CConnectionShortcut*>(shortcut)->GetServiceProvider());
     return std::memcmp(provider, g_dpspGuidTcpip.get(), 16) == 0;
 }
 
@@ -521,7 +520,7 @@ std::uint32_t RequestJoinLobbyGame(MenuSharedData* self, std::uintptr_t game, co
         }
         shared.requested_state = static_cast<std::int32_t>(MenuNetState::kJoin);
         const auto* host =
-            reinterpret_cast<const String*>(reinterpret_cast<lobby::Group*>(game)->GetAddressText(&f.text));
+            reinterpret_cast<lobby::Group*>(game)->GetAddressText(&f.text);
         state = 0;
         String name;
         MakeEmpty(&name);

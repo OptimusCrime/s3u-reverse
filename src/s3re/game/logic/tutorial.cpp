@@ -97,7 +97,6 @@ constexpr std::int32_t kKindTutorial = 253;   // a text that waits for the playe
 constexpr std::int32_t kKindLastLine = 252;   // its last line
 constexpr std::int32_t kKindFollowLine = 255;  // the second to fourth line of a text
 
-using ThreadFn = std::uint32_t(__fastcall*)(CLogicThread* self, void* edx);
 using AdvanceFn = void(__fastcall*)(CLogicThread* self, void* edx);
 using ShowTutorialTextFn = void(__fastcall*)(CLogicThread* self, void* edx, const WString* text, std::int32_t kind);
 
@@ -156,9 +155,6 @@ constexpr std::uint32_t kStrengthGoal = 170;
 using World0Fn = std::uint32_t(__fastcall*)(CGameData* world, void* edx);
 using World1Fn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t a);
 using World2Fn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t a, std::uint32_t b);
-using World4Fn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t a, std::uint32_t b,
-                                            std::uint32_t c, std::uint32_t d);
-
 std::uint32_t Ask(CGameData* world, std::uintptr_t address) {
     return reinterpret_cast<World0Fn>(address)(world, nullptr);
 }
@@ -328,7 +324,7 @@ void __fastcall CLogicThread_AdvanceTutorialStep(CLogicThread* self, void* /*edx
     }
     const TutorialStep& entry = g_tutorialSteps[index];
     world->tutorial_step = entry.next;
-    reinterpret_cast<CGameData*>(reinterpret_cast<CLogicThread*>(self->world))->StartTutorialWait();
+    self->world->StartTutorialWait();
     using TextFn = const char*(__fastcall*)(void* gfx, void* edx, std::uint32_t id, std::uint32_t language);
     const char* textChars = g_gfxData.get()->TextAddress(entry.text, kCurrentLanguage);
     String narrow;

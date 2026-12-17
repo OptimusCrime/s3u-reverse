@@ -83,7 +83,7 @@ void __fastcall LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage*
         DestroyText(&message->text);
     } __finally {
         if (AbnormalTermination()) {
-            (reinterpret_cast<msvc6::String*>(&message->text))->TidyFree();
+            (&message->text)->TidyFree();
         }
     }
 }

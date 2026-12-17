@@ -164,7 +164,7 @@ void Post(const MainMenuCampaign* menu, std::uint32_t command) {
 
 // The second and third buttons' CD path.
 void StartWithCd(CMainMenu* self, String* cd, std::uint32_t which, std::uint32_t command) {
-    const auto* menu = reinterpret_cast<const MainMenuCampaign*>(reinterpret_cast<std::uintptr_t>(self));
+    const auto* menu = reinterpret_cast<const MainMenuCampaign *>(self);
     PromptInto(menu, cd, which);
     const char* empty = texts::kEmpty.c_str();
     const bool present = cd->CompareChars(0, cd->len, empty, static_cast<std::uint32_t>(std::strlen(empty))) != 0;
@@ -205,7 +205,7 @@ void ShowNeedsMissionCd(const MainMenuCampaign* menu, std::uint8_t allocatorByte
             first.Tidy(1);
         }
         (reinterpret_cast<menus::CDrawThread*>(menu->drawThread))
-            ->ShowMessageBox(reinterpret_cast<const s3re::msvc6::String*>(reinterpret_cast<std::uint32_t>(&message)),
+            ->ShowMessageBox(&message,
                              kMessageBoxOk);
     } __finally {
         if (AbnormalTermination()) {
@@ -223,7 +223,7 @@ void ShowNeedsMissionCd(const MainMenuCampaign* menu, std::uint8_t allocatorByte
 }
 
 void HandleButton(CMainMenu* self, std::uintptr_t sender, String* cd, const std::uint32_t* senderSlot) {
-    const auto* menu = reinterpret_cast<const MainMenuCampaign*>(reinterpret_cast<std::uintptr_t>(self));
+    const auto* menu = reinterpret_cast<const MainMenuCampaign *>(self);
     if (sender == ElementOf(menu->campaignButton, &menu->campaignVbptr)) {
         PromptInto(menu, cd, kCdCampaign);
         const bool present =

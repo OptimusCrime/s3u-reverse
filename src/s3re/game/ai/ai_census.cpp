@@ -211,7 +211,7 @@ S3RE_HOOK(0x005546c0, AI_CEvaLand_SumAllCells,decltype(&AI_CEvaLand_SumAllCells)
 // Purpose: Fills in the neighbourhood sums of every cell of the land
 // evaluation grid.
 void __fastcall AI_CEvaLand_SumAllCells(ai::AiLandEvaluation* self, void* /*edx*/) {
-    const auto* evaluation = reinterpret_cast<const AiLandEvaluation*>(self);
+    const auto* evaluation = self;
     for (std::uint32_t y = 0; y < evaluation->height; ++y) {
         for (std::uint32_t x = 0; x < evaluation->width; ++x) {
             AI_CEvaLand_GridSumAround(self, nullptr, x, y);

@@ -633,7 +633,7 @@ void __fastcall CLobbyDialog_CloseDownloadDialog(CLobbyDialog* self, void*) {
     if (static_cast<std::uint8_t>(eax) == 0) {
         return;
     }
-    eax = reinterpret_cast<menus::CFTPThread*>(self->download)->GetError();
+    eax = self->download->GetError();
     if (eax != 0) {
         return;
     }

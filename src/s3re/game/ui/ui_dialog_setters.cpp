@@ -174,22 +174,16 @@ Fn Slot(std::uintptr_t object, std::uint32_t slot) {
     return reinterpret_cast<Fn>(vtable[slot / 4]);
 }
 
-using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
 using Thiscall2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
 
 // The message as five words (by value): game/ui/ui_message.h.
 using Message = ui::Message;
-using MessageFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, Message message);
-
 }  // namespace
 
 using GetFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Set1Fn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
 using Set2Fn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
-using Set3Fn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                          std::uint32_t c);
-
 // ---------------------------------------------------------------------------
 // Getters
 // ---------------------------------------------------------------------------
@@ -498,7 +492,7 @@ std::int32_t __fastcall DirectX_CSurface_DDGetDC(framework::CSurface* self, void
     if (hr == 0 || hr == ddraw::kWasStillDrawing) {
         return hr;
     }
-    return (reinterpret_cast<framework::CSurface*>(self))->CheckResult(hr, texts::kDDGetDC);
+    return self->CheckResult(hr, texts::kDDGetDC);
 }
 
 // Purpose: Gives a surface's device context back (after drawing text).

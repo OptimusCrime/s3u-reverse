@@ -166,8 +166,6 @@ constexpr LONG kProgressInset = 2;
 using GroupControlConstructFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, RECT rect,
                                                            std::uint32_t mostDerived);
 
-std::uint32_t U(const void* p) { return Address(p); }
-
 // 32-bit wrapping arithmetic on coordinates (as the original's registers).
 LONG Plus(LONG a, LONG b) { return static_cast<LONG>(static_cast<std::uint32_t>(a) + static_cast<std::uint32_t>(b)); }
 LONG Minus(LONG a, LONG b) { return static_cast<LONG>(static_cast<std::uint32_t>(a) - static_cast<std::uint32_t>(b)); }
@@ -258,7 +256,7 @@ s3re::game::ui::CProgressBar* __fastcall CProgressBar_Construct(ui::CProgressBar
                          Minus(rect->right, kProgressInset), Minus(rect->bottom, kProgressInset)};
         state = kProgressCaptionAlive;
         control->text
-            .Construct(reinterpret_cast<const RECT*>(U(&inner)), reinterpret_cast<const msvc6::String*>(U(&caption)),
+            .Construct(&inner, &caption,
                         kProgressFont);
         ui::DestroyCaption(&caption);
         state = kProgressTextBuilt;
@@ -310,7 +308,7 @@ s3re::game::CUpDown* __fastcall CUpDown_Construct(CUpDown* control, void*, const
         const RECT text{rect->left, rect->top, Minus(rect->right, kSideButtonWidth), rect->bottom};
         state = kUpDownCaptionAlive;
         control->text
-                .Construct(reinterpret_cast<const RECT*>(U(&text)), reinterpret_cast<const msvc6::String*>(U(&caption)),
+                .Construct(&text, &caption,
                         kUpDownFont);
         ui::DestroyCaption(&caption);
         state = kUpDownTextBuilt;
@@ -394,8 +392,8 @@ s3re::game::ui::CListView* __fastcall CListView_Construct(ui::CListView* control
         control->selection = kNoLine;
         const RECT bar{Minus(rect->right, kSideButtonWidth), rect->top, rect->right, rect->bottom};
         state = kListCells;
-        reinterpret_cast<s3re::game::CVScrollBar*>(Address(&control->scroll_bar))
-            ->Construct(reinterpret_cast<const RECT*>(U(&bar)), 0, 1);
+        reinterpret_cast<s3re::game::CVScrollBar *>(&control->scroll_bar)
+            ->Construct(&bar, 0, 1);
         state = kListScrollBar;
         control->scroll_callback.Bind(vtables::kListViewScrollFunctor, control,
                                       static_cast<std::uint32_t>(kListViewOnScroll));
@@ -406,7 +404,7 @@ s3re::game::ui::CListView* __fastcall CListView_Construct(ui::CListView* control
         control->headers_shown = static_cast<std::uint8_t>((flags & kHeadersFlag) != 0);
         const RECT group = *rect;
         control->header_group
-                .Construct(reinterpret_cast<const RECT*>(U(&group)), 1);
+                .Construct(&group, 1);
         state = kListHeaderGroup;
         ui::StoreVtables(control, vtables::kCListView, vtables::kCListView_group, vtables::kCListView_element);
         if (control->default_line_height == kNoLineHeight) {

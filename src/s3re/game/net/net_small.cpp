@@ -242,8 +242,6 @@ using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::
 using Member2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
 using Member3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c);
-using Member4 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c, std::uint32_t d);
 using Std1 = std::uint32_t(__stdcall*)(std::uint32_t a);
 using Std2 = std::uint32_t(__stdcall*)(std::uint32_t a, std::uint32_t b);
 using DynamicCastFn = std::uint32_t(__cdecl*)(std::uint32_t object, std::uint32_t vfDelta, std::uintptr_t source,
@@ -448,7 +446,7 @@ void __fastcall CNetSession_KillPlayer(net::NetSession* self, void*, std::uint32
 
 // Purpose: The network player object of the game setup with this id.
 std::uint32_t __stdcall NetPlayerOfId(std::uint32_t id) {
-    auto* setup = reinterpret_cast<DirkPlayer*>(g_gameSettings->PlayerSetupById(id));
+    auto* setup = g_gameSettings->PlayerSetupById(id);
     return (setup)->NetPlayer();
 }
 

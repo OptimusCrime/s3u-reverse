@@ -169,7 +169,7 @@ TextStyle* __fastcall Credits_FontCache_Add(TextStyle** head, void* /*edx*/, con
     }
     *entry = *style;
     __try {
-        S3RE_CALL(kCreateFont, Credits_TextStyle_CreateFont)(reinterpret_cast<game::credits::TextStyle*>(entry));
+        S3RE_CALL(kCreateFont, Credits_TextStyle_CreateFont)(entry);
     } __finally {
         if (_abnormal_termination()) {
             msvc6::GameOperatorDelete(entry);  // the owner (unwind funclet 0x6456c0)
@@ -187,15 +187,15 @@ void __fastcall Credits_TextStueck_Measure(TextPiece* self, void* /*edx*/, void*
     TextStyle** const cache = &g_creditsFontCache.get();
     TextStyle* entry = *cache;
     while (entry != nullptr && (S3RE_CALL(kSameFont, Credits_TextStyle_SameFont)(
-                                    reinterpret_cast<const game::credits::TextStyle*>(entry), nullptr,
-                                    reinterpret_cast<const game::credits::TextStyle*>(&self->style)) &
+                                    entry, nullptr,
+                                    &self->style) &
                                 0xFF) == 0) {
         entry = entry->next;
     }
     if (entry == nullptr) {
         entry = S3RE_CALL(kFontCacheAdd, Credits_FontCache_Add)(
             reinterpret_cast<game::credits::TextStyle**>(cache), nullptr,
-            reinterpret_cast<const game::credits::TextStyle*>(&self->style));
+            &self->style);
     }
     self->style.font = entry->font;
     g_importSelectObject.get()(dc, *self->style.font);
@@ -239,7 +239,7 @@ void __fastcall Credits_Scroller_Draw(Scroller* self, void* /*edx*/, void* dc, c
         const std::int32_t left = rect[0], top = rect[1], width = rect[2], height = rect[3];
         if (piece->x < width + left - 1 && left < piece->width + piece->x - 1 && piece->y < height + top - 1 &&
             top < piece->height + piece->y - 1) {
-            S3RE_CALL(kPieceDraw, Credits_TextStueck_Draw)(reinterpret_cast<game::credits::TextPiece*>(piece), nullptr,
+            S3RE_CALL(kPieceDraw, Credits_TextStueck_Draw)(piece, nullptr,
                                                            dc, &current);
         }
         piece->y -= Ftol(self->offset);

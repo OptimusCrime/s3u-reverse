@@ -775,7 +775,7 @@ s3re::game::CGameSetupDialog* __fastcall CGameSetupDialog_Construct(CGameSetupDi
         frame.slot14 = Address(file);
         state = 59;
         if (file != nullptr) {
-            file = reinterpret_cast<fileformats::CMapFile*>(file->Construct(0));
+            file = file->Construct(0);
         }
         state = kListState;
         dialog->map_file = file;

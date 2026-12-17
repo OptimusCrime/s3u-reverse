@@ -307,7 +307,7 @@ void TakePlayerRecord(GameSettings* self, const std::uint8_t* stored) {
     VectorBase* players = reinterpret_cast<VectorBase*>(&self->player_setups);
     DirkPlayer* setup = SetupAt(players, slot);
     S3RE_CALL(kSetupSet, DirkPlayer_SetHook)(setup, nullptr, type, type == kComputer ? 1 : 0, party, record[8], 1, Read<std::uint32_t>(record, 0xc), Read<std::uint32_t>(record, 0x10), Read<std::uint32_t>(record, 0x14), record[10]);
-    reinterpret_cast<const DirkPlayer*>(SetupAt(players, slot))->LogSlot();
+    SetupAt(players, slot)->LogSlot();
 }
 
 // Step 6.

@@ -125,11 +125,11 @@ void PanelDrawer::SpriteForMode(std::uint32_t animation, std::uint32_t x, std::u
 }
 
 void PanelDrawer::ClearTextRect(std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height) {
-    reinterpret_cast<CDrawer*>(U(self_))->ClearTextRect(x, y, width, height);
+    self_->ClearTextRect(x, y, width, height);
 }
 
 void PanelDrawer::BlitTextRect(std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height) {
-    reinterpret_cast<CDrawer*>(U(self_))->BlitTextRect(x, y, width, height);
+    self_->BlitTextRect(x, y, width, height);
 }
 
 void PanelDrawer::ClearPanelText() {
@@ -156,41 +156,41 @@ void PanelDrawer::NumberInRect(const Rect& rect, std::uint32_t value) {
 }
 
 void PanelDrawer::PanelText(std::int32_t row, std::int32_t lines, std::uint32_t id) {
-    reinterpret_cast<CDrawer*>(U(self_))->PanelText(row, lines, id);
+    self_->PanelText(row, lines, id);
 }
 void PanelDrawer::PanelTextFont1(std::int32_t row, std::int32_t lines, std::uint32_t id) {
-    reinterpret_cast<CDrawer*>(U(self_))->PanelTextFont1(row, lines, id);
+    self_->PanelTextFont1(row, lines, id);
 }
 void PanelDrawer::PanelTextArg(std::int32_t row, std::int32_t lines, std::uint32_t id, std::uint32_t arg) {
-    reinterpret_cast<CDrawer*>(U(self_))->PanelTextArg(row, lines, id, arg);
+    self_->PanelTextArg(row, lines, id, arg);
 }
 void PanelDrawer::PanelTextIndentedArg(std::int32_t row, std::int32_t lines, std::uint32_t id, std::uint32_t arg) {
-    reinterpret_cast<CDrawer*>(U(self_))->PanelTextIndentedArg(row, lines, id, arg);
+    self_->PanelTextIndentedArg(row, lines, id, arg);
 }
 void PanelDrawer::PanelTextLeftHalf(std::int32_t row, std::int32_t lines, std::uint32_t id) {
-    reinterpret_cast<CDrawer*>(U(self_))->PanelTextLeftHalf(row, lines, id);
+    self_->PanelTextLeftHalf(row, lines, id);
 }
 void PanelDrawer::PanelTextRightHalf(std::int32_t row, std::int32_t lines, std::uint32_t id) {
-    reinterpret_cast<CDrawer*>(U(self_))->PanelTextRightHalf(row, lines, id);
+    self_->PanelTextRightHalf(row, lines, id);
 }
 void PanelDrawer::PanelTextAt(std::int32_t row, std::int32_t column, std::int32_t lines, std::uint32_t id) {
-    reinterpret_cast<CDrawer*>(U(self_))->PanelTextAt(row, column, lines, id);
+    self_->PanelTextAt(row, column, lines, id);
 }
 void PanelDrawer::PanelTextAtFont1(std::int32_t row, std::int32_t column, std::int32_t lines, std::uint32_t id) {
-    reinterpret_cast<CDrawer*>(U(self_))->PanelTextAtFont1(row, column, lines, id);
+    self_->PanelTextAtFont1(row, column, lines, id);
 }
 void PanelDrawer::PanelTextAtArg(std::int32_t row, std::int32_t column, std::int32_t lines, std::uint32_t id,
                                  std::uint32_t arg) {
-    reinterpret_cast<CDrawer*>(U(self_))->PanelTextAtArg(row, column, lines, id, arg);
+    self_->PanelTextAtArg(row, column, lines, id, arg);
 }
 void PanelDrawer::PanelNumber(std::uint32_t column, std::uint32_t row, std::uint32_t value) {
-    reinterpret_cast<CDrawer*>(U(self_))->PanelNumber(column, row, value);
+    self_->PanelNumber(column, row, value);
 }
 void PanelDrawer::PanelPercent(std::uint32_t column, std::uint32_t row, std::uint32_t value) {
-    reinterpret_cast<CDrawer*>(U(self_))->PanelPercent(column, row, value);
+    self_->PanelPercent(column, row, value);
 }
 std::uint32_t PanelDrawer::PanelHundredths(std::uint32_t font, std::uint32_t x, std::uint32_t y, std::uint32_t value) {
-    return reinterpret_cast<CDrawer*>(U(self_))->PanelHundredths(font, x, y, value);
+    return self_->PanelHundredths(font, x, y, value);
 }
 void PanelDrawer::PanelCaption(std::int32_t row, const char* text) {
     ThisCall(CallAddress(S3RE_CALL(kPanelCaption, CDrawer_PanelCaption)), U(self_), row, U(text));
@@ -199,7 +199,7 @@ void PanelDrawer::PanelString(std::int32_t row, std::int32_t lines, msvc6::Strin
     S3RE_CALL(kPanelString, CDrawer_PanelString)(self_, nullptr, row, lines, text);
 }
 void PanelDrawer::DrawStatisticsBar(std::uint32_t column, std::uint32_t row, std::uint32_t value) {
-    reinterpret_cast<CDrawer*>(U(self_))->DrawStatisticsBar(column, row, value);
+    self_->DrawStatisticsBar(column, row, value);
 }
 void PanelDrawer::DrawValueBar(std::uint32_t left, std::uint32_t top, std::uint32_t right, std::uint32_t bottom,
                                std::uint32_t value, std::uint32_t limit) {
@@ -212,7 +212,7 @@ std::uint32_t PanelDrawer::RaceOfPlayer(std::uint32_t player) {
     return ThisCall(CallAddress(S3RE_CALL(kRaceOfPlayer, Render_Entry204)), U(self_), player);
 }
 std::uint32_t PanelDrawer::BuildingAnimationSlot(std::uint32_t type) {
-    return reinterpret_cast<CDrawer*>(U(self_))->BuildingAnimationSlot(type);
+    return self_->BuildingAnimationSlot(type);
 }
 
 // ---------------------------------------------------------------------------
@@ -327,10 +327,10 @@ void PanelDrawer::DrawPlayers() {
             std::uint8_t allocator = 0;
             const std::uint32_t made = ThisCall(CallAddress(S3RE_CALL(kStringFromText, msvc6::String_FromText)), U(&noName), U(texts::kNoName.c_str()), U(&allocator));
             ThisCall(CallAddress(S3RE_CALL(kStringAssignSubstr, msvc6::String_AssignSubstr)), U(&name_), made, 0, g_stringNpos.get());
-            reinterpret_cast<msvc6::String*>(U(&noName))->Tidy(1);
+            noName.Tidy(1);
         }
         // The player's colour (0x4c20f0..0x4c2199).
-        const std::uint32_t palette = reinterpret_cast<gfx::CGraphicsData*>(U(self_->graphics))
+        const std::uint32_t palette = self_->graphics
                                           ->PalettePointer(kPlayerColours + g_playerColourIndex[player], kAnyPalette);
         gfx::GfxDword figure = gfx::ListImage(gfx::ColourAnimation(self_->graphics, kPlayerFigure), 0);
         const gfx::Point16 position = gfx::MakePoint(X(3), Y(row + 35));
@@ -350,8 +350,8 @@ void PanelDrawer::DrawPlayers() {
             msvc6::Join(&closed, &opened, texts::kCloseParenthesis);
             ThisCall(CallAddress(S3RE_CALL(kStringFromSubstrDefault, msvc6::String_FromSubstrDefault)), U(&text), U(&closed), 0, kWholeString);
             PanelString(static_cast<std::int32_t>(row + 35), 1, text);
-            reinterpret_cast<msvc6::String*>(U(&closed))->Destroy();
-            reinterpret_cast<msvc6::String*>(U(&opened))->Destroy();
+            closed.Destroy();
+            opened.Destroy();
         }
         SelectSprite(kTicks, static_cast<std::int32_t>(kTickOff - static_cast<std::uint32_t>(entry.ticked) * 7));
         DrawSprite(X(14), Y(row + 35), &screen_, kFullBrightness);

@@ -92,9 +92,6 @@ constexpr std::uintptr_t kShortcutBareResize = 0x00463c10;     // WCBareVectorBa
 constexpr std::int32_t kNoRequest = -1;
 constexpr std::uint32_t kStatusTextNetError = 0x90010;  // a text id, not an offset (raw-ok)
 
-using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-
 std::uintptr_t Address(const void* p) {
     return reinterpret_cast<std::uintptr_t>(p);
 }
@@ -103,7 +100,7 @@ std::uintptr_t Address(const void* p) {
 
 // The settings lock, as the original asks for it (ReturnThis on g_gameSettings).
 framework::CCriticalSection* SettingsLock() { return reinterpret_cast<framework::CCriticalSection*>(S3RE_CALL(kReturnThis, ReturnThis)(
-            reinterpret_cast<void*>(&g_gameSettings), nullptr)); }
+            &g_gameSettings, nullptr)); }
 
 }  // namespace
 
@@ -114,12 +111,12 @@ framework::CCriticalSection* __fastcall CMenuSharedData_GetLock(MenuSharedData*,
 
 // Purpose: Locks the menus' shared data.
 std::uint32_t __fastcall CMenuSharedData_Lock(MenuSharedData*, void*) {
-    return (reinterpret_cast<framework::CCriticalSection*>(SettingsLock()))->Enter();
+    return SettingsLock()->Enter();
 }
 
 // Purpose: Unlocks the menus' shared data.
 std::uint32_t __fastcall CMenuSharedData_Unlock(MenuSharedData*, void*) {
-    return (reinterpret_cast<framework::CCriticalSection*>(SettingsLock()))->Leave();
+    return SettingsLock()->Leave();
 }
 
 // Purpose: Tells whether the net thread is still busy with an older request
@@ -132,30 +129,30 @@ std::uint32_t __fastcall CMenuSharedData_IsRequestSuperseded(const MenuSharedDat
 // Purpose: The net thread marks itself busy before a blocking network call
 // (and takes over the current request).
 void __fastcall CMenuSharedData_BeginNetOperation(MenuSharedData* self, void*, std::uint32_t keep) {
-    (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(Address(self))))->Lock();
+    self->Lock();
     self->busy = 1;
     if (static_cast<std::uint8_t>(keep) == 0) {
         self->processing_request = self->requested_state;
     }
-    (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(Address(self))))->Unlock();
+    self->Unlock();
 }
 
 // Purpose: The net thread marks itself idle after a blocking network call.
 void __fastcall CMenuSharedData_EndNetOperation(MenuSharedData* self, void*, std::uint32_t keep) {
-    (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(Address(self))))->Lock();
+    self->Lock();
     self->busy = 0;
     if (static_cast<std::uint8_t>(keep) == 0) {
         self->processing_request = kNoRequest;
     }
-    (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(Address(self))))->Unlock();
+    self->Unlock();
 }
 
 // Purpose: The net thread reports a failed network operation to the menus
 // (unless the menus have already asked for something newer).
 void __fastcall CMenuSharedData_SetNetError(MenuSharedData* self, void*, std::int32_t code) {
-    (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(Address(self))))->Lock();
+    self->Lock();
     const bool superseded =
-        static_cast<std::uint8_t>((reinterpret_cast<const MenuSharedData*>(static_cast<std::uintptr_t>(Address(self))))
+        static_cast<std::uint8_t>(self
                                       ->IsRequestSuperseded()) != 0;
     GameDebugLog(texts::kNetErrorBufferedSelected, self->processing_request, self->requested_state);
     self->status_text = kStatusTextNetError;
@@ -166,7 +163,7 @@ void __fastcall CMenuSharedData_SetNetError(MenuSharedData* self, void*, std::in
         self->last_error = code;
     }
     self->processing_request = self->requested_state;
-    (reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(Address(self))))->Unlock();
+    self->Unlock();
 }
 
 // Purpose: The menus ask the net thread to leave the current session: go
@@ -186,7 +183,7 @@ void __fastcall CMenuSharedData_RequestLeaveSession(MenuSharedData* self, void*)
 
 // Purpose: Logs off from the online lobby.
 void __fastcall CMenuSharedData_DisconnectFromLobby(MenuSharedData* self, void*) {
-    GameLock lock(reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(Address(self)))->GetLock());
+    GameLock lock(self->GetLock());
     self->lobby_client->Logout();
     self->online = 0;
     (reinterpret_cast<lobby::Group*>(self->lobby_group))->Clear();
@@ -198,7 +195,7 @@ void __fastcall CMenuSharedData_UnlinkFromLobbyGame(MenuSharedData* self, void*)
     self->unlinked = 1;
     const std::uint32_t kind =
         g_gameSettings->TeamLayoutKind();
-    reinterpret_cast<CLobbyManager*>(self->lobby_manager)
+    self->lobby_manager
         ->UnlinkGameGroups(kind);
 }
 
@@ -207,7 +204,7 @@ std::uint32_t __fastcall WCValOrderedVector_CConnectionShortcut_IndexCheck(watco
                                                                           std::int32_t index) {
     return watcom::CheckedIndex(self, index, [self] {
         return S3RE_CALL(kShortcutBareResize, watcom::ConnectionShortcutVector_BareResize)(
-            reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(Address(self))), nullptr, 1);
+            self, nullptr, 1);
     });
 }
 
@@ -215,7 +212,7 @@ std::uint32_t __fastcall WCValOrderedVector_CConnectionShortcut_IndexCheck(watco
 std::uint32_t __fastcall WCValOrderedVector_CConnectionShortcut_resize(watcom::VectorBase* self, void*,
                                                                       std::uint32_t n) {
     const std::uint32_t result = S3RE_CALL(kShortcutBareResize, watcom::ConnectionShortcutVector_BareResize)(
-        reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(Address(self))), nullptr, n);
+        self, nullptr, n);
     if (result != 0 && self->length > n) {
         self->length = n;
     }

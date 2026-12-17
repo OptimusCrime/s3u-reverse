@@ -147,7 +147,7 @@ void CopyFields(DirkPlayer* setup, void* message) {
 void ReadInto(DirkPlayer* setup) {
     std::uint32_t size = kDataBytes;
     std::uint8_t data[kDataBytes];
-    void* const player = reinterpret_cast<void*>(setup->net_player);
+    void* const player = setup->net_player;
     const auto vtable = *static_cast<const std::uintptr_t*>(player);
     reinterpret_cast<Member3>(*reinterpret_cast<const std::uintptr_t*>(vtable + kSlotGetPlayerData))(
         player, nullptr, Ptr(data), Ptr(&size), 0);
@@ -167,7 +167,7 @@ void ReadInto(DirkPlayer* setup) {
 // party, race, clan, name text) into the player setup.
 void __fastcall DirkPlayer_ReadNetPlayerData(DirkPlayer* self, void*) {
     __readfsdword(0);
-    auto* const setup = reinterpret_cast<DirkPlayer*>(self);
+    auto* const setup = self;
     if (setup->net_player == nullptr) {
         return;
     }
@@ -191,8 +191,8 @@ constexpr std::uint32_t kTypeHuman = 0;
 // Purpose: moves a player (probably a waiting one) from another setup into
 // this slot: ids, type, race, party, name and the network player's data.
 void __fastcall DirkPlayer_TakePlayer(DirkPlayer* self, void*, DirkPlayer* other) {
-    auto* const setup = reinterpret_cast<DirkPlayer*>(self);
-    setup->net_player = reinterpret_cast<framework::CPlayer*>(other->net_player);
+    auto* const setup = self;
+    setup->net_player = other->net_player;
     setup->id04 = other->id04;
     setup->is_local = other->is_local;
     setup->value10 = other->value10;

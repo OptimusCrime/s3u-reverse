@@ -57,7 +57,7 @@ S3RE_HOOK(0x00437400, GameSettings_GameGuid, decltype(&GameSettings_GameGuid), O
 // object (probably a rectangle), used by the network session and savegames.
 void* __fastcall GameSettings_GameGuid(GameSettings* self, void* /*edx*/, std::uint32_t* out) {
     // Called on g_gameSettings (0x7a7a18).
-    const GameSettings* const settings = reinterpret_cast<const GameSettings*>(self);
+    const GameSettings* const settings = self;
     for (std::size_t k = 0; k < 4; ++k) {
         out[k] = settings->game_guid[k];
     }

@@ -214,7 +214,7 @@ void __fastcall GameSettings_Destruct(GameSettings* self, void*) {
     watcom::DestroyVector(
         &self->teams, vtables::kWCBareVectorBase_CTeam, vtables::kWCExcept, kTeamBytes, [](std::uint32_t team) {
             S3RE_CALL(kTeamDeletingDestructor, msvc6::ScalarDeletingDestructor_414b90)(
-                reinterpret_cast<std::uintptr_t>(reinterpret_cast<void*>(static_cast<std::uintptr_t>(team))), nullptr,
+                team, nullptr,
                 0);
         });
     framework::EraseAndFree(&self->map_name);

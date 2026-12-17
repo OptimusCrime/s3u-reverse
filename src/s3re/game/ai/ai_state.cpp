@@ -107,9 +107,9 @@ S3RE_HOOK(0x00596330, AI_SaveState, ThisFn, Original_AI_SaveState, AI_SaveState)
 // computer player is made (map size, no current player or land evaluation
 // yet) and resets the shared land evaluation's bookkeeping.
 void __fastcall CComputerPlayer_InitAiGlobals(ai::ComputerPlayer* self, void* /*edx*/) {
-    const auto* computer = reinterpret_cast<const ComputerPlayer*>(self);
-    g_aiWorld = reinterpret_cast<CGameData*>(computer->world);
-    const auto size = static_cast<std::uint16_t>(reinterpret_cast<const CGameData*>(computer->world)->map_size);
+    const auto* computer = self;
+    g_aiWorld = computer->world;
+    const auto size = static_cast<std::uint16_t>(computer->world->map_size);
     g_aiMapSizeX = size;
     g_aiPlayer = nullptr;
     g_aiMapSizeY = size;

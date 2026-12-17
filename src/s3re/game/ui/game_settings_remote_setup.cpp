@@ -424,7 +424,7 @@ std::uint8_t __fastcall GameSettings_RemoteSetup(
     std::uint32_t savegame, const std::uint32_t* guid, std::uint32_t counter, std::uint32_t savedSeed,
     std::uint32_t valueC8, std::uint32_t amazons, std::uint32_t goodsObjective, std::uint32_t ngoTimeout) {
     framework::CLock lock{};  // Win32::CLock (one dword)
-    lock.Lock(reinterpret_cast<framework::CCriticalSection*>(static_cast<std::uintptr_t>(AddressOf(self))));
+    lock.Lock(reinterpret_cast<framework::CCriticalSection *>(self));
     bool ok = false;
     framework::UndoOnUnwind(  // state 0
         [&] {

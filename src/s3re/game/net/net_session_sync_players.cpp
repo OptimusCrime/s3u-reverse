@@ -134,9 +134,6 @@ struct SettingsRecord {  // the 24 bytes passed by value
 };
 #pragma pack(pop)
 
-using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
-using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
-using Member2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
 using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c);
 using SetPlayerFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, SettingsRecord record,
@@ -209,10 +206,10 @@ S3RE_HOOK(0x00471a60, CNetSession_SyncPlayerList, decltype(&CNetSession_SyncPlay
 // a "delete" entry, and each settings record learns its session player.
 void __fastcall CNetSession_SyncPlayerList(net::NetSession* self, void*, std::uint32_t records) {
     VectorBase gone, seen;
-    S3RE_CALL(kSortedConstruct, watcom::VectorConstructor_472700)(reinterpret_cast<watcom::VectorBase*>(&gone),
+    S3RE_CALL(kSortedConstruct, watcom::VectorConstructor_472700)(&gone,
                                                                   nullptr, kCapacity, kGrow);
     gone.vtable = kSortedVtable;
-    S3RE_CALL(kSortedConstruct, watcom::VectorConstructor_472700)(reinterpret_cast<watcom::VectorBase*>(&seen),
+    S3RE_CALL(kSortedConstruct, watcom::VectorConstructor_472700)(&seen,
                                                                   nullptr, kCapacity, kGrow);
     seen.vtable = kSortedVtable;
     ClearSyncList(self);
@@ -264,10 +261,10 @@ void __fastcall CNetSession_SyncPlayerList(net::NetSession* self, void*, std::ui
         AddSync(self, data[at], kSyncDelete, time);
     }
     seen.vtable = kSortedDestroyVtable;
-    S3RE_CALL(kSortedDestroy, watcom::VectorDestructor_473060)(reinterpret_cast<watcom::VectorBase*>(&seen),
+    S3RE_CALL(kSortedDestroy, watcom::VectorDestructor_473060)(&seen,
                                                                nullptr);
     gone.vtable = kSortedDestroyVtable;
-    S3RE_CALL(kSortedDestroy, watcom::VectorDestructor_473060)(reinterpret_cast<watcom::VectorBase*>(&gone),
+    S3RE_CALL(kSortedDestroy, watcom::VectorDestructor_473060)(&gone,
                                                                       nullptr);
 }
 

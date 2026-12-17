@@ -138,9 +138,8 @@ void Empty(String* s) {
 const char* Text(CDownloadDialog* dialog, std::uint32_t id) {
     return dialog->graphics->TextAddress(id, kAllVariants);
 }
-std::uintptr_t Thread(const CDownloadDialog* dialog) { return reinterpret_cast<std::uintptr_t>(dialog->thread); }
 std::uint32_t Error(CDownloadDialog* dialog) {
-    return reinterpret_cast<menus::CFTPThread*>(dialog->thread)->GetError();
+    return dialog->thread->GetError();
 }
 
 void SetProgressLine(CDownloadDialog* dialog) {
@@ -256,13 +255,13 @@ std::uint32_t __fastcall CDownloadDialog_OnPoll(CDownloadDialog* dialog, void*, 
     framework::CLock lock{};
     lock.Lock(dialog->shared->GetLock());
     SetProgressLine(dialog);
-    if (static_cast<std::uint8_t>(reinterpret_cast<menus::CFTPThread*>(dialog->thread)->IsDone()) != 0) {
+    if (static_cast<std::uint8_t>(dialog->thread->IsDone()) != 0) {
         if (Error(dialog) == 0) {
             dialog->Element()->PostCommand(kDoneCommand, 0u);
         } else {
             BuildErrorMessage(dialog, &message);
             dialog->draw_thread
-                ->ShowMessageBox(reinterpret_cast<const s3re::msvc6::String*>(ui::build::Address(&message)), kShowFlag);
+                ->ShowMessageBox(&message, kShowFlag);
             dialog->Element()->PostCommand(kFailedCommand, 0u);
         }
     }

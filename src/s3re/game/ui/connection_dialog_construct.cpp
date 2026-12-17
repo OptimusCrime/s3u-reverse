@@ -384,7 +384,7 @@ CListBox* NewListBox(Context& c, std::uint32_t x, std::uint32_t y, std::uint32_t
                      std::uint32_t style, int s) {
     auto* list = NewObject<CListBox>(c, kListBoxBytes, false, s);
     if (list != nullptr) {
-        list = reinterpret_cast<CListBox*>(list->Construct(*c.layout.At(x, y, right, bottom), style, 1));
+        list = list->Construct(*c.layout.At(x, y, right, bottom), style, 1);
     }
     c.state = 4;
     return list;

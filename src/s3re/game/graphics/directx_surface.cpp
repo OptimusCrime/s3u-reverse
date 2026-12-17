@@ -468,7 +468,7 @@ std::int32_t __fastcall WrongCheckResult(framework::CSurface* self, void* edx, s
     if (hr == kSurfaceLost) {
         return hr;
     }
-    return DirectX_CSurface_CheckResult(reinterpret_cast<framework::CSurface*>(self), edx, hr, where);
+    return DirectX_CSurface_CheckResult(self, edx, hr, where);
 }
 
 }  // namespace
@@ -610,7 +610,7 @@ S3RE_HOOK(0x005bf2c0, DirectX_CSurface_Release, decltype(&DirectX_CSurface_Relea
 // Purpose: Releases a surface's DirectDraw interface and forgets it (when
 // the surface is destroyed or recreated, e.g. after a mode change).
 std::uint32_t __fastcall DirectX_CSurface_Release(framework::CSurface* self, void* /*edx*/) {
-    framework::CSurface* const s = reinterpret_cast<framework::CSurface*>(self);
+    framework::CSurface* const s = self;
     s->simple.createdInterface->Release();
     s->simple.createdInterface = nullptr;
     s->simple.surface = nullptr;

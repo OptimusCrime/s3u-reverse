@@ -181,7 +181,7 @@ void ReadGameName(CGameSetupDialog* self, CGameSetupDialog* dialog) {
 }
 
 std::uint32_t CellValue(CGameSetupDialog* self, std::int32_t team, std::uint32_t column) {
-    const std::uint32_t row = reinterpret_cast<CGameSetupDialog*>(reinterpret_cast<std::uintptr_t>(self))->TeamRow(team);
+    const std::uint32_t row = self->TeamRow(team);
     auto* cell =
         self->team_list.GetCellUpDown(row, column);
     return static_cast<std::uint32_t>(cell->GetValue());
@@ -199,7 +199,7 @@ S3RE_HOOK(0x00488ac0, CGameSetupDialog_ReadControls, ReadControlsFn, Original_CG
 // (dropdowns, check boxes, up-downs, the game name and the per-team list)
 // into the dialog's settings, before they are checked or used.
 std::uint32_t __fastcall CGameSetupDialog_ReadControls(CGameSetupDialog* self, void*) {
-    auto* dialog = reinterpret_cast<CGameSetupDialog*>(self);
+    auto* dialog = self;
     dialog->goods_choice = CallThis(kGetSelectionThunk, &self->goods_dropdown);
     dialog->timeout_choice = CallThis(kGetSelectionThunk, &self->timeout_dropdown);
     dialog->random_amazons =

@@ -242,7 +242,7 @@ void EraseAndFree(String* s) {
 bool PromptForCD(CDrawThread* self, std::uint32_t cd) {
     String path{};
     const auto* result =
-        reinterpret_cast<const String*>(self->PromptForCD(&path, cd, 1));
+        self->PromptForCD(&path, cd, 1);
     const char* const empty = texts::kEmpty.c_str();
     const bool chosen = static_cast<std::uint32_t>(static_cast<const msvc6::String*>(result)->CompareChars(
                             0, result->len, empty, msvc6::detail::Length(empty))) != 0;
@@ -359,8 +359,7 @@ void PlayIntroVideo(CDrawThread* self) {
     CallThis(S3RE_CALL(kShutdown, Dialog_Shutdown), ScreenElement(self));
     String directory{};
     String file{};
-    const auto* folder = reinterpret_cast<const String*>(
-        g_config.get().GetCDVideoDirectory(&directory, kIntroVideoDirectory));
+    const auto* folder = g_config.get().GetCDVideoDirectory(&directory, kIntroVideoDirectory);
     const String* path =
         msvc6::Join(&file, folder, texts::kIntroVideoFile.c_str());
     const std::uint32_t drawer = CallCdecl(S3RE_CALL(kDynamicCast, msvc6::Rtti_DynamicCast), self->drawer, 0,
@@ -386,8 +385,7 @@ void PlayIntroVideo(CDrawThread* self) {
     msvc6::String_Tidy(&built, nullptr, 0);
     msvc6::String_AssignChars(&built, nullptr, text, msvc6::detail::Length(text));
     String copy{};
-    const auto* copied = reinterpret_cast<const String*>(
-        copy.FromSubstr(&built, 0, kAll, &frameByte));
+    const auto* copied = copy.FromSubstr(&built, 0, kAll, &frameByte);
     msvc6::String_AssignSubstr(&message, nullptr, copied, 0, msvc6::detail::Npos());
     msvc6::String_Tidy(&copy, nullptr, 1);
     msvc6::String_Tidy(&built, nullptr, 1);

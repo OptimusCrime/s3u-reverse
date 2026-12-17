@@ -172,7 +172,7 @@ void ShowMessageOfTheDay(CLobbyDialog* self, ServerInfoArgs& a) {
     self->message_view.ScrollTo(0);
 }
 
-const char* TextOrEmpty(const char* text) { return text != nullptr ? text : reinterpret_cast<const char*>(g_stringNullBuffer.get()); }
+const char* TextOrEmpty(const char* text) { return text != nullptr ? text : g_stringNullBuffer.get(); }
 
 void StartBannerDownload(CLobbyDialog* self, ServerInfoArgs& a) {
     game::lobby::ImageDescription& shown = self->banner_image;

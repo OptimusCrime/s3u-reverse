@@ -220,7 +220,7 @@ void AskNgoMinutes(CGameSetupDialog* self, String* value) {
         ShowText(self, kTextNgoRange, nullptr);
     }
     ChooseGoodsObjectiveTeams(self);
-    reinterpret_cast<CGameSetupDialog*>(reinterpret_cast<std::uintptr_t>(self))->ApplyTeamSetup();
+    self->ApplyTeamSetup();
     self->ladder = 0;
     self->by_clan = 0;
     self->goods_objective = 1;
@@ -276,7 +276,7 @@ void OnEvenTeams(CGameSetupDialog* self) {
             SetSetup(self, kSetupFixed, 0);
         }
     }
-    reinterpret_cast<CGameSetupDialog*>(reinterpret_cast<std::uintptr_t>(self))->ApplyTeamSetup();
+    self->ApplyTeamSetup();
     self->ladder = 1;
     self->by_clan = 1;
     self->goods_objective = 0;

@@ -147,8 +147,6 @@ constexpr std::uint32_t kLobbyCreateCompoundAddress = 0x38;
 
 
 CDirectPlay* AsPlay(void* self) { return static_cast<CDirectPlay*>(self); }
-CPlayer* AsPlayer(void* self) { return static_cast<CPlayer*>(self); }
-
 void* SlotValue(const void* self) { return const_cast<void*>(self); }
 
 template <typename Fn>
@@ -560,7 +558,7 @@ std::uint32_t __fastcall DirectX_CPlayer_GetPlayerData(framework::CPlayer* self,
                                                        std::uint32_t size, std::uint32_t flags) {
     CPlayer* const player = self;
     return DirectX_CDirectPlay_DPGetPlayerData(
-        reinterpret_cast<framework::CDirectPlay*>(player->directPlay), nullptr, player->id,
+        player->directPlay, nullptr, player->id,
         static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(data)), size, flags);
 }
 
@@ -572,7 +570,7 @@ void __fastcall DirectX_CPlayer_SetPlayerData(framework::CPlayer* self, void* /*
                                                        std::uint32_t size, std::uint32_t flags) {
     CPlayer* const player = self;
     DirectX_CDirectPlay_DPSetPlayerData(
-        reinterpret_cast<framework::CDirectPlay*>(player->directPlay), nullptr, player->id,
+        player->directPlay, nullptr, player->id,
         static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(data)), size, flags);
 }
 

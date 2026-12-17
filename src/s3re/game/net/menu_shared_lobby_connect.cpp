@@ -78,18 +78,12 @@ constexpr std::uint32_t kLocalGrow = 5;
 constexpr std::uint32_t kStringBytes = 16;
 
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
-using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
-
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
 std::uint32_t Call0(std::uintptr_t fn, std::uint32_t self) {
     return reinterpret_cast<Member0>(fn)(self, nullptr);
 }
-std::uint32_t Call1(std::uintptr_t fn, std::uint32_t self, std::uint32_t a) {
-    return reinterpret_cast<Member1>(fn)(self, nullptr, a);
-}
-
 // 0x467703..0x467740: WCValOrderedVector<String>(10, 5) inlined.
 void ConstructLocal(watcom::VectorBase& v) {
     v.unk04 = 0;
@@ -116,7 +110,7 @@ void AssignLocal(watcom::VectorBase& v, std::uint32_t from) {
         v.length = 0;
     }
     S3RE_CALL(kVectorBaseCopy, watcom::StringVector_BaseCopy)(
-        reinterpret_cast<watcom::VectorBase*>(&v), nullptr,
+        &v, nullptr,
         reinterpret_cast<const watcom::VectorBase*>(static_cast<std::uintptr_t>(from)));
     const auto& source = *reinterpret_cast<const watcom::VectorBase*>(static_cast<std::uintptr_t>(from));
     v.grow = source.grow;
@@ -161,8 +155,8 @@ void __fastcall CMenuSharedData_ConnectToLobby(MenuSharedData* self, void*) {
         self->lobby_client->NewSession();
         const std::uint32_t value =
             (reinterpret_cast<const GameConfig*>(static_cast<std::uintptr_t>(g_config.address())))->Dword28();
-        reinterpret_cast<CLobbyManager*>(self->lobby_manager)
-            ->Start(reinterpret_cast<const msvc6::String*>(&self->player_name), value, 1);
+        self->lobby_manager
+            ->Start(&self->player_name, value, 1);
         self->online = 1;
         (reinterpret_cast<lobby::Group*>(self->lobby_group))->Clear();
     } __finally {

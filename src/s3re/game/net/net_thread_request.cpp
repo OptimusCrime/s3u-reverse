@@ -126,7 +126,7 @@ void Announce(NetThread* self, net::NetThread* view, const std::uint8_t* message
     }
     view->pending.InsertAt(pos, &pending);
     S3RE_CALL_TOOLED(0x0046cbd0, Hooked_CNetThread_OnNetAnnounce, decltype(&CNetThread_OnNetAnnounce))(
-        reinterpret_cast<net::NetThread*>(self), nullptr,
+        self, nullptr,
         reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(packet)));
     self->step_changed = 1;
 }

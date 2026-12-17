@@ -67,7 +67,7 @@ using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::
 // Purpose: Fills the load game dialog's list with the campaigns or the
 // savegames, whichever tab is active.
 std::uint32_t __fastcall CLoadGameDialog_FillList(CLoadGameDialog* self, void*) {
-    const auto* dialog = reinterpret_cast<const CLoadGameDialog*>(self);
+    const auto* dialog = self;
     const std::uintptr_t fill = dialog->campaign_tab != 0 ? kFillCampaignList : kFillSaveGameList;
     return reinterpret_cast<Member0>(fill)(reinterpret_cast<std::uintptr_t>(self), nullptr);
 }
@@ -79,7 +79,7 @@ namespace {
 // The CScreenElement virtual base of the Campaigns button (null for a null
 // button, which cannot happen: the original's check of the member address).
 std::uintptr_t CampaignsElement(CLoadGameDialog* self) {
-    auto* dialog = reinterpret_cast<CLoadGameDialog*>(reinterpret_cast<std::uintptr_t>(self));
+    auto* dialog = self;
     const auto button = reinterpret_cast<std::uintptr_t>(&dialog->campaigns_button);
     if (button == 0) {
         return 0;
@@ -93,7 +93,7 @@ std::uintptr_t CampaignsElement(CLoadGameDialog* self) {
 // Purpose: Switches the load game dialog between its "Saved Games" and
 // "Campaigns" tabs when one of the tab buttons is pressed.
 std::uint32_t __fastcall CLoadGameDialog_OnTabButton(CLoadGameDialog* self, void*, std::uintptr_t sender) {
-    auto* dialog = reinterpret_cast<CLoadGameDialog*>(self);
+    auto* dialog = self;
     const std::uintptr_t button = reinterpret_cast<std::uintptr_t>(S3RE_CALL(kDynamicCast, msvc6::Rtti_DynamicCast)(
         reinterpret_cast<void*>(sender), 0,
         reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type_descriptor::kCScreenElement),

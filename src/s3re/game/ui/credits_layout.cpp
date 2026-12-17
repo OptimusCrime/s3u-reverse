@@ -522,11 +522,11 @@ void PlacePiece(TextLayout* layout, TextPiece** owned, void* dc) {
     piece->style = layout->current;
     piece->x = layout->x;
     piece->y = layout->y;
-    S3RE_CALL(kPieceMeasure, Credits_TextStueck_Measure)(reinterpret_cast<game::credits::TextPiece*>(piece), nullptr,
+    S3RE_CALL(kPieceMeasure, Credits_TextStueck_Measure)(piece, nullptr,
                                                          dc);
-    S3RE_CALL(kAppendPiece, Credits_TextLayout_AppendPiece)(reinterpret_cast<game::credits::TextLayout*>(layout),
+    S3RE_CALL(kAppendPiece, Credits_TextLayout_AppendPiece)(layout,
                                                             nullptr,
-                                                            reinterpret_cast<game::credits::TextPiece**>(owned));
+                                                            owned);
     layout->x += piece->width;
     if (layout->lineHeight <= piece->height) {
         layout->lineHeight = piece->height;
@@ -586,7 +586,7 @@ void AddTokenOwned(TextLayout* layout, TextPiece** owned, const char* token, std
     *owned = nullptr;
     if (unused != nullptr) {
         S3RE_CALL(kPieceDeletingDestroy, Credits_TextStueck_DeletingDestroy)(
-            reinterpret_cast<game::credits::TextPiece*>(unused), nullptr, 1);
+            unused, nullptr, 1);
     }
 }
 

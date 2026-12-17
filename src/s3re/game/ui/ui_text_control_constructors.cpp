@@ -182,9 +182,6 @@ using EditConstructFn = s3re::game::ui::CEditControl*(__fastcall*)(s3re::game::u
                                                     std::uint32_t mostDerived);
 using ListBoxConstructFn = s3re::game::ui::CListBox*(__fastcall*)(s3re::game::ui::CListBox* self, void* edx, RECT rect,
                                                        std::uint32_t flags, std::uint32_t mostDerived);
-using BltFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t dstRect, std::uint32_t source,
-                                         std::uint32_t sourceRect, std::uint32_t flags, const void* fx);
-
 std::uint32_t U(const void* p) { return Address(p); }
 
 // 32-bit wrapping arithmetic on coordinates (as the original's registers).
@@ -196,7 +193,7 @@ void Destroy(std::uintptr_t destructor, std::uintptr_t object) { CallAt<Thiscall
 // The scroll bar of a text view or list box: at {right - 12, top, right, bottom}.
 void BuildScrollBar(std::uintptr_t at, const RECT& rect) {
     const RECT bar{Minus(rect.right, kSideButtonWidth), rect.top, rect.right, rect.bottom};
-    reinterpret_cast<s3re::game::CVScrollBar*>(at)->Construct(reinterpret_cast<const RECT*>(U(&bar)), 0, 1);
+    reinterpret_cast<s3re::game::CVScrollBar*>(at)->Construct(&bar, 0, 1);
 }
 
 // The control surface's DirectDraw object as the game drawer (dynamic_cast).
@@ -365,7 +362,7 @@ s3re::game::ui::CEditControl* __fastcall CEditControl_Construct(ui::CEditControl
     } __finally {
         if (AbnormalTermination()) {
             if (state == kEditWideText) {
-                (reinterpret_cast<msvc6::String*>(U(&text)))->TidyFree();
+                (&text)->TidyFree();
             } else {
                 if (state >= kEditControl) {
                     control->CControl::Destroy();
@@ -541,10 +538,10 @@ s3re::game::CDropdown* __fastcall CDropdown_Construct(CDropdown* control, void*,
         const RECT field{rect->left, rect->top, Minus(rect->right, kFieldArrowGap), rect->bottom};
         state = kDropGroup;
         String text;  // string("", npos), handed to the field (which destroys it)
-        (reinterpret_cast<msvc6::String*>(U(&text)))
-            ->FromChars(reinterpret_cast<const char*>(U(texts::kEmpty.c_str())), msvc6::detail::Npos());
+        (&text)
+            ->FromChars(texts::kEmpty.c_str(), msvc6::detail::Npos());
         S3RE_CALL(kEditConstruct, CEditControl_Construct)(
-            reinterpret_cast<s3re::game::ui::CEditControl*>(Address(&control->edit)), nullptr, field, text, 1);
+            reinterpret_cast<s3re::game::ui::CEditControl *>(&control->edit), nullptr, field, text, 1);
         state = kDropField;
         const RECT arrow{Minus(rect->right, kSideButtonWidth), rect->top, rect->right, rect->bottom};
         control->arrow
@@ -589,7 +586,6 @@ s3re::game::CDropdown* __fastcall CDropdown_Construct(CDropdown* control, void*,
 }
 
 using StaticSurfaceConstructFn = s3re::game::ui::CStaticSurface*(__fastcall*)(s3re::game::ui::CStaticSurface* self, void* edx, const RECT* rect);
-using StaticSurfaceDestroyFn = std::uint32_t(__fastcall*)(s3re::game::ui::CStaticSurface* self, void* edx);
 using TextViewConstructFn = s3re::game::ui::CTextView*(__fastcall*)(s3re::game::ui::CTextView* self, void* edx, const RECT* rect,
                                                         std::uint32_t flags, std::uint32_t mostDerived);
 using DropdownConstructFn = s3re::game::CDropdown*(__fastcall*)(s3re::game::CDropdown* self, void* edx, const RECT* rect,

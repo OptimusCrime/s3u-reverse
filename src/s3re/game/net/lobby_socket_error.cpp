@@ -230,7 +230,7 @@ void __fastcall Lobby_ThrowSocketError(const char* condition, const char* file, 
 // instead of an IP address) with gethostbyname, once, before the address is
 // used; throws the WinSock exception when the name is unknown.
 void __fastcall Lobby_CSocketAddress_Resolve(lobby::SocketAddress* self, void* /*edx*/) {
-    auto* address = reinterpret_cast<SocketAddress*>(self);
+    auto* address = self;
     const char* const empty = texts::kEmpty.c_str();
     if (msvc6::String_CompareChars(&address->host, nullptr, 0, address->host.len, empty,
                                    static_cast<std::uint32_t>(std::strlen(empty))) == 0) {

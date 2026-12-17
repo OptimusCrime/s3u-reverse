@@ -656,8 +656,7 @@ s3re::game::ui::CAnimatedButton* __fastcall CAnimatedButton_Construct(ui::CAnima
         [&] {
             framework::UndoOnUnwind(
                 [&] {
-                    auto* graphics = reinterpret_cast<gfx::CGraphicsData*>(
-                        S3RE_CALL(kGraphicsData, Dialog_GraphicsData)());
+                    auto* graphics = S3RE_CALL(kGraphicsData, Dialog_GraphicsData)();
                     frames = (graphics)->SequenceFrameCount(sequence);
                 },
                 [&] {

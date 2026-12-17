@@ -280,7 +280,7 @@ S3RE_HOOK(0x00554700, AI_CEvaLand_GridCell, decltype(&AI_CEvaLand_GridCell), Ori
 // Purpose: The cell at (x, y) of a computer player's map evaluation grid
 // (Cevaland, "evaluate land").
 s3re::game::ai::AiGridCell* __fastcall AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, void* /*edx*/, std::uint32_t x, std::uint32_t y) {
-    const auto* evaluation = reinterpret_cast<const AiLandEvaluation*>(self);
+    const auto* evaluation = self;
     const std::uint32_t index = y * evaluation->width + x;
     // 32-bit address arithmetic (wraps like the original's for any x, y).
     return reinterpret_cast<AiGridCell*>(reinterpret_cast<std::uint32_t>(evaluation->cells) +
@@ -291,7 +291,7 @@ S3RE_HOOK(0x00554040, AI_CEvaLand_FreeGrid, decltype(&AI_CEvaLand_FreeGrid), Ori
 
 // Purpose: Frees a computer player's map evaluation grid.
 void __fastcall AI_CEvaLand_FreeGrid(ai::AiLandEvaluation* self, void* /*edx*/) {
-    AiGridCell*& grid = reinterpret_cast<AiLandEvaluation*>(self)->cells;
+    AiGridCell*& grid = self->cells;
     if (grid != nullptr) {
         msvc6::GameOperatorDelete(grid);
         grid = nullptr;
@@ -489,7 +489,7 @@ S3RE_HOOK(0x00551910, CComputerPlayer_DoomNote, decltype(&CComputerPlayer_DoomNo
 // CComputerPlayer::DeleteDoomedNotes (0x551790) deletes after the next
 // active note's turn, and counts it (+0x264).
 std::uint32_t __fastcall CComputerPlayer_DoomNote(ai::ComputerPlayer* self, void* /*edx*/, std::uint32_t id) {
-    auto* player = reinterpret_cast<ComputerPlayer*>(self);
+    auto* player = self;
     const std::uint32_t added = AI_WordListInsert(id, player->doomed_notes, kDoomedNoteSlots);
     if (added != 0) {
         ++player->doomed_note_count;
@@ -502,7 +502,7 @@ S3RE_HOOK(0x00554730, AI_CEvaLand_GridCellWrapped, decltype(&AI_CEvaLand_GridCel
 // Purpose: A cell of a computer player's map evaluation grid, with the
 // coordinates wrapped around the grid size.
 s3re::game::ai::AiGridCell* __fastcall AI_CEvaLand_GridCellWrapped(ai::AiLandEvaluation* self, void* /*edx*/, std::uint32_t x, std::uint32_t y) {
-    const auto* evaluation = reinterpret_cast<const AiLandEvaluation*>(self);
+    const auto* evaluation = self;
     const std::uint32_t width = evaluation->width;
     const std::uint32_t row = y % evaluation->height;
     const std::uint32_t column = x % width;
@@ -515,7 +515,7 @@ S3RE_HOOK(0x00554530, AI_CEvaLand_GridSumAround,decltype(&AI_CEvaLand_GridSumAro
 // into it (probably how good the surroundings of a place are for a
 // building), three of them scaled to percentages.
 void __fastcall AI_CEvaLand_GridSumAround(ai::AiLandEvaluation* self, void* /*edx*/, std::uint32_t x, std::uint32_t y) {
-    const auto* evaluation = reinterpret_cast<const AiLandEvaluation*>(self);
+    const auto* evaluation = self;
     auto* cell = static_cast<AiGridCell*>(AI_CEvaLand_GridCell(self, nullptr, x & 0xffff, y & 0xffff));
     cell->trees_around = 0;
     cell->stones_around = 0;

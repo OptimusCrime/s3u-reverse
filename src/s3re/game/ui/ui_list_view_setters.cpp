@@ -308,7 +308,7 @@ void __fastcall CListView_OnCellClicked(ui::CListView* self, void*, std::uint32_
     std::uint32_t line = kNoLine;
     std::uint32_t column = kNoLine;
     while (S3RE_CALL(kIterIncrement, watcom::SkipListIter_Increment)(
-               reinterpret_cast<watcom::SkipListIterBase*>(Address(&iter)), nullptr) != 0) {
+               reinterpret_cast<watcom::SkipListIterBase *>(&iter), nullptr) != 0) {
         const CellEntry* const entry = iter.current == 0 ? nullptr : reinterpret_cast<const CellEntry*>(iter.current) - 1;
         if ((entry == nullptr ? 0 : Address(entry->cell)) == cell) {
             const std::uint32_t key = entry == nullptr ? 0 : entry->key;

@@ -230,11 +230,9 @@ bool AskWithText(menus::CDrawThread* self, std::uint32_t textId, String& message
     message.Default(&frameByte);
     state = first;
     if (chars != nullptr) {
-        const auto* built = reinterpret_cast<const String*>(
-            text.FromText(chars, &frameByte));
+        const auto* built = text.FromText(chars, &frameByte);
         state = first + 1;
-        const auto* copied = reinterpret_cast<const String*>(
-            copy.FromSubstr(built, 0, kAll, &frameByte));
+        const auto* copied = copy.FromSubstr(built, 0, kAll, &frameByte);
         state = first + 2;
         msvc6::String_AssignSubstr(&message, nullptr, copied, 0, msvc6::detail::Npos());
         msvc6::String_Tidy(&copy, nullptr, 1);
@@ -403,8 +401,7 @@ String* __fastcall MenuDrawThread_PromptForCD(menus::CDrawThread* self, void*, S
             index = static_cast<std::uint32_t>(which);
         }
         if (found) {
-            const auto* path = reinterpret_cast<const String*>(
-                g_config.get().PathString(&frame.message2, which));
+            const auto* path = g_config.get().PathString(&frame.message2, which);
             state = 18;
             const std::uint8_t frameByte = 0;
             result->FromSubstr(path, 0, kAll, &frameByte);

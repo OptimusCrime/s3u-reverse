@@ -118,24 +118,14 @@ constexpr const char* kDirectPlayExceptionName = ".PAVCDirectPlayException@Direc
 
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
-using Member2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
 using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c);
-using Member4 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c, std::uint32_t d);
-using Member9 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a1, std::uint32_t a2,
-                                           std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6,
-                                           std::uint32_t a7, std::uint32_t a8, std::uint32_t a9);
-using FastString = std::uint32_t(__fastcall*)(std::uint32_t result, std::uint32_t left, std::uint32_t right);
 using ErrorTextFn = std::uint32_t(__fastcall*)(std::uint32_t result, std::uint32_t code);
 
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 std::uint32_t Call0(std::uintptr_t fn, std::uint32_t self) { return reinterpret_cast<Member0>(fn)(self, nullptr); }
 std::uint32_t Call1(std::uintptr_t fn, std::uint32_t self, std::uint32_t a) {
     return reinterpret_cast<Member1>(fn)(self, nullptr, a);
-}
-std::uint32_t Call2(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std::uint32_t b) {
-    return reinterpret_cast<Member2>(fn)(self, nullptr, a, b);
 }
 std::uint32_t Call3(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
     return reinterpret_cast<Member3>(fn)(self, nullptr, a, b, c);
@@ -247,7 +237,7 @@ void AddLocalPlayer(menus::CNetThread* thread, std::uint32_t playerName, std::ui
     thread->poll_countdown = kCountdown;
     framework::CRunningSession desc{};
     const std::uint32_t out = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<framework::CGameNetSession*>(thread->session)->GetSessionDesc(&desc)));
-    std::memcpy(guid, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<framework::CRunningSession*>(out)->GetInstance())))), 16);
+    std::memcpy(guid, reinterpret_cast<framework::CRunningSession*>(out)->GetInstance(), 16);
     DestroyString(&desc.name);
 }
 
@@ -255,7 +245,7 @@ void AddLocalPlayer(menus::CNetThread* thread, std::uint32_t playerName, std::ui
 void LobbyMapName(String* map, std::uint8_t allocator) {
     if (!SettingsFlag(kIsSavegame)) {
         String name{};
-        Assign(map, reinterpret_cast<const void*>(g_gameSettings.get().MapName(&name)));
+        Assign(map, g_gameSettings.get().MapName(&name));
         DestroyString(&name);
         return;
     }
@@ -441,8 +431,6 @@ constexpr std::size_t kGuid = 0x2980;
 constexpr std::size_t kLocalPlayer = 0x29a0;
 constexpr std::uintptr_t kThrowIfDPFailed = 0x005bb890;  // DirectX::ThrowIfDPFailed(hr, where) stdcall
 constexpr std::uintptr_t kDebugLog = 0x00428720;
-
-using ThrowFn = std::uint32_t(__stdcall*)(std::uint32_t hr, const char* where);
 
 struct CaseChoices {
     bool open_throws = false;

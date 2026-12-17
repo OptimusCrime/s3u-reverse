@@ -167,7 +167,7 @@ void __fastcall GameConfig_ClearStartMap(GameConfig* self, void*) {
 // (maps, savegames, ...); negative values are special slots.
 std::int32_t __fastcall GameConfig_PathIndexForFileKind(GameConfig*, void*, std::int32_t kind) {
     const bool group61 = static_cast<std::uint8_t>(
-                             reinterpret_cast<const GameConfig*>(&g_config)->GfxGroup61()) != 0;
+                             g_config->GfxGroup61()) != 0;
     const std::uint32_t index = static_cast<std::uint32_t>(kind - 1);
     if (index < 16) {
         return group61 ? kPathSlotGroup61[index] : kPathSlotDefault[index];

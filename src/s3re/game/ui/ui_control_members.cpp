@@ -321,7 +321,7 @@ void __fastcall CColumn_SetPosition(ListColumn* self, void*, std::uint32_t x, st
     rect.right = static_cast<LONG>(self->width + x);
     rect.bottom = static_cast<LONG>(y + height);
     self->header
-        ->SetRect(reinterpret_cast<const RECT*>(reinterpret_cast<std::uint32_t>(&rect)));
+        ->SetRect(&rect);
 }
 
 // Purpose: Constructors of the static picture controls (a GUI image, a GFX

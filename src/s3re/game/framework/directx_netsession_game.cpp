@@ -505,8 +505,6 @@ using Arg2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a
 using Arg3Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c);
 using Arg4Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                           std::uint32_t d);
-using FailFn = void(__fastcall*)(const char* text, const char* file, std::uint32_t line);
-
 std::uint32_t Ptr(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 
 template <typename Target>
@@ -887,7 +885,7 @@ std::uint32_t __fastcall DirectX_CGameNetSession_OnCreatePlayer(framework::CGame
             texts::kLpPlayer.c_str(), texts::kNetsessionFile.c_str(), kLineCreatePlayer);
     }
     reinterpret_cast<framework::CPlayer*>(player)->SetDirectPlay(
-        reinterpret_cast<s3re::game::framework::CDirectPlay*>(Ptr(self)));
+        reinterpret_cast<s3re::game::framework::CDirectPlay *>(self));
     const PlayerIndex entry{AsPlayer(player)->id, AsPlayer(player)};
     return InsertIndex(&session->playerIndex, entry);
 }
@@ -1379,7 +1377,7 @@ void __fastcall DirectX_CGameNetSession_DPClose(framework::CGameNetSession* self
     for (std::uint32_t i = 0; i < index->length; ++i) {
         const std::uint32_t at =
             watcom::CheckedIndex(index, static_cast<std::int32_t>(i), [&] { return Resize(index, 1); });
-        reinterpret_cast<framework::SessionPlayerIndex*>(&IndexEntries(index)[at])->DeletePlayer();
+        IndexEntries(index)[at].DeletePlayer();
     }
     ClearIndex(index);
     CloseAndReconnect(session);
@@ -1777,7 +1775,7 @@ void RemoveFromIndex(CGameNetSession* session, std::uint32_t id) {
         position = at;
     }
     const std::uint32_t checked = watcom::CheckedIndex(index, position, [&] { return Resize(index, 1); });
-    reinterpret_cast<framework::SessionPlayerIndex*>(&IndexEntries(index)[checked])->DeletePlayer();
+    IndexEntries(index)[checked].DeletePlayer();
 
     // The entry removed.
     const PlayerIndex again{id, nullptr};
@@ -2136,7 +2134,7 @@ std::uint32_t __stdcall DirectX_CGameNetSession_CollectPlayer(std::uint32_t id, 
             texts::kLpPlayer.c_str(), texts::kNetsessionFile.c_str(), kLineCollectPlayer);
     }
     reinterpret_cast<framework::CPlayer*>(player)->SetDirectPlay(
-        reinterpret_cast<s3re::game::framework::CDirectPlay*>(Ptr(session)));
+        reinterpret_cast<s3re::game::framework::CDirectPlay *>(session));
     InsertSorted(session->playerList, player, kPlayerListResize);
     return 1;
 }
@@ -2179,7 +2177,7 @@ std::uint32_t __stdcall DirectX_CGameNetSession_IndexSessionPlayer(std::uint32_t
             texts::kLpPlayer.c_str(), texts::kNetsessionFile.c_str(), kLineIndexSessionPlayer);
     }
     reinterpret_cast<framework::CPlayer*>(player)->SetDirectPlay(
-        reinterpret_cast<s3re::game::framework::CDirectPlay*>(Ptr(session)));
+        reinterpret_cast<s3re::game::framework::CDirectPlay *>(session));
     PlayerIndex entry;
     Call(S3RE_CALL(kIndexEntryConstruct, DirectX_CPlayerIndex_Construct), &entry, Ptr(player));
     InsertIndex(&session->playerIndex, entry);

@@ -375,7 +375,7 @@ void OrderSmallTower(const WrappedPos& pos) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kNotePtr.c_str(), texts::kCompGExpandSourceFile.c_str(),
                                                      kNoteLine);
     }
-    g_aiPlayer.get()->AddNote(reinterpret_cast<s3re::game::ai::BlackBoardNote*>(reinterpret_cast<std::uint32_t>(note)),
+    g_aiPlayer.get()->AddNote(reinterpret_cast<s3re::game::ai::BlackBoardNote *>(note),
                               kRootNote, reinterpret_cast<const s3re::game::ai::BlackBoardAgent*>(kNoRequester));
 }
 

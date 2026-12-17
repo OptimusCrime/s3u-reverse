@@ -162,7 +162,7 @@ void RequestMultiplayerSave(Run& run) {
         ShowTextMessage(run, kTextSaveRequestPending);
         return;
     }
-    if (static_cast<std::uint8_t>(reinterpret_cast<const GameSettings*>(&g_gameSettings)->Option2A()) != 0) {
+    if (static_cast<std::uint8_t>(g_gameSettings->Option2A()) != 0) {
         ShowTextMessage(run, kTextSaveNotPossible);
         return;
     }

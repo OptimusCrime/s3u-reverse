@@ -88,7 +88,7 @@ std::int32_t Selection(CDropdown* combo) {
 // a random map) back to the game setup dialog.
 std::uint32_t __fastcall CMapSelectDialog_GetSelectedMap(CMapSelectDialog* self, void*, String* directory, String* name,
                                                         std::uint8_t* isType1, std::uintptr_t* map) {
-    auto* dialog = reinterpret_cast<CMapSelectDialog*>(self);
+    auto* dialog = self;
     if (dialog->use_map2654 != 0) {
         *map = dialog->map2654;
         dialog->map2654 = 0;
@@ -107,12 +107,12 @@ std::uint32_t __fastcall CMapSelectDialog_GetSelectedMap(CMapSelectDialog* self,
         dialog->seed_edit.GetText(&text);
         chunk.seed = S3RE_CALL(kAtoi, msvc6::Crt_atoi)(msvc6::detail::CStr(&text));
         msvc6::String_Destroy(&text, nullptr);
-        (reinterpret_cast<game::fileformats::CMapFile*>(dialog->map_file))
+        dialog->map_file
             ->AddChunk(kRandomMapChunk, 0, reinterpret_cast<const std::uint8_t*>(&chunk));
         const std::uint32_t edge = chunk.map_size - kMinSize;
         const std::uint32_t value = ((edge * edge) >> kAreaShift) + 1;
         dialog->map_info.slot_count = value < kMaxSlots ? value : kMaxSlots;
-        (reinterpret_cast<game::fileformats::CMapFile*>(dialog->map_file))
+        dialog->map_file
             ->AddChunk(kSetupChunk, 0, reinterpret_cast<const std::uint8_t*>(&dialog->map_info));
     }
     *isType1 = dialog->map_info.kind == kMapTypeTyped1 ? 1 : 0;

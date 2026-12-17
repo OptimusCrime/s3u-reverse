@@ -79,7 +79,7 @@ Group* Game(GroupVector& games, Dword k) {
 }
 
 const char* PtrOrEmpty(const String& s) {
-    return s.ptr != nullptr ? s.ptr : reinterpret_cast<const char*>(g_stringNullBuffer.get());
+    return s.ptr != nullptr ? s.ptr : g_stringNullBuffer.get();
 }
 
 void SetCell(ui::CListView* list, Dword line, Dword column, const char* text, TextTemp temp) {

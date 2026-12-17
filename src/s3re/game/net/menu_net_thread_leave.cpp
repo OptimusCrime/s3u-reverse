@@ -74,7 +74,6 @@ constexpr std::uint32_t kDeleteSlot = 1;
 constexpr std::uint32_t kManagerInGame = 5;      // the lobby manager's state that is told
 constexpr std::uint32_t kNoState = 0xffffffffu;  // ChangeState's first argument
 
-using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
 using Member2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
 
@@ -172,20 +171,20 @@ void __fastcall MenuCNetThread_LeaveSession(menus::CNetThread* self, void*, std:
             const char* const empty = texts::kEmpty.c_str();
             msvc6::String chars{};
             chars.Tidy(0);
-            (reinterpret_cast<msvc6::String*>(&chars))
-                ->AssignChars(reinterpret_cast<const char*>(empty), static_cast<std::uint32_t>(std::strlen(empty)));
+            (&chars)
+                ->AssignChars(empty, static_cast<std::uint32_t>(std::strlen(empty)));
             msvc6::String copy{};
             copy.Tidy(0);
-            (reinterpret_cast<msvc6::String*>(&copy))
-                ->AssignSubstr(reinterpret_cast<const msvc6::String*>(&chars), 0, 0xffffffffu);
-            (reinterpret_cast<msvc6::String*>(&text))
-                ->AssignSubstr(reinterpret_cast<const msvc6::String*>(&copy), 0, g_stringNpos.get());
+            (&copy)
+                ->AssignSubstr(&chars, 0, 0xffffffffu);
+            (&text)
+                ->AssignSubstr(&copy, 0, g_stringNpos.get());
             copy.Tidy(1);
             chars.Tidy(1);
 
             lobby::Group group;
             const game::lobby::Group* const made = group.ConstructDefault();
-            reinterpret_cast<CLobbyManager*>(shared->lobby_manager)->ChangeState(kNoState, made, &text);
+            shared->lobby_manager->ChangeState(kNoState, made, &text);
             group.Destroy();
 
             // 0x461ea2: the string's inlined destructor.

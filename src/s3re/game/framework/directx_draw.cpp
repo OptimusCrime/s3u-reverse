@@ -190,11 +190,6 @@ constexpr std::uint32_t kLineBackBuffer = 627;      // 0x273
 constexpr std::uint32_t kLineTripleBuffering = 734;  // 0x2de
 
 template <typename Fn>
-Fn CallAt(std::uintptr_t address) {
-    return reinterpret_cast<Fn>(address);
-}
-
-template <typename Fn>
 Fn Method(const void* object, std::uint32_t offset) {
     return *reinterpret_cast<Fn const*>(*static_cast<const std::uint8_t* const*>(object) + offset);
 }
@@ -664,7 +659,7 @@ void* __fastcall DirectX_CFlipSurface_Construct(s3re::game::framework::CFlipSurf
     auto* const flip = self;
     if (mostDerived != 0) {
         flip->vbtable = vtables::kCFlipSurface_vbtable;
-        reinterpret_cast<framework::CSurface*>(&reinterpret_cast<framework::CFlipSurfaceObject*>(self)->base)
+        (&reinterpret_cast<framework::CFlipSurfaceObject*>(self)->base)
             ->Construct();
     }
     flip->backBufferCount = backBuffers;
@@ -950,7 +945,7 @@ S3RE_HOOK(0x005bfaf0, DirectX_COffscreenSurface_Create,decltype(&DirectX_COffscr
 void __fastcall DirectX_COffscreenSurface_Create(framework::COffscreenSurface* self, void* /*edx*/, std::uint32_t width,
                                                           std::uint32_t height) {
     CreateSized(AsSurface(self), width, height, kCapsOffscreenPlain);
-    reinterpret_cast<COffscreenSurface*>(self)->contentsValid = 1;
+    self->contentsValid = 1;
 }
 
 S3RE_HOOK(0x005bfb80, DirectX_COffscreenSurface_RestoreIfLost, decltype(&DirectX_COffscreenSurface_RestoreIfLost),
@@ -962,7 +957,7 @@ std::uint32_t __fastcall DirectX_COffscreenSurface_RestoreIfLost(framework::COff
     const std::uint32_t restored =
         reinterpret_cast<framework::CSurface*>(self)->RestoreIfLost();  // the base class's
     if (restored == 1) {
-        reinterpret_cast<COffscreenSurface*>(self)->contentsValid = 0;
+        self->contentsValid = 0;
     }
     return restored;
 }

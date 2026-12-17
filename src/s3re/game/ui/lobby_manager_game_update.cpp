@@ -85,8 +85,8 @@ void __fastcall CLobbyManager_UpdateGameGroup(CLobbyManager* self, void*, std::u
     lobby::GroupRecord info;
     const lobby::GroupRecord* const builtInfo = info.ConstructInfo();
     const std::uint32_t size =
-        reinterpret_cast<framework::CMemoryBlock*>(reinterpret_cast<framework::CLMGeneric*>(description)->GetData())->Size();
-    const std::uint32_t member4 = reinterpret_cast<framework::CMemoryBlock*>(reinterpret_cast<framework::CLMGeneric*>(description)->GetData())->GetData();
+        reinterpret_cast<framework::CLMGeneric*>(description)->GetData()->Size();
+    const std::uint32_t member4 = reinterpret_cast<framework::CLMGeneric*>(description)->GetData()->GetData();
     self->client->UpdateGroup(&self->game_group, gu::kGameUpdateKind, &texts[2], &texts[1], &texts[0], 0, value,
                               builtInfo, member4, size);
     // 0x455071..0x45512f: the info's host name, then the texts (last first).

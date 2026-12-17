@@ -172,7 +172,7 @@ std::uint32_t __fastcall CNetThread_OnLogicRequest(net::NetThread* self, void*, 
     }
     S3RE_CALL(kSendDirect, tooling::OnNetRequestWithTooling)(
         self, nullptr,
-        reinterpret_cast<const std::uint8_t*>(copy), self->local_index);
+        copy, self->local_index);
     return msvc6::GameOperatorDelete(copy);
 }
 

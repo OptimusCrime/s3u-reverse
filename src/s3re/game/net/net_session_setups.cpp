@@ -96,13 +96,6 @@ static_assert(sizeof(SetupEntry) == kEntryBytes);
 
 
 using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using Member4 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c, std::uint32_t d);
-
-std::uint32_t Address(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
 std::uintptr_t Settings() {
     return g_gameSettings.address();
 }
@@ -121,7 +114,7 @@ struct SendFrame {
 void FillEntry(SendFrame& frame, SetupEntry* entry, std::int32_t index) {
     const std::uintptr_t setup = reinterpret_cast<std::uintptr_t>(frame.setup);
     reinterpret_cast<DirkPlayer*>(static_cast<std::uintptr_t>(setup))
-        ->Assign(reinterpret_cast<const DirkPlayer*>(g_gameSettings->PlayerSetup(static_cast<std::uint32_t>(index))));
+        ->Assign(g_gameSettings->PlayerSetup(static_cast<std::uint32_t>(index)));
     entry->member4 = reinterpret_cast<DirkPlayer*>(setup)->NetPlayerId();
     entry->member10 = static_cast<std::uint8_t>(reinterpret_cast<DirkPlayer*>(setup)->PlayerId());
     entry->index = static_cast<std::uint8_t>(index);
@@ -132,10 +125,10 @@ void FillEntry(SendFrame& frame, SetupEntry* entry, std::int32_t index) {
         reinterpret_cast<void*>(static_cast<std::uintptr_t>(setup)), nullptr));
     entry->colour =
         static_cast<std::uint8_t>((reinterpret_cast<const DirkPlayer*>(static_cast<std::uintptr_t>(setup)))->Colour());
-    (reinterpret_cast<DirkPlayer*>(reinterpret_cast<void*>(static_cast<std::uintptr_t>(setup))))
-        ->SavedValues(reinterpret_cast<std::uint32_t*>(&entry->saved[0]),
-                      reinterpret_cast<std::uint32_t*>(&entry->saved[1]),
-                      reinterpret_cast<std::uint32_t*>(&entry->saved[2]));
+    (reinterpret_cast<DirkPlayer *>(setup))
+        ->SavedValues(&entry->saved[0],
+                      &entry->saved[1],
+                      &entry->saved[2]);
 }
 
 }  // namespace

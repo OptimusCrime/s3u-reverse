@@ -132,7 +132,7 @@ S3RE_HOOK(0x00554070, AI_CEvaLand_ResetGrid,decltype(&AI_CEvaLand_ResetGrid), Or
 // Purpose: Forgets the land evaluation grid of a computer player (sizes and
 // pointer to 0, after the grid was freed).
 void __fastcall AI_CEvaLand_ResetGrid(ai::AiLandEvaluation* self, void* /*edx*/) {
-    auto* evaluation = reinterpret_cast<AiLandEvaluation*>(self);
+    auto* evaluation = self;
     evaluation->width = 0;
     evaluation->height = 0;
     evaluation->cell_count = 0;

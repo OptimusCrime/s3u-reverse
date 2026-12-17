@@ -92,20 +92,9 @@ constexpr std::uint32_t kCommandLobbyLost = 13;
 constexpr std::uint32_t kAll = 0xffffffffu;  // the literal -1 of the inlined copy constructor
 
 using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using Thiscall2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
-
 template <typename F>
 std::uint32_t Call0(F fn, std::uintptr_t self) {
     return reinterpret_cast<Thiscall0>(fn)(self, nullptr);
-}
-template <typename F>
-std::uint32_t Call1(F fn, std::uintptr_t self, std::uintptr_t a) {
-    return reinterpret_cast<Thiscall1>(fn)(self, nullptr, static_cast<std::uint32_t>(a));
-}
-template <typename F>
-std::uint32_t Call2(F fn, std::uintptr_t self, std::uintptr_t a, std::uintptr_t b) {
-    return reinterpret_cast<Thiscall2>(fn)(self, nullptr, static_cast<std::uint32_t>(a), static_cast<std::uint32_t>(b));
 }
 std::uintptr_t Addr(const void* p) { return reinterpret_cast<std::uintptr_t>(p); }
 
@@ -158,10 +147,10 @@ void Unwind(Frame& frame, int state) {
             frame.lock2.Unlock();
             break;
         case Undo::kTidyFree:
-            reinterpret_cast<msvc6::String*>(&(frame.*kUnwind[s].string))->TidyFree();
+            (frame.*kUnwind[s].string).TidyFree();
             break;
         case Undo::kDestroy:
-            reinterpret_cast<msvc6::String*>(&(frame.*kUnwind[s].string))->Destroy();
+            (frame.*kUnwind[s].string).Destroy();
             break;
         }
     }

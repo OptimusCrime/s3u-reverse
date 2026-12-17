@@ -369,7 +369,7 @@ S3RE_HOOK(0x005da0a0, LobbyClient_CPlayer_Copy, decltype(&LobbyClient_CPlayer_Co
 
 // Purpose: copy constructor of a lobby player record.
 s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_Copy(lobby::Player* self, void* /*edx*/, const s3re::game::lobby::Player* other) {
-    Player* const player = reinterpret_cast<Player*>(self);
+    Player* const player = self;
     const Player* const source = other;
     player->id = source->id;
     player->clan = source->clan;
@@ -411,7 +411,7 @@ S3RE_HOOK(0x005da3b0, LobbyClient_CPlayer_GetName, decltype(&LobbyClient_CPlayer
 std::uint32_t __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void* /*edx*/, std::uint32_t result) {
     String* const out = AsPointer<String>(result);
     MakeEmpty(out, static_cast<std::uint8_t>(result));
-    msvc6::String_AssignSubstr(out, nullptr, &reinterpret_cast<Player*>(self)->name, 0, msvc6::detail::Npos());
+    msvc6::String_AssignSubstr(out, nullptr, &self->name, 0, msvc6::detail::Npos());
     return result;
 }
 
@@ -420,7 +420,7 @@ S3RE_HOOK(0x005da500, LobbyClient_CPlayer_Assign, decltype(&LobbyClient_CPlayer_
 
 // Purpose: assignment of a lobby player record.
 s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_Assign(lobby::Player* self, void* /*edx*/, const s3re::game::lobby::Player* other) {
-    Player* const player = reinterpret_cast<Player*>(self);
+    Player* const player = self;
     const Player* const source = other;
     if (player == source) {
         return self;

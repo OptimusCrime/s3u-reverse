@@ -231,21 +231,15 @@ using CxxThrowExceptionFn = void(__stdcall*)(void* object, std::uintptr_t throwI
 using IndexFn = std::uint32_t(__fastcall*)(void* vector, void* edx, std::uint32_t index);
 using VectorConstructFn = void*(__fastcall*)(void* vector, void* edx, std::uint32_t capacity, std::uint32_t grow);
 using InsertAtFn = std::uint32_t(__fastcall*)(void* vector, void* edx, std::uint32_t index, const String* value);
-using AppendFn = String*(__fastcall*)(String* self, void* edx, const String* x, std::uint32_t pos, std::uint32_t n);
 using NotEqualTextFn = bool(__fastcall*)(const String* self, const char* text);
 using CompareTextFn = std::int32_t(__fastcall*)(const String* self, void* edx, const char* text);
 using ItoaFn = char*(__cdecl*)(std::uint32_t value, char* buffer, std::int32_t radix);
-using FindDirectoryFn = String*(__fastcall*)(void* self, void* edx, String* result, void* folders,
-                                             const String* file);
 using RemovableFn = std::uint32_t(__fastcall*)(void* self, void* edx, const String* path, std::uint32_t otherwise);
 using DetachMemoryFn = std::int32_t(__fastcall*)(std::uint32_t start, std::uint32_t size);
 using FileOpenFn = std::uint32_t(__fastcall*)(void* self, void* edx, const char* name, std::uint32_t access,
                                               std::uint32_t share, void* security, std::uint32_t disposition,
                                               std::uint32_t flags, void* templateFile);
 using FileGetSizeFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t* high);
-using MappingCreateFn = std::uint32_t(__fastcall*)(void* self, void* edx, void* file, void* security,
-                                                   std::uint32_t protect, std::uint32_t sizeHigh,
-                                                   std::uint32_t sizeLow, const char* name);
 using MappingMapViewFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t access,
                                                     std::uint32_t offsetHigh, std::uint32_t offsetLow,
                                                     std::uint32_t size);
@@ -392,11 +386,9 @@ void __fastcall CGraphicsData_DetachFromMedium(gfx::CGraphicsData* self, void* e
 void __fastcall CGraphicsData_Open(gfx::CGraphicsData* self, void* edx, const void* format, const String* basePath,
                                    std::uint32_t detachMode, std::uint32_t groupSet);
 
-using GfxConstructFn = decltype(&CGraphicsData_Construct);
 using GfxDeletingFn = decltype(&CGraphicsData_DeletingDestroy);
 using GfxDestroyFn = decltype(&CGraphicsData_Destroy);
 using GfxFindDirectoryFn = decltype(&CGraphicsData_FindDirectoryContainingFile);
-using GfxDetachFn = decltype(&CGraphicsData_DetachFromMedium);
 using GfxOpenFn = decltype(&CGraphicsData_Open);
 
 S3RE_HOOK(0x005f67c0, CGraphicsData_Construct, decltype(&CGraphicsData_Construct), Original_CGraphicsData_Construct,
@@ -519,7 +511,7 @@ S3RE_HOOK(0x005fa7c0, CGraphicsData_DetachFromMedium, decltype(&CGraphicsData_De
 // Purpose: when the graphics come from a CD (or removable drive), copies
 // all mapped files into memory so the CD can be taken out.
 void __fastcall CGraphicsData_DetachFromMedium(gfx::CGraphicsData* self, void* /*edx*/, std::uint32_t otherwise) {
-    CGraphicsData* const gfx = reinterpret_cast<CGraphicsData*>(self);
+    CGraphicsData* const gfx = self;
     const std::uint32_t removable = CallAt<RemovableFn>(CallAddress(S3RE_CALL(kIsPathOnRemovableDrive, IsPathOnRemovableDrive)))(self, nullptr, &gfx->name, otherwise);
     if ((removable & 0xff) == 0) {
         return;
@@ -546,7 +538,7 @@ S3RE_HOOK(0x005f6fd0, CGraphicsData_Open, GfxOpenFn, Original_CGraphicsData_Open
 // tables are.
 void __fastcall CGraphicsData_Open(gfx::CGraphicsData* self, void* /*edx*/, const void* format, const String* basePath,
                                    std::uint32_t detachMode, std::uint32_t groupSet) {
-    CGraphicsData* const gfx = reinterpret_cast<CGraphicsData*>(self);
+    CGraphicsData* const gfx = self;
     std::uint8_t allocator = 0;
 
     // The searched file name and the 70 group names.

@@ -81,8 +81,6 @@ constexpr char kWin32ExceptionName[] = ".PAVCException@Win32@@";
 using gfx::CDrawThread;
 
 using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using PostFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t message, std::uint32_t wParam,
-                                          std::uint32_t lParam);
 using DescribeFn = msvc6::String*(__fastcall*)(void* self, void* edx, msvc6::String* out);
 using DeleteFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t flags);
 
@@ -203,7 +201,7 @@ void __fastcall CDrawThread_OnStart(gfx::CDrawThread* self, void* /*edx*/) {
     msvc6::SavedException saved;
     saved.saved = false;
     __try {
-        Start(reinterpret_cast<CDrawThread*>(self));
+        Start(self);
     } __except (StartFilter(GetExceptionInformation(), &caught, &saved)) {
         HandleStartException(caught, &saved);
     }

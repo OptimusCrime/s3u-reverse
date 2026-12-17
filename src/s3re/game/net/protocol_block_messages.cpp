@@ -135,10 +135,10 @@ void DumpMessages(void* block, VectorBase* list) {
     GameDebugLog(texts::kLobInvalidMessageLength);
     for (std::uint32_t i = 0; i < list->length; ++i) {
         const std::uint32_t sizeIndex = S3RE_CALL(kVectorIndexCheck, watcom::LobbyMessageVector_IndexCheck)(
-            reinterpret_cast<watcom::VectorBase*>(list), nullptr, i);
+            list, nullptr, i);
         void* const forSize = Ptr(list->data + sizeIndex * sizeof(CLMGeneric));
         const std::uint32_t idIndex = S3RE_CALL(kVectorIndexCheck, watcom::LobbyMessageVector_IndexCheck)(
-            reinterpret_cast<watcom::VectorBase*>(list), nullptr, i);
+            list, nullptr, i);
         void* const forId = Ptr(list->data + idIndex * sizeof(CLMGeneric));
         const std::uint32_t size = reinterpret_cast<Fn0>(protocol::kGetSize)(forSize, nullptr);
         const std::uint32_t id = reinterpret_cast<Fn0>(protocol::kGetId)(forId, nullptr) & 0xff;
@@ -170,7 +170,7 @@ std::uint32_t TakeMessage(void* block, CLMGeneric* message, VectorBase* list, st
     }
     if (static_cast<std::uint8_t>(reinterpret_cast<Fn0>(protocol::kGetId)(message, nullptr)) != kMessageIdMessage) {
         S3RE_CALL(kVectorInsertAt, watcom::LobbyMessageVector_InsertAt)(
-            reinterpret_cast<watcom::VectorBase*>(list), nullptr, list->length, Word(message));
+            list, nullptr, list->length, Word(message));
     }
     pos += reinterpret_cast<Fn0>(protocol::kGetSize)(message, nullptr);
     if (pos > BlockSize(block)) {
@@ -204,7 +204,7 @@ VectorBase* __fastcall Lobby_CLMMessageBlock_GetMessages(framework::CLMMessageBl
     CLMGeneric message;
     bool resultBegun = false;
     bool done = false;
-    S3RE_CALL(kVectorConstruct, watcom::VectorConstructor_60a070)(reinterpret_cast<watcom::VectorBase*>(&list),
+    S3RE_CALL(kVectorConstruct, watcom::VectorConstructor_60a070)(&list,
                                                                   nullptr, kListCapacity, kListGrow);
     list.vtable = vtables::kWCValOrderedVector_CLMGeneric;
     message.ConstructEmpty();
@@ -213,23 +213,23 @@ VectorBase* __fastcall Lobby_CLMMessageBlock_GetMessages(framework::CLMMessageBl
         TakeMessages(block, &message, &list);
         resultBegun = true;
         S3RE_CALL(kVectorConstruct, watcom::VectorConstructor_60a070)(
-            reinterpret_cast<watcom::VectorBase*>(result), nullptr, 0, 0);
+            result, nullptr, 0, 0);
         result->vtable = vtables::kWCValOrderedVector_CLMGeneric;
         S3RE_CALL(kVectorAssign, Lobby_MessageVector_CopyContents_60a350)(result, nullptr, Word(&list));
         done = true;
     } __finally {
         if (!done && resultBegun) {
             S3RE_CALL(kResultUnwind, watcom::ElementVectorDestructor_60a630)(
-                reinterpret_cast<watcom::VectorBase*>(result), nullptr);
+                result, nullptr);
         }
         message.Destroy();
         if (done) {
             list.vtable = vtables::kWCOrderedVectorBase_CLMGeneric;
             S3RE_CALL(kVectorDestroy, watcom::ElementVectorDestructor_60a590)(
-                reinterpret_cast<watcom::VectorBase*>(&list), nullptr);
+                &list, nullptr);
         } else {
             S3RE_CALL(kListUnwind, watcom::ElementVectorDestructor_609940)(
-                reinterpret_cast<watcom::VectorBase*>(&list), nullptr);
+                &list, nullptr);
         }
     }
     return result;
@@ -307,7 +307,7 @@ void Compare(test::Context& ctx, GetMessagesFn ours, int cases) {
 
 // Wrong: the result's +4 differs.
 VectorBase* __fastcall WrongGetMessages(framework::CLMMessageBlock* self, void* edx, VectorBase* result) {
-    Lobby_CLMMessageBlock_GetMessages(reinterpret_cast<framework::CLMMessageBlock*>(self), edx, result);
+    Lobby_CLMMessageBlock_GetMessages(self, edx, result);
     result->unk04 ^= 1;
     return result;
 }
@@ -420,7 +420,7 @@ void __fastcall Lobby_CPlayerProtocol_HoldBackMessagesFrom(lobby_protocol::Playe
             out.AppendMessage(Ptr(list.data + i * sizeof(CLMGeneric)));
         }
         pair.id = FirstMessageId(&out);
-        (reinterpret_cast<framework::CLMMessageBlock*>(&pair.block))->Copy(&out);
+        (&pair.block)->Copy(&out);
         stage = 4;
         watcom::SkipListOf(&fields->blocks)->BaseInsert(&pair);
         stage = 2;

@@ -145,13 +145,6 @@ static_assert(offsetof(GameSetupPacket, flags) == 0x139);
 static_assert(sizeof(GameSetupPacket) == 0x13b);
 
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
-using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
-using Member2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
-using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c);
-using Member4 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c, std::uint32_t d);
-
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
@@ -238,9 +231,9 @@ void BuildGameSetup(GameSetupPacket* packet) {
     Settings0(kIsSavegame);  // called once more, the result unused
     std::uint32_t values[5] = {};
     g_gameSettings->RandomMapParams(
-        reinterpret_cast<std::uint32_t*>(&values[0]), reinterpret_cast<std::uint32_t*>(&values[1]),
-        reinterpret_cast<std::uint32_t*>(&values[2]), reinterpret_cast<std::uint32_t*>(&values[3]),
-        reinterpret_cast<std::uint32_t*>(&values[4]));
+        &values[0], &values[1],
+        &values[2], &values[3],
+        &values[4]);
     packet->type = kPacketGameSetup;
     packet->to = kToEveryone;
     if (SettingsFlag(kOption2A) != 0) {
@@ -254,7 +247,7 @@ void BuildGameSetup(GameSetupPacket* packet) {
     packet->race = Settings0(S3RE_CALL(kRequestedRace, DirkPlayer_RequestedRace));
     msvc6::String name{};
     const auto* const result =
-        reinterpret_cast<const msvc6::String*>(g_gameSettings->MapName(reinterpret_cast<msvc6::String*>(&name)));
+        g_gameSettings->MapName(&name);
     std::strcpy(packet->map_name, result->ptr != nullptr ? result->ptr : g_stringNullBuffer.get());
     msvc6::String_Destroy(&name, nullptr);
     packet->map_checksum = (reinterpret_cast<fileformats::CMapFile*>(

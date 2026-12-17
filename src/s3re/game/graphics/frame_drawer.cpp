@@ -230,7 +230,7 @@ std::uint32_t Animation(const CDrawer* self, std::uint32_t id) {
 }
 
 const char* TextAddress(std::uint32_t graphics, std::uint32_t id) {
-    return (reinterpret_cast<gfx::CGraphicsData*>(P<void>(graphics)))->TextAddress(id, kAnyVariant);
+    return (reinterpret_cast<gfx::CGraphicsData *>(graphics))->TextAddress(id, kAnyVariant);
 }
 
 void ClearTextRect(CDrawer* self, const TextRect& r) {
@@ -591,7 +591,7 @@ void QueueExtraSprites(CDrawer* self, const DrawDataView* data) {
         if (e.sound != 0xffffffffu &&
             static_cast<std::uint8_t>(reinterpret_cast<sound::CSoundData*>(self->sound)->IsEnabled()) != 0) {
             void* const effect =
-                P<void>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<sound::CSoundData*>(self->sound)->GetEffect(e.sound, kAnyVariant))));
+                reinterpret_cast<sound::CSoundData*>(self->sound)->GetEffect(e.sound, kAnyVariant);
             (reinterpret_cast<framework::CSoundEffect*>(effect))->Play(0, 0, 0);
         }
     }

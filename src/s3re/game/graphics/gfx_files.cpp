@@ -67,7 +67,7 @@ S3RE_HOOK(0x005fa690, CGraphicsData_Close, decltype(&CGraphicsData_Close), Origi
 // Purpose: unmaps the graphics files (when the drawing surfaces are
 // released or the game ends) and forgets every table.
 void __fastcall CGraphicsData_Close(gfx::CGraphicsData* self, void* /*edx*/) {
-    CGraphicsData* const gfx = reinterpret_cast<CGraphicsData*>(self);
+    CGraphicsData* const gfx = self;
     if (gfx->views[0] != 0) {
         for (std::size_t group = 0; group < gfx::kGroups; ++group) {
             if (gfx->views[group] != 0) {

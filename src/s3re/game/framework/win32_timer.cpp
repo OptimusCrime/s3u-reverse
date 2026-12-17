@@ -123,11 +123,6 @@ constexpr std::uint32_t kLineCancelTimer = 413;
 constexpr std::uint32_t kLineKillEvent = 420;
 constexpr std::uint32_t kLineGetMessage = 567;
 
-using ThrowWin32ErrorFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line,
-                                            std::uint32_t error, const String* location);
-using ThrowCodeFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line,
-                                      std::uint32_t code);
-using ThrowPlaceFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line);
 using Member1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 using Member2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 using Member3Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b,
@@ -170,7 +165,7 @@ void Assert(const GameText& expression, std::uint32_t line) {
 }
 
 std::uint32_t Proc(void* module, const GameText& name) {
-    return AddressOf(reinterpret_cast<const void*>(g_importGetProcAddress.get()(module, name.c_str())));
+    return AddressOf(g_importGetProcAddress.get()(module, name.c_str()));
 }
 
 void ConstructBody(CTimer* self, std::uint32_t resolution);

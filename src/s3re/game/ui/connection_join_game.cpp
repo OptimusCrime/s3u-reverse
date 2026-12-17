@@ -151,7 +151,7 @@ void UseThenFree(String* text, F&& body) {
 template <typename F>
 void WithName(CConnectionDialog* self, F&& body) {
     String text;
-    const auto* got = reinterpret_cast<const String*>(self->name_edit->GetText(&text));
+    const auto* got = self->name_edit->GetText(&text);
     UseThenFree(&text, [&] { body(got); });
 }
 
@@ -184,7 +184,7 @@ void TakeSession(CConnectionDialog* self, CRunningSession& session) {
 bool CdPresent(CConnectionDialog* self, const CRunningSession& session) {
     const std::uint32_t cd = AmazonsGame(session) ? kCdAmazons : kCdNormal;
     String text;
-    const auto* got = reinterpret_cast<const String*>(self->draw_thread->PromptForCD(&text, cd, 0u));
+    const auto* got = self->draw_thread->PromptForCD(&text, cd, 0u);
     bool present = false;
     UseThenFree(&text, [&] {
         present = static_cast<std::uint32_t>(got->CompareText(texts::kEmpty.c_str())) != 0;

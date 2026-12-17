@@ -401,7 +401,7 @@ void __fastcall CConsoleThread_LeaveMenus(ConsoleThreadFields* self, void*) {
     S3RE_CALL_AS(kAppShutdown, DirectX_CGameAppDraw_Shutdown, MemberFn0)(AddressOf(self), nullptr);
     if (self->menu_shared != nullptr) {
         self->menu_shared->Destroy();
-        msvc6::GameOperatorDelete(reinterpret_cast<void*>(self->menu_shared));
+        msvc6::GameOperatorDelete(self->menu_shared);
     }
     self->menu_shared = nullptr;
 }
@@ -525,10 +525,6 @@ using MemberFn4 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std
 using MemberFn7 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                              std::uint32_t c, std::uint32_t d, std::uint32_t e, std::uint32_t f,
                                              std::uint32_t g);
-using MemberFn10 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                              std::uint32_t c, std::uint32_t d, std::uint32_t e, std::uint32_t f,
-                                              std::uint32_t g, std::uint32_t h, std::uint32_t i, std::uint32_t j);
-
 // What a constructor returned (the object or its address), as a number.
 std::uint32_t ResultWord(std::uint32_t address) { return address; }
 std::uint32_t ResultWord(const void* object) {

@@ -101,14 +101,14 @@ std::uint32_t __stdcall Win32_CCDAudio_CallbackWindowProc(std::uint32_t hwnd, st
         }
         return 0;
     case kPlayMessage: {
-        reinterpret_cast<framework::CCDAudio*>(AudioOf(hwnd))->DoPlay(lParam & 0xFFFF, lParam >> 16);
+        AudioOf(hwnd)->DoPlay(lParam & 0xFFFF, lParam >> 16);
         return 0;
     }
     case kStopMessage:
-        reinterpret_cast<framework::CCDAudio*>(AudioOf(hwnd))->DoStop();
+        AudioOf(hwnd)->DoStop();
         return 0;
     case kTrackCountMessage:
-        return reinterpret_cast<framework::CCDAudio*>(AudioOf(hwnd))->GetTrackCount();
+        return AudioOf(hwnd)->GetTrackCount();
     default:
         return static_cast<std::uint32_t>(g_importDefWindowProcA.get()(
             reinterpret_cast<HWND>(static_cast<std::uintptr_t>(hwnd)), message, wParam, lParam));

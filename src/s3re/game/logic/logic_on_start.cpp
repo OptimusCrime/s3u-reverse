@@ -403,7 +403,7 @@ std::int32_t ChooseRace(CLogicThread* self, const DirkPlayer* setup) {
     if (setup->Race() != kRandomRace) {
         return static_cast<std::int32_t>(setup->Race());
     }
-    if (static_cast<std::uint8_t>(reinterpret_cast<const GameSettings*>(Settings())->RandomRaceAmazons()) != 0) {
+    if (static_cast<std::uint8_t>(Settings()->RandomRaceAmazons()) != 0) {
         const auto draw = static_cast<std::int32_t>(Call(CallAddress(S3RE_CALL(kRandom, CGameData_Random)), self->world) & 0xffff);
         return draw % kRacesWithAmazons;
     }
@@ -504,7 +504,7 @@ void ReadLobbyId(CLogicThread* self, std::uint32_t i) {
             if (members()->count > 0) {
                 for (;;) {
                     String name;
-                    const DirkPlayer* setup = P<DirkPlayer>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(Settings()->PlayerSetup(i))));
+                    const DirkPlayer* setup = Settings()->PlayerSetup(i);
                     const String* playerName = P<String>(Call(CallAddress(S3RE_CALL(kSetupName, LobbyClient_CGroup_GetText)), setup, U(&name)));
                     bool differ = false;
                     WithStringLive(&name, [&] {  // state 4
@@ -529,7 +529,7 @@ void ReadLobbyId(CLogicThread* self, std::uint32_t i) {
                 std::uint8_t* member = MemberAt(members(), found);
                 self->world->per_player_1195d7c[i] = static_cast<std::int32_t>(reinterpret_cast<lobby::Player*>(member)->GetId());
             }
-            reinterpret_cast<const GameSettings*>(Settings())->Option2A();
+            Settings()->Option2A();
         },
         [&] { reinterpret_cast<lobby::Group*>(&group)->Destroy(); });
     reinterpret_cast<lobby::Group*>(&group)->Destroy();
@@ -540,7 +540,7 @@ void SetUpMapPlayerSlots(CLogicThread* self) {
     for (std::uint32_t i = 0; i < layout::kPlayers; ++i) {
         ReadLobbyId(self, i);
         String name;
-        const DirkPlayer* setup = P<DirkPlayer>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(Settings()->PlayerSetup(i))));
+        const DirkPlayer* setup = Settings()->PlayerSetup(i);
         Call(CallAddress(S3RE_CALL(kSetupName, LobbyClient_CGroup_GetText)), setup, U(&name));
         WithStringLive(&name, [&] {  // state 8
             GameDebugLog(texts::kSlotLobbyId, i, self->world->per_player_1195d7c[i], msvc6::detail::CStr(&name));
@@ -557,7 +557,7 @@ void SetUpMapPlayerSlots(CLogicThread* self) {
 
 // 3b. 0x53cdf9..0x53d5da: a map.
 void StartFromMap(CLogicThread* self, DirkPlayer* setup, void* mapFile, std::uint32_t* slotToPlayer) {
-    const auto* chunk = P<const std::uint8_t>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<fileformats::CMapFile*>(mapFile)->GetChunk(kRandomMapChunk, 0))));
+    const auto* chunk = reinterpret_cast<fileformats::CMapFile*>(mapFile)->GetChunk(kRandomMapChunk, 0);
     if (chunk != nullptr) {
         struct RandomMapChunk {
             std::uint8_t header[8];
@@ -582,7 +582,7 @@ void StartFromMap(CLogicThread* self, DirkPlayer* setup, void* mapFile, std::uin
     Settings()->DeleteMapFile();
     self->world->RecountPlayerGoods();
     self->world->objectives_enabled =
-        static_cast<std::uint8_t>(reinterpret_cast<const GameSettings*>(Settings())->GoodsObjective());
+        static_cast<std::uint8_t>(Settings()->GoodsObjective());
     self->world->ChooseNewGameObjectives();
 }
 
@@ -713,7 +713,7 @@ void __fastcall CLogicThread_OnStart(CLogicThread* self, void* /*edx*/) {
             }
             CreateWorld(self);
             void* mapFile = P(Settings()->GetMapFile());
-            if (static_cast<std::uint8_t>(reinterpret_cast<const GameSettings*>(Settings())->IsSavegame()) != 0) {
+            if (static_cast<std::uint8_t>(Settings()->IsSavegame()) != 0) {
                 StartFromSavegame(self, &setup);
             } else {
                 StartFromMap(self, &setup, mapFile, slotToPlayer);

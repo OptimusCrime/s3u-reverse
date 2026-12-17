@@ -206,7 +206,7 @@ void ShowText(const MainMenuNetwork* menu, String* message, std::uint32_t textId
             FillMessage(message, text, kind);
         }
         (reinterpret_cast<menus::CDrawThread*>(menu->drawThread))
-            ->ShowMessageBox(reinterpret_cast<const s3re::msvc6::String*>(reinterpret_cast<std::uint32_t>(message)),
+            ->ShowMessageBox(message,
                              kMessageBoxOk);
         EraseMessage(message, erase);
     } __finally {
@@ -218,9 +218,9 @@ void ShowText(const MainMenuNetwork* menu, String* message, std::uint32_t textId
 
 // With DirectPlay: the serial number check, then the menu's command.
 std::uint32_t StartNetwork(CMainMenu* self, std::uint32_t command) {
-    const auto* menu = reinterpret_cast<const MainMenuNetwork*>(reinterpret_cast<std::uintptr_t>(self));
+    const auto* menu = reinterpret_cast<const MainMenuNetwork *>(self);
     const std::uint32_t serial =
-        reinterpret_cast<CMainMenu*>(reinterpret_cast<std::uintptr_t>(self))->CheckSerialNumber();
+        self->CheckSerialNumber();
     if ((serial & 0xff) == 0) {
         return serial;
     }

@@ -157,10 +157,6 @@ std::uint32_t Call3(F function, std::uintptr_t self, std::uint32_t a, std::uint3
     return reinterpret_cast<Member3>(function)(self, nullptr, a, b, c);
 }
 
-std::uint32_t Address(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-
 // The virtual base reached through the vbptr at `vbptr` (its vbtable's
 // entry [1] is the displacement).
 std::uintptr_t VirtualBase(std::uintptr_t vbptr) {
@@ -202,7 +198,7 @@ std::uint32_t __fastcall CCreditsDialog_Draw(std::uintptr_t self, void*, framewo
 // Purpose: The launch screen's Cancel button: leaves the network session (or
 // resets the lobby game's settings) and closes the screen.
 void __fastcall CGameLaunchDialog_OnCancel(CGameLaunchDialog* self, void*, std::uint32_t) {
-    const CGameLaunchDialog* const dialog = As<CGameLaunchDialog>(reinterpret_cast<std::uintptr_t>(self));
+    const CGameLaunchDialog* const dialog = self;
     if (dialog->in_lobby == 0) {
         dialog->shared->RequestLeaveSession();
     } else {
@@ -219,7 +215,7 @@ void __fastcall CGameLaunchDialog_OnWarp(CGameLaunchDialog* self, void*, std::ui
     if (static_cast<std::uint8_t>(hosts) == 0) {
         return;
     }
-    const std::uint32_t sharedData = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(As<CGameLaunchDialog>(reinterpret_cast<std::uintptr_t>(self))->shared));
+    const std::uint32_t sharedData = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->shared));
     framework::CLock lock{};  // the local Win32::CLock (one pointer)
     lock.Lock(reinterpret_cast<MenuSharedData*>(sharedData)->GetLock());
     __try {
@@ -245,7 +241,7 @@ std::uint32_t __fastcall CGameSetupDialog_OnParentChanged(std::uintptr_t self, v
 // allowed game settings (not while the screen fills them itself).
 std::uint32_t __fastcall CGameSetupDialog_OnTeamListChanged(CGameSetupDialog* self, void*, std::uint32_t, std::uint32_t,
                                                            std::uint32_t) {
-    const std::uint8_t updating = As<CGameSetupDialog>(reinterpret_cast<std::uintptr_t>(self))->updating;
+    const std::uint8_t updating = self->updating;
     if (updating != 0) {
         return updating;  // AL; the rest of EAX is the caller's in the original
     }

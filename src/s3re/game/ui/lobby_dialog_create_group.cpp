@@ -133,8 +133,8 @@ void __fastcall CLobbyDialog_CreateGroup(CLobbyDialog* self, void*, std::uint32_
             S3RE_CALL(cg::kOperatorNew, msvc6::Crt_OperatorNew)(sizeof(ui::WithElement<CCreateGroupDialog>));
         CCreateGroupDialog* dialog = nullptr;
         if (block != nullptr) {
-            dialog = reinterpret_cast<CCreateGroupDialog*>(static_cast<CCreateGroupDialog*>(block)->Construct(
-                self->graphics, Address(self->menu_thread), 1u));
+            dialog = static_cast<CCreateGroupDialog*>(block)->Construct(
+                self->graphics, Address(self->menu_thread), 1u);
         }
         if (dialog == nullptr) {
             S3RE_CALL(cg::kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpDialog, texts::kLobbyDialogsFile,

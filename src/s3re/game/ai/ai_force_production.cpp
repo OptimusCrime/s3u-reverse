@@ -158,8 +158,8 @@ using ForceProductionFn = void(__fastcall*)(const std::uint16_t* player, const s
 AiPlayerData* AreaNode(std::uint16_t player, std::uint16_t area) {
     const auto* land = g_aiLandEvaluation.get();
     const AiListNode* head = land->lists[player].head;  // (not range-checked)
-    for (auto* node = reinterpret_cast<AiPlayerData*>(head->next); node != reinterpret_cast<const void*>(head);
-         node = reinterpret_cast<AiPlayerData*>(node->next)) {
+    for (auto* node = reinterpret_cast<AiPlayerData*>(head->next); node != static_cast<const void*>(head);
+         node = node->next) {
         if (node->area == area) {
             return node;
         }

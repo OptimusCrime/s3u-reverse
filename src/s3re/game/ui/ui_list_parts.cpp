@@ -51,8 +51,6 @@ constexpr LONG kHeaderSize = 10;  // the header's initial rect {0, 0, 10, 10}
 constexpr std::uint32_t kHeadingLine = 0x102d;  // dialog.cpp line of the out-of-memory checks
 constexpr std::uint32_t kGroupLine = 0x1079;
 
-using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-
 template <typename Fn>
 Fn Slot(std::uintptr_t object, std::uint32_t slot) {
     const auto* vtable = *reinterpret_cast<const std::uint32_t* const*>(object);
@@ -95,7 +93,7 @@ struct HeaderArguments {
 std::uint32_t ConstructHeader(std::uint32_t block, const void* arguments) {
     const auto* a = static_cast<const HeaderArguments*>(arguments);
     return reinterpret_cast<std::uint32_t>(reinterpret_cast<ui::CStaticText*>(block)->Construct(
-        reinterpret_cast<const RECT*>(&a->rect), reinterpret_cast<const msvc6::String*>(a->text),
+        &a->rect, reinterpret_cast<const msvc6::String*>(a->text),
         kHeaderFont));
 }
 

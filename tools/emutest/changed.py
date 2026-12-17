@@ -340,6 +340,16 @@ def stable_name(name: str) -> str:
     return _ANONYMOUS_NAMESPACE.sub("?A0x", name)
 
 
+def base_name(name: str) -> str:
+    """`?Name@scopes@@` of a decorated C++ name, without the types: a new
+    parameter type gives a function another decorated name, not another
+    behaviour. Template instances and other names are left as they are."""
+    if not name.startswith("?") or name.startswith("??"):
+        return name
+    head, separator, _ = name.partition("@@")
+    return head + separator
+
+
 class CodeFingerprints(DllReferences):
     """Fingerprints of the compiled code behind each replacement.
 
@@ -353,7 +363,10 @@ class CodeFingerprints(DllReferences):
     moving, doesn't change anything; changing an instruction, a constant, a
     string or a table does. Names are taken without MSVC's per-path
     anonymous-namespace hash (stable_name), so a build in another worktree
-    gives the same fingerprints.
+    gives the same fingerprints. Since 2026-12-17 they are also taken
+    without the function's types (base_name) unless two symbols share the
+    short name, so giving a parameter its real type selects nothing when
+    the machine code stays the same.
 
     A replacement's fingerprint hashes the normalized forms of every symbol
     of our own objects it can reach (calls, jumps, data references and the
@@ -368,6 +381,15 @@ class CodeFingerprints(DllReferences):
             self.base + entry.rva
             for block in getattr(pe, "DIRECTORY_ENTRY_BASERELOC", [])
             for entry in block.entries if entry.type == 3)  # IMAGE_REL_BASED_HIGHLOW
+        count: dict[str, int] = {}
+        for name, _ in self.symbols.values():
+            short = base_name(stable_name(name))
+            count[short] = count.get(short, 0) + 1
+        self.names = {}
+        for address, (name, _) in self.symbols.items():
+            name = stable_name(name)
+            short = base_name(name)
+            self.names[address] = short if count[short] == 1 else name
         self._digest: dict[int, tuple[str, set[int]]] = {}
         self._fingerprint: dict[int, str] = {}
 
@@ -385,7 +407,7 @@ class CodeFingerprints(DllReferences):
             return f"abs:{value:#x}", None
         if target == symbol:
             return f"self+{target_value - target:#x}", None
-        return f"{stable_name(self.symbols[target][0])}+{target_value - target:#x}", target
+        return f"{self.names[target]}+{target_value - target:#x}", target
 
     def digest(self, symbol: int) -> tuple[str, set[int]]:
         """(hash of the normalized form, symbols it refers to)."""
@@ -420,7 +442,7 @@ class CodeFingerprints(DllReferences):
                     and self.addresses[index - 1] in inside and self.addresses[index - 1] != symbol
                     and any(self.addresses[index - 1] <= v < value for v in values.values())):
                 previous = self.addresses[index - 1]
-                patches[address - symbol] = (4, f"{stable_name(self.symbols[previous][0])}+{value - previous:#x}")
+                patches[address - symbol] = (4, f"{self.names[previous]}+{value - previous:#x}")
                 relocated.update(range(address, address + 4))
                 refs.add(previous)
                 continue
@@ -477,7 +499,7 @@ class CodeFingerprints(DllReferences):
         parts = []
         while todo:
             symbol = todo.pop()
-            name = stable_name(self.symbols[symbol][0])
+            name = self.names[symbol]
             if not self.own(self.object_of(symbol)):
                 parts.append(f"{name} lib")
                 continue

@@ -337,8 +337,7 @@ s3re::game::CMapSelectDialog* __fastcall CMapSelectDialog_Construct(CMapSelectDi
     // 0x4808d0..0x480922: the map file.
     void* const memory = S3RE_CALL(msd::kOperatorNew, msvc6::Crt_OperatorNew)(sizeof(fileformats::CMapFile));
     dialog->map_file = memory == nullptr ? nullptr
-                                         : reinterpret_cast<fileformats::CMapFile*>(
-                                               static_cast<fileformats::CMapFile*>(memory)->Construct(0));
+                                         : static_cast<fileformats::CMapFile*>(memory)->Construct(0);
     if (dialog->map_file == nullptr) {
         S3RE_CALL(msd::kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpMap.c_str(), texts::kNetdialogsFile.c_str(),
                                                                   msd::kLineNewMap);

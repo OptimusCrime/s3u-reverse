@@ -98,7 +98,7 @@ S3RE_HOOK(0x005c4fe0, LobbyClient_CLobbySession_ReportConnectionError,decltype(&
 // message with the error's code for the lobby screens.
 void __fastcall LobbyClient_CLobbySession_ReportConnectionError(lobby::LobbySession* self, void* /*edx*/,
                                                                         std::uint32_t error) {
-    LobbySession* const session = reinterpret_cast<LobbySession*>(self);
+    LobbySession* const session = self;
     session->connectionLost = 1;
     const std::uint32_t code = reinterpret_cast<framework::CException*>(error)->GetCode();
     StatusMessage message;
@@ -121,7 +121,7 @@ S3RE_HOOK(0x005c6110, LobbyClient_CLobbySession_GetOwnPlayer, decltype(&LobbyCli
 // Purpose: a copy of the own player's record (an empty one before the
 // login has made it).
 s3re::game::lobby::Player* __fastcall LobbyClient_CLobbySession_GetOwnPlayer(lobby::LobbySession* self, void* /*edx*/, s3re::game::lobby::Player* result) {
-    const std::uint32_t own = reinterpret_cast<LobbySession*>(self)->ownPlayer;
+    const std::uint32_t own = self->ownPlayer;
     if (own != 0) {
         result->Copy(reinterpret_cast<const s3re::game::lobby::Player*>(own));
     } else {
@@ -137,8 +137,8 @@ S3RE_HOOK(0x005cbc70, LobbyClient_CLobbySession_TakeStatusMessage, decltype(&Lob
 // server notices) for the lobby screens; false when there is none.
 std::uint32_t __fastcall LobbyClient_CLobbySession_TakeStatusMessage(lobby::LobbySession* self, void* /*edx*/,
                                                                     s3re::game::lobby::StatusMessage* message) {
-    LobbySession* const session = reinterpret_cast<LobbySession*>(self);
-    StatusMessage* const out = static_cast<StatusMessage*>(Pointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(message))));
+    LobbySession* const session = self;
+    StatusMessage* const out = message;
     StatusMessage value;
     if (ListWord(session, kStatusListCount) == 0) {
         S3RE_CALL(kStatusMessageEmpty, Lobby_ZeroThreeDwords_5dc810)(&value, nullptr);

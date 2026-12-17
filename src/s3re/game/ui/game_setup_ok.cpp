@@ -181,10 +181,10 @@ void UnwindOk(OkFrame& frame, int state) {
             frame.lock.Unlock();
             break;
         case UnwindAction::kDestroy:
-            reinterpret_cast<msvc6::String*>(&(frame.*entry.string))->Destroy();
+            (frame.*entry.string).Destroy();
             break;
         case UnwindAction::kTidy:
-            reinterpret_cast<msvc6::String*>(&(frame.*entry.string))->TidyFree();
+            (frame.*entry.string).TidyFree();
             break;
         }
         state = entry.toState;
@@ -353,7 +353,7 @@ void __fastcall CGameSetupDialog_OnOk(CGameSetupDialog* self, void*, std::uint32
         return;
     }
     self->ReadControls();
-    auto* dialog = reinterpret_cast<CGameSetupDialog*>(self);
+    auto* dialog = self;
     OkFrame frame;
     frame.lock.section = nullptr;
     volatile int state = -1;

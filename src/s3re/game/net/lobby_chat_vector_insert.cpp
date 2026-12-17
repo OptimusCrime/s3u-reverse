@@ -119,8 +119,7 @@ std::uint32_t __fastcall ChatMessageVector_InsertAt(watcom::VectorBase* self, vo
         }
         const std::uint32_t capacity = self->capacity + self->grow;
         if (S3RE_CALL(kBareResize, watcom::LobbyChatMessageVector_BareResize)(
-                reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(
-                    static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self)))),
+                self,
                 nullptr, capacity) == 0) {
             return 0;
         }

@@ -548,9 +548,9 @@ void ThrowOutOfMemory(const GameText& file, std::uint32_t line) {
 
 std::uint32_t AddNoteUnder(void* child, RequestNote* parent, void* agent) {
     return g_aiPlayer.get()->AddNoteUnder(
-        reinterpret_cast<s3re::game::ai::BlackBoardNote*>(reinterpret_cast<std::uint32_t>(child)),
-        reinterpret_cast<const s3re::game::ai::BlackBoardNote*>(reinterpret_cast<std::uint32_t>(parent)),
-        reinterpret_cast<const s3re::game::ai::BlackBoardAgent*>(reinterpret_cast<std::uint32_t>(agent)));
+        reinterpret_cast<s3re::game::ai::BlackBoardNote *>(child),
+        reinterpret_cast<const s3re::game::ai::BlackBoardNote *>(parent),
+        reinterpret_cast<const s3re::game::ai::BlackBoardAgent *>(agent));
 }
 
 void TakeNote(void* self, RequestNote* note) {
@@ -584,7 +584,7 @@ std::uint32_t __fastcall HOUSE_REQUEST_AGENT_TakeNote(void* self, void* /*edx*/,
     void* ground = NewNote(kGroundRequestNoteBytes);
     if (ground != nullptr) {
         *static_cast<std::uint32_t*>(ground) = vtables::kBlackBoardNote;  // the base constructor, inlined
-        reinterpret_cast<ai::WrappedPos*>(&static_cast<HouseGroundRequestNote*>(ground)->spiral)->Construct();
+        static_cast<HouseGroundRequestNote*>(ground)->spiral.Construct();
         *static_cast<std::uint32_t*>(ground) = vtables::kHouseGroundRequestNote;
         reinterpret_cast<s3re::game::ai::HouseGroundRequestNote*>(ground)->Init(note->building_type, note->x, note->y,
                                                                                 note->value22);
@@ -776,7 +776,7 @@ void UnblockTypeInArea(const RequestNote* note) {
     const AiListNode* head = land->lists[g_aiPlayerNumber].head;
     for (auto* node = reinterpret_cast<AiPlayerData*>(head->next);
          reinterpret_cast<const AiListNode*>(node) != land->lists[g_aiPlayerNumber].head;
-         node = reinterpret_cast<AiPlayerData*>(node->next)) {
+         node = node->next) {
         if (node->area == area) {
             node->type_blocked[note->building_type] = 0;
         }

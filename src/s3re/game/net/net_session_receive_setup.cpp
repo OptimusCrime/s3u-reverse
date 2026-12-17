@@ -210,7 +210,7 @@ void HandleGameSetup(net::NetSession* self, std::uint32_t from,
         [&] {
             accepted = g_gameSettings->RemoteSetup(
                 setup->race, (setup->map_checksum & 0xffffff00u) | (alliances != 0 ? 1u : 0u),
-                (startGoods & 0xffffff00u) | (alliances == 2 ? 1u : 0u), reinterpret_cast<const msvc6::String*>(&name),
+                (startGoods & 0xffffff00u) | (alliances == 2 ? 1u : 0u), &name,
                 setup->map_checksum, startGoods, setup->random_map[4], setup->random_map[0], setup->random_map[1],
                 setup->random_map[2], setup->random_map[3], flagsDword & 0xffffff01u,
                 reinterpret_cast<const std::uint32_t*>(setup->game_guid), setup->saved_tick, setup->saved_seed,
@@ -250,8 +250,7 @@ void HandlePing(const net::NetSession* session, std::uint32_t from, const std::u
             g_gameSettings->NetIdOfPlayer(PlayerIdOf(from));
         std::uint32_t value = 0;
         std::memcpy(&value, message + 8, 4);
-        (reinterpret_cast<DirkPlayer*>(
-             g_gameSettings->PlayerSetupById(index)))
+        g_gameSettings->PlayerSetupById(index)
             ->AddPing(value);
         return;
     }
@@ -273,8 +272,7 @@ void HandleChatKeys(std::uint32_t from, const std::uint8_t* message, std::uint32
     for (std::uint32_t k = 0; k < (size - 4) >> 1; ++k) {
         std::uint16_t key = 0;
         std::memcpy(&key, message + 4 + 2 * k, 2);
-        (reinterpret_cast<DirkPlayer*>(
-             g_gameSettings->PlayerSetupById(index)))
+        g_gameSettings->PlayerSetupById(index)
             ->TypeChatKey(key);
     }
 }
@@ -293,7 +291,7 @@ void UpdateWhileOpen(net::NetSession* self) {
         return;
     }
     const std::uint32_t flags = self->CombinedSyncFlags();
-    (reinterpret_cast<DirkPlayer*>(g_gameSettings->PlayerSetupById(g_gameSettings->LocalPlayerId())))
+    g_gameSettings->PlayerSetupById(g_gameSettings->LocalPlayerId())
         ->SetValue58(flags);
 }
 

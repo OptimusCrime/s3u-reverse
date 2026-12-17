@@ -104,7 +104,7 @@ VectorBase* __fastcall Lobby_CLMGeneric_ReadDwordList(framework::CLMGeneric* sel
         GetSize(self);
         for (std::uint32_t pos = kHeaderBytes; static_cast<std::int32_t>(pos) < static_cast<std::int32_t>(GetSize(self));
              pos += 4) {
-            void* const data = reinterpret_cast<void*>(self->GetData());
+            void* const data = self->GetData();
             std::uint32_t value = *reinterpret_cast<const std::uint32_t*>(
                 (reinterpret_cast<framework::CMemoryBlock*>(data))->CheckedAt(pos));
             std::uint32_t index = 0;
@@ -116,7 +116,7 @@ VectorBase* __fastcall Lobby_CLMGeneric_ReadDwordList(framework::CLMGeneric* sel
         }
         resultBegun = true;
         S3RE_CALL(kUIntVectorConstruct, watcom::VectorConstructor_44ce10)(
-            reinterpret_cast<watcom::VectorBase*>(result), nullptr, 0, 0);
+            result, nullptr, 0, 0);
         result->vtable = vtables::kWCValSortedVector_uint;
         watcom::IntVectorOf(result)->Assign(&list);
         done = true;
@@ -127,7 +127,7 @@ VectorBase* __fastcall Lobby_CLMGeneric_ReadDwordList(framework::CLMGeneric* sel
         } else {
             if (resultBegun) {
                 S3RE_CALL(kResultUnwind, watcom::VectorDestructor_5de2d0)(
-                    reinterpret_cast<watcom::VectorBase*>(result), nullptr);
+                    result, nullptr);
             }
             S3RE_CALL(kListUnwind, watcom::VectorDestructor_457a10)(reinterpret_cast<watcom::VectorBase*>(&list),
                                                                     nullptr);

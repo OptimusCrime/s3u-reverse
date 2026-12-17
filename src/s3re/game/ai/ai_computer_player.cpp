@@ -480,14 +480,6 @@ bool HelpsAgainstWoodShortage(std::uint32_t type) {
            type == Value(BuildingType::Forester) || type == Value(BuildingType::SmallTower);
 }
 
-// Callees of StartBestBuilding that package A2 owns (not reimplemented
-// yet), called through their S3.EXE addresses (tests replace them).
-//   0x59dbb0 (fastcall: const u8* player, const u32* area): the number of
-//     the player's construction sites (building byte +0x21 set) in the area
-//     (word compare); AX.
-//   0x58ecb0 (fastcall: type): moves g_aiPlayerData->best[type] to
-//     best[57 + type] and clears it (the candidate is handed on).
-using CountSitesFn = std::uint32_t(__fastcall*)(const std::uint8_t* player, const std::uint32_t* area);
 constexpr std::uintptr_t kCountSitesInArea = 0x0059dbb0;
 constexpr std::uintptr_t kCommitCandidate = 0x0058ecb0;
 
@@ -803,7 +795,7 @@ void __fastcall CComputerPlayer_StartBestBuilding(ai::ComputerPlayer* self, void
     if (static_cast<std::uint16_t>(sites) >= kMaxConstructionSites) {
         return;
     }
-    const auto* data = reinterpret_cast<const AiPlayerData*>(player->data);
+    const auto* data = player->data;
     std::uint32_t bestType = kBuildingTypeCount;
     std::uint16_t bestPriority = 0;
     for (std::uint32_t type = 0; type < kBuildingTypeCount; ++type) {

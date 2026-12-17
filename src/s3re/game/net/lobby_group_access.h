@@ -139,14 +139,14 @@ __forceinline std::uint32_t GroupVector::Assign(const GroupVector* from) {
     return S3RE_CALL(0x0044e3c0, watcom::LobbyGroupVector_Assign)(this, nullptr, reinterpret_cast<s3re::watcom::VectorBase*>(detail::Word(from)));
 }
 __forceinline std::uint32_t GroupVector::InsertAt(std::uint32_t index, const Group* value) {
-    return S3RE_CALL(0x004591f0, watcom::LobbyGroupVector_InsertAt)(this, nullptr, index, reinterpret_cast<const s3re::game::lobby::Group*>(detail::Word(value)));
+    return S3RE_CALL(0x004591f0, watcom::LobbyGroupVector_InsertAt)(this, nullptr, index, value);
 }
 __forceinline std::uint32_t GroupVector::RemoveAt(std::uint32_t index) {
     return S3RE_CALL(0x004588d0, watcom::LobbyGroupVector_RemoveAt)(this, nullptr, index);
 }
 __forceinline std::uint32_t GroupVector::CopyFound(const Group* value, Group* result) {
-    return S3RE_CALL(0x00458810, watcom::LobbyGroupVector_Find)(this, nullptr, reinterpret_cast<const s3re::game::lobby::Group*>(detail::Word(value)),
-                                                                reinterpret_cast<s3re::game::lobby::Group*>(detail::Word(result)));
+    return S3RE_CALL(0x00458810, watcom::LobbyGroupVector_Find)(this, nullptr, value,
+                                                                result);
 }
 
 inline ChatMessage* ChatMessageVector::Elements() const {

@@ -244,8 +244,7 @@ void PlayCampaignVideo(menus::CDrawThread* self, Frame& frame, volatile int& sta
                        const VideoStrings& strings, String* text, String* built, String* copy) {
     self->menuState = kStateVideo;
     CallThis(S3RE_CALL(kShutdown, Dialog_Shutdown), self->screen.Element());
-    const auto* directory = reinterpret_cast<const String*>(
-        g_config.get().GetCDVideoDirectory(strings.directory, which));
+    const auto* directory = g_config.get().GetCDVideoDirectory(strings.directory, which);
     state = strings.first;
     const String* file = msvc6::Join(strings.file, directory, &frame.video);
     state = strings.first + 1;
@@ -270,11 +269,9 @@ void PlayCampaignVideo(menus::CDrawThread* self, Frame& frame, volatile int& sta
     msvc6::String_Tidy(text, nullptr, 0);
     state = message;
     const std::uint8_t frameByte = 0;
-    const auto* chars = reinterpret_cast<const String*>(
-        built->FromText(frame.text, &frameByte));
+    const auto* chars = built->FromText(frame.text, &frameByte);
     state = message + 1;
-    const auto* copied = reinterpret_cast<const String*>(
-        copy->FromSubstr(chars, 0, kAll, &frameByte));
+    const auto* copied = copy->FromSubstr(chars, 0, kAll, &frameByte);
     state = message + 2;
     msvc6::String_AssignSubstr(text, nullptr, copied, 0, msvc6::detail::Npos());
     msvc6::String_Tidy(copy, nullptr, 1);
@@ -289,8 +286,7 @@ void PlayCampaignVideo(menus::CDrawThread* self, Frame& frame, volatile int& sta
 void ContinueCampaign(menus::CDrawThread* self, Frame& frame, volatile int& state) {
     const std::uint32_t cd =
         g_config.get().CampaignMissionCD(self->unk144);
-    const auto* path = reinterpret_cast<const String*>(
-        self->PromptForCD(&frame.temp, cd, 1));
+    const auto* path = self->PromptForCD(&frame.temp, cd, 1);
     state = 5;
     const char* empty = texts::kEmpty.c_str();
     const bool haveCD = path->CompareChars(0, path->len, empty, msvc6::detail::Length(empty)) != 0;
@@ -392,10 +388,9 @@ std::uint32_t __fastcall MenuDrawThread_OnGameEnded(menus::CDrawThread* self, vo
             state = 3;
             CLogonDialog* dialog = nullptr;
             if (frame.allocation != 0) {
-                dialog = reinterpret_cast<CLogonDialog*>(
-                    reinterpret_cast<CLogonDialog*>(static_cast<std::uintptr_t>(frame.allocation))
+                dialog = reinterpret_cast<CLogonDialog*>(static_cast<std::uintptr_t>(frame.allocation))
                         ->Construct(self->graphics, self, self->shared, 0, static_cast<std::uint32_t>(online),
-                                    &frame.login, &frame.password, static_cast<std::uint32_t>(extra), 1));
+                                    &frame.login, &frame.password, static_cast<std::uint32_t>(extra), 1);
             }
             state = 2;
             self->SetActualScreen(kStateLogon, dialog);
@@ -410,8 +405,7 @@ std::uint32_t __fastcall MenuDrawThread_OnGameEnded(menus::CDrawThread* self, vo
                 state = 4;
                 CMainMenu* menu = nullptr;
                 if (frame.allocation != 0) {
-                    menu = reinterpret_cast<CMainMenu*>(static_cast<std::uintptr_t>(
-                        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<CMainMenu*>(frame.allocation)->Construct(self->graphics, self, 1)))));
+                    menu = reinterpret_cast<CMainMenu*>(frame.allocation)->Construct(self->graphics, self, 1);
                 }
                 state = 2;
                 self->SetActualScreen(kStateMainMenu, menu);

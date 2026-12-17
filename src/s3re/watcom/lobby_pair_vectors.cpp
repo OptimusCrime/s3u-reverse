@@ -182,8 +182,8 @@ void DestroyPair(std::uint32_t element) {
 // A CSocketAddress copied into an unbuilt slot (DebugLog if that throws).
 void CopyAddress(std::uint32_t to, std::uint32_t from, std::uint32_t logArg) {
     __try {
-        S3RE_CALL(kAddressCopy, game::Lobby_CSocketAddress_Copy)(reinterpret_cast<game::lobby::SocketAddress*>(AsPointer<void>(to)), nullptr,
-                                                                 reinterpret_cast<const s3re::game::lobby::SocketAddress*>(AsPointer<const void>(from)));
+        S3RE_CALL(kAddressCopy, game::Lobby_CSocketAddress_Copy)(reinterpret_cast<game::lobby::SocketAddress *>(to), nullptr,
+                                                                 reinterpret_cast<const s3re::game::lobby::SocketAddress *>(from));
     } __finally {
         if (AbnormalTermination()) {
             CallDebugLog(logArg, to);

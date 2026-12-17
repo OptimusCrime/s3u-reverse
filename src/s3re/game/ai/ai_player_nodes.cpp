@@ -49,8 +49,8 @@ S3RE_HOOK(0x00572fa0, AI_IsForceProduction, ForceProductionFn, Original_AI_IsFor
 AiPlayerData** __fastcall AI_FindNode(AiPlayerData** out, std::uint32_t player, std::uint32_t area) {
     const auto* land = g_aiLandEvaluation.get();
     const AiListNode* head = land->lists[player & 0xffff].head;  // (not range-checked)
-    for (auto* node = reinterpret_cast<AiPlayerData*>(head->next); node != reinterpret_cast<const void*>(head);
-         node = reinterpret_cast<AiPlayerData*>(node->next)) {
+    for (auto* node = reinterpret_cast<AiPlayerData*>(head->next); node != static_cast<const void*>(head);
+         node = node->next) {
         if (node->area == static_cast<std::uint16_t>(area)) {
             *out = node;
             return out;

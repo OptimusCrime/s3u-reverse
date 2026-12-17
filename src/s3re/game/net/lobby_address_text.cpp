@@ -182,7 +182,7 @@ String* GetText(SocketAddress* a, String* result, std::uint32_t withPort, String
 // name), optionally with ":port".
 String* __fastcall Lobby_CSocketAddress_GetText(lobby::SocketAddress* self, void* /*edx*/, String* result, std::uint32_t withPort) {
     String text;
-    return GetText(reinterpret_cast<SocketAddress*>(self), result, withPort, &text);
+    return GetText(self, result, withPort, &text);
 }
 
 #if S3RE_WITH_TESTS

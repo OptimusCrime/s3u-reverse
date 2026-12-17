@@ -169,7 +169,7 @@ S3RE_HOOK(0x00487030, CGameSetupDialog_OnTeamCountChanged, OnTeamCountChangedFn,
 // lists get one entry per team (new teams with the default values), then
 // the allowed game settings and the controls are refreshed.
 std::uint32_t __fastcall CGameSetupDialog_OnTeamCountChanged(CGameSetupDialog* self, void*, std::uint32_t) {
-    auto* dialog = reinterpret_cast<CGameSetupDialog*>(self);
+    auto* dialog = self;
     if (dialog->updating != 0) {
         return dialog->updating;  // AL; the rest of EAX is the caller's in the original
     }

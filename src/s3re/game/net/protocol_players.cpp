@@ -418,7 +418,7 @@ S3RE_HOOK(0x00608f70, Lobby_CLobbyProtocol_GetPlayerCount, decltype(&Lobby_CLobb
 
 // Purpose: The number of players in the lobby protocol.
 std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayerCount(lobby_protocol::LobbyProtocol* self, void* /*edx*/) {
-    return reinterpret_cast<LobbyProtocol*>(self)->players.length;
+    return self->players.length;
 }
 
 // --- container wrappers ---------------------------------------------------------

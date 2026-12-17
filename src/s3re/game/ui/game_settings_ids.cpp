@@ -58,7 +58,6 @@ std::uint32_t __fastcall PlayerVector_ResizeClampLength(watcom::VectorBase* self
 
 namespace {
 
-using SetupGetterFn = std::uint32_t(__fastcall*)(const DirkPlayer* self, void* edx);
 using FindFn = std::uint32_t(__fastcall*)(watcom::VectorBase* self, void* edx, const std::uint32_t* value,
                                           std::int32_t occurrence, std::int32_t* index);
 using NotifyFn = void(__fastcall*)(PlayerSetupVector* self, void* edx, std::uint32_t argument);
@@ -112,11 +111,11 @@ watcom::VectorBase* __fastcall GameSettings_SortedPlayerIdsOfType1(GameSettings*
     for (std::uint32_t i = 0; i < self->player_setups.length; ++i) {
         const std::int32_t checked = S3RE_CALL(kIndexCheck, PlayerVector_Index)(
             reinterpret_cast<watcom::VectorBase*>(setups), nullptr, static_cast<std::int32_t>(i));
-        if (reinterpret_cast<DirkPlayer*>(SetupAt(setups, checked))->Type() !=
+        if (SetupAt(setups, checked)->Type() !=
             kTypeLocal) {
             continue;
         }
-        const std::uint32_t id = reinterpret_cast<DirkPlayer*>(InlinedAt(setups, static_cast<std::int32_t>(i)))->PlayerId();
+        const std::uint32_t id = InlinedAt(setups, static_cast<std::int32_t>(i))->PlayerId();
         std::int32_t position = 0;
         if (local.length != 0) {
             const auto* vtable = reinterpret_cast<const std::uintptr_t*>(static_cast<std::uintptr_t>(local.vtable));

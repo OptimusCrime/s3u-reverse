@@ -765,7 +765,7 @@ S3RE_HOOK(0x00417480, CScreenGroup_Draw, decltype(&CScreenGroup_Draw), Original_
 std::uint32_t __fastcall CScreenGroup_Draw(std::uintptr_t self, void* /*edx*/, framework::CSurface* surface, const RECT* rectA,
                                            const RECT* rectB) {
     CScreenGroup* const group = ObjectFromElement<CScreenGroup>(self);
-    group->Element()->DrawRect(surface, rectA, reinterpret_cast<const RECT*>(reinterpret_cast<std::uint32_t>(rectB)));
+    group->Element()->DrawRect(surface, rectA, rectB);
     for (std::uint32_t i = 0; i < group->children.length; ++i) {
         RECT visible;
         const RECT* area = group->only_inside != 0 ? rectA : rectB;
@@ -937,7 +937,7 @@ S3RE_HOOK(0x004187b0, CControl_DeleteTooltip, VoidNoArgFn, Original_CControl_Del
 // Purpose: Closes a control's tooltip, if one is open. ECX is the control
 // itself here.
 void __fastcall CControl_DeleteTooltip(CControl* part, void* /*edx*/) {
-    void* tooltip = reinterpret_cast<void*>(part->tooltip);
+    void* tooltip = part->tooltip;
     if (tooltip == nullptr) {
         return;
     }

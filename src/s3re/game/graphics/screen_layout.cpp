@@ -138,8 +138,8 @@ std::uint32_t __stdcall Render_IsNearView(std::int32_t x, std::int32_t y) {
 // Purpose: Where between the left and right speaker an ambient sound plays,
 // from where on the screen its sources are.
 std::int32_t __fastcall CDrawer_AmbientSoundPan(CDrawer* self, void*, std::uint32_t kind) {
-    const std::int32_t left = DrawerOf(self)->ambient_left[kind];
-    const std::int32_t right = DrawerOf(self)->ambient_right[kind];
+    const std::int32_t left = self->ambient_left[kind];
+    const std::int32_t right = self->ambient_right[kind];
     // (32-bit wrapping products, as the original's lea chain computes them.)
     const auto total = static_cast<std::int32_t>(static_cast<std::uint32_t>(left) + static_cast<std::uint32_t>(right));
     if (left > right) {
@@ -154,7 +154,7 @@ std::int32_t __fastcall CDrawer_AmbientSoundPan(CDrawer* self, void*, std::uint3
 // on the screen.
 std::int32_t __fastcall CDrawer_AmbientSoundVolume(CDrawer* self, void*, std::uint32_t kind, std::int32_t low,
                                                    std::int32_t high, std::int32_t offset) {
-    std::int32_t count = DrawerOf(self)->ambient_count[kind];
+    std::int32_t count = self->ambient_count[kind];
     if (count > high) {
         count = high;
     }

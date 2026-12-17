@@ -38,7 +38,7 @@ S3RE_HOOK(0x0042c810, CDrawThread_SignalFrameDone, decltype(&CDrawThread_SignalF
 // Purpose: tells the logic thread that the draw thread has taken the
 // current draw data (so it may fill the next one).
 void __fastcall CDrawThread_SignalFrameDone(gfx::CDrawThread* self, void* /*edx*/) {
-    reinterpret_cast<CDrawThread*>(self)->frame_done->Set();
+    self->frame_done->Set();
 }
 
 #if S3RE_WITH_TESTS

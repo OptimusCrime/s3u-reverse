@@ -168,12 +168,8 @@ T* As(std::uintptr_t self) {
     return reinterpret_cast<T*>(self);
 }
 
-std::uint32_t Address(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-
 std::uint32_t ReadDwordAt(std::uintptr_t message, std::int32_t offset) {
-    return (reinterpret_cast<framework::CLMGeneric*>(message))->ReadDword(reinterpret_cast<std::int32_t*>(&offset));
+    return (reinterpret_cast<framework::CLMGeneric*>(message))->ReadDword(&offset);
 }
 
 }  // namespace
@@ -231,13 +227,13 @@ std::uint32_t __fastcall CLMPlayerdata_Text(std::uintptr_t self, void*, std::uin
     String text;  // its allocator byte is never read
     std::int32_t offset = kOffsetText;
     (reinterpret_cast<framework::CLMGeneric*>(self))
-        ->ReadString(reinterpret_cast<msvc6::String*>(&text), reinterpret_cast<std::int32_t*>(&offset));
+        ->ReadString(&text, &offset);
     result->allocator = static_cast<std::uint8_t>(resultAddress);  // a leftover of the original's frame
     result->ptr = nullptr;
     result->len = 0;
     result->res = 0;
     (reinterpret_cast<msvc6::String*>(static_cast<std::uintptr_t>(resultAddress)))
-        ->AssignSubstr(reinterpret_cast<const msvc6::String*>(&text), 0, 0xffffffffu);
+        ->AssignSubstr(&text, 0, 0xffffffffu);
     // The local's destructor, inlined: erase(0, npos), then drop its buffer.
     msvc6::detail::Erase(&text, 0, msvc6::detail::Npos());
     if (text.ptr != nullptr) {
@@ -284,7 +280,7 @@ void __fastcall CRequestType_Destroy(s3re::game::net::CRequestType* self, void*)
 std::uint32_t __fastcall CRequestType_ScalarDeletingDestructor(s3re::game::net::CRequestType* self, void*, std::uint32_t flags) {
     static_cast<net::CRequestType*>(self)->Destroy();  // ~CRequestType
     if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(reinterpret_cast<void*>(self));
+        msvc6::GameOperatorDelete(self);
     }
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
 }

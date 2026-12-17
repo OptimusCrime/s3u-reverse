@@ -99,7 +99,6 @@ struct MainMenuOption {
 static_assert(offsetof(MainMenuOption, graphicsData) == 0xc4);
 static_assert(offsetof(MainMenuOption, optionButton) == 0x318);
 
-using ByteFn = std::uint8_t(__fastcall*)(void* self, void* edx);
 using IsCheckedFn = std::uint32_t(__fastcall*)(void* self, void* edx);  // AL; all of EAX is passed on
 using TidyFn = std::uint32_t(__fastcall*)(String* self, void* edx, std::uint32_t built);
 
@@ -157,7 +156,7 @@ void __fastcall CMainMenu_OnOptionButton(CMainMenu* self, void* /*edx*/, std::ui
                 set ? Build::Assign : Build::Construct);
     __try {
         (reinterpret_cast<menus::CDrawThread*>(menu->drawThread))
-            ->ShowMessageBox(reinterpret_cast<const s3re::msvc6::String*>(reinterpret_cast<std::uint32_t>(&message)),
+            ->ShowMessageBox(&message,
                              kMessageBoxOk);
     } __finally {
         if (AbnormalTermination()) {

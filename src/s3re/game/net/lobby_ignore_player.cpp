@@ -132,7 +132,7 @@ void EraseAndFree(Cleanups& c, String* s) {
 }
 
 char CharAt(String* s, std::uint32_t pos) {
-    return *static_cast<const char*>(Pointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(s->At(pos)))));
+    return *s->At(pos);
 }
 
 // 0x5c86ad..0x5c87ab: leading, then trailing spaces dropped one at a time.

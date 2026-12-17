@@ -95,7 +95,7 @@ void __fastcall Lobby_ShowMessage90159(std::uintptr_t self, void*, std::uint32_t
         msvc6::detail::TidyFreeReturningEax(&first);
     }
     (reinterpret_cast<menus::CDrawThread*>(owner->drawThread))
-        ->ShowMessageBox(reinterpret_cast<const s3re::msvc6::String*>(reinterpret_cast<std::uint32_t>(&message)),
+        ->ShowMessageBox(&message,
                          kShowFlag);
     msvc6::detail::Erase(&message, 0, msvc6::detail::Npos());
     msvc6::detail::TidyFreeReturningEax(&message);

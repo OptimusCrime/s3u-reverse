@@ -246,8 +246,8 @@ CFTPThread* __fastcall CFTPThread_ConstructFile(CFTPThread* ftp, void*, const St
     SetBaseVtables(ftp);
     String directory{};
     String file{};
-    directory.Default(reinterpret_cast<const std::uint8_t*>(&uninitialized[0]));
-    file.Default(reinterpret_cast<const std::uint8_t*>(&uninitialized[1]));
+    directory.Default(&uninitialized[0]);
+    file.Default(&uninitialized[1]);
     ftp->versions.InsertAt(ftp->versions.length, &value);
     SplitUrl(ftp, url, &url);
     // The file: what follows the path's last slash.

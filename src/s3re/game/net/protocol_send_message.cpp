@@ -105,7 +105,7 @@ void CountMessage(LobbyProtocol* self, void* message) {
 
 void SendToEntry(LobbyProtocol* self, std::uint32_t index, void* message) {
     const auto* entry = static_cast<const PlayerIndex*>(Ptr(self->players.data + index * sizeof(PlayerIndex)));
-    reinterpret_cast<lobby_protocol::PlayerProtocol*>(Ptr(entry->protocol))->Send(Word(message));
+    reinterpret_cast<lobby_protocol::PlayerProtocol *>(entry->protocol)->Send(Word(message));
 }
 
 // The index of the player `key` in the index (-1: none).
@@ -145,7 +145,7 @@ void SendMessage(LobbyProtocol* self, std::uint32_t key, void* message, bool dir
         VectorBase* const players = &self->players;
         const std::uint32_t index = watcom::CheckedIndex(players, found, [players] {
             return S3RE_CALL(kPlayerIndexResize, watcom::LobbyPlayerIndexVector_BareResize)(
-                reinterpret_cast<watcom::VectorBase*>(players), nullptr, 1);
+                players, nullptr, 1);
         });
         SendToEntry(self, index, message);
         return;
@@ -170,7 +170,7 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(lobby_protocol::LobbyP
     framework::CLMMessageBlock block;
     block.Construct(key, 0);
     __try {
-        SendMessage(reinterpret_cast<LobbyProtocol*>(self), key, message, static_cast<std::uint8_t>(direct) != 0,
+        SendMessage(self, key, message, static_cast<std::uint8_t>(direct) != 0,
                     &block);
     } __finally {
         block.Destroy();

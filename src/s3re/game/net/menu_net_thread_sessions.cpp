@@ -225,7 +225,7 @@ std::int32_t EnumerateSessions(const menus::CNetThread* thread, SessionDescripti
     desc->size = sizeof(*desc);
     std::memcpy(&desc->application, &g_applicationGuid, sizeof(desc->application));
     desc->password = thread->password.ptr != nullptr ? thread->password.ptr
-                                                     : reinterpret_cast<const char*>(g_stringNullBuffer.get());
+                                                     : g_stringNullBuffer.get();
     void* caught = nullptr;
     __try {
         VectorBase result{};
@@ -235,12 +235,12 @@ std::int32_t EnumerateSessions(const menus::CNetThread* thread, SessionDescripti
             S3RE_CALL_AS(kEnumSessions, DirectX_CDirectPlay_EnumSessions, EnumSessionsFn)(
                 static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->session)), nullptr, Word(&result), value, kEnumFlags)));
         if (found != list) {
-            S3RE_CALL(kSessionsResize, RunningSessionVector_Resize)(reinterpret_cast<s3re::watcom::VectorBase*>(list), nullptr, 0);
-            S3RE_CALL(kSessionsAssign, RunningSessionVector_Assign)(reinterpret_cast<s3re::watcom::VectorBase*>(list), nullptr, Word(found));
+            S3RE_CALL(kSessionsResize, RunningSessionVector_Resize)(list, nullptr, 0);
+            S3RE_CALL(kSessionsAssign, RunningSessionVector_Assign)(list, nullptr, Word(found));
         }
         result.vtable = vtables::kWCSortedVectorBase_CRunningSession;
         S3RE_CALL(kSessionsDestroy, watcom::ElementVectorDestructor_463730)(
-            reinterpret_cast<watcom::VectorBase*>(&result), nullptr);
+            &result, nullptr);
         return 0;
     } __except (CatchDirectPlay(GetExceptionInformation()->ExceptionRecord, &caught)) {
         DropDescription(caught);
@@ -283,15 +283,15 @@ void FetchSelectedPlayers(const menus::CNetThread* thread, VectorBase* players, 
     __try {
         VectorBase result{};
         const auto* const found =
-            reinterpret_cast<const VectorBase*>((reinterpret_cast<framework::CDirectPlay*>(thread->session))
-                                                    ->GetPlayers(reinterpret_cast<watcom::VectorBase*>(&result), copy));
+            (reinterpret_cast<framework::CDirectPlay*>(thread->session))
+                                                    ->GetPlayers(&result, copy);
         if (found != players) {
             reinterpret_cast<watcom::PtrVector*>(players)->ResizeClampLength(0);
             watcom::IntVectorOf(players)->Assign(found);
         }
         result.vtable = vtables::kWCSortedVectorBase_voidp;
         S3RE_CALL(kVoidVectorDestroy, watcom::VectorDestructor_462f10)(
-            reinterpret_cast<watcom::VectorBase*>(&result), nullptr);
+            &result, nullptr);
     } __except (CatchDirectPlay(GetExceptionInformation()->ExceptionRecord, &caught)) {
         *hr = static_cast<std::int32_t>(HResultOf(caught));
         msvc6::DeleteCaughtException(caught);
@@ -301,7 +301,7 @@ void FetchSelectedPlayers(const menus::CNetThread* thread, VectorBase* players, 
 // 0x46233b..0x46257d: the selected session's players.
 void RefreshSelectedPlayers(const menus::CNetThread* thread, std::int32_t hr, CRunningSession* second) {
     VectorBase players{};
-    S3RE_CALL(kSortedVectorCtor, watcom::VectorConstructor_462c70)(reinterpret_cast<watcom::VectorBase*>(&players),
+    S3RE_CALL(kSortedVectorCtor, watcom::VectorConstructor_462c70)(&players,
                                                                    nullptr, kVectorCapacity, kVectorGrow);
     players.vtable = vtables::kWCPtrSortedVector_CPlayer;
     CRunningSession copy;
@@ -332,7 +332,7 @@ void RefreshSelectedPlayers(const menus::CNetThread* thread, std::int32_t hr, CR
     msvc6::String_Tidy(&copy.name, nullptr, 1);
     players.vtable = vtables::kWCVectorBase_voidp;
     S3RE_CALL(kSortedVectorDestroy, watcom::VectorDestructor_462eb0)(
-        reinterpret_cast<watcom::VectorBase*>(&players), nullptr);
+        &players, nullptr);
 }
 
 }  // namespace
@@ -357,7 +357,7 @@ void __fastcall MenuCNetThread_RefreshSessionLists(menus::CNetThread* self, void
     std::memset(&second, 0, sizeof(second));
 
     VectorBase list{};
-    S3RE_CALL(kSessionListCtor, watcom::VectorConstructor_462cf0)(reinterpret_cast<watcom::VectorBase*>(&list),
+    S3RE_CALL(kSessionListCtor, watcom::VectorConstructor_462cf0)(&list,
                                                                   nullptr, kVectorCapacity, kVectorGrow);
     list.vtable = vtables::kWCValSortedVector_CRunningSession;
     std::int32_t hr = 0;
@@ -382,8 +382,8 @@ void __fastcall MenuCNetThread_RefreshSessionLists(menus::CNetThread* self, void
         }
         VectorBase* const sessions = &thread->shared->sessions;
         if (sessions != &list) {
-            S3RE_CALL(kSessionsResize, RunningSessionVector_Resize)(reinterpret_cast<s3re::watcom::VectorBase*>(sessions), nullptr, 0);
-            S3RE_CALL(kSessionsAssign, RunningSessionVector_Assign)(reinterpret_cast<s3re::watcom::VectorBase*>(sessions), nullptr, Word(&list));
+            S3RE_CALL(kSessionsResize, RunningSessionVector_Resize)(sessions, nullptr, 0);
+            S3RE_CALL(kSessionsAssign, RunningSessionVector_Assign)(sessions, nullptr, Word(&list));
         }
     }
     {
@@ -409,9 +409,8 @@ void __fastcall MenuCNetThread_RefreshSessionLists(menus::CNetThread* self, void
                 }
             } else {
                 VectorBase result{};
-                const auto* const players = reinterpret_cast<const VectorBase*>(
-                    (reinterpret_cast<framework::CDirectPlay*>(thread->session))
-                        ->GetPlayers(reinterpret_cast<watcom::VectorBase*>(&result), 0));
+                const auto* const players = (reinterpret_cast<framework::CDirectPlay*>(thread->session))
+                        ->GetPlayers(&result, 0);
                 VectorBase* const target = &shared->players;
                 if (target != players) {
                     reinterpret_cast<watcom::PtrVector*>(target)->ResizeClampLength(0);
@@ -419,7 +418,7 @@ void __fastcall MenuCNetThread_RefreshSessionLists(menus::CNetThread* self, void
                 }
                 result.vtable = vtables::kWCSortedVectorBase_voidp;
                 S3RE_CALL(kVoidVectorDestroy, watcom::VectorDestructor_462f10)(
-                    reinterpret_cast<watcom::VectorBase*>(&result), nullptr);
+                    &result, nullptr);
             }
         } else {
             ClearPlayers(shared);
@@ -457,8 +456,6 @@ constexpr std::size_t kObjects = 0x2800;      // objects with the fake vtable (8
 constexpr std::size_t kListBlock = 0x2900;    // the local session list's elements (0x60 each)
 constexpr std::uintptr_t kThrowIfDPFailed = 0x005bb890;  // DirectX::ThrowIfDPFailed(hr, where) stdcall
 constexpr std::uint32_t kFindId = kit::kVirtual3Id + 4 * kSlotFind;
-
-using ThrowFn = std::uint32_t(__stdcall*)(std::uint32_t hr, const char* where);
 
 // What the callees do in this case (chosen by Setup, the same for both runs).
 struct CaseChoices {

@@ -126,7 +126,7 @@ std::uint32_t MessageSize(void* message) {
 }
 
 const std::uint8_t* FieldAt(void* message, std::uint32_t offset) {
-    void* data = reinterpret_cast<void*>(reinterpret_cast<framework::CLMGeneric*>(message)->GetData());
+    void* data = reinterpret_cast<framework::CLMGeneric*>(message)->GetData();
     return (reinterpret_cast<framework::CMemoryBlock*>(data))->CheckedAt(offset);
 }
 
@@ -542,8 +542,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kMessage38Texts2[2] = {S3RE_CODE(0x005e7040, L
 S3RE_CODE_CONSTANT std::uintptr_t kMessage38Texts[3] = {S3RE_CODE(0x005e7040, Lobby_CLMMessage38_GetText1), S3RE_CODE(0x005e7390, Lobby_CLMMessage38_GetText2), S3RE_CODE(0x005e7720, Lobby_CLMMessage38_GetText3)};
 
 }  // namespace
-
-using PointerGetterFn = const std::uint8_t*(__fastcall*)(void* self, void* edx);
 
 #define S3RE_LOBBY_GROUP(name, getters, record, flag)                                          \
     void* __fastcall name(void* self, void* /*edx*/, void* result) {                         \

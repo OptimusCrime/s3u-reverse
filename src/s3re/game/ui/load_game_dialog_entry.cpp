@@ -198,8 +198,7 @@ std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(CLoadGameDialog* self, vo
                     }
                     if (cd != 0) {
                         const int base = 1 + 2 * static_cast<int>(cd - kFirstCampaignCD);
-                        const auto* path = reinterpret_cast<const String*>(
-                            reinterpret_cast<menus::CDrawThread*>(drawThread)->PromptForCD(&frame.temp, cd, 1));
+                        const auto* path = reinterpret_cast<menus::CDrawThread*>(drawThread)->PromptForCD(&frame.temp, cd, 1);
                         state = base;
                         msvc6::String_AssignSubstr(&frame.chosen, nullptr, path, 0, msvc6::detail::Npos());
                         state = base + 1;
@@ -208,15 +207,14 @@ std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(CLoadGameDialog* self, vo
                         msvc6::String_Tidy(&frame.temp, nullptr, 1);
                         if (!IsEmptyText(&frame.chosen)) {
                             const std::int32_t number = self->indices.At(index);
-                            reinterpret_cast<ui::CScreenElement*>(self->Element())
+                            self->Element()
                                 ->PostCommand(kStartCampaign, number);
                         }
                     }
                 }
             } else if (index != kNoEntry) {
                 // 0x47aa85: a savegame.
-                const auto* path = reinterpret_cast<const String*>(
-                    reinterpret_cast<menus::CDrawThread*>(drawThread)->PromptForCD(&frame.temp, kSaveGameCD, 1));
+                const auto* path = reinterpret_cast<menus::CDrawThread*>(drawThread)->PromptForCD(&frame.temp, kSaveGameCD, 1);
                 state = 7;
                 const bool haveCD = !IsEmptyText(path);
                 state = 8;
@@ -239,7 +237,7 @@ std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(CLoadGameDialog* self, vo
                     state = 0;
                     msvc6::String_Tidy(&frame.a, nullptr, 1);
                     if (loaded == 0) {
-                        reinterpret_cast<ui::CScreenElement*>(self->Element())
+                        self->Element()
                             ->PostCommand(kGameLoaded, 0);
                     } else if (loaded == 1 || loaded == 2) {
                         // 0x47abc9 / 0x47ac90: the error message.

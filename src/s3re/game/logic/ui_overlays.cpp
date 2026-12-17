@@ -63,7 +63,7 @@ using layout::Tile;
 constexpr std::uint16_t kNoPoint = 0xffff;
 
 CGameData* WorldOf(CLogicThread* self) {
-    return LogicThreadOf(self)->world;
+    return self->world;
 }
 
 // Tile (x, y), addressed in 32 bits like the original (any x and y).

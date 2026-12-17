@@ -125,8 +125,6 @@ constexpr std::uintptr_t kCopyWords = 0x00418fb0;       // UI_CopyWords (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kIswctype = S3RE_CODE(0x0061fe44, HostCrt_Iswctype);        // the CRT's iswctype
 S3RE_CODE_CONSTANT std::uintptr_t kIswascii = S3RE_CODE(0x0061fe38, HostCrt_Iswascii);        // the CRT's iswascii
 
-using OperatorDeleteFn = void(__cdecl*)(void* block);
-
 constexpr std::uint32_t kPrintable = 0x157;  // iswctype: _UPPER | _LOWER | _DIGIT | _PUNCT | _BLANK | _ALPHA
 constexpr std::uint32_t kControlClass = 0x20;  // iswctype: _CONTROL
 constexpr std::uint8_t kBackspace = 8;
@@ -332,7 +330,7 @@ void __fastcall CEditControl_ScrollToCursor(ui::CEditControl* self, void*) {
     using namespace ui::gdi;
     HDC dc = nullptr;
     framework::CSurface* surface = S3RE_CALL(kDialogSurface, Dialog_Surface)();
-    while ((reinterpret_cast<framework::CSurface*>(surface))->DDGetDC(reinterpret_cast<std::uint32_t>(&dc)) != 0) {
+    while (surface->DDGetDC(reinterpret_cast<std::uint32_t>(&dc)) != 0) {
     }
     if (g_importSelectObject.get()(dc, reinterpret_cast<void*>(Font(kEditFont))) == nullptr) {
         ThrowVerify(texts::kSelectEditFont, kLineEditFont, 1);
@@ -408,7 +406,7 @@ void __fastcall CEditControl_Draw(std::uintptr_t self, void*, framework::CSurfac
     source.Erase(0, g_stringNpos.get());
     source.Tidy(1);
 
-    edit->CControl::Draw(surface, reinterpret_cast<const RECT*>(reinterpret_cast<std::uint32_t>(area)), b);
+    edit->CControl::Draw(surface, area, b);
     const std::uintptr_t element = reinterpret_cast<std::uintptr_t>(edit->Element());
     const HDC dc = GetClippedDC(element, surface, *area);
     if (g_importSelectObject.get()(dc, reinterpret_cast<void*>(Font(kEditFont))) == nullptr) {
@@ -558,8 +556,6 @@ std::uint32_t __fastcall CEditControl_OnChar(std::uintptr_t self, void*, ui::Mes
 
 using OnKeyDownFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, ui::Message message);
 
-using EditDrawFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, framework::CSurface* surface, const RECT* area,
-                                              const RECT* b);
 S3RE_HOOK(0x00419b80, CEditControl_Draw, decltype(&CEditControl_Draw), Original_CEditControl_Draw, CEditControl_Draw);
 S3RE_HOOK(0x00419630, CEditControl_ScrollToCursor,decltype(&CEditControl_ScrollToCursor), Original_CEditControl_ScrollToCursor,
           CEditControl_ScrollToCursor);

@@ -511,6 +511,14 @@ Virtual functions stay: the goal is real ones instead of tables. Don't
 swap one spelling for another to please the number (a `static_cast` from
 `void*` is as unchecked as a `reinterpret_cast`): type the object.
 
+**Checking a typing-only change (2026-12-17).** Such a change should leave
+the machine code alone, and that can be shown instead of tested:
+`python tools/code_diff.py save` before the edits (direct-release build),
+`python tools/code_diff.py` after them lists the functions that compile
+differently, `--tests` prints the in-process tests of their files. Only
+those need tests and emulator runs. 834 collapsed casts in 215 files: 2 of
+38,738 functions differed.
+
 **Functions that return nothing (2026-12-16).** A function whose result is
 only what the original left in EAX becomes `void` once no caller reads it.
 The compiler finds direct uses, but not those through a hand-written type or

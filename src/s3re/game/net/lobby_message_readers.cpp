@@ -120,8 +120,8 @@ std::uint32_t ReadDword(void* message, std::uint32_t* cursor) {
 }
 
 String* ReadString(void* message, String* result, std::uint32_t* cursor) {
-    return reinterpret_cast<String*>((reinterpret_cast<framework::CLMGeneric*>(message))
-                 ->ReadString(reinterpret_cast<msvc6::String*>(result), reinterpret_cast<std::int32_t*>(cursor)));
+    return (reinterpret_cast<framework::CLMGeneric*>(message))
+                 ->ReadString(result, reinterpret_cast<std::int32_t*>(cursor));
 }
 
 // erase(0, npos) out of line, then _Tidy(true) inlined.
@@ -179,7 +179,7 @@ VectorBase* __fastcall Lobby_CLMImageList_GetImageList(s3re::game::framework::CL
     bool resultBegun = false;
     bool done = false;
     S3RE_CALL(kImageVectorConstruct, watcom::VectorConstructor_5ddf10)(
-        reinterpret_cast<watcom::VectorBase*>(&list), nullptr, kListCapacity, kListGrow);
+        &list, nullptr, kListCapacity, kListGrow);
     list.vtable = vtables::kWCValOrderedVector_CImageDescription;
     __try {
         std::uint32_t cursor = kFirstField;
@@ -195,7 +195,7 @@ VectorBase* __fastcall Lobby_CLMImageList_GetImageList(s3re::game::framework::CL
                 tempLive = false;
                 DestroyWithCall(&temp);
                 S3RE_CALL(kImageVectorInsertAt, watcom::LobbyImageVector_InsertAt)(
-                    reinterpret_cast<watcom::VectorBase*>(&list), nullptr, list.length, Word(&image));
+                    &list, nullptr, list.length, Word(&image));
             }
             resultBegun = true;
             CopyResult(result, &list, kImageVectorConstruct, vtables::kWCValOrderedVector_CImageDescription,
@@ -210,7 +210,7 @@ VectorBase* __fastcall Lobby_CLMImageList_GetImageList(s3re::game::framework::CL
                 }
                 if (resultBegun) {
                     S3RE_CALL(kImageVectorDestroy, watcom::ElementVectorDestructor_5de5e0)(
-                        reinterpret_cast<watcom::VectorBase*>(result), nullptr);
+                        result, nullptr);
                 }
             }
             DestroyWithCall(&image.text);
@@ -218,7 +218,7 @@ VectorBase* __fastcall Lobby_CLMImageList_GetImageList(s3re::game::framework::CL
     } __finally {
         list.vtable = vtables::kWCVectorBase_CImageDescription;
         S3RE_CALL(kImageVectorDestroy, watcom::ElementVectorDestructor_5de5e0)(
-            reinterpret_cast<watcom::VectorBase*>(&list), nullptr);
+            &list, nullptr);
     }
     return result;
 }
@@ -232,7 +232,7 @@ VectorBase* __fastcall Lobby_CLMTextList_GetTextList(s3re::game::framework::CLMG
     bool resultBegun = false;
     bool done = false;
     S3RE_CALL(kStringVectorConstruct, watcom::VectorConstructor_414510)(
-        reinterpret_cast<watcom::VectorBase*>(&list), nullptr, kListCapacity, kListGrow);
+        &list, nullptr, kListCapacity, kListGrow);
     list.vtable = vtables::kWCValOrderedVector_String;
     __try {
         std::uint32_t cursor = kFirstField;
@@ -247,7 +247,7 @@ VectorBase* __fastcall Lobby_CLMTextList_GetTextList(s3re::game::framework::CLMG
             const String* read = ReadString(self, &temp, &cursor);
             S3RE_CALL(kStringVectorInsertAt, watcom::StringVector_InsertAt)(
                 reinterpret_cast<watcom::PtrVector*>(&list), nullptr, list.length,
-                reinterpret_cast<const msvc6::String*>(read));
+                read);
             tempLive = false;
             DestroyInline(&temp);
         }
@@ -262,12 +262,12 @@ VectorBase* __fastcall Lobby_CLMTextList_GetTextList(s3re::game::framework::CLMG
             }
             if (resultBegun) {
                 S3RE_CALL(kStringVectorDestroy, watcom::StringVectorDestructor_414770)(
-                    reinterpret_cast<watcom::VectorBase*>(result), nullptr);
+                    result, nullptr);
             }
         }
         list.vtable = vtables::kWCVectorBase_String;
         S3RE_CALL(kStringVectorDestroy, watcom::StringVectorDestructor_414770)(
-            reinterpret_cast<watcom::VectorBase*>(&list), nullptr);
+            &list, nullptr);
     }
     return result;
 }

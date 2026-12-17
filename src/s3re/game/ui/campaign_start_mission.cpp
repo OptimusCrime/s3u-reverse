@@ -288,7 +288,7 @@ void StartGame(void* settings, void* map, std::int32_t mission, std::uint8_t* li
             AssignMapName(&name, chars);
         }
         assigned = true;  // state 9 -> 12: the unwinding changes from _Tidy to ~string
-        const std::uint32_t race = (reinterpret_cast<const game::GameConfig*>(&g_config.get()))->HasAmazons();
+        const std::uint32_t race = (&g_config.get())->HasAmazons();
         S3RE_CALL_TOOLED(0x00431ab0, Hooked_GameSettings_NewGame, decltype(&GameSettings_NewGame))(static_cast<GameSettings*>(settings), nullptr, 0, 0, 0,
                                                   reinterpret_cast<watcom::VectorBase*>(listA),
                                                   reinterpret_cast<watcom::VectorBase*>(listB),
@@ -307,7 +307,7 @@ void StartGame(void* settings, void* map, std::int32_t mission, std::uint8_t* li
 }
 
 void StartMission(CCampaignDialog* self, std::uint8_t* listA, std::uint8_t* listB) {
-    auto* dialog = reinterpret_cast<CampaignDialogStart*>(reinterpret_cast<std::uintptr_t>(self));
+    auto* dialog = reinterpret_cast<CampaignDialogStart *>(self);
     void* settings = &g_gameSettings.get();
     if (static_cast<std::uint8_t>(reinterpret_cast<GameSettings*>(settings)->FirstSetupHasParty()) != 0) {
         return;

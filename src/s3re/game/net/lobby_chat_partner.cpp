@@ -98,7 +98,7 @@ S3RE_HOOK(0x005cb7e0, LobbyClient_CLobbySession_GetPrivateChatPartner, decltype(
 // private chat with a given id is (an empty player when there is none).
 s3re::game::lobby::Player* __fastcall LobbyClient_CLobbySession_GetPrivateChatPartner(lobby::LobbySession* self, void* /*edx*/,
                                                                          s3re::game::lobby::Player* result, std::uint32_t id) {
-    auto* const session = reinterpret_cast<LobbySession*>(self);
+    auto* const session = self;
     auto* const chats = &session->privateChats;
     std::uint8_t local[kPlayerBytes];
     volatile int stage = -1;
@@ -109,7 +109,7 @@ s3re::game::lobby::Player* __fastcall LobbyClient_CLobbySession_GetPrivateChatPa
         std::uint32_t i = 0;
         while (i < chats->length) {
             const std::uint32_t chatId =
-                (reinterpret_cast<lobby::PrivateChat*>(AsPointer(PrivateChatAt(chats, i))))->GetUnk178Address();
+                (reinterpret_cast<lobby::PrivateChat *>(PrivateChatAt(chats, i)))->GetUnk178Address();
             if (*static_cast<const std::uint32_t*>(AsPointer(chatId)) == id) {
                 break;
             }
@@ -118,7 +118,7 @@ s3re::game::lobby::Player* __fastcall LobbyClient_CLobbySession_GetPrivateChatPa
         if (i < chats->length) {
             (reinterpret_cast<lobby::Player*>(local))
                 ->Assign(reinterpret_cast<const s3re::game::lobby::Player*>(
-                    (reinterpret_cast<lobby::PrivateChat*>(AsPointer(PrivateChatAt(chats, i))))->GetPartner()));
+                    (reinterpret_cast<lobby::PrivateChat *>(PrivateChatAt(chats, i)))->GetPartner()));
         }
         result->Copy(reinterpret_cast<const lobby::Player*>(local));
         resultBuilt = true;

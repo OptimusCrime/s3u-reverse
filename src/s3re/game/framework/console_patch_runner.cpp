@@ -268,7 +268,7 @@ void ReadPatchSettings(Runner* r) {
 void OpenCurrentPatch(Runner* r) {
     ReadString(&r->patches, g_patchKeyNameValueName, &r->keyName);
     const char* const name = CStr(&r->keyName);
-    r->patch.Open(reinterpret_cast<framework::CRegistryKey*>(&r->patches)->GetHandle(), name, kKeyAllAccess);
+    r->patch.Open(r->patches.GetHandle(), name, kKeyAllAccess);
     ReadString(&r->patch, g_patchFileValueName, &r->fileName);
 }
 
@@ -564,16 +564,16 @@ void __fastcall CConsoleThread_RunPatches(s3re::game::ConsoleThreadFields* self,
     framework::MakeEmpty(&r.fileName, allocator);
     __try {
         r.lastIndex = kNoIndex;
-        reinterpret_cast<framework::CRegistryKey*>(&r.patches)->Construct();
+        r.patches.Construct();
         __try {
-            reinterpret_cast<framework::CRegistryKey*>(&r.patch)->Construct();
+            r.patch.Construct();
             __try {
                 RunWithStrings(&r);
             } __finally {
-                reinterpret_cast<framework::CRegistryKey*>(&r.patch)->Destroy();
+                r.patch.Destroy();
             }
         } __finally {
-            reinterpret_cast<framework::CRegistryKey*>(&r.patches)->Destroy();
+            r.patches.Destroy();
         }
     } __finally {
         Destroy(&r.fileName);

@@ -171,15 +171,9 @@ enum MenuState : std::uint32_t {
     kStateStartupMap = 0x14,  // Update 0x493880 starts the `-map` map
 };
 
-using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
 
 std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
-
-template <typename F>
-std::uint32_t Call0(F function, std::uintptr_t self) {
-    return reinterpret_cast<Member0>(function)(self, nullptr);
-}
 
 // operator new + a constructor; the block is freed when the constructor
 // throws (the original's unwind action), 0 when operator new fails.
@@ -218,9 +212,8 @@ std::uint32_t ElementOf(std::uint32_t screen) {
 // 0x493420..0x493517: state 13 with a configured startup map: state 0x14.
 bool HasStartupMap() {
     String map;
-    const auto* const result = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(
-        reinterpret_cast<std::uint32_t>((reinterpret_cast<const game::GameConfig*>(g_config.address()))
-                                            ->StartMap(reinterpret_cast<msvc6::String*>(&map)))));
+    const auto* const result = (reinterpret_cast<const game::GameConfig*>(g_config.address()))
+                                            ->StartMap(&map);
     const char* const empty = texts::kEmpty.c_str();
     bool differs = false;
     __try {
@@ -309,7 +302,7 @@ void __fastcall MenuDrawThread_OnStart(CDrawThread* self, void* /*edx*/) {
     thread->OnStart();
     const std::uint32_t graphics = Address(self->graphics);
     const std::uint32_t surface = reinterpret_cast<menus::CDrawer*>(self->drawer)->GetBackSurface();
-    reinterpret_cast<s3re::game::ui::CScreen*>(Address(&self->screen))
+    (&self->screen)
         ->InitDialogs(reinterpret_cast<s3re::game::framework::CSurface*>(surface),
                       reinterpret_cast<s3re::game::gfx::CGraphicsData*>(graphics));
 
@@ -325,7 +318,7 @@ void __fastcall MenuDrawThread_OnStart(CDrawThread* self, void* /*edx*/) {
     AddWaitables(self);
 
     auto* drawer = reinterpret_cast<game::menus::CDrawer*>(S3RE_CALL(kDynamicCast, msvc6::Rtti_DynamicCast)(
-        reinterpret_cast<void*>(self->drawer), 0,
+        self->drawer, 0,
         reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type_descriptor::kCGameDrawer),
         reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type_descriptor::kMenusCDrawer), 0));
     static_cast<menus::CDrawer*>(drawer)->SetCursor(static_cast<std::uint32_t>(kDefaultCursor));

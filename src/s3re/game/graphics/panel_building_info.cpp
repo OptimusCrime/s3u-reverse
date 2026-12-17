@@ -367,7 +367,7 @@ void PanelDrawer::DrawTradePage() {
                 msvc6::String arrow{};
                 ThisCall(CallAddress(S3RE_CALL(kStringFromChars, msvc6::String_FromChars)), U(&arrow), U(texts::kArrow.c_str()), kAllChars);
                 ThisCall(CallAddress(S3RE_CALL(kDrawText, game::CTextSurface_DrawText)), U(self_->text_surface), U(&result), 1, U(&rect), kCentered, U(&arrow));
-                reinterpret_cast<msvc6::String*>(U(&arrow))->Destroy();
+                arrow.Destroy();
             } else {
                 DrawTextFormat(rect, texts::kFormatUnsigned, static_cast<std::uint32_t>(count));
             }

@@ -59,11 +59,6 @@ using framework::CWaitable;
 using framework::CWin32Handle;
 using framework::CWindowBase;
 
-template <typename T>
-T* As(void* self) {
-    return static_cast<T*>(self);
-}
-
 void* AsPointer(std::uint32_t value) {
     return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value));
 }
@@ -115,7 +110,7 @@ S3RE_HOOK(0x0060bfc0, Win32_CObject_DeletingDestroy, DeletingDtorFn, Original_Wi
 // Purpose: The compiler-generated "delete this object" entry of the root
 // class's vtable: destroys the object and frees it if asked to.
 void* __fastcall Win32_CObject_DeletingDestroy(s3re::game::framework::CObject* self, void* /*edx*/, std::uint32_t flags) {
-    Win32_CObject_Destroy(reinterpret_cast<s3re::game::framework::CObject*>(self), nullptr);
+    Win32_CObject_Destroy(self, nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
     }

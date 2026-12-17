@@ -96,7 +96,6 @@ constexpr std::uint32_t kDeleteFlag = 1;
 constexpr std::uint32_t kChatLogIos = 8;  // the ios part of the stream
 
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
-void* Pointer(std::uint32_t value) { return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value)); }
 std::uint8_t* Bytes(void* p) { return static_cast<std::uint8_t*>(p); }
 std::uint32_t& At(void* p, std::int32_t offset) { return *reinterpret_cast<std::uint32_t*>(Bytes(p) + offset); }
 std::uint32_t Call0(std::uintptr_t fn, void* self) { return reinterpret_cast<Session0Fn>(fn)(reinterpret_cast<s3re::game::lobby::LobbySession*>(self), nullptr); }
@@ -262,7 +261,7 @@ S3RE_HOOK(0x005c4f30, LobbyClient_CLobbySession_StopHelperThread,decltype(&Lobby
 // Purpose: stops the session's helper thread (a quit message, up to five
 // seconds' wait) and deletes it.
 void __fastcall LobbyClient_CLobbySession_StopHelperThread(lobby::LobbySession* self, void* /*edx*/) {
-    LobbySession* const session = reinterpret_cast<LobbySession*>(self);
+    LobbySession* const session = self;
     if (session->helperThread != nullptr) {
         void* error = nullptr;
         __try {

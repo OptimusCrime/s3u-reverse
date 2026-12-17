@@ -161,7 +161,7 @@ S3RE_HOOK(0x005dcc70, LobbyClient_CLobbyClient_GetPatchInfos, decltype(&LobbyCli
 // call; remembers the second argument.
 std::uint32_t __fastcall LobbyClient_CLobbyClient_GetPatchInfos(lobby::LobbyClient* self, void* /*edx*/, D a0, D a1, D a2, D a3, D a4,
                                                                  D a5, D a6) {
-    reinterpret_cast<LobbyClient*>(self)->loginArg = a1;
+    self->loginArg = a1;
     return reinterpret_cast<lobby::LobbySession*>(Session(self))->GetPatchInfos(a0, a1, a2, a3, a4, a5, a6);
 }
 
@@ -172,7 +172,7 @@ S3RE_HOOK(0x005dd380, LobbyClient_CLobbyClient_Logout, decltype(&LobbyClient_CLo
 std::uint32_t __fastcall LobbyClient_CLobbyClient_Logout(lobby::LobbyClient* self, void* /*edx*/) {
     const std::uint32_t result =
         (reinterpret_cast<lobby::LobbySession*>(Session(self)))->Logout();
-    reinterpret_cast<LobbyClient*>(self)->loggedIn = 0;
+    self->loggedIn = 0;
     return result;
 }
 
@@ -181,7 +181,7 @@ S3RE_HOOK(0x005dd3a0, LobbyClient_CLobbyClient_IsLoggedIn, decltype(&LobbyClient
 
 // Purpose: whether the client is logged in to a lobby server.
 std::uint32_t __fastcall LobbyClient_CLobbyClient_IsLoggedIn(lobby::LobbyClient* self, void* /*edx*/) {
-    return reinterpret_cast<LobbyClient*>(self)->loggedIn;  // AL; callers test AL only
+    return self->loggedIn;  // AL; callers test AL only
 }
 
 S3RE_HOOK(0x005dd3b0, LobbyClient_CLobbyClient_GetOwnPlayer, decltype(&LobbyClient_CLobbyClient_GetOwnPlayer), Original_LobbyClient_CLobbyClient_GetOwnPlayer,
@@ -238,7 +238,7 @@ std::uint32_t __fastcall LobbyClient_CLobbyClient_TakeStatusMessage(lobby::Lobby
     std::uint32_t eax = (reinterpret_cast<lobby::LobbySession*>(Session(self)))->TakeStatusMessage(message);
     const auto taken = static_cast<std::uint8_t>(eax);
     if (taken != 0) {
-        void* const status = reinterpret_cast<void*>(message);
+        void* const status = message;
         eax = (reinterpret_cast<DirkPlayer*>(status))->NetPlayer();
         if (eax == kLogoutStatusKind) {
             eax = static_cast<lobby::StatusMessage*>(status)->GetValue();

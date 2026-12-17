@@ -117,8 +117,8 @@ int FreeAndPass(std::uint32_t block) {
 CDownloadDialog* ConstructDownloadDialog(std::uint32_t block, CLogonStatusDialog* self) {
     CDownloadDialog* dialog = nullptr;
     __try {
-        dialog = reinterpret_cast<CDownloadDialog*>(reinterpret_cast<CDownloadDialog*>(block)->Construct(
-            self->graphics, self->draw_thread, self->shared, 1u));
+        dialog = reinterpret_cast<CDownloadDialog*>(block)->Construct(
+            self->graphics, self->draw_thread, self->shared, 1u);
     } __finally {
         if (AbnormalTermination()) {
             FreeAndPass(block);
@@ -192,7 +192,7 @@ void __fastcall Lobby_ClearSerial(std::uintptr_t, void*) {
     serial.allocator = 0;  // uninitialized in the original; never read
     msvc6::detail::Clear(&serial);
     using SetSerialFn = void(__fastcall*)(void*, void*, const String*);
-    reinterpret_cast<game::GameConfig*>(&g_config)->SetSerial(&serial);
+    g_config->SetSerial(&serial);
     msvc6::String_Destroy(&serial, nullptr);
 }
 

@@ -225,7 +225,7 @@ std::uint32_t __fastcall AI_WorkCellHasStones(const layout::Building* building) 
 std::uint32_t __fastcall AI_FindResourceCellAround(std::uint16_t* x, std::uint16_t* y, std::uint32_t player,
                                                    std::uint32_t goods) {
     ai::AiLandEvaluation* const land = g_aiLandEvaluation;
-    const auto* evaluation = reinterpret_cast<const AiLandEvaluation*>(land);
+    const auto* evaluation = land;
     const std::uint32_t width = evaluation->width, height = evaluation->height;
     const auto firstX = static_cast<std::uint16_t>((*x >> kCellShift) - 1);
     const auto firstY = static_cast<std::uint16_t>((*y >> kCellShift) - 1);

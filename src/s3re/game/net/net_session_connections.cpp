@@ -143,7 +143,7 @@ std::uint32_t Call1(std::uintptr_t fn, std::uint32_t self, std::uint32_t a) {
 // The address of element `i` through the checked operator[].
 std::uint32_t ElementAt(VectorBase* list, std::uint32_t i) {
     const std::uint32_t index = S3RE_CALL(kIndexCheck, WCValOrderedVector_CConnectionShortcut_IndexCheck)(
-        reinterpret_cast<watcom::VectorBase*>(list), nullptr, i);
+        list, nullptr, i);
     return list->data + (index << 6);
 }
 
@@ -162,7 +162,7 @@ void RemoveAt(VectorBase* list, std::uint32_t i) {
     }
     for (std::int32_t j =
              static_cast<std::int32_t>(S3RE_CALL(kIndexCheck, WCValOrderedVector_CConnectionShortcut_IndexCheck)(
-                 reinterpret_cast<watcom::VectorBase*>(list), nullptr, i));
+                 list, nullptr, i));
          j < static_cast<std::int32_t>(list->length - 1); ++j) {
         const std::uint32_t at = list->data + (static_cast<std::uint32_t>(j) << 6);
         reinterpret_cast<framework::CConnectionShortcut*>(at)->Assign(
@@ -189,7 +189,7 @@ S3RE_HOOK(0x0046fca0, CNetSession_GetUsableConnections, decltype(&CNetSession_Ge
 // that can't send guaranteed messages.
 VectorBase* __fastcall CNetSession_GetUsableConnections(net::NetSession* self, void*, VectorBase* result) {
     VectorBase list;
-    S3RE_CALL(kVectorConstruct, watcom::VectorConstructor_472820)(reinterpret_cast<watcom::VectorBase*>(&list),
+    S3RE_CALL(kVectorConstruct, watcom::VectorConstructor_472820)(&list,
                                                                   nullptr, kLocalCapacity, kLocalGrow);
     list.vtable = kListVtable;
     framework::UndoOnUnwind(  // state 1
@@ -198,8 +198,8 @@ VectorBase* __fastcall CNetSession_GetUsableConnections(net::NetSession* self, v
             const std::uint32_t from = Word((reinterpret_cast<framework::CGameNetSession*>(self))->GetConnections());
             if (Word(&list) != from) {
                 S3RE_CALL(kVectorResize, WCValOrderedVector_CConnectionShortcut_resize)(
-                    reinterpret_cast<watcom::VectorBase*>(&list), nullptr, 0);
-                S3RE_CALL(kVectorAssign, ConnectionShortcutVector_Assign)(reinterpret_cast<s3re::watcom::VectorBase*>(&list), nullptr, from);
+                    &list, nullptr, 0);
+                S3RE_CALL(kVectorAssign, ConnectionShortcutVector_Assign)(&list, nullptr, from);
             }
             // 0x46fd0f: no modem or serial connections.
             for (std::uint32_t i = 0; i < list.length;) {
@@ -210,7 +210,7 @@ VectorBase* __fastcall CNetSession_GetUsableConnections(net::NetSession* self, v
                 }
             }
             // 0x46fdf2: before DirectPlay 4, only providers with guaranteed messages.
-            auto* const directPlay = reinterpret_cast<framework::CDirectPlay*>(reinterpret_cast<std::uintptr_t>(self));
+            auto* const directPlay = reinterpret_cast<framework::CDirectPlay *>(self);
             if (static_cast<std::int32_t>(directPlay->version) < kProtocolVersion) {
                 if (directPlay->play == nullptr) {
                     connected = true;
@@ -235,34 +235,34 @@ VectorBase* __fastcall CNetSession_GetUsableConnections(net::NetSession* self, v
             }
             // 0x46fefb: the result built as a copy of the local.
             S3RE_CALL(kVectorConstruct, watcom::VectorConstructor_472820)(
-                reinterpret_cast<watcom::VectorBase*>(result), nullptr, 0, 0);
+                result, nullptr, 0, 0);
             framework::UndoOnUnwind(  // state 2
                 [&] {
                     result->vtable = kListVtable;
                     S3RE_CALL(kVectorCopyPart, watcom::ConnectionShortcutVector_CopyPart)(
-                        reinterpret_cast<watcom::VectorBase*>(result), nullptr,
-                        reinterpret_cast<const watcom::VectorBase*>(&list));
+                        result, nullptr,
+                        &list);
                 },
                 [&] {
                     S3RE_CALL(kBareDestroy, watcom::ElementVectorDestructor_472b10)(
-                        reinterpret_cast<watcom::VectorBase*>(result), nullptr);
+                        result, nullptr);
                 });
             result->grow = list.grow;
             result->length = result->data != 0 ? list.length : 0;
         },
         [&] {
             S3RE_CALL(kOrderedDestroy, watcom::ElementVectorDestructor_4627b0)(
-                reinterpret_cast<watcom::VectorBase*>(&list), nullptr);
+                &list, nullptr);
         });
     framework::UndoOnUnwind(  // state 0 (the result built)
         [&] {
             list.vtable = kListDestroyVtable;
             S3RE_CALL(kVectorDestroy, watcom::ElementVectorDestructor_468420)(
-                reinterpret_cast<watcom::VectorBase*>(&list), nullptr);
+                &list, nullptr);
         },
         [&] {
             S3RE_CALL(kOrderedDestroy, watcom::ElementVectorDestructor_4627b0)(
-                reinterpret_cast<watcom::VectorBase*>(result), nullptr);
+                result, nullptr);
         });
     return result;
 }

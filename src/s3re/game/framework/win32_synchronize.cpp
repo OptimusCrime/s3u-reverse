@@ -107,9 +107,6 @@ constexpr std::uint32_t kLinePostThreadMessage = 410;
 constexpr std::uint32_t kLinePostMessage = 504;
 constexpr std::uint32_t kLineDestroyWindow = 526;
 
-using ThrowWin32ErrorFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line,
-                                            std::uint32_t error, const String* location);
-using ThrowTimeoutFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line);
 using HandleSetFn = std::uint32_t(__fastcall*)(void* self, void* edx, void* handle, std::uint32_t owned);
 
 // The handle of a CWin32Handle subobject at +4.
@@ -154,10 +151,7 @@ std::uint32_t KeepHandle(void* self, void* handle, const GameText& expression, s
 
 }  // namespace
 
-using MemberFn = std::uint32_t(__fastcall*)(s3re::game::framework::CWindowBase* self, void* edx);
 using MemberArgFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t value);
-using Member3Fn = std::uint32_t(__fastcall*)(s3re::game::framework::CMessagedThread* self, void* edx, std::uint32_t a, std::uint32_t b,
-                                             std::uint32_t c);
 using Member4Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b,
                                              std::uint32_t c, const char* d);
 
@@ -380,7 +374,7 @@ S3RE_HOOK(0x005b6470, DirectX_CGameThread_OnExit,decltype(&DirectX_CGameThread_O
 // Purpose: starts a framework thread (the game's logic, draw and network
 // threads): creates it suspended, keeps its handle, then lets it run.
 std::uint32_t __fastcall Win32_CThread_Start(framework::CThread* self, void* /*edx*/, std::uint32_t parameter) {
-    auto* thread = reinterpret_cast<framework::CThread*>(self);
+    auto* thread = self;
     thread->unk24 = parameter;
     const std::uint32_t handle = S3RE_CALL_AS(kBeginThreadEx, msvc6::HostCrt_BeginThreadEx, BeginThreadExFn)(
         nullptr, kThreadStackSize, kThreadProcedure, self, kCreateSuspended, &thread->threadId);
@@ -413,7 +407,7 @@ void* __fastcall Win32_CCriticalSection_Construct(s3re::game::framework::CCritic
 // Purpose: end of a DirectX game thread: undoes its COM initialization.
 void __fastcall DirectX_CGameThread_OnExit(framework::CGameThread* self, void* /*edx*/) {
     g_importCoUninitialize.get()();
-    auto* thread = reinterpret_cast<framework::CGameThread*>(self);
+    auto* thread = self;
     --thread->com_count;
 }
 

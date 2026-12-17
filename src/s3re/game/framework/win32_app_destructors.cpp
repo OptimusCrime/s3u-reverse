@@ -362,7 +362,7 @@ void __fastcall Win32_CWindowedApp_Destructor(void* self, void* /*edx*/) {
     Store(object + Entry(vbptr, 2), static_cast<std::uint32_t>(Entry(vbptr, 2) - 0x48));
     // (the compiler's null check of the CMessagedThread base at +0xc)
     std::uint8_t* const messaged = object != nullptr ? object + 0xc : nullptr;
-    S3RE_CALL(0x0060f340, Win32_CMessagedThread_Destructor)(reinterpret_cast<void*>(messaged + 0x10), nullptr);
+    S3RE_CALL(0x0060f340, Win32_CMessagedThread_Destructor)(messaged + 0x10, nullptr);
     S3RE_CALL(kApplicationDestroy, Win32_CApplication_Destroy)(object + 0x14, nullptr);
 }
 

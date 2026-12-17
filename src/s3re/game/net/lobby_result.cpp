@@ -197,7 +197,7 @@ bool FromChatPartner(LobbySession* session, std::uint32_t sender) {
 
 // The protocol's players updated (all but the sender when `keepSender`).
 void UpdatePlayers(LobbySession* session, std::uint32_t sender, bool keepSender) {
-    auto* const protocol = reinterpret_cast<lobby_protocol::LobbyProtocol*>(session->connection);
+    auto* const protocol = session->connection;
     for (std::int32_t i = 0; i < static_cast<std::int32_t>(protocol->GetPlayerCount()); ++i) {
         if (!keepSender || protocol->GetPlayerKeyAt(i) != sender) {
             protocol->Update_608ea0(protocol->GetPlayerKeyAt(i));

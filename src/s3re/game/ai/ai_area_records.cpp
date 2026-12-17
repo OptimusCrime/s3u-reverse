@@ -322,7 +322,7 @@ AiLandEvaluation* __fastcall AI_CEvaLand_Construct(AiLandEvaluation* self, void*
 // Purpose: Builds and evaluates the land grid (8 x 8 tiles per cell) for
 // the current map; makes this the land evaluation in use.
 void __fastcall AI_CEvaLand_Init(AiLandEvaluation* self, void* /*edx*/) {
-    const auto* world = reinterpret_cast<const CGameData*>(g_aiPlayer.get()->world);
+    const auto* world = g_aiPlayer.get()->world;
     const std::int32_t side = static_cast<std::int32_t>(world->map_size) / kCellSide;
     self->tiles_per_cell = kTilesPerCell;
     self->cursor_x = 0;

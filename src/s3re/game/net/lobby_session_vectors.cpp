@@ -210,29 +210,29 @@ void TakeUnderSection(LobbySession* session, watcom::VectorBase* local) {
     __try {
         if (local != messages) {  // the inlined operator=
             if (S3RE_CALL(kChatResize, watcom::LobbyChatMessageVector_BareResize)(
-                    reinterpret_cast<watcom::VectorBase*>(local), nullptr, 0) != 0 &&
+                    local, nullptr, 0) != 0 &&
                 local->length > 0) {
                 local->length = 0;
             }
             S3RE_CALL(kChatAssign, watcom::LobbyChatMessageVector_Assign)(
-                reinterpret_cast<watcom::VectorBase*>(local), nullptr, messages);
+                local, nullptr, messages);
         }
         S3RE_CALL(kChatResize, watcom::LobbyChatMessageVector_BareResize)(
             reinterpret_cast<watcom::VectorBase*>(messages), nullptr, 0);
         messages->length = 0;
     } __finally {
         if (AbnormalTermination()) {
-            (reinterpret_cast<framework::CCriticalSection*>(AsPointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->lock)))))->Leave();
+            session->lock->Leave();
         }
     }
-    (reinterpret_cast<framework::CCriticalSection*>(AsPointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->lock)))))->Leave();
+    session->lock->Leave();
 }
 
 void TakeChatMessages(LobbySession* session, watcom::VectorBase* local, std::uint32_t result,
                       volatile Stage* stage) {
     ConstructLocal(kChats, local);
     *stage = Stage::LocalBuilt;
-    (reinterpret_cast<framework::CCriticalSection*>(AsPointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->lock)))))->Enter();
+    session->lock->Enter();
     TakeUnderSection(session, local);
     BuildResult(kChats, local, result, stage);
 }
@@ -246,7 +246,7 @@ void GetPrivateChats(LobbySession* session, watcom::VectorBase* local, std::uint
         const std::uint32_t index = S3RE_CALL(kPrivateIndexCheck, watcom::LobbyPrivateChatVector_FixIndex)(
             reinterpret_cast<watcom::VectorBase*>(chats), nullptr, i);
         S3RE_CALL(kPrivateInsertAt, watcom::PrivateChatVector_InsertAt)(
-            reinterpret_cast<watcom::VectorBase*>(local), nullptr, local->length,
+            local, nullptr, local->length,
             chats->data + index * kPrivateChatBytes);
     }
     BuildResult(kPrivateChats, local, result, stage);
@@ -265,7 +265,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_TakeChatMessages(lobby::Lobby
     watcom::VectorBase local;
     volatile Stage stage = Stage::None;
     __try {
-        TakeChatMessages(reinterpret_cast<LobbySession*>(self), &local, result, &stage);
+        TakeChatMessages(self, &local, result, &stage);
     } __finally {
         if (AbnormalTermination()) {
             Unwind(kChats, stage, &local, result);
@@ -280,7 +280,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_GetPrivateChats(lobby::LobbyS
     watcom::VectorBase local;
     volatile Stage stage = Stage::None;
     __try {
-        GetPrivateChats(reinterpret_cast<LobbySession*>(self), &local, result, &stage);
+        GetPrivateChats(self, &local, result, &stage);
     } __finally {
         if (AbnormalTermination()) {
             Unwind(kPrivateChats, stage, &local, result);

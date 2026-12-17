@@ -408,7 +408,7 @@ S3RE_HOOK(0x00600f10, Lobby_MemoryBlock_CheckedAt, decltype(&Lobby_MemoryBlock_C
 // Purpose: The address of byte `index` of a protocol buffer, with a check
 // that it lies inside the used bytes (reading a received message).
 std::uint8_t* __fastcall Lobby_MemoryBlock_CheckedAt(framework::CMemoryBlock* self, void* /*edx*/, std::uint32_t index) {
-    CMemoryBlock* const block = reinterpret_cast<CMemoryBlock*>(self);
+    CMemoryBlock* const block = self;
     if (index >= block->used) {
         GameDebugLog(texts::kDataAccessError, index, block->used);
         if (index >= block->used) {
@@ -575,7 +575,7 @@ std::uint32_t __fastcall Lobby_CLMGeneric_ConstructFromData(s3re::game::framewor
             }
         }
         if (size != 0) {
-            reinterpret_cast<framework::CMemoryBlock*>(&Generic(self)->block)->AppendBytes(data, size);
+            Generic(self)->block.AppendBytes(data, size);
         }
     }
     return Address(self);
@@ -748,7 +748,7 @@ S3RE_HOOK(0x00601400, Lobby_CLMMessageBlock_ConstructFromBytes, decltype(&Lobby_
 std::uint32_t __fastcall Lobby_CLMMessageBlock_ConstructFromBytes(s3re::game::framework::CLMMessageBlock* self, void* /*edx*/, std::uint32_t key,
                                                                   const void* p, std::uint32_t n) {
     ConstructBlockStart(self, key);
-    reinterpret_cast<framework::CMemoryBlock*>(&MessageBlock(self)->block)->AppendBytes(p, n);
+    MessageBlock(self)->block.AppendBytes(p, n);
     return Address(self);
 }
 
@@ -759,7 +759,7 @@ S3RE_HOOK(0x006014b0, Lobby_CLMMessageBlock_Destroy,decltype(&Lobby_CLMMessageBl
 void __fastcall Lobby_CLMMessageBlock_Destroy(framework::CLMMessageBlock* self, void* /*edx*/) {
     MessageBlock(self)->vtable = vtables::kCLMMessageBlock;
     self->Clear();
-    reinterpret_cast<framework::CMemoryBlock*>(&MessageBlock(self)->block)->Destroy();
+    MessageBlock(self)->block.Destroy();
 }
 
 S3RE_HOOK(0x006013e0, Lobby_CLMMessageBlock_ScalarDeletingDestructor, decltype(&Lobby_CLMMessageBlock_ScalarDeletingDestructor),

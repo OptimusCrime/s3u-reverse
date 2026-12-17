@@ -131,7 +131,7 @@ std::uint32_t Find(VectorBase* v, std::uint32_t value, std::uint32_t mode, std::
 
 std::uint32_t ServerName(VectorBase* servers, std::uint32_t i) {
     const std::uint32_t index = S3RE_CALL(kServersIndex, watcom::LobbyVector_CheckIndex_5e00e0)(
-        reinterpret_cast<watcom::VectorBase*>(servers), nullptr, i);
+        servers, nullptr, i);
     return (reinterpret_cast<framework::CLobbyServer*>(servers->data + index * kServerSize))->GetSecond();
 }
 
@@ -146,7 +146,7 @@ VectorBase* __fastcall LobbyClient_GetLobbyServerNames(void* selfPtr, void* /*ed
     auto* self = static_cast<LobbyClientServers*>(selfPtr);
     VectorBase list;
     S3RE_CALL(kStringVectorConstruct, watcom::VectorConstructor_414510)(
-        reinterpret_cast<watcom::VectorBase*>(&list), nullptr, kListCapacity, kListGrow);
+        &list, nullptr, kListCapacity, kListGrow);
     list.vtable = vtables::kWCValSortedVector_String;
     framework::UndoOnUnwind(  // state 1
         [&] {
@@ -166,11 +166,11 @@ VectorBase* __fastcall LobbyClient_GetLobbyServerNames(void* selfPtr, void* /*ed
                 },
                 [&] {
                     S3RE_CALL(kServersSortedDestroy, watcom::ElementVectorDestructor_5ddba0)(
-                        reinterpret_cast<watcom::VectorBase*>(&temp), nullptr);
+                        &temp, nullptr);
                 });
             temp.vtable = vtables::kWCVectorBase_CLobbyServer;
             S3RE_CALL(kServersDestroy, watcom::ElementVectorDestructor_5dff70)(
-                reinterpret_cast<watcom::VectorBase*>(&temp), nullptr);
+                &temp, nullptr);
             for (std::uint32_t i = 0; i < servers->length; ++i) {
                 std::int32_t found = 0;
                 const std::uint32_t name = ServerName(servers, i);
@@ -187,26 +187,26 @@ VectorBase* __fastcall LobbyClient_GetLobbyServerNames(void* selfPtr, void* /*ed
                     reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(again)));
             }
             S3RE_CALL(kBareStringVector, watcom::BareVectorConstructor_428c10)(
-                reinterpret_cast<watcom::VectorBase*>(result), nullptr, 0);
+                result, nullptr, 0);
             result->length = 0;
             result->grow = 0;
             framework::UndoOnUnwind(  // state 3
                 [&] {
                     result->vtable = vtables::kWCValSortedVector_String;
                     S3RE_CALL(kStringVectorCopy, watcom::StringVector_BaseCopy)(
-                        reinterpret_cast<watcom::VectorBase*>(result), nullptr,
-                        reinterpret_cast<const watcom::VectorBase*>(&list));
+                        result, nullptr,
+                        &list);
                 },
                 [&] {
                     S3RE_CALL(kBareStringVectorDestroy, watcom::StringVectorDestructor_5df310)(
-                        reinterpret_cast<watcom::VectorBase*>(result), nullptr);
+                        result, nullptr);
                 });
             result->grow = list.grow;
             result->length = result->data != 0 ? list.length : 0;
         },
         [&] {
             S3RE_CALL(kSortedStringVectorDestroy, watcom::StringVectorDestructor_44c980)(
-                reinterpret_cast<watcom::VectorBase*>(&list), nullptr);
+                &list, nullptr);
         });
     const auto allocator =
         static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(_AddressOfReturnAddress()) - kListBelowReturnSlot);
@@ -218,11 +218,11 @@ VectorBase* __fastcall LobbyClient_GetLobbyServerNames(void* selfPtr, void* /*ed
         [&] {
             list.vtable = vtables::kWCVectorBase_String;
             S3RE_CALL(kStringVectorDestroy, watcom::StringVectorDestructor_414770)(
-                reinterpret_cast<watcom::VectorBase*>(&list), nullptr);
+                &list, nullptr);
         },
         [&] {
             S3RE_CALL(kSortedStringVectorDestroy, watcom::StringVectorDestructor_44c980)(
-                reinterpret_cast<watcom::VectorBase*>(result), nullptr);
+                result, nullptr);
         });
     return result;
 }

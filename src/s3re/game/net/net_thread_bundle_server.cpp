@@ -57,10 +57,6 @@ constexpr int kSendTimes = 2;
 #pragma pack(push, 1)
 #pragma pack(pop)
 
-using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
-using Member4 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c, std::uint32_t d);
-
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
@@ -120,11 +116,11 @@ void __fastcall CNetThread_BundleNetDataServer(net::NetThread* self, void*, std:
             if (index >= kFirstPacketsAlways && count >= start + kBundleDwords) {
                 break;
             }
-            if ((reinterpret_cast<net::NetPendingPacket*>(reinterpret_cast<net::NetPendingPacket*>(static_cast<std::uintptr_t>(Pending(self, index))))->IsAcknowledged(id) &
+            if ((reinterpret_cast<net::NetPendingPacket *>(Pending(self, index))->IsAcknowledged(id) &
                  0xff) != 0) {
                 continue;
             }
-            reinterpret_cast<net::NetPendingPacket*>(reinterpret_cast<net::NetPendingPacket*>(static_cast<std::uintptr_t>(Pending(self, index))))->CountResend(id);
+            reinterpret_cast<net::NetPendingPacket *>(Pending(self, index))->CountResend(id);
             const std::uint32_t first = Pending(self, index);
             Pending(self, index);  // (the second access's IndexCheck)
             const std::uint32_t resends = reinterpret_cast<s3re::game::net::NetPendingPacket*>(first)->Resends(id);

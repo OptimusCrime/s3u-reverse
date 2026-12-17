@@ -147,8 +147,7 @@ constexpr std::uint32_t kSettlerRecordBytes = 6;
 constexpr std::uint32_t kPileRecordBytes = 8;
 
 const std::uint8_t* GetChunk(CMapFile* file, MapChunk type) {
-    return reinterpret_cast<const std::uint8_t*>(
-        file->GetChunk(Value(type), 0));
+    return file->GetChunk(Value(type), 0);
 }
 
 void ReleaseChunk(CMapFile* file, MapChunk type) {
@@ -546,7 +545,7 @@ void TakePlayerColours() {
     GameSettings* settings = &g_gameSettings.get();
     for (std::uint32_t i = 0; i < kColourEntries; ++i) {
         auto* setup =
-            reinterpret_cast<DirkPlayer*>(settings->PlayerSetup(i));
+            settings->PlayerSetup(i);
         g_playerColourIndex[i] =
             static_cast<std::uint16_t>(setup->Colour());
     }

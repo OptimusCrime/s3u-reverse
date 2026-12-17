@@ -93,7 +93,6 @@ struct MainMenuSerial {
 #pragma pack(pop)
 static_assert(offsetof(MainMenuSerial, graphicsData) == 0xc4);
 
-using ByteStringFn = std::uint8_t(__fastcall*)(void* self, void* edx, const String* s);
 using TidyFn = std::uint32_t(__fastcall*)(String* self, void* edx, std::uint32_t built);
 
 game::GameConfig* Config() { return &g_config.get(); }
@@ -127,7 +126,7 @@ void FromTextId(String* target, const MainMenuSerial* menu, std::uint32_t id, st
 }
 
 bool Valid(const String* serial) {
-    return static_cast<std::uint8_t>(reinterpret_cast<GameConfig*>(Config())->IsValidSerial(serial)) != 0;
+    return static_cast<std::uint8_t>(Config()->IsValidSerial(serial)) != 0;
 }
 
 // The loop: asks until a valid serial number is entered (true) or the
@@ -139,8 +138,8 @@ bool AskForSerial(const MainMenuSerial* menu, String* serial) {
         FromTextId(&prompt, menu, kTextPrompt, result);
         const bool ok = (reinterpret_cast<menus::CDrawThread*>(menu->drawThread))
                             ->ShowMessageBox3(
-                                reinterpret_cast<const s3re::msvc6::String*>(reinterpret_cast<std::uint32_t>(&prompt)),
-                                reinterpret_cast<s3re::msvc6::String*>(reinterpret_cast<std::uint32_t>(serial)),
+                                &prompt,
+                                serial,
                                 kSerialLength) == kBoxOk;
         Free(&prompt);
         if (!ok) {
@@ -159,7 +158,7 @@ bool AskForSerial(const MainMenuSerial* menu, String* serial) {
         String message;
         FromTextId(&message, menu, kTextInvalid, 0);
         (reinterpret_cast<menus::CDrawThread*>(menu->drawThread))
-            ->ShowMessageBox(reinterpret_cast<const s3re::msvc6::String*>(reinterpret_cast<std::uint32_t>(&message)),
+            ->ShowMessageBox(&message,
                              kMessageBoxOk);
         Free(&message);
     }
@@ -167,7 +166,7 @@ bool AskForSerial(const MainMenuSerial* menu, String* serial) {
 
 bool CheckSerial(const MainMenuSerial* menu, String* serial) {
     String configured;
-    const String* got = (reinterpret_cast<const game::GameConfig*>(Config()))->SerialNumber(&configured);
+    const String* got = Config()->SerialNumber(&configured);
     serial->AssignSubstr(got, 0, g_stringNpos.get());
     Free(&configured);
     const char* empty = texts::kEmpty.c_str();

@@ -71,9 +71,6 @@ std::uint32_t CallThread(CLogicThread* thread, Args... args) {
 
 }  // namespace
 
-using SetupFn = std::uint32_t(__fastcall*)(CLogicThread* self, void* edx, std::uint32_t a1, std::uint32_t a2,
-                                           std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6,
-                                           std::uint32_t a7, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10);
 using ThreadFn = std::uint32_t(__fastcall*)(CLogicThread* self, void* edx);
 using ThreadValueFn = std::uint32_t(__fastcall*)(CLogicThread* self, void* edx, std::uint32_t value);
 using ThreadPairFn = std::uint32_t(__fastcall*)(CLogicThread* self, void* edx, std::uint32_t a, std::uint32_t b);
@@ -87,7 +84,7 @@ using Record24Fn = LogicRecord24*(__fastcall*)(LogicRecord24* self, void* edx, s
 void __fastcall CLogicThread_Setup(CLogicThread* self, void*, s3re::game::MessageQueue* a1, s3re::game::MessageQueue* a2,
                                             s3re::game::MessageQueue* a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6,
                                             std::uint32_t a7, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10) {
-    CLogicThread* thread = LogicThreadOf(self);
+    CLogicThread* thread = self;
     thread->ui_events = a1;
     thread->toNet = a2;
     thread->fromNet = a3;
@@ -103,7 +100,7 @@ void __fastcall CLogicThread_Setup(CLogicThread* self, void*, s3re::game::Messag
 // Purpose: Removes all messages from the screen (their lines expire at once
 // and are redrawn).
 void __fastcall CLogicThread_ClearMessages(CLogicThread* self, void*) {
-    CLogicThread* thread = LogicThreadOf(self);
+    CLogicThread* thread = self;
     for (MessageLine& line : thread->messages) {
         line.lifetime = 0;
         line.dirty = 1;
@@ -114,7 +111,7 @@ void __fastcall CLogicThread_ClearMessages(CLogicThread* self, void*) {
 // Purpose: Counts down the time the on-screen messages stay visible, once per
 // game tick.
 std::uint32_t __fastcall CLogicThread_AgeMessages(CLogicThread* self, void*) {
-    for (MessageLine& line : LogicThreadOf(self)->messages) {
+    for (MessageLine& line : self->messages) {
         if (line.lifetime > 0) {
             line.lifetime = line.lifetime - 1;
             line.dirty = 1;
@@ -129,7 +126,7 @@ std::uint32_t __fastcall CLogicThread_ClearSelection(CLogicThread* self, void*) 
     g_currentSettlerGroup = kNoGroup;
     if (g_selectedBuilding != 0) {
         g_selectedBuilding = 0;
-        LogicThreadOf(self)->group_selection_changed = 0;
+        self->group_selection_changed = 0;
     }
     return self->UpdateGroupMenu(static_cast<std::uint32_t>(g_currentSettlerGroup.get()));
 }
@@ -166,7 +163,7 @@ std::uint32_t __fastcall CLogicThread_GoodsPriorityPosition(CLogicThread* self, 
     if (area >= kAreaLimit) {
         return 0;
     }
-    const layout::Area& record = LogicThreadOf(self)->world->areas[area];
+    const layout::Area& record = self->world->areas[area];
     if (record.player == kFreeArea) {
         return 0;
     }
@@ -276,7 +273,7 @@ void CompareMessages(test::Context& ctx, ThreadFn original, ThreadFn candidate, 
 
 // Wrong: a lifetime of exactly 1 is not counted down.
 std::uint32_t __fastcall WrongAgeMessages(CLogicThread* self, void*) {
-    for (MessageLine& line : LogicThreadOf(self)->messages) {
+    for (MessageLine& line : self->messages) {
         if (line.lifetime > 1) {
             line.lifetime = line.lifetime - 1;
             line.dirty = 1;
@@ -461,12 +458,12 @@ void CompareGoodsPriorityPosition(test::Context& ctx, ThreadPairFn candidate, in
 std::uint32_t __fastcall WrongGoodsPriorityPosition(CLogicThread* self, void* edx, std::uint32_t area,
                                                     std::uint32_t good) {
     const std::uint32_t first = CLogicThread_GoodsPriorityPosition(self, edx, area, good);
-    if (area >= kAreaLimit || LogicThreadOf(self)->world->areas[area].player == kFreeArea) {
+    if (area >= kAreaLimit || self->world->areas[area].player == kFreeArea) {
         return first;
     }
     std::uint32_t last = first;
     for (std::uint32_t p = 0; p < layout::kGoodsTypes; ++p) {
-        if (LogicThreadOf(self)->world->areas[area].settings4[p] == good) {
+        if (self->world->areas[area].settings4[p] == good) {
             last = p;
         }
     }
@@ -549,12 +546,10 @@ void ShowGroup(CLogicThread* thread) {
 
 }  // namespace
 
-using SelectTypeFn = std::uint32_t(__fastcall*)(CLogicThread* self, void* edx, std::uint32_t type, std::uint32_t mode);
-
 // Purpose: Selects a numbered settler group (hotkey); pressing it again
 // moves the camera to the group.
 std::uint32_t __fastcall CLogicThread_SelectSettlerGroup(CLogicThread* self, void*, std::uint32_t group) {
-    CLogicThread* thread = LogicThreadOf(self);
+    CLogicThread* thread = self;
     SettlerGroups& groups = GlobalSettlerGroups();
     const std::uint16_t count = groups.counts[group];
     if (count == 0) {
@@ -591,7 +586,7 @@ void __fastcall CLogicThread_SelectSettlersOfType(CLogicThread* self, void*, std
     if (mode != 1 && mode != 2 && mode != 3) {
         return;
     }
-    CLogicThread* thread = LogicThreadOf(self);
+    CLogicThread* thread = self;
     const std::uint32_t centreX = CallWorld<kScreenCenterTileX>(thread->world);
     const std::uint32_t centreY = CallWorld<kScreenCenterTileY>(thread->world);
     const std::uint32_t wanted = mode == 1 ? 1 : 100;
@@ -798,7 +793,7 @@ std::uint32_t CallWrongSelectType(CLogicThread* thread, std::uint32_t type, std:
 static std::uint32_t CallWrongSelectGroup(CLogicThread* thread, std::uint32_t group, std::uint32_t b, bool original) {
     const std::uint32_t r = CallSelectGroup(thread, group, b, original);
     if (!original && r == 2) {
-        LogicThreadOf(thread)->world->redraw = 1;
+        thread->world->redraw = 1;
     }
     return r;
 }

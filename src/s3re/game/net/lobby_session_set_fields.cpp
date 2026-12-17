@@ -81,8 +81,8 @@ void AssignString(String* self, const String* x) {
     const std::uint32_t npos = msvc6::detail::Npos();
     const std::uint32_t n = x->len < npos ? x->len : npos;
     if (self == x) {
-        (reinterpret_cast<msvc6::String*>(self))->Erase(n, npos);
-        (reinterpret_cast<msvc6::String*>(self))->Erase(0, 0);
+        self->Erase(n, npos);
+        self->Erase(0, 0);
         return;
     }
     if (n != 0 && n == x->len) {
@@ -139,7 +139,7 @@ void __fastcall Lobby_SetSessionFields(void* selfPtr, void* /*edx*/, std::uint32
         S3RE_CALL(kFreeBlock, Lobby_FreeBlock_601250)(
             reinterpret_cast<s3re::game::framework::CMemoryBlock*>(self->block), nullptr);
         (reinterpret_cast<framework::CMemoryBlock*>(self->block))
-            ->AppendBytes(reinterpret_cast<const void*>(bytes), count);
+            ->AppendBytes(bytes, count);
     }
 }
 

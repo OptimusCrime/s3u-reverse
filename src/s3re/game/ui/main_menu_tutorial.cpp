@@ -222,7 +222,7 @@ void OpenTutorialMap(void* map) {
 }
 
 void StartTutorial(CMainMenu* self, std::uint8_t* listA, std::uint8_t* listB) {
-    auto* menu = reinterpret_cast<MainMenuTutorial*>(reinterpret_cast<std::uintptr_t>(self));
+    auto* menu = reinterpret_cast<MainMenuTutorial *>(self);
     void* settings = &g_gameSettings.get();
     if (static_cast<std::uint8_t>(reinterpret_cast<GameSettings*>(settings)->FirstSetupHasParty()) != 0) {
         return;
@@ -243,7 +243,7 @@ void StartTutorial(CMainMenu* self, std::uint8_t* listA, std::uint8_t* listB) {
     (reinterpret_cast<game::fileformats::CMapFile*>(map))
         ->ReadPartySetup(0, reinterpret_cast<watcom::VectorBase*>(listA), reinterpret_cast<watcom::VectorBase*>(listB),
                          &flag);
-    const std::uint32_t race = (reinterpret_cast<const game::GameConfig*>(&g_config.get()))->HasAmazons();
+    const std::uint32_t race = (&g_config.get())->HasAmazons();
     S3RE_CALL_TOOLED(0x00431ab0, Hooked_GameSettings_NewGame, decltype(&GameSettings_NewGame))(static_cast<GameSettings*>(settings), nullptr, 0, 0, 0,
                                               reinterpret_cast<watcom::VectorBase*>(listA),
                                               reinterpret_cast<watcom::VectorBase*>(listB),

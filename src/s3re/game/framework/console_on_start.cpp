@@ -222,15 +222,13 @@ void CreateSynchronization(ConsoleThreadStart* thread) {
     g_buildInfo[1] = static_cast<std::uint32_t>(checksum >> 32);
     S3RE_CALL(kMutexCreate, Win32_CMutex_Create)(thread->mutex, nullptr, 0u, 1u, msvc6::detail::CStr(&g_appMutexName.get()));
 
-    void* block = reinterpret_cast<void*>(
-        static_cast<std::uintptr_t>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kEventBytes)))));
+    void* block = S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kEventBytes);
     void* event = nullptr;
     if (block != nullptr) {
         // State 0: the block freed if the constructor throws.
         framework::UndoOnUnwind(
             [&] {
-                event = reinterpret_cast<void*>(
-                    reinterpret_cast<framework::CEvent*>(block)->Construct());
+                event = reinterpret_cast<framework::CEvent*>(block)->Construct();
             },
             [&] { msvc6::GameOperatorDelete(block); });
     }
@@ -263,7 +261,7 @@ void SetGameFolder() {
                      &kAllocatorByte);
             framework::UndoOnUnwind(  // state 5
                 [&] {
-                    reinterpret_cast<msvc6::String*>(&g_gameFolder.get())
+                    (&g_gameFolder.get())
                         ->AssignSubstr(&folder, 0u, msvc6::detail::Npos());
                 },
                 [&] { DestroyOnUnwind(&folder); });

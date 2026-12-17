@@ -346,14 +346,14 @@ void AppendVersion(CConnectionDialog* self, Frame& f, volatile int& state, std::
     char minor[36];
     const std::uint32_t majorValue = Description(majorSession).version / 100;
     const auto* majorText =
-        reinterpret_cast<const char*>(S3RE_CALL(kItoa, msvc6::Crt_itoa)(majorValue, major, 10u));
+        S3RE_CALL(kItoa, msvc6::Crt_itoa)(majorValue, major, 10u);
     const String* a = msvc6::Join(&f.tA8, &f.cat, majorText);
     const String* b = msvc6::Join(&f.t88, a, texts::kFullStop.c_str());
     state = 16;
     state = 17;
     const std::uint32_t minorValue = Description(minorSession).version % 100;
     const auto* minorText =
-        reinterpret_cast<const char*>(S3RE_CALL(kItoa, msvc6::Crt_itoa)(minorValue, minor, 10u));
+        S3RE_CALL(kItoa, msvc6::Crt_itoa)(minorValue, minor, 10u);
     const String* c = msvc6::Join(&f.tB8, b, minorText);
     const String* d = msvc6::Join(&f.tC8, c, texts::kCloseParenthesis.c_str());
     state = 18;

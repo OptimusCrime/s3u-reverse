@@ -270,11 +270,6 @@ using FileOpenFn = std::uint32_t(__fastcall*)(void* self, void* edx, const char*
 using FileGetSizeFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t* high);
 
 template <typename Fn>
-Fn CallAt(std::uintptr_t address) {
-    return reinterpret_cast<Fn>(address);
-}
-
-template <typename Fn>
 Fn ComMethod(void* object, std::uint32_t offset) {
     return *reinterpret_cast<Fn*>(*static_cast<std::uint8_t**>(object) + offset);
 }
@@ -293,10 +288,6 @@ const char* CStr(const String* s) {
 
 std::uint32_t Npos() {
     return msvc6::detail::Npos();
-}
-
-CSoundData* AsSound(void* self) {
-    return static_cast<CSoundData*>(self);
 }
 
 // The primary buffer's IDirectSoundBuffer.
@@ -559,7 +550,6 @@ void __fastcall CSoundData_Open(sound::CSoundData* self, void* edx, std::uint32_
                                 std::uint32_t detachMode, std::uint32_t format);
 
 using SndDeletingFn = decltype(&CSoundData_DeletingDestroy);
-using SndDestroyFn = decltype(&CSoundData_Destroy);
 using SndVoidFn = decltype(&CSoundData_Close);
 using SndSetVolumeFn = decltype(&CSoundData_SetVolume);
 using SndGetVolumeFn = decltype(&CSoundData_GetVolume);
@@ -743,7 +733,7 @@ S3RE_HOOK(0x005ff4d0, CSoundData_IsEnabled, decltype(&CSoundData_IsEnabled), Ori
 // Purpose: whether sound effects are on (the drawing code asks before it
 // plays a settler's or building's sound).
 std::uint8_t __fastcall CSoundData_IsEnabled(sound::CSoundData* self, void* /*edx*/) {
-    return reinterpret_cast<const CSoundData*>(self)->enabled;
+    return self->enabled;
 }
 
 S3RE_HOOK(0x005ff4e0, CSoundData_GetSetNumber, decltype(&CSoundData_GetSetNumber), Original_CSoundData_GetSetNumber,
@@ -752,7 +742,7 @@ S3RE_HOOK(0x005ff4e0, CSoundData_GetSetNumber, decltype(&CSoundData_GetSetNumber
 // Purpose: the number from the SND files' headers (+0x14; probably a sound
 // set or language number).
 std::uint32_t __fastcall CSoundData_GetSetNumber(sound::CSoundData* self, void* /*edx*/) {
-    return static_cast<std::uint32_t>(reinterpret_cast<const CSoundData*>(self)->unk148);
+    return static_cast<std::uint32_t>(self->unk148);
 }
 
 S3RE_HOOK(0x005ff230, CSoundData_DetachFromMedium, SndDetachFn, Original_CSoundData_DetachFromMedium,

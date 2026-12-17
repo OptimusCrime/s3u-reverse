@@ -119,9 +119,6 @@ constexpr std::uintptr_t kSoundGetEffect = 0x005ff4f0;
 constexpr std::uintptr_t kSoundEffectPlay = 0x005c2fc0;
 constexpr std::uintptr_t kRand = 0x0061f802;  // the CRT's rand
 
-using Arg2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
-using Arg5Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c,
-                                          std::uint32_t d, std::uint32_t e);
 using RandFn = int(__cdecl*)();
 
 constexpr std::uint32_t kNoParamMask = 0x3f;
@@ -197,7 +194,7 @@ struct Drawing {
     bool NearView() const { return S3RE_CALL(kIsNearView, Render_IsNearView)(x, ScreenY()) != 0; }
     void PlaySound(std::uint32_t id, std::uint32_t volume, std::uint32_t pan) const {
         void* const effect =
-            reinterpret_cast<void*>(reinterpret_cast<sound::CSoundData*>(self->sound)->GetEffect(id, kAnyVariant));
+            reinterpret_cast<sound::CSoundData*>(self->sound)->GetEffect(id, kAnyVariant);
         (reinterpret_cast<framework::CSoundEffect*>(effect))->Play(volume, pan, 0);
     }
 

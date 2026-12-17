@@ -426,8 +426,7 @@ s3re::game::CCampaignDialog* __fastcall CCampaignDialog_Construct(CCampaignDialo
             if (current >= 0 && current < kGroupSize) {
                 const std::uint32_t cd =
                     g_config.get().CampaignMissionCD(current);
-                const auto* path = reinterpret_cast<const String*>(
-                    dialog->draw_thread->PromptForCD(&frame.chars, cd, 1));
+                const auto* path = dialog->draw_thread->PromptForCD(&frame.chars, cd, 1);
                 state = 27;
                 const bool haveCD = HasPath(path);
                 state = 28;
@@ -439,8 +438,7 @@ s3re::game::CCampaignDialog* __fastcall CCampaignDialog_Construct(CCampaignDialo
                         g_config.get().CampaignMissionCD(dialog->mission);
                     const std::uint32_t index = static_cast<std::uint32_t>(
                         g_config.get().PathIndexForFileKind(kind));
-                    const auto* folder = reinterpret_cast<const String*>(
-                        g_config.get().PathString(&frame.chars, index));
+                    const auto* folder = g_config.get().PathString(&frame.chars, index);
                     state = 29;
                     const String* file = S3RE_CALL(kConcatChars2, msvc6::String_ConcatChars2)(
                         &frame.text, folder, reinterpret_cast<const char*>(AudioFile(dialog->mission)));
@@ -462,8 +460,7 @@ s3re::game::CCampaignDialog* __fastcall CCampaignDialog_Construct(CCampaignDialo
             if (current >= 2 * kGroupSize && current < 3 * kGroupSize) {
                 const std::uint32_t cd =
                     g_config.get().CampaignMissionCD(current);
-                const auto* path = reinterpret_cast<const String*>(
-                    dialog->draw_thread->PromptForCD(&frame.chars, cd, 1));
+                const auto* path = dialog->draw_thread->PromptForCD(&frame.chars, cd, 1);
                 state = 33;
                 const bool haveCD = HasPath(path);
                 state = 34;
@@ -475,8 +472,7 @@ s3re::game::CCampaignDialog* __fastcall CCampaignDialog_Construct(CCampaignDialo
                         g_config.get().CampaignMissionCD(dialog->mission);
                     const std::uint32_t index = static_cast<std::uint32_t>(
                         g_config.get().PathIndexForFileKind(kind));
-                    const auto* folder = reinterpret_cast<const String*>(
-                        g_config.get().PathString(&frame.text, index));
+                    const auto* folder = g_config.get().PathString(&frame.text, index);
                     state = 35;
                     const String* file = S3RE_CALL(kConcatChars2, msvc6::String_ConcatChars2)(
                         &frame.chars, folder, reinterpret_cast<const char*>(AudioFile(dialog->mission)));

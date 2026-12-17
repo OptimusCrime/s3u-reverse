@@ -171,7 +171,7 @@ using OnOpenConnectionFn = std::uint32_t(__fastcall*)(lobby_protocol::LobbyProto
 // protocol takes the request.
 void __fastcall Lobby_CLobbyProtocol_OnOpenConnection(lobby_protocol::LobbyProtocol* self, void* /*edx*/, std::uint32_t key,
                                                                void* message, std::uint32_t accept) {
-    auto* const p = reinterpret_cast<LobbyProtocol*>(self);
+    auto* const p = self;
     VectorBase* const players = &p->players;
     const bool known =
         static_cast<std::uint8_t>(self->HasPlayer(key)) != 0;
@@ -180,14 +180,14 @@ void __fastcall Lobby_CLobbyProtocol_OnOpenConnection(lobby_protocol::LobbyProto
         probe.Construct(key);
         __try {
             S3RE_CALL(kPlayerIndexInsertAt, watcom::LobbyPlayerIndexVector_InsertAt)(
-                reinterpret_cast<watcom::VectorBase*>(players), nullptr, players->length, Word(&probe));
+                players, nullptr, players->length, Word(&probe));
         } __finally {
             probe.Destroy();
         }
         const std::int32_t found = FindPlayer(players, key);
         const std::uint32_t index = watcom::CheckedIndex(players, found, [players] {
             return S3RE_CALL(kPlayerIndexResize, watcom::LobbyPlayerIndexVector_BareResize)(
-                reinterpret_cast<watcom::VectorBase*>(players), nullptr, 1);
+                players, nullptr, 1);
         });
         const PlayerIndex* const entry = EntryAt(players, index);
         const std::uint32_t value = reinterpret_cast<framework::CLMGeneric*>(message)->FirstDword();
@@ -200,7 +200,7 @@ void __fastcall Lobby_CLobbyProtocol_OnOpenConnection(lobby_protocol::LobbyProto
     const std::uint32_t index = CheckedIndexInlineResize(players, found);
     const PlayerIndex* const entry = EntryAt(players, index);
     const std::uint32_t value = reinterpret_cast<framework::CLMGeneric*>(message)->FirstDword();
-    reinterpret_cast<lobby_protocol::PlayerProtocol*>(Ptr(entry->protocol))
+    reinterpret_cast<lobby_protocol::PlayerProtocol *>(entry->protocol)
         ->ReceivedOpenConnection(value, accept);
 }
 

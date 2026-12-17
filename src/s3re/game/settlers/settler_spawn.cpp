@@ -296,7 +296,7 @@ void __fastcall CGameData_SetSettlerSavedAnimation(CGameData* world, void*, std:
     Settler& record = world->settlers[settler];
     // The original reads the table twice.
     record.saved_animation = g_settlerAnimations[record.race + kind * kAnimationRaces];
-    const std::uint32_t frames = CGraphicsData_SequenceFrameCount(reinterpret_cast<gfx::CGraphicsData*>(g_gfxData.get()), nullptr, g_settlerAnimations[record.race + kind * kAnimationRaces]) - 1;
+    const std::uint32_t frames = CGraphicsData_SequenceFrameCount(g_gfxData.get(), nullptr, g_settlerAnimations[record.race + kind * kAnimationRaces]) - 1;
     record.saved_counter = static_cast<std::uint16_t>(frames);
 }
 

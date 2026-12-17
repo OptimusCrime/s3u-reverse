@@ -85,8 +85,6 @@ struct PlayerdataLocal {  // Dirk::priv::CLMPlayerdata (a Lobby::CLMGeneric)
 #pragma pack(pop)
 static_assert(sizeof(DpName) == kDpNameBytes);
 
-using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-
 std::uint32_t Address(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
@@ -143,11 +141,11 @@ std::uint32_t __fastcall CNetSession_CreateLocalPlayer(net::NetSession* self, vo
                                                              kLineLocalPlayer);
     }
     self->local_player->SetDirectPlay(
-        reinterpret_cast<s3re::game::framework::CDirectPlay*>(reinterpret_cast<std::uint32_t>(self)));
+        reinterpret_cast<s3re::game::framework::CDirectPlay *>(self));
     const std::uint32_t size = (reinterpret_cast<framework::CLMGeneric*>(data))->GetSize();
-    const std::uint32_t bytes = reinterpret_cast<framework::CMemoryBlock*>(reinterpret_cast<framework::CLMGeneric*>(data)->GetData())->GetData();
+    const std::uint32_t bytes = reinterpret_cast<framework::CLMGeneric*>(data)->GetData()->GetData();
     S3RE_CALL(kCreatePlayer, DirectX_CLocalPlayer_CreateWithDefaultFlags)(
-        reinterpret_cast<void*>(self->local_player), nullptr,
+        self->local_player, nullptr,
         reinterpret_cast<const s3re::game::framework::DirectPlayName*>(&dpname), reinterpret_cast<const void*>(bytes),
         size);
     if ((g_gameSettings->IsHost() & 0xff) != 0) {

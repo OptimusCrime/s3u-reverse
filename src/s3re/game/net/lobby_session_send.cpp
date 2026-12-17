@@ -107,8 +107,7 @@ std::uint32_t ConstructMessage(void* message, const MessageArgs& m) {
 // The message handed to the connection; destroyed when that throws.
 void SendBuilt(LobbySession* session, void* message, std::uint32_t built) {
     __try {
-        reinterpret_cast<lobby_protocol::LobbyProtocol*>(
-            session->connection)
+        session->connection
             ->SendMessage(session->connectionArg, Pointer(built), 0);
     } __finally {
         if (AbnormalTermination()) {

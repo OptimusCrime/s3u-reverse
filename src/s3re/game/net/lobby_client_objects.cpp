@@ -212,7 +212,7 @@ S3RE_HOOK(0x005cba60, LobbyClient_CLobbySession_SendLocked,decltype(&LobbyClient
 // Purpose: sends a message to the lobby server, unless the connection is
 // lost (CLobbyClient::Forward_5cba60 0x5dd730).
 void __fastcall LobbyClient_CLobbySession_SendLocked(game::lobby::LobbySession* self, void* /*edx*/, s3re::game::framework::CLMMessageBlock* message) {
-    LobbySession* const session = reinterpret_cast<LobbySession*>(self);
+    LobbySession* const session = self;
     framework::CLock lock{};  // Win32::CLock (one dword)
     lock.Lock(session->lock);
     __try {
@@ -269,7 +269,7 @@ S3RE_HOOK(0x005dc460, LobbyClient_CChatMessage_Equal, decltype(&LobbyClient_CCha
 // Purpose: whether two lobby chat messages are the same (sender, kind and
 // text).
 std::uint32_t __fastcall LobbyClient_CChatMessage_Equal(lobby::ChatMessage* self, void* /*edx*/, std::uint32_t other) {
-    const auto* const a = reinterpret_cast<const lobby::ChatMessage*>(self);
+    const auto* const a = self;
     const auto* const b = static_cast<const lobby::ChatMessage*>(Pointer(other));
     if (a->unk04 != b->unk04 || a->unk08 != b->unk08) {
         return 0;
@@ -288,7 +288,7 @@ S3RE_HOOK(0x005dcbd0, LobbyClient_CLobbyClient_NewSession,decltype(&LobbyClient_
 // Purpose: replaces the lobby client's session by a fresh one (before a
 // login), handing it the client's saved vector.
 void __fastcall LobbyClient_CLobbyClient_NewSession(lobby::LobbyClient* self, void* /*edx*/) {
-    LobbyClient* const client = reinterpret_cast<LobbyClient*>(self);
+    LobbyClient* const client = self;
     if (client->session != 0) {
         void* const old = Pointer(client->session);
         reinterpret_cast<Obj1Fn>(VirtualSlot(old, kSlotDeletingDestructor))(old, nullptr, kDeleteFlag);

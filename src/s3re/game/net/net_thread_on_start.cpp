@@ -122,13 +122,8 @@ constexpr std::size_t kClearedDwords = 13;       // +0x54..+0x87 zeroed
 #pragma pack(pop)
 
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
-using AllocateFn = std::uint32_t(__fastcall*)(std::uint32_t size);
-
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-std::uint32_t Settings() {
-    return static_cast<std::uint32_t>(g_gameSettings.address());
 }
 std::uint32_t PlayerNetId(const framework::CPlayer* player) {
     return g_gameSettings->NetIdOfPlayer(player->id);
@@ -214,10 +209,10 @@ void AddWaitable(net::NetThread* view, std::uint32_t value) {
 void OpenEventFile(NetThread* thread) {
     if (thread->recording != 0) {
         reinterpret_cast<s3re::game::net::CEventFile*>(thread->event_file)
-            ->Open(reinterpret_cast<const msvc6::String*>(g_gameSettings->String18()), kWriteMode);
+            ->Open(g_gameSettings->String18(), kWriteMode);
     } else if (thread->playing != 0) {
         reinterpret_cast<s3re::game::net::CEventFile*>(thread->event_file)
-            ->Open(reinterpret_cast<const msvc6::String*>(g_gameSettings->String18()), kReadMode);
+            ->Open(g_gameSettings->String18(), kReadMode);
         thread->play_last_step = reinterpret_cast<net::CEventFile*>(thread->event_file)->GetLastStep();
     }
 }

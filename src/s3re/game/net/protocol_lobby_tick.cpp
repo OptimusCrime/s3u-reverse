@@ -67,10 +67,6 @@ constexpr std::uint32_t kSlotPlayerClosed = 5;         // the listener's +0x14: 
 using Fn3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                        std::uint32_t c);
 
-std::uintptr_t Address(const void* p) {
-    return reinterpret_cast<std::uintptr_t>(p);
-}
-
 // The inlined checked index whose empty-vector case resizes with 0x60b280
 // and does not clamp the length.
 std::uint32_t IndexNoClamp(VectorBase* v, std::int32_t index) {
@@ -83,7 +79,7 @@ std::uint32_t IndexNoClamp(VectorBase* v, std::int32_t index) {
     }
     if (v->capacity == 0 &&
         S3RE_CALL(kResizeNoClamp, Lobby_PlayerIndexVector_Resize_60b280)(
-            reinterpret_cast<void*>(v), nullptr, 1) == 0) {
+            v, nullptr, 1) == 0) {
         return 0;
     }
     using LengthChangedFn = void(__fastcall*)(VectorBase* vector, void* edx, std::uint32_t value);
@@ -110,12 +106,10 @@ void __fastcall Lobby_CLobbyProtocol_UpdatePlayers(lobby_protocol::LobbyProtocol
     std::uint32_t i = 0;
     while (i < players->length) {
         const std::uint32_t at = S3RE_CALL(kIndexCheck, watcom::LobbyPlayerIndexVector_IndexCheck)(
-            reinterpret_cast<watcom::VectorBase*>(players), nullptr, i);
-        reinterpret_cast<lobby_protocol::PlayerProtocol*>(reinterpret_cast<lobby_protocol::PlayerProtocol*>(
-                static_cast<std::uintptr_t>(Entry(players, at).protocol)))->Update(now);
+            players, nullptr, i);
+        reinterpret_cast<lobby_protocol::PlayerProtocol *>(Entry(players, at).protocol)->Update(now);
         const std::uint32_t idle = IndexNoClamp(players, static_cast<std::int32_t>(i));
-        if ((reinterpret_cast<lobby_protocol::PlayerProtocol*>(
-                 reinterpret_cast<lobby_protocol::PlayerProtocol*>(Entry(players, idle).protocol))
+        if ((reinterpret_cast<lobby_protocol::PlayerProtocol *>(Entry(players, idle).protocol)
                  ->IsClosedOrIdle() &
              0xFF) == 0) {
             ++i;
@@ -124,7 +118,7 @@ void __fastcall Lobby_CLobbyProtocol_UpdatePlayers(lobby_protocol::LobbyProtocol
         const std::uint32_t p = IndexNoClamp(players, static_cast<std::int32_t>(i));
         const std::uint32_t q = watcom::CheckedIndex(players, static_cast<std::int32_t>(i), [players] {
             return S3RE_CALL(kResizeOne, watcom::LobbyPlayerIndexVector_BareResize)(
-                reinterpret_cast<watcom::VectorBase*>(players), nullptr, 1);
+                players, nullptr, 1);
         });
         const PlayerIndex* const closed =
             reinterpret_cast<const PlayerIndex*>(static_cast<std::uintptr_t>(players->data)) + q;
@@ -132,8 +126,7 @@ void __fastcall Lobby_CLobbyProtocol_UpdatePlayers(lobby_protocol::LobbyProtocol
         const auto* vtable = reinterpret_cast<const Fn3*>(static_cast<std::uintptr_t>(
             *reinterpret_cast<const std::uint32_t*>(listener)));
         const Fn3 notify = vtable[kSlotPlayerClosed];
-        const std::uint32_t kind = reinterpret_cast<lobby_protocol::PlayerProtocol*>(
-                                       reinterpret_cast<lobby_protocol::PlayerProtocol*>(Entry(players, p).protocol))
+        const std::uint32_t kind = reinterpret_cast<lobby_protocol::PlayerProtocol *>(Entry(players, p).protocol)
                                        ->CloseKind();
         notify(listener, nullptr, closed->key, 1, kind);
         if (players->length != 0) {
@@ -141,7 +134,7 @@ void __fastcall Lobby_CLobbyProtocol_UpdatePlayers(lobby_protocol::LobbyProtocol
             const auto index = static_cast<std::int32_t>(i);
             const std::int32_t clamped = index < 0 ? 0 : (index > last ? last : index);
             S3RE_CALL(kRemoveAt, Lobby_PlayerIndexVector_RemoveAt_60b220)(
-                reinterpret_cast<void*>(players), nullptr,
+                players, nullptr,
                 static_cast<std::uint32_t>(clamped));
         }
     }

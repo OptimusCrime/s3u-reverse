@@ -185,10 +185,10 @@ void DeleteExecuteTypes(DictIterator* iterator) {
         },
         [&] {
             S3RE_CALL(kTypesSortedDestroy, watcom::VectorDestructor_4721c0)(
-                reinterpret_cast<watcom::VectorBase*>(&types), nullptr);
+                &types, nullptr);
         });
     types.vtable = kTypesDestroyVtable;
-    S3RE_CALL(kTypesDestroy, watcom::VectorDestructor_472c10)(reinterpret_cast<watcom::VectorBase*>(&types),
+    S3RE_CALL(kTypesDestroy, watcom::VectorDestructor_472c10)(&types,
                                                               nullptr);
 }
 

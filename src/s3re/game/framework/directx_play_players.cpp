@@ -153,8 +153,6 @@ using Arg2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a
 using Arg4Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                           std::uint32_t d);
 using AssignFn = std::uint32_t(__fastcall*)(void* self, void* edx, const char* text);
-using ThrowOutOfMemoryFn = void(__fastcall*)(const char* name, const char* file, std::uint32_t line);
-
 template <typename Fn>
 Fn Code(std::uintptr_t address) {
     return reinterpret_cast<Fn>(address);
@@ -230,8 +228,7 @@ void CreateMessageEvent(CLocalPlayer* local) {
     void* event = S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kEventBytes);
     if (event != nullptr) {
         // (the original's frame would free the block if the constructor threw; it doesn't throw)
-        event = reinterpret_cast<void*>(
-            reinterpret_cast<framework::CEvent*>(event)->Construct());
+        event = reinterpret_cast<framework::CEvent*>(event)->Construct();
     }
     local->messageEvent = static_cast<framework::CEvent*>(event);
     if (event == nullptr) {
@@ -387,8 +384,6 @@ std::uint32_t __fastcall DirectX_CLocalPlayer_Wait(void* waitable, void*, std::u
 }
 
 using ScalarDtorFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t flags);
-using Arg3Fn = std::uint32_t(__fastcall*)(void* self, void* edx, const s3re::game::framework::DirectPlayName* a, const void* b, std::uint32_t c);
-
 S3RE_HOOK(0x005c1140, DirectX_CLocalPlayer_Construct, decltype(&DirectX_CLocalPlayer_Construct), Original_DirectX_CLocalPlayer_Construct,
           DirectX_CLocalPlayer_Construct);
 S3RE_HOOK(0x005c1200, DirectX_CLocalPlayer_ScalarDeletingDestructor, ScalarDtorFn,

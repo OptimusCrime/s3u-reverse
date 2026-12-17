@@ -148,7 +148,7 @@ void* __fastcall DirectX_CGameDrawer_Construct(s3re::game::framework::CGameDrawe
 // Purpose: shuts the framework drawer down: disconnects from DirectDraw
 // and deletes its palettes and the device list.
 std::uint32_t __fastcall DirectX_CGameDrawer_Shutdown(framework::CGameDrawer* self, void* /*edx*/) {
-    auto* const drawer = reinterpret_cast<CGameDrawer*>(self);
+    auto* const drawer = self;
     CallSlot(self, kSlotDestroy);
     PtrSList* const list = &drawer->palettes;
     while (list->last != nullptr) {

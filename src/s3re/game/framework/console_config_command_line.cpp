@@ -137,7 +137,7 @@ std::uint32_t Find(const String* line, const GameText& text, std::uint32_t from)
     return line->Find(s, from, msvc6::detail::Length(s));
 }
 char CharAt(const String* line, std::uint32_t pos) {
-    return *static_cast<const char*>(AsPointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(line->IndexConst(pos)))));
+    return *line->IndexConst(pos);
 }
 
 // 0x410f4b..0x41109e (-map) and 0x4110fb..0x41124b (-version): the switch's

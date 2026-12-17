@@ -84,8 +84,6 @@ constexpr std::uint32_t kNoArea = 0xffffffff;    // area before the first step (
 constexpr std::size_t kRunSlot = 8;              // BlackBoardAgent vtable slot 8 (+0x20): run
 
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using WordsFn = std::uint32_t(__fastcall*)(const std::uint32_t* a, const std::uint32_t* b);
-
 AiLandEvaluation* LandOf(const ComputerPlayer* self) {
     return self->land_evaluation;
 }
@@ -103,7 +101,7 @@ void CountDownCandidates(const ComputerPlayer* self) {
                 --value;
             }
         }
-        node = reinterpret_cast<AiPlayerData*>(node->next);
+        node = node->next;
     }
 }
 

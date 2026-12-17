@@ -154,7 +154,7 @@ std::uint32_t Call1(std::uintptr_t fn, std::uint32_t self, std::uint32_t a) {
 // shared list (0x460180..0x46023d).
 void AssignShortcuts(VectorBase* to, const VectorBase* from) {
     if (S3RE_CALL(kShortcutResize, watcom::ConnectionShortcutVector_BareResize)(
-            reinterpret_cast<watcom::VectorBase*>(to), nullptr, 0) != 0 &&
+            to, nullptr, 0) != 0 &&
         to->length != 0) {
         to->length = 0;
     }
@@ -256,8 +256,7 @@ void __fastcall MenuCNetThread_RefreshConnectionShortcuts(menus::CNetThread* sel
     __try {
         thread->shared->net_state = static_cast<std::int32_t>(MenuNetState::kIdle);
         VectorBase list;  // filled by the callee
-        const auto* const from = reinterpret_cast<const VectorBase*>(
-            (thread->session)->GetUsableConnections(reinterpret_cast<watcom::VectorBase*>(&list)));
+        const auto* const from = (thread->session)->GetUsableConnections(&list);
         VectorBase* const to = &thread->shared->shortcuts;
         if (to != from) {
             AssignShortcuts(to, from);
@@ -291,24 +290,24 @@ void __fastcall MenuCNetThread_SendTypedKeys(menus::CNetThread* self, void*) {
         thread->shared->Lock();
         VectorBase typed;  // filled by TakeTypedKeys
         auto* setup =
-            reinterpret_cast<DirkPlayer*>(g_gameSettings->PlayerSetupById(static_cast<std::uint32_t>(player)));
+            g_gameSettings->PlayerSetupById(static_cast<std::uint32_t>(player));
         const std::uint32_t from =
-            Word((setup)->TakeTypedKeys(reinterpret_cast<watcom::VectorBase*>(&typed)));
+            Word((setup)->TakeTypedKeys(&typed));
         if (Word(&keys) != from) {
             if (S3RE_CALL(kKeysResize, watcom::UShortVectorBareResize)(
-                    reinterpret_cast<watcom::VectorBase*>(&keys), nullptr, 0) != 0 &&
+                    &keys, nullptr, 0) != 0 &&
                 keys.length != 0) {
                 keys.length = 0;
             }
             S3RE_CALL(kKeysAssign, watcom::UShortVector_Assign)(
-                reinterpret_cast<watcom::VectorBase*>(&keys), nullptr,
+                &keys, nullptr,
                 reinterpret_cast<const watcom::VectorBase*>(static_cast<std::uintptr_t>(from)));
         }
         DestroyKeys(&typed);
         thread->shared->Unlock();
         if (keys.length != 0) {
             (thread->session)
-                ->SendTypedKeys(reinterpret_cast<const watcom::VectorBase*>(&keys));
+                ->SendTypedKeys(&keys);
         }
     }
     DestroyKeys(&keys);
@@ -324,7 +323,7 @@ void __fastcall MenuCNetThread_ResetSessions(menus::CNetThread* self, void*, std
     __try {
         thread->shared->net_state = static_cast<std::int32_t>(state);
         S3RE_CALL(kSessionsResize, watcom::RunningSessionVector_BareResize)(
-            reinterpret_cast<watcom::VectorBase*>(&thread->shared->sessions), nullptr, 0);
+            &thread->shared->sessions, nullptr, 0);
         thread->shared->sessions.length = 0;
         ClearPointers(&thread->shared->players);
         thread->shared->unk074 = 0;

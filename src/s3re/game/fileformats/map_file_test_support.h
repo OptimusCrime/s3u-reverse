@@ -104,10 +104,10 @@ struct Entry {
 
 inline std::vector<Entry> Entries(const SkipListDict& dict) {
     std::vector<Entry> entries;
-    std::uint32_t node = PointerOf(dict.header_ptr) ? *reinterpret_cast<const std::uint32_t*>(PointerOf(dict.header_ptr))
+    std::uint32_t node = PointerOf(dict.header_ptr) ? *reinterpret_cast<const std::uint32_t *>(dict.header_ptr)
                                                     : 0;
     while (node != 0 && entries.size() < 100000) {
-        const auto* fields = reinterpret_cast<const std::uint32_t*>(PointerOf(node));
+        const auto* fields = reinterpret_cast<const std::uint32_t *>(node);
         entries.push_back({fields[-2], fields[-1], node - 4, node});
         node = fields[0];
     }
@@ -117,9 +117,9 @@ inline std::vector<Entry> Entries(const SkipListDict& dict) {
 // The keys linked on `level` (node levels come from the random state).
 inline std::vector<std::uint32_t> KeysOnLevel(const SkipListDict& dict, std::int32_t level) {
     std::vector<std::uint32_t> keys;
-    std::uint32_t node = reinterpret_cast<const std::uint32_t*>(PointerOf(dict.header_ptr))[level];
+    std::uint32_t node = reinterpret_cast<const std::uint32_t *>(dict.header_ptr)[level];
     while (node != 0 && keys.size() < 100000) {
-        const auto* fields = reinterpret_cast<const std::uint32_t*>(PointerOf(node));
+        const auto* fields = reinterpret_cast<const std::uint32_t *>(node);
         keys.push_back(fields[-2]);
         node = fields[level];
     }

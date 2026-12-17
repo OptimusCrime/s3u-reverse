@@ -200,7 +200,7 @@ bool AppendInline(Frame& f, std::uint32_t list, std::uint32_t message, int linkS
         return false;
     }
     f.stage = linkStage;
-    S3RE_CALL(kStatusLinkConstruct, watcom::StatusLink_Construct)(reinterpret_cast<s3re::game::lobby::StatusMessageNode*>(AsPointer(mem)), nullptr, message);
+    S3RE_CALL(kStatusLinkConstruct, watcom::StatusLink_Construct)(reinterpret_cast<s3re::game::lobby::StatusMessageNode *>(mem), nullptr, message);
     f.stage = kPlayer;
     reinterpret_cast<watcom::IsvSList*>(list)->Insert(mem);
     ListWord(list, kListLast) = mem;
@@ -226,7 +226,7 @@ void ServerClosed(Frame& f, LobbySession* session, std::uint32_t byLocal, std::u
     } else {
         const std::uint32_t message = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(S3RE_CALL(kStatusConstruct, LobbyClient_CStatusMessage_Construct)(
             &f.status, nullptr, kServerCategory, 7, 0)));
-        AppendInline(f, list, Address(reinterpret_cast<const void*>(message)), kLinkServer);
+        AppendInline(f, list, static_cast<std::uint32_t>(message), kLinkServer);
     }
     session->connectionLost = 1;
     session->connectionArg = 0;
@@ -248,7 +248,7 @@ void RemoveChat(Frame& f, LobbySession* session) {
     }
     for (std::int32_t k = index; k < static_cast<std::int32_t>(chats->length - 1); ++k) {
         const std::uint32_t element = chats->data + static_cast<std::uint32_t>(k) * kPrivateChatBytes;
-        (reinterpret_cast<lobby::PrivateChat*>(AsPointer(element)))
+        (reinterpret_cast<lobby::PrivateChat *>(element))
             ->Assign(reinterpret_cast<const s3re::game::lobby::PrivateChat*>(element + kPrivateChatBytes));
     }
     const std::uint32_t last = chats->data + (chats->length - 1) * kPrivateChatBytes;
@@ -295,10 +295,10 @@ void ChatClosed(Frame& f, LobbySession* session, std::uint32_t address, std::uin
 void Unwind(Frame& f) {
     switch (f.stage) {
         case kText:
-            reinterpret_cast<msvc6::String*>(&f.text)->Destroy();
+            f.text.Destroy();
             break;
         case kTextErase:
-            reinterpret_cast<msvc6::String*>(&f.text)->TidyFree();
+            f.text.TidyFree();
             break;
         case kLinkServer:
         case kLinkChat:
@@ -329,17 +329,16 @@ void Body(Frame& f, LobbySession* session, std::uint32_t address, std::uint32_t 
                                                std::uint32_t);
         const std::uint32_t socket = S3RE_CALL_AS(kDynamicCast, msvc6::Rtti_DynamicCast, CastFn)(
             address, 0, type_descriptor::kLobbyCAddress, type_descriptor::kLobbyCSocketAddress, 0);
-        const auto* const text = static_cast<const msvc6::String*>(
-            AsPointer(Address(reinterpret_cast<lobby::SocketAddress*>(AsPointer(socket))
-                                  ->GetText(reinterpret_cast<msvc6::String*>(&f.text), 1))));
+        const auto* const text = reinterpret_cast<lobby::SocketAddress *>(socket)
+                                  ->GetText(&f.text, 1);
         f.stage = kText;
         const char* chars = text->ptr != nullptr ? text->ptr : g_stringNullBuffer.get();
         GameDebugLog(texts::kLogConnectionClosed, chars,
                                                          byLocal & 0xFF, reason);
         f.stage = kTextErase;
-        reinterpret_cast<msvc6::String*>(&f.text)->Erase(0, msvc6::detail::Npos());
+        f.text.Erase(0, msvc6::detail::Npos());
         f.stage = kPlayer;
-        reinterpret_cast<msvc6::String*>(&f.text)->Tidy(1);
+        f.text.Tidy(1);
         if (address == session->connectionArg) {
             ServerClosed(f, session, byLocal, reason);
         } else {

@@ -251,8 +251,7 @@ void AddTopLevel(Cleanups& c, LobbySession* session, s3re::game::framework::CLMG
 }
 
 VectorBase* PlayersOf(std::uint8_t* group) {
-    return static_cast<VectorBase*>(Pointer(static_cast<std::uint32_t>(
-        reinterpret_cast<std::uintptr_t>(reinterpret_cast<lobby::Group*>(group)->GetPlayers()))));
+    return reinterpret_cast<VectorBase *>(reinterpret_cast<lobby::Group*>(group)->GetPlayers());
 }
 
 // A player opens a private chat with us.

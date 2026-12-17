@@ -397,7 +397,7 @@ void ListServers(CLogonStatusDialog* self) {
     }
     self->state = poll::kConnecting;
     String serial;
-    const auto* serialNumber = reinterpret_cast<const String*>(g_config.get().SerialNumber(&serial));
+    const auto* serialNumber = g_config.get().SerialNumber(&serial);
     SetTextsWithSerial(self, &serial, serialNumber);
     msvc6::String_Erase(&serial, nullptr, 0, g_stringNpos.get());
     msvc6::String_Tidy(&serial, nullptr, 1);

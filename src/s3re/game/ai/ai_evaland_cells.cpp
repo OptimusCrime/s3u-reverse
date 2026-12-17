@@ -129,8 +129,6 @@ constexpr std::uintptr_t kResourceAmountAt = 0x00599990;  // AI::ResourceAmountA
 constexpr std::uintptr_t kResourceKindAt = 0x005999e0;    // AI::ResourceKindAt (fastcall, pointers)
 
 using CoordFn = std::uint32_t(__fastcall*)(const std::uint32_t* x, const std::uint32_t* y);
-using CellCallFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t x, std::uint32_t y);
-
 constexpr std::uint32_t kCellTiles = 8;
 constexpr unsigned kCellShift = 3;           // tile -> cell: / 8
 constexpr std::uint32_t kSteepSlope = 7;     // TileSlope from here on: wine land, below: grain land
@@ -248,8 +246,8 @@ S3RE_HOOK(0x005548b0, AI_CEvaLand_ReevaluateAroundTile,decltype(&AI_CEvaLand_Ree
 // fish it holds, and how much of it suits farms, vineyards and rice fields.
 void __fastcall AI_CEvaLand_EvaluateCell(ai::AiLandEvaluation* self, void* /*edx*/, std::uint32_t cellX,
                                                   std::uint32_t cellY) {
-    const auto* evaluation = reinterpret_cast<const AiLandEvaluation*>(self);
-    auto* cell = reinterpret_cast<AiGridCell*>(self->GridCell(cellX, cellY));
+    const auto* evaluation = self;
+    auto* cell = self->GridCell(cellX, cellY);
     CellTally tally;
     std::uint16_t flags = kCellFlagsStart;
     const std::uint32_t left = cellX << kCellShift, top = cellY << kCellShift;
@@ -291,7 +289,7 @@ void __fastcall AI_CEvaLand_EvaluateCell(ai::AiLandEvaluation* self, void* /*edx
 // Purpose: Evaluates every cell of the land evaluation grid (when the grid
 // is made at the start of a game).
 void __fastcall AI_CEvaLand_EvaluateAllCells(ai::AiLandEvaluation* self, void* /*edx*/) {
-    const auto* evaluation = reinterpret_cast<const AiLandEvaluation*>(self);
+    const auto* evaluation = self;
     for (std::uint32_t x = 0; x < evaluation->width; ++x) {
         for (std::uint32_t y = 0; y < evaluation->height; ++y) {
             self->GridCell(x, y);  // result unused
@@ -303,7 +301,7 @@ void __fastcall AI_CEvaLand_EvaluateAllCells(ai::AiLandEvaluation* self, void* /
 // Purpose: Keeps the land evaluation up to date a little at a time: each
 // computer player step re-evaluates the next few owned cells of the grid.
 void __fastcall AI_CEvaLand_UpdateNextCells(ai::AiLandEvaluation* self, void* /*edx*/) {
-    auto* evaluation = reinterpret_cast<AiLandEvaluation*>(self);
+    auto* evaluation = self;
     std::uint32_t visited = 0, updated = 0;
     do {
         if (visited >= kMaxCellsVisited) {
@@ -356,7 +354,7 @@ void ForCellsAroundTile(const AiLandEvaluation* evaluation, std::uint32_t x, std
 // see the changed resources.
 void __fastcall AI_CEvaLand_ReevaluateAroundTile(ai::AiLandEvaluation* self, void* /*edx*/, std::uint32_t x,
                                                           std::uint32_t y) {
-    const auto* evaluation = reinterpret_cast<const AiLandEvaluation*>(self);
+    const auto* evaluation = self;
     ForCellsAroundTile(evaluation, x, y, [self](std::uint32_t cellX, std::uint32_t cellY) {
         self->EvaluateCell(cellX, cellY);
     });
@@ -416,9 +414,8 @@ void ShiftResourceSum(AiGridCell& cell, BuildingType type, std::uint32_t count) 
 }
 
 AiGridCell& CellAt(std::int32_t cellX, std::int32_t cellY) {
-    return *reinterpret_cast<AiGridCell*>(
-        g_aiLandEvaluation
-            ->GridCell(static_cast<std::uint32_t>(cellX), static_cast<std::uint32_t>(cellY)));
+    return *g_aiLandEvaluation
+            ->GridCell(static_cast<std::uint32_t>(cellX), static_cast<std::uint32_t>(cellY));
 }
 
 // 0x59bd4c..0x59beb0: the square rings 1..4 of cells around (cellX, cellY),
@@ -535,8 +532,7 @@ std::uint32_t __fastcall AI_HasForeignCellAround(const std::uint16_t* x, const s
             if (owner == g_aiPlayerNumber) {
                 continue;
             }
-            const auto* cell = reinterpret_cast<const AiGridCell*>(
-                g_aiLandEvaluation->GridCell(cx, cy));
+            const auto* cell = g_aiLandEvaluation->GridCell(cx, cy);
             if ((cell->flags & kGridCellNoLand) == 0) {
                 return 1;
             }
@@ -577,8 +573,8 @@ std::uint32_t __cdecl AI_MarkBuildingTypesInLandGrid() {
             continue;
         }
         const std::uint32_t type = building->art;
-        auto* cell = reinterpret_cast<AiGridCell*>(g_aiLandEvaluation
-                                                       ->GridCellOfTile(building->x, building->y));
+        auto* cell = g_aiLandEvaluation
+                                                       ->GridCellOfTile(building->x, building->y);
         // the owner's bitset (any owner byte below 0xff indexes on, as in the original)
         std::uint32_t* bits = &cell->building_types[0][0] + building->owner * 2;
         if (type >= kBuildingTypeBits) {

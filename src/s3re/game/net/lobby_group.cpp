@@ -385,9 +385,9 @@ void DestroyGroup(Group* group, volatile std::int32_t* state) {
     // The entry record's host name.
     String* const host = StringAt(group, kEntryHost);
     *state = 8;
-    (reinterpret_cast<msvc6::String*>(host))->Erase(0, msvc6::detail::Npos());
+    host->Erase(0, msvc6::detail::Npos());
     *state = 1;
-    (reinterpret_cast<msvc6::String*>(host))->Tidy(1);
+    host->Tidy(1);
     // The text.
     *state = 9;
     msvc6::String_Split(&group->description, nullptr);
@@ -529,8 +529,8 @@ s3re::game::lobby::GroupVector* __fastcall LobbyClient_CLobbyClient_GetGroups(lo
     const std::uint32_t session = self->session;
     if (session != 0) {
         const auto* const groups = AsPointer<const VectorBase>(
-            (reinterpret_cast<lobby::LobbySession*>(AsPointer<void>(session)))->GetMember11c());
-        S3RE_CALL(kGroupsBare, watcom::BareVectorConstructor_4586f0)(reinterpret_cast<watcom::VectorBase*>(out),
+            (reinterpret_cast<lobby::LobbySession *>(session))->GetMember11c());
+        S3RE_CALL(kGroupsBare, watcom::BareVectorConstructor_4586f0)(out,
                                                                      nullptr, 0);
         out->length = 0;
         out->grow = 0;
@@ -539,7 +539,7 @@ s3re::game::lobby::GroupVector* __fastcall LobbyClient_CLobbyClient_GetGroups(lo
         } __finally {
             if (AbnormalTermination()) {
                 S3RE_CALL(kGroupsResultDestroy, watcom::ElementVectorDestructor_458980)(
-                    reinterpret_cast<watcom::VectorBase*>(out), nullptr);
+                    out, nullptr);
             }
         }
         out->grow = groups->grow;
@@ -597,7 +597,7 @@ using GroupFullFn = s3re::game::lobby::Group*(__fastcall*)(s3re::game::lobby::Gr
                                                std::uint32_t entry, std::uint32_t data, std::uint32_t size);
 
 void AssignString(String* s, std::uint32_t from) {
-    (reinterpret_cast<msvc6::String*>(s))
+    s
         ->AssignSubstr(reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(from)), 0,
                        msvc6::detail::Npos());
 }
@@ -886,7 +886,7 @@ S3RE_HOOK(0x005dadf0, LobbyClient_CGroup_Clear, decltype(&LobbyClient_CGroup_Cle
 // Purpose: assignment of a lobby group record.
 s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_Assign(lobby::Group* self, void* /*edx*/, const s3re::game::lobby::Group* other) {
     if (self != other) {
-        AssignGroup(reinterpret_cast<Group*>(self), other);
+        AssignGroup(self, other);
     }
     return self;
 }
@@ -894,7 +894,7 @@ s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_Assign(lobby::Group* sel
 // Purpose: resets a lobby group record to an empty group (used by the
 // constructor and when the lobby leaves or releases a group).
 std::uint32_t __fastcall LobbyClient_CGroup_Clear(lobby::Group* self, void* /*edx*/) {
-    auto* const group = reinterpret_cast<Group*>(self);
+    auto* const group = self;
     group->id = 0;
     AssignFromEmptyLocal(&group->name);
     AssignFromEmptyLocal(&group->description);

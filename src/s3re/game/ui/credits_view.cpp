@@ -124,10 +124,6 @@ Fn Slot(void* iface, std::uint32_t offset) {
     return reinterpret_cast<Fn>(vtable[offset / 4]);
 }
 
-std::int32_t Check(CSurface* surface, std::int32_t hr, const char* where) {
-    return surface->CheckResult(hr, where);
-}
-
 }  // namespace
 
 using ViewFn = void(__fastcall*)(CreditsView* self, void* edx);
@@ -144,7 +140,6 @@ S3RE_HOOK(0x005a4160, Credits_CreditsView_Draw, ViewFn, Original_Credits_Credits
 S3RE_HOOK(0x0059fcd0, Credits_FileData_Construct, FileDataConstructFn, Original_Credits_FileData_Construct,
           Credits_FileData_Construct);
 S3RE_HOOK(0x005a1f70, Credits_CreditsText_Load, LoadFn, Original_Credits_CreditsText_Load, Credits_CreditsText_Load);
-using InitFn = std::uint32_t(__fastcall*)(CreditsView* self, void* edx, CSurface* surface);
 void __fastcall Credits_CreditsView_Init(CreditsView* self, void* edx, CSurface* surface);
 S3RE_HOOK(0x005a3fc0, Credits_CreditsView_Init, decltype(&Credits_CreditsView_Init), Original_Credits_CreditsView_Init, Credits_CreditsView_Init);
 
@@ -157,7 +152,7 @@ void __fastcall Credits_CreditsView_Draw(CreditsView* self, void* /*edx*/) {
     const std::int32_t now = S3RE_CALL_AS(kNow, msvc6::Impuls_Now, NowFn)();
     S3RE_CALL(kTimerUpdate, cmy_impuls_Timer_Update)(&self->text.scroller->timer, nullptr, now);
     const std::int32_t rect[4] = {0, 0, self->width, self->height};
-    S3RE_CALL(kScrollerDraw, Credits_Scroller_Draw)(reinterpret_cast<game::credits::Scroller*>(self->text.scroller),
+    S3RE_CALL(kScrollerDraw, Credits_Scroller_Draw)(self->text.scroller,
                                                     nullptr, dc, rect);
     surface = static_cast<CSurface*>(self->surface);
     ddraw::ReleaseDCChecked(surface, dc);
@@ -259,25 +254,25 @@ struct LoadState {
 
 void TokenizeFile(CreditsText* self, FileData** owner, const char* file, void* dc, std::int32_t width,
                   std::int32_t height, LoadState& state) {
-    S3RE_CALL(kFileDataConstruct, Credits_FileData_Construct)(reinterpret_cast<game::credits::FileData*>(*owner),
+    S3RE_CALL(kFileDataConstruct, Credits_FileData_Construct)(*owner,
                                                               nullptr, file);
-    S3RE_CALL(kScannerConstruct, Credits_Scanner_Construct)(reinterpret_cast<game::credits::Scanner*>(&state.scanner),
+    S3RE_CALL(kScannerConstruct, Credits_Scanner_Construct)(&state.scanner,
                                                             nullptr,
-                                                            reinterpret_cast<game::credits::FileData**>(owner));
+                                                            owner);
     state.scannerBuilt = true;
     state.previousFont = g_importGetCurrentObject.get()(dc, kObjFont);
     state.fontSaved = true;
-    while ((S3RE_CALL(kNextToken, Credits_Scanner_NextToken)(reinterpret_cast<game::credits::Scanner*>(&state.scanner),
+    while ((S3RE_CALL(kNextToken, Credits_Scanner_NextToken)(&state.scanner,
                                                              nullptr) &
             0xFF) != 0) {
         if (state.scanner.blankLength > 0) {
             S3RE_CALL(kAddToken, Credits_TextLayout_AddToken)(
-                reinterpret_cast<game::credits::TextLayout*>(&self->layout), nullptr, state.scanner.blank,
+                &self->layout, nullptr, state.scanner.blank,
                 static_cast<std::uint32_t>(state.scanner.blankLength), dc, width, height);
         }
         if (state.scanner.tokenLength > 0) {
             S3RE_CALL(kAddToken, Credits_TextLayout_AddToken)(
-                reinterpret_cast<game::credits::TextLayout*>(&self->layout), nullptr, state.scanner.token,
+                &self->layout, nullptr, state.scanner.token,
                 static_cast<std::uint32_t>(state.scanner.tokenLength), dc, width, height);
         }
     }
@@ -364,8 +359,8 @@ std::uint32_t __fastcall Credits_CreditsText_Load(CreditsText* self, void* /*edx
         Scroller* scroller = static_cast<Scroller*>(msvc6::GameOperatorNew(sizeof(Scroller)));
         if (scroller != nullptr) {
             scroller = S3RE_CALL(kScrollerConstruct, Credits_Scroller_Construct)(
-                reinterpret_cast<game::credits::Scroller*>(scroller), nullptr,
-                reinterpret_cast<game::credits::TextLayout*>(&self->layout), self->layout.frameLimit);
+                scroller, nullptr,
+                &self->layout, self->layout.frameLimit);
         }
         self->scroller = scroller;
     } __finally {
@@ -389,7 +384,7 @@ void LoadText(CreditsView* self, void* dc, msvc6::String* path, PathState* state
     msvc6::Join(path, &g_gameFolder.get(), texts::kCreditsFileName.c_str());
     *state = PathState::Built;
     const char* const name = path->ptr != nullptr ? path->ptr : g_stringNullBuffer.get();
-    S3RE_CALL(kLoad, Credits_CreditsText_Load)(reinterpret_cast<game::credits::CreditsText*>(&self->text), nullptr,
+    S3RE_CALL(kLoad, Credits_CreditsText_Load)(&self->text, nullptr,
                                                name, dc, self->width, self->height);
     *state = PathState::Erasing;
     path->Erase(0, g_stringNpos.get());

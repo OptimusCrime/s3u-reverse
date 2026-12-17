@@ -87,9 +87,6 @@ constexpr std::uintptr_t kTileDistance = 0x004ff320;        // TileDistance (std
 constexpr std::uintptr_t kCheckBuildingSite = 0x004d99e0;   // CGameData::CheckBuildingSite (thiscall)
 constexpr std::uintptr_t kHasBuildingNear = 0x00571d90;     // AI::HasBuildingNear (fastcall)
 
-using DistanceFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x0, std::uint32_t y0,
-                                              std::uint32_t x1, std::uint32_t y1);
-using GetBuildingFn = layout::Building*(__fastcall*)(std::uint32_t id, std::uint32_t* error);
 using CheckSiteFn = std::uint32_t(__fastcall*)(s3re::game::ai::HouseGroundRequestNote* self, void* edx, const void* x, const void* y);
 
 // AI::SiteKindOf's kinds used here.
@@ -213,7 +210,7 @@ std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_CheckSite(HouseGroundRequestN
     }
     const std::uint16_t type = note.request.building_type;
     const auto value = static_cast<std::uint8_t>(
-        reinterpret_cast<CGameData*>(g_aiPlayer.get()->world)->CheckBuildingSite(x, y, type, g_aiPlayerNumber, 0));
+        g_aiPlayer.get()->world->CheckBuildingSite(x, y, type, g_aiPlayerNumber, 0));
     if (value == 0) {
         return 0;
     }
@@ -242,7 +239,7 @@ bool FindBestMinePlace(const HouseGroundRequestNote& note, std::uint16_t x, std:
         if (placeX >= world->map_size || placeY >= world->map_size) {
             continue;
         }
-        if (reinterpret_cast<CGameData*>(g_aiPlayer.get()->world)
+        if (g_aiPlayer.get()->world
                 ->CheckBuildingSite(placeX, placeY, note.request.building_type, g_aiPlayerNumber, 0) == 0) {
             continue;
         }

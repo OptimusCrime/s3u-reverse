@@ -207,7 +207,7 @@ std::uint32_t __fastcall CGameData_CenterCameraOnTile(CGameData* world, void*, s
 // Purpose: The same as CGameData::PushUiFeedback, called from the user interface code through the logic
 // thread.
 std::uint32_t __fastcall CLogicThread_PushUiFeedback(CLogicThread* self, void*, std::uint32_t value) {
-    CGameData* world = LogicThreadOf(self)->world;
+    CGameData* world = self->world;
     return CGameData_PushUiFeedback(world, nullptr, value);
 }
 
@@ -284,7 +284,7 @@ S3RE_HOOK(0x00542990, CLogicThread_UpdateGroupMenu, GroupMenuFn, Original_CLogic
 // settlers (e.g. ships or other units with their own commands), probably
 // after the group changed or was selected.
 std::uint32_t __fastcall CLogicThread_UpdateGroupMenu(CLogicThread* self, void* /*edx*/, std::uint32_t group) {
-    CGameData* world = LogicThreadOf(self)->world;
+    CGameData* world = self->world;
     // The group number is not checked (32-bit address arithmetic, as in the
     // original).
     const std::uint32_t count = GlobalSettlerGroups().counts[group];
@@ -654,7 +654,7 @@ void CompareGroupMenu(test::Context& ctx, GroupMenuFn candidate, int cases) {
 // Wrong: type 0x17 gets menu 6 like 0x16.
 std::uint32_t __fastcall WrongGroupMenu(CLogicThread* self, void* edx, std::uint32_t group) {
     const std::uint32_t result = CLogicThread_UpdateGroupMenu(self, edx, group);
-    CGameData* world = LogicThreadOf(self)->world;
+    CGameData* world = self->world;
     if (world->ui_special_menu == 7) {
         world->ui_special_menu = 6;
     }
@@ -689,7 +689,7 @@ S3RE_HOOK(0x0053f530, CLogicThread_ClearPendingUiRefresh, LogicThreadFn, Origina
 // Purpose: Turns a pending UI request of the logic thread (+0x84) into a
 // redraw of the menus (probably after an input event was handled).
 std::uint32_t __fastcall CLogicThread_ClearPendingUiRefresh(CLogicThread* self, void* /*edx*/) {
-    CLogicThread* thread = LogicThreadOf(self);
+    CLogicThread* thread = self;
     thread->idle_steps = 0;
     if (thread->pending_ui_refresh == 0) {
         return 0;
@@ -732,7 +732,7 @@ void CompareClearPendingUiRefresh(test::Context& ctx, LogicThreadFn candidate, i
 
 std::uint32_t __fastcall WrongClearPendingUiRefresh(CLogicThread* self, void* edx) {
     const std::uint32_t r = CLogicThread_ClearPendingUiRefresh(self, edx);
-    LogicThreadOf(self)->idle_steps = 1;  // wrong: +0x74 not cleared
+    self->idle_steps = 1;  // wrong: +0x74 not cleared
     return r;
 }
 

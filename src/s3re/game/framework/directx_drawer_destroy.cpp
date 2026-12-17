@@ -163,7 +163,7 @@ S3RE_HOOK(0x005b6d70, DirectX_CGameDrawer_Destroy_5b6d70, decltype(&DirectX_CGam
 // is still connected, unregisters the drawer and frees its surface and
 // palette lists and its device and display-mode lists.
 void __fastcall DirectX_CGameDrawer_Destroy_5b6d70(framework::CGameDrawer* self, void* /*edx*/) {
-    auto* const drawer = reinterpret_cast<CGameDrawer*>(self);
+    auto* const drawer = self;
     drawer->draw.vtable = vtables::kCGameDrawer;
     ShutdownIfConnected(drawer);
     g_drawer = nullptr;

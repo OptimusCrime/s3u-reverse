@@ -180,11 +180,7 @@ struct EventView {
 };
 #pragma pack(pop)
 
-using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 using Member2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
-using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c);
-
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 
 void Assert(const GameText& text, std::uint32_t line) {
@@ -213,7 +209,7 @@ struct Locals {
 void ReceiveSetupMessages(menus::CNetThread& thread) {
     while (thread.local_player != nullptr &&
            static_cast<std::uint8_t>(S3RE_CALL(kHasMessages, DirectX_CLocalPlayer_HasMessages)(
-               reinterpret_cast<void*>(thread.local_player), nullptr)) != 0) {
+               thread.local_player, nullptr)) != 0) {
         const std::uint32_t message =
             thread.session->ReceiveSetupMessage();
         std::uint32_t error = 0;
@@ -321,10 +317,10 @@ void StepUp(menus::CNetThread& thread, Locals& l, const Snapshot& s) {
             const std::uint32_t made = Word(S3RE_CALL(
                 kTcpShortcutConstruct, DirectX_CTCPConnectionShortcut_Construct)(&tcp, nullptr, address));
             OpenConnection(thread, *reinterpret_cast<const Shortcut*>(static_cast<std::uintptr_t>(made)));
-            reinterpret_cast<framework::CConnectionShortcut*>(&tcp)->Destroy();
+            tcp.Destroy();
         }
-        thread.CreateSession(Word(&l.player_name), reinterpret_cast<const msvc6::String*>(&l.game_name),
-                            reinterpret_cast<const msvc6::String*>(&l.password));
+        thread.CreateSession(Word(&l.player_name), &l.game_name,
+                            &l.password);
         break;
     case static_cast<std::int32_t>(MenuNetState::kConnected):
         S3RE_CALL(kLeaveSessionState, Menu_LeaveSessionState)(Word(&thread), nullptr);
@@ -396,7 +392,7 @@ void UpdateSession(menus::CNetThread& thread) {
         if (shared.online != 0 &&
             static_cast<std::uint8_t>(shared.lobby_client->IsLoggedIn()) !=
                 0) {
-            reinterpret_cast<CLobbyManager*>(thread.shared->lobby_manager)->Update(1);
+            thread.shared->lobby_manager->Update(1);
         }
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 17

@@ -116,19 +116,13 @@ constexpr std::uint16_t kKeyBackspace = 8;
 constexpr std::uint32_t kMaxChatChars = 100;
 constexpr std::uint32_t kCLMGenericBytes = 0x14;
 
-using Fn0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
-using Fn1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
-using Fn2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
-using Fn3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                       std::uint32_t c);
-
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
 
 // assign(x, pos, n) on a 16-bit string.
 void Assign(WString* self, const WString* x, std::uint32_t pos, std::uint32_t n) {
-    (reinterpret_cast<msvc6::WString*>(self))->AssignSubstr(reinterpret_cast<const msvc6::WString*>(x), pos, n);
+    self->AssignSubstr(x, pos, n);
 }
 // The inlined assign(const wstring&): assign(x, 0, npos).
 void AssignWhole(WString* self, const WString* x) {
@@ -143,7 +137,7 @@ void InitEmpty(WString* s, std::uint8_t allocator) {
 }
 // The inlined destructor: _Tidy(true) (one reference less, or freed).
 void Release(WString* s) {
-    (reinterpret_cast<msvc6::WString*>(s))->Tidy(1);
+    s->Tidy(1);
 }
 
 DirkPlayer* Setup(std::uintptr_t self) {
@@ -165,8 +159,8 @@ void ConstructKeys(VectorBase* v) {
 // The inlined copy: the copy part, then grow step and length (0 without a
 // block).
 void CopyKeys(VectorBase* to, const VectorBase* from) {
-    S3RE_CALL(kKeysCopyPart, watcom::UShortVector_CopyPart)(reinterpret_cast<watcom::VectorBase*>(to), nullptr,
-                                                            reinterpret_cast<const watcom::VectorBase*>(from));
+    S3RE_CALL(kKeysCopyPart, watcom::UShortVector_CopyPart)(to, nullptr,
+                                                            from);
     to->grow = from->grow;
     to->length = to->data != 0 ? from->length : 0;
 }
@@ -214,7 +208,7 @@ WString* __cdecl WString_PlusChar(WString* result, const WString* left, std::uin
         S3RE_CALL(kXlen, msvc6::Std_Xlen)();
     }
     const std::uint32_t length = local.len + 1;
-    if (static_cast<std::uint32_t>((reinterpret_cast<msvc6::WString*>(&local))->Grow(length, 0)) & 0xff) {
+    if (static_cast<std::uint32_t>((&local)->Grow(length, 0)) & 0xff) {
         local.ptr[local.len] = static_cast<std::uint16_t>(ch);
         local.len = length;
         local.ptr[length] = 0;
@@ -247,12 +241,12 @@ void __fastcall DirkPlayer_TypeChatKey(DirkPlayer* self, void*, std::uint32_t ch
         const std::uint16_t* const text = g_setupWideText.get();
         const std::uint32_t length = static_cast<std::uint32_t>(
             S3RE_CALL(kWcslen, msvc6::Crt_wcslen)(reinterpret_cast<const wchar_t*>(text)));
-        (reinterpret_cast<msvc6::WString*>(&line))->AssignChars(reinterpret_cast<const std::uint16_t*>(text), length);
+        (&line)->AssignChars(text, length);
         if (setup->IsLocal() != 0) {
-            S3RE_CALL(kKeysBareResize, watcom::UShortVectorBareResize)(reinterpret_cast<watcom::VectorBase*>(keys),
+            S3RE_CALL(kKeysBareResize, watcom::UShortVectorBareResize)(keys,
                                                                        nullptr, 0);
             keys->length = 0;
-            S3RE_CALL(kKeysInsertAt, watcom::UShortVectorInsertAt)(reinterpret_cast<watcom::VectorBase*>(keys),
+            S3RE_CALL(kKeysInsertAt, watcom::UShortVectorInsertAt)(keys,
                                                                    nullptr, 0, keyAddress);
         }
     } else if (key == kKeyBackspace) {
@@ -260,13 +254,13 @@ void __fastcall DirkPlayer_TypeChatKey(DirkPlayer* self, void*, std::uint32_t ch
         if (length > 0) {
             WString shorter;
             shorter.allocator = localAllocator;
-            (reinterpret_cast<msvc6::WString*>(&shorter))->Tidy(0);
+            (&shorter)->Tidy(0);
             Assign(&shorter, &line, 0, length - 1);
             AssignWhole(&line, &shorter);
             Release(&shorter);
         }
         if (setup->IsLocal() != 0) {
-            S3RE_CALL(kKeysInsertAt, watcom::UShortVectorInsertAt)(reinterpret_cast<watcom::VectorBase*>(keys),
+            S3RE_CALL(kKeysInsertAt, watcom::UShortVectorInsertAt)(keys,
                                                                    nullptr, keys->length, keyAddress);
         }
     } else {
@@ -275,7 +269,7 @@ void __fastcall DirkPlayer_TypeChatKey(DirkPlayer* self, void*, std::uint32_t ch
         AssignWhole(&line, &longer);
         Release(&longer);
         if (setup->IsLocal() != 0) {
-            S3RE_CALL(kKeysInsertAt, watcom::UShortVectorInsertAt)(reinterpret_cast<watcom::VectorBase*>(keys),
+            S3RE_CALL(kKeysInsertAt, watcom::UShortVectorInsertAt)(keys,
                                                                    nullptr, keys->length, keyAddress);
         }
     }
@@ -297,7 +291,7 @@ VectorBase* __fastcall DirkPlayer_TakeTypedKeys(DirkPlayer* self, void*, VectorB
     VectorBase local;
     ConstructKeys(&local);
     CopyKeys(&local, keys);
-    S3RE_CALL(kKeysBareResize, watcom::UShortVectorBareResize)(reinterpret_cast<watcom::VectorBase*>(keys),
+    S3RE_CALL(kKeysBareResize, watcom::UShortVectorBareResize)(keys,
                                                                nullptr, 0);
     keys->length = 0;
     ConstructKeys(result);

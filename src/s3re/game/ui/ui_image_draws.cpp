@@ -135,11 +135,6 @@ std::uint32_t AddressOf(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
 
-using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using Thiscall2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
-using Thiscall5 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                             std::uint32_t c, std::uint32_t d, std::uint32_t e);
-
 // One Draw call's state: what the drawing inside the try block needs.
 struct DrawState {
     void* control;  // the object drawn
@@ -206,7 +201,7 @@ std::uint32_t EndStatic(DrawState& state, std::uint32_t b) {
         return result & 0xffffff00u;
     }
     return static_cast<ui::CScreenElement*>(state.control)
-        ->DrawRect(reinterpret_cast<s3re::game::framework::CSurface*>(AddressOf(state.surface)), state.clip,
+        ->DrawRect(state.surface, state.clip,
                    reinterpret_cast<const RECT*>(b));
 }
 
@@ -302,7 +297,7 @@ using DrawFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, framew
 // Purpose: Draws a static GUI image (a picture in a menu or dialog).
 std::uint32_t __fastcall CStaticImage_Draw(s3re::game::ui::CScreenElement* self, void*, framework::CSurface* surface, const RECT* clip,
                                            const RECT* b) {
-    DrawState state{reinterpret_cast<void*>(self), surface, clip};
+    DrawState state{self, surface, clip};
     BeginDraw(state, self);
     LockSurface(state);
     GuardedBody(state, &StaticImageBody);
@@ -312,7 +307,7 @@ std::uint32_t __fastcall CStaticImage_Draw(s3re::game::ui::CScreenElement* self,
 // Purpose: Draws one frame of a GFX animation as a static picture.
 std::uint32_t __fastcall CStaticFrame_Draw(s3re::game::ui::CScreenElement* self, void*, framework::CSurface* surface, const RECT* clip,
                                            const RECT* b) {
-    DrawState state{reinterpret_cast<void*>(self), surface, clip};
+    DrawState state{self, surface, clip};
     BeginDraw(state, self);
     LockSurface(state);
     GuardedBody(state, &StaticFrameBody);
@@ -323,7 +318,7 @@ std::uint32_t __fastcall CStaticFrame_Draw(s3re::game::ui::CScreenElement* self,
 // build it draws nothing but its fallback.
 std::uint32_t __fastcall CStaticColorIndexedFrame_Draw(s3re::game::ui::CScreenElement* self, void*, framework::CSurface* surface,
                                                        const RECT* clip, const RECT* b) {
-    DrawState state{reinterpret_cast<void*>(self), surface, clip};
+    DrawState state{self, surface, clip};
     BeginDraw(state, self);
     state.nothingDrawn = false;
     gfx::GfxDword unused[2];  // two locals of the original, never drawn

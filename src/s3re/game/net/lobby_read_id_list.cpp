@@ -77,7 +77,7 @@ std::uint32_t Word(const void* p) {
 }
 
 std::uint32_t DwordAt(void* message, std::uint32_t offset) {
-    void* const data = reinterpret_cast<void*>(reinterpret_cast<framework::CLMGeneric*>(message)->GetData());
+    void* const data = reinterpret_cast<framework::CLMGeneric*>(message)->GetData();
     return *reinterpret_cast<const std::uint32_t*>(
         (reinterpret_cast<framework::CMemoryBlock*>(data))->CheckedAt(offset));
 }
@@ -119,7 +119,7 @@ using GetIdsFn = VectorBase*(__fastcall*)(s3re::game::framework::CLMGeneric* sel
 VectorBase* __fastcall Lobby_CLMIdList_GetIds(framework::CLMGeneric* self, void* /*edx*/, VectorBase* result) {
     VectorBase list;
     bool done = false;
-    S3RE_CALL(kUIntVectorConstruct, watcom::VectorConstructor_44ce10)(reinterpret_cast<watcom::VectorBase*>(&list),
+    S3RE_CALL(kUIntVectorConstruct, watcom::VectorConstructor_44ce10)(&list,
                                                                       nullptr, kListCapacity, kListGrow);
     list.vtable = vtables::kWCValSortedVector_uint;
     __try {
@@ -134,20 +134,20 @@ VectorBase* __fastcall Lobby_CLMIdList_GetIds(framework::CLMGeneric* self, void*
         for (auto left = static_cast<std::int32_t>(count); left > 0; --left) {
             std::uint32_t value = DwordAt(self, offset);
             S3RE_CALL(kSortedInsert, watcom::DwordSortedVectorInsert)(
-                reinterpret_cast<watcom::VectorBase*>(&list), nullptr,
-                reinterpret_cast<const std::uint32_t*>(&value));
+                &list, nullptr,
+                &value);
             offset += 4;
         }
-        S3RE_CALL(kVectorCopy, watcom::VectorCopy_5f3cc0)(reinterpret_cast<watcom::VectorBase*>(result), nullptr,
-                                                          reinterpret_cast<const watcom::VectorBase*>(&list));
+        S3RE_CALL(kVectorCopy, watcom::VectorCopy_5f3cc0)(result, nullptr,
+                                                          &list);
         done = true;
     } __finally {
         if (done) {
             list.vtable = vtables::kWCValSortedVector_uint;
             S3RE_CALL(kVectorDestroy, watcom::VectorDestructor_5de2d0)(
-                reinterpret_cast<watcom::VectorBase*>(&list), nullptr);
+                &list, nullptr);
         } else {
-            S3RE_CALL(kListUnwind, watcom::VectorDestructor_457a10)(reinterpret_cast<watcom::VectorBase*>(&list),
+            S3RE_CALL(kListUnwind, watcom::VectorDestructor_457a10)(&list,
                                                                     nullptr);
         }
     }

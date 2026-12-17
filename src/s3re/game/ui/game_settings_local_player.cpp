@@ -149,11 +149,6 @@ R CallThis(F address, const void* self, Args... args) {
     return reinterpret_cast<Fn>(address)(self, nullptr, static_cast<std::uint32_t>(args)...);
 }
 
-template <typename T>
-std::uint32_t AddressOf(const T* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-
 VectorBase* PlayersOf(GameSettings* settings) {
     return reinterpret_cast<VectorBase*>(&settings->player_setups);
 }
@@ -235,15 +230,10 @@ void CopyRaceAndParty(DirkPlayer* setup) {
 
 }  // namespace
 
-using LocalPlayerFn = std::uint32_t(__fastcall*)(GameSettings* self, void* edx, std::uint32_t netPlayer,
-                                                 std::uint32_t clan);
 using SettingsResultFn = std::uint32_t(__fastcall*)(GameSettings* self, void* edx);
 using SettingsArgFn = std::uint32_t(__fastcall*)(GameSettings* self, void* edx, std::uint32_t argument);
 using TeamResultFn = std::uint32_t(__fastcall*)(CTeam* self, void* edx);
-using TeamArgFn = std::uint32_t(__fastcall*)(CTeam* self, void* edx, std::uint32_t argument);
 using SetTypeFn = void(__fastcall*)(DirkPlayer* self, void* edx, std::uint32_t type);
-using AttachFn = std::uint32_t(__fastcall*)(DirkPlayer* self, void* edx, std::uint32_t id, std::uint32_t b,
-                                            s3re::game::framework::CPlayer* netPlayer, std::uint32_t flag);
 using SetupResultFn = std::uint32_t(__fastcall*)(const DirkPlayer* self, void* edx);
 
 void __fastcall GameSettings_SetupLocalPlayer(GameSettings* self, void* edx, std::uint32_t netPlayer,
@@ -300,21 +290,21 @@ void __fastcall GameSettings_SetupLocalPlayer(GameSettings* self, void*, std::ui
             }
         }
         const std::uint32_t party = SetupAt(players, slot)->party;
-        reinterpret_cast<CTeam*>(TeamAt(&self->teams, static_cast<std::int32_t>(party)))->CheckClans(clan);
+        TeamAt(&self->teams, static_cast<std::int32_t>(party))->CheckClans(clan);
     }
 
     const std::uint32_t id = self->LowestFreeNetId();
     self->local_player_id = id;
-    reinterpret_cast<DirkPlayer*>(SetupAt(players, slot))->SetType(kLocalPlayer);
+    SetupAt(players, slot)->SetType(kLocalPlayer);
     // The net player's +8 is read before the index check (0x433ff8).
     const std::uint32_t b = netPlayer != 0 ? *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(netPlayer) + 8)
                                            : 0;
-    reinterpret_cast<DirkPlayer*>(SetupAt(players, slot))
+    SetupAt(players, slot)
         ->AttachNetPlayer(id, b, reinterpret_cast<s3re::game::framework::CPlayer*>(netPlayer), 1);
 
     for (std::int32_t i = 0; inRange(i); ++i) {
         const std::int32_t index = CheckedVectorIndex(players, i, &GrowWithOwnCopy);
-        reinterpret_cast<const DirkPlayer*>(SetupData(players, index))->LogSlot();
+        SetupData(players, index)->LogSlot();
     }
 }
 
@@ -374,7 +364,7 @@ std::uint32_t __fastcall GameSettings_FindTeamForClan(GameSettings* self, void*,
         return team;
     }
     for (std::int32_t t = 0; static_cast<std::uint32_t>(t) < self->teams.length;) {
-        if (reinterpret_cast<CTeam*>(TeamAt(&self->teams, t))->FirstClan() == 0) {
+        if (TeamAt(&self->teams, t)->FirstClan() == 0) {
             return static_cast<std::uint32_t>(t);
         }
         ++t;
@@ -461,7 +451,7 @@ void __fastcall DirkPlayer_AttachNetPlayer(DirkPlayer* self, void*, std::uint32_
     }
     const auto* name =
         CallThis<const msvc6::String*>(S3RE_CALL(kNetPlayerName, DirectX_CPlayer_GetName),
-                                       reinterpret_cast<const void*>(self->net_player));
+                                       self->net_player);
     // std::string::assign(name, 0, npos), inlined in the original (the
     // self-assignment branch is dead: the name isn't the setup's string).
     msvc6::String_AssignSubstr(&self->text18, nullptr, name, 0, static_cast<std::uint32_t>(g_stringNpos));

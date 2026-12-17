@@ -145,7 +145,7 @@ void __fastcall CNetThread_ReportSilentPlayers(net::NetThread* self, void*) {
                 const std::uint32_t now = self->now;
                 VectorBase ids;
                 const std::uint32_t from =
-                    Word(g_gameSettings->SortedPlayerIdsOfType1(reinterpret_cast<watcom::VectorBase*>(&ids)));
+                    Word(g_gameSettings->SortedPlayerIdsOfType1(&ids));
                 framework::UndoOnUnwind(  // state 1
                     [&] {
                         if (Word(&players) != from) {
@@ -155,11 +155,11 @@ void __fastcall CNetThread_ReportSilentPlayers(net::NetThread* self, void*) {
                     },
                     [&] {
                         S3RE_CALL(kIntSortedDestroy, watcom::VectorDestructor_4143b0)(
-                            reinterpret_cast<watcom::VectorBase*>(&ids), nullptr);
+                            &ids, nullptr);
                     });
                 ids.vtable = kSortedIntBaseVtable;
                 S3RE_CALL(kIntVectorDestroy, watcom::VectorDestructor_4145f0)(
-                    reinterpret_cast<watcom::VectorBase*>(&ids), nullptr);
+                    &ids, nullptr);
                 for (std::uint32_t i = 0; i < players.length; ++i) {
                     if (self->player_active[*At(&players, i)] == 0 || *At(&players, i) == self->local_index) {
                         continue;
@@ -243,10 +243,6 @@ struct Plan {
     std::uint32_t calls;
 };
 Plan g_plan{};
-
-std::uint32_t Raw(game::CGameData* world, std::uint32_t self) {
-    return self + static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(world));
-}
 
 void InstallStubs(test::CalleeStubs& stubs) {
     stubs.Install<1, kSortedPlayerIds>([](game::CGameData*, std::uint32_t, const std::uint32_t* args) {

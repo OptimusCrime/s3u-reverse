@@ -153,11 +153,8 @@ constexpr std::uint32_t kHandlePart = 4;
 
 using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using Member2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
 using Member3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c);
-using AllocatorFn = std::uint32_t(__fastcall*)(std::uint32_t size);
-
 menus::CNetThread* AsThread(std::uintptr_t self) {
     return reinterpret_cast<menus::CNetThread*>(self);
 }
@@ -181,7 +178,7 @@ std::uint32_t Now() {
 
 // erase() and the inlined _Tidy(true) (CFTPThread's string at - 0x6c).
 void EraseAndTidyInline(String* s) {
-    (reinterpret_cast<msvc6::String*>(s))->Erase(0, msvc6::detail::Npos());
+    s->Erase(0, msvc6::detail::Npos());
     if (s->ptr != nullptr) {
         msvc6::detail::Release(s->ptr);
     }
@@ -192,8 +189,8 @@ void EraseAndTidyInline(String* s) {
 
 // erase() and _Tidy(true) through their out-of-line members.
 void EraseAndTidy(String* s) {
-    (reinterpret_cast<msvc6::String*>(s))->Erase(0, msvc6::detail::Npos());
-    (reinterpret_cast<msvc6::String*>(s))->Tidy(1);
+    s->Erase(0, msvc6::detail::Npos());
+    s->Tidy(1);
 }
 
 }  // namespace

@@ -318,12 +318,11 @@ std::uint32_t Command::Find(const Whisper& w, const char* what) {
     if (w.plain) {
         return S3RE_CALL(kFindText, msvc6::String_FindText)(Name(), nullptr, what, 0);
     }
-    return reinterpret_cast<const msvc6::String*>(Name())->Find(what, 0, static_cast<std::uint32_t>(std::strlen(what)));
+    return Name()->Find(what, 0, static_cast<std::uint32_t>(std::strlen(what)));
 }
 
 std::uint8_t CharAt(String* s, std::uint32_t pos) {
-    return *static_cast<const std::uint8_t*>(
-        Pointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(s->At(pos)))));
+    return *reinterpret_cast<const std::uint8_t *>(s->At(pos));
 }
 
 // The text after the prefix split into the name and the message; false:

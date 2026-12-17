@@ -178,7 +178,7 @@ void __fastcall CNetThread_SendStepMessages(net::NetThread* self, void*) {
                 continue;
             }
             self->BundleNetDataServer(At(ids, i), reinterpret_cast<const std::uint8_t*>(&message), flag,
-                                      reinterpret_cast<const std::uint8_t*>(status));
+                                      status);
         }
     }
     // 0x46b586: the local vector's inlined destructor.

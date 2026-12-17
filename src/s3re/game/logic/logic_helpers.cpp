@@ -70,13 +70,6 @@ bool IsMountain(std::uint8_t terrain) {
     return (terrain & kTerrainClassMask) == kTerrainClassMountain;
 }
 
-// Byte distance (x * 0x300 + y) * 24 of tile (x, y) from the first tile,
-// 32-bit like the original. The functions return world + this (not the
-// tile's own address).
-std::uint32_t TileIndexBytes(std::uint32_t x, std::uint32_t y) {
-    return (x * 0x300 + y) * kTileBytes;
-}
-
 // Tile index deltas (x * 0x300 + y) of the neighbours, in the original's
 // order.
 constexpr std::int32_t kRing6[6] = {0x300, -0x300, 1, -1, 0x301, -0x301};
@@ -183,7 +176,7 @@ std::uint32_t __fastcall CGameData_SetSettlerAnimation(CGameData* world, void* /
     const std::uint32_t entry = record.race + kind * kRaces;  // one id per kind and race
     // The animation id goes into the dword +0x8 (Settler::direction).
     record.animation = g_settlerAnimations[entry];
-    const std::uint32_t frames = CGraphicsData_SequenceFrameCount(reinterpret_cast<gfx::CGraphicsData*>(g_gfxData.get()), nullptr, g_settlerAnimations[entry]) - 1;
+    const std::uint32_t frames = CGraphicsData_SequenceFrameCount(g_gfxData.get(), nullptr, g_settlerAnimations[entry]) - 1;
     record.counter = static_cast<std::uint16_t>(frames);
     return frames;
 }

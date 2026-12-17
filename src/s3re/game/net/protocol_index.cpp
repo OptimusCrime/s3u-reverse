@@ -280,7 +280,7 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_ScalarDeletingDestructor(s3re::gam
 
 // Purpose: Whether the lobby protocol has a player with this key.
 std::uint32_t __fastcall Lobby_CLobbyProtocol_HasPlayer(lobby_protocol::LobbyProtocol* self, void* /*edx*/, std::uint32_t key) {
-    watcom::VectorBase* const index = &reinterpret_cast<LobbyProtocol*>(self)->players;
+    watcom::VectorBase* const index = &self->players;
     PlayerIndex probe;
     probe.Construct(key);
     std::int32_t at = 0;  // (the original reuses the argument's stack slot)
@@ -292,10 +292,10 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_HasPlayer(lobby_protocol::LobbyPro
 // Purpose: The key of the player at a position of the lobby protocol's
 // index (positions outside are clamped).
 std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayerKeyAt(lobby_protocol::LobbyProtocol* self, void* /*edx*/, std::uint32_t index) {
-    watcom::VectorBase* const players = &reinterpret_cast<LobbyProtocol*>(self)->players;
+    watcom::VectorBase* const players = &self->players;
     const std::uint32_t at = watcom::CheckedIndex(players, static_cast<std::int32_t>(index), [&] {
         return S3RE_CALL(kPlayerIndexResize, watcom::LobbyPlayerIndexVector_BareResize)(
-            reinterpret_cast<watcom::VectorBase*>(players), nullptr, 1);
+            players, nullptr, 1);
     });
     return EntryAt(players, at)->key;
 }
@@ -303,7 +303,7 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayerKeyAt(lobby_protocol::Lob
 // Purpose: The protocol state of the player with this key (an unknown key
 // gives the first entry's; an empty index first gets an entry).
 std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayer(lobby_protocol::LobbyProtocol* self, void* /*edx*/, std::uint32_t key) {
-    return FindEntry(&reinterpret_cast<LobbyProtocol*>(self)->players, key)->protocol;
+    return FindEntry(&self->players, key)->protocol;
 }
 
 namespace {
@@ -315,7 +315,7 @@ PlayerIndex* AddOrFindEntry(void* self, std::uint32_t key) {
         PlayerIndex entry;
         entry.Construct(key);
         S3RE_CALL(kPlayerIndexInsertAt, watcom::LobbyPlayerIndexVector_InsertAt)(
-            reinterpret_cast<watcom::VectorBase*>(players), nullptr, players->length, Address(&entry));
+            players, nullptr, players->length, Address(&entry));
         entry.Destroy();
     }
     return FindEntry(players, key);
@@ -326,7 +326,7 @@ PlayerIndex* AddOrFindEntry(void* self, std::uint32_t key) {
 // Purpose: Opens the protocol of the player with this key, adding the
 // player to the index first when it is new.
 void __fastcall Lobby_CLobbyProtocol_OpenPlayer(lobby_protocol::LobbyProtocol* self, void* /*edx*/, std::uint32_t key) {
-    const LobbyProtocol* const lobby = reinterpret_cast<LobbyProtocol*>(self);
+    const LobbyProtocol* const lobby = self;
     PlayerIndex* const entry = AddOrFindEntry(self, key);
     S3RE_CALL(kPlayerIndexOpen, Lobby_CPlayerIndex_Open)(entry, nullptr, lobby->listener, lobby->unk40, lobby->unk44);
 }
@@ -334,7 +334,7 @@ void __fastcall Lobby_CLobbyProtocol_OpenPlayer(lobby_protocol::LobbyProtocol* s
 // Purpose: Answers the connection request of the player with this key
 // (probably), adding the player to the index first when it is new.
 void __fastcall Lobby_CLobbyProtocol_AnswerPlayer(lobby_protocol::LobbyProtocol* self, void* /*edx*/, std::uint32_t key) {
-    const LobbyProtocol* const lobby = reinterpret_cast<LobbyProtocol*>(self);
+    const LobbyProtocol* const lobby = self;
     PlayerIndex* const entry = AddOrFindEntry(self, key);
     S3RE_CALL(kPlayerIndexAnswer, Lobby_CPlayerIndex_Answer)(
         entry, nullptr, lobby->listener, lobby->unk40, lobby->unk44, kAnswerArg4, kAnswerArg5);
@@ -343,7 +343,7 @@ void __fastcall Lobby_CLobbyProtocol_AnswerPlayer(lobby_protocol::LobbyProtocol*
 // Purpose: Takes an acknowledgement up to `value`: the ids below it leave
 // the front of the list of ids waiting for one.
 void __fastcall Lobby_CPlayerProtocol_AcknowledgeUpTo(lobby_protocol::PlayerProtocol* self, void* /*edx*/, std::uint32_t value) {
-    PlayerProtocol* const player = reinterpret_cast<PlayerProtocol*>(self);
+    PlayerProtocol* const player = self;
     if (value < player->acknowledged) {
         return;
     }

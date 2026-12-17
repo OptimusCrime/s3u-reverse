@@ -197,7 +197,7 @@ void __fastcall OpenPrivateChatBody(std::uint32_t self, std::uint8_t* frame, con
         local->Construct();
         c.Push(kPlayerDestroy, local);
         if (static_cast<std::uint8_t>(
-                reinterpret_cast<lobby::LobbySession*>(session)->IsConnectionLost()) == 0) {
+                session->IsConnectionLost()) == 0) {
             session->lock->Enter();
             c.Push(kLeave, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->lock)));  // the catch (...)
             TakePartner(c, session, group, partner, local, FrameAt<Player>(frame, kTemporaryPlayerAt));

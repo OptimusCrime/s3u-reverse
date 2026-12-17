@@ -172,14 +172,12 @@ std::uint32_t __fastcall CGameLaunchDialog_OnChatCell(CGameLaunchDialog* self, v
         if (netState == kNetStateLaunch || netState == kNetStateLaunchReady) {
             // 0x48d6e4: what the cell holds and the chat line.
             auto* edit = self->player_list.GetCellEdit(row, cell);
-            const auto* text = reinterpret_cast<const WString*>(
-                edit->GetTextW(&frame.temp));
+            const auto* text = edit->GetTextW(&frame.temp);
             state = 2;
             frame.typed.AssignSubstr(text, 0, g_wstringNpos.get());
             state = 1;
             frame.temp.Tidy(1);
-            const auto* line = reinterpret_cast<const WString*>(
-                reinterpret_cast<DirkPlayer*>(LocalSetup())->ChatLine(&frame.temp));
+            const auto* line = reinterpret_cast<DirkPlayer*>(LocalSetup())->ChatLine(&frame.temp);
             state = 3;
             frame.line.AssignSubstr(line, 0, g_wstringNpos.get());
             state = 1;
@@ -212,8 +210,7 @@ std::uint32_t __fastcall CGameLaunchDialog_OnChatCell(CGameLaunchDialog* self, v
                 } else {
                     TypeKey(kKeyBackspace);
                 }
-                const auto* shown = reinterpret_cast<const WString*>(
-                    reinterpret_cast<DirkPlayer*>(LocalSetup())->ChatLine(&frame.temp));
+                const auto* shown = reinterpret_cast<DirkPlayer*>(LocalSetup())->ChatLine(&frame.temp);
                 state = 4;
                 edit->SetTextW(shown);
                 ReleaseInline(frame.temp);

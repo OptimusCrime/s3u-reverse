@@ -100,9 +100,6 @@ constexpr std::uint32_t kWholeString = 0xFFFFFFFFu;  // the literal -1 of the co
 constexpr std::uint32_t kPlayerPause = 250;          // ms between the player names
 constexpr std::uint32_t kLobbyPause = 1000;
 
-using ThisArgFn = std::uint32_t(__fastcall*)(const void* self, void* edx, std::uint32_t arg);
-using TextAddressFn = const char*(__fastcall*)(void* self, void* edx, std::uint32_t id, std::int32_t variant);
-
 GameSettings* Settings() {
     return &g_gameSettings;
 }
@@ -144,7 +141,7 @@ void DestroyIds(VectorBase* ids) {
 
 bool HasPlayer(std::uint32_t index) {
     VectorBase ids;
-    reinterpret_cast<GameSettings*>(Settings())->SortedPlayerIdsOfType1(&ids);
+    Settings()->SortedPlayerIdsOfType1(&ids);
     const bool more = index < ids.length;
     DestroyIds(&ids);
     return more;
@@ -153,10 +150,10 @@ bool HasPlayer(std::uint32_t index) {
 // 0x42e04d..0x42e119: message += the name of player `index` + "\n".
 void AppendPlayerName(String* message, std::uint32_t index) {
     VectorBase ids;
-    reinterpret_cast<GameSettings*>(Settings())->SortedPlayerIdsOfType1(&ids);
+    Settings()->SortedPlayerIdsOfType1(&ids);
     const std::uint32_t at = reinterpret_cast<watcom::PtrVector*>(&ids)->Index(index);
     const std::uint32_t id = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(ids.data + at * 4));
-    auto* setup = reinterpret_cast<lobby::Group*>(reinterpret_cast<GameSettings*>(Settings())->PlayerSetupById(id));
+    auto* setup = reinterpret_cast<lobby::Group*>(Settings()->PlayerSetupById(id));
     String name;
     (setup)->GetText(reinterpret_cast<std::uintptr_t>(&name));
     String line;

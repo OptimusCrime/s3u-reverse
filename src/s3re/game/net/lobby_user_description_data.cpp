@@ -74,7 +74,7 @@ std::uint32_t TextLength(void* self, std::uintptr_t getter, String* temp) {
 }
 
 void EraseAll(String* s) {
-    (reinterpret_cast<msvc6::String*>(s))->Erase(0, msvc6::detail::Npos());
+    s->Erase(0, msvc6::detail::Npos());
 }
 
 // One string of the failed check: target = string(string(text)).
@@ -130,7 +130,7 @@ std::uint32_t GetUserDescriptionData(void* self, const Layout& layout) {
     if (reinterpret_cast<Fn0>(layout.size)(self, nullptr) == 0) {
         return 0;
     }
-    void* const data = reinterpret_cast<void*>(reinterpret_cast<framework::CLMGeneric*>(self)->GetData());
+    void* const data = reinterpret_cast<framework::CLMGeneric*>(self)->GetData();
     return static_cast<std::uint32_t>(
         reinterpret_cast<std::uintptr_t>((reinterpret_cast<framework::CMemoryBlock*>(data))->CheckedAt(pos)));
 }

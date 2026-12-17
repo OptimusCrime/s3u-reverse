@@ -182,19 +182,9 @@ using Member2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::
 using Member3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c);
 
-NetThread* AsThread(std::uintptr_t self) {
-    return reinterpret_cast<NetThread*>(self);
-}
-
-std::uint32_t Call0(std::uintptr_t function, std::uintptr_t self) {
-    return reinterpret_cast<Member0>(function)(self, nullptr);
-}
 std::uint32_t Call3(std::uintptr_t function, std::uintptr_t self, std::uint32_t a, std::uint32_t b,
                     std::uint32_t c) {
     return reinterpret_cast<Member3>(function)(self, nullptr, a, b, c);
-}
-std::uint32_t Slot(std::uint32_t object, std::uint32_t slot) {
-    return (*reinterpret_cast<const std::uint32_t* const*>(object))[slot];
 }
 std::uint32_t Address(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -273,12 +263,12 @@ void StepBody(NetThread* thread) {
 void __fastcall CNetThread_ProcessLogicMessages(net::NetThread* self, void*) {
     std::uint32_t message[kLogicMessageDwords];
     while (self->to_net_queue->count != 0) {
-        message[0] = *reinterpret_cast<const std::uint32_t*>(S3RE_CALL(kQueuePop, MessageQueue_Pop)(
-            self->to_net_queue, nullptr));
+        message[0] = *S3RE_CALL(kQueuePop, MessageQueue_Pop)(
+            self->to_net_queue, nullptr);
         const std::uint32_t dwords = reinterpret_cast<const std::uint8_t*>(message)[2] >> 2;
         for (std::uint32_t i = 1; i < dwords; ++i) {
-            message[i] = *reinterpret_cast<const std::uint32_t*>(S3RE_CALL(kQueuePop, MessageQueue_Pop)(
-                self->to_net_queue, nullptr));
+            message[i] = *S3RE_CALL(kQueuePop, MessageQueue_Pop)(
+                self->to_net_queue, nullptr);
         }
         const std::uint32_t at = Address(message);
         const auto type = static_cast<std::uint8_t>(message[0]);

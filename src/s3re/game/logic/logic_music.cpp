@@ -95,11 +95,11 @@ bool MusicEnabled() {
 }
 
 void CdPlay(std::int32_t from, std::int32_t to) {
-    reinterpret_cast<framework::CCDAudio*>(&g_cdAudio.get())->Play(from, to);
+    g_cdAudio.get().Play(from, to);
 }
 
 void CdStop() {
-    reinterpret_cast<framework::CCDAudio*>(&g_cdAudio.get())->Stop();
+    g_cdAudio.get().Stop();
 }
 
 void CallPlayNextMusicTrack(CLogicThread* thread) {

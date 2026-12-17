@@ -264,8 +264,8 @@ void CopyGrowAndLength(VectorBase* v, const VectorBase* from) {
 
 void CopyPlayers(VectorBase* v, const VectorBase* from) {
     using CopyContentsFn = void(__fastcall*)(VectorBase*, void*, const VectorBase*);
-    S3RE_CALL(0x004a13d0, PlayerBareVector_CopyContents)(reinterpret_cast<watcom::VectorBase*>(v), nullptr,
-                                                         reinterpret_cast<const watcom::VectorBase*>(from));
+    S3RE_CALL(0x004a13d0, PlayerBareVector_CopyContents)(v, nullptr,
+                                                         from);
 }
 
 // resize(0), and a positive length cleared when that succeeded.
@@ -530,7 +530,7 @@ std::int32_t __fastcall TeamVector_Index(VectorBase* self, void*, std::int32_t i
 // shortens its used length to that (the public resize of the vector).
 std::uint32_t __fastcall PlayerVector_ResizeClampLength(VectorBase* self, void*, std::uint32_t n) {
     const std::uint32_t result =
-        S3RE_CALL(kPlayerVectorResize, PlayerVector_Resize)(reinterpret_cast<watcom::VectorBase*>(self), nullptr, n);
+        S3RE_CALL(kPlayerVectorResize, PlayerVector_Resize)(self, nullptr, n);
     if (result != 0 && self->length > n) {
         self->length = n;
     }

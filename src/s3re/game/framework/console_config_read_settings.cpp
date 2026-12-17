@@ -410,7 +410,7 @@ void ReadAll(GameConfig* self, framework::CRegistryKey* key) {
     key->Close();
 
     // 3. (0x40f311..0x40f38d)
-    if ((self->IsValidSerial(reinterpret_cast<const msvc6::String*>(&self->serial)) & 0xFF) == 0) {
+    if ((self->IsValidSerial(&self->serial) & 0xFF) == 0) {
         self->serial_unencoded = 1;
         String empty;
         empty.FromText(texts::kEmpty.c_str(), &kAllocatorByte);

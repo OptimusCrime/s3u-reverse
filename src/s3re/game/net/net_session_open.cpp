@@ -88,9 +88,6 @@ static_assert(offsetof(DpSessionDesc2, max_players) == 0x28);
 static_assert(offsetof(DpSessionDesc2, user) == 0x40);
 
 
-using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
-using Member2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
-
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
@@ -131,7 +128,7 @@ std::uint32_t __fastcall CNetSession_OpenGame(net::NetSession* self, void*, s3re
     desc.user[1] = g_buildInfo.get()[1];
     desc.user[2] = static_cast<std::uint32_t>(g_versionNumber.get());
     desc.user[3] = (static_cast<std::uint32_t>(g_gameSettings->RandomRaceAmazons()) & 0xff) != 0 ? 1 : 0;
-    const auto* const netSession = reinterpret_cast<const net::NetSession*>(reinterpret_cast<std::uintptr_t>(self));
+    const auto* const netSession = self;
     if (static_cast<std::int32_t>(netSession->game.play.version) >= kProtocolVersion && (caps.flags & kCapsGuaranteedSupported) == 0) {
         desc.flags |= kSessionDirectPlayProtocol;
     }

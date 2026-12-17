@@ -234,7 +234,7 @@ void InitChunkHeader(Chunk& chunk, SaveChunk type) {
 }
 
 void WriteChunk(CMapFile* file, SaveChunk type, const void* chunk) {
-    (reinterpret_cast<game::fileformats::CMapFile*>(file))
+    file
         ->WriteChunk(static_cast<std::uint32_t>(type), 0, reinterpret_cast<const std::uint8_t*>(chunk));
 }
 

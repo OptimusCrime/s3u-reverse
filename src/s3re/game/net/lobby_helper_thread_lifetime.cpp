@@ -90,7 +90,6 @@ namespace s3re::game {
 using lobby::HelperThread;
 
 using Thread0Fn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using Thread1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 using Thread4Fn = s3re::game::lobby::HelperThread*(__fastcall*)(s3re::game::lobby::HelperThread* self, void* edx, std::uint32_t a, s3re::game::lobby::LobbySession* b,
                                              s3re::game::framework::CCriticalSection* c, std::uint32_t d);
 
@@ -221,7 +220,7 @@ void WaitForSession(HelperThread* thread) {
     const auto timeGetTime = g_importTimeGetTime.get();
     timeGetTime();
     const std::uint32_t start = timeGetTime();
-    void* const session = Pointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->session)));
+    void* const session = thread->session;
     using WaitFn = std::uint32_t(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t);
     reinterpret_cast<WaitFn>((*static_cast<std::uintptr_t* const*>(session))[kSlotWait])(session, nullptr,
                                                                                           kWaitMilliseconds, 0);
@@ -232,13 +231,13 @@ void WaitForSession(HelperThread* thread) {
 
 // Hands every waiting frame to the protocol handler.
 void ReceiveFrames(HelperThread* thread, std::uint8_t* buffer) {
-    void* const session = Pointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->session)));
+    void* const session = thread->session;
     void* const protocol = Pointer(thread->protocol);
     std::uint32_t capacity = kFrameBytes;
     while (static_cast<std::uint8_t>(static_cast<s3re::game::lobby::CUDPSession*>(session)->IsReadable()) != 0) {
         std::uint32_t id;  // written by the receive
         const std::uint32_t length = static_cast<s3re::game::lobby::CUDPSession*>(session)->Receive(
-            reinterpret_cast<char*>(buffer), capacity, reinterpret_cast<std::uint32_t*>(&id));
+            reinterpret_cast<char*>(buffer), capacity, &id);
         reinterpret_cast<lobby_protocol::LobbyProtocol*>(protocol)->ReceiveData(id, Word(buffer), length);
         if (static_cast<std::uint8_t>(
                 reinterpret_cast<lobby_protocol::LobbyProtocol*>(protocol)->HasPlayer(id)) == 0) {
@@ -252,7 +251,7 @@ void ReceiveFramesLocked(HelperThread* thread, framework::CLock* lock, std::uint
         void* error = nullptr;
         __try {
             ReceiveFrames(thread, buffer);
-            reinterpret_cast<lobby_protocol::LobbyProtocol*>(Pointer(thread->protocol))->UpdatePlayers();
+            reinterpret_cast<lobby_protocol::LobbyProtocol *>(thread->protocol)->UpdatePlayers();
         } __except (CatchSocketError(GetExceptionInformation(), &error)) {
             ReportSocketError(thread, error);
         }
@@ -297,7 +296,7 @@ S3RE_HOOK(0x005c44a0, LobbyClient_CHelperThread_Destroy, decltype(&LobbyClient_C
 void __fastcall LobbyClient_CHelperThread_Destroy(void* self, void* /*edx*/) {
     std::uint8_t* const object = Bytes(self) - kDestroyEntry;
     SetBaseVtables(object);
-    S3RE_CALL(0x0060f340, Win32_CMessagedThread_Destructor)(reinterpret_cast<void*>(object + kMessagedDestroyAt), nullptr);
+    S3RE_CALL(0x0060f340, Win32_CMessagedThread_Destructor)(object + kMessagedDestroyAt, nullptr);
 }
 
 S3RE_HOOK(0x005c4520, LobbyClient_CHelperThread_OnIdle, decltype(&LobbyClient_CHelperThread_OnIdle), Original_LobbyClient_CHelperThread_OnIdle,

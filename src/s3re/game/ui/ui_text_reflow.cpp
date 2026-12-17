@@ -120,7 +120,7 @@ std::int32_t __fastcall CTextView_Reflow(ui::CTextView* self, void*) {
         const std::int32_t height = g_importDrawTextA.get()(dc, Chars(*text), kWholeText, &box,
                                                             self->format | kCalcRect);
         S3RE_CALL(kSurfaceReleaseDC, DirectX_CSurface_ReleaseDC)(
-            reinterpret_cast<framework::CSurface*>(DialogSurface()), nullptr, dc);
+            DialogSurface(), nullptr, dc);
         const std::int32_t lineHeight = self->line_height;
         // lea eax, [ecx + esi - 1] wraps; idiv is signed.
         const auto sum = static_cast<std::int32_t>(static_cast<std::uint32_t>(lineHeight) +
@@ -134,8 +134,6 @@ std::int32_t __fastcall CTextView_Reflow(ui::CTextView* self, void*) {
     }
     return static_cast<std::int32_t>(self->max_lines);
 }
-
-using SurfaceReleaseDCHookFn = std::int32_t(__fastcall*)(framework::CSurface* self, void* edx, HDC dc);
 
 S3RE_HOOK(0x00421210, DirectX_CSurface_ReleaseDC, decltype(&DirectX_CSurface_ReleaseDC),
           Original_DirectX_CSurface_ReleaseDC, DirectX_CSurface_ReleaseDC);

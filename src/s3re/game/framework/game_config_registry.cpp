@@ -242,7 +242,7 @@ void TryReadText(RegistryKey* key, String* raw) {
                 MakeName(&name, CStr(g_serialValueName.get()));
                 nameLive = true;
                 String value;
-                const auto* text = reinterpret_cast<const String*>(reinterpret_cast<framework::CRegistryKey*>(key)->QueryString(&value, &name));
+                const auto* text = reinterpret_cast<framework::CRegistryKey*>(key)->QueryString(&value, &name);
                 msvc6::String_AssignSubstr(raw, nullptr, text, 0, Npos());
                 framework::CallEraseAndFree(&value);
                 nameLive = false;

@@ -129,8 +129,8 @@ std::uint8_t* Bytes(std::uint32_t address) {
 // The next dword of the logic -> net queue (its address; the queue is
 // re-read each time, as in the original).
 std::uint32_t PopDword(const BounceThread* thread) {
-    return *reinterpret_cast<const std::uint32_t*>(S3RE_CALL(kQueuePop, MessageQueue_Pop)(
-            reinterpret_cast<MessageQueue*>(static_cast<std::uintptr_t>(thread->to_net_queue)), nullptr));
+    return *S3RE_CALL(kQueuePop, MessageQueue_Pop)(
+            reinterpret_cast<MessageQueue*>(static_cast<std::uintptr_t>(thread->to_net_queue)), nullptr);
 }
 void Append(BounceThread* thread, std::uint32_t value) {
     thread->messages[thread->count] = value;
@@ -224,7 +224,7 @@ void BounceStep(BounceThread* thread, std::uint32_t acknowledge, std::uint32_t r
     Append(thread, thread->execute_step + kAckStepAhead);
     S3RE_CALL_TOOLED(0x004309c0, Hooked_MessageQueue_Push, decltype(&MessageQueue_Push))(
         reinterpret_cast<MessageQueue*>(static_cast<std::uintptr_t>(thread->from_net_queue)), nullptr,
-        reinterpret_cast<const std::uint32_t*>(thread->messages), thread->count, kPushFlag);
+        thread->messages, thread->count, kPushFlag);
     thread->count = 0;
     if (thread->playing != 0) {
         ReplayEvents(thread, replayEnd);
@@ -271,10 +271,10 @@ s3re::game::net::BounceThread* __fastcall CNetBounceThread_Construct(BounceThrea
     }
     if (thread->recording != 0) {
         reinterpret_cast<s3re::game::net::CEventFile*>(thread->event_file)
-            ->Open(reinterpret_cast<const msvc6::String*>(g_gameSettings->String18()), kOpenWrite);
+            ->Open(g_gameSettings->String18(), kOpenWrite);
     } else if (thread->playing != 0) {
         reinterpret_cast<s3re::game::net::CEventFile*>(thread->event_file)
-            ->Open(reinterpret_cast<const msvc6::String*>(g_gameSettings->String18()), kOpenRead);
+            ->Open(g_gameSettings->String18(), kOpenRead);
         thread->last_step = reinterpret_cast<net::CEventFile*>(thread->event_file)->GetLastStep();
         thread->event = reinterpret_cast<s3re::game::net::CEventFile*>(thread->event_file)->ReadEvent();
     }

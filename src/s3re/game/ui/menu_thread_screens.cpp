@@ -179,10 +179,6 @@ constexpr std::uint32_t kChunkTextOffset = 8;
 using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
 using Member2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
-using Member3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c);
-using Member4 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c, std::uint32_t d);
 using Member5 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c, std::uint32_t d, std::uint32_t e);
 using MessageFn = Member5;
@@ -190,10 +186,6 @@ using MessageFn = Member5;
 template <typename F>
 std::uint32_t Call0(F function, std::uintptr_t self) {
     return reinterpret_cast<Member0>(function)(self, nullptr);
-}
-template <typename F>
-std::uint32_t Call1(F function, std::uintptr_t self, std::uint32_t a) {
-    return reinterpret_cast<Member1>(function)(self, nullptr, a);
 }
 template <typename F>
 std::uint32_t Call2(F function, std::uintptr_t self, std::uint32_t a, std::uint32_t b) {
@@ -240,8 +232,7 @@ ui::CDialog* NewCampaignScreen(CDrawThread* self) {
     // (the 1 is pushed before CampaignMissionCD's argument, 0x4945e8).
     const std::uint32_t cd = g_config.get().CampaignMissionCD(static_cast<std::uint32_t>(self->unk144));
     String prompt{};
-    const auto* answer = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(
-        reinterpret_cast<std::uint32_t>(self->PromptForCD(reinterpret_cast<msvc6::String*>(&prompt), cd, 1))));
+    const auto* answer = self->PromptForCD(&prompt, cd, 1);
     // The inlined compare with "" (0x7a7868): only the length counts.
     const bool hasText = answer->len != 0;
     // The temporary's inlined erase and _Tidy(true).

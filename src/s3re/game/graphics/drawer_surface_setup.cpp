@@ -340,7 +340,7 @@ void CreateMainSurfaces(Setup& s) {
         Call(CallAddress(S3RE_CALL(kSetDirectDraw, DirectX_CSimpleSurface_SetDirectDraw)), VirtualBase(self->back_surface), Word(self));
         S3RE_CALL(kPrimaryCreate, DirectX_CPrimarySurface_Create)(self->back_surface, nullptr);
         void* const backMemory = New(kOffscreenBytes);
-        self->draw_surface = backMemory != nullptr ? Pointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(static_cast<framework::COffscreenSurface*>(backMemory)->Construct()))) : nullptr;
+        self->draw_surface = backMemory != nullptr ? static_cast<framework::COffscreenSurface*>(backMemory)->Construct() : nullptr;
         if (self->draw_surface == nullptr) {
             OutOfMemory(texts::kLpBack, withCaps ? kLineBack : kLineBackNoCaps);
         }
@@ -515,8 +515,7 @@ void CreateMouseSurface(Setup& s) {
     void* const memory = New(kMouseBytes);
     self->mouse_surface =
         memory != nullptr
-            ? static_cast<gfx::CMouseSurface*>(Pointer(static_cast<std::uint32_t>(
-                  reinterpret_cast<std::uintptr_t>(static_cast<gfx::CMouseSurface*>(memory)->Construct()))))
+            ? static_cast<gfx::CMouseSurface*>(memory)->Construct()
             : nullptr;
     if (self->mouse_surface == nullptr) {
         OutOfMemory(texts::kLpMouseSurface, kLineMouseSurface);

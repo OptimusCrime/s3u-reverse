@@ -161,7 +161,7 @@ void __fastcall CCreateGroupDialog_OnConfirm(CCreateGroupDialog* self, void*, st
         Tidy(&first, true);
     }
     (reinterpret_cast<menus::CDrawThread*>(dialog->drawThread))
-        ->ShowMessageBox(reinterpret_cast<const s3re::msvc6::String*>(reinterpret_cast<std::uint32_t>(&message)),
+        ->ShowMessageBox(&message,
                          kShowFlag);
     message.Erase(0, msvc6::detail::Npos());
     Tidy(&message, true);
@@ -234,7 +234,7 @@ void ShowEmptyFieldMessage(CreatePlayerDialog* dialog, std::uint32_t id) {
         CopyTextInto(&message, text);
     }
     (reinterpret_cast<menus::CDrawThread*>(dialog->drawThread))
-        ->ShowMessageBox(reinterpret_cast<const s3re::msvc6::String*>(reinterpret_cast<std::uint32_t>(&message)),
+        ->ShowMessageBox(&message,
                          kShowFlag);
     message.Erase(0, msvc6::detail::Npos());
     Tidy(&message, true);
@@ -283,7 +283,7 @@ void __fastcall CCreatePlayerDialog_OnConfirm(CCreatePlayerDialog* self, void*, 
         CopyTextInto(&message, text);
     }
     (reinterpret_cast<menus::CDrawThread*>(dialog->drawThread))
-        ->ShowMessageBox(reinterpret_cast<const s3re::msvc6::String*>(reinterpret_cast<std::uint32_t>(&message)),
+        ->ShowMessageBox(&message,
                          kShowFlag);
     S3RE_CALL_AS(kDestroy, msvc6::String_Destroy, DestroyFn)(&message, nullptr);
 }
