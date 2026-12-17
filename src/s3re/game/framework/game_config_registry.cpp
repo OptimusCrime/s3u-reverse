@@ -505,7 +505,6 @@ watcom::VectorBase* CampaignIds(GameConfig* self) {
 }
 
 // The sorted vector's virtual find (slot 3) in its insert-position mode.
-constexpr std::uint32_t kFindSlot = 3;
 constexpr std::int32_t kFindInsertPosition = 3;
 
 std::int32_t InsertPosition(watcom::VectorBase* ids, const std::int32_t* value) {
@@ -513,8 +512,7 @@ std::int32_t InsertPosition(watcom::VectorBase* ids, const std::int32_t* value) 
     if (ids->length != 0) {
         using FindFn = std::uint32_t(__fastcall*)(void* self, void* edx, const std::int32_t* value,
                                                   std::int32_t occurrence, std::int32_t* index);
-        const auto* vtable = reinterpret_cast<const std::uintptr_t*>(static_cast<std::uintptr_t>(ids->vtable));
-        reinterpret_cast<FindFn>(vtable[kFindSlot])(ids, nullptr, value, kFindInsertPosition, &index);
+        ids->Find(value, kFindInsertPosition, &index);
     }
     return index;
 }
@@ -687,8 +685,7 @@ bool TryReadWriteSeed(RegistryKey* key, std::uint32_t* seed) {
 std::uint32_t FindId(watcom::VectorBase* ids, const std::int32_t* value, std::int32_t* index) {
     using FindFn = std::uint32_t(__fastcall*)(void* self, void* edx, const std::int32_t* value,
                                               std::int32_t occurrence, std::int32_t* index);
-    const auto* vtable = reinterpret_cast<const std::uintptr_t*>(static_cast<std::uintptr_t>(ids->vtable));
-    return reinterpret_cast<FindFn>(vtable[kFindSlot])(ids, nullptr, value, 0, index);
+    return ids->Find(value, 0, index);
 }
 
 // 0x410ae5 / 0x410bc5: each mission's byte (m * 7) % 53 gets a random value

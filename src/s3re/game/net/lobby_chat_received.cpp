@@ -137,8 +137,7 @@ bool VectorFind(VectorBase* vector, const void* value, std::uint32_t mode, std::
     if (vector->length == 0) {
         return false;
     }
-    const auto* const vtable = static_cast<const std::uintptr_t*>(Pointer(vector->vtable));
-    return reinterpret_cast<FindFn>(vtable[kFindSlot])(vector, nullptr, value, mode, index) != 0;
+    return vector->Find(value, mode, index) != 0;
 }
 
 void Assert(const StringRecipe& fileRecipe, const GameText& condition, const StringRecipe& conditionRecipe,
@@ -445,7 +444,7 @@ void PutVector(VectorBase* vector, test::Rng& rng, std::size_t dataAt) {
 }
 
 void Compare(test::Context& ctx, HandlerFn original, HandlerFn ours, const ChatHandler& h, int cases) {
-    test::scene::ThisSlot(kFindSlot * 4, 3);
+    test::scene::ThisSlot(0x0c, 3);
     test::scene::Current().thisResult = [](int, std::uint32_t, std::uint32_t* args) {
         MaybeThrow();
         test::Rng& rng = test::scene::Current().rng;

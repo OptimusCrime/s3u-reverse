@@ -308,13 +308,13 @@ S3RE_HOOK(0x005b6fc0, DirectX_CGameDrawer_Destroy,decltype(&DirectX_CGameDrawer_
 // Purpose: Disconnects from DirectDraw and forgets the display modes.
 void __fastcall DirectX_CGameDrawer_Destroy(s3re::game::framework::CGameDrawer* self, void* /*edx*/) {
     self->Disconnect();
-    framework::ValOrderedVector& modes = self->modes;
-    const std::int32_t kept = modes.unk10 < 0 ? modes.unk10 : 0;
-    msvc6::GameOperatorDelete(modes.data);
-    modes.unk10 = kept;
-    modes.data = nullptr;
+    framework::ModeVector& modes = self->modes;
+    const std::int32_t kept = modes.filled < 0 ? modes.filled : 0;
+    msvc6::GameOperatorDelete(modes.Elements());
+    modes.filled = kept;
+    modes.data = 0;
     modes.capacity = 0;
-    modes.entries = 0;
+    modes.length = 0;
 }
 
 S3RE_HOOK(0x005b7000, DirectX_CGameDrawer_AddSurface,decltype(&DirectX_CGameDrawer_AddSurface),

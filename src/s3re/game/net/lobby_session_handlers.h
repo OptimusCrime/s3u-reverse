@@ -76,7 +76,6 @@ using PlayerFullFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint
 inline constexpr std::uint32_t kEntryHostOffset = 0x14;  // the entry's address host string
 inline constexpr std::uint32_t kGroupBytes = 0x11c;
 inline constexpr std::uint32_t kFindGroupMode = 1;  // the groups' slot 3 mode that finds a group
-inline constexpr std::uint32_t kFindSlot = 3;
 inline constexpr std::uint32_t kNotFound = 0xFFFFFFFFu;
 
 inline constexpr StringRecipe kTidyTemps{Make::TidyThenTemps, FirstTemp::FromText};
@@ -108,8 +107,6 @@ inline void AssertIndexFound(std::int32_t line) {
                   kThrowSyncError, line});
 }
 
-using FindFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, const void* value, std::uint32_t mode,
-                                          std::uint32_t* index);
 
 // The inlined search (see above). `readId`: the message's reader of the
 // group id. Returns the index or -1. Its objects go on `c` while they live.
@@ -131,8 +128,7 @@ inline std::uint32_t FindGroup(Cleanups& c, LobbySession* session, s3re::game::f
     std::uint32_t found = 0;
     std::uint32_t index = kNotFound;
     if (groups->length != 0) {
-        const auto* const vtable = static_cast<const std::uintptr_t*>(Pointer(groups->vtable));
-        if (reinterpret_cast<FindFn>(vtable[kFindSlot])(groups, nullptr, group, kFindGroupMode, &found) != 0) {
+        if (groups->Find(group, kFindGroupMode, &found) != 0) {
             index = found;
         }
     }

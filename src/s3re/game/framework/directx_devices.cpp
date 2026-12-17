@@ -73,31 +73,18 @@ namespace {
 
 using framework::DirectDrawDevice;
 using framework::CGameDrawer;
-using framework::ValOrderedVector;
+using framework::DeviceVector;
+using framework::ModeVector;
 using msvc6::String;
 
-constexpr std::uint32_t kModeBytes = 0x6c;  // DirectX::CDisplayMode (a DDSURFACEDESC)
 constexpr std::uint32_t kEnumOk = 1;        // DDENUMRET_OK
 // EnumDevicesCallback's local device sits at its entry ESP - 0x3c.
 constexpr std::uintptr_t kLocalDeviceBelowEntry = 0x3c;
 
 constexpr std::uintptr_t kDeviceGuidConstruct = 0x005b6790;  // CDirectDrawDevice(guid, description, name)
-constexpr std::uintptr_t kDeviceCopy = 0x005b8560;
-constexpr std::uintptr_t kDeviceAssign = 0x005b69e0;
-S3RE_CODE_CONSTANT std::uintptr_t kDeviceResize = S3RE_CODE(0x005b8080, WCValOrderedVector_CDirectDrawDevice_Resize);
 constexpr std::uintptr_t kModeConstruct = 0x005b6c30;    // CDisplayMode(desc) ret 4
-S3RE_CODE_CONSTANT std::uintptr_t kModeResize = S3RE_CODE(0x005b8330, WCValOrderedVector_CDisplayMode_Resize);
 
-using ResizeFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t n);
-
-template <typename Fn>
-Fn CallAt(std::uintptr_t address) {
-    return reinterpret_cast<Fn>(address);
-}
-
-DirectDrawDevice* AsDevice(void* p) { return static_cast<DirectDrawDevice*>(p); }
-
-void CallExceptionHook(ValOrderedVector* vector) { watcom::ErrorHook(vector); }
+void CallExceptionHook(watcom::VectorBase* vector) { watcom::ErrorHook(vector); }
 
 void EmptyString(String* s, std::uint8_t allocator) {
     s->allocator = allocator;
@@ -110,54 +97,48 @@ void EraseAndFree(String* s) {
     msvc6::String_Tidy(s, nullptr, 1);
 }
 
-// The element at `index` of a vector of `size`-byte records.
-std::uint8_t* Element(const ValOrderedVector* vector, std::int32_t index, std::uint32_t size) {
-    return static_cast<std::uint8_t*>(vector->data) + static_cast<std::uint32_t>(index) * size;
-}
-
 // Watcom's WCValOrderedVector::insert at the end (index = the count), as the
 // callbacks inline it: `construct(dst, src)` copy-constructs a record,
-// `assign(dst, src)` assigns one. Returns false when the vector was full and
-// could not grow (the element is dropped).
-template <typename Construct, typename Assign>
-void Append(ValOrderedVector* vector, std::uintptr_t resize, std::uint32_t size, const void* element,
-            Construct construct, Assign assign) {
-    std::int32_t index = static_cast<std::int32_t>(vector->entries);
+// `assign(dst, src)` assigns one. When the vector is full and can't grow,
+// the element is dropped.
+template <typename T, typename Resize, typename Construct, typename Assign>
+void Append(watcom::ValueVector<T>* vector, Resize resize, const T* element, Construct construct, Assign assign) {
+    std::int32_t index = static_cast<std::int32_t>(vector->length);
     if (index < 0) {
         CallExceptionHook(vector);
         index = 0;
     }
-    if (vector->entries == vector->capacity) {
+    if (vector->length == vector->capacity) {
         CallExceptionHook(vector);
         if (vector->grow == 0) {
             return;
         }
         const std::uint32_t capacity = vector->capacity + vector->grow;
-        if (CallAt<ResizeFn>(resize)(vector, nullptr, capacity) == 0) {
+        if (resize(vector, capacity) == 0) {
             return;
         }
-        if (vector->entries > capacity) {
-            vector->entries = capacity;
+        if (vector->length > capacity) {
+            vector->length = capacity;
         }
     }
-    const std::int32_t entries = static_cast<std::int32_t>(vector->entries);
-    if (index == entries) {
-        std::uint8_t* const dst = Element(vector, index, size);
+    const std::int32_t length = static_cast<std::int32_t>(vector->length);
+    if (index == length) {
+        T* const dst = &(*vector)[index];
         if (dst != nullptr) {
             construct(dst, element);
         }
     } else {
-        std::uint8_t* const last = Element(vector, entries, size);
+        T* const last = &(*vector)[length];
         if (last != nullptr) {
-            construct(last, last - size);
+            construct(last, last - 1);
         }
-        for (std::int32_t j = entries - 2; j >= index; --j) {
-            assign(Element(vector, j + 1, size), Element(vector, j, size));
+        for (std::int32_t j = length - 2; j >= index; --j) {
+            assign(&(*vector)[j + 1], &(*vector)[j]);
         }
-        assign(Element(vector, index, size), element);
+        assign(&(*vector)[index], element);
     }
-    ++vector->entries;
-    ++vector->unk10;
+    ++vector->length;
+    ++vector->filled;
 }
 
 }  // namespace
@@ -166,8 +147,8 @@ framework::DirectDrawDevice* __fastcall DirectX_CDirectDrawDevice_DefaultConstru
 framework::DirectDrawDevice* __fastcall DirectX_CDirectDrawDevice_Assign(s3re::game::framework::DirectDrawDevice* self, void* edx, const s3re::game::framework::DirectDrawDevice* x);
 void __fastcall DirectX_CDirectDrawDevice_Destroy(s3re::game::framework::DirectDrawDevice* self, void* edx);
 framework::DirectDrawDevice* __fastcall DirectX_CDirectDrawDevice_CopyConstruct(s3re::game::framework::DirectDrawDevice* self, void* edx, const s3re::game::framework::DirectDrawDevice* x);
-std::uint32_t __fastcall WCValOrderedVector_CDirectDrawDevice_Resize(s3re::game::framework::ValOrderedVector* self, void* edx, std::uint32_t n);
-std::uint32_t __fastcall WCValOrderedVector_CDisplayMode_Resize(s3re::game::framework::ValOrderedVector* self, void* edx, std::uint32_t n);
+std::uint32_t __fastcall WCValOrderedVector_CDirectDrawDevice_Resize(DeviceVector* self, void* edx, std::uint32_t n);
+std::uint32_t __fastcall WCValOrderedVector_CDisplayMode_Resize(ModeVector* self, void* edx, std::uint32_t n);
 std::uint32_t __stdcall DirectX_CGameDrawer_EnumDevicesCallback(const void* guid, const char* description,
                                                                 const char* name, void* drawer);
 std::uint32_t __stdcall DirectX_CGameDrawer_EnumModesCallback(const void* desc, void* drawer);
@@ -236,8 +217,8 @@ S3RE_HOOK(0x005b8080, WCValOrderedVector_CDirectDrawDevice_Resize, decltype(&WCV
 
 // Purpose: reallocates the device list's block to n elements (keeping the
 // first ones).
-std::uint32_t __fastcall WCValOrderedVector_CDirectDrawDevice_Resize(ValOrderedVector* vector, void* /*edx*/, std::uint32_t n) {
-    const std::int32_t keep = vector->unk10 < static_cast<std::int32_t>(n) ? vector->unk10
+std::uint32_t __fastcall WCValOrderedVector_CDirectDrawDevice_Resize(DeviceVector* vector, void* /*edx*/, std::uint32_t n) {
+    const std::int32_t keep = vector->filled < static_cast<std::int32_t>(n) ? vector->filled
                                                                            : static_cast<std::int32_t>(n);
     DirectDrawDevice* block = nullptr;
     if (n != 0) {
@@ -247,7 +228,7 @@ std::uint32_t __fastcall WCValOrderedVector_CDirectDrawDevice_Resize(ValOrderedV
             return 0;
         }
         const auto allocator = static_cast<std::uint8_t>(n);  // read from n's stack slot
-        const auto* const old = static_cast<const DirectDrawDevice*>(vector->data);
+        const auto* const old = vector->Elements();
         for (std::int32_t i = 0; i < keep; ++i) {
             DirectDrawDevice* const dst = &block[i];
             std::memcpy(dst->guid, old[i].guid, sizeof(dst->guid));
@@ -257,16 +238,16 @@ std::uint32_t __fastcall WCValOrderedVector_CDirectDrawDevice_Resize(ValOrderedV
             msvc6::String_AssignSubstr(&dst->name, nullptr, &old[i].name, 0, 0xFFFFFFFFu);
         }
     }
-    auto* const old = static_cast<DirectDrawDevice*>(vector->data);
-    for (std::int32_t i = 0; i < vector->unk10; ++i) {
+    auto* const old = vector->Elements();
+    for (std::int32_t i = 0; i < vector->filled; ++i) {
         msvc6::String_Erase(&old[i].name, nullptr, 0, msvc6::detail::Npos());
         msvc6::detail::TidyFreeReturningEax(&old[i].name);
         msvc6::String_Erase(&old[i].description, nullptr, 0, msvc6::detail::Npos());
         msvc6::String_Tidy(&old[i].description, nullptr, 1);
     }
-    msvc6::GameOperatorDelete(vector->data);
-    vector->unk10 = keep;
-    vector->data = block;
+    msvc6::GameOperatorDelete(vector->Elements());
+    vector->filled = keep;
+    vector->data = reinterpret_cast<std::uintptr_t>(block);
     vector->capacity = n;
     return 1;
 }
@@ -276,24 +257,24 @@ S3RE_HOOK(0x005b8330, WCValOrderedVector_CDisplayMode_Resize, decltype(&WCValOrd
 
 // Purpose: reallocates the display-mode list's block to n records (keeping
 // the first ones).
-std::uint32_t __fastcall WCValOrderedVector_CDisplayMode_Resize(ValOrderedVector* vector, void* /*edx*/, std::uint32_t n) {
-    const std::int32_t keep = vector->unk10 < static_cast<std::int32_t>(n) ? vector->unk10
+std::uint32_t __fastcall WCValOrderedVector_CDisplayMode_Resize(ModeVector* vector, void* /*edx*/, std::uint32_t n) {
+    const std::int32_t keep = vector->filled < static_cast<std::int32_t>(n) ? vector->filled
                                                                            : static_cast<std::int32_t>(n);
-    std::uint8_t* block = nullptr;
+    ddraw::SurfaceDesc* block = nullptr;
     if (n != 0) {
-        block = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(n * kModeBytes));
+        block = static_cast<ddraw::SurfaceDesc*>(msvc6::GameOperatorNew(n * sizeof(ddraw::SurfaceDesc)));
         if (block == nullptr) {
             CallExceptionHook(vector);
             return 0;
         }
         for (std::int32_t i = 0; i < keep; ++i) {
-            std::memcpy(block + i * kModeBytes, Element(vector, i, kModeBytes), kModeBytes);
+            std::memcpy(&block[i], &(*vector)[i], sizeof(block[i]));
         }
     }
-    msvc6::GameOperatorDelete(vector->data);
+    msvc6::GameOperatorDelete(vector->Elements());
     vector->capacity = n;
-    vector->data = block;
-    vector->unk10 = keep;
+    vector->data = reinterpret_cast<std::uintptr_t>(block);
+    vector->filled = keep;
     return 1;
 }
 
@@ -313,17 +294,19 @@ std::uint32_t __stdcall DirectX_CGameDrawer_EnumDevicesCallback(const void* guid
     S3RE_CALL(kDeviceGuidConstruct, CDirectDrawDevice_Construct)(&device, nullptr, guid,
                                                                                      description, name);
     Append(
-        &static_cast<CGameDrawer*>(drawer)->devices, kDeviceResize, sizeof(DirectDrawDevice), &device,
-        [allocator, &device](void* dst, const void* src) {
-            S3RE_CALL(kDeviceCopy, DirectX_CDirectDrawDevice_CopyConstruct)(static_cast<framework::DirectDrawDevice*>(dst), nullptr, static_cast<const framework::DirectDrawDevice*>(src));
+        &static_cast<CGameDrawer*>(drawer)->devices,
+        [](DeviceVector* vector, std::uint32_t n) {
+            return S3RE_CALL(0x005b8080, WCValOrderedVector_CDirectDrawDevice_Resize)(vector, nullptr, n);
+        },
+        &device,
+        [allocator, &device](DirectDrawDevice* dst, const DirectDrawDevice* src) {
+            dst->CopyConstruct(src);
             if (src == &device) {
-                AsDevice(dst)->description.allocator = allocator;
-                AsDevice(dst)->name.allocator = allocator;
+                dst->description.allocator = allocator;
+                dst->name.allocator = allocator;
             }
         },
-        [](void* dst, const void* src) {
-            S3RE_CALL(kDeviceAssign, DirectX_CDirectDrawDevice_Assign)(static_cast<framework::DirectDrawDevice*>(dst), nullptr, static_cast<const framework::DirectDrawDevice*>(src));
-        });
+        [](DirectDrawDevice* dst, const DirectDrawDevice* src) { dst->Assign(src); });
     EraseAndFree(&device.name);
     EraseAndFree(&device.description);
     return kEnumOk;
@@ -336,10 +319,17 @@ S3RE_HOOK(0x005b7810, DirectX_CGameDrawer_EnumModesCallback, EnumModesFn,
 // Purpose: EnumDisplayModes' callback: adds one display mode (a surface
 // description) to the drawer's mode list.
 std::uint32_t __stdcall DirectX_CGameDrawer_EnumModesCallback(const void* desc, void* drawer) {
-    std::uint8_t mode[kModeBytes];
-    S3RE_CALL(kModeConstruct, DirectX_CDisplayMode_Construct)(mode, nullptr, desc);
-    const auto copy = [](void* dst, const void* src) { std::memcpy(dst, src, kModeBytes); };
-    Append(&static_cast<CGameDrawer*>(drawer)->modes, kModeResize, kModeBytes, mode, copy, copy);
+    ddraw::SurfaceDesc mode;
+    S3RE_CALL(kModeConstruct, DirectX_CDisplayMode_Construct)(&mode, nullptr, desc);
+    const auto copy = [](ddraw::SurfaceDesc* dst, const ddraw::SurfaceDesc* src) {
+        std::memcpy(dst, src, sizeof(*dst));
+    };
+    Append(
+        &static_cast<CGameDrawer*>(drawer)->modes,
+        [](ModeVector* vector, std::uint32_t n) {
+            return S3RE_CALL(0x005b8330, WCValOrderedVector_CDisplayMode_Resize)(vector, nullptr, n);
+        },
+        &mode, copy, copy);
     return kEnumOk;
 }
 

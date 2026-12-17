@@ -37,7 +37,7 @@ struct CFTPThread {
     std::uint32_t owner;             // +0x2c (0: patches; otherwise the lobby banner)
     msvc6::String host;              // +0x30
     msvc6::String path;              // +0x40
-    watcom::VectorBase files;        // +0x50 WCValOrderedVector<String>
+    watcom::StringVector files;        // +0x50 WCValOrderedVector<String>
     watcom::IntVector versions;     // +0x6c the files' versions (registered with patches)
     std::uint32_t progress;          // +0x88
     std::uint8_t done;               // +0x8c

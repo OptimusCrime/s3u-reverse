@@ -142,8 +142,7 @@ void __fastcall GameSettings_Reset(GameSettings* self, void*) {
     self->multiplayer = 0;
     self->option2a = 0;
     self->by_clan = 0;
-    S3RE_CALL(kTeamVectorResize, TeamVector_Resize)(VectorAt(self->teams),
-                                                    nullptr, 0);
+    S3RE_CALL(kTeamVectorResize, TeamVector_Resize)(&self->teams, nullptr, 0);
     self->teams.length = 0;
     S3RE_CALL(kPlayerVectorResize, PlayerVector_Resize)(reinterpret_cast<watcom::VectorBase*>(&self->player_setups),
                                                         nullptr, 0);
@@ -189,7 +188,7 @@ GameSettings* __fastcall GameSettings_Construct(GameSettings* self, void*) {
     S3RE_CALL(kPlayerVectorConstruct, watcom::BareVectorConstructor_4377a0)(
         reinterpret_cast<watcom::VectorBase*>(&self->player_setups), nullptr, kInitialCapacity);
     self->player_setups.length = 0;
-    self->player_setups_grow = kGrowStep;
+    self->player_setups.grow = kGrowStep;
     self->player_setups.vtable = vtables::kWCValOrderedVector_CPlayer;
     self->map_file = nullptr;
     S3RE_CALL(kIntVectorConstruct, WCIntVector_ConstructBare)(&self->net_ids, nullptr, kInitialCapacity);
@@ -256,8 +255,8 @@ bool SameSettings(test::Context& ctx, const GameSettings& a, const GameSettings&
                        a.player_setups.capacity == b.player_setups.capacity &&
                        a.player_setups.filled == b.player_setups.filled &&
                        a.player_setups.length == b.player_setups.length &&
-                       a.player_setups_grow == b.player_setups_grow &&
-                       (a.player_setups.data == nullptr) == (b.player_setups.data == nullptr)) &&
+                       a.player_setups.grow == b.player_setups.grow &&
+                       (a.player_setups.data == 0) == (b.player_setups.data == 0)) &&
            S3RE_EXPECT_MEM_EQ(pa + 0x74, pb + 0x74, 0x84 - 0x74) && S3RE_EXPECT(a.map_file == b.map_file) &&
            S3RE_EXPECT_MEM_EQ(pa + 0x88, pb + 0x88, 0x90 - 0x88) && SameVector(ctx, &a.net_ids, &b.net_ids) &&
            S3RE_EXPECT_MEM_EQ(pa + 0xac, pb + 0xac, sizeof(GameSettings) - 0xac);

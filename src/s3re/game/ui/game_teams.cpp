@@ -149,12 +149,14 @@ namespace {
 
 bool SameConstructedTeams(test::Context& ctx, Team& a, Team& b) {
     bool same = true;
-    for (watcom::VectorBase Team::*member : {&Team::player_ids, &Team::players}) {
-        same = S3RE_EXPECT_EQ((a.*member).data == 0, (b.*member).data == 0) && same;
-        msvc6::GameOperatorDelete(reinterpret_cast<void*>((a.*member).data));
-        msvc6::GameOperatorDelete(reinterpret_cast<void*>((b.*member).data));
-        (a.*member).data = (b.*member).data = 0;
-    }
+    const auto compareAndFree = [&](watcom::VectorBase& x, watcom::VectorBase& y) {
+        same = S3RE_EXPECT_EQ(x.data == 0, y.data == 0) && same;
+        msvc6::GameOperatorDelete(reinterpret_cast<void*>(x.data));
+        msvc6::GameOperatorDelete(reinterpret_cast<void*>(y.data));
+        x.data = y.data = 0;
+    };
+    compareAndFree(a.player_ids, b.player_ids);
+    compareAndFree(a.players, b.players);
     return S3RE_EXPECT_MEM_EQ(&a, &b, sizeof(a)) && same;
 }
 

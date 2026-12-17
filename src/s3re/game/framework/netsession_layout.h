@@ -36,8 +36,8 @@ static_assert(sizeof(SessionPlayerIndex) == 8);
 
 // DirectX::CGameNetSession (a DirectX::CDirectPlay; vtable 0x65ccc0).
 struct CGameNetSession : CDirectPlay {
-    watcom::VectorBase playerIndex;     // +0x10 WCValSortedVector<CPlayerIndex> (8-byte elements)
-    watcom::VectorBase shortcuts;       // +0x2c WCValOrderedVector<CConnectionShortcut>
+    watcom::ValueVector<SessionPlayerIndex> playerIndex;     // +0x10 WCValSortedVector<CPlayerIndex> (8-byte elements)
+    watcom::ValueVector<CConnectionShortcut> shortcuts;       // +0x2c WCValOrderedVector<CConnectionShortcut>
     std::uint32_t unk48;                // +0x48 the constructor's argument
     std::uint8_t open;                  // +0x4c a session is open (DPOpen / connected), DPClose clears it
     std::uint8_t lobbyConnected;        // +0x4d set when the lobby's connection settings were taken

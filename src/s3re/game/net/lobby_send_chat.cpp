@@ -241,9 +241,7 @@ void __fastcall SendChatMessageBody(std::uint32_t self, std::uint8_t* frame, con
         auto* const index = FrameAt<std::uint32_t>(frame, kIndexAt);
         *index = 0;
         if (groups->length != 0) {
-            const auto* const vtable = static_cast<const std::uintptr_t*>(Pointer(groups->vtable));
-            if (reinterpret_cast<FindFn>(vtable[kFindSlot])(groups, nullptr, Pointer(group), kFindGroupExact,
-                                                             index) != 0) {
+            if (groups->Find(Pointer(group), kFindGroupExact, index) != 0) {
                 if (IsCommand(c, frame, copy)) {
                     Call(kRunChatCommand, session, group, Address(copy));
                 } else {
@@ -350,7 +348,7 @@ void InstallStubs(test::CalleeStubs& stubs) {
 }
 
 void Compare(test::Context& ctx, SendChatMessageFn original, SendChatMessageFn ours, int cases) {
-    test::scene::ThisSlot(kFindSlot * 4, 3);
+    test::scene::ThisSlot(0x0c, 3);
     test::scene::Current().thisResult = [](int, std::uint32_t, std::uint32_t* args) {
         MaybeThrow();
         test::Rng& rng = test::scene::Current().rng;

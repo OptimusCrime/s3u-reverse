@@ -14,7 +14,7 @@
 #include "game/class_types.h"
 #include "game/framework/thread_layout.h"
 #include "msvc6/string.h"
-#include "watcom/ptr_vector.h"
+#include "watcom/vector_base.h"
 
 #include <windows.h>
 
@@ -40,17 +40,7 @@ static_assert(sizeof(void*) == 4, "the layouts below assume a 32-bit build");
 // the watcom::PtrVector layout plus the growth step. The constructor
 // leaves unk04 = 0x7f (probably the Watcom container's exception-state
 // flags; never read by the mapping code).
-struct WCPtrOrderedVector {
-    std::uint32_t vtable;    // +0x00
-    std::uint32_t unk04;     // +0x04 0x7f after the constructor
-    std::uint32_t data;      // +0x08 the entries (game operator new)
-    std::uint32_t capacity;  // +0x0c entries allocated (10 at first)
-    std::int32_t filled;     // +0x10 entries that hold a value
-    std::int32_t length;     // +0x14 entries in use
-    std::uint32_t grow;      // +0x18 entries added when full (5)
-};
-static_assert(offsetof(WCPtrOrderedVector, data) == 0x08);
-static_assert(offsetof(WCPtrOrderedVector, length) == 0x14);
+using WCPtrOrderedVector = watcom::ValueVector<std::uint32_t>;
 static_assert(sizeof(WCPtrOrderedVector) == 0x1c);
 
 // Win32::CFileMapping (vtable 0x65d9c4, 0x2c bytes from CGraphicsData's
@@ -320,17 +310,10 @@ static_assert(offsetof(CDirectDraw, owns) == 8);
 // An iterator over a PtrSList (thread_layout.h).
 using PtrSListIter = watcom::IsvSListIter;
 
-// WCValOrderedVector<T> as CGameDrawer keeps its devices and display modes.
-struct ValOrderedVector {
-    std::uint32_t vtable;    // +0x00
-    std::uint32_t unk04;     // +0x04
-    void* data;              // +0x08
-    std::uint32_t capacity;  // +0x0c
-    std::int32_t unk10;      // +0x10 (Destroy keeps it only when negative)
-    std::uint32_t entries;   // +0x14
-    std::uint32_t grow;      // +0x18
-};
-static_assert(sizeof(ValOrderedVector) == 0x1c);
+
+// CGameDrawer's devices and display modes.
+using DeviceVector = watcom::ValueVector<DirectDrawDevice>;
+using ModeVector = watcom::ValueVector<ddraw::SurfaceDesc>;
 
 // DirectX::CGameDrawer (vtable 0x65ca7c): the CDirectDraw the game draws
 // with (CDrawer derives from it); registered in g_drawer.
@@ -339,8 +322,8 @@ struct CGameDrawer : CDirectDraw {
     void* window;                // +0x0c HWND (Initialize)
     PtrSList surfaces;           // +0x10 WCPtrSList<CSurface>: every surface (restored / released together)
     PtrSList palettes;           // +0x28 WCPtrSList<CPalette>
-    ValOrderedVector devices;    // +0x40 WCValOrderedVector<CDirectDrawDevice> (0x30-byte records)
-    ValOrderedVector modes;      // +0x5c WCValOrderedVector<CDisplayMode> (DDSURFACEDESC records)
+    DeviceVector devices;    // +0x40 WCValOrderedVector<CDirectDrawDevice> (0x30-byte records)
+    ModeVector modes;      // +0x5c WCValOrderedVector<CDisplayMode> (DDSURFACEDESC records)
     void* primary;               // +0x78 the primary surface (a CPrimarySurface; its CSurface via the vbptr)
     std::uint8_t surfacesMade;   // +0x7c 1 while the surfaces exist (cleared by ReleaseSurfaces)
 

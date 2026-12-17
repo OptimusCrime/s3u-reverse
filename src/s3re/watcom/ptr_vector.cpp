@@ -47,9 +47,7 @@ bool Reallocate(PtrVector* self, std::uint32_t n) {
 }
 
 void LengthChanged(PtrVector* self) {
-    using Fn = std::uint32_t(__fastcall*)(PtrVector*, void*, std::uint32_t);
-    const auto* vtable = reinterpret_cast<const Fn*>(self->vtable);
-    vtable[1](self, nullptr, 0);
+    self->LengthChanged();
 }
 
 }  // namespace

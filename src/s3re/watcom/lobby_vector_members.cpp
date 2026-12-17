@@ -502,10 +502,7 @@ std::uint32_t __fastcall PrivateChatVector_Find(VectorBase* self, void* /*edx*/,
                                                 std::uint32_t result) {
     std::int32_t index = 0;
     if (self->length != 0) {
-        using FindFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t value, std::uint32_t mode,
-                                                  std::int32_t* index);
-        const auto* const vtable = *reinterpret_cast<const std::uintptr_t* const*>(self);
-        if (reinterpret_cast<FindFn>(vtable[kSlotFindWithIndex])(self, nullptr, value, kFindModeIndex, &index) != 0) {
+        if (self->Find(reinterpret_cast<const void*>(value), kFindModeIndex, &index) != 0) {
             CallOn(S3RE_CALL_AS(kPrivateChatAssign, game::LobbyClient_CPrivateChat_Assign, This1Fn), result,
                    Element(self, index, kPrivateChatSize));
             return 1;
@@ -1109,7 +1106,7 @@ std::uint32_t __fastcall WrongFind(VectorBase* self, void* /*edx*/, std::uint32_
     if (self->length != 0) {
         using FindFn = std::uint32_t(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t, std::int32_t*);
         const auto* const vtable = *reinterpret_cast<const std::uintptr_t* const*>(self);
-        if (reinterpret_cast<FindFn>(vtable[kSlotFindWithIndex])(self, nullptr, value, kFindModeIndex, &index) != 0) {
+        if (self->Find(reinterpret_cast<const void*>(value), kFindModeIndex, &index) != 0) {
             CallOn(S3RE_CALL_AS(kPrivateChatAssign, game::LobbyClient_CPrivateChat_Assign, This1Fn), result,
                    self->data);
             return 1;

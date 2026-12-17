@@ -272,7 +272,7 @@ struct CountSettings {
         }
         rng.Fill(teams.data(), teams.size() * sizeof(CTeam));
         PlayerSetupVector& v = get()->player_setups;
-        v.data = setups.empty() ? nullptr : setups.data();
+        v.SetElements(setups.empty() ? nullptr : setups.data());
         v.capacity = players;
         v.filled = static_cast<std::int32_t>(players);
         v.length = players;
@@ -365,7 +365,7 @@ public:
         s->teams.filled = static_cast<std::int32_t>(teamCount);
         s->teams.length = teamCount;
         s->player_setups.vtable = g_gameSettings->player_setups.vtable;
-        s->player_setups.data = setups.data();
+        s->player_setups.SetElements(setups.data());
         s->player_setups.capacity = static_cast<std::uint32_t>(setups.size());
         s->player_setups.filled = static_cast<std::int32_t>(setups.size());
         s->player_setups.length = static_cast<std::uint32_t>(setups.size());

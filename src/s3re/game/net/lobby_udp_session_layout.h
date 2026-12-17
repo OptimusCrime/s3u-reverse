@@ -16,7 +16,7 @@ struct CUDPSession {
     std::uint32_t vtable;          // +0x00
     SocketAddress local;           // +0x04
     std::uint32_t socket;          // +0x28
-    watcom::VectorBase senders;    // +0x2c
+    watcom::ValueVector<SocketAddress*> senders;    // +0x2c
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t AddSender(std::uint32_t address);

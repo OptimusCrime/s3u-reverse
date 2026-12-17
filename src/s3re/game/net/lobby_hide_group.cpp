@@ -61,12 +61,9 @@ constexpr std::int32_t kLineContains = 2477;
 constexpr std::uintptr_t kRemoveAt = 0x005e0730;        // WCValOrderedVector<CGroup>::RemoveAt
 constexpr std::uintptr_t kThrowSyncError = 0x00600170;  // Lobby::ThrowSyncError(text, file; line)
 
-using FindFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, const void* value, std::uint32_t mode,
-                                          std::int32_t* at);
 
 std::uint32_t Find(VectorBase* v, const void* value, std::uint32_t mode, std::int32_t* at) {
-    const auto* vtable = reinterpret_cast<const FindFn*>(static_cast<std::uintptr_t>(v->vtable));
-    return vtable[kSlotFind](v, nullptr, value, mode, at);
+    return v->Find(value, mode, at);
 }
 
 // One string of the failed check: target = string(string(text)).

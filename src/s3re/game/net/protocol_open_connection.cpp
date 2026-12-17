@@ -81,7 +81,6 @@ constexpr std::uintptr_t kPlayerIndexResize = 0x0060a820;    // bare_resize
 constexpr std::uintptr_t kReceivedOpenConnection = 0x00605e90;  // CPlayerProtocol member (value, bool)
 constexpr std::uint32_t kSlotFind = 3;                       // the vector's +0xc: (const T*, mode, int* index)
 constexpr std::uint32_t kFindMode = 1;
-constexpr std::uint32_t kSlotLengthChanged = 1;              // the vector's +4: (0)
 constexpr std::uint32_t kAnswerAccept = 1;
 
 using Fn1 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
@@ -115,8 +114,7 @@ std::int32_t FindPlayer(VectorBase* players, std::uint32_t key) {
 }
 
 void CallLengthChanged(VectorBase* players) {
-    const auto* vtable = static_cast<const Fn1*>(Ptr(players->vtable));
-    vtable[kSlotLengthChanged](players, nullptr, 0);
+    players->LengthChanged();
 }
 
 // The second branch's inlined checked index, with its own copy of the

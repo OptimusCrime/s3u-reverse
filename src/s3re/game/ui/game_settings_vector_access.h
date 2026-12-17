@@ -61,8 +61,7 @@ std::uintptr_t InlinedVectorAt(watcom::VectorBase* vector, std::int32_t index) {
             vector->length = 1;
         }
     }
-    const auto* vtable = reinterpret_cast<const NotifyFn*>(static_cast<std::uintptr_t>(vector->vtable));
-    vtable[1](vector, nullptr, 0);
+    vector->LengthChanged();
     vector->length = 1;
     return at(vector->data, 0);
 }
@@ -94,8 +93,7 @@ std::uintptr_t InlinedVectorAtResize(watcom::VectorBase* vector, std::int32_t in
             vector->length = 1;
         }
     }
-    const auto* vtable = reinterpret_cast<const NotifyFn*>(static_cast<std::uintptr_t>(vector->vtable));
-    vtable[1](vector, nullptr, 0);
+    vector->LengthChanged();
     vector->length = 1;
     return at(0);
 }

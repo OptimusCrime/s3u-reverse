@@ -7,6 +7,7 @@
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "game/fileformats/map_file.h"
+#include "game/fileformats/savegame_chunks.h"
 #include "msvc6/string.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/skip_list.h"
@@ -351,7 +352,7 @@ struct CConnectionDialog : ui::CDialog {
     ui::CFunctor search_functor;  // 0x01b8
     ui::CFunctor new_game_functor;  // 0x01d0
     ui::CFunctor join_functor;  // 0x01e8
-    watcom::VectorBase sessions;  // 0x0200 the running sessions, 0x60 bytes each
+    watcom::ValueVector<framework::CRunningSession> sessions;  // 0x0200 the running sessions, 0x60 bytes each
     std::uint8_t unk021c[0x4];
 
     // <generated methods: python tools/class_methods.py gen>
@@ -373,7 +374,7 @@ struct CLoadGameDialog : ui::CDialog {
     s3re::game::menus::CDrawThread* draw_thread;  // 0x00c0
     s3re::game::gfx::CGraphicsData* graphics;  // 0x00c4
     watcom::StringVector names;  // 0x00c8
-    watcom::VectorBase chunks;  // 0x00e4 of fileformats::SaveHeaderChunk (the original's GameChunkDescription)
+    watcom::ValueVector<fileformats::SaveHeaderChunk> chunks;  // 0x00e4 of fileformats::SaveHeaderChunk (the original's GameChunkDescription)
     watcom::IntVector indices;  // 0x0100 the campaign numbers
     std::uint8_t campaign_tab;  // 0x011c the campaigns are shown
     std::uint8_t unk011d[0x3];

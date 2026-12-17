@@ -116,7 +116,6 @@ const std::uint32_t kBaseVtableDone = vtables::kWCVectorBase_CLobbyServer;
 constexpr std::uint32_t kCapacity = 10;
 constexpr std::uint32_t kGrow = 5;
 constexpr std::uint32_t kFindPlace = 3;  // slot 3's mode: the insertion place
-constexpr std::uint32_t kFindSlot = 3;
 constexpr std::uint32_t kServerBytes = 0x20;
 constexpr std::uint32_t kServerSecond = 0x10;
 constexpr std::uint32_t kErrorBytes = 0x1c;
@@ -143,8 +142,6 @@ void EraseAndFree(Cleanups& c, String* s) {
     s->Tidy(1);
 }
 
-using FindFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint32_t value, std::uint32_t mode,
-                                          std::uint32_t* place);
 
 void RequestServerList(Cleanups& c, LobbySession* session, std::uint8_t* frame) {
     VectorBase* const servers = &session->serverData;
@@ -205,8 +202,7 @@ void CollectServers(Cleanups& c, LobbySession* session, std::uint8_t* frame, vol
         c.Push(kServerUnwind, server);
         std::uint32_t place = 0;
         if (list->length != 0) {
-            const auto* const vtable = static_cast<const std::uintptr_t*>(Pointer(list->vtable));
-            reinterpret_cast<FindFn>(vtable[kFindSlot])(list, nullptr, made, kFindPlace, &place);
+            list->Find(Pointer(made), kFindPlace, &place);
         }
         S3RE_CALL(kListInsertAt, watcom::LobbyPairVector_InsertAt2)(list, nullptr, place, made);
         c.Pop();

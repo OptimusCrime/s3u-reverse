@@ -278,9 +278,6 @@ void EmptyForAssign(VectorBase* v, std::uintptr_t resize) {
 
 }  // namespace
 
-using ResizeFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint32_t n);
-using InsertAtFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::int32_t index, const void* value);
-using TeamCopyFn = CTeam*(__fastcall*)(CTeam* self, void* edx, const CTeam* from);
 
 std::uint32_t __fastcall PlayerVector_Resize(VectorBase* self, void* edx, std::uint32_t n);
 std::uint32_t __fastcall TeamVector_Resize(VectorBase* self, void* edx, std::uint32_t n);
@@ -396,9 +393,7 @@ std::uint32_t __fastcall CTeam_AddPlayerId(CTeam* self, void*, std::int32_t id) 
     VectorBase* ids = &self->player_ids;
     std::int32_t index = 0;
     if (ids->length > 0) {
-        using FindFn = void(__fastcall*)(VectorBase*, void*, const std::int32_t*, std::uint32_t, std::int32_t*);
-        const auto* vtable = reinterpret_cast<const FindFn*>(static_cast<std::uintptr_t>(ids->vtable));
-        vtable[3](ids, nullptr, &id, kFindInsertPosition, &index);
+        ids->Find(&id, kFindInsertPosition, &index);
     }
     index = ClampInsertIndex(ids, index);
     if (ids->length == ids->capacity) {
@@ -498,13 +493,11 @@ std::int32_t CheckedVectorIndex(VectorBase* vector, std::int32_t index, std::uin
     if (vector->capacity == 0 && resize1(vector) == 0) {
         return 0;
     }
-    using NotifyFn = void(__fastcall*)(VectorBase*, void*, std::uint32_t);
-    reinterpret_cast<const NotifyFn*>(static_cast<std::uintptr_t>(vector->vtable))[1](vector, nullptr, 0);
+    vector->LengthChanged();
     vector->length = 1;
     return 0;
 }
 
-using IndexFn = std::int32_t(__fastcall*)(VectorBase* self, void* edx, std::int32_t index);
 std::int32_t __fastcall PlayerVector_Index(VectorBase* self, void* edx, std::int32_t index);
 std::int32_t __fastcall TeamVector_Index(VectorBase* self, void* edx, std::int32_t index);
 std::uint32_t __fastcall PlayerVector_ResizeClampLength(VectorBase* self, void* edx, std::uint32_t n);

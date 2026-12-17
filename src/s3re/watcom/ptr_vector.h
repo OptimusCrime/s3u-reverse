@@ -49,6 +49,7 @@ struct PtrVector {
     std::uint32_t length;
 
     VectorVirtuals& Virtual() { return *reinterpret_cast<VectorVirtuals*>(this); }
+    void LengthChanged();  // the notification after the length grew from 0 (slot 1, with 0)
     std::uint32_t* Words() const { return reinterpret_cast<std::uint32_t*>(data); }
 
     // <generated methods: python tools/class_methods.py gen>

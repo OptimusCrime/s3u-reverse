@@ -147,16 +147,10 @@ namespace {
 
 // DirkPlayer's members the vector code calls (they stay the original,
 // except the destructor, framework_helpers.cpp).
-using VectorNotifyFn = void(__fastcall*)(PlayerSetupVector* self, void* edx, std::uint32_t argument);
 
 // The destructor through its S3.EXE address (our hook in the game; the
 // emulator tests probe the address).
 void DestroySetup(DirkPlayer* setup) { setup->Destruct(); }
-
-DirkPlayer* ElementAt(DirkPlayer* data, std::int32_t index) {
-    return reinterpret_cast<DirkPlayer*>(reinterpret_cast<std::uintptr_t>(data) +
-                                              static_cast<std::uint32_t>(index) * sizeof(DirkPlayer));
-}
 
 // The growth of an empty vector without capacity to one element
 // (0x435231..0x43530d); false if operator new failed (nothing changed).
@@ -167,25 +161,19 @@ bool GrowToOneElement(PlayerSetupVector* vector) {
         return false;
     }
     for (std::int32_t i = 0; i < keep; ++i) {
-        DirkPlayer* to = ElementAt(block, i);
+        DirkPlayer* to = &block[i];
         if (to != nullptr) {  // (placement new's check)
-            to->CopyConstruct(ElementAt(vector->data, i));
+            to->CopyConstruct(&(*vector)[i]);
         }
     }
     for (std::int32_t i = 0; i < vector->filled; ++i) {
-        DestroySetup(ElementAt(vector->data, i));
+        DestroySetup(&(*vector)[i]);
     }
-    msvc6::GameOperatorDelete(vector->data);
+    msvc6::GameOperatorDelete(vector->Elements());
     vector->filled = keep;
-    vector->data = block;
+    vector->data = reinterpret_cast<std::uintptr_t>(block);
     vector->capacity = 1;
     return true;
-}
-
-// Vtable slot 1, called with 0 when the length changes from 0 to 1.
-void NotifyLengthChanged(PlayerSetupVector* vector) {
-    const auto* vtable = reinterpret_cast<const VectorNotifyFn*>(vector->vtable);
-    vtable[1](vector, nullptr, 0);
 }
 
 // The inlined operator[] (see the header comment).
@@ -193,22 +181,22 @@ DirkPlayer* PlayerSetupAt(PlayerSetupVector* vector, std::int32_t index) {
     const std::uint32_t length = vector->length;
     const std::int32_t last = static_cast<std::int32_t>(length - 1);
     if (index >= 0 && index <= last) {
-        return ElementAt(vector->data, index);
+        return &(*vector)[index];
     }
     if (length != 0) {
-        return ElementAt(vector->data, index < 0 ? 0 : last);
+        return &(*vector)[index < 0 ? 0 : last];
     }
     if (vector->capacity == 0) {
         if (!GrowToOneElement(vector)) {
-            return ElementAt(vector->data, 0);
+            return &(*vector)[0];
         }
         if (vector->length > 1) {  // (0x435313; the length is 0 here, so never)
             vector->length = 1;
         }
     }
-    NotifyLengthChanged(vector);
+    vector->LengthChanged();
     vector->length = 1;
-    return ElementAt(vector->data, 0);
+    return &(*vector)[0];
 }
 
 // One record of chunk 0x14 from the local copy of a player setup
@@ -344,7 +332,6 @@ void AssignWide(msvc6::WString* self, const msvc6::WString* x, std::uint32_t n) 
 
 }  // namespace
 
-using SetupCopyHookFn = DirkPlayer*(__fastcall*)(DirkPlayer* self, void* edx, const DirkPlayer* from);
 DirkPlayer* __fastcall DirkPlayer_CopyConstruct(DirkPlayer* self, void* edx,
                                                           const DirkPlayer* from);
 DirkPlayer* __fastcall DirkPlayer_Assign(DirkPlayer* self, void* edx, const DirkPlayer* from);
@@ -477,9 +464,6 @@ DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void* /*edx*
 namespace {
 
 using SetupConstructIdFn = DirkPlayer*(__fastcall*)(DirkPlayer* self, void* edx, std::uint32_t id);
-using SetupFindFn = std::uint32_t(__fastcall*)(PlayerSetupVector* self, void* edx, const DirkPlayer* value,
-                                               std::int32_t occurrence, std::int32_t* index);
-constexpr std::uint32_t kSetupFindSlot = 3;
 
 // The vector's virtual find (slot 3) for a temporary setup with network id
 // `id` (destroyed again before returning); false on an empty vector.
@@ -489,8 +473,7 @@ bool FindSetupById(PlayerSetupVector* vector, std::uint32_t id, std::int32_t occ
         S3RE_CALL(0x0049e9f0, DirkPlayer_ConstructId)(reinterpret_cast<DirkPlayer*>(keyBytes), nullptr, id);
     bool found = false;
     if (vector->length != 0) {
-        const auto* vtable = reinterpret_cast<const std::uintptr_t*>(static_cast<std::uintptr_t>(vector->vtable));
-        found = reinterpret_cast<SetupFindFn>(vtable[kSetupFindSlot])(vector, nullptr, key, occurrence, index) != 0;
+        found = vector->Find(key, occurrence, index) != 0;
     }
     DestroySetup(key);
     return found;

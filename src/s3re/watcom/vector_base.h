@@ -40,10 +40,29 @@ struct VectorVirtuals {
 // The vector at an address, for calls through its vtable.
 inline VectorVirtuals& VectorAt(std::uintptr_t vector) { return *reinterpret_cast<VectorVirtuals*>(vector); }
 
+inline void PtrVector::LengthChanged() { Virtual().LengthChanged(0); }
+
 struct VectorBase : PtrVector {
     std::uint32_t grow;
+
+    // The library's find: for an ordered vector the first element equal to
+    // *value from *index on; for a sorted one the mode says which
+    // (sorted_find.cpp). Not 0: found, and its index is in *index.
+    std::uint32_t Find(const void* value, std::uint32_t mode, void* index) {
+        return Virtual().Find(value, mode, index);
+    }
 };
 static_assert(sizeof(VectorBase) == 0x1c, "must match the game's layout");
+
+// A vector that knows its elements' class.
+template <typename T>
+struct ValueVector : VectorBase {
+    using Element = T;
+    T* Elements() const { return reinterpret_cast<T*>(static_cast<std::uintptr_t>(data)); }
+    void SetElements(T* elements) { data = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(elements)); }
+    // No check, unlike the library's operator[] (CheckedIndex).
+    T& operator[](std::uint32_t index) const { return Elements()[index]; }
+};
 
 // Any of the vector structs (VectorBase, PtrVector) as the library's class.
 template <typename Vector>
@@ -163,10 +182,7 @@ std::uint32_t CheckedIndex(VectorBase* self, std::int32_t index, ResizeOne resiz
             self->length = 1;
         }
     }
-    using LengthChangedFn = void(__fastcall*)(VectorBase* vector, void* edx, std::uint32_t value);
-    constexpr std::size_t kLengthChangedSlot = 1;
-    reinterpret_cast<const LengthChangedFn*>(static_cast<std::uintptr_t>(self->vtable))[kLengthChangedSlot](
-        self, nullptr, 0);
+    self->LengthChanged();
     self->length = 1;
     return 0;
 }

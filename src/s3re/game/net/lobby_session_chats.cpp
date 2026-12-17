@@ -147,7 +147,6 @@ constexpr std::uintptr_t kChatGroupField = 0x005bac80;  // the chat's +4 (a fold
 constexpr std::uintptr_t kEqualField4 = 0x00606ac0;     // Lobby::EqualField4 (other, AL)
 constexpr std::uint32_t kResultAccepted = 100;
 constexpr std::uint32_t kResultDeclined = 101;
-constexpr int kSlotLengthChanged = 1;  // the vector's slot 1 (0)
 constexpr std::uint32_t kChatBytes = 0x17c;
 constexpr std::uint32_t kGenericBytes = 0x14;
 constexpr std::uint32_t kChatMessageBytes = 0x20;
@@ -155,7 +154,6 @@ constexpr std::uint32_t kChatMessage2First = 0;
 constexpr std::uint32_t kChatMessage2Last = 0;
 constexpr std::uint32_t kSendLast = 0;
 constexpr std::uint32_t kPrivateMessage = 1;  // CChatMessage's last argument
-constexpr int kSlotFindWithIndex = 3;  // the vector's base_find_with_index(key, mode, int* index)
 constexpr std::uint32_t kFindModeIndex = 1;
 
 using This0Fn = std::uint32_t(__fastcall*)(void* self, void* edx);
@@ -177,18 +175,6 @@ std::uint32_t Call3(std::uintptr_t fn, void* self, std::uint32_t a, std::uint32_
     return reinterpret_cast<This3Fn>(fn)(self, nullptr, a, b, c);
 }
 
-// A Watcom vector's fields (watcom/vector_base.h).
-struct ChatVector {
-    std::uint32_t vtable;
-    std::uint32_t unk04;
-    std::uint32_t data;
-    std::uint32_t capacity;
-    std::int32_t filled;
-    std::uint32_t length;
-    std::uint32_t grow;
-};
-static_assert(sizeof(ChatVector) == sizeof(LobbySession::privateChats));
-
 void AssignDefaultChat(lobby::PrivateChat* chat) {
     std::uint8_t local[kChatBytes];
     reinterpret_cast<lobby::PrivateChat*>(local)->Construct();
@@ -200,16 +186,14 @@ void AssignDefaultChat(lobby::PrivateChat* chat) {
 }
 
 // The inlined find: the chat with the key, or a default one.
-void FindChat(ChatVector* chats, std::uint32_t key, void* chat) {
+void FindChat(lobby::PrivateChatVector* chats, std::uint32_t key, void* chat) {
     std::int32_t index = 0;
     if (chats->length != 0) {
         using FindFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t key, std::uint32_t mode,
                                                   std::int32_t* index);
-        const auto* const vtable = static_cast<const std::uintptr_t*>(AsPointer(chats->vtable));
-        if (reinterpret_cast<FindFn>(vtable[kSlotFindWithIndex])(chats, nullptr, key, kFindModeIndex, &index) != 0) {
+        if (chats->Find(AsPointer(key), kFindModeIndex, &index) != 0) {
             (reinterpret_cast<lobby::PrivateChat*>(chat))
-                ->Assign(reinterpret_cast<const s3re::game::lobby::PrivateChat*>(
-                    chats->data + static_cast<std::uint32_t>(index) * kChatBytes));
+                ->Assign(&(*chats)[index]);
             return;
         }
     }
@@ -218,7 +202,7 @@ void FindChat(ChatVector* chats, std::uint32_t key, void* chat) {
 
 void CloseUnderSection(LobbySession* session, std::uint32_t key, lobby::PrivateChat* chat) {
     session->lock->Enter();
-    FindChat(reinterpret_cast<ChatVector*>(&session->privateChats), key, chat);
+    FindChat(&session->privateChats, key, chat);
     const auto* const id = static_cast<const std::uint32_t*>(
         AsPointer((chat)->GetUnk178Address()));
     session->connection->Update_608ea0(*id);
@@ -284,7 +268,7 @@ void AddOwnCopy(LobbySession* session, void* chat, std::uint32_t text) {
 void SendUnderSection(LobbySession* session, std::uint32_t key, std::uint32_t text, void* chat) {
     session->lock->Enter();
     __try {
-        FindChat(reinterpret_cast<ChatVector*>(&session->privateChats), key, chat);
+        FindChat(&session->privateChats, key, chat);
         SendToServer(session, chat, text);
         AddOwnCopy(session, chat, text);
     } __finally {
@@ -322,7 +306,7 @@ void __fastcall LobbyClient_CLobbySession_SendPrivateChatMessage(lobby::LobbySes
 namespace {
 
 // WCValOrderedVector<CPrivateChat>::operator[] inlined (see the header).
-std::int32_t CheckedIndexInline(ChatVector* chats, std::int32_t index) {
+std::int32_t CheckedIndexInline(lobby::PrivateChatVector* chats, std::int32_t index) {
     const std::int32_t last = static_cast<std::int32_t>(chats->length - 1);
     if (index >= 0 && index <= last) {
         return index;
@@ -337,21 +321,20 @@ std::int32_t CheckedIndexInline(ChatVector* chats, std::int32_t index) {
     constexpr std::uint32_t kOne = 1;
     if (chats->capacity == 0) {
         if (S3RE_CALL(kChatsBareResize, watcom::LobbyPrivateChatVector_BareResize)(
-                reinterpret_cast<watcom::VectorBase*>(chats), nullptr, kOne) == 0) {
+                chats, nullptr, kOne) == 0) {
             return 0;
         }
         if (chats->length > kOne) {
             chats->length = kOne;
         }
     }
-    const auto* const vtable = static_cast<const std::uintptr_t*>(AsPointer(chats->vtable));
-    reinterpret_cast<This1Fn>(vtable[kSlotLengthChanged])(chats, nullptr, 0);
+    chats->LengthChanged();
     chats->length = kOne;
     return 0;
 }
 
-void* ChatAt(const ChatVector* chats, std::int32_t index) {
-    return AsPointer(chats->data + static_cast<std::uint32_t>(index) * kChatBytes);
+void* ChatAt(const lobby::PrivateChatVector* chats, std::int32_t index) {
+    return &(*chats)[index];
 }
 
 // A CLMResult built, sent to the id of the chat `pick` chooses, destroyed.
@@ -386,23 +369,22 @@ S3RE_HOOK(0x005ca210, LobbyClient_CLobbySession_AnswerPrivateChat, decltype(&Lob
 std::uint32_t __fastcall LobbyClient_CLobbySession_AnswerPrivateChat(lobby::LobbySession* self, void* /*edx*/, std::uint32_t key,
                                                                     std::uint32_t accept) {
     auto* const session = self;
-    auto* const chats = reinterpret_cast<ChatVector*>(&session->privateChats);
+    auto* const chats = &session->privateChats;
     session->lock->Enter();
     std::int32_t index = 0;
     std::int32_t found = -1;
     if (chats->length != 0) {
         using FindFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t key, std::uint32_t mode,
                                                   std::int32_t* index);
-        const auto* const vtable = static_cast<const std::uintptr_t*>(AsPointer(chats->vtable));
-        if (reinterpret_cast<FindFn>(vtable[kSlotFindWithIndex])(chats, nullptr, key, kFindModeIndex, &index) != 0) {
+        if (chats->Find(AsPointer(key), kFindModeIndex, &index) != 0) {
             found = index;
         }
     }
     if ((accept & 0xFF) != 0) {
         SendResult(session, kResultAccepted, [&] {
             const std::uint32_t at = S3RE_CALL(kChatsIndexCheck, watcom::LobbyPrivateChatVector_FixIndex)(
-                reinterpret_cast<watcom::VectorBase*>(chats), nullptr, static_cast<std::uint32_t>(found));
-            return AsPointer(chats->data + at * kChatBytes);
+                chats, nullptr, static_cast<std::uint32_t>(found));
+            return &(*chats)[at];
         });
         (reinterpret_cast<lobby::PrivateChat*>(ChatAt(chats, CheckedIndexInline(chats, found))))->SetFlag174();
     } else {
@@ -414,7 +396,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_AnswerPrivateChat(lobby::Lobb
 namespace {
 
 // WCValOrderedVector<CPrivateChat>::removeAt inlined.
-void RemoveChatAt(ChatVector* chats, std::int32_t index) {
+void RemoveChatAt(lobby::PrivateChatVector* chats, std::int32_t index) {
     if (chats->length == 0) {
         watcom::ErrorHook(chats);
         return;
@@ -453,7 +435,7 @@ void LeaveUnderSection(LobbySession* session, std::uint32_t group) {
             }
         }
         reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
-        auto* const chats = reinterpret_cast<ChatVector*>(&session->privateChats);
+        auto* const chats = &session->privateChats;
         std::int32_t i = 0;
         while (static_cast<std::uint32_t>(i) < chats->length) {
             void* const chat = ChatAt(chats, CheckedIndexInline(chats, i));
@@ -612,7 +594,7 @@ Run RunOne(Op op, void* fn, const std::vector<std::uint8_t>& start, std::uint32_
         *element = Word(g_elementVtable);
     }
     auto* const session = reinterpret_cast<LobbySession*>(world.data());
-    auto* const chats = reinterpret_cast<ChatVector*>(&session->privateChats);
+    auto* const chats = &session->privateChats;
     chats->vtable = Word(g_vtable);
     chats->data = Word(world.data() + kBlockAt);
     {
@@ -664,7 +646,7 @@ void Compare(test::Context& ctx, Op op, void* ours, int cases) {
     for (int n = 0; n < cases; ++n) {
         test::Rng& rng = ctx.rng();
         rng.Fill(start.data(), start.size());
-        auto* const chats = reinterpret_cast<ChatVector*>(&reinterpret_cast<LobbySession*>(start.data())->privateChats);
+        auto* const chats = &reinterpret_cast<LobbySession*>(start.data())->privateChats;
         chats->length = rng.Chance(1, 4) ? 0 : 1 + rng.Below(4);
         chats->capacity = rng.Chance(1, 2) ? 0 : rng.Next32();
         g_index = rng.Chance(1, 6) ? rng.Next32() : rng.Below(6) - 1;
@@ -702,7 +684,7 @@ std::uint32_t __fastcall WrongClose(void* self, void* /*edx*/, std::uint32_t key
     std::uint8_t chat[kChatBytes];
     Call0(kChatConstruct, chat);
     Call0(kSectionEnter, AsPointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->lock))));
-    FindChat(reinterpret_cast<ChatVector*>(&session->privateChats), key, chat);
+    FindChat(&session->privateChats, key, chat);
     const auto* const id = static_cast<const std::uint32_t*>(AsPointer(Call0(kChatIdAddress, chat)));
     Call0(kSectionLeave, AsPointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->lock))));
     Call1(kProtocolClose, AsPointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->connection))), *id);
@@ -723,7 +705,7 @@ std::uint32_t __fastcall WrongLeave(void* self, void* /*edx*/, std::uint32_t gro
     const std::uint32_t built = Call2(kRemovePlayerConstruct, message, groupId, own);
     Call3(kConnectionSend, AsPointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->connection))), session->connectionArg, built, kSendLast);
     Call0(kGenericDestroy, message);
-    auto* const chats = reinterpret_cast<ChatVector*>(&session->privateChats);
+    auto* const chats = &session->privateChats;
     for (std::int32_t i = 0; static_cast<std::uint32_t>(i) < chats->length; ++i) {
         void* const chat = ChatAt(chats, CheckedIndexInline(chats, i));
         const std::uint32_t field = Call0(kChatGroupField, chat);
@@ -737,7 +719,7 @@ std::uint32_t __fastcall WrongLeave(void* self, void* /*edx*/, std::uint32_t gro
 // Wrong: the accepted chat marked at the checked index.
 std::uint32_t __fastcall WrongAnswer(lobby::LobbySession* self, void* /*edx*/, std::uint32_t key, std::uint32_t accept) {
     auto* const session = reinterpret_cast<s3re::game::lobby::LobbySession*const>(self);
-    auto* const chats = reinterpret_cast<ChatVector*>(&session->privateChats);
+    auto* const chats = &session->privateChats;
     if ((accept & 0xFF) == 0) {
         return LobbyClient_CLobbySession_AnswerPrivateChat(self, nullptr, key, accept);
     }
@@ -747,15 +729,14 @@ std::uint32_t __fastcall WrongAnswer(lobby::LobbySession* self, void* /*edx*/, s
     if (chats->length != 0) {
         using FindFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t key, std::uint32_t mode,
                                                   std::int32_t* index);
-        const auto* const vtable = static_cast<const std::uintptr_t*>(AsPointer(chats->vtable));
-        if (reinterpret_cast<FindFn>(vtable[kSlotFindWithIndex])(chats, nullptr, key, kFindModeIndex, &index) != 0) {
+        if (chats->Find(AsPointer(key), kFindModeIndex, &index) != 0) {
             found = index;
         }
     }
     std::uint32_t at = 0;
     SendResult(session, kResultAccepted, [&] {
         at = Call1(kChatsIndexCheck, chats, static_cast<std::uint32_t>(found));
-        return AsPointer(chats->data + at * kChatBytes);
+        return &(*chats)[at];
     });
     Call0(kChatSetFlag, ChatAt(chats, static_cast<std::int32_t>(at)));
     return Call0(kSectionLeave, AsPointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->lock))));
@@ -768,7 +749,7 @@ std::uint32_t __fastcall WrongSend(void* self, void* /*edx*/, std::uint32_t key,
     Call0(kChatConstruct, chat);
     if ((Call0(kIsConnectionLost, session) & 0xFF) == 0) {
         Call0(kSectionEnter, AsPointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->lock))));
-        FindChat(reinterpret_cast<ChatVector*>(&session->privateChats), key, chat);
+        FindChat(&session->privateChats, key, chat);
         AddOwnCopy(session, chat, text);
         SendToServer(session, chat, text);
         Call0(kSectionLeave, AsPointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->lock))));

@@ -258,9 +258,7 @@ void Command::FindLocalGroup() {
     auto* const index = FrameAt<std::uint32_t>(frame_, kIndexAt);
     *index = 0;
     if (groups->length != 0) {
-        const auto* const vtable = static_cast<const std::uintptr_t*>(Pointer(groups->vtable));
-        if (reinterpret_cast<FindFn>(vtable[kFindSlot])(groups, nullptr, Pointer(group_), kFindGroupMode, index) !=
-            0) {
+        if (groups->Find(Pointer(group_), kFindGroupMode, index) != 0) {
             reinterpret_cast<lobby::Group*>(local)->Assign(
                 reinterpret_cast<const s3re::game::lobby::Group*>(groups->data + *index * kGroupBytes));
             return;
@@ -678,7 +676,7 @@ void InstallStubs(test::CalleeStubs& stubs) {
 }
 
 void Compare(test::Context& ctx, RunChatCommandFn original, RunChatCommandFn ours, int cases) {
-    test::scene::ThisSlot(kFindSlot * 4, 3);
+    test::scene::ThisSlot(0x0c, 3);
     test::scene::Current().thisResult = [](int, std::uint32_t, std::uint32_t* args) {
         MaybeThrow();
         test::Rng& rng = test::scene::Current().rng;

@@ -69,16 +69,13 @@ constexpr std::uint32_t kFindInsertAt = 3;
 
 constexpr std::uintptr_t kRemoveAt = 0x0060b1e0;     // Lobby_DwordVector_RemoveAt_60b1e0
 
-using FindFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, const std::uint32_t* value,
-                                          std::uint32_t mode, std::int32_t* at);
 
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
 
 std::uint32_t Find(VectorBase* v, const std::uint32_t* value, std::uint32_t mode, std::int32_t* at) {
-    const auto* vtable = reinterpret_cast<const FindFn*>(static_cast<std::uintptr_t>(v->vtable));
-    return vtable[kSlotFind](v, nullptr, value, mode, at);
+    return v->Find(value, mode, at);
 }
 
 // The sorted insert: at = 0, the position from slot 3 when not empty.

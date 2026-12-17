@@ -58,9 +58,6 @@ std::uint32_t __fastcall PlayerVector_ResizeClampLength(watcom::VectorBase* self
 
 namespace {
 
-using FindFn = std::uint32_t(__fastcall*)(watcom::VectorBase* self, void* edx, const std::uint32_t* value,
-                                          std::int32_t occurrence, std::int32_t* index);
-using NotifyFn = void(__fastcall*)(PlayerSetupVector* self, void* edx, std::uint32_t argument);
 constexpr std::uintptr_t kBareIntConstruct = 0x00437730;    // WCBareVectorBase<int>(capacity) (verified)
 constexpr std::uintptr_t kIndexCheck = 0x00437950;          // WCValOrderedVector<CPlayer>::IndexCheck (verified)
 constexpr std::uintptr_t kResizeClamp = 0x00438070;         // WCValOrderedVector<CPlayer>::resize_clamp_length
@@ -68,13 +65,7 @@ constexpr std::uintptr_t kBaseCopy = 0x004732f0;            // WCBareVectorBase<
 constexpr std::uint32_t kLocalCapacity = 10;
 constexpr std::uint32_t kLocalGrow = 5;
 constexpr std::uint32_t kTypeLocal = 1;  // Dirk::CPlayer::type of the local player(s)
-constexpr std::uint32_t kFindSlot = 3;
 constexpr std::int32_t kInsertPosition = 3;
-
-DirkPlayer* SetupAt(PlayerSetupVector* vector, std::int32_t index) {
-    return reinterpret_cast<DirkPlayer*>(reinterpret_cast<std::uintptr_t>(vector->data) +
-                                              static_cast<std::uint32_t>(index) * sizeof(DirkPlayer));
-}
 
 // The inlined operator[] of this function (0x434d5a..0x434db1): growth of
 // an empty vector through resize_clamp_length(1).
@@ -82,19 +73,18 @@ DirkPlayer* InlinedAt(PlayerSetupVector* vector, std::int32_t index) {
     const std::uint32_t length = vector->length;
     const auto last = static_cast<std::int32_t>(length - 1);
     if (index >= 0 && index <= last) {
-        return SetupAt(vector, index);
+        return &(*vector)[index];
     }
     if (length != 0) {
-        return SetupAt(vector, index < 0 ? 0 : last);
+        return &(*vector)[index < 0 ? 0 : last];
     }
     if (vector->capacity == 0 && S3RE_CALL(kResizeClamp, PlayerVector_ResizeClampLength)(
-                                     reinterpret_cast<watcom::VectorBase*>(vector), nullptr, 1) == 0) {
-        return SetupAt(vector, 0);
+                                     vector, nullptr, 1) == 0) {
+        return &(*vector)[0];
     }
-    const auto* vtable = reinterpret_cast<const NotifyFn*>(vector->vtable);
-    vtable[1](vector, nullptr, 0);
+    vector->LengthChanged();
     vector->length = 1;
-    return SetupAt(vector, 0);
+    return &(*vector)[0];
 }
 
 }  // namespace
@@ -110,16 +100,15 @@ watcom::VectorBase* __fastcall GameSettings_SortedPlayerIdsOfType1(GameSettings*
     PlayerSetupVector* setups = &self->player_setups;
     for (std::uint32_t i = 0; i < self->player_setups.length; ++i) {
         const std::int32_t checked = S3RE_CALL(kIndexCheck, PlayerVector_Index)(
-            reinterpret_cast<watcom::VectorBase*>(setups), nullptr, static_cast<std::int32_t>(i));
-        if (SetupAt(setups, checked)->Type() !=
+            setups, nullptr, static_cast<std::int32_t>(i));
+        if ((*setups)[checked].Type() !=
             kTypeLocal) {
             continue;
         }
         const std::uint32_t id = InlinedAt(setups, static_cast<std::int32_t>(i))->PlayerId();
         std::int32_t position = 0;
         if (local.length != 0) {
-            const auto* vtable = reinterpret_cast<const std::uintptr_t*>(static_cast<std::uintptr_t>(local.vtable));
-            reinterpret_cast<FindFn>(vtable[kFindSlot])(&local, nullptr, &id, kInsertPosition, &position);
+            local.Find(&id, kInsertPosition, &position);
         }
         local.InsertAt(position, &id);
     }
@@ -156,7 +145,7 @@ struct IdsSettings {
         InitializeCriticalSection(reinterpret_cast<CRITICAL_SECTION*>(bytes));
         PlayerSetupVector& v = get()->player_setups;
         v.vtable = 0;  // not called: every index is in range
-        v.data = setups.empty() ? nullptr : setups.data();
+        v.SetElements(setups.empty() ? nullptr : setups.data());
         v.capacity = static_cast<std::uint32_t>(setups.size());
         v.filled = static_cast<std::int32_t>(setups.size());
         v.length = static_cast<std::uint32_t>(setups.size());

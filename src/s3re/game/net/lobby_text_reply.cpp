@@ -439,12 +439,9 @@ struct GroupVisibleFields {
 #pragma pack(pop)
 static_assert(offsetof(GroupVisibleFields, visibleGroups) == 0xb8);
 
-using FindFn = std::uint32_t(__fastcall*)(watcom::VectorBase* self, void* edx, std::uint32_t value,
-                                          std::uint32_t mode, std::uint32_t* index);
 
 std::uint32_t Find(watcom::VectorBase* vector, std::uint32_t value, std::uint32_t mode, std::uint32_t* index) {
-    const auto* const vtable = static_cast<const std::uintptr_t*>(AsPointer(vector->vtable));
-    return reinterpret_cast<FindFn>(vtable[kFindSlot])(vector, nullptr, value, mode, index);
+    return vector->Find(AsPointer(value), mode, index);
 }
 
 }  // namespace
@@ -519,8 +516,7 @@ std::uint32_t GroupIndex(watcom::VectorBase* groups, std::int32_t i) {
                                      groups, nullptr, 1) == 0) {
         return 0;
     }
-    const auto* const vtable = static_cast<const std::uintptr_t*>(AsPointer(groups->vtable));
-    reinterpret_cast<Fn1>(vtable[1])(Address(groups), nullptr, 0);
+    groups->LengthChanged();
     groups->length = 1;
     return 0;
 }

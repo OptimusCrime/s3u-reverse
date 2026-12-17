@@ -252,7 +252,7 @@ bool CompareOnce(test::Context& ctx, const std::vector<Op>& ops, const std::vect
         if (modesData) {
             modeBlocks[side] = msvc6::GameOperatorNew(16);
         }
-        drawer->modes.data = modeBlocks[side];
+        drawer->modes.SetElements(static_cast<ddraw::SurfaceDesc*>(modeBlocks[side]));
         switch (argKind) {
             case 0: args[side] = Element(argGame < 6 ? argGame : 0x100, a); break;
             case 1: args[side] = Address(a + kPrimary); break;  // the primary object (SetPrimarySurface)

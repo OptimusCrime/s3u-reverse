@@ -248,8 +248,7 @@ void AddTopLevel(Cleanups& c, LobbySession* session, s3re::game::framework::CLMG
         VectorBase* const groups = GroupsOf(session);
         std::uint32_t at = 0;
         if (groups->length != 0) {
-            const auto* const vtable = static_cast<const std::uintptr_t*>(Pointer(groups->vtable));
-            reinterpret_cast<FindFn>(vtable[kFindSlot])(groups, nullptr, Pointer(made), kInsertPositionMode, &at);
+            groups->Find(Pointer(made), kInsertPositionMode, &at);
         }
         S3RE_CALL(kGroupInsertAt, watcom::LobbyGroupVector_InsertAt)(groups, nullptr, at, reinterpret_cast<const lobby::Group*>(made));
     });
@@ -520,7 +519,7 @@ void PutVector(VectorBase* vector, test::Rng& rng, std::size_t dataAt) {
 }
 
 void Compare(test::Context& ctx, HandlerFn original, HandlerFn ours, const AddGroupHandler& h, int cases) {
-    test::scene::ThisSlot(kFindSlot * 4, 3);
+    test::scene::ThisSlot(0x0c, 3);
     test::scene::Current().thisResult = [](int, std::uint32_t, std::uint32_t* args) {
         MaybeThrow();
         test::Rng& rng = test::scene::Current().rng;

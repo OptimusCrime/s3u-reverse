@@ -82,8 +82,7 @@ std::uint32_t IndexNoClamp(VectorBase* v, std::int32_t index) {
             v, nullptr, 1) == 0) {
         return 0;
     }
-    using LengthChangedFn = void(__fastcall*)(VectorBase* vector, void* edx, std::uint32_t value);
-    reinterpret_cast<const LengthChangedFn*>(static_cast<std::uintptr_t>(v->vtable))[1](v, nullptr, 0);
+    v->LengthChanged();
     v->length = 1;
     return 0;
 }

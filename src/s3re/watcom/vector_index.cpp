@@ -44,9 +44,7 @@ std::uint32_t Resize(VectorBase* self, std::uint32_t n) {
 }
 
 void LengthChanged(VectorBase* self) {
-    using Fn = std::uint32_t(__fastcall*)(VectorBase*, void*, std::uint32_t);
-    const auto* vtable = reinterpret_cast<const Fn*>(static_cast<std::uintptr_t>(self->vtable));
-    vtable[1](self, nullptr, 0);
+    self->LengthChanged();
 }
 
 }  // namespace

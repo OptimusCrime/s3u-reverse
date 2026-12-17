@@ -127,7 +127,6 @@ std::uint32_t InsertAt(VectorBase* self, std::int32_t index, std::uint32_t value
     return 1;
 }
 
-constexpr std::uint32_t kSlotFindWithIndex = 3;             // WCSortedVectorBase::base_find_with_index
 constexpr std::uint32_t kFindInsertPoint = 3;               // its mode, as the insert passes it
 
 }  // namespace
@@ -198,10 +197,7 @@ std::uint32_t __fastcall GamePlayerStatusIndex(VectorBase* self, void*, std::int
 std::uint32_t __fastcall DwordSortedVectorInsert(VectorBase* self, void*, const std::uint32_t* value) {
     std::int32_t index = 0;
     if (self->length != 0) {
-        using FindFn = std::uint32_t(__fastcall*)(VectorBase*, void*, const std::uint32_t*, std::uint32_t,
-                                                  std::int32_t*);
-        reinterpret_cast<const FindFn*>(static_cast<std::uintptr_t>(self->vtable))[kSlotFindWithIndex](
-            self, nullptr, value, kFindInsertPoint, &index);
+        self->Find(value, kFindInsertPoint, &index);
     }
     if (index > static_cast<std::int32_t>(self->length)) {
         index = static_cast<std::int32_t>(self->length);

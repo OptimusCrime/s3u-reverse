@@ -322,9 +322,7 @@ std::uint32_t __fastcall GameSettings_LowestFreeNetId(GameSettings* self, void*)
         std::uint32_t id = SetupAt(players, i)->value10;
         std::int32_t position = 0;
         if (ids.length != 0) {
-            using FindFn = void(__fastcall*)(VectorBase*, void*, const std::uint32_t*, std::uint32_t, std::int32_t*);
-            reinterpret_cast<const FindFn*>(static_cast<std::uintptr_t>(ids.vtable))[3](&ids, nullptr, &id,
-                                                                                          kFindInsertPosition, &position);
+            ids.Find(&id, kFindInsertPosition, &position);
         }
         ids.InsertAt(position, &id);
     }

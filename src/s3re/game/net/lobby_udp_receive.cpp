@@ -94,7 +94,6 @@ constexpr std::uint32_t kFindIndex = 1;
 constexpr std::uint32_t kFindInsertPosition = 3;
 constexpr std::uintptr_t kFromBelowReturnSlot = 0x64;  // the original's `from` local: return slot - 0x64
 
-using Fn3 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c);
 
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -112,8 +111,7 @@ void DestroyText(SocketAddress* address) {
 }
 
 std::uint32_t Find(VectorBase* senders, std::uint32_t* key, std::uint32_t mode, std::uint32_t* index) {
-    const auto* vtable = static_cast<const Fn3*>(Ptr(senders->vtable));
-    return vtable[kSlotFind](senders, nullptr, Word(key), mode, Word(index));
+    return senders->Find(key, mode, index);
 }
 
 // Whether the sender list holds an address equal to `from` (through a

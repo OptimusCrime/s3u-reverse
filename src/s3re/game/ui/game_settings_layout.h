@@ -51,7 +51,7 @@ struct DirkPlayer {
     std::uint32_t party;    // +0x14 Set's third argument (getter 0x49f590)
     msvc6::String text18;   // +0x18 the network player's name (AttachNetPlayer; "NET: Reading name %i %s")
     msvc6::WString wtext28; // +0x28 a 16-bit string, reset to the text at 0x7a8248 by SetType / AttachNetPlayer
-    watcom::VectorBase keys;  // +0x38 a WCValOrderedVector<unsigned short> (net_player_setup_chat.cpp reads it)
+    watcom::ValueVector<std::uint16_t> keys;  // +0x38 a WCValOrderedVector<unsigned short> (net_player_setup_chat.cpp reads it)
     std::uint8_t flag54;    // +0x54
     std::uint8_t unk055[3];
     std::uint32_t value58;  // +0x58
@@ -148,9 +148,9 @@ static_assert(offsetof(DirkPlayer, textBC) == 0xbc);
 struct CTeam {
     std::int32_t id;               // +0x00 -1 from the default constructor; the sort key
     std::uint32_t unk04;           // +0x04 (not copied by the copy constructor or operator=)
-    watcom::VectorBase player_ids; // +0x08 WCValSortedVector<int> (vtable 0x655a0c), probably the ids of
+    watcom::IntVector player_ids; // +0x08 WCValSortedVector<int> (vtable 0x655a0c), probably the ids of
                                    //       the team's players
-    watcom::VectorBase players;    // +0x24 WCValOrderedVector<Dirk::CPlayer> (vtable 0x656b6c; DirkPlayer
+    watcom::ValueVector<DirkPlayer> players;    // +0x24 WCValOrderedVector<Dirk::CPlayer> (vtable 0x656b6c; DirkPlayer
                                    //       elements)
 
     // <generated methods: python tools/class_methods.py gen>
@@ -171,15 +171,7 @@ static_assert(offsetof(CTeam, players) == 0x24);
 // layout of watcom/ptr_vector.h with 0xcc-byte elements). Its element
 // access is inlined into GameSettings::PlayerSetup 0x4351e0 and SaveSetup
 // 0x433490 (game_settings_players.cpp).
-struct PlayerSetupVector {
-    std::uint32_t vtable;    // +0x00 slot 1 is called with 0 when an empty vector gets its first element
-    std::uint32_t unk04;
-    DirkPlayer* data;   // +0x08 the elements (the game's operator new)
-    std::uint32_t capacity;  // +0x0c elements allocated
-    std::int32_t filled;     // +0x10 elements constructed (signed)
-    std::uint32_t length;    // +0x14 elements in use
-};
-static_assert(sizeof(PlayerSetupVector) == 0x18);
+using PlayerSetupVector = watcom::ValueVector<DirkPlayer>;
 
 struct GameSettings {
     framework::CCriticalSection lock;  // +0x00: PlayerSetup holds it
@@ -195,10 +187,9 @@ struct GameSettings {
                                  //       clan (FindTeamForClan 0x433a90); 0 when a savegame is loaded
     msvc6::String map_name;      // +0x2c probably the map's name: GameSettings::MapName 0x436a60 returns a copy,
                                  //       CLogicThread::SaveGame writes it into the savegame header
-    watcom::VectorBase teams;    // +0x3c WCValSortedVector<Dirk::CTeam> (CTeam elements; length +0x50)
+    watcom::ValueVector<CTeam> teams;    // +0x3c WCValSortedVector<Dirk::CTeam> (CTeam elements; length +0x50)
     PlayerSetupVector player_setups;  // +0x58 one record per player; its length (+0x6c) is the player count
                                       //       GameSettings::SaveSetup 0x433490 saves
-    std::uint32_t player_setups_grow;  // +0x70 the player vector's growth step (watcom::VectorBase +0x18)
     std::uint32_t start_goods;   // +0x74 NewGame arg 9: 0 the map's own, 1 low, 2 medium, 3 high (re/game_setup.md;
                                  //       getter GameSettings::StartGoods 0x412300)
     std::uint32_t local_player_id;  // +0x78 logged by SaveSetup ("CFG: Saving local player id %i"), chunk 0x1a
@@ -292,7 +283,6 @@ static_assert(offsetof(GameSettings, is_savegame) == 0x28);
 static_assert(offsetof(GameSettings, by_clan) == 0x2b);
 static_assert(offsetof(GameSettings, map_name) == 0x2c);
 static_assert(offsetof(GameSettings, teams) == 0x3c);
-static_assert(offsetof(GameSettings, player_setups_grow) == 0x70);
 static_assert(offsetof(GameSettings, is_host) == 0x7c);
 static_assert(offsetof(GameSettings, net_ids) == 0x90);
 static_assert(offsetof(GameSettings, local_net_id) == 0xac);

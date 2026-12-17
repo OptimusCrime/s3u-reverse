@@ -35,7 +35,7 @@ static_assert(sizeof(BlockDict) == 0xa0);
 // Lobby::priv::CPlayerProtocol (0x2ac bytes).
 struct PlayerProtocol {
     std::uint32_t vtable;                // +0x000
-    watcom::VectorBase sendQueue;        // +0x004 WCValOrderedVector<CLMGeneric> (length at +0x18)
+    watcom::ValueVector<framework::CLMGeneric> sendQueue;        // +0x004 WCValOrderedVector<CLMGeneric> (length at +0x18)
     BlockDict sentBlocks;                // +0x020 sent, not acknowledged
     CountDict sends;                     // +0x0c0 how often each block was sent
     watcom::IntVector acknowledgedAhead;  // +0x140 ids acknowledged ahead of +0x198, sorted
@@ -141,7 +141,7 @@ constexpr std::size_t kMessageIds = 256;
 struct LobbyProtocol {
     std::uint32_t vtable;                  // +0x000
     std::uint8_t record[0x1c];             // +0x004 (reset by 0x603ef0)
-    watcom::VectorBase players;            // +0x020 WCValOrderedVector<CPlayerIndex>, sorted by key
+    watcom::ValueVector<PlayerIndex> players;            // +0x020 WCValOrderedVector<CPlayerIndex>, sorted by key
     std::uint32_t listener;                // +0x03c the message handler (Lobby::CLMMessageHandler)
     std::uint32_t unk40;                   // +0x040 passed on to each player's protocol, as the listener is
     std::uint32_t unk44;                   // +0x044 likewise

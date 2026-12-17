@@ -47,8 +47,7 @@ bool SearchGroup(Cleanups& c, LobbySession* session, s3re::game::framework::CLMG
     std::uint32_t index = 0;
     bool hit = false;
     if (groups->length != 0) {
-        const auto* const vtable = static_cast<const std::uintptr_t*>(Pointer(groups->vtable));
-        hit = reinterpret_cast<FindFn>(vtable[kFindSlot])(groups, nullptr, group, how.mode, &index) != 0;
+        hit = groups->Find(group, how.mode, &index) != 0;
     }
     found(hit, index);
     c.Pop();

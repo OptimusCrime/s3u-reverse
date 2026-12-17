@@ -118,7 +118,6 @@ constexpr std::uint32_t kHeaderBytes = 16;  // the size check: GetSize () > 16
 constexpr std::uint32_t kCountOffset = 8;   // the first list's count
 constexpr std::uint32_t kFirstText = 12;
 constexpr std::uint32_t kFindPosition = 3;  // the sorted vector's slot 3 mode: the insertion position
-constexpr std::uint32_t kFindSlot = 3;
 
 constexpr std::uintptr_t kSortedStringsConstruct = 0x00414510;  // WCValSortedVector<String>(capacity, grow)
 constexpr std::uintptr_t kSortedStringsEmpty = 0x004993f0;      // its base (capacity, grow) for the result
@@ -215,8 +214,6 @@ bool BeyondEnd(s3re::game::framework::CLMGeneric* message, std::uint32_t offset)
     return !(static_cast<std::int32_t>(offset) < static_cast<std::int32_t>(MessageSize(message)));
 }
 
-using FindFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, const String* value, std::uint32_t mode,
-                                          std::uint32_t* index);
 
 }  // namespace
 
@@ -266,8 +263,7 @@ std::uint32_t __fastcall GetSortedTextsBody(s3re::game::framework::CLMGeneric* m
             std::uint32_t index = 0;
             offset += s.len + 1;
             if (list.length > 0) {
-                const auto* const vtable = static_cast<const std::uintptr_t*>(Pointer(list.vtable));
-                reinterpret_cast<FindFn>(vtable[kFindSlot])(&list, nullptr, &s, kFindPosition, &index);
+                list.Find(&s, kFindPosition, &index);
             }
             Call(S3RE_CALL(kStringsInsertAt, watcom::StringVector_InsertAt), &list, index, Address(&s));
         }

@@ -48,9 +48,9 @@ struct MenuSharedData {
     std::int32_t processing_request;   // +0x010 the request the net thread works on (-1: none)
     std::uint8_t busy;                 // +0x014 inside a blocking DirectPlay call
     std::uint8_t unk015[3];
-    watcom::VectorBase shortcuts;      // +0x018 WCValOrderedVector<CConnectionShortcut> (0x40 each)
-    watcom::VectorBase sessions;       // +0x034 WCValSortedVector<CRunningSession>
-    watcom::VectorBase players;       // +0x050 WCPtrSortedVector<DirectX::CPlayer> (vtable 0x6573bc; was vector50)
+    watcom::ValueVector<framework::CConnectionShortcut> shortcuts;      // +0x018 WCValOrderedVector<CConnectionShortcut> (0x40 each)
+    watcom::ValueVector<framework::CRunningSession> sessions;       // +0x034 WCValSortedVector<CRunningSession>
+    watcom::ValueVector<framework::CPlayer*> players;       // +0x050 WCPtrSortedVector<DirectX::CPlayer> (vtable 0x6573bc; was vector50)
     std::int32_t last_error;           // +0x06c
     std::uint8_t error_flag;           // +0x070
     std::uint8_t unk071[3];
@@ -68,8 +68,8 @@ struct MenuSharedData {
     s3re::game::lobby::LobbyClient* lobby_client;        // +0x160 (constructor argument)
     s3re::game::CLobbyManager* lobby_manager;       // +0x164 (constructor argument)
     std::uint8_t lobby_group[0x11c];   // +0x168 LobbyClient::CGroup
-    watcom::VectorBase patch_servers;     // +0x284 WCValOrderedVector<String> the FTP servers of the patch
-    watcom::VectorBase patch_files;     // +0x2a0 WCValOrderedVector<String>
+    watcom::StringVector patch_servers;     // +0x284 WCValOrderedVector<String> the FTP servers of the patch
+    watcom::StringVector patch_files;     // +0x2a0 WCValOrderedVector<String>
     watcom::IntVector patch_versions;       // +0x2bc WCValOrderedVector<unsigned int> one per file
     std::uint32_t patch_offered;              // +0x2d8 CLobbyClient::GetPatchInfos' last result
 

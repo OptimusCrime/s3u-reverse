@@ -20,7 +20,6 @@
 namespace s3re::game {
 
 using msvc6::String;
-using framework::ValOrderedVector;
 
 using DeviceThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using DeviceCopyFn = void*(__fastcall*)(void* self, void* edx, const void* x);
@@ -33,8 +32,8 @@ framework::DirectDrawDevice* __fastcall DirectX_CDirectDrawDevice_DefaultConstru
 framework::DirectDrawDevice* __fastcall DirectX_CDirectDrawDevice_Assign(s3re::game::framework::DirectDrawDevice* self, void* edx, const s3re::game::framework::DirectDrawDevice* x);
 void __fastcall DirectX_CDirectDrawDevice_Destroy(s3re::game::framework::DirectDrawDevice* self, void* edx);
 framework::DirectDrawDevice* __fastcall DirectX_CDirectDrawDevice_CopyConstruct(s3re::game::framework::DirectDrawDevice* self, void* edx, const s3re::game::framework::DirectDrawDevice* x);
-std::uint32_t __fastcall WCValOrderedVector_CDirectDrawDevice_Resize(s3re::game::framework::ValOrderedVector* self, void* edx, std::uint32_t n);
-std::uint32_t __fastcall WCValOrderedVector_CDisplayMode_Resize(s3re::game::framework::ValOrderedVector* self, void* edx, std::uint32_t n);
+std::uint32_t __fastcall WCValOrderedVector_CDirectDrawDevice_Resize(framework::DeviceVector* self, void* edx, std::uint32_t n);
+std::uint32_t __fastcall WCValOrderedVector_CDisplayMode_Resize(framework::ModeVector* self, void* edx, std::uint32_t n);
 std::uint32_t __stdcall DirectX_CGameDrawer_EnumDevicesCallback(const void* guid, const char* description,
                                                                 const char* name, void* drawer);
 std::uint32_t __stdcall DirectX_CGameDrawer_EnumModesCallback(const void* desc, void* drawer);
@@ -178,20 +177,20 @@ VectorScript RandomVector(test::Rng& rng) {
 }
 
 // The vector at `vector`: a fresh block from the game's heap.
-void BuildVector(ValOrderedVector* vector, const VectorScript& v, bool modes) {
+void BuildVector(watcom::VectorBase* vector, const VectorScript& v, bool modes) {
     vector->vtable = 0;
     vector->unk04 = 0x7f;
     vector->capacity = v.capacity;
-    vector->unk10 = static_cast<std::int32_t>(v.constructed);
-    vector->entries = v.entries;
+    vector->filled = static_cast<std::int32_t>(v.constructed);
+    vector->length = v.entries;
     vector->grow = v.grow;
-    vector->data = nullptr;
+    vector->data = 0;
     if (!v.block) {
         return;
     }
     const std::uint32_t size = modes ? kModeBytes : kDeviceBytes;
     auto* const block = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(v.capacity * size + 1));
-    vector->data = block;
+    vector->data = reinterpret_cast<std::uintptr_t>(block);
     if (modes) {
         std::memcpy(block, v.modes.data(), v.modes.size());
         return;
@@ -201,15 +200,15 @@ void BuildVector(ValOrderedVector* vector, const VectorScript& v, bool modes) {
     }
 }
 
-void DescribeVector(std::vector<std::uint32_t>& out, const ValOrderedVector& vector, bool modes) {
-    out.insert(out.end(), {vector.capacity, static_cast<std::uint32_t>(vector.unk10), vector.entries, vector.grow,
-                           vector.data != nullptr ? 1u : 0u});
-    const auto* const block = static_cast<const std::uint8_t*>(vector.data);
+void DescribeVector(std::vector<std::uint32_t>& out, const watcom::VectorBase& vector, bool modes) {
+    out.insert(out.end(), {vector.capacity, static_cast<std::uint32_t>(vector.filled), vector.length, vector.grow,
+                           vector.data != 0 ? 1u : 0u});
+    const auto* const block = reinterpret_cast<const std::uint8_t*>(vector.data);
     if (block == nullptr) {
         return;
     }
     // The constructed records (a resize keeps the first of them).
-    const std::int32_t count = vector.unk10;
+    const std::int32_t count = vector.filled;
     for (std::int32_t i = 0; i < count && static_cast<std::uint32_t>(i) < vector.capacity; ++i) {
         if (modes) {
             const auto* const words = reinterpret_cast<const std::uint32_t*>(block + i * kModeBytes);
@@ -302,14 +301,14 @@ std::vector<std::uint32_t> RunCase(const Functions& f, const Case& c, Slot* slot
             DescribeDevice(out, second);
             break;
         case 4: {
-            auto* const vector = reinterpret_cast<ValOrderedVector*>(first);
+            auto* const vector = reinterpret_cast<watcom::VectorBase*>(first);
             BuildVector(vector, c.devices, false);
             eax = f.deviceResize(vector, nullptr, c.n);
             DescribeVector(out, *vector, false);
             break;
         }
         case 5: {
-            auto* const vector = reinterpret_cast<ValOrderedVector*>(first);
+            auto* const vector = reinterpret_cast<watcom::VectorBase*>(first);
             BuildVector(vector, c.modes, true);
             eax = f.modeResize(vector, nullptr, c.n);
             DescribeVector(out, *vector, true);
@@ -347,10 +346,10 @@ void Compare(test::Context& ctx, const Functions& candidate, int cases) {
 }
 
 // Wrong: one record fewer counted as constructed.
-std::uint32_t __fastcall WrongDeviceResize(ValOrderedVector* vector, void* edx, std::uint32_t n) {
+std::uint32_t __fastcall WrongDeviceResize(framework::DeviceVector* vector, void* edx, std::uint32_t n) {
     const std::uint32_t eax = WCValOrderedVector_CDirectDrawDevice_Resize(vector, edx, n);
-    if (vector->unk10 > 0) {
-        --vector->unk10;
+    if (vector->filled > 0) {
+        --vector->filled;
     }
     return eax;
 }

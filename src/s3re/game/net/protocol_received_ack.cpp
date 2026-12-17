@@ -81,7 +81,6 @@ constexpr std::uintptr_t kBaseInsert = 0x0060bbe0;    // WCSkipNonTempBase::base
 constexpr std::uintptr_t kFindOrInsert = 0x0060a7a0;  // Lobby_DictFindOrInsert_60a7a0(&key) -> value*
 constexpr std::uintptr_t kRemoveKey = 0x00609c10;     // Lobby_RemoveKey_609c10(&key)
 constexpr std::uintptr_t kBlockSize = 0x00601550;     // CLMMessageBlock::GetSize
-constexpr std::uint32_t kSlotFind = 3;                // the vector's +0xc: (const T*, mode, int* index)
 constexpr std::uint32_t kFindContains = 0;
 constexpr std::uint32_t kFindInsertPosition = 3;
 constexpr std::int32_t kStateAnswered = 2;  // an incoming open answered (protocol_player_state.cpp lists the states)
@@ -91,7 +90,6 @@ constexpr std::int32_t kLineContains = 1291;
 constexpr std::uint32_t kBlockBeforeNode = 0x24;      // the CLMMessageBlock value before a +0x20 node
 constexpr std::uint32_t kCountBeforeNode = 4;         // the dword value before a +0xc0 node
 
-using Fn3 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c);
 
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -118,8 +116,7 @@ std::uint32_t ValueBefore(const std::uint32_t* node, std::uint32_t offset) {
 }
 
 std::uint32_t FindInVector(VectorBase* v, std::uint32_t* value, std::uint32_t mode, std::uint32_t* index) {
-    const auto* vtable = static_cast<const Fn3*>(Ptr(v->vtable));
-    return vtable[kSlotFind](v, nullptr, Word(value), mode, Word(index));
+    return v->Find(value, mode, index);
 }
 
 // The ids acknowledged so far; false: msgid was acknowledged before.

@@ -39,9 +39,7 @@ namespace {
 using watcom::VectorBase;
 
 constexpr std::uintptr_t kPtrVectorResize = 0x00429a00;  // watcom::PtrVector::resize (ours)
-constexpr std::uint32_t kLengthChangedSlot = 1;          // the vector's vtable slot (offset 4)
 
-using Thiscall1 = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint32_t a);
 
 VectorBase* Fonts() {
     return reinterpret_cast<VectorBase*>(&g_dialogFontHandles);
@@ -64,8 +62,7 @@ std::uint32_t CheckedIndex(VectorBase* fonts, std::int32_t index) {
             fonts->length = 1;
         }
     }
-    const auto* vtable = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(fonts->vtable));
-    reinterpret_cast<Thiscall1>(vtable[kLengthChangedSlot])(fonts, nullptr, 0);
+    fonts->LengthChanged();
     fonts->length = 1;
     return 0;
 }

@@ -264,7 +264,6 @@ constexpr std::uint32_t kVectorGrow = 5;
 constexpr std::uint32_t kPlayerBytes = 0x54;
 constexpr std::uint32_t kGroupBytes = sizeof(Group);
 constexpr std::uint32_t kEntryHost = 0x44;  // the entry record's host name (+0x30 + 0x14)
-constexpr int kSlotFindWithIndex = 3;       // base_find_with_index(elem, mode, int* index)
 constexpr std::uint32_t kFindModeIndex = 1;
 
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
@@ -1388,10 +1387,7 @@ std::uint32_t __fastcall WrongRemove(lobby::Group* self, void* /*edx*/, std::uin
     if (players->length == 0) {
         return 0;
     }
-    using FindFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t elem, std::uint32_t mode,
-                                              std::int32_t* index);
-    const auto* const vtable = AsPointer<const std::uintptr_t>(players->vtable);
-    if (reinterpret_cast<FindFn>(vtable[kSlotFindWithIndex])(players, nullptr, player, kFindModeIndex, &index) == 0) {
+    if (players->Find(reinterpret_cast<const void*>(player), kFindModeIndex, &index) == 0) {
         return 0;
     }
     for (std::int32_t i = index; i < static_cast<std::int32_t>(players->length); ++i) {

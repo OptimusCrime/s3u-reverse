@@ -31,7 +31,6 @@ namespace s3re::watcom {
 namespace {
 
 constexpr std::uint32_t kRecordBytes = 8;
-constexpr std::uint32_t kSlotLengthChanged = 1;
 
 std::uint32_t& DwordAt(std::uint32_t address) {
     return *reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(address));
@@ -60,9 +59,7 @@ bool MakeRoomForOne(VectorBase* self) {
 }
 
 void LengthChanged(VectorBase* self) {
-    using Fn = std::uint32_t(__fastcall*)(VectorBase*, void*, std::uint32_t);
-    const auto* vtable = reinterpret_cast<const Fn*>(static_cast<std::uintptr_t>(self->vtable));
-    vtable[kSlotLengthChanged](self, nullptr, 0);
+    self->LengthChanged();
 }
 
 }  // namespace

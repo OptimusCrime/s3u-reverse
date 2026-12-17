@@ -130,8 +130,7 @@ void EraseAndFree(Cleanups& c, String* s) {
 }
 
 std::uint32_t FindIn(VectorBase* vector, std::uint32_t value, std::uint32_t* found) {
-    const auto* const vtable = static_cast<const std::uintptr_t*>(Pointer(vector->vtable));
-    return reinterpret_cast<FindFn>(vtable[kFindSlot])(vector, nullptr, Pointer(value), kFindGroupMode, found);
+    return vector->Find(Pointer(value), kFindGroupMode, found);
 }
 
 // The partner's record from the group's players, else a default one.
@@ -299,7 +298,7 @@ void InstallStubs(test::CalleeStubs& stubs) {
 }
 
 void Compare(test::Context& ctx, OpenPrivateChatFn original, OpenPrivateChatFn ours, int cases) {
-    test::scene::ThisSlot(kFindSlot * 4, 3);
+    test::scene::ThisSlot(0x0c, 3);
     test::scene::Current().thisResult = [](int, std::uint32_t, std::uint32_t* args) {
         MaybeThrow();
         test::Rng& rng = test::scene::Current().rng;

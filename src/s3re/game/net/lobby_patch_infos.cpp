@@ -454,7 +454,8 @@ void BuildScene(std::uint8_t* image, test::Rng& rng) {
     auto* const addresses = &session->indexServerAddresses;
     addresses->data = test::scene::SceneAt(kAddressesAt);
     addresses->length = rng.Below(4);
-    for (VectorBase* vector : {&session->patchFiles, &session->patchVersions, &session->patchIds}) {
+    for (VectorBase* vector :
+         std::initializer_list<VectorBase*>{&session->patchFiles, &session->patchVersions, &session->patchIds}) {
         vector->data = rng.Chance(1, 4) ? 0 : vector->data;
     }
     for (std::uint32_t k = 0; k < 3; ++k) {

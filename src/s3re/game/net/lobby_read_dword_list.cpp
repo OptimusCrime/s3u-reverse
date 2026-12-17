@@ -70,10 +70,8 @@ constexpr std::uint32_t kListGrow = 5;
 constexpr std::uint32_t kSortedTag = 0x6a;  // the local's +4
 constexpr std::uint32_t kHeaderBytes = 4;   // sizeof (MsgHeader)
 constexpr std::int32_t kLineSizeIsDwords = 693;
-constexpr std::uint32_t kSlotFindInsert = 3;  // +0xc: (const T*, mode, int* index)
 constexpr std::uint32_t kFindMode = 3;
 
-using Fn3 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c);
 
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -109,8 +107,7 @@ VectorBase* __fastcall Lobby_CLMGeneric_ReadDwordList(framework::CLMGeneric* sel
                 (reinterpret_cast<framework::CMemoryBlock*>(data))->CheckedAt(pos));
             std::uint32_t index = 0;
             if (list.length != 0) {
-                const auto* vtable = reinterpret_cast<const Fn3*>(static_cast<std::uintptr_t>(list.vtable));
-                vtable[kSlotFindInsert](&list, nullptr, Word(&value), kFindMode, Word(&index));
+                list.Find(&value, kFindMode, &index);
             }
             list.InsertAt(index, &value);
         }

@@ -123,9 +123,6 @@ __forceinline std::uint32_t ChatMessage::GetMember8() const {
 
 // --- vectors
 
-inline Group* GroupVector::Elements() const {
-    return reinterpret_cast<Group*>(static_cast<std::uintptr_t>(data));
-}
 __forceinline std::uint32_t GroupVector::FixIndex(std::uint32_t index) {
     return S3RE_CALL(0x0044d600, watcom::LobbyGroupVector_FixIndex)(this, nullptr, index);
 }
@@ -149,9 +146,6 @@ __forceinline std::uint32_t GroupVector::CopyFound(const Group* value, Group* re
                                                                 result);
 }
 
-inline ChatMessage* ChatMessageVector::Elements() const {
-    return reinterpret_cast<ChatMessage*>(static_cast<std::uintptr_t>(data));
-}
 __forceinline std::uint32_t ChatMessageVector::FixIndex(std::uint32_t index) {
     return S3RE_CALL(0x0044ddb0, watcom::LobbyChatMessageVector_FixIndex)(this, nullptr, index);
 }
@@ -170,9 +164,6 @@ __forceinline std::uint32_t ChatMessageVector::Assign(const ChatMessageVector* f
 
 // --- the players and private chats
 
-__forceinline Player* PlayerVector::Elements() const {
-    return reinterpret_cast<Player*>(static_cast<std::uintptr_t>(data));
-}
 __forceinline std::uint32_t PlayerVector::FixIndex(std::uint32_t index) {
     return S3RE_CALL(0x0044d200, watcom::LobbyPlayerVector_FixIndex)(this, nullptr, index);
 }
@@ -205,9 +196,6 @@ __forceinline void LobbyClient::SendPrivateChatMessage(const PrivateChat* chat, 
     SendPrivateChatMessage(detail::Word(chat), detail::Word(text));
 }
 
-__forceinline PrivateChat* PrivateChatVector::Elements() const {
-    return reinterpret_cast<PrivateChat*>(static_cast<std::uintptr_t>(data));
-}
 __forceinline std::uint32_t PrivateChatVector::FixIndex(std::uint32_t index) {
     return S3RE_CALL(0x0044db00, watcom::LobbyPrivateChatVector_FixIndex)(this, nullptr, index);
 }

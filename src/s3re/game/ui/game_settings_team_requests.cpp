@@ -141,15 +141,12 @@ constexpr std::uint32_t kInitialCapacity = 10;
 constexpr std::uint32_t kGrowBy = 5;
 constexpr std::uint32_t kNoRequest = 0xffffffff;
 constexpr std::uint32_t kOpenSlot = 0;          // a setup of type 0 (human, no player yet)
-constexpr std::uint32_t kFindSlot = 3;          // the sorted vector's find(value*, mode, index*)
 constexpr std::uint32_t kFindInsertPosition = 3;  // its mode argument here (probably "where to insert")
 constexpr std::uint32_t kTeamBytes = 0x40;      // sizeof(Dirk::CTeam)
 
 using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uintptr_t a);
 using Member2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uintptr_t a, std::uintptr_t b);
-using FindFn = std::uint32_t(__fastcall*)(watcom::VectorBase* self, void* edx, const std::uint32_t* value,
-                                          std::uint32_t mode, std::int32_t* index);
 
 std::uintptr_t Word(const void* p) {
     return reinterpret_cast<std::uintptr_t>(p);
@@ -260,8 +257,7 @@ void Resolver::CollectRequests() {
         std::uint32_t stamp = reinterpret_cast<const game::GameSettings*>(Setup(i))->StartGoods();
         std::int32_t position = 0;
         if (stamps_.Length() != 0) {
-            const auto* vtable = reinterpret_cast<const FindFn*>(static_cast<std::uintptr_t>(stamps_.v.vtable));
-            vtable[kFindSlot](&stamps_.v, nullptr, &stamp, kFindInsertPosition, &position);
+            stamps_.v.Find(&stamp, kFindInsertPosition, &position);
         }
         watcom::IntVectorOf(&stamps_.v)->InsertAt(position, &stamp);
         DirkPlayer* const logged = Setup(i);

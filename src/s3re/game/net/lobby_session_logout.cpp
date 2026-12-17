@@ -845,8 +845,7 @@ std::int32_t AddressIndexInline(watcom::VectorBase* list, std::int32_t index) {
     if (list->capacity == 0 && S3RE_CALL(kAddressesResize1, watcom::VectorResize_5e0a10)(list, nullptr, 1) == 0) {
         return 0;
     }
-    const auto* const vtable = static_cast<const std::uintptr_t*>(AsPointer(list->vtable));
-    reinterpret_cast<Fn1>(vtable[1])(Address(list), nullptr, 0);
+    list->LengthChanged();
     list->length = 1;
     return 0;
 }

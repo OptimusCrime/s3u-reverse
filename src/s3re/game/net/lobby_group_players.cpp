@@ -314,7 +314,7 @@ void InstallStubs(test::CalleeStubs& stubs, const PlayerHandler& h) {
 }
 
 void Compare(test::Context& ctx, HandlerFn original, HandlerFn ours, const PlayerHandler& h, int cases) {
-    test::scene::ThisSlot(kFindSlot * 4, 3);
+    test::scene::ThisSlot(0x0c, 3);
     test::scene::Current().thisResult = [](int, std::uint32_t, std::uint32_t* args) {
         MaybeThrow();
         test::Rng& rng = test::scene::Current().rng;

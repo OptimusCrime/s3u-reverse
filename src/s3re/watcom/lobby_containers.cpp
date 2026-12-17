@@ -126,8 +126,6 @@ constexpr std::uint32_t kSlotFindWithIndex = 3;
 constexpr std::uint32_t kFindFirst = 0;  // base_find_with_index's modes (as the callers pass them)
 constexpr std::uint32_t kFindIndex = 1;
 
-using FindFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t value, std::uint32_t mode,
-                                          std::int32_t* index);
 
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 void* Pointer(std::uint32_t value) { return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value)); }
@@ -136,8 +134,7 @@ std::uint32_t& At(void* self, std::uint32_t offset) {
 }
 
 std::uint32_t FindWithIndex(void* self, std::uint32_t value, std::uint32_t mode, std::int32_t* index) {
-    const auto* const vtable = *static_cast<const std::uintptr_t* const*>(self);
-    return reinterpret_cast<FindFn>(vtable[kSlotFindWithIndex])(self, nullptr, value, mode, index);
+    return static_cast<VectorBase*>(self)->Find(Pointer(value), mode, index);
 }
 
 std::uint32_t Assign(Watcom1Fn baseCopy, void* self, std::uint32_t other) {

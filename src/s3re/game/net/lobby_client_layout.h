@@ -11,6 +11,7 @@
 #include "game/framework/thread_layout.h"
 #include "game/net/socket_address.h"
 #include "msvc6/string.h"
+#include "watcom/value_vectors.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
@@ -100,8 +101,7 @@ struct Player;
 struct PrivateChat;
 
 // A Watcom vector of CGroup (WCValSortedVector / WCValOrderedVector).
-struct GroupVector : watcom::VectorBase {
-    Group* Elements() const;
+struct GroupVector : watcom::ValueVector<Group> {
     std::uint32_t FixIndex(std::uint32_t index);
     std::uint32_t BareResize(std::uint32_t n);
     std::uint32_t Resize(std::uint32_t n);
@@ -113,8 +113,7 @@ struct GroupVector : watcom::VectorBase {
 static_assert(sizeof(GroupVector) == 0x1c);
 
 // A Watcom vector of CChatMessage.
-struct ChatMessageVector : watcom::VectorBase {
-    ChatMessage* Elements() const;
+struct ChatMessageVector : watcom::ValueVector<ChatMessage> {
     std::uint32_t FixIndex(std::uint32_t index);
     std::uint32_t BareResize(std::uint32_t n);
     std::uint32_t Resize(std::uint32_t n);
@@ -124,14 +123,12 @@ struct ChatMessageVector : watcom::VectorBase {
 static_assert(sizeof(ChatMessageVector) == 0x1c);
 
 // Watcom vectors of CPlayer and of CPrivateChat.
-struct PlayerVector : watcom::VectorBase {
-    Player* Elements() const;
+struct PlayerVector : watcom::ValueVector<Player> {
     std::uint32_t FixIndex(std::uint32_t index);
     std::uint32_t Resize(std::uint32_t n);
     std::uint32_t Assign(const PlayerVector* from);
 };
-struct PrivateChatVector : watcom::VectorBase {
-    PrivateChat* Elements() const;
+struct PrivateChatVector : watcom::ValueVector<PrivateChat> {
     std::uint32_t FixIndex(std::uint32_t index);
     std::uint32_t Resize(std::uint32_t n);
     std::uint32_t Assign(const PrivateChatVector* from);
@@ -175,9 +172,9 @@ struct Group {
     std::uint32_t server_numbers[6];  // +0x84 the server's statistics (constructor 0x5ec1e0)
     PlayerVector players;             // +0x9c (vtable 0x657058)
     GroupVector groups;               // +0xb8 the groups inside this one (vtable 0x65707c)
-    watcom::VectorBase text_ids;      // +0xd4 WCValSortedVector<unsigned>, the ids of its texts
+    watcom::IntVector text_ids;      // +0xd4 WCValSortedVector<unsigned>, the ids of its texts
     std::uint8_t blockF0[0x10];       // +0xf0 a Lobby::CMemoryBlock
-    watcom::VectorBase images;        // +0x100 WCValOrderedVector<CImageDescription> (vtable 0x65d240)
+    watcom::ValueVector<ImageDescription> images;        // +0x100 WCValOrderedVector<CImageDescription> (vtable 0x65d240)
 
     // With typed arguments.
     const Group* ConstructFull(std::uint32_t id, std::uint32_t unk28, const msvc6::String* name,
@@ -349,19 +346,19 @@ struct LobbySession {
     s3re::game::lobby_protocol::LobbyProtocol* connection;     // +0x54 the server connection (0x6091c0 is called on it)
     std::uint32_t connectionArg;  // +0x58 passed with it
     std::uint32_t ownPlayer;      // +0x5c the own CPlayer record, or 0
-    watcom::VectorBase indexServerAddresses;  // +0x60 CSocketAddress records: probably the index servers (SetVector60 0x5c5040)
+    watcom::ValueVector<SocketAddress> indexServerAddresses;  // +0x60 CSocketAddress records: probably the index servers (SetVector60 0x5c5040)
     std::uint8_t connectionLost;  // +0x7c set by ReportConnectionError (0x5c4fe0)
     std::uint8_t protocolPending;  // +0x7d bProtocolPending: a request (patch infos, server list) sent,
                                    //       its answer awaited; also set while Logon (0x5c5c10) opens the servers
     std::uint8_t answerReceived;   // +0x7e bProtocolAnswerReceived: its answer arrived
     std::uint8_t pad7f;
     std::uint32_t answerCode;     // +0x80 the answer's result code (GetPatchInfos: 102 or 9 = success)
-    watcom::VectorBase patchFiles;     // +0x84 a Watcom string vector (GetPatchInfos' first result)
-    watcom::VectorBase patchVersions;  // +0xa0 a Watcom string vector (its second)
-    watcom::VectorBase patchIds;       // +0xbc a Watcom dword vector (its third)
+    watcom::StringVector patchFiles;     // +0x84 a Watcom string vector (GetPatchInfos' first result)
+    watcom::StringVector patchVersions;  // +0xa0 a Watcom string vector (its second)
+    watcom::IntVector patchIds;       // +0xbc a Watcom dword vector (its third)
     std::uint32_t patchDword;     // +0xd8 GetPatchInfos' last result
     watcom::VectorBase serverData;  // +0xdc the CServerData vector (GetLobbyServer)
-    watcom::VectorBase serverAddresses;  // +0xf8 WCValOrderedVector<CSocketAddress>: the servers Logon opens
+    watcom::ValueVector<SocketAddress> serverAddresses;  // +0xf8 WCValOrderedVector<CSocketAddress>: the servers Logon opens
     std::uint8_t indexServer;     // +0x114 bIndexServer (OnResult's ASSERTs): set by GetPatchInfos,
                                   //        cleared by GetLobbyServer
     std::uint8_t lobbyServer;     // +0x115 bLobbyServer: set by Logon, cleared by Logout
@@ -371,13 +368,13 @@ struct LobbySession {
     GroupVector groups; // +0x11c WCValSortedVector<CGroup> (returned by 0x5c6150)
     PrivateChatVector privateChats;  // +0x138 WCValOrderedVector<CPrivateChat> (its slot 3 finds by key)
     ChatMessageVector chatMessages;  // +0x154 WCValOrderedVector<CChatMessage>
-    watcom::VectorBase ignoredPlayers;  // +0x170 WCValSortedVector<unsigned int>: ids of ignored players (IgnorePlayer 0x5c8630)
+    watcom::IntVector ignoredPlayers;  // +0x170 WCValSortedVector<unsigned int>: ids of ignored players (IgnorePlayer 0x5c8630)
     framework::PtrSList statusList;  // +0x18c WCQueue<CStatusMessage, WCValSList<..>> (vtable 0x65d0d0;
                                     //        +4..+0xc the list base 0x5de110, +8 its last link;
                                     //        +0x10/+0x14 0; the constructor 0x5c4930)
     std::uint32_t textId;           // +0x1a4 the id GetTextMessage asked for (-1: none)
     msvc6::String text;             // +0x1a8 its text ("" until it arrived)
-    watcom::VectorBase textArguments;  // +0x1b8 WCValVector<String>: the text's arguments
+    watcom::StringVector textArguments;  // +0x1b8 WCValVector<String>: the text's arguments
     std::uint8_t chatLogEnabled;    // +0x1d4 chat lines go to the chat log (AddChatMessage 0x5cbd00)
     std::uint8_t pad1d5[3];
     std::uint8_t chatLog[0x58];     // +0x1d8 the chat log file stream (MSVCIRT ofstream, "Chatlog.txt")

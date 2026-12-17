@@ -74,8 +74,6 @@ struct ExecuteEntry {
 #pragma pack(pop)
 
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
-using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c);
 
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -103,8 +101,7 @@ void DropRequest(net::NetThread* view, const ExecuteEntry* entry) {
     std::int32_t pos = 0;
     std::uint32_t value = key;
     if (requests->length != 0 &&
-        reinterpret_cast<Member3>(Words(requests->vtable)[kFindSlot])(Word(requests), nullptr, Word(&value), kFindExact,
-                                                                      Word(&pos)) != 0) {
+        requests->Find(&value, kFindExact, &pos) != 0) {
         const std::uint32_t request = Words(requests->data)[pos];
         for (; pos < static_cast<std::int32_t>(requests->length - 1); ++pos) {
             Words(requests->data)[pos] = Words(requests->data)[pos + 1];

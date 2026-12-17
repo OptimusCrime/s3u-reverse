@@ -59,7 +59,7 @@ std::uint32_t __fastcall WCIsvSListBase_ClearAndDestroy(IsvSList* self, void* /*
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall WCValOrderedVector_CDirectDrawDevice_Resize(s3re::game::framework::ValOrderedVector* self, void* /*edx*/,
+std::uint32_t __fastcall WCValOrderedVector_CDirectDrawDevice_Resize(s3re::game::framework::DeviceVector* self, void* /*edx*/,
                                                                      std::uint32_t n);  // framework/directx_devices.cpp
 
 namespace {
@@ -160,7 +160,7 @@ std::uint32_t __fastcall DirectX_CGameDrawer_Shutdown(framework::CGameDrawer* se
     }
     list->ClearAndDestroy();
     const std::uint32_t result = S3RE_CALL(kDeviceVectorResize, WCValOrderedVector_CDirectDrawDevice_Resize)(&drawer->devices, nullptr, 0);
-    drawer->devices.entries = 0;
+    drawer->devices.length = 0;
     return result;
 }
 
@@ -331,7 +331,7 @@ std::uint32_t __fastcall WrongShutdown(CGameDrawer* drawer, void* /*edx*/) {
     S3RE_CALL_AS(kListClearAndDestroy, watcom::WCIsvSListBase_ClearAndDestroy, MemberFn)(list, nullptr);
     const std::uint32_t result = S3RE_CALL_AS(kDeviceVectorResize, WCValOrderedVector_CDirectDrawDevice_Resize,
                                               Member1Fn)(&drawer->devices, nullptr, 0);
-    drawer->devices.entries = 0;
+    drawer->devices.length = 0;
     return result;
 }
 

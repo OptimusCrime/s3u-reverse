@@ -80,17 +80,13 @@ constexpr std::uint8_t kFrameAllocator = 0;
 
 // The sorted vector's virtual find (WCSortedVectorBase::base_find_with_index,
 // slot 3): (const T* value, occurrence, int* index) -> found.
-constexpr std::uint32_t kFindSlot = 3;
 constexpr std::int32_t kFindAny = 0;
 constexpr std::int32_t kFindFirst = 1;
 constexpr std::int32_t kFindInsertPosition = 3;
 
 std::uint32_t Find(watcom::VectorBase* vector, const std::int32_t* value, std::int32_t occurrence,
                    std::int32_t* index) {
-    using FindFn = std::uint32_t(__fastcall*)(void* self, void* edx, const std::int32_t* value,
-                                              std::int32_t occurrence, std::int32_t* index);
-    const auto* vtable = reinterpret_cast<const std::uintptr_t*>(static_cast<std::uintptr_t>(vector->vtable));
-    return reinterpret_cast<FindFn>(vtable[kFindSlot])(vector, nullptr, value, occurrence, index);
+    return vector->Find(value, occurrence, index);
 }
 
 watcom::VectorBase* CampaignIds(GameConfig* self) {

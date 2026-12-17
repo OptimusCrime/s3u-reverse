@@ -100,10 +100,7 @@ void JoinTeam(GameSettings* self, std::uint32_t party, std::uint32_t slot) {
         CallThis(S3RE_CALL(kTeamConstruct, CTeam_ConstructId), reinterpret_cast<std::uintptr_t>(team), teams->length);
         std::int32_t index = 0;
         if (teams->length > 0) {
-            using FindFn = std::uint32_t(__fastcall*)(watcom::VectorBase*, void*, const void*, std::uint32_t,
-                                                      std::int32_t*);
-            const auto* vtable = reinterpret_cast<const FindFn*>(static_cast<std::uintptr_t>(teams->vtable));
-            vtable[kFindSlot](teams, nullptr, team, kFindOccurrence, &index);
+            teams->Find(team, kFindOccurrence, &index);
         }
         S3RE_CALL(kTeamInsertAt, TeamVector_InsertAt)(teams, nullptr, index, team);
         CallThis(S3RE_CALL(kTeamDestroy, CTeam_Destroy), reinterpret_cast<std::uintptr_t>(team));

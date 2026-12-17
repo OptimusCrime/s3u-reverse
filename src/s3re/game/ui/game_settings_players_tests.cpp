@@ -149,7 +149,7 @@ public:
         InitializeCriticalSection(reinterpret_cast<CRITICAL_SECTION*>(bytes_));
         PlayerSetupVector& v = get()->player_setups;
         v.vtable = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(kFakeVtable));
-        v.data = nullptr;
+        v.data = 0;
         v.capacity = 0;
         v.filled = 0;
         v.length = 0;
@@ -157,9 +157,9 @@ public:
     ~FakeSettings() {
         PlayerSetupVector& v = get()->player_setups;
         for (std::int32_t i = 0; i < v.filled; ++i) {
-            DirkPlayer_Destruct(&v.data[i], nullptr);
+            DirkPlayer_Destruct(&v[i], nullptr);
         }
-        msvc6::GameOperatorDelete(v.data);
+        msvc6::GameOperatorDelete(v.Elements());
         DeleteCriticalSection(reinterpret_cast<CRITICAL_SECTION*>(bytes_));
     }
     FakeSettings(const FakeSettings&) = delete;
@@ -215,10 +215,10 @@ void BuildVector(test::Rng& rng, GameSettings* settings, std::uint32_t length, s
     if (slots == 0 && block) {
         slots = 1;
     }
-    v.data = slots != 0 ? static_cast<DirkPlayer*>(msvc6::GameOperatorNew(slots * sizeof(DirkPlayer)))
-                        : nullptr;
+    v.SetElements(slots != 0 ? static_cast<DirkPlayer*>(msvc6::GameOperatorNew(slots * sizeof(DirkPlayer)))
+                        : nullptr);
     for (std::uint32_t i = 0; i < built; ++i) {
-        FillSetup(rng, &v.data[i]);
+        FillSetup(rng, &v[i]);
     }
     v.capacity = capacity;
     v.filled = filled;
@@ -229,11 +229,11 @@ void BuildVector(test::Rng& rng, GameSettings* settings, std::uint32_t length, s
 std::vector<std::uint8_t> Contents(const PlayerSetupVector& v) {
     std::vector<std::uint8_t> out;
     for (std::int32_t i = 0; i < v.filled; ++i) {
-        const auto* bytes = reinterpret_cast<const std::uint8_t*>(&v.data[i]);
+        const auto* bytes = reinterpret_cast<const std::uint8_t*>(&v[i]);
         for (const auto& range : kPlainRanges) {
             out.insert(out.end(), bytes + range[0], bytes + range[1]);
         }
-        for (const msvc6::String* s : {&v.data[i].text18, &v.data[i].textBC}) {
+        for (const msvc6::String* s : {&v[i].text18, &v[i].textBC}) {
             const std::string text = TextOf(*s);
             out.insert(out.end(), text.begin(), text.end());
             out.push_back(0xee);
@@ -298,19 +298,19 @@ AccessOutcome RunAccess(PlayerSetupFn fn, const AccessCase& c) {
     recorder.base = settings.base();
     g_recorder = &recorder;
     PlayerSetupVector& v = settings.get()->player_setups;
-    const DirkPlayer* before = v.data;
+    const DirkPlayer* before = v.Elements();
     const DirkPlayer* result = fn(settings.get(), nullptr, c.index);
     g_recorder = nullptr;
     AccessOutcome out;
-    out.element = (reinterpret_cast<std::intptr_t>(result) - reinterpret_cast<std::intptr_t>(v.data)) /
+    out.element = (reinterpret_cast<std::intptr_t>(result) - reinterpret_cast<std::intptr_t>(v.Elements())) /
                   static_cast<std::intptr_t>(sizeof(DirkPlayer));
     out.vtable = v.vtable;
     out.unk04 = v.unk04;
     out.capacity = v.capacity;
     out.length = v.length;
     out.filled = v.filled;
-    out.blockReplaced = v.data != before;
-    out.blockNull = v.data == nullptr;
+    out.blockReplaced = v.Elements() != before;
+    out.blockNull = v.data == 0;
     out.contents = Contents(v);
     out.calls = std::move(recorder.calls);
     return out;
@@ -511,12 +511,12 @@ void __fastcall WrongSaveSetup(GameSettings* self, void* edx, CMapFile* file, st
     PlayerSetupVector& v = self->player_setups;
     std::vector<std::uint32_t> parties;
     for (std::int32_t i = 0; i < v.filled; ++i) {
-        parties.push_back(v.data[i].party);
-        v.data[i].party = v.data[i].type;
+        parties.push_back(v[i].party);
+        v[i].party = v[i].type;
     }
     GameSettings_SaveSetup(self, edx, file, tick, seed);
     for (std::int32_t i = 0; i < v.filled; ++i) {
-        v.data[i].party = parties[static_cast<std::size_t>(i)];
+        v[i].party = parties[static_cast<std::size_t>(i)];
     }
 }
 

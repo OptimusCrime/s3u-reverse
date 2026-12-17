@@ -81,7 +81,7 @@ struct StampSettings {
             }
         }
         PlayerSetupVector& v = get()->player_setups;
-        v.data = setups.empty() ? nullptr : setups.data();
+        v.SetElements(setups.empty() ? nullptr : setups.data());
         v.capacity = players;
         v.filled = static_cast<std::int32_t>(players);
         v.length = players;

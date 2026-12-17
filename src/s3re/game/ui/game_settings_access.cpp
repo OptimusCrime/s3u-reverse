@@ -187,9 +187,7 @@ std::uint32_t __fastcall GameSettings_FirstSetupHasParty(GameSettings* self, voi
     }
     const auto last = static_cast<std::int32_t>(length - 1);
     const std::int32_t index = last >= 0 ? 0 : last;
-    const DirkPlayer* setup = reinterpret_cast<const DirkPlayer*>(
-        reinterpret_cast<std::uintptr_t>(self->player_setups.data) +
-        static_cast<std::uint32_t>(index) * sizeof(DirkPlayer));
+    const DirkPlayer* setup = &self->player_setups[index];
     // DirkPlayer's party getter (0x0049f590).
     return setup->Party() != kNoParty ? 1 : 0;
 }
@@ -277,7 +275,7 @@ S3RE_TEST(GameSettingsAccess_GettersMatchOriginal) {
         if (ctx.rng().Chance(1, 2)) {
             setups[0].party = 0xffffffffu;
         }
-        settings.get()->player_setups.data = setups;
+        settings.get()->player_setups.SetElements(setups);
         settings.get()->player_setups.length = ctx.rng().Below(4);
         if (!S3RE_EXPECT_EQ(Original_GameSettings_FirstSetupHasParty(settings.get(), nullptr) & 0xff,
                             GameSettings_FirstSetupHasParty(settings.get(), nullptr) & 0xff)) {

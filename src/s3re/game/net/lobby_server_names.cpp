@@ -101,7 +101,6 @@ constexpr std::uintptr_t kBareStringVectorDestroy = 0x005df310;  // ~WCBareVecto
 constexpr std::uint32_t kListCapacity = 10;
 constexpr std::uint32_t kListGrow = 5;
 constexpr std::uint32_t kServerSize = 32;
-constexpr std::uint32_t kSlotFind = 3;
 constexpr std::uint32_t kFindContains = 0;
 constexpr std::uint32_t kFindInsertAt = 3;
 constexpr std::uintptr_t kListBelowReturnSlot = 0x44;
@@ -117,16 +116,13 @@ struct LobbyClientServers {
 static_assert(offsetof(LobbyClientServers, servers) == 0x24);
 
 using Fn1 = std::uint32_t(__fastcall*)(const void* self, void* edx, std::uint32_t a);
-using FindFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint32_t value, std::uint32_t mode,
-                                          std::int32_t* at);
 
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
 
 std::uint32_t Find(VectorBase* v, std::uint32_t value, std::uint32_t mode, std::int32_t* at) {
-    return reinterpret_cast<const FindFn*>(static_cast<std::uintptr_t>(v->vtable))[kSlotFind](v, nullptr, value,
-                                                                                              mode, at);
+    return v->Find(reinterpret_cast<const void*>(value), mode, at);
 }
 
 std::uint32_t ServerName(VectorBase* servers, std::uint32_t i) {

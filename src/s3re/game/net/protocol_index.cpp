@@ -147,7 +147,6 @@ constexpr std::uint32_t kAnswerArg4 = 0;
 constexpr std::uint32_t kAnswerArg5 = 0xFFFFFFFFu;  // -1
 
 constexpr std::uint32_t kDeleteFlag = 1;
-constexpr std::uint32_t kFindSlot = 3;               // the sorted vector's find(const T*, start, int* at)
 constexpr std::uint32_t kNodeValueOffset = 0x24;     // a dictionary node's value lies before it
 constexpr std::uint32_t kGenericBlockOffset = 4;     // CLMGeneric's CMemoryBlock
 
@@ -183,10 +182,7 @@ std::uint32_t ScalarDelete(void* self, std::uint32_t flags, std::uintptr_t destr
 // The index vector's find (slot 3).
 std::uint32_t FindIndex(watcom::VectorBase* index, const PlayerIndex* entry, std::uint32_t start,
                         std::int32_t* at) {
-    using FindFn = std::uint32_t(__fastcall*)(watcom::VectorBase*, void*, const PlayerIndex*, std::uint32_t,
-                                              std::int32_t*);
-    const auto* vtable = reinterpret_cast<const FindFn*>(static_cast<std::uintptr_t>(index->vtable));
-    return vtable[kFindSlot](index, nullptr, entry, start, at);
+    return index->Find(entry, start, at);
 }
 
 PlayerIndex* EntryAt(const watcom::VectorBase* index, std::uint32_t at);

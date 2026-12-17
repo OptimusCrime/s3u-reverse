@@ -115,7 +115,6 @@ constexpr std::uint32_t kFileNotFoundSize = 0x28;     // sizeof(Win32::CFileNotF
 constexpr std::uint32_t kInitialViewCapacity = 10;
 constexpr std::uint32_t kViewGrowth = 5;
 constexpr std::uint32_t kViewVectorFlags = 0x7f;
-constexpr std::uint32_t kFindViewSlot = 3;            // WCOrderedVectorBase::base_find_from
 
 // Source lines of the VERIFY checks (Win32\Mapping.cpp).
 constexpr std::uint32_t kLineOpen = 46;
@@ -129,8 +128,6 @@ constexpr std::uint32_t kLineCreateMapping = 135;
 constexpr std::uint32_t kLineMapView = 168;
 
 using DeletingFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t flags);
-using FindFn = std::uint32_t(__fastcall*)(void* vector, void* edx, const std::uint32_t* value,
-                                          std::uint32_t occurrence, std::int32_t* index);
 
 CWin32Handle* Handle(void* self) {
     return static_cast<CWin32Handle*>(self);
@@ -451,8 +448,7 @@ std::uint32_t __fastcall Win32_CFileMapping_UnmapView(framework::CFileMapping* s
     if (views->length == 0) {
         return 0;
     }
-    const auto* const vtable = reinterpret_cast<const std::uint32_t*>(views->vtable);
-    const std::uint32_t found = reinterpret_cast<FindFn>(vtable[kFindViewSlot])(views, nullptr, &view, 1, &index);
+    const std::uint32_t found = views->Find(&view, 1, &index);
     if (found == 0) {
         return 0;
     }

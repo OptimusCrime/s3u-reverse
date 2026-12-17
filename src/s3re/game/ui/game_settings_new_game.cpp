@@ -211,9 +211,7 @@ std::uint32_t GrowIntVectorToOne(VectorBase* vector) {
 // The sorted vectors' virtual find (slot 3): (const T* value, mode, int*
 // index) -> whether the value is there; `index` gets the position.
 std::uint32_t VirtualFind(VectorBase* vector, const void* value, std::uint32_t mode, std::int32_t* index) {
-    using FindFn = std::uint32_t(__fastcall*)(VectorBase*, void*, const void*, std::uint32_t, std::int32_t*);
-    return reinterpret_cast<const FindFn*>(static_cast<std::uintptr_t>(vector->vtable))[3](vector, nullptr, value,
-                                                                                           mode, index);
+    return vector->Find(value, mode, index);
 }
 
 // The start-position values a player setup gets.

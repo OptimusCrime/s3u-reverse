@@ -153,7 +153,7 @@ public:
         s->teams.vtable = model.teams.vtable;
         s->teams.grow = model.teams.grow;
         s->player_setups.vtable = model.player_setups.vtable;
-        s->player_setups_grow = model.player_setups_grow;
+        s->player_setups.grow = model.player_setups.grow;
         s->net_ids.vtable = model.net_ids.vtable;
         s->net_ids.grow = model.net_ids.grow;
     }
@@ -488,8 +488,8 @@ void RunLoadCases(test::Context& ctx, LoadSaveGameFn candidate, int synthetic) {
 // Wrong: the first setup's colour changed.
 std::uint32_t __fastcall WrongLoad(GameSettings* self, void* edx, const msvc6::String* path, std::uint32_t mp) {
     const std::uint32_t result = GameSettings_LoadSaveGame(self, edx, path, mp);
-    if (self->player_setups.length > 0 && self->player_setups.data != nullptr) {
-        self->player_setups.data[0].colour ^= 1;
+    if (self->player_setups.length > 0 && self->player_setups.data != 0) {
+        self->player_setups[0].colour ^= 1;
     }
     return result;
 }
@@ -1024,7 +1024,7 @@ void __fastcall WrongNewGame(GameSettings* self, void* edx, std::uint32_t multip
     GameSettings_NewGame(self, edx, multiplayer, option2a, byClan, players, computers, mapFile, mapName, setupIndex,
                          startGoods, valueC8, amazons, goodsObjective, ngoTimeout);
     if (self->player_setups.length > 0) {
-        self->player_setups.data[self->player_setups.length - 1].type ^= 2;
+        self->player_setups[self->player_setups.length - 1].type ^= 2;
     }
 }
 

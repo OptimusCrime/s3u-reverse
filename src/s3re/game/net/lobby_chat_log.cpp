@@ -228,8 +228,7 @@ std::uint32_t FindMessageGroup(Cleanups& c, LobbySession* session, ReadId readId
     std::uint32_t found = 0;
     std::uint32_t index = kNotFound;
     if (groups->length != 0) {
-        const auto* const vtable = static_cast<const std::uintptr_t*>(Pointer(groups->vtable));
-        if (reinterpret_cast<FindFn>(vtable[kFindSlot])(groups, nullptr, group, kFindGroupMode, &found) != 0) {
+        if (groups->Find(group, kFindGroupMode, &found) != 0) {
             index = found;
         }
     }
@@ -287,8 +286,7 @@ void ResolveNames(Cleanups& c, LobbySession* session, std::uint32_t index, Messa
     std::uint32_t found = 0;
     std::uint32_t at = kNotFound;
     if (players->length != 0) {
-        const auto* const vtable = static_cast<const std::uintptr_t*>(Pointer(players->vtable));
-        if (reinterpret_cast<FindFn>(vtable[kFindSlot])(players, nullptr, player, kFindPlayerMode, &found) != 0) {
+        if (players->Find(player, kFindPlayerMode, &found) != 0) {
             at = found;
         }
     }
@@ -743,7 +741,7 @@ void InstallStubs(test::CalleeStubs& stubs, bool toggle) {
 }
 
 void ThisSlotResult() {
-    test::scene::ThisSlot(kFindSlot * 4, 3);
+    test::scene::ThisSlot(0x0c, 3);
     test::scene::Current().thisResult = [](int, std::uint32_t self, std::uint32_t* args) {
         MaybeThrow();
         test::Rng& rng = test::scene::Current().rng;

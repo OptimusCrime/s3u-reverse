@@ -52,21 +52,17 @@ using watcom::VectorBase;
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory (never returns)
 constexpr std::uint32_t kSocketAddressBytes = 0x24;
 constexpr std::uint32_t kSendersAt = 0x2c;
-constexpr std::uint32_t kSlotFindWithIndex = 3;
 constexpr std::uint32_t kFindExact = 0;        // AddSender's lookups
 constexpr std::uint32_t kFindInsertPoint = 3;  // the insertion point
 constexpr std::uint32_t kLineAddSender = 2508;
 
-using FindFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, const std::uint32_t* key, std::uint32_t mode,
-                                          std::int32_t* index);
 
 VectorBase* Senders(void* session) {
     return reinterpret_cast<VectorBase*>(static_cast<std::uint8_t*>(session) + kSendersAt);
 }
 
 std::uint32_t Find(VectorBase* senders, const std::uint32_t* key, std::uint32_t mode, std::int32_t* index) {
-    const auto* const vtable = reinterpret_cast<const FindFn*>(static_cast<std::uintptr_t>(senders->vtable));
-    return vtable[kSlotFindWithIndex](senders, nullptr, key, mode, index);
+    return senders->Find(key, mode, index);
 }
 
 int FreeAndPass(void* block) {

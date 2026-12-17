@@ -219,7 +219,6 @@ std::int32_t FindSetup(GameSettings* self, std::uint32_t id) {
 // InlinedVectorAt, but the old elements are destroyed by the scalar
 // deleting destructor with 0 (0x435076..0x43516f).
 std::uintptr_t SetupAtDeleting(watcom::VectorBase* vector, std::int32_t index) {
-    using NotifyFn = void(__fastcall*)(void* self, void* edx, std::uint32_t argument);
     auto at = [vector](std::int32_t i) {
         return static_cast<std::uintptr_t>(vector->data + static_cast<std::uint32_t>(i) * sizeof(DirkPlayer));
     };
@@ -255,7 +254,7 @@ std::uintptr_t SetupAtDeleting(watcom::VectorBase* vector, std::int32_t index) {
             vector->length = 1;
         }
     }
-    reinterpret_cast<const NotifyFn*>(static_cast<std::uintptr_t>(vector->vtable))[1](vector, nullptr, 0);
+    vector->LengthChanged();
     vector->length = 1;
     return at(0);
 }

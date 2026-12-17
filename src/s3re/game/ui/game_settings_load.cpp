@@ -285,9 +285,7 @@ void TakePlayerRecord(GameSettings* self, const std::uint8_t* stored) {
         S3RE_CALL(kTeamConstructId, CTeam_ConstructId)(&team, nullptr, teams->length);
         std::int32_t position = 0;
         if (teams->length != 0) {
-            using FindFn = void(__fastcall*)(VectorBase*, void*, const CTeam*, std::uint32_t, std::int32_t*);
-            reinterpret_cast<const FindFn*>(static_cast<std::uintptr_t>(teams->vtable))[3](teams, nullptr, &team,
-                                                                                            kFindInsertPosition, &position);
+            teams->Find(&team, kFindInsertPosition, &position);
         }
         S3RE_CALL(kTeamInsertAt, TeamVector_InsertAt)(teams, nullptr, position, &team);
         S3RE_CALL(kTeamDestroy, CTeam_Destroy)(&team, nullptr);
@@ -383,7 +381,6 @@ std::uint32_t __fastcall GameSettings_LoadSaveGame(GameSettings* self, void* edx
                                                    std::uint32_t multiplayer);
 // GameConfig::HasAmazons 0x413bd0 is hooked in framework/game_config.cpp.
 std::uint32_t __fastcall GameConfig_HasAmazons(const GameConfig* self, void* edx);
-using SettingsFlagFn = std::uint32_t(__fastcall*)(GameSettings* self, void* edx);
 std::uint32_t __fastcall GameSettings_IsHost(GameSettings* self, void* edx);
 std::uint32_t __fastcall GameSettings_IsMultiplayer(GameSettings* self, void* edx);
 

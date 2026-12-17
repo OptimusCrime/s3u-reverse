@@ -167,8 +167,7 @@ VectorBase* PlayersOf(LobbySession* session, std::uint32_t i) {
 }
 
 std::uint32_t FindIn(VectorBase* list, const std::uint32_t* id, std::uint32_t mode, std::uint32_t* index) {
-    const auto* const vtable = static_cast<const std::uintptr_t*>(Pointer(list->vtable));
-    return reinterpret_cast<FindFn>(vtable[kFindSlot])(list, nullptr, id, mode, index);
+    return list->Find(id, mode, index);
 }
 
 // 0x5c8816..0x5c892f: the player's name upper-cased equals the copy
@@ -461,7 +460,7 @@ void InstallStubs(test::CalleeStubs& stubs) {
 }
 
 void Compare(test::Context& ctx, IgnorePlayerFn original, IgnorePlayerFn ours, int cases) {
-    test::scene::ThisSlot(kFindSlot * 4, 3);
+    test::scene::ThisSlot(0x0c, 3);
     test::scene::Current().thisResult = [](int, std::uint32_t self, std::uint32_t* args) {
         MaybeThrow();
         test::Rng& rng = test::scene::Current().rng;
