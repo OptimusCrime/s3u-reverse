@@ -364,34 +364,34 @@ void CompareCensus(test::Context& ctx, const CensusFunctions& candidate, int cas
         const auto call = [&](const CensusFunctions& f, std::vector<std::uint8_t>& buffer, CGameData* world) {
             g_aiWorld = world;
             g_aiMapWorld = world;
-            std::uint8_t* p = buffer.data();
-            const auto base = reinterpret_cast<std::uint32_t>(p);
+            PtrVector* p = reinterpret_cast<PtrVector*>(buffer.data());
+            const auto base = reinterpret_cast<std::uintptr_t>(p);
             switch (op) {
                 case 0:
-                    return f.construct(reinterpret_cast<PtrVector*>(p), nullptr) - base;
+                    return f.construct(p, nullptr) - base;
                 case 1:
-                    return f.countBuildings(reinterpret_cast<PtrVector*>(p), nullptr);
+                    return f.countBuildings(p, nullptr);
                 case 2:
-                    return f.teamStrength(reinterpret_cast<PtrVector*>(p), nullptr) - base;
+                    return f.teamStrength(p, nullptr) - base;
                 case 3:
                     return f.walkRegion(player);
                 case 4: {
-                    auto* vector = reinterpret_cast<PtrVector*>(p);
+                    auto* vector = p;
                     vector->first = nullFirst ? 0 : static_cast<std::int32_t>(base + firstOffset);
                     vector->last = static_cast<std::int32_t>(base + lastOffset);
-                    const std::uint32_t r = f.vectorSize(reinterpret_cast<PtrVector*>(p), nullptr);
+                    const std::uint32_t r = f.vectorSize(p, nullptr);
                     vector->first = vector->last = 0;
                     return r;
                 }
                 case 5: {
-                    std::uint32_t* dest = nullDest ? nullptr : reinterpret_cast<std::uint32_t*>(p + destOffset);
+                    std::uint32_t* dest = nullDest ? nullptr : reinterpret_cast<std::uint32_t*>(reinterpret_cast<std::uint8_t*>(p) + destOffset);
                     const std::uint32_t r =
-                        f.copy(reinterpret_cast<std::uint32_t*>(p + firstOffset),
-                               reinterpret_cast<std::uint32_t*>(p + lastOffset), dest);
+                        f.copy(reinterpret_cast<std::uint32_t*>(reinterpret_cast<std::uint8_t*>(p) + firstOffset),
+                               reinterpret_cast<std::uint32_t*>(reinterpret_cast<std::uint8_t*>(p) + lastOffset), dest);
                     return nullDest ? r : r - base;
                 }
                 default:
-                    return f.sumAllCells(reinterpret_cast<PtrVector*>(p), nullptr);
+                    return f.sumAllCells(p, nullptr);
             }
         };
         if (op == 5 && nullDest && lastOffset != firstOffset) {
@@ -439,9 +439,9 @@ std::uint32_t __fastcall WrongCountBuildings(PtrVector* self, void* /*edx*/) {
     return world->building_high_water + 1;
 }
 
-std::uint32_t __fastcall WrongTeamStrength(s3re::game::ai::AiAgentData* self, void* edx) {
+ai::AiAgentData* __fastcall WrongTeamStrength(s3re::game::ai::AiAgentData* self, void* edx) {
     // Wrong: castles count once.
-    const std::uint32_t result = reinterpret_cast<std::uintptr_t>(AI_Census_ComputeTeamStrength(self, edx));
+    ai::AiAgentData* const result = AI_Census_ComputeTeamStrength(self, edx);
     AiAgentData* census = AsCensus(self);
     for (std::size_t i = 0; i < kPlayers; ++i) {
         for (std::size_t j = 0; j < kPlayers; ++j) {

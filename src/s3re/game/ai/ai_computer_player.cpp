@@ -1593,7 +1593,7 @@ struct TreeCase {
 };
 
 std::uint32_t RunTreeOp(const NoteTreeFunctions& f, const TreeCase& c, std::uint8_t* buffer) {
-    void* player = buffer;
+    ai::ComputerPlayer* player = reinterpret_cast<ai::ComputerPlayer*>(buffer);
     const std::uint32_t note = c.note < kTreeNotes ? Address(TreeNote(buffer, c.note)) : 0;
     const std::uint32_t agent = c.agent < kAgentKinds ? Address(TreeAgent(buffer, c.agent)) : 0;
     const std::uint32_t newNote = Address(buffer + kTreeNewNoteOffset);
@@ -1607,17 +1607,17 @@ std::uint32_t RunTreeOp(const NoteTreeFunctions& f, const TreeCase& c, std::uint
         case TreeOp::AddAgent: f.addAgent(test::AnyPointer(player), nullptr, agent); return 0;
         case TreeOp::DeleteAgent: f.deleteAgent(test::AnyPointer(player), nullptr, agent); return 0;
         case TreeOp::DispatchNote: f.dispatchNote(test::AnyPointer(player), nullptr, note); return 0;
-        case TreeOp::DispatchPending: f.dispatchPending(reinterpret_cast<s3re::game::ai::ComputerPlayer*>(player), nullptr); return 0;
-        case TreeOp::RunAgents: f.runAgents(reinterpret_cast<s3re::game::ai::ComputerPlayer*>(player), nullptr); return 0;
+        case TreeOp::DispatchPending: f.dispatchPending(player, nullptr); return 0;
+        case TreeOp::RunAgents: f.runAgents(player, nullptr); return 0;
         case TreeOp::WorkOnNote: f.workOnNote(test::AnyPointer(player), nullptr, note); return 0;
-        case TreeOp::WorkOnNext: f.workOnNext(reinterpret_cast<s3re::game::ai::ComputerPlayer*>(player), nullptr); return 0;
-        case TreeOp::DeleteDoomed: f.deleteDoomed(reinterpret_cast<s3re::game::ai::ComputerPlayer*>(player), nullptr); return 0;
-        case TreeOp::Update: f.update(reinterpret_cast<s3re::game::ai::ComputerPlayer*>(player), nullptr); return 0;
-        case TreeOp::Shutdown: f.shutdown(reinterpret_cast<s3re::game::ai::ComputerPlayer*>(player), nullptr); return 0;
-        case TreeOp::Destroy: f.destroy(reinterpret_cast<s3re::game::ai::ComputerPlayer*>(player), nullptr); return 0;
+        case TreeOp::WorkOnNext: f.workOnNext(player, nullptr); return 0;
+        case TreeOp::DeleteDoomed: f.deleteDoomed(player, nullptr); return 0;
+        case TreeOp::Update: f.update(player, nullptr); return 0;
+        case TreeOp::Shutdown: f.shutdown(player, nullptr); return 0;
+        case TreeOp::Destroy: f.destroy(player, nullptr); return 0;
         // Without "free it": the buffer is ours (the emulator spec covers bit 0).
-        case TreeOp::DeletingDestroy: return Address(f.deletingDestroy(static_cast<s3re::game::ai::ComputerPlayer*>(player), nullptr, c.flags & ~1u));
-        case TreeOp::StartBest: f.startBest(reinterpret_cast<s3re::game::ai::ComputerPlayer*>(player), nullptr); return 0;
+        case TreeOp::DeletingDestroy: return Address(f.deletingDestroy(player, nullptr, c.flags & ~1u));
+        case TreeOp::StartBest: f.startBest(player, nullptr); return 0;
         case TreeOp::Report: return f.report(test::AnyPointer(note), nullptr, c.result, c.value);
         case TreeOp::Cancel: return f.cancel(reinterpret_cast<s3re::game::ai::BlackBoardNote*>(note), nullptr);
         default: return 0;

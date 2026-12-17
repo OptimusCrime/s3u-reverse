@@ -106,10 +106,10 @@ framework::CConnectionShortcut* ChatAt(VectorBase* chats, std::uint32_t i) {
 }
 
 bool ChatOfGroup(LobbySession* session, VectorBase* chats, std::uint32_t index, std::uint32_t i) {
-    const std::uint32_t group = reinterpret_cast<std::uintptr_t>(GroupAt(session, index));
+    lobby::Group* const group = GroupAt(session, index);
     framework::CConnectionShortcut* const chat = ChatAt(chats, i);
     return (Call(S3RE_CALL(kEqualId, Lobby_EqualField4),
-                 chat->GetServiceProvider(), group) &
+                 chat->GetServiceProvider(), reinterpret_cast<std::uintptr_t>(group)) &
             0xff) != 0;
 }
 

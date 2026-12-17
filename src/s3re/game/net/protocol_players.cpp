@@ -366,7 +366,7 @@ std::uint32_t __fastcall Lobby_CPlayerIndex_ScalarDeletingDestructor(s3re::game:
 namespace {
 
 lobby_protocol::PlayerProtocol* PlayerAt(lobby_protocol::LobbyProtocol* self, std::uint32_t index) {
-    return reinterpret_cast<lobby_protocol::PlayerProtocol *>(self->GetPlayer(index));
+    return self->GetPlayer(index);
 }
 
 }  // namespace

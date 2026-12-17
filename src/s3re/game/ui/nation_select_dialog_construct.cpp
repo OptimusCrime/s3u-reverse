@@ -615,7 +615,7 @@ void Compare(test::Context& ctx, NationSelectConstructFn ours, int cases) {
         }
         std::memcpy(initial, s, sizeof(initial));
         const std::uint32_t self = scene::SceneAt(kThis);
-        const std::uint32_t graphics = fill.Next32();
+        gfx::CGraphicsData* const graphics = reinterpret_cast<game::gfx::CGraphicsData*>(fill.Next32());
         menus::CDrawThread* const unused = reinterpret_cast<game::menus::CDrawThread*>(fill.Next32());
         const std::uint32_t mode = fill.Chance(1, 8) ? fill.Next32() : fill.Below(3);
         const std::uint32_t most = fill.Chance(1, 4) ? 0 : 1 + fill.Below(0x300);
@@ -624,10 +624,10 @@ void Compare(test::Context& ctx, NationSelectConstructFn ours, int cases) {
         options.seed = fill.Next64();
         const scene::Result a = dt::RunCase(initial, options, throwAt, [&] {
             return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
-                Original_CNationSelectDialog_Construct(reinterpret_cast<s3re::game::CNationSelectDialog*>(self), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(graphics), unused, mode, most)));
+                Original_CNationSelectDialog_Construct(reinterpret_cast<s3re::game::CNationSelectDialog*>(self), nullptr, graphics, unused, mode, most)));
         });
         const scene::Result b = dt::RunCase(initial, options, throwAt, [&] {
-            return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(ours(reinterpret_cast<s3re::game::CNationSelectDialog*>(self), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(graphics), unused, mode, most)));
+            return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(ours(reinterpret_cast<s3re::game::CNationSelectDialog*>(self), nullptr, graphics, unused, mode, most)));
         });
         if (!scene::Same(ctx, a, b, 0xffffffffu, "CNationSelectDialog", i)) {
             dt::ReportLogDifference(ctx, a, b);
@@ -639,9 +639,9 @@ void Compare(test::Context& ctx, NationSelectConstructFn ours, int cases) {
 }
 
 // Wrong: +0xbb0 not set.
-std::uintptr_t __fastcall WrongConstruct(CNationSelectDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
+CNationSelectDialog* __fastcall WrongConstruct(CNationSelectDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
                                          menus::CDrawThread* unused, std::uint32_t mode, std::uint32_t mostDerived) {
-    const std::uintptr_t result = reinterpret_cast<std::uintptr_t>(CNationSelectDialog_Construct(self, edx, graphicsData, unused, mode, mostDerived));
+    CNationSelectDialog* const result = CNationSelectDialog_Construct(self, edx, graphicsData, unused, mode, mostDerived);
     self->close_button.command_id = 0;
     return result;
 }

@@ -313,8 +313,8 @@ void __fastcall IgnorePlayerBody(std::uint32_t self, std::uint8_t* frame, const 
             do {
                 if (NameMatches(c, frame, session, copy, i, j)) {
                     const char* const text = CStr(*copy);
-                    const std::uint32_t player = reinterpret_cast<std::uintptr_t>(PlayerAt(session, i, j));
-                    GameDebugLog(texts::kLogIgnoringPlayerId, reinterpret_cast<lobby::Player*>(player)->GetId(),
+                    lobby::Player* const player = PlayerAt(session, i, j);
+                    GameDebugLog(texts::kLogIgnoringPlayerId, player->GetId(),
                                  text, *FrameAt<std::uint32_t>(frame, kFlagAt));
                     if ((args[2] & 0xFF) != 0) {
                         Ignore(c, frame, session, group, copy, i, j);

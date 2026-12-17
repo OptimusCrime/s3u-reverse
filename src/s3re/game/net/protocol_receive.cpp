@@ -267,7 +267,7 @@ bool HasPlayer(void* self, std::uint32_t key) {
 }
 
 lobby_protocol::PlayerProtocol* GetPlayer(void* self, std::uint32_t key) {
-    return reinterpret_cast<game::lobby_protocol::PlayerProtocol *>(reinterpret_cast<lobby_protocol::LobbyProtocol*>(self)->GetPlayer(key));
+    return reinterpret_cast<lobby_protocol::LobbyProtocol*>(self)->GetPlayer(key);
 }
 
 // &vMsgs[i]: the index check, then the element (the block re-read).

@@ -7,7 +7,8 @@ still reach it in ways the compiler can't check. Counted, in code that is
 part of the game (not tests, tooling, the host or the hook machinery):
 
   cast     reinterpret_cast: memory read as another type, or an address kept
-           in an integer
+           in an integer; a call of a file's own helper that only turns a
+           pointer into a number (`Address(p)`, `Word(p)`) is one too
   table    virtual calls through a vtable slot picked by number (a real
            virtual function, or a view such as ui/element_virtuals.h, is
            checked by the compiler and not counted)
@@ -59,6 +60,9 @@ TABLE = re.compile(r"\bvtable\b(?:\.get\(\))?\)*\[|\*\s*(?:const\s*)?\*\s*(?:con
 SLOT_PARAMETER = re.compile("(?:" + TABLE.pattern + r")[^\]\n]*\b(?:k?[sS]lot|offset)\b")
 UNTYPED = re.compile(r"\((?:const\s+)?(?:void\s*\*(?:\s*const)?|(?:std::)?uint(?:32|ptr)_t)\s*/?\*?\s*"
                      r"(?:self|selfArg|selfAddress|object)\b")
+# Address(const void* p) { return ...reinterpret_cast<std::uintptr_t>(p)...; }
+TO_NUMBER = re.compile(r"^(?:(?:inline|static|constexpr)\s+)*std::uint(?:32|ptr)_t\s+(\w+)\s*\([^(),]*\*\s*(\w+)\)\s*(?:noexcept\s*)?"
+                       r"\{\s*return\s[^;{}]*\breinterpret_cast<std::uint(?:32|ptr)_t>\(\2\)[^;{}]*;\s*\}\s*$")
 NOT_FUNCTION = re.compile(r"(?:#|namespace\b|struct\b|class\b|enum\b|union\b|extern\s+\"|using\b|typedef\b|\}|\)|S3RE_HOOK)")
 NAME = re.compile(r"([\w~:]+)\s*\(")
 
@@ -126,6 +130,7 @@ def places(text: str):
     # Local helpers that call a slot given as a parameter: each call of one
     # is a call by slot.
     helpers = set()
+    to_number = {}  # name -> the line of its definition
     headers = []
     for a, b in ranges:
         header = " ".join(lines[a:b + 1]).split("{", 1)[0]
@@ -135,11 +140,17 @@ def places(text: str):
             name = NAME.search(header)
             if name:
                 helpers.add(name[1])
+        converter = TO_NUMBER.match(" ".join(lines[a:b + 1]).strip()) if b - a < 4 else None
+        if converter:
+            to_number[converter[1]] = a + 1
+    number_call = re.compile(r"(?<![\w.>:])(?:" + "|".join(map(re.escape, sorted(to_number))) + r")\s*\(") if to_number else None
     call = re.compile(r"\b(?:" + "|".join(map(re.escape, sorted(helpers))) + r")\s*(?:<[^;()]*>)?\s*\(") if helpers else None
     found = []
     for number, line in enumerate(lines, 1):
         for metric, pattern in (("cast", CAST), ("called", CALLED), ("table", TABLE)):
             found += [(metric, number)] * len(pattern.findall(line))
+        if number_call and number not in to_number.values():
+            found += [("cast", number)] * len(number_call.findall(line))
         if call:
             found += [("table", number)] * len(call.findall(line))
     for (a, _), header in zip(ranges, headers):

@@ -292,8 +292,8 @@ void Compare(test::Context& ctx, const Functions& ours, int cases) {
                 String firstA = Build(specs[0]), secondA = Build(specs[1]);
                 String firstB = Build(specs[0]), secondB = Build(specs[1]);
                 const bool aliased = rng.Chance(1, 8);  // `second` is the target's own +0x10
-                void* ra = originals.constructFrom(sa, nullptr, &firstA, aliased ? &sa->second : &secondA);
-                void* rb = ours.constructFrom(sb, nullptr, &firstB, aliased ? &sb->second : &secondB);
+                framework::CLobbyServer* ra = originals.constructFrom(sa, nullptr, &firstA, aliased ? &sa->second : &secondA);
+                framework::CLobbyServer* rb = ours.constructFrom(sb, nullptr, &firstB, aliased ? &sb->second : &secondB);
                 same &= S3RE_EXPECT(ra == sa && rb == sb);
                 // The allocator byte: the low byte of the `first` pointer
                 // (different stack slots here): compared against it.

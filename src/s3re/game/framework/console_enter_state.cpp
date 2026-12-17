@@ -545,15 +545,15 @@ void CreateLobby(ConsoleThreadFields* self) {
 
 // 0x405250..0x4052c8: the network session; AL = connected through a lobby.
 std::uint8_t CreateNetSession(ConsoleThreadFields* self) {
-    self->net_session = NewObject(kNetSessionBytes, [](std::uint32_t block) {
+    self->net_session = reinterpret_cast<game::net::NetSession*>(NewObject(kNetSessionBytes, [](std::uint32_t block) {
         return reinterpret_cast<net::NetSession*>(block)->Construct();
-    });
+    }));
     if (self->net_session == 0) {
         ThrowOutOfMemory(texts::kLpNetSession, kLineNetSession);
     }
-    reinterpret_cast<framework::CGameNetSession*>(self->net_session)->Startup();
+    self->net_session->Startup();
     const auto connected = static_cast<std::uint8_t>(
-        reinterpret_cast<framework::CGameNetSession*>(self->net_session)->IsLobbyConnected());
+        self->net_session->IsLobbyConnected());
     g_gameSettings.get().SetValue80(self->net_session);
     return connected;
 }

@@ -390,7 +390,7 @@ void __fastcall CConsoleThread_LeaveGame(ConsoleThreadFields* self, void*) {
     VirtualCall0(AddressOf(&self->event78.vtable), 1);
     VirtualCall0(AddressOf(&self->event64.vtable), 1);
     if ((g_gameSettings->IsMultiplayer() & 0xff) != 0) {
-        reinterpret_cast<net::NetSession*>(self->net_session)->CloseSession();
+        self->net_session->CloseSession();
     } else {
         g_gameSettings->Reset();
     }
@@ -458,7 +458,7 @@ std::uintptr_t NewConstructed(std::uint32_t bytes, Construct construct) {
 // net thread.
 void __fastcall CConsoleThread_EnterMenus(ConsoleThreadFields* self, void*, std::uint32_t flag) {
     if (self->network_b2 != 0 && (flag & 0xff) != 0) {
-        reinterpret_cast<net::NetSession*>(self->net_session)->ReadConnectionSettings();
+        self->net_session->ReadConnectionSettings();
     }
     self->menu_shared = reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(NewConstructed(kMenuSharedBytes, [&](std::uintptr_t block) {
         return S3RE_CALL_AS(kMenuSharedConstruct, CMenuSharedData_Construct, MemberFn2)(block, nullptr, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->lobby)),
@@ -478,7 +478,7 @@ void __fastcall CConsoleThread_EnterMenus(ConsoleThreadFields* self, void*, std:
         self->menu_net = reinterpret_cast<framework::CGameThread*>(
             static_cast<std::uintptr_t>(NewConstructed(kMenuNetBytes, [&](std::uintptr_t block) {
                 return reinterpret_cast<menus::CNetThread*>(block)->Construct(
-                    reinterpret_cast<s3re::game::net::NetSession*>(self->net_session), self->menu_shared,
+                    self->net_session, self->menu_shared,
                     flag);
             })));
         if (self->menu_net == nullptr) {
@@ -593,7 +593,7 @@ void __fastcall CConsoleThread_EnterGame(ConsoleThreadFields* self, void*) {
         ThrowOutOfMemory(texts::kLpNetThread, kNetThreadLine);
     }
     S3RE_CALL_AS(kNetSetConnections, CNetThreadBase_SetConnections, MemberFn4)(
-        self->net_a0, nullptr, self->net_session, self->object4c, self->object50, self->step_key_b8);
+        self->net_a0, nullptr, reinterpret_cast<std::uintptr_t>(self->net_session), self->object4c, self->object50, self->step_key_b8);
     StartAndAdd(self, reinterpret_cast<CLogicThread*>(self->net_a0));
     self->value8c = NewObject(kDrawThreadBytes, [](std::uintptr_t b) {
         return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<gfx::CDrawThread*>(b)->Construct()));

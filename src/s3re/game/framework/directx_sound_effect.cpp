@@ -225,8 +225,8 @@ std::int32_t CheckResult(void* buffer, std::int32_t hr, const char* where) {
     return reinterpret_cast<framework::CDirectSoundBuffer*>(buffer)->CheckResult(hr, where);
 }
 
-void* BufferInterface(const void* buffer) {
-    return static_cast<const CDirectSoundBuffer*>(buffer)->buffer;
+void* BufferInterface(const framework::CDirectSoundBuffer* buffer) {
+    return buffer->buffer;
 }
 
 void DestroyBuffer(framework::CSoundEffectBuffer* buffer) {

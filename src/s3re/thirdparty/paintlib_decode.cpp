@@ -855,7 +855,7 @@ enum FileCall : std::uint32_t {
 
 struct FileCase {
     const char* fileName;
-    void* bitmap;
+    CBmp* bitmap;
     std::int32_t bppWanted;
     std::int32_t openResult;
 };
@@ -930,7 +930,7 @@ struct FileRun {
 
 void RunFileRecorded(MakeBmpFromFileFn fn, CPicDecoder* decoder, const FileCase& c, Outcome* out) {
     __try {
-        fn(decoder, nullptr, c.fileName, static_cast<CBmp*>(c.bitmap), c.bppWanted);
+        fn(decoder, nullptr, c.fileName, c.bitmap, c.bppWanted);
     } __except (CaptureOutcome(GetExceptionInformation(), out)) {
     }
 }
@@ -996,7 +996,7 @@ void CompareFile(test::Context& ctx, MakeBmpFromFileFn ours, int cases) {
         name[length] = '\0';
         FileCase c{};
         c.fileName = name;
-        c.bitmap = reinterpret_cast<void*>(static_cast<std::uintptr_t>(rng.Next32()));
+        c.bitmap = reinterpret_cast<thirdparty::CBmp*>(rng.Next32());
         c.bppWanted = static_cast<std::int32_t>(rng.Next32());
         c.openResult = rng.Chance(1, 3) ? static_cast<std::int32_t>(rng.Next32() | 1) : 0;
         g_paintlibTraceLevel = static_cast<std::int32_t>(rng.Below(5)) - 2;

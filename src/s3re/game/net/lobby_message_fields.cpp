@@ -991,7 +991,7 @@ int CompareTexts(test::Context& ctx, TextListFn ours, int cases) {
         void* ra = Original_Lobby_CLMMessage35_GetTexts(self, nullptr, static_cast<s3re::watcom::VectorBase*>(result));
         const TextListCall ca = g_textListCall;
         g_textListCall = TextListCall{};
-        void* rb = ours(self, nullptr, static_cast<s3re::watcom::VectorBase*>(result));
+        watcom::VectorBase* rb = ours(self, nullptr, static_cast<s3re::watcom::VectorBase*>(result));
         const TextListCall cb = g_textListCall;
         stubs.Take();
         bool same = S3RE_EXPECT(ra == rb);

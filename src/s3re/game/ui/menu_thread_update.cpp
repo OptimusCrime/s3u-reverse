@@ -263,15 +263,15 @@ fileformats::CMapFile* NewMapFile() {
     if (block == nullptr) {
         return 0;
     }
-    std::uint32_t file = 0;
+    fileformats::CMapFile* file = 0;
     __try {
-        file = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(static_cast<fileformats::CMapFile*>(block)->Construct(0)));
+        file = static_cast<fileformats::CMapFile*>(block)->Construct(0);
     } __finally {
         if (AbnormalTermination()) {
             msvc6::GameOperatorDelete(block);
         }
     }
-    return reinterpret_cast<game::fileformats::CMapFile*>(file);
+    return file;
 }
 
 // 0x4938ee..0x493bfb with the vectors built.
@@ -362,9 +362,9 @@ void PlayIntroVideo(CDrawThread* self) {
     const auto* folder = g_config.get().GetCDVideoDirectory(&directory, kIntroVideoDirectory);
     const String* path =
         msvc6::Join(&file, folder, texts::kIntroVideoFile.c_str());
-    const std::uint32_t drawer = CallCdecl(S3RE_CALL(kDynamicCast, msvc6::Rtti_DynamicCast), self->drawer, 0,
-                                           type_descriptor::kCGameDrawer, type_descriptor::kMenusCDrawer, 0);
-    const std::uint32_t code = reinterpret_cast<menus::CDrawer*>(drawer)->PlayVideo(path);
+    menus::CDrawer* const drawer = reinterpret_cast<game::menus::CDrawer*>(CallCdecl(S3RE_CALL(kDynamicCast, msvc6::Rtti_DynamicCast), self->drawer, 0,
+                                           type_descriptor::kCGameDrawer, type_descriptor::kMenusCDrawer, 0));
+    const std::uint32_t code = drawer->PlayVideo(path);
     EraseAndFree(&file);  // (erase inlined)
     EraseAndFree(&directory);
     if (static_cast<std::uint16_t>(code) == 0) {

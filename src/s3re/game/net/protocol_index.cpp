@@ -218,7 +218,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_ScalarDeletingDestructor(s3re::ga
 std::uint32_t __fastcall Lobby_CLobbyProtocol_ScalarDeletingDestructor(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall Lobby_CLobbyProtocol_HasPlayer(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key);
 std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayerKeyAt(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t index);
-std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayer(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key);
+lobby_protocol::PlayerProtocol* __fastcall Lobby_CLobbyProtocol_GetPlayer(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key);
 void __fastcall Lobby_CLobbyProtocol_OpenPlayer(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key);
 void __fastcall Lobby_CLobbyProtocol_AnswerPlayer(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key);
 void __fastcall Lobby_CPlayerProtocol_AcknowledgeUpTo(lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t value);
@@ -302,8 +302,8 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayerKeyAt(lobby_protocol::Lob
 
 // Purpose: The protocol state of the player with this key (an unknown key
 // gives the first entry's; an empty index first gets an entry).
-std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayer(lobby_protocol::LobbyProtocol* self, void* /*edx*/, std::uint32_t key) {
-    return FindEntry(&self->players, key)->protocol;
+lobby_protocol::PlayerProtocol* __fastcall Lobby_CLobbyProtocol_GetPlayer(lobby_protocol::LobbyProtocol* self, void* /*edx*/, std::uint32_t key) {
+    return reinterpret_cast<lobby_protocol::PlayerProtocol*>(FindEntry(&self->players, key)->protocol);
 }
 
 namespace {

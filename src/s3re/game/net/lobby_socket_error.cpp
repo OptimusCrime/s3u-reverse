@@ -388,8 +388,8 @@ int CompareErrors(test::Context& ctx, const Functions& ours, int cases) {
         CSocketError a{}, b{};
         ctx.rng().Fill(&a, sizeof(a));
         b = a;
-        void* ra = originals.construct(&a, nullptr, &message, code, mostDerived);
-        void* rb = ours.construct(&b, nullptr, &message, code, mostDerived);
+        lobby::CSocketError* ra = originals.construct(&a, nullptr, &message, code, mostDerived);
+        lobby::CSocketError* rb = ours.construct(&b, nullptr, &message, code, mostDerived);
         bool same = S3RE_EXPECT(ra == &a && rb == &b);
         same &= SameError(ctx, a, b);
         // Descriptions of the same object.

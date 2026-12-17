@@ -64,7 +64,7 @@ struct ConsoleThreadFields {
     s3re::game::CLogicThread* logic_90;       // +0x90 the logic thread (EnterGame)
     std::uint32_t value94;        // +0x94 the menu draw thread (EnterMenus; vf07 in state 0)
     s3re::game::framework::CGameThread* menu_net;       // +0x98 the menu net thread (EnterMenus, with a network session)
-    std::uint32_t net_session;    // +0x9c "lpNetSession" (0x9ac bytes, vf04 0x405258 with +0xb2); passed to
+    net::NetSession* net_session;    // +0x9c "lpNetSession" (0x9ac bytes, vf04 0x405258 with +0xb2); passed to
                                   //       Net_sub_470170 by LeaveGame
     std::uint32_t net_a0;         // +0xa0 the network (or echo) thread (EnterGame)
     s3re::game::MenuSharedData* menu_shared;    // +0xa4 a CMenuSharedData (EnterMenus, LeaveMenus)

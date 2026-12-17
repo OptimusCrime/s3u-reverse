@@ -124,9 +124,9 @@ std::uint32_t __fastcall GameSettings_TeamCount(GameSettings* self, void*) {
 
 // Purpose: Stores a value the console thread hands over at startup
 // (meaning unknown).
-void __fastcall GameSettings_SetValue80(GameSettings* self, void*, std::uint32_t value) {
+void __fastcall GameSettings_SetValue80(GameSettings* self, void*, net::NetSession* value) {
     GameLock lock(&self->lock);
-    self->value80 = reinterpret_cast<net::NetSession*>(value);
+    self->value80 = value;
 }
 
 // Purpose: Asks the network code to send the slot infos (player slots) again.
@@ -296,7 +296,7 @@ S3RE_TEST(GameSettingsAccess_SettersMatchOriginal) {
         RandomSettings b(ctx);
         std::memcpy(b.bytes + sizeof(CRITICAL_SECTION), a.bytes + sizeof(CRITICAL_SECTION),
                     sizeof(a.bytes) - sizeof(CRITICAL_SECTION));
-        const std::uint32_t value = ctx.rng().Next32();
+        net::NetSession* const value = reinterpret_cast<net::NetSession*>(ctx.rng().Next32());
         Original_GameSettings_SetValue80(a.get(), nullptr, value);
         GameSettings_SetValue80(b.get(), nullptr, value);
         Original_GameSettings_RequestSlotInfos(a.get(), nullptr);

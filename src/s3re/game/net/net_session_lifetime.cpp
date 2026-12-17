@@ -378,9 +378,9 @@ std::uint32_t __fastcall WrongDestroy(net::NetSession* self, void* edx) {
 }
 
 // Wrong: leaves the dictionary's +0x80 alone.
-std::uint32_t __fastcall WrongConstruct(net::NetSession* self, void* edx) {
+net::NetSession* __fastcall WrongConstruct(net::NetSession* self, void* edx) {
     const std::uint32_t keep = self->sync_list.info.unk04;
-    const std::uint32_t eax = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(CNetSession_Construct(self, edx)));
+    net::NetSession* const eax = CNetSession_Construct(self, edx);
     self->sync_list.info.unk04 = keep;
     return eax;
 }

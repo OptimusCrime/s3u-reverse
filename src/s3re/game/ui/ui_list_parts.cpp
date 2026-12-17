@@ -74,15 +74,15 @@ ui::CScreenElement* NewObject(std::uint32_t size, ConstructFn construct, const v
     if (block == 0) {
         return 0;
     }
-    std::uint32_t object = 0;
+    ui::CScreenElement* object = 0;
     __try {
-        object = construct(block, arguments);
+        object = reinterpret_cast<ui::CScreenElement*>(construct(block, arguments));
     } __finally {
         if (AbnormalTermination()) {
             msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(block)));
         }
     }
-    return reinterpret_cast<ui::CScreenElement*>(object);
+    return object;
 }
 
 struct HeaderArguments {

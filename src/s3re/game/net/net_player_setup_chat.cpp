@@ -321,8 +321,8 @@ void __fastcall DirkPlayer_SendSetup(DirkPlayer* self, void*) {
         reinterpret_cast<framework::CLMGeneric*>(message), nullptr, flag, setup->value58, setup->race6c, setup->party70,
         setup->request74, version, setup->clan, Word(&setup->textBC));
     const std::uint32_t size = (reinterpret_cast<framework::CLMGeneric*>(message))->GetSize();
-    const std::uint32_t block = Word(reinterpret_cast<framework::CLMGeneric*>(message)->GetData());
-    const std::uint32_t data = reinterpret_cast<framework::CMemoryBlock*>(block)->GetData();
+    framework::CMemoryBlock* const block = reinterpret_cast<framework::CLMGeneric*>(message)->GetData();
+    const std::uint32_t data = block->GetData();
     setup->net_player->SetPlayerData(reinterpret_cast<const void*>(data), size, 0);
     reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
 }

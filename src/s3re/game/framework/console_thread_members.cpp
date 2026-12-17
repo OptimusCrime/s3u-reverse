@@ -199,13 +199,13 @@ void DestroyArray(void* first, std::uint32_t size, std::uint32_t count, std::uin
 // destroys the window, DirectDraw, the mouse, the lobby and the network
 // session objects.
 void __fastcall CConsoleThread_LeaveState(ConsoleThreadFields* self, void*) {
-    const std::uint32_t thread = AddressOf(self);
+    ConsoleThreadFields* const thread = self;
     switch (self->game_state) {
     case kStateMenus:
-        reinterpret_cast<ConsoleThreadFields*>(thread)->LeaveMenus();
+        thread->LeaveMenus();
         break;
     case kStateGame:
-        reinterpret_cast<ConsoleThreadFields*>(thread)->LeaveGame();
+        thread->LeaveGame();
         break;
     default: {
         using ThrowFn = void(__fastcall*)(const char* expression, const char* file, std::int32_t line);
@@ -224,7 +224,7 @@ void __fastcall CConsoleThread_LeaveState(ConsoleThreadFields* self, void*) {
         DeleteObject(reinterpret_cast<std::uintptr_t>(self->mouse));
     }
     if (self->direct_draw != 0) {
-        reinterpret_cast<ConsoleThreadFields*>(thread)->ReleaseDirectDraw();
+        thread->ReleaseDirectDraw();
     }
     if (self->lobby_manager != 0) {
         DeleteObject(self->lobby_manager);
@@ -243,7 +243,7 @@ void __fastcall CConsoleThread_LeaveState(ConsoleThreadFields* self, void*) {
     }
     self->console_queue = 0;
     if (self->net_session != 0) {
-        DeleteObject(self->net_session);
+        DeleteObject(reinterpret_cast<std::uintptr_t>(self->net_session));
     }
     self->net_session = 0;
 }

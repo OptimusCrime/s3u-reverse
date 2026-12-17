@@ -185,12 +185,12 @@ int CatchDirectPlay(const EXCEPTION_RECORD* record, void** caught) {
 void DropDescription(void* caught) {
     String described{};
     String message{};
-    const std::uint32_t text =
-        reinterpret_cast<Member1>(reinterpret_cast<const std::uint32_t*>(
+    const msvc6::String* const text =
+        reinterpret_cast<const msvc6::String*>(reinterpret_cast<Member1>(reinterpret_cast<const std::uint32_t*>(
             static_cast<std::uintptr_t>(*static_cast<const std::uint32_t*>(caught)))[kSlotDescribe])(
-            Word(caught), nullptr, Word(&described));
+            Word(caught), nullptr, Word(&described)));
     msvc6::Join(&message, texts::kNetCaughtDPlayException.c_str(),
-                reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(text)));
+                text);
     DestroyString(&message);
     DestroyString(&described);
 }
@@ -235,8 +235,8 @@ void AddLocalPlayer(menus::CNetThread* thread, std::uint32_t playerName, std::ui
                               Call1(kNewLink, Word(&thread->waits.waitables), Word(&value)))));
     thread->poll_countdown = kCountdown;
     framework::CRunningSession desc{};
-    const std::uint32_t out = reinterpret_cast<std::uintptr_t>(thread->session->GetSessionDesc(&desc));
-    std::memcpy(guid, reinterpret_cast<framework::CRunningSession*>(out)->GetInstance(), 16);
+    framework::CRunningSession* const out = thread->session->GetSessionDesc(&desc);
+    std::memcpy(guid, out->GetInstance(), 16);
     DestroyString(&desc.name);
 }
 

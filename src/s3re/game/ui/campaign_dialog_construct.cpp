@@ -628,7 +628,7 @@ void Compare(test::Context& ctx, CampaignConstructFn ours, int cases) {
         scene::PutText(fill, kTextAt);
         std::memcpy(initial, s, sizeof(initial));
         const std::uint32_t self = scene::SceneAt(kThis);
-        const std::uint32_t graphics = fill.Next32();
+        gfx::CGraphicsData* const graphics = reinterpret_cast<game::gfx::CGraphicsData*>(fill.Next32());
         menus::CDrawThread* const draw = reinterpret_cast<game::menus::CDrawThread*>(fill.Next32());
         const std::int32_t mission =
             fill.Chance(1, 10) ? static_cast<std::int32_t>(fill.Below(8)) - 4 + (fill.Chance(1, 2) ? 0 : 76)
@@ -638,10 +638,10 @@ void Compare(test::Context& ctx, CampaignConstructFn ours, int cases) {
         scene::RunOptions options;
         options.seed = fill.Next64();
         const scene::Result a = dt::RunCase(initial, options, throwAt, [&] {
-            return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(Original_CCampaignDialog_Construct(reinterpret_cast<s3re::game::CCampaignDialog*>(self), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(graphics), draw, mission, most)));
+            return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(Original_CCampaignDialog_Construct(reinterpret_cast<s3re::game::CCampaignDialog*>(self), nullptr, graphics, draw, mission, most)));
         });
         const scene::Result b = dt::RunCase(initial, options, throwAt, [&] {
-            return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(ours(reinterpret_cast<s3re::game::CCampaignDialog*>(self), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(graphics), draw, mission, most)));
+            return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(ours(reinterpret_cast<s3re::game::CCampaignDialog*>(self), nullptr, graphics, draw, mission, most)));
         });
         if (!scene::Same(ctx, a, b, 0xffffffffu, "CCampaignDialog", i)) {
             break;
@@ -653,9 +653,9 @@ void Compare(test::Context& ctx, CampaignConstructFn ours, int cases) {
 }
 
 // Wrong: the back button's result 2.
-std::uintptr_t __fastcall WrongConstruct(CCampaignDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
+CCampaignDialog* __fastcall WrongConstruct(CCampaignDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
                                          menus::CDrawThread* drawThread, std::int32_t mission, std::uint32_t mostDerived) {
-    const std::uintptr_t result = reinterpret_cast<std::uintptr_t>(CCampaignDialog_Construct(self, edx, graphicsData, drawThread, mission, mostDerived));
+    CCampaignDialog* const result = CCampaignDialog_Construct(self, edx, graphicsData, drawThread, mission, mostDerived);
     self->back_button.command_id = 2;
     return result;
 }

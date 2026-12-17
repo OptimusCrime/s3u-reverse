@@ -499,14 +499,14 @@ void CompareFramework(test::Context& ctx, const FrameworkFunctions& candidate, i
     }
 }
 
-std::uint32_t __fastcall WrongThread(CThread* self, void* edx, std::uint32_t a, std::uint32_t b) {
-    const std::uint32_t r = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(Win32_CThread_Construct(self, edx, a, b)));
+framework::CThread* __fastcall WrongThread(CThread* self, void* edx, std::uint32_t a, std::uint32_t b) {
+    framework::CThread* const r = Win32_CThread_Construct(self, edx, a, b);
     self->state = 0;  // wrong: not marked as "1"
     return r;
 }
 
-std::uint32_t __fastcall WrongNetInit(CRunningSession* self, void* edx) {
-    const std::uint32_t r = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(DirectX_CRunningSession_ConstructEmpty(self, edx)));
+framework::CRunningSession* __fastcall WrongNetInit(CRunningSession* self, void* edx) {
+    framework::CRunningSession* const r = DirectX_CRunningSession_ConstructEmpty(self, edx);
     self->name.allocator = static_cast<std::uint8_t>(TopByte(self) ^ 0x5a);  // wrong: not the top byte of ECX
     return r;
 }

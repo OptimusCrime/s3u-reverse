@@ -227,7 +227,7 @@ std::int32_t CheckResult(void* surface, std::int32_t hr, const char* where) {
 }
 
 CDirectDraw* AsDirectDraw(framework::CDirectDraw* self) { return self; }
-CSurface* AsSurface(void* self) { return static_cast<CSurface*>(self); }
+CSurface* AsSurface(framework::CSurface* self) { return self; }
 
 // The CSurface part of an object with a virtual CSurface base: its vbptr
 // is at `part`, vbtable[1] the offset from there.

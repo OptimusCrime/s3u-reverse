@@ -38,12 +38,13 @@ NOISE = re.compile(r"s3re_hook_registrar|\?Call@\?\$Counting|^\$LN|__ehhandler|_
 REFERENCE = os.path.join(ROOT, "build", "code_diff")
 
 
-def is_address(code: changed.CodeFingerprints, value: int, function: int) -> bool:
-    """A number in the image that is meant as an address. One into the middle
-    of another function isn't (0xcccccd, a division by 320)."""
-    if not code._in_image(value):
-        return False
-    return not code._in_text(value) or value in code.symbols or code.symbol_at(value) == function
+# 2^32 / 320 rounded up: the compiler's division by 320 (and, shifted, 5)
+# lies inside our image's address range but is never an address.
+DIVISION_BY_320 = 0xCCCCCD
+
+
+def is_address(code: changed.CodeFingerprints, value: int) -> bool:
+    return code._in_image(value) and value != DIVISION_BY_320
 
 
 def load(build: str) -> changed.CodeFingerprints:
@@ -59,7 +60,7 @@ def load(build: str) -> changed.CodeFingerprints:
             for ins in code.disassembler.disasm(body, symbol):
                 for offset, size in ((ins.disp_offset, ins.disp_size), (ins.imm_offset, ins.imm_size)):
                     if offset and size == 4 \
-                            and is_address(code, int.from_bytes(ins.bytes[offset:offset + 4], "little"), symbol) \
+                            and is_address(code, int.from_bytes(ins.bytes[offset:offset + 4], "little")) \
                             and not (ins.bytes[0] in (0xE8, 0xE9) or ins.bytes[0] == 0x0F and 0x80 <= ins.bytes[1] < 0x90):
                         code.relocations.append(ins.address + offset)
             for offset in range(-symbol % 4, len(body) - 3, 4):
@@ -89,7 +90,7 @@ def listing(code: changed.CodeFingerprints, function: str) -> list[str]:
             text = ins.op_str
             for op in ins.operands:
                 value = (op.imm if op.type == 2 else op.mem.disp if op.type == 3 else 0) & 0xFFFFFFFF
-                if is_address(code, value, symbol):
+                if is_address(code, value):
                     target = code.symbol_at(value)
                     label = "here" if target == symbol else code.names[target][:60]
                     text = text.replace(hex(value), f"{label}+{value - target:#x}")

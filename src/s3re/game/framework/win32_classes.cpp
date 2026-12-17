@@ -306,8 +306,8 @@ void CompareWin32(test::Context& ctx, const Win32Functions& candidate, int cases
         void* blockA = msvc6::GameOperatorNew(8);
         void* blockB = msvc6::GameOperatorNew(8);
         const std::uint32_t flags = ctx.rng().Next32() | 1u;
-        void* ra = original.objectDeletingDtor(static_cast<s3re::game::framework::CObject*>(blockA), nullptr, flags);
-        void* rb = candidate.objectDeletingDtor(static_cast<s3re::game::framework::CObject*>(blockB), nullptr, flags);
+        framework::CObject* ra = original.objectDeletingDtor(static_cast<s3re::game::framework::CObject*>(blockA), nullptr, flags);
+        framework::CObject* rb = candidate.objectDeletingDtor(static_cast<s3re::game::framework::CObject*>(blockB), nullptr, flags);
         if (!S3RE_EXPECT(ra == blockA && rb == blockB)) {
             return;
         }

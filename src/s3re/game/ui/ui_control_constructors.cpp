@@ -767,8 +767,8 @@ std::uintptr_t __fastcall WrongDialog(std::uintptr_t self, void*, RECT rect, std
     ui::StoreVtables(control, vtables::kCDialog, vtables::kCDialog_group, vtables::kCDialog_element);
     return self;
 }
-std::uintptr_t __fastcall WrongProgress(ui::CProgressBar* self, void* edx, const RECT* rect, std::uint32_t mostDerived) {
-    const std::uintptr_t result = reinterpret_cast<std::uintptr_t>(CProgressBar_Construct(self, edx, rect, mostDerived));
+ui::CProgressBar* __fastcall WrongProgress(ui::CProgressBar* self, void* edx, const RECT* rect, std::uint32_t mostDerived) {
+    ui::CProgressBar* const result = CProgressBar_Construct(self, edx, rect, mostDerived);
     Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), kProgressBarColour) ^= 1;
     return result;
 }
@@ -782,9 +782,9 @@ s3re::game::ui::CListView* __fastcall WrongListView(ui::CListView* self, void* e
     return CListView_Construct(self, edx, rect, flags ^ kHeadersFlag, lineHeight, mostDerived);
 }
 
-std::uintptr_t __fastcall WrongScrollBar(CVScrollBar* self, void* edx, const RECT* rect, std::uint32_t unused,
+CVScrollBar* __fastcall WrongScrollBar(CVScrollBar* self, void* edx, const RECT* rect, std::uint32_t unused,
                                          std::uint32_t mostDerived) {
-    const std::uintptr_t result = reinterpret_cast<std::uintptr_t>(CVScrollBar_Construct(self, edx, rect, unused, mostDerived));
+    CVScrollBar* const result = CVScrollBar_Construct(self, edx, rect, unused, mostDerived);
     Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), kScrollPage) = 2;
     return result;
 }

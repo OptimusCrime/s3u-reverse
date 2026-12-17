@@ -176,12 +176,11 @@ s3re::game::net::NetThread* __fastcall CNetThread_Construct(net::NetThread* thre
     thread->recording = g_optionRecord.get();
     thread->playing = g_optionPlay.get();
     if (thread->recording != 0 || thread->playing != 0) {
-        std::uint32_t file = static_cast<std::uint32_t>(
-            reinterpret_cast<std::uintptr_t>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kEventFileBytes)));
+        net::CEventFile* file = reinterpret_cast<net::CEventFile*>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kEventFileBytes));
         if (file != 0) {
-            file = reinterpret_cast<net::CEventFile*>(file)->Construct();
+            file = reinterpret_cast<net::CEventFile*>(file->Construct());
         }
-        thread->event_file = reinterpret_cast<net::CEventFile*>(file);
+        thread->event_file = file;
         if (file == 0) {
             S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpEventFile, texts::kNetCppFile,
                                                                  kLineEventFile);
@@ -274,8 +273,8 @@ int Compare(test::Context& ctx, NetThreadConstructFn ours, int cases) {
 }
 
 // Wrong: sets +0x180 like the other vectors' +4.
-std::uint32_t __fastcall WrongConstruct(net::NetThread* self, void* edx) {
-    const std::uint32_t eax = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(CNetThread_Construct(self, edx)));
+net::NetThread* __fastcall WrongConstruct(net::NetThread* self, void* edx) {
+    net::NetThread* const eax = CNetThread_Construct(self, edx);
     self->requests_sorted.unk04 ^= 1;
     return eax;
 }

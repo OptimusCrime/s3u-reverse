@@ -154,7 +154,7 @@ struct LobbyProtocol {
     // <generated methods: python tools/class_methods.py gen>
     void AnswerPlayer(std::uint32_t key);
     void FilterReceivedBlock(std::uint32_t key, void* msg, s3re::watcom::VectorBase* messages);
-    std::uint32_t GetPlayer(std::uint32_t key);
+    s3re::game::lobby_protocol::PlayerProtocol* GetPlayer(std::uint32_t key);
     std::uint32_t GetPlayerCount();
     std::uint32_t GetPlayerKeyAt(std::uint32_t index);
     void HandleBlockMessages(std::uint32_t key, s3re::game::framework::CLMMessageBlock* msg, s3re::watcom::VectorBase* messages, std::uint32_t haveMessages, std::uint32_t updatePlayer, std::uint32_t* index, std::uint32_t deliver);

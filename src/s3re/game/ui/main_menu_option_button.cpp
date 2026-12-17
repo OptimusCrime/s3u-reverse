@@ -146,10 +146,10 @@ const char* Text(const MainMenuOption* menu, std::uint32_t id) {
 // relabelling the button.
 void __fastcall CMainMenu_OnOptionButton(CMainMenu* self, void* /*edx*/, std::uintptr_t /*sender*/) {
     auto* menu = reinterpret_cast<MainMenuOption*>(self);
-    void* button = menu->optionButton;
+    ui::CTextButton* button = reinterpret_cast<game::ui::CTextButton*>(menu->optionButton);
     GameConfig* config = &g_config.get();
     config->SetByte189(
-        reinterpret_cast<CButton*>(button)->IsChecked());
+        button->IsChecked());
     const bool set = config->GetByte189() != 0;
     String message;
     SetFromText(&message, Text(menu, set ? kTextMessageSet : kTextMessageClear),
@@ -167,7 +167,7 @@ void __fastcall CMainMenu_OnOptionButton(CMainMenu* self, void* /*edx*/, std::ui
     String label;
     SetFromText(&label, Text(menu, set ? kTextLabelSet : kTextLabelClear), Build::Construct);
     __try {
-        reinterpret_cast<ui::CTextButton*>(button)->SetText(&label);
+        button->SetText(&label);
     } __finally {
         if (AbnormalTermination()) {
             label.Destroy();
@@ -264,10 +264,10 @@ void Compare(test::Context& ctx, OnOptionButtonFn ours, int cases) {
 // Wrong: the set branch's label text for both values.
 std::uint32_t __fastcall WrongOnOptionButton(CMainMenu* self, void*, std::uintptr_t) {
     auto* menu = reinterpret_cast<MainMenuOption*>(self);
-    void* button = menu->optionButton;
+    ui::CTextButton* button = reinterpret_cast<game::ui::CTextButton*>(menu->optionButton);
     GameConfig* config = &g_config.get();
     config->SetByte189(
-        reinterpret_cast<CButton*>(button)->IsChecked());
+        button->IsChecked());
     const bool set = config->GetByte189() != 0;
     String message;
     SetFromText(&message, Text(menu, set ? kTextMessageSet : kTextMessageClear),
@@ -278,7 +278,7 @@ std::uint32_t __fastcall WrongOnOptionButton(CMainMenu* self, void*, std::uintpt
     Free(&message);
     String label;
     SetFromText(&label, Text(menu, kTextLabelSet), Build::Construct);
-    S3RE_CALL(kSetText, CTextButton_SetText)(reinterpret_cast<ui::CTextButton*>(button), nullptr, &label);
+    S3RE_CALL(kSetText, CTextButton_SetText)(button, nullptr, &label);
     Free(&label);
     return 0;
 }

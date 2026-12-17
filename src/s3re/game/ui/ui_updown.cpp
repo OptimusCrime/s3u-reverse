@@ -329,16 +329,16 @@ void CompareMembers(test::Context& ctx, const Members& ours, int cases) {
                 }
                 return 0;
             default: {
-                std::uintptr_t button = ElementThrough(self->vbptr) + 1;  // not a button
+                ui::CScreenElement* button = reinterpret_cast<game::ui::CScreenElement*>(ElementThrough(self->vbptr) + 1);  // not a button
                 if (sender < 2) {
-                    button = reinterpret_cast<std::uintptr_t>(self->up.Element());
+                    button = self->up.Element();
                 } else if (sender < 4) {
-                    button = reinterpret_cast<std::uintptr_t>(self->down.Element());
+                    button = self->down.Element();
                 }
                 if (original) {
-                    Original_CUpDown_OnButtonClicked(self, nullptr, reinterpret_cast<game::ui::CScreenElement*>(button));
+                    Original_CUpDown_OnButtonClicked(self, nullptr, button);
                 } else {
-                    ours.onButtonClicked(self, nullptr, button);
+                    ours.onButtonClicked(self, nullptr, reinterpret_cast<std::uintptr_t>(button));
                 }
                 return 0;
             }

@@ -774,10 +774,10 @@ std::uint32_t __fastcall MenuDrawer_Construct(s3re::game::menus::CDrawer* self, 
                                               std::uint32_t c) {
     Call1(S3RE_CALL(kGameDrawerConstruct, DirectX_CGameDrawer_Construct), reinterpret_cast<std::uintptr_t>(self), a);
     CDrawer* const drawer = self;
-    const std::uintptr_t config = g_config.address();
+    const GameConfig* const config = reinterpret_cast<const game::GameConfig*>(g_config.address());
     drawer->width = static_cast<std::int32_t>(g_config.get().GetDisplayWidth());
     drawer->height = static_cast<std::int32_t>(g_config.get().GetDisplayHeight());
-    drawer->depth = reinterpret_cast<const GameConfig*>(config)->Dword94();
+    drawer->depth = config->Dword94();
     drawer->graphics = graphics;
     drawer->primary = 0;
     drawer->back = 0;
@@ -785,7 +785,7 @@ std::uint32_t __fastcall MenuDrawer_Construct(s3re::game::menus::CDrawer* self, 
     drawer->unk9c = c;
     drawer->cursor = 0;
     drawer->vtable = vtables::kMenusCDrawer;
-    if (static_cast<std::uint8_t>(reinterpret_cast<const GameConfig*>(config)->Byte58()) != 0) {
+    if (static_cast<std::uint8_t>(config->Byte58()) != 0) {
         drawer->width = kMenuWidthFixed;
         drawer->height = kMenuHeightFixed;
     }

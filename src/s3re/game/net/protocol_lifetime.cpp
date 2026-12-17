@@ -504,7 +504,7 @@ void __fastcall Lobby_CLobbyProtocol_AdjustPlayerTimeout(lobby_protocol::LobbyPr
     if ((self->HasPlayer(key) & 0xFF) == 0) {
         protocol::CheckFailed(texts::kIsPlayerContained, kPlayerContainedLine);
     }
-    auto* player = reinterpret_cast<lobby_protocol::PlayerProtocol*>(self->GetPlayer(key));
+    auto* player = self->GetPlayer(key);
     player->AdjustConnectionTimeout(reinterpret_cast<std::uintptr_t>(value));
 }
 
@@ -546,7 +546,7 @@ void __fastcall Lobby_CLobbyProtocol_AcknowledgeMessageIds(lobby_protocol::Lobby
                 });
                 const std::uint32_t id =
                     reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(local.data))[at];
-                auto* player = reinterpret_cast<lobby_protocol::PlayerProtocol*>(self->GetPlayer(key));
+                auto* player = self->GetPlayer(key);
                 player->ReceivedAcknowledge(id);
             }
         },
@@ -638,8 +638,8 @@ std::uintptr_t Raw(Fn fn) {
 }
 
 // Wrong version: the index mark one off.
-std::uint32_t __fastcall WrongLobbyCtor(LobbyProtocol* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
-    const std::uint32_t result = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(Lobby_CLobbyProtocol_Construct(self, edx, a, b, c)));
+lobby_protocol::LobbyProtocol* __fastcall WrongLobbyCtor(LobbyProtocol* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
+    lobby_protocol::LobbyProtocol* const result = Lobby_CLobbyProtocol_Construct(self, edx, a, b, c);
     self->players.unk04 = kIndexMark - 1;
     return result;
 }

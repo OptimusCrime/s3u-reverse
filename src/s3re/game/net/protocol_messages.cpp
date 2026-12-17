@@ -360,8 +360,8 @@ std::uint32_t __fastcall Lobby_ResetRecord_603ef0(void* self, void* edx);
 
 namespace {
 
-std::uint32_t BlockSize(void* block) {
-    return reinterpret_cast<framework::CMemoryBlock*>(block)->Size();
+std::uint32_t BlockSize(framework::CMemoryBlock* block) {
+    return block->Size();
 }
 
 std::uint8_t* CheckedAt(void* block, std::uint32_t index) {
@@ -425,7 +425,7 @@ S3RE_HOOK(0x00602ff0, Lobby_CLMGeneric_GetHeader, decltype(&Lobby_CLMGeneric_Get
 
 // Purpose: Reads a protocol message's header dword (its id and size).
 std::uint32_t* __fastcall Lobby_CLMGeneric_GetHeader(framework::CLMGeneric* self, void* /*edx*/, std::uint32_t* out) {
-    void* block = &self->block;
+    framework::CMemoryBlock* block = &self->block;
     if (BlockSize(block) < kHeaderBytes) {
         protocol::CheckFailedFormatted(texts::kDataLengthAtLeast4, kLineGetHeader, texts::kMessageWithoutHeader,
                                        BlockSize(block));
@@ -857,7 +857,7 @@ S3RE_HOOK(0x00601d70, Lobby_CLMMessageBlock_FirstMessageId, decltype(&Lobby_CLMM
 std::uint32_t __fastcall Lobby_CLMMessageBlock_FirstMessageId(framework::CLMMessageBlock* self, void* /*edx*/) {
     CLMGeneric first;
     first.ConstructEmpty();
-    void* bytes = &self->block;
+    framework::CMemoryBlock* bytes = &self->block;
     const std::uint32_t size = BlockSize(bytes);
     CLMGeneric parsed;
     parsed.ConstructFromData(CheckedAt(bytes, 0), 0, size);

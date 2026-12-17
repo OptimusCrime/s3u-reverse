@@ -299,11 +299,11 @@ void __fastcall MenuDrawThread_OnStart(CDrawThread* self, void* /*edx*/) {
     VerifyNotNull(reinterpret_cast<const void*>(static_cast<std::uintptr_t>(self->unk0f8)), texts::kSoundDataNotNull,
                   kLineSoundData);
     self->CGameDrawThread::OnStart();
-    const std::uint32_t graphics = Address(self->graphics);
-    const std::uint32_t surface = reinterpret_cast<menus::CDrawer*>(self->drawer)->GetBackSurface();
+    gfx::CGraphicsData* const graphics = self->graphics;
+    framework::CSurface* const surface = reinterpret_cast<game::framework::CSurface*>(reinterpret_cast<menus::CDrawer*>(self->drawer)->GetBackSurface());
     (&self->screen)
-        ->InitDialogs(reinterpret_cast<s3re::game::framework::CSurface*>(surface),
-                      reinterpret_cast<s3re::game::gfx::CGraphicsData*>(graphics));
+        ->InitDialogs(surface,
+                      graphics);
 
     self->current_screen = FirstScreen(self);
     VerifyNotNull(self->current_screen, texts::kActualScreenPtr, kLineActualScreen);

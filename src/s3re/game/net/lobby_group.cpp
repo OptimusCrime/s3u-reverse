@@ -1421,8 +1421,8 @@ namespace s3re::game {
 // For the emulator's self-test (tools/emutest/specs/self_test.py): the
 // constructor with a wrong name length (+0x10, near the ignored allocator
 // byte +0x08).
-std::uint32_t __fastcall WrongGroupConstruct(lobby::Group* self, void* edx) {
-    const std::uint32_t eax = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(LobbyClient_CGroup_Construct(self, edx)));
+lobby::Group* __fastcall WrongGroupConstruct(lobby::Group* self, void* edx) {
+    lobby::Group* const eax = LobbyClient_CGroup_Construct(self, edx);
     self->name.len = 1;
     return eax;
 }

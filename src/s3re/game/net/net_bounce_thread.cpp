@@ -261,8 +261,8 @@ s3re::game::net::BounceThread* __fastcall CNetBounceThread_Construct(BounceThrea
     thread->recording = g_optionRecord.get();
     thread->playing = g_optionPlay.get();
     if (thread->recording != 0 || thread->playing != 0) {
-        const std::uint32_t block = Word(msvc6::GameOperatorNew(kEventFileBytes));
-        thread->event_file = reinterpret_cast<net::CEventFile*>(block != 0 ? reinterpret_cast<net::CEventFile*>(block)->Construct() : 0);
+        net::CEventFile* const block = reinterpret_cast<net::CEventFile *>(msvc6::GameOperatorNew(kEventFileBytes));
+        thread->event_file = reinterpret_cast<net::CEventFile*>(block != 0 ? block->Construct() : 0);
         if (thread->event_file == 0) {
             S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpEventFile.c_str(),
                                                                  texts::kNetCppFile.c_str(), kEventFileLine);

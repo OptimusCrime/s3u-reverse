@@ -268,13 +268,13 @@ S3RE_HOOK(0x00603270, Lobby_CLMGeneric_SetHeader,decltype(&Lobby_CLMGeneric_SetH
 // Purpose: Writes a protocol message's header dword (message id and size)
 // at the start of its bytes.
 void __fastcall Lobby_CLMGeneric_SetHeader(framework::CLMGeneric* self, void* /*edx*/, std::uint32_t header) {
-    void* block = &self->block;
-    if (Lobby_MemoryBlock_Size(reinterpret_cast<framework::CMemoryBlock*>(block), nullptr) == 0) {
-        Lobby_MemoryBlock_AppendBytes(reinterpret_cast<framework::CMemoryBlock*>(block), nullptr, &header, 4);
+    framework::CMemoryBlock* block = &self->block;
+    if (Lobby_MemoryBlock_Size(block, nullptr) == 0) {
+        Lobby_MemoryBlock_AppendBytes(block, nullptr, &header, 4);
         return;
     }
     for (std::uint32_t i = 0; i < 4; ++i) {
-        *Lobby_MemoryBlock_At(reinterpret_cast<framework::CMemoryBlock*>(block), nullptr, i) = static_cast<std::uint8_t>(header >> (8 * i));
+        *Lobby_MemoryBlock_At(block, nullptr, i) = static_cast<std::uint8_t>(header >> (8 * i));
     }
 }
 

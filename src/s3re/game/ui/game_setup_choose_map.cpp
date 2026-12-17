@@ -286,7 +286,7 @@ void ApplyChosenMap(CGameSetupDialog* self) {
 }
 
 CMapSelectDialog* NewMapSelectDialog(CGameSetupDialog* self) {
-    const std::uint32_t memory = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kMapSelectBytes)));
+    CMapSelectDialog* const memory = reinterpret_cast<CMapSelectDialog*>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kMapSelectBytes));
     if (memory == 0) {
         return 0;
     }
@@ -294,12 +294,12 @@ CMapSelectDialog* NewMapSelectDialog(CGameSetupDialog* self) {
     bool built = false;
     CMapSelectDialog* dialog = 0;
     __try {
-        dialog = reinterpret_cast<CMapSelectDialog*>(memory)->Construct(
+        dialog = memory->Construct(
                 self->graphics, self->draw_thread, singlePlayer, 1u);
         built = true;
     } __finally {
         if (!built) {
-            msvc6::GameOperatorDelete(memory);
+            msvc6::GameOperatorDelete(reinterpret_cast<std::uintptr_t>(memory));
         }
     }
     return dialog;

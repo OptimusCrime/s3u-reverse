@@ -345,11 +345,11 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
 }
 
 // Wrong: the mission stored as it is.
-std::uint32_t __fastcall WrongConstruct(CDrawThread* self, void* edx, std::uint32_t eventQueue, std::uint32_t a2,
+menus::CDrawThread* __fastcall WrongConstruct(CDrawThread* self, void* edx, std::uint32_t eventQueue, std::uint32_t a2,
                                         s3re::game::MenuSharedData* a3, std::uint32_t startInSetup, std::uint32_t menuState,
                                         std::uint32_t mostDerived) {
-    const std::uint32_t result =
-        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(MenusDrawThread_Construct(self, edx, eventQueue, a2, a3, startInSetup, menuState, mostDerived)));
+    menus::CDrawThread* const result =
+        MenusDrawThread_Construct(self, edx, eventQueue, a2, a3, startInSetup, menuState, mostDerived);
     self->unk144 = g_campaignMission.get();
     return result;
 }

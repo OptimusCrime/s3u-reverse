@@ -248,9 +248,9 @@ void PlayCampaignVideo(menus::CDrawThread* self, Frame& frame, volatile int& sta
     state = strings.first;
     const String* file = msvc6::Join(strings.file, directory, &frame.video);
     state = strings.first + 1;
-    const std::uint32_t drawer = CallCdecl(S3RE_CALL(kDynamicCast, msvc6::Rtti_DynamicCast), self->drawer, 0,
-                                           type_descriptor::kCGameDrawer, type_descriptor::kMenusCDrawer, 0);
-    const std::uint32_t code = reinterpret_cast<menus::CDrawer*>(drawer)->PlayVideo(file);
+    menus::CDrawer* const drawer = reinterpret_cast<game::menus::CDrawer*>(CallCdecl(S3RE_CALL(kDynamicCast, msvc6::Rtti_DynamicCast), self->drawer, 0,
+                                           type_descriptor::kCGameDrawer, type_descriptor::kMenusCDrawer, 0));
+    const std::uint32_t code = drawer->PlayVideo(file);
     state = strings.first + 2;
     EraseAndFree(strings.file);
     state = strings.first + 3;

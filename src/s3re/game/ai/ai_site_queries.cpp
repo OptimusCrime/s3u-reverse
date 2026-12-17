@@ -582,9 +582,9 @@ std::uint32_t __fastcall WrongBasic(const std::uint16_t* player, void* edx, AiPl
     return result;
 }
 
-std::uint32_t __fastcall WrongArmyReset(AiArmyState* self, void* edx) {
+ai::AiArmyState* __fastcall WrongArmyReset(AiArmyState* self, void* edx) {
     // Wrong: also sets group 0.
-    const std::uint32_t result = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(AI_ArmyState_Reset(self, edx)));
+    ai::AiArmyState* const result = AI_ArmyState_Reset(self, edx);
     for (auto& row : self->attack_delays) {
         row[0] = 10;
     }

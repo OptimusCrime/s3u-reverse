@@ -121,8 +121,7 @@ void __fastcall MenuCNetThread_EnterSession(menus::CNetThread* self, void*) {
     MakeEmptyString(first);
     msvc6::String second;
     MakeEmptyString(second);
-    self->local_player = reinterpret_cast<framework::CLocalPlayer*>(
-        static_cast<std::uintptr_t>(self->session->CreateLocalPlayer(&second, 0, Word(&first))));
+    self->local_player = self->session->CreateLocalPlayer(&second, 0, Word(&first));
     DestroyString(second);
     DestroyString(first);
 

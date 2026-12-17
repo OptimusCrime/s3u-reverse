@@ -112,8 +112,8 @@ void ConstructString(msvc6::String* s, std::uint8_t allocator) {
 
 // new(0x14) and the constructor; null when new fails.
 framework::CEvent* NewEvent() {
-    const std::uint32_t block = CallCdecl(kOperatorNew, kEventBytes);
-    return block != 0 ? reinterpret_cast<framework::CEvent*>(block)->Construct() : 0;
+    framework::CEvent* const block = reinterpret_cast<framework::CEvent*>(CallCdecl(kOperatorNew, kEventBytes));
+    return block != 0 ? block->Construct() : 0;
 }
 
 void CheckAndCreate(framework::CEvent* event, const char* name, std::int32_t line) {
@@ -243,11 +243,11 @@ void Compare(test::Context& ctx, MenuSharedConstructFn ours, int cases) {
         .This<kGroupReset, 0>();
     auto run = [](MenuSharedConstructFn fn, std::uintptr_t base, test::Rng& r) -> std::uint32_t {
         const std::uint32_t client = r.Chance(1, 3) ? 0 : r.Next32();
-        const std::uint32_t manager = r.Next32();
+        CLobbyManager* const manager = reinterpret_cast<CLobbyManager*>(r.Next32());
         g_newCalls = 0;
         g_failNew = r.Chance(1, 6) ? (1u << r.Below(2)) : 0;
         return static_cast<std::uint32_t>(
-            reinterpret_cast<std::uintptr_t>(fn(reinterpret_cast<MenuSharedData*>(base + kThis), nullptr, client, reinterpret_cast<s3re::game::CLobbyManager*>(manager))));
+            reinterpret_cast<std::uintptr_t>(fn(reinterpret_cast<MenuSharedData*>(base + kThis), nullptr, client, manager)));
     };
     kit::Compare(
         ctx, "MenuSharedConstruct", cases, [](test::Rng&, std::uint8_t*) {},

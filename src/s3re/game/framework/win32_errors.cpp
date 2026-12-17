@@ -536,8 +536,8 @@ String* __fastcall WrongDescribe(s3re::game::framework::CAssertmentFailed* self,
     return result;
 }
 
-void* __fastcall WrongOutOfMemory(s3re::game::framework::CException* self, void* edx, const String* msg, std::uint32_t mostDerived) {
-    void* r = Win32_COutOfMemory_Construct(self, edx, msg, mostDerived);
+framework::CException* __fastcall WrongOutOfMemory(s3re::game::framework::CException* self, void* edx, const String* msg, std::uint32_t mostDerived) {
+    framework::CException* r = Win32_COutOfMemory_Construct(self, edx, msg, mostDerived);
     AsException(self)->vbase = vbtables::kCOutOfMemory;  // wrong: set even when not most derived
     return r;
 }

@@ -1112,11 +1112,11 @@ void Compare(test::Context& ctx, GameSetupConstructFn ours, int cases) {
 }
 
 // Wrong: the goods objective's minutes one more.
-std::uintptr_t __fastcall WrongConstruct(CGameSetupDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
+CGameSetupDialog* __fastcall WrongConstruct(CGameSetupDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
                                          menus::CDrawThread* drawThread, MenuSharedData* sharedData,
                                          std::uint32_t singlePlayer, std::uint32_t mostDerived) {
-    const std::uintptr_t result =
-        reinterpret_cast<std::uintptr_t>(CGameSetupDialog_Construct(self, edx, graphicsData, drawThread, sharedData, singlePlayer, mostDerived));
+    CGameSetupDialog* const result =
+        CGameSetupDialog_Construct(self, edx, graphicsData, drawThread, sharedData, singlePlayer, mostDerived);
     self->ngo_minutes += 1;
     return result;
 }

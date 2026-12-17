@@ -100,7 +100,7 @@ void CopyText(char* to, const char* from) {
 
 using CreateLocalPlayerFn = std::uint32_t(__fastcall*)(net::NetSession* self, void* edx, const void* name,
                                                        std::uint32_t clan, std::uint32_t text);
-std::uint32_t __fastcall CNetSession_CreateLocalPlayer(net::NetSession* self, void* edx, const s3re::msvc6::String* name,
+framework::CLocalPlayer* __fastcall CNetSession_CreateLocalPlayer(net::NetSession* self, void* edx, const s3re::msvc6::String* name,
                                                        std::uint32_t clan, std::uint32_t text);
 
 S3RE_HOOK(0x00470250, CNetSession_CreateLocalPlayer, decltype(&CNetSession_CreateLocalPlayer), Original_CNetSession_CreateLocalPlayer,
@@ -109,7 +109,7 @@ S3RE_HOOK(0x00470250, CNetSession_CreateLocalPlayer, decltype(&CNetSession_Creat
 // Purpose: creates the local player in the DirectPlay session under the
 // player's name (or the lobby's names), with the player data the others
 // receive; the host also sets up its own player slot.
-std::uint32_t __fastcall CNetSession_CreateLocalPlayer(net::NetSession* self, void*, const s3re::msvc6::String* name,
+framework::CLocalPlayer* __fastcall CNetSession_CreateLocalPlayer(net::NetSession* self, void*, const s3re::msvc6::String* name,
                                                        std::uint32_t clan, std::uint32_t text) {
     PlayerdataLocal playerdata;
     const std::uintptr_t data = reinterpret_cast<std::uintptr_t>(&playerdata);
@@ -130,12 +130,12 @@ std::uint32_t __fastcall CNetSession_CreateLocalPlayer(net::NetSession* self, vo
     dpname.short_name = Address(self->short_text);
     dpname.long_name = Address(self->long_text);
     GameDebugLog(texts::kNetNames, self->short_text, self->long_text);
-    std::uint32_t player = Address(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kLocalPlayerBytes));
+    framework::CLocalPlayer* player = reinterpret_cast<framework::CLocalPlayer *>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kLocalPlayerBytes));
     if (player != 0) {
-        player = Address(S3RE_CALL(kLocalPlayerConstruct, DirectX_CGameLocalPlayer_Construct)(
-            reinterpret_cast<s3re::game::framework::CPlayer*>(static_cast<std::uintptr_t>(player)), nullptr));
+        player = static_cast<framework::CLocalPlayer *>(S3RE_CALL(kLocalPlayerConstruct, DirectX_CGameLocalPlayer_Construct)(
+            player, nullptr));
     }
-    self->local_player = reinterpret_cast<framework::CLocalPlayer*>(static_cast<std::uintptr_t>(player));
+    self->local_player = player;
     if (player == 0) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpPlayer, texts::kNetCppFile,
                                                              kLineLocalPlayer);
@@ -152,7 +152,7 @@ std::uint32_t __fastcall CNetSession_CreateLocalPlayer(net::NetSession* self, vo
         g_gameSettings->SetupLocalPlayer(
             static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->local_player)), clan);
     }
-    const std::uint32_t result = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->local_player));
+    framework::CLocalPlayer* const result = self->local_player;
     reinterpret_cast<framework::CLMGeneric*>(data)->Destroy();
     return result;
 }
@@ -250,12 +250,12 @@ int Compare(test::Context& ctx, CreateLocalPlayerFn ours, int cases) {
 }
 
 // Wrong: ignores the lobby flag.
-std::uint32_t __fastcall WrongCreateLocalPlayer(net::NetSession* self, void* edx, const s3re::msvc6::String* name, std::uint32_t clan,
+framework::CLocalPlayer* __fastcall WrongCreateLocalPlayer(net::NetSession* self, void* edx, const s3re::msvc6::String* name, std::uint32_t clan,
                                                 std::uint32_t text) {
     auto* const session = self;
     const std::uint8_t flag = session->lobbyConnected;
     session->lobbyConnected = 0;
-    const std::uint32_t eax = CNetSession_CreateLocalPlayer(self, edx, name, clan, text);
+    framework::CLocalPlayer* const eax = CNetSession_CreateLocalPlayer(self, edx, name, clan, text);
     session->lobbyConnected = flag;
     return eax;
 }

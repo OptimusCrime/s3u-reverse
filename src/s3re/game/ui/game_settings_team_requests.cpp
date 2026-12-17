@@ -250,10 +250,10 @@ void Resolver::CollectRequests() {
         if (Setup(i)->RequestedParty() == kNoRequest) {
             continue;
         }
-        const std::uintptr_t first = reinterpret_cast<std::uintptr_t>(Setup(i));
+        DirkPlayer* const first = Setup(i);
         DirkPlayer* const second = Setup(i);
         const std::uint32_t request = second->RequestedParty();
-        if (reinterpret_cast<DirkPlayer*>(first)->Party() == request) {
+        if (first->Party() == request) {
             continue;
         }
         players_.Append(&i);

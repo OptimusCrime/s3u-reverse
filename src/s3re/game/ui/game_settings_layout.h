@@ -275,7 +275,7 @@ struct GameSettings {
     void SaveSetup(s3re::game::fileformats::CMapFile* file, std::uint32_t tick, std::uint32_t seed);
     void SavedTickAndSeed(std::uint32_t tick, std::uint32_t seed);
     void SetPlayerType(std::int32_t index, std::uint32_t type);
-    void SetValue80(std::uint32_t value);
+    void SetValue80(s3re::game::net::NetSession* value);
     void SetupLocalPlayer(std::uint32_t netPlayer, std::uint32_t clan);
     s3re::watcom::VectorBase* SortedPlayerIdsOfType1(s3re::watcom::VectorBase* result);
     std::uint32_t StartGoods() const;

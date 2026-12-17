@@ -198,7 +198,7 @@ int CompareDescriptions(test::Context& ctx, ConstructFn ours, FromDataFn oursFro
         rng.Fill(&x, sizeof(x));
         y = x;
         framework::CLMGeneric* rx = Original_CLMGameDescription_Construct(test::AnyPointer(&x), nullptr, &name, a, b, c);
-        void* ry = ours(test::AnyPointer(&y), nullptr, &name, a, b, c);
+        framework::CLMGeneric* ry = ours(test::AnyPointer(&y), nullptr, &name, a, b, c);
         bool same = SameMessage(ctx, x, y, rx, ry);
         if (same) {
             MessageObject p{}, q{};
@@ -206,7 +206,7 @@ int CompareDescriptions(test::Context& ctx, ConstructFn ours, FromDataFn oursFro
             q = p;
             const void* data = rng.Chance(1, 5) ? nullptr : x.data;
             framework::CLMGeneric* rp = Original_CLMGameDescription_ConstructFromData(reinterpret_cast<s3re::game::framework::CLMGeneric*>(&p), nullptr, data, x.used);
-            void* rq = oursFromData(reinterpret_cast<s3re::game::framework::CLMGeneric*>(&q), nullptr, data, x.used);
+            framework::CLMGeneric* rq = oursFromData(reinterpret_cast<s3re::game::framework::CLMGeneric*>(&q), nullptr, data, x.used);
             same &= SameMessage(ctx, p, q, rp, rq);
             same &= SameName(ctx, x, oursGetName, rng);
             Lobby_CLMGeneric_Destroy(reinterpret_cast<s3re::game::framework::CLMGeneric*>(&p), nullptr);

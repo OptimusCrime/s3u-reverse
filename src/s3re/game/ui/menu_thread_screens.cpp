@@ -522,9 +522,9 @@ void PlayAmazonsIntro(CDrawThread* self) {
     const msvc6::String* const built = g_config.get().GetCDVideoDirectory(&directory, kAmazonsVideos);
     const String* path = S3RE_CALL(kConcatChars2, msvc6::String_ConcatChars2)(
         &file, built, g_amazonsCampaignVideos.get()[0]);
-    const std::uint32_t drawer = CallCdecl5(S3RE_CALL(kDynamicCast, msvc6::Rtti_DynamicCast), Address(self->drawer), 0,
-                                            type_descriptor::kCGameDrawer, type_descriptor::kMenusCDrawer, 0);
-    const std::uint32_t code = reinterpret_cast<menus::CDrawer*>(drawer)->PlayVideo(path);
+    menus::CDrawer* const drawer = reinterpret_cast<game::menus::CDrawer*>(CallCdecl5(S3RE_CALL(kDynamicCast, msvc6::Rtti_DynamicCast), Address(self->drawer), 0,
+                                            type_descriptor::kCGameDrawer, type_descriptor::kMenusCDrawer, 0));
+    const std::uint32_t code = drawer->PlayVideo(path);
     EraseAndRelease(&file);
     EraseAndRelease(&directory);
     if (static_cast<std::uint16_t>(code) == 0) {

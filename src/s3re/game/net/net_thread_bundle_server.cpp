@@ -121,9 +121,9 @@ void __fastcall CNetThread_BundleNetDataServer(net::NetThread* self, void*, std:
                 continue;
             }
             Pending(self, index)->CountResend(id);
-            const std::uint32_t first = reinterpret_cast<std::uintptr_t>(Pending(self, index));
+            net::NetPendingPacket* const first = Pending(self, index);
             Pending(self, index);  // (the second access's IndexCheck)
-            const std::uint32_t resends = reinterpret_cast<s3re::game::net::NetPendingPacket*>(first)->Resends(id);
+            const std::uint32_t resends = first->Resends(id);
             Bytes(Record(PendingDirect(self, index)))[3] = static_cast<std::uint8_t>(resends);
             const std::uint8_t* const record = Bytes(Record(PendingDirect(self, index)));
             std::memcpy(bytes + 4 * count, record, record[2]);

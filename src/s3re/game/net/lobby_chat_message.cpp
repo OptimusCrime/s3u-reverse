@@ -221,9 +221,9 @@ void Compare(test::Context& ctx, ChatConstructFn construct, ChatDestroyFn destro
 // Wrong: the allocator byte from unk08.
 lobby::ChatMessage* __fastcall WrongConstruct(s3re::game::lobby::ChatMessage* self, void* edx, std::uint32_t unk04, std::uint32_t unk08,
                                         const String* text, std::uint32_t unk1c) {
-    const std::uint32_t eax = reinterpret_cast<std::uintptr_t>(LobbyClient_CChatMessage_ConstructFull(self, edx, unk04, unk08, text, unk1c));
+    lobby::ChatMessage* const eax = LobbyClient_CChatMessage_ConstructFull(self, edx, unk04, unk08, text, unk1c);
     static_cast<ChatMessage*>(self)->text.allocator = static_cast<std::uint8_t>(unk08);
-    return reinterpret_cast<lobby::ChatMessage*>(eax);
+    return eax;
 }
 
 }  // namespace

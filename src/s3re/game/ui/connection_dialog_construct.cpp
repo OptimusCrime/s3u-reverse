@@ -775,7 +775,7 @@ void Compare(test::Context& ctx, ConnectionConstructFn ours, int cases) {
         scene::Put32(kShared + kSharedBusy, fill.Chance(1, 2) ? 0 : fill.Next32());
         std::memcpy(initial, s, sizeof(initial));
         const std::uint32_t self = scene::SceneAt(kThis);
-        const std::uint32_t graphics = fill.Next32();
+        gfx::CGraphicsData* const graphics = reinterpret_cast<game::gfx::CGraphicsData*>(fill.Next32());
         menus::CDrawThread* const arg2 = reinterpret_cast<game::menus::CDrawThread*>(fill.Next32());
         MenuSharedData* const shared = reinterpret_cast<game::MenuSharedData*>(scene::SceneAt(kShared));
         const std::uint32_t most = fill.Chance(1, 4) ? 0 : 1 + fill.Below(0x300);
@@ -789,11 +789,11 @@ void Compare(test::Context& ctx, ConnectionConstructFn ours, int cases) {
         // terminate(), so the two are not combined.
         const int throwCall = options.failSize != 0 ? -1 : throwAt;
         const scene::Result a = dt::RunCase(initial, options, throwCall, [&] {
-            return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(Original_CConnectionDialog_Construct(reinterpret_cast<s3re::game::CConnectionDialog*>(self), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(graphics), arg2,
+            return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(Original_CConnectionDialog_Construct(reinterpret_cast<s3re::game::CConnectionDialog*>(self), nullptr, graphics, arg2,
                                                                                    shared, most)));
         });
         const scene::Result b = dt::RunCase(initial, options, throwCall, [&] {
-            return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(ours(reinterpret_cast<s3re::game::CConnectionDialog*>(self), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(graphics), arg2, shared, most)));
+            return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(ours(reinterpret_cast<s3re::game::CConnectionDialog*>(self), nullptr, graphics, arg2, shared, most)));
         });
         if (!scene::Same(ctx, a, b, 0xffffffffu, "CConnectionDialog", i)) {
             dt::ReportLogDifference(ctx, a, b);
@@ -807,9 +807,9 @@ void Compare(test::Context& ctx, ConnectionConstructFn ours, int cases) {
 }
 
 // Wrong: the join button's flag +0x44 not set.
-std::uintptr_t __fastcall WrongConstruct(CConnectionDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
+CConnectionDialog* __fastcall WrongConstruct(CConnectionDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
                                          menus::CDrawThread* arg2, MenuSharedData* sharedData, std::uint32_t mostDerived) {
-    const std::uintptr_t result = reinterpret_cast<std::uintptr_t>(CConnectionDialog_Construct(self, edx, graphicsData, arg2, sharedData, mostDerived));
+    CConnectionDialog* const result = CConnectionDialog_Construct(self, edx, graphicsData, arg2, sharedData, mostDerived);
     auto* const cancel = self->cancel_button;
     if (cancel != nullptr) {
         cancel->command_id = 0;
