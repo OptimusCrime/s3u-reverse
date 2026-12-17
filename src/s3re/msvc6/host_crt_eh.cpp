@@ -305,7 +305,6 @@ S3RE_HOST_CRT(0x00621660, exception_what, HostExceptionWhat);
 namespace s3re::msvc6 {
 namespace {
 
-#if S3RE_WITH_TESTS
 using test::Context;
 
 S3RE_CODE_CONSTANT std::uintptr_t kOriginalCxxFrameHandler = S3RE_CODE(0x0061ec26, HostCxxFrameHandler);
@@ -313,7 +312,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kOriginalGlobalUnwind2 = S3RE_CODE(0x0061ee7c,
 S3RE_CODE_CONSTANT std::uintptr_t kOriginalLocalUnwind2 = S3RE_CODE(0x0061eebe, HostLocalUnwind2);
 S3RE_CODE_CONSTANT std::uintptr_t kOriginalNlgNotify = S3RE_CODE(0x0061ef52, HostNlgNotify);
 S3RE_CODE_CONSTANT std::uintptr_t kOriginalIsReadable = S3RE_CODE(0x0062a9c1, HostIsReadable);
-#endif  // S3RE_WITH_TESTS
 constexpr std::uintptr_t kCxxThrowException = 0x0061f027;  // verified (ours in the injected build)
 constexpr std::uintptr_t kSetSeTranslator = 0x00622a47;    // the game's _set_se_translator (verified)
 constexpr std::uintptr_t kMalloc = 0x00621784;
@@ -391,7 +389,6 @@ struct ThrowInfo {
     const void* forwardCompat;
     const CatchableTypeArray2* catchableTypes;
 };
-#if S3RE_WITH_TESTS
 struct UnwindMapEntry {
     std::int32_t toState;
     const void* action;
@@ -415,10 +412,8 @@ struct FuncInfo {
     std::uint32_t ipMapCount;
     const void* ipMap;
 };
-#endif  // S3RE_WITH_TESTS
 #pragma pack(pop)
 
-#if S3RE_WITH_TESTS
 constexpr std::uint32_t kMagic = 0x19930520;
 
 const void* Code(void (*function)()) { return reinterpret_cast<const void*>(function); }
@@ -515,10 +510,8 @@ const FuncInfo kInnerInfo{kMagic, 2, kInnerUnwind, 0, nullptr, 0, nullptr};
 // --- scenarios -----------------------------------------------------------------
 
 enum class Throw { kNone, kDerived, kConstDerived, kOther, kInt, kAccessViolation };
-#endif  // S3RE_WITH_TESTS
 enum class CatchAction { kNone, kRethrow, kThrowInt };
 
-#if S3RE_WITH_TESTS
 struct Desc;
 using BodyFn = void(__cdecl*)(Desc* desc, std::uint32_t frame);
 struct Desc {
@@ -557,7 +550,6 @@ const Scenario kScenarios[] = {
     {"inner try block catches", &kNestedInfo, 1, false, Throw::kOther, CatchAction::kNone, false},
     {"no exception", &kRefBaseInfo, 1, true, Throw::kNone, CatchAction::kNone, false},
 };
-#endif  // S3RE_WITH_TESTS
 
 CatchAction g_catchAction = CatchAction::kNone;
 int g_catchDepth = 0;
@@ -566,7 +558,6 @@ void CxxThrow(void* object, const ThrowInfo* info) {
     S3RE_CALL(kCxxThrowException, Crt_CxxThrowException)(object, info);
 }
 
-#if S3RE_WITH_TESTS
 void __cdecl BodyThrow(Desc* desc, std::uint32_t /*frame*/) {
     TestObject object{0x100 + static_cast<std::uint32_t>(desc->what), 0x5A5A5A5A};
     std::int32_t number = 0x1234;
@@ -605,7 +596,6 @@ void __cdecl Translate(unsigned int code, EXCEPTION_POINTERS* /*pointers*/) {
     g_translatedObject = TestObject{0x200, 0x77};
     CxxThrow(&g_translatedObject, &kThrowDerived);
 }
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace
 }  // namespace s3re::msvc6
@@ -650,7 +640,6 @@ S3RE_HOST_EH_UNWIND_HANDLER(HostEhTest_UnwindHandlerB, 2)
 S3RE_HOST_EH_UNWIND_HANDLER(HostEhTest_UnwindHandlerC, 3)
 
 namespace s3re::msvc6 {
-#if S3RE_WITH_TESTS
 namespace {
 
 // The frame handler without the translator bridge: the "wrong version".
@@ -1062,6 +1051,5 @@ S3RE_TEST(HostEh_ComparisonDetectsWrongImplementation) {
     const std::uint64_t seed = ctx.rng().Next64();
     S3RE_EXPECT(!(RunClassFunctions(kOriginalClasses, seed) == RunClassFunctions(wrong, seed)));
 }
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6
