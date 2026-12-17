@@ -25,7 +25,7 @@ std::uint32_t __fastcall CNetSession_OnDeletePlayer(s3re::game::net::NetSession*
 std::uint32_t __fastcall CNetSession_OpenGame(s3re::game::net::NetSession* self, void* edx, s3re::game::framework::CRunningSession* session, const s3re::msvc6::String* name, const s3re::msvc6::String* password, std::uint32_t isPrivate);
 std::uint32_t __fastcall CNetSession_ReadConnectionSettings(s3re::game::net::NetSession* self, void* edx);
 std::uint32_t __fastcall CNetSession_ReceiveSetupMessage(s3re::game::net::NetSession* self, void* edx);
-void __fastcall CNetSession_RememberRemotePlayer(s3re::game::net::NetSession* self, void* edx, std::uint32_t player);
+void __fastcall CNetSession_RememberRemotePlayer(s3re::game::net::NetSession* self, void* edx, s3re::game::framework::CPlayer* player);
 s3re::game::framework::CPlayer* __fastcall CNetSession_RemotePlayer(s3re::game::net::NetSession* self, void* edx);
 s3re::game::net::NetSession* __fastcall CNetSession_ScalarDeletingDestructor(s3re::game::net::NetSession* self, void* edx, std::uint32_t flags);
 void __fastcall CNetSession_SendAliveToPlayers(s3re::game::net::NetSession* self, void* edx);
@@ -86,7 +86,7 @@ __forceinline std::uint32_t NetSession::ReadConnectionSettings() {
 __forceinline std::uint32_t NetSession::ReceiveSetupMessage() {
     return S3RE_CALL(0x00470e10, s3re::game::CNetSession_ReceiveSetupMessage)(this, nullptr);
 }
-__forceinline void NetSession::RememberRemotePlayer(std::uint32_t player) {
+__forceinline void NetSession::RememberRemotePlayer(s3re::game::framework::CPlayer* player) {
     return S3RE_CALL(0x004714d0, s3re::game::CNetSession_RememberRemotePlayer)(this, nullptr, player);
 }
 __forceinline s3re::game::framework::CPlayer* NetSession::RemotePlayer() {

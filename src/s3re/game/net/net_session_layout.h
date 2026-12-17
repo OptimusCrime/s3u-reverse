@@ -53,7 +53,7 @@ struct SyncInfoNode {
 struct NetSession : framework::CGameNetSession {
     std::uint8_t unk0f5[0xf8 - sizeof(framework::CGameNetSession)];
     s3re::game::framework::CLocalPlayer* local_player;  // +0xf8
-    std::uint32_t remote_player;  // +0xfc a DirectX::CGameRemotePlayer: the host, 0 when we are the host
+    framework::CPlayer* remote_player;  // +0xfc a DirectX::CGameRemotePlayer: the host, 0 when we are the host
     std::uint8_t closed;          // +0x100 joining closed (the game starts); SetPlayerData then ignores players
     std::uint8_t became_host;     // +0x101 set by BecomeHost (once)
     std::uint8_t killed;          // +0x102 KillPlayer received
@@ -90,7 +90,7 @@ struct NetSession : framework::CGameNetSession {
     std::uint32_t OpenGame(s3re::game::framework::CRunningSession* session, const s3re::msvc6::String* name, const s3re::msvc6::String* password, std::uint32_t isPrivate);
     std::uint32_t ReadConnectionSettings();
     std::uint32_t ReceiveSetupMessage();
-    void RememberRemotePlayer(std::uint32_t player);
+    void RememberRemotePlayer(s3re::game::framework::CPlayer* player);
     s3re::game::framework::CPlayer* RemotePlayer();
     s3re::game::net::NetSession* ScalarDeletingDestructor(std::uint32_t flags);
     void SendAliveToPlayers();

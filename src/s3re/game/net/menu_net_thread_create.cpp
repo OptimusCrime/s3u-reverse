@@ -156,7 +156,7 @@ void DestroyString(String* s) {
 void ReleaseString(String* s) {
     s->Erase(0, g_stringNpos.get());
     if (s->ptr != nullptr) {
-        std::uint8_t* const count = reinterpret_cast<std::uint8_t*>(s->ptr) - 1;
+        std::uint8_t* const count = &s->ReferenceCount();
         if (*count == 0 || *count == 0xff) {
             msvc6::GameOperatorDelete(count);
         } else {

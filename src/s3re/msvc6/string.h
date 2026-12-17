@@ -35,6 +35,11 @@ struct String {
     std::uint32_t len;       // _Len: length, excluding the terminating zero
     std::uint32_t res;       // _Res: capacity, excluding the terminating zero
 
+    // The byte before the characters counts the other strings that share the
+    // buffer (0xff: frozen); the heap block starts there. Only with a buffer.
+    std::uint8_t& ReferenceCount() const { return reinterpret_cast<std::uint8_t*>(ptr)[-1]; }
+    void* Block() const { return ptr - 1; }
+
     // <generated methods: python tools/class_methods.py gen>
     s3re::msvc6::String* AppendSubstr(const s3re::msvc6::String* x, std::uint32_t pos, std::uint32_t n);
     s3re::msvc6::String* AssignChars(const char* s, std::uint32_t n);

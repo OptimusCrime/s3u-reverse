@@ -348,17 +348,17 @@ std::uint32_t Call(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std::
 }
 
 void SendLogout(LobbySession* session) {
-    std::uint8_t message[0x14];
-    const std::uint32_t built = Address(S3RE_CALL(kLogoutConstruct, Lobby_CLMLogout_Construct)(reinterpret_cast<framework::CLMGeneric*>(message), nullptr));
+    framework::CLMGeneric message;
+    const std::uint32_t built = Address(S3RE_CALL(kLogoutConstruct, Lobby_CLMLogout_Construct)(&message, nullptr));
     __try {
         session->connection
             ->SendMessage(session->connectionArg, AsPointer(built), kSendLast);
     } __finally {
         if (AbnormalTermination()) {
-            S3RE_CALL_AS(kGenericDestroyThunk, msvc6::JmpThunk_434680, Fn0)(Address(message), nullptr);
+            S3RE_CALL_AS(kGenericDestroyThunk, msvc6::JmpThunk_434680, Fn0)(Address(&message), nullptr);
         }
     }
-    reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
+    message.Destroy();
     session->connection
         ->Update_608ea0(session->connectionArg);
 }
@@ -463,18 +463,18 @@ void ResetStrings(watcom::VectorBase* strings) {
 }
 
 void RequestText(LobbySession* session, std::uint32_t id) {
-    std::uint8_t message[0x14];
+    framework::CLMGeneric message;
     const std::uint32_t built =
-        Address(S3RE_CALL(kGetTextConstruct, Lobby_CLMGetTextMessage_Construct)(reinterpret_cast<s3re::game::framework::CLMGeneric*>(message), nullptr, id));
+        Address(S3RE_CALL(kGetTextConstruct, Lobby_CLMGetTextMessage_Construct)(&message, nullptr, id));
     __try {
         session->connection
             ->SendMessage(session->connectionArg, AsPointer(built), kSendLast);
     } __finally {
         if (AbnormalTermination()) {
-            S3RE_CALL_AS(kGenericDestroyThunk, msvc6::JmpThunk_434680, Fn0)(Address(message), nullptr);
+            S3RE_CALL_AS(kGenericDestroyThunk, msvc6::JmpThunk_434680, Fn0)(Address(&message), nullptr);
         }
     }
-    reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
+    message.Destroy();
 }
 
 // WCValVector<String>::operator= inlined.
@@ -632,19 +632,19 @@ void SendAddPlayer(LobbySession* session, lobby::Group* group, const msvc6::Stri
         (session->ownPlayer)->GetAddress();
     const std::uint32_t own = session->ownPlayer->GetId();
     const std::uint32_t groupId = group->GetId();
-    std::uint8_t message[0x14];
+    framework::CLMGeneric message;
     const std::uint32_t built = Address(S3RE_CALL(kAddPlayerConstruct, Lobby_CLMAddPlayerToGroup_Construct)(
-        reinterpret_cast<s3re::game::framework::CLMGeneric*>(message), nullptr, groupId, own, a2,
+        &message, nullptr, groupId, own, a2,
         AsPointer(address), reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(text))));
     __try {
         session->connection
             ->SendMessage(session->connectionArg, AsPointer(built), kSendLast);
     } __finally {
         if (AbnormalTermination()) {
-            S3RE_CALL_AS(kGenericDestroyThunk, msvc6::JmpThunk_434680, Fn0)(Address(message), nullptr);
+            S3RE_CALL_AS(kGenericDestroyThunk, msvc6::JmpThunk_434680, Fn0)(Address(&message), nullptr);
         }
     }
-    reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
+    message.Destroy();
 }
 
 void JoinUnderSection(LobbySession* session, lobby::Group* group, const msvc6::String* a2) {
@@ -698,24 +698,24 @@ struct GameGroupArgs {
 
 void SendAddGroup(LobbySession* session, const GameGroupArgs& g, GroupEntryValue* entry,
                   volatile GroupStage* stage) {
-    std::uint8_t message[0x14];
+    framework::CLMGeneric message;
     const std::uint32_t parentId = reinterpret_cast<lobby::Group*>(g.parent)->GetId();
     S3RE_CALL_AS(kAddGroupConstruct, Lobby_CLMAddGroupToGroup2_Construct, Fn8)(
-        Address(message), nullptr, parentId, kNoParent, g.a2, g.a3, g.a5, g.flags, g.a6, Address(entry));
+        Address(&message), nullptr, parentId, kNoParent, g.a2, g.a3, g.a5, g.flags, g.a6, Address(entry));
     *stage = GroupStage::Message;
     __try {
         if ((g.flags & kFlagSizedBlock) != 0) {
-            S3RE_CALL(kAppendSizedBlock, Lobby_AppendSizedBlock)(reinterpret_cast<s3re::game::framework::CLMGeneric*>(message), nullptr, AsPointer(g.a13), g.a14);
+            S3RE_CALL(kAppendSizedBlock, Lobby_AppendSizedBlock)(&message, nullptr, AsPointer(g.a13), g.a14);
         }
         session->connection
-            ->SendMessage(session->connectionArg, message, kSendLast);
+            ->SendMessage(session->connectionArg, &message, kSendLast);
     } __finally {
         if (AbnormalTermination()) {
-            S3RE_CALL_AS(kGenericDestroyThunk, msvc6::JmpThunk_434680, Fn0)(Address(message), nullptr);
+            S3RE_CALL_AS(kGenericDestroyThunk, msvc6::JmpThunk_434680, Fn0)(Address(&message), nullptr);
         }
     }
     *stage = GroupStage::Copy;
-    reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
+    message.Destroy();
 }
 
 // The EH map's unwinding from `stage` on.
@@ -879,9 +879,9 @@ void LogLogonTarget(lobby::SocketAddress* element) {
 }
 
 void SendLogon(LobbySession* session, std::uint32_t sender, const std::uint32_t* a) {
-    std::uint8_t message[0x14];
+    framework::CLMGeneric message;
     const std::uint32_t built = Address(S3RE_CALL(kLogonConstruct, Lobby_CLMLogon_Construct)(
-        reinterpret_cast<s3re::game::framework::CLMGeneric*>(message), nullptr, reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(a[0])),
+        &message, nullptr, reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(a[0])),
         reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(a[1])), a[2],
         reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(a[3]))));
     __try {
@@ -889,10 +889,10 @@ void SendLogon(LobbySession* session, std::uint32_t sender, const std::uint32_t*
             ->SendMessage(sender, AsPointer(built), kSendLast);
     } __finally {
         if (AbnormalTermination()) {
-            S3RE_CALL_AS(kGenericDestroyThunk, msvc6::JmpThunk_434680, Fn0)(Address(message), nullptr);
+            S3RE_CALL_AS(kGenericDestroyThunk, msvc6::JmpThunk_434680, Fn0)(Address(&message), nullptr);
         }
     }
-    reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
+    message.Destroy();
 }
 
 void LogonUnderSection(LobbySession* session, std::uint32_t addresses, const std::uint32_t* a) {

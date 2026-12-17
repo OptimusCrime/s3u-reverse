@@ -75,7 +75,6 @@ constexpr std::uintptr_t kMessageDestroy = 0x00602190;    // Lobby::CLMGeneric::
 S3RE_CODE_CONSTANT std::uintptr_t kUpdateGroupConstruct = S3RE_CODE(0x005ea320, Lobby_CLMUpdateGroup_Construct);  // Lobby::CLMUpdateGroup (10 arguments)
 S3RE_CODE_CONSTANT std::uintptr_t kRemoveGroupConstruct = S3RE_CODE(0x005e4900, Lobby_CLMRemoveGroupFromGroup_Construct);  // Lobby::CLMRemoveGroupFromGroup (2)
 S3RE_CODE_CONSTANT std::uintptr_t kGameStatusConstruct = S3RE_CODE(0x005ec280, Lobby_CLMGameStatus_Construct);   // Lobby::CLMGameStatus (6)
-constexpr std::uint32_t kMessageBytes = 0x14;
 
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 void* Pointer(std::uint32_t value) { return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value)); }
@@ -124,10 +123,10 @@ void SendIfConnected(LobbySession* session, framework::CLock* lock, Build build)
     __try {
         if (static_cast<std::uint8_t>(
                 session->IsConnectionLost()) == 0) {
-            std::uint32_t message[kMessageBytes / 4];
+            framework::CLMGeneric message;
             const MessageArgs args = build();
-            const std::uint32_t built = ConstructMessage(message, args);
-            SendBuilt(session, reinterpret_cast<game::framework::CLMGeneric*>(message), built);
+            const std::uint32_t built = ConstructMessage(&message, args);
+            SendBuilt(session, reinterpret_cast<game::framework::CLMGeneric*>(&message), built);
         }
     } __finally {
         if (AbnormalTermination()) {

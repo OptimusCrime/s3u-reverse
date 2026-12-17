@@ -137,7 +137,7 @@ struct SettingsRecord {  // the 24 bytes passed by value
 using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c);
 using SetPlayerFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, SettingsRecord record,
-                                               std::uint32_t player, std::uint32_t local);
+                                               framework::CPlayer* player, std::uint32_t local);
 
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -223,7 +223,7 @@ void __fastcall CNetSession_SyncPlayerList(net::NetSession* self, void*, std::ui
          ++n) {
         const std::uint32_t entry = records + static_cast<std::uint32_t>(n) * kRecordBytes + 4;
         id = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(entry));
-        std::uint32_t player = 0;
+        framework::CPlayer* player = nullptr;
         if (id != 0) {
             InsertSorted(&seen, Word(&id));
             std::uint32_t pair[2];
@@ -244,7 +244,7 @@ void __fastcall CNetSession_SyncPlayerList(net::NetSession* self, void*, std::ui
         SettingsRecord record;
         std::memcpy(&record, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(entry)), sizeof(record));
         S3RE_CALL_AS(kSettingsSetPlayer, GameSettings_ApplySlotInfo, SetPlayerFn)(
-            Settings(), nullptr, record, player, player == static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->local_player)) ? 1 : 0);
+            Settings(), nullptr, record, player, player == self->local_player ? 1 : 0);
     }
     for (std::uint32_t i = 0; i < gone.length; ++i) {
         if (SyncHas(self, id)) {

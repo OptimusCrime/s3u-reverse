@@ -156,7 +156,7 @@ void __fastcall CDropdown_Destroy(std::uintptr_t self, void*) {
     DestroyButton(dropdown->arrow);
     auto& edit = dropdown->edit;  // ~CEditControl inlined
     if (edit.text.ptr != nullptr) {
-        auto* const count = reinterpret_cast<std::uint8_t*>(edit.text.ptr) - 1;
+        auto* const count = &edit.text.ReferenceCount();
         if (*count == kUnshared || *count == kFrozen) {
             msvc6::GameOperatorDelete(edit.text.ptr - 1);
         } else {

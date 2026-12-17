@@ -113,7 +113,7 @@ void MakeEmpty(msvc6::String* s) {
 // +0xf8, +0xfc and the eight bytes after them (both functions).
 void ResetPlayerFields(net::NetSession* session) {
     session->local_player = nullptr;
-    session->remote_player = 0;
+    session->remote_player = nullptr;
     std::memset(&session->closed, 0, offsetof(net::NetSession, long_name) - offsetof(net::NetSession, closed));
 }
 
@@ -133,7 +133,7 @@ S3RE_HOOK(0x00470170, CNetSession_CloseSession,decltype(&CNetSession_CloseSessio
 // session with the game's GUID, its player names and the sync table).
 s3re::game::net::NetSession* __fastcall CNetSession_Construct(net::NetSession* self, void*) {
     self->CGameNetSession::Construct(
-        static_cast<std::uint32_t>(g_applicationGuid.address()));
+        reinterpret_cast<const framework::Guid*>(g_applicationGuid.address()));
     ResetPlayerFields(self);
     MakeEmpty(&self->long_name);
     MakeEmpty(&self->short_name);

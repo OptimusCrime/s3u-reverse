@@ -144,11 +144,11 @@ constexpr std::int32_t kKeyDelete = 0x2e;
 // then zero the fields.
 void DestroyInline(WString* s) {
     if (s->ptr != nullptr) {
-        auto* count = reinterpret_cast<std::uint8_t*>(s->ptr) - 1;
+        auto* count = &s->ReferenceCount();
         if (*count != 0 && *count != 0xff) {
             --*count;
         } else {
-            msvc6::GameOperatorDelete(reinterpret_cast<std::uint8_t*>(s->ptr) - 2);
+            msvc6::GameOperatorDelete(s->Block());
         }
     }
     s->ptr = nullptr;

@@ -151,17 +151,16 @@ std::uint32_t Word(const void* p) {
 }
 std::uint32_t Settings() { return static_cast<std::uint32_t>(g_gameSettings.address()); }
 bool Flag(std::uint32_t eax) { return (eax & 0xff) != 0; }
-std::uint32_t Send(const net::NetSession* session, std::uint32_t to, std::uint32_t flags, const void* data,
+std::uint32_t Send(const net::NetSession* session, framework::CPlayer* to, std::uint32_t flags, const void* data,
                    std::uint32_t size) {
-    return session->local_player->Send(reinterpret_cast<framework::CPlayer*>(static_cast<std::uintptr_t>(to)), flags,
-                                       data, size);
+    return session->local_player->Send(to, flags, data, size);
 }
-std::uint32_t PlayerIdOf(std::uint32_t from) {
-    return reinterpret_cast<const DirectPlayPlayerView*>(static_cast<std::uintptr_t>(from))->id;
+std::uint32_t PlayerIdOf(const framework::CPlayer* from) {
+    return from->id;
 }
 
 // 0x470f04..0x47120f: message 0x19.
-void HandleGameSetup(net::NetSession* self, std::uint32_t from,
+void HandleGameSetup(net::NetSession* self, framework::CPlayer* from,
                      const std::uint8_t* message) {
     GameDebugLog(texts::kNetReceivedGameSetup);
     self->RememberRemotePlayer(from);
@@ -240,7 +239,7 @@ void HandleGameSetup(net::NetSession* self, std::uint32_t from,
 }
 
 // 0x471214..0x4712af: message 0x10.
-void HandlePing(const net::NetSession* session, std::uint32_t from, const std::uint8_t* message) {
+void HandlePing(const net::NetSession* session, framework::CPlayer* from, const std::uint8_t* message) {
     if (g_gameSettings->NetIdOfPlayer(PlayerIdOf(from)) == kNone) {
         return;
     }
@@ -260,7 +259,7 @@ void HandlePing(const net::NetSession* session, std::uint32_t from, const std::u
 }
 
 // 0x4712b4..0x471323: message 0x1b.
-void HandleChatKeys(std::uint32_t from, const std::uint8_t* message, std::uint32_t size) {
+void HandleChatKeys(framework::CPlayer* from, const std::uint8_t* message, std::uint32_t size) {
     if (g_gameSettings->NetIdOfPlayer(PlayerIdOf(from)) == kNone) {
         return;
     }
@@ -312,7 +311,7 @@ std::uint32_t __fastcall CNetSession_ReceiveSetupMessage(net::NetSession* self, 
     std::uint32_t result = 0;
     std::uint8_t message[kBufferBytes];
     const std::uint32_t received = self->local_player->Virtual().Receive(message, &size, &sender);
-    const std::uint32_t from = Word(sender);
+    framework::CPlayer* const from = sender;
     bool openUpdate = true;
     if (Flag(received)) {
         switch (message[0]) {
@@ -356,8 +355,7 @@ std::uint32_t __fastcall CNetSession_ReceiveSetupMessage(net::NetSession* self, 
             std::uint32_t slot = 0;
             std::memcpy(&slot, message + 4, 4);
             if (!Flag(g_gameSettings->AddNetPlayer(from, slot))) {
-                self->SendKillPlayer(reinterpret_cast<s3re::game::framework::CPlayer*>(from), kNone,
-                                     kKillReasonGameFull);
+                self->SendKillPlayer(from, kNone, kKillReasonGameFull);
             }
             break;
         }

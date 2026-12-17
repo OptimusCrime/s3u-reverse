@@ -88,6 +88,7 @@
 #include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/dynamic_cast.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
@@ -111,8 +112,6 @@ namespace s3re::msvc6 {
 // msvc6/crt_format.cpp
 void __cdecl Crt_sprintf();
 // msvc6/crt_rtti.cpp
-void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const msvc6::rtti::TypeDescriptor* srcType,
-                               const msvc6::rtti::TypeDescriptor* targetType, std::int32_t isReference);
 // msvc6/string.cpp
 String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
 }  // namespace s3re::msvc6
@@ -362,8 +361,8 @@ void PlayIntroVideo(CDrawThread* self) {
     const auto* folder = g_config.get().GetCDVideoDirectory(&directory, kIntroVideoDirectory);
     const String* path =
         msvc6::Join(&file, folder, texts::kIntroVideoFile.c_str());
-    menus::CDrawer* const drawer = reinterpret_cast<game::menus::CDrawer*>(CallCdecl(S3RE_CALL(kDynamicCast, msvc6::Rtti_DynamicCast), self->drawer, 0,
-                                           type_descriptor::kCGameDrawer, type_descriptor::kMenusCDrawer, 0));
+    menus::CDrawer* const drawer =
+        msvc6::DynamicCast<menus::CDrawer>(self->drawer, type_descriptor::kCGameDrawer, type_descriptor::kMenusCDrawer);
     const std::uint32_t code = drawer->PlayVideo(path);
     EraseAndFree(&file);  // (erase inlined)
     EraseAndFree(&directory);

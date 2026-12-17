@@ -166,11 +166,11 @@ void RestoreDisplayMode(framework::CDirectDraw* directDraw) {
 // A std::wstring freed as the original inlines it (and 0x409a50 does).
 void FreeWideText(msvc6::WString* text) {
     if (text->ptr != nullptr) {
-        auto* references = reinterpret_cast<std::uint8_t*>(text->ptr) - 1;
+        auto* references = &text->ReferenceCount();
         if (*references != 0 && *references != 0xff) {
             --*references;
         } else {
-            msvc6::GameOperatorDelete(reinterpret_cast<std::uint8_t*>(text->ptr) - 2);
+            msvc6::GameOperatorDelete(text->Block());
         }
     }
     text->ptr = nullptr;

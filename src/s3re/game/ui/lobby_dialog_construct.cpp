@@ -138,7 +138,7 @@ std::uint32_t Npos() { return static_cast<std::uint32_t>(g_stringNpos); }
 // the fields.
 void InlineFree(String* s, bool clear) {
     if (s->ptr != nullptr) {
-        auto* count = reinterpret_cast<std::uint8_t*>(s->ptr) - 1;
+        auto* count = &s->ReferenceCount();
         if (*count == 0 || *count == 0xff) {
             msvc6::GameOperatorDelete(count);
         } else {

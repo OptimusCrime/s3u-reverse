@@ -75,8 +75,8 @@ std::uint32_t Log(const GameText& format, std::uint32_t value) {
 }
 
 // The catch (...) around GetPlayer: log, then the exception goes on.
-std::uint32_t GetPlayerGuarded(framework::CGameNetSession* self, std::uint32_t id) {
-    std::uint32_t player = 0;
+framework::CPlayer* GetPlayerGuarded(framework::CGameNetSession* self, std::uint32_t id) {
+    framework::CPlayer* player = nullptr;
     msvc6::CatchAllCleanUpRethrow(
         [&] {
             player = (self)->GetPlayer(id);
@@ -101,7 +101,7 @@ std::uint32_t __fastcall CNetSession_OnDeletePlayer(net::NetSession* self, void*
     const std::uint32_t index =
         g_gameSettings->NetIdOfPlayer(leaving->id);
     if (GetPlayerGuarded(self, leaving->id) == self->remote_player) {
-        self->remote_player = 0;
+        self->remote_player = nullptr;
         if (self->closed == 0) {
             self->became_host = 1;
         }

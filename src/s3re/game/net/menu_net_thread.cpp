@@ -318,17 +318,16 @@ void __fastcall MenuCNetThread_PollSession(menus::CNetThread* self, void*) {
 
 // Purpose: Copies a running-session record (a session found in the
 // network: plain data and its name string).
-std::uint32_t __fastcall DirectX_CRunningSession_CopyConstruct(std::uintptr_t self, void*, std::uint32_t other) {
-    std::memcpy(reinterpret_cast<void*>(self), reinterpret_cast<const void*>(other), kRunningSessionPlainBytes);
-    auto* const name = reinterpret_cast<String*>(self + kRunningSessionPlainBytes);
-    name->allocator = static_cast<std::uint8_t>(other);  // the allocator argument's stack slot
+std::uint32_t __fastcall DirectX_CRunningSession_CopyConstruct(s3re::game::framework::CRunningSession* self, void*, const s3re::game::framework::CRunningSession* other) {
+    self->desc = other->desc;
+    String* const name = &self->name;
+    name->allocator = static_cast<std::uint8_t>(Address(other));  // the allocator argument's stack slot
     name->ptr = nullptr;
     name->len = 0;
     name->res = 0;
     // (the original inlines assign(other, 0, npos) with the literal -1)
-    msvc6::String_AssignSubstr(name, nullptr, reinterpret_cast<const String*>(other + kRunningSessionPlainBytes), 0,
-                               0xFFFFFFFFu);
-    return static_cast<std::uint32_t>(self);
+    msvc6::String_AssignSubstr(name, nullptr, &other->name, 0, 0xFFFFFFFFu);
+    return Address(self);
 }
 
 // Purpose: Destroys the FTP download thread's own parts (its texts, lists
@@ -511,7 +510,7 @@ struct Functions {
     Member0 destroy = test::AnyFunction(&MenuCNetThread_Destroy);
     Member0 onStart = static_cast<Member0>(test::AnyFunction(&MenuCNetThread_OnStart));
     Member0 poll = static_cast<Member0>(test::AnyFunction(&MenuCNetThread_PollSession));
-    Member1 copy = &DirectX_CRunningSession_CopyConstruct;
+    Member1 copy = test::AnyFunction(&DirectX_CRunningSession_CopyConstruct);
     Member0 ftp = test::AnyFunction(&CFTPThread_Destroy);
 };
 
@@ -576,7 +575,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
                  return 0u;  // EAX: the caller ignores it
              });
     }
-    Pair(ctx, "RunningSession copy", cases, CopySetup, Original_DirectX_CRunningSession_CopyConstruct, f.copy,
+    Pair(ctx, "RunningSession copy", cases, CopySetup, static_cast<Member1>(test::AnyFunction(Original_DirectX_CRunningSession_CopyConstruct)), f.copy,
          [](Member1 fn, std::uintptr_t base, test::Rng&) {
              return fn(base + kThis, nullptr, static_cast<std::uint32_t>(base + kOther));
          });
@@ -616,7 +615,8 @@ std::uint32_t __fastcall WrongOnStart(std::uintptr_t self, void* edx) {
 }
 // Wrong: the copy's allocator byte taken from the other string.
 std::uint32_t __fastcall WrongCopy(std::uintptr_t self, void* edx, std::uint32_t other) {
-    DirectX_CRunningSession_CopyConstruct(self, edx, other);
+    DirectX_CRunningSession_CopyConstruct(reinterpret_cast<framework::CRunningSession*>(self), edx,
+                                          reinterpret_cast<const framework::CRunningSession*>(other));
     reinterpret_cast<String*>(self + kRunningSessionPlainBytes)->allocator =
         reinterpret_cast<const String*>(other + kRunningSessionPlainBytes)->allocator;
     return static_cast<std::uint32_t>(self);

@@ -17,6 +17,7 @@
 //   IsChecked; SetChecked reads only the low byte (a bool).
 
 #include "game/call.h"
+#include "msvc6/dynamic_cast.h"
 #include "game/ui/member_test_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/ui_control_fields.h"
@@ -34,8 +35,6 @@ struct TypeDescriptor;
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/crt_rtti.cpp
-void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const msvc6::rtti::TypeDescriptor* srcType,
-                               const msvc6::rtti::TypeDescriptor* targetType, std::int32_t isReference);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -94,10 +93,7 @@ std::uintptr_t CampaignsElement(CLoadGameDialog* self) {
 // "Campaigns" tabs when one of the tab buttons is pressed.
 std::uint32_t __fastcall CLoadGameDialog_OnTabButton(CLoadGameDialog* self, void*, std::uintptr_t sender) {
     auto* dialog = self;
-    const std::uintptr_t button = reinterpret_cast<std::uintptr_t>(S3RE_CALL(kDynamicCast, msvc6::Rtti_DynamicCast)(
-        reinterpret_cast<void*>(sender), 0,
-        reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type_descriptor::kCScreenElement),
-        reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type_descriptor::kCButton), 0));
+    const std::uintptr_t button = reinterpret_cast<std::uintptr_t>(msvc6::DynamicCast<CButton>(reinterpret_cast<void*>(sender), type_descriptor::kCScreenElement, type_descriptor::kCButton));
     const std::uint32_t checked = reinterpret_cast<CButton*>(button)->IsChecked();
     if (static_cast<std::uint8_t>(checked) == 0) {
         return checked;

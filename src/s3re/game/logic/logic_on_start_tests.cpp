@@ -231,7 +231,7 @@ void __fastcall FakeShowMessage(CLogicThread*, void*, WString text, std::uint32_
         e.push_back(text.ptr[i]);
     }
     if (text.ptr != nullptr) {
-        msvc6::GameOperatorDelete(reinterpret_cast<std::uint8_t*>(text.ptr) - 2);  // (the count byte's word)
+        msvc6::GameOperatorDelete(text.Block());  // (the count byte's word)
     }
 }
 

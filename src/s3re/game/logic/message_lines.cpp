@@ -89,11 +89,11 @@ void DestroyText(const WString& s) {
     if (s.ptr == nullptr) {
         return;
     }
-    std::uint8_t& count = reinterpret_cast<std::uint8_t*>(s.ptr)[-1];
+    std::uint8_t& count = s.ReferenceCount();
     if (count != 0 && count != kFrozen) {
         count = static_cast<std::uint8_t>(count - 1);
     } else {
-        msvc6::GameOperatorDelete(reinterpret_cast<std::uint8_t*>(s.ptr) - 2);
+        msvc6::GameOperatorDelete(s.Block());
     }
 }
 

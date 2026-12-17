@@ -46,6 +46,7 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/dynamic_cast.h"
 #include "msvc6/string.h"
 #include "game/call.h"
 #include "msvc6/host_crt_iostream.h"
@@ -67,9 +68,6 @@ namespace s3re::msvc6 {
 namespace rtti {
 struct TypeDescriptor;
 }  // namespace rtti
-void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const rtti::TypeDescriptor* srcType,
-                               const rtti::TypeDescriptor* targetType,
-                               std::int32_t isReference);  // ../msvc6/crt_rtti.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::host {
@@ -89,7 +87,6 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kDynamicCast = 0x0061f9f0;        // __RTDynamicCast (CRT, cdecl)
 constexpr std::uintptr_t kExit = 0x0061f097;               // exit (CRT, cdecl)
 constexpr std::uintptr_t kStreamPutText = 0x0061c6b2;      // ostream::operator<<(const char*) (MSVCIRT)
 constexpr std::uintptr_t kStreamPut = 0x0061c4f0;          // ostream::put(char) (MSVCIRT)
@@ -164,10 +161,7 @@ void BuildUnusedLogLine(void* exception) {
 void* FindMessagedThread(const framework::CThread* thread) {
     auto* const parent = thread->unk24;
     if (parent != nullptr && parent->Virtual().IsMessagedThread() != 0) {
-        using DynamicCastFn = void*(__cdecl*)(void* object, std::int32_t vfDelta, std::uintptr_t source,
-                                              std::uintptr_t target, std::int32_t isReference);
-        void* const messaged = S3RE_CALL_AS(kDynamicCast, msvc6::Rtti_DynamicCast, DynamicCastFn)(
-            parent, 0, type_descriptor::kCThread, type_descriptor::kCMessagedThread, 0);
+        void* const messaged = msvc6::DynamicCast<void>(parent, type_descriptor::kCThread, type_descriptor::kCMessagedThread);
         if (messaged != nullptr) {
             return messaged;
         }

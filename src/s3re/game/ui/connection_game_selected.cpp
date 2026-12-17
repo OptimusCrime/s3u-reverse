@@ -143,11 +143,11 @@ void ReleaseInline(const String& s) {
     if (s.ptr == nullptr) {
         return;
     }
-    std::uint8_t& count = reinterpret_cast<std::uint8_t*>(s.ptr)[-1];
+    std::uint8_t& count = s.ReferenceCount();
     if (count != 0 && count != 0xff) {
         --count;
     } else {
-        msvc6::GameOperatorDelete(reinterpret_cast<std::uint8_t*>(s.ptr) - 1);
+        msvc6::GameOperatorDelete(s.Block());
     }
 }
 

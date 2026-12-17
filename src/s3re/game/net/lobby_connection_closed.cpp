@@ -48,6 +48,7 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/dynamic_cast.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
@@ -70,13 +71,7 @@ namespace s3re::msvc6 {
 namespace rtti {
 struct TypeDescriptor;
 }  // namespace rtti
-void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const rtti::TypeDescriptor* srcType,
-                               const rtti::TypeDescriptor* targetType,
-                               std::int32_t isReference);  // msvc6/crt_rtti.cpp
 }  // namespace s3re::msvc6
-namespace s3re::msvc6 {
-}  // namespace s3re::msvc6
-
 namespace s3re::game {
 void NoOp();  // game/ai/ai_constant_slots.cpp
 std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void*,
@@ -320,10 +315,8 @@ void Body(Frame& f, LobbySession* session, std::uint32_t address, std::uint32_t 
     __try {
         reinterpret_cast<lobby::Player*>(f.player)->Construct();
         f.stage = kPlayer;
-        using CastFn = std::uint32_t(__cdecl*)(std::uint32_t, std::uint32_t, std::uintptr_t, std::uintptr_t,
-                                               std::uint32_t);
-        lobby::SocketAddress* const socket = reinterpret_cast<game::lobby::SocketAddress*>(S3RE_CALL_AS(kDynamicCast, msvc6::Rtti_DynamicCast, CastFn)(
-            address, 0, type_descriptor::kLobbyCAddress, type_descriptor::kLobbyCSocketAddress, 0));
+        lobby::SocketAddress* const socket = msvc6::DynamicCast<lobby::SocketAddress>(
+            reinterpret_cast<const void*>(static_cast<std::uintptr_t>(address)), type_descriptor::kLobbyCAddress, type_descriptor::kLobbyCSocketAddress);
         const auto* const text = socket
                                   ->GetText(&f.text, 1);
         f.stage = kText;

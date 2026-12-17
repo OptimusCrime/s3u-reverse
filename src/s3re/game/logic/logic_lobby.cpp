@@ -807,7 +807,7 @@ void __fastcall FakeShowMessage(CLogicThread*, void*, WString text, std::uint32_
     line += " len " + std::to_string(text.len) + " colour " + std::to_string(colour);
     g_log->push_back(line);
     if (chars != nullptr) {
-        msvc6::GameOperatorDelete(reinterpret_cast<std::uint8_t*>(text.ptr) - 2);
+        msvc6::GameOperatorDelete(text.Block());
     }
 }
 

@@ -105,7 +105,7 @@ void GameDelete(std::uint32_t address) {
 // The chat input's std::wstring, destroyed as the original inlines it.
 void DestroyChatText(msvc6::WString& text) {
     if (text.ptr != nullptr) {
-        std::uint8_t& references = reinterpret_cast<std::uint8_t*>(text.ptr)[-1];
+        std::uint8_t& references = text.ReferenceCount();
         if (references != 0 && references != 0xff) {
             --references;
         } else {

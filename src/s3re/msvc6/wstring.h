@@ -21,6 +21,10 @@ struct WString {
     std::uint32_t len;       // _Len
     std::uint32_t res;       // _Res
 
+    // As String's, but the heap block starts a whole character before.
+    std::uint8_t& ReferenceCount() const { return reinterpret_cast<std::uint8_t*>(ptr)[-1]; }
+    void* Block() const { return ptr - 1; }
+
     // <generated methods: python tools/class_methods.py gen>
     s3re::msvc6::WString* AssignChars(const std::uint16_t* s, std::uint32_t n);
     s3re::msvc6::WString* AssignCopy(const s3re::msvc6::WString* x);

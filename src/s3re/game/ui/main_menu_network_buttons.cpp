@@ -238,7 +238,7 @@ std::uint32_t ReleaseMessage(String* message) {
     if (message->ptr == nullptr) {
         return 0;
     }
-    auto* count = reinterpret_cast<std::uint8_t*>(message->ptr) - 1;
+    auto* count = &message->ReferenceCount();
     if (*count == kSharedCount || *count == kFrozenCount) {
         return msvc6::GameOperatorDelete(count);
     }

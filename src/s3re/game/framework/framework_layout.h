@@ -460,31 +460,35 @@ static_assert(sizeof(CSoundEffectBuffer) == 0x10);
 // deleting destructor): the DirectPlay and DirectPlayLobby interfaces.
 struct CDirectPlay {
     std::uint32_t vtable;  // +0x00
-    void* play;            // +0x04 IDirectPlay4A (CoCreateInstance or the lobby's connection)
-    void* lobby;           // +0x08 IDirectPlayLobby3A
+    DirectPlay4* play;     // +0x04 IDirectPlay4A (CoCreateInstance or the lobby's connection)
+    DirectPlayLobby3* lobby;  // +0x08 IDirectPlayLobby3A
     std::uint32_t version; // +0x0c 4 once DPConnect has created the IDirectPlay4A
+
+    // Releases the IDirectPlay4A. (The linker folded it into
+    // CDirectSoundBuffer::Release, the same code: an interface at +4.)
+    std::uint32_t DPDisconnect() { return reinterpret_cast<CDirectSoundBuffer*>(this)->Release(); }
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Connect();
     void* Construct();
     std::uint32_t DPConnect();
     std::uint32_t DPDestroyPlayer(std::uint32_t id);
-    std::uint32_t DPEnumConnections(std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d);
-    std::uint32_t DPGetCaps(std::uint32_t a, std::uint32_t b);
-    std::uint32_t DPGetPlayerData(std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d);
-    std::uint32_t DPGetSessionDesc(std::uint32_t a, std::uint32_t b);
-    std::uint32_t DPInitializeConnection(std::uint32_t a, std::uint32_t b);
+    std::uint32_t DPEnumConnections(const void* application, std::uint32_t callback, void* context, std::uint32_t flags);
+    std::uint32_t DPGetCaps(void* caps, std::uint32_t flags);
+    std::uint32_t DPGetPlayerData(std::uint32_t player, void* data, std::uint32_t* size, std::uint32_t flags);
+    std::uint32_t DPGetSessionDesc(void* description, std::uint32_t* size);
+    std::uint32_t DPInitializeConnection(const void* connection, std::uint32_t flags);
     std::uint32_t DPLConnect();
     std::uint32_t DPLConnectApplication(std::uint32_t flags);
-    std::uint32_t DPLCreateCompoundAddress(std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d);
+    std::uint32_t DPLCreateCompoundAddress(const void* elements, std::uint32_t count, void* address, std::uint32_t* size);
     std::uint32_t DPLDisconnect();
-    std::uint32_t DPLGetConnectionSettings(std::uint32_t a, std::uint32_t b, std::uint32_t c);
-    std::uint32_t DPLSetConnectionSettings(std::uint32_t a, std::uint32_t b, std::uint32_t c);
-    std::uint32_t DPSetPlayerData(std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d);
-    std::uint32_t DPSetSessionDesc(std::uint32_t a, std::uint32_t b);
+    std::uint32_t DPLGetConnectionSettings(std::uint32_t application, void* settings, std::uint32_t* size);
+    std::uint32_t DPLSetConnectionSettings(std::uint32_t flags, std::uint32_t application, const void* settings);
+    std::uint32_t DPSetPlayerData(std::uint32_t player, const void* data, std::uint32_t size, std::uint32_t flags);
+    std::uint32_t DPSetSessionDesc(const void* description, std::uint32_t flags);
     void Destroy();
     void Disconnect();
-    s3re::watcom::VectorBase* GetPlayers(s3re::watcom::VectorBase* result, const void* runningSession);
+    s3re::watcom::VectorBase* GetPlayers(s3re::watcom::VectorBase* result, s3re::game::framework::CRunningSession* runningSession);
     // </generated methods>
 };
 static_assert(sizeof(CDirectPlay) == 0x10);
@@ -498,6 +502,8 @@ struct CPlayer {
     msvc6::String name0c;     // +0x0c probably the player name
     msvc6::String name1c;     // +0x1c probably the computer name
 
+    PlayerVirtuals& Virtual() { return *reinterpret_cast<PlayerVirtuals*>(this); }
+
     // <generated methods: python tools/class_methods.py gen>
     s3re::msvc6::String* Clear();
     s3re::game::framework::CPlayer* ConstructDefault();
@@ -505,7 +511,7 @@ struct CPlayer {
     std::uint32_t Equals(const s3re::game::framework::CPlayer* other);
     std::uint32_t GetDirectPlayVersion();
     const s3re::msvc6::String* GetName();
-    std::uint32_t GetPlayerData(void* data, std::uint32_t size, std::uint32_t flags);
+    std::uint32_t GetPlayerData(void* data, std::uint32_t* size, std::uint32_t flags);
     std::uint32_t Less(const s3re::game::framework::CPlayer* other);
     void SetDirectPlay(s3re::game::framework::CDirectPlay* directPlay);
     void SetPlayerData(const void* data, std::uint32_t size, std::uint32_t flags);

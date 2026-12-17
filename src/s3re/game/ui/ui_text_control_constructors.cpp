@@ -94,6 +94,7 @@
 #include "game/ui/screen_element_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
+#include "msvc6/dynamic_cast.h"
 #include "msvc6/wstring.h"
 #include "game/texts.h"
 #include "game/ui/group_control_construction.h"
@@ -138,8 +139,6 @@ struct TypeDescriptor;
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/crt_rtti.cpp
-void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const msvc6::rtti::TypeDescriptor* srcType,
-                               const msvc6::rtti::TypeDescriptor* targetType, std::int32_t isReference);
 // msvc6/string.cpp
 }  // namespace s3re::msvc6
 
@@ -213,10 +212,7 @@ std::uint32_t GameDrawer() {
     auto* surface = reinterpret_cast<framework::CMemoryBlock*>(S3RE_CALL(ui::gdi::kDialogSurface, Dialog_Surface)());
     const std::uint32_t directDraw =
         (surface)->Size();
-    return reinterpret_cast<std::uint32_t>(S3RE_CALL(kDynamicCast, msvc6::Rtti_DynamicCast)(
-        reinterpret_cast<void*>(directDraw), 0,
-        reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type_descriptor::kCDirectDraw),
-        reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type_descriptor::kCGameDrawer), 0));
+    return reinterpret_cast<std::uint32_t>(msvc6::DynamicCast<framework::CGameDrawer>(reinterpret_cast<void*>(directDraw), type_descriptor::kCDirectDraw, type_descriptor::kCGameDrawer));
 }
 
 // CStaticSurface's.

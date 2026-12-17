@@ -226,8 +226,8 @@ struct GameSettings {
     std::uint32_t PlayerCount();
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uint8_t AddNetPlayer(std::uintptr_t player, std::uint32_t netId);
-    void AttachNetPlayerToSlot(std::uintptr_t player);
+    std::uint8_t AddNetPlayer(s3re::game::framework::CPlayer* player, std::uint32_t netId);
+    void AttachNetPlayerToSlot(s3re::game::framework::CPlayer* player);
     std::uint8_t ByClan() const;
     void ClearSlotInfosRequested();
     std::uint32_t ComputerPlayerCount();

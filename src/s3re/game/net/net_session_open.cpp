@@ -115,7 +115,7 @@ std::uint32_t __fastcall CNetSession_OpenGame(net::NetSession* self, void*, s3re
                                               std::uint32_t isPrivate) {
     DpCaps caps{};
     caps.size = kCapsBytes;
-    self->DPGetCaps(Word(&caps), kGetCapsFlags);
+    self->DPGetCaps(&caps, kGetCapsFlags);
     DpSessionDesc2 desc{};
     desc.size = kDescBytes;
     desc.flags = kSessionMigrateHost | kSessionKeepAlive;

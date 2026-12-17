@@ -119,7 +119,7 @@ struct Kit<msvc6::String, char> {
         msvc6::String_AssignSubstr(to, nullptr, from, 0, kAll);
     }
     static void Destroy(msvc6::String* s) { msvc6::String_Destroy(s, nullptr); }
-    static std::uint8_t& Count(msvc6::String* s) { return reinterpret_cast<std::uint8_t*>(s->ptr)[-1]; }
+    static std::uint8_t& Count(msvc6::String* s) { return s->ReferenceCount(); }
 };
 
 using NarrowKit = Kit<msvc6::String, char>;
@@ -138,7 +138,7 @@ struct WideKit {
         temp.ptr = block + 1;
         msvc6::WString_AssignSubstr(s, nullptr, &temp, 0, 0xFFFFFFFFu);
     }
-    static std::uint8_t& Count(msvc6::WString* s) { return reinterpret_cast<std::uint8_t*>(s->ptr)[-1]; }
+    static std::uint8_t& Count(msvc6::WString* s) { return s->ReferenceCount(); }
 };
 
 void CompareGetText(test::Context& ctx, GetTextFn candidate, int cases) {

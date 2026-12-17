@@ -97,8 +97,8 @@ void __fastcall MenuCNetThread_OpenSession(menus::CNetThread* self, void* edx, f
                                                     std::uint32_t lobby);  // game/net/menu_net_thread_open.cpp
 std::uint32_t __fastcall DirectX_CLocalPlayer_HasMessages(void* self,
                                                           void*);  // game/framework/directx_play_players.cpp
-std::uint32_t __fastcall DirectX_CRunningSession_CopyConstruct(std::uintptr_t self, void*,
-                                             std::uint32_t other);  // game/net/menu_net_thread.cpp
+std::uint32_t __fastcall DirectX_CRunningSession_CopyConstruct(s3re::game::framework::CRunningSession* self, void*,
+                                             const s3re::game::framework::CRunningSession* other);  // game/net/menu_net_thread.cpp
 s3re::game::framework::CConnectionShortcut* __fastcall DirectX_CTCPConnectionShortcut_Construct(
     s3re::game::framework::CConnectionShortcut* self, void*, msvc6::String host);  // game/framework/directx_netsession_game.cpp
 void __fastcall Menu_LeaveSessionState(std::uintptr_t self, void*);  // game/net/net_small.cpp
@@ -272,7 +272,7 @@ void OpenConnection(menus::CNetThread& thread, const Shortcut& from) {
 
 void OpenSession(menus::CNetThread& thread, Locals& l, std::uint32_t lobby) {
     RunningSession copy;
-    copy.CopyConstruct(Word(&l.session));
+    copy.CopyConstruct(&l.session);
     S3RE_CALL(kOpenSession, MenuCNetThread_OpenSession)(&thread, nullptr, copy, &l.player_name,
                                                         &l.password, lobby);
 }

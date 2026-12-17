@@ -85,7 +85,7 @@ msvc6::String NewString(std::uint8_t allocator) {
 // The inlined ~string of the first temporary (0x467d6c..0x467d99).
 void DestroyInline(msvc6::String& s) {
     if (s.ptr != nullptr) {
-        auto* const count = reinterpret_cast<std::uint8_t*>(s.ptr) - 1;
+        auto* const count = &s.ReferenceCount();
         if (*count == 0 || *count == kSharedRefMax) {
             msvc6::GameOperatorDelete(count);
         } else {

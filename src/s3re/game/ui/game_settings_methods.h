@@ -10,8 +10,8 @@
 
 namespace s3re::game {
 
-std::uint8_t __fastcall GameSettings_AddNetPlayer(s3re::game::GameSettings* self, void* edx, std::uintptr_t player, std::uint32_t netId);
-void __fastcall GameSettings_AttachNetPlayerToSlot(s3re::game::GameSettings* self, void* edx, std::uintptr_t player);
+std::uint8_t __fastcall GameSettings_AddNetPlayer(s3re::game::GameSettings* self, void* edx, s3re::game::framework::CPlayer* player, std::uint32_t netId);
+void __fastcall GameSettings_AttachNetPlayerToSlot(s3re::game::GameSettings* self, void* edx, s3re::game::framework::CPlayer* player);
 std::uint8_t __fastcall GameSettings_ByClan(const s3re::game::GameSettings* self, void* edx);
 void __fastcall GameSettings_ClearSlotInfosRequested(s3re::game::GameSettings* self, void* edx);
 std::uint32_t __fastcall GameSettings_ComputerPlayerCount(s3re::game::GameSettings* self, void* edx);
@@ -66,10 +66,10 @@ std::uint8_t __fastcall Menu_FtpByte8C(std::uintptr_t self, void* edx);
 
 namespace s3re::game {
 
-__forceinline std::uint8_t GameSettings::AddNetPlayer(std::uintptr_t player, std::uint32_t netId) {
+__forceinline std::uint8_t GameSettings::AddNetPlayer(s3re::game::framework::CPlayer* player, std::uint32_t netId) {
     return S3RE_CALL(0x004342a0, GameSettings_AddNetPlayer)(this, nullptr, player, netId);
 }
-__forceinline void GameSettings::AttachNetPlayerToSlot(std::uintptr_t player) {
+__forceinline void GameSettings::AttachNetPlayerToSlot(s3re::game::framework::CPlayer* player) {
     return S3RE_CALL(0x00434690, GameSettings_AttachNetPlayerToSlot)(this, nullptr, player);
 }
 __forceinline std::uint8_t GameSettings::ByClan() const {

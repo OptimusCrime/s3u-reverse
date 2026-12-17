@@ -107,6 +107,7 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/dynamic_cast.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -134,7 +135,6 @@ struct TypeDescriptor;
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
-void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const rtti::TypeDescriptor* srcType, const rtti::TypeDescriptor* targetType, std::int32_t isReference);  // msvc6/crt_rtti.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -193,7 +193,6 @@ constexpr std::uintptr_t kSoundOpen = 0x005fe760;
 constexpr std::uintptr_t kOperatorNew = 0x0061efb9;
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;
-constexpr std::uintptr_t kDynamicCast = 0x0061f9f0;            // __RTDynamicCast (CRT)
 
 constexpr std::uint32_t kPrimaryBytes = 0x50;
 constexpr std::uint32_t kOffscreenBytes = 0x50;
@@ -242,8 +241,6 @@ using This4Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t 
                                            std::uint32_t d);
 using This5Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                            std::uint32_t d, std::uint32_t e);
-using DynamicCastFn = void*(__cdecl*)(void* object, std::int32_t vfDelta, std::uintptr_t source,
-                                      std::uintptr_t target, std::int32_t isReference);
 using LandscapeCreateFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t width, std::uint32_t height,
                                                      void* context, SetupRect rect);
 
@@ -283,9 +280,8 @@ void* VirtualBase(void* surface) {
 void* VirtualBaseOrNull(void* surface) { return surface == nullptr ? nullptr : VirtualBase(surface); }
 
 // dynamic_cast<COffscreenSurface*>(CSimpleSurface*) through the CRT.
-void* AsOffscreen(void* surface) {
-    return S3RE_CALL_AS(kDynamicCast, msvc6::Rtti_DynamicCast, DynamicCastFn)(surface, 0, type_descriptor::kCSimpleSurface,
-                                                         type_descriptor::kCOffscreenSurface, 0);
+framework::COffscreenSurface* AsOffscreen(void* surface) {
+    return msvc6::DynamicCast<framework::COffscreenSurface>(surface, type_descriptor::kCSimpleSurface, type_descriptor::kCOffscreenSurface);
 }
 
 // Lock(0, desc, 0) and the unlock: reads the surface's description.

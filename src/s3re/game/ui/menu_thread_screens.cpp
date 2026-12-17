@@ -43,6 +43,7 @@
 #include "game/ui/menus_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/dynamic_cast.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
@@ -70,8 +71,6 @@ namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/crt_format.cpp
 // msvc6/crt_rtti.cpp
-void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const msvc6::rtti::TypeDescriptor* srcType,
-                               const msvc6::rtti::TypeDescriptor* targetType, std::int32_t isReference);
 // msvc6/string.cpp
 String* __fastcall String_ConcatChars2(String* self, const String* left, const char* right);
 }  // namespace s3re::msvc6
@@ -506,8 +505,8 @@ void PlayAmazonsIntro(CDrawThread* self) {
     const msvc6::String* const built = g_config.get().GetCDVideoDirectory(&directory, kAmazonsVideos);
     const String* path = S3RE_CALL(kConcatChars2, msvc6::String_ConcatChars2)(
         &file, built, g_amazonsCampaignVideos.get()[0]);
-    menus::CDrawer* const drawer = reinterpret_cast<game::menus::CDrawer*>(CallCdecl5(S3RE_CALL(kDynamicCast, msvc6::Rtti_DynamicCast), Address(self->drawer), 0,
-                                            type_descriptor::kCGameDrawer, type_descriptor::kMenusCDrawer, 0));
+    menus::CDrawer* const drawer =
+        msvc6::DynamicCast<menus::CDrawer>(self->drawer, type_descriptor::kCGameDrawer, type_descriptor::kMenusCDrawer);
     const std::uint32_t code = drawer->PlayVideo(path);
     EraseAndRelease(&file);
     EraseAndRelease(&directory);

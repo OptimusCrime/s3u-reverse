@@ -33,7 +33,7 @@ namespace s3re::watcom {
 struct VectorVirtuals {
     virtual std::uint32_t DeletingDestructor(std::uint32_t flags) = 0;                        // +0x00
     virtual std::uint32_t LengthChanged(std::uint32_t length) = 0;                            // +0x04
-    virtual std::uint32_t Equals(game::lobby::StatusMessage* a, const game::lobby::StatusMessage* b) = 0;                           // +0x08
+    virtual std::uint32_t Equals(const void* a, const void* b) = 0;                           // +0x08
     virtual std::uint32_t Find(const void* value, std::uint32_t occurrence, void* index) = 0; // +0x0c
 };
 
@@ -51,10 +51,11 @@ struct VectorBase : PtrVector {
     std::uint32_t Find(const void* value, std::uint32_t mode, void* index) {
         return Virtual().Find(value, mode, index);
     }
+    std::uint32_t EqualElements(const void* a, const void* b) { return Virtual().Equals(a, b); }
     // The elements' ==, by their addresses.
     std::uint32_t EqualElements(std::uint32_t a, std::uint32_t b) {
-        return Virtual().Equals(reinterpret_cast<game::lobby::StatusMessage*>(static_cast<std::uintptr_t>(a)),
-                                reinterpret_cast<const game::lobby::StatusMessage*>(static_cast<std::uintptr_t>(b)));
+        return Virtual().Equals(reinterpret_cast<const void*>(static_cast<std::uintptr_t>(a)),
+                                reinterpret_cast<const void*>(static_cast<std::uintptr_t>(b)));
     }
 };
 static_assert(sizeof(VectorBase) == 0x1c, "must match the game's layout");

@@ -39,6 +39,7 @@
 //   original's stack). EAX = PostMessage's.
 
 #include "watcom/isv_slist.h"
+#include "msvc6/dynamic_cast.h"
 #include "game/call.h"
 #include "watcom/ptr_vector.h"
 #include "game/ui/member_test_kit.h"
@@ -64,8 +65,6 @@ namespace s3re::watcom {
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/crt_rtti.cpp
-void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const msvc6::rtti::TypeDescriptor* srcType,
-                               const msvc6::rtti::TypeDescriptor* targetType, std::int32_t isReference);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -199,10 +198,7 @@ void __fastcall CScreenGroup_PushModal(ui::CScreenGroup* self, void*, ui::CScree
         added = 1;
     }
     Push(self->saved_added, kBoolListNewLink, &added);
-    const auto* const group = reinterpret_cast<const ui::CScreenGroup*>(S3RE_CALL(kDynamicCast, msvc6::Rtti_DynamicCast)(
-        reinterpret_cast<void*>(child), 0,
-        reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type_descriptor::kCScreenElement),
-        reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type_descriptor::kCScreenGroup), 0));
+    const auto* const group = msvc6::DynamicCast<ui::CScreenGroup>(reinterpret_cast<void*>(child), type_descriptor::kCScreenElement, type_descriptor::kCScreenGroup);
     reinterpret_cast<ui::CScreenElement*>(child)->Virtual().SetFocus(
         group->focus);
     self->captured = child;

@@ -248,7 +248,7 @@ std::uint32_t ReleaseCd(String* cd) {
     if (cd->ptr == nullptr) {
         return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(erased));
     }
-    auto* count = reinterpret_cast<std::uint8_t*>(cd->ptr) - 1;
+    auto* count = &cd->ReferenceCount();
     if (*count == kSharedCount || *count == kFrozenCount) {
         return msvc6::GameOperatorDelete(count);
     }

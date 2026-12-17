@@ -87,31 +87,31 @@ std::uint32_t __fastcall DirectX_CDirectPlay_DPConnect(framework::CDirectPlay* s
 std::uint32_t __fastcall DirectX_CDirectPlay_DPLConnect(framework::CDirectPlay* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectPlay_DPLDisconnect(framework::CDirectPlay* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectPlay_DPLConnectApplication(framework::CDirectPlay* self, void* edx, std::uint32_t flags);
-std::uint32_t __fastcall DirectX_CDirectPlay_DPEnumConnections(framework::CDirectPlay* self, void* edx, std::uint32_t a, std::uint32_t b,
-                                                               std::uint32_t c, std::uint32_t d);
-std::uint32_t __fastcall DirectX_CDirectPlay_DPInitializeConnection(framework::CDirectPlay* self, void* edx, std::uint32_t a,
-                                                                    std::uint32_t b);
-std::uint32_t __fastcall DirectX_CDirectPlay_DPGetSessionDesc(framework::CDirectPlay* self, void* edx, std::uint32_t a, std::uint32_t b);
-std::uint32_t __fastcall DirectX_CDirectPlay_DPSetSessionDesc(framework::CDirectPlay* self, void* edx, std::uint32_t a, std::uint32_t b);
+std::uint32_t __fastcall DirectX_CDirectPlay_DPEnumConnections(framework::CDirectPlay* self, void* edx, const void* application, std::uint32_t callback,
+                                                               void* context, std::uint32_t flags);
+std::uint32_t __fastcall DirectX_CDirectPlay_DPInitializeConnection(framework::CDirectPlay* self, void* edx, const void* connection,
+                                                                    std::uint32_t flags);
+std::uint32_t __fastcall DirectX_CDirectPlay_DPGetSessionDesc(framework::CDirectPlay* self, void* edx, void* description, std::uint32_t* size);
+std::uint32_t __fastcall DirectX_CDirectPlay_DPSetSessionDesc(framework::CDirectPlay* self, void* edx, const void* description, std::uint32_t flags);
 std::uint32_t __fastcall DirectX_CDirectPlay_DPDestroyPlayer(framework::CDirectPlay* self, void* edx, std::uint32_t id);
-std::uint32_t __fastcall DirectX_CDirectPlay_DPSetPlayerData(framework::CDirectPlay* self, void* edx, std::uint32_t a, std::uint32_t b,
-                                                             std::uint32_t c, std::uint32_t d);
-std::uint32_t __fastcall DirectX_CDirectPlay_DPGetPlayerData(framework::CDirectPlay* self, void* edx, std::uint32_t a, std::uint32_t b,
-                                                             std::uint32_t c, std::uint32_t d);
-std::uint32_t __fastcall DirectX_CDirectPlay_DPGetCaps(framework::CDirectPlay* self, void* edx, std::uint32_t a, std::uint32_t b);
-std::uint32_t __fastcall DirectX_CDirectPlay_DPLCreateCompoundAddress(framework::CDirectPlay* self, void* edx, std::uint32_t a,
-                                                                      std::uint32_t b, std::uint32_t c,
-                                                                      std::uint32_t d);
-std::uint32_t __fastcall DirectX_CDirectPlay_DPLGetConnectionSettings(framework::CDirectPlay* self, void* edx, std::uint32_t a,
-                                                                      std::uint32_t b, std::uint32_t c);
-std::uint32_t __fastcall DirectX_CDirectPlay_DPLSetConnectionSettings(framework::CDirectPlay* self, void* edx, std::uint32_t a,
-                                                                      std::uint32_t b, std::uint32_t c);
+std::uint32_t __fastcall DirectX_CDirectPlay_DPSetPlayerData(framework::CDirectPlay* self, void* edx, std::uint32_t player, const void* data,
+                                                             std::uint32_t size, std::uint32_t flags);
+std::uint32_t __fastcall DirectX_CDirectPlay_DPGetPlayerData(framework::CDirectPlay* self, void* edx, std::uint32_t player, void* data,
+                                                             std::uint32_t* size, std::uint32_t flags);
+std::uint32_t __fastcall DirectX_CDirectPlay_DPGetCaps(framework::CDirectPlay* self, void* edx, void* caps, std::uint32_t flags);
+std::uint32_t __fastcall DirectX_CDirectPlay_DPLCreateCompoundAddress(framework::CDirectPlay* self, void* edx, const void* elements,
+                                                                      std::uint32_t count, void* address,
+                                                                      std::uint32_t* size);
+std::uint32_t __fastcall DirectX_CDirectPlay_DPLGetConnectionSettings(framework::CDirectPlay* self, void* edx, std::uint32_t application,
+                                                                      void* settings, std::uint32_t* size);
+std::uint32_t __fastcall DirectX_CDirectPlay_DPLSetConnectionSettings(framework::CDirectPlay* self, void* edx, std::uint32_t flags,
+                                                                      std::uint32_t application, const void* settings);
 framework::CPlayer* __fastcall DirectX_CPlayer_ConstructDefault(s3re::game::framework::CPlayer* self, void* edx);
 framework::CPlayer* __fastcall DirectX_CPlayer_Construct(s3re::game::framework::CPlayer* self, void* edx, std::uint32_t id, String name0c, String name1c);
 void __fastcall DirectX_CPlayer_Destroy(s3re::game::framework::CPlayer* self, void* edx);
 void __fastcall DirectX_CPlayer_SetDirectPlay(framework::CPlayer* self, void* edx, s3re::game::framework::CDirectPlay* directPlay);
 const msvc6::String* __fastcall DirectX_CPlayer_GetName(framework::CPlayer* self, void* edx);
-std::uint32_t __fastcall DirectX_CPlayer_GetPlayerData(framework::CPlayer* self, void* edx, void* data, std::uint32_t size,
+std::uint32_t __fastcall DirectX_CPlayer_GetPlayerData(framework::CPlayer* self, void* edx, void* data, std::uint32_t* size,
                                                        std::uint32_t flags);
 void __fastcall DirectX_CPlayer_SetPlayerData(framework::CPlayer* self, void* edx, const void* data, std::uint32_t size,
                                                        std::uint32_t flags);
@@ -486,8 +486,9 @@ void Compare(test::Context& ctx, const Functions& ours, int cases) {
 }
 
 // Wrong: DPGetCaps calls GetSessionDesc's slot.
-std::uint32_t __fastcall WrongGetCaps(framework::CDirectPlay* self, void* edx, std::uint32_t a, std::uint32_t b) {
-    return DirectX_CDirectPlay_DPGetSessionDesc(self, edx, a, b);
+std::uint32_t __fastcall WrongGetCaps(framework::CDirectPlay* self, void* edx, void* caps, std::uint32_t flags) {
+    return DirectX_CDirectPlay_DPGetSessionDesc(self, edx, caps,
+                                                reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(flags)));
 }
 
 }  // namespace

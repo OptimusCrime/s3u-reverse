@@ -136,7 +136,7 @@ void CopyName(String* to, const String* x, std::uint8_t allocator) {
         to->ptr = const_cast<char*>(text);
         to->len = x->len;
         to->res = x->res;
-        ++reinterpret_cast<std::uint8_t*>(to->ptr)[-1];
+        ++to->ReferenceCount();
         return;
     }
     if (to->Grow(n, 1)) {

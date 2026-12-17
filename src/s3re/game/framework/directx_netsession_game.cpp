@@ -213,6 +213,8 @@
 // returns the same values (kAfterCatch*).
 
 #include "game/debug_log.h"
+#include "game/framework/direct_play.h"
+#include "game/framework/local_player.h"
 #include "game/framework/netsession_layout.h"
 #include "game/globals.h"
 #include "game/tables.h"
@@ -291,6 +293,7 @@ void __fastcall DirectX_CGameLocalPlayer_Destroy(s3re::game::framework::CPlayer*
 void __fastcall DirectX_CLocalPlayer_Destroy(s3re::game::framework::CPlayer* self, void*);      // framework/directx_play_players.cpp
 std::uint32_t __fastcall DirectX_CLocalPlayer_Clear(s3re::game::framework::CPlayer* self, void*);
 std::uint32_t __fastcall DirectX_CGameLocalPlayer_Clear(s3re::game::framework::CPlayer* self, void*);  // framework/directx_netsession_game.cpp
+std::uint32_t __fastcall DirectX_CGameNetSession_ResizeIndex(watcom::VectorBase* self, void*, std::uint32_t count);  // below
 std::uint32_t __fastcall DirectX_CGameRemotePlayer_Clear(
     s3re::game::framework::CPlayer* self, void*);  // framework/directx_netsession_game.cpp        // framework/directx_play_players.cpp
 std::uint32_t __fastcall DirectX_CLocalPlayer_Send(s3re::game::framework::CPlayer* self, void*, const framework::CPlayer* to, std::uint32_t flags,
@@ -300,7 +303,7 @@ std::uint32_t __fastcall DirectX_CLocalPlayer_GetMessageCount(s3re::game::framew
 std::uint32_t __fastcall DirectX_CLocalPlayer_Create(s3re::game::framework::CLocalPlayer* self, void*, const framework::DirectPlayName* name,
                                                      const void* data, std::uint32_t size,
                                                      std::uint32_t flags);  // framework/directx_play_players.cpp
-std::uint32_t __fastcall DirectX_CLocalPlayer_Receive(s3re::game::framework::CPlayer* self, void*, void* data, std::uint32_t size,
+std::uint32_t __fastcall DirectX_CLocalPlayer_Receive(s3re::game::framework::CPlayer* self, void*, void* data, std::uint32_t* size,
                                                       std::uint32_t* from);  // framework/directx_play_players.cpp
 void __fastcall DirectX_CGameNetSession_OnSystemMessage(framework::CGameNetSession* self, void*, const std::uint32_t* message,
                                                         std::uint32_t);         // framework/directx_netsession_game.cpp
@@ -309,10 +312,10 @@ std::uint32_t __fastcall DirectX_CRemotePlayer_DestroyPlayer(s3re::game::framewo
 void* __fastcall DirectX_CDirectPlayException_Construct(void* self, void* /*edx*/, std::int32_t hr, const char* where,
                                                         std::uint32_t mostDerived);  // framework/directx_input.cpp
 s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_ConstructFromDescription(s3re::game::framework::CRunningSession* self, void* /*edx*/,
-                                              s3re::game::framework::SessionDescription* desc);                // framework/string_members.cpp
+                                              const s3re::game::framework::SessionDescription* desc);                // framework/string_members.cpp
 const void* __fastcall DirectX_CRunningSession_GetInstance(s3re::game::framework::CRunningSession* self, void*);  // framework/directx_netsession.cpp
 std::uint32_t __fastcall RunningSessionVector_Resize(s3re::watcom::VectorBase* self, void*, std::uint32_t n);  // net/net_small.cpp
-s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_Assign(s3re::game::framework::CRunningSession* self, void* /*edx*/, s3re::game::framework::CRunningSession* x);  // framework/string_members.cpp
+s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_Assign(s3re::game::framework::CRunningSession* self, void* /*edx*/, const s3re::game::framework::CRunningSession* x);  // framework/string_members.cpp
 void __fastcall DestroyStringMember50_45f060(s3re::game::framework::CRunningSession* self, void* /*edx*/);               // framework/string_members.cpp
 framework::CConnectionShortcut* __fastcall DirectX_CConnectionShortcut_CopyConstruct(
     s3re::game::framework::CConnectionShortcut* self, void*, const framework::CConnectionShortcut* other);  // framework/directx_netsession.cpp
@@ -366,7 +369,6 @@ constexpr std::uintptr_t kGameRemoteClear = 0x005bd9f0;
 constexpr std::uintptr_t kGameRemoteDestroy = 0x005bd980;
 constexpr std::uintptr_t kSessionGetPlayer = 0x005bd080;
 constexpr std::uintptr_t kSessionSystemMessage = 0x005bcdc0;
-S3RE_CODE_CONSTANT std::uintptr_t kResizeIndex = S3RE_CODE(0x005bdcb0, DirectX_CGameNetSession_ResizeIndex);
 constexpr std::uintptr_t kIndexDeletePlayer = 0x005bd240;
 S3RE_CODE_CONSTANT std::uintptr_t kShortcutConstruct = S3RE_CODE(0x005ba380, DirectX_CConnectionShortcut_Construct);      // CConnectionShortcut(provider, data, size, name, flags)
 constexpr std::uintptr_t kShortcutCopyConstruct = 0x005ba5f0;
@@ -407,20 +409,15 @@ constexpr std::uintptr_t kPlayerVectorCopyPart = 0x004732f0;
 constexpr std::uintptr_t kPlayerVectorDestroy = 0x00462b00;    // ~WCPtrSortedVector<CPlayer>
 constexpr std::uintptr_t kPlayerVectorBareDestroy = 0x005bdf70;  // ~WCBareVectorBase<void*>
 constexpr std::uintptr_t kIndexFixIndex = 0x004729a0;          // the index's checked operator[]
-constexpr std::uintptr_t kRunningSessionGetInstance = 0x005bb200;
 S3RE_CODE_CONSTANT std::uint32_t kCollectPlayerCallback = S3RE_CODE(0x005bc770, DirectX_CGameNetSession_CollectPlayer);
 constexpr std::uint32_t kEnumPlayersSession = 0x80;            // DPENUMPLAYERS_SESSION
 constexpr std::uint32_t kPlayerVectorCapacity = 10;
 constexpr std::uint32_t kPlayerVectorGrow = 5;
 constexpr std::uint32_t kPlayerVectorExceptions = 0x6e;
 // CGameNetSession::OnDestroyPlayer 0x5bcad0 (r18-part5)
-constexpr std::uintptr_t kStringAssignChars = 0x004021c0;   // assign(const char*, n)
-constexpr std::uintptr_t kStringFromText = 0x00401a10;      // string(const char*, n)
 constexpr std::uintptr_t kPlayerConstructNamed = 0x005c0bb0;  // CPlayer(id, string, string)
 constexpr std::uint32_t kWholeString = 0xFFFFFFFFu;
-constexpr std::size_t kPlayerBytes = 0x2c;                  // a CPlayer (a temporary here)
 // CollectSession 0x5bc310 (r18-part5)
-constexpr std::uintptr_t kSessionAssign = 0x005be000;         // CRunningSession::operator=
 constexpr std::uintptr_t kSessionDestroy = 0x0045f060;        // ~CRunningSession
 constexpr std::uintptr_t kRunningSessionsResize = 0x00463bc0;
 constexpr std::uint32_t kEnumSessionsTimedOut = 1;            // DPESC_TIMEDOUT
@@ -431,7 +428,6 @@ constexpr std::uintptr_t kStringTidyFree = 0x00401d20;
 constexpr std::uint32_t kLineTcpConnection = 197;
 constexpr std::uint32_t kAddressBufferBytes = 0x400;
 constexpr std::uint32_t kGuidBytes = 16;
-constexpr std::size_t kLocalDirectPlayBytes = 0x10;
 constexpr std::uint32_t kEnumSessionsStopAsync = 0x20;       // DPENUMSESSIONS_STOPASYNC
 constexpr std::uint32_t kFindSessionMilliseconds = 20000;
 constexpr std::uint32_t kFindSessionPollMilliseconds = 250;
@@ -471,86 +467,10 @@ constexpr std::uint32_t kLineSlot7 = 677;
 constexpr std::uint32_t kLineSlot11 = 684;
 constexpr std::uint32_t kSessionLost = 0x31;  // DPSYS_SESSIONLOST
 
-// IDirectPlay4A methods (byte offsets into its vtable).
-constexpr std::uint32_t kPlayClose = 0x10;
-constexpr std::uint32_t kPlayEnumPlayers = 0x30;
-constexpr std::uint32_t kPlayEnumSessions = 0x34;
-constexpr std::uint32_t kPlayOpen = 0x60;
-
-// Virtual slots (byte offsets).
-constexpr std::uint32_t kSlotDelete = 0x00;          // scalar deleting destructor
-constexpr std::uint32_t kSlotReportError = 0x04;     // CGameNetSession
-constexpr std::uint32_t kSlotCreateRemote = 0x08;    // CGameNetSession
-constexpr std::uint32_t kSlotSystemMessage = 0x1c;   // CGameNetSession slot 7 (OnSessionLost)
-// The session's handlers of the DPSYS messages (OnSystemMessage).
-constexpr std::uint32_t kSlotOnCreatePlayer = 0x0c;
-constexpr std::uint32_t kSlotOnDestroyPlayer = 0x10;
-constexpr std::uint32_t kSlotOnCreateGroup = 0x14;
-constexpr std::uint32_t kSlotOnDestroyGroup = 0x18;
-constexpr std::uint32_t kSlotOnSessionLost = 0x1c;
-constexpr std::uint32_t kSlotOnSetSessionDesc = 0x20;
-constexpr std::uint32_t kSlotOnSetPlayerData = 0x24;
-constexpr std::uint32_t kSlotOnSetGroupData = 0x28;
-constexpr std::uint32_t kSlotOnHost = 0x2c;
-constexpr std::uint32_t kSlotFind = 0x0c;            // the sorted vector's find (key*, mode, int* index)
-
 // Find modes of the sorted vector (the second argument; meaning from use).
 constexpr std::uint32_t kFindAny = 0;
 constexpr std::uint32_t kFindExact = 1;
 constexpr std::uint32_t kFindInsert = 3;
-
-using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using Arg1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
-using Arg2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
-using Arg3Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c);
-using Arg4Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c,
-                                          std::uint32_t d);
-std::uint32_t Ptr(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
-
-template <typename Target>
-std::uint32_t Call(Target fn, const void* self) {
-    return reinterpret_cast<ThisFn>(fn)(const_cast<void*>(self), nullptr);
-}
-template <typename Target>
-std::uint32_t Call(Target fn, const void* self, std::uint32_t a) {
-    return reinterpret_cast<Arg1Fn>(fn)(const_cast<void*>(self), nullptr, a);
-}
-template <typename Target>
-std::uint32_t Call(Target fn, const void* self, std::uint32_t a, std::uint32_t b) {
-    return reinterpret_cast<Arg2Fn>(fn)(const_cast<void*>(self), nullptr, a, b);
-}
-template <typename Target>
-std::uint32_t Call(Target fn, const void* self, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
-    return reinterpret_cast<Arg3Fn>(fn)(const_cast<void*>(self), nullptr, a, b, c);
-}
-template <typename Target>
-std::uint32_t Call(Target fn, const void* self, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d) {
-    return reinterpret_cast<Arg4Fn>(fn)(const_cast<void*>(self), nullptr, a, b, c, d);
-}
-template <typename Target>
-std::uint32_t Call(Target fn, const void* self, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d,
-                   std::uint32_t e) {
-    using Arg5Fn = std::uint32_t(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t, std::uint32_t,
-                                              std::uint32_t, std::uint32_t);
-    return reinterpret_cast<Arg5Fn>(fn)(const_cast<void*>(self), nullptr, a, b, c, d, e);
-}
-
-// A virtual member through the object's first vtable.
-template <typename... Args>
-std::uint32_t Virtual(const void* object, std::uint32_t slot, Args... args) {
-    const auto vtable = *static_cast<const std::uintptr_t*>(object);
-    return Call(*reinterpret_cast<const std::uintptr_t*>(vtable + slot), object, static_cast<std::uint32_t>(args)...);
-}
-
-// A COM method of the session's IDirectPlay4A.
-template <typename... Args>
-std::int32_t PlayCall(const CGameNetSession* session, std::uint32_t slot, Args... args) {
-    void* const play = session->play;
-    using Fn = std::int32_t(__stdcall*)(void*, decltype(static_cast<std::uint32_t>(args))...);
-    const auto vtable = *static_cast<const std::uintptr_t*>(play);
-    return reinterpret_cast<Fn>(*reinterpret_cast<const std::uintptr_t*>(vtable + slot))(
-        play, static_cast<std::uint32_t>(args)...);
-}
 
 std::uint32_t ThrowIfFailed(std::int32_t hr, const GameText& where) {
     using Fn = std::uint32_t(__stdcall*)(std::int32_t hr, const char* where);
@@ -564,16 +484,19 @@ std::uint32_t DebugLog(const GameText& format, Args... args) {
 }
 
 CGameNetSession* AsSession(void* self) { return static_cast<CGameNetSession*>(self); }
-CPlayer* AsPlayer(framework::CPlayer* self) { return self; }
+framework::CGameLocalPlayer* AsLocal(CPlayer* self) { return static_cast<framework::CGameLocalPlayer*>(self); }
 // The session a player belongs to (its CDirectPlay is a CGameNetSession).
 CGameNetSession* SessionOf(const CPlayer* player) { return static_cast<CGameNetSession *>(player->directPlay); }
 
-PlayerIndex* IndexEntries(const VectorBase* index) { return reinterpret_cast<PlayerIndex*>(index->data); }
+using PlayerIndexVector = watcom::ValueVector<PlayerIndex>;
+using ShortcutVector = watcom::ValueVector<CConnectionShortcut>;
+using RunningSessionVector = watcom::ValueVector<framework::CRunningSession>;
+using PlayerVector = watcom::ValueVector<CPlayer*>;
 
 // The sorted index's find (its vtable slot 3): true when found; the
 // position in *at.
 bool Find(VectorBase* index, const void* key, std::uint32_t mode, std::int32_t* at) {
-    return Virtual(index, kSlotFind, Ptr(key), mode, Ptr(at)) != 0;
+    return index->Find(key, mode, at) != 0;
 }
 
 // The index entry of `id`: found (mode 0) when the index is not empty.
@@ -589,8 +512,9 @@ std::uint32_t Resize(VectorBase* index, std::uint32_t count);
 
 // InsertIndex (see the file comment), for the sorted vectors of `T`
 // (`resize`: their bare resize). EAX: the new filled, or 0.
-template <typename T>
-std::uint32_t InsertSorted(VectorBase* index, const T& entry, std::uintptr_t resize) {
+template <typename T, typename Vector>
+std::uint32_t InsertSorted(watcom::ValueVector<T>* index, const T& entry,
+                           std::uint32_t(__fastcall* resize)(Vector* self, void* edx, std::uint32_t capacity)) {
     std::int32_t at = 0;
     if (index->length != 0) {
         Find(index, &entry, kFindInsert, &at);
@@ -605,14 +529,14 @@ std::uint32_t InsertSorted(VectorBase* index, const T& entry, std::uintptr_t res
             return 0;
         }
         const std::uint32_t capacity = index->capacity + index->grow;
-        if (Call(resize, index, capacity) == 0) {
+        if (resize(index, nullptr, capacity) == 0) {
             return 0;
         }
         if (index->length > capacity) {
             index->length = capacity;
         }
     }
-    T* const entries = reinterpret_cast<T*>(index->data);
+    T* const entries = index->Elements();
     const auto length = static_cast<std::int32_t>(index->length);
     // The original tests the slot's address for null (as integers here: the
     // compiler may not drop the test).
@@ -636,13 +560,13 @@ std::uint32_t InsertSorted(VectorBase* index, const T& entry, std::uintptr_t res
     return static_cast<std::uint32_t>(++index->filled);
 }
 
-std::uint32_t InsertIndex(VectorBase* index, const PlayerIndex& entry) {
-    return InsertSorted(index, entry, kResizeIndex);
+std::uint32_t InsertIndex(PlayerIndexVector* index, const PlayerIndex& entry) {
+    return InsertSorted(index, entry, S3RE_CALL(0x005bdcb0, DirectX_CGameNetSession_ResizeIndex));
 }
 
 // Removes the entry at `at` (the entries above it moved down).
-void RemoveIndexAt(VectorBase* index, std::int32_t at) {
-    PlayerIndex* const entries = IndexEntries(index);
+void RemoveIndexAt(PlayerIndexVector* index, std::int32_t at) {
+    PlayerIndex* const entries = index->Elements();
     for (std::int32_t i = at; i < static_cast<std::int32_t>(index->length) - 1; ++i) {
         entries[i] = entries[i + 1];
     }
@@ -670,12 +594,12 @@ int DirectPlayExceptionFilter(const EXCEPTION_RECORD* record, CaughtException* c
     return EXCEPTION_EXECUTE_HANDLER;
 }
 
-std::uint32_t CodeOf(void* exception) { return reinterpret_cast<framework::CException*>(exception)->GetCode(); }
+std::uint32_t CodeOf(void* exception) { return static_cast<framework::CException*>(exception)->GetCode(); }
 
 // The end of every catch: the code reported to the session (its slot 1),
 // the exception deleted.
 void ReportAndDelete(const CPlayer* player, void* exception) {
-    Virtual(player->directPlay, kSlotReportError, CodeOf(exception));
+    SessionOf(player)->Virtual().ReportError(CodeOf(exception));
     msvc6::DeleteCaughtException(exception);
 }
 
@@ -692,9 +616,9 @@ std::uint32_t Guarded(Body body, CaughtException* caught) {
 
 // The destructors' frames: a throw from the body unwinds the base part
 // (`unwind`) first, then lets the exception pass.
-template <typename Target>
-int UnwindThen(Target unwind, void* self) {
-    Call(unwind, self);
+template <typename Self, typename Target>
+int UnwindThen(Target unwind, Self* self) {
+    unwind(self, nullptr);
     return EXCEPTION_CONTINUE_SEARCH;
 }
 
@@ -706,13 +630,13 @@ int UnwindThen(Target unwind, void* self) {
 
 // Purpose: the game's DirectPlay session object (empty player index and
 // connection list, no connection chosen).
-s3re::game::framework::CGameNetSession* __fastcall DirectX_CGameNetSession_Construct(s3re::game::framework::CGameNetSession* self, void*, std::uint32_t value) {
+s3re::game::framework::CGameNetSession* __fastcall DirectX_CGameNetSession_Construct(s3re::game::framework::CGameNetSession* self, void*, const s3re::game::framework::Guid* application) {
     self->CDirectPlay::Construct();
     watcom::ConstructVector(&self->playerIndex, kIndexCapacity, kListGrow, sizeof(PlayerIndex),
                             vtables::kWCBareVectorBase_NetPlayerIndex, vtables::kNetPlayerIndexVector);
     watcom::ConstructVector(&self->shortcuts, kIndexCapacity, kListGrow, sizeof(CConnectionShortcut),
                             vtables::kWCBareVectorBase_CConnectionShortcut, vtables::kConnectionShortcutVector);
-    self->unk48 = value;
+    self->application = application;
     self->open = 0;
     self->shortcut.ConstructEmpty();
     self->playerList = nullptr;
@@ -747,20 +671,19 @@ void __fastcall DirectX_CGameNetSession_Destroy(s3re::game::framework::CGameNetS
     self->vtable = vtables::kCGameNetSession;
     CloseUnwinding(self);
     self->shortcut.Destroy();
-    VectorBase* const shortcuts = &self->shortcuts;
+    ShortcutVector* const shortcuts = &self->shortcuts;
     shortcuts->vtable = vtables::kWCBareVectorBase_CConnectionShortcut;
     if (shortcuts->data != 0) {
         for (std::int32_t i = 0; i < shortcuts->filled; ++i) {
-            Virtual(reinterpret_cast<void*>(shortcuts->data + static_cast<std::uint32_t>(i) * sizeof(CConnectionShortcut)),
-                    kSlotDelete, 0);
+            framework::DestructorOf(&(*shortcuts)[static_cast<std::uint32_t>(i)]).DeletingDestructor(0);
         }
-        msvc6::GameOperatorDelete(reinterpret_cast<void*>(shortcuts->data));
+        msvc6::GameOperatorDelete(shortcuts->Elements());
     }
     shortcuts->vtable = vtables::kWCExcept;
-    VectorBase* const index = &self->playerIndex;
+    PlayerIndexVector* const index = &self->playerIndex;
     index->vtable = vtables::kWCBareVectorBase_NetPlayerIndex;
     if (index->data != 0) {
-        msvc6::GameOperatorDelete(reinterpret_cast<void*>(index->data));
+        msvc6::GameOperatorDelete(index->Elements());
     }
     index->vtable = vtables::kWCExcept;
     self->CDirectPlay::Destroy();
@@ -779,9 +702,9 @@ namespace {
 
 // The index emptied (clear(), inlined): the block freed, filled kept only
 // when negative (the library's quirk), no entries.
-void ClearIndex(VectorBase* index) {
+void ClearIndex(PlayerIndexVector* index) {
     const std::int32_t kept = index->filled < 0 ? index->filled : 0;
-    msvc6::GameOperatorDelete(reinterpret_cast<void*>(index->data));
+    msvc6::GameOperatorDelete(index->Elements());
     index->filled = kept;
     index->data = 0;
     index->capacity = 0;
@@ -807,17 +730,17 @@ std::uint32_t __fastcall DirectX_CGameNetSession_Close(framework::CGameNetSessio
 // Purpose: connects DirectPlay through a connection (service provider and
 // address) and remembers it.
 framework::CConnectionShortcut* __fastcall DirectX_CGameNetSession_Connect(framework::CGameNetSession* self, void*, const CConnectionShortcut* shortcut) {
-    reinterpret_cast<framework::CDirectSoundBuffer*>(self)->Release();
+    self->DPDisconnect();
     self->DPConnect();
-    self->DPInitializeConnection(Ptr(shortcut->connection), 0);
-    return static_cast<framework::CConnectionShortcut*>(&self->shortcut)->Assign(shortcut);
+    self->DPInitializeConnection(shortcut->connection, 0);
+    return self->shortcut.Assign(shortcut);
 }
 
 namespace {
 
 std::uint32_t EnumPlayers(CGameNetSession* session) {
     session->open = 1;
-    const std::int32_t hr = PlayCall(session, kPlayEnumPlayers, 0u, kEnumPlayersCallback, Ptr(session), 0u);
+    const std::int32_t hr = session->play->EnumPlayers(nullptr, kEnumPlayersCallback, session, 0);
     return ThrowIfFailed(hr, texts::kDPEnumPlayers);
 }
 
@@ -826,7 +749,7 @@ std::uint32_t EnumPlayers(CGameNetSession* session) {
 // Purpose: opens (joins or hosts) a session and enumerates its players.
 std::uint32_t __fastcall DirectX_CGameNetSession_Open(framework::CGameNetSession* self, void*, s3re::game::framework::SessionDescription* desc, std::uint32_t flags) {
     CGameNetSession* const session = self;
-    ThrowIfFailed(PlayCall(session, kPlayOpen, Ptr(desc), flags), texts::kDPOpen);
+    ThrowIfFailed(session->play->Open(desc, flags), texts::kDPOpen);
     return EnumPlayers(session);
 }
 
@@ -850,10 +773,10 @@ int FreeBlock(void* block) {
     return EXCEPTION_CONTINUE_SEARCH;
 }
 
-std::uint32_t ConstructRemote(void* block, std::uint32_t id, const framework::DirectPlayName* name) {
-    std::uint32_t made = 0;
+CPlayer* ConstructRemote(void* block, std::uint32_t id, const framework::DirectPlayName* name) {
+    CPlayer* made = nullptr;
     __try {
-        made = Call(S3RE_CALL(kRemotePlayerConstruct, DirectX_CRemotePlayer_Construct), block, id, Ptr(name));
+        made = S3RE_CALL(kRemotePlayerConstruct, DirectX_CRemotePlayer_Construct)(static_cast<CPlayer*>(block), nullptr, id, name);
     } __finally {
         if (AbnormalTermination()) {
             FreeBlock(block);
@@ -865,11 +788,11 @@ std::uint32_t ConstructRemote(void* block, std::uint32_t id, const framework::Di
 }  // namespace
 
 // Purpose: makes the record of a player another computer created.
-std::uint32_t __fastcall DirectX_CGameNetSession_CreateRemotePlayer(framework::CGameNetSession* self, void*, std::uint32_t id,
+s3re::game::framework::CPlayer* __fastcall DirectX_CGameNetSession_CreateRemotePlayer(framework::CGameNetSession* self, void*, std::uint32_t id,
                                                                    const s3re::game::framework::DirectPlayName* name) {
     void* const block = msvc6::GameOperatorNew(sizeof(CPlayer));
     if (block == nullptr) {
-        return 0;
+        return nullptr;
     }
     return ConstructRemote(block, id, name);
 }
@@ -879,13 +802,13 @@ std::uint32_t __fastcall DirectX_CGameNetSession_CreateRemotePlayer(framework::C
 std::uint32_t __fastcall DirectX_CGameNetSession_OnCreatePlayer(framework::CGameNetSession* self, void*, const s3re::game::framework::CreatePlayerMessage* message) {
     CGameNetSession* const session = self;
     framework::CPlayer* const player =
-        reinterpret_cast<game::framework::CPlayer*>(Virtual(self, kSlotCreateRemote, message->id, Ptr(&message->name)));
+        self->Virtual().CreateRemotePlayer(message->id, &message->name);
     if (player == nullptr) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
             texts::kLpPlayer.c_str(), texts::kNetsessionFile.c_str(), kLineCreatePlayer);
     }
     player->SetDirectPlay(self);
-    const PlayerIndex entry{AsPlayer(player)->id, AsPlayer(player)};
+    const PlayerIndex entry{player->id, player};
     return InsertIndex(&session->playerIndex, entry);
 }
 
@@ -903,8 +826,8 @@ void __fastcall DirectX_CGameNetSession_OnHost(framework::CGameNetSession*, void
 }
 
 // Purpose: the player record of a DirectPlay id.
-std::uint32_t __fastcall DirectX_CGameNetSession_GetPlayer(framework::CGameNetSession* self, void*, std::uint32_t id) {
-    VectorBase* const index = &self->playerIndex;
+s3re::game::framework::CPlayer* __fastcall DirectX_CGameNetSession_GetPlayer(framework::CGameNetSession* self, void*, std::uint32_t id) {
+    PlayerIndexVector* const index = &self->playerIndex;
     const PlayerIndex key{id, nullptr};
     std::int32_t at = 0;
     std::int32_t position = -1;
@@ -912,13 +835,13 @@ std::uint32_t __fastcall DirectX_CGameNetSession_GetPlayer(framework::CGameNetSe
         position = at;
     }
     const std::uint32_t checked = watcom::CheckedIndex(index, position, [&] { return Resize(index, 1); });
-    return Ptr(IndexEntries(index)[checked].player);
+    return (*index)[checked].player;
 }
 
 // Purpose: resizes the player index's block (the entries that fit are
 // kept).
-std::uint32_t __fastcall DirectX_CGameNetSession_ResizeIndex(framework::CGameNetSession* self, void*, std::uint32_t count) {
-    VectorBase* const index = reinterpret_cast<VectorBase*>(self);
+std::uint32_t __fastcall DirectX_CGameNetSession_ResizeIndex(s3re::watcom::VectorBase* self, void*, std::uint32_t count) {
+    auto* const index = static_cast<PlayerIndexVector*>(self);
     const std::int32_t kept = index->filled < static_cast<std::int32_t>(count) ? index->filled
                                                                                : static_cast<std::int32_t>(count);
     PlayerIndex* block = nullptr;
@@ -929,13 +852,13 @@ std::uint32_t __fastcall DirectX_CGameNetSession_ResizeIndex(framework::CGameNet
         }
         for (std::int32_t i = 0; i < kept; ++i) {
             if (block + i != nullptr) {
-                block[i] = IndexEntries(index)[i];
+                block[i] = (*index)[i];
             }
         }
     }
-    msvc6::GameOperatorDelete(reinterpret_cast<void*>(index->data));
+    msvc6::GameOperatorDelete(index->Elements());
     index->filled = kept;
-    index->data = Ptr(block);
+    index->SetElements(block);
     index->capacity = count;
     return 1;
 }
@@ -943,7 +866,7 @@ std::uint32_t __fastcall DirectX_CGameNetSession_ResizeIndex(framework::CGameNet
 namespace {
 
 std::uint32_t Resize(VectorBase* index, std::uint32_t count) {
-    return DirectX_CGameNetSession_ResizeIndex(reinterpret_cast<framework::CGameNetSession*>(index), nullptr, count);
+    return DirectX_CGameNetSession_ResizeIndex(index, nullptr, count);
 }
 
 }  // namespace
@@ -965,7 +888,7 @@ void* __fastcall DirectX_CPlayerIndex_Construct(framework::SessionPlayerIndex* s
 // Purpose: deletes the player an index entry owns.
 void __fastcall DirectX_CPlayerIndex_DeletePlayer(framework::SessionPlayerIndex* self, void*) {
     if (self->player != nullptr) {
-        Virtual(self->player, kSlotDelete, 1);
+        framework::DestructorOf(self->player).DeletingDestructor(1);
     }
     self->player = nullptr;
 }
@@ -982,15 +905,11 @@ std::uint32_t __fastcall DirectX_CPlayerIndex_Less(framework::SessionPlayerIndex
 
 namespace {
 
-constexpr std::size_t kLocalFlag = 0x44;  // CGameLocalPlayer's byte (see the file comment)
-
-std::uint8_t& LocalFlag(void* self) { return static_cast<std::uint8_t*>(self)[kLocalFlag]; }
-
-void SetGameLocalVtables(void* self) {
-    auto* const words = static_cast<std::uint32_t*>(self);
-    words[0] = vtables::kCGameLocalPlayer;
-    words[0x2c / 4] = vtables::kCGameLocalPlayer_waitable;
-    words[0x30 / 4] = vtables::kCGameLocalPlayer_handle;
+void SetGameLocalVtables(CPlayer* self) {
+    framework::CGameLocalPlayer* const local = AsLocal(self);
+    local->vtable = vtables::kCGameLocalPlayer;
+    local->waitable.vtable = vtables::kCGameLocalPlayer_waitable;
+    local->waitable.handle.vtable = vtables::kCGameLocalPlayer_handle;
 }
 
 }  // namespace
@@ -998,7 +917,7 @@ void SetGameLocalVtables(void* self) {
 // Purpose: the local player of the game's session.
 framework::CPlayer* __fastcall DirectX_CGameLocalPlayer_Construct(s3re::game::framework::CPlayer* self, void*) {
     S3RE_CALL(kLocalConstruct, DirectX_CLocalPlayer_Construct)(self, nullptr);
-    LocalFlag(self) = 0;
+    AsLocal(self)->sessionLost = 0;
     SetGameLocalVtables(self);
     return self;
 }
@@ -1015,9 +934,9 @@ framework::CPlayer* __fastcall DirectX_CGameLocalPlayer_ScalarDeletingDestructor
 namespace {
 
 template <typename Clear, typename Unwind>
-void ClearUnwinding(void* self, Clear clear, Unwind unwind) {
+void ClearUnwinding(CPlayer* self, Clear clear, Unwind unwind) {
     __try {
-        Call(clear, self);
+        clear(self, nullptr);
     } __finally {
         if (AbnormalTermination()) {
             UnwindThen(unwind, self);
@@ -1041,7 +960,7 @@ namespace {
 
 // 0x5bd355..0x5bd416: the player's entry removed from its session's index.
 void RemoveFromIndex(CPlayer* player) {
-    VectorBase* const index = &SessionOf(player)->playerIndex;
+    PlayerIndexVector* const index = &SessionOf(player)->playerIndex;
     if (!Contains(index, player->id)) {
         return;
     }
@@ -1058,7 +977,7 @@ void RemoveFromIndex(CPlayer* player) {
 std::uint32_t __fastcall DirectX_CGameLocalPlayer_Clear(s3re::game::framework::CPlayer* self, void*) {
     CPlayer* const player = self;
     RemoveFromIndex(player);
-    if (LocalFlag(self) != 0) {
+    if (AsLocal(self)->sessionLost != 0) {
         player->id = 0;
     }
     CaughtException caught;
@@ -1075,19 +994,19 @@ std::uint32_t __fastcall DirectX_CGameLocalPlayer_Clear(s3re::game::framework::C
 namespace {
 
 // GetPlayerData with the catch (the local and remote players' slot 2).
-std::uint32_t GetPlayerDataCatching(framework::CPlayer* self, std::uint32_t a, std::uint32_t b, std::uint32_t c,
+std::uint32_t GetPlayerDataCatching(CPlayer* self, void* data, std::uint32_t* size, std::uint32_t flags,
                                     std::uint32_t afterCatch) {
-    CPlayer* const player = AsPlayer(self);
+    CPlayer* const player = self;
     CaughtException caught;
     const std::uint32_t eax = Guarded(
-        [&] { return self->GetPlayerData(reinterpret_cast<void*>(a), b, c); },
+        [&] { return self->GetPlayerData(data, size, flags); },
         &caught);
     if (!caught.caught) {
         return eax;
     }
-    DebugLog(texts::kDPlayGetPlayerDataError, CodeOf(caught.object), player->id, c);
+    DebugLog(texts::kDPlayGetPlayerDataError, CodeOf(caught.object), player->id, flags);
     ReportAndDelete(player, caught.object);
-    *reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(b)) = 0;
+    *size = 0;
     return afterCatch;
 }
 
@@ -1095,9 +1014,9 @@ std::uint32_t GetPlayerDataCatching(framework::CPlayer* self, std::uint32_t a, s
 
 // Purpose: reads the player's DirectPlay data (a failure is logged and
 // reported, the size set to 0).
-std::uint32_t __fastcall DirectX_CGameLocalPlayer_GetPlayerData(s3re::game::framework::CPlayer* self, void*, std::uint32_t a, std::uint32_t b,
-                                                                std::uint32_t c) {
-    return GetPlayerDataCatching(self, a, b, c, kAfterCatchLocalGetPlayerData);
+std::uint32_t __fastcall DirectX_CGameLocalPlayer_GetPlayerData(s3re::game::framework::CPlayer* self, void*, void* data, std::uint32_t* size,
+                                                                std::uint32_t flags) {
+    return GetPlayerDataCatching(self, data, size, flags, kAfterCatchLocalGetPlayerData);
 }
 
 // Purpose: sends a message from the local player (a failure is logged and
@@ -1107,7 +1026,7 @@ std::uint32_t __fastcall DirectX_CGameLocalPlayer_Send(s3re::game::framework::CP
     CPlayer* const player = self;
     CaughtException caught;
     const std::uint32_t eax = Guarded(
-        [&] { return Call(S3RE_CALL(kLocalSend, DirectX_CLocalPlayer_Send), self, Ptr(to), flags, Ptr(data), size); },
+        [&] { return S3RE_CALL(kLocalSend, DirectX_CLocalPlayer_Send)(self, nullptr, to, flags, data, size); },
         &caught);
     if (!caught.caught) {
         return eax;
@@ -1133,9 +1052,9 @@ std::uint32_t __fastcall DirectX_CGameLocalPlayer_GetMessageCount(s3re::game::fr
     }
     std::uint32_t message = kSessionLost;
     DebugLog(texts::kDPlayGetMessageCountError, CodeOf(caught.object), player->id);
-    Virtual(player->directPlay, kSlotSystemMessage, Ptr(&message));
+    SessionOf(player)->Virtual().OnSessionLost(&message);
     msvc6::DeleteCaughtException(caught.object);
-    LocalFlag(self) = 1;
+    AsLocal(self)->sessionLost = 1;
     return 0;
 }
 
@@ -1144,29 +1063,28 @@ std::uint32_t __fastcall DirectX_CGameLocalPlayer_GetMessageCount(s3re::game::fr
 std::uint32_t __fastcall DirectX_CGameLocalPlayer_Create(s3re::game::framework::CPlayer* self, void*, const s3re::game::framework::DirectPlayName* name, const void* data,
                                                          std::uint32_t size, std::uint32_t flags) {
     CPlayer* const player = self;
-    Call(S3RE_CALL(kLocalCreate, DirectX_CLocalPlayer_Create), self, Ptr(name), Ptr(data), size, flags);
+    S3RE_CALL(kLocalCreate, DirectX_CLocalPlayer_Create)(AsLocal(self), nullptr, name, data, size, flags);
     const PlayerIndex entry{player->id, player};
     const std::uint32_t eax = InsertIndex(&SessionOf(player)->playerIndex, entry);
-    LocalFlag(self) = 0;
+    AsLocal(self)->sessionLost = 0;
     return eax;
 }
 
 // Purpose: takes the next message for the local player; system messages go
 // to the session, messages from unknown players are dropped. True with the
 // sender's record for a player's message.
-std::uint8_t __fastcall DirectX_CGameLocalPlayer_Receive(s3re::game::framework::CPlayer* self, void*, void* data, std::uint32_t size,
-                                                 std::uint32_t* from) {
+std::uint8_t __fastcall DirectX_CGameLocalPlayer_Receive(s3re::game::framework::CPlayer* self, void*, void* data, std::uint32_t* size,
+                                                 s3re::game::framework::CPlayer** from) {
     CPlayer* const player = self;
-    std::uint32_t sender = size;  // the stack slot of `size` (see the file comment)
+    std::uint32_t sender = reinterpret_cast<std::uintptr_t>(size);  // the stack slot of `size` (see the file comment)
     const auto received = static_cast<std::uint8_t>(
-        Call(S3RE_CALL(kLocalReceive, DirectX_CLocalPlayer_Receive), self, Ptr(data), size, Ptr(&sender)));
+        S3RE_CALL(kLocalReceive, DirectX_CLocalPlayer_Receive)(self, nullptr, data, size, &sender));
     if (received != 1) {
         return received;  // AL as Receive returned it
     }
     CGameNetSession* const session = SessionOf(player);
     if (sender == 0) {
-        Call(S3RE_CALL(kSessionSystemMessage, DirectX_CGameNetSession_OnSystemMessage), session, Ptr(data),
-             *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(size)));
+        session->OnSystemMessage(static_cast<const std::uint32_t*>(data), *size);
         return 0;
     }
     if (!Contains(&session->playerIndex, sender)) {
@@ -1194,17 +1112,17 @@ framework::CPlayer* __fastcall DirectX_CGameRemotePlayer_ScalarDeletingDestructo
 
 // Purpose: the record of another computer's player in the game's session.
 framework::CPlayer* __fastcall DirectX_CGameRemotePlayer_Construct(s3re::game::framework::CPlayer* self, void*, std::uint32_t id, const s3re::game::framework::DirectPlayName* name) {
-    Call(S3RE_CALL(kRemotePlayerConstruct, DirectX_CRemotePlayer_Construct), self, id, Ptr(name));
+    S3RE_CALL(kRemotePlayerConstruct, DirectX_CRemotePlayer_Construct)(self, nullptr, id, name);
     self->vtable = vtables::kCGameRemotePlayer;
     return self;
 }
 
 // Purpose: destructor of a remote player's record.
 void __fastcall DirectX_CGameRemotePlayer_Destroy(framework::CPlayer* self, void*) {
-    AsPlayer(self)->vtable = vtables::kCGameRemotePlayer;
-    if (AsPlayer(self)->id != 0) {
+    self->vtable = vtables::kCGameRemotePlayer;
+    if (self->id != 0) {
         ClearUnwinding(self, S3RE_CALL(kGameRemoteClear, DirectX_CGameRemotePlayer_Clear),
-                       S3RE_CALL_AS(kPlayerDestroyThunk, msvc6::JmpThunk_5bd9e0, ThisFn));
+                       S3RE_CALL_AS(kPlayerDestroyThunk, msvc6::JmpThunk_5bd9e0, void(__fastcall*)(CPlayer* self, void* edx)));
     }
     self->Destroy();
 }
@@ -1226,9 +1144,9 @@ std::uint32_t __fastcall DirectX_CGameRemotePlayer_Clear(s3re::game::framework::
 
 // Purpose: reads a remote player's DirectPlay data (a failure is logged and
 // reported, the size set to 0).
-std::uint32_t __fastcall DirectX_CGameRemotePlayer_GetPlayerData(s3re::game::framework::CPlayer* self, void*, std::uint32_t a,
-                                                                 std::uint32_t b, std::uint32_t c) {
-    return GetPlayerDataCatching(self, a, b, c, kAfterCatchRemoteGetPlayerData);
+std::uint32_t __fastcall DirectX_CGameRemotePlayer_GetPlayerData(s3re::game::framework::CPlayer* self, void*, void* data,
+                                                                 std::uint32_t* size, std::uint32_t flags) {
+    return GetPlayerDataCatching(self, data, size, flags, kAfterCatchRemoteGetPlayerData);
 }
 
 // Purpose: removes a remote player from the session (a failure is logged
@@ -1329,9 +1247,8 @@ int CloseFailed(CGameNetSession* session) {
 void* ConstructDirectPlayException(void* block, std::int32_t hr, const char* where) {
     void* made = nullptr;
     __try {
-        made = reinterpret_cast<void*>(static_cast<std::uintptr_t>(
-            Call(S3RE_CALL(kDirectPlayExceptionConstruct, DirectX_CDirectPlayException_Construct), block,
-                 static_cast<std::uint32_t>(hr), Ptr(where), 1)));
+        made = S3RE_CALL(kDirectPlayExceptionConstruct, DirectX_CDirectPlayException_Construct)(block, nullptr, hr,
+                                                                                                where, 1);
     } __finally {
         if (AbnormalTermination()) {
             FreeBlock(block);
@@ -1353,7 +1270,7 @@ void ThrowDirectPlayError(std::int32_t hr, const GameText& where) {
 // The try block: IDirectPlay4::Close and the reconnection.
 void CloseAndReconnect(CGameNetSession* session) {
     __try {
-        const std::int32_t hr = PlayCall(session, kPlayClose);
+        const std::int32_t hr = session->play->Close();
         if (hr != 0) {
             ThrowDirectPlayError(hr, texts::kDPClose);
         }
@@ -1372,11 +1289,11 @@ void CloseAndReconnect(CGameNetSession* session) {
 void __fastcall DirectX_CGameNetSession_DPClose(framework::CGameNetSession* self, void*) {
     CGameNetSession* const session = self;
     DebugLog(texts::kNetCloseBegin);
-    VectorBase* const index = &session->playerIndex;
+    PlayerIndexVector* const index = &session->playerIndex;
     for (std::uint32_t i = 0; i < index->length; ++i) {
         const std::uint32_t at =
             watcom::CheckedIndex(index, static_cast<std::int32_t>(i), [&] { return Resize(index, 1); });
-        IndexEntries(index)[at].DeletePlayer();
+        (*index)[at].DeletePlayer();
     }
     ClearIndex(index);
     CloseAndReconnect(session);
@@ -1388,13 +1305,12 @@ namespace {
 
 // The connection list emptied (clear(), inlined): its elements destroyed
 // through their slot 0 with 0 (filled and the block re-read), as ClearIndex.
-void ClearShortcuts(VectorBase* list) {
+void ClearShortcuts(ShortcutVector* list) {
     const std::int32_t kept = list->filled < 0 ? list->filled : 0;
     for (std::int32_t i = 0; i < list->filled; ++i) {
-        Virtual(reinterpret_cast<void*>(list->data + static_cast<std::uint32_t>(i) * sizeof(CConnectionShortcut)),
-                kSlotDelete, 0);
+        framework::DestructorOf(&(*list)[static_cast<std::uint32_t>(i)]).DeletingDestructor(0);
     }
-    msvc6::GameOperatorDelete(reinterpret_cast<void*>(list->data));
+    msvc6::GameOperatorDelete(list->Elements());
     list->filled = kept;
     list->data = 0;
     list->capacity = 0;
@@ -1421,7 +1337,7 @@ bool TakeConnectionSettings(CGameNetSession* session) {
     std::uint32_t size = kConnectionSettingsBytes;
     CaughtException caught;
     __try {
-        session->DPLGetConnectionSettings(0, Ptr(settings), Ptr(&size));
+        session->DPLGetConnectionSettings(0, settings, &size);
         return true;
     } __except (CodeFilter(GetExceptionInformation()->ExceptionRecord, &caught, kDPErrNotLobbied)) {
     }
@@ -1460,8 +1376,8 @@ bool __fastcall DirectX_CGameNetSession_Startup(framework::CGameNetSession* self
 framework::CRunningSession* __fastcall DirectX_CGameNetSession_GetSessionDesc(framework::CGameNetSession* self, void*, framework::CRunningSession* out) {
     std::uint8_t buffer[kConnectionSettingsBytes];
     std::uint32_t size = kConnectionSettingsBytes;
-    self->DPGetSessionDesc(Ptr(buffer), Ptr(&size));
-    Call(S3RE_CALL(kSessionDescConstruct, DirectX_CRunningSession_ConstructFromDescription), out, Ptr(buffer));
+    self->DPGetSessionDesc(buffer, &size);
+    out->ConstructFromDescription(reinterpret_cast<const framework::SessionDescription*>(buffer));
     return out;
 }
 
@@ -1477,13 +1393,12 @@ std::uint8_t __fastcall DirectX_CGameNetSession_FindSession(framework::CGameNetS
     DebugLog(texts::kNetStartFindSession);
     for (;;) {
         if (g_importTimeGetTime.get()() - start >= kFindSessionMilliseconds) {
-            ThrowIfFailed(PlayCall(session, kPlayEnumSessions, Ptr(desc), 0u, kEnumSessionsCallback, Ptr(session),
-                                   flags | kEnumSessionsStopAsync),
-                          texts::kDPEnumSessions);
+            ThrowIfFailed(
+                session->play->EnumSessions(desc, 0, kEnumSessionsCallback, session, flags | kEnumSessionsStopAsync),
+                texts::kDPEnumSessions);
             break;
         }
-        ThrowIfFailed(PlayCall(session, kPlayEnumSessions, Ptr(desc), 0u, kEnumSessionsCallback, Ptr(session),
-                               flags | kEnumSessionsAsync),
+        ThrowIfFailed(session->play->EnumSessions(desc, 0, kEnumSessionsCallback, session, flags | kEnumSessionsAsync),
                       texts::kDPEnumSessions);
         found = session->found;
         if (found != 0) {
@@ -1521,11 +1436,11 @@ int UnwindRunningSessions(VectorBase* temp, VectorBase* result) {
 void EnumInto(CGameNetSession* session, VectorBase* temp, const SessionDescValue* desc, std::uint32_t flags) {
     // The original reads the interface's vtable before its EH state says
     // the temporary is alive: a fault there (no interface) unwinds nothing.
-    const volatile std::uint32_t vtable = *static_cast<const volatile std::uint32_t*>(session->play);
+    const volatile std::uint32_t vtable = *reinterpret_cast<const volatile std::uint32_t*>(session->play);
     static_cast<void>(vtable);
     __try {
         const std::int32_t hr =
-            PlayCall(session, kPlayEnumSessions, Ptr(desc), 0u, kCollectSessionCallback, Ptr(temp), flags);
+            session->play->EnumSessions(desc, 0, kCollectSessionCallback, temp, flags);
         if (hr != 0) {
             ThrowDirectPlayError(hr, texts::kDPEnumSessions);
         }
@@ -1539,7 +1454,7 @@ void EnumInto(CGameNetSession* session, VectorBase* temp, const SessionDescValue
 // The result: an empty vector given the temporary's elements.
 void CopyInto(VectorBase* result, VectorBase* temp) {
     __try {
-        Call(S3RE_CALL(kRunningSessionsCopyPart, watcom::RunningSessionVector_CopyPart), result, Ptr(temp));
+        S3RE_CALL(kRunningSessionsCopyPart, watcom::RunningSessionVector_CopyPart)(result, nullptr, temp);
     } __finally {
         if (AbnormalTermination()) {
             UnwindRunningSessions(temp, result);
@@ -1557,7 +1472,7 @@ void CopyInto(VectorBase* result, VectorBase* temp) {
 // of the result's elements differs (the test masks it).
 VectorBase* __fastcall DirectX_CDirectPlay_EnumSessions(framework::CDirectPlay* self, void*, VectorBase* result, SessionDescValue desc,
                                                        std::uint32_t flags) {
-    VectorBase temp;
+    RunningSessionVector temp;
     S3RE_CALL(kRunningSessionsConstruct, watcom::BareVectorConstructor_499690)(&temp, nullptr, kRunningSessionsCapacity);
     temp.length = 0;
     temp.grow = kRunningSessionsGrow;
@@ -1577,11 +1492,9 @@ VectorBase* __fastcall DirectX_CDirectPlay_EnumSessions(framework::CDirectPlay* 
     temp.vtable = vtables::kWCBareVectorBase_CRunningSession;
     if (temp.data != 0) {
         for (std::int32_t i = 0; i < temp.filled; ++i) {
-            reinterpret_cast<msvc6::String*>(temp.data + static_cast<std::uint32_t>(i) * kRunningSessionBytes +
-                                             kRunningSessionName)
-                ->Destroy();
+            temp[static_cast<std::uint32_t>(i)].name.Destroy();
         }
-        msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(temp.data)));
+        msvc6::GameOperatorDelete(temp.Elements());
     }
     return result;
 }
@@ -1605,13 +1518,12 @@ int ClearPlayerList(CGameNetSession* session) {
     return EXCEPTION_CONTINUE_SEARCH;
 }
 
-void EnumPlayersTry(CGameNetSession* session, VectorBase* temp, const void* runningSession) {
+void EnumPlayersTry(CGameNetSession* session, VectorBase* temp, framework::CRunningSession* runningSession) {
     __try {
         session->playerList = temp;
-        const std::uint32_t instance =
-            Call(S3RE_CALL(kRunningSessionGetInstance, DirectX_CRunningSession_GetInstance), runningSession);
+        const auto* const instance = static_cast<const framework::Guid*>(runningSession->GetInstance());
         const std::int32_t hr =
-            PlayCall(session, kPlayEnumPlayers, instance, kCollectPlayerCallback, Ptr(session), kEnumPlayersSession);
+            session->play->EnumPlayers(instance, kCollectPlayerCallback, session, kEnumPlayersSession);
         if (hr != 0) {
             ThrowDirectPlayError(hr, texts::kDPEnumPlayers);
         }
@@ -1625,7 +1537,7 @@ void EnumPlayersTry(CGameNetSession* session, VectorBase* temp, const void* runn
 
 // DirectPlay's players of the running session, collected into `temp`
 // through the EnumPlayers callback (CollectPlayer 0x5bc770).
-void EnumPlayersInto(CGameNetSession* session, VectorBase* temp, const void* runningSession) {
+void EnumPlayersInto(CGameNetSession* session, VectorBase* temp, framework::CRunningSession* runningSession) {
     __try {
         EnumPlayersTry(session, temp, runningSession);
     } __finally {
@@ -1638,13 +1550,13 @@ void EnumPlayersInto(CGameNetSession* session, VectorBase* temp, const void* run
 // The players of the session's index, inserted sorted into `temp`.
 void CopyIndexPlayers(CGameNetSession* session, VectorBase* temp) {
     __try {
-        VectorBase* const index = &session->playerIndex;
+        PlayerIndexVector* const index = &session->playerIndex;
         for (std::uint32_t i = 0; i < index->length; ++i) {
             const std::uint32_t at = S3RE_CALL(kIndexFixIndex, watcom::Record8Vector_FixIndex)(index, nullptr, i);
-            std::uint32_t player = Ptr(IndexEntries(index)[at].player);
+            CPlayer* player = (*index)[at].player;
             std::int32_t position = 0;
             if (temp->length != 0) {
-                Virtual(temp, kSlotFind, Ptr(&player), kFindInsert, Ptr(&position));
+                temp->Find(&player, kFindInsert, &position);
             }
             watcom::IntVectorOf(temp)->InsertAt(position, &player);
         }
@@ -1657,7 +1569,7 @@ void CopyIndexPlayers(CGameNetSession* session, VectorBase* temp) {
 
 void CopyPlayers(VectorBase* result, VectorBase* temp) {
     __try {
-        Call(S3RE_CALL(kPlayerVectorCopyPart, watcom::VectorBaseCopy_4732f0), result, Ptr(temp));
+        S3RE_CALL(kPlayerVectorCopyPart, watcom::VectorBaseCopy_4732f0)(result, nullptr, temp);
     } __finally {
         if (AbnormalTermination()) {
             UnwindPlayers(temp, result);
@@ -1671,9 +1583,9 @@ void CopyPlayers(VectorBase* result, VectorBase* temp) {
 // without one the players of the session's own index, as a sorted list
 // returned by value.
 VectorBase* __fastcall DirectX_CDirectPlay_GetPlayers(framework::CDirectPlay* self, void*, VectorBase* result,
-                                                     const void* runningSession) {
+                                                     s3re::game::framework::CRunningSession* runningSession) {
     CGameNetSession* const session = AsSession(self);
-    VectorBase temp;
+    PlayerVector temp;
     S3RE_CALL(kPlayerVectorConstruct, watcom::VectorConstructor_462c70)(&temp, nullptr, kPlayerVectorCapacity, kPlayerVectorGrow);
     temp.vtable = vtables::kWCPtrSortedVector_CPlayer;
     temp.unk04 = kPlayerVectorExceptions;
@@ -1693,7 +1605,7 @@ VectorBase* __fastcall DirectX_CDirectPlay_GetPlayers(framework::CDirectPlay* se
     // has no effect).
     temp.vtable = vtables::kWCBareVectorBase_voidp;
     if (temp.data != 0) {
-        msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(temp.data)));
+        msvc6::GameOperatorDelete(temp.Elements());
     }
     return result;
 }
@@ -1710,7 +1622,7 @@ void RemoveFromIndex(CGameNetSession* session, std::uint32_t id);
 // only reach that temporary.
 void __fastcall DirectX_CGameNetSession_OnDestroyPlayer(framework::CGameNetSession* self, void*, const std::uint32_t* message) {
     using msvc6::String;
-    const auto allocator = static_cast<std::uint8_t>(Ptr(message));
+    const auto allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(message));
     const std::uint32_t id = message[2];  // the DPSYS message's player id (+8)
 
     // The first by-value string: "" through two temporaries.
@@ -1721,9 +1633,7 @@ void __fastcall DirectX_CGameNetSession_OnDestroyPlayer(framework::CGameNetSessi
         String text{};
         text.allocator = allocator;
         text.Tidy(0);
-        Call(S3RE_CALL(kStringAssignChars, msvc6::String_AssignChars), &text,
-             static_cast<std::uint32_t>(texts::kEmpty.address()),
-             msvc6::detail::Length(texts::kEmpty.c_str()));  // strlen of the (writable) "" global
+        text.AssignChars(texts::kEmpty.c_str(), msvc6::detail::Length(texts::kEmpty.c_str()));  // strlen of the (writable) "" global
         String copy{};
         copy.allocator = allocator;
         copy.Tidy(0);
@@ -1733,15 +1643,13 @@ void __fastcall DirectX_CGameNetSession_OnDestroyPlayer(framework::CGameNetSessi
         text.Tidy(1);
     }
     String second{};
-    Call(S3RE_CALL(kStringFromText, msvc6::String_FromChars), &second,
-         static_cast<std::uint32_t>(texts::kEmpty.address()), kWholeString);
+    second.FromChars(texts::kEmpty.c_str(), kWholeString);
 
-    alignas(4) std::uint8_t player[kPlayerBytes];
-    using PlayerCtorFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t id, String name0c, String name1c);
-    S3RE_CALL(kPlayerConstructNamed, DirectX_CPlayer_Construct)(reinterpret_cast<framework::CPlayer*>(player), nullptr, static_cast<std::uint32_t>(id), second, first);
+    CPlayer player;
+    S3RE_CALL(kPlayerConstructNamed, DirectX_CPlayer_Construct)(&player, nullptr, id, second, first);
 
-    RemoveDestroyedPlayer(self, id, reinterpret_cast<game::framework::CPlayer*>(player));
-    reinterpret_cast<framework::CPlayer*>(player)->Destroy();
+    RemoveDestroyedPlayer(self, id, &player);
+    player.Destroy();
 }
 
 namespace {
@@ -1766,7 +1674,7 @@ void RemoveDestroyedPlayer(CGameNetSession* session, std::uint32_t id, framework
 
 void RemoveFromIndex(CGameNetSession* session, std::uint32_t id) {
     // The entry's player deleted (through the checked operator[]).
-    VectorBase* const index = &session->playerIndex;
+    PlayerIndexVector* const index = &session->playerIndex;
     const PlayerIndex key{id, nullptr};
     std::int32_t at = 0;
     std::int32_t position = -1;
@@ -1774,7 +1682,7 @@ void RemoveFromIndex(CGameNetSession* session, std::uint32_t id) {
         position = at;
     }
     const std::uint32_t checked = watcom::CheckedIndex(index, position, [&] { return Resize(index, 1); });
-    IndexEntries(index)[checked].DeletePlayer();
+    (*index)[checked].DeletePlayer();
 
     // The entry removed.
     const PlayerIndex again{id, nullptr};
@@ -1788,10 +1696,10 @@ namespace {
 
 // The running session's sorted insert (the find through the vector's slot
 // 3 with mode 3; the inlined insertAt growing through 0x463bc0).
-void InsertSession(VectorBase* list, std::uint8_t* local) {
+void InsertSession(RunningSessionVector* list, framework::CRunningSession* local) {
     std::int32_t at = 0;
     if (list->length != 0) {
-        Virtual(list, kSlotFind, Ptr(local), kFindInsert, Ptr(&at));
+        list->Find(local, kFindInsert, &at);
     }
     if (at > static_cast<std::int32_t>(list->length)) {
         at = static_cast<std::int32_t>(list->length);  // (the library's empty error hook 0x59f200 first)
@@ -1803,34 +1711,32 @@ void InsertSession(VectorBase* list, std::uint8_t* local) {
             return;
         }
     }
-    const auto element = [list](std::uint32_t i) { return list->data + i * kRunningSessionBytes; };
+    framework::CRunningSession* const elements = list->Elements();
     const auto length = static_cast<std::int32_t>(list->length);
     if (at == length) {
-        if (element(static_cast<std::uint32_t>(at)) != 0) {
-            reinterpret_cast<framework::CRunningSession*>(element(at))->CopyConstruct(Ptr(local));
+        if (elements + at != nullptr) {
+            elements[at].CopyConstruct(local);
         }
     } else {
-        const std::uint32_t last = element(static_cast<std::uint32_t>(length));
-        if (last != 0) {
-            reinterpret_cast<framework::CRunningSession*>(last)->CopyConstruct(last - kRunningSessionBytes);
+        framework::CRunningSession* const last = elements + length;
+        if (last != nullptr) {
+            last->CopyConstruct(last - 1);
         }
         for (std::int32_t i = length - 2; i >= at; --i) {
-            Call(S3RE_CALL(kSessionAssign, DirectX_CRunningSession_Assign),
-                 reinterpret_cast<void*>(static_cast<std::uintptr_t>(element(i + 1))), element(i));
+            elements[i + 1].Assign(&elements[i]);
         }
-        Call(S3RE_CALL(kSessionAssign, DirectX_CRunningSession_Assign),
-             reinterpret_cast<void*>(static_cast<std::uintptr_t>(element(at))), Ptr(local));
+        elements[at].Assign(local);
     }
     ++list->length;
     ++list->filled;
 }
 
-int DestroyLocalSession(std::uint8_t* local) {
-    Call(S3RE_CALL(kSessionDestroy, DestroyStringMember50_45f060), local);
+int DestroyLocalSession(framework::CRunningSession* local) {
+    S3RE_CALL(kSessionDestroy, DestroyStringMember50_45f060)(local, nullptr);
     return EXCEPTION_CONTINUE_SEARCH;
 }
 
-void InsertSessionGuarded(VectorBase* list, std::uint8_t* local) {
+void InsertSessionGuarded(RunningSessionVector* list, framework::CRunningSession* local) {
     __try {
         InsertSession(list, local);
     } __finally {
@@ -1851,11 +1757,11 @@ std::uint32_t __stdcall DirectX_CDirectPlay_CollectSession(const framework::Sess
     if (flags == kEnumSessionsTimedOut) {
         return 0;
     }
-    alignas(4) std::uint8_t local[kRunningSessionBytes];
-    Call(S3RE_CALL(kSessionDescConstruct, DirectX_CRunningSession_ConstructFromDescription), local, Ptr(desc));
-    InsertSessionGuarded(list, local);
+    framework::CRunningSession local;
+    local.ConstructFromDescription(desc);
+    InsertSessionGuarded(static_cast<RunningSessionVector*>(list), &local);
     // The local destroyed (its name: split, erase, freed; inlined).
-    msvc6::String_Destroy(reinterpret_cast<msvc6::String*>(local + kRunningSessionName), nullptr);
+    msvc6::String_Destroy(&local.name, nullptr);
     return 1;
 }
 
@@ -1863,17 +1769,11 @@ std::uint32_t __stdcall DirectX_CDirectPlay_CollectSession(const framework::Sess
 struct AddressElement {
     std::uint32_t guidDataType[4];
     std::uint32_t dataSize;
-    std::uint32_t data;
+    const void* data;
 };
 static_assert(sizeof(AddressElement) == 0x18);
 
 namespace {
-
-template <typename Target>
-int UnwindCall(Target fn, void* object) {
-    Call(fn, object);
-    return EXCEPTION_CONTINUE_SEARCH;
-}
 
 // The short name: "Configured Internet Connection" through a local (EH
 // state 3: the local freed on a throw).
@@ -1881,13 +1781,12 @@ void AssignShortName(msvc6::String* name) {
     msvc6::String local{};
     local.Tidy(0);
     __try {
-        Call(S3RE_CALL(kStringAssignChars, msvc6::String_AssignChars), &local,
-             static_cast<std::uint32_t>(texts::kConfiguredInternetConnection.address()),
-             msvc6::detail::Length(texts::kConfiguredInternetConnection.c_str()));
+        local.AssignChars(texts::kConfiguredInternetConnection.c_str(),
+                          msvc6::detail::Length(texts::kConfiguredInternetConnection.c_str()));
         name->AssignSubstr(&local, 0, msvc6::detail::Npos());
     } __finally {
         if (AbnormalTermination()) {
-            UnwindCall(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), &local);
+            UnwindThen(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), &local);
         }
     }
     local.Tidy(1);
@@ -1902,7 +1801,7 @@ void AssignLongName(msvc6::String* name, const msvc6::String* host) {
         msvc6::String_AssignSubstr(name, nullptr, result, 0, msvc6::detail::Npos());
     } __finally {
         if (AbnormalTermination()) {
-            UnwindCall(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &sum);
+            UnwindThen(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &sum);
         }
     }
     msvc6::String_Destroy(&sum, nullptr);
@@ -1914,15 +1813,14 @@ void BuildTcpConnection(CConnectionShortcut* shortcut, framework::CDirectPlay* p
         AddressElement elements[2];
         std::memcpy(elements[0].guidDataType, g_dpaidServiceProvider.get(), kGuidBytes);
         elements[0].dataSize = kGuidBytes;
-        elements[0].data = static_cast<std::uint32_t>(g_dpspGuidTcpip.address());
+        elements[0].data = g_dpspGuidTcpip.get();
         std::memcpy(elements[1].guidDataType, g_dpaidINet.get(), kGuidBytes);
         elements[1].dataSize = host->len + 1;
-        elements[1].data = host->ptr != nullptr ? Ptr(host->ptr) : static_cast<std::uint32_t>(g_stringNullBuffer.address());
+        elements[1].data = host->ptr != nullptr ? host->ptr : g_stringNullBuffer;
         std::uint32_t size = kAddressBufferBytes;
         std::uint8_t buffer[kAddressBufferBytes];
         play->DPLConnect();
-        play->DPLCreateCompoundAddress(Ptr(elements), 2, Ptr(buffer),
-                                                                                  Ptr(&size));
+        play->DPLCreateCompoundAddress(elements, 2, buffer, &size);
         play->DPLDisconnect();
         std::memcpy(&shortcut->serviceProvider, g_dpspGuidTcpip.get(), kGuidBytes);
         shortcut->connection = msvc6::GameOperatorNew(size);
@@ -1937,7 +1835,7 @@ void BuildTcpConnection(CConnectionShortcut* shortcut, framework::CDirectPlay* p
         shortcut->flags = 0;
     } __finally {
         if (AbnormalTermination()) {
-            UnwindCall(S3RE_CALL(kDirectPlayDestroy, DirectX_CDirectPlay_Destroy), play);
+            UnwindThen(S3RE_CALL(kDirectPlayDestroy, DirectX_CDirectPlay_Destroy), play);
         }
     }
 }
@@ -1946,13 +1844,13 @@ void ConstructTcp(CConnectionShortcut* shortcut, const msvc6::String* host) {
     shortcut->ConstructEmpty();
     __try {
         shortcut->vtable = vtables::kCTCPConnectionShortcut;
-        alignas(4) std::uint8_t play[kLocalDirectPlayBytes];
-        reinterpret_cast<framework::CDirectPlay*>(play)->Construct();
-        BuildTcpConnection(shortcut, reinterpret_cast<game::framework::CDirectPlay*>(play), host);
-        reinterpret_cast<framework::CDirectPlay*>(play)->Destroy();
+        framework::CDirectPlay play;
+        play.Construct();
+        BuildTcpConnection(shortcut, &play, host);
+        play.Destroy();
     } __finally {
         if (AbnormalTermination()) {
-            UnwindCall(S3RE_CALL(kShortcutDestroy, DirectX_CConnectionShortcut_Destroy), shortcut);
+            UnwindThen(S3RE_CALL(kShortcutDestroy, DirectX_CConnectionShortcut_Destroy), shortcut);
         }
     }
 }
@@ -1962,7 +1860,7 @@ void ConstructTcpGuarded(CConnectionShortcut* shortcut, msvc6::String* host) {
         ConstructTcp(shortcut, host);
     } __finally {
         if (AbnormalTermination()) {
-            UnwindCall(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), host);
+            UnwindThen(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), host);
         }
     }
 }
@@ -1982,41 +1880,45 @@ s3re::game::framework::CConnectionShortcut* __fastcall DirectX_CTCPConnectionSho
 // for it.
 void __fastcall DirectX_CGameNetSession_OnSystemMessage(framework::CGameNetSession* self, void*, const std::uint32_t* message,
                                                         std::uint32_t) {
-    VectorBase* const index = &self->playerIndex;
+    PlayerIndexVector* const index = &self->playerIndex;
     // message[1]: the DPPLAYERTYPE of the player / group messages (read only
     // for them, like the original).
     const auto player = [message] { return message[1] == kPlayerTypePlayer; };
     switch (message[0]) {
     case kDPSysSessionLost:
         DebugLog(texts::kDPSysSessionLost);
-        Virtual(self, kSlotOnSessionLost, Ptr(message));
+        self->Virtual().OnSessionLost(message);
         return;
     case kDPSysDestroyPlayerOrGroup:
         DebugLog(texts::kDPSysDestroyPlayer);
         if (!player()) {
-            Virtual(self, kSlotOnDestroyGroup, Ptr(message));
+            self->Virtual().OnDestroyGroup(message);
         } else if (Contains(index, message[2])) {
-            Virtual(self, kSlotOnDestroyPlayer, Ptr(message));
+            self->Virtual().OnDestroyPlayer(message);
         }
         return;
     case kDPSysCreatePlayerOrGroup:
         DebugLog(texts::kDPSysCreatePlayer);
         if (!player()) {
-            Virtual(self, kSlotOnCreateGroup, Ptr(message));
+            self->Virtual().OnCreateGroup(message);
         } else if (!Contains(index, message[2])) {
-            Virtual(self, kSlotOnCreatePlayer, Ptr(message));
+            self->Virtual().OnCreatePlayer(message);
         }
         return;
     case kDPSysHost:
         DebugLog(texts::kDPSysHost);
-        Virtual(self, kSlotOnHost, Ptr(message));
+        self->Virtual().OnHost(message);
         return;
     case kDPSysSetPlayerOrGroupData:
-        Virtual(self, player() ? kSlotOnSetPlayerData : kSlotOnSetGroupData, Ptr(message));
+        if (player()) {
+            self->Virtual().OnSetPlayerData(message);
+        } else {
+            self->Virtual().OnSetGroupData(message);
+        }
         return;
     case kDPSysSetSessionDesc:
         DebugLog(texts::kDPSysSetSessionDesc);
-        Virtual(self, kSlotOnSetSessionDesc, Ptr(message));
+        self->Virtual().OnSetSessionDesc(message);
         return;
     default:
         S3RE_CALL(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed)(
@@ -2053,7 +1955,7 @@ S3RE_HOOK(0x005bcdc0, DirectX_CGameNetSession_OnSystemMessage, decltype(&DirectX
 namespace {
 
 // WCValOrderedVector<CConnectionShortcut>::append, inlined in 0x5bc1a0.
-void AppendShortcut(VectorBase* list, const void* shortcut) {
+void AppendShortcut(ShortcutVector* list, const CConnectionShortcut* shortcut) {
     std::int32_t at = static_cast<std::int32_t>(list->length);
     if (at < 0) {
         at = 0;
@@ -2070,37 +1972,29 @@ void AppendShortcut(VectorBase* list, const void* shortcut) {
             list->length = capacity;
         }
     }
-    const auto element = [list](std::int32_t n) {
-        return list->data + static_cast<std::uint32_t>(n) * static_cast<std::uint32_t>(sizeof(CConnectionShortcut));
-    };
+    CConnectionShortcut* const elements = list->Elements();
     const auto length = static_cast<std::int32_t>(list->length);
     if (at == length) {
-        const std::uint32_t slot = element(at);
-        if (slot != 0) {
-            Call(S3RE_CALL(kShortcutCopyConstruct, DirectX_CConnectionShortcut_CopyConstruct),
-                 reinterpret_cast<void*>(static_cast<std::uintptr_t>(slot)), Ptr(shortcut));
+        if (elements + at != nullptr) {
+            elements[at].CopyConstruct(shortcut);
         }
     } else {
-        const std::uint32_t slot = element(length);
-        if (slot != 0) {
-            Call(S3RE_CALL(kShortcutCopyConstruct, DirectX_CConnectionShortcut_CopyConstruct),
-                 reinterpret_cast<void*>(static_cast<std::uintptr_t>(slot)),
-                 slot - static_cast<std::uint32_t>(sizeof(CConnectionShortcut)));
+        CConnectionShortcut* const last = elements + length;
+        if (last != nullptr) {
+            last->CopyConstruct(last - 1);
         }
         for (std::int32_t i = length - 2; i >= at; --i) {
-            Call(S3RE_CALL(kShortcutAssign, DirectX_CConnectionShortcut_Assign),
-                 reinterpret_cast<void*>(static_cast<std::uintptr_t>(element(i + 1))), element(i));
+            elements[i + 1].Assign(&elements[i]);
         }
-        Call(S3RE_CALL(kShortcutAssign, DirectX_CConnectionShortcut_Assign),
-             reinterpret_cast<void*>(static_cast<std::uintptr_t>(element(at))), Ptr(shortcut));
+        elements[at].Assign(shortcut);
     }
     ++list->length;
     ++list->filled;
 }
 
-void AppendShortcutUnwinding(VectorBase* list, std::uint32_t made, void* shortcut) {
+void AppendShortcutUnwinding(ShortcutVector* list, const CConnectionShortcut* made, CConnectionShortcut* shortcut) {
     __try {
-        AppendShortcut(list, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(made)));
+        AppendShortcut(list, made);
     } __finally {
         if (AbnormalTermination()) {
             UnwindThen(S3RE_CALL(kShortcutDestroy, DirectX_CConnectionShortcut_Destroy), shortcut);
@@ -2112,13 +2006,13 @@ void AppendShortcutUnwinding(VectorBase* list, std::uint32_t made, void* shortcu
 
 // Purpose: IDirectPlay4::EnumConnections callback: adds each connection
 // (service provider) DirectPlay reports to the session's list.
-std::uint32_t __stdcall DirectX_CGameNetSession_CollectConnection(std::uint32_t provider, std::uint32_t connection,
+std::uint32_t __stdcall DirectX_CGameNetSession_CollectConnection(const s3re::game::framework::Guid* provider, const void* connection,
                                                                   std::uint32_t size, const framework::DirectPlayName* name,
                                                                   std::uint32_t flags, CGameNetSession* session) {
-    alignas(4) std::uint8_t shortcut[sizeof(CConnectionShortcut)];
-    const std::uint32_t made = Call(kShortcutConstruct, shortcut, provider, connection, size, Ptr(name), flags);
-    AppendShortcutUnwinding(&session->shortcuts, made, shortcut);
-    reinterpret_cast<framework::CConnectionShortcut*>(shortcut)->Destroy();
+    CConnectionShortcut shortcut;
+    const void* const made = shortcut.Construct(provider, connection, size, name, flags);
+    AppendShortcutUnwinding(&session->shortcuts, static_cast<const CConnectionShortcut*>(made), &shortcut);
+    shortcut.Destroy();
     return 1;
 }
 
@@ -2127,14 +2021,14 @@ std::uint32_t __stdcall DirectX_CGameNetSession_CollectConnection(std::uint32_t 
 std::uint32_t __stdcall DirectX_CGameNetSession_CollectPlayer(std::uint32_t id, std::uint32_t, const framework::DirectPlayName* name,
                                                               std::uint32_t, CGameNetSession* session) {
     void* const block = msvc6::GameOperatorNew(sizeof(CPlayer));
-    const std::uint32_t player = block != nullptr ? ConstructRemote(block, id, name) : 0;
-    if (player == 0) {
+    CPlayer* const player = block != nullptr ? ConstructRemote(block, id, name) : nullptr;
+    if (player == nullptr) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
             texts::kLpPlayer.c_str(), texts::kNetsessionFile.c_str(), kLineCollectPlayer);
     }
-    reinterpret_cast<framework::CPlayer*>(player)->SetDirectPlay(
-        session);
-    InsertSorted(session->playerList, player, kPlayerListResize);
+    player->SetDirectPlay(session);
+    InsertSorted(static_cast<PlayerVector*>(session->playerList), player,
+                 S3RE_CALL(0x00429a00, watcom::PtrVector_Resize));
     return 1;
 }
 
@@ -2161,7 +2055,6 @@ namespace {
 
 constexpr std::uint32_t kLineIndexSessionPlayer = 596;
 constexpr std::uint32_t kDescInstanceOffset = 8;    // DPSESSIONDESC2::guidInstance
-constexpr std::uintptr_t kIndexEntryConstruct = 0x005bd220;  // CPlayerIndex::CPlayerIndex(CPlayer*)
 
 }  // namespace
 
@@ -2170,14 +2063,14 @@ constexpr std::uintptr_t kIndexEntryConstruct = 0x005bd220;  // CPlayerIndex::CP
 std::uint32_t __stdcall DirectX_CGameNetSession_IndexSessionPlayer(std::uint32_t id, std::uint32_t, const framework::DirectPlayName* name,
                                                                    std::uint32_t, CGameNetSession* session) {
     framework::CPlayer* const player =
-        reinterpret_cast<game::framework::CPlayer*>(Virtual(session, kSlotCreateRemote, id, Ptr(name)));
+        session->Virtual().CreateRemotePlayer(id, name);
     if (player == nullptr) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
             texts::kLpPlayer.c_str(), texts::kNetsessionFile.c_str(), kLineIndexSessionPlayer);
     }
     player->SetDirectPlay(session);
     PlayerIndex entry;
-    Call(S3RE_CALL(kIndexEntryConstruct, DirectX_CPlayerIndex_Construct), &entry, Ptr(player));
+    entry.Construct(player);
     InsertIndex(&session->playerIndex, entry);
     watcom::ErrorHook(&entry);
     return 1;
@@ -2212,19 +2105,14 @@ S3RE_HOOK(0x005bc580, DirectX_CGameNetSession_MatchSession, MatchSessionFn,
 
 namespace {
 
-std::uint32_t ShortcutAt(const VectorBase* list, std::int32_t n) {
-    return list->data + static_cast<std::uint32_t>(n) * static_cast<std::uint32_t>(sizeof(CConnectionShortcut));
-}
-
 // The try block of GetConnections' loop: the checked operator[] and
 // Connect.
 void ConnectAt(CGameNetSession* session, std::uint32_t i) {
-    VectorBase* const list = &session->shortcuts;
+    ShortcutVector* const list = &session->shortcuts;
     const std::uint32_t at = watcom::CheckedIndex(list, static_cast<std::int32_t>(i), [list] {
         return S3RE_CALL(kShortcutBareResize, watcom::ConnectionShortcutVector_BareResize)(list, nullptr, 1);
     });
-    Call(S3RE_CALL(kSessionConnect, DirectX_CGameNetSession_Connect), session,
-         ShortcutAt(list, static_cast<std::int32_t>(at)));
+    session->Connect(&(*list)[at]);
 }
 
 void TryConnectAt(CGameNetSession* session, std::uint32_t i, CaughtException* caught) {
@@ -2236,7 +2124,7 @@ void TryConnectAt(CGameNetSession* session, std::uint32_t i, CaughtException* ca
 
 // The catch body: the connection removed (removeAt() inlined: the position
 // clamped into the list).
-void RemoveShortcutAt(VectorBase* list, std::uint32_t i) {
+void RemoveShortcutAt(ShortcutVector* list, std::uint32_t i) {
     if (list->length == 0) {
         return;
     }
@@ -2248,12 +2136,10 @@ void RemoveShortcutAt(VectorBase* list, std::uint32_t i) {
         at = last;
     }
     for (std::int32_t k = at; k < static_cast<std::int32_t>(list->length - 1); ++k) {
-        Call(S3RE_CALL(kShortcutAssign, DirectX_CConnectionShortcut_Assign),
-             reinterpret_cast<void*>(static_cast<std::uintptr_t>(ShortcutAt(list, k))), ShortcutAt(list, k + 1));
+        CConnectionShortcut* const entry = list->Elements() + k;
+        entry->Assign(entry + 1);
     }
-    Virtual(reinterpret_cast<void*>(static_cast<std::uintptr_t>(
-                ShortcutAt(list, static_cast<std::int32_t>(list->length) - 1))),
-            kSlotDelete, 0);
+    framework::DestructorOf(&(*list)[list->length - 1]).DeletingDestructor(0);
     --list->length;
     --list->filled;
 }
@@ -2265,7 +2151,7 @@ void RemoveShortcutAt(VectorBase* list, std::uint32_t i) {
 // used.
 VectorBase* __fastcall DirectX_CGameNetSession_GetConnections(framework::CGameNetSession* self, void*) {
     CGameNetSession* const session = self;
-    VectorBase* const list = &session->shortcuts;
+    ShortcutVector* const list = &session->shortcuts;
     if (list->length != 0) {
         return list;
     }
@@ -2274,11 +2160,10 @@ VectorBase* __fastcall DirectX_CGameNetSession_GetConnections(framework::CGameNe
         created = true;
         self->DPConnect();
     }
-    const auto* const application =
-        reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(session->unk48));
+    const framework::Guid* const application = session->application;
     const bool anyApplication = std::memcmp(application, &g_guidNull, sizeof(framework::Guid)) == 0;
-    self->DPEnumConnections(
-        anyApplication ? 0 : Ptr(application), kCollectConnectionCallback, Ptr(self), kEnumConnectionsFlags);
+    self->DPEnumConnections(anyApplication ? nullptr : application, kCollectConnectionCallback, self,
+                            kEnumConnectionsFlags);
     std::uint32_t i = 0;
     while (i < list->length) {
         CaughtException caught;
@@ -2294,7 +2179,7 @@ VectorBase* __fastcall DirectX_CGameNetSession_GetConnections(framework::CGameNe
         msvc6::DeleteCaughtException(caught.object);
     }
     if (created) {
-        reinterpret_cast<framework::CDirectSoundBuffer*>(self)->Release();
+        self->DPDisconnect();
     }
     return list;
 }
@@ -2811,6 +2696,11 @@ int Compare(test::Context& ctx, bool wrong, int cases) {
     test::scene::ThisSlot(kIndexFind, 3);
     test::scene::ThisSlot(kIndexLengthChanged, 1);
     test::scene::ThisSlot(kListFind, 3);
+    // IDirectPlay4A methods (byte offsets into its vtable).
+    constexpr std::uint32_t kPlayClose = 0x10;
+    constexpr std::uint32_t kPlayEnumPlayers = 0x30;
+    constexpr std::uint32_t kPlayEnumSessions = 0x34;
+    constexpr std::uint32_t kPlayOpen = 0x60;
     test::scene::ComSlot(kPlayClose, 0);
     test::scene::ComSlot(kPlayOpen, 2);
     test::scene::ComSlot(kPlayEnumPlayers, 4);
@@ -2884,14 +2774,14 @@ std::uint32_t __fastcall WrongClose(framework::CGameNetSession* self, void* edx)
     return eax;
 }
 
-std::uint8_t __fastcall WrongReceive(framework::CGameNetSession* self, void* edx, void* data, std::uint32_t size,
-                                     std::uint32_t* from) {
+std::uint8_t __fastcall WrongReceive(framework::CGameNetSession* self, void* edx, void* data, std::uint32_t* size,
+                                     framework::CPlayer** from) {
     return DirectX_CGameLocalPlayer_Receive(reinterpret_cast<s3re::game::framework::CPlayer*>(self), edx, data, size, from) != 0 ? 1 : 0;
 }
 
 void __fastcall WrongSystemMessage(framework::CGameNetSession* self, void* edx, const std::uint32_t* message, std::uint32_t size) {
     if (message[0] == kDPSysSetPlayerOrGroupData) {
-        Virtual(self, kSlotOnSetPlayerData, Ptr(message));  // ignores the player type
+        self->Virtual().OnSetPlayerData(message);  // ignores the player type
         return;
     }
     DirectX_CGameNetSession_OnSystemMessage(self, edx, message, size);
@@ -2908,7 +2798,8 @@ VectorBase* __fastcall WrongEnumSessions(framework::CGameNetSession* self, void*
 }
 
 // GetPlayers forgetting to clear the list pointer.
-VectorBase* __fastcall WrongGetPlayers(framework::CGameNetSession* self, void* edx, VectorBase* result, const void* runningSession) {
+VectorBase* __fastcall WrongGetPlayers(framework::CGameNetSession* self, void* edx, VectorBase* result,
+                                       framework::CRunningSession* runningSession) {
     VectorBase* const out = DirectX_CDirectPlay_GetPlayers(reinterpret_cast<framework::CDirectPlay*>(self), edx, result, runningSession);
     if (runningSession != nullptr) {
         AsSession(self)->playerList = out;

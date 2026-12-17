@@ -87,7 +87,7 @@ void DestroyLocal(WString& local) {
     }
     const std::uint8_t count = CountByte(local.ptr);
     if (count == 0 || count == kFrozen) {
-        msvc6::GameOperatorDelete(reinterpret_cast<std::uint8_t*>(local.ptr) - 2);
+        msvc6::GameOperatorDelete(local.Block());
     } else {
         CountByte(local.ptr) = static_cast<std::uint8_t>(count - 1);
     }

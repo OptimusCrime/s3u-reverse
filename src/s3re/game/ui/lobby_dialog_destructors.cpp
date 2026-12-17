@@ -124,7 +124,7 @@ constexpr std::uint32_t kStopTimeout = 5000;
 // unshared or frozen), then clears the fields.
 void InlineTidy(msvc6::String& s) {
     if (s.ptr != nullptr) {
-        auto* const count = reinterpret_cast<std::uint8_t*>(s.ptr) - 1;
+        auto* const count = &s.ReferenceCount();
         if (*count == 0 || *count == kFrozen) {
             using DeleteFn = void(__cdecl*)(void*);
             msvc6::GameOperatorDelete(count);

@@ -357,11 +357,11 @@ void __fastcall Lobby_CPlayerProtocol_Open(lobby_protocol::PlayerProtocol* self,
     PlayerProtocol* const p = self;
     self->Reset();
     p->unk29c = 1;
-    std::uint32_t message[5];  // Lobby::CLMOpenConnection (a CLMGeneric)
+    framework::CLMGeneric message;  // Lobby::CLMOpenConnection (a CLMGeneric)
     framework::CLMGeneric* const built = S3RE_CALL(kOpenConnectionConstruct, Lobby_CLMOpenConnection_Construct)(
-        reinterpret_cast<s3re::game::framework::CLMGeneric*>(message), nullptr, p->randomId);
+        &message, nullptr, p->randomId);
     InsertMessage(&p->sendQueue, static_cast<std::int32_t>(p->sendQueue.length), reinterpret_cast<std::uintptr_t>(built));
-    reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
+    message.Destroy();
     p->state = kStateOpening;
 }
 
@@ -378,11 +378,11 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Close(lobby_protocol::PlayerProto
     if (p->state != kStateOpen && p->state != kStateClosedByPeer) {
         return static_cast<std::uint32_t>(p->state);
     }
-    std::uint32_t message[5];  // Lobby::CLMCloseConnection (a CLMGeneric)
+    framework::CLMGeneric message;  // Lobby::CLMCloseConnection (a CLMGeneric)
     const std::uint32_t built =
-        S3RE_CALL(kCloseConnectionConstruct, Lobby_CLMCloseConnection_Construct)(reinterpret_cast<s3re::game::framework::CLMGeneric*>(message), nullptr);
+        S3RE_CALL(kCloseConnectionConstruct, Lobby_CLMCloseConnection_Construct)(&message, nullptr);
     InsertMessage(&p->sendQueue, static_cast<std::int32_t>(p->sendQueue.length), built);
-    reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
+    message.Destroy();
     const std::int32_t state = p->state;
     if (state == kStateOpen) {
         p->state = kStateCloseMe;
@@ -505,11 +505,11 @@ void __fastcall Lobby_CPlayerProtocol_Answer(lobby_protocol::PlayerProtocol* sel
         return;
     }
     p->unk2a4 = value;
-    std::uint32_t message[5];  // Lobby::CLMOpenConnection (a CLMGeneric)
+    framework::CLMGeneric message;  // Lobby::CLMOpenConnection (a CLMGeneric)
     framework::CLMGeneric* const built = S3RE_CALL(kOpenConnectionConstruct, Lobby_CLMOpenConnection_Construct)(
-        reinterpret_cast<s3re::game::framework::CLMGeneric*>(message), nullptr, p->randomId);
+        &message, nullptr, p->randomId);
     InsertMessage(&p->sendQueue, static_cast<std::int32_t>(p->sendQueue.length), reinterpret_cast<std::uintptr_t>(built));
-    reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
+    message.Destroy();
     p->state = kStateAnswered;
 }
 

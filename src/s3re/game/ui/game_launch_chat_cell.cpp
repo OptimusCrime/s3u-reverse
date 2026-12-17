@@ -111,11 +111,11 @@ void ReleaseInline(const WString& s) {
     if (s.ptr == nullptr) {
         return;
     }
-    std::uint8_t& count = reinterpret_cast<std::uint8_t*>(s.ptr)[-1];
+    std::uint8_t& count = s.ReferenceCount();
     if (count != 0 && count != kFrozen) {
         --count;
     } else {
-        msvc6::GameOperatorDelete(reinterpret_cast<std::uint8_t*>(s.ptr) - 2);
+        msvc6::GameOperatorDelete(s.Block());
     }
 }
 
@@ -196,12 +196,12 @@ std::uint32_t __fastcall CGameLaunchDialog_OnChatCell(CGameLaunchDialog* self, v
                     for (std::uint32_t i = frame.line.len; i < frame.typed.len; ++i) {
                         const std::uint16_t* at = &g_wstringNullBuffer.get()[0];
                         if (frame.typed.ptr != nullptr) {
-                            const std::uint8_t count = reinterpret_cast<std::uint8_t*>(frame.typed.ptr)[-1];
+                            const std::uint8_t count = frame.typed.ReferenceCount();
                             if (count != 0 && count != kFrozen) {
                                 frame.typed.Grow(frame.typed.len, 0);
                             }
                             if (frame.typed.ptr != nullptr) {
-                                reinterpret_cast<std::uint8_t*>(frame.typed.ptr)[-1] = kFrozen;
+                                frame.typed.ReferenceCount() = kFrozen;
                             }
                             at = frame.typed.ptr + i;
                         }

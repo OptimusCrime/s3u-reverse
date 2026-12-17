@@ -143,6 +143,7 @@
 #include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/dynamic_cast.h"
 #include "msvc6/game_heap.h"
 #include "test/difftest.h"
 #include "watcom/skip_list.h"
@@ -177,9 +178,6 @@ namespace s3re::msvc6 {
 namespace rtti {
 struct TypeDescriptor;
 }  // namespace rtti
-void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const rtti::TypeDescriptor* srcType,
-                               const rtti::TypeDescriptor* targetType,
-                               std::int32_t isReference);  // msvc6/crt_rtti.cpp
 }  // namespace s3re::msvc6
 namespace s3re::msvc6::rtti {
 struct TypeDescriptor;
@@ -250,8 +248,6 @@ using Member3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::
                                            std::uint32_t c);
 using Std1 = std::uint32_t(__stdcall*)(std::uint32_t a);
 using Std2 = std::uint32_t(__stdcall*)(std::uint32_t a, std::uint32_t b);
-using DynamicCastFn = std::uint32_t(__cdecl*)(std::uint32_t object, std::uint32_t vfDelta, std::uintptr_t source,
-                                              std::uintptr_t target, std::uint32_t isReference);
 
 template <typename T>
 T* As(std::uintptr_t self) {
@@ -403,14 +399,14 @@ net::NetSession* __fastcall CNetSession_ScalarDeletingDestructor(net::NetSession
 
 // Purpose: The session's remote player (the game's other side), if known.
 framework::CPlayer* __fastcall CNetSession_RemotePlayer(net::NetSession* self, void*) {
-    return reinterpret_cast<game::framework::CPlayer*>(self->remote_player);
+    return self->remote_player;
 }
 
 // Purpose: Forgets the remote player; probably the session's reaction to a
 // lost connection (the host side tells the game settings).
 std::uint32_t __fastcall CNetSession_vf11(net::NetSession* self, void*, std::uint32_t) {
     const std::uint8_t flag = self->closed;
-    self->remote_player = 0;
+    self->remote_player = nullptr;
     if (flag == 0) {
         self->became_host = 1;
     } else {
@@ -421,10 +417,10 @@ std::uint32_t __fastcall CNetSession_vf11(net::NetSession* self, void*, std::uin
 }
 
 // Purpose: Remembers the first remote game player the session hears from.
-void __fastcall CNetSession_RememberRemotePlayer(net::NetSession* self, void*, std::uint32_t player) {
-    if (self->remote_player == 0) {
-        self->remote_player = S3RE_CALL_AS(kDynamicCast, msvc6::Rtti_DynamicCast, DynamicCastFn)(
-            player, 0, type_descriptor::kDirectXCPlayer, type_descriptor::kDirectXCGameRemotePlayer, 0);
+void __fastcall CNetSession_RememberRemotePlayer(net::NetSession* self, void*, s3re::game::framework::CPlayer* player) {
+    if (self->remote_player == nullptr) {
+        self->remote_player = msvc6::DynamicCast<framework::CPlayer>(player, type_descriptor::kDirectXCPlayer,
+                                                                     type_descriptor::kDirectXCGameRemotePlayer);
     }
 }
 

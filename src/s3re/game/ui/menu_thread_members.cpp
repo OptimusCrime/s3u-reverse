@@ -112,6 +112,7 @@
 #include "game/vtables.h"
 #include "game/framework/app_thread.h"
 #include "hooks.h"
+#include "msvc6/dynamic_cast.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
@@ -129,8 +130,6 @@ struct TypeDescriptor;
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/crt_rtti.cpp
-void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const msvc6::rtti::TypeDescriptor* srcType,
-                               const msvc6::rtti::TypeDescriptor* targetType, std::int32_t isReference);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
@@ -726,10 +725,8 @@ std::uint32_t __fastcall MenuDrawThread_IsCDPresent(menus::CDrawThread*, void*, 
 namespace {
 
 menus::CDrawer* MenuDrawer(CDrawThread* self) {
-    return reinterpret_cast<game::menus::CDrawer*>(S3RE_CALL(kDynamicCast, msvc6::Rtti_DynamicCast)(
-        self->drawer, 0,
-        reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type_descriptor::kCGameDrawer),
-        reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type_descriptor::kMenusCDrawer), 0));
+    return msvc6::DynamicCast<menus::CDrawer>(self->drawer, type_descriptor::kCGameDrawer,
+                                              type_descriptor::kMenusCDrawer);
 }
 
 }  // namespace

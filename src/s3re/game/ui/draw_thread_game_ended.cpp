@@ -57,6 +57,7 @@
 #include "game/ui/dialog_test_kit.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/dynamic_cast.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
 #include "game/ui/screen_dialogs_layout.h"
@@ -84,8 +85,6 @@ void __cdecl Crt_sprintf();
 void Crt_OperatorDelete();
 void* __cdecl Crt_OperatorNew(std::uint32_t size);
 // msvc6/crt_rtti.cpp
-void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const msvc6::rtti::TypeDescriptor* srcType,
-                               const msvc6::rtti::TypeDescriptor* targetType, std::int32_t isReference);
 // msvc6/string.cpp
 String* __fastcall String_ConcatString(String* self, const String* left, const String* right);
 }  // namespace s3re::msvc6
@@ -248,8 +247,8 @@ void PlayCampaignVideo(menus::CDrawThread* self, Frame& frame, volatile int& sta
     state = strings.first;
     const String* file = msvc6::Join(strings.file, directory, &frame.video);
     state = strings.first + 1;
-    menus::CDrawer* const drawer = reinterpret_cast<game::menus::CDrawer*>(CallCdecl(S3RE_CALL(kDynamicCast, msvc6::Rtti_DynamicCast), self->drawer, 0,
-                                           type_descriptor::kCGameDrawer, type_descriptor::kMenusCDrawer, 0));
+    menus::CDrawer* const drawer =
+        msvc6::DynamicCast<menus::CDrawer>(self->drawer, type_descriptor::kCGameDrawer, type_descriptor::kMenusCDrawer);
     const std::uint32_t code = drawer->PlayVideo(file);
     state = strings.first + 2;
     EraseAndFree(strings.file);

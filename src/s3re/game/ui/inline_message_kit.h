@@ -105,7 +105,7 @@ inline void ReleaseInline(const String* s) {
     if (s->ptr == nullptr) {
         return;
     }
-    auto* count = reinterpret_cast<std::uint8_t*>(s->ptr) - 1;
+    auto* count = &s->ReferenceCount();
     if (*count != 0 && *count != kFrozen) {
         *count = static_cast<std::uint8_t>(*count - 1);
         return;

@@ -62,6 +62,7 @@
 
 #include "game/framework/running_session.h"
 #include "game/debug_log.h"
+#include "game/framework/direct_play.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -136,12 +137,6 @@ constexpr std::uint32_t kLineMessageEvent = 495;
 constexpr std::int32_t kNoMessages = static_cast<std::int32_t>(0x887700BEu);  // DPERR_NOMESSAGES
 constexpr std::uint32_t kReceiveToPlayer = 1;                                  // DPRECEIVE_TOPLAYER
 
-// IDirectPlay4A methods (byte offsets into its vtable).
-constexpr std::uint32_t kPlayCreatePlayer = 0x18;
-constexpr std::uint32_t kPlayGetMessageCount = 0x44;
-constexpr std::uint32_t kPlayReceive = 0x64;
-constexpr std::uint32_t kPlaySend = 0x68;
-
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Arg1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 using Arg4Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c,
@@ -163,15 +158,7 @@ Fn Virtual(void* object, std::uint32_t slot) {
     return *reinterpret_cast<Fn*>(*static_cast<std::uint8_t**>(object) + slot);
 }
 
-// The session's IDirectPlay4A and a method call on it (EAX = the HRESULT).
-void* Play(const CPlayer* player) { return player->directPlay->play; }
-
-template <typename... Args>
-std::int32_t PlayCall(const CPlayer* player, std::uint32_t slot, Args... args) {
-    void* const play = Play(player);
-    using Fn = std::int32_t(__stdcall*)(void* object, Args...);
-    return Virtual<Fn>(play, slot)(play, args...);
-}
+framework::DirectPlay4* Play(const CPlayer* player) { return player->directPlay->play; }
 
 std::uint32_t ThrowIfFailed(std::int32_t hr, const GameText& where) {
     using Fn = std::uint32_t(__stdcall*)(std::int32_t hr, const char* where);
@@ -314,7 +301,7 @@ std::uint32_t __fastcall DirectX_CLocalPlayer_Create(s3re::game::framework::CLoc
                                                      std::uint32_t size, std::uint32_t flags) {
     CLocalPlayer* const local = self;
     const std::uint32_t event = EventHandle(local);
-    const std::int32_t hr = PlayCall(local, kPlayCreatePlayer, &local->id, name, event, data, size, flags);
+    const std::int32_t hr = Play(local)->CreatePlayer(&local->id, name, event, data, size, flags);
     ThrowIfFailed(hr, texts::kDPCreatePlayer);
     AssignNames(local, name);
     return local->waitable.handle.Set(EventHandle(local), 0);
@@ -330,11 +317,11 @@ std::uint32_t __fastcall DirectX_CLocalPlayer_Clear(framework::CPlayer* self, vo
 
 // Purpose: takes the next message for the local player out of DirectPlay's
 // queue; false when there is none.
-std::uint32_t __fastcall DirectX_CLocalPlayer_Receive(s3re::game::framework::CPlayer* self, void*, void* data, std::uint32_t size,
+std::uint32_t __fastcall DirectX_CLocalPlayer_Receive(s3re::game::framework::CPlayer* self, void*, void* data, std::uint32_t* size,
                                                       std::uint32_t* from) {
     const CPlayer* const player = self;
     std::uint32_t to = player->id;
-    const std::int32_t hr = PlayCall(player, kPlayReceive, from, &to, kReceiveToPlayer, data, size);
+    const std::int32_t hr = Play(player)->Receive(from, &to, kReceiveToPlayer, data, size);
     if (hr == kNoMessages) {
         return 0;
     }
@@ -348,7 +335,7 @@ std::uint32_t __fastcall DirectX_CLocalPlayer_Send(s3re::game::framework::CPlaye
                                                    const void* data, std::uint32_t size) {
     const CPlayer* const player = self;
     const std::uint32_t toId = to != nullptr ? to->id : 0;
-    const std::int32_t hr = PlayCall(player, kPlaySend, player->id, toId, flags, data, size);
+    const std::int32_t hr = Play(player)->Send(player->id, toId, flags, data, size);
     return ThrowIfFailed(hr, texts::kDPSend);
 }
 
@@ -361,7 +348,7 @@ std::uint32_t __fastcall DirectX_CLocalPlayer_HasMessages(void* self, void*) {
 std::uint32_t __fastcall DirectX_CLocalPlayer_GetMessageCount(s3re::game::framework::CPlayer* self, void*) {
     const CPlayer* const player = self;
     std::uint32_t count = reinterpret_cast<std::uintptr_t>(Ptr(self));  // the original's local is the slot of the saved ECX
-    const std::int32_t hr = PlayCall(player, kPlayGetMessageCount, player->id, &count);
+    const std::int32_t hr = Play(player)->GetMessageCount(player->id, &count);
     ThrowIfFailed(hr, texts::kDPGetMessageCount);
     return count;
 }
@@ -920,7 +907,7 @@ int Compare(test::Context& ctx, const std::uintptr_t (&candidates)[kOpCount], in
 
 // Wrong: Receive reports a message on DPERR_NOMESSAGES too; Send drops
 // the flags; Set leaves the long name.
-std::uint32_t __fastcall WrongReceive(s3re::game::framework::CPlayer* self, void* edx, void* data, std::uint32_t size,
+std::uint32_t __fastcall WrongReceive(s3re::game::framework::CPlayer* self, void* edx, void* data, std::uint32_t* size,
                                       std::uint32_t* from) {
     DirectX_CLocalPlayer_Receive(self, edx, data, size, from);
     return 1;

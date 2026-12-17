@@ -17,6 +17,7 @@
 //                EAX: ~CLock's.
 
 #include "game/framework/framework_layout.h"
+#include "msvc6/dynamic_cast.h"
 #include "game/ui/lobby_manager_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "game/net/menu_shared_lock.h"
@@ -45,8 +46,6 @@ std::uint32_t __stdcall Lobby_SetFlagBits(std::uint32_t* flags, std::uint32_t bi
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/crt_rtti.cpp
-void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const msvc6::rtti::TypeDescriptor* srcType,
-                               const msvc6::rtti::TypeDescriptor* targetType, std::int32_t isReference);
 }  // namespace s3re::msvc6
 
 namespace s3re::game::ui {
@@ -76,9 +75,7 @@ void CheckAll(CLobbyDialog* self, std::uint32_t check) {
 // "none"/"all" buttons): updates the option mask and passes it to the
 // lobby manager and the game configuration.
 void __fastcall CLobbyDialog_OnOptionBox(CLobbyDialog* self, void*, std::uint32_t element) {
-    auto* const button = static_cast<CButton*>(S3RE_CALL(ob::kDynamicCast, msvc6::Rtti_DynamicCast)(
-        reinterpret_cast<void*>(element), 0, reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(ob::kSourceType),
-        reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(ob::kButtonType), 0));
+    auto* const button = msvc6::DynamicCast<CButton>(reinterpret_cast<void*>(element), ob::kSourceType, ob::kButtonType);
     const auto checked = button->IsChecked();
     bool done = false;
     for (std::int32_t k = 0; k < ob::kBoxCount && !done; ++k) {

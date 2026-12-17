@@ -246,9 +246,9 @@ msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc
     result->AssignSubstr(&text, 0, g_wstringNpos);
     // The local's destructor.
     if (text.ptr != nullptr) {
-        auto* const count = reinterpret_cast<std::uint8_t*>(text.ptr) - 1;
+        auto* const count = &text.ReferenceCount();
         if (*count == kSharedCountUnshared || *count == kSharedCountFrozen) {
-            msvc6::GameOperatorDelete(reinterpret_cast<std::uint8_t*>(text.ptr) - 2);
+            msvc6::GameOperatorDelete(text.Block());
         } else {
             --*count;
         }

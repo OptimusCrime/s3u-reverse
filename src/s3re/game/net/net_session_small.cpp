@@ -214,14 +214,14 @@ void __fastcall CNetBounceThread_Destroy(std::uintptr_t part, void*) {
 void __fastcall CNetSession_SetMaxPlayers(net::NetSession* self, void*, std::uint32_t count) {
     std::uint8_t buffer[kSessionDescBytes];
     std::uint32_t size = kSessionDescBytes;
-    self->DPGetSessionDesc(Address(buffer), Address(&size));
+    self->DPGetSessionDesc(buffer, &size);
     auto* const desc = reinterpret_cast<framework::SessionDescription*>(buffer);
     if (desc->max_players == count) {
         return;
     }
     const std::uint32_t floor = self->playerIndex.length;
     desc->max_players = floor > count ? floor : count;
-    self->DPSetSessionDesc(Address(buffer), 0);
+    self->DPSetSessionDesc(buffer, 0);
 }
 
 // Purpose: Takes the lobby's connection settings (a game launched from a
@@ -230,7 +230,7 @@ void __fastcall CNetSession_SetMaxPlayers(net::NetSession* self, void*, std::uin
 std::uint32_t __fastcall CNetSession_ReadConnectionSettings(net::NetSession* self, void*) {
     std::uint8_t buffer[kConnectionBytes];
     std::uint32_t size = kConnectionBytes;
-    self->DPLGetConnectionSettings(0, Address(buffer), Address(&size));
+    self->DPLGetConnectionSettings(0, buffer, &size);
     const auto* const settings = reinterpret_cast<const ConnectionSettings*>(buffer);
     net::NetSession* const session = self;
     (&session->short_name)
@@ -243,7 +243,7 @@ std::uint32_t __fastcall CNetSession_ReadConnectionSettings(net::NetSession* sel
         settings->session_desc;
     desc->flags = kSessionFlagsLobby;
     desc->max_players = kLobbyMaxPlayers;
-    return self->DPLSetConnectionSettings(0, 0, Address(buffer));
+    return self->DPLSetConnectionSettings(0, 0, buffer);
 }
 
 // Purpose: Closes the session to new players (the game is starting,
@@ -251,11 +251,11 @@ std::uint32_t __fastcall CNetSession_ReadConnectionSettings(net::NetSession* sel
 void __fastcall CNetSession_CloseJoining(net::NetSession* self, void*) {
     std::uint8_t buffer[kSessionDescBytes];
     std::uint32_t size = kSessionDescBytes;
-    self->DPGetSessionDesc(Address(buffer), Address(&size));
+    self->DPGetSessionDesc(buffer, &size);
     auto* const desc = reinterpret_cast<framework::SessionDescription*>(buffer);
     GameDebugLog(texts::kNetSessionDescFlags, desc->flags);
     desc->flags |= kSessionFlagsClosed;
-    self->DPSetSessionDesc(Address(buffer), 0);
+    self->DPSetSessionDesc(buffer, 0);
     self->SendPlayerSetups(1);
     watcom::ErrorHook(GameSettingsAddress());
     self->closed = 1;

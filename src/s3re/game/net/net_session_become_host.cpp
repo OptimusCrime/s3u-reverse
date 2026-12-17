@@ -89,7 +89,7 @@ void __fastcall CNetSession_BecomeHost(net::NetSession* self, void*, std::uint32
     ids.Construct(kIdsCapacity, kIdsGrow);
     ids.vtable = vtables::kWCValSortedVector_int;
     if (self->closed != 0 && self->became_host == 0) {
-        self->remote_player = 0;
+        self->remote_player = nullptr;
         S3RE_CALL(kSetIsHost, SetMemberByte7CToOne)(
             Settings(), nullptr, kSetIsHostArgument);
         watcom::IntVector fetched;  // filled by the callee

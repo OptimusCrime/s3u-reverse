@@ -114,7 +114,6 @@ constexpr std::uintptr_t kGenericDestroy = 0x00602190;       // Lobby::CLMGeneri
 constexpr std::uint16_t kKeyClear = 0;
 constexpr std::uint16_t kKeyBackspace = 8;
 constexpr std::uint32_t kMaxChatChars = 100;
-constexpr std::uint32_t kCLMGenericBytes = 0x14;
 
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -217,7 +216,7 @@ WString* __cdecl WString_PlusChar(WString* result, const WString* left, std::uin
     AssignWhole(result, &local);
     if (local.ptr != nullptr) {
         // (the inlined _Tidy(true) without clearing the dead local)
-        std::uint8_t& count = reinterpret_cast<std::uint8_t*>(local.ptr)[-1];
+        std::uint8_t& count = local.ReferenceCount();
         if (count != 0 && count != 0xff) {
             --count;
         } else {
@@ -315,16 +314,16 @@ void __fastcall DirkPlayer_SendSetup(DirkPlayer* self, void*) {
         return;
     }
     const std::uint32_t version = setup->net_player->GetDirectPlayVersion();
-    alignas(4) std::uint8_t message[kCLMGenericBytes];
+    framework::CLMGeneric message;
     const std::uint32_t flag = (setup->party70 & 0xffffff00u) | setup->flag54;  // (see the header)
     S3RE_CALL(kPlayerdataConstruct, CLMPlayerdata_Construct)(
-        reinterpret_cast<framework::CLMGeneric*>(message), nullptr, flag, setup->value58, setup->race6c, setup->party70,
+        &message, nullptr, flag, setup->value58, setup->race6c, setup->party70,
         setup->request74, version, setup->clan, Word(&setup->textBC));
-    const std::uint32_t size = (reinterpret_cast<framework::CLMGeneric*>(message))->GetSize();
-    framework::CMemoryBlock* const block = reinterpret_cast<framework::CLMGeneric*>(message)->GetData();
+    const std::uint32_t size = message.GetSize();
+    framework::CMemoryBlock* const block = message.GetData();
     const std::uint32_t data = block->GetData();
     setup->net_player->SetPlayerData(reinterpret_cast<const void*>(data), size, 0);
-    reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
+    message.Destroy();
 }
 
 #if S3RE_WITH_TESTS

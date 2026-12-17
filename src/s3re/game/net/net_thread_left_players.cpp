@@ -70,6 +70,7 @@
 #include "game/ui/game_settings_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/dynamic_cast.h"
 #include "msvc6/game_heap.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -88,9 +89,6 @@ namespace s3re::msvc6 {
 namespace rtti {
 struct TypeDescriptor;
 }  // namespace rtti
-void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const rtti::TypeDescriptor* srcType,
-                               const rtti::TypeDescriptor* targetType,
-                               std::int32_t isReference);  // msvc6/crt_rtti.cpp
 }  // namespace s3re::msvc6
 namespace s3re::msvc6::rtti {
 struct TypeDescriptor;
@@ -128,8 +126,6 @@ constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;  // Win32::ThrowAs
 constexpr int kPlayers = 20;
 constexpr std::uint32_t kAckDumpPlayers = 11;  // the NoAck log shows players 0..10
 constexpr std::uint32_t kAssertLine = 1875;    // Net.cpp line of "Es dürfen keine Spieler hinzustossen"
-constexpr std::uint32_t kSlotRemoteLeft = 3;   // CRemotePlayer's slot 3 (probably: the player left)
-constexpr std::uint32_t kSlotPlayerLeft = 1;   // CPlayer's slot 1
 constexpr std::uint32_t kSendGuaranteed = 1;
 constexpr std::uint8_t kMessagePlayerLeft = 5;       // net -> logic {5, player, 8, 0, 0}
 constexpr std::uint8_t kMessageStopPlayback = 4;     // net -> logic {4, 1, 4, 1}
@@ -150,8 +146,6 @@ using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
 using Member4 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c, std::uint32_t d);
-using DynamicCastFn = std::uint32_t(__cdecl*)(std::uint32_t object, std::uint32_t vfDelta, std::uint32_t source,
-                                              std::uint32_t target, std::uint32_t isReference);
 
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -166,16 +160,12 @@ std::uint32_t Call4(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std:
                     std::uint32_t d) {
     return reinterpret_cast<Member4>(fn)(self, nullptr, a, b, c, d);
 }
-std::uint32_t Virtual0(std::uint32_t object, std::uint32_t slot) {
-    return Call0(Words(*Words(object))[slot], object);
-}
 bool Flag(std::uint32_t eax) { return (eax & 0xff) != 0; }
 
 // The player's record as a DirectX::CRemotePlayer (0: another kind).
-std::uint32_t RemotePlayerOf(const net::NetThread* thread, std::uint32_t p) {
-    const std::uint32_t player = Word(thread->session->PlayerOfId(p));
-    return S3RE_CALL_AS(kDynamicCast, msvc6::Rtti_DynamicCast, DynamicCastFn)(
-        player, 0, type_descriptor::kDirectXCPlayer, type_descriptor::kDirectXCRemotePlayer, 0);
+framework::CRemotePlayer* RemotePlayerOf(const net::NetThread* thread, std::uint32_t p) {
+    return msvc6::DynamicCast<framework::CRemotePlayer>(
+        thread->session->PlayerOfId(p), type_descriptor::kDirectXCPlayer, type_descriptor::kDirectXCRemotePlayer);
 }
 
 // 0x46e38d..0x46e41b: the packets the leaving player was the last to
@@ -253,10 +243,10 @@ void HandleLeftPlayer(net::NetThread* thread, std::uint32_t p) {
     if (thread->is_host != 0 &&
         Flag(
             g_gameSettings->HasPlayerId(p))) {
-        if (RemotePlayerOf(thread, p) != 0) {
-            Virtual0(RemotePlayerOf(thread, p), kSlotRemoteLeft);
+        if (RemotePlayerOf(thread, p) != nullptr) {
+            RemotePlayerOf(thread, p)->Virtual().DestroyPlayer();
         } else {
-            Virtual0(Word(thread->session->PlayerOfId(p)), kSlotPlayerLeft);
+            thread->session->PlayerOfId(p)->Virtual().Clear();
         }
     }
     if (thread->ttp_refused != 0 && thread->is_host != 0) {

@@ -97,11 +97,11 @@ struct CRunningSession {
     msvc6::String name;       // +0x50
 
     // <generated methods: python tools/class_methods.py gen>
-    s3re::game::framework::CRunningSession* Assign(s3re::game::framework::CRunningSession* x);
+    s3re::game::framework::CRunningSession* Assign(const s3re::game::framework::CRunningSession* x);
     void* Construct(const s3re::game::framework::Guid* instance);
     s3re::game::framework::CRunningSession* ConstructEmpty();
-    s3re::game::framework::CRunningSession* ConstructFromDescription(s3re::game::framework::SessionDescription* desc);
-    std::uint32_t CopyConstruct(std::uint32_t other);
+    s3re::game::framework::CRunningSession* ConstructFromDescription(const s3re::game::framework::SessionDescription* desc);
+    std::uint32_t CopyConstruct(const s3re::game::framework::CRunningSession* other);
     bool Equals(const s3re::game::framework::CRunningSession* other);
     const void* GetInstance();
     s3re::msvc6::String* GetName(s3re::msvc6::String* out);

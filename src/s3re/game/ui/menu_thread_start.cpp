@@ -59,6 +59,7 @@
 #include "game/ui/menus_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/dynamic_cast.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "game/ui/dialog_test_kit.h"
@@ -90,8 +91,6 @@ namespace s3re::msvc6 {
 // msvc6/crt_random.cpp
 void __cdecl Crt_srand(std::uint32_t seed);
 // msvc6/crt_rtti.cpp
-void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const msvc6::rtti::TypeDescriptor* srcType,
-                               const msvc6::rtti::TypeDescriptor* targetType, std::int32_t isReference);
 // msvc6/host_crt_time.cpp
 std::int32_t __cdecl HostCrt_Time(std::int32_t* timer);
 // msvc6/string.cpp
@@ -316,10 +315,8 @@ void __fastcall MenuDrawThread_OnStart(CDrawThread* self, void* /*edx*/) {
     S3RE_CALL(kTimerStartPeriodic, Win32_CTimer_StartPeriodic)(timer, nullptr, kTimerPeriod);
     AddWaitables(self);
 
-    auto* drawer = reinterpret_cast<game::menus::CDrawer*>(S3RE_CALL(kDynamicCast, msvc6::Rtti_DynamicCast)(
-        self->drawer, 0,
-        reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type_descriptor::kCGameDrawer),
-        reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type_descriptor::kMenusCDrawer), 0));
+    auto* drawer =
+        msvc6::DynamicCast<menus::CDrawer>(self->drawer, type_descriptor::kCGameDrawer, type_descriptor::kMenusCDrawer);
     static_cast<menus::CDrawer*>(drawer)->SetCursor(static_cast<std::uint32_t>(kDefaultCursor));
     GameDebugLog(texts::kMenuDrawInitDone);
 }

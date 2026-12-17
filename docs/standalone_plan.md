@@ -526,14 +526,28 @@ classes for 24 structs (`CSurface : CSimpleSurface`, `NetSession :
 CGameNetSession`, ...) and for the Watcom vectors (`VectorBase :
 PtrVector`), 393 calls with the function's own signature. What is left
 resists for these reasons:
-- values held as numbers on purpose: element addresses in vectors, list
-  links, `base + offset` (needs typed elements: vectors as templates);
+- values held as numbers on purpose: element addresses, list links,
+  `base + offset`;
 - 288 calls whose hand-written type has another number of arguments or
   returns a value the function doesn't (look at each);
-- 377 calls by table slot (needs an interface struct per class, like
-  `ui/element_virtuals.h`);
 - functions also used through hand-written function types (deleting
   destructors, static strings, Watcom tables).
+
+**Vectors and virtual calls (2026-12-17).** `watcom::ValueVector<T>` is a
+Watcom vector that knows its elements' class. A virtual call goes through a
+*view*: a struct of pure virtual functions in the order of the vtable, which
+our struct returns from `Virtual()` (`surface->Virtual().RestoreIfLost()`);
+the struct itself keeps its vtable pointer as a field. Views derive from each
+other like the classes do: `framework/virtuals.h`, `ui/element_virtuals.h`,
+`AgentVirtuals` (ai_layout.h), `ListVirtuals`, `SkipListVirtuals`,
+`BmpVirtuals`... An object we only delete: `framework::DestructorOf(object)`.
+Calls by table slot went from 377 places to 13 (COM calls, the message
+handler's table of slots, run-time library code).
+
+**Inferred types need reading.** `tools/typing/infer2.py` picks a class from
+how a value is used, so it also gives one to a leftover EAX or to a helper
+for any type (`NewObject`). Read its picks before building; generic helpers
+go into its `GENERIC` list.
 
 **Functions that return nothing (2026-12-16).** A function whose result is
 only what the original left in EAX becomes `void` once no caller reads it.

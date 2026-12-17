@@ -222,7 +222,7 @@ VectorBase* __fastcall CNetSession_GetUsableConnections(net::NetSession* self, v
                             static_cast<std::uintptr_t>(ElementAt(&list, i))));
                     DpCaps caps{};
                     caps.size = kCapsBytes;
-                    self->DPGetCaps(Word(&caps), kGetCapsGuaranteed);
+                    self->DPGetCaps(&caps, kGetCapsGuaranteed);
                     if ((caps.flags & kCapsGuaranteedSupported) != 0) {
                         ++i;
                     } else {
@@ -230,7 +230,7 @@ VectorBase* __fastcall CNetSession_GetUsableConnections(net::NetSession* self, v
                     }
                 }
                 if (connected) {
-                    (reinterpret_cast<framework::CDirectSoundBuffer*>(self))->Release();
+                    self->DPDisconnect();
                 }
             }
             // 0x46fefb: the result built as a copy of the local.

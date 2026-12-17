@@ -175,10 +175,7 @@ int LogAndPass(const GameText& text) {
 // 0x4704f2..0x470506: as the host while the game starts.
 void KillJoiningPlayer(net::NetSession* self, std::uint32_t id, std::uint32_t reason, const GameText& catchText) {
     __try {
-        (self)
-            ->SendKillPlayer(reinterpret_cast<s3re::game::framework::CPlayer*>(
-                                 self->GetPlayer(id)),
-                             kAllPlayers, reason);
+        (self)->SendKillPlayer(self->GetPlayer(id), kAllPlayers, reason);
     } __finally {
         if (AbnormalTermination()) {
             LogAndPass(catchText);
@@ -214,8 +211,7 @@ std::uint8_t AddPlayerGuarded(framework::CGameNetSession* self, std::uint32_t id
 
 void SendSetupGuarded(net::NetSession* self, std::uint32_t id, const GameSetupPacket* packet) {
     __try {
-        auto* const player = reinterpret_cast<framework::CPlayer*>(
-            static_cast<std::uintptr_t>(self->GetPlayer(id)));
+        framework::CPlayer* const player = self->GetPlayer(id);
         self->local_player->Send(player, kSendGuaranteed, packet,
                                                                      sizeof(GameSetupPacket));
     } __finally {

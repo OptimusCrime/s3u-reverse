@@ -137,7 +137,7 @@ std::uint32_t __fastcall SetCheckedStub(std::uint32_t self, void*, std::uint32_t
 void Compare(test::Context& ctx, UpdateTabsFn ours, int cases) {
     msvc6::String& folder = g_randomMapFolder.get();
     const msvc6::String savedFolder = folder;
-    std::uint8_t* countByte = folder.ptr != nullptr ? reinterpret_cast<std::uint8_t*>(folder.ptr) - 1 : nullptr;
+    std::uint8_t* countByte = folder.ptr != nullptr ? &folder.ReferenceCount() : nullptr;
     const std::uint8_t savedCount = countByte != nullptr ? *countByte : 0;
     {
         dt::Stubs stubs;

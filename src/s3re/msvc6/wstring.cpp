@@ -260,7 +260,7 @@ void __fastcall WString_Tidy(WString* self, void* /*edx*/, std::uint32_t built) 
         if (count != 0 && count != kFrozen) {
             RefCount(self->ptr) = static_cast<std::uint8_t>(count - 1);
         } else {
-            GameOperatorDelete(reinterpret_cast<std::uint8_t*>(self->ptr) - 2);
+            GameOperatorDelete(self->Block());
         }
     }
     self->ptr = nullptr;
@@ -951,7 +951,7 @@ void __fastcall WrongTidy(WString* self, void* /*edx*/, std::uint32_t built) {
         if (RefCount(self->ptr) != 0) {
             --RefCount(self->ptr);
         } else {
-            GameOperatorDelete(reinterpret_cast<std::uint8_t*>(self->ptr) - 2);
+            GameOperatorDelete(self->Block());
         }
     }
     self->ptr = nullptr;

@@ -121,6 +121,7 @@
 #include "game/net/socket_address.h"
 #include "game/tables.h"
 #include "hooks.h"
+#include "msvc6/dynamic_cast.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -142,13 +143,7 @@ namespace s3re::msvc6 {
 namespace rtti {
 struct TypeDescriptor;
 }  // namespace rtti
-void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const rtti::TypeDescriptor* srcType,
-                               const rtti::TypeDescriptor* targetType,
-                               std::int32_t isReference);  // msvc6/crt_rtti.cpp
 }  // namespace s3re::msvc6
-namespace s3re::msvc6 {
-}  // namespace s3re::msvc6
-
 namespace s3re::game {
 std::uint32_t __fastcall Lobby_MessageVector_Assign_60a2f0(s3re::watcom::VectorBase* self, void*,
                                                            std::uint32_t other);  // game/net/protocol_lists.cpp
@@ -517,7 +512,6 @@ constexpr std::uintptr_t kGetState = 0x00606570;            // CPlayerProtocol::
 constexpr std::uintptr_t kSetClosed = 0x00604780;           // CPlayerProtocol::SetClosed()
 constexpr std::uintptr_t kIsIdle = 0x00606550;              // CPlayerProtocol::IsIdle_606550() -> AL
 constexpr std::uintptr_t kHoldBackFrom = 0x00605600;        // CPlayerProtocol::HoldBackMessagesFrom(block, index)
-constexpr std::uintptr_t kDynamicCast = 0x0061f9f0;         // __RTDynamicCast
 constexpr std::uintptr_t kAddressText = 0x005ecee0;         // Lobby::CSocketAddress::GetText(result, withPort)
 
 constexpr std::uint32_t kBlockBytes = 0x24;          // sizeof (Lobby::CLMMessageBlock)
@@ -617,10 +611,9 @@ void ReceiveOnce(ReceiveFrame* f) {
 
 // 0x60773a..0x60789e: catch (CDataError*).
 void OnDataError(ReceiveFrame* f) {
-    using DynamicCastFn = void*(__cdecl*)(void* object, std::int32_t vfDelta, std::uintptr_t source,
-                                          std::uintptr_t target, std::int32_t isReference);
-    lobby::SocketAddress* const address = reinterpret_cast<game::lobby::SocketAddress*>(S3RE_CALL_AS(kDynamicCast, msvc6::Rtti_DynamicCast, DynamicCastFn)(
-        Ptr(f->key), 0, type_descriptor::kLobbyCAddress, type_descriptor::kLobbyCSocketAddress, 0));
+    lobby::SocketAddress* const address = msvc6::DynamicCast<lobby::SocketAddress>(
+        reinterpret_cast<const void*>(static_cast<std::uintptr_t>(f->key)), type_descriptor::kLobbyCAddress,
+        type_descriptor::kLobbyCSocketAddress);
     String text;
     const auto* const result = address->GetText(&text, kWithPort);
     const char* const chars = result->ptr != nullptr ? result->ptr : g_stringNullBuffer.get();

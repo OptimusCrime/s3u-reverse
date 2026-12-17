@@ -394,7 +394,7 @@ void __fastcall CEditControl_Destroy(std::uintptr_t self, void*) {
     auto* const edit = ObjectFromElement<ui::CEditControl>(self);
     msvc6::WString& text = edit->text;
     if (text.ptr != nullptr) {
-        std::uint8_t& count = reinterpret_cast<std::uint8_t*>(text.ptr)[-1];
+        std::uint8_t& count = text.ReferenceCount();
         if (count != 0 && count != 0xff) {
             --count;  // still shared
         } else {
