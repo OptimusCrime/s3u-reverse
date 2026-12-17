@@ -168,7 +168,7 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 
 ## Session log (recent sessions; older ones in docs/history/)
 
-### 2026-12-17 (80): checks passed, the agents' Run slot
+### 2026-12-17 (80): checks passed, progress page, whole-tree typing
 
 - All 14 whole-game checks of the direct build passed on 926b6346
   (`build/allchkm.sh`); session 79's three commits are pushed.
@@ -179,11 +179,32 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
   returns just 100; its test and spec compare AX. Evidence: 24/24 in-process
   tests, the emulator specs with 0 mismatches. No whole-game check yet.
 
-**Next time:** (1) the drawer's surface slots: the results of 4, 5, 6, 11 and
-12 look like leftovers (the base class's Disconnect, SetDisplayMode and
-PlayVideo ignore them); still to check are the callers of 3, 7, 8, 9 and 10.
-`CSurface::RestoreIfLost` returns a real 0/1. (2) The emulator's slow specs
-with `--full`. (3) Whole-game checks after the next few batches.
+- **Progress page:** "Ordinary C++" on `docs/progress.html` (user request)
+  shows how much code still reaches memory by address or calls by table
+  slot; `tools/idiomatic.py` measures it. 49.4% of the functions were
+  ordinary C++ when stage 4 started, 65.6% now.
+- **Whole-tree conversions** (`tools/typing/`, list and leftovers in
+  `docs/standalone_plan.md`): useless casts, inferred types, real base
+  classes, calls with real signatures, test code out of the direct build.
+  Unchecked casts 7,370 -> 5,117, hand-written call types 1,400 -> 288 since
+  the start of stage 4.
+- **`tools/code_diff.py`** compares the machine code before and after, so
+  only functions that really changed need tests. Emulator: 0 mismatches
+  (it caught one bug of ours: an overload that called itself, so that is
+  a build error now). The five slow specs have no recorded pass.
+- Four in-process tests fail in Release only, also before today's work
+  (`docs/todo/readability.md`).
+- Two pushed commits (1c541865, 6d47439e) don't build as `direct-release`;
+  d8ca58d4 fixed it.
+- Whole-game checks on 9971b2cf: running (`build/allchkm-80.txt`).
+
+**Next time:** (1) the vectors as templates with typed elements; (2) the
+calls by table slot, one interface struct per class; (3) the drawer's
+surface slots: the results of 4, 5, 6, 11 and 12 look like leftovers (the
+base class's Disconnect, SetDisplayMode and PlayVideo ignore them); still
+to check are the callers of 3, 7, 8, 9 and 10. `CSurface::RestoreIfLost`
+returns a real 0/1. (4) The emulator's slow specs with `--full` (skipped
+at the user's request on 2026-12-17).
 
 ### 2026-12-16 (79): typed calls, and four bugs our own conversion made
 

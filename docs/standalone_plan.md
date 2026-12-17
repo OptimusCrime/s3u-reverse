@@ -519,6 +519,22 @@ differently, `--tests` prints the in-process tests of their files. Only
 those need tests and emulator runs. 834 collapsed casts in 215 files: 2 of
 38,738 functions differed.
 
+**Whole-tree conversions (2026-12-17).** The scripts are in `tools/typing/`
+(its README lists them). Done: 834 casts that did nothing, about 850
+declarations typed by following values through the program, real base
+classes for 24 structs (`CSurface : CSimpleSurface`, `NetSession :
+CGameNetSession`, ...) and for the Watcom vectors (`VectorBase :
+PtrVector`), 393 calls with the function's own signature. What is left
+resists for these reasons:
+- values held as numbers on purpose: element addresses in vectors, list
+  links, `base + offset` (needs typed elements: vectors as templates);
+- 288 calls whose hand-written type has another number of arguments or
+  returns a value the function doesn't (look at each);
+- 377 calls by table slot (needs an interface struct per class, like
+  `ui/element_virtuals.h`);
+- functions also used through hand-written function types (deleting
+  destructors, static strings, Watcom tables).
+
 **Functions that return nothing (2026-12-16).** A function whose result is
 only what the original left in EAX becomes `void` once no caller reads it.
 The compiler finds direct uses, but not those through a hand-written type or
@@ -533,7 +549,9 @@ object (17 for the net thread), they are merged into one struct. Traps:
 - An overriding function calls its base class's version by the same name.
   With a typed `self`, `self->Close()` is the derived class's own function:
   endless recursion in the game (2026-12-15: CFileMapping::Close,
-  COffscreenSurface::RestoreIfLost). Cast to the base class there. The
+  COffscreenSurface::RestoreIfLost). Name the base class there:
+  `self->CWin32Handle::Close()`. A function that always calls itself is a build
+  error now (C4717). The
   emulator used to miss it (the call ran the original's bytes); now a run
   that enters its own original more often than the original does is a
   mismatch.

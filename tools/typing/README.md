@@ -1,0 +1,21 @@
+# Scripts for typing conversions (stage 4)
+
+One-off rewriters that were used on the whole tree and can be used again;
+not part of the build, and not polished. They parse our sources with
+clang (`pip install clang==20.1.5`; the DLL comes from Visual Studio) and
+edit the files in place with `--write`; without it they only count.
+Intermediate files go to `build/typing/`.
+
+Start with `python tools/code_diff.py save` on a clean tree, and afterwards
+build all three presets and run `python tools/code_diff.py`: a typing
+change should leave the machine code alone (`docs/standalone_plan.md`,
+"Checking a typing-only change").
+
+| Script | What it does |
+|---|---|
+| `chains.py` | removes casts that do nothing, upcasts, and chains of casts; run until it makes 0 edits |
+| `infer1.py`, `infer2.py`, `loop.py` | finds the class a `void*`/number declaration always holds, by following values through the whole program. `infer1.py` collects (4 min; again after every source change), `loop.py N` applies, builds and drops what doesn't compile. **It starts with `git checkout src`: commit first** |
+| `why.py` | what keeps the remaining casts from being resolved |
+| `inherit.py` | turns a first member that is the base class into a real base (list in the script) |
+| `typecall.py`, `adddecl.py` | calls through a hand-written function type or a `Call0` helper -> `S3RE_CALL` with the real signature; `adddecl.py` adds missing declarations |
+| `wraptests.py` | puts code only tests use under `#if S3RE_WITH_TESTS` |
