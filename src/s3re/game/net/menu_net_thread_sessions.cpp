@@ -271,7 +271,7 @@ void ClearPlayers(MenuSharedData* shared) {
             Call1(Virtual(entry, 0), entry, 1);
         }
     }
-    reinterpret_cast<watcom::PtrVector*>(players)->Resize(0);
+    players->Resize(0);
     players->length = 0;
 }
 
@@ -286,7 +286,7 @@ void FetchSelectedPlayers(const menus::CNetThread* thread, VectorBase* players, 
             (reinterpret_cast<framework::CDirectPlay*>(thread->session))
                                                     ->GetPlayers(&result, copy);
         if (found != players) {
-            reinterpret_cast<watcom::PtrVector*>(players)->ResizeClampLength(0);
+            players->ResizeClampLength(0);
             watcom::IntVectorOf(players)->Assign(found);
         }
         result.vtable = vtables::kWCSortedVectorBase_voidp;
@@ -319,7 +319,7 @@ void RefreshSelectedPlayers(const menus::CNetThread* thread, std::int32_t hr, CR
         ClearPlayers(shared);
         VectorBase* const target = &shared->players;
         if (target != &players) {
-            if (reinterpret_cast<watcom::PtrVector*>(target)->Resize(0) != 0 && target->length > 0) {
+            if (target->Resize(0) != 0 && target->length > 0) {
                 target->length = 0;
             }
             watcom::IntVectorOf(target)->Assign(&players);
@@ -413,7 +413,7 @@ void __fastcall MenuCNetThread_RefreshSessionLists(menus::CNetThread* self, void
                         ->GetPlayers(&result, 0);
                 VectorBase* const target = &shared->players;
                 if (target != players) {
-                    reinterpret_cast<watcom::PtrVector*>(target)->ResizeClampLength(0);
+                    target->ResizeClampLength(0);
                     watcom::IntVectorOf(target)->Assign(players);
                 }
                 result.vtable = vtables::kWCSortedVectorBase_voidp;

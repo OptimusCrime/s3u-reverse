@@ -184,7 +184,7 @@ void AcknowledgeForLeavingPlayer(net::NetThread* thread, std::uint32_t p) {
     VectorBase* const pending = &thread->pending;
     for (std::uint32_t i = 0; i < pending->length;) {
         const std::uint32_t packet =
-            Words(pending->data)[static_cast<std::uint32_t>(reinterpret_cast<watcom::PtrVector*>(pending)->Index(i))];
+            Words(pending->data)[static_cast<std::uint32_t>(pending->Index(i))];
         if (!Flag(reinterpret_cast<s3re::game::net::NetPendingPacket*>(packet)->Acknowledge(p))) {
             ++i;
             continue;
@@ -194,7 +194,7 @@ void AcknowledgeForLeavingPlayer(net::NetThread* thread, std::uint32_t p) {
             watcom::ErrorHook(Word(pending));
             continue;
         }
-        std::int32_t j = static_cast<std::int32_t>(reinterpret_cast<watcom::PtrVector*>(pending)->Index(i));
+        std::int32_t j = static_cast<std::int32_t>(pending->Index(i));
         std::uint32_t* const data = Words(pending->data);
         net::NetPendingPacket* const removed = reinterpret_cast<game::net::NetPendingPacket*>(data[j]);
         for (; j < static_cast<std::int32_t>(pending->length - 1); ++j) {
@@ -215,14 +215,14 @@ void LogPendingPackets(net::NetThread* thread) {
     GameDebugLog(texts::kNetNowAnnouncesPending, pending->length);
     if (pending->length != 0) {
         const std::uint32_t first =
-            Words(pending->data)[static_cast<std::uint32_t>(reinterpret_cast<watcom::PtrVector*>(pending)->Index(0))];
+            Words(pending->data)[static_cast<std::uint32_t>(pending->Index(0))];
         std::uint32_t step = 0;
         std::memcpy(&step, reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(*Words(first))) + 6, 4);
         GameDebugLog(texts::kNetFirstForStep, step);
     }
     for (std::uint32_t i = 0; i < pending->length; ++i) {
         const std::uint32_t* const checked =
-            Words(pending->data) + reinterpret_cast<watcom::PtrVector*>(pending)->Index(i);
+            Words(pending->data) + pending->Index(i);
         const std::uint32_t* const element = Words(pending->data) + i;  // the inlined copies (in range)
         std::uint32_t acks[kAckDumpPlayers];
         for (std::uint32_t k = kAckDumpPlayers; k-- > 0;) {  // called from player 10 down to 0

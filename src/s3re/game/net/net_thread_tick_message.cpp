@@ -81,7 +81,7 @@ watcom::VectorBase* Entry(net::NetThread* thread, std::uint32_t key) {
 // &vector[index] through the bounds check.
 std::uint32_t* Element(watcom::VectorBase* v, std::uint32_t index) {
     const std::uint32_t at =
-        reinterpret_cast<watcom::PtrVector*>(v)->Index(index);
+        v->Index(index);
     return reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(v->data)) + at;
 }
 
@@ -134,7 +134,7 @@ void __fastcall CNetThread_OnLogicCurrentStep(net::NetThread* self, void*, const
                     msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(object)));
                 }
             }
-            reinterpret_cast<watcom::PtrVector*>(v)->Resize(0);
+            v->Resize(0);
             v->length = 0;
             self->execute_key = tick + 1;
             watcom::SkipListOf(&self->execute_types)->BaseRemove(&self->execute_key);

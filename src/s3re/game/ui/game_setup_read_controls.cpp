@@ -103,16 +103,16 @@ constexpr std::uint32_t kColumnB = 2;
 #pragma pack(pop)
 
 std::uintptr_t Entry(const PtrVector* v, std::int32_t index) {
-    return reinterpret_cast<std::uintptr_t>(v->data) + static_cast<std::uint32_t>(index) * 4u;
+    return v->data + static_cast<std::uint32_t>(index) * 4u;
 }
 std::uint32_t& Word(std::uintptr_t address) { return *reinterpret_cast<std::uint32_t*>(address); }
 
 // The inlined clear of B (0x488c1d).
 void ClearInline(PtrVector* v) {
     const std::int32_t keep = v->filled < 0 ? v->filled : 0;
-    msvc6::GameOperatorDelete(v->data);
+    msvc6::GameOperatorDelete(v->Words());
     v->filled = keep;
-    v->data = nullptr;
+    v->data = 0;
     v->capacity = 0;
     v->length = 0;
 }

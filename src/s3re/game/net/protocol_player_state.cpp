@@ -275,7 +275,7 @@ void __fastcall Lobby_CPlayerProtocol_Reset(lobby_protocol::PlayerProtocol* self
     watcom::SkipListOf(&p->sentBlocks)->Clear();
     watcom::SkipListOf(&p->sends)->Clear();
     for (watcom::IntVector* ids : {&p->acknowledgedAhead, &p->receivedAhead, &p->pending}) {
-        reinterpret_cast<watcom::PtrVector*>(ids)->Resize(0);
+        ids->Resize(0);
         ids->length = 0;
     }
     p->nextReceived = 0;
@@ -535,7 +535,7 @@ void __fastcall Lobby_CPlayerProtocol_SendAcknowledgements(lobby_protocol::Playe
     if (pending->length != 0) {
         for (std::uint32_t i = 0; i < pending->length; ++i) {
             const std::uint32_t at = watcom::CheckedIndex(pending, static_cast<std::int32_t>(i), [pending] {
-                return reinterpret_cast<watcom::PtrVector*>(pending)->Resize(1);
+                return pending->Resize(1);
             });
             (reinterpret_cast<framework::CLMGeneric*>(acknowledge))
                 ->WriteDword(reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(pending->data))[at]);

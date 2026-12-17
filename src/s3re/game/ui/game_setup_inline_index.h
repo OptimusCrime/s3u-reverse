@@ -71,7 +71,7 @@ inline std::uint32_t InlineIndex(watcom::PtrVector* v, std::int32_t index, Grow 
 
 inline std::uint32_t& InlineAt(watcom::PtrVector* v, std::int32_t index, Grow grow) {
     const std::uint32_t i = InlineIndex(v, index, grow);
-    return v->data[i];
+    return v->Words()[i];
 }
 
 }  // namespace s3re::game::ui::setup

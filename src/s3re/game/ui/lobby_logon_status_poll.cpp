@@ -316,7 +316,7 @@ void AcceptDownload(CLogonStatusDialog* self, Locals* locals, std::uint32_t down
     AssignStrings(&shared->patch_servers, &locals->servers);
     AssignStrings(&shared->patch_files, &locals->files);
     if (&shared->patch_versions != &locals->ids) {
-        reinterpret_cast<watcom::PtrVector*>(&shared->patch_versions)->ResizeClampLength(0);
+        shared->patch_versions.ResizeClampLength(0);
         shared->patch_versions.Assign(&locals->ids);
     }
     shared->patch_offered = download;
@@ -389,7 +389,7 @@ void ListServers(CLogonStatusDialog* self) {
     VectorBase names;
     VectorBase* result = S3RE_CALL(callee::kGetServerNames, LobbyClient_GetLobbyServerNames)(
         Client(self), nullptr, &names, poll::kServerListWait);
-    AssignStrings(reinterpret_cast<VectorBase*>(&self->servers), result);
+    AssignStrings(static_cast<VectorBase *>(&self->servers), result);
     names.vtable = vtables::kWCSortedVectorBase_String;
     S3RE_CALL(callee::kBareStringsDestruct, watcom::StringVectorDestructor_44cf50)(&names, nullptr);
     if (self->servers.length == 0) {
@@ -428,7 +428,7 @@ using LogonToServerFn = std::uint32_t(__fastcall*)(lobby::LobbyClient*, void*, c
 // 0x43b700..0x43be7d: state 3, connecting to the first server.
 void Connect(CLogonStatusDialog* self) {
     const std::uint32_t index = S3RE_CALL(callee::kIndexCheck, WCValOrderedVector_String_IndexCheck)(
-        reinterpret_cast<VectorBase*>(&self->servers), nullptr, 0);
+        static_cast<VectorBase *>(&self->servers), nullptr, 0);
     const String* const server = reinterpret_cast<const String*>(self->servers.data) + index;
     const std::uint8_t newPlayer = self->new_player;
     const std::uint32_t result = reinterpret_cast<LogonToServerFn>(callee::kConnect)(Client(self), nullptr, server, newPlayer,

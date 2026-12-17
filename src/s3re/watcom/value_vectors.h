@@ -47,7 +47,7 @@ struct StringVector : VectorBase {
     msvc6::String* Strings() const { return reinterpret_cast<msvc6::String*>(static_cast<std::uintptr_t>(data)); }
 
 private:
-    PtrVector* AsPointers() { return reinterpret_cast<PtrVector*>(this); }
+    PtrVector* AsPointers() { return this; }
 };
 static_assert(sizeof(StringVector) == sizeof(VectorBase));
 
@@ -59,7 +59,7 @@ struct IntVector : VectorBase {
     void Append(std::uint32_t value) { AppendFrom(&value); }
     // operator[]: an index out of range gives the first or last value.
     std::int32_t At(std::int32_t index) {
-        const std::uint32_t at = reinterpret_cast<PtrVector*>(this)->Index(index);
+        const std::uint32_t at = this->Index(index);
         return reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(data))[at];
     }
     // The library takes the value's address.

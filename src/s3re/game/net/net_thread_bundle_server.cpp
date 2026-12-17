@@ -66,7 +66,7 @@ std::uint8_t* Bytes(std::uint32_t address) {
 
 // pending[index] through IndexCheck: the NetPendingPacket*.
 net::NetPendingPacket* Pending(net::NetThread* thread, std::uint32_t index) {
-    const std::uint32_t at = reinterpret_cast<watcom::PtrVector*>(&thread->pending)->Index(index);
+    const std::uint32_t at = thread->pending.Index(index);
     return reinterpret_cast<net::NetPendingPacket*>(reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(thread->pending.data))[at]);
 }
 // A packet's record (its first dword).

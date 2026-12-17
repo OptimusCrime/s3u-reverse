@@ -144,7 +144,7 @@ std::uint32_t SenderIndex(VectorBase* senders, const std::uint8_t* from) {
             found = static_cast<std::int32_t>(index);
         }
         result = watcom::CheckedIndex(senders, found, [senders] {
-            return reinterpret_cast<watcom::PtrVector*>(senders)->Resize(1);
+            return senders->Resize(1);
         });
     } __finally {
         DestroyText(&temporary);

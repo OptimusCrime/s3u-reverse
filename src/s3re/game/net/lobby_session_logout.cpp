@@ -413,7 +413,7 @@ void LogoutUnderSection(LobbySession* session) {
     session->textId = kNoValue;
     ClearName(&session->text, 0);
     S3RE_CALL(kStringVectorResize, watcom::StringVector_Resize)(
-        reinterpret_cast<watcom::PtrVector*>(&session->textArguments), nullptr, 0);
+        &session->textArguments, nullptr, 0);
     session->textArguments.length = 0;
     session->connectionLost = 0;
     if (session->ownPlayer != 0) {
@@ -461,7 +461,7 @@ namespace {
 const char* EmptyText() { return reinterpret_cast<const char*>(texts::kEmpty.address()); }  // "" (0x7a7868)
 
 void ResetStrings(watcom::VectorBase* strings) {
-    S3RE_CALL(kStringVectorResize, watcom::StringVector_Resize)(reinterpret_cast<watcom::PtrVector*>(strings),
+    S3RE_CALL(kStringVectorResize, watcom::StringVector_Resize)(strings,
                                                                 nullptr, 0);
     strings->length = 0;
 }
@@ -486,7 +486,7 @@ void AssignStrings(watcom::VectorBase* target, const watcom::VectorBase* source)
     if (target == source) {
         return;
     }
-    if (S3RE_CALL(kStringVectorResize, watcom::StringVector_Resize)(reinterpret_cast<watcom::PtrVector*>(target),
+    if (S3RE_CALL(kStringVectorResize, watcom::StringVector_Resize)(target,
                                                                     nullptr, 0) != 0 &&
         target->length > 0) {
         target->length = 0;

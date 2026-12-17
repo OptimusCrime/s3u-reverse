@@ -513,7 +513,7 @@ void RegisterPatch(Frame& f, std::uint32_t index) {
                                                         &g_ftpFileNameValueName.get(), value, 0);
     reinterpret_cast<framework::CRegistryKey*>(&f.patch)->SetDword(&g_ftpInstalledValueName.get(), 0);
     CFTPThread* const t = f.thread;
-    const std::uint32_t at = reinterpret_cast<watcom::PtrVector*>(&t->versions)->Index(index);
+    const std::uint32_t at = t->versions.Index(index);
     const std::uint32_t version = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(t->versions.data))[at];
     reinterpret_cast<framework::CRegistryKey*>(&f.patch)->SetDword(&g_ftpVersionValueName.get(), version);
     reinterpret_cast<framework::CRegistryKey*>(&f.patch)->Close();

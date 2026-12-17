@@ -85,7 +85,7 @@ std::int32_t& Entry(const VectorBase& vector, std::uint32_t index) {
 
 // operator[] with the library's index check (0x428ee0), then the entry.
 std::int32_t& CheckedEntry(VectorBase* vector, std::int32_t index) {
-    const std::uint32_t at = reinterpret_cast<watcom::PtrVector*>(vector)->Index(index);
+    const std::uint32_t at = vector->Index(index);
     return Entry(*vector, at);
 }
 
@@ -141,9 +141,9 @@ std::uint32_t __fastcall CMapFile_ReadPartySetup(CMapFile* self, void* /*edx*/, 
     const std::uint8_t* setup = getChunk(self, nullptr, kPartySetupChunk, subIndex);
 
     // Step 3: one zero per slot in both vectors.
-    reinterpret_cast<watcom::PtrVector*>(parties)->Resize(0);
+    parties->Resize(0);
     parties->length = 0;
-    reinterpret_cast<watcom::PtrVector*>(computers)->Resize(0);
+    computers->Resize(0);
     computers->length = 0;
     for (std::int32_t k = 0; k < slotCount; ++k) {
         watcom::IntVectorOf(parties)->Append(0);

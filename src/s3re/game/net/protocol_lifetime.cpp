@@ -392,7 +392,7 @@ void __fastcall Lobby_CPlayerProtocol_Destroy(PlayerProtocol* p, void* edx) {
     watcom::SkipListOf(&p->sentBlocks)->Clear();
     watcom::SkipListOf(&p->sends)->Clear();
     for (watcom::IntVector* vector : {&p->acknowledgedAhead, &p->receivedAhead, &p->pending}) {
-        reinterpret_cast<watcom::PtrVector*>(vector)->Resize(0);
+        vector->Resize(0);
         vector->length = 0;
     }
     DestroyBlockDict(&p->blocks, false);
@@ -528,7 +528,7 @@ void __fastcall Lobby_CLobbyProtocol_AcknowledgeMessageIds(lobby_protocol::Lobby
             framework::UndoOnUnwind(  // state 1
                 [&] {
                     if (result != Address(&local)) {
-                        if (reinterpret_cast<watcom::PtrVector*>(&local)->Resize(0) != 0 && local.length != 0) {
+                        if (local.Resize(0) != 0 && local.length != 0) {
                             local.length = 0;
                         }
                         local.Assign(result);
@@ -542,7 +542,7 @@ void __fastcall Lobby_CLobbyProtocol_AcknowledgeMessageIds(lobby_protocol::Lobby
             S3RE_CALL(kUIntVectorDestroy, WCUIntVector_Destroy)(&temporary, nullptr);
             for (std::uint32_t i = 0; i < local.length; ++i) {
                 const std::uint32_t at = watcom::CheckedIndex(&local, static_cast<std::int32_t>(i), [&] {
-                    return reinterpret_cast<watcom::PtrVector*>(&local)->Resize(1);
+                    return local.Resize(1);
                 });
                 const std::uint32_t id =
                     reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(local.data))[at];

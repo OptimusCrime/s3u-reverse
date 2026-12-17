@@ -38,13 +38,13 @@ NOISE = re.compile(r"s3re_hook_registrar|\?Call@\?\$Counting|^\$LN|__ehhandler|_
 REFERENCE = os.path.join(ROOT, "build", "code_diff")
 
 
-# 2^32 / 320 rounded up: the compiler's division by 320 (and, shifted, 5)
+# 2^38 / 1000 rounded up: the compiler's division by 125, 1000, ...
 # lies inside our image's address range but is never an address.
-DIVISION_BY_320 = 0xCCCCCD
+DIVISION_CONSTANT = 0x10624DD3
 
 
 def is_address(code: changed.CodeFingerprints, value: int) -> bool:
-    return code._in_image(value) and value != DIVISION_BY_320
+    return code._in_image(value) and value != DIVISION_CONSTANT
 
 
 def load(build: str) -> changed.CodeFingerprints:

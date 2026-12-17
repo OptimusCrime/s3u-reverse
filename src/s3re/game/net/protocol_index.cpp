@@ -351,7 +351,7 @@ void __fastcall Lobby_CPlayerProtocol_AcknowledgeUpTo(lobby_protocol::PlayerProt
     std::uint32_t result = pending->length;
     while (result != 0) {
         const std::uint32_t first = watcom::CheckedIndex(pending, 0, [&] {
-            return reinterpret_cast<watcom::PtrVector*>(pending)->Resize(1);
+            return pending->Resize(1);
         });
         const auto* ids = reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(pending->data));
         if (ids[first] >= value) {

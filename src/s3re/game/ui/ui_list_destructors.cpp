@@ -126,12 +126,12 @@ void __fastcall CListBox_Destroy(std::uintptr_t self, void*) {
     auto* const box = ObjectFromElement<CListBox>(self);
     watcom::PtrVector& items = box->items;
     items.vtable = vtables::kWCBareVectorBase_String;
-    if (items.data != nullptr) {
+    if (items.data != 0) {
         Call0(S3RE_CALL(kNoOp, NoOp), At(items));
         for (std::int32_t i = 0; i < items.filled; ++i) {
             reinterpret_cast<msvc6::String*>(items.data)[i].Destroy();
         }
-        msvc6::GameOperatorDelete(items.data);
+        msvc6::GameOperatorDelete(items.Words());
     }
     items.vtable = vtables::kWCExcept;
     auto& bar = box->scroll_bar;  // ~CVScrollBar inlined
@@ -227,9 +227,9 @@ void SetUp(test::Rng& r, std::uint8_t* b) {
     const auto* const dropdown = ObjectFromElement<CDropdown>(kThis);
     const auto* const view = ObjectFromElement<CListView>(kThis);
     if (r.Chance(1, 4)) {
-        kit::Put(b, at(box->items.data), 0);
+        kit::Put(b, at(box->items.Words()), 0);
     } else {
-        kit::Link(b, at(box->items.data), 0x2000);
+        kit::Link(b, at(box->items.Words()), 0x2000);
     }
     kit::Put(b, at(box->items.filled), r.Chance(1, 8) ? r.Next32() | 0x80000000u : r.Below(5));
     const std::size_t wide = at(dropdown->edit.text.ptr);

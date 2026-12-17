@@ -176,7 +176,7 @@ struct IntVector {
     std::uint32_t* Data() const { return reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(v.data)); }
     // The checked operator[] (the PtrVector index check, the block re-read).
     std::uint32_t& At(std::uint32_t index) {
-        const std::uint32_t checked = reinterpret_cast<watcom::PtrVector*>(&v)->Index(index);
+        const std::uint32_t checked = v.Index(index);
         return Data()[checked];
     }
     void Append(const std::uint32_t* value) {
@@ -285,7 +285,7 @@ void Resolver::SortByStamp() {
             }
             if (players_.Length() != 0) {  // (always: k is below it)
                 Call1(S3RE_CALL(kRemoveAt, Lobby_DwordVector_RemoveAt_60b1e0), Word(&players_.v),
-                      reinterpret_cast<watcom::PtrVector*>(&players_.v)->Index(k));
+                      players_.v.Index(k));
             }
             players_.Append(&player);
             break;
@@ -306,7 +306,7 @@ bool Resolver::MovePlayer(std::uint32_t player, std::uint32_t party, std::uint32
             framework::UndoOnUnwind(  // state 5
                 [&] {
                     const std::uint32_t checked =
-                        reinterpret_cast<watcom::PtrVector*>(copy)->Index(m);
+                        copy->Index(m);
                     id = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(copy->data))[checked];
                 },
                 [&] { Call0(S3RE_CALL(kSortedIntDestroy, watcom::VectorDestructor_4143b0), Word(&ids)); });
@@ -337,7 +337,7 @@ bool Resolver::MovePlayer(std::uint32_t player, std::uint32_t party, std::uint32
 // Step 4 (0x436433..0x4367eb).
 void Resolver::MovePlayers() {
     while (players_.Length() != 0) {
-        reinterpret_cast<watcom::PtrVector*>(&counts_.v)->Resize(0);
+        counts_.v.Resize(0);
         counts_.v.length = 0;
         for (std::uint32_t i = 0; i < self_->teams.length; ++i) {
             std::uint32_t missing = static_cast<std::uint32_t>(reinterpret_cast<CTeam*>(Team(i))->MissingFreeSlots());
@@ -372,7 +372,7 @@ void Resolver::MovePlayers() {
         } else if (players_.Length() != 0) {
             // The moved player removed (the inlined removeAt).
             const auto index = static_cast<std::int32_t>(
-                reinterpret_cast<watcom::PtrVector*>(&players_.v)->Index(i));
+                players_.v.Index(i));
             for (std::int32_t j = index; j < static_cast<std::int32_t>(players_.Length() - 1); ++j) {
                 players_.Data()[j] = players_.Data()[j + 1];
             }

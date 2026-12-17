@@ -299,7 +299,7 @@ std::uint8_t __fastcall GameSettings_AddNetPlayer(GameSettings* self, void*, std
         if (self->is_savegame != 0) {
             for (; i < self->player_setups.length; ++i) {
                 const std::int32_t entry =
-                    reinterpret_cast<watcom::PtrVector*>(&self->net_ids)->Index(static_cast<std::int32_t>(i));
+                    self->net_ids.Index(static_cast<std::int32_t>(i));
                 const auto* ids = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(self->net_ids.data));
                 if (ids[entry] == netId && setupField(kSetupType, i) == kTypeOpen) {
                     break;

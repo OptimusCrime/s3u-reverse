@@ -177,7 +177,7 @@ void ConstructStringVector(VectorBase* vector) {
 }
 
 void EmptyStringVector(VectorBase* vector) {
-    S3RE_CALL(msd::kStringVectorResize, watcom::StringVector_Resize)(reinterpret_cast<watcom::PtrVector*>(vector),
+    S3RE_CALL(msd::kStringVectorResize, watcom::StringVector_Resize)(vector,
                                                                      nullptr, 0);
     vector->length = 0;
 }
@@ -222,7 +222,7 @@ void AppendText(VectorBase* items, const char* text, std::uint8_t allocator) {
     String s;
     StringFromText(&s, text, allocator);
     S3RE_CALL(msd::kStringInsertAt, watcom::StringVector_InsertAt)(
-        reinterpret_cast<watcom::PtrVector*>(items), nullptr, static_cast<std::int32_t>(items->length), &s);
+        items, nullptr, static_cast<std::int32_t>(items->length), &s);
     msvc6::String_Destroy(&s, nullptr);
 }
 

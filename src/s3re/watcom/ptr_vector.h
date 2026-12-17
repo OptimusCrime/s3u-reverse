@@ -36,13 +36,20 @@
 
 namespace s3re::watcom {
 
+struct VectorVirtuals;
+
+// The fields every Watcom vector has (VectorBase adds the growth step); as
+// it is, a vector of dwords.
 struct PtrVector {
     std::uint32_t vtable;
-    std::uint32_t unknown04;
-    std::uint32_t* data;
+    std::uint32_t unk04;
+    std::uint32_t data;  // address of the element block (0: none)
     std::uint32_t capacity;
     std::int32_t filled;
     std::uint32_t length;
+
+    VectorVirtuals& Virtual() { return *reinterpret_cast<VectorVirtuals*>(this); }
+    std::uint32_t* Words() const { return reinterpret_cast<std::uint32_t*>(data); }
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Index(std::int32_t index);

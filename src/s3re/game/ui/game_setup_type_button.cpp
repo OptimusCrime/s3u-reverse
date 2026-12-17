@@ -114,7 +114,7 @@ PtrVector* Vector(CGameSetupDialog* self, std::size_t offset) { return reinterpr
 
 std::uint32_t& At(PtrVector* v, std::int32_t index) {
     const std::uint32_t i = v->Index(index);
-    return v->data[i];
+    return v->Words()[i];
 }
 
 void TidyFree(String* s) { s->TidyFree(); }

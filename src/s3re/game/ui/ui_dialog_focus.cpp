@@ -72,11 +72,11 @@ constexpr std::uint8_t kKeyEscape = 0x1b;
 // "inlined resize" variant (see the header).
 ui::CScreenElement* ChildCalled(watcom::PtrVector& children, std::uint32_t index) {
     const std::uint32_t at = InlineIndex(children, static_cast<std::int32_t>(index), kPtrVectorResize, Resize::kBare);
-    return reinterpret_cast<ui::CScreenElement*>(children.data[at]);
+    return reinterpret_cast<ui::CScreenElement*>(children.Words()[at]);
 }
 ui::CScreenElement* ChildInlined(watcom::PtrVector& children, std::uint32_t index) {
     const std::uint32_t at = InlineIndexNewBlock(children, static_cast<std::int32_t>(index));
-    return reinterpret_cast<ui::CScreenElement*>(children.data[at]);
+    return reinterpret_cast<ui::CScreenElement*>(children.Words()[at]);
 }
 
 ui::CControl* AsControl(ui::CScreenElement* element) {

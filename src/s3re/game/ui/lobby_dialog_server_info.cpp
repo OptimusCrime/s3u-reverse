@@ -143,7 +143,7 @@ void SetCells(CLobbyDialog* self, const ServerInfoArgs& a) {
 }
 
 void InsertLine(watcom::VectorBase* lines, std::uint32_t index, const String* line) {
-    S3RE_CALL(si::kInsertAt, watcom::StringVector_InsertAt)(reinterpret_cast<watcom::PtrVector*>(lines), nullptr,
+    S3RE_CALL(si::kInsertAt, watcom::StringVector_InsertAt)(lines, nullptr,
                                                               static_cast<std::int32_t>(index), line);
 }
 

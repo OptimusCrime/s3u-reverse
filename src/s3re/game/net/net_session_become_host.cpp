@@ -96,7 +96,7 @@ void __fastcall CNetSession_BecomeHost(net::NetSession* self, void*, std::uint32
         const std::uint32_t from =
             Word(g_gameSettings->SortedPlayerIdsOfType1(&fetched));
         if (Word(&ids) != from) {
-            if (reinterpret_cast<watcom::PtrVector*>(&ids)->Resize(0) != 0 && ids.length != 0) {
+            if (ids.Resize(0) != 0 && ids.length != 0) {
                 ids.length = 0;
             }
             ids.Assign(from);

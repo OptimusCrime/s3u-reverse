@@ -44,7 +44,7 @@
 namespace s3re::game {
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
-std::uint32_t __fastcall Net_PtrVectorRemoveAt(std::uintptr_t self, void*,
+std::uint32_t __fastcall Net_PtrVectorRemoveAt(watcom::PtrVector* self, void*,
                                                std::int32_t index);    // game/net/net_small.cpp
 std::uint32_t __fastcall Net_DeletePointee_49d980(void* self, void*);  // game/framework/framework_helpers.cpp
 }  // namespace s3re::game
@@ -163,7 +163,7 @@ void __fastcall CNetThread_OnNetExecuteTo(NetThread* self, void*, const std::uin
             DropRequest(view, entry);
         }
         if (executes->length != 0) {
-            S3RE_CALL(kRemoveAt, Net_PtrVectorRemoveAt)(Word(executes), nullptr, i);
+            S3RE_CALL(kRemoveAt, Net_PtrVectorRemoveAt)(executes, nullptr, i);
         }
         if (entryAddress != 0) {
             S3RE_CALL(kFreeEntry, Net_DeletePointee_49d980)(

@@ -151,7 +151,7 @@ bool HasPlayer(std::uint32_t index) {
 void AppendPlayerName(String* message, std::uint32_t index) {
     VectorBase ids;
     Settings()->SortedPlayerIdsOfType1(&ids);
-    const std::uint32_t at = reinterpret_cast<watcom::PtrVector*>(&ids)->Index(index);
+    const std::uint32_t at = ids.Index(index);
     const std::uint32_t id = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(ids.data + at * 4));
     auto* setup = reinterpret_cast<lobby::Group*>(Settings()->PlayerSetupById(id));
     String name;

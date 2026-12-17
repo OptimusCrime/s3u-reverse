@@ -225,7 +225,7 @@ void __fastcall CLogonStatusDialog_Destroy(std::uintptr_t self, void*) {
     dialog->name.Erase(0u, msvc6::detail::Npos());
     InlineTidy(dialog->name);
     dialog->servers.vtable = vtables::kWCVectorBase_String;
-    S3RE_CALL(callee::kStringVectorDestroy, watcom::StringVectorDestructor_414770)(reinterpret_cast<s3re::watcom::VectorBase*>(&dialog->servers), nullptr);
+    S3RE_CALL(callee::kStringVectorDestroy, watcom::StringVectorDestructor_414770)(static_cast<s3re::watcom::VectorBase *>(&dialog->servers), nullptr);
     DestroyGroupAndControl(dialog);
 }
 

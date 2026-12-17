@@ -107,7 +107,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_TakeInSequence(lobby_protocol::Pl
         self->nextReceived = id;
         taken = true;
         while (early->length != 0) {
-            const std::uint32_t first = reinterpret_cast<watcom::PtrVector*>(early)->Index(0);
+            const std::uint32_t first = early->Index(0);
             const auto* data = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(early->data));
             if (data[first] != self->nextReceived + 1) {
                 break;
@@ -115,7 +115,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_TakeInSequence(lobby_protocol::Pl
             if (early->length == 0) {
                 watcom::ErrorHook(early);
             } else {
-                const std::uint32_t at = reinterpret_cast<watcom::PtrVector*>(early)->Index(0);
+                const std::uint32_t at = early->Index(0);
                 S3RE_CALL(kRemoveAt, Lobby_DwordVector_RemoveAt_60b1e0)(early, nullptr, at);
             }
             ++self->nextReceived;

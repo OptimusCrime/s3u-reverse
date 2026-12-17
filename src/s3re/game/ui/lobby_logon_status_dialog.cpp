@@ -151,7 +151,7 @@ s3re::game::CLogonStatusDialog* __fastcall CLogonStatusDialog_Construct(CLogonSt
 
     // 0x43a675..0x43a694: the sorted string vector.
     S3RE_CALL(lsd::kBareVector, watcom::BareVectorConstructor_428c10)(
-        reinterpret_cast<watcom::VectorBase*>(&dialog->servers), nullptr, lsd::kVectorCapacity);
+        static_cast<watcom::VectorBase *>(&dialog->servers), nullptr, lsd::kVectorCapacity);
     dialog->servers.length = 0;
     dialog->servers_grow = lsd::kVectorGrow;
     dialog->servers.vtable = vtables::kWCValSortedVector_String;

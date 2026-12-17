@@ -255,7 +255,7 @@ std::uint32_t& Element(watcom::VectorBase& vector, std::uint32_t index) {
 }
 
 std::uint32_t Index(watcom::VectorBase& vector, std::uint32_t index) {
-    return reinterpret_cast<watcom::PtrVector*>(&vector)->Index(index);
+    return vector.Index(index);
 }
 
 fileformats::CMapFile* NewMapFile() {

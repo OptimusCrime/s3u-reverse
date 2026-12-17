@@ -79,7 +79,7 @@ std::uint8_t* RepeatedPacket(const net::NetThread* thread, std::uint32_t index) 
 }
 // outgoing[index]'s packet, through IndexCheck.
 std::uint8_t* OutgoingPacket(net::NetThread* thread, std::uint32_t index) {
-    const std::uint32_t at = reinterpret_cast<watcom::PtrVector*>(&thread->outgoing)->Index(index);
+    const std::uint32_t at = thread->outgoing.Index(index);
     return PacketAt<OutgoingRecord>(thread->outgoing, at);
 }
 

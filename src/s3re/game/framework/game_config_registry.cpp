@@ -540,7 +540,7 @@ void InsertAtInlined(watcom::VectorBase* ids, std::int32_t index, std::int32_t v
         }
         const std::uint32_t capacity = ids->capacity + ids->grow;
         using ResizeFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t count);
-        if (reinterpret_cast<watcom::PtrVector*>(ids)->Resize(capacity) == 0) {
+        if (ids->Resize(capacity) == 0) {
             return;
         }
         if (ids->length > capacity) {
@@ -586,7 +586,7 @@ void __fastcall GameConfig_ReadCampaigns(GameConfig* self, void*) {
 
         watcom::VectorBase* ids = CampaignIds(self);
         using ResizeFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t count);
-        reinterpret_cast<watcom::PtrVector*>(ids)->Resize(0);
+        ids->Resize(0);
         ids->length = 0;
 
         TryReadCampaignValues(&key, &campaigns, &plus, &found);

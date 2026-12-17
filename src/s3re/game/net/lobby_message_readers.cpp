@@ -246,7 +246,7 @@ VectorBase* __fastcall Lobby_CLMTextList_GetTextList(s3re::game::framework::CLMG
             tempLive = true;
             const String* read = ReadString(self, &temp, &cursor);
             S3RE_CALL(kStringVectorInsertAt, watcom::StringVector_InsertAt)(
-                reinterpret_cast<watcom::PtrVector*>(&list), nullptr, list.length,
+                &list, nullptr, list.length,
                 read);
             tempLive = false;
             DestroyInline(&temp);

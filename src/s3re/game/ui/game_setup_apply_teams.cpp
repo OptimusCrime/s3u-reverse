@@ -85,7 +85,7 @@ PtrVector* Vector(std::uintptr_t self, std::size_t offset) { return reinterpret_
 
 std::uint32_t At(PtrVector* v, std::int32_t index) {
     const std::uint32_t i = v->Index(index);
-    return v->data[i];
+    return v->Words()[i];
 }
 
 // resize(0) and length 0.
@@ -121,9 +121,9 @@ void Rebuild(CGameSetupDialog* self, std::uint32_t kind, std::uint32_t count) {
 // 0x48a6b9: B emptied inline (no resize call).
 void EmptyInline(PtrVector* v) {
     const std::int32_t filled = v->filled >= 0 ? 0 : v->filled;
-    msvc6::GameOperatorDelete(v->data);
+    msvc6::GameOperatorDelete(v->Words());
     v->filled = filled;
-    v->data = nullptr;
+    v->data = 0;
     v->capacity = 0;
     v->length = 0;
 }
@@ -254,11 +254,11 @@ void __fastcall CGameSetupDialog_ApplyTeamSetup(CGameSetupDialog* self, void*) {
         first = watcom::PtrVector_At(a, 0) - 1;
     }
     const std::uint32_t firstIndex = watcom::PtrVector_Index(b, nullptr, 0);  // may reallocate b->data
-    b->data[firstIndex] = first;
+    b->Words()[firstIndex] = first;
     for (std::uint32_t i = 1; i < b->length; ++i) {
         const std::uint32_t ia = watcom::PtrVector_Index(a, nullptr, static_cast<std::int32_t>(i));
         const std::uint32_t ib = watcom::PtrVector_Index(b, nullptr, static_cast<std::int32_t>(i));
-        b->data[ib] = a->data[ia];
+        b->Words()[ib] = a->Words()[ia];
     }
 }
 
@@ -346,8 +346,8 @@ std::uint32_t __fastcall WrongApplyTeams(std::uintptr_t self, void* edx) {
     const std::uint32_t result = 0;
     PtrVector* a = Vector(self, kVectorA);
     PtrVector* b = Vector(self, kVectorB);
-    if (Byte(self, kTeamFlag) != 0 && a->length != 0 && b->length != 0 && a->data != nullptr && b->data != nullptr) {
-        b->data[0] = a->data[0];
+    if (Byte(self, kTeamFlag) != 0 && a->length != 0 && b->length != 0 && a->data != 0 && b->data != 0) {
+        b->Words()[0] = a->Words()[0];
     }
     return result;
 }

@@ -35,13 +35,13 @@ bool Reallocate(PtrVector* self, std::uint32_t n) {
             // The original checks each destination for null (placement new).
             auto* to = reinterpret_cast<std::uint32_t*>(reinterpret_cast<std::uintptr_t>(block) + 4u * i);
             if (to != nullptr) {
-                *to = self->data[i];
+                *to = self->Words()[i];
             }
         }
     }
-    GameDelete(self->data);
+    GameDelete(self->Words());
     self->filled = keep;
-    self->data = block;
+    self->data = reinterpret_cast<std::uintptr_t>(block);
     self->capacity = n;
     return true;
 }
@@ -107,7 +107,7 @@ std::uint32_t __fastcall PtrVector_Index(PtrVector* self, void* /*edx*/, std::in
 
 std::uint32_t PtrVector_At(PtrVector* self, std::int32_t index) {
     const std::uint32_t i = PtrVector_Index(self, nullptr, index);
-    return *reinterpret_cast<const std::uint32_t*>(reinterpret_cast<std::uintptr_t>(self->data) + 4u * i);
+    return *reinterpret_cast<const std::uint32_t*>(self->data + 4u * i);
 }
 
 #if S3RE_WITH_TESTS
@@ -158,7 +158,7 @@ std::int32_t SmallOrAnything(test::Context& ctx, std::int32_t low, std::int32_t 
 Setup MakeSetup(test::Context& ctx, bool forIndex) {
     Setup s{};
     s.vector.vtable = reinterpret_cast<std::uint32_t>(kFakeVtable);
-    s.vector.unknown04 = ctx.rng().Next32();
+    s.vector.unk04 = ctx.rng().Next32();
     s.blockEntries = 1 + ctx.rng().Below(6);
     s.vector.capacity = ctx.rng().Chance(1, 2) ? 0 : ctx.rng().Below(8);
     // Never more filled entries than the block holds (the copy reads them).
@@ -191,7 +191,7 @@ Run RunOnce(const Setup& s, Call call) {
         r.initialBlock = static_cast<std::uint32_t*>(GameNew(s.blockEntries * 4));
         std::memcpy(r.initialBlock, s.entries, s.blockEntries * 4);
     }
-    r.vector.data = r.initialBlock;
+    r.vector.data = reinterpret_cast<std::uintptr_t>(r.initialBlock);
     Recorder recorder;
     recorder.base = reinterpret_cast<std::uint8_t*>(&r.vector);
     g_recorder = &recorder;
@@ -206,21 +206,21 @@ bool CompareRuns(test::Context& ctx, Run& a, Run& b) {
     bool same = S3RE_EXPECT_EQ(a.result, b.result);
     same &= S3RE_EXPECT(a.calls == b.calls);
     same &= S3RE_EXPECT_EQ(a.vector.vtable, b.vector.vtable);
-    same &= S3RE_EXPECT_EQ(a.vector.unknown04, b.vector.unknown04);
+    same &= S3RE_EXPECT_EQ(a.vector.unk04, b.vector.unk04);
     same &= S3RE_EXPECT_EQ(a.vector.capacity, b.vector.capacity);
     same &= S3RE_EXPECT_EQ(a.vector.filled, b.vector.filled);
     same &= S3RE_EXPECT_EQ(a.vector.length, b.vector.length);
-    const bool aMoved = a.vector.data != a.initialBlock;
-    const bool bMoved = b.vector.data != b.initialBlock;
+    const bool aMoved = a.vector.Words() != a.initialBlock;
+    const bool bMoved = b.vector.Words() != b.initialBlock;
     same &= S3RE_EXPECT_EQ(aMoved, bMoved);
     if (aMoved && bMoved) {
-        same &= S3RE_EXPECT_EQ(a.vector.data == nullptr, b.vector.data == nullptr);
-        if (a.vector.data != nullptr && b.vector.data != nullptr && a.vector.filled > 0) {
-            same &= S3RE_EXPECT_MEM_EQ(a.vector.data, b.vector.data, 4u * static_cast<std::uint32_t>(a.vector.filled));
+        same &= S3RE_EXPECT_EQ(a.vector.data == 0, b.vector.data == 0);
+        if (a.vector.data != 0 && b.vector.data != 0 && a.vector.filled > 0) {
+            same &= S3RE_EXPECT_MEM_EQ(a.vector.Words(), b.vector.Words(), 4u * static_cast<std::uint32_t>(a.vector.filled));
         }
     }
-    GameDelete(a.vector.data);
-    GameDelete(b.vector.data);
+    GameDelete(a.vector.Words());
+    GameDelete(b.vector.Words());
     return same;
 }
 

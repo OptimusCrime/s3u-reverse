@@ -172,7 +172,7 @@ CTeam* TeamAt(VectorBase* teams, std::int32_t index) {
 // The int vectors (the net ids, a team's player ids, the local id vector)
 // use the pointer vector's code.
 std::uint32_t IntAt(VectorBase* ints, std::int32_t index) {
-    return watcom::PtrVector_At(reinterpret_cast<watcom::PtrVector*>(ints), index);
+    return watcom::PtrVector_At(ints, index);
 }
 
 // SetupLocalPlayer's last index check grows an empty vector inline.

@@ -566,10 +566,10 @@ void __fastcall DirkPlayer_Destruct(s3re::game::DirkPlayer* self, void* /*edx*/)
     NetHelpRecord* const record = As<NetHelpRecord>(self);
     msvc6::String_Destroy(&record->textBc, nullptr);
     record->vector38.vtable = vtables::kWCBareVectorBase_ushort;
-    if (record->vector38.data != nullptr) {
+    if (record->vector38.data != 0) {
         using NoOpFn = void(__fastcall*)(void* self, void* edx);
         S3RE_CALL_AS(0x0059f200, NoOp, NoOpFn)(&record->vector38, nullptr);
-        msvc6::GameOperatorDelete(record->vector38.data);
+        msvc6::GameOperatorDelete(record->vector38.Words());
     }
     record->vector38.vtable = vtables::kWCExcept;
     auto* wide = reinterpret_cast<std::uint8_t*>(record->wide28.ptr);
@@ -622,7 +622,7 @@ NetBuffers PrepareNet(std::uint8_t* object, std::uint32_t mode, const std::uint8
         s.res = length;
         buffers.narrow[k] = s.ptr;
     }
-    record->vector38.data = ((mode >> 2) & 1) != 0 ? nullptr : static_cast<std::uint32_t*>(msvc6::GameOperatorNew(24));
+    record->vector38.data = ((mode >> 2) & 1) != 0 ? 0 : reinterpret_cast<std::uintptr_t>(msvc6::GameOperatorNew(24));
     if (((mode >> 3) & 1) != 0) {
         record->wide28.ptr = nullptr;
     } else {
@@ -663,7 +663,7 @@ void CompareSetupDestruct(test::Context& ctx, DestroyMembersFn candidate, int ca
             same &= S3RE_EXPECT_EQ(ba.wide[-1], bb.wide[-1]);
         }
         // The freed vector buffers differ.
-        As<NetHelpRecord>(a)->vector38.data = As<NetHelpRecord>(b)->vector38.data = nullptr;
+        As<NetHelpRecord>(a)->vector38.data = As<NetHelpRecord>(b)->vector38.data = 0;
         same &= S3RE_EXPECT_MEM_EQ(a, b, sizeof(a));
         if (!same) {
             ctx.Fail(__FILE__, __LINE__, "  case %d, mode %08x", i, mode);

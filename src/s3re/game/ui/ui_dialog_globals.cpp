@@ -57,7 +57,7 @@ std::uint32_t CheckedIndex(VectorBase* fonts, std::int32_t index) {
         return index < 0 ? 0u : static_cast<std::uint32_t>(last);
     }
     if (fonts->capacity == 0) {
-        if (reinterpret_cast<watcom::PtrVector*>(fonts)->Resize(1) == 0) {
+        if (fonts->Resize(1) == 0) {
             return 0;
         }
         if (fonts->length > 1) {

@@ -107,7 +107,7 @@ void Insert(VectorBase* senders, std::uint32_t entry) {
         if (senders->grow == 0) {
             return;
         }
-        if (reinterpret_cast<watcom::PtrVector*>(senders)->ResizeClampLength(senders->capacity + senders->grow) == 0) {
+        if (senders->ResizeClampLength(senders->capacity + senders->grow) == 0) {
             return;
         }
     }

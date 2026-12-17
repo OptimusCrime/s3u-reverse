@@ -95,7 +95,7 @@ std::uint32_t __fastcall CNetThread_CheckPlayersOverdue(net::NetThread* self, vo
         const std::uint32_t result =
             Word(g_gameSettings->SortedPlayerIdsOfType1(&found));
         if (result != Word(&ids)) {
-            if (reinterpret_cast<watcom::PtrVector*>(&ids)->Resize(0) != 0 && ids.length > 0) {
+            if (ids.Resize(0) != 0 && ids.length > 0) {
                 ids.length = 0;
             }
             ids.Assign(result);
@@ -103,7 +103,7 @@ std::uint32_t __fastcall CNetThread_CheckPlayersOverdue(net::NetThread* self, vo
         found.vtable = vtables::kWCVectorBase_int;
         found.Destroy();
         for (std::uint32_t i = 0; i < ids.length; ++i) {
-            const std::uint32_t id = IdAt(ids, reinterpret_cast<watcom::PtrVector*>(&ids)->Index(i));
+            const std::uint32_t id = IdAt(ids, ids.Index(i));
             if (self->player_active[id] == 0) {
                 continue;
             }

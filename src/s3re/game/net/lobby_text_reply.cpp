@@ -368,7 +368,7 @@ void AssignStrings(watcom::VectorBase* target, const watcom::VectorBase* source)
     if (target == source) {
         return;
     }
-    if (S3RE_CALL(kStringVectorResize, watcom::StringVector_Resize)(reinterpret_cast<watcom::PtrVector*>(target),
+    if (S3RE_CALL(kStringVectorResize, watcom::StringVector_Resize)(target,
                                                                     nullptr, 0) != 0 &&
         target->length > 0) {
         target->length = 0;

@@ -129,7 +129,7 @@ VectorBase* __fastcall Lobby_CLMGeneric_ReadTextList(framework::CLMGeneric* self
             const msvc6::String* const read = self->ReadString(&temp, reinterpret_cast<std::int32_t*>(cursor));
             tempLive = true;
             S3RE_CALL(kStringVectorInsertAt, watcom::StringVector_InsertAt)(
-                reinterpret_cast<watcom::PtrVector*>(&list), nullptr, list.length,
+                &list, nullptr, list.length,
                 read);
             tempLive = false;
             msvc6::detail::Erase(&temp, 0, msvc6::detail::Npos());

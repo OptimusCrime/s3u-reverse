@@ -85,7 +85,7 @@ std::int32_t AsInt(std::uint32_t value) { return static_cast<std::int32_t>(value
 // The entry at the out-of-line checked index (the data read after the check).
 std::uint32_t& At(PtrVector* v, std::int32_t index) {
     const std::uint32_t i = v->Index(index);
-    return v->data[i];
+    return v->Words()[i];
 }
 
 // One line of the players-per-team update (0x487daf..0x48810b).
@@ -284,8 +284,8 @@ std::uint32_t __fastcall WrongOnPlayersPerTeamChanged(std::uintptr_t self, void*
     PtrVector* b = Vector(reinterpret_cast<game::CGameSetupDialog*>(self), kVectorB);
     if (Byte(self, kUpdating) == 0 && Byte(self, kTeamFlag) == 0 &&
         sender == static_cast<std::uint32_t>(ElementOf(self, kPlayersPerTeam)) && b->length != 0 &&
-        b->data != nullptr) {
-        b->data[0] += 1;
+        b->data != 0) {
+        b->Words()[0] += 1;
     }
     return result;
 }

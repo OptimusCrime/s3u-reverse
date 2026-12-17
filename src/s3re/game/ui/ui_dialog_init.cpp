@@ -141,7 +141,7 @@ void AppendInlined(VectorBase* fonts, std::uint32_t font) {
             return;
         }
         const std::uint32_t capacity = fonts->capacity + grow;
-        if (reinterpret_cast<watcom::PtrVector*>(fonts)->Resize(capacity) == 0) {
+        if (fonts->Resize(capacity) == 0) {
             return;
         }
         length = fonts->length;

@@ -206,7 +206,7 @@ void InsertAt(watcom::VectorBase* v, std::int32_t index, std::uint32_t value) {
             return;
         }
         const std::uint32_t size = v->capacity + v->grow;
-        if (reinterpret_cast<watcom::PtrVector*>(v)->Resize(size) == 0) {
+        if (v->Resize(size) == 0) {
             return;
         }
         if (v->length > size) {

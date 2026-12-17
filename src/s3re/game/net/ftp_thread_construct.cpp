@@ -220,7 +220,7 @@ CFTPThread* __fastcall CFTPThread_ConstructFiles(CFTPThread* ftp, void*, const S
         const std::uint32_t index = S3RE_CALL(kStringVectorIndex, WCValOrderedVector_String_IndexCheck)(
             const_cast<VectorBase*>(files), nullptr, i);
         S3RE_CALL(kStringVectorInsertAt, watcom::StringVector_InsertAt)(
-            reinterpret_cast<watcom::PtrVector*>(&ftp->files), nullptr, ftp->files.length,
+            &ftp->files, nullptr, ftp->files.length,
             reinterpret_cast<const msvc6::String*>(
                 static_cast<std::uintptr_t>(files->data + index * sizeof(String))));
     }
@@ -262,7 +262,7 @@ CFTPThread* __fastcall CFTPThread_ConstructFile(CFTPThread* ftp, void*, const St
     AssignPiece(&ftp->path, &ftp->path, 0, ftp->path.len - file.len, &url);
     GameDebugLog(texts::kFtpStartDownloading, CStrOrNull(*url));
     S3RE_CALL(kStringVectorInsertAt, watcom::StringVector_InsertAt)(
-        reinterpret_cast<watcom::PtrVector*>(&ftp->files), nullptr, ftp->files.length,
+        &ftp->files, nullptr, ftp->files.length,
         &file);
     const auto* const first = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(
         ftp->files.data + S3RE_CALL(kStringVectorIndex, WCValOrderedVector_String_IndexCheck)(

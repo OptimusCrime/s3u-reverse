@@ -137,7 +137,7 @@ std::uint32_t ElementAt(const VectorBase& vector, std::uint32_t index) {
 }
 // resize(0), then the length 0 (after every element loop).
 void Empty(VectorBase* vector) {
-    reinterpret_cast<watcom::PtrVector*>(vector)->Resize(0);
+    vector->Resize(0);
     vector->length = 0;
 }
 

@@ -510,7 +510,7 @@ void AddItem(CGameSetupDialog* dialog, Frame& frame, volatile int& state, std::u
     BuildString(&frame.s18, &frame.s38, &frame.s28, text, state, allocator, first);
     state = first + 3;
     S3RE_CALL(kStringVectorInsertAt, watcom::StringVector_InsertAt)(
-        reinterpret_cast<watcom::PtrVector*>(&frame.list), nullptr, static_cast<std::int32_t>(frame.list.length),
+        &frame.list, nullptr, static_cast<std::int32_t>(frame.list.length),
         &frame.s18);
     state = first + 4;
     msvc6::detail::Erase(&frame.s18, 0, msvc6::detail::Npos());
@@ -520,7 +520,7 @@ void AddItem(CGameSetupDialog* dialog, Frame& frame, volatile int& state, std::u
 
 // The local list emptied for the next dropdown (resize(0), length 0).
 void ClearList(Frame& frame) {
-    S3RE_CALL(kStringVectorResize, watcom::StringVector_Resize)(reinterpret_cast<watcom::PtrVector*>(&frame.list),
+    S3RE_CALL(kStringVectorResize, watcom::StringVector_Resize)(&frame.list,
                                                                 nullptr, 0);
     frame.list.length = 0;
 }
@@ -727,7 +727,7 @@ s3re::game::CGameSetupDialog* __fastcall CGameSetupDialog_Construct(CGameSetupDi
         dialog->ngo_minutes = kDefaultNgoMinutes;
         int vectorState = 42;
         for (watcom::PtrVector* const counts : {&dialog->humans_per_team, &dialog->computers_per_team}) {
-            auto* const vector = reinterpret_cast<watcom::VectorBase*>(counts);
+            auto* const vector = static_cast<watcom::VectorBase *>(counts);
             S3RE_CALL(kIntVectorConstruct, WCIntVector_ConstructBare)(vector, nullptr, kVectorCapacity);
             vector->length = 0;
             vector->grow = kVectorGrowBy;

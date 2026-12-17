@@ -104,7 +104,7 @@ std::uint32_t StringIndex(watcom::StringVector& items, std::int32_t index) {
         return index < 0 ? 0u : static_cast<std::uint32_t>(last);
     }
     if (items.capacity == 0) {
-        if (S3RE_CALL(kStringVectorResize, watcom::StringVector_Resize)(reinterpret_cast<watcom::PtrVector*>(&items),
+        if (S3RE_CALL(kStringVectorResize, watcom::StringVector_Resize)(&items,
                                                                         nullptr, 1) == 0) {
             return 0;
         }

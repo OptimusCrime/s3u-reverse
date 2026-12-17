@@ -330,7 +330,7 @@ void __fastcall Lobby_CUDPSession_Destroy(s3re::game::lobby::CUDPSession* self, 
             msvc6::GameOperatorDelete(sender);
         }
     }
-    reinterpret_cast<watcom::PtrVector*>(&senders)->Resize(0);
+    senders.Resize(0);
     senders.length = 0;
     senders.vtable = vtables::kWCBareVectorBase_voidp;
     if (senders.data != 0) {

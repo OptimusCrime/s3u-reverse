@@ -119,9 +119,9 @@ std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void* /*edx*/, std
     for (std::int32_t i = 0; i < self->filled; ++i) {
         msvc6::String_Destroy(&Entries(self)[i], nullptr);
     }
-    GameDelete(self->data);
+    GameDelete(self->Words());
     self->filled = keep;
-    self->data = reinterpret_cast<std::uint32_t*>(block);
+    self->data = reinterpret_cast<std::uintptr_t>(block);
     self->capacity = n;
     return 1;
 }
@@ -368,7 +368,7 @@ void Build(PtrVector& vector, std::uint32_t count, const std::uint32_t* lengths,
     vector.capacity = count;
     vector.filled = filled;
     vector.length = count;
-    vector.data = count != 0 ? static_cast<std::uint32_t*>(GameNew(count * 16)) : nullptr;
+    vector.data = count != 0 ? reinterpret_cast<std::uintptr_t>(GameNew(count * 16)) : 0;
     for (std::uint32_t i = 0; i < count; ++i) {
         String& s = Entries(&vector)[i];
         s.allocator = static_cast<std::uint8_t>(i * 13);
@@ -398,7 +398,7 @@ bool SameVectors(test::Context& ctx, PtrVector& a, PtrVector& b) {
     same &= S3RE_EXPECT_EQ(a.filled, b.filled);
     same &= S3RE_EXPECT_EQ(a.length, b.length);
     same &= S3RE_EXPECT_EQ(a.vtable, b.vtable);
-    same &= S3RE_EXPECT_EQ(a.data == nullptr, b.data == nullptr);
+    same &= S3RE_EXPECT_EQ(a.data == 0, b.data == 0);
     for (std::int32_t i = 0; same && i < a.filled; ++i) {
         const String& sa = Entries(&a)[i];
         const String& sb = Entries(&b)[i];
@@ -535,10 +535,10 @@ void BuildWithRoom(PtrVector& vector, std::uint32_t& grow, std::uint32_t count,
     if (extra != 0) {
         auto* block = static_cast<std::uint32_t*>(GameNew((count + extra) * 16));
         if (count != 0) {
-            std::memcpy(block, vector.data, count * 16);
+            std::memcpy(block, vector.Words(), count * 16);
         }
-        GameDelete(vector.data);
-        vector.data = block;
+        GameDelete(vector.Words());
+        vector.data = reinterpret_cast<std::uintptr_t>(block);
         vector.capacity = count + extra;
     }
     grow = growStep;
@@ -637,7 +637,7 @@ void CompareCopy(test::Context& ctx, StringVectorCopyFn candidate, int cases,
         StringVectorGrow sa{}, sb{};
         Build(sa.vector, count, lengths, counts, shareWith, text, filled);
         Build(sb.vector, count, lengths, counts, shareWith, text, filled);
-        sa.vector.unknown04 = sb.vector.unknown04 = ctx.rng().Next32();
+        sa.vector.unk04 = sb.vector.unk04 = ctx.rng().Next32();
         sa.grow = sb.grow = ctx.rng().Next32();
         if (ctx.rng().Chance(1, 8)) {
             sa.vector.capacity = sb.vector.capacity = 0x80000000u + ctx.rng().Below(4);  // not positive

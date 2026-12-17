@@ -163,7 +163,7 @@ std::uint32_t CurrentKey(DictIterator* iterator) {
 
 // The element `i` of a pointer vector through the checked operator[].
 std::uint32_t At(VectorBase* vector, std::uint32_t i) {
-    return Words(vector->data)[static_cast<std::uint32_t>(reinterpret_cast<watcom::PtrVector*>(vector)->Index(i))];
+    return Words(vector->data)[static_cast<std::uint32_t>(vector->Index(i))];
 }
 
 // 0x46d935..0x46d988: the entry's execute types deleted (in a copy of its
@@ -180,7 +180,7 @@ void DeleteExecuteTypes(DictIterator* iterator) {
                     S3RE_CALL(kExecuteTypeDelete, msvc6::ScalarDeletingDestructor_46db20)(type, nullptr, 1);
                 }
             }
-            reinterpret_cast<watcom::PtrVector*>(copy)->Resize(0);
+            copy->Resize(0);
             copy->length = 0;
         },
         [&] {
@@ -228,9 +228,9 @@ std::uint32_t __fastcall CNetThread_CorrectExecuteTo(net::NetThread* self, void*
                     executeTo.step = message->step;
                     self
                         ->OnNetExecuteTo(reinterpret_cast<const std::uint8_t*>(&executeTo));
-                    reinterpret_cast<watcom::PtrVector*>(&self->pending)->Resize(0);
+                    self->pending.Resize(0);
                     self->pending.length = 0;
-                    reinterpret_cast<watcom::PtrVector*>(&self->acknowledge_vector)->Resize(0);
+                    self->acknowledge_vector.Resize(0);
                     self->acknowledge_vector.length = 0;
                     // 0x46d903: the entries after the step.
                     while (S3RE_CALL(kIterIncrement, watcom::SkipListIter_Increment)(
@@ -269,7 +269,7 @@ std::uint32_t __fastcall CNetThread_CorrectExecuteTo(net::NetThread* self, void*
                             self->outgoing.InsertAt(self->outgoing.length, &request);
                         }
                     }
-                    reinterpret_cast<watcom::PtrVector*>(&self->requests_sorted)->Resize(0);
+                    self->requests_sorted.Resize(0);
                     self->requests_sorted.length = 0;
                 },
                 [&] {

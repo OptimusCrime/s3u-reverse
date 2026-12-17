@@ -125,7 +125,7 @@ void __fastcall CNetThread_SendToPlayerMask(net::NetThread* self, void*, const N
     const std::uint32_t result =
         Word(g_gameSettings->SortedPlayerIdsOfType1(&found));
     if (result != Word(&ids)) {
-        if (reinterpret_cast<watcom::PtrVector*>(&ids)->Resize(0) != 0 && ids.length > 0) {
+        if (ids.Resize(0) != 0 && ids.length > 0) {
             ids.length = 0;
         }
         ids.Assign(result);

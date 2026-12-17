@@ -118,7 +118,7 @@ std::uint32_t* Words(std::uint32_t address) {
 
 // The element's address through the checked operator[].
 std::uint32_t* At(VectorBase* vector, std::uint32_t i) {
-    return Words(vector->data) + reinterpret_cast<watcom::PtrVector*>(vector)->Index(i);
+    return Words(vector->data) + vector->Index(i);
 }
 
 }  // namespace
@@ -149,7 +149,7 @@ void __fastcall CNetThread_ReportSilentPlayers(net::NetThread* self, void*) {
                 framework::UndoOnUnwind(  // state 1
                     [&] {
                         if (Word(&players) != from) {
-                            reinterpret_cast<watcom::PtrVector*>(&players)->ResizeClampLength(0);
+                            players.ResizeClampLength(0);
                             players.Assign(from);
                         }
                     },

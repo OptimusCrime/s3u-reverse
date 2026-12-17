@@ -572,7 +572,7 @@ std::uint32_t __fastcall CLobbyManager_FindSelectedEntry(CLobbyManager* self, vo
     if (index == -1) {
         return 1;  // AL only
     }
-    self->texts.lookup_key = self->entries.data[CheckIndex(self->entries, index, callee::kPtrVectorResize)];
+    self->texts.lookup_key = self->entries.Words()[CheckIndex(self->entries, index, callee::kPtrVectorResize)];
     const std::uint32_t eax = static_cast<std::uint32_t>(
         reinterpret_cast<std::uintptr_t>(watcom::SkipListOf(&self->texts)->BaseFind(&self->texts.lookup_key)));
     return (eax & 0xffffff00u) | (eax != 0 ? 1u : 0u);
@@ -722,7 +722,7 @@ msvc6::String* __fastcall CLobbyManager_GetSelectedText(CLobbyManager* self, voi
     if (self->selected_index != -1) {
         auto findSelected = [&] {
             const std::uint32_t index = self->entries.Index(self->selected_index);
-            self->texts.lookup_key = self->entries.data[index];
+            self->texts.lookup_key = self->entries.Words()[index];
             return watcom::SkipListOf(&self->texts)->BaseFind(&self->texts.lookup_key);
         };
         if (findSelected() != nullptr) {
@@ -776,9 +776,9 @@ void __fastcall CLobbyManager_JoinStateGroup(CLobbyManager* self, void*, std::ui
     // 0x452301..0x452347: the entry vector emptied, the selection reset.
     watcom::PtrVector& entries = self->entries;
     const std::int32_t filled = entries.filled;
-    eax = CallCdecl(callee::kOperatorDelete, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(entries.data)));
+    eax = CallCdecl(callee::kOperatorDelete, static_cast<std::uint32_t>(entries.data));
     entries.filled = filled < 0 ? filled : 0;
-    entries.data = nullptr;
+    entries.data = 0;
     entries.capacity = 0;
     entries.length = 0;
     ResetSelection(self);
@@ -1633,19 +1633,19 @@ void __fastcall CLobbyManager_MoveSelection(CLobbyManager* self, void*, std::uin
     case kMoveDown:
         if (static_cast<std::uint32_t>(current + 1) < entries.length) {
             const std::uint32_t index = entries.Index(current + 1);
-            key = entries.data[index];
+            key = entries.Words()[index];
         }
         break;
     case kMoveUp:
         if (current > 0) {
             const std::uint32_t index = entries.Index(current - 1);
-            key = entries.data[index];
+            key = entries.Words()[index];
         }
         break;
     case kMoveToLast: {
         const std::int32_t index =
             ClampedIndex(entries, static_cast<std::int32_t>(entries.length - 1), kEntriesBareResize);
-        key = entries.data[index];
+        key = entries.Words()[index];
         break;
     }
     default: {
@@ -1658,7 +1658,7 @@ void __fastcall CLobbyManager_MoveSelection(CLobbyManager* self, void*, std::uin
 
     // 0x45748c..0x45750f: is the selected entry in the skip list?
     const std::int32_t selected = ClampedIndex(entries, self->selected_index, kEntriesBareResize);
-    self->texts.lookup_key = entries.data[selected];
+    self->texts.lookup_key = entries.Words()[selected];
     if (watcom::SkipListOf(&self->texts)->BaseFind(&self->texts.lookup_key) == nullptr) {
         self->selected_key = key;
         return;
@@ -1809,7 +1809,7 @@ constexpr std::uint32_t kLocalGrow = 5;
 // The selected entry's key looked up in the skip list +0xe90.
 std::uint32_t FindSelectedStrings(CLobbyManager* self) {
     const std::uint32_t index = self->entries.Index(self->selected_index);
-    self->text_lists.lookup_key = self->entries.data[index];
+    self->text_lists.lookup_key = self->entries.Words()[index];
     return static_cast<std::uint32_t>(
         reinterpret_cast<std::uintptr_t>(watcom::SkipListOf(&self->text_lists)->BaseFind(&self->text_lists.lookup_key)));
 }
@@ -1836,7 +1836,7 @@ watcom::VectorBase* __fastcall CLobbyManager_GetSelectedStrings(CLobbyManager* s
                 }
                 // 0x457844: the inline operator= (its self check never holds).
                 if (Address(&local) != source) {
-                    if (S3RE_CALL(kStringVectorResize, watcom::StringVector_Resize)(reinterpret_cast<s3re::watcom::PtrVector*>(&local), nullptr, 0u) != 0 && local.length != 0) {
+                    if (S3RE_CALL(kStringVectorResize, watcom::StringVector_Resize)(&local, nullptr, 0u) != 0 && local.length != 0) {
                         local.length = 0;
                     }
                     S3RE_CALL(kStringVectorCopy, watcom::StringVector_BaseCopy)(&local, nullptr, reinterpret_cast<const s3re::watcom::VectorBase*>(source));

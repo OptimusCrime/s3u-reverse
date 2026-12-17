@@ -19,6 +19,7 @@
 // freeing a block; we leave that call out.
 
 #include "msvc6/game_heap.h"
+#include "watcom/ptr_vector.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -39,19 +40,9 @@ struct VectorVirtuals {
 // The vector at an address, for calls through its vtable.
 inline VectorVirtuals& VectorAt(std::uintptr_t vector) { return *reinterpret_cast<VectorVirtuals*>(vector); }
 
-#pragma pack(push, 1)
-struct VectorBase {
-    std::uint32_t vtable;
-    std::uint32_t unk04;
-    std::uint32_t data;  // address of the element block (0: none)
-    std::uint32_t capacity;
-    std::int32_t filled;
-    std::uint32_t length;
+struct VectorBase : PtrVector {
     std::uint32_t grow;
-
-    VectorVirtuals& Virtual() { return *reinterpret_cast<VectorVirtuals*>(this); }
 };
-#pragma pack(pop)
 static_assert(sizeof(VectorBase) == 0x1c, "must match the game's layout");
 
 // Any of the vector structs (VectorBase, PtrVector) as the library's class.

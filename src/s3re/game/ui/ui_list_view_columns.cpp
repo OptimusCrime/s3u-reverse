@@ -117,7 +117,7 @@ std::uint32_t InsertColumn(ui::CListView* self, String* caption, std::uint32_t t
     const std::uint32_t column =
         CallAt<ConstructFn>(kColumnConstruct)(Address(&temporary), nullptr, index, caption, type, width, a);
     S3RE_CALL(kColumnInsertAt, WCValOrderedVector_CColumn_insertAt)(
-        reinterpret_cast<watcom::VectorBase*>(&self->columns), nullptr, self->columns.length, column);
+        static_cast<watcom::VectorBase *>(&self->columns), nullptr, self->columns.length, column);
     reinterpret_cast<ListColumn*>(&temporary)->Destroy();
     return index;
 }

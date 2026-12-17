@@ -134,7 +134,7 @@ void InsertSorted(watcom::VectorBase& v, std::uint32_t element) {
             return;
         }
         const std::uint32_t size = v.capacity + v.grow;
-        if (reinterpret_cast<watcom::PtrVector*>(&v)->Resize(size) == 0) {
+        if (v.Resize(size) == 0) {
             return;
         }
         if (v.length > size) {

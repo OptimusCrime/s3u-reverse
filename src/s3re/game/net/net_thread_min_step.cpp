@@ -88,7 +88,7 @@ std::uint32_t __fastcall CNetThread_MinActivePlayerStep(NetThread* self, void*) 
     const std::uint32_t from =
         Word(g_gameSettings->SortedPlayerIdsOfType1(&fetched));
     if (Word(&ids) != from) {
-        if (reinterpret_cast<watcom::PtrVector*>(&ids)->Resize(0) != 0 && ids.length != 0) {
+        if (ids.Resize(0) != 0 && ids.length != 0) {
             ids.length = 0;
         }
         ids.Assign(from);
@@ -96,7 +96,7 @@ std::uint32_t __fastcall CNetThread_MinActivePlayerStep(NetThread* self, void*) 
     DestroyIds(&fetched);
     std::uint32_t lowest = kNoStep;
     for (std::uint32_t i = 0; i < ids.length; ++i) {
-        const std::uint32_t at = reinterpret_cast<watcom::PtrVector*>(&ids)->Index(i);
+        const std::uint32_t at = ids.Index(i);
         const auto* const data = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(ids.data));
         if (self->player_active[data[at]] == 0) {
             continue;

@@ -287,8 +287,8 @@ constexpr std::uintptr_t kStringVectorIndexCheck = 0x00428c80;  // WCValOrderedV
 
 const msvc6::String& Item(watcom::PtrVector* items, std::uint32_t index) {
     return reinterpret_cast<const msvc6::String*>(
-        items->data)[S3RE_CALL(kStringVectorIndexCheck, WCValOrderedVector_String_IndexCheck)(
-        reinterpret_cast<watcom::VectorBase*>(items), nullptr, index)];
+        items->Words())[S3RE_CALL(kStringVectorIndexCheck, WCValOrderedVector_String_IndexCheck)(
+        static_cast<watcom::VectorBase *>(items), nullptr, index)];
 }
 
 }  // namespace

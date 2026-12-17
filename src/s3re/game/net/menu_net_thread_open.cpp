@@ -305,7 +305,7 @@ void PublishJoined(menus::CNetThread* thread, std::int32_t hr, std::uint8_t allo
             reinterpret_cast<Member1>(destroy)(entry, nullptr, 1);
         }
     }
-    reinterpret_cast<watcom::PtrVector*>(players)->Resize(0);
+    players->Resize(0);
     players->length = 0;
     thread->shared->unk074 = thread->local_player;
     thread->shared->last_error = hr;

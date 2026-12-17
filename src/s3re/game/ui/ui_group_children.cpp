@@ -144,7 +144,7 @@ std::uint32_t __fastcall CScreenGroup_AddChild(ui::CScreenGroup* self, void*, ui
     }
     if (room) {
         const auto at = static_cast<std::uint32_t>(index);
-        std::uint32_t* const data = children.data;
+        std::uint32_t* const data = children.Words();
         const auto value = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(child));
         if (at == children.length) {
             if (data + at != nullptr) {
@@ -180,7 +180,7 @@ std::uint32_t __fastcall CScreenGroup_RemoveChild(ui::CScreenGroup* self, void*,
     if (children.length != 0 && FindChild(self, &address, 1, &index) != 0) {
         // The inlined removeAt(index).
         for (std::int32_t i = index; i < static_cast<std::int32_t>(children.length - 1); ++i) {
-            children.data[i] = children.data[i + 1];
+            children.Words()[i] = children.Words()[i + 1];
         }
         --children.length;
         --children.filled;

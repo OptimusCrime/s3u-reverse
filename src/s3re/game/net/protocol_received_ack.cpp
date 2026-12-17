@@ -128,13 +128,13 @@ bool RecordAcknowledged(PlayerProtocol* p, std::uint32_t* msgid) {
     if (*msgid == p->acknowledgedInOrder + 1) {
         p->acknowledgedInOrder = *msgid;
         while (ids->length != 0) {
-            const std::uint32_t first = reinterpret_cast<watcom::PtrVector*>(ids)->Index(0);
+            const std::uint32_t first = ids->Index(0);
             if (static_cast<const std::uint32_t*>(Ptr(ids->data))[first] != p->acknowledgedInOrder + 1) {
                 break;
             }
             S3RE_CALL(kRemoveAt, Lobby_DwordVector_RemoveAt_60b1e0)(
                 ids, nullptr,
-                reinterpret_cast<watcom::PtrVector*>(ids)->Index(0));
+                ids->Index(0));
             p->acknowledgedInOrder += 1;
         }
         return true;

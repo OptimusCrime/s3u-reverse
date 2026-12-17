@@ -254,9 +254,9 @@ void __fastcall CNetSession_SyncPlayerList(net::NetSession* self, void*, std::ui
         }
         const auto* data = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(gone.data));
         GameDebugLog(texts::kNetAddingDelSync,
-                     data[static_cast<std::uint32_t>(reinterpret_cast<watcom::PtrVector*>(&gone)->Index(i))]);
+                     data[static_cast<std::uint32_t>(gone.Index(i))]);
         const std::uint32_t time = g_importTimeGetTime.get()();
-        const std::uint32_t at = reinterpret_cast<watcom::PtrVector*>(&gone)->Index(i);
+        const std::uint32_t at = gone.Index(i);
         data = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(gone.data));
         AddSync(self, data[at], kSyncDelete, time);
     }

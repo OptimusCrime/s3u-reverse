@@ -306,7 +306,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_GetPatchInfos(LobbySession* s
             Call(S3RE_CALL(kStringsResize, watcom::StringVector_Resize), versionList, 0);
             versionList->length = 0;
             VectorBase* const idList = &session->patchIds;
-            reinterpret_cast<watcom::PtrVector*>(idList)->Resize(0);
+            idList->Resize(0);
             idList->length = 0;
             session->patchDword = 0;
             session->protocolPending = 1;

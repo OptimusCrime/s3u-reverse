@@ -213,7 +213,7 @@ std::uint32_t __fastcall DwordSortedVectorInsert(VectorBase* self, void*, const 
             return 0;
         }
         const std::uint32_t capacity = self->capacity + self->grow;
-        if (reinterpret_cast<PtrVector*>(self)->Resize(capacity) == 0) {
+        if (self->Resize(capacity) == 0) {
             return 0;
         }
         if (self->length > capacity) {

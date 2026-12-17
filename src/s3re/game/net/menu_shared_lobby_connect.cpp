@@ -104,7 +104,7 @@ void AssignLocal(watcom::VectorBase& v, std::uint32_t from) {
     if (Word(&v) == from) {
         return;
     }
-    if (S3RE_CALL(kVectorResize, watcom::StringVector_Resize)(reinterpret_cast<watcom::PtrVector*>(&v), nullptr,
+    if (S3RE_CALL(kVectorResize, watcom::StringVector_Resize)(&v, nullptr,
                                                               0) != 0 &&
         v.length > 0) {
         v.length = 0;

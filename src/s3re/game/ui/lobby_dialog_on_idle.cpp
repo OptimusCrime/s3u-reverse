@@ -549,10 +549,10 @@ void DescribeSelection(CLobbyDialog* self, Locals& l) {
     S3RE_CALL_AS(oi::kSprintf, msvc6::Crt_sprintf, SprintfFn)(buffer, texts::kDownloadProgressFormat.c_str(), first,
                                                               l.selectionIndex + 1, second, l.selectionCount, third);
     SetCaption(self, buffer);
-    S3RE_CALL(oi::kStringsInsertAt, watcom::StringVector_InsertAt)(reinterpret_cast<s3re::watcom::PtrVector*>(&l.strings), nullptr, 0, &l.text);
+    S3RE_CALL(oi::kStringsInsertAt, watcom::StringVector_InsertAt)(&l.strings, nullptr, 0, &l.text);
     String empty;
     BuildText(&empty, texts::kEmpty.c_str(), EmptyStart::kTidy, TextTemp::kConstruct);
-    S3RE_CALL(oi::kStringsInsertAt, watcom::StringVector_InsertAt)(reinterpret_cast<s3re::watcom::PtrVector*>(&l.strings), nullptr, 1, &empty);
+    S3RE_CALL(oi::kStringsInsertAt, watcom::StringVector_InsertAt)(&l.strings, nullptr, 1, &empty);
     EraseAndTidy(&empty);
 }
 

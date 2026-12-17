@@ -268,7 +268,7 @@ std::uint32_t Row(CGameSetupDialog* self, std::int32_t team) {
 // reads column 2's entries only after all its index checks).
 const std::uint32_t* EntryAddress(PtrVector& v, std::int32_t index) {
     const std::uint32_t i = watcom::PtrVector_Index(&v, nullptr, index);
-    return v.data + i;
+    return v.Words() + i;
 }
 
 // 0x48988d / 0x489a80: one team's cells.

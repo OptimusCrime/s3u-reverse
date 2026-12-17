@@ -181,7 +181,7 @@ VectorBase* __fastcall LobbyClient_GetLobbyServerNames(void* selfPtr, void* /*ed
                     Find(&list, again, kFindInsertAt, &at);
                 }
                 S3RE_CALL(kStringVectorInsertAt, watcom::StringVector_InsertAt)(
-                    reinterpret_cast<watcom::PtrVector*>(&list), nullptr, static_cast<std::uint32_t>(at),
+                    &list, nullptr, static_cast<std::uint32_t>(at),
                     reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(again)));
             }
             S3RE_CALL(kBareStringVector, watcom::BareVectorConstructor_428c10)(

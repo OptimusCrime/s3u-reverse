@@ -199,7 +199,7 @@ void __fastcall CScreenGroup_Destroy(std::uintptr_t self, void* /*edx*/) {
 
     watcom::PtrVector& children = group->children;
     while (children.length != 0) {
-        ui::CScreenElement* const child = reinterpret_cast<game::ui::CScreenElement*>(children.data[children.Index(0)]);
+        ui::CScreenElement* const child = reinterpret_cast<game::ui::CScreenElement*>(children.Words()[children.Index(0)]);
         group->GroupVirtual().RemoveChild(child);
     }
 
@@ -211,9 +211,9 @@ void __fastcall CScreenGroup_Destroy(std::uintptr_t self, void* /*edx*/) {
 
     // The children vector (0x416ec3..0x416ef6).
     children.vtable = vtables::kWCBareVectorBase_CScreenElementP;
-    if (children.data != nullptr) {
+    if (children.data != 0) {
         watcom::ErrorHook(&children);
-        msvc6::GameOperatorDelete(children.data);
+        msvc6::GameOperatorDelete(children.Words());
     }
     children.vtable = vtables::kWCExcept;
 }

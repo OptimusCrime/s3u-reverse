@@ -44,7 +44,7 @@ inline framework::CRunningSession& SessionAt(watcom::VectorBase& list, std::uint
 }
 
 inline framework::CPlayer* PlayerAt(watcom::VectorBase& list, std::uint32_t index) {
-    const std::uint32_t at = reinterpret_cast<watcom::PtrVector*>(&list)->Index(static_cast<std::int32_t>(index));
+    const std::uint32_t at = list.Index(static_cast<std::int32_t>(index));
     return Elements<framework::CPlayer*>(list)[at];
 }
 

@@ -153,6 +153,7 @@ struct DecoderState;
 }  // namespace s3re::thirdparty
 
 namespace s3re::watcom {
+struct PtrVector;
 struct SLink;
 struct StringKeyVal;
 struct ValListObject;
@@ -275,7 +276,7 @@ void __fastcall MenuCNetThread_OnExit(s3re::game::menus::CNetThread* self, void*
 void __fastcall MenuCNetThread_Step(s3re::game::menus::CNetThread* self, void*);  // 0x45f4c0 game/net/menu_net_thread_step.cpp
 std::uint32_t __fastcall DirectX_CGameThread_OnActivate(s3re::game::framework::CGameThread* self, void*, std::uint32_t active);  // 0x5b6520 game/framework/directx_draw_thread.cpp
 std::uint32_t __stdcall Menu_SameWaitable(std::uint32_t a, std::uint32_t b);  // 0x4628d0 game/net/net_small.cpp
-std::uint32_t __fastcall Menu_VectorGrowZeroed(std::uintptr_t self, void*, std::int32_t n);  // 0x463960 game/net/net_small.cpp
+std::uint32_t __fastcall Menu_VectorGrowZeroed(s3re::watcom::PtrVector* vector, void*, std::int32_t n);  // 0x463960 game/net/net_small.cpp
 void __cdecl CMessageQueue_vf02();  // 0x41abd0 game/framework/framework_constant_slots.cpp
 void __cdecl CFTPThread_DeletingDestructorThunk();  // 0x466230 game/framework/forwarding_thunks.cpp
 void __cdecl Hooked_DebugLog(const char*, ...);  // 0x428720 debug_log.cpp

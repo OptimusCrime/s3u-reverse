@@ -101,7 +101,7 @@ std::int32_t __fastcall CGameLaunchDialog_PlayerIdForRow(CGameLaunchDialog*, voi
         watcom::VectorBase* got =
             S3RE_CALL(kPlayerIds, CTeam_PlayerIds)(teamObject, nullptr, &teamIds);
         if (&ids != got) {
-            reinterpret_cast<watcom::PtrVector*>(&ids)->ResizeClampLength(0);
+            ids.ResizeClampLength(0);
             ids.Assign(got);
         }
         DestroyVector(&teamIds);
@@ -112,7 +112,7 @@ std::int32_t __fastcall CGameLaunchDialog_PlayerIdForRow(CGameLaunchDialog*, voi
         }
         if (end > row) {
             const std::int32_t index =
-                reinterpret_cast<watcom::PtrVector*>(&ids)->Index(static_cast<std::int32_t>(row - first));
+                ids.Index(static_cast<std::int32_t>(row - first));
             const std::int32_t id = reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(ids.data))[index];
             DestroyVector(&ids);
             return id;

@@ -181,7 +181,7 @@ String* StringAt(watcom::VectorBase* v, std::int32_t index, Resize resize) {
                 switch (resize) {
                 case Resize::Call44e340: grown = S3RE_CALL(dld::kResize44e340, watcom::LobbyStringVector_Resize_44e340)(v, nullptr, 1) != 0; break;
                 case Resize::Call40a580:
-                    grown = S3RE_CALL(dld::kResize40a580, watcom::StringVector_Resize)(reinterpret_cast<watcom::PtrVector*>(v), nullptr, 1) != 0;
+                    grown = S3RE_CALL(dld::kResize40a580, watcom::StringVector_Resize)(v, nullptr, 1) != 0;
                     if (grown && v->length > 1) {
                         v->length = 1;
                     }

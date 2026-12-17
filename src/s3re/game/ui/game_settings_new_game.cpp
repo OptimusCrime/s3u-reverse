@@ -201,11 +201,11 @@ std::int32_t VectorEntry(VectorBase* vector, std::int32_t index) {
 // players[index] through the out-of-line index check.
 std::int32_t CheckedEntry(VectorBase* vector, std::int32_t index) {
     return VectorEntry(vector,
-                       static_cast<std::int32_t>(reinterpret_cast<watcom::PtrVector*>(vector)->Index(index)));
+                       static_cast<std::int32_t>(vector->Index(index)));
 }
 
 std::uint32_t GrowIntVectorToOne(VectorBase* vector) {
-    return reinterpret_cast<watcom::PtrVector*>(vector)->ResizeClampLength(1);
+    return vector->ResizeClampLength(1);
 }
 
 // The sorted vectors' virtual find (slot 3): (const T* value, mode, int*

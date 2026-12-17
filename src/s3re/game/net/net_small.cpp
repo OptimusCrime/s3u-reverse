@@ -243,21 +243,6 @@ constexpr std::uint32_t kSendGuaranteed = 1;       // the send slot's second arg
 
 using net::BounceThread;
 
-#pragma pack(push, 1)
-// A Watcom pointer vector as these helpers use it.
-struct PtrVector {
-    std::uint32_t vtable;    // +0x00
-    std::uint32_t unk04;
-    std::uint32_t data;      // +0x08 the entries (dwords)
-    std::uint32_t capacity;  // +0x0c
-    std::int32_t filled;     // +0x10
-    std::int32_t length;     // +0x14
-    std::uint32_t unk18;     // +0x18
-};
-static_assert(offsetof(PtrVector, unk18) == 0x18);
-
-#pragma pack(pop)
-
 using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
 using Member2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
@@ -312,15 +297,14 @@ void FinishEventFile(std::uint8_t recording, std::uint8_t playing, net::CEventFi
 // The Watcom vector assignments 0x472ad0 / 0x463b80.
 std::uint32_t AssignPtrVector(watcom::VectorBase* self, std::uint32_t other, std::uintptr_t assignBase) {
     Call1(assignBase, self, other);
-    PtrVector* const vector = As<PtrVector>(reinterpret_cast<std::uintptr_t>(self));
-    const PtrVector* const source = As<PtrVector>(other);
-    vector->unk18 = source->unk18;
-    if (vector->data != 0) {
-        vector->length = source->length;
+    const auto* const source = As<watcom::VectorBase>(other);
+    self->grow = source->grow;
+    if (self->data != 0) {
+        self->length = source->length;
     } else {
-        vector->length = 0;
+        self->length = 0;
     }
-    return vector->data;
+    return self->data;
 }
 
 std::uint32_t LinkRecord(std::uintptr_t self, std::uint32_t linkOffset) {
@@ -538,12 +522,10 @@ std::uint32_t __fastcall RunningSessionVector_Assign(s3re::watcom::VectorBase* s
 }
 
 // Purpose: Removes one entry of a Watcom pointer vector and returns it.
-std::uint32_t __fastcall Net_PtrVectorRemoveAt(std::uintptr_t self, void*, std::int32_t index) {
-    PtrVector* const vector = As<PtrVector>(self);
-    std::uint32_t* const data = As<std::uint32_t>(vector->data);
-    const std::uint32_t removed = data[index];
-    for (std::int32_t i = index; i < vector->length - 1; ++i) {
-        std::uint32_t* const entries = As<std::uint32_t>(vector->data);  // re-read each step, as the original
+std::uint32_t __fastcall Net_PtrVectorRemoveAt(watcom::PtrVector* vector, void*, std::int32_t index) {
+    const std::uint32_t removed = vector->Words()[index];
+    for (std::int32_t i = index; i < static_cast<std::int32_t>(vector->length) - 1; ++i) {
+        std::uint32_t* const entries = vector->Words();  // re-read each step, as the original
         entries[i] = entries[i + 1];
     }
     --vector->length;
@@ -598,12 +580,11 @@ std::uint32_t __stdcall Menu_SameWaitable(std::uint32_t a, std::uint32_t b) {
 
 // Purpose: Extends a Watcom vector's filled part with zeroed entries up to
 // n.
-std::uint32_t __fastcall Menu_VectorGrowZeroed(std::uintptr_t self, void*, std::int32_t n) {
-    PtrVector* const vector = As<PtrVector>(self);
+std::uint32_t __fastcall Menu_VectorGrowZeroed(watcom::PtrVector* vector, void*, std::int32_t n) {
     if (n < vector->filled) {
         return 0;  // the caller's EAX in the original; no caller reads it
     }
-    std::uint32_t* const entries = As<std::uint32_t>(vector->data);
+    std::uint32_t* const entries = vector->Words();
     for (std::int32_t i = vector->filled; i <= n; ++i) {
         entries[i] = 0;
     }
@@ -735,7 +716,7 @@ S3RE_HOOK(0x00472420, Net_LessKey, decltype(&Net_LessKey), Original_Net_LessKey,
 S3RE_HOOK(0x00472100, Net_InsertRecord20, decltype(&Net_InsertRecord20), Original_Net_InsertRecord20, Net_InsertRecord20);
 S3RE_HOOK(0x00472ad0, ConnectionShortcutVector_Assign, decltype(&ConnectionShortcutVector_Assign), Original_ConnectionShortcutVector_Assign, ConnectionShortcutVector_Assign);
 S3RE_HOOK(0x00463b80, RunningSessionVector_Assign, decltype(&RunningSessionVector_Assign), Original_RunningSessionVector_Assign, RunningSessionVector_Assign);
-using IndexFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::int32_t index);
+using IndexFn = std::uint32_t(__fastcall*)(watcom::PtrVector* self, void* edx, std::int32_t index);
 S3RE_HOOK(0x004730c0, Net_PtrVectorRemoveAt, decltype(&Net_PtrVectorRemoveAt), Original_Net_PtrVectorRemoveAt, Net_PtrVectorRemoveAt);
 S3RE_HOOK(0x0045f4a0, MenuCNetThread_OnExit,decltype(&MenuCNetThread_OnExit), Original_MenuCNetThread_OnExit, MenuCNetThread_OnExit);
 S3RE_HOOK(0x004619d0, Menu_LeaveSessionState, decltype(&Menu_LeaveSessionState), Original_Menu_LeaveSessionState, Menu_LeaveSessionState);
@@ -1114,10 +1095,10 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
         kit::Put(b, kThis + 0x14, static_cast<std::uint32_t>(r.Range(-3, 40)));
     };
     Pair(ctx, "PtrVectorRemoveAt", cases, dataVector, Original_Net_PtrVectorRemoveAt, f.removeAt,
-         [](IndexFn fn, std::uintptr_t base, test::Rng& r) { return fn(base + kThis, nullptr, r.Range(0, 40)); });
+         [](IndexFn fn, std::uintptr_t base, test::Rng& r) { return fn(As<watcom::PtrVector>(base + kThis), nullptr, r.Range(0, 40)); });
     // EAX: the caller's in the original when nothing grows (no caller reads it).
     Pair(ctx, "VectorGrowZeroed", cases, dataVector, Original_Menu_VectorGrowZeroed, f.growZeroed,
-         [](IndexFn fn, std::uintptr_t base, test::Rng& r) { return fn(base + kThis, nullptr, r.Range(-3, 60)); }, 0);
+         [](IndexFn fn, std::uintptr_t base, test::Rng& r) { return fn(As<watcom::PtrVector>(base + kThis), nullptr, r.Range(-3, 60)); }, 0);
     {
         kit::Stubs stubs;
         stubs.This<kBeginNetOperation, 1>()
@@ -1172,10 +1153,10 @@ std::uint32_t __fastcall WrongSendKill(net::NetSession* self, void* edx, s3re::g
     return (CNetSession_SendKillPlayer(self, edx, to, target, 0), 0u);
 }
 // Wrong: the vector's length not decremented.
-std::uint32_t __fastcall WrongRemoveAt(std::uintptr_t self, void* edx, std::int32_t index) {
-    const std::int32_t length = As<PtrVector>(self)->length;
+std::uint32_t __fastcall WrongRemoveAt(watcom::PtrVector* self, void* edx, std::int32_t index) {
+    const std::uint32_t length = self->length;
     const std::uint32_t removed = Net_PtrVectorRemoveAt(self, edx, index);
-    As<PtrVector>(self)->length = length;
+    self->length = length;
     return removed;
 }
 // Wrong: the step lowered too (no max).
@@ -1210,7 +1191,7 @@ std::uint32_t __fastcall WrongPostStatus(std::uintptr_t self, void* edx, std::ui
     return 0;
 }
 // Wrong: one entry too few zeroed.
-std::uint32_t __fastcall WrongGrowZeroed(std::uintptr_t self, void* edx, std::int32_t n) {
+std::uint32_t __fastcall WrongGrowZeroed(watcom::PtrVector* self, void* edx, std::int32_t n) {
     return Menu_VectorGrowZeroed(self, edx, n - 1);
 }
 

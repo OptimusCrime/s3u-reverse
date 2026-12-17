@@ -1565,7 +1565,7 @@ void SetUpBuffer(test::Context& ctx, std::uint8_t* buffer) {
     // never allocates; the emulator spec covers that).
     const std::uint32_t count = std::array<std::uint32_t, 7>{0, 1, 2, 3, 4, 4, 0x80000001u}[ctx.rng().Below(7)];
     group->children.vtable = vtableWord;
-    group->children.data = reinterpret_cast<std::uint32_t*>(buffer + kChildData);
+    group->children.data = reinterpret_cast<std::uintptr_t>(buffer + kChildData);
     group->children.capacity = 1 + ctx.rng().Below(8);
     group->children.filled = ctx.rng().Range(-1, 4);
     group->children.length = count;
@@ -1574,7 +1574,7 @@ void SetUpBuffer(test::Context& ctx, std::uint8_t* buffer) {
     group->only_inside = static_cast<std::uint8_t>(ctx.rng().Below(2));
     for (std::size_t k = 0; k < 4; ++k) {
         std::uint8_t* childBytes = buffer + kChildren + 0x40 * k;
-        group->children.data[k] = reinterpret_cast<std::uint32_t>(childBytes);
+        group->children.Words()[k] = reinterpret_cast<std::uint32_t>(childBytes);
         CScreenElement* child = AsElement(childBytes);
         child->vtable = vtableWord;
         child->parent = reinterpret_cast<ui::CScreenGroup*>(ctx.rng().Chance(1, 2) ? 0 : reinterpret_cast<std::uint32_t>(buffer + kParent));

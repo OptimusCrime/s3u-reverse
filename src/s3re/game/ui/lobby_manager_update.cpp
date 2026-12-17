@@ -207,14 +207,14 @@ std::int32_t FindId(CLobbyManager* self, const void* key) {
 
 Dword IdAt(CLobbyManager* self, std::int32_t index) {
     const Dword slot = self->entries.Index(index);
-    return self->entries.data[slot];
+    return self->entries.Words()[slot];
 }
 
 void TakeIds(CLobbyManager* self, Group* group) {
     const watcom::VectorBase* const source = group->GetTextIds();
     if (Addr(&self->entries) != Addr(source)) {
         self->entries.ResizeClampLength(0);
-        S3RE_CALL(up::kIdsAssign, watcom::DwordVector_Assign)(reinterpret_cast<s3re::watcom::VectorBase*>(&self->entries), nullptr, source);
+        S3RE_CALL(up::kIdsAssign, watcom::DwordVector_Assign)(static_cast<s3re::watcom::VectorBase *>(&self->entries), nullptr, source);
     }
 }
 

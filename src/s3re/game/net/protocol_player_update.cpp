@@ -268,7 +268,7 @@ void __fastcall Lobby_CPlayerProtocol_Update(PlayerProtocol* p, void* /*edx*/, s
                 if (p->pending.length != 0) {
                     for (std::uint32_t i = 0; i < p->pending.length; ++i) {
                         const std::uint32_t at =
-                            reinterpret_cast<watcom::PtrVector*>(&p->pending)->Index(i);
+                            p->pending.Index(i);
                         reinterpret_cast<framework::CLMGeneric*>(acknowledge)
                             ->WriteDword(static_cast<const std::uint32_t*>(Pointer(p->pending.data))[at]);
                     }

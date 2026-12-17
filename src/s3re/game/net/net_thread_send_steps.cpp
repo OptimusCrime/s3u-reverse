@@ -97,7 +97,7 @@ std::uint32_t Deref(std::uint32_t address) {
 
 // The first pending entry's dword +6, through IndexCheck.
 std::uint32_t FirstPendingValue(net::NetThread* thread) {
-    const std::uint32_t index = reinterpret_cast<watcom::PtrVector*>(&thread->pending)->Index(0);
+    const std::uint32_t index = thread->pending.Index(0);
     const std::uint32_t record = Deref(At(thread->pending, index));
     return *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(record + 6));
 }
@@ -160,18 +160,18 @@ void __fastcall CNetThread_SendStepMessages(net::NetThread* self, void*) {
         const std::uint32_t result =
             Word(g_gameSettings->SortedPlayerIdsOfType1(&found));
         if (result != Word(&ids)) {
-            reinterpret_cast<watcom::PtrVector*>(&ids)->ResizeClampLength(0);
+            ids.ResizeClampLength(0);
             ids.Assign(result);
         }
         found.vtable = vtables::kWCVectorBase_int;
         found.Destroy();
         const std::uint32_t flag = message.flag;
         for (std::uint32_t i = 0; i < ids.length; ++i) {
-            const std::uint32_t id = At(ids, reinterpret_cast<watcom::PtrVector*>(&ids)->Index(i));
+            const std::uint32_t id = At(ids, ids.Index(i));
             if (self->player_active[id] == 0) {
                 continue;
             }
-            if (self->player_marks[At(ids, reinterpret_cast<watcom::PtrVector*>(&ids)->Index(i))] != 0) {
+            if (self->player_marks[At(ids, ids.Index(i))] != 0) {
                 continue;
             }
             if (At(ids, i) == self->local_index) {

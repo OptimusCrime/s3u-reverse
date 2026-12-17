@@ -163,7 +163,7 @@ void FetchIds(VectorBase* ids) {
     framework::UndoOnUnwind(
         [&] {
             if (Word(ids) != from) {
-                reinterpret_cast<watcom::PtrVector*>(ids)->ResizeClampLength(0);
+                ids->ResizeClampLength(0);
                 watcom::IntVectorOf(ids)->Assign(from);
             }
         },
@@ -184,13 +184,13 @@ void ResetPlayers(NetThread* thread, const VectorBase& ids) {
     }
     for (std::uint32_t i = 0; i < ids.length; ++i) {
         thread->player_active[Element(
-            ids, (const_cast<watcom::PtrVector*>(reinterpret_cast<const watcom::PtrVector*>(&ids)))->Index(i))] = 1;
+            ids, (const_cast<watcom::VectorBase*>(&ids))->Index(i))] = 1;
         const std::uint32_t timed =
-            (const_cast<watcom::PtrVector*>(reinterpret_cast<const watcom::PtrVector*>(&ids)))->Index(i);
+            (const_cast<watcom::VectorBase*>(&ids))->Index(i);
         const std::uint32_t time = now();
         thread->player_times[Element(ids, timed)] = time;
         thread->player_misses[Element(
-            ids, (const_cast<watcom::PtrVector*>(reinterpret_cast<const watcom::PtrVector*>(&ids)))->Index(i))] = 0;
+            ids, (const_cast<watcom::VectorBase*>(&ids))->Index(i))] = 0;
         thread->player_marks[Element(ids, i)] = 0;
     }
 }

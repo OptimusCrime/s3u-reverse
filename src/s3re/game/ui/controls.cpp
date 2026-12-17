@@ -497,7 +497,7 @@ void ConstructStacksAndPlace(ui::CScreenGroup* group, const RECT* rect, int firs
 void ConstructGroupParts(ui::CScreenGroup* group, const RECT* rect) {
     group->only_inside = 1;
     S3RE_CALL(kChildVectorBase, watcom::BareVectorConstructor_428e70)(
-        reinterpret_cast<watcom::VectorBase*>(&group->children), nullptr,
+        static_cast<watcom::VectorBase *>(&group->children), nullptr,
         kGroupChildCapacity);
     group->children.length = 0;
     group->children_grow = kChildrenGrow;
@@ -509,7 +509,7 @@ void ConstructGroupParts(ui::CScreenGroup* group, const RECT* rect) {
         [&] { ConstructStacksAndPlace(group, rect, 0); },
         [&] {
             S3RE_CALL(kChildVectorDestroy, watcom::VectorDestructor_427e40)(
-                reinterpret_cast<watcom::VectorBase*>(&group->children), nullptr);
+                static_cast<watcom::VectorBase *>(&group->children), nullptr);
         });
 }
 
@@ -524,7 +524,7 @@ s3re::game::ui::CScreenGroup* __fastcall CScreenGroup_Construct(ui::CScreenGroup
     }
     framework::UndoOnUnwind([&] { ConstructGroupParts(group, rect); },
                             [&] { DestroyBuiltElement(group, mostDerived); });  // state 0
-    group->children.unknown04 = kGroupVectorUnk04;
+    group->children.unk04 = kGroupVectorUnk04;
     return group;
 }
 
