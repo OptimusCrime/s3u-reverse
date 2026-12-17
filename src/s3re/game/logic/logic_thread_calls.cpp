@@ -103,12 +103,6 @@ std::uint32_t Call(void* self, std::uintptr_t address, std::uint32_t value) {
     return reinterpret_cast<Member1Fn>(address)(self, nullptr, value);
 }
 
-// Slot `slot` of an object's vtable.
-template <typename Fn>
-Fn Virtual(void* object, std::size_t slot) {
-    return reinterpret_cast<Fn>((*static_cast<void* const* const*>(object))[slot]);
-}
-
 }  // namespace
 
 using ThreadVoidFn = void(__fastcall*)(CLogicThread* self, void* edx);
@@ -127,7 +121,7 @@ S3RE_HOOK(0x0053dab0, CLogicThread_OnExit, decltype(&CLogicThread_OnExit), Origi
 // is taken: the event is reset).
 std::uint32_t __fastcall CLogicThread_TakeDrawRequest(CLogicThread* self, void* /*edx*/) {
     void* event = self->draw_request_event;
-    const auto signalled = static_cast<std::uint8_t>(Virtual<Member2Fn>(event, 0)(event, nullptr, 0, 0));
+    const auto signalled = static_cast<std::uint8_t>(static_cast<framework::CWaitable*>(event)->Virtual().Wait(0, 0));
     Call(self->draw_request_event, CallAddress(S3RE_CALL(kEventReset, Win32_CEvent_Reset)));
     return signalled;
 }
@@ -159,8 +153,7 @@ void __fastcall CLogicThread_OnExit(CLogicThread* self, void* /*edx*/) {
     self->draw_data = nullptr;
     for (std::uint32_t& player : self->computer_players) {
         if (player != 0) {
-            void* object = reinterpret_cast<void*>(player);
-            Virtual<Member1Fn>(object, 0)(object, nullptr, kDeleteObject);
+            framework::DestructorOf(player).DeletingDestructor(kDeleteObject);
         }
         player = 0;
     }
@@ -239,8 +232,8 @@ CallRun RunCall(Which which, const std::vector<std::uint8_t>& image, std::uint32
                              : static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(object(0x100 + 0x10 * p,
                                                                                                   g_playerVtable)));
     }
-    void* const savedLock = g_graphicsDataLock;
-    g_graphicsDataLock = object(0x50, g_waitVtable);
+    auto* const savedLock = g_graphicsDataLock.get();
+    g_graphicsDataLock = static_cast<framework::CWaitable*>(object(0x50, g_waitVtable));
     CallLog log;
     log.base = reinterpret_cast<std::uintptr_t>(buffer);
     log.seed = seed;
@@ -325,7 +318,7 @@ void __fastcall WrongOnExit(CLogicThread* self, void* edx) {
 // Wrong: the full EAX of the wait.
 std::uint32_t __fastcall WrongTakeDrawRequest(CLogicThread* self, void* edx) {
     void* event = self->draw_request_event;
-    const std::uint32_t signalled = Virtual<Member2Fn>(event, 0)(event, nullptr, 0, 0);
+    const std::uint32_t signalled = static_cast<framework::CWaitable*>(event)->Virtual().Wait(0, 0);
     Call(self->draw_request_event, kEventReset);
     (void)edx;
     return signalled;

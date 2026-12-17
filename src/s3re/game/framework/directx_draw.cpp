@@ -159,12 +159,6 @@ constexpr std::uint32_t kComRelease = 0x08;
 // IDirectDraw2
 // IDirectDrawSurface
 
-// CDirectDraw's own virtual slots (byte offsets).
-constexpr std::uint32_t kSlotRestoreAllSurfaces = 0x10;  // slot 4
-constexpr std::uint32_t kSlotReleaseSurfaces = 0x14;     // slot 5 (bool)
-constexpr std::uint32_t kSlotReleasePalettes = 0x18;     // slot 6 (bool)
-constexpr std::uint32_t kSlotDelete = 0x00;              // scalar deleting destructor
-
 // DDSURFACEDESC (0x6c bytes) and DDCAPS (0x13c of the 0x16c the game zeroes).
 constexpr std::uint32_t kCapsZeroBytes = 0x16c;
 constexpr std::uint32_t kCapsSize = 0x13c;
@@ -356,8 +350,8 @@ S3RE_HOOK(0x005bec50, DirectX_CDirectDraw_Disconnect, decltype(&DirectX_CDirectD
 // and then the DirectDraw object, if this wrapper owns it.
 std::uint32_t __fastcall DirectX_CDirectDraw_Disconnect(framework::CDirectDraw* self, void* /*edx*/) {
     CDirectDraw* const draw = self;
-    Method<ThisArgFn>(self, kSlotReleaseSurfaces)(self, nullptr, 0);
-    std::uint32_t eax = Method<ThisArgFn>(self, kSlotReleasePalettes)(self, nullptr, 0);
+    self->Virtual().ReleaseSurfaces(0);
+    std::uint32_t eax = self->Virtual().ReleasePalettes(0);
     // The original tests the flag in AL, so EAX keeps slot 6's upper bytes.
     eax = (eax & 0xffffff00u) | draw->owns;
     if (draw->owns != 0) {
@@ -475,7 +469,7 @@ std::uint32_t __fastcall DirectX_CDirectDraw_RestoreSurfaces(framework::CDirectD
     if ((S3RE_CALL(kApplicationIsActive, DirectX_CApplication_IsActive)(application, nullptr) & 0xff) == 0) {
         framework::ThrowAppNotActive();
     }
-    return Method<ThisFn>(self, kSlotRestoreAllSurfaces)(self, nullptr);
+    return self->Virtual().RestoreSurfaces();
 }
 
 // ---------------------------------------------------------------------------
@@ -680,10 +674,10 @@ void __fastcall DirectX_CFlipSurface_Destroy(void* base, void* /*edx*/) {
     SetVirtualBaseVtable(flip, vtables::kCFlipSurface_base);
     using DeleteFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t flags);
     if (void* const object = flip->unk08; object != nullptr) {
-        Method<DeleteFn>(object, kSlotDelete)(object, nullptr, 1);
+        framework::DestructorOf(object).DeletingDestructor(1);
     }
     if (void* const backBuffer = flip->backBuffer; backBuffer != nullptr) {
-        Method<DeleteFn>(backBuffer, kSlotDelete)(backBuffer, nullptr, 1);
+        framework::DestructorOf(backBuffer).DeletingDestructor(1);
     }
 }
 

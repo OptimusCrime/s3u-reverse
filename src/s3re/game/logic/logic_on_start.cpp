@@ -350,11 +350,8 @@ void ResetGameState(CLogicThread* self) {
     self->tick = 0;
     self->panel_value_count = 0;
     self->published_panel_values = 0;
-    void* lock = g_graphicsDataLock.get();
-    const auto wait = reinterpret_cast<std::uint32_t(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t)>(
-        (*static_cast<void* const* const*>(lock))[0]);
     const std::uint32_t timeout = S3RE_CALL(kWaitTime, App_WaitTime)(kWaitGraphicsLock);
-    wait(g_graphicsDataLock.get(), nullptr, timeout, kThrowOnTimeout);
+    g_graphicsDataLock.get()->Virtual().Wait(timeout, kThrowOnTimeout);
 }
 
 // 2. 0x53cb31..0x53cb7f.

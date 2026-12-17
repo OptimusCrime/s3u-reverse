@@ -9,6 +9,36 @@ namespace s3re::thirdparty {
 
 #pragma pack(push, 1)
 
+// The classes' virtual functions, in the order of their vtables.
+struct CDataSource;
+struct BmpVirtuals {
+    virtual std::uint32_t DeletingDestructor(std::uint32_t flags) = 0;  // +0x00
+    virtual std::uint32_t Create(std::int32_t width, std::int32_t height, std::uint32_t bpp, std::uint32_t alpha) = 0;  // +0x04
+    virtual std::uint32_t Unknown2() = 0;        // +0x08
+    virtual std::uint32_t GetBytesPerLine() = 0;  // +0x0c
+    virtual std::uint32_t InternalCreate(std::int32_t width, std::int32_t height, std::uint32_t bpp,
+                                         std::uint32_t alpha) = 0;  // +0x10
+    virtual std::uint32_t FreeMembers() = 0;      // +0x14
+    virtual std::uint32_t InitLineArray() = 0;    // +0x18
+};
+struct FileSourceVirtuals {
+    virtual std::uint32_t DeletingDestructor(std::uint32_t flags) = 0;  // +0x00
+    virtual std::uint32_t Attach(const char* name, std::uint8_t* data, std::uint32_t size) = 0;  // +0x04
+    virtual void Close() = 0;                       // +0x08
+    virtual std::int32_t Open(const char* name) = 0;  // +0x0c CFileSource
+};
+struct PicDecoderVirtuals {
+    virtual std::uint32_t DeletingDestructor(std::uint32_t flags) = 0;  // +0x00
+    virtual void MakeBmpFromFile(const char* name, void* bitmap, std::int32_t bppWanted) = 0;  // +0x04
+    virtual void MakeBmp(void* source, void* bitmap, std::int32_t bppWanted) = 0;              // +0x08
+    virtual void DoDecode() = 0;                                        // +0x0c
+};
+struct TextExceptionVirtuals {
+    virtual std::uint32_t DeletingDestructor(std::uint32_t flags) = 0;  // +0x00
+    virtual std::int32_t GetCode() const = 0;                           // +0x04
+    virtual const char* GetText() const = 0;                            // +0x08
+};
+
 struct CPicDecoder {
     const std::uintptr_t* vtable;  // 0x00
     void* source;                  // 0x04 the CDataSource

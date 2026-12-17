@@ -156,7 +156,7 @@ void __fastcall CComputerPlayer_Step(ComputerPlayer* self, void* /*edx*/) {
         // 0x55103a: without land a computer player can only fight.
         S3RE_CALL(kSetCurrentPlayer, AI_SetCurrentPlayer)(self);
         BlackBoardAgent* attack = self->agents[Value(AgentKind::Attack)];
-        reinterpret_cast<ThisFn>(attack->vtable[kRunSlot])(attack, nullptr);
+        attack->Virtual().Run();
         return;
     }
     MoveToNextNode(self);

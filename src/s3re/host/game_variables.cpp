@@ -105,7 +105,7 @@ constinit const GameVariable<framework::CCDAudio> g_cdAudio{0x7a7a00};  // raw-o
 constinit const GameVariable<GameSettings> g_gameSettings{0x7a7a18};  // raw-ok
 constinit const GameVariable<GameConfig> g_config{0x7a7af0};  // raw-ok
 constinit const GameVariable<msvc6::String> g_gameFolder{0x7a7c80};  // raw-ok
-constinit const GameVariable<void*> g_mouseTypeChanged{0x7a7c90};  // raw-ok
+constinit const GameVariable<framework::CEvent*> g_mouseTypeChanged{0x7a7c90};  // raw-ok
 constinit const GameVariable<msvc6::String> g_defaultIndexServer{0x7a7c98};  // raw-ok
 constinit const GameVariable<msvc6::String> g_newbieValueName{0x7a7ca8};  // raw-ok
 constinit const GameVariable<msvc6::String> g_clanFlagValueName{0x7a7cb8};  // raw-ok
@@ -150,7 +150,7 @@ constinit const GameVariable<std::uint8_t> g_drawSetupByte{0x7a8008};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_optionNetMon{0x7a8009};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_optionRecord{0x7a800a};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_optionPlay{0x7a800b};  // raw-ok
-constinit const GameVariable<void*> g_graphicsDataLock{0x7a800c};  // raw-ok
+constinit const GameVariable<framework::CWaitable*> g_graphicsDataLock{0x7a800c};  // raw-ok
 constinit const GameVariable<gfx::CGraphicsData*> g_gfxData{0x7a8010};  // raw-ok
 constinit const GameVariable<void*> g_soundData{0x7a8014};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_optionDemo{0x7a8018};  // raw-ok

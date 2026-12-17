@@ -54,8 +54,6 @@ constexpr std::uintptr_t kHasQueuedMessages = 0x00417f50;  // CScreen::HasQueued
 constexpr std::uintptr_t kListGet = 0x0060b500;            // WCIsvSListBase::get(index)
 constexpr std::uintptr_t kElementOnMessage = 0x00415850;   // CScreenElement::OnMessage (ours)
 
-constexpr std::uint32_t kListDeleteLink = 0x04;  // the list's own vtable slot 1
-
 namespace off {
 constexpr std::int32_t kElementToScreen = -0x98;         // CScreen's element part -> the screen
 }  // namespace off
@@ -63,12 +61,6 @@ constexpr std::int32_t kElementToScreen = -0x98;         // CScreen's element pa
 std::uintptr_t VirtualBase(std::uintptr_t self, std::int32_t delta) {
     const auto* vbtable = *reinterpret_cast<const std::int32_t* const*>(self + delta);
     return self + delta + vbtable[1];
-}
-
-template <typename Fn>
-Fn Slot(std::uintptr_t object, std::uint32_t slot) {
-    const auto* vtable = *reinterpret_cast<const std::uint32_t* const*>(object);
-    return reinterpret_cast<Fn>(vtable[slot / 4]);
 }
 
 using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
@@ -81,9 +73,7 @@ watcom::SLink* TakeFirst(watcom::IsvSList& list) {
 }
 
 std::uint32_t DeleteLink(watcom::IsvSList& list, watcom::SLink* link) {
-    const auto self = reinterpret_cast<std::uintptr_t>(&list);
-    return Slot<Thiscall1>(self, kListDeleteLink)(self, nullptr,
-                                                  static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(link)));
+    return list.Virtual().DestroyLink(link);
 }
 
 std::uint8_t HasQueued(std::uintptr_t screen) {

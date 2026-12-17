@@ -26,6 +26,7 @@
 // does the same in __finally blocks. The library's empty error-hook calls
 // (0x59f200) are left out.
 
+#include "game/framework/virtuals.h"
 #include "game/net/protocol_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -70,7 +71,6 @@ using lobby_protocol::LobbyProtocol;
 constexpr std::uintptr_t kMessageBlockSize = 0x00601550;       // CLMMessageBlock::GetSize
 constexpr std::uintptr_t kPlayerIndexResize = 0x0060a820;      // bare_resize
 constexpr std::uintptr_t kPlayerSend = 0x006051a0;             // CPlayerProtocol::Send(message)
-constexpr std::uint32_t kSlotFind = 3;                         // the vector's +0xc: (const T*, mode, int* index)
 constexpr std::uint32_t kFindMode = 1;
 constexpr std::uint32_t kSlotListenerSend = 0;                 // the listener's +0: (CLMMessageBlock*)
 
@@ -116,8 +116,7 @@ std::int32_t FindPlayer(LobbyProtocol* self, std::uint32_t key) {
     __try {
         std::uint32_t index = 0;
         if (self->players.length != 0) {
-            const auto* vtable = static_cast<const Fn3*>(Ptr(self->players.vtable));
-            if (vtable[kSlotFind](&self->players, nullptr, Word(&probe), kFindMode, Word(&index)) != 0) {
+            if (self->players.Find(&probe, kFindMode, &index) != 0) {
                 found = static_cast<std::int32_t>(index);
             }
         }
@@ -136,8 +135,8 @@ void SendMessage(LobbyProtocol* self, std::uint32_t key, void* message, bool dir
             self->bytesSent += S3RE_CALL(kMessageBlockSize, Lobby_CLMMessageBlock_GetSize)(block, nullptr);
             self->directBytes += S3RE_CALL(kMessageBlockSize, Lobby_CLMMessageBlock_GetSize)(block, nullptr);
             self->directCount += 1;
-            const auto* vtable = static_cast<const Fn1*>(Ptr(*static_cast<const std::uint32_t*>(Ptr(self->listener))));
-            vtable[kSlotListenerSend](Ptr(self->listener), nullptr, Word(block));
+            reinterpret_cast<framework::MessageHandlerVirtuals*>(static_cast<std::uintptr_t>(self->listener))
+                ->Send(block);
             return;
         }
         self->bytesSent += MessageSize(message);

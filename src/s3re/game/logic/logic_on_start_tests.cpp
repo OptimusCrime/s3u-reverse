@@ -260,7 +260,7 @@ struct Globals {
     std::uint32_t lastSaveTick;
     std::uint8_t worldUpdateDisabled, victoryProtect, showBuildCosts, flag7deb48;
     std::uint16_t paused;
-    void* lock;
+    framework::CWaitable* lock;
     void* sound;
     std::uint8_t* app;
 
@@ -366,7 +366,7 @@ Outcome RunOnStart(const Case& c, OnStartFn onStart, std::uint8_t* buffer) {
     thread->lobby_client = objects + kLobbyClient;
     objects[kLobby + 0xb0] = c.lobbyOnline ? 1 : 0;
     *reinterpret_cast<void* const**>(objects + kLock) = g_fakeWaitVtable;
-    g_graphicsDataLock = objects + kLock;
+    g_graphicsDataLock = reinterpret_cast<framework::CWaitable*>(objects + kLock);
     g_soundData = objects + kSound;
     g_app = objects + kApp;
     g_campaignMission = c.campaignMission;

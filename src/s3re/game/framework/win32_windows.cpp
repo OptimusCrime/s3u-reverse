@@ -66,6 +66,8 @@
 
 #include "game/framework/thread_layout.h"
 #include "game/framework/framework_layout.h"
+#include "game/framework/directx_game_app_layout.h"
+#include "game/framework/main_window_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/vtables.h"
@@ -92,11 +94,6 @@ std::uint8_t* __cdecl DirectX_GetApplication();                             // f
 namespace {
 
 #pragma pack(push, 1)
-// The window object as these members use it.
-struct WindowObject {
-    void* const* vtable;  // +0x00
-    void* handle;         // +0x04 the HWND (set on the first message)
-};
 // Win32 CREATESTRUCTA (as the framework fills it on the stack).
 struct CreateStruct {
     void* param;            // +0x00 lpCreateParams
@@ -153,7 +150,6 @@ constexpr std::uint32_t kSlotOnEraseBackground = 7;
 constexpr std::uint32_t kSlotOnPaint = 8;
 constexpr std::uint32_t kSlotOnSetCursor = 9;
 constexpr std::uint32_t kSlotOnSysCommand = 10;
-constexpr std::uint32_t kAppSlotSetActive = 2;  // the application's primary slot 2
 
 // Window messages.
 constexpr std::uint32_t kWmDestroy = 0x2;
@@ -180,11 +176,6 @@ using Arg2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a
 using Arg3Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c);
 using Arg4Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                           std::uint32_t d);
-template <typename Fn>
-Fn Slot(const void* object, std::uint32_t slot) {
-    return reinterpret_cast<Fn>((*static_cast<void* const* const*>(object))[slot]);
-}
-
 std::uint32_t Pointer(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 
 // The title's text, or the static empty string's (0x6553a0): c_str().
@@ -273,9 +264,7 @@ std::uint32_t __fastcall Win32_CWindow_Create(void* self, void* /*edx*/, const m
 std::uint32_t __fastcall Win32_CWindow_CreateEx(CSiedlerMainWindowFields* self, void* /*edx*/, const void* createStruct) {
     const auto* cs = static_cast<const CreateStruct*>(createStruct);
     WindowClass windowClass;
-    std::memcpy(&windowClass, reinterpret_cast<const void*>(Slot<Arg1Fn>(self, kSlotGetWindowClass)(
-                                  self, nullptr, Pointer(&windowClass))),
-                sizeof(windowClass));
+    std::memcpy(&windowClass, self->Virtual().GetWindowClass(&windowClass), sizeof(windowClass));
     g_windowObjectOffset = windowClass.windowExtra;
     windowClass.procedure = kStaticWindowProc;
     windowClass.windowExtra += kObjectPointerBytes;
@@ -312,15 +301,15 @@ std::uint32_t __fastcall Win32_CWindow_WindowProc(void* /*self*/, void* /*edx*/,
 // message) and passes the message to its WindowProc.
 std::uint32_t __stdcall Win32_CWindow_StaticWindowProc(void* window, std::uint32_t message, std::uint32_t wParam,
                                                        std::uint32_t lParam) {
-    auto* object = reinterpret_cast<WindowObject*>(
+    auto* object = reinterpret_cast<framework::CWindowBase*>(
         static_cast<std::uintptr_t>(g_importGetWindowLongA.get()(window, g_windowObjectOffset)));
     if (object == nullptr) {
-        object = static_cast<WindowObject*>(g_windowBeingCreated.get());
+        object = static_cast<framework::CWindowBase*>(g_windowBeingCreated.get());
         g_importSetWindowLongA.get()(window, g_windowObjectOffset, static_cast<std::int32_t>(Pointer(object)));
-        object->handle = window;
+        object->window = Pointer(window);
         g_windowBeingCreated = nullptr;
     }
-    return Slot<Arg4Fn>(object, kSlotWindowProc)(object, nullptr, Pointer(window), message, wParam, lParam);
+    return object->Virtual().WindowProc(Pointer(window), message, wParam, lParam);
 }
 
 // Purpose: WM_DESTROY of the main window: ends the message loop.
@@ -334,7 +323,7 @@ std::uint32_t __fastcall Win32_CMainWindow_OnDestroy(void* /*self*/, void* /*edx
 std::uint32_t __fastcall Win32_CMainWindow_WindowProc(void* self, void* /*edx*/, void* window, std::uint32_t message,
                                                       std::uint32_t wParam, std::uint32_t lParam) {
     if (message == kWmDestroy) {
-        Slot<Arg1Fn>(self, kSlotOnDestroy)(self, nullptr, Pointer(window));
+        static_cast<framework::CWindowBase*>(self)->Virtual().OnDestroy(Pointer(window));
         return 0;
     }
     return S3RE_CALL(kWindowWindowProc, Win32_CWindow_WindowProc)(self, nullptr, window, message,
@@ -345,10 +334,10 @@ std::uint32_t __fastcall Win32_CMainWindow_WindowProc(void* self, void* /*edx*/,
 // the foreground.
 std::uint32_t __fastcall DirectX_CDirectXMainWindow_OnActivateApp(void* /*self*/, void* /*edx*/, void* /*window*/,
                                                                   std::uint32_t active, std::uint32_t /*threadId*/) {
-    void* const app = S3RE_CALL(kGetApplication, DirectX_GetApplication)();
+    auto* const app = reinterpret_cast<framework::GameAppView*>(S3RE_CALL(kGetApplication, DirectX_GetApplication)());
     // (the pushed dword: `active`'s upper bytes, the bool in the low byte)
     const std::uint32_t flag = (active & 0xFFFFFF00u) | (active != 0 ? 1u : 0u);
-    return Slot<Arg1Fn>(app, kAppSlotSetActive)(app, nullptr, flag);
+    return app->Virtual().SetActive(flag);
 }
 
 // Purpose: the DirectX main window's message handling: WM_ACTIVATEAPP goes
@@ -357,7 +346,7 @@ std::uint32_t __fastcall DirectX_CDirectXMainWindow_WindowProc(void* self, void*
                                                                std::uint32_t message, std::uint32_t wParam,
                                                                std::uint32_t lParam) {
     if (message == kWmActivateApp) {
-        Slot<Arg3Fn>(self, kSlotOnActivateApp)(self, nullptr, Pointer(window), wParam, lParam);
+        static_cast<framework::CWindowBase*>(self)->Virtual().OnActivateApp(Pointer(window), wParam, lParam);
         return 0;
     }
     return S3RE_CALL(kMainWindowWindowProc, Win32_CMainWindow_WindowProc)(self, nullptr, window,
@@ -384,20 +373,21 @@ std::uint32_t __fastcall DirectX_CGameMainWindow_WindowProc(void* self, void* /*
     const std::uint32_t hwnd = Pointer(window);
     switch (message) {
         case kWmPaint:
-            Slot<Arg1Fn>(self, kSlotOnPaint)(self, nullptr, hwnd);
+            static_cast<framework::CWindowBase*>(self)->Virtual().OnPaint(hwnd);
             return 0;
         case kWmClose:
-            Slot<Arg1Fn>(self, kSlotOnClose)(self, nullptr, hwnd);
+            static_cast<framework::CWindowBase*>(self)->Virtual().OnClose(hwnd);
             return 0;
         case kWmEraseBackground:
-            return Slot<Arg2Fn>(self, kSlotOnEraseBackground)(self, nullptr, hwnd, wParam);
+            return static_cast<framework::CWindowBase*>(self)->Virtual().OnEraseBackground(hwnd, wParam);
         case kWmSetCursor:
-            return Slot<Arg4Fn>(self, kSlotOnSetCursor)(self, nullptr, hwnd, wParam, lParam & 0xFFFF, lParam >> 16);
+            return static_cast<framework::CWindowBase*>(self)->Virtual().OnSetCursor(hwnd, wParam, lParam & 0xFFFF,
+                                                                                     lParam >> 16);
         case kWmSysCommand: {
             const auto x = static_cast<std::int16_t>(lParam & 0xFFFF);
             const auto y = static_cast<std::int16_t>(lParam >> 16);
-            Slot<Arg4Fn>(self, kSlotOnSysCommand)(self, nullptr, hwnd, wParam, static_cast<std::uint32_t>(x),
-                                                  static_cast<std::uint32_t>(y));
+            static_cast<framework::CWindowBase*>(self)->Virtual().OnSysCommand(
+                hwnd, wParam, static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y));
             return 0;
         }
         default:
@@ -814,7 +804,8 @@ void Compare(test::Context& ctx, const Functions& ours, int cases) {
 std::uint32_t __fastcall WrongGameWindowProc(void* self, void* edx, void* window, std::uint32_t message,
                                              std::uint32_t wParam, std::uint32_t lParam) {
     if (message == kWmSysCommand) {  // wrong: the coordinates zero-extended
-        Slot<Arg4Fn>(self, kSlotOnSysCommand)(self, nullptr, Pointer(window), wParam, lParam & 0xFFFF, lParam >> 16);
+        static_cast<framework::CWindowBase*>(self)->Virtual().OnSysCommand(Pointer(window), wParam, lParam & 0xFFFF,
+                                                                           lParam >> 16);
         return 0;
     }
     return DirectX_CGameMainWindow_WindowProc(self, edx, window, message, wParam, lParam);

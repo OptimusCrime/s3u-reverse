@@ -26,6 +26,7 @@
 // constructor of the inlined resize throwing, cannot happen: 0x606630 does
 // not throw.) The library's empty error-hook calls (0x59f200) are left out.
 
+#include "game/framework/virtuals.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/protocol_layout.h"
 #include "game/call.h"
@@ -79,7 +80,6 @@ constexpr std::uintptr_t kPlayerIndexAnswer = 0x00606a10;    // CPlayerIndex::An
 constexpr std::uintptr_t kPlayerIndexInsertAt = 0x0060a9d0;  // insertAt(index, const CPlayerIndex*)
 constexpr std::uintptr_t kPlayerIndexResize = 0x0060a820;    // bare_resize
 constexpr std::uintptr_t kReceivedOpenConnection = 0x00605e90;  // CPlayerProtocol member (value, bool)
-constexpr std::uint32_t kSlotFind = 3;                       // the vector's +0xc: (const T*, mode, int* index)
 constexpr std::uint32_t kFindMode = 1;
 constexpr std::uint32_t kAnswerAccept = 1;
 
@@ -102,8 +102,7 @@ std::int32_t FindPlayer(VectorBase* players, std::uint32_t key) {
     __try {
         std::uint32_t index = 0;
         if (players->length != 0) {
-            const auto* vtable = static_cast<const Fn3*>(Ptr(players->vtable));
-            if (vtable[kSlotFind](players, nullptr, Word(&probe), kFindMode, Word(&index)) != 0) {
+            if (players->Find(&probe, kFindMode, &index) != 0) {
                 found = static_cast<std::int32_t>(index);
             }
         }
@@ -139,8 +138,7 @@ std::uint32_t CheckedIndexInlineResize(VectorBase* players, std::int32_t index) 
         }
         for (std::int32_t i = 0; i < players->filled; ++i) {
             void* const element = Ptr(players->data + static_cast<std::uint32_t>(i) * sizeof(PlayerIndex));
-            const auto* vtable = static_cast<const Fn1*>(Ptr(*static_cast<const std::uint32_t*>(element)));
-            vtable[0](element, nullptr, 0);
+            framework::DestructorOf(element).DeletingDestructor(0);
         }
         msvc6::GameOperatorDelete(Ptr(players->data));
         players->filled = keep;

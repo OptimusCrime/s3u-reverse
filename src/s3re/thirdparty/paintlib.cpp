@@ -94,10 +94,8 @@ constexpr std::uintptr_t kCTextExceptionDestroy = 0x005a4330;
 
 using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 
-template <typename Fn>
-Fn Virtual(const void* object, int slot) {
-    const auto* vtable = reinterpret_cast<const std::uintptr_t*>(static_cast<std::uintptr_t>(*static_cast<const std::uint32_t*>(object)));
-    return reinterpret_cast<Fn>(vtable[slot]);
+BmpVirtuals& VirtualOf(CBmp* bitmap) {
+    return *reinterpret_cast<BmpVirtuals*>(bitmap);
 }
 
 // The copy of a C string on the game's heap (strlen + 1 bytes; the
@@ -250,8 +248,8 @@ CBmp* __fastcall CBmp_DeletingDestructor(s3re::thirdparty::CBmp* self, void* /*e
 // pixels, allocates new ones.
 std::uint32_t __fastcall CBmp_Create(s3re::thirdparty::CBmp* self, void* /*edx*/, std::int32_t width, std::int32_t height,
                                      std::uint32_t bpp, std::uint32_t alpha) {
-    Virtual<MemberFn>(self, kSlotFreeMembers)(self, nullptr);
-    return Virtual<CreateFn>(self, kSlotInternalCreate)(self, nullptr, width, height, bpp, alpha);
+    VirtualOf(self).FreeMembers();
+    return VirtualOf(self).InternalCreate(width, height, bpp, alpha);
 }
 
 // Purpose: Stores the bitmap's size and depth, sets up the row pointers and,
@@ -264,7 +262,7 @@ void __fastcall CBmp_initLocals(s3re::thirdparty::CBmp* self, void* /*edx*/, std
     bmp->height = height;
     bmp->bpp = depth;
     bmp->alpha = alpha;
-    Virtual<MemberFn>(self, kSlotInitLineArray)(self, nullptr);
+    VirtualOf(self).InitLineArray();
     if (depth >= kPalettedLimit) {
         return;
     }
@@ -358,7 +356,7 @@ void __fastcall CAnyBmp_internalCreate(s3re::thirdparty::CBmp* self, void* /*edx
 std::uint32_t __fastcall CAnyBmp_initLineArray(s3re::thirdparty::CBmp* self, void* /*edx*/) {
     auto* bmp = self;
     bmp->lines = static_cast<std::uint8_t**>(GameOperatorNew(static_cast<std::uint32_t>(bmp->height) << 2));
-    const std::uint32_t bytesPerLine = Virtual<ValueFn>(self, kSlotGetBytesPerLine)(self, nullptr);
+    const std::uint32_t bytesPerLine = VirtualOf(self).GetBytesPerLine();
     std::uint32_t offset = 0;
     for (std::int32_t row = 0; row < bmp->height; ++row) {  // height, bits and lines re-read per row
         bmp->lines[row] = bmp->bits + offset;

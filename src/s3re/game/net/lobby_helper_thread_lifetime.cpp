@@ -43,6 +43,7 @@
 //   msvc6::MatchPointerCatch), which runs them after the unwinding as
 //   MSVC's do.
 
+#include "game/framework/virtuals.h"
 #include "game/net/lobby_udp_session_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -130,7 +131,6 @@ constexpr std::uint32_t kQueueBuilt = 2;
 
 constexpr std::uint32_t kWmQuit = 0x12;
 constexpr std::uint32_t kFrameBytes = 0x10000;
-constexpr std::uint32_t kSlotWait = 0;
 constexpr std::uint32_t kWaitMilliseconds = 500;
 constexpr std::int32_t kSlowWaitMilliseconds = 2000;
 
@@ -138,7 +138,6 @@ std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpre
 void* Pointer(std::uint32_t value) { return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value)); }
 std::uint8_t* Bytes(void* p) { return static_cast<std::uint8_t*>(p); }
 std::uint32_t& At(void* p, std::int32_t offset) { return *reinterpret_cast<std::uint32_t*>(Bytes(p) + offset); }
-
 
 // The virtual bases' vtables and vtordisps, read through the vbtable (the
 // constructor's and the destructor's common tail).
@@ -218,10 +217,7 @@ void WaitForSession(HelperThread* thread) {
     const auto timeGetTime = g_importTimeGetTime.get();
     timeGetTime();
     const std::uint32_t start = timeGetTime();
-    void* const session = thread->session;
-    using WaitFn = std::uint32_t(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t);
-    reinterpret_cast<WaitFn>((*static_cast<std::uintptr_t* const*>(session))[kSlotWait])(session, nullptr,
-                                                                                          kWaitMilliseconds, 0);
+    reinterpret_cast<framework::UdpSessionVirtuals*>(thread->session)->Wait(kWaitMilliseconds, 0);
     if (static_cast<std::int32_t>(timeGetTime() - start) >= kSlowWaitMilliseconds) {
         GameDebugLog(texts::kLobVeryLongWait, timeGetTime() - start);
     }

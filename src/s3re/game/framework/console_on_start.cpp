@@ -231,7 +231,7 @@ void CreateSynchronization(ConsoleThreadStart* thread) {
     S3RE_CALL(kMutexCreate, Win32_CMutex_Create)(thread->mutex, nullptr, 0u, 1u, msvc6::detail::CStr(&g_appMutexName.get()));
 
     void* block = S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kEventBytes);
-    void* event = nullptr;
+    framework::CEvent* event = nullptr;
     if (block != nullptr) {
         // State 0: the block freed if the constructor throws.
         framework::UndoOnUnwind(
@@ -246,7 +246,7 @@ void CreateSynchronization(ConsoleThreadStart* thread) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpMouseTypeChanged.c_str(),
                                                                          texts::kConsoleInitFile.c_str(), kEventLine);
     }
-    reinterpret_cast<framework::CEvent*>(g_mouseTypeChanged.get())->Create(0u, 0u, 0u, 0u);
+    g_mouseTypeChanged.get()->Create(0u, 0u, 0u, 0u);
 }
 
 // 5. (0x40b4b6..0x40b61e)
@@ -530,7 +530,7 @@ const char* const kDates[] = {"Sat Dec 05 17:30:00 2026\n", "Mon Jan 01 00:00:00
 // The globals OnStart writes and the tests compare.
 struct Globals {
     std::uint32_t buildInfo[2];
-    void* mouseTypeChanged;
+    framework::CEvent* mouseTypeChanged;
     String gameFolder;
     std::uint32_t detachFlag;
 };

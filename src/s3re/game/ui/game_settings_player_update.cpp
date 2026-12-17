@@ -206,8 +206,7 @@ std::int32_t FindSetup(GameSettings* self, std::uint32_t id) {
     std::int32_t found = 0;
     std::int32_t index = kNotFound;
     if (self->player_setups.length != 0) {
-        const auto* vtable = reinterpret_cast<const FindFn*>(static_cast<std::uintptr_t>(self->player_setups.vtable));
-        if (vtable[kFindSlot](&self->player_setups, nullptr, local, kFirstOccurrence, &found) != 0) {
+        if (self->player_setups.Find(local, kFirstOccurrence, &found) != 0) {
             index = found;
         }
     }

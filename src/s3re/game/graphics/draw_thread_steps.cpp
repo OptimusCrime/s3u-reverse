@@ -129,8 +129,7 @@ int TimeoutFilter(const EXCEPTION_RECORD* record, void** caught) {
 bool FetchGuarded(CDrawThread* thread, std::uint32_t* result, void** caught) {
     __try {
         const std::uint32_t timeout = S3RE_CALL(kWaitTime, App_WaitTime)(kDrawDataWaitKind);
-        void* const producer = thread->producer;
-        reinterpret_cast<WaitFn>((*static_cast<void* const* const*>(producer))[0])(producer, nullptr, timeout, 1);
+        static_cast<framework::CWaitable*>(thread->producer)->Virtual().Wait(timeout, 1);
         const std::int32_t previous = g_importInterlockedExchange.get()(
             thread->shared_slot, static_cast<std::int32_t>(reinterpret_cast<std::uintptr_t>(thread->draw_data)));
         thread->draw_data = reinterpret_cast<void*>(static_cast<std::uintptr_t>(previous));
@@ -243,7 +242,7 @@ void* __fastcall CDrawThread_CreateDrawer(gfx::CDrawThread* self, void* /*edx*/)
 // draws it (or, without a drawer, only takes it).
 std::uint32_t __fastcall CDrawThread_Draw(gfx::CDrawThread* self, void* /*edx*/, std::uint32_t fullRedraw) {
     if (self->initialized == 0) {
-        reinterpret_cast<MemberFn>(reinterpret_cast<void* const*>(self->vtable)[kSlotOnStart])(self, nullptr);
+        reinterpret_cast<framework::ThreadVirtuals*>(self)->OnStart();
     }
     if (self->no_drawer != 0) {
         self->FetchDrawData();

@@ -8,6 +8,7 @@
 
 #include "watcom/skip_list.h"
 
+#include "game/framework/virtuals.h"
 #include "game/graphics/mouse_surface_layout.h"
 
 #include <cstddef>
@@ -19,8 +20,8 @@ namespace s3re::game {
 struct CSiedlerMainWindowFields {
     std::uint32_t vtable;         // +0x00 0x657238
     std::uint32_t hwnd;           // +0x04 the window handle (Win32::CWindowBase; Folded_GetMember4)
-    std::uint32_t console_thread; // +0x08 the CConsoleThread (constructor argument 1)
-    std::uint32_t console_queue;  // +0x0c the console queue the input messages go to (MessageQueue::Push;
+    ConsoleThreadFields* console_thread;  // +0x08 the CConsoleThread (constructor argument 1)
+    MessageQueue* console_queue;  // +0x0c the console queue the input messages go to (MessageQueue::Push;
                                   //       constructor argument 2)
     std::uint32_t mouse;          // +0x10 the DirectInput mouse (acquired / unacquired by OnActivateApp); 0 at first
     std::uint8_t modifiers;       // +0x14 the modifier keys held (OnKey: bit 0 Shift, 1 Alt, 2 Ctrl); byte 1
@@ -49,6 +50,8 @@ struct CSiedlerMainWindowFields {
     watcom::SkipNonTempBase cursor_cache;  // +0x48 WCValSkipListDict<int, HICON>: the loaded cursors
     std::uint32_t cached_cursor_id;  // +0xc0 the dictionary's key buffer ...
     std::uint32_t cached_cursor;     // +0xc4 ... and its value
+
+    framework::SiedlerWindowVirtuals& Virtual() { return *reinterpret_cast<framework::SiedlerWindowVirtuals*>(this); }
 
     // <generated methods: python tools/class_methods.py gen>
     void FlushMouseDelta();

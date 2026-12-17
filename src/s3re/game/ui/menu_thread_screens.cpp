@@ -130,36 +130,31 @@ enum MenuState : std::uint32_t {
     kStateCampaignEnd = 22,
 };
 
-// Thread vtable slots of the result handlers.
-constexpr int kSlotMessageBoxResult = 19;
-constexpr int kSlotModalDialogResult = 26;
-constexpr int kNoHandler = -1;
-constexpr int kHandled = -2;  // state 1: AL = 1 without a handler
-
-// OnResultMessage's table (0x4944f4): the handler slot of each menu state
-// 0..22.
-constexpr int kResultSlot[23] = {
-    14,          // 0 the main menu: OnMainMenuResult
-    kHandled,    // 1
-    20,          // 2 OnConnectionResult
-    21,          // 3 OnGameLaunchResult
-    kNoHandler,  // 4
-    kNoHandler,  // 5
-    22,          // 6
-    23,          // 7 OnLobbyResult
-    24,          // 8
-    25,          // 9 OnGameSetupResult
-    kNoHandler, kNoHandler, kNoHandler, kNoHandler,  // 10..13
-    27,          // 14 OnGameEnded
-    27,          // 15 OnGameEnded
-    16,          // 16 OnCampaignResult
-    15,          // 17 OnCampaignSelectResult
-    18,          // 18 OnLoadGameResult
-    28,          // 19 OnCreditsResult
-    kNoHandler,  // 20
-    17,          // 21 OnBriefingResult
-    29,          // 22 OnCampaignEndResult
-};
+// OnResultMessage's table (0x4944f4): which handler gets the result in each
+// menu state 0..22 (null: none).
+using ResultHandler = std::uint32_t (menus::MenuDrawThreadVirtuals::*)(std::uint32_t, std::uint32_t, std::uint32_t,
+                                                                       std::uint32_t, std::uint32_t);
+ResultHandler HandlerOfState(std::uint32_t state) {
+    using Handlers = menus::MenuDrawThreadVirtuals;
+    switch (state) {
+    case kStateMainMenu: return &Handlers::OnMainMenuResult;
+    case kStateConnection: return &Handlers::OnConnectionResult;
+    case kStateGameLaunch: return &Handlers::OnGameLaunchResult;
+    case 6: return &Handlers::OnLogonResult;
+    case kStateLobby: return &Handlers::OnLobbyResult;
+    case 8: return &Handlers::OnScreen8Result;
+    case 9: return &Handlers::OnGameSetupResult;
+    case 14:
+    case 15: return &Handlers::OnGameEnded;
+    case kStateCampaign: return &Handlers::OnCampaignResult;
+    case 17: return &Handlers::OnCampaignSelectResult;
+    case kStateLoadGame: return &Handlers::OnLoadGameResult;
+    case kStateCredits: return &Handlers::OnCreditsResult;
+    case kStateBriefing: return &Handlers::OnBriefingResult;
+    case kStateCampaignEnd: return &Handlers::OnCampaignEndResult;
+    default: return nullptr;
+    }
+}
 
 // Result codes (message +0xc).
 constexpr std::uint32_t kResultBack = 1;
@@ -207,17 +202,6 @@ std::uintptr_t ElementOf(std::uint32_t object) {
     }
     const auto* vbtable = *reinterpret_cast<const std::int32_t* const*>(static_cast<std::uintptr_t>(object) + 4);
     return object + 4 + vbtable[1];
-}
-
-std::uint32_t CallSlot1(std::uintptr_t object, int slot, std::uint32_t a) {
-    const auto* vtable = *reinterpret_cast<const std::uintptr_t* const*>(object);
-    return reinterpret_cast<Member1>(vtable[slot])(object, nullptr, a);
-}
-
-std::uint32_t CallSlot5(std::uintptr_t object, int slot, std::uint32_t a, std::uint32_t b, std::uint32_t c,
-                        std::uint32_t d, std::uint32_t e) {
-    const auto* vtable = *reinterpret_cast<const std::uintptr_t* const*>(object);
-    return reinterpret_cast<Member5>(vtable[slot])(object, nullptr, a, b, c, d, e);
 }
 
 ui::CDialog* NewMainMenu(CDrawThread* self) {
@@ -349,20 +333,20 @@ std::uint32_t __fastcall MenuDrawThread_OnResultMessage(menus::CDrawThread* elem
                                                         std::uint32_t m4) {
     CDrawThread* const self = reinterpret_cast<CDrawThread*>(reinterpret_cast<std::uintptr_t>(element) - kElementPart);
     if (self->unk134 != 0) {
-        return CallSlot5(Address(self), kSlotMessageBoxResult, m0, m1, m2, m3, m4);
+        return self->Virtual().OnMessageBoxResult(m0, m1, m2, m3, m4);
     }
     if (self->modal_depth != 0) {
-        return CallSlot5(Address(self), kSlotModalDialogResult, m0, m1, m2, m3, m4);
+        return self->Virtual().OnModalDialogResult(m0, m1, m2, m3, m4);
     }
     const std::uint32_t state = self->menuState;
-    const int slot = state < 23 ? kResultSlot[state] : kNoHandler;
-    if (slot == kHandled) {
+    if (state == kStateQuit) {
         return 1;  // EAX still holds the state, 1
     }
-    if (slot == kNoHandler) {
+    const ResultHandler handler = HandlerOfState(state);
+    if (handler == nullptr) {
         return state & 0xffffff00u;
     }
-    return CallSlot5(Address(self), slot, m0, m1, m2, m3, m4);
+    return (self->Virtual().*handler)(m0, m1, m2, m3, m4);
 }
 
 // Purpose: Switches the menus to another screen: closes the current one and
@@ -967,7 +951,8 @@ std::uint32_t __fastcall WrongOnResult(menus::CDrawThread* element, void* edx, s
                                        std::uint32_t m2, std::uint32_t m3, std::uint32_t m4) {
     const std::uintptr_t self = reinterpret_cast<std::uintptr_t>(element) - kElementPart;
     if (Thread(reinterpret_cast<game::menus::CDrawThread*>(self))->menuState == 15) {
-        return CallSlot5(self, 14, m0, m1, m2, m3, m4);  // 15 is OnGameEnded's, not the main menu's
+        return reinterpret_cast<menus::CDrawThread*>(self)->Virtual().OnMainMenuResult(
+            m0, m1, m2, m3, m4);  // 15 is OnGameEnded's, not the main menu's
     }
     return MenuDrawThread_OnResultMessage(element, edx, m0, m1, m2, m3, m4);
 }

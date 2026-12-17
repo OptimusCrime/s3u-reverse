@@ -109,19 +109,18 @@ constexpr int kSlotInsert = 5;
 
 using Node = std::uint32_t*;  // a node's next pointers
 
-using Slot1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
-using Slot2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
+// The skip lists' virtual functions (nodes and values by address).
+struct SkipListVirtuals {
+    virtual std::uint32_t DeletingDestructor(std::uint32_t flags) = 0;               // +0x00
+    virtual std::uint32_t Equivalent(std::uint32_t a, std::uint32_t b) = 0;          // +0x04
+    virtual std::uint32_t LessThan(std::uint32_t a, std::uint32_t b) = 0;            // +0x08
+    virtual std::uint32_t NewNode(std::uint32_t source, std::uint32_t level) = 0;    // +0x0c
+    virtual std::uint32_t DeleteNode(std::uint32_t node, std::uint32_t level) = 0;   // +0x10
+    virtual std::uint32_t Insert(std::uint32_t source) = 0;                          // +0x14
+};
 
-std::uint32_t VirtualSlot(SkipList* list, int slot) {
-    return reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(list->vtable))[slot];
-}
-
-std::uint32_t CallSlot(SkipList* list, int slot, std::uint32_t a, std::uint32_t b) {
-    return reinterpret_cast<Slot2Fn>(static_cast<std::uintptr_t>(VirtualSlot(list, slot)))(list, nullptr, a, b);
-}
-
-std::uint32_t CallSlot(SkipList* list, int slot, std::uint32_t a) {
-    return reinterpret_cast<Slot1Fn>(static_cast<std::uintptr_t>(VirtualSlot(list, slot)))(list, nullptr, a);
+SkipListVirtuals& VirtualOf(SkipList* list) {
+    return *reinterpret_cast<SkipListVirtuals*>(list);
 }
 
 std::uint32_t Address(const void* p) {
@@ -180,7 +179,7 @@ Node Descend(SkipList* list, const void* keyPlace, std::uint32_t* update) {
     std::uint32_t candidate = key;  // the original's register when no level is walked
     while (level >= 0) {
         candidate = previous[level];
-        if (candidate != 0 && CallSlot(list, kSlotLessThan, candidate, key) != 0) {
+        if (candidate != 0 && VirtualOf(list).LessThan(candidate, key) != 0) {
             previous = AsNode(candidate);
             continue;
         }
@@ -189,7 +188,7 @@ Node Descend(SkipList* list, const void* keyPlace, std::uint32_t* update) {
         }
         --level;
     }
-    if (candidate != 0 && CallSlot(list, kSlotEquivalent, candidate, key) != 0) {
+    if (candidate != 0 && VirtualOf(list).Equivalent(candidate, key) != 0) {
         return AsNode(candidate);
     }
     return nullptr;
@@ -249,7 +248,7 @@ std::uint32_t* __fastcall WCSkipNonTempBase_BaseInsert(SkipNonTempBase* self, vo
         list->level = nodeLevel;
         update[nodeLevel] = Address(list->header);
     }
-    const std::uint32_t created = CallSlot(list, kSlotNewNode, Address(key), static_cast<std::uint32_t>(nodeLevel));
+    const std::uint32_t created = VirtualOf(list).NewNode(Address(key), static_cast<std::uint32_t>(nodeLevel));
     if (created == 0) {
         CallNoOp(list);
         return nullptr;
@@ -349,7 +348,7 @@ std::uint32_t __fastcall WCSkipNonTempBase_BaseRemove(SkipNonTempBase* self, voi
     if (node == nullptr) {
         return 0;
     }
-    CallSlot(list, kSlotDeleteNode, Address(node), static_cast<std::uint32_t>(level));
+    VirtualOf(list).DeleteNode(Address(node), static_cast<std::uint32_t>(level));
     return 1;
 }
 
@@ -370,7 +369,7 @@ std::uint32_t __fastcall WCSkipNonTempBase_Clear(SkipNonTempBase* self, void* /*
                     current = node[level];
                 } else {
                     current = node[level];
-                    CallSlot(list, kSlotDeleteNode, Address(node), static_cast<std::uint32_t>(level));
+                    VirtualOf(list).DeleteNode(Address(node), static_cast<std::uint32_t>(level));
                 }
             }
             ++level;
@@ -380,7 +379,7 @@ std::uint32_t __fastcall WCSkipNonTempBase_Clear(SkipNonTempBase* self, void* /*
         std::uint32_t current = list->header[level];
         while (current != 0) {
             const std::uint32_t next = AsNode(current)[level];
-            CallSlot(list, kSlotDeleteNode, current, static_cast<std::uint32_t>(level));
+            VirtualOf(list).DeleteNode(current, static_cast<std::uint32_t>(level));
             current = next;
         }
     }
@@ -406,7 +405,7 @@ std::uint32_t __fastcall WCSkipNonTempBase_BaseAssign(SkipNonTempBase* self, voi
     list->unk04 = other->unk04;
     std::uint32_t result = Address(other);
     for (std::uint32_t node = other->header[0]; node != 0; node = AsNode(node)[0]) {
-        result = CallSlot(list, kSlotInsert, node);
+        result = VirtualOf(list).Insert(node);
         if (result == 0) {
             break;
         }

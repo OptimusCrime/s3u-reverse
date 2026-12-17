@@ -113,6 +113,7 @@
 // uninitialized frame bytes in the original (never leave the function;
 // ours: 0).
 
+#include "game/framework/virtuals.h"
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
 #include "game/debug_log.h"
@@ -364,8 +365,7 @@ void DestroyMessages(VectorBase* messages) {
     watcom::ErrorHook(messages);
     for (std::int32_t i = 0; i < messages->filled; ++i) {
         const std::uint32_t element = messages->data + static_cast<std::uint32_t>(i) * kChatMessageBytes;
-        const auto* const vtable = *reinterpret_cast<const std::uint32_t* const*>(static_cast<std::uintptr_t>(element));
-        Call(vtable[0], element, kDestroyOnly);
+        framework::DestructorOf(element).DeletingDestructor(kDestroyOnly);
     }
     msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(messages->data)));
 }
@@ -415,7 +415,6 @@ constexpr std::uintptr_t kLobbySendGameStatus = 0x00454d80;  // CLobbyManager::S
 constexpr std::uint32_t kStatusCapacity = 10;
 constexpr std::uint32_t kStatusGrow = 5;
 constexpr std::uint32_t kPlayerStatusBytes = 0x18;
-constexpr std::uint32_t kFindSlot = 3;       // the vector's slot 3 (find) with mode 3
 constexpr std::uint32_t kFindMode = 3;
 constexpr std::uint32_t kSetupNone = 0xff;   // +0x64 of an unused setup, probably
 constexpr std::uint32_t kStatusFlagNoSetup = 4;
@@ -494,8 +493,7 @@ bool CollectPlayers(CLogicThread* self, VectorBase* v, PlayerStatus* record) {
         }
         std::uint32_t index = 0;
         if (v->length > 0) {
-            const auto* const vtable = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(v->vtable));
-            Call(vtable[kFindSlot], v, Address(record), kFindMode, Address(&index));
+            v->Find(record, kFindMode, &index);
         }
         S3RE_CALL(kStatusInsertAt, watcom::GamePlayerStatusInsertAt)(v, nullptr, index, Address(record));
     }

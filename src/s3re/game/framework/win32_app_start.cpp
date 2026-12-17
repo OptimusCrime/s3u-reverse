@@ -55,6 +55,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "game/call.h"
+#include "game/framework/directx_game_app_layout.h"
 #include "game/framework/framework_layout.h"
 #include "msvc6/throw.h"
 
@@ -98,8 +99,6 @@ constexpr std::uint32_t kMessagedThreadSubobject = 0xc;  // `this` of the thunke
 constexpr std::uint32_t kWindowedAppThreadPart = 0x10;   // CWindowedApp::OnStart's `this` minus the CThread part
 constexpr std::uint32_t kWindowedAppQueuePart = 0x4c;    // OnThreadMessage's `this` minus the object
 constexpr std::uint32_t kThreadExceptionMessage = 0x600;  // posted when a thread caught an exception
-constexpr std::uint32_t kSlotOnException = 1;
-constexpr std::uint32_t kSlotExecute = 7;  // the thread's Win32::CThread::Execute
 constexpr std::uint32_t kPeekNoRemove = 0;  // PM_NOREMOVE
 constexpr std::size_t kMessageBytes = 0x1c;  // MSG
 constexpr std::uint32_t kExceptionKindInt = 2;
@@ -238,10 +237,9 @@ std::uint32_t __fastcall Win32_CWindowedApp_OnThreadMessage(void* self, void* /*
     if (message != kThreadExceptionMessage) {
         return 0;  // the original leaves the caller's EAX (ignored)
     }
-    void* const object = Bytes(self) - kWindowedAppQueuePart;
-    const auto onException =
-        reinterpret_cast<Arg2Fn>((*static_cast<void* const* const*>(object))[kSlotOnException]);
-    return onException(object, nullptr, wParam, lParam);
+    return reinterpret_cast<framework::GameAppView*>(Bytes(self) - kWindowedAppQueuePart)
+        ->Virtual()
+        .OnException(wParam, lParam);
 }
 
 // Purpose: two thread objects are the same thread (same +0x14).
@@ -255,8 +253,7 @@ std::uint32_t __fastcall Win32_CThread_Equal(framework::CThread* self, void* /*e
 // Execute (start-up, body, end) and returns its exit code.
 std::uint32_t __stdcall Win32_CThread_ThreadProcedure(void* thread) {
     GameDebugLog(texts::kThreadStarted);
-    const std::uint32_t result = CallAt<ThisFn>(
-        reinterpret_cast<std::uintptr_t>((*static_cast<void* const* const*>(thread))[kSlotExecute]))(thread, nullptr);
+    const std::uint32_t result = static_cast<framework::CThread*>(thread)->Virtual().Execute();
     GameDebugLog(texts::kThreadEnded);
     return result;
 }

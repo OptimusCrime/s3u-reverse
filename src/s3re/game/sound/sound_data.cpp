@@ -101,6 +101,7 @@
 //   local strings and the folder vector, ours leak them (only on the way to a
 //   fatal error: missing SND files, no memory).
 
+#include "game/framework/virtuals.h"
 #include "game/sound/sound_layout.h"
 #include "game/framework/thread_layout.h"
 
@@ -239,8 +240,6 @@ constexpr std::uint32_t kBufferPlay = 0x30;
 constexpr std::uint32_t kBufferSetFormat = 0x38;
 constexpr std::uint32_t kBufferSetVolume = 0x3c;
 // Game object slots (byte offsets).
-constexpr std::uint32_t kSlotDelete = 0x00;
-constexpr std::uint32_t kSlotRelease = 0x04;  // CDirectSoundBuffer::Release, CFileMapping::Close
 
 // The group names "00" and "01" (g_gfxGroupNames runs from "61" down to "00").
 constexpr std::size_t kName00 = kGfxGroupNameCount - 1;
@@ -264,14 +263,6 @@ using EqualsTextFn = bool(__fastcall*)(const String* self, const char* text);
 template <typename Fn>
 Fn ComMethod(void* object, std::uint32_t offset) {
     return *reinterpret_cast<Fn*>(*static_cast<std::uint8_t**>(object) + offset);
-}
-
-std::uint32_t CallSlot(void* object, std::uint32_t slot) {
-    return ComMethod<MemberFn>(object, slot)(object, nullptr);
-}
-
-std::uint32_t CallSlot1(void* object, std::uint32_t slot, std::uint32_t argument) {
-    return ComMethod<Member1Fn>(object, slot)(object, nullptr, argument);
 }
 
 const char* CStr(const String* s) {
@@ -593,7 +584,7 @@ void __fastcall CSoundData_Destroy(s3re::game::sound::CSoundData* self, void* /*
     for (std::size_t file = 0; file < sound::kFiles; ++file) {
         void* const mapping = reinterpret_cast<void*>(sound->mappings[file]);
         if (mapping != nullptr) {
-            CallSlot1(mapping, kSlotDelete, 1);
+            framework::DestructorOf(mapping).DeletingDestructor(1);
         }
     }
     DestroyDict(&sound->lastUse, vtables::kSoundUseSkipListBase);
@@ -626,7 +617,7 @@ void __fastcall CSoundData_Close(sound::CSoundData* self, void* /*edx*/) {
             if (sound->views[file] != 0) {
                 void* const mapping = reinterpret_cast<void*>(sound->mappings[file]);
                 reinterpret_cast<framework::CFileMapping*>(mapping)->UnmapView(sound->views[file]);
-                CallSlot(mapping, kSlotRelease);
+                static_cast<framework::HandleVirtuals*>(mapping)->Close();
             }
             sound->views[file] = 0;
             sound->tables[file] = 0;
@@ -636,7 +627,7 @@ void __fastcall CSoundData_Close(sound::CSoundData* self, void* /*edx*/) {
         self->Disconnect();
     }
     if (sound->primary != nullptr) {
-        CallSlot1(sound->primary, kSlotDelete, 1);
+        framework::DestructorOf(sound->primary).DeletingDestructor(1);
     }
     sound->primary = nullptr;
 }
@@ -657,7 +648,7 @@ void __fastcall CSoundData_ReleaseBuffers(sound::CSoundData* self, void* /*edx*/
     }
     watcom::SkipListOf(&sound->effects)->Clear();
     if (sound->primary != nullptr) {
-        CallSlot(sound->primary, kSlotRelease);
+        static_cast<framework::SoundBufferVirtuals*>(sound->primary)->Release();
     }
 }
 

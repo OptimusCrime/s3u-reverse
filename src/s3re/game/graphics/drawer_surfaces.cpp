@@ -232,8 +232,7 @@ std::uint32_t __fastcall CDrawer_RestoreSurfaces(CDrawer* self, void* /*edx*/) {
 std::uint32_t __fastcall CDrawer_ReleaseSurfaces(CDrawer* self, void* /*edx*/, std::uint32_t keepGraphics) {
     g_importPostMessageA.get()(self->window, kMessageSurfacesReleased, 0, 0);
     if (self->text_surface != nullptr) {
-        void* const object = self->text_surface;
-        reinterpret_cast<Member1Fn>((*static_cast<void* const* const*>(object))[0])(object, nullptr, 1);
+        framework::DestructorOf(self->text_surface).DeletingDestructor(1);
     }
     self->text_surface = nullptr;
     std::uint32_t result = (reinterpret_cast<framework::CGameDrawer*>(self))->ReleaseSurfaces(keepGraphics);
@@ -246,8 +245,7 @@ std::uint32_t __fastcall CDrawer_ReleaseSurfaces(CDrawer* self, void* /*edx*/, s
     if (keep != 0) {
         return (result & 0xffffff00u) | keep;
     }
-    void* const lock = g_graphicsDataLock.get();
-    reinterpret_cast<WaitFn>((*static_cast<void* const* const*>(lock))[0])(lock, nullptr, kGraphicsLockTimeout, 1);
+    g_graphicsDataLock.get()->Virtual().Wait(kGraphicsLockTimeout, 1);
     result = S3RE_CALL_AS(kGraphicsClose, CGraphicsData_Close, MemberFn)(self->graphics, nullptr);
     g_gfxData = nullptr;
     return result;
@@ -256,7 +254,7 @@ std::uint32_t __fastcall CDrawer_ReleaseSurfaces(CDrawer* self, void* /*edx*/, s
 // Purpose: creates the drawing surfaces (slot 11 forwards to CDrawer's
 // InitSurfaces).
 std::uint32_t __fastcall CDrawer_CreateSurfaces(CDrawer* self, void* /*edx*/, std::uint32_t flag) {
-    return reinterpret_cast<Member1Fn>(self->vtable[kSlotCreateSurfacesImpl])(self, nullptr, flag);
+    return self->Virtual().InitSurfaces(flag);
 }
 
 // Purpose: switches to the display mode of the game's settings.
@@ -424,10 +422,10 @@ Outcome Run(const Case& c, Target target, const Functions& f) {
         drawer->text_surface = &fx.textSurface;
     }
 
-    void* const savedLock = g_graphicsDataLock;
+    auto* const savedLock = g_graphicsDataLock.get();
     gfx::CGraphicsData* const savedGfx = g_gfxData;
     const std::int32_t savedDisplay[3] = {g_displayWidth, g_displayHeight, g_displayBitsPerPixel};
-    g_graphicsDataLock = static_cast<void*>(&fx.lock);
+    g_graphicsDataLock = reinterpret_cast<framework::CWaitable*>(&fx.lock);
     g_gfxData = reinterpret_cast<gfx::CGraphicsData*>(0x5a5a5a5a);
     g_displayWidth = c.display[0];
     g_displayHeight = c.display[1];

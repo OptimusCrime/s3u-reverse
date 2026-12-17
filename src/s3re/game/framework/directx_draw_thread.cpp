@@ -114,22 +114,12 @@ using framework::CGameDrawThread;
 using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Member1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t argument);
 
-template <typename Fn>
-Fn Slot(void* object, std::uint32_t slot) {
-    return reinterpret_cast<Fn>((*static_cast<void* const* const*>(object))[slot]);
-}
-
-std::uint32_t CallSlot(void* object, std::uint32_t slot) { return Slot<MemberFn>(object, slot)(object, nullptr); }
-std::uint32_t CallSlot(void* object, std::uint32_t slot, std::uint32_t argument) {
-    return Slot<Member1Fn>(object, slot)(object, nullptr, argument);
-}
-
 CGameDrawThread* AsThread(framework::CGameDrawThread* self) { return self; }
 
 // 0x5b6641: catch (...) { delete drawer; CGameThread::OnExit; throw; }.
 void CleanUpFailedStart(CGameDrawThread* thread) {
     if (thread->drawer != nullptr) {
-        CallSlot(thread->drawer, kSlotDelete, 1);
+        thread->drawer->Virtual().DeletingDestructor(1);
     }
     static_cast<framework::CGameThread*>(thread)->OnExit();
 }
@@ -139,12 +129,12 @@ std::uint32_t CreateAndInitializeDrawer(CGameDrawThread* thread) {
     std::uint32_t result = 0;
     msvc6::CatchAllCleanUpRethrow(
         [&] {
-            CallSlot(thread, kSlotCreateDrawer);
+            thread->Virtual().CreateDrawer();
             if (thread->drawer == nullptr) {
                 S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
                     texts::kDrawerNotNull, texts::kGamebaseFile, kDrawerCheckLine);
             }
-            result = CallSlot(thread->drawer, kDrawerSlotInitialize, reinterpret_cast<std::uint32_t>(thread->window));
+            result = thread->drawer->Virtual().Initialize(thread->window);
         },
         [&] { CleanUpFailedStart(thread); });
     return result;
@@ -162,7 +152,7 @@ int AppNotActiveFilter(const EXCEPTION_RECORD* record, void** caught) {
 // 0x5b66d7..0x5b66da, Step's try block: true when it ended normally.
 bool DrawFrameGuarded(CGameDrawThread* thread, std::uint32_t* result, void** caught) {
     __try {
-        *result = CallSlot(thread, kSlotDraw, thread->full_redraw);
+        *result = thread->Virtual().Draw(thread->full_redraw);
         thread->full_redraw = 0;
         return true;
     } __except (AppNotActiveFilter(GetExceptionInformation()->ExceptionRecord, caught)) {
@@ -268,9 +258,9 @@ void __fastcall DirectX_CGameDrawThread_OnExit(framework::CGameDrawThread* self,
     if (self->drawer == nullptr) {
         return;
     }
-    CallSlot(self->drawer, kDrawerSlotShutdown);
+    self->drawer->Virtual().Shutdown();
     if (self->drawer != nullptr) {
-        CallSlot(self->drawer, kSlotDelete, 1);
+        self->drawer->Virtual().DeletingDestructor(1);
     }
     self->drawer = nullptr;
     static_cast<framework::CGameThread*>(self)->OnExit();

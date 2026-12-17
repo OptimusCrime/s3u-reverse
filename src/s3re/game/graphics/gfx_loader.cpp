@@ -79,6 +79,7 @@
 //   CFileNotFound; a full heap), the original's exception frame frees the
 //   local strings, ours leak them (only on the way to a fatal error).
 
+#include "game/framework/virtuals.h"
 #include "game/call.h"
 #include "watcom/vector_base.h"
 #include "watcom/ptr_vector.h"
@@ -431,8 +432,7 @@ void __fastcall CGraphicsData_Destroy(s3re::game::gfx::CGraphicsData* self, void
     for (std::size_t group = 0; group < gfx::kGroups; ++group) {
         void* const mapping = reinterpret_cast<void*>(gfx->mappings[group]);
         if (mapping != nullptr) {
-            const auto* const vtable = *static_cast<const std::uint32_t* const*>(mapping);
-            reinterpret_cast<DeletingFn>(vtable[0])(mapping, nullptr, 1);
+            framework::DestructorOf(mapping).DeletingDestructor(1);
         }
     }
     msvc6::String_Destroy(&gfx->name, nullptr);

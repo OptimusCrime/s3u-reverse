@@ -61,11 +61,13 @@ constexpr std::int32_t kModeAfterLast = 3;
 constexpr std::uint32_t kEquivalentSlot = 2;
 constexpr std::uint32_t kLessThanSlot = 4;
 
-using CompareSlotFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint32_t a, std::uint32_t b);
+// The sorted vectors' virtual functions: after the vector's own, the order.
+struct SortedVectorVirtuals : VectorVirtuals {
+    virtual std::uint32_t LessThan(std::uint32_t a, std::uint32_t b) = 0;  // +0x10
+};
 
-std::uint32_t CallSlot(VectorBase* self, std::uint32_t slot, std::uint32_t a, std::uint32_t b) {
-    const auto* vtable = reinterpret_cast<const CompareSlotFn*>(self->vtable);
-    return vtable[slot](self, nullptr, a, b);
+std::uint32_t LessThan(VectorBase* self, std::uint32_t a, std::uint32_t b) {
+    return reinterpret_cast<SortedVectorVirtuals*>(self)->LessThan(a, b);
 }
 
 std::uint32_t FindWithIndex(VectorBase* self, std::uint32_t element, std::int32_t mode, std::int32_t* index,
@@ -74,21 +76,21 @@ std::uint32_t FindWithIndex(VectorBase* self, std::uint32_t element, std::int32_
     const auto length = [&] { return static_cast<std::int32_t>(self->length); };
     if (mode == kModeAtIndex) {
         const std::int32_t i = *index;
-        return i < length() && CallSlot(self, kEquivalentSlot, at(i), element) != 0 ? 1 : 0;
+        return i < length() && self->EqualElements(at(i), element) != 0 ? 1 : 0;
     }
     std::int32_t lo = 0;
     std::int32_t hi = length() - 1;
     while (lo < hi) {
         const std::int32_t mid = lo + (hi - lo) / 2;
-        if (CallSlot(self, kLessThanSlot, at(mid), element) != 0) {
+        if (LessThan(self, at(mid), element) != 0) {
             lo = mid + 1;
         } else {
             hi = mid;
         }
     }
-    if (CallSlot(self, kEquivalentSlot, element, at(lo)) != 0) {
+    if (self->EqualElements(element, at(lo)) != 0) {
         if (mode == kModeAfterLast) {
-            while (lo < length() && CallSlot(self, kEquivalentSlot, at(lo), element) != 0) {
+            while (lo < length() && self->EqualElements(at(lo), element) != 0) {
                 ++lo;
             }
         }
@@ -96,7 +98,7 @@ std::uint32_t FindWithIndex(VectorBase* self, std::uint32_t element, std::int32_
         return 1;
     }
     if (mode == kModeAfterLast) {
-        if (CallSlot(self, kLessThanSlot, at(lo), element) != 0) {
+        if (LessThan(self, at(lo), element) != 0) {
             ++lo;
         }
         *index = lo;
@@ -106,7 +108,7 @@ std::uint32_t FindWithIndex(VectorBase* self, std::uint32_t element, std::int32_
 
 std::uint32_t FindFrom(VectorBase* self, std::uint32_t element, std::int32_t* index, std::uint32_t elementSize) {
     for (std::int32_t i = *index; i < static_cast<std::int32_t>(self->length); ++i) {
-        if (CallSlot(self, kEquivalentSlot, self->data + static_cast<std::uint32_t>(i) * elementSize, element) != 0) {
+        if (self->EqualElements(self->data + static_cast<std::uint32_t>(i) * elementSize, element) != 0) {
             *index = i;
             return 1;
         }

@@ -153,9 +153,7 @@ void __fastcall CEventQueue_Destroy(std::uintptr_t part, void*) {
             msvc6::GameOperatorDelete(lock);
         }
         if (self->event != nullptr) {
-            const std::uintptr_t eventPart = Address(self->event) + kHandlePart;
-            const auto* vtable = *reinterpret_cast<const std::uintptr_t* const*>(eventPart);
-            reinterpret_cast<Thiscall1>(vtable[0])(eventPart, nullptr, kDeleteFlag);
+            static_cast<framework::CWaitable*>(self->event)->handle.Virtual().DeletingDestructor(kDeleteFlag);
         }
         msvc6::GameOperatorDelete(self->buffer);
     } __finally {

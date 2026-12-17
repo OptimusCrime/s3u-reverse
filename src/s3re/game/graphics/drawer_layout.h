@@ -15,6 +15,7 @@
 // empty record (number `used`). 0x4b26c0 resets the pools before a frame
 // (tails[i] = i or i + 1, counts 0, used 250 / 250 / 251).
 
+#include "game/framework/virtuals.h"
 #include "game/graphics/mouse_surface_layout.h"
 #include "game/class_types.h"
 #include <cstddef>
@@ -69,6 +70,8 @@ struct DrawQueue {
 constexpr std::size_t kAmbientKinds = 17;
 
 struct CDrawer {
+    framework::GameDrawerVirtuals& Virtual() { return *reinterpret_cast<framework::GameDrawerVirtuals*>(this); }
+
     void* const* vtable;                              // +0x000 slot 5 (+0x14) ReleaseSurfaces(bool), slot 11 (+0x2c) CreateSurfaces(bool)
     std::uint8_t unk004[0xc - 0x4];
     void* window;                                     // +0x00c the game window (SetDisplayMode sends it 0x804)

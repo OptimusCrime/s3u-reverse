@@ -183,9 +183,25 @@ enum class NoteType : std::uint16_t {
 constexpr std::uint16_t kAgentDone = 100;  // AX of kTakeNote / kWorkOnNote that ends the handler loop (one handler per type anyway)
 constexpr std::uint16_t kNoAgent = 0xffff;
 
+struct AgentVirtuals {
+    virtual std::uint32_t DeletingDestructor(std::uint32_t flags) = 0;     // +0x00
+    virtual std::uint32_t DeleteThis() = 0;                                // +0x04
+    virtual std::uint32_t GetNoteTypes(std::uint16_t* types) = 0;          // +0x08 AX: how many it wrote
+    virtual std::uint32_t TakeNote(BlackBoardNote* note) = 0;              // +0x0c
+    virtual std::uint32_t WorkOnNote(BlackBoardNote* note) = 0;            // +0x10
+    virtual std::uint32_t IsBusy() = 0;                                    // +0x14
+    virtual void Unknown6(std::uint32_t a, std::uint32_t b) = 0;           // +0x18 empty in every class
+    virtual std::uint32_t WantsToRun() = 0;                                // +0x1c
+    virtual void Run() = 0;                                                // +0x20
+    virtual std::uint32_t NoteReported(BlackBoardNote* parent, BlackBoardNote* note, std::uint32_t result,
+                                       std::uint32_t value) = 0;           // +0x24
+    virtual std::uint32_t Execute(BlackBoardNote* note) = 0;               // +0x28 AX: whether it succeeded
+};
 struct BlackBoardAgent {
     const void* const* vtable;  // 0x00
     std::uint16_t kind;         // 0x04
+
+    AgentVirtuals& Virtual() { return *reinterpret_cast<AgentVirtuals*>(this); }
 };
 static_assert(offsetof(BlackBoardAgent, kind) == 4);
 

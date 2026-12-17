@@ -89,6 +89,7 @@
 // (0x4078a0). The throwers never return; the original's clean-up after
 // them is not reached, ours returns.
 
+#include "game/framework/virtuals.h"
 #include "game/framework/win32_internet_layout.h"
 #include "game/framework/exception_strings.h"
 #include "game/globals.h"
@@ -436,9 +437,7 @@ S3RE_HOOK(0x00618a20, Win32_CInternetHandle_OnStatusCallback, decltype(&Win32_CI
 // OnStatusCallback).
 std::uint32_t __stdcall Win32_CInternetHandle_StatusCallbackThunk(void*, void* context, std::uint32_t status,
                                                                   std::uint32_t info, std::uint32_t length) {
-    constexpr int kSlotOnStatusCallback = 1;
-    const auto* vtable = *static_cast<const std::uintptr_t* const*>(context);
-    return reinterpret_cast<StatusCallbackFn>(vtable[kSlotOnStatusCallback])(static_cast<s3re::game::framework::CInternetHandle*>(context), nullptr, status, info, length);
+    return static_cast<framework::InternetHandleVirtuals*>(context)->OnStatusCallback(status, info, length);
 }
 
 

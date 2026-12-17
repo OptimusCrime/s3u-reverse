@@ -218,10 +218,8 @@ std::uint32_t WaitTime(std::uint32_t kind) {
 }
 
 // Slot 0 of a Win32 waitable: Wait(timeout, throw on timeout).
-void WaitOn(void* waitable, std::uint32_t kind) {
-    const auto wait = reinterpret_cast<WaitFn>((*static_cast<void* const* const*>(waitable))[0]);
-    const std::uint32_t timeout = WaitTime(kind);
-    wait(waitable, nullptr, timeout, kThrowOnTimeout);
+void WaitOn(framework::CWaitable* waitable, std::uint32_t kind) {
+    waitable->Virtual().Wait(WaitTime(kind), kThrowOnTimeout);
 }
 
 void CallWorld(CGameData* world, std::uintptr_t address) {
@@ -301,7 +299,7 @@ void WaitForTick(CLogicThread* self) {
     g_fastForwarding = 0;
     self->world->camera_drawn_x = kCameraNotDrawn;
     self->world->camera_drawn_y = kCameraNotDrawn;
-    WaitOn(self->timer, kWaitLogicTimer);
+    WaitOn(static_cast<framework::CWaitable*>(self->timer), kWaitLogicTimer);
 }
 
 // 6. While the world updates are off: paused, and the UI shows why.
@@ -609,7 +607,7 @@ struct StepGlobals {
     std::int32_t reminders;
     std::uint8_t option2a;
     std::uint16_t cursor;
-    void* lock;
+    framework::CWaitable* lock;
     std::uint16_t history[32];
     std::int32_t revealMap;
 
@@ -779,7 +777,7 @@ StepOutcome RunStep(const StepCase& c, StepFn step, std::uint8_t* buffer) {
         }
     }
     StepGlobals globals = c.globals;
-    globals.lock = lock;
+    globals.lock = reinterpret_cast<framework::CWaitable*>(lock);
     globals.Write();
 
     StepLog log;

@@ -182,20 +182,12 @@ CTextException* __fastcall CTextException_Construct(s3re::thirdparty::CTextExcep
 
 namespace {
 
-// CTextException's virtual getters (vtable 0x65c0cc).
-constexpr int kSlotGetCode = 1;
-constexpr int kSlotGetText = 2;
 constexpr std::int32_t kEndOfFileCode = 11;
 constexpr std::uintptr_t kPngGetIoPtr = 0x005a5020;          // png_get_io_ptr (ours)
 constexpr std::uintptr_t kTextExceptionConstruct = 0x005a4230;  // CTextException(code, text) (ours)
 
-std::uint32_t CallSlot(const void* object, int slot) {
-    const auto* vtable = *static_cast<const std::uintptr_t* const*>(object);
-    return reinterpret_cast<ResultFn>(vtable[slot])(static_cast<s3re::thirdparty::CPicDecoder*>(const_cast<void*>(object)), nullptr);
-}
-
 const char* TextOf(const void* exception) {
-    return reinterpret_cast<const char*>(static_cast<std::uintptr_t>(CallSlot(exception, kSlotGetText)));
+    return static_cast<const TextExceptionVirtuals*>(exception)->GetText();
 }
 
 }  // namespace
@@ -205,7 +197,7 @@ const char* TextOf(const void* exception) {
 void* __fastcall CTextException_CopyConstruct(s3re::thirdparty::CTextException* self, void*, const void* other) {
     auto* exception = self;
     exception->vtable = game::vtables::kCTextException;
-    exception->code = static_cast<std::int32_t>(CallSlot(other, kSlotGetCode));
+    exception->code = static_cast<const TextExceptionVirtuals*>(other)->GetCode();
     exception->text = static_cast<char*>(msvc6::GameOperatorNew(std::strlen(TextOf(other)) + 1));
     const char* const text = TextOf(other);
     std::memcpy(exception->text, text, std::strlen(text) + 1);

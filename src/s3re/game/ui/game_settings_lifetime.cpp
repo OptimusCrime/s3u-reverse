@@ -33,6 +33,7 @@
 //   inlined), the critical section (0x60d660). Called by the static
 //   destructor of g_gameSettings.
 
+#include "game/framework/virtuals.h"
 #include "game/framework/framework_layout.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
@@ -152,8 +153,7 @@ void __fastcall GameSettings_Reset(GameSettings* self, void*) {
     self->is_host = 0;
     self->slot_infos_requested = 0;
     if (self->map_file != nullptr) {
-        const auto* vtable = *reinterpret_cast<const std::uintptr_t* const*>(self->map_file);
-        reinterpret_cast<DeletingDestructorFn>(vtable[0])(self->map_file, nullptr, 1);
+        framework::DestructorOf(self->map_file).DeletingDestructor(1);
     }
     self->map_file = nullptr;
     // 0x4339eb: the net-id vector emptied in place (its block freed, even

@@ -73,6 +73,7 @@
 //   message's id (0x6021a0, read twice through the checked index
 //   0x60a390's inlined code) is neither 1 nor 0. (Callers read AL only.)
 
+#include "game/framework/virtuals.h"
 #include "game/graphics/gfx_records.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -184,7 +185,6 @@ constexpr std::int32_t kInvalidStateLine = 1010;   // protocol.cpp
 constexpr std::uintptr_t kAnswer = 0x006045c0;                 // CPlayerProtocol::Answer (ours)
 constexpr std::uintptr_t kReparseErrorConstruct = 0x00600a90;  // Lobby::priv::CReparseError(const string&, bool)
 constexpr std::uint32_t kReparseErrorSize = 0x18;
-constexpr std::uint32_t kConnectionNotifySlot = 5;    // the connection's slot 5 (key, 1, 2)
 constexpr std::uint32_t kConnectionNotifyArg2 = 1;
 constexpr std::uint32_t kConnectionNotifyArg3 = 2;
 constexpr std::uintptr_t kCheckIdle = 0x00606310;               // CPlayerProtocol::CheckIdle (ours)
@@ -431,12 +431,8 @@ void __fastcall Lobby_CPlayerProtocol_ReceivedOpenConnection(lobby_protocol::Pla
     if (value == p->unk2a4) {
         return;
     }
-    using NotifyFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                                std::uint32_t c);
-    const auto* vtable = reinterpret_cast<const NotifyFn*>(static_cast<std::uintptr_t>(
-        *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(p->connection))));
-    vtable[kConnectionNotifySlot](p->connection, nullptr, p->key, kConnectionNotifyArg2,
-                                  kConnectionNotifyArg3);
+    reinterpret_cast<framework::MessageHandlerVirtuals*>(static_cast<std::uintptr_t>(p->connection))
+        ->OnConnectionClosed(p->key, kConnectionNotifyArg2, kConnectionNotifyArg3);
     static_cast<lobby_protocol::PlayerProtocol*>(self)->Reset();
     self->Answer(1, value);
     void* const block = msvc6::GameOperatorNew(kReparseErrorSize);
@@ -482,11 +478,8 @@ void __fastcall Lobby_CPlayerProtocol_ReceivedCloseConnection(lobby_protocol::Pl
     if (p->state == kStateOpen) {
         S3RE_CALL(kCheckIdle, Lobby_CPlayerProtocol_CheckIdle)(self, nullptr);
         p->state = kStateClosedByPeer;
-        using NotifyFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                                    std::uint32_t c);
-        const auto* vtable = reinterpret_cast<const NotifyFn*>(static_cast<std::uintptr_t>(
-            *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(p->connection))));
-        vtable[kConnectionNotifySlot](p->connection, nullptr, p->key, 0, 0);
+        reinterpret_cast<framework::MessageHandlerVirtuals*>(static_cast<std::uintptr_t>(p->connection))
+            ->OnConnectionClosed(p->key, 0, 0);
         return;
     }
     const std::int32_t state = p->state;

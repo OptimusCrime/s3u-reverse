@@ -71,8 +71,6 @@ constexpr std::uintptr_t kSignalFrameDone = 0x0042c810;        // CDrawThread::S
 
 constexpr std::uint32_t kMessageThreadStarted = 0x800;   // to the application's message thread
 constexpr std::uint32_t kDDErrNoExclusiveMode = 0x887600e1u;
-constexpr std::uint32_t kSlotDelete = 0;    // scalar deleting destructor (1)
-constexpr std::uint32_t kSlotDescribe = 1;  // (std::string* out) -> out
 
 constexpr char kAppNotActiveName[] = ".PAVCAppNotActiveException@DirectX@@";
 constexpr char kDirectDrawExceptionName[] = ".PAVCDirectDrawException@DirectX@@";
@@ -83,11 +81,6 @@ using gfx::CDrawThread;
 using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using DescribeFn = msvc6::String*(__fastcall*)(void* self, void* edx, msvc6::String* out);
 using DeleteFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t flags);
-
-template <typename Fn>
-Fn Slot(void* object, std::uint32_t slot) {
-    return reinterpret_cast<Fn>((*static_cast<void* const* const*>(object))[slot]);
-}
 
 // The try block (0x42c3ba..0x42c3fa).
 void Start(CDrawThread* self) {
@@ -102,14 +95,14 @@ void Start(CDrawThread* self) {
 // destroyed.
 void LogDescription(void* caught) {
     msvc6::String text{};
-    const msvc6::String* described = Slot<DescribeFn>(caught, kSlotDescribe)(caught, nullptr, &text);
+    const msvc6::String* described = static_cast<framework::CException*>(caught)->Virtual().Describe(&text);
     GameDebugLog(texts::kDrawInitErrorText, msvc6::detail::CStr(described));
     msvc6::String_Destroy(&text, nullptr);
 }
 
 void DeleteCaught(void* caught) {
     if (caught != nullptr) {
-        Slot<DeleteFn>(caught, kSlotDelete)(caught, nullptr, 1);
+        framework::DestructorOf(caught).DeletingDestructor(1);
     }
 }
 

@@ -123,10 +123,8 @@ void __fastcall CStaticText_SetText(ui::CStaticText* self, void* edx, String tex
 S3RE_HOOK(0x0041c810, CStaticText_SetText,decltype(&CStaticText_SetText), Original_CStaticText_SetText, CStaticText_SetText);
 
 namespace {
-using InvalidateFn = void(__fastcall*)(void* self, void* edx);
 void Invalidate(ui::CStaticText* self) {
-    const auto* vtable = reinterpret_cast<const std::uintptr_t*>(TextOf(self)->vtable);
-    reinterpret_cast<InvalidateFn>(vtable[ui::element_slot::kInvalidate / 4])(self, nullptr);
+    reinterpret_cast<ui::ElementVirtuals*>(TextOf(self))->Invalidate();
 }
 }  // namespace
 

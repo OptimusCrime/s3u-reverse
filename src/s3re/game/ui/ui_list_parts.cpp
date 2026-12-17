@@ -51,12 +51,6 @@ constexpr LONG kHeaderSize = 10;  // the header's initial rect {0, 0, 10, 10}
 constexpr std::uint32_t kHeadingLine = 0x102d;  // dialog.cpp line of the out-of-memory checks
 constexpr std::uint32_t kGroupLine = 0x1079;
 
-template <typename Fn>
-Fn Slot(std::uintptr_t object, std::uint32_t slot) {
-    const auto* vtable = *reinterpret_cast<const std::uint32_t* const*>(object);
-    return reinterpret_cast<Fn>(vtable[slot / 4]);
-}
-
 std::uint32_t AddressOf(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }

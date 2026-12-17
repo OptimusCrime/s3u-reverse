@@ -121,7 +121,6 @@ const std::uint32_t kStepsDestroyVtable = vtables::kWCVectorBase_ulong;
 const std::uint32_t kTypesDestroyVtable = vtables::kWCPtrSortedVector_CExecuteType;
 constexpr std::uint32_t kStepsCapacity = 10;
 constexpr std::uint32_t kStepsGrow = 5;
-constexpr std::uint32_t kFindSlot = 3;   // WCValSortedVector's find(&value, mode, &index)
 constexpr std::uint32_t kFindInsert = 3;  // the mode: the insertion index
 constexpr std::uint8_t kMessageExecuteTo = 0x11;
 constexpr std::uint8_t kMessageBytes = 8;
@@ -242,8 +241,7 @@ std::uint32_t __fastcall CNetThread_CorrectExecuteTo(net::NetThread* self, void*
                         std::uint32_t key = CurrentKey(&iterator);
                         std::uint32_t index = 0;
                         if (steps.length != 0) {
-                            const std::uint32_t find = Words(steps.vtable)[kFindSlot];
-                            Call3(find, Word(&steps), Word(&key), kFindInsert, Word(&index));
+                            steps.Find(&key, kFindInsert, &index);
                         }
                         steps.InsertAt(index, &key);
                     }

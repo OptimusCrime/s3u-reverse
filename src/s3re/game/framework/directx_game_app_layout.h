@@ -19,8 +19,10 @@ struct GameAppView {
     std::uint8_t unk1d[3];
     std::uint32_t bagVtable;  // +0x20 CWin32WaitableBag<CGameThread>
     PtrSList threads;      // +0x24 its WCPtrSList<CGameThread>
-    void* mainWindow;      // +0x3c (CGameAppDraw) the main window (a Win32::CWindowBase)
+    CWindowBase* mainWindow;  // +0x3c (CGameAppDraw) the main window
     std::uint8_t ownsWindow;  // +0x40 (CGameAppDraw) the application made the window (Shutdown destroys it)
+
+    GameAppDrawVirtuals& Virtual() { return *reinterpret_cast<GameAppDrawVirtuals*>(this); }
 };
 
 #pragma pack(pop)

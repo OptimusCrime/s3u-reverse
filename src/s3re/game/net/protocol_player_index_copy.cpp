@@ -33,6 +33,7 @@
 // check at line 1620. Without other+8, +8 keeps the deleted pointer. EAX =
 // this.
 
+#include "game/framework/virtuals.h"
 #include "game/net/protocol_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -314,8 +315,7 @@ s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Assign(Pl
     const auto* other = otherPtr;
     self->key = other->key;
     if (self->protocol != 0) {
-        const auto* vtable = *reinterpret_cast<const DeletingFn* const*>(static_cast<std::uintptr_t>(self->protocol));
-        vtable[0](self->protocol, nullptr, 1);
+        framework::DestructorOf(static_cast<std::uintptr_t>(self->protocol)).DeletingDestructor(1);
     }
     if (other->protocol == 0) {
         return self;

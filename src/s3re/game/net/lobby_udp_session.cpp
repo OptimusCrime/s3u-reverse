@@ -322,9 +322,9 @@ void __fastcall Lobby_CUDPSession_Destroy(s3re::game::lobby::CUDPSession* self, 
     CUDPSession* const session = self;
     session->vtable = vtables::kCUDPSession;
     CloseAndCleanUp(session);
-    watcom::VectorBase& senders = session->senders;
+    auto& senders = session->senders;
     for (std::uint32_t i = 0; i < senders.length; ++i) {
-        auto* sender = reinterpret_cast<SocketAddress**>(static_cast<std::uintptr_t>(senders.data))[i];
+        SocketAddress* const sender = senders[i];
         if (sender != nullptr) {
             framework::CallEraseAndFree(&sender->host);
             msvc6::GameOperatorDelete(sender);
@@ -422,18 +422,15 @@ std::int32_t __fastcall Lobby_CUDPSession_SendTo(s3re::game::lobby::CUDPSession*
 // Purpose: Forgets an address in the list of addresses the UDP socket has
 // received from (when that player or server leaves, probably).
 void __fastcall Lobby_CUDPSession_RemoveSender(s3re::game::lobby::CUDPSession* self, void* /*edx*/, void* address) {
-    watcom::VectorBase& senders = self->senders;
+    auto& senders = self->senders;
     if (senders.length == 0) {
         return;
     }
     std::int32_t index = 0;
-    using FindFn = std::uint32_t(__fastcall*)(void* self, void* edx, void* const* key, std::uint32_t mode,
-                                              std::int32_t* index);
-    const auto find = reinterpret_cast<FindFn>(reinterpret_cast<const std::uint32_t*>(senders.vtable)[3]);
-    if (find(&senders, nullptr, &address, kFindExact, &index) == 0) {
+    if (senders.Find(&address, kFindExact, &index) == 0) {
         return;
     }
-    auto* const entries = reinterpret_cast<SocketAddress**>(static_cast<std::uintptr_t>(senders.data));
+    SocketAddress** const entries = senders.Elements();
     SocketAddress* const removed = entries[index];
     for (std::int32_t i = index; i < static_cast<std::int32_t>(senders.length) - 1; ++i) {
         entries[i] = entries[i + 1];

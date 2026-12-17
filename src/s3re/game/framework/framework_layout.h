@@ -69,6 +69,8 @@ struct CWindowBase {
     std::uint32_t vtable;  // +0x00
     std::uint32_t window;  // +0x04 the window handle
 
+    WindowVirtuals& Virtual() { return *reinterpret_cast<WindowVirtuals*>(this); }
+
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::framework::CWindowBase* Construct();
     void Destroy();
@@ -84,6 +86,8 @@ struct CWindowBase {
 struct CMessageQueue {
     std::uint32_t vtable;  // +0x00
     std::uint32_t window;  // +0x04 the HWND filter passed to GetMessageA (0 = all windows)
+
+    MessageQueueVirtuals& Virtual() { return *reinterpret_cast<MessageQueueVirtuals*>(this); }
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::framework::CMessageQueue* Construct(std::uint32_t window);
@@ -141,6 +145,8 @@ struct CException {
     std::uint32_t vtable;   // +0x00
     std::uint32_t vbase;    // +0x04 virtual-base pointer (set by the most derived constructor)
     msvc6::String message;  // +0x08
+
+    ExceptionVirtuals& Virtual() { return *reinterpret_cast<ExceptionVirtuals*>(this); }
 
     // <generated methods: python tools/class_methods.py gen>
     void* Construct(const s3re::msvc6::String* msg, std::uint32_t mostDerived);
@@ -212,6 +218,8 @@ struct CSurface : CSimpleSurface {
     std::uint32_t pixelFormat[8]; // +0x18 DDPIXELFORMAT (SetPixelFormat 0x5bf3e0); dwSize ([0]) 0 = none
     std::int32_t rect[4];         // +0x38 RECT 0, 0, width, height (DDGetSurfaceDesc 0x5bf310)
     std::uint32_t unk48;          // +0x48 zeroed by the constructor (unknown)
+
+    SurfaceVirtuals& Virtual() { return *reinterpret_cast<SurfaceVirtuals*>(this); }
 
     // <generated methods: python tools/class_methods.py gen>
     std::int32_t CheckResult(std::int32_t hr, const char* where);
@@ -289,6 +297,8 @@ struct CDirectDraw {
     ddraw::DirectDraw* directDraw;  // +0x04 IDirectDraw2* (Connect; another CDirectDraw's when constructed from one)
     std::uint8_t owns;     // +0x08 1 when it was not constructed from another one (Disconnect releases)
 
+    DirectDrawVirtuals& Virtual() { return *reinterpret_cast<DirectDrawVirtuals*>(this); }
+
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Connect(const void* device);
     void* Construct(const s3re::game::framework::CDirectDraw* other);
@@ -326,6 +336,8 @@ struct CGameDrawer : CDirectDraw {
     ModeVector modes;      // +0x5c WCValOrderedVector<CDisplayMode> (DDSURFACEDESC records)
     void* primary;               // +0x78 the primary surface (a CPrimarySurface; its CSurface via the vbptr)
     std::uint8_t surfacesMade;   // +0x7c 1 while the surfaces exist (cleared by ReleaseSurfaces)
+
+    GameDrawerVirtuals& Virtual() { return *reinterpret_cast<GameDrawerVirtuals*>(this); }
 
     // <generated methods: python tools/class_methods.py gen>
     void AddSurface(void* surface);

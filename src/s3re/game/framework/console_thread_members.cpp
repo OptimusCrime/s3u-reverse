@@ -48,6 +48,7 @@
 // __except handler after the inner frames are unwound, which is what the
 // original's frame handler does too).
 
+#include "game/framework/main_window_layout.h"
 #include "game/framework/directx_input_layout.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/console_thread_layout.h"
@@ -132,19 +133,9 @@ const std::uint32_t* VtableOf(std::uint32_t object) {
     return *reinterpret_cast<const std::uint32_t* const*>(static_cast<std::uintptr_t>(object));
 }
 
-// The scalar deleting destructor (vtable slot 0) with 1.
-void DeleteObject(std::uint32_t object) {
-    CallThis(VtableOf(object)[0], object, 1);
-}
-
-// Deletes an object through the vtable of its subobject at +4.
-void DeleteThroughSubobject4(std::uint32_t object) {
-    DeleteObject(object + 4);
-}
-
-// The IDirectDraw interface at the CDirectDraw's +4.
-ddraw::DirectDraw* DirectDrawInterface(std::uint32_t directDraw) {
-    return reinterpret_cast<const framework::CDirectDraw*>(static_cast<std::uintptr_t>(directDraw))->directDraw;
+// The scalar deleting destructor, with "free the memory".
+void DeleteObject(void* object) {
+    framework::DestructorOf(object).DeletingDestructor(1);
 }
 
 void ThrowIfDDFailed(std::int32_t hr, const GameText& where) {
@@ -221,29 +212,29 @@ void __fastcall CConsoleThread_LeaveState(ConsoleThreadFields* self, void*) {
         self->mouse->DIUnacquire();
     }
     if (self->mouse != 0) {
-        DeleteObject(reinterpret_cast<std::uintptr_t>(self->mouse));
+        DeleteObject(self->mouse);
     }
     if (self->direct_draw != 0) {
         thread->ReleaseDirectDraw();
     }
     if (self->lobby_manager != 0) {
-        DeleteObject(self->lobby_manager);
+        DeleteObject(reinterpret_cast<CLobbyManager*>(self->lobby_manager));
     }
     self->lobby_manager = 0;
     if (self->lobby != nullptr) {
-        DeleteObject(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->lobby)));
+        DeleteObject(self->lobby);
     }
     self->lobby = nullptr;
     if (self->main_window != 0) {
-        DeleteObject(reinterpret_cast<std::uintptr_t>(self->main_window));
+        self->main_window->Virtual().DeletingDestructor(1);
     }
     self->main_window = 0;
     if (self->console_queue != 0) {
-        DeleteThroughSubobject4(self->console_queue);
+        reinterpret_cast<framework::CWaitable*>(self->console_queue)->handle.Virtual().DeletingDestructor(1);
     }
     self->console_queue = 0;
     if (self->net_session != 0) {
-        DeleteObject(reinterpret_cast<std::uintptr_t>(self->net_session));
+        DeleteObject(self->net_session);
     }
     self->net_session = 0;
 }
@@ -255,14 +246,14 @@ void __fastcall CConsoleThread_ReleaseDirectDraw(ConsoleThreadFields* self, void
     if (self->main_window != 0) {
         window = reinterpret_cast<game::framework::CWindowBase*>(self->main_window)->GetHandle();
     }
-    RestoreDisplayMode(reinterpret_cast<game::framework::CDirectDraw*>(self->direct_draw));
+    RestoreDisplayMode(self->direct_draw);
     const std::int32_t hr =
-        DirectDrawInterface(self->direct_draw)->SetCooperativeLevel(reinterpret_cast<void*>(window), kDdsclNormal);
+        self->direct_draw->directDraw->SetCooperativeLevel(reinterpret_cast<void*>(window), kDdsclNormal);
     if (hr < 0) {
         ThrowIfDDFailed(hr, texts::kDDSetCooperativeLevel);
     }
     if (self->direct_draw != 0) {
-        DeleteObject(self->direct_draw);
+        self->direct_draw->Virtual().DeletingDestructor(1);
     }
     self->direct_draw = 0;
 }
@@ -274,7 +265,7 @@ std::uint32_t __fastcall CConsoleThread_SetDisplayMode(ConsoleThreadFields* self
         return (mode - 2) & 0xffffff00u | 1;
     }
     const std::int32_t hr =
-        DirectDrawInterface(self->direct_draw)
+        self->direct_draw->directDraw
             ->SetDisplayMode(kDisplayModes[mode].width, kDisplayModes[mode].height, kBitsPerPixel, 0, 0);
     using Fn = std::uint32_t(__stdcall*)(std::int32_t hr, const char* where);
     const std::uint32_t result =

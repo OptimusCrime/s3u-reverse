@@ -188,16 +188,6 @@ constexpr std::uint32_t kNodeKey = 0x14;          // a node's key sits this far 
 constexpr std::uint32_t kNodeValue = 0x10;        // its CSoundEffectBuffer
 constexpr std::uint32_t kNodeBaseBytes = 0x18;    // key, buffer and the level-0 pointer
 
-// Virtual slots (byte offsets into the game objects' vtables).
-constexpr std::uint32_t kSlotDelete = 0x00;       // scalar deleting destructor
-constexpr std::uint32_t kSlotFileOpen = 0x04;
-constexpr std::uint32_t kSlotFileClose = 0x08;
-constexpr std::uint32_t kSlotFileGetFormat = 0x0c;
-constexpr std::uint32_t kSlotFileRead = 0x10;
-constexpr std::uint32_t kSlotBufferRelease = 0x04;
-constexpr std::uint32_t kSlotBufferRestore = 0x08;  // DSRestore
-constexpr std::uint32_t kSlotSoundRestore = 0x0c;   // CDirectSound slot 3
-
 // IDirectSoundBuffer / IUnknown methods.
 constexpr std::uint32_t kComRelease = 0x08;
 constexpr std::uint32_t kComPlay = 0x30;
@@ -281,9 +271,8 @@ std::uint8_t* ReadSample(CSoundEffect* effect, std::uint32_t line) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kTempBuffer.c_str(),
                                                                            texts::kDsoundCppFile.c_str(), line);
     }
-    Method<ThisArgsFn>(effect->file, kSlotFileRead)(effect->file, nullptr, effect->bytes,
-                                                     reinterpret_cast<std::uint32_t>(block));
-    Virtual(effect->file, kSlotFileClose);
+    effect->file->Virtual().Read(effect->bytes, block);
+    effect->file->Virtual().Close();
     return block;
 }
 
@@ -495,9 +484,9 @@ S3RE_HOOK(0x005c2ce0, DirectX_CSoundEffect_Unload, decltype(&DirectX_CSoundEffec
 std::uint32_t __fastcall DirectX_CSoundEffect_Unload(framework::CSoundEffect* self, void* /*edx*/) {
     CSoundEffect* const effect = self;
     watcom::SkipListOf(&effect->duplicates)->Clear();
-    std::uint32_t result = Virtual(&effect->master, kSlotBufferRelease);
+    std::uint32_t result = reinterpret_cast<framework::SoundBufferVirtuals&>(effect->master).Release();
     if (effect->file != nullptr) {
-        result = Method<ThisArgFn>(effect->file, kSlotDelete)(effect->file, nullptr, 1);
+        result = effect->file->Virtual().DeletingDestructor(1);
     }
     effect->file = nullptr;
     effect->bytes = 0;
@@ -511,9 +500,9 @@ S3RE_HOOK(0x005c2ba0, DirectX_CSoundEffect_Load, decltype(&DirectX_CSoundEffect_
 // DirectSound buffer (the effect keeps the file for restoring).
 void __fastcall DirectX_CSoundEffect_Load(framework::CSoundEffect* self, void* /*edx*/, void* file, std::uint32_t /*unused*/) {
     CSoundEffect* const effect = self;
-    effect->file = file;
-    Virtual(file, kSlotFileOpen);
-    Method<ThisPtrsFn>(effect->file, kSlotFileGetFormat)(effect->file, nullptr, &effect->format, &effect->bytes);
+    effect->file = static_cast<framework::CSoundFile*>(file);
+    effect->file->Virtual().Open();
+    effect->file->Virtual().GetFormat(&effect->format, &effect->bytes);
     std::uint8_t* const block = ReadSample(effect, kLineLoadBlock);
     effect->master.SetCreateFlags(kStaticBuffer);
     S3RE_CALL(kSecondaryCreate, DirectX_CSecondaryBuffer_Create)(&effect->master, nullptr, &effect->format, effect->bytes);
@@ -535,9 +524,9 @@ std::uint32_t __fastcall DirectX_CSoundEffect_Restore(framework::CSoundEffect* s
     CSoundEffect* const effect = self;
     SkipListIter iter;
     StartIterator(&iter, effect);
-    Virtual(effect->file, kSlotFileOpen);
+    effect->file->Virtual().Open();
     std::uint8_t* const block = ReadSample(effect, kLineRestoreBlock);
-    Virtual(&effect->master, kSlotBufferRestore);
+    reinterpret_cast<framework::SoundBufferVirtuals&>(effect->master).Restore();
     LockedParts parts{nullptr, 0, nullptr, 0};  // uninitialized in the original
     LockBuffer(&effect->master, effect->bytes, &parts);
     CopyIntoParts(parts, block);
@@ -545,7 +534,7 @@ std::uint32_t __fastcall DirectX_CSoundEffect_Restore(framework::CSoundEffect* s
     while (Next(&iter)) {
         {
             CurrentCopy copy(&iter);
-            Virtual(copy.get(), kSlotBufferRestore);
+            reinterpret_cast<framework::SoundBufferVirtuals*>(copy.get())->Restore();
         }
         const std::uint32_t bytes = effect->bytes;
         {
@@ -665,7 +654,7 @@ std::uint32_t __fastcall DirectX_CDirectSound_RestoreIfActive(framework::CDirect
     if (!ApplicationActive()) {
         framework::ThrowAppNotActive();
     }
-    return Virtual(self, kSlotSoundRestore);
+    return reinterpret_cast<framework::DirectSoundVirtuals*>(self)->RestoreBuffers();
 }
 
 using EffectDuplicateFn = decltype(&DirectX_CSoundEffectBuffer_DuplicateInto);

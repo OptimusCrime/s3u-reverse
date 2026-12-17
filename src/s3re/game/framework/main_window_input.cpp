@@ -211,7 +211,9 @@ std::uint32_t AddressOf(const void* p) {
 
 void Push(const CSiedlerMainWindowFields* self, InputMessage& message) {
     message.modifiers = self->modifiers;
-    S3RE_CALL(kMessageQueuePush, replay::Hooked_MessageQueue_Push)(reinterpret_cast<MessageQueue*>(self->console_queue), nullptr, reinterpret_cast<const std::uint32_t*>(&message), kMessageDwords, static_cast<std::int32_t>(self->signal_queue));
+    S3RE_CALL(kMessageQueuePush, replay::Hooked_MessageQueue_Push)(
+        self->console_queue, nullptr, reinterpret_cast<const std::uint32_t*>(&message), kMessageDwords,
+        static_cast<std::int32_t>(self->signal_queue));
 }
 
 // A message at the position of the message being handled (GetMessagePos).
@@ -254,15 +256,14 @@ int DirectDrawExceptionFilter(const EXCEPTION_RECORD* record, void** caught) {
     return EXCEPTION_EXECUTE_HANDLER;
 }
 
-// try { SetPosition(x, y) } catch (CDirectDrawException* e) { delete e; slot 29 (hwnd, 0) }
+// try { SetPosition(x, y) } catch (CDirectDrawException* e) { delete e; SetSoftwareCursor(hwnd, null) }
 void MoveSoftwareCursor(CSiedlerMainWindowFields* self, std::uint32_t hwnd, std::uint32_t x, std::uint32_t y) {
     void* caught = nullptr;
     __try {
         self->mouse_surface->SetPosition(x, y);
     } __except (DirectDrawExceptionFilter(GetExceptionInformation()->ExceptionRecord, &caught)) {
         msvc6::DeleteCaughtException(caught);
-        const auto* vtable = *reinterpret_cast<const std::uint32_t* const*>(self);
-        CallThis(vtable[kSlotSoftwareCursor], AddressOf(self), hwnd, 0);
+        self->Virtual().SetSoftwareCursor(hwnd, nullptr);
     }
 }
 
@@ -471,10 +472,9 @@ std::uint32_t __fastcall CSiedlerMainWindow_SetSoftwareCursor(Self* self, void*,
     } else {
         self->mouse_surface = nullptr;
         ShowWindowsCursor(self);
-        const auto* vtable = *reinterpret_cast<const std::uint32_t* const*>(self);
-        CallThis(vtable[kSlotRestoreCursor], AddressOf(self), hwnd, self->unk28);
+        self->Virtual().SetGameCursor(hwnd, self->unk28);
     }
-    return reinterpret_cast<framework::CEvent*>(g_mouseTypeChanged.get())->Set();
+    return g_mouseTypeChanged.get()->Set();
 }
 
 // Purpose: The mouse moved in the window: moves the software cursor and

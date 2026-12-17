@@ -108,7 +108,6 @@ constexpr std::uint32_t kListGrowth = 127;
 constexpr std::uint32_t kTimerBytes = 0x30;
 constexpr std::uint32_t kLineTimer = 5052;       // Dirk\netdialogs.cpp
 constexpr std::uint32_t kStateSetup = 3;         // start in the game setup (startInSetup)
-constexpr int kDeletingSlot = 0;
 
 template <typename F>
 std::uint32_t Call0(F function, std::uintptr_t self) {
@@ -117,11 +116,6 @@ std::uint32_t Call0(F function, std::uintptr_t self) {
 template <typename F>
 std::uint32_t Call1(F function, std::uintptr_t self, std::uint32_t a) {
     return reinterpret_cast<Member1>(function)(self, nullptr, a);
-}
-
-std::uint32_t CallVirtual1(std::uintptr_t object, int slot, std::uint32_t a) {
-    const auto* vtable = reinterpret_cast<const std::uintptr_t*>(static_cast<std::uintptr_t>(*reinterpret_cast<const std::uint32_t*>(object)));
-    return reinterpret_cast<Member1>(vtable[slot])(object, nullptr, a);
 }
 
 // The class's vtables (also the virtual base's through the vbptr at +0x58,
@@ -193,7 +187,7 @@ void __fastcall MenusDrawThread_Destroy(std::uintptr_t handlePart, void*) {
     auto* const self = reinterpret_cast<CDrawThread*>(handlePart - kHandlePart);
     StoreVtables(self);
     if (const std::uint32_t timer = self->timer; timer != 0) {
-        CallVirtual1(timer + kHandlePart, kDeletingSlot, 1);
+        framework::DestructorOf(timer + kHandlePart).DeletingDestructor(1);
     }
     framework::DestroyWaitableBag(&self->waits);
     framework::DestroyListBases(&self->screen.messages, vtables::kWCValListBase_MsgConsole,
@@ -359,7 +353,7 @@ std::uint32_t __fastcall WrongDestroy(std::uintptr_t handlePart, void*) {
     auto* const self = reinterpret_cast<CDrawThread*>(object);
     StoreVtables(self);
     if (const std::uint32_t owned = reinterpret_cast<CDrawThread*>(object)->timer; owned != 0) {
-        CallVirtual1(owned + 4, kDeletingSlot, 1);
+        framework::DestructorOf(static_cast<std::uintptr_t>(owned + 4)).DeletingDestructor(1);
     }
     Dword(object + kBagList + 8) = 0;
     framework::DestroyWaitableBag(&self->waits);

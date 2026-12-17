@@ -143,9 +143,7 @@ std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
 std::uint32_t Find(std::uint32_t object, std::uint32_t value, std::uint32_t mode, std::uint32_t* pos) {
-    const std::uint32_t vtable = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(object));
-    const std::uint32_t fn = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(vtable))[kFindSlot];
-    return reinterpret_cast<Member3>(fn)(object, nullptr, value, mode, Word(pos));
+    return watcom::VectorAt(static_cast<std::uintptr_t>(object)).Find(reinterpret_cast<const void*>(static_cast<std::uintptr_t>(value)), mode, pos);
 }
 std::uint32_t Settings() { return static_cast<std::uint32_t>(g_gameSettings.address()); }
 

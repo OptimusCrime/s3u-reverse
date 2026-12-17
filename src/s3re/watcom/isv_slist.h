@@ -15,12 +15,21 @@ struct SLink {
     };
 };
 
+// The lists' virtual functions (WCPtrSList, WCValListBase).
+struct ListVirtuals {
+    virtual std::uint32_t DeletingDestructor(std::uint32_t flags) = 0;              // +0x00
+    virtual std::uint32_t DestroyLink(SLink* link) = 0;                             // +0x04
+    virtual std::uint32_t Equivalent(const void* elementA, const void* elementB) = 0;  // +0x08
+};
+
 struct IsvSList {
     std::uint32_t vtable;  // +0x00 slot 1 (0x04) destroys a link
     std::uint32_t unk04;
     SLink* last;           // +0x08 the last link (its next is the first); 0: empty
     std::int32_t count;    // +0x0c
     void* allocator;       // +0x10 WCPtrSList: link allocator (fastcall size), or 0
+
+    ListVirtuals& Virtual() { return *reinterpret_cast<ListVirtuals*>(this); }
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Destroy();

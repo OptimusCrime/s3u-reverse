@@ -102,8 +102,8 @@ Self* __fastcall CSiedlerMainWindow_Construct(Self* self, void*, std::uint32_t c
                                               std::uint32_t consoleQueue) {
     const auto address = reinterpret_cast<std::uintptr_t>(self);
     CallThis(S3RE_CALL(kBaseConstruct, DirectX_CGameMainWindow_Construct), address);
-    self->console_thread = consoleThread;
-    self->console_queue = consoleQueue;
+    self->console_thread = reinterpret_cast<ConsoleThreadFields*>(consoleThread);
+    self->console_queue = reinterpret_cast<MessageQueue*>(consoleQueue);
     self->mouse = 0;
     self->modifiers = 0;
     self->unk18 = kDefaultStyle;

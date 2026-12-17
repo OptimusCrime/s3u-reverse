@@ -46,7 +46,6 @@ namespace s3re::game {
 namespace {
 
 using ui::dialog::CallThis;
-using ui::dialog::CallVirtual;
 
 S3RE_CODE_CONSTANT std::uintptr_t kReturnThis = S3RE_CODE(0x005b6c20, ReturnThis);          // ReturnThis: the settings lock
 S3RE_CODE_CONSTANT std::uintptr_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);       // Win32::CLock::CLock
@@ -70,13 +69,12 @@ const std::uint32_t kPlayerVectorVtable = vtables::kWCVectorBase_voidp;
 const std::uint32_t kSessionVectorVtable = vtables::kWCVectorBase_CRunningSession;
 const std::uint32_t kShortcutVectorVtable = vtables::kWCVectorBase_CConnectionShortcut;
 
-constexpr int kSlotScalarDeletingDestructor = 0;
 constexpr std::uint32_t kDeleteFlag = 1;
 
 // An event object: deleted through the vtable of its base at +4.
 void DeleteEvent(framework::CEvent* event) {
     if (event != 0) {
-        CallVirtual(reinterpret_cast<std::uintptr_t>(event) + 4, kSlotScalarDeletingDestructor, kDeleteFlag);
+        event->handle.Virtual().DeletingDestructor(kDeleteFlag);
     }
 }
 

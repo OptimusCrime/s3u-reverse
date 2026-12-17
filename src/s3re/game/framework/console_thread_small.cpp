@@ -282,8 +282,6 @@ constexpr std::uint32_t kStateClosing = 2;
 constexpr std::uint32_t kWmClose = 16;
 constexpr std::uint32_t kValueFromStateOneWithFlag = 14;
 constexpr std::uint32_t kValueFromStateOne = 15;
-constexpr std::uint32_t kSlotLeaveState = 5;  // the thread's virtual slots SetGameState calls
-constexpr std::uint32_t kSlotEnterState = 4;
 
 using MemberFn0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using MemberFn1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
@@ -292,17 +290,9 @@ std::uintptr_t AddressOf(const void* p) {
     return reinterpret_cast<std::uintptr_t>(p);
 }
 
-std::uint32_t VirtualCall0(std::uintptr_t object, std::uint32_t slot) {
-    const auto* vtable = *reinterpret_cast<const std::uintptr_t* const*>(object);
-    return reinterpret_cast<MemberFn0>(vtable[slot])(object, nullptr);
-}
-
-// Deletes an object through the vtable of its subobject at +4 (slot 0, the
-// scalar deleting destructor, flags 1).
-void DeleteThroughSubobject4(std::uintptr_t object) {
-    const std::uintptr_t subobject = object + 4;
-    const auto* vtable = *reinterpret_cast<const std::uintptr_t* const*>(subobject);
-    reinterpret_cast<MemberFn1>(vtable[0])(subobject, nullptr, 1);
+// Deletes a waitable object (through its handle part, as the compiler does).
+void DeleteWaitable(void* object) {
+    static_cast<framework::CWaitable*>(object)->handle.Virtual().DeletingDestructor(1);
 }
 
 }  // namespace
@@ -332,11 +322,10 @@ std::uint32_t __fastcall CConsoleThread_SetGameState(ConsoleThreadFields* self, 
     if (self->game_state == kStateOne) {
         self->value_bc = (flag & 0xff) != 0 ? kValueFromStateOneWithFlag : kValueFromStateOne;
     }
-    self->main_window->SetActiveMode(state,
-                                                                                   0);
-    VirtualCall0(AddressOf(self), kSlotLeaveState);
+    self->main_window->SetActiveMode(state, 0);
+    self->Virtual().Shutdown();
     self->game_state = state;
-    return VirtualCall0(AddressOf(self), kSlotEnterState);
+    return self->Virtual().Initialize();
 }
 
 // Purpose: The console thread's handler of its thread messages (startup
@@ -365,26 +354,26 @@ void __fastcall CConsoleThread_LeaveGame(ConsoleThreadFields* self, void*) {
     self->ready_b0 = 0;
     self->main_window->SetActiveMode(self->game_state, 0);
     S3RE_CALL(kAppShutdown, DirectX_CGameAppDraw_Shutdown)(reinterpret_cast<framework::GameAppView*>(self), nullptr);
-    void*& graphicsLock = g_graphicsDataLock.get();
+    framework::CWaitable*& graphicsLock = g_graphicsDataLock.get();
     if (graphicsLock != nullptr) {
-        DeleteThroughSubobject4(reinterpret_cast<std::uintptr_t>(graphicsLock));
+        DeleteWaitable(graphicsLock);
     }
     graphicsLock = nullptr;
     if (self->object4c != 0) {
-        DeleteThroughSubobject4(self->object4c);
+        DeleteWaitable(self->object4c);
     }
     self->object4c = 0;
     if (self->object50 != 0) {
-        DeleteThroughSubobject4(self->object50);
+        DeleteWaitable(self->object50);
     }
     self->object50 = 0;
     if (self->object60 != 0) {
-        S3RE_CALL(kDestroy405a50, DrawData_Destroy)(reinterpret_cast<DrawDataView*>(self->object60), nullptr);
-        msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(self->object60)));
+        S3RE_CALL(kDestroy405a50, DrawData_Destroy)(self->object60, nullptr);
+        msvc6::GameOperatorDelete(self->object60);
     }
     self->object60 = 0;
-    VirtualCall0(AddressOf(&self->event78.vtable), 1);
-    VirtualCall0(AddressOf(&self->event64.vtable), 1);
+    self->event78.handle.Virtual().Close();
+    self->event64.handle.Virtual().Close();
     if ((g_gameSettings->IsMultiplayer() & 0xff) != 0) {
         self->net_session->CloseSession();
     } else {
@@ -461,7 +450,9 @@ void __fastcall CConsoleThread_EnterMenus(ConsoleThreadFields* self, void*, std:
         ThrowOutOfMemory(texts::kLpMenuSharedData, kMenuSharedLine);
     }
     self->value94 = NewConstructed(kMenuDrawBytes, [&](std::uintptr_t block) {
-        return reinterpret_cast<std::uint32_t>(S3RE_CALL(kMenuDrawConstruct, MenusDrawThread_Construct)(reinterpret_cast<menus::CDrawThread*>(block), nullptr, self->console_queue, self->direct_draw, self->menu_shared, flag, self->value_bc, 1));
+        return reinterpret_cast<std::uint32_t>(S3RE_CALL(kMenuDrawConstruct, MenusDrawThread_Construct)(
+            reinterpret_cast<menus::CDrawThread*>(block), nullptr, AddressOf(self->console_queue),
+            AddressOf(self->direct_draw), self->menu_shared, flag, self->value_bc, 1));
     });
     if (self->value94 == 0) {
         ThrowOutOfMemory(texts::kLpMenuDrawThread, kMenuDrawLine);
@@ -545,23 +536,21 @@ void __fastcall CConsoleThread_EnterGame(ConsoleThreadFields* self, void*) {
     auto makeQueue = [](std::uintptr_t block) {
         return S3RE_CALL_AS(kEventQueueConstruct, CEventQueue_Construct, MemberFn1)(block, nullptr, kQueueSize);
     };
-    self->object4c = NewObject(kQueueBytes, makeQueue);
+    self->object4c = reinterpret_cast<MessageQueue*>(NewObject(kQueueBytes, makeQueue));
     fromQueueBlock = NewBlock(kQueueBytes);
-    self->object50 = fromQueueBlock != 0 ? makeQueue(fromQueueBlock) : 0;
+    self->object50 = fromQueueBlock != 0 ? reinterpret_cast<MessageQueue*>(makeQueue(fromQueueBlock)) : nullptr;
     if (self->object4c == 0) {
         ThrowOutOfMemory(texts::kLpNetToQueue, kToQueueLine);
     }
     if (self->object50 == 0) {
         ThrowOutOfMemory(texts::kLpNetFromQueue, kFromQueueLine);
     }
-    const std::uintptr_t drawRequestEvent = AddressOf(&self->event78);
-    const std::uintptr_t drawEvent = AddressOf(&self->event64);
-    reinterpret_cast<framework::CEvent*>(drawRequestEvent)->Create(0, 0, 1, 0);
-    reinterpret_cast<framework::CEvent*>(drawEvent)->Create(0, 0, 0, 0);
+    self->event78.Create(0, 0, 1, 0);
+    self->event64.Create(0, 0, 0, 0);
     const std::uint32_t localPlayer =
         g_gameSettings.get().LocalPlayerId() & 0xff;
-    void*& graphicsLock = g_graphicsDataLock.get();
-    graphicsLock = reinterpret_cast<void*>(static_cast<std::uintptr_t>(NewObject(kSemaphoreBytes, [](std::uintptr_t b) {
+    framework::CWaitable*& graphicsLock = g_graphicsDataLock.get();
+    graphicsLock = reinterpret_cast<framework::CWaitable*>(static_cast<std::uintptr_t>(NewObject(kSemaphoreBytes, [](std::uintptr_t b) {
         return S3RE_CALL_AS(kSemaphoreConstruct, Win32_CSemaphore_Construct, MemberFn0)(b, nullptr);
     })));
     if (graphicsLock == nullptr) {
@@ -581,7 +570,9 @@ void __fastcall CConsoleThread_EnterGame(ConsoleThreadFields* self, void*) {
     if (self->net_a0 == 0) {
         ThrowOutOfMemory(texts::kLpNetThread, kNetThreadLine);
     }
-    S3RE_CALL(kNetSetConnections, CNetThreadBase_SetConnections)(reinterpret_cast<net::NetThreadBase*>(self->net_a0), nullptr, reinterpret_cast<std::uint32_t>(self->net_session), self->object4c, self->object50, self->step_key_b8);
+    S3RE_CALL(kNetSetConnections, CNetThreadBase_SetConnections)(
+        reinterpret_cast<net::NetThreadBase*>(self->net_a0), nullptr, AddressOf(self->net_session),
+        AddressOf(self->object4c), AddressOf(self->object50), self->step_key_b8);
     StartAndAdd(self, reinterpret_cast<CLogicThread*>(self->net_a0));
     self->value8c = NewObject(kDrawThreadBytes, [](std::uintptr_t b) {
         return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<gfx::CDrawThread*>(b)->Construct()));
@@ -594,8 +585,8 @@ void __fastcall CConsoleThread_EnterGame(ConsoleThreadFields* self, void*) {
         (self->lobby->IsLoggedIn() & 0xff) != 0;
     const std::uintptr_t drawSlot = AddressOf(&self->object60);
     S3RE_CALL_AS(kDrawThreadSetup, CDrawThread_Setup, MemberFn7)(
-        self->value8c, nullptr, static_cast<std::uint32_t>(drawSlot), static_cast<std::uint32_t>(drawEvent),
-        static_cast<std::uint32_t>(drawRequestEvent), self->direct_draw, g_drawSetupByte.get(), self->step_key_b8,
+        self->value8c, nullptr, static_cast<std::uint32_t>(drawSlot), AddressOf(&self->event64),
+        AddressOf(&self->event78), AddressOf(self->direct_draw), g_drawSetupByte.get(), self->step_key_b8,
         lobby ? 1 : 0);
     S3RE_CALL(kAppMenusStarted, DirectX_CGameAppDraw_Initialize)(reinterpret_cast<framework::GameAppView*>(self), nullptr);
     self->logic_90 = reinterpret_cast<CLogicThread*>(static_cast<std::uintptr_t>(NewObject(kLogicThreadBytes, [](std::uintptr_t b) {
@@ -608,13 +599,9 @@ void __fastcall CConsoleThread_EnterGame(ConsoleThreadFields* self, void*) {
     // queue's block address with the local player id written over its low
     // byte (CLogicThread::Setup keeps the byte).
     const std::uint32_t localPlayerSlot = (static_cast<std::uint32_t>(fromQueueBlock) & 0xffffff00u) | localPlayer;
-    self->logic_90->Setup(reinterpret_cast<s3re::game::MessageQueue*>(self->console_queue),
-                          reinterpret_cast<s3re::game::MessageQueue*>(self->object4c),
-                          reinterpret_cast<s3re::game::MessageQueue*>(self->object50), localPlayerSlot,
-                          static_cast<std::uint32_t>(drawSlot), static_cast<std::uint32_t>(drawEvent),
-                          static_cast<std::uint32_t>(drawRequestEvent), self->step_key_b8,
-                          self->lobby,
-                          self->lobby_manager);
+    self->logic_90->Setup(self->console_queue, self->object4c, self->object50, localPlayerSlot,
+                          static_cast<std::uint32_t>(drawSlot), AddressOf(&self->event64), AddressOf(&self->event78),
+                          self->step_key_b8, self->lobby, self->lobby_manager);
     StartAndAdd(self, self->logic_90);
     GameDebugLog(texts::kConsoleInitDone);
 }
@@ -654,9 +641,9 @@ void __fastcall CConsoleThread_OnExit(std::uintptr_t part, void*) {
     self->exiting_b1 = 1;
     S3RE_CALL(kGameAppOnExit, DirectX_CGameApp_OnExit)(reinterpret_cast<void*>(AddressOf(self) + kGameAppPart), nullptr);
     g_config.get().WriteSettings();
-    void*& mouseEvent = g_mouseTypeChanged.get();
+    framework::CEvent*& mouseEvent = g_mouseTypeChanged.get();
     if (mouseEvent != nullptr) {
-        DeleteThroughSubobject4(reinterpret_cast<std::uintptr_t>(mouseEvent));
+        DeleteWaitable(mouseEvent);
     }
     mouseEvent = nullptr;
     self->RunPatches();
@@ -676,8 +663,8 @@ void __fastcall CConsoleThread_ForwardUnhandledException(std::uintptr_t part, vo
 void __fastcall CConsoleThread_DestroyMembers(std::uintptr_t part, void*) {
     ConsoleThreadFields* self = ThreadFrom(part, kMembersPart);
     S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)(reinterpret_cast<void*>(AddressOf(self) + kWaitableC4), nullptr);
-    S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)(&self->event78.vtable, nullptr);
-    S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)(&self->event64.vtable, nullptr);
+    S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)(&self->event78.handle.vtable, nullptr);
+    S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)(&self->event64.handle.vtable, nullptr);
     S3RE_CALL(kGameAppDrawDestroy, DirectX_CGameAppDraw_Destructor)(reinterpret_cast<void*>(AddressOf(self) + kGameAppDrawPart), nullptr);
 }
 
@@ -959,12 +946,12 @@ StateOutcome RunState(const std::vector<std::uint8_t>& start, std::uint32_t mult
     for (std::size_t at : {std::size_t{0x104}, std::size_t{0x114}, std::size_t{0x124}, std::size_t{0x154}}) {
         put(at, reinterpret_cast<std::uintptr_t>(kSubobjectVtable));
     }
-    void*& lock = g_graphicsDataLock.get();
-    void* const savedLock = lock;
-    lock = (mask & 16) != 0 ? nullptr : reinterpret_cast<void*>(g_stateBase + 0x120);
+    framework::CWaitable*& lock = g_graphicsDataLock.get();
+    auto* const savedLock = lock;
+    lock = (mask & 16) != 0 ? nullptr : reinterpret_cast<framework::CWaitable*>(g_stateBase + 0x120);
     test::PatchJump(kOperatorDeleteAddress, reinterpret_cast<const void*>(&FakeOperatorDelete));
     test::PatchJump(kOperatorNewAddress, reinterpret_cast<const void*>(&FakeOperatorNew));
-    void* savedMouse = nullptr;
+    framework::CEvent* savedMouse = nullptr;
     {
         test::CalleeStubs stubs;
         stubs.SetWorld(reinterpret_cast<CGameData*>(image));
@@ -1035,9 +1022,9 @@ StateOutcome RunState(const std::vector<std::uint8_t>& start, std::uint32_t mult
         stubs.Install<0, kGameAppDrawDestroy>();
         stubs.Install<0, kMessageTargetDestroy>();
         stubs.Install<0, kThreadDestroy>();
-        void*& mouseEvent = g_mouseTypeChanged.get();
+        framework::CEvent*& mouseEvent = g_mouseTypeChanged.get();
         savedMouse = mouseEvent;
-        mouseEvent = (mask & 32) != 0 ? nullptr : reinterpret_cast<void*>(g_stateBase + 0x150);
+        mouseEvent = (mask & 32) != 0 ? nullptr : reinterpret_cast<framework::CEvent*>(g_stateBase + 0x150);
         out.eax = call(image, original);
         out.calls = stubs.Take();
     }

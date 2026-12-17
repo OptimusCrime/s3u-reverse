@@ -568,8 +568,7 @@ std::uint32_t __fastcall Menu_RemoveWaitable(std::uintptr_t self, void*, std::ui
         return 0;
     }
     const std::uint32_t value = As<std::uint32_t>(node)[1];
-    const std::uint32_t* const vtable = *As<std::uint32_t*>(self);
-    reinterpret_cast<Member1>(vtable[1])(self, nullptr, node);
+    reinterpret_cast<watcom::IsvSList*>(self)->Virtual().DestroyLink(As<watcom::SLink>(node));
     return value;
 }
 

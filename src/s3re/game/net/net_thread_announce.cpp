@@ -179,8 +179,7 @@ std::uint32_t NewObject(std::uint32_t bytes, std::uintptr_t construct, Args... a
 }
 
 std::uint32_t VectorFind(watcom::VectorBase* v, std::uint32_t* value, std::uint32_t mode, std::int32_t* index) {
-    const std::uint32_t find = Words(v->vtable)[kFindSlot];
-    return Call(find, Address(v), Address(value), mode, Address(index));
+    return v->Find(value, mode, index);
 }
 
 std::uint32_t* Data(const watcom::VectorBase* v) { return Words(v->data); }

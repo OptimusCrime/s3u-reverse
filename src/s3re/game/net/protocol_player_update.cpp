@@ -42,6 +42,7 @@
 // Unwinding (EH map 0x68cee8) by stage; the copies of the first and third
 // block are not in it (not destroyed when their callees throw).
 
+#include "game/framework/virtuals.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
@@ -277,9 +278,8 @@ void __fastcall Lobby_CPlayerProtocol_Update(PlayerProtocol* p, void* /*edx*/, s
                 reinterpret_cast<framework::CLMGeneric*>(minMissing)->WriteDword(p->acknowledgedInOrder + 1);
                 reinterpret_cast<framework::CLMMessageBlock*>(block)->AppendMessage(minMissing);
                 auto send = [&](std::uint32_t what) {
-                    const auto* const vtable = static_cast<const std::uintptr_t*>(
-                        Pointer(*static_cast<const std::uint32_t*>(Pointer(p->connection))));
-                    Call(vtable[0], p->connection, what);
+                    reinterpret_cast<framework::MessageHandlerVirtuals*>(static_cast<std::uintptr_t>(p->connection))
+                        ->Send(reinterpret_cast<const framework::CLMMessageBlock*>(static_cast<std::uintptr_t>(what)));
                 };
                 send(Address(block));
                 CountResend(p, Address(block));
@@ -327,9 +327,7 @@ void __fastcall Lobby_CPlayerProtocol_Update(PlayerProtocol* p, void* /*edx*/, s
             Call(kResendNoOp, &resend);
             for (std::int32_t i = 0; i < resend.filled; ++i) {
                 const std::uint32_t element = resend.data + static_cast<std::uint32_t>(i) * kBlockBytes;
-                const auto* const vtable =
-                    static_cast<const std::uintptr_t*>(Pointer(*static_cast<const std::uint32_t*>(Pointer(element))));
-                Call(vtable[0], element, 0);
+                framework::DestructorOf(static_cast<std::uintptr_t>(element)).DeletingDestructor(0);
             }
             msvc6::GameOperatorDelete(resend.data);
         }

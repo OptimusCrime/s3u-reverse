@@ -51,6 +51,11 @@ struct VectorBase : PtrVector {
     std::uint32_t Find(const void* value, std::uint32_t mode, void* index) {
         return Virtual().Find(value, mode, index);
     }
+    // The elements' ==, by their addresses.
+    std::uint32_t EqualElements(std::uint32_t a, std::uint32_t b) {
+        return Virtual().Equals(reinterpret_cast<game::lobby::StatusMessage*>(static_cast<std::uintptr_t>(a)),
+                                reinterpret_cast<const game::lobby::StatusMessage*>(static_cast<std::uintptr_t>(b)));
+    }
 };
 static_assert(sizeof(VectorBase) == 0x1c, "must match the game's layout");
 

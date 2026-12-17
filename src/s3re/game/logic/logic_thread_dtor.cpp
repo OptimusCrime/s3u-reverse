@@ -26,6 +26,7 @@
 // CLogicThread::scalar_deleting_destructor (0x0053c7a0): (flags) ret 4:
 //   ~CLogicThread, with bit 0 operator delete(self - 4); EAX = self - 4.
 
+#include "game/framework/thread_layout.h"
 #include "game/framework/waitable_bag.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/call.h"
@@ -91,13 +92,6 @@ std::uint32_t AddressOf(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
 
-// Virtual slot `slot` of the object at `address`.
-template <typename... Args>
-std::uint32_t CallVirtual(std::uint32_t address, std::uint32_t slot, Args... args) {
-    const auto* vtable = *reinterpret_cast<const std::uint32_t* const*>(static_cast<std::uintptr_t>(address));
-    return CallThis(vtable[slot], address, args...);
-}
-
 void DestroyArray(void* first, std::uint32_t size, std::uint32_t count, std::uintptr_t destructor) {
     using Fn = void(__stdcall*)(void*, std::uint32_t, std::uint32_t, std::uintptr_t);
     S3RE_CALL_AS(kVectorDestructorIterator, msvc6::EhVector_Destroy, Fn)(first, size, count, destructor);
@@ -135,10 +129,10 @@ void __fastcall CLogicThread_Destroy(void* self, void*) {
     thread->vtable = vtables::kCLogicThread;
     thread->handle.vtable = vtables::kCLogicThread_sub4;
     if (thread->timer != nullptr) {
-        CallVirtual(AddressOf(thread->timer) + kHandlePart, 0, 1);
+        static_cast<framework::CWaitable*>(thread->timer)->handle.Virtual().DeletingDestructor(1);
     }
     if (thread->world != nullptr) {
-        CallVirtual(AddressOf(thread->world), 0, 1);
+        framework::DestructorOf(thread->world).DeletingDestructor(1);
     }
     DestroyArray(thread->messages, sizeof(MessageLine), kMessageLines, kMessageLineDestroy);
     DestroyChatText(thread->chat_text);

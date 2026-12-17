@@ -219,9 +219,6 @@ constexpr std::uint32_t kMessageSurfacesChanged = 0x803;
 constexpr std::int32_t kCursorWait = 6;
 constexpr std::int32_t kCursorArrow = 0;
 constexpr std::int32_t kMouseSurfaceSize = 32;
-constexpr std::uint32_t kDeleteSlot = 0;               // the deleting destructor (with 1)
-constexpr std::uint32_t kReleaseSlot = 1;              // CLandscapeSurface: release the DirectDraw surface
-constexpr std::uint32_t kLockWaitSlot = 0;             // Win32::CWaitable::Wait(timeout, flag)
 constexpr std::int32_t kLoadingImageWidth = 1024;
 constexpr std::int32_t kLoadingImageHeight = 768;
 constexpr std::uint32_t kFullBrightness = 255;
@@ -268,15 +265,6 @@ std::uint32_t Call(std::uintptr_t f, void* self, std::uint32_t a, std::uint32_t 
 std::uint32_t Call(std::uintptr_t f, void* self, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d,
                    std::uint32_t e) {
     return reinterpret_cast<This5Fn>(f)(self, nullptr, a, b, c, d, e);
-}
-std::uint32_t Slot(void* object, std::uint32_t slot) {
-    return reinterpret_cast<ThisFn>((*static_cast<void* const* const*>(object))[slot])(object, nullptr);
-}
-std::uint32_t Slot(void* object, std::uint32_t slot, std::uint32_t a) {
-    return reinterpret_cast<This1Fn>((*static_cast<void* const* const*>(object))[slot])(object, nullptr, a);
-}
-std::uint32_t Slot(void* object, std::uint32_t slot, std::uint32_t a, std::uint32_t b) {
-    return reinterpret_cast<This2Fn>((*static_cast<void* const* const*>(object))[slot])(object, nullptr, a, b);
 }
 
 GameConfig* Config() { return &g_config.get(); }
@@ -472,7 +460,7 @@ void DropMouseSurface(void* caught, Setup& s) {
     msvc6::DeleteCaughtException(caught);
     self->mouse_surface->Hide();
     if (self->mouse_surface != nullptr) {
-        Slot(self->mouse_surface, kDeleteSlot, 1);
+        framework::DestructorOf(self->mouse_surface).DeletingDestructor(1);
     }
     self->mouse_surface = nullptr;
     self->software_cursor = 0;
@@ -526,7 +514,7 @@ void CreateMouseSurface(Setup& s) {
         return;
     }
     if (self->mouse_surface != nullptr) {
-        Slot(self->mouse_surface, kDeleteSlot, 1);
+        framework::DestructorOf(self->mouse_surface).DeletingDestructor(1);
     }
     self->mouse_surface = nullptr;
     self->software_cursor = 0;
@@ -561,13 +549,13 @@ void CreateLandscapeSurface(Setup& s) {
     if (PitchMatchesWidth(s.desc)) {
         return;
     }
-    Slot(self->surface_5f6cc, kReleaseSlot);
+    reinterpret_cast<framework::CSurface*>(self->surface_5f6cc)->Virtual().Release();
     CreateLandscape(self, s.desc.pitch >> 1, s.desc.height);
     ReadDescription(self->surface_5f6cc, &s.desc);
     if (PitchMatchesWidth(s.desc)) {
         return;
     }
-    Slot(self->surface_5f6cc, kReleaseSlot);
+    reinterpret_cast<framework::CSurface*>(self->surface_5f6cc)->Virtual().Release();
     reinterpret_cast<framework::CSurface*>(self->surface_5f6cc)->SetCaps(kSystemMemoryCaps);
     CreateLandscape(self, width, height);
     ReadDescription(self->surface_5f6cc, &s.desc);
@@ -576,8 +564,7 @@ void CreateLandscapeSurface(Setup& s) {
 // 0x42f327..0x42f70d: VERIFY(ReleaseSemaphore(lock, 1, NULL)), with the
 // location string built through two shared copies of "".
 void ReleaseGraphicsLock(std::uint32_t textAllocation) {
-    void* const lock = g_graphicsDataLock.get();
-    void* const handle = *reinterpret_cast<void* const*>(static_cast<std::uint8_t*>(lock) + 8);  // raw-ok: CSemaphore +8 handle
+    void* const handle = reinterpret_cast<void*>(static_cast<std::uintptr_t>(g_graphicsDataLock.get()->handle.handle));
     if (g_importReleaseSemaphore.get()(handle, 1, nullptr) != 0) {
         return;
     }
@@ -619,7 +606,7 @@ void BuildSurfaces(Setup& s) {
             s.reopen = true;
         }
         if (s.reopen) {
-            Slot(g_graphicsDataLock.get(), kLockWaitSlot, kLockTimeout, 1);
+            g_graphicsDataLock.get()->Virtual().Wait(kLockTimeout, 1);
             g_gfxData.get() = nullptr;
             self->graphics->Close();
         }
@@ -637,7 +624,7 @@ void BuildSurfaces(Setup& s) {
     CreateMouseSurface(s);
     g_importPostMessageA.get()(self->window, kMessageSurfacesChanged, 0,
                                self->software_cursor != 0 ? Word(self->mouse_surface) : 0);
-    Slot(g_mouseTypeChanged.get(), kLockWaitSlot, kLockTimeout, 1);
+    g_mouseTypeChanged.get()->Virtual().Wait(kLockTimeout, 1);
     self->SetMouseCursor(kCursorWait);
     self->landscape_view[1] = g_layout7dfd58.get();
     self->landscape_view[0] = g_sidebarWidth.get();
@@ -666,7 +653,7 @@ void BuildSurfaces(Setup& s) {
 
 void DeleteIfAny(void* object) {
     if (object != nullptr) {
-        Slot(object, kDeleteSlot, 1);
+        framework::DestructorOf(object).DeletingDestructor(1);
     }
 }
 
@@ -683,11 +670,11 @@ void CleanUpOnException(CDrawer* self) {
     self->graphics->Close();
     if (self->flipping != 0) {
         if (self->primary_surface != nullptr) {
-            Slot(VirtualBase(self->primary_surface), kDeleteSlot, 1);
+            framework::DestructorOf(VirtualBase(self->primary_surface)).DeletingDestructor(1);
         }
     } else {
         if (self->back_surface != nullptr) {
-            Slot(VirtualBase(self->back_surface), kDeleteSlot, 1);
+            framework::DestructorOf(VirtualBase(self->back_surface)).DeletingDestructor(1);
         }
         DeleteIfAny(self->draw_surface);
     }

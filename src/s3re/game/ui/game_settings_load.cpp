@@ -64,6 +64,7 @@
 //    original does; the string is not freed when ThrowHResult throws (the
 //    original's unwind would free it; it holds no buffer).
 
+#include "game/framework/virtuals.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/fileformats/map_file.h"
@@ -414,8 +415,7 @@ std::uint32_t __fastcall GameSettings_LoadSaveGame(GameSettings* self, void*, co
     if (result != kLoaded) {
         self->map_file->Close();
         if (CMapFile* failed = self->map_file; failed != nullptr) {
-            using DeleteFn = void*(__fastcall*)(CMapFile*, void*, std::uint32_t);
-            reinterpret_cast<const DeleteFn*>(static_cast<std::uintptr_t>(failed->vtable))[0](failed, nullptr, 1);
+            framework::DestructorOf(failed).DeletingDestructor(1);
         }
         self->map_file = nullptr;
     }

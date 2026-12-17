@@ -168,12 +168,6 @@ constexpr std::int32_t kPostMessageLine = 434;  // dialog.cpp line of the "conne
 constexpr std::uint32_t kNoTextVariant = 0xffffffffu;  // TextAddress's second argument
 constexpr std::uint32_t kLinkBytes = 8;         // WCValSList<bool> link: next, value
 
-template <typename Fn>
-Fn Slot(std::uintptr_t object, std::uint32_t slot) {
-    const auto* vtable = *reinterpret_cast<const std::uint32_t* const*>(object);
-    return reinterpret_cast<Fn>(vtable[slot / 4]);
-}
-
 using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
 using Thiscall2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
 

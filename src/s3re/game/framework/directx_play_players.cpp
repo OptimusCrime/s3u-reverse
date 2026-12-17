@@ -142,11 +142,6 @@ constexpr std::uint32_t kPlayGetMessageCount = 0x44;
 constexpr std::uint32_t kPlayReceive = 0x64;
 constexpr std::uint32_t kPlaySend = 0x68;
 
-// CLocalPlayer's virtual slots (byte offsets).
-constexpr std::uint32_t kSlotClear = 0x04;
-constexpr std::uint32_t kSlotGetMessageCount = 0x14;
-constexpr std::uint32_t kSlotCreate = 0x18;
-
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Arg1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 using Arg4Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c,
@@ -245,7 +240,7 @@ void ClearAndDeleteEvent(CLocalPlayer* local) {
     }
     if (local->messageEvent != nullptr) {
         void* const handlePart = reinterpret_cast<std::uint8_t*>(local->messageEvent) + 4;
-        Virtual<Arg1Fn>(handlePart, 0)(handlePart, nullptr, 1);  // its scalar deleting destructor
+        framework::DestructorOf(handlePart).DeletingDestructor(1);  // its scalar deleting destructor
     }
 }
 
@@ -310,7 +305,7 @@ void __fastcall DirectX_CLocalPlayer_Destroy(framework::CPlayer* self, void*) {
 // Purpose: creates the local player in the session with no flags.
 void __fastcall DirectX_CLocalPlayer_CreateWithDefaultFlags(framework::CLocalPlayer* self, void*, const s3re::game::framework::DirectPlayName* name,
                                                                     const void* data, std::uint32_t size) {
-    Virtual<Arg4Fn>(self, kSlotCreate)(self, nullptr, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(name)), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(data)), size, 0);
+    self->Virtual().Create(name, data, size, 0);
 }
 
 // Purpose: creates the local player in the DirectPlay session; DirectPlay
@@ -359,7 +354,7 @@ std::uint32_t __fastcall DirectX_CLocalPlayer_Send(s3re::game::framework::CPlaye
 
 // Purpose: tells whether messages for the local player are waiting.
 std::uint32_t __fastcall DirectX_CLocalPlayer_HasMessages(void* self, void*) {
-    return Virtual<ThisFn>(self, kSlotGetMessageCount)(self, nullptr) != 0 ? 1 : 0;
+    return static_cast<framework::CLocalPlayer*>(self)->Virtual().GetMessageCount() != 0 ? 1 : 0;
 }
 
 // Purpose: the number of messages waiting for the local player.
@@ -444,9 +439,8 @@ s3re::game::framework::CPlayer* __fastcall DirectX_CRemotePlayer_Construct(frame
 // Purpose: removes a remote player from the session and clears the record.
 std::uint32_t __fastcall DirectX_CRemotePlayer_DestroyPlayer(s3re::game::framework::CPlayer* self, void*) {
     DestroyIfExists(self);
-    return Virtual<ThisFn>(self, kSlotClear)(self, nullptr);
+    return static_cast<framework::CLocalPlayer*>(self)->Virtual().Clear();
 }
-
 
 S3RE_HOOK(0x005c14b0, DirectX_CRemotePlayer_ScalarDeletingDestructor, decltype(&DirectX_CRemotePlayer_ScalarDeletingDestructor),
           Original_DirectX_CRemotePlayer_ScalarDeletingDestructor, DirectX_CRemotePlayer_ScalarDeletingDestructor);

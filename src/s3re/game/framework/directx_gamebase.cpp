@@ -35,6 +35,7 @@
 #include "game/globals.h"
 #include "hooks.h"
 #include "game/call.h"
+#include "game/framework/directx_game_app_layout.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/thread_layout.h"
 
@@ -57,10 +58,6 @@ constexpr std::uint32_t kRequestQuit = 1;
 constexpr std::uint32_t kRequestActivation = 2;
 constexpr std::uint32_t kRequestStop = 4;
 constexpr std::uint32_t kTimeoutKind = 1;
-constexpr std::uint32_t kSlotWait = 0;         // the event's slot 0 (wait with a timeout)
-constexpr std::uint32_t kSlotStep = 9;
-constexpr std::uint32_t kSlotOnActivate = 10;
-constexpr std::uint32_t kAppSlotClose = 3;     // g_app's slot 3 (OnClose)
 constexpr std::uint32_t kWmClose = 0x10;
 constexpr std::uint32_t kWmSetCursor = 0x20;
 constexpr std::uint32_t kWmSysCommand = 0x112;
@@ -76,17 +73,6 @@ std::uint32_t Enter(CGameThread* thread) {
 }
 std::uint32_t Leave(CGameThread* thread) {
     return thread->section->Leave();
-}
-
-std::uint32_t CallSlot(void* object, std::uint32_t slot) {
-    return reinterpret_cast<ThisFn>((*static_cast<void* const* const*>(object))[slot])(object, nullptr);
-}
-std::uint32_t CallSlot(void* object, std::uint32_t slot, std::uint32_t a) {
-    return reinterpret_cast<Arg1Fn>((*static_cast<void* const* const*>(object))[slot])(object, nullptr, a);
-}
-std::uint32_t CallSlot(void* object, std::uint32_t slot, std::uint32_t a, std::uint32_t b) {
-    using Arg2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
-    return reinterpret_cast<Arg2Fn>((*static_cast<void* const* const*>(object))[slot])(object, nullptr, a, b);
 }
 
 std::uint32_t MakeLong(std::uint32_t low, std::uint32_t high) {
@@ -165,16 +151,16 @@ std::uint32_t __fastcall DirectX_CGameThread_Main(framework::CGameThread* self, 
         if ((self->requests & kRequestActivation) != 0) {
             self->requests &= ~kRequestActivation;
             // (the pushed dword: the flags' upper bytes, the requested state in AL)
-            CallSlot(self, kSlotOnActivate, (self->requests & 0xFFFFFF00u) | self->requested_active);
+            self->Virtual().OnActivate((self->requests & 0xFFFFFF00u) | self->requested_active);
             Leave(self);
             continue;
         }
         Leave(self);
         if (self->active == 0 && self->wait_inactive != 0) {
-            void* const event = self->event;
-            CallSlot(event, kSlotWait, S3RE_CALL(kGetTimeout, DirectX_GetTimeout)(kTimeoutKind), 0);
+            framework::CEvent* const event = self->event;
+            event->Virtual().Wait(S3RE_CALL(kGetTimeout, DirectX_GetTimeout)(kTimeoutKind), 0);
         } else {
-            CallSlot(self, kSlotStep);
+            self->Virtual().Step();
         }
     }
 }
@@ -185,7 +171,7 @@ S3RE_HOOK(0x005b5dc0, DirectX_CGameMainWindow_OnClose, decltype(&DirectX_CGameMa
 // Purpose: WM_CLOSE of the game window: tells the application, then
 // Windows' default handling.
 std::uint32_t __fastcall DirectX_CGameMainWindow_OnClose(void* /*self*/, void* /*edx*/, void* window) {
-    CallSlot(g_app.get(), kAppSlotClose);
+    reinterpret_cast<framework::GameAppView*>(g_app.get())->Virtual().StopThreads();
     return g_importDefWindowProcA.get()(window, kWmClose, 0, 0);
 }
 

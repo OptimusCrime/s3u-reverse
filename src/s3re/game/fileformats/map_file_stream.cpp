@@ -38,6 +38,7 @@
 // block returned (_JumpToContinuation 0x61eb95 jumps through EAX),
 // 0x4a59a8. No caller uses Seek's result.
 
+#include "game/framework/virtuals.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "game/framework/thread_layout.h"
@@ -152,7 +153,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kFileRead = S3RE_CODE(0x006198d0, Win32_CFile_
 S3RE_CODE_CONSTANT std::uintptr_t kFileWrite = S3RE_CODE(0x00619b10, Win32_CFile_Write);
 constexpr std::uintptr_t kFileSeek = 0x00619d50;
 constexpr std::uintptr_t kFileGetSize = 0x0061a080;
-constexpr std::uint32_t kFileCloseSlot = 1;
 
 // The continuation addresses EAX holds after a caught exception (see the
 // file header).
@@ -201,8 +201,7 @@ bool GuardedGetSize(FilterState* state, std::uint32_t* size) {
 
 bool GuardedClose(FilterState* state) {
     __try {
-        const auto* vtable = reinterpret_cast<void* const*>(static_cast<std::uintptr_t>(state->stream->file.vtable));
-        reinterpret_cast<FileCloseFn>(vtable[kFileCloseSlot])(&state->stream->file, nullptr);
+        reinterpret_cast<framework::HandleVirtuals&>(state->stream->file).Close();
         return true;
     } __except (StreamFilter(GetExceptionInformation(), state)) {
         return false;

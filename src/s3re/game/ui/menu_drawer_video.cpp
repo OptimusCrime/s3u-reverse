@@ -33,6 +33,7 @@
 // free the location's temporaries when their construction throws (out of
 // memory); ours frees only the location and the alias then.
 
+#include "game/framework/virtuals.h"
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
 #include "game/globals.h"
@@ -158,8 +159,7 @@ void PlaceVideoWindow(CDrawer* self, const char* answer) {
 std::uint32_t __fastcall MenuDrawer_PlayVideo(CDrawer* self, void* /*edx*/, const String* file) {
     AliasString alias;
     framework::AssignThroughConstructors(&alias.text, texts::kVideoAlias.c_str(), &kAllocator);
-    reinterpret_cast<Slot1Fn>(reinterpret_cast<const std::uintptr_t*>(
-        static_cast<std::uintptr_t>(self->vtable))[kSlotReleaseSurfaces])(self, nullptr, kKeepGraphics);
+    self->Virtual().ReleaseSurfaces(kKeepGraphics);
     g_importSendMessageA.get()(WindowOf(self), kMessageVideoStarts, 0, 0);
     self->SetCursor(kHiddenCursor);
 

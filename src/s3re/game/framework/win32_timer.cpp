@@ -108,7 +108,6 @@ constexpr std::int64_t kHundredNsPerMs = 10000;
 constexpr std::int64_t kMaxDelay = 0x7fffffff;
 constexpr std::uint32_t kTimeOneShot = 0;   // TIME_ONESHOT
 constexpr std::uint32_t kTimePeriodic = 1;  // TIME_PERIODIC
-constexpr std::uint32_t kSlotThreadMessage = 2;
 
 // Source lines (Win32\Synchronize.cpp).
 constexpr std::uint32_t kLineKernel = 261;
@@ -281,9 +280,7 @@ void DestroyBody(void* handlePart) {
             S3RE_CALL(kTimerStop, Win32_CTimer_Stop)(self, nullptr);
         }
         if (self->event != 0) {
-            void* const eventPart = PointerAt<std::uint8_t>(self->event) + 4;
-            const auto* vtable = *static_cast<const std::uint32_t* const*>(eventPart);
-            reinterpret_cast<Member1Fn>(vtable[0])(eventPart, nullptr, 1);  // the deleting destructor
+            PointerAt<framework::CEvent>(self->event)->handle.Virtual().DeletingDestructor(1);
         }
         if (self->resolution != 0) {
             const std::uint32_t result = g_importTimeEndPeriod.get()(self->resolution);
@@ -367,10 +364,8 @@ std::uint32_t __fastcall Win32_CMessageQueue_ProcessMessage(s3re::game::framewor
     }
     g_importTranslateMessage.get()(&message);
     if (message.hwnd == nullptr) {
-        const auto* vtable = *reinterpret_cast<const std::uint32_t* const*>(self);
-        reinterpret_cast<Member3Fn>(vtable[kSlotThreadMessage])(self, nullptr, message.message,
-                                                                static_cast<std::uint32_t>(message.wParam),
-                                                                static_cast<std::uint32_t>(message.lParam));
+        self->Virtual().OnThreadMessage(message.message, static_cast<std::uint32_t>(message.wParam),
+                                        static_cast<std::uint32_t>(message.lParam));
     }
     g_importDispatchMessageA.get()(&message);
     return 0;

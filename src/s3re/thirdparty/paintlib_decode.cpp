@@ -318,8 +318,8 @@ void DecodePng(CPicDecoder* self, PngStruct** png, PngInfo** info) {
         }
     }
     Bitmap* const bitmap = static_cast<Bitmap*>(self->bitmap);
-    reinterpret_cast<BitmapCreateFn>(bitmap->vtable[kBitmapCreateSlot])(
-        bitmap, nullptr, width, height, static_cast<std::uint16_t>(self->dest_bpp), alpha ? 1 : 0);
+    reinterpret_cast<BmpVirtuals*>(bitmap)->Create(
+        static_cast<std::int32_t>(width), static_cast<std::int32_t>(height), static_cast<std::uint16_t>(self->dest_bpp), alpha ? 1 : 0);
 
     if (colorType == kColorGray && self->dest_bpp != kTrueColorBpp) {
         FillGreyPalette(self, bitDepth);
@@ -392,17 +392,17 @@ void DecodeFile(CPicDecoder* self, const char* fileName, CBmp* bitmap, std::int3
     DataSource* const created = NewFileSource();
     *source = created;
     const std::int32_t error =
-        reinterpret_cast<SourceOpenFn>(created->vtable[kSourceOpenSlot])(created, nullptr, fileName);
+        reinterpret_cast<FileSourceVirtuals*>(created)->Open(fileName);
     if (error != 0) {
         ThrowOpeningFailed(error, fileName);
     }
-    reinterpret_cast<DecoderMakeBmpFn>(self->vtable[kDecoderMakeBmpSlot])(self, nullptr, created, bitmap, bppWanted);
-    reinterpret_cast<SourceVoidFn>(created->vtable[kSourceCloseSlot])(created, nullptr);
+    reinterpret_cast<PicDecoderVirtuals*>(self)->MakeBmp(created, bitmap, bppWanted);
+    reinterpret_cast<FileSourceVirtuals*>(created)->Close();
 }
 
 void DeleteSource(DataSource* source) {
     if (source != nullptr) {
-        reinterpret_cast<SourceDeleteFn>(source->vtable[kSourceDeleteSlot])(source, nullptr, 1);
+        reinterpret_cast<FileSourceVirtuals*>(source)->DeletingDestructor(1);
     }
 }
 

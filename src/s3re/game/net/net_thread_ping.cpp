@@ -83,7 +83,6 @@ constexpr std::uint32_t kCapacity = 10;
 constexpr std::uint32_t kGrow = 5;
 constexpr std::uint32_t kRingSize = 30;
 constexpr std::uint32_t kEmptySlot = 0xFFFFFFFFu;
-constexpr std::uint32_t kFindSlot = 3;
 constexpr std::uint32_t kModeInsert = 3;
 constexpr std::uint32_t kFewPings = 10;   // below: the plain average
 constexpr std::uint32_t kTrimHigh = 2;    // the two largest left out
@@ -153,8 +152,7 @@ void __fastcall CNetThread_OnPingTimeReceived(NetThread* self, void*, std::uint3
     for (std::uint32_t k = 0; k < view->ping_count[player]; ++k) {
         slot = 0;
         if (sorted.length != 0) {
-            reinterpret_cast<Member3>(Words(sorted.vtable)[kFindSlot])(Word(&sorted), nullptr, Word(&view->ping_ring[player][k]),
-                                                                       kModeInsert, Word(&slot));
+            sorted.Find(&view->ping_ring[player][k], kModeInsert, &slot);
         }
         sorted.InsertAt(slot, &view->ping_ring[player][k]);
     }

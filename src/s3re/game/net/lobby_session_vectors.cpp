@@ -33,6 +33,7 @@
 // base_construct the result's 0x5dfd90 first; during the inline
 // destruction 0x423a10 on the local, then 0x44cb20 on the result.
 
+#include "game/framework/virtuals.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
@@ -159,9 +160,7 @@ void DestroyLocalInline(const VectorKind& kind, watcom::VectorBase* local) {
     watcom::ErrorHook(Address(local));
     for (std::int32_t i = 0; i < local->filled; ++i) {
         const std::uint32_t element = local->data + static_cast<std::uint32_t>(i) * kind.elementBytes;
-        const auto* const vtable = static_cast<const std::uintptr_t*>(AsPointer(*static_cast<std::uint32_t*>(
-            AsPointer(element))));
-        reinterpret_cast<Fn1>(vtable[0])(element, nullptr, kElementDestroyArg);
+        framework::DestructorOf(static_cast<std::uintptr_t>(element)).DeletingDestructor(kElementDestroyArg);
     }
     msvc6::GameOperatorDelete(AsPointer(local->data));
 }

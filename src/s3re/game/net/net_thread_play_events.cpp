@@ -117,8 +117,7 @@ std::uint32_t NewPendingPacket(net::NetThread* thread, std::uint32_t packet) {
 void InsertSorted(watcom::VectorBase& v, std::uint32_t element) {
     std::uint32_t found = 0;
     if (v.length > 0) {
-        const auto* const vtable = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(v.vtable));
-        Call(vtable[kFindSlot], Address(&v), Address(&element), kFindMode, Address(&found));
+        v.Find(&element, kFindMode, &found);
     }
     auto index = static_cast<std::int32_t>(found);
     if (index > static_cast<std::int32_t>(v.length)) {

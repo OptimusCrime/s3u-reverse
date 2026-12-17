@@ -187,8 +187,8 @@ void* __fastcall CConsoleThread_ConstructBody(void* self, void*, std::uint32_t i
     fields->direct_draw = 0;
     fields->mouse = 0;
     fields->object60 = 0;
-    reinterpret_cast<framework::CEvent*>(&fields->event64)->Construct();
-    reinterpret_cast<framework::CEvent*>(&fields->event78)->Construct();
+    fields->event64.Construct();
+    fields->event78.Construct();
     fields->value8c = 0;
     fields->logic_90 = nullptr;
     fields->value94 = 0;

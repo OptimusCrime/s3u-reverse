@@ -57,7 +57,6 @@ namespace {
 constexpr std::uintptr_t kDDGetDisplayMode = 0x005bed70;    // DirectX::CDirectDraw::DDGetDisplayMode(desc)
 constexpr std::uintptr_t kRequestFullRedraw = 0x005b6730;   // DirectX::CGameDrawThread::RequestFullRedraw
 
-constexpr std::uint32_t kSlotReleaseSurfaces = 5;
 constexpr std::uint32_t kSlotCreateSurfaces = 11;
 constexpr std::uint32_t kMessageSetDisplayMode = 0x804;  // to the game window: wParam = mode index
 constexpr std::uint32_t kBitsPerPixel = 16;
@@ -77,11 +76,6 @@ constexpr ModeLayout kModeLayouts[] = {
     {2, 800, 600, 624, 600, 540, 176, 160, 8, 5, 170, 4, 8, 171},
     {3, 1024, 768, 808, 768, 697, 216, 208, 6, 8, 224, 5, 8, 228},
 };
-
-std::uint32_t CallSlot(CDrawer* self, std::uint32_t slot, std::uint32_t argument) {
-    using Fn = std::uint32_t(__fastcall*)(CDrawer*, void*, std::uint32_t);
-    return reinterpret_cast<Fn>(self->vtable[slot])(self, nullptr, argument);
-}
 
 std::uint32_t ModeIndex(std::uint32_t width) {
     if (width == 1024) {
@@ -118,7 +112,7 @@ std::uint32_t __fastcall CDrawer_SetDisplayMode(CDrawer* self, void*, std::uint3
     const std::uint32_t index = ModeIndex(width);
     const bool hadSurfaces = self->has_surfaces != 0;
     if (hadSurfaces) {
-        CallSlot(self, kSlotReleaseSurfaces, 1);
+        self->Virtual().ReleaseSurfaces(1);
     }
     SurfaceDesc current;
     (reinterpret_cast<framework::CDirectDraw*>(self))->DDGetDisplayMode(&current);
@@ -133,7 +127,7 @@ std::uint32_t __fastcall CDrawer_SetDisplayMode(CDrawer* self, void*, std::uint3
             g_importSendMessageA.get()(self->window, kMessageSetDisplayMode, index, 0));
     }
     if (hadSurfaces) {
-        result = CallSlot(self, kSlotCreateSurfaces, 1);
+        result = self->Virtual().CreateSurfaces(1);
         if (g_drawThread.get() != nullptr) {
             result = reinterpret_cast<framework::CGameDrawThread *>(g_drawThread.get())
                          ->RequestFullRedraw();

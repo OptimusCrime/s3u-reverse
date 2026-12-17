@@ -16,6 +16,7 @@
 //   RemoveAt(the clamped i) 0x60b220 (i stays).
 // The library's empty error-hook calls (0x59f200) are left out.
 
+#include "game/framework/virtuals.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/net/protocol_layout.h"
@@ -121,13 +122,11 @@ void __fastcall Lobby_CLobbyProtocol_UpdatePlayers(lobby_protocol::LobbyProtocol
         });
         const PlayerIndex* const closed =
             reinterpret_cast<const PlayerIndex*>(static_cast<std::uintptr_t>(players->data)) + q;
-        const std::uintptr_t listener = self->listener;
-        const auto* vtable = reinterpret_cast<const Fn3*>(static_cast<std::uintptr_t>(
-            *reinterpret_cast<const std::uint32_t*>(listener)));
-        const Fn3 notify = vtable[kSlotPlayerClosed];
+        auto* const listener =
+            reinterpret_cast<framework::MessageHandlerVirtuals*>(static_cast<std::uintptr_t>(self->listener));
         const std::uint32_t kind = reinterpret_cast<lobby_protocol::PlayerProtocol *>(Entry(players, p).protocol)
                                        ->CloseKind();
-        notify(listener, nullptr, closed->key, 1, kind);
+        listener->OnConnectionClosed(closed->key, 1, kind);
         if (players->length != 0) {
             const auto last = static_cast<std::int32_t>(players->length - 1);
             const auto index = static_cast<std::int32_t>(i);

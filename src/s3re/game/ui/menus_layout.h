@@ -4,6 +4,7 @@
 // Dirk\netdialogs.cpp), named after their RTTI classes. Only the fields our code uses are named;
 // unkXXX = unknown.
 
+#include "game/framework/virtuals.h"
 #include "game/graphics/mouse_surface_layout.h"
 #include "game/class_types.h"
 #include "game/framework/framework_layout.h"
@@ -23,11 +24,34 @@ namespace s3re::game::menus {
 
 #pragma pack(push, 1)
 
+// Menus::CDrawThread. After the thread's own virtual functions: one handler
+// per screen for the message (five dwords) with the result of its dialog.
+struct MenuDrawThreadVirtuals : framework::GameDrawThreadVirtuals {
+    virtual std::uint32_t OnMainMenuResult(std::uint32_t m0, std::uint32_t m1, std::uint32_t m2, std::uint32_t m3, std::uint32_t m4) = 0;  // +0x38
+    virtual std::uint32_t OnCampaignSelectResult(std::uint32_t m0, std::uint32_t m1, std::uint32_t m2, std::uint32_t m3, std::uint32_t m4) = 0;  // +0x3c
+    virtual std::uint32_t OnCampaignResult(std::uint32_t m0, std::uint32_t m1, std::uint32_t m2, std::uint32_t m3, std::uint32_t m4) = 0;  // +0x40
+    virtual std::uint32_t OnBriefingResult(std::uint32_t m0, std::uint32_t m1, std::uint32_t m2, std::uint32_t m3, std::uint32_t m4) = 0;  // +0x44
+    virtual std::uint32_t OnLoadGameResult(std::uint32_t m0, std::uint32_t m1, std::uint32_t m2, std::uint32_t m3, std::uint32_t m4) = 0;  // +0x48
+    virtual std::uint32_t OnMessageBoxResult(std::uint32_t m0, std::uint32_t m1, std::uint32_t m2, std::uint32_t m3, std::uint32_t m4) = 0;  // +0x4c
+    virtual std::uint32_t OnConnectionResult(std::uint32_t m0, std::uint32_t m1, std::uint32_t m2, std::uint32_t m3, std::uint32_t m4) = 0;  // +0x50
+    virtual std::uint32_t OnGameLaunchResult(std::uint32_t m0, std::uint32_t m1, std::uint32_t m2, std::uint32_t m3, std::uint32_t m4) = 0;  // +0x54
+    virtual std::uint32_t OnLogonResult(std::uint32_t m0, std::uint32_t m1, std::uint32_t m2, std::uint32_t m3, std::uint32_t m4) = 0;  // +0x58
+    virtual std::uint32_t OnLobbyResult(std::uint32_t m0, std::uint32_t m1, std::uint32_t m2, std::uint32_t m3, std::uint32_t m4) = 0;  // +0x5c
+    virtual std::uint32_t OnScreen8Result(std::uint32_t m0, std::uint32_t m1, std::uint32_t m2, std::uint32_t m3, std::uint32_t m4) = 0;  // +0x60
+    virtual std::uint32_t OnGameSetupResult(std::uint32_t m0, std::uint32_t m1, std::uint32_t m2, std::uint32_t m3, std::uint32_t m4) = 0;  // +0x64
+    virtual std::uint32_t OnModalDialogResult(std::uint32_t m0, std::uint32_t m1, std::uint32_t m2, std::uint32_t m3, std::uint32_t m4) = 0;  // +0x68
+    virtual std::uint32_t OnGameEnded(std::uint32_t m0, std::uint32_t m1, std::uint32_t m2, std::uint32_t m3, std::uint32_t m4) = 0;  // +0x6c
+    virtual std::uint32_t OnCreditsResult(std::uint32_t m0, std::uint32_t m1, std::uint32_t m2, std::uint32_t m3, std::uint32_t m4) = 0;  // +0x70
+    virtual std::uint32_t OnCampaignEndResult(std::uint32_t m0, std::uint32_t m1, std::uint32_t m2, std::uint32_t m3, std::uint32_t m4) = 0;  // +0x74
+};
+
 // Menus::CDrawThread, the menu thread (RTTI: bases DirectX::CGameDrawThread
 // -> DirectX::CGameThread -> Win32::CThread ... at +0, CScreen at +0x54, and
 // CScreen's virtual base CScreenElement at +0x150, where the vtable
 // 0x6583d8 is stored). Update 0x493880 runs the menu state machine.
 struct CDrawThread : framework::CGameDrawThread {
+    MenuDrawThreadVirtuals& Virtual() { return *reinterpret_cast<MenuDrawThreadVirtuals*>(this); }
+
     ui::CScreen screen;          // +0x054 the CScreen part (its virtual base CScreenElement: `element`)
     std::uint32_t event_queue;   // +0x0e8 the MessageQueue of menu events (PopEvent; constructor argument 1)
     std::uint32_t unk0ec;        // +0x0ec constructor argument 2 (passed to the CDrawer)
@@ -107,6 +131,8 @@ static_assert(offsetof(CDrawThread, element) == 0x150);
 // Menus::priv::CDrawer (vtable 0x6584f8; 0xa4 bytes, made by
 // CDrawThread::CreateDrawer): the menus' DirectX::CGameDrawer.
 struct CDrawer {
+    framework::GameDrawerVirtuals& Virtual() { return *reinterpret_cast<framework::GameDrawerVirtuals*>(this); }
+
     std::uint32_t vtable;        // +0x00
     std::uint8_t unk004[0xc - 4];
     std::uint32_t window;        // +0x0c the HWND (CGameDrawer)

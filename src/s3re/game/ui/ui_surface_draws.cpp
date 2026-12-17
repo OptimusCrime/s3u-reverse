@@ -118,11 +118,6 @@ void Lock(framework::CSurface* surface, SurfaceDesc* desc) {
     surface->Lock(nullptr, desc, 0);
 }
 
-template <typename Fn>
-Fn Slot(std::uintptr_t object, std::uint32_t slot) {
-    return reinterpret_cast<Fn>((*reinterpret_cast<const std::uint32_t* const*>(object))[slot / 4]);
-}
-
 std::int32_t Unlock(framework::CSurface* surface, const SurfaceDesc& desc) {
     return ddraw::UnlockChecked(surface, desc.surface);
 }

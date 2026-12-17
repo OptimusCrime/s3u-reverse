@@ -110,6 +110,7 @@
 // (0x450ae0); during the inline destructions 0x401d20 on the string (and
 // the entry after the copy's).
 
+#include "game/framework/virtuals.h"
 #include "game/net/lobby_udp_session_layout.h"
 #include "game/net/socket_address.h"
 #include "game/call.h"
@@ -346,13 +347,6 @@ std::uint32_t Call(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std::
     return reinterpret_cast<Fn5>(fn)(self, nullptr, a, b, c, d, e);
 }
 
-// Slot 0 of the object at `object` with one argument.
-void CallSlot0(std::uint32_t object, std::uint32_t argument) {
-    const auto* const vtable = static_cast<const std::uintptr_t*>(AsPointer(*static_cast<std::uint32_t*>(
-        AsPointer(object))));
-    reinterpret_cast<Fn1>(vtable[0])(object, nullptr, argument);
-}
-
 void SendLogout(LobbySession* session) {
     std::uint8_t message[0x14];
     const std::uint32_t built = Address(S3RE_CALL(kLogoutConstruct, Lobby_CLMLogout_Construct)(reinterpret_cast<framework::CLMGeneric*>(message), nullptr));
@@ -394,7 +388,9 @@ void ClearName(msvc6::String* name, std::uint8_t allocator) {
 void ClearInline(watcom::VectorBase* vector, std::uint32_t elementBytes) {
     const std::int32_t kept = vector->filled >= 0 ? 0 : vector->filled;
     for (std::int32_t i = 0; i < vector->filled; ++i) {
-        CallSlot0(vector->data + static_cast<std::uint32_t>(i) * elementBytes, 0);
+        framework::DestructorOf(
+            static_cast<std::uintptr_t>(vector->data + static_cast<std::uint32_t>(i) * elementBytes))
+            .DeletingDestructor(0);
     }
     msvc6::GameOperatorDelete(AsPointer(vector->data));
     vector->filled = kept;
@@ -417,7 +413,7 @@ void LogoutUnderSection(LobbySession* session) {
     session->textArguments.length = 0;
     session->connectionLost = 0;
     if (session->ownPlayer != 0) {
-        CallSlot0(session->ownPlayer, kDeleteFlag);
+        framework::DestructorOf(static_cast<std::uintptr_t>(session->ownPlayer)).DeletingDestructor(kDeleteFlag);
     }
     session->ownPlayer = 0;
     S3RE_CALL(kVectorDcResize, watcom::LobbyPairVector_BareResize)(

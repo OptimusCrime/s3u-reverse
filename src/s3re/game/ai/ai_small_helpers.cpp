@@ -45,6 +45,7 @@
 //   deleting destructor) with 1. EAX: the destructor's (null: left over;
 //   nothing calls the slot).
 
+#include "game/framework/virtuals.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
 #include "game/globals.h"
@@ -218,8 +219,7 @@ std::uint32_t __fastcall BLACK_BOARD_AGENT_DeleteThis(void* self, void* /*edx*/)
         return 0;
     }
     constexpr std::uint32_t kDeleteMemory = 1;
-    const auto* vtable = *static_cast<const std::uintptr_t* const*>(self);
-    return reinterpret_cast<ThisValueFn>(vtable[agent_slot::kDeletingDestructor])(self, nullptr, kDeleteMemory);
+    return framework::DestructorOf(self).DeletingDestructor(kDeleteMemory);
 }
 
 #if S3RE_WITH_TESTS

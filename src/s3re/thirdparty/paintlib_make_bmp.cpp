@@ -13,6 +13,7 @@
 // EAX is not used by the callers (CPicDecoder::MakeBmpFromFile 0x5a4a00 and
 // the lobby banner).
 
+#include "thirdparty/paintlib_layout.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "test/difftest.h"
@@ -63,7 +64,7 @@ void __fastcall CPicDecoder_MakeBmp(DecoderState* self, void* /*edx*/, void* sou
     self->bppWanted = bppWanted;
     self->busy = 1;
     __try {
-        reinterpret_cast<DoDecodeFn>(self->vtable[kDoDecodeSlot])(self, nullptr);
+        reinterpret_cast<PicDecoderVirtuals*>(self)->DoDecode();
     } __finally {
         if (_abnormal_termination()) {  // the catch (...) 0x5a4c14
             self->busy = 0;

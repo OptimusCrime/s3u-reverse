@@ -174,11 +174,9 @@ constexpr std::uint32_t kSessionVector60 = 0x60;
 std::uint32_t Find(void* self, std::uint32_t value, std::uint32_t indexOut, std::uint32_t elementSize) {
     VectorBase* const vector = static_cast<VectorBase*>(self);
     auto* const index = static_cast<std::int32_t*>(Pointer(indexOut));
-    const auto* const vtable = *static_cast<const std::uintptr_t* const*>(self);
-    using EquivalentFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t element, std::uint32_t value);
     for (std::int32_t i = *index; i < static_cast<std::int32_t>(vector->length); ++i) {
         const std::uint32_t element = vector->data + static_cast<std::uint32_t>(i) * elementSize;
-        if (reinterpret_cast<EquivalentFn>(vtable[kSlotEquivalent])(self, nullptr, element, value) != 0) {
+        if (vector->EqualElements(element, value) != 0) {
             *index = i;
             return 1;
         }

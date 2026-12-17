@@ -89,7 +89,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kAddressDestroy = S3RE_CODE(0x00411980, Destro
 constexpr std::uintptr_t kSessionLogon = 0x005c5c10;       // CLobbySession::Logon
 
 constexpr std::uint32_t kServerBytes = 0x20;
-constexpr std::uint32_t kSlotConstructAt = 1;  // the vector's slot that default-constructs an element
 
 constexpr std::uint32_t kFlagA = 1;
 constexpr std::uint32_t kFlagLoginArg = 2;
@@ -123,8 +122,7 @@ std::uint32_t ServerAt(VectorBase* servers, std::uint32_t i) {
                     servers->length = 1;
                 }
             }
-            const auto* const vtable = static_cast<const std::uintptr_t*>(Pointer(servers->vtable));
-            Call(vtable[kSlotConstructAt], servers, 0);
+            servers->LengthChanged();
             servers->length = 1;
             at = 0;
         } else {

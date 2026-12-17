@@ -34,6 +34,7 @@
 // filter before). Like the original's MSVC 6 catch (...), it also takes
 // non-C++ (SEH) exceptions.
 
+#include "game/framework/framework_layout.h"
 #include "game/framework/win32_cdaudio_layout.h"
 #include "game/texts.h"
 #include "game/vtables.h"
@@ -79,7 +80,6 @@ constexpr std::uintptr_t kOpen = 0x00615740;                  // CCDAudio::Open 
 constexpr std::uintptr_t kSetTimeFormatTMSF = 0x00615e60;     // CCDAudio::SetTimeFormatTMSF (ours)
 constexpr std::uintptr_t kClose = 0x00615e20;                 // CCDAudio::Close (ours)
 constexpr std::uint32_t kAfterSecondCatch = 0x00615716;       // the continuation (EAX after the catch)
-constexpr std::uint32_t kSlotDescribe = 1;                    // (std::string* out) -> out
 
 constexpr char kMCIExceptionName[] = ".PAVCMCIException@Win32@@";
 
@@ -94,8 +94,7 @@ std::uint32_t CallMember(Target address, void* self) {
 
 // The catch blocks' message: s = e->Describe(), msg = text + s.
 void BuildMessage(void* caught, String* described, String* message) {
-    const auto describe = reinterpret_cast<DescribeFn>((*static_cast<void* const* const*>(caught))[kSlotDescribe]);
-    const String* s = describe(caught, nullptr, described);
+    const String* s = static_cast<framework::CException*>(caught)->Virtual().Describe(described);
     msvc6::Join(message, texts::kCDOpenError.c_str(), s);
 }
 

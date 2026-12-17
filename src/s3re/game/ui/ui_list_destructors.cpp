@@ -227,9 +227,9 @@ void SetUp(test::Rng& r, std::uint8_t* b) {
     const auto* const dropdown = ObjectFromElement<CDropdown>(kThis);
     const auto* const view = ObjectFromElement<CListView>(kThis);
     if (r.Chance(1, 4)) {
-        kit::Put(b, at(box->items.Words()), 0);
+        kit::Put(b, at(box->items.data), 0);
     } else {
-        kit::Link(b, at(box->items.Words()), 0x2000);
+        kit::Link(b, at(box->items.data), 0x2000);
     }
     kit::Put(b, at(box->items.filled), r.Chance(1, 8) ? r.Next32() | 0x80000000u : r.Below(5));
     const std::size_t wide = at(dropdown->edit.text.ptr);

@@ -50,7 +50,6 @@ constexpr std::uintptr_t kEventCreate = 0x0060c530;     // Win32::CEvent::Create
 constexpr std::uintptr_t kGetMember4 = 0x00618250;      // Folded_GetMember4 (the handle of a CWin32Handle)
 constexpr std::uintptr_t kTimerStart = 0x0060d0a0;      // Win32::CTimer::Start (original)
 constexpr std::uint32_t kQuit = 1;                      // ProcessMessage's result that ends the loop
-constexpr std::uint32_t kSlotIdle = 1;
 constexpr std::uint32_t kHundredNsPerMs = 10000;
 
 template <typename Target, typename... Args>
@@ -85,8 +84,7 @@ std::uint32_t __fastcall Win32_CMessageQueue_RunWithIdle(s3re::game::framework::
                 return result;
             }
         } else {
-            const auto* vtable = *reinterpret_cast<const std::uint32_t* const*>(self);
-            CallThis(vtable[kSlotIdle], AddressOf(self));
+            self->Virtual().OnIdle();
         }
     }
 }

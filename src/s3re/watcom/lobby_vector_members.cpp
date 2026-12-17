@@ -67,6 +67,7 @@
 // the placement delete of the element under construction: nothing is
 // undone.)
 
+#include "game/framework/virtuals.h"
 #include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/socket_address.h"
@@ -158,8 +159,6 @@ constexpr std::uint32_t kGroupSize = 0x11c;
 constexpr std::uint32_t kPrivateChatSize = 0x17c;
 constexpr std::uint32_t kAddressSize = 0x24;
 constexpr std::uint32_t kDwordSize = 4;
-constexpr int kSlotDeletingDestructor = 0;  // the elements' vtable
-constexpr int kSlotClear = 1;               // the vector's vtable slot 1 (+4), called with 0
 
 using This1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 
@@ -171,12 +170,6 @@ std::uint32_t Element(const VectorBase* self, std::int32_t index, std::uint32_t 
     return self->data + static_cast<std::uint32_t>(index) * size;
 }
 
-std::uint32_t CallVirtual(std::uint32_t object, int slot, std::uint32_t argument) {
-    const auto* const vtable = *reinterpret_cast<const std::uintptr_t* const*>(static_cast<std::uintptr_t>(object));
-    return reinterpret_cast<This1Fn>(vtable[slot])(reinterpret_cast<void*>(static_cast<std::uintptr_t>(object)),
-                                                   nullptr, argument);
-}
-
 // The shift and the destruction of the last element; EAX of the original:
 // the new filled.
 std::uint32_t RemoveElement(VectorBase* self, std::int32_t index, std::uint32_t size, This1Fn assign) {
@@ -184,7 +177,7 @@ std::uint32_t RemoveElement(VectorBase* self, std::int32_t index, std::uint32_t 
         assign(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Element(self, i, size))), nullptr,
                Element(self, i + 1, size));
     }
-    CallVirtual(Element(self, static_cast<std::int32_t>(self->length) - 1, size), kSlotDeletingDestructor, 0);
+    game::framework::DestructorOf(static_cast<std::uintptr_t>(Element(self, static_cast<std::int32_t>(self->length) - 1, size))).DeletingDestructor(0);
     self->length -= 1;
     self->filled -= 1;
     return static_cast<std::uint32_t>(self->filled);
@@ -209,7 +202,7 @@ std::uint32_t CheckIndex(VectorBase* self, std::int32_t index, This1Fn bareResiz
             self->length = 1;
         }
     }
-    CallVirtual(reinterpret_cast<std::uintptr_t>(self), kSlotClear, 0);
+    self->LengthChanged();
     self->length = 1;
     return 0;
 }
@@ -299,7 +292,7 @@ bool GrowForInsert(VectorBase* self, const ElementType& type) {
         if (type.deleting != nullptr) {
             CallOn(type.deleting, Element(self, i, type.size), 0);
         } else {
-            CallVirtual(Element(self, i, type.size), kSlotDeletingDestructor, 0);
+            game::framework::DestructorOf(static_cast<std::uintptr_t>(Element(self, i, type.size))).DeletingDestructor(0);
         }
     }
     msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(self->data)));
@@ -749,7 +742,7 @@ void Compare(test::Context& ctx, const Op* ops, int cases, int onlyOp) {
 
 // Wrong: the last element destroyed before the shift.
 std::uint32_t __fastcall WrongRemove(VectorBase* self, void* /*edx*/, std::uint32_t index) {
-    CallVirtual(Element(self, static_cast<std::int32_t>(self->length) - 1, kGroupSize), kSlotDeletingDestructor, 0);
+    game::framework::DestructorOf(static_cast<std::uintptr_t>(Element(self, static_cast<std::int32_t>(self->length) - 1, kGroupSize))).DeletingDestructor(0);
     for (std::int32_t i = static_cast<std::int32_t>(index); i < static_cast<std::int32_t>(self->length) - 1; ++i) {
         (reinterpret_cast<game::lobby::Group*>(Element(self, i, kGroupSize)))->Assign(reinterpret_cast<const s3re::game::lobby::Group*>(Element(self, i + 1, kGroupSize)));
     }

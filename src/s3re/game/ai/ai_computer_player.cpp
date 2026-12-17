@@ -83,6 +83,7 @@
 //     next_sibling, ids into g_aiPlayer->notes) for one whose type equals
 //     the low word; EAX = it, or 0.
 
+#include "game/framework/virtuals.h"
 #include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
@@ -428,20 +429,11 @@ s3re::game::ai::BlackBoardNote* __fastcall BLACK_BOARD_NOTE_FindChildOfType(s3re
 
 namespace {
 
-// A virtual call of an agent or note (thiscall, callee pops); arguments are
-// dwords, pointers passed as their addresses.
-template <typename... A>
-std::uint32_t CallSlot(void* object, std::size_t slot, A... args) {
-    using Fn = std::uint32_t(__fastcall*)(void*, void*, A...);
-    const void* const* vtable = *static_cast<const void* const* const*>(object);
-    return reinterpret_cast<Fn>(vtable[slot])(object, nullptr, args...);
-}
-
 std::uint32_t Address(const void* pointer) { return reinterpret_cast<std::uint32_t>(pointer); }
 
 // The scalar deleting destructor of a note or agent, with "free it".
 std::uint32_t DeleteObject(void* object) {
-    return CallSlot(object, agent_slot::kDeletingDestructor, 1u);
+    return framework::DestructorOf(object).DeletingDestructor(1);
 }
 
 // 0x551351..0x5513b6 of DeleteNote: takes a note out of its parent's
@@ -580,7 +572,7 @@ void __fastcall CComputerPlayer_AddAgent(ai::ComputerPlayer* self, void* /*edx*/
     // Only the first `count` entries are written by the agent (the original
     // would read its own stack beyond 50; real agents return 1 or so).
     std::uint16_t types[kMaxAgentNoteTypes];
-    const auto count = static_cast<std::uint16_t>(CallSlot(agent, agent_slot::kNoteTypes, Address(types)));
+    const auto count = static_cast<std::uint16_t>(agent->Virtual().GetNoteTypes(types));
     for (std::uint16_t k = 0; k < count; ++k) {
         // One handler per type (the original loops over one slot).
         std::uint16_t& handler = player->handlers[types[k]];
@@ -621,7 +613,7 @@ void __fastcall CComputerPlayer_DispatchNote(ai::ComputerPlayer* self, void* /*e
     BLACK_BOARD_NOTE_MarkDispatched(note, nullptr);
     // The original loops over one handler slot per type and stops early on
     // kAgentDone (0x551576), so it is one call.
-    CallSlot(player->agents[handler], agent_slot::kTakeNote, noteAddress);
+    player->agents[handler]->Virtual().TakeNote(note);
 }
 
 S3RE_HOOK(0x005514c0, CComputerPlayer_DispatchPendingNotes, decltype(&CComputerPlayer_DispatchPendingNotes),
@@ -646,8 +638,8 @@ S3RE_HOOK(0x00551590, CComputerPlayer_RunAgents, decltype(&CComputerPlayer_RunAg
 // and 8), once per computer-player step.
 void __fastcall CComputerPlayer_RunAgents(ai::ComputerPlayer* self, void* /*edx*/) {
     for (BlackBoardAgent* agent : self->agents) {
-        if (agent != nullptr && CallSlot(agent, agent_slot::kWantsToRun) != 0) {
-            CallSlot(agent, agent_slot::kRun);
+        if (agent != nullptr && agent->Virtual().WantsToRun() != 0) {
+            agent->Virtual().Run();
         }
     }
 }
@@ -669,8 +661,8 @@ void __fastcall CComputerPlayer_WorkOnNote(ai::ComputerPlayer* self, void* /*edx
         }
         // One handler slot per type, as in DispatchNote.
         BlackBoardAgent* agent = player->agents[handler];
-        if (CallSlot(agent, agent_slot::kBusy) == 0) {
-            CallSlot(agent, agent_slot::kWorkOnNote, noteAddress);
+        if (agent->Virtual().IsBusy() == 0) {
+            agent->Virtual().WorkOnNote(const_cast<BlackBoardNote*>(note));
         }
     }
     CComputerPlayer_DeleteDoomedNotes(self, nullptr);
@@ -838,7 +830,7 @@ void __fastcall BLACK_BOARD_NOTE_ReportToRequester(s3re::game::ai::BlackBoardNot
     BlackBoardAgent* requester = player->agents[note->requester];
     // A root note (parent kNoNote) reads past the notes array, as the original.
     BlackBoardNote* parent = player->notes[note->parent];
-    CallSlot(requester, agent_slot::kNoteReported, Address(parent), Address(note), result, value);
+    requester->Virtual().NoteReported(parent, note, result, value);
 }
 
 S3RE_HOOK(0x00582510, BLACK_BOARD_NOTE_ExecuteAtHandler, decltype(&BLACK_BOARD_NOTE_ExecuteAtHandler), Original_BLACK_BOARD_NOTE_ExecuteAtHandler,
@@ -851,7 +843,7 @@ S3RE_HOOK(0x00582510, BLACK_BOARD_NOTE_ExecuteAtHandler, decltype(&BLACK_BOARD_N
 // CancelAtHandler until session 50. There is no check for a note nobody took.
 std::uint32_t __fastcall BLACK_BOARD_NOTE_ExecuteAtHandler(s3re::game::ai::BlackBoardNote* self, void* /*edx*/) {
     ComputerPlayer* player = g_aiPlayer;
-    return CallSlot(player->agents[self->handler], agent_slot::kExecute, Address(self));
+    return player->agents[self->handler]->Virtual().Execute(self);
 }
 
 #if S3RE_WITH_TESTS

@@ -121,8 +121,7 @@ void Announce(NetThread* self, net::NetThread* view, const std::uint8_t* message
     }
     std::uint32_t pos = 0;
     if (view->pending.length != 0) {
-        reinterpret_cast<Member3>(Words(view->pending.vtable)[kFindSlot])(Word(&view->pending), nullptr, Word(&pending),
-                                                                          kModeInsert, Word(&pos));
+        view->pending.Find(&pending, kModeInsert, &pos);
     }
     view->pending.InsertAt(pos, &pending);
     S3RE_CALL_TOOLED(0x0046cbd0, Hooked_CNetThread_OnNetAnnounce, decltype(&CNetThread_OnNetAnnounce))(

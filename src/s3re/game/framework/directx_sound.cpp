@@ -129,11 +129,6 @@ constexpr std::uint32_t kBufferGetStatus = 0x24;
 constexpr std::uint32_t kBufferGetVolume = 0x18;
 constexpr std::uint32_t kBufferRestore = 0x50;
 
-// Our virtual slots (byte offsets into the game object's vtable).
-constexpr std::uint32_t kSlotRestoreIfActive = 0x04;  // CDirectSound slot 1
-constexpr std::uint32_t kSlotReleaseBuffers = 0x08;   // CDirectSound slot 2
-constexpr std::uint32_t kSlotRestoreAll = 0x0c;       // CDirectSoundBuffer slot 3
-
 // DSBUFFERDESC (DirectX 5): dwSize, dwFlags, dwBufferBytes, dwReserved,
 // lpwfxFormat.
 struct BufferDesc {
@@ -157,10 +152,6 @@ using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 
 std::uint32_t ComRelease(void* object) {
     return ComMethod<ComFn>(object, kRelease)(object);
-}
-
-std::uint32_t CallVirtual(void* object, std::uint32_t slot) {
-    return ComMethod<ThisFn>(object, slot)(object, nullptr);
 }
 
 }  // namespace
@@ -216,7 +207,7 @@ S3RE_HOOK(0x005c1da0, DirectX_CDirectSound_Disconnect,decltype(&DirectX_CDirectS
 // Purpose: releases the DirectSound object (after the subclass released
 // its buffers).
 void __fastcall DirectX_CDirectSound_Disconnect(framework::CDirectSound* self, void* /*edx*/) {
-    CallVirtual(self, kSlotReleaseBuffers);
+    reinterpret_cast<framework::DirectSoundVirtuals*>(self)->ReleaseBuffers();
     ComRelease(self->sound);
     self->sound = nullptr;
 }
@@ -381,7 +372,7 @@ S3RE_HOOK(0x005c2000, DirectX_CDirectSoundBuffer_CheckResult, decltype(&DirectX_
 std::int32_t __fastcall DirectX_CDirectSoundBuffer_CheckResult(framework::CDirectSoundBuffer* self, void* /*edx*/, std::int32_t hr,
                                                                const char* where) {
     if (hr == kBufferLost) {
-        CallVirtual(self, kSlotRestoreAll);
+        reinterpret_cast<framework::SoundBufferVirtuals*>(self)->RestoreAll();
         return hr;
     }
     return static_cast<std::int32_t>(DirectX_CheckDSResult(&self->buffer, nullptr, hr, where));
@@ -432,7 +423,7 @@ S3RE_HOOK(0x005c20f0, DirectX_CDirectSoundBuffer_RestoreAll, DSValueFn,
 // Purpose: a lost buffer restores every sound buffer through the
 // DirectSound object (if the game is the active application).
 std::uint32_t __fastcall DirectX_CDirectSoundBuffer_RestoreAll(void* /*self*/, void* /*edx*/) {
-    return CallVirtual(g_directSound.get(), kSlotRestoreIfActive);
+    return reinterpret_cast<framework::DirectSoundVirtuals*>(g_directSound.get())->RestoreIfActive();
 }
 
 S3RE_HOOK(0x005c2100, DirectX_CDirectSoundBuffer_DSRestore, decltype(&DirectX_CDirectSoundBuffer_DSRestore),

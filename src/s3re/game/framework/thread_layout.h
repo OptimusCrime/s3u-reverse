@@ -8,6 +8,7 @@
 
 #include "watcom/isv_slist.h"
 #include "game/class_types.h"
+#include "game/framework/virtuals.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -34,6 +35,8 @@ struct CWin32Handle {
     std::uint32_t vtable;  // +0x00
     std::uint32_t handle;  // +0x04
     std::uint32_t owned;   // +0x08 1: closed by Close (probably "close on destruction")
+
+    HandleVirtuals& Virtual() { return *reinterpret_cast<HandleVirtuals*>(this); }
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Close();
@@ -77,6 +80,8 @@ struct CWaitable {
     std::uint32_t vtable;  // +0x00
     CWin32Handle handle;   // +0x04 (its vtable is the second vtable of the object)
     std::uint32_t unk10;   // +0x10
+
+    WaitableVirtuals& Virtual() { return *reinterpret_cast<WaitableVirtuals*>(this); }
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t IsSame(void* other);
@@ -131,6 +136,8 @@ struct CThread : CWaitable {
     std::uint32_t unk20;   // +0x20 second constructor argument
     std::uint32_t unk24;   // +0x24 the parent thread (CThread::Start's argument; HandleUnhandledException tells it)
 
+    ThreadVirtuals& Virtual() { return *reinterpret_cast<ThreadVirtuals*>(this); }
+
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::framework::CThread* Construct(std::uint32_t a, std::uint32_t b);
     std::uint32_t Equal(const void* other);
@@ -172,6 +179,8 @@ struct CGameThread : CThread {
     std::uint32_t stop_result;     // +0x3c what Main returns after a stop request
     std::int32_t com_count;        // +0x40 iCoInitOpen: COM initializations not undone yet
 
+    GameThreadVirtuals& Virtual() { return *reinterpret_cast<GameThreadVirtuals*>(this); }
+
     // <generated methods: python tools/class_methods.py gen>
     void* Construct();
     std::uint32_t Main();
@@ -199,6 +208,8 @@ struct CGameDrawThread : CGameThread {
     void* window;               // +0x48
     std::uint32_t frames;       // +0x4c Step count
     std::uint32_t full_redraw;  // +0x50 the next frame is drawn completely
+
+    GameDrawThreadVirtuals& Virtual() { return *reinterpret_cast<GameDrawThreadVirtuals*>(this); }
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::framework::CGameDrawThread* Construct();

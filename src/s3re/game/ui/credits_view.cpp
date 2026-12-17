@@ -118,12 +118,6 @@ constexpr std::uintptr_t kScrollerDraw = 0x005a1bf0;  // _t_Scroller::Draw
 
 using NowFn = std::int32_t(__stdcall*)();
 
-template <typename Fn>
-Fn Slot(void* iface, std::uint32_t offset) {
-    const auto* vtable = *static_cast<const std::uintptr_t* const*>(iface);
-    return reinterpret_cast<Fn>(vtable[offset / 4]);
-}
-
 }  // namespace
 
 void __fastcall Credits_CreditsView_Draw(CreditsView* self, void* edx);

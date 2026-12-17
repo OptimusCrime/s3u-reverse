@@ -107,10 +107,7 @@ inline void DestroyWaitableBag(CWaitableBag* bag) {
         const auto* const listVtable = reinterpret_cast<const Member1*>(static_cast<std::uintptr_t>(list->vtable));
         listVtable[kSlotDestroyLink](list, nullptr, reinterpret_cast<std::uint32_t>(link));
         if (waitable != nullptr) {
-            // The deleting destructor, through the handle part's vtable.
-            const auto* const vtable =
-                reinterpret_cast<const Member1*>(static_cast<std::uintptr_t>(waitable->handle.vtable));
-            vtable[0](&waitable->handle, nullptr, 1);
+            waitable->handle.Virtual().DeletingDestructor(1);
         }
     }
     list->ClearAndDestroy();

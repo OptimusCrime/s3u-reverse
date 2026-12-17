@@ -204,7 +204,6 @@ constexpr std::uint32_t kLineLobby = 0x16f;
 constexpr std::uint32_t kLineLobbyManager = 0x175;
 constexpr std::uint32_t kLineNetSession = 0x17c;
 constexpr std::uint32_t kLineInvalidState = 0x190;
-constexpr std::uint32_t kSlotCreate = 1;                // the window's / CDirectDraw's vtable slot 1
 constexpr std::uint32_t kComSetCooperativeLevel = 20;  // IDirectDraw (offset 0x50)
 constexpr std::uint32_t kComSetDisplayMode = 21;       // IDirectDraw (offset 0x54)
 constexpr std::uint32_t kDDSCLFullscreenExclusive = 0x13;  // DDSCL_FULLSCREEN | DDSCL_ALLOWREBOOT | DDSCL_EXCLUSIVE
@@ -251,12 +250,6 @@ template <typename Target, typename... Args>
 std::uint32_t CallThis(Target address, std::uint32_t self, Args... args) {
     using Fn = std::uint32_t(__fastcall*)(std::uint32_t, void*, decltype(static_cast<std::uint32_t>(args))...);
     return reinterpret_cast<Fn>(address)(self, nullptr, static_cast<std::uint32_t>(args)...);
-}
-
-template <typename... Args>
-std::uint32_t CallVirtual(std::uint32_t object, std::uint32_t slot, Args... args) {
-    const auto* vtable = static_cast<const std::uint32_t*>(Ptr(*static_cast<const std::uint32_t*>(Ptr(object))));
-    return CallThis(vtable[slot], object, args...);
 }
 
 // A COM method (stdcall, the interface first).
@@ -329,9 +322,9 @@ void CreateConsoleQueue(ConsoleThreadFields* self) {
     if (self->console_queue != 0) {
         return;
     }
-    self->console_queue = NewObject(kConsoleQueueBytes, [](std::uint32_t block) {
+    self->console_queue = reinterpret_cast<MessageQueue*>(NewObject(kConsoleQueueBytes, [](std::uint32_t block) {
         return CallThis(S3RE_CALL(kEventQueue, CEventQueue_Construct), block, kConsoleQueueSize);
-    });
+    }));
     if (self->console_queue == 0) {
         ThrowOutOfMemory(texts::kLpConsoleQueue, kLineConsoleQueue);
     }
@@ -350,7 +343,7 @@ void CreateWindowWithTitle(ConsoleThreadFields* self) {
         }
     }
     __try {
-        CallVirtual(reinterpret_cast<std::uintptr_t>(self->main_window), kSlotCreate, Word(&title));
+        self->main_window->Virtual().Create(&title);
     } __finally {
         if (AbnormalTermination()) {
             msvc6::String_Destroy(&title, nullptr);  // the unwind action: ~string 0x401b60
@@ -364,9 +357,11 @@ void CreateMainWindow(ConsoleThreadFields* self) {
     if (self->main_window != 0) {
         return;
     }
-    self->main_window = reinterpret_cast<game::CSiedlerMainWindowFields*>(NewObject(kMainWindowBytes, [self](std::uint32_t block) {
-        return CallThis(S3RE_CALL(kMainWindow, CSiedlerMainWindow_Construct), block, Word(self), self->console_queue);
-    }));
+    self->main_window =
+        reinterpret_cast<game::CSiedlerMainWindowFields*>(NewObject(kMainWindowBytes, [self](std::uint32_t block) {
+            return CallThis(S3RE_CALL(kMainWindow, CSiedlerMainWindow_Construct), block, Word(self),
+                            Word(self->console_queue));
+        }));
     if (self->main_window == 0) {
         ThrowOutOfMemory(texts::kLpMainWindow, kLineMainWindow);
     }
@@ -386,16 +381,16 @@ void CreateDirectDraw(ConsoleThreadFields* self) {
     if (self->direct_draw != 0) {
         return;
     }
-    self->direct_draw = NewObject(kDirectDrawBytes, [](std::uint32_t block) {
-        return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<framework::CDirectDraw*>(block)->Construct(0)));
-    });
+    self->direct_draw = reinterpret_cast<framework::CDirectDraw*>(NewObject(kDirectDrawBytes, [](std::uint32_t block) {
+        return Word(reinterpret_cast<framework::CDirectDraw*>(block)->Construct(nullptr));
+    }));
     if (self->direct_draw == 0) {
         ThrowOutOfMemory(texts::kLpDirectDraw, kLineDirectDraw);
     }
-    CallVirtual(self->direct_draw, kSlotCreate, 0);
+    self->direct_draw->Virtual().Create(nullptr);
     const std::uint32_t window = reinterpret_cast<game::framework::CWindowBase*>(self->main_window)->GetHandle();
     const auto directDraw = [self] {
-        return static_cast<const framework::CDirectDraw*>(Ptr(self->direct_draw))->directDraw;
+        return self->direct_draw->directDraw;
     };
     ThrowIfDDFailed(directDraw()->SetCooperativeLevel(Ptr(window), kDDSCLFullscreenExclusive),
                     texts::kDDSetCooperativeLevel);

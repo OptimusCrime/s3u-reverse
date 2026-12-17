@@ -162,11 +162,6 @@ std::uintptr_t VirtualBase(std::uintptr_t vbptr) {
     return vbptr + vbtable[1];
 }
 
-std::uint32_t CallSlot0(std::uintptr_t object, int slot) {
-    const auto* vtable = *As<const std::uintptr_t* const>(object);
-    return reinterpret_cast<Member0>(vtable[slot])(object, nullptr);
-}
-
 }  // namespace
 
 // Purpose: Starts the credits music when the credits screen opens (CD track

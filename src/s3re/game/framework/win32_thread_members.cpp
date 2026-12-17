@@ -76,11 +76,8 @@ constexpr std::uint32_t kLineSigActive = 330;     // Gamebase.cpp
 constexpr std::uint32_t kLineSignalGuard = 337;
 constexpr std::uint32_t kLineDetach = 290;        // Classes.cpp
 constexpr std::uint32_t kTimeoutStart = 0;        // GetTimeout's kind for the thread start
-constexpr std::uint32_t kSlotWait = 0;            // the event's
-constexpr std::uint32_t kSlotHandleClose = 1;     // its handle part's (+4)
 constexpr std::uint32_t kDetachAll = 0x1f1f;      // DetachModule's flags
 constexpr std::uint32_t kDetachSome = 0x1f09;
-
 
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Arg1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
@@ -124,21 +121,6 @@ void* NewObjectFreedOnUnwind(std::uint32_t bytes, Target constructor) {
     return object;
 }
 
-std::uint32_t CallVirtual(void* object, std::uint32_t slot) {
-    const auto* vtable = *static_cast<const std::uintptr_t* const*>(object);
-    return CallAt<ThisFn>(vtable[slot])(object, nullptr);
-}
-
-std::uint32_t CallVirtual(void* object, std::uint32_t slot, std::uint32_t a) {
-    const auto* vtable = *static_cast<const std::uintptr_t* const*>(object);
-    return CallAt<Arg1Fn>(vtable[slot])(object, nullptr, a);
-}
-
-std::uint32_t CallVirtual(void* object, std::uint32_t slot, std::uint32_t a, std::uint32_t b) {
-    const auto* vtable = *static_cast<const std::uintptr_t* const*>(object);
-    return CallAt<Arg2Fn>(vtable[slot])(object, nullptr, a, b);
-}
-
 }  // namespace
 
 void* __fastcall DirectX_CGameThread_Construct(void* self, void* edx);
@@ -154,8 +136,6 @@ S3RE_HOOK(0x0060edb0, Win32_CApplication_DetachFromMedium, decltype(&Win32_CAppl
           Original_Win32_CApplication_DetachFromMedium, Win32_CApplication_DetachFromMedium);
 
 namespace {
-
-constexpr std::uint32_t kSlotScalarDelete = 0;  // of the event's handle part (+4)
 
 // 0x5b5ff2..0x5b603b, the try block: Create, the critical section.
 void CreateEventAndSection(framework::CGameThread* thread) {
@@ -190,8 +170,7 @@ void ConstructGameThreadParts(framework::CGameThread* thread) {
                                   [&] {
                                       // catch (...) 0x5b6053: delete the event, throw;
                                       if (thread->event != nullptr) {
-                                          CallVirtual(reinterpret_cast<std::uint8_t*>(thread->event) + 4,
-                                                      kSlotScalarDelete, 1);
+                                          thread->event->handle.Virtual().DeletingDestructor(1);
                                       }
                                   });
 }
@@ -226,8 +205,8 @@ std::uint32_t __fastcall Win32_CMessagedThread_Start(s3re::game::framework::CMes
     reinterpret_cast<framework::CThread*>(threadPart)
         ->Start(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(parent)));
     const std::uint32_t timeout = S3RE_CALL(kGetTimeout, Win32_GetTimeout)(kTimeoutStart);
-    CallVirtual(thread->startedEvent, kSlotWait, timeout, 1);
-    return CallVirtual(&thread->startedEvent->handle, kSlotHandleClose);
+    thread->startedEvent->Virtual().Wait(timeout, 1);
+    return thread->startedEvent->handle.Virtual().Close();
 }
 
 // Purpose: copies the game's executable into memory (all of it, or only

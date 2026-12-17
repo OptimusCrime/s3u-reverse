@@ -4,6 +4,7 @@
 // and "Commands and lockstep" in CLAUDE.md) that our code uses. Only these
 // fields are named; the object is much larger (its size is not known here).
 
+#include "game/framework/virtuals.h"
 #include "game/class_types.h"
 #include "game/framework/thread_layout.h"
 #include "msvc6/string.h"
@@ -21,6 +22,11 @@ struct CGameData;  // layout.h
 // (Push 0x4309c0, Pop 0x430980). Only the fields those two functions and
 // ExecuteCommands use; the object is a Win32 waitable (vtable slot 3 waits
 // for a message).
+struct MessageQueueWaitVirtuals : framework::WaitableVirtuals {
+    // Until something is in the queue: the number of dwords in it.
+    virtual std::int32_t WaitForMessage(std::uint32_t timeout, std::uint32_t throwOnTimeout) = 0;  // +0x0c
+};
+
 struct MessageQueue {
     void* const* vtable;       // +0x00 slot 3 (+0x0c): Wait(timeout ms, flag), throws Win32::CTimeout* when nothing came
     std::uint8_t unk04[0x10];
@@ -32,6 +38,8 @@ struct MessageQueue {
     void* event;               // +0x28 an object whose +8 is the event HANDLE Push signals (SetEvent)
     void* lock;                // +0x2c the CRITICAL_SECTION of both ends
     std::int32_t peak;         // +0x30 largest count so far (Push)
+
+    MessageQueueWaitVirtuals& Virtual() { return *reinterpret_cast<MessageQueueWaitVirtuals*>(this); }
 };
 
 // One message line of the logic thread's message ring (0x1c bytes; re/logic_thread.md).

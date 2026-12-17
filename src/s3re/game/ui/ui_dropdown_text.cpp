@@ -77,12 +77,6 @@ constexpr std::uint32_t kStringBytes = 16;  // an MSVC 6 std::string
 namespace off {  // CDropdown, from its group part
 }  // namespace off
 
-template <typename Fn>
-Fn Slot(std::uintptr_t object, std::uint32_t slot) {
-    const auto* vtable = *reinterpret_cast<const std::uint32_t* const*>(object);
-    return reinterpret_cast<Fn>(vtable[slot / 4]);
-}
-
 
 // An MSVC 6 16-bit string as the local of SetText (16 bytes).
 struct WideLocal {

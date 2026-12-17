@@ -308,16 +308,6 @@ std::uintptr_t SurfaceOf(std::uint32_t surface) {
     return surface + vbtable[1];
 }
 
-// Slot `slot` of the object at `object`'s vtable, called with one argument.
-std::uint32_t CallSlot1(std::uintptr_t object, int slot, std::uint32_t a) {
-    const auto* vtable = *As<const std::uintptr_t* const>(object);
-    return reinterpret_cast<Member1>(vtable[slot])(object, nullptr, a);
-}
-std::uint32_t CallSlot0(std::uintptr_t object, int slot) {
-    const auto* vtable = *As<const std::uintptr_t* const>(object);
-    return reinterpret_cast<Member0>(vtable[slot])(object, nullptr);
-}
-
 // Deletes a dialog through its element's scalar deleting destructor.
 void DeleteDialog(ui::CDialog* dialog) { dialog->Element()->Virtual().DeletingDestructor(1); }
 
@@ -378,12 +368,12 @@ void __fastcall MenuDrawThread_OnExit(menus::CDrawThread* self, void*) {
     Call0(S3RE_CALL(kDialogShutdown, Dialog_Shutdown), reinterpret_cast<std::uintptr_t>(self->screen.Element()));
     static_cast<framework::CGameDrawThread*>(self)->OnExit();
     if (self->unk0f8 != 0) {
-        CallSlot1(self->unk0f8, 0, 1);
+        framework::DestructorOf(static_cast<std::uintptr_t>(self->unk0f8)).DeletingDestructor(1);
     }
     gfx::CGraphicsData* const graphics = self->graphics;
     self->unk0f8 = 0;
     if (graphics != nullptr) {
-        CallSlot1(Address(graphics), 0, 1);
+        framework::DestructorOf(graphics).DeletingDestructor(1);
     }
     const std::int32_t mission = self->unk144 + 1;
     self->graphics = nullptr;
@@ -675,7 +665,7 @@ void __fastcall MenuDrawThread_ExitMenus(menus::CDrawThread* self, void*, std::u
 std::uint32_t __fastcall MenuDrawThread_RunModalDialog(menus::CDrawThread* self, void*, std::uint32_t dialog) {
     ++self->modal_depth;
     self->current_screen->PushModal(reinterpret_cast<ui::CScreenElement*>(ElementOf(dialog)));
-    const std::uint32_t result = CallSlot0(Address(self), 5);
+    const std::uint32_t result = self->Virtual().Main();
     self->current_screen->PopModal(reinterpret_cast<s3re::game::ui::CScreenElement*>(ElementOf(dialog)));
     --self->modal_depth;
     return result;
@@ -687,7 +677,7 @@ namespace {
 std::uint32_t RunMessageBox(CDrawThread* self, CMessageBox* box) {
     self->message_box = box;
     self->current_screen->PushModal(ui::ElementOrNull(box));
-    const std::uint32_t result = CallSlot0(Address(self), 5);
+    const std::uint32_t result = self->Virtual().Main();
     self->unk134 = 0;
     self->current_screen->PopModal(ui::ElementOrNull(self->message_box));
     if (self->message_box != nullptr) {
@@ -1261,7 +1251,7 @@ std::uint32_t __fastcall WrongRunModal(std::uintptr_t self, void*, std::uint32_t
     CDrawThread* const thread = Thread(self);
     Call1(kPushModal, Address(thread->current_screen) + kScreenGroupPart,
           static_cast<std::uint32_t>(ElementOf(dialog)));
-    const std::uint32_t result = CallSlot0(self, 5);
+    const std::uint32_t result = thread->Virtual().Main();
     Call1(kPopModal, Address(thread->current_screen) + kScreenGroupPart, static_cast<std::uint32_t>(ElementOf(dialog)));
     return result;
 }

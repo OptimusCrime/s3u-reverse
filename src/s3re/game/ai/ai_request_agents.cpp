@@ -765,12 +765,6 @@ constexpr std::uintptr_t kDoomNoteOf = 0x00551760;    // CComputerPlayer::DoomNo
 constexpr std::uintptr_t kAreaAlongRow = 0x005996c0;  // AI::AreaAlongRow (fastcall, values)
 constexpr std::uint16_t kMaxTries = 5;                // RequestNote::reports: takes of the note before giving up
 
-using AgentNoteFn = std::uint32_t(__fastcall*)(BlackBoardAgent* self, void* edx, RequestNote* note);
-
-std::uint32_t CallAgentSlot(BlackBoardAgent* agent, std::size_t slot, RequestNote* note) {
-    return reinterpret_cast<AgentNoteFn>(agent->vtable[slot])(agent, nullptr, note);
-}
-
 // 0x565617: the order's building type may be tried again in the area.
 void UnblockTypeInArea(const RequestNote* note) {
     const auto area = static_cast<std::uint16_t>(ai::AreaAlongRow(note->x, note->y));
@@ -795,13 +789,13 @@ std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_WorkOnNote(BlackBoardAgent* self
     S3RE_CALL(kDeactivateNoteOf, CComputerPlayer_DeactivateNoteOf)(g_aiPlayer, edx, note);
     bool success = false;
     if ((note->state & kBuildPlaced) != 0 &&
-        static_cast<std::uint16_t>(CallAgentSlot(self, agent_slot::kExecute, note)) != 0) {
+        static_cast<std::uint16_t>(self->Virtual().Execute(note)) != 0) {
         success = true;
     } else {
         if ((note->state & kBuildNoSite) == 0) {
             ++note->reports;
             if (note->reports != kMaxTries) {
-                CallAgentSlot(self, agent_slot::kTakeNote, note);
+                self->Virtual().TakeNote(note);
                 return kSucceeded;
             }
         }

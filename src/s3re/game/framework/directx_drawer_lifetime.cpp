@@ -79,18 +79,8 @@ constexpr std::uintptr_t kDeviceVectorResize = 0x005b8080;    // WCValOrderedVec
 constexpr std::uint32_t kVectorCapacity = 10;
 constexpr std::uint32_t kVectorGrow = 5;
 constexpr std::uint32_t kAllExceptions = 0x7f;   // the Watcom containers' exception flags (+4)
-constexpr std::uint32_t kSlotDelete = 0;
 constexpr std::uint32_t kListSlotDestroyLink = 1;
 constexpr std::uint32_t kSlotDestroy = 2;        // CGameDrawer::Destroy (disconnect, free the modes)
-
-using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using Member1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
-std::uint32_t CallSlot(void* object, std::uint32_t slot) {
-    return reinterpret_cast<MemberFn>((*static_cast<void* const* const*>(object))[slot])(object, nullptr);
-}
-std::uint32_t CallSlot(void* object, std::uint32_t slot, std::uint32_t a) {
-    return reinterpret_cast<Member1Fn>((*static_cast<void* const* const*>(object))[slot])(object, nullptr, a);
-}
 
 // A WCPtrSList link: next, then the element.
 using Link = watcom::SLink;
@@ -144,23 +134,23 @@ void* __fastcall DirectX_CGameDrawer_Construct(s3re::game::framework::CGameDrawe
 // Purpose: shuts the framework drawer down: disconnects from DirectDraw
 // and deletes its palettes and the device list.
 std::uint32_t __fastcall DirectX_CGameDrawer_Shutdown(framework::CGameDrawer* self, void* /*edx*/) {
-    auto* const drawer = self;
-    CallSlot(self, kSlotDestroy);
-    PtrSList* const list = &drawer->palettes;
+    self->Virtual().Disconnect();
+    PtrSList* const list = &self->palettes;
     while (list->last != nullptr) {
         auto* const link = list->Get(0);
         if (link == nullptr) {
             continue;
         }
         void* const palette = link->element;
-        CallSlot(list, kListSlotDestroyLink, reinterpret_cast<std::uint32_t>(link));
+        list->Virtual().DestroyLink(link);
         if (palette != nullptr) {
-            CallSlot(palette, kSlotDelete, 1);
+            framework::DestructorOf(palette).DeletingDestructor(1);
         }
     }
     list->ClearAndDestroy();
-    const std::uint32_t result = S3RE_CALL(kDeviceVectorResize, WCValOrderedVector_CDirectDrawDevice_Resize)(&drawer->devices, nullptr, 0);
-    drawer->devices.length = 0;
+    const std::uint32_t result =
+        S3RE_CALL(kDeviceVectorResize, WCValOrderedVector_CDirectDrawDevice_Resize)(&self->devices, nullptr, 0);
+    self->devices.length = 0;
     return result;
 }
 
@@ -316,7 +306,7 @@ void Compare(test::Context& ctx, Target target, ConstructFn construct, ShutdownF
 
 // Wrong: the palette is deleted before its link is destroyed.
 std::uint32_t __fastcall WrongShutdown(CGameDrawer* drawer, void* /*edx*/) {
-    CallSlot(drawer, kSlotDestroy);
+    drawer->Virtual().Disconnect();
     PtrSList* const list = &drawer->palettes;
     while (list->last != nullptr) {
         auto* const link = list->Get(0);
@@ -324,13 +314,13 @@ std::uint32_t __fastcall WrongShutdown(CGameDrawer* drawer, void* /*edx*/) {
             continue;
         }
         if (link->element != nullptr) {
-            CallSlot(link->element, kSlotDelete, 1);
+            framework::DestructorOf(link->element).DeletingDestructor(1);
         }
-        CallSlot(list, kListSlotDestroyLink, reinterpret_cast<std::uint32_t>(link));
+        list->Virtual().DestroyLink(link);
     }
-    S3RE_CALL_AS(kListClearAndDestroy, watcom::WCIsvSListBase_ClearAndDestroy, MemberFn)(list, nullptr);
-    const std::uint32_t result = S3RE_CALL_AS(kDeviceVectorResize, WCValOrderedVector_CDirectDrawDevice_Resize,
-                                              Member1Fn)(&drawer->devices, nullptr, 0);
+    list->ClearAndDestroy();
+    const std::uint32_t result =
+        S3RE_CALL(kDeviceVectorResize, WCValOrderedVector_CDirectDrawDevice_Resize)(&drawer->devices, nullptr, 0);
     drawer->devices.length = 0;
     return result;
 }

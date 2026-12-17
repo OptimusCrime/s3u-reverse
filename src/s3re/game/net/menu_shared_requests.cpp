@@ -332,8 +332,7 @@ std::uint32_t ShortcutIndex(watcom::VectorBase& list, std::int32_t index) {
     if (list.capacity == 0 && S3RE_CALL(kShortcutResize, WCValOrderedVector_CConnectionShortcut_resize)(reinterpret_cast<s3re::watcom::VectorBase*>(self), nullptr, 1) == 0) {
         return 0;
     }
-    const auto* vtable = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(list.vtable));
-    Call1(vtable[kVectorSlotGrow], self, 0);
+    list.LengthChanged();
     list.length = 1;
     return 0;
 }

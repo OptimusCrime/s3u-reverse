@@ -124,7 +124,7 @@ void __fastcall MenuDrawer_StopVideo(std::uintptr_t self, void*) {
                                           nullptr) == 0) {
         framework::ThrowAppNotActive();
     }
-    reinterpret_cast<Slot1Fn>(drawer->vtable[kSlotRestore])(self, nullptr, 1);
+    reinterpret_cast<menus::CDrawer*>(self)->Virtual().CreateSurfaces(1);
     GameDebugLog(texts::kStopAviEnd2);
     reinterpret_cast<game::menus::CDrawer*>(self)->SetCursor(kDefaultCursor);
     GameDebugLog(texts::kStopAviEnd3);

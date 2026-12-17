@@ -26,6 +26,7 @@
 //   runs the out-of-line destructors of the members not destroyed yet when
 //   one of these calls throws; ours does the same (kUnwind, a __finally).
 
+#include "game/framework/thread_layout.h"
 #include "game/net/lobby_udp_session_layout.h"
 #include "game/framework/framework_layout.h"
 #include "game/call.h"
@@ -90,7 +91,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kUdpSessionDestroy = S3RE_CODE(0x005ee0e0, Lob
 S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);  // the string's unwind action
 constexpr std::uintptr_t kStreamDestroy = 0x0061cd79;   // the stream at +0x1e0: its destructor ...
 constexpr std::uintptr_t kIosDestroy = 0x0061cb9e;      // ... and ios::~ios
-constexpr std::uint32_t kSlotDeletingDestructor = 0;
 constexpr std::uint32_t kDeleteFlag = 1;
 
 constexpr std::uint32_t kChatLogIos = 8;  // the ios part of the stream
@@ -99,14 +99,6 @@ std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpre
 std::uint8_t* Bytes(void* p) { return static_cast<std::uint8_t*>(p); }
 std::uint32_t& At(void* p, std::int32_t offset) { return *reinterpret_cast<std::uint32_t*>(Bytes(p) + offset); }
 std::uint32_t Call0(std::uintptr_t fn, void* self) { return reinterpret_cast<Session0Fn>(fn)(reinterpret_cast<s3re::game::lobby::LobbySession*>(self), nullptr); }
-
-std::uint32_t VirtualSlot(void* object, std::uint32_t slot) {
-    return static_cast<std::uint32_t>((*static_cast<const std::uintptr_t* const*>(object))[slot]);
-}
-
-std::uint32_t DeleteVirtually(void* object) {
-    return reinterpret_cast<Session1Fn>(VirtualSlot(object, kSlotDeletingDestructor))(object, nullptr, kDeleteFlag);
-}
 
 // The helper thread's CThread base (vbtable entry 1).
 std::uint8_t* ThreadBase(void* thread) {
@@ -127,8 +119,7 @@ int CatchCHResult(const EXCEPTION_POINTERS* info, void** caught) {
 // The quit message and the wait for the thread's end.
 void QuitAndWait(framework::CMessagedThread* thread) {
     thread->Post(kWmQuit, 0, 0);
-    std::uint8_t* const base = ThreadBase(thread);
-    reinterpret_cast<Session2Fn>(VirtualSlot(base, 0))(base, nullptr, kStopWaitMilliseconds, 1);
+    reinterpret_cast<framework::CThread*>(ThreadBase(thread))->Virtual().Wait(kStopWaitMilliseconds, 1);
 }
 
 // The members the destructor destroys after 0x5ee520, in its order: the
@@ -221,7 +212,7 @@ void DestroyMembers(std::uint8_t* object, volatile std::int32_t* state) {
         &session->groups, nullptr, 0);
     session->groups.length = 0;
     if (session->connection != nullptr) {
-        DeleteVirtually(session->connection);
+        framework::DestructorOf(session->connection).DeletingDestructor(kDeleteFlag);
     }
     framework::CCriticalSection* const section = session->lock;
     session->connection = nullptr;
@@ -273,7 +264,7 @@ void __fastcall LobbyClient_CLobbySession_StopHelperThread(lobby::LobbySession* 
         }
         if (session->helperThread != nullptr) {
             std::uint8_t* const second = ThreadBase(session->helperThread) + 4;  // the vtable after it
-            DeleteVirtually(second);
+            framework::DestructorOf(second).DeletingDestructor(kDeleteFlag);
         }
     }
     session->helperThread = nullptr;

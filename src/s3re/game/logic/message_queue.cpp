@@ -358,9 +358,8 @@ std::int32_t __fastcall CEventQueue_Wait(MessageQueue* self, void* /*edx*/, std:
     if (self->count != 0 || static_cast<std::uint8_t>(flag) == 0) {
         return self->count;
     }
-    const auto waitForEvent = reinterpret_cast<WaitFn>(self->vtable[0]);
     while (self->count == 0) {
-        waitForEvent(self, nullptr, timeout, flag);
+        self->Virtual().Wait(timeout, flag);
     }
     return self->count;
 }

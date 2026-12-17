@@ -174,8 +174,6 @@ constexpr std::uint32_t kColorFill = 0x400;      // DDBLT_COLORFILL
 constexpr std::uint32_t kNoLanguage = 0xffffffffu;
 constexpr std::uint32_t kMessageSurfacesChanged = 0x803;
 constexpr std::uint32_t kLockTimeout = 5000;     // ms
-constexpr std::uint32_t kDeleteSlot = 0;         // the deleting destructor (with 1)
-constexpr std::uint32_t kWaitSlot = 0;           // (timeout, flag)
 constexpr std::int32_t kCursorWait = 6;
 constexpr std::uint32_t kMouseSurfaceSize = 32;
 constexpr std::uint32_t kMouseHotspot = 10;
@@ -221,12 +219,6 @@ template <typename F>
 std::uint32_t Call(F f, void* self, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d,
                    std::uint32_t e) {
     return reinterpret_cast<This5Fn>(f)(self, nullptr, a, b, c, d, e);
-}
-std::uint32_t Slot(void* object, std::uint32_t slot, std::uint32_t a) {
-    return reinterpret_cast<This1Fn>((*static_cast<void* const* const*>(object))[slot])(object, nullptr, a);
-}
-std::uint32_t Slot(void* object, std::uint32_t slot, std::uint32_t a, std::uint32_t b) {
-    return reinterpret_cast<This2Fn>((*static_cast<void* const* const*>(object))[slot])(object, nullptr, a, b);
 }
 
 GameConfig* Config() { return &g_config.get(); }
@@ -362,7 +354,7 @@ void SetUpMouseSurface(CDrawer* self, ddraw::SurfaceDesc* desc) {
 
 void DeleteMouseSurface(CDrawer* self) {
     if (self->mouse_surface != nullptr) {
-        Slot(self->mouse_surface, kDeleteSlot, 1);
+        framework::DestructorOf(self->mouse_surface).DeletingDestructor(1);
     }
     self->mouse_surface = nullptr;
 }
@@ -411,7 +403,7 @@ bool CreateMouseSurface(CDrawer* self, ddraw::SurfaceDesc* desc) {
 }
 
 void WaitForMouseType() {
-    Slot(g_mouseTypeChanged.get(), kWaitSlot, kLockTimeout, 1);
+    g_mouseTypeChanged.get()->Virtual().Wait(kLockTimeout, 1);
 }
 
 }  // namespace
@@ -553,7 +545,7 @@ void Compare(test::Context& ctx, MenuDrawerInitSurfacesFn ours, int cases) {
                     reinterpret_cast<const void*>(&dt::StdStub<kTestPostMessage, 0, 1, 2, 3>));
     PatchImportSlot(g_importGetCursorPos.address(), reinterpret_cast<const void*>(&GetCursorPosStub));
     PatchImportSlot(g_importGetLastError.address(), reinterpret_cast<const void*>(&GetLastErrorStub));
-    void* const savedEvent = g_mouseTypeChanged.get();
+    auto* const savedEvent = g_mouseTypeChanged.get();
     scene::ComSlot(0x80, 1);
     scene::ThisSlot(0, 2);
     dt::Ctl().outputArgs = {{static_cast<std::uint32_t>(kSurfaceLock), 2u},
@@ -644,7 +636,7 @@ void Compare(test::Context& ctx, MenuDrawerInitSurfacesFn ours, int cases) {
         scene::Put32(kTestEvent, scene::ThisVtableAddress());
         scene::Put32(kTestList + 8, 0x40);
         std::memcpy(initial, scene::Current().scene, sizeof(initial));
-        g_mouseTypeChanged.get() = scene::ScenePtr(kTestEvent);
+        g_mouseTypeChanged.get() = reinterpret_cast<framework::CEvent*>(scene::ScenePtr(kTestEvent));
         auto* self = reinterpret_cast<CDrawer*>(scene::SceneAt(kTestThis));
         const std::uint32_t flag = fill.Below(3);
         scene::RunOptions options;

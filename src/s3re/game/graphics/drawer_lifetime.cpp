@@ -24,6 +24,7 @@
 // The unwind actions are __finally blocks (they run during the unwinding,
 // innermost first, as the original's).
 
+#include "game/framework/virtuals.h"
 #include "game/graphics/gfx_records.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -158,12 +159,10 @@ void DeleteDataGuarded(CDrawer* self) {
     bool done = false;
     __try {
         if (self->sound != nullptr) {
-            void* const object = self->sound;
-            reinterpret_cast<Member1Fn>((*static_cast<void* const* const*>(object))[kSlotDelete])(object, nullptr, 1);
+            framework::DestructorOf(self->sound).DeletingDestructor(1);
         }
         if (self->graphics != nullptr) {
-            void* const object = self->graphics;
-            reinterpret_cast<Member1Fn>((*static_cast<void* const* const*>(object))[kSlotDelete])(object, nullptr, 1);
+            framework::DestructorOf(self->graphics).DeletingDestructor(1);
         }
         done = true;
     } __finally {

@@ -55,14 +55,6 @@ inline std::uint32_t CallCdecl(F fn, A... args) {
     return reinterpret_cast<Fn>(fn)(Arg(args)...);
 }
 
-// Virtual slot `slot` (index, not byte offset) of the object at `object`.
-template <typename... A>
-inline std::uint32_t CallVirtual(std::uintptr_t object, int slot, A... args) {
-    using Fn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, decltype(Arg(args))...);
-    const auto* vtable = *reinterpret_cast<const Fn* const*>(object);
-    return vtable[slot](object, nullptr, Arg(args)...);
-}
-
 // The element of a control that may be null.
 template <typename Control>
 inline ui::CScreenElement* ElementOf(const Control* control) {

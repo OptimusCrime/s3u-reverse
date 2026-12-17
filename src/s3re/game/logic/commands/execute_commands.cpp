@@ -25,6 +25,7 @@
 // the frame and the simple world commands, the spell, and the ship
 // commands.
 
+#include "game/framework/virtuals.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/world.h"
 #include "game/call.h"
@@ -667,9 +668,7 @@ void ReceiveMessage(CLogicThread* thread, FrameLocals& frame) {
     constexpr std::uint32_t kWaitKind = 5;
     const std::uint32_t timeout = S3RE_CALL(callee::kWaitTime, App_WaitTime)(kWaitKind);
     MessageQueue* queue = thread->fromNet;
-    using WaitFn = std::uint32_t(__fastcall*)(MessageQueue*, void*, std::uint32_t timeout, std::uint32_t flag);
-    constexpr std::size_t kWaitSlot = 3;
-    reinterpret_cast<WaitFn>(queue->vtable[kWaitSlot])(queue, nullptr, timeout, 1);
+    queue->Virtual().WaitForMessage(timeout, 1);
 
     using PopFn = const std::uint32_t*(__fastcall*)(MessageQueue*, void*);
     const auto pop = reinterpret_cast<PopFn>(callee::kPopMessage);
@@ -857,9 +856,7 @@ std::uint32_t __fastcall CLogicThread_ExecuteCommands(CLogicThread* self, void*)
     commands::CaughtTimeout caught;
     if (commands::ExecuteMessagesGuarded(self, &frame, &stepped, &caught) && caught.object != nullptr) {
         // 0x53b823: delete the exception (deleting destructor, vtable slot 0).
-        using DeleteFn = void(__fastcall*)(void* object, void* edx, std::uint32_t flags);
-        const auto* vtable = *static_cast<void* const* const*>(caught.object);
-        reinterpret_cast<DeleteFn>(vtable[0])(caught.object, nullptr, 1);
+        framework::DestructorOf(caught.object).DeletingDestructor(1);
     }
     return stepped;
 }

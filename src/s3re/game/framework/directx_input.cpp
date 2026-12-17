@@ -181,7 +181,6 @@ constexpr std::uint32_t kDeviceGetDeviceData = 0x28;
 constexpr std::uint32_t kDeviceSetDataFormat = 0x2c;
 constexpr std::uint32_t kDeviceSetEventNotification = 0x30;
 constexpr std::uint32_t kDeviceSetCooperativeLevel = 0x34;
-constexpr std::uint32_t kSlotDelete = 0;
 
 using Member1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 
@@ -693,7 +692,7 @@ void __fastcall DirectX_CDIMouse_Destroy(s3re::game::framework::CDIMouse* self, 
     mouse->waitable.handle.vtable = vtables::kCDIMouse_handle;
     if (mouse->event != nullptr) {
         void* const handlePart = mouse->event + 4;  // the event's CWin32Handle part
-        Method<Member1Fn>(handlePart, kSlotDelete)(handlePart, nullptr, 1);
+        framework::DestructorOf(handlePart).DeletingDestructor(1);
     }
     self->CDirectInputDevice::Destroy();
 }

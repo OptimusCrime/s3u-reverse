@@ -31,6 +31,7 @@
 //   the base copy 0x5e1280 (called), then +0x18 from `from` and length =
 //   from's when there is a block, else 0. EAX = data (+8).
 
+#include "game/framework/virtuals.h"
 #include "game/call.h"
 #include "watcom/vector_base.h"
 
@@ -149,9 +150,7 @@ std::uint32_t __fastcall ConnectionShortcutVector_BareResize(VectorBase* self, v
     }
     for (std::int32_t i = 0; i < self->filled; ++i) {
         const std::uint32_t element = self->data + static_cast<std::uint32_t>(i) * kShortcutSize;
-        const auto* vtable = *reinterpret_cast<const std::uint32_t* const*>(element);
-        using DeletingFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t flags);
-        reinterpret_cast<DeletingFn>(vtable[0])(element, nullptr, 0);
+        game::framework::DestructorOf(static_cast<std::uintptr_t>(element)).DeletingDestructor(0);
     }
     msvc6::GameOperatorDelete(reinterpret_cast<void*>(self->data));
     self->filled = keep;

@@ -82,7 +82,7 @@ using framework::CThread;
 // block runs (the funcinfo's offsets).
 #pragma pack(push, 1)
 struct ThreadExecuteFrame {
-    void* caughtStdException;                // [ebp-0x24] catch (exception&): the object
+    framework::StdExceptionVirtuals* caughtStdException;                // [ebp-0x24] catch (exception&): the object
     CStructuredException* caughtStructured;  // [ebp-0x20] catch (CStructuredException&): the object
     void* caughtException;                   // [ebp-0x1c] catch (CException*): the pointer
     CThread* self;                           // [ebp-0x18]
@@ -104,13 +104,6 @@ namespace {
 constexpr std::uintptr_t kAtExit = 0x0061e812;              // atexit (cdecl)
 S3RE_CODE_CONSTANT std::uintptr_t kDestroyCaughtStatic = S3RE_CODE(0x0060e480, StaticDtor_7e8e30);  // the atexit stub: ~CStructuredException(0x7e8e30)
 constexpr std::uintptr_t kUnwindCaughtStatic = 0x006527a0;  // unwind action: ~CObject(0x7e8e30) (code; raw-ok)
-
-// Win32::CThread's virtual slots.
-constexpr std::uint32_t kSlotOnStart = 4;
-constexpr std::uint32_t kSlotMain = 5;
-constexpr std::uint32_t kSlotOnExit = 6;
-constexpr std::uint32_t kSlotHandleUnhandledException = 8;
-constexpr std::uint32_t kSlotWhat = 1;  // exception::what
 
 // CThread::state (+0x18) values.
 constexpr std::uint32_t kStateStarting = 5;
@@ -167,18 +160,8 @@ struct FuncInfo {
 constexpr std::uint32_t kFuncInfoMagic = 0x19930520;
 constexpr std::uint32_t kByReference = 8;
 
-using Slot0Fn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using HandleUnhandledFn = void(__fastcall*)(void* self, void* edx, std::uint32_t kind, const void* exception);
-
-void* const* VtableOf(const void* object) { return *static_cast<void* const* const*>(object); }
-
-std::uint32_t CallSlot(void* object, std::uint32_t slot) {
-    return reinterpret_cast<Slot0Fn>(VtableOf(object)[slot])(object, nullptr);
-}
-
 void ReportUnhandled(CThread* self, ExceptionKind kind, const void* exception) {
-    reinterpret_cast<HandleUnhandledFn>(VtableOf(self)[kSlotHandleUnhandledException])(self, nullptr, kind,
-                                                                                         exception);
+    self->Virtual().HandleUnhandledException(kind, exception);
 }
 
 }  // namespace
@@ -188,10 +171,10 @@ void ReportUnhandled(CThread* self, ExceptionKind kind, const void* exception) {
 // The try block: the thread's start, main loop and end (0x60e2f6..0x60e325).
 std::uint32_t __cdecl ThreadExecute_Body(CThread* self) {
     self->state = kStateStarting;
-    CallSlot(self, kSlotOnStart);
+    self->Virtual().OnStart();
     self->state = (self->state & ~kStateNotStartedBit) | kStateRunningBit;
-    const std::uint32_t result = CallSlot(self, kSlotMain);
-    CallSlot(self, kSlotOnExit);
+    const std::uint32_t result = self->Virtual().Main();
+    self->Virtual().OnExit();
     self->state = kStateEnded;
     return result;
 }
@@ -234,7 +217,7 @@ void __cdecl ThreadExecute_CatchStructured(ThreadExecuteFrame* frame) {
 }
 
 void __cdecl ThreadExecute_CatchStdException(ThreadExecuteFrame* frame) {
-    const auto what = CallSlot(frame->caughtStdException, kSlotWhat);
+    const char* const what = frame->caughtStdException->what();
     GameDebugLog(texts::kStlExceptionOccurred, what);
     ReportUnhandled(frame->self, kKindUnknown, nullptr);
 }

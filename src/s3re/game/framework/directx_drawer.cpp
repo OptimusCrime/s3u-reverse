@@ -114,15 +114,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kEnumModesCallback = S3RE_CODE(0x005b7810, Dir
 
 constexpr std::uint32_t kDisplayModeBytes = 0x6c;  // a DDSURFACEDESC
 
-// Virtual slots (byte offsets).
-constexpr std::uint32_t kSlotDelete = 0x00;
-constexpr std::uint32_t kSlotRelease = 0x04;         // CSurface slot 1
-constexpr std::uint32_t kSlotRestoreIfLost = 0x08;   // CSurface slot 2
-constexpr std::uint32_t kSlotSetUpDisplay = 0x28;    // CGameDrawer slot 10
-constexpr std::uint32_t kSlotCreateSurfaces = 0x2c;  // CGameDrawer slot 11
-constexpr std::uint32_t kListSlotDestroyLink = 0x04;
-constexpr std::uint32_t kListSlotEquivalent = 0x08;
-
 // DirectX::CGameDrawThread's flag (re/directx_framework.md): Step passes it
 // to slot 13 (draw a frame) as "full redraw".
 
@@ -167,7 +158,7 @@ void* Current(const PtrSListIter& iterator) {
     return nullptr;
 }
 void DestroyLink(PtrSList* list, Link* link) {
-    Method<ThisPtrFn>(list, kListSlotDestroyLink)(list, nullptr, link);
+    list->Virtual().DestroyLink(link);
 }
 
 // A stack iterator as the walks build it: the WCListIterBase constructor,
@@ -206,7 +197,7 @@ void DeleteAllElements(PtrSList* list) {
         DestroyLink(list, link);
         if (element != nullptr) {
             using DeleteFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t flags);
-            Method<DeleteFn>(element, kSlotDelete)(element, nullptr, 1);
+            framework::DestructorOf(element).DeletingDestructor(1);
         }
     }
 }
@@ -267,8 +258,8 @@ std::uint32_t __fastcall DirectX_CGameDrawer_Initialize(framework::CGameDrawer* 
     self->window = window;
     using EnumerateFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uintptr_t callback, void* context);
     S3RE_CALL(kDDDirectDrawEnumerate, DirectX_CDirectDraw_DDDirectDrawEnumerate)(self, nullptr, reinterpret_cast<void*>(kEnumDevicesCallback), self);
-    Method<ThisFn>(self, kSlotSetUpDisplay)(self, nullptr);
-    return Method<ThisArgFn>(self, kSlotCreateSurfaces)(self, nullptr, 0);
+    self->Virtual().SetConfiguredDisplayMode();
+    return self->Virtual().CreateSurfaces(0);
 }
 
 namespace {
@@ -358,7 +349,7 @@ std::uint32_t __fastcall DirectX_CGameDrawer_RemoveSurface(framework::CGameDrawe
             index = -1;
             break;
         }
-        if (Method<ThisPtrsFn>(list, kListSlotEquivalent)(list, nullptr, &link->element, &surface) != 0) {
+        if (list->Virtual().Equivalent(&link->element, &surface) != 0) {
             break;
         }
         link = list->Next(link, 0);
@@ -397,12 +388,12 @@ std::uint32_t __fastcall DirectX_CGameDrawer_ReleaseSurfaces(framework::CGameDra
         const CSurface* const primary = PrimaryPartOrNull(drawer);
         void* const surface = Current(iterator);
         if (surface != primary) {
-            Method<ThisFn>(Current(iterator), kSlotRelease)(Current(iterator), nullptr);
+            static_cast<framework::CSurface*>(Current(iterator))->Virtual().Release();
         }
     }
     if (drawer->primary != nullptr) {
         CSurface* const primary = SurfacePart(drawer->primary);
-        Method<ThisFn>(primary, kSlotRelease)(primary, nullptr);
+        static_cast<framework::CSurface*>(primary)->Virtual().Release();
     }
     drawer->primary = nullptr;
     ClearPrimaryRect();
@@ -439,7 +430,7 @@ std::uint32_t __fastcall DirectX_CGameDrawer_RestoreSurfaces(framework::CGameDra
     (void)palettes;
     while (Advance(&surfaces)) {
         void* const surface = Current(surfaces);
-        Method<ThisFn>(surface, kSlotRestoreIfLost)(surface, nullptr);
+        static_cast<framework::CSurface*>(surface)->Virtual().RestoreIfLost();
     }
     return 0;
 }

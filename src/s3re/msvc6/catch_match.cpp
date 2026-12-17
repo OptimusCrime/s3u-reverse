@@ -1,3 +1,4 @@
+#include "game/framework/virtuals.h"
 #include "msvc6/catch_match.h"
 
 #include <cstring>
@@ -70,9 +71,7 @@ void DeleteCaughtException(void* object) {
     if (object == nullptr) {
         return;
     }
-    using DeleteFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t flags);
-    const auto* vtable = *static_cast<void* const* const*>(object);
-    reinterpret_cast<DeleteFn>(vtable[0])(object, nullptr, 1);
+    game::framework::DestructorOf(object).DeletingDestructor(1);
 }
 
 bool SaveForRethrow(const EXCEPTION_POINTERS* info, SavedException* out) {

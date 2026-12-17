@@ -595,9 +595,7 @@ void OnError(Frame& f, framework::CException* caught) {
         Tidy(message);
         String* text;
         if (empty) {
-            using DescribeFn = String*(__fastcall*)(std::uintptr_t, void*, String*);
-            const auto* vtable = *reinterpret_cast<const std::uintptr_t* const*>(error);
-            text = reinterpret_cast<DescribeFn>(vtable[1])(error, nullptr, message);
+            text = reinterpret_cast<framework::CException*>(error)->Virtual().Describe(message);
             state = 51;
         } else {
             text = S3RE_CALL(kExceptionMessage, GetMemberString1c)(caught, nullptr, message);

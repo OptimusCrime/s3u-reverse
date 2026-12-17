@@ -152,9 +152,6 @@ constexpr std::uintptr_t kGameMainWindowProc = 0x005b5ea0;     // DirectX::CGame
 constexpr std::uintptr_t kSetDisplayMode = 0x00405c80;         // CConsoleThread::SetDisplayMode (ours)
 
 constexpr std::uint32_t kMessageDwords = sizeof(InputMessage) / 4;
-constexpr std::uint32_t kSlotDispatch = 30;          // vf30: the message switch
-constexpr std::uint32_t kSlotSoftwareCursorOff = 29; // vf29 (hwnd, 0)
-constexpr std::uint32_t kThreadSlot3 = 3;            // the console thread's slot 3 (OnClose calls it first)
 constexpr std::uint32_t kMouseModeClip = 1;
 constexpr std::int32_t kUnexpectedDataLine = 0x39a;
 constexpr char kDirectDrawExceptionName[] = ".PAVCDirectDrawException@DirectX@@";
@@ -187,16 +184,12 @@ std::uint32_t AddressOf(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
 
-template <typename... Args>
-std::uint32_t CallVirtual(std::uint32_t object, std::uint32_t slot, Args... args) {
-    const auto* vtable = *reinterpret_cast<const std::uint32_t* const*>(static_cast<std::uintptr_t>(object));
-    return CallThis(vtable[slot], object, args...);
-}
-
 // Posts an input message to the console queue (when the window is active).
 void Post(const CSiedlerMainWindowFields* self, InputMessage& message) {
     message.modifiers = self->modifiers;
-    S3RE_CALL(kMessageQueuePush, replay::Hooked_MessageQueue_Push)(reinterpret_cast<MessageQueue*>(self->console_queue), nullptr, reinterpret_cast<const std::uint32_t*>(&message), kMessageDwords, static_cast<std::int32_t>(self->signal_queue));
+    S3RE_CALL(kMessageQueuePush, replay::Hooked_MessageQueue_Push)(
+        self->console_queue, nullptr, reinterpret_cast<const std::uint32_t*>(&message), kMessageDwords,
+        static_cast<std::int32_t>(self->signal_queue));
 }
 
 void PostAt(const CSiedlerMainWindowFields* self, std::uint8_t type, std::uint32_t x, std::uint32_t y) {
@@ -217,14 +210,14 @@ int DirectDrawExceptionFilter(const EXCEPTION_RECORD* record, void** caught) {
     return EXCEPTION_EXECUTE_HANDLER;
 }
 
-// 0x45c22d..0x45c267: try { SetPosition(x, y) } catch (CDirectDrawException* e) { delete e; slot 29 (hwnd, 0) }
+// 0x45c22d..0x45c267: try { SetPosition(x, y) } catch (CDirectDrawException* e) { delete e; SetSoftwareCursor(hwnd, null) }
 void MoveSoftwareCursor(CSiedlerMainWindowFields* self, std::uint32_t hwnd, std::uint32_t x, std::uint32_t y) {
     void* caught = nullptr;
     __try {
         self->mouse_surface->SetPosition(x, y);
     } __except (DirectDrawExceptionFilter(GetExceptionInformation()->ExceptionRecord, &caught)) {
         msvc6::DeleteCaughtException(caught);
-        CallVirtual(AddressOf(self), kSlotSoftwareCursorOff, hwnd, 0);
+        self->Virtual().SetSoftwareCursor(hwnd, nullptr);
     }
 }
 
@@ -238,37 +231,12 @@ std::uint32_t __fastcall CSiedlerMainWindow_WindowProc(CSiedlerMainWindowFields*
     const std::uint32_t depth = g_windowProcDepth.get() + 1;
     g_windowProcMessage.get() = message;
     g_windowProcDepth.get() = depth;
-    const std::uint32_t result = CallVirtual(AddressOf(self), kSlotDispatch, hwnd, message, wParam, lParam);
+    const std::uint32_t result = self->Virtual().OnMessage(hwnd, message, wParam, lParam);
     --g_windowProcDepth.get();
     return result;
 }
 
 namespace {
-
-// The window's handler slots (OnMessage).
-namespace slot {
-constexpr std::uint32_t kActivateApp = 5;
-constexpr std::uint32_t kSetCursor = 9;
-constexpr std::uint32_t kKey = 11;
-constexpr std::uint32_t kChar = 12;
-constexpr std::uint32_t kSysKey = 13;
-constexpr std::uint32_t kLButtonDown = 14;
-constexpr std::uint32_t kLButtonUp = 15;
-constexpr std::uint32_t kRButtonDown = 16;
-constexpr std::uint32_t kRButtonUp = 17;
-constexpr std::uint32_t kMouseMove = 18;
-constexpr std::uint32_t kNcMouseMove = 19;
-constexpr std::uint32_t kNcLButtonDown = 20;
-constexpr std::uint32_t kNcLButtonUp = 21;
-constexpr std::uint32_t kNcRButtonDown = 22;
-constexpr std::uint32_t kNcRButtonUp = 23;
-constexpr std::uint32_t kNcPaint = 24;
-constexpr std::uint32_t kNcActivate = 25;
-constexpr std::uint32_t kDisplayChange = 26;
-constexpr std::uint32_t kMciNotify = 27;
-constexpr std::uint32_t kGameCursor = 28;
-constexpr std::uint32_t kMessage803 = 29;
-}  // namespace slot
 
 // The window messages OnMessage handles.
 namespace wm {
@@ -314,43 +282,43 @@ std::uint32_t SignedWord(std::uint32_t value) {
 std::uint32_t __fastcall CSiedlerMainWindow_OnMessage(CSiedlerMainWindowFields* self, void*, std::uint32_t hwnd,
                                                       std::uint32_t message, std::uint32_t wParam,
                                                       std::uint32_t lParam) {
-    const std::uint32_t me = AddressOf(self);
+    framework::SiedlerWindowVirtuals& window = self->Virtual();
     const std::uint32_t lo = lParam & 0xffff;
     const std::uint32_t hi = lParam >> 16;
     const std::uint32_t x = SignedWord(lParam);
     const std::uint32_t y = SignedWord(hi);
     switch (message) {
-    case wm::kActivateApp: CallVirtual(me, slot::kActivateApp, hwnd, wParam, lParam); return 0;
-    case wm::kSetCursor: return CallVirtual(me, slot::kSetCursor, hwnd, wParam, lo, hi);
-    case wm::kDisplayChange: CallVirtual(me, slot::kDisplayChange, hwnd, wParam, lo, hi); return 0;
-    case wm::kNcPaint: CallVirtual(me, slot::kNcPaint, hwnd, wParam); return 0;
-    case wm::kNcActivate: return CallVirtual(me, slot::kNcActivate, hwnd, wParam, 0, 0);
-    case wm::kNcMouseMove: CallVirtual(me, slot::kNcMouseMove, hwnd, x, y, wParam); return 0;
-    case wm::kNcLButtonDown: CallVirtual(me, slot::kNcLButtonDown, hwnd, 0, x, y, wParam); return 0;
-    case wm::kNcLButtonDblClk: CallVirtual(me, slot::kNcLButtonDown, hwnd, 1, x, y, wParam); return 0;
-    case wm::kNcLButtonUp: CallVirtual(me, slot::kNcLButtonUp, hwnd, x, y, wParam); return 0;
-    case wm::kNcRButtonDown: CallVirtual(me, slot::kNcRButtonDown, hwnd, 0, x, y, wParam); return 0;
-    case wm::kNcRButtonDblClk: CallVirtual(me, slot::kNcRButtonDown, hwnd, 1, x, y, wParam); return 0;
-    case wm::kNcRButtonUp: CallVirtual(me, slot::kNcRButtonUp, hwnd, x, y, wParam); return 0;
-    case wm::kKeyDown: CallVirtual(me, slot::kKey, hwnd, wParam, 1, x, hi); return 0;
-    case wm::kKeyUp: CallVirtual(me, slot::kKey, hwnd, wParam, 0, x, hi); return 0;
-    case wm::kChar: CallVirtual(me, slot::kChar, hwnd, wParam, x); return 0;
-    case wm::kSysKeyDown: CallVirtual(me, slot::kSysKey, hwnd, wParam, 1, x, hi); return 0;
-    case wm::kSysKeyUp: CallVirtual(me, slot::kSysKey, hwnd, wParam, 0, x, hi); return 0;
-    case wm::kMouseMove: CallVirtual(me, slot::kMouseMove, hwnd, x, y, wParam); return 0;
-    case wm::kLButtonDown: CallVirtual(me, slot::kLButtonDown, hwnd, 0, x, y, wParam); return 0;
-    case wm::kLButtonDblClk: CallVirtual(me, slot::kLButtonDown, hwnd, 1, x, y, wParam); return 0;
-    case wm::kLButtonUp: CallVirtual(me, slot::kLButtonUp, hwnd, x, y, wParam); return 0;
-    case wm::kRButtonDown: CallVirtual(me, slot::kRButtonDown, hwnd, 0, x, y, wParam); return 0;
-    case wm::kRButtonDblClk: CallVirtual(me, slot::kRButtonDown, hwnd, 1, x, y, wParam); return 0;
-    case wm::kRButtonUp: CallVirtual(me, slot::kRButtonUp, hwnd, x, y, wParam); return 0;
-    case wm::kMciNotify: CallVirtual(me, slot::kMciNotify, hwnd, wParam, lParam); return 0;
-    case wm::kGameCursor: CallVirtual(me, slot::kGameCursor, hwnd, wParam); return 0;
-    case wm::kMessage803: CallVirtual(me, slot::kMessage803, hwnd, lParam); return 0;
+    case wm::kActivateApp: window.OnActivateApp(hwnd, wParam, lParam); return 0;
+    case wm::kSetCursor: return window.OnSetCursor(hwnd, wParam, lo, hi);
+    case wm::kDisplayChange: window.OnDisplayChange(hwnd, wParam, lo, hi); return 0;
+    case wm::kNcPaint: window.OnNcPaint(hwnd, wParam); return 0;
+    case wm::kNcActivate: return window.OnNcActivate(hwnd, wParam, 0, 0);
+    case wm::kNcMouseMove: window.OnNcMouseMove(hwnd, x, y, wParam); return 0;
+    case wm::kNcLButtonDown: window.OnNcLButtonDown(hwnd, 0, x, y, wParam); return 0;
+    case wm::kNcLButtonDblClk: window.OnNcLButtonDown(hwnd, 1, x, y, wParam); return 0;
+    case wm::kNcLButtonUp: window.OnNcLButtonUp(hwnd, x, y, wParam); return 0;
+    case wm::kNcRButtonDown: window.OnNcRButtonDown(hwnd, 0, x, y, wParam); return 0;
+    case wm::kNcRButtonDblClk: window.OnNcRButtonDown(hwnd, 1, x, y, wParam); return 0;
+    case wm::kNcRButtonUp: window.OnNcRButtonUp(hwnd, x, y, wParam); return 0;
+    case wm::kKeyDown: window.OnKey(hwnd, wParam, 1, x, hi); return 0;
+    case wm::kKeyUp: window.OnKey(hwnd, wParam, 0, x, hi); return 0;
+    case wm::kChar: window.OnChar(hwnd, wParam, x); return 0;
+    case wm::kSysKeyDown: window.OnSysKey(hwnd, wParam, 1, x, hi); return 0;
+    case wm::kSysKeyUp: window.OnSysKey(hwnd, wParam, 0, x, hi); return 0;
+    case wm::kMouseMove: window.OnMouseMove(hwnd, x, y, wParam); return 0;
+    case wm::kLButtonDown: window.OnLButtonDown(hwnd, 0, x, y, wParam); return 0;
+    case wm::kLButtonDblClk: window.OnLButtonDown(hwnd, 1, x, y, wParam); return 0;
+    case wm::kLButtonUp: window.OnLButtonUp(hwnd, x, y, wParam); return 0;
+    case wm::kRButtonDown: window.OnRButtonDown(hwnd, 0, x, y, wParam); return 0;
+    case wm::kRButtonDblClk: window.OnRButtonDown(hwnd, 1, x, y, wParam); return 0;
+    case wm::kRButtonUp: window.OnRButtonUp(hwnd, x, y, wParam); return 0;
+    case wm::kMciNotify: window.OnMciNotify(hwnd, wParam, lParam); return 0;
+    case wm::kGameCursor: window.SetGameCursor(hwnd, wParam); return 0;
+    case wm::kMessage803: window.SetSoftwareCursor(hwnd, reinterpret_cast<gfx::CMouseSurface*>(lParam)); return 0;
     case wm::kDisplayMode:
-        return reinterpret_cast<ConsoleThreadFields*>(self->console_thread)->SetDisplayMode(wParam) & 0xff;
+        return self->console_thread->SetDisplayMode(wParam) & 0xff;
     default:
-        return CallThis(S3RE_CALL(kGameMainWindowProc, DirectX_CGameMainWindow_WindowProc), me, hwnd, message, wParam,
+        return CallThis(S3RE_CALL(kGameMainWindowProc, DirectX_CGameMainWindow_WindowProc), AddressOf(self), hwnd, message, wParam,
                         lParam);
     }
 }
@@ -363,8 +331,8 @@ std::uint32_t __fastcall CSiedlerMainWindow_OnClose(CSiedlerMainWindowFields* se
         self->close_pending = 1;
         return 1;
     }
-    CallVirtual(self->console_thread, kThreadSlot3);
-    reinterpret_cast<ConsoleThreadFields*>(self->console_thread)->ReleaseDirectDraw();
+    self->console_thread->Virtual().StopThreads();
+    self->console_thread->ReleaseDirectDraw();
     return CallThis(S3RE_CALL(kGameMainWindowOnClose, DirectX_CGameMainWindow_OnClose), AddressOf(self), hwnd);
 }
 
@@ -435,7 +403,9 @@ void __fastcall CSiedlerMainWindow_OnMciNotify(CSiedlerMainWindowFields* self, v
     InputMessage message{};  // (only type and value: no modifiers, no position)
     message.type = input::kMciNotify;
     message.value = static_cast<std::uint8_t>(flags);
-    S3RE_CALL(kMessageQueuePush, replay::Hooked_MessageQueue_Push)(reinterpret_cast<MessageQueue*>(self->console_queue), nullptr, reinterpret_cast<const std::uint32_t*>(&message), kMessageDwords, static_cast<std::int32_t>(self->signal_queue));
+    S3RE_CALL(kMessageQueuePush, replay::Hooked_MessageQueue_Push)(
+        self->console_queue, nullptr, reinterpret_cast<const std::uint32_t*>(&message), kMessageDwords,
+        static_cast<std::int32_t>(self->signal_queue));
 }
 
 // Purpose: Collects the DirectInput mouse movement and, when asked, posts
@@ -531,6 +501,15 @@ S3RE_HOOK(0x0045ce10, CSiedlerMainWindow_OnMouseData, MouseDataFn, Original_CSie
 
 namespace {
 
+// The window's handler slots the fake vtable fills.
+namespace slot {
+enum : std::uint32_t {
+    kActivateApp = 5, kSetCursor = 9, kKey = 11, kChar, kSysKey, kLButtonDown, kLButtonUp, kRButtonDown, kRButtonUp,
+    kMouseMove, kNcMouseMove, kNcLButtonDown, kNcLButtonUp, kNcRButtonDown, kNcRButtonUp, kNcPaint, kNcActivate,
+    kDisplayChange, kMciNotify, kGameCursor, kMessage803, kDispatch,
+};
+}  // namespace slot
+
 constexpr std::size_t kWindowBytes = 0x100;
 constexpr std::uint32_t kThreadObject = 0xc0;  // the fake console thread inside the buffer
 constexpr std::uintptr_t kTestPostMouseDelta = 0x0045cea0;
@@ -587,12 +566,12 @@ WindowOutcome RunWindow(const std::vector<std::uint8_t>& start, bool throwInSetP
     std::uint8_t* image = out.image.data();
     g_windowBase = reinterpret_cast<std::uintptr_t>(image);
     g_windowLog = &out.log;
-    g_fakeWindowVtable[kSlotSoftwareCursorOff] = reinterpret_cast<std::uintptr_t>(&FakeCursorOff);
-    g_fakeWindowVtable[kSlotDispatch] = reinterpret_cast<std::uintptr_t>(&FakeDispatch);
-    g_fakeThreadVtable[kThreadSlot3] = reinterpret_cast<std::uintptr_t>(&FakeThreadSlot3);
+    g_fakeWindowVtable[slot::kMessage803] = reinterpret_cast<std::uintptr_t>(&FakeCursorOff);
+    g_fakeWindowVtable[slot::kDispatch] = reinterpret_cast<std::uintptr_t>(&FakeDispatch);
+    g_fakeThreadVtable[3] = reinterpret_cast<std::uintptr_t>(&FakeThreadSlot3);
     auto* window = reinterpret_cast<CSiedlerMainWindowFields*>(image);
     window->vtable = AddressOf(g_fakeWindowVtable);
-    window->console_thread = static_cast<std::uint32_t>(g_windowBase + kThreadObject);
+    window->console_thread = reinterpret_cast<ConsoleThreadFields*>(g_windowBase + kThreadObject);
     const std::uint32_t threadVtable = AddressOf(g_fakeThreadVtable);
     std::memcpy(image + kThreadObject, &threadVtable, 4);
     const std::uint32_t savedDepth = g_windowProcDepth.get();

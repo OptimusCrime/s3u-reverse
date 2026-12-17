@@ -43,6 +43,7 @@
 //   and operator=: 0x0060a9d0 CPlayerIndex (0x606630, 0x606ae0), 0x0060aea0
 //   CLMMessageBlock (0x601470, 0x601510).
 
+#include "game/framework/virtuals.h"
 #include "watcom/vector_base.h"
 #include "game/net/protocol_layout.h"
 
@@ -139,9 +140,7 @@ std::uint32_t BareResize(VectorBase* self, std::uint32_t n, std::uint32_t size, 
     }
     for (std::int32_t i = 0; i < self->filled; ++i) {
         const std::uint32_t element = self->data + static_cast<std::uint32_t>(i) * size;
-        const auto* vtable = *reinterpret_cast<const std::uint32_t* const*>(static_cast<std::uintptr_t>(element));
-        using DeletingFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t flags);
-        reinterpret_cast<DeletingFn>(static_cast<std::uintptr_t>(vtable[0]))(element, nullptr, 0);
+        game::framework::DestructorOf(static_cast<std::uintptr_t>(element)).DeletingDestructor(0);
     }
     msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(self->data)));
     self->filled = keep;

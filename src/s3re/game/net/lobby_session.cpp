@@ -79,8 +79,6 @@ constexpr std::uint32_t kStatusConnectionError = 6;  // the status message's fir
 constexpr std::uint32_t kStatusDetailError = 5;      // ... and second, for a lost connection
 constexpr std::uint32_t kStatusListLast = 0x08;      // the list's last link
 constexpr std::uint32_t kStatusListCount = 0x0c;     // its entry count
-constexpr std::uint32_t kSlotDestroyLink = 1;        // the list's virtual slot that destroys a link
-
 
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 void* Pointer(std::uint32_t value) { return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value)); }
@@ -152,8 +150,8 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_TakeStatusMessage(lobby::Lobb
         S3RE_CALL(kStatusMessageEmpty, Lobby_ZeroThreeDwords_5dc810)(&value, nullptr);
     } else {
         value = static_cast<const lobby::StatusMessageNode*>(Pointer(link))->value;
-        const auto* const vtable = *static_cast<const std::uintptr_t* const*>(list);
-        reinterpret_cast<Session1Fn>(vtable[kSlotDestroyLink])(list, nullptr, link);
+        static_cast<watcom::IsvSList*>(list)->Virtual().DestroyLink(
+            reinterpret_cast<watcom::SLink*>(static_cast<std::uintptr_t>(link)));
     }
     *out = value;
     return (Word(message) & 0xFFFFFF00u) | 1;  // AL = 1; the upper bytes: the original's EAX held `message`

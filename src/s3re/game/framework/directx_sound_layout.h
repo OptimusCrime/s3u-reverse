@@ -35,6 +35,8 @@ static_assert(sizeof(WaveFormat) == 0x12);
 struct CSoundFile {
     std::uint32_t vtable;  // +0x00
     msvc6::String name;    // +0x04
+
+    SoundFileVirtuals& Virtual() { return *reinterpret_cast<SoundFileVirtuals*>(this); }
 };
 static_assert(sizeof(CSoundFile) == 0x14);
 
@@ -82,7 +84,7 @@ struct CSoundEffect {
     std::uint32_t vtable;         // +0x00
     EffectBufferDict duplicates;  // +0x04 key -> duplicate buffer (keys from g_soundDuplicateCounter)
     CSoundEffectBuffer master;    // +0x90 the buffer the sample is loaded into
-    void* file;                   // +0xa0 DirectX::CSoundFile* (owned; not set by the constructor)
+    CSoundFile* file;             // +0xa0 (owned; not set by the constructor)
     WaveFormat format;            // +0xa4 from the file
     std::uint8_t padb6[2];        // +0xb6
     std::uint32_t bytes;          // +0xb8 the sample's size in the buffer

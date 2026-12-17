@@ -8,6 +8,8 @@
 // allocated.
 
 #include "game/class_types.h"
+#include "game/framework/thread_layout.h"
+#include "game/framework/virtuals.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -28,15 +30,6 @@ struct LobbyClient;
 namespace s3re::game {
 
 #pragma pack(push, 1)
-// A Win32::CEvent embedded in the console thread (0x14 bytes): LeaveGame
-// calls slot 1 of the vtable at its +4 (probably Close).
-struct EventObject {
-    std::uint32_t head;    // +0x00
-    std::uint32_t vtable;  // +0x04
-    std::uint8_t rest[0x14 - 8];
-};
-static_assert(sizeof(EventObject) == 0x14);
-
 struct ConsoleThreadFields {
     std::uint32_t vtable;         // +0x00 0x6553fc
     std::uint8_t unk004[4];
@@ -45,21 +38,21 @@ struct ConsoleThreadFields {
     const char* command_line;     // +0x14 the program's command line (ParseCommandLine)
     std::uint8_t unk018[0x44 - 0x18];
     std::uint32_t game_state;     // +0x44 0, 1 or 2 (vf07, SetGameState; -demo sets 1)
-    std::uint32_t console_queue;  // +0x48 "lpConsoleQueue": a CEventQueue(0x2000) made by vf04 (0x404bf3);
+    MessageQueue* console_queue;  // +0x48 "lpConsoleQueue": a CEventQueue(0x2000) made by vf04 (0x404bf3);
                                   //       passed to the menu draw thread (EnterMenus) and CLogicThread::Setup;
                                   //       LeaveState deletes it through its +4 subobject
-    std::uint32_t object4c;       // +0x4c the queue to the network thread (EnterGame; deleted by LeaveGame
+    MessageQueue* object4c;        // +0x4c the queue to the network thread (EnterGame; deleted by LeaveGame
                                   //       through its +4 subobject's vtable)
-    std::uint32_t object50;       // +0x50 the queue from the network thread (the same)
+    MessageQueue* object50;        // +0x50 the queue from the network thread (the same)
     CSiedlerMainWindowFields* main_window;    // +0x54 "lpMainWindow": the CSiedlerMainWindow (0xc8 bytes, vf04 0x404c53;
                                   //       vf06 returns it; Lobby_sub_45ae60, PostMessage)
-    std::uint32_t direct_draw;    // +0x58 the DirectX::CDirectDraw (0xc bytes, vf04 0x404de2; its +4 the
+    framework::CDirectDraw* direct_draw;    // +0x58 the DirectX::CDirectDraw (0xc bytes, vf04 0x404de2; its +4 the
                                   //       IDirectDraw); passed to the menu draw thread (EnterMenus)
     framework::CDIMouse* mouse;          // +0x5c "lpMouse": a DirectX::CDirectInputDevice (0x24 bytes, vf04 0x404f16)
-    std::uint32_t object60;       // +0x60 the draw data (DrawData, EnterGame passes its address); destroyed by
+    DrawDataView* object60;        // +0x60 the draw data (DrawData, EnterGame passes its address); destroyed by
                                   //       DrawData::~DrawData 0x405a50 and freed by LeaveGame
-    EventObject event64;          // +0x64 the draw event (a Win32::CEvent; EnterGame)
-    EventObject event78;          // +0x78 the draw-request event
+    framework::CEvent event64;          // +0x64 the draw event (a Win32::CEvent; EnterGame)
+    framework::CEvent event78;          // +0x78 the draw-request event
     std::uint32_t value8c;        // +0x8c the draw thread (EnterGame; vf07 in state 1)
     s3re::game::CLogicThread* logic_90;       // +0x90 the logic thread (EnterGame)
     std::uint32_t value94;        // +0x94 the menu draw thread (EnterMenus; vf07 in state 0)
@@ -79,6 +72,8 @@ struct ConsoleThreadFields {
     std::uint32_t step_key_b8;    // +0xb8 the value CountStartupStep counts
     std::uint32_t value_bc;       // +0xbc 14 or 15 (SetGameState from state 1)
     std::uint8_t mutex_c0[0x18];  // +0xc0 a Win32::CMutex; the virtual bases follow
+
+    framework::AppVirtuals& Virtual() { return *reinterpret_cast<framework::AppVirtuals*>(this); }
 
     // <generated methods: python tools/class_methods.py gen>
     void CheckWinsock();

@@ -389,8 +389,7 @@ std::uint32_t __fastcall Win32_CFileMapping_Close(framework::CFileMapping* self,
     std::uint32_t result = self->CWin32Handle::Close();  // the base class's
     void* const file = reinterpret_cast<void*>(mapping->file);
     if (file != nullptr) {
-        const auto* const vtable = *static_cast<const std::uint32_t* const*>(file);
-        result = reinterpret_cast<DeletingFn>(vtable[0])(file, nullptr, 1);
+        result = framework::DestructorOf(file).DeletingDestructor(1);
     }
     mapping->file = 0;
     return result;

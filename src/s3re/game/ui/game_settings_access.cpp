@@ -50,6 +50,7 @@
 //   game setup dialogs, NewGame's callers, CNetSession). Was
 //   GameSetup_sub_431900.
 
+#include "game/framework/virtuals.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/fileformats/map_file.h"
@@ -163,9 +164,7 @@ void __fastcall GameSettings_RandomMapParams(const GameSettings* self, void*, st
 // Purpose: Frees the map or savegame file once the world has been built from it.
 void __fastcall GameSettings_DeleteMapFile(GameSettings* self, void*) {
     if (self->map_file != nullptr) {
-        using DeletingDestructorFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t flags);
-        const auto* vtable = *reinterpret_cast<const std::uintptr_t* const*>(self->map_file);
-        reinterpret_cast<DeletingDestructorFn>(vtable[0])(self->map_file, nullptr, 1);
+        framework::DestructorOf(self->map_file).DeletingDestructor(1);
     }
     self->map_file = nullptr;
 }

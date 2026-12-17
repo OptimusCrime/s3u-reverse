@@ -56,6 +56,7 @@
 // 0x5dc7a0, the virtual destructor (slot 0, 0) of the last one, length
 // and filled - 1), otherwise i + 1. The section left; EAX: Leave's.
 
+#include "game/framework/virtuals.h"
 #include "game/framework/running_session.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -189,8 +190,6 @@ void AssignDefaultChat(lobby::PrivateChat* chat) {
 void FindChat(lobby::PrivateChatVector* chats, std::uint32_t key, void* chat) {
     std::int32_t index = 0;
     if (chats->length != 0) {
-        using FindFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t key, std::uint32_t mode,
-                                                  std::int32_t* index);
         if (chats->Find(AsPointer(key), kFindModeIndex, &index) != 0) {
             (reinterpret_cast<lobby::PrivateChat*>(chat))
                 ->Assign(&(*chats)[index]);
@@ -374,8 +373,6 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_AnswerPrivateChat(lobby::Lobb
     std::int32_t index = 0;
     std::int32_t found = -1;
     if (chats->length != 0) {
-        using FindFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t key, std::uint32_t mode,
-                                                  std::int32_t* index);
         if (chats->Find(AsPointer(key), kFindModeIndex, &index) != 0) {
             found = index;
         }
@@ -412,8 +409,7 @@ void RemoveChatAt(lobby::PrivateChatVector* chats, std::int32_t index) {
             ->Assign(static_cast<const s3re::game::lobby::PrivateChat*>(ChatAt(chats, at + 1)));
     }
     void* const lastChat = ChatAt(chats, static_cast<std::int32_t>(chats->length - 1));
-    const auto* const vtable = static_cast<const std::uintptr_t*>(AsPointer(*static_cast<std::uint32_t*>(lastChat)));
-    reinterpret_cast<This1Fn>(vtable[0])(lastChat, nullptr, 0);
+    framework::DestructorOf(lastChat).DeletingDestructor(0);
     --chats->length;
     --chats->filled;
 }
@@ -727,8 +723,6 @@ std::uint32_t __fastcall WrongAnswer(lobby::LobbySession* self, void* /*edx*/, s
     std::int32_t index = 0;
     std::int32_t found = -1;
     if (chats->length != 0) {
-        using FindFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t key, std::uint32_t mode,
-                                                  std::int32_t* index);
         if (chats->Find(AsPointer(key), kFindModeIndex, &index) != 0) {
             found = index;
         }

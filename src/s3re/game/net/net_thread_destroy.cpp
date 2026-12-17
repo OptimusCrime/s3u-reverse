@@ -22,6 +22,7 @@
 //   bag (0x463020 on +0xac), ~CNetThreadBase 0x46a050 (the handle part).
 //   EAX: ~CNetThreadBase's.
 
+#include "game/framework/virtuals.h"
 #include "game/framework/thread_layout.h"
 #include "game/net/net_help_layout.h"
 #include "watcom/isv_slist.h"
@@ -126,11 +127,6 @@ using Log1Fn = std::uint32_t(__cdecl*)(const char* format, std::uint32_t value);
 void Delete(std::uint32_t block) {
     msvc6::GameOperatorDelete(block);
 }
-// An object's slot 0 (its scalar deleting destructor) with flag 1.
-void DeleteVirtual(std::uint32_t object) {
-    const auto* const vtable = *reinterpret_cast<const std::uint32_t* const*>(static_cast<std::uintptr_t>(object));
-    reinterpret_cast<Member1>(vtable[0])(object, nullptr, kDeleteFlag);
-}
 // The element at `index` of a vector of pointers.
 std::uint32_t ElementAt(const VectorBase& vector, std::uint32_t index) {
     return reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(vector.data))[index];
@@ -188,7 +184,7 @@ void __fastcall CNetThread_Destroy(std::uintptr_t handle, void*) {
     watcom::SkipListOf(&thread->execute_types)->Clear();
     for (std::uint32_t i = 0; i < thread->outgoing.length; ++i) {
         if (const std::uint32_t request = ElementAt(thread->outgoing, i); request != 0) {
-            DeleteVirtual(request);
+            framework::DestructorOf(static_cast<std::uintptr_t>(request)).DeletingDestructor(kDeleteFlag);
         }
     }
     Empty(&thread->outgoing);
@@ -208,7 +204,7 @@ void __fastcall CNetThread_Destroy(std::uintptr_t handle, void*) {
     Empty(&thread->acknowledge_vector);
     thread->waits.waitables.ClearAndDestroy();
     if (thread->event_file != 0) {
-        DeleteVirtual(reinterpret_cast<std::uintptr_t>(thread->event_file));
+        framework::DestructorOf(thread->event_file).DeletingDestructor(kDeleteFlag);
     }
     thread->event_file = 0;
     // (the counters follow each other in the order of the texts)

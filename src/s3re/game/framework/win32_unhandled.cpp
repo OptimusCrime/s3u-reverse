@@ -104,9 +104,6 @@ enum ExceptionKind : std::uint32_t {
 };
 
 constexpr std::uint32_t kMessageUnhandledException = 0x600;  // posted to the parent thread
-constexpr std::uint32_t kSlotDeletingDestructor = 0;         // the exceptions' vtable slots
-constexpr std::uint32_t kSlotDescribe = 1;
-constexpr std::uint32_t kSlotIsMessagedThread = 3;           // CThread's
 constexpr std::uint32_t kDeleteFlags = 1;
 constexpr std::uint32_t kAppMessagedThread = 0x0c;           // the application's CMessagedThread part
 constexpr std::uint32_t kErrorBoxStyle = MB_ICONHAND | MB_SYSTEMMODAL;  // 0x1010
@@ -131,16 +128,9 @@ std::uint32_t CallThis(Target address, const void* self, Args... args) {
     return reinterpret_cast<Fn>(address)(self, nullptr, ArgWord(args)...);
 }
 
-template <typename... Args>
-std::uint32_t CallVirtual(const void* object, std::uint32_t slot, Args... args) {
-    const auto* vtable = *static_cast<const std::uintptr_t* const*>(object);
-    return CallThis(vtable[slot], object, args...);
-}
-
 // exception->Describe(&result) (slot 1); returns the string it filled.
 const String* Describe(void* exception, String* result) {
-    return reinterpret_cast<const String*>(
-        static_cast<std::uintptr_t>(CallVirtual(exception, kSlotDescribe, result)));
+    return static_cast<framework::CException*>(exception)->Virtual().Describe(result);
 }
 
 // A string's text, the static empty string for none.
@@ -172,8 +162,8 @@ void BuildUnusedLogLine(void* exception) {
 // The thread to tell about the exception (0x60e6a1): the parent if it is a
 // messaged thread, else the application's messaged-thread part, else none.
 void* FindMessagedThread(const framework::CThread* thread) {
-    void* const parent = reinterpret_cast<void*>(static_cast<std::uintptr_t>(thread->unk24));
-    if (parent != nullptr && CallVirtual(parent, kSlotIsMessagedThread) != 0) {
+    auto* const parent = reinterpret_cast<framework::CThread*>(static_cast<std::uintptr_t>(thread->unk24));
+    if (parent != nullptr && parent->Virtual().IsMessagedThread() != 0) {
         using DynamicCastFn = void*(__cdecl*)(void* object, std::int32_t vfDelta, std::uintptr_t source,
                                               std::uintptr_t target, std::int32_t isReference);
         void* const messaged = S3RE_CALL_AS(kDynamicCast, msvc6::Rtti_DynamicCast, DynamicCastFn)(
@@ -185,8 +175,8 @@ void* FindMessagedThread(const framework::CThread* thread) {
     // The application's CThread part: its virtual base (vbtable at +4).
     std::uint8_t* const app = g_app;
     const auto* const vbtable = *reinterpret_cast<const std::int32_t* const*>(app + 4);
-    const void* const appThread = app + 4 + vbtable[1];
-    if (CallVirtual(appThread, kSlotIsMessagedThread) == 0) {
+    auto* const appThread = reinterpret_cast<framework::CThread*>(app + 4 + vbtable[1]);
+    if (appThread->Virtual().IsMessagedThread() == 0) {
         return nullptr;
     }
     const auto appAgain = reinterpret_cast<std::uintptr_t>(g_app.get());
@@ -208,7 +198,7 @@ void DescribeForReport(String* message, std::uint32_t kind, void* exception, std
         msvc6::String_AssignSubstr(message, nullptr, description, 0, msvc6::detail::Npos());
         framework::CallEraseAndFree(&described);
         if (kind == kKindException && exception != nullptr) {
-            CallVirtual(exception, kSlotDeletingDestructor, kDeleteFlags);
+            static_cast<framework::CException*>(exception)->Virtual().DeletingDestructor(kDeleteFlags);
         }
         break;
     }

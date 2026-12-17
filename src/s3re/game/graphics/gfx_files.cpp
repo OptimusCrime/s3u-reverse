@@ -18,6 +18,7 @@
 //   else AL = the low byte of `otherwise`; the rest of EAX is the drive
 //   type's (0 for every type Windows returns).
 
+#include "game/framework/virtuals.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
@@ -44,9 +45,6 @@ namespace {
 
 using gfx::CGraphicsData;
 
-// Win32::CFileMapping's virtual slot 1.
-constexpr std::uint32_t kMappingCloseSlot = 1;
-
 constexpr std::uint32_t kDriveRemovable = 2;  // DRIVE_REMOVABLE
 constexpr std::uint32_t kDriveCdrom = 5;      // DRIVE_CDROM
 
@@ -72,9 +70,7 @@ void __fastcall CGraphicsData_Close(gfx::CGraphicsData* self, void* /*edx*/) {
                 void* const mapping = reinterpret_cast<void*>(gfx->mappings[group]);
                 (reinterpret_cast<framework::CFileMapping*>(mapping))->UnmapView(gfx->views[group]);
                 // Read again: the mapping pointer after the call, as the original.
-                void* const again = reinterpret_cast<void*>(gfx->mappings[group]);
-                const auto* const vtable = *static_cast<const std::uint32_t* const*>(again);
-                reinterpret_cast<VirtualFn>(vtable[kMappingCloseSlot])(again, nullptr);
+                reinterpret_cast<framework::HandleVirtuals*>(gfx->mappings[group])->Close();
             }
             gfx->views[group] = 0;
             gfx->textTables[group] = nullptr;

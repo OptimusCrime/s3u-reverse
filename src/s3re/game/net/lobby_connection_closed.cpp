@@ -38,6 +38,7 @@
 // with (block, block)), 4 the temporary player (0x5da200), 5/8 the local
 // chat (0x5dc6f0).
 
+#include "game/framework/virtuals.h"
 #include "watcom/isv_slist.h"
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -240,10 +241,7 @@ void RemoveChat(Frame& f, LobbySession* session) {
     if (chats->length == 0) {
         return;
     }
-    using FindFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t key, std::uint32_t one,
-                                              std::int32_t* index);
-    const auto find = reinterpret_cast<FindFn>(static_cast<std::uint32_t*>(AsPointer(chats->vtable))[kFindSlot]);
-    if (find(chats, nullptr, Address(f.chat), 1, &index) == 0) {
+    if (chats->Find(f.chat, 1, &index) == 0) {
         return;
     }
     for (std::int32_t k = index; k < static_cast<std::int32_t>(chats->length - 1); ++k) {
@@ -252,9 +250,7 @@ void RemoveChat(Frame& f, LobbySession* session) {
             ->Assign(reinterpret_cast<const s3re::game::lobby::PrivateChat*>(element + kPrivateChatBytes));
     }
     const std::uint32_t last = chats->data + (chats->length - 1) * kPrivateChatBytes;
-    const auto* const vtable = static_cast<const std::uint32_t*>(AsPointer(ListWord(last, 0)));
-    const std::uint32_t destroy = vtable[kDestroySlot];
-    Call(destroy, last, 0);
+    framework::DestructorOf(static_cast<std::uintptr_t>(last)).DeletingDestructor(0);
     --chats->length;
     --chats->filled;
 }

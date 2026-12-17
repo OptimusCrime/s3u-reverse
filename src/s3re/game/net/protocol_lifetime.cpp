@@ -98,6 +98,7 @@
 // byte block is freed while the exception unwinds, as the originals' EH
 // frames do (ConstructProtocol).
 
+#include "game/framework/virtuals.h"
 #include "game/framework/thread_layout.h"
 #include "game/net/protocol_layout.h"
 #include "game/call.h"
@@ -282,10 +283,7 @@ void EnsureProtocol(PlayerIndex* self, std::uint32_t a, std::uint32_t b, std::ui
 void DestroyEntries(watcom::VectorBase* index) {
     for (std::int32_t i = 0; i < index->filled; ++i) {
         const std::uint32_t entry = index->data + static_cast<std::uint32_t>(i) * kPlayerIndexSize;
-        using SlotFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t flags);
-        const auto* vtable = reinterpret_cast<const SlotFn*>(static_cast<std::uintptr_t>(
-            *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(entry))));
-        vtable[0](entry, nullptr, 0);
+        framework::DestructorOf(static_cast<std::uintptr_t>(entry)).DeletingDestructor(0);
     }
     msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(index->data)));
 }

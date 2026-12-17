@@ -11,6 +11,7 @@
 // Unwinding (0x64bb3e): the remaining members on a throw (none of these
 // calls throws in practice); ours has none.
 
+#include "game/framework/virtuals.h"
 #include "game/framework/thread_layout.h"
 #include "game/call.h"
 #include "game/net/lobby_client_layout.h"
@@ -84,11 +85,8 @@ void __fastcall LobbyClient_CLobbyClient_Destroy(s3re::game::lobby::LobbyClient*
     if (c->session != 0) {
         self->Logout();
         if (c->session != 0) {
-            using DeleteFn = void*(__fastcall*)(std::uint32_t session, void* edx, std::uint32_t flags);
-            const auto* const vtable = reinterpret_cast<const DeleteFn*>(
-                static_cast<std::uintptr_t>(*reinterpret_cast<const std::uint32_t*>(
-                    static_cast<std::uintptr_t>(c->session))));
-            vtable[kDeletingDestructorSlot](c->session, nullptr, kDeleteFlag);
+            reinterpret_cast<framework::UdpSessionVirtuals*>(static_cast<std::uintptr_t>(c->session))
+                ->DeletingDestructor(kDeleteFlag);
         }
     }
     for (String* text : {&c->textA0, &c->text90}) {

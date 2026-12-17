@@ -85,12 +85,6 @@ constexpr std::uintptr_t kDynamicCast = 0x0061f9f0;      // __RTDynamicCast (CRT
 namespace off {
 }  // namespace off
 
-template <typename Fn>
-Fn Slot(std::uintptr_t object, std::uint32_t slot) {
-    const auto* vtable = *reinterpret_cast<const std::uint32_t* const*>(object);
-    return reinterpret_cast<Fn>(vtable[slot / 4]);
-}
-
 std::uintptr_t ElementPart(std::uintptr_t group) {
     const auto* vbtable = *reinterpret_cast<const std::int32_t* const*>(group + 4);
     return group + 4 + vbtable[1];

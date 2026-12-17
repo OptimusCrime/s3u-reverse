@@ -37,6 +37,7 @@
 // since a message never extends past the block: the constructor's check
 // line 411 throws first).
 
+#include "game/framework/virtuals.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
@@ -378,8 +379,7 @@ void DestroyListInline(VectorBase* list) {
     if (list->data != 0) {
         for (std::int32_t i = 0; i < list->filled; ++i) {
             void* const element = Ptr(list->data + static_cast<std::uint32_t>(i) * sizeof(CLMGeneric));
-            const auto* vtable = static_cast<const Fn1*>(Ptr(*static_cast<const std::uint32_t*>(element)));
-            vtable[0](element, nullptr, 0);
+            framework::DestructorOf(element).DeletingDestructor(0);
         }
         msvc6::GameOperatorDelete(Ptr(list->data));
     }

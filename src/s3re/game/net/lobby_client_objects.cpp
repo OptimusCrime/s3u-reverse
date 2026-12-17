@@ -38,6 +38,7 @@
 //   lobbyclient.cpp, 2730). Then its SetVector60 (0x5c5040) with +8. EAX:
 //   SetVector60's (no caller reads it).
 
+#include "game/framework/virtuals.h"
 #include "game/net/socket_address.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -126,10 +127,6 @@ std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpre
 void* Pointer(std::uint32_t value) { return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value)); }
 std::uint8_t* Bytes(void* p) { return static_cast<std::uint8_t*>(p); }
 std::uint32_t& At(void* p, std::uint32_t offset) { return *reinterpret_cast<std::uint32_t*>(Bytes(p) + offset); }
-
-std::uint32_t VirtualSlot(void* object, std::uint32_t slot) {
-    return static_cast<std::uint32_t>((*static_cast<const std::uintptr_t* const*>(object))[slot]);
-}
 
 void EmptyString(msvc6::String& s, std::uint8_t allocator) {
     s.allocator = allocator;
@@ -255,9 +252,7 @@ std::uint32_t __fastcall LobbyClient_CGroup_InsertVector9c(lobby::Group* self, v
     std::uint8_t* const vector = Bytes(self) + kGroupVector9c;
     std::int32_t index = 0;
     if (At(self, kGroupVector9cCount) != 0) {
-        using FindFn = std::uint32_t(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t, std::int32_t*);
-        reinterpret_cast<FindFn>(VirtualSlot(vector, kSlotFindWithIndex))(vector, nullptr, value, kFindInsertPoint,
-                                                                         &index);
+        watcom::VectorAt(reinterpret_cast<std::uintptr_t>(vector)).Find(Pointer(value), kFindInsertPoint, &index);
     }
     return S3RE_CALL(kVectorInsertAt, watcom::LobbyPlayerVector_InsertAt)(
         reinterpret_cast<watcom::VectorBase*>(vector), nullptr, static_cast<std::uint32_t>(index), value);
@@ -290,8 +285,8 @@ S3RE_HOOK(0x005dcbd0, LobbyClient_CLobbyClient_NewSession,decltype(&LobbyClient_
 void __fastcall LobbyClient_CLobbyClient_NewSession(lobby::LobbyClient* self, void* /*edx*/) {
     LobbyClient* const client = self;
     if (client->session != 0) {
-        void* const old = Pointer(client->session);
-        reinterpret_cast<Obj1Fn>(VirtualSlot(old, kSlotDeletingDestructor))(old, nullptr, kDeleteFlag);
+        reinterpret_cast<framework::UdpSessionVirtuals*>(static_cast<std::uintptr_t>(client->session))
+            ->DeletingDestructor(kDeleteFlag);
     }
     client->session = 0;
     client->unkB1 = 0;
