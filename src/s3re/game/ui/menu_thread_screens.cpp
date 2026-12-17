@@ -82,7 +82,7 @@ namespace s3re::game {
 // framework/game_config.cpp
 // framework/game_config_cd.cpp
 // framework/game_config_fields.cpp
-std::uint32_t __fastcall GetMemberDword84(const void* self, void*);
+fileformats::CMapFile* __fastcall GetMemberDword84(const void* self, void*);
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
@@ -393,7 +393,7 @@ std::uint32_t __fastcall MenuDrawThread_OnGameLaunchResult(menus::CDrawThread* s
     case kResultStart: {
         if (static_cast<std::uint8_t>(
                 g_gameSettings.get().IsMultiplayer()) == 0) {
-            fileformats::CMapFile* const map = reinterpret_cast<game::fileformats::CMapFile*>(reinterpret_cast<GameSettings*>(g_gameSettings.address())->GetMapFile());
+            fileformats::CMapFile* const map = reinterpret_cast<GameSettings*>(g_gameSettings.address())->GetMapFile();
             const std::uint32_t briefingChunk = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(map->GetChunk(kChunkBriefing, 0)));
             if (briefingChunk != 0) {
                 ShowBriefing(self, map, briefingChunk);

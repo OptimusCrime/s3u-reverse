@@ -34,7 +34,7 @@
 // The functions called here.
 namespace s3re::watcom {
 struct VectorBase;
-std::uint32_t __fastcall SortedVector_Contains_5dfba0(s3re::watcom::VectorBase* self, void*, std::uint32_t value);  // 0x5dfba0
+std::uint32_t __fastcall SortedVector_Contains_5dfba0(s3re::watcom::VectorBase* self, void*, const game::lobby::Group* value);  // 0x5dfba0
 std::uint32_t __fastcall SortedVector_Index_5dfca0(s3re::watcom::VectorBase* self, void*, std::uint32_t value);  // 0x5dfca0
 }  // namespace s3re::watcom
 
@@ -109,7 +109,7 @@ void RemoveOption(CLobbyManager* self, Dword type) {
     Dword contains;
     {
         TypeGroup group(type, Strings::kFromChars);
-        contains = S3RE_CALL(so::kContains, watcom::SortedVector_Contains_5dfba0)(&options, nullptr, reinterpret_cast<std::uint32_t>(group.get()));
+        contains = S3RE_CALL(so::kContains, watcom::SortedVector_Contains_5dfba0)(&options, nullptr, group.get());
     }
     if (contains == 0) {
         return;

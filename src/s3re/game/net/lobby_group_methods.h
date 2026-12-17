@@ -20,7 +20,7 @@ s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_Copy(s3re::game::lobby::
 void __fastcall LobbyClient_CGroup_Destroy(s3re::game::lobby::Group* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CGroup_GetFlag80(s3re::game::lobby::Group* self, void* edx);
 s3re::game::lobby::GroupVector* __fastcall LobbyClient_CGroup_GetGroups(s3re::game::lobby::Group* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CGroup_GetGuid(s3re::game::lobby::Group* self, void* edx, std::uint32_t result);
+const s3re::game::framework::Guid* __fastcall LobbyClient_CGroup_GetGuid(s3re::game::lobby::Group* self, void* edx, std::uint32_t result);
 s3re::watcom::VectorBase* __fastcall LobbyClient_CGroup_GetImages(s3re::game::lobby::Group* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CGroup_GetName(s3re::game::lobby::Group* self, void* edx, std::uint32_t result);
 std::uint32_t __fastcall LobbyClient_CGroup_GetPlayerCount(s3re::game::lobby::Group* self, void* edx);
@@ -83,7 +83,7 @@ __forceinline std::uint32_t Group::GetFlag80() {
 __forceinline s3re::game::lobby::GroupVector* Group::GetGroups() {
     return S3RE_CALL(0x005db540, s3re::game::LobbyClient_CGroup_GetGroups)(this, nullptr);
 }
-__forceinline std::uint32_t Group::GetGuid(std::uint32_t result) {
+__forceinline const s3re::game::framework::Guid* Group::GetGuid(std::uint32_t result) {
     return S3RE_CALL(0x005db4c0, s3re::game::LobbyClient_CGroup_GetGuid)(this, nullptr, result);
 }
 __forceinline s3re::watcom::VectorBase* Group::GetImages() {

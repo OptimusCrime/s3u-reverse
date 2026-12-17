@@ -111,7 +111,7 @@ namespace s3re::game {
 // fileformats/map_file.cpp
 // framework/framework_helpers.cpp
 // framework/framework_small.cpp
-std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t capacity, std::uint32_t b);
+std::uint32_t __fastcall WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity, std::uint32_t b);
 // ui/game_settings_local_player.cpp
 void __fastcall GameSettings_SetupLocalPlayer(GameSettings* self, void*, std::uint32_t netPlayer,
                                                        std::uint32_t clan);
@@ -311,8 +311,8 @@ void AddPlayer(NewGameState& s, CTeam* team, std::int32_t party, std::int32_t pl
     setup.Destruct();
 }
 
-std::uint32_t TeamAt(const VectorBase* teams, std::int32_t index) {
-    return teams->data + static_cast<std::uint32_t>(index) * sizeof(CTeam);
+CTeam* TeamAt(const VectorBase* teams, std::int32_t index) {
+    return reinterpret_cast<game::CTeam*>(teams->data + static_cast<std::uint32_t>(index) * sizeof(CTeam));
 }
 
 // The team vector's inlined sorted insert (0x4320cb..0x43220f).
@@ -341,17 +341,17 @@ void InsertTeam(GameSettings* self, const CTeam* team) {
     }
     const auto length = static_cast<std::int32_t>(teams->length);
     if (index == length) {
-        if (const std::uint32_t slot = TeamAt(teams, index); slot != 0) {
-            S3RE_CALL(kTeamCopyConstruct, CTeam_CopyConstruct)(reinterpret_cast<CTeam*>(slot), nullptr, team);
+        if (CTeam* const slot = TeamAt(teams, index); slot != 0) {
+            S3RE_CALL(kTeamCopyConstruct, CTeam_CopyConstruct)(slot, nullptr, team);
         }
     } else {
-        if (const std::uint32_t slot = TeamAt(teams, length); slot != 0) {
-            S3RE_CALL(kTeamCopyConstruct, CTeam_CopyConstruct)(reinterpret_cast<CTeam*>(slot), nullptr, reinterpret_cast<const CTeam*>(TeamAt(teams, length - 1)));
+        if (CTeam* const slot = TeamAt(teams, length); slot != 0) {
+            S3RE_CALL(kTeamCopyConstruct, CTeam_CopyConstruct)(slot, nullptr, TeamAt(teams, length - 1));
         }
         for (std::int32_t i = length - 2; i >= index; --i) {
-            S3RE_CALL(kTeamAssign, CTeam_Assign)(reinterpret_cast<CTeam*>(TeamAt(teams, i + 1)), nullptr, reinterpret_cast<const CTeam*>(TeamAt(teams, i)));
+            S3RE_CALL(kTeamAssign, CTeam_Assign)(TeamAt(teams, i + 1), nullptr, TeamAt(teams, i));
         }
-        S3RE_CALL(kTeamAssign, CTeam_Assign)(reinterpret_cast<CTeam*>(TeamAt(teams, index)), nullptr, team);
+        S3RE_CALL(kTeamAssign, CTeam_Assign)(TeamAt(teams, index), nullptr, team);
     }
     ++teams->length;
     ++teams->filled;

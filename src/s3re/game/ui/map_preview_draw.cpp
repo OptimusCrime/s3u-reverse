@@ -66,7 +66,7 @@ namespace s3re::game {
 std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
 // framework/game_config_fields.cpp
-std::uint32_t __fastcall GetMemberDword84(const void* self, void*);
+fileformats::CMapFile* __fastcall GetMemberDword84(const void* self, void*);
 // graphics/directx_surface.cpp
 std::int32_t __fastcall DirectX_CSurface_CheckResult(framework::CSurface* self, void*, std::int32_t hr, const char* where);
 // ui/screen_element.cpp
@@ -167,7 +167,7 @@ std::uint32_t __fastcall CBriefingDialog_Draw(std::uintptr_t self, void*, framew
     auto* const dialog = ui::ObjectFromElement<CBriefingDialog>(self);
     RECT rect = ScaledRect(kBriefingRect);
     dialog->CScreenGroup::Draw(surface, a, b);
-    auto* mapFile = reinterpret_cast<game::fileformats::CMapFile*>(reinterpret_cast<GameSettings*>(g_gameSettings.address())->GetMapFile());
+    auto* mapFile = reinterpret_cast<GameSettings*>(g_gameSettings.address())->GetMapFile();
     const auto* const chunk = reinterpret_cast<const fileformats::MapPreviewChunk*>(
         (mapFile)->GetChunk(kPreviewChunk, 0));
     ddraw::SurfaceDesc desc;

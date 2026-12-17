@@ -135,7 +135,7 @@ void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* 
 gfx::CGraphicsData* __cdecl Dialog_GraphicsData();
 // ui/ui_control_members.cpp
 // ui/ui_dialog_init.cpp
-std::uint32_t __fastcall Dialog_Init(void*, void*, framework::CSurface* surface, gfx::CGraphicsData* graphicsData);
+std::uint32_t __fastcall Dialog_Init(ui::CScreenElement*, void*, framework::CSurface* surface, gfx::CGraphicsData* graphicsData);
 // ui/ui_list_view_cells.cpp
 // ui/ui_list_view_lines.cpp
 // ui/ui_list_view_setters.cpp

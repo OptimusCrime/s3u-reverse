@@ -11,7 +11,7 @@
 namespace s3re::game {
 
 void* __fastcall CScreenElement_Construct(s3re::game::ui::CScreenElement* self, void* edx);
-void* __fastcall CScreenElement_ConstructRect(s3re::game::ui::CScreenElement* self, void* edx, const RECT* rect);
+s3re::game::ui::CScreenElement* __fastcall CScreenElement_ConstructRect(s3re::game::ui::CScreenElement* self, void* edx, const RECT* rect);
 std::uint32_t __fastcall CScreenElement_ContainsPoint(s3re::game::ui::CScreenElement* self, void* edx, std::uint32_t x, std::uint32_t y);
 s3re::game::ui::CScreenElement* __fastcall CScreenElement_DeletingDestroy(s3re::game::ui::CScreenElement* self, void* edx, std::uint32_t flags);
 void __fastcall CScreenElement_Destroy(s3re::game::ui::CScreenElement* self, void* edx);
@@ -47,7 +47,7 @@ namespace s3re::game::ui {
 __forceinline void* CScreenElement::Construct() {
     return S3RE_CALL(0x00415610, s3re::game::CScreenElement_Construct)(this, nullptr);
 }
-__forceinline void* CScreenElement::ConstructRect(const RECT* rect) {
+__forceinline s3re::game::ui::CScreenElement* CScreenElement::ConstructRect(const RECT* rect) {
     return S3RE_CALL(0x00415660, s3re::game::CScreenElement_ConstructRect)(this, nullptr, rect);
 }
 __forceinline std::uint32_t CScreenElement::ContainsPoint(std::uint32_t x, std::uint32_t y) {

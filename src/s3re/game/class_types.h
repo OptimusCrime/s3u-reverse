@@ -17,6 +17,8 @@ struct CTextException;
 }  // namespace s3re::thirdparty
 
 namespace s3re::watcom {
+struct IntVector;
+struct StringVector;
 struct IsvSList;
 struct IsvSListIter;
 struct SLink;
@@ -180,6 +182,7 @@ struct HelperThread;
 struct ImageDescription;
 struct LobbyClient;
 struct LobbySession;
+struct MessageHandler;
 struct Player;
 struct PrivateChat;
 struct SocketAddress;

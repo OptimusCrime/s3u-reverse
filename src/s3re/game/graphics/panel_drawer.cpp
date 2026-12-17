@@ -320,8 +320,8 @@ void PanelDrawer::DrawPlayers() {
         if (static_cast<std::uint32_t>(S3RE_CALL(kStringCompareText, msvc6::String_CompareText)(&name_, nullptr, texts::kEmpty.c_str())) == 0) {
             msvc6::String noName{};
             std::uint8_t allocator = 0;
-            const std::uint32_t made = reinterpret_cast<std::uint32_t>(noName.FromText(texts::kNoName.c_str(), &allocator));
-            name_.AssignSubstr(reinterpret_cast<const s3re::msvc6::String*>(made), 0, static_cast<std::uint32_t>(g_stringNpos.get()));
+            const msvc6::String* const made = noName.FromText(texts::kNoName.c_str(), &allocator);
+            name_.AssignSubstr(made, 0, static_cast<std::uint32_t>(g_stringNpos.get()));
             noName.Tidy(1);
         }
         // The player's colour (0x4c20f0..0x4c2199).

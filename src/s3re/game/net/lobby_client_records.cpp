@@ -87,7 +87,7 @@ T* AsPointer(std::uint32_t value) {
 // The replacements are declared here so that the tests below can name them.
 std::uint32_t __fastcall LobbyClient_CPlayer_GetAddress(lobby::Player* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CPlayer_GetUnk50(lobby::Player* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CGroup_GetGuid(lobby::Group* self, void* edx, std::uint32_t result);
+const framework::Guid* __fastcall LobbyClient_CGroup_GetGuid(lobby::Group* self, void* edx, std::uint32_t result);
 std::uint32_t __fastcall LobbyClient_CGroup_GetPlayerCount(lobby::Group* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CGroup_GetServerNumbers(lobby::Group* self, void* edx, std::uint32_t result);
 std::uint32_t __fastcall LobbyClient_CGroup_GetFlag80(lobby::Group* self, void* edx);
@@ -139,11 +139,11 @@ S3RE_HOOK(0x005db4c0, LobbyClient_CGroup_GetGuid, decltype(&LobbyClient_CGroup_G
           LobbyClient_CGroup_GetGuid);
 
 // Purpose: a copy of the GUID of the group's game (DirectPlay session).
-std::uint32_t __fastcall LobbyClient_CGroup_GetGuid(lobby::Group* self, void* /*edx*/, std::uint32_t result) {
+const framework::Guid* __fastcall LobbyClient_CGroup_GetGuid(lobby::Group* self, void* /*edx*/, std::uint32_t result) {
     auto* const out = AsPointer<std::uint32_t>(result);
     const Group* const group = self;
     std::memcpy(out, group->entry.guid, sizeof(group->entry.guid));
-    return result;
+    return reinterpret_cast<const framework::Guid*>(result);
 }
 
 S3RE_HOOK(0x005db4f0, LobbyClient_CGroup_GetPlayerCount, decltype(&LobbyClient_CGroup_GetPlayerCount), Original_LobbyClient_CGroup_GetPlayerCount,

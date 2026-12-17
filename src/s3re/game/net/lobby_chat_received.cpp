@@ -271,8 +271,8 @@ void OnPrivateMessage(Cleanups& c, LobbySession* session, std::uint32_t sender, 
     text.Destroy();
 }
 
-void HandleChat(void* self, std::uint32_t sender, s3re::game::framework::CLMGeneric* message, const ChatHandler& h) {
-    LobbySession* const session = SessionOf(self);
+void HandleChat(s3re::game::lobby::MessageHandler* self, std::uint32_t sender, s3re::game::framework::CLMGeneric* message, const ChatHandler& h) {
+    LobbySession* const session = self->Session();
     Cleanups c;
     lobby::Group group{};
     std::uint8_t player[kPlayerBytes] = {};
@@ -300,11 +300,11 @@ void HandleChat(void* self, std::uint32_t sender, s3re::game::framework::CLMGene
 
 }  // namespace
 
-using HandlerFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
+using HandlerFn = std::uint32_t(__fastcall*)(s3re::game::lobby::MessageHandler* self, void* edx, std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
 
-void __fastcall LobbyClient_CLobbySession_OnChatMessage(void* self, void* edx, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_OnChatMessage(s3re::game::lobby::MessageHandler* self, void* edx, std::uint32_t sender,
                                                                  s3re::game::framework::CLMGeneric* message);
-void __fastcall LobbyClient_CLobbySession_OnChatMessage2(void* self, void* edx, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_OnChatMessage2(s3re::game::lobby::MessageHandler* self, void* edx, std::uint32_t sender,
                                                                   s3re::game::framework::CLMGeneric* message);
 
 S3RE_HOOK(0x005d0800, LobbyClient_CLobbySession_OnChatMessage, decltype(&LobbyClient_CLobbySession_OnChatMessage), Original_LobbyClient_CLobbySession_OnChatMessage,
@@ -316,14 +316,14 @@ S3RE_HOOK(0x005d1610, LobbyClient_CLobbySession_OnChatMessage2, decltype(&LobbyC
 // we joined or in a private chat: after checking it is consistent with the
 // session's groups and private chats, it is added to the session's chat
 // (unless the sender is on the ignore list).
-void __fastcall LobbyClient_CLobbySession_OnChatMessage(void* self, void* /*edx*/, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_OnChatMessage(s3re::game::lobby::MessageHandler* self, void* /*edx*/, std::uint32_t sender,
                                                                  s3re::game::framework::CLMGeneric* message) {
     HandleChat(self, sender, message, kChatMessage);
 }
 
 // Purpose: as OnChatMessage for the second chat message class (its group
 // messages carry one more field).
-void __fastcall LobbyClient_CLobbySession_OnChatMessage2(void* self, void* /*edx*/, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_OnChatMessage2(s3re::game::lobby::MessageHandler* self, void* /*edx*/, std::uint32_t sender,
                                                                   s3re::game::framework::CLMGeneric* message) {
     HandleChat(self, sender, message, kChatMessage2);
 }
@@ -470,7 +470,7 @@ void Compare(test::Context& ctx, HandlerFn original, HandlerFn ours, const ChatH
             InstallStubs(stubs, h);
             return test::scene::Run(initial.data(), options, [&] {
                 test::ZeroStackBelow();
-                return f(test::scene::ScenePtr(offsetof(LobbySession, vtable48)), nullptr, sender,
+                return f(reinterpret_cast<lobby::MessageHandler*>(test::scene::ScenePtr(offsetof(LobbySession, handler))), nullptr, sender,
                          reinterpret_cast<s3re::game::framework::CLMGeneric*>(test::scene::SceneAt(kMessageAt)));
             }, &stubs);
         };
@@ -483,7 +483,7 @@ void Compare(test::Context& ctx, HandlerFn original, HandlerFn ours, const ChatH
 }
 
 // Wrong: the ids of the chat message in the other order.
-std::uint32_t __fastcall WrongChatMessage2(void* self, void* /*edx*/, std::uint32_t sender, s3re::game::framework::CLMGeneric* message) {
+std::uint32_t __fastcall WrongChatMessage2(s3re::game::lobby::MessageHandler* self, void* /*edx*/, std::uint32_t sender, s3re::game::framework::CLMGeneric* message) {
     ChatHandler h = kChatMessage2;
     h.swapIds = true;
     HandleChat(self, sender, message, h);

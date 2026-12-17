@@ -120,7 +120,7 @@ std::uint32_t __fastcall GetMemberDword14(void* self, void*);  // framework/fold
 std::uint32_t __fastcall GetMemberDword5C(void* self, void*);  // framework/folded_getters.cpp
 ai::ComputerPlayer* __fastcall CComputerPlayer_Construct(ai::ComputerPlayer* self, void*, s3re::game::CGameData* world, std::uint32_t queue, std::uint32_t player, std::uint32_t first);  // ai/ai_computer_player_init.cpp
 void __fastcall CLogicThread_LoadSaveGame(CLogicThread* self, void*, fileformats::CMapFile* file);  // logic/load_save_game.cpp
-std::uint32_t __fastcall GetMemberDword84(const void* self, void*);  // framework/game_config_fields.cpp
+fileformats::CMapFile* __fastcall GetMemberDword84(const void* self, void*);  // framework/game_config_fields.cpp
 DirkPlayer* __fastcall DirkPlayer_Assign(DirkPlayer* self, void*, const DirkPlayer* from);  // ui/game_settings_players.cpp
 DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void*, std::int32_t index);  // ui/game_settings_players.cpp
 std::uint32_t __fastcall GetMemberDword10(void* self, void*);  // framework/folded_getters.cpp
@@ -368,7 +368,7 @@ void CreateWorld(CLogicThread* self) {
 
 // 3a. 0x53cba1..0x53cdf4: a savegame.
 void StartFromSavegame(CLogicThread* self, DirkPlayer* setup) {
-    self->LoadSaveGame(reinterpret_cast<fileformats::CMapFile*>(Settings()->GetMapFile()));
+    self->LoadSaveGame(Settings()->GetMapFile());
     self->tick = g_gameTick.get();
     const std::uint32_t tickAgain = g_gameTick.get();  // (read again, as the original does)
     g_lastSaveTick = tickAgain;
@@ -395,7 +395,8 @@ void StartFromSavegame(CLogicThread* self, DirkPlayer* setup) {
             continue;  // (computer_players[i] is left as it is)
         }
         const std::uint32_t computer = NewComputerPlayer(self, i, kSavedComputerCheckLine);
-        Call(CallAddress(S3RE_CALL(kAiLoadGlobals, AI_LoadGlobals)), P(computer), Settings()->GetMapFile());
+        Call(CallAddress(S3RE_CALL(kAiLoadGlobals, AI_LoadGlobals)), P(computer),
+             reinterpret_cast<std::uintptr_t>(Settings()->GetMapFile()));
         self->world->flag15394b0 = 1;
     }
     self->world->search_generation = kSearchGenerationReset;
@@ -719,7 +720,7 @@ void __fastcall CLogicThread_OnStart(CLogicThread* self, void* /*edx*/) {
                 player = kNoSlot;
             }
             CreateWorld(self);
-            fileformats::CMapFile* mapFile = reinterpret_cast<game::fileformats::CMapFile *>(Settings()->GetMapFile());
+            fileformats::CMapFile* mapFile = Settings()->GetMapFile();
             if (static_cast<std::uint8_t>(Settings()->IsSavegame()) != 0) {
                 StartFromSavegame(self, &setup);
             } else {

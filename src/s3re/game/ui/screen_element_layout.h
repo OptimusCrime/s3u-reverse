@@ -48,7 +48,7 @@ struct CScreenElement {
 
     // <generated methods: python tools/class_methods.py gen>
     void* Construct();
-    void* ConstructRect(const RECT* rect);
+    s3re::game::ui::CScreenElement* ConstructRect(const RECT* rect);
     std::uint32_t ContainsPoint(std::uint32_t x, std::uint32_t y);
     s3re::game::ui::CScreenElement* DeletingDestroy(std::uint32_t flags);
     void Destroy();

@@ -53,7 +53,7 @@ struct CDrawThread : framework::CGameDrawThread {
     MenuDrawThreadVirtuals& Virtual() { return *reinterpret_cast<MenuDrawThreadVirtuals*>(this); }
 
     ui::CScreen screen;          // +0x054 the CScreen part (its virtual base CScreenElement: `element`)
-    std::uint32_t event_queue;   // +0x0e8 the MessageQueue of menu events (PopEvent; constructor argument 1)
+    MessageQueue* event_queue;   // +0x0e8 the MessageQueue of menu events (PopEvent; constructor argument 1)
     std::uint32_t unk0ec;        // +0x0ec constructor argument 2 (passed to the CDrawer)
     s3re::game::MenuSharedData* shared;  // +0x0f0 constructor argument 3 (passed to most dialogs)
     s3re::game::gfx::CGraphicsData* graphics;  // +0x0f4 0 at first; passed to every dialog and the CDrawer (deleted by OnExit)
@@ -141,10 +141,10 @@ struct CDrawer {
     std::int32_t height;         // +0x84
     std::uint32_t depth;         // +0x88 the config's colour depth (GameConfig::Dword94)
     std::uint32_t primary;       // +0x8c the primary surface (its CSurface through its vbptr)
-    std::uint32_t back;          // +0x90 the surface the menus are drawn into
+    framework::CSurface* back;          // +0x90 the surface the menus are drawn into
     gfx::CMouseSurface* mouse_surface;  // +0x94 the Dirk::CMouseSurface of the software cursor (0: Windows draws it)
     gfx::CGraphicsData* graphics;  // +0x98 (constructor argument 2; closed by ReleaseSurfaces)
-    std::uint32_t unk9c;         // +0x9c constructor argument 3
+    sound::CSoundData* unk9c;         // +0x9c constructor argument 3
     std::int32_t cursor;         // +0xa0 the current mouse cursor (RestoreSurfaces sets it again)
 
     // <generated methods: python tools/class_methods.py gen>

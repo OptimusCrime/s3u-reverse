@@ -317,9 +317,9 @@ s3re::game::ui::CStaticSurface* __fastcall CStaticSurface_Construct(ui::CStaticS
 void __fastcall CStaticSurface_Destroy(ui::CStaticSurface* control, void*) {
     control->vtable = vtables::kCStaticSurface;
     __try {
-        const std::uint32_t surface = control->surface;
+        SurfaceVirtuals* const surface = reinterpret_cast<SurfaceVirtuals*>(control->surface);
         if (surface != 0) {
-            reinterpret_cast<SurfaceVirtuals*>(surface)->DeletingDestructor(kDeleteFlag);
+            surface->DeletingDestructor(kDeleteFlag);
         }
         const std::uint32_t stale = control->surface;  // read before the cast, as compiled
         CallAt(kDrawerRemoveSurface)(GameDrawer(), nullptr, stale);

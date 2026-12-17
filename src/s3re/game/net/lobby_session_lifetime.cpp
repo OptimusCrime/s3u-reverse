@@ -278,7 +278,7 @@ S3RE_HOOK(0x005c4d30, LobbyClient_CLobbySession_Destroy, decltype(&LobbyClient_C
 void __fastcall LobbyClient_CLobbySession_Destroy(LobbySession* session, void* /*edx*/) {
     std::uint8_t* const object = Bytes(session);
     session->vtable = vtables::kCLobbySession;
-    session->vtable48 = vtables::kCLobbySession_messageHandler;
+    session->handler.vtable = vtables::kCLobbySession_messageHandler;
     volatile std::int32_t state = kStateStart;
     __try {
         DestroyMembers(object, &state);
@@ -528,7 +528,7 @@ void Compare(test::Context& ctx, const Op& op, int cases) {
 std::uint32_t __fastcall WrongDestroy(void* self, void* /*edx*/) {
     std::uint8_t* const object = Bytes(self);
     At(object, 0) = vtables::kCLobbySession;
-    At(object, offsetof(LobbySession, vtable48)) = vtables::kCLobbySession_messageHandler;
+    At(object, offsetof(LobbySession, handler)) = vtables::kCLobbySession_messageHandler;
     volatile std::int32_t state = kStateStart;
     __try {
         DestroyMembers(object, &state);

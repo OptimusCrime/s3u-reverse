@@ -276,7 +276,7 @@ std::uint32_t Call0(std::uintptr_t fn, lobby::Group* self) { return reinterpret_
 std::uint32_t Call1(std::uintptr_t fn, void* self, std::uint32_t a) {
     return reinterpret_cast<Group1Fn>(fn)(self, nullptr, a);
 }
-std::uint32_t Call2(std::uintptr_t fn, void* self, std::uint32_t a, std::uint32_t b) {
+std::uint32_t Call2(std::uintptr_t fn, watcom::VectorBase* self, std::uint32_t a, std::uint32_t b) {
     using Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
     return reinterpret_cast<Fn>(fn)(self, nullptr, a, b);
 }

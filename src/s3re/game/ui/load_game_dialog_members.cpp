@@ -93,8 +93,8 @@ std::uintptr_t CampaignsElement(CLoadGameDialog* self) {
 // "Campaigns" tabs when one of the tab buttons is pressed.
 std::uint32_t __fastcall CLoadGameDialog_OnTabButton(CLoadGameDialog* self, void*, std::uintptr_t sender) {
     auto* dialog = self;
-    const std::uintptr_t button = reinterpret_cast<std::uintptr_t>(msvc6::DynamicCast<CButton>(reinterpret_cast<void*>(sender), type_descriptor::kCScreenElement, type_descriptor::kCButton));
-    const std::uint32_t checked = reinterpret_cast<CButton*>(button)->IsChecked();
+    CButton* const button = msvc6::DynamicCast<CButton>(reinterpret_cast<void*>(sender), type_descriptor::kCScreenElement, type_descriptor::kCButton);
+    const std::uint32_t checked = button->IsChecked();
     if (static_cast<std::uint8_t>(checked) == 0) {
         return checked;
     }

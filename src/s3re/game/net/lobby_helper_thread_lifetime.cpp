@@ -226,15 +226,15 @@ void WaitForSession(HelperThread* thread) {
 // Hands every waiting frame to the protocol handler.
 void ReceiveFrames(HelperThread* thread, char* buffer) {
     void* const session = thread->session;
-    void* const protocol = Pointer(thread->protocol);
+    lobby_protocol::LobbyProtocol* const protocol = Pointer(thread->protocol);
     std::uint32_t capacity = kFrameBytes;
     while (static_cast<std::uint8_t>(static_cast<s3re::game::lobby::CUDPSession*>(session)->IsReadable()) != 0) {
         std::uint32_t id;  // written by the receive
         const std::uint32_t length = static_cast<s3re::game::lobby::CUDPSession*>(session)->Receive(
             buffer, capacity, &id);
-        reinterpret_cast<lobby_protocol::LobbyProtocol*>(protocol)->ReceiveData(id, Word(buffer), length);
+        protocol->ReceiveData(id, Word(buffer), length);
         if (static_cast<std::uint8_t>(
-                reinterpret_cast<lobby_protocol::LobbyProtocol*>(protocol)->HasPlayer(id)) == 0) {
+                protocol->HasPlayer(id)) == 0) {
             static_cast<s3re::game::lobby::CUDPSession*>(session)->RemoveSender(
                 Pointer(reinterpret_cast<game::lobby_protocol::LobbyProtocol*>(id)));
         }

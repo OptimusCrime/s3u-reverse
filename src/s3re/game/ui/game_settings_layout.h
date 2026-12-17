@@ -275,7 +275,7 @@ struct GameSettings {
     std::uint32_t TeamLayoutKind();
     void UpdatePlayerFromNet(std::uint32_t id);
     std::uint32_t ValueC8();
-    std::uint32_t GetMapFile() const;
+    s3re::game::fileformats::CMapFile* GetMapFile() const;
     std::uint8_t AreSlotInfosRequested() const;
     // </generated methods>
 };

@@ -64,7 +64,7 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t capacity,
+std::uint32_t __fastcall WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity,
                                                std::uint32_t b);  // game/framework/framework_small.cpp
 std::uint32_t __fastcall GetMemberDword2C(void* self, void*);           // game/net/net_help_types.cpp
 void NoOp();                                                                     // game/ai/ai_constant_slots.cpp
@@ -169,9 +169,9 @@ void __fastcall CNetThread_ReportSilentPlayers(net::NetThread* self, void*) {
                     // 0x46dfc4: the oldest packet this player hasn't acknowledged.
                     for (std::uint32_t k = 0; k < self->pending.length; ++k) {
                         const std::uint32_t* const player = At(&players, i);
-                        const std::uint32_t packet = *At(&self->pending, k);
-                        if ((reinterpret_cast<s3re::game::net::NetPendingPacket*>(packet)->IsAcknowledged(*player) &
-                             0xff) != 0) {
+                        net::NetPendingPacket* const packet =
+                            reinterpret_cast<net::NetPendingPacket*>(*At(&self->pending, k));
+                        if ((packet->IsAcknowledged(*player) & 0xff) != 0) {
                             continue;
                         }
                         if (static_cast<std::int32_t>(reinterpret_cast<net::NetPendingPacket*>(*At(&self->pending, k))->GetSentTime()) < static_cast<std::int32_t>(oldest)) {

@@ -127,7 +127,7 @@ using Draw3PtrFn = std::uint32_t(__fastcall*)(ui::CScreenGroup* self, void* edx,
                                               const RECT* b);
 
 void* __fastcall CScreenElement_Construct(s3re::game::ui::CScreenElement* self, void* edx);
-void* __fastcall CScreenElement_ConstructRect(s3re::game::ui::CScreenElement* self, void* edx, const RECT* rect);
+ui::CScreenElement* __fastcall CScreenElement_ConstructRect(s3re::game::ui::CScreenElement* self, void* edx, const RECT* rect);
 void __fastcall CScreenElement_Destroy(s3re::game::ui::CScreenElement* self, void* edx);
 ui::CScreenElement* __fastcall CScreenElement_DeletingDestroy(s3re::game::ui::CScreenElement* self, void* edx, std::uint32_t flags);
 RECT* __fastcall CScreenElement_Rect(ui::CScreenElement* self, void* edx);
@@ -228,7 +228,7 @@ S3RE_HOOK(0x00415660, CScreenElement_ConstructRect, decltype(&CScreenElement_Con
 
 // Purpose: Constructor of a UI element at a given screen rectangle. Byte
 // +0x1f is left as it was (the original doesn't set it here).
-void* __fastcall CScreenElement_ConstructRect(s3re::game::ui::CScreenElement* self, void* /*edx*/, const RECT* rect) {
+ui::CScreenElement* __fastcall CScreenElement_ConstructRect(s3re::game::ui::CScreenElement* self, void* /*edx*/, const RECT* rect) {
     AsElement(self)->background = kDefaultBackground;
     std::memcpy(&AsElement(self)->rect, rect, sizeof(RECT));
     InitScreenElement(self);

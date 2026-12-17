@@ -78,7 +78,7 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
 std::uint32_t __fastcall LobbyClient_CLobbyClientError_Construct(
-    s3re::game::lobby::CLobbyClientError* self, void*, std::uint32_t text, std::uint32_t code,
+    s3re::game::lobby::CLobbyClientError* self, void*, msvc6::String* text, std::uint32_t code,
     std::uint32_t mostDerived);  // game/net/lobby_player_records.cpp
 ::s3re::msvc6::String* __fastcall Lobby_CSocketAddress_GetText(
     lobby::SocketAddress* self, void*, ::s3re::msvc6::String* result, std::uint32_t withPort);  // game/net/lobby_address_text.cpp
@@ -169,7 +169,7 @@ void ThrowError(Cleanups& c, String* text, const char* message, FirstTemp how, s
         c.Pop();
         flags = flags | built;
         c.PushIf(kStringDestroy, Address(text), &flags, built);
-        error = S3RE_CALL(kErrorConstruct, LobbyClient_CLobbyClientError_Construct)(static_cast<lobby::CLobbyClientError*>(block), nullptr, reinterpret_cast<std::uint32_t>(text), code, kErrorFlag);
+        error = S3RE_CALL(kErrorConstruct, LobbyClient_CLobbyClientError_Construct)(static_cast<lobby::CLobbyClientError*>(block), nullptr, text, code, kErrorFlag);
     }
     c.PopTo(base);
     c.PushIf(kStringDestroy, Address(text), &flags, built);
@@ -177,11 +177,11 @@ void ThrowError(Cleanups& c, String* text, const char* message, FirstTemp how, s
     msvc6::ThrowObject(&thrown, throw_info::kCLobbyClientErrorPointer);
 }
 
-std::uint32_t AddressAt(LobbySession* session, std::uint32_t i) {
+lobby::SocketAddress* AddressAt(LobbySession* session, std::uint32_t i) {
     auto* const addresses = &session->indexServerAddresses;
     const std::uint32_t at =
         S3RE_CALL(kAddressCheckIndex, watcom::SocketAddressVector_CheckIndex)(addresses, nullptr, i);
-    return addresses->data + at * kAddressBytes;
+    return reinterpret_cast<lobby::SocketAddress*>(addresses->data + at * kAddressBytes);
 }
 
 // 0x5c5205..0x5c524f: every server address resolved, the texts discarded.
@@ -189,7 +189,7 @@ void ResolveAddresses(Cleanups& c, LobbySession* session) {
     auto* const addresses = &session->indexServerAddresses;
     for (std::uint32_t i = 0; i < addresses->length; ++i) {
         String text{};
-        reinterpret_cast<lobby::SocketAddress*>(AddressAt(session, i))->GetText(&text, kWithPort);
+        AddressAt(session, i)->GetText(&text, kWithPort);
         c.Push(kStringTidyFree, &text);
         text.Erase(0, Npos());
         c.Pop();
@@ -225,7 +225,7 @@ void SendRequests(Cleanups& c, LobbySession* session, const std::uint32_t* args)
     for (std::uint32_t i = 0; i < addresses->length; ++i) {
         String host{};
         const msvc6::String* const hostMade =
-            reinterpret_cast<lobby::SocketAddress*>(AddressAt(session, i))->GetText(&host, kWithPort);
+            AddressAt(session, i)->GetText(&host, kWithPort);
         c.Push(kStringDestroy, &host);
         String line{};
         msvc6::Join(&line, texts::kSearchingIndexServer.c_str(), hostMade);
@@ -234,8 +234,8 @@ void SendRequests(Cleanups& c, LobbySession* session, const std::uint32_t* args)
         c.Pop();
         line.Tidy(1);
         EraseAndFree(c, &host);
-        const std::uint32_t sender =
-            reinterpret_cast<lobby::CUDPSession*>(session)->AddSender(AddressAt(session, i));
+        const std::uint32_t sender = reinterpret_cast<lobby::CUDPSession*>(session)->AddSender(
+            reinterpret_cast<std::uintptr_t>(AddressAt(session, i)));
         session->connection->OpenPlayer(sender);
         std::uint8_t request[0x20] = {};
         const std::uint32_t made = reinterpret_cast<std::uint32_t>(S3RE_CALL(kRequestConstruct, Lobby_CLMCheckFileVersion_Construct)(reinterpret_cast<framework::CLMGeneric*>(request), nullptr, static_cast<std::uint32_t>(args[0]), static_cast<std::uint32_t>(args[1]), static_cast<std::uint32_t>(args[2])));

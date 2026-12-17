@@ -604,8 +604,8 @@ std::uint32_t __fastcall Menu_FtpPosition(s3re::game::menus::CFTPThread* self, v
 }
 
 // Purpose: A flag of the FTP transfer (AL only).
-std::uint8_t __fastcall Menu_FtpByte8C(std::uintptr_t self, void*) {
-    return As<menus::CFTPThread>(self)->done;
+std::uint8_t __fastcall Menu_FtpByte8C(menus::CFTPThread* self, void*) {
+    return self->done;
 }
 
 // Purpose: Closes the FTP transfer's internet handle if it is open.
@@ -1124,7 +1124,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
         Pair(ctx, "SameWaitable", cases, NoSetup, Original_Menu_SameWaitable, Std2{&Menu_SameWaitable},
              [](Std2 fn, std::uintptr_t base, test::Rng&) { return fn(Ptr(base, kThis), Ptr(base, kOther)); });
         Pair(ctx, "FtpPosition", cases, NoSetup, Member0{test::AnyFunction(Original_Menu_FtpPosition)}, Member0{test::AnyFunction(&Menu_FtpPosition)}, m0);
-        Pair(ctx, "FtpByte8C", cases, NoSetup, Member0{test::AnyFunction(Original_Menu_FtpByte8C)}, Member0{test::AnyFunction(&Menu_FtpByte8C)}, m0, 0xff);
+        Pair(ctx, "FtpByte8C", cases, NoSetup, Member0{test::AnyFunction(Original_Menu_FtpByte8C)}, Member0{test::AnyFunction(reinterpret_cast<menus::CFTPThread*>(&Menu_FtpByte8C))}, m0, 0xff);
         // `this` varies by 4 so that GetMember4's effect returns 0 sometimes.
         Pair(ctx, "FtpCloseHandle", cases, NoSetup, Member0{test::AnyFunction(Original_Menu_FtpCloseHandle)}, Member0{test::AnyFunction(&Menu_FtpCloseHandle)},
              [](Member0 fn, std::uintptr_t base, test::Rng& r) { return fn(base + kThis + 4 * r.Below(2), nullptr); },

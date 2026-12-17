@@ -454,7 +454,7 @@ lobby::ChatMessageVector* __fastcall CLobbyManager_TakeChatMessages(CLobbyManage
 
 // Purpose: Sends the game's status (players, map...) to the lobby server
 // for the game group.
-void __fastcall CLobbyManager_SendGameStatus(CLobbyManager* self, void*, std::uint32_t a, std::uint32_t b,
+void __fastcall CLobbyManager_SendGameStatus(CLobbyManager* self, void*, const msvc6::String* a, std::uint32_t b,
                                                       std::uint32_t c, std::uint32_t d, std::uint32_t e) {
     self->client->SendGameStatus(&self->game_group, a, b, c, d, e);
 }
@@ -614,8 +614,7 @@ void __fastcall CCreatePlayerDialog_SetNameText(CCreatePlayerDialog* self, void*
 // Purpose: Cancels the download dialog: closes the FTP transfer if it is
 // still open and posts the cancel command to the dialog.
 std::uint32_t __fastcall CDownloadDialog_Cancel(CDownloadDialog* self, void*, std::uint32_t) {
-    if (static_cast<std::uint8_t>(S3RE_CALL(callee::kFtpIsClosed, Menu_FtpByte8C)(reinterpret_cast<std::uintptr_t>(self->thread), nullptr)) ==
-        0) {
+    if (static_cast<std::uint8_t>(self->thread->IsDone()) == 0) {
         self->thread->CloseConnection();
     }
     return self->Element()->PostCommand(kCommandCancel, 0u);
@@ -727,13 +726,13 @@ msvc6::String* __fastcall CLobbyManager_GetSelectedText(CLobbyManager* self, voi
         };
         if (findSelected() != nullptr) {
             const auto found = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(findSelected()));
-            std::uint32_t source = 0;
+            const msvc6::String* source = 0;
             if (found != 0) {
-                source = found - kTextBeforeFound;
+                source = reinterpret_cast<const msvc6::String*>(found - kTextBeforeFound);
             } else {
                 CallThis(callee::kNoOp, reinterpret_cast<std::uintptr_t>(&self->texts));
             }
-            msvc6::String_AssignSubstr(&text, nullptr, reinterpret_cast<const msvc6::String*>(source), 0,
+            msvc6::String_AssignSubstr(&text, nullptr, source, 0,
                                        g_stringNpos.get());
         }
     }
@@ -1207,11 +1206,11 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         "SendGameStatus", ManagerSetup,
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t a = Arg(r), b = Arg(r), c = Arg(r), d = Arg(r);
-            return Original_CLobbyManager_SendGameStatus(reinterpret_cast<CLobbyManager*>(base + kThis), nullptr, a, b, c, d, Arg(r));
+            return Original_CLobbyManager_SendGameStatus(reinterpret_cast<CLobbyManager*>(base + kThis), nullptr, reinterpret_cast<const msvc6::String*>(a), b, c, d, Arg(r));
         },
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t a = Arg(r), b = Arg(r), c = Arg(r), d = Arg(r);
-            return CLobbyManager_SendGameStatus(reinterpret_cast<CLobbyManager*>(base + kThis), nullptr, a, b, c, d, Arg(r));
+            return CLobbyManager_SendGameStatus(reinterpret_cast<CLobbyManager*>(base + kThis), nullptr, reinterpret_cast<const msvc6::String*>(a), b, c, d, Arg(r));
         });
     get0("CanToggleGameFlag", ManagerSetup, reinterpret_cast<Fn0>(Original_CLobbyManager_CanToggleGameFlag),
          reinterpret_cast<Fn0>(&CLobbyManager_CanToggleGameFlag));
@@ -1828,19 +1827,19 @@ watcom::VectorBase* __fastcall CLobbyManager_GetSelectedStrings(CLobbyManager* s
         [&] {
             if (self->selected_index != -1 && FindSelectedStrings(self) != 0) {
                 const std::uint32_t found = FindSelectedStrings(self);
-                std::uint32_t source = 0;
+                const watcom::VectorBase* source = 0;
                 if (found != 0) {
-                    source = found - kStringsBeforeFound;
+                    source = reinterpret_cast<const watcom::VectorBase*>(found - kStringsBeforeFound);
                 } else {
                     CallThis(callee::kNoOp, Address(&self->text_lists));
                 }
                 // 0x457844: the inline operator= (its self check never holds).
-                if (Address(&local) != source) {
+                if (Address(&local) != reinterpret_cast<std::uintptr_t>(source)) {
                     if (S3RE_CALL(kStringVectorResize, watcom::StringVector_Resize)(&local, nullptr, 0u) != 0 && local.length != 0) {
                         local.length = 0;
                     }
-                    S3RE_CALL(kStringVectorCopy, watcom::StringVector_BaseCopy)(&local, nullptr, reinterpret_cast<const s3re::watcom::VectorBase*>(source));
-                    const auto* from = reinterpret_cast<const watcom::VectorBase*>(static_cast<std::uintptr_t>(source));
+                    S3RE_CALL(kStringVectorCopy, watcom::StringVector_BaseCopy)(&local, nullptr, source);
+                    const auto* from = source;
                     local.grow = from->grow;
                     local.length = local.data != 0 ? from->length : 0;
                 }

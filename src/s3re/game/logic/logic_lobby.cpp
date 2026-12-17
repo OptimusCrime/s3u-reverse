@@ -535,8 +535,7 @@ void ShowInvalidLadderGame(CLogicThread* self) {
 void SendResult(Cleanups& c, CLogicThread* self, VectorBase* v, std::uint32_t flags, std::int32_t winner) {
     GameDebugLog(texts::kLogicSendGameStatus, winner);
     String name{};
-    const std::uint32_t result = static_cast<std::uint32_t>(
-        reinterpret_cast<std::uintptr_t>(g_gameSettings->MapName(&name)));
+    const msvc6::String* const result = g_gameSettings->MapName(&name);
     c.Push(lobby_frames::kStringDestroy, &name);
     self->lobby_client
         ->SendGameStatus(result, Address(v), flags, static_cast<std::uint32_t>(winner),

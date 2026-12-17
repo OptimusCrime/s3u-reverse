@@ -201,7 +201,7 @@ std::uint32_t __fastcall Win32_CWindow_WindowProc(void* self, void* edx, void* w
                                                   std::uint32_t wParam, std::uint32_t lParam);
 std::uint32_t __stdcall Win32_CWindow_StaticWindowProc(void* window, std::uint32_t message, std::uint32_t wParam,
                                                        std::uint32_t lParam);
-std::uint32_t __fastcall Win32_CMainWindow_OnDestroy(void* self, void* edx, void* window);
+std::uint32_t __fastcall Win32_CMainWindow_OnDestroy(CSiedlerMainWindowFields* self, void* edx, void* window);
 std::uint32_t __fastcall Win32_CMainWindow_WindowProc(void* self, void* edx, void* window, std::uint32_t message,
                                                       std::uint32_t wParam, std::uint32_t lParam);
 std::uint32_t __fastcall DirectX_CDirectXMainWindow_OnActivateApp(void* self, void* edx, void* window,
@@ -313,7 +313,7 @@ std::uint32_t __stdcall Win32_CWindow_StaticWindowProc(void* window, std::uint32
 }
 
 // Purpose: WM_DESTROY of the main window: ends the message loop.
-std::uint32_t __fastcall Win32_CMainWindow_OnDestroy(void* /*self*/, void* /*edx*/, void* /*window*/) {
+std::uint32_t __fastcall Win32_CMainWindow_OnDestroy(CSiedlerMainWindowFields* /*self*/, void* /*edx*/, void* /*window*/) {
     g_importPostQuitMessage.get()(0);
     return 0;  // EAX is PostQuitMessage's leftover; callers ignore it
 }

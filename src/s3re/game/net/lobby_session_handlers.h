@@ -82,8 +82,8 @@ inline constexpr StringRecipe kTidyTemps{Make::TidyThenTemps, FirstTemp::FromTex
 inline constexpr StringRecipe kDefaultTemps{Make::DefaultThenTemps, FirstTemp::FromText};
 inline constexpr StringRecipe kFromChars{Make::FromChars};
 
-inline LobbySession* SessionOf(void* handler) {
-    return reinterpret_cast<LobbySession*>(static_cast<std::uint8_t*>(handler) - offsetof(LobbySession, vtable48));
+inline LobbySession* SessionOf(s3re::game::lobby::MessageHandler* handler) {
+    return handler->Session();
 }
 
 inline VectorBase* GroupsOf(LobbySession* session) {
@@ -113,37 +113,36 @@ inline void AssertIndexFound(std::int32_t line) {
 inline std::uint32_t FindGroup(Cleanups& c, LobbySession* session, s3re::game::framework::CLMGeneric* message, std::uintptr_t readId) {
     String first{};
     String second{};
-    std::uint8_t entry[0x48] = {};
-    std::uint8_t group[kGroupBytes] = {};
+    lobby::GroupRecord entry{};
+    lobby::Group group{};
     const char* const empty = texts::kEmpty.c_str();
     BuildString(c, &first, empty, kDefaultTemps);
     BuildString(c, &second, empty, kDefaultTemps);
-    const std::uint32_t entryAddress = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(S3RE_CALL(kEntryConstruct, Lobby_CGroupEntry_Construct)(entry, nullptr)));
-    c.Push(kEntryDestroy, entry);
+    const lobby::GroupRecord* const entryAddress = entry.ConstructEntry();
+    c.Push(kEntryDestroy, &entry);
     const std::uint32_t id = Call(readId, message);
-    Call(S3RE_CALL(kGroupConstruct, LobbyClient_CGroup_ConstructFull), group, id, 0, Address(&second),
-         Address(&first), 0, entryAddress, 0, 0);
-    c.Push(kGroupDestroy, group);
+    group.ConstructFull(id, 0, &second, &first, 0, entryAddress, 0, 0);
+    c.Push(kGroupDestroy, &group);
     VectorBase* const groups = GroupsOf(session);
     std::uint32_t found = 0;
     std::uint32_t index = kNotFound;
     if (groups->length != 0) {
-        if (groups->Find(group, kFindGroupMode, &found) != 0) {
+        if (groups->Find(&group, kFindGroupMode, &found) != 0) {
             index = found;
         }
     }
     c.Pop();
-    Call(S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy), group);
+    group.Destroy();
     c.Pop();
-    Call(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), entry + kEntryHostOffset);
+    entry.address.host.Destroy();
     c.Retarget(kStringTidyFree);
-    S3RE_CALL(kStringErase, msvc6::String_Erase)(&second, nullptr, 0, Npos());
+    second.Erase(0, Npos());
     c.Pop();
-    S3RE_CALL(kStringTidy, msvc6::String_Tidy)(&second, nullptr, 1);
+    second.Tidy(1);
     c.Retarget(kStringTidyFree);
-    S3RE_CALL(kStringErase, msvc6::String_Erase)(&first, nullptr, 0, Npos());
+    first.Erase(0, Npos());
     c.Pop();
-    S3RE_CALL(kStringTidy, msvc6::String_Tidy)(&first, nullptr, 1);
+    first.Tidy(1);
     return index;
 }
 

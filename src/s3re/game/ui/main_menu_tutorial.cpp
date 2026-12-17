@@ -81,7 +81,7 @@ void NoOp();
 // fileformats/map_file_io.cpp
 // fileformats/map_party_setup.cpp
 // framework/framework_small.cpp
-std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t capacity, std::uint32_t b);
+std::uint32_t __fastcall WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity, std::uint32_t b);
 std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);
 // framework/game_config.cpp
 // framework/win32_errors.cpp
@@ -234,7 +234,7 @@ void StartTutorial(CMainMenu* self, watcom::VectorBase* listA, watcom::VectorBas
         return;
     }
     fileformats::CMapFile* map = reinterpret_cast<game::fileformats::CMapFile*>(NewMapFile());
-    if (map == reinterpret_cast<game::fileformats::CMapFile*>(nullptr)) {
+    if (map == nullptr) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpMap.c_str(), texts::kNetdialogsFile.c_str(),
                                                              kLineNewMap);
     }

@@ -173,9 +173,9 @@ framework::CRemotePlayer* RemotePlayerOf(const net::NetThread* thread, std::uint
 void AcknowledgeForLeavingPlayer(net::NetThread* thread, std::uint32_t p) {
     VectorBase* const pending = &thread->pending;
     for (std::uint32_t i = 0; i < pending->length;) {
-        const std::uint32_t packet =
-            Words(pending->data)[static_cast<std::uint32_t>(pending->Index(i))];
-        if (!Flag(reinterpret_cast<s3re::game::net::NetPendingPacket*>(packet)->Acknowledge(p))) {
+        net::NetPendingPacket* const packet = reinterpret_cast<game::net::NetPendingPacket*>(
+            Words(pending->data)[static_cast<std::uint32_t>(pending->Index(i))]);
+        if (!Flag(packet->Acknowledge(p))) {
             ++i;
             continue;
         }

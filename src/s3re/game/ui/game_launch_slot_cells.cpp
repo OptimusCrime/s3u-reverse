@@ -309,8 +309,7 @@ void UpdateLobby(CGameLaunchDialog* self, Frame& frame, volatile int& state, boo
             g_gameSettings.get().ComputerPlayerCount();
         const std::uint32_t humans =
             g_gameSettings.get().HumanPlayerCount();
-        self->shared->lobby_manager->UpdateGameGroup(reinterpret_cast<std::uintptr_t>(map), humans, computers, teams,
-                                                     ladder);
+        self->shared->lobby_manager->UpdateGameGroup(map, humans, computers, teams, ladder);
         state = lockState + 2;
         if (inlineErase) {
             msvc6::detail::Erase(name, 0, msvc6::detail::Npos());

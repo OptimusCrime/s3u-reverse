@@ -67,8 +67,8 @@ using Watcom1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_
 
 std::uint32_t __fastcall StatusList_NewLink(void* self, void* edx, std::uint32_t value);
 s3re::game::lobby::StatusMessageNode* __fastcall StatusLink_Construct(s3re::game::lobby::StatusMessageNode* self, void* edx, std::uint32_t value);
-std::uint32_t __fastcall StatusList_Append(game::framework::PtrSList* self, void* edx, std::uint32_t value);
-std::uint32_t __fastcall SortedVector_Contains_5dfba0(s3re::watcom::VectorBase* self, void* edx, std::uint32_t value);
+std::uint32_t __fastcall StatusList_Append(game::framework::PtrSList* self, void* edx, game::lobby::StatusMessage* value);
+std::uint32_t __fastcall SortedVector_Contains_5dfba0(s3re::watcom::VectorBase* self, void* edx, const game::lobby::Group* value);
 std::uint32_t __fastcall SortedVector_Index_5dfca0(s3re::watcom::VectorBase* self, void* edx, std::uint32_t value);
 std::uint32_t __fastcall VectorAssign_5de930(void* self, void* edx, std::uint32_t other);
 std::uint32_t __fastcall VectorAssign_5e00a0(VectorBase* self, void* edx, std::uint32_t other);
@@ -278,8 +278,8 @@ s3re::game::lobby::StatusMessageNode* __fastcall StatusLink_Construct(StatusMess
 S3RE_HOOK(0x005dfef0, StatusList_Append, decltype(&StatusList_Append), Original_StatusList_Append, StatusList_Append);
 
 // Purpose: queues a status message at the end of the list.
-std::uint32_t __fastcall StatusList_Append(game::framework::PtrSList* self, void* /*edx*/, std::uint32_t value) {
-    const std::uint32_t link = S3RE_CALL(kStatusListNewLink, StatusList_NewLink)(self, nullptr, value);
+std::uint32_t __fastcall StatusList_Append(game::framework::PtrSList* self, void* /*edx*/, game::lobby::StatusMessage* value) {
+    const std::uint32_t link = S3RE_CALL(kStatusListNewLink, StatusList_NewLink)(self, nullptr, reinterpret_cast<std::uintptr_t>(value));
     if (link == 0) {
         watcom::ErrorHook(self);
         return 0;
@@ -293,12 +293,12 @@ S3RE_HOOK(0x005dfba0, SortedVector_Contains_5dfba0, decltype(&SortedVector_Conta
           SortedVector_Contains_5dfba0);
 
 // Purpose: whether a sorted vector holds a value.
-std::uint32_t __fastcall SortedVector_Contains_5dfba0(VectorBase* self, void* /*edx*/, std::uint32_t value) {
+std::uint32_t __fastcall SortedVector_Contains_5dfba0(VectorBase* self, void* /*edx*/, const game::lobby::Group* value) {
     std::int32_t index = 0;
     if (self->length == 0) {
         return 0;
     }
-    return FindWithIndex(self, value, kFindFirst, &index) != 0 ? 1 : 0;
+    return FindWithIndex(self, reinterpret_cast<std::uintptr_t>(value), kFindFirst, &index) != 0 ? 1 : 0;
 }
 
 S3RE_HOOK(0x005dfca0, SortedVector_Index_5dfca0, decltype(&SortedVector_Index_5dfca0), Original_SortedVector_Index_5dfca0,

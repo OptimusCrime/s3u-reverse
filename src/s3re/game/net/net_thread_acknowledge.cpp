@@ -67,12 +67,12 @@ std::uint32_t Word(const void* p) {
 std::uint32_t* Words(std::uint32_t address) { return reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(address)); }
 
 // 0x46d2ce..0x46d32b: the inlined removal of `packet` from the vector.
-void RemovePending(VectorBase* pending, std::uint32_t packet) {
+void RemovePending(VectorBase* pending, net::NetPendingPacket* packet) {
     std::int32_t pos = 0;
     if (pending->length == 0) {
         return;
     }
-    std::uint32_t value = packet;
+    std::uint32_t value = reinterpret_cast<std::uintptr_t>(packet);
     const std::uint32_t find = Words(Words(Word(pending))[0])[kFindSlot];
     if (reinterpret_cast<Member3>(find)(Word(pending), nullptr, Word(&value), kFindExact, Word(&pos)) == 0) {
         return;
@@ -110,10 +110,10 @@ void __fastcall CNetThread_OnNetAcknowledge(NetThread* self, void*, const std::u
                      static_cast<std::uint32_t>(message[5]));
     }
     ++view->acknowledges;
-    std::uint32_t packet = 0;
+    net::NetPendingPacket* packet = 0;
     for (std::uint32_t i = 0; i < view->pending.length && packet == 0; ++i) {
-        packet = Words(view->pending.data)[i];
-        const auto* const data = reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(Words(packet)[0]));
+        packet = reinterpret_cast<net::NetPendingPacket*>(Words(view->pending.data)[i]);
+        const auto* const data = reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(Words(reinterpret_cast<std::uintptr_t>(packet))[0]));
         if (data[4] != message[4] || data[5] != message[5]) {
             packet = 0;
         }
@@ -122,16 +122,16 @@ void __fastcall CNetThread_OnNetAcknowledge(NetThread* self, void*, const std::u
         ++view->unmatched;
         return;
     }
-    if ((reinterpret_cast<s3re::game::net::NetPendingPacket*>(packet)->IsAcknowledged(player) & 0xff) == 0) {
-        const std::uint32_t sent = reinterpret_cast<net::NetPendingPacket*>(packet)->GetSentTime();
+    if ((packet->IsAcknowledged(player) & 0xff) == 0) {
+        const std::uint32_t sent = packet->GetSentTime();
         self->OnPingTimeReceived(player, self->now - sent);
     }
-    if ((reinterpret_cast<s3re::game::net::NetPendingPacket*>(packet)->Acknowledge(player) & 0xff) == 0) {
+    if ((packet->Acknowledge(player) & 0xff) == 0) {
         return;
     }
     RemovePending(&view->pending, packet);
-    reinterpret_cast<s3re::game::net::NetPendingPacket*>(packet)->FreeData();
-    msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(packet)));
+    packet->FreeData();
+    msvc6::GameOperatorDelete(packet);
 }
 
 #if S3RE_WITH_TESTS

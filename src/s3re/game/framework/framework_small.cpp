@@ -109,7 +109,7 @@ std::uint32_t Address(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
 
-void ConstructIntVectorStart(void* self, std::uint32_t capacity) {
+void ConstructIntVectorStart(watcom::VectorBase* self, std::uint32_t capacity) {
     watcom::PtrVector* const vector = As<watcom::PtrVector>(self);
     vector->unk04 = 0;
     vector->vtable = vtables::kWCBareVectorBase_int;
@@ -132,7 +132,7 @@ using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 
 std::uint32_t __fastcall WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void* edx);
 std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void* edx, std::uint32_t node);
-std::uint32_t __fastcall WCIntVector_Construct(void* self, void* edx, std::uint32_t capacity, std::uint32_t b);
+std::uint32_t __fastcall WCIntVector_Construct(watcom::IntVector* self, void* edx, std::uint32_t capacity, std::uint32_t b);
 std::uint32_t __fastcall WCIntVector_Destroy(void* self, void* edx);
 std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
@@ -179,12 +179,12 @@ std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void* /*
     return ++list->count;
 }
 
-using This2Fn = decltype(&WCIntVector_Construct);
-S3RE_HOOK(0x004376b0, WCIntVector_Construct, This2Fn, Original_WCIntVector_Construct, WCIntVector_Construct);
+using This2Fn = std::uint32_t(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t);
+S3RE_HOOK(0x004376b0, WCIntVector_Construct, decltype(&WCIntVector_Construct), Original_WCIntVector_Construct, WCIntVector_Construct);
 
 // Purpose: Constructor of a Watcom vector of ints with room for `capacity`
 // entries.
-std::uint32_t __fastcall WCIntVector_Construct(void* self, void* /*edx*/, std::uint32_t capacity, std::uint32_t b) {
+std::uint32_t __fastcall WCIntVector_Construct(watcom::IntVector* self, void* /*edx*/, std::uint32_t capacity, std::uint32_t b) {
     ConstructIntVectorStart(self, capacity);
     IntVector* const vector = As<IntVector>(self);
     vector->vector.length = 0;
@@ -407,7 +407,7 @@ struct Functions {
 
 Functions OriginalFunctions() {
     return {test::AnyFunction(Original_WCIsvListBase_Destroy),     Original_WCIsvList_Insert,
-            Original_WCIntVector_Construct,     Original_WCIntVector_Destroy,
+            reinterpret_cast<This2Fn>(Original_WCIntVector_Construct),     Original_WCIntVector_Destroy,
             Original_Lobby_ScaleBy4_44c450,     reinterpret_cast<This2Fn>(Original_Win32_CWin32Handle_Set),
             test::AnyFunction(Original_Lobby_MemoryBlock_Assign),  test::AnyFunction(Original_Win32_CRegistryKey_Construct),
             test::AnyFunction(Original_Win32_CEvent_Construct),    test::AnyFunction(Original_Lobby_HasField4_5da3a0),
@@ -418,7 +418,7 @@ Functions OriginalFunctions() {
 }
 
 Functions OurFunctions() {
-    return {test::AnyFunction(&WCIsvListBase_Destroy),     &WCIsvList_Insert,         &WCIntVector_Construct,
+    return {test::AnyFunction(&WCIsvListBase_Destroy),     &WCIsvList_Insert,         reinterpret_cast<This2Fn>(&WCIntVector_Construct),
             &WCIntVector_Destroy,       &Lobby_ScaleBy4_44c450,    reinterpret_cast<This2Fn>(&Win32_CWin32Handle_Set),
             test::AnyFunction(&Lobby_MemoryBlock_Assign),  test::AnyFunction(&Win32_CRegistryKey_Construct), test::AnyFunction(&Win32_CEvent_Construct),
             test::AnyFunction(&Lobby_HasField4_5da3a0),    &UI_CopyWords_418fb0,      test::AnyFunction(&std_wstring_Eos),

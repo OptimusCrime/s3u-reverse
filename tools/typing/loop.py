@@ -15,7 +15,14 @@ for rnd in range(int(sys.argv[1])):
     open(S+f'/build{rnd}.txt','w',encoding='utf8').write(o)
     errs=set()
     for m in re.finditer(r'^\s*(?:\d+>)?(C:\\[^(\n]+)\((\d+)(?:,\d+)?\): error (C\d+): ([^\n\[]*)',o,re.M): errs.add((m[1].replace('\\','/'),int(m[2]),m[3],m[4].strip()))
-    print('round',rnd,len(errs),'errors',collections.Counter(e[2] for e in errs).most_common(8), 'LNK',len(set(re.findall(r'error LNK\d+[^\n]{0,150}',o))))
+    # later errors of a file often only follow from its first (a syntax error, an undeclared name)
+    allerrs=errs; per=collections.defaultdict(list)
+    for e in errs: per[e[0]].append(e)
+    errs=set()
+    for f,es in per.items():
+        es.sort(key=lambda e:e[1]); cut=next((i for i,e in enumerate(es) if e[2] not in ('C2664','C2440','C2660')),len(es))
+        errs|=set(es[:cut+1])
+    print('round',rnd,len(allerrs),len(errs),'errors',collections.Counter(e[2] for e in errs).most_common(8), 'LNK',len(set(re.findall(r'error LNK\d+[^\n]{0,150}',o))))
     if not errs: print('builds' if 'error' not in o else 'other errors'); break
     lines=pickle.load(open(S+'/lines.pkl','rb')); changed=pickle.load(open(S+'/changed.pkl','rb'))
     L=collections.defaultdict(set)

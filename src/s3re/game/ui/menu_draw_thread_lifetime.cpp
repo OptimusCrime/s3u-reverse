@@ -145,7 +145,7 @@ s3re::game::menus::CDrawThread* __fastcall MenusDrawThread_Construct(CDrawThread
     static_cast<framework::CGameDrawThread*>(self)->Construct();
     static_cast<ui::CScreen*>(&self->screen)->Construct(0);
     self->unk0ec = a2;
-    self->event_queue = eventQueue;
+    self->event_queue = reinterpret_cast<game::MessageQueue*>(eventQueue);
     self->unk110 = static_cast<std::uint8_t>(startInSetup);
     self->shared = a3;
     self->graphics = nullptr;
@@ -166,11 +166,11 @@ s3re::game::menus::CDrawThread* __fastcall MenusDrawThread_Construct(CDrawThread
     self->unk144 = g_campaignMission.get() - 1;
     StoreVtables(self);
     self->wait_inactive = 1;
-    std::uint32_t timer = reinterpret_cast<std::uint32_t>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kTimerBytes));
+    framework::CTimer* timer = reinterpret_cast<game::framework::CTimer*>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kTimerBytes));
     if (timer != 0) {
-        timer = reinterpret_cast<std::uint32_t>(S3RE_CALL(kTimerConstruct, Win32_CTimer_Construct)(reinterpret_cast<framework::CTimer*>(timer), nullptr, 0));
+        timer = S3RE_CALL(kTimerConstruct, Win32_CTimer_Construct)(timer, nullptr, 0);
     }
-    self->timer = timer;
+    self->timer = reinterpret_cast<std::uintptr_t>(timer);
     if (timer == 0) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpTimer.c_str(), texts::kNetdialogsFile.c_str(),
                                                              kLineTimer);

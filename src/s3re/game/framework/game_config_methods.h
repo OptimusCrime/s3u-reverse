@@ -72,7 +72,7 @@ std::uint32_t __fastcall GetMemberDword70(void* self, void* edx);
 void __fastcall SetStringMember14_412130(void* self, void* edx, const s3re::msvc6::String* x);
 std::uint8_t __fastcall GetMemberByte189(void* self, void* edx);
 std::uint32_t __fastcall DirkPlayer_Byte60(s3re::game::DirkPlayer* self, void* edx);
-std::uint32_t __fastcall GetMemberDword84(const void* self, void* edx);
+s3re::game::fileformats::CMapFile* __fastcall GetMemberDword84(const void* self, void* edx);
 std::uint32_t __fastcall GetMemberDword8C(const void* self, void* edx);
 std::uint32_t __fastcall GetMemberDword90(const void* self, void* edx);
 
@@ -291,7 +291,7 @@ __forceinline std::uint8_t GameConfig::GetByte189() const {
 __forceinline std::uint32_t GameConfig::GetByte60() const {
     return S3RE_CALL(0x0049f4c0, DirkPlayer_Byte60)(reinterpret_cast<s3re::game::DirkPlayer*>(const_cast<GameConfig*>(this)), nullptr);
 }
-__forceinline std::uint32_t GameConfig::GetDword84() const {
+__forceinline s3re::game::fileformats::CMapFile* GameConfig::GetDword84() const {
     return S3RE_CALL(0x00412340, GetMemberDword84)(this, nullptr);
 }
 __forceinline std::uint32_t GameConfig::GetDisplayWidth() const {

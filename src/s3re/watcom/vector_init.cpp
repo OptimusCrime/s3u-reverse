@@ -64,7 +64,7 @@ s3re::game::ListColumn* __fastcall CColumn_ConstructDefault(s3re::game::ListColu
 s3re::game::ListLine* __fastcall CLine_ConstructDefault(s3re::game::ListLine* self, void*);    // ui/ui_group_members.cpp
 CTeam* __fastcall CTeam_Construct(CTeam* self, void*);                           // ui/game_teams.cpp
 DirkPlayer* __fastcall DirkPlayer_Construct(DirkPlayer* self, void*);            // ui/game_settings_players.cpp
-void* __fastcall DirectX_CConnectionShortcut_ConstructEmpty(s3re::game::framework::CConnectionShortcut* self, void*);  // framework/directx_netsession.cpp
+const framework::CConnectionShortcut* __fastcall DirectX_CConnectionShortcut_ConstructEmpty(s3re::game::framework::CConnectionShortcut* self, void*);  // framework/directx_netsession.cpp
 framework::DirectDrawDevice* __fastcall DirectX_CDirectDrawDevice_DefaultConstruct(s3re::game::framework::DirectDrawDevice* self,
                                                                     void*);            // framework/directx_devices.cpp
 ddraw::SurfaceDesc* __fastcall DirectX_CDisplayMode_Construct(ddraw::SurfaceDesc* self, void*, const void* desc);  // framework/directx_drawer.cpp

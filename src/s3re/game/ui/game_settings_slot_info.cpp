@@ -127,8 +127,8 @@ std::uint32_t __fastcall GameSettings_ApplySlotInfo(GameSettings* self, void*, S
     if (static_cast<std::int32_t>(setup->Party()) == kNoParty) {
         JoinTeam(self, info.party, slot);
     }
-    const std::uintptr_t forSet = InlinedVectorAtResize<kSetupBytes, kSetupResize, false>(setups, index);
-    S3RE_CALL(kSetupSet, DirkPlayer_SetHook)(reinterpret_cast<DirkPlayer*>(forSet), nullptr, info.type, 0u, info.party, info.race, Dword09(info), info.a, info.b, info.c, info.colour);
+    DirkPlayer* const forSet = reinterpret_cast<DirkPlayer*>(InlinedVectorAtResize<kSetupBytes, kSetupResize, false>(setups, index));
+    S3RE_CALL(kSetupSet, DirkPlayer_SetHook)(forSet, nullptr, info.type, 0u, info.party, info.race, Dword09(info), info.a, info.b, info.c, info.colour);
     auto* forAttach = reinterpret_cast<DirkPlayer*>(InlinedVectorAtResize<kSetupBytes, kSetupResize, false>(setups, index));
     forAttach->AttachNetPlayer(static_cast<std::uint32_t>(info.id), info.netId, netPlayer, isLocal);
     const DirkPlayer* const forLog = reinterpret_cast<const DirkPlayer*>(InlinedVectorAtResize<kSetupBytes, kSetupResizeClamp, true>(setups, index));

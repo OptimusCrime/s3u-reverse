@@ -33,43 +33,43 @@ bool SearchGroup(Cleanups& c, LobbySession* session, s3re::game::framework::CLMG
                  const GroupSearch& how, Found&& found) {
     String first{};
     String second{};
-    std::uint8_t entry[0x48] = {};
-    std::uint8_t group[kGroupBytes] = {};
+    lobby::GroupRecord entry{};
+    lobby::Group group{};
     const char* const empty = texts::kEmpty.c_str();
     BuildString(c, &first, empty, how.first);
     BuildString(c, &second, empty, how.second);
-    const std::uint32_t entryAddress = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(S3RE_CALL(kEntryConstruct, Lobby_CGroupEntry_Construct)(entry, nullptr)));
-    c.Push(kEntryDestroy, entry);
+    const lobby::GroupRecord* const entryAddress = entry.ConstructEntry();
+    c.Push(kEntryDestroy, &entry);
     const std::uint32_t id = Call(readId, message);
-    Call(kGroupConstruct, group, id, 0, Address(&second), Address(&first), 0, entryAddress, 0, 0);
-    c.Push(kGroupDestroy, group);
+    group.ConstructFull(id, 0, &second, &first, 0, entryAddress, 0, 0);
+    c.Push(kGroupDestroy, &group);
     VectorBase* const groups = GroupsOf(session);
     std::uint32_t index = 0;
     bool hit = false;
     if (groups->length != 0) {
-        hit = groups->Find(group, how.mode, &index) != 0;
+        hit = groups->Find(&group, how.mode, &index) != 0;
     }
     found(hit, index);
     c.Pop();
-    Call(kGroupDestroy, group);
+    group.Destroy();
     c.Pop();
-    std::uint8_t* const host = entry + kEntryHostOffset;
+    String& host = entry.address.host;
     if (how.inlineEntryHost) {
-        c.Push(kStringTidyFree, host);
-        Call(kStringErase, host, 0, Npos());
+        c.Push(kStringTidyFree, &host);
+        host.Erase(0, Npos());
         c.Pop();
-        Call(kStringTidy, host, 1);
+        host.Tidy(1);
     } else {
-        Call(kStringDestroy, host);
+        host.Destroy();
     }
     c.Retarget(kStringTidyFree);
-    Call(kStringErase, &second, 0, Npos());
+    second.Erase(0, Npos());
     c.Pop();
-    Call(kStringTidy, &second, 1);
+    second.Tidy(1);
     c.Retarget(kStringTidyFree);
-    Call(kStringErase, &first, 0, Npos());
+    first.Erase(0, Npos());
     c.Pop();
-    Call(kStringTidy, &first, 1);
+    first.Tidy(1);
     return hit;
 }
 

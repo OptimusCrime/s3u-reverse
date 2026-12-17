@@ -75,7 +75,7 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint8_t __fastcall Menu_FtpByte8C(std::uintptr_t self, void*);  // game/net/net_small.cpp
+std::uint8_t __fastcall Menu_FtpByte8C(menus::CFTPThread* self, void*);  // game/net/net_small.cpp
 void NoOp();                                             // game/ai/ai_constant_slots.cpp
 }  // namespace s3re::game
 

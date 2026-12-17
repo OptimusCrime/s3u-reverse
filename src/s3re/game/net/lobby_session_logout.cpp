@@ -210,7 +210,7 @@ using CreateGameGroupFn = std::uint32_t(__fastcall*)(void* self, void* edx, std:
                                                      std::uint32_t a9, std::uint32_t a10, std::uint32_t a11,
                                                      std::uint32_t a12, std::uint32_t a13, std::uint32_t a14);
 
-using SendDatagramFn = std::uint32_t(__fastcall*)(void* self, void* edx, s3re::game::framework::CLMMessageBlock* message);
+using SendDatagramFn = std::uint32_t(__fastcall*)(s3re::game::lobby::MessageHandler* self, void* edx, s3re::game::framework::CLMMessageBlock* message);
 
 using LogonFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t addresses, std::uint32_t a2,
                                            std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
@@ -219,7 +219,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_Logout(lobby::LobbySession* s
 std::uint32_t __fastcall LobbyClient_CLobbySession_Logon(lobby::LobbySession* self, void* edx, std::uint32_t addresses,
                                                         std::uint32_t a2, std::uint32_t a3, std::uint32_t a4,
                                                         std::uint32_t a5);
-void __fastcall LobbyClient_CLobbySession_vf00_sub48(void* self, void* edx, s3re::game::framework::CLMMessageBlock* message);
+void __fastcall LobbyClient_CLobbySession_vf00_sub48(s3re::game::lobby::MessageHandler* self, void* edx, s3re::game::framework::CLMMessageBlock* message);
 std::uint32_t __fastcall LobbyClient_CLobbySession_CreateGameGroup(lobby::LobbySession* self, void* edx, std::uint32_t parent,
                                                                   std::uint32_t a2, std::uint32_t a3,
                                                                   std::uint32_t flags, std::uint32_t a5,
@@ -808,7 +808,7 @@ S3RE_HOOK(0x005cbad0, LobbyClient_CLobbySession_vf00_sub48, decltype(&LobbyClien
 
 // Purpose: sends one lobby protocol datagram over the session's UDP socket
 // (a disabled packet-loss simulation would log and drop it instead).
-void __fastcall LobbyClient_CLobbySession_vf00_sub48(void* self, void* /*edx*/, s3re::game::framework::CLMMessageBlock* message) {
+void __fastcall LobbyClient_CLobbySession_vf00_sub48(s3re::game::lobby::MessageHandler* self, void* /*edx*/, s3re::game::framework::CLMMessageBlock* message) {
     if (static_cast<std::int32_t>(S3RE_CALL(kRand, msvc6::Crt_rand)()) >= kSendBelow) {
         LogDropped(message);
         return;
@@ -817,7 +817,7 @@ void __fastcall LobbyClient_CLobbySession_vf00_sub48(void* self, void* /*edx*/, 
     const std::uint32_t target =
         S3RE_CALL_AS(kMessageTargetId, Lobby_GetMemberOfPartAt4, Fn0)(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(message)), nullptr);
     const std::uint32_t address = S3RE_CALL(kMessageAddress, GetMemberDword14)(message, nullptr);
-    const std::uint32_t session = Address(self) - offsetof(LobbySession, vtable48);
+    const std::uint32_t session = Address(self) - offsetof(LobbySession, handler);
     static_cast<lobby::CUDPSession*>(AsPointer(session))
         ->SendTo(static_cast<s3re::game::lobby::SocketAddress*>(AsPointer(address)), AsPointer(target), size);
 }
@@ -1140,7 +1140,7 @@ std::uint32_t CallOp(Op op, void* fn, std::uint32_t id, std::uint32_t arguments)
         return reinterpret_cast<LogonFn>(fn)(test::scene::ScenePtr(0), nullptr, arguments, a[1], a[2], a[3], a[4]);
     }
     if (op == Op::SendDatagram) {
-        return reinterpret_cast<SendDatagramFn>(fn)(test::scene::ScenePtr(offsetof(LobbySession, vtable48)), nullptr,
+        return reinterpret_cast<SendDatagramFn>(fn)(reinterpret_cast<lobby::MessageHandler*>(test::scene::ScenePtr(offsetof(LobbySession, handler))), nullptr,
                                                     reinterpret_cast<s3re::game::framework::CLMMessageBlock*>(test::scene::SceneAt(kMessageAt)));
     }
     if (op == Op::CreateGame) {
@@ -1267,7 +1267,7 @@ std::uint32_t __fastcall WrongCreateGame(lobby::LobbySession* self, void* edx, s
 }
 
 // Wrong: sends the datagram twice.
-std::uint32_t __fastcall WrongSendDatagram(void* self, void* edx, s3re::game::framework::CLMMessageBlock* message) {
+std::uint32_t __fastcall WrongSendDatagram(s3re::game::lobby::MessageHandler* self, void* edx, s3re::game::framework::CLMMessageBlock* message) {
     LobbyClient_CLobbySession_vf00_sub48(self, edx, message);
     LobbyClient_CLobbySession_vf00_sub48(self, edx, message);
     return 0;

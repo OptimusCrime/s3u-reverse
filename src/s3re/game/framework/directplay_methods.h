@@ -14,7 +14,7 @@ std::uint32_t __fastcall DirectX_CDirectPlay_Connect(s3re::game::framework::CDir
 void* __fastcall DirectX_CDirectPlay_Construct(s3re::game::framework::CDirectPlay* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectPlay_DPConnect(s3re::game::framework::CDirectPlay* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectPlay_DPDestroyPlayer(s3re::game::framework::CDirectPlay* self, void* edx, std::uint32_t id);
-std::uint32_t __fastcall DirectX_CDirectPlay_DPEnumConnections(s3re::game::framework::CDirectPlay* self, void* edx, const void* application, std::uint32_t callback, void* context, std::uint32_t flags);
+std::uint32_t __fastcall DirectX_CDirectPlay_DPEnumConnections(s3re::game::framework::CDirectPlay* self, void* edx, const s3re::game::framework::Guid* application, std::uint32_t callback, s3re::game::framework::CGameNetSession* context, std::uint32_t flags);
 std::uint32_t __fastcall DirectX_CDirectPlay_DPGetCaps(s3re::game::framework::CDirectPlay* self, void* edx, void* caps, std::uint32_t flags);
 std::uint32_t __fastcall DirectX_CDirectPlay_DPGetPlayerData(s3re::game::framework::CDirectPlay* self, void* edx, std::uint32_t player, void* data, std::uint32_t* size, std::uint32_t flags);
 std::uint32_t __fastcall DirectX_CDirectPlay_DPGetSessionDesc(s3re::game::framework::CDirectPlay* self, void* edx, void* description, std::uint32_t* size);
@@ -47,7 +47,7 @@ __forceinline std::uint32_t CDirectPlay::DPConnect() {
 __forceinline std::uint32_t CDirectPlay::DPDestroyPlayer(std::uint32_t id) {
     return S3RE_CALL(0x005c0960, s3re::game::DirectX_CDirectPlay_DPDestroyPlayer)(this, nullptr, id);
 }
-__forceinline std::uint32_t CDirectPlay::DPEnumConnections(const void* application, std::uint32_t callback, void* context, std::uint32_t flags) {
+__forceinline std::uint32_t CDirectPlay::DPEnumConnections(const s3re::game::framework::Guid* application, std::uint32_t callback, s3re::game::framework::CGameNetSession* context, std::uint32_t flags) {
     return S3RE_CALL(0x005c0890, s3re::game::DirectX_CDirectPlay_DPEnumConnections)(this, nullptr, application, callback, context, flags);
 }
 __forceinline std::uint32_t CDirectPlay::DPGetCaps(void* caps, std::uint32_t flags) {

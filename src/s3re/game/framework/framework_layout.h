@@ -473,7 +473,7 @@ struct CDirectPlay {
     void* Construct();
     std::uint32_t DPConnect();
     std::uint32_t DPDestroyPlayer(std::uint32_t id);
-    std::uint32_t DPEnumConnections(const void* application, std::uint32_t callback, void* context, std::uint32_t flags);
+    std::uint32_t DPEnumConnections(const s3re::game::framework::Guid* application, std::uint32_t callback, s3re::game::framework::CGameNetSession* context, std::uint32_t flags);
     std::uint32_t DPGetCaps(void* caps, std::uint32_t flags);
     std::uint32_t DPGetPlayerData(std::uint32_t player, void* data, std::uint32_t* size, std::uint32_t flags);
     std::uint32_t DPGetSessionDesc(void* description, std::uint32_t* size);

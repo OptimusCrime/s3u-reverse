@@ -215,9 +215,9 @@ void ThrowIfDDFailed(std::int32_t hr, const char* where) {
 
 // CSurface::CheckResult: restores lost surfaces, throws for failures;
 // returns hr.
-std::int32_t CheckResult(void* surface, std::int32_t hr, const char* where) {
+std::int32_t CheckResult(framework::CSurface* surface, std::int32_t hr, const char* where) {
     using Fn = std::int32_t(__fastcall*)(void* self, void* edx, std::int32_t hr, const char* where);
-    return reinterpret_cast<framework::CSurface*>(surface)->CheckResult(hr, where);
+    return surface->CheckResult(hr, where);
 }
 
 CDirectDraw* AsDirectDraw(framework::CDirectDraw* self) { return self; }

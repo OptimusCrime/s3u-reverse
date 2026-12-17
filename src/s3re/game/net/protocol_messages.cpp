@@ -204,8 +204,8 @@ std::uint32_t Call(std::uintptr_t address, void* self, std::uint32_t a) {
     return GameFunction<This1Fn>(address)(self, nullptr, a);
 }
 
-std::uint32_t Call(std::uintptr_t address, void* self, std::uint32_t a, std::uint32_t b) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(GameFunction<This2Fn>(address)(reinterpret_cast<s3re::game::framework::CLMMessageBlock*>(self), nullptr, a, b)));
+framework::CLMMessageBlock* Call(std::uintptr_t address, void* self, std::uint32_t a, std::uint32_t b) {
+    return GameFunction<This2Fn>(address)(reinterpret_cast<s3re::game::framework::CLMMessageBlock*>(self), nullptr, a, b);
 }
 
 std::uint32_t Call(std::uintptr_t address, void* self, std::uint32_t a, std::uint32_t b, std::uint32_t c) {

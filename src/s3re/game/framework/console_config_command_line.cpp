@@ -129,7 +129,7 @@ std::uint32_t CallCdecl(Target address, Args... args) {
     using Fn = std::uint32_t(__cdecl*)(WordOf<Args>...);
     return reinterpret_cast<Fn>(address)(ArgWord(args)...);
 }
-void* AsPointer(std::uint32_t value) { return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value)); }
+msvc6::old_ios::Ostream* AsPointer(msvc6::old_ios::Ostream* value) { return value; }
 
 std::uint32_t Find(const String* line, const GameText& text, std::uint32_t from) {
     const char* s = text.c_str();
@@ -170,15 +170,15 @@ bool TakeArgument(const String* line, const GameText& option, std::uint32_t opti
     return true;
 }
 
-void* PutText(void* stream, const GameText& text) {
+msvc6::old_ios::Ostream* PutText(void* stream, const GameText& text) {
     return S3RE_CALL(kStreamPutText, msvc6::old_ios::Host_Ostream_PutText)(static_cast<s3re::msvc6::old_ios::Ostream*>(stream), nullptr, text.c_str());
 }
-void* PutInt(void* stream, std::int32_t value) {
+msvc6::old_ios::Ostream* PutInt(void* stream, std::int32_t value) {
     return S3RE_CALL(kStreamPutInt, msvc6::old_ios::Host_Ostream_PutInt)(static_cast<s3re::msvc6::old_ios::Ostream*>(stream), nullptr, value);
 }
 void EndLine(void* stream) {
-    const std::uint32_t afterNewline =
-        reinterpret_cast<std::uint32_t>(S3RE_CALL(kStreamPut, msvc6::old_ios::Host_Ostream_PutChar)(static_cast<s3re::msvc6::old_ios::Ostream*>(stream), nullptr, kNewline));
+    msvc6::old_ios::Ostream* const afterNewline =
+        S3RE_CALL(kStreamPut, msvc6::old_ios::Host_Ostream_PutChar)(static_cast<s3re::msvc6::old_ios::Ostream*>(stream), nullptr, kNewline);
     CallThis(S3RE_CALL(kApplyManipulator, ostream_ApplyManipulator), AsPointer(afterNewline), kFlushManipulator);
 }
 

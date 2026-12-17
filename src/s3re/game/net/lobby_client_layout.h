@@ -202,7 +202,7 @@ struct Group {
     s3re::msvc6::String* GetAddressText(s3re::msvc6::String* result);
     std::uint32_t GetFlag80();
     s3re::game::lobby::GroupVector* GetGroups();
-    std::uint32_t GetGuid(std::uint32_t result);
+    const s3re::game::framework::Guid* GetGuid(std::uint32_t result);
     s3re::watcom::VectorBase* GetImages();
     std::uint32_t GetName(std::uint32_t result);
     std::uint32_t GetPlayerCount();
@@ -320,7 +320,7 @@ struct LobbyClient {
     void OpenPrivateChat(std::uint32_t a0, std::uint32_t a1, std::uint32_t a2);
     void RemoveGroup(const s3re::game::lobby::Group* group, const s3re::game::lobby::Group* parent);
     std::uint32_t SendChatMessage(const s3re::game::lobby::Group* group, const s3re::msvc6::String* text);
-    void SendGameStatus(const s3re::game::lobby::Group* game, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
+    void SendGameStatus(const s3re::game::lobby::Group* game, const s3re::msvc6::String* a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
     void SendPrivateChatMessage(std::uint32_t a0, std::uint32_t a1);
     void SetTexts(const s3re::msvc6::String* a, const s3re::msvc6::String* b, const s3re::msvc6::String* c);
     s3re::game::lobby::ChatMessageVector* TakeChatMessages(s3re::game::lobby::ChatMessageVector* result);
@@ -336,11 +336,22 @@ static_assert(offsetof(LobbyClient, session) == 0x04);
 static_assert(offsetof(LobbyClient, loginArg) == 0x7c);
 static_assert(offsetof(LobbyClient, loggedIn) == 0xb0);
 
+struct LobbySession;
+
+// Lobby::CLMMessageHandler, a CLobbySession's second base class (+0x48). The
+// session's message handlers are its virtual functions, so they get a
+// pointer to this part.
+struct MessageHandler {
+    std::uint32_t vtable;  // +0x00 (a CLobbySession's: 0x65d01c)
+
+    LobbySession* Session();  // the session this is a part of
+};
+
 // LobbyClient::priv::CLobbySession (the part our code touches).
 struct LobbySession {
     std::uint32_t vtable;         // +0x00 (0x65d0c4)
     std::uint8_t unk04[0x44];     // +0x04 the Lobby::CUDPSession part
-    std::uint32_t vtable48;       // +0x48 the Lobby::CLMMessageHandler base's (0x65d01c)
+    MessageHandler handler;       // +0x48
     s3re::game::framework::CCriticalSection* lock;           // +0x4c the critical section the members lock (Win32::CLock 0x60da00)
     s3re::game::lobby::HelperThread* helperThread;  // +0x50 its LobbyClient::priv::CHelperThread (constructor 0x5c4930)
     s3re::game::lobby_protocol::LobbyProtocol* connection;     // +0x54 the server connection (0x6091c0 is called on it)
@@ -398,21 +409,9 @@ struct LobbySession {
     std::uint32_t LeaveGroup(std::uint32_t group);
     std::uint32_t Logon(std::uint32_t addresses, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
     std::uint32_t Logout();
-    void OnAddGroupToGroup(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
-    void OnAddGroupToGroup2(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
-    void OnAddPlayerToGroup(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
-    void OnChatMessage(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
-    void OnChatMessage2(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
-    void OnClanLogon(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
-    void OnConnectionClosed(std::uint32_t address, std::uint32_t byLocal, std::uint32_t reason);
-    void OnMessage14(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
-    void OnMessage37(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
-    void OnMessage38(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
-    void OnRemovePlayerFromGroup(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
-    void OnResult(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
     void RemoveGroup(std::uint32_t group, std::uint32_t parent);
     void ReportConnectionError(s3re::game::framework::CException* error);
-    void SendGameStatus(std::uint32_t group, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6);
+    void SendGameStatus(std::uint32_t group, const s3re::msvc6::String* a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6);
     void SendLocked(s3re::game::framework::CLMMessageBlock* message);
     void SendPrivateChatMessage(std::uint32_t key, const s3re::msvc6::String* text);
     void SetVector60(std::uint32_t other);
@@ -420,20 +419,11 @@ struct LobbySession {
     std::uint32_t TakeChatMessages(std::uint32_t result);
     std::uint32_t TakeStatusMessage(s3re::game::lobby::StatusMessage* message);
     void UpdateGroup(std::uint32_t group, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10);
-    void vf00_sub48(s3re::game::framework::CLMMessageBlock* message);
-    void vf18_sub48(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
-    void vf21_sub48(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
-    void vf22_sub48(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
-    void vf27_sub48(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
-    void vf29_sub48(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
-    void vf31_sub48(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
-    void vf34_sub48(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
-    void vf35_sub48(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
-    void vf36_sub48(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
-    void vf37_sub48(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
-    void vf39_sub48(std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
     // </generated methods>
 };
+inline LobbySession* MessageHandler::Session() {
+    return reinterpret_cast<LobbySession*>(reinterpret_cast<std::uint8_t*>(this) - offsetof(LobbySession, handler));
+}
 static_assert(offsetof(LobbySession, lock) == 0x4c);
 static_assert(offsetof(LobbySession, connection) == 0x54);
 static_assert(offsetof(LobbySession, ownPlayer) == 0x5c);

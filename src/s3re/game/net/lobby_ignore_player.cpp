@@ -179,15 +179,15 @@ bool NameMatches(Cleanups& c, std::uint8_t* frame, LobbySession* session, String
         S3RE_CALL(kToUpperCopy, game::ui::Lobby_ToUpperCopy)(copy, nullptr, upperCopy);
     c.Push(kStringDestroy, upperCopy);
     String* const name = FrameAt<String>(frame, kPlayerNameAt);
-    const std::uint32_t nameMade =
-        PlayerAt(session, i, j)->GetName(Address(name));
+    const msvc6::String* const nameMade =
+        reinterpret_cast<const msvc6::String*>(PlayerAt(session, i, j)->GetName(Address(name)));
     c.Push(kStringDestroy, name);
     String* const upperName = FrameAt<String>(frame, kPartAt);
-    const std::uint32_t upperNameMade =
-        reinterpret_cast<std::uint32_t>(S3RE_CALL(kToUpperCopy, game::ui::Lobby_ToUpperCopy)(reinterpret_cast<const s3re::msvc6::String*>(nameMade), nullptr, upperName));
+    const msvc6::String* const upperNameMade =
+        S3RE_CALL(kToUpperCopy, game::ui::Lobby_ToUpperCopy)(nameMade, nullptr, upperName);
     c.Push(kStringDestroy, upperName);
     const bool same =
-        static_cast<std::uint32_t>(S3RE_CALL(kCompareString, msvc6::String_CompareString)(reinterpret_cast<const s3re::msvc6::String*>(upperNameMade), nullptr, upperCopyMade)) == 0;
+        static_cast<std::uint32_t>(S3RE_CALL(kCompareString, msvc6::String_CompareString)(upperNameMade, nullptr, upperCopyMade)) == 0;
     EraseAndFree(c, upperName);
     EraseAndFree(c, name);
     EraseAndFree(c, upperCopy);

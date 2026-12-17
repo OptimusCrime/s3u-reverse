@@ -60,7 +60,7 @@ void __fastcall LobbyClient_CLobbySession_UpdateGroup(lobby::LobbySession* self,
 void __fastcall LobbyClient_CLobbySession_RemoveGroup(lobby::LobbySession* self, void* edx, std::uint32_t group,
                                                               std::uint32_t parent);
 void __fastcall LobbyClient_CLobbySession_SendGameStatus(lobby::LobbySession* self, void* edx, std::uint32_t group,
-                                                                 std::uint32_t a2, std::uint32_t a3,
+                                                                 const msvc6::String* a2, std::uint32_t a3,
                                                                  std::uint32_t a4, std::uint32_t a5,
                                                                  std::uint32_t a6);
 
@@ -90,7 +90,7 @@ struct MessageArgs {
     std::uint32_t a[10];
 };
 
-std::uint32_t ConstructMessage(void* message, const MessageArgs& m) {
+std::uint32_t ConstructMessage(framework::CLMGeneric* message, const MessageArgs& m) {
     switch (m.count) {
     case 2:
         return reinterpret_cast<Send2Fn>(m.construct)(message, nullptr, m.a[0], m.a[1]);
@@ -176,11 +176,11 @@ S3RE_HOOK(0x005cb000, LobbyClient_CLobbySession_SendGameStatus,decltype(&LobbyCl
 
 // Purpose: sends the lobby server the status of a game group.
 void __fastcall LobbyClient_CLobbySession_SendGameStatus(lobby::LobbySession* self, void* /*edx*/, std::uint32_t group,
-                                                                 std::uint32_t a2, std::uint32_t a3,
+                                                                 const msvc6::String* a2, std::uint32_t a3,
                                                                  std::uint32_t a4, std::uint32_t a5,
                                                                  std::uint32_t a6) {
     SendLocked(self, [&] {
-        return MessageArgs{kGameStatusConstruct, 6, {GetId(group), a2, a3, a4, a5, a6}};
+        return MessageArgs{kGameStatusConstruct, 6, {GetId(group), reinterpret_cast<std::uintptr_t>(a2), a3, a4, a5, a6}};
     });
 }
 

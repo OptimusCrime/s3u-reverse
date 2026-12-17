@@ -302,9 +302,9 @@ ui::CScreenElement* ElementOf(std::uint32_t object) {
 }
 
 // The CSurface virtual base of a surface object (its vbptr at +0).
-std::uintptr_t SurfaceOf(std::uint32_t surface) {
+framework::CSurface* SurfaceOf(std::uint32_t surface) {
     const auto* vbtable = *As<const std::int32_t* const>(surface);
-    return surface + vbtable[1];
+    return reinterpret_cast<game::framework::CSurface*>(surface + vbtable[1]);
 }
 
 // Deletes a dialog through its element's scalar deleting destructor.
@@ -643,7 +643,7 @@ std::uint32_t __fastcall MenuDrawThread_OnGameSetupResult(menus::CDrawThread* se
 std::uint32_t __fastcall MenuDrawThread_PopEvent(menus::CDrawThread* self, void*, std::uint32_t out) {
     std::uint32_t event[kEventDwords];
     for (std::uint32_t& dword : event) {
-        dword = *S3RE_CALL(kQueuePop, MessageQueue_Pop)(reinterpret_cast<MessageQueue*>(self->event_queue), nullptr);
+        dword = *S3RE_CALL(kQueuePop, MessageQueue_Pop)(self->event_queue, nullptr);
     }
     std::memcpy(As<std::uint32_t>(out), event, sizeof(event));
     return out;
@@ -735,10 +735,10 @@ menus::CDrawer* MenuDrawer(CDrawThread* self) {
 // shows the screen the video was started from.
 std::uint32_t __fastcall MenuDrawThread_OnVideoFinished(menus::CDrawThread* self, void*) {
     MenuDrawer(self)->StopVideo();
-    const std::uint32_t graphics = Address(self->graphics);
-    const std::uint32_t surface = reinterpret_cast<menus::CDrawer*>(self->drawer)->GetBackSurface();
-    self->screen.InitDialogs(reinterpret_cast<framework::CSurface*>(surface),
-                             reinterpret_cast<gfx::CGraphicsData*>(graphics));
+    gfx::CGraphicsData* const graphics = self->graphics;
+    framework::CSurface* const surface =
+        reinterpret_cast<game::framework::CSurface*>(reinterpret_cast<menus::CDrawer*>(self->drawer)->GetBackSurface());
+    self->screen.InitDialogs(surface, graphics);
     CNationSelectDialog* dialog = nullptr;
     if (self->unk108 == kStateNationSelect) {
         dialog = NewScreen<CNationSelectDialog>(self->graphics, self, 2u);
@@ -770,7 +770,7 @@ std::uint32_t __fastcall MenuDrawer_Construct(s3re::game::menus::CDrawer* self, 
     drawer->primary = 0;
     drawer->back = 0;
     drawer->mouse_surface = 0;
-    drawer->unk9c = c;
+    drawer->unk9c = reinterpret_cast<game::sound::CSoundData*>(c);
     drawer->cursor = 0;
     drawer->vtable = vtables::kMenusCDrawer;
     if (static_cast<std::uint8_t>(config->Byte58()) != 0) {
@@ -786,10 +786,9 @@ std::uint32_t __fastcall MenuDrawer_DrawAndFlip(s3re::game::menus::CDrawer* self
     CDrawer* const drawer = self;
     RECT clip{0, 0, drawer->width, drawer->height};
     RECT source{0, 0, drawer->width, drawer->height};
-    element->DrawClipped(reinterpret_cast<s3re::game::framework::CSurface*>(drawer->back), &clip);
-    const std::uintptr_t primary = SurfaceOf(drawer->primary);
-    return reinterpret_cast<framework::CSurface*>(primary)->DDBltFast(0, 0, reinterpret_cast<void*>(drawer->back),
-                                                                      &source, 0);
+    element->DrawClipped(drawer->back, &clip);
+    framework::CSurface* const primary = SurfaceOf(drawer->primary);
+    return primary->DDBltFast(0, 0, drawer->back, &source, 0);
 }
 
 // Purpose: Asks the window to change the display mode (message 0x804).
@@ -1261,13 +1260,14 @@ std::uint32_t __fastcall WrongMessageBox(menus::CDrawThread* self, void* edx, co
 std::uint32_t __fastcall WrongDrawAndFlip(std::uintptr_t self, void*, std::uint32_t element) {
     CDrawer* const drawer = As<CDrawer>(self);
     RECT clip{0, 0, drawer->width, drawer->height};
-    Call2(kDrawClipped, element, drawer->back, Address(&clip));
-    return Call5(kDDBltFast, SurfaceOf(drawer->primary), 0, 0, drawer->back, Address(&clip), 1);
+    Call2(kDrawClipped, element, reinterpret_cast<std::uintptr_t>(drawer->back), Address(&clip));
+    return Call5(kDDBltFast, reinterpret_cast<std::uintptr_t>(SurfaceOf(drawer->primary)), 0, 0,
+                 reinterpret_cast<std::uintptr_t>(drawer->back), Address(&clip), 1);
 }
 menus::CDrawer* __fastcall WrongDrawer(s3re::game::menus::CDrawer* self, void* edx, std::uint32_t a, s3re::game::gfx::CGraphicsData* graphics,
                                      std::uint32_t c) {
     MenuDrawer_Construct(self, edx, a, graphics, c);
-    self->unk9c = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(graphics));
+    self->unk9c = reinterpret_cast<game::sound::CSoundData*>(graphics);
     return self;
 }
 

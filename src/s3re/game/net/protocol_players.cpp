@@ -143,7 +143,7 @@ using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using This1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 using This2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 
-std::uint32_t Call(std::uintptr_t address, void* self) {
+std::uint32_t Call(std::uintptr_t address, framework::CLMGeneric* self) {
     return reinterpret_cast<ThisFn>(address)(self, nullptr);
 }
 

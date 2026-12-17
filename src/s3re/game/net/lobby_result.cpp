@@ -85,7 +85,7 @@ void __fastcall LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat*
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);           // game/framework/folded_getters.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t __fastcall StatusList_Append(game::framework::PtrSList* self, void*, std::uint32_t value);  // watcom/lobby_containers.cpp
+std::uint32_t __fastcall StatusList_Append(game::framework::PtrSList* self, void*, game::lobby::StatusMessage* value);  // watcom/lobby_containers.cpp
 std::uint32_t __fastcall LobbyPrivateChatVector_FixIndex(::s3re::watcom::VectorBase* self, void*,
                                                          std::uint32_t index);  // watcom/lobby_record_vectors.cpp
 std::uint32_t __fastcall SortedVector_Index_5dfca0(s3re::watcom::VectorBase* self, void*,
@@ -171,8 +171,8 @@ void Assert(const StringRecipe& fileRecipe, const GameText& condition, const Str
 
 std::uint32_t AppendStatus(LobbySession* session, std::uint32_t category, std::uint32_t code, std::uint32_t value) {
     lobby::StatusMessage status{};
-    const std::uint32_t made =
-        reinterpret_cast<std::uint32_t>(S3RE_CALL(kStatusConstruct, LobbyClient_CStatusMessage_Construct)(&status, nullptr, category, code, value));
+    lobby::StatusMessage* const made =
+        S3RE_CALL(kStatusConstruct, LobbyClient_CStatusMessage_Construct)(&status, nullptr, category, code, value);
     return S3RE_CALL(kStatusAppend, watcom::StatusList_Append)(&session->statusList, nullptr, made);
 }
 
@@ -314,17 +314,17 @@ void HandleResult(Cleanups& c, LobbySession* session, std::uint32_t sender, s3re
     GameDebugLog(texts::kLogUnknownResult, result);
 }
 
-void Handle(void* self, std::uint32_t sender, s3re::game::framework::CLMGeneric* message, const Options& options) {
-    LobbySession* const session = SessionOf(self);
+void Handle(s3re::game::lobby::MessageHandler* self, std::uint32_t sender, s3re::game::framework::CLMGeneric* message, const Options& options) {
+    LobbySession* const session = self->Session();
     Cleanups c;
     Guarded(c, [&] { HandleResult(c, session, sender, message, options); });
 }
 
 }  // namespace
 
-using HandlerFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
+using HandlerFn = std::uint32_t(__fastcall*)(s3re::game::lobby::MessageHandler* self, void* edx, std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
 
-void __fastcall LobbyClient_CLobbySession_OnResult(void* self, void* edx, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_OnResult(s3re::game::lobby::MessageHandler* self, void* edx, std::uint32_t sender,
                                                             s3re::game::framework::CLMGeneric* message);
 
 S3RE_HOOK(0x005cd820, LobbyClient_CLobbySession_OnResult, decltype(&LobbyClient_CLobbySession_OnResult), Original_LobbyClient_CLobbySession_OnResult,
@@ -334,7 +334,7 @@ S3RE_HOOK(0x005cd820, LobbyClient_CLobbySession_OnResult, decltype(&LobbyClient_
 // partner: logon answers set the logon state and make the sender our
 // server; private chat answers accept or refuse the chat; others become
 // status messages for the lobby screen (probably).
-void __fastcall LobbyClient_CLobbySession_OnResult(void* self, void* /*edx*/, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_OnResult(s3re::game::lobby::MessageHandler* self, void* /*edx*/, std::uint32_t sender,
                                                             s3re::game::framework::CLMGeneric* message) {
     Handle(self, sender, message, Options{});
 }
@@ -462,7 +462,7 @@ void Compare(test::Context& ctx, HandlerFn original, HandlerFn ours, int cases) 
             InstallStubs(stubs);
             return test::scene::Run(initial.data(), options, [&] {
                 test::ZeroStackBelow();
-                return f(test::scene::ScenePtr(offsetof(LobbySession, vtable48)), nullptr, sender,
+                return f(reinterpret_cast<lobby::MessageHandler*>(test::scene::ScenePtr(offsetof(LobbySession, handler))), nullptr, sender,
                          reinterpret_cast<s3re::game::framework::CLMGeneric*>(test::scene::SceneAt(kMessageAt)));
             }, &stubs);
         };
@@ -475,7 +475,7 @@ void Compare(test::Context& ctx, HandlerFn original, HandlerFn ours, int cases) 
 }
 
 // Wrong: result 2 sets LogonRetval 5 instead of 4.
-std::uint32_t __fastcall WrongResult(void* self, void* /*edx*/, std::uint32_t sender, s3re::game::framework::CLMGeneric* message) {
+std::uint32_t __fastcall WrongResult(s3re::game::lobby::MessageHandler* self, void* /*edx*/, std::uint32_t sender, s3re::game::framework::CLMGeneric* message) {
     Options options;
     options.wrongRetval = true;
     Handle(self, sender, message, options);

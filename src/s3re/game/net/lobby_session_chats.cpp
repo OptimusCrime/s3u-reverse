@@ -167,7 +167,7 @@ std::uint32_t Call0(std::uintptr_t fn, void* self) { return reinterpret_cast<Thi
 std::uint32_t Call1(std::uintptr_t fn, void* self, std::uint32_t a) {
     return reinterpret_cast<This1Fn>(fn)(self, nullptr, a);
 }
-std::uint32_t Call2(std::uintptr_t fn, void* self, std::uint32_t a, std::uint32_t b) {
+std::uint32_t Call2(std::uintptr_t fn, framework::CLMGeneric* self, std::uint32_t a, std::uint32_t b) {
     return reinterpret_cast<This2Fn>(fn)(self, nullptr, a, b);
 }
 std::uint32_t Call3(std::uintptr_t fn, void* self, std::uint32_t a, std::uint32_t b, std::uint32_t c) {

@@ -142,7 +142,7 @@ void ShowAddressControls(CConnectionDialog* self, bool show) {
 // The current shortcut = a default one (states 6 / 5).
 void ResetCurrentShortcut(MenuSharedData& shared) {
     framework::CConnectionShortcut local;
-    const auto* const made = static_cast<const framework::CConnectionShortcut*>(local.ConstructEmpty());
+    const auto* const made = local.ConstructEmpty();
     __try {
         static_cast<framework::CConnectionShortcut*>(&shared.shortcut)->Assign(made);
     } __finally {

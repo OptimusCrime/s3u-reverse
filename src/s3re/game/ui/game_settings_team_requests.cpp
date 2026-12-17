@@ -201,16 +201,16 @@ private:
         const std::uint32_t checked = static_cast<std::uint32_t>(S3RE_CALL(kSetupIndexCheck, PlayerVector_Index)(Setups(), nullptr, static_cast<std::int32_t>(index)));
         return reinterpret_cast<game::DirkPlayer*>(Setups()->data + checked * sizeof(DirkPlayer));
     }
-    std::uintptr_t Team(std::uint32_t index) {
+    CTeam* Team(std::uint32_t index) {
         const std::uint32_t checked = static_cast<std::uint32_t>(S3RE_CALL(kTeamIndexCheck, TeamVector_Index)(Teams(), nullptr, static_cast<std::int32_t>(index)));
-        return Teams()->data + checked * kTeamBytes;
+        return reinterpret_cast<game::CTeam*>(Teams()->data + checked * kTeamBytes);
     }
 
     // The number of ids of `team` (a copy through CTeam::PlayerIds, freed
     // by `destroy`), compared with `index`: index < that number.
-    bool HasIdAt(std::uintptr_t team, std::uint32_t index, std::uintptr_t destroy) {
+    bool HasIdAt(const CTeam* team, std::uint32_t index, std::uintptr_t destroy) {
         watcom::VectorBase ids;
-        const auto* copy = S3RE_CALL(kTeamPlayerIds, CTeam_PlayerIds)(reinterpret_cast<const CTeam*>(team), nullptr, &ids);
+        const auto* copy = S3RE_CALL(kTeamPlayerIds, CTeam_PlayerIds)(team, nullptr, &ids);
         const bool below = index < copy->length;
         Call0(destroy, Word(&ids));
         return below;
@@ -290,11 +290,11 @@ void Resolver::SortByStamp() {
 // Step 4's move (0x436595..0x436754): the player p goes to team `request`.
 bool Resolver::MovePlayer(std::uint32_t player, std::uint32_t party, std::uint32_t request) {
     GameDebugLog(texts::kNetPlayerSwitches, player, party, request);
-    if (static_cast<std::int32_t>(static_cast<std::uint32_t>(reinterpret_cast<CTeam*>(Team(request))->MissingFreeSlots())) < 0) {
+    if (static_cast<std::int32_t>(static_cast<std::uint32_t>(Team(request)->MissingFreeSlots())) < 0) {
         // The team has free slots: the player takes its first open setup.
         for (std::uint32_t m = 0; HasIdAt(Team(request), m, kDestroyIds); ++m) {
             watcom::IntVector ids;
-            auto* copy = S3RE_CALL(kTeamPlayerIds, CTeam_PlayerIds)(reinterpret_cast<const CTeam*>(Team(request)), nullptr, &ids);
+            auto* copy = S3RE_CALL(kTeamPlayerIds, CTeam_PlayerIds)(Team(request), nullptr, &ids);
             std::uint32_t id = 0;
             framework::UndoOnUnwind(  // state 5
                 [&] {
@@ -318,7 +318,7 @@ bool Resolver::MovePlayer(std::uint32_t player, std::uint32_t party, std::uint32
         framework::UndoOnUnwind(  // state 6
             [&] {
                 waiting.TakePlayer(Setup(player));
-                reinterpret_cast<CTeam*>(Team(request))->AddWaitingPlayer(Word(&waiting));
+                Team(request)->AddWaitingPlayer(Word(&waiting));
             },
             [&] { waiting.Destruct(); });
         waiting.Destruct();
@@ -333,7 +333,7 @@ void Resolver::MovePlayers() {
         counts_.v.Resize(0);
         counts_.v.length = 0;
         for (std::uint32_t i = 0; i < self_->teams.length; ++i) {
-            std::uint32_t missing = static_cast<std::uint32_t>(reinterpret_cast<CTeam*>(Team(i))->MissingFreeSlots());
+            std::uint32_t missing = static_cast<std::uint32_t>(Team(i)->MissingFreeSlots());
             counts_.Append(&missing);
         }
         std::uint32_t i = 0;

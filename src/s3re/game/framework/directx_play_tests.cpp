@@ -87,8 +87,8 @@ std::uint32_t __fastcall DirectX_CDirectPlay_DPConnect(framework::CDirectPlay* s
 std::uint32_t __fastcall DirectX_CDirectPlay_DPLConnect(framework::CDirectPlay* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectPlay_DPLDisconnect(framework::CDirectPlay* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectPlay_DPLConnectApplication(framework::CDirectPlay* self, void* edx, std::uint32_t flags);
-std::uint32_t __fastcall DirectX_CDirectPlay_DPEnumConnections(framework::CDirectPlay* self, void* edx, const void* application, std::uint32_t callback,
-                                                               void* context, std::uint32_t flags);
+std::uint32_t __fastcall DirectX_CDirectPlay_DPEnumConnections(framework::CDirectPlay* self, void* edx, const framework::Guid* application, std::uint32_t callback,
+                                                               framework::CGameNetSession* context, std::uint32_t flags);
 std::uint32_t __fastcall DirectX_CDirectPlay_DPInitializeConnection(framework::CDirectPlay* self, void* edx, const void* connection,
                                                                     std::uint32_t flags);
 std::uint32_t __fastcall DirectX_CDirectPlay_DPGetSessionDesc(framework::CDirectPlay* self, void* edx, void* description, std::uint32_t* size);

@@ -152,7 +152,7 @@ std::uint32_t __fastcall GameConfig_Byte5B(const GameConfig* self, void*);  // f
 std::uint32_t __fastcall GetMemberDword2C(void* self, void*);  // net/net_help_types.cpp
 std::uint32_t __fastcall GameConfig_HasAmazons(const GameConfig* self, void*);  // framework/game_config.cpp
 std::uint32_t __fastcall GameConfig_GfxGroup61(const GameConfig* self, void*);  // framework/game_config.cpp
-std::uint32_t __fastcall GetMemberDword84(const void* self, void*);  // framework/game_config_fields.cpp
+fileformats::CMapFile* __fastcall GetMemberDword84(const void* self, void*);  // framework/game_config_fields.cpp
 void __fastcall CSoundData_Open(sound::CSoundData* self, void*, std::uint32_t window, const msvc6::String* basePath, std::uint32_t detachMode, std::uint32_t format);  // sound/sound_data.cpp
 std::uint32_t __fastcall GameConfig_Byte59(const GameConfig* self, void*);  // framework/game_config_fields.cpp
 s3re::game::framework::COffscreenSurface* __fastcall CLandscapeSurface_Construct(s3re::game::framework::COffscreenSurface* self, void*, s3re::game::gfx::CGraphicsData* graphics);  // graphics/directx_surface.cpp
@@ -246,7 +246,7 @@ using LandscapeCreateFn = std::uint32_t(__fastcall*)(void* self, void* edx, std:
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 void* Pointer(std::uint32_t value) { return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value)); }
 
-std::uint32_t Call(std::uintptr_t f, void* self) { return reinterpret_cast<ThisFn>(f)(self, nullptr); }
+std::uint32_t Call(std::uintptr_t f, GameConfig* self) { return reinterpret_cast<ThisFn>(f)(self, nullptr); }
 std::uint32_t Call(std::uintptr_t f, void* self, std::uint32_t a) {
     return reinterpret_cast<This1Fn>(f)(self, nullptr, a);
 }
@@ -448,7 +448,7 @@ void OpenSound(Setup& s) {
     if (s.keepGraphics) {
         return;
     }
-    const std::uint32_t format = g_config.get().GetDword84();
+    const std::uint32_t format = reinterpret_cast<std::uintptr_t>(g_config.get().GetDword84());
     const std::uint32_t detach = g_config.get().GetDetachFlags();
     self->sound->Open(reinterpret_cast<std::uint32_t>(self->window), &g_gameFolder.get(),
                       static_cast<std::uint32_t>(detach), static_cast<std::uint32_t>(format));

@@ -157,10 +157,10 @@ void ShortenSpaceRuns(Cleanups& c, std::uint8_t* frame, String* copy) {
     }
 }
 
-void SendToGroup(Cleanups& c, std::uint8_t* frame, LobbySession* session, std::uint32_t group, String* copy) {
+void SendToGroup(Cleanups& c, std::uint8_t* frame, LobbySession* session, lobby::Group* group, String* copy) {
     lobby::Group* const local = reinterpret_cast<lobby::Group*>(frame + kGroupAt);
     std::uint8_t* const message = frame + kObjectAt;
-    S3RE_CALL(kGroupsFind, watcom::LobbyGroupVector_Find)(GroupsOf(session), nullptr, reinterpret_cast<const lobby::Group*>(group), local);
+    S3RE_CALL(kGroupsFind, watcom::LobbyGroupVector_Find)(GroupsOf(session), nullptr, group, local);
     auto* players =
         local->GetPlayers();
     for (std::uint32_t i = 0; i < players->length;
@@ -192,7 +192,7 @@ void SendToGroup(Cleanups& c, std::uint8_t* frame, LobbySession* session, std::u
     }
     const std::uint32_t own = session->ownPlayer->GetId();
     lobby::ChatMessage* const chat = reinterpret_cast<lobby::ChatMessage*>(message)->ConstructFull(
-        reinterpret_cast<lobby::Group*>(group)->GetId(), own, copy, 0);
+        group->GetId(), own, copy, 0);
     c.Push(kChatDestroy, message);
     session->AddChatMessage(chat);
     c.Pop();
@@ -248,7 +248,7 @@ void __fastcall SendChatMessageBody(std::uint32_t self, std::uint8_t* frame, con
                     Call(kRunChatCommand, session, group, Address(copy));
                 } else {
                     ShortenSpaceRuns(c, frame, copy);
-                    SendToGroup(c, frame, session, group, copy);
+                    SendToGroup(c, frame, session, reinterpret_cast<lobby::Group*>(group), copy);
                 }
             }
         }

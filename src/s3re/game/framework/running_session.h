@@ -38,7 +38,7 @@ struct CConnectionShortcut {
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::framework::CConnectionShortcut* Assign(const s3re::game::framework::CConnectionShortcut* other);
     void* Construct(const s3re::game::framework::Guid* provider, const void* data, std::uint32_t size, const s3re::game::framework::DirectPlayName* name, std::uint32_t flags);
-    void* ConstructEmpty();
+    const s3re::game::framework::CConnectionShortcut* ConstructEmpty();
     s3re::game::framework::CConnectionShortcut* CopyConstruct(const s3re::game::framework::CConnectionShortcut* other);
     void Destroy();
     s3re::game::framework::Guid* GetServiceProvider();

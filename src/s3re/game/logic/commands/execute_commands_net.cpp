@@ -241,15 +241,15 @@ void HandOverToComputer(Run& run, std::uint32_t player, std::uint32_t upperBits,
         return;
     }
     void* block = S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kComputerPlayerBytes);
-    std::uint32_t computer = 0;
+    ai::ComputerPlayer* computer = 0;
     if (block != nullptr) {
         world = run.world();
         const std::uint32_t firstComputer = world->flag15394b0 == 0 ? 1 : 0;
         using CtorFn = std::uint32_t(__fastcall*)(void*, void*, CGameData*, MessageQueue*, std::uint32_t, std::uint32_t);
-        computer = reinterpret_cast<std::uint32_t>(static_cast<ai::ComputerPlayer*>(block)->Construct(
-            world, reinterpret_cast<std::uint32_t>(run.thread->toNet), player, (upperBits & ~0xffu) | firstComputer));
+        computer = static_cast<ai::ComputerPlayer*>(block)->Construct(
+            world, reinterpret_cast<std::uint32_t>(run.thread->toNet), player, (upperBits & ~0xffu) | firstComputer);
     }
-    run.thread->computer_players[player] = computer;
+    run.thread->computer_players[player] = reinterpret_cast<std::uintptr_t>(computer);
     GameDebugLog(texts::kNewComputer, player, g_gameTick.get());
     if (run.thread->computer_players[player] == 0) {
         S3RE_CALL(kThrowOutOfMemory, game::Win32_ThrowOutOfMemory)(texts::kComputerAssert, texts::kLogicHandleNetFile, assertLine);

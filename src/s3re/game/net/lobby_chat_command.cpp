@@ -308,10 +308,10 @@ void Command::AddLine(const msvc6::String* line) {
 void Command::Assign(const Whisper& w, String* target, std::uint32_t source, std::uint32_t pos, std::uint32_t n) {
     if (w.plain) {
         String* const part = At(kSlot38);
-        const std::uint32_t made = reinterpret_cast<std::uint32_t>(
-            part->FromSubstrDefault(reinterpret_cast<const s3re::msvc6::String*>(source), pos, n));
+        const msvc6::String* const made =
+            part->FromSubstrDefault(reinterpret_cast<const s3re::msvc6::String*>(source), pos, n);
         c_.Push(kStringDestroy, part);
-        target->AssignSubstr(reinterpret_cast<const s3re::msvc6::String*>(made), 0, Npos());
+        target->AssignSubstr(made, 0, Npos());
         Destroy(part);
         return;
     }
@@ -368,13 +368,13 @@ bool Command::ParseWhisper(const Whisper& w) {
 bool Command::IsPlayer(const Whisper& w, std::uint32_t i, msvc6::String* upperName) {
     String* const playerName = At(w.playerName);
     String* const upperPlayer = At(w.upperPlayer);
-    const std::uint32_t named =
-        PlayerAt(i)->GetName(Address(playerName));
+    const msvc6::String* const named =
+        reinterpret_cast<const msvc6::String*>(PlayerAt(i)->GetName(Address(playerName)));
     c_.Push(kStringDestroy, playerName);
-    const std::uint32_t upper =
-        reinterpret_cast<std::uint32_t>(S3RE_CALL(kToUpperCopy, game::ui::Lobby_ToUpperCopy)(reinterpret_cast<const s3re::msvc6::String*>(named), nullptr, upperPlayer));
+    const msvc6::String* const upper =
+        S3RE_CALL(kToUpperCopy, game::ui::Lobby_ToUpperCopy)(named, nullptr, upperPlayer);
     c_.Push(kStringDestroy, upperPlayer);
-    frame_[kMatchAt] = static_cast<std::uint32_t>(S3RE_CALL(kCompareString, msvc6::String_CompareString)(reinterpret_cast<const s3re::msvc6::String*>(upper), nullptr, upperName)) == 0 ? 1 : 0;
+    frame_[kMatchAt] = static_cast<std::uint32_t>(S3RE_CALL(kCompareString, msvc6::String_CompareString)(upper, nullptr, upperName)) == 0 ? 1 : 0;
     Free(w, upperPlayer);
     Free(w, playerName);
     return frame_[kMatchAt] != 0;

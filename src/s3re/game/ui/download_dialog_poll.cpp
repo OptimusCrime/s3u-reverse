@@ -75,7 +75,7 @@ const char* __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*
 msvc6::String* __fastcall Menu_FtpResponseText(s3re::game::menus::CFTPThread* self, void*, msvc6::String* result);
 // net/menu_shared_data.cpp
 // net/net_small.cpp
-std::uint8_t __fastcall Menu_FtpByte8C(std::uintptr_t self, void*);
+std::uint8_t __fastcall Menu_FtpByte8C(menus::CFTPThread* self, void*);
 std::uint32_t __fastcall Menu_FtpPosition(s3re::game::menus::CFTPThread* self, void*);
 // ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, const msvc6::String* a, std::uint32_t c);

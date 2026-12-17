@@ -102,7 +102,7 @@ void FailContains(std::uint8_t allocator) {
 
 // Purpose: Removes a group (a lobby chat/game group, probably) from the
 // client's visible groups; it must be among them.
-void __fastcall Lobby_HideGroup(void* self, void* /*edx*/, const void* group) {
+void __fastcall Lobby_HideGroup(void* self, void* /*edx*/, lobby::Group* group) {
     auto* groups = reinterpret_cast<VectorBase*>(static_cast<std::uint8_t*>(self) + kVisibleGroups);
     std::int32_t at = 0;
     if (groups->length == 0 || Find(groups, group, kFindContains, &at) == 0) {
@@ -156,7 +156,7 @@ void Compare(test::Context& ctx, HideGroupFn ours, int cases) {
                 initial.data(), options,
                 [&] {
                     test::scene::Put32(kClient + kVisibleGroups, test::scene::ThisVtableAddress());
-                    f(test::scene::ScenePtr(kClient), nullptr, test::scene::ScenePtr(groupAt));
+                    f(test::scene::ScenePtr(kClient), nullptr, reinterpret_cast<lobby::Group*>(test::scene::ScenePtr(groupAt)));
                     return 0u;
                 },
                 &stubs);
@@ -171,7 +171,7 @@ void Compare(test::Context& ctx, HideGroupFn ours, int cases) {
 }
 
 // Wrong: removes at index + 1.
-void __fastcall WrongHideGroup(void* self, void* /*edx*/, const void* group) {
+void __fastcall WrongHideGroup(void* self, void* /*edx*/, lobby::Group* group) {
     auto* groups = reinterpret_cast<VectorBase*>(static_cast<std::uint8_t*>(self) + kVisibleGroups);
     std::int32_t at = 0;
     if (groups->length == 0 || Find(groups, group, kFindContains, &at) == 0) {

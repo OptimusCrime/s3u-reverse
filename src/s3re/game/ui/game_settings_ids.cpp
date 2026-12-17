@@ -50,7 +50,7 @@ namespace s3re::game {
 std::uint32_t __fastcall GetMemberDword10(void* self, void*);
 std::uint32_t __fastcall GetMemberDword5C(void* self, void*);
 // framework/framework_small.cpp
-std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t capacity, std::uint32_t b);
+std::uint32_t __fastcall WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity, std::uint32_t b);
 std::uint32_t __fastcall WCIntVector_ConstructBare(watcom::VectorBase* self, void*, std::uint32_t capacity);
 // ui/game_settings_vectors.cpp
 std::int32_t __fastcall PlayerVector_Index(watcom::VectorBase* self, void*, std::int32_t index);

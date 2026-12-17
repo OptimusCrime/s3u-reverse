@@ -86,7 +86,7 @@ constexpr std::uint32_t kValueBc = 13;
 constexpr std::size_t kLeftoverBytes = 200;           // the original's local char buffer
 constexpr std::size_t kLeftoverBelowEntry = 0xd4;     // its distance below the entry ESP (in the thunk as a literal)
 
-std::uint32_t Arg(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
+msvc6::String* Arg(msvc6::String* p) { return p; }
 
 template <typename Target, typename... A>
 std::uint32_t Call(Target fn, const void* self, A... args) {
@@ -120,9 +120,9 @@ void AssignThroughCopies(String* target, const char* text) {
     NewString(&built);
     built.AssignChars(text, std::strlen(text));
     std::memset(&copy, 0, sizeof(copy));
-    const std::uint32_t made =
-        reinterpret_cast<std::uint32_t>(copy.FromSubstr(&built, 0u, kWholeString, &allocator));
-    target->AssignSubstr(reinterpret_cast<const s3re::msvc6::String*>(made), 0u, msvc6::detail::Npos());
+    const msvc6::String* const made =
+        copy.FromSubstr(&built, 0u, kWholeString, &allocator);
+    target->AssignSubstr(made, 0u, msvc6::detail::Npos());
     copy.Tidy(1u);
     built.Tidy(1u);
 }
@@ -334,7 +334,7 @@ void Compare(test::Context& ctx, ConsoleThreadConstructFn ours, int cases) {
 void* __fastcall WrongConstruct(ConsoleThreadFields* self, void* edx, std::uint32_t instance, std::uint32_t cmdLine,
                                 std::uint32_t showCmd, std::uint32_t mostDerived) {
     void* const result = CConsoleThread_Construct(self, edx, instance, cmdLine, showCmd, mostDerived);
-    Call(kStringAssign, &g_gameFolder, Arg(&g_gameFolder), 0u, msvc6::detail::Npos());
+    Call(kStringAssign, &g_gameFolder, reinterpret_cast<std::uintptr_t>(Arg(&g_gameFolder)), 0u, msvc6::detail::Npos());
     self->value_bc += 1;
     return result;
 }

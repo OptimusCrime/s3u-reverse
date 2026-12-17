@@ -79,11 +79,11 @@ std::uint32_t CallThis(std::uint32_t address, std::uintptr_t self, Args... args)
 // Purpose: Sends the lobby server an update of the hosted game's group with
 // a new game description (after a player was removed or a slot closed in
 // the game launch dialog).
-void __fastcall CLobbyManager_UpdateGameGroup(CLobbyManager* self, void*, std::uint32_t name,
+void __fastcall CLobbyManager_UpdateGameGroup(CLobbyManager* self, void*, const msvc6::String* name,
                                                        std::uint32_t value, std::uint32_t b, std::uint32_t a,
                                                        std::uint32_t c) {
     alignas(4) framework::CLMGeneric description;
-    S3RE_CALL(gu::kDescriptionConstruct, CLMGameDescription_Construct)(&description, nullptr, reinterpret_cast<const s3re::msvc6::String*>(name), a, b, c);
+    S3RE_CALL(gu::kDescriptionConstruct, CLMGameDescription_Construct)(&description, nullptr, name, a, b, c);
     // 0x454df9..0x455000: three empty texts (from "" through temporaries).
     msvc6::String texts[3];
     for (msvc6::String& text : texts) {
@@ -180,7 +180,7 @@ int CompareUpdateGameGroup(test::Context& ctx, UpdateGameGroupFn ours, int cases
 // Wrong: passes the texts in source order.
 std::uint32_t __fastcall WrongUpdateGameGroup(CLobbyManager* self, void* edx, std::uint32_t name, std::uint32_t value,
                                               std::uint32_t b, std::uint32_t a, std::uint32_t c) {
-    CLobbyManager_UpdateGameGroup(self, edx, name, value, a, b, c);
+    CLobbyManager_UpdateGameGroup(self, edx, reinterpret_cast<const msvc6::String*>(name), value, a, b, c);
     return 0;
 }
 

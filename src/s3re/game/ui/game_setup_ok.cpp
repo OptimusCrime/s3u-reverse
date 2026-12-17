@@ -212,10 +212,10 @@ void AssignTextThroughCopies(String* target, String* made, String* copy, const c
     std::memset(copy, 0, sizeof(String));
     const std::uint32_t first = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(made->FromText(text, &allocator)));
     state = madeState;
-    const std::uint32_t second = reinterpret_cast<std::uint32_t>(
-        copy->FromSubstr(reinterpret_cast<const s3re::msvc6::String*>(first), 0u, kWholeString, &allocator));
+    const msvc6::String* const second =
+        copy->FromSubstr(reinterpret_cast<const s3re::msvc6::String*>(first), 0u, kWholeString, &allocator);
     state = copyState;
-    target->AssignSubstr(reinterpret_cast<const s3re::msvc6::String*>(second), 0u, msvc6::detail::Npos());
+    target->AssignSubstr(second, 0u, msvc6::detail::Npos());
     copy->Tidy(1u);
     made->Tidy(1u);
 }

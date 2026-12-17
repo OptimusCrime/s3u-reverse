@@ -109,7 +109,7 @@ void __fastcall Lobby_SetSessionFields(void* selfPtr, void*, std::uint32_t flags
                                        const ::s3re::msvc6::String* b, std::uint32_t, std::uint32_t d,
                                        std::uint32_t e, const void* record, const void* bytes,
                                        std::uint32_t count);  // game/net/lobby_session_set_fields.cpp
-void __fastcall Lobby_HideGroup(void* self, void*, const void* group);       // game/net/lobby_hide_group.cpp
+void __fastcall Lobby_HideGroup(void* self, void*, lobby::Group* group);       // game/net/lobby_hide_group.cpp
 s3re::watcom::VectorBase* __fastcall Lobby_CLMMessage35_GetTexts(const void* self, void*,
                                              s3re::watcom::VectorBase* result);  // game/net/lobby_message_fields.cpp
 std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(::s3re::watcom::VectorBase* self, void*,
@@ -127,29 +127,29 @@ namespace s3re::game {
 using lobby::LobbySession;
 using lobby::VectorOf;
 
-using TextReplyFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
+using TextReplyFn = std::uint32_t(__fastcall*)(s3re::game::lobby::MessageHandler* self, void* edx, std::uint32_t sender, s3re::game::framework::CLMGeneric* message);
 
-void __fastcall LobbyClient_CLobbySession_vf34_sub48(void* self, void* edx, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_vf34_sub48(s3re::game::lobby::MessageHandler* self, void* edx, std::uint32_t sender,
                                                              s3re::game::framework::CLMGeneric* message);
-void __fastcall LobbyClient_CLobbySession_vf18_sub48(void* self, void* edx, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_vf18_sub48(s3re::game::lobby::MessageHandler* self, void* edx, std::uint32_t sender,
                                                              s3re::game::framework::CLMGeneric* message);
-void __fastcall LobbyClient_CLobbySession_vf29_sub48(void* self, void* edx, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_vf29_sub48(s3re::game::lobby::MessageHandler* self, void* edx, std::uint32_t sender,
                                                              s3re::game::framework::CLMGeneric* message);
-void __fastcall LobbyClient_CLobbySession_vf22_sub48(void* self, void* edx, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_vf22_sub48(s3re::game::lobby::MessageHandler* self, void* edx, std::uint32_t sender,
                                                              s3re::game::framework::CLMGeneric* message);
-void __fastcall LobbyClient_CLobbySession_vf27_sub48(void* self, void* edx, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_vf27_sub48(s3re::game::lobby::MessageHandler* self, void* edx, std::uint32_t sender,
                                                              s3re::game::framework::CLMGeneric* message);
-void __fastcall LobbyClient_CLobbySession_vf21_sub48(void* self, void* edx, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_vf21_sub48(s3re::game::lobby::MessageHandler* self, void* edx, std::uint32_t sender,
                                                              s3re::game::framework::CLMGeneric* message);
-void __fastcall LobbyClient_CLobbySession_vf37_sub48(void* self, void* edx, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_vf37_sub48(s3re::game::lobby::MessageHandler* self, void* edx, std::uint32_t sender,
                                                              s3re::game::framework::CLMGeneric* message);
-void __fastcall LobbyClient_CLobbySession_vf36_sub48(void* self, void* edx, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_vf36_sub48(s3re::game::lobby::MessageHandler* self, void* edx, std::uint32_t sender,
                                                              s3re::game::framework::CLMGeneric* message);
-void __fastcall LobbyClient_CLobbySession_vf39_sub48(void* self, void* edx, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_vf39_sub48(s3re::game::lobby::MessageHandler* self, void* edx, std::uint32_t sender,
                                                              s3re::game::framework::CLMGeneric* message);
-void __fastcall LobbyClient_CLobbySession_vf35_sub48(void* self, void* edx, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_vf35_sub48(s3re::game::lobby::MessageHandler* self, void* edx, std::uint32_t sender,
                                                              s3re::game::framework::CLMGeneric* message);
-void __fastcall LobbyClient_CLobbySession_vf31_sub48(void* self, void* edx, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_vf31_sub48(s3re::game::lobby::MessageHandler* self, void* edx, std::uint32_t sender,
                                                              s3re::game::framework::CLMGeneric* message);
 
 namespace {
@@ -406,10 +406,10 @@ S3RE_HOOK(0x005d8270, LobbyClient_CLobbySession_vf34_sub48, decltype(&LobbyClien
 // Purpose: receives the lobby server's answer to a text-message request
 // (GetTextMessage): when it is the text asked for, keeps its text and
 // arguments for GetTextMessage to hand out.
-void __fastcall LobbyClient_CLobbySession_vf34_sub48(void* self, void* /*edx*/, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_vf34_sub48(s3re::game::lobby::MessageHandler* self, void* /*edx*/, std::uint32_t sender,
                                                              s3re::game::framework::CLMGeneric* message) {
     auto* const session =
-        reinterpret_cast<LobbySession*>(static_cast<std::uint8_t*>(self) - offsetof(LobbySession, vtable48));
+        self->Session();
     if (sender != session->connectionArg) {
         AssertFromServer(static_cast<std::uint8_t>(sender));
     }
@@ -534,10 +534,10 @@ S3RE_HOOK(0x005d96b0, LobbyClient_CLobbySession_vf31_sub48, decltype(&LobbyClien
 // Purpose: probably the lobby server's player-status update for the game
 // groups: every group whose flag bit 7 is set takes the status from the
 // message.
-void __fastcall LobbyClient_CLobbySession_vf31_sub48(void* self, void* /*edx*/, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_vf31_sub48(s3re::game::lobby::MessageHandler* self, void* /*edx*/, std::uint32_t sender,
                                                              s3re::game::framework::CLMGeneric* message) {
     auto* const session =
-        reinterpret_cast<LobbySession*>(static_cast<std::uint8_t*>(self) - offsetof(LobbySession, vtable48));
+        self->Session();
     if (sender != session->connectionArg) {
         AssertFailed({texts::kLpFromIsServer.c_str(), ConditionTemp::TidyAssign, kThrowDataError, kGroupStatusLine},
                      static_cast<std::uint8_t>(sender));
@@ -607,7 +607,7 @@ struct FindFrame {
     msvc6::String firstB;
     msvc6::String secondA;  // +0x4c / +0x3c: the second string's
     msvc6::String secondB;
-    std::uint8_t entry[0x48];   // Lobby::CGroupEntry
+    lobby::GroupRecord entry;   // Lobby::CGroupEntry
     lobby::Group group;  // LobbyClient::CGroup
 };
 
@@ -644,7 +644,7 @@ void UnwindFind(int stage, FindFrame* frame) {
         frame->group.Destroy();
         [[fallthrough]];
     case kEntryBuilt:
-        S3RE_CALL(kEntryDestroy, DestroyStringMember14_450ae0)(frame->entry, nullptr);
+        S3RE_CALL(kEntryDestroy, DestroyStringMember14_450ae0)(&frame->entry, nullptr);
         [[fallthrough]];
     case kSecondDone:
         frame->second.Destroy();
@@ -687,11 +687,10 @@ void FindGroupSteps(FindFrame* frame, LobbySession* session, s3re::game::framewo
     AssignThroughTemporaries(&frame->second, &frame->secondA, &frame->secondB, empty, 0, true, kSecondABuilt,
                              kSecondBBuilt, kSecondBuilt, stage);
     *stage = kSecondDone;
-    const std::uint32_t entry =
-        Address(S3RE_CALL(kEntryConstruct, Lobby_CGroupEntry_Construct)(frame->entry, nullptr));
+    const lobby::GroupRecord* const entry = frame->entry.ConstructEntry();
     *stage = kEntryBuilt;
     const std::uint32_t id = Call(readId, Address(message));
-    frame->group.ConstructFull(id, 0, Address(&frame->second), Address(&frame->first), 0, entry, 0, 0);
+    frame->group.ConstructFull(id, 0, &frame->second, &frame->first, 0, entry, 0, 0);
     *stage = kGroupBuilt;
     watcom::VectorBase* groups = &session->groups;
     if (parent >= 0) {  // vf36 / vf37: among the visible groups of the parent group
@@ -702,14 +701,14 @@ void FindGroupSteps(FindFrame* frame, LobbySession* session, s3re::game::framewo
     std::uint32_t found = 0;
     *index = kNotFound;
     if (groups->length > 0) {
-        if (Find(groups, Address(&frame->group), kFindGroupMode, &found) != 0) {
+        if (groups->Find(&frame->group, kFindGroupMode, &found) != 0) {
             *index = found;
         }
     }
     *stage = kEntryBuilt;
     frame->group.Destroy();
     *stage = kSecondDone;
-    reinterpret_cast<msvc6::String*>(frame->entry + kEntryHostOffset)->Destroy();
+    frame->entry.address.host.Destroy();
     *stage = kErasingSecond;
     frame->second.Erase(0, msvc6::detail::Npos());
     *stage = kFirstDone;
@@ -792,10 +791,10 @@ void AssignGroupList(watcom::VectorBase* groups, std::uint32_t index, s3re::game
     Call(handler.destroyList, Address(&list));
 }
 
-void HandleGroupList(void* self, std::uint32_t sender, s3re::game::framework::CLMGeneric* message,
+void HandleGroupList(s3re::game::lobby::MessageHandler* self, std::uint32_t sender, s3re::game::framework::CLMGeneric* message,
                               const GroupListHandler& handler, std::int32_t foundLine) {
     auto* const session =
-        reinterpret_cast<LobbySession*>(static_cast<std::uint8_t*>(self) - offsetof(LobbySession, vtable48));
+        self->Session();
     if (sender != session->connectionArg) {
         AssertFailed({texts::kLpFromIsServer.c_str(), ConditionTemp::FromText, kThrowDataError, handler.senderLine,
                       ConditionTemp::FromText},
@@ -815,7 +814,7 @@ S3RE_HOOK(0x005d7d60, LobbyClient_CLobbySession_vf35_sub48, decltype(&LobbyClien
 
 // Purpose: probably the lobby server's id list of a group (its players or
 // subgroups): stored in the session's copy of that group.
-void __fastcall LobbyClient_CLobbySession_vf35_sub48(void* self, void* /*edx*/, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_vf35_sub48(s3re::game::lobby::MessageHandler* self, void* /*edx*/, std::uint32_t sender,
                                                              s3re::game::framework::CLMGeneric* message) {
     HandleGroupList(self, sender, message, kGroupIdsHandler, kGroupIdsHandler.foundLine);
 }
@@ -837,7 +836,7 @@ S3RE_HOOK(0x005d4e50, LobbyClient_CLobbySession_vf39_sub48, decltype(&LobbyClien
 
 // Purpose: probably the lobby server's image list of a group: stored in
 // the session's copy of that group.
-void __fastcall LobbyClient_CLobbySession_vf39_sub48(void* self, void* /*edx*/, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_vf39_sub48(s3re::game::lobby::MessageHandler* self, void* /*edx*/, std::uint32_t sender,
                                                              s3re::game::framework::CLMGeneric* message) {
     HandleGroupList(self, sender, message, kGroupImagesHandler, kGroupImagesHandler.foundLine);
 }
@@ -894,8 +893,8 @@ S3RE_CODE_CONSTANT UpdateReaders kMessage33Readers{S3RE_CODE(0x005eb670, Lobby_C
                                           S3RE_CODE(0x005eb1c0, Lobby_CLMMessage33_GetText1), S3RE_CODE(0x005eb9c0, Lobby_CLMMessage33_GetCount), S3RE_CODE(0x005ebbb0, Lobby_CLMMessage33_GetUserDescriptionData), 2102};
 
 struct UpdateFrame {
-    std::uint8_t got[0x48];    // GetGroup's result (+0x104)
-    std::uint8_t entry[0x48];  // the copy (+0xbc)
+    lobby::GroupRecord got;    // GetGroup's result (+0x104)
+    lobby::GroupRecord entry;  // the copy (+0xbc)
     msvc6::String text3;       // +0x5c
     msvc6::String text2;       // +0x6c
     msvc6::String text1;       // +0x4c
@@ -943,27 +942,29 @@ void UnwindUpdate(int stage, UpdateFrame* frame, const UpdateReaders& readers) {
         return;
     }
     if (stage != kGotBuilt && readers.copyGroup) {
-        S3RE_CALL(kEntryDestroy, DestroyStringMember14_450ae0)(frame->entry, nullptr);
+        S3RE_CALL(kEntryDestroy, DestroyStringMember14_450ae0)(&frame->entry, nullptr);
     }
-    Call(readers.gotDestroy, Address(frame->got));
+    Call(readers.gotDestroy, Address(&frame->got));
 }
 
 void UpdateVisibleGroupSteps(UpdateFrame* frame, watcom::VectorBase* groups, std::uint32_t parent,
                              std::uint32_t found, s3re::game::framework::CLMGeneric* message, const UpdateReaders& readers,
                              volatile int* stage) {
-    const std::uint32_t got = Call(readers.getGroup, Address(message), Address(frame->got));
+    auto* group = static_cast<lobby::GroupRecord*>(
+        AsPointer(Call(readers.getGroup, Address(message), Address(&frame->got))));
     *stage = kGotBuilt;
-    std::uint32_t group = got;
     if (readers.copyGroup) {
-        S3RE_CALL(kEntryCopy, Lobby_CGroupEntry_Copy)(frame->entry, nullptr, AsPointer(got));
-        group = Address(frame->entry);
+        S3RE_CALL(kEntryCopy, Lobby_CGroupEntry_Copy)(&frame->entry, nullptr, group);
+        group = &frame->entry;
         *stage = kCopyBuilt;
     }
     const std::uint32_t text3 = Call(readers.getText3, Address(message), Address(&frame->text3));
     *stage = kText3Built;
-    const std::uint32_t text2 = Call(readers.getText2, Address(message), Address(&frame->text2));
+    const auto* const text2 = static_cast<const msvc6::String*>(
+        AsPointer(Call(readers.getText2, Address(message), Address(&frame->text2))));
     *stage = kText2Built;
-    const std::uint32_t text1 = Call(readers.getText1, Address(message), Address(&frame->text1));
+    const auto* const text1 = static_cast<const msvc6::String*>(
+        AsPointer(Call(readers.getText1, Address(message), Address(&frame->text1))));
     *stage = kText1Built;
     const std::uint32_t at = S3RE_CALL(kGroupIndexCheck, watcom::LobbyGroupVector_FixIndex)(
         groups, nullptr, parent);
@@ -979,9 +980,9 @@ void UpdateVisibleGroupSteps(UpdateFrame* frame, watcom::VectorBase* groups, std
     const std::uint32_t d8 = message->DwordAt8();
     const std::uint32_t d4 = message->DwordAt4();
     S3RE_CALL(kGroupUpdate, Lobby_SetSessionFields)(
-        AsPointer(target), nullptr, d4, reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(text1)),
-        reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(text2)), text3, d8, d12,
-        AsPointer(group), AsPointer(field), count);
+        AsPointer(target), nullptr, d4, text1,
+        text2, text3, d8, d12,
+        group, AsPointer(field), count);
     const std::uint32_t npos = msvc6::detail::Npos();
     *stage = kErasingText1;
     frame->text1.Erase(0, npos);
@@ -997,10 +998,10 @@ void UpdateVisibleGroupSteps(UpdateFrame* frame, watcom::VectorBase* groups, std
     frame->text3.Tidy(1);
     if (readers.copyGroup) {
         *stage = kGotBuilt;
-        reinterpret_cast<msvc6::String*>(frame->entry + kEntryHostOffset)->Destroy();
+        frame->entry.address.host.Destroy();
     }
     *stage = kUpdateNone;
-    reinterpret_cast<msvc6::String*>(frame->got + kEntryHostOffset)->Destroy();
+    frame->got.address.host.Destroy();
 }
 
 void UpdateVisibleGroup(watcom::VectorBase* groups, std::uint32_t parent, std::uint32_t found,
@@ -1020,10 +1021,10 @@ void UpdateVisibleGroup(watcom::VectorBase* groups, std::uint32_t parent, std::u
 
 namespace {
 
-void UpdateVisibleGroups(void* self, std::uint32_t sender, s3re::game::framework::CLMGeneric* message,
+void UpdateVisibleGroups(s3re::game::lobby::MessageHandler* self, std::uint32_t sender, s3re::game::framework::CLMGeneric* message,
                                   const UpdateReaders& readers) {
     auto* const session =
-        reinterpret_cast<LobbySession*>(static_cast<std::uint8_t*>(self) - offsetof(LobbySession, vtable48));
+        self->Session();
     if (sender != session->connectionArg) {
         AssertFailed({texts::kLpFromIsServer.c_str(), ConditionTemp::FromText, kThrowDataError, readers.senderLine,
                       ConditionTemp::FromText},
@@ -1047,7 +1048,7 @@ S3RE_HOOK(0x005d8a50, LobbyClient_CLobbySession_vf36_sub48, decltype(&LobbyClien
 
 // Purpose: probably the lobby server's update of a group: every group that
 // shows it among its visible groups gets the new data.
-void __fastcall LobbyClient_CLobbySession_vf36_sub48(void* self, void* /*edx*/, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_vf36_sub48(s3re::game::lobby::MessageHandler* self, void* /*edx*/, std::uint32_t sender,
                                                              s3re::game::framework::CLMGeneric* message) {
     UpdateVisibleGroups(self, sender, message, kUpdateGroupReaders);
 }
@@ -1063,7 +1064,7 @@ S3RE_HOOK(0x005d9090, LobbyClient_CLobbySession_vf37_sub48, decltype(&LobbyClien
 
 // Purpose: probably another group update from the lobby server (message
 // 33), applied like vf36's to every group that shows the group.
-void __fastcall LobbyClient_CLobbySession_vf37_sub48(void* self, void* /*edx*/, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_vf37_sub48(s3re::game::lobby::MessageHandler* self, void* /*edx*/, std::uint32_t sender,
                                                              s3re::game::framework::CLMGeneric* message) {
     UpdateVisibleGroups(self, sender, message, kMessage33Readers);
 }
@@ -1090,10 +1091,10 @@ S3RE_HOOK(0x005d8580, LobbyClient_CLobbySession_vf21_sub48, decltype(&LobbyClien
 
 // Purpose: probably the lobby server's new settings of a group: applied to
 // every group that shows it among its visible groups.
-void __fastcall LobbyClient_CLobbySession_vf21_sub48(void* self, void* /*edx*/, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_vf21_sub48(s3re::game::lobby::MessageHandler* self, void* /*edx*/, std::uint32_t sender,
                                                              s3re::game::framework::CLMGeneric* message) {
     auto* const session =
-        reinterpret_cast<LobbySession*>(static_cast<std::uint8_t*>(self) - offsetof(LobbySession, vtable48));
+        self->Session();
     if (sender != session->connectionArg) {
         AssertFailed({texts::kLpFromIsServer.c_str(), ConditionTemp::FromText, kThrowDataError, kGroupSettingsLine,
                       ConditionTemp::FromText},
@@ -1174,7 +1175,7 @@ void AssertWithCStringCondition(const char* condition, std::uintptr_t thrower, s
 struct RemoveFrame {
     msvc6::String first;   // +0x4c
     msvc6::String second;  // +0x3c
-    std::uint8_t entry[0x48];
+    lobby::GroupRecord entry;
     lobby::Group group;
 };
 
@@ -1187,12 +1188,11 @@ void RemoveFromParentSteps(RemoveFrame* frame, watcom::VectorBase* groups, std::
     *stage = kRemoveFirst;
     frame->second.FromChars(empty, kAllChars);
     *stage = kRemoveSecond;
-    const std::uint32_t entry =
-        Address(S3RE_CALL(kEntryConstruct, Lobby_CGroupEntry_Construct)(frame->entry, nullptr));
+    const lobby::GroupRecord* const entry = frame->entry.ConstructEntry();
     *stage = kRemoveEntry;
     const std::uint32_t id =
         S3RE_CALL(kRemoveChildId, Lobby_CLMRemoveGroupFromGroup_GetDword8)(message, nullptr);
-    frame->group.ConstructFull(id, 0, Address(&frame->second), Address(&frame->first), 0, entry, 0, 0);
+    frame->group.ConstructFull(id, 0, &frame->second, &frame->first, 0, entry, 0, 0);
     *stage = kRemoveGroup;
     const std::uint32_t at = S3RE_CALL(kGroupIndexCheck, watcom::LobbyGroupVector_FixIndex)(
         groups, nullptr, index);
@@ -1201,7 +1201,7 @@ void RemoveFromParentSteps(RemoveFrame* frame, watcom::VectorBase* groups, std::
     *stage = kRemoveEntry;
     frame->group.Destroy();
     *stage = kRemoveSecond;
-    reinterpret_cast<msvc6::String*>(frame->entry + kEntryHostOffset)->Destroy();
+    frame->entry.address.host.Destroy();
     *stage = kRemoveFirst;
     frame->second.Destroy();
     *stage = kRemoveNone;
@@ -1220,7 +1220,7 @@ void RemoveFromParent(watcom::VectorBase* groups, std::uint32_t index, s3re::gam
                 frame.group.Destroy();
                 [[fallthrough]];
             case kRemoveEntry:
-                S3RE_CALL(kEntryDestroy, DestroyStringMember14_450ae0)(frame.entry, nullptr);
+                S3RE_CALL(kEntryDestroy, DestroyStringMember14_450ae0)(&frame.entry, nullptr);
                 [[fallthrough]];
             case kRemoveSecond:
                 frame.second.Destroy();
@@ -1242,10 +1242,10 @@ S3RE_HOOK(0x005d5360, LobbyClient_CLobbySession_vf27_sub48, decltype(&LobbyClien
 
 // Purpose: the lobby server removed a group from another group: the parent
 // group (in the session's list) forgets it.
-void __fastcall LobbyClient_CLobbySession_vf27_sub48(void* self, void* /*edx*/, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_vf27_sub48(s3re::game::lobby::MessageHandler* self, void* /*edx*/, std::uint32_t sender,
                                                              s3re::game::framework::CLMGeneric* message) {
     auto* const session =
-        reinterpret_cast<LobbySession*>(static_cast<std::uint8_t*>(self) - offsetof(LobbySession, vtable48));
+        self->Session();
     if (sender != session->connectionArg) {
         AssertSite site{texts::kLpFromIsServer.c_str(), ConditionTemp::FromText, kThrowDataError, kRemoveGroupLine,
                         ConditionTemp::FromText};
@@ -1318,10 +1318,10 @@ S3RE_HOOK(0x005cd310, LobbyClient_CLobbySession_vf22_sub48, decltype(&LobbyClien
 
 // Purpose: the lobby server's answer to the logon (its server list): stores
 // the servers and updates the protocol's players.
-void __fastcall LobbyClient_CLobbySession_vf22_sub48(void* self, void* /*edx*/, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_vf22_sub48(s3re::game::lobby::MessageHandler* self, void* /*edx*/, std::uint32_t sender,
                                                              s3re::game::framework::CLMGeneric* message) {
     auto* const session =
-        reinterpret_cast<LobbySession*>(static_cast<std::uint8_t*>(self) - offsetof(LobbySession, vtable48));
+        self->Session();
     if (sender != session->connectionArg) {
         AssertFailed({texts::kLpFromIsServer.c_str(), ConditionTemp::FromText, kThrowDataError, kServerListLine,
                       ConditionTemp::FromText},
@@ -1431,10 +1431,10 @@ S3RE_HOOK(0x005ccc50, LobbyClient_CLobbySession_vf29_sub48, decltype(&LobbyClien
 
 // Purpose: the index server's answer to the logon: stores its lists, makes
 // the sender the session's server and updates the protocol's players.
-void __fastcall LobbyClient_CLobbySession_vf29_sub48(void* self, void* /*edx*/, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_vf29_sub48(s3re::game::lobby::MessageHandler* self, void* /*edx*/, std::uint32_t sender,
                                                              s3re::game::framework::CLMGeneric* message) {
     auto* const session =
-        reinterpret_cast<LobbySession*>(static_cast<std::uint8_t*>(self) - offsetof(LobbySession, vtable48));
+        self->Session();
     if (session->indexServer == 0) {
         AssertFailed({texts::kIndexServer.c_str(), ConditionTemp::FromText, kThrowDataError, kIndexServerLine,
                       ConditionTemp::FromText},
@@ -1597,10 +1597,10 @@ S3RE_HOOK(0x005d2420, LobbyClient_CLobbySession_vf18_sub48, decltype(&LobbyClien
 
 // Purpose: the lobby server's chat response: each of its texts becomes a
 // chat message for the session (and is logged).
-void __fastcall LobbyClient_CLobbySession_vf18_sub48(void* self, void* /*edx*/, std::uint32_t sender,
+void __fastcall LobbyClient_CLobbySession_vf18_sub48(s3re::game::lobby::MessageHandler* self, void* /*edx*/, std::uint32_t sender,
                                                              s3re::game::framework::CLMGeneric* message) {
     auto* const session =
-        reinterpret_cast<LobbySession*>(static_cast<std::uint8_t*>(self) - offsetof(LobbySession, vtable48));
+        self->Session();
     if (sender != session->connectionArg) {
         AssertFailed({texts::kLpFromIsServer.c_str(), ConditionTemp::FromText, kThrowDataError, kChatResponseLine,
                       ConditionTemp::FromText},
@@ -1759,7 +1759,7 @@ void Compare(test::Context& ctx, void* fn, int cases) {
             test::CalleeStubs stubs;
             InstallStubs(stubs);
             return test::scene::Run(initial.data(), options, [&] {
-                return reinterpret_cast<TextReplyFn>(f)(test::scene::ScenePtr(offsetof(LobbySession, vtable48)),
+                return reinterpret_cast<TextReplyFn>(f)(reinterpret_cast<lobby::MessageHandler*>(test::scene::ScenePtr(offsetof(LobbySession, handler))),
                                                         nullptr, sender, reinterpret_cast<s3re::game::framework::CLMGeneric*>(test::scene::SceneAt(kMessageAt)));
             }, &stubs);
         };
@@ -1772,9 +1772,9 @@ void Compare(test::Context& ctx, void* fn, int cases) {
 }
 
 // Wrong: the arguments' length always copied.
-std::uint32_t __fastcall WrongTextReply(void* self, void* edx, std::uint32_t sender, s3re::game::framework::CLMGeneric* message) {
+std::uint32_t __fastcall WrongTextReply(s3re::game::lobby::MessageHandler* self, void* edx, std::uint32_t sender, s3re::game::framework::CLMGeneric* message) {
     auto* const session =
-        reinterpret_cast<LobbySession*>(static_cast<std::uint8_t*>(self) - offsetof(LobbySession, vtable48));
+        self->Session();
     LobbyClient_CLobbySession_vf34_sub48(self, edx, sender, message);
     if (session->textArguments.data == 0) {
         session->textArguments.length = 1;
@@ -1915,7 +1915,7 @@ void CompareGroupStatus(test::Context& ctx, void* fn, int cases) {
             stubs.Install<1, kReadPlayerStatus>(plain);
             stubs.Install<1, kGroupSetBlock84>(plain);
             return test::scene::Run(initial.data(), options, [&] {
-                return reinterpret_cast<TextReplyFn>(f)(test::scene::ScenePtr(offsetof(LobbySession, vtable48)),
+                return reinterpret_cast<TextReplyFn>(f)(reinterpret_cast<lobby::MessageHandler*>(test::scene::ScenePtr(offsetof(LobbySession, handler))),
                                                         nullptr, sender, reinterpret_cast<s3re::game::framework::CLMGeneric*>(test::scene::SceneAt(kMessageAt)));
             }, &stubs);
         };
@@ -1928,9 +1928,9 @@ void CompareGroupStatus(test::Context& ctx, void* fn, int cases) {
 }
 
 // Wrong: the assertion's line off by one.
-std::uint32_t __fastcall WrongGroupStatus(void* self, void* edx, std::uint32_t sender, s3re::game::framework::CLMGeneric* message) {
+std::uint32_t __fastcall WrongGroupStatus(s3re::game::lobby::MessageHandler* self, void* edx, std::uint32_t sender, s3re::game::framework::CLMGeneric* message) {
     auto* const session =
-        reinterpret_cast<LobbySession*>(static_cast<std::uint8_t*>(self) - offsetof(LobbySession, vtable48));
+        self->Session();
     if (sender != session->connectionArg) {
         AssertFailed({texts::kLpFromIsServer.c_str(), ConditionTemp::TidyAssign, kThrowDataError,
                       kGroupStatusLine + 1},
@@ -2147,7 +2147,7 @@ void CompareGroupIds(test::Context& ctx, void* original, void* fn, int cases) {
             stubs.Install<1, kGroupImagesHandler.assign>(plain);
             stubs.Install<0, kGroupImagesHandler.destroyList>(plain);
             return test::scene::Run(initial.data(), options, [&] {
-                return reinterpret_cast<TextReplyFn>(f)(test::scene::ScenePtr(offsetof(LobbySession, vtable48)),
+                return reinterpret_cast<TextReplyFn>(f)(reinterpret_cast<lobby::MessageHandler*>(test::scene::ScenePtr(offsetof(LobbySession, handler))),
                                                         nullptr, sender, reinterpret_cast<s3re::game::framework::CLMGeneric*>(test::scene::SceneAt(kMessageAt)));
             }, &stubs);
         };
@@ -2160,9 +2160,9 @@ void CompareGroupIds(test::Context& ctx, void* original, void* fn, int cases) {
 }
 
 // Wrong: the not-found assertion's line off by one.
-std::uint32_t __fastcall WrongGroupIds(void* self, void* edx, std::uint32_t sender, s3re::game::framework::CLMGeneric* message) {
+std::uint32_t __fastcall WrongGroupIds(s3re::game::lobby::MessageHandler* self, void* edx, std::uint32_t sender, s3re::game::framework::CLMGeneric* message) {
     auto* const session =
-        reinterpret_cast<LobbySession*>(static_cast<std::uint8_t*>(self) - offsetof(LobbySession, vtable48));
+        self->Session();
     if (sender != session->connectionArg) {
         LobbyClient_CLobbySession_vf35_sub48(self, edx, sender, message);
         return 0;
@@ -2172,18 +2172,18 @@ std::uint32_t __fastcall WrongGroupIds(void* self, void* edx, std::uint32_t send
 }
 
 // Wrong: counts one group too many.
-std::uint32_t __fastcall WrongGroupSettings(void* self, void* edx, std::uint32_t sender, s3re::game::framework::CLMGeneric* message) {
+std::uint32_t __fastcall WrongGroupSettings(s3re::game::lobby::MessageHandler* self, void* edx, std::uint32_t sender, s3re::game::framework::CLMGeneric* message) {
     LobbyClient_CLobbySession_vf21_sub48(self, edx, sender, message);
     auto* const session =
-        reinterpret_cast<LobbySession*>(static_cast<std::uint8_t*>(self) - offsetof(LobbySession, vtable48));
+        self->Session();
     ++session->groups.length;
     return 0;
 }
 
 // Wrong: the answer flag left as it was.
-std::uint32_t __fastcall WrongServerList(void* self, void* edx, std::uint32_t sender, s3re::game::framework::CLMGeneric* message) {
+std::uint32_t __fastcall WrongServerList(s3re::game::lobby::MessageHandler* self, void* edx, std::uint32_t sender, s3re::game::framework::CLMGeneric* message) {
     auto* const session =
-        reinterpret_cast<LobbySession*>(static_cast<std::uint8_t*>(self) - offsetof(LobbySession, vtable48));
+        self->Session();
     const std::uint8_t before = session->answerReceived;
     LobbyClient_CLobbySession_vf22_sub48(self, edx, sender, message);
     session->answerReceived = before;
@@ -2191,9 +2191,9 @@ std::uint32_t __fastcall WrongServerList(void* self, void* edx, std::uint32_t se
 }
 
 // Wrong: the chat response's texts handed out without the log line.
-std::uint32_t __fastcall WrongChatResponse(void* self, void* /*edx*/, std::uint32_t sender, s3re::game::framework::CLMGeneric* message) {
+std::uint32_t __fastcall WrongChatResponse(s3re::game::lobby::MessageHandler* self, void* /*edx*/, std::uint32_t sender, s3re::game::framework::CLMGeneric* message) {
     auto* const session =
-        reinterpret_cast<LobbySession*>(static_cast<std::uint8_t*>(self) - offsetof(LobbySession, vtable48));
+        self->Session();
     if (sender != session->connectionArg) {
         AssertFailed({texts::kLpFromIsServer.c_str(), ConditionTemp::FromText, kThrowDataError, kChatResponseLine,
                       ConditionTemp::FromText},
@@ -2206,9 +2206,9 @@ std::uint32_t __fastcall WrongChatResponse(void* self, void* /*edx*/, std::uint3
 }
 
 // Wrong: counts one group too many.
-std::uint32_t __fastcall WrongUpdateGroup(void* self, void* edx, std::uint32_t sender, s3re::game::framework::CLMGeneric* message) {
+std::uint32_t __fastcall WrongUpdateGroup(s3re::game::lobby::MessageHandler* self, void* edx, std::uint32_t sender, s3re::game::framework::CLMGeneric* message) {
     LobbyClient_CLobbySession_vf36_sub48(self, edx, sender, message);
-    ++reinterpret_cast<LobbySession*>(static_cast<std::uint8_t*>(self) - offsetof(LobbySession, vtable48))->groups.length;
+    ++self->Session()->groups.length;
     return 0;
 }
 

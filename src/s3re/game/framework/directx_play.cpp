@@ -131,7 +131,7 @@ constexpr std::uint32_t kAllContexts = 7;                 // CLSCTX_ALL
 constexpr std::uint32_t kPlayVersion = 4;                 // IDirectPlay4
 
 
-CDirectPlay* AsPlay(void* self) { return static_cast<CDirectPlay*>(self); }
+CDirectPlay* AsPlay(framework::CDirectPlay* self) { return self; }
 void* SlotValue(const void* self) { return const_cast<void*>(self); }
 
 std::uint32_t ThrowIfFailed(std::int32_t hr, const char* where) {
@@ -166,8 +166,8 @@ std::uint32_t __fastcall DirectX_CDirectPlay_DPConnect(framework::CDirectPlay* s
 std::uint32_t __fastcall DirectX_CDirectPlay_DPLConnect(framework::CDirectPlay* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectPlay_DPLDisconnect(framework::CDirectPlay* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectPlay_DPLConnectApplication(framework::CDirectPlay* self, void* edx, std::uint32_t flags);
-std::uint32_t __fastcall DirectX_CDirectPlay_DPEnumConnections(framework::CDirectPlay* self, void* edx, const void* application, std::uint32_t callback,
-                                                               void* context, std::uint32_t flags);
+std::uint32_t __fastcall DirectX_CDirectPlay_DPEnumConnections(framework::CDirectPlay* self, void* edx, const framework::Guid* application, std::uint32_t callback,
+                                                               framework::CGameNetSession* context, std::uint32_t flags);
 std::uint32_t __fastcall DirectX_CDirectPlay_DPInitializeConnection(framework::CDirectPlay* self, void* edx, const void* connection,
                                                                     std::uint32_t flags);
 std::uint32_t __fastcall DirectX_CDirectPlay_DPGetSessionDesc(framework::CDirectPlay* self, void* edx, void* description, std::uint32_t* size);
@@ -330,8 +330,8 @@ S3RE_HOOK(0x005c0890, DirectX_CDirectPlay_DPEnumConnections, decltype(&DirectX_C
           DirectX_CDirectPlay_DPEnumConnections);
 
 // Purpose: lists the available connection types (TCP/IP, IPX, modem, ...).
-std::uint32_t __fastcall DirectX_CDirectPlay_DPEnumConnections(framework::CDirectPlay* self, void* /*edx*/, const void* application,
-                                                               std::uint32_t callback, void* context, std::uint32_t flags) {
+std::uint32_t __fastcall DirectX_CDirectPlay_DPEnumConnections(framework::CDirectPlay* self, void* /*edx*/, const framework::Guid* application,
+                                                               std::uint32_t callback, framework::CGameNetSession* context, std::uint32_t flags) {
     return ThrowIfFailed(self->play->EnumConnections(application, callback, context, flags),
                          texts::kDPEnumConnections.c_str());
 }

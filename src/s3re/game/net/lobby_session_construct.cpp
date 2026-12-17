@@ -276,7 +276,7 @@ std::uint32_t __fastcall SessionConstructBody(std::uint32_t self, std::uint8_t* 
     Guarded(c, [&] {
         reinterpret_cast<lobby::CUDPSession*>(self)->Construct();
         c.Push(kUdpDestroy, reinterpret_cast<game::framework::CCriticalSection*>(self));
-        session->vtable48 = kHandlerVtableConstructing;
+        session->handler.vtable = kHandlerVtableConstructing;
         session->lock = nullptr;
         session->helperThread = nullptr;
         session->connection = nullptr;
@@ -312,14 +312,14 @@ std::uint32_t __fastcall SessionConstructBody(std::uint32_t self, std::uint8_t* 
         c.Push(kIfstreamDestroy, session->chatLog);
         ConstructMember(c, session->chatBacklog, kChatMessages230);
         session->vtable = kSessionVtable;
-        session->vtable48 = kHandlerVtable;
+        session->handler.vtable = kHandlerVtable;
 
         session->lock = static_cast<framework::CCriticalSection*>(Pointer(NewObject(c, kGuardBytes, kGuardConstruct)));
         if (session->lock == nullptr) {
             ThrowOutOfMemory(texts::kLpGuard.c_str(), kGuardLine);
         }
         OpenSocket(session);
-        const std::uint32_t handler = session != nullptr ? Address(&session->vtable48) : 0;
+        const std::uint32_t handler = session != nullptr ? Address(&session->handler) : 0;
         session->connection = static_cast<lobby_protocol::LobbyProtocol*>(
             Pointer(NewObject(c, kProtocolBytes, kProtocolConstruct, handler, Address(session->unk04), kProtocolArg)));
         if (session->connection == nullptr) {

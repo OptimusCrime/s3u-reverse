@@ -263,7 +263,7 @@ void AddWaitables(CDrawThread* thread) {
         S3RE_CALL(kLinkInit, Net_LinkInit)(reinterpret_cast<std::uintptr_t>(link), nullptr, Address(&timer));
     }
     framework::AppendLink(list, link);
-    const std::uint32_t queue = thread->event_queue;
+    const std::uint32_t queue = reinterpret_cast<std::uintptr_t>(thread->event_queue);
     link = framework::AllocateLink(list);
     if (link != nullptr) {
         link->next = nullptr;

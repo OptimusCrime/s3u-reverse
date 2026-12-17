@@ -197,7 +197,7 @@ std::uint32_t Value(framework::CDirectInputDevice* p) {
     return reinterpret_cast<std::uintptr_t>(p);
 }
 
-std::int32_t CheckResult(void* self, std::int32_t hr, const char* where) {
+std::int32_t CheckResult(framework::CDirectInputDevice* self, std::int32_t hr, const char* where) {
     using Fn = std::int32_t(__fastcall*)(void* self, void* edx, std::int32_t hr, const char* where);
     return S3RE_CALL(kCheckResult, DirectX_CDirectInputErrorHandler_CheckResult)(self, nullptr, hr, where);
 }

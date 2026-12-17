@@ -204,7 +204,7 @@ std::int32_t Scaled(std::uint32_t size, std::int32_t scale) {
 // Purpose: Sets up the dialog system's drawing resources when the UI
 // starts: the surface the dialogs draw on (and its pixel format), the four
 // dialog fonts, the colour table and the frame pen.
-std::uint32_t __fastcall Dialog_Init(void*, void*, s3re::game::framework::CSurface* surface, gfx::CGraphicsData* graphicsData) {
+std::uint32_t __fastcall Dialog_Init(ui::CScreenElement*, void*, s3re::game::framework::CSurface* surface, gfx::CGraphicsData* graphicsData) {
     g_dialogGraphicsData = graphicsData;
     g_dialogSurface = surface;
     auto* dialogSurface = surface;
@@ -484,7 +484,7 @@ void CompareInit(test::Context& ctx, InitFnType ours, int cases) {
 }
 
 // The largest font into the table's slot 10 instead of 9.
-std::uint32_t __fastcall WrongInit(void* self, void* edx, s3re::game::framework::CSurface* surface, gfx::CGraphicsData* graphicsData) {
+std::uint32_t __fastcall WrongInit(ui::CScreenElement* self, void* edx, s3re::game::framework::CSurface* surface, gfx::CGraphicsData* graphicsData) {
     const std::uint32_t pen = Dialog_Init(self, edx, surface, graphicsData);
     g_dialogFonts[10] = g_dialogFonts[9];
     return pen;

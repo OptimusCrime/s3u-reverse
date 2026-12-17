@@ -79,7 +79,7 @@ std::uint32_t __fastcall GameSettings_IsHost(::s3re::game::GameSettings* self,
 }  // namespace s3re::game
 namespace s3re::game {
 std::uint32_t __fastcall DirkPlayer_RequestedRace(DirkPlayer* self, void*);  // game/net/net_player_setup.cpp
-std::uint32_t __fastcall GetMemberDword84(const void* self, void*);  // game/framework/game_config_fields.cpp
+fileformats::CMapFile* __fastcall GetMemberDword84(const void* self, void*);  // game/framework/game_config_fields.cpp
 }  // namespace s3re::game
 namespace s3re::game {
 }  // namespace s3re::game

@@ -73,7 +73,7 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
     lobby_protocol::LobbyProtocol* self, void*, std::uint32_t key, void* message,
     std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
 std::uint32_t __fastcall LobbyClient_CLobbyClientError_Construct(
-    s3re::game::lobby::CLobbyClientError* self, void*, std::uint32_t text, std::uint32_t code,
+    s3re::game::lobby::CLobbyClientError* self, void*, msvc6::String* text, std::uint32_t code,
     std::uint32_t mostDerived);  // game/net/lobby_player_records.cpp
 framework::CLobbyServer* __fastcall LobbyClient_CLobbyServer_ConstructFrom(
     s3re::game::framework::CLobbyServer* self, void*, const ::s3re::msvc6::String* first,
@@ -150,9 +150,9 @@ void RequestServerList(Cleanups& c, LobbySession* session, std::uint8_t* frame) 
     session->protocolPending = 1;
     session->answerReceived = 0;
     framework::CLMGeneric* const request = reinterpret_cast<game::framework::CLMGeneric*>(frame + kRequestAt);
-    const std::uint32_t made = reinterpret_cast<std::uint32_t>(S3RE_CALL(kRequestConstruct, Lobby_CLMGetLobbyServerList_Construct)(request, nullptr));
+    framework::CLMGeneric* const made = S3RE_CALL(kRequestConstruct, Lobby_CLMGetLobbyServerList_Construct)(request, nullptr);
     c.Push(kMessageUnwind, request);
-    session->connection->SendMessage(session->connectionArg, reinterpret_cast<void*>(made), 0);
+    session->connection->SendMessage(session->connectionArg, made, 0);
     c.Pop();
     request->Destroy();
 }
@@ -171,7 +171,7 @@ void ThrowNoServer(Cleanups& c, std::uint8_t* frame, std::uint32_t result, volat
         c.Pop();
         flags = flags | kTextBuilt;
         c.PushIf(kStringDestroy, Address(text), &flags, kTextBuilt);
-        error = S3RE_CALL(kErrorConstruct, LobbyClient_CLobbyClientError_Construct)(static_cast<lobby::CLobbyClientError*>(block), nullptr, reinterpret_cast<std::uint32_t>(text), kErrorCode, kErrorFlag);
+        error = S3RE_CALL(kErrorConstruct, LobbyClient_CLobbyClientError_Construct)(static_cast<lobby::CLobbyClientError*>(block), nullptr, text, kErrorCode, kErrorFlag);
     }
     c.PopTo(base);
     c.PushIf(kStringDestroy, Address(text), &flags, kTextBuilt);

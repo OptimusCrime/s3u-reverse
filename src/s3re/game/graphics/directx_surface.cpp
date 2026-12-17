@@ -201,7 +201,7 @@ std::uint32_t __fastcall DirectX_CSurface_DDBlt(framework::CSurface* self, void*
                                            std::uint32_t flags, void* fx);
     std::int32_t hr;
     do {
-        void* source = src != nullptr ? AsSurface(src)->surface : nullptr;
+        ddraw::Surface* source = src != nullptr ? AsSurface(src)->surface : nullptr;
         void* surface = AsSurface(self)->surface;
         hr = (*reinterpret_cast<BltFn*>(*static_cast<std::uint8_t**>(surface) + kSurfaceBlt))(
             surface, dst, source, srcRect, flags | kDDBltWaitAsync, fx);

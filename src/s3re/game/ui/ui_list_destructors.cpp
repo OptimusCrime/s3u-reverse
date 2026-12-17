@@ -109,7 +109,7 @@ std::uint32_t Call0(F function, std::uintptr_t self) {
     return reinterpret_cast<Thiscall0>(function)(self, nullptr);
 }
 
-std::uintptr_t At(const watcom::PtrVector& vector) { return reinterpret_cast<std::uintptr_t>(&vector); }
+watcom::VectorBase* At(const watcom::PtrVector& vector) { return const_cast<watcom::VectorBase*>(static_cast<const watcom::VectorBase *>(&vector)); }
 
 // A scroll bar's button destroyed by one call: ~CImageButton and its element.
 void DestroyComplete(WithElement<CImageButton>& button) {
@@ -127,7 +127,7 @@ void __fastcall CListBox_Destroy(std::uintptr_t self, void*) {
     watcom::PtrVector& items = box->items;
     items.vtable = vtables::kWCBareVectorBase_String;
     if (items.data != 0) {
-        Call0(S3RE_CALL(kNoOp, NoOp), At(items));
+        Call0(S3RE_CALL(kNoOp, NoOp), reinterpret_cast<std::uintptr_t>(At(items)));
         for (std::int32_t i = 0; i < items.filled; ++i) {
             reinterpret_cast<msvc6::String*>(items.data)[i].Destroy();
         }
@@ -149,7 +149,7 @@ void __fastcall CDropdown_Destroy(std::uintptr_t self, void*) {
     auto* const dropdown = ObjectFromElement<CDropdown>(self);
     auto& list = dropdown->list;  // ~CListBox inlined
     list.items.vtable = vtables::kWCValOrderedVector_String;
-    S3RE_CALL(kStringVectorDestroy, watcom::StringVectorDestructor_40a280)(reinterpret_cast<s3re::watcom::VectorBase*>(At(list.items)), nullptr);
+    S3RE_CALL(kStringVectorDestroy, watcom::StringVectorDestructor_40a280)(At(list.items), nullptr);
     DestroyControl(list.scroll_bar);
     DestroyGroupAndControl(&list);
     list.own_element.Destroy();
@@ -195,10 +195,10 @@ void __fastcall CListView_Destroy(std::uintptr_t self, void*) {
     view->cells.vtable = vtables::kWCExcept;
     view->lines.vtable = vtables::kWCVectorBase_CLine;
     S3RE_CALL(kLineVectorDestroy, watcom::ElementVectorDestructor_429480)(
-        reinterpret_cast<s3re::watcom::VectorBase*>(At(view->lines)), nullptr);
+        At(view->lines), nullptr);
     view->columns.vtable = vtables::kWCVectorBase_CColumn;
     S3RE_CALL(kColumnVectorDestroy, watcom::ElementVectorDestructor_4290f0)(
-        reinterpret_cast<s3re::watcom::VectorBase*>(At(view->columns)), nullptr);
+        At(view->columns), nullptr);
     DestroyGroupAndControl(view);
 }
 

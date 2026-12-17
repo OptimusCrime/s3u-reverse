@@ -97,7 +97,7 @@ std::uint32_t __fastcall SetMemberByte7CToOne(s3re::game::framework::CGameDrawer
 // framework/framework_small.cpp
 s3re::game::gfx::GfxDword* __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);
 // framework/game_config_fields.cpp
-std::uint32_t __fastcall GetMemberDword84(const void* self, void*);
+fileformats::CMapFile* __fastcall GetMemberDword84(const void* self, void*);
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // framework/win32_throwers.cpp
@@ -279,7 +279,7 @@ void CreateMainSurfaces(CDrawer* self, ddraw::SurfaceDesc* desc) {
     void* const back = NewObject(kOffscreenBytes, [](void* block) {
         return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(static_cast<framework::COffscreenSurface*>(block)->Construct()));
     });
-    self->back = Word(back);
+    self->back = reinterpret_cast<framework::CSurface *>(back);
     if (back == nullptr) {
         OutOfMemory(texts::kLpBack, kLineBack);
     }
@@ -292,10 +292,10 @@ void CreateMainSurfaces(CDrawer* self, ddraw::SurfaceDesc* desc) {
 void OpenData(CDrawer* self, const ddraw::SurfaceDesc* desc) {
     self->graphics->Open(&desc->pixel_format, &g_gameFolder.get(),
                          g_config.get().GetDetachFlags(), g_gfxGroupSet.get());
-    const std::uint32_t format = g_config.get().GetDword84();
-    reinterpret_cast<sound::CSoundData*>(self->unk9c)
+    const std::uint32_t format = reinterpret_cast<std::uintptr_t>(g_config.get().GetDword84());
+    self->unk9c
         ->Open(self->window, &g_gameFolder.get(), g_config.get().GetDetachFlags(), format);
-    std::uint32_t language = reinterpret_cast<sound::CSoundData*>(self->unk9c)->GetSetNumber();
+    std::uint32_t language = self->unk9c->GetSetNumber();
     if (language == kNoLanguage ||
         static_cast<std::int32_t>(language) >=
             static_cast<std::int32_t>(self->graphics->LanguageCount())) {
@@ -303,7 +303,7 @@ void OpenData(CDrawer* self, const ddraw::SurfaceDesc* desc) {
     }
     Config()->SetDword28(language);
     self->graphics->SetLanguage(language);
-    reinterpret_cast<sound::CSoundData*>(self->unk9c)->Close();
+    self->unk9c->Close();
 }
 
 // 0x498223..0x49828b, the inner try: frame 0 of the cursor images at (10, 10).
@@ -673,15 +673,15 @@ std::uint32_t __fastcall WrongInitSurfaces(CDrawer* self, void* edx, std::uint32
     Call(kGfxOpen, self->graphics, Word(&desc.pixel_format), Word(&g_gameFolder.get()), Call(kConfigDword2C, Config()),
          g_gfxGroupSet.get());
     const std::uint32_t format = Call(kConfigDword84, Config());
-    Call(kSoundOpen, Pointer(self->unk9c), self->window, Word(&g_gameFolder.get()), Call(kConfigDword2C, Config()),
-         format);
-    std::uint32_t language = Call(kSoundSetNumber, Pointer(self->unk9c));
+    Call(kSoundOpen, Pointer(reinterpret_cast<std::uintptr_t>(self->unk9c)), self->window, Word(&g_gameFolder.get()),
+         Call(kConfigDword2C, Config()), format);
+    std::uint32_t language = Call(kSoundSetNumber, Pointer(reinterpret_cast<std::uintptr_t>(self->unk9c)));
     if (language == kNoLanguage) {
         language = 0;
     }
     Call(kConfigSetDword28, Config(), language);
     Call(kGfxSetLanguage, self->graphics, language);
-    Call(kSoundClose, Pointer(self->unk9c));
+    Call(kSoundClose, Pointer(reinterpret_cast<std::uintptr_t>(self->unk9c)));
     if (!noSoftwareCursor && CreateMouseSurface(self, &desc)) {
         Call(kAddSurface, self, Word(self->mouse_surface));
         g_importPostMessageA.get()(Pointer(self->window), kMessageSurfacesChanged, 0, Word(self->mouse_surface));

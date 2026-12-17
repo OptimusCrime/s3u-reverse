@@ -126,7 +126,7 @@ void LogMenuScreen(const game::menus::CDrawThread* thread, const char* label) {
     const auto* drawer = reinterpret_cast<const game::menus::CDrawer*>(menus->drawer);
     void* surface = nullptr;
     if (drawer != nullptr && drawer->back != 0) {
-        surface = reinterpret_cast<const game::framework::CSimpleSurface*>(static_cast<std::uintptr_t>(drawer->back))
+        surface = drawer->back
                       ->surface;
     }
     char dir[MAX_PATH] = {};

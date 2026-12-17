@@ -212,16 +212,15 @@ template <class ReadId>
 std::uint32_t FindMessageGroup(Cleanups& c, LobbySession* session, ReadId readId) {
     String first{};
     String second{};
-    std::uint8_t entry[0x48] = {};
+    lobby::GroupRecord entry{};
     lobby::Group group{};
     const char* const empty = texts::kEmpty.c_str();
     BuildString(c, &first, empty, kDefaultTemps);
     BuildString(c, &second, empty, kDefaultTemps);
-    const std::uint32_t entryAddress = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(S3RE_CALL(kEntryConstruct, Lobby_CGroupEntry_Construct)(entry, nullptr)));
-    c.Push(kEntryDestroy, entry);
+    const lobby::GroupRecord* const entryAddress = entry.ConstructEntry();
+    c.Push(kEntryDestroy, &entry);
     const std::uint32_t id = reinterpret_cast<framework::LobbyIdObject*>(readId())->GetId();
-    group.ConstructFull(id, 0, Address(&second), Address(&first), 0, entryAddress, 0,
-                                                          0);
+    group.ConstructFull(id, 0, &second, &first, 0, entryAddress, 0, 0);
     c.Push(kGroupDestroy, &group);
     VectorBase* const groups = GroupsOf(session);
     std::uint32_t found = 0;
@@ -234,7 +233,7 @@ std::uint32_t FindMessageGroup(Cleanups& c, LobbySession* session, ReadId readId
     c.Pop();
     group.Destroy();
     c.Pop();
-    reinterpret_cast<msvc6::String*>(entry + kEntryHostOffset)->Destroy();
+    entry.address.host.Destroy();
     EraseAndFree(c, &second);
     EraseAndFree(c, &first);
     return index;
@@ -243,9 +242,9 @@ std::uint32_t FindMessageGroup(Cleanups& c, LobbySession* session, ReadId readId
 // `target` = the string a getter returns in a temporary.
 void AssignFromTemporary(Cleanups& c, String* target, std::uintptr_t getter, std::uint32_t self) {
     String temporary{};
-    const std::uint32_t made = Call(getter, self, Address(&temporary));
+    const msvc6::String* const made = reinterpret_cast<const String*>(Call(getter, self, Address(&temporary)));
     c.Push(kStringDestroy, &temporary);
-    target->AssignSubstr(reinterpret_cast<const s3re::msvc6::String*>(made), 0, Npos());
+    target->AssignSubstr(made, 0, Npos());
     EraseAndFree(c, &temporary);
 }
 

@@ -218,9 +218,9 @@ gfx::CMouseSurface* __fastcall CSiedlerMainWindow_SetGameCursor(Self* self, void
         }
     }
     self->cursor = *CachedCursorSlot(self, id);
-    void* const result = g_importSetCursor.get()(CursorHandle(self));
+    gfx::CMouseSurface* const result = reinterpret_cast<game::gfx::CMouseSurface*>(g_importSetCursor.get()(CursorHandle(self)));
     self->unk28 = id;
-    return reinterpret_cast<game::gfx::CMouseSurface*>(result);
+    return result;
 }
 
 #if S3RE_WITH_TESTS

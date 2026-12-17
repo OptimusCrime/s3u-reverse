@@ -121,7 +121,7 @@ def intest(f,a):
         regions[f]=out
     return any(x<=a<y for x,y in regions[f])
 # helpers for any type, whose name says so, and what only test code uses stay as they are
-GENERIC={'GameNew','Bytes','Hash','Record','Address','Addr','Norm'}
+GENERIC={'GameNew','Bytes','Hash','Record','AddressOf','StringFromChars','MessageBoxText','Address','Addr','Norm'}
 for r,ms in members.items():
     if all(intest(d[0],d[1]) for n in ms for d in decls[n]) or any(n[0] in 'PR' and re.findall(r'@F@(\w+)',n[1])[-1:] and re.findall(r'@F@(\w+)',n[1])[-1] in GENERIC for n in ms): ok[r]=False
 typ=dict(old)

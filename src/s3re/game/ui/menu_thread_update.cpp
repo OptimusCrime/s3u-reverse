@@ -129,7 +129,7 @@ namespace s3re::game {
 void __fastcall CMapFile_Open(game::fileformats::CMapFile* self, void*, const msvc6::String* path, std::uint32_t mode);
 // fileformats/map_party_setup.cpp
 // framework/framework_small.cpp
-std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t capacity, std::uint32_t b);
+std::uint32_t __fastcall WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity, std::uint32_t b);
 std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);
 // framework/game_config.cpp
 msvc6::String* __fastcall GameConfig_StartMap(const GameConfig* self, void*, msvc6::String* out);
@@ -411,7 +411,7 @@ void StartupVideo(CDrawThread* self) {
 }
 
 std::int32_t QueuedEvents(CDrawThread* self) {
-    return reinterpret_cast<const MessageQueue*>(static_cast<std::uintptr_t>(self->event_queue))->count;
+    return self->event_queue->count;
 }
 
 bool ScreenHasMessages(CDrawThread* self) {
@@ -741,7 +741,7 @@ void Compare(test::Context& ctx, MenuDrawThreadUpdateFn ours, int cases) {
         auto* thread = self;
         thread->menuState = states[fill.Below(sizeof(states) / sizeof(states[0]))];
         thread->unk134 = fill.Chance(1, 5) ? 1 : 0;
-        thread->event_queue = scene::SceneAt(kQueue);
+        thread->event_queue = reinterpret_cast<game::MessageQueue*>(scene::SceneAt(kQueue));
         scene::Put32(kQueue + kQueueCount, fill.Below(3));
         thread->shared = reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(scene::SceneAt(kShared)));
         scene::Put32(kShared + kSharedEvent, scene::SceneAt(kSharedEventAt));

@@ -231,7 +231,7 @@ struct GameConfig {
     void SetPlayerName(const s3re::msvc6::String* x) const;
     std::uint8_t GetByte189() const;
     std::uint32_t GetByte60() const;
-    std::uint32_t GetDword84() const;
+    s3re::game::fileformats::CMapFile* GetDword84() const;
     std::uint32_t GetDisplayWidth() const;
     std::uint32_t GetDisplayHeight() const;
     // </generated methods>

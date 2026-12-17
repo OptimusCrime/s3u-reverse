@@ -124,7 +124,7 @@ std::int32_t __cdecl HostCrt_Mbtowc(wchar_t* wide, const char* text,
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall Win32_CMainWindow_OnDestroy(void* /*self*/, void* /*edx*/,
+std::uint32_t __fastcall Win32_CMainWindow_OnDestroy(CSiedlerMainWindowFields* /*self*/, void* /*edx*/,
                                                      void* /*window*/);  // framework/win32_windows.cpp
 void __fastcall CSiedlerMainWindow_ReleaseCursorClip(CSiedlerMainWindowFields* self,
                                                      void*);  // framework/main_window_input.cpp

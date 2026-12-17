@@ -93,8 +93,8 @@ std::uint32_t __fastcall GameConfig_Dword94(const GameConfig* self, void*) {
 
 // Purpose: Reads a dword field of an object (the same code serves the configuration, the game
 // settings and menu objects).
-std::uint32_t __fastcall GetMemberDword84(const void* self, void*) {
-    return DwordAt<0x84>(self);
+fileformats::CMapFile* __fastcall GetMemberDword84(const void* self, void*) {
+    return reinterpret_cast<fileformats::CMapFile*>(DwordAt<0x84>(self));
 }
 
 // Purpose: Reads a dword field of an object (the same code serves the configuration, the game

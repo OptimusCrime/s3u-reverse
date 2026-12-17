@@ -301,8 +301,8 @@ void ParseCommandLines(ConsoleThreadStart* thread) {
 void BuildTestRunText() {
     std::uint32_t now = 0;
     S3RE_CALL(kTime, msvc6::HostCrt_Time)(reinterpret_cast<std::int32_t*>(&now));
-    const std::uint32_t calendar = reinterpret_cast<std::uint32_t>(S3RE_CALL(kLocaltime, msvc6::HostCrt_Localtime)(reinterpret_cast<const std::int32_t*>(&now)));
-    const auto* text = S3RE_CALL(kAsctime, msvc6::HostCrt_Asctime)(reinterpret_cast<const s3re::msvc6::Msvc6Tm*>(calendar));
+    const msvc6::Msvc6Tm* const calendar = S3RE_CALL(kLocaltime, msvc6::HostCrt_Localtime)(reinterpret_cast<const std::int32_t*>(&now));
+    const auto* text = S3RE_CALL(kAsctime, msvc6::HostCrt_Asctime)(calendar);
     String date;
     MakeEmpty(&date);
     if (text != nullptr) {

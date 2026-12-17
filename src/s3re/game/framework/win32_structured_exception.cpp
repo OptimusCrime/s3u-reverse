@@ -226,7 +226,7 @@ void SetHex(Ios* ios, bool outOfLineLock) {
     CallCdecl(kIosUnlock, ios);
 }
 
-void* Put(void* stream, const char* text) {
+msvc6::old_ios::Ostream* Put(void* stream, const char* text) {
     return S3RE_CALL(kOstreamPutText, msvc6::old_ios::Host_Ostream_PutText)(static_cast<s3re::msvc6::old_ios::Ostream*>(stream), nullptr, text);
 }
 
@@ -366,7 +366,7 @@ String* DescribeStructured(void* self, String* result, int wrongStreambufByte) {
         static_cast<s3re::msvc6::old_ios::Ostream*>(s), nullptr, static_cast<std::uint32_t>(exception->code));
     s = Put(s, texts::kOccurredAt.c_str());
     SetHex(IosOf(s), false);
-    void* const atAddress = S3RE_CALL(kOstreamPutPointer, msvc6::old_ios::Host_Ostream_PutPointer)(
+    msvc6::old_ios::Ostream* const atAddress = S3RE_CALL(kOstreamPutPointer, msvc6::old_ios::Host_Ostream_PutPointer)(
         static_cast<s3re::msvc6::old_ios::Ostream*>(s), nullptr, exception->record.ExceptionAddress);
     Put(atAddress, texts::kPeriodSpace.c_str());
 

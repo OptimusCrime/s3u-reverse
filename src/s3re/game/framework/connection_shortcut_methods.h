@@ -12,7 +12,7 @@ namespace s3re::game {
 
 s3re::game::framework::CConnectionShortcut* __fastcall DirectX_CConnectionShortcut_Assign(s3re::game::framework::CConnectionShortcut* self, void* edx, const s3re::game::framework::CConnectionShortcut* other);
 void* __fastcall DirectX_CConnectionShortcut_Construct(s3re::game::framework::CConnectionShortcut* self, void* edx, const s3re::game::framework::Guid* provider, const void* data, std::uint32_t size, const s3re::game::framework::DirectPlayName* name, std::uint32_t flags);
-void* __fastcall DirectX_CConnectionShortcut_ConstructEmpty(s3re::game::framework::CConnectionShortcut* self, void* edx);
+const s3re::game::framework::CConnectionShortcut* __fastcall DirectX_CConnectionShortcut_ConstructEmpty(s3re::game::framework::CConnectionShortcut* self, void* edx);
 s3re::game::framework::CConnectionShortcut* __fastcall DirectX_CConnectionShortcut_CopyConstruct(s3re::game::framework::CConnectionShortcut* self, void* edx, const s3re::game::framework::CConnectionShortcut* other);
 void __fastcall DirectX_CConnectionShortcut_Destroy(s3re::game::framework::CConnectionShortcut* self, void* edx);
 s3re::game::framework::Guid* __fastcall DirectX_CConnectionShortcut_GetServiceProvider(s3re::game::framework::CConnectionShortcut* self, void* edx);
@@ -30,7 +30,7 @@ __forceinline s3re::game::framework::CConnectionShortcut* CConnectionShortcut::A
 __forceinline void* CConnectionShortcut::Construct(const s3re::game::framework::Guid* provider, const void* data, std::uint32_t size, const s3re::game::framework::DirectPlayName* name, std::uint32_t flags) {
     return S3RE_CALL(0x005ba380, s3re::game::DirectX_CConnectionShortcut_Construct)(this, nullptr, provider, data, size, name, flags);
 }
-__forceinline void* CConnectionShortcut::ConstructEmpty() {
+__forceinline const s3re::game::framework::CConnectionShortcut* CConnectionShortcut::ConstructEmpty() {
     return S3RE_CALL(0x005ba300, s3re::game::DirectX_CConnectionShortcut_ConstructEmpty)(this, nullptr);
 }
 __forceinline s3re::game::framework::CConnectionShortcut* CConnectionShortcut::CopyConstruct(const s3re::game::framework::CConnectionShortcut* other) {
