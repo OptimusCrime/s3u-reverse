@@ -76,7 +76,7 @@ int DirectDrawExceptionFilter(const EXCEPTION_RECORD* record, void** caught) {
 void WaitForVerticalBlank(CDrawer* self) {
     void* caught = nullptr;
     __try {
-        (reinterpret_cast<framework::CDirectDraw*>(self))->DDWaitForVerticalBlank(kWaitBlankBegin, 0);
+        self->DDWaitForVerticalBlank(kWaitBlankBegin, 0);
     } __except (DirectDrawExceptionFilter(GetExceptionInformation()->ExceptionRecord, &caught)) {
         msvc6::DeleteCaughtException(caught);
         g_config->bytes58[kVsyncEnabled] = 0;

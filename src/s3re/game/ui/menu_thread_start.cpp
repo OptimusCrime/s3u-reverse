@@ -61,6 +61,7 @@
 #include "hooks.h"
 #include "msvc6/dynamic_cast.h"
 #include "msvc6/game_heap.h"
+#include "game/framework/game_new.h"
 #include "msvc6/string.h"
 #include "game/ui/dialog_test_kit.h"
 #include "game/ui/game_settings_layout.h"
@@ -176,15 +177,15 @@ std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinter
 
 // operator new + a constructor; the block is freed when the constructor
 // throws (the original's unwind action), 0 when operator new fails.
-template <typename Construct>
-std::uint32_t NewObject(std::uint32_t size, Construct construct) {
-    void* const block = msvc6::GameOperatorNew(size);
+template <typename T, typename Construct>
+T* NewObject(std::uint32_t size, Construct construct) {
+    T* const block = framework::AllocateObject<T>(size);
     if (block == nullptr) {
-        return 0;
+        return nullptr;
     }
-    std::uint32_t object = 0;
+    T* object = nullptr;
     __try {
-        object = construct(Address(block));
+        object = construct(block);
     } __finally {
         if (AbnormalTermination()) {
             msvc6::GameOperatorDelete(block);
@@ -257,7 +258,7 @@ ui::CDialog* FirstScreen(CDrawThread* thread) {
 // list of objects the thread waits on.
 void AddWaitables(CDrawThread* thread) {
     framework::PtrSList* const list = &thread->waits.waitables;
-    const std::uint32_t timer = thread->timer;
+    const std::uint32_t timer = Address(thread->timer);
     watcom::SLink* link = framework::AllocateLink(list);
     if (link != nullptr) {
         S3RE_CALL(kLinkInit, Net_LinkInit)(reinterpret_cast<std::uintptr_t>(link), nullptr, Address(&timer));
@@ -286,20 +287,16 @@ void AddWaitables(CDrawThread* thread) {
 // after a game), starts the update timer and shows the mouse cursor.
 void __fastcall MenuDrawThread_OnStart(CDrawThread* self, void* /*edx*/) {
     S3RE_CALL(kSrand, msvc6::Crt_srand)(S3RE_CALL(kTime, msvc6::HostCrt_Time)(reinterpret_cast<std::int32_t*>(0)));
-    self->graphics = reinterpret_cast<gfx::CGraphicsData*>(
-        static_cast<std::uintptr_t>(NewObject(kGraphicsDataBytes, [](std::uint32_t block) {
-            return reinterpret_cast<std::uint32_t>(reinterpret_cast<gfx::CGraphicsData*>(block)->Construct());
-        })));
+    self->graphics =
+        NewObject<gfx::CGraphicsData>(kGraphicsDataBytes, [](gfx::CGraphicsData* block) { return block->Construct(); });
     VerifyNotNull(self->graphics, texts::kGraphicsDataNotNull, kLineGraphicsData);
-    self->unk0f8 = NewObject(kSoundDataBytes, [](std::uint32_t block) {
-        return reinterpret_cast<std::uint32_t>(
-            reinterpret_cast<sound::CSoundData*>(block)->Construct());
-    });
-    VerifyNotNull(reinterpret_cast<const void*>(static_cast<std::uintptr_t>(self->unk0f8)), texts::kSoundDataNotNull,
-                  kLineSoundData);
+    self->sound =
+        NewObject<sound::CSoundData>(kSoundDataBytes, [](sound::CSoundData* block) { return block->Construct(); });
+    VerifyNotNull(self->sound, texts::kSoundDataNotNull, kLineSoundData);
     self->CGameDrawThread::OnStart();
     gfx::CGraphicsData* const graphics = self->graphics;
-    framework::CSurface* const surface = reinterpret_cast<game::framework::CSurface*>(reinterpret_cast<menus::CDrawer*>(self->drawer)->GetBackSurface());
+    framework::CSurface* const surface =
+        reinterpret_cast<game::framework::CSurface*>(static_cast<menus::CDrawer*>(self->drawer)->GetBackSurface());
     (&self->screen)
         ->InitDialogs(surface,
                       graphics);
@@ -310,7 +307,7 @@ void __fastcall MenuDrawThread_OnStart(CDrawThread* self, void* /*edx*/) {
     const auto* screenVtable = *reinterpret_cast<const std::uintptr_t* const*>(screenPart);
     reinterpret_cast<Member1>(screenVtable[0])(screenPart, nullptr, Address(ui::ElementOrNull(self->current_screen)));
 
-    auto* const timer = reinterpret_cast<TimerFields*>(static_cast<std::uintptr_t>(self->timer));
+    framework::CTimer* const timer = self->timer;
     S3RE_CALL(kTimerCreate, Win32_CTimer_Create)(timer, nullptr, 0, 0, 0);
     S3RE_CALL(kTimerStartPeriodic, Win32_CTimer_StartPeriodic)(timer, nullptr, kTimerPeriod);
     AddWaitables(self);

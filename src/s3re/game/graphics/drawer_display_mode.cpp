@@ -110,12 +110,12 @@ void ApplyModeLayout(const ModeLayout& layout) {
 std::uint32_t __fastcall CDrawer_SetDisplayMode(CDrawer* self, void*, std::uint32_t width, std::uint32_t height,
                                                 std::uint32_t bpp, std::uint32_t refresh, std::uint32_t) {
     const std::uint32_t index = ModeIndex(width);
-    const bool hadSurfaces = self->has_surfaces != 0;
+    const bool hadSurfaces = self->surfacesMade != 0;
     if (hadSurfaces) {
         self->Virtual().ReleaseSurfaces(1);
     }
     SurfaceDesc current;
-    (reinterpret_cast<framework::CDirectDraw*>(self))->DDGetDisplayMode(&current);
+    self->DDGetDisplayMode(&current);
     GameDebugLog(texts::kOldDisplayMode, current.width, current.height, current.pixel_format.bit_count);
     std::uint32_t result;
     if (current.width == width && current.height == height && current.pixel_format.bit_count == bpp &&
@@ -238,7 +238,7 @@ Outcome Run(const Case& c, bool change, SetDisplayModeFn set, ChangeDisplayModeF
         slot = reinterpret_cast<void*>(&FakeSlot);
     }
     vtable[kSlotCreateSurfaces] = reinterpret_cast<void*>(&FakeSlot11);
-    drawer->vtable = vtable;
+    drawer->vtable = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(vtable));
     static std::uint8_t drawThread[0x60];
     g_drawThread = c.drawThread ? static_cast<void*>(drawThread) : nullptr;
     std::memcpy(&g_displayMode.get(), c.layout.data(), kLayoutBytes);
@@ -278,7 +278,7 @@ Outcome Run(const Case& c, bool change, SetDisplayModeFn set, ChangeDisplayModeF
             call.self = 1;  // (the static fake draw thread)
         }
     }
-    drawer->vtable = nullptr;
+    drawer->vtable = 0;
     out.log = script.log;
     out.layout.resize(kLayoutBytes + 4);
     std::memcpy(out.layout.data(), &g_displayMode.get(), kLayoutBytes);
@@ -308,7 +308,7 @@ void CompareDisplayMode(test::Context& ctx, bool change, SetDisplayModeFn set, C
         Case c;
         c.drawer.resize(sizeof(CDrawer));
         ctx.rng().Fill(c.drawer.data(), c.drawer.size());
-        reinterpret_cast<CDrawer*>(c.drawer.data())->has_surfaces =
+        reinterpret_cast<CDrawer*>(c.drawer.data())->surfacesMade =
             static_cast<std::uint8_t>(ctx.rng().Chance(1, 2) ? 0 : (ctx.rng().Chance(1, 4) ? ctx.rng().Below(256) : 1));
         c.seed = ctx.rng().Next64();
         c.args[0] = PickDimension(ctx.rng(), 0);

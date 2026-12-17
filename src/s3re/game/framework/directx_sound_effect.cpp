@@ -166,9 +166,6 @@ constexpr std::uintptr_t kEffectBufferConstruct = 0x005c28b0;
 S3RE_CODE_CONSTANT std::uintptr_t kBufferValueDestroy = S3RE_CODE(0x005c3730, SoundEffectList_DestroyBufferAt4);  // the thunk to ~CDirectSoundBuffer(block + 4)
 constexpr std::uintptr_t kSecondaryCreate = 0x005c2220;
 constexpr std::uintptr_t kDuplicateInto = 0x005c2a60;
-constexpr std::uintptr_t kEffectUnload = 0x005c2ce0;
-constexpr std::uintptr_t kEffectRestore = 0x005c2d20;
-constexpr std::uintptr_t kPurgeStoppedDuplicates = 0x005c3210;
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;
 constexpr std::uintptr_t kGetApplication = 0x005b8c00;
 constexpr std::uintptr_t kApplicationIsActive = 0x005b8c40;
@@ -422,7 +419,6 @@ bool ApplicationActive() {
 
 }  // namespace
 
-using EffectValueFn = std::uint32_t(__fastcall*)(s3re::game::framework::CSoundEffect* self, void* edx);
 
 void* __fastcall DirectX_CSoundEffect_Construct(s3re::game::framework::CSoundEffect* self, void* edx);
 void __fastcall DirectX_CSoundEffect_Destroy(s3re::game::framework::CSoundEffect* self, void* edx);
@@ -474,7 +470,7 @@ S3RE_HOOK(0x005c2b00, DirectX_CSoundEffect_Destroy, decltype(&DirectX_CSoundEffe
 void __fastcall DirectX_CSoundEffect_Destroy(s3re::game::framework::CSoundEffect* self, void* /*edx*/) {
     CSoundEffect* const effect = self;
     effect->vtable = vtables::kCSoundEffect;
-    S3RE_CALL_AS(kEffectUnload, reinterpret_cast<EffectValueFn>(&DirectX_CSoundEffect_Unload), ThisFn)(effect, nullptr);
+    effect->Unload();
     DestroyBuffer(&effect->master);
     S3RE_CALL(kDictDestroy, watcom::SkipListDestructor_5c33e0)(reinterpret_cast<std::uint32_t>(&effect->duplicates), nullptr);  // inlined in the original
 }
@@ -585,7 +581,7 @@ std::int32_t __fastcall DirectX_CSoundEffect_Play(framework::CSoundEffect* self,
         SetVolume(Lookup(dict, key), volume);
         PlayBuffer(S3RE_CALL(kDictIndex, EffectBufferDict_Index)(dict, nullptr, &key), flags);
     }
-    S3RE_CALL_AS(kPurgeStoppedDuplicates, reinterpret_cast<EffectValueFn>(&DirectX_CSoundEffect_PurgeStoppedDuplicates), ThisFn)(effect, nullptr);
+    effect->PurgeStoppedDuplicates();
     iter.vtable = vtables::kEffectBufferDictIter;
     S3RE_CALL(kIterDestroy, watcom::WCIterExcept_Destroy)(reinterpret_cast<std::uint32_t*>(&iter), nullptr);
     return key;
@@ -643,8 +639,7 @@ std::uint32_t __fastcall DirectX_CSoundEffectBuffer_Restore(CSoundEffectBuffer* 
     if (!ApplicationActive()) {
         framework::ThrowAppNotActive();
     }
-    return S3RE_CALL_AS(kEffectRestore, reinterpret_cast<EffectValueFn>(&DirectX_CSoundEffect_Restore), ThisFn)(
-        self->effect, nullptr);
+    return self->effect->Restore();
 }
 
 S3RE_HOOK(0x005c1dc0, DirectX_CDirectSound_RestoreIfActive, decltype(&DirectX_CDirectSound_RestoreIfActive),

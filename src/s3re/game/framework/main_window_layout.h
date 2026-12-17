@@ -8,6 +8,7 @@
 
 #include "watcom/skip_list.h"
 
+#include "game/framework/framework_layout.h"
 #include "game/framework/virtuals.h"
 #include "game/graphics/mouse_surface_layout.h"
 
@@ -17,9 +18,9 @@
 namespace s3re::game {
 
 #pragma pack(push, 1)
-struct CSiedlerMainWindowFields {
-    std::uint32_t vtable;         // +0x00 0x657238
-    std::uint32_t hwnd;           // +0x04 the window handle (Win32::CWindowBase; Folded_GetMember4)
+// A Win32::CWindowBase (+0x00 the vtable 0x657238, +0x04 the window handle,
+// Folded_GetMember4).
+struct CSiedlerMainWindowFields : framework::CWindowBase {
     ConsoleThreadFields* console_thread;  // +0x08 the CConsoleThread (constructor argument 1)
     MessageQueue* console_queue;  // +0x0c the console queue the input messages go to (MessageQueue::Push;
                                   //       constructor argument 2)

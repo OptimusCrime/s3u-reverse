@@ -675,8 +675,7 @@ void __fastcall CLobbyDialog_CloseDownloadDialog(CLobbyDialog* self, void*) {
 // activation, and marks it inactive unless the mode is 1.
 std::uint32_t __fastcall CSiedlerMainWindow_SetActiveMode(CSiedlerMainWindowFields* self, void*, std::uint32_t mode,
                                                           std::uint32_t active) {
-    const auto address = reinterpret_cast<std::uintptr_t>(self);
-    S3RE_CALL(callee::kReleaseCursorClip, CSiedlerMainWindow_ReleaseCursorClip)(reinterpret_cast<CSiedlerMainWindowFields*>(address), nullptr);
+    S3RE_CALL(callee::kReleaseCursorClip, CSiedlerMainWindow_ReleaseCursorClip)(self, nullptr);
     const auto activeByte = static_cast<std::uint8_t>(active);
     self->active = activeByte;
     self->mouse_mode = mode;
@@ -686,7 +685,7 @@ std::uint32_t __fastcall CSiedlerMainWindow_SetActiveMode(CSiedlerMainWindowFiel
         if (self->close_pending != 0) {
             self->close_pending = 0;
             eax = S3RE_CALL(callee::kOnClose, DirectX_CGameMainWindow_OnClose)(
-                reinterpret_cast<void*>(address), nullptr, reinterpret_cast<void*>(self->hwnd));
+                self, nullptr, reinterpret_cast<void*>(self->window));  // the HWND's dword
         }
     }
     self->signal_queue = self->mouse_mode == 1 ? 0 : 1;

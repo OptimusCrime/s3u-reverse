@@ -186,11 +186,11 @@ void* __fastcall CConsoleThread_ConstructBody(void* self, void*, std::uint32_t i
     fields->object60 = 0;
     fields->event64.Construct();
     fields->event78.Construct();
-    fields->value8c = 0;
+    fields->draw_thread = nullptr;
     fields->logic_90 = nullptr;
-    fields->value94 = 0;
+    fields->menu_draw_thread = nullptr;
     fields->net_session = 0;
-    fields->net_a0 = 0;
+    fields->net_thread = nullptr;
     fields->lobby = nullptr;
     fields->lobby_manager = 0;
     fields->ready_b0 = 0;

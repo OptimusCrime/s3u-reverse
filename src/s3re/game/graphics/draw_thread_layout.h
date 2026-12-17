@@ -14,7 +14,7 @@ namespace s3re::game::gfx {
 
 #pragma pack(push, 1)
 struct CDrawThread : framework::CGameDrawThread {
-    std::uint32_t drawer_arg;            // +0x54 a CDirectDraw for the drawer (CDrawer::CDrawer passes it to CGameDrawer)
+    framework::CDirectDraw* drawer_arg;  // +0x54 a CDirectDraw for the drawer (CDrawer::CDrawer passes it to CGameDrawer)
     volatile std::int32_t* shared_slot;  // +0x58 where the logic thread puts the next draw data
     void* draw_data;                     // +0x5c the draw data being drawn
     void* producer;                      // +0x60 signalled when new draw data is there
@@ -32,7 +32,7 @@ struct CDrawThread : framework::CGameDrawThread {
     void FetchDrawData();
     void OnExit();
     void OnStart();
-    std::uint32_t Setup(void* slot, void* producer, s3re::game::framework::CEvent* frameDone, std::uint32_t drawerArg, std::uint32_t noDrawer, std::uint32_t startWParam, std::uint32_t lobby);
+    std::uint32_t Setup(void* slot, s3re::game::framework::CEvent* producer, s3re::game::framework::CEvent* frameDone, s3re::game::framework::CDirectDraw* drawerArg, std::uint32_t noDrawer, std::uint32_t startWParam, std::uint32_t lobby);
     void SignalFrameDone();
     // </generated methods>
 };

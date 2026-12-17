@@ -76,16 +76,16 @@ using ThreadFn = std::uint32_t(__fastcall*)(CLogicThread* self, void* edx);
 // queues to and from the network thread, the draw-data exchange with the
 // draw thread and the lobby objects.
 void __fastcall CLogicThread_Setup(CLogicThread* self, void*, s3re::game::MessageQueue* a1, s3re::game::MessageQueue* a2,
-                                            s3re::game::MessageQueue* a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6,
-                                            std::uint32_t a7, std::uint32_t a8, lobby::LobbyClient* a9, CLobbyManager* a10) {
+                                            s3re::game::MessageQueue* a3, std::uint32_t a4, void* a5, s3re::game::framework::CEvent* a6,
+                                            s3re::game::framework::CEvent* a7, std::uint32_t a8, lobby::LobbyClient* a9, CLobbyManager* a10) {
     CLogicThread* thread = self;
     thread->ui_events = a1;
     thread->toNet = a2;
     thread->fromNet = a3;
     thread->setup_3b8 = static_cast<std::uint8_t>(a4);
-    thread->draw_slot = reinterpret_cast<void*>(a5);
-    thread->draw_event = reinterpret_cast<framework::CEvent*>(a6);
-    thread->draw_request_event = reinterpret_cast<framework::CEvent*>(a7);
+    thread->draw_slot = a5;
+    thread->draw_event = a6;
+    thread->draw_request_event = a7;
     thread->setup_3a8 = a8;
     thread->lobby = a9;
     thread->lobby_client = a10;
@@ -288,9 +288,9 @@ S3RE_TEST(CLogicThread_Setup_MatchesOriginal) {
         for (std::uint32_t& value : a) {
             value = ctx.rng().Next32();
         }
-        Original_CLogicThread_Setup(threads.original(), nullptr, test::AnyPointer(a[0]), test::AnyPointer(a[1]), test::AnyPointer(a[2]), a[3], a[4], a[5], a[6], a[7],
+        Original_CLogicThread_Setup(threads.original(), nullptr, test::AnyPointer(a[0]), test::AnyPointer(a[1]), test::AnyPointer(a[2]), a[3], test::AnyPointer(a[4]), test::AnyPointer(a[5]), test::AnyPointer(a[6]), a[7],
                                     reinterpret_cast<lobby::LobbyClient*>(a[8]), reinterpret_cast<CLobbyManager*>(a[9]));
-        CLogicThread_Setup(threads.ours(), nullptr, reinterpret_cast<s3re::game::MessageQueue*>(a[0]), reinterpret_cast<s3re::game::MessageQueue*>(a[1]), reinterpret_cast<s3re::game::MessageQueue*>(a[2]), a[3], a[4], a[5], a[6], a[7], reinterpret_cast<lobby::LobbyClient*>(a[8]), reinterpret_cast<CLobbyManager*>(a[9]));
+        CLogicThread_Setup(threads.ours(), nullptr, reinterpret_cast<s3re::game::MessageQueue*>(a[0]), reinterpret_cast<s3re::game::MessageQueue*>(a[1]), reinterpret_cast<s3re::game::MessageQueue*>(a[2]), a[3], test::AnyPointer(a[4]), test::AnyPointer(a[5]), test::AnyPointer(a[6]), a[7], reinterpret_cast<lobby::LobbyClient*>(a[8]), reinterpret_cast<CLobbyManager*>(a[9]));
         if (!S3RE_EXPECT_MEM_EQ(threads.a, threads.b, kThreadBytes)) {
             ctx.Fail(__FILE__, __LINE__, "  case %d", i);
             return;

@@ -218,7 +218,7 @@ std::uint32_t __fastcall CDrawer_SetMouseCursor(CDrawer* self, void* /*edx*/, st
 // Purpose: after the surfaces were lost (e.g. the game was switched away
 // from), restores them and draws the current cursor again.
 std::uint32_t __fastcall CDrawer_RestoreSurfaces(CDrawer* self, void* /*edx*/) {
-    (reinterpret_cast<framework::CGameDrawer*>(self))->RestoreSurfaces();
+    self->CGameDrawer::RestoreSurfaces();
     const std::int32_t cursor = self->cursor_id;
     if (cursor == kNoCursor) {
         return static_cast<std::uint32_t>(cursor);
@@ -235,7 +235,7 @@ std::uint32_t __fastcall CDrawer_ReleaseSurfaces(CDrawer* self, void* /*edx*/, s
         framework::DestructorOf(self->text_surface).DeletingDestructor(1);
     }
     self->text_surface = nullptr;
-    std::uint32_t result = (reinterpret_cast<framework::CGameDrawer*>(self))->ReleaseSurfaces(keepGraphics);
+    std::uint32_t result = self->CGameDrawer::ReleaseSurfaces(keepGraphics);
     self->surface_5f6cc = nullptr;
     self->draw_surface = nullptr;
     self->back_surface = nullptr;
@@ -413,7 +413,7 @@ Outcome Run(const Case& c, Target target, const Functions& f) {
     fx.mouse.surface = reinterpret_cast<ddraw::Surface*>(&fx.interface);
     fx.textSurface = deleteVtable;
     fx.lock = waitVtable;
-    drawer->vtable = drawerVtable;
+    drawer->vtable = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(drawerVtable));
     // The drawer's pointers that the case leaves non-null point into the fixture.
     if (drawer->mouse_surface != nullptr) {
         drawer->mouse_surface = &fx.mouse;
@@ -525,7 +525,7 @@ Outcome Run(const Case& c, Target target, const Functions& f) {
     if (drawer->text_surface == const_cast<CTextSurface*>(reinterpret_cast<const CTextSurface*>(&fx.textSurface))) {
         drawer->text_surface = reinterpret_cast<CTextSurface*>(1);
     }
-    drawer->vtable = nullptr;
+    drawer->vtable = 0;
     fx.interface = fx.textSurface = fx.lock = nullptr;
     fx.mouse.surface = nullptr;
     out.log = script.log;

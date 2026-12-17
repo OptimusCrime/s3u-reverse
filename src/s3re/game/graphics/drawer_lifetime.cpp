@@ -128,7 +128,7 @@ void ConstructMembers(CDrawer* self, gfx::CDrawThread* thread, std::uint32_t lob
     self->text_surface = nullptr;
     self->flip_callback = nullptr;
     self->landscape_blit = 0;
-    self->vtable = reinterpret_cast<void* const*>(vtables::kCDrawer);
+    self->vtable = vtables::kCDrawer;
     self->graphics = static_cast<gfx::CGraphicsData*>(
         NewConstructed(kGraphicsDataSize, CallAddress(S3RE_CALL(kGraphicsConstruct, CGraphicsData_Construct))));
     if (self->graphics == nullptr) {
@@ -151,7 +151,7 @@ void ConstructMembersGuarded(CDrawer* self, gfx::CDrawThread* thread, std::uint3
         done = true;
     } __finally {
         if (!done) {
-            (reinterpret_cast<framework::CGameDrawer*>(self))->Destroy_5b6d70();
+            self->CGameDrawer::Destroy_5b6d70();
         }
     }
 }
@@ -168,7 +168,7 @@ void DeleteDataGuarded(CDrawer* self) {
         done = true;
     } __finally {
         if (!done) {
-            (reinterpret_cast<framework::CGameDrawer*>(self))->Destroy_5b6d70();
+            self->CGameDrawer::Destroy_5b6d70();
         }
     }
 }
@@ -187,8 +187,7 @@ S3RE_HOOK(0x0042ca00, CDrawer_Destroy, decltype(&CDrawer_Destroy), Original_CDra
 // Purpose: constructor of the in-game drawer: empty draw queues, no
 // surfaces yet, and its graphics and sound data objects.
 void* __fastcall CDrawer_Construct(CDrawer* self, void* /*edx*/, void* thread, const s3re::game::framework::CDirectDraw* directDraw, std::uint32_t lobby) {
-    reinterpret_cast<framework::CGameDrawer*>(self)->Construct(
-        directDraw);
+    self->CGameDrawer::Construct(directDraw);
     ConstructMembersGuarded(self, reinterpret_cast<game::gfx::CDrawThread*>(thread), lobby);
     return self;
 }
@@ -196,9 +195,9 @@ void* __fastcall CDrawer_Construct(CDrawer* self, void* /*edx*/, void* thread, c
 // Purpose: destructor of the in-game drawer: deletes its sound and
 // graphics data, then the framework part.
 void __fastcall CDrawer_Destroy(CDrawer* self, void* /*edx*/) {
-    self->vtable = reinterpret_cast<void* const*>(vtables::kCDrawer);
+    self->vtable = vtables::kCDrawer;
     DeleteDataGuarded(self);
-    reinterpret_cast<framework::CGameDrawer*>(self)->Destroy_5b6d70();
+    self->CGameDrawer::Destroy_5b6d70();
 }
 
 #if S3RE_WITH_TESTS
@@ -408,7 +407,7 @@ void Compare(test::Context& ctx, bool construct, ConstructFn constructFn, Destro
 
 // Wrong: the destructor's unwinding skips ~CGameDrawer.
 void __fastcall WrongDestroy(CDrawer* self, void* /*edx*/) {
-    self->vtable = reinterpret_cast<void* const*>(vtables::kCDrawer);
+    self->vtable = vtables::kCDrawer;
     if (self->sound != nullptr) {
         void* const object = self->sound;
         reinterpret_cast<Member1Fn>((*static_cast<void* const* const*>(object))[kSlotDelete])(object, nullptr, 1);
@@ -417,7 +416,7 @@ void __fastcall WrongDestroy(CDrawer* self, void* /*edx*/) {
         void* const object = self->graphics;
         reinterpret_cast<Member1Fn>((*static_cast<void* const* const*>(object))[kSlotDelete])(object, nullptr, 1);
     }
-    reinterpret_cast<framework::CGameDrawer*>(self)->Destroy_5b6d70();
+    self->CGameDrawer::Destroy_5b6d70();
 }
 
 }  // namespace

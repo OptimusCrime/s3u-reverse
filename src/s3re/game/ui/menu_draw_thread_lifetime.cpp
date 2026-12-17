@@ -38,6 +38,7 @@
 #include "game/ui/screen_element_layout.h"
 #include "game/framework/waitable_bag.h"
 #include "game/call.h"
+#include "game/framework/game_new.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -134,8 +135,8 @@ void StoreVtables(CDrawThread* self) {
 
 // Purpose: Builds the menu thread (the thread that runs the menus and their
 // dialogs) with its timer.
-s3re::game::menus::CDrawThread* __fastcall MenusDrawThread_Construct(CDrawThread* self, void*, std::uint32_t eventQueue,
-                                                   std::uint32_t a2, s3re::game::MenuSharedData* a3, std::uint32_t startInSetup,
+s3re::game::menus::CDrawThread* __fastcall MenusDrawThread_Construct(CDrawThread* self, void*, s3re::game::MessageQueue* eventQueue,
+                                                   s3re::game::framework::CDirectDraw* a2, s3re::game::MenuSharedData* a3, std::uint32_t startInSetup,
                                                    std::uint32_t menuState, std::uint32_t mostDerived) {
     if (mostDerived != 0) {
         self->screen.vbptr = reinterpret_cast<const std::int32_t*>(
@@ -144,12 +145,12 @@ s3re::game::menus::CDrawThread* __fastcall MenusDrawThread_Construct(CDrawThread
     }
     static_cast<framework::CGameDrawThread*>(self)->Construct();
     static_cast<ui::CScreen*>(&self->screen)->Construct(0);
-    self->unk0ec = a2;
-    self->event_queue = reinterpret_cast<game::MessageQueue*>(eventQueue);
+    self->direct_draw = a2;
+    self->event_queue = eventQueue;
     self->unk110 = static_cast<std::uint8_t>(startInSetup);
     self->shared = a3;
     self->graphics = nullptr;
-    self->timer = 0;
+    self->timer = nullptr;
     self->current_screen = nullptr;
     self->menuState = menuState;
     framework::CWaitableBag& waits = self->waits;
@@ -166,11 +167,11 @@ s3re::game::menus::CDrawThread* __fastcall MenusDrawThread_Construct(CDrawThread
     self->unk144 = g_campaignMission.get() - 1;
     StoreVtables(self);
     self->wait_inactive = 1;
-    framework::CTimer* timer = reinterpret_cast<game::framework::CTimer*>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kTimerBytes));
+    framework::CTimer* timer = framework::AllocateObject<framework::CTimer>(kTimerBytes);
     if (timer != 0) {
         timer = S3RE_CALL(kTimerConstruct, Win32_CTimer_Construct)(timer, nullptr, 0);
     }
-    self->timer = reinterpret_cast<std::uintptr_t>(timer);
+    self->timer = timer;
     if (timer == 0) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpTimer.c_str(), texts::kNetdialogsFile.c_str(),
                                                              kLineTimer);
@@ -186,8 +187,8 @@ s3re::game::menus::CDrawThread* __fastcall MenusDrawThread_Construct(CDrawThread
 void __fastcall MenusDrawThread_Destroy(std::uintptr_t handlePart, void*) {
     auto* const self = reinterpret_cast<CDrawThread*>(handlePart - kHandlePart);
     StoreVtables(self);
-    if (const std::uint32_t timer = self->timer; timer != 0) {
-        framework::DestructorOf(timer + kHandlePart).DeletingDestructor(1);
+    if (framework::CTimer* const timer = self->timer; timer != nullptr) {
+        framework::DestructorOf(&timer->handle).DeletingDestructor(1);
     }
     framework::DestroyWaitableBag(&self->waits);
     framework::DestroyListBases(&self->screen.messages, vtables::kWCValListBase_MsgConsole,
@@ -316,8 +317,8 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
     const auto construct = [](ConstructFn fn, std::uintptr_t base, test::Rng& r) {
         reinterpret_cast<std::uint8_t*>(base)[kNewFails] = static_cast<std::uint8_t>(r.Next32());
         g_campaignMission.get() = static_cast<std::int32_t>(r.Range(-1, 80));
-        const std::uint32_t queue = r.Next32();
-        const std::uint32_t a2 = r.Next32();
+        auto* const queue = reinterpret_cast<game::MessageQueue*>(r.Next32());
+        auto* const a2 = reinterpret_cast<framework::CDirectDraw*>(r.Next32());
         MenuSharedData* const a3 = reinterpret_cast<game::MenuSharedData*>(r.Next32());
         const std::uint32_t setup = r.Chance(1, 2) ? 0 : r.Next32();
         const std::uint32_t state = r.Below(24);
@@ -339,7 +340,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
 }
 
 // Wrong: the mission stored as it is.
-menus::CDrawThread* __fastcall WrongConstruct(CDrawThread* self, void* edx, std::uint32_t eventQueue, std::uint32_t a2,
+menus::CDrawThread* __fastcall WrongConstruct(CDrawThread* self, void* edx, game::MessageQueue* eventQueue, framework::CDirectDraw* a2,
                                         s3re::game::MenuSharedData* a3, std::uint32_t startInSetup, std::uint32_t menuState,
                                         std::uint32_t mostDerived) {
     menus::CDrawThread* const result =
@@ -352,8 +353,8 @@ std::uint32_t __fastcall WrongDestroy(std::uintptr_t handlePart, void*) {
     const std::uintptr_t object = handlePart - kHandlePart;
     auto* const self = reinterpret_cast<CDrawThread*>(object);
     StoreVtables(self);
-    if (const std::uint32_t owned = reinterpret_cast<CDrawThread*>(object)->timer; owned != 0) {
-        framework::DestructorOf(static_cast<std::uintptr_t>(owned + 4)).DeletingDestructor(1);
+    if (framework::CTimer* const owned = self->timer; owned != nullptr) {
+        framework::DestructorOf(&owned->handle).DeletingDestructor(1);
     }
     Dword(object + kBagList + 8) = 0;
     framework::DestroyWaitableBag(&self->waits);

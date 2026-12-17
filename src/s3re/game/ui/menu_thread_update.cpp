@@ -495,7 +495,8 @@ std::uint32_t __fastcall MenuDrawThread_Update(CDrawThread* self, void* /*edx*/,
     Event event{};
     DispatchEvents(self, event);
 
-    if (signalled == self->timer || signalled == reinterpret_cast<std::uintptr_t>(self->shared->net_from_event)) {
+    if (signalled == reinterpret_cast<std::uintptr_t>(self->timer) ||
+        signalled == reinterpret_cast<std::uintptr_t>(self->shared->net_from_event)) {
         reinterpret_cast<std::uint8_t*>(event.d)[0] = kEventCodeTick;
         SendToScreen(self, event);
     }
@@ -512,7 +513,8 @@ std::uint32_t __fastcall MenuDrawThread_Update(CDrawThread* self, void* /*edx*/,
     if (self->menuState == kStateVideo) {
         return result;
     }
-    return reinterpret_cast<menus::CDrawer*>(self->drawer)->DrawAndFlip(ScreenElement(self));  // (the element looked up again)
+    return static_cast<menus::CDrawer*>(self->drawer)
+        ->DrawAndFlip(ScreenElement(self));  // (the element looked up again)
 }
 
 #if S3RE_WITH_TESTS
@@ -747,7 +749,7 @@ void Compare(test::Context& ctx, MenuDrawThreadUpdateFn ours, int cases) {
         scene::Put32(kShared + kSharedEvent, scene::SceneAt(kSharedEventAt));
         scene::Put32(kShared + kSharedNetState, fill.Chance(2, 3) ? kNetStateGameStarts : fill.Below(8));
         s[kShared + kSharedOnline] = fill.Chance(1, 2) ? 0 : static_cast<std::uint8_t>(fill.Next32());
-        thread->timer = scene::SceneAt(kTimerAt);
+        thread->timer = reinterpret_cast<framework::CTimer*>(scene::ScenePtr(kTimerAt));
         thread->drawer = reinterpret_cast<framework::CGameDrawer*>(scene::ScenePtr(kDrawerAt));
         scene::PutText(fill, kTextAt);
         std::memcpy(initial, s, sizeof(initial));

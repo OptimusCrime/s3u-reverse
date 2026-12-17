@@ -175,7 +175,7 @@ std::uint32_t __fastcall DirectX_CGameApp_StopThreads(s3re::game::framework::Gam
 void __fastcall CConsoleThread_EnterState(s3re::game::ConsoleThreadFields* self, void*);  // 0x404b60 game/framework/console_enter_state.cpp
 void __fastcall CConsoleThread_LeaveState(s3re::game::ConsoleThreadFields* self, void*);  // 0x405380 game/framework/console_thread_members.cpp
 s3re::game::CSiedlerMainWindowFields* __fastcall CConsoleThread_vf06(const s3re::game::ConsoleThreadFields* self, void*, std::uint8_t* out);  // 0x405b00 game/framework/console_thread_small.cpp
-std::uint32_t __fastcall CConsoleThread_vf07(const s3re::game::ConsoleThreadFields* self, void*);  // 0x405b10 game/framework/console_thread_small.cpp
+s3re::game::framework::CGameDrawThread* __fastcall CConsoleThread_vf07(const s3re::game::ConsoleThreadFields* self, void*);  // 0x405b10 game/framework/console_thread_small.cpp
 std::uint32_t __stdcall WCValOrderedVector_String_Equals(const s3re::msvc6::String* a, const s3re::msvc6::String* b);  // 0x409bd0 game/framework/console_thread_small.cpp
 s3re::game::ui::CScreenElement* __fastcall CScreenElement_DeletingDestroy(s3re::game::ui::CScreenElement* self, void*, std::uint32_t flags);  // 0x415640 game/ui/screen_element.cpp
 s3re::game::ui::CScreenGroup* __fastcall CScreenElement_SetParent(s3re::game::ui::CScreenElement* self, void*, s3re::game::ui::CScreenGroup* parent);  // 0x4157d0 game/ui/screen_element.cpp

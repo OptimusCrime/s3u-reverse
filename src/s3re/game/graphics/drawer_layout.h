@@ -15,6 +15,7 @@
 // empty record (number `used`). 0x4b26c0 resets the pools before a frame
 // (tails[i] = i or i + 1, counts 0, used 250 / 250 / 251).
 
+#include "game/framework/framework_layout.h"
 #include "game/framework/virtuals.h"
 #include "game/graphics/mouse_surface_layout.h"
 #include "game/class_types.h"
@@ -69,14 +70,13 @@ struct DrawQueue {
 // (CDrawer::AmbientSoundPan / AmbientSoundVolume; 0x4c7730 plays them).
 constexpr std::size_t kAmbientKinds = 17;
 
-struct CDrawer {
+// A DirectX::CGameDrawer (+0x0c the game window, SetDisplayMode sends it
+// 0x804; +0x7c surfacesMade: SetDisplayMode releases and recreates the
+// surfaces when set). Vtable slot 5 (+0x14) ReleaseSurfaces(bool), slot 11
+// (+0x2c) CreateSurfaces(bool).
+struct CDrawer : framework::CGameDrawer {
     framework::GameDrawerVirtuals& Virtual() { return *reinterpret_cast<framework::GameDrawerVirtuals*>(this); }
 
-    void* const* vtable;                              // +0x000 slot 5 (+0x14) ReleaseSurfaces(bool), slot 11 (+0x2c) CreateSurfaces(bool)
-    std::uint8_t unk004[0xc - 0x4];
-    void* window;                                     // +0x00c the game window (SetDisplayMode sends it 0x804)
-    std::uint8_t unk010[0x7c - 0x10];
-    std::uint8_t has_surfaces;                        // +0x07c surfaces exist (SetDisplayMode releases and recreates them)
     std::uint8_t unk07d[0x80 - 0x7d];
     ddraw::SurfaceDesc surface_descriptor;            // +0x080 of the locked draw surface; the GfxDword draw methods
                                                       //        get it, the rest uses its pitch and surface (pixels)
@@ -195,7 +195,6 @@ struct CDrawer {
 
 static_assert(sizeof(void*) == 4, "32-bit build only");
 static_assert(offsetof(CDrawer, window) == 0xc);
-static_assert(offsetof(CDrawer, has_surfaces) == 0x7c);
 static_assert(offsetof(CDrawer, unk0f0) == 0xf0);
 static_assert(offsetof(CDrawer, minimap_copied) == 0xf4);
 static_assert(offsetof(CDrawer, race_table) == 0x204);

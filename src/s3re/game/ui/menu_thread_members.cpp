@@ -114,6 +114,7 @@
 #include "hooks.h"
 #include "msvc6/dynamic_cast.h"
 #include "msvc6/game_heap.h"
+#include "game/framework/game_new.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
 
@@ -359,18 +360,18 @@ std::uint32_t __fastcall MenuDrawThread_ScalarDeletingDestructor(std::uintptr_t 
 // and the menu resources, and remembers the chosen campaign mission.
 void __fastcall MenuDrawThread_OnExit(menus::CDrawThread* self, void*) {
     self->waits.waitables.ClearAndDestroy();
-    S3RE_CALL(kTimerStop, Win32_CTimer_Stop)(reinterpret_cast<framework::CTimer*>(self->timer), nullptr);
+    S3RE_CALL(kTimerStop, Win32_CTimer_Stop)(self->timer, nullptr);
     self->screen.GroupVirtual().RemoveChild(ui::ElementOrNull(self->current_screen));
     if (self->current_screen != nullptr) {
         DeleteDialog(self->current_screen);
     }
     Call0(S3RE_CALL(kDialogShutdown, Dialog_Shutdown), reinterpret_cast<std::uintptr_t>(self->screen.Element()));
     static_cast<framework::CGameDrawThread*>(self)->OnExit();
-    if (self->unk0f8 != 0) {
-        framework::DestructorOf(static_cast<std::uintptr_t>(self->unk0f8)).DeletingDestructor(1);
+    if (self->sound != nullptr) {
+        framework::DestructorOf(self->sound).DeletingDestructor(1);
     }
     gfx::CGraphicsData* const graphics = self->graphics;
-    self->unk0f8 = 0;
+    self->sound = nullptr;
     if (graphics != nullptr) {
         framework::DestructorOf(graphics).DeletingDestructor(1);
     }
@@ -381,20 +382,20 @@ void __fastcall MenuDrawThread_OnExit(menus::CDrawThread* self, void*) {
 
 // Purpose: Creates the menus' drawer.
 std::uint32_t __fastcall MenuDrawThread_CreateDrawer(menus::CDrawThread* self, void*) {
-    void* const block = msvc6::GameOperatorNew(kDrawerBytes);
-    std::uint32_t drawer = 0;
+    menus::CDrawer* const block = framework::AllocateObject<menus::CDrawer>(kDrawerBytes);
+    menus::CDrawer* drawer = nullptr;
     if (block != nullptr) {
         __try {
-            drawer = reinterpret_cast<Member3>(kDrawerConstruct)(reinterpret_cast<std::uintptr_t>(block), nullptr,
-                                                                 self->unk0ec, Address(self->graphics), self->unk0f8);
+            drawer = S3RE_CALL(kDrawerConstruct, MenuDrawer_Construct)(block, nullptr, self->direct_draw,
+                                                                       self->graphics, self->sound);
         } __finally {
             if (AbnormalTermination()) {
                 msvc6::GameOperatorDelete(block);
             }
         }
     }
-    self->drawer = reinterpret_cast<framework::CGameDrawer*>(static_cast<std::uintptr_t>(drawer));
-    return drawer;
+    self->drawer = drawer;
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(drawer));
 }
 
 // ---------------------------------------------------------------------------
@@ -737,7 +738,7 @@ std::uint32_t __fastcall MenuDrawThread_OnVideoFinished(menus::CDrawThread* self
     MenuDrawer(self)->StopVideo();
     gfx::CGraphicsData* const graphics = self->graphics;
     framework::CSurface* const surface =
-        reinterpret_cast<game::framework::CSurface*>(reinterpret_cast<menus::CDrawer*>(self->drawer)->GetBackSurface());
+        reinterpret_cast<game::framework::CSurface*>(static_cast<menus::CDrawer*>(self->drawer)->GetBackSurface());
     self->screen.InitDialogs(surface, graphics);
     CNationSelectDialog* dialog = nullptr;
     if (self->unk108 == kStateNationSelect) {
@@ -758,9 +759,9 @@ std::uint32_t __fastcall MenuDrawThread_SetCursor(menus::CDrawThread* self, void
 
 // Purpose: Constructor of the menus' drawer: the menu resolution from the
 // configuration (640 x 480 when the config asks for it).
-std::uint32_t __fastcall MenuDrawer_Construct(s3re::game::menus::CDrawer* self, void*, std::uint32_t a, s3re::game::gfx::CGraphicsData* graphics,
-                                              std::uint32_t c) {
-    reinterpret_cast<framework::CGameDrawer*>(self)->Construct(reinterpret_cast<const framework::CDirectDraw*>(a));
+s3re::game::menus::CDrawer* __fastcall MenuDrawer_Construct(s3re::game::menus::CDrawer* self, void*, const s3re::game::framework::CDirectDraw* a, s3re::game::gfx::CGraphicsData* graphics,
+                                              s3re::game::sound::CSoundData* c) {
+    self->CGameDrawer::Construct(a);
     CDrawer* const drawer = self;
     const GameConfig* const config = reinterpret_cast<const game::GameConfig*>(g_config.address());
     drawer->width = static_cast<std::int32_t>(g_config.get().GetDisplayWidth());
@@ -770,14 +771,14 @@ std::uint32_t __fastcall MenuDrawer_Construct(s3re::game::menus::CDrawer* self, 
     drawer->primary = 0;
     drawer->back = 0;
     drawer->mouse_surface = 0;
-    drawer->unk9c = reinterpret_cast<game::sound::CSoundData*>(c);
+    drawer->unk9c = c;
     drawer->cursor = 0;
     drawer->vtable = vtables::kMenusCDrawer;
     if (static_cast<std::uint8_t>(config->Byte58()) != 0) {
         drawer->width = kMenuWidthFixed;
         drawer->height = kMenuHeightFixed;
     }
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
+    return self;
 }
 
 // Purpose: Draws a screen element into the back surface and copies it to
@@ -794,16 +795,15 @@ std::uint32_t __fastcall MenuDrawer_DrawAndFlip(s3re::game::menus::CDrawer* self
 // Purpose: Asks the window to change the display mode (message 0x804).
 std::uint32_t __fastcall MenuDrawer_SetDisplayMode(s3re::game::menus::CDrawer* self, void*) {
     return static_cast<std::uint32_t>(g_importSendMessageA.get()(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self->window)), kMessageSetDisplayMode, 1, 0));
+        self->window, kMessageSetDisplayMode, 1, 0));
 }
 
 // Purpose: Releases the menus' surfaces and graphics.
 std::uint32_t __fastcall MenuDrawer_ReleaseSurfaces(std::uintptr_t self, void*, std::uint32_t flag) {
     CDrawer* const drawer = As<CDrawer>(self);
-    g_importPostMessageA.get()(reinterpret_cast<void*>(static_cast<std::uintptr_t>(drawer->window)),
-                               kMessageReleaseSurfaces, 0, 0);
+    g_importPostMessageA.get()(drawer->window, kMessageReleaseSurfaces, 0, 0);
     drawer->graphics->Close();
-    const std::uint32_t result = reinterpret_cast<framework::CGameDrawer*>(self)->ReleaseSurfaces(flag);
+    const std::uint32_t result = drawer->CGameDrawer::ReleaseSurfaces(flag);
     drawer->primary = 0;
     drawer->back = 0;
     drawer->mouse_surface = 0;
@@ -812,8 +812,9 @@ std::uint32_t __fastcall MenuDrawer_ReleaseSurfaces(std::uintptr_t self, void*, 
 
 // Purpose: Restores the menus' surfaces and the cursor.
 std::uint32_t __fastcall MenuDrawer_RestoreSurfaces(std::uintptr_t self, void*) {
-    reinterpret_cast<framework::CGameDrawer*>(self)->RestoreSurfaces();
-    return reinterpret_cast<menus::CDrawer*>(self)->SetCursor(static_cast<std::uint32_t>(As<CDrawer>(self)->cursor));
+    CDrawer* const drawer = As<CDrawer>(self);
+    drawer->CGameDrawer::RestoreSurfaces();
+    return drawer->SetCursor(drawer->cursor);
 }
 
 using MessageFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t, std::uint32_t,
@@ -1264,8 +1265,8 @@ std::uint32_t __fastcall WrongDrawAndFlip(std::uintptr_t self, void*, std::uint3
     return Call5(kDDBltFast, reinterpret_cast<std::uintptr_t>(SurfaceOf(drawer->primary)), 0, 0,
                  reinterpret_cast<std::uintptr_t>(drawer->back), Address(&clip), 1);
 }
-menus::CDrawer* __fastcall WrongDrawer(s3re::game::menus::CDrawer* self, void* edx, std::uint32_t a, s3re::game::gfx::CGraphicsData* graphics,
-                                     std::uint32_t c) {
+menus::CDrawer* __fastcall WrongDrawer(s3re::game::menus::CDrawer* self, void* edx, const framework::CDirectDraw* a, s3re::game::gfx::CGraphicsData* graphics,
+                                     sound::CSoundData* c) {
     MenuDrawer_Construct(self, edx, a, graphics, c);
     self->unk9c = reinterpret_cast<game::sound::CSoundData*>(graphics);
     return self;

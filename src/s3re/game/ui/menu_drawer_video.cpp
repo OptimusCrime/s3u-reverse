@@ -92,7 +92,7 @@ constexpr std::int32_t kRepaint = 1;
 constexpr std::uint32_t kLineClientToScreen = 6626;     // netdialogs.cpp, the VERIFY
 constexpr std::uint8_t kAllocator = 0;                  // uninitialized stack bytes in the original
 
-void* WindowOf(const CDrawer* self) { return reinterpret_cast<void*>(static_cast<std::uintptr_t>(self->window)); }
+void* WindowOf(const CDrawer* self) { return self->window; }
 
 // The alias: destroyed (erase, _Tidy(true)) when the function ends or a
 // throw unwinds it, like the original's local.

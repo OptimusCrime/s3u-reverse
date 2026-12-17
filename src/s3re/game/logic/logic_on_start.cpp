@@ -95,9 +95,8 @@
 
 // The functions called here.
 namespace s3re::game {
-struct TimerFields;
-std::uint32_t __fastcall Win32_CTimer_Create(s3re::game::TimerFields* self, void*, std::uint32_t a, std::uint32_t b, char* c);  // 0x60d040
-std::uint32_t __fastcall Win32_CTimer_StartPeriodic(s3re::game::TimerFields* self, void*, std::uint32_t ms);  // 0x60d3a0
+std::uint32_t __fastcall Win32_CTimer_Create(s3re::game::framework::CTimer* self, void*, std::uint32_t a, std::uint32_t b, char* c);  // 0x60d040
+std::uint32_t __fastcall Win32_CTimer_StartPeriodic(s3re::game::framework::CTimer* self, void*, std::uint32_t ms);  // 0x60d3a0
 }  // namespace s3re::game
 
 namespace s3re::watcom {
@@ -633,8 +632,9 @@ void StartTimers(CLogicThread* self) {
     self->volume = static_cast<std::int32_t>(
         static_cast<std::uint32_t>(reinterpret_cast<sound::CSoundData*>(g_soundData.get())->GetVolume()));
     self->SetPriority(1);
-    S3RE_CALL(kTimerCreate, Win32_CTimer_Create)(static_cast<TimerFields*>(self->timer), nullptr, 0, 0, 0);
-    S3RE_CALL(kTimerStartPeriodic, Win32_CTimer_StartPeriodic)(static_cast<TimerFields*>(self->timer), nullptr, kTimerPeriodMs);
+    S3RE_CALL(kTimerCreate, Win32_CTimer_Create)(static_cast<framework::CTimer*>(self->timer), nullptr, 0, 0, 0);
+    S3RE_CALL(kTimerStartPeriodic, Win32_CTimer_StartPeriodic)(static_cast<framework::CTimer*>(self->timer), nullptr,
+                                                               kTimerPeriodMs);
     framework::AppendWaitable(&self->wait_set.waitables, static_cast<framework::CWaitable*>(self->timer));
     framework::AppendWaitable(&self->wait_set.waitables, self->draw_request_event);
     framework::AppMessagedThread()->Post(kAppMessageLogicStarted, self->setup_3a8, 0);

@@ -267,7 +267,7 @@ void CreateMainSurfaces(CDrawer* self, ddraw::SurfaceDesc* desc) {
     }
     S3RE_CALL(kSetDirectDraw, DirectX_CSimpleSurface_SetDirectDraw)(VirtualBase(primary), nullptr, self);
     S3RE_CALL(kPrimaryCreate, DirectX_CPrimarySurface_Create)(primary, nullptr);
-    reinterpret_cast<framework::CGameDrawer*>(self)->SetPrimarySurface(primary);
+    self->CGameDrawer::SetPrimarySurface(primary);
     ddraw::BltFx fx;  // only these two fields are set, as in the original (0x497fc5, 0x497fd1)
     fx.size = sizeof(fx);
     fx.fill_colour = 0;
@@ -285,7 +285,7 @@ void CreateMainSurfaces(CDrawer* self, ddraw::SurfaceDesc* desc) {
     }
     S3RE_CALL(kSetDirectDraw, DirectX_CSimpleSurface_SetDirectDraw)(back, nullptr, self);
     back->Create(desc->width, desc->height);
-    reinterpret_cast<framework::CGameDrawer*>(self)->AddSurface(back);
+    self->CGameDrawer::AddSurface(back);
 }
 
 // 0x4980c7..0x49815e: the graphics and sound data, the language.
@@ -293,7 +293,7 @@ void OpenData(CDrawer* self, const ddraw::SurfaceDesc* desc) {
     self->graphics->Open(&desc->pixel_format, &g_gameFolder.get(),
                          g_config.get().GetDetachFlags(), g_gfxGroupSet.get());
     fileformats::CMapFile* const format = g_config.get().GetDword84();
-    self->unk9c->Open(self->window, &g_gameFolder.get(), g_config.get().GetDetachFlags(),
+    self->unk9c->Open(Word(self->window), &g_gameFolder.get(), g_config.get().GetDetachFlags(),
                       reinterpret_cast<std::uintptr_t>(format));
     std::uint32_t language = self->unk9c->GetSetNumber();
     if (language == kNoLanguage ||
@@ -413,17 +413,17 @@ void WaitForMouseType() {
 // and sound data and shows the wait cursor.
 std::uint32_t __fastcall MenuDrawer_InitSurfaces(CDrawer* self, void* /*edx*/, std::uint32_t flag) {
     const bool noSoftwareCursor = (Config()->Byte59() & 0xff) != 0;
-    S3RE_CALL(kSetByte7C, SetMemberByte7CToOne)(reinterpret_cast<framework::CGameDrawer*>(self), nullptr, flag);
+    S3RE_CALL(kSetByte7C, SetMemberByte7CToOne)(self, nullptr, flag);
     ddraw::SurfaceDesc desc;
     CreateMainSurfaces(self, &desc);
     OpenData(self, &desc);
     if (!noSoftwareCursor && CreateMouseSurface(self, &desc)) {
         // 0x4985e9..: the mouse surface announced to the window.
-        reinterpret_cast<framework::CGameDrawer*>(self)->AddSurface(self->mouse_surface);
-        g_importPostMessageA.get()(Pointer(self->window), kMessageSurfacesChanged, 0, Word(self->mouse_surface));
+        self->CGameDrawer::AddSurface(self->mouse_surface);
+        g_importPostMessageA.get()(self->window, kMessageSurfacesChanged, 0, Word(self->mouse_surface));
     } else {
         // 0x4985a7..: no software cursor.
-        g_importPostMessageA.get()(Pointer(self->window), kMessageSurfacesChanged, 0, 0);
+        g_importPostMessageA.get()(self->window, kMessageSurfacesChanged, 0, 0);
     }
     WaitForMouseType();
     return self->SetCursor(static_cast<std::uint32_t>(kCursorWait));
@@ -673,8 +673,8 @@ std::uint32_t __fastcall WrongInitSurfaces(CDrawer* self, void* edx, std::uint32
     Call(kGfxOpen, self->graphics, Word(&desc.pixel_format), Word(&g_gameFolder.get()), Call(kConfigDword2C, Config()),
          g_gfxGroupSet.get());
     const std::uint32_t format = Call(kConfigDword84, Config());
-    Call(kSoundOpen, Pointer(reinterpret_cast<std::uintptr_t>(self->unk9c)), self->window, Word(&g_gameFolder.get()),
-         Call(kConfigDword2C, Config()), format);
+    Call(kSoundOpen, self->unk9c, Word(self->window), Word(&g_gameFolder.get()), Call(kConfigDword2C, Config()),
+         format);
     std::uint32_t language = Call(kSoundSetNumber, Pointer(reinterpret_cast<std::uintptr_t>(self->unk9c)));
     if (language == kNoLanguage) {
         language = 0;
@@ -684,9 +684,9 @@ std::uint32_t __fastcall WrongInitSurfaces(CDrawer* self, void* edx, std::uint32
     Call(kSoundClose, Pointer(reinterpret_cast<std::uintptr_t>(self->unk9c)));
     if (!noSoftwareCursor && CreateMouseSurface(self, &desc)) {
         Call(kAddSurface, self, Word(self->mouse_surface));
-        g_importPostMessageA.get()(Pointer(self->window), kMessageSurfacesChanged, 0, Word(self->mouse_surface));
+        g_importPostMessageA.get()(self->window, kMessageSurfacesChanged, 0, Word(self->mouse_surface));
     } else {
-        g_importPostMessageA.get()(Pointer(self->window), kMessageSurfacesChanged, 0, 0);
+        g_importPostMessageA.get()(self->window, kMessageSurfacesChanged, 0, 0);
     }
     WaitForMouseType();
     (void)edx;

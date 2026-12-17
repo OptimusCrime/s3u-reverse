@@ -25,13 +25,25 @@ namespace s3re::game::net {
 
 inline constexpr int kNetPlayers = 20;  // the per-player arrays
 
-#pragma pack(push, 1)
 struct NetSession;
-struct NetThread : framework::CGameThread {
-    NetSession* session;            // +0x44
-    s3re::game::MessageQueue* to_net_queue;     // +0x48 logic -> net messages (a MessageQueue; +0x24 its count)
-    s3re::game::MessageQueue* from_net_queue;   // +0x4c net -> logic messages (CNetThreadBase)
-    std::uint8_t unk050[0x54 - 0x50];
+
+// CNetThreadBase's own fields (net_thread_base.cpp; in this header so that
+// the derived threads' constructors can declare its constructor).
+#pragma pack(push, 1)
+struct NetThreadBase : framework::CGameThread {
+    NetSession* session;         // +0x44 the net session (CConsoleThread +0x9c)
+    s3re::game::MessageQueue* to_net_queue;    // +0x48 logic -> net messages
+    s3re::game::MessageQueue* from_net_queue;  // +0x4c net -> logic messages
+    std::uint32_t game_counter;    // +0x50 CConsoleThread +0xb8
+};
+#pragma pack(pop)
+static_assert(offsetof(NetThreadBase, session) == 0x44);
+static_assert(offsetof(NetThreadBase, game_counter) == 0x50);
+
+#pragma pack(push, 1)
+// CNetThreadBase: +0x44 the session, +0x48 logic -> net messages (+0x24
+// the queue's count), +0x4c net -> logic messages, +0x50 the game counter.
+struct NetThread : NetThreadBase {
     std::uint32_t packets_received;  // +0x54 packets accepted from players
     std::uint32_t bytes_received;   // +0x58 their bytes
     std::uint32_t bytes_sent;       // +0x5c
@@ -174,18 +186,6 @@ static_assert(offsetof(NetThread, bad_packet_times) == 0xe20);
 static_assert(offsetof(NetThread, last_status) == 0xe74);
 static_assert(offsetof(NetThread, crc_table) == 0xe78);
 
-// CNetThreadBase's own fields (net_thread_base.cpp; in this header so that
-// the derived threads' constructors can declare its constructor).
-#pragma pack(push, 1)
-struct NetThreadBase : framework::CGameThread {
-    NetSession* session;         // +0x44 the net session (CConsoleThread +0x9c)
-    std::uint32_t to_net_queue;    // +0x48 logic -> net messages
-    std::uint32_t from_net_queue;  // +0x4c net -> logic messages
-    std::uint32_t game_counter;    // +0x50 CConsoleThread +0xb8
-};
-#pragma pack(pop)
-static_assert(offsetof(NetThreadBase, session) == 0x44);
-static_assert(offsetof(NetThreadBase, game_counter) == 0x50);
 
 // Net messages as the CNetThread members that take them read them (in
 // this header so that their callers can declare those members):

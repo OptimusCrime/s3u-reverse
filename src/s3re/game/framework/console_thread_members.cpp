@@ -244,7 +244,7 @@ void __fastcall CConsoleThread_LeaveState(ConsoleThreadFields* self, void*) {
 void __fastcall CConsoleThread_ReleaseDirectDraw(ConsoleThreadFields* self, void*) {
     std::uint32_t window = 0;
     if (self->main_window != 0) {
-        window = reinterpret_cast<game::framework::CWindowBase*>(self->main_window)->GetHandle();
+        window = self->main_window->GetHandle();
     }
     RestoreDisplayMode(self->direct_draw);
     const std::int32_t hr =

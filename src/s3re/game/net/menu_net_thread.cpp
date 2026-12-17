@@ -67,6 +67,7 @@
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/exception_strings.h"
+#include "game/framework/game_new.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/thread_layout.h"
 #include "game/framework/win32_timer.h"
@@ -203,11 +204,11 @@ void EraseAndTidy(String* s) {
 
 // Purpose: Constructs the menu's network thread (session, shared menu data,
 // and whether it starts by refreshing the connection list, probably).
-std::uint32_t __fastcall MenuCNetThread_Construct(std::uintptr_t self, void*, s3re::game::net::NetSession* session,
+s3re::game::menus::CNetThread* __fastcall MenuCNetThread_Construct(s3re::game::menus::CNetThread* self, void*, s3re::game::net::NetSession* session,
                                                   s3re::game::MenuSharedData* shared, std::uint32_t flag) {
-    menus::CNetThread* const thread = AsThread(self);
+    menus::CNetThread* const thread = self;
     const auto flagByte = static_cast<std::uint8_t>(flag);
-    reinterpret_cast<framework::CGameThread*>(self)->Construct();
+    thread->CGameThread::Construct();
     thread->session = session;
     thread->shared = shared;
     thread->local_player = nullptr;
@@ -231,16 +232,15 @@ std::uint32_t __fastcall MenuCNetThread_Construct(std::uintptr_t self, void*, s3
     thread->poll_time = Now();
     thread->vtable = vtables::kMenuCNetThread;
     thread->handle.vtable = vtables::kMenuCNetThread_sub4;
-    void* const block = msvc6::GameOperatorNew(kTimerBytes);
-    framework::CTimer* const timer = reinterpret_cast<framework::CTimer*>(block != nullptr ? Address(S3RE_CALL(kTimerConstruct, Win32_CTimer_Construct)(
-                                                       reinterpret_cast<framework::CTimer*>(block), nullptr, 0))
-                                                 : 0);
+    framework::CTimer* const block = framework::AllocateObject<framework::CTimer>(kTimerBytes);
+    framework::CTimer* const timer =
+        block != nullptr ? S3RE_CALL(kTimerConstruct, Win32_CTimer_Construct)(block, nullptr, 0) : nullptr;
     thread->timer = timer;
-    if (timer == 0) {
+    if (timer == nullptr) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpTimer, texts::kMenuNetThreadFile,
                                                              kLineTimer);
     }
-    return static_cast<std::uint32_t>(self);
+    return self;
 }
 
 // Purpose: Destroys the menu's network thread (timer, texts, the objects it
@@ -278,8 +278,8 @@ void __fastcall MenuCNetThread_Destroy(std::uintptr_t part, void*) {
 // it waits for (the shared data's event and the timer).
 void __fastcall MenuCNetThread_OnStart(menus::CNetThread* self, void*) {
     self->CGameThread::OnStart();
-    S3RE_CALL(kTimerCreate, Win32_CTimer_Create)(reinterpret_cast<TimerFields*>(self->timer), nullptr, 0, 0, 0);
-    S3RE_CALL(kTimerStartPeriodic, Win32_CTimer_StartPeriodic)(reinterpret_cast<TimerFields*>(self->timer), nullptr, kTimerPeriodMs);
+    S3RE_CALL(kTimerCreate, Win32_CTimer_Create)(self->timer, nullptr, 0, 0, 0);
+    S3RE_CALL(kTimerStartPeriodic, Win32_CTimer_StartPeriodic)(self->timer, nullptr, kTimerPeriodMs);
     framework::CLock lock{};  // a Win32::CLock on the stack
     lock.Lock(self->shared->GetLock());
     __try {
@@ -619,7 +619,7 @@ std::uint32_t __fastcall WrongCopy(std::uintptr_t self, void* edx, std::uint32_t
                                           reinterpret_cast<const framework::CRunningSession*>(other));
     reinterpret_cast<String*>(self + kRunningSessionPlainBytes)->allocator =
         reinterpret_cast<const String*>(other + kRunningSessionPlainBytes)->allocator;
-    return static_cast<std::uint32_t>(self);
+    return self;
 }
 
 }  // namespace

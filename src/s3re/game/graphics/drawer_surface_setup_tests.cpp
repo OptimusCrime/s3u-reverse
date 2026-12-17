@@ -291,7 +291,7 @@ std::vector<std::uint8_t> DrawerBytes(const CDrawer* drawer) {
             std::memcpy(&bytes[i], &v, 4);
         }
     }
-    bytes.push_back(drawer->has_surfaces);
+    bytes.push_back(drawer->surfacesMade);
     return bytes;
 }
 

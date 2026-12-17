@@ -251,7 +251,7 @@ void __fastcall CNetThread_OnStart(net::NetThread* self, void*) {
             }
             OpenEventFile(self);
             self->silence_timeout = SilenceTimeout();
-            S3RE_CALL(kNetThreadBaseOnStart, CNetThreadBase_OnStart)(reinterpret_cast<net::NetThreadBase*>(self), nullptr);
+            S3RE_CALL(kNetThreadBaseOnStart, CNetThreadBase_OnStart)(self, nullptr);
             if (self->debug_log != 0) {
                 GameDebugLog(texts::kNetPlayerCount, ids.length);
             }

@@ -9,6 +9,7 @@
 
 #include "game/class_types.h"
 #include "game/framework/thread_layout.h"
+#include "game/framework/directx_game_app_layout.h"
 #include "game/framework/virtuals.h"
 
 #include <cstddef>
@@ -30,13 +31,10 @@ struct LobbyClient;
 namespace s3re::game {
 
 #pragma pack(push, 1)
-struct ConsoleThreadFields {
-    std::uint32_t vtable;         // +0x00 0x6553fc
-    std::uint8_t unk004[4];
-    std::uint32_t value08;        // +0x08 EnterState passes it to CCDAudio::Init (with the window's HWND)
-    std::uint8_t unk00c[0x14 - 0xc];
-    const char* command_line;     // +0x14 the program's command line (ParseCommandLine)
-    std::uint8_t unk018[0x44 - 0x18];
+// A DirectX::CGameAppDraw (GameAppView: +0x00 the vtable 0x6553fc, +0x08,
+// +0x14 the command line, +0x3c its main window).
+struct ConsoleThreadFields : framework::GameAppView {
+    std::uint8_t unk041[0x44 - 0x41];
     std::uint32_t game_state;     // +0x44 0, 1 or 2 (vf07, SetGameState; -demo sets 1)
     MessageQueue* console_queue;  // +0x48 "lpConsoleQueue": a CEventQueue(0x2000) made by vf04 (0x404bf3);
                                   //       passed to the menu draw thread (EnterMenus) and CLogicThread::Setup;
@@ -53,13 +51,14 @@ struct ConsoleThreadFields {
                                   //       DrawData::~DrawData 0x405a50 and freed by LeaveGame
     framework::CEvent event64;          // +0x64 the draw event (a Win32::CEvent; EnterGame)
     framework::CEvent event78;          // +0x78 the draw-request event
-    std::uint32_t value8c;        // +0x8c the draw thread (EnterGame; vf07 in state 1)
+    gfx::CDrawThread* draw_thread;  // +0x8c the draw thread (EnterGame; vf07 in state 1)
     s3re::game::CLogicThread* logic_90;       // +0x90 the logic thread (EnterGame)
-    std::uint32_t value94;        // +0x94 the menu draw thread (EnterMenus; vf07 in state 0)
+    menus::CDrawThread* menu_draw_thread;  // +0x94 the menu draw thread (EnterMenus; vf07 in state 0)
     s3re::game::framework::CGameThread* menu_net;       // +0x98 the menu net thread (EnterMenus, with a network session)
     net::NetSession* net_session;    // +0x9c "lpNetSession" (0x9ac bytes, vf04 0x405258 with +0xb2); passed to
                                   //       Net_sub_470170 by LeaveGame
-    std::uint32_t net_a0;         // +0xa0 the network (or echo) thread (EnterGame)
+    framework::CGameThread* net_thread;  // +0xa0 the network (CNetThread) or echo (CNetBounceThread) thread (EnterGame),
+                                  //       both CNetThreadBase
     s3re::game::MenuSharedData* menu_shared;    // +0xa4 a CMenuSharedData (EnterMenus, LeaveMenus)
     s3re::game::lobby::LobbyClient* lobby;          // +0xa8 "lpLobby" (0xb4 bytes, vf04 0x405093); CMenuSharedData's constructor
                                   //       arguments (EnterMenus) with +0xac
@@ -98,7 +97,7 @@ struct ConsoleThreadFields {
     s3re::game::ConsoleThreadFields* ScalarDeletingDestructor(std::uint32_t flags);
     std::uint32_t SetDisplayMode(std::uint32_t mode);
     std::uint32_t SetGameState(std::uint32_t state, std::uint32_t flag);
-    std::uint32_t vf07() const;
+    s3re::game::framework::CGameDrawThread* vf07() const;
     // </generated methods>
 };
 #pragma pack(pop)
@@ -111,12 +110,12 @@ static_assert(offsetof(ConsoleThreadFields, mouse) == 0x5c);
 static_assert(offsetof(ConsoleThreadFields, object60) == 0x60);
 static_assert(offsetof(ConsoleThreadFields, event64) == 0x64);
 static_assert(offsetof(ConsoleThreadFields, event78) == 0x78);
-static_assert(offsetof(ConsoleThreadFields, value8c) == 0x8c);
+static_assert(offsetof(ConsoleThreadFields, draw_thread) == 0x8c);
 static_assert(offsetof(ConsoleThreadFields, logic_90) == 0x90);
-static_assert(offsetof(ConsoleThreadFields, value94) == 0x94);
+static_assert(offsetof(ConsoleThreadFields, menu_draw_thread) == 0x94);
 static_assert(offsetof(ConsoleThreadFields, menu_net) == 0x98);
 static_assert(offsetof(ConsoleThreadFields, net_session) == 0x9c);
-static_assert(offsetof(ConsoleThreadFields, net_a0) == 0xa0);
+static_assert(offsetof(ConsoleThreadFields, net_thread) == 0xa0);
 static_assert(offsetof(ConsoleThreadFields, menu_shared) == 0xa4);
 static_assert(offsetof(ConsoleThreadFields, lobby_manager) == 0xac);
 static_assert(offsetof(ConsoleThreadFields, ready_b0) == 0xb0);

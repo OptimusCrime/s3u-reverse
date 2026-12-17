@@ -54,11 +54,11 @@ struct CDrawThread : framework::CGameDrawThread {
 
     ui::CScreen screen;          // +0x054 the CScreen part (its virtual base CScreenElement: `element`)
     MessageQueue* event_queue;   // +0x0e8 the MessageQueue of menu events (PopEvent; constructor argument 1)
-    std::uint32_t unk0ec;        // +0x0ec constructor argument 2 (passed to the CDrawer)
+    framework::CDirectDraw* direct_draw;  // +0x0ec constructor argument 2, the console thread's (passed to the CDrawer)
     s3re::game::MenuSharedData* shared;  // +0x0f0 constructor argument 3 (passed to most dialogs)
     s3re::game::gfx::CGraphicsData* graphics;  // +0x0f4 0 at first; passed to every dialog and the CDrawer (deleted by OnExit)
-    std::uint32_t unk0f8;        // +0x0f8 deleted by OnExit and the destructor
-    std::uint32_t timer;         // +0x0fc a Win32::CTimer (made by the constructor)
+    sound::CSoundData* sound;    // +0x0f8 the menus' CSoundData (OnStart; passed to the CDrawer; deleted by OnExit and the destructor)
+    framework::CTimer* timer;    // +0x0fc a Win32::CTimer (made by the constructor)
     ui::CDialog* current_screen;  // +0x100 the screen being shown (modal dialogs become its children)
     std::uint32_t menuState;     // +0x104 0x14: start the startup map, 4: start the game
     std::uint32_t unk108;        // +0x108 the state the video started from (0x11: the nation selection)
@@ -130,13 +130,9 @@ static_assert(offsetof(CDrawThread, element) == 0x150);
 
 // Menus::priv::CDrawer (vtable 0x6584f8; 0xa4 bytes, made by
 // CDrawThread::CreateDrawer): the menus' DirectX::CGameDrawer.
-struct CDrawer {
-    framework::GameDrawerVirtuals& Virtual() { return *reinterpret_cast<framework::GameDrawerVirtuals*>(this); }
-
-    std::uint32_t vtable;        // +0x00
-    std::uint8_t unk004[0xc - 4];
-    std::uint32_t window;        // +0x0c the HWND (CGameDrawer)
-    std::uint8_t unk010[0x80 - 0x10];
+// A DirectX::CGameDrawer (+0x0c the HWND).
+struct CDrawer : framework::CGameDrawer {
+    std::uint8_t unk07d[0x80 - 0x7d];
     std::int32_t width;          // +0x80 the menu resolution (the config's, or 640 x 480)
     std::int32_t height;         // +0x84
     std::uint32_t depth;         // +0x88 the config's colour depth (GameConfig::Dword94)
@@ -148,7 +144,7 @@ struct CDrawer {
     std::int32_t cursor;         // +0xa0 the current mouse cursor (RestoreSurfaces sets it again)
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t Construct(std::uint32_t a, s3re::game::gfx::CGraphicsData* graphics, std::uint32_t c);
+    s3re::game::menus::CDrawer* Construct(const s3re::game::framework::CDirectDraw* a, s3re::game::gfx::CGraphicsData* graphics, s3re::game::sound::CSoundData* c);
     std::uint32_t DrawAndFlip(s3re::game::ui::CScreenElement* element);
     std::uint32_t InitSurfaces(std::uint32_t flag);
     std::uint32_t PlayVideo(const s3re::msvc6::String* file);

@@ -91,26 +91,26 @@ std::uint32_t __fastcall Win32_CMessageQueue_RunWithIdle(s3re::game::framework::
 
 // Purpose: Creates the timer's Windows object: through its creator callback
 // if it has one, else as its event.
-std::uint32_t __fastcall Win32_CTimer_Create(TimerFields* self, void*, std::uint32_t a, std::uint32_t b,
+std::uint32_t __fastcall Win32_CTimer_Create(s3re::game::framework::CTimer* self, void*, std::uint32_t a, std::uint32_t b,
                                              char* c) {
-    auto* handlePart = reinterpret_cast<framework::CWin32Handle*>(self->handle_part);
-    if (self->creator != 0) {
+    framework::CWin32Handle* const handlePart = &self->handle;
+    if (self->create_waitable_timer != 0) {
         using CreatorFn = std::uint32_t(__stdcall*)(std::uint32_t, std::uint32_t, std::uint32_t);
-        const std::uint32_t handle = reinterpret_cast<CreatorFn>(static_cast<std::uintptr_t>(self->creator))(
-            a, b, reinterpret_cast<std::uintptr_t>(c));
+        const std::uint32_t handle = reinterpret_cast<CreatorFn>(
+            static_cast<std::uintptr_t>(self->create_waitable_timer))(a, b, reinterpret_cast<std::uintptr_t>(c));
         return handlePart->Set(handle, 1);
     }
     self->event->Create(a, b, 0, c);
-    const std::uint32_t handle = reinterpret_cast<framework::CWin32Handle*>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->event)) + 4)->GetHandle();
+    const std::uint32_t handle = self->event->handle.GetHandle();
     return handlePart->Set(handle, 0);
 }
 
 // Purpose: Starts the timer to fire every `ms` milliseconds (the first time
 // after `ms`).
-std::uint32_t __fastcall Win32_CTimer_StartPeriodic(TimerFields* self, void*, std::uint32_t ms) {
+std::uint32_t __fastcall Win32_CTimer_StartPeriodic(s3re::game::framework::CTimer* self, void*, std::uint32_t ms) {
     const auto product = static_cast<std::int32_t>(ms * kHundredNsPerMs);
     const std::int64_t due = product;
-    return S3RE_CALL(kTimerStart, Win32_CTimer_Start)(reinterpret_cast<framework::CTimer*>(self), nullptr, &due, ms, 0);
+    return S3RE_CALL(kTimerStart, Win32_CTimer_Start)(self, nullptr, &due, ms, 0);
 }
 
 using LoopFn = std::uint32_t(__fastcall*)(void* self, void* edx);
@@ -199,10 +199,10 @@ TimerOutcome RunTimer(const std::vector<std::uint8_t>& start, std::uint32_t whic
     g_timerLog = &out.log;
     g_peekCount = 0;
     g_processLeft = processCalls;
-    auto* timer = reinterpret_cast<TimerFields*>(image);
+    auto* timer = reinterpret_cast<framework::CTimer*>(image);
     timer->vtable = AddressOf(kFakeQueueVtable);
-    if (timer->creator != 0) {
-        timer->creator = AddressOf(reinterpret_cast<const void*>(&FakeCreator));
+    if (timer->create_waitable_timer != 0) {
+        timer->create_waitable_timer = AddressOf(reinterpret_cast<const void*>(&FakeCreator));
     }
     const PeekMessageAImport fake = &FakePeek;
     test::PatchBytes(g_importPeekMessageA.address(), &fake, sizeof(fake));
@@ -267,7 +267,7 @@ TimerOutcome RunTimer(const std::vector<std::uint8_t>& start, std::uint32_t whic
     }
     std::uint32_t vtable = 0;
     std::memcpy(image, &vtable, 4);
-    std::memcpy(image + offsetof(TimerFields, creator), &vtable, 4);
+    std::memcpy(image + offsetof(framework::CTimer, create_waitable_timer), &vtable, 4);
     g_timerLog = nullptr;
     return out;
 }
@@ -279,8 +279,8 @@ int CompareTimers(test::Context& ctx, LoopFn run, LoopFn runIdle, TimerCreateFn 
         test::Rng& rng = ctx.rng();
         std::vector<std::uint8_t> start(0x40);
         rng.Fill(start.data(), start.size());
-        auto* timer = reinterpret_cast<TimerFields*>(start.data());
-        timer->creator = rng.Chance(1, 2) ? 0 : 1;
+        auto* timer = reinterpret_cast<framework::CTimer*>(start.data());
+        timer->create_waitable_timer = rng.Chance(1, 2) ? 0 : 1;
         timer->event = reinterpret_cast<framework::CEvent*>(static_cast<std::uintptr_t>(rng.Next32() | 0x80000000u));
         const std::uint32_t which = rng.Below(4);
         const std::uint32_t processCalls = rng.Below(6);
@@ -307,18 +307,20 @@ int CompareTimers(test::Context& ctx, LoopFn run, LoopFn runIdle, TimerCreateFn 
 }
 
 // Wrong: the due time without the sign extension.
-std::uint32_t __fastcall WrongStartPeriodic(TimerFields* self, void*, std::uint32_t ms) {
+std::uint32_t __fastcall WrongStartPeriodic(framework::CTimer* self, void*, std::uint32_t ms) {
     const std::int64_t due = static_cast<std::uint32_t>(ms * kHundredNsPerMs);
     return CallThis(kTimerStart, AddressOf(self), AddressOf(&due), ms, 0);
 }
 
 // Wrong: Set's last argument always 1.
-std::uint32_t __fastcall WrongCreate(TimerFields* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
-    if (self->creator != 0) {
+std::uint32_t __fastcall WrongCreate(framework::CTimer* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
+    if (self->create_waitable_timer != 0) {
         return Win32_CTimer_Create(self, edx, a, b, reinterpret_cast<char*>(c));
     }
     CallThis(kEventCreate, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->event)), a, b, 0, c);
-    return CallThis(kHandleSet, AddressOf(self->handle_part), CallThis(kGetMember4, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->event)) + 4), 1);
+    return CallThis(
+        kHandleSet, AddressOf(&self->handle),
+        CallThis(kGetMember4, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->event)) + 4), 1);
 }
 
 }  // namespace

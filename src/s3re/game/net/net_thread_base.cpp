@@ -107,7 +107,7 @@ NetThreadBase* __fastcall CNetThreadBase_ScalarDeletingDestructor(std::uintptr_t
 // Purpose: Hands a network thread the session and the message queues it
 // connects (set when a game starts).
 void __fastcall CNetThreadBase_SetConnections(NetThreadBase* self, void*, net::NetSession* session,
-                                              std::uint32_t toNetQueue, std::uint32_t fromNetQueue,
+                                              s3re::game::MessageQueue* toNetQueue, s3re::game::MessageQueue* fromNetQueue,
                                               std::uint32_t gameCounter) {
     self->session = session;
     self->to_net_queue = toNetQueue;
@@ -198,11 +198,11 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         kit::Compare(
             ctx, "SetConnections", cases, NoSetup,
             [&](std::uintptr_t base, test::Rng& r) {
-                original.setConnections(Thread(base), nullptr, test::AnyPointer(r.Next32()), r.Next32(), r.Next32(), r.Next32());
+                original.setConnections(Thread(base), nullptr, test::AnyPointer(r.Next32()), test::AnyPointer(r.Next32()), test::AnyPointer(r.Next32()), r.Next32());
                 return 0u;
             },
             [&](std::uintptr_t base, test::Rng& r) {
-                ours.setConnections(Thread(base), nullptr, test::AnyPointer(r.Next32()), r.Next32(), r.Next32(), r.Next32());
+                ours.setConnections(Thread(base), nullptr, test::AnyPointer(r.Next32()), test::AnyPointer(r.Next32()), test::AnyPointer(r.Next32()), r.Next32());
                 return 0u;
             });
         kit::Compare(
@@ -238,8 +238,8 @@ NetThreadBase* __fastcall WrongConstruct(NetThreadBase* self, void* edx) {
     return self;
 }
 // Wrong: the queues swapped.
-void __fastcall WrongSetConnections(NetThreadBase* self, void* edx, net::NetSession* session, std::uint32_t toNetQueue,
-                                    std::uint32_t fromNetQueue, std::uint32_t gameCounter) {
+void __fastcall WrongSetConnections(NetThreadBase* self, void* edx, net::NetSession* session, MessageQueue* toNetQueue,
+                                    MessageQueue* fromNetQueue, std::uint32_t gameCounter) {
     CNetThreadBase_SetConnections(self, edx, session, fromNetQueue, toNetQueue, gameCounter);
 }
 

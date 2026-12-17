@@ -112,7 +112,7 @@ S3RE_HOOK(0x0046a0d0, CNetThread_Construct, NetThreadConstructFn, Original_CNetT
 // Purpose: builds the network thread object (the lockstep command queues,
 // the per-player timing tables and, with -record / -play, the event file).
 s3re::game::net::NetThread* __fastcall CNetThread_Construct(net::NetThread* thread, void*) {
-    S3RE_CALL(kNetThreadBaseConstruct, CNetThreadBase_Construct)(reinterpret_cast<net::NetThreadBase*>(thread), nullptr);
+    S3RE_CALL(kNetThreadBaseConstruct, CNetThreadBase_Construct)(thread, nullptr);
     thread->debug_log = 0;
     thread->recording = 0;
     thread->playing = 0;

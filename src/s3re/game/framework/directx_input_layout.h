@@ -50,10 +50,10 @@ static_assert(sizeof(CDirectInputDevice) == 0x20);
 // DirectX::CDIMouse (0x24 bytes): the mouse device and the event DirectInput
 // signals when buffered data arrives.
 struct CDIMouse : CDirectInputDevice {
-    std::uint8_t* event;      // +0x20 Win32::CEvent (0x14 bytes; its CWin32Handle at +4)
+    CEvent* event;            // +0x20 Win32::CEvent (0x14 bytes; its CWin32Handle at +4)
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t Construct();
+    s3re::game::framework::CDIMouse* Construct();
     void Destroy();
     std::uint32_t HasBufferedData();
     std::uint32_t Initialize();

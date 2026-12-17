@@ -65,6 +65,7 @@
 #include "game/debug_log.h"
 #include "game/framework/console_thread_layout.h"
 #include "game/framework/exception_strings.h"
+#include "game/framework/game_new.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/vtables.h"
@@ -126,8 +127,8 @@ namespace s3re::game {
 MessageQueue* __fastcall CEventQueue_Construct(MessageQueue* self, void*,
                                                std::uint32_t capacity);  // logic/message_queue_lifetime.cpp
 CSiedlerMainWindowFields* __fastcall CSiedlerMainWindow_Construct(
-    CSiedlerMainWindowFields* self, void*, std::uint32_t consoleThread,
-    std::uint32_t consoleQueue);                                // framework/main_window_members.cpp
+    CSiedlerMainWindowFields* self, void*, s3re::game::ConsoleThreadFields* consoleThread,
+    s3re::game::MessageQueue* consoleQueue);                                // framework/main_window_members.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // framework/folded_getters.cpp
 std::uint32_t __fastcall Win32_CCDAudio_Init(void* selfPtr, void*, void* instance,
                                              void* notifyWindow);            // framework/win32_cdaudio_init.cpp
@@ -269,23 +270,17 @@ void ThrowOutOfMemory(const GameText& name, std::uint32_t line) {
     S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(name.c_str(), texts::kConsoleFile.c_str(), line);
 }
 
-// What a constructor returned (the object or its address), as a number.
-std::uint32_t ResultWord(std::uint32_t address) { return address; }
-std::uint32_t ResultWord(const void* object) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(object));
-}
-
-// new(size) and a constructor; a constructor that throws frees the block
+// new(size) T and a constructor; a constructor that throws frees the block
 // (the original's unwind action); null when operator new fails.
-template <typename Construct>
-std::uint32_t NewObject(std::uint32_t size, Construct construct) {
-    void* const block = msvc6::GameOperatorNew(size);
+template <typename T, typename Construct>
+T* NewObject(std::uint32_t size, Construct construct) {
+    T* const block = framework::AllocateObject<T>(size);
     if (block == nullptr) {
-        return 0;
+        return nullptr;
     }
-    std::uint32_t result = 0;
+    T* result = nullptr;
     __try {
-        result = ResultWord(construct(Word(block)));
+        result = construct(block);
     } __finally {
         if (AbnormalTermination()) {
             msvc6::GameOperatorDelete(block);
@@ -322,9 +317,9 @@ void CreateConsoleQueue(ConsoleThreadFields* self) {
     if (self->console_queue != 0) {
         return;
     }
-    self->console_queue = reinterpret_cast<MessageQueue*>(NewObject(kConsoleQueueBytes, [](std::uint32_t block) {
-        return reinterpret_cast<std::uint32_t>(S3RE_CALL(kEventQueue, CEventQueue_Construct)(reinterpret_cast<MessageQueue*>(block), nullptr, kConsoleQueueSize));
-    }));
+    self->console_queue = NewObject<MessageQueue>(kConsoleQueueBytes, [](MessageQueue* block) {
+        return S3RE_CALL(kEventQueue, CEventQueue_Construct)(block, nullptr, kConsoleQueueSize);
+    });
     if (self->console_queue == 0) {
         ThrowOutOfMemory(texts::kLpConsoleQueue, kLineConsoleQueue);
     }
@@ -358,17 +353,15 @@ void CreateMainWindow(ConsoleThreadFields* self) {
         return;
     }
     self->main_window =
-        reinterpret_cast<game::CSiedlerMainWindowFields*>(NewObject(kMainWindowBytes, [self](std::uint32_t block) {
-            return reinterpret_cast<std::uint32_t>(S3RE_CALL(kMainWindow, CSiedlerMainWindow_Construct)(
-                reinterpret_cast<CSiedlerMainWindowFields*>(block), nullptr, reinterpret_cast<std::uint32_t>(self),
-                reinterpret_cast<std::uint32_t>(self->console_queue)));
-        }));
+        NewObject<CSiedlerMainWindowFields>(kMainWindowBytes, [self](CSiedlerMainWindowFields* block) {
+            return S3RE_CALL(kMainWindow, CSiedlerMainWindow_Construct)(block, nullptr, self, self->console_queue);
+        });
     if (self->main_window == 0) {
         ThrowOutOfMemory(texts::kLpMainWindow, kLineMainWindow);
     }
     CreateWindowWithTitle(self);
     const std::uint32_t cdArgument = self->value08;
-    const std::uint32_t window = reinterpret_cast<game::framework::CWindowBase*>(self->main_window)->GetHandle();
+    const std::uint32_t window = self->main_window->GetHandle();
     S3RE_CALL(kCDAudioInit, Win32_CCDAudio_Init)(&g_cdAudio.get(), nullptr, reinterpret_cast<void*>(cdArgument), reinterpret_cast<void*>(window));
 }
 
@@ -382,14 +375,13 @@ void CreateDirectDraw(ConsoleThreadFields* self) {
     if (self->direct_draw != 0) {
         return;
     }
-    self->direct_draw = reinterpret_cast<framework::CDirectDraw*>(NewObject(kDirectDrawBytes, [](std::uint32_t block) {
-        return Word(reinterpret_cast<framework::CDirectDraw*>(block)->Construct(nullptr));
-    }));
+    self->direct_draw = NewObject<framework::CDirectDraw>(
+        kDirectDrawBytes, [](framework::CDirectDraw* block) { return block->Construct(nullptr); });
     if (self->direct_draw == 0) {
         ThrowOutOfMemory(texts::kLpDirectDraw, kLineDirectDraw);
     }
     self->direct_draw->Virtual().Create(nullptr);
-    const std::uint32_t window = reinterpret_cast<game::framework::CWindowBase*>(self->main_window)->GetHandle();
+    const std::uint32_t window = self->main_window->GetHandle();
     const auto directDraw = [self] {
         return self->direct_draw->directDraw;
     };
@@ -427,14 +419,13 @@ void CreateMouse(ConsoleThreadFields* self) {
         return;
     }
     DIPropDword bufferSize{sizeof(DIPropDword), 0x10, 0, 0, kMouseBufferEvents};  // header 0x10, DIPH_DEVICE
-    self->mouse = reinterpret_cast<game::framework::CDIMouse*>(NewObject(kMouseBytes, [](std::uint32_t block) {
-        return reinterpret_cast<framework::CDIMouse*>(block)->Construct();
-    }));
+    self->mouse =
+        NewObject<framework::CDIMouse>(kMouseBytes, [](framework::CDIMouse* block) { return block->Construct(); });
     if (self->mouse == 0) {
         ThrowOutOfMemory(texts::kLpMouse, kLineMouse);
     }
     self->mouse->Initialize();
-    const std::uint32_t window = reinterpret_cast<game::framework::CWindowBase*>(self->main_window)->GetHandle();
+    const std::uint32_t window = self->main_window->GetHandle();
     self->mouse->DISetCooperativeLevel(window,
              kDISCLExclusiveForeground);
     self->mouse->DISetProperty(kDIPropBufferSize,
@@ -501,11 +492,11 @@ void DestroyServerList(VectorBase* list) {
     list->vtable = vtables::kWCExcept;
 }
 
-std::uint32_t ConstructLobby(std::uint32_t block, const VectorBase* list) {
+lobby::LobbyClient* ConstructLobby(lobby::LobbyClient* block, const VectorBase* list) {
     VectorByValue copy;
     S3RE_CALL(kVectorCopy, watcom::StringVector_CopyConstruct)(reinterpret_cast<s3re::watcom::VectorBase*>(&copy), nullptr, list);
     // The callee owns (and destroys) its by-value argument.
-    using Fn = std::uint32_t(__fastcall*)(std::uint32_t, void*, VectorByValue, const void*);
+    using Fn = lobby::LobbyClient*(__fastcall*)(lobby::LobbyClient*, void*, VectorByValue, const void*);
     return reinterpret_cast<Fn>(kLobbyClient)(block, nullptr, copy, &g_applicationGuid.get());
 }
 
@@ -517,17 +508,17 @@ void CreateLobby(ConsoleThreadFields* self) {
         AssignServerList(&list, static_cast<const VectorBase*>(
                                     Ptr(ConfigAddress()->Object3C())));
         if (self->lobby == nullptr) {
-            self->lobby = reinterpret_cast<lobby::LobbyClient*>(static_cast<std::uintptr_t>(NewObject(kLobbyBytes, [&list](std::uint32_t block) { return ConstructLobby(block, &list); })));
+            self->lobby = NewObject<lobby::LobbyClient>(
+                kLobbyBytes, [&list](lobby::LobbyClient* block) { return ConstructLobby(block, &list); });
             if (self->lobby == nullptr) {
                 ThrowOutOfMemory(texts::kLpLobby, kLineLobby);
             }
         }
         if (self->lobby_manager == 0) {
             self->lobby_manager =
-                reinterpret_cast<game::CLobbyManager*>(NewObject(kLobbyManagerBytes, [self](std::uint32_t block) {
-                    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
-                        reinterpret_cast<CLobbyManager*>(block)->Construct(self->lobby)));
-                }));
+                NewObject<CLobbyManager>(kLobbyManagerBytes, [self](CLobbyManager* block) {
+                    return block->Construct(self->lobby);
+                });
             if (self->lobby_manager == 0) {
                 ThrowOutOfMemory(texts::kLpLobbyManager, kLineLobbyManager);
             }
@@ -542,9 +533,8 @@ void CreateLobby(ConsoleThreadFields* self) {
 
 // 0x405250..0x4052c8: the network session; AL = connected through a lobby.
 std::uint8_t CreateNetSession(ConsoleThreadFields* self) {
-    self->net_session = reinterpret_cast<game::net::NetSession*>(NewObject(kNetSessionBytes, [](std::uint32_t block) {
-        return reinterpret_cast<net::NetSession*>(block)->Construct();
-    }));
+    self->net_session =
+        NewObject<net::NetSession>(kNetSessionBytes, [](net::NetSession* block) { return block->Construct(); });
     if (self->net_session == 0) {
         ThrowOutOfMemory(texts::kLpNetSession, kLineNetSession);
     }
@@ -579,9 +569,9 @@ void __fastcall CConsoleThread_EnterState(ConsoleThreadFields* self, void*) {
     }
     switch (self->game_state) {
     case kStateMenus:  // upper bytes of lobbyConnected: see the file comment
-        CallThis(S3RE_CALL(kEnterMenus, CConsoleThread_EnterMenus), Word(self), lobbyConnected);
+        self->EnterMenus(lobbyConnected);
         return;
-    case kStateGame: CallThis(S3RE_CALL(kEnterGame, CConsoleThread_EnterGame), Word(self));
+    case kStateGame: self->EnterGame();
     return;
     default: {
         using Fn = std::uint32_t(__fastcall*)(const char*, const char*, std::uint32_t);

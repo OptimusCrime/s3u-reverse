@@ -98,12 +98,12 @@ constexpr std::uint32_t kExStyleTopmost = 8;     // WS_EX_TOPMOST
 
 // Purpose: Constructs the game's main window object (before the window
 // itself exists).
-Self* __fastcall CSiedlerMainWindow_Construct(Self* self, void*, std::uint32_t consoleThread,
-                                              std::uint32_t consoleQueue) {
+Self* __fastcall CSiedlerMainWindow_Construct(Self* self, void*, s3re::game::ConsoleThreadFields* consoleThread,
+                                              s3re::game::MessageQueue* consoleQueue) {
     const auto address = reinterpret_cast<std::uintptr_t>(self);
     S3RE_CALL(kBaseConstruct, DirectX_CGameMainWindow_Construct)(reinterpret_cast<void*>(address), nullptr);
-    self->console_thread = reinterpret_cast<ConsoleThreadFields*>(consoleThread);
-    self->console_queue = reinterpret_cast<MessageQueue*>(consoleQueue);
+    self->console_thread = consoleThread;
+    self->console_queue = consoleQueue;
     self->mouse = 0;
     self->modifiers = 0;
     self->unk18 = kDefaultStyle;
@@ -327,12 +327,12 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t a = r.Next32();
             return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
-                Original_CSiedlerMainWindow_Construct(reinterpret_cast<Self*>(base + kThis), nullptr, a, r.Next32())));
+                Original_CSiedlerMainWindow_Construct(reinterpret_cast<Self*>(base + kThis), nullptr, reinterpret_cast<ConsoleThreadFields*>(a), reinterpret_cast<MessageQueue*>(r.Next32()))));
         },
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t a = r.Next32();
             return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
-                ours.construct(reinterpret_cast<Self*>(base + kThis), nullptr, a, r.Next32())));
+                ours.construct(reinterpret_cast<Self*>(base + kThis), nullptr, reinterpret_cast<ConsoleThreadFields*>(a), reinterpret_cast<MessageQueue*>(r.Next32()))));
         },
         0xffffffffu, &Effect);
     kit::Compare(
@@ -374,7 +374,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
 }
 
 // Wrong implementations.
-Self* __fastcall WrongConstruct(Self* self, void* edx, std::uint32_t thread, std::uint32_t queue) {
+Self* __fastcall WrongConstruct(Self* self, void* edx, ConsoleThreadFields* thread, MessageQueue* queue) {
     CSiedlerMainWindow_Construct(self, edx, thread, queue);
     self->signal_queue = 0;
     return self;

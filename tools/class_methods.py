@@ -325,7 +325,8 @@ CLASSES = [
 ]
 # Types of parameters besides the standard ones, with their full names; a new
 # one also goes into game/class_types.h.
-TYPES = {"CGraphicsData": "s3re::game::gfx::CGraphicsData", "menus::CDrawThread": "s3re::game::menus::CDrawThread",
+TYPES = {"menus::CNetThread": "s3re::game::menus::CNetThread", "CGameThread": "s3re::game::framework::CGameThread",
+         "CGraphicsData": "s3re::game::gfx::CGraphicsData", "menus::CDrawThread": "s3re::game::menus::CDrawThread",
          "MenuSharedData": "s3re::game::MenuSharedData", "CSurface": "s3re::game::framework::CSurface",
          "SurfaceDesc": "s3re::game::ddraw::SurfaceDesc", "Guid": "s3re::game::framework::Guid", "String": "s3re::msvc6::String", "WString": "s3re::msvc6::WString",
          "CMapFile": "s3re::game::fileformats::CMapFile", "VectorBase": "s3re::watcom::VectorBase",

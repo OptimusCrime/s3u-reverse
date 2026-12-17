@@ -10,7 +10,7 @@
 
 namespace s3re::game {
 
-std::uint32_t __fastcall MenuDrawer_Construct(s3re::game::menus::CDrawer* self, void* edx, std::uint32_t a, s3re::game::gfx::CGraphicsData* graphics, std::uint32_t c);
+s3re::game::menus::CDrawer* __fastcall MenuDrawer_Construct(s3re::game::menus::CDrawer* self, void* edx, const s3re::game::framework::CDirectDraw* a, s3re::game::gfx::CGraphicsData* graphics, s3re::game::sound::CSoundData* c);
 std::uint32_t __fastcall MenuDrawer_DrawAndFlip(s3re::game::menus::CDrawer* self, void* edx, s3re::game::ui::CScreenElement* element);
 std::uint32_t __fastcall MenuDrawer_InitSurfaces(s3re::game::menus::CDrawer* self, void* edx, std::uint32_t flag);
 std::uint32_t __fastcall MenuDrawer_PlayVideo(s3re::game::menus::CDrawer* self, void* edx, const s3re::msvc6::String* file);
@@ -25,7 +25,7 @@ std::uint32_t __fastcall GetMemberDword90(const void* self, void* edx);
 
 namespace s3re::game::menus {
 
-__forceinline std::uint32_t CDrawer::Construct(std::uint32_t a, s3re::game::gfx::CGraphicsData* graphics, std::uint32_t c) {
+__forceinline s3re::game::menus::CDrawer* CDrawer::Construct(const s3re::game::framework::CDirectDraw* a, s3re::game::gfx::CGraphicsData* graphics, s3re::game::sound::CSoundData* c) {
     return S3RE_CALL(0x00497d50, s3re::game::MenuDrawer_Construct)(this, nullptr, a, graphics, c);
 }
 __forceinline std::uint32_t CDrawer::DrawAndFlip(s3re::game::ui::CScreenElement* element) {

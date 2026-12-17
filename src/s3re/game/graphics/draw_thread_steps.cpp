@@ -149,7 +149,7 @@ void* ConstructDrawer(void* block, CDrawThread* thread) {
     void* drawer = nullptr;
     __try {
         drawer = static_cast<CDrawer*>(block)->Construct(
-            thread, reinterpret_cast<const framework::CDirectDraw*>(thread->drawer_arg),
+            thread, thread->drawer_arg,
             static_cast<std::uint32_t>(lobby));
         constructed = true;
     } __finally {
@@ -163,8 +163,8 @@ void* ConstructDrawer(void* block, CDrawThread* thread) {
 }  // namespace
 
 s3re::game::gfx::CDrawThread* __fastcall CDrawThread_Construct(s3re::game::gfx::CDrawThread* self, void* edx);
-std::uint32_t __fastcall CDrawThread_Setup(gfx::CDrawThread* self, void* edx, void* slot, void* producer, s3re::game::framework::CEvent* frameDone,
-                                           std::uint32_t drawerArg, std::uint32_t noDrawer,
+std::uint32_t __fastcall CDrawThread_Setup(gfx::CDrawThread* self, void* edx, void* slot, s3re::game::framework::CEvent* producer, s3re::game::framework::CEvent* frameDone,
+                                           s3re::game::framework::CDirectDraw* drawerArg, std::uint32_t noDrawer,
                                            std::uint32_t startWParam, std::uint32_t lobby);
 void __fastcall CDrawThread_OnExit(gfx::CDrawThread* self, void* edx);
 void* __fastcall CDrawThread_CreateDrawer(gfx::CDrawThread* self, void* edx);
@@ -189,7 +189,7 @@ S3RE_HOOK(0x0042c780, CDrawThread_FetchDrawData,decltype(&CDrawThread_FetchDrawD
 s3re::game::gfx::CDrawThread* __fastcall CDrawThread_Construct(s3re::game::gfx::CDrawThread* self, void* /*edx*/) {
     self->CGameDrawThread::Construct();
     self->vtable = kDrawThreadVtable;
-    self->drawer_arg = 0;
+    self->drawer_arg = nullptr;
     self->shared_slot = nullptr;
     self->draw_data = nullptr;
     self->producer = nullptr;
@@ -204,8 +204,8 @@ s3re::game::gfx::CDrawThread* __fastcall CDrawThread_Construct(s3re::game::gfx::
 
 // Purpose: hands the draw thread the objects it shares with the logic
 // thread (the draw-data slot and the two events) and its options.
-std::uint32_t __fastcall CDrawThread_Setup(gfx::CDrawThread* self, void* /*edx*/, void* slot, void* producer, s3re::game::framework::CEvent* frameDone,
-                                           std::uint32_t drawerArg, std::uint32_t noDrawer,
+std::uint32_t __fastcall CDrawThread_Setup(gfx::CDrawThread* self, void* /*edx*/, void* slot, s3re::game::framework::CEvent* producer, s3re::game::framework::CEvent* frameDone,
+                                           s3re::game::framework::CDirectDraw* drawerArg, std::uint32_t noDrawer,
                                            std::uint32_t startWParam, std::uint32_t lobby) {
     self->shared_slot = static_cast<volatile std::int32_t*>(slot);
     self->producer = producer;
@@ -254,7 +254,7 @@ std::uint32_t __fastcall CDrawThread_Draw(gfx::CDrawThread* self, void* /*edx*/,
     }
     self->FetchDrawData();
     if (self->draw_data != nullptr) {
-        return reinterpret_cast<CDrawer*>(self->drawer)
+        return static_cast<CDrawer *>(self->drawer)
             ->DrawFrame(static_cast<DrawDataView*>(self->draw_data), fullRedraw);
     }
     LogNoDrawData();
@@ -387,8 +387,8 @@ std::uint32_t CallTarget(const Guarded* g) {
     switch (g->target) {
         case Target::Construct: return Rel(reinterpret_cast<std::uint32_t>(g->f->construct(g->thread, nullptr)));
         case Target::Setup:
-            return g->f->setup(g->thread, nullptr, reinterpret_cast<void*>(a[0]), reinterpret_cast<void*>(a[1]),
-                               test::AnyPointer(a[2]), a[3], a[4], a[5], a[6]);
+            return g->f->setup(g->thread, nullptr, reinterpret_cast<void*>(a[0]), test::AnyPointer(a[1]),
+                               test::AnyPointer(a[2]), test::AnyPointer(a[3]), a[4], a[5], a[6]);
         case Target::OnExit: return (g->f->onExit(g->thread, nullptr), 0u);
         case Target::CreateDrawer: return Rel(reinterpret_cast<std::uint32_t>(g->f->createDrawer(g->thread, nullptr)));
         case Target::Draw: g->f->draw(g->thread, nullptr, a[0]); return 0;  // (EAX not used, see above)

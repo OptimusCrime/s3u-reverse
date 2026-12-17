@@ -718,18 +718,18 @@ std::uint32_t __fastcall CDrawer_InitSurfaces(CDrawer* self, void* /*edx*/, std:
     s.displayWidth = g_displayWidth.get();
     s.displayHeight = g_displayHeight.get();
     LogConfigFlags();
-    S3RE_CALL(kSetByte7C, SetMemberByte7CToOne)(reinterpret_cast<framework::CGameDrawer*>(self), nullptr, keepGraphics);
+    S3RE_CALL(kSetByte7C, SetMemberByte7CToOne)(self, nullptr, keepGraphics);
     LogConfigFlags();
     BuildSurfacesProtected(s);
     if (self->flipping != 0) {
-        reinterpret_cast<framework::CGameDrawer*>(self)->SetPrimarySurface(self->primary_surface);
+        self->CGameDrawer::SetPrimarySurface(self->primary_surface);
     } else {
-        reinterpret_cast<framework::CGameDrawer*>(self)->SetPrimarySurface(self->back_surface);
-        reinterpret_cast<framework::CGameDrawer*>(self)->AddSurface(AsOffscreen(self->draw_surface));
+        self->CGameDrawer::SetPrimarySurface(self->back_surface);
+        self->CGameDrawer::AddSurface(AsOffscreen(self->draw_surface));
     }
-    reinterpret_cast<framework::CGameDrawer*>(self)->AddSurface(self->surface_5f6cc);
+    self->CGameDrawer::AddSurface(self->surface_5f6cc);
     if (self->software_cursor != 0) {
-        reinterpret_cast<framework::CGameDrawer*>(self)->AddSurface(self->mouse_surface);
+        self->CGameDrawer::AddSurface(self->mouse_surface);
     }
     self->InitPanelFonts();
     // The seven dwords 0x730eec..0x730f04 (declared under other names by

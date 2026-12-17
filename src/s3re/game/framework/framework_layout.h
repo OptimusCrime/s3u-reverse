@@ -301,7 +301,7 @@ struct CDirectDraw {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Connect(const void* device);
-    void* Construct(const s3re::game::framework::CDirectDraw* other);
+    s3re::game::framework::CDirectDraw* Construct(const s3re::game::framework::CDirectDraw* other);
     std::uint32_t DDCreateSurface(s3re::game::ddraw::SurfaceDesc* desc, void** out);
     std::uint32_t DDDirectDrawEnumerate(void* callback, void* context);
     std::uint32_t DDEnumDisplayModes(std::uint32_t flags, s3re::game::ddraw::SurfaceDesc* desc, s3re::game::framework::CGameDrawer* context, void* callback);
