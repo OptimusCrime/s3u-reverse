@@ -178,7 +178,7 @@ static_assert(offsetof(NetThread, crc_table) == 0xe78);
 // the derived threads' constructors can declare its constructor).
 #pragma pack(push, 1)
 struct NetThreadBase : framework::CGameThread {
-    std::uint32_t session;         // +0x44 the net session (CConsoleThread +0x9c)
+    NetSession* session;         // +0x44 the net session (CConsoleThread +0x9c)
     std::uint32_t to_net_queue;    // +0x48 logic -> net messages
     std::uint32_t from_net_queue;  // +0x4c net -> logic messages
     std::uint32_t game_counter;    // +0x50 CConsoleThread +0xb8

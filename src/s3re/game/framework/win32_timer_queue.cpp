@@ -92,14 +92,15 @@ std::uint32_t __fastcall Win32_CMessageQueue_RunWithIdle(s3re::game::framework::
 // Purpose: Creates the timer's Windows object: through its creator callback
 // if it has one, else as its event.
 std::uint32_t __fastcall Win32_CTimer_Create(TimerFields* self, void*, std::uint32_t a, std::uint32_t b,
-                                             std::uint32_t c) {
+                                             char* c) {
     auto* handlePart = reinterpret_cast<framework::CWin32Handle*>(self->handle_part);
     if (self->creator != 0) {
         using CreatorFn = std::uint32_t(__stdcall*)(std::uint32_t, std::uint32_t, std::uint32_t);
-        const std::uint32_t handle = reinterpret_cast<CreatorFn>(static_cast<std::uintptr_t>(self->creator))(a, b, c);
+        const std::uint32_t handle = reinterpret_cast<CreatorFn>(static_cast<std::uintptr_t>(self->creator))(
+            a, b, reinterpret_cast<std::uintptr_t>(c));
         return handlePart->Set(handle, 1);
     }
-    self->event->Create(a, b, 0, reinterpret_cast<const char*>(c));
+    self->event->Create(a, b, 0, c);
     const std::uint32_t handle = reinterpret_cast<framework::CWin32Handle*>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->event)) + 4)->GetHandle();
     return handlePart->Set(handle, 0);
 }
@@ -243,7 +244,7 @@ TimerOutcome RunTimer(const std::vector<std::uint8_t>& start, std::uint32_t whic
             out.eax = runIdle(image, nullptr);
             break;
         case 2:
-            out.eax = create(timer, nullptr, args[0], args[1], args[2]);
+            out.eax = create(timer, nullptr, args[0], args[1], test::AnyPointer(args[2]));
             break;
         default:
             out.eax = periodic(timer, nullptr, args[0]);
@@ -314,7 +315,7 @@ std::uint32_t __fastcall WrongStartPeriodic(TimerFields* self, void*, std::uint3
 // Wrong: Set's last argument always 1.
 std::uint32_t __fastcall WrongCreate(TimerFields* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
     if (self->creator != 0) {
-        return Win32_CTimer_Create(self, edx, a, b, c);
+        return Win32_CTimer_Create(self, edx, a, b, reinterpret_cast<char*>(c));
     }
     CallThis(kEventCreate, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->event)), a, b, 0, c);
     return CallThis(kHandleSet, AddressOf(self->handle_part), CallThis(kGetMember4, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->event)) + 4), 1);

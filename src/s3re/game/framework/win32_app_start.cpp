@@ -146,7 +146,7 @@ std::uint32_t __fastcall Win32_CWindowedApp_OnThreadMessage(void* self, void* ed
                                                             std::uint32_t wParam, std::uint32_t lParam);
 std::uint32_t __fastcall Win32_CThread_Equal(framework::CThread* self, void* edx, const void* other);
 std::uint64_t __fastcall Win32_CApplication_ChecksumCode(void* self, void* edx);
-std::uint32_t __stdcall Win32_CThread_ThreadProcedure(void* thread);
+std::uint32_t __stdcall Win32_CThread_ThreadProcedure(framework::CThread* thread);
 
 S3RE_HOOK(0x00610370, Win32_CThread_OnStart, decltype(&Win32_CThread_OnStart), Original_Win32_CThread_OnStart, Win32_CThread_OnStart);
 S3RE_HOOK(0x0060f430, Win32_CMessagedThread_OnStart, decltype(&Win32_CMessagedThread_OnStart), Original_Win32_CMessagedThread_OnStart,
@@ -251,9 +251,9 @@ std::uint32_t __fastcall Win32_CThread_Equal(framework::CThread* self, void* /*e
 
 // Purpose: the entry point of every framework thread: runs the thread's
 // Execute (start-up, body, end) and returns its exit code.
-std::uint32_t __stdcall Win32_CThread_ThreadProcedure(void* thread) {
+std::uint32_t __stdcall Win32_CThread_ThreadProcedure(framework::CThread* thread) {
     GameDebugLog(texts::kThreadStarted);
-    const std::uint32_t result = static_cast<framework::CThread*>(thread)->Virtual().Execute();
+    const std::uint32_t result = thread->Virtual().Execute();
     GameDebugLog(texts::kThreadEnded);
     return result;
 }
@@ -411,7 +411,7 @@ Outcome RunCase(const Functions& f, const CaseInput& in) {
                     out.eax = 0;  // the original's is the caller's (not compared)
                 }
                 break;
-            case 5: out.eax = f.threadProcedure(g_object + 0x10); break;
+            case 5: out.eax = f.threadProcedure(reinterpret_cast<framework::CThread*>(g_object + 0x10)); break;
             default: out.eax = f.equal(test::AnyPointer(g_object), nullptr, g_other); break;
         }
         out.calls = stubs.Take();

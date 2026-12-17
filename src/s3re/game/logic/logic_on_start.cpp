@@ -95,7 +95,7 @@
 // The functions called here.
 namespace s3re::game {
 struct TimerFields;
-std::uint32_t __fastcall Win32_CTimer_Create(s3re::game::TimerFields* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // 0x60d040
+std::uint32_t __fastcall Win32_CTimer_Create(s3re::game::TimerFields* self, void*, std::uint32_t a, std::uint32_t b, char* c);  // 0x60d040
 std::uint32_t __fastcall Win32_CTimer_StartPeriodic(s3re::game::TimerFields* self, void*, std::uint32_t ms);  // 0x60d3a0
 }  // namespace s3re::game
 
@@ -497,7 +497,7 @@ void ReadLobbyId(CLogicThread* self, std::uint32_t i) {
         return;
     }
     LobbyGroup group;
-    reinterpret_cast<CLobbyManager*>(self->lobby_client)->GetStateGroup(reinterpret_cast<lobby::Group*>(&group), 0);
+    self->lobby_client->GetStateGroup(reinterpret_cast<lobby::Group*>(&group), 0);
     framework::UndoOnUnwind(  // state 3
         [&] {
             self->player_flags[i] = 1;
@@ -632,7 +632,7 @@ void StartTimers(CLogicThread* self) {
     S3RE_CALL(kTimerCreate, Win32_CTimer_Create)(static_cast<TimerFields*>(self->timer), nullptr, 0, 0, 0);
     S3RE_CALL(kTimerStartPeriodic, Win32_CTimer_StartPeriodic)(static_cast<TimerFields*>(self->timer), nullptr, kTimerPeriodMs);
     framework::AppendWaitable(&self->wait_set.waitables, static_cast<framework::CWaitable*>(self->timer));
-    framework::AppendWaitable(&self->wait_set.waitables, static_cast<framework::CWaitable*>(self->draw_request_event));
+    framework::AppendWaitable(&self->wait_set.waitables, self->draw_request_event);
     framework::AppMessagedThread()->Post(kAppMessageLogicStarted, self->setup_3a8, 0);
     self->caption_format = 0;
     self->caption_text = -1;

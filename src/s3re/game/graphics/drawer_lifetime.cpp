@@ -103,7 +103,7 @@ void* NewConstructed(std::uint32_t size, std::uintptr_t constructor) {
 }
 
 // 0x42c84a..0x42c995: everything after the base constructor.
-void ConstructMembers(CDrawer* self, void* thread, std::uint32_t lobby) {
+void ConstructMembers(CDrawer* self, gfx::CDrawThread* thread, std::uint32_t lobby) {
     for (ShadowRecord& record : self->shadows.records) {
         reinterpret_cast<s3re::game::gfx::GfxDword*>(&record.sprite)->Construct(0);
     }
@@ -135,7 +135,8 @@ void ConstructMembers(CDrawer* self, void* thread, std::uint32_t lobby) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kGraphicsDataNotNull, texts::kDrawFile,
                                                                 kGraphicsLine);
     }
-    self->sound = NewConstructed(kSoundDataSize, CallAddress(S3RE_CALL(kSoundConstruct, CSoundData_Construct)));
+    self->sound = reinterpret_cast<game::sound::CSoundData*>(
+        NewConstructed(kSoundDataSize, CallAddress(S3RE_CALL(kSoundConstruct, CSoundData_Construct))));
     if (self->sound == nullptr) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kSoundDataNotNull, texts::kDrawFile,
                                                                 kSoundLine);
@@ -143,7 +144,7 @@ void ConstructMembers(CDrawer* self, void* thread, std::uint32_t lobby) {
     self->ApplyScreenLayout();
 }
 
-void ConstructMembersGuarded(CDrawer* self, void* thread, std::uint32_t lobby) {
+void ConstructMembersGuarded(CDrawer* self, gfx::CDrawThread* thread, std::uint32_t lobby) {
     bool done = false;
     __try {
         ConstructMembers(self, thread, lobby);
@@ -188,7 +189,7 @@ S3RE_HOOK(0x0042ca00, CDrawer_Destroy, decltype(&CDrawer_Destroy), Original_CDra
 void* __fastcall CDrawer_Construct(CDrawer* self, void* /*edx*/, void* thread, const s3re::game::framework::CDirectDraw* directDraw, std::uint32_t lobby) {
     reinterpret_cast<framework::CGameDrawer*>(self)->Construct(
         directDraw);
-    ConstructMembersGuarded(self, thread, lobby);
+    ConstructMembersGuarded(self, reinterpret_cast<game::gfx::CDrawThread*>(thread), lobby);
     return self;
 }
 
@@ -315,7 +316,8 @@ Outcome Run(const std::vector<std::uint8_t>& start, std::uint64_t seed, std::uin
     Objects objects{soundVtable, graphicsVtable, exceptionVtable, {}};
     script.thrownObject = &objects.exception;
     if (!construct) {
-        drawer->sound = hasSound ? &objects.sound : nullptr;
+        drawer->sound = const_cast<game::sound::CSoundData*>(
+            reinterpret_cast<const game::sound::CSoundData*>(hasSound ? &objects.sound : nullptr));
         drawer->graphics = hasGraphics ? reinterpret_cast<gfx::CGraphicsData*>(&objects.graphics) : nullptr;
     }
     {
@@ -361,9 +363,14 @@ Outcome Run(const std::vector<std::uint8_t>& start, std::uint64_t seed, std::uin
         }
         drawer->graphics =
             reinterpret_cast<gfx::CGraphicsData*>(Tag(reinterpret_cast<std::uint32_t>(drawer->graphics)));
-        drawer->sound = reinterpret_cast<void*>(Tag(reinterpret_cast<std::uint32_t>(drawer->sound)));
+        drawer->sound =
+            reinterpret_cast<game::sound::CSoundData*>(Tag(reinterpret_cast<std::uintptr_t>(drawer->sound)));
     } else {
-        drawer->sound = drawer->sound == &objects.sound ? reinterpret_cast<void*>(1) : drawer->sound;
+        drawer->sound = reinterpret_cast<game::sound::CSoundData*>(
+            drawer->sound == const_cast<game::sound::CSoundData*>(
+                                 reinterpret_cast<const game::sound::CSoundData*>(&objects.sound))
+                ? reinterpret_cast<void*>(1)
+                : drawer->sound);
         drawer->graphics = static_cast<void*>(drawer->graphics) == &objects.graphics
                                ? reinterpret_cast<gfx::CGraphicsData*>(2)
                                : drawer->graphics;

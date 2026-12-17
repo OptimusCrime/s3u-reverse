@@ -354,7 +354,7 @@ std::uint32_t __fastcall CImageButton_OnMouseLeave(std::uintptr_t self, void* /*
 std::uint32_t __fastcall CDialog_SetParent(std::uintptr_t self, void* /*edx*/, std::uint32_t parent) {
     auto* const dialog = ObjectFromElement<CDialog>(self);
     dialog->Element()->SetParent(reinterpret_cast<game::ui::CScreenGroup*>(parent));
-    return dialog->Element()->Virtual().SetFocus(reinterpret_cast<CScreenElement*>(dialog->focus));
+    return dialog->Element()->Virtual().SetFocus(dialog->focus);
 }
 
 #if S3RE_WITH_TESTS

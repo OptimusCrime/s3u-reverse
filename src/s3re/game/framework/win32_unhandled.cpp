@@ -162,7 +162,7 @@ void BuildUnusedLogLine(void* exception) {
 // The thread to tell about the exception (0x60e6a1): the parent if it is a
 // messaged thread, else the application's messaged-thread part, else none.
 void* FindMessagedThread(const framework::CThread* thread) {
-    auto* const parent = reinterpret_cast<framework::CThread*>(static_cast<std::uintptr_t>(thread->unk24));
+    auto* const parent = thread->unk24;
     if (parent != nullptr && parent->Virtual().IsMessagedThread() != 0) {
         using DynamicCastFn = void*(__cdecl*)(void* object, std::int32_t vfDelta, std::uintptr_t source,
                                               std::uintptr_t target, std::int32_t isReference);

@@ -158,7 +158,7 @@ void __fastcall Win32_CEvent_Pulse(framework::CEvent* self, void* edx);
 std::uint32_t __fastcall Win32_CSemaphore_Release(void* self, void* edx, std::uint32_t count);
 void __fastcall Win32_CEvent_Create(framework::CEvent* self, void* edx, std::uint32_t security, std::uint32_t manualReset,
                                              std::uint32_t initialState, const char* name);
-std::uint32_t __fastcall Win32_CSemaphore_Create(void* self, void* edx, std::uint32_t security, std::uint32_t initial,
+std::uint32_t __fastcall Win32_CSemaphore_Create(framework::CWaitable* self, void* edx, std::uint32_t security, std::uint32_t initial,
                                                  std::uint32_t maximum, const char* name);
 void __fastcall Win32_CMutex_Create(void* self, void* edx, std::uint32_t security,
                                              std::uint32_t initialOwner, const char* name);
@@ -223,7 +223,7 @@ S3RE_HOOK(0x0060c7a0, Win32_CSemaphore_Create, Member4Fn, Original_Win32_CSemaph
           Win32_CSemaphore_Create);
 
 // Purpose: creates the Windows semaphore of a CSemaphore.
-std::uint32_t __fastcall Win32_CSemaphore_Create(void* self, void* /*edx*/, std::uint32_t security,
+std::uint32_t __fastcall Win32_CSemaphore_Create(framework::CWaitable* self, void* /*edx*/, std::uint32_t security,
                                                  std::uint32_t initial, std::uint32_t maximum, const char* name) {
     void* const handle = g_importCreateSemaphoreA.get()(reinterpret_cast<void*>(security),
                                                          static_cast<std::int32_t>(initial),
@@ -349,7 +349,7 @@ constexpr std::uint32_t kLineThreadStart = 85;   // Win32\Classes.cpp
 
 }  // namespace
 
-std::uint32_t __fastcall Win32_CThread_Start(framework::CThread* self, void* edx, std::uint32_t parameter);
+std::uint32_t __fastcall Win32_CThread_Start(framework::CThread* self, void* edx, framework::CThread* parameter);
 void __fastcall Win32_CWindowBase_Show(s3re::game::framework::CWindowBase* self, void* edx);
 std::uint32_t __cdecl Win32_HasPendingMessage();
 void* __fastcall Win32_CCriticalSection_Construct(s3re::game::framework::CCriticalSection* self, void* edx);
@@ -369,7 +369,7 @@ S3RE_HOOK(0x005b6470, DirectX_CGameThread_OnExit,decltype(&DirectX_CGameThread_O
 
 // Purpose: starts a framework thread (the game's logic, draw and network
 // threads): creates it suspended, keeps its handle, then lets it run.
-std::uint32_t __fastcall Win32_CThread_Start(framework::CThread* self, void* /*edx*/, std::uint32_t parameter) {
+std::uint32_t __fastcall Win32_CThread_Start(framework::CThread* self, void* /*edx*/, framework::CThread* parameter) {
     auto* thread = self;
     thread->unk24 = parameter;
     const std::uint32_t handle = S3RE_CALL(kBeginThreadEx, msvc6::HostCrt_BeginThreadEx)(nullptr, kThreadStackSize, reinterpret_cast<void*>(kThreadProcedure), self, kCreateSuspended, &thread->threadId);

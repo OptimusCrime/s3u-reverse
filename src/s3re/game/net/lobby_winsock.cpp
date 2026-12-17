@@ -198,8 +198,8 @@ std::uint32_t __fastcall Lobby_Winsock_inet_addr(std::uint32_t text) {
 std::uint32_t __fastcall Lobby_Winsock_ntohs(std::uint32_t value) {
     return Call1<kNtohs, kWsaEFault>(value);
 }
-std::uint32_t __stdcall Lobby_Winsock_inet_ntoa(std::uint32_t address) {
-    return CallStack1<kInetNtoa, 0>(address);
+char* __stdcall Lobby_Winsock_inet_ntoa(std::uint32_t address) {
+    return reinterpret_cast<char*>(CallStack1<kInetNtoa, 0>(address));
 }
 std::uint32_t __stdcall Lobby_Winsock_WSAGetLastError() {
     return Call0<kWSAGetLastError, kWsaEFault>();
@@ -430,7 +430,9 @@ std::uint32_t CallWrapper(const void* fn, const std::uint32_t* a) {
     auto f = reinterpret_cast<Fn>(const_cast<void*>(fn));
     if constexpr (std::is_same_v<Fn, Wrap0>) {
         return f();
-    } else if constexpr (std::is_same_v<Fn, WrapStack1> || std::is_same_v<Fn, Wrap1>) {
+    } else if constexpr (std::is_same_v<Fn, WrapStack1>) {
+        return reinterpret_cast<std::uintptr_t>(f(a[0]));
+    } else if constexpr (std::is_same_v<Fn, Wrap1>) {
         return f(a[0]);
     } else if constexpr (std::is_same_v<Fn, Wrap2>) {
         return f(a[0], a[1]);

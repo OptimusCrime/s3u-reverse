@@ -93,7 +93,7 @@ void __fastcall MenuCNetThread_OpenConnection(
 void __fastcall MenuCNetThread_SelectSession(menus::CNetThread* self, void* edx,
                                                       framework::CRunningSession session);  // menu_net_thread_requests.cpp
 void __fastcall MenuCNetThread_OpenSession(menus::CNetThread* self, void* edx, framework::CRunningSession session,
-                                                    std::uint32_t playerName, const msvc6::String* password,
+                                                    const msvc6::String* playerName, const msvc6::String* password,
                                                     std::uint32_t lobby);  // game/net/menu_net_thread_open.cpp
 std::uint32_t __fastcall DirectX_CLocalPlayer_HasMessages(void* self,
                                                           void*);  // game/framework/directx_play_players.cpp
@@ -273,7 +273,7 @@ void OpenConnection(menus::CNetThread& thread, const Shortcut& from) {
 void OpenSession(menus::CNetThread& thread, Locals& l, std::uint32_t lobby) {
     RunningSession copy;
     copy.CopyConstruct(Word(&l.session));
-    S3RE_CALL(kOpenSession, MenuCNetThread_OpenSession)(&thread, nullptr, copy, Word(&l.player_name),
+    S3RE_CALL(kOpenSession, MenuCNetThread_OpenSession)(&thread, nullptr, copy, &l.player_name,
                                                         &l.password, lobby);
 }
 
@@ -319,7 +319,7 @@ void StepUp(menus::CNetThread& thread, Locals& l, const Snapshot& s) {
             OpenConnection(thread, *made);
             tcp.Destroy();
         }
-        thread.CreateSession(Word(&l.player_name), &l.game_name,
+        thread.CreateSession(&l.player_name, &l.game_name,
                             &l.password);
         break;
     case static_cast<std::int32_t>(MenuNetState::kConnected):

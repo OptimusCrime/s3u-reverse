@@ -59,8 +59,8 @@ using framework::CWaitable;
 using framework::CWin32Handle;
 using framework::CWindowBase;
 
-ddraw::Surface* AsPointer(std::uint32_t value) {
-    return reinterpret_cast<ddraw::Surface*>(value);
+ddraw::Surface* AsPointer(ddraw::Surface* value) {
+    return value;
 }
 
 }  // namespace
@@ -77,8 +77,8 @@ s3re::game::framework::CWaitable* __fastcall Win32_CWaitable_Construct(s3re::gam
 s3re::game::framework::CWindowBase* __fastcall Win32_CWindowBase_Construct(s3re::game::framework::CWindowBase* self, void* edx);
 s3re::game::framework::CMessageQueue* __fastcall Win32_CMessageQueue_Construct(s3re::game::framework::CMessageQueue* self, void* edx, std::uint32_t window);
 s3re::game::framework::CSimpleSurface* __fastcall DirectX_CSimpleSurface_Construct(s3re::game::framework::CSimpleSurface* self, void* edx);
-s3re::game::framework::CSimpleSurface* __fastcall DirectX_CSimpleSurface_Construct4(s3re::game::framework::CSimpleSurface* self, void* edx, std::uint32_t a, std::uint32_t b,
-                                                   std::uint32_t c, std::uint32_t d);
+s3re::game::framework::CSimpleSurface* __fastcall DirectX_CSimpleSurface_Construct4(s3re::game::framework::CSimpleSurface* self, void* edx, framework::CDirectDraw* a, ddraw::Surface* b,
+                                                   ddraw::Surface* c, std::uint32_t d);
 s3re::game::framework::CDirectSoundBuffer* __fastcall DirectX_CDirectSoundBuffer_Construct(s3re::game::framework::CDirectSoundBuffer* self, void* edx);
 s3re::game::framework::CSurface* __fastcall DirectX_CSurface_Construct(s3re::game::framework::CSurface* self, void* edx);
 
@@ -185,13 +185,13 @@ S3RE_HOOK(0x005befe0, DirectX_CSimpleSurface_Construct4, Ctor4Fn, Original_Direc
 
 // Purpose: Constructor of a DirectDraw surface wrapper from its four fields
 // (owner, created interface, drawing interface, interface version).
-s3re::game::framework::CSimpleSurface* __fastcall DirectX_CSimpleSurface_Construct4(CSimpleSurface* object, void* /*edx*/, std::uint32_t a, std::uint32_t b,
-                                                   std::uint32_t c, std::uint32_t d) {
+s3re::game::framework::CSimpleSurface* __fastcall DirectX_CSimpleSurface_Construct4(CSimpleSurface* object, void* /*edx*/, framework::CDirectDraw* a, ddraw::Surface* b,
+                                                   ddraw::Surface* c, std::uint32_t d) {
     Win32_CObject_Construct(reinterpret_cast<s3re::game::framework::CObject*>(object), nullptr);
     object->createdInterface = AsPointer(b);
     object->surface = AsPointer(c);
     object->version = d;
-    object->owner = AsPointer(a);
+    object->owner = reinterpret_cast<framework::CDirectDraw*>(AsPointer(reinterpret_cast<ddraw::Surface*>(a)));
     object->vtable = vtables::kCSimpleSurface;
     return object;
 }
@@ -272,7 +272,7 @@ std::uintptr_t RunWin32(const Win32Functions& f, int op, std::uint8_t* object, c
         case 5: return reinterpret_cast<std::uintptr_t>(f.windowBaseCtor(object, nullptr)) - reinterpret_cast<std::uintptr_t>(object);
         case 6: return reinterpret_cast<std::uintptr_t>(f.messageQueueCtor(reinterpret_cast<s3re::game::framework::CMessageQueue*>(object), nullptr, args[0])) - reinterpret_cast<std::uintptr_t>(object);
         case 7: return reinterpret_cast<std::uintptr_t>(f.simpleSurfaceCtor(object, nullptr)) - reinterpret_cast<std::uintptr_t>(object);
-        case 8: return reinterpret_cast<std::uintptr_t>(f.simpleSurfaceCtor4(reinterpret_cast<s3re::game::framework::CSimpleSurface*>(object), nullptr, args[0], args[1], args[2], args[3])) - reinterpret_cast<std::uintptr_t>(object);
+        case 8: return reinterpret_cast<std::uintptr_t>(f.simpleSurfaceCtor4(reinterpret_cast<s3re::game::framework::CSimpleSurface*>(object), nullptr, test::AnyPointer(args[0]), test::AnyPointer(args[1]), test::AnyPointer(args[2]), args[3])) - reinterpret_cast<std::uintptr_t>(object);
         case 9: return reinterpret_cast<std::uintptr_t>(f.soundBufferCtor(object, nullptr)) - reinterpret_cast<std::uintptr_t>(object);
         default: return reinterpret_cast<std::uintptr_t>(f.surfaceCtor(object, nullptr)) - reinterpret_cast<std::uintptr_t>(object);
     }

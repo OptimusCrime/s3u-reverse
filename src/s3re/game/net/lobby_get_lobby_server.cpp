@@ -60,7 +60,7 @@ std::uint32_t __fastcall LobbyVector_CheckIndex_5df6b0(::s3re::watcom::VectorBas
                                                        std::uint32_t index);  // watcom/lobby_vector_members.cpp
 std::uint32_t __fastcall LobbyPairVector_InsertAt2(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
                                                    std::uint32_t value);  // watcom/server_data_vector.cpp
-std::uint32_t __fastcall VectorAssign_5e00a0(void* self, void*,
+std::uint32_t __fastcall VectorAssign_5e00a0(VectorBase* self, void*,
                                              std::uint32_t other);  // watcom/lobby_containers.cpp
 ::s3re::watcom::VectorBase* __fastcall VectorConstructor_5de090(::s3re::watcom::VectorBase* self, void*,
                                                                 std::uint32_t capacity,
@@ -149,13 +149,13 @@ void RequestServerList(Cleanups& c, LobbySession* session, std::uint8_t* frame) 
     servers->length = 0;
     session->protocolPending = 1;
     session->answerReceived = 0;
-    std::uint8_t* const request = frame + kRequestAt;
+    framework::CLMGeneric* const request = reinterpret_cast<game::framework::CLMGeneric*>(frame + kRequestAt);
     const std::uint32_t made = Call(S3RE_CALL(kRequestConstruct, Lobby_CLMGetLobbyServerList_Construct), request);
     c.Push(kMessageUnwind, request);
     Call(S3RE_CALL(kSendMessage, Lobby_CLobbyProtocol_SendMessage), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->connection)), session->connectionArg,
          made, 0);
     c.Pop();
-    reinterpret_cast<framework::CLMGeneric*>(request)->Destroy();
+    request->Destroy();
 }
 
 void ThrowNoServer(Cleanups& c, std::uint8_t* frame, std::uint32_t result, volatile std::uint32_t& flags) {

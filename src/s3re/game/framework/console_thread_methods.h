@@ -25,11 +25,11 @@ void __fastcall CConsoleThread_LeaveState(s3re::game::ConsoleThreadFields* self,
 std::uint32_t __fastcall CConsoleThread_Main(void* self, void* edx);
 void __fastcall CConsoleThread_OnExit(std::uintptr_t self, void* edx);
 std::uint32_t __fastcall CConsoleThread_OnThreadMessage(std::uintptr_t self, void* edx, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);
-void __fastcall CConsoleThread_ParseCommandLine(std::uintptr_t self, void* edx);
+void __fastcall CConsoleThread_ParseCommandLine(s3re::game::ConsoleThreadFields* self, void* edx);
 void __fastcall CConsoleThread_ReleaseDirectDraw(s3re::game::ConsoleThreadFields* self, void* edx);
 void __fastcall CConsoleThread_RenameOldMultiplayerMaps(void* self, void* edx);
 void __fastcall CConsoleThread_RunPatches(s3re::game::ConsoleThreadFields* self, void* edx);
-s3re::game::ConsoleThreadFields* __fastcall CConsoleThread_ScalarDeletingDestructor(std::uintptr_t self, void* edx, std::uint32_t flags);
+s3re::game::ConsoleThreadFields* __fastcall CConsoleThread_ScalarDeletingDestructor(s3re::game::ConsoleThreadFields* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall CConsoleThread_SetDisplayMode(s3re::game::ConsoleThreadFields* self, void* edx, std::uint32_t mode);
 std::uint32_t __fastcall CConsoleThread_SetGameState(s3re::game::ConsoleThreadFields* self, void* edx, std::uint32_t state, std::uint32_t flag);
 std::uint32_t __fastcall CConsoleThread_vf07(const s3re::game::ConsoleThreadFields* self, void* edx);
@@ -84,7 +84,7 @@ __forceinline std::uint32_t ConsoleThreadFields::OnThreadMessage(std::uint32_t m
     return S3RE_CALL(0x00405c20, CConsoleThread_OnThreadMessage)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr, message, wParam, lParam);
 }
 __forceinline void ConsoleThreadFields::ParseCommandLine() {
-    return S3RE_CALL(0x00405e50, CConsoleThread_ParseCommandLine)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr);
+    return S3RE_CALL(0x00405e50, CConsoleThread_ParseCommandLine)(this, nullptr);
 }
 __forceinline void ConsoleThreadFields::ReleaseDirectDraw() {
     return S3RE_CALL(0x00405b40, CConsoleThread_ReleaseDirectDraw)(this, nullptr);
@@ -96,7 +96,7 @@ __forceinline void ConsoleThreadFields::RunPatches() {
     return S3RE_CALL(0x00407c30, CConsoleThread_RunPatches)(this, nullptr);
 }
 __forceinline s3re::game::ConsoleThreadFields* ConsoleThreadFields::ScalarDeletingDestructor(std::uint32_t flags) {
-    return S3RE_CALL(0x0040a820, CConsoleThread_ScalarDeletingDestructor)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr, flags);
+    return S3RE_CALL(0x0040a820, CConsoleThread_ScalarDeletingDestructor)(this, nullptr, flags);
 }
 __forceinline std::uint32_t ConsoleThreadFields::SetDisplayMode(std::uint32_t mode) {
     return S3RE_CALL(0x00405c80, CConsoleThread_SetDisplayMode)(this, nullptr, mode);

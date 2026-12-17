@@ -250,9 +250,9 @@ void* NewObject(std::uint32_t size, Construct construct) {
 }
 
 // The object at the surface's virtual base (vbtable entry 1, vbptr at +0).
-void* VirtualBase(void* surface) {
+framework::CSurface* VirtualBase(void* surface) {
     const auto* const vbtable = *static_cast<const std::int32_t* const*>(surface);
-    return static_cast<std::uint8_t*>(surface) + vbtable[1];
+    return reinterpret_cast<framework::CSurface*>(static_cast<std::uint8_t*>(surface) + vbtable[1]);
 }
 
 // 0x497f36..0x4980c7: the primary surface (cleared, its description read)
@@ -271,10 +271,10 @@ void CreateMainSurfaces(CDrawer* self, ddraw::SurfaceDesc* desc) {
     ddraw::BltFx fx;  // only these two fields are set, as in the original (0x497fc5, 0x497fd1)
     fx.size = sizeof(fx);
     fx.fill_colour = 0;
-    reinterpret_cast<framework::CSurface*>(VirtualBase(primary))->DDBlt(0, 0, 0, kColorFill, &fx);
-    void* const primaryBase = VirtualBase(primary);
-    reinterpret_cast<framework::CSurface*>(primaryBase)->Lock(0, desc, 0);
-    ddraw::UnlockChecked(static_cast<framework::CSurface*>(VirtualBase(primary)), desc->surface);
+    VirtualBase(primary)->DDBlt(0, 0, 0, kColorFill, &fx);
+    framework::CSurface* const primaryBase = VirtualBase(primary);
+    primaryBase->Lock(0, desc, 0);
+    ddraw::UnlockChecked(VirtualBase(primary), desc->surface);
 
     void* const back = NewObject(kOffscreenBytes, [](void* block) {
         return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(static_cast<framework::COffscreenSurface*>(block)->Construct()));

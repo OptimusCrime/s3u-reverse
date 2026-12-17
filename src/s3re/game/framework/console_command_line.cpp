@@ -113,8 +113,8 @@ void PrintHelp() {
 // Purpose: Reads the game's command line switches (-debug, -netmon,
 // -record, -play, -demo, -detach, -nodetach, -nopatch; -help prints them
 // and quits).
-void __fastcall CConsoleThread_ParseCommandLine(std::uintptr_t self, void*) {
-    auto* thread = reinterpret_cast<ConsoleThreadFields*>(self);
+void __fastcall CConsoleThread_ParseCommandLine(ConsoleThreadFields* self, void*) {
+    auto* thread = self;
     const char* commandLine = thread->command_line;
     String line;
     line.Default(&kAllocatorByte);
@@ -266,7 +266,7 @@ void Compare(test::Context& ctx, ParseFn ours, int cases) {
         options.seed = fill.Next64();
         const scene::Result a = scene::Run(initial, options, [&] {
             ZeroFlags();
-            Original_CConsoleThread_ParseCommandLine(self, nullptr);
+            Original_CConsoleThread_ParseCommandLine(reinterpret_cast<game::ConsoleThreadFields*>(self), nullptr);
             g_after = ReadFlags();
             return 0u;
         });
@@ -287,7 +287,7 @@ void Compare(test::Context& ctx, ParseFn ours, int cases) {
 
 // Wrong: -nodetach sets 2 as well.
 std::uint32_t __fastcall WrongParse(std::uintptr_t self, void* edx) {
-    CConsoleThread_ParseCommandLine(self, edx);
+    CConsoleThread_ParseCommandLine(reinterpret_cast<game::ConsoleThreadFields*>(self), edx);
     const std::uint32_t eax = 0;
     const auto* thread = reinterpret_cast<const ConsoleThreadFields*>(self);
     if (thread->command_line != nullptr && std::strstr(thread->command_line, "-nodetach") != nullptr) {

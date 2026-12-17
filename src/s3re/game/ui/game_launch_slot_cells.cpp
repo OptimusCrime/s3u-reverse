@@ -300,7 +300,7 @@ void UpdateLobby(CGameLaunchDialog* self, Frame& frame, volatile int& state, boo
     state = lockState;
     if (inLobby) {
         String* name = inlineErase ? &frame.text : &frame.chars;
-        const std::uint32_t map = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_gameSettings.get().MapName(name)));
+        const msvc6::String* const map = g_gameSettings.get().MapName(name);
         state = lockState + 1;
         // The whole register is passed on, as in the original; only its low byte is defined.
         const std::uint32_t ladder = g_gameSettings->Option2A();
@@ -309,7 +309,8 @@ void UpdateLobby(CGameLaunchDialog* self, Frame& frame, volatile int& state, boo
             g_gameSettings.get().ComputerPlayerCount();
         const std::uint32_t humans =
             g_gameSettings.get().HumanPlayerCount();
-        self->shared->lobby_manager->UpdateGameGroup(map, humans, computers, teams, ladder);
+        self->shared->lobby_manager->UpdateGameGroup(reinterpret_cast<std::uintptr_t>(map), humans, computers, teams,
+                                                     ladder);
         state = lockState + 2;
         if (inlineErase) {
             msvc6::detail::Erase(name, 0, msvc6::detail::Npos());

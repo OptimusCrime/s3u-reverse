@@ -165,7 +165,7 @@ std::uint32_t __fastcall CScreenGroup_AddChild(ui::CScreenGroup* self, void*, ui
 // it had it) and redraws the group.
 std::uint32_t __fastcall CScreenGroup_RemoveChild(ui::CScreenGroup* self, void*, ui::CScreenElement* child) {
     std::uint32_t address = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(child));
-    if (self->focus == address) {
+    if (self->focus == reinterpret_cast<game::ui::CScreenElement*>(address)) {
         child->Virtual().KillFocus();
         self->Element()->Virtual().SetFocus(nullptr);
     }
@@ -204,7 +204,7 @@ void __fastcall CScreenGroup_PushModal(ui::CScreenGroup* self, void*, ui::CScree
         reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type_descriptor::kCScreenElement),
         reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type_descriptor::kCScreenGroup), 0));
     reinterpret_cast<ui::CScreenElement*>(child)->Virtual().SetFocus(
-        reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(group->focus)));
+        group->focus);
     self->captured = child;
 }
 

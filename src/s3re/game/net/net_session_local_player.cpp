@@ -101,7 +101,7 @@ void CopyText(char* to, const char* from) {
 using CreateLocalPlayerFn = std::uint32_t(__fastcall*)(net::NetSession* self, void* edx, const void* name,
                                                        std::uint32_t clan, std::uint32_t text);
 framework::CLocalPlayer* __fastcall CNetSession_CreateLocalPlayer(net::NetSession* self, void* edx, const s3re::msvc6::String* name,
-                                                       std::uint32_t clan, std::uint32_t text);
+                                                       std::uint32_t clan, msvc6::String* text);
 
 S3RE_HOOK(0x00470250, CNetSession_CreateLocalPlayer, decltype(&CNetSession_CreateLocalPlayer), Original_CNetSession_CreateLocalPlayer,
           CNetSession_CreateLocalPlayer);
@@ -110,11 +110,11 @@ S3RE_HOOK(0x00470250, CNetSession_CreateLocalPlayer, decltype(&CNetSession_Creat
 // player's name (or the lobby's names), with the player data the others
 // receive; the host also sets up its own player slot.
 framework::CLocalPlayer* __fastcall CNetSession_CreateLocalPlayer(net::NetSession* self, void*, const s3re::msvc6::String* name,
-                                                       std::uint32_t clan, std::uint32_t text) {
+                                                       std::uint32_t clan, msvc6::String* text) {
     PlayerdataLocal playerdata;
     const std::uintptr_t data = reinterpret_cast<std::uintptr_t>(&playerdata);
     S3RE_CALL(kPlayerdataConstruct, CLMPlayerdata_Construct)(reinterpret_cast<s3re::game::framework::CLMGeneric*>(data), nullptr, 0, 0, kNoParty, kNoParty, 0, 0, clan,
-                                                             text);
+                                                             reinterpret_cast<std::uintptr_t>(text));
     DpName dpname{};
     dpname.size = kDpNameBytes;
     const char* longText = nullptr;
@@ -255,7 +255,7 @@ framework::CLocalPlayer* __fastcall WrongCreateLocalPlayer(net::NetSession* self
     auto* const session = self;
     const std::uint8_t flag = session->lobbyConnected;
     session->lobbyConnected = 0;
-    framework::CLocalPlayer* const eax = CNetSession_CreateLocalPlayer(self, edx, name, clan, text);
+    framework::CLocalPlayer* const eax = CNetSession_CreateLocalPlayer(self, edx, name, clan, reinterpret_cast<msvc6::String*>(text));
     session->lobbyConnected = flag;
     return eax;
 }

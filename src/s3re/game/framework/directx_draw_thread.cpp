@@ -199,11 +199,11 @@ S3RE_HOOK(0x005b6710, DirectX_CGameDrawThread_OnActivate, decltype(&DirectX_CGam
 // Purpose: starts a game thread, with the application as its parent.
 std::uint32_t __fastcall DirectX_CGameThread_Start(framework::CGameThread* self, void* /*edx*/) {
     std::uint8_t* const app = g_app;
-    std::uint32_t parent = 0;
+    framework::CThread* parent = 0;
     if (app != nullptr) {
         // The application's virtual base: its vbtable (at +4) holds the offset.
         const auto* const vbtable = *reinterpret_cast<const std::int32_t* const*>(app + 4);
-        parent = reinterpret_cast<std::uint32_t>(app + 4 + vbtable[1]);
+        parent = reinterpret_cast<game::framework::CThread*>(app + 4 + vbtable[1]);
     }
     return self->CThread::Start(parent);
 }

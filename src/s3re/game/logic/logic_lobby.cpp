@@ -378,8 +378,7 @@ void PollChat(Cleanups& c, CLogicThread* self) {
     {
         VectorBase taken{};
         const std::uint32_t result =
-            Address(static_cast<CLobbyManager*>(self->lobby_client)
-                        ->TakeChatMessages(static_cast<lobby::ChatMessageVector *>(&taken)));
+            Address(self->lobby_client->TakeChatMessages(static_cast<lobby::ChatMessageVector*>(&taken)));
         c.Push(kChatVectorDestroy, &taken);
         if (result != Address(&messages)) {
             S3RE_CALL(kChatVectorResize, watcom::LobbyChatMessageVector_Resize)(&messages, nullptr, 0);
@@ -539,7 +538,7 @@ void SendResult(Cleanups& c, CLogicThread* self, VectorBase* v, std::uint32_t fl
     const std::uint32_t result = static_cast<std::uint32_t>(
         reinterpret_cast<std::uintptr_t>(g_gameSettings->MapName(&name)));
     c.Push(lobby_frames::kStringDestroy, &name);
-    static_cast<CLobbyManager*>(self->lobby_client)
+    self->lobby_client
         ->SendGameStatus(result, Address(v), flags, static_cast<std::uint32_t>(winner),
                          static_cast<std::uint32_t>(g_gameTick));
     c.Retarget(lobby_frames::kStringTidyFree);
@@ -671,8 +670,7 @@ void PollStatus(Cleanups& c, CLogicThread* self) {
         static_cast<std::uint8_t>(reinterpret_cast<lobby::LobbyClient*>(self->lobby)->IsLoggedIn()) == 0) {
         return;
     }
-    while (static_cast<std::uint8_t>(static_cast<CLobbyManager*>(self->lobby_client)->TakeStatusMessage(&status)) !=
-           0) {
+    while (static_cast<std::uint8_t>(self->lobby_client->TakeStatusMessage(&status)) != 0) {
         const std::uint32_t value = status.GetValue();
         const std::uint32_t kind = status.GetKind();
         GameDebugLog(texts::kLobbyStatus, kind, value);

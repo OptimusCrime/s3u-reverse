@@ -67,7 +67,7 @@ DirkPlayer* __fastcall DirkPlayer_Construct(DirkPlayer* self, void*);           
 void* __fastcall DirectX_CConnectionShortcut_ConstructEmpty(s3re::game::framework::CConnectionShortcut* self, void*);  // framework/directx_netsession.cpp
 framework::DirectDrawDevice* __fastcall DirectX_CDirectDrawDevice_DefaultConstruct(s3re::game::framework::DirectDrawDevice* self,
                                                                     void*);            // framework/directx_devices.cpp
-void* __fastcall DirectX_CDisplayMode_Construct(void* self, void*, const void* desc);  // framework/directx_drawer.cpp
+ddraw::SurfaceDesc* __fastcall DirectX_CDisplayMode_Construct(ddraw::SurfaceDesc* self, void*, const void* desc);  // framework/directx_drawer.cpp
 s3re::game::lobby::ChatMessage* __fastcall LobbyClient_CChatMessage_Construct(s3re::game::lobby::ChatMessage* self, void*);        // net/lobby_client_records.cpp
 s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_Construct(s3re::game::lobby::Group* self, void*);              // net/lobby_group.cpp
 void* __fastcall LobbyClient_CLobbyServer_Construct(s3re::game::framework::CLobbyServer* self, void*);                // net/lobby_server.cpp

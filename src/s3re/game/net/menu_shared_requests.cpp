@@ -350,10 +350,9 @@ std::uint32_t RequestOpenConnection(MenuSharedData* self, std::uint32_t provider
             String name;
             MakeEmpty(&name);
             msvc6::String_AssignSubstr(&name, nullptr, address, 0, kAllChars);
-            const std::uint32_t made = Word(
-                S3RE_CALL(kTcpShortcutConstruct, DirectX_CTCPConnectionShortcut_Construct)(&f.local.shortcut, nullptr, name));
+            const framework::CConnectionShortcut* const made = S3RE_CALL(kTcpShortcutConstruct, DirectX_CTCPConnectionShortcut_Construct)(&f.local.shortcut, nullptr, name);
             state = 0;
-            S3RE_CALL(kShortcutAssign, DirectX_CConnectionShortcut_Assign)(&shared.shortcut, nullptr, reinterpret_cast<const framework::CConnectionShortcut*>(made));
+            S3RE_CALL(kShortcutAssign, DirectX_CConnectionShortcut_Assign)(&shared.shortcut, nullptr, made);
             state = -1;
             f.local.shortcut.Destroy();
             msvc6::String_AssignSubstr(&shared.text_bc, nullptr, address, 0, msvc6::detail::Npos());
@@ -453,10 +452,9 @@ std::uint32_t RequestCreateSession(MenuSharedData* self, const String* gameName,
             String name;
             BuildEmptyArgument(f, &name, state);
             state = -1;
-            const std::uint32_t made = Word(
-                S3RE_CALL(kTcpShortcutConstruct, DirectX_CTCPConnectionShortcut_Construct)(&f.local, nullptr, name));
+            const framework::CConnectionShortcut* const made = S3RE_CALL(kTcpShortcutConstruct, DirectX_CTCPConnectionShortcut_Construct)(&f.local, nullptr, name);
             state = 3;
-            S3RE_CALL(kShortcutAssign, DirectX_CConnectionShortcut_Assign)(&shared.shortcut, nullptr, reinterpret_cast<const framework::CConnectionShortcut*>(made));
+            S3RE_CALL(kShortcutAssign, DirectX_CConnectionShortcut_Assign)(&shared.shortcut, nullptr, made);
             state = -1;
             f.local.Destroy();
         }
@@ -538,10 +536,9 @@ std::uint32_t RequestJoinLobbyGame(MenuSharedData* self, lobby::Group* game, con
         String name;
         MakeEmpty(&name);
         msvc6::String_AssignSubstr(&name, nullptr, host, 0, kAllChars);
-        const std::uint32_t made = Word(
-            S3RE_CALL(kTcpShortcutConstruct, DirectX_CTCPConnectionShortcut_Construct)(&f.local.shortcut, nullptr, name));
+        const framework::CConnectionShortcut* const made = S3RE_CALL(kTcpShortcutConstruct, DirectX_CTCPConnectionShortcut_Construct)(&f.local.shortcut, nullptr, name);
         state = 1;
-        S3RE_CALL(kShortcutAssign, DirectX_CConnectionShortcut_Assign)(&shared.shortcut, nullptr, reinterpret_cast<const framework::CConnectionShortcut*>(made));
+        S3RE_CALL(kShortcutAssign, DirectX_CConnectionShortcut_Assign)(&shared.shortcut, nullptr, made);
         state = 0;
         f.local.shortcut.Destroy();
         state = 2;
@@ -549,8 +546,8 @@ std::uint32_t RequestJoinLobbyGame(MenuSharedData* self, lobby::Group* game, con
         state = -1;
         msvc6::String_Tidy(&f.text, nullptr, 1);
         // 0x467ee1: the session from the game's GUID (written over the text's slot).
-        const std::uint32_t guid = game->GetGuid(Word(&f.text));
-        S3RE_CALL(kSessionFromGuid, DirectX_CRunningSession_Construct)(&f.local.session, nullptr, reinterpret_cast<const framework::Guid*>(guid));
+        const framework::Guid* const guid = reinterpret_cast<const framework::Guid*>(game->GetGuid(Word(&f.text)));
+        S3RE_CALL(kSessionFromGuid, DirectX_CRunningSession_Construct)(&f.local.session, nullptr, guid);
         String* const sessionName = &f.local.session.name;
         state = 3;
         TakeSession(shared, f.local.session);
@@ -593,7 +590,7 @@ std::uint32_t __fastcall CMenuSharedData_RequestOpenConnection(MenuSharedData* s
                                                                std::uint32_t providerIndex, const String* address);
 void __fastcall CMenuSharedData_RequestCreateSession(MenuSharedData* self, void* edx, const String* gameName,
                                                               const String* password);
-void __fastcall CMenuSharedData_RequestJoinLobbyGame(MenuSharedData* self, void* edx, std::uintptr_t game,
+void __fastcall CMenuSharedData_RequestJoinLobbyGame(MenuSharedData* self, void* edx, lobby::Group* game,
                                                               const String* password);
 
 S3RE_HOOK(0x00467390, CMenuSharedData_RequestOpenConnection, decltype(&CMenuSharedData_RequestOpenConnection),
@@ -620,9 +617,9 @@ void __fastcall CMenuSharedData_RequestCreateSession(MenuSharedData* self, void*
 
 // Purpose: Asks the menu net thread to join a game found in the online
 // lobby: its host's address and session become the connection to open.
-void __fastcall CMenuSharedData_RequestJoinLobbyGame(MenuSharedData* self, void*, std::uintptr_t game,
+void __fastcall CMenuSharedData_RequestJoinLobbyGame(MenuSharedData* self, void*, lobby::Group* game,
                                                               const String* password) {
-    RequestJoinLobbyGame(self, reinterpret_cast<lobby::Group*>(game), password);
+    RequestJoinLobbyGame(self, game, password);
 }
 
 // For the emulator's self-test (specs/self_test.py): RequestOpenConnection
@@ -894,7 +891,7 @@ std::uint32_t __fastcall WrongCreate(MenuSharedData* self, void* edx, const Stri
 }
 std::uint32_t __fastcall WrongJoin(std::uintptr_t self, void* edx, std::uintptr_t game, const String* password) {
     Shared(reinterpret_cast<MenuSharedData*>(self)).net_state = static_cast<std::int32_t>(MenuNetState::kNone);  // the state check ignored
-    CMenuSharedData_RequestJoinLobbyGame(test::AnyPointer(self), edx, game, password);
+    CMenuSharedData_RequestJoinLobbyGame(test::AnyPointer(self), edx, reinterpret_cast<lobby::Group*>(game), password);
     return 0;
 }
 

@@ -118,7 +118,7 @@ struct SerialPromptOwner {
     std::uint8_t unk000[4];
     std::uintptr_t vbptr;       // 0x04: the virtual base's vbtable
     std::uint8_t unk008[0xbc];
-    std::uintptr_t graphics;    // 0xc4: CGraphicsData
+    gfx::CGraphicsData* graphics;    // 0xc4: CGraphicsData
     std::uintptr_t drawThread;  // 0xc8: the menu thread (Menus::CDrawThread)
 };
 #pragma pack(pop)
@@ -158,7 +158,7 @@ void CopyTextInto(String* out, const char* text) {
 
 // The text `id` in a local emptied first (no text: empty).
 void LoadText(const SerialPromptOwner* owner, std::uint32_t id, String* out) {
-    const char* text = reinterpret_cast<gfx::CGraphicsData*>(owner->graphics)->TextAddress(id, kAllVariants);
+    const char* text = owner->graphics->TextAddress(id, kAllVariants);
     Empty(out);
     if (text != nullptr) {
         CopyTextInto(out, text);
@@ -258,11 +258,11 @@ void CopyEmptyText(String* out) {
 
 // Purpose: Probably closes the lobby log-on dialog and forgets the stored
 // lobby login (name and password set to empty).
-void __fastcall Lobby_ForgetLogin(std::uintptr_t self, void*, std::uint32_t close) {
+void __fastcall Lobby_ForgetLogin(CLogonDialog* self, void*, std::uint32_t close) {
     if (static_cast<std::uint8_t>(close) == 0) {
         return;  // the original: the SEH chain pointer's upper bytes (unused)
     }
-    auto* owner = reinterpret_cast<SerialPromptOwner*>(self);
+    auto* owner = reinterpret_cast<game::SerialPromptOwner*>(self);
     reinterpret_cast<ui::CScreenElement*>(Element(owner))->PostCommand(kCloseCommand, 0u);
     String second;
     CopyEmptyText(&second);
@@ -485,7 +485,7 @@ void CompareForget(test::Context& ctx, ForgetLoginFn ours, int cases) {
         scene::RunOptions options;
         options.seed = fill.Next64();
         const scene::Result a = scene::Run(
-            initial, options, [&] { Original_Lobby_ForgetLogin(self, nullptr, close); return 0u; });
+            initial, options, [&] { Original_Lobby_ForgetLogin(reinterpret_cast<game::CLogonDialog*>(self), nullptr, close); return 0u; });
         const scene::Result b =
             scene::Run(initial, options, [&] { ours(self, nullptr, close); return 0u; });
         if (!scene::Same(ctx, a, b, 0xffffffffu, "Lobby_ForgetLogin", i)) {

@@ -58,7 +58,7 @@ void __fastcall Bitset_Xran(const void* self, void* edx);  // msvc6/exceptions.c
 
 namespace s3re::game {
 
-std::uint32_t __fastcall Win32_CThread_Execute(void* self, void* edx);
+std::uint32_t __fastcall Win32_CThread_Execute(framework::CThread* self, void* edx);
 using ThreadExecuteFn = decltype(&Win32_CThread_Execute);
 extern ThreadExecuteFn Original_Win32_CThread_Execute;
 
@@ -320,7 +320,7 @@ int EscapeFilter(const EXCEPTION_POINTERS* info, Outcome* out) {
 __declspec(noinline) void GuardedCall(ThreadExecuteFn fn, Outcome* out) {
     test::ZeroStackBelow();
     __try {
-        out->eax = fn(&g_thread, nullptr);
+        out->eax = fn(reinterpret_cast<framework::CThread*>(&g_thread), nullptr);
     } __except (EscapeFilter(GetExceptionInformation(), out)) {
     }
 }
@@ -463,9 +463,9 @@ int Compare(test::Context& ctx, ThreadExecuteFn candidate, int cases, Coverage* 
 
 // Wrong: bit 0 of the state kept after OnStart, and every exception
 // reported as kind 3 by an SEH catch-all.
-std::uint32_t __fastcall WrongExecute(void* self, void* /*edx*/) {
-    auto* const thread = static_cast<CThread*>(self);
-    const auto vtable = *static_cast<void* const* const*>(self);
+std::uint32_t __fastcall WrongExecute(framework::CThread* self, void* /*edx*/) {
+    auto* const thread = self;
+    const auto vtable = *reinterpret_cast<void *const *const*>(self);
     using Slot0 = std::uint32_t(__fastcall*)(void*, void*);
     using Slot8 = void(__fastcall*)(void*, void*, std::uint32_t, const void*);
     __try {

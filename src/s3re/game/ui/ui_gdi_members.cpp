@@ -304,7 +304,7 @@ void __fastcall CControl_ShowTooltip(ui::CControl* self, void*) {
     if (differs == 0) {
         return;
     }
-    auto* const screen = reinterpret_cast<ui::CScreenGroup*>(self->Element()->Virtual().GetScreen());
+    auto* const screen = self->Element()->Virtual().GetScreen();
     const RECT screenRect = *screen->Element()->Rect();
 
     // Measure the text on the screen surface's DC.
@@ -345,7 +345,7 @@ void __fastcall CControl_ShowTooltip(ui::CControl* self, void*) {
                                                              kTooltipLine);
     }
     self->tooltip->SetFontType(kTooltipStyle);
-    auto* const root = reinterpret_cast<ui::CScreenGroup*>(self->Element()->Virtual().GetScreen());
+    auto* const root = self->Element()->Virtual().GetScreen();
     root->GroupVirtual().AddChild(self->tooltip);
 }
 

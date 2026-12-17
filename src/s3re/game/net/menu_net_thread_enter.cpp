@@ -129,7 +129,7 @@ void __fastcall MenuCNetThread_EnterSession(menus::CNetThread* self, void*) {
     MakeEmptyString(first);
     msvc6::String second;
     MakeEmptyString(second);
-    self->local_player = self->session->CreateLocalPlayer(&second, 0, Word(&first));
+    self->local_player = self->session->CreateLocalPlayer(&second, 0, &first);
     DestroyString(second);
     DestroyString(first);
 

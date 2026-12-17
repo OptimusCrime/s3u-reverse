@@ -221,9 +221,9 @@ CallRun RunCall(Which which, const std::vector<std::uint8_t>& image, std::uint32
         *static_cast<void* const**>(p) = vtable;
         return p;
     };
-    thread->draw_request_event = object(0x00, g_waitVtable);
+    thread->draw_request_event = reinterpret_cast<framework::CEvent*>(object(0x00, g_waitVtable));
     thread->lobby = rng.Chance(1, 4) ? nullptr : object(0x10, g_waitVtable);
-    thread->lobby_client = object(0x20, g_waitVtable);
+    thread->lobby_client = reinterpret_cast<CLobbyManager*>(object(0x20, g_waitVtable));
     thread->timer = object(0x30, g_waitVtable);
     thread->draw_data = rng.Chance(1, 4) ? nullptr : object(0x40, g_waitVtable);
     for (std::uint32_t p = 0; p < 20; ++p) {
@@ -273,7 +273,8 @@ CallRun RunCall(Which which, const std::vector<std::uint8_t>& image, std::uint32
     run.events = std::move(log.events);
     // Pointers into the buffer as offsets.
     auto* t = reinterpret_cast<CLogicThread*>(run.thread.data());
-    for (void** p : {&t->draw_request_event, &t->lobby, &t->lobby_client, &t->timer, &t->draw_data}) {
+    for (void** p : {reinterpret_cast<void**>(&t->draw_request_event), &t->lobby,
+                     reinterpret_cast<void**>(&t->lobby_client), &t->timer, &t->draw_data}) {
         if (*p != nullptr) {
             *p = reinterpret_cast<void*>(Rel(*p));
         }

@@ -312,12 +312,12 @@ void __fastcall CListView_CreateCell(ui::CListView* self, void*, std::uint32_t l
         break;
     case kUpDownColumn: {
         const std::uint32_t block = NewBlock(kUpDownBytes);
-        const std::uint32_t upDown =
-            block == 0 ? 0 : ConstructGuarded(block, {kUpDownConstruct, 4, {r, 0, 0, 1}}, nullptr);
+        CUpDown* const upDown =
+            reinterpret_cast<game::CUpDown*>(block == 0 ? 0 : ConstructGuarded(block, {kUpDownConstruct, 4, {r, 0, 0, 1}}, nullptr));
         if (upDown == 0) {
             ThrowOutOfMemory(texts::kLpUpDown.c_str(), kUpDownLine);
         }
-        auto* const control = reinterpret_cast<CUpDown*>(upDown);
+        auto* const control = upDown;
         control->listener = &self->cell_callback;
         control->SetTooltipTextId(ColumnBare(self, column).tooltip_text);
         cell = control->Element();

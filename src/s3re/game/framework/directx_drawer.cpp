@@ -219,7 +219,7 @@ S3RE_HOOK(0x005b6c30, DirectX_CDisplayMode_Construct, decltype(&DirectX_CDisplay
 
 // Purpose: A display mode record (a DirectDraw surface description), as the
 // drawer collects them from DDEnumDisplayModes.
-void* __fastcall DirectX_CDisplayMode_Construct(void* self, void* /*edx*/, const void* desc) {
+ddraw::SurfaceDesc* __fastcall DirectX_CDisplayMode_Construct(ddraw::SurfaceDesc* self, void* /*edx*/, const void* desc) {
     if (desc != nullptr) {
         std::memcpy(self, desc, kDisplayModeBytes);
     } else {

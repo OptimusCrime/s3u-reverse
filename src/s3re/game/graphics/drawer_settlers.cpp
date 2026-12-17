@@ -704,13 +704,11 @@ void QueueSequence(Drawing& d) {
     d.y += static_cast<std::int16_t>(frame.OffsetY());
     if (d.data->sound_level != -1) {
         const std::uint32_t sound = frame.SoundId();
-        if (frame.SoundHighByte() <=
-                static_cast<std::uint32_t>(d.data->sound_level) &&
-            static_cast<std::uint8_t>((reinterpret_cast<sound::CSoundData*>(d.self->sound))->IsEnabled()) != 0 &&
+        if (frame.SoundHighByte() <= static_cast<std::uint32_t>(d.data->sound_level) &&
+            static_cast<std::uint8_t>((d.self->sound)->IsEnabled()) != 0 &&
             S3RE_CALL(kIsNearView, Render_IsNearView)(d.x, d.y) != 0 &&
-            static_cast<std::uint8_t>((reinterpret_cast<sound::CSoundData*>(d.self->sound))->IsEnabled()) != 0) {
-            auto* effect = reinterpret_cast<framework::CSoundEffect*>(
-                reinterpret_cast<sound::CSoundData*>(d.self->sound)->GetEffect(sound, 0xffffffffu));
+            static_cast<std::uint8_t>((d.self->sound)->IsEnabled()) != 0) {
+            auto* effect = d.self->sound->GetEffect(sound, 0xffffffffu);
             (effect)->Play(0, 0, 0);
         }
     }

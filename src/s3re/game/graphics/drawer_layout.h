@@ -118,19 +118,19 @@ struct CDrawer {
     std::int32_t unk05f6b4;                           // +0x05f6b4 set to -1 by the constructor 0x42c820
     gfx::CGraphicsData* graphics;                     // +0x05f6b8 where the sprites come from
                                                       //           (CDrawer::QueueCellObject 0x4d5a50)
-    void* sound;                                      // +0x05f6bc the CSoundData of the drawing's sound effects
+    sound::CSoundData* sound;                                      // +0x05f6bc the CSoundData of the drawing's sound effects
                                                       //           (PlayAmbientSounds 0x4c7730, CDrawer::QueueLandscapeObject 0x4d3050)
     void* primary_surface;                            // +0x05f6c0 the surfaces CDrawer::InitSurfaces 0x42e4xx creates
     void* back_surface;                               // +0x05f6c4  (primary = the flip surface, DoFlip 0x42cd70);
     void* draw_surface;                               // +0x05f6c8  ReleaseSurfaces 0x42caa0 forgets all four
     void* surface_5f6cc;                              // +0x05f6cc
-    void* draw_thread;                                // +0x05f6d0 the CDrawThread that created it (constructor 0x42c820)
+    gfx::CDrawThread* draw_thread;                                // +0x05f6d0 the CDrawThread that created it (constructor 0x42c820)
     std::uint8_t lobby;                               // +0x05f6d4 the constructor's lobby flag (CDrawThread +0x70)
     std::uint8_t software_cursor;                     // +0x05f6d5 the cursor is drawn into mouse_surface (else Windows' cursor)
     std::uint8_t unk05f6d6[0x5f6d8 - 0x5f6d6];
     gfx::CMouseSurface* mouse_surface;                // +0x05f6d8 the Dirk::CMouseSurface of the software cursor
     std::int32_t cursor_id;                           // +0x05f6dc the current mouse cursor (0..8; -1 none), SetMouseCursor 0x42cb60
-    void* text_surface;                               // +0x05f6e0 the Dirk::CTextSurface the panel texts are drawn into
+    CTextSurface* text_surface;                               // +0x05f6e0 the Dirk::CTextSurface the panel texts are drawn into
     std::uint8_t flipping;                            // +0x05f6e4 1: primary_surface is a flip chain (InitSurfaces 0x42e430)
     std::uint8_t unk05f6e5[0x5f6e8 - 0x5f6e5];
     std::int32_t landscape_view[4];                   // +0x05f6e8 the landscape surface's view rect (left = g_sidebarWidth,

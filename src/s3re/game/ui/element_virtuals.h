@@ -49,7 +49,7 @@ struct ElementVirtuals {
     virtual std::uint32_t OnShow(std::uint32_t shown) = 0;              // +0x6c
     virtual std::uint32_t OnMoved(const RECT* rect, const void* delta) = 0;    // +0x70
     virtual std::uint32_t OnResized(const RECT* rect, const void* delta) = 0;  // +0x74
-    virtual std::uint32_t GetScreen() = 0;                              // +0x78
+    virtual CScreenGroup* GetScreen() = 0;                              // +0x78
     virtual std::uint32_t Post(Message message) = 0;                    // +0x7c PostMessage (a Windows macro)
 };
 

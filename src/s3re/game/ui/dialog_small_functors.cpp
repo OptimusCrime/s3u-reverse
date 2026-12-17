@@ -102,7 +102,7 @@ void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* 
 // ui/game_settings_access.cpp
 // ui/game_settings_players.cpp
 // ui/lobby_serial_prompt.cpp
-void __fastcall Lobby_ForgetLogin(std::uintptr_t self, void*, std::uint32_t close);
+void __fastcall Lobby_ForgetLogin(CLogonDialog* self, void*, std::uint32_t close);
 // ui/ui_dialog_setters.cpp
 // ui/ui_group_children.cpp
 // ui/ui_group_members.cpp

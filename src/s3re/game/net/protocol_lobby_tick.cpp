@@ -107,9 +107,9 @@ void __fastcall Lobby_CLobbyProtocol_UpdatePlayers(lobby_protocol::LobbyProtocol
     while (i < players->length) {
         const std::uint32_t at = S3RE_CALL(kIndexCheck, watcom::LobbyPlayerIndexVector_IndexCheck)(
             players, nullptr, i);
-        reinterpret_cast<lobby_protocol::PlayerProtocol *>(Entry(players, at).protocol)->Update(now);
+        Entry(players, at).protocol->Update(now);
         const std::uint32_t idle = IndexNoClamp(players, static_cast<std::int32_t>(i));
-        if ((reinterpret_cast<lobby_protocol::PlayerProtocol *>(Entry(players, idle).protocol)
+        if ((Entry(players, idle).protocol
                  ->IsClosedOrIdle() &
              0xFF) == 0) {
             ++i;
@@ -123,8 +123,8 @@ void __fastcall Lobby_CLobbyProtocol_UpdatePlayers(lobby_protocol::LobbyProtocol
         const PlayerIndex* const closed =
             reinterpret_cast<const PlayerIndex*>(static_cast<std::uintptr_t>(players->data)) + q;
         auto* const listener =
-            reinterpret_cast<framework::MessageHandlerVirtuals*>(static_cast<std::uintptr_t>(self->listener));
-        const std::uint32_t kind = reinterpret_cast<lobby_protocol::PlayerProtocol *>(Entry(players, p).protocol)
+            self->listener;
+        const std::uint32_t kind = Entry(players, p).protocol
                                        ->CloseKind();
         listener->OnConnectionClosed(closed->key, 1, kind);
         if (players->length != 0) {

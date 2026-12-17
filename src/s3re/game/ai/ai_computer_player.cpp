@@ -106,7 +106,7 @@
 namespace s3re::game {
 
 // ai_helpers.cpp
-void __fastcall AI_SetCurrentPlayer(void* player);
+void __fastcall AI_SetCurrentPlayer(ai::ComputerPlayer* player);
 std::uint32_t __stdcall AI_WordListInsert(std::uint32_t value, std::uint16_t* list, std::uint32_t count);
 std::uint32_t __stdcall AI_WordListRemove(std::uint32_t value, std::uint16_t* list, std::uint32_t count);
 
@@ -173,7 +173,7 @@ void __fastcall AI_TakeBestCandidate(std::uint32_t typeArg);  // ai/ai_map_queri
 namespace {
 
 ComputerPlayer* AsPlayer(ai::ComputerPlayer* self) { return self; }
-BlackBoardNote* AsNote(void* self) { return static_cast<BlackBoardNote*>(self); }
+BlackBoardNote* AsNote(ai::BlackBoardNote* self) { return self; }
 
 // The shape of the list methods 0x5517f0..0x551940: the word list
 // function, then the count follows its result.
@@ -1137,7 +1137,7 @@ void __fastcall WrongRaiseBuildPriorities(ai::ComputerPlayer* self, void* /*edx*
 
 std::uint32_t __fastcall WrongFindChildOfType(ai::ComputerPlayer* self, void* /*edx*/, std::uint32_t type) {
     // Wrong: stops after the first child.
-    const std::uint16_t child = AsNote(self)->first_child;
+    const std::uint16_t child = AsNote(reinterpret_cast<ai::BlackBoardNote*>(self))->first_child;
     if (child == kNoNote) {
         return 0;
     }

@@ -371,7 +371,7 @@ int CompareDrawPanel(test::Context& ctx, DrawPanelFn candidate, int cases, bool 
         std::vector<std::uint8_t> drawerStart(sizeof(CDrawer), 0);
         auto* drawer = reinterpret_cast<CDrawer*>(drawerStart.data());
         drawer->graphics = reinterpret_cast<gfx::CGraphicsData*>(0x6a000);
-        drawer->text_surface = reinterpret_cast<void*>(0x75000);
+        drawer->text_surface = reinterpret_cast<CTextSurface*>(0x75000);
         drawer->panel_left = rng.Range(0, 100);
         drawer->panel_top = rng.Range(0, 100);
         drawer->panel_right = rng.Range(100, 300);

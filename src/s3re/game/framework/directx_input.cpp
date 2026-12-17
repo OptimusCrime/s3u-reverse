@@ -194,8 +194,8 @@ Fn Method(const void* object, std::uint32_t offset) {
     return *reinterpret_cast<Fn const*>(*static_cast<const std::uint8_t* const*>(object) + offset);
 }
 
-std::uint32_t Value(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
+std::uint32_t Value(framework::CDirectInputDevice* p) {
+    return reinterpret_cast<std::uintptr_t>(p);
 }
 
 std::int32_t CheckResult(void* self, std::int32_t hr, const char* where) {

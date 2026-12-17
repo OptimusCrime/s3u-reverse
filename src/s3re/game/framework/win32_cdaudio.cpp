@@ -113,8 +113,8 @@ void CheckMci(std::uint32_t error, std::uint32_t line) {
     }
 }
 
-CCDAudio* AsCD(void* self) {
-    return static_cast<CCDAudio*>(self);
+CCDAudio* AsCD(framework::CCDAudio* self) {
+    return self;
 }
 
 std::uint32_t SendCommand(std::uint32_t device, std::uint32_t message, std::uint32_t flags, void* parameters) {
@@ -484,7 +484,7 @@ void Compare(test::Context& ctx, const Functions& ours, int cases) {
 
 // Wrong: an unsupported-function error is logged too.
 std::uint32_t __fastcall WrongTrackCount(void* self, void*) {
-    const std::uint32_t device = AsCD(self)->device;
+    const std::uint32_t device = AsCD(reinterpret_cast<framework::CCDAudio*>(self))->device;
     if (device == 0) {
         return 0;
     }

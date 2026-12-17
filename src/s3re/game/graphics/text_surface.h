@@ -56,7 +56,7 @@ TextRect* __fastcall CTextSurface_DrawWideText(CTextSurface* self, void* edx, Te
 void __fastcall CTextSurface_Create(CTextSurface* self, void* edx, std::int32_t width, std::int32_t height);
 void __fastcall CTextSurface_AddFont(CTextSurface* self, void* edx, std::int32_t font, const msvc6::String* face,
                                               std::int32_t height, std::uint32_t bold, std::uint32_t italic);
-TextRect* __cdecl CTextSurface_DrawTextF(void* self, TextRect* result, std::int32_t font, const TextRect* rect,
+TextRect* __cdecl CTextSurface_DrawTextF(CTextSurface* self, TextRect* result, std::int32_t font, const TextRect* rect,
                                          std::uint32_t flags, const char* format, ...);
 
 }  // namespace s3re::game

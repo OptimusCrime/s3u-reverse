@@ -172,7 +172,7 @@ void SetUpSurface(test::Rng& rng, std::uint8_t* at, bool nullInterface) {
     auto* const surface = reinterpret_cast<framework::CSurface*>(at);
     surface->createdInterface = static_cast<ddraw::Surface*>(nullInterface ? nullptr : RandomFakeSurface(rng));
     surface->surface = static_cast<ddraw::Surface*>(RandomFakeSurface(rng));
-    surface->owner = FakeDDraw::Game(0);
+    surface->owner = reinterpret_cast<framework::CDirectDraw*>(FakeDDraw::Game(0));
     static const std::uint32_t kVersions[] = {1, 2, 3, 3, 0, 4};
     surface->version = rng.Chance(1, 8) ? rng.Next32() : kVersions[rng.Below(6)];
     if (rng.Chance(1, 2)) {

@@ -10,7 +10,7 @@
 
 namespace s3re::game {
 
-void* __fastcall DirectX_CDisplayMode_Construct(void* self, void* edx, const void* desc);
+ddraw::SurfaceDesc* __fastcall DirectX_CDisplayMode_Construct(ddraw::SurfaceDesc* self, void* edx, const void* desc);
 std::uint32_t __fastcall DirectX_CDisplayMode_IsEqual(const void* self, void* edx, const void* other);
 void* __fastcall ReturnThis(void* self, void* edx);
 std::uint32_t __fastcall DirectX_CGameDrawer_Initialize(framework::CGameDrawer* self, void* edx, void* window);

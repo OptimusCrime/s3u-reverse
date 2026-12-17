@@ -49,7 +49,7 @@ std::uint32_t __fastcall Lobby_Winsock_inet_addr(std::uint32_t text);
 
 using msvc6::String;
 
-void* __fastcall Lobby_CSocketAddress_ConstructFromText(s3re::game::lobby::SocketAddress* self, void* edx, const String* text);
+lobby::SocketAddress* __fastcall Lobby_CSocketAddress_ConstructFromText(s3re::game::lobby::SocketAddress* self, void* edx, const String* text);
 using AddressFromTextFn = decltype(&Lobby_CSocketAddress_ConstructFromText);
 S3RE_HOOK(0x005eca70, Lobby_CSocketAddress_ConstructFromText, AddressFromTextFn,
           Original_Lobby_CSocketAddress_ConstructFromText, Lobby_CSocketAddress_ConstructFromText);
@@ -109,7 +109,7 @@ void AssignPart(String* to, const String* text, std::uint32_t pos, std::uint32_t
 
 // Purpose: makes a lobby socket address from "host:port" text (the host
 // either a dotted IPv4 address or a name resolved later).
-void* __fastcall Lobby_CSocketAddress_ConstructFromText(s3re::game::lobby::SocketAddress* self, void* /*edx*/, const String* text) {
+lobby::SocketAddress* __fastcall Lobby_CSocketAddress_ConstructFromText(s3re::game::lobby::SocketAddress* self, void* /*edx*/, const String* text) {
     auto* const a = reinterpret_cast<TextAddress*>(self);
     const auto textByte = static_cast<std::uint8_t>(Word(text));  // (the argument's stack slot)
     a->vtable = vtables::kCAddress;
@@ -236,11 +236,11 @@ bool Compare(test::Context& ctx, AddressFromTextFn fn, int cases) {
 }
 
 // Wrong: the port not converted to network order.
-void* __fastcall WrongFromText(s3re::game::lobby::SocketAddress* self, void* edx, const String* text) {
+lobby::SocketAddress* __fastcall WrongFromText(s3re::game::lobby::SocketAddress* self, void* edx, const String* text) {
     void* const eax = Lobby_CSocketAddress_ConstructFromText(self, edx, text);
     auto* const a = reinterpret_cast<TextAddress*>(self);
     a->port = static_cast<std::uint16_t>((a->port >> 8) | (a->port << 8));
-    return eax;
+    return reinterpret_cast<game::lobby::SocketAddress*>(eax);
 }
 
 }  // namespace

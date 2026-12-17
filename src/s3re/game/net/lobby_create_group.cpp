@@ -103,16 +103,16 @@ void EraseAndFree(Cleanups& c, String* s) {
 using CreateGroupFn = std::uint32_t(__fastcall*)(LobbySession* self, void* edx, std::uint32_t group,
                                                  std::uint32_t parent);
 
-void __fastcall LobbyClient_CLobbySession_CreateGroup(LobbySession* self, void* edx, std::uint32_t group,
-                                                               std::uint32_t parent);
+void __fastcall LobbyClient_CLobbySession_CreateGroup(LobbySession* self, void* edx, lobby::Group* group,
+                                                               lobby::Group* parent);
 
 S3RE_HOOK(0x005cab50, LobbyClient_CLobbySession_CreateGroup, decltype(&LobbyClient_CLobbySession_CreateGroup), Original_LobbyClient_CLobbySession_CreateGroup,
           LobbyClient_CLobbySession_CreateGroup);
 
 // Purpose: asks the lobby server to add a group (probably a new game or
 // chat room) to a parent group.
-void __fastcall LobbyClient_CLobbySession_CreateGroup(LobbySession* self, void* /*edx*/, std::uint32_t group,
-                                                               std::uint32_t parent) {
+void __fastcall LobbyClient_CLobbySession_CreateGroup(LobbySession* self, void* /*edx*/, lobby::Group* group,
+                                                               lobby::Group* parent) {
     Cleanups c;
     framework::CLock lock{};
     String first{};
@@ -135,8 +135,8 @@ void __fastcall LobbyClient_CLobbySession_CreateGroup(LobbySession* self, void* 
         BuildString(c, &third, empty, kOtherRecipe);
         const std::uint32_t infoAddress = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(S3RE_CALL(kInfoConstruct, Lobby_CGroupInfo_Construct)(info, nullptr)));
         c.Push(kInfoDestroy, info);
-        const std::uint32_t parentId = reinterpret_cast<lobby::Group*>(parent)->GetId();
-        const std::uint32_t groupId = reinterpret_cast<lobby::Group*>(group)->GetId();
+        const std::uint32_t parentId = parent->GetId();
+        const std::uint32_t groupId = group->GetId();
         const std::uint32_t made =
             Call(kAddGroupConstruct, message, groupId, parentId,
                  Address(&third), Address(&second), Address(&first), 0, 0, infoAddress);
@@ -227,7 +227,7 @@ void Compare(test::Context& ctx, CreateGroupFn original, CreateGroupFn ours, int
 
 // Wrong: group and parent swapped.
 std::uint32_t __fastcall WrongCreateGroup(LobbySession* self, void* edx, std::uint32_t group, std::uint32_t parent) {
-    LobbyClient_CLobbySession_CreateGroup(self, edx, parent, group);
+    LobbyClient_CLobbySession_CreateGroup(self, edx, reinterpret_cast<lobby::Group*>(parent), reinterpret_cast<lobby::Group*>(group));
     return 0;
 }
 

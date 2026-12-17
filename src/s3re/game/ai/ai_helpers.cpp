@@ -116,7 +116,7 @@ using GridCellFn = ai::AiGridCell*(__fastcall*)(ai::AiLandEvaluation* self, void
 using FreeGridFn = void(__fastcall*)(ai::AiLandEvaluation* self, void* edx);
 using SetWord4Fn = std::uint16_t(__fastcall*)(s3re::game::ai::AiTaggedRecord* self, void* edx, std::uint32_t value);
 
-void __fastcall AI_SetCurrentPlayer(void* player);
+void __fastcall AI_SetCurrentPlayer(ai::ComputerPlayer* player);
 std::uint32_t __stdcall AI_WordListInsert(std::uint32_t value, std::uint16_t* list, std::uint32_t count);
 std::uint32_t __stdcall AI_WordListRemove(std::uint32_t value, std::uint16_t* list, std::uint32_t count);
 bool __fastcall AI_IsOnMap(std::int32_t v);
@@ -135,9 +135,9 @@ S3RE_HOOK(0x00551a30, AI_SetCurrentPlayer, decltype(&AI_SetCurrentPlayer), Origi
 // Purpose: Makes a computer player the current one before it takes its turn:
 // the AI code finds "its" player number, settings and working data through
 // globals.
-void __fastcall AI_SetCurrentPlayer(void* player) {
-    const auto* computer = static_cast<const ComputerPlayer*>(player);
-    g_aiPlayer = static_cast<ComputerPlayer*>(player);
+void __fastcall AI_SetCurrentPlayer(ai::ComputerPlayer* player) {
+    const auto* computer = player;
+    g_aiPlayer = player;
     g_aiPlayerNumber = computer->player_number;
     g_aiPlayerSetup = &g_aiPlayerSetups[computer->setup_index];
     const std::uint32_t data = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(computer->data));

@@ -45,7 +45,7 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall WCIntVector_ConstructBare(void* self, void*,
+std::uint32_t __fastcall WCIntVector_ConstructBare(watcom::VectorBase* self, void*,
                                                    std::uint32_t capacity);  // game/framework/framework_small.cpp
 }  // namespace s3re::game
 
@@ -211,7 +211,7 @@ S3RE_TEST(NetSessionSendKeys_MatchOriginal) {
 
 S3RE_TEST(NetSessionSendKeys_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareAll(probe, test::AnyFunction(reinterpret_cast<net::NetSession*>(&WrongSend)), 200);
+    CompareAll(probe, test::AnyFunction(&WrongSend), 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

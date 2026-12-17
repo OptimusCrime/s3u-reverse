@@ -66,7 +66,7 @@ namespace s3re::game {
 s3re::game::framework::CMemoryBlock* __fastcall Lobby_MemoryBlock_Copy(framework::CMemoryBlock* self, void*, const void* other);  // net/lobby_memory_block.cpp
 s3re::game::framework::CMemoryBlock* __fastcall Lobby_MemoryBlock_Assign(framework::CMemoryBlock* self, void*,
                                                   std::uint32_t other);  // framework/framework_small.cpp
-lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Copy(void* selfPtr, void*,
+lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Copy(lobby_protocol::PlayerIndex* selfPtr, void*,
                                          const s3re::game::lobby_protocol::PlayerIndex* otherPtr);  // net/protocol_player_index_copy.cpp
 s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Assign(s3re::game::lobby_protocol::PlayerIndex* selfPtr, void*,
                                            const s3re::game::lobby_protocol::PlayerIndex* otherPtr);  // net/protocol_player_index_copy.cpp

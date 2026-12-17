@@ -218,14 +218,14 @@ void __fastcall OpenPrivateChatBody(std::uint32_t self, std::uint8_t* frame, con
                 reinterpret_cast<lobby::CUDPSession*>(session)->AddSender(local->GetAddress());
             session->connection->OpenPlayer(peer);
             SendOpenMessage(c, frame, session, peer, group, args[2]);
-            std::uint8_t* const chat = FrameAt<std::uint8_t>(frame, kChatAt);
-            const std::uint32_t made = reinterpret_cast<lobby::PrivateChat*>(chat)->ConstructFrom(
-                reinterpret_cast<const s3re::game::lobby::Group*>(group), local, peer, kChatOpened);
+            lobby::PrivateChat* const chat = reinterpret_cast<lobby::PrivateChat*>(FrameAt<std::uint8_t>(frame, kChatAt));
+            const std::uint32_t made =
+                chat->ConstructFrom(reinterpret_cast<const s3re::game::lobby::Group*>(group), local, peer, kChatOpened);
             c.Push(kChatDestroy, chat);
             auto* const chats = &session->privateChats;
             S3RE_CALL(kChatsInsertAt, watcom::PrivateChatVector_InsertAt)(chats, nullptr, chats->length, made);
             c.Pop();
-            reinterpret_cast<lobby::PrivateChat*>(chat)->Destroy();
+            chat->Destroy();
             c.Pop();
             session->lock->Leave();
         }

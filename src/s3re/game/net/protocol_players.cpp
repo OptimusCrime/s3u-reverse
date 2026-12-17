@@ -186,7 +186,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_IsIdle_606550(lobby_protocol::Pla
 std::uint32_t __fastcall Lobby_CPlayerProtocol_GetState(lobby_protocol::PlayerProtocol* self, void* edx);
 void __fastcall Lobby_CPlayerProtocol_AdjustConnectionTimeout(lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t value);
 std::uint32_t __fastcall Lobby_CPlayerIndex_ScalarDeletingDestructor(s3re::game::lobby_protocol::PlayerIndex* self, void* edx, std::uint32_t flags);
-void __fastcall Lobby_CPlayerIndex_Destroy(void* self, void* edx);
+void __fastcall Lobby_CPlayerIndex_Destroy(lobby_protocol::PlayerIndex* self, void* edx);
 void __fastcall Lobby_CLobbyProtocol_Update_608ea0(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t index);
 void __fastcall Lobby_CLobbyProtocol_Update_608ec0(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t index);
 void __fastcall Lobby_CLobbyProtocol_OnCloseConnection(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t index,
@@ -337,13 +337,13 @@ S3RE_HOOK(0x00606950, Lobby_CPlayerIndex_Destroy, decltype(&Lobby_CPlayerIndex_D
           Lobby_CPlayerIndex_Destroy);
 
 // Purpose: Destructor of a player index entry (deletes the object it owns).
-void __fastcall Lobby_CPlayerIndex_Destroy(void* self, void* /*edx*/) {
-    PlayerIndex* const entry = static_cast<PlayerIndex*>(self);
+void __fastcall Lobby_CPlayerIndex_Destroy(lobby_protocol::PlayerIndex* self, void* /*edx*/) {
+    PlayerIndex* const entry = self;
     entry->vtable = vtables::kCPlayerIndex;
     if (entry->protocol == 0) {
         return;
     }
-    void* owned = Pointer(entry->protocol);
+    void* owned = entry->protocol;
     const std::uint32_t deleter = **static_cast<std::uint32_t**>(owned);
     reinterpret_cast<This1Fn>(static_cast<std::uintptr_t>(deleter))(owned, nullptr, kDeleteFlag);
 }
@@ -685,7 +685,7 @@ void SetUpOperation(test::Context& ctx, int op, std::uint8_t* buffer) {
         if (ctx.rng().Chance(1, 3)) {
             entry->protocol = 0;
         } else {
-            entry->protocol = Address(buffer + 0x200);
+            entry->protocol = reinterpret_cast<lobby_protocol::PlayerProtocol*>(Address(buffer + 0x200));
             *reinterpret_cast<std::uint32_t*>(buffer + 0x200) = Address(buffer + 0x210);  // its vtable
             *reinterpret_cast<std::uint32_t*>(buffer + 0x210) = Address(reinterpret_cast<const void*>(&OwnedDeleter));
         }
@@ -766,7 +766,7 @@ void CompareProtocolPlayers(test::Context& ctx, const Ops& candidate, int cases)
             PlayerIndex* entryA = reinterpret_cast<PlayerIndex*>(bufferA.data());
             if (entryA->protocol != 0) {
                 PlayerIndex* entryB = reinterpret_cast<PlayerIndex*>(bufferB.data());
-                entryB->protocol = Address(bufferB.data() + 0x200);
+                entryB->protocol = reinterpret_cast<lobby_protocol::PlayerProtocol*>(Address(bufferB.data() + 0x200));
                 *reinterpret_cast<std::uint32_t*>(bufferB.data() + 0x200) = Address(bufferB.data() + 0x210);
             }
         }

@@ -21,7 +21,7 @@ std::uint32_t __fastcall CMenuSharedData_IsRequestSuperseded(const s3re::game::M
 std::uint32_t __fastcall CMenuSharedData_Lock(s3re::game::MenuSharedData* self, void* edx);
 void __fastcall CMenuSharedData_RequestCreateSession(s3re::game::MenuSharedData* self, void* edx, const s3re::msvc6::String* gameName, const s3re::msvc6::String* password);
 std::uint32_t __fastcall CMenuSharedData_RequestCreateSessionTCP(s3re::game::MenuSharedData* self, void* edx, std::uint32_t gameName, std::uint32_t playerName);
-void __fastcall CMenuSharedData_RequestJoinLobbyGame(s3re::game::MenuSharedData* self, void* edx, std::uintptr_t game, const s3re::msvc6::String* password);
+void __fastcall CMenuSharedData_RequestJoinLobbyGame(s3re::game::MenuSharedData* self, void* edx, s3re::game::lobby::Group* game, const s3re::msvc6::String* password);
 void __fastcall CMenuSharedData_RequestLeaveSession(s3re::game::MenuSharedData* self, void* edx);
 std::uint32_t __fastcall CMenuSharedData_RequestOpenConnection(s3re::game::MenuSharedData* self, void* edx, std::uint32_t providerIndex, const s3re::msvc6::String* address);
 void __fastcall CMenuSharedData_SetNetError(s3re::game::MenuSharedData* self, void* edx, std::int32_t code);
@@ -65,7 +65,7 @@ __forceinline void MenuSharedData::RequestCreateSession(const s3re::msvc6::Strin
 __forceinline std::uint32_t MenuSharedData::RequestCreateSessionTCP(std::uint32_t gameName, std::uint32_t playerName) {
     return S3RE_CALL(0x00467c80, CMenuSharedData_RequestCreateSessionTCP)(this, nullptr, gameName, playerName);
 }
-__forceinline void MenuSharedData::RequestJoinLobbyGame(std::uintptr_t game, const s3re::msvc6::String* password) {
+__forceinline void MenuSharedData::RequestJoinLobbyGame(s3re::game::lobby::Group* game, const s3re::msvc6::String* password) {
     return S3RE_CALL(0x00467e00, CMenuSharedData_RequestJoinLobbyGame)(this, nullptr, game, password);
 }
 __forceinline void MenuSharedData::RequestLeaveSession() {

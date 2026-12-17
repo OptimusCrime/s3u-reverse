@@ -100,7 +100,8 @@ gfx::ClipRect* Dispatch(const Functions* f, const Call* c) {
         return f->drawText(test::AnyPointer(c->surface), nullptr, c->result, c->font, c->rect, c->flags,
                                                            c->text);
     case Op::DrawTextF:
-        return f->drawTextF(c->surface, c->result, c->font, c->rect, c->flags, c->format, c->a, c->s, c->b);
+        return f->drawTextF(static_cast<CTextSurface*>(c->surface), c->result, c->font, c->rect, c->flags, c->format,
+                            c->a, c->s, c->b);
     case Op::AddFont: return reinterpret_cast<gfx::ClipRect*>(f->addFont(test::AnyPointer(c->surface), nullptr, c->font, c->text, static_cast<std::int32_t>(c->a), c->b,
                                         c->flags), 0u);
     case Op::Create:
@@ -430,7 +431,7 @@ S3RE_TEST(TextSurfaceLifetime_MatchesOriginal) {
 
 S3RE_TEST(TextSurfaceLifetime_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareLifetime(probe, test::AnyFunction(&CTextSurface_Construct), test::AnyFunction(&CTextSurface_Destroy), test::AnyFunction(reinterpret_cast<CTextSurface*>(&WrongDestroyFonts)), 1000);
+    CompareLifetime(probe, test::AnyFunction(&CTextSurface_Construct), test::AnyFunction(&CTextSurface_Destroy), test::AnyFunction(&WrongDestroyFonts), 1000);
     S3RE_EXPECT(probe.failures() > 0);
 }
 

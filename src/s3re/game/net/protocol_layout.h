@@ -58,7 +58,7 @@ struct PlayerProtocol {
     std::int32_t state;                  // +0x278 0 idle .. 8 (the list: protocol_player_state.cpp, re/structs.md)
     std::uint32_t arg27c;                // +0x27c
     std::uint32_t key;                   // +0x280 the player's key, the receiver of the blocks it builds
-    std::uint32_t connection;            // +0x284 the object blocks are sent through (slot 0)
+    framework::MessageHandlerVirtuals* connection;            // +0x284 the object blocks are sent through (slot 0)
     std::uint32_t ackedSends;            // +0x288 the sends of the acknowledged blocks
     std::uint32_t ackedBlocks;           // +0x28c the blocks acknowledged
     std::int32_t maxSends;               // +0x290 the most sends of one block
@@ -123,7 +123,7 @@ static_assert(sizeof(PlayerProtocol) == 0x2ac);
 struct PlayerIndex {
     std::uint32_t vtable;    // +0 0x65d5ec
     std::uint32_t key;       // +4
-    std::uint32_t protocol;  // +8 the player's CPlayerProtocol (owned)
+    PlayerProtocol* protocol;  // +8 the player's CPlayerProtocol (owned)
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::lobby_protocol::PlayerIndex* Assign(const s3re::game::lobby_protocol::PlayerIndex* otherPtr);
@@ -142,7 +142,7 @@ struct LobbyProtocol {
     std::uint32_t vtable;                  // +0x000
     std::uint8_t record[0x1c];             // +0x004 (reset by 0x603ef0)
     watcom::ValueVector<PlayerIndex> players;            // +0x020 WCValOrderedVector<CPlayerIndex>, sorted by key
-    std::uint32_t listener;                // +0x03c the message handler (Lobby::CLMMessageHandler)
+    framework::MessageHandlerVirtuals* listener;                // +0x03c the message handler (Lobby::CLMMessageHandler)
     std::uint32_t unk40;                   // +0x040 passed on to each player's protocol, as the listener is
     std::uint32_t unk44;                   // +0x044 likewise
     std::uint32_t bytesSent;               // +0x048 all bytes sent
@@ -153,7 +153,7 @@ struct LobbyProtocol {
 
     // <generated methods: python tools/class_methods.py gen>
     void AnswerPlayer(std::uint32_t key);
-    void FilterReceivedBlock(std::uint32_t key, void* msg, s3re::watcom::VectorBase* messages);
+    void FilterReceivedBlock(std::uint32_t key, s3re::game::framework::CLMMessageBlock* msg, s3re::watcom::VectorBase* messages);
     s3re::game::lobby_protocol::PlayerProtocol* GetPlayer(std::uint32_t key);
     std::uint32_t GetPlayerCount();
     std::uint32_t GetPlayerKeyAt(std::uint32_t index);

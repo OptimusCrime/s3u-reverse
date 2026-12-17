@@ -65,7 +65,7 @@ std::int32_t __fastcall DirectX_CSoundEffect_Play(framework::CSoundEffect* self,
 std::uint32_t __fastcall DirectX_CSoundEffect_PurgeStoppedDuplicates(framework::CSoundEffect* self, void* edx);
 std::uint32_t __fastcall DirectX_CSoundEffectBuffer_Restore(s3re::game::framework::CSoundEffectBuffer* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectSound_RestoreIfActive(framework::CDirectSound* self, void* edx);
-void* __fastcall DirectX_CSoundEffectBuffer_DuplicateInto(s3re::game::framework::CSoundEffectBuffer* self, void* edx, s3re::game::framework::CSoundEffectBuffer* dest);
+framework::CSoundEffect* __fastcall DirectX_CSoundEffectBuffer_DuplicateInto(s3re::game::framework::CSoundEffectBuffer* self, void* edx, s3re::game::framework::CSoundEffectBuffer* dest);
 std::uint32_t __fastcall EffectBufferDict_NewNode(s3re::game::fileformats::SkipListDict* self, void* edx, const void* pair, std::uint32_t level);
 std::uint32_t __fastcall EffectBufferDict_DestroyNode(s3re::game::fileformats::SkipListDict* self, void* edx, std::uint32_t node,
                                                       std::uint32_t level);
@@ -281,7 +281,11 @@ void DumpBuffer(std::vector<std::uint32_t>& out, const CSoundEffectBuffer* buffe
     out.push_back(buffer->vtable);
     out.push_back(test::DSoundLogPointer(buffer->buffer));
     out.push_back(buffer->createFlags);
-    out.push_back(buffer->effect == effect ? 1u : buffer->effect == nullptr ? 0u : 2u);
+    out.push_back(buffer->effect ==
+                          const_cast<framework::CSoundEffect*>(reinterpret_cast<const framework::CSoundEffect*>(effect))
+                      ? 1u
+                  : buffer->effect == nullptr ? 0u
+                                              : 2u);
 }
 
 void DumpFile(std::vector<std::uint32_t>& out, const void* object) {
@@ -375,7 +379,7 @@ std::uint32_t RunStep(const Guarded* g) {
             dest.vtable = vtables::kCSoundEffectBuffer;
             dest.buffer = FakeDSound::Buffer(step.pick % test::kFakeSoundBuffers);
             dest.createFlags = step.flags;
-            dest.effect = reinterpret_cast<void*>(step.pick);
+            dest.effect = reinterpret_cast<framework::CSoundEffect*>(step.pick);
             const void* const r = f->duplicateInto(&effect->master, nullptr, &dest);
             DumpBuffer(out, &dest, effect);
             return r == effect ? 1 : 0;

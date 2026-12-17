@@ -80,7 +80,7 @@
 
 namespace s3re::game {
 msvc6::String* __fastcall Lobby_AskSerial(std::uintptr_t self, void*, msvc6::String* result);  // ui/lobby_serial_prompt.cpp
-void __fastcall Lobby_ForgetLogin(std::uintptr_t self, void*, std::uint32_t close);   // ui/lobby_serial_prompt.cpp
+void __fastcall Lobby_ForgetLogin(CLogonDialog* self, void*, std::uint32_t close);   // ui/lobby_serial_prompt.cpp
 }  // namespace s3re::game
 
 namespace s3re::game::ui {
@@ -225,7 +225,7 @@ s3re::game::CLogonDialog* __fastcall CLogonDialog_Construct(CLogonDialog* dialog
     dialog->SetDefaultButton(build::Address(&dialog->button370));
     dialog->SetCancelButton(build::Address(&dialog->cancel_button));
     AskSerialAndDrop(dialog);
-    S3RE_CALL(lgd::kForgetLogin, Lobby_ForgetLogin)(reinterpret_cast<std::uintptr_t>(dialog), nullptr, 0);
+    S3RE_CALL(lgd::kForgetLogin, Lobby_ForgetLogin)(dialog, nullptr, 0);
     return dialog;
 }
 

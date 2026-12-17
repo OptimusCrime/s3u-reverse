@@ -76,9 +76,9 @@ std::uint32_t DeleteLink(watcom::IsvSList& list, watcom::SLink* link) {
     return list.Virtual().DestroyLink(link);
 }
 
-std::uint8_t HasQueued(std::uintptr_t screen) {
+std::uint8_t HasQueued(const ui::CScreen* screen) {
     return static_cast<std::uint8_t>(  // the callers read AL only
-        reinterpret_cast<const ui::CScreen*>(screen)->HasQueuedMessages());
+        screen->HasQueuedMessages());
 }
 
 // Takes the first queued message out into `message`; false (message
@@ -104,15 +104,15 @@ using PopModalFn = std::uint32_t(__fastcall*)(ui::CScreenGroup* self, void* edx,
 
 // Purpose: Handles one message the screen's elements posted (one per call
 // from the UI loop).
-void __fastcall CScreen_ProcessQueuedMessage(std::uintptr_t self, void*) {
+void __fastcall CScreen_ProcessQueuedMessage(ui::CScreen* self, void*) {
     const std::uint32_t queued =
-        reinterpret_cast<const ui::CScreen*>(self)->HasQueuedMessages();
+        self->HasQueuedMessages();
     if (static_cast<std::uint8_t>(queued) == 0) {
         return;
     }
     Message message;  // uninitialized when the queue has no link (as the original; can't happen)
-    TakeMessage(reinterpret_cast<ui::CScreen*>(self)->messages, message);
-    Dispatch(VirtualBase(self, 4), message);
+    TakeMessage(self->messages, message);
+    Dispatch(VirtualBase(reinterpret_cast<std::uintptr_t>(self), 4), message);
 }
 
 // Purpose: A screen's message handler: first the messages its elements
@@ -120,7 +120,7 @@ void __fastcall CScreen_ProcessQueuedMessage(std::uintptr_t self, void*) {
 std::uint32_t __fastcall CScreen_OnMessage(std::uintptr_t self, void*, Message message) {
     const std::uintptr_t screen = self + off::kElementToScreen;
     std::uint32_t result = 0;
-    while (HasQueued(screen) != 0) {
+    while (HasQueued(reinterpret_cast<const game::ui::CScreen*>(screen)) != 0) {
         Message queued = message;  // a null link hands over the argument
         TakeMessage(reinterpret_cast<ui::CScreen*>(screen)->messages, queued);
         result = Dispatch(VirtualBase(screen, 4), queued);
@@ -244,7 +244,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     };
     kit::Compare(
         ctx, "ProcessQueuedMessage", cases, screen,
-        [](std::uintptr_t base, test::Rng&) { return Original_CScreen_ProcessQueuedMessage(base + kThis, nullptr); },
+        [](std::uintptr_t base, test::Rng&) { return Original_CScreen_ProcessQueuedMessage(reinterpret_cast<game::ui::CScreen*>(base + kThis), nullptr); },
         [&](std::uintptr_t base, test::Rng&) { return ours.process(base + kThis, nullptr); }, 0xffffffffu,
         &QueueEffect);
     // OnMessage: `this` = the element part; the screen 0x98 before it.
@@ -289,7 +289,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
 
 std::uint32_t __fastcall WrongOnMessage(std::uintptr_t self, void* edx, Message message) {
     const std::uintptr_t screen = self + off::kElementToScreen;
-    if (HasQueued(screen) != 0) {  // only one queued message
+    if (HasQueued(reinterpret_cast<const game::ui::CScreen*>(screen)) != 0) {  // only one queued message
         Message queued = message;
         TakeMessage(reinterpret_cast<ui::CScreen*>(screen)->messages, queued);
         Dispatch(VirtualBase(screen, 4), queued);

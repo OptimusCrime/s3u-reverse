@@ -67,8 +67,9 @@ void __fastcall CGraphicsData_Close(gfx::CGraphicsData* self, void* /*edx*/) {
     if (gfx->views[0] != 0) {
         for (std::size_t group = 0; group < gfx::kGroups; ++group) {
             if (gfx->views[group] != 0) {
-                void* const mapping = reinterpret_cast<void*>(gfx->mappings[group]);
-                (reinterpret_cast<framework::CFileMapping*>(mapping))->UnmapView(gfx->views[group]);
+                framework::CFileMapping* const mapping =
+                    reinterpret_cast<framework::CFileMapping*>(gfx->mappings[group]);
+                (mapping)->UnmapView(gfx->views[group]);
                 // Read again: the mapping pointer after the call, as the original.
                 reinterpret_cast<framework::HandleVirtuals*>(gfx->mappings[group])->Close();
             }

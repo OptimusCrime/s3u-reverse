@@ -69,10 +69,10 @@ struct IntVector : VectorBase {
         return S3RE_CALL(0x00428d10, WordVectorInsertAt)(this, nullptr, static_cast<std::int32_t>(index),
                                                          static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(value)));
     }
-    std::uint32_t Assign(const void* from) {
-        return S3RE_CALL(0x00463ab0, DwordVector_Assign)(this, nullptr, static_cast<const VectorBase*>(from));
+    std::uint32_t Assign(const VectorBase* from) {
+        return S3RE_CALL(0x00463ab0, DwordVector_Assign)(this, nullptr, from);
     }
-    std::uint32_t Assign(std::uintptr_t from) { return Assign(reinterpret_cast<const void*>(from)); }
+    std::uint32_t Assign(std::uintptr_t from) { return Assign(reinterpret_cast<const watcom::VectorBase*>(from)); }
 };
 static_assert(sizeof(IntVector) == sizeof(VectorBase));
 

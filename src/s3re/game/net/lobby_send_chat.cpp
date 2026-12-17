@@ -158,26 +158,26 @@ void ShortenSpaceRuns(Cleanups& c, std::uint8_t* frame, String* copy) {
 }
 
 void SendToGroup(Cleanups& c, std::uint8_t* frame, LobbySession* session, std::uint32_t group, String* copy) {
-    std::uint8_t* const local = frame + kGroupAt;
+    lobby::Group* const local = reinterpret_cast<lobby::Group*>(frame + kGroupAt);
     std::uint8_t* const message = frame + kObjectAt;
     Call(S3RE_CALL(kGroupsFind, watcom::LobbyGroupVector_Find), GroupsOf(session), group, Address(local));
     auto* players =
-        reinterpret_cast<lobby::Group*>(local)->GetPlayers();
+        local->GetPlayers();
     for (std::uint32_t i = 0; i < players->length;
-         ++i, players = reinterpret_cast<lobby::Group*>(local)->GetPlayers()) {
-        players = reinterpret_cast<lobby::Group*>(local)->GetPlayers();
+         ++i, players = local->GetPlayers()) {
+        players = local->GetPlayers();
         const std::uint32_t player =
             players->data +
             S3RE_CALL(kPlayersIndexCheck, watcom::LobbyPlayerVector_FixIndex)(players, nullptr, i) * kPlayerBytes;
-        if (static_cast<std::uint8_t>(
-                Call(S3RE_CALL(kSamePlayer, Lobby_EqualField4), player, session->ownPlayer)) != 0) {
+        if (static_cast<std::uint8_t>(Call(S3RE_CALL(kSamePlayer, Lobby_EqualField4), player,
+                                           reinterpret_cast<std::uintptr_t>(session->ownPlayer))) != 0) {
             continue;
         }
-        const std::uint32_t from = reinterpret_cast<lobby::Player*>(session->ownPlayer)->GetId();
+        const std::uint32_t from = session->ownPlayer->GetId();
         const std::uint32_t made = Call(S3RE_CALL(kChatMessageConstruct, Lobby_CLMChatMessage2_Construct), message,
-                                        reinterpret_cast<lobby::Group*>(local)->GetId(), from, Address(copy), 0);
+                                        local->GetId(), from, Address(copy), 0);
         c.Push(kMessageUnwind, message);
-        players = reinterpret_cast<lobby::Group*>(local)->GetPlayers();
+        players = local->GetPlayers();
         auto* to = reinterpret_cast<lobby::Player*>(
             players->data +
             S3RE_CALL(kPlayersIndexCheck, watcom::LobbyPlayerVector_FixIndex)(players, nullptr, i) * kPlayerBytes);
@@ -187,7 +187,7 @@ void SendToGroup(Cleanups& c, std::uint8_t* frame, LobbySession* session, std::u
         c.Pop();
         reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
     }
-    const std::uint32_t own = reinterpret_cast<lobby::Player*>(session->ownPlayer)->GetId();
+    const std::uint32_t own = session->ownPlayer->GetId();
     lobby::ChatMessage* const chat = reinterpret_cast<lobby::ChatMessage*>(message)->ConstructFull(
         reinterpret_cast<lobby::Group*>(group)->GetId(), own, copy, 0);
     c.Push(kChatDestroy, message);
@@ -230,8 +230,8 @@ void __fastcall SendChatMessageBody(std::uint32_t self, std::uint8_t* frame, con
             lock->Unlock();
             return;
         }
-        std::uint8_t* const local = frame + kGroupAt;
-        reinterpret_cast<lobby::Group*>(local)->Construct();
+        lobby::Group* const local = reinterpret_cast<lobby::Group*>(frame + kGroupAt);
+        local->Construct();
         c.Push(kGroupDestroy, local);
         String* const empty = FrameAt<String>(frame, kEmptyAt);
         empty->allocator = frame[kCopyAllocatorAt];
@@ -252,7 +252,7 @@ void __fastcall SendChatMessageBody(std::uint32_t self, std::uint8_t* frame, con
         }
         EraseAndFree(c, empty);
         c.Pop();
-        reinterpret_cast<lobby::Group*>(local)->Destroy();
+        local->Destroy();
         c.Pop();
         copy->Destroy();
         c.Pop();
@@ -363,7 +363,7 @@ void Compare(test::Context& ctx, SendChatMessageFn original, SendChatMessageFn o
         auto* const groups = &session->groups;
         groups->vtable = test::scene::ThisVtableAddress();
         groups->length = rng.Chance(1, 6) ? 0 : 1 + rng.Below(4);
-        session->ownPlayer = test::scene::SceneAt(0x2a00);
+        session->ownPlayer = reinterpret_cast<lobby::Player*>(test::scene::SceneAt(0x2a00));
         PutChatText(initial.data(), rng);
         const std::uint32_t throwAt = rng.Chance(1, 3) ? 1 + rng.Below(30) : 0;
         test::scene::RunOptions options;

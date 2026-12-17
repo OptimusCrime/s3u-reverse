@@ -150,8 +150,8 @@ void __fastcall CNetThread_OnNetExecuteTo(NetThread* self, void*, const std::uin
     VectorBase* const executes = &view->acknowledge_vector;
     std::uint32_t i = 0;
     while (i < executes->length) {
-        const std::uint32_t entryAddress = Words(executes->data)[i];
-        const auto* const entry = reinterpret_cast<const ExecuteEntry*>(static_cast<std::uintptr_t>(entryAddress));
+        ExecuteEntry* const entryAddress = reinterpret_cast<ExecuteEntry*>(Words(executes->data)[i]);
+        const auto* const entry = entryAddress;
         if (entry->step > self->last_step) {
             ++i;
             continue;
@@ -164,8 +164,8 @@ void __fastcall CNetThread_OnNetExecuteTo(NetThread* self, void*, const std::uin
         }
         if (entryAddress != 0) {
             S3RE_CALL(kFreeEntry, Net_DeletePointee_49d980)(
-                reinterpret_cast<void*>(static_cast<std::uintptr_t>(entryAddress)), nullptr);
-            msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(entryAddress)));
+                entryAddress, nullptr);
+            msvc6::GameOperatorDelete(entryAddress);
         }
     }
 }

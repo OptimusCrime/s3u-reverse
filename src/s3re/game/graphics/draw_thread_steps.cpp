@@ -112,7 +112,7 @@ using gfx::CDrawThread;
 
 using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using WaitFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t timeout, std::uint32_t flag);
-CDrawThread* AsThread(void* self) { return static_cast<CDrawThread*>(self); }
+CDrawThread* AsThread(gfx::CDrawThread* self) { return self; }
 
 void LogNoDrawData() { GameDebugLog(texts::kDrawNoData, g_unk7dfd28.get(), g_pathPhase.get()); }
 
@@ -562,7 +562,7 @@ void Compare(test::Context& ctx, Target target, const Functions& f, int cases) {
 std::uint32_t __fastcall WrongFetchDrawData(void* self, void* /*edx*/) {
     std::uint32_t result = 0;
     void* caught = nullptr;
-    if (FetchGuarded(AsThread(self), &result, &caught)) {
+    if (FetchGuarded(AsThread(reinterpret_cast<gfx::CDrawThread*>(self)), &result, &caught)) {
         return result;
     }
     if (caught != nullptr) {

@@ -236,7 +236,7 @@ private:
     void Assign(const Whisper& w, String* target, std::uint32_t source, std::uint32_t pos, std::uint32_t n);
     std::uint32_t Find(const Whisper& w, const char* what);
     bool ParseWhisper(const Whisper& w);
-    bool IsPlayer(const Whisper& w, std::uint32_t i, std::uint32_t upperName);
+    bool IsPlayer(const Whisper& w, std::uint32_t i, msvc6::String* upperName);
     void WhisperTo(const Whisper& w, std::uint32_t i);
     void NotFound(const Whisper& w);
     void AddText(const char* text, const std::size_t (&alloc)[3]);
@@ -253,23 +253,22 @@ private:
 
 // The local group: the session's group, or an empty one.
 void Command::FindLocalGroup() {
-    std::uint8_t* const local = frame_ + kGroupAt;
+    lobby::Group* const local = reinterpret_cast<lobby::Group*>(frame_ + kGroupAt);
     VectorBase* const groups = GroupsOf(session_);
     auto* const index = FrameAt<std::uint32_t>(frame_, kIndexAt);
     *index = 0;
     if (groups->length != 0) {
         if (groups->Find(Pointer(group_), kFindGroupMode, index) != 0) {
-            reinterpret_cast<lobby::Group*>(local)->Assign(
-                reinterpret_cast<const s3re::game::lobby::Group*>(groups->data + *index * kGroupBytes));
+            local->Assign(reinterpret_cast<const s3re::game::lobby::Group*>(groups->data + *index * kGroupBytes));
             return;
         }
     }
-    std::uint8_t* const empty = frame_ + kEmptyGroupAt;
-    reinterpret_cast<lobby::Group*>(empty)->Construct();
+    lobby::Group* const empty = reinterpret_cast<lobby::Group*>(frame_ + kEmptyGroupAt);
+    empty->Construct();
     c_.Push(kGroupDestroy, empty);
-    reinterpret_cast<lobby::Group*>(local)->Assign(reinterpret_cast<const s3re::game::lobby::Group*>(empty));
+    local->Assign(empty);
     c_.Pop();
-    reinterpret_cast<lobby::Group*>(empty)->Destroy();
+    empty->Destroy();
 }
 
 // Whether the text's first `length` characters, upper-cased, are `command`.
@@ -296,14 +295,14 @@ void Command::IgnorePlayer(std::uint32_t cut, std::uint32_t ignore) {
 
 // A line for the group's chat (a CChatMessage handed to AddChatMessage).
 void Command::AddLine(const msvc6::String* line) {
-    std::uint8_t* const chat = frame_ + kChatAt;
-    const std::uint32_t own = reinterpret_cast<lobby::Player*>(session_->ownPlayer)->GetId();
-    lobby::ChatMessage* const made = reinterpret_cast<lobby::ChatMessage*>(chat)->ConstructFull(
-        reinterpret_cast<lobby::Group*>(group_)->GetId(), own, line, 0);
+    lobby::ChatMessage* const chat = reinterpret_cast<lobby::ChatMessage*>(frame_ + kChatAt);
+    const std::uint32_t own = session_->ownPlayer->GetId();
+    lobby::ChatMessage* const made =
+        chat->ConstructFull(reinterpret_cast<lobby::Group*>(group_)->GetId(), own, line, 0);
     c_.Push(kChatDestroy, chat);
     session_->AddChatMessage(made);
     c_.Pop();
-    reinterpret_cast<lobby::ChatMessage*>(chat)->Destroy();
+    chat->Destroy();
 }
 
 // target = string(source, pos, n) through a temporary.
@@ -365,7 +364,7 @@ bool Command::ParseWhisper(const Whisper& w) {
 
 // Whether player i's name, upper-cased, is the upper-cased name (the
 // match flag, F+0x11, set).
-bool Command::IsPlayer(const Whisper& w, std::uint32_t i, std::uint32_t upperName) {
+bool Command::IsPlayer(const Whisper& w, std::uint32_t i, msvc6::String* upperName) {
     String* const playerName = At(w.playerName);
     String* const upperPlayer = At(w.upperPlayer);
     const std::uint32_t named =
@@ -374,7 +373,7 @@ bool Command::IsPlayer(const Whisper& w, std::uint32_t i, std::uint32_t upperNam
     const std::uint32_t upper =
         Call(S3RE_CALL(kToUpperCopy, game::ui::Lobby_ToUpperCopy), named, Address(upperPlayer));
     c_.Push(kStringDestroy, upperPlayer);
-    frame_[kMatchAt] = Call(S3RE_CALL(kCompareString, msvc6::String_CompareString), upper, upperName) == 0 ? 1 : 0;
+    frame_[kMatchAt] = Call(S3RE_CALL(kCompareString, msvc6::String_CompareString), upper, reinterpret_cast<std::uintptr_t>(upperName)) == 0 ? 1 : 0;
     Free(w, upperPlayer);
     Free(w, playerName);
     return frame_[kMatchAt] != 0;
@@ -383,7 +382,7 @@ bool Command::IsPlayer(const Whisper& w, std::uint32_t i, std::uint32_t upperNam
 // The message sent to player i; the line "Whispering to name: message".
 void Command::WhisperTo(const Whisper& w, std::uint32_t i) {
     std::uint8_t* const message = frame_ + kLobbyMessageAt;
-    const std::uint32_t own = reinterpret_cast<lobby::Player*>(session_->ownPlayer)->GetId();
+    const std::uint32_t own = session_->ownPlayer->GetId();
     const std::uint32_t made =
         Call(S3RE_CALL(kWhisperConstruct, Lobby_CLMChatMessage2_Construct), message,
              reinterpret_cast<lobby::Group*>(frame_ + kGroupAt)->GetId(), own, Address(Message()), kWhisperFlag);
@@ -471,7 +470,7 @@ void Command::RunWhisper(const Whisper& w) {
                      message->ptr != nullptr ? message->ptr : empty);
         for (std::uint32_t i = 0; i < Players()->length; ++i) {
             String* const upperName = At(w.upperName);
-            const std::uint32_t upper = reinterpret_cast<std::uint32_t>(S3RE_CALL(kToUpperCopy, ui::Lobby_ToUpperCopy)(Name(), nullptr, upperName));
+            msvc6::String* const upper = S3RE_CALL(kToUpperCopy, ui::Lobby_ToUpperCopy)(Name(), nullptr, upperName);
             c_.Push(kStringDestroy, upperName);
             const bool match = IsPlayer(w, i, upper);
             Free(w, upperName);
@@ -533,14 +532,14 @@ void __fastcall RunChatCommandBody(std::uint32_t self, std::uint8_t* frame, cons
     auto* const session = static_cast<LobbySession*>(Pointer(self));
     const std::uint32_t group = args[0];
     const auto* const text = static_cast<const String*>(Pointer(args[1]));
-    std::uint8_t* const lock = frame + kLockAt;
-    std::uint8_t* const local = frame + kGroupAt;
+    framework::CLock* const lock = reinterpret_cast<framework::CLock*>(frame + kLockAt);
+    lobby::Group* const local = reinterpret_cast<lobby::Group*>(frame + kGroupAt);
     String* const name = FrameAt<String>(frame, kNameAt);
     Cleanups c;
     Guarded(c, [&] {
-        reinterpret_cast<framework::CLock*>(lock)->Lock(session->lock);
+        lock->Lock(session->lock);
         c.Push(kLockDestroy, lock);
-        reinterpret_cast<lobby::Group*>(local)->Construct();
+        local->Construct();
         c.Push(kGroupDestroy, local);
         name->Default(frame + kByte6b);
         c.Push(kStringDestroy, name);
@@ -549,9 +548,9 @@ void __fastcall RunChatCommandBody(std::uint32_t self, std::uint8_t* frame, cons
         c.Pop();
         name->Destroy();
         c.Pop();
-        S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy)(reinterpret_cast<lobby::Group*>(local), nullptr);
+        S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy)(local, nullptr);
         c.Pop();
-        reinterpret_cast<framework::CLock*>(lock)->Unlock();
+        lock->Unlock();
     });
 }
 
@@ -692,7 +691,7 @@ void Compare(test::Context& ctx, RunChatCommandFn original, RunChatCommandFn our
         groups->vtable = test::scene::ThisVtableAddress();
         groups->length = rng.Chance(1, 6) ? 0 : 1 + rng.Below(4);
         groups->data = test::scene::SceneAt(kGroupsAt);
-        session->ownPlayer = test::scene::SceneAt(kOwnPlayerAt);
+        session->ownPlayer = reinterpret_cast<lobby::Player*>(test::scene::SceneAt(kOwnPlayerAt));
         PutCommandText(initial.data(), rng);
         const std::uint32_t throwAt = rng.Chance(1, 3) ? 1 + rng.Below(40) : 0;
         test::scene::RunOptions options;

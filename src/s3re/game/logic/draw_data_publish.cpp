@@ -36,7 +36,7 @@ std::uint32_t __fastcall CLogicThread_PublishDrawData(CLogicThread* self, void*)
         static_cast<volatile std::int32_t*>(self->draw_slot),
         static_cast<std::int32_t>(reinterpret_cast<std::uintptr_t>(self->draw_data)));
     self->draw_data = reinterpret_cast<void*>(static_cast<std::uintptr_t>(static_cast<std::uint32_t>(previous)));
-    return reinterpret_cast<framework::CEvent*>(self->draw_event)->Set();
+    return self->draw_event->Set();
 }
 
 using PublishFn = decltype(&CLogicThread_PublishDrawData);
@@ -100,7 +100,7 @@ void ComparePublish(test::Context& ctx, PublishFn candidate, int cases) {
 std::uint32_t __fastcall WrongPublish(CLogicThread* self, void*) {
     *static_cast<volatile std::uint32_t*>(self->draw_slot) =
         static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->draw_data));
-    return S3RE_CALL(kEventSet, Win32_CEvent_Set)(reinterpret_cast<framework::CEvent*>(self->draw_event), nullptr);
+    return S3RE_CALL(kEventSet, Win32_CEvent_Set)(self->draw_event, nullptr);
 }
 
 }  // namespace

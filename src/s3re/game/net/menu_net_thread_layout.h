@@ -51,7 +51,7 @@ struct CNetThread : framework::CGameThread {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Construct(s3re::game::net::NetSession* session, s3re::game::MenuSharedData* shared, std::uint32_t flag);
-    void CreateSession(std::uint32_t playerName, const s3re::msvc6::String* sessionName, const s3re::msvc6::String* password);
+    void CreateSession(const s3re::msvc6::String* playerName, const s3re::msvc6::String* sessionName, const s3re::msvc6::String* password);
     void EnterSession();
     void LeaveSession(std::uint32_t state, std::uint32_t setRequest);
     void OnExit();

@@ -151,8 +151,8 @@ void __fastcall Win32_CWin32Waitable_Destroy(void* self, void*) {
         parts->bag = 0;
     }
     // (self - 4 == 0 would pass null, as the compiler's adjustment does.)
-    void* const handle = reinterpret_cast<std::uintptr_t>(self) - 4 != 0 ? self : nullptr;
-    reinterpret_cast<framework::CWin32Handle*>(handle)->Destroy();
+    framework::CWin32Handle* const handle = reinterpret_cast<game::framework::CWin32Handle*>(reinterpret_cast<std::uintptr_t>(self) - 4 != 0 ? self : nullptr);
+    handle->Destroy();
 }
 
 // Purpose: Destroys a thread object; destroying a thread that still runs

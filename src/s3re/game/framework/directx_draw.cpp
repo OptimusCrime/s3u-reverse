@@ -118,8 +118,8 @@ std::uint32_t __stdcall DirectX_ThrowIfDDFailed(std::int32_t hr, const char* whe
 s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::framework::CObject* self, void* /*edx*/);                // framework/win32_classes.cpp
 std::uint8_t* __cdecl DirectX_GetApplication();                                     // framework/directx_gamebase.cpp
 std::uint32_t __fastcall DirectX_CApplication_IsActive(void* self, void* /*edx*/);  // framework/directx_com_start.cpp
-s3re::game::framework::CSimpleSurface* __fastcall DirectX_CSimpleSurface_Construct4(s3re::game::framework::CSimpleSurface* self, void* /*edx*/, std::uint32_t a, std::uint32_t b,
-                                                   std::uint32_t c, std::uint32_t d);  // framework/win32_classes.cpp
+s3re::game::framework::CSimpleSurface* __fastcall DirectX_CSimpleSurface_Construct4(s3re::game::framework::CSimpleSurface* self, void* /*edx*/, framework::CDirectDraw* a, ddraw::Surface* b,
+                                                   ddraw::Surface* c, std::uint32_t d);  // framework/win32_classes.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // framework/win32_errors.cpp
 
@@ -243,7 +243,7 @@ using ddraw::SurfaceDesc;
 // the version goes to +0x10.
 void CreateWithOwner(CSurface* surface, SurfaceDesc& desc) {
     CSimpleSurface& simple = static_cast<CSimpleSurface&>(*surface);
-    simple.version = (reinterpret_cast<framework::CDirectDraw*>(simple.owner))
+    simple.version = (simple.owner)
                          ->DDCreateSurface(&desc, reinterpret_cast<void**>(&simple.createdInterface));
 }
 
@@ -395,7 +395,7 @@ S3RE_HOOK(0x005bed10, DirectX_CDirectDraw_DDEnumDisplayModes, decltype(&DirectX_
 // Purpose: Lists the display modes of the device (the game collects them
 // for the resolution check).
 std::uint32_t __fastcall DirectX_CDirectDraw_DDEnumDisplayModes(framework::CDirectDraw* self, void* /*edx*/, std::uint32_t flags,
-                                                                ddraw::SurfaceDesc* desc, void* context, void* callback) {
+                                                                ddraw::SurfaceDesc* desc, framework::CGameDrawer* context, void* callback) {
     auto* const directDraw = self->directDraw;
     const std::int32_t hr = directDraw->EnumDisplayModes(flags, desc, context, callback);
     ThrowIfDDFailed(hr, texts::kDDEnumDisplayModes.c_str());
@@ -540,7 +540,7 @@ S3RE_HOOK(0x005bf1e0, DirectX_CSimpleSurface_GetInterface, decltype(&DirectX_CSi
 
 // Purpose: Hands out the surface's DirectDraw interface with a reference of
 // its own (the caller releases it).
-void* __fastcall DirectX_CSimpleSurface_GetInterface(s3re::game::framework::CSurface* self, void* /*edx*/) {
+ddraw::Surface* __fastcall DirectX_CSimpleSurface_GetInterface(s3re::game::framework::CSurface* self, void* /*edx*/) {
     CSimpleSurface& simple = static_cast<CSimpleSurface&>(*self);
     if (simple.createdInterface != nullptr) {
         simple.createdInterface->AddRef();
@@ -565,7 +565,7 @@ S3RE_HOOK(0x005bf2b0, DirectX_CSimpleSurface_SetDirectDraw, decltype(&DirectX_CS
 // Purpose: Sets the DirectDraw wrapper that creates and restores the
 // surface.
 std::uint32_t __fastcall DirectX_CSimpleSurface_SetDirectDraw(s3re::game::framework::CSurface* self, void* /*edx*/, void* owner) {
-    self->owner = owner;
+    self->owner = reinterpret_cast<game::framework::CDirectDraw*>(owner);
     return Address(owner);
 }
 
@@ -709,7 +709,7 @@ void* __fastcall DirectX_CFlipSurface_GetBackBuffer(CFlipSurface* flip, void* /*
             const CSimpleSurface& base = static_cast<CSimpleSurface&>(*VirtualBase(flip));
             using Construct4Fn = void*(__fastcall*)(void* flip, void* edx, std::uint32_t owner, std::uint32_t created,
                                                    std::uint32_t surface, std::uint32_t version);
-            backBuffer = S3RE_CALL(kSimpleSurfaceConstruct4, DirectX_CSimpleSurface_Construct4)(static_cast<framework::CSimpleSurface*>(backBuffer), nullptr, reinterpret_cast<std::uint32_t>(base.owner), reinterpret_cast<std::uint32_t>(base.surface), reinterpret_cast<std::uint32_t>(base.surface), static_cast<std::uint32_t>(base.version));
+            backBuffer = S3RE_CALL(kSimpleSurfaceConstruct4, DirectX_CSimpleSurface_Construct4)(static_cast<framework::CSimpleSurface*>(backBuffer), nullptr, base.owner, base.surface, base.surface, static_cast<std::uint32_t>(base.version));
         }
         flip->backBuffer = backBuffer;
         if (backBuffer == nullptr) {
@@ -997,11 +997,11 @@ std::uint32_t __fastcall DirectX_COverlaySurface_DDUpdateOverlay(s3re::game::fra
         }
         return static_cast<std::uint32_t>(hr);
     }
-    void* const destinationInterface = S3RE_CALL(0x005bf1e0, DirectX_CSimpleSurface_GetInterface)(destination, nullptr);
+    ddraw::Surface* const destinationInterface = S3RE_CALL(0x005bf1e0, DirectX_CSimpleSurface_GetInterface)(destination, nullptr);
     if (update(destinationInterface) == kSurfaceLost) {
         update(destinationInterface);
     }
-    return static_cast<ddraw::Surface*>(destinationInterface)->Release();
+    return destinationInterface->Release();
 }
 
 S3RE_HOOK(0x005bfc50, DirectX_COverlaySurface_Hide, decltype(&DirectX_COverlaySurface_Hide),

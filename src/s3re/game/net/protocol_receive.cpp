@@ -283,15 +283,15 @@ std::uint8_t IdAt(VectorBase* messages, std::uint32_t i) {
 
 // The listener's slot `slot` (the listener re-read from +0x3c per call).
 const std::uint32_t* ListenerSlots(const LobbyProtocol* p) {
-    return static_cast<const std::uint32_t*>(Ptr(*static_cast<const std::uint32_t*>(Ptr(p->listener))));
+    return static_cast<const std::uint32_t*>(Ptr(*reinterpret_cast<const std::uint32_t *>(p->listener)));
 }
 
 std::uint32_t CallListener1(const LobbyProtocol* p, std::uint32_t slot, std::uint32_t a) {
-    return reinterpret_cast<Fn1>(ListenerSlots(p)[slot])(Ptr(p->listener), nullptr, a);
+    return reinterpret_cast<Fn1>(ListenerSlots(p)[slot])(p->listener, nullptr, a);
 }
 
 std::uint32_t CallListener2(const LobbyProtocol* p, std::uint32_t slot, std::uint32_t a, std::uint32_t b) {
-    return reinterpret_cast<Fn2>(ListenerSlots(p)[slot])(Ptr(p->listener), nullptr, a, b);
+    return reinterpret_cast<Fn2>(ListenerSlots(p)[slot])(p->listener, nullptr, a, b);
 }
 
 // vMsgs = msg->GetMessages(), through a temporary vector.
@@ -357,7 +357,7 @@ using FilterReceivedBlockFn = std::uint32_t(__fastcall*)(lobby_protocol::LobbyPr
 // not send acknowledgements or a close; the block's messages are stored in
 // `messages`.
 void __fastcall Lobby_CLobbyProtocol_FilterReceivedBlock(lobby_protocol::LobbyProtocol* self, void* /*edx*/, std::uint32_t key,
-                                                                  void* msg, VectorBase* messages) {
+                                                                  framework::CLMMessageBlock* msg, VectorBase* messages) {
     const auto* const p = self;
     if (HasPlayer(self, key) &&
         Low(GetPlayer(self, key)->IsClosedOrIdle())) {
@@ -366,7 +366,7 @@ void __fastcall Lobby_CLobbyProtocol_FilterReceivedBlock(lobby_protocol::LobbyPr
     if (!Low(CallListener1(p, kSlotFilterBegin, Word(msg)))) {
         protocol::CheckFailed(texts::kFilterMessageBegin, kLineFilterBegin);
     }
-    TakeMessages(reinterpret_cast<game::framework::CLMMessageBlock*>(msg), messages);
+    TakeMessages(msg, messages);
     for (std::uint32_t i = 0; i < messages->length; ++i) {
         if (!HasPlayer(self, key)) {
             // 0x6085c9..0x608882: ids 0 and 3 need the player's protocol
@@ -595,7 +595,7 @@ void HandleMessages(ReceiveFrame* f, void* block, bool haveMessages, bool update
 // 0x607657..0x607729: the try block.
 void ReceiveOnce(ReceiveFrame* f) {
     reinterpret_cast<lobby_protocol::LobbyProtocol*>(f->self)
-        ->FilterReceivedBlock(f->key, f->block, f->messages);
+        ->FilterReceivedBlock(f->key, reinterpret_cast<game::framework::CLMMessageBlock*>(f->block), f->messages);
     const auto onlyAcks = static_cast<std::uint8_t>(
         S3RE_CALL(kOnlyIds0And1, Lobby_MessagesHaveOnlyIds0And1)(f->self, nullptr, f->messages));
     const bool takeSequence = !HasPlayer(f->self, f->key) && onlyAcks == 0;
@@ -619,12 +619,10 @@ void ReceiveOnce(ReceiveFrame* f) {
 void OnDataError(ReceiveFrame* f) {
     using DynamicCastFn = void*(__cdecl*)(void* object, std::int32_t vfDelta, std::uintptr_t source,
                                           std::uintptr_t target, std::int32_t isReference);
-    void* const address = S3RE_CALL_AS(kDynamicCast, msvc6::Rtti_DynamicCast, DynamicCastFn)(
-        Ptr(f->key), 0, type_descriptor::kLobbyCAddress, type_descriptor::kLobbyCSocketAddress, 0);
+    lobby::SocketAddress* const address = reinterpret_cast<game::lobby::SocketAddress*>(S3RE_CALL_AS(kDynamicCast, msvc6::Rtti_DynamicCast, DynamicCastFn)(
+        Ptr(f->key), 0, type_descriptor::kLobbyCAddress, type_descriptor::kLobbyCSocketAddress, 0));
     String text;
-    const auto* const result =
-        reinterpret_cast<lobby::SocketAddress*>(address)->GetText(
-            &text, kWithPort);
+    const auto* const result = address->GetText(&text, kWithPort);
     const char* const chars = result->ptr != nullptr ? result->ptr : g_stringNullBuffer.get();
     GameDebugLog(texts::kGotDataError, chars, f->index);
     text.Destroy();
@@ -884,7 +882,7 @@ void CompareFilter(test::Context& ctx, FilterReceivedBlockFn ours, int cases) {
 // Wrong: vMsgs' grow field changed after a successful run.
 std::uint32_t __fastcall WrongFilterReceivedBlock(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t key, void* msg,
                                                   VectorBase* messages) {
-    Lobby_CLobbyProtocol_FilterReceivedBlock(self, edx, key, msg, messages);
+    Lobby_CLobbyProtocol_FilterReceivedBlock(self, edx, key, reinterpret_cast<game::framework::CLMMessageBlock*>(msg), messages);
     const std::uint32_t r = 0;
     messages->grow ^= 0x40;
     return r;

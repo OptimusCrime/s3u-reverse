@@ -103,7 +103,7 @@ CFileSource* __fastcall CFileSource_DeletingDestructor(s3re::thirdparty::CFileSo
 std::uint32_t __fastcall CFileSource_Close(s3re::thirdparty::CFileSource* self, void* edx);
 std::uint32_t __fastcall CFileSource_Open(s3re::thirdparty::CFileSource* self, void* edx, const char* path);
 void* __fastcall CTextException_CopyConstruct(s3re::thirdparty::CTextException* self, void* edx, const void* other);
-void* __cdecl CPNGDecoder_ReadData(void* png, std::uint8_t* data, std::uint32_t length);
+void* __cdecl CPNGDecoder_ReadData(PngStruct* png, std::uint8_t* data, std::uint32_t length);
 
 S3RE_HOOK(0x005a4230, CTextException_Construct, decltype(&CTextException_Construct), Original_CTextException_Construct,
           CTextException_Construct);
@@ -206,9 +206,9 @@ void* __fastcall CTextException_CopyConstruct(s3re::thirdparty::CTextException* 
 
 // Purpose: libpng's read function for the PNG decoder: hands libpng the
 // next bytes of the file in memory, and throws when the file ends early.
-void* __cdecl CPNGDecoder_ReadData(void* png, std::uint8_t* data, std::uint32_t length) {
+void* __cdecl CPNGDecoder_ReadData(PngStruct* png, std::uint8_t* data, std::uint32_t length) {
     auto* const source =
-        static_cast<CFileSource*>(S3RE_CALL(kPngGetIoPtr, png_get_io_ptr)(static_cast<PngStruct*>(png)));
+        static_cast<CFileSource*>(S3RE_CALL(kPngGetIoPtr, png_get_io_ptr)(png));
     const std::uint8_t* const from = source->data;
     source->data += length;
     if (static_cast<std::int32_t>(source->data - source->cursor) > static_cast<std::int32_t>(source->size)) {
@@ -496,7 +496,7 @@ int CaptureThrow(EXCEPTION_POINTERS* pointers, ReadOutcome* out) {
 
 void ReadGuarded(ReadDataFn fn, PngRecord* png, ReadOutcome* out, std::uint32_t length) {
     __try {
-        out->eax = reinterpret_cast<std::uint32_t>(fn(png, out->data, length));
+        out->eax = reinterpret_cast<std::uint32_t>(fn(reinterpret_cast<PngStruct*>(png), out->data, length));
     } __except (CaptureThrow(GetExceptionInformation(), out)) {
     }
 }
@@ -562,8 +562,8 @@ bool CompareCallbacks(test::Context& ctx, CopyConstructFn copy, ReadDataFn read,
 }
 
 // Wrong: the read callback checks the end unsigned.
-void* __cdecl WrongReadData(void* png, std::uint8_t* data, std::uint32_t length) {
-    auto* const source = static_cast<CFileSource*>(static_cast<PngRecord*>(png)->io);
+void* __cdecl WrongReadData(PngStruct* png, std::uint8_t* data, std::uint32_t length) {
+    auto* const source = static_cast<CFileSource*>(reinterpret_cast<thirdparty::PngRecord*>(png)->io);
     if (static_cast<std::int32_t>(source->size) < 0) {
         const std::uint8_t* const from = source->data;
         source->data += length;

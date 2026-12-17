@@ -18,7 +18,7 @@ std::uint32_t __fastcall CScreen_HasQueuedMessages(const s3re::game::ui::CScreen
 std::uint32_t __fastcall CScreen_InitDialogs(s3re::game::ui::CScreen* self, void* edx, s3re::game::framework::CSurface* surface, s3re::game::gfx::CGraphicsData* graphicsData);
 std::uint32_t __fastcall CScreen_OnMessage(std::uintptr_t self, void* edx, s3re::game::ui::Message message);
 std::uint32_t __fastcall CScreen_PostMessage(std::uintptr_t self, void* edx, s3re::game::ui::Message message);
-void __fastcall CScreen_ProcessQueuedMessage(std::uintptr_t self, void* edx);
+void __fastcall CScreen_ProcessQueuedMessage(s3re::game::ui::CScreen* self, void* edx);
 
 }  // namespace s3re::game
 
@@ -49,7 +49,7 @@ __forceinline std::uint32_t CScreen::PostMessage(s3re::game::ui::Message message
     return S3RE_CALL(0x00417fa0, s3re::game::CScreen_PostMessage)(s3re::game::ui::ElementPlace(this), nullptr, message);
 }
 __forceinline void CScreen::ProcessQueuedMessage() {
-    return S3RE_CALL(0x00417df0, s3re::game::CScreen_ProcessQueuedMessage)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr);
+    return S3RE_CALL(0x00417df0, s3re::game::CScreen_ProcessQueuedMessage)(this, nullptr);
 }
 
 }  // namespace s3re::game::ui

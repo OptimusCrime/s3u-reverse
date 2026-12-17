@@ -191,9 +191,9 @@ struct Drawing {
     bool SoundEnabled() const { return S3RE_CALL_AS(kSoundIsEnabled, CSoundData_IsEnabled, bool(__fastcall*)(void* self, void* edx))(self->sound, nullptr); }
     bool NearView() const { return S3RE_CALL(kIsNearView, Render_IsNearView)(x, ScreenY()) != 0; }
     void PlaySound(std::uint32_t id, std::uint32_t volume, std::uint32_t pan) const {
-        void* const effect =
-            reinterpret_cast<sound::CSoundData*>(self->sound)->GetEffect(id, kAnyVariant);
-        (reinterpret_cast<framework::CSoundEffect*>(effect))->Play(volume, pan, 0);
+        framework::CSoundEffect* const effect =
+            self->sound->GetEffect(id, kAnyVariant);
+        (effect)->Play(volume, pan, 0);
     }
 
     // The common shape: shadow s (image `shadowFrame`), then sprite a

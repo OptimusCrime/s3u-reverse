@@ -20,7 +20,7 @@ struct LocalPlayerVirtuals {
     virtual std::uint32_t ReceiveFromId(void* data, std::uint32_t* size, std::uint32_t* from) = 0;     // +0x0c
     virtual std::uint32_t Send(CPlayer* to, std::uint32_t flags, const void* data, std::uint32_t size) = 0;  // +0x10
     virtual std::uint32_t GetMessageCount() = 0;                                                       // +0x14
-    virtual std::uint32_t Create(const void* name, const void* data, std::uint32_t size, std::uint32_t flags) = 0;  // +0x18
+    virtual std::uint32_t Create(const DirectPlayName* name, const void* data, std::uint32_t size, std::uint32_t flags) = 0;  // +0x18
     // CGameLocalPlayer only: true (AL) for a player's message; *from is its sender.
     virtual std::uint32_t Receive(void* data, std::uint32_t* size, CPlayer** from) = 0;                // +0x1c
 };

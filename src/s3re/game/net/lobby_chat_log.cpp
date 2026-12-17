@@ -433,7 +433,7 @@ constexpr std::size_t kOnLineAllocatorAt = 0x12;   // "Chat log activated"
 // A chat line of `group` from the own player (0x5c905b..0x5c90ab).
 void AddStatusLine(Cleanups& c, LobbySession* session, std::uint32_t group, const String* text) {
     std::uint8_t chat[kChatBytes] = {};
-    const std::uint32_t own = reinterpret_cast<lobby::Player*>(session->ownPlayer)->GetId();
+    const std::uint32_t own = session->ownPlayer->GetId();
     lobby::ChatMessage* const made = reinterpret_cast<lobby::ChatMessage*>(chat)->ConstructFull(
         reinterpret_cast<lobby::Group*>(group)->GetId(), own, text, 0);
     c.Push(kChatDestroy, chat);
@@ -605,7 +605,7 @@ void PutMessage(std::uint8_t* image, std::uint32_t at, test::Rng& rng) {
 void BuildScene(std::uint8_t* image, test::Rng& rng, bool toggle) {
     g_nextText = 0;
     auto* const session = reinterpret_cast<LobbySession*>(image);
-    session->ownPlayer = test::scene::SceneAt(kOwnPlayerAt);
+    session->ownPlayer = reinterpret_cast<game::lobby::Player*>(test::scene::SceneAt(kOwnPlayerAt));
     auto* const groups = &session->groups;
     groups->vtable = test::scene::ThisVtableAddress();
     groups->data = test::scene::SceneAt(kGroupsAt);

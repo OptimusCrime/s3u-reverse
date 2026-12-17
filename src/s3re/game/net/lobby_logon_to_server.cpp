@@ -65,7 +65,7 @@ std::uint32_t __fastcall LobbyVector_CheckIndex_5e00e0(::s3re::watcom::VectorBas
                                                        std::uint32_t index);  // watcom/lobby_vector_members.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-void* __fastcall Lobby_CSocketAddress_ConstructFromText(
+lobby::SocketAddress* __fastcall Lobby_CSocketAddress_ConstructFromText(
     s3re::game::lobby::SocketAddress* self, void*, const ::s3re::msvc6::String* text);  // game/net/lobby_address_parse.cpp
 }  // namespace s3re::game
 
@@ -193,7 +193,7 @@ std::uint32_t __fastcall LogonToServerBody(std::uint32_t self, std::uint8_t* fra
             }
         }
     }
-    const std::uint32_t result = reinterpret_cast<lobby::LobbySession*>(client->session)
+    const std::uint32_t result = client->session
                                      ->Logon(Address(addresses), Address(client->logon80), Address(client->logon90),
                                              flags, Address(client->logon6c));
     if (result == kLogonDone) {

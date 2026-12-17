@@ -119,7 +119,7 @@ std::uint32_t __fastcall VectorDestructor_44caa0(VectorBase* self, void*);
 
 namespace s3re::game::ui {
 // ui/lobby_dialog_members.cpp
-void __fastcall Lobby_ClearSerial(std::uintptr_t, void*);
+void __fastcall Lobby_ClearSerial(CLogonStatusDialog*, void*);
 
 namespace {
 
@@ -449,7 +449,7 @@ void Connect(CLogonStatusDialog* self) {
         break;
     case 8:
         ShowMessage(self, poll::kTextResult8, poll::kBoxOk);
-        S3RE_CALL(callee::kClearSerial, Lobby_ClearSerial)(reinterpret_cast<std::uintptr_t>(self), nullptr);
+        S3RE_CALL(callee::kClearSerial, Lobby_ClearSerial)(self, nullptr);
         Close(self);
         return;
     case 7: id = poll::kTextResult7; break;

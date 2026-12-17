@@ -183,8 +183,8 @@ struct TimeVal {
 };
 #pragma pack(pop)
 
-CUDPSession* AsSession(void* self) {
-    return static_cast<CUDPSession*>(self);
+CUDPSession* AsSession(lobby::CUDPSession* self) {
+    return self;
 }
 
 using WrapperFn = std::int32_t(__fastcall*)(std::uint32_t, std::uint32_t);
@@ -867,7 +867,7 @@ int CompareSessions(test::Context& ctx, const Functions& ours, int cases, int* r
 // Wrong: IsReadable true for any positive result.
 std::uint32_t __fastcall WrongReadable(void* self, void*) {
     const TimeVal immediately{0, 0};
-    const std::int32_t result = SelectReadable(AsSession(self), &immediately);
+    const std::int32_t result = SelectReadable(AsSession(reinterpret_cast<lobby::CUDPSession*>(self)), &immediately);
     if (result == kSocketError) {
         ThrowSocketError(texts::kRetvalNotSocketError, kLineIsReadable, LastError());
     }
@@ -877,7 +877,7 @@ std::uint32_t __fastcall WrongReadable(void* self, void*) {
 // Wrong: the timeout's microseconds left out.
 std::uint32_t __fastcall WrongWait(void* self, void*, std::uint32_t milliseconds, std::uint32_t throwOnTimeout) {
     const TimeVal timeout{static_cast<std::int32_t>(milliseconds / kMillisecondsPerSecond), 0};
-    const std::int32_t result = SelectReadable(AsSession(self), milliseconds == kInfinite ? nullptr : &timeout);
+    const std::int32_t result = SelectReadable(AsSession(reinterpret_cast<lobby::CUDPSession*>(self)), milliseconds == kInfinite ? nullptr : &timeout);
     if (result == kSocketError) {
         ThrowSocketError(texts::kRetvalNotSocketError, kLineWait, LastError());
     }

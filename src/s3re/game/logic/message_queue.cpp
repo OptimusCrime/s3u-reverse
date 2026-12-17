@@ -70,11 +70,11 @@ constexpr std::uint32_t kStringNpos = 0xFFFFFFFFu;  // the literal -1 of the tem
 
 
 void Enter(const MessageQueue* queue) {
-    (reinterpret_cast<framework::CCriticalSection*>(queue->lock))->Enter();
+    (queue->lock)->Enter();
 }
 
 void Leave(const MessageQueue* queue) {
-    (reinterpret_cast<framework::CCriticalSection*>(queue->lock))->Leave();
+    (queue->lock)->Leave();
 }
 
 // The empty string of the compiler: allocator byte, _Tidy(false).
@@ -213,7 +213,7 @@ struct QueueSide {
         ring = contents;
         queue = image;
         queue.buffer = ring.data();
-        queue.lock = &section;
+        queue.lock = reinterpret_cast<game::framework::CCriticalSection*>(&section);
         const auto value = reinterpret_cast<std::uint32_t>(handle);
         std::memcpy(event + 8, &value, 4);
         queue.event = event;

@@ -285,7 +285,7 @@ private:
         queue->write = count;
         queue->count = static_cast<std::int32_t>(count);
         queue->event = &Shared().event;
-        queue->lock = &Shared().lock;
+        queue->lock = reinterpret_cast<game::framework::CCriticalSection*>(&Shared().lock);
         queue->peak = 0;
     }
 

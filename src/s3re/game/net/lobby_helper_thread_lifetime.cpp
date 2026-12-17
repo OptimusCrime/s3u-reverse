@@ -92,7 +92,7 @@ using lobby::HelperThread;
 
 using Thread0Fn = std::uint32_t(__fastcall*)(void* self, void* edx);
 
-s3re::game::lobby::HelperThread* __fastcall LobbyClient_CHelperThread_Construct(s3re::game::lobby::HelperThread* self, void* edx, std::uint32_t protocol,
+s3re::game::lobby::HelperThread* __fastcall LobbyClient_CHelperThread_Construct(s3re::game::lobby::HelperThread* self, void* edx, lobby_protocol::LobbyProtocol* protocol,
                                                             s3re::game::lobby::LobbySession* session, s3re::game::framework::CCriticalSection* lock,
                                                             std::uint32_t mostDerived);
 void __fastcall LobbyClient_CHelperThread_Destroy(void* self, void* edx);
@@ -135,7 +135,7 @@ constexpr std::uint32_t kWaitMilliseconds = 500;
 constexpr std::int32_t kSlowWaitMilliseconds = 2000;
 
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
-void* Pointer(std::uint32_t value) { return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value)); }
+lobby_protocol::LobbyProtocol* Pointer(lobby_protocol::LobbyProtocol* value) { return value; }
 std::uint8_t* Bytes(void* p) { return static_cast<std::uint8_t*>(p); }
 std::uint32_t& At(void* p, std::int32_t offset) { return *reinterpret_cast<std::uint32_t*>(Bytes(p) + offset); }
 
@@ -235,7 +235,8 @@ void ReceiveFrames(HelperThread* thread, char* buffer) {
         reinterpret_cast<lobby_protocol::LobbyProtocol*>(protocol)->ReceiveData(id, Word(buffer), length);
         if (static_cast<std::uint8_t>(
                 reinterpret_cast<lobby_protocol::LobbyProtocol*>(protocol)->HasPlayer(id)) == 0) {
-            static_cast<s3re::game::lobby::CUDPSession*>(session)->RemoveSender(Pointer(id));
+            static_cast<s3re::game::lobby::CUDPSession*>(session)->RemoveSender(
+                Pointer(reinterpret_cast<game::lobby_protocol::LobbyProtocol*>(id)));
         }
     }
 }
@@ -245,7 +246,7 @@ void ReceiveFramesLocked(HelperThread* thread, framework::CLock* lock, char* buf
         void* error = nullptr;
         __try {
             ReceiveFrames(thread, buffer);
-            reinterpret_cast<lobby_protocol::LobbyProtocol *>(thread->protocol)->UpdatePlayers();
+            thread->protocol->UpdatePlayers();
         } __except (CatchSocketError(GetExceptionInformation(), &error)) {
             ReportSocketError(thread, error);
         }
@@ -264,7 +265,7 @@ S3RE_HOOK(0x005c43c0, LobbyClient_CHelperThread_Construct, Thread4Fn, Original_L
 
 // Purpose: constructor of the lobby client's worker thread (it serves the
 // session's socket and hands the frames to the protocol handler).
-s3re::game::lobby::HelperThread* __fastcall LobbyClient_CHelperThread_Construct(HelperThread* thread, void* /*edx*/, std::uint32_t protocol,
+s3re::game::lobby::HelperThread* __fastcall LobbyClient_CHelperThread_Construct(HelperThread* thread, void* /*edx*/, lobby_protocol::LobbyProtocol* protocol,
                                                             s3re::game::lobby::LobbySession* session, s3re::game::framework::CCriticalSection* lock,
                                                             std::uint32_t mostDerived) {
     std::uint8_t* const object = Bytes(thread);
@@ -403,7 +404,7 @@ struct Run {
 bool RunGuarded(void* fn, int op, void* self, std::uint32_t* args, std::uint32_t* eax) {
     __try {
         if (op == kConstruct) {
-            *eax = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<Thread4Fn>(fn)(static_cast<s3re::game::lobby::HelperThread*>(self), nullptr, args[0],
+            *eax = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<Thread4Fn>(fn)(static_cast<s3re::game::lobby::HelperThread*>(self), nullptr, test::AnyPointer(args[0]),
                                                    test::AnyPointer(args[1]), test::AnyPointer(args[2]), args[3])));
         } else {
             *eax = reinterpret_cast<Thread0Fn>(fn)(self, nullptr);
@@ -583,7 +584,7 @@ std::uint32_t __fastcall WrongConstruct(void* self, void* /*edx*/, std::uint32_t
     }
     BuildMessagedThread(object, built);
     HelperThread* const thread = static_cast<HelperThread*>(self);
-    thread->protocol = protocol;
+    thread->protocol = reinterpret_cast<game::lobby_protocol::LobbyProtocol*>(protocol);
     thread->session = session;
     thread->lock = lock;
     SetBaseVtables(object);

@@ -94,7 +94,7 @@ struct CreateGroupDialog {
     std::uintptr_t vbptr;        // 0x04: the virtual base's vbtable
     std::uint8_t unk008[0xb8];
     menus::CDrawThread* drawThread;   // 0xc0: the menu thread (Menus::CDrawThread)
-    std::uintptr_t graphics;     // 0xc4: CGraphicsData
+    gfx::CGraphicsData* graphics;     // 0xc4: CGraphicsData
     std::uint8_t nameEdit[4];    // 0xc8: CEditControl (the group name)
 };
 #pragma pack(pop)
@@ -142,7 +142,7 @@ void __fastcall CCreateGroupDialog_OnConfirm(CCreateGroupDialog* self, void*, st
         return;
     }
     const char* text =
-        (reinterpret_cast<gfx::CGraphicsData*>(dialog->graphics))
+        (dialog->graphics)
                                           ->TextAddress(kEmptyNameText, static_cast<std::uint32_t>(kAllVariants));
     String message;
     Empty(&message);
@@ -172,7 +172,7 @@ struct CreatePlayerDialog {
     std::uintptr_t vbptr;          // 0x04: the virtual base's vbtable
     std::uint8_t unk008[0xb8];
     menus::CDrawThread* drawThread;     // 0xc0: the menu thread (Menus::CDrawThread)
-    std::uintptr_t graphics;       // 0xc4: CGraphicsData
+    gfx::CGraphicsData* graphics;       // 0xc4: CGraphicsData
     std::uint8_t nameEdit[0x90];   // 0xc8: CEditControl (the player name)
     std::uint8_t passwordEdit[0x90];  // 0x158: CEditControl (the password)
     std::uint8_t repeatEdit[4];    // 0x1e8: CEditControl (the password again)
@@ -215,7 +215,7 @@ void CopyTextInto(String* message, const char* text) {
 }
 
 const char* PlayerText(CreatePlayerDialog* dialog, std::uint32_t id) {
-    return (reinterpret_cast<gfx::CGraphicsData*>(dialog->graphics))
+    return (dialog->graphics)
                                              ->TextAddress(id, static_cast<std::uint32_t>(kAllVariants));
 }
 

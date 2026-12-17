@@ -133,8 +133,8 @@ void AppendField(framework::CLMGeneric* self, const void* bytes, std::uint32_t s
     (self)->Write(bytes, size);
 }
 
-void AppendDword(void* self, std::uint32_t value) {
-    (reinterpret_cast<framework::CLMGeneric*>(self))->WriteDword(value);
+void AppendDword(framework::CLMGeneric* self, std::uint32_t value) {
+    (self)->WriteDword(value);
 }
 
 void AppendString(framework::CLMGeneric* self, const String* text) {
@@ -621,9 +621,9 @@ int CompareMessages(test::Context& ctx, const Runner* runners, int count, int ca
 // Wrong: CLMChatCommand appends the text before the second value.
 void* RunWrongChatCommand(bool, void* self, const Inputs& in) {
     return Build(self, kIdChatCommand, vtables::kCLMChatCommand, [&] {
-        AppendDword(self, in.d[0]);
+        AppendDword(reinterpret_cast<framework::CLMGeneric*>(self), in.d[0]);
         AppendString(reinterpret_cast<framework::CLMGeneric*>(self), &in.s[0]);
-        AppendDword(self, in.d[1]);
+        AppendDword(reinterpret_cast<framework::CLMGeneric*>(self), in.d[1]);
     });
 }
 

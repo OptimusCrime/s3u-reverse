@@ -20,7 +20,7 @@ std::uint32_t __fastcall DirectX_CDirectDraw_Connect(framework::CDirectDraw* sel
 std::uint32_t __fastcall DirectX_CDirectDraw_Disconnect(framework::CDirectDraw* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectDraw_DDCreateSurface(framework::CDirectDraw* self, void* edx, ddraw::SurfaceDesc* desc, void** out);
 std::uint32_t __fastcall DirectX_CDirectDraw_DDEnumDisplayModes(framework::CDirectDraw* self, void* edx, std::uint32_t flags,
-                                                                ddraw::SurfaceDesc* desc, void* context, void* callback);
+                                                                ddraw::SurfaceDesc* desc, framework::CGameDrawer* context, void* callback);
 std::uint32_t __fastcall DirectX_CDirectDraw_DDRestoreDisplayMode(framework::CDirectDraw* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectDraw_DDGetDisplayMode(framework::CDirectDraw* self, void* edx, ddraw::SurfaceDesc* desc);
 std::uint32_t __fastcall DirectX_CDirectDraw_DDGetCaps(framework::CDirectDraw* self, void* edx, void* driverCaps, void* helCaps);
@@ -33,7 +33,7 @@ std::int32_t __fastcall DirectX_CSurface_DDLock(framework::CSurface* self, void*
                                                 void* event);
 std::uint32_t __fastcall DirectX_CSurface_Lock(framework::CSurface* self, void* edx, void* rect, ddraw::SurfaceDesc* desc, std::uint32_t flags);
 std::int32_t __fastcall DirectX_CSimpleSurface_DDGetBltStatus(s3re::game::framework::CSurface* self, void* edx, std::uint32_t flags);
-void* __fastcall DirectX_CSimpleSurface_GetInterface(s3re::game::framework::CSurface* self, void* edx);
+ddraw::Surface* __fastcall DirectX_CSimpleSurface_GetInterface(s3re::game::framework::CSurface* self, void* edx);
 void __fastcall DirectX_CSurface_UseOwnInterfaceForDrawing(framework::CSurface* self, void* edx);
 std::uint32_t __fastcall DirectX_CSimpleSurface_SetDirectDraw(s3re::game::framework::CSurface* self, void* edx, void* owner);
 std::uint32_t __fastcall DirectX_CSurface_DDGetSurfaceDesc(framework::CSurface* self, void* edx);

@@ -117,7 +117,7 @@
 
 // The functions called here.
 namespace s3re::game {
-void* __fastcall CStaticControl_Construct(s3re::game::ui::CScreenElement* self, void*, const RECT* rect);  // 0x41c3c0
+ui::CScreenElement* __fastcall CStaticControl_Construct(s3re::game::ui::CScreenElement* self, void*, const RECT* rect);  // 0x41c3c0
 std::uint32_t __fastcall DirectX_CSimpleSurface_SetDirectDraw(s3re::game::framework::CSurface* self, void*, void* owner);  // 0x5bf2b0
 }  // namespace s3re::game
 namespace s3re::game::framework {

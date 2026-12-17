@@ -283,7 +283,7 @@ static_assert(offsetof(PrivateChat, unk178) == 0x178);
 // LobbyClient::CLobbyClient (the part our code touches).
 struct LobbyClient {
     std::uint32_t vtable;     // +0x00
-    std::uint32_t session;    // +0x04 the LobbyClient::priv::CLobbySession (0 when none)
+    LobbySession* session;    // +0x04 the LobbyClient::priv::CLobbySession (0 when none)
     std::uint8_t vector08[0x1c];  // +0x08 handed to a new session (CLobbySession::SetVector60)
     std::uint8_t servers[0x1c];    // +0x24 a Watcom vector of CLobbyServer (0x20 bytes; length at +0x38)
     std::uint8_t addresses[0x1c];  // +0x40 WCValOrderedVector<CSocketAddress> (length at +0x54)
@@ -345,7 +345,7 @@ struct LobbySession {
     s3re::game::lobby::HelperThread* helperThread;  // +0x50 its LobbyClient::priv::CHelperThread (constructor 0x5c4930)
     s3re::game::lobby_protocol::LobbyProtocol* connection;     // +0x54 the server connection (0x6091c0 is called on it)
     std::uint32_t connectionArg;  // +0x58 passed with it
-    std::uint32_t ownPlayer;      // +0x5c the own CPlayer record, or 0
+    Player* ownPlayer;      // +0x5c the own CPlayer record, or 0
     watcom::ValueVector<SocketAddress> indexServerAddresses;  // +0x60 CSocketAddress records: probably the index servers (SetVector60 0x5c5040)
     std::uint8_t connectionLost;  // +0x7c set by ReportConnectionError (0x5c4fe0)
     std::uint8_t protocolPending;  // +0x7d bProtocolPending: a request (patch infos, server list) sent,
@@ -385,16 +385,16 @@ struct LobbySession {
     std::uint32_t AnswerPrivateChat(std::uint32_t key, std::uint32_t accept);
     void ClosePrivateChat(std::uint32_t key);
     std::uint32_t CreateGameGroup(std::uint32_t parent, std::uint32_t a2, std::uint32_t a3, std::uint32_t flags, std::uint32_t a5, std::uint32_t a6, std::uint32_t guid, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10, std::uint32_t a11, std::uint32_t a12, std::uint32_t a13, std::uint32_t a14);
-    void CreateGroup(std::uint32_t group, std::uint32_t parent);
+    void CreateGroup(s3re::game::lobby::Group* group, s3re::game::lobby::Group* parent);
     void Destroy();
     std::uint32_t GetMember11c();
     s3re::game::lobby::Player* GetOwnPlayer(s3re::game::lobby::Player* result);
     std::uint32_t GetPatchInfos(std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t files, std::uint32_t versions, std::uint32_t ids, std::uint32_t dword);
     s3re::game::lobby::Player* GetPrivateChatPartner(s3re::game::lobby::Player* result, std::uint32_t id);
     std::uint32_t GetPrivateChats(std::uint32_t result);
-    std::uint32_t GetTextMessage(std::uint32_t id, std::uint32_t text, std::uint32_t arguments);
+    std::uint32_t GetTextMessage(std::uint32_t id, s3re::msvc6::String* text, std::uint32_t arguments);
     std::uint32_t IsConnectionLost();
-    std::uint32_t JoinGroup(std::uint32_t group, std::uint32_t a2);
+    std::uint32_t JoinGroup(s3re::game::lobby::Group* group, const s3re::msvc6::String* a2);
     std::uint32_t LeaveGroup(std::uint32_t group);
     std::uint32_t Logon(std::uint32_t addresses, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
     std::uint32_t Logout();
@@ -414,7 +414,7 @@ struct LobbySession {
     void ReportConnectionError(s3re::game::framework::CException* error);
     void SendGameStatus(std::uint32_t group, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6);
     void SendLocked(s3re::game::framework::CLMMessageBlock* message);
-    void SendPrivateChatMessage(std::uint32_t key, std::uint32_t text);
+    void SendPrivateChatMessage(std::uint32_t key, const s3re::msvc6::String* text);
     void SetVector60(std::uint32_t other);
     void StopHelperThread();
     std::uint32_t TakeChatMessages(std::uint32_t result);
@@ -468,7 +468,7 @@ inline watcom::VectorBase* VectorOf(watcom::VectorBase* bytes) { return bytes; }
 struct HelperThread {
     std::uint32_t vbtable;   // +0x00
     std::uint32_t unk04;     // +0x04
-    std::uint32_t protocol;  // +0x08 the protocol handler the frames go to (0x6075b0 is called on it)
+    lobby_protocol::LobbyProtocol* protocol;  // +0x08 the protocol handler the frames go to (0x6075b0 is called on it)
     s3re::game::lobby::LobbySession* session;   // +0x0c the LobbyClient::priv::CLobbySession whose socket it serves
     s3re::game::framework::CCriticalSection* lock;      // +0x10 the session's critical section (Win32::CLock)
 };

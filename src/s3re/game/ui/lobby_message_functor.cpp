@@ -58,7 +58,7 @@ constexpr std::uint8_t kAllocator = 0;                  // uninitialized stack b
 #pragma pack(push, 1)
 struct LobbyMessageOwner {
     std::uint8_t unk000[0xc4];
-    std::uintptr_t graphics;    // 0xc4: CGraphicsData
+    gfx::CGraphicsData* graphics;    // 0xc4: CGraphicsData
     menus::CDrawThread* drawThread;  // 0xc8: the menu thread (Menus::CDrawThread)
 };
 #pragma pack(pop)
@@ -76,10 +76,10 @@ void Empty(String* s) {
 
 // Purpose: Probably a lobby dialog button that shows a fixed message box
 // (text 0x90159) through the menu thread.
-void __fastcall Lobby_ShowMessage90159(std::uintptr_t self, void*, std::uint32_t) {
-    auto* owner = reinterpret_cast<LobbyMessageOwner*>(self);
+void __fastcall Lobby_ShowMessage90159(LobbyMessageOwner* self, void*, std::uint32_t) {
+    auto* owner = self;
     const char* text =
-        (reinterpret_cast<gfx::CGraphicsData*>(owner->graphics))
+        (owner->graphics)
                                           ->TextAddress(kMessageText, static_cast<std::uint32_t>(kAllVariants));
     String message;
     Empty(&message);
@@ -167,7 +167,7 @@ void Compare(test::Context& ctx, FunctorFn ours, int cases) {
         scene::RunOptions options;
         options.seed = fill.Next64();
         const scene::Result a = scene::Run(initial, options, [&] {
-            Original_Lobby_ShowMessage90159(self, nullptr, sender); return 0u;
+            Original_Lobby_ShowMessage90159(reinterpret_cast<game::LobbyMessageOwner*>(self), nullptr, sender); return 0u;
         });
         const scene::Result b =
             scene::Run(initial, options, [&] { ours(self, nullptr, sender); return 0u; });
@@ -181,7 +181,7 @@ void Compare(test::Context& ctx, FunctorFn ours, int cases) {
 std::uint32_t __fastcall WrongFunctor(std::uintptr_t self, void*, std::uint32_t) {
     auto* owner = reinterpret_cast<LobbyMessageOwner*>(self);
     const char* text =
-        (reinterpret_cast<gfx::CGraphicsData*>(owner->graphics))
+        (owner->graphics)
                                           ->TextAddress(kMessageText, static_cast<std::uint32_t>(kAllVariants));
     String message;
     Empty(&message);

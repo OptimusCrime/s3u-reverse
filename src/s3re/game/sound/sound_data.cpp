@@ -300,8 +300,8 @@ void DestroyDict(SkipListDict* dict, std::uint32_t baseVtable) {
 
 // The value of a skip-list node (nodes point at their forward array; the
 // key and value sit before it).
-void* NodeValue(std::uint32_t node) {
-    return *reinterpret_cast<void**>(node - 4);
+framework::CSoundEffect* NodeValue(std::uint32_t node) {
+    return reinterpret_cast<game::framework::CSoundEffect*>(*reinterpret_cast<void**>(node - 4));
 }
 
 // The next node on level 0 (0 at the end); `node` 0 starts at the header.
@@ -615,9 +615,10 @@ void __fastcall CSoundData_Close(sound::CSoundData* self, void* /*edx*/) {
     if (sound->views[0] != 0) {
         for (std::size_t file = 0; file < sound::kFiles; ++file) {
             if (sound->views[file] != 0) {
-                void* const mapping = reinterpret_cast<void*>(sound->mappings[file]);
-                reinterpret_cast<framework::CFileMapping*>(mapping)->UnmapView(sound->views[file]);
-                static_cast<framework::HandleVirtuals*>(mapping)->Close();
+                framework::CFileMapping* const mapping =
+                    reinterpret_cast<game::framework::CFileMapping*>(sound->mappings[file]);
+                mapping->UnmapView(sound->views[file]);
+                reinterpret_cast<game::framework::HandleVirtuals*>(mapping)->Close();
             }
             sound->views[file] = 0;
             sound->tables[file] = 0;
@@ -640,9 +641,9 @@ S3RE_HOOK(0x005fde20, CSoundData_ReleaseBuffers, decltype(&CSoundData_ReleaseBuf
 void __fastcall CSoundData_ReleaseBuffers(sound::CSoundData* self, void* /*edx*/) {
     CSoundData* const sound = self;
     for (std::uint32_t node = NextNode(&sound->effects, 0); node != 0; node = NextNode(&sound->effects, node)) {
-        void* const effect = NodeValue(node);
+        framework::CSoundEffect* const effect = NodeValue(node);
         if (effect != nullptr) {
-            reinterpret_cast<framework::CSoundEffect*>(effect)->Destroy();
+            effect->Destroy();
             msvc6::GameOperatorDelete(effect);
         }
     }
@@ -656,7 +657,7 @@ namespace {
 
 void RestoreEffects(CSoundData* sound) {
     for (std::uint32_t node = NextNode(&sound->effects, 0); node != 0; node = NextNode(&sound->effects, node)) {
-        reinterpret_cast<framework::CSoundEffect*>(NodeValue(node))->Restore();
+        NodeValue(node)->Restore();
     }
 }
 
@@ -887,11 +888,10 @@ void __fastcall CSoundData_Open(sound::CSoundData* self, void* /*edx*/, std::uin
         msvc6::String_Destroy(&path, nullptr);
         sound->fileSizes[index] =
             S3RE_CALL(kCFileGetSize, Win32_CFile_GetSize)(static_cast<framework::CWin32Handle*>(fileObject), nullptr, nullptr);
-        void* const mapping = reinterpret_cast<void*>(sound->mappings[index]);
-        reinterpret_cast<framework::CFileMapping*>(mapping)->Create(
-            fileObject, nullptr, detach ? PAGE_WRITECOPY : PAGE_READONLY, 0, 0, nullptr);
-        const std::uint32_t view = reinterpret_cast<framework::CFileMapping*>(mapping)->MapView(
-            detach ? FILE_MAP_COPY : FILE_MAP_READ, 0, 0, 0);
+        framework::CFileMapping* const mapping =
+            reinterpret_cast<game::framework::CFileMapping*>(sound->mappings[index]);
+        mapping->Create(fileObject, nullptr, detach ? PAGE_WRITECOPY : PAGE_READONLY, 0, 0, nullptr);
+        const std::uint32_t view = mapping->MapView(detach ? FILE_MAP_COPY : FILE_MAP_READ, 0, 0, 0);
         sound->views[index] = view;
         const auto* const header = reinterpret_cast<const SndFileHeader*>(view);
         if (header->unk14 != kNoValue && sound->unk148 == kNoValue) {

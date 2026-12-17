@@ -24,7 +24,7 @@ struct SocketAddress {
     s3re::game::lobby::SocketAddress* Assign(const s3re::game::lobby::SocketAddress* x);
     void* Construct(std::uint32_t address, std::uint32_t port);
     s3re::game::lobby::SocketAddress* ConstructFromSockAddr(const void* sockaddr);
-    void* ConstructFromText(const s3re::msvc6::String* text);
+    s3re::game::lobby::SocketAddress* ConstructFromText(const s3re::msvc6::String* text);
     s3re::game::lobby::SocketAddress* Copy(const s3re::game::lobby::SocketAddress* other);
     void* CopySockAddr(void* result);
     std::uint32_t Equal(const s3re::game::lobby::SocketAddress* other);

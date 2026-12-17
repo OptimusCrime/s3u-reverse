@@ -81,7 +81,7 @@ constexpr std::uint32_t kStatusListLast = 0x08;      // the list's last link
 constexpr std::uint32_t kStatusListCount = 0x0c;     // its entry count
 
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
-void* Pointer(std::uint32_t value) { return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value)); }
+lobby::StatusMessageNode* Pointer(lobby::StatusMessageNode* value) { return value; }
 
 std::uint32_t& ListWord(LobbySession* session, std::uint32_t offset) {
     return *reinterpret_cast<std::uint32_t*>(reinterpret_cast<std::uint8_t*>(&session->statusList) + offset);
@@ -119,7 +119,7 @@ S3RE_HOOK(0x005c6110, LobbyClient_CLobbySession_GetOwnPlayer, decltype(&LobbyCli
 // Purpose: a copy of the own player's record (an empty one before the
 // login has made it).
 s3re::game::lobby::Player* __fastcall LobbyClient_CLobbySession_GetOwnPlayer(lobby::LobbySession* self, void* /*edx*/, s3re::game::lobby::Player* result) {
-    const lobby::Player* const own = reinterpret_cast<const lobby::Player*>(self->ownPlayer);
+    const lobby::Player* const own = self->ownPlayer;
     if (own != 0) {
         result->Copy(own);
     } else {
@@ -144,14 +144,14 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_TakeStatusMessage(lobby::Lobb
         return 0;
     }
     void* const list = &session->statusList;
-    const std::uint32_t link = Word(
-        reinterpret_cast<watcom::IsvSList*>(list)->Get(0));
+    lobby::StatusMessageNode* const link =
+        reinterpret_cast<lobby::StatusMessageNode*>(reinterpret_cast<watcom::IsvSList*>(list)->Get(0));
     if (link == 0) {
         S3RE_CALL(kStatusMessageEmpty, Lobby_ZeroThreeDwords_5dc810)(&value, nullptr);
     } else {
-        value = static_cast<const lobby::StatusMessageNode*>(Pointer(link))->value;
+        value = Pointer(link)->value;
         static_cast<watcom::IsvSList*>(list)->Virtual().DestroyLink(
-            reinterpret_cast<watcom::SLink*>(static_cast<std::uintptr_t>(link)));
+            reinterpret_cast<watcom::SLink*>(link));
     }
     *out = value;
     return (Word(message) & 0xFFFFFF00u) | 1;  // AL = 1; the upper bytes: the original's EAX held `message`
@@ -204,7 +204,7 @@ Run RunOne(Session1Fn fn, int op, const std::vector<std::uint8_t>& start, std::u
     g_slotCalls.clear();
     g_messages = &run.messages;
     LobbySession* const session = reinterpret_cast<LobbySession*>(base);
-    session->ownPlayer = ownPlayer ? Word(base + 0x300) : 0;
+    session->ownPlayer = reinterpret_cast<lobby::Player*>(ownPlayer ? Word(base + 0x300) : 0);
     // The list's vtable: slot 1 records.
     const std::uint32_t vtable = Word(base + kVtableAt);
     session->statusList.vtable = vtable;
@@ -218,7 +218,7 @@ Run RunOne(Session1Fn fn, int op, const std::vector<std::uint8_t>& start, std::u
         };
         stubs.Install<0, kGetErrorCode>(result(0));
         stubs.Install<1, kStatusListNewLink>([](CGameData*, std::uint32_t, const std::uint32_t* args) {
-            const auto* const m = static_cast<const std::uint32_t*>(Pointer(args[0]));
+            const auto* const m = reinterpret_cast<const std::uint32_t*>(Pointer(reinterpret_cast<lobby::StatusMessageNode*>(args[0])));
             g_messages->insert(g_messages->end(), m, m + 3);
             return g_results[1];
         });
@@ -292,7 +292,7 @@ void Compare(test::Context& ctx, const Session1Fn ours[3], int cases) {
 // Wrong: the status message's first two values swapped.
 std::uint32_t __fastcall WrongReport(LobbySession* session, void* /*edx*/, std::uint32_t error) {
     session->connectionLost = 1;
-    const std::uint32_t code = S3RE_CALL(kGetErrorCode, GetMemberDword18)(Pointer(error), nullptr);
+    const std::uint32_t code = S3RE_CALL(kGetErrorCode, GetMemberDword18)(Pointer(reinterpret_cast<lobby::StatusMessageNode*>(error)), nullptr);
     StatusMessage message;
     S3RE_CALL(kStatusMessageConstruct, LobbyClient_CStatusMessage_Construct)(
         &message, nullptr, kStatusDetailError, kStatusConnectionError, code);

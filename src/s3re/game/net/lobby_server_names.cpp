@@ -52,8 +52,8 @@ std::uint32_t __fastcall LobbyVector_CheckIndex_5e00e0(::s3re::watcom::VectorBas
 ::s3re::watcom::VectorBase* __fastcall VectorConstructor_414510(::s3re::watcom::VectorBase* self, void*,
                                                                 std::uint32_t capacity,
                                                                 std::uint32_t grow);  // watcom/bare_vectors.cpp
-std::uint32_t __fastcall VectorResize_5e1140(void* self, void*, std::uint32_t n);  // watcom/lobby_containers.cpp
-std::uint32_t __fastcall VectorAssign_5e00a0(void* self, void*,
+std::uint32_t __fastcall VectorResize_5e1140(VectorBase* self, void*, std::uint32_t n);  // watcom/lobby_containers.cpp
+std::uint32_t __fastcall VectorAssign_5e00a0(VectorBase* self, void*,
                                              std::uint32_t other);  // watcom/lobby_containers.cpp
 std::uint32_t __fastcall ElementVectorDestructor_5ddba0(::s3re::watcom::VectorBase* self,
                                                         void*);  // watcom/element_vectors.cpp
@@ -108,7 +108,7 @@ constexpr std::uintptr_t kListBelowReturnSlot = 0x44;
 #pragma pack(push, 1)
 struct LobbyClientServers {
     std::uint32_t vtable;
-    std::uint32_t session;  // +0x04
+    lobby::LobbySession* session;  // +0x04
     std::uint8_t unk08[0x24 - 0x08];
     VectorBase servers;     // +0x24 (length +0x38)
 };
@@ -147,7 +147,7 @@ VectorBase* __fastcall LobbyClient_GetLobbyServerNames(void* selfPtr, void* /*ed
             VectorBase temp;
             const auto* fresh = reinterpret_cast<const VectorBase*>(static_cast<std::uintptr_t>(
                 S3RE_CALL_AS(kGetLobbyServer, LobbyClient_CLobbySession_GetLobbyServer, Fn1)(
-                    reinterpret_cast<const void*>(static_cast<std::uintptr_t>(self->session)), nullptr, Word(&temp))));
+                    self->session, nullptr, Word(&temp))));
             VectorBase* const servers = &self->servers;
             framework::UndoOnUnwind(  // state 2
                 [&] {

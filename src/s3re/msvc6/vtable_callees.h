@@ -179,7 +179,7 @@ std::uint32_t __stdcall WCValOrderedVector_String_Equals(const s3re::msvc6::Stri
 s3re::game::ui::CScreenElement* __fastcall CScreenElement_DeletingDestroy(s3re::game::ui::CScreenElement* self, void*, std::uint32_t flags);  // 0x415640 game/ui/screen_element.cpp
 s3re::game::ui::CScreenGroup* __fastcall CScreenElement_SetParent(s3re::game::ui::CScreenElement* self, void*, s3re::game::ui::CScreenGroup* parent);  // 0x4157d0 game/ui/screen_element.cpp
 std::uint32_t __fastcall CScreenElement_OnMessage(s3re::game::ui::CScreenElement* self, void*, s3re::game::ui::Message message);  // 0x415850 game/ui/screen_element.cpp
-std::uint32_t __fastcall CScreenElement_SetFocus(s3re::game::ui::CScreenElement* self, void*, std::uint32_t);  // 0x415ba0 game/ui/screen_element.cpp
+std::uint32_t __fastcall CScreenElement_SetFocus(s3re::game::ui::CScreenElement* self, void*, s3re::game::ui::CScreenElement*);  // 0x415ba0 game/ui/screen_element.cpp
 std::uint32_t __fastcall CScreenElement_KillFocus(s3re::game::ui::CScreenElement* self, void*);  // 0x415bd0 game/ui/screen_element.cpp
 void __cdecl CScreenElement_AcceptsFocus();  // 0x416180 game/ui/ui_constant_slots.cpp
 void __fastcall CScreenElement_SetFlag1F(s3re::game::ui::CScreenElement* self, void*, std::uint32_t);  // 0x416c60 game/ui/screen_element.cpp
@@ -193,7 +193,7 @@ void __cdecl CScreenElement_OnFocusChanged();  // 0x415c90 game/ui/ui_constant_s
 std::uint32_t __fastcall CScreenElement_OnParentChanged(s3re::game::ui::CScreenElement* self, void*, std::uint32_t attached);  // 0x415ca0 game/ui/screen_element.cpp
 void __cdecl NoOp_ret4();  // 0x582530 game/ai/ai_constant_slots.cpp
 void __cdecl NoOp_ret8();  // 0x45c380 game/ui/ui_constant_slots.cpp
-std::uint32_t __fastcall CScreenElement_GetScreen(s3re::game::ui::CScreenElement* self, void*);  // 0x4160d0 game/ui/screen_element.cpp
+s3re::game::ui::CScreenGroup* __fastcall CScreenElement_GetScreen(s3re::game::ui::CScreenElement* self, void*);  // 0x4160d0 game/ui/screen_element.cpp
 std::uint32_t __fastcall CScreenElement_PostMessage(s3re::game::ui::CScreenElement* self, void*, s3re::game::ui::Message message);  // 0x4160f0 game/ui/ui_dialog_setters.cpp
 std::uint32_t __fastcall CScreenGroup_AddChild(s3re::game::ui::CScreenGroup* self, void*, s3re::game::ui::CScreenElement* child);  // 0x416f10 game/ui/ui_group_children.cpp
 std::uint32_t __fastcall CScreenGroup_RemoveChild(s3re::game::ui::CScreenGroup* self, void*, s3re::game::ui::CScreenElement* child);  // 0x416fe0 game/ui/ui_group_children.cpp
@@ -216,7 +216,7 @@ void __cdecl CThread_IsMessagedThread();  // 0x610310 game/framework/framework_c
 void __fastcall CDrawThread_OnStart(s3re::game::gfx::CDrawThread* self, void*);  // 0x42c390 game/graphics/draw_thread_start.cpp
 std::uint32_t __fastcall DirectX_CGameThread_Main(s3re::game::framework::CGameThread* self, void*);  // 0x5b63d0 game/framework/directx_gamebase.cpp
 void __fastcall CDrawThread_OnExit(s3re::game::gfx::CDrawThread* self, void*);  // 0x42c670 game/graphics/draw_thread_steps.cpp
-std::uint32_t __fastcall Win32_CThread_Execute(void*, void*);  // 0x60e2d0 game/framework/win32_thread_execute.cpp
+std::uint32_t __fastcall Win32_CThread_Execute(s3re::game::framework::CThread*, void*);  // 0x60e2d0 game/framework/win32_thread_execute.cpp
 void __fastcall Win32_CThread_HandleUnhandledException(s3re::game::framework::CThread* self, void*, std::uint32_t kind, void* exception);  // 0x60e5e0 game/framework/win32_unhandled.cpp
 std::uint32_t __fastcall DirectX_CGameDrawThread_Step(s3re::game::framework::CGameDrawThread* self, void*);  // 0x5b66a0 game/framework/directx_draw_thread.cpp
 std::uint32_t __fastcall DirectX_CGameDrawThread_OnActivate(s3re::game::framework::CGameDrawThread* self, void*, std::uint32_t active);  // 0x5b6710 game/framework/directx_draw_thread.cpp
@@ -291,7 +291,7 @@ void __fastcall CNetThread_OnExit(s3re::game::net::NetThread* self, void*);  // 
 std::uint32_t __fastcall CNetThread_Step(s3re::game::net::NetThread* self, void*);  // 0x46ab50 game/net/net_thread_step.cpp
 std::uint32_t __fastcall CNetBounceThread_ScalarDeletingDestructor(std::uintptr_t part, void*, std::uint32_t flags);  // 0x46f610 game/net/net_small.cpp
 void __cdecl CNetBounceThread_OnStart();  // 0x46f6a0 game/framework/forwarding_thunks.cpp
-void __fastcall CNetBounceThread_OnExit(std::uintptr_t self, void*);  // 0x46f6b0 game/net/net_small.cpp
+void __fastcall CNetBounceThread_OnExit(s3re::game::framework::CGameThread* self, void*);  // 0x46f6b0 game/net/net_small.cpp
 std::uint32_t __fastcall CNetBounceThread_Step(s3re::game::net::BounceThread* thread, void*);  // 0x46f6f0 game/net/net_bounce_thread.cpp
 s3re::game::net::NetSession* __fastcall CNetSession_ScalarDeletingDestructor(s3re::game::net::NetSession* self, void*, std::uint32_t flags);  // 0x46fab0 game/net/net_small.cpp
 std::uint32_t __fastcall DirectX_CGameNetSession_ReportError(s3re::game::framework::CGameNetSession* self, void*, std::uint32_t code);  // 0x5bd060 game/framework/directx_netsession_game.cpp
@@ -429,7 +429,7 @@ std::uint32_t __fastcall DirectX_COffscreenSurface_RestoreIfLost(s3re::game::fra
 s3re::msvc6::String* __fastcall DirectX_CDirectPlayException_GetDescription(void* self, void*, s3re::msvc6::String* result);  // 0x5c0110 game/framework/directx_input.cpp
 s3re::msvc6::String* __fastcall DirectX_CPlayer_Clear(s3re::game::framework::CPlayer* self, void*);  // 0x5c0ef0 game/framework/framework_helpers.cpp
 std::uint32_t __fastcall DirectX_CPlayer_GetPlayerData(s3re::game::framework::CPlayer* self, void*, void* data, std::uint32_t size, std::uint32_t flags);  // 0x5c0f30 game/framework/directx_play.cpp
-void* __fastcall DirectX_CLocalPlayer_ScalarDeletingDestructor(void* self, void*, std::uint32_t flags);  // 0x5c1200 game/framework/directx_play_players.cpp
+s3re::game::framework::CPlayer* __fastcall DirectX_CLocalPlayer_ScalarDeletingDestructor(s3re::game::framework::CPlayer* self, void*, std::uint32_t flags);  // 0x5c1200 game/framework/directx_play_players.cpp
 std::uint32_t __fastcall DirectX_CLocalPlayer_Clear(s3re::game::framework::CPlayer* self, void*);  // 0x5c1350 game/framework/directx_play_players.cpp
 std::uint32_t __fastcall DirectX_CLocalPlayer_Send(s3re::game::framework::CPlayer* self, void*, const s3re::game::framework::CPlayer* to, std::uint32_t flags, const void* data, std::uint32_t size);  // 0x5c13f0 game/framework/directx_play_players.cpp
 std::uint32_t __fastcall DirectX_CLocalPlayer_GetMessageCount(s3re::game::framework::CPlayer* self, void*);  // 0x5c1450 game/framework/directx_play_players.cpp

@@ -49,11 +49,11 @@
 namespace s3re::game {
 s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Construct(void* self, void*,
                                                       std::uint32_t a);  // game/framework/framework_helpers.cpp
-void __fastcall Lobby_CPlayerIndex_Destroy(void* self, void*);  // game/net/protocol_players.cpp
-lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Copy(void* selfPtr, void*,
+void __fastcall Lobby_CPlayerIndex_Destroy(lobby_protocol::PlayerIndex* self, void*);  // game/net/protocol_players.cpp
+lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Copy(lobby_protocol::PlayerIndex* selfPtr, void*,
                                          const s3re::game::lobby_protocol::PlayerIndex* otherPtr);  // game/net/protocol_player_index_copy.cpp
 std::uint32_t __fastcall Lobby_ReadMessageDword(s3re::game::framework::CLMGeneric* self, void*);          // game/net/lobby_socket_address.cpp
-void __fastcall Lobby_CPlayerIndex_Answer(s3re::game::lobby_protocol::PlayerIndex* self, void* edx, std::uint32_t a, std::uint32_t b,
+void __fastcall Lobby_CPlayerIndex_Answer(s3re::game::lobby_protocol::PlayerIndex* self, void* edx, framework::MessageHandlerVirtuals* a, std::uint32_t b,
                                                    std::uint32_t c, std::uint32_t accept,
                                                    std::uint32_t value);  // game/net/protocol_lifetime.cpp
 }  // namespace s3re::game
@@ -90,8 +90,8 @@ std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
 
-void* Ptr(std::uint32_t p) {
-    return reinterpret_cast<void*>(static_cast<std::uintptr_t>(p));
+lobby_protocol::PlayerIndex* Ptr(std::uint32_t p) {
+    return reinterpret_cast<lobby_protocol::PlayerIndex*>(p);
 }
 
 // The index of the player `key` (-1: none), through a probe CPlayerIndex.
@@ -134,10 +134,12 @@ std::uint32_t CheckedIndexInlineResize(VectorBase* players, std::int32_t index) 
         }
         for (std::int32_t i = 0; i < keep; ++i) {
             const std::uint32_t offset = static_cast<std::uint32_t>(i) * sizeof(PlayerIndex);
-            reinterpret_cast<lobby_protocol::PlayerIndex*>(static_cast<std::uint8_t*>(block) + offset)->Copy(static_cast<const s3re::game::lobby_protocol::PlayerIndex*>(Ptr(players->data + offset)));
+            reinterpret_cast<lobby_protocol::PlayerIndex*>(static_cast<std::uint8_t*>(block) + offset)
+                ->Copy(Ptr(players->data + offset));
         }
         for (std::int32_t i = 0; i < players->filled; ++i) {
-            void* const element = Ptr(players->data + static_cast<std::uint32_t>(i) * sizeof(PlayerIndex));
+            lobby_protocol::PlayerIndex* const element =
+                Ptr(players->data + static_cast<std::uint32_t>(i) * sizeof(PlayerIndex));
             framework::DestructorOf(element).DeletingDestructor(0);
         }
         msvc6::GameOperatorDelete(Ptr(players->data));
@@ -154,7 +156,7 @@ std::uint32_t CheckedIndexInlineResize(VectorBase* players, std::int32_t index) 
 }
 
 const PlayerIndex* EntryAt(const VectorBase* players, std::uint32_t index) {
-    return static_cast<const PlayerIndex*>(Ptr(players->data + index * sizeof(PlayerIndex)));
+    return Ptr(players->data + index * sizeof(PlayerIndex));
 }
 
 }  // namespace
@@ -196,7 +198,7 @@ void __fastcall Lobby_CLobbyProtocol_OnOpenConnection(lobby_protocol::LobbyProto
     const std::uint32_t index = CheckedIndexInlineResize(players, found);
     const PlayerIndex* const entry = EntryAt(players, index);
     const std::uint32_t value = message->FirstDword();
-    reinterpret_cast<lobby_protocol::PlayerProtocol *>(entry->protocol)
+    entry->protocol
         ->ReceivedOpenConnection(value, accept);
 }
 
@@ -265,7 +267,7 @@ void Compare(test::Context& ctx, OnOpenConnectionFn ours, int cases) {
                         auto* e = reinterpret_cast<PlayerIndex*>(test::scene::ScenePtr(kEntries + i * 12));
                         e->vtable = vtables::kCPlayerIndex;
                         e->key = static_cast<std::uint32_t>(i) < count ? keys[i] : 99;
-                        e->protocol = 0x7000 + i;
+                        e->protocol = reinterpret_cast<lobby_protocol::PlayerProtocol*>(0x7000 + i);
                     }
                     std::uint8_t* bytes = test::scene::ScenePtr(kMessageBytes);
                     bytes[0] = 255;

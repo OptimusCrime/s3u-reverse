@@ -63,7 +63,7 @@ std::uint32_t __cdecl Crt_rand();  // msvc6/crt_random.cpp
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-void* __fastcall CSoundData_GetEffect(sound::CSoundData* self, void*, std::uint32_t id, std::uint32_t variant);  // sound/sound_effects.cpp
+framework::CSoundEffect* __fastcall CSoundData_GetEffect(sound::CSoundData* self, void*, std::uint32_t id, std::uint32_t variant);  // sound/sound_effects.cpp
 std::uint32_t __fastcall GetMemberDword70(void* self, void*);  // framework/folded_getters.cpp
 
 namespace {
@@ -208,15 +208,16 @@ constexpr AmbientSound kAmbientSounds[] = {
 };
 
 bool SoundOn(const CDrawer* drawer) {
-    return ((reinterpret_cast<sound::CSoundData*>(drawer->sound))->IsEnabled() & 0xff) != 0;
+    return ((drawer->sound)->IsEnabled() & 0xff) != 0;
 }
 
 // The original pushes (id, -1, volume, pan, 0) for one call to GetEffect,
 // which takes (id, variant) and pops only those; the three left on the
 // stack are the arguments of the following Play(volume, pan, flags).
 void PlayEffect(const CDrawer* drawer, std::uint32_t id, std::int32_t volume, std::int32_t pan) {
-    void* const effect = S3RE_CALL(kSoundGetEffect, CSoundData_GetEffect)(static_cast<sound::CSoundData*>(drawer->sound), nullptr, id, kAnyVariant);
-    (reinterpret_cast<framework::CSoundEffect*>(effect))->Play(volume, pan, 0);
+    framework::CSoundEffect* const effect =
+        S3RE_CALL(kSoundGetEffect, CSoundData_GetEffect)(drawer->sound, nullptr, id, kAnyVariant);
+    (effect)->Play(volume, pan, 0);
 }
 
 }  // namespace
@@ -404,7 +405,7 @@ void ComparePlayAmbient(test::Context& ctx, PlayAmbientFn candidate, int cases) 
         auto* d = reinterpret_cast<DrawDataSounds*>(data.data());
         d->ticks = ctx.rng().Chance(1, 4) ? -1 : ctx.rng().Range(0, 10);
         d->effect_count = ctx.rng().Chance(1, 3) ? 0 : ctx.rng().Below(11);
-        drawers.Both([&](CGameData* w) { DrawerOf(w)->sound = reinterpret_cast<void*>(0x1234); });
+        drawers.Both([&](CGameData* w) { DrawerOf(w)->sound = reinterpret_cast<game::sound::CSoundData*>(0x1234); });
         for (std::size_t k = 0; k < kAmbientKinds; ++k) {
             const std::int32_t count = kCounts[ctx.rng().Below(13)];
             const std::int32_t side = static_cast<std::int32_t>(ctx.rng().Below(40)) + 1;

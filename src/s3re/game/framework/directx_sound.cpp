@@ -487,7 +487,7 @@ S3RE_HOOK(0x005c2220, DirectX_CSecondaryBuffer_Create, decltype(&DirectX_CSecond
 
 // Purpose: creates a secondary DirectSound buffer for samples of the given
 // format and size, with volume, pan and frequency control.
-void* __fastcall DirectX_CSecondaryBuffer_Create(s3re::game::framework::CDirectSoundBuffer* self, void* /*edx*/, const void* format, std::uint32_t bytes) {
+void* __fastcall DirectX_CSecondaryBuffer_Create(s3re::game::framework::CDirectSoundBuffer* self, void* /*edx*/, framework::WaveFormat* format, std::uint32_t bytes) {
     BufferDesc desc{sizeof(BufferDesc), kSecondaryFlags, bytes, 0, format};
     return DirectX_CDirectSoundBuffer_DSCreateSoundBuffer(self, nullptr, &desc);
 }
@@ -501,7 +501,7 @@ framework::CSoundEffectBuffer* __fastcall DirectX_CSoundEffectBuffer_Construct(s
     DirectX_CSecondaryBuffer_Construct(self, nullptr);
     CSoundEffectBuffer* const object = self;
     object->vtable = vtables::kCSoundEffectBuffer;
-    object->effect = const_cast<void*>(effect);
+    object->effect = reinterpret_cast<game::framework::CSoundEffect*>(const_cast<void*>(effect));
     return self;
 }
 

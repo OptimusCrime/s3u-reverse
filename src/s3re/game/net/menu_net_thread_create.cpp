@@ -135,8 +135,8 @@ using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 std::uint32_t Call0(std::uintptr_t fn, std::uint32_t self) { return reinterpret_cast<Member0>(fn)(self, nullptr); }
-std::uint32_t Call1(std::uintptr_t fn, std::uint32_t self, std::uint32_t a) {
-    return reinterpret_cast<Member1>(fn)(self, nullptr, a);
+std::uint32_t Call1(std::uintptr_t fn, lobby::LobbyClient* self, std::uint32_t a) {
+    return reinterpret_cast<Member1>(fn)(reinterpret_cast<std::uintptr_t>(self), nullptr, a);
 }
 std::uint32_t Settings0(std::uintptr_t fn) { return Call0(fn, static_cast<std::uint32_t>(g_gameSettings.address())); }
 bool SettingsFlag(std::uintptr_t fn) { return (Settings0(fn) & 0xff) != 0; }
@@ -146,7 +146,7 @@ void MakeString(String* s, std::uint8_t allocator) {
     s->allocator = allocator;
     s->Tidy(0);
 }
-void Assign(String* target, const void* source) { S3RE_CALL(kStringAssign, msvc6::String_AssignSubstr)(target, nullptr, static_cast<const s3re::msvc6::String*>(source), 0, static_cast<std::uint32_t>(g_stringNpos.get())); }
+void Assign(String* target, const msvc6::String* source) { S3RE_CALL(kStringAssign, msvc6::String_AssignSubstr)(target, nullptr, source, 0, static_cast<std::uint32_t>(g_stringNpos.get())); }
 // erase(0, npos), _Tidy(true): the destructor as inlined.
 void DestroyString(String* s) {
     s->Erase(0, g_stringNpos.get());
@@ -221,11 +221,13 @@ std::int32_t OpenGame(const menus::CNetThread* thread) {
 // 0x461433..0x4614e4: the own lobby player's id and name, logged.
 std::uint32_t OwnLobbyPlayer(MenuSharedData* shared, String* name) {
     alignas(4) std::uint8_t player[kLobbyPlayerBytes] = {};
-    const std::uint32_t id = S3RE_CALL(kPlayerId, ui::Folded_GetMember8)(reinterpret_cast<const void*>(Call1(kGetOwnPlayer, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(shared->lobby_client)), Word(player))), nullptr);
+    const std::uint32_t id = S3RE_CALL(kPlayerId, ui::Folded_GetMember8)(
+        reinterpret_cast<const void*>(Call1(kGetOwnPlayer, shared->lobby_client, Word(player))), nullptr);
     reinterpret_cast<lobby::Player*>(player)->Destroy();
     String text{};
-    const std::uint32_t owner = reinterpret_cast<std::uint32_t>(S3RE_CALL(kGetOwnPlayer, LobbyClient_CLobbyClient_GetOwnPlayer)(shared->lobby_client, nullptr, reinterpret_cast<lobby::Player*>(player)));
-    Assign(name, S3RE_CALL(kPlayerName, GetMemberString1c)(reinterpret_cast<void*>(owner), nullptr, &text));
+    lobby::Player* const owner = S3RE_CALL(kGetOwnPlayer, LobbyClient_CLobbyClient_GetOwnPlayer)(
+        shared->lobby_client, nullptr, reinterpret_cast<lobby::Player*>(player));
+    Assign(name, S3RE_CALL(kPlayerName, GetMemberString1c)(owner, nullptr, &text));
     DestroyString(&text);
     reinterpret_cast<lobby::Player*>(player)->Destroy();
     GameDebugLog(texts::kNetClanCreate, id, TextOrEmpty(name));
@@ -233,9 +235,10 @@ std::uint32_t OwnLobbyPlayer(MenuSharedData* shared, String* name) {
 }
 
 // 0x4614ec..0x4615a3: the local player, its list link, the instance GUID.
-void AddLocalPlayer(menus::CNetThread* thread, std::uint32_t playerName, std::uint32_t id, String* lobbyName,
+void AddLocalPlayer(menus::CNetThread* thread, const msvc6::String* playerName, std::uint32_t id, String* lobbyName,
                     std::uint32_t guid[4]) {
-    thread->local_player = S3RE_CALL(kCreateLocalPlayer, CNetSession_CreateLocalPlayer)(thread->session, nullptr, reinterpret_cast<const s3re::msvc6::String*>(playerName), id, reinterpret_cast<std::uint32_t>(lobbyName));
+    thread->local_player = S3RE_CALL(kCreateLocalPlayer, CNetSession_CreateLocalPlayer)(thread->session, nullptr,
+                                                                                        playerName, id, lobbyName);
     std::uint32_t value = Word(framework::CLocalPlayer::WaitableOf(thread->local_player));
     framework::AppendLink(&thread->waits.waitables,
                           S3RE_CALL(kNewLink, watcom::WCPtrListBase_NewLink)(&thread->waits.waitables, nullptr, &value));
@@ -331,7 +334,7 @@ void PublishCreated(menus::CNetThread* thread, std::int32_t hr, String* map, con
 
 using CreateSessionFn = std::uint32_t(__fastcall*)(menus::CNetThread* self, void* edx, std::uint32_t playerName,
                                                    const String* sessionName, const String* password);
-void __fastcall MenuCNetThread_CreateSession(menus::CNetThread* self, void* edx, std::uint32_t playerName,
+void __fastcall MenuCNetThread_CreateSession(menus::CNetThread* self, void* edx, const msvc6::String* playerName,
                                                       const String* sessionName, const String* password);
 
 S3RE_HOOK(0x004611e0, MenuCNetThread_CreateSession,decltype(&MenuCNetThread_CreateSession), Original_MenuCNetThread_CreateSession,
@@ -340,7 +343,7 @@ S3RE_HOOK(0x004611e0, MenuCNetThread_CreateSession,decltype(&MenuCNetThread_Crea
 // Purpose: In the network game menu, creates (hosts) a new multiplayer
 // session with the given name and password, adds the local player to it
 // and, when playing through the lobby, announces the game there.
-void __fastcall MenuCNetThread_CreateSession(menus::CNetThread* self, void*, std::uint32_t playerName,
+void __fastcall MenuCNetThread_CreateSession(menus::CNetThread* self, void*, const msvc6::String* playerName,
                                                       const String* sessionName, const String* password) {
     const auto allocator = static_cast<std::uint8_t>(Word(sessionName) >> 24);
     String map;
@@ -628,7 +631,7 @@ std::uint32_t __fastcall WrongStatus(menus::CNetThread* self, void* edx, std::ui
                                      const String* sessionName, const String* password) {
     const menus::CNetThread* const thread = self;
     const std::uint32_t status = thread->shared->status_text;
-    MenuCNetThread_CreateSession(self, edx, playerName, sessionName, password);
+    MenuCNetThread_CreateSession(self, edx, reinterpret_cast<const msvc6::String*>(playerName), sessionName, password);
     const std::uint32_t result = 0;
     thread->shared->status_text = status;
     return result;

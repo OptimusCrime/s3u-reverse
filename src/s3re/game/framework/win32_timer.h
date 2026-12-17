@@ -26,7 +26,7 @@ static_assert(offsetof(TimerFields, creator) == 0x20);
 
 // Win32::CTimer::Create (0x60d040) and StartPeriodic (0x60d3a0).
 std::uint32_t __fastcall Win32_CTimer_Create(TimerFields* self, void*, std::uint32_t a, std::uint32_t b,
-                                             std::uint32_t c);
+                                             char* c);
 std::uint32_t __fastcall Win32_CTimer_StartPeriodic(TimerFields* self, void*, std::uint32_t ms);
 
 }  // namespace s3re::game

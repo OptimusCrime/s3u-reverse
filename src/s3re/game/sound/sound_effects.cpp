@@ -210,7 +210,7 @@ std::uint32_t KeyAt(KeyVector* keys, std::uint32_t i) {
 
 }  // namespace
 
-void* __fastcall CSoundData_GetEffect(sound::CSoundData* self, void* edx, std::uint32_t id, std::uint32_t variant);
+framework::CSoundEffect* __fastcall CSoundData_GetEffect(sound::CSoundData* self, void* edx, std::uint32_t id, std::uint32_t variant);
 void __fastcall CSoundData_PurgeEffects(sound::CSoundData* self, void* edx, std::uint32_t id, std::uint32_t variant,
                                         std::uint32_t keep);
 
@@ -243,9 +243,10 @@ void __fastcall CSoundData_PurgeEffects(sound::CSoundData* self, void* /*edx*/, 
         if (KeyAt(&keys, i) == keep) {
             continue;
         }
-        void* const effect = reinterpret_cast<void*>(*ValueSlot(&sound->effects, KeyAt(&keys, i)));
+        framework::CSoundEffect* const effect =
+            reinterpret_cast<game::framework::CSoundEffect*>(*ValueSlot(&sound->effects, KeyAt(&keys, i)));
         if (effect != nullptr) {
-            reinterpret_cast<framework::CSoundEffect*>(effect)->Destroy();
+            effect->Destroy();
             msvc6::GameOperatorDelete(effect);
         }
         sound->effects.key_slot = KeyAt(&keys, i);
@@ -308,13 +309,13 @@ S3RE_HOOK(0x005ff4f0, CSoundData_GetEffect, SndGetEffectFn, Original_CSoundData_
 
 // Purpose: the sound effect object of a sound (and variant) for playing,
 // created from the SND file on first use and cached.
-void* __fastcall CSoundData_GetEffect(sound::CSoundData* self, void* /*edx*/, std::uint32_t id, std::uint32_t variant) {
+framework::CSoundEffect* __fastcall CSoundData_GetEffect(sound::CSoundData* self, void* /*edx*/, std::uint32_t id, std::uint32_t variant) {
     std::uint32_t logged = id;
     void* effect = nullptr;
     msvc6::CatchAllCleanUpRethrow(  // catch (...) { DebugLog(...); throw; }
         [&] { effect = GetEffectBody(self, id, variant, &logged); },
         [&] { GameDebugLog(texts::kGetEffectException, logged); });
-    return effect;
+    return reinterpret_cast<game::framework::CSoundEffect*>(effect);
 }
 
 }  // namespace s3re::game

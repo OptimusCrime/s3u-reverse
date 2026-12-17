@@ -7,6 +7,8 @@
 #include <cstddef>
 #include <cstdint>
 
+namespace s3re::game::framework { struct CGameDrawer; }
+
 namespace s3re::game::ddraw {
 
 #pragma pack(push, 1)
@@ -127,7 +129,7 @@ struct DirectDraw {
     virtual std::int32_t __stdcall CreatePalette(std::uint32_t flags, void* entries, void** palette, void* outer) = 0;
     virtual std::int32_t __stdcall CreateSurface(SurfaceDesc* desc, Surface** surface, void* outer) = 0;
     virtual std::int32_t __stdcall DuplicateSurface(Surface* surface, Surface** copy) = 0;
-    virtual std::int32_t __stdcall EnumDisplayModes(std::uint32_t flags, SurfaceDesc* desc, void* context,
+    virtual std::int32_t __stdcall EnumDisplayModes(std::uint32_t flags, SurfaceDesc* desc, framework::CGameDrawer* context,
                                                     void* callback) = 0;
     virtual std::int32_t __stdcall EnumSurfaces(std::uint32_t flags, SurfaceDesc* desc, void* context,
                                                 void* callback) = 0;

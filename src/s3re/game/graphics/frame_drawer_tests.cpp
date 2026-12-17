@@ -270,11 +270,11 @@ void Relocate(std::uint8_t* w) {
     drawer->draw_surface = w + kSurfaceAt;
     *reinterpret_cast<std::uint32_t*>(w + kSurfaceAt + 8) = base + kSurfaceAt + 0x40;
     *reinterpret_cast<void* const**>(w + kSurfaceAt + 0x40) = FakeIfaceVtable();
-    drawer->text_surface = w + kSurfaceAt + 0x80;
+    drawer->text_surface = reinterpret_cast<CTextSurface*>(w + kSurfaceAt + 0x80);
     drawer->graphics = reinterpret_cast<gfx::CGraphicsData*>(w + kSurfaceAt + 0xc0);
-    drawer->sound = w + kSurfaceAt + 0x100;
+    drawer->sound = reinterpret_cast<sound::CSoundData*>(w + kSurfaceAt + 0x100);
     drawer->surface_5f6cc = w + kSurfaceAt + 0x140;
-    drawer->draw_thread = w + kSurfaceAt + 0x180;
+    drawer->draw_thread = reinterpret_cast<gfx::CDrawThread*>(w + kSurfaceAt + 0x180);
     data->minimap = reinterpret_cast<const std::uint16_t*>(w + kPixelsAt + 0xc0000);
 }
 

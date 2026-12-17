@@ -166,7 +166,7 @@ void LoadIntoSurface(CLobbyDialog* self, Frame& f) {
     msvc6::String_Tidy(&f.path, nullptr, 1);
 
     auto* const surface =
-        reinterpret_cast<framework::CSurface*>(static_cast<std::uintptr_t>(self->banner.GetSurface()));
+        self->banner.GetSurface();
     ddraw::SurfaceDesc desc;  // Lock fills it
     surface->Lock(nullptr, &desc, 0);
     CopyPixels(f.bmp, desc);

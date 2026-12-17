@@ -106,7 +106,7 @@ void InitQueue(MessageQueue* queue, std::uint32_t* ring, std::uint32_t count) {
     queue->write = count;
     queue->count = static_cast<std::int32_t>(count);
     queue->event = &Shared().event;
-    queue->lock = &Shared().lock;
+    queue->lock = reinterpret_cast<framework::CCriticalSection*>(&Shared().lock);
 }
 
 // One case: the events, the thread and world fields, the globals.

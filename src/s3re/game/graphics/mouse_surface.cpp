@@ -332,7 +332,7 @@ std::uint8_t __fastcall CMouseSurface_IsOverlaySupported(gfx::CMouseSurface* sel
     std::uint32_t driver[kCapsBytes / 4];  // uninitialized in the original too
     std::uint32_t hel[kCapsBytes / 4];
     __try {
-        reinterpret_cast<framework::CDirectDraw*>(self->owner)->DDGetCaps(driver, hel);
+        self->owner->DDGetCaps(driver, hel);
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
             lock.Unlock();

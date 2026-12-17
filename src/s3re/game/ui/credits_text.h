@@ -13,6 +13,8 @@
 
 #include "game/ui/credits_debug.h"
 
+namespace s3re::game::framework { struct CSurface; }
+
 namespace s3re::game::credits {
 
 #pragma pack(push, 1)
@@ -111,7 +113,7 @@ static_assert(sizeof(CreditsText) == 0x68);
 
 // The credits dialog's view: a surface, the text and the surface's size.
 struct CreditsView {
-    void* surface;           // +0x00 DirectX::CSurface*
+    framework::CSurface* surface;           // +0x00 DirectX::CSurface*
     CreditsText text;        // +0x04
     std::int32_t width;      // +0x6c the surface's (GetSurfaceDesc dwWidth)
     std::int32_t height;     // +0x70 (dwHeight)

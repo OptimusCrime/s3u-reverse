@@ -129,7 +129,8 @@ MessageQueue* __fastcall CEventQueue_Construct(MessageQueue* self, void*, std::u
         event->Create(0, 0, 0, 0);
         const std::uint32_t handle = CallAt(CallAddress(S3RE_CALL(kGetMember4, Folded_GetMember4)))(Address(self->event) + kHandlePart, nullptr);
         reinterpret_cast<framework::CWin32Handle*>(Address(self) + kHandlePart)->Set(handle, 0);
-        self->lock = NewObject(kLockBytes, CallAddress(S3RE_CALL(kLockConstruct, Win32_CCriticalSection_Construct)));
+        self->lock = static_cast<framework::CCriticalSection*>(
+            NewObject(kLockBytes, CallAddress(S3RE_CALL(kLockConstruct, Win32_CCriticalSection_Construct))));
         ThrowIfNull(self->lock, texts::kLpCriticalSection, kLineLock);
     } __finally {
         if (AbnormalTermination()) {
@@ -147,9 +148,9 @@ void __fastcall CEventQueue_Destroy(std::uintptr_t part, void*) {
         *reinterpret_cast<std::uint32_t*>(self) = vtables::kCEventQueue;
         *reinterpret_cast<std::uint32_t*>(part) = vtables::kCEventQueue_handle;
         GameDebugLog(texts::kQueueMaxQueued, self->peak);
-        void* lock = self->lock;
+        framework::CCriticalSection* lock = self->lock;
         if (lock != nullptr) {
-            reinterpret_cast<framework::CCriticalSection*>(lock)->Destroy();
+            lock->Destroy();
             msvc6::GameOperatorDelete(lock);
         }
         if (self->event != nullptr) {

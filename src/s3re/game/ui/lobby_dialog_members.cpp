@@ -187,7 +187,7 @@ std::uint32_t __fastcall CCreatePlayerDialog_GetTexts(CCreatePlayerDialog* self,
 
 // Purpose: Forgets the serial number stored in the game's configuration
 // (probably after the lobby server rejected it).
-void __fastcall Lobby_ClearSerial(std::uintptr_t, void*) {
+void __fastcall Lobby_ClearSerial(CLogonStatusDialog*, void*) {
     String serial;
     serial.allocator = 0;  // uninitialized in the original; never read
     msvc6::detail::Clear(&serial);
@@ -431,7 +431,7 @@ int CompareMembers(test::Context& ctx, const Members& ours, int cases) {
     const int before = ctx.failures();
     kit::Compare(
         ctx, "ClearSerial", cases / 10, [](test::Rng&, std::uint8_t*) {},
-        [](std::uintptr_t base, test::Rng&) { return (Original_Lobby_ClearSerial(base + kThis, nullptr), 0u) & 0; },
+        [](std::uintptr_t base, test::Rng&) { return (Original_Lobby_ClearSerial(reinterpret_cast<CLogonStatusDialog*>(base + kThis), nullptr), 0u) & 0; },
         [&](std::uintptr_t base, test::Rng&) { return clearSerial(base + kThis, nullptr) & 0; });
     kit::Compare(
         ctx, "GetTexts", cases, GetTextsSetup,

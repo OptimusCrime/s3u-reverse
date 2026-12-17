@@ -192,8 +192,8 @@ std::uint8_t __fastcall CButton_IsChecked(CButton* self, void*) {
 }
 
 // Purpose: The off-screen surface a CStaticSurface element shows.
-std::uint32_t __fastcall CStaticSurface_GetSurface(ui::CStaticSurface* self, void*) {
-    return self->surface;
+framework::CSurface* __fastcall CStaticSurface_GetSurface(ui::CStaticSurface* self, void*) {
+    return reinterpret_cast<game::framework::CSurface*>(self->surface);
 }
 
 // Purpose: The item strings of a list box.
@@ -464,9 +464,9 @@ struct BoolLink {
 };
 
 // Purpose: Allocates a link of a list of bools.
-std::uint32_t __fastcall WCValSList_bool_NewLink(std::uintptr_t self, void*, const std::uint8_t* value) {
+BoolLink* __fastcall WCValSList_bool_NewLink(const BoolList* self, void*, const std::uint8_t* value) {
     using AllocatorFn = BoolLink*(__fastcall*)(std::uint32_t size);
-    const auto allocator = reinterpret_cast<AllocatorFn>(reinterpret_cast<const BoolList*>(self)->allocate);
+    const auto allocator = reinterpret_cast<AllocatorFn>(self->allocate);
     auto* const link =
         allocator != nullptr
             ? allocator(kLinkBytes)
@@ -475,7 +475,7 @@ std::uint32_t __fastcall WCValSList_bool_NewLink(std::uintptr_t self, void*, con
         link->next = 0;
         link->value = *value;
     }
-    return reinterpret_cast<std::uint32_t>(link);
+    return link;
 }
 
 // Purpose: Gets a GDI device context for a DirectDraw surface (text drawing).
@@ -824,12 +824,12 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
             }
         },
         [&](std::uintptr_t base, test::Rng& r) {
-            return Original_WCValSList_bool_NewLink(base + kThis, nullptr,
-                                                    reinterpret_cast<const std::uint8_t*>(base + 0x100 + r.Below(8)));
+            return reinterpret_cast<std::uintptr_t>(Original_WCValSList_bool_NewLink(reinterpret_cast<const game::BoolList*>(base + kThis), nullptr,
+                                                    reinterpret_cast<const std::uint8_t*>(base + 0x100 + r.Below(8))));
         },
         [&](std::uintptr_t base, test::Rng& r) {
-            return WCValSList_bool_NewLink(base + kThis, nullptr,
-                                           reinterpret_cast<const std::uint8_t*>(base + 0x100 + r.Below(8)));
+            return reinterpret_cast<std::uintptr_t>(WCValSList_bool_NewLink(reinterpret_cast<const game::BoolList*>(base + kThis), nullptr,
+                                           reinterpret_cast<const std::uint8_t*>(base + 0x100 + r.Below(8))));
         },
         0xffffffffu, [](const kit::Call& call, const std::uint32_t* raw) -> std::uint32_t {
             if (call.callee == kit::kVirtualId + 16 || call.callee == kOperatorNew) {

@@ -85,7 +85,7 @@ template <std::size_t N>
 using ThisFn = typename ThisCall<std::make_index_sequence<N>>::Fn;
 
 lobby::LobbySession* Session(void* self) {
-    return reinterpret_cast<lobby::LobbySession*>(static_cast<LobbyClient*>(self)->session);
+    return static_cast<LobbyClient*>(self)->session;
 }
 
 template <std::uintptr_t Member, typename... Args>
@@ -216,7 +216,7 @@ S3RE_HOOK(0x005dd500, LobbyClient_CLobbyClient_JoinGroup, decltype(&LobbyClient_
 // Purpose: joins a group (a chat room or a game).
 std::uint32_t __fastcall LobbyClient_CLobbyClient_JoinGroup(lobby::LobbyClient* self, void* /*edx*/, const lobby::Group* group, const String* password) {
     return (Session(self))
-        ->JoinGroup(lobby::detail::Word(group), lobby::detail::Word(password));
+        ->JoinGroup(reinterpret_cast<lobby::Group*>(lobby::detail::Word(group)), password);
 }
 
 S3RE_HOOK(0x005dd520, LobbyClient_CLobbyClient_LeaveGroup, decltype(&LobbyClient_CLobbyClient_LeaveGroup), Original_LobbyClient_CLobbyClient_LeaveGroup,
@@ -236,10 +236,10 @@ std::uint32_t __fastcall LobbyClient_CLobbyClient_TakeStatusMessage(lobby::Lobby
     std::uint32_t eax = (Session(self))->TakeStatusMessage(message);
     const auto taken = static_cast<std::uint8_t>(eax);
     if (taken != 0) {
-        void* const status = message;
+        lobby::StatusMessage* const status = message;
         eax = (reinterpret_cast<DirkPlayer*>(status))->NetPlayer();
         if (eax == kLogoutStatusKind) {
-            eax = static_cast<lobby::StatusMessage*>(status)->GetValue();
+            eax = status->GetValue();
             if (eax != 0) {
                 eax = self->Logout();
             }
@@ -273,8 +273,8 @@ S3RE_HOOK(0x005dd610, LobbyClient_CLobbyClient_CreateGroup,decltype(&LobbyClient
 
 // Purpose: creates a group (a chat room).
 void __fastcall LobbyClient_CLobbyClient_CreateGroup(lobby::LobbyClient* self, void* /*edx*/, const lobby::Group* group, const lobby::Group* parent) {
-    Session(self)
-        ->CreateGroup(lobby::detail::Word(group), lobby::detail::Word(parent));
+    Session(self)->CreateGroup(reinterpret_cast<lobby::Group*>(lobby::detail::Word(group)),
+                               reinterpret_cast<lobby::Group*>(lobby::detail::Word(parent)));
 }
 
 S3RE_HOOK(0x005dd630, LobbyClient_CLobbyClient_RemoveGroup,decltype(&LobbyClient_CLobbyClient_RemoveGroup), Original_LobbyClient_CLobbyClient_RemoveGroup,
@@ -317,7 +317,7 @@ S3RE_HOOK(0x005dd6b0, LobbyClient_CLobbyClient_SendPrivateChatMessage,decltype(&
 
 // Purpose: sends a message in a private chat.
 void __fastcall LobbyClient_CLobbyClient_SendPrivateChatMessage(lobby::LobbyClient* self, void* /*edx*/, D a0, D a1) {
-    (Session(self))->SendPrivateChatMessage(a0, a1);
+    (Session(self))->SendPrivateChatMessage(a0, reinterpret_cast<const msvc6::String*>(a1));
 }
 
 S3RE_HOOK(0x005dd6d0, LobbyClient_CLobbyClient_ClosePrivateChat,decltype(&LobbyClient_CLobbyClient_ClosePrivateChat),
@@ -335,7 +335,7 @@ S3RE_HOOK(0x005dd6e0, LobbyClient_CLobbyClient_GetTextMessage, decltype(&LobbyCl
 // a news text).
 std::uint32_t __fastcall LobbyClient_CLobbyClient_GetTextMessage(lobby::LobbyClient* self, void* /*edx*/, std::uint32_t id, String* text, watcom::VectorBase* arguments) {
     return (Session(self))
-        ->GetTextMessage(id, lobby::detail::Word(text), lobby::detail::Word(arguments));
+        ->GetTextMessage(id, text, lobby::detail::Word(arguments));
 }
 
 S3RE_HOOK(0x005dd700, LobbyClient_CLobbyClient_SendGameStatus,decltype(&LobbyClient_CLobbyClient_SendGameStatus),

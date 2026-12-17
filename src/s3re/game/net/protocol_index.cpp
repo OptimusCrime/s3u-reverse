@@ -79,10 +79,10 @@
 namespace s3re::game {
 s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Construct(void* self, void*,
                                                       std::uint32_t a);  // game/framework/framework_helpers.cpp
-void __fastcall Lobby_CPlayerIndex_Destroy(void* self, void*);  // game/net/protocol_players.cpp
-void __fastcall Lobby_CPlayerIndex_Open(s3re::game::lobby_protocol::PlayerIndex* self, void* edx, std::uint32_t a, std::uint32_t b,
+void __fastcall Lobby_CPlayerIndex_Destroy(lobby_protocol::PlayerIndex* self, void*);  // game/net/protocol_players.cpp
+void __fastcall Lobby_CPlayerIndex_Open(s3re::game::lobby_protocol::PlayerIndex* self, void* edx, framework::MessageHandlerVirtuals* a, std::uint32_t b,
                                                  std::uint32_t c);  // game/net/protocol_lifetime.cpp
-void __fastcall Lobby_CPlayerIndex_Answer(s3re::game::lobby_protocol::PlayerIndex* self, void* edx, std::uint32_t a, std::uint32_t b,
+void __fastcall Lobby_CPlayerIndex_Answer(s3re::game::lobby_protocol::PlayerIndex* self, void* edx, framework::MessageHandlerVirtuals* a, std::uint32_t b,
                                                    std::uint32_t c, std::uint32_t accept,
                                                    std::uint32_t value);  // game/net/protocol_lifetime.cpp
 }  // namespace s3re::game
@@ -299,7 +299,7 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayerKeyAt(lobby_protocol::Lob
 // Purpose: The protocol state of the player with this key (an unknown key
 // gives the first entry's; an empty index first gets an entry).
 lobby_protocol::PlayerProtocol* __fastcall Lobby_CLobbyProtocol_GetPlayer(lobby_protocol::LobbyProtocol* self, void* /*edx*/, std::uint32_t key) {
-    return reinterpret_cast<lobby_protocol::PlayerProtocol*>(FindEntry(&self->players, key)->protocol);
+    return FindEntry(&self->players, key)->protocol;
 }
 
 namespace {
@@ -467,7 +467,7 @@ std::uint32_t __fastcall WrongGetPlayer(LobbyProtocol* self, void* edx, std::uin
     static_cast<void>(edx);
     const std::uint32_t checked = watcom::CheckedIndex(
         players, position, [&] { return watcom::LobbyPlayerIndexVector_BareResize(players, nullptr, 1); });
-    return EntryAt(players, checked)->protocol;
+    return reinterpret_cast<std::uintptr_t>(EntryAt(players, checked)->protocol);
 }
 
 std::uint32_t __fastcall WrongAcknowledge(lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t value) {

@@ -6,6 +6,8 @@
 #include "game/framework/framework_layout.h"
 #include <cstdint>
 
+namespace s3re::game::framework { struct WaveFormat; }
+
 namespace s3re::game {
 
 using DSErrorTextFn = const char*(__fastcall*)(std::int32_t hr);
@@ -49,7 +51,7 @@ std::int32_t __fastcall DirectX_CDirectSoundBuffer_DSGetVolume(framework::CDirec
 framework::CDirectSoundBuffer* __fastcall DirectX_CPrimaryBuffer_Construct(s3re::game::framework::CDirectSoundBuffer* self, void* edx);
 void* __fastcall DirectX_CPrimaryBuffer_Create(s3re::game::framework::CDirectSoundBuffer* self, void* edx);
 framework::CDirectSoundBuffer* __fastcall DirectX_CSecondaryBuffer_Construct(s3re::game::framework::CDirectSoundBuffer* self, void* edx);
-void* __fastcall DirectX_CSecondaryBuffer_Create(s3re::game::framework::CDirectSoundBuffer* self, void* edx, const void* format, std::uint32_t bytes);
+void* __fastcall DirectX_CSecondaryBuffer_Create(s3re::game::framework::CDirectSoundBuffer* self, void* edx, framework::WaveFormat* format, std::uint32_t bytes);
 framework::CSoundEffectBuffer* __fastcall DirectX_CSoundEffectBuffer_Construct(s3re::game::framework::CSoundEffectBuffer* self, void* edx, const void* effect);
 
 extern decltype(&DirectX_DSErrorText) Original_DirectX_DSErrorText;

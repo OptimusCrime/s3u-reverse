@@ -285,7 +285,7 @@ void RunPanel(const PanelFunctions& f, const PanelCall& c, PanelSide& side, cons
     CDrawer* const drawer = SharedDrawer();
     std::memcpy(&drawer->panel_text_left, drawerFields, 16);
     drawer->graphics = reinterpret_cast<gfx::CGraphicsData*>(0x6a000);
-    drawer->text_surface = reinterpret_cast<void*>(0x75000);
+    drawer->text_surface = reinterpret_cast<CTextSurface*>(0x75000);
     test::CalleeStubs stubs;
     stubs.SetWorld(reinterpret_cast<CGameData*>(0));
     stubs.Install<4, kClearTextRect>([&](CGameData*, std::uint32_t self, const std::uint32_t* a) {
@@ -415,8 +415,8 @@ void RunInitFonts(InitPanelFontsFn fn, const std::uint8_t* fields, std::uint32_t
     CDrawer* const drawer = SharedDrawer();
     auto* const bytes = reinterpret_cast<std::uint8_t*>(drawer);
     std::memcpy(bytes + kPanelFieldsBegin, fields, sizeof(side.fields));
-    drawer->sound = reinterpret_cast<void*>(0x50000);
-    drawer->text_surface = reinterpret_cast<void*>(0x75000);
+    drawer->sound = reinterpret_cast<sound::CSoundData*>(0x50000);
+    drawer->text_surface = reinterpret_cast<CTextSurface*>(0x75000);
     test::CalleeStubs stubs;
     stubs.SetWorld(reinterpret_cast<CGameData*>(0));
     stubs.Install<0, kSoundSetNumber>([&](CGameData*, std::uint32_t self, const std::uint32_t*) {
@@ -483,7 +483,7 @@ DrawDataView* SharedDrawData() {
 std::vector<std::uint32_t> RunMessages(RenderMessageTextsFn fn) {
     CDrawer* const drawer = SharedDrawer();
     const DrawDataView* const data = SharedDrawData();
-    drawer->text_surface = reinterpret_cast<void*>(0x75000);
+    drawer->text_surface = reinterpret_cast<CTextSurface*>(0x75000);
     std::vector<std::uint32_t> log;
     test::CalleeStubs stubs;
     stubs.SetWorld(reinterpret_cast<CGameData*>(0));

@@ -57,7 +57,7 @@ struct CScreenElement {
     std::uint32_t DrawRect(s3re::game::framework::CSurface* surface, const RECT* rect, const RECT* unused);
     std::uint32_t FillBackground(s3re::game::framework::CSurface* surface, const RECT* rect);
     std::int32_t GetLineHeight(std::uint32_t arg2);
-    std::uint32_t GetScreen();
+    s3re::game::ui::CScreenGroup* GetScreen();
     RECT* IntersectRects(RECT* out, const RECT* a, const RECT* b);
     std::uint32_t Invalidate();
     std::uint32_t IsOffScreen();
@@ -71,7 +71,7 @@ struct CScreenElement {
     RECT* Rect();
     std::int32_t ReleaseDC(s3re::game::framework::CSurface* surface, std::uint32_t dc);
     void SetFlag1F(std::uint32_t unused);
-    std::uint32_t SetFocus(std::uint32_t unused);
+    std::uint32_t SetFocus(s3re::game::ui::CScreenElement* unused);
     s3re::game::ui::CScreenGroup* SetParent(s3re::game::ui::CScreenGroup* parent);
     std::uint32_t SetRect(const RECT* rect);
     std::uint32_t TrackMouse(s3re::game::ui::Message message);
@@ -131,7 +131,7 @@ struct CScreenGroup {
     std::uint8_t unk09[3];
     watcom::PtrVector children;    // 0x0c (this-0x74) length at this-0x60
     std::uint32_t children_grow;   // 0x24 (this-0x5c) the children vector's growth step (5)
-    std::uint32_t focus;           // 0x28 (this-0x58) focused child
+    CScreenElement* focus;           // 0x28 (this-0x58) focused child
     std::uint32_t unk2c;           // 0x2c (this-0x54)
     std::uint32_t captured;        // 0x30 (this-0x50) child that captured the input
     // What PushModal saved for PopModal (WCStacks; the last pushed is first).

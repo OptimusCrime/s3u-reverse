@@ -201,7 +201,7 @@ void HandleRemovePlayer(void* self, std::uint32_t sender, s3re::game::framework:
         c.Pop();
         player.Destroy();
         ClosePartnerChats(c, session, message, index, options);
-        const std::uint32_t ownId = reinterpret_cast<lobby::Player*>(session->ownPlayer)->GetId();
+        const std::uint32_t ownId = session->ownPlayer->GetId();
         const std::uint32_t playerId = S3RE_CALL(kReadPlayerId, Lobby_CLMRemovePlayerFromGroup_GetDword8)(message, nullptr);
         if (playerId == ownId) {
             DropOwnGroup(session, index);
@@ -341,7 +341,7 @@ void Compare(test::Context& ctx, HandlerFn original, HandlerFn ours, int cases) 
             put(kChatsAt + k * kPrivateChatBytes + 8, rng.Below(3));        // the chat's group's id
             put(kChatsAt + k * kPrivateChatBytes + 0x124, rng.Below(3));    // the partner's id
         }
-        session->ownPlayer = test::scene::SceneAt(kOwnPlayerAt);
+        session->ownPlayer = reinterpret_cast<lobby::Player*>(test::scene::SceneAt(kOwnPlayerAt));
         put(kOwnPlayerAt + 4, rng.Below(3));
         const std::uint32_t sender = rng.Chance(7, 8) ? session->connectionArg : rng.Next32();
         test::scene::RunOptions options;

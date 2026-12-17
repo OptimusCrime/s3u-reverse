@@ -343,9 +343,9 @@ void __fastcall CNetThread_OnExit(net::NetThread* self, void*) {
 
 // Purpose: The echo thread's shutdown: finishes or closes the event file
 // like CNetThread::OnExit.
-void __fastcall CNetBounceThread_OnExit(std::uintptr_t self, void*) {
-    reinterpret_cast<framework::CGameThread*>(self)->OnExit();
-    const BounceThread* const thread = As<BounceThread>(self);
+void __fastcall CNetBounceThread_OnExit(framework::CGameThread* self, void*) {
+    self->OnExit();
+    const BounceThread* const thread = As<BounceThread>(reinterpret_cast<std::uintptr_t>(self));
     FinishEventFile(thread->recording, thread->playing, thread->event_file, thread->execute_step + kBounceHeaderExtra);
 }
 
@@ -1208,7 +1208,7 @@ S3RE_TEST(NetSmall_ComparisonDetectsWrongImplementation) {
         case 6: wrong.postStatus = &WrongPostStatus; break;
         case 0: wrong.bounceOnExit = &WrongBounceOnExit; break;
         case 1: wrong.crc = &WrongCrc; break;
-        case 2: wrong.sendKill = test::AnyFunction(reinterpret_cast<game::net::NetSession*>(&WrongSendKill)); break;
+        case 2: wrong.sendKill = test::AnyFunction(&WrongSendKill); break;
         case 3: wrong.removeAt = &WrongRemoveAt; break;
         default: wrong.growZeroed = &WrongGrowZeroed; break;
         }

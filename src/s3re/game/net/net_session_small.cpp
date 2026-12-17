@@ -134,7 +134,7 @@ static_assert(offsetof(framework::SessionDescription, max_players) == 0x28);
 struct ConnectionSettings {
     std::uint32_t size;          // +0x00
     std::uint32_t flags;         // +0x04
-    std::uint32_t session_desc;  // +0x08 a framework::SessionDescription
+    framework::SessionDescription* session_desc;  // +0x08 a framework::SessionDescription
     const framework::DirectPlayName* player_name;  // +0x0c
 };
 // The members of CNetSession used here.
@@ -240,7 +240,7 @@ std::uint32_t __fastcall CNetSession_ReadConnectionSettings(net::NetSession* sel
         ->AssignTextOrEmpty(
             settings->player_name->longName);
     auto* const desc =
-        reinterpret_cast<framework::SessionDescription*>(static_cast<std::uintptr_t>(settings->session_desc));
+        settings->session_desc;
     desc->flags = kSessionFlagsLobby;
     desc->max_players = kLobbyMaxPlayers;
     return self->DPLSetConnectionSettings(0, 0, Address(buffer));
@@ -465,7 +465,7 @@ std::uint32_t __fastcall GetConnectionStub(std::uint32_t self, void*, std::uint3
     auto* const settings = reinterpret_cast<ConnectionSettings*>(static_cast<std::uintptr_t>(buffer));
     settings->size = 0x11;
     settings->flags = 0x22;
-    settings->session_desc = BufferAddress(kOther);
+    settings->session_desc = reinterpret_cast<framework::SessionDescription*>(BufferAddress(kOther));
     settings->player_name =
         reinterpret_cast<const framework::DirectPlayName*>(static_cast<std::uintptr_t>(BufferAddress(kOther + 0x80)));
     const std::uint32_t args[2] = {id, DwordAt(size)};

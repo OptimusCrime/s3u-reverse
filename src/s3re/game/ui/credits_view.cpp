@@ -138,7 +138,7 @@ S3RE_HOOK(0x005a3fc0, Credits_CreditsView_Init, decltype(&Credits_CreditsView_In
 // Purpose: Draws one frame of the credits: advances the scrolling by the
 // time and draws the visible text onto the dialog's surface.
 void __fastcall Credits_CreditsView_Draw(CreditsView* self, void* /*edx*/) {
-    CSurface* surface = static_cast<CSurface*>(self->surface);
+    CSurface* surface = self->surface;
     void* dc;
     ddraw::GetDCChecked(surface, &dc);
     const std::int32_t now = S3RE_CALL_AS(kNow, msvc6::Impuls_Now, NowFn)();
@@ -146,7 +146,7 @@ void __fastcall Credits_CreditsView_Draw(CreditsView* self, void* /*edx*/) {
     const std::int32_t rect[4] = {0, 0, self->width, self->height};
     S3RE_CALL(kScrollerDraw, Credits_Scroller_Draw)(self->text.scroller,
                                                     nullptr, dc, rect);
-    surface = static_cast<CSurface*>(self->surface);
+    surface = self->surface;
     ddraw::ReleaseDCChecked(surface, dc);
 }
 
@@ -393,7 +393,7 @@ void __fastcall Credits_CreditsView_Init(CreditsView* self, void* /*edx*/, CSurf
     self->width = static_cast<std::int32_t>(desc.width);
     self->height = static_cast<std::int32_t>(desc.height);
     void* dc;
-    ddraw::GetDCChecked(static_cast<CSurface*>(self->surface), &dc);
+    ddraw::GetDCChecked(self->surface, &dc);
     msvc6::String path;
     PathState state = PathState::None;
     __try {
@@ -407,7 +407,7 @@ void __fastcall Credits_CreditsView_Init(CreditsView* self, void* /*edx*/, CSurf
             }
         }
     }
-    ddraw::ReleaseDCChecked(static_cast<CSurface*>(self->surface), dc);
+    ddraw::ReleaseDCChecked(self->surface, dc);
     cmy::Timer* const timer = &self->text.scroller->timer;
     timer->catch_up = 0;
     timer->clamp = 1;

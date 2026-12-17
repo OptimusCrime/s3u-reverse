@@ -129,8 +129,8 @@ std::uint32_t Address(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
 
-std::uintptr_t Settings() {
-    return g_gameSettings.address();
+GameSettings* Settings() {
+    return reinterpret_cast<game::GameSettings*>(g_gameSettings.address());
 }
 
 DirkPlayer* Setup(DirkPlayer* self) {
@@ -271,7 +271,7 @@ void __fastcall DirkPlayer_RefreshSlots(DirkPlayer*, void*) {
     if ((multiplayer & 0xff) == 0) {
         return;
     }
-    S3RE_CALL(kRequestSlotInfos, GameSettings_RequestSlotInfos)(reinterpret_cast<GameSettings*>(Settings()), nullptr);
+    S3RE_CALL(kRequestSlotInfos, GameSettings_RequestSlotInfos)(Settings(), nullptr);
 }
 
 // Purpose: Records the race the player asks for; the host applies it at

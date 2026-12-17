@@ -36,7 +36,7 @@ struct MessageQueue {
     std::uint32_t write;       // +0x20 index of the next dword Push writes
     std::int32_t count;        // +0x24 dwords in the ring
     void* event;               // +0x28 an object whose +8 is the event HANDLE Push signals (SetEvent)
-    void* lock;                // +0x2c the CRITICAL_SECTION of both ends
+    framework::CCriticalSection* lock;                // +0x2c the CRITICAL_SECTION of both ends
     std::int32_t peak;         // +0x30 largest count so far (Push)
 
     MessageQueueWaitVirtuals& Virtual() { return *reinterpret_cast<MessageQueueWaitVirtuals*>(this); }
@@ -120,8 +120,8 @@ struct CLogicThread : framework::CGameThread {
     MessageQueue* fromNet;     // +0x3c8 network -> logic (the replies)
     void* draw_slot;           // +0x3cc the shared draw-data slot (PublishDrawData exchanges into it)
     void* draw_data;           // +0x3d0 the draw-data buffer being filled (DrawData, 0xc7720 bytes)
-    void* draw_event;          // +0x3d4 event set when new draw data was published
-    void* draw_request_event;  // +0x3d8 event the draw thread sets to ask for new draw data
+    framework::CEvent* draw_event;          // +0x3d4 event set when new draw data was published
+    framework::CEvent* draw_request_event;  // +0x3d8 event the draw thread sets to ask for new draw data
     framework::CWaitableBag wait_set;  // +0x3dc Step waits on it (timer, draw request)
     msvc6::WString chat_text;          // +0x3f8 the chat input line (message_lines.cpp)
     std::uint8_t chat_open;            // +0x408 1 while the chat input is open (Enter opens and sends it)
@@ -142,7 +142,7 @@ struct CLogicThread : framework::CGameThread {
     std::int32_t volume;          // +0x664 -10000..0 (hundredths of dB, probably the sound volume): keys 0x6b/0x6d, PrepareDrawData copies it
     std::uint32_t unk668;         // +0x668 OnStart sets 0
     void* lobby;               // +0x66c the lobby object (Setup argument 9)
-    void* lobby_client;        // +0x670 the lobby client (Setup argument 10)
+    CLobbyManager* lobby_client;        // +0x670 the lobby client (Setup argument 10)
     std::uint8_t game_status_sent;  // +0x674 SendGameStatusToLobby: a winner was reported (sent once unless forced); was unk674
     std::uint8_t desync_detected;  // +0x675 set by ExecuteCommands 0xfb when another player's RNG history word (0x7dfb58) differs ("Desync!")
     std::uint8_t unk676[2];
@@ -188,7 +188,7 @@ struct CLogicThread : framework::CGameThread {
     std::uint32_t SelectSettlerGroup(std::uint32_t group);
     void SelectSettlersOfType(std::uint32_t type, std::uint32_t mode);
     void SendGameStatusToLobby(std::uint32_t force);
-    void Setup(s3re::game::MessageQueue* a1, s3re::game::MessageQueue* a2, s3re::game::MessageQueue* a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, s3re::game::lobby::LobbyClient* a9, std::uint32_t a10);
+    void Setup(s3re::game::MessageQueue* a1, s3re::game::MessageQueue* a2, s3re::game::MessageQueue* a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, s3re::game::lobby::LobbyClient* a9, s3re::game::CLobbyManager* a10);
     void ShowTutorialText(const s3re::msvc6::WString* text, std::int32_t kind);
     void StartMusic(std::int32_t playlist);
     void StopMusic();

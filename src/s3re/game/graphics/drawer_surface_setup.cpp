@@ -87,6 +87,7 @@
 //   whose filter matches the thrown type as the C++ runtime does
 //   (msvc6::MatchPointerCatch, as CDrawer::DoFlip's).
 
+#include "game/graphics/draw_thread_layout.h"
 #include "game/graphics/gfx_lookup.h"
 #include "game/graphics/gfx_records.h"
 #include "game/framework/surface_access.h"
@@ -417,10 +418,10 @@ void ShowLoadingScreen(Setup& s) {
     GameDebugLog(texts::kDrawOpen7);
     if (self->flipping == 0) {
         DrawLoadingImage(s, s.loadingImage);
-        reinterpret_cast<framework::CThread*>(self->draw_thread)->SetPriority(kPriorityHigh);
+        self->draw_thread->SetPriority(kPriorityHigh);
         self->flip_callback = Pointer(S3RE_CALL(kSelectFastest, SurfaceCopy_SelectFastest)(
             self->draw_surface, VirtualBaseOrNull(self->back_surface)));
-        reinterpret_cast<framework::CThread*>(self->draw_thread)->SetPriority(kPriorityNormal);
+        self->draw_thread->SetPriority(kPriorityNormal);
     } else {
         DrawLoadingImage(s, s.loadingImage);
         self->DoFlip();
@@ -447,7 +448,7 @@ void OpenSound(Setup& s) {
     Call(CallAddress(S3RE_CALL(kSoundOpen, CSoundData_Open)), self->sound, Word(self->window), Word(&g_gameFolder.get()), detach, format);
     if (g_config.get().GetDetachFlags() != kDetachNever) {
         const std::uint32_t flag = g_config.get().GetDetachFlags();
-        reinterpret_cast<sound::CSoundData*>(self->sound)
+        self->sound
             ->DetachFromMedium((flag & 0xffffff00u) | (flag == kDetachAlways ? 1 : 0));
     }
     g_soundData.get() = self->sound;
@@ -632,18 +633,18 @@ void BuildSurfaces(Setup& s) {
     self->landscape_view[2] = static_cast<std::int32_t>(g_screenWidth.get()) + g_sidebarWidth.get();
     CreateLandscapeSurface(s);
     if (!s.keepGraphics) {
-        reinterpret_cast<framework::CThread*>(self->draw_thread)->SetPriority(kPriorityHigh);
+        self->draw_thread->SetPriority(kPriorityHigh);
         self->landscape_blit = S3RE_CALL(kSelectFastest, SurfaceCopy_SelectFastest)(self->surface_5f6cc, self->draw_surface);
-        reinterpret_cast<framework::CThread*>(self->draw_thread)->SetPriority(kPriorityNormal);
+        self->draw_thread->SetPriority(kPriorityNormal);
     }
     Call(CallAddress(S3RE_CALL(kLandscapeSetBlit, CLandscapeSurface_SetBlitFunction)), self->surface_5f6cc, self->landscape_blit);
     void* const textMemory = New(kTextBytes);
-    self->text_surface =
-        textMemory != nullptr ? Pointer(reinterpret_cast<CTextSurface*>(textMemory)->Construct()) : nullptr;
+    self->text_surface = reinterpret_cast<CTextSurface*>(
+        textMemory != nullptr ? Pointer(reinterpret_cast<CTextSurface*>(textMemory)->Construct()) : nullptr);
     if (self->text_surface == nullptr) {
         OutOfMemory(texts::kLpTextSurface, kLineTextSurface);
     }
-    reinterpret_cast<CTextSurface*>(self->text_surface)
+    self->text_surface
         ->Create(static_cast<std::uint32_t>(g_displayWidth.get()), static_cast<std::uint32_t>(g_displayHeight.get()));
     self->SetMouseCursor(static_cast<std::uint32_t>(kCursorArrow));
     if (s.reopen) {

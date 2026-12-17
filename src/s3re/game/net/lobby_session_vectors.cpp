@@ -113,7 +113,7 @@ using Fn1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint3
 using Fn2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
 
 std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
-void* AsPointer(std::uint32_t value) { return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value)); }
+watcom::VectorBase* AsPointer(std::uint32_t value) { return reinterpret_cast<watcom::VectorBase*>(value); }
 
 std::uint32_t Call(std::uintptr_t fn, std::uint32_t self) { return reinterpret_cast<Fn0>(fn)(self, nullptr); }
 std::uint32_t Call(std::uintptr_t fn, std::uint32_t self, std::uint32_t a) {
@@ -168,7 +168,7 @@ void DestroyLocalInline(const VectorKind& kind, watcom::VectorBase* local) {
 // The returned copy of the local, then the local destroyed.
 void BuildResult(const VectorKind& kind, watcom::VectorBase* local, std::uint32_t resultAddress,
                  volatile Stage* stage) {
-    auto* const result = static_cast<watcom::VectorBase*>(AsPointer(resultAddress));
+    auto* const result = AsPointer(resultAddress);
     Call(kind.construct, resultAddress, 0);
     result->length = 0;
     result->grow = 0;
@@ -316,7 +316,7 @@ struct TestState {
 TestState g_test;
 
 watcom::VectorBase* VectorAt(CGameData* world, std::uint32_t self) {
-    return static_cast<watcom::VectorBase*>(AsPointer(Address(world) + self));
+    return AsPointer(Address(world) + self);
 }
 
 void* __fastcall DummyDelete(void* self, void*, std::uint32_t) { return self; }

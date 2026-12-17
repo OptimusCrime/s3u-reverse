@@ -96,7 +96,7 @@ struct CStaticSurface : CScreenElement {
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::ui::CStaticSurface* Construct(const RECT* rect);
     void Destroy();
-    std::uint32_t GetSurface();
+    s3re::game::framework::CSurface* GetSurface();
     // </generated methods>
 };
 struct CStaticFrame : CScreenElement {

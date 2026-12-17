@@ -298,10 +298,10 @@ void StartStartupMapWith(CDrawThread* self, watcom::VectorBase& players, watcom:
         Element(computers, to) = *from;
     }
 
-    const std::uint32_t mapName = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_config.get().StartMap(&name)));
+    const msvc6::String* const mapName = g_config.get().StartMap(&name);
     const std::uint32_t amazons = g_config.get().HasAmazons();
     g_inStartupMapNewGame = true;  // tooling only (IsStartupMapNewGameCall)
-    CallThis(kNewGame, g_gameSettings.address(), 0, 0, 0, &players, &computers, reinterpret_cast<std::uintptr_t>(mapFile), mapName, 0, 0, 0, amazons,
+    CallThis(kNewGame, g_gameSettings.address(), 0, 0, 0, &players, &computers, reinterpret_cast<std::uintptr_t>(mapFile), reinterpret_cast<std::uintptr_t>(mapName), 0, 0, 0, amazons,
              0, kGoodsObjectiveMinutes);
     g_inStartupMapNewGame = false;
     EraseAndFree(&name);  // (the _Tidy inlined)

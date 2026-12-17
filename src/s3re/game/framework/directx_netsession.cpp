@@ -117,7 +117,7 @@ std::uint8_t LowByte(const void* p) {
 }
 
 CConnectionShortcut* AsShortcut(framework::CConnectionShortcut* self) { return self; }
-CRunningSession* AsSession(void* self) { return static_cast<CRunningSession*>(self); }
+CRunningSession* AsSession(framework::CRunningSession* self) { return self; }
 
 // A string member as its constructor leaves it: the allocator byte, no
 // buffer.
@@ -586,8 +586,8 @@ framework::CConnectionShortcut* __fastcall WrongAssign(framework::CConnectionSho
 }
 
 bool __fastcall WrongLess(framework::CGameNetSession* self, void* edx, const CRunningSession* other) {
-    if (AsSession(self)->name.len != other->name.len) {
-        return AsSession(self)->name.len < other->name.len;
+    if (AsSession(reinterpret_cast<game::framework::CRunningSession*>(self))->name.len != other->name.len) {
+        return AsSession(reinterpret_cast<game::framework::CRunningSession*>(self))->name.len < other->name.len;
     }
     return DirectX_CRunningSession_Less(reinterpret_cast<s3re::game::framework::CRunningSession*>(self), edx, other);
 }

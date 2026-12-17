@@ -285,8 +285,8 @@ void CopyProtocol(PlayerProtocol* block, const PlayerProtocol* p) {
 // Purpose: Copies an entry of the lobby protocol's player index, cloning
 // the player's whole protocol state (used when the index vector grows or is
 // copied).
-lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Copy(void* selfPtr, void* /*edx*/, const s3re::game::lobby_protocol::PlayerIndex* otherPtr) {
-    auto* self = static_cast<PlayerIndex*>(selfPtr);
+lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Copy(lobby_protocol::PlayerIndex* selfPtr, void* /*edx*/, const s3re::game::lobby_protocol::PlayerIndex* otherPtr) {
+    auto* self = selfPtr;
     const auto* other = otherPtr;
     self->key = other->key;
     self->protocol = 0;
@@ -297,9 +297,9 @@ lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Copy(void* selfPtr, v
     void* const block = msvc6::GameOperatorNew(kProtocolSize);
     if (block != nullptr) {
         CopyProtocol(static_cast<PlayerProtocol*>(block),
-                     reinterpret_cast<const PlayerProtocol*>(static_cast<std::uintptr_t>(other->protocol)));
+                     other->protocol);
     }
-    self->protocol = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(block));
+    self->protocol = reinterpret_cast<game::lobby_protocol::PlayerProtocol*>(block);
     if (block == nullptr) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpProtocol.c_str(),
                                                              texts::kProtocolFile.c_str(), kLineProtocol);
@@ -315,7 +315,7 @@ s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Assign(Pl
     const auto* other = otherPtr;
     self->key = other->key;
     if (self->protocol != 0) {
-        framework::DestructorOf(static_cast<std::uintptr_t>(self->protocol)).DeletingDestructor(1);
+        framework::DestructorOf(reinterpret_cast<std::uintptr_t>(self->protocol)).DeletingDestructor(1);
     }
     if (other->protocol == 0) {
         return self;
@@ -323,9 +323,9 @@ s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Assign(Pl
     void* const block = msvc6::GameOperatorNew(kProtocolSize);
     if (block != nullptr) {
         CopyProtocol(static_cast<PlayerProtocol*>(block),
-                     reinterpret_cast<const PlayerProtocol*>(static_cast<std::uintptr_t>(other->protocol)));
+                     other->protocol);
     }
-    self->protocol = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(block));
+    self->protocol = reinterpret_cast<game::lobby_protocol::PlayerProtocol*>(block);
     if (block == nullptr) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpProtocol.c_str(),
                                                              texts::kProtocolFile.c_str(), kLineAssignProtocol);
@@ -425,7 +425,7 @@ void Compare(test::Context& ctx, PlayerIndexCopyFn original, PlayerIndexCopyFn o
                     test::scene::Put32(kSelf + 8, hadProtocol ? test::scene::SceneAt(kOldProtocol) : 0);
                     test::scene::Put32(kOldProtocol, test::scene::ThisVtableAddress());
                     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
-                               f(test::scene::ScenePtr(kSelf), nullptr, reinterpret_cast<const s3re::game::lobby_protocol::PlayerIndex*>(test::scene::ScenePtr(kOther))))) -
+                               f(reinterpret_cast<lobby_protocol::PlayerIndex*>(test::scene::ScenePtr(kSelf)), nullptr, reinterpret_cast<const s3re::game::lobby_protocol::PlayerIndex*>(test::scene::ScenePtr(kOther))))) -
                            test::scene::SceneAt(0);
                 },
                 &stubs);
@@ -442,7 +442,7 @@ void Compare(test::Context& ctx, PlayerIndexCopyFn original, PlayerIndexCopyFn o
 // Wrong: the byte +0x29c is not copied.
 lobby_protocol::PlayerIndex* __fastcall WrongCopy(PlayerIndex* self, void* edx, const s3re::game::lobby_protocol::PlayerIndex* other) {
     Lobby_CPlayerIndex_Copy(self, edx, other);
-    const std::uint32_t block = self->protocol;
+    const std::uint32_t block = reinterpret_cast<std::uintptr_t>(self->protocol);
     if (block != 0) {
         *reinterpret_cast<std::uint8_t*>(static_cast<std::uintptr_t>(block) + 0x29c) ^= 1;
     }

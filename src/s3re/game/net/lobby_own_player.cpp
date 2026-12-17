@@ -191,7 +191,7 @@ void HandleOwnPlayer(void* self, std::uint32_t sender, s3re::game::framework::CL
             }
         }
         c.PopTo(base);
-        session->ownPlayer = made;
+        session->ownPlayer = reinterpret_cast<lobby::Player*>(made);
         if (h.kind == Kind::Message14) {
             if ((flags & kSecondString) != 0) {
                 flags = flags & ~kSecondString;

@@ -181,7 +181,7 @@ void __fastcall CControl_Destroy(std::uintptr_t self, void*);
 // ui/screen_element.cpp
 gfx::CGraphicsData* __cdecl Dialog_GraphicsData();
 void* __fastcall CScreenElement_Construct(s3re::game::ui::CScreenElement* self, void*);
-void* __fastcall CStaticControl_Construct(s3re::game::ui::CScreenElement* self, void*, const RECT* rect);
+ui::CScreenElement* __fastcall CStaticControl_Construct(s3re::game::ui::CScreenElement* self, void*, const RECT* rect);
 // ui/ui_constant_slots.cpp
 void CScreenElement_AcceptsFocus();
 // ui/ui_gdi_members.cpp

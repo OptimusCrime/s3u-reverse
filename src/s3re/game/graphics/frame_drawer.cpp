@@ -359,7 +359,8 @@ void DrawCaption(CDrawer* self, const DrawDataView* data, std::uint8_t allocator
         ReleaseString(&second);
         ReleaseString(&first);
     }
-    S3RE_CALL(kDrawText, CTextSurface_DrawText)(static_cast<CTextSurface*>(self->text_surface), nullptr, &result, kCaptionFont, &rect, kCaptionFlags, &caption);
+    S3RE_CALL(kDrawText, CTextSurface_DrawText)(self->text_surface, nullptr, &result, kCaptionFont, &rect,
+                                                kCaptionFlags, &caption);
     EraseAll(&caption);
     ReleaseString(&caption);
 }
@@ -578,10 +579,10 @@ void QueueExtraSprites(CDrawer* self, const DrawDataView* data) {
             }
         }
         if (e.sound != 0xffffffffu &&
-            static_cast<std::uint8_t>(reinterpret_cast<sound::CSoundData*>(self->sound)->IsEnabled()) != 0) {
-            void* const effect =
-                reinterpret_cast<sound::CSoundData*>(self->sound)->GetEffect(e.sound, kAnyVariant);
-            (reinterpret_cast<framework::CSoundEffect*>(effect))->Play(0, 0, 0);
+            static_cast<std::uint8_t>(self->sound->IsEnabled()) != 0) {
+            framework::CSoundEffect* const effect =
+                self->sound->GetEffect(e.sound, kAnyVariant);
+            (effect)->Play(0, 0, 0);
         }
     }
 }
@@ -881,7 +882,7 @@ void UnlockDrawSurface(CDrawer* self) {
 void DrawLocked(CDrawer* self, DrawDataView* data, std::uint8_t allocator) {
     self->pixels_ec = static_cast<std::uint16_t*>(self->surface_descriptor.surface);
     if (static_cast<std::int32_t>(data->sound_volume) != self->unk05f6b4) {
-        (reinterpret_cast<sound::CSoundData*>(self->sound))->SetVolume(data->sound_volume);
+        (self->sound)->SetVolume(data->sound_volume);
         self->unk05f6b4 = static_cast<std::int32_t>(data->sound_volume);
     }
     S3RE_CALL(kRenderMessageTexts, CDrawer_RenderMessageTexts)(self, nullptr, data);
@@ -950,7 +951,7 @@ S3RE_HOOK(0x004b26c0, CDrawer_DrawFrame, DrawFrameFn, Original_CDrawer_DrawFrame
 // panel, every object, building and settler of the visible cells, texts,
 // the play time, and shows it.
 std::uint32_t __fastcall CDrawer_DrawFrame(CDrawer* self, void* /*edx*/, DrawDataView* data, std::uint32_t fullRedraw) {
-    reinterpret_cast<gfx::CDrawThread*>(self->draw_thread)->SignalFrameDone();
+    self->draw_thread->SignalFrameDone();
     self->race_table = data->race_table;
     if (fullRedraw != 0) {
         data->redraw_minimap = 1;

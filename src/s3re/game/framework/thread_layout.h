@@ -134,7 +134,7 @@ struct CThread : CWaitable {
                              //       (state & ~1) | 2 for Main and OnExit, 0x12 when the body has ended
     std::uint32_t unk1c;   // +0x1c first constructor argument
     std::uint32_t unk20;   // +0x20 second constructor argument
-    std::uint32_t unk24;   // +0x24 the parent thread (CThread::Start's argument; HandleUnhandledException tells it)
+    CThread* unk24;   // +0x24 the parent thread (CThread::Start's argument; HandleUnhandledException tells it)
 
     ThreadVirtuals& Virtual() { return *reinterpret_cast<ThreadVirtuals*>(this); }
 
@@ -144,7 +144,7 @@ struct CThread : CWaitable {
     void HandleUnhandledException(std::uint32_t kind, void* exception);
     void OnStart();
     std::uint32_t SetPriority(std::uint32_t priority);
-    std::uint32_t Start(std::uint32_t parameter);
+    std::uint32_t Start(s3re::game::framework::CThread* parameter);
     // </generated methods>
 };
 static_assert(offsetof(CThread, threadId) == 0x14);

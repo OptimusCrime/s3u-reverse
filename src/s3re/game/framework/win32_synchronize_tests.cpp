@@ -42,7 +42,7 @@ void __fastcall Win32_CEvent_Pulse(framework::CEvent* self, void* edx);
 std::uint32_t __fastcall Win32_CSemaphore_Release(void* self, void* edx, std::uint32_t count);
 void __fastcall Win32_CEvent_Create(framework::CEvent* self, void* edx, std::uint32_t security, std::uint32_t manualReset,
                                              std::uint32_t initialState, const char* name);
-std::uint32_t __fastcall Win32_CSemaphore_Create(void* self, void* edx, std::uint32_t security, std::uint32_t initial,
+std::uint32_t __fastcall Win32_CSemaphore_Create(framework::CWaitable* self, void* edx, std::uint32_t security, std::uint32_t initial,
                                                  std::uint32_t maximum, const char* name);
 void __fastcall Win32_CMutex_Create(void* self, void* edx, std::uint32_t security,
                                              std::uint32_t initialOwner, const char* name);
@@ -54,7 +54,7 @@ std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(s3re::game::fra
 std::uint32_t __fastcall Win32_CWindowBase_PostMessage(s3re::game::framework::CWindowBase* self, void* edx, std::uint32_t message,
                                                        std::uint32_t wParam, std::uint32_t lParam);
 void __fastcall Win32_CWindowBase_Destroy(s3re::game::framework::CWindowBase* self, void* edx);
-std::uint32_t __fastcall Win32_CThread_Start(framework::CThread* self, void* edx, std::uint32_t parameter);
+std::uint32_t __fastcall Win32_CThread_Start(framework::CThread* self, void* edx, framework::CThread* parameter);
 void __fastcall Win32_CWindowBase_Show(s3re::game::framework::CWindowBase* self, void* edx);
 std::uint32_t __cdecl Win32_HasPendingMessage();
 void* __fastcall Win32_CCriticalSection_Construct(s3re::game::framework::CCriticalSection* self, void* edx);

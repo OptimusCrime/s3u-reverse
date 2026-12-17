@@ -140,7 +140,7 @@ String* __fastcall Lobby_CReparseError_Describe(s3re::game::framework::CExceptio
 String* __fastcall Win32_COutOfMemory_Describe(s3re::game::framework::CException* self, void* edx, String* result);
 String* __fastcall Win32_CFileNotFound_Describe(void* self, void* edx, String* result);
 void* __fastcall Win32_CFileNotFound_Construct(void* self, void* edx, const char* name, std::uint32_t mostDerived);
-void __fastcall Win32_CFileNotFound_Destroy(void* self, void* edx);
+void __fastcall Win32_CFileNotFound_Destroy(framework::CObject* self, void* edx);
 
 S3RE_HOOK(0x00611b90, Win32_CException_Describe, decltype(&Win32_CException_Describe), Original_Win32_CException_Describe,
           Win32_CException_Describe);
@@ -275,10 +275,10 @@ void* __fastcall Win32_CFileNotFound_Construct(void* self, void* /*edx*/, const 
 
 // Purpose: destructor of the missing-file exception (frees the file name and
 // the message).
-void __fastcall Win32_CFileNotFound_Destroy(void* self, void* /*edx*/) {
+void __fastcall Win32_CFileNotFound_Destroy(framework::CObject* self, void* /*edx*/) {
     framework::EraseAndFree(&AsFileNotFound(self)->name);
     framework::EraseAndFree(&AsException(self)->message);
-    static_cast<framework::CObject*>(self)->Destroy();
+    self->Destroy();
 }
 
 #if S3RE_WITH_TESTS

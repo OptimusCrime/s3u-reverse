@@ -109,8 +109,8 @@ struct HostEnt {
 };
 #pragma pack(pop)
 
-CSocketError* AsError(void* self) {
-    return static_cast<CSocketError*>(self);
+CSocketError* AsError(lobby::CSocketError* self) {
+    return self;
 }
 
 }  // namespace
@@ -524,7 +524,7 @@ String* __fastcall WrongSocketErrorDescribe(void* self, void*, String* result) {
     const std::uint8_t allocator = 0;
     framework::MakeEmpty(&head, allocator);
     framework::AssignThroughConstructors(&head, texts::kWinsockError.c_str(), &allocator);
-    msvc6::String_ConcatString(&whole, &head, &AsError(self)->message);
+    msvc6::String_ConcatString(&whole, &head, &AsError(reinterpret_cast<lobby::CSocketError*>(self))->message);
     msvc6::String_FromSubstr(result, nullptr, &whole, 0, 0xFFFFFFFFu, &allocator);
     framework::CallEraseAndFree(&whole);
     framework::CallEraseAndFree(&head);

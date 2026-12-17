@@ -201,9 +201,10 @@ std::uint32_t __fastcall Win32_CMessagedThread_Start(s3re::game::framework::CMes
     thread->startedEvent =
         static_cast<framework::CEvent*>(NewObject(kEventBytes, S3RE_CALL(kEventConstruct, Win32_CEvent_Construct)));
     thread->startedEvent->Create(0, 0, 0, 0);
-    std::uint8_t* const threadPart = reinterpret_cast<std::uint8_t*>(self) + thread->vbtable[1];
-    reinterpret_cast<framework::CThread*>(threadPart)
-        ->Start(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(parent)));
+    framework::CThread* const threadPart =
+        reinterpret_cast<framework::CThread*>(reinterpret_cast<std::uint8_t*>(self) + thread->vbtable[1]);
+    threadPart
+        ->Start(reinterpret_cast<framework::CThread*>(parent));
     const std::uint32_t timeout = S3RE_CALL(kGetTimeout, Win32_GetTimeout)(kTimeoutStart);
     thread->startedEvent->Virtual().Wait(timeout, 1);
     return thread->startedEvent->handle.Virtual().Close();

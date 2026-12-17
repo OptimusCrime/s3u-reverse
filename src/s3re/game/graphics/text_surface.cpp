@@ -525,7 +525,7 @@ S3RE_HOOK(0x004a87d0, CTextSurface_DrawTextF, DrawTextFFn, Original_CTextSurface
 
 // Purpose: DrawText with a printf-style text (the panels pass their texts
 // as the format, with or without arguments).
-TextRect* __cdecl CTextSurface_DrawTextF(void* self, TextRect* result, std::int32_t font, const TextRect* rect,
+TextRect* __cdecl CTextSurface_DrawTextF(CTextSurface* self, TextRect* result, std::int32_t font, const TextRect* rect,
                                          std::uint32_t flags, const char* format, ...) {
     char buffer[kFormatBuffer];
     va_list args;
@@ -537,7 +537,7 @@ TextRect* __cdecl CTextSurface_DrawTextF(void* self, TextRect* result, std::int3
     msvc6::String_Tidy(&text, nullptr, 0);
     AssignThroughTemporaries(&text, buffer);
     TextRect drawn;
-    const TextRect* const area = S3RE_CALL(kDrawText, CTextSurface_DrawText)(reinterpret_cast<CTextSurface*>(self), nullptr, &drawn, font, rect, flags,
+    const TextRect* const area = S3RE_CALL(kDrawText, CTextSurface_DrawText)(self, nullptr, &drawn, font, rect, flags,
                                                                          &text);
     *result = *area;
     // The string's inlined destructor: erase(0, npos), then free.

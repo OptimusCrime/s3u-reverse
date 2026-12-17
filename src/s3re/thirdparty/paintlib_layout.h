@@ -41,7 +41,7 @@ struct TextExceptionVirtuals {
 
 struct CPicDecoder {
     const std::uintptr_t* vtable;  // 0x00
-    void* source;                  // 0x04 the CDataSource
+    CDataSource* source;                  // 0x04 the CDataSource
     void* bitmap;                  // 0x08 the CBmp
     void* palette;                 // 0x0c
     std::int32_t dest_bpp;         // 0x10

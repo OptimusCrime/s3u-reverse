@@ -643,10 +643,9 @@ std::uint32_t __stdcall Lobby_SetFlagBits(std::uint32_t* flags, std::uint32_t bi
 
 // Purpose: Shows a radio-style image button as pressed when its value is
 // the selected one.
-std::uint32_t __stdcall Lobby_SetButtonPressed(std::uint32_t value, std::uint32_t selected, std::uintptr_t button) {
+std::uint32_t __stdcall Lobby_SetButtonPressed(std::uint32_t value, std::uint32_t selected, CImageButton* button) {
     constexpr std::uint32_t kAllFrames = 0xffffffffu;
-    return reinterpret_cast<ui::CImageButton*>(button)->SetImages(kButtonImages, value == selected ? 1u : 0u, 1u,
-                                                                  kAllFrames);
+    return button->SetImages(kButtonImages, value == selected ? 1u : 0u, 1u, kAllFrames);
 }
 
 // Purpose: When the lobby's download dialog has finished (its FTP transfer
@@ -1257,11 +1256,11 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         "SetButtonPressed", NoSetup,
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t a = r.Below(3);
-            return Original_Lobby_SetButtonPressed(a, r.Below(3), base + kThis);
+            return Original_Lobby_SetButtonPressed(a, r.Below(3), reinterpret_cast<ui::CImageButton*>(base + kThis));
         },
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t a = r.Below(3);
-            return Lobby_SetButtonPressed(a, r.Below(3), base + kThis);
+            return Lobby_SetButtonPressed(a, r.Below(3), reinterpret_cast<ui::CImageButton*>(base + kThis));
         });
     on(
         "CloseDownloadDialog", DownloadSetup,

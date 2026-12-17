@@ -218,7 +218,7 @@ void __fastcall CConsoleThread_LeaveState(ConsoleThreadFields* self, void*) {
         thread->ReleaseDirectDraw();
     }
     if (self->lobby_manager != 0) {
-        DeleteObject(reinterpret_cast<CLobbyManager*>(self->lobby_manager));
+        DeleteObject(self->lobby_manager);
     }
     self->lobby_manager = 0;
     if (self->lobby != nullptr) {
@@ -499,10 +499,10 @@ int CompareMembers(test::Context& ctx, const MemberFunctions& candidate, int cas
 
 // Wrong: leaves the lobby manager pointer set.
 void __fastcall WrongLeaveState(ConsoleThreadFields* self, void* edx) {
-    const std::uint32_t manager = self->lobby_manager;
+    const std::uint32_t manager = reinterpret_cast<std::uintptr_t>(self->lobby_manager);
     CConsoleThread_LeaveState(self, edx);
     if (self->exiting_b1 != 0) {
-        self->lobby_manager = manager;
+        self->lobby_manager = reinterpret_cast<game::CLobbyManager*>(manager);
     }
 }
 

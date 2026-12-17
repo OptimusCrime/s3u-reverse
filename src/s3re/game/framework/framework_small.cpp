@@ -137,7 +137,7 @@ std::uint32_t __fastcall WCIntVector_Destroy(void* self, void* edx);
 std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
 std::uint32_t __fastcall WCUIntVector_Destroy(void* self, void* edx);
-std::uint32_t __fastcall WCIntVector_ConstructBare(void* self, void* edx, std::uint32_t capacity);
+std::uint32_t __fastcall WCIntVector_ConstructBare(watcom::VectorBase* self, void* edx, std::uint32_t capacity);
 s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_Copy(framework::CLMMessageBlock* self, void* edx, const s3re::game::framework::CLMMessageBlock* other);
 std::uint32_t __fastcall Win32_CWin32Handle_Set(framework::CWin32Handle* self, void* edx, std::uint32_t handle, std::uint32_t owned);
 s3re::game::framework::CMemoryBlock* __fastcall Lobby_MemoryBlock_Assign(framework::CMemoryBlock* self, void* edx, std::uint32_t other);
@@ -227,7 +227,7 @@ S3RE_HOOK(0x00437730, WCIntVector_ConstructBare, This1Fn, Original_WCIntVector_C
 
 // Purpose: Constructor of the base part of a Watcom vector of ints with room
 // for `capacity` entries.
-std::uint32_t __fastcall WCIntVector_ConstructBare(void* self, void* /*edx*/, std::uint32_t capacity) {
+std::uint32_t __fastcall WCIntVector_ConstructBare(watcom::VectorBase* self, void* /*edx*/, std::uint32_t capacity) {
     ConstructIntVectorStart(self, capacity);
     return Address(self);
 }
@@ -384,6 +384,7 @@ struct Pair {
     std::uint8_t b[kBytes];
 };
 
+using Any1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t argument);
 struct Functions {
     ThisFn isvDestroy;
     decltype(&WCIsvList_Insert) isvInsert;
@@ -391,38 +392,38 @@ struct Functions {
     ThisFn intDtor;
     ScaleFn scale;
     This2Fn handleSet;
-    This1Fn blockAssign;
+    Any1Fn blockAssign;
     ThisFn registryKey;
     ThisFn event;
     ThisFn hasField4;
     CopyWordsFn copyWords;
-    This1Fn wideEos;
+    Any1Fn wideEos;
     This2Fn framePointer;
     This2Fn animationPointer;
     ThisFn uintDtor;
-    This1Fn intCtorBare;
-    This1Fn messageBlockCopy;
+    Any1Fn intCtorBare;
+    Any1Fn messageBlockCopy;
 };
 
 Functions OriginalFunctions() {
     return {test::AnyFunction(Original_WCIsvListBase_Destroy),     Original_WCIsvList_Insert,
             Original_WCIntVector_Construct,     Original_WCIntVector_Destroy,
             Original_Lobby_ScaleBy4_44c450,     reinterpret_cast<This2Fn>(Original_Win32_CWin32Handle_Set),
-            reinterpret_cast<This1Fn>(Original_Lobby_MemoryBlock_Assign),  test::AnyFunction(Original_Win32_CRegistryKey_Construct),
+            test::AnyFunction(Original_Lobby_MemoryBlock_Assign),  test::AnyFunction(Original_Win32_CRegistryKey_Construct),
             test::AnyFunction(Original_Win32_CEvent_Construct),    test::AnyFunction(Original_Lobby_HasField4_5da3a0),
             Original_UI_CopyWords_418fb0,       test::AnyFunction(Original_std_wstring_Eos),
             reinterpret_cast<This2Fn>(Original_CGraphicsData_GuiImagePointer), reinterpret_cast<This2Fn>(Original_CGraphicsData_AnimationPointer),
-            Original_WCUIntVector_Destroy,      Original_WCIntVector_ConstructBare,
+            Original_WCUIntVector_Destroy,      test::AnyFunction(Original_WCIntVector_ConstructBare),
             test::AnyFunction(Original_Lobby_CLMMessageBlock_Copy)};
 }
 
 Functions OurFunctions() {
     return {test::AnyFunction(&WCIsvListBase_Destroy),     &WCIsvList_Insert,         &WCIntVector_Construct,
             &WCIntVector_Destroy,       &Lobby_ScaleBy4_44c450,    reinterpret_cast<This2Fn>(&Win32_CWin32Handle_Set),
-            reinterpret_cast<This1Fn>(&Lobby_MemoryBlock_Assign),  test::AnyFunction(&Win32_CRegistryKey_Construct), test::AnyFunction(&Win32_CEvent_Construct),
+            test::AnyFunction(&Lobby_MemoryBlock_Assign),  test::AnyFunction(&Win32_CRegistryKey_Construct), test::AnyFunction(&Win32_CEvent_Construct),
             test::AnyFunction(&Lobby_HasField4_5da3a0),    &UI_CopyWords_418fb0,      test::AnyFunction(&std_wstring_Eos),
             reinterpret_cast<This2Fn>(&CGraphicsData_GuiImagePointer), reinterpret_cast<This2Fn>(&CGraphicsData_AnimationPointer), &WCUIntVector_Destroy,
-            &WCIntVector_ConstructBare, test::AnyFunction(&Lobby_CLMMessageBlock_Copy)};
+            test::AnyFunction(&WCIntVector_ConstructBare), test::AnyFunction(&Lobby_CLMMessageBlock_Copy)};
 }
 
 // Puts a pointer to `target` (a position in the same buffer) at `offset`.

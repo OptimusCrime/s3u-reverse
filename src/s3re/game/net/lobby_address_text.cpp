@@ -52,7 +52,7 @@ namespace s3re::game {
 
 void __fastcall Lobby_CSocketAddress_Resolve(lobby::SocketAddress* self, void* edx);  // lobby_socket_error.cpp
 std::uint32_t __fastcall Lobby_Winsock_ntohs(std::uint32_t value);
-std::uint32_t __stdcall Lobby_Winsock_inet_ntoa(std::uint32_t address);
+char* __stdcall Lobby_Winsock_inet_ntoa(std::uint32_t address);
 
 using msvc6::String;
 
@@ -102,8 +102,7 @@ void SetAddressText(SocketAddress* a, String* text, std::uint8_t u1) {
         msvc6::String_AssignSubstr(text, nullptr, &a->host, 0, msvc6::detail::Npos());
         return;
     }
-    const auto dotted = reinterpret_cast<const char*>(
-        static_cast<std::uintptr_t>(Lobby_Winsock_inet_ntoa(a->address)));
+    const auto dotted = Lobby_Winsock_inet_ntoa(a->address);
     if (dotted == nullptr) {
         msvc6::String_AssignChars(text, nullptr, texts::kEmpty.c_str(), msvc6::detail::Length(texts::kEmpty.c_str()));
         return;

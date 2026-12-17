@@ -417,7 +417,7 @@ void CompareSurface(test::Context& ctx, const Functions& candidate, int cases) {
         ctx.rng().Fill(buffer.data(), buffer.size());
         std::uint8_t* b = buffer.data();
         AsSurface(b)->surface = reinterpret_cast<ddraw::Surface*>(b + 0x100);  // the surface's COM interface
-        AsSurface(b)->owner = b + 0x140;    // its owner
+        AsSurface(b)->owner = reinterpret_cast<game::framework::CDirectDraw*>(b + 0x140);    // its owner
         *reinterpret_cast<void**>(b + 0x100) = g_comVtable;   // fake objects: vtable at +0
         *reinterpret_cast<void**>(b + 0x140) = g_ownerVtable;
         AsSurface(b + 0x40)->surface = reinterpret_cast<ddraw::Surface*>(b + 0x180);  // a source surface's interface
@@ -793,7 +793,7 @@ S3RE_TEST(DirectXSurfaceDestroy_MatchOriginal) {
 
 S3RE_TEST(DirectXSurfaceDestroy_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareDestroy(probe, {test::AnyFunction(reinterpret_cast<game::framework::CSurface*>(&WrongRelease)), test::AnyFunction(&DirectX_CSurface_Destroy), &DirectX_CSurface_DeletingDestroy,
+    CompareDestroy(probe, {test::AnyFunction(&WrongRelease), test::AnyFunction(&DirectX_CSurface_Destroy), &DirectX_CSurface_DeletingDestroy,
                            test::AnyFunction(&CLandscapeSurface_Destroy), test::AnyFunction(&CLandscapeSurface_DeletingDestroy)},
                    500);
     S3RE_EXPECT(probe.failures() > 0);
@@ -956,7 +956,7 @@ S3RE_TEST(CLandscapeSurface_Construct_MatchesOriginal) {
 
 S3RE_TEST(CLandscapeSurface_Construct_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareLandscapeConstruct(probe, test::AnyFunction(reinterpret_cast<game::framework::COffscreenSurface*>(&WrongLandscapeConstruct)), 100);
+    CompareLandscapeConstruct(probe, test::AnyFunction(&WrongLandscapeConstruct), 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

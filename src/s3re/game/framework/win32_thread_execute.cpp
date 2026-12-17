@@ -238,7 +238,7 @@ std::uint32_t __cdecl ThreadExecute_AfterCatch(CThread* self) {
 
 // --- the parts the runtime calls ----------------------------------------------
 
-std::uint32_t __fastcall Win32_CThread_Execute(void* self, void* edx);
+std::uint32_t __fastcall Win32_CThread_Execute(framework::CThread* self, void* edx);
 extern "C" void Win32_CThread_Execute_FrameHandler();
 void ThreadExecute_Continuation();
 void ThreadExecute_CatchExceptionBlock();
@@ -280,7 +280,7 @@ S3RE_HOOK(0x0060e2d0, Win32_CThread_Execute, ThreadExecuteFn, Original_Win32_CTh
 // (Main) and its end (OnExit), and reports an exception any of them lets
 // through to the thread's HandleUnhandledException. Returns the thread's
 // exit code (Main's result, or -1 after an exception).
-__declspec(naked) std::uint32_t __fastcall Win32_CThread_Execute(void* /*self*/, void* /*edx*/) {
+__declspec(naked) std::uint32_t __fastcall Win32_CThread_Execute(framework::CThread* /*self*/, void* /*edx*/) {
     __asm {
         push ebp
         mov ebp, esp

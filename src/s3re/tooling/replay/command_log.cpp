@@ -403,7 +403,7 @@ void __fastcall Hooked_MessageQueue_Push(MessageQueue* self, void* edx,
     }
 }
 
-void SetLogicThread(void* logicThread) {
+void SetLogicThread(game::CLogicThread* logicThread) {
     void* expected = nullptr;
     if (g_logicThread.compare_exchange_strong(expected, logicThread)) {
         S3RE_LOG("command log: logic thread %p, logic->net queue %p", logicThread,

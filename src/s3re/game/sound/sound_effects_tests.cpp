@@ -49,7 +49,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 
-void* __fastcall CSoundData_GetEffect(sound::CSoundData* self, void* edx, std::uint32_t id, std::uint32_t variant);
+framework::CSoundEffect* __fastcall CSoundData_GetEffect(sound::CSoundData* self, void* edx, std::uint32_t id, std::uint32_t variant);
 void __fastcall CSoundData_PurgeEffects(sound::CSoundData* self, void* edx, std::uint32_t id, std::uint32_t variant,
                                         std::uint32_t keep);
 s3re::game::sound::CSoundData* __fastcall CSoundData_Construct(s3re::game::sound::CSoundData* self, void* edx);
@@ -441,7 +441,7 @@ S3RE_TEST(SoundEffects_ComparisonDetectsWrongImplementation) {
     Compare(probe, {test::AnyFunction(&CSoundData_GetEffect), test::AnyFunction(&WrongPurge)}, 40);
     S3RE_EXPECT(probe.failures() > 0);
     test::Context probe2(ctx.name(), 2, /*quiet=*/true);
-    Compare(probe2, {test::AnyFunction(reinterpret_cast<game::sound::CSoundData*>(&WrongGetEffect)), test::AnyFunction(&CSoundData_PurgeEffects)}, 40);
+    Compare(probe2, {test::AnyFunction(&WrongGetEffect), test::AnyFunction(&CSoundData_PurgeEffects)}, 40);
     S3RE_EXPECT(probe2.failures() > 0);
 }
 

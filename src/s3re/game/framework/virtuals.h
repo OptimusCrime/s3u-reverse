@@ -12,6 +12,8 @@
 #include <cstddef>
 #include <cstdint>
 
+namespace s3re::game::framework { struct WaveFormat; }
+
 namespace s3re::game::framework {
 
 // Any object whose class has a virtual destructor in slot 0.
@@ -197,7 +199,7 @@ struct SoundBufferVirtuals : DestructorVirtuals {
 struct SoundFileVirtuals : DestructorVirtuals {
     virtual std::uint32_t Open() = 0;                                        // +0x04
     virtual std::uint32_t Close() = 0;                                       // +0x08
-    virtual std::uint32_t GetFormat(void* format, std::uint32_t* bytes) = 0;  // +0x0c
+    virtual std::uint32_t GetFormat(WaveFormat* format, std::uint32_t* bytes) = 0;  // +0x0c
     virtual std::uint32_t Read(std::uint32_t bytes, void* to) = 0;           // +0x10
 };
 

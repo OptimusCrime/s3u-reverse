@@ -272,7 +272,7 @@ T* AsPointer(std::uint32_t value) {
     return reinterpret_cast<T*>(static_cast<std::uintptr_t>(value));
 }
 
-std::uint32_t Call0(std::uintptr_t fn, void* self) { return reinterpret_cast<Group0Fn>(fn)(reinterpret_cast<s3re::game::lobby::Group*>(self), nullptr); }
+std::uint32_t Call0(std::uintptr_t fn, lobby::Group* self) { return reinterpret_cast<Group0Fn>(fn)(self, nullptr); }
 std::uint32_t Call1(std::uintptr_t fn, void* self, std::uint32_t a) {
     return reinterpret_cast<Group1Fn>(fn)(self, nullptr, a);
 }
@@ -298,7 +298,7 @@ struct UnwindAction {
 
 void Unwind(void* object, const UnwindAction* table, std::int32_t state) {
     while (state >= 0) {
-        Call0(table[state].destroy, static_cast<std::uint8_t*>(object) + table[state].offset);
+        Call0(table[state].destroy, reinterpret_cast<lobby::Group*>(static_cast<std::uint8_t*>(object) + table[state].offset));
         state = table[state].previous;
     }
 }
@@ -540,7 +540,7 @@ void BuildEmptyGroups(VectorBase* result) {
 // session), probably for the lobby dialogs.
 s3re::game::lobby::GroupVector* __fastcall LobbyClient_CLobbyClient_GetGroups(lobby::LobbyClient* self, void* /*edx*/, lobby::GroupVector* result) {
     VectorBase* const out = result;
-    lobby::LobbySession* const session = reinterpret_cast<game::lobby::LobbySession*>(self->session);
+    lobby::LobbySession* const session = self->session;
     if (session != 0) {
         const auto* const groups = AsPointer<const VectorBase>(
             (session)->GetMember11c());
@@ -1193,7 +1193,8 @@ Run RunOne(void* fn, int op, const std::vector<std::uint8_t>& start) {
         HeapVector(base, kSourceAt, 1);
         g_case.arg = Word(g_case.selfAssign ? base + kGroupAt + offsetof(Group, text_ids) : base + kSourceAt);
     } else if (op == kGetGroupsOp) {
-        reinterpret_cast<lobby::LobbyClient*>(base + kClientAt)->session = g_case.session ? Word(base + 0x3f0) : 0;
+        reinterpret_cast<lobby::LobbyClient*>(base + kClientAt)->session =
+            reinterpret_cast<lobby::LobbySession*>(g_case.session ? Word(base + 0x3f0) : 0);
     }
     {
         test::CalleeStubs stubs;

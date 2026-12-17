@@ -49,7 +49,7 @@
 namespace s3re::game {
 s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Construct(void* self, void*,
                                                       std::uint32_t a);  // game/framework/framework_helpers.cpp
-void __fastcall Lobby_CPlayerIndex_Destroy(void* self, void*);  // game/net/protocol_players.cpp
+void __fastcall Lobby_CPlayerIndex_Destroy(lobby_protocol::PlayerIndex* self, void*);  // game/net/protocol_players.cpp
 std::uint32_t __fastcall Lobby_CLMMessageBlock_GetSize(framework::CLMMessageBlock* self, void* edx);  // game/net/protocol_lifetime.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
@@ -82,8 +82,8 @@ std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
 
-void* Ptr(std::uint32_t p) {
-    return reinterpret_cast<void*>(static_cast<std::uintptr_t>(p));
+const lobby_protocol::PlayerIndex* Ptr(const lobby_protocol::PlayerIndex* p) {
+    return p;
 }
 
 std::uint32_t MessageId(void* message) {
@@ -104,8 +104,9 @@ void CountMessage(LobbyProtocol* self, void* message) {
 }
 
 void SendToEntry(LobbyProtocol* self, std::uint32_t index, void* message) {
-    const auto* entry = static_cast<const PlayerIndex*>(Ptr(self->players.data + index * sizeof(PlayerIndex)));
-    reinterpret_cast<lobby_protocol::PlayerProtocol *>(entry->protocol)->Send(Word(message));
+    const auto* entry =
+        Ptr(reinterpret_cast<const lobby_protocol::PlayerIndex*>(self->players.data + index * sizeof(PlayerIndex)));
+    entry->protocol->Send(Word(message));
 }
 
 // The index of the player `key` in the index (-1: none).
@@ -135,7 +136,7 @@ void SendMessage(LobbyProtocol* self, std::uint32_t key, void* message, bool dir
             self->bytesSent += S3RE_CALL(kMessageBlockSize, Lobby_CLMMessageBlock_GetSize)(block, nullptr);
             self->directBytes += S3RE_CALL(kMessageBlockSize, Lobby_CLMMessageBlock_GetSize)(block, nullptr);
             self->directCount += 1;
-            reinterpret_cast<framework::MessageHandlerVirtuals*>(static_cast<std::uintptr_t>(self->listener))
+            self->listener
                 ->Send(block);
             return;
         }
@@ -240,9 +241,9 @@ void Compare(test::Context& ctx, SendMessageFn ours, int cases) {
                         auto* e = reinterpret_cast<PlayerIndex*>(test::scene::ScenePtr(kEntries + i * 12));
                         e->vtable = vtables::kCPlayerIndex;
                         e->key = keys[i];
-                        e->protocol = 0x7000 + i;
+                        e->protocol = reinterpret_cast<lobby_protocol::PlayerProtocol*>(0x7000 + i);
                     }
-                    p->listener = test::scene::SceneAt(kListener);
+                    p->listener = reinterpret_cast<framework::MessageHandlerVirtuals*>(test::scene::SceneAt(kListener));
                     test::scene::Put32(kListener, test::scene::ThisVtableAddress());
                     std::uint8_t* bytes = test::scene::ScenePtr(kMessageBytes);
                     const std::uint32_t size = 4 + payload;

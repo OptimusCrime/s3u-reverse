@@ -278,7 +278,7 @@ void __fastcall Lobby_CPlayerProtocol_Update(PlayerProtocol* p, void* /*edx*/, s
                 reinterpret_cast<framework::CLMGeneric*>(minMissing)->WriteDword(p->acknowledgedInOrder + 1);
                 reinterpret_cast<framework::CLMMessageBlock*>(block)->AppendMessage(minMissing);
                 auto send = [&](std::uint32_t what) {
-                    reinterpret_cast<framework::MessageHandlerVirtuals*>(static_cast<std::uintptr_t>(p->connection))
+                    p->connection
                         ->Send(reinterpret_cast<const framework::CLMMessageBlock*>(static_cast<std::uintptr_t>(what)));
                 };
                 send(Address(block));
@@ -496,7 +496,7 @@ void Compare(test::Context& ctx, UpdateFn original, UpdateFn ours, int cases) {
         p->sinceStamp = now - (rng.Chance(1, 2) ? Near(rng, p->stamp250)
                                                 : Near(rng, rng.Chance(1, 2) ? 5000u : static_cast<std::uint32_t>(
                                                                                            delays[p->unk24c])));
-        p->connection = test::scene::SceneAt(kConnectionAt);
+        p->connection = reinterpret_cast<framework::MessageHandlerVirtuals*>(test::scene::SceneAt(kConnectionAt));
         const std::uint32_t vtable = test::scene::ThisVtableAddress();
         std::memcpy(initial.data() + kConnectionAt, &vtable, 4);
         for (std::uint32_t k = 0; k < 3; ++k) {

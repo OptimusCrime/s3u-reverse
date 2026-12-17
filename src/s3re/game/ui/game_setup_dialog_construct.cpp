@@ -123,7 +123,7 @@ void NoOp();
 // fileformats/map_file_io.cpp
 // framework/framework_small.cpp
 s3re::game::gfx::GfxDword* __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);
-std::uint32_t __fastcall WCIntVector_ConstructBare(void* self, void*, std::uint32_t capacity);
+std::uint32_t __fastcall WCIntVector_ConstructBare(watcom::VectorBase* self, void*, std::uint32_t capacity);
 std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
 // framework/game_config.cpp
@@ -881,10 +881,9 @@ s3re::game::CGameSetupDialog* __fastcall CGameSetupDialog_Construct(CGameSetupDi
             if (dialog->shared->online != 0) {
                 add(dialog->fixed_setup_button.Element());
                 add(dialog->duel_button.Element());
-                const std::uint32_t player = static_cast<std::uint32_t>(
-                    reinterpret_cast<std::uintptr_t>(dialog->shared->lobby_client->GetOwnPlayer(&frame.player)));
+                lobby::Player* const player = dialog->shared->lobby_client->GetOwnPlayer(&frame.player);
                 state = kPlayerState;
-                const bool hasId = build::As<const lobby::Player>(player)->GetClan() != 0;
+                const bool hasId = player->GetClan() != 0;
                 state = kLockState;
                 frame.player.Destroy();
                 if (hasId) {

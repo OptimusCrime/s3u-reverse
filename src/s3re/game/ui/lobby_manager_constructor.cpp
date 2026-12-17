@@ -121,9 +121,9 @@ void AssignEmptyThroughTemporaries(msvc6::String* target, std::uint8_t* firstAll
                                    std::uint8_t* secondAllocator) {
     msvc6::String fromText;
     msvc6::String copy;
-    const std::uint32_t built = reinterpret_cast<std::uint32_t>(S3RE_CALL(ctor::kStringFromCString, msvc6::String_FromText)(&fromText, nullptr, reinterpret_cast<const char*>(texts::kEmpty.address()), firstAllocator));
+    const msvc6::String* const built = S3RE_CALL(ctor::kStringFromCString, msvc6::String_FromText)(&fromText, nullptr, reinterpret_cast<const char*>(texts::kEmpty.address()), firstAllocator);
     const msvc6::String* const copied =
-        S3RE_CALL(ctor::kStringSubstr, msvc6::String_FromSubstr)(&copy, nullptr, reinterpret_cast<const s3re::msvc6::String*>(built), 0u, static_cast<std::uint32_t>(ctor::kAllChars), secondAllocator);
+        S3RE_CALL(ctor::kStringSubstr, msvc6::String_FromSubstr)(&copy, nullptr, built, 0u, static_cast<std::uint32_t>(ctor::kAllChars), secondAllocator);
     target->AssignSubstr(copied, 0,
                          g_stringNpos.get());
     copy.Tidy(1u);

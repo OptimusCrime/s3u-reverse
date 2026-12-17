@@ -196,13 +196,13 @@ struct LockedSurface {
 
 LockedSurface LockTextSurface(CDrawer* drawer) {
     LockedSurface locked;
-    locked.pitch = reinterpret_cast<CTextSurface*>(drawer->text_surface)->GetPitch();
-    locked.bits = (reinterpret_cast<CTextSurface*>(drawer->text_surface))->Lock();
+    locked.pitch = drawer->text_surface->GetPitch();
+    locked.bits = (drawer->text_surface)->Lock();
     return locked;
 }
 
 void UnlockTextSurface(CDrawer* drawer) {
-    (reinterpret_cast<CTextSurface*>(drawer->text_surface))->Unlock();
+    (drawer->text_surface)->Unlock();
 }
 
 void GlyphRow(CDrawer* drawer, std::uint32_t column, std::uint32_t row, std::uint32_t bits) {
@@ -343,7 +343,7 @@ void AddPanelFont(CDrawer* drawer, std::int32_t font, const char* text, std::int
         msvc6::String_Tidy(&face, nullptr, 0);
     }
     AssignThroughConstructors(&face, text);
-    (reinterpret_cast<CTextSurface*>(drawer->text_surface))->AddFont(font, &face, height, 0, 0);
+    (drawer->text_surface)->AddFont(font, &face, height, 0, 0);
     msvc6::String_Erase(&face, nullptr, 0, msvc6::detail::Npos());
     msvc6::String_Tidy(&face, nullptr, 1);
 }
@@ -369,7 +369,7 @@ S3RE_HOOK(0x004c6f60, CDrawer_InitPanelFonts, InitPanelFontsFn, Original_CDrawer
 // Purpose: creates the fonts of the panel texts for the current cell size
 // (so they scale with the display mode) and sets the panel area.
 void __fastcall CDrawer_InitPanelFonts(CDrawer* self, void* /*edx*/) {
-    const std::uint32_t soundSet = (reinterpret_cast<sound::CSoundData*>(self->sound))->GetSetNumber();
+    const std::uint32_t soundSet = (self->sound)->GetSetNumber();
     if (soundSet != kSoundSetSansSerif) {
         AddPanelFont(self, static_cast<std::int32_t>(kFont0), texts::kTimesNewRoman,
                      static_cast<std::int32_t>(5 * CellSize()), false);
@@ -383,7 +383,7 @@ void __fastcall CDrawer_InitPanelFonts(CDrawer* self, void* /*edx*/) {
                      static_cast<std::int32_t>(4 * CellSize()), true);
         String face{};
         msvc6::String_FromChars(&face, nullptr, texts::kSmallFonts, 0xFFFFFFFFu);
-        (reinterpret_cast<CTextSurface*>(self->text_surface))->AddFont(kSmallFont, &face, kSmallFontHeight, 0, 0);
+        (self->text_surface)->AddFont(kSmallFont, &face, kSmallFontHeight, 0, 0);
         msvc6::String_Destroy(&face, nullptr);
     }
     self->panel_top = static_cast<std::int32_t>(OriginY() + 24 * CellSize());
@@ -425,8 +425,8 @@ void __fastcall CDrawer_RenderMessageTexts(CDrawer* self, void* /*edx*/, const D
                             static_cast<std::uint32_t>(headerRect.right - headerRect.left),
                             static_cast<std::uint32_t>(headerRect.bottom - headerRect.top));
         TextRect drawn;
-        S3RE_CALL(kDrawWideText, CTextSurface_DrawWideText)(reinterpret_cast<CTextSurface*>(self->text_surface), nullptr, &drawn, 0, &headerRect, kOneLine,
-                                                        &data->message_header.text);
+        S3RE_CALL(kDrawWideText, CTextSurface_DrawWideText)(self->text_surface, nullptr, &drawn, 0, &headerRect,
+                                                            kOneLine, &data->message_header.text);
         cell = CellSize();
     }
     for (std::size_t k = 0; k < kDrawMessageLines; ++k) {
@@ -443,8 +443,8 @@ void __fastcall CDrawer_RenderMessageTexts(CDrawer* self, void* /*edx*/, const D
                             (line(2) - line(0)) * cell, kMessageLineCells * cell);
         if (message.unk10 != 0) {
             TextRect drawn;
-            S3RE_CALL(kDrawWideText, CTextSurface_DrawWideText)(reinterpret_cast<CTextSurface*>(self->text_surface), nullptr, &drawn, 0, &rect, kOneLine,
-                                                            &message.text);
+            S3RE_CALL(kDrawWideText, CTextSurface_DrawWideText)(self->text_surface, nullptr, &drawn, 0, &rect, kOneLine,
+                                                                &message.text);
         }
         cell = CellSize();
     }
@@ -810,8 +810,8 @@ void __fastcall CDrawer_PanelString(CDrawer* self, void* /*edx*/, std::int32_t r
                  top + 4 * Cells(lines));
     ClearPanelRect(self);
     TextRect drawn;
-    S3RE_CALL(kDrawText, CTextSurface_DrawText)(reinterpret_cast<CTextSurface*>(self->text_surface), nullptr, &drawn, kFont1, PanelRect(self), kPlain,
-                                            &text);
+    S3RE_CALL(kDrawText, CTextSurface_DrawText)(self->text_surface, nullptr, &drawn, kFont1, PanelRect(self), kPlain,
+                                                &text);
     BlitPanelRect(self);
     DestroyString(&text);
 }
@@ -827,8 +827,8 @@ void __fastcall CDrawer_PanelCaption(CDrawer* self, void* /*edx*/, std::int32_t 
         AssignThroughTemporaries(&caption, text);
     }
     TextRect drawn;
-    S3RE_CALL(kDrawText, CTextSurface_DrawText)(reinterpret_cast<CTextSurface*>(self->text_surface), nullptr, &drawn, kFont1, PanelRect(self),
-                                            kCaptionFlags, &caption);
+    S3RE_CALL(kDrawText, CTextSurface_DrawText)(self->text_surface, nullptr, &drawn, kFont1, PanelRect(self),
+                                                kCaptionFlags, &caption);
     DestroyString(&caption);
     BlitPanelRect(self);
 }

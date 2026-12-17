@@ -124,7 +124,7 @@ constexpr std::uint32_t kSlotDeletingDestructor = 1;
 constexpr std::uint32_t kDeleteFlag = 1;
 
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
-void* Pointer(std::uint32_t value) { return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value)); }
+lobby::ChatMessage* Pointer(std::uint32_t value) { return reinterpret_cast<lobby::ChatMessage*>(value); }
 std::uint8_t* Bytes(void* p) { return static_cast<std::uint8_t*>(p); }
 std::uint32_t& At(void* p, std::uint32_t offset) { return *reinterpret_cast<std::uint32_t*>(Bytes(p) + offset); }
 
@@ -265,7 +265,7 @@ S3RE_HOOK(0x005dc460, LobbyClient_CChatMessage_Equal, decltype(&LobbyClient_CCha
 // text).
 std::uint32_t __fastcall LobbyClient_CChatMessage_Equal(lobby::ChatMessage* self, void* /*edx*/, std::uint32_t other) {
     const auto* const a = self;
-    const auto* const b = static_cast<const lobby::ChatMessage*>(Pointer(other));
+    const auto* const b = Pointer(other);
     if (a->unk04 != b->unk04 || a->unk08 != b->unk08) {
         return 0;
     }
@@ -285,18 +285,19 @@ S3RE_HOOK(0x005dcbd0, LobbyClient_CLobbyClient_NewSession,decltype(&LobbyClient_
 void __fastcall LobbyClient_CLobbyClient_NewSession(lobby::LobbyClient* self, void* /*edx*/) {
     LobbyClient* const client = self;
     if (client->session != 0) {
-        reinterpret_cast<framework::UdpSessionVirtuals*>(static_cast<std::uintptr_t>(client->session))
+        reinterpret_cast<framework::UdpSessionVirtuals*>(client->session)
             ->DeletingDestructor(kDeleteFlag);
     }
     client->session = 0;
     client->unkB1 = 0;
     client->loggedIn = 0;
-    client->session = Word(NewSession());
+    client->session = reinterpret_cast<lobby::LobbySession *>(NewSession());
     if (client->session == 0) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
             texts::kLpSession.c_str(), texts::kLobbyClientSourceFile.c_str(), kNewSessionLine);
     }
-    S3RE_CALL(kSessionSetVector60, watcom::LobbyClient_CLobbySession_SetVector60)(reinterpret_cast<lobby::LobbySession*>(client->session), nullptr, reinterpret_cast<std::uint32_t>(client->vector08));
+    S3RE_CALL(kSessionSetVector60, watcom::LobbyClient_CLobbySession_SetVector60)(
+        client->session, nullptr, reinterpret_cast<std::uint32_t>(client->vector08));
 }
 
 #if S3RE_WITH_TESTS
@@ -533,7 +534,7 @@ void Compare(test::Context& ctx, const Op* ops, int cases, int onlyOp = -1) {
 
 // Wrong: the texts compared without the length check.
 std::uint32_t __fastcall WrongChatEqual(lobby::ChatMessage* a, void* /*edx*/, std::uint32_t other) {
-    const auto* const b = static_cast<const lobby::ChatMessage*>(Pointer(other));
+    const auto* const b = Pointer(other);
     if (a->unk04 != b->unk04 || a->unk08 != b->unk08) {
         return 0;
     }

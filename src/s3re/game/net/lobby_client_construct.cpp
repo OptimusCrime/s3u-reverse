@@ -42,7 +42,7 @@
 
 namespace s3re::game {
 
-void* __fastcall Lobby_CSocketAddress_ConstructFromText(s3re::game::lobby::SocketAddress* self, void* edx, const msvc6::String* text);
+lobby::SocketAddress* __fastcall Lobby_CSocketAddress_ConstructFromText(s3re::game::lobby::SocketAddress* self, void* edx, const msvc6::String* text);
 
 using msvc6::String;
 
@@ -122,14 +122,14 @@ void MakeEmpty(String* s, std::uint8_t allocator) {
 
 }  // namespace
 
-void* __fastcall LobbyClient_CLobbyClient_Construct(s3re::game::lobby::LobbyClient* self, void* edx, ClientArgs args);
+lobby::LobbyClient* __fastcall LobbyClient_CLobbyClient_Construct(s3re::game::lobby::LobbyClient* self, void* edx, ClientArgs args);
 using LobbyClientConstructFn = decltype(&LobbyClient_CLobbyClient_Construct);
 S3RE_HOOK(0x005dc870, LobbyClient_CLobbyClient_Construct, LobbyClientConstructFn,
           Original_LobbyClient_CLobbyClient_Construct, LobbyClient_CLobbyClient_Construct);
 
 // Purpose: builds the lobby client: its address and server lists, the game's
 // GUID, and the lobby server addresses from "host:port" texts.
-void* __fastcall LobbyClient_CLobbyClient_Construct(s3re::game::lobby::LobbyClient* self, void* /*edx*/, ClientArgs args) {
+lobby::LobbyClient* __fastcall LobbyClient_CLobbyClient_Construct(s3re::game::lobby::LobbyClient* self, void* /*edx*/, ClientArgs args) {
     auto* const c = reinterpret_cast<LobbyClientObject*>(self);
     const auto entry = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(_AddressOfReturnAddress()));
     GameFunction<void*(__fastcall*)(void*, void*)>(kObjectConstruct)(self, nullptr);
@@ -249,7 +249,7 @@ int CompareConstruct(test::Context& ctx, LobbyClientConstructFn fn, int cases) {
 }
 
 // Wrong: the inserted copies keep our local's allocator byte.
-void* __fastcall WrongConstruct(s3re::game::lobby::LobbyClient* self, void* edx, ClientArgs args) {
+lobby::LobbyClient* __fastcall WrongConstruct(s3re::game::lobby::LobbyClient* self, void* edx, ClientArgs args) {
     void* const eax = LobbyClient_CLobbyClient_Construct(self, edx, args);
     auto* const c = reinterpret_cast<LobbyClientObject*>(self);
     std::uint32_t data = 0;
@@ -259,7 +259,7 @@ void* __fastcall WrongConstruct(s3re::game::lobby::LobbyClient* self, void* edx,
     if (data != 0 && length > 0) {
         reinterpret_cast<LocalAddress*>(static_cast<std::uintptr_t>(data))->host.allocator ^= 0x5a;
     }
-    return eax;
+    return reinterpret_cast<lobby::LobbyClient*>(eax);
 }
 
 }  // namespace

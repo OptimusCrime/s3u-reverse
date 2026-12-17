@@ -63,7 +63,7 @@ constexpr std::uintptr_t kPacketConstruct = 0x0049d760;   // the 0x14-byte packe
 constexpr std::uintptr_t kPtrVectorResize = 0x00429a00;   // watcom::PtrVector::resize
 constexpr std::uintptr_t kSendDirect = 0x0046c8d0;        // CNetThread member (copy, slot)
 const std::uint32_t kLogOwnMessage = texts::kNetOnLogicRequest.address();
-const std::uint32_t kLogQueued = texts::kNetLogicRequestBuffered.address();
+char* const kLogQueued = reinterpret_cast<char*>(texts::kNetLogicRequestBuffered.address());
 char* const kOutOfMemoryText = reinterpret_cast<char*>(texts::kLpNew.address());
 char* const kOutOfMemoryFile = reinterpret_cast<char*>(texts::kNetCppFile.address());
 constexpr std::uint32_t kOutOfMemoryLine = 0x40f;
@@ -166,7 +166,7 @@ std::uint32_t __fastcall CNetThread_OnLogicRequest(net::NetThread* self, void*, 
         return 0;
     }
     if (self->ttp_refused != 0) {
-        S3RE_CALL(kDebugLog, Hooked_DebugLog)(reinterpret_cast<const char*>(kLogQueued));
+        S3RE_CALL(kDebugLog, Hooked_DebugLog)(kLogQueued);
         Append(self->requests_sorted, NewPacket(self, copy));
         return 0;
     }

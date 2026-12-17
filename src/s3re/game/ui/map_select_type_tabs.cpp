@@ -67,9 +67,9 @@ void __fastcall CMapSelectDialog_UpdateMapTypeTabs(CMapSelectDialog* self, void*
     for (std::uint32_t type = 0; type < 5; ++type) {
         tabs[type]->SetChecked(static_cast<std::uint32_t>(static_cast<std::uint32_t>(self->map_type) == type ? 1 : 0));
     }
-    const std::uintptr_t random = reinterpret_cast<std::uintptr_t>(self->random_page.Element());
+    ui::CScreenElement* const random = self->random_page.Element();
     self->ShowChild(static_cast<std::uint32_t>(static_cast<std::uint32_t>(self->map_type) == kTypeRandom ? 1 : 0),
-                    reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(random)));
+                    random);
     ui::CScreenElement* const saved = self->saved_page.Element();
     self->ShowChild(
             static_cast<std::uint32_t>(static_cast<std::uint32_t>(self->map_type) == kTypeSavedMulti ? 1 : 0),

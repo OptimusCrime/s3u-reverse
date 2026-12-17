@@ -208,14 +208,14 @@ void AddLine(Cleanups& c, std::uint8_t* frame, LobbySession* session, std::uint3
         made = msvc6::Join(whole, made, suffix);
         c.Push(kStringDestroy, whole);
     }
-    std::uint8_t* const chat = frame + chatAt;
-    const std::uint32_t own = reinterpret_cast<lobby::Player*>(session->ownPlayer)->GetId();
+    lobby::ChatMessage* const chat = reinterpret_cast<lobby::ChatMessage*>(frame + chatAt);
+    const std::uint32_t own = session->ownPlayer->GetId();
     lobby::ChatMessage* const chatMade = reinterpret_cast<lobby::ChatMessage*>(Call(S3RE_CALL(kChatConstruct, LobbyClient_CChatMessage_ConstructFull), chat,
                                         reinterpret_cast<lobby::Group*>(group)->GetId(), own, reinterpret_cast<std::uintptr_t>(made), 0));
     c.Push(kChatDestroy, chat);
     session->AddChatMessage(chatMade);
     c.Pop();
-    reinterpret_cast<lobby::ChatMessage*>(chat)->Destroy();
+    chat->Destroy();
     if (suffix != nullptr) {
         EraseAndFree(c, whole);
     }
@@ -388,7 +388,7 @@ void PutText(std::uint8_t* image, std::uint32_t at, std::uint32_t bufferAt, cons
 
 void BuildScene(std::uint8_t* image, test::Rng& rng) {
     auto* const session = reinterpret_cast<LobbySession*>(image);
-    session->ownPlayer = test::scene::SceneAt(kOwnPlayerAt);
+    session->ownPlayer = reinterpret_cast<lobby::Player*>(test::scene::SceneAt(kOwnPlayerAt));
     auto* const groups = &session->groups;
     groups->data = test::scene::SceneAt(kGroupsAt);
     groups->length = rng.Chance(1, 8) ? 0 : 1 + rng.Below(3);

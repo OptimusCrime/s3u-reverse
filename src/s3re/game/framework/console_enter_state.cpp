@@ -522,10 +522,11 @@ void CreateLobby(ConsoleThreadFields* self) {
             }
         }
         if (self->lobby_manager == 0) {
-            self->lobby_manager = NewObject(kLobbyManagerBytes, [self](std::uint32_t block) {
-                return static_cast<std::uint32_t>(
-                    reinterpret_cast<std::uintptr_t>(reinterpret_cast<CLobbyManager*>(block)->Construct(self->lobby)));
-            });
+            self->lobby_manager =
+                reinterpret_cast<game::CLobbyManager*>(NewObject(kLobbyManagerBytes, [self](std::uint32_t block) {
+                    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
+                        reinterpret_cast<CLobbyManager*>(block)->Construct(self->lobby)));
+                }));
             if (self->lobby_manager == 0) {
                 ThrowOutOfMemory(texts::kLpLobbyManager, kLineLobbyManager);
             }

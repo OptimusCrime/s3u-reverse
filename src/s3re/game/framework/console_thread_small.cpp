@@ -176,7 +176,7 @@ std::uint32_t __fastcall Win32_CWindowedApp_OnThreadMessage(void* self, void* /*
                                                             std::uint32_t lParam);  // framework/win32_app_start.cpp
 std::uint32_t __fastcall DirectX_CGameAppDraw_Shutdown(s3re::game::framework::GameAppView* self, void* /*edx*/);  // framework/directx_game_app.cpp
 void __fastcall DrawData_Destroy(DrawDataView* self, void*);                     // framework/console_thread_members.cpp
-void __fastcall CNetThreadBase_SetConnections(net::NetThreadBase* self, void*, std::uint32_t session,
+void __fastcall CNetThreadBase_SetConnections(net::NetThreadBase* self, void*, net::NetSession* session,
                                               std::uint32_t toNetQueue, std::uint32_t fromNetQueue,
                                               std::uint32_t gameCounter);  // net/net_thread_base.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
@@ -193,7 +193,7 @@ watcom::SLink* __fastcall DirectX_CGameAppDraw_Initialize(s3re::game::framework:
 MessageQueue* __fastcall CEventQueue_Construct(MessageQueue* self, void*,
                                                std::uint32_t capacity);  // logic/message_queue_lifetime.cpp
 s3re::game::framework::CWaitable* __fastcall Win32_CSemaphore_Construct(s3re::game::framework::CWaitable* self, void* /*edx*/);          // framework/win32_app_members.cpp
-std::uint32_t __fastcall Win32_CSemaphore_Create(void* self, void* /*edx*/, std::uint32_t security,
+std::uint32_t __fastcall Win32_CSemaphore_Create(framework::CWaitable* self, void* /*edx*/, std::uint32_t security,
                                                  std::uint32_t initial, std::uint32_t maximum,
                                                  const char* name);            // framework/win32_synchronize.cpp
 s3re::game::net::BounceThread* __fastcall CNetBounceThread_Construct(s3re::game::net::BounceThread* self, void*);  // net/net_bounce_thread.cpp
@@ -442,10 +442,12 @@ void __fastcall CConsoleThread_EnterMenus(ConsoleThreadFields* self, void*, std:
     if (self->network_b2 != 0 && (flag & 0xff) != 0) {
         self->net_session->ReadConnectionSettings();
     }
-    self->menu_shared = reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(NewConstructed(kMenuSharedBytes, [&](std::uintptr_t block) {
-        return S3RE_CALL_AS(kMenuSharedConstruct, CMenuSharedData_Construct, MemberFn2)(block, nullptr, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->lobby)),
-                                                                                        self->lobby_manager);
-    })));
+    self->menu_shared = reinterpret_cast<MenuSharedData*>(
+        static_cast<std::uintptr_t>(NewConstructed(kMenuSharedBytes, [&](std::uintptr_t block) {
+            return S3RE_CALL_AS(kMenuSharedConstruct, CMenuSharedData_Construct, MemberFn2)(
+                block, nullptr, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->lobby)),
+                reinterpret_cast<std::uintptr_t>(self->lobby_manager));
+        })));
     if (self->menu_shared == nullptr) {
         ThrowOutOfMemory(texts::kLpMenuSharedData, kMenuSharedLine);
     }
@@ -571,7 +573,7 @@ void __fastcall CConsoleThread_EnterGame(ConsoleThreadFields* self, void*) {
         ThrowOutOfMemory(texts::kLpNetThread, kNetThreadLine);
     }
     S3RE_CALL(kNetSetConnections, CNetThreadBase_SetConnections)(
-        reinterpret_cast<net::NetThreadBase*>(self->net_a0), nullptr, AddressOf(self->net_session),
+        reinterpret_cast<net::NetThreadBase*>(self->net_a0), nullptr, self->net_session,
         AddressOf(self->object4c), AddressOf(self->object50), self->step_key_b8);
     StartAndAdd(self, reinterpret_cast<CLogicThread*>(self->net_a0));
     self->value8c = NewObject(kDrawThreadBytes, [](std::uintptr_t b) {
@@ -669,14 +671,14 @@ void __fastcall CConsoleThread_DestroyMembers(std::uintptr_t part, void*) {
 }
 
 // Purpose: Destroys the console thread and frees it when asked.
-ConsoleThreadFields* __fastcall CConsoleThread_ScalarDeletingDestructor(std::uintptr_t part, void*,
+ConsoleThreadFields* __fastcall CConsoleThread_ScalarDeletingDestructor(ConsoleThreadFields* part, void*,
                                                                         std::uint32_t flags) {
     [[maybe_unused]] constexpr std::uintptr_t kDestroyMembers = 0x0040a860;  // ours, through its hook
-    ConsoleThreadFields* self = ThreadFrom(part, kMembersPart);
-    reinterpret_cast<ConsoleThreadFields*>(part)->DestroyMembers();
+    ConsoleThreadFields* self = ThreadFrom(reinterpret_cast<std::uintptr_t>(part), kMembersPart);
+    part->DestroyMembers();
     S3RE_CALL_AS(kMessageTargetDestroy, msvc6::JmpThunk_5befd0, MemberFn0)(AddressOf(self) + kMessageTargetPart,
                                                                            nullptr);
-    S3RE_CALL(kThreadDestroy, Win32_CThread_Destroy)(reinterpret_cast<void*>(part), nullptr);
+    S3RE_CALL(kThreadDestroy, Win32_CThread_Destroy)(part, nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
     }
@@ -732,8 +734,8 @@ constexpr std::uintptr_t kOstreamFlush = 0x0061c6db;  // MSVCIRT ostream::flush 
 
 // Purpose: The flush manipulator (`stream << flush`): writes out what the
 // stream has buffered.
-void* __cdecl ostream_Flush(void* stream) {
-    return S3RE_CALL(kOstreamFlush, msvc6::old_ios::Host_Ostream_Flush)(static_cast<s3re::msvc6::old_ios::Ostream*>(stream), nullptr);
+msvc6::old_ios::Ostream* __cdecl ostream_Flush(msvc6::old_ios::Ostream* stream) {
+    return S3RE_CALL(kOstreamFlush, msvc6::old_ios::Host_Ostream_Flush)(stream, nullptr);
 }
 
 using StreamFn = decltype(&ostream_Flush);
@@ -764,10 +766,10 @@ bool SameFlush(test::Context& ctx, StreamFn candidate, int cases) {
     for (int i = 0; i < cases; ++i) {
         void* const stream = reinterpret_cast<void*>(static_cast<std::uintptr_t>(ctx.rng().Next32()));
         g_flushed.clear();
-        void* const a = Original_ostream_Flush(stream);
+        void* const a = Original_ostream_Flush(reinterpret_cast<msvc6::old_ios::Ostream*>(stream));
         const std::vector<void*> flushedA = g_flushed;
         g_flushed.clear();
-        void* const b = candidate(stream);
+        void* const b = candidate(reinterpret_cast<msvc6::old_ios::Ostream*>(stream));
         if (a != b || flushedA != g_flushed) {
             return false;
         }
@@ -776,7 +778,7 @@ bool SameFlush(test::Context& ctx, StreamFn candidate, int cases) {
 }
 
 // Wrong: returns the stream without flushing it.
-void* __cdecl WrongFlush(void* stream) { return stream; }
+msvc6::old_ios::Ostream* __cdecl WrongFlush(msvc6::old_ios::Ostream* stream) { return stream; }
 
 std::string RandomText(test::Rng& rng) {
     std::string text(rng.Below(6), 'a');
@@ -1142,7 +1144,7 @@ void CompareState(test::Context& ctx, const StateFunctions& candidate, int cases
                     return 0;
                 default:
                     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
-                               f.deleting(reinterpret_cast<std::uintptr_t>(image) + kMembersPart, nullptr, b)) -
+                               f.deleting(reinterpret_cast<ConsoleThreadFields*>(image + kMembersPart), nullptr, b)) -
                            reinterpret_cast<std::uintptr_t>(image));
                 }
             }, false);

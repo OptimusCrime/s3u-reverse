@@ -63,7 +63,7 @@ struct ConsoleThreadFields {
     s3re::game::MenuSharedData* menu_shared;    // +0xa4 a CMenuSharedData (EnterMenus, LeaveMenus)
     s3re::game::lobby::LobbyClient* lobby;          // +0xa8 "lpLobby" (0xb4 bytes, vf04 0x405093); CMenuSharedData's constructor
                                   //       arguments (EnterMenus) with +0xac
-    std::uint32_t lobby_manager;  // +0xac "lpLobbyManager" (0xf30 bytes, vf04 0x4050f8, made from +0xa8)
+    CLobbyManager* lobby_manager;  // +0xac "lpLobbyManager" (0xf30 bytes, vf04 0x4050f8, made from +0xa8)
     std::uint8_t ready_b0;        // +0xb0 set when CountStartupStep reaches 4, cleared by LeaveGame
     std::uint8_t exiting_b1;      // +0xb1 set by OnExit; LeaveState then also destroys the objects vf04 made
     std::uint8_t network_b2;      // +0xb2 a network session (EnterMenus starts the menu net thread)

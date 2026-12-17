@@ -294,12 +294,12 @@ CDrawThread* Thread(std::uintptr_t self) {
 
 // The CScreenElement virtual base of an object whose vbptr is at +4 (0 for
 // no object).
-std::uintptr_t ElementOf(std::uint32_t object) {
+ui::CScreenElement* ElementOf(std::uint32_t object) {
     if (object == 0) {
         return 0;
     }
     const auto* vbtable = *As<const std::int32_t* const>(object + 4);
-    return object + 4 + vbtable[1];
+    return reinterpret_cast<game::ui::CScreenElement*>(object + 4 + vbtable[1]);
 }
 
 // The CSurface virtual base of a surface object (its vbptr at +0).
@@ -664,9 +664,9 @@ void __fastcall MenuDrawThread_ExitMenus(menus::CDrawThread* self, void*, std::u
 // closes.
 std::uint32_t __fastcall MenuDrawThread_RunModalDialog(menus::CDrawThread* self, void*, std::uint32_t dialog) {
     ++self->modal_depth;
-    self->current_screen->PushModal(reinterpret_cast<ui::CScreenElement*>(ElementOf(dialog)));
+    self->current_screen->PushModal(ElementOf(dialog));
     const std::uint32_t result = self->Virtual().Main();
-    self->current_screen->PopModal(reinterpret_cast<s3re::game::ui::CScreenElement*>(ElementOf(dialog)));
+    self->current_screen->PopModal(ElementOf(dialog));
     --self->modal_depth;
     return result;
 }
@@ -1250,9 +1250,10 @@ std::uint32_t __fastcall WrongGameSetup(std::uintptr_t self, void* edx, std::uin
 std::uint32_t __fastcall WrongRunModal(std::uintptr_t self, void*, std::uint32_t dialog) {
     CDrawThread* const thread = Thread(self);
     Call1(kPushModal, Address(thread->current_screen) + kScreenGroupPart,
-          static_cast<std::uint32_t>(ElementOf(dialog)));
+          reinterpret_cast<std::uintptr_t>(ElementOf(dialog)));
     const std::uint32_t result = thread->Virtual().Main();
-    Call1(kPopModal, Address(thread->current_screen) + kScreenGroupPart, static_cast<std::uint32_t>(ElementOf(dialog)));
+    Call1(kPopModal, Address(thread->current_screen) + kScreenGroupPart,
+          reinterpret_cast<std::uintptr_t>(ElementOf(dialog)));
     return result;
 }
 std::uint32_t __fastcall WrongMessageBox(menus::CDrawThread* self, void* edx, const msvc6::String* a, std::uint32_t c) {
@@ -1288,7 +1289,7 @@ S3RE_TEST(MenuThreadMembers_ComparisonDetectsWrongImplementation) {
         case 4: wrong.connection = &WrongConnection; break;
         case 5: wrong.gameSetup = &WrongGameSetup; break;
         case 6: wrong.runModal = &WrongRunModal; break;
-        case 7: wrong.messageBox = test::AnyFunction(reinterpret_cast<game::menus::CDrawThread*>(&WrongMessageBox)); break;
+        case 7: wrong.messageBox = test::AnyFunction(&WrongMessageBox); break;
         case 8: wrong.drawAndFlip = &WrongDrawAndFlip; break;
         default: wrong.drawer = test::AnyFunction(&WrongDrawer); break;
         }

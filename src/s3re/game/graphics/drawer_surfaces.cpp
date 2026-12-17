@@ -419,7 +419,7 @@ Outcome Run(const Case& c, Target target, const Functions& f) {
         drawer->mouse_surface = &fx.mouse;
     }
     if (drawer->text_surface != nullptr) {
-        drawer->text_surface = &fx.textSurface;
+        drawer->text_surface = const_cast<CTextSurface*>(reinterpret_cast<const CTextSurface*>(&fx.textSurface));
     }
 
     auto* const savedLock = g_graphicsDataLock.get();
@@ -522,8 +522,8 @@ Outcome Run(const Case& c, Target target, const Functions& f) {
     if (drawer->mouse_surface == &fx.mouse) {
         drawer->mouse_surface = reinterpret_cast<gfx::CMouseSurface*>(1);
     }
-    if (drawer->text_surface == &fx.textSurface) {
-        drawer->text_surface = reinterpret_cast<void*>(1);
+    if (drawer->text_surface == const_cast<CTextSurface*>(reinterpret_cast<const CTextSurface*>(&fx.textSurface))) {
+        drawer->text_surface = reinterpret_cast<CTextSurface*>(1);
     }
     drawer->vtable = nullptr;
     fx.interface = fx.textSurface = fx.lock = nullptr;
@@ -557,7 +557,7 @@ Case MakeCase(test::Rng& rng, const std::vector<std::uint8_t>& drawerBytes) {
     c.id = rng.Chance(1, 6) ? d->cursor_id : pickId();
     d->software_cursor = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : (rng.Chance(1, 4) ? rng.Below(256) : 1));
     d->mouse_surface = reinterpret_cast<gfx::CMouseSurface*>(1);  // (pointed at the fixture's by Run)
-    d->text_surface = rng.Chance(1, 3) ? nullptr : reinterpret_cast<void*>(1);
+    d->text_surface = reinterpret_cast<CTextSurface*>(rng.Chance(1, 3) ? nullptr : reinterpret_cast<void*>(1));
     c.seed = rng.Next64();
     c.argument = rng.Chance(1, 2) ? rng.Below(2) : rng.Next32();
     if (rng.Chance(1, 4)) {

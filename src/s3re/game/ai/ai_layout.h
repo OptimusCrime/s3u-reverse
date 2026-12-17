@@ -390,7 +390,7 @@ static_assert(sizeof(AiCandidate) == 6);
 
 struct AiPlayerData {
     s3re::game::ai::AiPlayerData* next;                   // 0x000 list node: the next node (the list head is the sentinel)
-    std::uint32_t prev;                   // 0x004 the previous node
+    AiPlayerData* prev;                   // 0x004 the previous node
     std::uint16_t area;                   // 0x008 the node's key: the economy area (AI::FindNode 0x573be0, 0x572420)
     std::uint16_t unk00a;
     std::uint32_t basic_economy;          // 0x00c 1 once a sawmill, woodcutter, small tower and the race's basics (stonecutter, forester) stand (AI::CheckBasicEconomy 0x5720c0)

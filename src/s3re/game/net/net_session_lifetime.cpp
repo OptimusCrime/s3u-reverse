@@ -159,12 +159,12 @@ void EraseAll(msvc6::String* s) {
 void __fastcall CNetSession_Destroy(net::NetSession* self, void*) {
     self->vtable = vtables::kCNetSession;
     net::SyncInfoDictionary* const sync = &self->sync_list;
-    const std::uintptr_t syncAddress = reinterpret_cast<std::uintptr_t>(sync);
+    net::SyncInfoDictionary* const syncAddress = sync;
     sync->vtable = vtables::kWCSkipListBase_ULongSyncInfo;
     if (sync->count != 0) {
-        Call0(kErrorHook, syncAddress);
+        Call0(kErrorHook, reinterpret_cast<std::uintptr_t>(syncAddress));
     }
-    reinterpret_cast<watcom::SkipNonTempBase*>(syncAddress)->Clear();
+    syncAddress->Clear();
     sync->vtable = vtables::kWCExcept;
     EraseAll(&self->short_name);
     msvc6::String_Tidy(&self->short_name, nullptr, 1);

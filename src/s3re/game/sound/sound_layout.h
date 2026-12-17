@@ -81,7 +81,7 @@ struct CSoundData : framework::CDirectSound {
     void Destroy();
     void DetachFromMedium(std::uint32_t otherwise);
     s3re::msvc6::String* FindDirectoryContainingFile(s3re::msvc6::String* result, void* folders, const s3re::msvc6::String* file);
-    void* GetEffect(std::uint32_t id, std::uint32_t variant);
+    s3re::game::framework::CSoundEffect* GetEffect(std::uint32_t id, std::uint32_t variant);
     std::uint32_t GetSetNumber();
     std::int32_t GetVolume();
     std::uint8_t IsEnabled();

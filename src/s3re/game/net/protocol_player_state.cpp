@@ -431,7 +431,7 @@ void __fastcall Lobby_CPlayerProtocol_ReceivedOpenConnection(lobby_protocol::Pla
     if (value == p->unk2a4) {
         return;
     }
-    reinterpret_cast<framework::MessageHandlerVirtuals*>(static_cast<std::uintptr_t>(p->connection))
+    p->connection
         ->OnConnectionClosed(p->key, kConnectionNotifyArg2, kConnectionNotifyArg3);
     static_cast<lobby_protocol::PlayerProtocol*>(self)->Reset();
     self->Answer(1, value);
@@ -478,7 +478,7 @@ void __fastcall Lobby_CPlayerProtocol_ReceivedCloseConnection(lobby_protocol::Pl
     if (p->state == kStateOpen) {
         S3RE_CALL(kCheckIdle, Lobby_CPlayerProtocol_CheckIdle)(self, nullptr);
         p->state = kStateClosedByPeer;
-        reinterpret_cast<framework::MessageHandlerVirtuals*>(static_cast<std::uintptr_t>(p->connection))
+        p->connection
             ->OnConnectionClosed(p->key, 0, 0);
         return;
     }
@@ -538,8 +538,9 @@ void __fastcall Lobby_CPlayerProtocol_SendAcknowledgements(lobby_protocol::Playe
     (reinterpret_cast<framework::CLMGeneric*>(minMissing))->WriteDword(p->acknowledgedInOrder + 1);
     (reinterpret_cast<framework::CLMMessageBlock*>(block))->AppendMessage(minMissing);
     const auto* connectionVtable =
-        *reinterpret_cast<const std::uint32_t* const*>(static_cast<std::uintptr_t>(p->connection));
-    reinterpret_cast<Fn1>(static_cast<std::uintptr_t>(connectionVtable[0]))(p->connection, nullptr, Address(block));
+        *reinterpret_cast<const unsigned int *const*>(p->connection);
+    reinterpret_cast<Fn1>(static_cast<std::uintptr_t>(connectionVtable[0]))(
+        reinterpret_cast<std::uintptr_t>(p->connection), nullptr, Address(block));
     reinterpret_cast<framework::CLMGeneric*>(minMissing)->Destroy();
     reinterpret_cast<framework::CLMGeneric*>(acknowledge)->Destroy();
     reinterpret_cast<framework::CLMMessageBlock*>(block)->Destroy();
@@ -793,7 +794,7 @@ void Setup(test::Rng& rng, const Op& op) {
         p->pending.data = SceneAt(kListBlock);
         p->pending.capacity = capacity;
         p->pending.length = rng.Chance(1, 3) ? 0 : rng.Below(7);
-        p->connection = SceneAt(0xe00);
+        p->connection = reinterpret_cast<game::framework::MessageHandlerVirtuals*>(SceneAt(0xe00));
         Put32(0xe00, test::scene::ThisVtableAddress());
     }
     if (std::strcmp(op.name, "Answer") == 0) {
@@ -809,14 +810,14 @@ void Setup(test::Rng& rng, const Op& op) {
         } else if (rng.Chance(1, 3)) {
             p->unk2a4 = g_args[0];
         }
-        p->connection = SceneAt(0xe00);
+        p->connection = reinterpret_cast<game::framework::MessageHandlerVirtuals*>(SceneAt(0xe00));
         Put32(0xe00, test::scene::ThisVtableAddress());
     }
     if (std::strcmp(op.name, "ReceivedClose") == 0) {
         if (rng.Chance(5, 6)) {
             p->state = rng.Chance(1, 2) ? kStateOpen : kStateCloseMe;
         }
-        p->connection = SceneAt(0xe00);
+        p->connection = reinterpret_cast<game::framework::MessageHandlerVirtuals*>(SceneAt(0xe00));
         Put32(0xe00, test::scene::ThisVtableAddress());
     }
     if (std::strcmp(op.name, "Close") == 0 && rng.Chance(3, 4)) {

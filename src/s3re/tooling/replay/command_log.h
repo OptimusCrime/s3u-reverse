@@ -31,10 +31,12 @@
 
 #include <cstdint>
 
+namespace s3re::game { struct CLogicThread; }
+
 namespace s3re::replay {
 
 // Called by the CLogicThread::Step hook with the logic thread object.
-void SetLogicThread(void* logicThread);
+void SetLogicThread(game::CLogicThread* logicThread);
 
 // Ends recording/replaying cleanly and logs a summary.
 void CloseCommandLog();

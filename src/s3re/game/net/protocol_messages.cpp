@@ -216,8 +216,8 @@ CLMGeneric* Generic(framework::CLMGeneric* self) {
     return self;
 }
 
-CLMMessageBlock* MessageBlock(void* self) {
-    return static_cast<CLMMessageBlock*>(self);
+CLMMessageBlock* MessageBlock(framework::CLMMessageBlock* self) {
+    return self;
 }
 
 // --- the game's std::string members, through their addresses -------------
@@ -1431,11 +1431,12 @@ void CompareProtocol(test::Context& ctx, const Ops& candidate, int sequences) {
 }
 
 std::uint32_t __fastcall WrongScheduleResend(framework::CLMGeneric* self, void* edx, std::uint32_t now) {
-    const std::int32_t resends = MessageBlock(self)->resends;
+    const std::int32_t resends = MessageBlock(reinterpret_cast<framework::CLMMessageBlock*>(self))->resends;
     Lobby_CLMMessageBlock_ScheduleResend(reinterpret_cast<framework::CLMMessageBlock*>(self), edx, now);
     const std::uint32_t result = 0;
     if (resends == 1) {
-        MessageBlock(self)->resendAt += 1500;  // wrong: the third delay after the first resend
+        MessageBlock(reinterpret_cast<framework::CLMMessageBlock*>(self))->resendAt +=
+            1500;  // wrong: the third delay after the first resend
     }
     return result;
 }

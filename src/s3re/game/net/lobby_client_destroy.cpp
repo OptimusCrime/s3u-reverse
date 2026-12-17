@@ -41,7 +41,7 @@ namespace {
 #pragma pack(push, 1)
 struct LobbyClientParts {
     std::uint32_t vtable;          // +0x00
-    std::uint32_t session;         // +0x04 LobbyClient::priv::CLobbySession*
+    lobby::LobbySession* session;         // +0x04 LobbyClient::priv::CLobbySession*
     std::uint8_t addresses[0x1c];  // +0x08
     std::uint8_t servers[0x1c];    // +0x24
     std::uint8_t vector40[0x1c];   // +0x40
@@ -85,7 +85,7 @@ void __fastcall LobbyClient_CLobbyClient_Destroy(s3re::game::lobby::LobbyClient*
     if (c->session != 0) {
         self->Logout();
         if (c->session != 0) {
-            reinterpret_cast<framework::UdpSessionVirtuals*>(static_cast<std::uintptr_t>(c->session))
+            reinterpret_cast<framework::UdpSessionVirtuals*>(c->session)
                 ->DeletingDestructor(kDeleteFlag);
         }
     }
@@ -136,7 +136,7 @@ int CompareDestroy(test::Context& ctx, LobbyClientDestroyFn fn, int cases) {
             std::memcpy(vector + 0x10, &zero, 4);  // filled
         }
         const bool session = rng.Chance(2, 3);
-        c->session = session ? test::scene::SceneAt(kSessionAt) : 0;
+        c->session = reinterpret_cast<lobby::LobbySession*>(session ? test::scene::SceneAt(kSessionAt) : 0);
         test::scene::Put32(kSessionAt, test::scene::ThisVtableAddress());
         const bool clears = rng.Chance(1, 3);
         std::memcpy(initial.data(), state.scene, initial.size());

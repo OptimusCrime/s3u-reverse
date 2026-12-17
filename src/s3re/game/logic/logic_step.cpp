@@ -744,7 +744,8 @@ StepOutcome RunStep(const StepCase& c, StepFn step, std::uint8_t* buffer) {
     *lock = const_cast<void**>(g_fakeWaitVtable);
     *reinterpret_cast<void**>(&thread->wait_set) = const_cast<void**>(g_fakeWaitVtable);
     thread->timer = c.timerIsWaitSet ? static_cast<void*>(&thread->wait_set) : static_cast<void*>(timer);
-    thread->draw_request_event = c.requestIsWaitSet ? static_cast<void*>(&thread->wait_set) : static_cast<void*>(lock);
+    thread->draw_request_event = reinterpret_cast<game::framework::CEvent*>(
+        c.requestIsWaitSet ? static_cast<void*>(&thread->wait_set) : static_cast<void*>(lock));
     thread->toNet = reinterpret_cast<MessageQueue*>(objects + 0x20);
     for (std::uint32_t p = 0; p < 20; ++p) {
         thread->computer_players[p] =

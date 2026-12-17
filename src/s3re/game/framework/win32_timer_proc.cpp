@@ -32,7 +32,7 @@ std::uint32_t __stdcall Win32_CTimer_TimeProc(std::uint32_t, std::uint32_t, std:
                                               std::uintptr_t) {
     const auto* timer = reinterpret_cast<const framework::CTimer*>(user);
     using SetFn = std::uint32_t(__fastcall*)(std::uintptr_t event, void* edx);
-    return reinterpret_cast<framework::CEvent*>(timer->event)->Set();
+    return timer->event->Set();
 }
 
 using TimeProcFn = decltype(&Win32_CTimer_TimeProc);
@@ -60,7 +60,7 @@ int CompareTimeProc(test::Context& ctx, TimeProcFn candidate, int cases) {
         return self * 0x9E3779B9u + 7;
     });
     for (int i = 0; i < cases; ++i) {
-        timer.event = ctx.rng().Next32();
+        timer.event = reinterpret_cast<framework::CEvent*>(ctx.rng().Next32());
         const std::uint32_t id = ctx.rng().Next32();
         const std::uint32_t message = ctx.rng().Next32();
         const std::uint32_t dw1 = ctx.rng().Next32();

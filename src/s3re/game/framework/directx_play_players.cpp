@@ -153,7 +153,7 @@ Fn Code(std::uintptr_t address) {
 }
 
 CLocalPlayer* AsLocal(void* self) { return static_cast<CLocalPlayer*>(self); }
-CPlayer* AsPlayer(void* self) { return static_cast<CPlayer*>(self); }
+CPlayer* AsPlayer(framework::CPlayer* self) { return self; }
 
 framework::CPlayer* Ptr(framework::CPlayer* p) { return p; }
 
@@ -273,8 +273,8 @@ s3re::game::framework::CPlayer* __fastcall DirectX_CLocalPlayer_Construct(framew
 }
 
 // Purpose: destroys the local player's record and frees it when asked.
-void* __fastcall DirectX_CLocalPlayer_ScalarDeletingDestructor(void* self, void*, std::uint32_t flags) {
-    S3RE_CALL(kLocalDestroy, DirectX_CLocalPlayer_Destroy)(static_cast<framework::CPlayer*>(self), nullptr);
+framework::CPlayer* __fastcall DirectX_CLocalPlayer_ScalarDeletingDestructor(framework::CPlayer* self, void*, std::uint32_t flags) {
+    S3RE_CALL(kLocalDestroy, DirectX_CLocalPlayer_Destroy)(self, nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
     }
@@ -932,7 +932,7 @@ std::uint32_t __fastcall WrongSend(s3re::game::framework::CPlayer* self, void* e
 }
 
 std::uint32_t __fastcall WrongSet(void* self, void*, std::uint32_t id, const DirectPlayName* name) {
-    CPlayer* const player = AsPlayer(self);
+    CPlayer* const player = AsPlayer(reinterpret_cast<game::framework::CPlayer*>(self));
     player->id = id;
     return Code<AssignFn>(kAssignOrEmpty)(&player->name0c, nullptr, name->shortName);
 }

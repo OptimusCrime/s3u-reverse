@@ -204,7 +204,7 @@ struct CSimpleSurface {
                              //       available) the surface was created with (released by Release)
     ddraw::Surface* surface;           // +0x08 the interface Blt/BltFast/Lock/GetSurfaceDesc use: = +0x04
                              //       (UseOwnInterfaceForDrawing 0x5bf2a0), or a flip chain's back buffer
-    void* owner;             // +0x0c the DirectX::CDirectDraw (SetDirectDraw 0x5bf2b0); its slot 3
+    CDirectDraw* owner;             // +0x0c the DirectX::CDirectDraw (SetDirectDraw 0x5bf2b0); its slot 3
                              //       restores lost surfaces, its DDCreateSurface creates this one
     std::uint32_t version;   // +0x10 interface version (1 or 3, DDCreateSurface); masks the DDLOCK flags
 };
@@ -304,7 +304,7 @@ struct CDirectDraw {
     void* Construct(const s3re::game::framework::CDirectDraw* other);
     std::uint32_t DDCreateSurface(s3re::game::ddraw::SurfaceDesc* desc, void** out);
     std::uint32_t DDDirectDrawEnumerate(void* callback, void* context);
-    std::uint32_t DDEnumDisplayModes(std::uint32_t flags, s3re::game::ddraw::SurfaceDesc* desc, void* context, void* callback);
+    std::uint32_t DDEnumDisplayModes(std::uint32_t flags, s3re::game::ddraw::SurfaceDesc* desc, s3re::game::framework::CGameDrawer* context, void* callback);
     std::uint32_t DDGetCaps(void* driverCaps, void* helCaps);
     std::uint32_t DDGetDisplayMode(s3re::game::ddraw::SurfaceDesc* desc);
     std::uint32_t DDRestoreDisplayMode();
@@ -452,7 +452,7 @@ struct CDirectSoundBuffer {
 static_assert(sizeof(CDirectSoundBuffer) == 12);
 
 struct CSoundEffectBuffer : CDirectSoundBuffer {
-    void* effect;             // +0x0c the DirectX::CSoundEffect this buffer plays
+    CSoundEffect* effect;             // +0x0c the DirectX::CSoundEffect this buffer plays
 };
 static_assert(sizeof(CSoundEffectBuffer) == 0x10);
 
@@ -672,7 +672,7 @@ struct CTimer {
     std::uint32_t waiters;                // +0x10 (CWaitable's) a list ~CWin32Waitable deletes (0: none)
     std::uint32_t resolution;             // +0x14 the constructor's argument: timeBeginPeriod's (multimedia timers)
     std::uint32_t timer_id;               // +0x18 timeSetEvent's id, 0 when stopped
-    std::uint32_t event;                  // +0x1c the Win32::CEvent the multimedia timer sets
+    CEvent* event;                  // +0x1c the Win32::CEvent the multimedia timer sets
     std::uint32_t create_waitable_timer;  // +0x20 CreateWaitableTimerA, or 0 (then multimedia timers)
     std::uint32_t open_waitable_timer;    // +0x24 OpenWaitableTimerA
     std::uint32_t set_waitable_timer;     // +0x28 SetWaitableTimer

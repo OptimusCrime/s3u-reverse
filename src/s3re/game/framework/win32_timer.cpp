@@ -248,7 +248,7 @@ void ConstructBody(CTimer* self, std::uint32_t resolution) {
             }
         }
     }
-    self->event = reinterpret_cast<std::uintptr_t>(event);
+    self->event = event;
     if (self->event == 0) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
             texts::kLpEvent.c_str(), texts::kSynchronizeFile.c_str(), kLineEvent);
@@ -280,7 +280,7 @@ void DestroyBody(void* handlePart) {
             S3RE_CALL(kTimerStop, Win32_CTimer_Stop)(self, nullptr);
         }
         if (self->event != 0) {
-            PointerAt<framework::CEvent>(self->event)->handle.Virtual().DeletingDestructor(1);
+            self->event->handle.Virtual().DeletingDestructor(1);
         }
         if (self->resolution != 0) {
             const std::uint32_t result = g_importTimeEndPeriod.get()(self->resolution);
@@ -550,7 +550,7 @@ Outcome Run(const std::vector<std::uint8_t>& start, const Case& c, const Functio
             timer->cancel_waitable_timer = AddressOf(reinterpret_cast<const void*>(&FakeCancelWaitable));
         }
         if (timer->event != 0) {
-            timer->event = AddressOf(eventObject);
+            timer->event = reinterpret_cast<framework::CEvent*>(AddressOf(eventObject));
         }
     }
     PatchImport(g_importGetModuleHandleA, &FakeGetModuleHandle);
@@ -586,11 +586,11 @@ Outcome Run(const std::vector<std::uint8_t>& start, const Case& c, const Functio
     // the event block (operator new's address).
     if (c.which == 0) {
         if (timer->event != 0) {
-            timer->event = 1;
+            timer->event = reinterpret_cast<framework::CEvent*>(1);
         }
     } else {
-        if (timer->event == AddressOf(eventObject)) {
-            timer->event = 2;
+        if (timer->event == reinterpret_cast<framework::CEvent*>(AddressOf(eventObject))) {
+            timer->event = reinterpret_cast<framework::CEvent*>(2);
         }
     }
     if (c.which == 4) {
@@ -619,7 +619,7 @@ int Compare(test::Context& ctx, const Functions& f, int cases) {
         c.a = rng.Chance(1, 3) ? 0 : rng.Below(20);
         timer->create_waitable_timer = rng.Chance(1, 2) ? 0 : 1;
         timer->timer_id = rng.Chance(1, 3) ? 0 : rng.Next32();
-        timer->event = rng.Chance(1, 3) ? 0 : 1;
+        timer->event = reinterpret_cast<framework::CEvent*>(rng.Chance(1, 3) ? 0 : 1);
         timer->resolution = rng.Chance(1, 3) ? 0 : rng.Below(16);
         const std::uint32_t ms = rng.Below(3000);
         switch (rng.Below(4)) {

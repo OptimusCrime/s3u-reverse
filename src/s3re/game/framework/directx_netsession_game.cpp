@@ -564,7 +564,7 @@ std::uint32_t DebugLog(const GameText& format, Args... args) {
 }
 
 CGameNetSession* AsSession(void* self) { return static_cast<CGameNetSession*>(self); }
-CPlayer* AsPlayer(void* self) { return static_cast<CPlayer*>(self); }
+CPlayer* AsPlayer(framework::CPlayer* self) { return self; }
 // The session a player belongs to (its CDirectPlay is a CGameNetSession).
 CGameNetSession* SessionOf(const CPlayer* player) { return static_cast<CGameNetSession *>(player->directPlay); }
 
@@ -878,14 +878,13 @@ std::uint32_t __fastcall DirectX_CGameNetSession_CreateRemotePlayer(framework::C
 // player's record and adds it to the player index.
 std::uint32_t __fastcall DirectX_CGameNetSession_OnCreatePlayer(framework::CGameNetSession* self, void*, const s3re::game::framework::CreatePlayerMessage* message) {
     CGameNetSession* const session = self;
-    void* const player = reinterpret_cast<void*>(
-        static_cast<std::uintptr_t>(Virtual(self, kSlotCreateRemote, message->id, Ptr(&message->name))));
+    framework::CPlayer* const player =
+        reinterpret_cast<game::framework::CPlayer*>(Virtual(self, kSlotCreateRemote, message->id, Ptr(&message->name)));
     if (player == nullptr) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
             texts::kLpPlayer.c_str(), texts::kNetsessionFile.c_str(), kLineCreatePlayer);
     }
-    reinterpret_cast<framework::CPlayer*>(player)->SetDirectPlay(
-        self);
+    player->SetDirectPlay(self);
     const PlayerIndex entry{AsPlayer(player)->id, AsPlayer(player)};
     return InsertIndex(&session->playerIndex, entry);
 }
@@ -2170,14 +2169,13 @@ constexpr std::uintptr_t kIndexEntryConstruct = 0x005bd220;  // CPlayerIndex::CP
 // each player already in the joined session to the player index.
 std::uint32_t __stdcall DirectX_CGameNetSession_IndexSessionPlayer(std::uint32_t id, std::uint32_t, const framework::DirectPlayName* name,
                                                                    std::uint32_t, CGameNetSession* session) {
-    void* const player =
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(Virtual(session, kSlotCreateRemote, id, Ptr(name))));
+    framework::CPlayer* const player =
+        reinterpret_cast<game::framework::CPlayer*>(Virtual(session, kSlotCreateRemote, id, Ptr(name)));
     if (player == nullptr) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
             texts::kLpPlayer.c_str(), texts::kNetsessionFile.c_str(), kLineIndexSessionPlayer);
     }
-    reinterpret_cast<framework::CPlayer*>(player)->SetDirectPlay(
-        session);
+    player->SetDirectPlay(session);
     PlayerIndex entry;
     Call(S3RE_CALL(kIndexEntryConstruct, DirectX_CPlayerIndex_Construct), &entry, Ptr(player));
     InsertIndex(&session->playerIndex, entry);

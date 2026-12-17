@@ -90,7 +90,7 @@ def cand(t,files):
     if t in UNT or t in(None,'fn','bool','void') or not t.endswith(' *') or t.count('*')>1 or '(' in t.replace('(anonymous namespace)','') or '<' in t or 'type-parameter' in t: return False
     if '(anonymous' in t: return len(files)==1 and next(iter(files)).endswith('.cpp')
     b=strip(t)[:-2]
-    return (b.startswith('s3re::') and not b.endswith('GfxDword')) or b=='char'
+    return (b.startswith('s3re::') and not b.endswith('GfxDword')) or t=='const char *'
 adj=collections.defaultdict(list); nodefiles=collections.defaultdict(set)
 for n,v in decls.items():
     for d in v: nodefiles[find(n)].add(d[0])
@@ -106,7 +106,6 @@ for x in sites:
     e=(f,A,B,a,b,c,ct,d,dt,n,simple,lit,ctx); S2.append(e)
     if c: adj[c].append(e)
     if d: adj[d].append(e)
-typ=dict(old)
 TEST=0.25   # a cast in test code weighs less
 regions={}
 def intest(f,a):
@@ -121,6 +120,11 @@ def intest(f,a):
                     if w: out.append((b,m.end()))
         regions[f]=out
     return any(x<=a<y for x,y in regions[f])
+# helpers for any type, whose name says so, and what only test code uses stay as they are
+GENERIC={'GameNew','Bytes','Hash','Record','Address','Addr','Norm'}
+for r,ms in members.items():
+    if all(intest(d[0],d[1]) for n in ms for d in decls[n]) or any(n[0] in 'PR' and re.findall(r'@F@(\w+)',n[1])[-1:] and re.findall(r'@F@(\w+)',n[1])[-1] in GENERIC for n in ms): ok[r]=False
+typ=dict(old)
 def cost(e,ty): return cost1(e,ty)*(TEST if intest(e[0],e[1]) else 1)
 def cost1(e,ty):
     f,A,B,a,b,c,ct,d,dt,n,simple,lit,ctx=e
@@ -277,6 +281,7 @@ if '--write' in sys.argv:
             for k in range(0,s[a:b].count(b'\n')+1): lines[(f,line+t.count('\n')*0)]|=nodes
             out.append(t.encode()); line+=t.count('\n'); pos=b
         out.append(s[pos:]); n=b''.join(out)
+        n=re.sub(rb'(?<!auto )(?:reinterpret|static)_cast<[\w:]+\*>\(nullptr\)',b'nullptr',n)
         open(f,'wb').write(n)
     pickle.dump(dict(lines),open(S+'/lines.pkl','wb'))
     print('wrote',len(edits),'files',sum(map(len,edits.values())),'edits; forward declarations in',len(need))
