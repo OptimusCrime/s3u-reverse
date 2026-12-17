@@ -145,7 +145,7 @@ void FillPlayers(CLobbyDialog* self) {
         list.AddLine(rf::kNone, 0);
         {
             String name;
-            list.SetCellText(i, 0, StringAt(PlayerAt(self, i)->GetName(Addr(&name))));
+            list.SetCellText(i, 0, PlayerAt(self, i)->GetName(&name));
             EraseAndTidy(&name);
         }
         {
@@ -198,7 +198,7 @@ void AppendMessage(CLobbyDialog* self, ChatMessageVector* messages, Dword k) {
     ui::CTextView* const view = &self->chat_view;
     if (message()->GetMember8() == 0) {
         String text;
-        const Dword got = reinterpret_cast<lobby::Player*>(message())->GetName(Addr(&text));
+        const Dword got = reinterpret_cast<std::uintptr_t>(reinterpret_cast<lobby::Player*>(message())->GetName(&text));
         String line;
         msvc6::String_ConcatCharsLeft(&line, texts::kServerPrefix.c_str(), StringAt(got));
         view->AppendLine(&line, 1);
@@ -212,9 +212,9 @@ void AppendMessage(CLobbyDialog* self, ChatMessageVector* messages, Dword k) {
     }
     const bool whispered = (message()->GetUnk1c() & 1) != 0;
     String text;
-    const String* const got = StringAt(reinterpret_cast<lobby::Player*>(message())->GetName(Addr(&text)));
+    const String* const got = reinterpret_cast<lobby::Player*>(message())->GetName(&text);
     String who;
-    const String* const name = StringAt(PlayerAt(self, line)->GetName(Addr(&who)));
+    const String* const name = PlayerAt(self, line)->GetName(&who);
     String prefix;
     msvc6::String_ConcatChars(&prefix, name, whispered ? texts::kWhispered.c_str() : texts::kColonSpace.c_str());
     String full;

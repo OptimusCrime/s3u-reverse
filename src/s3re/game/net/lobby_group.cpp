@@ -64,10 +64,11 @@
 //   freed, its block freed (operator delete 0x61e4ef), filled = min(filled,
 //   0), data = capacity = length = 0 (the +0xd4 vector is left alone).
 //   EAX: operator delete's. Known difference: the entry's sin_zero (+0x3c
-//   ..+0x43) comes from the local CGroupInfo, whose constructor leaves it
-//   uninitialized (original: its frame's leftovers; nothing reads them,
-//   the address comparisons use family, port and address only); the
-//   tests leave those 8 bytes out. Unwinding (0x64b86a): the locals (_Tidy(true)
+//   ..+0x43) and build number (+0x68..+0x6f) come from the local
+//   CGroupInfo, whose constructor (0x5e2d20) leaves them uninitialized
+//   (original: its frame's leftovers; the address comparisons use family,
+//   port and address only; probably nobody compares the build of an
+//   emptied group); the tests leave those 16 bytes out. Unwinding (0x64b86a): the locals (_Tidy(true)
 //   0x401d20, ~CGroupInfo 0x455170, 0x450ae0) and the element string being
 //   erased.
 // ~CGroup (0x005dac50): the vtable; the +0xb8 vector emptied (bare_resize(0)
@@ -183,17 +184,17 @@ using Group1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t
 
 s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_Construct(s3re::game::lobby::Group* self, void* edx);
 void __fastcall LobbyClient_CGroup_Destroy(s3re::game::lobby::Group* self, void* edx);
-void __fastcall LobbyClient_CGroup_RemovePlayer(lobby::Group* self, void* edx, std::uint32_t player);
-std::uint32_t __fastcall LobbyClient_CGroup_AssignTextIds(lobby::Group* self, void* edx, std::uint32_t other);
+void __fastcall LobbyClient_CGroup_RemovePlayer(lobby::Group* self, void* edx, lobby::Player* player);
+std::uint32_t __fastcall LobbyClient_CGroup_AssignTextIds(lobby::Group* self, void* edx, watcom::VectorBase* other);
 s3re::game::lobby::GroupVector* __fastcall LobbyClient_CLobbyClient_GetGroups(lobby::LobbyClient* self, void* edx, lobby::GroupVector* result);
-std::uint32_t __fastcall LobbyClient_CGroup_GetName(lobby::Group* self, void* edx, std::uint32_t result);
+msvc6::String* __fastcall LobbyClient_CGroup_GetName(lobby::Group* self, void* edx, msvc6::String* result);
 s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_ConstructFull(s3re::game::lobby::Group* self, void* edx, std::uint32_t id, std::uint32_t unk28,
-                                                         std::uint32_t name, std::uint32_t text, std::uint32_t unk2c,
-                                                         std::uint32_t entry, std::uint32_t data, std::uint32_t size);
+                                                         msvc6::String* name, msvc6::String* text, std::uint32_t unk2c,
+                                                         lobby::GroupRecord* entry, std::uint32_t data, std::uint32_t size);
 s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_Copy(lobby::Group* self, void* edx, const s3re::game::lobby::Group* other);
 s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_Assign(lobby::Group* self, void* edx, const s3re::game::lobby::Group* other);
 std::uint32_t __fastcall LobbyClient_CGroup_Clear(lobby::Group* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CGroup_GetText(lobby::Group* self, void* edx, std::uint32_t result);
+msvc6::String* __fastcall LobbyClient_CGroup_GetText(lobby::Group* self, void* edx, msvc6::String* result);
 
 namespace {
 
@@ -455,13 +456,13 @@ void __fastcall LobbyClient_CGroup_Destroy(Group* self, void* /*edx*/) {
 
 // Purpose: removes a player from the group's player list (probably when
 // the server reports that the player left the group).
-void __fastcall LobbyClient_CGroup_RemovePlayer(lobby::Group* self, void* /*edx*/, std::uint32_t player) {
+void __fastcall LobbyClient_CGroup_RemovePlayer(lobby::Group* self, void* /*edx*/, lobby::Player* player) {
     lobby::PlayerVector* const players = &self->players;
     std::int32_t index = 0;
     if (players->length == 0) {
         return;
     }
-    if (players->Virtual().Find(AsPointer<const void>(player), kFindModeIndex, &index) == 0) {
+    if (players->Virtual().Find(player, kFindModeIndex, &index) == 0) {
         return;
     }
     lobby::Player* const elements = players->Elements();
@@ -476,9 +477,9 @@ void __fastcall LobbyClient_CGroup_RemovePlayer(lobby::Group* self, void* /*edx*
 
 // Purpose: replaces the group's list of unsigned ints at +0xd4 (probably
 // player or game ids) by a copy of another list.
-std::uint32_t __fastcall LobbyClient_CGroup_AssignTextIds(lobby::Group* self, void* /*edx*/, std::uint32_t other) {
+std::uint32_t __fastcall LobbyClient_CGroup_AssignTextIds(lobby::Group* self, void* /*edx*/, watcom::VectorBase* other) {
     VectorBase* const ids = VectorAt(self, offsetof(Group, text_ids));
-    const VectorBase* const from = AsPointer<const VectorBase>(other);
+    const VectorBase* const from = other;
     if (ids == from) {
         return 0;
     }
@@ -581,9 +582,9 @@ S3RE_HOOK(0x005db260, LobbyClient_CGroup_GetText, decltype(&LobbyClient_CGroup_G
 
 namespace {
 
-std::uint32_t CopyString(const String* from, std::uint32_t result) {
-    String* const out = AsPointer<String>(result);
-    out->allocator = static_cast<std::uint8_t>(result);
+msvc6::String* CopyString(const String* from, msvc6::String* result) {
+    String* const out = result;
+    out->allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(result));
     out->ptr = nullptr;
     out->len = 0;
     out->res = 0;
@@ -594,13 +595,13 @@ std::uint32_t CopyString(const String* from, std::uint32_t result) {
 }  // namespace
 
 // Purpose: a copy of the group's name.
-std::uint32_t __fastcall LobbyClient_CGroup_GetName(lobby::Group* self, void* /*edx*/, std::uint32_t result) {
+msvc6::String* __fastcall LobbyClient_CGroup_GetName(lobby::Group* self, void* /*edx*/, msvc6::String* result) {
     return CopyString(&self->name, result);
 }
 
 // Purpose: a copy of the group's second text (probably its description or
 // password).
-std::uint32_t __fastcall LobbyClient_CGroup_GetText(lobby::Group* self, void* /*edx*/, std::uint32_t result) {
+msvc6::String* __fastcall LobbyClient_CGroup_GetText(lobby::Group* self, void* /*edx*/, msvc6::String* result) {
     return CopyString(&self->description, result);
 }
 
@@ -637,19 +638,19 @@ void BuildFullVector(Group* group, std::uint32_t offset, std::uintptr_t construc
     vector->vtable = vtable;
 }
 
-void BuildFullGroup(Group* group, std::uint32_t id, std::uint32_t unk28, std::uint32_t name, std::uint32_t text,
-                    std::uint32_t unk2c, std::uint32_t entry, volatile std::int32_t* state) {
+void BuildFullGroup(Group* group, std::uint32_t id, std::uint32_t unk28, msvc6::String* name, msvc6::String* text,
+                    std::uint32_t unk2c, lobby::GroupRecord* entry, volatile std::int32_t* state) {
     const auto allocator = static_cast<std::uint8_t>(unk28);
     group->id = id;
     MakeEmptyString(&group->name, allocator);
-    AssignString(&group->name, name);
+    AssignString(&group->name, reinterpret_cast<std::uintptr_t>(name));
     MakeEmptyString(&group->description, allocator);
     *state = 0;
-    AssignString(&group->description, text);
+    AssignString(&group->description, reinterpret_cast<std::uintptr_t>(text));
     *state = 1;
     group->joined = static_cast<std::uint8_t>(unk28);
     group->flags = unk2c;
-    CopyEntry(group, entry);
+    CopyEntry(group, reinterpret_cast<std::uintptr_t>(entry));
     *state = 2;
     group->player_count = 0;
     group->max_players = 0;
@@ -724,8 +725,8 @@ S3RE_HOOK(0x005daa50, LobbyClient_CGroup_Copy, decltype(&LobbyClient_CGroup_Copy
 // Purpose: builds a lobby group record from the server's data (id, name,
 // text, flags, its entry and an optional data block).
 s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_ConstructFull(Group* group, void* /*edx*/, std::uint32_t id,
-                                                         std::uint32_t unk28, std::uint32_t name, std::uint32_t text,
-                                                         std::uint32_t unk2c, std::uint32_t entry, std::uint32_t data,
+                                                         std::uint32_t unk28, msvc6::String* name, msvc6::String* text,
+                                                         std::uint32_t unk2c, lobby::GroupRecord* entry, std::uint32_t data,
                                                          std::uint32_t size) {
     volatile std::int32_t state = -1;
     __try {
@@ -1090,10 +1091,10 @@ bool CallGuarded(int op, std::uint8_t* base, std::uint32_t* eax) {
             break;
         case kFullOp:
             *eax = Word(reinterpret_cast<GroupFullFn>(g_fn)(reinterpret_cast<s3re::game::lobby::Group*>(base + kGroupAt), nullptr, g_case.ids[0][0], g_case.ids[0][1],
-                                                       g_case.selfAssign ? Word(base + kGroupAt + 8)
-                                                                         : Word(base + kElementsAt + 8),
-                                                       Word(base + kElementsAt + 0x18), g_case.ids[0][2],
-                                                       Word(base + kElementsAt + 0x30), g_case.ids[0][3],
+                                                       reinterpret_cast<String*>(
+                                                           g_case.selfAssign ? base + kGroupAt + 8 : base + kElementsAt + 8),
+                                                       reinterpret_cast<String*>(base + kElementsAt + 0x18), g_case.ids[0][2],
+                                                       reinterpret_cast<lobby::GroupRecord*>(base + kElementsAt + 0x30), g_case.ids[0][3],
                                                        g_case.ids[0][4]));
             break;
         case kCopyOp:
@@ -1302,6 +1303,7 @@ Run RunOne(void* fn, int op, const std::vector<std::uint8_t>& start) {
     }
     if (op == kClearOp) {
         std::memset(base + kGroupAt + kEntrySinZero, 0, 8);  // uninitialized in the original (see Clear)
+        std::memset(&group->entry.build, 0, sizeof(group->entry.build));  // the same
         TakeBlock(VectorAt(group, offsetof(Group, images)), true, 0, &run.contents);  // left after a throw
     }
     run.eax = Place(run.eax) == 0xF0000000u ? run.eax : Place(run.eax);

@@ -545,7 +545,7 @@ std::uint32_t RequestJoinLobbyGame(MenuSharedData* self, lobby::Group* game, con
         state = -1;
         msvc6::String_Tidy(&f.text, nullptr, 1);
         // 0x467ee1: the session from the game's GUID (written over the text's slot).
-        const framework::Guid* const guid = game->GetGuid(Word(&f.text));
+        const framework::Guid* const guid = game->GetGuid(reinterpret_cast<framework::Guid *>(&f.text));
         f.local.session.Construct(guid);
         String* const sessionName = &f.local.session.name;
         state = 3;

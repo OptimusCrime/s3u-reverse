@@ -339,7 +339,7 @@ void ShowServerMessage(Cleanups& c, CLogicThread* self, VectorBase* messages, st
     String text{};
     reinterpret_cast<lobby::Player*>(
         S3RE_CALL(kChatIndex, watcom::ChatMessageVector_Index)(messages, nullptr, index))
-        ->GetName(Address(&text));
+        ->GetName(&text);
     c.Push(lobby_frames::kStringDestroy, &text);
     WString wide;
     S3RE_CALL(kWiden, NarrowToWideString)(&wide, &text);

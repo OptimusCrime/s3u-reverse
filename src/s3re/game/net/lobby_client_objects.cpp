@@ -91,8 +91,8 @@ s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMGetLobbyServerList_Constr
 std::uint32_t __fastcall LobbyClient_CHelperThread_DeletingDestructor(void* self, void* edx, std::uint32_t flags);
 void __fastcall LobbyClient_CLobbySession_SendLocked(game::lobby::LobbySession* self, void* edx, s3re::game::framework::CLMMessageBlock* message);
 std::uint32_t __fastcall LobbyClient_CPlayer_Construct(s3re::game::lobby::Player* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CPlayer_ConstructWithId(s3re::game::lobby::Player* self, void* edx, std::uint32_t id);
-std::uint32_t __fastcall LobbyClient_CGroup_InsertVector9c(lobby::Group* self, void* edx, std::uint32_t value);
+lobby::Player* __fastcall LobbyClient_CPlayer_ConstructWithId(s3re::game::lobby::Player* self, void* edx, std::uint32_t id);
+std::uint32_t __fastcall LobbyClient_CGroup_InsertVector9c(lobby::Group* self, void* edx, lobby::Player* value);
 std::uint32_t __fastcall LobbyClient_CChatMessage_Equal(lobby::ChatMessage* self, void* edx, std::uint32_t other);
 void __fastcall LobbyClient_CLobbyClient_NewSession(lobby::LobbyClient* self, void* edx);
 
@@ -239,8 +239,8 @@ S3RE_HOOK(0x005d9ec0, LobbyClient_CPlayer_ConstructWithId, decltype(&LobbyClient
           LobbyClient_CPlayer_ConstructWithId);
 
 // Purpose: constructor of a lobby player record for a player id.
-std::uint32_t __fastcall LobbyClient_CPlayer_ConstructWithId(s3re::game::lobby::Player* self, void* /*edx*/, std::uint32_t id) {
-    return BuildPlayer(self, id, static_cast<std::uint8_t>(id));  // the id's slot
+lobby::Player* __fastcall LobbyClient_CPlayer_ConstructWithId(s3re::game::lobby::Player* self, void* /*edx*/, std::uint32_t id) {
+    return reinterpret_cast<lobby::Player*>(BuildPlayer(self, id, static_cast<std::uint8_t>(id)));  // the id's slot
 }
 
 S3RE_HOOK(0x005db790, LobbyClient_CGroup_InsertVector9c, decltype(&LobbyClient_CGroup_InsertVector9c), Original_LobbyClient_CGroup_InsertVector9c,
@@ -248,14 +248,14 @@ S3RE_HOOK(0x005db790, LobbyClient_CGroup_InsertVector9c, decltype(&LobbyClient_C
 
 // Purpose: inserts a value into the group's sorted vector at +0x9c at its
 // place (probably the group's member list).
-std::uint32_t __fastcall LobbyClient_CGroup_InsertVector9c(lobby::Group* self, void* /*edx*/, std::uint32_t value) {
+std::uint32_t __fastcall LobbyClient_CGroup_InsertVector9c(lobby::Group* self, void* /*edx*/, lobby::Player* value) {
     watcom::VectorBase* const vector = reinterpret_cast<watcom::VectorBase*>(Bytes(self) + kGroupVector9c);
     std::int32_t index = 0;
     if (At(self, kGroupVector9cCount) != 0) {
-        watcom::VectorAt(reinterpret_cast<std::uintptr_t>(vector)).Find(Pointer(value), kFindInsertPoint, &index);
+        watcom::VectorAt(reinterpret_cast<std::uintptr_t>(vector)).Find(Pointer(reinterpret_cast<std::uintptr_t>(value)), kFindInsertPoint, &index);
     }
     return S3RE_CALL(kVectorInsertAt, watcom::LobbyPlayerVector_InsertAt)(
-        vector, nullptr, static_cast<std::uint32_t>(index), value);
+        vector, nullptr, static_cast<std::uint32_t>(index), reinterpret_cast<std::uintptr_t>(value));
 }
 
 S3RE_HOOK(0x005dc460, LobbyClient_CChatMessage_Equal, decltype(&LobbyClient_CChatMessage_Equal), Original_LobbyClient_CChatMessage_Equal,

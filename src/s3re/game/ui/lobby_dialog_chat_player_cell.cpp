@@ -68,7 +68,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // net/lobby_player_records.cpp
-std::uint32_t __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void*, std::uint32_t result);
+msvc6::String* __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void*, msvc6::String* result);
 // ui/ui_dropdown_text.cpp
 std::uint32_t __fastcall CEditControl_SetText(ui::CEditControl* self, void*, const s3re::msvc6::String* text);
 // ui/ui_list_selection.cpp
@@ -156,7 +156,7 @@ void AppendColon(CLobbyDialog* self, bool inlineDestroy) {
 void AppendName(CLobbyDialog* self, std::uint32_t index) {
     const std::uint32_t at = self->players.FixIndex(index);
     String name;
-    self->players.Elements()[at].GetName(reinterpret_cast<std::uintptr_t>(Address(&name)));
+    self->players.Elements()[at].GetName(Address(&name));
     LiveThenInline(&name, [&] {
         String text;
         self->chat_edit.GetText(&text);

@@ -195,7 +195,7 @@ void HandleRemovePlayer(s3re::game::lobby::MessageHandler* self, std::uint32_t s
             AssertFailed({texts::kLobbyClientSourceFile.c_str(), kDefaultTemps, texts::kIndexFound.c_str(),
                           kDefaultTemps, kThrowSyncError, kIndexFoundLine});
         }
-        const std::uint32_t made = player.ConstructWithId(S3RE_CALL(kReadPlayerId, Lobby_CLMRemovePlayerFromGroup_GetDword8)(message, nullptr));
+        lobby::Player* const made = player.ConstructWithId(S3RE_CALL(kReadPlayerId, Lobby_CLMRemovePlayerFromGroup_GetDword8)(message, nullptr));
         c.Push(kPlayerDestroy, &player);
         GroupAt(session, index)->RemovePlayer(made);
         c.Pop();

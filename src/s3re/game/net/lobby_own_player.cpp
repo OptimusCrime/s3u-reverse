@@ -182,14 +182,14 @@ void HandleOwnPlayer(s3re::game::lobby::MessageHandler* self, std::uint32_t send
                 reinterpret_cast<lobby::SocketAddress*>(&address)->Copy(
                     sessionAddress);
                 c.Push(kAddressDestroy, &address);
-                const std::uint32_t text = reinterpret_cast<std::uint32_t>(S3RE_CALL(kMessage36Text, Lobby_CLMMessage36_GetText)(message, nullptr, &second));
+                const msvc6::String* const text = S3RE_CALL(kMessage36Text, Lobby_CLMMessage36_GetText)(message, nullptr, &second);
                 c.Pop();
                 flags = kFirstString | kSecondString;
                 c.PushIf(kStringDestroy, Address(&second), &flags, kSecondString);
                 const std::uint32_t count = message->DwordAt4();
                 const std::uint32_t id = message->FirstDword();
                 made = S3RE_CALL_AS(kPlayerFull, LobbyClient_CPlayer_ConstructFull, PlayerFullFn)(
-                    block, nullptr, id, count, Address(&first), text, address, 0);
+                    block, nullptr, id, count, Address(&first), reinterpret_cast<std::uintptr_t>(text), address, 0);
             }
         }
         c.PopTo(base);

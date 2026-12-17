@@ -180,7 +180,7 @@ bool NameMatches(Cleanups& c, std::uint8_t* frame, LobbySession* session, String
     c.Push(kStringDestroy, upperCopy);
     String* const name = FrameAt<String>(frame, kPlayerNameAt);
     const msvc6::String* const nameMade =
-        reinterpret_cast<const msvc6::String*>(PlayerAt(session, i, j)->GetName(Address(name)));
+        PlayerAt(session, i, j)->GetName(name);
     c.Push(kStringDestroy, name);
     String* const upperName = FrameAt<String>(frame, kPartAt);
     const msvc6::String* const upperNameMade =

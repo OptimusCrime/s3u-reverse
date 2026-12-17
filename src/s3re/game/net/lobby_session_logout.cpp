@@ -626,16 +626,16 @@ enum class NameStage { None, Built, Destroying };
 void SendAddPlayer(LobbySession* session, lobby::Group* group, const msvc6::String* a2, msvc6::String* name,
                    volatile NameStage* stage) {
     const std::uint32_t text =
-        (session->ownPlayer)->GetName(Address(name));
+        reinterpret_cast<std::uintptr_t>((session->ownPlayer)->GetName(name));
     *stage = NameStage::Built;
-    const std::uint32_t address =
+    lobby::SocketAddress* const address =
         (session->ownPlayer)->GetAddress();
     const std::uint32_t own = session->ownPlayer->GetId();
     const std::uint32_t groupId = group->GetId();
     framework::CLMGeneric message;
     const std::uint32_t built = Address(S3RE_CALL(kAddPlayerConstruct, Lobby_CLMAddPlayerToGroup_Construct)(
         &message, nullptr, groupId, own, a2,
-        AsPointer(address), reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(text))));
+        address, reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(text))));
     __try {
         session->connection
             ->SendMessage(session->connectionArg, AsPointer(built), kSendLast);
@@ -750,8 +750,7 @@ void CreateUnderSection(LobbySession* session, const GameGroupArgs& g) {
                 AsPointer(Address(session) + sizeof(std::uint32_t))));  // the CUDPSession's address (+4)
         stage = GroupStage::Copy;
         copy.SetPort(0);
-        reinterpret_cast<SocketAddress*>(&entry)->Assign(reinterpret_cast<const SocketAddress*>(
-            session->ownPlayer->GetAddress()));
+        reinterpret_cast<SocketAddress*>(&entry)->Assign(session->ownPlayer->GetAddress());
         std::memcpy(entry.guid, AsPointer(g.guid), sizeof(entry.guid));
         entry.a34 = g.a11;
         entry.a38 = g.a9;
@@ -916,8 +915,8 @@ void LogonUnderSection(LobbySession* session, std::uint32_t addresses, const std
     for (std::uint32_t i = 0; i < list->length; ++i) {
         const std::uint32_t checked = S3RE_CALL(kAddressesCheckIndex, watcom::SocketAddressVector_CheckIndex)(
             list, nullptr, i);
-        const std::uint32_t sender =
-            reinterpret_cast<s3re::game::lobby::CUDPSession*>(session)->AddSender(list->data + checked * kAddressBytes);
+        const std::uint32_t sender = reinterpret_cast<s3re::game::lobby::CUDPSession*>(session)->AddSender(
+            reinterpret_cast<const game::lobby::SocketAddress*>(list->data + checked * kAddressBytes));
         session->connection->OpenPlayer(sender);
         const std::int32_t at = AddressIndexInline(list, static_cast<std::int32_t>(i));
         LogLogonTarget(reinterpret_cast<game::lobby::SocketAddress*>(list->data + static_cast<std::uint32_t>(at) * kAddressBytes));

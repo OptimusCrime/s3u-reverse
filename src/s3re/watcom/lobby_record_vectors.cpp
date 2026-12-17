@@ -113,7 +113,7 @@ s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_Construct(s3re::game::lo
 s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_Copy(game::lobby::Group* self, void* edx, const s3re::game::lobby::Group* other);
 void __fastcall LobbyClient_CGroup_Destroy(s3re::game::lobby::Group* self, void* edx);
 s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_Assign(game::lobby::Group* self, void* edx, const s3re::game::lobby::Group* other);
-std::uint32_t __fastcall LobbyClient_CGroup_Less(game::lobby::Group* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall LobbyClient_CGroup_Less(game::lobby::Group* self, void* edx, lobby::Group* other);
 std::uint32_t __fastcall LobbyClient_CPrivateChat_Copy(game::lobby::PrivateChat* self, void* edx, const s3re::game::lobby::PrivateChat* other);
 std::uint32_t __fastcall LobbyClient_CStatusMessage_Equal(s3re::game::lobby::StatusMessage* self, void* edx, std::uint32_t other);
 }  // namespace s3re::game
@@ -604,7 +604,7 @@ std::uint32_t __stdcall LobbyDwordEquivalent(std::uint32_t a, std::uint32_t b) {
 // Purpose: Orders two lobby groups or players by their id (the sorted
 // vectors' less-than function).
 std::uint32_t __stdcall LobbyGroupLess(std::uint32_t a, std::uint32_t b) {
-    return PointerTo<Group>(a)->Less(b) & 0xff;
+    return PointerTo<Group>(a)->Less(PointerTo<Group>(b)) & 0xff;
 }
 // Purpose: Compares two status messages (a vector's equivalence function).
 std::uint32_t __stdcall LobbyStatusMessageEquivalent(std::uint32_t a, std::uint32_t b) {

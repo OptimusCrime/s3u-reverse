@@ -2373,8 +2373,8 @@ void __fastcall CLobbyDialog_FillGroupList(std::uintptr_t /*self*/, void*, CList
     for (std::uint32_t b = 0; b < groups->length; ++b) {
         const std::int32_t k = ClampedIndex(*groups, static_cast<std::int32_t>(b), kGroupResize);
         msvc6::String name;  // constructed by GetName
-        const std::uint32_t text = (groups->Elements() + k)->GetName(Address(&name));
-        listBox->AddItem(reinterpret_cast<const s3re::msvc6::String*>(text), 0u);
+        const msvc6::String* const text = (groups->Elements() + k)->GetName(&name);
+        listBox->AddItem(text, 0u);
         msvc6::detail::Erase(&name, 0, msvc6::detail::Npos());
         msvc6::String_Tidy(&name, nullptr, 1);
     }

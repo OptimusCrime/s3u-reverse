@@ -73,7 +73,7 @@ __forceinline const Group* Group::ConstructFull(std::uint32_t newId, std::uint32
                                                 std::uint32_t flags, const GroupRecord* entry, std::uint32_t entryData,
                                                 std::uint32_t size) {
     return 
-        ConstructFull(newId, flag28, detail::Word(newName), detail::Word(text), flags, detail::Word(entry),
+        ConstructFull(newId, flag28, reinterpret_cast<msvc6::String*>(detail::Word(newName)), reinterpret_cast<msvc6::String*>(detail::Word(text)), flags, reinterpret_cast<lobby::GroupRecord*>(detail::Word(entry)),
                       entryData, size);
 }
 

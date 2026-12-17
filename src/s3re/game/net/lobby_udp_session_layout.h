@@ -19,7 +19,7 @@ struct CUDPSession {
     watcom::ValueVector<SocketAddress*> senders;    // +0x2c
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t AddSender(std::uint32_t address);
+    std::uint32_t AddSender(const s3re::game::lobby::SocketAddress* address);
     std::int32_t Close();
     void* Construct();
     void Destroy();

@@ -363,23 +363,21 @@ void CreateMainSurfaces(Setup& s) {
 
 // 0x42e8e5..0x42e9a3: the graphics files opened.
 void OpenGraphics(Setup& s) {
-    void* const graphics = s.self->graphics;
+    gfx::CGraphicsData* const graphics = s.self->graphics;
     GameDebugLog(texts::kDrawDetachFlags, g_config.get().GetDetachFlags());
-    reinterpret_cast<gfx::CGraphicsData*>(graphics)->Open(
-        &s.desc.pixel_format, &g_gameFolder.get(),
-        g_config.get().GetDetachFlags(), g_gfxGroupSet.get());
+    graphics->Open(&s.desc.pixel_format, &g_gameFolder.get(), g_config.get().GetDetachFlags(), g_gfxGroupSet.get());
     GameDebugLog(texts::kDrawOpen1);
-    g_gfxData.get() = static_cast<gfx::CGraphicsData*>(graphics);
+    g_gfxData.get() = graphics;
     GameDebugLog(texts::kDrawOpen2);
     std::uint32_t language = Config()->Dword28();
     GameDebugLog(texts::kDrawOpen3);
     if (static_cast<std::int32_t>(language) >=
-        static_cast<std::int32_t>(reinterpret_cast<gfx::CGraphicsData*>(graphics)->LanguageCount())) {
+        static_cast<std::int32_t>(graphics->LanguageCount())) {
         language = 0;
         Config()->SetDword28(language);
     }
     GameDebugLog(texts::kDrawOpen4);
-    reinterpret_cast<gfx::CGraphicsData*>(graphics)->SetLanguage(language);
+    graphics->SetLanguage(language);
     GameDebugLog(texts::kDrawOpen5);
 }
 
@@ -406,15 +404,15 @@ std::uint32_t LoadingImage(std::uint32_t image) {
 
 // One loading-screen draw into the back surface (0x42ea47..0x42eb09).
 void DrawLoadingImage(Setup& s, std::uint32_t image) {
-    void* const back = s.self->draw_surface;
-    reinterpret_cast<framework::CSurface*>(back)->Lock(0, &s.desc, 0);
+    framework::CSurface* const back = reinterpret_cast<framework::CSurface*>(s.self->draw_surface);
+    back->Lock(0, &s.desc, 0);
     const gfx::Point16 point = gfx::MakePoint(static_cast<std::uint32_t>((g_displayWidth.get() - kLoadingImageWidth) / 2),
                                               static_cast<std::uint32_t>((g_displayHeight.get() - kLoadingImageHeight) / 2));
     gfx::GfxDword slot{};
     gfx::GfxDword* const picture = s.self->graphics->GuiImagePointer(&slot, image);
     const SetupRect clip{0, 0, s.displayWidth, s.displayHeight};  // the size at the start
     picture->DrawGuiImage(&s.desc, point, clip, kFullBrightness);
-    ddraw::UnlockChecked(static_cast<framework::CSurface*>(back), s.desc.surface);
+    ddraw::UnlockChecked(back, s.desc.surface);
 }
 
 // 0x42ea2a..0x42ed1a: the loading screen, the copy routine, the peers' messages.
@@ -448,10 +446,10 @@ void OpenSound(Setup& s) {
     if (s.keepGraphics) {
         return;
     }
-    const std::uint32_t format = reinterpret_cast<std::uintptr_t>(g_config.get().GetDword84());
+    fileformats::CMapFile* const format = g_config.get().GetDword84();
     const std::uint32_t detach = g_config.get().GetDetachFlags();
     self->sound->Open(reinterpret_cast<std::uint32_t>(self->window), &g_gameFolder.get(),
-                      static_cast<std::uint32_t>(detach), static_cast<std::uint32_t>(format));
+                      static_cast<std::uint32_t>(detach), reinterpret_cast<std::uintptr_t>(format));
     if (g_config.get().GetDetachFlags() != kDetachNever) {
         const std::uint32_t flag = g_config.get().GetDetachFlags();
         self->sound

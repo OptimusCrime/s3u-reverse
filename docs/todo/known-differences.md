@@ -329,7 +329,8 @@ needs a decision.
     +0x74..+0xbf; read only after a chosen session overwrote them), the
     CGroupEntry / CGroup() / CGroupInfo fields their constructors leave
     unset (CreateGame 0x4542c0, TakeStatusMessage 0x452510,
-    CLobbyManager::EnterState 0x451160, StartGame 0x455340, SetOption
+    CLobbyManager::EnterState 0x451160, LobbyClient::CGroup::Clear
+    0x5dadf0 (also the build number, group +0x68..+0x6f), StartGame 0x455340, SetOption
     0x4564a0, Update 0x4532f0: sockaddr padding and unused words),
     CheckWinsock 0x4116c0 (sin_zero, ignored by bind), the r21-part3
     handlers' local CGroup / CPlayer / CPrivateChat (zero-filled before

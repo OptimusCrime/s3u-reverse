@@ -128,7 +128,7 @@ void Insert(VectorBase* senders, std::uint32_t entry) {
 
 }  // namespace
 
-std::uint32_t __fastcall Lobby_CUDPSession_AddSender(s3re::game::lobby::CUDPSession* self, void* edx, std::uint32_t address);
+std::uint32_t __fastcall Lobby_CUDPSession_AddSender(s3re::game::lobby::CUDPSession* self, void* edx, const lobby::SocketAddress* address);
 using AddSenderFn = decltype(&Lobby_CUDPSession_AddSender);
 S3RE_HOOK(0x005ee8a0, Lobby_CUDPSession_AddSender, AddSenderFn, Original_Lobby_CUDPSession_AddSender,
           Lobby_CUDPSession_AddSender);
@@ -136,12 +136,12 @@ S3RE_HOOK(0x005ee8a0, Lobby_CUDPSession_AddSender, AddSenderFn, Original_Lobby_C
 // Purpose: Returns the session's entry for a sender address, adding a copy
 // of the address to the sorted sender list first when it is not there yet
 // (probably called for each datagram received from a lobby peer).
-std::uint32_t __fastcall Lobby_CUDPSession_AddSender(s3re::game::lobby::CUDPSession* self, void* /*edx*/, std::uint32_t address) {
+std::uint32_t __fastcall Lobby_CUDPSession_AddSender(s3re::game::lobby::CUDPSession* self, void* /*edx*/, const lobby::SocketAddress* address) {
     VectorBase* const senders = Senders(self);
     std::int32_t index = 0;
-    const std::uint32_t key = address;
+    const std::uint32_t key = reinterpret_cast<std::uintptr_t>(address);
     if (senders->length == 0 || Find(senders, &key, kFindExact, &index) == 0) {
-        lobby::SocketAddress* const copy = NewCopy(reinterpret_cast<const lobby::SocketAddress*>(address));
+        lobby::SocketAddress* const copy = NewCopy(address);
         if (copy == 0) {
             S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpAddr.c_str(), texts::kLobbyFile.c_str(),
                                                                  kLineAddSender);
@@ -152,7 +152,7 @@ std::uint32_t __fastcall Lobby_CUDPSession_AddSender(s3re::game::lobby::CUDPSess
     if (senders->length == 0) {
         return 0;
     }
-    const std::uint32_t lookupKey = address;
+    const std::uint32_t lookupKey = reinterpret_cast<std::uintptr_t>(address);
     if (Find(senders, &lookupKey, kFindExact, &index) == 0) {
         return 0;
     }
@@ -259,7 +259,7 @@ Outcome RunOne(AddSenderFn fn, const Session& start, const std::vector<std::uint
     probe.argument = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(argument));
     probe.entries = entries;
     g_probe = &probe;
-    out.eax = fn(reinterpret_cast<s3re::game::lobby::CUDPSession*>(&session), nullptr, probe.argument);
+    out.eax = fn(reinterpret_cast<s3re::game::lobby::CUDPSession*>(&session), nullptr, reinterpret_cast<const lobby::SocketAddress*>(argument));
     out.eax = Normalize(out.eax);
     out.fields = session.senders;
     out.fields.data = session.senders.data != 0 ? 1 : 0;
@@ -320,7 +320,7 @@ int Compare(test::Context& ctx, AddSenderFn fn, int cases) {
 }
 
 // Wrong: the insertion point not clamped to the length.
-std::uint32_t __fastcall WrongAddSender(s3re::game::lobby::CUDPSession* self, void* edx, std::uint32_t address) {
+std::uint32_t __fastcall WrongAddSender(s3re::game::lobby::CUDPSession* self, void* edx, const lobby::SocketAddress* address) {
     VectorBase* const senders = Senders(self);
     const std::uint32_t length = senders->length;
     const std::uint32_t eax = Lobby_CUDPSession_AddSender(self, edx, address);

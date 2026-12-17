@@ -1,5 +1,6 @@
 """choose types, rewrite. usage: infer2.py [--write] [--fields]   bans in bans.pkl
-hints: build/typing/hints.txt, lines `Struct::field full::Class`: fields whose class is known (a comment says so)
+hints: build/typing/hints.txt, lines `Struct::field full::Class`: fields whose class is known (a comment says so);
+`Function(2) full::Class`: a parameter (0 is self, 1 edx), `Function() full::Class`: the result
 --fields: lists the untyped fields by the number of casts their uses need, with the classes they are cast to"""
 import os
 import sys,pickle,re,collections,os,glob
@@ -138,12 +139,15 @@ def bonus(r,t):
 hinted={}
 why_frozen=collections.defaultdict(set)
 for n,w in frozen: why_frozen[n].add(w)
-def fname(n): return '::'.join(re.findall(r'@(?:S|FI)@([^@]+)',n[1])[-2:])
+def fname(n):
+    if n[0]=='F': return '::'.join(re.findall(r'@(?:S|FI)@([^@]+)',n[1])[-2:])
+    f=re.findall(r'@F@(\w+)',n[1]); f=f[-1] if f else '?'
+    return f'{f}({n[2] if n[0]=="P" else ""})'
 if os.path.exists(S+'/hints.txt'):
     H=dict(l.split(None,1) for l in open(S+'/hints.txt').read().split('\n') if l.strip() and l[0]!='#')
     used=set()
     for n in list(decls):
-        if n[0]=='F' and fname(n) in H:
+        if n[0] in 'FPR' and fname(n) in H:
             r=find(n); w=H[fname(n)].strip()+' *'; used.add(fname(n))
             hard={y for q in members[r] for y in why_frozen.get(q,())}-{'&','init list','ref cast','chained ='}
             if hard or old[r] not in UNT: print('hint not possible:',fname(n),old.get(r),hard); continue
@@ -183,7 +187,7 @@ def solve():
 solve()
 for r,w in hinted.items():
     live=[e for e in adj[r] if not intest(e[0],e[1])]; d=sum(cost1(e,typ)-e[9] for e in live); dt=sum(cost1(e,typ)-e[9] for e in adj[r])-d
-    print(f'hint {d:+d} casts ({dt:+d} in tests)',[fname(n) for n in members[r] if n[0]=='F'][0],w)
+    print(f'hint {d:+d} casts ({dt:+d} in tests)',[fname(n) for n in members[r] if n[0] in 'FPR'][0],w)
 changed={r for r in typ if typ[r]!=old[r]}
 live=[e for e in S2 if not intest(e[0],e[1])]; before=sum(e[9] for e in live); after=sum(cost1(e,typ) for e in live)
 print(len(changed),'groups retyped;',sum(len(members[r]) for r in changed),'declarations; casts in flows',before,'->',after)

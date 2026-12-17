@@ -93,8 +93,8 @@ std::uint32_t __fastcall Lobby_GetVirtualBaseMember4_5c9e10(void* self,
                                                             void*);  // game/net/lobby_client_records.cpp
 void* __fastcall Lobby_CGroupEntry_Construct(void* self, void*);     // game/net/lobby_socket_address.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);       // game/framework/folded_getters.cpp
-std::uint32_t __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void*,
-                                                     std::uint32_t result);  // game/net/lobby_player_records.cpp
+msvc6::String* __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void*,
+                                                     msvc6::String* result);  // game/net/lobby_player_records.cpp
 void __fastcall LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self, void*);  // game/net/lobby_chat_message.cpp
 }  // namespace s3re::game
 namespace s3re::game::ui {
@@ -330,8 +330,7 @@ void WriteLine(Cleanups& c, std::uint32_t stream, Message message, const std::ui
     }
     c.Retarget(kStringDestroy);
     String text{};
-    const auto* const textMade = static_cast<const String*>(
-        Pointer(reinterpret_cast<lobby::Player*>(message())->GetName(Address(&text))));
+    const auto* const textMade = reinterpret_cast<lobby::Player*>(message())->GetName(&text);
     c.Push(kStringDestroy, &text);
     String clock{};
     clock.FromSubstr(&stamp, 0, kStampChars, &allocator);

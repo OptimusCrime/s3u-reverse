@@ -57,8 +57,8 @@ LOGBOOK session entry).
   2026-12-17, not caused by stage 4): `HostEh_MatchOriginal` (29 event
   comparisons of `__CxxFrameHandler`, same number of events) and
   `LobbyPlayerRecords_MatchOriginal` (EAX of one function) and
-  `LobbyGroup_MatchOriginal` (group +0x68, the allocator byte of the
-  entry's string, an uninitialized stack byte in the original) and
+  `LobbyGroup_MatchOriginal` (case 29: the EAX that Clear 0x5dadf0 passes on
+  from operator delete, 0 in the original, 0x1ef in ours) and
   `LobbyRecordVectors_MatchOriginal` (Record12InsertAt case 106, byte 272
   of the buffer). Find out
   whether the tests or our functions depend on the optimizer; the

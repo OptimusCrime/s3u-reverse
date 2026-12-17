@@ -143,7 +143,7 @@ void __fastcall LobbyClient_CLobbyClient_CreateGroup(lobby::LobbyClient* self, v
 void __fastcall LobbyClient_CLobbyClient_RemoveGroup(lobby::LobbyClient* self, void* edx, const lobby::Group* group, const lobby::Group* parent);
 void __fastcall LobbyClient_CLobbyClient_OpenPrivateChat(lobby::LobbyClient* self, void* edx, D a0, D a1, D a2);
 std::uint32_t __fastcall LobbyClient_CLobbyClient_AnswerPrivateChat(lobby::LobbyClient* self, void* edx, D a0, D a1);
-std::uint32_t __fastcall LobbyClient_CLobbyClient_GetPrivateChats(lobby::LobbyClient* self, void* edx, D result);
+lobby::PrivateChatVector* __fastcall LobbyClient_CLobbyClient_GetPrivateChats(lobby::LobbyClient* self, void* edx, lobby::PrivateChatVector* result);
 void __fastcall LobbyClient_CLobbyClient_SendPrivateChatMessage(lobby::LobbyClient* self, void* edx, D a0, D a1);
 void __fastcall LobbyClient_CLobbyClient_ClosePrivateChat(lobby::LobbyClient* self, void* edx, D a0);
 std::uint32_t __fastcall LobbyClient_CLobbyClient_GetTextMessage(lobby::LobbyClient* self, void* edx, std::uint32_t id, String* text, watcom::VectorBase* arguments);
@@ -307,7 +307,7 @@ S3RE_HOOK(0x005dd690, LobbyClient_CLobbyClient_GetPrivateChats, decltype(&LobbyC
           Original_LobbyClient_CLobbyClient_GetPrivateChats, LobbyClient_CLobbyClient_GetPrivateChats);
 
 // Purpose: a copy of the open private chats.
-std::uint32_t __fastcall LobbyClient_CLobbyClient_GetPrivateChats(lobby::LobbyClient* self, void* /*edx*/, D result) {
+lobby::PrivateChatVector* __fastcall LobbyClient_CLobbyClient_GetPrivateChats(lobby::LobbyClient* self, void* /*edx*/, lobby::PrivateChatVector* result) {
     (Session(self))->GetPrivateChats(result);
     return result;
 }

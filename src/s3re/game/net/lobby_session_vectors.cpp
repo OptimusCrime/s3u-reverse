@@ -79,7 +79,7 @@ using lobby::LobbySession;
 using SessionResultFn = std::uint32_t(__fastcall*)(lobby::LobbySession* self, void* edx, std::uint32_t result);
 
 std::uint32_t __fastcall LobbyClient_CLobbySession_TakeChatMessages(lobby::LobbySession* self, void* edx, std::uint32_t result);
-std::uint32_t __fastcall LobbyClient_CLobbySession_GetPrivateChats(lobby::LobbySession* self, void* edx, std::uint32_t result);
+std::uint32_t __fastcall LobbyClient_CLobbySession_GetPrivateChats(lobby::LobbySession* self, void* edx, lobby::PrivateChatVector* result);
 
 namespace {
 
@@ -236,7 +236,7 @@ void TakeChatMessages(LobbySession* session, watcom::VectorBase* local, std::uin
     BuildResult(kChats, local, result, stage);
 }
 
-void GetPrivateChats(LobbySession* session, watcom::VectorBase* local, std::uint32_t result,
+void GetPrivateChats(LobbySession* session, watcom::VectorBase* local, lobby::PrivateChatVector* result,
                      volatile Stage* stage) {
     ConstructLocal(kPrivateChats, local);
     *stage = Stage::LocalBuilt;
@@ -248,7 +248,7 @@ void GetPrivateChats(LobbySession* session, watcom::VectorBase* local, std::uint
             local, nullptr, local->length,
             chats->data + index * kPrivateChatBytes);
     }
-    BuildResult(kPrivateChats, local, result, stage);
+    BuildResult(kPrivateChats, local, reinterpret_cast<std::uintptr_t>(result), stage);
 }
 
 }  // namespace
@@ -275,17 +275,17 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_TakeChatMessages(lobby::Lobby
 
 // Purpose: a copy of the session's open private chats (for the lobby
 // screen).
-std::uint32_t __fastcall LobbyClient_CLobbySession_GetPrivateChats(lobby::LobbySession* self, void* /*edx*/, std::uint32_t result) {
+std::uint32_t __fastcall LobbyClient_CLobbySession_GetPrivateChats(lobby::LobbySession* self, void* /*edx*/, lobby::PrivateChatVector* result) {
     watcom::VectorBase local;
     volatile Stage stage = Stage::None;
     __try {
         GetPrivateChats(self, &local, result, &stage);
     } __finally {
         if (AbnormalTermination()) {
-            Unwind(kPrivateChats, stage, &local, result);
+            Unwind(kPrivateChats, stage, &local, reinterpret_cast<std::uintptr_t>(result));
         }
     }
-    return result;
+    return reinterpret_cast<std::uintptr_t>(result);
 }
 
 #if S3RE_WITH_TESTS
@@ -466,7 +466,8 @@ std::uint32_t __fastcall WrongPrivate(lobby::LobbySession* self, void* /*edx*/, 
 S3RE_TEST(LobbySessionVectors_MatchOriginal) {
     Compare(ctx, Original_LobbyClient_CLobbySession_TakeChatMessages, &LobbyClient_CLobbySession_TakeChatMessages,
             kChats, "TakeChatMessages", 3000);
-    Compare(ctx, Original_LobbyClient_CLobbySession_GetPrivateChats, &LobbyClient_CLobbySession_GetPrivateChats,
+    Compare(ctx, test::AnyFunction(Original_LobbyClient_CLobbySession_GetPrivateChats),
+            test::AnyFunction(&LobbyClient_CLobbySession_GetPrivateChats),
             kPrivateChats, "GetPrivateChats", 3000);
 }
 
@@ -475,7 +476,7 @@ S3RE_TEST(LobbySessionVectors_ComparisonDetectsWrongImplementation) {
     Compare(probe, Original_LobbyClient_CLobbySession_TakeChatMessages, &WrongTake, kChats, "TakeChatMessages", 300);
     S3RE_EXPECT(probe.failures() > 0);
     test::Context probe2(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe2, Original_LobbyClient_CLobbySession_GetPrivateChats, &WrongPrivate, kPrivateChats,
+    Compare(probe2, test::AnyFunction(Original_LobbyClient_CLobbySession_GetPrivateChats), test::AnyFunction(&WrongPrivate), kPrivateChats,
             "GetPrivateChats", 300);
     S3RE_EXPECT(probe2.failures() > 0);
 }

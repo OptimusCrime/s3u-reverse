@@ -110,7 +110,7 @@ std::uint32_t __fastcall Lobby_Winsock_sendto(std::uint32_t s, std::uint32_t buf
 void __fastcall Win32_ThrowTimeout(const char* text, const char* file,
                                    std::int32_t line);  // game/framework/win32_throwers.cpp
 std::uint32_t __fastcall Lobby_CUDPSession_AddSender(s3re::game::lobby::CUDPSession* self, void* edx,
-                                                     std::uint32_t address);  // game/net/lobby_udp_senders.cpp
+                                                     const lobby::SocketAddress* address);  // game/net/lobby_udp_senders.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t __fastcall VectorDestructor_5f3de0(::s3re::watcom::VectorBase* self,
@@ -796,8 +796,8 @@ int CompareSessions(test::Context& ctx, const Functions& ours, int cases, int* r
         const std::uint32_t senders = ctx.rng().Below(6);
         for (std::uint32_t k = 0; k < senders; ++k) {
             SocketAddress* address = PoolAddress(ctx, pool, kPool);
-            S3RE_CALL(kAddSender, Lobby_CUDPSession_AddSender)(a, nullptr, Ptr(address));
-            S3RE_CALL(kAddSender, Lobby_CUDPSession_AddSender)(b, nullptr, Ptr(address));
+            S3RE_CALL(kAddSender, Lobby_CUDPSession_AddSender)(a, nullptr, reinterpret_cast<const lobby::SocketAddress*>(Ptr(address)));
+            S3RE_CALL(kAddSender, Lobby_CUDPSession_AddSender)(b, nullptr, reinterpret_cast<const lobby::SocketAddress*>(Ptr(address)));
         }
         a->socket = b->socket = ctx.rng().Chance(1, 4) ? kInvalidSocket : 100 + ctx.rng().Below(9);
         // The call.

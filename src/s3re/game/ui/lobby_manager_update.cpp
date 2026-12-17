@@ -262,7 +262,7 @@ void UpdateSavegameTexts(CLobbyManager* self, GroupVector& groups, String* text,
 
 bool NameIs(Group* group, const char* name) {
     String groupName;
-    const Dword got = group->GetName(Addr(&groupName));
+    const Dword got = reinterpret_cast<std::uintptr_t>(group->GetName(&groupName));
     const bool same = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(got))->CompareText(name) == 0;
     EraseAndTidy(&groupName);
     return same;

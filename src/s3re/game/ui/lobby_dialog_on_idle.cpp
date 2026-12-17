@@ -370,14 +370,14 @@ void TakeChatState(CLobbyDialog* self, Locals& l) {  // 0x446a31
     CopyGroupVector(self, oi::kGroupMain, self->games);
     WithStateGroup(self, oi::kGroupMain, [&](Group* group) {
         String name;
-        const auto* got = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(group->GetName(Addr(&name))));
+        const auto* got = group->GetName(&name);
         self->group_name.AssignSubstr(got, 0, msvc6::detail::Npos());
         EraseAndTidy(&name);
     });
     {
         PrivateChatVector temp;
         AssignVector(self->private_chats,
-                     VectorFrom<PrivateChatVector>(self->shared->lobby_client->GetPrivateChats(Addr(&temp))));
+                     self->shared->lobby_client->GetPrivateChats(&temp));
         DestroyTemp(temp, vtables::kWCOrderedVectorBase_CPrivateChat, oi::kChatsDestroy);
     }
 }
@@ -470,10 +470,9 @@ Group* GroupAt(GroupVector& groups, Dword i) {
 
 // A list cell from a CGroup string getter (name or text).
 void SetGroupCell(ui::CListView& list, GroupVector& groups, Dword line, Dword column,
-                  std::uint32_t (Group::*getter)(std::uint32_t)) {
+                  String* (Group::*getter)(String*)) {
     String cell;
-    const Dword text = (GroupAt(groups, line)->*getter)(Addr(&cell));
-    list.SetCellText(line, column, reinterpret_cast<const String*>(static_cast<std::uintptr_t>(text)));
+    list.SetCellText(line, column, (GroupAt(groups, line)->*getter)(&cell));
     EraseAndTidy(&cell);
 }
 

@@ -276,15 +276,15 @@ void CreateMainSurfaces(CDrawer* self, ddraw::SurfaceDesc* desc) {
     primaryBase->Lock(0, desc, 0);
     ddraw::UnlockChecked(VirtualBase(primary), desc->surface);
 
-    void* const back = NewObject(kOffscreenBytes, [](void* block) {
+    framework::COffscreenSurface* const back = reinterpret_cast<framework::COffscreenSurface*>(NewObject(kOffscreenBytes, [](void* block) {
         return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(static_cast<framework::COffscreenSurface*>(block)->Construct()));
-    });
-    self->back = reinterpret_cast<framework::CSurface *>(back);
+    }));
+    self->back = back;
     if (back == nullptr) {
         OutOfMemory(texts::kLpBack, kLineBack);
     }
-    S3RE_CALL(kSetDirectDraw, DirectX_CSimpleSurface_SetDirectDraw)(static_cast<framework::CSurface*>(back), nullptr, self);
-    reinterpret_cast<framework::COffscreenSurface*>(back)->Create(desc->width, desc->height);
+    S3RE_CALL(kSetDirectDraw, DirectX_CSimpleSurface_SetDirectDraw)(back, nullptr, self);
+    back->Create(desc->width, desc->height);
     reinterpret_cast<framework::CGameDrawer*>(self)->AddSurface(back);
 }
 
@@ -292,9 +292,9 @@ void CreateMainSurfaces(CDrawer* self, ddraw::SurfaceDesc* desc) {
 void OpenData(CDrawer* self, const ddraw::SurfaceDesc* desc) {
     self->graphics->Open(&desc->pixel_format, &g_gameFolder.get(),
                          g_config.get().GetDetachFlags(), g_gfxGroupSet.get());
-    const std::uint32_t format = reinterpret_cast<std::uintptr_t>(g_config.get().GetDword84());
-    self->unk9c
-        ->Open(self->window, &g_gameFolder.get(), g_config.get().GetDetachFlags(), format);
+    fileformats::CMapFile* const format = g_config.get().GetDword84();
+    self->unk9c->Open(self->window, &g_gameFolder.get(), g_config.get().GetDetachFlags(),
+                      reinterpret_cast<std::uintptr_t>(format));
     std::uint32_t language = self->unk9c->GetSetNumber();
     if (language == kNoLanguage ||
         static_cast<std::int32_t>(language) >=

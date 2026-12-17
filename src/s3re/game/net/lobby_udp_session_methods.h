@@ -10,7 +10,7 @@
 
 namespace s3re::game {
 
-std::uint32_t __fastcall Lobby_CUDPSession_AddSender(s3re::game::lobby::CUDPSession* self, void* edx, std::uint32_t address);
+std::uint32_t __fastcall Lobby_CUDPSession_AddSender(s3re::game::lobby::CUDPSession* self, void* edx, const s3re::game::lobby::SocketAddress* address);
 std::int32_t __fastcall Lobby_CUDPSession_Close(s3re::game::lobby::CUDPSession* self, void* edx);
 void* __fastcall Lobby_CUDPSession_Construct(s3re::game::lobby::CUDPSession* self, void* edx);
 void __fastcall Lobby_CUDPSession_Destroy(s3re::game::lobby::CUDPSession* self, void* edx);
@@ -26,7 +26,7 @@ std::uint32_t __fastcall Lobby_CUDPSession_Wait(s3re::game::lobby::CUDPSession* 
 
 namespace s3re::game::lobby {
 
-__forceinline std::uint32_t CUDPSession::AddSender(std::uint32_t address) {
+__forceinline std::uint32_t CUDPSession::AddSender(const s3re::game::lobby::SocketAddress* address) {
     return S3RE_CALL(0x005ee8a0, s3re::game::Lobby_CUDPSession_AddSender)(this, nullptr, address);
 }
 __forceinline std::int32_t CUDPSession::Close() {

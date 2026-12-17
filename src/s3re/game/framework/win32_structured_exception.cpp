@@ -203,7 +203,7 @@ CStructuredException* AsStructured(void* self) { return static_cast<CStructuredE
 
 // The ios virtual base of a stream (its vbtable's second entry); null for a
 // null stream (the compiler's check; the original then reads through null).
-Ios* IosOf(void* stream) {
+Ios* NullableIosOf(void* stream) {
     if (stream == nullptr) {
         return nullptr;
     }
@@ -357,25 +357,25 @@ String* DescribeStructured(void* self, String* result, int wrongStreambufByte) {
     void* const out = stream;  // (the ostream part is the stream's start)
     S3RE_CALL(kOstrstreamConstruct, msvc6::old_ios::Host_Ostrstream_Ctor)(reinterpret_cast<s3re::msvc6::old_ios::Ostream*>(stream), nullptr, frame.buffer, kBufferSize, kModeOut, 1);
     if (wrongStreambufByte >= 0) {
-        static_cast<std::uint8_t*>(IosOf(stream)->streambuf)[wrongStreambufByte] ^= 1;
+        static_cast<std::uint8_t*>(NullableIosOf(stream)->streambuf)[wrongStreambufByte] ^= 1;
     }
 
-    void* s = Put(out, texts::kStructuredExceptionHead.c_str());
-    SetHex(IosOf(s), false);
+    msvc6::old_ios::Ostream* s = Put(out, texts::kStructuredExceptionHead.c_str());
+    SetHex(NullableIosOf(s), false);
     s = S3RE_CALL(kOstreamPutUnsigned, msvc6::old_ios::Host_Ostream_PutUnsigned)(
-        static_cast<s3re::msvc6::old_ios::Ostream*>(s), nullptr, static_cast<std::uint32_t>(exception->code));
+        s, nullptr, static_cast<std::uint32_t>(exception->code));
     s = Put(s, texts::kOccurredAt.c_str());
-    SetHex(IosOf(s), false);
+    SetHex(NullableIosOf(s), false);
     msvc6::old_ios::Ostream* const atAddress = S3RE_CALL(kOstreamPutPointer, msvc6::old_ios::Host_Ostream_PutPointer)(
-        static_cast<s3re::msvc6::old_ios::Ostream*>(s), nullptr, exception->record.ExceptionAddress);
+        s, nullptr, exception->record.ExceptionAddress);
     Put(atAddress, texts::kPeriodSpace.c_str());
 
     if (exception->code == EXCEPTION_ACCESS_VIOLATION) {
         const bool write = exception->record.ExceptionInformation[0] != 0;
         s = Put(out, write ? texts::kWriteTo.c_str() : texts::kReadFrom.c_str());
-        SetHex(IosOf(s), write);
-        void* const failed = S3RE_CALL(kOstreamPutLong, msvc6::old_ios::Host_Ostream_PutUnsignedLong)(
-            static_cast<s3re::msvc6::old_ios::Ostream*>(s), nullptr,
+        SetHex(NullableIosOf(s), write);
+        msvc6::old_ios::Ostream* const failed = S3RE_CALL(kOstreamPutLong, msvc6::old_ios::Host_Ostream_PutUnsignedLong)(
+            s, nullptr,
             static_cast<std::uint32_t>(exception->record.ExceptionInformation[1]));
         Put(failed, texts::kFailedPeriod.c_str());
     } else if (const char* const text = CodeText(exception->code); text != nullptr) {
@@ -383,7 +383,7 @@ String* DescribeStructured(void* self, String* result, int wrongStreambufByte) {
     }
 
     // 0x614ace: the stream's text (pcount() characters of str()).
-    const auto* streamBuf = static_cast<const Streambuf*>(IosOf(stream)->streambuf);
+    const auto* streamBuf = static_cast<const Streambuf*>(NullableIosOf(stream)->streambuf);
     const std::uint32_t count = streamBuf->pptr >= streamBuf->pbase ? streamBuf->pptr - streamBuf->pbase : 0;
     const auto* text = reinterpret_cast<const char*>(static_cast<std::uintptr_t>(
         CallThis(S3RE_CALL(kStrstreambufStr, msvc6::old_ios::Host_Strstreambuf_Str), streamBuf)));

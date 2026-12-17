@@ -340,7 +340,7 @@ std::uint32_t __fastcall GetMemberDword5C(void* self, void*);
 std::uint32_t __fastcall GetMemberDword64(void* self, void*);
 std::uint8_t __fastcall GetMemberByte68(void* self, void*);
 std::uint32_t __fastcall GetMemberDword70(void* self, void*);
-std::uint32_t __fastcall LobbyClient_CGroup_GetText(lobby::Group* self, void*, std::uint32_t result);
+msvc6::String* __fastcall LobbyClient_CGroup_GetText(lobby::Group* self, void*, msvc6::String* result);
 
 inline std::uint32_t DirkPlayer::NetPlayerId() const { return S3RE_CALL(0x00618250, Folded_GetMember4)(const_cast<DirkPlayer*>(this), nullptr); }
 inline std::uint32_t DirkPlayer::PlayerId() const { return S3RE_CALL(0x0049f4d0, GetMemberDword10)(const_cast<DirkPlayer*>(this), nullptr); }
@@ -350,10 +350,9 @@ inline std::uint32_t DirkPlayer::Race() const { return S3RE_CALL(0x0049f510, Get
 inline std::uint8_t DirkPlayer::RaceLocked() const { return S3RE_CALL(0x0049f580, GetMemberByte68)(const_cast<DirkPlayer*>(this), nullptr); }
 inline std::uint32_t DirkPlayer::RequestedParty() const { return S3RE_CALL(0x0049dec0, GetMemberDword70)(const_cast<DirkPlayer*>(this), nullptr); }
 inline msvc6::String* DirkPlayer::Name(msvc6::String* result) {
-    return reinterpret_cast<msvc6::String*>(static_cast<std::uintptr_t>(
-        S3RE_CALL(0x005db260, LobbyClient_CGroup_GetText)(
+    return S3RE_CALL(0x005db260, LobbyClient_CGroup_GetText)(
             reinterpret_cast<lobby::Group*>(this), nullptr,
-            static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(result)))));
+            result);
 }
 inline std::uint32_t GameSettings::PlayerCount() { return reinterpret_cast<DirkPlayer*>(this)->RequestedRace(); }
 

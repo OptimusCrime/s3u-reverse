@@ -86,7 +86,7 @@ std::uint32_t __fastcall LobbyClient_CLobbyClient_AnswerPrivateChat(lobby::Lobby
                                                                     std::uint32_t a1);
 // net/lobby_client_objects.cpp
 // net/lobby_player_records.cpp
-std::uint32_t __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void*, std::uint32_t result);
+msvc6::String* __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void*, msvc6::String* result);
 // net/lobby_private_chat.cpp
 std::uint32_t __fastcall LobbyClient_CPrivateChat_ConstructWithId(s3re::game::lobby::PrivateChat* self, void*, std::uint32_t id);
 // net/menu_shared_data.cpp
@@ -154,7 +154,7 @@ std::uint32_t FindPlayer(CLobbyDialog* self, std::uint32_t id) {
 void BuildQuestion(CLobbyDialog* self, String* message, std::uint32_t index) {
     const std::uint32_t at = self->players.FixIndex(index);
     String name;
-    self->players.Elements()[at].GetName(Address(&name));
+    self->players.Elements()[at].GetName(&name);
     __try {
         String question;
         msvc6::Join(&question, &name, texts::kLobbyWantsToChat.c_str());

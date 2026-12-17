@@ -307,8 +307,8 @@ bool Resolver::MovePlayer(std::uint32_t player, std::uint32_t party, std::uint32
             if (Setup(id)->Type() != kOpenSlot) {
                 continue;
             }
-            const std::uintptr_t from = reinterpret_cast<std::uintptr_t>(Setup(player));
-            Setup(id)->TakePlayer(reinterpret_cast<DirkPlayer*>(from));
+            DirkPlayer* const from = Setup(player);
+            Setup(id)->TakePlayer(from);
             break;
         }
     } else {

@@ -20,7 +20,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_GetMember11c(s3re::game::lobb
 s3re::game::lobby::Player* __fastcall LobbyClient_CLobbySession_GetOwnPlayer(s3re::game::lobby::LobbySession* self, void* edx, s3re::game::lobby::Player* result);
 std::uint32_t __fastcall LobbyClient_CLobbySession_GetPatchInfos(s3re::game::lobby::LobbySession* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t files, std::uint32_t versions, std::uint32_t ids, std::uint32_t dword);
 s3re::game::lobby::Player* __fastcall LobbyClient_CLobbySession_GetPrivateChatPartner(s3re::game::lobby::LobbySession* self, void* edx, s3re::game::lobby::Player* result, std::uint32_t id);
-std::uint32_t __fastcall LobbyClient_CLobbySession_GetPrivateChats(s3re::game::lobby::LobbySession* self, void* edx, std::uint32_t result);
+std::uint32_t __fastcall LobbyClient_CLobbySession_GetPrivateChats(s3re::game::lobby::LobbySession* self, void* edx, s3re::game::lobby::PrivateChatVector* result);
 std::uint32_t __fastcall LobbyClient_CLobbySession_GetTextMessage(s3re::game::lobby::LobbySession* self, void* edx, std::uint32_t id, s3re::msvc6::String* text, std::uint32_t arguments);
 std::uint32_t __fastcall LobbyClient_CLobbySession_IsConnectionLost(s3re::game::lobby::LobbySession* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CLobbySession_JoinGroup(s3re::game::lobby::LobbySession* self, void* edx, s3re::game::lobby::Group* group, const s3re::msvc6::String* a2);
@@ -77,7 +77,7 @@ __forceinline std::uint32_t LobbySession::GetPatchInfos(std::uint32_t a, std::ui
 __forceinline s3re::game::lobby::Player* LobbySession::GetPrivateChatPartner(s3re::game::lobby::Player* result, std::uint32_t id) {
     return S3RE_CALL(0x005cb7e0, s3re::game::LobbyClient_CLobbySession_GetPrivateChatPartner)(this, nullptr, result, id);
 }
-__forceinline std::uint32_t LobbySession::GetPrivateChats(std::uint32_t result) {
+__forceinline std::uint32_t LobbySession::GetPrivateChats(s3re::game::lobby::PrivateChatVector* result) {
     return S3RE_CALL(0x005c9e20, s3re::game::LobbyClient_CLobbySession_GetPrivateChats)(this, nullptr, result);
 }
 __forceinline std::uint32_t LobbySession::GetTextMessage(std::uint32_t id, s3re::msvc6::String* text, std::uint32_t arguments) {

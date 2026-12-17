@@ -159,7 +159,7 @@ void ShortenSpaceRuns(Cleanups& c, std::uint8_t* frame, String* copy) {
 
 void SendToGroup(Cleanups& c, std::uint8_t* frame, LobbySession* session, lobby::Group* group, String* copy) {
     lobby::Group* const local = reinterpret_cast<lobby::Group*>(frame + kGroupAt);
-    std::uint8_t* const message = frame + kObjectAt;
+    framework::CLMGeneric* const message = reinterpret_cast<framework::CLMGeneric*>(frame + kObjectAt);
     S3RE_CALL(kGroupsFind, watcom::LobbyGroupVector_Find)(GroupsOf(session), nullptr, group, local);
     auto* players =
         local->GetPlayers();
@@ -177,18 +177,18 @@ void SendToGroup(Cleanups& c, std::uint8_t* frame, LobbySession* session, lobby:
         const std::uint32_t from = session->ownPlayer->GetId();
         const std::uint32_t made =
             reinterpret_cast<std::uint32_t>(S3RE_CALL(kChatMessageConstruct, Lobby_CLMChatMessage2_Construct)(
-                reinterpret_cast<framework::CLMGeneric*>(message), nullptr, local->GetId(),
+                message, nullptr, local->GetId(),
                 static_cast<std::uint32_t>(from), copy, 0));
         c.Push(kMessageUnwind, message);
         players = local->GetPlayers();
         auto* to = reinterpret_cast<lobby::Player*>(
             players->data +
             S3RE_CALL(kPlayersIndexCheck, watcom::LobbyPlayerVector_FixIndex)(players, nullptr, i) * kPlayerBytes);
-        const std::uint32_t address = to->GetAddress();
-        session->connection->SendMessage(static_cast<std::uint32_t>(address), reinterpret_cast<void*>(made),
+        lobby::SocketAddress* const address = to->GetAddress();
+        session->connection->SendMessage(reinterpret_cast<std::uintptr_t>(address), reinterpret_cast<void*>(made),
                                          kSendDirect);
         c.Pop();
-        reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
+        message->Destroy();
     }
     const std::uint32_t own = session->ownPlayer->GetId();
     lobby::ChatMessage* const chat = reinterpret_cast<lobby::ChatMessage*>(message)->ConstructFull(

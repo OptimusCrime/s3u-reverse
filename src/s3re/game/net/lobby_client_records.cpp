@@ -85,9 +85,9 @@ T* AsPointer(std::uint32_t value) {
 }  // namespace
 
 // The replacements are declared here so that the tests below can name them.
-std::uint32_t __fastcall LobbyClient_CPlayer_GetAddress(lobby::Player* self, void* edx);
+lobby::SocketAddress* __fastcall LobbyClient_CPlayer_GetAddress(lobby::Player* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CPlayer_GetUnk50(lobby::Player* self, void* edx);
-const framework::Guid* __fastcall LobbyClient_CGroup_GetGuid(lobby::Group* self, void* edx, std::uint32_t result);
+const framework::Guid* __fastcall LobbyClient_CGroup_GetGuid(lobby::Group* self, void* edx, framework::Guid* result);
 std::uint32_t __fastcall LobbyClient_CGroup_GetPlayerCount(lobby::Group* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CGroup_GetServerNumbers(lobby::Group* self, void* edx, std::uint32_t result);
 std::uint32_t __fastcall LobbyClient_CGroup_GetFlag80(lobby::Group* self, void* edx);
@@ -95,7 +95,7 @@ lobby::PlayerVector* __fastcall LobbyClient_CGroup_GetPlayers(lobby::Group* self
 lobby::GroupVector* __fastcall LobbyClient_CGroup_GetGroups(lobby::Group* self, void* edx);
 watcom::VectorBase* __fastcall LobbyClient_CGroup_GetTextIds(lobby::Group* self, void* edx);
 watcom::VectorBase* __fastcall LobbyClient_CGroup_GetImages(lobby::Group* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CGroup_Less(lobby::Group* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall LobbyClient_CGroup_Less(lobby::Group* self, void* edx, lobby::Group* other);
 void __fastcall LobbyClient_CGroup_SetPlayerCounts(lobby::Group* self, void* edx, std::uint32_t a, std::uint32_t b,
                                                          std::uint32_t c);
 void __fastcall LobbyClient_CGroup_SetBlock84(lobby::Group* self, void* edx, std::uint32_t source);
@@ -121,8 +121,8 @@ S3RE_HOOK(0x005da4e0, LobbyClient_CPlayer_GetAddress, decltype(&LobbyClient_CPla
           LobbyClient_CPlayer_GetAddress);
 
 // Purpose: the player's lobby address record.
-std::uint32_t __fastcall LobbyClient_CPlayer_GetAddress(lobby::Player* self, void* /*edx*/) {
-    return Word(self->address);
+lobby::SocketAddress* __fastcall LobbyClient_CPlayer_GetAddress(lobby::Player* self, void* /*edx*/) {
+    return reinterpret_cast<lobby::SocketAddress *>(self->address);
 }
 
 S3RE_HOOK(0x005da4f0, LobbyClient_CPlayer_GetUnk50, decltype(&LobbyClient_CPlayer_GetUnk50), Original_LobbyClient_CPlayer_GetUnk50,
@@ -139,11 +139,11 @@ S3RE_HOOK(0x005db4c0, LobbyClient_CGroup_GetGuid, decltype(&LobbyClient_CGroup_G
           LobbyClient_CGroup_GetGuid);
 
 // Purpose: a copy of the GUID of the group's game (DirectPlay session).
-const framework::Guid* __fastcall LobbyClient_CGroup_GetGuid(lobby::Group* self, void* /*edx*/, std::uint32_t result) {
-    auto* const out = AsPointer<std::uint32_t>(result);
+const framework::Guid* __fastcall LobbyClient_CGroup_GetGuid(lobby::Group* self, void* /*edx*/, framework::Guid* result) {
+    auto* const out = AsPointer<std::uint32_t>(reinterpret_cast<std::uintptr_t>(result));
     const Group* const group = self;
     std::memcpy(out, group->entry.guid, sizeof(group->entry.guid));
-    return reinterpret_cast<const framework::Guid*>(result);
+    return result;
 }
 
 S3RE_HOOK(0x005db4f0, LobbyClient_CGroup_GetPlayerCount, decltype(&LobbyClient_CGroup_GetPlayerCount), Original_LobbyClient_CGroup_GetPlayerCount,
@@ -212,8 +212,8 @@ watcom::VectorBase* __fastcall LobbyClient_CGroup_GetImages(lobby::Group* self, 
 S3RE_HOOK(0x005db570, LobbyClient_CGroup_Less, decltype(&LobbyClient_CGroup_Less), Original_LobbyClient_CGroup_Less, LobbyClient_CGroup_Less);
 
 // Purpose: the order of the sorted group vectors: by group id.
-std::uint32_t __fastcall LobbyClient_CGroup_Less(lobby::Group* self, void* /*edx*/, std::uint32_t other) {
-    return self->id < AsPointer<Group>(other)->id ? 1 : 0;
+std::uint32_t __fastcall LobbyClient_CGroup_Less(lobby::Group* self, void* /*edx*/, lobby::Group* other) {
+    return self->id < other->id ? 1 : 0;
 }
 
 S3RE_HOOK(0x005dbf60, LobbyClient_CGroup_SetPlayerCounts,decltype(&LobbyClient_CGroup_SetPlayerCounts), Original_LobbyClient_CGroup_SetPlayerCounts,

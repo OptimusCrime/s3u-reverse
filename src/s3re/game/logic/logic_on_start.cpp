@@ -127,7 +127,7 @@ std::uint32_t __fastcall GetMemberDword10(void* self, void*);  // framework/fold
 std::uint32_t __stdcall AI_LoadGlobals(void* file);  // ai/ai_state.cpp
 std::uint32_t __fastcall DirkPlayer_SavedValues(DirkPlayer* self, void*, std::uint32_t* a, std::uint32_t* b, std::uint32_t* c);  // framework/folded_getters.cpp
 void __cdecl NoOp();  // ai/ai_constant_slots.cpp
-std::uint32_t __fastcall LobbyClient_CGroup_GetText(lobby::Group* self, void*, std::uint32_t result);  // net/lobby_group.cpp
+msvc6::String* __fastcall LobbyClient_CGroup_GetText(lobby::Group* self, void*, msvc6::String* result);  // net/lobby_group.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // framework/folded_getters.cpp
 void __fastcall CGameData_SeedRandom(CGameData* world, void* edx, std::uint32_t seed);  // world/random.cpp
 std::uint16_t __fastcall GameSettings_GetRandomSeed(const GameSettings* self, void*);  // ui/game_settings_access.cpp
@@ -519,7 +519,7 @@ void ReadLobbyId(CLogicThread* self, std::uint32_t i) {
                         lobby::Player* member = MemberAt(members(), found);
                         String memberName;
                         const String* nameOfMember =
-                            P<String>(member->GetName(U(&memberName)));
+                            member->GetName(&memberName);
                         differ = NamesDiffer(playerName, nameOfMember);
                         EraseAndFreeUnwinding(&memberName);  // state 6
                     });

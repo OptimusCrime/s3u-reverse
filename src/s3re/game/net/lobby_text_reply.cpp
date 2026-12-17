@@ -346,13 +346,11 @@ void AssertFromServer(std::uint8_t allocator) {
 // The received text into the session's text string.
 void TakeText(LobbySession* session, s3re::game::framework::CLMGeneric* message) {
     msvc6::String local;
-    const std::uint32_t text =
-        Address(S3RE_CALL(kGetText, Lobby_CLMMessage21_GetText)(message, nullptr, &local));
+    const msvc6::String* const text =
+        S3RE_CALL(kGetText, Lobby_CLMMessage21_GetText)(message, nullptr, &local);
     volatile bool destroying = false;
     __try {
-        (&session->text)
-            ->AssignSubstr(reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(text)), 0,
-                           msvc6::detail::Npos());
+        (&session->text)->AssignSubstr(text, 0, msvc6::detail::Npos());
         destroying = true;
         local.Erase(0, msvc6::detail::Npos());
         local.Tidy(1);
@@ -440,14 +438,14 @@ struct GroupVisibleFields {
 static_assert(offsetof(GroupVisibleFields, visibleGroups) == 0xb8);
 
 
-std::uint32_t Find(watcom::VectorBase* vector, std::uint32_t value, std::uint32_t mode, std::uint32_t* index) {
-    return vector->Find(AsPointer(value), mode, index);
+std::uint32_t Find(watcom::VectorBase* vector, lobby::Group* value, std::uint32_t mode, std::uint32_t* index) {
+    return vector->Find(value, mode, index);
 }
 
 }  // namespace
 
 using AddVisibleGroupFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t group);
-void __fastcall LobbyClient_CGroup_AddVisibleGroup(lobby::Group* self, void* edx, std::uint32_t group);
+void __fastcall LobbyClient_CGroup_AddVisibleGroup(lobby::Group* self, void* edx, lobby::Group* group);
 
 S3RE_HOOK(0x005db880, LobbyClient_CGroup_AddVisibleGroup,decltype(&LobbyClient_CGroup_AddVisibleGroup), Original_LobbyClient_CGroup_AddVisibleGroup,
           LobbyClient_CGroup_AddVisibleGroup);
@@ -455,13 +453,13 @@ S3RE_HOOK(0x005db880, LobbyClient_CGroup_AddVisibleGroup,decltype(&LobbyClient_C
 // Purpose: adds a group to this group's sorted list of visible groups
 // (asserting that it isn't there yet); used by the lobby protocol's group
 // list handlers (vf07 / vf08).
-void __fastcall LobbyClient_CGroup_AddVisibleGroup(lobby::Group* self, void* /*edx*/, std::uint32_t group) {
+void __fastcall LobbyClient_CGroup_AddVisibleGroup(lobby::Group* self, void* /*edx*/, lobby::Group* group) {
     watcom::VectorBase* const groups = &reinterpret_cast<GroupVisibleFields*>(self)->visibleGroups;
     if (groups->length != 0) {
         std::uint32_t found = 0;
         if (Find(groups, group, kFindExact, &found) != 0) {
             AssertFailed({texts::kNotVisibleGroup.c_str(), ConditionTemp::TidyAssign, kThrowSyncError, kNotVisibleLine},
-                         static_cast<std::uint8_t>(group));
+                         static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(group)));
         }
     }
     std::uint32_t position = 0;
@@ -469,7 +467,7 @@ void __fastcall LobbyClient_CGroup_AddVisibleGroup(lobby::Group* self, void* /*e
         Find(groups, group, kFindInsert, &position);
     }
     S3RE_CALL(kGroupInsertAt, watcom::LobbyGroupVector_InsertAt)(
-        groups, nullptr, position, reinterpret_cast<const s3re::game::lobby::Group*>(group));
+        groups, nullptr, position, group);
 }
 
 // CLobbySession::vf31_sub48 (0x005d96b0) (sender, message) ret 8 on the
@@ -521,9 +519,9 @@ std::uint32_t GroupIndex(watcom::VectorBase* groups, std::int32_t i) {
     return 0;
 }
 
-std::uint32_t GroupAt(watcom::VectorBase* groups, std::int32_t i) {
+lobby::Group* GroupAt(watcom::VectorBase* groups, std::int32_t i) {
     const std::uint32_t index = GroupIndex(groups, i);
-    return groups->data + index * kGroupBytes;
+    return reinterpret_cast<game::lobby::Group*>(groups->data + index * kGroupBytes);
 }
 
 }  // namespace
@@ -547,9 +545,9 @@ void __fastcall LobbyClient_CLobbySession_vf31_sub48(s3re::game::lobby::MessageH
         return;
     }
     for (std::uint32_t i = 0; i < groups->length; ++i) {
-        const std::uint32_t group = GroupAt(groups, static_cast<std::int32_t>(i));
-        if ((reinterpret_cast<lobby::Group*>(group)->GetFlags() & kGroupPublishedFlag) != 0) {
-            lobby::Group* const target = reinterpret_cast<game::lobby::Group*>(GroupAt(groups, static_cast<std::int32_t>(i)));
+        lobby::Group* const group = GroupAt(groups, static_cast<std::int32_t>(i));
+        if ((group->GetFlags() & kGroupPublishedFlag) != 0) {
+            lobby::Group* const target = GroupAt(groups, static_cast<std::int32_t>(i));
             std::uint8_t status[kStatusBytes];
             (target)
                 ->SetBlock84(Address(
@@ -1527,10 +1525,10 @@ void HandOutChat(LobbySession* session, s3re::game::framework::CLMGeneric* messa
         const auto* const v = static_cast<const watcom::VectorBase*>(AsPointer(list));
         const std::uint32_t at = S3RE_CALL(kStringIndexCheck, WCValOrderedVector_String_IndexCheck)(
             reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(list)), nullptr, i);
-        const std::uint32_t text = v->data + at * kStringBytes;
+        const msvc6::String* const text = reinterpret_cast<const msvc6::String*>(v->data + at * kStringBytes);
         const std::uint32_t id = message->FirstDword();
         lobby::ChatMessage* const made = chat.ConstructFull(
-            id, 0, reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(text)), 0);
+            id, 0, text, 0);
         stage = 11;
         session->AddChatMessage(made);
         stage = 10;
@@ -1837,10 +1835,10 @@ std::uint32_t __fastcall WrongAddVisible(GroupVisibleFields* self, void* edx, st
     watcom::VectorBase* const groups = &self->visibleGroups;
     if (groups->length == 0) {
         std::uint32_t position = 0;
-        Find(groups, group, kFindInsert, &position);
+        Find(groups, reinterpret_cast<game::lobby::Group*>(group), kFindInsert, &position);
         return Call(kGroupInsertAt, Address(groups), position, group);
     }
-    LobbyClient_CGroup_AddVisibleGroup(reinterpret_cast<game::lobby::Group*>(self), edx, group);
+    LobbyClient_CGroup_AddVisibleGroup(reinterpret_cast<game::lobby::Group*>(self), edx, reinterpret_cast<game::lobby::Group*>(group));
     return 0;
 }
 

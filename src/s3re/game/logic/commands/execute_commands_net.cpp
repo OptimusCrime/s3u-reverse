@@ -55,7 +55,7 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __fastcall CLogicThread_ShowMessage(CLogicThread* self, void*, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
 msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
-std::uint32_t __fastcall LobbyClient_CGroup_GetText(lobby::Group* self, void*, std::uint32_t result);  // net/lobby_group.cpp
+msvc6::String* __fastcall LobbyClient_CGroup_GetText(lobby::Group* self, void*, msvc6::String* result);  // net/lobby_group.cpp
 ai::ComputerPlayer* __fastcall CComputerPlayer_Construct(ai::ComputerPlayer* self, void*, s3re::game::CGameData* world, std::uint32_t queue, std::uint32_t player, std::uint32_t first);  // ai/ai_computer_player_init.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 void __fastcall CGameData_DumpTableToFile(CGameData* world, void*, const std::uint8_t* start, const std::uint8_t* end, std::uint32_t kind);  // logic/sync_dump.cpp
@@ -176,8 +176,7 @@ void ShowPlayerText(Run& run, std::uint32_t id, std::uint32_t player, std::uint3
     void* setup = g_gameSettings->PlayerSetup(player);
     String name;
     using NameFn = String*(__fastcall*)(void*, void*, String*);
-    String* got = reinterpret_cast<s3re::msvc6::String*>(
-        static_cast<lobby::Group*>(setup)->GetText(reinterpret_cast<std::uint32_t>(&name)));
+    String* got = static_cast<lobby::Group*>(setup)->GetText(&name);
     const char* nameText = got->CStr();
     char buffer[2048];
     Format(buffer, GfxText(id), nameText);

@@ -173,18 +173,18 @@ bool TakeArgument(const String* line, const GameText& option, std::uint32_t opti
 msvc6::old_ios::Ostream* PutText(void* stream, const GameText& text) {
     return S3RE_CALL(kStreamPutText, msvc6::old_ios::Host_Ostream_PutText)(static_cast<s3re::msvc6::old_ios::Ostream*>(stream), nullptr, text.c_str());
 }
-msvc6::old_ios::Ostream* PutInt(void* stream, std::int32_t value) {
-    return S3RE_CALL(kStreamPutInt, msvc6::old_ios::Host_Ostream_PutInt)(static_cast<s3re::msvc6::old_ios::Ostream*>(stream), nullptr, value);
+msvc6::old_ios::Ostream* PutInt(msvc6::old_ios::Ostream* stream, std::int32_t value) {
+    return S3RE_CALL(kStreamPutInt, msvc6::old_ios::Host_Ostream_PutInt)(stream, nullptr, value);
 }
-void EndLine(void* stream) {
+void EndLine(msvc6::old_ios::Ostream* stream) {
     msvc6::old_ios::Ostream* const afterNewline =
-        S3RE_CALL(kStreamPut, msvc6::old_ios::Host_Ostream_PutChar)(static_cast<s3re::msvc6::old_ios::Ostream*>(stream), nullptr, kNewline);
+        S3RE_CALL(kStreamPut, msvc6::old_ios::Host_Ostream_PutChar)(stream, nullptr, kNewline);
     CallThis(S3RE_CALL(kApplyManipulator, ostream_ApplyManipulator), AsPointer(afterNewline), kFlushManipulator);
 }
 
 // The ios virtual base of a stream (its vbtable's second entry); null for a
 // null stream (the compiler's check).
-Ios* IosOf(void* stream) {
+Ios* NullableIosOf(void* stream) {
     if (stream == nullptr) {
         return nullptr;
     }
@@ -194,7 +194,7 @@ Ios* IosOf(void* stream) {
 
 // The inlined "<< hex": setf(ios::hex, ios::basefield) under the lock.
 void SetHex(void* stream) {
-    Ios* ios = IosOf(stream);
+    Ios* ios = NullableIosOf(stream);
     const std::uint32_t basefield = static_cast<std::uint32_t>(g_iosBasefield.get());
     CallCdecl(kIosLock, ios);
     ios->flags = (ios->flags & ~basefield) | (basefield & kIosHex);
@@ -209,7 +209,7 @@ void WriteVersionFile(const String* fileName) {
     EndLine(PutText(file, texts::kVersionInfosTitle));
 
     const std::int32_t version = g_versionNumber;
-    void* stream = PutText(file, texts::kVersionLabel);
+    msvc6::old_ios::Ostream* stream = PutText(file, texts::kVersionLabel);
     stream = PutInt(stream, version / 100);
     stream = PutText(stream, texts::kFullStop);
     EndLine(PutInt(stream, version % 100));
@@ -219,7 +219,7 @@ void WriteVersionFile(const String* fileName) {
     stream = PutText(PutInt(stream, static_cast<std::int32_t>(g_buildInfo[0])), texts::kColon);
     SetHex(stream);
     stream = PutInt(stream, static_cast<std::int32_t>(g_buildInfo[1]));
-    CallThis(kIosSetf, IosOf(stream), kIosDec, g_iosBasefield.get());
+    CallThis(kIosSetf, NullableIosOf(stream), kIosDec, g_iosBasefield.get());
     EndLine(stream);
     S3RE_CALL(kExit, host::HostExit)(0);
 }

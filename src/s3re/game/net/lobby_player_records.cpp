@@ -108,7 +108,7 @@ std::uint32_t __fastcall LobbyClient_CPlayer_ConstructFull(s3re::game::lobby::Pl
                                                           std::uint32_t unk50);
 s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_Copy(lobby::Player* self, void* edx, const s3re::game::lobby::Player* other);
 void __fastcall LobbyClient_CPlayer_Destroy(s3re::game::lobby::Player* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void* edx, std::uint32_t result);
+msvc6::String* __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void* edx, msvc6::String* result);
 s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_Assign(lobby::Player* self, void* edx, const s3re::game::lobby::Player* other);
 std::uint32_t __fastcall LobbyClient_CLobbyClientError_Construct(s3re::game::lobby::CLobbyClientError* self, void* edx, msvc6::String* text,
                                                                 std::uint32_t code, std::uint32_t mostDerived);
@@ -413,9 +413,9 @@ S3RE_HOOK(0x005da3b0, LobbyClient_CPlayer_GetName, decltype(&LobbyClient_CPlayer
           LobbyClient_CPlayer_GetName);
 
 // Purpose: a copy of the player's name.
-std::uint32_t __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void* /*edx*/, std::uint32_t result) {
-    String* const out = AsPointer<String>(result);
-    MakeEmpty(out, static_cast<std::uint8_t>(result));
+msvc6::String* __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void* /*edx*/, msvc6::String* result) {
+    String* const out = result;
+    MakeEmpty(out, static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(result)));
     msvc6::String_AssignSubstr(out, nullptr, &self->name, 0, msvc6::detail::Npos());
     return result;
 }

@@ -233,7 +233,7 @@ void AddToParent(Cleanups& c, LobbySession* session, s3re::game::framework::CLMG
         Assert(kTidyTemps, texts::kIndexFound, kTidyTemps, kThrowSyncError, h.firstLine);
     }
     MakeGroup(c, message, h, 0, [&](std::uint32_t made) {
-        GroupAt(session, index)->AddVisibleGroup(made);
+        GroupAt(session, index)->AddVisibleGroup(reinterpret_cast<lobby::Group*>(made));
     });
 }
 
@@ -286,9 +286,7 @@ void OpenPrivateChat(Cleanups& c, LobbySession* session, std::uint32_t sender, s
             VectorBase* const players = PlayersOf(group);
             const std::uint32_t at = S3RE_CALL(kPlayerIndexCheck, watcom::LobbyPlayerVector_FixIndex)(players, nullptr, i);
             lobby::Player* const record = reinterpret_cast<lobby::Player*>(players->data + at * kPlayerBytes);
-            if ((reinterpret_cast<lobby::SocketAddress*>(record->GetAddress())
-                     ->Equal(reinterpret_cast<const lobby::SocketAddress*>(sender)) &
-                 0xff) != 0) {
+            if ((record->GetAddress()->Equal(reinterpret_cast<const lobby::SocketAddress*>(sender)) & 0xff) != 0) {
                 break;
             }
             ++i;

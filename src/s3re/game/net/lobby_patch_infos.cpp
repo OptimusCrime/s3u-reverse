@@ -235,7 +235,7 @@ void SendRequests(Cleanups& c, LobbySession* session, const std::uint32_t* args)
         line.Tidy(1);
         EraseAndFree(c, &host);
         const std::uint32_t sender = reinterpret_cast<lobby::CUDPSession*>(session)->AddSender(
-            reinterpret_cast<std::uintptr_t>(AddressAt(session, i)));
+            AddressAt(session, i));
         session->connection->OpenPlayer(sender);
         std::uint8_t request[0x20] = {};
         const std::uint32_t made = reinterpret_cast<std::uint32_t>(S3RE_CALL(kRequestConstruct, Lobby_CLMCheckFileVersion_Construct)(reinterpret_cast<framework::CLMGeneric*>(request), nullptr, static_cast<std::uint32_t>(args[0]), static_cast<std::uint32_t>(args[1]), static_cast<std::uint32_t>(args[2])));

@@ -369,7 +369,7 @@ bool Command::IsPlayer(const Whisper& w, std::uint32_t i, msvc6::String* upperNa
     String* const playerName = At(w.playerName);
     String* const upperPlayer = At(w.upperPlayer);
     const msvc6::String* const named =
-        reinterpret_cast<const msvc6::String*>(PlayerAt(i)->GetName(Address(playerName)));
+        PlayerAt(i)->GetName(playerName);
     c_.Push(kStringDestroy, playerName);
     const msvc6::String* const upper =
         S3RE_CALL(kToUpperCopy, game::ui::Lobby_ToUpperCopy)(named, nullptr, upperPlayer);
@@ -382,17 +382,18 @@ bool Command::IsPlayer(const Whisper& w, std::uint32_t i, msvc6::String* upperNa
 
 // The message sent to player i; the line "Whispering to name: message".
 void Command::WhisperTo(const Whisper& w, std::uint32_t i) {
-    std::uint8_t* const message = frame_ + kLobbyMessageAt;
+    framework::CLMGeneric* const message = reinterpret_cast<framework::CLMGeneric*>(frame_ + kLobbyMessageAt);
     const std::uint32_t own = session_->ownPlayer->GetId();
     const std::uint32_t made = reinterpret_cast<std::uint32_t>(S3RE_CALL(
-        kWhisperConstruct, Lobby_CLMChatMessage2_Construct)(reinterpret_cast<framework::CLMGeneric*>(message), nullptr,
+        kWhisperConstruct, Lobby_CLMChatMessage2_Construct)(message, nullptr,
                                                             reinterpret_cast<lobby::Group*>(frame_ + kGroupAt)->GetId(),
                                                             static_cast<std::uint32_t>(own), Message(), kWhisperFlag));
     c_.Push(kMessageUnwind, message);
-    const std::uint32_t address = PlayerAt(i)->GetAddress();
-    session_->connection->SendMessage(static_cast<std::uint32_t>(address), reinterpret_cast<void*>(made), kSendDirect);
+    lobby::SocketAddress* const address = PlayerAt(i)->GetAddress();
+    session_->connection->SendMessage(reinterpret_cast<std::uintptr_t>(address), reinterpret_cast<void*>(made),
+                                      kSendDirect);
     c_.Pop();
-    reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
+    message->Destroy();
     String* const first = At(w.lineFirst);
     String* const second = At(w.lineSecond);
     String* const third = At(w.lineThird);
@@ -487,14 +488,14 @@ void Command::RunWhisper(const Whisper& w) {
 }
 
 void Command::SendCommand() {
-    std::uint8_t* const message = frame_ + kLobbyMessageAt;
+    framework::CLMGeneric* const message = reinterpret_cast<framework::CLMGeneric*>(frame_ + kLobbyMessageAt);
     const std::uint32_t made = reinterpret_cast<std::uint32_t>(S3RE_CALL(
-        kCommandConstruct, Lobby_CLMChatCommand_Construct)(reinterpret_cast<framework::CLMGeneric*>(message), nullptr,
+        kCommandConstruct, Lobby_CLMChatCommand_Construct)(message, nullptr,
                                                            reinterpret_cast<lobby::Group*>(group_)->GetId(), text_, 0));
     c_.Push(kMessageUnwind, message);
     session_->connection->SendMessage(session_->connectionArg, reinterpret_cast<void*>(made), kSendServer);
     c_.Pop();
-    reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
+    message->Destroy();
 }
 
 void Command::Run() {

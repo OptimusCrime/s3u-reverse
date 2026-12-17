@@ -111,18 +111,18 @@ void FormatName(CLobbyDialog* self, GroupVector& games, Dword k, char* buffer) {
     String name;
     if (sameVersion) {
         if ((Game(games, k)->entry.flags & 1) != 0) {
-            Game(games, k)->GetName(Addr(&name));
+            Game(games, k)->GetName(&name);
             const char* text = PtrOrEmpty(name);
             const char* const extra = self->graphics->TextAddress(gl::kTextFull, kAllChars);
             sprintf(buffer, texts::kTwoStrings.c_str(), text, extra);
         } else {
-            Game(games, k)->GetName(Addr(&name));
+            Game(games, k)->GetName(&name);
             sprintf(buffer, texts::kPercentS.c_str(), PtrOrEmpty(name));
         }
     } else {
         const Group* const first = Game(games, k);
         const Group* const second = Game(games, k);
-        Game(games, k)->GetName(Addr(&name));
+        Game(games, k)->GetName(&name);
         const char* text = PtrOrEmpty(name);
         const std::int32_t low = static_cast<std::int32_t>(first->entry.version) % 100;
         const std::int32_t high = static_cast<std::int32_t>(second->entry.version) / 100;
