@@ -103,7 +103,7 @@ void* __fastcall Lobby_CWinsockLoader_Construct(void* self, void*) {
     return self;
 }
 
-using ConstructFn = void*(__fastcall*)(void* self, void* edx);
+using ConstructFn = decltype(&Lobby_CWinsockLoader_Construct);
 S3RE_HOOK(0x005ec550, Lobby_CWinsockLoader_Construct, ConstructFn, Original_Lobby_CWinsockLoader_Construct,
           Lobby_CWinsockLoader_Construct);
 
@@ -121,11 +121,9 @@ using Api6 = std::uint32_t(__stdcall*)(std::uint32_t, std::uint32_t, std::uint32
 
 // Wrapper types (the wrappers' own conventions).
 using Wrap0 = std::uint32_t(__stdcall*)();
-using WrapStack1 = std::uint32_t(__stdcall*)(std::uint32_t);
 using Wrap1 = std::uint32_t(__fastcall*)(std::uint32_t);
 using Wrap2 = std::uint32_t(__fastcall*)(std::uint32_t, std::uint32_t);
 using Wrap3 = std::uint32_t(__fastcall*)(std::uint32_t, std::uint32_t, std::uint32_t);
-using Wrap5 = std::uint32_t(__fastcall*)(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
 using Wrap6 = std::uint32_t(__fastcall*)(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
                                          std::uint32_t);
 
@@ -234,27 +232,29 @@ std::uint32_t __fastcall Lobby_Winsock_select(std::uint32_t count, std::uint32_t
     return Call5<kSelect>(count, read, write, except, timeout);
 }
 
-S3RE_HOOK(0x005ec7b0, Lobby_Winsock_socket, Wrap3, Original_Lobby_Winsock_socket, Lobby_Winsock_socket);
-S3RE_HOOK(0x005ec7d0, Lobby_Winsock_bind, Wrap3, Original_Lobby_Winsock_bind, Lobby_Winsock_bind);
-S3RE_HOOK(0x005ec7f0, Lobby_Winsock_getsockname, Wrap3, Original_Lobby_Winsock_getsockname,
+S3RE_HOOK(0x005ec7b0, Lobby_Winsock_socket, decltype(&Lobby_Winsock_socket), Original_Lobby_Winsock_socket, Lobby_Winsock_socket);
+S3RE_HOOK(0x005ec7d0, Lobby_Winsock_bind, decltype(&Lobby_Winsock_bind), Original_Lobby_Winsock_bind, Lobby_Winsock_bind);
+S3RE_HOOK(0x005ec7f0, Lobby_Winsock_getsockname, decltype(&Lobby_Winsock_getsockname), Original_Lobby_Winsock_getsockname,
           Lobby_Winsock_getsockname);
-S3RE_HOOK(0x005ec810, Lobby_Winsock_htonl, Wrap1, Original_Lobby_Winsock_htonl, Lobby_Winsock_htonl);
-S3RE_HOOK(0x005ec830, Lobby_Winsock_htons, Wrap1, Original_Lobby_Winsock_htons, Lobby_Winsock_htons);
-S3RE_HOOK(0x005ec850, Lobby_Winsock_inet_addr, Wrap1, Original_Lobby_Winsock_inet_addr, Lobby_Winsock_inet_addr);
-S3RE_HOOK(0x005ec870, Lobby_Winsock_ntohs, Wrap1, Original_Lobby_Winsock_ntohs, Lobby_Winsock_ntohs);
+S3RE_HOOK(0x005ec810, Lobby_Winsock_htonl, decltype(&Lobby_Winsock_htonl), Original_Lobby_Winsock_htonl, Lobby_Winsock_htonl);
+S3RE_HOOK(0x005ec830, Lobby_Winsock_htons, decltype(&Lobby_Winsock_htons), Original_Lobby_Winsock_htons, Lobby_Winsock_htons);
+S3RE_HOOK(0x005ec850, Lobby_Winsock_inet_addr, decltype(&Lobby_Winsock_inet_addr), Original_Lobby_Winsock_inet_addr, Lobby_Winsock_inet_addr);
+S3RE_HOOK(0x005ec870, Lobby_Winsock_ntohs, decltype(&Lobby_Winsock_ntohs), Original_Lobby_Winsock_ntohs, Lobby_Winsock_ntohs);
+using WrapStack1 = decltype(&Lobby_Winsock_inet_ntoa);
 S3RE_HOOK(0x005ec890, Lobby_Winsock_inet_ntoa, WrapStack1, Original_Lobby_Winsock_inet_ntoa,
           Lobby_Winsock_inet_ntoa);
-S3RE_HOOK(0x005ec8b0, Lobby_Winsock_gethostbyname, Wrap1, Original_Lobby_Winsock_gethostbyname,
+S3RE_HOOK(0x005ec8b0, Lobby_Winsock_gethostbyname, decltype(&Lobby_Winsock_gethostbyname), Original_Lobby_Winsock_gethostbyname,
           Lobby_Winsock_gethostbyname);
-S3RE_HOOK(0x005ec8c0, Lobby_Winsock_WSAGetLastError, Wrap0, Original_Lobby_Winsock_WSAGetLastError,
+S3RE_HOOK(0x005ec8c0, Lobby_Winsock_WSAGetLastError, decltype(&Lobby_Winsock_WSAGetLastError), Original_Lobby_Winsock_WSAGetLastError,
           Lobby_Winsock_WSAGetLastError);
-S3RE_HOOK(0x005ec8e0, Lobby_Winsock_WSAStartup, Wrap2, Original_Lobby_Winsock_WSAStartup, Lobby_Winsock_WSAStartup);
-S3RE_HOOK(0x005ec900, Lobby_Winsock_WSACleanup, Wrap0, Original_Lobby_Winsock_WSACleanup, Lobby_Winsock_WSACleanup);
-S3RE_HOOK(0x005ec920, Lobby_Winsock_closesocket, Wrap1, Original_Lobby_Winsock_closesocket,
+S3RE_HOOK(0x005ec8e0, Lobby_Winsock_WSAStartup, decltype(&Lobby_Winsock_WSAStartup), Original_Lobby_Winsock_WSAStartup, Lobby_Winsock_WSAStartup);
+S3RE_HOOK(0x005ec900, Lobby_Winsock_WSACleanup, decltype(&Lobby_Winsock_WSACleanup), Original_Lobby_Winsock_WSACleanup, Lobby_Winsock_WSACleanup);
+S3RE_HOOK(0x005ec920, Lobby_Winsock_closesocket, decltype(&Lobby_Winsock_closesocket), Original_Lobby_Winsock_closesocket,
           Lobby_Winsock_closesocket);
-S3RE_HOOK(0x005ec940, Lobby_Winsock_shutdown, Wrap2, Original_Lobby_Winsock_shutdown, Lobby_Winsock_shutdown);
-S3RE_HOOK(0x005ec960, Lobby_Winsock_sendto, Wrap6, Original_Lobby_Winsock_sendto, Lobby_Winsock_sendto);
-S3RE_HOOK(0x005ec990, Lobby_Winsock_recvfrom, Wrap6, Original_Lobby_Winsock_recvfrom, Lobby_Winsock_recvfrom);
+S3RE_HOOK(0x005ec940, Lobby_Winsock_shutdown, decltype(&Lobby_Winsock_shutdown), Original_Lobby_Winsock_shutdown, Lobby_Winsock_shutdown);
+S3RE_HOOK(0x005ec960, Lobby_Winsock_sendto, decltype(&Lobby_Winsock_sendto), Original_Lobby_Winsock_sendto, Lobby_Winsock_sendto);
+S3RE_HOOK(0x005ec990, Lobby_Winsock_recvfrom, decltype(&Lobby_Winsock_recvfrom), Original_Lobby_Winsock_recvfrom, Lobby_Winsock_recvfrom);
+using Wrap5 = decltype(&Lobby_Winsock_select);
 S3RE_HOOK(0x005ec9c0, Lobby_Winsock_select, Wrap5, Original_Lobby_Winsock_select, Lobby_Winsock_select);
 
 #if S3RE_WITH_TESTS

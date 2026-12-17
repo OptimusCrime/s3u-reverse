@@ -108,8 +108,8 @@ void UpdateShortage(EconomyAgent* self, std::uint16_t stock, std::uint8_t entry,
 void __fastcall T_ECONOMY_AGENT_Run(EconomyAgent* self, void* edx);
 void __fastcall T_ECONOMY_AGENT_UpdateMaterialShortages(EconomyAgent* self, void* edx);
 
-S3RE_HOOK(0x00567890, T_ECONOMY_AGENT_Run, AgentStepFn, Original_T_ECONOMY_AGENT_Run, T_ECONOMY_AGENT_Run);
-S3RE_HOOK(0x0056aa60, T_ECONOMY_AGENT_UpdateMaterialShortages, AgentStepFn,
+S3RE_HOOK(0x00567890, T_ECONOMY_AGENT_Run, decltype(&T_ECONOMY_AGENT_Run), Original_T_ECONOMY_AGENT_Run, T_ECONOMY_AGENT_Run);
+S3RE_HOOK(0x0056aa60, T_ECONOMY_AGENT_UpdateMaterialShortages, decltype(&T_ECONOMY_AGENT_UpdateMaterialShortages),
           Original_T_ECONOMY_AGENT_UpdateMaterialShortages, T_ECONOMY_AGENT_UpdateMaterialShortages);
 
 // Purpose: One turn of a computer player's economy agent: takes stock of the

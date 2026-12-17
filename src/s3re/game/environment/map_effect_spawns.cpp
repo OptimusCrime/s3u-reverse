@@ -215,13 +215,10 @@ void EndEffects(MapEffectTable* self, U tick, U time, U startKind, U endKind, U 
 
 }  // namespace
 
-using ResetFn = std::uint32_t(__fastcall*)(MapEffect* self, void* edx);
-using UnlinkFn = std::uint32_t(__fastcall*)(MapEffectTable* self, void* edx, std::uint32_t slot);
 using RemoveFn = std::uint32_t(__fastcall*)(MapEffectTable* self, void* edx, std::uint32_t kind, std::uint32_t id,
                                             std::uint32_t x, std::uint32_t y);
 using Spawn8Fn = std::uint32_t(__fastcall*)(MapEffectTable* self, void* edx, U, U, U, U, U, U, U, U);
 using Spawn9Fn = std::uint32_t(__fastcall*)(MapEffectTable* self, void* edx, U, U, U, U, U, U, U, U, U);
-using Spawn10Fn = std::uint32_t(__fastcall*)(MapEffectTable* self, void* edx, U, U, U, U, U, U, U, U, U, U);
 
 // Purpose: Empties a map effect record when its effect is removed (all fields back to "unused").
 std::uint32_t __fastcall MapEffect_Reset(MapEffect* self, void*) {
@@ -454,17 +451,20 @@ void __fastcall MapEffects_Spawn_5449f0(MapEffectTable* self, void*, U a1, U a2,
     MapEffects_Add(self, nullptr, &effect);
 }
 
+using ResetFn = decltype(&MapEffect_Reset);
 S3RE_HOOK(0x00543fd0, MapEffect_Reset, ResetFn, Original_MapEffect_Reset, MapEffect_Reset);
+using UnlinkFn = decltype(&MapEffects_Unlink);
 S3RE_HOOK(0x00545e40, MapEffects_Unlink, UnlinkFn, Original_MapEffects_Unlink, MapEffects_Unlink);
 S3RE_HOOK(0x00545c80, MapEffects_RemoveMatching, decltype(&MapEffects_RemoveMatching), Original_MapEffects_RemoveMatching,
           MapEffects_RemoveMatching);
 S3RE_HOOK(0x00545150, MapEffects_SpawnArrow, decltype(&MapEffects_SpawnArrow), Original_MapEffects_SpawnArrow, MapEffects_SpawnArrow);
-S3RE_HOOK(0x005453f0, MapEffects_SpawnProjectile1, Spawn9Fn, Original_MapEffects_SpawnProjectile1,
+S3RE_HOOK(0x005453f0, MapEffects_SpawnProjectile1, decltype(&MapEffects_SpawnProjectile1), Original_MapEffects_SpawnProjectile1,
           MapEffects_SpawnProjectile1);
-S3RE_HOOK(0x005458d0, MapEffects_SpawnProjectile0, Spawn9Fn, Original_MapEffects_SpawnProjectile0,
+S3RE_HOOK(0x005458d0, MapEffects_SpawnProjectile0, decltype(&MapEffects_SpawnProjectile0), Original_MapEffects_SpawnProjectile0,
           MapEffects_SpawnProjectile0);
-S3RE_HOOK(0x00545730, MapEffects_SpawnProjectile2, Spawn9Fn, Original_MapEffects_SpawnProjectile2,
+S3RE_HOOK(0x00545730, MapEffects_SpawnProjectile2, decltype(&MapEffects_SpawnProjectile2), Original_MapEffects_SpawnProjectile2,
           MapEffects_SpawnProjectile2);
+using Spawn10Fn = decltype(&MapEffects_SpawnProjectile);
 S3RE_HOOK(0x00545b90, MapEffects_SpawnProjectile, Spawn10Fn, Original_MapEffects_SpawnProjectile,
           MapEffects_SpawnProjectile);
 S3RE_HOOK(0x00544630, MapEffects_Spawn_544630, decltype(&MapEffects_Spawn_544630), Original_MapEffects_Spawn_544630, MapEffects_Spawn_544630);

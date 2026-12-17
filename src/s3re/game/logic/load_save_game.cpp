@@ -320,7 +320,7 @@ void __fastcall CLogicThread_LoadSaveGame(CLogicThread* self, void* /*edx*/, CMa
     world->minimap_ready = 1;
 }
 
-using LoadSaveGameFn = void(__fastcall*)(CLogicThread* self, void* edx, CMapFile* file);
+using LoadSaveGameFn = decltype(&CLogicThread_LoadSaveGame);
 S3RE_HOOK(0x00508fa0, CLogicThread_LoadSaveGame, LoadSaveGameFn, Original_CLogicThread_LoadSaveGame,
           CLogicThread_LoadSaveGame);
 

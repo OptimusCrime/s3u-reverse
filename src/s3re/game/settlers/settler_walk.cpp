@@ -182,8 +182,8 @@ std::uint32_t __fastcall CGameData_IsStationaryJob(CGameData*, void*, std::uint3
 
 S3RE_HOOK(0x00503940, CGameData_AddTileTraffic, decltype(&CGameData_AddTileTraffic), Original_CGameData_AddTileTraffic,
           CGameData_AddTileTraffic);
-S3RE_HOOK(0x004fa6d0, CGameData_IsWalkingJob, JobFn, Original_CGameData_IsWalkingJob, CGameData_IsWalkingJob);
-S3RE_HOOK(0x004fa880, CGameData_IsStationaryJob, JobFn, Original_CGameData_IsStationaryJob,
+S3RE_HOOK(0x004fa6d0, CGameData_IsWalkingJob, decltype(&CGameData_IsWalkingJob), Original_CGameData_IsWalkingJob, CGameData_IsWalkingJob);
+S3RE_HOOK(0x004fa880, CGameData_IsStationaryJob, decltype(&CGameData_IsStationaryJob), Original_CGameData_IsStationaryJob,
           CGameData_IsStationaryJob);
 
 // ---------------------------------------------------------------------------
@@ -1160,8 +1160,7 @@ std::uint32_t __fastcall CGameData_WalkSettler(CGameData* world, void*, std::uin
     return Arrive(w);
 }
 
-using WalkFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t settler);
-
+using WalkFn = decltype(&CGameData_WalkSettler);
 S3RE_HOOK(0x00500860, CGameData_WalkSettler, WalkFn, Original_CGameData_WalkSettler, CGameData_WalkSettler);
 
 #if S3RE_WITH_TESTS

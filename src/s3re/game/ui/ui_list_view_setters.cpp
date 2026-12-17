@@ -476,8 +476,8 @@ S3RE_HOOK(0x00424ab0, CListView_SetCellFrame, decltype(&CListView_SetCellFrame),
 S3RE_HOOK(0x00426f60, CListView_SetSelection, decltype(&CListView_SetSelection), Original_CListView_SetSelection, CListView_SetSelection);
 S3RE_HOOK(0x00427240, CListView_OnCellClicked, decltype(&CListView_OnCellClicked), Original_CListView_OnCellClicked, CListView_OnCellClicked);
 S3RE_HOOK(0x004258f0, CListView_LayoutCells, decltype(&CListView_LayoutCells), Original_CListView_LayoutCells, CListView_LayoutCells);
-S3RE_HOOK(0x004268d0, CListView_OnLButtonDown, HandlerFn, Original_CListView_OnLButtonDown, CListView_OnLButtonDown);
-S3RE_HOOK(0x00426bb0, CListView_OnMessage13, HandlerFn, Original_CListView_OnMessage13, CListView_OnMessage13);
+S3RE_HOOK(0x004268d0, CListView_OnLButtonDown, decltype(&CListView_OnLButtonDown), Original_CListView_OnLButtonDown, CListView_OnLButtonDown);
+S3RE_HOOK(0x00426bb0, CListView_OnMessage13, decltype(&CListView_OnMessage13), Original_CListView_OnMessage13, CListView_OnMessage13);
 S3RE_HOOK(0x004242a0, CListView_RemoveColumn, decltype(&CListView_RemoveColumn), Original_CListView_RemoveColumn, CListView_RemoveColumn);
 S3RE_HOOK(0x004243b0, CListView_RemoveLine, decltype(&CListView_RemoveLine), Original_CListView_RemoveLine, CListView_RemoveLine);
 

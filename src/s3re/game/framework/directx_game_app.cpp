@@ -235,7 +235,6 @@ void* CurrentThread(PtrSListIter* iterator) {
 }  // namespace
 
 using ThreadPartFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using AppMemberFn = std::uint32_t(__fastcall*)(s3re::game::framework::GameAppView* self, void* edx);
 using AppArgFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 
 void __fastcall DirectX_CGameApp_OnStart(void* self, void* edx);
@@ -255,6 +254,7 @@ S3RE_HOOK(0x005b5530, DirectX_CGameApp_OnExit, decltype(&DirectX_CGameApp_OnExit
           DirectX_CGameApp_OnExit);
 S3RE_HOOK(0x005b5550, DirectX_CGameApp_Initialize, decltype(&DirectX_CGameApp_Initialize), Original_DirectX_CGameApp_Initialize,
           DirectX_CGameApp_Initialize);
+using AppMemberFn = decltype(&DirectX_CGameApp_Shutdown);
 S3RE_HOOK(0x005b5610, DirectX_CGameApp_Shutdown, AppMemberFn, Original_DirectX_CGameApp_Shutdown,
           DirectX_CGameApp_Shutdown);
 S3RE_HOOK(0x005b5620, DirectX_CGameApp_SetActive, decltype(&DirectX_CGameApp_SetActive), Original_DirectX_CGameApp_SetActive,

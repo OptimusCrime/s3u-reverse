@@ -159,7 +159,7 @@ std::uint32_t __fastcall Lobby_MessageVector_CopyContents_60a350(s3re::watcom::V
     return CopyMessages(self, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(other)));
 }
 
-S3RE_HOOK(0x0060a7a0, Lobby_DictFindOrInsert_60a7a0, This1Fn, Original_Lobby_DictFindOrInsert_60a7a0,
+S3RE_HOOK(0x0060a7a0, Lobby_DictFindOrInsert_60a7a0, decltype(&Lobby_DictFindOrInsert_60a7a0), Original_Lobby_DictFindOrInsert_60a7a0,
           Lobby_DictFindOrInsert_60a7a0);
 
 // Purpose: The value stored under a key in a protocol dictionary, adding an
@@ -171,7 +171,7 @@ std::uint32_t __fastcall Lobby_DictFindOrInsert_60a7a0(void* self, void* /*edx*/
     return node != nullptr ? Address(node) - kValueOffset : 0;
 }
 
-S3RE_HOOK(0x0060b1e0, Lobby_DwordVector_RemoveAt_60b1e0, This1Fn, Original_Lobby_DwordVector_RemoveAt_60b1e0,
+S3RE_HOOK(0x0060b1e0, Lobby_DwordVector_RemoveAt_60b1e0, decltype(&Lobby_DwordVector_RemoveAt_60b1e0), Original_Lobby_DwordVector_RemoveAt_60b1e0,
           Lobby_DwordVector_RemoveAt_60b1e0);
 
 // Purpose: Removes the element at an index from a vector of dwords.
@@ -186,7 +186,7 @@ std::uint32_t __fastcall Lobby_DwordVector_RemoveAt_60b1e0(void* self, void* /*e
     return static_cast<std::uint32_t>(vector->count10);
 }
 
-S3RE_HOOK(0x0060b220, Lobby_PlayerIndexVector_RemoveAt_60b220, This1Fn,
+S3RE_HOOK(0x0060b220, Lobby_PlayerIndexVector_RemoveAt_60b220, decltype(&Lobby_PlayerIndexVector_RemoveAt_60b220),
           Original_Lobby_PlayerIndexVector_RemoveAt_60b220, Lobby_PlayerIndexVector_RemoveAt_60b220);
 
 // Purpose: Removes the element at an index from a vector of player index

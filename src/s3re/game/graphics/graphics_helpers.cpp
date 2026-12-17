@@ -89,11 +89,7 @@ static_assert(offsetof(DrawTarget, table204) == 0x204);
 
 }  // namespace
 
-using PackColourFn = std::uint32_t(__stdcall*)(std::uint32_t c1, std::uint32_t c2, std::uint32_t c3);
 using SequenceFrameCountFn = std::uint32_t(__fastcall*)(gfx::CGraphicsData* self, void* edx, std::uint32_t id);
-using SetDwordFn = s3re::game::gfx::GfxDword*(__fastcall*)(s3re::game::gfx::GfxDword* self, void* edx, std::uint32_t value);
-using Point16Fn = s3re::game::gfx::Point16*(__fastcall*)(s3re::game::gfx::Point16* self, void* edx, std::uint32_t x, std::uint32_t y);
-using Record24Fn = void*(__fastcall*)(void* self, void* edx);
 
 std::uint32_t __stdcall Render_PackColour(std::uint32_t c1, std::uint32_t c2, std::uint32_t c3);
 std::uint32_t __fastcall CGraphicsData_SequenceFrameCount(gfx::CGraphicsData* self, void* edx, std::uint32_t id);
@@ -101,6 +97,7 @@ s3re::game::gfx::GfxDword* __fastcall GfxDword_Construct(s3re::game::gfx::GfxDwo
 s3re::game::gfx::Point16* __fastcall Point16_Construct(s3re::game::gfx::Point16* self, void* edx, std::uint32_t x, std::uint32_t y);
 void* __fastcall LogicRecord24_Construct(void* self, void* edx);
 
+using PackColourFn = decltype(&Render_PackColour);
 S3RE_HOOK(0x004c7b00, Render_PackColour, PackColourFn, Original_Render_PackColour, Render_PackColour);
 
 // Purpose: Probably converts a colour (three channels, 0..255) into a pixel
@@ -127,6 +124,7 @@ std::uint32_t __fastcall CGraphicsData_SequenceFrameCount(gfx::CGraphicsData* se
     return (view & 0xffff0000u) | *reinterpret_cast<const std::uint16_t*>(entry + view);
 }
 
+using SetDwordFn = decltype(&GfxDword_Construct);
 S3RE_HOOK(0x005fc540, GfxDword_Construct, SetDwordFn, Original_GfxDword_Construct, GfxDword_Construct);
 
 // Purpose: Constructor of a one-field graphics record (probably a handle or
@@ -136,6 +134,7 @@ s3re::game::gfx::GfxDword* __fastcall GfxDword_Construct(s3re::game::gfx::GfxDwo
     return self;
 }
 
+using Point16Fn = decltype(&Point16_Construct);
 S3RE_HOOK(0x005fdab0, Point16_Construct, Point16Fn, Original_Point16_Construct, Point16_Construct);
 
 // Purpose: Constructor of a pair of 16-bit values (probably a point or size
@@ -146,6 +145,7 @@ s3re::game::gfx::Point16* __fastcall Point16_Construct(s3re::game::gfx::Point16*
     return self;
 }
 
+using Record24Fn = decltype(&LogicRecord24_Construct);
 S3RE_HOOK(0x005437b0, LogicRecord24_Construct, Record24Fn, Original_LogicRecord24_Construct,
           LogicRecord24_Construct);
 
@@ -183,9 +183,6 @@ void* __fastcall LogicRecord24_Construct(void* self, void* /*edx*/) {
 
 using TextAddressFn = const char*(__fastcall*)(gfx::CGraphicsData* self, void* edx, std::uint32_t id,
                                                  std::uint32_t variant);
-using PutPixelFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t x, std::uint32_t y,
-                                              std::uint32_t colour);
-using Entry204Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t i);
 
 const char* __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void* edx, std::uint32_t id,
                                                   std::uint32_t variant);
@@ -216,6 +213,7 @@ const char* __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*
     return reinterpret_cast<const char*>(table->offsets[index] + gfx->views[group]);
 }
 
+using PutPixelFn = decltype(&Render_PutPixel16);
 S3RE_HOOK(0x004c7ac0, Render_PutPixel16, PutPixelFn, Original_Render_PutPixel16, Render_PutPixel16);
 
 // Purpose: Sets one pixel of a 16-bit drawing surface, relative to the
@@ -229,6 +227,7 @@ std::uint32_t __fastcall Render_PutPixel16(void* self, void* /*edx*/, std::uint3
     return index;
 }
 
+using Entry204Fn = decltype(&Render_Entry204);
 S3RE_HOOK(0x004c7ab0, Render_Entry204, Entry204Fn, Original_Render_Entry204, Render_Entry204);
 
 // Purpose: Reads entry i of a table of the drawing object (+0x204; meaning

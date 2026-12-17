@@ -279,95 +279,95 @@ std::uint32_t __fastcall ElementVectorDestructor_5b7ac0(VectorBase* self, void*)
     return DestroyStringElementVector<0x20, 0x10>(self, vt::kWCBareVectorBase_CDirectDrawDevice, kDirectDrawDeviceSize);
 }
 
-S3RE_HOOK(0x0044c4e0, ElementVectorDestructor_44c4e0, ElementVectorDestructorFn,
+S3RE_HOOK(0x0044c4e0, ElementVectorDestructor_44c4e0, decltype(&ElementVectorDestructor_44c4e0),
           Original_ElementVectorDestructor_44c4e0, ElementVectorDestructor_44c4e0);
-S3RE_HOOK(0x0044d290, ElementVectorDestructor_44d290, ElementVectorDestructorFn,
+S3RE_HOOK(0x0044d290, ElementVectorDestructor_44d290, decltype(&ElementVectorDestructor_44d290),
           Original_ElementVectorDestructor_44d290, ElementVectorDestructor_44d290);
-S3RE_HOOK(0x005de3b0, ElementVectorDestructor_5de3b0, ElementVectorDestructorFn,
+S3RE_HOOK(0x005de3b0, ElementVectorDestructor_5de3b0, decltype(&ElementVectorDestructor_5de3b0),
           Original_ElementVectorDestructor_5de3b0, ElementVectorDestructor_5de3b0);
-S3RE_HOOK(0x005de450, ElementVectorDestructor_5de450, ElementVectorDestructorFn,
+S3RE_HOOK(0x005de450, ElementVectorDestructor_5de450, decltype(&ElementVectorDestructor_5de450),
           Original_ElementVectorDestructor_5de450, ElementVectorDestructor_5de450);
-S3RE_HOOK(0x0044c580, ElementVectorDestructor_44c580, ElementVectorDestructorFn,
+S3RE_HOOK(0x0044c580, ElementVectorDestructor_44c580, decltype(&ElementVectorDestructor_44c580),
           Original_ElementVectorDestructor_44c580, ElementVectorDestructor_44c580);
-S3RE_HOOK(0x0044d690, ElementVectorDestructor_44d690, ElementVectorDestructorFn,
+S3RE_HOOK(0x0044d690, ElementVectorDestructor_44d690, decltype(&ElementVectorDestructor_44d690),
           Original_ElementVectorDestructor_44d690, ElementVectorDestructor_44d690);
-S3RE_HOOK(0x00458770, ElementVectorDestructor_458770, ElementVectorDestructorFn,
+S3RE_HOOK(0x00458770, ElementVectorDestructor_458770, decltype(&ElementVectorDestructor_458770),
           Original_ElementVectorDestructor_458770, ElementVectorDestructor_458770);
-S3RE_HOOK(0x00458980, ElementVectorDestructor_458980, ElementVectorDestructorFn,
+S3RE_HOOK(0x00458980, ElementVectorDestructor_458980, decltype(&ElementVectorDestructor_458980),
           Original_ElementVectorDestructor_458980, ElementVectorDestructor_458980);
-S3RE_HOOK(0x0044cbe0, ElementVectorDestructor_44cbe0, ElementVectorDestructorFn,
+S3RE_HOOK(0x0044cbe0, ElementVectorDestructor_44cbe0, decltype(&ElementVectorDestructor_44cbe0),
           Original_ElementVectorDestructor_44cbe0, ElementVectorDestructor_44cbe0);
-S3RE_HOOK(0x0044dd10, ElementVectorDestructor_44dd10, ElementVectorDestructorFn,
+S3RE_HOOK(0x0044dd10, ElementVectorDestructor_44dd10, decltype(&ElementVectorDestructor_44dd10),
           Original_ElementVectorDestructor_44dd10, ElementVectorDestructor_44dd10);
-S3RE_HOOK(0x0044de40, ElementVectorDestructor_44de40, ElementVectorDestructorFn,
+S3RE_HOOK(0x0044de40, ElementVectorDestructor_44de40, decltype(&ElementVectorDestructor_44de40),
           Original_ElementVectorDestructor_44de40, ElementVectorDestructor_44de40);
-S3RE_HOOK(0x00458d80, ElementVectorDestructor_458d80, ElementVectorDestructorFn,
+S3RE_HOOK(0x00458d80, ElementVectorDestructor_458d80, decltype(&ElementVectorDestructor_458d80),
           Original_ElementVectorDestructor_458d80, ElementVectorDestructor_458d80);
-S3RE_HOOK(0x00609940, ElementVectorDestructor_609940, ElementVectorDestructorFn,
+S3RE_HOOK(0x00609940, ElementVectorDestructor_609940, decltype(&ElementVectorDestructor_609940),
           Original_ElementVectorDestructor_609940, ElementVectorDestructor_609940);
-S3RE_HOOK(0x0060a130, ElementVectorDestructor_60a130, ElementVectorDestructorFn,
+S3RE_HOOK(0x0060a130, ElementVectorDestructor_60a130, decltype(&ElementVectorDestructor_60a130),
           Original_ElementVectorDestructor_60a130, ElementVectorDestructor_60a130);
-S3RE_HOOK(0x0060a590, ElementVectorDestructor_60a590, ElementVectorDestructorFn,
+S3RE_HOOK(0x0060a590, ElementVectorDestructor_60a590, decltype(&ElementVectorDestructor_60a590),
           Original_ElementVectorDestructor_60a590, ElementVectorDestructor_60a590);
-S3RE_HOOK(0x0060a630, ElementVectorDestructor_60a630, ElementVectorDestructorFn,
+S3RE_HOOK(0x0060a630, ElementVectorDestructor_60a630, decltype(&ElementVectorDestructor_60a630),
           Original_ElementVectorDestructor_60a630, ElementVectorDestructor_60a630);
-S3RE_HOOK(0x0044cb20, ElementVectorDestructor_44cb20, ElementVectorDestructorFn,
+S3RE_HOOK(0x0044cb20, ElementVectorDestructor_44cb20, decltype(&ElementVectorDestructor_44cb20),
           Original_ElementVectorDestructor_44cb20, ElementVectorDestructor_44cb20);
-S3RE_HOOK(0x0044db90, ElementVectorDestructor_44db90, ElementVectorDestructorFn,
+S3RE_HOOK(0x0044db90, ElementVectorDestructor_44db90, decltype(&ElementVectorDestructor_44db90),
           Original_ElementVectorDestructor_44db90, ElementVectorDestructor_44db90);
-S3RE_HOOK(0x005dfd90, ElementVectorDestructor_5dfd90, ElementVectorDestructorFn,
+S3RE_HOOK(0x005dfd90, ElementVectorDestructor_5dfd90, decltype(&ElementVectorDestructor_5dfd90),
           Original_ElementVectorDestructor_5dfd90, ElementVectorDestructor_5dfd90);
-S3RE_HOOK(0x004627b0, ElementVectorDestructor_4627b0, ElementVectorDestructorFn,
+S3RE_HOOK(0x004627b0, ElementVectorDestructor_4627b0, decltype(&ElementVectorDestructor_4627b0),
           Original_ElementVectorDestructor_4627b0, ElementVectorDestructor_4627b0);
-S3RE_HOOK(0x00468420, ElementVectorDestructor_468420, ElementVectorDestructorFn,
+S3RE_HOOK(0x00468420, ElementVectorDestructor_468420, decltype(&ElementVectorDestructor_468420),
           Original_ElementVectorDestructor_468420, ElementVectorDestructor_468420);
-S3RE_HOOK(0x00472b10, ElementVectorDestructor_472b10, ElementVectorDestructorFn,
+S3RE_HOOK(0x00472b10, ElementVectorDestructor_472b10, decltype(&ElementVectorDestructor_472b10),
           Original_ElementVectorDestructor_472b10, ElementVectorDestructor_472b10);
-S3RE_HOOK(0x00609c40, ElementVectorDestructor_609c40, ElementVectorDestructorFn,
+S3RE_HOOK(0x00609c40, ElementVectorDestructor_609c40, decltype(&ElementVectorDestructor_609c40),
           Original_ElementVectorDestructor_609c40, ElementVectorDestructor_609c40);
-S3RE_HOOK(0x00609d10, ElementVectorDestructor_609d10, ElementVectorDestructorFn,
+S3RE_HOOK(0x00609d10, ElementVectorDestructor_609d10, decltype(&ElementVectorDestructor_609d10),
           Original_ElementVectorDestructor_609d10, ElementVectorDestructor_609d10);
-S3RE_HOOK(0x00427fe0, ElementVectorDestructor_427fe0, ElementVectorDestructorFn,
+S3RE_HOOK(0x00427fe0, ElementVectorDestructor_427fe0, decltype(&ElementVectorDestructor_427fe0),
           Original_ElementVectorDestructor_427fe0, ElementVectorDestructor_427fe0);
-S3RE_HOOK(0x004290f0, ElementVectorDestructor_4290f0, ElementVectorDestructorFn,
+S3RE_HOOK(0x004290f0, ElementVectorDestructor_4290f0, decltype(&ElementVectorDestructor_4290f0),
           Original_ElementVectorDestructor_4290f0, ElementVectorDestructor_4290f0);
-S3RE_HOOK(0x00428070, ElementVectorDestructor_428070, ElementVectorDestructorFn,
+S3RE_HOOK(0x00428070, ElementVectorDestructor_428070, decltype(&ElementVectorDestructor_428070),
           Original_ElementVectorDestructor_428070, ElementVectorDestructor_428070);
-S3RE_HOOK(0x00429480, ElementVectorDestructor_429480, ElementVectorDestructorFn,
+S3RE_HOOK(0x00429480, ElementVectorDestructor_429480, decltype(&ElementVectorDestructor_429480),
           Original_ElementVectorDestructor_429480, ElementVectorDestructor_429480);
-S3RE_HOOK(0x004629a0, ElementVectorDestructor_4629a0, ElementVectorDestructorFn,
+S3RE_HOOK(0x004629a0, ElementVectorDestructor_4629a0, decltype(&ElementVectorDestructor_4629a0),
           Original_ElementVectorDestructor_4629a0, ElementVectorDestructor_4629a0);
-S3RE_HOOK(0x00463730, ElementVectorDestructor_463730, ElementVectorDestructorFn,
+S3RE_HOOK(0x00463730, ElementVectorDestructor_463730, decltype(&ElementVectorDestructor_463730),
           Original_ElementVectorDestructor_463730, ElementVectorDestructor_463730);
-S3RE_HOOK(0x005bde60, ElementVectorDestructor_5bde60, ElementVectorDestructorFn,
+S3RE_HOOK(0x005bde60, ElementVectorDestructor_5bde60, decltype(&ElementVectorDestructor_5bde60),
           Original_ElementVectorDestructor_5bde60, ElementVectorDestructor_5bde60);
-S3RE_HOOK(0x005dd760, ElementVectorDestructor_5dd760, ElementVectorDestructorFn,
+S3RE_HOOK(0x005dd760, ElementVectorDestructor_5dd760, decltype(&ElementVectorDestructor_5dd760),
           Original_ElementVectorDestructor_5dd760, ElementVectorDestructor_5dd760);
-S3RE_HOOK(0x005dd8a0, ElementVectorDestructor_5dd8a0, ElementVectorDestructorFn,
+S3RE_HOOK(0x005dd8a0, ElementVectorDestructor_5dd8a0, decltype(&ElementVectorDestructor_5dd8a0),
           Original_ElementVectorDestructor_5dd8a0, ElementVectorDestructor_5dd8a0);
-S3RE_HOOK(0x005dd9c0, ElementVectorDestructor_5dd9c0, ElementVectorDestructorFn,
+S3RE_HOOK(0x005dd9c0, ElementVectorDestructor_5dd9c0, decltype(&ElementVectorDestructor_5dd9c0),
           Original_ElementVectorDestructor_5dd9c0, ElementVectorDestructor_5dd9c0);
-S3RE_HOOK(0x005df7a0, ElementVectorDestructor_5df7a0, ElementVectorDestructorFn,
+S3RE_HOOK(0x005df7a0, ElementVectorDestructor_5df7a0, decltype(&ElementVectorDestructor_5df7a0),
           Original_ElementVectorDestructor_5df7a0, ElementVectorDestructor_5df7a0);
-S3RE_HOOK(0x005ddba0, ElementVectorDestructor_5ddba0, ElementVectorDestructorFn,
+S3RE_HOOK(0x005ddba0, ElementVectorDestructor_5ddba0, decltype(&ElementVectorDestructor_5ddba0),
           Original_ElementVectorDestructor_5ddba0, ElementVectorDestructor_5ddba0);
-S3RE_HOOK(0x005e0390, ElementVectorDestructor_5e0390, ElementVectorDestructorFn,
+S3RE_HOOK(0x005e0390, ElementVectorDestructor_5e0390, decltype(&ElementVectorDestructor_5e0390),
           Original_ElementVectorDestructor_5e0390, ElementVectorDestructor_5e0390);
-S3RE_HOOK(0x004633d0, ElementVectorDestructor_4633d0, ElementVectorDestructorFn,
+S3RE_HOOK(0x004633d0, ElementVectorDestructor_4633d0, decltype(&ElementVectorDestructor_4633d0),
           Original_ElementVectorDestructor_4633d0, ElementVectorDestructor_4633d0);
-S3RE_HOOK(0x005de5e0, ElementVectorDestructor_5de5e0, ElementVectorDestructorFn,
+S3RE_HOOK(0x005de5e0, ElementVectorDestructor_5de5e0, decltype(&ElementVectorDestructor_5de5e0),
           Original_ElementVectorDestructor_5de5e0, ElementVectorDestructor_5de5e0);
-S3RE_HOOK(0x005deb60, ElementVectorDestructor_5deb60, ElementVectorDestructorFn,
+S3RE_HOOK(0x005deb60, ElementVectorDestructor_5deb60, decltype(&ElementVectorDestructor_5deb60),
           Original_ElementVectorDestructor_5deb60, ElementVectorDestructor_5deb60);
-S3RE_HOOK(0x005dff70, ElementVectorDestructor_5dff70, ElementVectorDestructorFn,
+S3RE_HOOK(0x005dff70, ElementVectorDestructor_5dff70, decltype(&ElementVectorDestructor_5dff70),
           Original_ElementVectorDestructor_5dff70, ElementVectorDestructor_5dff70);
-S3RE_HOOK(0x005de9d0, ElementVectorDestructor_5de9d0, ElementVectorDestructorFn,
+S3RE_HOOK(0x005de9d0, ElementVectorDestructor_5de9d0, decltype(&ElementVectorDestructor_5de9d0),
           Original_ElementVectorDestructor_5de9d0, ElementVectorDestructor_5de9d0);
-S3RE_HOOK(0x005df1a0, ElementVectorDestructor_5df1a0, ElementVectorDestructorFn,
+S3RE_HOOK(0x005df1a0, ElementVectorDestructor_5df1a0, decltype(&ElementVectorDestructor_5df1a0),
           Original_ElementVectorDestructor_5df1a0, ElementVectorDestructor_5df1a0);
-S3RE_HOOK(0x005e0170, ElementVectorDestructor_5e0170, ElementVectorDestructorFn,
+S3RE_HOOK(0x005e0170, ElementVectorDestructor_5e0170, decltype(&ElementVectorDestructor_5e0170),
           Original_ElementVectorDestructor_5e0170, ElementVectorDestructor_5e0170);
-S3RE_HOOK(0x005b7ac0, ElementVectorDestructor_5b7ac0, ElementVectorDestructorFn,
+S3RE_HOOK(0x005b7ac0, ElementVectorDestructor_5b7ac0, decltype(&ElementVectorDestructor_5b7ac0),
           Original_ElementVectorDestructor_5b7ac0, ElementVectorDestructor_5b7ac0);
 
 #if S3RE_WITH_TESTS

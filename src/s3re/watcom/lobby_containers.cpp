@@ -193,7 +193,7 @@ std::uint32_t Find(void* self, std::uint32_t value, std::uint32_t indexOut, std:
 
 }  // namespace
 
-S3RE_HOOK(0x005df2b0, VectorAssignFull_5df2b0, WatcomVoid1Fn, Original_VectorAssignFull_5df2b0,
+S3RE_HOOK(0x005df2b0, VectorAssignFull_5df2b0, decltype(&VectorAssignFull_5df2b0), Original_VectorAssignFull_5df2b0,
           VectorAssignFull_5df2b0);
 
 // Purpose: assignment of a string vector of the lobby code.
@@ -202,7 +202,7 @@ void __fastcall VectorAssignFull_5df2b0(VectorBase* self, void* /*edx*/, std::ui
                S3RE_CALL_AS(0x0040a380, StringVector_BaseCopy, Watcom1Fn), self, other);
 }
 
-S3RE_HOOK(0x005df650, VectorAssignFull_5df650, WatcomVoid1Fn, Original_VectorAssignFull_5df650,
+S3RE_HOOK(0x005df650, VectorAssignFull_5df650, decltype(&VectorAssignFull_5df650), Original_VectorAssignFull_5df650,
           VectorAssignFull_5df650);
 
 // Purpose: assignment of a vector of the lobby code (element type not
@@ -237,7 +237,7 @@ void __fastcall LobbyClient_CLobbySession_SetVector60(game::lobby::LobbySession*
                S3RE_CALL_AS(0x005e11c0, SocketAddressVector_CopyPart, Watcom1Fn), vector, other);
 }
 
-S3RE_HOOK(0x005df140, VectorFind_5df140, WatcomFindFn, Original_VectorFind_5df140, VectorFind_5df140);
+S3RE_HOOK(0x005df140, VectorFind_5df140, decltype(&VectorFind_5df140), Original_VectorFind_5df140, VectorFind_5df140);
 
 // Purpose: finds a value in a vector of 0x24-byte elements, from *index on.
 std::uint32_t __fastcall VectorFind_5df140(void* self, void* /*edx*/, std::uint32_t value, std::uint32_t /*unused*/,
@@ -245,7 +245,7 @@ std::uint32_t __fastcall VectorFind_5df140(void* self, void* /*edx*/, std::uint3
     return Find(self, value, index, 0x24);
 }
 
-S3RE_HOOK(0x005df740, VectorFind_5df740, WatcomFindFn, Original_VectorFind_5df740, VectorFind_5df740);
+S3RE_HOOK(0x005df740, VectorFind_5df740, decltype(&VectorFind_5df740), Original_VectorFind_5df740, VectorFind_5df740);
 
 // Purpose: finds a value in a vector of 0x20-byte elements, from *index on.
 std::uint32_t __fastcall VectorFind_5df740(void* self, void* /*edx*/, std::uint32_t value, std::uint32_t /*unused*/,
@@ -253,7 +253,7 @@ std::uint32_t __fastcall VectorFind_5df740(void* self, void* /*edx*/, std::uint3
     return Find(self, value, index, 0x20);
 }
 
-S3RE_HOOK(0x005e0c80, StatusList_NewLink, Watcom1Fn, Original_StatusList_NewLink, StatusList_NewLink);
+S3RE_HOOK(0x005e0c80, StatusList_NewLink, decltype(&StatusList_NewLink), Original_StatusList_NewLink, StatusList_NewLink);
 
 // Purpose: makes a link of the lobby's status message queue.
 std::uint32_t __fastcall StatusList_NewLink(void* self, void* /*edx*/, std::uint32_t value) {
@@ -282,7 +282,7 @@ s3re::game::lobby::StatusMessageNode* __fastcall StatusLink_Construct(StatusMess
     return link;
 }
 
-S3RE_HOOK(0x005dfef0, StatusList_Append, Watcom1Fn, Original_StatusList_Append, StatusList_Append);
+S3RE_HOOK(0x005dfef0, StatusList_Append, decltype(&StatusList_Append), Original_StatusList_Append, StatusList_Append);
 
 // Purpose: queues a status message at the end of the list.
 std::uint32_t __fastcall StatusList_Append(void* self, void* /*edx*/, std::uint32_t value) {
@@ -323,14 +323,14 @@ std::uint32_t __fastcall SortedVector_Index_5dfca0(VectorBase* self, void* /*edx
     return static_cast<std::uint32_t>(index);
 }
 
-S3RE_HOOK(0x005de930, VectorAssign_5de930, Watcom1Fn, Original_VectorAssign_5de930, VectorAssign_5de930);
+S3RE_HOOK(0x005de930, VectorAssign_5de930, decltype(&VectorAssign_5de930), Original_VectorAssign_5de930, VectorAssign_5de930);
 
 // Purpose: assignment of a lobby vector (CGroup's at +0x100).
 std::uint32_t __fastcall VectorAssign_5de930(void* self, void* /*edx*/, std::uint32_t other) {
     return Assign(S3RE_CALL_AS(0x005e07b0, LobbyImageVector_CopyPart, Watcom1Fn), self, other);
 }
 
-S3RE_HOOK(0x005e00a0, VectorAssign_5e00a0, Watcom1Fn, Original_VectorAssign_5e00a0, VectorAssign_5e00a0);
+S3RE_HOOK(0x005e00a0, VectorAssign_5e00a0, decltype(&VectorAssign_5e00a0), Original_VectorAssign_5e00a0, VectorAssign_5e00a0);
 
 // Purpose: assignment of a lobby vector (the lobby server list of
 // CLobbyClient::GetLobbyServerNames).
@@ -338,7 +338,7 @@ std::uint32_t __fastcall VectorAssign_5e00a0(void* self, void* /*edx*/, std::uin
     return Assign(S3RE_CALL_AS(0x005e0cc0, LobbyPairVector_CopyPart, Watcom1Fn), self, other);
 }
 
-S3RE_HOOK(0x005e09d0, VectorAssign_5e09d0, Watcom1Fn, Original_VectorAssign_5e09d0, VectorAssign_5e09d0);
+S3RE_HOOK(0x005e09d0, VectorAssign_5e09d0, decltype(&VectorAssign_5e09d0), Original_VectorAssign_5e09d0, VectorAssign_5e09d0);
 
 // Purpose: assignment of a lobby vector (0x24-byte elements; CLobbySession
 // 0x5c5c10).
@@ -346,7 +346,7 @@ std::uint32_t __fastcall VectorAssign_5e09d0(void* self, void* /*edx*/, std::uin
     return Assign(S3RE_CALL_AS(0x005e11c0, SocketAddressVector_CopyPart, Watcom1Fn), self, other);
 }
 
-S3RE_HOOK(0x005e0a10, VectorResize_5e0a10, Watcom1Fn, Original_VectorResize_5e0a10, VectorResize_5e0a10);
+S3RE_HOOK(0x005e0a10, VectorResize_5e0a10, decltype(&VectorResize_5e0a10), Original_VectorResize_5e0a10, VectorResize_5e0a10);
 
 // Purpose: resize of a lobby vector (0x24-byte elements), keeping the
 // length within the new size.
@@ -354,7 +354,7 @@ std::uint32_t __fastcall VectorResize_5e0a10(void* self, void* /*edx*/, std::uin
     return Resize(S3RE_CALL_AS(0x005deca0, SocketAddressVector_BareResize, Watcom1Fn), self, n);
 }
 
-S3RE_HOOK(0x005e1140, VectorResize_5e1140, Watcom1Fn, Original_VectorResize_5e1140, VectorResize_5e1140);
+S3RE_HOOK(0x005e1140, VectorResize_5e1140, decltype(&VectorResize_5e1140), Original_VectorResize_5e1140, VectorResize_5e1140);
 
 // Purpose: resize of a lobby vector (the lobby server list), keeping the
 // length within the new size.

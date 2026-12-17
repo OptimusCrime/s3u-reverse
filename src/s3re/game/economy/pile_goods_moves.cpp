@@ -235,8 +235,6 @@ std::uint32_t __fastcall CGameData_PileNeighbourBuildingByteE(CGameData* world, 
 void __fastcall CGameData_MakePileEmpty(CGameData* world, void* edx, std::uint32_t pile);
 void __fastcall CGameData_RemovePileFromTile(CGameData* world, void* edx, std::uint32_t pile);
 
-using PileFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t pile);
-
 // Purpose: A settler takes one unit from a pile it had reserved: the pile shrinks; an empty storehouse
 // pile is kept (and gets its storehouse's goods type back), an empty pile on the ground goes away.
 void __fastcall CGameData_TakeGoodFromPile(CGameData* world, void*, std::uint32_t pile) {
@@ -355,6 +353,7 @@ std::uint32_t __fastcall CGameData_StealGoodFromPile(CGameData* world, void*, st
     return 1;
 }
 
+using PileFn = decltype(&CGameData_StealGoodFromPile);
 S3RE_HOOK(0x00505c20, CGameData_StealGoodFromPile, PileFn, Original_CGameData_StealGoodFromPile,
           CGameData_StealGoodFromPile);
 S3RE_HOOK(0x00505820, CGameData_TakeGoodFromPile, decltype(&CGameData_TakeGoodFromPile), Original_CGameData_TakeGoodFromPile,

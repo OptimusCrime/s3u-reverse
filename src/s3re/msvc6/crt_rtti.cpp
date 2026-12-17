@@ -108,15 +108,9 @@ using rtti::CompleteObjectLocator;
 using rtti::Pmd;
 using rtti::TypeDescriptor;
 
-using FindCompleteObjectFn = std::uintptr_t(__cdecl*)(const void* inptr);
-using PmdToOffsetFn = std::int32_t(__cdecl*)(std::uintptr_t complete, const Pmd* where);
 using FindTargetFn = const BaseClassDescriptor*(__cdecl*)(std::uintptr_t complete, const CompleteObjectLocator* locator,
                                                            const TypeDescriptor* srcType, std::int32_t srcOffset,
                                                            const TypeDescriptor* targetType);
-using DynamicCastFn = void*(__cdecl*)(void* inptr, std::int32_t vfDelta, const TypeDescriptor* srcType,
-                                       const TypeDescriptor* targetType, std::int32_t isReference);
-using TypeidFn = const TypeDescriptor*(__cdecl*)(const void* inptr);
-using BadTypeidFn = void*(__fastcall*)(void* self, void* edx, const char* what);
 
 std::uintptr_t __cdecl Rtti_FindCompleteObject(const void* inptr);
 std::int32_t __cdecl Rtti_PmdToOffset(std::uintptr_t complete, const Pmd* where);
@@ -137,17 +131,22 @@ void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const TypeDesc
 const TypeDescriptor* __cdecl Rtti_Typeid(const void* inptr);
 void* __fastcall BadTypeid_Construct(void* self, void* edx, const char* what);
 
+using FindCompleteObjectFn = decltype(&Rtti_FindCompleteObject);
 S3RE_HOOK(0x0061fb53, Rtti_FindCompleteObject, FindCompleteObjectFn, Original_Rtti_FindCompleteObject,
           Rtti_FindCompleteObject);
+using PmdToOffsetFn = decltype(&Rtti_PmdToOffset);
 S3RE_HOOK(0x0061fdf8, Rtti_PmdToOffset, PmdToOffsetFn, Original_Rtti_PmdToOffset, Rtti_PmdToOffset);
-S3RE_HOOK(0x0061fb6d, Rtti_FindSITargetTypeInstance, FindTargetFn, Original_Rtti_FindSITargetTypeInstance,
+S3RE_HOOK(0x0061fb6d, Rtti_FindSITargetTypeInstance, decltype(&Rtti_FindSITargetTypeInstance), Original_Rtti_FindSITargetTypeInstance,
           Rtti_FindSITargetTypeInstance);
-S3RE_HOOK(0x0061fbc7, Rtti_FindMITargetTypeInstance, FindTargetFn, Original_Rtti_FindMITargetTypeInstance,
+S3RE_HOOK(0x0061fbc7, Rtti_FindMITargetTypeInstance, decltype(&Rtti_FindMITargetTypeInstance), Original_Rtti_FindMITargetTypeInstance,
           Rtti_FindMITargetTypeInstance);
-S3RE_HOOK(0x0061fcc0, Rtti_FindVITargetTypeInstance, FindTargetFn, Original_Rtti_FindVITargetTypeInstance,
+S3RE_HOOK(0x0061fcc0, Rtti_FindVITargetTypeInstance, decltype(&Rtti_FindVITargetTypeInstance), Original_Rtti_FindVITargetTypeInstance,
           Rtti_FindVITargetTypeInstance);
+using DynamicCastFn = decltype(&Rtti_DynamicCast);
 S3RE_HOOK(0x0061f9f0, Rtti_DynamicCast, DynamicCastFn, Original_Rtti_DynamicCast, Rtti_DynamicCast);
+using TypeidFn = decltype(&Rtti_Typeid);
 S3RE_HOOK(0x0061f911, Rtti_Typeid, TypeidFn, Original_Rtti_Typeid, Rtti_Typeid);
+using BadTypeidFn = decltype(&BadTypeid_Construct);
 S3RE_HOOK(0x0061f9d7, BadTypeid_Construct, BadTypeidFn, Original_BadTypeid_Construct, BadTypeid_Construct);
 
 // Our replacements called here (S3RE_CALL, game/call.h).

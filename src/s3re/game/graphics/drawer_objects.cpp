@@ -89,10 +89,9 @@ std::uint32_t AnimationId(std::uint32_t index) {
 
 }  // namespace
 
-using QueueCellObjectFn = void(__fastcall*)(CDrawer* self, void* edx, const std::uint8_t* data, std::uint32_t column,
-                                            std::uint32_t row, std::uint32_t x, std::uint32_t y);
 void __fastcall CDrawer_QueueCellObject(CDrawer* self, void* edx, const std::uint8_t* data, std::uint32_t column,
                                         std::uint32_t row, std::uint32_t x, std::uint32_t y);
+using QueueCellObjectFn = decltype(&CDrawer_QueueCellObject);
 S3RE_HOOK(0x004d5a50, CDrawer_QueueCellObject, QueueCellObjectFn, Original_CDrawer_QueueCellObject,
           CDrawer_QueueCellObject);
 

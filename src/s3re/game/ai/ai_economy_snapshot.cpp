@@ -67,14 +67,13 @@ std::uint16_t NodeCount(B type) {
 
 }  // namespace
 
-using SnapshotFn = std::uint32_t(__fastcall*)(Agent* agent, void* edx);
-using AreaPopulationFn = std::uint32_t(__fastcall*)(const std::uint16_t* area);
-
 std::uint32_t __fastcall T_ECONOMY_AGENT_TakeAreaSnapshot(Agent* agent, void* edx);
 std::uint32_t __fastcall AI_AreaPopulation(const std::uint16_t* area);
 
+using SnapshotFn = decltype(&T_ECONOMY_AGENT_TakeAreaSnapshot);
 S3RE_HOOK(0x00567910, T_ECONOMY_AGENT_TakeAreaSnapshot, SnapshotFn, Original_T_ECONOMY_AGENT_TakeAreaSnapshot,
           T_ECONOMY_AGENT_TakeAreaSnapshot);
+using AreaPopulationFn = decltype(&AI_AreaPopulation);
 S3RE_HOOK(0x0059dcc0, AI_AreaPopulation, AreaPopulationFn, Original_AI_AreaPopulation, AI_AreaPopulation);
 
 // Purpose: How many civilians the player has in an economy area (the

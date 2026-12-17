@@ -75,7 +75,6 @@ std::uintptr_t ElementThrough(const std::int32_t* const& vbptrField) {
 
 }  // namespace
 
-using GetValueFn = std::int32_t(__fastcall*)(CUpDown* self, void* edx);
 using SetValueFn = std::uint32_t(__fastcall*)(CUpDown* self, void* edx, std::int32_t value);
 using SetRangeFn = std::uint32_t(__fastcall*)(CUpDown* self, void* edx, std::int32_t min, std::int32_t max);
 using UpdateTextFn = std::uint32_t(__fastcall*)(CUpDown* self, void* edx);
@@ -87,6 +86,7 @@ void __fastcall CUpDown_SetRange(CUpDown* self, void* edx, std::int32_t min, std
 void __fastcall CUpDown_UpdateText(CUpDown* self, void* edx);
 void __fastcall CUpDown_OnButtonClicked(CUpDown* self, void* edx, std::uintptr_t button);
 
+using GetValueFn = decltype(&CUpDown_GetValue);
 S3RE_HOOK(0x00422b80, CUpDown_GetValue, GetValueFn, Original_CUpDown_GetValue, CUpDown_GetValue);
 S3RE_HOOK(0x00422b90, CUpDown_SetValue, decltype(&CUpDown_SetValue), Original_CUpDown_SetValue, CUpDown_SetValue);
 S3RE_HOOK(0x00422bf0, CUpDown_SetRange, decltype(&CUpDown_SetRange), Original_CUpDown_SetRange, CUpDown_SetRange);

@@ -285,7 +285,6 @@ void CopyProtocol(PlayerProtocol* block, const PlayerProtocol* p) {
 
 }  // namespace
 
-using PlayerIndexCopyFn = void*(__fastcall*)(void* self, void* edx, const s3re::game::lobby_protocol::PlayerIndex* other);
 
 // Purpose: Copies an entry of the lobby protocol's player index, cloning
 // the player's whole protocol state (used when the index vector grows or is
@@ -342,6 +341,7 @@ s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Assign(Pl
 S3RE_HOOK(0x00606ae0, Lobby_CPlayerIndex_Assign, decltype(&Lobby_CPlayerIndex_Assign), Original_Lobby_CPlayerIndex_Assign,
           Lobby_CPlayerIndex_Assign);
 
+using PlayerIndexCopyFn = decltype(&Lobby_CPlayerIndex_Copy);
 S3RE_HOOK(0x00606630, Lobby_CPlayerIndex_Copy, PlayerIndexCopyFn, Original_Lobby_CPlayerIndex_Copy,
           Lobby_CPlayerIndex_Copy);
 

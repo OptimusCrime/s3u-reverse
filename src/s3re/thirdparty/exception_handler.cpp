@@ -26,13 +26,12 @@ char* __cdecl Crt_strrchr(const char* s, int c);  // msvc6/crt_strings.cpp
 
 namespace s3re::thirdparty {
 
-using GetFilePartFn = const char*(__fastcall*)(const char* path, void* edx);
-using GetExceptionDescriptionFn = const char*(__fastcall*)(std::uint32_t code, void* edx);
-
 const char* __fastcall Win32_GetFilePart(const char* path, void* edx);
 const char* __fastcall Win32_GetExceptionDescription(std::uint32_t code, void* edx);
 
+using GetFilePartFn = decltype(&Win32_GetFilePart);
 S3RE_HOOK(0x0061c4a0, Win32_GetFilePart, GetFilePartFn, Original_Win32_GetFilePart, Win32_GetFilePart);
+using GetExceptionDescriptionFn = decltype(&Win32_GetExceptionDescription);
 S3RE_HOOK(0x0061c2c0, Win32_GetExceptionDescription, GetExceptionDescriptionFn, Original_Win32_GetExceptionDescription,
           Win32_GetExceptionDescription);
 

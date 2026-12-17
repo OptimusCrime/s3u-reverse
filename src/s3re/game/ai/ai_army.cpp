@@ -85,9 +85,6 @@ constexpr AiGroupPosition kGatherOffsets[kUnitGroups] = {
 
 }  // namespace
 
-using ArmyResetFn = AiGroupOrders*(__fastcall*)(AiGroupOrders* self, void* edx);
-using FightingShareFn = std::uint32_t(__fastcall*)(AiGroupOrders* self, void* edx, std::uint32_t player,
-                                                   std::uint32_t group, std::int32_t percent);
 using PruneHuntersFn = std::uint32_t(__fastcall*)(AiGroupOrders* self, void* edx, std::uint32_t player);
 
 AiGroupOrders* __fastcall AI_Army_Reset(AiGroupOrders* self, void* edx);
@@ -95,7 +92,9 @@ std::uint32_t __fastcall AI_Army_GroupFightingShareAbove(AiGroupOrders* self, vo
                                                          std::uint32_t group, std::int32_t percent);
 void __fastcall AI_Army_PruneHunters(AiGroupOrders* self, void* edx, std::uint32_t player);
 
+using ArmyResetFn = decltype(&AI_Army_Reset);
 S3RE_HOOK(0x00591e00, AI_Army_Reset, ArmyResetFn, Original_AI_Army_Reset, AI_Army_Reset);
+using FightingShareFn = decltype(&AI_Army_GroupFightingShareAbove);
 S3RE_HOOK(0x00593040, AI_Army_GroupFightingShareAbove, FightingShareFn, Original_AI_Army_GroupFightingShareAbove,
           AI_Army_GroupFightingShareAbove);
 S3RE_HOOK(0x005934a0, AI_Army_PruneHunters, decltype(&AI_Army_PruneHunters), Original_AI_Army_PruneHunters, AI_Army_PruneHunters);

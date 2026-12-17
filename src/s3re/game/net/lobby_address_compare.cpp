@@ -95,8 +95,7 @@ std::uint32_t __fastcall Lobby_CServerData_Equal(const void* self, void* edx, co
 std::uint32_t __fastcall Lobby_CSocketAddress_Equal(lobby::SocketAddress* self, void* edx, const s3re::game::lobby::SocketAddress* other);
 std::uint32_t __fastcall Lobby_CSocketAddress_Less(lobby::SocketAddress* self, void* edx, const s3re::game::lobby::SocketAddress* other);
 
-using CompareFn = std::uint32_t(__fastcall*)(const void*, void*, const void*);
-
+using CompareFn = decltype(&Lobby_CServerData_Equal);
 S3RE_HOOK(0x005e1cb0, Lobby_CServerData_Equal, CompareFn, Original_Lobby_CServerData_Equal, Lobby_CServerData_Equal);
 S3RE_HOOK(0x005ed220, Lobby_CSocketAddress_Equal, decltype(&Lobby_CSocketAddress_Equal), Original_Lobby_CSocketAddress_Equal,
           Lobby_CSocketAddress_Equal);

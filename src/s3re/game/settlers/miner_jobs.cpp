@@ -73,8 +73,6 @@
 
 namespace s3re::game {
 
-using TileSlopeFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
-
 // Purpose: How steep the land is at a tile (largest height step across it), e.g. to decide whether a
 // tile can be worked or built on (callers accept up to 7).
 std::uint32_t __fastcall CGameData_TileSlope(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
@@ -346,6 +344,7 @@ void __fastcall CGameData_MinerJobEnter(CGameData* world, void*, std::uint32_t s
 }
 
 S3RE_HOOK(0x004f9a00, CGameData_MinerJobEnter, decltype(&CGameData_MinerJobEnter), Original_CGameData_MinerJobEnter, CGameData_MinerJobEnter);
+using TileSlopeFn = decltype(&CGameData_TileSlope);
 S3RE_HOOK(0x004faa70, CGameData_TileSlope, TileSlopeFn, Original_CGameData_TileSlope, CGameData_TileSlope);
 
 #if S3RE_WITH_TESTS

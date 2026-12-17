@@ -88,7 +88,7 @@ String* __fastcall StringDictIter_Value(std::uintptr_t self, void*, String* resu
     return result;
 }
 
-using ValueFn = String*(__fastcall*)(std::uintptr_t self, void* edx, String* result);
+using ValueFn = decltype(&StringDictIter_Value);
 S3RE_HOOK(0x00499e40, StringDictIter_Value, ValueFn, Original_StringDictIter_Value, StringDictIter_Value);
 
 #if S3RE_WITH_TESTS

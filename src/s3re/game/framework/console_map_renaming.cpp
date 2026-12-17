@@ -206,7 +206,7 @@ void __fastcall CConsoleThread_RenameOldMultiplayerMaps(void* /*self*/, void*) {
     }
 }
 
-using RenameMapsFn = void(__fastcall*)(void* self, void* edx);
+using RenameMapsFn = decltype(&CConsoleThread_RenameOldMultiplayerMaps);
 S3RE_HOOK(0x00406420, CConsoleThread_RenameOldMultiplayerMaps, RenameMapsFn,
           Original_CConsoleThread_RenameOldMultiplayerMaps, CConsoleThread_RenameOldMultiplayerMaps);
 

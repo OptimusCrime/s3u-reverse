@@ -51,13 +51,6 @@ constexpr std::uint32_t kKeepLink = 0xffffffffu;
 
 }  // namespace
 
-using DefaultEffectFn = s3re::game::layout::MapEffect*(__fastcall*)(MapEffect* self, void* edx);
-using EffectFn = s3re::game::layout::MapEffect*(__fastcall*)(MapEffect* self, void* edx, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3,
-                                    std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7,
-                                    std::uint32_t a8, std::uint32_t a9, std::uint32_t a10, std::uint32_t a11,
-                                    std::uint32_t a12, std::uint32_t a13, std::uint32_t a14, std::uint32_t a15,
-                                    std::uint32_t a16, std::uint32_t a17, std::uint32_t a18, std::uint32_t a19,
-                                    std::uint32_t a20);
 
 // Purpose: Sets up an empty map effect record (probably a visual effect on the map) when the effect
 // table is created.
@@ -120,8 +113,10 @@ s3re::game::layout::MapEffect* __fastcall MapEffect_Construct(MapEffect* self, v
     return self;
 }
 
+using DefaultEffectFn = decltype(&MapEffect_DefaultConstruct);
 S3RE_HOOK(0x00543830, MapEffect_DefaultConstruct, DefaultEffectFn, Original_MapEffect_DefaultConstruct,
           MapEffect_DefaultConstruct);
+using EffectFn = decltype(&MapEffect_Construct);
 S3RE_HOOK(0x00543880, MapEffect_Construct, EffectFn, Original_MapEffect_Construct, MapEffect_Construct);
 
 // MapEffect::SetLinks (0x00544290): (list, previous, next) thiscall, ret
@@ -129,8 +124,6 @@ S3RE_HOOK(0x00543880, MapEffect_Construct, EffectFn, Original_MapEffect_Construc
 // + list * 4, pushed by 0x545df0 and unlinked by 0x545e40): +0x40 = list;
 // +0x44 = previous and +0x48 = next unless the argument is -1 (keep). EAX =
 // next (the last argument loaded).
-using SetLinksFn = std::uint32_t(__fastcall*)(MapEffect* self, void* edx, std::uint32_t list, std::uint32_t previous,
-                                              std::uint32_t next);
 
 // Purpose: Links a map effect record into one of the effect table's lists
 // (probably one list per kind or state of effect), or updates its links.
@@ -146,6 +139,7 @@ std::uint32_t __fastcall MapEffect_SetLinks(MapEffect* self, void*, std::uint32_
     return next;
 }
 
+using SetLinksFn = decltype(&MapEffect_SetLinks);
 S3RE_HOOK(0x00544290, MapEffect_SetLinks, SetLinksFn, Original_MapEffect_SetLinks, MapEffect_SetLinks);
 
 
@@ -164,15 +158,9 @@ S3RE_HOOK(0x00544290, MapEffect_SetLinks, SetLinksFn, Original_MapEffect_SetLink
 // on its stack there. Ours does the same with its own temporary; the values
 // differ between the two (stack garbage), and the tests ignore exactly these
 // bytes.
-using Make3Fn = void*(__fastcall*)(MapEffect* self, void* edx, std::uint32_t, std::uint32_t, std::uint32_t);
-using Make6Fn = void*(__fastcall*)(MapEffect* self, void* edx, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
 using Make7Fn = void*(__fastcall*)(MapEffect* self, void* edx, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
 using Make8Fn = void*(__fastcall*)(MapEffect* self, void* edx, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
-using Make9Fn = void*(__fastcall*)(MapEffect* self, void* edx, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
 using Make10Fn = void*(__fastcall*)(MapEffect* self, void* edx, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
-using Make11Fn = void*(__fastcall*)(MapEffect* self, void* edx, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
-using Make12Fn = void*(__fastcall*)(MapEffect* self, void* edx, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
-using Make13Fn = void*(__fastcall*)(MapEffect* self, void* edx, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
 
 namespace {
 
@@ -203,6 +191,7 @@ void* __fastcall MapEffect_Make_543930(MapEffect* self, void* edx, std::uint32_t
                       a5, 0u, a0, kUnset8, 0u, kUnset32);
 }
 
+using Make6Fn = decltype(&MapEffect_Make_543930);
 S3RE_HOOK(0x00543930, MapEffect_Make_543930, Make6Fn, Original_MapEffect_Make_543930, MapEffect_Make_543930);
 
 // Purpose: Builds a map effect record of one kind (probably one kind of
@@ -213,7 +202,7 @@ void* __fastcall MapEffect_Make_5439a0(MapEffect* self, void* edx, std::uint32_t
                       a5, 0u, a0, a6, 0u, kUnset32);
 }
 
-S3RE_HOOK(0x005439a0, MapEffect_Make_5439a0, Make7Fn, Original_MapEffect_Make_5439a0, MapEffect_Make_5439a0);
+S3RE_HOOK(0x005439a0, MapEffect_Make_5439a0, decltype(&MapEffect_Make_5439a0), Original_MapEffect_Make_5439a0, MapEffect_Make_5439a0);
 
 // Purpose: Builds a map effect record of one kind (probably one kind of
 // visual effect; meaning of the fixed values unknown) in place.
@@ -224,7 +213,7 @@ void* __fastcall MapEffect_Make_543a10(MapEffect* self, void* edx, std::uint32_t
                       a7, a8, a9, kUnset8, 0u, kUnset32);
 }
 
-S3RE_HOOK(0x00543a10, MapEffect_Make_543a10, Make10Fn, Original_MapEffect_Make_543a10, MapEffect_Make_543a10);
+S3RE_HOOK(0x00543a10, MapEffect_Make_543a10, decltype(&MapEffect_Make_543a10), Original_MapEffect_Make_543a10, MapEffect_Make_543a10);
 
 // Purpose: Builds a map effect record of one kind (probably one kind of
 // visual effect; meaning of the fixed values unknown) in place.
@@ -236,6 +225,7 @@ void* __fastcall MapEffect_Make_543aa0(MapEffect* self, void* edx, std::uint32_t
                       a10, a11, a12, kUnset8, 0u, kUnset32);
 }
 
+using Make13Fn = decltype(&MapEffect_Make_543aa0);
 S3RE_HOOK(0x00543aa0, MapEffect_Make_543aa0, Make13Fn, Original_MapEffect_Make_543aa0, MapEffect_Make_543aa0);
 
 // Purpose: Builds a map effect record of one kind (probably one kind of
@@ -247,7 +237,7 @@ void* __fastcall MapEffect_Make_543b40(MapEffect* self, void* edx, std::uint32_t
                       a7, 0u, a2, kUnset8, 0u, kUnset32);
 }
 
-S3RE_HOOK(0x00543b40, MapEffect_Make_543b40, Make8Fn, Original_MapEffect_Make_543b40, MapEffect_Make_543b40);
+S3RE_HOOK(0x00543b40, MapEffect_Make_543b40, decltype(&MapEffect_Make_543b40), Original_MapEffect_Make_543b40, MapEffect_Make_543b40);
 
 // Purpose: Builds a map effect record of one kind (probably one kind of
 // visual effect; meaning of the fixed values unknown) in place.
@@ -258,7 +248,7 @@ void* __fastcall MapEffect_Make_543bc0(MapEffect* self, void* edx, std::uint32_t
                       a7, a8, a9, kUnset8, 0u, kUnset32);
 }
 
-S3RE_HOOK(0x00543bc0, MapEffect_Make_543bc0, Make10Fn, Original_MapEffect_Make_543bc0, MapEffect_Make_543bc0);
+S3RE_HOOK(0x00543bc0, MapEffect_Make_543bc0, decltype(&MapEffect_Make_543bc0), Original_MapEffect_Make_543bc0, MapEffect_Make_543bc0);
 
 // Purpose: Builds a map effect record of one kind (probably one kind of
 // visual effect; meaning of the fixed values unknown) in place.
@@ -270,6 +260,7 @@ void* __fastcall MapEffect_Make_543c40(MapEffect* self, void* edx, std::uint32_t
                       a10, 0u, a11, kUnset8, 0u, kUnset32);
 }
 
+using Make12Fn = decltype(&MapEffect_Make_543c40);
 S3RE_HOOK(0x00543c40, MapEffect_Make_543c40, Make12Fn, Original_MapEffect_Make_543c40, MapEffect_Make_543c40);
 
 // Purpose: Builds a map effect record of one kind (probably one kind of
@@ -281,6 +272,7 @@ void* __fastcall MapEffect_Make_543ce0(MapEffect* self, void* edx, std::uint32_t
                       a7, 0u, a8, kUnset8, 0u, kUnset32);
 }
 
+using Make9Fn = decltype(&MapEffect_Make_543ce0);
 S3RE_HOOK(0x00543ce0, MapEffect_Make_543ce0, Make9Fn, Original_MapEffect_Make_543ce0, MapEffect_Make_543ce0);
 
 // Purpose: Builds a map effect record of one kind (probably one kind of
@@ -292,7 +284,7 @@ void* __fastcall MapEffect_Make_543d60(MapEffect* self, void* edx, std::uint32_t
                       a8, 0u, a9, kUnset8, 0u, kUnset32);
 }
 
-S3RE_HOOK(0x00543d60, MapEffect_Make_543d60, Make10Fn, Original_MapEffect_Make_543d60, MapEffect_Make_543d60);
+S3RE_HOOK(0x00543d60, MapEffect_Make_543d60, decltype(&MapEffect_Make_543d60), Original_MapEffect_Make_543d60, MapEffect_Make_543d60);
 
 // Purpose: Builds a map effect record of one kind (probably one kind of
 // visual effect; meaning of the fixed values unknown) in place.
@@ -303,6 +295,7 @@ void* __fastcall MapEffect_Make_543df0(MapEffect* self, void* edx, std::uint32_t
                       a8, a9, a10, kUnset8, 0u, kUnset32);
 }
 
+using Make11Fn = decltype(&MapEffect_Make_543df0);
 S3RE_HOOK(0x00543df0, MapEffect_Make_543df0, Make11Fn, Original_MapEffect_Make_543df0, MapEffect_Make_543df0);
 
 // Purpose: Builds a map effect record of one kind (probably one kind of
@@ -313,7 +306,7 @@ void* __fastcall MapEffect_Make_543e80(MapEffect* self, void* edx, std::uint32_t
                       a5, 0u, a0, kUnset8, a6, kUnset32);
 }
 
-S3RE_HOOK(0x00543e80, MapEffect_Make_543e80, Make7Fn, Original_MapEffect_Make_543e80, MapEffect_Make_543e80);
+S3RE_HOOK(0x00543e80, MapEffect_Make_543e80, decltype(&MapEffect_Make_543e80), Original_MapEffect_Make_543e80, MapEffect_Make_543e80);
 
 // Purpose: Builds a map effect record of one kind (probably one kind of
 // visual effect; meaning of the fixed values unknown) in place.
@@ -324,7 +317,7 @@ void* __fastcall MapEffect_Make_543ef0(MapEffect* self, void* edx, std::uint32_t
                       a6, 0u, a7, kUnset8, 0u, kUnset32);
 }
 
-S3RE_HOOK(0x00543ef0, MapEffect_Make_543ef0, Make8Fn, Original_MapEffect_Make_543ef0, MapEffect_Make_543ef0);
+S3RE_HOOK(0x00543ef0, MapEffect_Make_543ef0, decltype(&MapEffect_Make_543ef0), Original_MapEffect_Make_543ef0, MapEffect_Make_543ef0);
 
 // Purpose: Builds a map effect record of one kind (probably one kind of
 // visual effect; meaning of the fixed values unknown) in place.
@@ -333,6 +326,7 @@ void* __fastcall MapEffect_Make_543f70(MapEffect* self, void* edx, std::uint32_t
                       0u, 0u, kUnset32, 0u, 0u, kUnset8, 0u, a2);
 }
 
+using Make3Fn = decltype(&MapEffect_Make_543f70);
 S3RE_HOOK(0x00543f70, MapEffect_Make_543f70, Make3Fn, Original_MapEffect_Make_543f70, MapEffect_Make_543f70);
 
 // Batch 25.
@@ -352,7 +346,6 @@ S3RE_HOOK(0x00543f70, MapEffect_Make_543f70, Make3Fn, Original_MapEffect_Make_54
 //   1 (blocks of 256 pixels; signed division), +0x668b0 = the product of
 //   the two block counts / 16 (signed). EAX = that last value.
 
-using PositionAtFn = void(__fastcall*)(MapEffect* self, void* edx, std::int32_t tick, std::int32_t* x, std::int32_t* y);
 using SetMapSizeFn = std::int32_t(__fastcall*)(MapEffectTable* self, void* edx, std::int32_t a, std::int32_t b);
 
 void __fastcall MapEffect_PositionAt(MapEffect* self, void* edx, std::int32_t tick, std::int32_t* x, std::int32_t* y);
@@ -380,6 +373,7 @@ std::int32_t MulDiv32(std::int32_t a, std::int32_t b, std::int32_t c) {
 
 }  // namespace
 
+using PositionAtFn = decltype(&MapEffect_PositionAt);
 S3RE_HOOK(0x00544210, MapEffect_PositionAt, PositionAtFn, Original_MapEffect_PositionAt, MapEffect_PositionAt);
 
 // Purpose: Where a moving map effect is at a given tick (probably flying
@@ -780,17 +774,8 @@ S3RE_TEST(MapEffect_Math_ComparisonDetectsWrongImplementation) {
 // The records' five padding bytes come from the make functions' stack
 // temporaries (see the make functions), in the original as in ours.
 
-using FindFreeSlotFn = std::uint32_t(__fastcall*)(MapEffectTable* self, void* edx);
-using CellOfPositionFn = std::int32_t(__fastcall*)(MapEffectTable* self, void* edx, std::int32_t x, std::int32_t y);
-using LinkIntoCellFn = std::uint32_t(__fastcall*)(MapEffectTable* self, void* edx, std::uint32_t cell, std::uint32_t slot);
-using AddEffectFn = std::uint32_t(__fastcall*)(MapEffectTable* self, void* edx, const MapEffect* effect);
 using Spawn5Fn = std::uint32_t(__fastcall*)(MapEffectTable* self, void* edx, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3,
                                             std::uint32_t a4, std::uint32_t a5);
-using Spawn7Fn = std::uint32_t(__fastcall*)(MapEffectTable* self, void* edx, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3,
-                                            std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7);
-using Spawn9Fn = std::uint32_t(__fastcall*)(MapEffectTable* self, void* edx, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3,
-                                            std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7,
-                                            std::uint32_t a8, std::uint32_t a9);
 
 std::uint32_t __fastcall MapEffects_FindFreeSlot(MapEffectTable* self, void* edx);
 std::int32_t __fastcall MapEffects_CellOfPosition(MapEffectTable* self, void* edx, std::int32_t x, std::int32_t y);
@@ -807,6 +792,7 @@ void* Edx(std::uint32_t value) {
 
 }  // namespace
 
+using FindFreeSlotFn = decltype(&MapEffects_FindFreeSlot);
 S3RE_HOOK(0x00545ee0, MapEffects_FindFreeSlot, FindFreeSlotFn, Original_MapEffects_FindFreeSlot,
           MapEffects_FindFreeSlot);
 
@@ -829,6 +815,7 @@ std::uint32_t __fastcall MapEffects_FindFreeSlot(MapEffectTable* self, void* /*e
     return 0;
 }
 
+using CellOfPositionFn = decltype(&MapEffects_CellOfPosition);
 S3RE_HOOK(0x00545eb0, MapEffects_CellOfPosition, CellOfPositionFn, Original_MapEffects_CellOfPosition,
           MapEffects_CellOfPosition);
 
@@ -841,6 +828,7 @@ std::int32_t __fastcall MapEffects_CellOfPosition(MapEffectTable* self, void* /*
     return static_cast<std::int32_t>(row + static_cast<std::uint32_t>(x / kBlockPixels) + 1);
 }
 
+using LinkIntoCellFn = decltype(&MapEffects_LinkIntoCell);
 S3RE_HOOK(0x00545df0, MapEffects_LinkIntoCell, LinkIntoCellFn, Original_MapEffects_LinkIntoCell,
           MapEffects_LinkIntoCell);
 
@@ -858,6 +846,7 @@ std::uint32_t __fastcall MapEffects_LinkIntoCell(MapEffectTable* self, void* /*e
     return result;
 }
 
+using AddEffectFn = decltype(&MapEffects_Add);
 S3RE_HOOK(0x005445e0, MapEffects_Add, AddEffectFn, Original_MapEffects_Add, MapEffects_Add);
 
 // Purpose: Adds a map effect (probably a visual effect such as smoke or a
@@ -991,6 +980,7 @@ void __fastcall MapEffects_Spawn_544dc0(MapEffectTable* self, void* /*edx*/, std
     MapEffects_Add(self, nullptr, &effect);
 }
 
+using Spawn7Fn = decltype(&MapEffects_Spawn_544e70);
 S3RE_HOOK(0x00544e70, MapEffects_Spawn_544e70, Spawn7Fn, Original_MapEffects_Spawn_544e70, MapEffects_Spawn_544e70);
 
 // Purpose: Adds a moving effect of 22 ticks and a stationary one; variant
@@ -1008,6 +998,7 @@ std::uint32_t __fastcall MapEffects_Spawn_544e70(MapEffectTable* self, void* /*e
     return MapEffects_Add(self, nullptr, &effect);
 }
 
+using Spawn9Fn = decltype(&MapEffects_Spawn_545860);
 S3RE_HOOK(0x00545860, MapEffects_Spawn_545860, Spawn9Fn, Original_MapEffects_Spawn_545860, MapEffects_Spawn_545860);
 
 // Purpose: Adds three stationary effects with the value 112 (0x70) at one

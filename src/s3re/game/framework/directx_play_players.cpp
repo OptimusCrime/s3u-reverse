@@ -149,7 +149,6 @@ constexpr std::uint32_t kSlotCreate = 0x18;
 
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Arg1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
-using Arg2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 using Arg4Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                           std::uint32_t d);
 using AssignFn = std::uint32_t(__fastcall*)(void* self, void* edx, const char* text);
@@ -383,9 +382,9 @@ std::uint32_t __fastcall DirectX_CLocalPlayer_Wait(void* waitable, void*, std::u
     return reinterpret_cast<framework::CWaitable*>(waitable)->Wait(timeout, throwOnTimeout);
 }
 
-using ScalarDtorFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t flags);
 S3RE_HOOK(0x005c1140, DirectX_CLocalPlayer_Construct, decltype(&DirectX_CLocalPlayer_Construct), Original_DirectX_CLocalPlayer_Construct,
           DirectX_CLocalPlayer_Construct);
+using ScalarDtorFn = decltype(&DirectX_CLocalPlayer_ScalarDeletingDestructor);
 S3RE_HOOK(0x005c1200, DirectX_CLocalPlayer_ScalarDeletingDestructor, ScalarDtorFn,
           Original_DirectX_CLocalPlayer_ScalarDeletingDestructor, DirectX_CLocalPlayer_ScalarDeletingDestructor);
 S3RE_HOOK(0x005c1220, DirectX_CLocalPlayer_Destroy,decltype(&DirectX_CLocalPlayer_Destroy), Original_DirectX_CLocalPlayer_Destroy,
@@ -400,10 +399,11 @@ S3RE_HOOK(0x005c1380, DirectX_CLocalPlayer_Receive, decltype(&DirectX_CLocalPlay
           DirectX_CLocalPlayer_Receive);
 S3RE_HOOK(0x005c13f0, DirectX_CLocalPlayer_Send, decltype(&DirectX_CLocalPlayer_Send), Original_DirectX_CLocalPlayer_Send,
           DirectX_CLocalPlayer_Send);
-S3RE_HOOK(0x005c1440, DirectX_CLocalPlayer_HasMessages, ThisFn, Original_DirectX_CLocalPlayer_HasMessages,
+S3RE_HOOK(0x005c1440, DirectX_CLocalPlayer_HasMessages, decltype(&DirectX_CLocalPlayer_HasMessages), Original_DirectX_CLocalPlayer_HasMessages,
           DirectX_CLocalPlayer_HasMessages);
 S3RE_HOOK(0x005c1450, DirectX_CLocalPlayer_GetMessageCount, decltype(&DirectX_CLocalPlayer_GetMessageCount), Original_DirectX_CLocalPlayer_GetMessageCount,
           DirectX_CLocalPlayer_GetMessageCount);
+using Arg2Fn = decltype(&DirectX_CLocalPlayer_Wait);
 S3RE_HOOK(0x005c1480, DirectX_CLocalPlayer_Wait, Arg2Fn, Original_DirectX_CLocalPlayer_Wait,
           DirectX_CLocalPlayer_Wait);
 

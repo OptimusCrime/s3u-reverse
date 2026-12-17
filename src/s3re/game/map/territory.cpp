@@ -173,11 +173,11 @@ void __fastcall CGameData_ClearTileOwner(CGameData* world, void*, std::uint32_t 
     }
 }
 
-S3RE_HOOK(0x0050e980, CGameData_ResetCivilianOnTile, PositionFn, Original_CGameData_ResetCivilianOnTile,
+S3RE_HOOK(0x0050e980, CGameData_ResetCivilianOnTile, decltype(&CGameData_ResetCivilianOnTile), Original_CGameData_ResetCivilianOnTile,
           CGameData_ResetCivilianOnTile);
-S3RE_HOOK(0x00504f70, CGameData_LosePileOnTile, PositionFn, Original_CGameData_LosePileOnTile,
+S3RE_HOOK(0x00504f70, CGameData_LosePileOnTile, decltype(&CGameData_LosePileOnTile), Original_CGameData_LosePileOnTile,
           CGameData_LosePileOnTile);
-S3RE_HOOK(0x0051b640, CGameData_ClearTileOwner, PositionFn, Original_CGameData_ClearTileOwner,
+S3RE_HOOK(0x0051b640, CGameData_ClearTileOwner, decltype(&CGameData_ClearTileOwner), Original_CGameData_ClearTileOwner,
           CGameData_ClearTileOwner);
 
 // --- RecalculateTerritory -----------------------------------------------------

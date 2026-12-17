@@ -76,9 +76,9 @@ using MultiplayerSaveFn = std::uint32_t(__fastcall*)(CLogicThread* self, void* e
 std::uint32_t __fastcall CLogicThread_CommitMultiplayerSave(CLogicThread* self, void* edx);
 std::uint32_t __fastcall CLogicThread_DiscardMultiplayerTempSave(CLogicThread* self, void* edx);
 
-S3RE_HOOK(0x0050af70, CLogicThread_CommitMultiplayerSave, MultiplayerSaveFn, Original_CLogicThread_CommitMultiplayerSave,
+S3RE_HOOK(0x0050af70, CLogicThread_CommitMultiplayerSave, decltype(&CLogicThread_CommitMultiplayerSave), Original_CLogicThread_CommitMultiplayerSave,
           CLogicThread_CommitMultiplayerSave);
-S3RE_HOOK(0x0050b3c0, CLogicThread_DiscardMultiplayerTempSave, MultiplayerSaveFn,
+S3RE_HOOK(0x0050b3c0, CLogicThread_DiscardMultiplayerTempSave, decltype(&CLogicThread_DiscardMultiplayerTempSave),
           Original_CLogicThread_DiscardMultiplayerTempSave, CLogicThread_DiscardMultiplayerTempSave);
 
 // Purpose: Ends a multiplayer save once every player has saved: the

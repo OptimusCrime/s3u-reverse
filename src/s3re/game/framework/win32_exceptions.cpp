@@ -107,8 +107,6 @@ void* __fastcall Win32_CException_Construct(s3re::game::framework::CException* s
 void* __fastcall Win32_CRunTimeError_Construct(s3re::game::framework::CException* self, void* edx, const String* msg, std::uint32_t mostDerived);
 void* __fastcall Lobby_CDataError_Construct(s3re::game::framework::CException* self, void* edx, const String* msg, std::uint32_t mostDerived);
 void __fastcall Lobby_ThrowDataError(const String* text, const String* file, std::int32_t line);
-using ThrowDataErrorFormattedFn = void(__cdecl*)(const String* text, const String* file, std::int32_t line,
-                                                 const char* format, ...);
 void __cdecl Lobby_ThrowDataErrorFormatted(const String* text, const String* file, std::int32_t line,
                                            const char* format, ...);
 void* __fastcall Lobby_CSyncError_Construct(s3re::game::framework::CException* self, void* edx, const String* msg, std::uint32_t mostDerived);
@@ -269,7 +267,7 @@ void* ConstructDataError(ExceptionCtorFn construct, void* block, String message[
 
 }  // namespace
 
-S3RE_HOOK(0x005ffcc0, Lobby_ThrowDataError, ThrowDataErrorFn, Original_Lobby_ThrowDataError, Lobby_ThrowDataError);
+S3RE_HOOK(0x005ffcc0, Lobby_ThrowDataError, decltype(&Lobby_ThrowDataError), Original_Lobby_ThrowDataError, Lobby_ThrowDataError);
 
 // Purpose: Throws the lobby's data error with a message naming the source
 // file and line (an assertion for malformed data or messages).
@@ -278,7 +276,7 @@ void __fastcall Lobby_ThrowDataError(const String* text, const String* file, std
                       throw_info::kCDataError);
 }
 
-S3RE_HOOK(0x00600170, Lobby_ThrowSyncError, ThrowDataErrorFn, Original_Lobby_ThrowSyncError, Lobby_ThrowSyncError);
+S3RE_HOOK(0x00600170, Lobby_ThrowSyncError, decltype(&Lobby_ThrowSyncError), Original_Lobby_ThrowSyncError, Lobby_ThrowSyncError);
 
 // Purpose: Throws the lobby's sync error with a message naming the source
 // file and line (lobby data that is invalid or out of sync).
@@ -287,6 +285,7 @@ void __fastcall Lobby_ThrowSyncError(const String* text, const String* file, std
                       throw_info::kCSyncError);
 }
 
+using ThrowDataErrorFormattedFn = decltype(&Lobby_ThrowDataErrorFormatted);
 S3RE_HOOK(0x005fff00, Lobby_ThrowDataErrorFormatted, ThrowDataErrorFormattedFn,
           Original_Lobby_ThrowDataErrorFormatted, Lobby_ThrowDataErrorFormatted);
 

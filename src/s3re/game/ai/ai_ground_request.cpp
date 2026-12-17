@@ -87,8 +87,6 @@ constexpr std::uintptr_t kTileDistance = 0x004ff320;        // TileDistance (std
 constexpr std::uintptr_t kCheckBuildingSite = 0x004d99e0;   // CGameData::CheckBuildingSite (thiscall)
 constexpr std::uintptr_t kHasBuildingNear = 0x00571d90;     // AI::HasBuildingNear (fastcall)
 
-using CheckSiteFn = std::uint32_t(__fastcall*)(s3re::game::ai::HouseGroundRequestNote* self, void* edx, const void* x, const void* y);
-
 // AI::SiteKindOf's kinds used here.
 constexpr std::uint8_t kSiteKindMine = 4;
 constexpr std::uint8_t kSiteKindField = 5;
@@ -183,11 +181,12 @@ std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_CheckSite(s3re::game::ai::Hou
 std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(s3re::game::ai::HouseGroundRequestNote* self, void* edx);
 std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition(s3re::game::ai::HouseGroundRequestNote* self, void* edx);
 
+using CheckSiteFn = decltype(&HOUSE_GROUND_REQUEST_NOTE_CheckSite);
 S3RE_HOOK(0x005760d0, HOUSE_GROUND_REQUEST_NOTE_CheckSite, CheckSiteFn, Original_HOUSE_GROUND_REQUEST_NOTE_CheckSite,
           HOUSE_GROUND_REQUEST_NOTE_CheckSite);
-S3RE_HOOK(0x00575df0, HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite, CheckAndImproveFn,
+S3RE_HOOK(0x00575df0, HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite, decltype(&HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite),
           Original_HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite, HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite);
-S3RE_HOOK(0x005763a0, HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition, CheckAndImproveFn,
+S3RE_HOOK(0x005763a0, HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition, decltype(&HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition),
           Original_HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition, HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition);
 
 // Purpose: Rates a tile as the place for the building a computer player

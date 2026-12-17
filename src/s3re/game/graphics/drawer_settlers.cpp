@@ -807,10 +807,9 @@ void QueueWalking(Drawing& d) {
 
 }  // namespace
 
-using QueueSettlerFn = void(__fastcall*)(CDrawer* self, void* edx, const DrawDataView* data, std::uint32_t column,
-                                         std::uint32_t row, std::int32_t x, std::int32_t y);
 void __fastcall CDrawer_QueueSettler(CDrawer* self, void* edx, const DrawDataView* data, std::uint32_t column,
                                      std::uint32_t row, std::int32_t x, std::int32_t y);
+using QueueSettlerFn = decltype(&CDrawer_QueueSettler);
 S3RE_HOOK(0x004c85a0, CDrawer_QueueSettler, QueueSettlerFn, Original_CDrawer_QueueSettler, CDrawer_QueueSettler);
 
 // Purpose: Queues the settler standing on a visible map cell for drawing

@@ -270,30 +270,30 @@ void __fastcall InitUpTo_5df410(VectorBase* self, void*, std::int32_t n) {
     });
 }
 
-S3RE_HOOK(0x00428e50, InitUpTo_428e50, InitUpToFn, Original_InitUpTo_428e50, InitUpTo_428e50);
-S3RE_HOOK(0x0040a1d0, InitUpTo_40a1d0, InitUpToFn, Original_InitUpTo_40a1d0, InitUpTo_40a1d0);
-S3RE_HOOK(0x00429040, InitUpTo_429040, InitUpToFn, Original_InitUpTo_429040, InitUpTo_429040);
-S3RE_HOOK(0x004293d0, InitUpTo_4293d0, InitUpToFn, Original_InitUpTo_4293d0, InitUpTo_4293d0);
-S3RE_HOOK(0x00414650, InitUpTo_414650, InitUpToFn, Original_InitUpTo_414650, InitUpTo_414650);
-S3RE_HOOK(0x00414b10, InitUpTo_414b10, InitUpToFn, Original_InitUpTo_414b10, InitUpTo_414b10);
-S3RE_HOOK(0x00463350, InitUpTo_463350, InitUpToFn, Original_InitUpTo_463350, InitUpTo_463350);
-S3RE_HOOK(0x00462d70, InitUpTo_462d70, InitUpToFn, Original_InitUpTo_462d70, InitUpTo_462d70);
-S3RE_HOOK(0x0044dee0, InitUpTo_44dee0, InitUpToFn, Original_InitUpTo_44dee0, InitUpTo_44dee0);
-S3RE_HOOK(0x0044dc90, InitUpTo_44dc90, InitUpToFn, Original_InitUpTo_44dc90, InitUpTo_44dc90);
-S3RE_HOOK(0x0044d960, InitUpTo_44d960, InitUpToFn, Original_InitUpTo_44d960, InitUpTo_44d960);
-S3RE_HOOK(0x0044d460, InitUpTo_44d460, InitUpToFn, Original_InitUpTo_44d460, InitUpTo_44d460);
-S3RE_HOOK(0x0044d050, InitUpTo_44d050, InitUpToFn, Original_InitUpTo_44d050, InitUpTo_44d050);
-S3RE_HOOK(0x005deae0, InitUpTo_5deae0, InitUpToFn, Original_InitUpTo_5deae0, InitUpTo_5deae0);
-S3RE_HOOK(0x005de4f0, InitUpTo_5de4f0, InitUpToFn, Original_InitUpTo_5de4f0, InitUpTo_5de4f0);
-S3RE_HOOK(0x0060ad90, InitUpTo_60ad90, InitUpToFn, Original_InitUpTo_60ad90, InitUpTo_60ad90);
-S3RE_HOOK(0x00541710, InitUpTo_541710, InitUpToFn, Original_InitUpTo_541710, InitUpTo_541710);
-S3RE_HOOK(0x0060a0f0, InitUpTo_60a0f0, InitUpToFn, Original_InitUpTo_60a0f0, InitUpTo_60a0f0);
-S3RE_HOOK(0x005dff30, InitUpTo_5dff30, InitUpToFn, Original_InitUpTo_5dff30, InitUpTo_5dff30);
-S3RE_HOOK(0x005bdc70, InitUpTo_5bdc70, InitUpToFn, Original_InitUpTo_5bdc70, InitUpTo_5bdc70);
-S3RE_HOOK(0x005b82f0, InitUpTo_5b82f0, InitUpToFn, Original_InitUpTo_5b82f0, InitUpTo_5b82f0);
-S3RE_HOOK(0x005b8040, InitUpTo_5b8040, InitUpToFn, Original_InitUpTo_5b8040, InitUpTo_5b8040);
-S3RE_HOOK(0x0060a7e0, InitUpTo_60a7e0, InitUpToFn, Original_InitUpTo_60a7e0, InitUpTo_60a7e0);
-S3RE_HOOK(0x005df410, InitUpTo_5df410, InitUpToFn, Original_InitUpTo_5df410, InitUpTo_5df410);
+S3RE_HOOK(0x00428e50, InitUpTo_428e50, decltype(&InitUpTo_428e50), Original_InitUpTo_428e50, InitUpTo_428e50);
+S3RE_HOOK(0x0040a1d0, InitUpTo_40a1d0, decltype(&InitUpTo_40a1d0), Original_InitUpTo_40a1d0, InitUpTo_40a1d0);
+S3RE_HOOK(0x00429040, InitUpTo_429040, decltype(&InitUpTo_429040), Original_InitUpTo_429040, InitUpTo_429040);
+S3RE_HOOK(0x004293d0, InitUpTo_4293d0, decltype(&InitUpTo_4293d0), Original_InitUpTo_4293d0, InitUpTo_4293d0);
+S3RE_HOOK(0x00414650, InitUpTo_414650, decltype(&InitUpTo_414650), Original_InitUpTo_414650, InitUpTo_414650);
+S3RE_HOOK(0x00414b10, InitUpTo_414b10, decltype(&InitUpTo_414b10), Original_InitUpTo_414b10, InitUpTo_414b10);
+S3RE_HOOK(0x00463350, InitUpTo_463350, decltype(&InitUpTo_463350), Original_InitUpTo_463350, InitUpTo_463350);
+S3RE_HOOK(0x00462d70, InitUpTo_462d70, decltype(&InitUpTo_462d70), Original_InitUpTo_462d70, InitUpTo_462d70);
+S3RE_HOOK(0x0044dee0, InitUpTo_44dee0, decltype(&InitUpTo_44dee0), Original_InitUpTo_44dee0, InitUpTo_44dee0);
+S3RE_HOOK(0x0044dc90, InitUpTo_44dc90, decltype(&InitUpTo_44dc90), Original_InitUpTo_44dc90, InitUpTo_44dc90);
+S3RE_HOOK(0x0044d960, InitUpTo_44d960, decltype(&InitUpTo_44d960), Original_InitUpTo_44d960, InitUpTo_44d960);
+S3RE_HOOK(0x0044d460, InitUpTo_44d460, decltype(&InitUpTo_44d460), Original_InitUpTo_44d460, InitUpTo_44d460);
+S3RE_HOOK(0x0044d050, InitUpTo_44d050, decltype(&InitUpTo_44d050), Original_InitUpTo_44d050, InitUpTo_44d050);
+S3RE_HOOK(0x005deae0, InitUpTo_5deae0, decltype(&InitUpTo_5deae0), Original_InitUpTo_5deae0, InitUpTo_5deae0);
+S3RE_HOOK(0x005de4f0, InitUpTo_5de4f0, decltype(&InitUpTo_5de4f0), Original_InitUpTo_5de4f0, InitUpTo_5de4f0);
+S3RE_HOOK(0x0060ad90, InitUpTo_60ad90, decltype(&InitUpTo_60ad90), Original_InitUpTo_60ad90, InitUpTo_60ad90);
+S3RE_HOOK(0x00541710, InitUpTo_541710, decltype(&InitUpTo_541710), Original_InitUpTo_541710, InitUpTo_541710);
+S3RE_HOOK(0x0060a0f0, InitUpTo_60a0f0, decltype(&InitUpTo_60a0f0), Original_InitUpTo_60a0f0, InitUpTo_60a0f0);
+S3RE_HOOK(0x005dff30, InitUpTo_5dff30, decltype(&InitUpTo_5dff30), Original_InitUpTo_5dff30, InitUpTo_5dff30);
+S3RE_HOOK(0x005bdc70, InitUpTo_5bdc70, decltype(&InitUpTo_5bdc70), Original_InitUpTo_5bdc70, InitUpTo_5bdc70);
+S3RE_HOOK(0x005b82f0, InitUpTo_5b82f0, decltype(&InitUpTo_5b82f0), Original_InitUpTo_5b82f0, InitUpTo_5b82f0);
+S3RE_HOOK(0x005b8040, InitUpTo_5b8040, decltype(&InitUpTo_5b8040), Original_InitUpTo_5b8040, InitUpTo_5b8040);
+S3RE_HOOK(0x0060a7e0, InitUpTo_60a7e0, decltype(&InitUpTo_60a7e0), Original_InitUpTo_60a7e0, InitUpTo_60a7e0);
+S3RE_HOOK(0x005df410, InitUpTo_5df410, decltype(&InitUpTo_5df410), Original_InitUpTo_5df410, InitUpTo_5df410);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------

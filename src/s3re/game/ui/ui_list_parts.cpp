@@ -104,11 +104,6 @@ std::uint32_t ConstructGroup(std::uint32_t block, const void* arguments) {
 
 }  // namespace
 
-using ColumnConstructFn = ListColumn*(__fastcall*)(ListColumn* self, void* edx, std::uint32_t a, std::uint32_t text,
-                                                std::uint32_t c, std::uint32_t width, std::uint32_t e);
-using LineConstructFn = ListLine*(__fastcall*)(ListLine* self, void* edx, std::uint32_t a, std::uint32_t b,
-                                            std::uint32_t flag);
-
 // Purpose: Constructs a list view column and its header text.
 ListColumn* __fastcall CListView_CColumn_CColumn(ListColumn* self, void*, std::uint32_t index, std::uint32_t text,
                                                  std::uint32_t type, std::uint32_t width, std::uint32_t image) {
@@ -146,8 +141,10 @@ ListLine* __fastcall CListView_CLine_CLine(ListLine* self, void*, std::uint32_t 
     return self;
 }
 
+using ColumnConstructFn = decltype(&CListView_CColumn_CColumn);
 S3RE_HOOK(0x004274c0, CListView_CColumn_CColumn, ColumnConstructFn, Original_CListView_CColumn_CColumn,
           CListView_CColumn_CColumn);
+using LineConstructFn = decltype(&CListView_CLine_CLine);
 S3RE_HOOK(0x004276d0, CListView_CLine_CLine, LineConstructFn, Original_CListView_CLine_CLine, CListView_CLine_CLine);
 
 #if S3RE_WITH_TESTS

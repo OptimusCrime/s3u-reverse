@@ -935,423 +935,423 @@ std::uintptr_t __fastcall ScalarDeletingDestructor_44f970(std::uintptr_t self, v
     return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x00441850, game::CLobbyDialog_Destroy)), 0x60bc, self, flags);  // Menus::priv::CLobbyDialog
 }
 
-S3RE_HOOK(0x0044e300, ScalarDeletingDestructor_44e300, DeletingDestructorFn,
+S3RE_HOOK(0x0044e300, ScalarDeletingDestructor_44e300, decltype(&ScalarDeletingDestructor_44e300),
           Original_ScalarDeletingDestructor_44e300, ScalarDeletingDestructor_44e300);
-S3RE_HOOK(0x0044e320, ScalarDeletingDestructor_44e320, DeletingDestructorFn,
+S3RE_HOOK(0x0044e320, ScalarDeletingDestructor_44e320, decltype(&ScalarDeletingDestructor_44e320),
           Original_ScalarDeletingDestructor_44e320, ScalarDeletingDestructor_44e320);
-S3RE_HOOK(0x004639c0, ScalarDeletingDestructor_4639c0, DeletingDestructorFn,
+S3RE_HOOK(0x004639c0, ScalarDeletingDestructor_4639c0, decltype(&ScalarDeletingDestructor_4639c0),
           Original_ScalarDeletingDestructor_4639c0, ScalarDeletingDestructor_4639c0);
-S3RE_HOOK(0x0046db20, ScalarDeletingDestructor_46db20, DeletingDestructorFn,
+S3RE_HOOK(0x0046db20, ScalarDeletingDestructor_46db20, decltype(&ScalarDeletingDestructor_46db20),
           Original_ScalarDeletingDestructor_46db20, ScalarDeletingDestructor_46db20);
-S3RE_HOOK(0x0041d990, ScalarDeletingDestructor_41d990, DeletingDestructorFn,
+S3RE_HOOK(0x0041d990, ScalarDeletingDestructor_41d990, decltype(&ScalarDeletingDestructor_41d990),
           Original_ScalarDeletingDestructor_41d990, ScalarDeletingDestructor_41d990);
-S3RE_HOOK(0x004993d0, ScalarDeletingDestructor_4993d0, DeletingDestructorFn,
+S3RE_HOOK(0x004993d0, ScalarDeletingDestructor_4993d0, decltype(&ScalarDeletingDestructor_4993d0),
           Original_ScalarDeletingDestructor_4993d0, ScalarDeletingDestructor_4993d0);
-S3RE_HOOK(0x0049cb50, ScalarDeletingDestructor_49cb50, DeletingDestructorFn,
+S3RE_HOOK(0x0049cb50, ScalarDeletingDestructor_49cb50, decltype(&ScalarDeletingDestructor_49cb50),
           Original_ScalarDeletingDestructor_49cb50, ScalarDeletingDestructor_49cb50);
-S3RE_HOOK(0x004a5b20, ScalarDeletingDestructor_4a5b20, DeletingDestructorFn,
+S3RE_HOOK(0x004a5b20, ScalarDeletingDestructor_4a5b20, decltype(&ScalarDeletingDestructor_4a5b20),
           Original_ScalarDeletingDestructor_4a5b20, ScalarDeletingDestructor_4a5b20);
-S3RE_HOOK(0x0042a710, ScalarDeletingDestructor_42a710, DeletingDestructorFn,
+S3RE_HOOK(0x0042a710, ScalarDeletingDestructor_42a710, decltype(&ScalarDeletingDestructor_42a710),
           Original_ScalarDeletingDestructor_42a710, ScalarDeletingDestructor_42a710);
-S3RE_HOOK(0x0042af60, ScalarDeletingDestructor_42af60, DeletingDestructorFn,
+S3RE_HOOK(0x0042af60, ScalarDeletingDestructor_42af60, decltype(&ScalarDeletingDestructor_42af60),
           Original_ScalarDeletingDestructor_42af60, ScalarDeletingDestructor_42af60);
-S3RE_HOOK(0x0042b340, ScalarDeletingDestructor_42b340, DeletingDestructorFn,
+S3RE_HOOK(0x0042b340, ScalarDeletingDestructor_42b340, decltype(&ScalarDeletingDestructor_42b340),
           Original_ScalarDeletingDestructor_42b340, ScalarDeletingDestructor_42b340);
-S3RE_HOOK(0x0049b610, ScalarDeletingDestructor_49b610, DeletingDestructorFn,
+S3RE_HOOK(0x0049b610, ScalarDeletingDestructor_49b610, decltype(&ScalarDeletingDestructor_49b610),
           Original_ScalarDeletingDestructor_49b610, ScalarDeletingDestructor_49b610);
-S3RE_HOOK(0x00405360, ScalarDeletingDestructor_405360, DeletingDestructorFn,
+S3RE_HOOK(0x00405360, ScalarDeletingDestructor_405360, decltype(&ScalarDeletingDestructor_405360),
           Original_ScalarDeletingDestructor_405360, ScalarDeletingDestructor_405360);
-S3RE_HOOK(0x004281d0, ScalarDeletingDestructor_4281d0, DeletingDestructorFn,
+S3RE_HOOK(0x004281d0, ScalarDeletingDestructor_4281d0, decltype(&ScalarDeletingDestructor_4281d0),
           Original_ScalarDeletingDestructor_4281d0, ScalarDeletingDestructor_4281d0);
-S3RE_HOOK(0x0040a1b0, ScalarDeletingDestructor_40a1b0, DeletingDestructorFn,
+S3RE_HOOK(0x0040a1b0, ScalarDeletingDestructor_40a1b0, decltype(&ScalarDeletingDestructor_40a1b0),
           Original_ScalarDeletingDestructor_40a1b0, ScalarDeletingDestructor_40a1b0);
-S3RE_HOOK(0x00414390, ScalarDeletingDestructor_414390, DeletingDestructorFn,
+S3RE_HOOK(0x00414390, ScalarDeletingDestructor_414390, decltype(&ScalarDeletingDestructor_414390),
           Original_ScalarDeletingDestructor_414390, ScalarDeletingDestructor_414390);
-S3RE_HOOK(0x004281f0, ScalarDeletingDestructor_4281f0, DeletingDestructorFn,
+S3RE_HOOK(0x004281f0, ScalarDeletingDestructor_4281f0, decltype(&ScalarDeletingDestructor_4281f0),
           Original_ScalarDeletingDestructor_4281f0, ScalarDeletingDestructor_4281f0);
-S3RE_HOOK(0x00428210, ScalarDeletingDestructor_428210, DeletingDestructorFn,
+S3RE_HOOK(0x00428210, ScalarDeletingDestructor_428210, decltype(&ScalarDeletingDestructor_428210),
           Original_ScalarDeletingDestructor_428210, ScalarDeletingDestructor_428210);
-S3RE_HOOK(0x004375d0, ScalarDeletingDestructor_4375d0, DeletingDestructorFn,
+S3RE_HOOK(0x004375d0, ScalarDeletingDestructor_4375d0, decltype(&ScalarDeletingDestructor_4375d0),
           Original_ScalarDeletingDestructor_4375d0, ScalarDeletingDestructor_4375d0);
-S3RE_HOOK(0x00437610, ScalarDeletingDestructor_437610, DeletingDestructorFn,
+S3RE_HOOK(0x00437610, ScalarDeletingDestructor_437610, decltype(&ScalarDeletingDestructor_437610),
           Original_ScalarDeletingDestructor_437610, ScalarDeletingDestructor_437610);
-S3RE_HOOK(0x0044cd70, ScalarDeletingDestructor_44cd70, DeletingDestructorFn,
+S3RE_HOOK(0x0044cd70, ScalarDeletingDestructor_44cd70, decltype(&ScalarDeletingDestructor_44cd70),
           Original_ScalarDeletingDestructor_44cd70, ScalarDeletingDestructor_44cd70);
-S3RE_HOOK(0x0044cd90, ScalarDeletingDestructor_44cd90, DeletingDestructorFn,
+S3RE_HOOK(0x0044cd90, ScalarDeletingDestructor_44cd90, decltype(&ScalarDeletingDestructor_44cd90),
           Original_ScalarDeletingDestructor_44cd90, ScalarDeletingDestructor_44cd90);
-S3RE_HOOK(0x0044cdf0, ScalarDeletingDestructor_44cdf0, DeletingDestructorFn,
+S3RE_HOOK(0x0044cdf0, ScalarDeletingDestructor_44cdf0, decltype(&ScalarDeletingDestructor_44cdf0),
           Original_ScalarDeletingDestructor_44cdf0, ScalarDeletingDestructor_44cdf0);
-S3RE_HOOK(0x00457d10, ScalarDeletingDestructor_457d10, DeletingDestructorFn,
+S3RE_HOOK(0x00457d10, ScalarDeletingDestructor_457d10, decltype(&ScalarDeletingDestructor_457d10),
           Original_ScalarDeletingDestructor_457d10, ScalarDeletingDestructor_457d10);
-S3RE_HOOK(0x00462b60, ScalarDeletingDestructor_462b60, DeletingDestructorFn,
+S3RE_HOOK(0x00462b60, ScalarDeletingDestructor_462b60, decltype(&ScalarDeletingDestructor_462b60),
           Original_ScalarDeletingDestructor_462b60, ScalarDeletingDestructor_462b60);
-S3RE_HOOK(0x00462c50, ScalarDeletingDestructor_462c50, DeletingDestructorFn,
+S3RE_HOOK(0x00462c50, ScalarDeletingDestructor_462c50, decltype(&ScalarDeletingDestructor_462c50),
           Original_ScalarDeletingDestructor_462c50, ScalarDeletingDestructor_462c50);
-S3RE_HOOK(0x004724e0, ScalarDeletingDestructor_4724e0, DeletingDestructorFn,
+S3RE_HOOK(0x004724e0, ScalarDeletingDestructor_4724e0, decltype(&ScalarDeletingDestructor_4724e0),
           Original_ScalarDeletingDestructor_4724e0, ScalarDeletingDestructor_4724e0);
-S3RE_HOOK(0x00472500, ScalarDeletingDestructor_472500, DeletingDestructorFn,
+S3RE_HOOK(0x00472500, ScalarDeletingDestructor_472500, decltype(&ScalarDeletingDestructor_472500),
           Original_ScalarDeletingDestructor_472500, ScalarDeletingDestructor_472500);
-S3RE_HOOK(0x00472520, ScalarDeletingDestructor_472520, DeletingDestructorFn,
+S3RE_HOOK(0x00472520, ScalarDeletingDestructor_472520, decltype(&ScalarDeletingDestructor_472520),
           Original_ScalarDeletingDestructor_472520, ScalarDeletingDestructor_472520);
-S3RE_HOOK(0x00472540, ScalarDeletingDestructor_472540, DeletingDestructorFn,
+S3RE_HOOK(0x00472540, ScalarDeletingDestructor_472540, decltype(&ScalarDeletingDestructor_472540),
           Original_ScalarDeletingDestructor_472540, ScalarDeletingDestructor_472540);
-S3RE_HOOK(0x004726c0, ScalarDeletingDestructor_4726c0, DeletingDestructorFn,
+S3RE_HOOK(0x004726c0, ScalarDeletingDestructor_4726c0, decltype(&ScalarDeletingDestructor_4726c0),
           Original_ScalarDeletingDestructor_4726c0, ScalarDeletingDestructor_4726c0);
-S3RE_HOOK(0x00499350, ScalarDeletingDestructor_499350, DeletingDestructorFn,
+S3RE_HOOK(0x00499350, ScalarDeletingDestructor_499350, decltype(&ScalarDeletingDestructor_499350),
           Original_ScalarDeletingDestructor_499350, ScalarDeletingDestructor_499350);
-S3RE_HOOK(0x004993b0, ScalarDeletingDestructor_4993b0, DeletingDestructorFn,
+S3RE_HOOK(0x004993b0, ScalarDeletingDestructor_4993b0, decltype(&ScalarDeletingDestructor_4993b0),
           Original_ScalarDeletingDestructor_4993b0, ScalarDeletingDestructor_4993b0);
-S3RE_HOOK(0x004375f0, ScalarDeletingDestructor_4375f0, DeletingDestructorFn,
+S3RE_HOOK(0x004375f0, ScalarDeletingDestructor_4375f0, decltype(&ScalarDeletingDestructor_4375f0),
           Original_ScalarDeletingDestructor_4375f0, ScalarDeletingDestructor_4375f0);
-S3RE_HOOK(0x00414b90, ScalarDeletingDestructor_414b90, DeletingDestructorFn,
+S3RE_HOOK(0x00414b90, ScalarDeletingDestructor_414b90, decltype(&ScalarDeletingDestructor_414b90),
           Original_ScalarDeletingDestructor_414b90, ScalarDeletingDestructor_414b90);
-S3RE_HOOK(0x005c23b0, ScalarDeletingDestructor_5c23b0, DeletingDestructorFn,
+S3RE_HOOK(0x005c23b0, ScalarDeletingDestructor_5c23b0, decltype(&ScalarDeletingDestructor_5c23b0),
           Original_ScalarDeletingDestructor_5c23b0, ScalarDeletingDestructor_5c23b0);
-S3RE_HOOK(0x005c2780, ScalarDeletingDestructor_5c2780, DeletingDestructorFn,
+S3RE_HOOK(0x005c2780, ScalarDeletingDestructor_5c2780, decltype(&ScalarDeletingDestructor_5c2780),
           Original_ScalarDeletingDestructor_5c2780, ScalarDeletingDestructor_5c2780);
-S3RE_HOOK(0x005c1810, ScalarDeletingDestructor_5c1810, DeletingDestructorFn,
+S3RE_HOOK(0x005c1810, ScalarDeletingDestructor_5c1810, decltype(&ScalarDeletingDestructor_5c1810),
           Original_ScalarDeletingDestructor_5c1810, ScalarDeletingDestructor_5c1810);
-S3RE_HOOK(0x005b88c0, ScalarDeletingDestructor_5b88c0, DeletingDestructorFn,
+S3RE_HOOK(0x005b88c0, ScalarDeletingDestructor_5b88c0, decltype(&ScalarDeletingDestructor_5b88c0),
           Original_ScalarDeletingDestructor_5b88c0, ScalarDeletingDestructor_5b88c0);
-S3RE_HOOK(0x005c34b0, ScalarDeletingDestructor_5c34b0, DeletingDestructorFn,
+S3RE_HOOK(0x005c34b0, ScalarDeletingDestructor_5c34b0, decltype(&ScalarDeletingDestructor_5c34b0),
           Original_ScalarDeletingDestructor_5c34b0, ScalarDeletingDestructor_5c34b0);
-S3RE_HOOK(0x005c34d0, ScalarDeletingDestructor_5c34d0, DeletingDestructorFn,
+S3RE_HOOK(0x005c34d0, ScalarDeletingDestructor_5c34d0, decltype(&ScalarDeletingDestructor_5c34d0),
           Original_ScalarDeletingDestructor_5c34d0, ScalarDeletingDestructor_5c34d0);
-S3RE_HOOK(0x005ffb20, ScalarDeletingDestructor_5ffb20, DeletingDestructorFn,
+S3RE_HOOK(0x005ffb20, ScalarDeletingDestructor_5ffb20, decltype(&ScalarDeletingDestructor_5ffb20),
           Original_ScalarDeletingDestructor_5ffb20, ScalarDeletingDestructor_5ffb20);
-S3RE_HOOK(0x005ffb40, ScalarDeletingDestructor_5ffb40, DeletingDestructorFn,
+S3RE_HOOK(0x005ffb40, ScalarDeletingDestructor_5ffb40, decltype(&ScalarDeletingDestructor_5ffb40),
           Original_ScalarDeletingDestructor_5ffb40, ScalarDeletingDestructor_5ffb40);
-S3RE_HOOK(0x005ffbc0, ScalarDeletingDestructor_5ffbc0, DeletingDestructorFn,
+S3RE_HOOK(0x005ffbc0, ScalarDeletingDestructor_5ffbc0, decltype(&ScalarDeletingDestructor_5ffbc0),
           Original_ScalarDeletingDestructor_5ffbc0, ScalarDeletingDestructor_5ffbc0);
-S3RE_HOOK(0x005ffbe0, ScalarDeletingDestructor_5ffbe0, DeletingDestructorFn,
+S3RE_HOOK(0x005ffbe0, ScalarDeletingDestructor_5ffbe0, decltype(&ScalarDeletingDestructor_5ffbe0),
           Original_ScalarDeletingDestructor_5ffbe0, ScalarDeletingDestructor_5ffbe0);
-S3RE_HOOK(0x00614130, ScalarDeletingDestructor_614130, DeletingDestructorFn,
+S3RE_HOOK(0x00614130, ScalarDeletingDestructor_614130, decltype(&ScalarDeletingDestructor_614130),
           Original_ScalarDeletingDestructor_614130, ScalarDeletingDestructor_614130);
-S3RE_HOOK(0x005b93a0, ScalarDeletingDestructor_5b93a0, DeletingDestructorFn,
+S3RE_HOOK(0x005b93a0, ScalarDeletingDestructor_5b93a0, decltype(&ScalarDeletingDestructor_5b93a0),
           Original_ScalarDeletingDestructor_5b93a0, ScalarDeletingDestructor_5b93a0);
-S3RE_HOOK(0x005be3c0, ScalarDeletingDestructor_5be3c0, DeletingDestructorFn,
+S3RE_HOOK(0x005be3c0, ScalarDeletingDestructor_5be3c0, decltype(&ScalarDeletingDestructor_5be3c0),
           Original_ScalarDeletingDestructor_5be3c0, ScalarDeletingDestructor_5be3c0);
-S3RE_HOOK(0x005bfff0, ScalarDeletingDestructor_5bfff0, DeletingDestructorFn,
+S3RE_HOOK(0x005bfff0, ScalarDeletingDestructor_5bfff0, decltype(&ScalarDeletingDestructor_5bfff0),
           Original_ScalarDeletingDestructor_5bfff0, ScalarDeletingDestructor_5bfff0);
-S3RE_HOOK(0x0060e590, ScalarDeletingDestructor_60e590, DeletingDestructorFn,
+S3RE_HOOK(0x0060e590, ScalarDeletingDestructor_60e590, decltype(&ScalarDeletingDestructor_60e590),
           Original_ScalarDeletingDestructor_60e590, ScalarDeletingDestructor_60e590);
-S3RE_HOOK(0x0060e5b0, ScalarDeletingDestructor_60e5b0, DeletingDestructorFn,
+S3RE_HOOK(0x0060e5b0, ScalarDeletingDestructor_60e5b0, decltype(&ScalarDeletingDestructor_60e5b0),
           Original_ScalarDeletingDestructor_60e5b0, ScalarDeletingDestructor_60e5b0);
-S3RE_HOOK(0x00610810, ScalarDeletingDestructor_610810, DeletingDestructorFn,
+S3RE_HOOK(0x00610810, ScalarDeletingDestructor_610810, decltype(&ScalarDeletingDestructor_610810),
           Original_ScalarDeletingDestructor_610810, ScalarDeletingDestructor_610810);
-S3RE_HOOK(0x00612770, ScalarDeletingDestructor_612770, DeletingDestructorFn,
+S3RE_HOOK(0x00612770, ScalarDeletingDestructor_612770, decltype(&ScalarDeletingDestructor_612770),
           Original_ScalarDeletingDestructor_612770, ScalarDeletingDestructor_612770);
-S3RE_HOOK(0x00612c60, ScalarDeletingDestructor_612c60, DeletingDestructorFn,
+S3RE_HOOK(0x00612c60, ScalarDeletingDestructor_612c60, decltype(&ScalarDeletingDestructor_612c60),
           Original_ScalarDeletingDestructor_612c60, ScalarDeletingDestructor_612c60);
-S3RE_HOOK(0x00613320, ScalarDeletingDestructor_613320, DeletingDestructorFn,
+S3RE_HOOK(0x00613320, ScalarDeletingDestructor_613320, decltype(&ScalarDeletingDestructor_613320),
           Original_ScalarDeletingDestructor_613320, ScalarDeletingDestructor_613320);
-S3RE_HOOK(0x00613bb0, ScalarDeletingDestructor_613bb0, DeletingDestructorFn,
+S3RE_HOOK(0x00613bb0, ScalarDeletingDestructor_613bb0, decltype(&ScalarDeletingDestructor_613bb0),
           Original_ScalarDeletingDestructor_613bb0, ScalarDeletingDestructor_613bb0);
-S3RE_HOOK(0x00614ee0, ScalarDeletingDestructor_614ee0, DeletingDestructorFn,
+S3RE_HOOK(0x00614ee0, ScalarDeletingDestructor_614ee0, decltype(&ScalarDeletingDestructor_614ee0),
           Original_ScalarDeletingDestructor_614ee0, ScalarDeletingDestructor_614ee0);
-S3RE_HOOK(0x00615150, ScalarDeletingDestructor_615150, DeletingDestructorFn,
+S3RE_HOOK(0x00615150, ScalarDeletingDestructor_615150, decltype(&ScalarDeletingDestructor_615150),
           Original_ScalarDeletingDestructor_615150, ScalarDeletingDestructor_615150);
-S3RE_HOOK(0x006003e0, ScalarDeletingDestructor_6003e0, DeletingDestructorFn,
+S3RE_HOOK(0x006003e0, ScalarDeletingDestructor_6003e0, decltype(&ScalarDeletingDestructor_6003e0),
           Original_ScalarDeletingDestructor_6003e0, ScalarDeletingDestructor_6003e0);
-S3RE_HOOK(0x00600750, ScalarDeletingDestructor_600750, DeletingDestructorFn,
+S3RE_HOOK(0x00600750, ScalarDeletingDestructor_600750, decltype(&ScalarDeletingDestructor_600750),
           Original_ScalarDeletingDestructor_600750, ScalarDeletingDestructor_600750);
-S3RE_HOOK(0x00600ac0, ScalarDeletingDestructor_600ac0, DeletingDestructorFn,
+S3RE_HOOK(0x00600ac0, ScalarDeletingDestructor_600ac0, decltype(&ScalarDeletingDestructor_600ac0),
           Original_ScalarDeletingDestructor_600ac0, ScalarDeletingDestructor_600ac0);
-S3RE_HOOK(0x005c0720, ScalarDeletingDestructor_5c0720, DeletingDestructorFn,
+S3RE_HOOK(0x005c0720, ScalarDeletingDestructor_5c0720, decltype(&ScalarDeletingDestructor_5c0720),
           Original_ScalarDeletingDestructor_5c0720, ScalarDeletingDestructor_5c0720);
-S3RE_HOOK(0x005c0b90, ScalarDeletingDestructor_5c0b90, DeletingDestructorFn,
+S3RE_HOOK(0x005c0b90, ScalarDeletingDestructor_5c0b90, decltype(&ScalarDeletingDestructor_5c0b90),
           Original_ScalarDeletingDestructor_5c0b90, ScalarDeletingDestructor_5c0b90);
-S3RE_HOOK(0x005c4d10, ScalarDeletingDestructor_5c4d10, DeletingDestructorFn,
+S3RE_HOOK(0x005c4d10, ScalarDeletingDestructor_5c4d10, decltype(&ScalarDeletingDestructor_5c4d10),
           Original_ScalarDeletingDestructor_5c4d10, ScalarDeletingDestructor_5c4d10);
-S3RE_HOOK(0x005d9ba0, ScalarDeletingDestructor_5d9ba0, DeletingDestructorFn,
+S3RE_HOOK(0x005d9ba0, ScalarDeletingDestructor_5d9ba0, decltype(&ScalarDeletingDestructor_5d9ba0),
           Original_ScalarDeletingDestructor_5d9ba0, ScalarDeletingDestructor_5d9ba0);
-S3RE_HOOK(0x005d9ea0, ScalarDeletingDestructor_5d9ea0, DeletingDestructorFn,
+S3RE_HOOK(0x005d9ea0, ScalarDeletingDestructor_5d9ea0, decltype(&ScalarDeletingDestructor_5d9ea0),
           Original_ScalarDeletingDestructor_5d9ea0, ScalarDeletingDestructor_5d9ea0);
-S3RE_HOOK(0x005da880, ScalarDeletingDestructor_5da880, DeletingDestructorFn,
+S3RE_HOOK(0x005da880, ScalarDeletingDestructor_5da880, decltype(&ScalarDeletingDestructor_5da880),
           Original_ScalarDeletingDestructor_5da880, ScalarDeletingDestructor_5da880);
-S3RE_HOOK(0x005dc550, ScalarDeletingDestructor_5dc550, DeletingDestructorFn,
+S3RE_HOOK(0x005dc550, ScalarDeletingDestructor_5dc550, decltype(&ScalarDeletingDestructor_5dc550),
           Original_ScalarDeletingDestructor_5dc550, ScalarDeletingDestructor_5dc550);
-S3RE_HOOK(0x005dca20, ScalarDeletingDestructor_5dca20, DeletingDestructorFn,
+S3RE_HOOK(0x005dca20, ScalarDeletingDestructor_5dca20, decltype(&ScalarDeletingDestructor_5dca20),
           Original_ScalarDeletingDestructor_5dca20, ScalarDeletingDestructor_5dca20);
-S3RE_HOOK(0x005e04c0, ScalarDeletingDestructor_5e04c0, DeletingDestructorFn,
+S3RE_HOOK(0x005e04c0, ScalarDeletingDestructor_5e04c0, decltype(&ScalarDeletingDestructor_5e04c0),
           Original_ScalarDeletingDestructor_5e04c0, ScalarDeletingDestructor_5e04c0);
-S3RE_HOOK(0x0044ebe0, ScalarDeletingDestructor_44ebe0, DeletingDestructorFn,
+S3RE_HOOK(0x0044ebe0, ScalarDeletingDestructor_44ebe0, decltype(&ScalarDeletingDestructor_44ebe0),
           Original_ScalarDeletingDestructor_44ebe0, ScalarDeletingDestructor_44ebe0);
-S3RE_HOOK(0x00450bf0, ScalarDeletingDestructor_450bf0, DeletingDestructorFn,
+S3RE_HOOK(0x00450bf0, ScalarDeletingDestructor_450bf0, decltype(&ScalarDeletingDestructor_450bf0),
           Original_ScalarDeletingDestructor_450bf0, ScalarDeletingDestructor_450bf0);
-S3RE_HOOK(0x0044ec10, ScalarDeletingDestructor_44ec10, DeletingDestructorFn,
+S3RE_HOOK(0x0044ec10, ScalarDeletingDestructor_44ec10, decltype(&ScalarDeletingDestructor_44ec10),
           Original_ScalarDeletingDestructor_44ec10, ScalarDeletingDestructor_44ec10);
-S3RE_HOOK(0x0044ef80, ScalarDeletingDestructor_44ef80, DeletingDestructorFn,
+S3RE_HOOK(0x0044ef80, ScalarDeletingDestructor_44ef80, decltype(&ScalarDeletingDestructor_44ef80),
           Original_ScalarDeletingDestructor_44ef80, ScalarDeletingDestructor_44ef80);
-S3RE_HOOK(0x0044f300, ScalarDeletingDestructor_44f300, DeletingDestructorFn,
+S3RE_HOOK(0x0044f300, ScalarDeletingDestructor_44f300, decltype(&ScalarDeletingDestructor_44f300),
           Original_ScalarDeletingDestructor_44f300, ScalarDeletingDestructor_44f300);
-S3RE_HOOK(0x0044f6b0, ScalarDeletingDestructor_44f6b0, DeletingDestructorFn,
+S3RE_HOOK(0x0044f6b0, ScalarDeletingDestructor_44f6b0, decltype(&ScalarDeletingDestructor_44f6b0),
           Original_ScalarDeletingDestructor_44f6b0, ScalarDeletingDestructor_44f6b0);
-S3RE_HOOK(0x0044f740, ScalarDeletingDestructor_44f740, DeletingDestructorFn,
+S3RE_HOOK(0x0044f740, ScalarDeletingDestructor_44f740, decltype(&ScalarDeletingDestructor_44f740),
           Original_ScalarDeletingDestructor_44f740, ScalarDeletingDestructor_44f740);
-S3RE_HOOK(0x0044f970, ScalarDeletingDestructor_44f970, DeletingDestructorFn,
+S3RE_HOOK(0x0044f970, ScalarDeletingDestructor_44f970, decltype(&ScalarDeletingDestructor_44f970),
           Original_ScalarDeletingDestructor_44f970, ScalarDeletingDestructor_44f970);
-S3RE_HOOK(0x00421fa0, CompleteDestructor_421fa0, CompleteDestructorFn, Original_CompleteDestructor_421fa0,
+S3RE_HOOK(0x00421fa0, CompleteDestructor_421fa0, decltype(&CompleteDestructor_421fa0), Original_CompleteDestructor_421fa0,
           CompleteDestructor_421fa0);
-S3RE_HOOK(0x004816d0, CompleteDestructor_4816d0, CompleteDestructorFn, Original_CompleteDestructor_4816d0,
+S3RE_HOOK(0x004816d0, CompleteDestructor_4816d0, decltype(&CompleteDestructor_4816d0), Original_CompleteDestructor_4816d0,
           CompleteDestructor_4816d0);
-S3RE_HOOK(0x0041e270, CompleteDestructor_41e270, CompleteDestructorFn, Original_CompleteDestructor_41e270,
+S3RE_HOOK(0x0041e270, CompleteDestructor_41e270, decltype(&CompleteDestructor_41e270), Original_CompleteDestructor_41e270,
           CompleteDestructor_41e270);
-S3RE_HOOK(0x0041eff0, CompleteDestructor_41eff0, CompleteDestructorFn, Original_CompleteDestructor_41eff0,
+S3RE_HOOK(0x0041eff0, CompleteDestructor_41eff0, decltype(&CompleteDestructor_41eff0), Original_CompleteDestructor_41eff0,
           CompleteDestructor_41eff0);
-S3RE_HOOK(0x00421f30, CompleteDestructor_421f30, CompleteDestructorFn, Original_CompleteDestructor_421f30,
+S3RE_HOOK(0x00421f30, CompleteDestructor_421f30, decltype(&CompleteDestructor_421f30), Original_CompleteDestructor_421f30,
           CompleteDestructor_421f30);
-S3RE_HOOK(0x00423850, CompleteDestructor_423850, CompleteDestructorFn, Original_CompleteDestructor_423850,
+S3RE_HOOK(0x00423850, CompleteDestructor_423850, decltype(&CompleteDestructor_423850), Original_CompleteDestructor_423850,
           CompleteDestructor_423850);
-S3RE_HOOK(0x00439520, CompleteDestructor_439520, CompleteDestructorFn, Original_CompleteDestructor_439520,
+S3RE_HOOK(0x00439520, CompleteDestructor_439520, decltype(&CompleteDestructor_439520), Original_CompleteDestructor_439520,
           CompleteDestructor_439520);
-S3RE_HOOK(0x004416e0, CompleteDestructor_4416e0, CompleteDestructorFn, Original_CompleteDestructor_4416e0,
+S3RE_HOOK(0x004416e0, CompleteDestructor_4416e0, decltype(&CompleteDestructor_4416e0), Original_CompleteDestructor_4416e0,
           CompleteDestructor_4416e0);
-S3RE_HOOK(0x00441700, CompleteDestructor_441700, CompleteDestructorFn, Original_CompleteDestructor_441700,
+S3RE_HOOK(0x00441700, CompleteDestructor_441700, decltype(&CompleteDestructor_441700), Original_CompleteDestructor_441700,
           CompleteDestructor_441700);
-S3RE_HOOK(0x00441720, CompleteDestructor_441720, CompleteDestructorFn, Original_CompleteDestructor_441720,
+S3RE_HOOK(0x00441720, CompleteDestructor_441720, decltype(&CompleteDestructor_441720), Original_CompleteDestructor_441720,
           CompleteDestructor_441720);
-S3RE_HOOK(0x00476ef0, CompleteDestructor_476ef0, CompleteDestructorFn, Original_CompleteDestructor_476ef0,
+S3RE_HOOK(0x00476ef0, CompleteDestructor_476ef0, decltype(&CompleteDestructor_476ef0), Original_CompleteDestructor_476ef0,
           CompleteDestructor_476ef0);
-S3RE_HOOK(0x00486930, CompleteDestructor_486930, CompleteDestructorFn, Original_CompleteDestructor_486930,
+S3RE_HOOK(0x00486930, CompleteDestructor_486930, decltype(&CompleteDestructor_486930), Original_CompleteDestructor_486930,
           CompleteDestructor_486930);
 
-S3RE_HOOK(0x0041c560, ScalarDeletingDestructor_41c560, DeletingDestructorFn,
+S3RE_HOOK(0x0041c560, ScalarDeletingDestructor_41c560, decltype(&ScalarDeletingDestructor_41c560),
           Original_ScalarDeletingDestructor_41c560, ScalarDeletingDestructor_41c560);
-S3RE_HOOK(0x0041de80, ScalarDeletingDestructor_41de80, DeletingDestructorFn,
+S3RE_HOOK(0x0041de80, ScalarDeletingDestructor_41de80, decltype(&ScalarDeletingDestructor_41de80),
           Original_ScalarDeletingDestructor_41de80, ScalarDeletingDestructor_41de80);
-S3RE_HOOK(0x00428230, ScalarDeletingDestructor_428230, DeletingDestructorFn,
+S3RE_HOOK(0x00428230, ScalarDeletingDestructor_428230, decltype(&ScalarDeletingDestructor_428230),
           Original_ScalarDeletingDestructor_428230, ScalarDeletingDestructor_428230);
-S3RE_HOOK(0x00428250, ScalarDeletingDestructor_428250, DeletingDestructorFn,
+S3RE_HOOK(0x00428250, ScalarDeletingDestructor_428250, decltype(&ScalarDeletingDestructor_428250),
           Original_ScalarDeletingDestructor_428250, ScalarDeletingDestructor_428250);
-S3RE_HOOK(0x00428270, ScalarDeletingDestructor_428270, DeletingDestructorFn,
+S3RE_HOOK(0x00428270, ScalarDeletingDestructor_428270, decltype(&ScalarDeletingDestructor_428270),
           Original_ScalarDeletingDestructor_428270, ScalarDeletingDestructor_428270);
-S3RE_HOOK(0x00428320, ScalarDeletingDestructor_428320, DeletingDestructorFn,
+S3RE_HOOK(0x00428320, ScalarDeletingDestructor_428320, decltype(&ScalarDeletingDestructor_428320),
           Original_ScalarDeletingDestructor_428320, ScalarDeletingDestructor_428320);
-S3RE_HOOK(0x00428340, ScalarDeletingDestructor_428340, DeletingDestructorFn,
+S3RE_HOOK(0x00428340, ScalarDeletingDestructor_428340, decltype(&ScalarDeletingDestructor_428340),
           Original_ScalarDeletingDestructor_428340, ScalarDeletingDestructor_428340);
-S3RE_HOOK(0x00428360, ScalarDeletingDestructor_428360, DeletingDestructorFn,
+S3RE_HOOK(0x00428360, ScalarDeletingDestructor_428360, decltype(&ScalarDeletingDestructor_428360),
           Original_ScalarDeletingDestructor_428360, ScalarDeletingDestructor_428360);
-S3RE_HOOK(0x00428380, ScalarDeletingDestructor_428380, DeletingDestructorFn,
+S3RE_HOOK(0x00428380, ScalarDeletingDestructor_428380, decltype(&ScalarDeletingDestructor_428380),
           Original_ScalarDeletingDestructor_428380, ScalarDeletingDestructor_428380);
-S3RE_HOOK(0x00429730, ScalarDeletingDestructor_429730, DeletingDestructorFn,
+S3RE_HOOK(0x00429730, ScalarDeletingDestructor_429730, decltype(&ScalarDeletingDestructor_429730),
           Original_ScalarDeletingDestructor_429730, ScalarDeletingDestructor_429730);
-S3RE_HOOK(0x00429c30, ScalarDeletingDestructor_429c30, DeletingDestructorFn,
+S3RE_HOOK(0x00429c30, ScalarDeletingDestructor_429c30, decltype(&ScalarDeletingDestructor_429c30),
           Original_ScalarDeletingDestructor_429c30, ScalarDeletingDestructor_429c30);
-S3RE_HOOK(0x0042a060, ScalarDeletingDestructor_42a060, DeletingDestructorFn,
+S3RE_HOOK(0x0042a060, ScalarDeletingDestructor_42a060, decltype(&ScalarDeletingDestructor_42a060),
           Original_ScalarDeletingDestructor_42a060, ScalarDeletingDestructor_42a060);
-S3RE_HOOK(0x0042a250, ScalarDeletingDestructor_42a250, DeletingDestructorFn,
+S3RE_HOOK(0x0042a250, ScalarDeletingDestructor_42a250, decltype(&ScalarDeletingDestructor_42a250),
           Original_ScalarDeletingDestructor_42a250, ScalarDeletingDestructor_42a250);
-S3RE_HOOK(0x0042a340, ScalarDeletingDestructor_42a340, DeletingDestructorFn,
+S3RE_HOOK(0x0042a340, ScalarDeletingDestructor_42a340, decltype(&ScalarDeletingDestructor_42a340),
           Original_ScalarDeletingDestructor_42a340, ScalarDeletingDestructor_42a340);
-S3RE_HOOK(0x0042a630, ScalarDeletingDestructor_42a630, DeletingDestructorFn,
+S3RE_HOOK(0x0042a630, ScalarDeletingDestructor_42a630, decltype(&ScalarDeletingDestructor_42a630),
           Original_ScalarDeletingDestructor_42a630, ScalarDeletingDestructor_42a630);
-S3RE_HOOK(0x0042a8c0, ScalarDeletingDestructor_42a8c0, DeletingDestructorFn,
+S3RE_HOOK(0x0042a8c0, ScalarDeletingDestructor_42a8c0, decltype(&ScalarDeletingDestructor_42a8c0),
           Original_ScalarDeletingDestructor_42a8c0, ScalarDeletingDestructor_42a8c0);
-S3RE_HOOK(0x0042a980, ScalarDeletingDestructor_42a980, DeletingDestructorFn,
+S3RE_HOOK(0x0042a980, ScalarDeletingDestructor_42a980, decltype(&ScalarDeletingDestructor_42a980),
           Original_ScalarDeletingDestructor_42a980, ScalarDeletingDestructor_42a980);
-S3RE_HOOK(0x0042aa60, ScalarDeletingDestructor_42aa60, DeletingDestructorFn,
+S3RE_HOOK(0x0042aa60, ScalarDeletingDestructor_42aa60, decltype(&ScalarDeletingDestructor_42aa60),
           Original_ScalarDeletingDestructor_42aa60, ScalarDeletingDestructor_42aa60);
-S3RE_HOOK(0x0042ab40, ScalarDeletingDestructor_42ab40, DeletingDestructorFn,
+S3RE_HOOK(0x0042ab40, ScalarDeletingDestructor_42ab40, decltype(&ScalarDeletingDestructor_42ab40),
           Original_ScalarDeletingDestructor_42ab40, ScalarDeletingDestructor_42ab40);
-S3RE_HOOK(0x0042ad20, ScalarDeletingDestructor_42ad20, DeletingDestructorFn,
+S3RE_HOOK(0x0042ad20, ScalarDeletingDestructor_42ad20, decltype(&ScalarDeletingDestructor_42ad20),
           Original_ScalarDeletingDestructor_42ad20, ScalarDeletingDestructor_42ad20);
-S3RE_HOOK(0x0042ae10, ScalarDeletingDestructor_42ae10, DeletingDestructorFn,
+S3RE_HOOK(0x0042ae10, ScalarDeletingDestructor_42ae10, decltype(&ScalarDeletingDestructor_42ae10),
           Original_ScalarDeletingDestructor_42ae10, ScalarDeletingDestructor_42ae10);
-S3RE_HOOK(0x0042b0c0, ScalarDeletingDestructor_42b0c0, DeletingDestructorFn,
+S3RE_HOOK(0x0042b0c0, ScalarDeletingDestructor_42b0c0, decltype(&ScalarDeletingDestructor_42b0c0),
           Original_ScalarDeletingDestructor_42b0c0, ScalarDeletingDestructor_42b0c0);
-S3RE_HOOK(0x0042b600, ScalarDeletingDestructor_42b600, DeletingDestructorFn,
+S3RE_HOOK(0x0042b600, ScalarDeletingDestructor_42b600, decltype(&ScalarDeletingDestructor_42b600),
           Original_ScalarDeletingDestructor_42b600, ScalarDeletingDestructor_42b600);
-S3RE_HOOK(0x0042b770, ScalarDeletingDestructor_42b770, DeletingDestructorFn,
+S3RE_HOOK(0x0042b770, ScalarDeletingDestructor_42b770, decltype(&ScalarDeletingDestructor_42b770),
           Original_ScalarDeletingDestructor_42b770, ScalarDeletingDestructor_42b770);
-S3RE_HOOK(0x0042c310, ScalarDeletingDestructor_42c310, DeletingDestructorFn,
+S3RE_HOOK(0x0042c310, ScalarDeletingDestructor_42c310, decltype(&ScalarDeletingDestructor_42c310),
           Original_ScalarDeletingDestructor_42c310, ScalarDeletingDestructor_42c310);
-S3RE_HOOK(0x0042c9b0, ScalarDeletingDestructor_42c9b0, DeletingDestructorFn,
+S3RE_HOOK(0x0042c9b0, ScalarDeletingDestructor_42c9b0, decltype(&ScalarDeletingDestructor_42c9b0),
           Original_ScalarDeletingDestructor_42c9b0, ScalarDeletingDestructor_42c9b0);
-S3RE_HOOK(0x00430440, ScalarDeletingDestructor_430440, DeletingDestructorFn,
+S3RE_HOOK(0x00430440, ScalarDeletingDestructor_430440, decltype(&ScalarDeletingDestructor_430440),
           Original_ScalarDeletingDestructor_430440, ScalarDeletingDestructor_430440);
-S3RE_HOOK(0x004308b0, ScalarDeletingDestructor_4308b0, DeletingDestructorFn,
+S3RE_HOOK(0x004308b0, ScalarDeletingDestructor_4308b0, decltype(&ScalarDeletingDestructor_4308b0),
           Original_ScalarDeletingDestructor_4308b0, ScalarDeletingDestructor_4308b0);
-S3RE_HOOK(0x00457d30, ScalarDeletingDestructor_457d30, DeletingDestructorFn,
+S3RE_HOOK(0x00457d30, ScalarDeletingDestructor_457d30, decltype(&ScalarDeletingDestructor_457d30),
           Original_ScalarDeletingDestructor_457d30, ScalarDeletingDestructor_457d30);
-S3RE_HOOK(0x00457d50, ScalarDeletingDestructor_457d50, DeletingDestructorFn,
+S3RE_HOOK(0x00457d50, ScalarDeletingDestructor_457d50, decltype(&ScalarDeletingDestructor_457d50),
           Original_ScalarDeletingDestructor_457d50, ScalarDeletingDestructor_457d50);
-S3RE_HOOK(0x00457d70, ScalarDeletingDestructor_457d70, DeletingDestructorFn,
+S3RE_HOOK(0x00457d70, ScalarDeletingDestructor_457d70, decltype(&ScalarDeletingDestructor_457d70),
           Original_ScalarDeletingDestructor_457d70, ScalarDeletingDestructor_457d70);
-S3RE_HOOK(0x00457e80, ScalarDeletingDestructor_457e80, DeletingDestructorFn,
+S3RE_HOOK(0x00457e80, ScalarDeletingDestructor_457e80, decltype(&ScalarDeletingDestructor_457e80),
           Original_ScalarDeletingDestructor_457e80, ScalarDeletingDestructor_457e80);
-S3RE_HOOK(0x0045ad40, ScalarDeletingDestructor_45ad40, DeletingDestructorFn,
+S3RE_HOOK(0x0045ad40, ScalarDeletingDestructor_45ad40, decltype(&ScalarDeletingDestructor_45ad40),
           Original_ScalarDeletingDestructor_45ad40, ScalarDeletingDestructor_45ad40);
-S3RE_HOOK(0x0045d4e0, ScalarDeletingDestructor_45d4e0, DeletingDestructorFn,
+S3RE_HOOK(0x0045d4e0, ScalarDeletingDestructor_45d4e0, decltype(&ScalarDeletingDestructor_45d4e0),
           Original_ScalarDeletingDestructor_45d4e0, ScalarDeletingDestructor_45d4e0);
-S3RE_HOOK(0x0045d560, ScalarDeletingDestructor_45d560, DeletingDestructorFn,
+S3RE_HOOK(0x0045d560, ScalarDeletingDestructor_45d560, decltype(&ScalarDeletingDestructor_45d560),
           Original_ScalarDeletingDestructor_45d560, ScalarDeletingDestructor_45d560);
-S3RE_HOOK(0x00462b80, ScalarDeletingDestructor_462b80, DeletingDestructorFn,
+S3RE_HOOK(0x00462b80, ScalarDeletingDestructor_462b80, decltype(&ScalarDeletingDestructor_462b80),
           Original_ScalarDeletingDestructor_462b80, ScalarDeletingDestructor_462b80);
-S3RE_HOOK(0x00462ba0, ScalarDeletingDestructor_462ba0, DeletingDestructorFn,
+S3RE_HOOK(0x00462ba0, ScalarDeletingDestructor_462ba0, decltype(&ScalarDeletingDestructor_462ba0),
           Original_ScalarDeletingDestructor_462ba0, ScalarDeletingDestructor_462ba0);
-S3RE_HOOK(0x004639a0, ScalarDeletingDestructor_4639a0, DeletingDestructorFn,
+S3RE_HOOK(0x004639a0, ScalarDeletingDestructor_4639a0, decltype(&ScalarDeletingDestructor_4639a0),
           Original_ScalarDeletingDestructor_4639a0, ScalarDeletingDestructor_4639a0);
-S3RE_HOOK(0x00469050, ScalarDeletingDestructor_469050, DeletingDestructorFn,
+S3RE_HOOK(0x00469050, ScalarDeletingDestructor_469050, decltype(&ScalarDeletingDestructor_469050),
           Original_ScalarDeletingDestructor_469050, ScalarDeletingDestructor_469050);
-S3RE_HOOK(0x00497e20, ScalarDeletingDestructor_497e20, DeletingDestructorFn,
+S3RE_HOOK(0x00497e20, ScalarDeletingDestructor_497e20, decltype(&ScalarDeletingDestructor_497e20),
           Original_ScalarDeletingDestructor_497e20, ScalarDeletingDestructor_497e20);
-S3RE_HOOK(0x00499370, ScalarDeletingDestructor_499370, DeletingDestructorFn,
+S3RE_HOOK(0x00499370, ScalarDeletingDestructor_499370, decltype(&ScalarDeletingDestructor_499370),
           Original_ScalarDeletingDestructor_499370, ScalarDeletingDestructor_499370);
-S3RE_HOOK(0x00499390, ScalarDeletingDestructor_499390, DeletingDestructorFn,
+S3RE_HOOK(0x00499390, ScalarDeletingDestructor_499390, decltype(&ScalarDeletingDestructor_499390),
           Original_ScalarDeletingDestructor_499390, ScalarDeletingDestructor_499390);
-S3RE_HOOK(0x0049a190, ScalarDeletingDestructor_49a190, DeletingDestructorFn,
+S3RE_HOOK(0x0049a190, ScalarDeletingDestructor_49a190, decltype(&ScalarDeletingDestructor_49a190),
           Original_ScalarDeletingDestructor_49a190, ScalarDeletingDestructor_49a190);
-S3RE_HOOK(0x0049a4b0, ScalarDeletingDestructor_49a4b0, DeletingDestructorFn,
+S3RE_HOOK(0x0049a4b0, ScalarDeletingDestructor_49a4b0, decltype(&ScalarDeletingDestructor_49a4b0),
           Original_ScalarDeletingDestructor_49a4b0, ScalarDeletingDestructor_49a4b0);
-S3RE_HOOK(0x0049a630, ScalarDeletingDestructor_49a630, DeletingDestructorFn,
+S3RE_HOOK(0x0049a630, ScalarDeletingDestructor_49a630, decltype(&ScalarDeletingDestructor_49a630),
           Original_ScalarDeletingDestructor_49a630, ScalarDeletingDestructor_49a630);
-S3RE_HOOK(0x0049a7a0, ScalarDeletingDestructor_49a7a0, DeletingDestructorFn,
+S3RE_HOOK(0x0049a7a0, ScalarDeletingDestructor_49a7a0, decltype(&ScalarDeletingDestructor_49a7a0),
           Original_ScalarDeletingDestructor_49a7a0, ScalarDeletingDestructor_49a7a0);
-S3RE_HOOK(0x0049ab60, ScalarDeletingDestructor_49ab60, DeletingDestructorFn,
+S3RE_HOOK(0x0049ab60, ScalarDeletingDestructor_49ab60, decltype(&ScalarDeletingDestructor_49ab60),
           Original_ScalarDeletingDestructor_49ab60, ScalarDeletingDestructor_49ab60);
-S3RE_HOOK(0x0049acd0, ScalarDeletingDestructor_49acd0, DeletingDestructorFn,
+S3RE_HOOK(0x0049acd0, ScalarDeletingDestructor_49acd0, decltype(&ScalarDeletingDestructor_49acd0),
           Original_ScalarDeletingDestructor_49acd0, ScalarDeletingDestructor_49acd0);
-S3RE_HOOK(0x0049b180, ScalarDeletingDestructor_49b180, DeletingDestructorFn,
+S3RE_HOOK(0x0049b180, ScalarDeletingDestructor_49b180, decltype(&ScalarDeletingDestructor_49b180),
           Original_ScalarDeletingDestructor_49b180, ScalarDeletingDestructor_49b180);
-S3RE_HOOK(0x0049b4a0, ScalarDeletingDestructor_49b4a0, DeletingDestructorFn,
+S3RE_HOOK(0x0049b4a0, ScalarDeletingDestructor_49b4a0, decltype(&ScalarDeletingDestructor_49b4a0),
           Original_ScalarDeletingDestructor_49b4a0, ScalarDeletingDestructor_49b4a0);
-S3RE_HOOK(0x0049b9d0, ScalarDeletingDestructor_49b9d0, DeletingDestructorFn,
+S3RE_HOOK(0x0049b9d0, ScalarDeletingDestructor_49b9d0, decltype(&ScalarDeletingDestructor_49b9d0),
           Original_ScalarDeletingDestructor_49b9d0, ScalarDeletingDestructor_49b9d0);
-S3RE_HOOK(0x0049bb40, ScalarDeletingDestructor_49bb40, DeletingDestructorFn,
+S3RE_HOOK(0x0049bb40, ScalarDeletingDestructor_49bb40, decltype(&ScalarDeletingDestructor_49bb40),
           Original_ScalarDeletingDestructor_49bb40, ScalarDeletingDestructor_49bb40);
-S3RE_HOOK(0x0049bcb0, ScalarDeletingDestructor_49bcb0, DeletingDestructorFn,
+S3RE_HOOK(0x0049bcb0, ScalarDeletingDestructor_49bcb0, decltype(&ScalarDeletingDestructor_49bcb0),
           Original_ScalarDeletingDestructor_49bcb0, ScalarDeletingDestructor_49bcb0);
-S3RE_HOOK(0x0049da90, ScalarDeletingDestructor_49da90, DeletingDestructorFn,
+S3RE_HOOK(0x0049da90, ScalarDeletingDestructor_49da90, decltype(&ScalarDeletingDestructor_49da90),
           Original_ScalarDeletingDestructor_49da90, ScalarDeletingDestructor_49da90);
-S3RE_HOOK(0x004a6c00, ScalarDeletingDestructor_4a6c00, DeletingDestructorFn,
+S3RE_HOOK(0x004a6c00, ScalarDeletingDestructor_4a6c00, decltype(&ScalarDeletingDestructor_4a6c00),
           Original_ScalarDeletingDestructor_4a6c00, ScalarDeletingDestructor_4a6c00);
-S3RE_HOOK(0x004a6c20, ScalarDeletingDestructor_4a6c20, DeletingDestructorFn,
+S3RE_HOOK(0x004a6c20, ScalarDeletingDestructor_4a6c20, decltype(&ScalarDeletingDestructor_4a6c20),
           Original_ScalarDeletingDestructor_4a6c20, ScalarDeletingDestructor_4a6c20);
-S3RE_HOOK(0x004a6ca0, ScalarDeletingDestructor_4a6ca0, DeletingDestructorFn,
+S3RE_HOOK(0x004a6ca0, ScalarDeletingDestructor_4a6ca0, decltype(&ScalarDeletingDestructor_4a6ca0),
           Original_ScalarDeletingDestructor_4a6ca0, ScalarDeletingDestructor_4a6ca0);
-S3RE_HOOK(0x004a6cc0, ScalarDeletingDestructor_4a6cc0, DeletingDestructorFn,
+S3RE_HOOK(0x004a6cc0, ScalarDeletingDestructor_4a6cc0, decltype(&ScalarDeletingDestructor_4a6cc0),
           Original_ScalarDeletingDestructor_4a6cc0, ScalarDeletingDestructor_4a6cc0);
-S3RE_HOOK(0x004a7840, ScalarDeletingDestructor_4a7840, DeletingDestructorFn,
+S3RE_HOOK(0x004a7840, ScalarDeletingDestructor_4a7840, decltype(&ScalarDeletingDestructor_4a7840),
           Original_ScalarDeletingDestructor_4a7840, ScalarDeletingDestructor_4a7840);
-S3RE_HOOK(0x004a8e70, ScalarDeletingDestructor_4a8e70, DeletingDestructorFn,
+S3RE_HOOK(0x004a8e70, ScalarDeletingDestructor_4a8e70, decltype(&ScalarDeletingDestructor_4a8e70),
           Original_ScalarDeletingDestructor_4a8e70, ScalarDeletingDestructor_4a8e70);
-S3RE_HOOK(0x004a8e90, ScalarDeletingDestructor_4a8e90, DeletingDestructorFn,
+S3RE_HOOK(0x004a8e90, ScalarDeletingDestructor_4a8e90, decltype(&ScalarDeletingDestructor_4a8e90),
           Original_ScalarDeletingDestructor_4a8e90, ScalarDeletingDestructor_4a8e90);
 // wip/app-r4: the framework classes'
-S3RE_HOOK(0x005b5d10, ScalarDeletingDestructor_5b5d10, DeletingDestructorFn,
+S3RE_HOOK(0x005b5d10, ScalarDeletingDestructor_5b5d10, decltype(&ScalarDeletingDestructor_5b5d10),
           Original_ScalarDeletingDestructor_5b5d10, ScalarDeletingDestructor_5b5d10);
-S3RE_HOOK(0x005b6d50, ScalarDeletingDestructor_5b6d50, DeletingDestructorFn,
+S3RE_HOOK(0x005b6d50, ScalarDeletingDestructor_5b6d50, decltype(&ScalarDeletingDestructor_5b6d50),
           Original_ScalarDeletingDestructor_5b6d50, ScalarDeletingDestructor_5b6d50);
-S3RE_HOOK(0x005b7c70, ScalarDeletingDestructor_5b7c70, DeletingDestructorFn,
+S3RE_HOOK(0x005b7c70, ScalarDeletingDestructor_5b7c70, decltype(&ScalarDeletingDestructor_5b7c70),
           Original_ScalarDeletingDestructor_5b7c70, ScalarDeletingDestructor_5b7c70);
-S3RE_HOOK(0x005b7c90, ScalarDeletingDestructor_5b7c90, DeletingDestructorFn,
+S3RE_HOOK(0x005b7c90, ScalarDeletingDestructor_5b7c90, decltype(&ScalarDeletingDestructor_5b7c90),
           Original_ScalarDeletingDestructor_5b7c90, ScalarDeletingDestructor_5b7c90);
-S3RE_HOOK(0x005b7cb0, ScalarDeletingDestructor_5b7cb0, DeletingDestructorFn,
+S3RE_HOOK(0x005b7cb0, ScalarDeletingDestructor_5b7cb0, decltype(&ScalarDeletingDestructor_5b7cb0),
           Original_ScalarDeletingDestructor_5b7cb0, ScalarDeletingDestructor_5b7cb0);
-S3RE_HOOK(0x005b7cd0, ScalarDeletingDestructor_5b7cd0, DeletingDestructorFn,
+S3RE_HOOK(0x005b7cd0, ScalarDeletingDestructor_5b7cd0, decltype(&ScalarDeletingDestructor_5b7cd0),
           Original_ScalarDeletingDestructor_5b7cd0, ScalarDeletingDestructor_5b7cd0);
-S3RE_HOOK(0x005b7cf0, ScalarDeletingDestructor_5b7cf0, DeletingDestructorFn,
+S3RE_HOOK(0x005b7cf0, ScalarDeletingDestructor_5b7cf0, decltype(&ScalarDeletingDestructor_5b7cf0),
           Original_ScalarDeletingDestructor_5b7cf0, ScalarDeletingDestructor_5b7cf0);
-S3RE_HOOK(0x005b7d70, ScalarDeletingDestructor_5b7d70, DeletingDestructorFn,
+S3RE_HOOK(0x005b7d70, ScalarDeletingDestructor_5b7d70, decltype(&ScalarDeletingDestructor_5b7d70),
           Original_ScalarDeletingDestructor_5b7d70, ScalarDeletingDestructor_5b7d70);
-S3RE_HOOK(0x005b7e30, ScalarDeletingDestructor_5b7e30, DeletingDestructorFn,
+S3RE_HOOK(0x005b7e30, ScalarDeletingDestructor_5b7e30, decltype(&ScalarDeletingDestructor_5b7e30),
           Original_ScalarDeletingDestructor_5b7e30, ScalarDeletingDestructor_5b7e30);
-S3RE_HOOK(0x005b8440, ScalarDeletingDestructor_5b8440, DeletingDestructorFn,
+S3RE_HOOK(0x005b8440, ScalarDeletingDestructor_5b8440, decltype(&ScalarDeletingDestructor_5b8440),
           Original_ScalarDeletingDestructor_5b8440, ScalarDeletingDestructor_5b8440);
-S3RE_HOOK(0x005b8540, ScalarDeletingDestructor_5b8540, DeletingDestructorFn,
+S3RE_HOOK(0x005b8540, ScalarDeletingDestructor_5b8540, decltype(&ScalarDeletingDestructor_5b8540),
           Original_ScalarDeletingDestructor_5b8540, ScalarDeletingDestructor_5b8540);
-S3RE_HOOK(0x005b8fe0, ScalarDeletingDestructor_5b8fe0, DeletingDestructorFn,
+S3RE_HOOK(0x005b8fe0, ScalarDeletingDestructor_5b8fe0, decltype(&ScalarDeletingDestructor_5b8fe0),
           Original_ScalarDeletingDestructor_5b8fe0, ScalarDeletingDestructor_5b8fe0);
-S3RE_HOOK(0x005b9e00, ScalarDeletingDestructor_5b9e00, DeletingDestructorFn,
+S3RE_HOOK(0x005b9e00, ScalarDeletingDestructor_5b9e00, decltype(&ScalarDeletingDestructor_5b9e00),
           Original_ScalarDeletingDestructor_5b9e00, ScalarDeletingDestructor_5b9e00);
-S3RE_HOOK(0x005b9e20, ScalarDeletingDestructor_5b9e20, DeletingDestructorFn,
+S3RE_HOOK(0x005b9e20, ScalarDeletingDestructor_5b9e20, decltype(&ScalarDeletingDestructor_5b9e20),
           Original_ScalarDeletingDestructor_5b9e20, ScalarDeletingDestructor_5b9e20);
-S3RE_HOOK(0x005ba1a0, ScalarDeletingDestructor_5ba1a0, DeletingDestructorFn,
+S3RE_HOOK(0x005ba1a0, ScalarDeletingDestructor_5ba1a0, decltype(&ScalarDeletingDestructor_5ba1a0),
           Original_ScalarDeletingDestructor_5ba1a0, ScalarDeletingDestructor_5ba1a0);
-S3RE_HOOK(0x0060bc80, ScalarDeletingDestructor_60bc80, DeletingDestructorFn,
+S3RE_HOOK(0x0060bc80, ScalarDeletingDestructor_60bc80, decltype(&ScalarDeletingDestructor_60bc80),
           Original_ScalarDeletingDestructor_60bc80, ScalarDeletingDestructor_60bc80);
-S3RE_HOOK(0x0060be90, ScalarDeletingDestructor_60be90, DeletingDestructorFn,
+S3RE_HOOK(0x0060be90, ScalarDeletingDestructor_60be90, decltype(&ScalarDeletingDestructor_60be90),
           Original_ScalarDeletingDestructor_60be90, ScalarDeletingDestructor_60be90);
-S3RE_HOOK(0x0060f980, ScalarDeletingDestructor_60f980, DeletingDestructorFn,
+S3RE_HOOK(0x0060f980, ScalarDeletingDestructor_60f980, decltype(&ScalarDeletingDestructor_60f980),
           Original_ScalarDeletingDestructor_60f980, ScalarDeletingDestructor_60f980);
-S3RE_HOOK(0x0060fe70, ScalarDeletingDestructor_60fe70, DeletingDestructorFn,
+S3RE_HOOK(0x0060fe70, ScalarDeletingDestructor_60fe70, decltype(&ScalarDeletingDestructor_60fe70),
           Original_ScalarDeletingDestructor_60fe70, ScalarDeletingDestructor_60fe70);
-S3RE_HOOK(0x00612040, ScalarDeletingDestructor_612040, DeletingDestructorFn,
+S3RE_HOOK(0x00612040, ScalarDeletingDestructor_612040, decltype(&ScalarDeletingDestructor_612040),
           Original_ScalarDeletingDestructor_612040, ScalarDeletingDestructor_612040);
-S3RE_HOOK(0x006154e0, ScalarDeletingDestructor_6154e0, DeletingDestructorFn,
+S3RE_HOOK(0x006154e0, ScalarDeletingDestructor_6154e0, decltype(&ScalarDeletingDestructor_6154e0),
           Original_ScalarDeletingDestructor_6154e0, ScalarDeletingDestructor_6154e0);
-S3RE_HOOK(0x00616110, ScalarDeletingDestructor_616110, DeletingDestructorFn,
+S3RE_HOOK(0x00616110, ScalarDeletingDestructor_616110, decltype(&ScalarDeletingDestructor_616110),
           Original_ScalarDeletingDestructor_616110, ScalarDeletingDestructor_616110);
-S3RE_HOOK(0x00616130, ScalarDeletingDestructor_616130, DeletingDestructorFn,
+S3RE_HOOK(0x00616130, ScalarDeletingDestructor_616130, decltype(&ScalarDeletingDestructor_616130),
           Original_ScalarDeletingDestructor_616130, ScalarDeletingDestructor_616130);
-S3RE_HOOK(0x00616300, ScalarDeletingDestructor_616300, DeletingDestructorFn,
+S3RE_HOOK(0x00616300, ScalarDeletingDestructor_616300, decltype(&ScalarDeletingDestructor_616300),
           Original_ScalarDeletingDestructor_616300, ScalarDeletingDestructor_616300);
-S3RE_HOOK(0x00616440, ScalarDeletingDestructor_616440, DeletingDestructorFn,
+S3RE_HOOK(0x00616440, ScalarDeletingDestructor_616440, decltype(&ScalarDeletingDestructor_616440),
           Original_ScalarDeletingDestructor_616440, ScalarDeletingDestructor_616440);
-S3RE_HOOK(0x006195e0, ScalarDeletingDestructor_6195e0, DeletingDestructorFn,
+S3RE_HOOK(0x006195e0, ScalarDeletingDestructor_6195e0, decltype(&ScalarDeletingDestructor_6195e0),
           Original_ScalarDeletingDestructor_6195e0, ScalarDeletingDestructor_6195e0);
-S3RE_HOOK(0x0061ab10, ScalarDeletingDestructor_61ab10, DeletingDestructorFn,
+S3RE_HOOK(0x0061ab10, ScalarDeletingDestructor_61ab10, decltype(&ScalarDeletingDestructor_61ab10),
           Original_ScalarDeletingDestructor_61ab10, ScalarDeletingDestructor_61ab10);
-S3RE_HOOK(0x005b6070, ScalarDeletingDestructor_5b6070, DeletingDestructorFn,
+S3RE_HOOK(0x005b6070, ScalarDeletingDestructor_5b6070, decltype(&ScalarDeletingDestructor_5b6070),
           Original_ScalarDeletingDestructor_5b6070, ScalarDeletingDestructor_5b6070);
-S3RE_HOOK(0x005b6570, ScalarDeletingDestructor_5b6570, DeletingDestructorFn,
+S3RE_HOOK(0x005b6570, ScalarDeletingDestructor_5b6570, decltype(&ScalarDeletingDestructor_5b6570),
           Original_ScalarDeletingDestructor_5b6570, ScalarDeletingDestructor_5b6570);
-S3RE_HOOK(0x0060bf90, ScalarDeletingDestructor_60bf90, DeletingDestructorFn,
+S3RE_HOOK(0x0060bf90, ScalarDeletingDestructor_60bf90, decltype(&ScalarDeletingDestructor_60bf90),
           Original_ScalarDeletingDestructor_60bf90, ScalarDeletingDestructor_60bf90);
-S3RE_HOOK(0x0060ca00, ScalarDeletingDestructor_60ca00, DeletingDestructorFn,
+S3RE_HOOK(0x0060ca00, ScalarDeletingDestructor_60ca00, decltype(&ScalarDeletingDestructor_60ca00),
           Original_ScalarDeletingDestructor_60ca00, ScalarDeletingDestructor_60ca00);
-S3RE_HOOK(0x0060cf70, ScalarDeletingDestructor_60cf70, DeletingDestructorFn,
+S3RE_HOOK(0x0060cf70, ScalarDeletingDestructor_60cf70, decltype(&ScalarDeletingDestructor_60cf70),
           Original_ScalarDeletingDestructor_60cf70, ScalarDeletingDestructor_60cf70);
-S3RE_HOOK(0x0060dfc0, ScalarDeletingDestructor_60dfc0, DeletingDestructorFn,
+S3RE_HOOK(0x0060dfc0, ScalarDeletingDestructor_60dfc0, decltype(&ScalarDeletingDestructor_60dfc0),
           Original_ScalarDeletingDestructor_60dfc0, ScalarDeletingDestructor_60dfc0);
-S3RE_HOOK(0x0044cd30, ScalarDeletingDestructor_44cd30, DeletingDestructorFn,
+S3RE_HOOK(0x0044cd30, ScalarDeletingDestructor_44cd30, decltype(&ScalarDeletingDestructor_44cd30),
           Original_ScalarDeletingDestructor_44cd30, ScalarDeletingDestructor_44cd30);
-S3RE_HOOK(0x0044cd50, ScalarDeletingDestructor_44cd50, DeletingDestructorFn,
+S3RE_HOOK(0x0044cd50, ScalarDeletingDestructor_44cd50, decltype(&ScalarDeletingDestructor_44cd50),
           Original_ScalarDeletingDestructor_44cd50, ScalarDeletingDestructor_44cd50);
-S3RE_HOOK(0x0044cdb0, ScalarDeletingDestructor_44cdb0, DeletingDestructorFn,
+S3RE_HOOK(0x0044cdb0, ScalarDeletingDestructor_44cdb0, decltype(&ScalarDeletingDestructor_44cdb0),
           Original_ScalarDeletingDestructor_44cdb0, ScalarDeletingDestructor_44cdb0);
-S3RE_HOOK(0x0044cdd0, ScalarDeletingDestructor_44cdd0, DeletingDestructorFn,
+S3RE_HOOK(0x0044cdd0, ScalarDeletingDestructor_44cdd0, decltype(&ScalarDeletingDestructor_44cdd0),
           Original_ScalarDeletingDestructor_44cdd0, ScalarDeletingDestructor_44cdd0);
-S3RE_HOOK(0x00462c30, ScalarDeletingDestructor_462c30, DeletingDestructorFn,
+S3RE_HOOK(0x00462c30, ScalarDeletingDestructor_462c30, decltype(&ScalarDeletingDestructor_462c30),
           Original_ScalarDeletingDestructor_462c30, ScalarDeletingDestructor_462c30);
-S3RE_HOOK(0x00468310, ScalarDeletingDestructor_468310, DeletingDestructorFn,
+S3RE_HOOK(0x00468310, ScalarDeletingDestructor_468310, decltype(&ScalarDeletingDestructor_468310),
           Original_ScalarDeletingDestructor_468310, ScalarDeletingDestructor_468310);
-S3RE_HOOK(0x004724a0, ScalarDeletingDestructor_4724a0, DeletingDestructorFn,
+S3RE_HOOK(0x004724a0, ScalarDeletingDestructor_4724a0, decltype(&ScalarDeletingDestructor_4724a0),
           Original_ScalarDeletingDestructor_4724a0, ScalarDeletingDestructor_4724a0);
-S3RE_HOOK(0x004724c0, ScalarDeletingDestructor_4724c0, DeletingDestructorFn,
+S3RE_HOOK(0x004724c0, ScalarDeletingDestructor_4724c0, decltype(&ScalarDeletingDestructor_4724c0),
           Original_ScalarDeletingDestructor_4724c0, ScalarDeletingDestructor_4724c0);
-S3RE_HOOK(0x00472560, ScalarDeletingDestructor_472560, DeletingDestructorFn,
+S3RE_HOOK(0x00472560, ScalarDeletingDestructor_472560, decltype(&ScalarDeletingDestructor_472560),
           Original_ScalarDeletingDestructor_472560, ScalarDeletingDestructor_472560);
-S3RE_HOOK(0x004725e0, ScalarDeletingDestructor_4725e0, DeletingDestructorFn,
+S3RE_HOOK(0x004725e0, ScalarDeletingDestructor_4725e0, decltype(&ScalarDeletingDestructor_4725e0),
           Original_ScalarDeletingDestructor_4725e0, ScalarDeletingDestructor_4725e0);
-S3RE_HOOK(0x005416f0, ScalarDeletingDestructor_5416f0, DeletingDestructorFn,
+S3RE_HOOK(0x005416f0, ScalarDeletingDestructor_5416f0, decltype(&ScalarDeletingDestructor_5416f0),
           Original_ScalarDeletingDestructor_5416f0, ScalarDeletingDestructor_5416f0);
-S3RE_HOOK(0x005bdc50, ScalarDeletingDestructor_5bdc50, DeletingDestructorFn,
+S3RE_HOOK(0x005bdc50, ScalarDeletingDestructor_5bdc50, decltype(&ScalarDeletingDestructor_5bdc50),
           Original_ScalarDeletingDestructor_5bdc50, ScalarDeletingDestructor_5bdc50);
-S3RE_HOOK(0x005ddcd0, ScalarDeletingDestructor_5ddcd0, DeletingDestructorFn,
+S3RE_HOOK(0x005ddcd0, ScalarDeletingDestructor_5ddcd0, decltype(&ScalarDeletingDestructor_5ddcd0),
           Original_ScalarDeletingDestructor_5ddcd0, ScalarDeletingDestructor_5ddcd0);
-S3RE_HOOK(0x005ddcf0, ScalarDeletingDestructor_5ddcf0, DeletingDestructorFn,
+S3RE_HOOK(0x005ddcf0, ScalarDeletingDestructor_5ddcf0, decltype(&ScalarDeletingDestructor_5ddcf0),
           Original_ScalarDeletingDestructor_5ddcf0, ScalarDeletingDestructor_5ddcf0);
-S3RE_HOOK(0x005ddd10, ScalarDeletingDestructor_5ddd10, DeletingDestructorFn,
+S3RE_HOOK(0x005ddd10, ScalarDeletingDestructor_5ddd10, decltype(&ScalarDeletingDestructor_5ddd10),
           Original_ScalarDeletingDestructor_5ddd10, ScalarDeletingDestructor_5ddd10);
-S3RE_HOOK(0x005ddd30, ScalarDeletingDestructor_5ddd30, DeletingDestructorFn,
+S3RE_HOOK(0x005ddd30, ScalarDeletingDestructor_5ddd30, decltype(&ScalarDeletingDestructor_5ddd30),
           Original_ScalarDeletingDestructor_5ddd30, ScalarDeletingDestructor_5ddd30);
-S3RE_HOOK(0x005ddd50, ScalarDeletingDestructor_5ddd50, DeletingDestructorFn,
+S3RE_HOOK(0x005ddd50, ScalarDeletingDestructor_5ddd50, decltype(&ScalarDeletingDestructor_5ddd50),
           Original_ScalarDeletingDestructor_5ddd50, ScalarDeletingDestructor_5ddd50);
-S3RE_HOOK(0x005ddde0, ScalarDeletingDestructor_5ddde0, DeletingDestructorFn,
+S3RE_HOOK(0x005ddde0, ScalarDeletingDestructor_5ddde0, decltype(&ScalarDeletingDestructor_5ddde0),
           Original_ScalarDeletingDestructor_5ddde0, ScalarDeletingDestructor_5ddde0);
-S3RE_HOOK(0x005f3f20, ScalarDeletingDestructor_5f3f20, DeletingDestructorFn,
+S3RE_HOOK(0x005f3f20, ScalarDeletingDestructor_5f3f20, decltype(&ScalarDeletingDestructor_5f3f20),
           Original_ScalarDeletingDestructor_5f3f20, ScalarDeletingDestructor_5f3f20);
-S3RE_HOOK(0x00609db0, ScalarDeletingDestructor_609db0, DeletingDestructorFn,
+S3RE_HOOK(0x00609db0, ScalarDeletingDestructor_609db0, decltype(&ScalarDeletingDestructor_609db0),
           Original_ScalarDeletingDestructor_609db0, ScalarDeletingDestructor_609db0);
-S3RE_HOOK(0x00609dd0, ScalarDeletingDestructor_609dd0, DeletingDestructorFn,
+S3RE_HOOK(0x00609dd0, ScalarDeletingDestructor_609dd0, decltype(&ScalarDeletingDestructor_609dd0),
           Original_ScalarDeletingDestructor_609dd0, ScalarDeletingDestructor_609dd0);
-S3RE_HOOK(0x00609df0, ScalarDeletingDestructor_609df0, DeletingDestructorFn,
+S3RE_HOOK(0x00609df0, ScalarDeletingDestructor_609df0, decltype(&ScalarDeletingDestructor_609df0),
           Original_ScalarDeletingDestructor_609df0, ScalarDeletingDestructor_609df0);
-S3RE_HOOK(0x00609e10, ScalarDeletingDestructor_609e10, DeletingDestructorFn,
+S3RE_HOOK(0x00609e10, ScalarDeletingDestructor_609e10, decltype(&ScalarDeletingDestructor_609e10),
           Original_ScalarDeletingDestructor_609e10, ScalarDeletingDestructor_609e10);
-S3RE_HOOK(0x00609e30, ScalarDeletingDestructor_609e30, DeletingDestructorFn,
+S3RE_HOOK(0x00609e30, ScalarDeletingDestructor_609e30, decltype(&ScalarDeletingDestructor_609e30),
           Original_ScalarDeletingDestructor_609e30, ScalarDeletingDestructor_609e30);
 
 // ---------------------------------------------------------------------------
@@ -1781,7 +1781,7 @@ constexpr std::uint32_t kIfstreamOffset = 8;
 }  // namespace
 
 std::uint32_t __fastcall IfstreamCompleteDestructor(std::uintptr_t self, void*);
-S3RE_HOOK(0x00411520, IfstreamCompleteDestructor, CompleteDestructorFn, Original_IfstreamCompleteDestructor,
+S3RE_HOOK(0x00411520, IfstreamCompleteDestructor, decltype(&IfstreamCompleteDestructor), Original_IfstreamCompleteDestructor,
           IfstreamCompleteDestructor);
 
 // Purpose: destroys a local input file stream when an exception unwinds the

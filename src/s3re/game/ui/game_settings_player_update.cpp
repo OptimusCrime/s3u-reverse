@@ -265,7 +265,7 @@ std::uintptr_t SetupAtDeleting(watcom::VectorBase* vector, std::int32_t index) {
 
 std::uint8_t __fastcall GameSettings_AddNetPlayer(GameSettings* self, void* edx, std::uintptr_t player,
                                                    std::uint32_t netId);
-using AddFn = std::uint8_t(__fastcall*)(GameSettings* self, void* edx, std::uintptr_t player, std::uint32_t netId);
+using AddFn = decltype(&GameSettings_AddNetPlayer);
 S3RE_HOOK(0x004342a0, GameSettings_AddNetPlayer, AddFn, Original_GameSettings_AddNetPlayer, GameSettings_AddNetPlayer);
 
 // Purpose: A network player joined the game setup: give it a free slot
@@ -359,7 +359,7 @@ std::uint8_t __fastcall GameSettings_AddNetPlayer(GameSettings* self, void*, std
 }
 
 std::uint32_t __fastcall GameSettings_NetIdOfPlayer(GameSettings* self, void* edx, std::uint32_t id);
-using NetIdFn = std::uint32_t(__fastcall*)(GameSettings* self, void* edx, std::uint32_t id);
+using NetIdFn = decltype(&GameSettings_NetIdOfPlayer);
 S3RE_HOOK(0x00434ec0, GameSettings_NetIdOfPlayer, NetIdFn, Original_GameSettings_NetIdOfPlayer,
           GameSettings_NetIdOfPlayer);
 

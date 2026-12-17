@@ -64,8 +64,8 @@ std::int32_t NewStage(std::uint16_t population, std::uint8_t current) {
 
 }  // namespace
 
-using AdjustFn = void(__fastcall*)(EconomyAgent* self, void* edx);
 void __fastcall T_ECONOMY_AGENT_AdjustSoldierShares(EconomyAgent* self, void* edx);
+using AdjustFn = decltype(&T_ECONOMY_AGENT_AdjustSoldierShares);
 S3RE_HOOK(0x0056a840, T_ECONOMY_AGENT_AdjustSoldierShares, AdjustFn, Original_T_ECONOMY_AGENT_AdjustSoldierShares,
           T_ECONOMY_AGENT_AdjustSoldierShares);
 

@@ -831,14 +831,14 @@ std::uint32_t __fastcall MenuDrawer_RestoreSurfaces(std::uintptr_t self, void*) 
 using MessageFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t, std::uint32_t,
                                              std::uint32_t, std::uint32_t, std::uint32_t);
 
-S3RE_HOOK(0x00493110, MenuDrawThread_ScalarDeletingDestructor, Member1,
+S3RE_HOOK(0x00493110, MenuDrawThread_ScalarDeletingDestructor, decltype(&MenuDrawThread_ScalarDeletingDestructor),
           Original_MenuDrawThread_ScalarDeletingDestructor, MenuDrawThread_ScalarDeletingDestructor);
 S3RE_HOOK(0x00493750, MenuDrawThread_OnExit,decltype(&MenuDrawThread_OnExit), Original_MenuDrawThread_OnExit, MenuDrawThread_OnExit);
 S3RE_HOOK(0x00493800, MenuDrawThread_CreateDrawer, decltype(&MenuDrawThread_CreateDrawer), Original_MenuDrawThread_CreateDrawer,
           MenuDrawThread_CreateDrawer);
-S3RE_HOOK(0x004941c0, MenuDrawThread_OnMessage10, MessageFn, Original_MenuDrawThread_OnMessage10,
+S3RE_HOOK(0x004941c0, MenuDrawThread_OnMessage10, decltype(&MenuDrawThread_OnMessage10), Original_MenuDrawThread_OnMessage10,
           MenuDrawThread_OnMessage10);
-S3RE_HOOK(0x00494210, MenuDrawThread_OnKeyDown, MessageFn, Original_MenuDrawThread_OnKeyDown,
+S3RE_HOOK(0x00494210, MenuDrawThread_OnKeyDown, decltype(&MenuDrawThread_OnKeyDown), Original_MenuDrawThread_OnKeyDown,
           MenuDrawThread_OnKeyDown);
 S3RE_HOOK(0x00495ce0, MenuDrawThread_OnMessageBoxResult, decltype(&MenuDrawThread_OnMessageBoxResult), Original_MenuDrawThread_OnMessageBoxResult,
           MenuDrawThread_OnMessageBoxResult);
@@ -883,9 +883,9 @@ S3RE_HOOK(0x00497d50, MenuDrawer_Construct, decltype(&MenuDrawer_Construct), Ori
 S3RE_HOOK(0x00497e50, MenuDrawer_DrawAndFlip, decltype(&MenuDrawer_DrawAndFlip), Original_MenuDrawer_DrawAndFlip, MenuDrawer_DrawAndFlip);
 S3RE_HOOK(0x00497ed0, MenuDrawer_SetDisplayMode, decltype(&MenuDrawer_SetDisplayMode), Original_MenuDrawer_SetDisplayMode,
           MenuDrawer_SetDisplayMode);
-S3RE_HOOK(0x00498640, MenuDrawer_ReleaseSurfaces, Member1, Original_MenuDrawer_ReleaseSurfaces,
+S3RE_HOOK(0x00498640, MenuDrawer_ReleaseSurfaces, decltype(&MenuDrawer_ReleaseSurfaces), Original_MenuDrawer_ReleaseSurfaces,
           MenuDrawer_ReleaseSurfaces);
-S3RE_HOOK(0x00498690, MenuDrawer_RestoreSurfaces, Member0, Original_MenuDrawer_RestoreSurfaces,
+S3RE_HOOK(0x00498690, MenuDrawer_RestoreSurfaces, decltype(&MenuDrawer_RestoreSurfaces), Original_MenuDrawer_RestoreSurfaces,
           MenuDrawer_RestoreSurfaces);
 
 #if S3RE_WITH_TESTS

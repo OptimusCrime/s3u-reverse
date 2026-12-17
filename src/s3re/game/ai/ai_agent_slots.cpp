@@ -70,9 +70,7 @@ static_assert(offsetof(AgentDword14, value) == 0x14);
 }  // namespace
 
 using TypesFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint16_t* types);
-using NoteFn = std::uint32_t(__fastcall*)(s3re::game::ai::BlackBoardAgent* self, void* edx, BlackBoardNote* note);
 using ArgFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t arg);
-using VoidFn = void(__fastcall*)(void* self, void* edx);
 
 std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_GetNoteTypes(void* self, void* edx, std::uint16_t* types);
 std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_GetNoteTypes(void* self, void* edx, std::uint16_t* types);
@@ -84,22 +82,24 @@ void __fastcall BLACK_BOARD_AGENT_Destructor(void* self, void* edx);
 std::uint32_t __fastcall BLACK_BOARD_AGENT_SubclassDeletingDestructor(void* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall BLACK_BOARD_AGENT_DeletingDestructor(void* self, void* edx, std::uint32_t flags);
 
-S3RE_HOOK(0x005654c0, T_DO_BUILD_HOUSE_AGENT_GetNoteTypes, TypesFn, Original_T_DO_BUILD_HOUSE_AGENT_GetNoteTypes,
+S3RE_HOOK(0x005654c0, T_DO_BUILD_HOUSE_AGENT_GetNoteTypes, decltype(&T_DO_BUILD_HOUSE_AGENT_GetNoteTypes), Original_T_DO_BUILD_HOUSE_AGENT_GetNoteTypes,
           T_DO_BUILD_HOUSE_AGENT_GetNoteTypes);
-S3RE_HOOK(0x00576500, HOUSE_GROUND_REQUEST_AGENT_GetNoteTypes, TypesFn,
+S3RE_HOOK(0x00576500, HOUSE_GROUND_REQUEST_AGENT_GetNoteTypes, decltype(&HOUSE_GROUND_REQUEST_AGENT_GetNoteTypes),
           Original_HOUSE_GROUND_REQUEST_AGENT_GetNoteTypes, HOUSE_GROUND_REQUEST_AGENT_GetNoteTypes);
-S3RE_HOOK(0x005787b0, HOUSE_REQUEST_AGENT_GetNoteTypes, TypesFn, Original_HOUSE_REQUEST_AGENT_GetNoteTypes,
+S3RE_HOOK(0x005787b0, HOUSE_REQUEST_AGENT_GetNoteTypes, decltype(&HOUSE_REQUEST_AGENT_GetNoteTypes), Original_HOUSE_REQUEST_AGENT_GetNoteTypes,
           HOUSE_REQUEST_AGENT_GetNoteTypes);
-S3RE_HOOK(0x0057ab60, LOCAL_WARE_REQUEST_AGENT_GetNoteTypes, TypesFn, Original_LOCAL_WARE_REQUEST_AGENT_GetNoteTypes,
+S3RE_HOOK(0x0057ab60, LOCAL_WARE_REQUEST_AGENT_GetNoteTypes, decltype(&LOCAL_WARE_REQUEST_AGENT_GetNoteTypes), Original_LOCAL_WARE_REQUEST_AGENT_GetNoteTypes,
           LOCAL_WARE_REQUEST_AGENT_GetNoteTypes);
+using NoteFn = decltype(&HOUSE_GROUND_REQUEST_AGENT_TakeNote);
 S3RE_HOOK(0x00576510, HOUSE_GROUND_REQUEST_AGENT_TakeNote, NoteFn, Original_HOUSE_GROUND_REQUEST_AGENT_TakeNote,
           HOUSE_GROUND_REQUEST_AGENT_TakeNote);
 S3RE_HOOK(0x00567870, T_ECONOMY_AGENT_vf11, decltype(&T_ECONOMY_AGENT_vf11), Original_T_ECONOMY_AGENT_vf11, T_ECONOMY_AGENT_vf11);
+using VoidFn = decltype(&BLACK_BOARD_AGENT_Destructor);
 S3RE_HOOK(0x0056fac0, BLACK_BOARD_AGENT_Destructor, VoidFn, Original_BLACK_BOARD_AGENT_Destructor,
           BLACK_BOARD_AGENT_Destructor);
-S3RE_HOOK(0x0056fad0, BLACK_BOARD_AGENT_SubclassDeletingDestructor, ArgFn,
+S3RE_HOOK(0x0056fad0, BLACK_BOARD_AGENT_SubclassDeletingDestructor, decltype(&BLACK_BOARD_AGENT_SubclassDeletingDestructor),
           Original_BLACK_BOARD_AGENT_SubclassDeletingDestructor, BLACK_BOARD_AGENT_SubclassDeletingDestructor);
-S3RE_HOOK(0x0056faa0, BLACK_BOARD_AGENT_DeletingDestructor, ArgFn, Original_BLACK_BOARD_AGENT_DeletingDestructor,
+S3RE_HOOK(0x0056faa0, BLACK_BOARD_AGENT_DeletingDestructor, decltype(&BLACK_BOARD_AGENT_DeletingDestructor), Original_BLACK_BOARD_AGENT_DeletingDestructor,
           BLACK_BOARD_AGENT_DeletingDestructor);
 
 // Purpose: Tells the computer player which notes the build agent handles

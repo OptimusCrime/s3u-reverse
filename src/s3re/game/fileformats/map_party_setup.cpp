@@ -118,14 +118,11 @@ void ResizeInline(VectorBase* vector, std::uint32_t n) {
 
 }  // namespace
 
-using ReadPartySetupFn = std::uint32_t(__fastcall*)(CMapFile* self, void* edx, std::uint32_t subIndex,
-                                                    VectorBase* parties, VectorBase* computers,
-                                                    std::uint8_t* hasComputer);
-
 std::uint32_t __fastcall CMapFile_ReadPartySetup(CMapFile* self, void* edx, std::uint32_t subIndex,
                                                  VectorBase* parties, VectorBase* computers,
                                                  std::uint8_t* hasComputer);
 
+using ReadPartySetupFn = decltype(&CMapFile_ReadPartySetup);
 S3RE_HOOK(0x004a67c0, CMapFile_ReadPartySetup, ReadPartySetupFn, Original_CMapFile_ReadPartySetup,
           CMapFile_ReadPartySetup);
 

@@ -772,7 +772,7 @@ void __fastcall CGameData_LoadMap(CGameData* world, void* /*edx*/, CMapFile* fil
     ApplyMissionFixUps(world);
 }
 
-using LoadMapFn = void(__fastcall*)(CGameData* world, void* edx, CMapFile* file, const std::uint32_t* slotToPlayer);
+using LoadMapFn = decltype(&CGameData_LoadMap);
 S3RE_HOOK(0x004fd540, CGameData_LoadMap, LoadMapFn, Original_CGameData_LoadMap, CGameData_LoadMap);
 
 #if S3RE_WITH_TESTS

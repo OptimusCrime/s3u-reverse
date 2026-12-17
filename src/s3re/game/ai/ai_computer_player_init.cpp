@@ -128,17 +128,14 @@ void StartArea(ComputerPlayer& self, std::uint32_t area) {
 
 }  // namespace
 
-using ComputerPlayerConstructFn = ComputerPlayer*(__fastcall*)(ComputerPlayer* self, void* edx, s3re::game::CGameData* world,
-                                                               std::uint32_t queue, std::uint32_t player,
-                                                               std::uint32_t first);
-using ComputerPlayerInitFn = void(__fastcall*)(ComputerPlayer* self, void* edx);
-
 ComputerPlayer* __fastcall CComputerPlayer_Construct(ComputerPlayer* self, void* edx, s3re::game::CGameData* world,
                                                      std::uint32_t queue, std::uint32_t player, std::uint32_t first);
 void __fastcall CComputerPlayer_Init(ComputerPlayer* self, void* edx);
 
+using ComputerPlayerConstructFn = decltype(&CComputerPlayer_Construct);
 S3RE_HOOK(0x00550900, CComputerPlayer_Construct, ComputerPlayerConstructFn, Original_CComputerPlayer_Construct,
           CComputerPlayer_Construct);
+using ComputerPlayerInitFn = decltype(&CComputerPlayer_Init);
 S3RE_HOOK(0x00550a30, CComputerPlayer_Init, ComputerPlayerInitFn, Original_CComputerPlayer_Init,
           CComputerPlayer_Init);
 

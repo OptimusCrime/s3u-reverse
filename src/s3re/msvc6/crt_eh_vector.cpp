@@ -75,17 +75,16 @@ void Unwind(char* ptr, std::uint32_t size, std::int32_t count, ElementFn dtor) {
 
 }  // namespace
 
-using ConstructIteratorFn = void(__stdcall*)(char* ptr, std::uint32_t size, std::int32_t count, ElementFn ctor,
-                                             ElementFn dtor);
 using DestroyIteratorFn = void(__stdcall*)(char* ptr, std::uint32_t size, std::int32_t count, ElementFn dtor);
 
 void __stdcall EhVector_Construct(char* ptr, std::uint32_t size, std::int32_t count, ElementFn ctor, ElementFn dtor);
 void __stdcall EhVector_Destroy(char* ptr, std::uint32_t size, std::int32_t count, ElementFn dtor);
 void __stdcall EhVector_ArrayUnwind(char* ptr, std::uint32_t size, std::int32_t count, ElementFn dtor);
 
+using ConstructIteratorFn = decltype(&EhVector_Construct);
 S3RE_HOOK(0x0061ff7f, EhVector_Construct, ConstructIteratorFn, Original_EhVector_Construct, EhVector_Construct);
-S3RE_HOOK(0x0061f18a, EhVector_Destroy, DestroyIteratorFn, Original_EhVector_Destroy, EhVector_Destroy);
-S3RE_HOOK(0x0061f20a, EhVector_ArrayUnwind, DestroyIteratorFn, Original_EhVector_ArrayUnwind, EhVector_ArrayUnwind);
+S3RE_HOOK(0x0061f18a, EhVector_Destroy, decltype(&EhVector_Destroy), Original_EhVector_Destroy, EhVector_Destroy);
+S3RE_HOOK(0x0061f20a, EhVector_ArrayUnwind, decltype(&EhVector_ArrayUnwind), Original_EhVector_ArrayUnwind, EhVector_ArrayUnwind);
 
 // Purpose: Constructs the elements of an array (new T[n], static arrays);
 // destroys the built ones again if a constructor throws.

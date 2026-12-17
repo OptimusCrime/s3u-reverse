@@ -117,12 +117,7 @@ const auto CrtWctomb = S3RE_CALL(0x0062b832, HostCrt_Wctomb);               // w
 
 }  // namespace
 
-using WriteCharFn = std::int32_t*(__cdecl*)(std::int32_t ch, OutputFile* stream, std::int32_t* written);
-using WriteMultiCharFn = void(__cdecl*)(std::int32_t ch, std::int32_t num, OutputFile* stream, std::int32_t* written);
-using WriteStringFn = void(__cdecl*)(const char* string, std::int32_t len, OutputFile* stream, std::int32_t* written);
 using GetIntArgFn = std::uint32_t(__cdecl*)(char** argptr);
-using GetInt64ArgFn = std::uint64_t(__cdecl*)(char** argptr);
-using OutputFn = std::int32_t(__cdecl*)(OutputFile* stream, const char* format, char* argptr);
 
 std::int32_t* __cdecl Crt_OutputWriteChar(std::int32_t ch, OutputFile* stream, std::int32_t* written);
 void __cdecl Crt_OutputWriteMultiChar(std::int32_t ch, std::int32_t num, OutputFile* stream, std::int32_t* written);
@@ -132,13 +127,18 @@ std::uint64_t __cdecl Crt_OutputGetInt64Arg(char** argptr);
 std::uint32_t __cdecl Crt_OutputGetShortArg(char** argptr);
 std::int32_t __cdecl Crt_Output(OutputFile* stream, const char* format, char* argptr);
 
+using WriteCharFn = decltype(&Crt_OutputWriteChar);
 S3RE_HOOK(0x006253f1, Crt_OutputWriteChar, WriteCharFn, Original_Crt_OutputWriteChar, Crt_OutputWriteChar);
+using WriteMultiCharFn = decltype(&Crt_OutputWriteMultiChar);
 S3RE_HOOK(0x00625426, Crt_OutputWriteMultiChar, WriteMultiCharFn, Original_Crt_OutputWriteMultiChar,
           Crt_OutputWriteMultiChar);
+using WriteStringFn = decltype(&Crt_OutputWriteString);
 S3RE_HOOK(0x00625457, Crt_OutputWriteString, WriteStringFn, Original_Crt_OutputWriteString, Crt_OutputWriteString);
-S3RE_HOOK(0x0062548f, Crt_OutputGetIntArg, GetIntArgFn, Original_Crt_OutputGetIntArg, Crt_OutputGetIntArg);
+S3RE_HOOK(0x0062548f, Crt_OutputGetIntArg, decltype(&Crt_OutputGetIntArg), Original_Crt_OutputGetIntArg, Crt_OutputGetIntArg);
+using GetInt64ArgFn = decltype(&Crt_OutputGetInt64Arg);
 S3RE_HOOK(0x0062549c, Crt_OutputGetInt64Arg, GetInt64ArgFn, Original_Crt_OutputGetInt64Arg, Crt_OutputGetInt64Arg);
-S3RE_HOOK(0x006254ac, Crt_OutputGetShortArg, GetIntArgFn, Original_Crt_OutputGetShortArg, Crt_OutputGetShortArg);
+S3RE_HOOK(0x006254ac, Crt_OutputGetShortArg, decltype(&Crt_OutputGetShortArg), Original_Crt_OutputGetShortArg, Crt_OutputGetShortArg);
+using OutputFn = decltype(&Crt_Output);
 S3RE_HOOK(0x00624cb0, Crt_Output, OutputFn, Original_Crt_Output, Crt_Output);
 
 // Purpose: printf's output of one character into the stream, counting it

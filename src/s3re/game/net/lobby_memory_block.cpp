@@ -110,7 +110,6 @@ int LogAndPass(const GameText& text) {
 }  // namespace
 
 using SizeFn = std::uint32_t(__fastcall*)(s3re::game::framework::CLMGeneric* self, void* edx);
-using OneArgFn = std::uint32_t(__fastcall*)(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t a);
 using ObjArgFn = std::uint32_t(__fastcall*)(void* self, void* edx, const void* other);
 using AppendBytesFn = std::uint32_t(__fastcall*)(framework::CMemoryBlock* self, void* edx, const void* p, std::uint32_t n);
 using AtFn = std::uint8_t*(__fastcall*)(framework::CMemoryBlock* self, void* edx, std::uint32_t index);
@@ -279,6 +278,7 @@ void __fastcall Lobby_CLMGeneric_SetHeader(framework::CLMGeneric* self, void* /*
     }
 }
 
+using OneArgFn = decltype(&Lobby_CLMGeneric_Construct);
 S3RE_HOOK(0x00601e80, Lobby_CLMGeneric_Construct, OneArgFn, Original_Lobby_CLMGeneric_Construct,
           Lobby_CLMGeneric_Construct);
 

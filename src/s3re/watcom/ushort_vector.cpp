@@ -27,9 +27,9 @@ struct UShortVectorBase {
 #pragma pack(pop)
 static_assert(sizeof(UShortVectorBase) == 0x14);
 
-using UShortVectorConstructFn = UShortVectorBase*(__fastcall*)(UShortVectorBase* self, void* edx, std::uint32_t n);
 UShortVectorBase* __fastcall WCBareVectorBase_UShort_Construct(UShortVectorBase* self, void* edx, std::uint32_t n);
 
+using UShortVectorConstructFn = decltype(&WCBareVectorBase_UShort_Construct);
 S3RE_HOOK(0x00462df0, WCBareVectorBase_UShort_Construct, UShortVectorConstructFn,
           Original_WCBareVectorBase_UShort_Construct, WCBareVectorBase_UShort_Construct);
 

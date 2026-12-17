@@ -89,10 +89,6 @@ Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) {
 
 }  // namespace
 
-using ReplaceF3Fn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t newType);
-using SpreadTerrainFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t from,
-                                                   std::uint32_t neighbour, std::uint32_t to,
-                                                   std::uint32_t percent);
 using AroundFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x,
                                             std::uint32_t y);
 
@@ -160,15 +156,15 @@ void __fastcall CGameData_UpdateBorderFlagsAround(CGameData* world, void*, std::
     }
 }
 
+using ReplaceF3Fn = decltype(&CGameData_ReplaceTerrainF3);
 S3RE_HOOK(0x0051a400, CGameData_ReplaceTerrainF3, ReplaceF3Fn, Original_CGameData_ReplaceTerrainF3,
           CGameData_ReplaceTerrainF3);
+using SpreadTerrainFn = decltype(&CGameData_SpreadTerrainRandomly);
 S3RE_HOOK(0x00519330, CGameData_SpreadTerrainRandomly, SpreadTerrainFn,
           Original_CGameData_SpreadTerrainRandomly, CGameData_SpreadTerrainRandomly);
 S3RE_HOOK(0x0051a460, CGameData_UpdateBorderFlagsAround, decltype(&CGameData_UpdateBorderFlagsAround), Original_CGameData_UpdateBorderFlagsAround,
           CGameData_UpdateBorderFlagsAround);
 
-using GrowTerrainFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t from,
-                                                 std::uint32_t into, std::uint32_t percent);
 using NoArgsFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx);
 
 // Purpose: Map generation: lets one terrain grow randomly into its neighbour terrain by one step (via a
@@ -191,8 +187,9 @@ std::uint32_t __fastcall CGameData_UpdateAllBorderFlags(CGameData* world, void*)
     return size();
 }
 
+using GrowTerrainFn = decltype(&CGameData_GrowTerrain);
 S3RE_HOOK(0x00519470, CGameData_GrowTerrain, GrowTerrainFn, Original_CGameData_GrowTerrain, CGameData_GrowTerrain);
-S3RE_HOOK(0x0051a420, CGameData_UpdateAllBorderFlags, NoArgsFn, Original_CGameData_UpdateAllBorderFlags,
+S3RE_HOOK(0x0051a420, CGameData_UpdateAllBorderFlags, decltype(&CGameData_UpdateAllBorderFlags), Original_CGameData_UpdateAllBorderFlags,
           CGameData_UpdateAllBorderFlags);
 
 // ---------------------------------------------------------------------------
@@ -415,7 +412,6 @@ S3RE_TEST(CGameData_UpdateAllBorderFlags_MatchesOriginal) {
 // one way lighter). thiscall, ret 8; EAX = the shade.
 // ---------------------------------------------------------------------------
 
-using TileShadeFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
 
 // Purpose: How light a tile is drawn: computed from the slope of the land around it (probably the
 // landscape's lighting, so hills look three-dimensional).
@@ -432,6 +428,7 @@ std::uint32_t __fastcall CGameData_TileShade(CGameData* world, void*, std::uint3
     return static_cast<std::uint32_t>(shade < 0 ? 0 : shade > 127 ? 127 : shade);
 }
 
+using TileShadeFn = decltype(&CGameData_TileShade);
 S3RE_HOOK(0x00519720, CGameData_TileShade, TileShadeFn, Original_CGameData_TileShade, CGameData_TileShade);
 
 namespace {
@@ -529,7 +526,7 @@ std::uint32_t __fastcall CGameData_InitTileShadesAndMapEdge(CGameData* world, vo
     return 0;
 }
 
-S3RE_HOOK(0x00519e80, CGameData_InitTileShadesAndMapEdge, NoArgsFn, Original_CGameData_InitTileShadesAndMapEdge,
+S3RE_HOOK(0x00519e80, CGameData_InitTileShadesAndMapEdge, decltype(&CGameData_InitTileShadesAndMapEdge), Original_CGameData_InitTileShadesAndMapEdge,
           CGameData_InitTileShadesAndMapEdge);
 
 namespace {

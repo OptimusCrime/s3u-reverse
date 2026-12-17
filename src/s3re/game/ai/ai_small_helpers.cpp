@@ -85,14 +85,7 @@ std::uint32_t TileOwnerOrNone(std::uint16_t x, std::uint16_t y, std::uint32_t ca
 
 }  // namespace
 
-using ThisValueFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t value);
-using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using TileCentreFn = std::uint32_t(__stdcall*)(std::uint32_t x, std::uint32_t y, std::uint16_t* outX,
-                                               std::uint16_t* outY);
-using TileOwnerFn = std::uint32_t(__fastcall*)(const std::uint16_t* x, const std::uint16_t* y);
-using CellOwnerFn = std::uint32_t(__stdcall*)(std::uint32_t bx, std::uint32_t by);
 using GridCellOfTileFn = ai::AiGridCell*(__fastcall*)(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
-using BuildingIfUsedFn = s3re::game::layout::Building*(__fastcall*)(std::uint32_t id);
 
 void __fastcall CComputerPlayer_DoomNoteId(ai::ComputerPlayer* self, void* edx, std::uint32_t value);
 void __fastcall CComputerPlayer_DoomNoteOf(ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardNote* record);
@@ -140,6 +133,7 @@ void __fastcall AI_CEvaLand_ResetGrid(ai::AiLandEvaluation* self, void* /*edx*/)
     evaluation->cells = nullptr;
 }
 
+using TileCentreFn = decltype(&AI_TileCentre_554880);
 S3RE_HOOK(0x00554880, AI_TileCentre_554880, TileCentreFn, Original_AI_TileCentre_554880, AI_TileCentre_554880);
 
 // Purpose: The tile in the middle of an 8x8 block of the computer players'
@@ -151,6 +145,7 @@ std::uint32_t __stdcall AI_TileCentre_554880(std::uint32_t x, std::uint32_t y, s
     return y;
 }
 
+using TileOwnerFn = decltype(&AI_TileOwner);
 S3RE_HOOK(0x00599570, AI_TileOwner, TileOwnerFn, Original_AI_TileOwner, AI_TileOwner);
 
 // Purpose: The owner of a tile's ground for the computer players (tile byte
@@ -159,6 +154,7 @@ std::uint32_t __fastcall AI_TileOwner(const std::uint16_t* x, const std::uint16_
     return TileOwnerOrNone(*x, *y, 0);
 }
 
+using CellOwnerFn = decltype(&AI_CellCentreOwner);
 S3RE_HOOK(0x00554850, AI_CellCentreOwner, CellOwnerFn, Original_AI_CellCentreOwner,
           AI_CellCentreOwner);
 
@@ -178,6 +174,7 @@ s3re::game::ai::AiGridCell* __fastcall AI_CEvaLand_GridCellOfTile(ai::AiLandEval
     return AI_CEvaLand_GridCellWrapped(self, nullptr, (x & 0xffff) >> 3, (y & 0xffff) >> 3);
 }
 
+using BuildingIfUsedFn = decltype(&AI_BuildingIfUsed_58e1c0);
 S3RE_HOOK(0x0058e1c0, AI_BuildingIfUsed_58e1c0, BuildingIfUsedFn, Original_AI_BuildingIfUsed_58e1c0,
           AI_BuildingIfUsed_58e1c0);
 
@@ -197,6 +194,7 @@ constexpr std::uintptr_t kNoOpRet4 = 0x00582530;  // NoOp_ret4 (ret 4)
 
 std::uint32_t __fastcall AI_BlackBoardEmptyVirtual(void* self, void* edx, std::uint32_t value);
 
+using ThisValueFn = decltype(&AI_BlackBoardEmptyVirtual);
 S3RE_HOOK(0x0055ec00, AI_BlackBoardEmptyVirtual, ThisValueFn, Original_AI_BlackBoardEmptyVirtual,
           AI_BlackBoardEmptyVirtual);
 
@@ -209,6 +207,7 @@ std::uint32_t __fastcall AI_BlackBoardEmptyVirtual(void* self, void* /*edx*/, st
 
 std::uint32_t __fastcall BLACK_BOARD_AGENT_DeleteThis(void* self, void* edx);
 
+using ThisFn = decltype(&BLACK_BOARD_AGENT_DeleteThis);
 S3RE_HOOK(0x0056faf0, BLACK_BOARD_AGENT_DeleteThis, ThisFn, Original_BLACK_BOARD_AGENT_DeleteThis,
           BLACK_BOARD_AGENT_DeleteThis);
 

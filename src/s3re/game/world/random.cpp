@@ -69,8 +69,6 @@ std::uint16_t Ror16(std::uint16_t value) {
 
 }  // namespace
 
-using CGameDataRandomFn = std::uint16_t(__fastcall*)(CGameData* world, void* edx);
-
 // Purpose: The simulation's random number generator. Everything random in the game world (settler
 // decisions, map generation, animations that affect play) draws from it, and because its state
 // lives inside the world object, two games with the same seed and the same commands play out
@@ -89,6 +87,7 @@ std::uint16_t __fastcall CGameData_Random(CGameData* world, void* /*edx*/) {
     return result;
 }
 
+using CGameDataRandomFn = decltype(&CGameData_Random);
 S3RE_HOOK(0x004feb70, CGameData_Random, CGameDataRandomFn, Original_CGameData_Random,
           CGameData_Random);
 
@@ -101,8 +100,7 @@ std::uint32_t __fastcall CGameData_RandomBelow6(CGameData* world, void* /*edx*/)
     return (CGameData_Random(world, nullptr) & 0xffu) % 6u;
 }
 
-using CGameDataRandomBelowFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx);
-
+using CGameDataRandomBelowFn = decltype(&CGameData_RandomBelow6);
 S3RE_HOOK(0x00503880, CGameData_RandomBelow6, CGameDataRandomBelowFn, Original_CGameData_RandomBelow6,
           CGameData_RandomBelow6);
 

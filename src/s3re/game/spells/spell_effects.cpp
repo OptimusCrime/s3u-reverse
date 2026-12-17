@@ -138,8 +138,6 @@ constexpr Steps kSpells[kSpellCount] = {
 
 }  // namespace
 
-using SpawnSpellFn = void(__fastcall*)(CGameData* world, void* edx, U a1, std::int32_t x, std::int32_t y, U a4,
-                                       U spell);
 
 // Purpose: Shows the visual effects of a spell that was cast at a spot (flashes, sparkles, rising
 // lights and the like, different per spell).
@@ -186,6 +184,7 @@ void __fastcall CGameData_SpawnSpellEffects(CGameData* world, void*, U, std::int
     }
 }
 
+using SpawnSpellFn = decltype(&CGameData_SpawnSpellEffects);
 S3RE_HOOK(0x005474e0, CGameData_SpawnSpellEffects, SpawnSpellFn, Original_CGameData_SpawnSpellEffects,
           CGameData_SpawnSpellEffects);
 

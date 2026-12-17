@@ -681,11 +681,11 @@ void __fastcall CNetThread_PostStatus(net::NetThread* self, void*, std::uint32_t
 S3RE_HOOK(0x0046d610, CNetThread_OnNetCurrentStep,decltype(&CNetThread_OnNetCurrentStep), Original_CNetThread_OnNetCurrentStep,
           CNetThread_OnNetCurrentStep);
 S3RE_HOOK(0x0046db40, CNetThread_PostStatus,decltype(&CNetThread_PostStatus), Original_CNetThread_PostStatus, CNetThread_PostStatus);
-S3RE_HOOK(0x0046a390, CNetThread_ScalarDeletingDestructor, Member1, Original_CNetThread_ScalarDeletingDestructor,
+S3RE_HOOK(0x0046a390, CNetThread_ScalarDeletingDestructor, decltype(&CNetThread_ScalarDeletingDestructor), Original_CNetThread_ScalarDeletingDestructor,
           CNetThread_ScalarDeletingDestructor);
-S3RE_HOOK(0x0046f610, CNetBounceThread_ScalarDeletingDestructor, Member1,
+S3RE_HOOK(0x0046f610, CNetBounceThread_ScalarDeletingDestructor, decltype(&CNetBounceThread_ScalarDeletingDestructor),
           Original_CNetBounceThread_ScalarDeletingDestructor, CNetBounceThread_ScalarDeletingDestructor);
-S3RE_HOOK(0x0045f030, MenuCNetThread_ScalarDeletingDestructor, Member1,
+S3RE_HOOK(0x0045f030, MenuCNetThread_ScalarDeletingDestructor, decltype(&MenuCNetThread_ScalarDeletingDestructor),
           Original_MenuCNetThread_ScalarDeletingDestructor, MenuCNetThread_ScalarDeletingDestructor);
 S3RE_HOOK(0x0046ab00, CNetThread_OnExit,decltype(&CNetThread_OnExit), Original_CNetThread_OnExit, CNetThread_OnExit);
 S3RE_HOOK(0x0046f6b0, CNetBounceThread_OnExit, decltype(&CNetBounceThread_OnExit), Original_CNetBounceThread_OnExit, CNetBounceThread_OnExit);
@@ -704,30 +704,30 @@ S3RE_HOOK(0x004714d0, CNetSession_RememberRemotePlayer,decltype(&CNetSession_Rem
 S3RE_HOOK(0x00471800, CNetSession_SendKillPlayer,decltype(&CNetSession_SendKillPlayer), Original_CNetSession_SendKillPlayer,
           CNetSession_SendKillPlayer);
 S3RE_HOOK(0x004717e0, CNetSession_KillPlayer,decltype(&CNetSession_KillPlayer), Original_CNetSession_KillPlayer, CNetSession_KillPlayer);
-S3RE_HOOK(0x00471590, NetPlayerOfId, Std1, Original_NetPlayerOfId, NetPlayerOfId);
-S3RE_HOOK(0x00470440, Net_IsLocalPlayerId, Std1, Original_Net_IsLocalPlayerId, Net_IsLocalPlayerId);
-S3RE_HOOK(0x00470160, Net_CallSession5bb910, Member0, Original_Net_CallSession5bb910, Net_CallSession5bb910);
-S3RE_HOOK(0x00473100, Net_IsvListFirst20, Member0, Original_Net_IsvListFirst20, Net_IsvListFirst20);
-S3RE_HOOK(0x00473110, Net_IsvListFirst0c, Member0, Original_Net_IsvListFirst0c, Net_IsvListFirst0c);
-S3RE_HOOK(0x00473270, Net_LinkInit, Member1, Original_Net_LinkInit, Net_LinkInit);
-S3RE_HOOK(0x00472020, Net_EqualsKey20, Std2, Original_Net_EqualsKey20, Net_EqualsKey20);
-S3RE_HOOK(0x00472040, Net_LessKey20, Std2, Original_Net_LessKey20, Net_LessKey20);
-S3RE_HOOK(0x00472420, Net_LessKey, Std2, Original_Net_LessKey, Net_LessKey);
-S3RE_HOOK(0x00472100, Net_InsertRecord20, Member1, Original_Net_InsertRecord20, Net_InsertRecord20);
+S3RE_HOOK(0x00471590, NetPlayerOfId, decltype(&NetPlayerOfId), Original_NetPlayerOfId, NetPlayerOfId);
+S3RE_HOOK(0x00470440, Net_IsLocalPlayerId, decltype(&Net_IsLocalPlayerId), Original_Net_IsLocalPlayerId, Net_IsLocalPlayerId);
+S3RE_HOOK(0x00470160, Net_CallSession5bb910, decltype(&Net_CallSession5bb910), Original_Net_CallSession5bb910, Net_CallSession5bb910);
+S3RE_HOOK(0x00473100, Net_IsvListFirst20, decltype(&Net_IsvListFirst20), Original_Net_IsvListFirst20, Net_IsvListFirst20);
+S3RE_HOOK(0x00473110, Net_IsvListFirst0c, decltype(&Net_IsvListFirst0c), Original_Net_IsvListFirst0c, Net_IsvListFirst0c);
+S3RE_HOOK(0x00473270, Net_LinkInit, decltype(&Net_LinkInit), Original_Net_LinkInit, Net_LinkInit);
+S3RE_HOOK(0x00472020, Net_EqualsKey20, decltype(&Net_EqualsKey20), Original_Net_EqualsKey20, Net_EqualsKey20);
+S3RE_HOOK(0x00472040, Net_LessKey20, decltype(&Net_LessKey20), Original_Net_LessKey20, Net_LessKey20);
+S3RE_HOOK(0x00472420, Net_LessKey, decltype(&Net_LessKey), Original_Net_LessKey, Net_LessKey);
+S3RE_HOOK(0x00472100, Net_InsertRecord20, decltype(&Net_InsertRecord20), Original_Net_InsertRecord20, Net_InsertRecord20);
 S3RE_HOOK(0x00472ad0, ConnectionShortcutVector_Assign, decltype(&ConnectionShortcutVector_Assign), Original_ConnectionShortcutVector_Assign, ConnectionShortcutVector_Assign);
 S3RE_HOOK(0x00463b80, RunningSessionVector_Assign, decltype(&RunningSessionVector_Assign), Original_RunningSessionVector_Assign, RunningSessionVector_Assign);
 using IndexFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::int32_t index);
-S3RE_HOOK(0x004730c0, Net_PtrVectorRemoveAt, IndexFn, Original_Net_PtrVectorRemoveAt, Net_PtrVectorRemoveAt);
+S3RE_HOOK(0x004730c0, Net_PtrVectorRemoveAt, decltype(&Net_PtrVectorRemoveAt), Original_Net_PtrVectorRemoveAt, Net_PtrVectorRemoveAt);
 S3RE_HOOK(0x0045f4a0, MenuCNetThread_OnExit,decltype(&MenuCNetThread_OnExit), Original_MenuCNetThread_OnExit, MenuCNetThread_OnExit);
 S3RE_HOOK(0x004619d0, Menu_LeaveSessionState, decltype(&Menu_LeaveSessionState), Original_Menu_LeaveSessionState, Menu_LeaveSessionState);
-S3RE_HOOK(0x00462ff0, Menu_RemoveWaitable, Member1, Original_Menu_RemoveWaitable, Menu_RemoveWaitable);
-S3RE_HOOK(0x004628d0, Menu_SameWaitable, Std2, Original_Menu_SameWaitable, Menu_SameWaitable);
-S3RE_HOOK(0x00463960, Menu_VectorGrowZeroed, IndexFn, Original_Menu_VectorGrowZeroed, Menu_VectorGrowZeroed);
+S3RE_HOOK(0x00462ff0, Menu_RemoveWaitable, decltype(&Menu_RemoveWaitable), Original_Menu_RemoveWaitable, Menu_RemoveWaitable);
+S3RE_HOOK(0x004628d0, Menu_SameWaitable, decltype(&Menu_SameWaitable), Original_Menu_SameWaitable, Menu_SameWaitable);
+S3RE_HOOK(0x00463960, Menu_VectorGrowZeroed, decltype(&Menu_VectorGrowZeroed), Original_Menu_VectorGrowZeroed, Menu_VectorGrowZeroed);
 S3RE_HOOK(0x00463bc0, RunningSessionVector_Resize, decltype(&RunningSessionVector_Resize), Original_RunningSessionVector_Resize, RunningSessionVector_Resize);
 S3RE_HOOK(0x004653a0, Menu_FtpPosition, decltype(&Menu_FtpPosition), Original_Menu_FtpPosition, Menu_FtpPosition);
 S3RE_HOOK(0x004653c0, Menu_FtpByte8C, decltype(&Menu_FtpByte8C), Original_Menu_FtpByte8C, Menu_FtpByte8C);
 S3RE_HOOK(0x004653d0, Menu_FtpCloseHandle,decltype(&Menu_FtpCloseHandle), Original_Menu_FtpCloseHandle, Menu_FtpCloseHandle);
-S3RE_HOOK(0x00466240, CFTPThread_ScalarDeletingDestructor, Member1, Original_CFTPThread_ScalarDeletingDestructor,
+S3RE_HOOK(0x00466240, CFTPThread_ScalarDeletingDestructor, decltype(&CFTPThread_ScalarDeletingDestructor), Original_CFTPThread_ScalarDeletingDestructor,
           CFTPThread_ScalarDeletingDestructor);
 
 #if S3RE_WITH_TESTS

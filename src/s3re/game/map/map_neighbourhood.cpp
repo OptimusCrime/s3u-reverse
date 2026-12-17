@@ -82,8 +82,6 @@ constexpr int kNeighbours[6][2] = {{1, 0}, {1, 1}, {0, 1}, {-1, 0}, {-1, -1}, {0
 
 }  // namespace
 
-using ReplaceTerrainFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx,
-                                                    std::uint32_t oldType, std::uint32_t newType);
 using TileCheckFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x,
                                                std::uint32_t y);
 using TileValueCheckFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x,
@@ -207,20 +205,21 @@ std::uint32_t __fastcall CGameData_AreOffsetTilesClear(CGameData* world, void* /
     return 1;
 }
 
-S3RE_HOOK(0x0051b450, CGameData_IsNeighbourhoodTerrain, TileValueCheckFn,
+S3RE_HOOK(0x0051b450, CGameData_IsNeighbourhoodTerrain, decltype(&CGameData_IsNeighbourhoodTerrain),
           Original_CGameData_IsNeighbourhoodTerrain, CGameData_IsNeighbourhoodTerrain);
-S3RE_HOOK(0x0051b3c0, CGameData_AreOffsetTilesClear, TileValueCheckFn,
+S3RE_HOOK(0x0051b3c0, CGameData_AreOffsetTilesClear, decltype(&CGameData_AreOffsetTilesClear),
           Original_CGameData_AreOffsetTilesClear, CGameData_AreOffsetTilesClear);
+using ReplaceTerrainFn = decltype(&CGameData_ReplaceTerrainType);
 S3RE_HOOK(0x00519210, CGameData_ReplaceTerrainType, ReplaceTerrainFn,
           Original_CGameData_ReplaceTerrainType, CGameData_ReplaceTerrainType);
-S3RE_HOOK(0x00519860, CGameData_IsNeighbourhoodByte9Clear, TileCheckFn,
+S3RE_HOOK(0x00519860, CGameData_IsNeighbourhoodByte9Clear, decltype(&CGameData_IsNeighbourhoodByte9Clear),
           Original_CGameData_IsNeighbourhoodByte9Clear, CGameData_IsNeighbourhoodByte9Clear);
-S3RE_HOOK(0x005198d0, CGameData_HasAtMostTwoType70Neighbours, TileCheckFn,
+S3RE_HOOK(0x005198d0, CGameData_HasAtMostTwoType70Neighbours, decltype(&CGameData_HasAtMostTwoType70Neighbours),
           Original_CGameData_HasAtMostTwoType70Neighbours,
           CGameData_HasAtMostTwoType70Neighbours);
-S3RE_HOOK(0x00519960, CGameData_IsClearOfType70Nearby, TileCheckFn,
+S3RE_HOOK(0x00519960, CGameData_IsClearOfType70Nearby, decltype(&CGameData_IsClearOfType70Nearby),
           Original_CGameData_IsClearOfType70Nearby, CGameData_IsClearOfType70Nearby);
-S3RE_HOOK(0x005199e0, CGameData_IsFreeOfCatapultsNearby, TileCheckFn,
+S3RE_HOOK(0x005199e0, CGameData_IsFreeOfCatapultsNearby, decltype(&CGameData_IsFreeOfCatapultsNearby),
           Original_CGameData_IsFreeOfCatapultsNearby, CGameData_IsFreeOfCatapultsNearby);
 
 #if S3RE_WITH_TESTS

@@ -270,7 +270,7 @@ void __fastcall CConsoleThread_DeleteDonePatchKeys(void* /*self*/, void*, framew
     }
 }
 
-using DeletePatchKeysFn = void(__fastcall*)(void* self, void* edx, framework::CRegistryKey* key);
+using DeletePatchKeysFn = decltype(&CConsoleThread_DeleteDonePatchKeys);
 S3RE_HOOK(0x00408f10, CConsoleThread_DeleteDonePatchKeys, DeletePatchKeysFn, Original_CConsoleThread_DeleteDonePatchKeys,
           CConsoleThread_DeleteDonePatchKeys);
 

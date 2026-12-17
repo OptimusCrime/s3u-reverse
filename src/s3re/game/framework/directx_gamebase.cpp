@@ -100,7 +100,6 @@ std::uint32_t MakeLong(std::uint32_t low, std::uint32_t high) {
 using WindowHandlerFn = std::uint32_t(__fastcall*)(void* self, void* edx, void* window);
 using WindowHandler4Fn = std::uint32_t(__fastcall*)(void* self, void* edx, void* window, std::uint32_t a,
                                                     std::uint32_t b, std::uint32_t c);
-using GetApplicationFn = std::uint8_t*(__cdecl*)();
 
 void __fastcall DirectX_CGameThread_RequestQuit(framework::CGameThread* self, void* edx);
 std::uint32_t __fastcall DirectX_CGameThread_SetActive(framework::CGameThread* self, void* edx, std::uint32_t active);
@@ -186,7 +185,7 @@ std::uint32_t __fastcall DirectX_CGameThread_Main(framework::CGameThread* self, 
     }
 }
 
-S3RE_HOOK(0x005b5dc0, DirectX_CGameMainWindow_OnClose, WindowHandlerFn, Original_DirectX_CGameMainWindow_OnClose,
+S3RE_HOOK(0x005b5dc0, DirectX_CGameMainWindow_OnClose, decltype(&DirectX_CGameMainWindow_OnClose), Original_DirectX_CGameMainWindow_OnClose,
           DirectX_CGameMainWindow_OnClose);
 
 // Purpose: WM_CLOSE of the game window: tells the application, then
@@ -196,7 +195,7 @@ std::uint32_t __fastcall DirectX_CGameMainWindow_OnClose(void* /*self*/, void* /
     return g_importDefWindowProcA.get()(window, kWmClose, 0, 0);
 }
 
-S3RE_HOOK(0x005b5df0, DirectX_CGameMainWindow_OnPaint, WindowHandlerFn, Original_DirectX_CGameMainWindow_OnPaint,
+S3RE_HOOK(0x005b5df0, DirectX_CGameMainWindow_OnPaint, decltype(&DirectX_CGameMainWindow_OnPaint), Original_DirectX_CGameMainWindow_OnPaint,
           DirectX_CGameMainWindow_OnPaint);
 
 // Purpose: WM_PAINT of the game window: validates it without drawing (the
@@ -207,7 +206,7 @@ std::uint32_t __fastcall DirectX_CGameMainWindow_OnPaint(void* /*self*/, void* /
     return g_importEndPaint.get()(window, paint);
 }
 
-S3RE_HOOK(0x005b5e20, DirectX_CGameMainWindow_OnSetCursor, WindowHandler4Fn,
+S3RE_HOOK(0x005b5e20, DirectX_CGameMainWindow_OnSetCursor, decltype(&DirectX_CGameMainWindow_OnSetCursor),
           Original_DirectX_CGameMainWindow_OnSetCursor, DirectX_CGameMainWindow_OnSetCursor);
 
 // Purpose: WM_SETCURSOR of the game window: Windows' default handling.
@@ -217,7 +216,7 @@ std::uint32_t __fastcall DirectX_CGameMainWindow_OnSetCursor(void* /*self*/, voi
     return g_importDefWindowProcA.get()(window, kWmSetCursor, cursorWindow, MakeLong(hitTest, message));
 }
 
-S3RE_HOOK(0x005b5e50, DirectX_CGameMainWindow_OnSysCommand, WindowHandler4Fn,
+S3RE_HOOK(0x005b5e50, DirectX_CGameMainWindow_OnSysCommand, decltype(&DirectX_CGameMainWindow_OnSysCommand),
           Original_DirectX_CGameMainWindow_OnSysCommand, DirectX_CGameMainWindow_OnSysCommand);
 
 // Purpose: WM_SYSCOMMAND of the game window: the Alt key's menu (SC_KEYMENU)
@@ -231,6 +230,7 @@ std::uint32_t __fastcall DirectX_CGameMainWindow_OnSysCommand(void* /*self*/, vo
     return g_importDefWindowProcA.get()(window, kWmSysCommand, command, MakeLong(x, y));
 }
 
+using GetApplicationFn = decltype(&DirectX_GetApplication);
 S3RE_HOOK(0x005b8c00, DirectX_GetApplication, GetApplicationFn, Original_DirectX_GetApplication,
           DirectX_GetApplication);
 

@@ -75,8 +75,8 @@ void __fastcall ValListDelete_5dfe40(const ValListObject* self, void*, void* lin
     DeleteLink(self, link, 0x10);
 }
 
-S3RE_HOOK(0x00429000, ValListDelete_429000, ListDeleteFn, Original_ValListDelete_429000, ValListDelete_429000);
-S3RE_HOOK(0x005dfe40, ValListDelete_5dfe40, ListDeleteFn, Original_ValListDelete_5dfe40, ValListDelete_5dfe40);
+S3RE_HOOK(0x00429000, ValListDelete_429000, decltype(&ValListDelete_429000), Original_ValListDelete_429000, ValListDelete_429000);
+S3RE_HOOK(0x005dfe40, ValListDelete_5dfe40, decltype(&ValListDelete_5dfe40), Original_ValListDelete_5dfe40, ValListDelete_5dfe40);
 
 #if S3RE_WITH_TESTS
 // Tests: lists with a recording deallocator or none (then a block from

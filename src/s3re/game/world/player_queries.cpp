@@ -55,9 +55,6 @@ constexpr std::uint32_t kNoPlayer = 0xffffffffu;  // FindPlayerByField0C: -1
 
 }  // namespace
 
-using FindPlayerFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t value);
-using RaceTypeFn = std::uint32_t(__stdcall*)(std::uint32_t race, std::uint32_t type);
-
 // Purpose: Finds the active player whose index/team field matches a value. Probably used to map between a
 // player's slot and their in-game number.
 std::uint32_t __fastcall CGameData_FindPlayerByField0C(CGameData* world, void*,
@@ -160,8 +157,10 @@ void __fastcall CGameData_LogPlayerLandResources(CGameData* world, void*, std::u
 
 S3RE_HOOK(0x00507f60, CGameData_LogPlayerLandResources, decltype(&CGameData_LogPlayerLandResources), Original_CGameData_LogPlayerLandResources,
           CGameData_LogPlayerLandResources);
+using FindPlayerFn = decltype(&CGameData_FindPlayerByField0C);
 S3RE_HOOK(0x00507f10, CGameData_FindPlayerByField0C, FindPlayerFn,
           Original_CGameData_FindPlayerByField0C, CGameData_FindPlayerByField0C);
+using RaceTypeFn = decltype(&GoodAllowedForRace);
 S3RE_HOOK(0x004ffd60, GoodAllowedForRace, RaceTypeFn, Original_GoodAllowedForRace,
           GoodAllowedForRace);
 

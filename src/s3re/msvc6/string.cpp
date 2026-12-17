@@ -832,11 +832,10 @@ String* __fastcall String_ConcatChar(String* self, const String* left, std::uint
 // compare(pos, n0, const char* s, count) (0x0040a140)
 // ---------------------------------------------------------------------------
 
-using StringCompareCharsFn = std::int32_t(__fastcall*)(const String* self, void* edx, std::uint32_t pos,
-                                                       std::uint32_t n0, const char* s, std::uint32_t count);
 std::int32_t __fastcall String_CompareChars(const String* self, void* edx, std::uint32_t pos, std::uint32_t n0,
                                             const char* s, std::uint32_t count);
 
+using StringCompareCharsFn = decltype(&String_CompareChars);
 S3RE_HOOK(0x0040a140, String_CompareChars, StringCompareCharsFn, Original_String_CompareChars,
           String_CompareChars);
 
@@ -868,9 +867,9 @@ std::int32_t __fastcall String_CompareChars(const String* self, void* /*edx*/, s
 }
 
 // compare(const char* s) (0x0040a0e0): compare(0, npos, s, strlen(s)).
-using StringCompareTextFn = std::int32_t(__fastcall*)(const String* self, void* edx, const char* s);
 std::int32_t __fastcall String_CompareText(const String* self, void* edx, const char* s);
 
+using StringCompareTextFn = decltype(&String_CompareText);
 S3RE_HOOK(0x0040a0e0, String_CompareText, StringCompareTextFn, Original_String_CompareText, String_CompareText);
 
 // Purpose: Standard string comparison with C text (-1, 0 or 1); the menus

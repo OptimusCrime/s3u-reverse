@@ -159,8 +159,6 @@ void ResetPlayer(CGameData* world, std::uint32_t p) {
 
 }  // namespace
 
-using GameDataConstructFn = CGameData*(__fastcall*)(CGameData* self, void* edx);
-
 // Purpose: Builds an empty world: every table cleared and its records
 // marked free, the player records set to their starting values, the
 // offset, reciprocal and statistics tables computed.
@@ -216,6 +214,7 @@ CGameData* __fastcall CGameData_Construct(CGameData* self, void*) {
     return self;
 }
 
+using GameDataConstructFn = decltype(&CGameData_Construct);
 S3RE_HOOK(0x004fc990, CGameData_Construct, GameDataConstructFn, Original_CGameData_Construct, CGameData_Construct);
 
 #if S3RE_WITH_TESTS

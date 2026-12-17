@@ -172,13 +172,11 @@ void ReadLabel(char* buffer, const SaveHeaderChunk* header, String* label) {
 
 }  // namespace
 
-using ReadSaveSlotInfoFn = std::uint32_t(__fastcall*)(CLogicThread* self, void* edx, std::int32_t slot,
-                                                      std::uint32_t unused, String* label, String* race,
-                                                      String* date);
 std::uint32_t __fastcall CLogicThread_ReadSaveSlotInfo(CLogicThread* self, void* edx, std::int32_t slot,
                                                        std::uint32_t unused, String* label, String* race,
                                                        String* date);
 
+using ReadSaveSlotInfoFn = decltype(&CLogicThread_ReadSaveSlotInfo);
 S3RE_HOOK(0x0050b670, CLogicThread_ReadSaveSlotInfo, ReadSaveSlotInfoFn, Original_CLogicThread_ReadSaveSlotInfo,
           CLogicThread_ReadSaveSlotInfo);
 

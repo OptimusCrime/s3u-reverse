@@ -179,11 +179,6 @@ std::uint32_t Address(const void* p) {
 
 using SetTargetFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t settler,
                                                std::uint32_t x, std::uint32_t y);
-using CountNearFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t first,
-                                               std::uint32_t maxDistance, std::uint32_t x,
-                                               std::uint32_t y, std::uint32_t value);
-using FindNearbyFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t settler,
-                                                std::uint32_t x, std::uint32_t y);
 
 // Purpose: Gives a settler a new place to walk to. Clears its remembered path so the path finder starts
 // fresh. Used by nearly every job (45 places in the code).
@@ -244,13 +239,12 @@ std::uint32_t __fastcall CGameData_FindNearbyOwnCatapult(CGameData* world, void*
 
 S3RE_HOOK(0x00503610, CGameData_SetSettlerTarget, decltype(&CGameData_SetSettlerTarget), Original_CGameData_SetSettlerTarget,
           CGameData_SetSettlerTarget);
+using CountNearFn = decltype(&CGameData_CountListSettlersNear);
 S3RE_HOOK(0x0050e8f0, CGameData_CountListSettlersNear, CountNearFn, Original_CGameData_CountListSettlersNear,
           CGameData_CountListSettlersNear);
+using FindNearbyFn = decltype(&CGameData_FindNearbyOwnCatapult);
 S3RE_HOOK(0x0050cdb0, CGameData_FindNearbyOwnCatapult, FindNearbyFn,
           Original_CGameData_FindNearbyOwnCatapult, CGameData_FindNearbyOwnCatapult);
-
-using PlaceNearFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t settler,
-                                               std::uint32_t x, std::uint32_t y);
 
 // Purpose: Puts a (new) settler on the nearest free, walkable tile around a position. Used when settlers
 // are created, e.g. by player commands.
@@ -278,6 +272,7 @@ std::uint32_t __fastcall CGameData_PlaceSettlerNear(CGameData* world, void*, std
     return 0;
 }
 
+using PlaceNearFn = decltype(&CGameData_PlaceSettlerNear);
 S3RE_HOOK(0x0050ce80, CGameData_PlaceSettlerNear, PlaceNearFn, Original_CGameData_PlaceSettlerNear,
           CGameData_PlaceSettlerNear);
 
@@ -450,9 +445,6 @@ std::uint16_t& WorkerListHead(CGameData* world, std::uint32_t player, std::uint3
 
 }  // namespace
 
-using SendWorkerFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t building,
-                                                std::uint32_t list, std::uint32_t maxDistance);
-
 // Purpose: Finds a worker for a building: the nearest free settler of the needed kind that can walk there
 // (same region of the map) and is close enough, takes it off the free list and sends it to the building.
 std::uint32_t __fastcall CGameData_SendNearestWorkerToBuilding(CGameData* world, void*, std::uint32_t building,
@@ -499,9 +491,6 @@ constexpr std::uint8_t kFreePile = Value(Good::Empty);  // a ring pile without a
 constexpr std::uint32_t kScorePerUnit = 5;
 
 }  // namespace
-
-using FetchGoodsFn = void(__fastcall*)(CGameData* world, void* edx, std::uint32_t area, std::uint32_t building,
-                                       std::uint32_t goods);
 
 // Purpose: A marketplace or harbour ordering goods: finds the best pile of the wanted goods in its area and
 // the carrier nearest to that pile, and sends the carrier to bring a unit to one of the building's six
@@ -578,9 +567,11 @@ void __fastcall CGameData_FetchGoodsToTradeBuilding(CGameData* world, void*, std
     s.good = static_cast<std::uint8_t>(goods);
 }
 
+using FetchGoodsFn = decltype(&CGameData_FetchGoodsToTradeBuilding);
 S3RE_HOOK(0x004de0a0, CGameData_FetchGoodsToTradeBuilding, FetchGoodsFn, Original_CGameData_FetchGoodsToTradeBuilding,
           CGameData_FetchGoodsToTradeBuilding);
 
+using SendWorkerFn = decltype(&CGameData_SendNearestWorkerToBuilding);
 S3RE_HOOK(0x004db500, CGameData_SendNearestWorkerToBuilding, SendWorkerFn, Original_CGameData_SendNearestWorkerToBuilding,
           CGameData_SendNearestWorkerToBuilding);
 

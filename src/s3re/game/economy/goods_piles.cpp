@@ -62,10 +62,7 @@ constexpr std::uint8_t kLastCountedPileKind = 8;
 
 }  // namespace
 
-using PileSlotFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t building,
-                                              std::uint32_t slot);
 using RecountFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx);
-using PileFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t pile);
 
 // Purpose: Whether one of a building's goods piles (its input or output stock) has anything on it. Checked
 // constantly by settlers deciding what to do next.
@@ -141,10 +138,12 @@ std::uint32_t __fastcall CGameData_PileNeighbourBuildingByteE(CGameData* world, 
     return ((building * 7) & 0xffffff00u) | byteE;  // upper bytes: the original's index arithmetic
 }
 
+using PileSlotFn = decltype(&CGameData_BuildingPileHasGoods);
 S3RE_HOOK(0x004df9b0, CGameData_BuildingPileHasGoods, PileSlotFn,
           Original_CGameData_BuildingPileHasGoods, CGameData_BuildingPileHasGoods);
 S3RE_HOOK(0x004ffa50, CGameData_RecountPlayerGoods, decltype(&CGameData_RecountPlayerGoods), Original_CGameData_RecountPlayerGoods,
           CGameData_RecountPlayerGoods);
+using PileFn = decltype(&CGameData_PileNeighbourBuildingByteE);
 S3RE_HOOK(0x00505fd0, CGameData_PileNeighbourBuildingByteE, PileFn,
           Original_CGameData_PileNeighbourBuildingByteE, CGameData_PileNeighbourBuildingByteE);
 

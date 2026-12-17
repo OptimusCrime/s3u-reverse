@@ -201,12 +201,7 @@ s3re::game::CLogonStatusDialog* __fastcall CLogonStatusDialog_Construct(CLogonSt
     return dialog;
 }
 
-using LogonStatusConstructFn = s3re::game::CLogonStatusDialog*(__fastcall*)(s3re::game::CLogonStatusDialog* self, void* edx, gfx::CGraphicsData* graphics,
-                                                           menus::CDrawThread* drawThread, MenuSharedData* sharedData,
-                                                           const String* name, const String* password,
-                                                           std::uint32_t newPlayer, std::uint32_t remember,
-                                                           std::uint32_t mostDerived);
-
+using LogonStatusConstructFn = decltype(&CLogonStatusDialog_Construct);
 S3RE_HOOK(0x0043a5a0, CLogonStatusDialog_Construct, LogonStatusConstructFn, Original_CLogonStatusDialog_Construct,
           CLogonStatusDialog_Construct);
 

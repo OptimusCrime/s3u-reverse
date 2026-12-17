@@ -111,17 +111,17 @@ Fn Virtual(void* object, std::size_t slot) {
 
 }  // namespace
 
-using TakeDrawRequestFn = std::uint32_t(__fastcall*)(CLogicThread* self, void* edx);
 using ThreadVoidFn = void(__fastcall*)(CLogicThread* self, void* edx);
 std::uint32_t __fastcall CLogicThread_TakeDrawRequest(CLogicThread* self, void* edx);
 void __fastcall CLogicThread_UpdateLobby(CLogicThread* self, void* edx);
 void __fastcall CLogicThread_OnExit(CLogicThread* self, void* edx);
 
+using TakeDrawRequestFn = decltype(&CLogicThread_TakeDrawRequest);
 S3RE_HOOK(0x0051f0b0, CLogicThread_TakeDrawRequest, TakeDrawRequestFn, Original_CLogicThread_TakeDrawRequest,
           CLogicThread_TakeDrawRequest);
-S3RE_HOOK(0x00541170, CLogicThread_UpdateLobby, ThreadVoidFn, Original_CLogicThread_UpdateLobby,
+S3RE_HOOK(0x00541170, CLogicThread_UpdateLobby, decltype(&CLogicThread_UpdateLobby), Original_CLogicThread_UpdateLobby,
           CLogicThread_UpdateLobby);
-S3RE_HOOK(0x0053dab0, CLogicThread_OnExit, ThreadVoidFn, Original_CLogicThread_OnExit, CLogicThread_OnExit);
+S3RE_HOOK(0x0053dab0, CLogicThread_OnExit, decltype(&CLogicThread_OnExit), Original_CLogicThread_OnExit, CLogicThread_OnExit);
 
 // Purpose: Whether the draw thread asked for new draw data (the request
 // is taken: the event is reset).

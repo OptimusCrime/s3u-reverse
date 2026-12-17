@@ -56,7 +56,6 @@ void FromText(String* s, const char* text, std::uint8_t allocator) {
 
 }  // namespace
 
-using InvalidMessageFn = void(__fastcall*)(void* self, void* edx, const void* block, const void* message);
 
 // Purpose: The lobby message handler's answer to a message of an unknown
 // kind: logs its id and throws the lobby's data error.
@@ -101,6 +100,7 @@ void __fastcall Lobby_CLMMessageHandler_OnInvalidMessage(void* /*self*/, void* /
     }
 }
 
+using InvalidMessageFn = decltype(&Lobby_CLMMessageHandler_OnInvalidMessage);
 S3RE_HOOK(0x00603c20, Lobby_CLMMessageHandler_OnInvalidMessage, InvalidMessageFn,
           Original_Lobby_CLMMessageHandler_OnInvalidMessage, Lobby_CLMMessageHandler_OnInvalidMessage);
 

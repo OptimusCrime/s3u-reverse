@@ -191,17 +191,17 @@ WNDCLASSA* __fastcall CSiedlerMainWindow_GetWindowClass(Self* self, void*, WNDCL
     return result;
 }
 
-using ConstructFn = Self*(__fastcall*)(Self* self, void* edx, std::uint32_t consoleThread, std::uint32_t queue);
 using DestroyFn = std::uint32_t(__fastcall*)(Self* self, void* edx);
-using CreateFn = std::uint32_t(__fastcall*)(Self* self, void* edx, const String* title);
-using WindowClassFn = WNDCLASSA*(__fastcall*)(Self* self, void* edx, WNDCLASSA* result);
 
+using ConstructFn = decltype(&CSiedlerMainWindow_Construct);
 S3RE_HOOK(0x0045aca0, CSiedlerMainWindow_Construct, ConstructFn, Original_CSiedlerMainWindow_Construct,
           CSiedlerMainWindow_Construct);
 S3RE_HOOK(0x0045ad60, CSiedlerMainWindow_Destroy, decltype(&CSiedlerMainWindow_Destroy), Original_CSiedlerMainWindow_Destroy,
           CSiedlerMainWindow_Destroy);
+using CreateFn = decltype(&CSiedlerMainWindow_Create);
 S3RE_HOOK(0x0045ade0, CSiedlerMainWindow_Create, CreateFn, Original_CSiedlerMainWindow_Create,
           CSiedlerMainWindow_Create);
+using WindowClassFn = decltype(&CSiedlerMainWindow_GetWindowClass);
 S3RE_HOOK(0x0045aeb0, CSiedlerMainWindow_GetWindowClass, WindowClassFn, Original_CSiedlerMainWindow_GetWindowClass,
           CSiedlerMainWindow_GetWindowClass);
 

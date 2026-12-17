@@ -141,15 +141,15 @@ std::uint32_t __fastcall DirkPlayer_SavedValues(DirkPlayer* self, void*, std::ui
     return owner->values[2];
 }
 
-S3RE_HOOK(0x00618250, Folded_GetMember4, GetterFn, Original_Folded_GetMember4, Folded_GetMember4);
-S3RE_HOOK(0x0049f4d0, GetMemberDword10, GetterFn, Original_GetMemberDword10, GetMemberDword10);
-S3RE_HOOK(0x0049f590, GetMemberDword14, GetterFn, Original_GetMemberDword14, GetMemberDword14);
-S3RE_HOOK(0x0049f350, GetMemberDword5C, GetterFn, Original_GetMemberDword5C, GetMemberDword5C);
-S3RE_HOOK(0x0049dec0, GetMemberDword70, GetterFn, Original_GetMemberDword70, GetMemberDword70);
+S3RE_HOOK(0x00618250, Folded_GetMember4, decltype(&Folded_GetMember4), Original_Folded_GetMember4, Folded_GetMember4);
+S3RE_HOOK(0x0049f4d0, GetMemberDword10, decltype(&GetMemberDword10), Original_GetMemberDword10, GetMemberDword10);
+S3RE_HOOK(0x0049f590, GetMemberDword14, decltype(&GetMemberDword14), Original_GetMemberDword14, GetMemberDword14);
+S3RE_HOOK(0x0049f350, GetMemberDword5C, decltype(&GetMemberDword5C), Original_GetMemberDword5C, GetMemberDword5C);
+S3RE_HOOK(0x0049dec0, GetMemberDword70, decltype(&GetMemberDword70), Original_GetMemberDword70, GetMemberDword70);
 S3RE_HOOK(0x0049f580, GetMemberByte68, decltype(&GetMemberByte68), Original_GetMemberByte68, GetMemberByte68);
 S3RE_HOOK(0x0049fed0, DirkPlayer_SavedValues, decltype(&DirkPlayer_SavedValues), Original_DirkPlayer_SavedValues,
           DirkPlayer_SavedValues);
-S3RE_HOOK(0x0049f510, GetMemberDword64, GetterFn, Original_GetMemberDword64, GetMemberDword64);
+S3RE_HOOK(0x0049f510, GetMemberDword64, decltype(&GetMemberDword64), Original_GetMemberDword64, GetMemberDword64);
 S3RE_HOOK(0x00414030, GetMemberByte189, decltype(&GetMemberByte189), Original_GetMemberByte189, GetMemberByte189);
 
 #if S3RE_WITH_TESTS

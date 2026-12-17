@@ -104,9 +104,9 @@ void __fastcall CGameData_ClearSightSlice(CGameData* world, void*,
     }
 }
 
-S3RE_HOOK(0x00518d10, CGameData_SetDiagonalTileByteB, FlagsFn,
+S3RE_HOOK(0x00518d10, CGameData_SetDiagonalTileByteB, decltype(&CGameData_SetDiagonalTileByteB),
           Original_CGameData_SetDiagonalTileByteB, CGameData_SetDiagonalTileByteB);
-S3RE_HOOK(0x00518dc0, CGameData_ClearDiagonalTileByteB, FlagsFn,
+S3RE_HOOK(0x00518dc0, CGameData_ClearDiagonalTileByteB, decltype(&CGameData_ClearDiagonalTileByteB),
           Original_CGameData_ClearDiagonalTileByteB, CGameData_ClearDiagonalTileByteB);
 S3RE_HOOK(0x00518ec0, CGameData_ClearSightSlice, decltype(&CGameData_ClearSightSlice),
           Original_CGameData_ClearSightSlice, CGameData_ClearSightSlice);

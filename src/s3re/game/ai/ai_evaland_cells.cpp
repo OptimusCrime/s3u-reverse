@@ -500,9 +500,9 @@ std::uint32_t __fastcall AI_HasForeignCellAround(const std::uint16_t* x, const s
 std::uint32_t __fastcall AI_FewUnownedTilesNear(const std::uint16_t* x, const std::uint16_t* y);
 std::uint32_t __cdecl AI_MarkBuildingTypesInLandGrid();
 
-S3RE_HOOK(0x0059c200, AI_HasForeignCellAround, CellPointerFn, Original_AI_HasForeignCellAround,
+S3RE_HOOK(0x0059c200, AI_HasForeignCellAround, decltype(&AI_HasForeignCellAround), Original_AI_HasForeignCellAround,
           AI_HasForeignCellAround);
-S3RE_HOOK(0x0059c2c0, AI_FewUnownedTilesNear, CellPointerFn, Original_AI_FewUnownedTilesNear,
+S3RE_HOOK(0x0059c2c0, AI_FewUnownedTilesNear, decltype(&AI_FewUnownedTilesNear), Original_AI_FewUnownedTilesNear,
           AI_FewUnownedTilesNear);
 S3RE_HOOK(0x005723a0, AI_MarkBuildingTypesInLandGrid,decltype(&AI_MarkBuildingTypesInLandGrid), Original_AI_MarkBuildingTypesInLandGrid,
           AI_MarkBuildingTypesInLandGrid);

@@ -231,16 +231,16 @@ void __stdcall AI_CastAmazonSpell24(std::uint32_t player, std::uint32_t mage, st
 void __stdcall AI_CastAmazonSpell25(std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
                                     std::int32_t minimum);
 
-S3RE_HOOK(0x005957c0, AI_CastRomanSpell10, CasterFn, Original_AI_CastRomanSpell10, AI_CastRomanSpell10);
-S3RE_HOOK(0x00595910, AI_CastRomanSpell11, CasterFn, Original_AI_CastRomanSpell11, AI_CastRomanSpell11);
-S3RE_HOOK(0x00595a60, AI_CastEgyptianSpell12, CasterFn, Original_AI_CastEgyptianSpell12, AI_CastEgyptianSpell12);
-S3RE_HOOK(0x00595bb0, AI_CastEgyptianSpell13, CasterFn, Original_AI_CastEgyptianSpell13, AI_CastEgyptianSpell13);
-S3RE_HOOK(0x00595c10, AI_CastEgyptianSpell15, CasterFn, Original_AI_CastEgyptianSpell15, AI_CastEgyptianSpell15);
-S3RE_HOOK(0x00595d30, AI_CastAsianSpell16, CasterFn, Original_AI_CastAsianSpell16, AI_CastAsianSpell16);
-S3RE_HOOK(0x00595e80, AI_CastAsianSpell17, CasterFn, Original_AI_CastAsianSpell17, AI_CastAsianSpell17);
-S3RE_HOOK(0x00595fd0, AI_CastAsianSpell14, CasterFn, Original_AI_CastAsianSpell14, AI_CastAsianSpell14);
-S3RE_HOOK(0x005960d0, AI_CastAmazonSpell24, CasterFn, Original_AI_CastAmazonSpell24, AI_CastAmazonSpell24);
-S3RE_HOOK(0x00596210, AI_CastAmazonSpell25, CasterFn, Original_AI_CastAmazonSpell25, AI_CastAmazonSpell25);
+S3RE_HOOK(0x005957c0, AI_CastRomanSpell10, decltype(&AI_CastRomanSpell10), Original_AI_CastRomanSpell10, AI_CastRomanSpell10);
+S3RE_HOOK(0x00595910, AI_CastRomanSpell11, decltype(&AI_CastRomanSpell11), Original_AI_CastRomanSpell11, AI_CastRomanSpell11);
+S3RE_HOOK(0x00595a60, AI_CastEgyptianSpell12, decltype(&AI_CastEgyptianSpell12), Original_AI_CastEgyptianSpell12, AI_CastEgyptianSpell12);
+S3RE_HOOK(0x00595bb0, AI_CastEgyptianSpell13, decltype(&AI_CastEgyptianSpell13), Original_AI_CastEgyptianSpell13, AI_CastEgyptianSpell13);
+S3RE_HOOK(0x00595c10, AI_CastEgyptianSpell15, decltype(&AI_CastEgyptianSpell15), Original_AI_CastEgyptianSpell15, AI_CastEgyptianSpell15);
+S3RE_HOOK(0x00595d30, AI_CastAsianSpell16, decltype(&AI_CastAsianSpell16), Original_AI_CastAsianSpell16, AI_CastAsianSpell16);
+S3RE_HOOK(0x00595e80, AI_CastAsianSpell17, decltype(&AI_CastAsianSpell17), Original_AI_CastAsianSpell17, AI_CastAsianSpell17);
+S3RE_HOOK(0x00595fd0, AI_CastAsianSpell14, decltype(&AI_CastAsianSpell14), Original_AI_CastAsianSpell14, AI_CastAsianSpell14);
+S3RE_HOOK(0x005960d0, AI_CastAmazonSpell24, decltype(&AI_CastAmazonSpell24), Original_AI_CastAmazonSpell24, AI_CastAmazonSpell24);
+S3RE_HOOK(0x00596210, AI_CastAmazonSpell25, decltype(&AI_CastAmazonSpell25), Original_AI_CastAmazonSpell25, AI_CastAmazonSpell25);
 
 // Purpose: A Roman computer player's mage weakens nearby enemy soldiers (they
 // deal half damage) when enough enemies are close.
@@ -459,13 +459,12 @@ constexpr std::size_t kSpellsPerRace = 8;
 
 }  // namespace
 
-using CastBattleSpellsFn = void(__fastcall*)(void* self, void* edx, std::uint32_t player);
-using InitSlotsFn = void(__fastcall*)(AiCommandSender* self, void* edx);
-
 void __fastcall AI_CastBattleSpells(void* self, void* edx, std::uint32_t player);
 void __fastcall AI_InitBattleSpellSlots(AiCommandSender* self, void* edx);
 
+using CastBattleSpellsFn = decltype(&AI_CastBattleSpells);
 S3RE_HOOK(0x005953b0, AI_CastBattleSpells, CastBattleSpellsFn, Original_AI_CastBattleSpells, AI_CastBattleSpells);
+using InitSlotsFn = decltype(&AI_InitBattleSpellSlots);
 S3RE_HOOK(0x00590870, AI_InitBattleSpellSlots, InitSlotsFn, Original_AI_InitBattleSpellSlots,
           AI_InitBattleSpellSlots);
 

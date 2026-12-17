@@ -40,15 +40,6 @@ constexpr std::uint32_t kZallocChunk = 0x8000;  // png_zalloc clears 32 KB at a 
 
 }  // namespace
 
-using CreateStructFn = void*(__cdecl*)(std::int32_t type);
-using DestroyStructFn = void(__cdecl*)(void* block);
-using PngMallocFn = void*(__cdecl*)(PngStruct* png, std::uint32_t size);
-using MemcpyCheckFn = void*(__cdecl*)(PngStruct* png, void* dst, const void* src, std::uint32_t size);
-using MemsetCheckFn = void*(__cdecl*)(PngStruct* png, void* dst, std::int32_t value, std::uint32_t size);
-using ZallocFn = void*(__cdecl*)(PngStruct* png, std::uint32_t items, std::uint32_t size);
-using ZfreeFn = void(__cdecl*)(PngStruct* png, void* block);
-using CreateInfoFn = PngInfo*(__cdecl*)(PngStruct* png);
-
 void* __cdecl png_create_struct(std::int32_t type);
 void __cdecl png_destroy_struct(void* block);
 void* __cdecl png_malloc(PngStruct* png, std::uint32_t size);
@@ -58,13 +49,21 @@ void* __cdecl png_zalloc(PngStruct* png, std::uint32_t items, std::uint32_t size
 void __cdecl png_zfree(PngStruct* png, void* block);
 PngInfo* __cdecl png_create_info_struct(PngStruct* png);
 
+using CreateStructFn = decltype(&png_create_struct);
 S3RE_HOOK(0x005aa000, png_create_struct, CreateStructFn, Original_png_create_struct, png_create_struct);
+using DestroyStructFn = decltype(&png_destroy_struct);
 S3RE_HOOK(0x005aa050, png_destroy_struct, DestroyStructFn, Original_png_destroy_struct, png_destroy_struct);
+using PngMallocFn = decltype(&png_malloc);
 S3RE_HOOK(0x005aa060, png_malloc, PngMallocFn, Original_png_malloc, png_malloc);
+using MemcpyCheckFn = decltype(&png_memcpy_check);
 S3RE_HOOK(0x005aa0c0, png_memcpy_check, MemcpyCheckFn, Original_png_memcpy_check, png_memcpy_check);
+using MemsetCheckFn = decltype(&png_memset_check);
 S3RE_HOOK(0x005aa0f0, png_memset_check, MemsetCheckFn, Original_png_memset_check, png_memset_check);
+using ZallocFn = decltype(&png_zalloc);
 S3RE_HOOK(0x005a4e30, png_zalloc, ZallocFn, Original_png_zalloc, png_zalloc);
+using ZfreeFn = decltype(&png_zfree);
 S3RE_HOOK(0x005a4ea0, png_zfree, ZfreeFn, Original_png_zfree, png_zfree);
+using CreateInfoFn = decltype(&png_create_info_struct);
 S3RE_HOOK(0x005a4f30, png_create_info_struct, CreateInfoFn, Original_png_create_info_struct, png_create_info_struct);
 
 // Purpose: Allocates libpng's main or info structure, zeroed.

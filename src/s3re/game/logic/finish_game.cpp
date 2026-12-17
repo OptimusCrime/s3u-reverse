@@ -87,8 +87,6 @@ void PostToApp(std::uint32_t message) {
 
 }  // namespace
 
-using FinishGameFn = void(__fastcall*)(CLogicThread* self, void* edx);
-
 // Purpose: Ends the game: computes every player's final score and ranking
 // (for the statistics screen) and tells the application to leave the game.
 void __fastcall CLogicThread_FinishGame(CLogicThread* self, void*) {
@@ -103,6 +101,7 @@ void __fastcall CLogicThread_FinishGame(CLogicThread* self, void*) {
     PostToApp(kMessageGameFinished);
 }
 
+using FinishGameFn = decltype(&CLogicThread_FinishGame);
 S3RE_HOOK(0x0053e720, CLogicThread_FinishGame, FinishGameFn, Original_CLogicThread_FinishGame,
           CLogicThread_FinishGame);
 

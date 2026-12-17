@@ -31,8 +31,8 @@ namespace s3re::game::lobby {
 
 using msvc6::String;
 
-using GroupAddressTextFn = String*(__fastcall*)(Group* self, void* edx, String* result);
 String* __fastcall LobbyClient_CGroup_GetAddressText(Group* self, void* edx, String* result);
+using GroupAddressTextFn = decltype(&LobbyClient_CGroup_GetAddressText);
 S3RE_HOOK(0x005db390, LobbyClient_CGroup_GetAddressText, GroupAddressTextFn, Original_LobbyClient_CGroup_GetAddressText,
           LobbyClient_CGroup_GetAddressText);
 

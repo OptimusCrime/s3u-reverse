@@ -115,14 +115,13 @@ std::uint32_t __fastcall Win32_CTimer_StartPeriodic(TimerFields* self, void*, st
 }
 
 using LoopFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using TimerCreateFn = std::uint32_t(__fastcall*)(TimerFields* self, void* edx, std::uint32_t a, std::uint32_t b,
-                                                 std::uint32_t c);
-using StartPeriodicFn = std::uint32_t(__fastcall*)(TimerFields* self, void* edx, std::uint32_t ms);
 
 S3RE_HOOK(0x0060d6b0, Win32_CMessageQueue_Run, decltype(&Win32_CMessageQueue_Run), Original_Win32_CMessageQueue_Run, Win32_CMessageQueue_Run);
 S3RE_HOOK(0x0060d6d0, Win32_CMessageQueue_RunWithIdle, decltype(&Win32_CMessageQueue_RunWithIdle), Original_Win32_CMessageQueue_RunWithIdle,
           Win32_CMessageQueue_RunWithIdle);
+using TimerCreateFn = decltype(&Win32_CTimer_Create);
 S3RE_HOOK(0x0060d040, Win32_CTimer_Create, TimerCreateFn, Original_Win32_CTimer_Create, Win32_CTimer_Create);
+using StartPeriodicFn = decltype(&Win32_CTimer_StartPeriodic);
 S3RE_HOOK(0x0060d3a0, Win32_CTimer_StartPeriodic, StartPeriodicFn, Original_Win32_CTimer_StartPeriodic,
           Win32_CTimer_StartPeriodic);
 

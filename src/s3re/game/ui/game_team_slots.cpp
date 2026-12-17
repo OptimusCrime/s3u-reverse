@@ -93,9 +93,6 @@ std::uint32_t TypeOf(std::uint32_t id) {
 
 }  // namespace
 
-using CountFn = std::int32_t(__fastcall*)(s3re::game::CTeam* self, void* edx);
-using FitsFn = std::uint32_t(__fastcall*)(s3re::game::CTeam* self, void* edx, std::int32_t minHumans,
-                                          std::int32_t maxHumans, std::int32_t minComputers, std::int32_t maxComputers);
 using AddFn = std::uint32_t(__fastcall*)(s3re::game::CTeam* self, void* edx, std::uint32_t player);
 using PlaceFn = std::uint32_t(__fastcall*)(s3re::game::CTeam* self, void* edx);
 
@@ -180,7 +177,9 @@ void __fastcall CTeam_PlaceWaitingPlayers(CTeam* self, void*) {
     players.length = 0;
 }
 
+using CountFn = decltype(&CTeam_MissingFreeSlots);
 S3RE_HOOK(0x004a0890, CTeam_MissingFreeSlots, CountFn, Original_CTeam_MissingFreeSlots, CTeam_MissingFreeSlots);
+using FitsFn = decltype(&CTeam_FitsPlayerCounts);
 S3RE_HOOK(0x004a0950, CTeam_FitsPlayerCounts, FitsFn, Original_CTeam_FitsPlayerCounts, CTeam_FitsPlayerCounts);
 S3RE_HOOK(0x004a0ad0, CTeam_AddWaitingPlayer, decltype(&CTeam_AddWaitingPlayer), Original_CTeam_AddWaitingPlayer, CTeam_AddWaitingPlayer);
 S3RE_HOOK(0x004a0af0, CTeam_PlaceWaitingPlayers, decltype(&CTeam_PlaceWaitingPlayers), Original_CTeam_PlaceWaitingPlayers,

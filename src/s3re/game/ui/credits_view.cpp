@@ -126,19 +126,17 @@ Fn Slot(void* iface, std::uint32_t offset) {
 
 }  // namespace
 
-using ViewFn = void(__fastcall*)(CreditsView* self, void* edx);
-using FileDataConstructFn = s3re::game::credits::FileData*(__fastcall*)(FileData* self, void* edx, const char* name);
-using LoadFn = std::uint32_t(__fastcall*)(CreditsText* self, void* edx, const char* file, void* dc, std::int32_t width,
-                                          std::int32_t height);
-
 void __fastcall Credits_CreditsView_Draw(CreditsView* self, void* edx);
 s3re::game::credits::FileData* __fastcall Credits_FileData_Construct(FileData* self, void* edx, const char* name);
 std::uint32_t __fastcall Credits_CreditsText_Load(CreditsText* self, void* edx, const char* file, void* dc,
                                                   std::int32_t width, std::int32_t height);
 
+using ViewFn = decltype(&Credits_CreditsView_Draw);
 S3RE_HOOK(0x005a4160, Credits_CreditsView_Draw, ViewFn, Original_Credits_CreditsView_Draw, Credits_CreditsView_Draw);
+using FileDataConstructFn = decltype(&Credits_FileData_Construct);
 S3RE_HOOK(0x0059fcd0, Credits_FileData_Construct, FileDataConstructFn, Original_Credits_FileData_Construct,
           Credits_FileData_Construct);
+using LoadFn = decltype(&Credits_CreditsText_Load);
 S3RE_HOOK(0x005a1f70, Credits_CreditsText_Load, LoadFn, Original_Credits_CreditsText_Load, Credits_CreditsText_Load);
 void __fastcall Credits_CreditsView_Init(CreditsView* self, void* edx, CSurface* surface);
 S3RE_HOOK(0x005a3fc0, Credits_CreditsView_Init, decltype(&Credits_CreditsView_Init), Original_Credits_CreditsView_Init, Credits_CreditsView_Init);

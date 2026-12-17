@@ -266,7 +266,7 @@ std::uint32_t __fastcall CConsoleThread_Main(void* part, void*) {
     }
 }
 
-using MainFn = std::uint32_t(__fastcall*)(void* part, void* edx);
+using MainFn = decltype(&CConsoleThread_Main);
 S3RE_HOOK(0x00404860, CConsoleThread_Main, MainFn, Original_CConsoleThread_Main, CConsoleThread_Main);
 
 #if S3RE_WITH_TESTS

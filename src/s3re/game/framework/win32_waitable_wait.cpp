@@ -129,12 +129,10 @@ std::uint32_t __fastcall Win32_CWin32Waitable_MsgWaitFor(Waitable* self, void*, 
                : 0u;
 }
 
-using WaitDispatchingFn = std::uint32_t(__fastcall*)(Waitable* self, void* edx, std::uint32_t queue,
-                                                     std::uint32_t timeout, std::uint32_t wakeMask);
-using MsgWaitForFn = std::uint32_t(__fastcall*)(Waitable* self, void* edx, std::uint32_t timeout,
-                                                std::uint32_t wakeMask);
+using WaitDispatchingFn = decltype(&Win32_CWin32Waitable_WaitForDispatchingMessages);
 S3RE_HOOK(0x0060c2c0, Win32_CWin32Waitable_WaitForDispatchingMessages, WaitDispatchingFn,
           Original_Win32_CWin32Waitable_WaitForDispatchingMessages, Win32_CWin32Waitable_WaitForDispatchingMessages);
+using MsgWaitForFn = decltype(&Win32_CWin32Waitable_MsgWaitFor);
 S3RE_HOOK(0x0060c3e0, Win32_CWin32Waitable_MsgWaitFor, MsgWaitForFn, Original_Win32_CWin32Waitable_MsgWaitFor,
           Win32_CWin32Waitable_MsgWaitFor);
 

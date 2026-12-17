@@ -107,9 +107,9 @@ std::uint32_t Now() {
 
 }  // namespace
 
-using NetThreadConstructFn = s3re::game::net::NetThread*(__fastcall*)(s3re::game::net::NetThread* self, void* edx);
 s3re::game::net::NetThread* __fastcall CNetThread_Construct(s3re::game::net::NetThread* self, void* edx);
 
+using NetThreadConstructFn = decltype(&CNetThread_Construct);
 S3RE_HOOK(0x0046a0d0, CNetThread_Construct, NetThreadConstructFn, Original_CNetThread_Construct, CNetThread_Construct);
 
 // Purpose: builds the network thread object (the lockstep command queues,

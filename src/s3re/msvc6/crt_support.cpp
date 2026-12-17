@@ -67,9 +67,7 @@ S3RE_CODE_CONSTANT std::uintptr_t kEmptyReturn = S3RE_CODE(0x0061e6e2, HostEmpty
 
 }  // namespace
 
-using AtexitFn = std::int32_t(__cdecl*)(std::uintptr_t function);
 using RegistrationFn = std::int32_t(__cdecl*)();
-using CxxThrowFn = void(__stdcall*)(void* object, const void* throwInfo);
 using NakedFn = void(__cdecl*)();
 using LongjmpFn = void(__cdecl*)(std::uint32_t* buffer, std::int32_t value);
 
@@ -81,9 +79,11 @@ void Crt_EH_prolog();
 void Crt_chkstk();
 void Crt_longjmp();
 
+using AtexitFn = decltype(&Crt_atexit);
 S3RE_HOOK(0x0061e812, Crt_atexit, AtexitFn, Original_Crt_atexit, Crt_atexit);
-S3RE_HOOK(0x0061e6ca, AtexitReg_61e6ca, RegistrationFn, Original_AtexitReg_61e6ca, AtexitReg_61e6ca);
-S3RE_HOOK(0x0061e6d6, AtexitReg_61e6d6, RegistrationFn, Original_AtexitReg_61e6d6, AtexitReg_61e6d6);
+S3RE_HOOK(0x0061e6ca, AtexitReg_61e6ca, decltype(&AtexitReg_61e6ca), Original_AtexitReg_61e6ca, AtexitReg_61e6ca);
+S3RE_HOOK(0x0061e6d6, AtexitReg_61e6d6, decltype(&AtexitReg_61e6d6), Original_AtexitReg_61e6d6, AtexitReg_61e6d6);
+using CxxThrowFn = decltype(&Crt_CxxThrowException);
 S3RE_HOOK(0x0061f027, Crt_CxxThrowException, CxxThrowFn, Original_Crt_CxxThrowException, Crt_CxxThrowException);
 S3RE_HOOK_NAKED(0x00622c30, Crt_EH_prolog, NakedFn, Original_Crt_EH_prolog, Crt_EH_prolog);
 S3RE_HOOK_NAKED(0x0061ff50, Crt_chkstk, NakedFn, Original_Crt_chkstk, Crt_chkstk);

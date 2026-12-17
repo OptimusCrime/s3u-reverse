@@ -98,7 +98,6 @@ constexpr std::int32_t kKindLastLine = 252;   // its last line
 constexpr std::int32_t kKindFollowLine = 255;  // the second to fourth line of a text
 
 using AdvanceFn = void(__fastcall*)(CLogicThread* self, void* edx);
-using ShowTutorialTextFn = void(__fastcall*)(CLogicThread* self, void* edx, const WString* text, std::int32_t kind);
 
 // The inlined ~wstring: one reference less of a shared buffer, else freed.
 void DestroyWide(WString* s) {
@@ -121,11 +120,12 @@ void __fastcall CLogicThread_ShowTutorialText(CLogicThread* self, void* edx, con
 void __fastcall CLogicThread_AdvanceTutorialStep(CLogicThread* self, void* edx);
 void __fastcall CLogicThread_UpdateTutorial(CLogicThread* self, void* edx);
 
+using ShowTutorialTextFn = decltype(&CLogicThread_ShowTutorialText);
 S3RE_HOOK(0x00540400, CLogicThread_ShowTutorialText, ShowTutorialTextFn, Original_CLogicThread_ShowTutorialText,
           CLogicThread_ShowTutorialText);
-S3RE_HOOK(0x0053f950, CLogicThread_AdvanceTutorialStep, AdvanceFn, Original_CLogicThread_AdvanceTutorialStep,
+S3RE_HOOK(0x0053f950, CLogicThread_AdvanceTutorialStep, decltype(&CLogicThread_AdvanceTutorialStep), Original_CLogicThread_AdvanceTutorialStep,
           CLogicThread_AdvanceTutorialStep);
-S3RE_HOOK(0x0053fbb0, CLogicThread_UpdateTutorial, AdvanceFn, Original_CLogicThread_UpdateTutorial,
+S3RE_HOOK(0x0053fbb0, CLogicThread_UpdateTutorial, decltype(&CLogicThread_UpdateTutorial), Original_CLogicThread_UpdateTutorial,
           CLogicThread_UpdateTutorial);
 
 namespace {

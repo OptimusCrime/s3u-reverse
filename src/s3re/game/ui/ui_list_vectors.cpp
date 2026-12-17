@@ -162,9 +162,6 @@ ListColumn* ColumnAt(std::uint32_t address) {
 
 using IndexCheckFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::int32_t index);
 using ResizeFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint32_t n);
-using InsertAtFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::int32_t index, std::uint32_t value);
-using BaseFindFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint32_t value, std::uint32_t unused,
-                                              std::int32_t* index);
 
 // Purpose: The checked index of a vector of strings' operator[] (clamps it,
 // makes an empty vector one long).
@@ -259,18 +256,20 @@ std::uint32_t __fastcall WCOrderedVectorBase_base_find(VectorBase* self, void*, 
     return 0;
 }
 
-S3RE_HOOK(0x00428c80, WCValOrderedVector_String_IndexCheck, IndexCheckFn,
+S3RE_HOOK(0x00428c80, WCValOrderedVector_String_IndexCheck, decltype(&WCValOrderedVector_String_IndexCheck),
           Original_WCValOrderedVector_String_IndexCheck, WCValOrderedVector_String_IndexCheck);
-S3RE_HOOK(0x00429180, WCValOrderedVector_CColumn_IndexCheck, IndexCheckFn,
+S3RE_HOOK(0x00429180, WCValOrderedVector_CColumn_IndexCheck, decltype(&WCValOrderedVector_CColumn_IndexCheck),
           Original_WCValOrderedVector_CColumn_IndexCheck, WCValOrderedVector_CColumn_IndexCheck);
-S3RE_HOOK(0x00429510, WCValOrderedVector_CLine_IndexCheck, IndexCheckFn, Original_WCValOrderedVector_CLine_IndexCheck,
+S3RE_HOOK(0x00429510, WCValOrderedVector_CLine_IndexCheck, decltype(&WCValOrderedVector_CLine_IndexCheck), Original_WCValOrderedVector_CLine_IndexCheck,
           WCValOrderedVector_CLine_IndexCheck);
-S3RE_HOOK(0x00429a80, WCBareVectorBase_CColumn_resize, ResizeFn, Original_WCBareVectorBase_CColumn_resize,
+S3RE_HOOK(0x00429a80, WCBareVectorBase_CColumn_resize, decltype(&WCBareVectorBase_CColumn_resize), Original_WCBareVectorBase_CColumn_resize,
           WCBareVectorBase_CColumn_resize);
-S3RE_HOOK(0x00429b50, WCBareVectorBase_CLine_resize, ResizeFn, Original_WCBareVectorBase_CLine_resize,
+S3RE_HOOK(0x00429b50, WCBareVectorBase_CLine_resize, decltype(&WCBareVectorBase_CLine_resize), Original_WCBareVectorBase_CLine_resize,
           WCBareVectorBase_CLine_resize);
+using InsertAtFn = decltype(&WCValOrderedVector_CColumn_insertAt);
 S3RE_HOOK(0x00429210, WCValOrderedVector_CColumn_insertAt, InsertAtFn, Original_WCValOrderedVector_CColumn_insertAt,
           WCValOrderedVector_CColumn_insertAt);
+using BaseFindFn = decltype(&WCOrderedVectorBase_base_find);
 S3RE_HOOK(0x004295a0, WCOrderedVectorBase_base_find, BaseFindFn, Original_WCOrderedVectorBase_base_find,
           WCOrderedVectorBase_base_find);
 

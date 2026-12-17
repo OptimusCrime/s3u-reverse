@@ -443,9 +443,8 @@ std::uint32_t __stdcall Win32_CInternetHandle_StatusCallbackThunk(void*, void* c
     return reinterpret_cast<StatusCallbackFn>(vtable[kSlotOnStatusCallback])(static_cast<s3re::game::framework::CInternetHandle*>(context), nullptr, status, info, length);
 }
 
-using StatusThunkFn = std::uint32_t(__stdcall*)(void* handle, void* context, std::uint32_t status, std::uint32_t info,
-                                                std::uint32_t length);
 
+using StatusThunkFn = decltype(&Win32_CInternetHandle_StatusCallbackThunk);
 S3RE_HOOK(0x00618a30, Win32_CInternetHandle_StatusCallbackThunk, StatusThunkFn,
           Original_Win32_CInternetHandle_StatusCallbackThunk, Win32_CInternetHandle_StatusCallbackThunk);
 

@@ -222,10 +222,10 @@ void __fastcall GameSettings_Destruct(GameSettings* self, void*) {
     self->lock.Destroy();
 }
 
-using ConstructFn = GameSettings*(__fastcall*)(GameSettings* self, void* edx);
-S3RE_HOOK(0x00433810, GameSettings_Reset, ResetFn, Original_GameSettings_Reset, GameSettings_Reset);
+S3RE_HOOK(0x00433810, GameSettings_Reset, decltype(&GameSettings_Reset), Original_GameSettings_Reset, GameSettings_Reset);
+using ConstructFn = decltype(&GameSettings_Construct);
 S3RE_HOOK(0x00431780, GameSettings_Construct, ConstructFn, Original_GameSettings_Construct, GameSettings_Construct);
-S3RE_HOOK(0x0040cf10, GameSettings_Destruct, ResetFn, Original_GameSettings_Destruct, GameSettings_Destruct);
+S3RE_HOOK(0x0040cf10, GameSettings_Destruct, decltype(&GameSettings_Destruct), Original_GameSettings_Destruct, GameSettings_Destruct);
 
 namespace {
 

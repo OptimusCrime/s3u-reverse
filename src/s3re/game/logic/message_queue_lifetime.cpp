@@ -166,9 +166,9 @@ void __fastcall CEventQueue_Destroy(std::uintptr_t part, void*) {
     CallAt(CallAddress(S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)))(part, nullptr);
 }
 
-using ConstructFn = MessageQueue*(__fastcall*)(MessageQueue* self, void* edx, std::uint32_t capacity);
 using DestroyFn = std::uint32_t(__fastcall*)(std::uintptr_t part, void* edx);
 
+using ConstructFn = decltype(&CEventQueue_Construct);
 S3RE_HOOK(0x00430780, CEventQueue_Construct, ConstructFn, Original_CEventQueue_Construct, CEventQueue_Construct);
 S3RE_HOOK(0x004308e0, CEventQueue_Destroy, decltype(&CEventQueue_Destroy), Original_CEventQueue_Destroy, CEventQueue_Destroy);
 

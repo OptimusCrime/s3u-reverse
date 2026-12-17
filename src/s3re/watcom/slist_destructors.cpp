@@ -165,49 +165,49 @@ std::uint32_t __fastcall IsvSListDestructor_5dfe30(SListObject* self, void*) {
     return DestroyIsvSList(self, vt::kWCIsvSListBase_CStatusMessage);
 }
 
-S3RE_HOOK(0x00427ea0, SListDestructor_427ea0, SListDestructorFn, Original_SListDestructor_427ea0,
+S3RE_HOOK(0x00427ea0, SListDestructor_427ea0, decltype(&SListDestructor_427ea0), Original_SListDestructor_427ea0,
           SListDestructor_427ea0);
-S3RE_HOOK(0x00427f10, SListDestructor_427f10, SListDestructorFn, Original_SListDestructor_427f10,
+S3RE_HOOK(0x00427f10, SListDestructor_427f10, decltype(&SListDestructor_427f10), Original_SListDestructor_427f10,
           SListDestructor_427f10);
-S3RE_HOOK(0x00428290, SListDestructor_428290, SListDestructorFn, Original_SListDestructor_428290,
+S3RE_HOOK(0x00428290, SListDestructor_428290, decltype(&SListDestructor_428290), Original_SListDestructor_428290,
           SListDestructor_428290);
-S3RE_HOOK(0x004628f0, SListDestructor_4628f0, SListDestructorFn, Original_SListDestructor_4628f0,
+S3RE_HOOK(0x004628f0, SListDestructor_4628f0, decltype(&SListDestructor_4628f0), Original_SListDestructor_4628f0,
           SListDestructor_4628f0);
-S3RE_HOOK(0x00462bc0, SListDestructor_462bc0, SListDestructorFn, Original_SListDestructor_462bc0,
+S3RE_HOOK(0x00462bc0, SListDestructor_462bc0, decltype(&SListDestructor_462bc0), Original_SListDestructor_462bc0,
           SListDestructor_462bc0);
-S3RE_HOOK(0x00462f80, SListDestructor_462f80, SListDestructorFn, Original_SListDestructor_462f80,
+S3RE_HOOK(0x00462f80, SListDestructor_462f80, decltype(&SListDestructor_462f80), Original_SListDestructor_462f80,
           SListDestructor_462f80);
-S3RE_HOOK(0x005b7950, SListDestructor_5b7950, SListDestructorFn, Original_SListDestructor_5b7950,
+S3RE_HOOK(0x005b7950, SListDestructor_5b7950, decltype(&SListDestructor_5b7950), Original_SListDestructor_5b7950,
           SListDestructor_5b7950);
-S3RE_HOOK(0x005b79c0, SListDestructor_5b79c0, SListDestructorFn, Original_SListDestructor_5b79c0,
+S3RE_HOOK(0x005b79c0, SListDestructor_5b79c0, decltype(&SListDestructor_5b79c0), Original_SListDestructor_5b79c0,
           SListDestructor_5b79c0);
-S3RE_HOOK(0x005b7a30, SListDestructor_5b7a30, SListDestructorFn, Original_SListDestructor_5b7a30,
+S3RE_HOOK(0x005b7a30, SListDestructor_5b7a30, decltype(&SListDestructor_5b7a30), Original_SListDestructor_5b7a30,
           SListDestructor_5b7a30);
-S3RE_HOOK(0x005b7d90, SListDestructor_5b7d90, SListDestructorFn, Original_SListDestructor_5b7d90,
+S3RE_HOOK(0x005b7d90, SListDestructor_5b7d90, decltype(&SListDestructor_5b7d90), Original_SListDestructor_5b7d90,
           SListDestructor_5b7d90);
-S3RE_HOOK(0x005b7e50, SListDestructor_5b7e50, SListDestructorFn, Original_SListDestructor_5b7e50,
+S3RE_HOOK(0x005b7e50, SListDestructor_5b7e50, decltype(&SListDestructor_5b7e50), Original_SListDestructor_5b7e50,
           SListDestructor_5b7e50);
-S3RE_HOOK(0x005ddaf0, SListDestructor_5ddaf0, SListDestructorFn, Original_SListDestructor_5ddaf0,
+S3RE_HOOK(0x005ddaf0, SListDestructor_5ddaf0, decltype(&SListDestructor_5ddaf0), Original_SListDestructor_5ddaf0,
           SListDestructor_5ddaf0);
-S3RE_HOOK(0x005ddd70, SListDestructor_5ddd70, SListDestructorFn, Original_SListDestructor_5ddd70,
+S3RE_HOOK(0x005ddd70, SListDestructor_5ddd70, decltype(&SListDestructor_5ddd70), Original_SListDestructor_5ddd70,
           SListDestructor_5ddd70);
-S3RE_HOOK(0x005dfe80, SListDestructor_5dfe80, SListDestructorFn, Original_SListDestructor_5dfe80,
+S3RE_HOOK(0x005dfe80, SListDestructor_5dfe80, decltype(&SListDestructor_5dfe80), Original_SListDestructor_5dfe80,
           SListDestructor_5dfe80);
-S3RE_HOOK(0x00428fd0, IsvSListDestructor_428fd0, SListDestructorFn, Original_IsvSListDestructor_428fd0,
+S3RE_HOOK(0x00428fd0, IsvSListDestructor_428fd0, decltype(&IsvSListDestructor_428fd0), Original_IsvSListDestructor_428fd0,
           IsvSListDestructor_428fd0);
-S3RE_HOOK(0x00428fe0, IsvSListDestructor_428fe0, SListDestructorFn, Original_IsvSListDestructor_428fe0,
+S3RE_HOOK(0x00428fe0, IsvSListDestructor_428fe0, decltype(&IsvSListDestructor_428fe0), Original_IsvSListDestructor_428fe0,
           IsvSListDestructor_428fe0);
-S3RE_HOOK(0x00428ff0, IsvSListDestructor_428ff0, SListDestructorFn, Original_IsvSListDestructor_428ff0,
+S3RE_HOOK(0x00428ff0, IsvSListDestructor_428ff0, decltype(&IsvSListDestructor_428ff0), Original_IsvSListDestructor_428ff0,
           IsvSListDestructor_428ff0);
-S3RE_HOOK(0x00462f70, IsvSListDestructor_462f70, SListDestructorFn, Original_IsvSListDestructor_462f70,
+S3RE_HOOK(0x00462f70, IsvSListDestructor_462f70, decltype(&IsvSListDestructor_462f70), Original_IsvSListDestructor_462f70,
           IsvSListDestructor_462f70);
-S3RE_HOOK(0x005b7fd0, IsvSListDestructor_5b7fd0, SListDestructorFn, Original_IsvSListDestructor_5b7fd0,
+S3RE_HOOK(0x005b7fd0, IsvSListDestructor_5b7fd0, decltype(&IsvSListDestructor_5b7fd0), Original_IsvSListDestructor_5b7fd0,
           IsvSListDestructor_5b7fd0);
-S3RE_HOOK(0x005b7fe0, IsvSListDestructor_5b7fe0, SListDestructorFn, Original_IsvSListDestructor_5b7fe0,
+S3RE_HOOK(0x005b7fe0, IsvSListDestructor_5b7fe0, decltype(&IsvSListDestructor_5b7fe0), Original_IsvSListDestructor_5b7fe0,
           IsvSListDestructor_5b7fe0);
-S3RE_HOOK(0x005b8030, IsvSListDestructor_5b8030, SListDestructorFn, Original_IsvSListDestructor_5b8030,
+S3RE_HOOK(0x005b8030, IsvSListDestructor_5b8030, decltype(&IsvSListDestructor_5b8030), Original_IsvSListDestructor_5b8030,
           IsvSListDestructor_5b8030);
-S3RE_HOOK(0x005dfe30, IsvSListDestructor_5dfe30, SListDestructorFn, Original_IsvSListDestructor_5dfe30,
+S3RE_HOOK(0x005dfe30, IsvSListDestructor_5dfe30, decltype(&IsvSListDestructor_5dfe30), Original_IsvSListDestructor_5dfe30,
           IsvSListDestructor_5dfe30);
 
 #if S3RE_WITH_TESTS

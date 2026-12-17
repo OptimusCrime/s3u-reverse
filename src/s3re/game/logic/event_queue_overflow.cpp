@@ -63,18 +63,18 @@ CException* AsException(void* self) {
 
 }  // namespace
 
-using OverflowConstructFn = void*(__fastcall*)(s3re::game::framework::CException* self, void* edx, const String* msg, std::uint32_t mostDerived);
 using OverflowDestroyFn = std::uint32_t(__fastcall*)(s3re::game::framework::CException* self, void* edx);
-using OverflowDescribeFn = String*(__fastcall*)(s3re::game::framework::CException* self, void* edx, String* result);
 
 void* __fastcall CEventQueueOverflow_Construct(s3re::game::framework::CException* self, void* edx, const String* msg, std::uint32_t mostDerived);
 void __fastcall CEventQueueOverflow_Destroy(s3re::game::framework::CException* self, void* edx);
 String* __fastcall CEventQueueOverflow_Describe(s3re::game::framework::CException* self, void* edx, String* result);
 
+using OverflowConstructFn = decltype(&CEventQueueOverflow_Construct);
 S3RE_HOOK(0x00430410, CEventQueueOverflow_Construct, OverflowConstructFn, Original_CEventQueueOverflow_Construct,
           CEventQueueOverflow_Construct);
 S3RE_HOOK(0x00430460, CEventQueueOverflow_Destroy, decltype(&CEventQueueOverflow_Destroy), Original_CEventQueueOverflow_Destroy,
           CEventQueueOverflow_Destroy);
+using OverflowDescribeFn = decltype(&CEventQueueOverflow_Describe);
 S3RE_HOOK(0x00430560, CEventQueueOverflow_Describe, OverflowDescribeFn, Original_CEventQueueOverflow_Describe,
           CEventQueueOverflow_Describe);
 

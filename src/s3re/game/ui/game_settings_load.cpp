@@ -379,9 +379,6 @@ std::uint32_t ReadSetup(GameSettings* self, std::uint32_t multiplayer) {
 
 }  // namespace
 
-using LoadSaveGameFn = std::uint32_t(__fastcall*)(GameSettings* self, void* edx, const msvc6::String* path,
-                                                  std::uint32_t multiplayer);
-
 std::uint32_t __fastcall GameSettings_LoadSaveGame(GameSettings* self, void* edx, const msvc6::String* path,
                                                    std::uint32_t multiplayer);
 // GameConfig::HasAmazons 0x413bd0 is hooked in framework/game_config.cpp.
@@ -390,10 +387,11 @@ using SettingsFlagFn = std::uint32_t(__fastcall*)(GameSettings* self, void* edx)
 std::uint32_t __fastcall GameSettings_IsHost(GameSettings* self, void* edx);
 std::uint32_t __fastcall GameSettings_IsMultiplayer(GameSettings* self, void* edx);
 
+using LoadSaveGameFn = decltype(&GameSettings_LoadSaveGame);
 S3RE_HOOK(0x00432b00, GameSettings_LoadSaveGame, LoadSaveGameFn, Original_GameSettings_LoadSaveGame,
           GameSettings_LoadSaveGame);
-S3RE_HOOK(0x004318a0, GameSettings_IsHost, SettingsFlagFn, Original_GameSettings_IsHost, GameSettings_IsHost);
-S3RE_HOOK(0x004318d0, GameSettings_IsMultiplayer, SettingsFlagFn, Original_GameSettings_IsMultiplayer,
+S3RE_HOOK(0x004318a0, GameSettings_IsHost, decltype(&GameSettings_IsHost), Original_GameSettings_IsHost, GameSettings_IsHost);
+S3RE_HOOK(0x004318d0, GameSettings_IsMultiplayer, decltype(&GameSettings_IsMultiplayer), Original_GameSettings_IsMultiplayer,
           GameSettings_IsMultiplayer);
 
 // Purpose: The first step of loading a savegame: opens the file and takes

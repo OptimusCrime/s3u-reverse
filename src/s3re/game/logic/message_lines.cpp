@@ -99,9 +99,6 @@ void DestroyText(const WString& s) {
 
 }  // namespace
 
-using ShowMessageFn = void(__fastcall*)(CLogicThread* self, void* edx, WString text, std::int32_t kind);
-using ChatInputKeyFn = std::uint32_t(__fastcall*)(CLogicThread* self, void* edx, std::uint32_t key);
-
 // Purpose: Shows a message on the screen (chat, notifications, tutorial
 // texts) in the next line of the message area.
 void __fastcall CLogicThread_ShowMessage(CLogicThread* self, void*, WString text, std::int32_t kind) {
@@ -140,9 +137,6 @@ std::uint32_t __fastcall CLogicThread_ChatInputKey(CLogicThread* self, void*, st
     self->chat_dirty = 1;
     return 1;
 }
-
-using MessageLineAssignFn = MessageLine*(__fastcall*)(MessageLine* self, void* edx, const MessageLine* x);
-using ChatInputCharFn = std::uint32_t(__fastcall*)(CLogicThread* self, void* edx, std::uint32_t character);
 
 S3RE_CODE_CONSTANT std::uintptr_t kIswctype = S3RE_CODE(0x0061fe44, HostCrt_Iswctype);      // the CRT's iswctype(c, mask)
 constexpr std::uintptr_t kWideConcat = 0x00429600;    // operator+(const wstring&, const wstring&), cdecl
@@ -183,11 +177,15 @@ MessageLine* __fastcall MessageLine_Assign(MessageLine* self, void*, const Messa
     return self;
 }
 
+using MessageLineAssignFn = decltype(&MessageLine_Assign);
 S3RE_HOOK(0x00523330, MessageLine_Assign, MessageLineAssignFn, Original_MessageLine_Assign, MessageLine_Assign);
+using ShowMessageFn = decltype(&CLogicThread_ShowMessage);
 S3RE_HOOK(0x0051e440, CLogicThread_ShowMessage, ShowMessageFn, Original_CLogicThread_ShowMessage,
           CLogicThread_ShowMessage);
+using ChatInputKeyFn = decltype(&CLogicThread_ChatInputKey);
 S3RE_HOOK(0x0051e160, CLogicThread_ChatInputKey, ChatInputKeyFn, Original_CLogicThread_ChatInputKey,
           CLogicThread_ChatInputKey);
+using ChatInputCharFn = decltype(&CLogicThread_ChatInputChar);
 S3RE_HOOK(0x0051e2e0, CLogicThread_ChatInputChar, ChatInputCharFn, Original_CLogicThread_ChatInputChar,
           CLogicThread_ChatInputChar);
 

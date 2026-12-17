@@ -131,8 +131,8 @@ void DestroyGoldIndustry(std::uint8_t owner) {
 
 }  // namespace
 
-using FinishedFn = void(__fastcall*)(std::uint32_t id);
 void __fastcall AI_OnBuildingFinished(std::uint32_t id);
+using FinishedFn = decltype(&AI_OnBuildingFinished);
 S3RE_HOOK(0x00573890, AI_OnBuildingFinished, FinishedFn, Original_AI_OnBuildingFinished, AI_OnBuildingFinished);
 
 // Purpose: A computer player's building was finished: its type may be

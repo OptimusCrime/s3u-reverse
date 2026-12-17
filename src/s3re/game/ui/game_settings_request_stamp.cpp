@@ -39,7 +39,7 @@ std::int32_t StampAt(GameSettings* self, std::uint32_t index) {
 }  // namespace
 
 std::uint32_t __fastcall GameSettings_NextRequestStamp(GameSettings* self, void* edx);
-using StampFn = std::uint32_t(__fastcall*)(GameSettings* self, void* edx);
+using StampFn = decltype(&GameSettings_NextRequestStamp);
 S3RE_HOOK(0x00435e90, GameSettings_NextRequestStamp, StampFn, Original_GameSettings_NextRequestStamp,
           GameSettings_NextRequestStamp);
 

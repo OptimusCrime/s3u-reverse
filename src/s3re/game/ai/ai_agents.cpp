@@ -99,9 +99,6 @@ static_assert(offsetof(Pair5, second) == 4);
 }  // namespace
 
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using ThisArgFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t* out);
-using PairFn = std::uint32_t(__fastcall*)(void* self, void* edx, const std::uint32_t* a, const std::uint8_t* b);
-using CountFn = std::uint32_t(__cdecl*)();
 
 std::uint32_t __fastcall GLOBAL_EXPAND_EMPIRE_AGENT_Construct(s3re::game::ai::ExpandEmpireAgent* self, void* edx);
 std::uint32_t __fastcall COMPUTER_PLAYER_AGENT_Construct(s3re::game::ai::ComputerPlayerAgent* self, void* edx);
@@ -151,7 +148,7 @@ std::uint32_t __fastcall T_MAP_WORKER_AGENT_Construct(MapWorkerAgent* agent, voi
     return 0;
 }
 
-S3RE_HOOK(0x0055ebe0, T_ATTACK_AGENT_Construct, ThisFn, Original_T_ATTACK_AGENT_Construct, T_ATTACK_AGENT_Construct);
+S3RE_HOOK(0x0055ebe0, T_ATTACK_AGENT_Construct, decltype(&T_ATTACK_AGENT_Construct), Original_T_ATTACK_AGENT_Construct, T_ATTACK_AGENT_Construct);
 
 // Purpose: Constructor of the attack agent (kind 7).
 std::uint32_t __fastcall T_ATTACK_AGENT_Construct(void* self, void* /*edx*/) {
@@ -188,7 +185,7 @@ std::uint32_t __fastcall T_SAFETY_AGENT_Construct(s3re::game::ai::SafetyAgent* s
     return 0;
 }
 
-S3RE_HOOK(0x00560dd0, CCentrumCheckAgent_Construct, ThisFn, Original_CCentrumCheckAgent_Construct,
+S3RE_HOOK(0x00560dd0, CCentrumCheckAgent_Construct, decltype(&CCentrumCheckAgent_Construct), Original_CCentrumCheckAgent_Construct,
           CCentrumCheckAgent_Construct);
 
 // Purpose: Constructor of the agent that checks the computer player's
@@ -206,6 +203,7 @@ std::uint32_t __fastcall CCentrumCheckAgent_Construct(void* self, void* /*edx*/)
 
 // ---------------------------------------------------------------- helpers
 
+using ThisArgFn = decltype(&std_multimap_end_580220);
 S3RE_HOOK(0x00580220, std_multimap_end_580220, ThisArgFn, Original_std_multimap_end_580220,
           std_multimap_end_580220);
 
@@ -216,7 +214,7 @@ std::uint32_t __fastcall std_multimap_end_580220(void* self, void* /*edx*/, std:
     return reinterpret_cast<std::uint32_t>(out);
 }
 
-S3RE_HOOK(0x00580230, std_multimap_empty_580230, ThisFn, Original_std_multimap_empty_580230,
+S3RE_HOOK(0x00580230, std_multimap_empty_580230, decltype(&std_multimap_empty_580230), Original_std_multimap_empty_580230,
           std_multimap_empty_580230);
 
 // Purpose: Whether the build-order tree is empty (inlined container code).
@@ -224,6 +222,7 @@ std::uint32_t __fastcall std_multimap_empty_580230(void* self, void* /*edx*/) {
     return static_cast<const TreeHeader*>(self)->count == 0 ? 1 : 0;
 }
 
+using PairFn = decltype(&AI_Pair5_Construct);
 S3RE_HOOK(0x0059c5a0, AI_Pair5_Construct, PairFn, Original_AI_Pair5_Construct, AI_Pair5_Construct);
 
 // Purpose: Constructs a (dword, byte) pair from two values (inlined
@@ -235,6 +234,7 @@ std::uint32_t __fastcall AI_Pair5_Construct(void* self, void* /*edx*/, const std
     return reinterpret_cast<std::uint32_t>(self);
 }
 
+using CountFn = decltype(&AI_CountPlayersTakingPart);
 S3RE_HOOK(0x00572370, AI_CountPlayersTakingPart, CountFn, Original_AI_CountPlayersTakingPart,
           AI_CountPlayersTakingPart);
 

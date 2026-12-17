@@ -43,8 +43,6 @@ namespace s3re::game {
 using framework::CLobbyServer;
 using msvc6::String;
 
-using LobbyServerCtorFn = void*(__fastcall*)(s3re::game::framework::CLobbyServer* self, void* edx);
-using LobbyServerCtor2Fn = void*(__fastcall*)(s3re::game::framework::CLobbyServer* self, void* edx, const String* first, const String* second);
 using LobbyServerGetFn = std::uint32_t(__fastcall*)(s3re::game::framework::CLobbyServer* self, void* edx);
 using LobbyServerLessFn = std::uint32_t(__fastcall*)(framework::CLobbyServer* self, void* edx, const void* other);
 
@@ -85,6 +83,7 @@ int CompareStrings(const String& mine, const String& theirs) {
 
 }  // namespace
 
+using LobbyServerCtorFn = decltype(&LobbyClient_CLobbyServer_Construct);
 S3RE_HOOK(0x005c46b0, LobbyClient_CLobbyServer_Construct, LobbyServerCtorFn,
           Original_LobbyClient_CLobbyServer_Construct, LobbyClient_CLobbyServer_Construct);
 
@@ -96,6 +95,7 @@ void* __fastcall LobbyClient_CLobbyServer_Construct(s3re::game::framework::CLobb
     return self;
 }
 
+using LobbyServerCtor2Fn = decltype(&LobbyClient_CLobbyServer_ConstructFrom);
 S3RE_HOOK(0x005c46e0, LobbyClient_CLobbyServer_ConstructFrom, LobbyServerCtor2Fn,
           Original_LobbyClient_CLobbyServer_ConstructFrom, LobbyClient_CLobbyServer_ConstructFrom);
 

@@ -135,13 +135,7 @@ std::uint32_t CreateMessageQueue() {
 
 }  // namespace
 
-using ThreadOnStartFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using OnExceptionFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t kind, std::uint32_t exception);
-using ThreadMessageFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t message,
-                                                   std::uint32_t wParam, std::uint32_t lParam);
 using ThreadEqualFn = std::uint32_t(__fastcall*)(framework::CThread* self, void* edx, const void* other);
-using ChecksumFn = std::uint64_t(__fastcall*)(void* self, void* edx);
-using ThreadProcedureFn = std::uint32_t(__stdcall*)(void* thread);
 
 void __fastcall Win32_CThread_OnStart(void* self, void* edx);
 void __fastcall Win32_CMessagedThread_OnStart(void* self, void* edx);
@@ -158,17 +152,22 @@ std::uint32_t __stdcall Win32_CThread_ThreadProcedure(void* thread);
 S3RE_HOOK(0x00610370, Win32_CThread_OnStart, decltype(&Win32_CThread_OnStart), Original_Win32_CThread_OnStart, Win32_CThread_OnStart);
 S3RE_HOOK(0x0060f430, Win32_CMessagedThread_OnStart, decltype(&Win32_CMessagedThread_OnStart), Original_Win32_CMessagedThread_OnStart,
           Win32_CMessagedThread_OnStart);
+using ThreadOnStartFn = decltype(&Win32_CMessagedThread_Main);
 S3RE_HOOK(0x0060f470, Win32_CMessagedThread_Main, ThreadOnStartFn, Original_Win32_CMessagedThread_Main,
           Win32_CMessagedThread_Main);
 S3RE_HOOK(0x0060f880, Win32_CWindowedApp_OnStart, decltype(&Win32_CWindowedApp_OnStart), Original_Win32_CWindowedApp_OnStart,
           Win32_CWindowedApp_OnStart);
+using OnExceptionFn = decltype(&Win32_CWindowedApp_OnException);
 S3RE_HOOK(0x0060f8b0, Win32_CWindowedApp_OnException, OnExceptionFn, Original_Win32_CWindowedApp_OnException,
           Win32_CWindowedApp_OnException);
+using ThreadMessageFn = decltype(&Win32_CWindowedApp_OnThreadMessage);
 S3RE_HOOK(0x0060f940, Win32_CWindowedApp_OnThreadMessage, ThreadMessageFn,
           Original_Win32_CWindowedApp_OnThreadMessage, Win32_CWindowedApp_OnThreadMessage);
 S3RE_HOOK(0x0060ec00, Win32_CThread_Equal, decltype(&Win32_CThread_Equal), Original_Win32_CThread_Equal, Win32_CThread_Equal);
+using ChecksumFn = decltype(&Win32_CApplication_ChecksumCode);
 S3RE_HOOK(0x0060eff0, Win32_CApplication_ChecksumCode, ChecksumFn, Original_Win32_CApplication_ChecksumCode,
           Win32_CApplication_ChecksumCode);
+using ThreadProcedureFn = decltype(&Win32_CThread_ThreadProcedure);
 S3RE_HOOK(0x0060ec20, Win32_CThread_ThreadProcedure, ThreadProcedureFn, Original_Win32_CThread_ThreadProcedure,
           Win32_CThread_ThreadProcedure);
 

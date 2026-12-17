@@ -148,8 +148,8 @@ void SetName(String* name, std::uint32_t player) {
 
 }  // namespace
 
-using WorldFn = void(__fastcall*)(CGameData* world, void* edx);
 void __fastcall CGameData_InitPlayerInfo(CGameData* world, void* edx);
+using WorldFn = decltype(&CGameData_InitPlayerInfo);
 S3RE_HOOK(0x004fd0d0, CGameData_InitPlayerInfo, WorldFn, Original_CGameData_InitPlayerInfo, CGameData_InitPlayerInfo);
 
 // Purpose: Fills the table of player names and values that the statistics

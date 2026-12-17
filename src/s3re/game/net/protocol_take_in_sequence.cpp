@@ -92,8 +92,6 @@ void InsertSorted(VectorBase* v, const std::uint32_t* value) {
 
 }  // namespace
 
-using TakeInSequenceFn = std::uint32_t(__fastcall*)(lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t msgid);
-
 // Purpose: Records a received message id of a lobby player connection:
 // advances the in-sequence counter (also over ids that arrived early),
 // remembers ids that arrived ahead of sequence, and queues the id for
@@ -138,6 +136,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_TakeInSequence(lobby_protocol::Pl
     return taken ? 1 : 0;
 }
 
+using TakeInSequenceFn = decltype(&Lobby_CPlayerProtocol_TakeInSequence);
 S3RE_HOOK(0x00605a40, Lobby_CPlayerProtocol_TakeInSequence, TakeInSequenceFn,
           Original_Lobby_CPlayerProtocol_TakeInSequence, Lobby_CPlayerProtocol_TakeInSequence);
 

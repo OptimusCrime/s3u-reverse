@@ -36,11 +36,6 @@ int __cdecl Crt_strcmp(const char* a, const char* b);                     // msv
 
 using CharClassFn = std::int32_t(__cdecl*)(std::int32_t c);
 using AtolFn = std::int32_t(__cdecl*)(const char* text);
-using WcslenFn = std::size_t(__cdecl*)(const wchar_t* text);
-using WcscpyFn = wchar_t*(__cdecl*)(wchar_t* to, const wchar_t* from);
-using StrcpyFn = char*(__cdecl*)(char* to, const char* from);
-using TypeInfoEqualsFn = std::int32_t(__fastcall*)(const void* self, void* edx, const void* other);
-using SetTranslatorFn = void*(__cdecl*)(void* translator);
 
 std::int32_t __cdecl Crt_isdigit(std::int32_t c);
 std::int32_t __cdecl Crt_isspace(std::int32_t c);
@@ -52,14 +47,19 @@ char* __cdecl Crt_strcpy(char* to, const char* from);
 std::int32_t __fastcall TypeInfo_Equals(const void* self, void* edx, const void* other);
 void* __cdecl Crt_set_se_translator(void* translator);
 
-S3RE_HOOK(0x0061f824, Crt_isdigit, CharClassFn, Original_Crt_isdigit, Crt_isdigit);
-S3RE_HOOK(0x0061f84c, Crt_isspace, CharClassFn, Original_Crt_isspace, Crt_isspace);
-S3RE_HOOK(0x0061f312, Crt_atol, AtolFn, Original_Crt_atol, Crt_atol);
-S3RE_HOOK(0x0061f39d, Crt_atoi, AtolFn, Original_Crt_atoi, Crt_atoi);
+S3RE_HOOK(0x0061f824, Crt_isdigit, decltype(&Crt_isdigit), Original_Crt_isdigit, Crt_isdigit);
+S3RE_HOOK(0x0061f84c, Crt_isspace, decltype(&Crt_isspace), Original_Crt_isspace, Crt_isspace);
+S3RE_HOOK(0x0061f312, Crt_atol, decltype(&Crt_atol), Original_Crt_atol, Crt_atol);
+S3RE_HOOK(0x0061f39d, Crt_atoi, decltype(&Crt_atoi), Original_Crt_atoi, Crt_atoi);
+using WcslenFn = decltype(&Crt_wcslen);
 S3RE_HOOK(0x0061fe1b, Crt_wcslen, WcslenFn, Original_Crt_wcslen, Crt_wcslen);
+using WcscpyFn = decltype(&Crt_wcscpy);
 S3RE_HOOK(0x00621582, Crt_wcscpy, WcscpyFn, Original_Crt_wcscpy, Crt_wcscpy);
+using StrcpyFn = decltype(&Crt_strcpy);
 S3RE_HOOK(0x00627330, Crt_strcpy, StrcpyFn, Original_Crt_strcpy, Crt_strcpy);
+using TypeInfoEqualsFn = decltype(&TypeInfo_Equals);
 S3RE_HOOK(0x0061f00c, TypeInfo_Equals, TypeInfoEqualsFn, Original_TypeInfo_Equals, TypeInfo_Equals);
+using SetTranslatorFn = decltype(&Crt_set_se_translator);
 S3RE_HOOK(0x00622a47, Crt_set_se_translator, SetTranslatorFn, Original_Crt_set_se_translator,
           Crt_set_se_translator);
 

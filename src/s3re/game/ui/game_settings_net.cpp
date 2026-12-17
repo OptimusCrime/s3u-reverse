@@ -34,7 +34,6 @@ namespace {
 constexpr std::uintptr_t kTeamVectorBaseResize = 0x00437d00;  // WCValSortedVector<Dirk::CTeam>::resize (ours)
 
 using Member0 = std::uint32_t(__fastcall*)(GameSettings* self, void* edx);
-using Member1 = std::uint32_t(__fastcall*)(s3re::watcom::VectorBase* self, void* edx, std::uint32_t a);
 using Member2 = std::uint32_t(__fastcall*)(GameSettings* self, void* edx, std::uint32_t a, std::uint32_t b);
 
 GameSettings* Settings(std::uintptr_t self) {
@@ -79,6 +78,7 @@ S3RE_HOOK(0x004373b0, GameSettings_ClearSlotInfosRequested,decltype(&GameSetting
 S3RE_HOOK(0x004373f0, GameSettings_LocalNetId, decltype(&GameSettings_LocalNetId), Original_GameSettings_LocalNetId, GameSettings_LocalNetId);
 S3RE_HOOK(0x00437430, GameSettings_SavedTickAndSeed,decltype(&GameSettings_SavedTickAndSeed), Original_GameSettings_SavedTickAndSeed,
           GameSettings_SavedTickAndSeed);
+using Member1 = decltype(&TeamVector_ResizeClampLength);
 S3RE_HOOK(0x004382a0, TeamVector_ResizeClampLength, Member1, Original_TeamVector_ResizeClampLength,
           TeamVector_ResizeClampLength);
 

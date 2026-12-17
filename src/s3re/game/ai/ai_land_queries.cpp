@@ -90,20 +90,18 @@ void Step(WrappedPos* position, std::uint32_t direction) {
 }  // namespace
 
 using AmountOfKindFn = std::uint32_t(__fastcall*)(std::uint32_t x, std::uint32_t y, std::uint32_t kind);
-using IsFarmLandFn = std::uint32_t(__fastcall*)(const std::uint8_t* player, const std::uint16_t* x,
-                                                const std::uint16_t* y);
-using SparseOffsetFn = std::uint32_t(__fastcall*)(std::int32_t* index, void* edx, std::int32_t* dx,
-                                                  std::int32_t* dy);
 
 std::uint32_t __fastcall AI_ResourceAmountOfKindAt(std::uint32_t x, std::uint32_t y, std::uint32_t kind);
 std::uint32_t __fastcall AI_ResourceAmountNear(std::uint32_t x, std::uint32_t y, std::uint32_t kind);
 std::uint32_t __fastcall AI_IsFarmLand(const std::uint8_t* player, const std::uint16_t* x, const std::uint16_t* y);
 std::uint32_t __fastcall AI_NextSparseMapOffset(std::int32_t* index, void* edx, std::int32_t* dx, std::int32_t* dy);
 
-S3RE_HOOK(0x00571f60, AI_ResourceAmountOfKindAt, AmountOfKindFn, Original_AI_ResourceAmountOfKindAt,
+S3RE_HOOK(0x00571f60, AI_ResourceAmountOfKindAt, decltype(&AI_ResourceAmountOfKindAt), Original_AI_ResourceAmountOfKindAt,
           AI_ResourceAmountOfKindAt);
-S3RE_HOOK(0x00571fa0, AI_ResourceAmountNear, AmountOfKindFn, Original_AI_ResourceAmountNear, AI_ResourceAmountNear);
+S3RE_HOOK(0x00571fa0, AI_ResourceAmountNear, decltype(&AI_ResourceAmountNear), Original_AI_ResourceAmountNear, AI_ResourceAmountNear);
+using IsFarmLandFn = decltype(&AI_IsFarmLand);
 S3RE_HOOK(0x0059a720, AI_IsFarmLand, IsFarmLandFn, Original_AI_IsFarmLand, AI_IsFarmLand);
+using SparseOffsetFn = decltype(&AI_NextSparseMapOffset);
 S3RE_HOOK(0x0058a250, AI_NextSparseMapOffset, SparseOffsetFn, Original_AI_NextSparseMapOffset,
           AI_NextSparseMapOffset);
 

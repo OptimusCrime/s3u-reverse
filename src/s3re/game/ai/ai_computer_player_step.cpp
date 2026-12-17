@@ -132,10 +132,9 @@ std::uint32_t WordSlot(std::uint32_t value) {
 
 }  // namespace
 
-using StepFn = void(__fastcall*)(ComputerPlayer* self, void* edx);
-
 void __fastcall CComputerPlayer_Step(ComputerPlayer* self, void* edx);
 
+using StepFn = decltype(&CComputerPlayer_Step);
 S3RE_HOOK(0x00550f80, CComputerPlayer_Step, StepFn, Original_CComputerPlayer_Step, CComputerPlayer_Step);
 
 // Purpose: One logic step of a computer player: keeps its land evaluation

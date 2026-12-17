@@ -410,15 +410,13 @@ void DeleteSource(DataSource* source) {
 
 }  // namespace
 
-using DoDecodeFn = void(__fastcall*)(CPicDecoder* self, void* edx);
-using MakeBmpFromFileFn = void(__fastcall*)(CPicDecoder* self, void* edx, const char* fileName, void* bitmap,
-                                            std::int32_t bppWanted);
-
 void __fastcall CPNGDecoder_DoDecode(CPicDecoder* self, void* edx);
 void __fastcall CPicDecoder_MakeBmpFromFile(CPicDecoder* self, void* edx, const char* fileName, void* bitmap,
                                             std::int32_t bppWanted);
 
+using DoDecodeFn = decltype(&CPNGDecoder_DoDecode);
 S3RE_HOOK(0x005a4680, CPNGDecoder_DoDecode, DoDecodeFn, Original_CPNGDecoder_DoDecode, CPNGDecoder_DoDecode);
+using MakeBmpFromFileFn = decltype(&CPicDecoder_MakeBmpFromFile);
 S3RE_HOOK(0x005a4a00, CPicDecoder_MakeBmpFromFile, MakeBmpFromFileFn, Original_CPicDecoder_MakeBmpFromFile,
           CPicDecoder_MakeBmpFromFile);
 

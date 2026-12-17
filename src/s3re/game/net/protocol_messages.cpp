@@ -886,7 +886,7 @@ std::uint32_t __fastcall Lobby_CLMMessageBlock_Clear(framework::CLMMessageBlock*
     return 0;
 }
 
-S3RE_HOOK(0x00603ef0, Lobby_ResetRecord_603ef0, ThisFn, Original_Lobby_ResetRecord_603ef0, Lobby_ResetRecord_603ef0);
+S3RE_HOOK(0x00603ef0, Lobby_ResetRecord_603ef0, decltype(&Lobby_ResetRecord_603ef0), Original_Lobby_ResetRecord_603ef0, Lobby_ResetRecord_603ef0);
 
 // Purpose: Resets four fields of a lobby protocol record (which one is not
 // known; no caller identified it yet).

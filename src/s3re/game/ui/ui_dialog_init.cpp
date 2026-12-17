@@ -285,8 +285,8 @@ std::uint32_t __fastcall Dialog_Init(void*, void*, s3re::game::framework::CSurfa
     return pen;
 }
 
-using InitFn = std::uint32_t(__fastcall*)(void* self, void* edx, s3re::game::framework::CSurface* surface, gfx::CGraphicsData* graphicsData);
 
+using InitFn = decltype(&Dialog_Init);
 S3RE_HOOK(0x00416190, Dialog_Init, InitFn, Original_Dialog_Init, Dialog_Init);
 
 #if S3RE_WITH_TESTS

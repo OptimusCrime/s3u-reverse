@@ -50,8 +50,7 @@ std::uint32_t __fastcall CListViewFunctor_Invoke(ListViewFunctor* self, void*, s
     return reinterpret_cast<Member3>(self->member)(target, nullptr, a, b, c);
 }
 
-using InvokeFn = std::uint32_t(__fastcall*)(ListViewFunctor* self, void* edx, std::uint32_t a, std::uint32_t b,
-                                            std::uint32_t c);
+using InvokeFn = decltype(&CListViewFunctor_Invoke);
 S3RE_HOOK(0x00499120, CListViewFunctor_Invoke, InvokeFn, Original_CListViewFunctor_Invoke, CListViewFunctor_Invoke);
 
 #if S3RE_WITH_TESTS

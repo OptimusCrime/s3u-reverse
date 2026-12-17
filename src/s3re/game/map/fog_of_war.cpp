@@ -140,7 +140,6 @@ void MarkSightAround(CGameData* world, std::uint32_t x, std::uint32_t y, std::ui
 
 using VoidFn = void(__fastcall*)(CGameData* world, void* edx);
 using FirstFn = void(__fastcall*)(CGameData* world, void* edx, std::uint32_t first);
-using SeenFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
 
 // Purpose: Lets the local team see around the revealed spots (probably from a spell) during the fog of war
 // cycle.
@@ -304,14 +303,15 @@ void __fastcall CGameData_UpdateFogSlice(CGameData* world, void*, std::uint32_t 
     }
 }
 
-S3RE_HOOK(0x00518f20, CGameData_MarkRevealPointsSight, VoidFn, Original_CGameData_MarkRevealPointsSight,
+S3RE_HOOK(0x00518f20, CGameData_MarkRevealPointsSight, decltype(&CGameData_MarkRevealPointsSight), Original_CGameData_MarkRevealPointsSight,
           CGameData_MarkRevealPointsSight);
-S3RE_HOOK(0x00519fa0, CGameData_MarkBuildingSight, FirstFn, Original_CGameData_MarkBuildingSight,
+S3RE_HOOK(0x00519fa0, CGameData_MarkBuildingSight, decltype(&CGameData_MarkBuildingSight), Original_CGameData_MarkBuildingSight,
           CGameData_MarkBuildingSight);
-S3RE_HOOK(0x0051a150, CGameData_MarkSettlerSight, FirstFn, Original_CGameData_MarkSettlerSight,
+S3RE_HOOK(0x0051a150, CGameData_MarkSettlerSight, decltype(&CGameData_MarkSettlerSight), Original_CGameData_MarkSettlerSight,
           CGameData_MarkSettlerSight);
+using SeenFn = decltype(&CGameData_SeenObjectAt);
 S3RE_HOOK(0x0051d5f0, CGameData_SeenObjectAt, SeenFn, Original_CGameData_SeenObjectAt, CGameData_SeenObjectAt);
-S3RE_HOOK(0x00519010, CGameData_UpdateFogSlice, FirstFn, Original_CGameData_UpdateFogSlice,
+S3RE_HOOK(0x00519010, CGameData_UpdateFogSlice, decltype(&CGameData_UpdateFogSlice), Original_CGameData_UpdateFogSlice,
           CGameData_UpdateFogSlice);
 
 // ---------------------------------------------------------------------------
@@ -679,7 +679,7 @@ void __fastcall CGameData_RebuildFogOfWar(CGameData* world, void*) {
     }
 }
 
-S3RE_HOOK(0x00518e70, CGameData_RebuildFogOfWar, VoidFn, Original_CGameData_RebuildFogOfWar,
+S3RE_HOOK(0x00518e70, CGameData_RebuildFogOfWar, decltype(&CGameData_RebuildFogOfWar), Original_CGameData_RebuildFogOfWar,
           CGameData_RebuildFogOfWar);
 
 namespace {

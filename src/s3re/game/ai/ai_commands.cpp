@@ -274,11 +274,11 @@ S3RE_HOOK(0x0058eb40, AI_SendToolSetting10, decltype(&AI_SendToolSetting10), Ori
 S3RE_HOOK(0x0058ebc0, AI_SendChangeTransportOrder, decltype(&AI_SendChangeTransportOrder), Original_AI_SendChangeTransportOrder,
           AI_SendChangeTransportOrder);
 S3RE_HOOK(0x00590990, AI_SendCastSpell, decltype(&AI_SendCastSpell), Original_AI_SendCastSpell, AI_SendCastSpell);
-S3RE_HOOK(0x00590a30, AI_SendMoveSettler, Sender4Fn, Original_AI_SendMoveSettler, AI_SendMoveSettler);
-S3RE_HOOK(0x00590af0, AI_SendPatrolSettler, Sender4Fn, Original_AI_SendPatrolSettler, AI_SendPatrolSettler);
+S3RE_HOOK(0x00590a30, AI_SendMoveSettler, decltype(&AI_SendMoveSettler), Original_AI_SendMoveSettler, AI_SendMoveSettler);
+S3RE_HOOK(0x00590af0, AI_SendPatrolSettler, decltype(&AI_SendPatrolSettler), Original_AI_SendPatrolSettler, AI_SendPatrolSettler);
 S3RE_HOOK(0x00590bb0, AI_QueueChangeGarrison, decltype(&AI_QueueChangeGarrison), Original_AI_QueueChangeGarrison, AI_QueueChangeGarrison);
 S3RE_HOOK(0x00590c10, AI_SendConvertCarriers, decltype(&AI_SendConvertCarriers), Original_AI_SendConvertCarriers, AI_SendConvertCarriers);
-S3RE_HOOK(0x00590c80, AI_SendMoveGroup, Sender4Fn, Original_AI_SendMoveGroup, AI_SendMoveGroup);
+S3RE_HOOK(0x00590c80, AI_SendMoveGroup, decltype(&AI_SendMoveGroup), Original_AI_SendMoveGroup, AI_SendMoveGroup);
 
 namespace {
 

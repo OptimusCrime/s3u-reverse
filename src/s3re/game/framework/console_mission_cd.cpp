@@ -363,7 +363,7 @@ void __fastcall CConsoleThread_InstallMissionCDGraphics(void* /*self*/, void*) {
     RunFileConvert();
 }
 
-using InstallMissionFn = void(__fastcall*)(void* self, void* edx);
+using InstallMissionFn = decltype(&CConsoleThread_InstallMissionCDGraphics);
 S3RE_HOOK(0x00409270, CConsoleThread_InstallMissionCDGraphics, InstallMissionFn,
           Original_CConsoleThread_InstallMissionCDGraphics, CConsoleThread_InstallMissionCDGraphics);
 

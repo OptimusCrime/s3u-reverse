@@ -109,22 +109,21 @@ bool IsLeadByte(std::int32_t c) {
 
 }  // namespace
 
-using HexToDecFn = std::int32_t(__cdecl*)(std::int32_t c);
-using IncFn = std::int32_t(__cdecl*)(InputFile* stream);
-using UnIncFn = void(__cdecl*)(std::int32_t c, InputFile* stream);
-using WhiteOutFn = std::int32_t(__cdecl*)(std::int32_t* counter, InputFile* stream);
-using InputFn = std::int32_t(__cdecl*)(InputFile* stream, const std::uint8_t* format, char* arglist);
-
 std::int32_t __cdecl Crt_InputHexToDec(std::int32_t c);
 std::int32_t __cdecl Crt_InputInc(InputFile* stream);
 void __cdecl Crt_InputUnInc(std::int32_t c, InputFile* stream);
 std::int32_t __cdecl Crt_InputWhiteOut(std::int32_t* counter, InputFile* stream);
 std::int32_t __cdecl Crt_Input(InputFile* stream, const std::uint8_t* format, char* arglist);
 
+using HexToDecFn = decltype(&Crt_InputHexToDec);
 S3RE_HOOK(0x00629a36, Crt_InputHexToDec, HexToDecFn, Original_Crt_InputHexToDec, Crt_InputHexToDec);
+using IncFn = decltype(&Crt_InputInc);
 S3RE_HOOK(0x00629a6d, Crt_InputInc, IncFn, Original_Crt_InputInc, Crt_InputInc);
+using UnIncFn = decltype(&Crt_InputUnInc);
 S3RE_HOOK(0x00629a87, Crt_InputUnInc, UnIncFn, Original_Crt_InputUnInc, Crt_InputUnInc);
+using WhiteOutFn = decltype(&Crt_InputWhiteOut);
 S3RE_HOOK(0x00629a9e, Crt_InputWhiteOut, WhiteOutFn, Original_Crt_InputWhiteOut, Crt_InputWhiteOut);
+using InputFn = decltype(&Crt_Input);
 S3RE_HOOK(0x00629011, Crt_Input, InputFn, Original_Crt_Input, Crt_Input);
 
 namespace {

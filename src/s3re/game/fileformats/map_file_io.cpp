@@ -348,24 +348,20 @@ void __fastcall CMapFile_WriteChunkData(CMapFile* self, void* /*edx*/, std::uint
     msvc6::GameOperatorDelete(buffer);
 }
 
-using ConstructFn = CMapFile*(__fastcall*)(CMapFile* self, void* edx, std::uint32_t rethrow);
-using OpenFn = void(__fastcall*)(CMapFile* self, void* edx, const msvc6::String* path, std::uint32_t mode);
 using CloseFn = void(__fastcall*)(CMapFile* self, void* edx);
-using WriteChunkFn = void(__fastcall*)(CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex,
-                                       const std::uint8_t* chunk);
-using WriteChunkWithTailFn = void(__fastcall*)(CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex,
-                                               const std::uint8_t* chunk, std::uint32_t tailSize,
-                                               const std::uint8_t* tail);
-using WriteChunkDataFn = void(__fastcall*)(CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex,
-                                           std::uint32_t size, const std::uint8_t* data);
 
+using ConstructFn = decltype(&CMapFile_Construct);
 S3RE_HOOK(0x004a5a70, CMapFile_Construct, ConstructFn, Original_CMapFile_Construct, CMapFile_Construct);
+using OpenFn = decltype(&CMapFile_Open);
 S3RE_HOOK(0x004a5c80, CMapFile_Open, OpenFn, Original_CMapFile_Open, CMapFile_Open);
-S3RE_HOOK(0x004a5b50, CMapFile_Destruct, CloseFn, Original_CMapFile_Destruct, CMapFile_Destruct);
-S3RE_HOOK(0x004a5f40, CMapFile_Close, CloseFn, Original_CMapFile_Close, CMapFile_Close);
+S3RE_HOOK(0x004a5b50, CMapFile_Destruct, decltype(&CMapFile_Destruct), Original_CMapFile_Destruct, CMapFile_Destruct);
+S3RE_HOOK(0x004a5f40, CMapFile_Close, decltype(&CMapFile_Close), Original_CMapFile_Close, CMapFile_Close);
+using WriteChunkFn = decltype(&CMapFile_WriteChunk);
 S3RE_HOOK(0x004a6540, CMapFile_WriteChunk, WriteChunkFn, Original_CMapFile_WriteChunk, CMapFile_WriteChunk);
+using WriteChunkWithTailFn = decltype(&CMapFile_WriteChunkWithTail);
 S3RE_HOOK(0x004a6600, CMapFile_WriteChunkWithTail, WriteChunkWithTailFn, Original_CMapFile_WriteChunkWithTail,
           CMapFile_WriteChunkWithTail);
+using WriteChunkDataFn = decltype(&CMapFile_WriteChunkData);
 S3RE_HOOK(0x004a66d0, CMapFile_WriteChunkData, WriteChunkDataFn, Original_CMapFile_WriteChunkData,
           CMapFile_WriteChunkData);
 

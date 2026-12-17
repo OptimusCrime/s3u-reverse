@@ -154,9 +154,7 @@ std::uint32_t __fastcall CLobbyDialog_JoinGroupAt(CLobbyDialog* self, void*, std
     return 0;
 }
 
-using JoinGroupAtFn = std::uint32_t(__fastcall*)(CLobbyDialog* self, void* edx, std::uint32_t unused,
-                                                 std::uint32_t index);
-
+using JoinGroupAtFn = decltype(&CLobbyDialog_JoinGroupAt);
 S3RE_HOOK(0x00442c90, CLobbyDialog_JoinGroupAt, JoinGroupAtFn, Original_LobbyDialog_JoinGroupAt,
           CLobbyDialog_JoinGroupAt);
 

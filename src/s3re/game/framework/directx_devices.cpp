@@ -164,9 +164,6 @@ void Append(ValOrderedVector* vector, std::uintptr_t resize, std::uint32_t size,
 }  // namespace
 
 using VectorResizeFn = std::uint32_t(__fastcall*)(s3re::game::framework::ValOrderedVector* self, void* edx, std::uint32_t n);
-using EnumDevicesFn = std::uint32_t(__stdcall*)(const void* guid, const char* description, const char* name,
-                                                void* drawer);
-using EnumModesFn = std::uint32_t(__stdcall*)(const void* desc, void* drawer);
 
 std::uint32_t __fastcall DirectX_CDirectDrawDevice_DefaultConstruct(s3re::game::framework::DirectDrawDevice* self, void* edx);
 void* __fastcall DirectX_CDirectDrawDevice_Assign(s3re::game::framework::DirectDrawDevice* self, void* edx, const s3re::game::framework::DirectDrawDevice* x);
@@ -237,7 +234,7 @@ void* __fastcall DirectX_CDirectDrawDevice_CopyConstruct(s3re::game::framework::
     return self;
 }
 
-S3RE_HOOK(0x005b8080, WCValOrderedVector_CDirectDrawDevice_Resize, VectorResizeFn,
+S3RE_HOOK(0x005b8080, WCValOrderedVector_CDirectDrawDevice_Resize, decltype(&WCValOrderedVector_CDirectDrawDevice_Resize),
           Original_WCValOrderedVector_CDirectDrawDevice_Resize, WCValOrderedVector_CDirectDrawDevice_Resize);
 
 // Purpose: reallocates the device list's block to n elements (keeping the
@@ -277,7 +274,7 @@ std::uint32_t __fastcall WCValOrderedVector_CDirectDrawDevice_Resize(ValOrderedV
     return 1;
 }
 
-S3RE_HOOK(0x005b8330, WCValOrderedVector_CDisplayMode_Resize, VectorResizeFn,
+S3RE_HOOK(0x005b8330, WCValOrderedVector_CDisplayMode_Resize, decltype(&WCValOrderedVector_CDisplayMode_Resize),
           Original_WCValOrderedVector_CDisplayMode_Resize, WCValOrderedVector_CDisplayMode_Resize);
 
 // Purpose: reallocates the display-mode list's block to n records (keeping
@@ -303,6 +300,7 @@ std::uint32_t __fastcall WCValOrderedVector_CDisplayMode_Resize(ValOrderedVector
     return 1;
 }
 
+using EnumDevicesFn = decltype(&DirectX_CGameDrawer_EnumDevicesCallback);
 S3RE_HOOK(0x005b7430, DirectX_CGameDrawer_EnumDevicesCallback, EnumDevicesFn,
           Original_DirectX_CGameDrawer_EnumDevicesCallback, DirectX_CGameDrawer_EnumDevicesCallback);
 
@@ -334,6 +332,7 @@ std::uint32_t __stdcall DirectX_CGameDrawer_EnumDevicesCallback(const void* guid
     return kEnumOk;
 }
 
+using EnumModesFn = decltype(&DirectX_CGameDrawer_EnumModesCallback);
 S3RE_HOOK(0x005b7810, DirectX_CGameDrawer_EnumModesCallback, EnumModesFn,
           Original_DirectX_CGameDrawer_EnumModesCallback, DirectX_CGameDrawer_EnumModesCallback);
 

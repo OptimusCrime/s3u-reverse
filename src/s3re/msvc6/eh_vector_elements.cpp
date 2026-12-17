@@ -53,18 +53,18 @@ constexpr std::uint32_t kScoreVectorOffset = 8;
 
 }  // namespace
 
-using PlayerScoreConstructFn = void*(__fastcall*)(void* self, void* edx);
 using AiPairVectorConstructFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 
 void* __fastcall PlayerScore_ConstructVector(void* self, void* edx);
 std::uint32_t __fastcall AiPairVector_Construct(void* self, void* edx);
 std::uint32_t __fastcall AiPairVector_Destroy(void* self, void* edx);
 
+using PlayerScoreConstructFn = decltype(&PlayerScore_ConstructVector);
 S3RE_HOOK(0x005469a0, PlayerScore_ConstructVector, PlayerScoreConstructFn, Original_PlayerScore_ConstructVector,
           PlayerScore_ConstructVector);
-S3RE_HOOK(0x0058f910, AiPairVector_Construct, AiPairVectorConstructFn, Original_AiPairVector_Construct,
+S3RE_HOOK(0x0058f910, AiPairVector_Construct, decltype(&AiPairVector_Construct), Original_AiPairVector_Construct,
           AiPairVector_Construct);
-S3RE_HOOK(0x00596540, AiPairVector_Destroy, AiPairVectorConstructFn, Original_AiPairVector_Destroy,
+S3RE_HOOK(0x00596540, AiPairVector_Destroy, decltype(&AiPairVector_Destroy), Original_AiPairVector_Destroy,
           AiPairVector_Destroy);
 
 // Purpose: Constructor of one per-player score record of the table at

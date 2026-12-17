@@ -37,8 +37,6 @@ std::uint16_t* ColourTable(CLandscapeSurface* self) {
 
 }  // namespace
 
-using FindOrAddColourFn = std::uint32_t(__fastcall*)(CLandscapeSurface* self, void* edx, std::uint32_t colour);
-
 // Purpose: Builds a palette for drawing the landscape: returns the palette slot of a colour, adding the
 // colour if it isn't in the palette yet (at most 255 colours).
 std::uint32_t __fastcall Landscape_FindOrAddColour(CLandscapeSurface* self, void*, std::uint32_t colour) {
@@ -64,6 +62,7 @@ std::uint32_t __fastcall Landscape_FindOrAddColour(CLandscapeSurface* self, void
     return slot;
 }
 
+using FindOrAddColourFn = decltype(&Landscape_FindOrAddColour);
 S3RE_HOOK(0x0054c940, Landscape_FindOrAddColour, FindOrAddColourFn, Original_Landscape_FindOrAddColour,
           Landscape_FindOrAddColour);
 

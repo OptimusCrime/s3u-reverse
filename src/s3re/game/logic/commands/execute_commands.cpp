@@ -840,8 +840,6 @@ bool ExecuteMessagesGuarded(CLogicThread* thread, FrameLocals* frame, std::uint3
 
 }  // namespace commands
 
-using ExecuteCommandsFn = std::uint32_t(__fastcall*)(CLogicThread* self, void* edx);
-
 // Purpose: runs the commands of the next lockstep step (all players' input
 // and the computer players' decisions) and asks the network thread for the
 // step after it; returns 1 when the logic may run a step.
@@ -867,6 +865,7 @@ std::uint32_t __fastcall CLogicThread_ExecuteCommands(CLogicThread* self, void*)
     return stepped;
 }
 
+using ExecuteCommandsFn = decltype(&CLogicThread_ExecuteCommands);
 S3RE_HOOK(0x00535990, CLogicThread_ExecuteCommands, ExecuteCommandsFn, Original_CLogicThread_ExecuteCommands,
           CLogicThread_ExecuteCommands);
 

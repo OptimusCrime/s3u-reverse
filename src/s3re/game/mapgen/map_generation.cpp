@@ -137,8 +137,6 @@ void BlockTiles(CGameData* world, std::uint32_t tile, std::uint32_t blockMode) {
 using Scatter2Fn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t a, std::uint32_t b);
 using Scatter3Fn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t a, std::uint32_t b,
                                               std::uint32_t c);
-using Scatter5Fn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t a, std::uint32_t b,
-                                              std::uint32_t c, std::uint32_t d, std::uint32_t e);
 using Scatter6Fn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t a, std::uint32_t b,
                                               std::uint32_t c, std::uint32_t d, std::uint32_t e, std::uint32_t f);
 
@@ -249,6 +247,7 @@ S3RE_HOOK(0x0051ad40, CGameData_ScatterTileByte11, decltype(&CGameData_ScatterTi
           CGameData_ScatterTileByte11);
 S3RE_HOOK(0x0051aed0, CGameData_ScatterTerrainNear, decltype(&CGameData_ScatterTerrainNear), Original_CGameData_ScatterTerrainNear,
           CGameData_ScatterTerrainNear);
+using Scatter5Fn = decltype(&CGameData_ScatterObjects);
 S3RE_HOOK(0x0051b010, CGameData_ScatterObjects, Scatter5Fn, Original_CGameData_ScatterObjects,
           CGameData_ScatterObjects);
 S3RE_HOOK(0x0051b1a0, CGameData_ScatterObjectGroups, decltype(&CGameData_ScatterObjectGroups), Original_CGameData_ScatterObjectGroups,
@@ -407,9 +406,6 @@ S3RE_TEST(CGameData_ScatterObjectGroups_MatchesOriginal) {
 // thiscall, ret 0xc; EAX is clobbered by every caller (void here).
 // ---------------------------------------------------------------------------
 
-using ReplaceNextToFn = void(__fastcall*)(CGameData* world, void* edx, std::uint32_t terrain, std::uint32_t neighbour,
-                                          std::uint32_t replacement);
-
 // Purpose: Map generation: turns tiles of one terrain into another where they border a third (probably to
 // add transition terrain, e.g. shore along water).
 void __fastcall CGameData_ReplaceTerrainNextTo(CGameData* world, void*, std::uint32_t terrain, std::uint32_t neighbour,
@@ -432,6 +428,7 @@ void __fastcall CGameData_ReplaceTerrainNextTo(CGameData* world, void*, std::uin
     }
 }
 
+using ReplaceNextToFn = decltype(&CGameData_ReplaceTerrainNextTo);
 S3RE_HOOK(0x00519270, CGameData_ReplaceTerrainNextTo, ReplaceNextToFn, Original_CGameData_ReplaceTerrainNextTo,
           CGameData_ReplaceTerrainNextTo);
 

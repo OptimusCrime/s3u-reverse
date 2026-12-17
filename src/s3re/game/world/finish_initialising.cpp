@@ -46,8 +46,6 @@ constexpr std::int32_t kObjectivesMenu = 11;          // ui_selection_mode with 
 
 }  // namespace
 
-using WorldFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx);
-
 // Purpose: Puts the user interface state into its start state once the
 // world of a new or loaded game is ready (nothing selected, no groups, the
 // effect grid sized for the map).
@@ -96,6 +94,7 @@ std::uint32_t __fastcall CGameData_FinishInitialising(CGameData* world, void*) {
     return 0;
 }
 
+using WorldFn = decltype(&CGameData_FinishInitialising);
 S3RE_HOOK(0x004fce90, CGameData_FinishInitialising, WorldFn, Original_CGameData_FinishInitialising,
           CGameData_FinishInitialising);
 

@@ -71,8 +71,6 @@ CStaticText* TextOf(void* self) {
 
 }  // namespace
 
-using StaticTextCtorFn = void*(__fastcall*)(s3re::game::ui::CStaticText* self, void* edx, const RECT* rect, const String* text,
-                                            std::uint32_t font);
 using SetFontTypeFn = std::uint32_t(__fastcall*)(ui::CStaticText* self, void* edx, std::uint32_t fontType);
 
 void* __fastcall CStaticText_Construct(s3re::game::ui::CStaticText* self, void* edx, const RECT* rect, const String* text,
@@ -92,6 +90,7 @@ void __fastcall CStaticText_Destroy(s3re::game::ui::CStaticText* self, void* /*e
     self->CScreenElement::Destroy();
 }
 
+using StaticTextCtorFn = decltype(&CStaticText_Construct);
 S3RE_HOOK(0x0041c3e0, CStaticText_Construct, StaticTextCtorFn, Original_CStaticText_Construct,
           CStaticText_Construct);
 

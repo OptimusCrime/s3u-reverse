@@ -43,9 +43,6 @@ static_assert(sizeof(Player::spell_mana) == kSpellSlots * sizeof(std::int32_t));
 
 }  // namespace
 
-using HasManaFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t player,
-                                             std::uint32_t spell);
-
 namespace {
 
 template <bool kSigned>
@@ -76,8 +73,6 @@ std::uint32_t __fastcall CGameData_HasManaForSpell(CGameData* world, void*, std:
     return HasManaForSpell<false>(world, player, spell);
 }
 
-using PayFn = void(__fastcall*)(CGameData* world, void* edx, std::uint32_t player, std::uint32_t spell);
-
 // Purpose: Takes the mana for a cast spell from the player and makes the next cast of that spell dearer.
 void __fastcall CGameData_PayForSpell(CGameData* world, void*, std::uint32_t player, std::uint32_t spell) {
     Player& record = world->players[player];
@@ -92,7 +87,9 @@ void __fastcall CGameData_PayForSpell(CGameData* world, void*, std::uint32_t pla
     needed = ((needed - 1) >> 2) + 1 + needed;
 }
 
+using PayFn = decltype(&CGameData_PayForSpell);
 S3RE_HOOK(0x0054b2b0, CGameData_PayForSpell, PayFn, Original_CGameData_PayForSpell, CGameData_PayForSpell);
+using HasManaFn = decltype(&CGameData_HasManaForSpell);
 S3RE_HOOK(0x0054b240, CGameData_HasManaForSpell, HasManaFn, Original_CGameData_HasManaForSpell,
           CGameData_HasManaForSpell);
 

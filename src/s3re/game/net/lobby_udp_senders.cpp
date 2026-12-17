@@ -133,8 +133,8 @@ void Insert(VectorBase* senders, std::uint32_t entry) {
 
 }  // namespace
 
-using AddSenderFn = std::uint32_t(__fastcall*)(s3re::game::lobby::CUDPSession* self, void* edx, std::uint32_t address);
 std::uint32_t __fastcall Lobby_CUDPSession_AddSender(s3re::game::lobby::CUDPSession* self, void* edx, std::uint32_t address);
+using AddSenderFn = decltype(&Lobby_CUDPSession_AddSender);
 S3RE_HOOK(0x005ee8a0, Lobby_CUDPSession_AddSender, AddSenderFn, Original_Lobby_CUDPSession_AddSender,
           Lobby_CUDPSession_AddSender);
 

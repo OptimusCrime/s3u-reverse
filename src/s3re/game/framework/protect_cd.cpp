@@ -161,7 +161,7 @@ std::int32_t __stdcall ProtectCD_RunEmbeddedCheck(const char* marker, std::uint3
     return result == kCheckPassed ? g_protectCdCookie.get() : 0;
 }
 
-using ProtectCdFn = std::int32_t(__stdcall*)(const char* marker, std::uint32_t key);
+using ProtectCdFn = decltype(&ProtectCD_RunEmbeddedCheck);
 S3RE_HOOK(0x005b2f70, ProtectCD_RunEmbeddedCheck, ProtectCdFn, Original_ProtectCD_RunEmbeddedCheck,
           ProtectCD_RunEmbeddedCheck);
 

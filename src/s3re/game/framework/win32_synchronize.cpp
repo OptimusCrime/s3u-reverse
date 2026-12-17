@@ -151,9 +151,6 @@ std::uint32_t KeepHandle(void* self, void* handle, const GameText& expression, s
 
 }  // namespace
 
-using MemberArgFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t value);
-using Member4Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b,
-                                             std::uint32_t c, const char* d);
 
 std::uint32_t __fastcall Win32_CEvent_Set(framework::CEvent* self, void* edx);
 std::uint32_t __fastcall Win32_CEvent_Reset(framework::CEvent* self, void* edx);
@@ -198,6 +195,7 @@ void __fastcall Win32_CEvent_Pulse(framework::CEvent* self, void* /*edx*/) {
     Verify(result, texts::kVerifyPulseEvent.c_str(), texts::kSynchronizeIpp.c_str(), kLinePulseEvent);
 }
 
+using MemberArgFn = decltype(&Win32_CSemaphore_Release);
 S3RE_HOOK(0x0053e830, Win32_CSemaphore_Release, MemberArgFn, Original_Win32_CSemaphore_Release,
           Win32_CSemaphore_Release);
 
@@ -220,6 +218,7 @@ void __fastcall Win32_CEvent_Create(framework::CEvent* self, void* /*edx*/, std:
     KeepHandle(self, handle, texts::kVerifyEvent, kLineCreateEvent);
 }
 
+using Member4Fn = decltype(&Win32_CSemaphore_Create);
 S3RE_HOOK(0x0060c7a0, Win32_CSemaphore_Create, Member4Fn, Original_Win32_CSemaphore_Create,
           Win32_CSemaphore_Create);
 
@@ -359,13 +358,13 @@ std::uint32_t __cdecl Win32_HasPendingMessage();
 void* __fastcall Win32_CCriticalSection_Construct(s3re::game::framework::CCriticalSection* self, void* edx);
 void __fastcall DirectX_CGameThread_OnExit(framework::CGameThread* self, void* edx);
 
-using HasPendingMessageFn = std::uint32_t(__cdecl*)();
-using ConstructFn = void*(__fastcall*)(s3re::game::framework::CCriticalSection* self, void* edx);
 
 S3RE_HOOK(0x0060e060, Win32_CThread_Start, decltype(&Win32_CThread_Start), Original_Win32_CThread_Start, Win32_CThread_Start);
 S3RE_HOOK(0x0060fe40, Win32_CWindowBase_Show, decltype(&Win32_CWindowBase_Show), Original_Win32_CWindowBase_Show, Win32_CWindowBase_Show);
+using HasPendingMessageFn = decltype(&Win32_HasPendingMessage);
 S3RE_HOOK(0x0060d9e0, Win32_HasPendingMessage, HasPendingMessageFn, Original_Win32_HasPendingMessage,
           Win32_HasPendingMessage);
+using ConstructFn = decltype(&Win32_CCriticalSection_Construct);
 S3RE_HOOK(0x0060d650, Win32_CCriticalSection_Construct, ConstructFn, Original_Win32_CCriticalSection_Construct,
           Win32_CCriticalSection_Construct);
 S3RE_HOOK(0x005b6470, DirectX_CGameThread_OnExit,decltype(&DirectX_CGameThread_OnExit), Original_DirectX_CGameThread_OnExit,

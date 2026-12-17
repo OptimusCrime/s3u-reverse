@@ -97,8 +97,8 @@ std::uint32_t __fastcall SkipNewNode_499b90(std::uint32_t self, void*, const Str
     return NewStringNode(self, pair, level);
 }
 
-S3RE_HOOK(0x00458e20, SkipNewNode_458e20, SkipNewNodeFn, Original_SkipNewNode_458e20, SkipNewNode_458e20);
-S3RE_HOOK(0x00499b90, SkipNewNode_499b90, SkipNewNodeFn, Original_SkipNewNode_499b90, SkipNewNode_499b90);
+S3RE_HOOK(0x00458e20, SkipNewNode_458e20, decltype(&SkipNewNode_458e20), Original_SkipNewNode_458e20, SkipNewNode_458e20);
+S3RE_HOOK(0x00499b90, SkipNewNode_499b90, decltype(&SkipNewNode_499b90), Original_SkipNewNode_499b90, SkipNewNode_499b90);
 
 // ---------------------------------------------------------------------------
 // Tests: a dictionary without an allocator; the pair's string without a
@@ -254,17 +254,17 @@ std::uint32_t __fastcall SkipDestroyNode_60a760(std::uint32_t self, void*, std::
     return DestroyNode<MessageBlockKeyVal>(self, node, level, S3RE_CALL_AS(0x0060b2d0, game::Lobby_DestroyMessageBlockAt4, PairDestructorFn));
 }
 
-S3RE_HOOK(0x00499d60, SkipDestroyNode_499d60, SkipDestroyNodeFn, Original_SkipDestroyNode_499d60,
+S3RE_HOOK(0x00499d60, SkipDestroyNode_499d60, decltype(&SkipDestroyNode_499d60), Original_SkipDestroyNode_499d60,
           SkipDestroyNode_499d60);
-S3RE_HOOK(0x00458ff0, SkipDestroyNode_458ff0, SkipDestroyNodeFn, Original_SkipDestroyNode_458ff0,
+S3RE_HOOK(0x00458ff0, SkipDestroyNode_458ff0, decltype(&SkipDestroyNode_458ff0), Original_SkipDestroyNode_458ff0,
           SkipDestroyNode_458ff0);
-S3RE_HOOK(0x004591b0, SkipDestroyNode_4591b0, SkipDestroyNodeFn, Original_SkipDestroyNode_4591b0,
+S3RE_HOOK(0x004591b0, SkipDestroyNode_4591b0, decltype(&SkipDestroyNode_4591b0), Original_SkipDestroyNode_4591b0,
           SkipDestroyNode_4591b0);
-S3RE_HOOK(0x00472dc0, SkipDestroyNode_472dc0, SkipDestroyNodeFn, Original_SkipDestroyNode_472dc0,
+S3RE_HOOK(0x00472dc0, SkipDestroyNode_472dc0, decltype(&SkipDestroyNode_472dc0), Original_SkipDestroyNode_472dc0,
           SkipDestroyNode_472dc0);
-S3RE_HOOK(0x00472eb0, SkipDestroyNode_472eb0, SkipDestroyNodeFn, Original_SkipDestroyNode_472eb0,
+S3RE_HOOK(0x00472eb0, SkipDestroyNode_472eb0, decltype(&SkipDestroyNode_472eb0), Original_SkipDestroyNode_472eb0,
           SkipDestroyNode_472eb0);
-S3RE_HOOK(0x0060a760, SkipDestroyNode_60a760, SkipDestroyNodeFn, Original_SkipDestroyNode_60a760,
+S3RE_HOOK(0x0060a760, SkipDestroyNode_60a760, decltype(&SkipDestroyNode_60a760), Original_SkipDestroyNode_60a760,
           SkipDestroyNode_60a760);
 
 // Tests: dictionaries with a recording deallocator or none (then a block

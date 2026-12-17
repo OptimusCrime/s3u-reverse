@@ -475,10 +475,9 @@ bool CellHasType(AiLandEvaluation* land, std::int16_t cellX, std::int16_t cellY,
 }
 }  // namespace
 
-using HasTypeNearFn = std::uint32_t(__fastcall*)(AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y,
-                                                 std::uint32_t type, std::uint32_t radius);
 std::uint32_t __fastcall AI_CEvaLand_HasBuildingTypeNear(AiLandEvaluation* self, void* edx, std::uint32_t x,
                                                          std::uint32_t y, std::uint32_t type, std::uint32_t radius);
+using HasTypeNearFn = decltype(&AI_CEvaLand_HasBuildingTypeNear);
 S3RE_HOOK(0x00558f00, AI_CEvaLand_HasBuildingTypeNear, HasTypeNearFn, Original_AI_CEvaLand_HasBuildingTypeNear,
           AI_CEvaLand_HasBuildingTypeNear);
 
@@ -524,9 +523,9 @@ using DerefFn = void*(__fastcall*)(void* self, void* edx);
 void* __fastcall std_list_iterator_Deref_580290(void* self, void* edx);
 void* __fastcall std_multimap_iterator_Deref_580260(void* self, void* edx);
 
-S3RE_HOOK(0x00580290, std_list_iterator_Deref_580290, DerefFn, Original_std_list_iterator_Deref_580290,
+S3RE_HOOK(0x00580290, std_list_iterator_Deref_580290, decltype(&std_list_iterator_Deref_580290), Original_std_list_iterator_Deref_580290,
           std_list_iterator_Deref_580290);
-S3RE_HOOK(0x00580260, std_multimap_iterator_Deref_580260, DerefFn, Original_std_multimap_iterator_Deref_580260,
+S3RE_HOOK(0x00580260, std_multimap_iterator_Deref_580260, decltype(&std_multimap_iterator_Deref_580260), Original_std_multimap_iterator_Deref_580260,
           std_multimap_iterator_Deref_580260);
 
 // Purpose: The area record an iterator of the computer player's area list
@@ -540,15 +539,13 @@ void* __fastcall std_multimap_iterator_Deref_580260(void* self, void* /*edx*/) {
     return &(*static_cast<SiteTreeNode**>(self))->value;
 }
 
-using MapWorkerRunFn = void(__fastcall*)(MapWorkerAgent* self, void* edx);
-using MapWorkerOrdersFn = void(__fastcall*)(MapWorkerAgent* self, void* edx, std::uint32_t type,
-                                            const std::uint16_t* x, const std::uint16_t* y);
-
 void __fastcall T_MAP_WORKER_AGENT_Run(MapWorkerAgent* self, void* edx);
 void __fastcall T_MAP_WORKER_AGENT_MakeBuildOrders(MapWorkerAgent* self, void* edx, std::uint32_t type,
                                                    const std::uint16_t* x, const std::uint16_t* y);
 
+using MapWorkerRunFn = decltype(&T_MAP_WORKER_AGENT_Run);
 S3RE_HOOK(0x0057cde0, T_MAP_WORKER_AGENT_Run, MapWorkerRunFn, Original_T_MAP_WORKER_AGENT_Run, T_MAP_WORKER_AGENT_Run);
+using MapWorkerOrdersFn = decltype(&T_MAP_WORKER_AGENT_MakeBuildOrders);
 S3RE_HOOK(0x0057ce90, T_MAP_WORKER_AGENT_MakeBuildOrders, MapWorkerOrdersFn,
           Original_T_MAP_WORKER_AGENT_MakeBuildOrders, T_MAP_WORKER_AGENT_MakeBuildOrders);
 

@@ -219,18 +219,16 @@ std::uint32_t __fastcall WCValOrderedVector_CConnectionShortcut_resize(watcom::V
     return result;
 }
 
-using GetLockFn = framework::CCriticalSection*(__fastcall*)(MenuSharedData* self, void* edx);
 using LockFn = std::uint32_t(__fastcall*)(MenuSharedData* self, void* edx);
-using SupersededFn = std::uint32_t(__fastcall*)(const MenuSharedData* self, void* edx);
 using KeepFn = std::uint32_t(__fastcall*)(MenuSharedData* self, void* edx, std::uint32_t keep);
 using SetErrorFn = std::uint32_t(__fastcall*)(MenuSharedData* self, void* edx, std::int32_t code);
 using VoidFn = void(__fastcall*)(MenuSharedData* self, void* edx);
 using UnlinkFn = std::uint32_t(__fastcall*)(MenuSharedData* self, void* edx);
-using IndexCheckFn = std::uint32_t(__fastcall*)(watcom::VectorBase* self, void* edx, std::int32_t index);
-using ResizeFn = std::uint32_t(__fastcall*)(watcom::VectorBase* self, void* edx, std::uint32_t n);
+using GetLockFn = decltype(&CMenuSharedData_GetLock);
 S3RE_HOOK(0x004672d0, CMenuSharedData_GetLock, GetLockFn, Original_CMenuSharedData_GetLock, CMenuSharedData_GetLock);
-S3RE_HOOK(0x00467290, CMenuSharedData_Lock, LockFn, Original_CMenuSharedData_Lock, CMenuSharedData_Lock);
-S3RE_HOOK(0x004672b0, CMenuSharedData_Unlock, LockFn, Original_CMenuSharedData_Unlock, CMenuSharedData_Unlock);
+S3RE_HOOK(0x00467290, CMenuSharedData_Lock, decltype(&CMenuSharedData_Lock), Original_CMenuSharedData_Lock, CMenuSharedData_Lock);
+S3RE_HOOK(0x004672b0, CMenuSharedData_Unlock, decltype(&CMenuSharedData_Unlock), Original_CMenuSharedData_Unlock, CMenuSharedData_Unlock);
+using SupersededFn = decltype(&CMenuSharedData_IsRequestSuperseded);
 S3RE_HOOK(0x004682d0, CMenuSharedData_IsRequestSuperseded, SupersededFn, Original_CMenuSharedData_IsRequestSuperseded,
           CMenuSharedData_IsRequestSuperseded);
 S3RE_HOOK(0x00468270, CMenuSharedData_BeginNetOperation, decltype(&CMenuSharedData_BeginNetOperation), Original_CMenuSharedData_BeginNetOperation,
@@ -239,14 +237,16 @@ S3RE_HOOK(0x004682a0, CMenuSharedData_EndNetOperation, decltype(&CMenuSharedData
           CMenuSharedData_EndNetOperation);
 S3RE_HOOK(0x00468200, CMenuSharedData_SetNetError, decltype(&CMenuSharedData_SetNetError), Original_CMenuSharedData_SetNetError,
           CMenuSharedData_SetNetError);
-S3RE_HOOK(0x004672e0, CMenuSharedData_RequestLeaveSession, VoidFn, Original_CMenuSharedData_RequestLeaveSession,
+S3RE_HOOK(0x004672e0, CMenuSharedData_RequestLeaveSession, decltype(&CMenuSharedData_RequestLeaveSession), Original_CMenuSharedData_RequestLeaveSession,
           CMenuSharedData_RequestLeaveSession);
-S3RE_HOOK(0x00467890, CMenuSharedData_DisconnectFromLobby, VoidFn, Original_CMenuSharedData_DisconnectFromLobby,
+S3RE_HOOK(0x00467890, CMenuSharedData_DisconnectFromLobby, decltype(&CMenuSharedData_DisconnectFromLobby), Original_CMenuSharedData_DisconnectFromLobby,
           CMenuSharedData_DisconnectFromLobby);
 S3RE_HOOK(0x004681d0, CMenuSharedData_UnlinkFromLobbyGame, decltype(&CMenuSharedData_UnlinkFromLobbyGame), Original_CMenuSharedData_UnlinkFromLobbyGame,
           CMenuSharedData_UnlinkFromLobbyGame);
+using IndexCheckFn = decltype(&WCValOrderedVector_CConnectionShortcut_IndexCheck);
 S3RE_HOOK(0x004684c0, WCValOrderedVector_CConnectionShortcut_IndexCheck, IndexCheckFn,
           Original_WCValOrderedVector_CConnectionShortcut_IndexCheck, WCValOrderedVector_CConnectionShortcut_IndexCheck);
+using ResizeFn = decltype(&WCValOrderedVector_CConnectionShortcut_resize);
 S3RE_HOOK(0x004685b0, WCValOrderedVector_CConnectionShortcut_resize, ResizeFn,
           Original_WCValOrderedVector_CConnectionShortcut_resize, WCValOrderedVector_CConnectionShortcut_resize);
 

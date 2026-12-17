@@ -194,17 +194,16 @@ struct MineFood {
 
 }  // namespace
 
-using FoodForMinesFn = void(__fastcall*)(const std::uint16_t* player, const std::uint16_t* area);
-using MineFoodFn = void(__fastcall*)(const std::uint16_t* player, const std::uint16_t* area);
-using AddAreaFn = void(__fastcall*)(AiLandEvaluation* self, void* edx, std::uint32_t area, std::uint32_t player);
-
 void __fastcall COMP_FoodForMinesOptimum(const std::uint16_t* player, const std::uint16_t* area);
 void __fastcall AI_CEvaLand_AddArea(AiLandEvaluation* self, void* edx, std::uint32_t area, std::uint32_t player);
 void __fastcall COMP_FoodForMines(const std::uint16_t* player, const std::uint16_t* area);
 
+using MineFoodFn = decltype(&COMP_FoodForMines);
 S3RE_HOOK(0x005724e0, COMP_FoodForMines, MineFoodFn, Original_COMP_FoodForMines, COMP_FoodForMines);
+using FoodForMinesFn = decltype(&COMP_FoodForMinesOptimum);
 S3RE_HOOK(0x00572a30, COMP_FoodForMinesOptimum, FoodForMinesFn, Original_COMP_FoodForMinesOptimum,
           COMP_FoodForMinesOptimum);
+using AddAreaFn = decltype(&AI_CEvaLand_AddArea);
 S3RE_HOOK(0x00555260, AI_CEvaLand_AddArea, AddAreaFn, Original_AI_CEvaLand_AddArea, AI_CEvaLand_AddArea);
 
 // Purpose: Tells a computer player's economy area which mine food to
@@ -749,10 +748,9 @@ void OnWorkerIdle(std::uint32_t id) {
 
 }  // namespace
 
-using ProcessPendingEventsFn = std::uint32_t(__fastcall*)(AiLandEvaluation* self, void* edx);
-
 std::uint32_t __fastcall AI_CEvaLand_ProcessPendingEvents(AiLandEvaluation* self, void* edx);
 
+using ProcessPendingEventsFn = decltype(&AI_CEvaLand_ProcessPendingEvents);
 S3RE_HOOK(0x00554980, AI_CEvaLand_ProcessPendingEvents, ProcessPendingEventsFn,
           Original_AI_CEvaLand_ProcessPendingEvents, AI_CEvaLand_ProcessPendingEvents);
 

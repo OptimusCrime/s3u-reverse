@@ -292,15 +292,15 @@ void __fastcall DrawData_Destroy(DrawDataView* self, void*) {
 }
 
 using MemberFn = void(__fastcall*)(ConsoleThreadFields* self, void* edx);
-using DisplayModeFn = std::uint32_t(__fastcall*)(ConsoleThreadFields* self, void* edx, std::uint32_t mode);
-using DrawDataDestroyFn = void(__fastcall*)(DrawDataView* self, void* edx);
 
-S3RE_HOOK(0x00405380, CConsoleThread_LeaveState, MemberFn, Original_CConsoleThread_LeaveState,
+S3RE_HOOK(0x00405380, CConsoleThread_LeaveState, decltype(&CConsoleThread_LeaveState), Original_CConsoleThread_LeaveState,
           CConsoleThread_LeaveState);
-S3RE_HOOK(0x00405b40, CConsoleThread_ReleaseDirectDraw, MemberFn, Original_CConsoleThread_ReleaseDirectDraw,
+S3RE_HOOK(0x00405b40, CConsoleThread_ReleaseDirectDraw, decltype(&CConsoleThread_ReleaseDirectDraw), Original_CConsoleThread_ReleaseDirectDraw,
           CConsoleThread_ReleaseDirectDraw);
+using DisplayModeFn = decltype(&CConsoleThread_SetDisplayMode);
 S3RE_HOOK(0x00405c80, CConsoleThread_SetDisplayMode, DisplayModeFn, Original_CConsoleThread_SetDisplayMode,
           CConsoleThread_SetDisplayMode);
+using DrawDataDestroyFn = decltype(&DrawData_Destroy);
 S3RE_HOOK(0x00405a50, DrawData_Destroy, DrawDataDestroyFn, Original_DrawData_Destroy, DrawData_Destroy);
 
 #if S3RE_WITH_TESTS

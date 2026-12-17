@@ -31,19 +31,18 @@ constexpr std::uint32_t kAdlerNmax = 5552;   // bytes before the sums could over
 
 }  // namespace
 
-using Crc32Fn = std::uint32_t(__cdecl*)(std::uint32_t crc, const std::uint8_t* buffer, std::uint32_t length);
-using Adler32Fn = std::uint32_t(__cdecl*)(std::uint32_t adler, const std::uint8_t* buffer, std::uint32_t length);
-using ZcallocFn = void*(__cdecl*)(void* opaque, std::uint32_t items, std::uint32_t size);
-using ZcfreeFn = void(__cdecl*)(void* opaque, void* block);
-
 std::uint32_t __cdecl zlib_crc32(std::uint32_t crc, const std::uint8_t* buffer, std::uint32_t length);
 std::uint32_t __cdecl zlib_adler32(std::uint32_t adler, const std::uint8_t* buffer, std::uint32_t length);
 void* __cdecl zlib_zcalloc(void* opaque, std::uint32_t items, std::uint32_t size);
 void __cdecl zlib_zcfree(void* opaque, void* block);
 
+using Crc32Fn = decltype(&zlib_crc32);
 S3RE_HOOK(0x005aa130, zlib_crc32, Crc32Fn, Original_zlib_crc32, zlib_crc32);
+using Adler32Fn = decltype(&zlib_adler32);
 S3RE_HOOK(0x005b13f0, zlib_adler32, Adler32Fn, Original_zlib_adler32, zlib_adler32);
+using ZcallocFn = decltype(&zlib_zcalloc);
 S3RE_HOOK(0x005b1520, zlib_zcalloc, ZcallocFn, Original_zlib_zcalloc, zlib_zcalloc);
+using ZcfreeFn = decltype(&zlib_zcfree);
 S3RE_HOOK(0x005b1540, zlib_zcfree, ZcfreeFn, Original_zlib_zcfree, zlib_zcfree);
 
 // Purpose: The CRC-32 of a block of bytes, continuing a running value

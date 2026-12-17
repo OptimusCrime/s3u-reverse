@@ -623,18 +623,18 @@ std::uint32_t __fastcall LobbyCFunctor1_Invoke(std::uint32_t self, void*, std::u
         vbptr + baseOffset + functor->this_delta, nullptr, argument);
 }
 
-S3RE_HOOK(0x0044d0d0, LobbyPlayerVector_BareResize, VectorFn1, Original_LobbyPlayerVector_BareResize, LobbyPlayerVector_BareResize);
-S3RE_HOOK(0x0044d4e0, LobbyGroupVector_BareResize, VectorFn1, Original_LobbyGroupVector_BareResize, LobbyGroupVector_BareResize);
-S3RE_HOOK(0x0044d9e0, LobbyPrivateChatVector_BareResize, VectorFn1, Original_LobbyPrivateChatVector_BareResize,
+S3RE_HOOK(0x0044d0d0, LobbyPlayerVector_BareResize, decltype(&LobbyPlayerVector_BareResize), Original_LobbyPlayerVector_BareResize, LobbyPlayerVector_BareResize);
+S3RE_HOOK(0x0044d4e0, LobbyGroupVector_BareResize, decltype(&LobbyGroupVector_BareResize), Original_LobbyGroupVector_BareResize, LobbyGroupVector_BareResize);
+S3RE_HOOK(0x0044d9e0, LobbyPrivateChatVector_BareResize, decltype(&LobbyPrivateChatVector_BareResize), Original_LobbyPrivateChatVector_BareResize,
           LobbyPrivateChatVector_BareResize);
-S3RE_HOOK(0x0044e980, LobbyChatMessageVector_BareResize, VectorFn1, Original_LobbyChatMessageVector_BareResize,
+S3RE_HOOK(0x0044e980, LobbyChatMessageVector_BareResize, decltype(&LobbyChatMessageVector_BareResize), Original_LobbyChatMessageVector_BareResize,
           LobbyChatMessageVector_BareResize);
-S3RE_HOOK(0x0044e340, LobbyStringVector_Resize_44e340, VectorFn1, Original_LobbyStringVector_Resize_44e340,
+S3RE_HOOK(0x0044e340, LobbyStringVector_Resize_44e340, decltype(&LobbyStringVector_Resize_44e340), Original_LobbyStringVector_Resize_44e340,
           LobbyStringVector_Resize_44e340);
-S3RE_HOOK(0x0044e3a0, LobbyPlayerVector_Resize, VectorFn1, Original_LobbyPlayerVector_Resize, LobbyPlayerVector_Resize);
-S3RE_HOOK(0x0044e400, LobbyGroupVector_Resize, VectorFn1, Original_LobbyGroupVector_Resize, LobbyGroupVector_Resize);
-S3RE_HOOK(0x0044e460, LobbyPrivateChatVector_Resize, VectorFn1, Original_LobbyPrivateChatVector_Resize, LobbyPrivateChatVector_Resize);
-S3RE_HOOK(0x0044e4c0, LobbyChatMessageVector_Resize, VectorFn1, Original_LobbyChatMessageVector_Resize, LobbyChatMessageVector_Resize);
+S3RE_HOOK(0x0044e3a0, LobbyPlayerVector_Resize, decltype(&LobbyPlayerVector_Resize), Original_LobbyPlayerVector_Resize, LobbyPlayerVector_Resize);
+S3RE_HOOK(0x0044e400, LobbyGroupVector_Resize, decltype(&LobbyGroupVector_Resize), Original_LobbyGroupVector_Resize, LobbyGroupVector_Resize);
+S3RE_HOOK(0x0044e460, LobbyPrivateChatVector_Resize, decltype(&LobbyPrivateChatVector_Resize), Original_LobbyPrivateChatVector_Resize, LobbyPrivateChatVector_Resize);
+S3RE_HOOK(0x0044e4c0, LobbyChatMessageVector_Resize, decltype(&LobbyChatMessageVector_Resize), Original_LobbyChatMessageVector_Resize, LobbyChatMessageVector_Resize);
 S3RE_HOOK(0x0044e4e0, LobbyPlayerVector_CopyPart, decltype(&LobbyPlayerVector_CopyPart), Original_LobbyPlayerVector_CopyPart, LobbyPlayerVector_CopyPart);
 S3RE_HOOK(0x0044e5b0, LobbyGroupVector_CopyPart, decltype(&LobbyGroupVector_CopyPart), Original_LobbyGroupVector_CopyPart, LobbyGroupVector_CopyPart);
 S3RE_HOOK(0x0044e680, LobbyPrivateChatVector_CopyPart, decltype(&LobbyPrivateChatVector_CopyPart), Original_LobbyPrivateChatVector_CopyPart,
@@ -647,27 +647,27 @@ S3RE_HOOK(0x0044e360, LobbyPlayerVector_Assign, decltype(&LobbyPlayerVector_Assi
 S3RE_HOOK(0x0044e3c0, LobbyGroupVector_Assign, decltype(&LobbyGroupVector_Assign), Original_LobbyGroupVector_Assign, LobbyGroupVector_Assign);
 S3RE_HOOK(0x0044e420, LobbyPrivateChatVector_Assign, decltype(&LobbyPrivateChatVector_Assign), Original_LobbyPrivateChatVector_Assign, LobbyPrivateChatVector_Assign);
 S3RE_HOOK(0x0044e480, LobbyChatMessageVector_Assign, decltype(&LobbyChatMessageVector_Assign), Original_LobbyChatMessageVector_Assign, LobbyChatMessageVector_Assign);
-S3RE_HOOK(0x0044d200, LobbyPlayerVector_FixIndex, VectorFn1, Original_LobbyPlayerVector_FixIndex, LobbyPlayerVector_FixIndex);
-S3RE_HOOK(0x0044d600, LobbyGroupVector_FixIndex, VectorFn1, Original_LobbyGroupVector_FixIndex, LobbyGroupVector_FixIndex);
-S3RE_HOOK(0x0044db00, LobbyPrivateChatVector_FixIndex, VectorFn1, Original_LobbyPrivateChatVector_FixIndex,
+S3RE_HOOK(0x0044d200, LobbyPlayerVector_FixIndex, decltype(&LobbyPlayerVector_FixIndex), Original_LobbyPlayerVector_FixIndex, LobbyPlayerVector_FixIndex);
+S3RE_HOOK(0x0044d600, LobbyGroupVector_FixIndex, decltype(&LobbyGroupVector_FixIndex), Original_LobbyGroupVector_FixIndex, LobbyGroupVector_FixIndex);
+S3RE_HOOK(0x0044db00, LobbyPrivateChatVector_FixIndex, decltype(&LobbyPrivateChatVector_FixIndex), Original_LobbyPrivateChatVector_FixIndex,
           LobbyPrivateChatVector_FixIndex);
-S3RE_HOOK(0x0044ddb0, LobbyChatMessageVector_FixIndex, VectorFn1, Original_LobbyChatMessageVector_FixIndex,
+S3RE_HOOK(0x0044ddb0, LobbyChatMessageVector_FixIndex, decltype(&LobbyChatMessageVector_FixIndex), Original_LobbyChatMessageVector_FixIndex,
           LobbyChatMessageVector_FixIndex);
-S3RE_HOOK(0x0044df60, LobbyStatusMessageVector_FixIndex, VectorFn1, Original_LobbyStatusMessageVector_FixIndex, LobbyStatusMessageVector_FixIndex);
-S3RE_HOOK(0x00499840, GameChunkVector_FixIndex, VectorFn1, Original_GameChunkVector_FixIndex, GameChunkVector_FixIndex);
-S3RE_HOOK(0x00499700, NetDialogsVector_FixIndex, VectorFn1, Original_NetDialogsVector_FixIndex, NetDialogsVector_FixIndex);
+S3RE_HOOK(0x0044df60, LobbyStatusMessageVector_FixIndex, decltype(&LobbyStatusMessageVector_FixIndex), Original_LobbyStatusMessageVector_FixIndex, LobbyStatusMessageVector_FixIndex);
+S3RE_HOOK(0x00499840, GameChunkVector_FixIndex, decltype(&GameChunkVector_FixIndex), Original_GameChunkVector_FixIndex, GameChunkVector_FixIndex);
+S3RE_HOOK(0x00499700, NetDialogsVector_FixIndex, decltype(&NetDialogsVector_FixIndex), Original_NetDialogsVector_FixIndex, NetDialogsVector_FixIndex);
 S3RE_HOOK(0x0044e080, LobbyStatusMessageVector_InsertAt, decltype(&LobbyStatusMessageVector_InsertAt), Original_LobbyStatusMessageVector_InsertAt, LobbyStatusMessageVector_InsertAt);
 S3RE_HOOK(0x004591f0, LobbyGroupVector_InsertAt, decltype(&LobbyGroupVector_InsertAt), Original_LobbyGroupVector_InsertAt, LobbyGroupVector_InsertAt);
 S3RE_HOOK(0x0044e2a0, LobbyStatusMessageVector_Find, decltype(&LobbyStatusMessageVector_Find), Original_LobbyStatusMessageVector_Find, LobbyStatusMessageVector_Find);
-S3RE_HOOK(0x004588d0, LobbyGroupVector_RemoveAt, VectorFn1, Original_LobbyGroupVector_RemoveAt, LobbyGroupVector_RemoveAt);
+S3RE_HOOK(0x004588d0, LobbyGroupVector_RemoveAt, decltype(&LobbyGroupVector_RemoveAt), Original_LobbyGroupVector_RemoveAt, LobbyGroupVector_RemoveAt);
 S3RE_HOOK(0x00458810, LobbyGroupVector_Find, decltype(&LobbyGroupVector_Find), Original_LobbyGroupVector_Find, LobbyGroupVector_Find);
 S3RE_HOOK(0x00458a20, LobbyGroupVector_Insert, decltype(&LobbyGroupVector_Insert), Original_LobbyGroupVector_Insert, LobbyGroupVector_Insert);
-using RecordFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
 S3RE_HOOK(0x0044c7d0, LobbyImageDescription_Copy, decltype(&LobbyImageDescription_Copy), Original_LobbyImageDescription_Copy, LobbyImageDescription_Copy);
-S3RE_HOOK(0x0044c620, LobbyImageDescriptionVector_Last, VectorFn1, Original_LobbyImageDescriptionVector_Last, LobbyImageDescriptionVector_Last);
-S3RE_HOOK(0x0044ca80, LobbyDwordEquivalent, EquivalentFn, Original_LobbyDwordEquivalent, LobbyDwordEquivalent);
-S3RE_HOOK(0x0044c4c0, LobbyGroupLess, EquivalentFn, Original_LobbyGroupLess, LobbyGroupLess);
-S3RE_HOOK(0x0044cc80, LobbyStatusMessageEquivalent, EquivalentFn, Original_LobbyStatusMessageEquivalent, LobbyStatusMessageEquivalent);
+S3RE_HOOK(0x0044c620, LobbyImageDescriptionVector_Last, decltype(&LobbyImageDescriptionVector_Last), Original_LobbyImageDescriptionVector_Last, LobbyImageDescriptionVector_Last);
+S3RE_HOOK(0x0044ca80, LobbyDwordEquivalent, decltype(&LobbyDwordEquivalent), Original_LobbyDwordEquivalent, LobbyDwordEquivalent);
+S3RE_HOOK(0x0044c4c0, LobbyGroupLess, decltype(&LobbyGroupLess), Original_LobbyGroupLess, LobbyGroupLess);
+S3RE_HOOK(0x0044cc80, LobbyStatusMessageEquivalent, decltype(&LobbyStatusMessageEquivalent), Original_LobbyStatusMessageEquivalent, LobbyStatusMessageEquivalent);
+using RecordFn = decltype(&LobbyCFunctor1_Invoke);
 S3RE_HOOK(0x0044cd00, LobbyCFunctor1_Invoke, RecordFn, Original_LobbyCFunctor1_Invoke, LobbyCFunctor1_Invoke);
 
 

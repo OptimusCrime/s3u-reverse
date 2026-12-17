@@ -473,7 +473,7 @@ bool __fastcall CLogicThread_SaveGame(CLogicThread* self, void* /*edx*/, const m
     return ok;
 }
 
-using SaveGameFn = bool(__fastcall*)(CLogicThread* self, void* edx, const msvc6::String* name);
+using SaveGameFn = decltype(&CLogicThread_SaveGame);
 S3RE_HOOK(0x00509980, CLogicThread_SaveGame, SaveGameFn, Original_CLogicThread_SaveGame,
           CLogicThread_SaveGame);
 

@@ -39,10 +39,10 @@ std::uint64_t __stdcall Crt_aullrem(std::uint64_t a, std::uint64_t b);
 void __cdecl Crt_allshl();
 void __cdecl Crt_ftol();
 
-S3RE_HOOK(0x006226f0, Crt_alldiv, LongArithFn, Original_Crt_alldiv, Crt_alldiv);
-S3RE_HOOK(0x00622a60, Crt_allmul, LongArithFn, Original_Crt_allmul, Crt_allmul);
-S3RE_HOOK(0x00627fa0, Crt_aulldiv, LongArithFn, Original_Crt_aulldiv, Crt_aulldiv);
-S3RE_HOOK(0x00628010, Crt_aullrem, LongArithFn, Original_Crt_aullrem, Crt_aullrem);
+S3RE_HOOK(0x006226f0, Crt_alldiv, decltype(&Crt_alldiv), Original_Crt_alldiv, Crt_alldiv);
+S3RE_HOOK(0x00622a60, Crt_allmul, decltype(&Crt_allmul), Original_Crt_allmul, Crt_allmul);
+S3RE_HOOK(0x00627fa0, Crt_aulldiv, decltype(&Crt_aulldiv), Original_Crt_aulldiv, Crt_aulldiv);
+S3RE_HOOK(0x00628010, Crt_aullrem, decltype(&Crt_aullrem), Original_Crt_aullrem, Crt_aullrem);
 S3RE_HOOK_NAKED(0x0062c190, Crt_allshl, RegisterFn, Original_Crt_allshl, Crt_allshl);
 S3RE_HOOK_NAKED(0x0061fe98, Crt_ftol, RegisterFn, Original_Crt_ftol, Crt_ftol);
 

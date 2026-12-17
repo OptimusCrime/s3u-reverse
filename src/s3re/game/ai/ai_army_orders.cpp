@@ -434,11 +434,7 @@ void SendToSafePoint(std::uintptr_t randomPoint, std::uint32_t player, std::uint
 
 using NearestFreeFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t player, std::uint32_t x,
                                                  std::uint32_t y);
-using WeakestFrontierFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t unused,
-                                                     std::uint32_t player, std::int32_t region);
 using NoArgFn = std::uint32_t(__fastcall*)(void* ecx, void* edx);
-using FirstUnassignedFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t player);
-using CheckTargetsFn = void(__fastcall*)(std::uint32_t player, void* edx, float ratio);
 using PlayerFn = void(__fastcall*)(std::uint32_t player, void* edx);
 
 std::uint32_t __fastcall AI_NearestFreeInteriorMilitaryBuilding(void* self, void* edx, std::uint32_t player,
@@ -458,25 +454,28 @@ std::uint32_t __fastcall AI_RandomPointNearSettlerFar(std::uint32_t settler, std
 void __fastcall AI_SendThieves(std::uint32_t player, void* edx);
 void __fastcall AI_SendGeologists(std::uint32_t player, void* edx);
 
-S3RE_HOOK(0x0058aa70, AI_NearestFreeInteriorMilitaryBuilding, NearestFreeFn,
+S3RE_HOOK(0x0058aa70, AI_NearestFreeInteriorMilitaryBuilding, decltype(&AI_NearestFreeInteriorMilitaryBuilding),
           Original_AI_NearestFreeInteriorMilitaryBuilding, AI_NearestFreeInteriorMilitaryBuilding);
-S3RE_HOOK(0x0058acd0, AI_NearestInteriorMilitaryBuilding, NearestFreeFn, Original_AI_NearestInteriorMilitaryBuilding,
+S3RE_HOOK(0x0058acd0, AI_NearestInteriorMilitaryBuilding, decltype(&AI_NearestInteriorMilitaryBuilding), Original_AI_NearestInteriorMilitaryBuilding,
           AI_NearestInteriorMilitaryBuilding);
-S3RE_HOOK(0x0058af60, AI_FreeInteriorMilitaryBuildingNear_AlwaysNone, NearestFreeFn,
+S3RE_HOOK(0x0058af60, AI_FreeInteriorMilitaryBuildingNear_AlwaysNone, decltype(&AI_FreeInteriorMilitaryBuildingNear_AlwaysNone),
           Original_AI_FreeInteriorMilitaryBuildingNear_AlwaysNone, AI_FreeInteriorMilitaryBuildingNear_AlwaysNone);
+using FirstUnassignedFn = decltype(&AI_FirstUnassignedMilitaryBuilding);
 S3RE_HOOK(0x0058ae90, AI_FirstUnassignedMilitaryBuilding, FirstUnassignedFn,
           Original_AI_FirstUnassignedMilitaryBuilding, AI_FirstUnassignedMilitaryBuilding);
+using WeakestFrontierFn = decltype(&AI_WeakestFrontierMilitaryBuilding);
 S3RE_HOOK(0x0058a7e0, AI_WeakestFrontierMilitaryBuilding, WeakestFrontierFn,
           Original_AI_WeakestFrontierMilitaryBuilding, AI_WeakestFrontierMilitaryBuilding);
 S3RE_HOOK(0x00594d40, AI_Mission56FinalAssault, decltype(&AI_Mission56FinalAssault), Original_AI_Mission56FinalAssault, AI_Mission56FinalAssault);
+using CheckTargetsFn = decltype(&AI_Army_CheckGroupTargets);
 S3RE_HOOK(0x00594a10, AI_Army_CheckGroupTargets, CheckTargetsFn, Original_AI_Army_CheckGroupTargets,
           AI_Army_CheckGroupTargets);
-S3RE_HOOK(0x00594f70, AI_RandomPointNearSettler, PointFn, Original_AI_RandomPointNearSettler,
+S3RE_HOOK(0x00594f70, AI_RandomPointNearSettler, decltype(&AI_RandomPointNearSettler), Original_AI_RandomPointNearSettler,
           AI_RandomPointNearSettler);
-S3RE_HOOK(0x005952d0, AI_RandomPointNearSettlerFar, PointFn, Original_AI_RandomPointNearSettlerFar,
+S3RE_HOOK(0x005952d0, AI_RandomPointNearSettlerFar, decltype(&AI_RandomPointNearSettlerFar), Original_AI_RandomPointNearSettlerFar,
           AI_RandomPointNearSettlerFar);
-S3RE_HOOK(0x00594e70, AI_SendThieves, PlayerFn, Original_AI_SendThieves, AI_SendThieves);
-S3RE_HOOK(0x00595050, AI_SendGeologists, PlayerFn, Original_AI_SendGeologists, AI_SendGeologists);
+S3RE_HOOK(0x00594e70, AI_SendThieves, decltype(&AI_SendThieves), Original_AI_SendThieves, AI_SendThieves);
+S3RE_HOOK(0x00595050, AI_SendGeologists, decltype(&AI_SendGeologists), Original_AI_SendGeologists, AI_SendGeologists);
 
 // Purpose: Finds the computer player's nearest military building inside
 // its land (not at the border, not used by a unit group), as a unit

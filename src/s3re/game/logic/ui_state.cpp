@@ -211,8 +211,6 @@ std::uint32_t __fastcall CLogicThread_PushUiFeedback(CLogicThread* self, void*, 
     return CGameData_PushUiFeedback(world, nullptr, value);
 }
 
-using PositionFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
-using LogicValueFn = std::uint32_t(__fastcall*)(CLogicThread* self, void* edx, std::uint32_t value);
 
 // Purpose: Moves the camera to the local player's home position (probably their castle), e.g. at the start
 // of a game.
@@ -225,10 +223,12 @@ std::uint32_t __fastcall CGameData_CenterCameraOnLocalPlayer(CGameData* world, v
     return result;
 }
 
-S3RE_HOOK(0x0051b6b0, CGameData_CenterCameraOnLocalPlayer, WorldQueryFn, Original_CGameData_CenterCameraOnLocalPlayer,
+S3RE_HOOK(0x0051b6b0, CGameData_CenterCameraOnLocalPlayer, decltype(&CGameData_CenterCameraOnLocalPlayer), Original_CGameData_CenterCameraOnLocalPlayer,
           CGameData_CenterCameraOnLocalPlayer);
+using PositionFn = decltype(&CGameData_CenterCameraOnTile);
 S3RE_HOOK(0x0051b560, CGameData_CenterCameraOnTile, PositionFn, Original_CGameData_CenterCameraOnTile,
           CGameData_CenterCameraOnTile);
+using LogicValueFn = decltype(&CLogicThread_PushUiFeedback);
 S3RE_HOOK(0x0053f560, CLogicThread_PushUiFeedback, LogicValueFn, Original_CLogicThread_PushUiFeedback,
           CLogicThread_PushUiFeedback);
 
@@ -247,26 +247,26 @@ S3RE_HOOK(0x0053f560, CLogicThread_PushUiFeedback, LogicValueFn, Original_CLogic
 // Each change sets +0x2d27c = 1 (probably "redraw the menu"). Counts and
 // types are compared as zero-extended words / bytes, the player byte with
 // the full dword +0x2d2d4. EAX = the world pointer on every path. ret 4.
-S3RE_HOOK(0x005157b0, CGameData_IsUiSelectionMode, WorldValueFn,
+S3RE_HOOK(0x005157b0, CGameData_IsUiSelectionMode, decltype(&CGameData_IsUiSelectionMode),
           Original_CGameData_IsUiSelectionMode, CGameData_IsUiSelectionMode);
-S3RE_HOOK(0x005157d0, CGameData_IsUiField298, WorldValueFn, Original_CGameData_IsUiField298,
+S3RE_HOOK(0x005157d0, CGameData_IsUiField298, decltype(&CGameData_IsUiField298), Original_CGameData_IsUiField298,
           CGameData_IsUiField298);
-S3RE_HOOK(0x005157f0, CGameData_IsUiSelectionParam1, WorldValueFn,
+S3RE_HOOK(0x005157f0, CGameData_IsUiSelectionParam1, decltype(&CGameData_IsUiSelectionParam1),
           Original_CGameData_IsUiSelectionParam1, CGameData_IsUiSelectionParam1);
-S3RE_HOOK(0x00515810, CGameData_IsUiSelectionParam2, WorldValueFn,
+S3RE_HOOK(0x00515810, CGameData_IsUiSelectionParam2, decltype(&CGameData_IsUiSelectionParam2),
           Original_CGameData_IsUiSelectionParam2, CGameData_IsUiSelectionParam2);
-S3RE_HOOK(0x00515830, CGameData_IsUiSelectionMode4Field298Is2, WorldQueryFn,
+S3RE_HOOK(0x00515830, CGameData_IsUiSelectionMode4Field298Is2, decltype(&CGameData_IsUiSelectionMode4Field298Is2),
           Original_CGameData_IsUiSelectionMode4Field298Is2,
           CGameData_IsUiSelectionMode4Field298Is2);
-S3RE_HOOK(0x00515ad0, CGameData_IsGameOutcome1, WorldValueFn, Original_CGameData_IsGameOutcome1,
+S3RE_HOOK(0x00515ad0, CGameData_IsGameOutcome1, decltype(&CGameData_IsGameOutcome1), Original_CGameData_IsGameOutcome1,
           CGameData_IsGameOutcome1);
-S3RE_HOOK(0x005158f0, CGameData_ScreenCenterTileX, WorldQueryFn,
+S3RE_HOOK(0x005158f0, CGameData_ScreenCenterTileX, decltype(&CGameData_ScreenCenterTileX),
           Original_CGameData_ScreenCenterTileX, CGameData_ScreenCenterTileX);
-S3RE_HOOK(0x00515980, CGameData_ScreenCenterTileY, WorldQueryFn,
+S3RE_HOOK(0x00515980, CGameData_ScreenCenterTileY, decltype(&CGameData_ScreenCenterTileY),
           Original_CGameData_ScreenCenterTileY, CGameData_ScreenCenterTileY);
-S3RE_HOOK(0x0051b4d0, CGameData_ClampCamera, WorldQueryFn, Original_CGameData_ClampCamera,
+S3RE_HOOK(0x0051b4d0, CGameData_ClampCamera, decltype(&CGameData_ClampCamera), Original_CGameData_ClampCamera,
           CGameData_ClampCamera);
-S3RE_HOOK(0x004febe0, CGameData_PushUiFeedback, WorldValueFn, Original_CGameData_PushUiFeedback,
+S3RE_HOOK(0x004febe0, CGameData_PushUiFeedback, decltype(&CGameData_PushUiFeedback), Original_CGameData_PushUiFeedback,
           CGameData_PushUiFeedback);
 
 namespace {
@@ -274,9 +274,9 @@ namespace {
 
 }  // namespace
 
-using GroupMenuFn = std::uint32_t(__fastcall*)(CLogicThread* self, void* edx, std::uint32_t group);
 std::uint32_t __fastcall CLogicThread_UpdateGroupMenu(CLogicThread* self, void* edx, std::uint32_t group);
 
+using GroupMenuFn = decltype(&CLogicThread_UpdateGroupMenu);
 S3RE_HOOK(0x00542990, CLogicThread_UpdateGroupMenu, GroupMenuFn, Original_CLogicThread_UpdateGroupMenu,
           CLogicThread_UpdateGroupMenu);
 
@@ -680,9 +680,9 @@ S3RE_TEST(CLogicThread_UpdateGroupMenu_ComparisonDetectsWrongImplementation) {
 //   the flag was set (callers ignore it). Called eight times by
 //   ProcessEvents.
 
-using LogicThreadFn = std::uint32_t(__fastcall*)(CLogicThread* self, void* edx);
 std::uint32_t __fastcall CLogicThread_ClearPendingUiRefresh(CLogicThread* self, void* edx);
 
+using LogicThreadFn = decltype(&CLogicThread_ClearPendingUiRefresh);
 S3RE_HOOK(0x0053f530, CLogicThread_ClearPendingUiRefresh, LogicThreadFn, Original_CLogicThread_ClearPendingUiRefresh,
           CLogicThread_ClearPendingUiRefresh);
 
@@ -772,7 +772,6 @@ constexpr std::int32_t kNoneYet = 0x7fffffff;
 
 }  // namespace
 
-using PickFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::int32_t x, std::int32_t y);
 
 // Purpose: Whether the tutorial's wait before the next lesson is over
 // (counting it down on each call).
@@ -817,8 +816,9 @@ std::uint32_t __fastcall CGameData_PickHitArea(CGameData* world, void*, std::int
     return 0;
 }
 
-S3RE_HOOK(0x00515b00, CGameData_TutorialWaitDone, WorldQueryFn, Original_CGameData_TutorialWaitDone,
+S3RE_HOOK(0x00515b00, CGameData_TutorialWaitDone, decltype(&CGameData_TutorialWaitDone), Original_CGameData_TutorialWaitDone,
           CGameData_TutorialWaitDone);
+using PickFn = decltype(&CGameData_PickHitArea);
 S3RE_HOOK(0x004ff0a0, CGameData_PickHitArea, PickFn, Original_CGameData_PickHitArea, CGameData_PickHitArea);
 
 namespace {
@@ -968,7 +968,6 @@ std::uint8_t HeightAt(const CGameData* world, std::int32_t rowOffset, std::int32
 
 }  // namespace
 
-using TileAtScreenPointFn = void(__fastcall*)(CGameData* world, void* edx, std::int32_t x, std::int32_t y);
 
 // Purpose: Finds the map tile under a screen position (a click or the mouse
 // cursor) and remembers it for the UI.
@@ -1035,6 +1034,7 @@ void __fastcall CGameData_TileAtScreenPoint(CGameData* world, void*, std::int32_
     world->last_search_y = y;
 }
 
+using TileAtScreenPointFn = decltype(&CGameData_TileAtScreenPoint);
 S3RE_HOOK(0x004ff170, CGameData_TileAtScreenPoint, TileAtScreenPointFn, Original_CGameData_TileAtScreenPoint,
           CGameData_TileAtScreenPoint);
 
@@ -1124,13 +1124,13 @@ constexpr std::int32_t kTutorialWaitTicks = 100000;
 
 }  // namespace
 
-using StartTutorialWaitFn = void(__fastcall*)(CGameData* world, void* edx);
 
 // Purpose: Starts the pause before the tutorial's next lesson.
 void __fastcall CGameData_StartTutorialWait(CGameData* world, void*) {
     world->tutorial_wait = kTutorialWaitTicks;
 }
 
+using StartTutorialWaitFn = decltype(&CGameData_StartTutorialWait);
 S3RE_HOOK(0x00515af0, CGameData_StartTutorialWait, StartTutorialWaitFn, Original_CGameData_StartTutorialWait,
           CGameData_StartTutorialWait);
 

@@ -68,8 +68,8 @@ using ThrowerFn = void(__cdecl*)();
 void __cdecl Std_Xlen();
 void __cdecl Std_Xran();
 
-S3RE_HOOK(0x0061e4fa, Std_Xlen, ThrowerFn, Original_Std_Xlen, Std_Xlen);
-S3RE_HOOK(0x0061e646, Std_Xran, ThrowerFn, Original_Std_Xran, Std_Xran);
+S3RE_HOOK(0x0061e4fa, Std_Xlen, decltype(&Std_Xlen), Original_Std_Xlen, Std_Xlen);
+S3RE_HOOK(0x0061e646, Std_Xran, decltype(&Std_Xran), Original_Std_Xran, Std_Xran);
 
 // Purpose: Throws std::length_error("string too long") (a string would grow
 // past max_size).

@@ -79,19 +79,16 @@ constexpr unsigned kCellShift = 3;
 
 }  // namespace
 
-using SameTypeFn = std::uint32_t(__fastcall*)(std::uint32_t skip, const std::uint8_t* type, const std::uint8_t* player,
-                                              const std::uint16_t* x, const std::uint16_t* y);
-using WaterworksFn = std::uint32_t(__fastcall*)(const layout::Building* building, std::uint16_t* x,
-                                                std::uint16_t* y);
-
 std::uint32_t __fastcall AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const std::uint8_t* type,
                                                     const std::uint8_t* player, const std::uint16_t* x,
                                                     const std::uint16_t* y);
 std::uint32_t __fastcall AI_FindWaterworksWorkArea(const layout::Building* building, std::uint16_t* x,
                                                    std::uint16_t* y);
 
+using SameTypeFn = decltype(&AI_HasSameTypeWorkAreaNear);
 S3RE_HOOK(0x0058e390, AI_HasSameTypeWorkAreaNear, SameTypeFn, Original_AI_HasSameTypeWorkAreaNear,
           AI_HasSameTypeWorkAreaNear);
+using WaterworksFn = decltype(&AI_FindWaterworksWorkArea);
 S3RE_HOOK(0x0059ba90, AI_FindWaterworksWorkArea, WaterworksFn, Original_AI_FindWaterworksWorkArea,
           AI_FindWaterworksWorkArea);
 

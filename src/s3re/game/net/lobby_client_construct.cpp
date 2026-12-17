@@ -122,8 +122,8 @@ void MakeEmpty(String* s, std::uint8_t allocator) {
 
 }  // namespace
 
-using LobbyClientConstructFn = void*(__fastcall*)(s3re::game::lobby::LobbyClient* self, void* edx, ClientArgs args);
 void* __fastcall LobbyClient_CLobbyClient_Construct(s3re::game::lobby::LobbyClient* self, void* edx, ClientArgs args);
+using LobbyClientConstructFn = decltype(&LobbyClient_CLobbyClient_Construct);
 S3RE_HOOK(0x005dc870, LobbyClient_CLobbyClient_Construct, LobbyClientConstructFn,
           Original_LobbyClient_CLobbyClient_Construct, LobbyClient_CLobbyClient_Construct);
 

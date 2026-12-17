@@ -115,8 +115,7 @@ std::uint32_t __stdcall Win32_CCDAudio_CallbackWindowProc(std::uint32_t hwnd, st
     }
 }
 
-using WindowProcFn = std::uint32_t(__stdcall*)(std::uint32_t hwnd, std::uint32_t message, std::uint32_t wParam,
-                                               std::uint32_t lParam);
+using WindowProcFn = decltype(&Win32_CCDAudio_CallbackWindowProc);
 S3RE_HOOK(0x00615bd0, Win32_CCDAudio_CallbackWindowProc, WindowProcFn, Original_Win32_CCDAudio_CallbackWindowProc,
           Win32_CCDAudio_CallbackWindowProc);
 

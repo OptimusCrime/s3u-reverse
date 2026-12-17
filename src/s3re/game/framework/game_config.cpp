@@ -80,15 +80,11 @@ constexpr std::int32_t kAssertLineGroup61 = 0x67a;
 
 using ConfigGetterFn = std::uint32_t(__fastcall*)(const GameConfig* self, void* edx);
 using ConfigSetFn = std::uint32_t(__fastcall*)(GameConfig* self, void* edx, std::uint32_t value);
-using ConfigGetPairFn = std::uint32_t(__fastcall*)(const GameConfig* self, void* edx, std::uint32_t* a,
-                                                   std::uint32_t* b);
 using ConfigSetPairFn = std::uint32_t(__fastcall*)(GameConfig* self, void* edx, std::uint32_t a, std::uint32_t b);
 using ConfigMissionCDFn = std::uint32_t(__fastcall*)(GameConfig* self, void* edx, std::int32_t mission);
 using ConfigStartMapFn = msvc6::String*(__fastcall*)(const GameConfig* self, void* edx, msvc6::String* out);
 using ConfigClearFn = std::uint32_t(__fastcall*)(GameConfig* self, void* edx);
 using ConfigPathIndexFn = std::int32_t(__fastcall*)(GameConfig* self, void* edx, std::int32_t kind);
-using ConfigPathStringFn = msvc6::String*(__fastcall*)(const GameConfig* self, void* edx, msvc6::String* out,
-                                                       std::uint32_t index);
 using ConfigCheckDigitFn = std::uint32_t(__fastcall*)(GameConfig* self, void* edx, const char* text);
 
 // Purpose: Reads a configuration value the lobby dialogs use.
@@ -255,27 +251,29 @@ std::uint32_t __fastcall GameConfig_SerialCheckDigit(GameConfig*, void*, const c
     return static_cast<std::uint32_t>(SerialTable(g_serialFinal.get(), (separator % kSerialPositions) * kSerialRow + value) + '0');
 }
 
-S3RE_HOOK(0x00413b60, GameConfig_LobbyValue68, ConfigGetterFn, Original_GameConfig_LobbyValue68,
+S3RE_HOOK(0x00413b60, GameConfig_LobbyValue68, decltype(&GameConfig_LobbyValue68), Original_GameConfig_LobbyValue68,
           GameConfig_LobbyValue68);
 S3RE_HOOK(0x00413b70, GameConfig_SetLobbyValue68, decltype(&GameConfig_SetLobbyValue68), Original_GameConfig_SetLobbyValue68,
           GameConfig_SetLobbyValue68);
+using ConfigGetPairFn = decltype(&GameConfig_GetLobbyPair148);
 S3RE_HOOK(0x00413b80, GameConfig_GetLobbyPair148, ConfigGetPairFn, Original_GameConfig_GetLobbyPair148,
           GameConfig_GetLobbyPair148);
 S3RE_HOOK(0x00413ba0, GameConfig_SetLobbyPair148, decltype(&GameConfig_SetLobbyPair148), Original_GameConfig_SetLobbyPair148,
           GameConfig_SetLobbyPair148);
-S3RE_HOOK(0x00413bc0, GameConfig_HasMissionCD, ConfigGetterFn, Original_GameConfig_HasMissionCD, GameConfig_HasMissionCD);
-S3RE_HOOK(0x00413bd0, GameConfig_HasAmazons, ConfigGetterFn, Original_GameConfig_HasAmazons,
+S3RE_HOOK(0x00413bc0, GameConfig_HasMissionCD, decltype(&GameConfig_HasMissionCD), Original_GameConfig_HasMissionCD, GameConfig_HasMissionCD);
+S3RE_HOOK(0x00413bd0, GameConfig_HasAmazons, decltype(&GameConfig_HasAmazons), Original_GameConfig_HasAmazons,
           GameConfig_HasAmazons);
-S3RE_HOOK(0x00413be0, GameConfig_GfxGroup61, ConfigGetterFn, Original_GameConfig_GfxGroup61, GameConfig_GfxGroup61);
+S3RE_HOOK(0x00413be0, GameConfig_GfxGroup61, decltype(&GameConfig_GfxGroup61), Original_GameConfig_GfxGroup61, GameConfig_GfxGroup61);
 S3RE_HOOK(0x00413bf0, GameConfig_CampaignMissionCD, decltype(&GameConfig_CampaignMissionCD), Original_GameConfig_CampaignMissionCD,
           GameConfig_CampaignMissionCD);
-S3RE_HOOK(0x00413c20, GameConfig_StartMap, ConfigStartMapFn, Original_GameConfig_StartMap, GameConfig_StartMap);
+S3RE_HOOK(0x00413c20, GameConfig_StartMap, decltype(&GameConfig_StartMap), Original_GameConfig_StartMap, GameConfig_StartMap);
 S3RE_HOOK(0x00413d50, GameConfig_ClearStartMap, decltype(&GameConfig_ClearStartMap), Original_GameConfig_ClearStartMap,
           GameConfig_ClearStartMap);
 S3RE_HOOK(0x00414050, GameConfig_PathIndexForFileKind, decltype(&GameConfig_PathIndexForFileKind), Original_GameConfig_PathIndexForFileKind,
           GameConfig_PathIndexForFileKind);
-S3RE_HOOK(0x00411a90, GameConfig_SerialNumber, ConfigStartMapFn, Original_GameConfig_SerialNumber,
+S3RE_HOOK(0x00411a90, GameConfig_SerialNumber, decltype(&GameConfig_SerialNumber), Original_GameConfig_SerialNumber,
           GameConfig_SerialNumber);
+using ConfigPathStringFn = decltype(&GameConfig_PathString);
 S3RE_HOOK(0x00412b00, GameConfig_PathString, ConfigPathStringFn, Original_GameConfig_PathString, GameConfig_PathString);
 S3RE_HOOK(0x00411fd0, GameConfig_SerialCheckDigit, decltype(&GameConfig_SerialCheckDigit), Original_GameConfig_SerialCheckDigit,
           GameConfig_SerialCheckDigit);

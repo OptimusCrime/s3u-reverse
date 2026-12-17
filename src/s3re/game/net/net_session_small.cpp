@@ -145,7 +145,6 @@ constexpr std::uint32_t kNodeElement = 8;   // the block starts 8 bytes before t
 
 using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using Member2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
 using FastFn = std::uint32_t(__fastcall*)(std::uint32_t ecx, std::uint32_t edx);
 
 std::uint32_t Address(const void* p) {
@@ -351,6 +350,7 @@ S3RE_HOOK(0x00470d50, CNetSession_CreateRemotePlayer, decltype(&CNetSession_Crea
           CNetSession_CreateRemotePlayer);
 S3RE_HOOK(0x00471df0, CNetSession_CombinedSyncFlags, decltype(&CNetSession_CombinedSyncFlags), Original_CNetSession_CombinedSyncFlags,
           CNetSession_CombinedSyncFlags);
+using Member2 = decltype(&SkipListUInt_DestroyNode);
 S3RE_HOOK(0x004a8f10, SkipListUInt_DestroyNode, Member2, Original_SkipListUInt_DestroyNode, SkipListUInt_DestroyNode);
 
 #if S3RE_WITH_TESTS

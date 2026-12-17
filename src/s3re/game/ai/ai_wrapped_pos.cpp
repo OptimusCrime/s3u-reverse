@@ -58,7 +58,6 @@ enum class GridDirection : std::uint16_t {
 
 using PairFn = std::uint32_t(__fastcall*)(WrappedPos* self, void* edx, std::uint32_t a, std::uint32_t b);
 using WrapFn = std::uint32_t(__fastcall*)(WrappedPos* self, void* edx);
-using WrapCoordsFn = std::uint32_t(__fastcall*)(WrappedPos* self, void* edx, std::int16_t* x, std::int16_t* y);
 
 std::uint32_t CallPair(std::uintptr_t address, WrappedPos* self, std::uint32_t a, std::uint32_t b) {
     return reinterpret_cast<PairFn>(address)(self, nullptr, a, b);
@@ -127,24 +126,23 @@ std::uint32_t __fastcall AI_WrappedPos_WrapCoords(WrappedPos* self, void* edx, s
 std::uint32_t __fastcall AI_WrappedPos_Advance(WrappedPos* self, void* edx, std::uint32_t direction,
                                                std::uint32_t count);
 
-using ConstructFn = WrappedPos*(__fastcall*)(WrappedPos* self, void* edx);
-using ConstructXywhFn = WrappedPos*(__fastcall*)(WrappedPos* self, void* edx, std::uint32_t x, std::uint32_t y,
-                                                 std::uint32_t width, std::uint32_t height);
-using StepFn = void(__fastcall*)(WrappedPos* self, void* edx, std::uint32_t direction);
-
+using ConstructFn = decltype(&AI_WrappedPos_Construct);
 S3RE_HOOK(0x00597070, AI_WrappedPos_Construct, ConstructFn, Original_AI_WrappedPos_Construct,
           AI_WrappedPos_Construct);
+using ConstructXywhFn = decltype(&AI_WrappedPos_ConstructXywh);
 S3RE_HOOK(0x00597090, AI_WrappedPos_ConstructXywh, ConstructXywhFn, Original_AI_WrappedPos_ConstructXywh,
           AI_WrappedPos_ConstructXywh);
 S3RE_HOOK(0x005970c0, AI_WrappedPos_SetPosition, decltype(&AI_WrappedPos_SetPosition), Original_AI_WrappedPos_SetPosition,
           AI_WrappedPos_SetPosition);
 S3RE_HOOK(0x005970f0, AI_WrappedPos_SetSize, decltype(&AI_WrappedPos_SetSize), Original_AI_WrappedPos_SetSize, AI_WrappedPos_SetSize);
+using StepFn = decltype(&AI_WrappedPos_Step);
 S3RE_HOOK(0x00597110, AI_WrappedPos_Step, StepFn, Original_AI_WrappedPos_Step, AI_WrappedPos_Step);
-S3RE_HOOK(0x005971f0, AI_WrappedPos_Distance, PairFn, Original_AI_WrappedPos_Distance, AI_WrappedPos_Distance);
+S3RE_HOOK(0x005971f0, AI_WrappedPos_Distance, decltype(&AI_WrappedPos_Distance), Original_AI_WrappedPos_Distance, AI_WrappedPos_Distance);
 S3RE_HOOK(0x00597250, AI_WrappedPos_Wrap, decltype(&AI_WrappedPos_Wrap), Original_AI_WrappedPos_Wrap, AI_WrappedPos_Wrap);
+using WrapCoordsFn = decltype(&AI_WrappedPos_WrapCoords);
 S3RE_HOOK(0x00597260, AI_WrappedPos_WrapCoords, WrapCoordsFn, Original_AI_WrappedPos_WrapCoords,
           AI_WrappedPos_WrapCoords);
-S3RE_HOOK(0x00597300, AI_WrappedPos_Advance, PairFn, Original_AI_WrappedPos_Advance, AI_WrappedPos_Advance);
+S3RE_HOOK(0x00597300, AI_WrappedPos_Advance, decltype(&AI_WrappedPos_Advance), Original_AI_WrappedPos_Advance, AI_WrappedPos_Advance);
 
 // Purpose: Makes a 1 x 1 wrapping position at (0, 0) (a site search's
 // cursor before it gets its real size).

@@ -126,11 +126,10 @@ void DumpBytes(void* file, char* text, const std::uint8_t* start, const std::uin
 
 }  // namespace
 
-using DumpTableFn = void(__fastcall*)(CGameData* world, void* edx, const std::uint8_t* start, const std::uint8_t* end,
-                                      std::uint32_t kind);
 void __fastcall CGameData_DumpTableToFile(CGameData* world, void* edx, const std::uint8_t* start,
                                           const std::uint8_t* end, std::uint32_t kind);
 
+using DumpTableFn = decltype(&CGameData_DumpTableToFile);
 S3RE_HOOK(0x004ff6d0, CGameData_DumpTableToFile, DumpTableFn, Original_CGameData_DumpTableToFile,
           CGameData_DumpTableToFile);
 

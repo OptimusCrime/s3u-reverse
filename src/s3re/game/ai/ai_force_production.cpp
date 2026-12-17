@@ -150,9 +150,6 @@ constexpr std::uint16_t kNoteFlagWorkedOn = 8;  // BLACK_BOARD_NOTE::SetFlags(8)
 constexpr std::uint32_t kToolFound = 100;
 constexpr std::uint16_t kWorkOnNoteResult = 100;
 
-using ForceProductionFn = void(__fastcall*)(const std::uint16_t* player, const std::uint16_t* area,
-                                            const std::uint8_t* on);
-
 // The player's node for an area (AI::FindNode 0x573be0, inlined in both
 // COMP functions), or null.
 AiPlayerData* AreaNode(std::uint16_t player, std::uint16_t area) {
@@ -211,9 +208,6 @@ struct AreaCondition {
 }  // namespace
 
 using EmergencyFn = void(__fastcall*)(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on);
-using EnsureGoodsFn = std::uint32_t(__fastcall*)(const std::uint8_t* goods, const std::uint8_t* player,
-                                                 const std::uint16_t* area);
-using OrderToolsFn = void(__fastcall*)(const std::uint16_t* player, const std::uint16_t* area);
 using NoteCheckFn = std::uint32_t(__fastcall*)(void* self, void* edx, RequestNote* note);
 
 void __fastcall COMP_ForceProduction(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on);
@@ -227,16 +221,19 @@ void __fastcall AI_OrderMissingTools(const std::uint16_t* player, const std::uin
 std::uint32_t __fastcall LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool(void* self, void* edx, RequestNote* note);
 std::uint32_t __fastcall LOCAL_WARE_REQUEST_AGENT_WorkOnNote(void* self, void* edx, RequestNote* note);
 
+using ForceProductionFn = decltype(&COMP_ForceProduction);
 S3RE_HOOK(0x00572fc0, COMP_ForceProduction, ForceProductionFn, Original_COMP_ForceProduction, COMP_ForceProduction);
-S3RE_HOOK(0x00573670, COMP_EmergencyPowersActWood, EmergencyFn, Original_COMP_EmergencyPowersActWood,
+S3RE_HOOK(0x00573670, COMP_EmergencyPowersActWood, decltype(&COMP_EmergencyPowersActWood), Original_COMP_EmergencyPowersActWood,
           COMP_EmergencyPowersActWood);
-S3RE_HOOK(0x00573560, COMP_EmergencyPowersActStone, EmergencyFn, Original_COMP_EmergencyPowersActStone,
+S3RE_HOOK(0x00573560, COMP_EmergencyPowersActStone, decltype(&COMP_EmergencyPowersActStone), Original_COMP_EmergencyPowersActStone,
           COMP_EmergencyPowersActStone);
+using EnsureGoodsFn = decltype(&AI_EnsureGoodsSupply);
 S3RE_HOOK(0x00573760, AI_EnsureGoodsSupply, EnsureGoodsFn, Original_AI_EnsureGoodsSupply, AI_EnsureGoodsSupply);
+using OrderToolsFn = decltype(&AI_OrderMissingTools);
 S3RE_HOOK(0x0059bf70, AI_OrderMissingTools, OrderToolsFn, Original_AI_OrderMissingTools, AI_OrderMissingTools);
-S3RE_HOOK(0x0057abc0, LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool, NoteCheckFn,
+S3RE_HOOK(0x0057abc0, LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool, decltype(&LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool),
           Original_LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool, LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool);
-S3RE_HOOK(0x0057ab70, LOCAL_WARE_REQUEST_AGENT_WorkOnNote, NoteCheckFn, Original_LOCAL_WARE_REQUEST_AGENT_WorkOnNote,
+S3RE_HOOK(0x0057ab70, LOCAL_WARE_REQUEST_AGENT_WorkOnNote, decltype(&LOCAL_WARE_REQUEST_AGENT_WorkOnNote), Original_LOCAL_WARE_REQUEST_AGENT_WorkOnNote,
           LOCAL_WARE_REQUEST_AGENT_WorkOnNote);
 
 namespace {

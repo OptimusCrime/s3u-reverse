@@ -68,19 +68,19 @@ void __cdecl png_handle_unknown(PngStruct* png, PngInfo* info, std::uint32_t len
 void __cdecl png_handle_PLTE(PngStruct* png, PngInfo* info, std::uint32_t length);
 void __cdecl png_handle_gAMA(PngStruct* png, PngInfo* info, std::uint32_t length);
 
-S3RE_HOOK(0x005aab20, png_handle_IHDR, ChunkHandlerFn, Original_png_handle_IHDR, png_handle_IHDR);
-S3RE_HOOK(0x005ab300, png_handle_IEND, ChunkHandlerFn, Original_png_handle_IEND, png_handle_IEND);
-S3RE_HOOK(0x005ab8b0, png_handle_sBIT, ChunkHandlerFn, Original_png_handle_sBIT, png_handle_sBIT);
-S3RE_HOOK(0x005ace60, png_handle_tRNS, ChunkHandlerFn, Original_png_handle_tRNS, png_handle_tRNS);
-S3RE_HOOK(0x005ad3b0, png_handle_bKGD, ChunkHandlerFn, Original_png_handle_bKGD, png_handle_bKGD);
-S3RE_HOOK(0x005ad860, png_handle_hIST, ChunkHandlerFn, Original_png_handle_hIST, png_handle_hIST);
-S3RE_HOOK(0x005adcb0, png_handle_pHYs, ChunkHandlerFn, Original_png_handle_pHYs, png_handle_pHYs);
-S3RE_HOOK(0x005ae070, png_handle_oFFs, ChunkHandlerFn, Original_png_handle_oFFs, png_handle_oFFs);
-S3RE_HOOK(0x005ae970, png_handle_tIME, ChunkHandlerFn, Original_png_handle_tIME, png_handle_tIME);
-S3RE_HOOK(0x005aed30, png_handle_tEXt, ChunkHandlerFn, Original_png_handle_tEXt, png_handle_tEXt);
-S3RE_HOOK(0x005af300, png_handle_unknown, ChunkHandlerFn, Original_png_handle_unknown, png_handle_unknown);
-S3RE_HOOK(0x005aaea0, png_handle_PLTE, ChunkHandlerFn, Original_png_handle_PLTE, png_handle_PLTE);
-S3RE_HOOK(0x005ab470, png_handle_gAMA, ChunkHandlerFn, Original_png_handle_gAMA, png_handle_gAMA);
+S3RE_HOOK(0x005aab20, png_handle_IHDR, decltype(&png_handle_IHDR), Original_png_handle_IHDR, png_handle_IHDR);
+S3RE_HOOK(0x005ab300, png_handle_IEND, decltype(&png_handle_IEND), Original_png_handle_IEND, png_handle_IEND);
+S3RE_HOOK(0x005ab8b0, png_handle_sBIT, decltype(&png_handle_sBIT), Original_png_handle_sBIT, png_handle_sBIT);
+S3RE_HOOK(0x005ace60, png_handle_tRNS, decltype(&png_handle_tRNS), Original_png_handle_tRNS, png_handle_tRNS);
+S3RE_HOOK(0x005ad3b0, png_handle_bKGD, decltype(&png_handle_bKGD), Original_png_handle_bKGD, png_handle_bKGD);
+S3RE_HOOK(0x005ad860, png_handle_hIST, decltype(&png_handle_hIST), Original_png_handle_hIST, png_handle_hIST);
+S3RE_HOOK(0x005adcb0, png_handle_pHYs, decltype(&png_handle_pHYs), Original_png_handle_pHYs, png_handle_pHYs);
+S3RE_HOOK(0x005ae070, png_handle_oFFs, decltype(&png_handle_oFFs), Original_png_handle_oFFs, png_handle_oFFs);
+S3RE_HOOK(0x005ae970, png_handle_tIME, decltype(&png_handle_tIME), Original_png_handle_tIME, png_handle_tIME);
+S3RE_HOOK(0x005aed30, png_handle_tEXt, decltype(&png_handle_tEXt), Original_png_handle_tEXt, png_handle_tEXt);
+S3RE_HOOK(0x005af300, png_handle_unknown, decltype(&png_handle_unknown), Original_png_handle_unknown, png_handle_unknown);
+S3RE_HOOK(0x005aaea0, png_handle_PLTE, decltype(&png_handle_PLTE), Original_png_handle_PLTE, png_handle_PLTE);
+S3RE_HOOK(0x005ab470, png_handle_gAMA, decltype(&png_handle_gAMA), Original_png_handle_gAMA, png_handle_gAMA);
 
 namespace {
 

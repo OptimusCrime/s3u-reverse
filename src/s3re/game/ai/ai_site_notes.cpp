@@ -42,12 +42,11 @@ constexpr std::uint16_t kBuildHouseNote = 4;     // T_DO_BUILD_HOUSE_NOTE
 
 }  // namespace
 
-using HasNoteNearFn = std::uint32_t(__fastcall*)(std::uint32_t type, std::uint32_t x, std::uint32_t y,
-                                                 std::uint32_t distance);
 
 std::uint32_t __fastcall AI_HasSiteNoteNear(std::uint32_t type, std::uint32_t x, std::uint32_t y,
                                             std::uint32_t distance);
 
+using HasNoteNearFn = decltype(&AI_HasSiteNoteNear);
 S3RE_HOOK(0x00571c40, AI_HasSiteNoteNear, HasNoteNearFn, Original_AI_HasSiteNoteNear, AI_HasSiteNoteNear);
 
 // Purpose: Whether the computer player already has a building order for

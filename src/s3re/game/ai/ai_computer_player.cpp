@@ -113,7 +113,6 @@ using namespace ai;
 
 using NoteIdFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t id);
 using NoteFn = std::uint32_t(__fastcall*)(s3re::game::ai::BlackBoardNote* self, void* edx);
-using NoteVoidFn = void(__fastcall*)(s3re::game::ai::ComputerPlayer* self, void* edx);
 using NoteVoidArgFn = void(__fastcall*)(ai::ComputerPlayer* self, void* edx, std::uint32_t arg);
 using AddNoteFn = std::uint32_t(__fastcall*)(ai::ComputerPlayer* self, void* edx, std::uint32_t note, std::uint32_t parent,
                                              std::uint32_t requester);
@@ -749,6 +748,7 @@ void __fastcall CComputerPlayer_Shutdown(ai::ComputerPlayer* self, void* /*edx*/
     AI_CEvaLand_Release();  // a tail call in the original
 }
 
+using NoteVoidFn = decltype(&CComputerPlayer_Destroy);
 S3RE_HOOK(0x005509d0, CComputerPlayer_Destroy, NoteVoidFn, Original_CComputerPlayer_Destroy, CComputerPlayer_Destroy);
 
 // Purpose: CComputerPlayer's destructor (a computer player leaves the

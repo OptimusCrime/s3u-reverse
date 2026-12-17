@@ -92,11 +92,6 @@ using msvc6::String;
 
 using Record0Fn = std::uint32_t(__fastcall*)(s3re::game::lobby::CLobbyClientError* self, void* edx);
 using Record1Fn = std::uint32_t(__fastcall*)(s3re::game::lobby::CLobbyClientError* self, void* edx, std::uint32_t a);
-using Record3Fn = std::uint32_t(__fastcall*)(s3re::game::lobby::CLobbyClientError* self, void* edx, std::uint32_t a, std::uint32_t b,
-                                             std::uint32_t c);
-using PlayerFullFn = std::uint32_t(__fastcall*)(s3re::game::lobby::Player* self, void* edx, std::uint32_t id, std::uint32_t unk08,
-                                                const String* name, const String* text, SocketAddress address,
-                                                std::uint32_t unk50);
 
 std::uint32_t __fastcall LobbyClient_CPlayer_ConstructFull(s3re::game::lobby::Player* self, void* edx, std::uint32_t id,
                                                           std::uint32_t unk08, const String* name,
@@ -341,6 +336,7 @@ void AssignThroughCopies(String* result, const char* buffer) {
 
 }  // namespace
 
+using PlayerFullFn = decltype(&LobbyClient_CPlayer_ConstructFull);
 S3RE_HOOK(0x005d9f40, LobbyClient_CPlayer_ConstructFull, PlayerFullFn, Original_LobbyClient_CPlayer_ConstructFull,
           LobbyClient_CPlayer_ConstructFull);
 
@@ -435,6 +431,7 @@ s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_Assign(lobby::Player* 
     return self;
 }
 
+using Record3Fn = decltype(&LobbyClient_CLobbyClientError_Construct);
 S3RE_HOOK(0x005d9a30, LobbyClient_CLobbyClientError_Construct, Record3Fn, Original_LobbyClient_CLobbyClientError_Construct,
           LobbyClient_CLobbyClientError_Construct);
 
@@ -462,7 +459,7 @@ void __fastcall LobbyClient_CLobbyClientError_Destroy(s3re::game::lobby::CLobbyC
     reinterpret_cast<framework::CObject*>(self)->Destroy();
 }
 
-S3RE_HOOK(0x005d9cc0, LobbyClient_CLobbyClientError_Describe, Record1Fn,
+S3RE_HOOK(0x005d9cc0, LobbyClient_CLobbyClientError_Describe, decltype(&LobbyClient_CLobbyClientError_Describe),
           Original_LobbyClient_CLobbyClientError_Describe, LobbyClient_CLobbyClientError_Describe);
 
 // Purpose: the error's message, "Lobby Client error #<code> occurred at

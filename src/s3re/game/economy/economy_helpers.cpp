@@ -25,8 +25,6 @@
 
 namespace s3re::game {
 
-using ClaimsFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t settler, std::uint32_t pile);
-
 // Purpose: Counts how many other thieves have recently picked a pile, so a thief (job ThiefChoosePile)
 // does not head for a pile that others will already empty.
 std::uint32_t __fastcall CGameData_CountOtherPileClaims(CGameData* world, void*, std::uint32_t settler,
@@ -42,6 +40,7 @@ std::uint32_t __fastcall CGameData_CountOtherPileClaims(CGameData* world, void*,
     return count;
 }
 
+using ClaimsFn = decltype(&CGameData_CountOtherPileClaims);
 S3RE_HOOK(0x00510800, CGameData_CountOtherPileClaims, ClaimsFn, Original_CGameData_CountOtherPileClaims,
           CGameData_CountOtherPileClaims);
 

@@ -62,12 +62,12 @@ std::uint32_t __fastcall CGameData_TileScreenY(CGameData* world, void* /*edx*/, 
     return 9u * y - height + 0xb6u;
 }
 
-S3RE_HOOK(0x005194e0, CGameData_IsOnMap, MapXYFn, Original_CGameData_IsOnMap, CGameData_IsOnMap);
-S3RE_HOOK(0x00519510, CGameData_IsInsideMapBorder, MapXYFn, Original_CGameData_IsInsideMapBorder,
+S3RE_HOOK(0x005194e0, CGameData_IsOnMap, decltype(&CGameData_IsOnMap), Original_CGameData_IsOnMap, CGameData_IsOnMap);
+S3RE_HOOK(0x00519510, CGameData_IsInsideMapBorder, decltype(&CGameData_IsInsideMapBorder), Original_CGameData_IsInsideMapBorder,
           CGameData_IsInsideMapBorder);
-S3RE_HOOK(0x00519610, CGameData_TileScreenX, MapXYFn, Original_CGameData_TileScreenX,
+S3RE_HOOK(0x00519610, CGameData_TileScreenX, decltype(&CGameData_TileScreenX), Original_CGameData_TileScreenX,
           CGameData_TileScreenX);
-S3RE_HOOK(0x00519640, CGameData_TileScreenY, MapXYFn, Original_CGameData_TileScreenY,
+S3RE_HOOK(0x00519640, CGameData_TileScreenY, decltype(&CGameData_TileScreenY), Original_CGameData_TileScreenY,
           CGameData_TileScreenY);
 
 #if S3RE_WITH_TESTS

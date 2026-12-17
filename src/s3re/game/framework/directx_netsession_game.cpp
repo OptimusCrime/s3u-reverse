@@ -2202,11 +2202,9 @@ std::uint32_t __stdcall DirectX_CGameNetSession_MatchSession(const std::uint8_t*
     return 0;
 }
 
-using MatchSessionFn = std::uint32_t(__stdcall*)(const std::uint8_t* desc, std::uint32_t timeout,
-                                                 std::uint32_t flags, CGameNetSession* session);
-
 S3RE_HOOK(0x005bc5f0, DirectX_CGameNetSession_IndexSessionPlayer, decltype(&DirectX_CGameNetSession_IndexSessionPlayer),
           Original_DirectX_CGameNetSession_IndexSessionPlayer, DirectX_CGameNetSession_IndexSessionPlayer);
+using MatchSessionFn = decltype(&DirectX_CGameNetSession_MatchSession);
 S3RE_HOOK(0x005bc580, DirectX_CGameNetSession_MatchSession, MatchSessionFn,
           Original_DirectX_CGameNetSession_MatchSession, DirectX_CGameNetSession_MatchSession);
 

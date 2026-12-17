@@ -34,13 +34,12 @@ constexpr std::uintptr_t kFindNode = 0x00573be0;  // AI::FindNode (fastcall)
 
 }  // namespace
 
-using FindNodeFn = AiPlayerData** (__fastcall*)(AiPlayerData** out, std::uint32_t player, std::uint32_t area);
-using ForceProductionFn = std::uint32_t(__fastcall*)(std::uint32_t player, std::uint32_t area);
-
 AiPlayerData** __fastcall AI_FindNode(AiPlayerData** out, std::uint32_t player, std::uint32_t area);
 std::uint32_t __fastcall AI_IsForceProduction(std::uint32_t player, std::uint32_t area);
 
+using FindNodeFn = decltype(&AI_FindNode);
 S3RE_HOOK(0x00573be0, AI_FindNode, FindNodeFn, Original_AI_FindNode, AI_FindNode);
+using ForceProductionFn = decltype(&AI_IsForceProduction);
 S3RE_HOOK(0x00572fa0, AI_IsForceProduction, ForceProductionFn, Original_AI_IsForceProduction,
           AI_IsForceProduction);
 

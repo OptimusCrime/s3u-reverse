@@ -18,7 +18,6 @@
 
 namespace s3re::msvc6 {
 
-using XtoaFn = std::uint32_t(__cdecl*)(std::uint32_t value, char* buffer, std::uint32_t radix, int negative);
 using ItoaFn = char*(__cdecl*)(std::uint32_t value, char* buffer, std::uint32_t radix);
 
 std::uint32_t __cdecl Crt_xtoa(std::uint32_t value, char* buffer, std::uint32_t radix, int negative);
@@ -26,10 +25,11 @@ char* __cdecl Crt_itoa(std::uint32_t value, char* buffer, std::uint32_t radix);
 char* __cdecl Crt_ultoa(std::uint32_t value, char* buffer, std::uint32_t radix);
 char* __cdecl Crt_ltoa(std::uint32_t value, char* buffer, std::uint32_t radix);
 
+using XtoaFn = decltype(&Crt_xtoa);
 S3RE_HOOK(0x00621324, Crt_xtoa, XtoaFn, Original_Crt_xtoa, Crt_xtoa);
-S3RE_HOOK(0x00621380, Crt_itoa, ItoaFn, Original_Crt_itoa, Crt_itoa);
-S3RE_HOOK(0x006213aa, Crt_ultoa, ItoaFn, Original_Crt_ultoa, Crt_ultoa);
-S3RE_HOOK(0x006212f7, Crt_ltoa, ItoaFn, Original_Crt_ltoa, Crt_ltoa);
+S3RE_HOOK(0x00621380, Crt_itoa, decltype(&Crt_itoa), Original_Crt_itoa, Crt_itoa);
+S3RE_HOOK(0x006213aa, Crt_ultoa, decltype(&Crt_ultoa), Original_Crt_ultoa, Crt_ultoa);
+S3RE_HOOK(0x006212f7, Crt_ltoa, decltype(&Crt_ltoa), Original_Crt_ltoa, Crt_ltoa);
 
 namespace {
 constexpr std::uint32_t kDecimal = 10;

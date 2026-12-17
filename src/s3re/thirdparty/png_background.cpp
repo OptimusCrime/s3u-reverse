@@ -32,19 +32,13 @@
 
 namespace s3re::thirdparty {
 
-using PngDoBackgroundFn = void(__cdecl*)(PngRowInfo* info, std::uint8_t* row, const PngColor16* transValues,
-                                         const PngColor16* background, const PngColor16* background1,
-                                         const std::uint8_t* gammaTable, const std::uint8_t* gammaFrom1,
-                                         const std::uint8_t* gammaTo1, std::uint16_t** gamma16,
-                                         std::uint16_t** gamma16From1, std::uint16_t** gamma16To1,
-                                         std::int32_t gammaShift);
-
 void __cdecl png_do_background(PngRowInfo* info, std::uint8_t* row, const PngColor16* transValues,
                                const PngColor16* background, const PngColor16* background1,
                                const std::uint8_t* gammaTable, const std::uint8_t* gammaFrom1,
                                const std::uint8_t* gammaTo1, std::uint16_t** gamma16, std::uint16_t** gamma16From1,
                                std::uint16_t** gamma16To1, std::int32_t gammaShift);
 
+using PngDoBackgroundFn = decltype(&png_do_background);
 S3RE_HOOK(0x005a7900, png_do_background, PngDoBackgroundFn, Original_png_do_background, png_do_background);
 
 namespace {

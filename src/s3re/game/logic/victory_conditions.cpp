@@ -206,8 +206,6 @@ std::int32_t DecideByTeams(CLogicThread* self, MilitaryCounts& military, std::in
 
 }  // namespace
 
-using CheckVictoryConditionsFn = std::int32_t(__fastcall*)(CLogicThread* self, void* edx);
-
 // Purpose: Decides a game on a map with victory conditions (destroy players or buildings, hold places,
 // protect players for a time, collect goods): won, lost or not yet; without conditions the game is won when
 // only the local player's team has military buildings left, and lost when the local player has none.
@@ -255,6 +253,7 @@ std::int32_t __fastcall CLogicThread_CheckVictoryConditions(CLogicThread* self, 
     return DecideByTeams(self, military, result, anyCondition);
 }
 
+using CheckVictoryConditionsFn = decltype(&CLogicThread_CheckVictoryConditions);
 S3RE_HOOK(0x005145c0, CLogicThread_CheckVictoryConditions, CheckVictoryConditionsFn,
           Original_CLogicThread_CheckVictoryConditions, CLogicThread_CheckVictoryConditions);
 

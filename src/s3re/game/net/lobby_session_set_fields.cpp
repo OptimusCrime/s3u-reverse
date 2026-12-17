@@ -105,10 +105,6 @@ void AssignString(String* self, const String* x) {
 
 }  // namespace
 
-using SetSessionFieldsFn = void(__fastcall*)(void* self, void* edx, std::uint32_t flags, const String* a,
-                                             const String* b, std::uint32_t unused, std::uint32_t d,
-                                             std::uint32_t e, const void* record, const void* bytes,
-                                             std::uint32_t count);
 
 // Purpose: Updates the chosen fields of a lobby session/game description
 // record (names, two values, the embedded record and a data block),
@@ -143,6 +139,7 @@ void __fastcall Lobby_SetSessionFields(void* selfPtr, void* /*edx*/, std::uint32
     }
 }
 
+using SetSessionFieldsFn = decltype(&Lobby_SetSessionFields);
 S3RE_HOOK(0x005dbf80, Lobby_SetSessionFields, SetSessionFieldsFn, Original_Lobby_SetSessionFields,
           Lobby_SetSessionFields);
 

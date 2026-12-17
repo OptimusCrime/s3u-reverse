@@ -137,8 +137,6 @@ std::uint32_t ServerName(VectorBase* servers, std::uint32_t i) {
 
 }  // namespace
 
-using GetNamesFn = VectorBase*(__fastcall*)(void* self, void* edx, VectorBase* result, std::uint32_t unused);
-
 // Purpose: The sorted list of the lobby servers' names (refreshed from the
 // session first), probably for the server selection list.
 VectorBase* __fastcall LobbyClient_GetLobbyServerNames(void* selfPtr, void* /*edx*/, VectorBase* result,
@@ -227,6 +225,7 @@ VectorBase* __fastcall LobbyClient_GetLobbyServerNames(void* selfPtr, void* /*ed
     return result;
 }
 
+using GetNamesFn = decltype(&LobbyClient_GetLobbyServerNames);
 S3RE_HOOK(0x005dccb0, LobbyClient_CLobbyClient_GetLobbyServerNames, GetNamesFn,
           Original_LobbyClient_CLobbyClient_GetLobbyServerNames, LobbyClient_GetLobbyServerNames);
 

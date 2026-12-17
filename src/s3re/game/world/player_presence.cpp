@@ -33,9 +33,6 @@ static_assert(sizeof(CGameData::warmap_a[0]) == 960);
 
 }  // namespace
 
-using NearFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y,
-                                          std::uint32_t radius, std::uint32_t player);
-
 // Purpose: Whether any other player is present near a tile, using a coarse map of who is where. Probably
 // used for military or territory decisions.
 std::uint32_t __fastcall CGameData_IsOtherPlayerNear(CGameData* world, void*, std::uint32_t x, std::uint32_t y,
@@ -67,6 +64,7 @@ std::uint32_t __fastcall CGameData_IsOtherPlayerNear(CGameData* world, void*, st
     return 0;
 }
 
+using NearFn = decltype(&CGameData_IsOtherPlayerNear);
 S3RE_HOOK(0x00510650, CGameData_IsOtherPlayerNear, NearFn, Original_CGameData_IsOtherPlayerNear,
           CGameData_IsOtherPlayerNear);
 

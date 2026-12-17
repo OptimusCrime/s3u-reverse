@@ -1286,8 +1286,6 @@ void CheckMission(Check& m, std::uint32_t mission) {
 
 }  // namespace
 
-using CheckGameEndFn = std::uint8_t(__fastcall*)(CLogicThread* self, void* edx);
-
 // Purpose: Decides whether the game is won or lost, every 50 ticks: by the "new game objectives" when their
 // time is up, else by the map's victory conditions or the campaign mission's own goals. The result goes to
 // g_gameOutcome, from which the logic thread announces the end of the game.
@@ -1312,6 +1310,7 @@ std::uint8_t __fastcall CLogicThread_CheckGameEnd(CLogicThread* self, void*) {
     return static_cast<std::uint8_t>(g_gameOutcome);
 }
 
+using CheckGameEndFn = decltype(&CLogicThread_CheckGameEnd);
 S3RE_HOOK(0x00511c50, CLogicThread_CheckGameEnd, CheckGameEndFn, Original_CLogicThread_CheckGameEnd,
           CLogicThread_CheckGameEnd);
 

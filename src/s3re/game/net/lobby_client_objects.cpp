@@ -85,7 +85,6 @@ using lobby::LobbySession;
 using lobby::Player;
 
 using Obj0Fn = std::uint32_t(__fastcall*)(s3re::game::lobby::Player* self, void* edx);
-using Obj1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 
 s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMGetLobbyServerList_Construct(s3re::game::framework::CLMGeneric* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CHelperThread_DeletingDestructor(void* self, void* edx, std::uint32_t flags);
@@ -189,6 +188,7 @@ s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMGetLobbyServerList_Constr
     return self;
 }
 
+using Obj1Fn = decltype(&LobbyClient_CHelperThread_DeletingDestructor);
 S3RE_HOOK(0x005e1690, LobbyClient_CHelperThread_DeletingDestructor, Obj1Fn,
           Original_LobbyClient_CHelperThread_DeletingDestructor, LobbyClient_CHelperThread_DeletingDestructor);
 
@@ -230,7 +230,7 @@ void __fastcall LobbyClient_CLobbySession_SendLocked(game::lobby::LobbySession* 
     lock.Unlock();
 }
 
-S3RE_HOOK(0x005d9e20, LobbyClient_CPlayer_Construct, Obj0Fn, Original_LobbyClient_CPlayer_Construct,
+S3RE_HOOK(0x005d9e20, LobbyClient_CPlayer_Construct, decltype(&LobbyClient_CPlayer_Construct), Original_LobbyClient_CPlayer_Construct,
           LobbyClient_CPlayer_Construct);
 
 // Purpose: constructor of an empty lobby player record.

@@ -103,10 +103,9 @@ void __cdecl FreeAfterError(PngStruct* png) {
 
 }  // namespace
 
-using CreateReadStructFn = PngStruct*(__cdecl*)(const char* version, void* errorPtr, void* errorFn, void* warnFn);
-
 PngStruct* __cdecl png_create_read_struct(const char* version, void* errorPtr, void* errorFn, void* warnFn);
 
+using CreateReadStructFn = decltype(&png_create_read_struct);
 S3RE_HOOK(0x005a5030, png_create_read_struct, CreateReadStructFn, Original_png_create_read_struct,
           png_create_read_struct);
 

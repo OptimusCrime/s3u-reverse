@@ -410,18 +410,15 @@ std::int32_t __fastcall CTextButton_Draw(std::uintptr_t self, void*, framework::
     return ElementReleaseDC(element, surface, dc);
 }
 
-using StaticTextDrawFn = std::int32_t(__fastcall*)(ui::CStaticText* self, void* edx, framework::CSurface* surface,
-                                                   const RECT* clip, std::uint32_t b);
-
 S3RE_HOOK(0x00415cd0, CScreenElement_GetClippedDC, decltype(&CScreenElement_GetClippedDC), Original_CScreenElement_GetClippedDC,
           CScreenElement_GetClippedDC);
-using TextViewDrawFn = std::int32_t(__fastcall*)(std::uintptr_t self, void* edx, framework::CSurface* surface,
-                                                 const RECT* clip, const RECT* b);
+using TextViewDrawFn = decltype(&CTextView_Draw);
 S3RE_HOOK(0x004212b0, CTextView_Draw, TextViewDrawFn, Original_CTextView_Draw, CTextView_Draw);
 using ListBoxDrawFn = std::int32_t(__fastcall*)(std::uintptr_t self, void* edx, framework::CSurface* surface,
                                                 const RECT* clip, const RECT* b);
-S3RE_HOOK(0x0041f700, CListBox_Draw, ListBoxDrawFn, Original_CListBox_Draw, CListBox_Draw);
-S3RE_HOOK(0x0041b980, CTextButton_Draw, ListBoxDrawFn, Original_CTextButton_Draw, CTextButton_Draw);
+S3RE_HOOK(0x0041f700, CListBox_Draw, decltype(&CListBox_Draw), Original_CListBox_Draw, CListBox_Draw);
+S3RE_HOOK(0x0041b980, CTextButton_Draw, decltype(&CTextButton_Draw), Original_CTextButton_Draw, CTextButton_Draw);
+using StaticTextDrawFn = decltype(&CStaticText_Draw);
 S3RE_HOOK(0x0041ca70, CStaticText_Draw, StaticTextDrawFn, Original_CStaticText_Draw, CStaticText_Draw);
 
 }  // namespace s3re::game

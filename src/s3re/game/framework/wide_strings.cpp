@@ -54,8 +54,8 @@ using WcstombsFn = std::uint32_t(__cdecl*)(char* to, const std::uint16_t* from, 
 
 }  // namespace
 
-using WideToNarrowFn = msvc6::String*(__fastcall*)(msvc6::String* result, const msvc6::WString* source);
 msvc6::String* __fastcall WideToNarrowString(msvc6::String* result, const msvc6::WString* source);
+using WideToNarrowFn = decltype(&WideToNarrowString);
 S3RE_HOOK(0x0060b6a0, WideToNarrowString, WideToNarrowFn, Original_WideToNarrowString, WideToNarrowString);
 
 // Purpose: Converts a 16-bit text (an edit field's) to an 8-bit string.
@@ -221,8 +221,8 @@ using WAssignFn = msvc6::WString*(__fastcall*)(msvc6::WString* self, void* edx, 
 
 }  // namespace
 
-using NarrowToWideFn = msvc6::WString*(__fastcall*)(msvc6::WString* result, const msvc6::String* source);
 msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);
+using NarrowToWideFn = decltype(&NarrowToWideString);
 S3RE_HOOK(0x0060b840, NarrowToWideString, NarrowToWideFn, Original_NarrowToWideString, NarrowToWideString);
 
 // Purpose: Converts an 8-bit string to a 16-bit text (for an edit field).

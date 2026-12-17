@@ -114,10 +114,10 @@ void DestroyName(String* s) {
 
 std::uint32_t __fastcall RunningSessionVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
 std::uint32_t __fastcall RunningSessionVector_CopyPart(VectorBase* self, void* edx, const VectorBase* from);
-using ResizeFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint32_t n);
-using CopyPartFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, const VectorBase* from);
+using ResizeFn = decltype(&RunningSessionVector_BareResize);
 S3RE_HOOK(0x00463510, RunningSessionVector_BareResize, ResizeFn, Original_RunningSessionVector_BareResize,
           RunningSessionVector_BareResize);
+using CopyPartFn = decltype(&RunningSessionVector_CopyPart);
 S3RE_HOOK(0x00463dd0, RunningSessionVector_CopyPart, CopyPartFn, Original_RunningSessionVector_CopyPart,
           RunningSessionVector_CopyPart);
 

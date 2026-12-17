@@ -115,7 +115,6 @@ Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) {
 
 }  // namespace
 
-using ValueFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t value);
 using Alloc36700Fn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t a0,
                                                 std::uint32_t a1, std::uint32_t a2,
                                                 std::uint32_t a3, std::uint32_t a4,
@@ -128,7 +127,6 @@ using QueuePendingEventFn = std::uint32_t(__fastcall*)(CGameData* world, void* e
                                                        std::uint32_t a, std::uint32_t b);
 using QueueTileFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x,
                                                std::uint32_t y, std::uint32_t player);
-using NoArgFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx);
 using PositionFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x,
                                               std::uint32_t y);
 using ReplaceTileFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x,
@@ -392,6 +390,7 @@ void __fastcall CGameData_QueuePendingEvent(CGameData* world, void*, std::uint32
     }
 }
 
+using ValueFn = decltype(&CGameData_AllocBuildingExtra);
 S3RE_HOOK(0x004df0a0, CGameData_AllocBuildingExtra, ValueFn, Original_CGameData_AllocBuildingExtra,
           CGameData_AllocBuildingExtra);
 S3RE_HOOK(0x004fefd0, CGameData_AddTimer, decltype(&CGameData_AddTimer),
@@ -410,6 +409,7 @@ S3RE_HOOK(0x0051c560, CGameData_ReplaceTileWord16AndQueue, decltype(&CGameData_R
           Original_CGameData_ReplaceTileWord16AndQueue, CGameData_ReplaceTileWord16AndQueue);
 S3RE_HOOK(0x0051c820, CGameData_ReplaceTileByte10AndQueue, decltype(&CGameData_ReplaceTileByte10AndQueue),
           Original_CGameData_ReplaceTileByte10AndQueue, CGameData_ReplaceTileByte10AndQueue);
+using NoArgFn = decltype(&CGameData_CountDownTimers);
 S3RE_HOOK(0x004fee00, CGameData_CountDownTimers, NoArgFn, Original_CGameData_CountDownTimers,
           CGameData_CountDownTimers);
 S3RE_HOOK(0x00510770, CGameData_AddPileClaim, decltype(&CGameData_AddPileClaim),

@@ -134,7 +134,6 @@ std::uint8_t TopByte(const void* self) {
 
 using ObjFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Obj1Fn = s3re::game::lobby_protocol::PlayerIndex*(__fastcall*)(void* self, void* edx, std::uint32_t a);
-using Obj2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 
 std::uint32_t __fastcall Net_DeletePointee_49d980(void* self, void* edx);
 std::uint32_t __fastcall NetSession_SetPair_5bd200(void* self, void* edx, std::uint32_t a, std::uint32_t b);
@@ -151,7 +150,7 @@ std::uint32_t __fastcall DirectX_CPlayer_Clear(framework::CPlayer* self, void* e
 std::uint32_t __fastcall Win32_CWin32Handle_Close(framework::CWin32Handle* self, void* edx);
 s3re::game::framework::CThread* __fastcall Win32_CThread_Construct(s3re::game::framework::CThread* self, void* edx, std::uint32_t a, std::uint32_t b);
 
-S3RE_HOOK(0x0049d980, Net_DeletePointee_49d980, ObjFn, Original_Net_DeletePointee_49d980, Net_DeletePointee_49d980);
+S3RE_HOOK(0x0049d980, Net_DeletePointee_49d980, decltype(&Net_DeletePointee_49d980), Original_Net_DeletePointee_49d980, Net_DeletePointee_49d980);
 
 // Purpose: Frees the block an object points to with its first field
 // (network helper code; probably the destructor of an owning pointer).
@@ -160,6 +159,7 @@ std::uint32_t __fastcall Net_DeletePointee_49d980(void* self, void* /*edx*/) {
     return 0;
 }
 
+using Obj2Fn = decltype(&NetSession_SetPair_5bd200);
 S3RE_HOOK(0x005bd200, NetSession_SetPair_5bd200, Obj2Fn, Original_NetSession_SetPair_5bd200,
           NetSession_SetPair_5bd200);
 
@@ -171,7 +171,7 @@ std::uint32_t __fastcall NetSession_SetPair_5bd200(void* self, void* /*edx*/, st
     return reinterpret_cast<std::uint32_t>(self);
 }
 
-S3RE_HOOK(0x005dc810, Lobby_ZeroThreeDwords_5dc810, ObjFn, Original_Lobby_ZeroThreeDwords_5dc810,
+S3RE_HOOK(0x005dc810, Lobby_ZeroThreeDwords_5dc810, decltype(&Lobby_ZeroThreeDwords_5dc810), Original_Lobby_ZeroThreeDwords_5dc810,
           Lobby_ZeroThreeDwords_5dc810);
 
 // Purpose: Empties a three-field lobby record (probably the constructor of
@@ -208,7 +208,7 @@ s3re::game::framework::CMemoryBlock* __fastcall Lobby_CMemoryBlock_Construct(CMe
     return block;
 }
 
-S3RE_HOOK(0x005ec1e0, Lobby_ZeroSixDwords_5ec1e0, ObjFn, Original_Lobby_ZeroSixDwords_5ec1e0,
+S3RE_HOOK(0x005ec1e0, Lobby_ZeroSixDwords_5ec1e0, decltype(&Lobby_ZeroSixDwords_5ec1e0), Original_Lobby_ZeroSixDwords_5ec1e0,
           Lobby_ZeroSixDwords_5ec1e0);
 
 // Purpose: Empties a six-field lobby record (probably a constructor).
@@ -258,7 +258,7 @@ s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_Const
     return session;
 }
 
-S3RE_HOOK(0x005ebfb0, Lobby_Init_5ebfb0, ObjFn, Original_Lobby_Init_5ebfb0, Lobby_Init_5ebfb0);
+S3RE_HOOK(0x005ebfb0, Lobby_Init_5ebfb0, decltype(&Lobby_Init_5ebfb0), Original_Lobby_Init_5ebfb0, Lobby_Init_5ebfb0);
 
 // Purpose: Empties a lobby record (probably the constructor of a record
 // holding a container with an allocator byte at +8).
@@ -550,13 +550,13 @@ S3RE_TEST(FrameworkHelpers_ComparisonDetectsWrongImplementation) {
 //   - ~string of +0x18 (inlined the same way).
 // EAX is not used by callers.
 
-using DestroyMembersFn = void(__fastcall*)(s3re::game::DirkPlayer* self, void* edx);
 void __fastcall DirkPlayer_Destruct(s3re::game::DirkPlayer* self, void* edx);
 
 namespace {
 
 }  // namespace
 
+using DestroyMembersFn = decltype(&DirkPlayer_Destruct);
 S3RE_HOOK(0x0049ec80, DirkPlayer_Destruct, DestroyMembersFn, Original_DirkPlayer_Destruct,
           DirkPlayer_Destruct);
 

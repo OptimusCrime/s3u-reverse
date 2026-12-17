@@ -226,10 +226,6 @@ using DIExceptionConstructFn = void*(__fastcall*)(void* self, void* edx, std::in
                                                   std::uint32_t mostDerived);
 using DIDescribeFn = String*(__fastcall*)(void* self, void* edx, String* result);
 using DIErrorCodeToStringFn = String*(__fastcall*)(String* result, std::int32_t code);
-using DICheckResultFn = std::int32_t(__fastcall*)(void* self, void* edx, std::int32_t hr, const char* where);
-using DIThisFn = std::uint32_t(__fastcall*)(s3re::game::framework::CDIMouse* self, void* edx);
-using DIReadFn = std::uint32_t(__fastcall*)(s3re::game::framework::CDIMouse* self, void* edx, void* data, std::uint32_t count,
-                                            std::uint32_t flags);
 
 void* __fastcall DirectX_CDirectInputException_Construct(s3re::game::framework::CDirectInputException* self, void* edx, std::int32_t hr,
                                                          const char* where, std::uint32_t mostDerived);
@@ -343,7 +339,7 @@ String* __fastcall DirectX_CDirectInputException_GetDescription(s3re::game::fram
     return DescribeResultException(self, result, texts::kDirectInputError.c_str(), kErrorCodeToString);
 }
 
-S3RE_HOOK(0x005bfdb0, DirectX_CDirectPlayException_Construct, DIExceptionConstructFn,
+S3RE_HOOK(0x005bfdb0, DirectX_CDirectPlayException_Construct, decltype(&DirectX_CDirectPlayException_Construct),
           Original_DirectX_CDirectPlayException_Construct, DirectX_CDirectPlayException_Construct);
 
 // Purpose: constructor of the exception a failed DirectPlay call throws
@@ -355,7 +351,7 @@ void* __fastcall DirectX_CDirectPlayException_Construct(void* self, void* /*edx*
                                     vtables::kCDirectPlayException, kPlayGetDescription);
 }
 
-S3RE_HOOK(0x005c0110, DirectX_CDirectPlayException_GetDescription, DIDescribeFn,
+S3RE_HOOK(0x005c0110, DirectX_CDirectPlayException_GetDescription, decltype(&DirectX_CDirectPlayException_GetDescription),
           Original_DirectX_CDirectPlayException_GetDescription, DirectX_CDirectPlayException_GetDescription);
 
 // Purpose: the text of a DirectPlay error for the error report:
@@ -364,7 +360,7 @@ String* __fastcall DirectX_CDirectPlayException_GetDescription(void* self, void*
     return DescribeResultException(self, result, texts::kDirectPlayError.c_str(), kPlayErrorCodeToString);
 }
 
-S3RE_HOOK(0x005be180, DirectX_CDirectDrawException_Construct, DIExceptionConstructFn,
+S3RE_HOOK(0x005be180, DirectX_CDirectDrawException_Construct, decltype(&DirectX_CDirectDrawException_Construct),
           Original_DirectX_CDirectDrawException_Construct, DirectX_CDirectDrawException_Construct);
 
 // Purpose: constructor of the exception a failed DirectDraw call throws
@@ -375,7 +371,7 @@ void* __fastcall DirectX_CDirectDrawException_Construct(void* self, void* /*edx*
                                     vtables::kCDirectDrawException, kDrawGetDescription);
 }
 
-S3RE_HOOK(0x005be4e0, DirectX_CDirectDrawException_GetDescription, DIDescribeFn,
+S3RE_HOOK(0x005be4e0, DirectX_CDirectDrawException_GetDescription, decltype(&DirectX_CDirectDrawException_GetDescription),
           Original_DirectX_CDirectDrawException_GetDescription, DirectX_CDirectDrawException_GetDescription);
 
 // Purpose: the text of a DirectDraw error for the error report:
@@ -435,7 +431,7 @@ String* NameOfCode(String* result, std::int32_t code, const DSErrorName (&table)
 
 }  // namespace
 
-S3RE_HOOK(0x005b98e0, DirectX_CDirectInputException_ErrorCodeToString, DIErrorCodeToStringFn,
+S3RE_HOOK(0x005b98e0, DirectX_CDirectInputException_ErrorCodeToString, decltype(&DirectX_CDirectInputException_ErrorCodeToString),
           Original_DirectX_CDirectInputException_ErrorCodeToString,
           DirectX_CDirectInputException_ErrorCodeToString);
 
@@ -447,7 +443,7 @@ String* __fastcall DirectX_CDirectInputException_ErrorCodeToString(String* resul
 
 String* __fastcall DirectX_CDirectPlayException_ErrorCodeToString(String* result, std::int32_t code);
 
-S3RE_HOOK(0x005c0430, DirectX_CDirectPlayException_ErrorCodeToString, DIErrorCodeToStringFn,
+S3RE_HOOK(0x005c0430, DirectX_CDirectPlayException_ErrorCodeToString, decltype(&DirectX_CDirectPlayException_ErrorCodeToString),
           Original_DirectX_CDirectPlayException_ErrorCodeToString,
           DirectX_CDirectPlayException_ErrorCodeToString);
 
@@ -460,7 +456,7 @@ String* __fastcall DirectX_CDirectPlayException_ErrorCodeToString(String* result
 
 String* __fastcall DirectX_CDirectDrawException_ErrorCodeToString(String* result, std::int32_t code);
 
-S3RE_HOOK(0x005be800, DirectX_CDirectDrawException_ErrorCodeToString, DIErrorCodeToStringFn,
+S3RE_HOOK(0x005be800, DirectX_CDirectDrawException_ErrorCodeToString, decltype(&DirectX_CDirectDrawException_ErrorCodeToString),
           Original_DirectX_CDirectDrawException_ErrorCodeToString,
           DirectX_CDirectDrawException_ErrorCodeToString);
 
@@ -470,6 +466,7 @@ String* __fastcall DirectX_CDirectDrawException_ErrorCodeToString(String* result
     return NameOfCode(result, code, g_ddErrorNames.get());
 }
 
+using DICheckResultFn = decltype(&DirectX_CDirectInputErrorHandler_CheckResult);
 S3RE_HOOK(0x005b9bb0, DirectX_CDirectInputErrorHandler_CheckResult, DICheckResultFn,
           Original_DirectX_CDirectInputErrorHandler_CheckResult, DirectX_CDirectInputErrorHandler_CheckResult);
 
@@ -721,6 +718,7 @@ std::uint32_t __fastcall DirectX_CDIMouse_Initialize(s3re::game::framework::CDIM
     return static_cast<std::uint32_t>(reinterpret_cast<framework::CDirectInputDevice*>(self)->DISetEventNotification(handle));
 }
 
+using DIThisFn = decltype(&DirectX_CDIMouse_HasBufferedData);
 S3RE_HOOK(0x005ba260, DirectX_CDIMouse_HasBufferedData, DIThisFn, Original_DirectX_CDIMouse_HasBufferedData,
           DirectX_CDIMouse_HasBufferedData);
 
@@ -732,6 +730,7 @@ std::uint32_t __fastcall DirectX_CDIMouse_HasBufferedData(s3re::game::framework:
     return count != 0 ? 1 : 0;
 }
 
+using DIReadFn = decltype(&DirectX_CDIMouse_ReadBufferedData);
 S3RE_HOOK(0x005ba290, DirectX_CDIMouse_ReadBufferedData, DIReadFn, Original_DirectX_CDIMouse_ReadBufferedData,
           DirectX_CDIMouse_ReadBufferedData);
 

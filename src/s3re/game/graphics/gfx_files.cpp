@@ -59,8 +59,6 @@ std::uint32_t __fastcall IsPathOnRemovableDrive(void* self, void* edx, const msv
                                                 std::uint32_t otherwise);
 
 using CloseFn = void(__fastcall*)(gfx::CGraphicsData* self, void* edx);
-using RemovableFn = std::uint32_t(__fastcall*)(void* self, void* edx, const msvc6::String* path,
-                                               std::uint32_t otherwise);
 
 S3RE_HOOK(0x005fa690, CGraphicsData_Close, decltype(&CGraphicsData_Close), Original_CGraphicsData_Close, CGraphicsData_Close);
 
@@ -93,6 +91,7 @@ void __fastcall CGraphicsData_Close(gfx::CGraphicsData* self, void* /*edx*/) {
     gfx->language = 0;
 }
 
+using RemovableFn = decltype(&IsPathOnRemovableDrive);
 S3RE_HOOK(0x005fa750, IsPathOnRemovableDrive, RemovableFn, Original_IsPathOnRemovableDrive, IsPathOnRemovableDrive);
 
 // Purpose: whether the graphics folder is on a removable drive or CD (the

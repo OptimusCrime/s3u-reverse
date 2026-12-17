@@ -559,8 +559,8 @@ using OnKeyDownFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, u
 S3RE_HOOK(0x00419b80, CEditControl_Draw, decltype(&CEditControl_Draw), Original_CEditControl_Draw, CEditControl_Draw);
 S3RE_HOOK(0x00419630, CEditControl_ScrollToCursor,decltype(&CEditControl_ScrollToCursor), Original_CEditControl_ScrollToCursor,
           CEditControl_ScrollToCursor);
-S3RE_HOOK(0x00419280, CEditControl_OnChar, OnKeyDownFn, Original_CEditControl_OnChar, CEditControl_OnChar);
-S3RE_HOOK(0x00418fe0, CEditControl_OnKeyDown, OnKeyDownFn, Original_CEditControl_OnKeyDown,
+S3RE_HOOK(0x00419280, CEditControl_OnChar, decltype(&CEditControl_OnChar), Original_CEditControl_OnChar, CEditControl_OnChar);
+S3RE_HOOK(0x00418fe0, CEditControl_OnKeyDown, decltype(&CEditControl_OnKeyDown), Original_CEditControl_OnKeyDown,
           CEditControl_OnKeyDown);
 
 }  // namespace s3re::game

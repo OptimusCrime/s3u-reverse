@@ -81,8 +81,7 @@ WString* __fastcall WString_AssignChars(WString* self, void*, const std::uint16_
     return self;
 }
 
-using WStringAssignCharsFn = WString*(__fastcall*)(WString* self, void* edx, const std::uint16_t* s, std::uint32_t n);
-
+using WStringAssignCharsFn = decltype(&WString_AssignChars);
 S3RE_HOOK(0x004a0f50, WString_AssignChars, WStringAssignCharsFn, Original_WString_AssignChars, WString_AssignChars);
 
 #if S3RE_WITH_TESTS

@@ -109,10 +109,10 @@ std::uint32_t __fastcall CListView_OnScrollBarMoved(ui::CListView* self, void*, 
     return self->scroll_listener->Invoke(self->Element(), static_cast<std::uint32_t>(self->top_line));
 }
 
-using ButtonClickedFn = std::uint32_t(__fastcall*)(s3re::game::CVScrollBar* self, void* edx, std::uint32_t sender);
 using ScrolledFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t sender,
                                               std::uint32_t value);
 
+using ButtonClickedFn = decltype(&CVScrollBar_OnButtonClicked);
 S3RE_HOOK(0x0041e410, CVScrollBar_OnButtonClicked, ButtonClickedFn, Original_CVScrollBar_OnButtonClicked,
           CVScrollBar_OnButtonClicked);
 S3RE_HOOK(0x0041f6b0, CListBox_OnScrollBarMoved, decltype(&CListBox_OnScrollBarMoved), Original_CListBox_OnScrollBarMoved,

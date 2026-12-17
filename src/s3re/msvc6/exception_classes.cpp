@@ -91,8 +91,6 @@ void CopyTextTo(char** to, const char* const* text) {
 }  // namespace
 
 using FromTextFn = void*(__fastcall*)(void* self, void* edx, const char* const* what);
-using FromStringFn = void*(__fastcall*)(void* self, void* edx, const String* message);
-using DeletingFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t flags);
 
 void* __fastcall Exception_FromText(void* self, void* edx, const char* const* what);
 void* __fastcall Exception_Copy(void* self, void* edx, const void* x);
@@ -102,22 +100,24 @@ void* __fastcall LengthError_Copy(void* self, void* edx, const void* x);
 void __fastcall LengthError_Destroy(void* self, void* edx);
 void* __fastcall LengthError_DeletingDestructor(void* self, void* edx, std::uint32_t flags);
 void __fastcall LengthError_Doraise(void* self, void* edx);
-using FromTextValueFn = void*(__fastcall*)(void* self, void* edx, const char* what);
 void* __fastcall NonRttiObject_Construct(void* self, void* edx, const char* what);
 void* __fastcall BadCast_Construct(void* self, void* edx, const char* const* what);
 
-S3RE_HOOK(0x006215c3, Exception_FromText, FromTextFn, Original_Exception_FromText, Exception_FromText);
-S3RE_HOOK(0x00621600, Exception_Copy, CopyFn, Original_Exception_Copy, Exception_Copy);
-S3RE_HOOK(0x0062164a, Exception_Destroy, DestroyFn, Original_Exception_Destroy, Exception_Destroy);
+S3RE_HOOK(0x006215c3, Exception_FromText, decltype(&Exception_FromText), Original_Exception_FromText, Exception_FromText);
+S3RE_HOOK(0x00621600, Exception_Copy, decltype(&Exception_Copy), Original_Exception_Copy, Exception_Copy);
+S3RE_HOOK(0x0062164a, Exception_Destroy, decltype(&Exception_Destroy), Original_Exception_Destroy, Exception_Destroy);
+using FromStringFn = decltype(&LogicError_FromString);
 S3RE_HOOK(0x0061e554, LogicError_FromString, FromStringFn, Original_LogicError_FromString, LogicError_FromString);
-S3RE_HOOK(0x0061e62e, LengthError_Copy, CopyFn, Original_LengthError_Copy, LengthError_Copy);
-S3RE_HOOK(0x0061e5b8, LengthError_Destroy, DestroyFn, Original_LengthError_Destroy, LengthError_Destroy);
+S3RE_HOOK(0x0061e62e, LengthError_Copy, decltype(&LengthError_Copy), Original_LengthError_Copy, LengthError_Copy);
+S3RE_HOOK(0x0061e5b8, LengthError_Destroy, decltype(&LengthError_Destroy), Original_LengthError_Destroy, LengthError_Destroy);
+using DeletingFn = decltype(&LengthError_DeletingDestructor);
 S3RE_HOOK(0x0061e612, LengthError_DeletingDestructor, DeletingFn, Original_LengthError_DeletingDestructor,
           LengthError_DeletingDestructor);
-S3RE_HOOK(0x0061e5f5, LengthError_Doraise, DestroyFn, Original_LengthError_Doraise, LengthError_Doraise);
+S3RE_HOOK(0x0061e5f5, LengthError_Doraise, decltype(&LengthError_Doraise), Original_LengthError_Doraise, LengthError_Doraise);
+using FromTextValueFn = decltype(&NonRttiObject_Construct);
 S3RE_HOOK(0x0061f8ba, NonRttiObject_Construct, FromTextValueFn, Original_NonRttiObject_Construct,
           NonRttiObject_Construct);
-S3RE_HOOK(0x0061fb07, BadCast_Construct, FromTextFn, Original_BadCast_Construct, BadCast_Construct);
+S3RE_HOOK(0x0061fb07, BadCast_Construct, decltype(&BadCast_Construct), Original_BadCast_Construct, BadCast_Construct);
 
 // Purpose: Constructor of the C runtime's exception class from a text (a
 // heap copy that the destructor frees).

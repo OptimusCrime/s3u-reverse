@@ -140,12 +140,7 @@ std::uint32_t AreaOfTile(std::uint16_t x, std::uint16_t y) {
 }  // namespace
 
 using CoordFn = std::uint32_t(__fastcall*)(const std::uint16_t* x, const std::uint16_t* y);
-using ValueCoordFn = std::uint32_t(__fastcall*)(std::uint32_t x, std::uint32_t y);
-using BuildingFn = std::uint32_t(__fastcall*)(const layout::Building* building);
-using TypePtrFn = std::uint32_t(__fastcall*)(const std::uint16_t* type);
-using TypeFn = std::uint32_t(__fastcall*)(std::uint32_t type);
 using CountFn = std::uint32_t(__fastcall*)(const std::uint8_t* key, const std::uint16_t* area);
-using PlayerFn = std::uint32_t(__stdcall*)(std::uint32_t player);
 
 std::uint32_t __fastcall AI_BuildingAt(const std::uint16_t* x, const std::uint16_t* y);
 std::uint32_t __fastcall AI_AreaAt(const std::uint16_t* x, const std::uint16_t* y);
@@ -162,20 +157,25 @@ std::uint32_t __fastcall AI_CountSitesInArea(const std::uint8_t* player, const s
 std::uint32_t __fastcall AI_CountAreaSettlersOfType(const std::uint8_t* type, const std::uint16_t* area);
 std::uint32_t __stdcall AI_TeamHasActivePlayer(std::uint32_t player);
 
-S3RE_HOOK(0x00599510, AI_BuildingAt, CoordFn, Original_AI_BuildingAt, AI_BuildingAt);
-S3RE_HOOK(0x005995c0, AI_AreaAt, CoordFn, Original_AI_AreaAt, AI_AreaAt);
+S3RE_HOOK(0x00599510, AI_BuildingAt, decltype(&AI_BuildingAt), Original_AI_BuildingAt, AI_BuildingAt);
+S3RE_HOOK(0x005995c0, AI_AreaAt, decltype(&AI_AreaAt), Original_AI_AreaAt, AI_AreaAt);
+using BuildingFn = decltype(&AI_BuildingRecordArea);
 S3RE_HOOK(0x00599670, AI_BuildingRecordArea, BuildingFn, Original_AI_BuildingRecordArea, AI_BuildingRecordArea);
+using ValueCoordFn = decltype(&AI_WalkRegionAlongRow);
 S3RE_HOOK(0x00599870, AI_WalkRegionAlongRow, ValueCoordFn, Original_AI_WalkRegionAlongRow, AI_WalkRegionAlongRow);
-S3RE_HOOK(0x00599910, AI_StoneAmountAt, CoordFn, Original_AI_StoneAmountAt, AI_StoneAmountAt);
-S3RE_HOOK(0x00599950, AI_IsTreeAt, CoordFn, Original_AI_IsTreeAt, AI_IsTreeAt);
-S3RE_HOOK(0x00599990, AI_ResourceAmountAt, CoordFn, Original_AI_ResourceAmountAt, AI_ResourceAmountAt);
-S3RE_HOOK(0x005999e0, AI_ResourceKindAt, CoordFn, Original_AI_ResourceKindAt, AI_ResourceKindAt);
+S3RE_HOOK(0x00599910, AI_StoneAmountAt, decltype(&AI_StoneAmountAt), Original_AI_StoneAmountAt, AI_StoneAmountAt);
+S3RE_HOOK(0x00599950, AI_IsTreeAt, decltype(&AI_IsTreeAt), Original_AI_IsTreeAt, AI_IsTreeAt);
+S3RE_HOOK(0x00599990, AI_ResourceAmountAt, decltype(&AI_ResourceAmountAt), Original_AI_ResourceAmountAt, AI_ResourceAmountAt);
+S3RE_HOOK(0x005999e0, AI_ResourceKindAt, decltype(&AI_ResourceKindAt), Original_AI_ResourceKindAt, AI_ResourceKindAt);
+using TypePtrFn = decltype(&AI_TerritoryRadius);
 S3RE_HOOK(0x0058ed30, AI_TerritoryRadius, TypePtrFn, Original_AI_TerritoryRadius, AI_TerritoryRadius);
+using TypeFn = decltype(&AI_SiteKindOf);
 S3RE_HOOK(0x0058ed70, AI_SiteKindOf, TypeFn, Original_AI_SiteKindOf, AI_SiteKindOf);
 S3RE_HOOK(0x0058ecb0, AI_TakeBestCandidate, decltype(&AI_TakeBestCandidate), Original_AI_TakeBestCandidate, AI_TakeBestCandidate);
-S3RE_HOOK(0x0059dbb0, AI_CountSitesInArea, CountFn, Original_AI_CountSitesInArea, AI_CountSitesInArea);
-S3RE_HOOK(0x0059dc70, AI_CountAreaSettlersOfType, CountFn, Original_AI_CountAreaSettlersOfType,
+S3RE_HOOK(0x0059dbb0, AI_CountSitesInArea, decltype(&AI_CountSitesInArea), Original_AI_CountSitesInArea, AI_CountSitesInArea);
+S3RE_HOOK(0x0059dc70, AI_CountAreaSettlersOfType, decltype(&AI_CountAreaSettlersOfType), Original_AI_CountAreaSettlersOfType,
           AI_CountAreaSettlersOfType);
+using PlayerFn = decltype(&AI_TeamHasActivePlayer);
 S3RE_HOOK(0x00593140, AI_TeamHasActivePlayer, PlayerFn, Original_AI_TeamHasActivePlayer, AI_TeamHasActivePlayer);
 
 // Purpose: The building standing on a map position, for the computer
@@ -691,12 +691,10 @@ S3RE_TEST(AiMapQueries_ComparisonDetectsWrongImplementation) {
 //              index (x * 0x300 + y + 0x44d9). Its caller
 //              (GLOBAL_EXPAND_EMPIRE_AGENT::MakeBuildOrders 0x56cd90) uses AX.
 
-using DirectionAreaFn = std::uint32_t(__fastcall*)(const std::uint16_t* x, const std::uint16_t* y,
-                                                   const std::uint16_t* direction);
-
 std::uint32_t __fastcall AI_AreaInDirection(const std::uint16_t* x, const std::uint16_t* y,
                                             const std::uint16_t* direction);
 
+using DirectionAreaFn = decltype(&AI_AreaInDirection);
 S3RE_HOOK(0x00599760, AI_AreaInDirection, DirectionAreaFn, Original_AI_AreaInDirection, AI_AreaInDirection);
 
 namespace {

@@ -345,16 +345,14 @@ std::uint32_t __fastcall WCPtrSList_CWin32Waitable_Find(PtrSList* self, void*, s
     return link != nullptr ? Word(link->element) : 0;
 }
 
-using WaitDispatchingFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t queue,
-                                                     std::uint32_t timeout, std::uint32_t wakeMask);
-using MsgWaitForFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t timeout,
-                                                std::uint32_t wakeMask);
-using FindFn = std::uint32_t(__fastcall*)(PtrSList* self, void* edx, std::uint32_t index);
+using WaitDispatchingFn = decltype(&Win32_CWin32WaitableBag_WaitForDispatchingMessages);
 S3RE_HOOK(0x0060da30, Win32_CWin32WaitableBag_WaitForDispatchingMessages, WaitDispatchingFn,
           Original_Win32_CWin32WaitableBag_WaitForDispatchingMessages,
           Win32_CWin32WaitableBag_WaitForDispatchingMessages);
+using MsgWaitForFn = decltype(&Win32_CWin32WaitableBag_MsgWaitFor);
 S3RE_HOOK(0x0060dcd0, Win32_CWin32WaitableBag_MsgWaitFor, MsgWaitForFn, Original_Win32_CWin32WaitableBag_MsgWaitFor,
           Win32_CWin32WaitableBag_MsgWaitFor);
+using FindFn = decltype(&WCPtrSList_CWin32Waitable_Find);
 S3RE_HOOK(0x00463db0, WCPtrSList_CWin32Waitable_Find, FindFn, Original_WCPtrSList_CWin32Waitable_Find,
           WCPtrSList_CWin32Waitable_Find);
 

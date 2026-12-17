@@ -152,8 +152,6 @@ constexpr std::uint32_t kLineLeftOverflow = 0x51;
 constexpr std::uint32_t kLineTextStueckCatch = 0x111;
 
 using ThisFn = void(__fastcall*)(void* self, void* edx);
-using PieceOwnedFn = void(__fastcall*)(TextLayout* self, void* edx, TextPiece** owned);
-using EntityFn = char(__stdcall*)(const char* token, std::uint32_t length);
 using FreeFn = void(__cdecl*)(void* block);
 using SscanfFn = std::int32_t(__cdecl*)(const char* text, const char* format, ...);
 
@@ -187,16 +185,8 @@ bool Is(const char* token, std::uint32_t length, const GameText& tag) {
 
 }  // namespace
 
-using ScannerConstructFn = Scanner*(__fastcall*)(Scanner* self, void* edx, FileData** source);
-using NextTokenFn = std::uint32_t(__fastcall*)(Scanner* self, void* edx);
-using SameFontFn = std::uint32_t(__fastcall*)(const TextStyle* self, void* edx, const TextStyle* other);
-using AddTokenFn = void(__fastcall*)(TextLayout* self, void* edx, const char* token, std::uint32_t length, void* dc,
-                                     std::int32_t width, std::int32_t height);
 using ObjectFn = void*(__fastcall*)(void* self, void* edx);
 using LayoutFn = void(__fastcall*)(TextLayout* self, void* edx);
-using ScrollerConstructFn = Scroller*(__fastcall*)(Scroller* self, void* edx, TextLayout* layout,
-                                                   std::int32_t interval);
-using TickFn = void(__fastcall*)(Scroller* self, void* edx, std::int32_t now);
 
 Scanner* __fastcall Credits_Scanner_Construct(Scanner* self, void* edx, FileData** source);
 std::uint32_t __fastcall Credits_Scanner_NextToken(Scanner* self, void* edx);
@@ -221,40 +211,47 @@ s3re::game::credits::CreditsView* __fastcall Credits_CreditsView_Construct(s3re:
 void* __fastcall Credits_CreditsView_ClearSurface(s3re::game::credits::CreditsView* self, void* edx);
 void* __fastcall Credits_TextLayout_Destroy(s3re::game::credits::TextLayout* self, void* edx);
 
-using DeletingDestroyFn = void*(__fastcall*)(TextPiece* self, void* edx, std::uint32_t flags);
-
+using ScannerConstructFn = decltype(&Credits_Scanner_Construct);
 S3RE_HOOK(0x0059fee0, Credits_Scanner_Construct, ScannerConstructFn, Original_Credits_Scanner_Construct,
           Credits_Scanner_Construct);
+using NextTokenFn = decltype(&Credits_Scanner_NextToken);
 S3RE_HOOK(0x0059fe00, Credits_Scanner_NextToken, NextTokenFn, Original_Credits_Scanner_NextToken,
           Credits_Scanner_NextToken);
+using EntityFn = decltype(&Credits_DecodeEntity);
 S3RE_HOOK(0x005a0b40, Credits_DecodeEntity, EntityFn, Original_Credits_DecodeEntity, Credits_DecodeEntity);
+using SameFontFn = decltype(&Credits_TextStyle_SameFont);
 S3RE_HOOK(0x005a1dc0, Credits_TextStyle_SameFont, SameFontFn, Original_Credits_TextStyle_SameFont,
           Credits_TextStyle_SameFont);
+using PieceOwnedFn = decltype(&Credits_TextLayout_AppendPiece);
 S3RE_HOOK(0x005a0990, Credits_TextLayout_AppendPiece, PieceOwnedFn, Original_Credits_TextLayout_AppendPiece,
           Credits_TextLayout_AppendPiece);
-S3RE_HOOK(0x005a0ce0, Credits_TextLayout_NewLine, LayoutFn, Original_Credits_TextLayout_NewLine,
+S3RE_HOOK(0x005a0ce0, Credits_TextLayout_NewLine, decltype(&Credits_TextLayout_NewLine), Original_Credits_TextLayout_NewLine,
           Credits_TextLayout_NewLine);
-S3RE_HOOK(0x005a1f40, Credits_TextLayout_AlignBaseline, LayoutFn, Original_Credits_TextLayout_AlignBaseline,
+S3RE_HOOK(0x005a1f40, Credits_TextLayout_AlignBaseline, decltype(&Credits_TextLayout_AlignBaseline), Original_Credits_TextLayout_AlignBaseline,
           Credits_TextLayout_AlignBaseline);
+using AddTokenFn = decltype(&Credits_TextLayout_AddToken);
 S3RE_HOOK(0x005a0d20, Credits_TextLayout_AddToken, AddTokenFn, Original_Credits_TextLayout_AddToken,
           Credits_TextLayout_AddToken);
 S3RE_HOOK(0x005a1e80, Credits_TextLayout_Construct, decltype(&Credits_TextLayout_Construct), Original_Credits_TextLayout_Construct,
           Credits_TextLayout_Construct);
 S3RE_HOOK(0x005a19a0, Credits_TextStueck_Destroy, decltype(&Credits_TextStueck_Destroy), Original_Credits_TextStueck_Destroy,
           Credits_TextStueck_Destroy);
+using DeletingDestroyFn = decltype(&Credits_TextStueck_DeletingDestroy);
 S3RE_HOOK(0x005a1910, Credits_TextStueck_DeletingDestroy, DeletingDestroyFn,
           Original_Credits_TextStueck_DeletingDestroy, Credits_TextStueck_DeletingDestroy);
-S3RE_HOOK(0x005a1a50, Credits_CharOwner_Destroy, ObjectFn, Original_Credits_CharOwner_Destroy,
+S3RE_HOOK(0x005a1a50, Credits_CharOwner_Destroy, decltype(&Credits_CharOwner_Destroy), Original_Credits_CharOwner_Destroy,
           Credits_CharOwner_Destroy);
-S3RE_HOOK(0x005a1a60, Credits_FontCache_Destroy, ObjectFn, Original_Credits_FontCache_Destroy,
+S3RE_HOOK(0x005a1a60, Credits_FontCache_Destroy, decltype(&Credits_FontCache_Destroy), Original_Credits_FontCache_Destroy,
           Credits_FontCache_Destroy);
 S3RE_HOOK(0x005a2140, Credits_FileData_Destroy, decltype(&Credits_FileData_Destroy), Original_Credits_FileData_Destroy,
           Credits_FileData_Destroy);
-S3RE_HOOK(0x005a2120, Credits_FileDataOwner_Destroy, ObjectFn, Original_Credits_FileDataOwner_Destroy,
+S3RE_HOOK(0x005a2120, Credits_FileDataOwner_Destroy, decltype(&Credits_FileDataOwner_Destroy), Original_Credits_FileDataOwner_Destroy,
           Credits_FileDataOwner_Destroy);
 S3RE_HOOK(0x005a2150, Credits_Scanner_Destroy, decltype(&Credits_Scanner_Destroy), Original_Credits_Scanner_Destroy, Credits_Scanner_Destroy);
+using ScrollerConstructFn = decltype(&Credits_Scroller_Construct);
 S3RE_HOOK(0x005a1b70, Credits_Scroller_Construct, ScrollerConstructFn, Original_Credits_Scroller_Construct,
           Credits_Scroller_Construct);
+using TickFn = decltype(&Credits_Scroller_Tick);
 S3RE_HOOK(0x005a1bb0, Credits_Scroller_Tick, TickFn, Original_Credits_Scroller_Tick, Credits_Scroller_Tick);
 S3RE_HOOK(0x005a3fa0, Credits_CreditsView_Construct, decltype(&Credits_CreditsView_Construct), Original_Credits_CreditsView_Construct,
           Credits_CreditsView_Construct);

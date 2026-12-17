@@ -527,16 +527,14 @@ void RefillFromNeighbours(AiArea& record, const CellScan& scan, const NearbyBuil
 
 }  // namespace
 
-using FillAreaSiteListsFn = void(__fastcall*)(AiLandEvaluation* self, void* edx, AiArea* record, std::uint32_t player);
-using RefillAreaSiteListFn = void(__fastcall*)(AiLandEvaluation* self, void* edx, std::uint32_t player,
-                                               std::uint32_t area, std::uint32_t type);
-
 void __fastcall AI_CEvaLand_FillAreaSiteLists(AiLandEvaluation* self, void* edx, AiArea* record, std::uint32_t player);
 void __fastcall AI_CEvaLand_RefillAreaSiteList(AiLandEvaluation* self, void* edx, std::uint32_t player,
                                                std::uint32_t area, std::uint32_t type);
 
+using FillAreaSiteListsFn = decltype(&AI_CEvaLand_FillAreaSiteLists);
 S3RE_HOOK(0x00556630, AI_CEvaLand_FillAreaSiteLists, FillAreaSiteListsFn, Original_AI_CEvaLand_FillAreaSiteLists,
           AI_CEvaLand_FillAreaSiteLists);
+using RefillAreaSiteListFn = decltype(&AI_CEvaLand_RefillAreaSiteList);
 S3RE_HOOK(0x005579d0, AI_CEvaLand_RefillAreaSiteList, RefillAreaSiteListFn, Original_AI_CEvaLand_RefillAreaSiteList,
           AI_CEvaLand_RefillAreaSiteList);
 

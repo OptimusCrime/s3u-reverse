@@ -473,38 +473,38 @@ void __fastcall CSiedlerMainWindow_OnMouseData(CSiedlerMainWindowFields* self, v
 
 using WindowProcFn = std::uint32_t(__fastcall*)(CSiedlerMainWindowFields*, void*, std::uint32_t, std::uint32_t,
                                                 std::uint32_t, std::uint32_t);
-using OnCloseFn = std::uint32_t(__fastcall*)(CSiedlerMainWindowFields*, void*, std::uint32_t);
 using Handler4Fn = void(__fastcall*)(CSiedlerMainWindowFields*, void*, std::uint32_t, std::uint32_t, std::uint32_t,
                                      std::uint32_t);
 using Handler5Fn = void(__fastcall*)(CSiedlerMainWindowFields*, void*, std::uint32_t, std::uint32_t, std::uint32_t,
                                      std::uint32_t, std::uint32_t);
-using Handler3Fn = void(__fastcall*)(CSiedlerMainWindowFields*, void*, std::uint32_t, std::uint32_t, std::uint32_t);
-using DeltaFn = void(__fastcall*)(CSiedlerMainWindowFields*, void*, std::int32_t, std::int32_t, std::uint32_t);
-using FlushFn = void(__fastcall*)(CSiedlerMainWindowFields*, void*);
-using MouseDataFn = void(__fastcall*)(CSiedlerMainWindowFields*, void*, const std::uint32_t*);
 
-S3RE_HOOK(0x0045c820, CSiedlerMainWindow_WindowProc, WindowProcFn, Original_CSiedlerMainWindow_WindowProc,
+S3RE_HOOK(0x0045c820, CSiedlerMainWindow_WindowProc, decltype(&CSiedlerMainWindow_WindowProc), Original_CSiedlerMainWindow_WindowProc,
           CSiedlerMainWindow_WindowProc);
-S3RE_HOOK(0x0045c860, CSiedlerMainWindow_OnMessage, WindowProcFn, Original_CSiedlerMainWindow_OnMessage,
+S3RE_HOOK(0x0045c860, CSiedlerMainWindow_OnMessage, decltype(&CSiedlerMainWindow_OnMessage), Original_CSiedlerMainWindow_OnMessage,
           CSiedlerMainWindow_OnMessage);
+using OnCloseFn = decltype(&CSiedlerMainWindow_OnClose);
 S3RE_HOOK(0x0045c2c0, CSiedlerMainWindow_OnClose, OnCloseFn, Original_CSiedlerMainWindow_OnClose,
           CSiedlerMainWindow_OnClose);
-S3RE_HOOK(0x0045c200, CSiedlerMainWindow_OnNcMouseMove, Handler4Fn, Original_CSiedlerMainWindow_OnNcMouseMove,
+S3RE_HOOK(0x0045c200, CSiedlerMainWindow_OnNcMouseMove, decltype(&CSiedlerMainWindow_OnNcMouseMove), Original_CSiedlerMainWindow_OnNcMouseMove,
           CSiedlerMainWindow_OnNcMouseMove);
-S3RE_HOOK(0x0045c0a0, CSiedlerMainWindow_OnNcLButtonDown, Handler5Fn, Original_CSiedlerMainWindow_OnNcLButtonDown,
+S3RE_HOOK(0x0045c0a0, CSiedlerMainWindow_OnNcLButtonDown, decltype(&CSiedlerMainWindow_OnNcLButtonDown), Original_CSiedlerMainWindow_OnNcLButtonDown,
           CSiedlerMainWindow_OnNcLButtonDown);
-S3RE_HOOK(0x0045c0f0, CSiedlerMainWindow_OnNcLButtonUp, Handler4Fn, Original_CSiedlerMainWindow_OnNcLButtonUp,
+S3RE_HOOK(0x0045c0f0, CSiedlerMainWindow_OnNcLButtonUp, decltype(&CSiedlerMainWindow_OnNcLButtonUp), Original_CSiedlerMainWindow_OnNcLButtonUp,
           CSiedlerMainWindow_OnNcLButtonUp);
-S3RE_HOOK(0x0045c140, CSiedlerMainWindow_OnNcRButtonDown, Handler5Fn, Original_CSiedlerMainWindow_OnNcRButtonDown,
+S3RE_HOOK(0x0045c140, CSiedlerMainWindow_OnNcRButtonDown, decltype(&CSiedlerMainWindow_OnNcRButtonDown), Original_CSiedlerMainWindow_OnNcRButtonDown,
           CSiedlerMainWindow_OnNcRButtonDown);
-S3RE_HOOK(0x0045c1a0, CSiedlerMainWindow_OnNcRButtonUp, Handler4Fn, Original_CSiedlerMainWindow_OnNcRButtonUp,
+S3RE_HOOK(0x0045c1a0, CSiedlerMainWindow_OnNcRButtonUp, decltype(&CSiedlerMainWindow_OnNcRButtonUp), Original_CSiedlerMainWindow_OnNcRButtonUp,
           CSiedlerMainWindow_OnNcRButtonUp);
+using Handler3Fn = decltype(&CSiedlerMainWindow_OnMciNotify);
 S3RE_HOOK(0x0045c350, CSiedlerMainWindow_OnMciNotify, Handler3Fn, Original_CSiedlerMainWindow_OnMciNotify,
           CSiedlerMainWindow_OnMciNotify);
+using DeltaFn = decltype(&CSiedlerMainWindow_PostMouseDelta);
 S3RE_HOOK(0x0045cea0, CSiedlerMainWindow_PostMouseDelta, DeltaFn, Original_CSiedlerMainWindow_PostMouseDelta,
           CSiedlerMainWindow_PostMouseDelta);
+using FlushFn = decltype(&CSiedlerMainWindow_FlushMouseDelta);
 S3RE_HOOK(0x0045ce90, CSiedlerMainWindow_FlushMouseDelta, FlushFn, Original_CSiedlerMainWindow_FlushMouseDelta,
           CSiedlerMainWindow_FlushMouseDelta);
+using MouseDataFn = decltype(&CSiedlerMainWindow_OnMouseData);
 S3RE_HOOK(0x0045ce10, CSiedlerMainWindow_OnMouseData, MouseDataFn, Original_CSiedlerMainWindow_OnMouseData,
           CSiedlerMainWindow_OnMouseData);
 

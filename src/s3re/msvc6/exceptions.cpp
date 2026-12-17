@@ -132,9 +132,9 @@ void __fastcall OutOfRange_Doraise(const void* self, void* edx);
 void* __fastcall LogicError_Copy(void* self, void* edx, const void* x);
 void* __fastcall OutOfRange_Copy(void* self, void* edx, const void* x);
 
-S3RE_HOOK(0x00559550, Bitset_Xran, ThrowerFn, Original_Bitset_Xran, Bitset_Xran);
-S3RE_HOOK(0x0058b520, Bitset_Xran_58b520, ThrowerFn, Original_Bitset_Xran_58b520, Bitset_Xran_58b520);
-S3RE_HOOK(0x00596570, Bitset_Xran_596570, ThrowerFn, Original_Bitset_Xran_596570, Bitset_Xran_596570);
+S3RE_HOOK(0x00559550, Bitset_Xran, decltype(&Bitset_Xran), Original_Bitset_Xran, Bitset_Xran);
+S3RE_HOOK(0x0058b520, Bitset_Xran_58b520, decltype(&Bitset_Xran_58b520), Original_Bitset_Xran_58b520, Bitset_Xran_58b520);
+S3RE_HOOK(0x00596570, Bitset_Xran_596570, decltype(&Bitset_Xran_596570), Original_Bitset_Xran_596570, Bitset_Xran_596570);
 
 // Purpose: The error of a std::bitset when a bit position is out of range
 // (the computer players' per-building-type and per-settler bit sets):
@@ -153,8 +153,8 @@ void __fastcall Bitset_Xran_596570(const void* /*self*/, void* /*edx*/) {
     ThrowInvalidBitsetPosition();
 }
 
-S3RE_HOOK(0x005597a0, LogicError_Doraise, ThrowerFn, Original_LogicError_Doraise, LogicError_Doraise);
-S3RE_HOOK(0x00559830, OutOfRange_Doraise, ThrowerFn, Original_OutOfRange_Doraise, OutOfRange_Doraise);
+S3RE_HOOK(0x005597a0, LogicError_Doraise, decltype(&LogicError_Doraise), Original_LogicError_Doraise, LogicError_Doraise);
+S3RE_HOOK(0x00559830, OutOfRange_Doraise, decltype(&OutOfRange_Doraise), Original_OutOfRange_Doraise, OutOfRange_Doraise);
 
 // Purpose: logic_error's _Doraise virtual (what raise() calls): throws a
 // copy of the error (throw *this).
@@ -171,14 +171,12 @@ void __fastcall OutOfRange_Doraise(const void* self, void* /*edx*/) {
     ThrowByValue(copy, game::throw_info::kStdOutOfRange);
 }
 
-using WhatFn = const char*(__fastcall*)(const void* self, void* edx);
-using DestroyFn = void(__fastcall*)(void* self, void* edx);
-using DeletingDestructorFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t flags);
 using CopyFn = void*(__fastcall*)(void* self, void* edx, const void* x);
 
 const char* __fastcall LogicError_What(const void* self, void* edx);
 void __fastcall LogicError_Destroy(void* self, void* edx);
 void* __fastcall LogicError_DeletingDestructor(void* self, void* edx, std::uint32_t flags);
+using WhatFn = decltype(&LogicError_What);
 S3RE_HOOK(0x00559630, LogicError_What, WhatFn, Original_LogicError_What, LogicError_What);
 
 // Purpose: The error message of a standard library error (what()), shown
@@ -187,6 +185,7 @@ const char* __fastcall LogicError_What(const void* self, void* /*edx*/) {
     return detail::CStr(Message(self));
 }
 
+using DestroyFn = decltype(&LogicError_Destroy);
 S3RE_HOOK(0x005597e0, LogicError_Destroy, DestroyFn, Original_LogicError_Destroy, LogicError_Destroy);
 
 // Purpose: Destructor of std::logic_error (and the errors derived from it):
@@ -203,6 +202,7 @@ void __fastcall LogicError_Destroy(void* self, void* /*edx*/) {
     ExceptionDestroy(self);
 }
 
+using DeletingDestructorFn = decltype(&LogicError_DeletingDestructor);
 S3RE_HOOK(0x005597c0, LogicError_DeletingDestructor, DeletingDestructorFn,
           Original_LogicError_DeletingDestructor, LogicError_DeletingDestructor);
 
@@ -216,7 +216,7 @@ void* __fastcall LogicError_DeletingDestructor(void* self, void* /*edx*/, std::u
     return self;
 }
 
-S3RE_HOOK(0x00559640, LogicError_Copy, CopyFn, Original_LogicError_Copy, LogicError_Copy);
+S3RE_HOOK(0x00559640, LogicError_Copy, decltype(&LogicError_Copy), Original_LogicError_Copy, LogicError_Copy);
 
 // Purpose: Copy constructor of std::logic_error (used when an error is
 // thrown or caught by value).
@@ -224,7 +224,7 @@ void* __fastcall LogicError_Copy(void* self, void* /*edx*/, const void* x) {
     return CopyError(self, x, game::vtables::kStdLogicError);
 }
 
-S3RE_HOOK(0x00559850, OutOfRange_Copy, CopyFn, Original_OutOfRange_Copy, OutOfRange_Copy);
+S3RE_HOOK(0x00559850, OutOfRange_Copy, decltype(&OutOfRange_Copy), Original_OutOfRange_Copy, OutOfRange_Copy);
 
 // Purpose: Copy constructor of std::out_of_range (the "invalid position"
 // error).

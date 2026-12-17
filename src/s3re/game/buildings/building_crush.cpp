@@ -228,7 +228,6 @@ void ResetFetchers(CGameData* world, const layout::Pile& pile) {
 }  // namespace
 
 using BuildingFn = void(__fastcall*)(CGameData* world, void* edx, std::uint32_t building);
-using PositionFn = void(__fastcall*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
 using DropPileFn = void(__fastcall*)(CGameData* world, void* edx, std::uint32_t pile);
 
 std::uint32_t __fastcall CGameData_PlaceSettlerNear(CGameData* world, void* edx, std::uint32_t settler, std::uint32_t x,
@@ -424,16 +423,17 @@ void __fastcall CGameData_DropOutputPile(CGameData* world, void*, std::uint32_t 
     CGameData_CreatePile(world, nullptr, x, y, good, amount, Value(PileKind::Dropped));
 }
 
-S3RE_HOOK(0x0051aae0, CGameData_ClearBuildingFootprint, BuildingFn, Original_CGameData_ClearBuildingFootprint,
+S3RE_HOOK(0x0051aae0, CGameData_ClearBuildingFootprint, decltype(&CGameData_ClearBuildingFootprint), Original_CGameData_ClearBuildingFootprint,
           CGameData_ClearBuildingFootprint);
+using PositionFn = decltype(&CGameData_BlockTileAndMoveSettler);
 S3RE_HOOK(0x004dbb10, CGameData_BlockTileAndMoveSettler, PositionFn, Original_CGameData_BlockTileAndMoveSettler,
           CGameData_BlockTileAndMoveSettler);
-S3RE_HOOK(0x004dbb90, CGameData_BlockBuildingLine, BuildingFn, Original_CGameData_BlockBuildingLine,
+S3RE_HOOK(0x004dbb90, CGameData_BlockBuildingLine, decltype(&CGameData_BlockBuildingLine), Original_CGameData_BlockBuildingLine,
           CGameData_BlockBuildingLine);
-S3RE_HOOK(0x00504a00, CGameData_DropInputPile, DropPileFn, Original_CGameData_DropInputPile, CGameData_DropInputPile);
-S3RE_HOOK(0x00504b70, CGameData_DropStoragePile, DropPileFn, Original_CGameData_DropStoragePile,
+S3RE_HOOK(0x00504a00, CGameData_DropInputPile, decltype(&CGameData_DropInputPile), Original_CGameData_DropInputPile, CGameData_DropInputPile);
+S3RE_HOOK(0x00504b70, CGameData_DropStoragePile, decltype(&CGameData_DropStoragePile), Original_CGameData_DropStoragePile,
           CGameData_DropStoragePile);
-S3RE_HOOK(0x00504e20, CGameData_DropOutputPile, DropPileFn, Original_CGameData_DropOutputPile,
+S3RE_HOOK(0x00504e20, CGameData_DropOutputPile, decltype(&CGameData_DropOutputPile), Original_CGameData_DropOutputPile,
           CGameData_DropOutputPile);
 
 // --- RemoveBuildingGoods ----------------------------------------------------
@@ -608,7 +608,7 @@ void __fastcall CGameData_RemoveBuildingGoods(CGameData* world, void*, std::uint
     DropInPortions(world, kGoodStones, stones / 2, b.x, b.y);
 }
 
-S3RE_HOOK(0x004de430, CGameData_RemoveBuildingGoods, BuildingFn, Original_CGameData_RemoveBuildingGoods,
+S3RE_HOOK(0x004de430, CGameData_RemoveBuildingGoods, decltype(&CGameData_RemoveBuildingGoods), Original_CGameData_RemoveBuildingGoods,
           CGameData_RemoveBuildingGoods);
 
 // --- The destruction cycle: CrushBuilding, DestroyBuildingAt, ReleaseSiteWorkers
@@ -629,7 +629,6 @@ constexpr std::uintptr_t kReleaseBuildingExtraTiles = 0x004dda10;
 constexpr std::uintptr_t kSpawnEffect = 0x00544f20;        // MapEffects::Spawn_544f20
 constexpr std::uintptr_t kRemoveMatchingEffects = 0x00545c80;  // MapEffects::RemoveMatching (package B)
 
-using CrushFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t building);
 
 // The events CrushBuilding queues (meaning of the numbers not known beyond their arguments).
 constexpr std::uint32_t kPendingEventCrushedAt = 3;    // QueuePendingEvent(3, x, y)
@@ -919,8 +918,9 @@ void __fastcall CGameData_DestroyBuildingAt(CGameData* world, void*, std::uint32
     world->CrushBuilding(number);
 }
 
-S3RE_HOOK(0x0050e3b0, CGameData_ReleaseSiteWorkers, BuildingFn, Original_CGameData_ReleaseSiteWorkers,
+S3RE_HOOK(0x0050e3b0, CGameData_ReleaseSiteWorkers, decltype(&CGameData_ReleaseSiteWorkers), Original_CGameData_ReleaseSiteWorkers,
           CGameData_ReleaseSiteWorkers);
+using CrushFn = decltype(&CGameData_CrushBuilding);
 S3RE_HOOK(0x004d9250, CGameData_CrushBuilding, CrushFn, Original_CGameData_CrushBuilding, CGameData_CrushBuilding);
 S3RE_HOOK(0x004d97b0, CGameData_DestroyBuildingAt, decltype(&CGameData_DestroyBuildingAt), Original_CGameData_DestroyBuildingAt,
           CGameData_DestroyBuildingAt);

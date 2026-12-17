@@ -88,8 +88,8 @@ void AssignThroughAssignAndCopy(String* target, const char* text, const std::uin
 }  // namespace
 
 void __fastcall Win32_CCDAudio_CreateCallbackWindow(CDAudioWindowFields* self, void* edx);
-using CreateCallbackWindowFn = void(__fastcall*)(CDAudioWindowFields* self, void* edx);
 
+using CreateCallbackWindowFn = decltype(&Win32_CCDAudio_CreateCallbackWindow);
 S3RE_HOOK(0x006157c0, Win32_CCDAudio_CreateCallbackWindow, CreateCallbackWindowFn,
           Original_Win32_CCDAudio_CreateCallbackWindow, Win32_CCDAudio_CreateCallbackWindow);
 

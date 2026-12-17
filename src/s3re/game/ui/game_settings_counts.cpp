@@ -240,15 +240,15 @@ CTeam* __fastcall GameSettings_TeamAt(GameSettings* self, void*, std::int32_t in
 }
 
 using CountFn = std::uint32_t(__fastcall*)(GameSettings* self, void* edx);
-using TeamAtFn = CTeam*(__fastcall*)(GameSettings* self, void* edx, std::int32_t index);
-S3RE_HOOK(0x00435ac0, GameSettings_HumanPlayerCount, CountFn, Original_GameSettings_HumanPlayerCount,
+S3RE_HOOK(0x00435ac0, GameSettings_HumanPlayerCount, decltype(&GameSettings_HumanPlayerCount), Original_GameSettings_HumanPlayerCount,
           GameSettings_HumanPlayerCount);
-S3RE_HOOK(0x00435ca0, GameSettings_ComputerPlayerCount, CountFn, Original_GameSettings_ComputerPlayerCount,
+S3RE_HOOK(0x00435ca0, GameSettings_ComputerPlayerCount, decltype(&GameSettings_ComputerPlayerCount), Original_GameSettings_ComputerPlayerCount,
           GameSettings_ComputerPlayerCount);
+using TeamAtFn = decltype(&GameSettings_TeamAt);
 S3RE_HOOK(0x00435680, GameSettings_TeamAt, TeamAtFn, Original_GameSettings_TeamAt, GameSettings_TeamAt);
-using SetPlayerTypeFn = void(__fastcall*)(GameSettings* self, void* edx, std::int32_t index, std::uint32_t type);
-S3RE_HOOK(0x00436b90, GameSettings_TeamLayoutKind, CountFn, Original_GameSettings_TeamLayoutKind,
+S3RE_HOOK(0x00436b90, GameSettings_TeamLayoutKind, decltype(&GameSettings_TeamLayoutKind), Original_GameSettings_TeamLayoutKind,
           GameSettings_TeamLayoutKind);
+using SetPlayerTypeFn = decltype(&GameSettings_SetPlayerType);
 S3RE_HOOK(0x004347f0, GameSettings_SetPlayerType, SetPlayerTypeFn, Original_GameSettings_SetPlayerType,
           GameSettings_SetPlayerType);
 

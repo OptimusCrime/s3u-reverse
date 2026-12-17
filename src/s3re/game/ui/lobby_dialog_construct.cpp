@@ -719,10 +719,7 @@ s3re::game::CLobbyDialog* __fastcall CLobbyDialog_Construct(CLobbyDialog* dialog
     return dialog;
 }
 
-using LobbyConstructFn = s3re::game::CLobbyDialog*(__fastcall*)(s3re::game::CLobbyDialog* self, void* edx, gfx::CGraphicsData* graphics,
-                                                     menus::CDrawThread* owner, MenuSharedData* shared,
-                                                     std::uint32_t mostDerived);
-
+using LobbyConstructFn = decltype(&CLobbyDialog_Construct);
 S3RE_HOOK(0x0043e800, CLobbyDialog_Construct, LobbyConstructFn, Original_CLobbyDialog_Construct,
           CLobbyDialog_Construct);
 

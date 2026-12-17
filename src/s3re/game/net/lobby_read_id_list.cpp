@@ -112,7 +112,6 @@ void FailCheck(const GameText& expressionText, std::int32_t line) {
 
 }  // namespace
 
-using GetIdsFn = VectorBase*(__fastcall*)(s3re::game::framework::CLMGeneric* self, void* edx, VectorBase* result);
 
 // Purpose: Reads the ids listed in a lobby server message into a sorted
 // vector (which list this message carries is not known yet).
@@ -154,6 +153,7 @@ VectorBase* __fastcall Lobby_CLMIdList_GetIds(framework::CLMGeneric* self, void*
     return result;
 }
 
+using GetIdsFn = decltype(&Lobby_CLMIdList_GetIds);
 S3RE_HOOK(0x005e9b70, Lobby_CLMIdList_GetIds, GetIdsFn, Original_Lobby_CLMIdList_GetIds, Lobby_CLMIdList_GetIds);
 
 #if S3RE_WITH_TESTS

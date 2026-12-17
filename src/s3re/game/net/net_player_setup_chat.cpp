@@ -168,7 +168,6 @@ void CopyKeys(VectorBase* to, const VectorBase* from) {
 }  // namespace
 
 using ChatLineFn = WString*(__fastcall*)(DirkPlayer* self, void* edx, WString* result);
-using PlusCharFn = WString*(__cdecl*)(WString* result, const WString* left, std::uint32_t ch);
 using TypeKeyFn = std::uint32_t(__fastcall*)(DirkPlayer* self, void* edx, std::uint32_t ch);
 using TakeKeysFn = VectorBase*(__fastcall*)(DirkPlayer* self, void* edx, VectorBase* result);
 using SendSetupFn = std::uint32_t(__fastcall*)(DirkPlayer* self, void* edx);
@@ -181,6 +180,7 @@ void __fastcall DirkPlayer_SendSetup(DirkPlayer* self, void* edx);
 
 S3RE_HOOK(0x0049f620, DirkPlayer_ChatLine, decltype(&DirkPlayer_ChatLine), Original_DirkPlayer_ChatLine,
           DirkPlayer_ChatLine);
+using PlusCharFn = decltype(&WString_PlusChar);
 S3RE_HOOK(0x004a1240, WString_PlusChar, PlusCharFn, Original_WString_PlusChar, WString_PlusChar);
 S3RE_HOOK(0x0049f750, DirkPlayer_TypeChatKey,decltype(&DirkPlayer_TypeChatKey), Original_DirkPlayer_TypeChatKey,
           DirkPlayer_TypeChatKey);

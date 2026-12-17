@@ -264,14 +264,12 @@ void CopyVector(std::uint32_t to, VectorBase* from, std::uintptr_t resize, std::
 
 }  // namespace
 
-using GetPatchInfosFn = std::uint32_t(__fastcall*)(LobbySession* self, void* edx, std::uint32_t a, std::uint32_t b,
-                                                   std::uint32_t c, std::uint32_t files, std::uint32_t versions,
-                                                   std::uint32_t ids, std::uint32_t dword);
 std::uint32_t __fastcall LobbyClient_CLobbySession_GetPatchInfos(LobbySession* self, void* edx, std::uint32_t a,
                                                                  std::uint32_t b, std::uint32_t c,
                                                                  std::uint32_t files, std::uint32_t versions,
                                                                  std::uint32_t ids, std::uint32_t dword);
 
+using GetPatchInfosFn = decltype(&LobbyClient_CLobbySession_GetPatchInfos);
 S3RE_HOOK(0x005c50a0, LobbyClient_CLobbySession_GetPatchInfos, GetPatchInfosFn,
           Original_LobbyClient_CLobbySession_GetPatchInfos, LobbyClient_CLobbySession_GetPatchInfos);
 

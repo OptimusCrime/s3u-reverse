@@ -181,7 +181,6 @@ using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::
 using Member2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
 using Member5 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c, std::uint32_t d, std::uint32_t e);
-using MessageFn = Member5;
 
 template <typename F>
 std::uint32_t Call0(F function, std::uintptr_t self) {
@@ -640,6 +639,7 @@ std::uint32_t __fastcall MenuDrawThread_OnMainMenuResult(menus::CDrawThread* sel
 S3RE_HOOK(0x00494990, MenuDrawThread_OnMainMenuResult, decltype(&MenuDrawThread_OnMainMenuResult), Original_MenuDrawThread_OnMainMenuResult,
           MenuDrawThread_OnMainMenuResult);
 
+using MessageFn = decltype(&MenuDrawThread_OnResultMessage);
 S3RE_HOOK(0x00494260, MenuDrawThread_OnResultMessage, MessageFn, Original_MenuDrawThread_OnResultMessage,
           MenuDrawThread_OnResultMessage);
 S3RE_HOOK(0x00494550, MenuDrawThread_SetActualScreen,decltype(&MenuDrawThread_SetActualScreen), Original_MenuDrawThread_SetActualScreen,

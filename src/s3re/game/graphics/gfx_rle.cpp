@@ -142,10 +142,6 @@ struct Rows {
     std::int32_t maskStart;
 };
 
-using VerticalClipFn = void(__fastcall*)(std::int32_t visible, std::int32_t* skipTop, std::uint32_t pos,
-                                         std::uint32_t size, std::int32_t left, std::int32_t top, std::int32_t right,
-                                         std::int32_t bottom, std::int32_t* rowsAfter, std::int32_t* masked,
-                                         std::int32_t* maskStart);
 using SkipRowsFn = void(__fastcall*)(const SurfaceDesc* desc, std::int32_t rowsA, std::int32_t rowsB,
                                      std::uint32_t* rle, std::uint32_t* dst);
 
@@ -196,7 +192,7 @@ void __fastcall BlitRle16_FullBright(std::int32_t visible, std::int32_t hidden, 
 using BlitFn = void(__fastcall*)(std::int32_t visible, std::int32_t hidden, SurfaceDesc desc, std::uint32_t pos,
                                  std::uint32_t size, std::uint32_t rle, ClipRect clip);
 
-S3RE_HOOK(0x005fc160, BlitRle16_Shaded, BlitFn, Original_BlitRle16_Shaded, BlitRle16_Shaded);
+S3RE_HOOK(0x005fc160, BlitRle16_Shaded, decltype(&BlitRle16_Shaded), Original_BlitRle16_Shaded, BlitRle16_Shaded);
 
 // Purpose: draws a 16-bit sprite that lies inside the clip rectangle's
 // columns, at a brightness below full.
@@ -228,7 +224,7 @@ void __fastcall BlitRle16_Shaded(std::int32_t visible, std::int32_t hidden, Surf
     }
 }
 
-S3RE_HOOK(0x005fc350, BlitRle16_FullBright, BlitFn, Original_BlitRle16_FullBright, BlitRle16_FullBright);
+S3RE_HOOK(0x005fc350, BlitRle16_FullBright, decltype(&BlitRle16_FullBright), Original_BlitRle16_FullBright, BlitRle16_FullBright);
 
 // Purpose: draws a 16-bit sprite inside the clip's columns at full
 // brightness (plain copies).
@@ -445,7 +441,7 @@ void BlitClipped(std::int32_t visible, std::int32_t hidden, const SurfaceDesc& d
 
 }  // namespace
 
-S3RE_HOOK(0x005fb4f0, BlitRle16_ClipLeft, BlitFn, Original_BlitRle16_ClipLeft, BlitRle16_ClipLeft);
+S3RE_HOOK(0x005fb4f0, BlitRle16_ClipLeft, decltype(&BlitRle16_ClipLeft), Original_BlitRle16_ClipLeft, BlitRle16_ClipLeft);
 
 // Purpose: draws a 16-bit sprite cut off by the clip rectangle's left edge.
 void __fastcall BlitRle16_ClipLeft(std::int32_t visible, std::int32_t hidden, SurfaceDesc desc, std::uint32_t pos,
@@ -453,7 +449,7 @@ void __fastcall BlitRle16_ClipLeft(std::int32_t visible, std::int32_t hidden, Su
     BlitClipped(visible, hidden, desc, pos, size, rle, clip, true, false);
 }
 
-S3RE_HOOK(0x005fb850, BlitRle16_ClipBoth, BlitFn, Original_BlitRle16_ClipBoth, BlitRle16_ClipBoth);
+S3RE_HOOK(0x005fb850, BlitRle16_ClipBoth, decltype(&BlitRle16_ClipBoth), Original_BlitRle16_ClipBoth, BlitRle16_ClipBoth);
 
 // Purpose: draws a 16-bit sprite cut off at both sides of the clip rectangle.
 void __fastcall BlitRle16_ClipBoth(std::int32_t visible, std::int32_t hidden, SurfaceDesc desc, std::uint32_t pos,
@@ -461,7 +457,7 @@ void __fastcall BlitRle16_ClipBoth(std::int32_t visible, std::int32_t hidden, Su
     BlitClipped(visible, hidden, desc, pos, size, rle, clip, true, true);
 }
 
-S3RE_HOOK(0x005fbdf0, BlitRle16_ClipRight, BlitFn, Original_BlitRle16_ClipRight, BlitRle16_ClipRight);
+S3RE_HOOK(0x005fbdf0, BlitRle16_ClipRight, decltype(&BlitRle16_ClipRight), Original_BlitRle16_ClipRight, BlitRle16_ClipRight);
 
 // Purpose: draws a 16-bit sprite cut off by the clip rectangle's right edge.
 void __fastcall BlitRle16_ClipRight(std::int32_t visible, std::int32_t hidden, SurfaceDesc desc, std::uint32_t pos,
@@ -481,8 +477,6 @@ void __fastcall Rle16SkipRows(const SurfaceDesc* desc, std::int32_t rowsA, std::
 
 using ClipFn = void(__fastcall*)(std::int32_t* skipTop, std::int32_t* rows, std::uint32_t pos, std::uint32_t size,
                                  std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom);
-using SkipRows8Fn = void(__fastcall*)(const SurfaceDesc* desc, std::int32_t rows, std::uint32_t* rle,
-                                      std::uint32_t* dst);
 
 void __fastcall ColorIndexedVerticalClip(std::int32_t* skipTop, std::int32_t* rows, std::uint32_t pos,
                                          std::uint32_t size, std::int32_t left, std::int32_t top, std::int32_t right,
@@ -494,6 +488,7 @@ void __fastcall ColorIndexedSkipRows(const SurfaceDesc* desc, std::int32_t rows,
 void __fastcall ShadowSkipRows(const SurfaceDesc* desc, std::int32_t rowsA, std::int32_t rowsB, std::uint32_t* rle,
                                std::uint32_t* dst);
 
+using VerticalClipFn = decltype(&Rle16VerticalClip);
 S3RE_HOOK(0x005fb050, Rle16VerticalClip, VerticalClipFn, Original_Rle16VerticalClip, Rle16VerticalClip);
 
 // Purpose: works out which rows of a sprite to draw: the rows cut by the
@@ -543,7 +538,7 @@ void __fastcall Rle16VerticalClip(std::int32_t visible, std::int32_t* skipTop, s
     }
 }
 
-S3RE_HOOK(0x005fb130, Rle16SkipRows, SkipRowsFn, Original_Rle16SkipRows, Rle16SkipRows);
+S3RE_HOOK(0x005fb130, Rle16SkipRows, decltype(&Rle16SkipRows), Original_Rle16SkipRows, Rle16SkipRows);
 
 // Purpose: steps over the RLE rows of a 16-bit sprite that aren't drawn.
 void __fastcall Rle16SkipRows(const SurfaceDesc* desc, std::int32_t rowsA, std::int32_t rowsB, std::uint32_t* rle,
@@ -560,7 +555,7 @@ void __fastcall Rle16SkipRows(const SurfaceDesc* desc, std::int32_t rowsA, std::
     *rle = p;
 }
 
-S3RE_HOOK(0x005fc7d0, ColorIndexedVerticalClip, ClipFn, Original_ColorIndexedVerticalClip, ColorIndexedVerticalClip);
+S3RE_HOOK(0x005fc7d0, ColorIndexedVerticalClip, decltype(&ColorIndexedVerticalClip), Original_ColorIndexedVerticalClip, ColorIndexedVerticalClip);
 
 // Purpose: the rows of a player-colour sprite inside the clip rectangle.
 void __fastcall ColorIndexedVerticalClip(std::int32_t* skipTop, std::int32_t* rows, std::uint32_t pos,
@@ -580,7 +575,7 @@ void __fastcall ColorIndexedVerticalClip(std::int32_t* skipTop, std::int32_t* ro
     }
 }
 
-S3RE_HOOK(0x005fcff0, ShadowVerticalClip, ClipFn, Original_ShadowVerticalClip, ShadowVerticalClip);
+S3RE_HOOK(0x005fcff0, ShadowVerticalClip, decltype(&ShadowVerticalClip), Original_ShadowVerticalClip, ShadowVerticalClip);
 
 // Purpose: the rows of a shadow inside the clip rectangle.
 void __fastcall ShadowVerticalClip(std::int32_t* skipTop, std::int32_t* rows, std::uint32_t pos, std::uint32_t size,
@@ -600,6 +595,7 @@ void __fastcall ShadowVerticalClip(std::int32_t* skipTop, std::int32_t* rows, st
     }
 }
 
+using SkipRows8Fn = decltype(&ColorIndexedSkipRows);
 S3RE_HOOK(0x005fc810, ColorIndexedSkipRows, SkipRows8Fn, Original_ColorIndexedSkipRows, ColorIndexedSkipRows);
 
 // Purpose: steps over the RLE rows of a player-colour sprite that aren't drawn.
@@ -617,7 +613,7 @@ void __fastcall ColorIndexedSkipRows(const SurfaceDesc* desc, std::int32_t rows,
     *rle = p;
 }
 
-S3RE_HOOK(0x005fd040, ShadowSkipRows, SkipRowsFn, Original_ShadowSkipRows, ShadowSkipRows);
+S3RE_HOOK(0x005fd040, ShadowSkipRows, decltype(&ShadowSkipRows), Original_ShadowSkipRows, ShadowSkipRows);
 
 // Purpose: steps over the rows of a shadow that aren't drawn.
 void __fastcall ShadowSkipRows(const SurfaceDesc* desc, std::int32_t rowsA, std::int32_t rowsB, std::uint32_t* rle,

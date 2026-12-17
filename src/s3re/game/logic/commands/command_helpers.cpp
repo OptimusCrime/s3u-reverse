@@ -378,8 +378,6 @@ void __fastcall CGameData_ResetAreaConditionCounters(CGameData* world, void*, st
 }
 
 using OneArgFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t a);
-using VoidOneArgFn = void(__fastcall*)(CGameData* world, void* edx, std::uint32_t a);
-using PileGoodFn = void(__fastcall*)(CGameData* world, void* edx, std::uint32_t pile, std::uint32_t good);
 using PromotionFn = std::int32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t player);
 using ThreeArgFn = void(__fastcall*)(CGameData* world, void* edx, std::uint32_t a, std::uint32_t b,
                                      std::uint32_t c);
@@ -389,15 +387,17 @@ S3RE_HOOK(0x004dee20, CGameData_RecallSiteCarriers, decltype(&CGameData_RecallSi
           CGameData_RecallSiteCarriers);
 S3RE_HOOK(0x004deec0, CGameData_RecallBuildingCarriers, decltype(&CGameData_RecallBuildingCarriers), Original_CGameData_RecallBuildingCarriers,
           CGameData_RecallBuildingCarriers);
+using VoidOneArgFn = decltype(&CGameData_RecallCarriersOfOtherSites);
 S3RE_HOOK(0x004df8e0, CGameData_RecallCarriersOfOtherSites, VoidOneArgFn,
           Original_CGameData_RecallCarriersOfOtherSites, CGameData_RecallCarriersOfOtherSites);
+using PileGoodFn = decltype(&CGameData_ChangePileGood);
 S3RE_HOOK(0x004dfb40, CGameData_ChangePileGood, PileGoodFn, Original_CGameData_ChangePileGood,
           CGameData_ChangePileGood);
 S3RE_HOOK(0x00508450, CGameData_SetPromotionCost, decltype(&CGameData_SetPromotionCost), Original_CGameData_SetPromotionCost,
           CGameData_SetPromotionCost);
-S3RE_HOOK(0x004dbab0, CGameData_OpenDockLineTile, ThreeArgFn, Original_CGameData_OpenDockLineTile,
+S3RE_HOOK(0x004dbab0, CGameData_OpenDockLineTile, decltype(&CGameData_OpenDockLineTile), Original_CGameData_OpenDockLineTile,
           CGameData_OpenDockLineTile);
-S3RE_HOOK(0x004db710, CGameData_PlaceDockLine, ThreeArgFn, Original_CGameData_PlaceDockLine,
+S3RE_HOOK(0x004db710, CGameData_PlaceDockLine, decltype(&CGameData_PlaceDockLine), Original_CGameData_PlaceDockLine,
           CGameData_PlaceDockLine);
 S3RE_HOOK(0x0051bc20, CGameData_ResetAreaConditionCounters, decltype(&CGameData_ResetAreaConditionCounters),
           Original_CGameData_ResetAreaConditionCounters, CGameData_ResetAreaConditionCounters);

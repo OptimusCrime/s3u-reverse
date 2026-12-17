@@ -147,7 +147,7 @@ void ThrowGameException(std::uintptr_t ctor, std::uintptr_t throwInfo, std::int3
 
 }  // namespace
 
-S3RE_HOOK(0x00405d10, DirectX_ThrowIfDDFailed, ThrowIfFailedFn, Original_DirectX_ThrowIfDDFailed,
+S3RE_HOOK(0x00405d10, DirectX_ThrowIfDDFailed, decltype(&DirectX_ThrowIfDDFailed), Original_DirectX_ThrowIfDDFailed,
           DirectX_ThrowIfDDFailed);
 
 // Purpose: Turns a failed DirectDraw call into the game's C++ exception
@@ -160,7 +160,7 @@ std::uint32_t __stdcall DirectX_ThrowIfDDFailed(std::int32_t hr, const char* whe
     return 0;
 }
 
-S3RE_HOOK(0x005bb890, DirectX_ThrowIfDPFailed, ThrowIfFailedFn, Original_DirectX_ThrowIfDPFailed,
+S3RE_HOOK(0x005bb890, DirectX_ThrowIfDPFailed, decltype(&DirectX_ThrowIfDPFailed), Original_DirectX_ThrowIfDPFailed,
           DirectX_ThrowIfDPFailed);
 
 // Purpose: Turns a failed DirectPlay call (network play) into the game's
@@ -592,7 +592,6 @@ S3RE_TEST(DirectXThrowCleanup_ComparisonDetectsWrongImplementation) {
 void __fastcall Win32_CObject_Destroy(s3re::game::framework::CObject* self, void* edx);  // win32_classes.cpp
 
 using SurfaceFn = std::uint32_t(__fastcall*)(s3re::game::framework::CSurface* self, void* edx);
-using SurfaceDeletingFn = void*(__fastcall*)(s3re::game::framework::CSurface* self, void* edx, std::uint32_t flags);
 
 std::uint32_t __fastcall DirectX_CSurface_Release(framework::CSurface* self, void* edx);
 void __fastcall DirectX_CSurface_Destroy(s3re::game::framework::CSurface* self, void* edx);
@@ -632,6 +631,7 @@ void __fastcall DirectX_CSurface_Destroy(s3re::game::framework::CSurface* self, 
     Win32_CObject_Destroy(reinterpret_cast<s3re::game::framework::CObject*>(self), nullptr);
 }
 
+using SurfaceDeletingFn = decltype(&DirectX_CSurface_DeletingDestroy);
 S3RE_HOOK(0x005bf220, DirectX_CSurface_DeletingDestroy, SurfaceDeletingFn,
           Original_DirectX_CSurface_DeletingDestroy, DirectX_CSurface_DeletingDestroy);
 
@@ -840,8 +840,6 @@ struct BaseGuard {
 
 }  // namespace
 
-using LandscapeConstructFn = s3re::game::framework::COffscreenSurface*(__fastcall*)(s3re::game::framework::COffscreenSurface* self, void* edx, s3re::game::gfx::CGraphicsData* graphics);
-
 // Purpose: Creates the landscape surface (the off-screen surface the map's
 // terrain is drawn into) and allocates its pattern and palette tables.
 s3re::game::framework::COffscreenSurface* __fastcall CLandscapeSurface_Construct(framework::COffscreenSurface* self, void* /*edx*/, s3re::game::gfx::CGraphicsData* graphics) {
@@ -874,6 +872,7 @@ s3re::game::framework::COffscreenSurface* __fastcall CLandscapeSurface_Construct
     return self;
 }
 
+using LandscapeConstructFn = decltype(&CLandscapeSurface_Construct);
 S3RE_HOOK(0x0054bd30, CLandscapeSurface_Construct, LandscapeConstructFn, Original_CLandscapeSurface_Construct,
           CLandscapeSurface_Construct);
 

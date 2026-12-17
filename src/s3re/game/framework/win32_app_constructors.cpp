@@ -147,9 +147,6 @@ const ClassShape kGameAppDraw{vbtables::kCGameAppDraw, vbtables::kCGameAppDraw_m
 
 }  // namespace
 
-using MessagedThreadCtorFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b,
-                                                std::uint32_t mostDerived);
-using ApplicationCtorFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t instance, std::uint32_t mostDerived);
 using AppCtorFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t instance, std::uint32_t b, std::uint32_t c,
                                      std::uint32_t mostDerived);
 
@@ -165,17 +162,19 @@ void* __fastcall DirectX_CGameApp_Construct(void* self, void* edx, std::uint32_t
 void* __fastcall DirectX_CGameAppDraw_Construct(void* self, void* edx, std::uint32_t instance, std::uint32_t b,
                                                 std::uint32_t c, std::uint32_t mostDerived);
 
+using MessagedThreadCtorFn = decltype(&Win32_CMessagedThread_Construct);
 S3RE_HOOK(0x0060f290, Win32_CMessagedThread_Construct, MessagedThreadCtorFn, Original_Win32_CMessagedThread_Construct,
           Win32_CMessagedThread_Construct);
+using ApplicationCtorFn = decltype(&Win32_CApplication_Construct);
 S3RE_HOOK(0x0060ec50, Win32_CApplication_Construct, ApplicationCtorFn, Original_Win32_CApplication_Construct,
           Win32_CApplication_Construct);
-S3RE_HOOK(0x0060f6b0, Win32_CWindowedApp_Construct, AppCtorFn, Original_Win32_CWindowedApp_Construct,
+S3RE_HOOK(0x0060f6b0, Win32_CWindowedApp_Construct, decltype(&Win32_CWindowedApp_Construct), Original_Win32_CWindowedApp_Construct,
           Win32_CWindowedApp_Construct);
-S3RE_HOOK(0x005b8c50, DirectX_CApplication_Construct, AppCtorFn, Original_DirectX_CApplication_Construct,
+S3RE_HOOK(0x005b8c50, DirectX_CApplication_Construct, decltype(&DirectX_CApplication_Construct), Original_DirectX_CApplication_Construct,
           DirectX_CApplication_Construct);
-S3RE_HOOK(0x005b52a0, DirectX_CGameApp_Construct, AppCtorFn, Original_DirectX_CGameApp_Construct,
+S3RE_HOOK(0x005b52a0, DirectX_CGameApp_Construct, decltype(&DirectX_CGameApp_Construct), Original_DirectX_CGameApp_Construct,
           DirectX_CGameApp_Construct);
-S3RE_HOOK(0x005b58d0, DirectX_CGameAppDraw_Construct, AppCtorFn, Original_DirectX_CGameAppDraw_Construct,
+S3RE_HOOK(0x005b58d0, DirectX_CGameAppDraw_Construct, decltype(&DirectX_CGameAppDraw_Construct), Original_DirectX_CGameAppDraw_Construct,
           DirectX_CGameAppDraw_Construct);
 
 // Purpose: constructor of a thread with a message queue.

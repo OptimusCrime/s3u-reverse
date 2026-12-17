@@ -251,11 +251,6 @@ void EraseWords(WString* self, std::uint32_t p0, std::uint32_t m, bool checked) 
 
 }  // namespace
 
-using WStringTidyFn = void(__fastcall*)(WString* self, void* edx, std::uint32_t built);
-using WStringCompareCharsFn = std::int32_t(__fastcall*)(const WString* self, void* edx, std::uint32_t pos,
-                                                        std::uint32_t n0, const std::uint16_t* s,
-                                                        std::uint32_t count);
-using DeallocateFn = std::uint32_t(__fastcall*)(void* self, void* edx, void* p, std::uint32_t n);
 
 // Purpose: Releases a wide string's buffer (its destructor and reassignment
 // code): drops one reference of a shared buffer, frees an own one.
@@ -303,6 +298,7 @@ std::uint32_t __fastcall Allocator_Deallocate(void* /*self*/, void* /*edx*/, voi
     return GameOperatorDelete(p);
 }
 
+using WStringTidyFn = decltype(&WString_Tidy);
 S3RE_HOOK(0x004286d0, WString_Tidy, WStringTidyFn, Original_WString_Tidy, WString_Tidy);
 
 using WStringMaxSizeFn = void (*)();
@@ -324,7 +320,6 @@ S3RE_HOOK_NAKED(0x004289d0, WString_MaxSize, WStringMaxSizeFn, Original_WString_
 // out-of-line ~wstring (the eh vector destructor iterators of DrawData's
 // and CLogicThread's message lines, unwind funclets): _Tidy(true) inlined.
 // EAX not read.
-using WStringDestroyFn = void(__fastcall*)(WString* self, void* edx);
 
 // Purpose: Destructor of a wide string (the console's and the logic
 // thread's message lines).
@@ -332,9 +327,12 @@ void __fastcall WString_Destroy(WString* self, void* edx) {
     WString_Tidy(self, edx, 1);
 }
 
+using WStringDestroyFn = decltype(&WString_Destroy);
 S3RE_HOOK(0x00409a50, WString_Destroy, WStringDestroyFn, Original_WString_Destroy, WString_Destroy);
+using WStringCompareCharsFn = decltype(&WString_CompareChars);
 S3RE_HOOK(0x00429980, WString_CompareChars, WStringCompareCharsFn, Original_WString_CompareChars,
           WString_CompareChars);
+using DeallocateFn = decltype(&Allocator_Deallocate);
 S3RE_HOOK(0x00486920, Allocator_Deallocate, DeallocateFn, Original_Allocator_Deallocate, Allocator_Deallocate);
 
 S3RE_HOOK(0x004289e0, WString_Copy, WStringCopyFn, Original_WString_Copy, WString_Copy);

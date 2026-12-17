@@ -29,8 +29,6 @@ constexpr std::uintptr_t kEventSet = 0x0042cf80;  // Win32::CEvent::Set (thiscal
 
 }  // namespace
 
-using PublishFn = std::uint32_t(__fastcall*)(CLogicThread* self, void* edx);
-
 // Purpose: Hands the draw data the logic thread just filled to the draw
 // thread (swapping buffers with it) and wakes the draw thread up.
 std::uint32_t __fastcall CLogicThread_PublishDrawData(CLogicThread* self, void*) {
@@ -41,6 +39,7 @@ std::uint32_t __fastcall CLogicThread_PublishDrawData(CLogicThread* self, void*)
     return reinterpret_cast<framework::CEvent*>(self->draw_event)->Set();
 }
 
+using PublishFn = decltype(&CLogicThread_PublishDrawData);
 S3RE_HOOK(0x0051f0e0, CLogicThread_PublishDrawData, PublishFn, Original_CLogicThread_PublishDrawData,
           CLogicThread_PublishDrawData);
 

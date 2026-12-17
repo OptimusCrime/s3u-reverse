@@ -141,9 +141,7 @@ s3re::game::CCreatePlayerDialog* __fastcall CCreatePlayerDialog_Construct(CCreat
     return dialog;
 }
 
-using CreatePlayerConstructFn = s3re::game::CCreatePlayerDialog*(__fastcall*)(s3re::game::CCreatePlayerDialog* self, void* edx, gfx::CGraphicsData* graphics,
-                                                            std::uint32_t owner, std::uint32_t mostDerived);
-
+using CreatePlayerConstructFn = decltype(&CCreatePlayerDialog_Construct);
 S3RE_HOOK(0x0043bf90, CCreatePlayerDialog_Construct, CreatePlayerConstructFn, Original_CCreatePlayerDialog_Construct,
           CCreatePlayerDialog_Construct);
 

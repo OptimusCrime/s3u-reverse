@@ -92,12 +92,10 @@ void Assign(ChatMessage* to, const ChatMessage* from) {
 
 }  // namespace
 
-using ChatInsertAtFn = std::uint32_t(__fastcall*)(watcom::VectorBase* self, void* edx, std::int32_t index,
-                                                  const ChatMessage* value);
-
 std::uint32_t __fastcall ChatMessageVector_InsertAt(watcom::VectorBase* self, void* edx, std::int32_t index,
                                                     const ChatMessage* value);
 
+using ChatInsertAtFn = decltype(&ChatMessageVector_InsertAt);
 S3RE_HOOK(0x00458ad0, ChatMessageVector_InsertAt, ChatInsertAtFn, Original_ChatMessageVector_InsertAt,
           ChatMessageVector_InsertAt);
 

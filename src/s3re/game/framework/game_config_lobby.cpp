@@ -75,13 +75,11 @@ std::uint32_t __fastcall GameConfig_GetLobbyLogin(const GameConfig* self, void*,
 }
 
 using SetSerialFn = std::uint32_t(__fastcall*)(GameConfig* self, void* edx, const msvc6::String* serial);
-using SetLoginFn = void(__fastcall*)(GameConfig* self, void* edx, std::uint32_t flag, const msvc6::String* a,
-                                     const msvc6::String* b, std::uint32_t c);
-using GetLoginFn = std::uint32_t(__fastcall*)(const GameConfig* self, void* edx, msvc6::String* a,
-                                              msvc6::String* b, std::uint8_t* c);
 S3RE_HOOK(0x00411bc0, GameConfig_SetSerial, decltype(&GameConfig_SetSerial), Original_GameConfig_SetSerial, GameConfig_SetSerial);
+using SetLoginFn = decltype(&GameConfig_SetLobbyLogin);
 S3RE_HOOK(0x00412380, GameConfig_SetLobbyLogin, SetLoginFn, Original_GameConfig_SetLobbyLogin,
           GameConfig_SetLobbyLogin);
+using GetLoginFn = decltype(&GameConfig_GetLobbyLogin);
 S3RE_HOOK(0x004125c0, GameConfig_GetLobbyLogin, GetLoginFn, Original_GameConfig_GetLobbyLogin,
           GameConfig_GetLobbyLogin);
 

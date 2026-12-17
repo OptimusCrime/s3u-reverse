@@ -38,11 +38,6 @@
 
 namespace s3re::thirdparty {
 
-using FilterRowFn = void(__cdecl*)(PngStruct* png, PngRowInfo* rowInfo, std::uint8_t* row, const std::uint8_t* prevRow,
-                                   std::int32_t filter);
-using CombineRowFn = void(__cdecl*)(PngStruct* png, std::uint8_t* row, std::int32_t mask);
-using ReadInterlaceFn = void(__cdecl*)(PngRowInfo* rowInfo, std::uint8_t* row, std::int32_t pass,
-                                       std::uint32_t transformations);
 using PngRowFn = void(__cdecl*)(PngStruct* png);
 
 void __cdecl png_read_filter_row(PngStruct* png, PngRowInfo* rowInfo, std::uint8_t* row, const std::uint8_t* prevRow,
@@ -53,11 +48,14 @@ void __cdecl png_do_read_interlace(PngRowInfo* rowInfo, std::uint8_t* row, std::
 void __cdecl png_read_finish_row(PngStruct* png);
 void __cdecl png_read_start_row(PngStruct* png);
 
+using FilterRowFn = decltype(&png_read_filter_row);
 S3RE_HOOK(0x005afc40, png_read_filter_row, FilterRowFn, Original_png_read_filter_row, png_read_filter_row);
+using CombineRowFn = decltype(&png_combine_row);
 S3RE_HOOK(0x005af4d0, png_combine_row, CombineRowFn, Original_png_combine_row, png_combine_row);
+using ReadInterlaceFn = decltype(&png_do_read_interlace);
 S3RE_HOOK(0x005af7f0, png_do_read_interlace, ReadInterlaceFn, Original_png_do_read_interlace, png_do_read_interlace);
-S3RE_HOOK(0x005afe20, png_read_finish_row, PngRowFn, Original_png_read_finish_row, png_read_finish_row);
-S3RE_HOOK(0x005b01c0, png_read_start_row, PngRowFn, Original_png_read_start_row, png_read_start_row);
+S3RE_HOOK(0x005afe20, png_read_finish_row, decltype(&png_read_finish_row), Original_png_read_finish_row, png_read_finish_row);
+S3RE_HOOK(0x005b01c0, png_read_start_row, decltype(&png_read_start_row), Original_png_read_start_row, png_read_start_row);
 
 namespace {
 

@@ -160,14 +160,13 @@ void CountSettler(AiAgentData* census, std::uint32_t id) {
 
 }  // namespace
 
-using CountSettlersFn = std::uint32_t(__fastcall*)(AiAgentData* self, void* edx);
-using FillFn = std::uint32_t(__stdcall*)(std::uint32_t* first, std::uint32_t n, const std::uint32_t* value);
-
 std::uint32_t __fastcall AI_Census_CountSettlers(AiAgentData* self, void* edx);
 std::uint32_t __stdcall AI_UninitializedFillPtrs(std::uint32_t* first, std::uint32_t n, const std::uint32_t* value);
 
+using CountSettlersFn = decltype(&AI_Census_CountSettlers);
 S3RE_HOOK(0x0055b880, AI_Census_CountSettlers, CountSettlersFn, Original_AI_Census_CountSettlers,
           AI_Census_CountSettlers);
+using FillFn = decltype(&AI_UninitializedFillPtrs);
 S3RE_HOOK(0x0055c020, AI_UninitializedFillPtrs, FillFn, Original_AI_UninitializedFillPtrs, AI_UninitializedFillPtrs);
 
 // Purpose: Counts the settlers of every player for the computer players

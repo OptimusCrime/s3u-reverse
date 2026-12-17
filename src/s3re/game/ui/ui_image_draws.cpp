@@ -355,8 +355,8 @@ S3RE_HOOK(0x0041d7d0, CStaticImage_Draw, decltype(&CStaticImage_Draw), Original_
 S3RE_HOOK(0x0041d9e0, CStaticFrame_Draw, decltype(&CStaticFrame_Draw), Original_CStaticFrame_Draw, CStaticFrame_Draw);
 S3RE_HOOK(0x0041dbe0, CStaticColorIndexedFrame_Draw, decltype(&CStaticColorIndexedFrame_Draw), Original_CStaticColorIndexedFrame_Draw,
           CStaticColorIndexedFrame_Draw);
-S3RE_HOOK(0x0041b2b0, CAnimatedButton_Draw, DrawFn, Original_CAnimatedButton_Draw, CAnimatedButton_Draw);
-S3RE_HOOK(0x0041ad70, CImageButton_Draw, DrawFn, Original_CImageButton_Draw,
+S3RE_HOOK(0x0041b2b0, CAnimatedButton_Draw, decltype(&CAnimatedButton_Draw), Original_CAnimatedButton_Draw, CAnimatedButton_Draw);
+S3RE_HOOK(0x0041ad70, CImageButton_Draw, decltype(&CImageButton_Draw), Original_CImageButton_Draw,
           CImageButton_Draw);
 
 #if S3RE_WITH_TESTS

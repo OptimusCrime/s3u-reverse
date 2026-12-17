@@ -47,12 +47,8 @@ constexpr std::uint32_t kPastEnd = 2;
 constexpr std::uint32_t kLinkBytes = 8;
 constexpr std::uint32_t kSlotDestroyLink = 0x04;
 
-using NextFn = SLink*(__fastcall*)(IsvSList* self, void* edx, SLink* link, std::uint32_t reset);
-using IndexFn = std::int32_t(__fastcall*)(IsvSList* self, void* edx, std::int32_t index);
 using FindFn = SLink*(__fastcall*)(IsvSList* self, void* edx, std::int32_t index);
 using ClearFn = std::uint32_t(__fastcall*)(IsvSList* self, void* edx);
-using IterAdvanceFn = SLink*(__fastcall*)(IsvSListIter* self, void* edx, std::int32_t steps);
-using NewLinkFn = SLink*(__fastcall*)(IsvSList* self, void* edx, const std::uint32_t* value);
 
 SLink* __fastcall WCIsvSListBase_Next(IsvSList* self, void* edx, SLink* link, std::uint32_t reset);
 std::int32_t __fastcall WCIsvSListBase_IndexCheck(IsvSList* self, void* edx, std::int32_t index);
@@ -63,6 +59,7 @@ std::uint32_t __fastcall WCIsvSListBase_ClearAndDestroy(IsvSList* self, void* ed
 SLink* __fastcall WCIsvSListIter_Advance(IsvSListIter* self, void* edx, std::int32_t steps);
 SLink* __fastcall WCPtrListBase_NewLink(IsvSList* self, void* edx, const std::uint32_t* value);
 
+using NextFn = decltype(&WCIsvSListBase_Next);
 S3RE_HOOK(0x0060b400, WCIsvSListBase_Next, NextFn, Original_WCIsvSListBase_Next, WCIsvSListBase_Next);
 
 // Purpose: Steps through a list (the first link, or the one after `link`);
@@ -75,6 +72,7 @@ SLink* __fastcall WCIsvSListBase_Next(IsvSList* self, void* /*edx*/, SLink* link
     return link == self->last ? nullptr : link->next;
 }
 
+using IndexFn = decltype(&WCIsvSListBase_IndexCheck);
 S3RE_HOOK(0x0060b460, WCIsvSListBase_IndexCheck, IndexFn, Original_WCIsvSListBase_IndexCheck,
           WCIsvSListBase_IndexCheck);
 
@@ -88,7 +86,7 @@ std::int32_t __fastcall WCIsvSListBase_IndexCheck(IsvSList* self, void* /*edx*/,
     return index < 0 ? 0 : last;
 }
 
-S3RE_HOOK(0x0060b4b0, WCIsvSListBase_BeforeFind, FindFn, Original_WCIsvSListBase_BeforeFind,
+S3RE_HOOK(0x0060b4b0, WCIsvSListBase_BeforeFind, decltype(&WCIsvSListBase_BeforeFind), Original_WCIsvSListBase_BeforeFind,
           WCIsvSListBase_BeforeFind);
 
 // Purpose: The link before the one at an index (for unlinking it).
@@ -101,7 +99,7 @@ SLink* __fastcall WCIsvSListBase_BeforeFind(IsvSList* self, void* /*edx*/, std::
     return link;
 }
 
-S3RE_HOOK(0x0060b500, WCIsvSListBase_Get, FindFn, Original_WCIsvSListBase_Get, WCIsvSListBase_Get);
+S3RE_HOOK(0x0060b500, WCIsvSListBase_Get, decltype(&WCIsvSListBase_Get), Original_WCIsvSListBase_Get, WCIsvSListBase_Get);
 
 // Purpose: Removes the link at an index from a list and returns it (Watcom's
 // get; the game takes threads, surfaces and palettes off their lists with
@@ -124,7 +122,7 @@ SLink* __fastcall WCIsvSListBase_Get(IsvSList* self, void* /*edx*/, std::int32_t
     return link;
 }
 
-S3RE_HOOK(0x0060b550, WCIsvSListBase_Clear, ClearFn, Original_WCIsvSListBase_Clear, WCIsvSListBase_Clear);
+S3RE_HOOK(0x0060b550, WCIsvSListBase_Clear, decltype(&WCIsvSListBase_Clear), Original_WCIsvSListBase_Clear, WCIsvSListBase_Clear);
 
 // Purpose: Forgets all links of a list (without freeing them).
 std::uint32_t __fastcall WCIsvSListBase_Clear(IsvSList* self, void* /*edx*/) {
@@ -133,7 +131,7 @@ std::uint32_t __fastcall WCIsvSListBase_Clear(IsvSList* self, void* /*edx*/) {
     return 0;
 }
 
-S3RE_HOOK(0x0060b560, WCIsvSListBase_ClearAndDestroy, ClearFn, Original_WCIsvSListBase_ClearAndDestroy,
+S3RE_HOOK(0x0060b560, WCIsvSListBase_ClearAndDestroy, decltype(&WCIsvSListBase_ClearAndDestroy), Original_WCIsvSListBase_ClearAndDestroy,
           WCIsvSListBase_ClearAndDestroy);
 
 // Purpose: Destroys every link of a list (through the list's own virtual
@@ -152,6 +150,7 @@ std::uint32_t __fastcall WCIsvSListBase_ClearAndDestroy(IsvSList* self, void* /*
     return S3RE_CALL(0x0060b550, WCIsvSListBase_Clear)(self, nullptr);
 }
 
+using IterAdvanceFn = decltype(&WCIsvSListIter_Advance);
 S3RE_HOOK(0x0060b5f0, WCIsvSListIter_Advance, IterAdvanceFn, Original_WCIsvSListIter_Advance,
           WCIsvSListIter_Advance);
 
@@ -190,6 +189,7 @@ SLink* __fastcall WCIsvSListIter_Advance(IsvSListIter* self, void* /*edx*/, std:
     return nullptr;
 }
 
+using NewLinkFn = decltype(&WCPtrListBase_NewLink);
 S3RE_HOOK(0x00463b50, WCPtrListBase_NewLink, NewLinkFn, Original_WCPtrListBase_NewLink, WCPtrListBase_NewLink);
 
 // Purpose: Makes a new link for a pointer list (from the list's own

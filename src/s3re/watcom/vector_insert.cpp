@@ -133,8 +133,6 @@ constexpr std::uint32_t kFindInsertPoint = 3;               // its mode, as the 
 }  // namespace
 
 using VectorResizeFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint32_t n);
-using VectorIndexFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::int32_t index);
-using SortedInsertFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, const std::uint32_t* value);
 using InsertAtFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::int32_t index, std::uint32_t value);
 
 // Purpose: Resizes the map file's vector of chunk descriptions (its bare
@@ -242,22 +240,24 @@ std::uint32_t __fastcall DwordSortedVectorInsert(VectorBase* self, void*, const 
     return 1;
 }
 
-S3RE_HOOK(0x005f4830, GamePlayerStatusBareResize, VectorResizeFn, Original_GamePlayerStatusBareResize,
+S3RE_HOOK(0x005f4830, GamePlayerStatusBareResize, decltype(&GamePlayerStatusBareResize), Original_GamePlayerStatusBareResize,
           GamePlayerStatusBareResize);
-S3RE_HOOK(0x005f4740, GamePlayerStatusResize, VectorResizeFn, Original_GamePlayerStatusResize, GamePlayerStatusResize);
+S3RE_HOOK(0x005f4740, GamePlayerStatusResize, decltype(&GamePlayerStatusResize), Original_GamePlayerStatusResize, GamePlayerStatusResize);
+using VectorIndexFn = decltype(&GamePlayerStatusIndex);
 S3RE_HOOK(0x005f4610, GamePlayerStatusIndex, VectorIndexFn, Original_GamePlayerStatusIndex, GamePlayerStatusIndex);
+using SortedInsertFn = decltype(&DwordSortedVectorInsert);
 S3RE_HOOK(0x005f3fc0, DwordSortedVectorInsert, SortedInsertFn, Original_DwordSortedVectorInsert,
           DwordSortedVectorInsert);
-S3RE_HOOK(0x00463d30, UShortVectorBareResize, VectorResizeFn, Original_UShortVectorBareResize, UShortVectorBareResize);
-S3RE_HOOK(0x004731e0, UShortVectorResize, VectorResizeFn, Original_UShortVectorResize, UShortVectorResize);
-S3RE_HOOK(0x004a1000, UShortVectorInsertAt, InsertAtFn, Original_UShortVectorInsertAt, UShortVectorInsertAt);
-S3RE_HOOK(0x00499790, ChunkDescriptionBareResize, VectorResizeFn, Original_ChunkDescriptionBareResize,
+S3RE_HOOK(0x00463d30, UShortVectorBareResize, decltype(&UShortVectorBareResize), Original_UShortVectorBareResize, UShortVectorBareResize);
+S3RE_HOOK(0x004731e0, UShortVectorResize, decltype(&UShortVectorResize), Original_UShortVectorResize, UShortVectorResize);
+S3RE_HOOK(0x004a1000, UShortVectorInsertAt, decltype(&UShortVectorInsertAt), Original_UShortVectorInsertAt, UShortVectorInsertAt);
+S3RE_HOOK(0x00499790, ChunkDescriptionBareResize, decltype(&ChunkDescriptionBareResize), Original_ChunkDescriptionBareResize,
           ChunkDescriptionBareResize);
-S3RE_HOOK(0x00499fb0, ChunkDescriptionResize, VectorResizeFn, Original_ChunkDescriptionResize, ChunkDescriptionResize);
-S3RE_HOOK(0x00428d10, WordVectorInsertAt, InsertAtFn, Original_WordVectorInsertAt, WordVectorInsertAt);
-S3RE_HOOK(0x00499980, ChunkDescriptionInsertAt, InsertAtFn, Original_ChunkDescriptionInsertAt,
+S3RE_HOOK(0x00499fb0, ChunkDescriptionResize, decltype(&ChunkDescriptionResize), Original_ChunkDescriptionResize, ChunkDescriptionResize);
+S3RE_HOOK(0x00428d10, WordVectorInsertAt, decltype(&WordVectorInsertAt), Original_WordVectorInsertAt, WordVectorInsertAt);
+S3RE_HOOK(0x00499980, ChunkDescriptionInsertAt, decltype(&ChunkDescriptionInsertAt), Original_ChunkDescriptionInsertAt,
           ChunkDescriptionInsertAt);
-S3RE_HOOK(0x005419f0, GamePlayerStatusInsertAt, InsertAtFn, Original_GamePlayerStatusInsertAt,
+S3RE_HOOK(0x005419f0, GamePlayerStatusInsertAt, decltype(&GamePlayerStatusInsertAt), Original_GamePlayerStatusInsertAt,
           GamePlayerStatusInsertAt);
 
 #if S3RE_WITH_TESTS

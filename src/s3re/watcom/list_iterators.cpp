@@ -190,8 +190,6 @@ void __fastcall WCSkipNonTempBase_Destroy(std::uint32_t* self, void*) {
 
 constexpr std::uint32_t kDictionaryHeader = 0x70;  // the skip list's header node in the dictionary
 
-using SkipListIterIncrementFn = std::uint32_t(__fastcall*)(SkipListIterBase* self, void* edx);
-
 // Purpose: Advances an iterator over a skip-list dictionary (the menus'
 // string tables, the network's request tables); false at the end.
 std::uint32_t __fastcall SkipListIter_Increment(SkipListIterBase* self, void*) {
@@ -210,42 +208,43 @@ std::uint32_t __fastcall SkipListIter_Increment(SkipListIterBase* self, void*) {
     return 1;
 }
 
+using SkipListIterIncrementFn = decltype(&SkipListIter_Increment);
 S3RE_HOOK(0x00499df0, SkipListIter_Increment, SkipListIterIncrementFn, Original_SkipListIter_Increment,
           SkipListIter_Increment);
-S3RE_HOOK(0x0041b080, IsvListConstructor_41b080, IsvListConstructFn, Original_IsvListConstructor_41b080,
+S3RE_HOOK(0x0041b080, IsvListConstructor_41b080, decltype(&IsvListConstructor_41b080), Original_IsvListConstructor_41b080,
           IsvListConstructor_41b080);
-S3RE_HOOK(0x00428bd0, IsvListConstructor_428bd0, IsvListConstructFn, Original_IsvListConstructor_428bd0,
+S3RE_HOOK(0x00428bd0, IsvListConstructor_428bd0, decltype(&IsvListConstructor_428bd0), Original_IsvListConstructor_428bd0,
           IsvListConstructor_428bd0);
-S3RE_HOOK(0x00428bf0, IsvListConstructor_428bf0, IsvListConstructFn, Original_IsvListConstructor_428bf0,
+S3RE_HOOK(0x00428bf0, IsvListConstructor_428bf0, decltype(&IsvListConstructor_428bf0), Original_IsvListConstructor_428bf0,
           IsvListConstructor_428bf0);
-S3RE_HOOK(0x004726e0, SkipListIterConstructor_4726e0, SkipListIterConstructFn,
+S3RE_HOOK(0x004726e0, SkipListIterConstructor_4726e0, decltype(&SkipListIterConstructor_4726e0),
           Original_SkipListIterConstructor_4726e0, SkipListIterConstructor_4726e0);
-S3RE_HOOK(0x00472780, SkipListIterConstructor_472780, SkipListIterConstructFn,
+S3RE_HOOK(0x00472780, SkipListIterConstructor_472780, decltype(&SkipListIterConstructor_472780),
           Original_SkipListIterConstructor_472780, SkipListIterConstructor_472780);
-S3RE_HOOK(0x00499600, SkipListIterConstructor_499600, SkipListIterConstructFn,
+S3RE_HOOK(0x00499600, SkipListIterConstructor_499600, decltype(&SkipListIterConstructor_499600),
           Original_SkipListIterConstructor_499600, SkipListIterConstructor_499600);
-S3RE_HOOK(0x005c34f0, SkipListIterConstructor_5c34f0, SkipListIterConstructFn,
+S3RE_HOOK(0x005c34f0, SkipListIterConstructor_5c34f0, decltype(&SkipListIterConstructor_5c34f0),
           Original_SkipListIterConstructor_5c34f0, SkipListIterConstructor_5c34f0);
-S3RE_HOOK(0x005ffc60, SkipListIterConstructor_5ffc60, SkipListIterConstructFn,
+S3RE_HOOK(0x005ffc60, SkipListIterConstructor_5ffc60, decltype(&SkipListIterConstructor_5ffc60),
           Original_SkipListIterConstructor_5ffc60, SkipListIterConstructor_5ffc60);
-S3RE_HOOK(0x0053ea60, IsvListConstructor_53ea60, IsvListConstructFn, Original_IsvListConstructor_53ea60,
+S3RE_HOOK(0x0053ea60, IsvListConstructor_53ea60, decltype(&IsvListConstructor_53ea60), Original_IsvListConstructor_53ea60,
           IsvListConstructor_53ea60);
-S3RE_HOOK(0x004639e0, SListConstructor_4639e0, SListConstructFn, Original_SListConstructor_4639e0,
+S3RE_HOOK(0x004639e0, SListConstructor_4639e0, decltype(&SListConstructor_4639e0), Original_SListConstructor_4639e0,
           SListConstructor_4639e0);
-S3RE_HOOK(0x005b7d40, SListConstructor_5b7d40, SListConstructFn, Original_SListConstructor_5b7d40,
+S3RE_HOOK(0x005b7d40, SListConstructor_5b7d40, decltype(&SListConstructor_5b7d40), Original_SListConstructor_5b7d40,
           SListConstructor_5b7d40);
-S3RE_HOOK(0x005b7e00, SListConstructor_5b7e00, SListConstructFn, Original_SListConstructor_5b7e00,
+S3RE_HOOK(0x005b7e00, SListConstructor_5b7e00, decltype(&SListConstructor_5b7e00), Original_SListConstructor_5b7e00,
           SListConstructor_5b7e00);
-S3RE_HOOK(0x005de110, IsvListConstructor_5de110, IsvListConstructFn, Original_IsvListConstructor_5de110,
+S3RE_HOOK(0x005de110, IsvListConstructor_5de110, decltype(&IsvListConstructor_5de110), Original_IsvListConstructor_5de110,
           IsvListConstructor_5de110);
-S3RE_HOOK(0x00609fd0, SkipListIterConstructor_609fd0, SkipListIterConstructFn,
+S3RE_HOOK(0x00609fd0, SkipListIterConstructor_609fd0, decltype(&SkipListIterConstructor_609fd0),
           Original_SkipListIterConstructor_609fd0, SkipListIterConstructor_609fd0);
-S3RE_HOOK(0x00463be0, ListIterConstructor_463be0, SkipListIterConstructFn, Original_ListIterConstructor_463be0,
+S3RE_HOOK(0x00463be0, ListIterConstructor_463be0, decltype(&ListIterConstructor_463be0), Original_ListIterConstructor_463be0,
           ListIterConstructor_463be0);
-S3RE_HOOK(0x005b7d10, ListIterConstructor_5b7d10, SkipListIterConstructFn, Original_ListIterConstructor_5b7d10,
+S3RE_HOOK(0x005b7d10, ListIterConstructor_5b7d10, decltype(&ListIterConstructor_5b7d10), Original_ListIterConstructor_5b7d10,
           ListIterConstructor_5b7d10);
-S3RE_HOOK(0x00499620, WCIterExcept_Destroy, BaseDestructorFn, Original_WCIterExcept_Destroy, WCIterExcept_Destroy);
-S3RE_HOOK(0x00423a10, WCSkipNonTempBase_Destroy, BaseDestructorFn, Original_WCSkipNonTempBase_Destroy,
+S3RE_HOOK(0x00499620, WCIterExcept_Destroy, decltype(&WCIterExcept_Destroy), Original_WCIterExcept_Destroy, WCIterExcept_Destroy);
+S3RE_HOOK(0x00423a10, WCSkipNonTempBase_Destroy, decltype(&WCSkipNonTempBase_Destroy), Original_WCSkipNonTempBase_Destroy,
           WCSkipNonTempBase_Destroy);
 
 #if S3RE_WITH_TESTS

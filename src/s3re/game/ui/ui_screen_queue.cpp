@@ -110,7 +110,6 @@ std::uint32_t Dispatch(std::uintptr_t element, const Message& message) {
 }  // namespace
 
 using ProcessFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using OnMessageFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, Message message);
 using PopModalFn = std::uint32_t(__fastcall*)(ui::CScreenGroup* self, void* edx, std::uint32_t child);
 
 // Purpose: Handles one message the screen's elements posted (one per call
@@ -172,6 +171,7 @@ void __fastcall CScreenGroup_PopModal(ui::CScreenGroup* self, void*, s3re::game:
 
 S3RE_HOOK(0x00417df0, CScreen_ProcessQueuedMessage, decltype(&CScreen_ProcessQueuedMessage), Original_CScreen_ProcessQueuedMessage,
           CScreen_ProcessQueuedMessage);
+using OnMessageFn = decltype(&CScreen_OnMessage);
 S3RE_HOOK(0x00417e70, CScreen_OnMessage, OnMessageFn, Original_CScreen_OnMessage, CScreen_OnMessage);
 S3RE_HOOK(0x00417a30, CScreenGroup_PopModal,decltype(&CScreenGroup_PopModal), Original_CScreenGroup_PopModal, CScreenGroup_PopModal);
 

@@ -321,24 +321,20 @@ std::uint32_t __fastcall CMapFileStream_GetSize(CMapFileStream* self, void* /*ed
     return size;
 }
 
-using StreamConstructFn = CMapFileStream*(__fastcall*)(CMapFileStream* self, void* edx, std::uint32_t rethrow);
-using StreamOpenFn = std::uint32_t(__fastcall*)(CMapFileStream* self, void* edx, const msvc6::String* path,
-                                                std::uint32_t mode);
-using StreamCloseFn = std::uint32_t(__fastcall*)(CMapFileStream* self, void* edx);
-using StreamReadHookFn = std::int32_t(__fastcall*)(CMapFileStream* self, void* edx, void* buffer, std::uint32_t size);
-using StreamWriteFn = std::int32_t(__fastcall*)(CMapFileStream* self, void* edx, const void* buffer,
-                                                std::uint32_t size);
-using StreamSeekHookFn = std::uint32_t(__fastcall*)(CMapFileStream* self, void* edx, std::int32_t offset,
-                                                    std::uint32_t origin);
-using StreamGetSizeFn = std::uint32_t(__fastcall*)(CMapFileStream* self, void* edx);
-
+using StreamConstructFn = decltype(&CMapFileStream_Construct);
 S3RE_HOOK(0x004a55e0, CMapFileStream_Construct, StreamConstructFn, Original_CMapFileStream_Construct,
           CMapFileStream_Construct);
+using StreamOpenFn = decltype(&CMapFileStream_Open);
 S3RE_HOOK(0x004a5600, CMapFileStream_Open, StreamOpenFn, Original_CMapFileStream_Open, CMapFileStream_Open);
+using StreamCloseFn = decltype(&CMapFileStream_Close);
 S3RE_HOOK(0x004a5710, CMapFileStream_Close, StreamCloseFn, Original_CMapFileStream_Close, CMapFileStream_Close);
+using StreamReadHookFn = decltype(&CMapFileStream_Read);
 S3RE_HOOK(0x004a57b0, CMapFileStream_Read, StreamReadHookFn, Original_CMapFileStream_Read, CMapFileStream_Read);
+using StreamWriteFn = decltype(&CMapFileStream_Write);
 S3RE_HOOK(0x004a5870, CMapFileStream_Write, StreamWriteFn, Original_CMapFileStream_Write, CMapFileStream_Write);
+using StreamSeekHookFn = decltype(&CMapFileStream_Seek);
 S3RE_HOOK(0x004a5930, CMapFileStream_Seek, StreamSeekHookFn, Original_CMapFileStream_Seek, CMapFileStream_Seek);
+using StreamGetSizeFn = decltype(&CMapFileStream_GetSize);
 S3RE_HOOK(0x004a59d0, CMapFileStream_GetSize, StreamGetSizeFn, Original_CMapFileStream_GetSize,
           CMapFileStream_GetSize);
 

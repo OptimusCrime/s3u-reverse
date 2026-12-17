@@ -170,8 +170,7 @@ std::uint32_t __fastcall CheckMapChecksum(void* /*self*/, void* /*edx*/, const m
     return found ? 1 : 0;
 }
 
-using CheckMapChecksumFn = std::uint32_t(__fastcall*)(void* self, void* edx, const msvc6::String* mapName,
-                                                      std::uint32_t checksum, std::uint32_t kind);
+using CheckMapChecksumFn = decltype(&CheckMapChecksum);
 S3RE_HOOK(0x0045dff0, CheckMapChecksum, CheckMapChecksumFn, Original_CheckMapChecksum, CheckMapChecksum);
 
 namespace {

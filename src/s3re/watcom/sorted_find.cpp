@@ -198,25 +198,25 @@ std::uint32_t __fastcall SortedFind_5e0280(VectorBase* self, void*, std::uint32_
     return FindWithIndex(self, element, mode, index, 0x20);
 }
 
-S3RE_HOOK(0x00437eb0, SortedFind_437eb0, SortedFindFn, Original_SortedFind_437eb0, SortedFind_437eb0);
-S3RE_HOOK(0x0044d330, SortedFind_44d330, SortedFindFn, Original_SortedFind_44d330, SortedFind_44d330);
-S3RE_HOOK(0x0044d730, SortedFind_44d730, SortedFindFn, Original_SortedFind_44d730, SortedFind_44d730);
-S3RE_HOOK(0x0044d850, SortedFind_44d850, SortedFindFn, Original_SortedFind_44d850, SortedFind_44d850);
-S3RE_HOOK(0x004585f0, SortedFind_4585f0, SortedFindFn, Original_SortedFind_4585f0, SortedFind_4585f0);
-S3RE_HOOK(0x00463840, SortedFind_463840, SortedFindFn, Original_SortedFind_463840, SortedFind_463840);
-S3RE_HOOK(0x00541790, SortedFind_541790, SortedFindFn, Original_SortedFind_541790, SortedFind_541790);
-S3RE_HOOK(0x005bdd60, SortedFind_5bdd60, SortedFindFn, Original_SortedFind_5bdd60, SortedFind_5bdd60);
-S3RE_HOOK(0x005e0280, SortedFind_5e0280, SortedFindFn, Original_SortedFind_5e0280, SortedFind_5e0280);
-S3RE_HOOK(0x005b83e0, OrderedFind_5b83e0, SortedFindFn, Original_OrderedFind_5b83e0, OrderedFind_5b83e0);
-S3RE_HOOK(0x005b8290, OrderedFind_5b8290, SortedFindFn, Original_OrderedFind_5b8290, OrderedFind_5b8290);
-S3RE_HOOK(0x00499b30, OrderedFind_499b30, SortedFindFn, Original_OrderedFind_499b30, OrderedFind_499b30);
-S3RE_HOOK(0x00468550, OrderedFind_468550, SortedFindFn, Original_OrderedFind_468550, OrderedFind_468550);
-S3RE_HOOK(0x0040a220, OrderedFind_40a220, SortedFindFn, Original_OrderedFind_40a220, OrderedFind_40a220);
-S3RE_HOOK(0x00437c30, OrderedFind_437c30, SortedFindFn, Original_OrderedFind_437c30, OrderedFind_437c30);
-S3RE_HOOK(0x0044dc30, OrderedFind_44dc30, SortedFindFn, Original_OrderedFind_44dc30, OrderedFind_44dc30);
-S3RE_HOOK(0x00462e60, OrderedFind_462e60, SortedFindFn, Original_OrderedFind_462e60, OrderedFind_462e60);
-S3RE_HOOK(0x005de970, OrderedFind_5de970, SortedFindFn, Original_OrderedFind_5de970, OrderedFind_5de970);
-S3RE_HOOK(0x00499da0, OrderedFind_499da0, SortedFindFn, Original_OrderedFind_499da0, OrderedFind_499da0);
+S3RE_HOOK(0x00437eb0, SortedFind_437eb0, decltype(&SortedFind_437eb0), Original_SortedFind_437eb0, SortedFind_437eb0);
+S3RE_HOOK(0x0044d330, SortedFind_44d330, decltype(&SortedFind_44d330), Original_SortedFind_44d330, SortedFind_44d330);
+S3RE_HOOK(0x0044d730, SortedFind_44d730, decltype(&SortedFind_44d730), Original_SortedFind_44d730, SortedFind_44d730);
+S3RE_HOOK(0x0044d850, SortedFind_44d850, decltype(&SortedFind_44d850), Original_SortedFind_44d850, SortedFind_44d850);
+S3RE_HOOK(0x004585f0, SortedFind_4585f0, decltype(&SortedFind_4585f0), Original_SortedFind_4585f0, SortedFind_4585f0);
+S3RE_HOOK(0x00463840, SortedFind_463840, decltype(&SortedFind_463840), Original_SortedFind_463840, SortedFind_463840);
+S3RE_HOOK(0x00541790, SortedFind_541790, decltype(&SortedFind_541790), Original_SortedFind_541790, SortedFind_541790);
+S3RE_HOOK(0x005bdd60, SortedFind_5bdd60, decltype(&SortedFind_5bdd60), Original_SortedFind_5bdd60, SortedFind_5bdd60);
+S3RE_HOOK(0x005e0280, SortedFind_5e0280, decltype(&SortedFind_5e0280), Original_SortedFind_5e0280, SortedFind_5e0280);
+S3RE_HOOK(0x005b83e0, OrderedFind_5b83e0, decltype(&OrderedFind_5b83e0), Original_OrderedFind_5b83e0, OrderedFind_5b83e0);
+S3RE_HOOK(0x005b8290, OrderedFind_5b8290, decltype(&OrderedFind_5b8290), Original_OrderedFind_5b8290, OrderedFind_5b8290);
+S3RE_HOOK(0x00499b30, OrderedFind_499b30, decltype(&OrderedFind_499b30), Original_OrderedFind_499b30, OrderedFind_499b30);
+S3RE_HOOK(0x00468550, OrderedFind_468550, decltype(&OrderedFind_468550), Original_OrderedFind_468550, OrderedFind_468550);
+S3RE_HOOK(0x0040a220, OrderedFind_40a220, decltype(&OrderedFind_40a220), Original_OrderedFind_40a220, OrderedFind_40a220);
+S3RE_HOOK(0x00437c30, OrderedFind_437c30, decltype(&OrderedFind_437c30), Original_OrderedFind_437c30, OrderedFind_437c30);
+S3RE_HOOK(0x0044dc30, OrderedFind_44dc30, decltype(&OrderedFind_44dc30), Original_OrderedFind_44dc30, OrderedFind_44dc30);
+S3RE_HOOK(0x00462e60, OrderedFind_462e60, decltype(&OrderedFind_462e60), Original_OrderedFind_462e60, OrderedFind_462e60);
+S3RE_HOOK(0x005de970, OrderedFind_5de970, decltype(&OrderedFind_5de970), Original_OrderedFind_5de970, OrderedFind_5de970);
+S3RE_HOOK(0x00499da0, OrderedFind_499da0, decltype(&OrderedFind_499da0), Original_OrderedFind_499da0, OrderedFind_499da0);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------

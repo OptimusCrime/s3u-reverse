@@ -226,7 +226,6 @@ void __fastcall CMouseSurface_Show(gfx::CMouseSurface* self, void* edx);
 std::uint32_t __fastcall CMouseSurface_Hide(gfx::CMouseSurface* self, void* edx);
 void __fastcall CMouseSurface_SetPosition(gfx::CMouseSurface* self, void* edx, std::int32_t x, std::int32_t y);
 std::uint8_t __fastcall CMouseSurface_IsOverlaySupported(gfx::CMouseSurface* self, void* edx);
-using MouseThisFn = std::uint32_t(__fastcall*)(gfx::CMouseSurface* self, void* edx);
 using MouseCreateFn = decltype(&CMouseSurface_Create);
 using MouseSetPositionFn = decltype(&CMouseSurface_SetPosition);
 
@@ -284,6 +283,7 @@ void __fastcall CMouseSurface_Show(gfx::CMouseSurface* self, void* /*edx*/) {
     self->lock.Leave();
 }
 
+using MouseThisFn = decltype(&CMouseSurface_Hide);
 S3RE_HOOK(0x00469190, CMouseSurface_Hide, MouseThisFn, Original_CMouseSurface_Hide, CMouseSurface_Hide);
 
 // Purpose: hides the cursor (the overlay disappears when the count drops to

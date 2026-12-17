@@ -89,10 +89,6 @@ constexpr std::uint32_t kVariablePitch = 2;
 constexpr std::int32_t kTransparent = 1;      // SetBkMode
 constexpr std::int32_t kObjFont = 6;          // GetCurrentObject
 
-using CreateFontFn = void(__stdcall*)(TextStyle* style);
-using AddFn = TextStyle*(__fastcall*)(TextStyle** head, void* edx, const TextStyle* style);
-using DrawFn = void(__fastcall*)(TextPiece* self, void* edx, void* dc, void** current);
-
 [[noreturn]] void ThrowCmyException(const char* message, std::uint32_t line) {
     S3RE_CALL(kReportCreatingException, Credits_ReportCreatingException)(message, texts::kCreditsTextSource.c_str(),
                                                                          line);
@@ -122,21 +118,23 @@ static_assert(sizeof(TextMetrics) == 0x38);
 
 }  // namespace
 
-using MeasureFn = void(__fastcall*)(TextPiece* self, void* edx, void* dc);
-using ScrollerDrawFn = void(__fastcall*)(Scroller* self, void* edx, void* dc, const std::int32_t* rect);
-
 void __stdcall Credits_TextStyle_CreateFont(TextStyle* style);
 TextStyle* __fastcall Credits_FontCache_Add(TextStyle** head, void* edx, const TextStyle* style);
 void __fastcall Credits_TextStueck_Measure(TextPiece* self, void* edx, void* dc);
 void __fastcall Credits_TextStueck_Draw(TextPiece* self, void* edx, void* dc, void** current);
 void __fastcall Credits_Scroller_Draw(Scroller* self, void* edx, void* dc, const std::int32_t* rect);
 
+using CreateFontFn = decltype(&Credits_TextStyle_CreateFont);
 S3RE_HOOK(0x005a1aa0, Credits_TextStyle_CreateFont, CreateFontFn, Original_Credits_TextStyle_CreateFont,
           Credits_TextStyle_CreateFont);
+using AddFn = decltype(&Credits_FontCache_Add);
 S3RE_HOOK(0x005a1df0, Credits_FontCache_Add, AddFn, Original_Credits_FontCache_Add, Credits_FontCache_Add);
+using MeasureFn = decltype(&Credits_TextStueck_Measure);
 S3RE_HOOK(0x005a1cc0, Credits_TextStueck_Measure, MeasureFn, Original_Credits_TextStueck_Measure,
           Credits_TextStueck_Measure);
+using DrawFn = decltype(&Credits_TextStueck_Draw);
 S3RE_HOOK(0x005a1930, Credits_TextStueck_Draw, DrawFn, Original_Credits_TextStueck_Draw, Credits_TextStueck_Draw);
+using ScrollerDrawFn = decltype(&Credits_Scroller_Draw);
 S3RE_HOOK(0x005a1bf0, Credits_Scroller_Draw, ScrollerDrawFn, Original_Credits_Scroller_Draw, Credits_Scroller_Draw);
 
 // Purpose: Creates the GDI font of a credits text style (bold, italic,

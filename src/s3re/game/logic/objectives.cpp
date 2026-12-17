@@ -67,10 +67,6 @@ std::uint8_t* NgoObjectives(CGameData* world) {
 
 }  // namespace
 
-using IsChosenFn = bool(__fastcall*)(CGameData* world, void* edx, std::uint32_t id);
-using DecideNgoOutcomeFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx);
-using PlayerOfColourFn = std::int32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t colour);
-
 // Purpose: Whether an objective has already been chosen for this game's "new game objectives" (used while
 // drawing the seven objectives at random, so none is picked twice).
 bool __fastcall CGameData_IsNgoObjectiveChosen(CGameData* world, void*, std::uint32_t id) {
@@ -164,7 +160,6 @@ bool IsExcludedObjective(std::uint8_t id) {
 
 }  // namespace
 
-using ChooseObjectivesFn = void(__fastcall*)(CGameData* world, void* edx);
 void __fastcall CGameData_ChooseNewGameObjectives(CGameData* world, void* edx);
 
 // Purpose: At the start of a game with "new game objectives", sets their
@@ -188,12 +183,16 @@ void __fastcall CGameData_ChooseNewGameObjectives(CGameData* world, void*) {
     g_victoryProtectActive = 1;
 }
 
+using ChooseObjectivesFn = decltype(&CGameData_ChooseNewGameObjectives);
 S3RE_HOOK(0x004ffbc0, CGameData_ChooseNewGameObjectives, ChooseObjectivesFn,
           Original_CGameData_ChooseNewGameObjectives, CGameData_ChooseNewGameObjectives);
+using IsChosenFn = decltype(&CGameData_IsNgoObjectiveChosen);
 S3RE_HOOK(0x004ffb90, CGameData_IsNgoObjectiveChosen, IsChosenFn, Original_CGameData_IsNgoObjectiveChosen,
           CGameData_IsNgoObjectiveChosen);
+using DecideNgoOutcomeFn = decltype(&CGameData_DecideNgoOutcome);
 S3RE_HOOK(0x004ffc80, CGameData_DecideNgoOutcome, DecideNgoOutcomeFn, Original_CGameData_DecideNgoOutcome,
           CGameData_DecideNgoOutcome);
+using PlayerOfColourFn = decltype(&CGameData_PlayerOfColour);
 S3RE_HOOK(0x004ffe00, CGameData_PlayerOfColour, PlayerOfColourFn, Original_CGameData_PlayerOfColour,
           CGameData_PlayerOfColour);
 

@@ -26,16 +26,15 @@
 
 namespace s3re::thirdparty {
 
-using InfoDestroyFn = void(__cdecl*)(PngStruct* png, PngInfo* info);
-using ReadDestroyFn = void(__cdecl*)(PngStruct* png, PngInfo* info, PngInfo* endInfo);
-using DestroyReadStructFn = void(__cdecl*)(PngStruct** png, PngInfo** info, PngInfo** endInfo);
-
 void __cdecl png_info_destroy(PngStruct* png, PngInfo* info);
 void __cdecl png_read_destroy(PngStruct* png, PngInfo* info, PngInfo* endInfo);
 void __cdecl png_destroy_read_struct(PngStruct** png, PngInfo** info, PngInfo** endInfo);
 
+using InfoDestroyFn = decltype(&png_info_destroy);
 S3RE_HOOK(0x005a4f60, png_info_destroy, InfoDestroyFn, Original_png_info_destroy, png_info_destroy);
+using ReadDestroyFn = decltype(&png_read_destroy);
 S3RE_HOOK(0x005a5b90, png_read_destroy, ReadDestroyFn, Original_png_read_destroy, png_read_destroy);
+using DestroyReadStructFn = decltype(&png_destroy_read_struct);
 S3RE_HOOK(0x005a5b00, png_destroy_read_struct, DestroyReadStructFn, Original_png_destroy_read_struct,
           png_destroy_read_struct);
 

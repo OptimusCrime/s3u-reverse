@@ -51,7 +51,6 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 
 using ConfigFieldGetFn = std::uint32_t(__fastcall*)(const GameConfig* self, void* edx);
-using ConfigFieldSetFn = std::uint32_t(__fastcall*)(GameConfig* self, void* edx, std::uint32_t value);
 using FoldedGetFn = std::uint32_t(__fastcall*)(const void* self, void* edx);
 
 namespace {
@@ -235,38 +234,39 @@ std::uint32_t __fastcall GameConfig_FindCDByValue(GameConfig* self, void*, std::
 }
 
 
-S3RE_HOOK(0x004120a0, GameConfig_Dword28, ConfigFieldGetFn, Original_GameConfig_Dword28, GameConfig_Dword28);
-S3RE_HOOK(0x00412310, GameConfig_Dword78, ConfigFieldGetFn, Original_GameConfig_Dword78, GameConfig_Dword78);
-S3RE_HOOK(0x00412320, GameConfig_Dword7C, ConfigFieldGetFn, Original_GameConfig_Dword7C, GameConfig_Dword7C);
-S3RE_HOOK(0x00412330, GameConfig_Dword80, ConfigFieldGetFn, Original_GameConfig_Dword80, GameConfig_Dword80);
-S3RE_HOOK(0x00412370, GameConfig_Dword94, ConfigFieldGetFn, Original_GameConfig_Dword94, GameConfig_Dword94);
-S3RE_HOOK(0x00412340, GetMemberDword84, FoldedGetFn, Original_GetMemberDword84, GetMemberDword84);
-S3RE_HOOK(0x00412350, GetMemberDword8C, FoldedGetFn, Original_GetMemberDword8C, GetMemberDword8C);
-S3RE_HOOK(0x00412360, GetMemberDword90, FoldedGetFn, Original_GetMemberDword90, GetMemberDword90);
+S3RE_HOOK(0x004120a0, GameConfig_Dword28, decltype(&GameConfig_Dword28), Original_GameConfig_Dword28, GameConfig_Dword28);
+S3RE_HOOK(0x00412310, GameConfig_Dword78, decltype(&GameConfig_Dword78), Original_GameConfig_Dword78, GameConfig_Dword78);
+S3RE_HOOK(0x00412320, GameConfig_Dword7C, decltype(&GameConfig_Dword7C), Original_GameConfig_Dword7C, GameConfig_Dword7C);
+S3RE_HOOK(0x00412330, GameConfig_Dword80, decltype(&GameConfig_Dword80), Original_GameConfig_Dword80, GameConfig_Dword80);
+S3RE_HOOK(0x00412370, GameConfig_Dword94, decltype(&GameConfig_Dword94), Original_GameConfig_Dword94, GameConfig_Dword94);
+S3RE_HOOK(0x00412340, GetMemberDword84, decltype(&GetMemberDword84), Original_GetMemberDword84, GetMemberDword84);
+S3RE_HOOK(0x00412350, GetMemberDword8C, decltype(&GetMemberDword8C), Original_GetMemberDword8C, GetMemberDword8C);
+S3RE_HOOK(0x00412360, GetMemberDword90, decltype(&GetMemberDword90), Original_GetMemberDword90, GetMemberDword90);
 S3RE_HOOK(0x004120b0, GameConfig_SetDword28, decltype(&GameConfig_SetDword28), Original_GameConfig_SetDword28, GameConfig_SetDword28);
 S3RE_HOOK(0x004120c0, GameConfig_SetDword2C, decltype(&GameConfig_SetDword2C), Original_GameConfig_SetDword2C, GameConfig_SetDword2C);
-S3RE_HOOK(0x004120d0, GameConfig_HasDirectDraw, ConfigFieldGetFn, Original_GameConfig_HasDirectDraw, GameConfig_HasDirectDraw);
-S3RE_HOOK(0x004120f0, GameConfig_HasDirectInput, ConfigFieldGetFn, Original_GameConfig_HasDirectInput, GameConfig_HasDirectInput);
-S3RE_HOOK(0x00412100, GameConfig_Byte39, ConfigFieldGetFn, Original_GameConfig_Byte39, GameConfig_Byte39);
-S3RE_HOOK(0x00412270, GameConfig_Byte24, ConfigFieldGetFn, Original_GameConfig_Byte24, GameConfig_Byte24);
-S3RE_HOOK(0x00412290, GameConfig_Byte58, ConfigFieldGetFn, Original_GameConfig_Byte58, GameConfig_Byte58);
-S3RE_HOOK(0x004122a0, GameConfig_Byte59, ConfigFieldGetFn, Original_GameConfig_Byte59, GameConfig_Byte59);
-S3RE_HOOK(0x004122b0, GameConfig_Byte5A, ConfigFieldGetFn, Original_GameConfig_Byte5A, GameConfig_Byte5A);
-S3RE_HOOK(0x004122c0, GameConfig_Byte5B, ConfigFieldGetFn, Original_GameConfig_Byte5B, GameConfig_Byte5B);
-S3RE_HOOK(0x004122e0, GameConfig_Byte5C, ConfigFieldGetFn, Original_GameConfig_Byte5C, GameConfig_Byte5C);
-S3RE_HOOK(0x004122d0, GameConfig_Byte5D, ConfigFieldGetFn, Original_GameConfig_Byte5D, GameConfig_Byte5D);
-S3RE_HOOK(0x00412810, GameConfig_Byte5E, ConfigFieldGetFn, Original_GameConfig_Byte5E, GameConfig_Byte5E);
-S3RE_HOOK(0x00412820, GameConfig_Byte5F, ConfigFieldGetFn, Original_GameConfig_Byte5F, GameConfig_Byte5F);
-S3RE_HOOK(0x00412800, GameConfig_Byte6C, ConfigFieldGetFn, Original_GameConfig_Byte6C, GameConfig_Byte6C);
-S3RE_HOOK(0x00414020, GameConfig_Byte15A, ConfigFieldGetFn, Original_GameConfig_Byte15A, GameConfig_Byte15A);
+S3RE_HOOK(0x004120d0, GameConfig_HasDirectDraw, decltype(&GameConfig_HasDirectDraw), Original_GameConfig_HasDirectDraw, GameConfig_HasDirectDraw);
+S3RE_HOOK(0x004120f0, GameConfig_HasDirectInput, decltype(&GameConfig_HasDirectInput), Original_GameConfig_HasDirectInput, GameConfig_HasDirectInput);
+S3RE_HOOK(0x00412100, GameConfig_Byte39, decltype(&GameConfig_Byte39), Original_GameConfig_Byte39, GameConfig_Byte39);
+S3RE_HOOK(0x00412270, GameConfig_Byte24, decltype(&GameConfig_Byte24), Original_GameConfig_Byte24, GameConfig_Byte24);
+S3RE_HOOK(0x00412290, GameConfig_Byte58, decltype(&GameConfig_Byte58), Original_GameConfig_Byte58, GameConfig_Byte58);
+S3RE_HOOK(0x004122a0, GameConfig_Byte59, decltype(&GameConfig_Byte59), Original_GameConfig_Byte59, GameConfig_Byte59);
+S3RE_HOOK(0x004122b0, GameConfig_Byte5A, decltype(&GameConfig_Byte5A), Original_GameConfig_Byte5A, GameConfig_Byte5A);
+S3RE_HOOK(0x004122c0, GameConfig_Byte5B, decltype(&GameConfig_Byte5B), Original_GameConfig_Byte5B, GameConfig_Byte5B);
+S3RE_HOOK(0x004122e0, GameConfig_Byte5C, decltype(&GameConfig_Byte5C), Original_GameConfig_Byte5C, GameConfig_Byte5C);
+S3RE_HOOK(0x004122d0, GameConfig_Byte5D, decltype(&GameConfig_Byte5D), Original_GameConfig_Byte5D, GameConfig_Byte5D);
+S3RE_HOOK(0x00412810, GameConfig_Byte5E, decltype(&GameConfig_Byte5E), Original_GameConfig_Byte5E, GameConfig_Byte5E);
+S3RE_HOOK(0x00412820, GameConfig_Byte5F, decltype(&GameConfig_Byte5F), Original_GameConfig_Byte5F, GameConfig_Byte5F);
+S3RE_HOOK(0x00412800, GameConfig_Byte6C, decltype(&GameConfig_Byte6C), Original_GameConfig_Byte6C, GameConfig_Byte6C);
+S3RE_HOOK(0x00414020, GameConfig_Byte15A, decltype(&GameConfig_Byte15A), Original_GameConfig_Byte15A, GameConfig_Byte15A);
 S3RE_HOOK(0x00412280, GameConfig_SetByte24, decltype(&GameConfig_SetByte24), Original_GameConfig_SetByte24, GameConfig_SetByte24);
+using ConfigFieldSetFn = decltype(&GameConfig_SetByte5C);
 S3RE_HOOK(0x004122f0, GameConfig_SetByte5C, ConfigFieldSetFn, Original_GameConfig_SetByte5C, GameConfig_SetByte5C);
 S3RE_HOOK(0x00414040, GameConfig_SetByte189, decltype(&GameConfig_SetByte189), Original_GameConfig_SetByte189, GameConfig_SetByte189);
-S3RE_HOOK(0x00412110, GameConfig_Object3C, ConfigFieldGetFn, Original_GameConfig_Object3C, GameConfig_Object3C);
-S3RE_HOOK(0x00412120, GameConfig_String14, ConfigFieldGetFn, Original_GameConfig_String14, GameConfig_String14);
-S3RE_HOOK(0x004120e0, GameConfig_HasDirectPlay, ConfigFieldGetFn, Original_GameConfig_HasDirectPlay, GameConfig_HasDirectPlay);
-S3RE_HOOK(0x004131a0, GameConfig_FontSize, ConfigFieldGetFn, Original_GameConfig_FontSize, GameConfig_FontSize);
-using FindCDByValueFn = std::uint32_t(__fastcall*)(GameConfig* self, void* edx, std::int32_t which);
+S3RE_HOOK(0x00412110, GameConfig_Object3C, decltype(&GameConfig_Object3C), Original_GameConfig_Object3C, GameConfig_Object3C);
+S3RE_HOOK(0x00412120, GameConfig_String14, decltype(&GameConfig_String14), Original_GameConfig_String14, GameConfig_String14);
+S3RE_HOOK(0x004120e0, GameConfig_HasDirectPlay, decltype(&GameConfig_HasDirectPlay), Original_GameConfig_HasDirectPlay, GameConfig_HasDirectPlay);
+S3RE_HOOK(0x004131a0, GameConfig_FontSize, decltype(&GameConfig_FontSize), Original_GameConfig_FontSize, GameConfig_FontSize);
+using FindCDByValueFn = decltype(&GameConfig_FindCDByValue);
 S3RE_HOOK(0x004131b0, GameConfig_FindCDByValue, FindCDByValueFn, Original_GameConfig_FindCDByValue,
           GameConfig_FindCDByValue);
 

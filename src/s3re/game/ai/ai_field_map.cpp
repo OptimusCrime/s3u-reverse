@@ -216,17 +216,6 @@ void FixAfterErase(SiteTree* map, SiteTreeNode* x) {
 }  // namespace
 
 using FieldMapVoidFn = void(__fastcall*)(SiteTree* self, void* edx);
-using FieldMapInsertFn = SiteTreeInsertResult*(__fastcall*)(SiteTree* self, void* edx, SiteTreeInsertResult* out,
-                                                            const SiteValue* value);
-using FieldMapEraseRangeFn = SiteTreeNode**(__fastcall*)(SiteTree* self, void* edx, SiteTreeNode** out,
-                                                         SiteTreeNode* first, SiteTreeNode* last);
-using FieldMapEraseFn = SiteTreeNode**(__fastcall*)(SiteTree* self, void* edx, SiteTreeNode** out,
-                                                    SiteTreeNode* where);
-using FieldMapEraseSubtreeFn = void(__fastcall*)(SiteTree* self, void* edx, SiteTreeNode* node);
-using FieldMapInsertBelowFn = SiteTreeNode**(__fastcall*)(SiteTree* self, void* edx, SiteTreeNode** out,
-                                                          SiteTreeNode* x, SiteTreeNode* y, const SiteValue* value);
-using FieldMapBuyNodeFn = SiteTreeNode*(__fastcall*)(void* self, void* edx, SiteTreeNode* parent,
-                                                     std::uint32_t color);
 using FieldMapIteratorFn = void(__fastcall*)(SiteTreeNode** self, void* edx);
 
 void __fastcall AI_FieldMap_Init(SiteTree* self, void* edx);
@@ -243,21 +232,27 @@ void __fastcall AI_FieldMap_iterator_Dec(SiteTreeNode** self, void* edx);
 void __fastcall AI_FieldMap_iterator_Inc(SiteTreeNode** self, void* edx);
 void __fastcall AI_FieldMap_Destruct(SiteTree* self, void* edx);
 
-S3RE_HOOK(0x0059cb70, AI_FieldMap_Init, FieldMapVoidFn, Original_AI_FieldMap_Init, AI_FieldMap_Init);
+S3RE_HOOK(0x0059cb70, AI_FieldMap_Init, decltype(&AI_FieldMap_Init), Original_AI_FieldMap_Init, AI_FieldMap_Init);
+using FieldMapInsertFn = decltype(&AI_FieldMap_insert);
 S3RE_HOOK(0x0059c330, AI_FieldMap_insert, FieldMapInsertFn, Original_AI_FieldMap_insert, AI_FieldMap_insert);
+using FieldMapEraseRangeFn = decltype(&AI_FieldMap_erase_range);
 S3RE_HOOK(0x0059c470, AI_FieldMap_erase_range, FieldMapEraseRangeFn, Original_AI_FieldMap_erase_range,
           AI_FieldMap_erase_range);
+using FieldMapEraseFn = decltype(&AI_FieldMap_erase);
 S3RE_HOOK(0x0059c5c0, AI_FieldMap_erase, FieldMapEraseFn, Original_AI_FieldMap_erase, AI_FieldMap_erase);
+using FieldMapEraseSubtreeFn = decltype(&AI_FieldMap_EraseSubtree);
 S3RE_HOOK(0x0059cae0, AI_FieldMap_EraseSubtree, FieldMapEraseSubtreeFn, Original_AI_FieldMap_EraseSubtree,
           AI_FieldMap_EraseSubtree);
+using FieldMapInsertBelowFn = decltype(&AI_FieldMap_InsertBelow);
 S3RE_HOOK(0x0059cc20, AI_FieldMap_InsertBelow, FieldMapInsertBelowFn, Original_AI_FieldMap_InsertBelow,
           AI_FieldMap_InsertBelow);
+using FieldMapBuyNodeFn = decltype(&AI_FieldMap_BuyNode);
 S3RE_HOOK(0x0059cf20, AI_FieldMap_BuyNode, FieldMapBuyNodeFn, Original_AI_FieldMap_BuyNode, AI_FieldMap_BuyNode);
-S3RE_HOOK(0x0059cf40, AI_FieldMap_iterator_Dec, FieldMapIteratorFn, Original_AI_FieldMap_iterator_Dec,
+S3RE_HOOK(0x0059cf40, AI_FieldMap_iterator_Dec, decltype(&AI_FieldMap_iterator_Dec), Original_AI_FieldMap_iterator_Dec,
           AI_FieldMap_iterator_Dec);
-S3RE_HOOK(0x0059d000, AI_FieldMap_iterator_Inc, FieldMapIteratorFn, Original_AI_FieldMap_iterator_Inc,
+S3RE_HOOK(0x0059d000, AI_FieldMap_iterator_Inc, decltype(&AI_FieldMap_iterator_Inc), Original_AI_FieldMap_iterator_Inc,
           AI_FieldMap_iterator_Inc);
-S3RE_HOOK(0x0059b030, AI_FieldMap_Destruct, FieldMapVoidFn, Original_AI_FieldMap_Destruct, AI_FieldMap_Destruct);
+S3RE_HOOK(0x0059b030, AI_FieldMap_Destruct, decltype(&AI_FieldMap_Destruct), Original_AI_FieldMap_Destruct, AI_FieldMap_Destruct);
 
 // Purpose: Gives a work-area finder's field map its head node (and makes
 // the shared nil node on first use).

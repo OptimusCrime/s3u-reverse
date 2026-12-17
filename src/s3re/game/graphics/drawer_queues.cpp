@@ -91,8 +91,6 @@ bool HasRoom(const Queue& queue, std::uint32_t capacity) {
 
 }  // namespace
 
-using Queue5Fn = std::uint32_t(__fastcall*)(CDrawer* self, void* edx, std::int32_t row, std::uint32_t x,
-                                            std::uint32_t y, std::uint32_t sprite, std::uint32_t a5);
 using HitAreaFn = std::uint32_t(__stdcall*)(std::uint32_t kind, std::uint32_t x, std::uint32_t y,
                                             std::uint32_t value1, std::uint32_t value2);
 using DrawerPixelsFn = std::uint32_t(__fastcall*)(CDrawer* self, void* edx, std::uint32_t a1, std::uint32_t a2,
@@ -263,6 +261,7 @@ S3RE_HOOK(0x004d7e10, CDrawer_QueueSprite, decltype(&CDrawer_QueueSprite), Origi
 S3RE_HOOK(0x004d7f30, CDrawer_QueueSpritePart, decltype(&CDrawer_QueueSpritePart), Original_CDrawer_QueueSpritePart, CDrawer_QueueSpritePart);
 S3RE_HOOK(0x004d8050, CDrawer_QueueSpriteWithColour, decltype(&CDrawer_QueueSpriteWithColour), Original_CDrawer_QueueSpriteWithColour,
           CDrawer_QueueSpriteWithColour);
+using Queue5Fn = decltype(&CDrawer_QueueColourLayer);
 S3RE_HOOK(0x004d8170, CDrawer_QueueColourLayer, Queue5Fn, Original_CDrawer_QueueColourLayer,
           CDrawer_QueueColourLayer);
 S3RE_HOOK(0x004d8240, CDrawer_AddHitArea,decltype(&CDrawer_AddHitArea), Original_CDrawer_AddHitArea, CDrawer_AddHitArea);

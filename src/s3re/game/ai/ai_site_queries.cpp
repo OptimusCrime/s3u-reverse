@@ -117,14 +117,9 @@ bool IsMilitary(std::uint8_t type) {
 
 }  // namespace
 
-using HasNoteFn = std::uint32_t(__fastcall*)(const std::uint16_t* type, const std::uint16_t* area);
 using NearFn = std::uint32_t(__fastcall*)(std::uint32_t type, std::uint32_t x, std::uint32_t y,
                                           std::uint32_t distance, std::uint32_t player);
-using NextMilitaryFn = std::uint32_t(__fastcall*)(std::uint32_t start, std::uint32_t player);
-using BasicEconomyFn = std::uint32_t(__fastcall*)(const std::uint16_t* player, void* edx, AiPlayerData* data);
-using CountNodeBuildingsFn = std::uint32_t(__fastcall*)(const std::uint16_t* player, const std::uint16_t* area);
 using ResetGroupFn = std::uint32_t(__stdcall*)(std::uint32_t player, std::uint32_t group);
-using ArmyResetFn = s3re::game::ai::AiArmyState*(__fastcall*)(AiArmyState* self, void* edx);
 
 std::uint32_t __fastcall AI_HasSiteNoteInArea(const std::uint16_t* type, const std::uint16_t* area);
 std::uint32_t __fastcall AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y,
@@ -137,15 +132,20 @@ std::uint32_t __fastcall AI_CountNodeBuildingsByType(const std::uint16_t* player
 std::uint32_t __stdcall AI_ResetUnitGroup(std::uint32_t player, std::uint32_t group);
 s3re::game::ai::AiArmyState* __fastcall AI_ArmyState_Reset(AiArmyState* self, void* edx);
 
+using HasNoteFn = decltype(&AI_HasSiteNoteInArea);
 S3RE_HOOK(0x00571d00, AI_HasSiteNoteInArea, HasNoteFn, Original_AI_HasSiteNoteInArea, AI_HasSiteNoteInArea);
-S3RE_HOOK(0x00571d90, AI_HasBuildingNear, NearFn, Original_AI_HasBuildingNear, AI_HasBuildingNear);
-S3RE_HOOK(0x00571e30, AI_CountBuildingsNear, NearFn, Original_AI_CountBuildingsNear, AI_CountBuildingsNear);
+S3RE_HOOK(0x00571d90, AI_HasBuildingNear, decltype(&AI_HasBuildingNear), Original_AI_HasBuildingNear, AI_HasBuildingNear);
+S3RE_HOOK(0x00571e30, AI_CountBuildingsNear, decltype(&AI_CountBuildingsNear), Original_AI_CountBuildingsNear, AI_CountBuildingsNear);
+using NextMilitaryFn = decltype(&AI_NextGarrisonedMilitaryBuilding);
 S3RE_HOOK(0x00571ee0, AI_NextGarrisonedMilitaryBuilding, NextMilitaryFn, Original_AI_NextGarrisonedMilitaryBuilding,
           AI_NextGarrisonedMilitaryBuilding);
+using BasicEconomyFn = decltype(&AI_CheckBasicEconomy);
 S3RE_HOOK(0x005720c0, AI_CheckBasicEconomy, BasicEconomyFn, Original_AI_CheckBasicEconomy, AI_CheckBasicEconomy);
+using CountNodeBuildingsFn = decltype(&AI_CountNodeBuildingsByType);
 S3RE_HOOK(0x00572420, AI_CountNodeBuildingsByType, CountNodeBuildingsFn, Original_AI_CountNodeBuildingsByType,
           AI_CountNodeBuildingsByType);
 S3RE_HOOK(0x005930f0, AI_ResetUnitGroup,decltype(&AI_ResetUnitGroup), Original_AI_ResetUnitGroup, AI_ResetUnitGroup);
+using ArmyResetFn = decltype(&AI_ArmyState_Reset);
 S3RE_HOOK(0x00593f50, AI_ArmyState_Reset, ArmyResetFn, Original_AI_ArmyState_Reset, AI_ArmyState_Reset);
 
 // Purpose: Whether the computer player already has a building order for

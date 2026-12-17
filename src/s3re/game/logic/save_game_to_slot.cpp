@@ -56,11 +56,10 @@ std::uint8_t SaveUnder(CLogicThread* thread, const char* text) {
 
 }  // namespace
 
-using SaveGameToSlotFn = std::uint32_t(__fastcall*)(CLogicThread* self, void* edx, std::uint32_t multiplayer,
-                                                    std::int32_t slot);
 std::uint32_t __fastcall CLogicThread_SaveGameToSlot(CLogicThread* self, void* edx, std::uint32_t multiplayer,
                                                      std::int32_t slot);
 
+using SaveGameToSlotFn = decltype(&CLogicThread_SaveGameToSlot);
 S3RE_HOOK(0x0050ac40, CLogicThread_SaveGameToSlot, SaveGameToSlotFn, Original_CLogicThread_SaveGameToSlot,
           CLogicThread_SaveGameToSlot);
 

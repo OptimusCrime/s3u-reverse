@@ -82,9 +82,6 @@ std::uint32_t Ftol(double value) {
 
 }  // namespace
 
-using OnLButtonDownFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, Message message);
-using OnTimerFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-
 // Purpose: Jumps a scroll bar to where its track was clicked and tells the listener.
 std::uint32_t __fastcall CVScrollBar_OnLButtonDown(std::uintptr_t self, void*, Message message) {
     auto* const bar = ui::ObjectFromElement<CVScrollBar>(self);
@@ -178,8 +175,10 @@ std::uint32_t __fastcall CAnimatedButton_OnTimer(std::uintptr_t self, void*) {
     return WithAlOne(button->Element()->Virtual().Invalidate());
 }
 
+using OnLButtonDownFn = decltype(&CVScrollBar_OnLButtonDown);
 S3RE_HOOK(0x0041e470, CVScrollBar_OnLButtonDown, OnLButtonDownFn, Original_CVScrollBar_OnLButtonDown,
           CVScrollBar_OnLButtonDown);
+using OnTimerFn = decltype(&CAnimatedButton_OnTimer);
 S3RE_HOOK(0x0041b1b0, CAnimatedButton_OnTimer, OnTimerFn, Original_CAnimatedButton_OnTimer, CAnimatedButton_OnTimer);
 
 #if S3RE_WITH_TESTS

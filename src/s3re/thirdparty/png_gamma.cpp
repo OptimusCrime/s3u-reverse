@@ -82,9 +82,9 @@ using PngBuildGammaTableFn = void(__cdecl*)(PngStruct* png);
 void __cdecl png_build_gamma_table(PngStruct* png);
 void __cdecl png_init_read_transformations(PngStruct* png);
 
-S3RE_HOOK(0x005a93d0, png_build_gamma_table, PngBuildGammaTableFn, Original_png_build_gamma_table,
+S3RE_HOOK(0x005a93d0, png_build_gamma_table, decltype(&png_build_gamma_table), Original_png_build_gamma_table,
           png_build_gamma_table);
-S3RE_HOOK(0x005a6220, png_init_read_transformations, PngBuildGammaTableFn, Original_png_init_read_transformations,
+S3RE_HOOK(0x005a6220, png_init_read_transformations, decltype(&png_init_read_transformations), Original_png_init_read_transformations,
           png_init_read_transformations);
 
 namespace {

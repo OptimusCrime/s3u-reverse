@@ -577,13 +577,13 @@ void __fastcall Lobby_CPlayerProtocol_CheckIdle(lobby_protocol::PlayerProtocol* 
     }
 }
 
-using Ctor4Fn = s3re::game::lobby_protocol::PlayerProtocol*(__fastcall*)(s3re::game::lobby_protocol::PlayerProtocol*, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
 using Open3Fn = std::uint32_t(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t, std::uint32_t);
 using Answer5Fn = std::uint32_t(__fastcall*)(s3re::game::lobby_protocol::PlayerIndex*, void*, std::uint32_t, std::uint32_t, std::uint32_t,
                                              std::uint32_t, std::uint32_t);
 using DtorFn = std::uint32_t(__fastcall*)(void*, void*);
 using Fn2Hook = std::uint32_t(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t);
 
+using Ctor4Fn = decltype(&Lobby_CPlayerProtocol_Construct);
 S3RE_HOOK(0x00603f20, Lobby_CPlayerProtocol_Construct, Ctor4Fn, Original_Lobby_CPlayerProtocol_Construct,
           Lobby_CPlayerProtocol_Construct);
 S3RE_HOOK(0x00606970, Lobby_CPlayerIndex_Open,decltype(&Lobby_CPlayerIndex_Open), Original_Lobby_CPlayerIndex_Open, Lobby_CPlayerIndex_Open);

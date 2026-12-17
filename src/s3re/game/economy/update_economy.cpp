@@ -1363,8 +1363,6 @@ void DistributeAreaGoods(CGameData* world) {
 
 }  // namespace
 
-using UpdateEconomyFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx);
-
 // Purpose: The economy update of a logic step, one of 18 time slices: phase
 // 0 starts a cycle (timers, population, request lists, military presence),
 // phases 1..16 each handle a sixteenth of the settlers (military presence)
@@ -1402,6 +1400,7 @@ std::uint32_t __fastcall CGameData_UpdateEconomy(CGameData* world, void*) {
     return next;
 }
 
+using UpdateEconomyFn = decltype(&CGameData_UpdateEconomy);
 S3RE_HOOK(0x004e05e0, CGameData_UpdateEconomy, UpdateEconomyFn, Original_CGameData_UpdateEconomy,
           CGameData_UpdateEconomy);
 

@@ -154,9 +154,6 @@ std::uint32_t SenderIndex(VectorBase* senders, const std::uint8_t* from) {
 
 }  // namespace
 
-using ReceiveFn = std::uint32_t(__fastcall*)(s3re::game::lobby::CUDPSession* self, void* edx, char* buffer, std::uint32_t length,
-                                             std::uint32_t* lplpFrom);
-
 // Purpose: Receives one datagram on the lobby's UDP socket and returns the
 // sender's address object (added to the session's sender list the first
 // time it is seen).
@@ -205,6 +202,7 @@ std::uint32_t __fastcall Lobby_CUDPSession_Receive(s3re::game::lobby::CUDPSessio
     return n;
 }
 
+using ReceiveFn = decltype(&Lobby_CUDPSession_Receive);
 S3RE_HOOK(0x005ee5d0, Lobby_CUDPSession_Receive, ReceiveFn, Original_Lobby_CUDPSession_Receive,
           Lobby_CUDPSession_Receive);
 

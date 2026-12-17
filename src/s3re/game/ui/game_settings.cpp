@@ -61,14 +61,12 @@ std::uint32_t __fastcall GameSettings_NgoTimeout(const GameSettings* self, void*
     return self->ngo_timeout;
 }
 
-using PlayerSetupGetterFn = std::uint32_t(__fastcall*)(const DirkPlayer* self, void* edx);
 
 // Purpose: Tells the map loading which colour a player has.
 std::uint32_t __fastcall DirkPlayer_Colour(const DirkPlayer* self, void*) {
     return self->colour;
 }
 
-using MapNameFn = msvc6::String*(__fastcall*)(const GameSettings* self, void* edx, msvc6::String* result);
 
 // Purpose: Gives the name of the map being played (written into savegames
 // and shown in the game launch dialog and the lobby; probably the map name).
@@ -111,7 +109,6 @@ std::uint32_t __fastcall GameSettings_RandomMapSymmetry(const GameSettings* self
     return RandomMapValue<&fileformats::RandomMapChunk::symmetry>(self);
 }
 
-using SetupDeletingDestructorFn = DirkPlayer*(__fastcall*)(DirkPlayer* self, void* edx, std::uint32_t flags);
 
 // Purpose: Destroys a player setup and frees it when asked (the deleting
 // destructor the vector code calls).
@@ -124,18 +121,21 @@ DirkPlayer* __fastcall DirkPlayer_ScalarDeletingDestructor(DirkPlayer* self, voi
     return self;
 }
 
-S3RE_HOOK(0x00436ff0, GameSettings_RandomMapSize, SettingsGetterFn, Original_GameSettings_RandomMapSize,
+S3RE_HOOK(0x00436ff0, GameSettings_RandomMapSize, decltype(&GameSettings_RandomMapSize), Original_GameSettings_RandomMapSize,
           GameSettings_RandomMapSize);
-S3RE_HOOK(0x00437020, GameSettings_RandomMapSymmetry, SettingsGetterFn, Original_GameSettings_RandomMapSymmetry,
+S3RE_HOOK(0x00437020, GameSettings_RandomMapSymmetry, decltype(&GameSettings_RandomMapSymmetry), Original_GameSettings_RandomMapSymmetry,
           GameSettings_RandomMapSymmetry);
+using SetupDeletingDestructorFn = decltype(&DirkPlayer_ScalarDeletingDestructor);
 S3RE_HOOK(0x00437fc0, DirkPlayer_ScalarDeletingDestructor, SetupDeletingDestructorFn,
           Original_DirkPlayer_ScalarDeletingDestructor, DirkPlayer_ScalarDeletingDestructor);
-S3RE_HOOK(0x00412300, GameSettings_StartGoods, SettingsGetterFn, Original_GameSettings_StartGoods,
+S3RE_HOOK(0x00412300, GameSettings_StartGoods, decltype(&GameSettings_StartGoods), Original_GameSettings_StartGoods,
           GameSettings_StartGoods);
-S3RE_HOOK(0x00437470, GameSettings_NgoTimeout, SettingsGetterFn, Original_GameSettings_NgoTimeout,
+S3RE_HOOK(0x00437470, GameSettings_NgoTimeout, decltype(&GameSettings_NgoTimeout), Original_GameSettings_NgoTimeout,
           GameSettings_NgoTimeout);
+using PlayerSetupGetterFn = decltype(&DirkPlayer_Colour);
 S3RE_HOOK(0x0049fec0, DirkPlayer_Colour, PlayerSetupGetterFn, Original_DirkPlayer_Colour,
           DirkPlayer_Colour);
+using MapNameFn = decltype(&GameSettings_MapName);
 S3RE_HOOK(0x00436a60, GameSettings_MapName, MapNameFn, Original_GameSettings_MapName, GameSettings_MapName);
 
 namespace {

@@ -252,7 +252,6 @@ std::uintptr_t VirtualBaseDeletingDestructor(void* self, std::uint32_t flags, st
 
 using AppDestroyFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using AppDeletingFn = std::uintptr_t(__fastcall*)(void* self, void* edx, std::uint32_t flags);
-using DestroyLinkFn = std::uint32_t(__fastcall*)(void* self, void* edx, void* link);
 
 void __fastcall DirectX_CGameApp_Destructor(void* self, void* edx);
 void __fastcall Win32_CWin32WaitableBag_CGameThread_Destructor(void* self, void* edx);
@@ -280,19 +279,20 @@ S3RE_HOOK(0x0060f340, Win32_CMessagedThread_Destructor, decltype(&Win32_CMessage
           Win32_CMessagedThread_Destructor);
 S3RE_HOOK(0x0060f7c0, Win32_CWindowedApp_Destructor, decltype(&Win32_CWindowedApp_Destructor), Original_Win32_CWindowedApp_Destructor,
           Win32_CWindowedApp_Destructor);
+using DestroyLinkFn = decltype(&WCValListBase_CGameThread_DestroyLink);
 S3RE_HOOK(0x005b7ff0, WCValListBase_CGameThread_DestroyLink, DestroyLinkFn,
           Original_WCValListBase_CGameThread_DestroyLink, WCValListBase_CGameThread_DestroyLink);
 S3RE_HOOK(0x005b8760, DirectX_CGameApp_DeletingDestructor, decltype(&DirectX_CGameApp_DeletingDestructor), Original_DirectX_CGameApp_DeletingDestructor,
           DirectX_CGameApp_DeletingDestructor);
 S3RE_HOOK(0x005b8830, DirectX_CGameAppDraw_DeletingDestructor, decltype(&DirectX_CGameAppDraw_DeletingDestructor),
           Original_DirectX_CGameAppDraw_DeletingDestructor, DirectX_CGameAppDraw_DeletingDestructor);
-S3RE_HOOK(0x005b9100, DirectX_CApplication_DeletingDestructor, AppDeletingFn,
+S3RE_HOOK(0x005b9100, DirectX_CApplication_DeletingDestructor, decltype(&DirectX_CApplication_DeletingDestructor),
           Original_DirectX_CApplication_DeletingDestructor, DirectX_CApplication_DeletingDestructor);
-S3RE_HOOK(0x00610210, Win32_CMessagedThread_DeletingDestructor, AppDeletingFn,
+S3RE_HOOK(0x00610210, Win32_CMessagedThread_DeletingDestructor, decltype(&Win32_CMessagedThread_DeletingDestructor),
           Original_Win32_CMessagedThread_DeletingDestructor, Win32_CMessagedThread_DeletingDestructor);
-S3RE_HOOK(0x006102b0, Win32_CWindowedApp_DeletingDestructor, AppDeletingFn,
+S3RE_HOOK(0x006102b0, Win32_CWindowedApp_DeletingDestructor, decltype(&Win32_CWindowedApp_DeletingDestructor),
           Original_Win32_CWindowedApp_DeletingDestructor, Win32_CWindowedApp_DeletingDestructor);
-S3RE_HOOK(0x006101a0, Win32_CApplication_DeletingDestructor, AppDeletingFn,
+S3RE_HOOK(0x006101a0, Win32_CApplication_DeletingDestructor, decltype(&Win32_CApplication_DeletingDestructor),
           Original_Win32_CApplication_DeletingDestructor, Win32_CApplication_DeletingDestructor);
 
 // Purpose: destructor of the game application: deletes every game thread

@@ -183,8 +183,6 @@ S3RE_HOOK(0x0058f970, StaticDtor_at_58f970, StubFn, Original_StaticDtor_at_58f97
 
 // --- PlayerInfo::~PlayerInfo (0x5469c0) -------------------------------------
 
-using PlayerInfoDestroyFn = void(__fastcall*)(game::PlayerInfo* self, void* edx);
-
 // Purpose: Destructor of one player info record (the eh vector iterators
 // above pass it): destroys the name string. The original has
 // std::string::~string 0x401b60 inlined, instruction for instruction; EAX
@@ -192,6 +190,7 @@ using PlayerInfoDestroyFn = void(__fastcall*)(game::PlayerInfo* self, void* edx)
 void __fastcall PlayerInfo_Destroy(game::PlayerInfo* self, void* /*edx*/) {
     String_Destroy(&self->name, nullptr);
 }
+using PlayerInfoDestroyFn = decltype(&PlayerInfo_Destroy);
 S3RE_HOOK(0x005469c0, PlayerInfo_Destroy, PlayerInfoDestroyFn, Original_PlayerInfo_Destroy, PlayerInfo_Destroy);
 
 // --- constant and rand() stores ---------------------------------------------
@@ -256,8 +255,6 @@ S3RE_HOOK(0x0061e6a0, StaticInitEntry_at_61e6a0, StubFn, Original_StaticInitEntr
 
 // --- Win32::CThread::Execute through the virtual base (0x60f000) ------------
 
-using VbaseExecuteFn = std::uint32_t(__fastcall*)(std::uint8_t* self, void* edx);
-
 // Purpose: Runs a thread object's Win32::CThread::Execute 0x60e2d0 from a
 // pointer to its derived part: this - 12 holds the vbtable, whose second
 // entry is the offset of the CThread virtual base (WinMain calls it).
@@ -266,6 +263,7 @@ std::uint32_t __fastcall CThread_ExecuteVbase(std::uint8_t* self, void* /*edx*/)
     const auto* const vbtable = *reinterpret_cast<const std::int32_t* const*>(vbtableHolder);
     return JumpWithThis(CallAddress(S3RE_CALL(0x0060e2d0, game::Win32_CThread_Execute)), reinterpret_cast<std::uintptr_t>(vbtableHolder + vbtable[1]));
 }
+using VbaseExecuteFn = decltype(&CThread_ExecuteVbase);
 S3RE_HOOK(0x0060f000, CThread_ExecuteVbase, VbaseExecuteFn, Original_CThread_ExecuteVbase, CThread_ExecuteVbase);
 
 #if S3RE_WITH_TESTS

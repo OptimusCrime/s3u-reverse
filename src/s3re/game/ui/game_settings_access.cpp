@@ -194,40 +194,38 @@ std::uint32_t __fastcall GameSettings_FirstSetupHasParty(GameSettings* self, voi
     return setup->Party() != kNoParty ? 1 : 0;
 }
 
-using SeedGetterFn = std::uint16_t(__fastcall*)(const GameSettings* self, void* edx);
 using ByteGetterFn = std::uint8_t(__fastcall*)(const GameSettings* self, void* edx);
-using AddressGetterFn = msvc6::String*(__fastcall*)(GameSettings* self, void* edx);
 using LockedGetterFn = std::uint32_t(__fastcall*)(GameSettings* self, void* edx);
-using SetterFn = void(__fastcall*)(GameSettings* self, void* edx, std::uint32_t value);
 using ActionFn = void(__fastcall*)(GameSettings* self, void* edx);
-using RandomMapParamsFn = void(__fastcall*)(const GameSettings* self, void* edx, std::uint32_t* mapSize,
-                                            std::uint32_t* field0c, std::uint32_t* symmetry,
-                                            std::uint32_t* mapSeed, std::uint32_t* settingsSeed);
 
+using SeedGetterFn = decltype(&GameSettings_GetRandomSeed);
 S3RE_HOOK(0x00437050, GameSettings_GetRandomSeed, SeedGetterFn, Original_GameSettings_GetRandomSeed,
           GameSettings_GetRandomSeed);
-S3RE_HOOK(0x004373c0, GameSettings_IsSavegame, ByteGetterFn, Original_GameSettings_IsSavegame,
+S3RE_HOOK(0x004373c0, GameSettings_IsSavegame, decltype(&GameSettings_IsSavegame), Original_GameSettings_IsSavegame,
           GameSettings_IsSavegame);
-S3RE_HOOK(0x00435aa0, GameSettings_Option2A, ByteGetterFn, Original_GameSettings_Option2A, GameSettings_Option2A);
-S3RE_HOOK(0x00435ab0, GameSettings_ByClan, ByteGetterFn, Original_GameSettings_ByClan, GameSettings_ByClan);
-S3RE_HOOK(0x00437450, GameSettings_RandomRaceAmazons, ByteGetterFn, Original_GameSettings_RandomRaceAmazons,
+S3RE_HOOK(0x00435aa0, GameSettings_Option2A, decltype(&GameSettings_Option2A), Original_GameSettings_Option2A, GameSettings_Option2A);
+S3RE_HOOK(0x00435ab0, GameSettings_ByClan, decltype(&GameSettings_ByClan), Original_GameSettings_ByClan, GameSettings_ByClan);
+S3RE_HOOK(0x00437450, GameSettings_RandomRaceAmazons, decltype(&GameSettings_RandomRaceAmazons), Original_GameSettings_RandomRaceAmazons,
           GameSettings_RandomRaceAmazons);
-S3RE_HOOK(0x00437460, GameSettings_GoodsObjective, ByteGetterFn, Original_GameSettings_GoodsObjective,
+S3RE_HOOK(0x00437460, GameSettings_GoodsObjective, decltype(&GameSettings_GoodsObjective), Original_GameSettings_GoodsObjective,
           GameSettings_GoodsObjective);
+using AddressGetterFn = decltype(&GameSettings_String18);
 S3RE_HOOK(0x00431880, GameSettings_String18, AddressGetterFn, Original_GameSettings_String18, GameSettings_String18);
-S3RE_HOOK(0x00434cb0, GameSettings_LocalPlayerId, LockedGetterFn, Original_GameSettings_LocalPlayerId,
+S3RE_HOOK(0x00434cb0, GameSettings_LocalPlayerId, decltype(&GameSettings_LocalPlayerId), Original_GameSettings_LocalPlayerId,
           GameSettings_LocalPlayerId);
-S3RE_HOOK(0x00435660, GameSettings_TeamCount, LockedGetterFn, Original_GameSettings_TeamCount,
+S3RE_HOOK(0x00435660, GameSettings_TeamCount, decltype(&GameSettings_TeamCount), Original_GameSettings_TeamCount,
           GameSettings_TeamCount);
+using SetterFn = decltype(&GameSettings_SetValue80);
 S3RE_HOOK(0x00435a70, GameSettings_SetValue80, SetterFn, Original_GameSettings_SetValue80, GameSettings_SetValue80);
-S3RE_HOOK(0x00437060, GameSettings_RequestSlotInfos, ActionFn, Original_GameSettings_RequestSlotInfos,
+S3RE_HOOK(0x00437060, GameSettings_RequestSlotInfos, decltype(&GameSettings_RequestSlotInfos), Original_GameSettings_RequestSlotInfos,
           GameSettings_RequestSlotInfos);
+using RandomMapParamsFn = decltype(&GameSettings_RandomMapParams);
 S3RE_HOOK(0x00436f80, GameSettings_RandomMapParams, RandomMapParamsFn, Original_GameSettings_RandomMapParams,
           GameSettings_RandomMapParams);
-S3RE_HOOK(0x00436f70, GameSettings_ValueC8, LockedGetterFn, Original_GameSettings_ValueC8, GameSettings_ValueC8);
-S3RE_HOOK(0x00431900, GameSettings_FirstSetupHasParty, LockedGetterFn, Original_GameSettings_FirstSetupHasParty,
+S3RE_HOOK(0x00436f70, GameSettings_ValueC8, decltype(&GameSettings_ValueC8), Original_GameSettings_ValueC8, GameSettings_ValueC8);
+S3RE_HOOK(0x00431900, GameSettings_FirstSetupHasParty, decltype(&GameSettings_FirstSetupHasParty), Original_GameSettings_FirstSetupHasParty,
           GameSettings_FirstSetupHasParty);
-S3RE_HOOK(0x004373d0, GameSettings_DeleteMapFile, ActionFn, Original_GameSettings_DeleteMapFile,
+S3RE_HOOK(0x004373d0, GameSettings_DeleteMapFile, decltype(&GameSettings_DeleteMapFile), Original_GameSettings_DeleteMapFile,
           GameSettings_DeleteMapFile);
 
 namespace {

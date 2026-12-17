@@ -334,11 +334,10 @@ S3RE_HOOK(0x00505ac0, CGameData_PileDecAmountLeaving, decltype(&CGameData_PileDe
           CGameData_PileDecAmountLeaving);
 S3RE_HOOK(0x00506080, CGameData_MakePileEmpty, decltype(&CGameData_MakePileEmpty), Original_CGameData_MakePileEmpty, CGameData_MakePileEmpty);
 
-using CreatePileFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y,
-                                                std::uint32_t goods, std::uint32_t amount, std::uint32_t kind);
 std::uint32_t __fastcall CGameData_CreatePile(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y,
                                               std::uint32_t goods, std::uint32_t amount, std::uint32_t kind);
 
+using CreatePileFn = decltype(&CGameData_CreatePile);
 S3RE_HOOK(0x00504420, CGameData_CreatePile, CreatePileFn, Original_CGameData_CreatePile, CGameData_CreatePile);
 
 namespace {

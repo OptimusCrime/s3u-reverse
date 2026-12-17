@@ -72,9 +72,9 @@ using AgentFn = void(__fastcall*)(EconomyAgent* self, void* edx);
 void __fastcall T_ECONOMY_AGENT_DemolishSurplusResidence(EconomyAgent* self, void* edx);
 void __fastcall T_ECONOMY_AGENT_PromoteSoldiers(EconomyAgent* self, void* edx);
 
-S3RE_HOOK(0x0056a000, T_ECONOMY_AGENT_DemolishSurplusResidence, AgentFn,
+S3RE_HOOK(0x0056a000, T_ECONOMY_AGENT_DemolishSurplusResidence, decltype(&T_ECONOMY_AGENT_DemolishSurplusResidence),
           Original_T_ECONOMY_AGENT_DemolishSurplusResidence, T_ECONOMY_AGENT_DemolishSurplusResidence);
-S3RE_HOOK(0x0056a0f0, T_ECONOMY_AGENT_PromoteSoldiers, AgentFn, Original_T_ECONOMY_AGENT_PromoteSoldiers,
+S3RE_HOOK(0x0056a0f0, T_ECONOMY_AGENT_PromoteSoldiers, decltype(&T_ECONOMY_AGENT_PromoteSoldiers), Original_T_ECONOMY_AGENT_PromoteSoldiers,
           T_ECONOMY_AGENT_PromoteSoldiers);
 
 // Purpose: Tears down one of a computer player's residences when there are

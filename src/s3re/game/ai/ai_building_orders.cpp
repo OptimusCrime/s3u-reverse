@@ -83,8 +83,6 @@ constexpr std::uint32_t kLogsPerWoodcutter = 5;
 
 }  // namespace
 
-using OrderPlaceFn = std::uint32_t(__fastcall*)(const void* x, const void* y, const void* type, const void* player);
-using NoTowerFn = std::uint32_t(__fastcall*)(std::uint32_t x, std::uint32_t y, std::uint32_t player);
 using ClearToolsFn = std::uint32_t(__fastcall*)(const std::uint16_t* building);
 using ForestersFn = std::uint32_t(__fastcall*)(const std::uint16_t* area, const std::uint16_t* player);
 
@@ -93,7 +91,9 @@ std::uint32_t __fastcall AI_NoSmallTowerNear(std::uint32_t x, std::uint32_t y, s
 void __fastcall AI_ClearToolGoodsSettings(const std::uint16_t* building);
 void __fastcall AI_SetForestersWorking(const std::uint16_t* area, const std::uint16_t* player);
 
+using OrderPlaceFn = decltype(&AI_OrderPlaceBuilding);
 S3RE_HOOK(0x0058e200, AI_OrderPlaceBuilding, OrderPlaceFn, Original_AI_OrderPlaceBuilding, AI_OrderPlaceBuilding);
+using NoTowerFn = decltype(&AI_NoSmallTowerNear);
 S3RE_HOOK(0x0058ede0, AI_NoSmallTowerNear, NoTowerFn, Original_AI_NoSmallTowerNear, AI_NoSmallTowerNear);
 S3RE_HOOK(0x0058e930, AI_ClearToolGoodsSettings, decltype(&AI_ClearToolGoodsSettings), Original_AI_ClearToolGoodsSettings,
           AI_ClearToolGoodsSettings);

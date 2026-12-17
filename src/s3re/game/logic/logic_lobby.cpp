@@ -710,7 +710,7 @@ using LogicVoidFn = void(__fastcall*)(CLogicThread* self, void* edx);
 
 void __fastcall CLogicThread_CheckLobbyConnections(CLogicThread* self, void* edx);
 
-S3RE_HOOK(0x005411b0, CLogicThread_CheckLobbyConnections, LogicVoidFn, Original_CLogicThread_CheckLobbyConnections,
+S3RE_HOOK(0x005411b0, CLogicThread_CheckLobbyConnections, decltype(&CLogicThread_CheckLobbyConnections), Original_CLogicThread_CheckLobbyConnections,
           CLogicThread_CheckLobbyConnections);
 
 // Purpose: After a player left a ladder game: when no player is connected
@@ -737,7 +737,7 @@ void __fastcall CLogicThread_CheckLobbyConnections(CLogicThread* self, void*) {
 
 void __fastcall CLogicThread_PollLobbyChat(CLogicThread* self, void* edx);
 
-S3RE_HOOK(0x00540f40, CLogicThread_PollLobbyChat, LogicVoidFn, Original_CLogicThread_PollLobbyChat,
+S3RE_HOOK(0x00540f40, CLogicThread_PollLobbyChat, decltype(&CLogicThread_PollLobbyChat), Original_CLogicThread_PollLobbyChat,
           CLogicThread_PollLobbyChat);
 
 // Purpose: Every step of a lobby game: shows the lobby server's new chat
@@ -750,7 +750,7 @@ void __fastcall CLogicThread_PollLobbyChat(CLogicThread* self, void*) {
 
 void __fastcall CLogicThread_PollLobbyStatus(CLogicThread* self, void* edx);
 
-S3RE_HOOK(0x00540980, CLogicThread_PollLobbyStatus, LogicVoidFn, Original_CLogicThread_PollLobbyStatus,
+S3RE_HOOK(0x00540980, CLogicThread_PollLobbyStatus, decltype(&CLogicThread_PollLobbyStatus), Original_CLogicThread_PollLobbyStatus,
           CLogicThread_PollLobbyStatus);
 
 // Purpose: Every step of a lobby game: handles the lobby server's status
@@ -762,10 +762,9 @@ void __fastcall CLogicThread_PollLobbyStatus(CLogicThread* self, void*) {
     lobby_frames::Guarded(c, [&] { PollStatus(c, self); });
 }
 
-using SendStatusFn = void(__fastcall*)(CLogicThread* self, void* edx, std::uint32_t force);
-
 void __fastcall CLogicThread_SendGameStatusToLobby(CLogicThread* self, void* edx, std::uint32_t force);
 
+using SendStatusFn = decltype(&CLogicThread_SendGameStatusToLobby);
 S3RE_HOOK(0x00540500, CLogicThread_SendGameStatusToLobby, SendStatusFn, Original_CLogicThread_SendGameStatusToLobby,
           CLogicThread_SendGameStatusToLobby);
 

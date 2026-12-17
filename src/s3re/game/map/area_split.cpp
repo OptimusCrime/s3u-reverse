@@ -400,11 +400,6 @@ void PrependAll(std::uint16_t& source, std::uint16_t& target, Record* table, con
 
 }  // namespace
 
-using InitAreaFn = void(__fastcall*)(CGameData* world, void* edx, std::uint32_t area, std::uint32_t player);
-using AllocAreaFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t player);
-using MoveAreaContentsFn = void(__fastcall*)(CGameData* world, void* edx, std::uint32_t oldArea,
-                                             std::uint32_t newArea);
-using MergeAreaContentsFn = void(__fastcall*)(CGameData* world, void* edx, std::uint32_t into, std::uint32_t from);
 using TileFn = void(__fastcall*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
 using SetOwnerFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y,
                                               std::uint32_t owner);
@@ -935,15 +930,19 @@ S3RE_HOOK(0x004dda10, CGameData_ReleaseBuildingExtraTiles, decltype(&CGameData_R
           CGameData_ReleaseBuildingExtraTiles);
 S3RE_HOOK(0x004dfa60, CGameData_UnblockCastleTiles, decltype(&CGameData_UnblockCastleTiles), Original_CGameData_UnblockCastleTiles,
           CGameData_UnblockCastleTiles);
+using InitAreaFn = decltype(&CGameData_InitArea);
 S3RE_HOOK(0x004e6510, CGameData_InitArea, InitAreaFn, Original_CGameData_InitArea, CGameData_InitArea);
+using AllocAreaFn = decltype(&CGameData_AllocArea);
 S3RE_HOOK(0x004e64c0, CGameData_AllocArea, AllocAreaFn, Original_CGameData_AllocArea, CGameData_AllocArea);
+using MoveAreaContentsFn = decltype(&CGameData_MoveAreaContents);
 S3RE_HOOK(0x004e54f0, CGameData_MoveAreaContents, MoveAreaContentsFn, Original_CGameData_MoveAreaContents,
           CGameData_MoveAreaContents);
+using MergeAreaContentsFn = decltype(&CGameData_MergeAreaContents);
 S3RE_HOOK(0x004e5a20, CGameData_MergeAreaContents, MergeAreaContentsFn, Original_CGameData_MergeAreaContents,
           CGameData_MergeAreaContents);
-S3RE_HOOK(0x004e6150, CGameData_JoinAreasAtTile, TileFn, Original_CGameData_JoinAreasAtTile,
+S3RE_HOOK(0x004e6150, CGameData_JoinAreasAtTile, decltype(&CGameData_JoinAreasAtTile), Original_CGameData_JoinAreasAtTile,
           CGameData_JoinAreasAtTile);
-S3RE_HOOK(0x004e5d50, CGameData_SplitAreaAtTile, TileFn, Original_CGameData_SplitAreaAtTile,
+S3RE_HOOK(0x004e5d50, CGameData_SplitAreaAtTile, decltype(&CGameData_SplitAreaAtTile), Original_CGameData_SplitAreaAtTile,
           CGameData_SplitAreaAtTile);
 S3RE_HOOK(0x0051b6f0, CGameData_BlockTile, decltype(&CGameData_BlockTile), Original_CGameData_BlockTile, CGameData_BlockTile);
 S3RE_HOOK(0x0051b770, CGameData_UnblockTile, decltype(&CGameData_UnblockTile), Original_CGameData_UnblockTile, CGameData_UnblockTile);

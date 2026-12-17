@@ -88,8 +88,6 @@ void SetScrollRange(ui::CTextView* view) {
 }  // namespace
 
 using UpdateLayoutFn = std::uint32_t(__fastcall*)(ui::CTextView* self, void* edx);
-using OnResizedFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, const RECT* rect, std::uint32_t delta);
-using OnLButtonDownFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, Message message);
 
 // Purpose: Fits a text view's client area and scroll bar to its rectangle
 // (the bar only when the text is longer than the view) and rewraps the text.
@@ -156,7 +154,9 @@ std::uint32_t __fastcall CListBox_OnLButtonDown(std::uintptr_t self, void*, Mess
 }
 
 S3RE_HOOK(0x00420d90, CTextView_UpdateLayout, decltype(&CTextView_UpdateLayout), Original_CTextView_UpdateLayout, CTextView_UpdateLayout);
+using OnResizedFn = decltype(&CTextView_OnResized);
 S3RE_HOOK(0x00421bb0, CTextView_OnResized, OnResizedFn, Original_CTextView_OnResized, CTextView_OnResized);
+using OnLButtonDownFn = decltype(&CListBox_OnLButtonDown);
 S3RE_HOOK(0x004203f0, CListBox_OnLButtonDown, OnLButtonDownFn, Original_CListBox_OnLButtonDown, CListBox_OnLButtonDown);
 
 #if S3RE_WITH_TESTS

@@ -97,7 +97,6 @@ std::uint32_t WorkAreaEntry(std::uint32_t type) {
 using LineFn = std::uint32_t(__fastcall*)(CLogicThread* self, void* edx, std::uint32_t x0, std::uint32_t y0,
                                           std::uint32_t x1, std::uint32_t y1, std::uint32_t value);
 using WorkAreaFn = std::uint32_t(__fastcall*)(CLogicThread* self, void* edx, std::uint32_t building);
-using RouteFn = void(__fastcall*)(CLogicThread* self, void* edx, std::uint32_t building);
 
 // Purpose: Display only: marks the tiles along a straight line on the map (for an overlay the drawing code
 // shows, e.g. probably a connection between two places).
@@ -217,6 +216,7 @@ S3RE_HOOK(0x00523560, CLogicThread_DrawOverlayLine, decltype(&CLogicThread_DrawO
           CLogicThread_DrawOverlayLine);
 S3RE_HOOK(0x00523840, CLogicThread_DrawWorkAreaOverlay, decltype(&CLogicThread_DrawWorkAreaOverlay), Original_CLogicThread_DrawWorkAreaOverlay,
           CLogicThread_DrawWorkAreaOverlay);
+using RouteFn = decltype(&CLogicThread_DrawBuildingRouteOverlay);
 S3RE_HOOK(0x005236b0, CLogicThread_DrawBuildingRouteOverlay, RouteFn, Original_CLogicThread_DrawBuildingRouteOverlay,
           CLogicThread_DrawBuildingRouteOverlay);
 

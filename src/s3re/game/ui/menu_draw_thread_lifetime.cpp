@@ -202,9 +202,7 @@ void __fastcall MenusDrawThread_Destroy(std::uintptr_t handlePart, void*) {
     Call0(S3RE_CALL(kGameDrawThreadDestroy, DirectX_CGameDrawThread_Destroy), handlePart);
 }
 
-using ConstructFn = s3re::game::menus::CDrawThread*(__fastcall*)(CDrawThread* self, void* edx, std::uint32_t eventQueue,
-                                               std::uint32_t a2, s3re::game::MenuSharedData* a3, std::uint32_t startInSetup,
-                                               std::uint32_t menuState, std::uint32_t mostDerived);
+using ConstructFn = decltype(&MenusDrawThread_Construct);
 S3RE_HOOK(0x00492f50, MenusDrawThread_Construct, ConstructFn, Original_MenusDrawThread_Construct,
           MenusDrawThread_Construct);
 S3RE_HOOK(0x00493140, MenusDrawThread_Destroy, decltype(&MenusDrawThread_Destroy), Original_MenusDrawThread_Destroy, MenusDrawThread_Destroy);

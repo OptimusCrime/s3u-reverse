@@ -44,7 +44,7 @@ struct HexPoint {
 }  // namespace
 
 void __fastcall CGameData_BuildOffsetTable(CGameData* world, void* edx);
-using BuildOffsetTableFn = void(__fastcall*)(CGameData* world, void* edx);
+using BuildOffsetTableFn = decltype(&CGameData_BuildOffsetTable);
 S3RE_HOOK(0x00516530, CGameData_BuildOffsetTable, BuildOffsetTableFn, Original_CGameData_BuildOffsetTable,
           CGameData_BuildOffsetTable);
 

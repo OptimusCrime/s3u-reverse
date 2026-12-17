@@ -20,8 +20,7 @@ std::uint32_t __cdecl AI_HasBasicEconomy() {
     return g_aiPlayerData.get()->basic_economy;
 }
 
-using HasBasicEconomyFn = std::uint32_t(__cdecl*)();
-
+using HasBasicEconomyFn = decltype(&AI_HasBasicEconomy);
 S3RE_HOOK(0x005720b0, AI_HasBasicEconomy, HasBasicEconomyFn, Original_AI_HasBasicEconomy, AI_HasBasicEconomy);
 
 namespace {

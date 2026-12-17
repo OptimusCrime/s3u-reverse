@@ -62,11 +62,6 @@ std::int32_t Plus(std::int32_t a, std::int32_t b) {
 
 }  // namespace
 
-using TableFn = MapEffectTable*(__fastcall*)(MapEffectTable* self, void* edx);
-using TileAtFn = std::int32_t(__fastcall*)(MapEffect* self, void* edx, std::uint32_t tick, std::int32_t* x,
-                                           std::int32_t* y);
-using VisibleFn = bool(__fastcall*)(MapEffect* self, void* edx, std::int32_t tick, std::int32_t left,
-                                    std::int32_t top, std::int32_t right, std::int32_t bottom);
 
 // Purpose: Creates the empty map effect table when a world is built.
 MapEffectTable* __fastcall MapEffects_Construct(MapEffectTable* self, void*) {
@@ -120,8 +115,11 @@ bool __fastcall MapEffect_IsVisibleIn(MapEffect* self, void*, std::int32_t tick,
            Plus(y, -kVisibleMargin) < bottom;
 }
 
+using TableFn = decltype(&MapEffects_Construct);
 S3RE_HOOK(0x005442c0, MapEffects_Construct, TableFn, Original_MapEffects_Construct, MapEffects_Construct);
+using TileAtFn = decltype(&MapEffect_TileAt);
 S3RE_HOOK(0x005441c0, MapEffect_TileAt, TileAtFn, Original_MapEffect_TileAt, MapEffect_TileAt);
+using VisibleFn = decltype(&MapEffect_IsVisibleIn);
 S3RE_HOOK(0x00544030, MapEffect_IsVisibleIn, VisibleFn, Original_MapEffect_IsVisibleIn, MapEffect_IsVisibleIn);
 
 // ---------------------------------------------------------------------------
@@ -289,8 +287,6 @@ using DrawRecord = LogicRecord24;  // game/logic/logic_thread_layout.h
 
 }  // namespace
 
-using MakeDrawRecordFn = DrawRecord*(__fastcall*)(MapEffect* self, void* edx, DrawRecord* out, std::int32_t tick,
-                                                  std::uint32_t brightness);
 
 // Purpose: Describes a visible map effect for the draw thread (where to draw
 // which frame of its graphic, how bright).
@@ -322,6 +318,7 @@ DrawRecord* __fastcall MapEffect_MakeDrawRecord(MapEffect* self, void*, DrawReco
     return out;
 }
 
+using MakeDrawRecordFn = decltype(&MapEffect_MakeDrawRecord);
 S3RE_HOOK(0x00544100, MapEffect_MakeDrawRecord, MakeDrawRecordFn, Original_MapEffect_MakeDrawRecord,
           MapEffect_MakeDrawRecord);
 
@@ -352,13 +349,10 @@ std::int32_t CellOf(MapEffectTable* table, std::int32_t x, std::int32_t y) {
 
 }  // namespace
 
-using CollectVisibleFn = std::int32_t(__fastcall*)(MapEffectTable* self, void* edx, CGameData* world,
-                                                   std::int32_t tick, std::int32_t left, std::int32_t top,
-                                                   std::int32_t right, std::int32_t bottom, DrawRecord* out,
-                                                   std::int32_t max);
 std::int32_t __fastcall MapEffects_CollectVisible(MapEffectTable* self, void* edx, CGameData* world, std::int32_t tick,
                                                   std::int32_t left, std::int32_t top, std::int32_t right,
                                                   std::int32_t bottom, DrawRecord* out, std::int32_t max);
+using CollectVisibleFn = decltype(&MapEffects_CollectVisible);
 S3RE_HOOK(0x00544390, MapEffects_CollectVisible, CollectVisibleFn, Original_MapEffects_CollectVisible,
           MapEffects_CollectVisible);
 

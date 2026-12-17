@@ -73,10 +73,6 @@ std::uint32_t CallThread(CLogicThread* thread, Args... args) {
 
 using ThreadFn = std::uint32_t(__fastcall*)(CLogicThread* self, void* edx);
 using ThreadValueFn = std::uint32_t(__fastcall*)(CLogicThread* self, void* edx, std::uint32_t value);
-using ThreadPairFn = std::uint32_t(__fastcall*)(CLogicThread* self, void* edx, std::uint32_t a, std::uint32_t b);
-using Record24Fn = LogicRecord24*(__fastcall*)(LogicRecord24* self, void* edx, std::uint32_t a1, std::uint32_t a2,
-                                               std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6,
-                                               std::uint32_t a7, std::uint32_t a8, std::uint32_t a9);
 
 // Purpose: Hands the logic thread its connections before it starts: the
 // queues to and from the network thread, the draw-data exchange with the
@@ -189,14 +185,16 @@ LogicRecord24* __fastcall LogicRecord24_Construct_args(LogicRecord24* self, void
 S3RE_HOOK(0x0053c970, CLogicThread_Setup,decltype(&CLogicThread_Setup), Original_CLogicThread_Setup, CLogicThread_Setup);
 S3RE_HOOK(0x0051e650, CLogicThread_ClearMessages, decltype(&CLogicThread_ClearMessages), Original_CLogicThread_ClearMessages,
           CLogicThread_ClearMessages);
-S3RE_HOOK(0x0051e680, CLogicThread_AgeMessages, ThreadFn, Original_CLogicThread_AgeMessages,
+S3RE_HOOK(0x0051e680, CLogicThread_AgeMessages, decltype(&CLogicThread_AgeMessages), Original_CLogicThread_AgeMessages,
           CLogicThread_AgeMessages);
-S3RE_HOOK(0x00542630, CLogicThread_ClearSelection, ThreadFn, Original_CLogicThread_ClearSelection,
+S3RE_HOOK(0x00542630, CLogicThread_ClearSelection, decltype(&CLogicThread_ClearSelection), Original_CLogicThread_ClearSelection,
           CLogicThread_ClearSelection);
-S3RE_HOOK(0x00542820, CLogicThread_StoreSettlerGroup, ThreadValueFn, Original_CLogicThread_StoreSettlerGroup,
+S3RE_HOOK(0x00542820, CLogicThread_StoreSettlerGroup, decltype(&CLogicThread_StoreSettlerGroup), Original_CLogicThread_StoreSettlerGroup,
           CLogicThread_StoreSettlerGroup);
+using ThreadPairFn = decltype(&CLogicThread_GoodsPriorityPosition);
 S3RE_HOOK(0x00542d40, CLogicThread_GoodsPriorityPosition, ThreadPairFn,
           Original_CLogicThread_GoodsPriorityPosition, CLogicThread_GoodsPriorityPosition);
+using Record24Fn = decltype(&LogicRecord24_Construct_args);
 S3RE_HOOK(0x005437e0, LogicRecord24_Construct_args, Record24Fn, Original_LogicRecord24_Construct_args,
           LogicRecord24_Construct_args);
 
@@ -635,7 +633,7 @@ void __fastcall CLogicThread_SelectSettlersOfType(CLogicThread* self, void*, std
     self->UpdateGroupMenu(static_cast<std::uint32_t>(g_currentSettlerGroup.get()));
 }
 
-S3RE_HOOK(0x00542660, CLogicThread_SelectSettlerGroup, ThreadValueFn, Original_CLogicThread_SelectSettlerGroup,
+S3RE_HOOK(0x00542660, CLogicThread_SelectSettlerGroup, decltype(&CLogicThread_SelectSettlerGroup), Original_CLogicThread_SelectSettlerGroup,
           CLogicThread_SelectSettlerGroup);
 S3RE_HOOK(0x00542b60, CLogicThread_SelectSettlersOfType, decltype(&CLogicThread_SelectSettlersOfType), Original_CLogicThread_SelectSettlersOfType,
           CLogicThread_SelectSettlersOfType);

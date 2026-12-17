@@ -128,10 +128,10 @@ void __cdecl Menus_StopBriefingAudio() {
     DestroyInline(&stop);
 }
 
-using PlayBriefingFn = void(__stdcall*)(const String* file);
-using StopBriefingFn = void(__cdecl*)();
+using PlayBriefingFn = decltype(&Menus_PlayBriefingAudio);
 S3RE_HOOK(0x004977c0, Menus_PlayBriefingAudio, PlayBriefingFn, Original_Menus_PlayBriefingAudio,
           Menus_PlayBriefingAudio);
+using StopBriefingFn = decltype(&Menus_StopBriefingAudio);
 S3RE_HOOK(0x004979e0, Menus_StopBriefingAudio, StopBriefingFn, Original_Menus_StopBriefingAudio,
           Menus_StopBriefingAudio);
 

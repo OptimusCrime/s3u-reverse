@@ -344,16 +344,16 @@ std::uint32_t __fastcall AI_FindStonecutterWorkArea(const layout::Building* buil
 std::uint32_t __fastcall AI_FindFisheryWorkArea(const layout::Building* building, std::uint16_t* x,
                                                 std::uint16_t* y);
 
-S3RE_HOOK(0x0059ac50, AI_FindFarmWorkArea, WorkAreaFinderFn, Original_AI_FindFarmWorkArea, AI_FindFarmWorkArea);
-S3RE_HOOK(0x0059b0a0, AI_FindRiceFarmWorkArea, WorkAreaFinderFn, Original_AI_FindRiceFarmWorkArea,
+S3RE_HOOK(0x0059ac50, AI_FindFarmWorkArea, decltype(&AI_FindFarmWorkArea), Original_AI_FindFarmWorkArea, AI_FindFarmWorkArea);
+S3RE_HOOK(0x0059b0a0, AI_FindRiceFarmWorkArea, decltype(&AI_FindRiceFarmWorkArea), Original_AI_FindRiceFarmWorkArea,
           AI_FindRiceFarmWorkArea);
-S3RE_HOOK(0x0059b430, AI_FindVineyardWorkArea, WorkAreaFinderFn, Original_AI_FindVineyardWorkArea,
+S3RE_HOOK(0x0059b430, AI_FindVineyardWorkArea, decltype(&AI_FindVineyardWorkArea), Original_AI_FindVineyardWorkArea,
           AI_FindVineyardWorkArea);
-S3RE_HOOK(0x0059a3a0, AI_FindWoodcutterWorkArea, WorkAreaFinderFn, Original_AI_FindWoodcutterWorkArea,
+S3RE_HOOK(0x0059a3a0, AI_FindWoodcutterWorkArea, decltype(&AI_FindWoodcutterWorkArea), Original_AI_FindWoodcutterWorkArea,
           AI_FindWoodcutterWorkArea);
-S3RE_HOOK(0x0059a8d0, AI_FindStonecutterWorkArea, WorkAreaFinderFn, Original_AI_FindStonecutterWorkArea,
+S3RE_HOOK(0x0059a8d0, AI_FindStonecutterWorkArea, decltype(&AI_FindStonecutterWorkArea), Original_AI_FindStonecutterWorkArea,
           AI_FindStonecutterWorkArea);
-S3RE_HOOK(0x0059b780, AI_FindFisheryWorkArea, WorkAreaFinderFn, Original_AI_FindFisheryWorkArea,
+S3RE_HOOK(0x0059b780, AI_FindFisheryWorkArea, decltype(&AI_FindFisheryWorkArea), Original_AI_FindFisheryWorkArea,
           AI_FindFisheryWorkArea);
 
 // Purpose: Picks the work area (where the farmer sows) of a computer

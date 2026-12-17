@@ -184,9 +184,7 @@ s3re::game::CCreateGroupDialog* __fastcall CCreateGroupDialog_Construct(CCreateG
     return dialog;
 }
 
-using CreateGroupConstructFn = s3re::game::CCreateGroupDialog*(__fastcall*)(s3re::game::CCreateGroupDialog* self, void* edx, gfx::CGraphicsData* graphics,
-                                                           std::uint32_t owner, std::uint32_t mostDerived);
-
+using CreateGroupConstructFn = decltype(&CCreateGroupDialog_Construct);
 S3RE_HOOK(0x0043d9a0, CCreateGroupDialog_Construct, CreateGroupConstructFn, Original_CCreateGroupDialog_Construct,
           CCreateGroupDialog_Construct);
 

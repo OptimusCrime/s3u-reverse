@@ -72,11 +72,7 @@ std::uint32_t WithLowByte(std::uint32_t upper, bool value) {
 
 }  // namespace
 
-using TeamFn = Team*(__fastcall*)(Team* self, void* edx);
-using TeamIdFn = Team*(__fastcall*)(Team* self, void* edx, std::int32_t id);
 using TeamDestructorFn = std::uint32_t(__fastcall*)(Team* self, void* edx);
-using TeamLessFn = std::uint32_t(__fastcall*)(const Team* self, void* edx, const Team* other);
-using PlayerEqualFn = std::uint32_t(__fastcall*)(const DirkPlayer* self, void* edx, const DirkPlayer* other);
 
 // Purpose: Default constructor of a team of the game setup (no id yet,
 // empty player lists).
@@ -116,8 +112,6 @@ std::uint32_t __fastcall DirkPlayer_Equal(const DirkPlayer* self, void*, const D
     return WithLowByte(self->value10, self->value10 == other->value10);
 }
 
-using TeamPlayerIdsFn = watcom::VectorBase*(__fastcall*)(const Team* self, void* edx, watcom::VectorBase* result);
-
 // Purpose: Gives a copy of a team's list of player ids (probably; the
 // game launch dialog and the settings read it).
 watcom::VectorBase* __fastcall CTeam_PlayerIds(const Team* self, void*, watcom::VectorBase* result) {
@@ -127,11 +121,16 @@ watcom::VectorBase* __fastcall CTeam_PlayerIds(const Team* self, void*, watcom::
                               });
 }
 
+using TeamPlayerIdsFn = decltype(&CTeam_PlayerIds);
 S3RE_HOOK(0x004a07b0, CTeam_PlayerIds, TeamPlayerIdsFn, Original_CTeam_PlayerIds, CTeam_PlayerIds);
+using TeamFn = decltype(&CTeam_Construct);
 S3RE_HOOK(0x004a0200, CTeam_Construct, TeamFn, Original_CTeam_Construct, CTeam_Construct);
+using TeamIdFn = decltype(&CTeam_ConstructId);
 S3RE_HOOK(0x004a02d0, CTeam_ConstructId, TeamIdFn, Original_CTeam_ConstructId, CTeam_ConstructId);
 S3RE_HOOK(0x004a04d0, CTeam_Destroy, decltype(&CTeam_Destroy), Original_CTeam_Destroy, CTeam_Destroy);
+using TeamLessFn = decltype(&CTeam_Less);
 S3RE_HOOK(0x004a05a0, CTeam_Less, TeamLessFn, Original_CTeam_Less, CTeam_Less);
+using PlayerEqualFn = decltype(&DirkPlayer_Equal);
 S3RE_HOOK(0x0049f100, DirkPlayer_Equal, PlayerEqualFn, Original_DirkPlayer_Equal, DirkPlayer_Equal);
 
 #if S3RE_WITH_TESTS

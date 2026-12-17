@@ -178,10 +178,6 @@ constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;       // Win32::ThrowOu
 constexpr LONG kSideButtonWidth = 12;             // the scroll bars' and the arrow's width
 constexpr std::uint32_t kNoFrame = 0xffffffffu;
 
-using EditConstructFn = s3re::game::ui::CEditControl*(__fastcall*)(s3re::game::ui::CEditControl* self, void* edx, RECT rect, String text,
-                                                    std::uint32_t mostDerived);
-using ListBoxConstructFn = s3re::game::ui::CListBox*(__fastcall*)(s3re::game::ui::CListBox* self, void* edx, RECT rect,
-                                                       std::uint32_t flags, std::uint32_t mostDerived);
 std::uint32_t U(const void* p) { return Address(p); }
 
 // 32-bit wrapping arithmetic on coordinates (as the original's registers).
@@ -585,20 +581,19 @@ s3re::game::CDropdown* __fastcall CDropdown_Construct(CDropdown* control, void*,
     return control;
 }
 
-using StaticSurfaceConstructFn = s3re::game::ui::CStaticSurface*(__fastcall*)(s3re::game::ui::CStaticSurface* self, void* edx, const RECT* rect);
-using TextViewConstructFn = s3re::game::ui::CTextView*(__fastcall*)(s3re::game::ui::CTextView* self, void* edx, const RECT* rect,
-                                                        std::uint32_t flags, std::uint32_t mostDerived);
-using DropdownConstructFn = s3re::game::CDropdown*(__fastcall*)(s3re::game::CDropdown* self, void* edx, const RECT* rect,
-                                                        std::uint32_t mostDerived);
-
+using StaticSurfaceConstructFn = decltype(&CStaticSurface_Construct);
 S3RE_HOOK(0x0041dd60, CStaticSurface_Construct, StaticSurfaceConstructFn, Original_CStaticSurface_Construct,
           CStaticSurface_Construct);
 S3RE_HOOK(0x0041dea0, CStaticSurface_Destroy, decltype(&CStaticSurface_Destroy), Original_CStaticSurface_Destroy,
           CStaticSurface_Destroy);
+using EditConstructFn = decltype(&CEditControl_Construct);
 S3RE_HOOK(0x00418820, CEditControl_Construct, EditConstructFn, Original_CEditControl_Construct,
           CEditControl_Construct);
+using TextViewConstructFn = decltype(&CTextView_Construct);
 S3RE_HOOK(0x00420510, CTextView_Construct, TextViewConstructFn, Original_CTextView_Construct, CTextView_Construct);
+using ListBoxConstructFn = decltype(&CListBox_Construct);
 S3RE_HOOK(0x0041ea20, CListBox_Construct, ListBoxConstructFn, Original_CListBox_Construct, CListBox_Construct);
+using DropdownConstructFn = decltype(&CDropdown_Construct);
 S3RE_HOOK(0x00421c90, CDropdown_Construct, DropdownConstructFn, Original_CDropdown_Construct, CDropdown_Construct);
 
 }  // namespace s3re::game

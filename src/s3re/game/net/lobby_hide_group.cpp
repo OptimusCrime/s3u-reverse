@@ -103,8 +103,6 @@ void FailContains(std::uint8_t allocator) {
 
 }  // namespace
 
-using HideGroupFn = void(__fastcall*)(void* self, void* edx, const void* group);
-
 // Purpose: Removes a group (a lobby chat/game group, probably) from the
 // client's visible groups; it must be among them.
 void __fastcall Lobby_HideGroup(void* self, void* /*edx*/, const void* group) {
@@ -119,6 +117,7 @@ void __fastcall Lobby_HideGroup(void* self, void* /*edx*/, const void* group) {
     }
 }
 
+using HideGroupFn = decltype(&Lobby_HideGroup);
 S3RE_HOOK(0x005dbb60, Lobby_HideGroup, HideGroupFn, Original_Lobby_HideGroup, Lobby_HideGroup);
 
 #if S3RE_WITH_TESTS

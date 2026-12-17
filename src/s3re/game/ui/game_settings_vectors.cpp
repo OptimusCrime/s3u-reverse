@@ -280,10 +280,7 @@ void EmptyForAssign(VectorBase* v, std::uintptr_t resize) {
 
 using ResizeFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint32_t n);
 using InsertAtFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::int32_t index, const void* value);
-using CopyContentsFn = void(__fastcall*)(VectorBase* self, void* edx, const VectorBase* from);
 using TeamCopyFn = CTeam*(__fastcall*)(CTeam* self, void* edx, const CTeam* from);
-using AddPlayerIdFn = std::uint32_t(__fastcall*)(CTeam* self, void* edx, std::int32_t id);
-using LogSlotFn = std::uint32_t(__fastcall*)(const DirkPlayer* self, void* edx);
 
 std::uint32_t __fastcall PlayerVector_Resize(VectorBase* self, void* edx, std::uint32_t n);
 std::uint32_t __fastcall TeamVector_Resize(VectorBase* self, void* edx, std::uint32_t n);
@@ -295,15 +292,18 @@ CTeam* __fastcall CTeam_Assign(CTeam* self, void* edx, const CTeam* from);
 std::uint32_t __fastcall CTeam_AddPlayerId(CTeam* self, void* edx, std::int32_t id);
 std::uint32_t __fastcall DirkPlayer_LogSlot(const DirkPlayer* self, void* edx);
 
-S3RE_HOOK(0x00437820, PlayerVector_Resize, ResizeFn, Original_PlayerVector_Resize, PlayerVector_Resize);
-S3RE_HOOK(0x00437d00, TeamVector_Resize, ResizeFn, Original_TeamVector_Resize, TeamVector_Resize);
-S3RE_HOOK(0x004379e0, PlayerVector_InsertAt, InsertAtFn, Original_PlayerVector_InsertAt, PlayerVector_InsertAt);
-S3RE_HOOK(0x00438090, TeamVector_InsertAt, InsertAtFn, Original_TeamVector_InsertAt, TeamVector_InsertAt);
+S3RE_HOOK(0x00437820, PlayerVector_Resize, decltype(&PlayerVector_Resize), Original_PlayerVector_Resize, PlayerVector_Resize);
+S3RE_HOOK(0x00437d00, TeamVector_Resize, decltype(&TeamVector_Resize), Original_TeamVector_Resize, TeamVector_Resize);
+S3RE_HOOK(0x004379e0, PlayerVector_InsertAt, decltype(&PlayerVector_InsertAt), Original_PlayerVector_InsertAt, PlayerVector_InsertAt);
+S3RE_HOOK(0x00438090, TeamVector_InsertAt, decltype(&TeamVector_InsertAt), Original_TeamVector_InsertAt, TeamVector_InsertAt);
+using CopyContentsFn = decltype(&PlayerBareVector_CopyContents);
 S3RE_HOOK(0x004a13d0, PlayerBareVector_CopyContents, CopyContentsFn, Original_PlayerBareVector_CopyContents,
           PlayerBareVector_CopyContents);
-S3RE_HOOK(0x004a03a0, CTeam_CopyConstruct, TeamCopyFn, Original_CTeam_CopyConstruct, CTeam_CopyConstruct);
-S3RE_HOOK(0x004a05c0, CTeam_Assign, TeamCopyFn, Original_CTeam_Assign, CTeam_Assign);
+S3RE_HOOK(0x004a03a0, CTeam_CopyConstruct, decltype(&CTeam_CopyConstruct), Original_CTeam_CopyConstruct, CTeam_CopyConstruct);
+S3RE_HOOK(0x004a05c0, CTeam_Assign, decltype(&CTeam_Assign), Original_CTeam_Assign, CTeam_Assign);
+using AddPlayerIdFn = decltype(&CTeam_AddPlayerId);
 S3RE_HOOK(0x004a06d0, CTeam_AddPlayerId, AddPlayerIdFn, Original_CTeam_AddPlayerId, CTeam_AddPlayerId);
+using LogSlotFn = decltype(&DirkPlayer_LogSlot);
 S3RE_HOOK(0x004a01c0, DirkPlayer_LogSlot, LogSlotFn, Original_DirkPlayer_LogSlot, DirkPlayer_LogSlot);
 
 // Purpose: Changes how many player setups a vector of them has room for
@@ -509,9 +509,9 @@ std::int32_t __fastcall PlayerVector_Index(VectorBase* self, void* edx, std::int
 std::int32_t __fastcall TeamVector_Index(VectorBase* self, void* edx, std::int32_t index);
 std::uint32_t __fastcall PlayerVector_ResizeClampLength(VectorBase* self, void* edx, std::uint32_t n);
 
-S3RE_HOOK(0x00437950, PlayerVector_Index, IndexFn, Original_PlayerVector_Index, PlayerVector_Index);
-S3RE_HOOK(0x00437e20, TeamVector_Index, IndexFn, Original_TeamVector_Index, TeamVector_Index);
-S3RE_HOOK(0x00438070, PlayerVector_ResizeClampLength, ResizeFn, Original_PlayerVector_ResizeClampLength,
+S3RE_HOOK(0x00437950, PlayerVector_Index, decltype(&PlayerVector_Index), Original_PlayerVector_Index, PlayerVector_Index);
+S3RE_HOOK(0x00437e20, TeamVector_Index, decltype(&TeamVector_Index), Original_TeamVector_Index, TeamVector_Index);
+S3RE_HOOK(0x00438070, PlayerVector_ResizeClampLength, decltype(&PlayerVector_ResizeClampLength), Original_PlayerVector_ResizeClampLength,
           PlayerVector_ResizeClampLength);
 
 // Purpose: The bounds check of an access to the settings' player setups:

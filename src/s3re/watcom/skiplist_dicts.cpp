@@ -234,7 +234,6 @@ std::uint32_t __fastcall SkipListDestructor_45d580(std::uint32_t self, void*) {
     return DestroySkipList(self, vt::kWCSkipListBase_IntHICON);
 }
 
-using IterPairFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 
 // Purpose: the key/value pair at the sound data's effect iterator.
 std::uint32_t __fastcall SoundEffectDictIter_KeyValue(std::uint32_t self, void*) {
@@ -244,66 +243,67 @@ std::uint32_t __fastcall SoundEffectDictIter_KeyValue(std::uint32_t self, void*)
                      : 0;
 }
 
-S3RE_HOOK(0x005c3450, SkipListDestructor_5c3450, SkipListDestroyFn, Original_SkipListDestructor_5c3450,
+S3RE_HOOK(0x005c3450, SkipListDestructor_5c3450, decltype(&SkipListDestructor_5c3450), Original_SkipListDestructor_5c3450,
           SkipListDestructor_5c3450);
-S3RE_HOOK(0x005ffa60, SkipListDestructor_5ffa60, SkipListDestroyFn, Original_SkipListDestructor_5ffa60,
+S3RE_HOOK(0x005ffa60, SkipListDestructor_5ffa60, decltype(&SkipListDestructor_5ffa60), Original_SkipListDestructor_5ffa60,
           SkipListDestructor_5ffa60);
-S3RE_HOOK(0x005ffb60, SkipListDestructor_5ffb60, SkipListDestroyFn, Original_SkipListDestructor_5ffb60,
+S3RE_HOOK(0x005ffb60, SkipListDestructor_5ffb60, decltype(&SkipListDestructor_5ffb60), Original_SkipListDestructor_5ffb60,
           SkipListDestructor_5ffb60);
-S3RE_HOOK(0x005ffac0, SkipListDestructor_5ffac0, SkipListDestroyFn, Original_SkipListDestructor_5ffac0,
+S3RE_HOOK(0x005ffac0, SkipListDestructor_5ffac0, decltype(&SkipListDestructor_5ffac0), Original_SkipListDestructor_5ffac0,
           SkipListDestructor_5ffac0);
-S3RE_HOOK(0x005ffc00, SkipListDestructor_5ffc00, SkipListDestroyFn, Original_SkipListDestructor_5ffc00,
+S3RE_HOOK(0x005ffc00, SkipListDestructor_5ffc00, decltype(&SkipListDestructor_5ffc00), Original_SkipListDestructor_5ffc00,
           SkipListDestructor_5ffc00);
-S3RE_HOOK(0x005c33e0, SkipListDestructor_5c33e0, SkipListDestroyFn, Original_SkipListDestructor_5c33e0,
+S3RE_HOOK(0x005c33e0, SkipListDestructor_5c33e0, decltype(&SkipListDestructor_5c33e0), Original_SkipListDestructor_5c33e0,
           SkipListDestructor_5c33e0);
-S3RE_HOOK(0x00428120, SkipListDestructor_428120, SkipListDestroyFn, Original_SkipListDestructor_428120,
+S3RE_HOOK(0x00428120, SkipListDestructor_428120, decltype(&SkipListDestructor_428120), Original_SkipListDestructor_428120,
           SkipListDestructor_428120);
-S3RE_HOOK(0x004283a0, SkipListDestructor_4283a0, SkipListDestroyFn, Original_SkipListDestructor_4283a0,
+S3RE_HOOK(0x004283a0, SkipListDestructor_4283a0, decltype(&SkipListDestructor_4283a0), Original_SkipListDestructor_4283a0,
           SkipListDestructor_4283a0);
-S3RE_HOOK(0x00457bb0, SkipListDestructor_457bb0, SkipListDestroyFn, Original_SkipListDestructor_457bb0,
+S3RE_HOOK(0x00457bb0, SkipListDestructor_457bb0, decltype(&SkipListDestructor_457bb0), Original_SkipListDestructor_457bb0,
           SkipListDestructor_457bb0);
-S3RE_HOOK(0x00457cb0, SkipListDestructor_457cb0, SkipListDestroyFn, Original_SkipListDestructor_457cb0,
+S3RE_HOOK(0x00457cb0, SkipListDestructor_457cb0, decltype(&SkipListDestructor_457cb0), Original_SkipListDestructor_457cb0,
           SkipListDestructor_457cb0);
-S3RE_HOOK(0x0045d500, SkipListDestructor_45d500, SkipListDestroyFn, Original_SkipListDestructor_45d500,
+S3RE_HOOK(0x0045d500, SkipListDestructor_45d500, decltype(&SkipListDestructor_45d500), Original_SkipListDestructor_45d500,
           SkipListDestructor_45d500);
-S3RE_HOOK(0x00472120, SkipListDestructor_472120, SkipListDestroyFn, Original_SkipListDestructor_472120,
+S3RE_HOOK(0x00472120, SkipListDestructor_472120, decltype(&SkipListDestructor_472120), Original_SkipListDestructor_472120,
           SkipListDestructor_472120);
-S3RE_HOOK(0x00472580, SkipListDestructor_472580, SkipListDestroyFn, Original_SkipListDestructor_472580,
+S3RE_HOOK(0x00472580, SkipListDestructor_472580, decltype(&SkipListDestructor_472580), Original_SkipListDestructor_472580,
           SkipListDestructor_472580);
-S3RE_HOOK(0x00472600, SkipListDestructor_472600, SkipListDestroyFn, Original_SkipListDestructor_472600,
+S3RE_HOOK(0x00472600, SkipListDestructor_472600, decltype(&SkipListDestructor_472600), Original_SkipListDestructor_472600,
           SkipListDestructor_472600);
-S3RE_HOOK(0x00499290, SkipListDestructor_499290, SkipListDestroyFn, Original_SkipListDestructor_499290,
+S3RE_HOOK(0x00499290, SkipListDestructor_499290, decltype(&SkipListDestructor_499290), Original_SkipListDestructor_499290,
           SkipListDestructor_499290);
-S3RE_HOOK(0x004a6a40, SkipListDestructor_4a6a40, SkipListDestroyFn, Original_SkipListDestructor_4a6a40,
+S3RE_HOOK(0x004a6a40, SkipListDestructor_4a6a40, decltype(&SkipListDestructor_4a6a40), Original_SkipListDestructor_4a6a40,
           SkipListDestructor_4a6a40);
-S3RE_HOOK(0x004a6b40, SkipListDestructor_4a6b40, SkipListDestroyFn, Original_SkipListDestructor_4a6b40,
+S3RE_HOOK(0x004a6b40, SkipListDestructor_4a6b40, decltype(&SkipListDestructor_4a6b40), Original_SkipListDestructor_4a6b40,
           SkipListDestructor_4a6b40);
-S3RE_HOOK(0x004a6c40, SkipListDestructor_4a6c40, SkipListDestroyFn, Original_SkipListDestructor_4a6c40,
+S3RE_HOOK(0x004a6c40, SkipListDestructor_4a6c40, decltype(&SkipListDestructor_4a6c40), Original_SkipListDestructor_4a6c40,
           SkipListDestructor_4a6c40);
-S3RE_HOOK(0x004a6ce0, SkipListDestructor_4a6ce0, SkipListDestroyFn, Original_SkipListDestructor_4a6ce0,
+S3RE_HOOK(0x004a6ce0, SkipListDestructor_4a6ce0, decltype(&SkipListDestructor_4a6ce0), Original_SkipListDestructor_4a6ce0,
           SkipListDestructor_4a6ce0);
-S3RE_HOOK(0x004a8e10, SkipListDestructor_4a8e10, SkipListDestroyFn, Original_SkipListDestructor_4a8e10,
+S3RE_HOOK(0x004a8e10, SkipListDestructor_4a8e10, decltype(&SkipListDestructor_4a8e10), Original_SkipListDestructor_4a8e10,
           SkipListDestructor_4a8e10);
-S3RE_HOOK(0x004a8eb0, SkipListDestructor_4a8eb0, SkipListDestroyFn, Original_SkipListDestructor_4a8eb0,
+S3RE_HOOK(0x004a8eb0, SkipListDestructor_4a8eb0, decltype(&SkipListDestructor_4a8eb0), Original_SkipListDestructor_4a8eb0,
           SkipListDestructor_4a8eb0);
-S3RE_HOOK(0x00609bb0, SkipListDestructor_609bb0, SkipListDestroyFn, Original_SkipListDestructor_609bb0,
+S3RE_HOOK(0x00609bb0, SkipListDestructor_609bb0, decltype(&SkipListDestructor_609bb0), Original_SkipListDestructor_609bb0,
           SkipListDestructor_609bb0);
-S3RE_HOOK(0x00616050, SkipListDestructor_616050, SkipListDestroyFn, Original_SkipListDestructor_616050,
+S3RE_HOOK(0x00616050, SkipListDestructor_616050, decltype(&SkipListDestructor_616050), Original_SkipListDestructor_616050,
           SkipListDestructor_616050);
-S3RE_HOOK(0x00616150, SkipListDestructor_616150, SkipListDestroyFn, Original_SkipListDestructor_616150,
+S3RE_HOOK(0x00616150, SkipListDestructor_616150, decltype(&SkipListDestructor_616150), Original_SkipListDestructor_616150,
           SkipListDestructor_616150);
-S3RE_HOOK(0x00609aa0, SkipListDestructor_609aa0, SkipListDestroyFn, Original_SkipListDestructor_609aa0,
+S3RE_HOOK(0x00609aa0, SkipListDestructor_609aa0, decltype(&SkipListDestructor_609aa0), Original_SkipListDestructor_609aa0,
           SkipListDestructor_609aa0);
-S3RE_HOOK(0x00457a90, SkipListDestructor_457a90, SkipListDestroyFn, Original_SkipListDestructor_457a90,
+S3RE_HOOK(0x00457a90, SkipListDestructor_457a90, decltype(&SkipListDestructor_457a90), Original_SkipListDestructor_457a90,
           SkipListDestructor_457a90);
-S3RE_HOOK(0x00499150, SkipListDestructor_499150, SkipListDestroyFn, Original_SkipListDestructor_499150,
+S3RE_HOOK(0x00499150, SkipListDestructor_499150, decltype(&SkipListDestructor_499150), Original_SkipListDestructor_499150,
           SkipListDestructor_499150);
-S3RE_HOOK(0x00457d90, SkipListDestructor_457d90, SkipListDestroyFn, Original_SkipListDestructor_457d90,
+S3RE_HOOK(0x00457d90, SkipListDestructor_457d90, decltype(&SkipListDestructor_457d90), Original_SkipListDestructor_457d90,
           SkipListDestructor_457d90);
-S3RE_HOOK(0x00472060, SkipListDestructor_472060, SkipListDestroyFn, Original_SkipListDestructor_472060,
+S3RE_HOOK(0x00472060, SkipListDestructor_472060, decltype(&SkipListDestructor_472060), Original_SkipListDestructor_472060,
           SkipListDestructor_472060);
-S3RE_HOOK(0x0045d580, SkipListDestructor_45d580, SkipListDestroyFn, Original_SkipListDestructor_45d580,
+S3RE_HOOK(0x0045d580, SkipListDestructor_45d580, decltype(&SkipListDestructor_45d580), Original_SkipListDestructor_45d580,
           SkipListDestructor_45d580);
+using IterPairFn = decltype(&SoundEffectDictIter_KeyValue);
 S3RE_HOOK(0x005ffc80, SoundEffectDictIter_KeyValue, IterPairFn, Original_SoundEffectDictIter_KeyValue,
           SoundEffectDictIter_KeyValue);
 

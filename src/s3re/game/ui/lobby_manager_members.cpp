@@ -780,9 +780,6 @@ LobbyKeyedText* __fastcall LobbyKeyedText_Construct(LobbyKeyedText* self, void*,
 
 using SelectedTextFn = msvc6::String*(__fastcall*)(CLobbyManager* self, void* edx, msvc6::String* result);
 
-using KeyedTextFn = LobbyKeyedText*(__fastcall*)(LobbyKeyedText* self, void* edx, const std::uint32_t* key,
-                                                 const msvc6::String* text);
-
 using Fn0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Fn1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
 using Fn2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
@@ -790,7 +787,6 @@ using Fn3 = std::uint32_t(__fastcall*)(CLobbyManager* self, void* edx, std::uint
                                        std::uint32_t c);
 using RefreshGroupFn = decltype(&Lobby_RefreshGroupFromVector);
 using FlagBitsFn = std::uint32_t(__stdcall*)(std::uint32_t* flags, std::uint32_t bits, std::uint32_t set);
-using Std3Fn = std::uint32_t(__stdcall*)(std::uint32_t a, std::uint32_t b, std::uintptr_t c);
 
 S3RE_HOOK(0x00451110, CLobbyManager_ClearSuspended,decltype(&CLobbyManager_ClearSuspended), Original_CLobbyManager_ClearSuspended,
           CLobbyManager_ClearSuspended);
@@ -823,6 +819,7 @@ S3RE_HOOK(0x004575f0, CLobbyManager_GetSelectedText, decltype(&CLobbyManager_Get
           CLobbyManager_GetSelectedText);
 S3RE_HOOK(0x00452160, CLobbyManager_JoinStateGroup,decltype(&CLobbyManager_JoinStateGroup), Original_CLobbyManager_JoinStateGroup,
           CLobbyManager_JoinStateGroup);
+using KeyedTextFn = decltype(&LobbyKeyedText_Construct);
 S3RE_HOOK(0x00458060, LobbyKeyedText_Construct, KeyedTextFn, Original_LobbyKeyedText_Construct,
           LobbyKeyedText_Construct);
 S3RE_HOOK(0x00457930, CLobbyManager_TakeSelectionChanged, decltype(&CLobbyManager_TakeSelectionChanged), Original_CLobbyManager_TakeSelectionChanged,
@@ -837,6 +834,7 @@ S3RE_HOOK(0x0043c440, CCreatePlayerDialog_SetNameText,decltype(&CCreatePlayerDia
           CCreatePlayerDialog_SetNameText);
 S3RE_HOOK(0x0043d1a0, CDownloadDialog_Cancel, decltype(&CDownloadDialog_Cancel), Original_CDownloadDialog_Cancel, CDownloadDialog_Cancel);
 S3RE_HOOK(0x00444b00, Lobby_SetFlagBits,decltype(&Lobby_SetFlagBits), Original_Lobby_SetFlagBits, Lobby_SetFlagBits);
+using Std3Fn = decltype(&Lobby_SetButtonPressed);
 S3RE_HOOK(0x00447ec0, Lobby_SetButtonPressed, Std3Fn, Original_Lobby_SetButtonPressed, Lobby_SetButtonPressed);
 S3RE_HOOK(0x00448960, CLobbyDialog_CloseDownloadDialog,decltype(&CLobbyDialog_CloseDownloadDialog), Original_CLobbyDialog_CloseDownloadDialog,
           CLobbyDialog_CloseDownloadDialog);
@@ -1477,7 +1475,7 @@ std::uint32_t __fastcall Folded_GetMember8(const void* self, void*) {
     return value;
 }
 
-using GetMember8Fn = std::uint32_t(__fastcall*)(const void* self, void* edx);
+using GetMember8Fn = decltype(&Folded_GetMember8);
 S3RE_HOOK(0x00451100, Folded_GetMember8, GetMember8Fn, Original_Folded_GetMember8, Folded_GetMember8);
 
 #if S3RE_WITH_TESTS
@@ -2233,7 +2231,7 @@ msvc6::String* __fastcall Lobby_ToUpperCopy(const msvc6::String* self, void*, ms
     return result;
 }
 
-using ToUpperFn = msvc6::String*(__fastcall*)(const msvc6::String* self, void* edx, msvc6::String* result);
+using ToUpperFn = decltype(&Lobby_ToUpperCopy);
 S3RE_HOOK(0x00444580, Lobby_ToUpperCopy, ToUpperFn, Original_Lobby_ToUpperCopy, Lobby_ToUpperCopy);
 
 #if S3RE_WITH_TESTS

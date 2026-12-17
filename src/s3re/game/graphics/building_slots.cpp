@@ -31,9 +31,9 @@ constexpr std::uint16_t kSlots[kLastType] = {
 
 }  // namespace
 
-using BuildingAnimationSlotFn = std::uint32_t(__fastcall*)(CDrawer* self, void* edx, std::uint32_t type);
 std::uint32_t __fastcall CDrawer_BuildingAnimationSlot(CDrawer* self, void* edx, std::uint32_t type);
 
+using BuildingAnimationSlotFn = decltype(&CDrawer_BuildingAnimationSlot);
 S3RE_HOOK(0x004b1a00, CDrawer_BuildingAnimationSlot, BuildingAnimationSlotFn, Original_CDrawer_BuildingAnimationSlot,
           CDrawer_BuildingAnimationSlot);
 

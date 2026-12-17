@@ -149,8 +149,6 @@ int SetTimeFormatFilter(const EXCEPTION_POINTERS* info, CCDAudioInit* self, void
 
 }  // namespace
 
-using CDInitFn = std::uint32_t(__fastcall*)(void* self, void* edx, void* instance, void* notifyWindow);
-
 // Purpose: opens the CD drive for the game's CD music at startup: creates
 // the hidden window that receives the MCI notifications, opens the MCI
 // "cdaudio" device and sets its time format to tracks; an MCI error leaves
@@ -187,6 +185,7 @@ std::uint32_t __fastcall Win32_CCDAudio_Init(void* selfPtr, void*, void* instanc
     return eax;
 }
 
+using CDInitFn = decltype(&Win32_CCDAudio_Init);
 S3RE_HOOK(0x00615520, Win32_CCDAudio_Init, CDInitFn, Original_Win32_CCDAudio_Init, Win32_CCDAudio_Init);
 
 #if S3RE_WITH_TESTS

@@ -174,21 +174,21 @@ void __fastcall CGameData_SetBuildingFlag10(CGameData* world, void*, std::uint32
     SetRequest(world, b, kRequest10, kCounter10, Condition::BuildupIsOne);  // 0x4df850
 }
 
-S3RE_HOOK(0x004df490, CGameData_ClearBuildingFlag02, BuildingFn,
+S3RE_HOOK(0x004df490, CGameData_ClearBuildingFlag02, decltype(&CGameData_ClearBuildingFlag02),
           Original_CGameData_ClearBuildingFlag02, CGameData_ClearBuildingFlag02);
-S3RE_HOOK(0x004df510, CGameData_ClearBuildingFlag04, BuildingFn,
+S3RE_HOOK(0x004df510, CGameData_ClearBuildingFlag04, decltype(&CGameData_ClearBuildingFlag04),
           Original_CGameData_ClearBuildingFlag04, CGameData_ClearBuildingFlag04);
-S3RE_HOOK(0x004df590, CGameData_ClearBuildingFlag08, BuildingFn,
+S3RE_HOOK(0x004df590, CGameData_ClearBuildingFlag08, decltype(&CGameData_ClearBuildingFlag08),
           Original_CGameData_ClearBuildingFlag08, CGameData_ClearBuildingFlag08);
-S3RE_HOOK(0x004df610, CGameData_ClearBuildingFlag10, BuildingFn,
+S3RE_HOOK(0x004df610, CGameData_ClearBuildingFlag10, decltype(&CGameData_ClearBuildingFlag10),
           Original_CGameData_ClearBuildingFlag10, CGameData_ClearBuildingFlag10);
-S3RE_HOOK(0x004df690, CGameData_SetBuildingFlag02, BuildingFn,
+S3RE_HOOK(0x004df690, CGameData_SetBuildingFlag02, decltype(&CGameData_SetBuildingFlag02),
           Original_CGameData_SetBuildingFlag02, CGameData_SetBuildingFlag02);
-S3RE_HOOK(0x004df730, CGameData_SetBuildingFlag04, BuildingFn,
+S3RE_HOOK(0x004df730, CGameData_SetBuildingFlag04, decltype(&CGameData_SetBuildingFlag04),
           Original_CGameData_SetBuildingFlag04, CGameData_SetBuildingFlag04);
-S3RE_HOOK(0x004df7d0, CGameData_SetBuildingFlag08, BuildingFn,
+S3RE_HOOK(0x004df7d0, CGameData_SetBuildingFlag08, decltype(&CGameData_SetBuildingFlag08),
           Original_CGameData_SetBuildingFlag08, CGameData_SetBuildingFlag08);
-S3RE_HOOK(0x004df850, CGameData_SetBuildingFlag10, BuildingFn,
+S3RE_HOOK(0x004df850, CGameData_SetBuildingFlag10, decltype(&CGameData_SetBuildingFlag10),
           Original_CGameData_SetBuildingFlag10, CGameData_SetBuildingFlag10);
 
 #if S3RE_WITH_TESTS

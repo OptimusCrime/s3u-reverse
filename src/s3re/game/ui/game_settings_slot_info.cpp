@@ -144,8 +144,7 @@ std::uint32_t __fastcall GameSettings_ApplySlotInfo(GameSettings* self, void*, S
     return (eax & 0xffffff00u) | local;
 }
 
-using ApplySlotInfoFn = std::uint32_t(__fastcall*)(GameSettings* self, void* edx, SlotInfo info,
-                                                   s3re::game::framework::CPlayer* netPlayer, std::uint32_t isLocal);
+using ApplySlotInfoFn = decltype(&GameSettings_ApplySlotInfo);
 S3RE_HOOK(0x00437080, GameSettings_ApplySlotInfo, ApplySlotInfoFn, Original_GameSettings_ApplySlotInfo,
           GameSettings_ApplySlotInfo);
 

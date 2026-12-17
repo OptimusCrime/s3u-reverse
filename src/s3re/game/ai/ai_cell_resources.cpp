@@ -149,8 +149,6 @@ bool TileHasResource(std::int32_t x, std::int32_t y, std::uint16_t player, std::
 }  // namespace
 
 using WorkCellFn = std::uint32_t(__fastcall*)(const layout::Building* building);
-using FindCellFn = std::uint32_t(__fastcall*)(std::uint16_t* x, std::uint16_t* y, std::uint32_t player,
-                                              std::uint32_t goods);
 
 std::uint32_t __fastcall AI_OwnersLandHasResource(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player,
                                                   std::uint32_t goods);
@@ -159,22 +157,22 @@ std::uint32_t __fastcall AI_WorkCellHasStones(const layout::Building* building);
 std::uint32_t __fastcall AI_FindResourceCellAround(std::uint16_t* x, std::uint16_t* y, std::uint32_t player,
                                                    std::uint32_t goods);
 
-S3RE_HOOK(0x00599df0, AI_OwnersLandHasResource, HasResourceFn, Original_AI_OwnersLandHasResource,
+S3RE_HOOK(0x00599df0, AI_OwnersLandHasResource, decltype(&AI_OwnersLandHasResource), Original_AI_OwnersLandHasResource,
           AI_OwnersLandHasResource);
-S3RE_HOOK(0x0059a380, AI_WorkCellHasTrees, WorkCellFn, Original_AI_WorkCellHasTrees, AI_WorkCellHasTrees);
-S3RE_HOOK(0x0059a8b0, AI_WorkCellHasStones, WorkCellFn, Original_AI_WorkCellHasStones, AI_WorkCellHasStones);
-using CountAroundFn = std::uint32_t(__fastcall*)(const std::uint16_t* cellX, const std::uint16_t* cellY,
-                                                 const std::uint16_t* player, const std::uint16_t* goods);
+S3RE_HOOK(0x0059a380, AI_WorkCellHasTrees, decltype(&AI_WorkCellHasTrees), Original_AI_WorkCellHasTrees, AI_WorkCellHasTrees);
+S3RE_HOOK(0x0059a8b0, AI_WorkCellHasStones, decltype(&AI_WorkCellHasStones), Original_AI_WorkCellHasStones, AI_WorkCellHasStones);
 
 std::uint32_t __fastcall AI_CountResourceInOwnersLand(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player,
                                                       std::uint32_t goods);
 std::uint32_t __fastcall AI_CountPlayersResourcesAround(const std::uint16_t* cellX, const std::uint16_t* cellY,
                                                         const std::uint16_t* player, const std::uint16_t* goods);
 
-S3RE_HOOK(0x00599a30, AI_CountResourceInOwnersLand, HasResourceFn, Original_AI_CountResourceInOwnersLand,
+S3RE_HOOK(0x00599a30, AI_CountResourceInOwnersLand, decltype(&AI_CountResourceInOwnersLand), Original_AI_CountResourceInOwnersLand,
           AI_CountResourceInOwnersLand);
+using CountAroundFn = decltype(&AI_CountPlayersResourcesAround);
 S3RE_HOOK(0x00599f50, AI_CountPlayersResourcesAround, CountAroundFn, Original_AI_CountPlayersResourcesAround,
           AI_CountPlayersResourcesAround);
+using FindCellFn = decltype(&AI_FindResourceCellAround);
 S3RE_HOOK(0x0059a120, AI_FindResourceCellAround, FindCellFn, Original_AI_FindResourceCellAround,
           AI_FindResourceCellAround);
 
@@ -790,9 +788,9 @@ using FindNearFieldsFn = std::uint32_t(__fastcall*)(std::uint16_t* x, std::uint1
 std::uint32_t __fastcall AI_FindTreesNearOwnFields(std::uint16_t* x, std::uint16_t* y);
 std::uint32_t __fastcall AI_FindStonesNearOwnFields(std::uint16_t* x, std::uint16_t* y);
 
-S3RE_HOOK(0x0059a260, AI_FindTreesNearOwnFields, FindNearFieldsFn, Original_AI_FindTreesNearOwnFields,
+S3RE_HOOK(0x0059a260, AI_FindTreesNearOwnFields, decltype(&AI_FindTreesNearOwnFields), Original_AI_FindTreesNearOwnFields,
           AI_FindTreesNearOwnFields);
-S3RE_HOOK(0x0059a7a0, AI_FindStonesNearOwnFields, FindNearFieldsFn, Original_AI_FindStonesNearOwnFields,
+S3RE_HOOK(0x0059a7a0, AI_FindStonesNearOwnFields, decltype(&AI_FindStonesNearOwnFields), Original_AI_FindStonesNearOwnFields,
           AI_FindStonesNearOwnFields);
 
 namespace {

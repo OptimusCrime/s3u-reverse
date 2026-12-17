@@ -22,14 +22,7 @@
 
 namespace s3re::msvc6 {
 
-using StrlenFn = std::size_t(__cdecl*)(const char* s);
-using StrcmpFn = int(__cdecl*)(const char* a, const char* b);
-using StrncmpFn = int(__cdecl*)(const char* a, const char* b, std::size_t n);
-using StrncpyFn = char*(__cdecl*)(char* to, const char* from, std::size_t n);
 using StrchrFn = char*(__cdecl*)(const char* s, int c);
-using MemsetFn = void*(__cdecl*)(void* to, int c, std::size_t n);
-using MemchrFn = void*(__cdecl*)(const void* p, int c, std::size_t n);
-using MemmoveFn = void*(__cdecl*)(void* to, const void* from, std::size_t n);
 
 std::size_t __cdecl Crt_strlen(const char* s);
 int __cdecl Crt_strcmp(const char* a, const char* b);
@@ -41,14 +34,21 @@ void* __cdecl Crt_memset(void* to, int c, std::size_t n);
 void* __cdecl Crt_memchr(const void* p, int c, std::size_t n);
 void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);
 
+using StrlenFn = decltype(&Crt_strlen);
 S3RE_HOOK(0x00622c50, Crt_strlen, StrlenFn, Original_Crt_strlen, Crt_strlen);
+using StrcmpFn = decltype(&Crt_strcmp);
 S3RE_HOOK(0x00624ab0, Crt_strcmp, StrcmpFn, Original_Crt_strcmp, Crt_strcmp);
+using StrncmpFn = decltype(&Crt_strncmp);
 S3RE_HOOK(0x006213d0, Crt_strncmp, StrncmpFn, Original_Crt_strncmp, Crt_strncmp);
+using StrncpyFn = decltype(&Crt_strncpy);
 S3RE_HOOK(0x00621a80, Crt_strncpy, StrncpyFn, Original_Crt_strncpy, Crt_strncpy);
-S3RE_HOOK(0x0062de10, Crt_strchr, StrchrFn, Original_Crt_strchr, Crt_strchr);
-S3RE_HOOK(0x00622aa0, Crt_strrchr, StrchrFn, Original_Crt_strrchr, Crt_strrchr);
+S3RE_HOOK(0x0062de10, Crt_strchr, decltype(&Crt_strchr), Original_Crt_strchr, Crt_strchr);
+S3RE_HOOK(0x00622aa0, Crt_strrchr, decltype(&Crt_strrchr), Original_Crt_strrchr, Crt_strrchr);
+using MemsetFn = decltype(&Crt_memset);
 S3RE_HOOK(0x00627cd0, Crt_memset, MemsetFn, Original_Crt_memset, Crt_memset);
+using MemchrFn = decltype(&Crt_memchr);
 S3RE_HOOK(0x0061f3b0, Crt_memchr, MemchrFn, Original_Crt_memchr, Crt_memchr);
+using MemmoveFn = decltype(&Crt_memmove);
 S3RE_HOOK(0x0061e860, Crt_memmove, MemmoveFn, Original_Crt_memmove, Crt_memmove);
 
 namespace {

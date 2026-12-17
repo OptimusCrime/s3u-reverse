@@ -320,15 +320,13 @@ std::uint32_t __fastcall Lobby_CGamePlayerStatus_Less(const void* self, void*, c
     return a[1] < b[1] ? 1u : 0u;
 }
 
-using AddressFn = void*(__fastcall*)(s3re::game::lobby::SocketAddress*, void*, std::uint32_t, std::uint32_t);
-using PointerFn = void*(__fastcall*)(void*, void*, const void*);
 using SetPortFn = std::uint32_t(__fastcall*)(void*, void*, std::uint32_t);
 using ThisFn = void*(__fastcall*)(void*, void*);
 using ReadFn = std::uint32_t(__fastcall*)(framework::CLMGeneric*, void*);
 using BlockFn = std::uint32_t(__fastcall*)(s3re::game::framework::CLMGeneric*, void*, const void*, std::uint32_t);
-using ResultFn = void*(__fastcall*)(s3re::game::framework::CLMGeneric*, void*, void*);
 using EqualFn = std::uint32_t(__fastcall*)(const void*, void*, const void*);
 
+using AddressFn = decltype(&Lobby_CSocketAddress_Construct);
 S3RE_HOOK(0x005ec9f0, Lobby_CSocketAddress_Construct, AddressFn, Original_Lobby_CSocketAddress_Construct,
           Lobby_CSocketAddress_Construct);
 S3RE_HOOK(0x005ecd00, Lobby_CSocketAddress_ConstructFromSockAddr, decltype(&Lobby_CSocketAddress_ConstructFromSockAddr),
@@ -343,24 +341,26 @@ S3RE_HOOK(0x005ed1d0, Lobby_CSocketAddress_CopySockAddr, decltype(&Lobby_CSocket
           Lobby_CSocketAddress_CopySockAddr);
 S3RE_HOOK(0x005ed210, Lobby_CSocketAddress_vf00, decltype(&Lobby_CSocketAddress_vf00), Original_Lobby_CSocketAddress_vf00,
           Lobby_CSocketAddress_vf00);
-S3RE_HOOK(0x005e2d20, Lobby_CGroupInfo_Construct, ThisFn, Original_Lobby_CGroupInfo_Construct,
+S3RE_HOOK(0x005e2d20, Lobby_CGroupInfo_Construct, decltype(&Lobby_CGroupInfo_Construct), Original_Lobby_CGroupInfo_Construct,
           Lobby_CGroupInfo_Construct);
-S3RE_HOOK(0x005e3aa0, Lobby_CGroupEntry_Construct, ThisFn, Original_Lobby_CGroupEntry_Construct,
+S3RE_HOOK(0x005e3aa0, Lobby_CGroupEntry_Construct, decltype(&Lobby_CGroupEntry_Construct), Original_Lobby_CGroupEntry_Construct,
           Lobby_CGroupEntry_Construct);
+using PointerFn = decltype(&Lobby_CGroupEntry_Copy);
 S3RE_HOOK(0x005e3af0, Lobby_CGroupEntry_Copy, PointerFn, Original_Lobby_CGroupEntry_Copy, Lobby_CGroupEntry_Copy);
-S3RE_HOOK(0x005e9b60, Lobby_ReadMessageDword, ReadFn, Original_Lobby_ReadMessageDword, Lobby_ReadMessageDword);
-S3RE_HOOK(0x005eb160, Lobby_ReadMessageDword4, ReadFn, Original_Lobby_ReadMessageDword4, Lobby_ReadMessageDword4);
-S3RE_HOOK(0x005eb180, Lobby_ReadMessageDword8, ReadFn, Original_Lobby_ReadMessageDword8, Lobby_ReadMessageDword8);
+S3RE_HOOK(0x005e9b60, Lobby_ReadMessageDword, decltype(&Lobby_ReadMessageDword), Original_Lobby_ReadMessageDword, Lobby_ReadMessageDword);
+S3RE_HOOK(0x005eb160, Lobby_ReadMessageDword4, decltype(&Lobby_ReadMessageDword4), Original_Lobby_ReadMessageDword4, Lobby_ReadMessageDword4);
+S3RE_HOOK(0x005eb180, Lobby_ReadMessageDword8, decltype(&Lobby_ReadMessageDword8), Original_Lobby_ReadMessageDword8, Lobby_ReadMessageDword8);
 S3RE_HOOK(0x005eb1a0, Lobby_ReadMessageDword12, decltype(&Lobby_ReadMessageDword12), Original_Lobby_ReadMessageDword12,
           Lobby_ReadMessageDword12);
 S3RE_HOOK(0x005e3c90, Lobby_AppendSizedBlock, decltype(&Lobby_AppendSizedBlock), Original_Lobby_AppendSizedBlock, Lobby_AppendSizedBlock);
+using ResultFn = decltype(&Lobby_ReadGamePlayerStatus);
 S3RE_HOOK(0x005ebf10, Lobby_ReadGamePlayerStatus, ResultFn, Original_Lobby_ReadGamePlayerStatus,
           Lobby_ReadGamePlayerStatus);
-S3RE_HOOK(0x005ebfd0, Lobby_CImageDescription_Equal, EqualFn, Original_Lobby_CImageDescription_Equal,
+S3RE_HOOK(0x005ebfd0, Lobby_CImageDescription_Equal, decltype(&Lobby_CImageDescription_Equal), Original_Lobby_CImageDescription_Equal,
           Lobby_CImageDescription_Equal);
-S3RE_HOOK(0x005ec200, Lobby_CGamePlayerStatus_Equal, EqualFn, Original_Lobby_CGamePlayerStatus_Equal,
+S3RE_HOOK(0x005ec200, Lobby_CGamePlayerStatus_Equal, decltype(&Lobby_CGamePlayerStatus_Equal), Original_Lobby_CGamePlayerStatus_Equal,
           Lobby_CGamePlayerStatus_Equal);
-S3RE_HOOK(0x005ec250, Lobby_CGamePlayerStatus_Less, EqualFn, Original_Lobby_CGamePlayerStatus_Less,
+S3RE_HOOK(0x005ec250, Lobby_CGamePlayerStatus_Less, decltype(&Lobby_CGamePlayerStatus_Less), Original_Lobby_CGamePlayerStatus_Less,
           Lobby_CGamePlayerStatus_Less);
 
 #if S3RE_WITH_TESTS

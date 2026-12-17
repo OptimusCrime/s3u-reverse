@@ -60,7 +60,6 @@ using MtLockFn = std::uint32_t(__cdecl*)(void* criticalSection);
 }  // namespace
 
 using IosLockFn = std::uint32_t(__cdecl*)(Ios* stream);
-using IosSetfFn = std::uint32_t(__fastcall*)(Ios* self, void* edx, std::uint32_t flags, std::uint32_t mask);
 
 // Purpose: Old iostream: locks a stream's critical section (if the stream
 // locks at all) before its flags are changed.
@@ -93,8 +92,9 @@ std::uint32_t __fastcall Ios_Setf(Ios* self, void*, std::uint32_t flags, std::ui
     return old;
 }
 
-S3RE_HOOK(0x00411490, Ios_Lock, IosLockFn, Original_Ios_Lock, Ios_Lock);
-S3RE_HOOK(0x004114b0, Ios_Unlock, IosLockFn, Original_Ios_Unlock, Ios_Unlock);
+S3RE_HOOK(0x00411490, Ios_Lock, decltype(&Ios_Lock), Original_Ios_Lock, Ios_Lock);
+S3RE_HOOK(0x004114b0, Ios_Unlock, decltype(&Ios_Unlock), Original_Ios_Unlock, Ios_Unlock);
+using IosSetfFn = decltype(&Ios_Setf);
 S3RE_HOOK(0x004114d0, Ios_Setf, IosSetfFn, Original_Ios_Setf, Ios_Setf);
 
 #if S3RE_WITH_TESTS

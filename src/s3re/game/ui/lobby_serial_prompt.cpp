@@ -276,8 +276,8 @@ void __fastcall Lobby_ForgetLogin(std::uintptr_t self, void*, std::uint32_t clos
     CallThis<std::uint32_t>(S3RE_CALL(kTidy, msvc6::String_Tidy), &second, 1u);
 }
 
-using AskSerialFn = String*(__fastcall*)(std::uintptr_t self, void* edx, String* result);
 using ForgetLoginFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t close);
+using AskSerialFn = decltype(&Lobby_AskSerial);
 S3RE_HOOK(0x00439540, Lobby_AskSerial, AskSerialFn, Original_Lobby_AskSerial, Lobby_AskSerial);
 S3RE_HOOK(0x004399d0, Lobby_ForgetLogin, decltype(&Lobby_ForgetLogin), Original_Lobby_ForgetLogin, Lobby_ForgetLogin);
 

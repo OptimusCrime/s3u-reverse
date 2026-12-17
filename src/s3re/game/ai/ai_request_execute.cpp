@@ -88,8 +88,6 @@ constexpr std::uint32_t kPlaced = 100;          // HOUSE_REQUEST_AGENT::Execute'
 
 }  // namespace
 
-using IsAllowedFn = std::uint32_t(__fastcall*)(std::uint32_t type, std::uint32_t edx);
-using PlaceFn = std::uint32_t(__fastcall*)(HouseGroundRequestNote* self, void* edx);
 using ExecuteFn = std::uint32_t(__fastcall*)(void* self, void* edx, BlackBoardNote* note);
 
 std::uint32_t __fastcall AI_IsAllowedBeforeBasicEconomy(std::uint32_t type, std::uint32_t edx);
@@ -98,15 +96,17 @@ std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_Execute(void* self, void* ed
 std::uint32_t __fastcall HOUSE_REQUEST_AGENT_Execute(void* self, void* edx, BlackBoardNote* note);
 std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_Execute(void* self, void* edx, BlackBoardNote* note);
 
+using IsAllowedFn = decltype(&AI_IsAllowedBeforeBasicEconomy);
 S3RE_HOOK(0x005721a0, AI_IsAllowedBeforeBasicEconomy, IsAllowedFn, Original_AI_IsAllowedBeforeBasicEconomy,
           AI_IsAllowedBeforeBasicEconomy);
+using PlaceFn = decltype(&HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding);
 S3RE_HOOK(0x00576430, HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding, PlaceFn, Original_HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding,
           HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding);
-S3RE_HOOK(0x00576610, HOUSE_GROUND_REQUEST_AGENT_Execute, ExecuteFn, Original_HOUSE_GROUND_REQUEST_AGENT_Execute,
+S3RE_HOOK(0x00576610, HOUSE_GROUND_REQUEST_AGENT_Execute, decltype(&HOUSE_GROUND_REQUEST_AGENT_Execute), Original_HOUSE_GROUND_REQUEST_AGENT_Execute,
           HOUSE_GROUND_REQUEST_AGENT_Execute);
-S3RE_HOOK(0x005789b0, HOUSE_REQUEST_AGENT_Execute, ExecuteFn, Original_HOUSE_REQUEST_AGENT_Execute,
+S3RE_HOOK(0x005789b0, HOUSE_REQUEST_AGENT_Execute, decltype(&HOUSE_REQUEST_AGENT_Execute), Original_HOUSE_REQUEST_AGENT_Execute,
           HOUSE_REQUEST_AGENT_Execute);
-S3RE_HOOK(0x005656e0, T_DO_BUILD_HOUSE_AGENT_Execute, ExecuteFn, Original_T_DO_BUILD_HOUSE_AGENT_Execute,
+S3RE_HOOK(0x005656e0, T_DO_BUILD_HOUSE_AGENT_Execute, decltype(&T_DO_BUILD_HOUSE_AGENT_Execute), Original_T_DO_BUILD_HOUSE_AGENT_Execute,
           T_DO_BUILD_HOUSE_AGENT_Execute);
 
 // Purpose: Whether a computer player may already place a building of this

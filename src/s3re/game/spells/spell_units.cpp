@@ -179,7 +179,6 @@ bool IsIdleUnitJob(SettlerJob job) {
 
 }  // namespace
 
-using SettlerFn = U(__fastcall*)(CGameData* world, void* edx, U settler);
 using Spell3Fn = U(__fastcall*)(CGameData* world, void* edx, U player, U x, U y);
 using Spell4Fn = U(__fastcall*)(CGameData* world, void* edx, U player, U x, U y, U a4);
 
@@ -493,6 +492,7 @@ void __fastcall CGameData_SpellDisarmBowmen(CGameData* world, void*, U player, U
 
 using MarkSoldiersFn = U(__fastcall*)(CGameData* world, void* edx, U player, std::int32_t x, std::int32_t y, U spell);
 
+using SettlerFn = decltype(&CGameData_IsSpellTarget);
 S3RE_HOOK(0x0054af60, CGameData_IsSpellTarget, SettlerFn, Original_CGameData_IsSpellTarget, CGameData_IsSpellTarget);
 S3RE_HOOK(0x0054b000, CGameData_ReleaseSpellTarget, decltype(&CGameData_ReleaseSpellTarget), Original_CGameData_ReleaseSpellTarget,
           CGameData_ReleaseSpellTarget);

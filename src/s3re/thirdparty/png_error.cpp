@@ -79,8 +79,6 @@ void RaiseWarning(PngStruct* png, const char* message) {
 }  // namespace
 
 using PngMessageFn = void(__cdecl*)(PngStruct* png, const char* message);
-using PngFormatBufferFn = void(__cdecl*)(PngStruct* png, char* buffer, const char* message);
-using PngSetErrorFn = void(__cdecl*)(PngStruct* png, void* errorPtr, void* errorFn, void* warningFn);
 
 void __cdecl png_error(PngStruct* png, const char* message);
 void __cdecl png_warning(PngStruct* png, const char* message);
@@ -89,11 +87,13 @@ void __cdecl png_chunk_error(PngStruct* png, const char* message);
 void __cdecl png_chunk_warning(PngStruct* png, const char* message);
 void __cdecl png_set_error_fn(PngStruct* png, void* errorPtr, void* errorFn, void* warningFn);
 
-S3RE_HOOK(0x005a9e20, png_error, PngMessageFn, Original_png_error, png_error);
-S3RE_HOOK(0x005a9e60, png_warning, PngMessageFn, Original_png_warning, png_warning);
+S3RE_HOOK(0x005a9e20, png_error, decltype(&png_error), Original_png_error, png_error);
+S3RE_HOOK(0x005a9e60, png_warning, decltype(&png_warning), Original_png_warning, png_warning);
+using PngFormatBufferFn = decltype(&png_format_buffer);
 S3RE_HOOK(0x005a9ef0, png_format_buffer, PngFormatBufferFn, Original_png_format_buffer, png_format_buffer);
-S3RE_HOOK(0x005a9ea0, png_chunk_error, PngMessageFn, Original_png_chunk_error, png_chunk_error);
-S3RE_HOOK(0x005a9f80, png_chunk_warning, PngMessageFn, Original_png_chunk_warning, png_chunk_warning);
+S3RE_HOOK(0x005a9ea0, png_chunk_error, decltype(&png_chunk_error), Original_png_chunk_error, png_chunk_error);
+S3RE_HOOK(0x005a9f80, png_chunk_warning, decltype(&png_chunk_warning), Original_png_chunk_warning, png_chunk_warning);
+using PngSetErrorFn = decltype(&png_set_error_fn);
 S3RE_HOOK(0x005a9fe0, png_set_error_fn, PngSetErrorFn, Original_png_set_error_fn, png_set_error_fn);
 
 // Purpose: libpng's fatal error: reports the message and jumps back to the

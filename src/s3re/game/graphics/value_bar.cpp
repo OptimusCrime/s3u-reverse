@@ -67,13 +67,11 @@ void DrawColumn(void* target, std::uint32_t x, std::uint32_t top, std::uint32_t 
 
 }  // namespace
 
-using DrawValueBarFn = void(__fastcall*)(void* target, void* edx, std::uint32_t left, std::uint32_t top,
-                                         std::uint32_t right, std::uint32_t bottom, std::uint32_t value,
-                                         std::uint32_t limit);
 void __fastcall Render_DrawValueBar(void* target, void* edx, std::uint32_t left, std::uint32_t top,
                                     std::uint32_t right, std::uint32_t bottom, std::uint32_t value,
                                     std::uint32_t limit);
 
+using DrawValueBarFn = decltype(&Render_DrawValueBar);
 S3RE_HOOK(0x004d79c0, Render_DrawValueBar, DrawValueBarFn, Original_Render_DrawValueBar, Render_DrawValueBar);
 
 // Purpose: Draws a framed bar for a value against a limit: a gradient filled

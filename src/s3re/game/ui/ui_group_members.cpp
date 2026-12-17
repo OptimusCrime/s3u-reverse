@@ -151,24 +151,24 @@ std::uint32_t __fastcall CDialog_SetParent(std::uintptr_t self, void* edx, std::
 
 using Thiscall0Fn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using ShowChildFn = std::uint32_t(__fastcall*)(ui::CScreenGroup* self, void* edx, std::uint32_t show, ui::CScreenElement* child);
-using OnResizedFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, const RECT* rect, std::uint32_t delta);
 using ConstructFn = std::uintptr_t(__fastcall*)(std::uintptr_t self, void* edx);
-using SetParentFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t parent);
 
 S3RE_HOOK(0x00416da0, CScreenGroup_Destroy, decltype(&CScreenGroup_Destroy), Original_CScreenGroup_Destroy, CScreenGroup_Destroy);
 S3RE_HOOK(0x00417090, CScreenGroup_ShowChild, decltype(&CScreenGroup_ShowChild), Original_CScreenGroup_ShowChild, CScreenGroup_ShowChild);
 S3RE_HOOK(0x0041f550, CListBox_UpdateLayout, decltype(&CListBox_UpdateLayout), Original_CListBox_UpdateLayout, CListBox_UpdateLayout);
 S3RE_HOOK(0x0041f1e0, CListBox_Clear, decltype(&CListBox_Clear), Original_CListBox_Clear, CListBox_Clear);
+using OnResizedFn = decltype(&CListBox_OnResized);
 S3RE_HOOK(0x004204d0, CListBox_OnResized, OnResizedFn, Original_CListBox_OnResized, CListBox_OnResized);
 S3RE_HOOK(0x004274a0, CColumn_ConstructDefault, decltype(&CColumn_ConstructDefault), Original_CColumn_ConstructDefault,
           CColumn_ConstructDefault);
 S3RE_HOOK(0x004276b0, CLine_ConstructDefault, decltype(&CLine_ConstructDefault), Original_CLine_ConstructDefault, CLine_ConstructDefault);
 S3RE_HOOK(0x004275e0, CColumn_Destroy,decltype(&CColumn_Destroy), Original_CColumn_Destroy, CColumn_Destroy);
 S3RE_HOOK(0x004277d0, CLine_Destroy,decltype(&CLine_Destroy), Original_CLine_Destroy, CLine_Destroy);
-S3RE_HOOK(0x0041acf0, CImageButton_OnMouseEnter, MessageFn, Original_CImageButton_OnMouseEnter,
+S3RE_HOOK(0x0041acf0, CImageButton_OnMouseEnter, decltype(&CImageButton_OnMouseEnter), Original_CImageButton_OnMouseEnter,
           CImageButton_OnMouseEnter);
-S3RE_HOOK(0x0041ad30, CImageButton_OnMouseLeave, MessageFn, Original_CImageButton_OnMouseLeave,
+S3RE_HOOK(0x0041ad30, CImageButton_OnMouseLeave, decltype(&CImageButton_OnMouseLeave), Original_CImageButton_OnMouseLeave,
           CImageButton_OnMouseLeave);
+using SetParentFn = decltype(&CDialog_SetParent);
 S3RE_HOOK(0x00427d20, CDialog_SetParent, SetParentFn, Original_CDialog_SetParent, CDialog_SetParent);
 
 namespace {

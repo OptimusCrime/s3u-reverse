@@ -139,7 +139,7 @@ watcom::VectorBase* __fastcall GameSettings_SortedPlayerIdsOfType1(GameSettings*
     return result;
 }
 
-using SortedIdsFn = watcom::VectorBase*(__fastcall*)(GameSettings* self, void* edx, watcom::VectorBase* result);
+using SortedIdsFn = decltype(&GameSettings_SortedPlayerIdsOfType1);
 S3RE_HOOK(0x00434cd0, GameSettings_SortedPlayerIdsOfType1, SortedIdsFn, Original_GameSettings_SortedPlayerIdsOfType1,
           GameSettings_SortedPlayerIdsOfType1);
 

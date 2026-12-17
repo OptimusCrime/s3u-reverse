@@ -197,24 +197,10 @@ void InitHead(SiteTree* tree) {
 
 }  // namespace
 
-using SiteTreeCtorFn = SiteTree*(__fastcall*)(SiteTree* self, void* edx, const std::uint8_t* pred,
-                                              const std::uint8_t* alloc);
 using SiteTreeVoidFn = void(__fastcall*)(SiteTree* self, void* edx);
-using SiteTreeInsertFn = SiteTreeInsertResult*(__fastcall*)(SiteTree* self, void* edx, SiteTreeInsertResult* out,
-                                                            const SiteValue* value);
-using SiteTreeEraseRangeFn = SiteTreeNode**(__fastcall*)(SiteTree* self, void* edx, SiteTreeNode** out,
-                                                         SiteTreeNode* first, SiteTreeNode* last);
-using SiteTreeClearFn = SiteTreeNode**(__fastcall*)(SiteTree* self, void* edx);
 using SiteTreeEraseFn = SiteTreeNode**(__fastcall*)(SiteTree* self, void* edx, SiteTreeNode** out,
                                                     SiteTreeNode* where);
-using SiteTreeEraseSubtreeFn = void(__fastcall*)(SiteTree* self, void* edx, SiteTreeNode* node);
-using SiteTreeInsertBelowFn = SiteTreeNode**(__fastcall*)(SiteTree* self, void* edx, SiteTreeNode** out,
-                                                          SiteTreeNode* x, SiteTreeNode* y, const SiteValue* value);
 using SiteTreeIteratorFn = void(__fastcall*)(SiteTreeNode** self, void* edx);
-using SiteTreeCopyCtorFn = SiteTree*(__fastcall*)(SiteTree* self, void* edx, const SiteTree* other);
-using SiteTreeCopyFn = void(__fastcall*)(SiteTree* self, void* edx, const SiteTree* other);
-using SiteTreeCopySubtreeFn = SiteTreeNode*(__fastcall*)(SiteTree* self, void* edx, SiteTreeNode* node,
-                                                         SiteTreeNode* parent);
 
 SiteTree* __fastcall AI_SiteTree_Construct(SiteTree* self, void* edx, const std::uint8_t* pred,
                                            const std::uint8_t* alloc);
@@ -235,35 +221,43 @@ SiteTree* __fastcall AI_SiteTree_CopyConstruct(SiteTree* self, void* edx, const 
 void __fastcall AI_SiteTree_Copy(SiteTree* self, void* edx, const SiteTree* other);
 SiteTreeNode* __fastcall AI_SiteTree_CopySubtree(SiteTree* self, void* edx, SiteTreeNode* node, SiteTreeNode* parent);
 
+using SiteTreeCtorFn = decltype(&AI_SiteTree_Construct);
 S3RE_HOOK(0x005590a0, AI_SiteTree_Construct, SiteTreeCtorFn, Original_AI_SiteTree_Construct, AI_SiteTree_Construct);
-S3RE_HOOK(0x00559170, AI_SiteTree_Destruct, SiteTreeVoidFn, Original_AI_SiteTree_Destruct, AI_SiteTree_Destruct);
+S3RE_HOOK(0x00559170, AI_SiteTree_Destruct, decltype(&AI_SiteTree_Destruct), Original_AI_SiteTree_Destruct, AI_SiteTree_Destruct);
+using SiteTreeInsertFn = decltype(&AI_SiteTree_insert);
 S3RE_HOOK(0x00559270, AI_SiteTree_insert, SiteTreeInsertFn, Original_AI_SiteTree_insert, AI_SiteTree_insert);
+using SiteTreeEraseRangeFn = decltype(&AI_SiteTree_erase_range);
 S3RE_HOOK(0x005593a0, AI_SiteTree_erase_range, SiteTreeEraseRangeFn, Original_AI_SiteTree_erase_range,
           AI_SiteTree_erase_range);
+using SiteTreeClearFn = decltype(&AI_SiteTree_clear);
 S3RE_HOOK(0x005594d0, AI_SiteTree_clear, SiteTreeClearFn, Original_AI_SiteTree_clear, AI_SiteTree_clear);
-S3RE_HOOK(0x005599b0, AI_SiteTree_erase, SiteTreeEraseFn, Original_AI_SiteTree_erase, AI_SiteTree_erase);
+S3RE_HOOK(0x005599b0, AI_SiteTree_erase, decltype(&AI_SiteTree_erase), Original_AI_SiteTree_erase, AI_SiteTree_erase);
+using SiteTreeEraseSubtreeFn = decltype(&AI_SiteTree_EraseSubtree);
 S3RE_HOOK(0x00559ed0, AI_SiteTree_EraseSubtree, SiteTreeEraseSubtreeFn, Original_AI_SiteTree_EraseSubtree,
           AI_SiteTree_EraseSubtree);
+using SiteTreeInsertBelowFn = decltype(&AI_SiteTree_InsertBelow);
 S3RE_HOOK(0x00559f60, AI_SiteTree_InsertBelow, SiteTreeInsertBelowFn, Original_AI_SiteTree_InsertBelow,
           AI_SiteTree_InsertBelow);
-S3RE_HOOK(0x0055a260, AI_SiteTree_iterator_Dec, SiteTreeIteratorFn, Original_AI_SiteTree_iterator_Dec,
+S3RE_HOOK(0x0055a260, AI_SiteTree_iterator_Dec, decltype(&AI_SiteTree_iterator_Dec), Original_AI_SiteTree_iterator_Dec,
           AI_SiteTree_iterator_Dec);
-S3RE_HOOK(0x0055a320, AI_SiteTree_iterator_Inc, SiteTreeIteratorFn, Original_AI_SiteTree_iterator_Inc,
+S3RE_HOOK(0x0055a320, AI_SiteTree_iterator_Inc, decltype(&AI_SiteTree_iterator_Inc), Original_AI_SiteTree_iterator_Inc,
           AI_SiteTree_iterator_Inc);
-S3RE_HOOK(0x0055a970, AI_SiteTree_Init, SiteTreeVoidFn, Original_AI_SiteTree_Init, AI_SiteTree_Init);
+S3RE_HOOK(0x0055a970, AI_SiteTree_Init, decltype(&AI_SiteTree_Init), Original_AI_SiteTree_Init, AI_SiteTree_Init);
+using SiteTreeCopyCtorFn = decltype(&AI_SiteTree_CopyConstruct);
 S3RE_HOOK(0x0055aa20, AI_SiteTree_CopyConstruct, SiteTreeCopyCtorFn, Original_AI_SiteTree_CopyConstruct,
           AI_SiteTree_CopyConstruct);
+using SiteTreeCopyFn = decltype(&AI_SiteTree_Copy);
 S3RE_HOOK(0x0055aa50, AI_SiteTree_Copy, SiteTreeCopyFn, Original_AI_SiteTree_Copy, AI_SiteTree_Copy);
-using SiteTreePostDecrementFn = SiteTreeNode**(__fastcall*)(SiteTreeNode** self, void* edx, SiteTreeNode** out,
-                                                            std::uint32_t unused);
 SiteTreeNode** __fastcall AI_SiteTree_EraseIterator(SiteTree* self, void* edx, SiteTreeNode** out,
                                                     SiteTreeNode* where);
 SiteTreeNode** __fastcall AI_SiteTree_iterator_PostDecrement(SiteTreeNode** self, void* edx, SiteTreeNode** out,
                                                              std::uint32_t unused);
-S3RE_HOOK(0x00580240, AI_SiteTree_EraseIterator, SiteTreeEraseFn, Original_AI_SiteTree_EraseIterator,
+S3RE_HOOK(0x00580240, AI_SiteTree_EraseIterator, decltype(&AI_SiteTree_EraseIterator), Original_AI_SiteTree_EraseIterator,
           AI_SiteTree_EraseIterator);
+using SiteTreePostDecrementFn = decltype(&AI_SiteTree_iterator_PostDecrement);
 S3RE_HOOK(0x00580270, AI_SiteTree_iterator_PostDecrement, SiteTreePostDecrementFn,
           Original_AI_SiteTree_iterator_PostDecrement, AI_SiteTree_iterator_PostDecrement);
+using SiteTreeCopySubtreeFn = decltype(&AI_SiteTree_CopySubtree);
 S3RE_HOOK(0x0055abc0, AI_SiteTree_CopySubtree, SiteTreeCopySubtreeFn, Original_AI_SiteTree_CopySubtree,
           AI_SiteTree_CopySubtree);
 

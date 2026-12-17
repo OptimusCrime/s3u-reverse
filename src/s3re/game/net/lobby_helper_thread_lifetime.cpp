@@ -90,8 +90,6 @@ namespace s3re::game {
 using lobby::HelperThread;
 
 using Thread0Fn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using Thread4Fn = s3re::game::lobby::HelperThread*(__fastcall*)(s3re::game::lobby::HelperThread* self, void* edx, std::uint32_t a, s3re::game::lobby::LobbySession* b,
-                                             s3re::game::framework::CCriticalSection* c, std::uint32_t d);
 
 s3re::game::lobby::HelperThread* __fastcall LobbyClient_CHelperThread_Construct(s3re::game::lobby::HelperThread* self, void* edx, std::uint32_t protocol,
                                                             s3re::game::lobby::LobbySession* session, s3re::game::framework::CCriticalSection* lock,
@@ -264,6 +262,7 @@ void ReceiveFramesLocked(HelperThread* thread, framework::CLock* lock, std::uint
 
 }  // namespace
 
+using Thread4Fn = decltype(&LobbyClient_CHelperThread_Construct);
 S3RE_HOOK(0x005c43c0, LobbyClient_CHelperThread_Construct, Thread4Fn, Original_LobbyClient_CHelperThread_Construct,
           LobbyClient_CHelperThread_Construct);
 

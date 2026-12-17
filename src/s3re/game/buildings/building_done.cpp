@@ -365,8 +365,6 @@ void CreateInputPiles(CGameData* world, Building& building) {
 
 void __fastcall CGameData_RemovePileFromTile(CGameData* world, void* edx, std::uint32_t pile);
 
-using BuildingDoneFn = void(__fastcall*)(CGameData* world, void* edx, std::uint32_t building);
-
 // Purpose: Turns a finished construction site into a working building: resets
 // its construction state, puts the garrison's first soldier into a military
 // building, and creates the building's goods piles (output, input and
@@ -389,6 +387,7 @@ void __fastcall CGameData_BuildingDone(CGameData* world, void*, std::uint32_t bu
     CreateInputPiles(world, building);
 }
 
+using BuildingDoneFn = decltype(&CGameData_BuildingDone);
 S3RE_HOOK(0x004dbc50, CGameData_BuildingDone, BuildingDoneFn, Original_CGameData_BuildingDone, CGameData_BuildingDone);
 
 #if S3RE_WITH_TESTS

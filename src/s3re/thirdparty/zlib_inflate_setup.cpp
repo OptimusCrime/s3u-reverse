@@ -70,10 +70,6 @@ constexpr std::uintptr_t kInflateInit2 = 0x005aa310;
 using AllocFn = void*(__cdecl*)(void* opaque, std::uint32_t items, std::uint32_t size);
 using FreeFn = void(__cdecl*)(void* opaque, void* block);
 using CheckFn = std::uint32_t(__cdecl*)(std::uint32_t check, const std::uint8_t* buffer, std::uint32_t length);
-using CodesFreeFn = void(__cdecl*)(void* codes, ZStream* z);
-using BlocksResetFn = void(__cdecl*)(InflateBlocks* s, ZStream* z, std::uint32_t* check);
-using BlocksNewFn = InflateBlocks*(__cdecl*)(ZStream* z, void* check, std::uint32_t windowSize);
-using BlocksFreeFn = std::int32_t(__cdecl*)(InflateBlocks* s, ZStream* z);
 
 void* Allocate(ZStream* z, std::uint32_t items, std::uint32_t size) {
     return reinterpret_cast<AllocFn>(z->zalloc)(z->opaque, items, size);
@@ -134,14 +130,7 @@ std::int32_t ResetStream(ZStream* z) {
 
 }  // namespace
 
-using TreesFixedFn = std::int32_t(__cdecl*)(std::uint32_t* bl, std::uint32_t* bd, const void** tl, const void** td,
-                                            ZStream* z);
-using CodesNewFn = InflateCodes*(__cdecl*)(std::uint32_t bl, std::uint32_t bd, const void* tl, const void* td,
-                                           ZStream* z);
 using StreamFn = std::int32_t(__cdecl*)(ZStream* z);
-using Init2Fn = std::int32_t(__cdecl*)(ZStream* z, std::int32_t windowBits, const char* version,
-                                       std::int32_t streamSize);
-using InitFn = std::int32_t(__cdecl*)(ZStream* z, const char* version, std::int32_t streamSize);
 
 std::int32_t __cdecl zlib_inflate_trees_fixed(std::uint32_t* bl, std::uint32_t* bd, const void** tl, const void** td,
                                               ZStream* z);
@@ -157,18 +146,26 @@ std::int32_t __cdecl zlib_inflateInit2_(ZStream* z, std::int32_t windowBits, con
                                         std::int32_t streamSize);
 std::int32_t __cdecl zlib_inflateInit_(ZStream* z, const char* version, std::int32_t streamSize);
 
+using TreesFixedFn = decltype(&zlib_inflate_trees_fixed);
 S3RE_HOOK(0x005b2a70, zlib_inflate_trees_fixed, TreesFixedFn, Original_zlib_inflate_trees_fixed,
           zlib_inflate_trees_fixed);
+using CodesNewFn = decltype(&zlib_inflate_codes_new);
 S3RE_HOOK(0x005b1b50, zlib_inflate_codes_new, CodesNewFn, Original_zlib_inflate_codes_new, zlib_inflate_codes_new);
+using CodesFreeFn = decltype(&zlib_inflate_codes_free);
 S3RE_HOOK(0x005b2340, zlib_inflate_codes_free, CodesFreeFn, Original_zlib_inflate_codes_free, zlib_inflate_codes_free);
+using BlocksResetFn = decltype(&zlib_inflate_blocks_reset);
 S3RE_HOOK(0x005b0520, zlib_inflate_blocks_reset, BlocksResetFn, Original_zlib_inflate_blocks_reset,
           zlib_inflate_blocks_reset);
+using BlocksNewFn = decltype(&zlib_inflate_blocks_new);
 S3RE_HOOK(0x005b05a0, zlib_inflate_blocks_new, BlocksNewFn, Original_zlib_inflate_blocks_new, zlib_inflate_blocks_new);
+using BlocksFreeFn = decltype(&zlib_inflate_blocks_free);
 S3RE_HOOK(0x005b1360, zlib_inflate_blocks_free, BlocksFreeFn, Original_zlib_inflate_blocks_free,
           zlib_inflate_blocks_free);
-S3RE_HOOK(0x005aa270, zlib_inflateReset, StreamFn, Original_zlib_inflateReset, zlib_inflateReset);
-S3RE_HOOK(0x005aa2c0, zlib_inflateEnd, StreamFn, Original_zlib_inflateEnd, zlib_inflateEnd);
+S3RE_HOOK(0x005aa270, zlib_inflateReset, decltype(&zlib_inflateReset), Original_zlib_inflateReset, zlib_inflateReset);
+S3RE_HOOK(0x005aa2c0, zlib_inflateEnd, decltype(&zlib_inflateEnd), Original_zlib_inflateEnd, zlib_inflateEnd);
+using Init2Fn = decltype(&zlib_inflateInit2_);
 S3RE_HOOK(0x005aa310, zlib_inflateInit2_, Init2Fn, Original_zlib_inflateInit2_, zlib_inflateInit2_);
+using InitFn = decltype(&zlib_inflateInit_);
 S3RE_HOOK(0x005aa480, zlib_inflateInit_, InitFn, Original_zlib_inflateInit_, zlib_inflateInit_);
 
 // Purpose: The fixed Huffman tables of a "fixed codes" deflate block.

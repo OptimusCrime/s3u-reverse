@@ -105,14 +105,13 @@ String* __fastcall CLMGameDescription_GetName(s3re::game::framework::CLMGeneric*
     return result;
 }
 
-using ConstructFn = void*(__fastcall*)(s3re::game::framework::CLMGeneric*, void*, const String*, std::uint32_t, std::uint32_t, std::uint32_t);
-using FromDataFn = void*(__fastcall*)(s3re::game::framework::CLMGeneric*, void*, const void*, std::uint32_t);
-using GetNameFn = String*(__fastcall*)(s3re::game::framework::CLMGeneric*, void*, String*);
-
+using ConstructFn = decltype(&CLMGameDescription_Construct);
 S3RE_HOOK(0x004504e0, CLMGameDescription_Construct, ConstructFn, Original_CLMGameDescription_Construct,
           CLMGameDescription_Construct);
+using FromDataFn = decltype(&CLMGameDescription_ConstructFromData);
 S3RE_HOOK(0x00450560, CLMGameDescription_ConstructFromData, FromDataFn, Original_CLMGameDescription_ConstructFromData,
           CLMGameDescription_ConstructFromData);
+using GetNameFn = decltype(&CLMGameDescription_GetName);
 S3RE_HOOK(0x00450590, CLMGameDescription_GetName, GetNameFn, Original_CLMGameDescription_GetName,
           CLMGameDescription_GetName);
 

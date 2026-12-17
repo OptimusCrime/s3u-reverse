@@ -174,7 +174,7 @@ void __fastcall CConsoleThread_CheckWinsock(s3re::game::ConsoleThreadFields* sel
     }
 }
 
-using CheckWinsockFn = void(__fastcall*)(s3re::game::ConsoleThreadFields* self, void* edx);
+using CheckWinsockFn = decltype(&CConsoleThread_CheckWinsock);
 S3RE_HOOK(0x004116c0, CConsoleThread_CheckWinsock, CheckWinsockFn, Original_CConsoleThread_CheckWinsock,
           CConsoleThread_CheckWinsock);
 

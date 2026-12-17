@@ -202,7 +202,7 @@ std::uint32_t __fastcall WCIsvSListBase_Find(s3re::watcom::IsvSList* self, void*
 
 // --- a time stamp -------------------------------------------------------------
 
-S3RE_HOOK(0x00604410, Lobby_CTimeStamp_Now, ThisFn, Original_Lobby_CTimeStamp_Now, Lobby_CTimeStamp_Now);
+S3RE_HOOK(0x00604410, Lobby_CTimeStamp_Now, decltype(&Lobby_CTimeStamp_Now), Original_Lobby_CTimeStamp_Now, Lobby_CTimeStamp_Now);
 
 // Purpose: Stamps an object with the current time (ms).
 std::uint32_t __fastcall Lobby_CTimeStamp_Now(void* self, void* /*edx*/) {
@@ -211,14 +211,14 @@ std::uint32_t __fastcall Lobby_CTimeStamp_Now(void* self, void* /*edx*/) {
     return Address(self);
 }
 
-S3RE_HOOK(0x00609910, Lobby_CTimeStamp_Since, This1Fn, Original_Lobby_CTimeStamp_Since, Lobby_CTimeStamp_Since);
+S3RE_HOOK(0x00609910, Lobby_CTimeStamp_Since, decltype(&Lobby_CTimeStamp_Since), Original_Lobby_CTimeStamp_Since, Lobby_CTimeStamp_Since);
 
 // Purpose: The time between a stamp and an earlier time (ms).
 std::uint32_t __fastcall Lobby_CTimeStamp_Since(void* self, void* /*edx*/, std::uint32_t t) {
     return *static_cast<const std::uint32_t*>(self) - t;
 }
 
-S3RE_HOOK(0x00609c30, Lobby_CTimeStamp_Set, This1Fn, Original_Lobby_CTimeStamp_Set, Lobby_CTimeStamp_Set);
+S3RE_HOOK(0x00609c30, Lobby_CTimeStamp_Set, decltype(&Lobby_CTimeStamp_Set), Original_Lobby_CTimeStamp_Set, Lobby_CTimeStamp_Set);
 
 // Purpose: Sets a time stamp.
 std::uint32_t __fastcall Lobby_CTimeStamp_Set(void* self, void* /*edx*/, std::uint32_t t) {
@@ -433,7 +433,7 @@ void __fastcall Lobby_RemoveKey_609c10(void* self, void* /*edx*/, std::uint32_t 
     watcom::SkipListOf(self)->BaseRemove(&list->removeKey);
 }
 
-S3RE_HOOK(0x00609f00, Lobby_MessageBlockNode_Construct, ThisFn, Original_Lobby_MessageBlockNode_Construct,
+S3RE_HOOK(0x00609f00, Lobby_MessageBlockNode_Construct, decltype(&Lobby_MessageBlockNode_Construct), Original_Lobby_MessageBlockNode_Construct,
           Lobby_MessageBlockNode_Construct);
 
 // Purpose: Constructor of a skip-list node holding a message block (the
@@ -465,7 +465,7 @@ std::uint32_t __fastcall Lobby_MessageVector_Resize_60b1c0(s3re::watcom::VectorB
     return ResizeVector(self, kReallocate_60a1d0, x);
 }
 
-S3RE_HOOK(0x0060b280, Lobby_PlayerIndexVector_Resize_60b280, This1Fn, Original_Lobby_PlayerIndexVector_Resize_60b280,
+S3RE_HOOK(0x0060b280, Lobby_PlayerIndexVector_Resize_60b280, decltype(&Lobby_PlayerIndexVector_Resize_60b280), Original_Lobby_PlayerIndexVector_Resize_60b280,
           Lobby_PlayerIndexVector_Resize_60b280);
 
 // Purpose: Resizes a vector of player index entries (the length is cut to

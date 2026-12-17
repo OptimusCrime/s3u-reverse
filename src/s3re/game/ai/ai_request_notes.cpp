@@ -59,7 +59,6 @@ void __fastcall BLACK_BOARD_NOTE_Init(s3re::game::ai::BlackBoardNote* self, void
 using namespace ai;
 
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using VoidThisFn = void(__fastcall*)(s3re::game::ai::BlackBoardNote* self, void* edx);
 using DeletingFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t flags);
 using Init3Fn = std::uint32_t(__fastcall*)(s3re::game::ai::RequestNote* self, void* edx, std::uint32_t type, std::uint32_t x,
                                            std::uint32_t y);
@@ -111,7 +110,7 @@ void SetRequest(void* self, NoteType type, std::uint32_t buildingType, std::uint
 
 // ---------------------------------------------------------------- request agents
 
-S3RE_HOOK(0x0057ab50, LOCAL_WARE_REQUEST_AGENT_Construct, ThisFn, Original_LOCAL_WARE_REQUEST_AGENT_Construct,
+S3RE_HOOK(0x0057ab50, LOCAL_WARE_REQUEST_AGENT_Construct, decltype(&LOCAL_WARE_REQUEST_AGENT_Construct), Original_LOCAL_WARE_REQUEST_AGENT_Construct,
           LOCAL_WARE_REQUEST_AGENT_Construct);
 
 // Purpose: Constructor of the agent that handles requests for goods at a
@@ -131,7 +130,7 @@ std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_Construct(s3re::game::ai::Bl
     return 0;
 }
 
-S3RE_HOOK(0x005787a0, HOUSE_REQUEST_AGENT_Construct, ThisFn, Original_HOUSE_REQUEST_AGENT_Construct,
+S3RE_HOOK(0x005787a0, HOUSE_REQUEST_AGENT_Construct, decltype(&HOUSE_REQUEST_AGENT_Construct), Original_HOUSE_REQUEST_AGENT_Construct,
           HOUSE_REQUEST_AGENT_Construct);
 
 // Purpose: Constructor of the agent that handles building requests (kind 2;
@@ -208,9 +207,7 @@ using SiteKindFn = std::uint32_t(__fastcall*)(std::uint32_t type);
 
 }  // namespace
 
-using GroundInitFn = void(__fastcall*)(s3re::game::ai::HouseGroundRequestNote* self, void* edx, std::uint32_t buildingType, std::uint32_t x,
-                                       std::uint32_t y, std::uint32_t radius);
-
+using GroundInitFn = decltype(&HOUSE_GROUND_REQUEST_NOTE_Init);
 S3RE_HOOK(0x00575d60, HOUSE_GROUND_REQUEST_NOTE_Init, GroundInitFn, Original_HOUSE_GROUND_REQUEST_NOTE_Init,
           HOUSE_GROUND_REQUEST_NOTE_Init);
 
@@ -248,6 +245,7 @@ s3re::game::ai::BlackBoardNote* __fastcall BLACK_BOARD_NOTE_Construct(BlackBoard
     return self;
 }
 
+using VoidThisFn = decltype(&BLACK_BOARD_NOTE_Destroy);
 S3RE_HOOK(0x00565590, BLACK_BOARD_NOTE_Destroy, VoidThisFn, Original_BLACK_BOARD_NOTE_Destroy,
           BLACK_BOARD_NOTE_Destroy);
 

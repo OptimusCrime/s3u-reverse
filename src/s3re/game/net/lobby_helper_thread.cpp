@@ -37,7 +37,6 @@ std::uint32_t __fastcall Win32_CThread_SetPriority(
 
 namespace s3re::game {
 
-using HelperThreadFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 
 void __fastcall LobbyClient_CHelperThread_OnStart(void* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CHelperThread_Main(void* self, void* edx);
@@ -78,6 +77,7 @@ void __fastcall LobbyClient_CHelperThread_OnStart(void* self, void* /*edx*/) {
         ->SetPriority(kHelperPriority);
 }
 
+using HelperThreadFn = decltype(&LobbyClient_CHelperThread_Main);
 S3RE_HOOK(0x005c4510, LobbyClient_CHelperThread_Main, HelperThreadFn, Original_LobbyClient_CHelperThread_Main,
           LobbyClient_CHelperThread_Main);
 

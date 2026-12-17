@@ -79,8 +79,6 @@ void TraceMessage(const char* message) {
 
 }  // namespace
 
-using RaiseErrorFn = void(__cdecl*)(std::int32_t code, const char* text);
-
 // Purpose: Reports an error of the picture decoder (a bad PNG, e.g. the
 // online lobby's banner): logs it to PaintLib's trace file and throws it as a
 // CTextException.
@@ -93,6 +91,7 @@ void __cdecl CPicDecoder_raiseError(std::int32_t code, const char* text) {
     msvc6::ThrowObject(&exception, game::throw_info::kCTextException);
 }
 
+using RaiseErrorFn = decltype(&CPicDecoder_raiseError);
 S3RE_HOOK(0x005a4c40, CPicDecoder_raiseError, RaiseErrorFn, Original_CPicDecoder_raiseError, CPicDecoder_raiseError);
 
 namespace {
@@ -100,14 +99,13 @@ constexpr std::int32_t kPngErrorCode = 2;
 constexpr std::uintptr_t kRaiseError = 0x005a4c40;  // CPicDecoder::raiseError (ours)
 }  // namespace
 
-using PngErrorFn = void(__cdecl*)(void* png, const char* message);
-
 // Purpose: libpng's error function for the PNG decoder: reports a broken
 // PNG (e.g. the lobby's banner) as a PaintLib exception.
 void __cdecl CPNGDecoder_PngError(void*, const char* message) {
     S3RE_CALL(kRaiseError, CPicDecoder_raiseError)(kPngErrorCode, message);
 }
 
+using PngErrorFn = decltype(&CPNGDecoder_PngError);
 S3RE_HOOK(0x005a4970, CPNGDecoder_PngError, PngErrorFn, Original_CPNGDecoder_PngError, CPNGDecoder_PngError);
 
 #if S3RE_WITH_TESTS

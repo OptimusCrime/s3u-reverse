@@ -134,18 +134,8 @@ void CopyAreaFields(AiArea& to, const AiArea& from) {
 
 }  // namespace
 
-using AreaCopyFn = AiArea*(__fastcall*)(AiArea* self, void* edx, const AiArea* other);
-using AreaDestructFn = void(__fastcall*)(AiArea* self, void* edx);
-using AreaConstructFn = void(__fastcall*)(AiArea* place, const AiArea* value);
-using AreaInsertFn = AiAreaNode**(__fastcall*)(AiList* self, void* edx, AiAreaNode** out, AiAreaNode* where,
-                                               const AiArea* value);
 using RemoveAreaFn = std::uint32_t(__fastcall*)(AiLandEvaluation* self, void* edx, std::uint32_t area,
                                                 std::uint32_t player);
-using AcquireFn = AiLandEvaluation*(__cdecl*)();
-using EvaLandConstructFn = AiLandEvaluation*(__fastcall*)(AiLandEvaluation* self, void* edx);
-using EvaLandInitFn = void(__fastcall*)(AiLandEvaluation* self, void* edx);
-using VectorConstructorFn = void(__stdcall*)(void* array, std::uint32_t size, std::int32_t count,
-                                             std::uintptr_t constructor);
 
 AiArea* __fastcall AI_CEvaLand_Area_Copy(AiArea* self, void* edx, const AiArea* other);
 void __fastcall AI_CEvaLand_Area_Destruct(AiArea* self, void* edx);
@@ -160,30 +150,38 @@ void __fastcall AI_CEvaLand_Init(AiLandEvaluation* self, void* edx);
 void __stdcall VectorConstructorIterator(void* array, std::uint32_t size, std::int32_t count,
                                          std::uintptr_t constructor);
 
+using AreaCopyFn = decltype(&AI_CEvaLand_Area_Copy);
 S3RE_HOOK(0x0055a440, AI_CEvaLand_Area_Copy, AreaCopyFn, Original_AI_CEvaLand_Area_Copy, AI_CEvaLand_Area_Copy);
+using AreaDestructFn = decltype(&AI_CEvaLand_Area_Destruct);
 S3RE_HOOK(0x00556080, AI_CEvaLand_Area_Destruct, AreaDestructFn, Original_AI_CEvaLand_Area_Destruct,
           AI_CEvaLand_Area_Destruct);
+using AreaConstructFn = decltype(&AI_AreaList_Construct);
 S3RE_HOOK(0x0055a3d0, AI_AreaList_Construct, AreaConstructFn, Original_AI_AreaList_Construct, AI_AreaList_Construct);
+using AreaInsertFn = decltype(&AI_AreaList_insert);
 S3RE_HOOK(0x005594f0, AI_AreaList_insert, AreaInsertFn, Original_AI_AreaList_insert, AI_AreaList_insert);
 S3RE_HOOK(0x00558e80, AI_CEvaLand_RemoveArea, decltype(&AI_CEvaLand_RemoveArea), Original_AI_CEvaLand_RemoveArea, AI_CEvaLand_RemoveArea);
+using AcquireFn = decltype(&AI_CEvaLand_Acquire);
 S3RE_HOOK(0x00553d30, AI_CEvaLand_Acquire, AcquireFn, Original_AI_CEvaLand_Acquire, AI_CEvaLand_Acquire);
+using EvaLandConstructFn = decltype(&AI_CEvaLand_Construct);
 S3RE_HOOK(0x00553e10, AI_CEvaLand_Construct, EvaLandConstructFn, Original_AI_CEvaLand_Construct,
           AI_CEvaLand_Construct);
+using EvaLandInitFn = decltype(&AI_CEvaLand_Init);
 S3RE_HOOK(0x00553ea0, AI_CEvaLand_Init, EvaLandInitFn, Original_AI_CEvaLand_Init, AI_CEvaLand_Init);
+using VectorConstructorFn = decltype(&VectorConstructorIterator);
 S3RE_HOOK(0x0042c9d0, VectorConstructorIterator, VectorConstructorFn, Original_VectorConstructorIterator,
           VectorConstructorIterator);
 
-using ListConstructFn = AiAreaNode*(__fastcall*)(AiList* self, void* edx);
 using ListDestructFn = std::uint32_t(__fastcall*)(AiList* self, void* edx);
-using BitsetConstructFn = std::uint32_t*(__fastcall*)(std::uint32_t* self, void* edx);
 
 AiAreaNode* __fastcall AI_AreaList_Construct_List(AiList* self, void* edx);
 void __fastcall AI_AreaList_Destruct(AiList* self, void* edx);
 std::uint32_t* __fastcall BuildingTypeBits_Construct(std::uint32_t* self, void* edx);
 
+using ListConstructFn = decltype(&AI_AreaList_Construct_List);
 S3RE_HOOK(0x00553e70, AI_AreaList_Construct_List, ListConstructFn, Original_AI_AreaList_Construct_List,
           AI_AreaList_Construct_List);
 S3RE_HOOK(0x005591e0, AI_AreaList_Destruct, decltype(&AI_AreaList_Destruct), Original_AI_AreaList_Destruct, AI_AreaList_Destruct);
+using BitsetConstructFn = decltype(&BuildingTypeBits_Construct);
 S3RE_HOOK(0x00559240, BuildingTypeBits_Construct, BitsetConstructFn, Original_BuildingTypeBits_Construct,
           BuildingTypeBits_Construct);
 

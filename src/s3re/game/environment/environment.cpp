@@ -90,8 +90,6 @@ constexpr std::uint8_t kFootprintTraffic = 8;
 
 }  // namespace
 
-using TileFn = void(__fastcall*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
-
 // Purpose: Lets the foot traffic on a tile fade, so that paths nobody walks any more grow back into grass.
 void __fastcall CGameData_DecayTraffic(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
     Tile& tile = TileAtOffset(world, TileOffset(x, y));
@@ -113,6 +111,7 @@ void __fastcall CGameData_DecayTraffic(CGameData* world, void*, std::uint32_t x,
     }
 }
 
+using TileFn = decltype(&CGameData_DecayTraffic);
 S3RE_HOOK(0x00503980, CGameData_DecayTraffic, TileFn, Original_CGameData_DecayTraffic, CGameData_DecayTraffic);
 
 // ---------------------------------------------------------------------------
@@ -571,8 +570,6 @@ void UpdateLandscapeTile(CGameData* world) {
 
 }  // namespace
 
-using UpdateFn = void(__fastcall*)(CGameData* world, void* edx);
-
 // Purpose: The first part of every simulation step: due timed events (spell effects, spells, catapult
 // and ship hits, ...), the soldiers' strength, the fog of war and minimap cycles, and the slow life of the
 // landscape (trees growing, spreading and burning, fields returning to grass, fish moving).
@@ -658,6 +655,7 @@ void __fastcall CGameData_UpdateEnvironment(CGameData* world, void*) {
     world->map_effects.ExpireSome(Tick());
 }
 
+using UpdateFn = decltype(&CGameData_UpdateEnvironment);
 S3RE_HOOK(0x004e7810, CGameData_UpdateEnvironment, UpdateFn, Original_CGameData_UpdateEnvironment,
           CGameData_UpdateEnvironment);
 

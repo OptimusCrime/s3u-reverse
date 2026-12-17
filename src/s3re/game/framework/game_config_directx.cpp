@@ -190,7 +190,7 @@ void __fastcall GameConfig_DetectDirectX(GameConfig* self, void*) {
     TrySound(self, probes.sound);
 }
 
-using DetectFn = void(__fastcall*)(GameConfig* self, void* edx);
+using DetectFn = decltype(&GameConfig_DetectDirectX);
 S3RE_HOOK(0x00411540, GameConfig_DetectDirectX, DetectFn, Original_GameConfig_DetectDirectX,
           GameConfig_DetectDirectX);
 

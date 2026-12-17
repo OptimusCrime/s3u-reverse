@@ -78,8 +78,6 @@ std::uint32_t SetAreaBuildingSlot(CGameData* world, std::uint32_t building, std:
 
 }  // namespace
 
-using AssignTileFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x,
-                                                std::uint32_t y, std::uint32_t area);
 using RemoveTileFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x,
                                                 std::uint32_t y);
 using BuildingSlotFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx,
@@ -125,6 +123,7 @@ void __fastcall CGameData_SetAreaBuildingSlotB(CGameData* world, void*,
     SetAreaBuildingSlot(world, building, slot, &Area::buildings_b);
 }
 
+using AssignTileFn = decltype(&CGameData_AssignTileToArea);
 S3RE_HOOK(0x004e5450, CGameData_AssignTileToArea, AssignTileFn,
           Original_CGameData_AssignTileToArea, CGameData_AssignTileToArea);
 S3RE_HOOK(0x004e54a0, CGameData_RemoveTileFromArea, decltype(&CGameData_RemoveTileFromArea),

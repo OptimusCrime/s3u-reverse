@@ -640,9 +640,7 @@ void TrySteal(std::uint32_t player, std::int32_t mySoldiers) {
 
 }  // namespace
 
-using TickDelaysFn = void(__fastcall*)(AiArmyState* self, void* edx);
 using CatapultsFn = void(__fastcall*)(AiGroupOrders* self, void* edx, std::uint32_t player);
-using RecruitFn = void(__fastcall*)(void* ecx, void* edx);
 
 void __fastcall AI_ArmyState_TickAttackDelays(AiArmyState* self, void* edx);
 void __fastcall AI_Army_AttackEnemyCatapults(AiGroupOrders* self, void* edx, std::uint32_t player);
@@ -651,19 +649,21 @@ void __fastcall AI_Army_SendHunter(AiGroupOrders* self, void* edx, std::uint32_t
 void __fastcall AI_Army_HuntEnemyThieves(AiGroupOrders* self, void* edx, std::uint32_t player);
 void __fastcall AI_Army_HuntEnemyMages(AiGroupOrders* self, void* edx, std::uint32_t player);
 
-using SendHunterFn = void(__fastcall*)(AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t prey);
-using StartAttackFn = void(__fastcall*)(std::uint32_t player, void* edx, float ratio);
 void __fastcall AI_StartAttack(std::uint32_t player, void* edx, float ratio);
 
+using TickDelaysFn = decltype(&AI_ArmyState_TickAttackDelays);
 S3RE_HOOK(0x00594000, AI_ArmyState_TickAttackDelays, TickDelaysFn, Original_AI_ArmyState_TickAttackDelays,
           AI_ArmyState_TickAttackDelays);
-S3RE_HOOK(0x00593180, AI_Army_AttackEnemyCatapults, CatapultsFn, Original_AI_Army_AttackEnemyCatapults,
+S3RE_HOOK(0x00593180, AI_Army_AttackEnemyCatapults, decltype(&AI_Army_AttackEnemyCatapults), Original_AI_Army_AttackEnemyCatapults,
           AI_Army_AttackEnemyCatapults);
+using SendHunterFn = decltype(&AI_Army_SendHunter);
 S3RE_HOOK(0x005935b0, AI_Army_SendHunter, SendHunterFn, Original_AI_Army_SendHunter, AI_Army_SendHunter);
-S3RE_HOOK(0x00593ad0, AI_Army_HuntEnemyThieves, CatapultsFn, Original_AI_Army_HuntEnemyThieves,
+S3RE_HOOK(0x00593ad0, AI_Army_HuntEnemyThieves, decltype(&AI_Army_HuntEnemyThieves), Original_AI_Army_HuntEnemyThieves,
           AI_Army_HuntEnemyThieves);
-S3RE_HOOK(0x00593bd0, AI_Army_HuntEnemyMages, CatapultsFn, Original_AI_Army_HuntEnemyMages, AI_Army_HuntEnemyMages);
+S3RE_HOOK(0x00593bd0, AI_Army_HuntEnemyMages, decltype(&AI_Army_HuntEnemyMages), Original_AI_Army_HuntEnemyMages, AI_Army_HuntEnemyMages);
+using StartAttackFn = decltype(&AI_StartAttack);
 S3RE_HOOK(0x00594080, AI_StartAttack, StartAttackFn, Original_AI_StartAttack, AI_StartAttack);
+using RecruitFn = decltype(&AI_RecruitGeologistsAndThieves);
 S3RE_HOOK(0x00592e60, AI_RecruitGeologistsAndThieves, RecruitFn, Original_AI_RecruitGeologistsAndThieves,
           AI_RecruitGeologistsAndThieves);
 

@@ -237,7 +237,6 @@ String* __fastcall Menu_FtpResponseText(s3re::game::menus::CFTPThread* self, voi
 
 using RefreshFn = std::uint32_t(__fastcall*)(menus::CNetThread* self, void* edx);
 using ResetFn = std::uint32_t(__fastcall*)(menus::CNetThread* self, void* edx, std::uint32_t state);
-using TextFn = String*(__fastcall*)(s3re::game::menus::CFTPThread* self, void* edx, String* result);
 
 S3RE_HOOK(0x00460120, MenuCNetThread_RefreshConnectionShortcuts,decltype(&MenuCNetThread_RefreshConnectionShortcuts),
           Original_MenuCNetThread_RefreshConnectionShortcuts, MenuCNetThread_RefreshConnectionShortcuts);
@@ -245,6 +244,7 @@ S3RE_HOOK(0x00462650, MenuCNetThread_SendTypedKeys,decltype(&MenuCNetThread_Send
           MenuCNetThread_SendTypedKeys);
 S3RE_HOOK(0x00461a20, MenuCNetThread_ResetSessions,decltype(&MenuCNetThread_ResetSessions), Original_MenuCNetThread_ResetSessions,
           MenuCNetThread_ResetSessions);
+using TextFn = decltype(&Menu_FtpResponseText);
 S3RE_HOOK(0x004653f0, Menu_FtpResponseText, TextFn, Original_Menu_FtpResponseText, Menu_FtpResponseText);
 
 // Purpose: Fetches the list of available connections (DirectPlay service

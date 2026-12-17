@@ -544,12 +544,12 @@ void RefreshHomeAreas() {
 }  // namespace
 
 using NoArgFn = std::uint32_t(__fastcall*)(void* ecx, void* edx);
-using NearestStartFn = std::int32_t(__fastcall*)(void* self, void* edx, std::uint32_t player);
 
 void __fastcall AI_ProcessWorldEvents(void* ecx, void* edx);
 std::int32_t __fastcall AI_MilitaryBuildingNearestStart(void* self, void* edx, std::uint32_t player);
 
 S3RE_HOOK(0x00590da0, AI_ProcessWorldEvents, decltype(&AI_ProcessWorldEvents), Original_AI_ProcessWorldEvents, AI_ProcessWorldEvents);
+using NearestStartFn = decltype(&AI_MilitaryBuildingNearestStart);
 S3RE_HOOK(0x0058b1a0, AI_MilitaryBuildingNearestStart, NearestStartFn, Original_AI_MilitaryBuildingNearestStart,
           AI_MilitaryBuildingNearestStart);
 

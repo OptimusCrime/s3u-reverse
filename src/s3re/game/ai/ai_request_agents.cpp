@@ -118,8 +118,6 @@ std::uint32_t CallNote(std::uintptr_t function, HouseGroundRequestNote* note) {
 
 using ReportedFn = void(__fastcall*)(void* self, void* edx, RequestNote* parent, BlackBoardNote* child,
                                      std::uint32_t result, std::uint32_t value);
-using GroundWorkFn = std::uint32_t(__fastcall*)(void* self, void* edx, HouseGroundRequestNote* note);
-using RunFn = void(__fastcall*)(ComputerPlayerAgent* self, void* edx);
 
 void __fastcall T_DO_BUILD_HOUSE_AGENT_NoteReported(void* self, void* edx, RequestNote* parent, BlackBoardNote* child,
                                                     std::uint32_t result, std::uint32_t value);
@@ -128,12 +126,14 @@ void __fastcall HOUSE_REQUEST_AGENT_NoteReported(void* self, void* edx, RequestN
 std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_WorkOnNote(void* self, void* edx, HouseGroundRequestNote* note);
 void __fastcall COMPUTER_PLAYER_AGENT_Run(ComputerPlayerAgent* self, void* edx);
 
-S3RE_HOOK(0x005656a0, T_DO_BUILD_HOUSE_AGENT_NoteReported, ReportedFn, Original_T_DO_BUILD_HOUSE_AGENT_NoteReported,
+S3RE_HOOK(0x005656a0, T_DO_BUILD_HOUSE_AGENT_NoteReported, decltype(&T_DO_BUILD_HOUSE_AGENT_NoteReported), Original_T_DO_BUILD_HOUSE_AGENT_NoteReported,
           T_DO_BUILD_HOUSE_AGENT_NoteReported);
-S3RE_HOOK(0x00578920, HOUSE_REQUEST_AGENT_NoteReported, ReportedFn, Original_HOUSE_REQUEST_AGENT_NoteReported,
+S3RE_HOOK(0x00578920, HOUSE_REQUEST_AGENT_NoteReported, decltype(&HOUSE_REQUEST_AGENT_NoteReported), Original_HOUSE_REQUEST_AGENT_NoteReported,
           HOUSE_REQUEST_AGENT_NoteReported);
+using GroundWorkFn = decltype(&HOUSE_GROUND_REQUEST_AGENT_WorkOnNote);
 S3RE_HOOK(0x00576530, HOUSE_GROUND_REQUEST_AGENT_WorkOnNote, GroundWorkFn,
           Original_HOUSE_GROUND_REQUEST_AGENT_WorkOnNote, HOUSE_GROUND_REQUEST_AGENT_WorkOnNote);
+using RunFn = decltype(&COMPUTER_PLAYER_AGENT_Run);
 S3RE_HOOK(0x005846a0, COMPUTER_PLAYER_AGENT_Run, RunFn, Original_COMPUTER_PLAYER_AGENT_Run, COMPUTER_PLAYER_AGENT_Run);
 
 // Purpose: The build agent hears back from its house request: puts the
@@ -506,13 +506,12 @@ S3RE_TEST(AiRequestAgents_ComparisonDetectsWrongImplementation) {
 // The SEH frames of the originals only delete the new note when its Init
 // throws (they don't).
 
-using TakeNoteFn = std::uint32_t(__fastcall*)(void* self, void* edx, RequestNote* note);
-
 std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_TakeNote(s3re::game::ai::BlackBoardAgent* self, void* edx, RequestNote* note);
 std::uint32_t __fastcall HOUSE_REQUEST_AGENT_TakeNote(void* self, void* edx, RequestNote* note);
 
 S3RE_HOOK(0x005654d0, T_DO_BUILD_HOUSE_AGENT_TakeNote, decltype(&T_DO_BUILD_HOUSE_AGENT_TakeNote), Original_T_DO_BUILD_HOUSE_AGENT_TakeNote,
           T_DO_BUILD_HOUSE_AGENT_TakeNote);
+using TakeNoteFn = decltype(&HOUSE_REQUEST_AGENT_TakeNote);
 S3RE_HOOK(0x005787c0, HOUSE_REQUEST_AGENT_TakeNote, TakeNoteFn, Original_HOUSE_REQUEST_AGENT_TakeNote,
           HOUSE_REQUEST_AGENT_TakeNote);
 
@@ -750,10 +749,9 @@ S3RE_TEST(AiTakeNote_ComparisonDetectsWrongImplementation) {
 //              into the id is never stored: only the word goes into the
 //              list; ours passes 0.)
 
-using BuildWorkFn = std::uint32_t(__fastcall*)(BlackBoardAgent* self, void* edx, RequestNote* note);
-
 std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_WorkOnNote(BlackBoardAgent* self, void* edx, RequestNote* note);
 
+using BuildWorkFn = decltype(&T_DO_BUILD_HOUSE_AGENT_WorkOnNote);
 S3RE_HOOK(0x005655c0, T_DO_BUILD_HOUSE_AGENT_WorkOnNote, BuildWorkFn, Original_T_DO_BUILD_HOUSE_AGENT_WorkOnNote,
           T_DO_BUILD_HOUSE_AGENT_WorkOnNote);
 

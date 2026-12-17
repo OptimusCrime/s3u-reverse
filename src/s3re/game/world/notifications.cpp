@@ -48,9 +48,6 @@ constexpr std::uint32_t kTimersPerType = 10;
 
 }  // namespace
 
-using NotifyFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t player, std::uint32_t type,
-                                            std::uint32_t x, std::uint32_t y);
-
 // Purpose: Tells the local player about an event at a place (e.g. an attack, a mine running out), unless
 // the notification level hides it or the same message came from nearby a short while ago.
 std::uint32_t __fastcall CGameData_NotifyLocalPlayer(CGameData* world, void*, std::uint32_t player,
@@ -115,6 +112,7 @@ std::uint32_t __fastcall CGameData_NotifyLocalPlayer(CGameData* world, void*, st
     return 0;  // callers don't use EAX
 }
 
+using NotifyFn = decltype(&CGameData_NotifyLocalPlayer);
 S3RE_HOOK(0x004fec10, CGameData_NotifyLocalPlayer, NotifyFn, Original_CGameData_NotifyLocalPlayer,
           CGameData_NotifyLocalPlayer);
 
@@ -233,8 +231,6 @@ std::uint32_t Call(CGameData* world, Args... args) {
 
 }  // namespace
 
-using GoToFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t list);
-
 // Purpose: Shows the oldest message of a notification list: the camera
 // jumps to its place (remembering where it was, for jumping back), a marker
 // appears there, and the message leaves the list.
@@ -262,6 +258,7 @@ std::uint32_t __fastcall CGameData_GoToNotification(CGameData* world, void*, std
     return 0;
 }
 
+using GoToFn = decltype(&CGameData_GoToNotification);
 S3RE_HOOK(0x004fee90, CGameData_GoToNotification, GoToFn, Original_CGameData_GoToNotification,
           CGameData_GoToNotification);
 

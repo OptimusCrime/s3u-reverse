@@ -129,7 +129,6 @@ String* DescribeAs(void* self, String* result, const char* text, bool withMessag
 }  // namespace
 
 using ExceptionDescribeFn = String*(__fastcall*)(void* self, void* edx, String* result);
-using FileNotFoundCtorFn = void*(__fastcall*)(void* self, void* edx, const char* name, std::uint32_t mostDerived);
 using FileNotFoundDtorFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 
 String* __fastcall Win32_CException_Describe(s3re::game::framework::CException* self, void* edx, String* result);
@@ -153,7 +152,7 @@ S3RE_HOOK(0x00614f00, Win32_CProgrammingError_Describe, decltype(&Win32_CProgram
           Original_Win32_CProgrammingError_Describe, Win32_CProgrammingError_Describe);
 S3RE_HOOK(0x00615270, Win32_CTimeout_Describe, decltype(&Win32_CTimeout_Describe), Original_Win32_CTimeout_Describe,
           Win32_CTimeout_Describe);
-S3RE_HOOK(0x005b89e0, DirectX_CAppNotActiveException_GetDescription, ExceptionDescribeFn,
+S3RE_HOOK(0x005b89e0, DirectX_CAppNotActiveException_GetDescription, decltype(&DirectX_CAppNotActiveException_GetDescription),
           Original_DirectX_CAppNotActiveException_GetDescription, DirectX_CAppNotActiveException_GetDescription);
 S3RE_HOOK(0x00600500, Lobby_CDataError_Describe, decltype(&Lobby_CDataError_Describe), Original_Lobby_CDataError_Describe,
           Lobby_CDataError_Describe);
@@ -163,8 +162,9 @@ S3RE_HOOK(0x00600be0, Lobby_CReparseError_Describe, decltype(&Lobby_CReparseErro
           Lobby_CReparseError_Describe);
 S3RE_HOOK(0x00612890, Win32_COutOfMemory_Describe, decltype(&Win32_COutOfMemory_Describe), Original_Win32_COutOfMemory_Describe,
           Win32_COutOfMemory_Describe);
-S3RE_HOOK(0x006121f0, Win32_CFileNotFound_Describe, ExceptionDescribeFn, Original_Win32_CFileNotFound_Describe,
+S3RE_HOOK(0x006121f0, Win32_CFileNotFound_Describe, decltype(&Win32_CFileNotFound_Describe), Original_Win32_CFileNotFound_Describe,
           Win32_CFileNotFound_Describe);
+using FileNotFoundCtorFn = decltype(&Win32_CFileNotFound_Construct);
 S3RE_HOOK(0x00611db0, Win32_CFileNotFound_Construct, FileNotFoundCtorFn, Original_Win32_CFileNotFound_Construct,
           Win32_CFileNotFound_Construct);
 S3RE_HOOK(0x00612060, Win32_CFileNotFound_Destroy, decltype(&Win32_CFileNotFound_Destroy), Original_Win32_CFileNotFound_Destroy,

@@ -141,8 +141,8 @@ std::uint32_t DriveBit(char* root, std::uint32_t flags) {
 }  // namespace
 
 std::uint32_t __stdcall Win32_DetachModule(void* module, std::uint32_t flags);
-using DetachModuleFn = std::uint32_t(__stdcall*)(void* module, std::uint32_t flags);
 
+using DetachModuleFn = decltype(&Win32_DetachModule);
 S3RE_HOOK(0x0061b190, Win32_DetachModule, DetachModuleFn, Original_Win32_DetachModule, Win32_DetachModule);
 
 // Purpose: copies a loaded module's pages into memory, so that the game

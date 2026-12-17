@@ -511,25 +511,17 @@ s3re::game::CVScrollBar* __fastcall CVScrollBar_Construct(CVScrollBar* control, 
     return control;
 }
 
-using DialogConstructFn = s3re::game::ui::CDialog*(__fastcall*)(s3re::game::ui::CDialog* self, void* edx, RECT rect,
-                                                      std::uint32_t background, std::uint32_t mostDerived);
-using ProgressConstructFn = s3re::game::ui::CProgressBar*(__fastcall*)(s3re::game::ui::CProgressBar* self, void* edx, const RECT* rect,
-                                                        std::uint32_t mostDerived);
-using UpDownConstructFn = s3re::game::CUpDown*(__fastcall*)(s3re::game::CUpDown* self, void* edx, const RECT* rect,
-                                                      std::uint32_t minimum, std::uint32_t maximum,
-                                                      std::uint32_t mostDerived);
-using ListViewConstructFn = s3re::game::ui::CListView*(__fastcall*)(s3re::game::ui::CListView* self, void* edx, const RECT* rect,
-                                                        std::uint32_t flags, std::uint32_t lineHeight,
-                                                        std::uint32_t mostDerived);
-
+using DialogConstructFn = decltype(&CDialog_Construct);
 S3RE_HOOK(0x00427850, CDialog_Construct, DialogConstructFn, Original_CDialog_Construct, CDialog_Construct);
+using ProgressConstructFn = decltype(&CProgressBar_Construct);
 S3RE_HOOK(0x00422ef0, CProgressBar_Construct, ProgressConstructFn, Original_CProgressBar_Construct,
           CProgressBar_Construct);
+using UpDownConstructFn = decltype(&CUpDown_Construct);
 S3RE_HOOK(0x00422830, CUpDown_Construct, UpDownConstructFn, Original_CUpDown_Construct, CUpDown_Construct);
-using ScrollBarConstructFn = s3re::game::CVScrollBar*(__fastcall*)(s3re::game::CVScrollBar* self, void* edx, const RECT* rect,
-                                                         std::uint32_t unused, std::uint32_t mostDerived);
+using ScrollBarConstructFn = decltype(&CVScrollBar_Construct);
 S3RE_HOOK(0x0041df70, CVScrollBar_Construct, ScrollBarConstructFn, Original_CVScrollBar_Construct,
           CVScrollBar_Construct);
+using ListViewConstructFn = decltype(&CListView_Construct);
 S3RE_HOOK(0x00423540, CListView_Construct, ListViewConstructFn, Original_CListView_Construct, CListView_Construct);
 
 #if S3RE_WITH_TESTS

@@ -48,10 +48,9 @@ using DoDecodeFn = void(__fastcall*)(DecoderState* self, void* edx);
 
 }  // namespace
 
-using MakeBmpFn = void(__fastcall*)(DecoderState* self, void* edx, void* source, void* bitmap, std::int32_t bppWanted);
-
 void __fastcall CPicDecoder_MakeBmp(DecoderState* self, void* edx, void* source, void* bitmap, std::int32_t bppWanted);
 
+using MakeBmpFn = decltype(&CPicDecoder_MakeBmp);
 S3RE_HOOK(0x005a4ba0, CPicDecoder_MakeBmp, MakeBmpFn, Original_CPicDecoder_MakeBmp, CPicDecoder_MakeBmp);
 
 // Purpose: Decodes a picture from a data source into a bitmap (PaintLib;

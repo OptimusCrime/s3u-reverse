@@ -72,7 +72,6 @@ const auto CrtStrlen = S3RE_CALL(0x00622c50, Crt_strlen);                   // s
 
 }  // namespace
 
-using VsprintfFn = std::int32_t(__cdecl*)(char* buffer, const char* format, va_list args);
 using VariadicFn = void(__cdecl*)();
 
 std::int32_t __cdecl Crt_vsprintf(char* buffer, const char* format, va_list args);
@@ -80,6 +79,7 @@ std::int32_t __cdecl Crt_vsscanf(const char* text, const char* format, va_list a
 void __cdecl Crt_sprintf();
 void __cdecl Crt_sscanf();
 
+using VsprintfFn = decltype(&Crt_vsprintf);
 S3RE_HOOK(0x00621408, Crt_vsprintf, VsprintfFn, Original_Crt_vsprintf, Crt_vsprintf);
 S3RE_HOOK_NAKED(0x0061f27e, Crt_sprintf, VariadicFn, Original_Crt_sprintf, Crt_sprintf);
 S3RE_HOOK_NAKED(0x00621a4c, Crt_sscanf, VariadicFn, Original_Crt_sscanf, Crt_sscanf);

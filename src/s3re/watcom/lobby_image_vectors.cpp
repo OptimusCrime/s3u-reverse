@@ -115,9 +115,9 @@ void DestroyImageText(String* text) {
 
 }  // namespace
 
-S3RE_HOOK(0x005de720, LobbyImageVector_BareResize, ImageVectorFn, Original_LobbyImageVector_BareResize,
+S3RE_HOOK(0x005de720, LobbyImageVector_BareResize, decltype(&LobbyImageVector_BareResize), Original_LobbyImageVector_BareResize,
           LobbyImageVector_BareResize);
-S3RE_HOOK(0x005e07b0, LobbyImageVector_CopyPart, ImageVectorFn, Original_LobbyImageVector_CopyPart,
+S3RE_HOOK(0x005e07b0, LobbyImageVector_CopyPart, decltype(&LobbyImageVector_CopyPart), Original_LobbyImageVector_CopyPart,
           LobbyImageVector_CopyPart);
 
 // Purpose: reallocates the image description list of a lobby group to n
@@ -175,8 +175,8 @@ std::uint32_t __fastcall LobbyImageVector_CopyPart(VectorBase* self, void* /*edx
     return static_cast<std::uint32_t>(self->filled);
 }
 
-using ImageInsertFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::int32_t index, std::uint32_t value);
 std::uint32_t __fastcall LobbyImageVector_InsertAt(VectorBase* self, void* edx, std::int32_t index, std::uint32_t value);
+using ImageInsertFn = decltype(&LobbyImageVector_InsertAt);
 S3RE_HOOK(0x005f4390, LobbyImageVector_InsertAt, ImageInsertFn, Original_LobbyImageVector_InsertAt,
           LobbyImageVector_InsertAt);
 

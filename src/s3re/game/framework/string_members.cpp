@@ -183,7 +183,6 @@ void AssignTextViaTemporaries(String* member, const char* text) {
 
 using DestroyFn = void(__fastcall*)(void* self, void* edx);
 using SetStringFn = void(__fastcall*)(void* self, void* edx, const String* x);
-using AssignFn = void*(__fastcall*)(void* self, void* edx, const void* x);
 
 void __fastcall DestroyStringMember14_411980(void* self, void* edx);
 void __fastcall DestroyStringMember08_441740(void* self, void* edx);
@@ -209,7 +208,7 @@ s3re::game::framework::CRegistryValueInfo* __fastcall CRegistryValueInfo_Constru
 // Destructors
 // ---------------------------------------------------------------------------
 
-S3RE_HOOK(0x00411980, DestroyStringMember14_411980, DestroyFn, Original_DestroyStringMember14_411980, DestroyStringMember14_411980);
+S3RE_HOOK(0x00411980, DestroyStringMember14_411980, decltype(&DestroyStringMember14_411980), Original_DestroyStringMember14_411980, DestroyStringMember14_411980);
 
 // Purpose: Destructor of a game object whose only member that needs cleaning
 // up is a string at +0x14 (also run by exception cleanup).
@@ -217,7 +216,7 @@ void __fastcall DestroyStringMember14_411980(void* self, void* /*edx*/) {
     msvc6::String_Destroy(&As<ConsoleText411980>(self)->text, nullptr);
 }
 
-S3RE_HOOK(0x00441740, DestroyStringMember08_441740, DestroyFn, Original_DestroyStringMember08_441740, DestroyStringMember08_441740);
+S3RE_HOOK(0x00441740, DestroyStringMember08_441740, decltype(&DestroyStringMember08_441740), Original_DestroyStringMember08_441740, DestroyStringMember08_441740);
 
 // Purpose: Destructor of a game object whose only member that needs cleaning
 // up is a string at +0x08 (also run by exception cleanup).
@@ -225,7 +224,7 @@ void __fastcall DestroyStringMember08_441740(void* self, void* /*edx*/) {
     msvc6::String_Destroy(&As<LobbyDialogs441740>(self)->text, nullptr);
 }
 
-S3RE_HOOK(0x00450ae0, DestroyStringMember14_450ae0, DestroyFn, Original_DestroyStringMember14_450ae0, DestroyStringMember14_450ae0);
+S3RE_HOOK(0x00450ae0, DestroyStringMember14_450ae0, decltype(&DestroyStringMember14_450ae0), Original_DestroyStringMember14_450ae0, DestroyStringMember14_450ae0);
 
 // Purpose: Destructor of a game object whose only member that needs cleaning
 // up is a string at +0x14 (also run by exception cleanup).
@@ -233,7 +232,7 @@ void __fastcall DestroyStringMember14_450ae0(void* self, void* /*edx*/) {
     msvc6::String_Destroy(&As<Lobby450ae0>(self)->text, nullptr);
 }
 
-S3RE_HOOK(0x00455170, DestroyStringMember14_455170, DestroyFn, Original_DestroyStringMember14_455170, DestroyStringMember14_455170);
+S3RE_HOOK(0x00455170, DestroyStringMember14_455170, decltype(&DestroyStringMember14_455170), Original_DestroyStringMember14_455170, DestroyStringMember14_455170);
 
 // Purpose: Destructor of a game object whose only member that needs cleaning
 // up is a string at +0x14 (also run by exception cleanup).
@@ -241,7 +240,7 @@ void __fastcall DestroyStringMember14_455170(void* self, void* /*edx*/) {
     msvc6::String_Destroy(&As<LobbyManager455170>(self)->text, nullptr);
 }
 
-S3RE_HOOK(0x004581a0, DestroyStringMember04_4581a0, DestroyFn, Original_DestroyStringMember04_4581a0, DestroyStringMember04_4581a0);
+S3RE_HOOK(0x004581a0, DestroyStringMember04_4581a0, decltype(&DestroyStringMember04_4581a0), Original_DestroyStringMember04_4581a0, DestroyStringMember04_4581a0);
 
 // Purpose: Destructor of a game object whose only member that needs cleaning
 // up is a string at +0x04 (also run by exception cleanup).
@@ -249,7 +248,7 @@ void __fastcall DestroyStringMember04_4581a0(void* self, void* /*edx*/) {
     msvc6::String_Destroy(&As<DictKeyValString>(self)->value, nullptr);
 }
 
-S3RE_HOOK(0x00459440, DestroyStringMember04_459440, DestroyFn, Original_DestroyStringMember04_459440, DestroyStringMember04_459440);
+S3RE_HOOK(0x00459440, DestroyStringMember04_459440, decltype(&DestroyStringMember04_459440), Original_DestroyStringMember04_459440, DestroyStringMember04_459440);
 
 // Purpose: Destructor of a game object whose only member that needs cleaning
 // up is a string at +0x04 (also run by exception cleanup).
@@ -267,7 +266,7 @@ void __fastcall DestroyStringMember50_45f060(CRunningSession* self, void* /*edx*
     msvc6::String_Destroy(&self->name, nullptr);
 }
 
-S3RE_HOOK(0x00499470, DestroyStringMember04_499470, DestroyFn, Original_DestroyStringMember04_499470, DestroyStringMember04_499470);
+S3RE_HOOK(0x00499470, DestroyStringMember04_499470, decltype(&DestroyStringMember04_499470), Original_DestroyStringMember04_499470, DestroyStringMember04_499470);
 
 // Purpose: Destructor of a game object whose only member that needs cleaning
 // up is a string at +0x04 (also run by exception cleanup).
@@ -275,7 +274,7 @@ void __fastcall DestroyStringMember04_499470(void* self, void* /*edx*/) {
     msvc6::String_Destroy(&As<DictKeyValString>(self)->value, nullptr);
 }
 
-S3RE_HOOK(0x0049a070, DestroyStringMember04_49a070, DestroyFn, Original_DestroyStringMember04_49a070, DestroyStringMember04_49a070);
+S3RE_HOOK(0x0049a070, DestroyStringMember04_49a070, decltype(&DestroyStringMember04_49a070), Original_DestroyStringMember04_49a070, DestroyStringMember04_49a070);
 
 // Purpose: Destructor of a game object whose only member that needs cleaning
 // up is a string at +0x04 (also run by exception cleanup).
@@ -283,7 +282,7 @@ void __fastcall DestroyStringMember04_49a070(void* self, void* /*edx*/) {
     msvc6::String_Destroy(&As<DictKeyValString>(self)->value, nullptr);
 }
 
-S3RE_HOOK(0x005e1b10, DestroyStringMembers10And00_5e1b10, DestroyFn,
+S3RE_HOOK(0x005e1b10, DestroyStringMembers10And00_5e1b10, decltype(&DestroyStringMembers10And00_5e1b10),
           Original_DestroyStringMembers10And00_5e1b10, DestroyStringMembers10And00_5e1b10);
 
 // Purpose: Destructor of a lobby object with two strings (at +0x10, then +0).
@@ -296,7 +295,7 @@ void __fastcall DestroyStringMembers10And00_5e1b10(void* self, void* /*edx*/) {
 // Setters
 // ---------------------------------------------------------------------------
 
-S3RE_HOOK(0x00412130, SetStringMember14_412130, SetStringFn, Original_SetStringMember14_412130,
+S3RE_HOOK(0x00412130, SetStringMember14_412130, decltype(&SetStringMember14_412130), Original_SetStringMember14_412130,
           SetStringMember14_412130);
 
 // Purpose: Sets a UI object's text (string member at +0x14); probably a
@@ -305,7 +304,7 @@ void __fastcall SetStringMember14_412130(void* self, void* /*edx*/, const String
     msvc6::String_AssignSubstr(&As<ConsoleText411980>(self)->text, nullptr, x, 0, sd::Npos());
 }
 
-S3RE_HOOK(0x004181f0, SetStringMember10_4181f0, SetStringFn, Original_SetStringMember10_4181f0,
+S3RE_HOOK(0x004181f0, SetStringMember10_4181f0, decltype(&SetStringMember10_4181f0), Original_SetStringMember10_4181f0,
           SetStringMember10_4181f0);
 
 // Purpose: Sets a UI object's text (string member at +0x10).
@@ -317,6 +316,7 @@ void __fastcall SetStringMember10_4181f0(void* self, void* /*edx*/, const String
 // Assignment operators
 // ---------------------------------------------------------------------------
 
+using AssignFn = decltype(&AssignTwoDwordsAndString_4499e0);
 S3RE_HOOK(0x004499e0, AssignTwoDwordsAndString_4499e0, AssignFn,
           Original_AssignTwoDwordsAndString_4499e0, AssignTwoDwordsAndString_4499e0);
 
@@ -362,8 +362,7 @@ s3re::game::lobby::SocketAddress* __fastcall LobbyRecord_Assign_5ed590(s3re::gam
 // Constructors
 // ---------------------------------------------------------------------------
 
-using SessionDescConstructFn = s3re::game::framework::CRunningSession*(__fastcall*)(s3re::game::framework::CRunningSession* self, void* edx, s3re::game::framework::SessionDescription* desc);
-
+using SessionDescConstructFn = decltype(&DirectX_CRunningSession_ConstructFromDescription);
 S3RE_HOOK(0x005bb0b0, DirectX_CRunningSession_ConstructFromDescription, SessionDescConstructFn,
           Original_DirectX_CRunningSession_ConstructFromDescription, DirectX_CRunningSession_ConstructFromDescription);
 
@@ -396,9 +395,7 @@ s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_Const
     return session;
 }
 
-using DirectDrawDeviceConstructFn = void*(__fastcall*)(s3re::game::framework::DirectDrawDevice* self, void* edx, const void* guid,
-                                                       const char* description, const char* name);
-
+using DirectDrawDeviceConstructFn = decltype(&CDirectDrawDevice_Construct);
 S3RE_HOOK(0x005b6790, CDirectDrawDevice_Construct, DirectDrawDeviceConstructFn,
           Original_CDirectDrawDevice_Construct, CDirectDrawDevice_Construct);
 
@@ -430,9 +427,7 @@ void* __fastcall CDirectDrawDevice_Construct(s3re::game::framework::DirectDrawDe
     return self;
 }
 
-using RegistryValueInfoConstructFn = s3re::game::framework::CRegistryValueInfo*(__fastcall*)(s3re::game::framework::CRegistryValueInfo* self, void* edx, String name,
-                                                        std::uint32_t value);
-
+using RegistryValueInfoConstructFn = decltype(&CRegistryValueInfo_Construct);
 S3RE_HOOK(0x006161e0, CRegistryValueInfo_Construct, RegistryValueInfoConstructFn,
           Original_CRegistryValueInfo_Construct, CRegistryValueInfo_Construct);
 

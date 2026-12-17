@@ -240,8 +240,8 @@ void WriteChunk(CMapFile* file, SaveChunk type, const void* chunk) {
 
 }  // namespace
 
-using SetupConstructHookFn = DirkPlayer*(__fastcall*)(DirkPlayer* self, void* edx);
 DirkPlayer* __fastcall DirkPlayer_Construct(DirkPlayer* self, void* edx);
+using SetupConstructHookFn = decltype(&DirkPlayer_Construct);
 S3RE_HOOK(0x0049e8f0, DirkPlayer_Construct, SetupConstructHookFn, Original_DirkPlayer_Construct,
           DirkPlayer_Construct);
 
@@ -348,9 +348,9 @@ using SetupCopyHookFn = DirkPlayer*(__fastcall*)(DirkPlayer* self, void* edx, co
 DirkPlayer* __fastcall DirkPlayer_CopyConstruct(DirkPlayer* self, void* edx,
                                                           const DirkPlayer* from);
 DirkPlayer* __fastcall DirkPlayer_Assign(DirkPlayer* self, void* edx, const DirkPlayer* from);
-S3RE_HOOK(0x0049eaf0, DirkPlayer_CopyConstruct, SetupCopyHookFn, Original_DirkPlayer_CopyConstruct,
+S3RE_HOOK(0x0049eaf0, DirkPlayer_CopyConstruct, decltype(&DirkPlayer_CopyConstruct), Original_DirkPlayer_CopyConstruct,
           DirkPlayer_CopyConstruct);
-S3RE_HOOK(0x0049edf0, DirkPlayer_Assign, SetupCopyHookFn, Original_DirkPlayer_Assign,
+S3RE_HOOK(0x0049edf0, DirkPlayer_Assign, decltype(&DirkPlayer_Assign), Original_DirkPlayer_Assign,
           DirkPlayer_Assign);
 
 // Purpose: Copies a player setup into a new record (the player-setup
@@ -448,22 +448,21 @@ DirkPlayer* __fastcall WrongDirkPlayerConstruct(DirkPlayer* self, void* edx) {
     return self;
 }
 
-using PlayerSetupFn = DirkPlayer*(__fastcall*)(GameSettings* self, void* edx, std::int32_t index);
-using SaveSetupFn = void(__fastcall*)(GameSettings* self, void* edx, CMapFile* file, std::uint32_t tick,
-                                      std::uint32_t seed);
 DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void* edx, std::int32_t index);
 void __fastcall GameSettings_SaveSetup(GameSettings* self, void* edx, CMapFile* file, std::uint32_t tick,
                                        std::uint32_t seed);
 
+using PlayerSetupFn = decltype(&GameSettings_PlayerSetup);
 S3RE_HOOK(0x004351e0, GameSettings_PlayerSetup, PlayerSetupFn, Original_GameSettings_PlayerSetup,
           GameSettings_PlayerSetup);
+using SaveSetupFn = decltype(&GameSettings_SaveSetup);
 S3RE_HOOK(0x00433490, GameSettings_SaveSetup, SaveSetupFn, Original_GameSettings_SaveSetup, GameSettings_SaveSetup);
 DirkPlayer* __fastcall GameSettings_PlayerSetupById(GameSettings* self, void* edx, std::uint32_t id);
-using PlayerSetupByIdFn = DirkPlayer*(__fastcall*)(GameSettings* self, void* edx, std::uint32_t id);
 std::uint32_t __fastcall GameSettings_HasPlayerId(GameSettings* self, void* edx, std::uint32_t id);
-using HasPlayerIdFn = std::uint32_t(__fastcall*)(GameSettings* self, void* edx, std::uint32_t id);
+using HasPlayerIdFn = decltype(&GameSettings_HasPlayerId);
 S3RE_HOOK(0x00435590, GameSettings_HasPlayerId, HasPlayerIdFn, Original_GameSettings_HasPlayerId,
           GameSettings_HasPlayerId);
+using PlayerSetupByIdFn = decltype(&GameSettings_PlayerSetupById);
 S3RE_HOOK(0x00435390, GameSettings_PlayerSetupById, PlayerSetupByIdFn, Original_GameSettings_PlayerSetupById,
           GameSettings_PlayerSetupById);
 

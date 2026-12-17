@@ -208,15 +208,15 @@ void DestroyHostName(String* text) {
 
 // The CServerData vector (insertAt 0x5f40f0, assign 0x5f40b0) and the
 // second pair vector (insertAt 0x5e0ea0) share the code.
-S3RE_HOOK(0x005df470, ServerDataVector_BareResize, PairVectorFn, Original_ServerDataVector_BareResize,
+S3RE_HOOK(0x005df470, ServerDataVector_BareResize, decltype(&LobbyPairVector_BareResize), Original_ServerDataVector_BareResize,
           LobbyPairVector_BareResize);
-S3RE_HOOK(0x005e1280, ServerDataVector_CopyPart, PairVectorFn, Original_ServerDataVector_CopyPart,
+S3RE_HOOK(0x005e1280, ServerDataVector_CopyPart, decltype(&LobbyPairVector_CopyPart), Original_ServerDataVector_CopyPart,
           LobbyPairVector_CopyPart);
-S3RE_HOOK(0x005e1460, LobbyPairVector_BareResize, PairVectorFn, Original_LobbyPairVector_BareResize,
+S3RE_HOOK(0x005e1460, LobbyPairVector_BareResize, decltype(&LobbyPairVector_BareResize), Original_LobbyPairVector_BareResize,
           LobbyPairVector_BareResize);
-S3RE_HOOK(0x005e0cc0, LobbyPairVector_CopyPart, PairVectorFn, Original_LobbyPairVector_CopyPart,
+S3RE_HOOK(0x005e0cc0, LobbyPairVector_CopyPart, decltype(&LobbyPairVector_CopyPart), Original_LobbyPairVector_CopyPart,
           LobbyPairVector_CopyPart);
-S3RE_HOOK(0x005deca0, SocketAddressVector_BareResize, PairVectorFn, Original_SocketAddressVector_BareResize,
+S3RE_HOOK(0x005deca0, SocketAddressVector_BareResize, decltype(&SocketAddressVector_BareResize), Original_SocketAddressVector_BareResize,
           SocketAddressVector_BareResize);
 
 // Purpose: reallocates a lobby vector of string pairs (the server list's
@@ -589,8 +589,8 @@ S3RE_TEST(LobbyPairVectors_ComparisonDetectsWrongImplementation) {
 // drop by one. EAX = the new filled. No unwinding.
 // ---------------------------------------------------------------------------
 
-using RecordRemoveFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::int32_t index);
 std::uint32_t __fastcall LobbyRecordVector_RemoveAt(VectorBase* self, void* edx, std::int32_t index);
+using RecordRemoveFn = decltype(&LobbyRecordVector_RemoveAt);
 S3RE_HOOK(0x005e0ab0, LobbyRecordVector_RemoveAt, RecordRemoveFn, Original_LobbyRecordVector_RemoveAt,
           LobbyRecordVector_RemoveAt);
 

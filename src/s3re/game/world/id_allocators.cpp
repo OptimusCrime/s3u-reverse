@@ -81,11 +81,11 @@ std::uint32_t __fastcall CGameData_FindFreeId8192(CGameData* world, void*) {
     return FindFreeId(world, kIds8192);
 }
 
-S3RE_HOOK(0x0051d5b0, CGameData_FindFreeId256, FindFreeIdFn, Original_CGameData_FindFreeId256,
+S3RE_HOOK(0x0051d5b0, CGameData_FindFreeId256, decltype(&CGameData_FindFreeId256), Original_CGameData_FindFreeId256,
           CGameData_FindFreeId256);
-S3RE_HOOK(0x0051d570, CGameData_FindFreeId4096, FindFreeIdFn, Original_CGameData_FindFreeId4096,
+S3RE_HOOK(0x0051d570, CGameData_FindFreeId4096, decltype(&CGameData_FindFreeId4096), Original_CGameData_FindFreeId4096,
           CGameData_FindFreeId4096);
-S3RE_HOOK(0x0051c040, CGameData_FindFreeId8192, FindFreeIdFn, Original_CGameData_FindFreeId8192,
+S3RE_HOOK(0x0051c040, CGameData_FindFreeId8192, decltype(&CGameData_FindFreeId8192), Original_CGameData_FindFreeId8192,
           CGameData_FindFreeId8192);
 
 #if S3RE_WITH_TESTS

@@ -67,11 +67,7 @@ void* AsPointer(std::uint32_t value) {
 
 using CtorFn = void*(__fastcall*)(void* self, void* edx);
 using DtorFn = void(__fastcall*)(void* self, void* edx);
-using DeletingDtorFn = void*(__fastcall*)(s3re::game::framework::CObject* self, void* edx, std::uint32_t flags);
-using Ctor1Fn = s3re::game::framework::CMessageQueue*(__fastcall*)(s3re::game::framework::CMessageQueue* self, void* edx, std::uint32_t a);
 using Ctor2Fn = void*(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
-using Ctor4Fn = s3re::game::framework::CSimpleSurface*(__fastcall*)(s3re::game::framework::CSimpleSurface* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c,
-                                   std::uint32_t d);
 
 s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::framework::CObject* self, void* edx);
 void __fastcall Win32_CObject_Destroy(s3re::game::framework::CObject* self, void* edx);
@@ -104,6 +100,7 @@ void __fastcall Win32_CObject_Destroy(s3re::game::framework::CObject* self, void
     self->vtable = vtables::kCObject;
 }
 
+using DeletingDtorFn = decltype(&Win32_CObject_DeletingDestroy);
 S3RE_HOOK(0x0060bfc0, Win32_CObject_DeletingDestroy, DeletingDtorFn, Original_Win32_CObject_DeletingDestroy,
           Win32_CObject_DeletingDestroy);
 
@@ -156,6 +153,7 @@ s3re::game::framework::CWindowBase* __fastcall Win32_CWindowBase_Construct(CWind
     return self;
 }
 
+using Ctor1Fn = decltype(&Win32_CMessageQueue_Construct);
 S3RE_HOOK(0x0060d690, Win32_CMessageQueue_Construct, Ctor1Fn, Original_Win32_CMessageQueue_Construct,
           Win32_CMessageQueue_Construct);
 
@@ -181,6 +179,7 @@ s3re::game::framework::CSimpleSurface* __fastcall DirectX_CSimpleSurface_Constru
     return object;
 }
 
+using Ctor4Fn = decltype(&DirectX_CSimpleSurface_Construct4);
 S3RE_HOOK(0x005befe0, DirectX_CSimpleSurface_Construct4, Ctor4Fn, Original_DirectX_CSimpleSurface_Construct4,
           DirectX_CSimpleSurface_Construct4);
 

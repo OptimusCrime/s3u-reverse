@@ -122,7 +122,6 @@ bool CountsAsPopulation(SettlerClass settlerClass) {
 std::uint32_t __fastcall CGameData_SetSettlerAnimation(CGameData* world, void* edx, std::uint32_t settler,
                                                        std::uint32_t kind);
 
-using RecountFn = void(__fastcall*)(CGameData* world, void* edx);
 using SettlerFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t settler);
 
 // Purpose: Recounts each player's population (civilians and carriers) and the
@@ -219,6 +218,7 @@ void __fastcall CGameData_SetTowerSoldierAnimation(CGameData* world, void*, std:
     CGameData_SetSettlerAnimation(world, nullptr, settler, kind);
 }
 
+using RecountFn = decltype(&CGameData_RecountPlayerPopulation);
 S3RE_HOOK(0x005104c0, CGameData_RecountPlayerPopulation, RecountFn, Original_CGameData_RecountPlayerPopulation,
           CGameData_RecountPlayerPopulation);
 S3RE_HOOK(0x0050e200, CGameData_SetTowerSoldierAnimation, decltype(&CGameData_SetTowerSoldierAnimation), Original_CGameData_SetTowerSoldierAnimation,
@@ -364,8 +364,6 @@ std::uint32_t __fastcall CGameData_CountAreaSettlersOfType(CGameData* world, voi
                                                            std::uint32_t type);
 void __fastcall CGameData_PileIncAmountComing(CGameData* world, void* edx, std::uint32_t pile);
 
-using RequestFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t building, std::uint32_t type);
-using PileFn = void(__fastcall*)(CGameData* world, void* edx, std::uint32_t pile);
 
 namespace {
 
@@ -582,8 +580,10 @@ void __fastcall CGameData_DispatchPileCarrier(CGameData* world, void*, std::uint
     s.good = pile.good;
 }
 
+using RequestFn = decltype(&CGameData_RequestSettlerForBuilding);
 S3RE_HOOK(0x004dacd0, CGameData_RequestSettlerForBuilding, RequestFn, Original_CGameData_RequestSettlerForBuilding,
           CGameData_RequestSettlerForBuilding);
+using PileFn = decltype(&CGameData_DispatchPileCarrier);
 S3RE_HOOK(0x005052c0, CGameData_DispatchPileCarrier, PileFn, Original_CGameData_DispatchPileCarrier,
           CGameData_DispatchPileCarrier);
 

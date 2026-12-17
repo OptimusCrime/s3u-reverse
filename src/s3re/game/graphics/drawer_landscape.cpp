@@ -599,12 +599,10 @@ void QueueMarkers(Drawing& d) {
 
 }  // namespace
 
-using QueueLandscapeObjectFn = void(__fastcall*)(CDrawer* self, void* edx, const DrawDataView* data,
-                                                 std::uint32_t column, std::uint32_t row, std::uint32_t x,
-                                                 std::uint32_t y, std::uint32_t object);
 void __fastcall CDrawer_QueueLandscapeObject(CDrawer* self, void* edx, const DrawDataView* data, std::uint32_t column,
                                              std::uint32_t row, std::uint32_t x, std::uint32_t y,
                                              std::uint32_t object);
+using QueueLandscapeObjectFn = decltype(&CDrawer_QueueLandscapeObject);
 S3RE_HOOK(0x004d3050, CDrawer_QueueLandscapeObject, QueueLandscapeObjectFn, Original_CDrawer_QueueLandscapeObject,
           CDrawer_QueueLandscapeObject);
 

@@ -537,44 +537,41 @@ void __fastcall CSiedlerMainWindow_ReleaseCursorClip(Self* self, void*) {
 }
 
 using ClipFn = void(__fastcall*)(Self*, void*);
-using OnDestroyFn = std::uint32_t(__fastcall*)(Self*, void*, std::uint32_t);
-using OnActivateAppFn = std::uint32_t(__fastcall*)(Self*, void*, std::uint32_t, std::uint32_t, std::uint32_t);
-using OnSetCursorFn = std::uint32_t(__fastcall*)(Self*, void*, std::uint32_t, std::uint32_t, std::uint32_t,
-                                                 std::uint32_t);
-using OnSetCursorFn3 = void(__fastcall*)(Self*, void*, std::uint32_t, std::uint32_t, std::uint32_t);
-using OnKeyFn = void(__fastcall*)(Self*, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
-                                  std::uint32_t);
-using OnSysKeyFn = std::uint32_t(__fastcall*)(Self*, void*, std::uint32_t, std::uint32_t, std::uint32_t,
-                                              std::uint32_t, std::uint32_t);
 using Button5Fn = void(__fastcall*)(Self*, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
                                     std::uint32_t);
 using Button4Fn = void(__fastcall*)(Self*, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
 using SetSoftwareCursorFn = std::uint32_t(__fastcall*)(Self*, void*, std::uint32_t, std::uint32_t);
 
+using OnDestroyFn = decltype(&CSiedlerMainWindow_OnDestroy);
 S3RE_HOOK(0x0045c300, CSiedlerMainWindow_OnDestroy, OnDestroyFn, Original_CSiedlerMainWindow_OnDestroy,
           CSiedlerMainWindow_OnDestroy);
+using OnActivateAppFn = decltype(&CSiedlerMainWindow_OnActivateApp);
 S3RE_HOOK(0x0045c780, CSiedlerMainWindow_OnActivateApp, OnActivateAppFn, Original_CSiedlerMainWindow_OnActivateApp,
           CSiedlerMainWindow_OnActivateApp);
+using OnSetCursorFn = decltype(&CSiedlerMainWindow_OnSetCursor);
 S3RE_HOOK(0x0045c330, CSiedlerMainWindow_OnSetCursor, OnSetCursorFn, Original_CSiedlerMainWindow_OnSetCursor,
           CSiedlerMainWindow_OnSetCursor);
+using OnKeyFn = decltype(&CSiedlerMainWindow_OnKey);
 S3RE_HOOK(0x0045b370, CSiedlerMainWindow_OnKey, OnKeyFn, Original_CSiedlerMainWindow_OnKey, CSiedlerMainWindow_OnKey);
+using OnSetCursorFn3 = decltype(&CSiedlerMainWindow_OnChar);
 S3RE_HOOK(0x0045b420, CSiedlerMainWindow_OnChar, OnSetCursorFn3, Original_CSiedlerMainWindow_OnChar,
           CSiedlerMainWindow_OnChar);
+using OnSysKeyFn = decltype(&CSiedlerMainWindow_OnSysKey);
 S3RE_HOOK(0x0045b530, CSiedlerMainWindow_OnSysKey, OnSysKeyFn, Original_CSiedlerMainWindow_OnSysKey,
           CSiedlerMainWindow_OnSysKey);
-S3RE_HOOK(0x0045b630, CSiedlerMainWindow_OnLButtonDown, Button5Fn, Original_CSiedlerMainWindow_OnLButtonDown,
+S3RE_HOOK(0x0045b630, CSiedlerMainWindow_OnLButtonDown, decltype(&CSiedlerMainWindow_OnLButtonDown), Original_CSiedlerMainWindow_OnLButtonDown,
           CSiedlerMainWindow_OnLButtonDown);
-S3RE_HOOK(0x0045b850, CSiedlerMainWindow_OnLButtonUp, Button4Fn, Original_CSiedlerMainWindow_OnLButtonUp,
+S3RE_HOOK(0x0045b850, CSiedlerMainWindow_OnLButtonUp, decltype(&CSiedlerMainWindow_OnLButtonUp), Original_CSiedlerMainWindow_OnLButtonUp,
           CSiedlerMainWindow_OnLButtonUp);
-S3RE_HOOK(0x0045ba50, CSiedlerMainWindow_OnRButtonDown, Button5Fn, Original_CSiedlerMainWindow_OnRButtonDown,
+S3RE_HOOK(0x0045ba50, CSiedlerMainWindow_OnRButtonDown, decltype(&CSiedlerMainWindow_OnRButtonDown), Original_CSiedlerMainWindow_OnRButtonDown,
           CSiedlerMainWindow_OnRButtonDown);
-S3RE_HOOK(0x0045bc70, CSiedlerMainWindow_OnRButtonUp, Button4Fn, Original_CSiedlerMainWindow_OnRButtonUp,
+S3RE_HOOK(0x0045bc70, CSiedlerMainWindow_OnRButtonUp, decltype(&CSiedlerMainWindow_OnRButtonUp), Original_CSiedlerMainWindow_OnRButtonUp,
           CSiedlerMainWindow_OnRButtonUp);
-S3RE_HOOK(0x0045be80, CSiedlerMainWindow_OnMouseMove, Button4Fn, Original_CSiedlerMainWindow_OnMouseMove,
+S3RE_HOOK(0x0045be80, CSiedlerMainWindow_OnMouseMove, decltype(&CSiedlerMainWindow_OnMouseMove), Original_CSiedlerMainWindow_OnMouseMove,
           CSiedlerMainWindow_OnMouseMove);
-S3RE_HOOK(0x0045cf20, CSiedlerMainWindow_ClipCursorToPoint, ClipFn, Original_CSiedlerMainWindow_ClipCursorToPoint,
+S3RE_HOOK(0x0045cf20, CSiedlerMainWindow_ClipCursorToPoint, decltype(&CSiedlerMainWindow_ClipCursorToPoint), Original_CSiedlerMainWindow_ClipCursorToPoint,
           CSiedlerMainWindow_ClipCursorToPoint);
-S3RE_HOOK(0x0045d2a0, CSiedlerMainWindow_ReleaseCursorClip, ClipFn, Original_CSiedlerMainWindow_ReleaseCursorClip,
+S3RE_HOOK(0x0045d2a0, CSiedlerMainWindow_ReleaseCursorClip, decltype(&CSiedlerMainWindow_ReleaseCursorClip), Original_CSiedlerMainWindow_ReleaseCursorClip,
           CSiedlerMainWindow_ReleaseCursorClip);
 S3RE_HOOK(0x0045c700, CSiedlerMainWindow_SetSoftwareCursor, decltype(&CSiedlerMainWindow_SetSoftwareCursor),
           Original_CSiedlerMainWindow_SetSoftwareCursor, CSiedlerMainWindow_SetSoftwareCursor);

@@ -185,7 +185,6 @@ using ExceptionDestroyFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using ThrowLocationFn = void(__fastcall*)(const char* text, const char* file, std::int32_t line, std::uint32_t code,
                                           const String* location);
 using ThrowCodeFn = void(__fastcall*)(const char* text, const char* file, std::int32_t line, std::uint32_t code);
-using ThrowPlaceFn = void(__fastcall*)(const char* text, const char* file, std::int32_t line);
 
 s3re::game::framework::CHResult* __fastcall Win32_CHResult_Construct(s3re::game::framework::CHResult* self, void* edx, const String* msg, std::uint32_t code,
                                           const String* location, std::uint32_t mostDerived);
@@ -347,7 +346,7 @@ void ThrowHResultObject(const char* text, const char* file, std::int32_t line, s
 
 }  // namespace
 
-S3RE_HOOK(0x00610de0, Win32_ThrowWin32Error, ThrowLocationFn,
+S3RE_HOOK(0x00610de0, Win32_ThrowWin32Error, decltype(&Win32_ThrowWin32Error),
           Original_Win32_ThrowWin32Error, Win32_ThrowWin32Error);
 
 // Purpose: the framework's check of a Windows call: throws CHResult with the
@@ -358,7 +357,7 @@ void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::i
     ThrowHResultObject(text, file, line, hr, location);
 }
 
-S3RE_HOOK(0x00611050, Win32_ThrowHResult, ThrowLocationFn, Original_Win32_ThrowHResult, Win32_ThrowHResult);
+S3RE_HOOK(0x00611050, Win32_ThrowHResult, decltype(&Win32_ThrowHResult), Original_Win32_ThrowHResult, Win32_ThrowHResult);
 
 // Purpose: the same for a call that returns an HRESULT itself.
 void __fastcall Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
@@ -384,6 +383,7 @@ void* __fastcall Win32_CTimeout_Construct(s3re::game::framework::CException* sel
     return self;
 }
 
+using ThrowPlaceFn = decltype(&Win32_ThrowTimeout);
 S3RE_HOOK(0x00610ba0, Win32_ThrowTimeout, ThrowPlaceFn, Original_Win32_ThrowTimeout, Win32_ThrowTimeout);
 
 // Purpose: throws CTimeout with the place of the wait that timed out.
@@ -418,7 +418,7 @@ void ConstructCodeException(void* self, const String* msg, std::uint32_t code, s
 
 }  // namespace
 
-S3RE_HOOK(0x00613a40, Win32_CMMException_Construct, CodeCtorFn, Original_Win32_CMMException_Construct,
+S3RE_HOOK(0x00613a40, Win32_CMMException_Construct, decltype(&Win32_CMMException_Construct), Original_Win32_CMMException_Construct,
           Win32_CMMException_Construct);
 
 // Purpose: constructor of the exception for a failed multimedia (winmm)
@@ -456,7 +456,7 @@ String* __fastcall Win32_CMMException_Describe(CCodeException* error, void* /*ed
     return result;
 }
 
-S3RE_HOOK(0x006112a0, Win32_ThrowMMError, ThrowCodeFn, Original_Win32_ThrowMMError, Win32_ThrowMMError);
+S3RE_HOOK(0x006112a0, Win32_ThrowMMError, decltype(&Win32_ThrowMMError), Original_Win32_ThrowMMError, Win32_ThrowMMError);
 
 // Purpose: throws CMMException for a failed multimedia timer call.
 void __fastcall Win32_ThrowMMError(const char* text, const char* file, std::int32_t line, std::uint32_t code) {
@@ -471,7 +471,7 @@ void __fastcall Win32_ThrowMMError(const char* text, const char* file, std::int3
         throw_info::kCMMExceptionPointer);
 }
 
-S3RE_HOOK(0x00613fc0, Win32_CMCIException_Construct, CodeCtorFn, Original_Win32_CMCIException_Construct,
+S3RE_HOOK(0x00613fc0, Win32_CMCIException_Construct, decltype(&Win32_CMCIException_Construct), Original_Win32_CMCIException_Construct,
           Win32_CMCIException_Construct);
 
 // Purpose: constructor of the exception for a failed MCI command (the CD
@@ -518,7 +518,7 @@ String* __fastcall Win32_CMCIException_Describe(CCodeException* error, void* /*e
     return result;
 }
 
-S3RE_HOOK(0x006114f0, Win32_ThrowMCIError, ThrowCodeFn, Original_Win32_ThrowMCIError, Win32_ThrowMCIError);
+S3RE_HOOK(0x006114f0, Win32_ThrowMCIError, decltype(&Win32_ThrowMCIError), Original_Win32_ThrowMCIError, Win32_ThrowMCIError);
 
 // Purpose: throws CMCIException for a failed MCI command of the CD music.
 void __fastcall Win32_ThrowMCIError(const char* text, const char* file, std::int32_t line, std::uint32_t code) {

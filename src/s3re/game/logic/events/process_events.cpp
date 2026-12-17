@@ -175,8 +175,6 @@ void Run_(CLogicThread* thread, FrameLocals& frame) {
 
 }  // namespace events
 
-using ProcessEventsFn = void(__fastcall*)(CLogicThread* self, void* edx);
-
 // Purpose: handles the player's input for this step: keys, clicks on the
 // panel and the map, mouse moves and the chat input; changes the UI state
 // and sends the resulting commands to the network.
@@ -186,6 +184,7 @@ void __fastcall CLogicThread_ProcessEvents(CLogicThread* self, void*) {
     events::Run_(self, frame);
 }
 
+using ProcessEventsFn = decltype(&CLogicThread_ProcessEvents);
 S3RE_HOOK(0x00524fa0, CLogicThread_ProcessEvents, ProcessEventsFn, Original_CLogicThread_ProcessEvents,
           CLogicThread_ProcessEvents);
 

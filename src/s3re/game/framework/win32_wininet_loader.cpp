@@ -87,7 +87,7 @@ void* __fastcall Win32_CWininetLoader_Construct(void* self, void*) {
     return self;
 }
 
-using ConstructFn = void*(__fastcall*)(void* self, void* edx);
+using ConstructFn = decltype(&Win32_CWininetLoader_Construct);
 S3RE_HOOK(0x006182c0, Win32_CWininetLoader_Construct, ConstructFn, Original_Win32_CWininetLoader_Construct,
           Win32_CWininetLoader_Construct);
 

@@ -119,9 +119,9 @@ void ConstructArray(void* first, std::uint32_t size, std::uint32_t count, std::u
 
 }  // namespace
 
-using LogicThreadConstructFn = CLogicThread*(__fastcall*)(CLogicThread* self, void* edx);
 CLogicThread* __fastcall CLogicThread_Construct(CLogicThread* self, void* edx);
 
+using LogicThreadConstructFn = decltype(&CLogicThread_Construct);
 S3RE_HOOK(0x0053c5e0, CLogicThread_Construct, LogicThreadConstructFn, Original_CLogicThread_Construct,
           CLogicThread_Construct);
 

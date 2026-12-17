@@ -87,9 +87,6 @@ Tile& TileNear(CGameData* world, std::uint32_t centre, std::int32_t delta) {
 std::uint32_t __fastcall CGraphicsData_SequenceFrameCount(gfx::CGraphicsData* self, void* edx, std::uint32_t id);
 
 using PositionFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
-using SettlerAnimationFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t settler,
-                                                      std::uint32_t kind);
-using RemoveFromGroupsFn = void(__fastcall*)(void* self, void* edx, std::uint32_t settler, std::uint32_t group);
 
 void __fastcall CGameData_WearPath(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
 void __fastcall CGameData_QueueMarkedTileWithRoom(CGameData* world, void* edx, std::uint32_t x,
@@ -165,6 +162,7 @@ void __fastcall CGameData_QueueMarkedTileWithRoom(CGameData* world, void* /*edx*
     index = next == kTileRingEntries ? 0 : next;
 }
 
+using SettlerAnimationFn = decltype(&CGameData_SetSettlerAnimation);
 S3RE_HOOK(0x0050e2c0, CGameData_SetSettlerAnimation, SettlerAnimationFn, Original_CGameData_SetSettlerAnimation,
           CGameData_SetSettlerAnimation);
 
@@ -181,6 +179,7 @@ std::uint32_t __fastcall CGameData_SetSettlerAnimation(CGameData* world, void* /
     return frames;
 }
 
+using RemoveFromGroupsFn = decltype(&CLogicThread_RemoveSettlerFromGroups);
 S3RE_HOOK(0x005428e0, CLogicThread_RemoveSettlerFromGroups, RemoveFromGroupsFn,
           Original_CLogicThread_RemoveSettlerFromGroups, CLogicThread_RemoveSettlerFromGroups);
 

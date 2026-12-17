@@ -459,7 +459,7 @@ std::uint32_t __fastcall CGameData_AssignWord16RegionsAround(CGameData* world, v
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&world->offsets[kEntries].dy));
 }
 
-S3RE_HOOK(0x0051c0f0, CGameData_AssignWord16RegionsAround, MergeFn, Original_CGameData_AssignWord16RegionsAround,
+S3RE_HOOK(0x0051c0f0, CGameData_AssignWord16RegionsAround, decltype(&CGameData_AssignWord16RegionsAround), Original_CGameData_AssignWord16RegionsAround,
           CGameData_AssignWord16RegionsAround);
 
 namespace {
@@ -618,11 +618,11 @@ std::uint32_t __fastcall CGameData_SplitWord16RegionsAround(CGameData* world, vo
     return 0;
 }
 
-S3RE_HOOK(0x0051c1f0, CGameData_SplitTileWord16Region, SplitFn, Original_CGameData_SplitTileWord16Region,
+S3RE_HOOK(0x0051c1f0, CGameData_SplitTileWord16Region, decltype(&CGameData_SplitTileWord16Region), Original_CGameData_SplitTileWord16Region,
           CGameData_SplitTileWord16Region);
-S3RE_HOOK(0x0051caf0, CGameData_SplitTileByte10Region, SplitFn, Original_CGameData_SplitTileByte10Region,
+S3RE_HOOK(0x0051caf0, CGameData_SplitTileByte10Region, decltype(&CGameData_SplitTileByte10Region), Original_CGameData_SplitTileByte10Region,
           CGameData_SplitTileByte10Region);
-S3RE_HOOK(0x0051c080, CGameData_SplitWord16RegionsAround, MergeFn, Original_CGameData_SplitWord16RegionsAround,
+S3RE_HOOK(0x0051c080, CGameData_SplitWord16RegionsAround, decltype(&CGameData_SplitWord16RegionsAround), Original_CGameData_SplitWord16RegionsAround,
           CGameData_SplitWord16RegionsAround);
 
 #if S3RE_WITH_TESTS

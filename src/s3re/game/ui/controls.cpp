@@ -263,8 +263,6 @@ constexpr std::uintptr_t kGroupConstruct = 0x00416c70;        // CScreenGroup::C
 using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using ControlConstructFn = std::uintptr_t(__fastcall*)(std::uintptr_t self, void* edx, RECT rect,
                                                        std::uint32_t mostDerived);
-using ButtonConstructFn = s3re::game::CButton*(__fastcall*)(s3re::game::CButton* self, void* edx, RECT rect,
-                                                      std::uint32_t toggle, std::uint32_t mostDerived);
 using AllocatorFn = std::uint32_t(__fastcall*)(std::uint32_t size);
 
 // Stores a class's vtables: its own at the object's start, the element's in
@@ -712,48 +710,40 @@ s3re::game::ui::CScreen* __fastcall CScreen_Construct(ui::CScreen* screen, void*
     return screen;
 }
 
-using DestroyFn = void(__fastcall*)(std::uintptr_t, void*);
-using ImageButtonConstructFn = s3re::game::ui::CImageButton*(__fastcall*)(s3re::game::ui::CImageButton*, void*, const RECT*, std::uint32_t,
-                                                           std::uint32_t, std::uint32_t, std::uint32_t,
-                                                           std::uint32_t, std::uint32_t);
-using NewLinkFn = MessageLink*(__fastcall*)(ScreenMessageQueue*, void*, const Message*);
-using PostMessageFn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, Message);
-
 S3RE_HOOK(0x00417fe0, CControl_Construct, decltype(&CControl_Construct), Original_CControl_Construct, CControl_Construct);
+using DestroyFn = decltype(&CControl_Destroy);
 S3RE_HOOK(0x004180a0, CControl_Destroy, DestroyFn, Original_CControl_Destroy, CControl_Destroy);
-S3RE_HOOK(0x004183c0, CControl_OnTimer, Thiscall0, Original_CControl_OnTimer, CControl_OnTimer);
-S3RE_HOOK(0x00429f10, CGroupControl_Tick, Thiscall0, Original_CGroupControl_Tick, CGroupControl_Tick);
+S3RE_HOOK(0x004183c0, CControl_OnTimer, decltype(&CControl_OnTimer), Original_CControl_OnTimer, CControl_OnTimer);
+S3RE_HOOK(0x00429f10, CGroupControl_Tick, decltype(&CGroupControl_Tick), Original_CGroupControl_Tick, CGroupControl_Tick);
+using ButtonConstructFn = decltype(&CButton_Construct);
 S3RE_HOOK(0x0041a830, CButton_Construct, ButtonConstructFn, Original_CButton_Construct, CButton_Construct);
 S3RE_HOOK(0x0041a900, CButton_Destroy, decltype(&CButton_Destroy), Original_CButton_Destroy, CButton_Destroy);
+using ImageButtonConstructFn = decltype(&CImageButton_Construct);
 S3RE_HOOK(0x0041abe0, CImageButton_Construct, ImageButtonConstructFn, Original_CImageButton_Construct,
           CImageButton_Construct);
+using NewLinkFn = decltype(&MsgConsoleList_NewLink);
 S3RE_HOOK(0x00429900, MsgConsoleList_NewLink, NewLinkFn, Original_MsgConsoleList_NewLink, MsgConsoleList_NewLink);
+using PostMessageFn = decltype(&CScreen_PostMessage);
 S3RE_HOOK(0x00417fa0, CScreen_PostMessage, PostMessageFn, Original_CScreen_PostMessage, CScreen_PostMessage);
 
-using GroupConstructFn = s3re::game::ui::CScreenGroup*(__fastcall*)(s3re::game::ui::CScreenGroup*, void*, const RECT*, std::uint32_t);
-using TextButtonConstructFn = s3re::game::ui::CTextButton*(__fastcall*)(s3re::game::ui::CTextButton*, void*, const RECT*, const msvc6::String*,
-                                                          std::uint32_t, std::uint32_t, std::uint32_t);
-using TextButtonConstructIdFn = s3re::game::ui::CTextButton*(__fastcall*)(s3re::game::ui::CTextButton*, void*, const RECT*, std::uint32_t,
-                                                            std::uint32_t, std::uint32_t, std::uint32_t);
-using StaticTextConstructIdFn = std::uintptr_t(__fastcall*)(s3re::game::ui::CStaticText*, void*, const RECT*, std::uint32_t,
-                                                            std::uint32_t);
-using AnimatedButtonConstructFn = s3re::game::ui::CAnimatedButton*(__fastcall*)(s3re::game::ui::CAnimatedButton*, void*, const RECT*, std::uint32_t,
-                                                              std::uint32_t, std::uint32_t, std::uint32_t,
-                                                              std::uint32_t, std::uint32_t);
-
+using GroupConstructFn = decltype(&CScreenGroup_Construct);
 S3RE_HOOK(0x00416c70, CScreenGroup_Construct, GroupConstructFn, Original_CScreenGroup_Construct,
           CScreenGroup_Construct);
+using TextButtonConstructFn = decltype(&CTextButton_Construct);
 S3RE_HOOK(0x0041b470, CTextButton_Construct, TextButtonConstructFn, Original_CTextButton_Construct,
           CTextButton_Construct);
+using TextButtonConstructIdFn = decltype(&CTextButton_ConstructTextId);
 S3RE_HOOK(0x0041b640, CTextButton_ConstructTextId, TextButtonConstructIdFn, Original_CTextButton_ConstructTextId,
           CTextButton_ConstructTextId);
 S3RE_HOOK(0x0042ab70, CTextButton_Destroy, decltype(&CTextButton_Destroy), Original_CTextButton_Destroy, CTextButton_Destroy);
+using StaticTextConstructIdFn = decltype(&CStaticText_ConstructTextId);
 S3RE_HOOK(0x0041c680, CStaticText_ConstructTextId, StaticTextConstructIdFn, Original_CStaticText_ConstructTextId,
           CStaticText_ConstructTextId);
-using ScreenConstructFn = s3re::game::ui::CScreen*(__fastcall*)(s3re::game::ui::CScreen*, void*, std::uint32_t);
 S3RE_HOOK(0x0041a5a0, CGroupControl_Construct, decltype(&CGroupControl_Construct), Original_CGroupControl_Construct,
           CGroupControl_Construct);
+using ScreenConstructFn = decltype(&CScreen_Construct);
 S3RE_HOOK(0x00417d10, CScreen_Construct, ScreenConstructFn, Original_CScreen_Construct, CScreen_Construct);
+using AnimatedButtonConstructFn = decltype(&CAnimatedButton_Construct);
 S3RE_HOOK(0x0041b0a0, CAnimatedButton_Construct, AnimatedButtonConstructFn, Original_CAnimatedButton_Construct,
           CAnimatedButton_Construct);
 

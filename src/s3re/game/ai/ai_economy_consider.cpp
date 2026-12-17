@@ -138,10 +138,9 @@ void ConsiderAll(EconomyAgent* agent, const Condition (&conditions)[N]) {
 
 }  // namespace
 
-using ConsiderBuildingsFn = void(__fastcall*)(EconomyAgent* self, void* edx);
-
 void __fastcall T_ECONOMY_AGENT_ConsiderBuildings(EconomyAgent* self, void* edx);
 
+using ConsiderBuildingsFn = decltype(&T_ECONOMY_AGENT_ConsiderBuildings);
 S3RE_HOOK(0x0056a1a0, T_ECONOMY_AGENT_ConsiderBuildings, ConsiderBuildingsFn,
           Original_T_ECONOMY_AGENT_ConsiderBuildings, T_ECONOMY_AGENT_ConsiderBuildings);
 

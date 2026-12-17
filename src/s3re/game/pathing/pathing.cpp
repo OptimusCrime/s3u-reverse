@@ -261,18 +261,11 @@ constexpr std::uint32_t QuarterTurns(std::uint32_t n) {
 
 }  // namespace
 
-using TileCostFn = std::int32_t(__fastcall*)(CGameData* world, void* edx, PathState* state, std::int32_t x,
-                                             std::int32_t y, std::uint32_t needEmpty, std::uint32_t withCost,
-                                             std::uint32_t blockBusy);
 using StateTileFn = std::int32_t(__fastcall*)(CGameData* world, void* edx, PathState* state, std::int32_t x,
                                               std::int32_t y);
 using DeltaFn = std::int32_t(__fastcall*)(CGameData* world, void* edx, std::int32_t dx, std::int32_t dy);
 using StateFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, PathState* state);
 using SettlerStateFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, Settler* settler, PathState* state);
-using ResolveFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, PathState* state, std::uint32_t direction);
-using FindPathFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t settler);
-using TrackAngleFn = std::int32_t(__fastcall*)(CGameData* world, void* edx, PathState* state, std::int32_t dx,
-                                               std::int32_t dy, std::int32_t* last, std::int32_t* turns);
 
 // Purpose: The pathfinder's test of one tile: whether a settler may step there (same region, maybe
 // free of others) and, if wanted, how expensive the tile's terrain is to walk on.
@@ -1518,30 +1511,34 @@ std::uint32_t __fastcall Pathing_FindPath(CGameData* world, void*, std::uint32_t
            kPathWait;
 }
 
+using TileCostFn = decltype(&Pathing_TileCost);
 S3RE_HOOK(0x004a36a0, Pathing_TileCost, TileCostFn, Original_Pathing_TileCost, Pathing_TileCost);
-S3RE_HOOK(0x004a3870, Pathing_SectorTileCost, StateTileFn, Original_Pathing_SectorTileCost, Pathing_SectorTileCost);
-S3RE_HOOK(0x004a3940, Pathing_FreeTileCost, StateTileFn, Original_Pathing_FreeTileCost, Pathing_FreeTileCost);
-S3RE_HOOK(0x004a3a40, Pathing_DirectionOfDelta, DeltaFn, Original_Pathing_DirectionOfDelta,
+S3RE_HOOK(0x004a3870, Pathing_SectorTileCost, decltype(&Pathing_SectorTileCost), Original_Pathing_SectorTileCost, Pathing_SectorTileCost);
+S3RE_HOOK(0x004a3940, Pathing_FreeTileCost, decltype(&Pathing_FreeTileCost), Original_Pathing_FreeTileCost, Pathing_FreeTileCost);
+S3RE_HOOK(0x004a3a40, Pathing_DirectionOfDelta, decltype(&Pathing_DirectionOfDelta), Original_Pathing_DirectionOfDelta,
           Pathing_DirectionOfDelta);
-S3RE_HOOK(0x004a4b00, Pathing_DirectionOfStep, DeltaFn, Original_Pathing_DirectionOfStep, Pathing_DirectionOfStep);
-S3RE_HOOK(0x004a4860, Pathing_DistanceAlong, StateTileFn, Original_Pathing_DistanceAlong, Pathing_DistanceAlong);
-S3RE_HOOK(0x004a49d0, Pathing_Angle, DeltaFn, Original_Pathing_Angle, Pathing_Angle);
+S3RE_HOOK(0x004a4b00, Pathing_DirectionOfStep, decltype(&Pathing_DirectionOfStep), Original_Pathing_DirectionOfStep, Pathing_DirectionOfStep);
+S3RE_HOOK(0x004a4860, Pathing_DistanceAlong, decltype(&Pathing_DistanceAlong), Original_Pathing_DistanceAlong, Pathing_DistanceAlong);
+S3RE_HOOK(0x004a49d0, Pathing_Angle, decltype(&Pathing_Angle), Original_Pathing_Angle, Pathing_Angle);
+using TrackAngleFn = decltype(&Pathing_TrackAngle);
 S3RE_HOOK(0x004a48f0, Pathing_TrackAngle, TrackAngleFn, Original_Pathing_TrackAngle, Pathing_TrackAngle);
-S3RE_HOOK(0x004a23e0, Pathing_ChooseSextant, StateFn, Original_Pathing_ChooseSextant, Pathing_ChooseSextant);
+S3RE_HOOK(0x004a23e0, Pathing_ChooseSextant, decltype(&Pathing_ChooseSextant), Original_Pathing_ChooseSextant, Pathing_ChooseSextant);
 S3RE_HOOK(0x004a3d30, Pathing_SetupLineStep, decltype(&Pathing_SetupLineStep), Original_Pathing_SetupLineStep, Pathing_SetupLineStep);
-S3RE_HOOK(0x004a2ec0, Pathing_StepOut, StateFn, Original_Pathing_StepOut, Pathing_StepOut);
-S3RE_HOOK(0x004a2f70, Pathing_CompareEdges, SettlerStateFn, Original_Pathing_CompareEdges, Pathing_CompareEdges);
-S3RE_HOOK(0x004a2e20, Pathing_StartEdgeWalk, SettlerStateFn, Original_Pathing_StartEdgeWalk, Pathing_StartEdgeWalk);
+S3RE_HOOK(0x004a2ec0, Pathing_StepOut, decltype(&Pathing_StepOut), Original_Pathing_StepOut, Pathing_StepOut);
+S3RE_HOOK(0x004a2f70, Pathing_CompareEdges, decltype(&Pathing_CompareEdges), Original_Pathing_CompareEdges, Pathing_CompareEdges);
+S3RE_HOOK(0x004a2e20, Pathing_StartEdgeWalk, decltype(&Pathing_StartEdgeWalk), Original_Pathing_StartEdgeWalk, Pathing_StartEdgeWalk);
+using ResolveFn = decltype(&Pathing_ResolveBlocker);
 S3RE_HOOK(0x004a33d0, Pathing_ResolveBlocker, ResolveFn, Original_Pathing_ResolveBlocker, Pathing_ResolveBlocker);
-S3RE_HOOK(0x004a2c70, Pathing_TryStep, StateFn, Original_Pathing_TryStep, Pathing_TryStep);
-S3RE_HOOK(0x004a2660, Pathing_ChooseStepByCost, StateFn, Original_Pathing_ChooseStepByCost,
+S3RE_HOOK(0x004a2c70, Pathing_TryStep, decltype(&Pathing_TryStep), Original_Pathing_TryStep, Pathing_TryStep);
+S3RE_HOOK(0x004a2660, Pathing_ChooseStepByCost, decltype(&Pathing_ChooseStepByCost), Original_Pathing_ChooseStepByCost,
           Pathing_ChooseStepByCost);
-S3RE_HOOK(0x004a3170, Pathing_FollowEdge, SettlerStateFn, Original_Pathing_FollowEdge, Pathing_FollowEdge);
-S3RE_HOOK(0x004a22f0, Pathing_WalkLine, SettlerStateFn, Original_Pathing_WalkLine, Pathing_WalkLine);
-S3RE_HOOK(0x004a3e30, Pathing_TraceLine, StateFn, Original_Pathing_TraceLine, Pathing_TraceLine);
-S3RE_HOOK(0x004a4050, Pathing_FollowRightWall, SettlerStateFn, Original_Pathing_FollowRightWall,
+S3RE_HOOK(0x004a3170, Pathing_FollowEdge, decltype(&Pathing_FollowEdge), Original_Pathing_FollowEdge, Pathing_FollowEdge);
+S3RE_HOOK(0x004a22f0, Pathing_WalkLine, decltype(&Pathing_WalkLine), Original_Pathing_WalkLine, Pathing_WalkLine);
+S3RE_HOOK(0x004a3e30, Pathing_TraceLine, decltype(&Pathing_TraceLine), Original_Pathing_TraceLine, Pathing_TraceLine);
+S3RE_HOOK(0x004a4050, Pathing_FollowRightWall, decltype(&Pathing_FollowRightWall), Original_Pathing_FollowRightWall,
           Pathing_FollowRightWall);
-S3RE_HOOK(0x004a3ab0, Pathing_PlanLine, SettlerStateFn, Original_Pathing_PlanLine, Pathing_PlanLine);
+S3RE_HOOK(0x004a3ab0, Pathing_PlanLine, decltype(&Pathing_PlanLine), Original_Pathing_PlanLine, Pathing_PlanLine);
+using FindPathFn = decltype(&Pathing_FindPath);
 S3RE_HOOK(0x004a1ee0, Pathing_FindPath, FindPathFn, Original_Pathing_FindPath, Pathing_FindPath);
 
 #if S3RE_WITH_TESTS

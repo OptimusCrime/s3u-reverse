@@ -56,12 +56,6 @@ Tile& TileRecord(CGameData* world, std::uint32_t x, std::uint32_t y) {
 
 }  // namespace
 
-using CanEnterFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x,
-                                              std::uint32_t y, std::uint32_t player,
-                                              std::uint32_t settlerType);
-using SettlerGroupFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx,
-                                                  std::uint32_t settler);
-
 // Purpose: Whether a settler may step onto a tile: it must not be blocked or occupied, and ordinary
 // settlers must stay on their own player's land (soldiers and some others may leave it).
 std::uint32_t __fastcall CGameData_CanSettlerEnterTile(CGameData* world, void* /*edx*/,
@@ -97,8 +91,10 @@ std::uint32_t __fastcall CGameData_SettlerGroup(CGameData* world, void* /*edx*/,
     return (job == SettlerJob::WalkToOwnArea || job == SettlerJob::SeekOwnArea) ? kGroup2 : kGroup1;
 }
 
+using CanEnterFn = decltype(&CGameData_CanSettlerEnterTile);
 S3RE_HOOK(0x00503760, CGameData_CanSettlerEnterTile, CanEnterFn,
           Original_CGameData_CanSettlerEnterTile, CGameData_CanSettlerEnterTile);
+using SettlerGroupFn = decltype(&CGameData_SettlerGroup);
 S3RE_HOOK(0x005038e0, CGameData_SettlerGroup, SettlerGroupFn, Original_CGameData_SettlerGroup,
           CGameData_SettlerGroup);
 

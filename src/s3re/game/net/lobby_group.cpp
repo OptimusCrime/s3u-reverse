@@ -592,10 +592,6 @@ std::uint32_t __fastcall LobbyClient_CGroup_GetText(lobby::Group* self, void* /*
 
 namespace {
 
-using GroupFullFn = s3re::game::lobby::Group*(__fastcall*)(s3re::game::lobby::Group* self, void* edx, std::uint32_t id, std::uint32_t unk28,
-                                               std::uint32_t name, std::uint32_t text, std::uint32_t unk2c,
-                                               std::uint32_t entry, std::uint32_t data, std::uint32_t size);
-
 void AssignString(String* s, std::uint32_t from) {
     s
         ->AssignSubstr(reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(from)), 0,
@@ -706,6 +702,7 @@ void CopyGroup(Group* group, const Group* other, volatile std::int32_t* state) {
 
 }  // namespace
 
+using GroupFullFn = decltype(&LobbyClient_CGroup_ConstructFull);
 S3RE_HOOK(0x005da8a0, LobbyClient_CGroup_ConstructFull, GroupFullFn, Original_LobbyClient_CGroup_ConstructFull,
           LobbyClient_CGroup_ConstructFull);
 S3RE_HOOK(0x005daa50, LobbyClient_CGroup_Copy, decltype(&LobbyClient_CGroup_Copy), Original_LobbyClient_CGroup_Copy, LobbyClient_CGroup_Copy);

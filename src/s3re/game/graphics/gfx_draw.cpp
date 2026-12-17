@@ -212,15 +212,7 @@ void __fastcall GfxDword_DrawColorIndexed(s3re::game::gfx::GfxDword* self, void*
 void __fastcall GfxDword_DrawShadow(s3re::game::gfx::GfxDword* self, void* edx, const SurfaceDesc* desc, const s3re::game::gfx::Point16* pos,
                                     const ClipRect* clip, std::int32_t shift, std::uint32_t fraction);
 
-using DrawSpriteFn = void(__fastcall*)(s3re::game::gfx::GfxDword* self, void* edx, const SurfaceDesc* desc, const s3re::game::gfx::Point16* pos,
-                                       const ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);
-using DrawGuiFn = void(__fastcall*)(s3re::game::gfx::GfxDword* self, void* edx, const SurfaceDesc* desc, s3re::game::gfx::Point16 pos,
-                                    ClipRect clip, std::uint32_t brightness);
-using DrawColorFn = void(__fastcall*)(s3re::game::gfx::GfxDword* self, void* edx, const SurfaceDesc* desc, const s3re::game::gfx::Point16* pos,
-                                      const ClipRect* clip, std::uint32_t palette);
-using DrawShadowFn = void(__fastcall*)(s3re::game::gfx::GfxDword* self, void* edx, const SurfaceDesc* desc, const s3re::game::gfx::Point16* pos,
-                                       const ClipRect* clip, std::int32_t shift, std::uint32_t fraction);
-
+using DrawSpriteFn = decltype(&GfxDword_DrawSprite);
 S3RE_HOOK(0x005fadb0, GfxDword_DrawSprite, DrawSpriteFn, Original_GfxDword_DrawSprite, GfxDword_DrawSprite);
 
 // Purpose: draws a 16-bit sprite (buildings, settlers, objects) at a
@@ -266,6 +258,7 @@ void __fastcall GfxDword_DrawSprite(s3re::game::gfx::GfxDword* self, void* /*edx
     reinterpret_cast<Blit16Fn>(blitter)(visible, hidden, *desc, position, size, rle, clipCopy);
 }
 
+using DrawGuiFn = decltype(&GfxDword_DrawGuiImage);
 S3RE_HOOK(0x005f64c0, GfxDword_DrawGuiImage, DrawGuiFn, Original_GfxDword_DrawGuiImage, GfxDword_DrawGuiImage);
 
 // Purpose: draws a GUI image (menus, buttons, panels) at a position and
@@ -299,6 +292,7 @@ void __fastcall GfxDword_DrawGuiImage(s3re::game::gfx::GfxDword* self, void* /*e
     reinterpret_cast<Blit16Fn>(blitter)(visible, 0, *desc, position, size, rle, clipCopy);
 }
 
+using DrawColorFn = decltype(&GfxDword_DrawColorIndexed);
 S3RE_HOOK(0x005fc5f0, GfxDword_DrawColorIndexed, DrawColorFn, Original_GfxDword_DrawColorIndexed,
           GfxDword_DrawColorIndexed);
 
@@ -329,6 +323,7 @@ void __fastcall GfxDword_DrawColorIndexed(s3re::game::gfx::GfxDword* self, void*
     reinterpret_cast<ColorBlitFn>(blitter)(rle, palette, *desc, position, size, clipCopy);
 }
 
+using DrawShadowFn = decltype(&GfxDword_DrawShadow);
 S3RE_HOOK(0x005fcdc0, GfxDword_DrawShadow, DrawShadowFn, Original_GfxDword_DrawShadow, GfxDword_DrawShadow);
 
 // Purpose: draws a sprite's shadow (darkens what is below it), clipped,
@@ -442,7 +437,7 @@ void __fastcall BlitColorIndexed_ClipRight(std::uint32_t rle, std::uint32_t pale
 void __fastcall BlitColorIndexed_ClipLeft(std::uint32_t rle, std::uint32_t palette, SurfaceDesc desc,
                                           std::uint32_t pos, std::uint32_t size, ClipRect clip);
 
-S3RE_HOOK(0x005fc860, BlitColorIndexed_Unclipped, ColorBlitFn, Original_BlitColorIndexed_Unclipped,
+S3RE_HOOK(0x005fc860, BlitColorIndexed_Unclipped, decltype(&BlitColorIndexed_Unclipped), Original_BlitColorIndexed_Unclipped,
           BlitColorIndexed_Unclipped);
 
 // Purpose: draws a player-colour layer that lies inside the clip's columns.
@@ -451,7 +446,7 @@ void __fastcall BlitColorIndexed_Unclipped(std::uint32_t rle, std::uint32_t pale
     BlitColorIndexed(rle, palette, desc, pos, size, clip, Clip::None);
 }
 
-S3RE_HOOK(0x005fc9a0, BlitColorIndexed_ClipRight, ColorBlitFn, Original_BlitColorIndexed_ClipRight,
+S3RE_HOOK(0x005fc9a0, BlitColorIndexed_ClipRight, decltype(&BlitColorIndexed_ClipRight), Original_BlitColorIndexed_ClipRight,
           BlitColorIndexed_ClipRight);
 
 // Purpose: draws a player-colour layer cut off by the clip's right edge.
@@ -460,7 +455,7 @@ void __fastcall BlitColorIndexed_ClipRight(std::uint32_t rle, std::uint32_t pale
     BlitColorIndexed(rle, palette, desc, pos, size, clip, Clip::Right);
 }
 
-S3RE_HOOK(0x005fcb30, BlitColorIndexed_ClipLeft, ColorBlitFn, Original_BlitColorIndexed_ClipLeft,
+S3RE_HOOK(0x005fcb30, BlitColorIndexed_ClipLeft, decltype(&BlitColorIndexed_ClipLeft), Original_BlitColorIndexed_ClipLeft,
           BlitColorIndexed_ClipLeft);
 
 // Purpose: draws a player-colour layer cut off by the clip's left edge.
@@ -555,7 +550,7 @@ void __fastcall BlitShadow_ClipRight(std::int32_t hidden, std::uint32_t rle, Sur
 void __fastcall BlitShadow_ClipLeft(std::int32_t hidden, std::uint32_t rle, SurfaceDesc desc, std::uint32_t pos,
                                     std::uint32_t size, ClipRect clip, std::uint32_t origin);
 
-S3RE_HOOK(0x005fd120, BlitShadow_Unclipped, ShadowBlitFn, Original_BlitShadow_Unclipped, BlitShadow_Unclipped);
+S3RE_HOOK(0x005fd120, BlitShadow_Unclipped, decltype(&BlitShadow_Unclipped), Original_BlitShadow_Unclipped, BlitShadow_Unclipped);
 
 // Purpose: draws a shadow that lies inside the clip's columns.
 void __fastcall BlitShadow_Unclipped(std::int32_t hidden, std::uint32_t rle, SurfaceDesc desc, std::uint32_t pos,
@@ -563,7 +558,7 @@ void __fastcall BlitShadow_Unclipped(std::int32_t hidden, std::uint32_t rle, Sur
     BlitShadow(hidden, rle, desc, pos, size, clip, origin, Clip::None);
 }
 
-S3RE_HOOK(0x005fd310, BlitShadow_ClipRight, ShadowBlitFn, Original_BlitShadow_ClipRight, BlitShadow_ClipRight);
+S3RE_HOOK(0x005fd310, BlitShadow_ClipRight, decltype(&BlitShadow_ClipRight), Original_BlitShadow_ClipRight, BlitShadow_ClipRight);
 
 // Purpose: draws a shadow cut off by the clip's right edge.
 void __fastcall BlitShadow_ClipRight(std::int32_t hidden, std::uint32_t rle, SurfaceDesc desc, std::uint32_t pos,
@@ -571,7 +566,7 @@ void __fastcall BlitShadow_ClipRight(std::int32_t hidden, std::uint32_t rle, Sur
     BlitShadow(hidden, rle, desc, pos, size, clip, origin, Clip::Right);
 }
 
-S3RE_HOOK(0x005fd570, BlitShadow_ClipLeft, ShadowBlitFn, Original_BlitShadow_ClipLeft, BlitShadow_ClipLeft);
+S3RE_HOOK(0x005fd570, BlitShadow_ClipLeft, decltype(&BlitShadow_ClipLeft), Original_BlitShadow_ClipLeft, BlitShadow_ClipLeft);
 
 // Purpose: draws a shadow cut off by the clip's left edge.
 void __fastcall BlitShadow_ClipLeft(std::int32_t hidden, std::uint32_t rle, SurfaceDesc desc, std::uint32_t pos,

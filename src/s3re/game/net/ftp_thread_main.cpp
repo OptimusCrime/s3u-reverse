@@ -695,7 +695,7 @@ std::uint32_t __fastcall CFTPThread_Main(void* threadPart, void*) {
     return 0;
 }
 
-using FtpMainFn = std::uint32_t(__fastcall*)(void* threadPart, void* edx);
+using FtpMainFn = decltype(&CFTPThread_Main);
 S3RE_HOOK(0x00465520, CFTPThread_Main, FtpMainFn, Original_CFTPThread_Main, CFTPThread_Main);
 
 #if S3RE_WITH_TESTS

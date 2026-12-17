@@ -77,8 +77,6 @@ std::uint32_t DeleteGdiObject(std::uint32_t handle) {
 
 }  // namespace
 
-using ShutdownFn = std::uint32_t(__cdecl*)();
-
 // Purpose: Frees the dialog fonts and the pen when the UI shuts down.
 std::uint32_t __cdecl Dialog_Shutdown() {
     VectorBase* fonts = Fonts();
@@ -95,6 +93,7 @@ std::uint32_t __cdecl Dialog_Shutdown() {
     return DeleteGdiObject(g_dialogPen);
 }
 
+using ShutdownFn = decltype(&Dialog_Shutdown);
 S3RE_HOOK(0x00416760, Dialog_Shutdown, ShutdownFn, Original_Dialog_Shutdown, Dialog_Shutdown);
 
 #if S3RE_WITH_TESTS

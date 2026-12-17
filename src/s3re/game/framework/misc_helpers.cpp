@@ -42,9 +42,6 @@ constexpr std::uintptr_t kCrtFree = 0x00621b7e;
 }  // namespace
 
 using CopyRectFn = void*(__fastcall*)(GameSettings* self, void* edx, std::uint32_t* out);
-using CopyByteFn = const void*(__cdecl*)(std::uint8_t* dst, const std::uint8_t* src);
-using EqualFn = std::uint32_t(__fastcall*)(const void* self, void* edx, const s3re::game::framework::LobbyIdObject* other);
-using PngFreeFn = std::uint32_t(__cdecl*)(const void* a, void* b);
 
 void* __fastcall GameSettings_GameGuid(GameSettings* self, void* edx, std::uint32_t* out);
 const void* __cdecl Watcom_CopyByte(std::uint8_t* dst, const std::uint8_t* src);
@@ -64,6 +61,7 @@ void* __fastcall GameSettings_GameGuid(GameSettings* self, void* /*edx*/, std::u
     return out;
 }
 
+using CopyByteFn = decltype(&Watcom_CopyByte);
 S3RE_HOOK(0x004584f0, Watcom_CopyByte, CopyByteFn, Original_Watcom_CopyByte, Watcom_CopyByte);
 
 // Purpose: Copies one byte (used by the Watcom container code, probably
@@ -73,6 +71,7 @@ const void* __cdecl Watcom_CopyByte(std::uint8_t* dst, const std::uint8_t* src) 
     return src;
 }
 
+using EqualFn = decltype(&Lobby_EqualField4);
 S3RE_HOOK(0x00606ac0, Lobby_EqualField4, EqualFn, Original_Lobby_EqualField4, Lobby_EqualField4);
 
 // Purpose: Whether two lobby objects have the same id (the dword at +4);
@@ -83,6 +82,7 @@ std::uint32_t __fastcall Lobby_EqualField4(const void* self, void* /*edx*/, cons
     return (mine & 0xffffff00u) | (same ? 1u : 0u);
 }
 
+using PngFreeFn = decltype(&png_free);
 S3RE_HOOK(0x005aa0a0, png_free, PngFreeFn, Original_png_free, png_free);
 
 // Purpose: libpng's png_free: frees a block of the PNG decoder's memory

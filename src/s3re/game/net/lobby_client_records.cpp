@@ -66,10 +66,6 @@ using lobby::Player;
 using lobby::PrivateChat;
 using lobby::StatusMessage;
 
-using Get0Fn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using Get1Fn = std::uint32_t(__fastcall*)(s3re::game::lobby::StatusMessage* self, void* edx, std::uint32_t a);
-using Get3Fn = s3re::game::lobby::StatusMessage*(__fastcall*)(s3re::game::lobby::StatusMessage* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c);
-
 namespace {
 
 constexpr std::uintptr_t kEqualField4 = 0x00606ac0;  // Lobby::EqualField4 (other) thiscall
@@ -320,6 +316,7 @@ std::uint32_t __fastcall LobbyClient_CPrivateChat_Equal(lobby::PrivateChat* self
 // CStatusMessage
 // ---------------------------------------------------------------------------
 
+using Get3Fn = decltype(&LobbyClient_CStatusMessage_Construct);
 S3RE_HOOK(0x005dc820, LobbyClient_CStatusMessage_Construct, Get3Fn, Original_LobbyClient_CStatusMessage_Construct,
           LobbyClient_CStatusMessage_Construct);
 
@@ -332,6 +329,7 @@ s3re::game::lobby::StatusMessage* __fastcall LobbyClient_CStatusMessage_Construc
     return message;
 }
 
+using Get1Fn = decltype(&LobbyClient_CStatusMessage_Equal);
 S3RE_HOOK(0x005dc840, LobbyClient_CStatusMessage_Equal, Get1Fn, Original_LobbyClient_CStatusMessage_Equal,
           LobbyClient_CStatusMessage_Equal);
 
@@ -362,6 +360,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_IsConnectionLost(lobby::Lobby
     return self->connectionLost;  // AL; callers test AL only
 }
 
+using Get0Fn = decltype(&Lobby_GetVirtualBaseMember4_5c9e10);
 S3RE_HOOK(0x005c9e10, Lobby_GetVirtualBaseMember4_5c9e10, Get0Fn, Original_Lobby_GetVirtualBaseMember4_5c9e10,
           Lobby_GetVirtualBaseMember4_5c9e10);
 

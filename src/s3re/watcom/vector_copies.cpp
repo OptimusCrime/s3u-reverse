@@ -66,7 +66,6 @@ constexpr std::uintptr_t kServerDataBaseCopy = 0x005e1280;  // the CServerData v
 constexpr std::uint32_t kServerDataSize = 0x20;
 
 using CopyFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, const VectorBase* from);
-using ResizeFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint32_t n);
 
 void CopyRaw(std::uint32_t to, std::uint32_t from, std::uint32_t size) {
     std::memcpy(reinterpret_cast<void*>(to), reinterpret_cast<const void*>(from), size);
@@ -171,12 +170,13 @@ std::uint32_t __fastcall ServerDataVector_Assign(VectorBase* self, void*, const 
     return self->data;
 }
 
-S3RE_HOOK(0x005f40b0, ServerDataVector_Assign, CopyFn, Original_ServerDataVector_Assign, ServerDataVector_Assign);
-S3RE_HOOK(0x004a1350, UShortVector_CopyPart, CopyFn, Original_UShortVector_CopyPart, UShortVector_CopyPart);
-S3RE_HOOK(0x00473120, ConnectionShortcutVector_CopyPart, CopyFn, Original_ConnectionShortcutVector_CopyPart,
+S3RE_HOOK(0x005f40b0, ServerDataVector_Assign, decltype(&ServerDataVector_Assign), Original_ServerDataVector_Assign, ServerDataVector_Assign);
+S3RE_HOOK(0x004a1350, UShortVector_CopyPart, decltype(&UShortVector_CopyPart), Original_UShortVector_CopyPart, UShortVector_CopyPart);
+S3RE_HOOK(0x00473120, ConnectionShortcutVector_CopyPart, decltype(&ConnectionShortcutVector_CopyPart), Original_ConnectionShortcutVector_CopyPart,
           ConnectionShortcutVector_CopyPart);
-S3RE_HOOK(0x00463a10, UShortVector_Assign, CopyFn, Original_UShortVector_Assign, UShortVector_Assign);
-S3RE_HOOK(0x00463ab0, DwordVector_Assign, CopyFn, Original_DwordVector_Assign, DwordVector_Assign);
+S3RE_HOOK(0x00463a10, UShortVector_Assign, decltype(&UShortVector_Assign), Original_UShortVector_Assign, UShortVector_Assign);
+S3RE_HOOK(0x00463ab0, DwordVector_Assign, decltype(&DwordVector_Assign), Original_DwordVector_Assign, DwordVector_Assign);
+using ResizeFn = decltype(&ConnectionShortcutVector_BareResize);
 S3RE_HOOK(0x00463c10, ConnectionShortcutVector_BareResize, ResizeFn, Original_ConnectionShortcutVector_BareResize,
           ConnectionShortcutVector_BareResize);
 

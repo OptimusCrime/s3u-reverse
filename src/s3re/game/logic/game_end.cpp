@@ -85,15 +85,6 @@ std::uint32_t TileOwner(CGameData* world, const std::int32_t* point) {
 }  // namespace
 
 using CountPerPlayerFn = std::uint32_t(__fastcall*)(CLogicThread* self, void* edx, std::int32_t* out);
-using CountOwnedFn = std::uint32_t(__fastcall*)(CLogicThread* self, void* edx, std::uint32_t player,
-                                                const std::int32_t* points, std::int32_t count);
-using CountOwnedEitherFn = std::uint32_t(__fastcall*)(CLogicThread* self, void* edx, std::uint32_t playerA,
-                                                      std::uint32_t playerB, const std::int32_t* points,
-                                                      std::int32_t count);
-using IsBuildingNearFn = bool(__fastcall*)(CLogicThread* self, void* edx, std::uint32_t x, std::uint32_t y,
-                                           std::uint32_t radius, std::uint32_t type, std::int32_t player);
-using SumGoodsNearFn = std::uint32_t(__fastcall*)(CLogicThread* self, void* edx, std::uint32_t x, std::uint32_t y,
-                                                  std::uint32_t radius, std::uint32_t good, std::int32_t player);
 
 // Purpose: For the game-end check: counts each player's finished military buildings (small and large towers,
 // castles); a player without any has lost.
@@ -223,14 +214,18 @@ std::uint32_t __fastcall CLogicThread_SumGoodsNear(CLogicThread* self, void*, st
 
 S3RE_HOOK(0x00514a00, CLogicThread_CountMilitaryBuildings, decltype(&CLogicThread_CountMilitaryBuildings),
           Original_CLogicThread_CountMilitaryBuildings, CLogicThread_CountMilitaryBuildings);
+using CountOwnedFn = decltype(&CLogicThread_CountTilesOwnedBy);
 S3RE_HOOK(0x00514a90, CLogicThread_CountTilesOwnedBy, CountOwnedFn, Original_CLogicThread_CountTilesOwnedBy,
           CLogicThread_CountTilesOwnedBy);
+using CountOwnedEitherFn = decltype(&CLogicThread_CountTilesOwnedByEither);
 S3RE_HOOK(0x00514ae0, CLogicThread_CountTilesOwnedByEither, CountOwnedEitherFn,
           Original_CLogicThread_CountTilesOwnedByEither, CLogicThread_CountTilesOwnedByEither);
 S3RE_HOOK(0x00514b40, CLogicThread_SumGoldPerPlayer, decltype(&CLogicThread_SumGoldPerPlayer),
           Original_CLogicThread_SumGoldPerPlayer, CLogicThread_SumGoldPerPlayer);
+using IsBuildingNearFn = decltype(&CLogicThread_IsBuildingNear);
 S3RE_HOOK(0x00514bf0, CLogicThread_IsBuildingNear, IsBuildingNearFn, Original_CLogicThread_IsBuildingNear,
           CLogicThread_IsBuildingNear);
+using SumGoodsNearFn = decltype(&CLogicThread_SumGoodsNear);
 S3RE_HOOK(0x00514cc0, CLogicThread_SumGoodsNear, SumGoodsNearFn, Original_CLogicThread_SumGoodsNear,
           CLogicThread_SumGoodsNear);
 

@@ -41,8 +41,8 @@ constexpr std::uint32_t kSpellsPerRace = 8;
 
 }  // namespace
 
-using InitAfterMapLoadFn = void(__fastcall*)(CGameData* world, void* edx);
 void __fastcall CGameData_InitAfterMapLoad(CGameData* world, void* edx);
+using InitAfterMapLoadFn = decltype(&CGameData_InitAfterMapLoad);
 S3RE_HOOK(0x004fd020, CGameData_InitAfterMapLoad, InitAfterMapLoadFn, Original_CGameData_InitAfterMapLoad,
           CGameData_InitAfterMapLoad);
 

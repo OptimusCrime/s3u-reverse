@@ -178,8 +178,8 @@ void CheckCutter(const layout::Building* building, std::uint32_t id, bool woodcu
 
 }  // namespace
 
-using CentrumRunFn = void(__fastcall*)(void* self, void* edx);
 void __fastcall CCentrumCheckAgent_Run(void* self, void* edx);
+using CentrumRunFn = decltype(&CCentrumCheckAgent_Run);
 S3RE_HOOK(0x00560e00, CCentrumCheckAgent_Run, CentrumRunFn, Original_CCentrumCheckAgent_Run, CCentrumCheckAgent_Run);
 
 // Purpose: Every 42nd run the computer player looks after its resource

@@ -111,11 +111,6 @@ void ApplyModeLayout(const ModeLayout& layout) {
 
 }  // namespace
 
-using SetDisplayModeFn = std::uint32_t(__fastcall*)(CDrawer* self, void* edx, std::uint32_t width,
-                                                    std::uint32_t height, std::uint32_t bpp, std::uint32_t refresh,
-                                                    std::uint32_t flags);
-using ChangeDisplayModeFn = std::uint32_t(__fastcall*)(CDrawer* self, void* edx, const DisplayOptions* options);
-
 // Purpose: Switches the screen to another resolution (unless it is already
 // set), recreating the drawing surfaces around the switch.
 std::uint32_t __fastcall CDrawer_SetDisplayMode(CDrawer* self, void*, std::uint32_t width, std::uint32_t height,
@@ -166,8 +161,10 @@ std::uint32_t __fastcall CDrawer_ChangeDisplayMode(CDrawer* self, void*, const D
     return 1;
 }
 
+using SetDisplayModeFn = decltype(&CDrawer_SetDisplayMode);
 S3RE_HOOK(0x0042ce90, CDrawer_SetDisplayMode, SetDisplayModeFn, Original_CDrawer_SetDisplayMode,
           CDrawer_SetDisplayMode);
+using ChangeDisplayModeFn = decltype(&CDrawer_ChangeDisplayMode);
 S3RE_HOOK(0x004c7490, CDrawer_ChangeDisplayMode, ChangeDisplayModeFn, Original_CDrawer_ChangeDisplayMode,
           CDrawer_ChangeDisplayMode);
 

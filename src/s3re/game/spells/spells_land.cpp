@@ -664,21 +664,21 @@ void __fastcall CGameData_SpellTreeCurse(CGameData* world, void*, U player, std:
     }
 }
 
-using KindTerrainFn = U(__fastcall*)(CGameData*, void*, U kind, U terrain);
 using GridTerrainFn = U(__fastcall*)(CGameData*, void*, const TerrainGrid* grid, U a, U b);
 using SpreadFn = U(__fastcall*)(CGameData*, void*, TerrainGrid* grid, U gx, U gy);
-using TransformFn = U(__fastcall*)(CGameData*, void*, U kind, std::int32_t x, std::int32_t y);
 using TransformLandFn = void(__fastcall*)(CGameData*, void*, U player, std::int32_t x, std::int32_t y, U spell);
 using LandSpellFn = void(__fastcall*)(CGameData*, void*, U player, std::int32_t x, std::int32_t y);
 
+using KindTerrainFn = decltype(&CGameData_IsTransformableTerrain);
 S3RE_HOOK(0x00548a10, CGameData_IsTransformableTerrain, KindTerrainFn, Original_CGameData_IsTransformableTerrain,
           CGameData_IsTransformableTerrain);
-S3RE_HOOK(0x00548bb0, CGameData_NextTransformTerrain, GridTerrainFn, Original_CGameData_NextTransformTerrain,
+S3RE_HOOK(0x00548bb0, CGameData_NextTransformTerrain, decltype(&CGameData_NextTransformTerrain), Original_CGameData_NextTransformTerrain,
           CGameData_NextTransformTerrain);
-S3RE_HOOK(0x00548d50, CGameData_CanTerrainsBorder, GridTerrainFn, Original_CGameData_CanTerrainsBorder,
+S3RE_HOOK(0x00548d50, CGameData_CanTerrainsBorder, decltype(&CGameData_CanTerrainsBorder), Original_CGameData_CanTerrainsBorder,
           CGameData_CanTerrainsBorder);
 S3RE_HOOK(0x00548760, CGameData_SpreadTerrainTransform, decltype(&CGameData_SpreadTerrainTransform), Original_CGameData_SpreadTerrainTransform,
           CGameData_SpreadTerrainTransform);
+using TransformFn = decltype(&CGameData_TransformTerrainAround);
 S3RE_HOOK(0x00548380, CGameData_TransformTerrainAround, TransformFn, Original_CGameData_TransformTerrainAround,
           CGameData_TransformTerrainAround);
 S3RE_HOOK(0x00548340, CGameData_SpellTransformLand, decltype(&CGameData_SpellTransformLand), Original_CGameData_SpellTransformLand,

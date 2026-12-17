@@ -63,8 +63,6 @@ namespace s3re::msvc6 {
 namespace s3re::thirdparty {
 
 using ChunkHandlerFn = void(__cdecl*)(PngStruct* png, PngInfo* info, std::uint32_t length);
-using SetPcalFn = void(__cdecl*)(PngStruct* png, PngInfo* info, char* purpose, std::int32_t x0, std::int32_t x1,
-                                 std::int32_t type, std::int32_t nparams, char* units, char** params);
 
 void __cdecl png_handle_cHRM(PngStruct* png, PngInfo* info, std::uint32_t length);
 void __cdecl png_handle_sRGB(PngStruct* png, PngInfo* info, std::uint32_t length);
@@ -73,10 +71,11 @@ void __cdecl png_handle_pCAL(PngStruct* png, PngInfo* info, std::uint32_t length
 void __cdecl png_set_pCAL(PngStruct* png, PngInfo* info, char* purpose, std::int32_t x0, std::int32_t x1,
                           std::int32_t type, std::int32_t nparams, char* units, char** params);
 
-S3RE_HOOK(0x005abd00, png_handle_cHRM, ChunkHandlerFn, Original_png_handle_cHRM, png_handle_cHRM);
-S3RE_HOOK(0x005ac920, png_handle_sRGB, ChunkHandlerFn, Original_png_handle_sRGB, png_handle_sRGB);
-S3RE_HOOK(0x005aeec0, png_handle_zTXt, ChunkHandlerFn, Original_png_handle_zTXt, png_handle_zTXt);
-S3RE_HOOK(0x005ae430, png_handle_pCAL, ChunkHandlerFn, Original_png_handle_pCAL, png_handle_pCAL);
+S3RE_HOOK(0x005abd00, png_handle_cHRM, decltype(&png_handle_cHRM), Original_png_handle_cHRM, png_handle_cHRM);
+S3RE_HOOK(0x005ac920, png_handle_sRGB, decltype(&png_handle_sRGB), Original_png_handle_sRGB, png_handle_sRGB);
+S3RE_HOOK(0x005aeec0, png_handle_zTXt, decltype(&png_handle_zTXt), Original_png_handle_zTXt, png_handle_zTXt);
+S3RE_HOOK(0x005ae430, png_handle_pCAL, decltype(&png_handle_pCAL), Original_png_handle_pCAL, png_handle_pCAL);
+using SetPcalFn = decltype(&png_set_pCAL);
 S3RE_HOOK(0x005b1750, png_set_pCAL, SetPcalFn, Original_png_set_pCAL, png_set_pCAL);
 
 namespace {

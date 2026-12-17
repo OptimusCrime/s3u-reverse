@@ -43,8 +43,6 @@ namespace vt = game::vtables;
 
 using SkipBaseConstructFn = SkipNonTempBase*(__fastcall*)(SkipNonTempBase* self, void* edx, std::uint32_t a,
                                                           std::uint32_t b, std::uint32_t c);
-using SkipDictConstructFn = SkipNonTempBase*(__fastcall*)(SkipNonTempBase* self, void* edx, std::uint32_t a,
-                                                          std::uint32_t b);
 using SkipInsertFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t value);
 using SkipInsertPairFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, const std::uint32_t* key,
                                                     const std::uint32_t* value);
@@ -139,22 +137,23 @@ std::uint32_t __fastcall SkipInsertPair_4a6ba0(std::uint32_t self, void*, const 
     return InsertPair(self, key, value);
 }
 
-S3RE_HOOK(0x0060b9f0, WCSkipNonTempBase_Construct, SkipBaseConstructFn, Original_WCSkipNonTempBase_Construct,
+S3RE_HOOK(0x0060b9f0, WCSkipNonTempBase_Construct, decltype(&WCSkipNonTempBase_Construct), Original_WCSkipNonTempBase_Construct,
           WCSkipNonTempBase_Construct);
-S3RE_HOOK(0x00609f20, SkipListConstructor_609f20, SkipBaseConstructFn, Original_SkipListConstructor_609f20,
+S3RE_HOOK(0x00609f20, SkipListConstructor_609f20, decltype(&SkipListConstructor_609f20), Original_SkipListConstructor_609f20,
           SkipListConstructor_609f20);
-S3RE_HOOK(0x00609ed0, SkipListConstructor_609ed0, SkipBaseConstructFn, Original_SkipListConstructor_609ed0,
+S3RE_HOOK(0x00609ed0, SkipListConstructor_609ed0, decltype(&SkipListConstructor_609ed0), Original_SkipListConstructor_609ed0,
           SkipListConstructor_609ed0);
-S3RE_HOOK(0x00458030, SkipListConstructor_458030, SkipBaseConstructFn, Original_SkipListConstructor_458030,
+S3RE_HOOK(0x00458030, SkipListConstructor_458030, decltype(&SkipListConstructor_458030), Original_SkipListConstructor_458030,
           SkipListConstructor_458030);
+using SkipDictConstructFn = decltype(&SkipDictConstructor_616020);
 S3RE_HOOK(0x00616020, SkipDictConstructor_616020, SkipDictConstructFn, Original_SkipDictConstructor_616020,
           SkipDictConstructor_616020);
-S3RE_HOOK(0x00609b90, SkipInsert_609b90, SkipInsertFn, Original_SkipInsert_609b90, SkipInsert_609b90);
-S3RE_HOOK(0x00472400, SkipInsert_472400, SkipInsertFn, Original_SkipInsert_472400, SkipInsert_472400);
-S3RE_HOOK(0x00499270, SkipInsert_499270, SkipInsertFn, Original_SkipInsert_499270, SkipInsert_499270);
-S3RE_HOOK(0x004a6aa0, SkipInsertPair_4a6aa0, SkipInsertPairFn, Original_SkipInsertPair_4a6aa0,
+S3RE_HOOK(0x00609b90, SkipInsert_609b90, decltype(&SkipInsert_609b90), Original_SkipInsert_609b90, SkipInsert_609b90);
+S3RE_HOOK(0x00472400, SkipInsert_472400, decltype(&SkipInsert_472400), Original_SkipInsert_472400, SkipInsert_472400);
+S3RE_HOOK(0x00499270, SkipInsert_499270, decltype(&SkipInsert_499270), Original_SkipInsert_499270, SkipInsert_499270);
+S3RE_HOOK(0x004a6aa0, SkipInsertPair_4a6aa0, decltype(&SkipInsertPair_4a6aa0), Original_SkipInsertPair_4a6aa0,
           SkipInsertPair_4a6aa0);
-S3RE_HOOK(0x004a6ba0, SkipInsertPair_4a6ba0, SkipInsertPairFn, Original_SkipInsertPair_4a6ba0,
+S3RE_HOOK(0x004a6ba0, SkipInsertPair_4a6ba0, decltype(&SkipInsertPair_4a6ba0), Original_SkipInsertPair_4a6ba0,
           SkipInsertPair_4a6ba0);
 
 // ---------------------------------------------------------------------------
@@ -367,8 +366,6 @@ S3RE_TEST(WatcomSkipListBase_ComparisonDetectsWrongImplementation) {
 // from drawer-r11.)
 // ---------------------------------------------------------------------------
 
-using KeyValueInsertFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, const std::uint32_t* key,
-                                                    const std::uint32_t* value);
 
 namespace {
 
@@ -386,6 +383,7 @@ std::uint32_t __fastcall SkipDictInsert_6160b0(std::uint32_t self, void*, const 
     return InsertKeyValue(self, key, value);
 }
 
+using KeyValueInsertFn = decltype(&SkipDictInsert_6160b0);
 S3RE_HOOK(0x006160b0, SkipDictInsert_6160b0, KeyValueInsertFn, Original_SkipDictInsert_6160b0, SkipDictInsert_6160b0);
 
 namespace {

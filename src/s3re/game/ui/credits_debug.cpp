@@ -86,8 +86,6 @@ constexpr std::uintptr_t kFclose = 0x00621459;   // the CRT's fclose
 constexpr std::size_t kFileLineBuffer = 128;
 
 using PrintFn = void(__fastcall*)(const char* text);
-using Print2Fn = void(__fastcall*)(const char* a, const char* b);
-using FileLineFn = void(__fastcall*)(const char* file, std::uint32_t line);
 
 void Print(const char* text) { S3RE_CALL(kDebugPrint, Credits_DebugPrint)(text); }
 void PrintFileLine(const char* file, std::uint32_t line) {
@@ -98,10 +96,6 @@ void PrintFileLine(const char* file, std::uint32_t line) {
 
 
 using ReportFn = void(__fastcall*)(const char* message, const char* file, std::uint32_t line);
-using ReportExceptionFn = void(__fastcall*)(void* exception, const char* message, const char* file,
-                                            std::uint32_t line);
-using TimerConstructFn = cmy::Timer*(__fastcall*)(cmy::Timer* self, void* edx, void* owner);
-using TimerNowFn = std::uint32_t(__fastcall*)(cmy::Timer* self, void* edx, std::int32_t now);
 
 void __fastcall Credits_DebugPrint(const char* text);
 void __fastcall Credits_DebugPrintLine(const char* text);
@@ -117,25 +111,30 @@ void __fastcall cmy_impuls_Timer_Update(cmy::Timer* self, void* edx, std::int32_
 void __fastcall cmy_impuls_Timer_Restart(cmy::Timer* self, void* edx, std::int32_t now);
 std::uint32_t __fastcall Credits_FileHandle_Destroy(void** self, void* edx);
 
-using FileHandleFn = std::uint32_t(__fastcall*)(void** self, void* edx);
 
-S3RE_HOOK(0x0059e6f0, Credits_DebugPrint, PrintFn, Original_Credits_DebugPrint, Credits_DebugPrint);
-S3RE_HOOK(0x0059e700, Credits_DebugPrintLine, PrintFn, Original_Credits_DebugPrintLine, Credits_DebugPrintLine);
+S3RE_HOOK(0x0059e6f0, Credits_DebugPrint, decltype(&Credits_DebugPrint), Original_Credits_DebugPrint, Credits_DebugPrint);
+S3RE_HOOK(0x0059e700, Credits_DebugPrintLine, decltype(&Credits_DebugPrintLine), Original_Credits_DebugPrintLine, Credits_DebugPrintLine);
+using Print2Fn = decltype(&Credits_DebugPrint2);
 S3RE_HOOK(0x0059e720, Credits_DebugPrint2, Print2Fn, Original_Credits_DebugPrint2, Credits_DebugPrint2);
+using FileLineFn = decltype(&Credits_DebugPrintFileLine);
 S3RE_HOOK(0x0059e730, Credits_DebugPrintFileLine, FileLineFn, Original_Credits_DebugPrintFileLine,
           Credits_DebugPrintFileLine);
-S3RE_HOOK(0x0059e760, Credits_ReportCaughtUnknown, ReportFn, Original_Credits_ReportCaughtUnknown,
+S3RE_HOOK(0x0059e760, Credits_ReportCaughtUnknown, decltype(&Credits_ReportCaughtUnknown), Original_Credits_ReportCaughtUnknown,
           Credits_ReportCaughtUnknown);
+using ReportExceptionFn = decltype(&Credits_ReportCaughtException);
 S3RE_HOOK(0x0059e790, Credits_ReportCaughtException, ReportExceptionFn, Original_Credits_ReportCaughtException,
           Credits_ReportCaughtException);
-S3RE_HOOK(0x0059e7d0, Credits_ReportCreatingException, ReportFn, Original_Credits_ReportCreatingException,
+S3RE_HOOK(0x0059e7d0, Credits_ReportCreatingException, decltype(&Credits_ReportCreatingException), Original_Credits_ReportCreatingException,
           Credits_ReportCreatingException);
+using TimerConstructFn = decltype(&cmy_impuls_Timer_Construct);
 S3RE_HOOK(0x0059f210, cmy_impuls_Timer_Construct, TimerConstructFn, Original_cmy_impuls_Timer_Construct,
           cmy_impuls_Timer_Construct);
+using TimerNowFn = decltype(&cmy_impuls_Timer_Fire);
 S3RE_HOOK(0x0059f230, cmy_impuls_Timer_Fire, TimerNowFn, Original_cmy_impuls_Timer_Fire, cmy_impuls_Timer_Fire);
 S3RE_HOOK(0x0059f250, cmy_impuls_Timer_Update, decltype(&cmy_impuls_Timer_Update), Original_cmy_impuls_Timer_Update, cmy_impuls_Timer_Update);
 S3RE_HOOK(0x0059f2a0, cmy_impuls_Timer_Restart, decltype(&cmy_impuls_Timer_Restart), Original_cmy_impuls_Timer_Restart,
           cmy_impuls_Timer_Restart);
+using FileHandleFn = decltype(&Credits_FileHandle_Destroy);
 S3RE_HOOK(0x0059fdf0, Credits_FileHandle_Destroy, FileHandleFn, Original_Credits_FileHandle_Destroy,
           Credits_FileHandle_Destroy);
 

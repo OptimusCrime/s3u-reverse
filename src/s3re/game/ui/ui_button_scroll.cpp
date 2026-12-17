@@ -315,34 +315,33 @@ std::uint32_t __fastcall CDropdown_Draw(std::uintptr_t self, void*, framework::C
 }
 
 
-using ButtonGetFn = std::uint32_t(__fastcall*)(const CButton* self, void* edx);
 using ButtonClickFn = std::uint32_t(__fastcall*)(CButton* self, void* edx);
 using ButtonSetFn = std::uint32_t(__fastcall*)(CButton* self, void* edx, std::uint32_t value);
-using ElementFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using ElementMessageFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, Message message);
-using ScrollByFn = std::uint32_t(__fastcall*)(CVScrollBar* self, void* edx, std::int32_t value);
 using ScrollRangeFn = std::uint32_t(__fastcall*)(CVScrollBar* self, void* edx, std::int32_t position,
                                                  std::int32_t range, std::int32_t page);
-using ScrollGetFn = std::uint32_t(__fastcall*)(const CVScrollBar* self, void* edx);
 using ArrowFn = std::uint32_t(__fastcall*)(CDropdown* self, void* edx, std::uint32_t button);
-using ElementArgFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using ElementDrawFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, framework::CSurface* surface, const RECT* a,
-                                                 const RECT* b);
 
+using ButtonGetFn = decltype(&CButton_IsPressed);
 S3RE_HOOK(0x0041a990, CButton_IsPressed, ButtonGetFn, Original_CButton_IsPressed, CButton_IsPressed);
 S3RE_HOOK(0x0041a9b0, CButton_Click, decltype(&CButton_Click), Original_CButton_Click, CButton_Click);
 S3RE_HOOK(0x0041aa20, CButton_SetChecked, decltype(&CButton_SetChecked), Original_CButton_SetChecked, CButton_SetChecked);
+using ElementFn = decltype(&CButton_KillFocus);
 S3RE_HOOK(0x0041aa40, CButton_KillFocus, ElementFn, Original_CButton_KillFocus, CButton_KillFocus);
-S3RE_HOOK(0x0041aaa0, CButton_OnLButtonDown, ElementMessageFn, Original_CButton_OnLButtonDown, CButton_OnLButtonDown);
-S3RE_HOOK(0x0041ab10, CButton_OnLButtonUp, ElementMessageFn, Original_CButton_OnLButtonUp, CButton_OnLButtonUp);
-S3RE_HOOK(0x0041ab70, CButton_OnMouseLeave, ElementMessageFn, Original_CButton_OnMouseLeave, CButton_OnMouseLeave);
+S3RE_HOOK(0x0041aaa0, CButton_OnLButtonDown, decltype(&CButton_OnLButtonDown), Original_CButton_OnLButtonDown, CButton_OnLButtonDown);
+S3RE_HOOK(0x0041ab10, CButton_OnLButtonUp, decltype(&CButton_OnLButtonUp), Original_CButton_OnLButtonUp, CButton_OnLButtonUp);
+S3RE_HOOK(0x0041ab70, CButton_OnMouseLeave, decltype(&CButton_OnMouseLeave), Original_CButton_OnMouseLeave, CButton_OnMouseLeave);
+using ScrollByFn = decltype(&CVScrollBar_ScrollBy);
 S3RE_HOOK(0x0041e290, CVScrollBar_ScrollBy, ScrollByFn, Original_CVScrollBar_ScrollBy, CVScrollBar_ScrollBy);
 S3RE_HOOK(0x0041e330, CVScrollBar_SetPosition, decltype(&CVScrollBar_SetPosition), Original_CVScrollBar_SetPosition, CVScrollBar_SetPosition);
 S3RE_HOOK(0x0041e380, CVScrollBar_SetRange, decltype(&CVScrollBar_SetRange), Original_CVScrollBar_SetRange, CVScrollBar_SetRange);
+using ScrollGetFn = decltype(&CVScrollBar_GetPosition);
 S3RE_HOOK(0x0041e400, CVScrollBar_GetPosition, ScrollGetFn, Original_CVScrollBar_GetPosition, CVScrollBar_GetPosition);
 S3RE_HOOK(0x00422590, CDropdown_OnArrowClicked, decltype(&CDropdown_OnArrowClicked), Original_CDropdown_OnArrowClicked, CDropdown_OnArrowClicked);
+using ElementArgFn = decltype(&CDropdown_OnFocusChanged);
 S3RE_HOOK(0x00422770, CDropdown_OnFocusChanged, ElementArgFn, Original_CDropdown_OnFocusChanged,
           CDropdown_OnFocusChanged);
+using ElementDrawFn = decltype(&CDropdown_Draw);
 S3RE_HOOK(0x004227d0, CDropdown_Draw, ElementDrawFn, Original_CDropdown_Draw, CDropdown_Draw);
 
 #if S3RE_WITH_TESTS

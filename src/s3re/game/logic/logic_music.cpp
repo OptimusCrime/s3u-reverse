@@ -109,7 +109,6 @@ void CallPlayNextMusicTrack(CLogicThread* thread) {
 }  // namespace
 
 using MusicFn = void(__fastcall*)(CLogicThread* self, void* edx);
-using StartMusicFn = void(__fastcall*)(CLogicThread* self, void* edx, std::int32_t playlist);
 
 // Purpose: Plays the next track of the CD music: the next one of the
 // current race's playlist, or the first of the next playlist when it has
@@ -166,11 +165,12 @@ void __fastcall CLogicThread_StopMusic(CLogicThread* self, void*) {
     CdStop();
 }
 
-S3RE_HOOK(0x0053f5f0, CLogicThread_PlayNextMusicTrack, MusicFn, Original_CLogicThread_PlayNextMusicTrack,
+S3RE_HOOK(0x0053f5f0, CLogicThread_PlayNextMusicTrack, decltype(&CLogicThread_PlayNextMusicTrack), Original_CLogicThread_PlayNextMusicTrack,
           CLogicThread_PlayNextMusicTrack);
+using StartMusicFn = decltype(&CLogicThread_StartMusic);
 S3RE_HOOK(0x0053f580, CLogicThread_StartMusic, StartMusicFn, Original_CLogicThread_StartMusic,
           CLogicThread_StartMusic);
-S3RE_HOOK(0x0053f5c0, CLogicThread_StopMusic, MusicFn, Original_CLogicThread_StopMusic, CLogicThread_StopMusic);
+S3RE_HOOK(0x0053f5c0, CLogicThread_StopMusic, decltype(&CLogicThread_StopMusic), Original_CLogicThread_StopMusic, CLogicThread_StopMusic);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------

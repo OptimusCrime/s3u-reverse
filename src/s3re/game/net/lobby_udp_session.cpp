@@ -275,30 +275,30 @@ std::uint32_t __fastcall Lobby_CUDPSession_IsReadable(s3re::game::lobby::CUDPSes
 std::uint32_t __fastcall Lobby_CUDPSession_Wait(s3re::game::lobby::CUDPSession* self, void* edx, std::uint32_t milliseconds,
                                                 std::uint32_t throwOnTimeout);
 
-using ConstructFn = void*(__fastcall*)(s3re::game::lobby::CUDPSession*, void*);
 using DestroyFn = std::uint32_t(__fastcall*)(s3re::game::lobby::CUDPSession*, void*);
-using DeletingFn = void*(__fastcall*)(s3re::game::lobby::CUDPSession*, void*, std::uint32_t);
-using OpenFn = std::uint32_t(__fastcall*)(s3re::game::lobby::CUDPSession*, void*, std::uint32_t);
-using CloseFn = std::int32_t(__fastcall*)(s3re::game::lobby::CUDPSession*, void*);
-using SendToFn = std::int32_t(__fastcall*)(s3re::game::lobby::CUDPSession*, void*, s3re::game::lobby::SocketAddress*, const void*, std::uint32_t);
 using RemoveFn = std::uint32_t(__fastcall*)(s3re::game::lobby::CUDPSession*, void*, void*);
-using ReadableFn = std::uint32_t(__fastcall*)(s3re::game::lobby::CUDPSession*, void*);
-using WaitFn = std::uint32_t(__fastcall*)(s3re::game::lobby::CUDPSession*, void*, std::uint32_t, std::uint32_t);
 
+using ConstructFn = decltype(&Lobby_CUDPSession_Construct);
 S3RE_HOOK(0x005edfd0, Lobby_CUDPSession_Construct, ConstructFn, Original_Lobby_CUDPSession_Construct,
           Lobby_CUDPSession_Construct);
 S3RE_HOOK(0x005ee0e0, Lobby_CUDPSession_Destroy, decltype(&Lobby_CUDPSession_Destroy), Original_Lobby_CUDPSession_Destroy,
           Lobby_CUDPSession_Destroy);
+using DeletingFn = decltype(&Lobby_CUDPSession_ScalarDeletingDestructor);
 S3RE_HOOK(0x005ee0c0, Lobby_CUDPSession_ScalarDeletingDestructor, DeletingFn,
           Original_Lobby_CUDPSession_ScalarDeletingDestructor, Lobby_CUDPSession_ScalarDeletingDestructor);
+using OpenFn = decltype(&Lobby_CUDPSession_Open);
 S3RE_HOOK(0x005ee280, Lobby_CUDPSession_Open, OpenFn, Original_Lobby_CUDPSession_Open, Lobby_CUDPSession_Open);
+using CloseFn = decltype(&Lobby_CUDPSession_Close);
 S3RE_HOOK(0x005ee520, Lobby_CUDPSession_Close, CloseFn, Original_Lobby_CUDPSession_Close, Lobby_CUDPSession_Close);
+using SendToFn = decltype(&Lobby_CUDPSession_SendTo);
 S3RE_HOOK(0x005ee580, Lobby_CUDPSession_SendTo, SendToFn, Original_Lobby_CUDPSession_SendTo,
           Lobby_CUDPSession_SendTo);
 S3RE_HOOK(0x005eea60, Lobby_CUDPSession_RemoveSender, decltype(&Lobby_CUDPSession_RemoveSender), Original_Lobby_CUDPSession_RemoveSender,
           Lobby_CUDPSession_RemoveSender);
+using ReadableFn = decltype(&Lobby_CUDPSession_IsReadable);
 S3RE_HOOK(0x005eeaf0, Lobby_CUDPSession_IsReadable, ReadableFn, Original_Lobby_CUDPSession_IsReadable,
           Lobby_CUDPSession_IsReadable);
+using WaitFn = decltype(&Lobby_CUDPSession_Wait);
 S3RE_HOOK(0x005eeb60, Lobby_CUDPSession_Wait, WaitFn, Original_Lobby_CUDPSession_Wait, Lobby_CUDPSession_Wait);
 
 // Purpose: Constructor of the lobby's UDP socket object: no socket yet, an

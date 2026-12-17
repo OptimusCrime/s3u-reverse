@@ -85,9 +85,6 @@ void __fastcall VectorBaseCopy_4732f0(VectorBase* self, void* edx, const VectorB
 namespace vt = game::vtables;
 
 using NewNodeFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t pair, std::int32_t level);
-using DictConstructFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
-using OneArgFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t arg);
-using BaseCopyFn = void(__fastcall*)(VectorBase* self, void* edx, const VectorBase* from);
 
 std::uint32_t __fastcall SkipNewNode_472e60(std::uint32_t self, void* edx, std::uint32_t pair, std::int32_t level);
 std::uint32_t __fastcall SkipNewNode_472c70(std::uint32_t self, void* edx, std::uint32_t pair, std::int32_t level);
@@ -99,16 +96,19 @@ void __fastcall VectorBaseCopy_4732f0(VectorBase* self, void* edx, const VectorB
 s3re::watcom::VectorBase* __fastcall SkipIterValue_472ef0(std::uint32_t self, void* edx, s3re::watcom::VectorBase* result);
 std::uint32_t __fastcall SkipNewNode_4a6d40(std::uint32_t self, void* edx, std::uint32_t pair, std::int32_t level);
 
-S3RE_HOOK(0x00472e60, SkipNewNode_472e60, NewNodeFn, Original_SkipNewNode_472e60, SkipNewNode_472e60);
-S3RE_HOOK(0x00472c70, SkipNewNode_472c70, NewNodeFn, Original_SkipNewNode_472c70, SkipNewNode_472c70);
-S3RE_HOOK(0x0060a6d0, SkipNewNode_60a6d0, NewNodeFn, Original_SkipNewNode_60a6d0, SkipNewNode_60a6d0);
-S3RE_HOOK(0x00459030, SkipNewNode_459030, NewNodeFn, Original_SkipNewNode_459030, SkipNewNode_459030);
+S3RE_HOOK(0x00472e60, SkipNewNode_472e60, decltype(&SkipNewNode_472e60), Original_SkipNewNode_472e60, SkipNewNode_472e60);
+S3RE_HOOK(0x00472c70, SkipNewNode_472c70, decltype(&SkipNewNode_472c70), Original_SkipNewNode_472c70, SkipNewNode_472c70);
+S3RE_HOOK(0x0060a6d0, SkipNewNode_60a6d0, decltype(&SkipNewNode_60a6d0), Original_SkipNewNode_60a6d0, SkipNewNode_60a6d0);
+S3RE_HOOK(0x00459030, SkipNewNode_459030, decltype(&SkipNewNode_459030), Original_SkipNewNode_459030, SkipNewNode_459030);
+using DictConstructFn = decltype(&SkipDictConstructor_457c10);
 S3RE_HOOK(0x00457c10, SkipDictConstructor_457c10, DictConstructFn, Original_SkipDictConstructor_457c10,
           SkipDictConstructor_457c10);
+using BaseCopyFn = decltype(&VectorBaseCopy_4732f0);
 S3RE_HOOK(0x004732f0, VectorBaseCopy_4732f0, BaseCopyFn, Original_VectorBaseCopy_4732f0, VectorBaseCopy_4732f0);
+using OneArgFn = decltype(&SkipDictCopy_609a20);
 S3RE_HOOK(0x00609a20, SkipDictCopy_609a20, OneArgFn, Original_SkipDictCopy_609a20, SkipDictCopy_609a20);
 S3RE_HOOK(0x00472ef0, SkipIterValue_472ef0, decltype(&SkipIterValue_472ef0), Original_SkipIterValue_472ef0, SkipIterValue_472ef0);
-S3RE_HOOK(0x004a6d40, SkipNewNode_4a6d40, NewNodeFn, Original_SkipNewNode_4a6d40, SkipNewNode_4a6d40);
+S3RE_HOOK(0x004a6d40, SkipNewNode_4a6d40, decltype(&SkipNewNode_4a6d40), Original_SkipNewNode_4a6d40, SkipNewNode_4a6d40);
 
 namespace {
 

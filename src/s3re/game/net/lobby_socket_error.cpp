@@ -113,8 +113,6 @@ CSocketError* AsError(void* self) {
     return static_cast<CSocketError*>(self);
 }
 
-using DescribeFn = String*(__fastcall*)(s3re::game::lobby::CSocketError* self, void* edx, String* result);
-
 }  // namespace
 
 void* __fastcall Lobby_CSocketError_Construct(s3re::game::lobby::CSocketError* self, void* edx, const String* message, std::int32_t code,
@@ -126,20 +124,21 @@ void __fastcall Lobby_ThrowSocketError(const char* condition, const char* file, 
                                        std::int32_t code);
 void __fastcall Lobby_CSocketAddress_Resolve(lobby::SocketAddress* self, void* edx);
 
-using ConstructFn = void*(__fastcall*)(s3re::game::lobby::CSocketError*, void*, const String*, std::int32_t, std::uint32_t);
 using DestroyFn = std::uint32_t(__fastcall*)(s3re::game::lobby::CSocketError*, void*);
-using DeletingFn = void*(__fastcall*)(s3re::game::lobby::CSocketError*, void*, std::uint32_t);
-using ThrowFn = void(__fastcall*)(const char*, const char*, std::int32_t, std::int32_t);
 using ResolveFn = void(__fastcall*)(lobby::SocketAddress*, void*);
 
+using ConstructFn = decltype(&Lobby_CSocketError_Construct);
 S3RE_HOOK(0x005ed800, Lobby_CSocketError_Construct, ConstructFn, Original_Lobby_CSocketError_Construct,
           Lobby_CSocketError_Construct);
 S3RE_HOOK(0x005ed990, Lobby_CSocketError_Destroy, decltype(&Lobby_CSocketError_Destroy), Original_Lobby_CSocketError_Destroy,
           Lobby_CSocketError_Destroy);
+using DeletingFn = decltype(&Lobby_CSocketError_ScalarDeletingDestructor);
 S3RE_HOOK(0x005ed970, Lobby_CSocketError_ScalarDeletingDestructor, DeletingFn,
           Original_Lobby_CSocketError_ScalarDeletingDestructor, Lobby_CSocketError_ScalarDeletingDestructor);
+using DescribeFn = decltype(&Lobby_CSocketError_Describe);
 S3RE_HOOK(0x005eda90, Lobby_CSocketError_Describe, DescribeFn, Original_Lobby_CSocketError_Describe,
           Lobby_CSocketError_Describe);
+using ThrowFn = decltype(&Lobby_ThrowSocketError);
 S3RE_HOOK(0x005edd80, Lobby_ThrowSocketError, ThrowFn, Original_Lobby_ThrowSocketError, Lobby_ThrowSocketError);
 S3RE_HOOK(0x005ed710, Lobby_CSocketAddress_Resolve, decltype(&Lobby_CSocketAddress_Resolve), Original_Lobby_CSocketAddress_Resolve,
           Lobby_CSocketAddress_Resolve);

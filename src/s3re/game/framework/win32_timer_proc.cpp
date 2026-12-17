@@ -35,8 +35,7 @@ std::uint32_t __stdcall Win32_CTimer_TimeProc(std::uint32_t, std::uint32_t, std:
     return reinterpret_cast<framework::CEvent*>(timer->event)->Set();
 }
 
-using TimeProcFn = std::uint32_t(__stdcall*)(std::uint32_t id, std::uint32_t message, std::uintptr_t user,
-                                             std::uintptr_t dw1, std::uintptr_t dw2);
+using TimeProcFn = decltype(&Win32_CTimer_TimeProc);
 S3RE_HOOK(0x0060d640, Win32_CTimer_TimeProc, TimeProcFn, Original_Win32_CTimer_TimeProc, Win32_CTimer_TimeProc);
 
 #if S3RE_WITH_TESTS

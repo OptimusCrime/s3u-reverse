@@ -168,10 +168,6 @@ std::uint32_t __fastcall StringVectorDestructor_459550(VectorBase* self, void*) 
     return DestroyStringVector(reinterpret_cast<VectorBase*>(reinterpret_cast<std::uintptr_t>(self) + 4));
 }
 
-using StringInsertAtFn = std::uint32_t(__fastcall*)(PtrVector* self, void* edx, std::int32_t index,
-                                                    const String* value);
-using StringRemoveAtFn = std::uint32_t(__fastcall*)(PtrVector* self, void* edx, std::int32_t index);
-
 namespace {
 
 constexpr std::uintptr_t kStringVectorResize = 0x0040a580;  // StringVector_Resize (ours)
@@ -250,8 +246,6 @@ std::uint32_t __fastcall StringVector_RemoveAt(PtrVector* self, void* /*edx*/, s
     return static_cast<std::uint32_t>(--self->filled);
 }
 
-using StringVectorCopyFn = VectorBase*(__fastcall*)(VectorBase* self, void* edx, const VectorBase* from);
-
 // Purpose: Copy constructor of a vector of strings (the console's command
 // list, the lobby's chat lines).
 namespace {
@@ -302,7 +296,7 @@ void __fastcall StringVector_BaseCopy(VectorBase* self, void* /*edx*/, const Vec
     }
 }
 
-using StringVectorBaseCopyFn = void(__fastcall*)(VectorBase* self, void* edx, const VectorBase* from);
+using StringVectorBaseCopyFn = decltype(&StringVector_BaseCopy);
 S3RE_HOOK(0x0040a380, StringVector_BaseCopy, StringVectorBaseCopyFn, Original_StringVector_BaseCopy,
           StringVector_BaseCopy);
 
@@ -314,9 +308,6 @@ struct KeyedStringVector {  // WCSkipListDictKeyVal<unsigned int, WCValOrderedVe
 #pragma pack(pop)
 static_assert(sizeof(KeyedStringVector) == 0x20);
 
-using KeyedCopyFn = KeyedStringVector*(__fastcall*)(KeyedStringVector* self, void* edx, const std::uint32_t* key,
-                                                    const VectorBase* value);
-
 // Purpose: Constructor of the menus' dictionary pairs of a key and a vector
 // of strings (copies both; the vector as the copy constructor above, whose
 // loop counter again gives each string's allocator byte).
@@ -327,30 +318,34 @@ KeyedStringVector* __fastcall KeyedStringVector_Construct(KeyedStringVector* sel
     return self;
 }
 
+using KeyedCopyFn = decltype(&KeyedStringVector_Construct);
 S3RE_HOOK(0x004582b0, KeyedStringVector_Construct, KeyedCopyFn, Original_KeyedStringVector_Construct,
           KeyedStringVector_Construct);
+using StringVectorCopyFn = decltype(&StringVector_CopyConstruct);
 S3RE_HOOK(0x00409c40, StringVector_CopyConstruct, StringVectorCopyFn, Original_StringVector_CopyConstruct,
           StringVector_CopyConstruct);
+using StringInsertAtFn = decltype(&StringVector_InsertAt);
 S3RE_HOOK(0x004148a0, StringVector_InsertAt, StringInsertAtFn, Original_StringVector_InsertAt,
           StringVector_InsertAt);
+using StringRemoveAtFn = decltype(&StringVector_RemoveAt);
 S3RE_HOOK(0x00429750, StringVector_RemoveAt, StringRemoveAtFn, Original_StringVector_RemoveAt,
           StringVector_RemoveAt);
 
-S3RE_HOOK(0x00409d50, StringVectorDestructor_409d50, StringVectorDestructorFn,
+S3RE_HOOK(0x00409d50, StringVectorDestructor_409d50, decltype(&StringVectorDestructor_409d50),
           Original_StringVectorDestructor_409d50, StringVectorDestructor_409d50);
-S3RE_HOOK(0x0044c980, StringVectorDestructor_44c980, StringVectorDestructorFn,
+S3RE_HOOK(0x0044c980, StringVectorDestructor_44c980, decltype(&StringVectorDestructor_44c980),
           Original_StringVectorDestructor_44c980, StringVectorDestructor_44c980);
-S3RE_HOOK(0x0040a280, StringVectorDestructor_40a280, StringVectorDestructorFn,
+S3RE_HOOK(0x0040a280, StringVectorDestructor_40a280, decltype(&StringVectorDestructor_40a280),
           Original_StringVectorDestructor_40a280, StringVectorDestructor_40a280);
-S3RE_HOOK(0x0044cf50, StringVectorDestructor_44cf50, StringVectorDestructorFn,
+S3RE_HOOK(0x0044cf50, StringVectorDestructor_44cf50, decltype(&StringVectorDestructor_44cf50),
           Original_StringVectorDestructor_44cf50, StringVectorDestructor_44cf50);
-S3RE_HOOK(0x005df310, StringVectorDestructor_5df310, StringVectorDestructorFn,
+S3RE_HOOK(0x005df310, StringVectorDestructor_5df310, decltype(&StringVectorDestructor_5df310),
           Original_StringVectorDestructor_5df310, StringVectorDestructor_5df310);
-S3RE_HOOK(0x00414770, StringVectorDestructor_414770, StringVectorDestructorFn,
+S3RE_HOOK(0x00414770, StringVectorDestructor_414770, decltype(&StringVectorDestructor_414770),
           Original_StringVectorDestructor_414770, StringVectorDestructor_414770);
-S3RE_HOOK(0x004583d0, StringVectorDestructor_4583d0, StringVectorDestructorFn,
+S3RE_HOOK(0x004583d0, StringVectorDestructor_4583d0, decltype(&StringVectorDestructor_4583d0),
           Original_StringVectorDestructor_4583d0, StringVectorDestructor_4583d0);
-S3RE_HOOK(0x00459550, StringVectorDestructor_459550, StringVectorDestructorFn,
+S3RE_HOOK(0x00459550, StringVectorDestructor_459550, decltype(&StringVectorDestructor_459550),
           Original_StringVectorDestructor_459550, StringVectorDestructor_459550);
 
 #if S3RE_WITH_TESTS

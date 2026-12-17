@@ -163,10 +163,10 @@ std::uint32_t __fastcall CDialog_OnKeyDown(std::uintptr_t self, void*, ui::Messa
 }
 
 using SetEnabledFn = void(__fastcall*)(ui::CGroupControl* self, void* edx, std::uint32_t enabled);
-using DialogKeyFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, ui::Message message);
 
 S3RE_HOOK(0x0041a680, CGroupControl_SetEnabled, decltype(&CGroupControl_SetEnabled), Original_CGroupControl_SetEnabled,
           CGroupControl_SetEnabled);
+using DialogKeyFn = decltype(&CDialog_OnKeyDown);
 S3RE_HOOK(0x00427940, CDialog_OnKeyDown, DialogKeyFn, Original_CDialog_OnKeyDown, CDialog_OnKeyDown);
 
 #if S3RE_WITH_TESTS

@@ -77,8 +77,6 @@ void* CopyException(void* self, const CException* other, std::uint32_t mostDeriv
 }  // namespace
 
 using ExceptionCopyFn = void*(__fastcall*)(void* self, void* edx, const s3re::game::framework::CException* other, std::uint32_t mostDerived);
-using StringGetterFn = String*(__fastcall*)(void* self, void* edx, String* result);
-using DwordGetterFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 
 void* __fastcall Win32_CException_CopyConstruct(s3re::game::framework::CException* self, void* edx, const s3re::game::framework::CException* other, std::uint32_t mostDerived);
 void* __fastcall Win32_CRunTimeError_CopyConstruct(s3re::game::framework::CException* self, void* edx, const s3re::game::framework::CException* other,
@@ -90,7 +88,9 @@ S3RE_HOOK(0x00610690, Win32_CException_CopyConstruct, decltype(&Win32_CException
           Win32_CException_CopyConstruct);
 S3RE_HOOK(0x00610510, Win32_CRunTimeError_CopyConstruct, decltype(&Win32_CRunTimeError_CopyConstruct), Original_Win32_CRunTimeError_CopyConstruct,
           Win32_CRunTimeError_CopyConstruct);
+using StringGetterFn = decltype(&GetMemberString1c);
 S3RE_HOOK(0x00613910, GetMemberString1c, StringGetterFn, Original_GetMemberString1c, GetMemberString1c);
+using DwordGetterFn = decltype(&GetMemberDword18);
 S3RE_HOOK(0x00613900, GetMemberDword18, DwordGetterFn, Original_GetMemberDword18, GetMemberDword18);
 
 // Purpose: copies a framework exception (its message).

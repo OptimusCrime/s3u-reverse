@@ -389,86 +389,86 @@ std::uint32_t __stdcall MessageBlockVectorEquivalent(std::uint32_t a, std::uint3
     return keyA == S3RE_CALL_AS(kMessageBlockKey, game::Lobby_GetMemberOfPartAt4, KeyFn)(b, nullptr) ? 1 : 0;
 }
 
-S3RE_HOOK(0x00462850, UShortVectorEquivalent, VectorCallbackFn, Original_UShortVectorEquivalent,
+S3RE_HOOK(0x00462850, UShortVectorEquivalent, decltype(&UShortVectorEquivalent), Original_UShortVectorEquivalent,
           UShortVectorEquivalent);
-S3RE_HOOK(0x0044c910, StringVectorLessThan, VectorCallbackFn, Original_StringVectorLessThan, StringVectorLessThan);
-S3RE_HOOK(0x00499050, ChunkDescriptionEquivalent, VectorCallbackFn, Original_ChunkDescriptionEquivalent,
+S3RE_HOOK(0x0044c910, StringVectorLessThan, decltype(&StringVectorLessThan), Original_StringVectorLessThan, StringVectorLessThan);
+S3RE_HOOK(0x00499050, ChunkDescriptionEquivalent, decltype(&ChunkDescriptionEquivalent), Original_ChunkDescriptionEquivalent,
           ChunkDescriptionEquivalent);
-S3RE_HOOK(0x00457a70, SkipDictKeyLess_457a70, VectorCallbackFn, Original_SkipDictKeyLess_457a70,
+S3RE_HOOK(0x00457a70, SkipDictKeyLess_457a70, decltype(&SkipDictKeyLess_457a70), Original_SkipDictKeyLess_457a70,
           SkipDictKeyLess_457a70);
-S3RE_HOOK(0x004a6b20, SkipDictKeyLess_4a6b20, VectorCallbackFn, Original_SkipDictKeyLess_4a6b20,
+S3RE_HOOK(0x004a6b20, SkipDictKeyLess_4a6b20, decltype(&SkipDictKeyLess_4a6b20), Original_SkipDictKeyLess_4a6b20,
           SkipDictKeyLess_4a6b20);
-S3RE_HOOK(0x00428100, SkipDictKeyLess_428100, VectorCallbackFn, Original_SkipDictKeyLess_428100,
+S3RE_HOOK(0x00428100, SkipDictKeyLess_428100, decltype(&SkipDictKeyLess_428100), Original_SkipDictKeyLess_428100,
           SkipDictKeyLess_428100);
-S3RE_HOOK(0x004a6b00, SkipDictKeyEqual_4a6b00, VectorCallbackFn, Original_SkipDictKeyEqual_4a6b00,
+S3RE_HOOK(0x004a6b00, SkipDictKeyEqual_4a6b00, decltype(&SkipDictKeyEqual_4a6b00), Original_SkipDictKeyEqual_4a6b00,
           SkipDictKeyEqual_4a6b00);
-S3RE_HOOK(0x005c33a0, SkipDictKeyEqual_5c33a0, VectorCallbackFn, Original_SkipDictKeyEqual_5c33a0,
+S3RE_HOOK(0x005c33a0, SkipDictKeyEqual_5c33a0, decltype(&SkipDictKeyEqual_5c33a0), Original_SkipDictKeyEqual_5c33a0,
           SkipDictKeyEqual_5c33a0);
-S3RE_HOOK(0x005c33c0, SkipDictKeyLess_5c33c0, VectorCallbackFn, Original_SkipDictKeyLess_5c33c0,
+S3RE_HOOK(0x005c33c0, SkipDictKeyLess_5c33c0, decltype(&SkipDictKeyLess_5c33c0), Original_SkipDictKeyLess_5c33c0,
           SkipDictKeyLess_5c33c0);
-S3RE_HOOK(0x00437530, PlayerVectorEquivalent, VectorCallbackFn, Original_PlayerVectorEquivalent,
+S3RE_HOOK(0x00437530, PlayerVectorEquivalent, decltype(&PlayerVectorEquivalent), Original_PlayerVectorEquivalent,
           PlayerVectorEquivalent);
-S3RE_HOOK(0x00437550, TeamVectorLessThan, VectorCallbackFn, Original_TeamVectorLessThan, TeamVectorLessThan);
-S3RE_HOOK(0x0044c4a0, LobbyVectorEquivalent, VectorCallbackFn, Original_LobbyVectorEquivalent,
+S3RE_HOOK(0x00437550, TeamVectorLessThan, decltype(&TeamVectorLessThan), Original_TeamVectorLessThan, TeamVectorLessThan);
+S3RE_HOOK(0x0044c4a0, LobbyVectorEquivalent, decltype(&LobbyVectorEquivalent), Original_LobbyVectorEquivalent,
           LobbyVectorEquivalent);
-S3RE_HOOK(0x0044cb00, VectorCallback_44cb00, VectorCallbackFn, Original_VectorCallback_44cb00,
+S3RE_HOOK(0x0044cb00, VectorCallback_44cb00, decltype(&VectorCallback_44cb00), Original_VectorCallback_44cb00,
           VectorCallback_44cb00);
-S3RE_HOOK(0x0044cbc0, VectorCallback_44cbc0, VectorCallbackFn, Original_VectorCallback_44cbc0,
+S3RE_HOOK(0x0044cbc0, VectorCallback_44cbc0, decltype(&VectorCallback_44cbc0), Original_VectorCallback_44cbc0,
           VectorCallback_44cbc0);
-S3RE_HOOK(0x00462960, VectorCallback_462960, VectorCallbackFn, Original_VectorCallback_462960,
+S3RE_HOOK(0x00462960, VectorCallback_462960, decltype(&VectorCallback_462960), Original_VectorCallback_462960,
           VectorCallback_462960);
-S3RE_HOOK(0x00462980, VectorCallback_462980, VectorCallbackFn, Original_VectorCallback_462980,
+S3RE_HOOK(0x00462980, VectorCallback_462980, decltype(&VectorCallback_462980), Original_VectorCallback_462980,
           VectorCallback_462980);
-S3RE_HOOK(0x004682f0, VectorCallback_4682f0, VectorCallbackFn, Original_VectorCallback_4682f0,
+S3RE_HOOK(0x004682f0, VectorCallback_4682f0, decltype(&VectorCallback_4682f0), Original_VectorCallback_4682f0,
           VectorCallback_4682f0);
-S3RE_HOOK(0x00541650, VectorCallback_541650, VectorCallbackFn, Original_VectorCallback_541650,
+S3RE_HOOK(0x00541650, VectorCallback_541650, decltype(&VectorCallback_541650), Original_VectorCallback_541650,
           VectorCallback_541650);
-S3RE_HOOK(0x00541670, VectorCallback_541670, VectorCallbackFn, Original_VectorCallback_541670,
+S3RE_HOOK(0x00541670, VectorCallback_541670, decltype(&VectorCallback_541670), Original_VectorCallback_541670,
           VectorCallback_541670);
-S3RE_HOOK(0x005b7aa0, VectorCallback_5b7aa0, VectorCallbackFn, Original_VectorCallback_5b7aa0,
+S3RE_HOOK(0x005b7aa0, VectorCallback_5b7aa0, decltype(&VectorCallback_5b7aa0), Original_VectorCallback_5b7aa0,
           VectorCallback_5b7aa0);
-S3RE_HOOK(0x005b7bf0, VectorCallback_5b7bf0, VectorCallbackFn, Original_VectorCallback_5b7bf0,
+S3RE_HOOK(0x005b7bf0, VectorCallback_5b7bf0, decltype(&VectorCallback_5b7bf0), Original_VectorCallback_5b7bf0,
           VectorCallback_5b7bf0);
-S3RE_HOOK(0x005bdbb0, VectorCallback_5bdbb0, VectorCallbackFn, Original_VectorCallback_5bdbb0,
+S3RE_HOOK(0x005bdbb0, VectorCallback_5bdbb0, decltype(&VectorCallback_5bdbb0), Original_VectorCallback_5bdbb0,
           VectorCallback_5bdbb0);
-S3RE_HOOK(0x005dd740, VectorCallback_5dd740, VectorCallbackFn, Original_VectorCallback_5dd740,
+S3RE_HOOK(0x005dd740, VectorCallback_5dd740, decltype(&VectorCallback_5dd740), Original_VectorCallback_5dd740,
           VectorCallback_5dd740);
-S3RE_HOOK(0x005dd880, VectorCallback_5dd880, VectorCallbackFn, Original_VectorCallback_5dd880,
+S3RE_HOOK(0x005dd880, VectorCallback_5dd880, decltype(&VectorCallback_5dd880), Original_VectorCallback_5dd880,
           VectorCallback_5dd880);
-S3RE_HOOK(0x005ddb80, VectorCallback_5ddb80, VectorCallbackFn, Original_VectorCallback_5ddb80,
+S3RE_HOOK(0x005ddb80, VectorCallback_5ddb80, decltype(&VectorCallback_5ddb80), Original_VectorCallback_5ddb80,
           VectorCallback_5ddb80);
-S3RE_HOOK(0x00609920, VectorCallback_609920, VectorCallbackFn, Original_VectorCallback_609920,
+S3RE_HOOK(0x00609920, VectorCallback_609920, decltype(&VectorCallback_609920), Original_VectorCallback_609920,
           VectorCallback_609920);
-S3RE_HOOK(0x00472180, VectorCallback_472180, VectorCallbackFn, Original_VectorCallback_472180,
+S3RE_HOOK(0x00472180, VectorCallback_472180, decltype(&VectorCallback_472180), Original_VectorCallback_472180,
           VectorCallback_472180);
-S3RE_HOOK(0x004721a0, VectorCallback_4721a0, VectorCallbackFn, Original_VectorCallback_4721a0,
+S3RE_HOOK(0x004721a0, VectorCallback_4721a0, decltype(&VectorCallback_4721a0), Original_VectorCallback_4721a0,
           VectorCallback_4721a0);
-S3RE_HOOK(0x00472220, VectorCallback_472220, VectorCallbackFn, Original_VectorCallback_472220,
+S3RE_HOOK(0x00472220, VectorCallback_472220, decltype(&VectorCallback_472220), Original_VectorCallback_472220,
           VectorCallback_472220);
-S3RE_HOOK(0x004722a0, VectorCallback_4722a0, VectorCallbackFn, Original_VectorCallback_4722a0,
+S3RE_HOOK(0x004722a0, VectorCallback_4722a0, decltype(&VectorCallback_4722a0), Original_VectorCallback_4722a0,
           VectorCallback_4722a0);
-S3RE_HOOK(0x004722c0, VectorCallback_4722c0, VectorCallbackFn, Original_VectorCallback_4722c0,
+S3RE_HOOK(0x004722c0, VectorCallback_4722c0, decltype(&VectorCallback_4722c0), Original_VectorCallback_4722c0,
           VectorCallback_4722c0);
-S3RE_HOOK(0x00472340, VectorCallback_472340, VectorCallbackFn, Original_VectorCallback_472340,
+S3RE_HOOK(0x00472340, VectorCallback_472340, decltype(&VectorCallback_472340), Original_VectorCallback_472340,
           VectorCallback_472340);
-S3RE_HOOK(0x005b7930, VectorCallback_5b7930, VectorCallbackFn, Original_VectorCallback_5b7930,
+S3RE_HOOK(0x005b7930, VectorCallback_5b7930, decltype(&VectorCallback_5b7930), Original_VectorCallback_5b7930,
           VectorCallback_5b7930);
-S3RE_HOOK(0x00462ac0, VectorCallback_462ac0, VectorCallbackFn, Original_VectorCallback_462ac0,
+S3RE_HOOK(0x00462ac0, VectorCallback_462ac0, decltype(&VectorCallback_462ac0), Original_VectorCallback_462ac0,
           VectorCallback_462ac0);
-S3RE_HOOK(0x00462ae0, VectorCallback_462ae0, VectorCallbackFn, Original_VectorCallback_462ae0,
+S3RE_HOOK(0x00462ae0, VectorCallback_462ae0, decltype(&VectorCallback_462ae0), Original_VectorCallback_462ae0,
           VectorCallback_462ae0);
-S3RE_HOOK(0x005f3da0, VectorCallback_5f3da0, VectorCallbackFn, Original_VectorCallback_5f3da0,
+S3RE_HOOK(0x005f3da0, VectorCallback_5f3da0, decltype(&VectorCallback_5f3da0), Original_VectorCallback_5f3da0,
           VectorCallback_5f3da0);
-S3RE_HOOK(0x005f3dc0, VectorCallback_5f3dc0, VectorCallbackFn, Original_VectorCallback_5f3dc0,
+S3RE_HOOK(0x005f3dc0, VectorCallback_5f3dc0, decltype(&VectorCallback_5f3dc0), Original_VectorCallback_5f3dc0,
           VectorCallback_5f3dc0);
-S3RE_HOOK(0x006099e0, SkipDictKeyEqual_6099e0, VectorCallbackFn, Original_SkipDictKeyEqual_6099e0, SkipDictKeyEqual_6099e0);
-S3RE_HOOK(0x00609a00, SkipDictKeyLess_609a00, VectorCallbackFn, Original_SkipDictKeyLess_609a00, SkipDictKeyLess_609a00);
-S3RE_HOOK(0x004723c0, SkipDictKeyEqual_4723c0, VectorCallbackFn, Original_SkipDictKeyEqual_4723c0, SkipDictKeyEqual_4723c0);
-S3RE_HOOK(0x004723e0, SkipDictKeyLess_4723e0, VectorCallbackFn, Original_SkipDictKeyLess_4723e0, SkipDictKeyLess_4723e0);
-S3RE_HOOK(0x00427f80, BoolListEquivalent, VectorCallbackFn, Original_BoolListEquivalent, BoolListEquivalent);
-S3RE_HOOK(0x00427fa0, MessageListEquivalent, VectorCallbackFn, Original_MessageListEquivalent, MessageListEquivalent);
-S3RE_HOOK(0x00414180, IntVectorLessThan, VectorCallbackFn, Original_IntVectorLessThan, IntVectorLessThan);
-S3RE_HOOK(0x00609ce0, MessageBlockVectorEquivalent, VectorCallbackFn, Original_MessageBlockVectorEquivalent, MessageBlockVectorEquivalent);
+S3RE_HOOK(0x006099e0, SkipDictKeyEqual_6099e0, decltype(&SkipDictKeyEqual_6099e0), Original_SkipDictKeyEqual_6099e0, SkipDictKeyEqual_6099e0);
+S3RE_HOOK(0x00609a00, SkipDictKeyLess_609a00, decltype(&SkipDictKeyLess_609a00), Original_SkipDictKeyLess_609a00, SkipDictKeyLess_609a00);
+S3RE_HOOK(0x004723c0, SkipDictKeyEqual_4723c0, decltype(&SkipDictKeyEqual_4723c0), Original_SkipDictKeyEqual_4723c0, SkipDictKeyEqual_4723c0);
+S3RE_HOOK(0x004723e0, SkipDictKeyLess_4723e0, decltype(&SkipDictKeyLess_4723e0), Original_SkipDictKeyLess_4723e0, SkipDictKeyLess_4723e0);
+S3RE_HOOK(0x00427f80, BoolListEquivalent, decltype(&BoolListEquivalent), Original_BoolListEquivalent, BoolListEquivalent);
+S3RE_HOOK(0x00427fa0, MessageListEquivalent, decltype(&MessageListEquivalent), Original_MessageListEquivalent, MessageListEquivalent);
+S3RE_HOOK(0x00414180, IntVectorLessThan, decltype(&IntVectorLessThan), Original_IntVectorLessThan, IntVectorLessThan);
+S3RE_HOOK(0x00609ce0, MessageBlockVectorEquivalent, decltype(&MessageBlockVectorEquivalent), Original_MessageBlockVectorEquivalent, MessageBlockVectorEquivalent);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------

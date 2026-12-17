@@ -199,15 +199,8 @@ std::uint32_t CallCreateEx(void* self, const CreateStruct* cs) {
 }  // namespace
 
 using WindowCreateFn = std::uint32_t(__fastcall*)(void* self, void* edx, const msvc6::String* title);
-using WindowCreateExFn = std::uint32_t(__fastcall*)(void* self, void* edx, const void* cs);
-using WindowClassFn = void*(__fastcall*)(void* self, void* edx, void* out);
 using WindowProcFn = std::uint32_t(__fastcall*)(void* self, void* edx, void* window, std::uint32_t message,
                                                 std::uint32_t wParam, std::uint32_t lParam);
-using StaticWindowProcFn = std::uint32_t(__stdcall*)(void* window, std::uint32_t message, std::uint32_t wParam,
-                                                     std::uint32_t lParam);
-using WindowHandlerFn = std::uint32_t(__fastcall*)(void* self, void* edx, void* window);
-using ActivateAppFn = std::uint32_t(__fastcall*)(void* self, void* edx, void* window, std::uint32_t active,
-                                                 std::uint32_t threadId);
 using WindowDestroyFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 
 std::uint32_t __fastcall Win32_CWindow_Create(void* self, void* edx, const msvc6::String* title);
@@ -233,26 +226,31 @@ void __fastcall Win32_CWindowBase_Destructor(s3re::game::framework::CWindowBase*
 void __fastcall Win32_CWindow_Destructor(s3re::game::framework::CWindowBase* self, void* edx);
 void __fastcall DirectX_CGameMainWindow_Destructor(void* self, void* edx);
 
-S3RE_HOOK(0x0060fea0, Win32_CWindow_Create, WindowCreateFn, Original_Win32_CWindow_Create, Win32_CWindow_Create);
+S3RE_HOOK(0x0060fea0, Win32_CWindow_Create, decltype(&Win32_CWindow_Create), Original_Win32_CWindow_Create, Win32_CWindow_Create);
+using WindowCreateExFn = decltype(&Win32_CWindow_CreateEx);
 S3RE_HOOK(0x0060ff00, Win32_CWindow_CreateEx, WindowCreateExFn, Original_Win32_CWindow_CreateEx,
           Win32_CWindow_CreateEx);
+using WindowClassFn = decltype(&Win32_CWindow_GetWindowClass);
 S3RE_HOOK(0x0060ffa0, Win32_CWindow_GetWindowClass, WindowClassFn, Original_Win32_CWindow_GetWindowClass,
           Win32_CWindow_GetWindowClass);
-S3RE_HOOK(0x00610020, Win32_CWindow_WindowProc, WindowProcFn, Original_Win32_CWindow_WindowProc,
+S3RE_HOOK(0x00610020, Win32_CWindow_WindowProc, decltype(&Win32_CWindow_WindowProc), Original_Win32_CWindow_WindowProc,
           Win32_CWindow_WindowProc);
+using StaticWindowProcFn = decltype(&Win32_CWindow_StaticWindowProc);
 S3RE_HOOK(0x00610040, Win32_CWindow_StaticWindowProc, StaticWindowProcFn, Original_Win32_CWindow_StaticWindowProc,
           Win32_CWindow_StaticWindowProc);
+using WindowHandlerFn = decltype(&Win32_CMainWindow_OnDestroy);
 S3RE_HOOK(0x006100d0, Win32_CMainWindow_OnDestroy, WindowHandlerFn, Original_Win32_CMainWindow_OnDestroy,
           Win32_CMainWindow_OnDestroy);
-S3RE_HOOK(0x006100e0, Win32_CMainWindow_WindowProc, WindowProcFn, Original_Win32_CMainWindow_WindowProc,
+S3RE_HOOK(0x006100e0, Win32_CMainWindow_WindowProc, decltype(&Win32_CMainWindow_WindowProc), Original_Win32_CMainWindow_WindowProc,
           Win32_CMainWindow_WindowProc);
+using ActivateAppFn = decltype(&DirectX_CDirectXMainWindow_OnActivateApp);
 S3RE_HOOK(0x005b9000, DirectX_CDirectXMainWindow_OnActivateApp, ActivateAppFn,
           Original_DirectX_CDirectXMainWindow_OnActivateApp, DirectX_CDirectXMainWindow_OnActivateApp);
-S3RE_HOOK(0x005b9020, DirectX_CDirectXMainWindow_WindowProc, WindowProcFn,
+S3RE_HOOK(0x005b9020, DirectX_CDirectXMainWindow_WindowProc, decltype(&DirectX_CDirectXMainWindow_WindowProc),
           Original_DirectX_CDirectXMainWindow_WindowProc, DirectX_CDirectXMainWindow_WindowProc);
-S3RE_HOOK(0x005b5d50, DirectX_CGameMainWindow_Create, WindowCreateFn, Original_DirectX_CGameMainWindow_Create,
+S3RE_HOOK(0x005b5d50, DirectX_CGameMainWindow_Create, decltype(&DirectX_CGameMainWindow_Create), Original_DirectX_CGameMainWindow_Create,
           DirectX_CGameMainWindow_Create);
-S3RE_HOOK(0x005b5ea0, DirectX_CGameMainWindow_WindowProc, WindowProcFn, Original_DirectX_CGameMainWindow_WindowProc,
+S3RE_HOOK(0x005b5ea0, DirectX_CGameMainWindow_WindowProc, decltype(&DirectX_CGameMainWindow_WindowProc), Original_DirectX_CGameMainWindow_WindowProc,
           DirectX_CGameMainWindow_WindowProc);
 S3RE_HOOK(0x0060f9a0, Win32_CWindowBase_Destructor, decltype(&Win32_CWindowBase_Destructor), Original_Win32_CWindowBase_Destructor,
           Win32_CWindowBase_Destructor);

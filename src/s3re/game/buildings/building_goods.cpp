@@ -123,8 +123,6 @@ std::uint32_t SetWord(CGameData* world, std::uint32_t building, std::uint32_t go
 
 using GetInputFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t building,
                                               std::uint32_t goods);
-using SetInputFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t building,
-                                              std::uint32_t goods, std::uint32_t value);
 
 // Purpose: Every building takes in up to three kinds of goods (a construction site takes building
 // materials). For one kind of goods, this reads the link to the next building in the area's 'wants
@@ -153,12 +151,13 @@ std::uint32_t __fastcall CGameData_SetBuildingInputWord24(CGameData* world, void
     return SetWord(world, building, goods, value, kWord24, texts::kIllegalGoodCheck4);
 }
 
-S3RE_HOOK(0x004df150, CGameData_BuildingInputWord2A, GetInputFn, Original_CGameData_BuildingInputWord2A,
+S3RE_HOOK(0x004df150, CGameData_BuildingInputWord2A, decltype(&CGameData_BuildingInputWord2A), Original_CGameData_BuildingInputWord2A,
           CGameData_BuildingInputWord2A);
-S3RE_HOOK(0x004df220, CGameData_BuildingInputWord24, GetInputFn, Original_CGameData_BuildingInputWord24,
+S3RE_HOOK(0x004df220, CGameData_BuildingInputWord24, decltype(&CGameData_BuildingInputWord24), Original_CGameData_BuildingInputWord24,
           CGameData_BuildingInputWord24);
 S3RE_HOOK(0x004df2f0, CGameData_SetBuildingInputWord2A, decltype(&CGameData_SetBuildingInputWord2A), Original_CGameData_SetBuildingInputWord2A,
           CGameData_SetBuildingInputWord2A);
+using SetInputFn = decltype(&CGameData_SetBuildingInputWord24);
 S3RE_HOOK(0x004df3c0, CGameData_SetBuildingInputWord24, SetInputFn, Original_CGameData_SetBuildingInputWord24,
           CGameData_SetBuildingInputWord24);
 
@@ -185,10 +184,6 @@ std::uint32_t Address(const void* p) {
 }
 
 }  // namespace
-
-using AddRequestFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t building,
-                                                std::uint32_t goods, std::uint32_t amount, std::uint32_t condition);
-using RemoveRequestsFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t building);
 
 // Purpose: A building asks for goods: it is added to its area's list of buildings that want that kind of
 // goods, together with the amount. Carriers serve these lists.
@@ -250,8 +245,10 @@ std::uint32_t __fastcall CGameData_RemoveBuildingFromAreaRequests(CGameData* wor
     return last;
 }
 
+using AddRequestFn = decltype(&CGameData_AddBuildingGoodsRequest);
 S3RE_HOOK(0x004ddf30, CGameData_AddBuildingGoodsRequest, AddRequestFn, Original_CGameData_AddBuildingGoodsRequest,
           CGameData_AddBuildingGoodsRequest);
+using RemoveRequestsFn = decltype(&CGameData_RemoveBuildingFromAreaRequests);
 S3RE_HOOK(0x004def80, CGameData_RemoveBuildingFromAreaRequests, RemoveRequestsFn,
           Original_CGameData_RemoveBuildingFromAreaRequests, CGameData_RemoveBuildingFromAreaRequests);
 
@@ -504,9 +501,6 @@ S3RE_TEST(CGameData_RemoveBuildingFromAreaRequests_ComparisonDetectsWrongImpleme
 // unused (overwritten). ret 8.
 // ---------------------------------------------------------------------------
 
-using PriorityFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t amount,
-                                              std::uint32_t coming);
-
 // Purpose: How urgently a building asks for more of an input good: high when its input pile is empty and
 // nothing is on the way, lower for every unit there or coming (probably the request priority).
 std::uint32_t __fastcall CGameData_GoodsRequestPriority(CGameData*, void*, std::uint32_t amount, std::uint32_t coming) {
@@ -516,6 +510,7 @@ std::uint32_t __fastcall CGameData_GoodsRequestPriority(CGameData*, void*, std::
     return kEmptyPriority - amount * kPerUnitThere - coming * kPerUnitComing;  // 32-bit wrap as in the original
 }
 
+using PriorityFn = decltype(&CGameData_GoodsRequestPriority);
 S3RE_HOOK(0x004ff380, CGameData_GoodsRequestPriority, PriorityFn, Original_CGameData_GoodsRequestPriority,
           CGameData_GoodsRequestPriority);
 

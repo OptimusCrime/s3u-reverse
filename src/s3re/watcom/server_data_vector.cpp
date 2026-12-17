@@ -90,9 +90,9 @@ std::uint32_t __fastcall ServerDataVector_InsertAt(VectorBase* self, void* edx, 
                                                    std::uint32_t value);
 std::uint32_t __fastcall LobbyPairVector_InsertAt2(VectorBase* self, void* edx, std::int32_t index,
                                                    std::uint32_t value);
-S3RE_HOOK(0x005f40f0, ServerDataVector_InsertAt, ServerInsertFn, Original_ServerDataVector_InsertAt,
+S3RE_HOOK(0x005f40f0, ServerDataVector_InsertAt, decltype(&ServerDataVector_InsertAt), Original_ServerDataVector_InsertAt,
           ServerDataVector_InsertAt);
-S3RE_HOOK(0x005e0ea0, LobbyPairVector_InsertAt2, ServerInsertFn, Original_LobbyPairVector_InsertAt2,
+S3RE_HOOK(0x005e0ea0, LobbyPairVector_InsertAt2, decltype(&LobbyPairVector_InsertAt2), Original_LobbyPairVector_InsertAt2,
           LobbyPairVector_InsertAt2);
 
 namespace {

@@ -381,16 +381,14 @@ void OrderSmallTower(const WrappedPos& pos) {
 
 }  // namespace
 
-using ExpandRunFn = void(__fastcall*)(ExpandEmpireAgent* self, void* edx);
-using ExpandOrdersFn = void(__fastcall*)(ExpandEmpireAgent* self, void* edx, std::uint32_t x, std::uint32_t y,
-                                                  std::uint32_t radius);
-
 void __fastcall GLOBAL_EXPAND_EMPIRE_AGENT_Run(ExpandEmpireAgent* self, void* edx);
 void __fastcall GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(ExpandEmpireAgent* self, void* edx, std::uint32_t x,
                                                                     std::uint32_t y, std::uint32_t radius);
 
+using ExpandRunFn = decltype(&GLOBAL_EXPAND_EMPIRE_AGENT_Run);
 S3RE_HOOK(0x0056cd20, GLOBAL_EXPAND_EMPIRE_AGENT_Run, ExpandRunFn, Original_GLOBAL_EXPAND_EMPIRE_AGENT_Run,
           GLOBAL_EXPAND_EMPIRE_AGENT_Run);
+using ExpandOrdersFn = decltype(&GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders);
 S3RE_HOOK(0x0056cd90, GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders, ExpandOrdersFn,
           Original_GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders, GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders);
 

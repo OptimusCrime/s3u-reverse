@@ -55,11 +55,7 @@ namespace s3re::thirdparty {
 const char* __fastcall Win32_GetFilePart(const char* path, void* edx);
 const char* __fastcall Win32_GetExceptionDescription(std::uint32_t code, void* edx);
 
-using HprintfFn = void(__cdecl*)(void* file, const char* format, ...);
-using PrintTimeFn = void(__fastcall*)(char* output, void* edx, FILETIME time);
-using ShowModuleInfoFn = void(__fastcall*)(void* file, const std::uint8_t* module);
 using RecordFileFn = void(__fastcall*)(void* file);
-using RecordExceptionInfoFn = int(__cdecl*)(const EXCEPTION_POINTERS* data, const char* message);
 
 void __cdecl Win32_hprintf(void* file, const char* format, ...);
 void __fastcall Win32_PrintTime(char* output, void* edx, FILETIME time);
@@ -68,12 +64,16 @@ void __fastcall Win32_RecordModuleList(void* file);
 void __fastcall Win32_RecordSystemInformation(void* file);
 int __cdecl Win32_RecordExceptionInfo(const EXCEPTION_POINTERS* data, const char* message);
 
+using HprintfFn = decltype(&Win32_hprintf);
 S3RE_HOOK(0x0061be90, Win32_hprintf, HprintfFn, Original_Win32_hprintf, Win32_hprintf);
+using PrintTimeFn = decltype(&Win32_PrintTime);
 S3RE_HOOK(0x0061c110, Win32_PrintTime, PrintTimeFn, Original_Win32_PrintTime, Win32_PrintTime);
+using ShowModuleInfoFn = decltype(&Win32_ShowModuleInfo);
 S3RE_HOOK(0x0061bf80, Win32_ShowModuleInfo, ShowModuleInfoFn, Original_Win32_ShowModuleInfo, Win32_ShowModuleInfo);
-S3RE_HOOK(0x0061bee0, Win32_RecordModuleList, RecordFileFn, Original_Win32_RecordModuleList, Win32_RecordModuleList);
-S3RE_HOOK(0x0061c1b0, Win32_RecordSystemInformation, RecordFileFn, Original_Win32_RecordSystemInformation,
+S3RE_HOOK(0x0061bee0, Win32_RecordModuleList, decltype(&Win32_RecordModuleList), Original_Win32_RecordModuleList, Win32_RecordModuleList);
+S3RE_HOOK(0x0061c1b0, Win32_RecordSystemInformation, decltype(&Win32_RecordSystemInformation), Original_Win32_RecordSystemInformation,
           Win32_RecordSystemInformation);
+using RecordExceptionInfoFn = decltype(&Win32_RecordExceptionInfo);
 S3RE_HOOK(0x0061b990, Win32_RecordExceptionInfo, RecordExceptionInfoFn, Original_Win32_RecordExceptionInfo,
           Win32_RecordExceptionInfo);
 

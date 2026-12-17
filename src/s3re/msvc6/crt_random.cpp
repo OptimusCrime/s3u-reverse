@@ -26,13 +26,12 @@ constexpr std::uint32_t kRandMax = 0x7FFF;
 
 }  // namespace
 
-using SrandFn = void(__cdecl*)(std::uint32_t seed);
-using RandFn = std::uint32_t(__cdecl*)();
-
 void __cdecl Crt_srand(std::uint32_t seed);
 std::uint32_t __cdecl Crt_rand();
 
+using SrandFn = decltype(&Crt_srand);
 S3RE_HOOK(0x0061f7f5, Crt_srand, SrandFn, Original_Crt_srand, Crt_srand);
+using RandFn = decltype(&Crt_rand);
 S3RE_HOOK(0x0061f802, Crt_rand, RandFn, Original_Crt_rand, Crt_rand);
 
 // Purpose: Seeds the calling thread's rand() (C runtime srand).

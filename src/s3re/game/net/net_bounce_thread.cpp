@@ -233,14 +233,13 @@ void BounceStep(BounceThread* thread, std::uint32_t acknowledge, std::uint32_t r
 
 }  // namespace
 
-using ConstructFn = s3re::game::net::BounceThread*(__fastcall*)(s3re::game::net::BounceThread* self, void* edx);
-using StepFn = std::uint32_t(__fastcall*)(s3re::game::net::BounceThread* self, void* edx);
-
 s3re::game::net::BounceThread* __fastcall CNetBounceThread_Construct(s3re::game::net::BounceThread* self, void* edx);
 std::uint32_t __fastcall CNetBounceThread_Step(s3re::game::net::BounceThread* self, void* edx);
 
+using ConstructFn = decltype(&CNetBounceThread_Construct);
 S3RE_HOOK(0x0046f4e0, CNetBounceThread_Construct, ConstructFn, Original_CNetBounceThread_Construct,
           CNetBounceThread_Construct);
+using StepFn = decltype(&CNetBounceThread_Step);
 S3RE_HOOK(0x0046f6f0, CNetBounceThread_Step, StepFn, Original_CNetBounceThread_Step,
                      CNetBounceThread_Step);
 

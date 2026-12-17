@@ -91,11 +91,11 @@ std::uint32_t __stdcall DirectionFromDelta(std::int32_t dx, std::int32_t dy) {
     return my > twice(mx) ? 5 : 4;
 }
 
-S3RE_HOOK(0x00503700, NeighbourX, NeighbourFn, Original_NeighbourX, NeighbourX);
-S3RE_HOOK(0x00503730, NeighbourY, NeighbourFn, Original_NeighbourY, NeighbourY);
-S3RE_HOOK(0x005038a0, PreviousDirection, TurnFn, Original_PreviousDirection, PreviousDirection);
-S3RE_HOOK(0x005038c0, NextDirection, TurnFn, Original_NextDirection, NextDirection);
-using DirectionFromDeltaFn = std::uint32_t(__stdcall*)(std::int32_t dx, std::int32_t dy);
+S3RE_HOOK(0x00503700, NeighbourX, decltype(&NeighbourX), Original_NeighbourX, NeighbourX);
+S3RE_HOOK(0x00503730, NeighbourY, decltype(&NeighbourY), Original_NeighbourY, NeighbourY);
+S3RE_HOOK(0x005038a0, PreviousDirection, decltype(&PreviousDirection), Original_PreviousDirection, PreviousDirection);
+S3RE_HOOK(0x005038c0, NextDirection, decltype(&NextDirection), Original_NextDirection, NextDirection);
+using DirectionFromDeltaFn = decltype(&DirectionFromDelta);
 S3RE_HOOK(0x005037f0, DirectionFromDelta, DirectionFromDeltaFn, Original_DirectionFromDelta,
           DirectionFromDelta);
 

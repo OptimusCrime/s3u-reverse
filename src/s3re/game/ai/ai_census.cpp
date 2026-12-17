@@ -77,10 +77,6 @@ AiAgentData* AsCensus(void* self) { return static_cast<AiAgentData*>(self); }
 
 }  // namespace
 
-using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using PlayerFn = std::uint32_t(__stdcall*)(std::uint32_t player);
-using CopyFn = std::uint32_t(__stdcall*)(const std::uint32_t* first, const std::uint32_t* last, std::uint32_t* dest);
-
 std::uint32_t __fastcall AI_Census_Construct(s3re::game::ai::AiAgentData* self, void* edx);
 std::uint32_t __fastcall AI_Census_CountBuildings(s3re::game::ai::AiAgentData* self, void* edx);
 std::uint32_t __fastcall AI_Census_ComputeTeamStrength(s3re::game::ai::AiAgentData* self, void* edx);
@@ -160,6 +156,7 @@ std::uint32_t __fastcall AI_Census_ComputeTeamStrength(s3re::game::ai::AiAgentDa
     return reinterpret_cast<std::uint32_t>(self);
 }
 
+using PlayerFn = decltype(&AI_StartPositionWalkRegion);
 S3RE_HOOK(0x0055b6e0, AI_StartPositionWalkRegion, PlayerFn, Original_AI_StartPositionWalkRegion,
           AI_StartPositionWalkRegion);
 
@@ -181,6 +178,7 @@ std::uint32_t __stdcall AI_StartPositionWalkRegion(std::uint32_t player) {
     return world->tiles[x][y].walk_region;
 }
 
+using ThisFn = decltype(&AI_PtrVector_Size);
 S3RE_HOOK(0x0055bfc0, AI_PtrVector_Size, ThisFn, Original_AI_PtrVector_Size, AI_PtrVector_Size);
 
 // Purpose: std::vector::size for a vector of pointers (inlined library code).
@@ -192,6 +190,7 @@ std::uint32_t __fastcall AI_PtrVector_Size(void* self, void* /*edx*/) {
     return static_cast<std::uint32_t>((vector->last - vector->first) >> 2);
 }
 
+using CopyFn = decltype(&AI_UninitializedCopyPtrs);
 S3RE_HOOK(0x0055bff0, AI_UninitializedCopyPtrs, CopyFn, Original_AI_UninitializedCopyPtrs, AI_UninitializedCopyPtrs);
 
 // Purpose: std::uninitialized_copy for pointers (library code used when a

@@ -23,8 +23,6 @@ constexpr std::int32_t kReciprocals = 768;
 
 }  // namespace
 
-using InitReciprocalsFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx);
-
 // Purpose: Fills the world's table of reciprocals (65536 / i), used by the
 // path finder to avoid divisions.
 std::uint32_t __fastcall CGameData_InitReciprocals(CGameData* world, void*) {
@@ -36,6 +34,7 @@ std::uint32_t __fastcall CGameData_InitReciprocals(CGameData* world, void*) {
     return static_cast<std::uint32_t>(value);
 }
 
+using InitReciprocalsFn = decltype(&CGameData_InitReciprocals);
 S3RE_HOOK(0x004a1eb0, CGameData_InitReciprocals, InitReciprocalsFn, Original_CGameData_InitReciprocals,
           CGameData_InitReciprocals);
 

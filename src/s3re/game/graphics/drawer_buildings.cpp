@@ -465,10 +465,9 @@ void QueueFinished(const Drawing& d) {
 
 }  // namespace
 
-using QueueBuildingFn = void(__fastcall*)(CDrawer* self, void* edx, const DrawDataView* data, std::uint32_t column,
-                                          std::uint32_t row, std::uint32_t x, std::uint32_t y);
 void __fastcall CDrawer_QueueBuilding(CDrawer* self, void* edx, const DrawDataView* data, std::uint32_t column,
                                       std::uint32_t row, std::uint32_t x, std::uint32_t y);
+using QueueBuildingFn = decltype(&CDrawer_QueueBuilding);
 S3RE_HOOK(0x004a9960, CDrawer_QueueBuilding, QueueBuildingFn, Original_CDrawer_QueueBuilding, CDrawer_QueueBuilding);
 
 // Purpose: Queues a building of a visible map cell (finished or under

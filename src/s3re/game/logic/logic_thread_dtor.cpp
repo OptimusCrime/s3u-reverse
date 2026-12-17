@@ -126,7 +126,6 @@ void DestroyChatText(msvc6::WString& text) {
 }  // namespace
 
 using DestroyFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using DeletingDestroyFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t flags);
 
 // Purpose: Destroys the logic thread when the game is left: the timer, the
 // world, the message lines, the chat input, the list of objects it waits
@@ -160,6 +159,7 @@ std::uint32_t __fastcall CLogicThread_DeletingDestroy(void* self, void*, std::ui
 }
 
 S3RE_HOOK(0x0053c7d0, CLogicThread_Destroy, decltype(&CLogicThread_Destroy), Original_CLogicThread_Destroy, CLogicThread_Destroy);
+using DeletingDestroyFn = decltype(&CLogicThread_DeletingDestroy);
 S3RE_HOOK(0x0053c7a0, CLogicThread_DeletingDestroy, DeletingDestroyFn, Original_CLogicThread_DeletingDestroy,
           CLogicThread_DeletingDestroy);
 

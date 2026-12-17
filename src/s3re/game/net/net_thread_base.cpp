@@ -124,18 +124,16 @@ void __fastcall CNetThreadBase_OnStart(NetThreadBase* self, void*) {
     GameDebugLog(texts::kNetThreadInitDone);
 }
 
-using ConstructFn = NetThreadBase*(__fastcall*)(NetThreadBase* self, void* edx);
 using DestroyFn = std::uint32_t(__fastcall*)(std::uintptr_t part, void* edx);
-using DeletingFn = NetThreadBase*(__fastcall*)(std::uintptr_t part, void* edx, std::uint32_t flags);
-using SetConnectionsFn = void(__fastcall*)(NetThreadBase* self, void* edx, std::uint32_t session,
-                                           std::uint32_t toNetQueue, std::uint32_t fromNetQueue,
-                                           std::uint32_t gameCounter);
 using OnStartFn = std::uint32_t(__fastcall*)(NetThreadBase* self, void* edx);
+using ConstructFn = decltype(&CNetThreadBase_Construct);
 S3RE_HOOK(0x0046a000, CNetThreadBase_Construct, ConstructFn, Original_CNetThreadBase_Construct,
           CNetThreadBase_Construct);
 S3RE_HOOK(0x0046a050, CNetThreadBase_Destroy, decltype(&CNetThreadBase_Destroy), Original_CNetThreadBase_Destroy, CNetThreadBase_Destroy);
+using DeletingFn = decltype(&CNetThreadBase_ScalarDeletingDestructor);
 S3RE_HOOK(0x0046a020, CNetThreadBase_ScalarDeletingDestructor, DeletingFn,
           Original_CNetThreadBase_ScalarDeletingDestructor, CNetThreadBase_ScalarDeletingDestructor);
+using SetConnectionsFn = decltype(&CNetThreadBase_SetConnections);
 S3RE_HOOK(0x0046a070, CNetThreadBase_SetConnections, SetConnectionsFn, Original_CNetThreadBase_SetConnections,
           CNetThreadBase_SetConnections);
 S3RE_HOOK(0x0046a090, CNetThreadBase_OnStart, decltype(&CNetThreadBase_OnStart), Original_CNetThreadBase_OnStart, CNetThreadBase_OnStart);

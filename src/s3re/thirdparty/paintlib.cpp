@@ -111,12 +111,9 @@ char* CopyString(const char* text) {
 
 }  // namespace
 
-using ThisFn = void*(__fastcall*)(void* self, void* edx);
 using VoidThisFn = void(__fastcall*)(void* self, void* edx);
 using DeletingFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t flags);
 using CalcDestBppFn = std::int32_t(__fastcall*)(s3re::thirdparty::CPicDecoder* self, void* edx, std::int32_t srcBpp);
-using CreateFn = std::uint32_t(__fastcall*)(s3re::thirdparty::CBmp* self, void* edx, std::int32_t width, std::int32_t height,
-                                            std::uint32_t bpp, std::uint32_t alpha);
 using VoidCreateFn = void(__fastcall*)(void* self, void* edx, std::int32_t width, std::int32_t height,
                                        std::uint32_t bpp, std::uint32_t alpha);
 using ValueFn = std::uint32_t(__fastcall*)(void* self, void* edx);
@@ -152,6 +149,7 @@ std::uint8_t* __fastcall CDataSource_Attach(s3re::thirdparty::CDataSource* self,
                                             std::uint32_t size);
 std::uint32_t __fastcall CDataSource_Release(s3re::thirdparty::CDataSource* self, void* edx);
 
+using ThisFn = decltype(&CPicDecoder_Construct);
 S3RE_HOOK(0x005a4980, CPicDecoder_Construct, ThisFn, Original_CPicDecoder_Construct, CPicDecoder_Construct);
 S3RE_HOOK(0x005a4990, CPicDecoder_DeletingDestructor, decltype(&CPicDecoder_DeletingDestructor), Original_CPicDecoder_DeletingDestructor,
           CPicDecoder_DeletingDestructor);
@@ -161,6 +159,7 @@ S3RE_HOOK(0x005a4cc0, CPicDecoder_CalcDestBPP, decltype(&CPicDecoder_CalcDestBPP
 S3RE_HOOK(0x005a4ce0, CBmp_Construct, decltype(&CBmp_Construct), Original_CBmp_Construct, CBmp_Construct);
 S3RE_HOOK(0x005a4cf0, CBmp_DeletingDestructor, decltype(&CBmp_DeletingDestructor), Original_CBmp_DeletingDestructor, CBmp_DeletingDestructor);
 S3RE_HOOK(0x005a4d10, CBmp_Destroy, decltype(&CBmp_Destroy), Original_CBmp_Destroy, CBmp_Destroy);
+using CreateFn = decltype(&CBmp_Create);
 S3RE_HOOK(0x005a4d20, CBmp_Create, CreateFn, Original_CBmp_Create, CBmp_Create);
 S3RE_HOOK(0x005a4d50, CBmp_initLocals, decltype(&CBmp_initLocals), Original_CBmp_initLocals, CBmp_initLocals);
 S3RE_HOOK(0x005a4350, CAnyBmp_Construct, decltype(&CAnyBmp_Construct), Original_CAnyBmp_Construct, CAnyBmp_Construct);

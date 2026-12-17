@@ -285,7 +285,7 @@ S3RE_HOOK(0x0049a1d0, CCampaignEndDialog_Destroy, decltype(&CCampaignEndDialog_D
           CCampaignEndDialog_Destroy);
 S3RE_HOOK(0x0049b1c0, CBriefingDialog_Destroy, decltype(&CBriefingDialog_Destroy), Original_CBriefingDialog_Destroy, CBriefingDialog_Destroy);
 S3RE_HOOK(0x0049b650, CLoadGameDialog_Destroy, decltype(&CLoadGameDialog_Destroy), Original_CLoadGameDialog_Destroy, CLoadGameDialog_Destroy);
-S3RE_HOOK(0x0049b980, CConnectionDialog_ScalarDeletingDestructor, Member1,
+S3RE_HOOK(0x0049b980, CConnectionDialog_ScalarDeletingDestructor, decltype(&CConnectionDialog_ScalarDeletingDestructor),
           Original_CConnectionDialog_ScalarDeletingDestructor, CConnectionDialog_ScalarDeletingDestructor);
 
 #if S3RE_WITH_TESTS

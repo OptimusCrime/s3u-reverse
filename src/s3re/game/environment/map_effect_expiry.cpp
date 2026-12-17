@@ -40,9 +40,6 @@ constexpr std::uintptr_t kReset = 0x00543fd0;
 
 }  // namespace
 
-using IsExpiredFn = std::uint32_t(__fastcall*)(MapEffect* self, void* edx, std::uint32_t tick);
-using ExpireFn = void(__fastcall*)(MapEffectTable* self, void* edx, std::uint32_t tick);
-
 // Purpose: Whether a map effect (e.g. an arrow or smoke) has run its time and should be removed.
 std::uint32_t __fastcall MapEffect_IsExpired(MapEffect* self, void*, std::uint32_t tick) {
     // 32-bit wrapping sums, compared signed.
@@ -80,7 +77,9 @@ void __fastcall MapEffects_ExpireSome(MapEffectTable* self, void*, std::uint32_t
     }
 }
 
+using IsExpiredFn = decltype(&MapEffect_IsExpired);
 S3RE_HOOK(0x005440c0, MapEffect_IsExpired, IsExpiredFn, Original_MapEffect_IsExpired, MapEffect_IsExpired);
+using ExpireFn = decltype(&MapEffects_ExpireSome);
 S3RE_HOOK(0x00545d40, MapEffects_ExpireSome, ExpireFn, Original_MapEffects_ExpireSome, MapEffects_ExpireSome);
 
 #if S3RE_WITH_TESTS

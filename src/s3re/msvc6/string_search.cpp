@@ -119,16 +119,15 @@ std::int32_t __fastcall String_CompareString(const String* self, void*, const St
     return self->len != other->len ? 1 : 0;
 }
 
-using CStrFn = const char*(__fastcall*)(const String*, void*);
-using FindFn = std::uint32_t(__fastcall*)(const String*, void*, const char*, std::uint32_t, std::uint32_t);
-using FindTextFn = std::uint32_t(__fastcall*)(const String*, void*, const char*, std::uint32_t);
-using NotEqualTextFn = std::uint32_t(__fastcall*)(const String*, const char*);
-using CompareStringFn = std::int32_t(__fastcall*)(const String*, void*, const String*);
-
+using CStrFn = decltype(&String_CStr);
 S3RE_HOOK(0x00411fc0, String_CStr, CStrFn, Original_String_CStr, String_CStr);
+using FindFn = decltype(&String_Find);
 S3RE_HOOK(0x00409b40, String_Find, FindFn, Original_String_Find, String_Find);
+using FindTextFn = decltype(&String_FindText);
 S3RE_HOOK(0x005d0690, String_FindText, FindTextFn, Original_String_FindText, String_FindText);
+using NotEqualTextFn = decltype(&String_NotEqualText);
 S3RE_HOOK(0x00413ad0, String_NotEqualText, NotEqualTextFn, Original_String_NotEqualText, String_NotEqualText);
+using CompareStringFn = decltype(&String_CompareString);
 S3RE_HOOK(0x00441690, String_CompareString, CompareStringFn, Original_String_CompareString, String_CompareString);
 
 // ---------------------------------------------------------------------------

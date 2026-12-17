@@ -702,9 +702,9 @@ void BuildSurfacesProtected(Setup& s) {
 
 }  // namespace
 
-using InitSurfacesFn = std::uint32_t(__fastcall*)(CDrawer* self, void* edx, std::uint32_t keepGraphics);
 std::uint32_t __fastcall CDrawer_InitSurfaces(CDrawer* self, void* edx, std::uint32_t keepGraphics);
 
+using InitSurfacesFn = decltype(&CDrawer_InitSurfaces);
 S3RE_HOOK(0x0042e430, CDrawer_InitSurfaces, InitSurfacesFn, Original_CDrawer_InitSurfaces,
           CDrawer_InitSurfaces);
 

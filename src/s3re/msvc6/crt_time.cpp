@@ -48,10 +48,9 @@ const auto CrtStrftimeWithNames = S3RE_CALL_AS(0x00620847, HostCrt_Strftime, Str
 
 }  // namespace
 
-using StrftimeFn = std::uint32_t(__cdecl*)(char* buffer, std::uint32_t max, const char* format, const CrtTm* time);
-
 std::uint32_t __cdecl Crt_strftime(char* buffer, std::uint32_t max, const char* format, const CrtTm* time);
 
+using StrftimeFn = decltype(&Crt_strftime);
 S3RE_HOOK(0x0062082c, Crt_strftime, StrftimeFn, Original_Crt_strftime, Crt_strftime);
 
 // Purpose: Formats a date and time as text (C runtime strftime; the dates of

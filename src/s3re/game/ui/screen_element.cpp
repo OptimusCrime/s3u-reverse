@@ -109,10 +109,7 @@ R CallVirtual(void* self, std::size_t slot, A... args) {
 // A 20-byte input message, passed by value (game/ui/ui_message.h).
 using ui::Message;
 
-using CtorFn = void*(__fastcall*)(s3re::game::ui::CScreenElement* self, void* edx);
-using CtorRectFn = void*(__fastcall*)(s3re::game::ui::CScreenElement* self, void* edx, const RECT* rect);
 using DtorFn = std::uint32_t(__fastcall*)(s3re::game::ui::CScreenElement* self, void* edx);
-using DeletingDtorFn = void*(__fastcall*)(s3re::game::ui::CScreenElement* self, void* edx, std::uint32_t flags);
 using RectFn = RECT*(__fastcall*)(ui::CScreenElement* self, void* edx);
 using SetRectFn = std::uint32_t(__fastcall*)(ui::CScreenElement* self, void* edx, const RECT* rect);
 using MoveByFn = std::uint32_t(__fastcall*)(ui::CScreenElement* self, void* edx, std::int32_t dx, std::int32_t dy);
@@ -123,15 +120,11 @@ using MessageFn = std::uint32_t(__fastcall*)(void* self, void* edx, Message mess
 using MessagePtrFn = std::uint32_t(__fastcall*)(void* self, void* edx, const Message* message);
 using Draw2Fn = std::uint32_t(__fastcall*)(ui::CScreenElement* self, void* edx, framework::CSurface* surface, const RECT* clip);
 using Draw3Fn = std::uint32_t(__fastcall*)(ui::CScreenElement* self, void* edx, framework::CSurface* surface, const RECT* rect, const RECT* c);
-using IntersectFn = RECT*(__fastcall*)(void* self, void* edx, RECT* out, const RECT* a, const RECT* b);
-using GlobalFn = std::uint32_t(__cdecl*)();
-using PixelFormatFn = void*(__stdcall*)(void* out);
 using VoidArg1Fn = void(__fastcall*)(ui::CScreenElement* self, void* edx, std::uint32_t a);
 using TableFn = std::uint32_t(__stdcall*)(std::uint32_t index);
 using MovedFn = std::uint32_t(__fastcall*)(ui::CScreenGroup* self, void* edx, const RECT* rect, const std::int32_t* delta);
 using Draw3PtrFn = std::uint32_t(__fastcall*)(ui::CScreenGroup* self, void* edx, framework::CSurface* surface, const RECT* a,
                                               const RECT* b);
-using VoidNoArgFn = void(__fastcall*)(s3re::game::ui::CControl* self, void* edx);
 
 void* __fastcall CScreenElement_Construct(s3re::game::ui::CScreenElement* self, void* edx);
 void* __fastcall CScreenElement_ConstructRect(s3re::game::ui::CScreenElement* self, void* edx, const RECT* rect);
@@ -219,6 +212,7 @@ void InitScreenElement(void* self) {
 
 }  // namespace
 
+using CtorFn = decltype(&CScreenElement_Construct);
 S3RE_HOOK(0x00415610, CScreenElement_Construct, CtorFn, Original_CScreenElement_Construct, CScreenElement_Construct);
 
 // Purpose: Constructor of a UI element with an empty rectangle.
@@ -253,6 +247,7 @@ void __fastcall CScreenElement_Destroy(ui::CScreenElement* self, void* /*edx*/) 
     reinterpret_cast<ui::CScreenGroup*>(parent)->GroupVirtual().RemoveChild(self);
 }
 
+using DeletingDtorFn = decltype(&CScreenElement_DeletingDestroy);
 S3RE_HOOK(0x00415640, CScreenElement_DeletingDestroy, DeletingDtorFn, Original_CScreenElement_DeletingDestroy,
           CScreenElement_DeletingDestroy);
 
@@ -320,6 +315,7 @@ std::uint32_t __fastcall CScreenElement_ContainsPoint(ui::CScreenElement* self, 
     return PtInRect(&AsElement(self)->rect, point) != 0 ? 1 : 0;
 }
 
+using IntersectFn = decltype(&CScreenElement_IntersectRects);
 S3RE_HOOK(0x00415b20, CScreenElement_IntersectRects, IntersectFn, Original_CScreenElement_IntersectRects,
           CScreenElement_IntersectRects);
 
@@ -584,6 +580,7 @@ gfx::CGraphicsData* __cdecl Dialog_GraphicsData() {
     return g_dialogGraphicsData;
 }
 
+using GlobalFn = decltype(&Dialog_Pen);
 S3RE_HOOK(0x00416c50, Dialog_Pen, GlobalFn, Original_Dialog_Pen, Dialog_Pen);
 
 // Purpose: The pen the dialogs draw the cursor and frames with (0x7a8240).
@@ -591,6 +588,7 @@ std::uint32_t __cdecl Dialog_Pen() {
     return g_dialogPen;
 }
 
+using PixelFormatFn = decltype(&Dialog_PixelFormat);
 S3RE_HOOK(0x00416880, Dialog_PixelFormat, PixelFormatFn, Original_Dialog_PixelFormat,
           Dialog_PixelFormat);
 
@@ -604,14 +602,14 @@ void* __stdcall Dialog_PixelFormat(void* out) {
     return out;
 }
 
-S3RE_HOOK(0x004168a0, Dialog_Font, TableFn, Original_Dialog_Font, Dialog_Font);
+S3RE_HOOK(0x004168a0, Dialog_Font, decltype(&Dialog_Font), Original_Dialog_Font, Dialog_Font);
 
 // Purpose: A dialog font by index (font table 0x7a809c).
 std::uint32_t __stdcall Dialog_Font(std::uint32_t index) {
     return g_dialogFonts[index];
 }
 
-S3RE_HOOK(0x004168b0, Dialog_Color, TableFn, Original_Dialog_Color, Dialog_Color);
+S3RE_HOOK(0x004168b0, Dialog_Color, decltype(&Dialog_Color), Original_Dialog_Color, Dialog_Color);
 
 // Purpose: A dialog colour by index (colour table 0x7a8064, 14 entries).
 std::uint32_t __stdcall Dialog_Color(std::uint32_t index) {
@@ -697,6 +695,7 @@ std::uint32_t __fastcall UiGroup_OnParentChanged_429fd0(std::uintptr_t self, voi
 
 void* __fastcall CStaticControl_Construct(s3re::game::ui::CScreenElement* self, void* edx, const RECT* rect);
 
+using CtorRectFn = decltype(&CStaticControl_Construct);
 S3RE_HOOK(0x0041c3c0, CStaticControl_Construct, CtorRectFn, Original_CStaticControl_Construct,
           CStaticControl_Construct);
 
@@ -932,6 +931,7 @@ std::int32_t AbsoluteDifference(std::uint32_t a, std::uint32_t b) {
 
 }  // namespace
 
+using VoidNoArgFn = decltype(&CControl_DeleteTooltip);
 S3RE_HOOK(0x004187b0, CControl_DeleteTooltip, VoidNoArgFn, Original_CControl_DeleteTooltip, CControl_DeleteTooltip);
 
 // Purpose: Closes a control's tooltip, if one is open. ECX is the control

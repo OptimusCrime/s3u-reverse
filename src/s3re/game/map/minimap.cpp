@@ -83,9 +83,6 @@ U Pack(U esi, U edi, U ebx) {
 
 }  // namespace
 
-using PixelFn = U(__fastcall*)(CGameData* world, void* edx, std::int32_t x0, std::int32_t y0, std::int32_t x1,
-                               std::int32_t y1);
-using SliceFn = void(__fastcall*)(CGameData* world, void* edx, U slice);
 
 // Purpose: The colour of one minimap pixel: territory or terrain colour of the land it covers, darkened by
 // the fog of war, with settlers, borders and buildings marked depending on the minimap options.
@@ -273,7 +270,9 @@ void __fastcall CGameData_UpdateMinimapSlice(CGameData* world, void*, U slice) {
     }
 }
 
+using PixelFn = decltype(&CGameData_MinimapPixel);
 S3RE_HOOK(0x004fb720, CGameData_MinimapPixel, PixelFn, Original_CGameData_MinimapPixel, CGameData_MinimapPixel);
+using SliceFn = decltype(&CGameData_UpdateMinimapSlice);
 S3RE_HOOK(0x004fb520, CGameData_UpdateMinimapSlice, SliceFn, Original_CGameData_UpdateMinimapSlice,
           CGameData_UpdateMinimapSlice);
 
@@ -464,7 +463,6 @@ std::int32_t Shift8(U value) {
 
 }  // namespace
 
-using BuildMinimapFn = U(__fastcall*)(CGameData* world, void* edx);
 
 // Purpose: Draws the whole minimap from the map, e.g. after loading a game or when the minimap mode changes.
 U __fastcall CGameData_BuildMinimap(CGameData* world, void*) {
@@ -491,6 +489,7 @@ U __fastcall CGameData_BuildMinimap(CGameData* world, void*) {
     return static_cast<U>(r);
 }
 
+using BuildMinimapFn = decltype(&CGameData_BuildMinimap);
 S3RE_HOOK(0x004fb650, CGameData_BuildMinimap, BuildMinimapFn, Original_CGameData_BuildMinimap,
           CGameData_BuildMinimap);
 

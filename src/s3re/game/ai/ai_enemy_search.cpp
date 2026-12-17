@@ -74,9 +74,9 @@ std::int32_t __fastcall AI_CountEnemySoldiersNear(void* self, void* edx, std::ui
 std::int32_t __fastcall AI_CountEnemyBowmenOnTerritoryNear(void* self, void* edx, std::uint32_t x, std::uint32_t y,
                                                            std::uint32_t distance, std::uint32_t player);
 
-S3RE_HOOK(0x0058a2c0, AI_CountEnemySoldiersNear, EnemyCountFn, Original_AI_CountEnemySoldiersNear,
+S3RE_HOOK(0x0058a2c0, AI_CountEnemySoldiersNear, decltype(&AI_CountEnemySoldiersNear), Original_AI_CountEnemySoldiersNear,
           AI_CountEnemySoldiersNear);
-S3RE_HOOK(0x0058a610, AI_CountEnemyBowmenOnTerritoryNear, EnemyCountFn,
+S3RE_HOOK(0x0058a610, AI_CountEnemyBowmenOnTerritoryNear, decltype(&AI_CountEnemyBowmenOnTerritoryNear),
           Original_AI_CountEnemyBowmenOnTerritoryNear, AI_CountEnemyBowmenOnTerritoryNear);
 
 // Purpose: How many enemy soldiers are near a tile; the military AI uses it

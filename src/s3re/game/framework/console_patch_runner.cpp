@@ -580,7 +580,7 @@ void __fastcall CConsoleThread_RunPatches(s3re::game::ConsoleThreadFields* self,
     }
 }
 
-using RunPatchesFn = void(__fastcall*)(s3re::game::ConsoleThreadFields* self, void* edx);
+using RunPatchesFn = decltype(&CConsoleThread_RunPatches);
 S3RE_HOOK(0x00407c30, CConsoleThread_RunPatches, RunPatchesFn, Original_CConsoleThread_RunPatches,
           CConsoleThread_RunPatches);
 

@@ -151,8 +151,6 @@ void __fastcall LobbyClient_CLobbyClient_SendGameStatus(lobby::LobbyClient* self
 void __fastcall LobbyClient_CLobbyClient_Forward_5cba60(lobby::LobbyClient* self, void* edx, D a0);
 std::uint32_t __stdcall Lobby_CallCompare_5ddb60(D a, D b);
 
-using CallCompareFn = std::uint32_t(__stdcall*)(D a, D b);
-
 S3RE_HOOK(0x005dcc70, LobbyClient_CLobbyClient_GetPatchInfos, decltype(&LobbyClient_CLobbyClient_GetPatchInfos),
           Original_LobbyClient_CLobbyClient_GetPatchInfos, LobbyClient_CLobbyClient_GetPatchInfos);
 
@@ -359,6 +357,7 @@ void __fastcall LobbyClient_CLobbyClient_Forward_5cba60(lobby::LobbyClient* self
         ->SendLocked(reinterpret_cast<s3re::game::framework::CLMMessageBlock*>(a0));
 }
 
+using CallCompareFn = decltype(&Lobby_CallCompare_5ddb60);
 S3RE_HOOK(0x005ddb60, Lobby_CallCompare_5ddb60, CallCompareFn, Original_Lobby_CallCompare_5ddb60,
           Lobby_CallCompare_5ddb60);
 

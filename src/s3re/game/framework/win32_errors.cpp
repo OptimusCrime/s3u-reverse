@@ -143,8 +143,6 @@ void CallEraseAndFree(String* s) {
 
 using CtorFn = void*(__fastcall*)(void* self, void* edx, const String* msg, std::uint32_t mostDerived);
 using DescribeFn = String*(__fastcall*)(s3re::game::framework::CAssertmentFailed* self, void* edx, String* result);
-using AssertCtorFn = void*(__fastcall*)(s3re::game::framework::CAssertmentFailed* self, void* edx, const char* expression, const char* file,
-                                        std::uint32_t line, std::uint32_t mostDerived);
 using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::int32_t line);
 
 void* __fastcall Win32_CProgrammingError_Construct(s3re::game::framework::CException* self, void* edx, const String* msg,
@@ -208,6 +206,7 @@ String* __fastcall Win32_CAssertmentFailed_Describe(s3re::game::framework::CAsse
     return result;
 }
 
+using AssertCtorFn = decltype(&Win32_CAssertmentFailed_Construct);
 S3RE_HOOK(0x00612a20, Win32_CAssertmentFailed_Construct, AssertCtorFn, Original_Win32_CAssertmentFailed_Construct,
           Win32_CAssertmentFailed_Construct);
 
@@ -250,7 +249,7 @@ void* __fastcall Win32_CAssertmentFailed_Construct(s3re::game::framework::CAsser
     return self;
 }
 
-S3RE_HOOK(0x006119b0, Win32_ThrowAssertmentFailed, ThrowFn, Original_Win32_ThrowAssertmentFailed,
+S3RE_HOOK(0x006119b0, Win32_ThrowAssertmentFailed, decltype(&Win32_ThrowAssertmentFailed), Original_Win32_ThrowAssertmentFailed,
           Win32_ThrowAssertmentFailed);
 
 // Purpose: The framework's assert: throws CAssertmentFailed with the failed
@@ -322,7 +321,7 @@ void Win32_BuildPlaceMessage(String* message, const char* text, const char* file
     CallEraseAndFree(&withFileText);
 }
 
-S3RE_HOOK(0x00610960, Win32_ThrowOutOfMemory, ThrowFn, Original_Win32_ThrowOutOfMemory, Win32_ThrowOutOfMemory);
+S3RE_HOOK(0x00610960, Win32_ThrowOutOfMemory, decltype(&Win32_ThrowOutOfMemory), Original_Win32_ThrowOutOfMemory, Win32_ThrowOutOfMemory);
 
 // Purpose: Throws the out-of-memory exception after operator new returned
 // null, with the place (text, source file, line) in its message.

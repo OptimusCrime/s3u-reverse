@@ -496,9 +496,9 @@ constexpr std::uintptr_t kStringDefault = 0x00407880;  // string(alloc)
 constexpr std::uintptr_t kStringDestroy = 0x00401b60;  // ~string
 }  // namespace
 
-using DrawPanelFn = void(__fastcall*)(CDrawer* self, void* edx, DrawDataView* data);
 void __fastcall CDrawer_DrawPanel(CDrawer* self, void* edx, DrawDataView* data);
 
+using DrawPanelFn = decltype(&CDrawer_DrawPanel);
 S3RE_HOOK(0x004b4d00, CDrawer_DrawPanel, DrawPanelFn, Original_CDrawer_DrawPanel, CDrawer_DrawPanel);
 
 // Purpose: draws the game screen's side panel (menu tabs, the open menu

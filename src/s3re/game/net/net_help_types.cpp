@@ -154,7 +154,6 @@ static_assert(offsetof(AnnounceRecord, dword6) == 6);
 
 #pragma pack(pop)
 
-using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
 using Member2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
 using Member3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
@@ -433,7 +432,7 @@ S3RE_HOOK(0x0049cba0, CLMPlayerdata_IsFlagSet, decltype(&CLMPlayerdata_IsFlagSet
 S3RE_HOOK(0x0049cbc0, CLMPlayerdata_Value4, decltype(&CLMPlayerdata_Value4), Original_CLMPlayerdata_Value4, CLMPlayerdata_Value4);
 S3RE_HOOK(0x0049cbe0, CLMPlayerdata_Value5, decltype(&CLMPlayerdata_Value5), Original_CLMPlayerdata_Value5, CLMPlayerdata_Value5);
 S3RE_HOOK(0x0049cc00, CLMPlayerdata_ClanPack, decltype(&CLMPlayerdata_ClanPack), Original_CLMPlayerdata_ClanPack, CLMPlayerdata_ClanPack);
-S3RE_HOOK(0x0049cc20, CLMPlayerdata_Text, Member1, Original_CLMPlayerdata_Text, CLMPlayerdata_Text);
+S3RE_HOOK(0x0049cc20, CLMPlayerdata_Text, decltype(&CLMPlayerdata_Text), Original_CLMPlayerdata_Text, CLMPlayerdata_Text);
 S3RE_HOOK(0x0049d760, CRequestType_Construct, decltype(&CRequestType_Construct), Original_CRequestType_Construct, CRequestType_Construct);
 S3RE_HOOK(0x0049d7b0, CRequestType_ConstructKey, decltype(&CRequestType_ConstructKey), Original_CRequestType_ConstructKey,
           CRequestType_ConstructKey);
@@ -441,11 +440,11 @@ S3RE_HOOK(0x0049d7d0, CRequestType_Destroy,decltype(&CRequestType_Destroy), Orig
 S3RE_HOOK(0x0049d790, CRequestType_ScalarDeletingDestructor, decltype(&CRequestType_ScalarDeletingDestructor), Original_CRequestType_ScalarDeletingDestructor,
           CRequestType_ScalarDeletingDestructor);
 S3RE_HOOK(0x0049d7f0, CRequestType_Equal, decltype(&CRequestType_Equal), Original_CRequestType_Equal, CRequestType_Equal);
-S3RE_HOOK(0x0049d900, CAnnounceType_Less, Member1, Original_CAnnounceType_Less, CAnnounceType_Less);
-S3RE_HOOK(0x0049d940, CAnnounceType_Equal, Member1, Original_CAnnounceType_Equal, CAnnounceType_Equal);
+S3RE_HOOK(0x0049d900, CAnnounceType_Less, decltype(&CAnnounceType_Less), Original_CAnnounceType_Less, CAnnounceType_Less);
+S3RE_HOOK(0x0049d940, CAnnounceType_Equal, decltype(&CAnnounceType_Equal), Original_CAnnounceType_Equal, CAnnounceType_Equal);
 S3RE_HOOK(0x0049d990, CExecuteType_Equal, decltype(&CExecuteType_Equal), Original_CExecuteType_Equal, CExecuteType_Equal);
 S3RE_HOOK(0x0049d9c0, CExecuteType_Less, decltype(&CExecuteType_Less), Original_CExecuteType_Less, CExecuteType_Less);
-S3RE_HOOK(0x0049d9f0, CAcknowledgeType_Equal, Member1, Original_CAcknowledgeType_Equal, CAcknowledgeType_Equal);
+S3RE_HOOK(0x0049d9f0, CAcknowledgeType_Equal, decltype(&CAcknowledgeType_Equal), Original_CAcknowledgeType_Equal, CAcknowledgeType_Equal);
 S3RE_HOOK(0x0049d820, NetPendingPacket_Construct, decltype(&NetPendingPacket_Construct), Original_NetPendingPacket_Construct,
           NetPendingPacket_Construct);
 S3RE_HOOK(0x0049d870, NetPendingPacket_FreeData,decltype(&NetPendingPacket_FreeData), Original_NetPendingPacket_FreeData,
@@ -459,6 +458,7 @@ S3RE_HOOK(0x0049d8d0, NetPendingPacket_CountResend,decltype(&NetPendingPacket_Co
 S3RE_HOOK(0x0049d8e0, NetPendingPacket_Resends, decltype(&NetPendingPacket_Resends), Original_NetPendingPacket_Resends,
           NetPendingPacket_Resends);
 S3RE_HOOK(0x0049d8f0, GetMemberDword2C, decltype(&GetMemberDword2C), Original_GetMemberDword2C, GetMemberDword2C);
+using Member0 = decltype(&CEventFile_Construct);
 S3RE_HOOK(0x0049da20, CEventFile_Construct, Member0, Original_CEventFile_Construct, CEventFile_Construct);
 S3RE_HOOK(0x0049dab0, CEventFile_Destroy, decltype(&CEventFile_Destroy), Original_CEventFile_Destroy, CEventFile_Destroy);
 

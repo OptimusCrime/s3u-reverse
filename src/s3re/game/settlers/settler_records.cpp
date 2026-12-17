@@ -77,10 +77,6 @@ std::uint32_t WorldAddress(CGameData* world) {
 
 }  // namespace
 
-using SettlerFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t settler);
-using CreateSettlerFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y,
-                                                   std::uint32_t type, std::uint32_t player);
-
 // Purpose: The health a new settler starts with, by its type (soldiers of one race start a little weaker).
 std::uint32_t __fastcall CGameData_SettlerStartHealth(CGameData* world, void*, std::uint32_t settler) {
     const Settler& record = world->settlers[settler];
@@ -162,8 +158,10 @@ void __fastcall CGameData_RestoreSettlerAnimation(CGameData* world, void*, std::
     record.counter = record.saved_counter;
 }
 
+using SettlerFn = decltype(&CGameData_SettlerStartHealth);
 S3RE_HOOK(0x00510470, CGameData_SettlerStartHealth, SettlerFn, Original_CGameData_SettlerStartHealth,
           CGameData_SettlerStartHealth);
+using CreateSettlerFn = decltype(&CGameData_CreateSettler);
 S3RE_HOOK(0x0050c9e0, CGameData_CreateSettler, CreateSettlerFn, Original_CGameData_CreateSettler,
           CGameData_CreateSettler);
 S3RE_HOOK(0x00510440, CGameData_ClearSettlerJob, decltype(&CGameData_ClearSettlerJob), Original_CGameData_ClearSettlerJob,
@@ -327,9 +325,9 @@ std::uint32_t __fastcall CGameData_JobAfter01Or37(CGameData*, void*, std::uint32
     return 0;
 }
 
-S3RE_HOOK(0x004fa6b0, CGameData_IsSettlerJob01Or37, JobFn, Original_CGameData_IsSettlerJob01Or37,
+S3RE_HOOK(0x004fa6b0, CGameData_IsSettlerJob01Or37, decltype(&CGameData_IsSettlerJob01Or37), Original_CGameData_IsSettlerJob01Or37,
           CGameData_IsSettlerJob01Or37);
-S3RE_HOOK(0x004faa40, CGameData_JobAfter01Or37, JobFn, Original_CGameData_JobAfter01Or37, CGameData_JobAfter01Or37);
+S3RE_HOOK(0x004faa40, CGameData_JobAfter01Or37, decltype(&CGameData_JobAfter01Or37), Original_CGameData_JobAfter01Or37, CGameData_JobAfter01Or37);
 
 namespace {
 

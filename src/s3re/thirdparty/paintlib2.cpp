@@ -119,10 +119,10 @@ S3RE_HOOK(0x005a9de0, CFileSource_Close, decltype(&CFileSource_Close), Original_
 S3RE_HOOK(0x005a9c60, CFileSource_Open, decltype(&CFileSource_Open), Original_CFileSource_Open, CFileSource_Open);
 
 using CopyConstructFn = void*(__fastcall*)(s3re::thirdparty::CTextException* self, void* edx, const void* other);
-using ReadDataFn = void*(__cdecl*)(void* png, std::uint8_t* data, std::uint32_t length);
 
 S3RE_HOOK(0x005a42c0, CTextException_CopyConstruct, decltype(&CTextException_CopyConstruct), Original_CTextException_CopyConstruct,
           CTextException_CopyConstruct);
+using ReadDataFn = decltype(&CPNGDecoder_ReadData);
 S3RE_HOOK(0x005a4610, CPNGDecoder_ReadData, ReadDataFn, Original_CPNGDecoder_ReadData, CPNGDecoder_ReadData);
 
 namespace {

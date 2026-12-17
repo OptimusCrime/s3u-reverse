@@ -429,10 +429,7 @@ s3re::game::CMapSelectDialog* __fastcall CMapSelectDialog_Construct(CMapSelectDi
     return dialog;
 }
 
-using MapSelectConstructFn = s3re::game::CMapSelectDialog*(__fastcall*)(s3re::game::CMapSelectDialog* self, void* edx, gfx::CGraphicsData* graphics,
-                                                         menus::CDrawThread* owner, std::uint32_t showSavedTab,
-                                                         std::uint32_t mostDerived);
-
+using MapSelectConstructFn = decltype(&CMapSelectDialog_Construct);
 S3RE_HOOK(0x0047fea0, CMapSelectDialog_Construct, MapSelectConstructFn, Original_CMapSelectDialog_Construct,
           CMapSelectDialog_Construct);
 

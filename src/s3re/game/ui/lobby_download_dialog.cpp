@@ -338,10 +338,7 @@ void ConstructParts(CDownloadDialog* dialog, gfx::CGraphicsData* graphics, menus
 
 }  // namespace
 
-using DownloadConstructFn = s3re::game::CDownloadDialog*(__fastcall*)(s3re::game::CDownloadDialog* self, void* edx, gfx::CGraphicsData* graphics,
-                                                        menus::CDrawThread* drawThread, MenuSharedData* sharedData,
-                                                        std::uint32_t mostDerived);
-
+using DownloadConstructFn = decltype(&CDownloadDialog_Construct);
 S3RE_HOOK(0x0043cad0, CDownloadDialog_Construct, DownloadConstructFn, Original_CDownloadDialog_Construct,
           CDownloadDialog_Construct);
 

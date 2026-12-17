@@ -630,15 +630,13 @@ void AttackPart(std::uint32_t player) {
 
 }  // namespace
 
-using RunMilitaryFn = void(__fastcall*)(CGameData* world, std::uint32_t player, std::uint32_t queue,
-                                        std::uint32_t reset);
-using AgentRunFn = void(__fastcall*)(void* self, void* edx);
-
 void __fastcall AI_RunMilitary(CGameData* world, std::uint32_t player, std::uint32_t queue,
                                         std::uint32_t reset);
 void __fastcall T_ATTACK_AGENT_Run(void* self, void* edx);
 
+using RunMilitaryFn = decltype(&AI_RunMilitary);
 S3RE_HOOK(0x0058f990, AI_RunMilitary, RunMilitaryFn, Original_AI_RunMilitary, AI_RunMilitary);
+using AgentRunFn = decltype(&T_ATTACK_AGENT_Run);
 S3RE_HOOK(0x0055ec10, T_ATTACK_AGENT_Run, AgentRunFn, Original_T_ATTACK_AGENT_Run, T_ATTACK_AGENT_Run);
 
 // Purpose: The computer players' military turn: reacts to the world's

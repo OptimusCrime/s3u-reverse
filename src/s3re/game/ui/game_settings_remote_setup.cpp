@@ -398,18 +398,13 @@ bool IsRandomMapName(GameSettings* self) {
 
 }  // namespace
 
-using RemoteSetupFn = std::uint8_t(__fastcall*)(
-    GameSettings* self, void* edx, std::uint32_t playerCount, std::uint32_t option2a, std::uint32_t byClan,
-    const String* mapName, std::uint32_t checksum, std::uint32_t startGoods, std::uint32_t seed,
-    std::uint32_t mapSize, std::uint32_t field0c, std::uint32_t symmetry, std::uint32_t mapSeed,
-    std::uint32_t savegame, const std::uint32_t* guid, std::uint32_t counter, std::uint32_t savedSeed,
-    std::uint32_t valueC8, std::uint32_t amazons, std::uint32_t goodsObjective, std::uint32_t ngoTimeout);
 std::uint8_t __fastcall GameSettings_RemoteSetup(
     GameSettings* self, void* edx, std::uint32_t playerCount, std::uint32_t option2a, std::uint32_t byClan,
     const String* mapName, std::uint32_t checksum, std::uint32_t startGoods, std::uint32_t seed,
     std::uint32_t mapSize, std::uint32_t field0c, std::uint32_t symmetry, std::uint32_t mapSeed,
     std::uint32_t savegame, const std::uint32_t* guid, std::uint32_t counter, std::uint32_t savedSeed,
     std::uint32_t valueC8, std::uint32_t amazons, std::uint32_t goodsObjective, std::uint32_t ngoTimeout);
+using RemoteSetupFn = decltype(&GameSettings_RemoteSetup);
 S3RE_HOOK(0x004322e0, GameSettings_RemoteSetup, RemoteSetupFn, Original_GameSettings_RemoteSetup,
           GameSettings_RemoteSetup);
 

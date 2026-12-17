@@ -129,11 +129,6 @@ void ConstructIntVectorStart(void* self, std::uint32_t capacity) {
 }  // namespace
 
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using This1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
-using This2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
-using ScaleFn = std::uint32_t(__stdcall*)(std::uint32_t* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
-                                          std::uint32_t d);
-using CopyWordsFn = std::uint32_t(__fastcall*)(std::uint16_t* to, const std::uint16_t* from, std::uint32_t count);
 
 std::uint32_t __fastcall WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void* edx);
 std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void* edx, std::uint32_t node);
@@ -184,6 +179,7 @@ std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void* /*
     return ++list->count;
 }
 
+using This2Fn = decltype(&WCIntVector_Construct);
 S3RE_HOOK(0x004376b0, WCIntVector_Construct, This2Fn, Original_WCIntVector_Construct, WCIntVector_Construct);
 
 // Purpose: Constructor of a Watcom vector of ints with room for `capacity`
@@ -197,7 +193,7 @@ std::uint32_t __fastcall WCIntVector_Construct(void* self, void* /*edx*/, std::u
     return Address(self);
 }
 
-S3RE_HOOK(0x00414590, WCIntVector_Destroy, ThisFn, Original_WCIntVector_Destroy, WCIntVector_Destroy);
+S3RE_HOOK(0x00414590, WCIntVector_Destroy, decltype(&WCIntVector_Destroy), Original_WCIntVector_Destroy, WCIntVector_Destroy);
 
 // Purpose: Destructor of a Watcom vector of ints (frees its block).
 std::uint32_t __fastcall WCIntVector_Destroy(void* self, void* /*edx*/) {
@@ -211,7 +207,7 @@ std::uint32_t __fastcall WCIntVector_Destroy(void* self, void* /*edx*/) {
     return result;
 }
 
-S3RE_HOOK(0x00458590, WCUIntVector_Destroy, ThisFn, Original_WCUIntVector_Destroy, WCUIntVector_Destroy);
+S3RE_HOOK(0x00458590, WCUIntVector_Destroy, decltype(&WCUIntVector_Destroy), Original_WCUIntVector_Destroy, WCUIntVector_Destroy);
 
 // Purpose: Destructor of a Watcom vector of unsigned ints (frees its block).
 std::uint32_t __fastcall WCUIntVector_Destroy(void* self, void* /*edx*/) {
@@ -225,6 +221,7 @@ std::uint32_t __fastcall WCUIntVector_Destroy(void* self, void* /*edx*/) {
     return result;
 }
 
+using This1Fn = decltype(&WCIntVector_ConstructBare);
 S3RE_HOOK(0x00437730, WCIntVector_ConstructBare, This1Fn, Original_WCIntVector_ConstructBare,
           WCIntVector_ConstructBare);
 
@@ -251,6 +248,7 @@ s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_Copy(fr
     return self;
 }
 
+using ScaleFn = decltype(&Lobby_ScaleBy4_44c450);
 S3RE_HOOK(0x0044c450, Lobby_ScaleBy4_44c450, ScaleFn, Original_Lobby_ScaleBy4_44c450, Lobby_ScaleBy4_44c450);
 
 // Purpose: Builds four values times 4 (probably a rectangle converted to
@@ -313,6 +311,7 @@ std::uint32_t __fastcall Lobby_HasField4_5da3a0(s3re::game::framework::LobbyIdOb
     return self->id != 0 ? 1 : 0;
 }
 
+using CopyWordsFn = decltype(&UI_CopyWords_418fb0);
 S3RE_HOOK(0x00418fb0, UI_CopyWords_418fb0, CopyWordsFn, Original_UI_CopyWords_418fb0, UI_CopyWords_418fb0);
 
 // Purpose: Copies 16-bit characters (part of the UI's wide string code).

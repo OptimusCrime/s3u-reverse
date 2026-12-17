@@ -180,17 +180,16 @@ std::uint32_t __fastcall Win32_CTimer_Start(CTimer* self, void* edx, const std::
 std::uint32_t __fastcall Win32_CTimer_Stop(CTimer* self, void* edx);
 std::uint32_t __fastcall Win32_CMessageQueue_ProcessMessage(s3re::game::framework::CMessageQueue* self, void* edx, std::uint32_t* quitCode);
 
-using ConstructFn = CTimer*(__fastcall*)(CTimer* self, void* edx, std::uint32_t resolution);
 using DestroyFn = std::uint32_t(__fastcall*)(void* handlePart, void* edx);
-using StartFn = std::uint32_t(__fastcall*)(CTimer* self, void* edx, const std::int64_t* due, std::uint32_t period,
-                                           std::uint32_t resume);
-using StopFn = std::uint32_t(__fastcall*)(CTimer* self, void* edx);
-using ProcessMessageFn = std::uint32_t(__fastcall*)(s3re::game::framework::CMessageQueue* self, void* edx, std::uint32_t* quitCode);
 
+using ConstructFn = decltype(&Win32_CTimer_Construct);
 S3RE_HOOK(0x0060cc70, Win32_CTimer_Construct, ConstructFn, Original_Win32_CTimer_Construct, Win32_CTimer_Construct);
 S3RE_HOOK(0x0060cfa0, Win32_CTimer_Destroy, decltype(&Win32_CTimer_Destroy), Original_Win32_CTimer_Destroy, Win32_CTimer_Destroy);
+using StartFn = decltype(&Win32_CTimer_Start);
 S3RE_HOOK(0x0060d0a0, Win32_CTimer_Start, StartFn, Original_Win32_CTimer_Start, Win32_CTimer_Start);
+using StopFn = decltype(&Win32_CTimer_Stop);
 S3RE_HOOK(0x0060d3e0, Win32_CTimer_Stop, StopFn, Original_Win32_CTimer_Stop, Win32_CTimer_Stop);
+using ProcessMessageFn = decltype(&Win32_CMessageQueue_ProcessMessage);
 S3RE_HOOK(0x0060d740, Win32_CMessageQueue_ProcessMessage, ProcessMessageFn,
           Original_Win32_CMessageQueue_ProcessMessage, Win32_CMessageQueue_ProcessMessage);
 

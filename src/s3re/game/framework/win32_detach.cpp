@@ -194,7 +194,7 @@ std::uint32_t __fastcall Win32_GetSectionDetachFlag(const std::uint8_t* section,
     return (flags & IMAGE_SCN_MEM_READ) != 0 ? kDetachReadOnly : kDetachSkip;
 }
 
-using SectionFlagFn = std::uint32_t(__fastcall*)(const std::uint8_t* section, const std::uint8_t* ntHeaders);
+using SectionFlagFn = decltype(&Win32_GetSectionDetachFlag);
 S3RE_HOOK(0x0061b130, Win32_GetSectionDetachFlag, SectionFlagFn, Original_Win32_GetSectionDetachFlag,
           Win32_GetSectionDetachFlag);
 

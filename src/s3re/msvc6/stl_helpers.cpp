@@ -27,13 +27,12 @@ const auto GameMemmove = S3RE_CALL(0x0061e860, Crt_memmove);
 
 }  // namespace
 
-using TraitsMoveFn = void*(__cdecl*)(void* to, const void* from, std::size_t n);
-using ConstructFn = void(__fastcall*)(std::uint32_t* to, const std::uint32_t* from);
-
 void* __cdecl CharTraits_Move(void* to, const void* from, std::size_t n);
 void __fastcall Construct8(std::uint32_t* to, const std::uint32_t* from);
 
+using TraitsMoveFn = decltype(&CharTraits_Move);
 S3RE_HOOK(0x00459650, CharTraits_Move, TraitsMoveFn, Original_CharTraits_Move, CharTraits_Move);
+using ConstructFn = decltype(&Construct8);
 S3RE_HOOK(0x00596650, Construct8, ConstructFn, Original_Construct8, Construct8);
 
 // Purpose: Moves characters of a string within its buffer (overlap-safe).

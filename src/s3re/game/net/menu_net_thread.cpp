@@ -345,7 +345,7 @@ S3RE_HOOK(0x0045f170, MenuCNetThread_Destroy, decltype(&MenuCNetThread_Destroy),
 S3RE_HOOK(0x0045f380, MenuCNetThread_OnStart,decltype(&MenuCNetThread_OnStart), Original_MenuCNetThread_OnStart, MenuCNetThread_OnStart);
 S3RE_HOOK(0x004625e0, MenuCNetThread_PollSession,decltype(&MenuCNetThread_PollSession), Original_MenuCNetThread_PollSession,
           MenuCNetThread_PollSession);
-S3RE_HOOK(0x0045ffd0, DirectX_CRunningSession_CopyConstruct, Member1, Original_DirectX_CRunningSession_CopyConstruct, DirectX_CRunningSession_CopyConstruct);
+S3RE_HOOK(0x0045ffd0, DirectX_CRunningSession_CopyConstruct, decltype(&DirectX_CRunningSession_CopyConstruct), Original_DirectX_CRunningSession_CopyConstruct, DirectX_CRunningSession_CopyConstruct);
 S3RE_HOOK(0x00466280, CFTPThread_Destroy, decltype(&CFTPThread_Destroy), Original_CFTPThread_Destroy, CFTPThread_Destroy);
 
 #if S3RE_WITH_TESTS

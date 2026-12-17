@@ -104,9 +104,6 @@ std::uint32_t InitializeCom(const char* file, std::uint32_t line) {
 
 }  // namespace
 
-using ComStartFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using AppSetActiveFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t active);
-
 void __fastcall DirectX_CGameThread_OnStart(framework::CGameThread* self, void* edx);
 void __fastcall DirectX_CApplication_OnStart(void* self, void* edx);
 std::uint32_t __fastcall DirectX_CApplication_SetActive(void* self, void* edx, std::uint32_t active);
@@ -135,6 +132,7 @@ void __fastcall DirectX_CApplication_OnStart(void* self, void* /*edx*/) {
     InitializeCom(texts::kDxbaseFile.c_str(), kLineDxbase);
 }
 
+using AppSetActiveFn = decltype(&DirectX_CApplication_SetActive);
 S3RE_HOOK(0x005b8c30, DirectX_CApplication_SetActive, AppSetActiveFn, Original_DirectX_CApplication_SetActive,
           DirectX_CApplication_SetActive);
 
@@ -146,6 +144,7 @@ std::uint32_t __fastcall DirectX_CApplication_SetActive(void* self, void* /*edx*
     return flag;
 }
 
+using ComStartFn = decltype(&DirectX_CApplication_IsActive);
 S3RE_HOOK(0x005b8c40, DirectX_CApplication_IsActive, ComStartFn, Original_DirectX_CApplication_IsActive,
           DirectX_CApplication_IsActive);
 

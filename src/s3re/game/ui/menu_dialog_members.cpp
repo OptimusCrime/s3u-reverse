@@ -121,8 +121,6 @@ using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::
 using Member2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
 using Member3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c);
-using MessageFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t m0, std::uint32_t m1,
-                                             std::uint32_t m2, std::uint32_t m3, std::uint32_t m4);
 
 #pragma pack(push, 1)
 
@@ -255,13 +253,14 @@ std::uint32_t __fastcall CGameSetupDialog_TeamRow(CGameSetupDialog*, void*, std:
     return team;
 }
 
+using MessageFn = decltype(&CCreditsDialog_OnMessage20);
 S3RE_HOOK(0x00492750, CCreditsDialog_OnMessage20, MessageFn, Original_CCreditsDialog_OnMessage20,
           CCreditsDialog_OnMessage20);
 S3RE_HOOK(0x00492790, CCreditsDialog_Draw, decltype(&CCreditsDialog_Draw), Original_CCreditsDialog_Draw, CCreditsDialog_Draw);
 S3RE_HOOK(0x0048c550, CGameLaunchDialog_OnCancel,decltype(&CGameLaunchDialog_OnCancel), Original_CGameLaunchDialog_OnCancel,
           CGameLaunchDialog_OnCancel);
 S3RE_HOOK(0x0048c820, CGameLaunchDialog_OnWarp,decltype(&CGameLaunchDialog_OnWarp), Original_CGameLaunchDialog_OnWarp, CGameLaunchDialog_OnWarp);
-S3RE_HOOK(0x00486e60, CGameSetupDialog_OnParentChanged, Member1, Original_CGameSetupDialog_OnParentChanged,
+S3RE_HOOK(0x00486e60, CGameSetupDialog_OnParentChanged, decltype(&CGameSetupDialog_OnParentChanged), Original_CGameSetupDialog_OnParentChanged,
           CGameSetupDialog_OnParentChanged);
 S3RE_HOOK(0x004882b0, CGameSetupDialog_OnTeamListChanged, decltype(&CGameSetupDialog_OnTeamListChanged), Original_CGameSetupDialog_OnTeamListChanged,
           CGameSetupDialog_OnTeamListChanged);

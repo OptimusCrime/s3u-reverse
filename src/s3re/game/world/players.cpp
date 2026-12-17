@@ -54,9 +54,6 @@ bool CountersFrozen(CGameData* world, std::uint32_t player) {
 
 }  // namespace
 
-using PlayerCounterFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx,
-                                                   std::uint32_t player, std::uint32_t index,
-                                                   std::uint32_t amount);
 using ClearFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx);
 
 // EAX: `player` when nothing is done, else the counter's address.
@@ -103,6 +100,7 @@ void __fastcall CGameData_ClearPlayerListLengths(CGameData* world, void* /*edx*/
 
 S3RE_HOOK(0x004ffb00, CGameData_AddPlayerCounter, decltype(&CGameData_AddPlayerCounter),
           Original_CGameData_AddPlayerCounter, CGameData_AddPlayerCounter);
+using PlayerCounterFn = decltype(&CGameData_SubtractPlayerCounter);
 S3RE_HOOK(0x004ffb40, CGameData_SubtractPlayerCounter, PlayerCounterFn,
           Original_CGameData_SubtractPlayerCounter, CGameData_SubtractPlayerCounter);
 S3RE_HOOK(0x0050c9c0, CGameData_ClearPlayerListLengths, decltype(&CGameData_ClearPlayerListLengths),

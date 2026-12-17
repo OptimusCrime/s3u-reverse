@@ -91,10 +91,6 @@ constexpr std::int32_t kVolumeSpan = 1500;  // AmbientSoundVolume: count low..hi
 }  // namespace
 
 using ModeFn = std::uint32_t(__stdcall*)(std::uint32_t mode);
-using NearViewFn = std::uint32_t(__stdcall*)(std::int32_t x, std::int32_t y);
-using PanFn = std::int32_t(__fastcall*)(CDrawer* self, void* edx, std::uint32_t kind);
-using VolumeFn = std::int32_t(__fastcall*)(CDrawer* self, void* edx, std::uint32_t kind, std::int32_t low,
-                                           std::int32_t high, std::int32_t offset);
 
 // Purpose: Sets up the screen layout (screen size, view, sidebar, minimap and
 // cell sizes) for the chosen display resolution.
@@ -225,8 +221,6 @@ void PlayEffect(const CDrawer* drawer, std::uint32_t id, std::int32_t volume, st
 
 }  // namespace
 
-using PlayAmbientFn = std::uint32_t(__fastcall*)(CDrawer* self, void* edx, const DrawDataSounds* data);
-
 // Purpose: Plays the sounds of the surroundings (birds, sea, ...) now and
 // then, louder the more of their sources are on the screen, and the sound
 // effects the game logic queued for this frame.
@@ -252,6 +246,7 @@ std::uint32_t __fastcall CDrawer_PlayAmbientSounds(CDrawer* self, void*, const D
     return 0;
 }
 
+using PlayAmbientFn = decltype(&CDrawer_PlayAmbientSounds);
 S3RE_HOOK(0x004c7730, CDrawer_PlayAmbientSounds, PlayAmbientFn, Original_CDrawer_PlayAmbientSounds,
           CDrawer_PlayAmbientSounds);
 
@@ -268,8 +263,11 @@ void __fastcall CDrawer_ApplyScreenLayout(CDrawer* self, void*) {
 S3RE_HOOK(0x004c6d40, CDrawer_ApplyScreenLayout, decltype(&CDrawer_ApplyScreenLayout), Original_CDrawer_ApplyScreenLayout,
           CDrawer_ApplyScreenLayout);
 S3RE_HOOK(0x004c6d70, Render_SetScreenLayout, decltype(&Render_SetScreenLayout), Original_Render_SetScreenLayout, Render_SetScreenLayout);
+using NearViewFn = decltype(&Render_IsNearView);
 S3RE_HOOK(0x004c7b50, Render_IsNearView, NearViewFn, Original_Render_IsNearView, Render_IsNearView);
+using PanFn = decltype(&CDrawer_AmbientSoundPan);
 S3RE_HOOK(0x004c79f0, CDrawer_AmbientSoundPan, PanFn, Original_CDrawer_AmbientSoundPan, CDrawer_AmbientSoundPan);
+using VolumeFn = decltype(&CDrawer_AmbientSoundVolume);
 S3RE_HOOK(0x004c7a50, CDrawer_AmbientSoundVolume, VolumeFn, Original_CDrawer_AmbientSoundVolume,
           CDrawer_AmbientSoundVolume);
 

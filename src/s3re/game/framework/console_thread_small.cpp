@@ -631,7 +631,7 @@ void __fastcall CConsoleThread_EnterGame(ConsoleThreadFields* self, void*) {
     GameDebugLog(texts::kConsoleInitDone);
 }
 
-using EnterGameFn = void(__fastcall*)(ConsoleThreadFields* self, void* edx);
+using EnterGameFn = decltype(&CConsoleThread_EnterGame);
 S3RE_HOOK(0x00405630, CConsoleThread_EnterGame, EnterGameFn, Original_CConsoleThread_EnterGame,
           CConsoleThread_EnterGame);
 
@@ -711,47 +711,45 @@ ConsoleThreadFields* __fastcall CConsoleThread_ScalarDeletingDestructor(std::uin
 
 using PartFn = void(__fastcall*)(std::uintptr_t part, void* edx);
 using ForwardFn = std::uint32_t(__fastcall*)(std::uintptr_t part, void* edx, std::uint32_t a, std::uint32_t b);
-using DeletingFn = ConsoleThreadFields*(__fastcall*)(std::uintptr_t part, void* edx, std::uint32_t flags);
-S3RE_HOOK(0x00404b10, CConsoleThread_OnExit, PartFn, Original_CConsoleThread_OnExit, CConsoleThread_OnExit);
+S3RE_HOOK(0x00404b10, CConsoleThread_OnExit, decltype(&CConsoleThread_OnExit), Original_CConsoleThread_OnExit, CConsoleThread_OnExit);
 S3RE_HOOK(0x0040a7f0, CConsoleThread_ForwardUnhandledException, decltype(&CConsoleThread_ForwardUnhandledException),
           Original_CConsoleThread_ForwardUnhandledException, CConsoleThread_ForwardUnhandledException);
-S3RE_HOOK(0x0040a860, CConsoleThread_DestroyMembers, PartFn, Original_CConsoleThread_DestroyMembers,
+S3RE_HOOK(0x0040a860, CConsoleThread_DestroyMembers, decltype(&CConsoleThread_DestroyMembers), Original_CConsoleThread_DestroyMembers,
           CConsoleThread_DestroyMembers);
+using DeletingFn = decltype(&CConsoleThread_ScalarDeletingDestructor);
 S3RE_HOOK(0x0040a820, CConsoleThread_ScalarDeletingDestructor, DeletingFn,
           Original_CConsoleThread_ScalarDeletingDestructor, CConsoleThread_ScalarDeletingDestructor);
 
-using EnterMenusFn = void(__fastcall*)(ConsoleThreadFields* self, void* edx, std::uint32_t flag);
+using EnterMenusFn = decltype(&CConsoleThread_EnterMenus);
 S3RE_HOOK(0x00405450, CConsoleThread_EnterMenus, EnterMenusFn, Original_CConsoleThread_EnterMenus,
           CConsoleThread_EnterMenus);
 
-using CountStepHookFn = std::uint32_t(__fastcall*)(ConsoleThreadFields* self, void* edx, std::uint32_t value);
-using SetStateHookFn = std::uint32_t(__fastcall*)(ConsoleThreadFields* self, void* edx, std::uint32_t state,
-                                                  std::uint32_t flag);
-using OnMessageFn = std::uint32_t(__fastcall*)(std::uintptr_t target, void* edx, std::uint32_t message,
-                                               std::uint32_t wParam, std::uint32_t lParam);
 using LeaveFn = void(__fastcall*)(ConsoleThreadFields* self, void* edx);
+using CountStepHookFn = decltype(&CConsoleThread_CountStartupStep);
 S3RE_HOOK(0x00405d90, CConsoleThread_CountStartupStep, CountStepHookFn, Original_CConsoleThread_CountStartupStep,
           CConsoleThread_CountStartupStep);
+using SetStateHookFn = decltype(&CConsoleThread_SetGameState);
 S3RE_HOOK(0x00405de0, CConsoleThread_SetGameState, SetStateHookFn, Original_CConsoleThread_SetGameState,
           CConsoleThread_SetGameState);
+using OnMessageFn = decltype(&CConsoleThread_OnThreadMessage);
 S3RE_HOOK(0x00405c20, CConsoleThread_OnThreadMessage, OnMessageFn, Original_CConsoleThread_OnThreadMessage,
           CConsoleThread_OnThreadMessage);
-S3RE_HOOK(0x00405990, CConsoleThread_LeaveGame, LeaveFn, Original_CConsoleThread_LeaveGame,
+S3RE_HOOK(0x00405990, CConsoleThread_LeaveGame, decltype(&CConsoleThread_LeaveGame), Original_CConsoleThread_LeaveGame,
           CConsoleThread_LeaveGame);
-S3RE_HOOK(0x00405600, CConsoleThread_LeaveMenus, LeaveFn, Original_CConsoleThread_LeaveMenus,
+S3RE_HOOK(0x00405600, CConsoleThread_LeaveMenus, decltype(&CConsoleThread_LeaveMenus), Original_CConsoleThread_LeaveMenus,
           CConsoleThread_LeaveMenus);
 
-using Vf06Fn = std::uint32_t(__fastcall*)(const ConsoleThreadFields* self, void* edx, std::uint8_t* out);
-using Vf07Fn = std::uint32_t(__fastcall*)(const ConsoleThreadFields* self, void* edx);
-using DecrementFn = std::int32_t(__fastcall*)(const void* self, void* edx, std::int32_t n);
-using EqualsFn = std::uint32_t(__stdcall*)(const msvc6::String* a, const msvc6::String* b);
 using ManipulatorFn = void(__cdecl*)(void* stream);
-using ApplyFn = void*(__fastcall*)(void* self, void* edx, ManipulatorFn manipulator);
+using Vf06Fn = decltype(&CConsoleThread_vf06);
 S3RE_HOOK(0x00405b00, CConsoleThread_vf06, Vf06Fn, Original_CConsoleThread_vf06, CConsoleThread_vf06);
+using Vf07Fn = decltype(&CConsoleThread_vf07);
 S3RE_HOOK(0x00405b10, CConsoleThread_vf07, Vf07Fn, Original_CConsoleThread_vf07, CConsoleThread_vf07);
+using DecrementFn = decltype(&App_DecrementIndex);
 S3RE_HOOK(0x00409e50, App_DecrementIndex, DecrementFn, Original_App_DecrementIndex, App_DecrementIndex);
+using EqualsFn = decltype(&WCValOrderedVector_String_Equals);
 S3RE_HOOK(0x00409bd0, WCValOrderedVector_String_Equals, EqualsFn, Original_WCValOrderedVector_String_Equals,
           WCValOrderedVector_String_Equals);
+using ApplyFn = decltype(&ostream_ApplyManipulator);
 S3RE_HOOK(0x004063f0, ostream_ApplyManipulator, ApplyFn, Original_ostream_ApplyManipulator,
           ostream_ApplyManipulator);
 
@@ -766,7 +764,7 @@ void* __cdecl ostream_Flush(void* stream) {
     return S3RE_CALL_AS(kOstreamFlush, msvc6::old_ios::Host_Ostream_Flush, FlushFn)(stream, nullptr);
 }
 
-using StreamFn = void*(__cdecl*)(void* stream);
+using StreamFn = decltype(&ostream_Flush);
 S3RE_HOOK(0x00406410, ostream_Flush, StreamFn, Original_ostream_Flush, ostream_Flush);
 
 namespace {

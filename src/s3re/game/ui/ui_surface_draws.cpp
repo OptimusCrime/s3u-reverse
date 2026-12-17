@@ -214,12 +214,9 @@ std::uint32_t __fastcall CDialog_FillBackground(std::uintptr_t self, void*, fram
     return static_cast<std::uint32_t>(Unlock(surface, desc));
 }
 
-using ScrollBarDrawFn = std::int32_t(__fastcall*)(std::uintptr_t self, void* edx, framework::CSurface* surface,
-                                                  const RECT* clip, const RECT* rect);
-using DialogFillBackgroundFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, framework::CSurface* surface,
-                                                          const RECT* clip);
-
+using ScrollBarDrawFn = decltype(&CVScrollBar_Draw);
 S3RE_HOOK(0x0041e580, CVScrollBar_Draw, ScrollBarDrawFn, Original_CVScrollBar_Draw, CVScrollBar_Draw);
+using DialogFillBackgroundFn = decltype(&CDialog_FillBackground);
 S3RE_HOOK(0x00427b80, CDialog_FillBackground, DialogFillBackgroundFn, Original_CDialog_FillBackground,
           CDialog_FillBackground);
 

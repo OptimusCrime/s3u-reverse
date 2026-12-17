@@ -53,8 +53,8 @@ void* __cdecl Crt_OperatorNew(std::uint32_t size);
 void* __cdecl Crt_Malloc(std::uint32_t size);
 void Crt_OperatorDelete();
 
-S3RE_HOOK(0x0061efb9, Crt_OperatorNew, AllocateFn, Original_Crt_OperatorNew, Crt_OperatorNew);
-S3RE_HOOK(0x00621784, Crt_Malloc, AllocateFn, Original_Crt_Malloc, Crt_Malloc);
+S3RE_HOOK(0x0061efb9, Crt_OperatorNew, decltype(&Crt_OperatorNew), Original_Crt_OperatorNew, Crt_OperatorNew);
+S3RE_HOOK(0x00621784, Crt_Malloc, decltype(&Crt_Malloc), Original_Crt_Malloc, Crt_Malloc);
 S3RE_HOOK_NAKED(0x0061e4ef, Crt_OperatorDelete, DeleteFn, Original_Crt_OperatorDelete, Crt_OperatorDelete);
 
 // Purpose: The game's operator new: a heap block (null only when the new

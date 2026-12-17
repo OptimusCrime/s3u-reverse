@@ -96,21 +96,8 @@ bool CrcMismatch(PngStruct* png) {
 
 }  // namespace
 
-using SigCmpFn = std::int32_t(__cdecl*)(const std::uint8_t* sig, std::uint32_t start, std::uint32_t count);
 using PngVoidFn = void(__cdecl*)(PngStruct* png);
 using PngDataFn = void(__cdecl*)(PngStruct* png, std::uint8_t* data, std::uint32_t length);
-using GetIoPtrFn = void*(__cdecl*)(PngStruct* png);
-using SetReadFn = void(__cdecl*)(PngStruct* png, void* io, void* readFn);
-using GetUint32Fn = std::uint32_t(__cdecl*)(const std::uint8_t* bytes);
-using CrcErrorFn = std::int32_t(__cdecl*)(PngStruct* png);
-using CrcFinishFn = std::int32_t(__cdecl*)(PngStruct* png, std::uint32_t skip);
-using InterlaceFn = std::int32_t(__cdecl*)(PngStruct* png);
-using SetFillerFn = void(__cdecl*)(PngStruct* png, std::uint32_t filler, std::int32_t location);
-using GetIhdrFn = std::uint32_t(__cdecl*)(PngStruct* png, const PngInfo* info, std::uint32_t* width,
-                                          std::uint32_t* height, std::int32_t* bitDepth, std::int32_t* colorType,
-                                          std::int32_t* interlace, std::int32_t* compression, std::int32_t* filter);
-using GetPlteFn = std::uint32_t(__cdecl*)(PngStruct* png, const PngInfo* info, void** palette,
-                                          std::int32_t* count);
 
 std::int32_t __cdecl png_sig_cmp(const std::uint8_t* sig, std::uint32_t start, std::uint32_t count);
 void __cdecl png_reset_crc(PngStruct* png);
@@ -135,26 +122,36 @@ std::uint32_t __cdecl png_get_IHDR(PngStruct* png, const PngInfo* info, std::uin
                                    std::int32_t* compression, std::int32_t* filter);
 std::uint32_t __cdecl png_get_PLTE(PngStruct* png, const PngInfo* info, void** palette, std::int32_t* count);
 
+using SigCmpFn = decltype(&png_sig_cmp);
 S3RE_HOOK(0x005a4de0, png_sig_cmp, SigCmpFn, Original_png_sig_cmp, png_sig_cmp);
-S3RE_HOOK(0x005a4ec0, png_reset_crc, PngVoidFn, Original_png_reset_crc, png_reset_crc);
-S3RE_HOOK(0x005a4ee0, png_calculate_crc, PngDataFn, Original_png_calculate_crc, png_calculate_crc);
+S3RE_HOOK(0x005a4ec0, png_reset_crc, decltype(&png_reset_crc), Original_png_reset_crc, png_reset_crc);
+S3RE_HOOK(0x005a4ee0, png_calculate_crc, decltype(&png_calculate_crc), Original_png_calculate_crc, png_calculate_crc);
+using GetIoPtrFn = decltype(&png_get_io_ptr);
 S3RE_HOOK(0x005a5020, png_get_io_ptr, GetIoPtrFn, Original_png_get_io_ptr, png_get_io_ptr);
-S3RE_HOOK(0x005a9ac0, png_read_data, PngDataFn, Original_png_read_data, png_read_data);
+S3RE_HOOK(0x005a9ac0, png_read_data, decltype(&png_read_data), Original_png_read_data, png_read_data);
+using SetReadFn = decltype(&png_set_read_fn);
 S3RE_HOOK(0x005a9af0, png_set_read_fn, SetReadFn, Original_png_set_read_fn, png_set_read_fn);
-S3RE_HOOK(0x005a9b50, png_default_read_data, PngDataFn, Original_png_default_read_data, png_default_read_data);
+S3RE_HOOK(0x005a9b50, png_default_read_data, decltype(&png_default_read_data), Original_png_default_read_data, png_default_read_data);
+using GetUint32Fn = decltype(&png_get_uint_32);
 S3RE_HOOK(0x005aa8d0, png_get_uint_32, GetUint32Fn, Original_png_get_uint_32, png_get_uint_32);
-S3RE_HOOK(0x005aa900, png_crc_read, PngDataFn, Original_png_crc_read, png_crc_read);
+S3RE_HOOK(0x005aa900, png_crc_read, decltype(&png_crc_read), Original_png_crc_read, png_crc_read);
+using CrcErrorFn = decltype(&png_crc_error);
 S3RE_HOOK(0x005aaa80, png_crc_error, CrcErrorFn, Original_png_crc_error, png_crc_error);
+using CrcFinishFn = decltype(&png_crc_finish);
 S3RE_HOOK(0x005aa930, png_crc_finish, CrcFinishFn, Original_png_crc_finish, png_crc_finish);
-S3RE_HOOK(0x005a5dc0, png_set_bgr, PngVoidFn, Original_png_set_bgr, png_set_bgr);
-S3RE_HOOK(0x005a61f0, png_set_strip_16, PngVoidFn, Original_png_set_strip_16, png_set_strip_16);
-S3RE_HOOK(0x005a6200, png_set_expand, PngVoidFn, Original_png_set_expand, png_set_expand);
-S3RE_HOOK(0x005a6210, png_set_gray_to_rgb, PngVoidFn, Original_png_set_gray_to_rgb, png_set_gray_to_rgb);
-S3RE_HOOK(0x005a5dd0, png_set_packing, PngVoidFn, Original_png_set_packing, png_set_packing);
+S3RE_HOOK(0x005a5dc0, png_set_bgr, decltype(&png_set_bgr), Original_png_set_bgr, png_set_bgr);
+S3RE_HOOK(0x005a61f0, png_set_strip_16, decltype(&png_set_strip_16), Original_png_set_strip_16, png_set_strip_16);
+S3RE_HOOK(0x005a6200, png_set_expand, decltype(&png_set_expand), Original_png_set_expand, png_set_expand);
+S3RE_HOOK(0x005a6210, png_set_gray_to_rgb, decltype(&png_set_gray_to_rgb), Original_png_set_gray_to_rgb, png_set_gray_to_rgb);
+S3RE_HOOK(0x005a5dd0, png_set_packing, decltype(&png_set_packing), Original_png_set_packing, png_set_packing);
+using InterlaceFn = decltype(&png_set_interlace_handling);
 S3RE_HOOK(0x005a5df0, png_set_interlace_handling, InterlaceFn, Original_png_set_interlace_handling,
           png_set_interlace_handling);
+using SetFillerFn = decltype(&png_set_filler);
 S3RE_HOOK(0x005a5e20, png_set_filler, SetFillerFn, Original_png_set_filler, png_set_filler);
+using GetIhdrFn = decltype(&png_get_IHDR);
 S3RE_HOOK(0x005a9990, png_get_IHDR, GetIhdrFn, Original_png_get_IHDR, png_get_IHDR);
+using GetPlteFn = decltype(&png_get_PLTE);
 S3RE_HOOK(0x005a9a80, png_get_PLTE, GetPlteFn, Original_png_get_PLTE, png_get_PLTE);
 
 // Purpose: Checks bytes of a file against the PNG signature.

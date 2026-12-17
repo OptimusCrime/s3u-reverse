@@ -54,10 +54,9 @@ const AgentClass kAgentClasses[] = {
 
 }  // namespace
 
-using CreateAgentFn = void*(__fastcall*)(std::uint32_t kind);
-
 void* __fastcall AI_CreateAgent(std::uint32_t kind);
 
+using CreateAgentFn = decltype(&AI_CreateAgent);
 S3RE_HOOK(0x0056f6d0, AI_CreateAgent, CreateAgentFn, Original_AI_CreateAgent, AI_CreateAgent);
 
 // Purpose: Makes a computer player's agent of a kind (economy, attack,

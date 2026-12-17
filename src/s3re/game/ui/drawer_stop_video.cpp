@@ -130,7 +130,7 @@ void __fastcall MenuDrawer_StopVideo(std::uintptr_t self, void*) {
     GameDebugLog(texts::kStopAviEnd3);
 }
 
-using StopVideoFn = void(__fastcall*)(std::uintptr_t self, void* edx);
+using StopVideoFn = decltype(&MenuDrawer_StopVideo);
 S3RE_HOOK(0x00498d60, MenuDrawer_StopVideo, StopVideoFn, Original_MenuDrawer_StopVideo, MenuDrawer_StopVideo);
 
 #if S3RE_WITH_TESTS

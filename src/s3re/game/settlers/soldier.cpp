@@ -233,8 +233,6 @@ void UnlinkIdle(CGameData* world, Settler& s) {
 
 }  // namespace
 
-using SoldierFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t settler);
-
 namespace {
 
 void CaptureTower(CGameData* world, std::uint32_t settler, Settler& victim, std::uint32_t victimNumber);
@@ -767,6 +765,7 @@ std::uint32_t __fastcall CGameData_UpdateSoldier(CGameData* world, void*, std::u
     return 0;
 }
 
+using SoldierFn = decltype(&CGameData_UpdateSoldier);
 S3RE_HOOK(0x0050e9f0, CGameData_UpdateSoldier, SoldierFn, Original_CGameData_UpdateSoldier, CGameData_UpdateSoldier);
 
 #if S3RE_WITH_TESTS

@@ -133,10 +133,10 @@ void SetEventVerified(void* event, std::uint8_t signal) {
 
 }  // namespace
 
-using PopFn = std::uint32_t*(__fastcall*)(MessageQueue* self, void* edx);
 using PushFn = void(__fastcall*)(MessageQueue* self, void* edx, const std::uint32_t* dwords, std::int32_t count,
                                  std::uint32_t signal);
 
+using PopFn = decltype(&MessageQueue_Pop);
 S3RE_HOOK(0x00430980, MessageQueue_Pop, PopFn, Original_MessageQueue_Pop, MessageQueue_Pop);
 // Push: no hook here; the command recorder's S3RE_HOOK_ALWAYS on 0x4309c0
 // (tooling/replay/command_log.cpp) calls MessageQueue_Push outside original
@@ -343,10 +343,10 @@ S3RE_TEST(MessageQueue_ComparisonDetectsWrongImplementation) {
 // with the flag clear it doesn't wait at all.
 // ---------------------------------------------------------------------------
 
-using WaitFn = std::int32_t(__fastcall*)(MessageQueue* self, void* edx, std::uint32_t timeout, std::uint32_t flag);
 
 std::int32_t __fastcall CEventQueue_Wait(MessageQueue* self, void* edx, std::uint32_t timeout, std::uint32_t flag);
 
+using WaitFn = decltype(&CEventQueue_Wait);
 S3RE_HOOK(0x00430ca0, CEventQueue_Wait, WaitFn, Original_CEventQueue_Wait, CEventQueue_Wait);
 
 // Purpose: blocks until a message queue holds something (the logic and

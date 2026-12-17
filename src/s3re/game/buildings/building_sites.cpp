@@ -276,14 +276,6 @@ void PullNeighbour(CGameData* world, std::int32_t i, std::int32_t j, std::int32_
 
 }  // namespace
 
-using CheckBuildingSiteFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x,
-                                                       std::uint32_t y, std::uint32_t type, std::uint32_t player,
-                                                       std::uint32_t mode);
-using PlanSiteLevellingFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x,
-                                                       std::uint32_t y, std::uint32_t type, std::uint32_t player,
-                                                       std::uint32_t height);
-using AddBuildingSiteFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y,
-                                                     std::uint32_t player, std::uint32_t type);
 
 std::uint32_t __fastcall CGameData_CheckBuildingSite(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y,
                                                      std::uint32_t type, std::uint32_t player, std::uint32_t mode);
@@ -292,10 +284,13 @@ std::uint32_t __fastcall CGameData_PlanSiteLevelling(CGameData* world, void* edx
 std::uint32_t __fastcall CGameData_AddBuildingSite(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y,
                                                    std::uint32_t player, std::uint32_t type);
 
+using CheckBuildingSiteFn = decltype(&CGameData_CheckBuildingSite);
 S3RE_HOOK(0x004d99e0, CGameData_CheckBuildingSite, CheckBuildingSiteFn, Original_CGameData_CheckBuildingSite,
           CGameData_CheckBuildingSite);
+using PlanSiteLevellingFn = decltype(&CGameData_PlanSiteLevelling);
 S3RE_HOOK(0x004da440, CGameData_PlanSiteLevelling, PlanSiteLevellingFn, Original_CGameData_PlanSiteLevelling,
           CGameData_PlanSiteLevelling);
+using AddBuildingSiteFn = decltype(&CGameData_AddBuildingSite);
 S3RE_HOOK(0x004dd280, CGameData_AddBuildingSite, AddBuildingSiteFn, Original_CGameData_AddBuildingSite,
           CGameData_AddBuildingSite);
 
@@ -776,17 +771,15 @@ std::uint32_t __fastcall CGameData_CheckBuildingSite(CGameData* world, void* /*e
 }
 
 
-using SmallTowerSiteFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t player,
-                                                    std::uint32_t x, std::uint32_t y);
-using StartPositionFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t player,
-                                                   std::uint32_t x, std::uint32_t y, std::uint32_t attempts);
 std::uint32_t __fastcall CGameData_IsFreeSmallTowerSite(CGameData* world, void* edx, std::uint32_t player,
                                                     std::uint32_t x, std::uint32_t y);
 std::uint32_t __fastcall CGameData_IsGoodStartPosition(CGameData* world, void* edx, std::uint32_t player,
                                                        std::uint32_t x, std::uint32_t y, std::uint32_t attempts);
 
+using SmallTowerSiteFn = decltype(&CGameData_IsFreeSmallTowerSite);
 S3RE_HOOK(0x00508420, CGameData_IsFreeSmallTowerSite, SmallTowerSiteFn,
           Original_CGameData_IsFreeSmallTowerSite, CGameData_IsFreeSmallTowerSite);
+using StartPositionFn = decltype(&CGameData_IsGoodStartPosition);
 S3RE_HOOK(0x005081a0, CGameData_IsGoodStartPosition, StartPositionFn, Original_CGameData_IsGoodStartPosition,
           CGameData_IsGoodStartPosition);
 

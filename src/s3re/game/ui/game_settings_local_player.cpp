@@ -230,12 +230,6 @@ void CopyRaceAndParty(DirkPlayer* setup) {
 
 }  // namespace
 
-using SettingsResultFn = std::uint32_t(__fastcall*)(GameSettings* self, void* edx);
-using SettingsArgFn = std::uint32_t(__fastcall*)(GameSettings* self, void* edx, std::uint32_t argument);
-using TeamResultFn = std::uint32_t(__fastcall*)(CTeam* self, void* edx);
-using SetTypeFn = void(__fastcall*)(DirkPlayer* self, void* edx, std::uint32_t type);
-using SetupResultFn = std::uint32_t(__fastcall*)(const DirkPlayer* self, void* edx);
-
 void __fastcall GameSettings_SetupLocalPlayer(GameSettings* self, void* edx, std::uint32_t netPlayer,
                                                        std::uint32_t clan);
 std::uint32_t __fastcall GameSettings_LowestFreeNetId(GameSettings* self, void* edx);
@@ -249,15 +243,20 @@ std::uint32_t __fastcall DirkPlayer_Clan(const DirkPlayer* self, void* edx);
 
 S3RE_HOOK(0x00433e50, GameSettings_SetupLocalPlayer, decltype(&GameSettings_SetupLocalPlayer), Original_GameSettings_SetupLocalPlayer,
           GameSettings_SetupLocalPlayer);
+using SettingsResultFn = decltype(&GameSettings_LowestFreeNetId);
 S3RE_HOOK(0x00433c80, GameSettings_LowestFreeNetId, SettingsResultFn, Original_GameSettings_LowestFreeNetId,
           GameSettings_LowestFreeNetId);
+using SettingsArgFn = decltype(&GameSettings_FindTeamForClan);
 S3RE_HOOK(0x00433a90, GameSettings_FindTeamForClan, SettingsArgFn, Original_GameSettings_FindTeamForClan,
           GameSettings_FindTeamForClan);
+using TeamResultFn = decltype(&CTeam_FirstClan);
 S3RE_HOOK(0x004a0cd0, CTeam_FirstClan, TeamResultFn, Original_CTeam_FirstClan, CTeam_FirstClan);
 S3RE_HOOK(0x004a0e10, CTeam_CheckClans, decltype(&CTeam_CheckClans), Original_CTeam_CheckClans, CTeam_CheckClans);
+using SetTypeFn = decltype(&DirkPlayer_SetType);
 S3RE_HOOK(0x0049f360, DirkPlayer_SetType, SetTypeFn, Original_DirkPlayer_SetType, DirkPlayer_SetType);
 S3RE_HOOK(0x0049f190, DirkPlayer_AttachNetPlayer, decltype(&DirkPlayer_AttachNetPlayer), Original_DirkPlayer_AttachNetPlayer,
           DirkPlayer_AttachNetPlayer);
+using SetupResultFn = decltype(&DirkPlayer_Clan);
 S3RE_HOOK(0x004a01b0, DirkPlayer_Clan, SetupResultFn, Original_DirkPlayer_Clan, DirkPlayer_Clan);
 
 // Purpose: Decides which player slot of a new or loaded game is the one

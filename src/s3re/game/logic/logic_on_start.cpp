@@ -693,9 +693,9 @@ void RevealWholeMap(CLogicThread* self) {
 
 }  // namespace
 
-using OnStartFn = void(__fastcall*)(CLogicThread* self, void* edx);
 void __fastcall CLogicThread_OnStart(CLogicThread* self, void* edx);
 
+using OnStartFn = decltype(&CLogicThread_OnStart);
 S3RE_HOOK(0x0053c9e0, CLogicThread_OnStart, OnStartFn, Original_CLogicThread_OnStart, CLogicThread_OnStart);
 
 // Purpose: Starts the logic thread: builds the game's world from the

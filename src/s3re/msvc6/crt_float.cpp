@@ -69,13 +69,7 @@ constexpr std::int32_t kCompareError = 0x7FFFFFFF;  // _NLSCMPERROR
 
 }  // namespace
 
-using CfltcvtFn = char*(__cdecl*)(double* value, char* buffer, std::int32_t format, std::int32_t precision,
-                                  std::int32_t capitals);
-using FassignFn = void*(__cdecl*)(std::int32_t isDouble, void* target, char* text);
-using FrndFn = double(__cdecl*)(double value);
-using Add12Fn = std::int32_t(__cdecl*)(std::uint32_t* x, const std::uint32_t* y);
 using NakedFn = void(__cdecl*)();
-using MbsnbicollFn = std::int32_t(__cdecl*)(const char* a, const char* b, std::uint32_t count);
 
 char* __cdecl Crt_cfltcvt(double* value, char* buffer, std::int32_t format, std::int32_t precision,
                           std::int32_t capitals);
@@ -85,11 +79,16 @@ std::int32_t __cdecl Crt_add_12(std::uint32_t* x, const std::uint32_t* y);
 void Crt_fload_withFB();
 std::int32_t __cdecl Crt_mbsnbicoll(const char* a, const char* b, std::uint32_t count);
 
+using CfltcvtFn = decltype(&Crt_cfltcvt);
 S3RE_HOOK(0x0062498c, Crt_cfltcvt, CfltcvtFn, Original_Crt_cfltcvt, Crt_cfltcvt);
+using FassignFn = decltype(&Crt_fassign);
 S3RE_HOOK(0x0062469c, Crt_fassign, FassignFn, Original_Crt_fassign, Crt_fassign);
+using FrndFn = decltype(&Crt_frnd);
 S3RE_HOOK(0x0062d28f, Crt_frnd, FrndFn, Original_Crt_frnd, Crt_frnd);
+using Add12Fn = decltype(&Crt_add_12);
 S3RE_HOOK(0x0062d513, Crt_add_12, Add12Fn, Original_Crt_add_12, Crt_add_12);
 S3RE_HOOK_NAKED(0x0062a6e5, Crt_fload_withFB, NakedFn, Original_Crt_fload_withFB, Crt_fload_withFB);
+using MbsnbicollFn = decltype(&Crt_mbsnbicoll);
 S3RE_HOOK(0x0062decc, Crt_mbsnbicoll, MbsnbicollFn, Original_Crt_mbsnbicoll, Crt_mbsnbicoll);
 
 // Purpose: Formats a floating point value for printf's %e / %f / %g.

@@ -121,16 +121,16 @@ std::uint32_t __fastcall CGameData_CountSettlersWithJob(CGameData* world, void* 
                               [&](const Settler& s) { return s.owner == player && Value(s.job) == job; });
 }
 
-S3RE_HOOK(0x00515850, CGameData_CountBuildings, CountFn, Original_CGameData_CountBuildings,
+S3RE_HOOK(0x00515850, CGameData_CountBuildings, decltype(&CGameData_CountBuildings), Original_CGameData_CountBuildings,
           CGameData_CountBuildings);
-S3RE_HOOK(0x005158a0, CGameData_CountBuildingsWithFlag21Clear, CountFn,
+S3RE_HOOK(0x005158a0, CGameData_CountBuildingsWithFlag21Clear, decltype(&CGameData_CountBuildingsWithFlag21Clear),
           Original_CGameData_CountBuildingsWithFlag21Clear,
           CGameData_CountBuildingsWithFlag21Clear);
-S3RE_HOOK(0x005159d0, CGameData_CountBuildingsWithWord8, CountFn,
+S3RE_HOOK(0x005159d0, CGameData_CountBuildingsWithWord8, decltype(&CGameData_CountBuildingsWithWord8),
           Original_CGameData_CountBuildingsWithWord8, CGameData_CountBuildingsWithWord8);
-S3RE_HOOK(0x00515a30, CGameData_CountSettlers, CountFn, Original_CGameData_CountSettlers,
+S3RE_HOOK(0x00515a30, CGameData_CountSettlers, decltype(&CGameData_CountSettlers), Original_CGameData_CountSettlers,
           CGameData_CountSettlers);
-S3RE_HOOK(0x00515a80, CGameData_CountSettlersWithJob, CountFn,
+S3RE_HOOK(0x00515a80, CGameData_CountSettlersWithJob, decltype(&CGameData_CountSettlersWithJob),
           Original_CGameData_CountSettlersWithJob, CGameData_CountSettlersWithJob);
 
 namespace {
@@ -155,8 +155,6 @@ std::uint32_t CountAreaSettlersWhere(CGameData* world, std::uint32_t area, Match
 
 }  // namespace
 
-using CountAreaFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t area);
-
 // Purpose: How many civilian settlers (not soldiers or special units) of an area's player stand inside
 // the area; probably used by the economy to see how many workers/carriers an area has.
 std::uint32_t __fastcall CGameData_CountAreaSettlersOfClass0(CGameData* world, void* /*edx*/, std::uint32_t area) {
@@ -170,9 +168,10 @@ std::uint32_t __fastcall CGameData_CountAreaSettlersOfType(CGameData* world, voi
     return CountAreaSettlersWhere(world, area, [&](const Settler& s) { return s.art == type; });
 }
 
+using CountAreaFn = decltype(&CGameData_CountAreaSettlersOfClass0);
 S3RE_HOOK(0x0050e750, CGameData_CountAreaSettlersOfClass0, CountAreaFn,
           Original_CGameData_CountAreaSettlersOfClass0, CGameData_CountAreaSettlersOfClass0);
-S3RE_HOOK(0x0050e820, CGameData_CountAreaSettlersOfType, CountFn, Original_CGameData_CountAreaSettlersOfType,
+S3RE_HOOK(0x0050e820, CGameData_CountAreaSettlersOfType, decltype(&CGameData_CountAreaSettlersOfType), Original_CGameData_CountAreaSettlersOfType,
           CGameData_CountAreaSettlersOfType);
 
 #if S3RE_WITH_TESTS
