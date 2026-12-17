@@ -1,4 +1,5 @@
 """choose types, rewrite. usage: infer2.py [--write]   bans in bans.pkl"""
+import os
 import sys,pickle,re,collections,os,glob
 S=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))).replace('\\','/')+'/build/typing'
 R=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))).replace('\\','/'); PRE=R+'/src/s3re/'

@@ -1,4 +1,5 @@
 """S3RE_CALL_AS(a, F, Fn)(args) and Call0/1/..(kF, args) -> S3RE_CALL(a, F)(args). typecall.py [--write]"""
+import os
 import sys,collections,re,subprocess
 from concurrent.futures import ProcessPoolExecutor
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
@@ -6,7 +7,6 @@ from tu import *
 import chains
 from chains import peel,qual_ok,down_ok,drops_const,isptr,isint,canon,kids
 import idiomatic
-import os
 LIMIT=int(os.environ.get('LIMIT','0'))
 INTS={T.UINT,T.INT,T.ULONG,T.LONG,T.USHORT,T.SHORT,T.UCHAR,T.SCHAR,T.CHAR_S,T.BOOL,T.ENUM}
 def isnum(t): return canon(t).kind in INTS

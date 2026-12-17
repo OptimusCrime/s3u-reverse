@@ -1,3 +1,4 @@
+import os
 import io,contextlib,sys
 sys.argv=['x']
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'infer2.py')).read().split("MAP={")[0])

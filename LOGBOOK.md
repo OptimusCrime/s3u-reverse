@@ -196,7 +196,7 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
   (`docs/todo/readability.md`).
 - Two pushed commits (1c541865, 6d47439e) don't build as `direct-release`;
   d8ca58d4 fixed it.
-- Whole-game checks on 9971b2cf: running (`build/allchkm-80.txt`).
+- Whole-game checks on 9971b2cf: all 14 pass, and the 11 menu scripts.
 
 **Next time:** (1) the vectors as templates with typed elements; (2) the
 calls by table slot, one interface struct per class; (3) the drawer's

@@ -1,6 +1,7 @@
 """Extract the value flows of the whole program (clang, per file) -> flows.pkl
 node: declaration that holds a 32-bit value: ('P',usr,i) parameter, ('R',usr) result, ('F',usr) field, ('V',usr) variable
 site: (file,A,B,a,b,core,coretype,dest,desttype,ncasts,simple,lit,ctx)  text [A,B) is the whole cast chain, [a,b) the core"""
+import os
 import sys,pickle,re,collections,time
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from chains import *

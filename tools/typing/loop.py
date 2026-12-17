@@ -1,4 +1,5 @@
 """apply infer2, build, ban what fails, repeat (at most N rounds)"""
+import os
 import subprocess,pickle,re,sys,os,collections
 S=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))).replace('\\','/')+'/build/typing'
 R=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))).replace('\\','/'); os.chdir(R)

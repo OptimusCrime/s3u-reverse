@@ -2,7 +2,7 @@
 
 One-off rewriters that were used on the whole tree and can be used again;
 not part of the build, and not polished. They parse our sources with
-clang (`pip install clang==20.1.5`; the DLL comes from Visual Studio) and
+clang (`pip install --target build/typing/py clang==20.1.5`; the DLL comes from Visual Studio) and
 edit the files in place with `--write`; without it they only count.
 Intermediate files go to `build/typing/`.
 
@@ -19,3 +19,8 @@ change should leave the machine code alone (`docs/standalone_plan.md`,
 | `inherit.py` | turns a first member that is the base class into a real base (list in the script) |
 | `typecall.py`, `adddecl.py` | calls through a hand-written function type or a `Call0` helper -> `S3RE_CALL` with the real signature; `adddecl.py` adds missing declarations |
 | `wraptests.py` | puts code only tests use under `#if S3RE_WITH_TESTS` |
+
+The inference is used up for now: a third round (2026-12-17) found 51
+declarations for 16 casts, some of them wrong (a `CSimpleSurface`'s owner, a
+`CDirectDraw`, typed as a surface) and was dropped. Run it again after
+other work has typed more objects, and read what it picks.

@@ -1,6 +1,7 @@
+import os
 import sys,os
 S=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))).replace('\\','/')+'/build/typing'
-os.makedirs(S,exist_ok=True)
+os.makedirs(S,exist_ok=True); sys.path.insert(0,S+'/py')
 from clang import cindex
 from clang.cindex import CursorKind as K, TypeKind as T
 if not cindex.Config.loaded: cindex.Config.set_library_file(r'C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\Llvm\x64\bin\libclang.dll')

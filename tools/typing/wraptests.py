@@ -1,4 +1,5 @@
 """Put test-only code under #if S3RE_WITH_TESTS. wraptests.py [--write]"""
+import os
 import sys,collections,re,subprocess
 from concurrent.futures import ProcessPoolExecutor
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))

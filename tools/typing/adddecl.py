@@ -2,7 +2,7 @@
 import os
 import sys,pickle,re,collections
 R=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))).replace('\\','/'); S=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))).replace('\\','/')+'/build/typing'
-sys.path.insert(0,R+'/tools'); import os; os.chdir(R)
+sys.path.insert(0,R+'/tools'); os.chdir(R)
 import declare_callees as D, call_lint
 _,_,constants,regs=call_lint.scan()
 need=pickle.load(open(S+'/need.pkl','rb')); fails=collections.Counter(); n=0

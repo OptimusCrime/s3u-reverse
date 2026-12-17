@@ -1,4 +1,5 @@
 """Collapse cast chains that do nothing. usage: chains.py [--write] [files...]"""
+import os
 import sys,collections,json,re
 from concurrent.futures import ProcessPoolExecutor
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
