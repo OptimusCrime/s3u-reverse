@@ -20,7 +20,7 @@ replay, savegame, random map and menus are identical to the original
 are all our own; only the numbers of the tables come from the user's
 game, through `s3re_data.dat`.
 
-**Stage 4 (idiomatic C++) is under way:** 77.1% of the functions are
+**Stage 4 (idiomatic C++) is under way:** 77.75% of the functions are
 ordinary C++ (`tools/idiomatic.py`, `docs/progress.html`). Vectors know their
 elements' class, virtual calls go through interfaces, classes have real
 methods. Batches run as subagents by `docs/tools/stage4_batches.md`.
@@ -197,6 +197,7 @@ to 72.9% (unchecked casts 4,350 -> 3,458, untyped objects 809 -> 597).
 | 8ce8725a | `g_app` is a `framework::CApplication*`, window classes (`CWindowBase*`) and net/menu thread destructors typed (message's "5 WindowProcs" should read 4) | 76.8% |
 | 73ee383b | lobby_frames.h: `Cleanups` take typed destructors (`tools/typing/cleanups.py`, ~230 sites), throwers, string/message calls; 22 lobby functions changed without emulator specs, so the 4 lobby/multiplayer whole-game checks were run: all passed | 77.0% |
 | 2528b0c8 | lobby readers in handler tables (`lobby_message_fields.h`), 12 frame thunks with typed self/args, session constructor's member table gone; non-test `Call`/`Address`/`Pointer` 103 -> 17; 19 functions without specs, the 4 lobby/multiplayer whole-game checks passed | 77.1% |
+| 04a46912 | ui: dialog buttons `CButton*`, `RunModalDialog(CDialog*)`, logon dialog, menus drawer `primary`; globals `.get()`; 28 unused helpers removed and 21 test-only ones moved to test sections (part of the gain); ui casts 887 -> 762; the 4 lobby/multiplayer whole-game checks passed | 77.75% |
 
 - **Evidence per batch:** debug and direct-release builds, inventory check,
   `code_diff` read function by function, in-process tests of everything
@@ -229,9 +230,14 @@ to 72.9% (unchecked casts 4,350 -> 3,458, untyped objects 809 -> 597).
   was rebuilt and tested afterwards); batch 2 moved some casts into
   `FrameAt<T>` in lobby_chat_command.cpp (counted, but not real progress).
   Batch 8's commit message says 20 emulator specs; it was 19.
-- Batches typically took 35-65 minutes and 240-300k tokens each.
+- Batches typically took 35-65 minutes and 240-300k tokens each. Gains per
+  batch fell from 0.4-1.9% (morning) to 0.1-0.2% (afternoon); 04a46912 got 0.7%.
+  Asked the user (evening) whether to keep going, switch to 64-bit or pause.
 
-**Next time:** (00) the last 11 non-test `Call`/`Address`/`Pointer` uses: GamePlayerStatusInsertAt's
+**Next time:** (000) `CWin32Handle::handle` as a real HANDLE (~100 uses); unused-helper check
+on headers (dialog_construct_kit.h CallStd/CallCdecl) and other areas, net first;
+command handlers' `sender` as a number (~155 declarations for ~12 casts);
+(00) the last 11 non-test `Call`/`Address`/`Pointer` uses: GamePlayerStatusInsertAt's
 value, GetPatchInfos' result vectors, the chat log as an `old_ios` stream,
 `CLobbyServer::GetSecond`; then move the helpers into a test header;
 (0) framework untyped (113): win32_throwers.cpp and directx_input.cpp (the
