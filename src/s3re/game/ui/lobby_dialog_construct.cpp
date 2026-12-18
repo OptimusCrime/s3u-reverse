@@ -386,8 +386,7 @@ void ConstructList(watcom::VectorBase& list, std::uint32_t elementSize, std::uin
     list.vtable = bareVtable;
     list.capacity = kListCapacity;
     list.filled = 0;
-    list.data = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
-        S3RE_CALL(lobby::kOperatorNew, msvc6::Crt_OperatorNew)(kListCapacity * elementSize)));
+    list.data = S3RE_CALL(lobby::kOperatorNew, msvc6::Crt_OperatorNew)(kListCapacity * elementSize);
     if (list.data == 0) {
         list.capacity = 0;
     }

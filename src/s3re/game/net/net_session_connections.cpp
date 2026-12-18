@@ -144,7 +144,7 @@ std::uint32_t Call1(std::uintptr_t fn, std::uint32_t self, std::uint32_t a) {
 std::uint32_t ElementAt(VectorBase* list, std::uint32_t i) {
     const std::uint32_t index = S3RE_CALL(kIndexCheck, WCValOrderedVector_CConnectionShortcut_IndexCheck)(
         list, nullptr, i);
-    return list->data + (index << 6);
+    return reinterpret_cast<std::uintptr_t>(list->data) + (index << 6);
 }
 
 bool IsProvider(std::uint32_t element, std::uintptr_t guid) {
@@ -164,11 +164,11 @@ void RemoveAt(VectorBase* list, std::uint32_t i) {
              static_cast<std::int32_t>(S3RE_CALL(kIndexCheck, WCValOrderedVector_CConnectionShortcut_IndexCheck)(
                  list, nullptr, i));
          j < static_cast<std::int32_t>(list->length - 1); ++j) {
-        const std::uint32_t at = list->data + (static_cast<std::uint32_t>(j) << 6);
+        const std::uint32_t at = reinterpret_cast<std::uintptr_t>(list->data) + (static_cast<std::uint32_t>(j) << 6);
         reinterpret_cast<framework::CConnectionShortcut*>(at)->Assign(
             reinterpret_cast<const framework::CConnectionShortcut*>(static_cast<std::uintptr_t>(at + kShortcutBytes)));
     }
-    const std::uint32_t last = list->data + (list->length << 6) - kShortcutBytes;
+    const std::uint32_t last = reinterpret_cast<std::uintptr_t>(list->data) + (list->length << 6) - kShortcutBytes;
     const std::uint32_t vtable = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(last));
     Call1(*reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(vtable)), last, 0);
     --list->length;
@@ -436,8 +436,7 @@ int Compare(test::Context& ctx, Fn ours, int cases) {
 VectorBase* __fastcall WrongKeepsSerial(net::NetSession* self, void* edx, VectorBase* result) {
     const auto* const list = reinterpret_cast<const VectorBase*>(static_cast<std::uintptr_t>(SceneAt(kList)));
     for (std::uint32_t i = 0; i < kElements && list->data != 0; ++i) {
-        std::uint8_t* const guid = reinterpret_cast<std::uint8_t*>(static_cast<std::uintptr_t>(list->data)) +
-                                   kShortcutBytes * i + 4;
+        std::uint8_t* const guid = static_cast<std::uint8_t*>(list->data) + kShortcutBytes * i + 4;
         if (std::memcmp(guid, reinterpret_cast<const void*>(kGuidSerial), 16) == 0) {
             guid[15] ^= 0x80;
         }

@@ -1863,7 +1863,7 @@ watcom::VectorBase* __fastcall CLobbyManager_GetSelectedStrings(CLobbyManager* s
                     if (local.data != 0) {
                         watcom::ErrorHook(&local);
                         for (std::int32_t i = 0; i < local.filled; ++i) {
-                            S3RE_CALL(kStringDelete, msvc6::ScalarDeletingDestructor_44e300)(local.data + static_cast<std::uint32_t>(i) * kStringBytes, nullptr, 0u);
+                            S3RE_CALL(kStringDelete, msvc6::ScalarDeletingDestructor_44e300)(reinterpret_cast<std::uintptr_t>(local.data) + static_cast<std::uint32_t>(i) * kStringBytes, nullptr, 0u);
                         }
                         msvc6::GameOperatorDelete(local.data);
                     }
@@ -1891,7 +1891,7 @@ std::uint32_t __fastcall FakeStringVectorConstruct(watcom::VectorBase* self, voi
     const std::uint32_t args[2] = {capacity, grow};
     const std::uint32_t eax = kit::Record(kStringVectorConstruct, reinterpret_cast<std::uintptr_t>(self), args, 2);
     auto* vector = self;
-    vector->data = (eax & 1) != 0 ? static_cast<std::uint32_t>(kit::Current().base + kBlock) : 0;
+    vector->data = (eax & 1) != 0 ? reinterpret_cast<void*>(kit::Current().base + kBlock) : nullptr;
     vector->filled = static_cast<std::int32_t>(eax >> 1) % 4;
     return eax;
 }
@@ -1900,7 +1900,7 @@ std::uint32_t __fastcall FakeStringVectorConstruct(watcom::VectorBase* self, voi
 std::uint32_t __fastcall FakeStringVectorCopy(watcom::VectorBase* self, void*, std::uint32_t other) {
     const std::uint32_t eax = kit::Record(kStringVectorCopy, reinterpret_cast<std::uintptr_t>(self), &other, 1);
     auto* vector = self;
-    vector->data = (eax & 2) != 0 ? static_cast<std::uint32_t>(kit::Current().base + kBlock) : 0;
+    vector->data = (eax & 2) != 0 ? reinterpret_cast<void*>(kit::Current().base + kBlock) : nullptr;
     return eax;
 }
 
@@ -2098,7 +2098,7 @@ std::uint32_t __fastcall FakeGroupVectorConstruct(watcom::VectorBase* self, void
     const std::uint32_t args[2] = {capacity, grow};
     const std::uint32_t eax = kit::Record(kGroupVectorConstruct, reinterpret_cast<std::uintptr_t>(self), args, 2);
     auto* vector = self;
-    vector->data = (eax & 1) != 0 ? static_cast<std::uint32_t>(kit::Current().base + kBlock) : 0;
+    vector->data = (eax & 1) != 0 ? reinterpret_cast<void*>(kit::Current().base + kBlock) : nullptr;
     vector->filled = static_cast<std::int32_t>(eax >> 1) % 4;
     vector->length = (eax >> 3) % 3;
     vector->grow = eax >> 5;

@@ -129,7 +129,7 @@ void Delete(std::uint32_t block) {
 }
 // The element at `index` of a vector of pointers.
 std::uint32_t ElementAt(const VectorBase& vector, std::uint32_t index) {
-    return reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(vector.data))[index];
+    return static_cast<const std::uint32_t*>(vector.data)[index];
 }
 // resize(0), then the length 0 (after every element loop).
 void Empty(VectorBase* vector) {
@@ -263,7 +263,7 @@ std::uint32_t Effects(const kit::Call& call, const std::uint32_t* raw) {
         // The copy: one of the type arrays, 0..5 entries.
         auto* const copy = reinterpret_cast<VectorBase*>(static_cast<std::uintptr_t>(raw[0]));
         const std::uint32_t entry = *reinterpret_cast<const std::uint32_t*>(base + kEntries) % 4;
-        copy->data = static_cast<std::uint32_t>(base + kTypeArrays + 0x40 * entry);
+        copy->data = reinterpret_cast<void*>(base + kTypeArrays + 0x40 * entry);
         copy->length = *reinterpret_cast<const std::uint8_t*>(base + kTypeArrays + 0x40 * entry + 0x3c) % 6;
         return raw[0];
     }

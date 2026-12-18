@@ -77,7 +77,7 @@ inline void ConstructVectorAt(watcom::VectorBase& vector, std::uint32_t capacity
     vector.vtable = bareVtable;
     vector.capacity = capacity;
     vector.filled = 0;
-    vector.data = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(capacity * elementSize)));
+    vector.data = S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(capacity * elementSize);
     if (vector.data == 0) {
         vector.capacity = 0;
     }

@@ -102,7 +102,7 @@ void __fastcall CNetSession_SendTypedKeys(net::NetSession* self, void*, const Ve
     message.size = static_cast<std::uint8_t>((static_cast<std::uint8_t>(keys->length) + 2) * 2);
     // 0x471f3d..0x471fad: the keys, through the inlined operator[].
     for (std::uint32_t i = 0; i < keys->length && i < kMaxKeys; ++i) {
-        message.keys[i] = reinterpret_cast<const std::uint16_t*>(static_cast<std::uintptr_t>(keys->data))[i];
+        message.keys[i] = static_cast<const std::uint16_t*>(keys->data)[i];
     }
     const std::uint32_t count = keys->length;
     self->local_player->Send(kSendTo, kSendGuaranteed, &message.type, count * 2 + kHeaderBytes);
@@ -111,7 +111,7 @@ void __fastcall CNetSession_SendTypedKeys(net::NetSession* self, void*, const Ve
     if (message.recipients.data == 0) {
         return;
     }
-    msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(message.recipients.data)));
+    msvc6::GameOperatorDelete(message.recipients.data);
 }
 
 #if S3RE_WITH_TESTS
@@ -191,7 +191,7 @@ void CompareAll(test::Context& ctx, Fn ours, int cases) {
 std::uint32_t __fastcall WrongSend(net::NetSession* self, void* edx, const VectorBase* keys) {
     VectorBase shorter = *keys;
     if (shorter.length != 0) {
-        auto* const block = reinterpret_cast<std::uint16_t*>(static_cast<std::uintptr_t>(shorter.data));
+        auto* const block = static_cast<std::uint16_t*>(shorter.data);
         const std::uint16_t last = block[shorter.length - 1];
         block[shorter.length - 1] = static_cast<std::uint16_t>(last ^ 1);
         CNetSession_SendTypedKeys(self, edx, keys);

@@ -119,7 +119,9 @@ bool CopyIntoNewBlock(const VectorBase* self, std::uint32_t count, std::int32_t 
     for (std::int32_t i = 0; i < keep; ++i) {
         const std::uint32_t to = *block + static_cast<std::uint32_t>(i) * elementBytes;
         if (to != 0) {
-            reinterpret_cast<Thiscall1>(copy)(to, nullptr, self->data + static_cast<std::uint32_t>(i) * elementBytes);
+            reinterpret_cast<Thiscall1>(copy)(
+                to, nullptr,
+                reinterpret_cast<std::uintptr_t>(self->data) + static_cast<std::uint32_t>(i) * elementBytes);
         }
     }
     return true;
@@ -137,11 +139,12 @@ std::uint32_t BareResize(VectorBase* self, std::uint32_t n, std::uint32_t elemen
         return 0;
     }
     for (std::int32_t i = 0; i < self->filled; ++i) {
-        reinterpret_cast<Thiscall0>(destroy)(self->data + static_cast<std::uint32_t>(i) * elementBytes, nullptr);
+        reinterpret_cast<Thiscall0>(destroy)(
+            reinterpret_cast<std::uintptr_t>(self->data) + static_cast<std::uint32_t>(i) * elementBytes, nullptr);
     }
-    msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(self->data)));
+    msvc6::GameOperatorDelete(self->data);
     self->filled = keep;
-    self->data = block;
+    self->data = reinterpret_cast<void*>(block);
     self->capacity = n;
     return 1;
 }
@@ -203,10 +206,11 @@ std::uint32_t __fastcall WCValOrderedVector_CColumn_insertAt(VectorBase* self, v
         }
         for (std::int32_t i = 0; i < self->filled; ++i) {
             S3RE_CALL(kColumnDeletingDestroy, msvc6::ScalarDeletingDestructor_429730)(
-                self->data + static_cast<std::uint32_t>(i) * kColumnBytes, nullptr, 0);
+                reinterpret_cast<std::uintptr_t>(self->data) + static_cast<std::uint32_t>(i) * kColumnBytes, nullptr,
+                0);
         }
-        msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(self->data)));
-        self->data = block;
+        msvc6::GameOperatorDelete(self->data);
+        self->data = reinterpret_cast<void*>(block);
         self->filled = keep;
         self->capacity = capacity;
         if (self->length > capacity) {
@@ -215,20 +219,21 @@ std::uint32_t __fastcall WCValOrderedVector_CColumn_insertAt(VectorBase* self, v
     }
     const auto at = static_cast<std::uint32_t>(index);
     if (at == self->length) {
-        const std::uint32_t slot = self->data + at * kColumnBytes;
+        const std::uint32_t slot = reinterpret_cast<std::uintptr_t>(self->data) + at * kColumnBytes;
         if (slot != 0) {
             (ColumnAt(slot))->CopyConstruct(ColumnAt(value));
         }
     } else {
-        const std::uint32_t end = self->data + self->length * kColumnBytes;
+        const std::uint32_t end = reinterpret_cast<std::uintptr_t>(self->data) + self->length * kColumnBytes;
         if (end != 0) {
             (ColumnAt(end))->CopyConstruct(ColumnAt(end - kColumnBytes));
         }
         for (std::int32_t k = static_cast<std::int32_t>(self->length) - 2; k >= index; --k) {
-            const std::uint32_t from = self->data + static_cast<std::uint32_t>(k) * kColumnBytes;
+            const std::uint32_t from =
+                reinterpret_cast<std::uintptr_t>(self->data) + static_cast<std::uint32_t>(k) * kColumnBytes;
             (ColumnAt(from + kColumnBytes))->Assign(ColumnAt(from));
         }
-        (ColumnAt(self->data + at * kColumnBytes))->Assign(ColumnAt(value));
+        (ColumnAt(reinterpret_cast<std::uintptr_t>(self->data) + at * kColumnBytes))->Assign(ColumnAt(value));
     }
     ++self->length;
     ++self->filled;
@@ -240,7 +245,8 @@ std::uint32_t __fastcall WCValOrderedVector_CColumn_insertAt(VectorBase* self, v
 std::uint32_t __fastcall WCOrderedVectorBase_base_find(VectorBase* self, void*, std::uint32_t value, std::uint32_t,
                                                        std::int32_t* index) {
     for (std::int32_t i = *index; i < static_cast<std::int32_t>(self->length); ++i) {
-        lobby::StatusMessage* const element = reinterpret_cast<game::lobby::StatusMessage*>(self->data + static_cast<std::uint32_t>(i) * kLineBytes);
+        lobby::StatusMessage* const element =
+            reinterpret_cast<game::lobby::StatusMessage*>(self->Bytes() + static_cast<std::uint32_t>(i) * kLineBytes);
         if (self->Virtual().Equals(element, reinterpret_cast<const game::lobby::StatusMessage*>(value)) != 0) {
             *index = i;
             return 1;

@@ -109,7 +109,7 @@ VectorBase* ChatsOf(LobbySession* session) { return &session->privateChats; }
 // The chat `i` after the vector's index check (0x44db00).
 framework::CConnectionShortcut* ChatAt(VectorBase* chats, std::uint32_t i) {
     const std::uint32_t at = S3RE_CALL(kChatIndexCheck, watcom::LobbyPrivateChatVector_FixIndex)(chats, nullptr, i);
-    return reinterpret_cast<game::framework::CConnectionShortcut*>(chats->data + at * kPrivateChatBytes);
+    return reinterpret_cast<game::framework::CConnectionShortcut*>(chats->Bytes() + at * kPrivateChatBytes);
 }
 
 bool ChatOfGroup(LobbySession* session, VectorBase* chats, std::uint32_t index, std::uint32_t i) {
@@ -331,10 +331,10 @@ void Compare(test::Context& ctx, HandlerFn original, HandlerFn ours, int cases) 
         auto* const session = reinterpret_cast<LobbySession*>(initial.data());
         auto* const groups = &session->groups;
         groups->vtable = test::scene::ThisVtableAddress();
-        groups->data = test::scene::SceneAt(kGroupsAt);
+        groups->data = test::scene::ScenePtr(kGroupsAt);
         groups->length = rng.Chance(1, 4) ? 0 : 1 + rng.Below(4);
         auto* const chats = &session->privateChats;
-        chats->data = test::scene::SceneAt(kChatsAt);
+        chats->data = test::scene::ScenePtr(kChatsAt);
         chats->length = rng.Chance(1, 5) ? 0 : 1 + rng.Below(4);
         for (std::uint32_t k = 0; k < 4; ++k) {
             put(kGroupsAt + k * kGroupBytes + 4, rng.Below(3));             // the group's id

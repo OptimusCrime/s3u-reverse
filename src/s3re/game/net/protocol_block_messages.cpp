@@ -370,10 +370,11 @@ void DestroyListInline(VectorBase* list) {
     list->vtable = vtables::kWCBareVectorBase_CLMGeneric;
     if (list->data != 0) {
         for (std::int32_t i = 0; i < list->filled; ++i) {
-            void* const element = Ptr(list->data + static_cast<std::uint32_t>(i) * sizeof(CLMGeneric));
+            void* const element =
+                Ptr(reinterpret_cast<std::uintptr_t>(list->data) + static_cast<std::uint32_t>(i) * sizeof(CLMGeneric));
             framework::DestructorOf(element).DeletingDestructor(0);
         }
-        msvc6::GameOperatorDelete(Ptr(list->data));
+        msvc6::GameOperatorDelete(list->data);
     }
     list->vtable = vtables::kWCExcept;
 }
@@ -411,7 +412,7 @@ void __fastcall Lobby_CPlayerProtocol_HoldBackMessagesFrom(lobby_protocol::Playe
         temporary.vtable = vtables::kWCVectorBase_CLMGeneric;
         S3RE_CALL(kTemporaryDestroy, watcom::ElementVectorDestructor_60a130)(&temporary, nullptr);
         for (std::uint32_t i = index; i < list.length; ++i) {
-            out.AppendMessage(Ptr(list.data + i * sizeof(CLMGeneric)));
+            out.AppendMessage(Ptr(reinterpret_cast<std::uintptr_t>(list.data) + i * sizeof(CLMGeneric)));
         }
         pair.id = FirstMessageId(&out);
         (&pair.block)->Copy(&out);

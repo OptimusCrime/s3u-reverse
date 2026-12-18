@@ -22,6 +22,7 @@ change should leave the machine code alone (`docs/standalone_plan.md`,
 | `bufobj.py` | a byte array used as one class of exactly its size -> an object of that class (`--why` lists the others) |
 | `retype.py SPEC` | changes parameter and result types in every declaration of a function at once (`Function  3=type  ret=type`; self is 0, EDX 1) |
 | `wraptests.py` | puts code only tests use under `#if S3RE_WITH_TESTS` |
+| `vector_data.py ERRORS` | after `watcom::PtrVector::data` became a `void*`: rewrites the uses the compiler rejected (list from a build log) into pointer form (`static_cast<T*>(v.data)`, `v.Bytes() + n`, `v.data = p`); `--escape`, a second pass, writes the conversion out where code still does arithmetic on the address as a number (`reinterpret_cast<std::uintptr_t>(v.data)`), so `idiomatic.py` counts it until it is typed |
 
 Fields whose class is known from elsewhere go into `build/typing/hints.txt`
 (`Struct::field full::Class`); `infer2.py --fields` lists candidates, and

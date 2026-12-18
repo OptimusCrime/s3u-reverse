@@ -420,7 +420,7 @@ s3re::game::CMapSelectDialog* __fastcall CMapSelectDialog_Construct(CMapSelectDi
     items.vtable = vtables::kWCBareVectorBase_String;
     if (items.data != 0) {
         S3RE_CALL_AS(msd::kVectorNoOp, NoOp, void(__fastcall*)(void*, void*))(&items, nullptr);
-        auto* const strings = build::As<String>(items.data);
+        auto* const strings = static_cast<String*>(items.data);
         for (std::int32_t i = 0; i < static_cast<std::int32_t>(items.filled); ++i) {
             EraseAndTidy(&strings[i]);
         }
@@ -501,10 +501,10 @@ std::uint32_t __fastcall DropdownStub(void* self, void*, const ds::Rect* rect, s
 }
 // The vector's header words and its entries by contents.
 std::uint32_t __fastcall SetItemsStub(void* self, void*, const VectorBase* items) {
-    scene::Log({kIdSetItems, ds::NormP(self), ds::NormP(items), items->vtable, ds::Norm(items->data),
-                static_cast<std::uint32_t>(items->filled), static_cast<std::uint32_t>(items->length),
-                static_cast<std::uint32_t>(items->grow)});
-    const auto* entries = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(items->data));
+    scene::Log({kIdSetItems, ds::NormP(self), ds::NormP(items), items->vtable,
+                ds::Norm(reinterpret_cast<std::uintptr_t>(items->data)), static_cast<std::uint32_t>(items->filled),
+                static_cast<std::uint32_t>(items->length), static_cast<std::uint32_t>(items->grow)});
+    const auto* entries = static_cast<const String*>(items->data);
     for (std::uint32_t i = 0; entries != nullptr && i < items->length; ++i) {
         ds::LogString(&entries[i]);
     }

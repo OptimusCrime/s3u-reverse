@@ -461,7 +461,7 @@ void DestroySessionList(watcom::VectorBase* list) {
             sessions[i].name.Destroy();
         }
         msvc6::GameOperatorDelete(
-            reinterpret_cast<void*>(static_cast<std::uintptr_t>(list->data)));
+            list->data);
     }
     list->vtable = vtables::kWCExcept;
 }

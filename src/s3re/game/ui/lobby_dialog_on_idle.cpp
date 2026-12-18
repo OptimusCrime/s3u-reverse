@@ -580,7 +580,7 @@ void ShowGroupInfoPage(CLobbyDialog* self, Locals& l) {  // 0x447527
     }
     for (Dword i = 0; i < l.strings.length; ++i) {
         const Dword index = S3RE_CALL(oi::kStringsIndex, WCValOrderedVector_String_IndexCheck)(&l.strings, nullptr, i);
-        view.AppendLine(reinterpret_cast<const String*>(static_cast<std::uintptr_t>(l.strings.data)) + index, 1);
+        view.AppendLine(static_cast<const String*>(l.strings.data) + index, 1);
     }
     view.ScrollTo(0);
 }
@@ -607,7 +607,7 @@ void DestroyStringsInline(StringVector& strings) {
     strings.vtable = vtables::kWCBareVectorBase_String;
     if (strings.data != 0) {
         for (std::int32_t i = 0; i < strings.filled; ++i) {
-            S3RE_CALL(oi::kStringDelete, msvc6::ScalarDeletingDestructor_44e300)(strings.data + static_cast<Dword>(i) * sizeof(String), nullptr, 0);
+            S3RE_CALL(oi::kStringDelete, msvc6::ScalarDeletingDestructor_44e300)(reinterpret_cast<std::uintptr_t>(strings.data) + static_cast<Dword>(i) * sizeof(String), nullptr, 0);
         }
         using DeleteFn = void(__cdecl*)(Dword);
         msvc6::GameOperatorDelete(strings.data);

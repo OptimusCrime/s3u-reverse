@@ -64,7 +64,7 @@ static_assert(sizeof(ChatMessage) == 0x20);
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 
 ChatMessage* Entries(const watcom::VectorBase& v) {
-    return reinterpret_cast<ChatMessage*>(static_cast<std::uintptr_t>(v.data));
+    return static_cast<ChatMessage*>(v.data);
 }
 
 void EmptyHook(watcom::VectorBase& v) {

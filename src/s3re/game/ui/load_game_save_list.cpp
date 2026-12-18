@@ -226,7 +226,7 @@ using fileformats::SaveHeaderChunk;
 const SaveHeaderChunk& Header(CLoadGameDialog* self, std::uint32_t i) {
     auto* const headers = &self->chunks;
     const std::uint32_t index = S3RE_CALL(kHeaderIndex, watcom::GameChunkVector_FixIndex)(headers, nullptr, i);
-    return reinterpret_cast<const SaveHeaderChunk*>(static_cast<std::uintptr_t>(headers->data))[index];
+    return static_cast<const SaveHeaderChunk*>(headers->data)[index];
 }
 
 // The inlined check: in range nothing is called.
@@ -234,7 +234,7 @@ const SaveHeaderChunk& HeaderInlined(CLoadGameDialog* self, std::uint32_t i) {
     const auto& headers = self->chunks;
     const std::int32_t index = static_cast<std::int32_t>(i);
     if (index >= 0 && index <= static_cast<std::int32_t>(headers.length) - 1) {
-        return reinterpret_cast<const SaveHeaderChunk*>(static_cast<std::uintptr_t>(headers.data))[i];
+        return static_cast<const SaveHeaderChunk*>(headers.data)[i];
     }
     return Header(self, i);
 }
@@ -545,7 +545,7 @@ void Compare(test::Context& ctx, FillSaveGameListFn ours, int cases) {
         std::uint8_t* s = scene::Current().scene;
         fill.Fill(s, scene::kSceneBytes);
         auto* const headers = reinterpret_cast<VectorBase*>(scene::ScenePtr(kTestThis + kHeaders));
-        headers->data = scene::SceneAt(kTestHeaders);
+        headers->data = reinterpret_cast<void*>(scene::SceneAt(kTestHeaders));
         headers->length = fill.Below(3);
         const std::int32_t versions[] = {kMinimumVersion - 1, kMinimumVersion, g_versionNumber.get(),
                                          g_versionNumber.get() + 1};

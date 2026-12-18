@@ -49,7 +49,7 @@ struct StringVector : VectorBase {
         S3RE_CALL(0x0040a580, StringVector_Resize)(AsPointers(), nullptr, 0);
         length = 0;
     }
-    msvc6::String* Strings() const { return reinterpret_cast<msvc6::String*>(static_cast<std::uintptr_t>(data)); }
+    msvc6::String* Strings() const { return static_cast<msvc6::String*>(data); }
 
 private:
     PtrVector* AsPointers() { return this; }
@@ -65,7 +65,7 @@ struct IntVector : VectorBase {
     // operator[]: an index out of range gives the first or last value.
     std::int32_t At(std::int32_t index) {
         const std::uint32_t at = this->Index(index);
-        return reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(data))[at];
+        return static_cast<const std::int32_t*>(data)[at];
     }
     // The library takes the value's address.
     void AppendFrom(const std::uint32_t* value) { InsertAt(length, value); }
@@ -85,7 +85,7 @@ static_assert(sizeof(IntVector) == sizeof(VectorBase));
 // IntVector's operations, with the elements typed.
 template <typename T>
 struct PointerVector : IntVector {
-    T** Elements() const { return reinterpret_cast<T**>(static_cast<std::uintptr_t>(data)); }
+    T** Elements() const { return static_cast<T**>(data); }
     // No check, unlike the library's operator[] (Index).
     T*& operator[](std::uint32_t index) const { return Elements()[index]; }
     // The library's find for the pointer itself (its address is passed).

@@ -194,8 +194,8 @@ const std::uint8_t* GetChunk(CMapFile* file, std::uint32_t type, std::uint32_t s
 }
 
 std::int32_t VectorEntry(VectorBase* vector, std::int32_t index) {
-    return static_cast<std::int32_t>(ReadDword(reinterpret_cast<const std::uint8_t*>(
-        static_cast<std::uintptr_t>(vector->data + static_cast<std::uint32_t>(index) * 4))));
+    return static_cast<std::int32_t>(
+        ReadDword(reinterpret_cast<const std::uint8_t*>(vector->Bytes() + static_cast<std::uint32_t>(index) * 4)));
 }
 
 // players[index] through the out-of-line index check.
@@ -312,7 +312,7 @@ void AddPlayer(NewGameState& s, CTeam* team, std::int32_t party, std::int32_t pl
 }
 
 CTeam* TeamAt(const VectorBase* teams, std::int32_t index) {
-    return reinterpret_cast<game::CTeam*>(teams->data + static_cast<std::uint32_t>(index) * sizeof(CTeam));
+    return reinterpret_cast<game::CTeam*>(teams->Bytes() + static_cast<std::uint32_t>(index) * sizeof(CTeam));
 }
 
 // The team vector's inlined sorted insert (0x4320cb..0x43220f).
@@ -430,7 +430,7 @@ void __fastcall GameSettings_NewGame(GameSettings* self, void*, std::uint32_t mu
         self->SetupLocalPlayer(0, 0);
     }
     if (s.taken.data != 0) {
-        msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(s.taken.data)));
+        msvc6::GameOperatorDelete(s.taken.data);
     }
 }
 

@@ -64,8 +64,8 @@ static_assert(sizeof(VectorBase) == 0x1c, "must match the game's layout");
 template <typename T>
 struct ValueVector : VectorBase {
     using Element = T;
-    T* Elements() const { return reinterpret_cast<T*>(static_cast<std::uintptr_t>(data)); }
-    void SetElements(T* elements) { data = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(elements)); }
+    T* Elements() const { return static_cast<T*>(data); }
+    void SetElements(T* elements) { data = elements; }
     // No check, unlike the library's operator[] (CheckedIndex).
     T& operator[](std::uint32_t index) const { return Elements()[index]; }
 };
@@ -88,11 +88,11 @@ inline VectorBase* ConstructBareVector(VectorBase* self, std::uint32_t capacity,
     self->capacity = capacity;
     self->filled = 0;
     if (capacity == 0) {
-        self->data = 0;
+        self->data = nullptr;
         return self;
     }
-    self->data = reinterpret_cast<std::uintptr_t>(msvc6::GameOperatorNew(capacity * elementSize));
-    if (self->data == 0) {
+    self->data = msvc6::GameOperatorNew(capacity * elementSize);
+    if (self->data == nullptr) {
         self->capacity = 0;
     }
     return self;
@@ -110,19 +110,19 @@ inline VectorBase* ConstructVector(VectorBase* self, std::uint32_t capacity, std
 }
 
 // ~WCBareVectorBase<T>: the vtable, then, if there is a block, each of the
-// `filled` elements destroyed by `destroyElement(address)` (filled and the
+// `filled` elements destroyed by `destroyElement(void* element)` (filled and the
 // block re-read per element, as the original does) and the block freed;
 // then the root vtable. EAX: operator delete's, or 0 without a block.
 template <typename DestroyElement>
 std::uint32_t DestroyVector(VectorBase* self, std::uint32_t vtable, std::uint32_t rootVtable,
                             std::uint32_t elementSize, DestroyElement destroyElement) {
     self->vtable = vtable;
-    std::uint32_t result = self->data;
-    if (result != 0) {
+    std::uint32_t result = 0;
+    if (self->data != nullptr) {
         for (std::int32_t i = 0; i < self->filled; ++i) {
-            destroyElement(self->data + static_cast<std::uint32_t>(i) * elementSize);
+            destroyElement(static_cast<void*>(self->BytesAt(static_cast<std::uint32_t>(i), elementSize)));
         }
-        result = msvc6::GameOperatorDelete(reinterpret_cast<void*>(self->data));
+        result = msvc6::GameOperatorDelete(self->data);
     }
     self->vtable = rootVtable;
     return result;
@@ -131,7 +131,7 @@ std::uint32_t DestroyVector(VectorBase* self, std::uint32_t vtable, std::uint32_
 // The copy constructors (WCValOrderedVector(const&) and the like): every
 // field from `from`, a new block of capacity * elementSize bytes when the
 // capacity is positive (signed; operator new failing: filled = capacity =
-// 0), the `filled` elements copied by copyElement(index, to, from) (filled
+// 0), the `filled` elements copied by copyElement(index, void* to, const void* from) (filled
 // re-read, each destination null-checked), length = from's when there is
 // a block, else 0. The original first zeroes the fields; all of them are
 // overwritten. EAX = self.
@@ -143,23 +143,23 @@ VectorBase* CopyVector(VectorBase* self, const VectorBase* from, std::uint32_t v
     self->filled = from->filled;
     self->capacity = from->capacity;
     if (static_cast<std::int32_t>(from->capacity) > 0) {
-        self->data = reinterpret_cast<std::uintptr_t>(msvc6::GameOperatorNew(from->capacity * elementSize));
-        if (self->data == 0) {
+        self->data = msvc6::GameOperatorNew(from->capacity * elementSize);
+        if (self->data == nullptr) {
             self->filled = 0;
             self->capacity = 0;  // (then the library's empty error hook 0x59f200)
         } else {
             for (std::int32_t i = 0; i < self->filled; ++i) {
-                const std::uint32_t to = self->data + static_cast<std::uint32_t>(i) * elementSize;
-                if (to != 0) {
-                    copyElement(i, to, from->data + static_cast<std::uint32_t>(i) * elementSize);
+                void* const to = self->BytesAt(static_cast<std::uint32_t>(i), elementSize);
+                if (to != nullptr) {
+                    copyElement(i, to, static_cast<const void*>(from->BytesAt(static_cast<std::uint32_t>(i), elementSize)));
                 }
             }
         }
     } else {
-        self->data = 0;
+        self->data = nullptr;
     }
     self->grow = from->grow;
-    self->length = self->data != 0 ? from->length : 0;
+    self->length = self->data != nullptr ? from->length : 0;
     return self;
 }
 

@@ -622,7 +622,7 @@ NetBuffers PrepareNet(std::uint8_t* object, std::uint32_t mode, const std::uint8
         s.res = length;
         buffers.narrow[k] = s.ptr;
     }
-    record->vector38.data = ((mode >> 2) & 1) != 0 ? 0 : reinterpret_cast<std::uintptr_t>(msvc6::GameOperatorNew(24));
+    record->vector38.data = ((mode >> 2) & 1) != 0 ? 0 : msvc6::GameOperatorNew(24);
     if (((mode >> 3) & 1) != 0) {
         record->wide28.ptr = nullptr;
     } else {

@@ -258,7 +258,7 @@ void AppendHeader(std::vector<std::uint32_t>& out, const VectorBase& v) {
 void AppendInts(std::vector<std::uint32_t>& out, const VectorBase& v) {
     AppendHeader(out, v);
     for (std::int32_t i = 0; v.data != 0 && i < v.filled; ++i) {
-        out.push_back(reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(v.data))[i]);
+        out.push_back(static_cast<const std::uint32_t*>(v.data)[i]);
     }
 }
 
@@ -274,7 +274,7 @@ void AppendSetup(std::vector<std::uint32_t>& out, const DirkPlayer& setup) {
 void AppendSetups(std::vector<std::uint32_t>& out, const VectorBase& v) {
     AppendHeader(out, v);
     for (std::int32_t i = 0; v.data != 0 && i < v.filled; ++i) {
-        AppendSetup(out, reinterpret_cast<const DirkPlayer*>(static_cast<std::uintptr_t>(v.data))[i]);
+        AppendSetup(out, static_cast<const DirkPlayer*>(v.data)[i]);
     }
 }
 
@@ -285,7 +285,7 @@ std::vector<std::uint32_t> Describe(GameSettings* s) {
     AppendText(out, s->map_name);
     AppendHeader(out, s->teams);
     for (std::int32_t i = 0; s->teams.data != 0 && i < s->teams.filled; ++i) {
-        const CTeam& team = reinterpret_cast<const CTeam*>(static_cast<std::uintptr_t>(s->teams.data))[i];
+        const CTeam& team = static_cast<const CTeam*>(s->teams.data)[i];
         out.push_back(static_cast<std::uint32_t>(team.id));
         AppendInts(out, team.player_ids);
         AppendSetups(out, team.players);
@@ -557,7 +557,7 @@ void BuildSettings(std::uint64_t seed, GameSettings* s, bool somePlayers) {
         // (slot 1, base_init_upto 0x428e50), so both versions would keep
         // what the heap block held (the emulator spec covers the growth).
         Call(kIntResize, &s->net_ids, 1);
-        *reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(s->net_ids.data)) = 0x1d1d;
+        *static_cast<std::uint32_t*>(s->net_ids.data) = 0x1d1d;
     }
 }
 
@@ -601,8 +601,7 @@ std::uint32_t RunLocalOp(const LocalFns& fns, int op, std::uint64_t seed, GameSe
             if (s->teams.length == 0) {
                 return 0xdead;
             }
-            auto* team = reinterpret_cast<CTeam*>(static_cast<std::uintptr_t>(s->teams.data)) +
-                         rng.Below(s->teams.length);
+            auto* team = static_cast<CTeam*>(s->teams.data) + rng.Below(s->teams.length);
             return WithGlobalPlayers(s, [&] {
                 return op == 3 ? fns.firstClan(team, nullptr) : fns.checkClans(team, nullptr, clan);
             });
@@ -874,12 +873,12 @@ public:
     PartyVector(const std::vector<std::int32_t>& values, std::uint32_t spare) {
         vector_.vtable = g_gameSettings->net_ids.vtable;
         vector_.capacity = static_cast<std::uint32_t>(values.size()) + spare;
-        vector_.data = vector_.capacity == 0 ? 0 : Addr(msvc6::GameOperatorNew(vector_.capacity * 4));
+        vector_.data = vector_.capacity == 0 ? 0 : msvc6::GameOperatorNew(vector_.capacity * 4);
         if (vector_.data != 0) {
-            std::memset(reinterpret_cast<void*>(static_cast<std::uintptr_t>(vector_.data)), 0, vector_.capacity * 4);
+            std::memset(vector_.data, 0, vector_.capacity * 4);
         }
         for (std::size_t i = 0; i < values.size(); ++i) {
-            std::memcpy(reinterpret_cast<void*>(static_cast<std::uintptr_t>(vector_.data + 4 * i)), &values[i], 4);
+            std::memcpy(reinterpret_cast<void*>(vector_.Bytes() + 4 * i), &values[i], 4);
         }
         vector_.filled = static_cast<std::int32_t>(values.size());
         vector_.length = static_cast<std::uint32_t>(values.size());

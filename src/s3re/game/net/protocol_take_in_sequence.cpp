@@ -105,7 +105,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_TakeInSequence(lobby_protocol::Pl
         taken = true;
         while (early->length != 0) {
             const std::uint32_t first = early->Index(0);
-            const auto* data = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(early->data));
+            const auto* data = static_cast<const std::uint32_t*>(early->data);
             if (data[first] != self->nextReceived + 1) {
                 break;
             }

@@ -78,7 +78,7 @@ std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
 std::uint32_t* Data(const watcom::VectorBase& v) {
-    return reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(v.data));
+    return static_cast<std::uint32_t*>(v.data);
 }
 
 // The inlined insertAt(length) of a pointer vector.

@@ -95,8 +95,7 @@ std::uint32_t RunNetRequest(NetThread* self, void* edx, const std::uint8_t* mess
 
 // The request of the vector's last CRequestType gets the issuing step.
 void StampLast(const watcom::VectorBase* vector, std::uint32_t step) {
-    const std::uint32_t type = reinterpret_cast<const std::uint32_t*>(
-        static_cast<std::uintptr_t>(vector->data))[vector->length - 1];
+    const std::uint32_t type = static_cast<const std::uint32_t*>(vector->data)[vector->length - 1];
     const std::uint32_t request = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(type + kRequestOfType));
     const auto stamp = static_cast<std::uint16_t>(step);
     std::memcpy(reinterpret_cast<std::uint8_t*>(static_cast<std::uintptr_t>(request)) + kIssueStepOffset, &stamp, 2);

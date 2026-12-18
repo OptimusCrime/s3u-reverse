@@ -282,10 +282,11 @@ void EnsureProtocol(PlayerIndex* self, framework::MessageHandlerVirtuals* a, std
 // entries' scalar deleting destructors (flags 0), then the block.
 void DestroyEntries(watcom::VectorBase* index) {
     for (std::int32_t i = 0; i < index->filled; ++i) {
-        const std::uint32_t entry = index->data + static_cast<std::uint32_t>(i) * kPlayerIndexSize;
+        const std::uint32_t entry =
+            reinterpret_cast<std::uintptr_t>(index->data) + static_cast<std::uint32_t>(i) * kPlayerIndexSize;
         framework::DestructorOf(static_cast<std::uintptr_t>(entry)).DeletingDestructor(0);
     }
-    msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(index->data)));
+    msvc6::GameOperatorDelete(index->data);
 }
 
 }  // namespace
@@ -440,7 +441,7 @@ s3re::game::lobby_protocol::LobbyProtocol* __fastcall Lobby_CLobbyProtocol_Const
     index.vtable = vtables::kWCBareVectorBase_LobbyPlayerIndex;
     index.capacity = kListCapacity;
     index.filled = 0;
-    index.data = Address(msvc6::GameOperatorNew(kListCapacity * kPlayerIndexSize));
+    index.data = msvc6::GameOperatorNew(kListCapacity * kPlayerIndexSize);
     if (index.data == 0) {
         index.capacity = 0;
     }
@@ -543,7 +544,7 @@ void __fastcall Lobby_CLobbyProtocol_AcknowledgeMessageIds(lobby_protocol::Lobby
                     return local.Resize(1);
                 });
                 const std::uint32_t id =
-                    reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(local.data))[at];
+                    static_cast<const std::uint32_t*>(local.data)[at];
                 auto* player = self->GetPlayer(key);
                 player->ReceivedAcknowledge(id);
             }
@@ -556,7 +557,7 @@ void __fastcall Lobby_CLobbyProtocol_AcknowledgeMessageIds(lobby_protocol::Lobby
         [&] {
             local.vtable = vtables::kWCBareVectorBase_uint;
             if (local.data != 0) {
-                msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(local.data)));
+                msvc6::GameOperatorDelete(local.data);
             }
         },
         [&] {
@@ -684,7 +685,7 @@ void Setup(test::Rng& rng, const Op& op) {
     }
     if (op.kind == Kind::LobbyDtor) {
         auto* const p = static_cast<LobbyProtocol*>(self);
-        p->players.data = rng.Chance(1, 6) ? 0u : test::scene::SceneAt(kEntries);
+        p->players.data = rng.Chance(1, 6) ? 0u : test::scene::ScenePtr(kEntries);
         p->players.filled = rng.Chance(1, 6) ? static_cast<std::int32_t>(rng.Next32()) | INT32_MIN
                                            : static_cast<std::int32_t>(rng.Below(7));
         if (p->players.data == 0) {
@@ -776,7 +777,7 @@ int Compare(test::Context& ctx, bool wrong, int cases) {
                 const std::uint32_t capacity = r.Below(7);
                 out->vtable = test::scene::ThisVtableAddress();
                 out->unk04 = 0;
-                out->data = r.Chance(1, 8) ? 0u : test::scene::SceneAt(kIdBlock);
+                out->data = r.Chance(1, 8) ? 0u : test::scene::ScenePtr(kIdBlock);
                 out->capacity = capacity;
                 out->filled = static_cast<std::int32_t>(r.Below(capacity + 1));
                 out->length = r.Below(capacity + 1);

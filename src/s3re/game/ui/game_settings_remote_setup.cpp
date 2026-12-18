@@ -500,7 +500,7 @@ std::uint8_t __fastcall GameSettings_RemoteSetup(
                 [&] {
                     if (unused.data != 0) {
                         msvc6::GameOperatorDelete(
-                            reinterpret_cast<void*>(static_cast<std::uintptr_t>(unused.data)));
+                            unused.data);
                     }
                 },
                 [&] { S3RE_CALL(kVectorBaseDestroy, watcom::WCSkipNonTempBase_Destroy)(&unused.vtable, nullptr); });

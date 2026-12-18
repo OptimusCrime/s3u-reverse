@@ -90,7 +90,7 @@ std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
 std::uint32_t At(const watcom::VectorBase& v, std::uint32_t index) {
-    return reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(v.data))[index];
+    return static_cast<const std::uint32_t*>(v.data)[index];
 }
 
 // The first pending entry's dword +6, through IndexCheck.
@@ -187,7 +187,7 @@ void __fastcall CNetThread_SendStepMessages(net::NetThread* self, void*) {
         return;
     }
     watcom::ErrorHook(Word(&ids));
-    msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(ids.data)));
+    msvc6::GameOperatorDelete(ids.data);
 }
 
 #if S3RE_WITH_TESTS
@@ -230,8 +230,8 @@ std::uint32_t __fastcall SortedIdsStub(std::uint32_t self, void*, std::uint32_t 
     v.filled = static_cast<std::int32_t>(count);
     v.length = count;
     v.grow = 5;
-    v.data = Word(msvc6::GameOperatorNew(12 * 4));
-    std::memcpy(reinterpret_cast<void*>(static_cast<std::uintptr_t>(v.data)), values, sizeof(values));
+    v.data = msvc6::GameOperatorNew(12 * 4);
+    std::memcpy(v.data, values, sizeof(values));
     return resultAddress;
 }
 

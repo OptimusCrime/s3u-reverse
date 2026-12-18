@@ -201,7 +201,7 @@ void Compare(test::Context& ctx, ChatPartnerFn ours, int cases) {
         auto* const session = reinterpret_cast<LobbySession*>(initial.data());
         auto* const chats = &session->privateChats;
         chats->length = rng.Below(kElements + 1);
-        chats->data = test::scene::SceneAt(kElementsAt);
+        chats->data = test::scene::ScenePtr(kElementsAt);
         test::scene::RunOptions options;
         options.seed = rng.Next32();
         const std::uint32_t throwAt = rng.Chance(1, 3) ? 1 + rng.Below(5) : 0;

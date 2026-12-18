@@ -170,7 +170,7 @@ struct IntVector {
     watcom::IntVector v;
 
     std::uint32_t Length() const { return v.length; }
-    std::uint32_t* Data() const { return reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(v.data)); }
+    std::uint32_t* Data() const { return static_cast<std::uint32_t*>(v.data); }
     // The checked operator[] (the PtrVector index check, the block re-read).
     std::uint32_t& At(std::uint32_t index) {
         const std::uint32_t checked = v.Index(index);
@@ -181,7 +181,7 @@ struct IntVector {
     }
     void Free() const {
         if (v.data != 0) {
-            msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(v.data)));
+            msvc6::GameOperatorDelete(v.data);
         }
     }
 };
@@ -300,7 +300,7 @@ bool Resolver::MovePlayer(std::uint32_t player, std::uint32_t party, std::uint32
                 [&] {
                     const std::uint32_t checked =
                         copy->Index(m);
-                    id = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(copy->data))[checked];
+                    id = static_cast<const std::uint32_t*>(copy->data)[checked];
                 },
                 [&] { S3RE_CALL(kSortedIntDestroy, watcom::VectorDestructor_4143b0)(&ids, nullptr); });
             ids.Destroy();

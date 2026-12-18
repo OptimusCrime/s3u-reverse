@@ -541,7 +541,8 @@ std::uint32_t InsertSorted(watcom::ValueVector<T>* index, const T& entry,
     // The original tests the slot's address for null (as integers here: the
     // compiler may not drop the test).
     const auto slotAddress = [index](std::int32_t n) {
-        return index->data + static_cast<std::uint32_t>(n) * static_cast<std::uint32_t>(sizeof(T));
+        return reinterpret_cast<std::uintptr_t>(index->data) +
+               static_cast<std::uint32_t>(n) * static_cast<std::uint32_t>(sizeof(T));
     };
     if (at == length) {
         if (slotAddress(at) != 0) {
@@ -2647,7 +2648,7 @@ void CollectPlayers(VectorBase* list) {
         return;
     }
     const std::uint32_t count = Rand() % (list->capacity + 1);
-    auto* const entries = reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(list->data));
+    auto* const entries = static_cast<std::uint32_t*>(list->data);
     for (std::uint32_t i = 0; i < count; ++i) {
         entries[i] = Chance(1, 2) ? SceneAt(kPlayer) : SceneAt(kPlayer2);
     }
@@ -2663,7 +2664,7 @@ void CollectSessions(VectorBase* temp) {
         return;
     }
     const std::uint32_t count = Rand() % (temp->capacity + 1);
-    auto* const bytes = reinterpret_cast<std::uint8_t*>(static_cast<std::uintptr_t>(temp->data));
+    auto* const bytes = static_cast<std::uint8_t*>(temp->data);
     for (std::uint32_t i = 0; i < count; ++i) {
         std::uint8_t* const element = bytes + i * kRunningSessionBytes;
         for (std::uint32_t b = 0; b < kRunningSessionName; ++b) {

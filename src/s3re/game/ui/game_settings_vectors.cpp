@@ -166,16 +166,16 @@ bool Reallocate(VectorBase* v, std::uint32_t n, const ElementOps& ops, DestroyFn
         for (std::int32_t i = 0; i < keep; ++i) {
             const std::uint32_t to = ElementAt(block, i, ops.size);
             if (to != 0) {
-                ops.copy(to, ElementAt(v->data, i, ops.size));
+                ops.copy(to, ElementAt(reinterpret_cast<std::uintptr_t>(v->data), i, ops.size));
             }
         }
     }
     for (std::int32_t i = 0; i < v->filled; ++i) {
-        destroy(ElementAt(v->data, i, ops.size));
+        destroy(ElementAt(reinterpret_cast<std::uintptr_t>(v->data), i, ops.size));
     }
-    msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(v->data)));
+    msvc6::GameOperatorDelete(v->data);
     v->filled = keep;
-    v->data = block;
+    v->data = reinterpret_cast<void*>(block);
     v->capacity = n;
     return true;
 }
@@ -205,19 +205,21 @@ std::uint32_t InsertElement(VectorBase* v, std::int32_t index, std::uint32_t val
     }
     const std::uint32_t length = v->length;
     if (index == static_cast<std::int32_t>(length)) {
-        const std::uint32_t to = ElementAt(v->data, index, ops.size);
+        const std::uint32_t to = ElementAt(reinterpret_cast<std::uintptr_t>(v->data), index, ops.size);
         if (to != 0) {
             ops.copy(to, value);
         }
     } else {
-        const std::uint32_t last = ElementAt(v->data, static_cast<std::int32_t>(length), ops.size);
+        const std::uint32_t last =
+            ElementAt(reinterpret_cast<std::uintptr_t>(v->data), static_cast<std::int32_t>(length), ops.size);
         if (last != 0) {
             ops.copy(last, last - ops.size);
         }
         for (std::int32_t k = static_cast<std::int32_t>(length) - 2; k >= index; --k) {
-            ops.assign(ElementAt(v->data, k + 1, ops.size), ElementAt(v->data, k, ops.size));
+            ops.assign(ElementAt(reinterpret_cast<std::uintptr_t>(v->data), k + 1, ops.size),
+                       ElementAt(reinterpret_cast<std::uintptr_t>(v->data), k, ops.size));
         }
-        ops.assign(ElementAt(v->data, index, ops.size), value);
+        ops.assign(ElementAt(reinterpret_cast<std::uintptr_t>(v->data), index, ops.size), value);
     }
     ++v->length;
     ++v->filled;
@@ -237,17 +239,18 @@ void CopyIds(VectorBase* v, const VectorBase* from) {
     v->filled = from->filled;
     v->capacity = from->capacity;
     if (static_cast<std::int32_t>(v->capacity) > 0) {
-        v->data = static_cast<std::uint32_t>(
-            reinterpret_cast<std::uintptr_t>(msvc6::GameOperatorNew(v->capacity * sizeof(std::int32_t))));
+        v->data = msvc6::GameOperatorNew(v->capacity * sizeof(std::int32_t));
         if (v->data == 0) {
             v->filled = 0;
             v->capacity = 0;  // (then the empty error hook 0x59f200)
             return;
         }
         for (std::int32_t i = 0; i < v->filled; ++i) {
-            auto* to = reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(ElementAt(v->data, i, 4)));
+            auto* to = reinterpret_cast<std::uint32_t*>(
+                static_cast<std::uintptr_t>(ElementAt(reinterpret_cast<std::uintptr_t>(v->data), i, 4)));
             if (to != nullptr) {
-                *to = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(ElementAt(from->data, i, 4)));
+                *to = *reinterpret_cast<const std::uint32_t*>(
+                    static_cast<std::uintptr_t>(ElementAt(reinterpret_cast<std::uintptr_t>(from->data), i, 4)));
             }
         }
     } else {
@@ -337,17 +340,16 @@ void __fastcall PlayerBareVector_CopyContents(VectorBase* self, void*, const Vec
         self->data = 0;
         return;
     }
-    self->data = static_cast<std::uint32_t>(
-        reinterpret_cast<std::uintptr_t>(msvc6::GameOperatorNew(self->capacity * kPlayerSize)));
+    self->data = msvc6::GameOperatorNew(self->capacity * kPlayerSize);
     if (self->data == 0) {
         self->filled = 0;
         self->capacity = 0;  // (then the empty error hook 0x59f200)
         return;
     }
     for (std::int32_t i = 0; i < self->filled; ++i) {
-        const std::uint32_t to = ElementAt(self->data, i, kPlayerSize);
+        const std::uint32_t to = ElementAt(reinterpret_cast<std::uintptr_t>(self->data), i, kPlayerSize);
         if (to != 0) {
-            kPlayerOps.copy(to, ElementAt(from->data, i, kPlayerSize));
+            kPlayerOps.copy(to, ElementAt(reinterpret_cast<std::uintptr_t>(from->data), i, kPlayerSize));
         }
     }
 }
@@ -409,7 +411,8 @@ std::uint32_t __fastcall CTeam_AddPlayerId(CTeam* self, void*, std::int32_t id) 
         }
     }
     auto slot = [ids](std::int32_t k) {
-        return reinterpret_cast<std::int32_t*>(static_cast<std::uintptr_t>(ElementAt(ids->data, k, 4)));
+        return reinterpret_cast<std::int32_t*>(
+            static_cast<std::uintptr_t>(ElementAt(reinterpret_cast<std::uintptr_t>(ids->data), k, 4)));
     };
     const auto length = static_cast<std::int32_t>(ids->length);
     if (index == length) {

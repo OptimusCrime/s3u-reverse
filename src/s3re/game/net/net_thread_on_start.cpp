@@ -129,7 +129,7 @@ std::uint32_t PlayerNetId(const framework::CPlayer* player) {
     return g_gameSettings->NetIdOfPlayer(player->id);
 }
 std::uint32_t& Element(const VectorBase& v, std::uint32_t index) {
-    return reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(v.data))[index];
+    return static_cast<std::uint32_t*>(v.data)[index];
 }
 
 // 0x46a749..0x46a7d7: the local player, which player is the time server.
@@ -263,7 +263,7 @@ void __fastcall CNetThread_OnStart(net::NetThread* self, void*) {
     ids.vtable = vtables::kWCBareVectorBase_int;
     if (ids.data != 0) {
         watcom::ErrorHook(Word(&ids));
-        msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(ids.data)));
+        msvc6::GameOperatorDelete(ids.data);
     }
 }
 
@@ -327,7 +327,7 @@ std::uint32_t __fastcall AssignIdsStub(std::uint32_t self, void*, std::uint32_t 
     const auto* const from = reinterpret_cast<const VectorBase*>(static_cast<std::uintptr_t>(source));
     to->data = from->data;
     to->length = from->length;
-    const std::uint32_t args[2] = {from->data, from->length};
+    const std::uint32_t args[2] = {reinterpret_cast<std::uintptr_t>(from->data), from->length};
     return kit::Record(kIntVectorAssign, self, args, 2, false);
 }
 
@@ -380,7 +380,7 @@ void OnStartSetup(test::Rng& r, std::uint8_t* b) {
         kit::Put(b, kIdBlock + 4 * i, r.Below(20));
     }
     r.Fill(&g_on.list, sizeof(VectorBase));
-    g_on.list.data = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(b) + kIdBlock);
+    g_on.list.data = reinterpret_cast<void*>(reinterpret_cast<std::uintptr_t>(b) + kIdBlock);
     g_on.list.length = count;
     kit::Put(b, kThis + offsetof(net::NetThread, waits.waitables.allocator), 0);
     b[kThis + offsetof(NetThread, debug_log)] = static_cast<std::uint8_t>(r.Chance(1, 2) ? 0 : 1 + r.Below(255));

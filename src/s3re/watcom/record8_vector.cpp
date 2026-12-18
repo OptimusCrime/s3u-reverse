@@ -46,14 +46,14 @@ bool MakeRoomForOne(VectorBase* self) {
     for (std::int32_t i = 0; i < keep; ++i) {
         const std::uint32_t to = block + static_cast<std::uint32_t>(i) * kRecordBytes;
         if (to != 0) {
-            const std::uint32_t from = self->data + static_cast<std::uint32_t>(i) * kRecordBytes;
+            const std::uint32_t from = reinterpret_cast<std::uintptr_t>(self->data) + static_cast<std::uint32_t>(i) * kRecordBytes;
             DwordAt(to) = DwordAt(from);
             DwordAt(to + 4) = DwordAt(from + 4);
         }
     }
-    msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(self->data)));
+    msvc6::GameOperatorDelete(self->data);
     self->filled = keep;
-    self->data = block;
+    self->data = reinterpret_cast<void*>(block);
     self->capacity = 1;
     return true;
 }

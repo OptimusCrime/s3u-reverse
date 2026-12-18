@@ -355,7 +355,7 @@ void Compare(test::Context& ctx, ProviderSelectedFn ours, int cases) {
         shared->net_to_event = reinterpret_cast<framework::CEvent*>(static_cast<std::uintptr_t>(scene::SceneAt(kEventAt)));
         scene::Put32(kEventAt + kEventHandle, 0);
         shared->shortcuts.length = 1 + fill.Below(4);
-        shared->shortcuts.data = scene::SceneAt(0x1000);
+        shared->shortcuts.data = reinterpret_cast<void*>(scene::SceneAt(0x1000));
         // The address edit: null or a scene object whose vbptr leads to its
         // element (a random pointer only made both runs fault on it).
         if (fill.Chance(1, 4)) {

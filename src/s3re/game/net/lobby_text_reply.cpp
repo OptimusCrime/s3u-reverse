@@ -1801,7 +1801,7 @@ void InstallStubs(test::CalleeStubs& stubs) {
         auto* const v = static_cast<watcom::VectorBase*>(AsPointer(a[0]));
         v->vtable = rng.Next32();
         v->unk04 = rng.Next32();
-        v->data = rng.Chance(1, 3) ? 0 : rng.Next32();
+        v->data = reinterpret_cast<void*>(rng.Chance(1, 3) ? 0 : rng.Next32());
         v->capacity = rng.Next32();
         v->filled = static_cast<std::int32_t>(rng.Below(5));
         v->length = rng.Below(5);
@@ -1818,7 +1818,7 @@ void InstallStubs(test::CalleeStubs& stubs) {
         test::Rng& rng = test::scene::Current().rng;
         auto* const v = static_cast<watcom::VectorBase*>(AsPointer(Address(w) + self));
         if (Address(v) - Address(w) < test::scene::kSceneBytes) {
-            v->data = rng.Chance(1, 3) ? 0 : rng.Next32();
+            v->data = reinterpret_cast<void*>(rng.Chance(1, 3) ? 0 : rng.Next32());
         }
         return rng.Next32();
     });
@@ -1972,7 +1972,7 @@ void CompareGroupStatus(test::Context& ctx, void* fn, int cases) {
         rng.Fill(initial.data(), initial.size());
         auto* const session = reinterpret_cast<LobbySession*>(initial.data());
         session->groups.vtable = test::scene::ThisVtableAddress();
-        session->groups.data = rng.Chance(1, 6) ? 0 : test::scene::SceneAt(0x1000);
+        session->groups.data = rng.Chance(1, 6) ? 0 : test::scene::ScenePtr(0x1000);
         session->groups.length = rng.Below(5);
         session->groups.capacity = rng.Chance(1, 2) ? 0 : rng.Next32();
         s3re::game::lobby::SocketAddress* const sender =
@@ -2071,12 +2071,12 @@ void CompareGroupIds(test::Context& ctx, void* original, void* fn, int cases) {
         rng.Fill(initial.data(), initial.size());
         auto* const session = reinterpret_cast<LobbySession*>(initial.data());
         session->groups.vtable = test::scene::ThisVtableAddress();
-        session->groups.data = test::scene::SceneAt(0x1000);
+        session->groups.data = test::scene::ScenePtr(0x1000);
         session->groups.length = rng.Chance(1, 4) ? 0 : 1 + rng.Below(4);
         for (std::uint32_t k = 0; k < 4; ++k) {  // the elements' visible groups (vf36)
             auto* const element = reinterpret_cast<lobby::Group*>(initial.data() + 0x1000 + k * kGroupBytes);
             element->groups.vtable = test::scene::ThisVtableAddress();
-            element->groups.data = test::scene::SceneAt(0x2000);
+            element->groups.data = test::scene::ScenePtr(0x2000);
             element->groups.length = rng.Chance(1, 4) ? 0 : 1 + rng.Below(3);
         }
         if (rng.Chance(1, 2)) {
@@ -2211,7 +2211,7 @@ void CompareGroupIds(test::Context& ctx, void* original, void* fn, int cases) {
                 auto* const v = static_cast<watcom::VectorBase*>(AsPointer(a[0]));
                 v->vtable = r.Next32();
                 v->unk04 = r.Next32();
-                v->data = r.Chance(1, 5) ? 0 : test::scene::SceneAt(0x3a00);
+                v->data = r.Chance(1, 5) ? 0 : test::scene::ScenePtr(0x3a00);
                 v->capacity = r.Next32();
                 v->filled = static_cast<std::int32_t>(r.Below(5)) - 1;
                 v->length = r.Below(4);

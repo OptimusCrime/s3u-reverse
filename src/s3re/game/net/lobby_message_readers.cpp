@@ -153,9 +153,8 @@ constexpr std::uintptr_t kListBelowReturnSlot = 0x28;  // the original's local v
 void FixAllocators(VectorBase* result, std::uint32_t size, std::uint32_t textAt, std::uintptr_t returnSlot) {
     const auto allocator = static_cast<std::uint8_t>(returnSlot - kListBelowReturnSlot);
     for (std::int32_t i = 0; result->data != 0 && i < result->filled; ++i) {
-        reinterpret_cast<String*>(static_cast<std::uintptr_t>(result->data + static_cast<std::uint32_t>(i) * size +
-                                                              textAt))
-            ->allocator = allocator;
+        reinterpret_cast<String*>(result->Bytes() + static_cast<std::uint32_t>(i) * size + textAt)->allocator =
+            allocator;
     }
 }
 
@@ -358,10 +357,10 @@ Outcome RunOne(ReaderFn fn, const std::vector<std::uint8_t>& bytes, bool images)
     std::memset(&result, 0xCD, sizeof(result));
     out.sameEax = fn(&message, nullptr, &result) == &result;
     out.fields = result;
-    out.fields.data = result.data != 0 ? 1 : 0;
+    out.fields.data = reinterpret_cast<void*>(result.data != nullptr ? 1 : 0);
     const std::uint32_t size = images ? 0x18 : 0x10;
     for (std::uint32_t i = 0; result.data != 0 && i < result.length && i < 8; ++i) {
-        const ImageDescription* const element = reinterpret_cast<const ImageDescription*>(result.data + i * size);
+        const ImageDescription* const element = reinterpret_cast<const ImageDescription*>(result.Bytes() + i * size);
         if (images) {
             out.contents.push_back(element->f00);
             out.contents.push_back(element->f04);

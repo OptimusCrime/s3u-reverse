@@ -127,7 +127,7 @@ constexpr std::uint32_t kAllChars = 0xffffffffu;
 
 void ErrorHook(watcom::VectorBase* v) { S3RE_CALL_AS(dld::kErrorHook, NoOp, void(__fastcall*)(watcom::VectorBase*))(v); }
 
-String* Strings(watcom::VectorBase* v) { return build::As<String>(v->data); }
+String* Strings(watcom::VectorBase* v) { return static_cast<String*>(v->data); }
 
 // The inlined resize(1) of the third operator[] (0x43cdfc..0x43cec6): a
 // block of one string; the first min(filled, 1) strings copied (0x408cc0),
@@ -148,7 +148,7 @@ bool ResizeToOne(watcom::VectorBase* v) {
             reinterpret_cast<std::uintptr_t>(&Strings(v)[k]), nullptr, 0);
     }
     msvc6::GameOperatorDelete(Strings(v));
-    v->data = build::Address(block);
+    v->data = reinterpret_cast<void*>(build::Address(block));
     v->filled = keep;
     v->capacity = 1;
     return true;
@@ -462,7 +462,7 @@ void PutVector(test::Rng& rng, std::size_t offset, std::size_t data, std::size_t
     v->length = rng.Chance(1, 8) ? 0 : n;
     v->filled = static_cast<std::int32_t>(n);
     v->capacity = rng.Chance(1, 4) ? 0 : n + rng.Below(2);
-    v->data = rng.Chance(1, 8) ? 0 : scene::SceneAt(data);
+    v->data = rng.Chance(1, 8) ? nullptr : scene::ScenePtr(data);
     for (std::uint32_t k = 0; k < 4; ++k) {
         scene::PutRandomString(rng, data + 16 * k, buffer);
         buffer += 0x40;

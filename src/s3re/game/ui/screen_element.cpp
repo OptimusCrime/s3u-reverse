@@ -1568,7 +1568,7 @@ void SetUpBuffer(test::Context& ctx, std::uint8_t* buffer) {
     // never allocates; the emulator spec covers that).
     const std::uint32_t count = std::array<std::uint32_t, 7>{0, 1, 2, 3, 4, 4, 0x80000001u}[ctx.rng().Below(7)];
     group->children.vtable = vtableWord;
-    group->children.data = reinterpret_cast<std::uintptr_t>(buffer + kChildData);
+    group->children.data = buffer + kChildData;
     group->children.capacity = 1 + ctx.rng().Below(8);
     group->children.filled = ctx.rng().Range(-1, 4);
     group->children.length = count;

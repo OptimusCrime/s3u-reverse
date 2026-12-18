@@ -163,10 +163,11 @@ void DestroyLocalInline(const VectorKind& kind, watcom::VectorBase* local) {
     }
     watcom::ErrorHook(Address(local));
     for (std::int32_t i = 0; i < local->filled; ++i) {
-        const std::uint32_t element = local->data + static_cast<std::uint32_t>(i) * kind.elementBytes;
+        const std::uint32_t element =
+            reinterpret_cast<std::uintptr_t>(local->data) + static_cast<std::uint32_t>(i) * kind.elementBytes;
         framework::DestructorOf(static_cast<std::uintptr_t>(element)).DeletingDestructor(kElementDestroyArg);
     }
-    msvc6::GameOperatorDelete(AsPointer(local->data));
+    msvc6::GameOperatorDelete(local->data);
 }
 
 // The returned copy of the local, then the local destroyed.
@@ -352,7 +353,7 @@ void InstallStubs(test::CalleeStubs& stubs, const VectorKind& kind) {
         test::Rng& rng = test::scene::Current().rng;
         watcom::VectorBase* v = VectorAt(w, self);
         v->unk04 = rng.Next32();
-        v->data = RandomBlock(rng);
+        v->data = reinterpret_cast<void*>(RandomBlock(rng));
         v->capacity = rng.Below(8);
         v->filled = static_cast<std::int32_t>(rng.Below(6)) - 1;
         return rng.Next32();
@@ -364,7 +365,7 @@ void InstallStubs(test::CalleeStubs& stubs, const VectorKind& kind) {
         switch (rng.Below(4)) {
         case 0: v->length = rng.Below(6); break;
         case 1: v->filled = static_cast<std::int32_t>(rng.Below(6)) - 1; break;
-        case 2: v->data = RandomBlock(rng); break;
+        case 2: v->data = reinterpret_cast<void*>(RandomBlock(rng)); break;
         default: break;
         }
         return rng.Next32();
@@ -410,7 +411,7 @@ void Compare(test::Context& ctx, SessionResultFn original, SessionResultFn ours,
         auto* const session = reinterpret_cast<LobbySession*>(initial.data());
         auto* const chats = &session->privateChats;
         chats->length = rng.Below(5);
-        chats->data = test::scene::SceneAt(kElementsAt);
+        chats->data = test::scene::ScenePtr(kElementsAt);
         test::scene::RunOptions options;
         options.seed = rng.Next32();
         const std::uint32_t throwAt = rng.Chance(1, 3) ? 1 + rng.Below(14) : 0;

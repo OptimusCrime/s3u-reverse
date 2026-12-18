@@ -437,7 +437,7 @@ void Setup(test::Rng& rng) {
         thread->player_marks[p] = static_cast<std::uint8_t>(rng.Chance(2, 3) ? 0 : 1);
     }
     const std::uint32_t count = rng.Below(7);
-    thread->pending.data = SceneAt(kPendingBlock);
+    thread->pending.data = reinterpret_cast<void*>(SceneAt(kPendingBlock));
     thread->pending.capacity = 8;
     thread->pending.filled = static_cast<std::int32_t>(count);
     thread->pending.length = count;

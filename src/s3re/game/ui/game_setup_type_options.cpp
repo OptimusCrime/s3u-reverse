@@ -253,7 +253,7 @@ std::uint32_t __fastcall WrongUpdate(std::uintptr_t self, void* edx) {
     const std::uint32_t result = 0;
     auto* players = Vector(self, kPlayersPerTeam);
     if (Byte(self, kFlagLadderTeams) != 0 && players->length > 1 &&
-        *reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(players->data + 4)) >= 3) {
+        *reinterpret_cast<const std::int32_t*>(players->Bytes() + 4) >= 3) {
         Byte(self, kFlagLadderTeams) = 0;
     }
     return result;

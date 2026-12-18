@@ -121,7 +121,7 @@ std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void* /*edx*/, std
     }
     GameDelete(self->Words());
     self->filled = keep;
-    self->data = reinterpret_cast<std::uintptr_t>(block);
+    self->data = block;
     self->capacity = n;
     return 1;
 }
@@ -132,7 +132,7 @@ namespace {
 
 std::uint32_t DestroyStringVector(VectorBase* self) {
     return DestroyVector(self, game::vtables::kWCBareVectorBase_String, game::vtables::kWCExcept, sizeof(String),
-                         [](std::uint32_t string) { msvc6::String_Destroy(reinterpret_cast<String*>(string), nullptr); });
+                         [](void* string) { msvc6::String_Destroy(static_cast<String*>(string), nullptr); });
 }
 
 }  // namespace
@@ -251,11 +251,11 @@ std::uint32_t __fastcall StringVector_RemoveAt(PtrVector* self, void* /*edx*/, s
 namespace {
 VectorBase* CopyStrings(VectorBase* self, const VectorBase* from) {
     return CopyVector(self, from, game::vtables::kWCValOrderedVector_String, sizeof(String),
-                      [](std::int32_t index, std::uint32_t to, std::uint32_t source) {
-                          auto* string = reinterpret_cast<String*>(to);
+                      [](std::int32_t index, void* to, const void* source) {
+                          auto* string = static_cast<String*>(to);
                           string->allocator = static_cast<std::uint8_t>(index);  // (the loop counter's slot)
                           msvc6::detail::Clear(string);
-                          msvc6::String_AssignSubstr(string, nullptr, reinterpret_cast<const String*>(source), 0,
+                          msvc6::String_AssignSubstr(string, nullptr, static_cast<const String*>(source), 0,
                                                      0xFFFFFFFFu);
                       });
 }
@@ -275,7 +275,7 @@ void __fastcall StringVector_BaseCopy(VectorBase* self, void* /*edx*/, const s3r
         self->data = 0;
         return;
     }
-    self->data = reinterpret_cast<std::uintptr_t>(msvc6::GameOperatorNew(self->capacity * sizeof(String)));
+    self->data = msvc6::GameOperatorNew(self->capacity * sizeof(String));
     if (self->data == 0) {
         self->filled = 0;
         self->capacity = 0;  // (then the library's empty error hook 0x59f200)
@@ -283,14 +283,14 @@ void __fastcall StringVector_BaseCopy(VectorBase* self, void* /*edx*/, const s3r
     }
     const auto allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(from));
     for (std::int32_t i = 0; i < self->filled; ++i) {
-        auto* to = reinterpret_cast<String*>(self->data + static_cast<std::uint32_t>(i) * sizeof(String));
+        auto* to = reinterpret_cast<String*>(self->Bytes() + static_cast<std::uint32_t>(i) * sizeof(String));
         if (to == nullptr) {
             continue;
         }
         to->allocator = allocator;
         msvc6::detail::Clear(to);
         msvc6::String_AssignSubstr(to, nullptr,
-                                   reinterpret_cast<const String*>(from->data + static_cast<std::uint32_t>(i) *
+                                   reinterpret_cast<const String*>(from->Bytes() + static_cast<std::uint32_t>(i) *
                                                                                     sizeof(String)),
                                    0, msvc6::detail::Npos());
     }
@@ -368,7 +368,7 @@ void Build(PtrVector& vector, std::uint32_t count, const std::uint32_t* lengths,
     vector.capacity = count;
     vector.filled = filled;
     vector.length = count;
-    vector.data = count != 0 ? reinterpret_cast<std::uintptr_t>(GameNew(count * 16)) : 0;
+    vector.data = count != 0 ? GameNew(count * 16) : 0;
     for (std::uint32_t i = 0; i < count; ++i) {
         String& s = Entries(&vector)[i];
         s.allocator = static_cast<std::uint8_t>(i * 13);
@@ -538,7 +538,7 @@ void BuildWithRoom(PtrVector& vector, std::uint32_t& grow, std::uint32_t count,
             std::memcpy(block, vector.Words(), count * 16);
         }
         GameDelete(vector.Words());
-        vector.data = reinterpret_cast<std::uintptr_t>(block);
+        vector.data = block;
         vector.capacity = count + extra;
     }
     grow = growStep;

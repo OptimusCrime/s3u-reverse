@@ -171,7 +171,7 @@ bool GrowToOneElement(PlayerSetupVector* vector) {
     }
     msvc6::GameOperatorDelete(vector->Elements());
     vector->filled = keep;
-    vector->data = reinterpret_cast<std::uintptr_t>(block);
+    vector->data = block;
     vector->capacity = 1;
     return true;
 }

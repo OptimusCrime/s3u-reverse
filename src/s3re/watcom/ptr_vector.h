@@ -43,14 +43,21 @@ struct VectorVirtuals;
 struct PtrVector {
     std::uint32_t vtable;
     std::uint32_t unk04;
-    std::uint32_t data;  // address of the element block (0: none)
+    void* data;  // the element block (null: none)
     std::uint32_t capacity;
     std::int32_t filled;
     std::uint32_t length;
 
     VectorVirtuals& Virtual() { return *reinterpret_cast<VectorVirtuals*>(this); }
     void LengthChanged();  // the notification after the length grew from 0 (slot 1, with 0)
-    std::uint32_t* Words() const { return reinterpret_cast<std::uint32_t*>(data); }
+    std::uint32_t* Words() const { return static_cast<std::uint32_t*>(data); }
+    // The block as bytes, for vectors whose element class we only know by
+    // its size.
+    std::uint8_t* Bytes() const { return static_cast<std::uint8_t*>(data); }
+    // The element at index of a block of elementSize-byte elements.
+    std::uint8_t* BytesAt(std::uint32_t index, std::uint32_t elementSize) const {
+        return Bytes() + index * elementSize;
+    }
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Index(std::int32_t index);

@@ -126,7 +126,7 @@ bool RecordAcknowledged(PlayerProtocol* p, std::uint32_t* msgid) {
         p->acknowledgedInOrder = *msgid;
         while (ids->length != 0) {
             const std::uint32_t first = ids->Index(0);
-            if (static_cast<const std::uint32_t*>(Ptr(ids->data))[first] != p->acknowledgedInOrder + 1) {
+            if (static_cast<const std::uint32_t*>(ids->data)[first] != p->acknowledgedInOrder + 1) {
                 break;
             }
             S3RE_CALL(kRemoveAt, Lobby_DwordVector_RemoveAt_60b1e0)(
@@ -276,7 +276,7 @@ void Compare(test::Context& ctx, ReceivedAcknowledgeFn ours, int cases) {
                     auto* q = reinterpret_cast<PlayerProtocol*>(test::scene::ScenePtr(kPlayer));
                     q->acknowledgedAhead.vtable = vtables::kWCValSortedVector_uint;
                     q->acknowledgedAhead.unk04 = 0x6a;
-                    q->acknowledgedAhead.data = test::scene::SceneAt(kIds);
+                    q->acknowledgedAhead.data = test::scene::ScenePtr(kIds);
                     q->acknowledgedAhead.capacity = 16;
                     q->acknowledgedAhead.filled = static_cast<std::int32_t>(count);
                     q->acknowledgedAhead.length = count;

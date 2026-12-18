@@ -103,7 +103,7 @@ std::uint32_t Call1(std::uintptr_t fn, MenuSharedData* self, std::uint32_t a) {
 // 0, filled 0 unless it was negative.
 void FreeVectorBlock(watcom::VectorBase& v) {
     const std::int32_t filled = v.filled >= 0 ? 0 : v.filled;
-    msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(v.data)));
+    msvc6::GameOperatorDelete(v.data);
     v.data = 0;
     v.filled = filled;
     v.capacity = 0;
@@ -116,9 +116,9 @@ void ClearSessions(MenuSharedData* shared, Destroy destroy) {
     watcom::VectorBase& sessions = shared->sessions;
     const std::int32_t filled = sessions.filled >= 0 ? 0 : sessions.filled;
     for (std::int32_t i = 0; i < sessions.filled; ++i) {
-        destroy(sessions.data + static_cast<std::uint32_t>(i) * kSessionEntryBytes);
+        destroy(reinterpret_cast<std::uintptr_t>(sessions.data) + static_cast<std::uint32_t>(i) * kSessionEntryBytes);
     }
-    msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(sessions.data)));
+    msvc6::GameOperatorDelete(sessions.data);
     sessions.data = 0;
     sessions.filled = filled;
     sessions.capacity = 0;
@@ -129,7 +129,7 @@ void ClearSessions(MenuSharedData* shared, Destroy destroy) {
 void ClearPointers(MenuSharedData* shared) {
     watcom::VectorBase& pointers = shared->players;
     for (std::uint32_t i = 0; i < pointers.length; ++i) {
-        const std::uint32_t object = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(pointers.data))[i];
+        const std::uint32_t object = static_cast<const std::uint32_t*>(pointers.data)[i];
         if (object != 0) {
             const std::uint32_t vtable = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(object));
             reinterpret_cast<Member1>(*reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(vtable)))(

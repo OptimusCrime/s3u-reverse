@@ -209,15 +209,15 @@ std::uint32_t __fastcall SkipListDestructor_499150(s3re::watcom::SkipListDict<s3
 std::uint32_t __fastcall SkipListDestructor_457d90(s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* self, void*) {
     self->vtable = vt::kWCValSkipListDict_UIntStringVector;
     DestroyVector(&self->last.value, vt::kWCBareVectorBase_String, vt::kWCExcept,
-                  sizeof(msvc6::String), [](std::uint32_t string) {
-                      msvc6::String_Destroy(reinterpret_cast<msvc6::String*>(string), nullptr);
+                  sizeof(msvc6::String), [](void* string) {
+                      msvc6::String_Destroy(static_cast<msvc6::String*>(string), nullptr);
                   });
     return DestroySkipList(self, vt::kWCSkipListBase_UIntStringVector);
 }
 std::uint32_t __fastcall SkipListDestructor_472060(s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* self, void*) {
     self->vtable = vt::kWCValSkipListDict_ULongExecuteTypes;
     DestroyVector(&self->last.value, vt::kWCBareVectorBase_voidp, vt::kWCExcept, 0,
-                  [](std::uint32_t) {});
+                  [](void*) {});
     return DestroySkipList(self, vt::kWCSkipListBase_ULongExecuteTypes);
 }
 std::uint32_t __fastcall SkipListDestructor_45d580(s3re::watcom::SkipNonTempBase* self, void*) {

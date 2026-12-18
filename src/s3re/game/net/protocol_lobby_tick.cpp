@@ -89,7 +89,7 @@ std::uint32_t IndexNoClamp(VectorBase* v, std::int32_t index) {
 }
 
 const PlayerIndex& Entry(const VectorBase* v, std::uint32_t index) {
-    return reinterpret_cast<const PlayerIndex*>(static_cast<std::uintptr_t>(v->data))[index];
+    return static_cast<const PlayerIndex*>(v->data)[index];
 }
 
 }  // namespace
@@ -121,7 +121,7 @@ void __fastcall Lobby_CLobbyProtocol_UpdatePlayers(lobby_protocol::LobbyProtocol
                 players, nullptr, 1);
         });
         const PlayerIndex* const closed =
-            reinterpret_cast<const PlayerIndex*>(static_cast<std::uintptr_t>(players->data)) + q;
+            static_cast<const PlayerIndex*>(players->data) + q;
         auto* const listener =
             self->listener;
         const std::uint32_t kind = Entry(players, p).protocol

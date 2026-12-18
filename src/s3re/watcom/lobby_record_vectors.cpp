@@ -193,7 +193,7 @@ T* PointerTo(std::uint32_t address) {
 }
 template <typename T>
 T* ElementOf(const VectorBase* vector, std::int32_t index) {
-    return PointerTo<T>(vector->data) + index;
+    return static_cast<T*>(vector->data) + index;
 }
 
 // The inlined string copy constructor: the allocator byte (the 3 bytes
@@ -260,9 +260,9 @@ std::uint32_t BareResize(VectorBase* self, std::uint32_t n, std::uint32_t alloca
     for (std::int32_t i = 0; i < self->filled; ++i) {
         DestroyElement(ElementOf<T>(self, i));
     }
-    msvc6::GameOperatorDelete(PointerTo<void>(self->data));
+    msvc6::GameOperatorDelete(self->data);
     self->filled = keep;
-    self->data = Word(block);
+    self->data = block;
     self->capacity = n;
     return 1;
 }
@@ -292,7 +292,7 @@ std::uint32_t CopyPart(VectorBase* self, const VectorBase* from, EmptyCopyResult
         self->data = 0;
         return empty == EmptyCopyResult::FromUnk04 ? from->unk04 : self->capacity;
     }
-    self->data = Word(msvc6::GameOperatorNew(self->capacity * sizeof(T)));
+    self->data = msvc6::GameOperatorNew(self->capacity * sizeof(T));
     if (self->data == 0) {
         self->filled = 0;
         self->capacity = 0;
@@ -308,7 +308,7 @@ std::uint32_t Assign(CopyPartFn copyPart, VectorBase* self, const VectorBase* fr
     copyPart(self, nullptr, from);
     self->grow = from->grow;
     self->length = self->data != 0 ? from->length : 0;
-    return self->data;
+    return reinterpret_cast<std::uintptr_t>(self->data);
 }
 
 std::uint32_t FixIndexWith(ResizeFn bareResize, VectorBase* self, std::uint32_t index) {

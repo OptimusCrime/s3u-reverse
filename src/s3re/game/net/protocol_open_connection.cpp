@@ -135,16 +135,16 @@ std::uint32_t CheckedIndexInlineResize(VectorBase* players, std::int32_t index) 
         for (std::int32_t i = 0; i < keep; ++i) {
             const std::uint32_t offset = static_cast<std::uint32_t>(i) * sizeof(PlayerIndex);
             reinterpret_cast<lobby_protocol::PlayerIndex*>(static_cast<std::uint8_t*>(block) + offset)
-                ->Copy(Ptr(players->data + offset));
+                ->Copy(Ptr(reinterpret_cast<std::uintptr_t>(players->data) + offset));
         }
         for (std::int32_t i = 0; i < players->filled; ++i) {
-            lobby_protocol::PlayerIndex* const element =
-                Ptr(players->data + static_cast<std::uint32_t>(i) * sizeof(PlayerIndex));
+            lobby_protocol::PlayerIndex* const element = Ptr(reinterpret_cast<std::uintptr_t>(players->data) +
+                                                             static_cast<std::uint32_t>(i) * sizeof(PlayerIndex));
             framework::DestructorOf(element).DeletingDestructor(0);
         }
-        msvc6::GameOperatorDelete(Ptr(players->data));
+        msvc6::GameOperatorDelete(players->data);
         players->filled = keep;
-        players->data = Word(block);
+        players->data = block;
         players->capacity = 1;
         if (players->length > 1) {
             players->length = 1;
@@ -156,7 +156,7 @@ std::uint32_t CheckedIndexInlineResize(VectorBase* players, std::int32_t index) 
 }
 
 const PlayerIndex* EntryAt(const VectorBase* players, std::uint32_t index) {
-    return Ptr(players->data + index * sizeof(PlayerIndex));
+    return Ptr(reinterpret_cast<std::uintptr_t>(players->data) + index * sizeof(PlayerIndex));
 }
 
 }  // namespace
@@ -258,7 +258,7 @@ void Compare(test::Context& ctx, OnOpenConnectionFn ours, int cases) {
                     auto* p = reinterpret_cast<LobbyProtocol*>(test::scene::ScenePtr(kProtocol));
                     p->players.vtable = vtables::kWCValOrderedVector_LobbyPlayerIndex;
                     p->players.unk04 = 0;
-                    p->players.data = noCapacity ? 0 : test::scene::SceneAt(kEntries);
+                    p->players.data = noCapacity ? 0 : test::scene::ScenePtr(kEntries);
                     p->players.capacity = noCapacity ? 0 : 8;
                     p->players.filled = filled;
                     p->players.length = count;

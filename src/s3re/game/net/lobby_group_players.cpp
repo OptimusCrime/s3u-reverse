@@ -328,7 +328,7 @@ void Compare(test::Context& ctx, HandlerFn original, HandlerFn ours, const Playe
         auto* const session = reinterpret_cast<LobbySession*>(initial.data());
         auto* const groups = &session->groups;
         groups->vtable = test::scene::ThisVtableAddress();
-        groups->data = test::scene::SceneAt(0x1000);
+        groups->data = test::scene::ScenePtr(0x1000);
         groups->length = rng.Chance(1, 4) ? 0 : 1 + rng.Below(4);
         s3re::game::lobby::SocketAddress* const sender =
             rng.Chance(7, 8) ? session->server : test::AnyPointer(rng.Next32());

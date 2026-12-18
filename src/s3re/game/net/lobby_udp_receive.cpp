@@ -283,7 +283,7 @@ void Compare(test::Context& ctx, ReceiveFn ours, int cases) {
                     auto* p = reinterpret_cast<UdpReceiveFields*>(test::scene::ScenePtr(kSession));
                     p->senders.vtable = test::scene::ThisVtableAddress();
                     p->senders.unk04 = 0;
-                    p->senders.data = noCapacity ? 0 : test::scene::SceneAt(kSenders);
+                    p->senders.data = noCapacity ? 0 : test::scene::ScenePtr(kSenders);
                     p->senders.capacity = noCapacity ? 0 : 8;
                     p->senders.filled = static_cast<std::int32_t>(count);
                     p->senders.length = count;

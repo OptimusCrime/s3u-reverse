@@ -776,7 +776,7 @@ void Setup(test::Rng& rng, const Op& op) {
     if (std::strcmp(op.name, "SendQueued") == 0) {
         const std::uint32_t capacity = rng.Below(6);
         p->sendQueue.vtable = test::scene::ThisVtableAddress();
-        p->sendQueue.data = SceneAt(kListBlock);
+        p->sendQueue.data = reinterpret_cast<void*>(SceneAt(kListBlock));
         p->sendQueue.capacity = capacity;
         p->sendQueue.length = rng.Chance(1, 3) ? 0 : rng.Below(7);
         g_args[0] = rng.Next32();
@@ -784,7 +784,7 @@ void Setup(test::Rng& rng, const Op& op) {
     if (std::strcmp(op.name, "SendAcks") == 0) {
         const std::uint32_t capacity = rng.Below(6);
         p->pending.vtable = test::scene::ThisVtableAddress();
-        p->pending.data = SceneAt(kListBlock);
+        p->pending.data = reinterpret_cast<void*>(SceneAt(kListBlock));
         p->pending.capacity = capacity;
         p->pending.length = rng.Chance(1, 3) ? 0 : rng.Below(7);
         p->connection = reinterpret_cast<game::framework::MessageHandlerVirtuals*>(SceneAt(0xe00));
@@ -819,7 +819,7 @@ void Setup(test::Rng& rng, const Op& op) {
     if (std::strcmp(op.name, "Open") == 0 || std::strcmp(op.name, "Answer") == 0 ||
         std::strcmp(op.name, "Close") == 0) {
         const std::uint32_t capacity = rng.Below(6);
-        p->sendQueue.data = SceneAt(kListBlock);
+        p->sendQueue.data = reinterpret_cast<void*>(SceneAt(kListBlock));
         p->sendQueue.capacity = capacity;
         p->sendQueue.filled = static_cast<std::int32_t>(rng.Below(capacity + 1));
         p->sendQueue.length = rng.Chance(1, 3) ? capacity : rng.Below(capacity + 1);

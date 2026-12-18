@@ -72,7 +72,7 @@ std::uint32_t LessThan(VectorBase* self, std::uint32_t a, std::uint32_t b) {
 
 std::uint32_t FindWithIndex(VectorBase* self, std::uint32_t element, std::int32_t mode, std::int32_t* index,
                             std::uint32_t elementSize) {
-    const auto at = [&](std::int32_t i) { return self->data + static_cast<std::uint32_t>(i) * elementSize; };
+    const auto at = [&](std::int32_t i) { return reinterpret_cast<std::uintptr_t>(self->data) + static_cast<std::uint32_t>(i) * elementSize; };
     const auto length = [&] { return static_cast<std::int32_t>(self->length); };
     if (mode == kModeAtIndex) {
         const std::int32_t i = *index;
@@ -108,7 +108,7 @@ std::uint32_t FindWithIndex(VectorBase* self, std::uint32_t element, std::int32_
 
 std::uint32_t FindFrom(VectorBase* self, std::uint32_t element, std::int32_t* index, std::uint32_t elementSize) {
     for (std::int32_t i = *index; i < static_cast<std::int32_t>(self->length); ++i) {
-        if (self->EqualElements(self->data + static_cast<std::uint32_t>(i) * elementSize, element) != 0) {
+        if (self->EqualElements(reinterpret_cast<std::uintptr_t>(self->data) + static_cast<std::uint32_t>(i) * elementSize, element) != 0) {
             *index = i;
             return 1;
         }
@@ -313,7 +313,7 @@ bool CompareFind(test::Context& ctx, const FindPair& pair, int cases) {
         auto run = [&](SortedFindFn fn, std::int32_t& index) {
             VectorBase vector{};
             vector.vtable = reinterpret_cast<std::uint32_t>(kFakeVtable);
-            vector.data = g_base;
+            vector.data = reinterpret_cast<void*>(g_base);
             vector.length = length;
             index = startIndex;
             g_calls.clear();

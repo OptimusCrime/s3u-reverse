@@ -190,7 +190,7 @@ void BuildVector(watcom::VectorBase* vector, const VectorScript& v, bool modes) 
     }
     const std::uint32_t size = modes ? kModeBytes : kDeviceBytes;
     auto* const block = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(v.capacity * size + 1));
-    vector->data = reinterpret_cast<std::uintptr_t>(block);
+    vector->data = block;
     if (modes) {
         std::memcpy(block, v.modes.data(), v.modes.size());
         return;

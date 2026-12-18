@@ -154,8 +154,7 @@ VectorBase* PlayersOf(GameSettings* settings) {
 }
 
 DirkPlayer* SetupData(VectorBase* players, std::int32_t index) {
-    return reinterpret_cast<DirkPlayer*>(static_cast<std::uintptr_t>(
-        players->data + static_cast<std::uint32_t>(index) * sizeof(DirkPlayer)));
+    return reinterpret_cast<DirkPlayer*>(players->Bytes() + static_cast<std::uint32_t>(index) * sizeof(DirkPlayer));
 }
 
 // operator[] of the player vector (the out-of-line check 0x437950).
@@ -166,7 +165,7 @@ DirkPlayer* SetupAt(VectorBase* players, std::int32_t index) {
 
 CTeam* TeamAt(VectorBase* teams, std::int32_t index) {
     const std::int32_t i = TeamVectorIndex(teams, index);
-    return reinterpret_cast<CTeam*>(static_cast<std::uintptr_t>(teams->data + static_cast<std::uint32_t>(i) * sizeof(CTeam)));
+    return reinterpret_cast<CTeam*>(teams->Bytes() + static_cast<std::uint32_t>(i) * sizeof(CTeam));
 }
 
 // The int vectors (the net ids, a team's player ids, the local id vector)
@@ -335,7 +334,7 @@ std::uint32_t __fastcall GameSettings_LowestFreeNetId(GameSettings* self, void*)
     // ~WCValSortedVector<int>, inlined.
     ids.vtable = vtables::kWCBareVectorBase_int;
     if (ids.data != 0) {
-        msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(ids.data)));
+        msvc6::GameOperatorDelete(ids.data);
     }
     ids.vtable = vtables::kWCExcept;
     return free;

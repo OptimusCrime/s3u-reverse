@@ -90,7 +90,7 @@ void ConstructLocal(watcom::VectorBase& v) {
     v.vtable = vtables::kWCBareVectorBase_String;
     v.capacity = kLocalCapacity;
     v.filled = 0;
-    v.data = Word(msvc6::GameOperatorNew(kLocalCapacity * kStringBytes));
+    v.data = msvc6::GameOperatorNew(kLocalCapacity * kStringBytes);
     if (v.data == 0) {
         v.capacity = 0;
     }
@@ -125,11 +125,11 @@ std::uint32_t DestroyLocal(watcom::VectorBase& v) {
     }
     watcom::ErrorHook(Word(&v));
     for (std::int32_t i = 0; i < v.filled; ++i) {
-        msvc6::String* const element = reinterpret_cast<msvc6::String*>(v.data + static_cast<std::uint32_t>(i) * kStringBytes);
+        msvc6::String* const element = reinterpret_cast<msvc6::String*>(v.Bytes() + static_cast<std::uint32_t>(i) * kStringBytes);
         element->Erase(0, g_stringNpos.get());
         element->Tidy(1);
     }
-    return msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(v.data)));
+    return msvc6::GameOperatorDelete(v.data);
 }
 
 }  // namespace

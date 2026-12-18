@@ -159,7 +159,7 @@ void __fastcall GameSettings_Reset(GameSettings* self, void*) {
     // a null one; a negative fill count is kept).
     watcom::VectorBase& netIds = self->net_ids;
     const std::int32_t filled = netIds.filled < 0 ? netIds.filled : 0;
-    msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(netIds.data)));
+    msvc6::GameOperatorDelete(netIds.data);
     netIds.filled = filled;
     netIds.data = 0;
     netIds.capacity = 0;
@@ -210,9 +210,9 @@ void __fastcall GameSettings_Destruct(GameSettings* self, void*) {
     S3RE_CALL(kPlayerVectorDestruct, watcom::VectorDestructor_4146d0)(
         &self->player_setups, nullptr);
     watcom::DestroyVector(
-        &self->teams, vtables::kWCBareVectorBase_CTeam, vtables::kWCExcept, kTeamBytes, [](std::uint32_t team) {
+        &self->teams, vtables::kWCBareVectorBase_CTeam, vtables::kWCExcept, kTeamBytes, [](void* team) {
             S3RE_CALL(kTeamDeletingDestructor, msvc6::ScalarDeletingDestructor_414b90)(
-                team, nullptr,
+                reinterpret_cast<std::uintptr_t>(team), nullptr,
                 0);
         });
     framework::EraseAndFree(&self->map_name);

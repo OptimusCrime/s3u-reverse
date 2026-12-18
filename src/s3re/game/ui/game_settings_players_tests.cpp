@@ -809,7 +809,7 @@ void AppendPlayer(std::vector<std::uint8_t>& out, const DirkPlayer* player) {
 
 void AppendVectorFields(std::vector<std::uint8_t>& out, const VectorBase& v) {
     VectorBase copy = v;
-    copy.data = v.data != 0 ? 1 : 0;
+    copy.data = reinterpret_cast<void*>(v.data != nullptr ? 1 : 0);
     const auto* bytes = reinterpret_cast<const std::uint8_t*>(&copy);
     out.insert(out.end(), bytes, bytes + sizeof(copy));
 }
@@ -821,12 +821,14 @@ void AppendTeam(std::vector<std::uint8_t>& out, const CTeam* team, bool inBlock 
     out.insert(out.end(), bytes, bytes + (inBlock ? 4 : 8));
     AppendVectorFields(out, team->player_ids);
     for (std::int32_t i = 0; i < team->player_ids.filled && team->player_ids.data != 0; ++i) {
-        const auto* id = reinterpret_cast<const std::uint8_t*>(Address(team->player_ids.data) + 4u * i);
+        const auto* id = reinterpret_cast<const std::uint8_t*>(
+            Address(reinterpret_cast<std::uintptr_t>(team->player_ids.data)) + 4u * i);
         out.insert(out.end(), id, id + 4);
     }
     AppendVectorFields(out, team->players);
     for (std::int32_t i = 0; i < team->players.filled && team->players.data != 0; ++i) {
-        AppendPlayer(out, reinterpret_cast<const DirkPlayer*>(Address(team->players.data) + 0xccu * i));
+        AppendPlayer(out, reinterpret_cast<const DirkPlayer*>(
+                              Address(reinterpret_cast<std::uintptr_t>(team->players.data)) + 0xccu * i));
     }
 }
 
@@ -835,7 +837,7 @@ std::vector<std::uint8_t> VectorSnapshot(const VectorBase& v, std::uint32_t size
     std::vector<std::uint8_t> out;
     AppendVectorFields(out, v);
     for (std::int32_t i = 0; i < v.filled && v.data != 0; ++i) {
-        append(out, Address(v.data) + size * static_cast<std::uint32_t>(i));
+        append(out, Address(reinterpret_cast<std::uintptr_t>(v.data)) + size * static_cast<std::uint32_t>(i));
     }
     return out;
 }
@@ -864,14 +866,15 @@ void FillTeam(test::Rng& rng, CTeam* team) {
     const std::uint32_t ids = rng.Below(team->player_ids.capacity + 1);
     std::int32_t id = static_cast<std::int32_t>(rng.Below(5)) - 2;
     for (std::uint32_t i = 0; i < ids; ++i) {
-        reinterpret_cast<std::int32_t*>(Address(team->player_ids.data))[i] = id;
+        static_cast<std::int32_t*>(team->player_ids.data)[i] = id;
         id += static_cast<std::int32_t>(rng.Below(4));
     }
     team->player_ids.filled = static_cast<std::int32_t>(ids);
     team->player_ids.length = ids;
     const std::uint32_t players = rng.Below(4);
     for (std::uint32_t i = 0; i < players; ++i) {
-        FillSetupForCopy(rng, reinterpret_cast<DirkPlayer*>(Address(team->players.data) + 0xccu * i));
+        FillSetupForCopy(rng, reinterpret_cast<DirkPlayer*>(
+                                  Address(reinterpret_cast<std::uintptr_t>(team->players.data)) + 0xccu * i));
     }
     team->players.filled = static_cast<std::int32_t>(players);
     team->players.length = rng.Below(players + 1);
@@ -879,18 +882,18 @@ void FillTeam(test::Rng& rng, CTeam* team) {
 
 void DestroyPlayers(VectorBase& v) {
     for (std::int32_t i = 0; i < v.filled; ++i) {
-        DirkPlayer_Destruct(reinterpret_cast<s3re::game::DirkPlayer*>(Address(v.data) + 0xccu * i), nullptr);
+        DirkPlayer_Destruct(reinterpret_cast<s3re::game::DirkPlayer*>(Address(reinterpret_cast<std::uintptr_t>(v.data)) + 0xccu * i), nullptr);
     }
-    msvc6::GameOperatorDelete(reinterpret_cast<void*>(Address(v.data)));
+    msvc6::GameOperatorDelete(v.data);
     v.data = 0;
     v.filled = 0;
 }
 
 void DestroyTeams(VectorBase& v) {
     for (std::int32_t i = 0; i < v.filled; ++i) {
-        kTeamDestroy(reinterpret_cast<CTeam*>(Address(v.data) + sizeof(CTeam) * i), nullptr);
+        kTeamDestroy(reinterpret_cast<CTeam*>(Address(reinterpret_cast<std::uintptr_t>(v.data)) + sizeof(CTeam) * i), nullptr);
     }
-    msvc6::GameOperatorDelete(reinterpret_cast<void*>(Address(v.data)));
+    msvc6::GameOperatorDelete(v.data);
     v.data = 0;
     v.filled = 0;
 }
@@ -909,11 +912,10 @@ void BuildRecords(test::Rng& rng, VectorBase& v, bool teams, bool sameLength = f
         v.length = static_cast<std::uint32_t>(v.filled);
     }
     v.grow = rng.Chance(1, 5) ? 0 : rng.Below(4);
-    v.data = v.capacity != 0 ? static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
-                                   msvc6::GameOperatorNew(v.capacity * size)))
+    v.data = v.capacity != 0 ? msvc6::GameOperatorNew(v.capacity * size)
                              : 0;
     for (std::int32_t i = 0; i < v.filled; ++i) {
-        const std::uintptr_t at = Address(v.data) + size * static_cast<std::uint32_t>(i);
+        const std::uintptr_t at = Address(reinterpret_cast<std::uintptr_t>(v.data)) + size * static_cast<std::uint32_t>(i);
         if (teams) {
             FillTeam(rng, reinterpret_cast<CTeam*>(at));
         } else {

@@ -260,7 +260,7 @@ void Unignore(Cleanups& c, std::uint8_t* frame, LobbySession* session, std::uint
     *index = 0;
     if (ignored->length != 0 && FindIn(ignored, removeId, kFindToRemove, index) != 0) {
         // removeAt inlined (signed index compares).
-        auto* const ids = static_cast<std::uint32_t*>(Pointer(ignored->data));
+        auto* const ids = static_cast<std::uint32_t*>(ignored->data);
         for (std::int32_t at = static_cast<std::int32_t>(*index);
              at < static_cast<std::int32_t>(ignored->length - 1); ++at) {
             ids[at] = ids[at + 1];
@@ -390,12 +390,12 @@ void BuildScene(std::uint8_t* image, test::Rng& rng) {
     auto* const session = reinterpret_cast<LobbySession*>(image);
     session->ownPlayer = reinterpret_cast<lobby::Player*>(test::scene::SceneAt(kOwnPlayerAt));
     auto* const groups = &session->groups;
-    groups->data = test::scene::SceneAt(kGroupsAt);
+    groups->data = test::scene::ScenePtr(kGroupsAt);
     groups->length = rng.Chance(1, 8) ? 0 : 1 + rng.Below(3);
     for (std::uint32_t g = 0; g < 3; ++g) {
         auto* const group = reinterpret_cast<lobby::Group*>(image + kGroupsAt + g * kGroupBytes);
         auto* const players = &group->players;
-        players->data = test::scene::SceneAt(kPlayersAt + g * 0x100);
+        players->data = test::scene::ScenePtr(kPlayersAt + g * 0x100);
         players->length = rng.Below(4);
         for (std::uint32_t p = 0; p < 3; ++p) {
             const std::uint32_t player = kPlayersAt + g * 0x100 + p * kPlayerBytes;
@@ -405,7 +405,7 @@ void BuildScene(std::uint8_t* image, test::Rng& rng) {
     }
     auto* const ignored = &session->ignoredPlayers;
     ignored->vtable = test::scene::ThisVtableAddress();
-    ignored->data = test::scene::SceneAt(kIdsAt);
+    ignored->data = test::scene::ScenePtr(kIdsAt);
     ignored->capacity = 8;
     ignored->length = rng.Below(9);
     ignored->filled = static_cast<std::int32_t>(ignored->length);

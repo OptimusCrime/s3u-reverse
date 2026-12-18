@@ -533,7 +533,7 @@ void InsertAtInlined(watcom::VectorBase* ids, std::int32_t index, std::int32_t v
             ids->length = capacity;
         }
     }
-    const std::uintptr_t data = ids->data;
+    const std::uintptr_t data = reinterpret_cast<std::uintptr_t>(ids->data);
     const std::int32_t length = static_cast<std::int32_t>(ids->length);
     auto slot = [data](std::int32_t i) { return reinterpret_cast<std::int32_t*>(data + 4 * i); };
     if (index == length) {

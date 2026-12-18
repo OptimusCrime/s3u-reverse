@@ -297,7 +297,7 @@ VectorBase* __fastcall DirkPlayer_TakeTypedKeys(DirkPlayer* self, void*, VectorB
     CopyKeys(result, &local);
     local.vtable = vtables::kWCBareVectorBase_ushort;  // (the destructor; its error hook left out)
     if (local.data != 0) {
-        msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(local.data)));
+        msvc6::GameOperatorDelete(local.data);
     }
     return result;
 }

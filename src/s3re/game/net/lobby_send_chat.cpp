@@ -324,7 +324,7 @@ void InstallStubs(test::CalleeStubs& stubs) {
         const std::uint32_t local = a[1];
         *static_cast<std::uint32_t*>(Pointer(local + 4)) = rng.Next32();  // the id
         auto* const players = static_cast<VectorBase*>(Pointer(local + 0x9c));
-        players->data = test::scene::SceneAt(0x1800);
+        players->data = test::scene::ScenePtr(0x1800);
         players->length = rng.Below(4);
         return rng.Next32();
     });

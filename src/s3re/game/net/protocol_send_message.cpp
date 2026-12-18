@@ -105,7 +105,7 @@ void CountMessage(LobbyProtocol* self, void* message) {
 
 void SendToEntry(LobbyProtocol* self, std::uint32_t index, void* message) {
     const auto* entry =
-        Ptr(reinterpret_cast<const lobby_protocol::PlayerIndex*>(self->players.data + index * sizeof(PlayerIndex)));
+        Ptr(reinterpret_cast<const lobby_protocol::PlayerIndex*>(self->players.Bytes() + index * sizeof(PlayerIndex)));
     entry->protocol->Send(Word(message));
 }
 
@@ -232,7 +232,7 @@ void Compare(test::Context& ctx, SendMessageFn ours, int cases) {
                 [&] {
                     auto* p = reinterpret_cast<LobbyProtocol*>(test::scene::ScenePtr(kProtocol));
                     p->players.vtable = vtables::kWCValOrderedVector_LobbyPlayerIndex;
-                    p->players.data = noCapacity ? 0 : test::scene::SceneAt(kEntries);
+                    p->players.data = noCapacity ? 0 : test::scene::ScenePtr(kEntries);
                     p->players.capacity = noCapacity ? 0 : 8;
                     p->players.filled = static_cast<std::int32_t>(count);
                     p->players.length = count;

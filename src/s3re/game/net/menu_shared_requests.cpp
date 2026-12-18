@@ -345,7 +345,7 @@ std::uint32_t RequestOpenConnection(MenuSharedData* self, std::uint32_t provider
     __try {
         self->Lock();
         const std::uint32_t checked = S3RE_CALL(kIndexCheck, WCValOrderedVector_CConnectionShortcut_IndexCheck)(&shared.shortcuts, nullptr, static_cast<std::int32_t>(providerIndex));
-        if (IsTcpIp(shared.shortcuts.data + (checked << 6))) {
+        if (IsTcpIp(reinterpret_cast<std::uintptr_t>(shared.shortcuts.data) + (checked << 6))) {
             String name;
             MakeEmpty(&name);
             msvc6::String_AssignSubstr(&name, nullptr, address, 0, kAllChars);
@@ -357,7 +357,7 @@ std::uint32_t RequestOpenConnection(MenuSharedData* self, std::uint32_t provider
             msvc6::String_AssignSubstr(&shared.text_bc, nullptr, address, 0, msvc6::detail::Npos());
         } else {
             const std::uint32_t index = ShortcutIndex(shared.shortcuts, static_cast<std::int32_t>(providerIndex));
-            shared.shortcut.Assign(reinterpret_cast<const framework::CConnectionShortcut*>(shared.shortcuts.data + (index << 6)));
+            shared.shortcut.Assign(reinterpret_cast<const framework::CConnectionShortcut*>(shared.shortcuts.Bytes() + (index << 6)));
         }
         shared.requested_state = static_cast<std::int32_t>(MenuNetState::kConnectionOpen);
         f.local.session.ConstructEmpty();
@@ -802,7 +802,7 @@ void SetupScene(test::Rng& rng) {
     shared.net_state = static_cast<std::int32_t>(rng.Chance(1, 4) ? rng.Below(7) : rng.Below(2));
     shared.shortcuts.vtable = scene::SceneAt(kListVtable);
     std::memcpy(scene::ScenePtr(kListVtable), scene::ThisVtable(), 8);
-    shared.shortcuts.data = scene::SceneAt(kShortcuts);
+    shared.shortcuts.data = reinterpret_cast<void*>(scene::SceneAt(kShortcuts));
     shared.shortcuts.capacity = rng.Chance(1, 3) ? 0 : rng.Below(5);
     shared.shortcuts.length = rng.Chance(1, 3) ? 0 : rng.Below(5);
     for (std::size_t k = 0; k < 4; ++k) {

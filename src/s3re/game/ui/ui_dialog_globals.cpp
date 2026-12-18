@@ -79,10 +79,10 @@ std::uint32_t __cdecl Dialog_Shutdown() {
     VectorBase* fonts = Fonts();
     for (std::uint32_t i = 0; i < fonts->length; ++i) {
         const std::uint32_t index = CheckedIndex(fonts, static_cast<std::int32_t>(i));
-        DeleteGdiObject(reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(fonts->data))[index]);
+        DeleteGdiObject(static_cast<const std::uint32_t*>(fonts->data)[index]);
     }
     const std::int32_t filled = fonts->filled < 0 ? fonts->filled : 0;
-    msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(fonts->data)));
+    msvc6::GameOperatorDelete(fonts->data);
     fonts->filled = filled;
     fonts->data = 0;
     fonts->capacity = 0;

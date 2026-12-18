@@ -83,7 +83,7 @@ std::uint32_t DestroyIntVector(watcom::VectorBase& v) {
         return 0;
     }
     watcom::ErrorHook(Word(&v));
-    return msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(v.data)));
+    return msvc6::GameOperatorDelete(v.data);
 }
 
 }  // namespace
@@ -189,9 +189,9 @@ std::uint32_t __fastcall SortedIdsStub(std::uint32_t self, void*, std::uint32_t 
     v.filled = static_cast<std::int32_t>(count);
     v.length = count;
     v.grow = 5;
-    v.data = source[13] % 8 == 0 && count == 0 ? 0 : Word(msvc6::GameOperatorNew(12 * 4));
+    v.data = source[13] % 8 == 0 && count == 0 ? 0 : msvc6::GameOperatorNew(12 * 4);
     if (v.data != 0) {
-        std::memcpy(reinterpret_cast<void*>(static_cast<std::uintptr_t>(v.data)), values, sizeof(values));
+        std::memcpy(v.data, values, sizeof(values));
     }
     return resultAddress;
 }

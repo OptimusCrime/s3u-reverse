@@ -553,7 +553,7 @@ void DestroyList(Frame& frame, volatile int& state) {
     watcom::ErrorHook(&list);
     const std::int32_t filled = list.filled;
     for (std::int32_t i = 0; i < filled; ++i) {
-        String* element = build::As<String>(list.data) + i;
+        String* element = static_cast<String*>(list.data) + i;
         frame.element = element;
         state = kElementState;
         msvc6::String_Erase(element, nullptr, 0, msvc6::detail::Npos());

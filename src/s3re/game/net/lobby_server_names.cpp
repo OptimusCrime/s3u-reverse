@@ -128,7 +128,7 @@ std::uint32_t Find(VectorBase* v, std::uint32_t value, std::uint32_t mode, std::
 std::uint32_t ServerName(VectorBase* servers, std::uint32_t i) {
     const std::uint32_t index = S3RE_CALL(kServersIndex, watcom::LobbyVector_CheckIndex_5e00e0)(
         servers, nullptr, i);
-    return (reinterpret_cast<framework::CLobbyServer*>(servers->data + index * kServerSize))->GetSecond();
+    return (reinterpret_cast<framework::CLobbyServer*>(servers->Bytes() + index * kServerSize))->GetSecond();
 }
 
 }  // namespace
@@ -204,7 +204,7 @@ VectorBase* __fastcall LobbyClient_GetLobbyServerNames(void* selfPtr, void* /*ed
     const auto allocator =
         static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(_AddressOfReturnAddress()) - kListBelowReturnSlot);
     for (std::int32_t k = 0; result->data != 0 && k < result->filled; ++k) {
-        reinterpret_cast<String*>(static_cast<std::uintptr_t>(result->data + static_cast<std::uint32_t>(k) * 16))
+        reinterpret_cast<String*>(result->Bytes() + static_cast<std::uint32_t>(k) * 16)
             ->allocator = allocator;
     }
     framework::UndoOnUnwind(  // state 0 (the result built)

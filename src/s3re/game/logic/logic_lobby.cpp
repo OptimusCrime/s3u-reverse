@@ -364,10 +364,11 @@ void DestroyMessages(VectorBase* messages) {
     }
     watcom::ErrorHook(messages);
     for (std::int32_t i = 0; i < messages->filled; ++i) {
-        const std::uint32_t element = messages->data + static_cast<std::uint32_t>(i) * kChatMessageBytes;
+        const std::uint32_t element =
+            reinterpret_cast<std::uintptr_t>(messages->data) + static_cast<std::uint32_t>(i) * kChatMessageBytes;
         framework::DestructorOf(element).DeletingDestructor(kDestroyOnly);
     }
-    msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(messages->data)));
+    msvc6::GameOperatorDelete(messages->data);
 }
 
 void PollChat(Cleanups& c, CLogicThread* self) {
@@ -390,7 +391,7 @@ void PollChat(Cleanups& c, CLogicThread* self) {
     }
     for (std::uint32_t i = 0; i < messages.length; ++i) {
         const std::uint32_t at = S3RE_CALL(kChatIndexCheck, watcom::LobbyChatMessageVector_FixIndex)(&messages, nullptr, i);
-        const std::uint32_t element = messages.data + at * kChatMessageBytes;
+        const std::uint32_t element = reinterpret_cast<std::uintptr_t>(messages.data) + at * kChatMessageBytes;
         if (S3RE_CALL(kGetSender, game::ui::Folded_GetMember8)(reinterpret_cast<const void*>(element), nullptr) != kServerSender) {
             continue;
         }
@@ -448,7 +449,7 @@ void ConstructStatusVector(Cleanups& c, VectorBase* v) {
     v->vtable = vtables::kWCBareVectorBase_CGamePlayerStatus;
     v->capacity = kStatusCapacity;
     v->filled = 0;
-    v->data = Address(msvc6::GameOperatorNew(kStatusCapacity * kPlayerStatusBytes));
+    v->data = msvc6::GameOperatorNew(kStatusCapacity * kPlayerStatusBytes);
     if (v->data == 0) {
         v->capacity = 0;
     }
@@ -577,7 +578,7 @@ void SendStatus(Cleanups& c, CLogicThread* self, std::uint8_t force) {
     c.Retarget(kChatSkipDestroy);
     if (v.data != 0) {
         watcom::ErrorHook(&v);
-        msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(v.data)));
+        msvc6::GameOperatorDelete(v.data);
     }
     c.Pop();
 }
@@ -929,7 +930,7 @@ void InstallChatStubs(test::CalleeStubs& stubs) {
         test::Rng& rng = test::scene::Current().rng;
         auto* const v = reinterpret_cast<VectorBase*>(test::scene::ScenePtr(0) + self);
         v->vtable = rng.Next32();
-        v->data = rng.Chance(1, 6) ? 0 : test::scene::SceneAt(kElementsAt);
+        v->data = rng.Chance(1, 6) ? 0 : test::scene::ScenePtr(kElementsAt);
         v->length = v->data == 0 ? 0 : rng.Below(kElements + 1);  // no block: no messages
         v->filled = static_cast<std::int32_t>(rng.Below(kElements + 2)) - 1;
         return test::scene::Address(v);
@@ -1167,7 +1168,7 @@ void InstallSendStubs(test::CalleeStubs& stubs) {
         }
         const auto* const v = reinterpret_cast<const VectorBase*>(static_cast<std::uintptr_t>(a[1]));
         test::scene::Log({v->vtable, v->capacity, static_cast<std::uint32_t>(v->filled), v->length, v->grow});
-        const auto* const words = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(v->data));
+        const auto* const words = static_cast<const std::uint32_t*>(v->data);
         for (std::uint32_t i = 0; words != nullptr && i < v->length * kPlayerStatusBytes / 4 && i < 60; ++i) {
             test::scene::Log({words[i]});
         }

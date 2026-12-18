@@ -28,7 +28,7 @@ std::uint32_t __fastcall RunningSessionVector_Resize(s3re::watcom::VectorBase* s
 // The element block of a vector of objects.
 template <typename T>
 T* Elements(const watcom::VectorBase& list) {
-    return reinterpret_cast<T*>(static_cast<std::uintptr_t>(list.data));
+    return static_cast<T*>(list.data);
 }
 
 inline framework::CConnectionShortcut& ShortcutAt(watcom::VectorBase& list, std::uint32_t index) {

@@ -341,10 +341,10 @@ void ClearInline(watcom::VectorBase* vector, std::uint32_t elementBytes) {
     const std::int32_t kept = vector->filled >= 0 ? 0 : vector->filled;
     for (std::int32_t i = 0; i < vector->filled; ++i) {
         framework::DestructorOf(
-            static_cast<std::uintptr_t>(vector->data + static_cast<std::uint32_t>(i) * elementBytes))
+            reinterpret_cast<std::uintptr_t>(vector->BytesAt(static_cast<std::uint32_t>(i), elementBytes)))
             .DeletingDestructor(0);
     }
-    msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(vector->data)));
+    msvc6::GameOperatorDelete(vector->data);
     vector->filled = kept;
     vector->data = 0;
     vector->capacity = 0;
@@ -1032,7 +1032,7 @@ void InstallStubs(test::CalleeStubs& stubs, std::uint32_t lost) {
         test::Rng& rng = test::scene::Current().rng;
         auto* const v = static_cast<watcom::VectorBase*>(AsPointer(Address(w) + self));
         if (Address(v) - Address(w) < test::scene::kSceneBytes) {
-            v->data = rng.Chance(1, 3) ? 0 : rng.Next32();
+            v->data = reinterpret_cast<void*>(rng.Chance(1, 3) ? 0 : rng.Next32());
         }
         return rng.Next32();
     });
@@ -1100,7 +1100,7 @@ void InstallStubs(test::CalleeStubs& stubs, std::uint32_t lost) {
 }
 
 void PutVector(test::Rng& rng, watcom::VectorBase* vector, std::uint32_t blockAt) {
-    vector->data = rng.Chance(1, 5) ? 0 : test::scene::SceneAt(blockAt);
+    vector->data = rng.Chance(1, 5) ? 0 : test::scene::ScenePtr(blockAt);
     vector->filled = static_cast<std::int32_t>(rng.Below(7)) - 2;
     if (vector->data == 0 && vector->filled > 0) {
         vector->filled = 0;
@@ -1186,7 +1186,7 @@ void Compare(test::Context& ctx, Op op, void* ours, int cases) {
             session->logonRetval = rng.Chance(2, 3) ? kStateLoggedOut : rng.Below(5);
             session->protocolPending = rng.Chance(2, 3) ? 0 : static_cast<std::uint8_t>(rng.Next32());
             session->serverAddresses.vtable = vtable;
-            session->serverAddresses.data = test::scene::SceneAt(kAddressesAt);
+            session->serverAddresses.data = test::scene::ScenePtr(kAddressesAt);
             session->serverAddresses.length = rng.Below(5);
             session->serverAddresses.capacity = rng.Chance(1, 2) ? 0 : rng.Next32();
         }

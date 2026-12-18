@@ -294,7 +294,8 @@ void ResolveNames(Cleanups& c, LobbySession* session, std::uint32_t index, Messa
         auto* const list = PlayersOf(session, index);
         const std::uint32_t checked =
             S3RE_CALL(kPlayersIndexCheck, watcom::LobbyPlayerVector_FixIndex)(list, nullptr, at);
-        AssignFromTemporary(c, sender, kTextGetName, list->data + checked * kPlayerBytes);
+        AssignFromTemporary(c, sender, kTextGetName,
+                            reinterpret_cast<std::uintptr_t>(list->data) + checked * kPlayerBytes);
     } else if (pidFallback) {
         char buffer[0x800];
         msvc6::Sprintf(
@@ -442,7 +443,7 @@ void AddStatusLine(Cleanups& c, LobbySession* session, std::uint32_t group, cons
 std::uint32_t BacklogAt(LobbySession* session, std::uint32_t i) {
     VectorBase* const backlog = BacklogOf(session);
     const std::uint32_t at = S3RE_CALL(kChatIndexCheck, watcom::LobbyChatMessageVector_FixIndex)(backlog, nullptr, i);
-    return backlog->data + at * kChatBytes;
+    return reinterpret_cast<std::uintptr_t>(backlog->data) + at * kChatBytes;
 }
 
 // 0x5c91ab..0x5c9c0e: the backlog to the stream, then emptied.
@@ -605,14 +606,14 @@ void BuildScene(std::uint8_t* image, test::Rng& rng, bool toggle) {
     session->ownPlayer = reinterpret_cast<game::lobby::Player*>(test::scene::SceneAt(kOwnPlayerAt));
     auto* const groups = &session->groups;
     groups->vtable = test::scene::ThisVtableAddress();
-    groups->data = test::scene::SceneAt(kGroupsAt);
+    groups->data = test::scene::ScenePtr(kGroupsAt);
     groups->length = rng.Chance(1, 8) ? 0 : 1 + rng.Below(3);
     for (std::uint32_t g = 0; g < 3; ++g) {
         const std::uint32_t groupAt = kGroupsAt + g * kGroupBytes;
         PutName(image, groupAt + 0x08, rng);
         auto* const players = reinterpret_cast<VectorBase*>(image + groupAt + 0x9c);
         players->vtable = test::scene::ThisVtableAddress();
-        players->data = test::scene::SceneAt(kPlayersAt + g * 0x100);
+        players->data = test::scene::ScenePtr(kPlayersAt + g * 0x100);
         players->length = rng.Below(4);
         for (std::uint32_t p = 0; p < 3; ++p) {
             PutName(image, kPlayersAt + g * 0x100 + p * kPlayerBytes + 0x0c, rng);
@@ -631,7 +632,7 @@ void BuildScene(std::uint8_t* image, test::Rng& rng, bool toggle) {
     auto* const lines = &session->chatMessages;
     lines->length = rng.Below(5);
     auto* const backlog = &session->chatBacklog;
-    backlog->data = test::scene::SceneAt(kBacklogAt);
+    backlog->data = test::scene::ScenePtr(kBacklogAt);
     if (toggle) {
         backlog->length = rng.Chance(1, 3) ? 0 : 1 + rng.Below(4);
         for (std::uint32_t i = 0; i < 4; ++i) {
@@ -804,7 +805,7 @@ std::uint32_t __fastcall WrongAddChatMessage(LobbySession* self, void* edx, s3re
 std::uint32_t __fastcall WrongToggleChatLog(LobbySession* self, void* edx, std::uint32_t group) {
     auto* const backlog = BacklogOf(self);
     if (backlog->length > 1) {
-        backlog->data += kChatBytes;
+        backlog->data = backlog->Bytes() + kChatBytes;
         backlog->length = backlog->length - 1;
     }
     return reinterpret_cast<ToggleChatLogFn>(&LobbyClient_CLobbySession_ToggleChatLog)(self, edx, group);

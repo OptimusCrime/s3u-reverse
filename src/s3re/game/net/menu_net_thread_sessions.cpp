@@ -423,9 +423,9 @@ void __fastcall MenuCNetThread_RefreshSessionLists(menus::CNetThread* self, void
         watcom::ErrorHook(Word(&list));
         for (std::int32_t i = 0; i < list.filled; ++i) {
             S3RE_CALL(kRunningSessionDelete, msvc6::ScalarDeletingDestructor_4639c0)(
-                list.data + static_cast<std::uint32_t>(i) * kRunningSessionBytes, nullptr, 0);
+                reinterpret_cast<std::uintptr_t>(list.data) + static_cast<std::uint32_t>(i) * kRunningSessionBytes, nullptr, 0);
         }
-        msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(list.data)));
+        msvc6::GameOperatorDelete(list.data);
     }
 }
 
@@ -467,7 +467,7 @@ void FillVector(std::uint32_t self, std::uint32_t capacity, std::uint32_t grow, 
     v->capacity = capacity;
     v->grow = grow;
     if (withBlock && g_case.list_filled != 0) {
-        v->data = static_cast<std::uint32_t>(kit::Current().base + kListBlock);
+        v->data = reinterpret_cast<void*>(kit::Current().base + kListBlock);
         v->filled = static_cast<std::int32_t>(g_case.list_filled);
         v->length = g_case.list_filled;
     }

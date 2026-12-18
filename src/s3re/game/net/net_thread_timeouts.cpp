@@ -118,7 +118,7 @@ std::uint32_t* Words(std::uint32_t address) {
 
 // The element's address through the checked operator[].
 std::uint32_t* At(VectorBase* vector, std::uint32_t i) {
-    return Words(vector->data) + vector->Index(i);
+    return vector->Words() + vector->Index(i);
 }
 
 }  // namespace
@@ -186,7 +186,7 @@ void __fastcall CNetThread_ReportSilentPlayers(net::NetThread* self, void*) {
                         now - self->player_misses[*At(&players, i)] <= self->silence_timeout) {
                         continue;
                     }
-                    const std::uint32_t* const list = Words(players.data);  // i < length: the inlined checks pass
+                    const std::uint32_t* const list = players.Words();  // i < length: the inlined checks pass
                     message[1] = static_cast<std::uint8_t>(list[i]);
                     const std::uint32_t elapsed = now - self->player_times[list[i]];
                     std::memcpy(message + 4, &elapsed, 4);
@@ -207,7 +207,7 @@ void __fastcall CNetThread_ReportSilentPlayers(net::NetThread* self, void*) {
             players.vtable = kIntBareVtable;
             if (players.data != 0) {
                 watcom::ErrorHook(Word(&players));
-                msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(players.data)));
+                msvc6::GameOperatorDelete(players.data);
             }
         },
         [&] {
@@ -255,7 +255,7 @@ void InstallStubs(test::CalleeStubs& stubs) {
         if (g_plan.count != 0) {
             void* const block = msvc6::GameOperatorNew(4 * g_plan.count);
             std::memcpy(block, g_plan.ids, 4 * g_plan.count);
-            out->data = Word(block);
+            out->data = block;
         }
         return args[0];
     });
@@ -290,7 +290,7 @@ void Setup(test::Rng& rng) {
         thread->player_misses[p] = rng.Chance(1, 3) ? 0 : rng.Chance(1, 2) ? now - (t + rng.Below(3) - 1) : rng.Next32();
     }
     const std::uint32_t packets = rng.Below(6);
-    thread->pending.data = SceneAt(kPackets);
+    thread->pending.data = reinterpret_cast<void*>(SceneAt(kPackets));
     thread->pending.length = packets;
     for (std::uint32_t k = 0; k < 8; ++k) {
         Put32(kPackets + 4 * k, SceneAt(kPacketObjects + 0x20 * k));

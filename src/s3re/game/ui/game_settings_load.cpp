@@ -268,8 +268,7 @@ void TakeGameValues(GameSettings* self, const std::uint8_t* game, const std::uin
 
 DirkPlayer* SetupAt(VectorBase* players, std::uint32_t slot) {
     const std::int32_t i = PlayerVectorIndex(players, static_cast<std::int32_t>(slot));
-    return reinterpret_cast<DirkPlayer*>(
-        static_cast<std::uintptr_t>(players->data + static_cast<std::uint32_t>(i) * sizeof(DirkPlayer)));
+    return reinterpret_cast<DirkPlayer*>(players->Bytes() + static_cast<std::uint32_t>(i) * sizeof(DirkPlayer));
 }
 
 // Step 6, one record of chunk 0x14.
@@ -294,8 +293,8 @@ void TakePlayerRecord(GameSettings* self, const std::uint8_t* stored) {
     std::uint32_t id = netId;
     self->net_ids.InsertAt(self->net_ids.length, &id);
     const std::int32_t teamIndex = TeamVectorIndex(teams, static_cast<std::int32_t>(party));
-    const auto* team = reinterpret_cast<const CTeam*>(
-        static_cast<std::uintptr_t>(teams->data + static_cast<std::uint32_t>(teamIndex) * sizeof(CTeam)));
+    const auto* team =
+        reinterpret_cast<const CTeam*>(teams->Bytes() + static_cast<std::uint32_t>(teamIndex) * sizeof(CTeam));
     CallThis(S3RE_CALL(kAddPlayerId, CTeam_AddPlayerId), team, slot);
     std::uint32_t type = savedType;
     if (savedType == kSavedLocalPlayer) {

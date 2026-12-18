@@ -117,7 +117,7 @@ void ConstructIntVectorStart(watcom::VectorBase* self, std::uint32_t capacity) {
     vector->filled = 0;
     if (capacity != 0) {
         void* block = msvc6::GameOperatorNew(capacity * 4);  // int elements
-        vector->data = reinterpret_cast<std::uintptr_t>(block);
+        vector->data = block;
         if (block == nullptr) {
             vector->capacity = 0;
         }
@@ -197,7 +197,7 @@ S3RE_HOOK(0x00414590, WCIntVector_Destroy, decltype(&WCIntVector_Destroy), Origi
 std::uint32_t __fastcall WCIntVector_Destroy(void* self, void* /*edx*/) {
     watcom::PtrVector* const vector = As<watcom::PtrVector>(self);
     vector->vtable = vtables::kWCBareVectorBase_int;
-    std::uint32_t result = vector->data;
+    std::uint32_t result = reinterpret_cast<std::uintptr_t>(vector->data);
     if (result != 0) {
         result = msvc6::GameOperatorDelete(vector->Words());  // (after the empty error hook 0x59f200)
     }
@@ -211,7 +211,7 @@ S3RE_HOOK(0x00458590, WCUIntVector_Destroy, decltype(&WCUIntVector_Destroy), Ori
 std::uint32_t __fastcall WCUIntVector_Destroy(void* self, void* /*edx*/) {
     watcom::PtrVector* const vector = As<watcom::PtrVector>(self);
     vector->vtable = vtables::kWCBareVectorBase_uint;
-    std::uint32_t result = vector->data;
+    std::uint32_t result = reinterpret_cast<std::uintptr_t>(vector->data);
     if (result != 0) {
         result = msvc6::GameOperatorDelete(vector->Words());  // (after the empty error hook 0x59f200)
     }
@@ -573,8 +573,8 @@ void CompareSmall(test::Context& ctx, const Functions& candidate, int cases) {
                     const std::uint32_t capacity = ctx.rng().Below(6);
                     ra = original.intCtorBare(p.a, nullptr, capacity) == Address(p.a);
                     rb = candidate.intCtorBare(p.b, nullptr, capacity) == Address(p.b);
-                    blockA = As<watcom::PtrVector>(p.a)->data;
-                    blockB = As<watcom::PtrVector>(p.b)->data;
+                    blockA = reinterpret_cast<std::uintptr_t>(As<watcom::PtrVector>(p.a)->data);
+                    blockB = reinterpret_cast<std::uintptr_t>(As<watcom::PtrVector>(p.b)->data);
                     As<watcom::PtrVector>(p.a)->data = As<watcom::PtrVector>(p.b)->data = 0;
                 } else {
                     // Source message: block with `used` heap bytes, four fields.

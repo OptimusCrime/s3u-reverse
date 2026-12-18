@@ -247,7 +247,7 @@ std::uint32_t __fastcall WCValOrderedVector_CDirectDrawDevice_Resize(DeviceVecto
     }
     msvc6::GameOperatorDelete(vector->Elements());
     vector->filled = keep;
-    vector->data = reinterpret_cast<std::uintptr_t>(block);
+    vector->data = block;
     vector->capacity = n;
     return 1;
 }
@@ -273,7 +273,7 @@ std::uint32_t __fastcall WCValOrderedVector_CDisplayMode_Resize(ModeVector* vect
     }
     msvc6::GameOperatorDelete(vector->Elements());
     vector->capacity = n;
-    vector->data = reinterpret_cast<std::uintptr_t>(block);
+    vector->data = block;
     vector->filled = keep;
     return 1;
 }

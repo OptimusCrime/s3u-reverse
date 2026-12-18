@@ -485,9 +485,9 @@ void DestroyServerList(VectorBase* list) {
     if (list->data != 0) {
         watcom::ErrorHook(Word(list));
         for (std::int32_t i = 0; i < list->filled; ++i) {
-            DestroyListString(static_cast<String*>(Ptr(list->data)) + i);
+            DestroyListString(static_cast<String*>(list->data) + i);
         }
-        msvc6::GameOperatorDelete(Ptr(list->data));
+        msvc6::GameOperatorDelete(list->data);
     }
     list->vtable = vtables::kWCExcept;
 }
@@ -766,7 +766,7 @@ void SetUpServerList(test::Rng& fill) {
     const std::uint32_t count = fill.Below(5);
     VectorBase list{};
     list.vtable = vtables::kWCValOrderedVector_String;
-    list.data = fill.Chance(1, 6) ? 0 : scene::SceneAt(kListDataOffset);
+    list.data = fill.Chance(1, 6) ? nullptr : scene::ScenePtr(kListDataOffset);
     list.capacity = list.data != 0 ? count + fill.Below(3) : 0;
     list.filled = list.data != 0 ? static_cast<std::int32_t>(count) : 0;
     list.length = list.filled;

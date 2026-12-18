@@ -273,7 +273,7 @@ struct CountSettings {
         v.filled = static_cast<std::int32_t>(players);
         v.length = players;
         watcom::VectorBase& t = get()->teams;
-        t.data = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(teams.data()));
+        t.data = teams.data();
         t.capacity = teamCount;
         t.filled = static_cast<std::int32_t>(teamCount);
         t.length = teamCount;
@@ -356,7 +356,7 @@ public:
         }
         GameSettings* s = get();
         s->teams.vtable = g_gameSettings->teams.vtable;
-        s->teams.data = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(teams_.data()));
+        s->teams.data = teams_.data();
         s->teams.capacity = teamCount;
         s->teams.filled = static_cast<std::int32_t>(teamCount);
         s->teams.length = teamCount;

@@ -175,7 +175,7 @@ std::uint32_t __fastcall FindStub(std::uint32_t self, void*, std::uint32_t value
     std::uint32_t found = 0;
     if (!g_plan.findFails) {
         for (std::uint32_t i = 0; i < vector->length; ++i) {
-            if (Words(vector->data)[i] == wanted) {
+            if (vector->Words()[i] == wanted) {
                 Words(pos)[0] = i;
                 found = 1;
                 break;
@@ -206,7 +206,7 @@ void Setup(test::Rng& r, std::uint8_t* b) {
     const std::uint32_t count = r.Chance(1, 6) ? 0 : r.Below(7);
     view->pending.vtable = static_cast<std::uint32_t>(base + kVectorVtable);
     kit::Put(b, kVectorVtable + 4 * kFindSlot, Word(reinterpret_cast<const void*>(&FindStub)));
-    view->pending.data = static_cast<std::uint32_t>(base + kPendingBlock);
+    view->pending.data = reinterpret_cast<void*>(base + kPendingBlock);
     view->pending.length = count;
     view->pending.filled = static_cast<std::int32_t>(count + r.Below(3));
     for (std::uint32_t i = 0; i < 8; ++i) {

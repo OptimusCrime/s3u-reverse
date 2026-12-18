@@ -931,7 +931,7 @@ void PutVector(test::Rng& fill, std::size_t offset, std::size_t data, std::uint3
     VectorBase v{};
     v.vtable = fill.Next32();
     v.unk04 = 0;
-    v.data = scene::SceneAt(data);
+    v.data = reinterpret_cast<void*>(scene::SceneAt(data));
     v.capacity = length + fill.Below(3);
     v.filled = static_cast<std::int32_t>(length);
     v.length = length;

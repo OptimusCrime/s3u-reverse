@@ -250,7 +250,7 @@ bool PromptForCD(CDrawThread* self, std::uint32_t cd) {
 }
 
 std::uint32_t& Element(watcom::VectorBase& vector, std::uint32_t index) {
-    return reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(vector.data))[index];
+    return static_cast<std::uint32_t*>(vector.data)[index];
 }
 
 std::uint32_t Index(watcom::VectorBase& vector, std::uint32_t index) {

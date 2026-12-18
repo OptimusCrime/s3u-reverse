@@ -84,13 +84,13 @@ using ElementVectorDestructorFn = std::uint32_t(__fastcall*)(VectorBase* self, v
 
 namespace {
 
-using ElementDeletingDestructorFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t flags);
+using ElementDeletingDestructorFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t flags);
 
 // Each element through its own vtable's slot 0 (the scalar deleting
 // destructor), flags 0: destroy, don't free.
 std::uint32_t DestroyVirtualElementVector(VectorBase* self, std::uint32_t vtable, std::uint32_t elementSize) {
-    return DestroyVector(self, vtable, vt::kWCExcept, elementSize, [](std::uint32_t element) {
-        const std::uint32_t elementVtable = *reinterpret_cast<const std::uint32_t*>(element);
+    return DestroyVector(self, vtable, vt::kWCExcept, elementSize, [](void* element) {
+        const std::uint32_t elementVtable = *static_cast<const std::uint32_t*>(element);
         const auto destroy = *reinterpret_cast<const ElementDeletingDestructorFn*>(elementVtable);
         destroy(element, nullptr, 0);
     });
@@ -103,8 +103,8 @@ constexpr std::uint32_t kLineSize = 0x14;
 
 template <S3RE_CODE_PARAM Destroy>
 std::uint32_t DestroyDirectElementVector(VectorBase* self, std::uint32_t vtable, std::uint32_t elementSize) {
-    return DestroyVector(self, vtable, vt::kWCExcept, elementSize, [](std::uint32_t element) {
-        reinterpret_cast<void(__fastcall*)(std::uint32_t, void*)>(Destroy)(element, nullptr);
+    return DestroyVector(self, vtable, vt::kWCExcept, elementSize, [](void* element) {
+        reinterpret_cast<void(__fastcall*)(void*, void*)>(Destroy)(element, nullptr);
     });
 }
 
@@ -127,8 +127,8 @@ constexpr std::uint32_t kDirectDrawDeviceSize = 0x30;
 // Each element's string members destroyed in the given order.
 template <std::uint32_t... StringOffsets>
 std::uint32_t DestroyStringElementVector(VectorBase* self, std::uint32_t vtable, std::uint32_t elementSize) {
-    return DestroyVector(self, vtable, vt::kWCExcept, elementSize, [](std::uint32_t element) {
-        (msvc6::String_Destroy(reinterpret_cast<msvc6::String*>(element + StringOffsets), nullptr), ...);
+    return DestroyVector(self, vtable, vt::kWCExcept, elementSize, [](void* element) {
+        (msvc6::String_Destroy(reinterpret_cast<msvc6::String*>(static_cast<std::uint8_t*>(element) + StringOffsets), nullptr), ...);
     });
 }
 
@@ -446,11 +446,11 @@ struct Run {
 
 Run RunDestructor(ElementVectorDestructorFn fn, VectorBase& vector, std::uint32_t elementSize) {
     Run run;
-    g_block = vector.data;
+    g_block = reinterpret_cast<std::uintptr_t>(vector.data);
     g_elementCalls.clear();
     if (vector.data != 0) {
         for (int k = 0; k < kMaxElements; ++k) {
-            *reinterpret_cast<std::uint32_t*>(vector.data + k * elementSize) =
+            *reinterpret_cast<std::uint32_t*>(vector.Bytes() + k * elementSize) =
                 reinterpret_cast<std::uint32_t>(kFakeElementVtable);
         }
     }
@@ -472,8 +472,8 @@ bool CompareElementDestructor(test::Context& ctx, const ElementPair& pair, int c
         std::memcpy(&b, &a, sizeof(a));
         const bool block = ctx.rng().Chance(3, 4);
         const std::uint32_t bytes = kMaxElements * pair.elementSize;
-        a.data = block ? reinterpret_cast<std::uintptr_t>(msvc6::GameOperatorNew(bytes)) : 0;
-        b.data = block ? reinterpret_cast<std::uintptr_t>(msvc6::GameOperatorNew(bytes)) : 0;
+        a.data = block ? msvc6::GameOperatorNew(bytes) : 0;
+        b.data = block ? msvc6::GameOperatorNew(bytes) : 0;
         const Run ra = RunDestructor(pair.original, a, pair.elementSize);
         const Run rb = RunDestructor(pair.ours, b, pair.elementSize);
         a.data = b.data = 0;  // freed (or none)
@@ -492,8 +492,8 @@ bool CompareElementDestructor(test::Context& ctx, const ElementPair& pair, int c
 
 // Wrong: the elements destroyed with flags 1 (as if deleted).
 std::uint32_t __fastcall WrongElementDestructor(VectorBase* self, void*) {
-    return DestroyVector(self, vt::kWCBareVectorBase_CGroup, vt::kWCExcept, kGroupSize, [](std::uint32_t element) {
-        const std::uint32_t elementVtable = *reinterpret_cast<const std::uint32_t*>(element);
+    return DestroyVector(self, vt::kWCBareVectorBase_CGroup, vt::kWCExcept, kGroupSize, [](void* element) {
+        const std::uint32_t elementVtable = *static_cast<const std::uint32_t*>(element);
         (*reinterpret_cast<const ElementDeletingDestructorFn*>(elementVtable))(element, nullptr, 1);
     });
 }
@@ -579,7 +579,7 @@ StringRun RunStringElements(ElementVectorDestructorFn fn, VectorBase vector, con
                 buffers.push_back(buffer);
             }
         }
-        vector.data = reinterpret_cast<std::uintptr_t>(data);
+        vector.data = data;
     } else {
         vector.data = 0;
     }

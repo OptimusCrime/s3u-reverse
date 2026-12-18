@@ -168,7 +168,8 @@ void OnGroupMessage(Cleanups& c, LobbySession* session, s3re::game::framework::C
         Assert(kTidyTemps, texts::kJoinedGroupsContain, kTidyTemps, kThrowSyncError, h.firstLine);
     }
     SearchGroup(c, session, message, h.readGroupId, kCopySearch, [&](bool hit, std::uint32_t index) {
-        const std::uint32_t at = hit ? GroupsOf(session)->data + index * kGroupBytes : 0;
+        const std::uint32_t at =
+            hit ? reinterpret_cast<std::uintptr_t>(GroupsOf(session)->data) + index * kGroupBytes : 0;
         AssignOrDefault<kGroupBytes>(c, reinterpret_cast<std::uint8_t*>(group), hit, at, kGroupAssign, kGroupDefault, kGroupDestroy);
     });
 
@@ -193,7 +194,7 @@ void OnGroupMessage(Cleanups& c, LobbySession* session, s3re::game::framework::C
     auto* const players =
         group->GetPlayers();
     const bool hit = VectorFind(players, &key2, kFindGroupMode, &index);
-    const std::uint32_t at = hit ? players->data + index * kPlayerBytes : 0;
+    const std::uint32_t at = hit ? reinterpret_cast<std::uintptr_t>(players->data) + index * kPlayerBytes : 0;
     AssignOrDefault<kPlayerBytes>(c, player, hit, at, kPlayerAssign, kPlayerDefault, kPlayerDestroy);
     c.Pop();
     key2.Destroy();
@@ -437,7 +438,7 @@ void InstallStubs(test::CalleeStubs& stubs, const ChatHandler& h) {
 
 void PutVector(VectorBase* vector, test::Rng& rng, std::size_t dataAt) {
     vector->vtable = test::scene::ThisVtableAddress();
-    vector->data = test::scene::SceneAt(dataAt);
+    vector->data = test::scene::ScenePtr(dataAt);
     vector->length = rng.Chance(1, 5) ? 0 : 1 + rng.Below(4);
 }
 

@@ -534,7 +534,7 @@ void ChooseSave(std::uintptr_t dialog) {
         wanted = "slot 1.sav";
     }
     const auto* names = reinterpret_cast<const watcom::VectorBase*>(dialog + kLoadNames);
-    const auto* entries = reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(names->data));
+    const auto* entries = static_cast<const msvc6::String*>(names->data);
     int index = -1;
     for (std::uint32_t i = 0; i < names->length; ++i) {
         const std::string name = StringText(&entries[i]);
@@ -572,7 +572,7 @@ void ChooseMap(std::uintptr_t dialog) {
         wanted = "Beginner I";
     }
     const auto* names = reinterpret_cast<const watcom::VectorBase*>(dialog + kMapSelectNames);
-    const auto* entries = reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(names->data));
+    const auto* entries = static_cast<const msvc6::String*>(names->data);
     int index = -1;
     for (std::uint32_t i = 0; i < names->length; ++i) {
         std::string name = StringText(&entries[i]);

@@ -163,7 +163,7 @@ void CountResend(PlayerProtocol* p, std::uint32_t block) {
 }
 
 std::uint32_t ResendAt(VectorBase* resend, std::uint32_t index) {
-    return resend->data +
+    return reinterpret_cast<std::uintptr_t>(resend->data) +
            S3RE_CALL(kResendIndexCheck, watcom::LobbyMessageBlockVector_IndexCheck)(resend, nullptr, index) *
                kBlockBytes;
 }
@@ -323,7 +323,7 @@ void __fastcall Lobby_CPlayerProtocol_Update(PlayerProtocol* p, void* /*edx*/, s
         if (resend.data != 0) {
             Call(kResendNoOp, &resend);
             for (std::int32_t i = 0; i < resend.filled; ++i) {
-                const std::uint32_t element = resend.data + static_cast<std::uint32_t>(i) * kBlockBytes;
+                const std::uint32_t element = reinterpret_cast<std::uintptr_t>(resend.data) + static_cast<std::uint32_t>(i) * kBlockBytes;
                 framework::DestructorOf(static_cast<std::uintptr_t>(element)).DeletingDestructor(0);
             }
             msvc6::GameOperatorDelete(resend.data);
@@ -395,9 +395,10 @@ void InstallStubs(test::CalleeStubs& stubs) {
         v->unk04 = 0;
         v->data = 0;
         if (g_elements != 0) {
-            v->data = Address(test::scene::FakeNew(g_elements * kBlockBytes));
+            v->data = test::scene::FakeNew(g_elements * kBlockBytes);
             for (std::uint32_t k = 0; k < g_elements; ++k) {
-                *static_cast<std::uint32_t*>(Pointer(v->data + k * kBlockBytes)) = test::scene::ThisVtableAddress();
+                *static_cast<std::uint32_t*>(Pointer(reinterpret_cast<std::uintptr_t>(v->data) + k * kBlockBytes)) =
+                    test::scene::ThisVtableAddress();
             }
         }
         v->capacity = g_elements;
@@ -481,7 +482,7 @@ void Compare(test::Context& ctx, UpdateFn original, UpdateFn ours, int cases) {
         p->sendQueue.length = rng.Chance(1, 2) ? 0 : 1 + rng.Below(3);
         p->sentBlocks.count = rng.Chance(1, 2) ? 0 : rng.Next32();
         p->pending.length = rng.Chance(1, 2) ? 0 : rng.Below(4);
-        p->pending.data = test::scene::SceneAt(kIdsAt);
+        p->pending.data = test::scene::ScenePtr(kIdsAt);
         p->nextReceived = rng.Next32();
         p->acknowledged = rng.Chance(2, 3) ? p->nextReceived + 1 : rng.Next32();
         p->unk24c = rng.Below(7);

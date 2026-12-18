@@ -396,7 +396,7 @@ void Setup(test::Rng& r, std::uint8_t* b) {
     }
     kit::Link(b, kThis + 0x10, kSessionVtable);
     kit::Put(b, kSessionVtable + 4 * kFindSlot, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&SessionFindStub)));
-    session->playerIndex.data = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(b) + kPlayers);
+    session->playerIndex.data = reinterpret_cast<void*>(reinterpret_cast<std::uintptr_t>(b) + kPlayers);
     session->playerIndex.length = players;
     session->local_player = reinterpret_cast<framework::CLocalPlayer*>(static_cast<std::uintptr_t>(
         static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(b) + kLocalPlayerObject)));

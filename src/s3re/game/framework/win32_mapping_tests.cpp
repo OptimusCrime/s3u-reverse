@@ -436,8 +436,8 @@ bool CompareMappingSequence(test::Context& ctx, const Functions& ours) {
         a->file = reinterpret_cast<std::uint32_t>(&fileA);
         b->file = reinterpret_cast<std::uint32_t>(&fileB);
     }
-    const std::uint32_t dataA = a->views.data;
-    const std::uint32_t dataB = b->views.data;
+    const std::uint32_t dataA = reinterpret_cast<std::uintptr_t>(a->views.data);
+    const std::uint32_t dataB = reinterpret_cast<std::uintptr_t>(b->views.data);
     fa.Install();
     g_fileLog = &fileLogA;
     const std::uint32_t ra = deleting ? reinterpret_cast<std::uintptr_t>(Original_Win32_CFileMapping_DeletingDestroy(

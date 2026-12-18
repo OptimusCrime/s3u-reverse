@@ -106,7 +106,7 @@ constexpr std::uint32_t kAnswerYes = 1;
 
 // The pending invitations (StatusMessage's id: the player).
 lobby::StatusMessage* Requests(const watcom::VectorBase& v) {
-    return reinterpret_cast<lobby::StatusMessage*>(static_cast<std::uintptr_t>(v.data));
+    return static_cast<lobby::StatusMessage*>(v.data);
 }
 
 std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }

@@ -120,7 +120,7 @@ std::uint32_t InsertPair(VectorBase* self, std::int32_t index, std::uint32_t val
     const auto at = static_cast<std::uint32_t>(index);
     const auto indexByte = static_cast<std::uint8_t>(index);  // (the clamped index's stack slot)
     if (at == self->length) {
-        const std::uint32_t slot = self->data + at * kServerDataBytes;
+        const std::uint32_t slot = reinterpret_cast<std::uintptr_t>(self->data) + at * kServerDataBytes;
         if (slot != 0) {
             const auto valueByte = static_cast<std::uint8_t>(value);  // (the value argument's stack slot)
             msvc6::String_FromSubstr(Text(slot), nullptr, Text(value), 0, kLiteralNpos, &valueByte);
@@ -128,7 +128,7 @@ std::uint32_t InsertPair(VectorBase* self, std::int32_t index, std::uint32_t val
             ConstructSecond(slot, value, &uninitialized);
         }
     } else {
-        const std::uint32_t last = self->data + self->length * kServerDataBytes;
+        const std::uint32_t last = reinterpret_cast<std::uintptr_t>(self->data) + self->length * kServerDataBytes;
         if (last != 0) {
             String* const first = Text(last);
             first->allocator = indexByte;
@@ -137,10 +137,10 @@ std::uint32_t InsertPair(VectorBase* self, std::int32_t index, std::uint32_t val
             ConstructSecond(last, last - kServerDataBytes, &indexByte);
         }
         for (std::int32_t k = static_cast<std::int32_t>(self->length) - 2; k >= index; --k) {
-            const std::uint32_t from = self->data + static_cast<std::uint32_t>(k) * kServerDataBytes;
+            const std::uint32_t from = reinterpret_cast<std::uintptr_t>(self->data) + static_cast<std::uint32_t>(k) * kServerDataBytes;
             AssignServer(from + kServerDataBytes, from);
         }
-        AssignServer(self->data + at * kServerDataBytes, value);
+        AssignServer(reinterpret_cast<std::uintptr_t>(self->data) + at * kServerDataBytes, value);
     }
     ++self->length;
     ++self->filled;
@@ -250,7 +250,7 @@ struct Run {
 Run RunOne(ServerInsertFn fn, const Case& c) {
     Run run;
     VectorBase v = c.vector;
-    v.data = c.block ? BuildBlock(c, 0) : 0;
+    v.data = reinterpret_cast<void*>(c.block ? BuildBlock(c, 0) : 0);
     const std::uint32_t value = BuildBlock(c, 1);
     const std::uint32_t oldLength = v.length;
     run.eax = fn(&v, nullptr, c.index, value);
@@ -266,20 +266,20 @@ Run RunOne(ServerInsertFn fn, const Case& c) {
     if (appended >= 0) {
         // The appended element's first allocator byte is the low byte of
         // `value` (its stack slot): compared relative to it.
-        Text(v.data + static_cast<std::uint32_t>(appended) * kServerDataBytes)->allocator -=
+        Text(reinterpret_cast<std::uintptr_t>(v.data) + static_cast<std::uint32_t>(appended) * kServerDataBytes)->allocator -=
             static_cast<std::uint8_t>(value);
     }
     for (std::uint32_t i = 0; v.data != 0 && i < v.length && i < kElements + 4; ++i) {
         for (std::uint32_t t = 0; t < 2; ++t) {
             const bool withAllocator = !(t == 1 && static_cast<std::int32_t>(i) == appended);
-            Contents(*Text(v.data + i * kServerDataBytes + t * kSecondText), withAllocator, &run.contents);
+            Contents(*Text(reinterpret_cast<std::uintptr_t>(v.data) + i * kServerDataBytes + t * kSecondText), withAllocator, &run.contents);
         }
     }
     for (std::uint32_t t = 0; t < 2; ++t) {
         Contents(*Text(value + t * kSecondText), true, &run.contents);
     }
     run.vector = v;
-    run.vector.data = v.data != 0 ? 1 : 0;  // the blocks are leaked: a few bytes per case
+    run.vector.data = reinterpret_cast<void*>(v.data != nullptr ? 1 : 0);  // the blocks are leaked: a few bytes per case
     return run;
 }
 
@@ -326,7 +326,7 @@ bool Compare(test::Context& ctx, ServerInsertFn original, ServerInsertFn insert,
 std::uint32_t __fastcall WrongInsert(VectorBase* self, void* edx, std::int32_t index, std::uint32_t value) {
     const std::uint32_t eax = ServerDataVector_InsertAt(self, edx, index, value);
     if (eax != 0 && self->length >= 2) {
-        String* const a = Text(self->data + (self->length - 1) * kServerDataBytes);
+        String* const a = Text(reinterpret_cast<std::uintptr_t>(self->data) + (self->length - 1) * kServerDataBytes);
         String tmp = a[0];
         a[0] = a[1];
         a[1] = tmp;

@@ -579,7 +579,7 @@ Run RunOne(Op op, void* fn, const std::vector<std::uint8_t>& start, std::uint32_
     auto* const session = reinterpret_cast<LobbySession*>(world.data());
     auto* const chats = &session->privateChats;
     chats->vtable = Word(g_vtable);
-    chats->data = Word(world.data() + kBlockAt);
+    chats->data = world.data() + kBlockAt;
     {
         test::CalleeStubs stubs;
         stubs.SetWorld(reinterpret_cast<CGameData*>(world.data()));

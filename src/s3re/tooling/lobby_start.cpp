@@ -801,7 +801,7 @@ constexpr std::uintptr_t kStringVectorConstruct = 0x00414510;  // WCVectorBase<S
 constexpr std::uintptr_t kStringVectorDestruct = 0x00414770;   // ~WCBareVectorBase<String>
 
 std::string EntryText(const watcom::VectorBase& v, std::uint32_t i) {
-    const auto* entries = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(v.data));
+    const auto* entries = static_cast<const String*>(v.data);
     return entries[i].ptr != nullptr ? std::string(entries[i].ptr, entries[i].len) : std::string();
 }
 

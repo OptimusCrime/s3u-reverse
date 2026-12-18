@@ -178,7 +178,7 @@ void __fastcall CTeam_PlaceWaitingPlayers(CTeam* self, void*) {
         const std::uint32_t player =
             InlineIndex(players, static_cast<std::int32_t>(j), kPlayerVectorResizeClamp, Resize::kOrdered);
         const std::uint32_t id = InlineIndex(ids, static_cast<std::int32_t>(slot), kIdVectorResize, Resize::kBare);
-        const std::uint32_t playerAddress = players.data + player * kPlayerBytes;
+        const std::uint32_t playerAddress = reinterpret_cast<std::uintptr_t>(players.data) + player * kPlayerBytes;
         CallAt(kSetupTakePlayer)(SetupOf(IdAt(ids, id)), nullptr, playerAddress);
     }
     CallAt(kPlayerVectorResize)(reinterpret_cast<std::uintptr_t>(&players), nullptr, 0);

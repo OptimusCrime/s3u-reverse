@@ -122,7 +122,7 @@ watcom::VectorBase* __fastcall GameSettings_SortedPlayerIdsOfType1(GameSettings*
     // 0x434e5d: the local destroyed (~WCBareVectorBase<int> inlined).
     local.vtable = vtables::kWCBareVectorBase_int;
     if (local.data != 0) {
-        msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(local.data)));
+        msvc6::GameOperatorDelete(local.data);
     }
     local.vtable = vtables::kWCExcept;
     return result;
@@ -172,11 +172,11 @@ IdsOutcome RunIds(SortedIdsFn fn, const std::vector<DirkPlayer>& setups) {
     std::memset(&result, 0xcd, sizeof(result));
     fn(settings.get(), nullptr, &result);
     IdsOutcome out{result.vtable, result.unk04, result.capacity, result.length, result.grow, result.filled, {}};
-    const auto* data = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(result.data));
+    const auto* data = static_cast<const std::uint32_t*>(result.data);
     for (std::int32_t i = 0; data != nullptr && i < result.filled; ++i) {
         out.ids.push_back(data[i]);
     }
-    msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(result.data)));
+    msvc6::GameOperatorDelete(result.data);
     return out;
 }
 
@@ -202,7 +202,7 @@ void CompareIds(test::Context& ctx, SortedIdsFn candidate, int cases) {
 // Wrong: keeps the ids in setup order.
 watcom::VectorBase* __fastcall WrongSortedIds(GameSettings* self, void* edx, watcom::VectorBase* result) {
     GameSettings_SortedPlayerIdsOfType1(self, edx, result);
-    auto* data = reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(result->data));
+    auto* data = static_cast<std::uint32_t*>(result->data);
     if (result->length >= 2 && data[0] != data[1]) {
         std::swap(data[0], data[1]);
     }

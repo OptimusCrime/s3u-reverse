@@ -36,7 +36,7 @@ constexpr std::uintptr_t kChatResize = 0x0044e980;  // WCValOrderedVector<CChatM
 constexpr std::uint32_t kChatMessageBytes = 0x20;
 
 std::uint32_t ElementAddress(const VectorBase* self, std::uint32_t index) {
-    return self->data + index * kChatMessageBytes;
+    return reinterpret_cast<std::uintptr_t>(self->data) + index * kChatMessageBytes;
 }
 
 std::uint32_t Resize(VectorBase* self, std::uint32_t n) {
@@ -122,7 +122,7 @@ ChatOutcome RunChat(ChatIndexFn fn, const VectorBase& start, std::int32_t index,
                 return 0u;
             }
             auto* v = reinterpret_cast<VectorBase*>(static_cast<std::uintptr_t>(self));
-            v->data = newData;
+            v->data = reinterpret_cast<void*>(newData);
             v->capacity = args[0];
             return 1u;
         });

@@ -103,11 +103,11 @@ std::uint32_t* Words(std::uint32_t address) { return reinterpret_cast<std::uint3
 std::uint32_t At(VectorBase* vector, std::uint32_t i) {
     const std::uint32_t at =
         vector->Index(i);
-    return Words(vector->data)[at];
+    return vector->Words()[at];
 }
 void FreeBlock(VectorBase* vector) {
     if (vector->data != 0) {
-        msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(vector->data)));
+        msvc6::GameOperatorDelete(vector->data);
     }
 }
 
@@ -186,9 +186,9 @@ void __fastcall CNetThread_OnPingTimeReceived(NetThread* self, void*, std::uint3
     for (std::uint32_t i = 0; i < ids.length; ++i) {
         if (view->average_ping[At(&ids, i)] > self->ping) {
             self->ping = view->average_ping[At(&ids, i)];
-            worst = Words(ids.data)[i];
+            worst = ids.Words()[i];
         }
-        if (view->ping_count[Words(ids.data)[i]] < kMinMeasured) {
+        if (view->ping_count[ids.Words()[i]] < kMinMeasured) {
             allMeasured = false;
         }
     }
@@ -207,7 +207,7 @@ void __fastcall CNetThread_OnPingTimeReceived(NetThread* self, void*, std::uint3
     if (ids.data == 0) {
         return;
     }
-    msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(ids.data)));
+    msvc6::GameOperatorDelete(ids.data);
 }
 
 #if S3RE_WITH_TESTS
@@ -249,7 +249,7 @@ std::uint32_t __fastcall AssignStub(std::uint32_t self, void*, std::uint32_t sou
     const auto* const from = reinterpret_cast<const VectorBase*>(static_cast<std::uintptr_t>(source));
     to->data = from->data;
     to->length = from->length;
-    const std::uint32_t args[2] = {from->data, from->length};
+    const std::uint32_t args[2] = {reinterpret_cast<std::uintptr_t>(from->data), from->length};
     return kit::Record(kIntVectorAssign, self, args, 2, false);
 }
 
@@ -285,7 +285,7 @@ void Setup(test::Rng& r, std::uint8_t* b) {
         kit::Put(b, kIdBlock + 4 * i, r.Below(static_cast<std::uint32_t>(net::kNetPlayers)));
     }
     r.Fill(&g_choices.list, sizeof(VectorBase));
-    g_choices.list.data = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(b) + kIdBlock);
+    g_choices.list.data = reinterpret_cast<void*>(reinterpret_cast<std::uintptr_t>(b) + kIdBlock);
     g_choices.list.length = count;
     g_choices.resize = r.Chance(1, 4) ? 0 : 1;
 }

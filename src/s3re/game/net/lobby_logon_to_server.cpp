@@ -116,7 +116,7 @@ std::uint32_t ServerAt(VectorBase* servers, std::uint32_t i) {
             Call(kVectorErrorHook, servers);
             if (servers->capacity == 0) {
                 if (S3RE_CALL(kServersResize, watcom::LobbyPairVector_BareResize)(servers, nullptr, 1) == 0) {
-                    return servers->data;
+                    return reinterpret_cast<std::uintptr_t>(servers->data);
                 }
                 if (servers->length > 1) {
                     servers->length = 1;
@@ -130,7 +130,7 @@ std::uint32_t ServerAt(VectorBase* servers, std::uint32_t i) {
             Call(kVectorErrorHook, servers);
         }
     }
-    return servers->data + at * kServerBytes;
+    return reinterpret_cast<std::uintptr_t>(servers->data) + at * kServerBytes;
 }
 
 void AppendAddress(VectorBase* addresses, std::uint32_t server, SocketAddress* local) {
@@ -188,7 +188,7 @@ std::uint32_t __fastcall LogonToServerBody(std::uint32_t self, std::uint8_t* fra
             const std::uint32_t at =
                 S3RE_CALL(kServerIndexCheck, watcom::LobbyVector_CheckIndex_5e00e0)(servers, nullptr, i);
             const auto* const name = static_cast<const String*>(
-                Pointer(reinterpret_cast<framework::CLobbyServer*>(servers->data + at * kServerBytes)->GetSecond()));
+                Pointer(reinterpret_cast<framework::CLobbyServer*>(servers->Bytes() + at * kServerBytes)->GetSecond()));
             if (SameText(*name, *server)) {
                 AppendAddress(addresses, ServerAt(servers, i), FrameAt<SocketAddress>(frame, kLocalAt));
             }
@@ -287,7 +287,7 @@ void Compare(test::Context& ctx, LogonToServerFn original, LogonToServerFn ours,
                 PutRandomString(name, kNameBufferAt);
                 VectorBase* const list = &client->servers;
                 list->vtable = test::scene::ThisVtableAddress();
-                list->data = test::scene::SceneAt(kServersAt);
+                list->data = test::scene::ScenePtr(kServersAt);
                 list->length = servers;
                 for (std::uint32_t k = 0; k < servers; ++k) {
                     auto* const serverName = reinterpret_cast<String*>(test::scene::ScenePtr(kServersAt + k * 0x20 + 0x10));

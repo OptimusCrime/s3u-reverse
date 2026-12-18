@@ -41,7 +41,7 @@ bool Reallocate(PtrVector* self, std::uint32_t n) {
     }
     GameDelete(self->Words());
     self->filled = keep;
-    self->data = reinterpret_cast<std::uintptr_t>(block);
+    self->data = block;
     self->capacity = n;
     return true;
 }
@@ -105,7 +105,7 @@ std::uint32_t __fastcall PtrVector_Index(PtrVector* self, void* /*edx*/, std::in
 
 std::uint32_t PtrVector_At(PtrVector* self, std::int32_t index) {
     const std::uint32_t i = PtrVector_Index(self, nullptr, index);
-    return *reinterpret_cast<const std::uint32_t*>(self->data + 4u * i);
+    return *reinterpret_cast<const std::uint32_t*>(self->Bytes() + 4u * i);
 }
 
 #if S3RE_WITH_TESTS
@@ -189,7 +189,7 @@ Run RunOnce(const Setup& s, Call call) {
         r.initialBlock = static_cast<std::uint32_t*>(GameNew(s.blockEntries * 4));
         std::memcpy(r.initialBlock, s.entries, s.blockEntries * 4);
     }
-    r.vector.data = reinterpret_cast<std::uintptr_t>(r.initialBlock);
+    r.vector.data = r.initialBlock;
     Recorder recorder;
     recorder.base = reinterpret_cast<std::uint8_t*>(&r.vector);
     g_recorder = &recorder;

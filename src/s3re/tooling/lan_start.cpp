@@ -299,7 +299,7 @@ void SetEditText(std::uintptr_t edit, const std::string& text) {
 int FindTcpIpProvider(std::uintptr_t shared, std::uint32_t count) {
     const auto* providers = reinterpret_cast<const watcom::VectorBase*>(shared + kSharedProviders);
     for (std::uint32_t i = 0; i < count; ++i) {
-        const std::uintptr_t shortcut = providers->data + i * kShortcutBytes;
+        const std::uintptr_t shortcut = reinterpret_cast<std::uintptr_t>(providers->data) + i * kShortcutBytes;
         const std::uint32_t guid = reinterpret_cast<Thiscall0>(kGetServiceProvider)(shortcut, nullptr);
         if (std::memcmp(reinterpret_cast<const void*>(static_cast<std::uintptr_t>(guid)),
                         game::g_dpspGuidTcpip.get(), 16) == 0) {

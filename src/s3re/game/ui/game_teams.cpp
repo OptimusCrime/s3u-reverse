@@ -94,11 +94,11 @@ Team* __fastcall CTeam_ConstructId(Team* self, void*, std::int32_t id) {
 // lists.
 void __fastcall CTeam_Destroy(Team* self, void*) {
     watcom::DestroyVector(&self->players, vtables::kWCBareVectorBase_CPlayer, vtables::kWCExcept, sizeof(DirkPlayer),
-                          [](std::uint32_t player) {
-                              reinterpret_cast<DirkPlayer*>(player)->Destruct();
+                          [](void* player) {
+                              static_cast<DirkPlayer*>(player)->Destruct();
                           });
     watcom::DestroyVector(&self->player_ids, vtables::kWCBareVectorBase_int, vtables::kWCExcept, 0,
-                          [](std::uint32_t) {});
+                          [](void*) {});
 }
 
 // Purpose: Orders teams by id (the sorted vector of teams).
@@ -116,8 +116,8 @@ std::uint32_t __fastcall DirkPlayer_Equal(const DirkPlayer* self, void*, const D
 // game launch dialog and the settings read it).
 watcom::VectorBase* __fastcall CTeam_PlayerIds(const Team* self, void*, watcom::VectorBase* result) {
     return watcom::CopyVector(result, &self->player_ids, vtables::kWCValSortedVector_int, sizeof(std::int32_t),
-                              [](std::int32_t, std::uint32_t to, std::uint32_t from) {
-                                  *reinterpret_cast<std::uint32_t*>(to) = *reinterpret_cast<const std::uint32_t*>(from);
+                              [](std::int32_t, void* to, const void* from) {
+                                  *static_cast<std::uint32_t*>(to) = *static_cast<const std::uint32_t*>(from);
                               });
 }
 
@@ -200,9 +200,9 @@ void CompareDestructor(test::Context& ctx, TeamDestructorFn candidate, int cases
         const bool intBlock = ctx.rng().Chance(3, 4);
         const bool playerBlock = ctx.rng().Chance(3, 4);
         for (Team* team : {&a, &b}) {
-            team->player_ids.data = intBlock ? reinterpret_cast<std::uintptr_t>(msvc6::GameOperatorNew(40)) : 0;
+            team->player_ids.data = intBlock ? msvc6::GameOperatorNew(40) : 0;
             team->players.data =
-                playerBlock ? reinterpret_cast<std::uintptr_t>(msvc6::GameOperatorNew(6 * sizeof(DirkPlayer))) : 0;
+                playerBlock ? msvc6::GameOperatorNew(6 * sizeof(DirkPlayer)) : 0;
         }
         const DestroyRun ra = RunDestroy(test::AnyFunction(Original_CTeam_Destroy), a);
         const DestroyRun rb = RunDestroy(candidate, b);
@@ -245,7 +245,7 @@ void ComparePlayerIds(test::Context& ctx, TeamPlayerIdsFn candidate, int cases) 
         ctx.rng().Fill(&team, sizeof(team));
         std::uint32_t ints[8];
         ctx.rng().Fill(ints, sizeof(ints));
-        team.player_ids.data = reinterpret_cast<std::uintptr_t>(ints);
+        team.player_ids.data = ints;
         team.player_ids.capacity = ctx.rng().Chance(1, 8) ? 0x80000000u : ctx.rng().Below(9);
         // (more filled than capacity would overrun the new block in both)
         team.player_ids.filled = ctx.rng().Range(-1, team.player_ids.capacity > 8 ? 8 : static_cast<std::int32_t>(team.player_ids.capacity));

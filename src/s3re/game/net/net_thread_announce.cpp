@@ -182,7 +182,7 @@ std::uint32_t VectorFind(watcom::VectorBase* v, std::uint32_t* value, std::uint3
     return v->Find(value, mode, index);
 }
 
-std::uint32_t* Data(const watcom::VectorBase* v) { return Words(v->data); }
+std::uint32_t* Data(const watcom::VectorBase* v) { return v->Words(); }
 
 // 0x46ccc9..0x46cd16: the entry at `index` taken out of the vector.
 std::uint32_t RemoveAt(watcom::VectorBase* v, std::int32_t index) {
@@ -520,7 +520,7 @@ void PutVector(test::Rng& rng, watcom::VectorBase* v, std::size_t block) {
     v->length = rng.Below(v->capacity + 1);
     v->filled = static_cast<std::int32_t>(v->length + rng.Below(2));
     v->grow = rng.Chance(1, 4) ? 0 : 1 + rng.Below(4);
-    v->data = test::scene::SceneAt(block);
+    v->data = test::scene::ScenePtr(block);
 }
 
 using OnNetAnnounceFn = std::uint32_t(__fastcall*)(net::NetThread* self, void* edx, const std::uint8_t* packet);

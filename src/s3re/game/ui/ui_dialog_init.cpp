@@ -114,7 +114,7 @@ game::GameConfig* Config() { return &g_config.get(); }
 VectorBase* Fonts() { return reinterpret_cast<VectorBase*>(&g_dialogFontHandles); }
 
 std::uint32_t* FontData(const VectorBase* fonts) {
-    return reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(fonts->data));
+    return static_cast<std::uint32_t*>(fonts->data);
 }
 
 void ErrorHook(VectorBase* fonts) { watcom::ErrorHook(fonts); }
@@ -408,7 +408,7 @@ void SetUp(test::Rng& r, std::uint8_t* buffer) {
     kit::Put(buffer, kIfaceTableAt + 0x68, reinterpret_cast<std::uint32_t>(&ReleaseDCStub));
     r.Fill(Globals(), kGlobalsBytes);
     VectorBase* fonts = Fonts();
-    fonts->data = r.Chance(1, 10) ? 0 : static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(buffer) + kFontBlock);
+    fonts->data = r.Chance(1, 10) ? nullptr : reinterpret_cast<std::uint8_t*>(buffer) + kFontBlock;
     fonts->capacity = r.Below(8);
     fonts->length = r.Chance(1, 12) ? 0xffffffffu : r.Chance(1, 3) ? fonts->capacity : r.Below(fonts->capacity + 1);
     fonts->filled = static_cast<std::int32_t>(r.Below(8));

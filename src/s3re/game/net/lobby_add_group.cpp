@@ -507,7 +507,7 @@ void InstallStubs(test::CalleeStubs& stubs, const AddGroupHandler& h) {
 
 void PutVector(VectorBase* vector, test::Rng& rng, std::size_t dataAt) {
     vector->vtable = test::scene::ThisVtableAddress();
-    vector->data = test::scene::SceneAt(dataAt);
+    vector->data = test::scene::ScenePtr(dataAt);
     vector->length = rng.Chance(1, 5) ? 0 : 1 + rng.Below(4);
 }
 

@@ -241,7 +241,7 @@ void Setup(test::Rng& r, std::uint8_t* b) {
     const std::uint32_t count = r.Chance(1, 5) ? 0 : r.Below(7);
     view->pending.vtable = static_cast<std::uint32_t>(base + kVectorVtable);
     kit::Put(b, kVectorVtable + 4 * kFindSlot, Word(reinterpret_cast<const void*>(&FindStub)));
-    view->pending.data = static_cast<std::uint32_t>(base + kPendingBlock);
+    view->pending.data = reinterpret_cast<void*>(base + kPendingBlock);
     view->pending.length = count;
     for (std::uint32_t i = 0; i < 8; ++i) {
         kit::Link(b, kPendingBlock + 4 * i, kPackets + 0x10 * i);

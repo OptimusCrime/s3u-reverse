@@ -143,7 +143,7 @@ std::uint32_t Assign(CopyPartFn baseCopy, VectorBase* vector, const VectorBase* 
     baseCopy(vector, nullptr, source);
     vector->grow = source->grow;
     vector->length = vector->data != 0 ? source->length : 0;
-    return vector->data;
+    return reinterpret_cast<std::uintptr_t>(vector->data);
 }
 
 std::uint32_t Resize(ResizeFn baseResize, VectorBase* self, std::uint32_t n) {
@@ -174,7 +174,7 @@ std::uint32_t Find(void* self, std::uint32_t value, std::uint32_t indexOut, std:
     VectorBase* const vector = static_cast<VectorBase*>(self);
     auto* const index = static_cast<std::int32_t*>(Pointer(indexOut));
     for (std::int32_t i = *index; i < static_cast<std::int32_t>(vector->length); ++i) {
-        const std::uint32_t element = vector->data + static_cast<std::uint32_t>(i) * elementSize;
+        const std::uint32_t element = reinterpret_cast<std::uintptr_t>(vector->data) + static_cast<std::uint32_t>(i) * elementSize;
         if (vector->EqualElements(element, value) != 0) {
             *index = i;
             return 1;

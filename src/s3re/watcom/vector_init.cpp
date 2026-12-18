@@ -103,7 +103,7 @@ void InitUpTo(VectorBase* self, std::int32_t n, std::uint32_t elementSize, Const
     std::uint32_t remaining = static_cast<std::uint32_t>(n) - static_cast<std::uint32_t>(self->filled) + 1;
     std::uint32_t offset = static_cast<std::uint32_t>(self->filled) * elementSize;
     for (; remaining != 0; --remaining, offset += elementSize) {
-        const std::uint32_t element = self->data + offset;
+        const std::uint32_t element = reinterpret_cast<std::uintptr_t>(self->data) + offset;
         if (element != 0) {
             construct(element);
         }
@@ -369,7 +369,7 @@ bool Compare(test::Context& ctx, const Case& c, int cases) {
         auto shifted = [&](InitUpToFn fn) {
             Run run{initial, block, {}};
             const std::uintptr_t base = reinterpret_cast<std::uintptr_t>(run.block.data()) + 2 * c.elementSize;
-            run.vector.data = withBlock ? base : 0;
+            run.vector.data = reinterpret_cast<void*>(withBlock ? base : 0);
             test::CalleeStubs stubs;
             stubs.Install<0, kColumnConstructor>();
             stubs.Install<0, kLineConstructor>();

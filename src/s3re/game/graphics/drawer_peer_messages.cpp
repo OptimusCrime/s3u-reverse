@@ -152,7 +152,7 @@ void AppendPlayerName(String* message, std::uint32_t index) {
     VectorBase ids;
     Settings()->SortedPlayerIdsOfType1(&ids);
     const std::uint32_t at = ids.Index(index);
-    const std::uint32_t id = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(ids.data + at * 4));
+    const std::uint32_t id = *reinterpret_cast<const std::uint32_t*>(ids.Bytes() + at * 4);
     auto* setup = reinterpret_cast<lobby::Group*>(Settings()->PlayerSetupById(id));
     String name;
     (setup)->GetText(&name);
@@ -300,7 +300,7 @@ PeerRun RunPeer(ShowPeerConnectionMessagesFn fn, std::uint8_t lobby) {
             if (g_script.players != 0) {
                 auto* data = static_cast<std::uint32_t*>(msvc6::GameOperatorNew(g_script.players * 4));
                 std::memcpy(data, g_script.ids, g_script.players * 4);
-                ids->data = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(data));
+                ids->data = data;
             }
             g_peerLog.insert(g_peerLog.end(), {0x1d5, g_script.players});
             return a[0];

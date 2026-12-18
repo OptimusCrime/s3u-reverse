@@ -312,7 +312,7 @@ void ComparePlay(test::Context& ctx, PlayEventsFn ours, int cases) {
         v.length = rng.Below(v.capacity + 1);
         v.filled = static_cast<std::int32_t>(v.length);
         v.grow = rng.Chance(1, 4) ? 0 : 1 + rng.Below(4);
-        v.data = test::scene::SceneAt(kBlockAt);
+        v.data = test::scene::ScenePtr(kBlockAt);
         const std::uint32_t packets = rng.Below(6);
         test::scene::RunOptions options;
         options.seed = rng.Next32();

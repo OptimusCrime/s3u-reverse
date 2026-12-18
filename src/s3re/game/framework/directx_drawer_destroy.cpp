@@ -258,8 +258,8 @@ DestroyOutcome RunDestroy(DestroyFn fn, const std::uint8_t* start, std::uint64_t
             msvc6::GameOperatorDelete(devicesData);
         }
     }
-    drawer.modes.data = drawer.modes.data == 0 ? 0 : 1;
-    drawer.devices.data = drawer.devices.data == 0 ? 0 : 1;
+    drawer.modes.data = reinterpret_cast<void*>(drawer.modes.data == nullptr ? 0 : 1);
+    drawer.devices.data = reinterpret_cast<void*>(drawer.devices.data == nullptr ? 0 : 1);
     std::memcpy(out.bytes, &drawer, sizeof(drawer));
     out.drawerGlobal = reinterpret_cast<std::uint32_t>(g_drawer.get());
     g_drawer = savedDrawer;

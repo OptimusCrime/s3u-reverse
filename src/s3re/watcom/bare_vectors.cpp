@@ -153,15 +153,15 @@ using BareConstructorFn = VectorBase*(__fastcall*)(VectorBase* self, void* edx, 
 namespace {
 
 std::uint32_t DestroyTrivialVector(VectorBase* self, std::uint32_t vtable) {
-    return DestroyVector(self, vtable, vt::kWCExcept, 0, [](std::uint32_t) {});
+    return DestroyVector(self, vtable, vt::kWCExcept, 0, [](void*) {});
 }
 
 constexpr std::uintptr_t kDestroyPlayer = 0x0049ec80;  // Dirk::CPlayer::~CPlayer (ours)
 constexpr std::uint32_t kPlayerSize = 0xcc;
 
 std::uint32_t DestroyPlayerVector(VectorBase* self) {
-    return DestroyVector(self, vt::kWCBareVectorBase_CPlayer, vt::kWCExcept, kPlayerSize, [](std::uint32_t player) {
-        reinterpret_cast<s3re::game::DirkPlayer*>(player)->Destruct();
+    return DestroyVector(self, vt::kWCBareVectorBase_CPlayer, vt::kWCExcept, kPlayerSize, [](void* player) {
+        static_cast<s3re::game::DirkPlayer*>(player)->Destruct();
     });
 }
 
@@ -169,8 +169,8 @@ constexpr std::uintptr_t kDestroyTeam = 0x004a04d0;  // Dirk::CTeam::~CTeam (our
 constexpr std::uint32_t kTeamSize = 0x40;
 
 std::uint32_t DestroyTeamVector(VectorBase* self) {
-    return DestroyVector(self, vt::kWCBareVectorBase_CTeam, vt::kWCExcept, kTeamSize, [](std::uint32_t team) {
-        S3RE_CALL(kDestroyTeam, game::CTeam_Destroy)(reinterpret_cast<game::CTeam*>(team), nullptr);
+    return DestroyVector(self, vt::kWCBareVectorBase_CTeam, vt::kWCExcept, kTeamSize, [](void* team) {
+        S3RE_CALL(kDestroyTeam, game::CTeam_Destroy)(static_cast<game::CTeam*>(team), nullptr);
     });
 }
 
@@ -481,8 +481,8 @@ using CopyConstructorFn = VectorBase*(__fastcall*)(VectorBase* self, void* edx, 
 
 namespace {
 VectorBase* CopyWordVector(VectorBase* self, const VectorBase* from, std::uint32_t vtable) {
-    return CopyVector(self, from, vtable, 4, [](std::int32_t, std::uint32_t to, std::uint32_t source) {
-        *reinterpret_cast<std::uint32_t*>(to) = *reinterpret_cast<const std::uint32_t*>(source);
+    return CopyVector(self, from, vtable, 4, [](std::int32_t, void* to, const void* source) {
+        *static_cast<std::uint32_t*>(to) = *static_cast<const std::uint32_t*>(source);
     });
 }
 }  // namespace
@@ -915,8 +915,8 @@ bool CompareDestructors(test::Context& ctx, const DestructorPair& pair, int case
         a.filled = ctx.rng().Range(-2, 6);
         std::memcpy(&b, &a, sizeof(a));
         const bool block = ctx.rng().Chance(3, 4);
-        a.data = block ? reinterpret_cast<std::uintptr_t>(msvc6::GameOperatorNew(6 * kPlayerSize)) : 0;
-        b.data = block ? reinterpret_cast<std::uintptr_t>(msvc6::GameOperatorNew(6 * kPlayerSize)) : 0;
+        a.data = block ? msvc6::GameOperatorNew(6 * kPlayerSize) : 0;
+        b.data = block ? msvc6::GameOperatorNew(6 * kPlayerSize) : 0;
         std::uint32_t ra = 0, rb = 0;
         const auto callsA = RunDestructor(pair.original, a, ra);
         const auto callsB = RunDestructor(pair.ours, b, rb);
@@ -966,7 +966,7 @@ bool CompareCopies(test::Context& ctx, CopyConstructorFn original, CopyConstruct
         ctx.rng().Fill(words, sizeof(words));
         from.capacity = ctx.rng().Chance(1, 8) ? 0x80000000u + ctx.rng().Below(3) : ctx.rng().Below(7);
         from.filled = static_cast<std::int32_t>(from.capacity <= 6 ? ctx.rng().Below(from.capacity + 1) : 0);
-        from.data = reinterpret_cast<std::uintptr_t>(words);
+        from.data = words;
         VectorBase a, b;
         ctx.rng().Fill(&a, sizeof(a));
         std::memcpy(&b, &a, sizeof(a));

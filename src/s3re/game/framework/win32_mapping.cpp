@@ -197,7 +197,7 @@ void AppendView(WCPtrOrderedVector* views, std::uint32_t view) {
         }
     }
     auto entry = [views](std::int32_t i) {
-        return reinterpret_cast<std::uint32_t*>(views->data + static_cast<std::uint32_t>(i) * 4);
+        return reinterpret_cast<std::uint32_t*>(views->Bytes() + static_cast<std::uint32_t>(i) * 4);
     };
     if (index == views->length) {
         std::uint32_t* const slot = entry(index);
@@ -331,7 +331,7 @@ s3re::game::framework::CFileMapping* __fastcall Win32_CFileMapping_Construct(CFi
     views->vtable = vtables::kMappingViewVectorBase;
     views->capacity = kInitialViewCapacity;
     views->filled = 0;
-    views->data = reinterpret_cast<std::uint32_t>(msvc6::GameOperatorNew(kInitialViewCapacity * 4));
+    views->data = msvc6::GameOperatorNew(kInitialViewCapacity * 4);
     if (views->data == 0) {
         views->capacity = 0;
     }
@@ -452,7 +452,7 @@ std::uint32_t __fastcall Win32_CFileMapping_UnmapView(framework::CFileMapping* s
         return 0;
     }
     auto entry = [views](std::int32_t i) {
-        return reinterpret_cast<std::uint32_t*>(views->data + static_cast<std::uint32_t>(i) * 4);
+        return reinterpret_cast<std::uint32_t*>(views->Bytes() + static_cast<std::uint32_t>(i) * 4);
     };
     for (std::int32_t i = index; i < views->length - 1; ++i) {
         *entry(i) = *entry(i + 1);

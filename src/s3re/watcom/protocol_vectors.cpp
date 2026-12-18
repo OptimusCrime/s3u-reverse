@@ -134,17 +134,17 @@ std::uint32_t BareResize(VectorBase* self, std::uint32_t n, std::uint32_t size, 
         for (std::int32_t i = 0; i < keep; ++i) {
             const std::uint32_t to = block + static_cast<std::uint32_t>(i) * size;
             if (to != 0) {
-                copyElement(to, self->data + static_cast<std::uint32_t>(i) * size);
+                copyElement(to, reinterpret_cast<std::uintptr_t>(self->data) + static_cast<std::uint32_t>(i) * size);
             }
         }
     }
     for (std::int32_t i = 0; i < self->filled; ++i) {
-        const std::uint32_t element = self->data + static_cast<std::uint32_t>(i) * size;
+        const std::uint32_t element = reinterpret_cast<std::uintptr_t>(self->data) + static_cast<std::uint32_t>(i) * size;
         game::framework::DestructorOf(static_cast<std::uintptr_t>(element)).DeletingDestructor(0);
     }
-    msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(self->data)));
+    msvc6::GameOperatorDelete(reinterpret_cast<std::uintptr_t>(self->data));
     self->filled = keep;
-    self->data = block;
+    self->data = reinterpret_cast<void*>(block);
     self->capacity = n;
     return 1;
 }
@@ -202,16 +202,16 @@ std::uint32_t __fastcall LobbyMessageVector_CopyPart(VectorBase* self, void* /*e
         return self->capacity;
     }
     self->data =
-        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(msvc6::GameOperatorNew(self->capacity * kGenericSize)));
+        msvc6::GameOperatorNew(self->capacity * kGenericSize);
     if (self->data == 0) {
         self->filled = 0;
         self->capacity = 0;
         return 0;
     }
     for (std::int32_t i = 0; i < self->filled; ++i) {
-        const std::uint32_t to = self->data + static_cast<std::uint32_t>(i) * kGenericSize;
+        const std::uint32_t to = reinterpret_cast<std::uintptr_t>(self->data) + static_cast<std::uint32_t>(i) * kGenericSize;
         if (to != 0) {
-            CopyGeneric(to, from->data + static_cast<std::uint32_t>(i) * kGenericSize);
+            CopyGeneric(to, reinterpret_cast<std::uintptr_t>(from->data) + static_cast<std::uint32_t>(i) * kGenericSize);
         }
     }
     return static_cast<std::uint32_t>(self->filled);
@@ -240,7 +240,7 @@ std::uint32_t InsertAt(VectorBase* self, std::int32_t index, std::uint32_t value
             self->length = n;
         }
     }
-    const auto element = [self, size](std::uint32_t i) { return self->data + i * size; };
+    const auto element = [self, size](std::uint32_t i) { return reinterpret_cast<std::uintptr_t>(self->data) + i * size; };
     if (static_cast<std::uint32_t>(index) == self->length) {
         if (element(index) != 0) {
             copyElement(element(index), value);

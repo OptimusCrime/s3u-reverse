@@ -80,7 +80,7 @@ using VectorInsertAtFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx,
 using VectorIndexFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::int32_t index);
 
 std::int32_t& Entry(const VectorBase& vector, std::uint32_t index) {
-    return *reinterpret_cast<std::int32_t*>(static_cast<std::uintptr_t>(vector.data + index * 4));
+    return *reinterpret_cast<std::int32_t*>(vector.Bytes() + index * 4);
 }
 
 // operator[] with the library's index check (0x428ee0), then the entry.
@@ -107,9 +107,9 @@ void ResizeInline(VectorBase* vector, std::uint32_t n) {
             }
         }
     }
-    msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(vector->data)));
+    msvc6::GameOperatorDelete(vector->data);
     vector->filled = keep;
-    vector->data = block;
+    vector->data = reinterpret_cast<void*>(block);
     vector->capacity = n;
     if (vector->length > n) {
         vector->length = n;
@@ -243,7 +243,7 @@ void BuildVector(VectorBase* v, const VectorSpec& spec) {
     if (spec.block) {
         auto* block = static_cast<std::int32_t*>(msvc6::GameOperatorNew(spec.capacity * 4));
         std::memcpy(block, spec.values, spec.capacity * 4);
-        v->data = reinterpret_cast<std::uintptr_t>(block);
+        v->data = block;
     }
 }
 
@@ -276,8 +276,8 @@ Result RunOnce(ReadPartySetupFn fn, std::uint32_t subIndex, const VectorSpec& a,
     }
     r.parties = StateOf(parties);
     r.computers = StateOf(computers);
-    msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(parties.data)));
-    msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(computers.data)));
+    msvc6::GameOperatorDelete(parties.data);
+    msvc6::GameOperatorDelete(computers.data);
     return r;
 }
 

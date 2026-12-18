@@ -82,7 +82,7 @@ watcom::VectorBase* Entry(net::NetThread* thread, std::uint32_t key) {
 std::uint32_t* Element(watcom::VectorBase* v, std::uint32_t index) {
     const std::uint32_t at =
         v->Index(index);
-    return reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(v->data)) + at;
+    return static_cast<std::uint32_t*>(v->data) + at;
 }
 
 }  // namespace
@@ -127,7 +127,7 @@ void __fastcall CNetThread_OnLogicCurrentStep(net::NetThread* self, void*, const
             // 0x46c2e7: delete them and forget the tick.
             watcom::VectorBase* const v = Entry(self, tick + 1);
             for (std::uint32_t k = 0; k < v->length; ++k) {
-                const std::uint32_t object = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(v->data))[k];
+                const std::uint32_t object = static_cast<const std::uint32_t*>(v->data)[k];
                 if (object != 0) {
                     S3RE_CALL(kDeletePointee, Net_DeletePointee_49d980)(
                         reinterpret_cast<void*>(static_cast<std::uintptr_t>(object)), nullptr);

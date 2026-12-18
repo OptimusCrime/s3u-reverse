@@ -190,10 +190,10 @@ void CollectServers(Cleanups& c, LobbySession* session, std::uint8_t* frame, vol
     String* const second = FrameAt<String>(frame, kServerAt + kServerSecond);
     for (std::uint32_t i = 0; i < servers->length; ++i) {
         const std::uint32_t a =
-            servers->data +
+            reinterpret_cast<std::uintptr_t>(servers->data) +
             S3RE_CALL(kServersCheckIndex, watcom::LobbyVector_CheckIndex_5df6b0)(servers, nullptr, i) * kServerBytes;
         const std::uint32_t b =
-            servers->data +
+            reinterpret_cast<std::uintptr_t>(servers->data) +
             S3RE_CALL(kServersCheckIndex, watcom::LobbyVector_CheckIndex_5df6b0)(servers, nullptr, i) * kServerBytes;
         const std::uint32_t made = Call(S3RE_CALL(kServerFromStrings, LobbyClient_CLobbyServer_ConstructFrom),
                                         server, b, a + kServerSecond);
@@ -378,7 +378,7 @@ void Compare(test::Context& ctx, GetLobbyServerFn original, GetLobbyServerFn our
         rng.Fill(initial.data(), initial.size());
         const std::uint32_t self = 0;
         auto* const servers = reinterpret_cast<VectorBase*>(initial.data() + offsetof(LobbySession, serverData));
-        servers->data = test::scene::SceneAt(0x1000);
+        servers->data = test::scene::ScenePtr(0x1000);
         servers->length = rng.Chance(1, 4) ? 0 : 1 + rng.Below(3);
         initial[self + offsetof(LobbySession, protocolPending)] = rng.Chance(1, 2) ? 0 : 1;
         initial[self + offsetof(LobbySession, answerReceived)] = rng.Chance(1, 2) ? 0 : static_cast<std::uint8_t>(1 + rng.Below(255));

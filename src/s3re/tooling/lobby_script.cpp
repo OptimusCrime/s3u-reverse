@@ -249,7 +249,7 @@ std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpre
 const VectorBase& Vector(std::uintptr_t address) { return *reinterpret_cast<const VectorBase*>(address); }
 template <typename T>
 const T& Element(const VectorBase& v, std::uint32_t i, std::uint32_t size) {
-    return *reinterpret_cast<const T*>(static_cast<std::uintptr_t>(v.data) + i * size);
+    return *reinterpret_cast<const T*>(reinterpret_cast<std::uintptr_t>(v.data) + i * size);
 }
 
 constexpr unsigned char kFirstPrintable = 32;  // ' '
@@ -383,11 +383,11 @@ void DumpGroup(const char* indent, const game::lobby::Group& g, bool deep) {
     const VectorBase& ids = g.text_ids;
     if (ids.length > 0) {
         S3RE_LOG("lobby-dump: %s  ids=%s", indent,
-                 Dwords(reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(ids.data)), ids.length).c_str());
+                 Dwords(static_cast<const std::uint32_t*>(ids.data), ids.length).c_str());
     }
     const VectorBase& images = g.images;
     for (std::uint32_t i = 0; i < images.length; ++i) {
-        const std::uintptr_t image = images.data + i * kImageBytes;
+        const std::uintptr_t image = reinterpret_cast<std::uintptr_t>(images.data) + i * kImageBytes;
         S3RE_LOG("lobby-dump: %s  image %u %u %s", indent, At(image), At(image + 4),
                  Quote(*reinterpret_cast<const String*>(image + 8)).c_str());
     }
@@ -433,7 +433,7 @@ void DumpSession(game::lobby::LobbySession* session) {
     }
     const VectorBase& ignored = session->ignoredPlayers;
     S3RE_LOG("lobby-dump: ignored [%s]",
-             Dwords(reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(ignored.data)), ignored.length).c_str());
+             Dwords(static_cast<const std::uint32_t*>(ignored.data), ignored.length).c_str());
     const VectorBase& chats = session->privateChats;
     for (std::uint32_t i = 0; i < chats.length; ++i) {
         const auto& c = Element<game::lobby::PrivateChat>(chats, i, kPrivateChatBytes);

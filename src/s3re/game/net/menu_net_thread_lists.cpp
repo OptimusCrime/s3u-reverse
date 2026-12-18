@@ -162,15 +162,14 @@ void AssignShortcuts(VectorBase* to, const VectorBase* from) {
     to->filled = from->filled;
     to->capacity = from->capacity;
     if (static_cast<std::int32_t>(to->capacity) > 0) {
-        to->data = Word(msvc6::GameOperatorNew(to->capacity * kShortcutBytes));
+        to->data = msvc6::GameOperatorNew(to->capacity * kShortcutBytes);
         if (to->data != 0) {
             for (std::int32_t i = 0; i < to->filled; ++i) {
                 const std::uint32_t offset = static_cast<std::uint32_t>(i) * kShortcutBytes;
-                if (to->data + offset != 0) {
-                    reinterpret_cast<s3re::game::framework::CConnectionShortcut*>(
-                        static_cast<std::uintptr_t>(to->data + offset))
-                        ->CopyConstruct(reinterpret_cast<const framework::CConnectionShortcut*>(
-                            static_cast<std::uintptr_t>(from->data + offset)));
+                if (reinterpret_cast<std::uintptr_t>(to->data) + offset != 0) {
+                    reinterpret_cast<s3re::game::framework::CConnectionShortcut*>(to->Bytes() + offset)
+                        ->CopyConstruct(
+                            reinterpret_cast<const framework::CConnectionShortcut*>(from->Bytes() + offset));
                 }
             }
         } else {
@@ -190,11 +189,12 @@ void DestroyShortcutList(VectorBase* list) {
     list->vtable = kShortcutListVtable;
     if (list->data != 0) {
         for (std::int32_t i = 0; i < list->filled; ++i) {
-            const std::uint32_t element = list->data + static_cast<std::uint32_t>(i) * kShortcutBytes;
+            const std::uint32_t element =
+                reinterpret_cast<std::uintptr_t>(list->data) + static_cast<std::uint32_t>(i) * kShortcutBytes;
             const std::uint32_t vtable = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(element));
             Call1(*reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(vtable)), element, 0);
         }
-        msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(list->data)));
+        msvc6::GameOperatorDelete(list->data);
     }
     list->vtable = kWCExceptVtable;
 }
@@ -204,14 +204,14 @@ void DestroyShortcutList(VectorBase* list) {
 void ClearPointers(VectorBase* pointers) {
     for (std::uint32_t i = 0; i < pointers->length; ++i) {
         const std::uint32_t object =
-            reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(pointers->data))[i];
+            static_cast<const std::uint32_t*>(pointers->data)[i];
         if (object != 0) {
             const std::uint32_t vtable = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(object));
             Call1(*reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(vtable)), object, 1);
         }
     }
     const std::int32_t filled = pointers->filled >= 0 ? 0 : pointers->filled;
-    msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(pointers->data)));
+    msvc6::GameOperatorDelete(pointers->data);
     pointers->filled = filled;
     pointers->data = 0;
     pointers->capacity = 0;
@@ -225,7 +225,7 @@ std::uint32_t DestroyKeys(VectorBase* keys) {
     if (keys->data == 0) {
         return 0;
     }
-    return msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(keys->data)));
+    return msvc6::GameOperatorDelete(keys->data);
 }
 
 }  // namespace
@@ -383,7 +383,7 @@ VectorBase RandomList(test::Rng& r, std::uintptr_t block) {
     const std::int32_t capacity = r.Chance(1, 8) ? r.Range(-3, 0) : r.Range(1, 8);
     v.capacity = static_cast<std::uint32_t>(capacity);
     v.filled = r.Chance(1, 8) ? r.Range(-2, -1) : r.Range(0, capacity > 0 ? capacity : 3);
-    v.data = r.Chance(1, 8) ? 0 : static_cast<std::uint32_t>(block);
+    v.data = r.Chance(1, 8) ? nullptr : reinterpret_cast<void*>(block);
     v.length = r.Chance(1, 4) ? 0 : r.Below(9);
     return v;
 }

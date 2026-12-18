@@ -301,7 +301,7 @@ std::uint32_t FinishAssign(watcom::VectorBase* self, const watcom::VectorBase* s
     } else {
         self->length = 0;
     }
-    return self->data;
+    return reinterpret_cast<std::uintptr_t>(self->data);
 }
 
 std::uint32_t LinkRecord(std::uintptr_t self, std::uint32_t linkOffset) {

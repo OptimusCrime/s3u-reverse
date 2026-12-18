@@ -108,7 +108,7 @@ void Insert(VectorBase* senders, std::uint32_t entry) {
             return;
         }
     }
-    auto* const slots = reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(senders->data));
+    auto* const slots = static_cast<std::uint32_t*>(senders->data);
     const auto at = static_cast<std::uint32_t>(index);
     if (at == senders->length) {
         if (slots + at != nullptr) {
@@ -253,7 +253,7 @@ Outcome RunOne(AddSenderFn fn, const Session& start, const std::vector<std::uint
     if (start.senders.data != 0) {
         auto* const block = static_cast<std::uint32_t*>(msvc6::GameOperatorNew(4 * 8));
         std::memcpy(block, entries.data(), 4 * entries.size());
-        session.senders.data = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(block));
+        session.senders.data = block;
     }
     Probe probe;
     probe.script = script;
@@ -264,7 +264,7 @@ Outcome RunOne(AddSenderFn fn, const Session& start, const std::vector<std::uint
         reinterpret_cast<lobby::CUDPSession*>(&session), nullptr, reinterpret_cast<const lobby::SocketAddress*>(argument))));
     out.eax = Normalize(out.eax);
     out.fields = session.senders;
-    out.fields.data = session.senders.data != 0 ? 1 : 0;
+    out.fields.data = reinterpret_cast<void*>(session.senders.data != nullptr ? 1 : 0);
     for (std::uint32_t i = 0; session.senders.data != 0 && i < session.senders.length && i < 12; ++i) {
         out.entries.push_back(Normalize(reinterpret_cast<const std::uint32_t*>(session.senders.data)[i]));
     }
@@ -290,7 +290,7 @@ int Compare(test::Context& ctx, AddSenderFn fn, int cases) {
         start.senders.length = rng.Below(start.senders.capacity + 1);
         start.senders.filled = static_cast<std::int32_t>(start.senders.length);
         start.senders.grow = rng.Chance(1, 5) ? 0 : rng.Below(4);
-        start.senders.data = start.senders.capacity != 0 || rng.Chance(1, 2) ? 1 : 0;
+        start.senders.data = reinterpret_cast<void*>(start.senders.capacity != 0 || rng.Chance(1, 2) ? 1 : 0);
         std::vector<std::uint32_t> entries(8);
         for (std::uint32_t& e : entries) {
             e = rng.Next32() | 0x10000;
@@ -327,7 +327,7 @@ lobby::SocketAddress* __fastcall WrongAddSender(s3re::game::lobby::CUDPSession* 
     const std::uint32_t length = senders->length;
     lobby::SocketAddress* const sender = Lobby_CUDPSession_AddSender(self, edx, address);
     if (senders->length == length + 1 && length >= 2) {
-        auto* const slots = reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(senders->data));
+        auto* const slots = static_cast<std::uint32_t*>(senders->data);
         const std::uint32_t t = slots[0];
         slots[0] = slots[1];
         slots[1] = t;

@@ -180,8 +180,8 @@ std::uint32_t __fastcall SkipNewNode_472c70(s3re::watcom::SkipNonTempBase* self,
     }
     node->pair.key = source->key;
     CopyVector(&node->pair.value, &source->value, vt::kWCPtrSortedVector_CExecuteType, sizeof(std::uint32_t),
-               [](std::int32_t, std::uint32_t to, std::uint32_t from) {
-                   *PointerTo<std::uint32_t>(to) = *PointerTo<const std::uint32_t>(from);
+               [](std::int32_t, void* to, const void* from) {
+                   *static_cast<std::uint32_t*>(to) = *static_cast<const std::uint32_t*>(from);
                });
     return node->Links();
 }
@@ -213,11 +213,11 @@ std::uint32_t __fastcall SkipNewNode_459030(s3re::watcom::SkipNonTempBase* self,
     node->pair.key = source->key;
     const auto allocatorByte = static_cast<std::uint8_t>(Word(node));  // deliberate: the original's reused stack slot
     CopyVector(&node->pair.value, &source->value, vt::kWCValOrderedVector_String, sizeof(msvc6::String),
-               [allocatorByte](std::int32_t, std::uint32_t to, std::uint32_t from) {
-                   auto* const copy = PointerTo<msvc6::String>(to);
+               [allocatorByte](std::int32_t, void* to, const void* from) {
+                   auto* const copy = static_cast<msvc6::String*>(to);
                    copy->allocator = allocatorByte;
                    msvc6::String_Tidy(copy, nullptr, 0);
-                   msvc6::String_AssignSubstr(copy, nullptr, PointerTo<const msvc6::String>(from), 0, kWholeString);
+                   msvc6::String_AssignSubstr(copy, nullptr, static_cast<const msvc6::String*>(from), 0, kWholeString);
                });
     return node->Links();
 }
@@ -244,16 +244,16 @@ void __fastcall VectorBaseCopy_4732f0(VectorBase* self, void*, const VectorBase*
         self->data = 0;
         return;
     }
-    self->data = reinterpret_cast<std::uintptr_t>(msvc6::GameOperatorNew(self->capacity * 4));
+    self->data = msvc6::GameOperatorNew(self->capacity * 4);
     if (self->data == 0) {
         self->filled = 0;
         self->capacity = 0;  // (then the library's empty error hook 0x59f200)
         return;
     }
     for (std::int32_t i = 0; i < self->filled; ++i) {  // (filled and both blocks re-read per element)
-        const std::uint32_t to = self->data + static_cast<std::uint32_t>(i) * 4;
+        const std::uint32_t to = reinterpret_cast<std::uintptr_t>(self->data) + static_cast<std::uint32_t>(i) * 4;
         if (to != 0) {
-            *PointerTo<std::uint32_t>(to) = *PointerTo<const std::uint32_t>(from->data + static_cast<std::uint32_t>(i) * 4);
+            *PointerTo<std::uint32_t>(to) = *PointerTo<const std::uint32_t>(reinterpret_cast<std::uintptr_t>(from->data) + static_cast<std::uint32_t>(i) * 4);
         }
     }
 }
@@ -366,9 +366,7 @@ void MakePair(test::Rng& rng, bool strings) {
         str.len = buffer ? len : 0;
         str.res = str.len;
     }
-    v->data = rng.Chance(1, 10) ? 0
-                                : (strings ? reinterpret_cast<std::uint32_t>(p.strings)
-                                           : reinterpret_cast<std::uint32_t>(p.dwords));
+    v->data = rng.Chance(1, 10) ? nullptr : (strings ? static_cast<void*>(p.strings) : static_cast<void*>(p.dwords));
     if (v->data == 0) {
         v->filled = 0;  // (elements without a block: both fault, and the original's catch(...) then frees the node)
     }
@@ -499,8 +497,8 @@ bool CompareDictConstructor(test::Context& ctx, DictConstructFn ours, int cases)
                 reinterpret_cast<std::uintptr_t>(object));
             calls = stubs.Take();
             auto* v = reinterpret_cast<VectorBase*>(object + kDictVector);
-            msvc6::GameOperatorDelete(reinterpret_cast<void*>(v->data));
-            v->data = v->data != 0 ? 1 : 0;
+            msvc6::GameOperatorDelete(v->data);
+            v->data = reinterpret_cast<void*>(v->data != nullptr ? 1 : 0);
             return eax;
         };
         std::uint8_t oa[kDict], ob[kDict];
@@ -580,7 +578,7 @@ VectorBase* MakeSource(test::Rng& rng) {
     const std::int32_t capacity = rng.Chance(1, 8) ? rng.Range(-1, 0) : rng.Range(1, 9);
     v->capacity = static_cast<std::uint32_t>(capacity);
     v->filled = capacity > 0 ? rng.Range(-1, capacity) : rng.Range(-1, 2);
-    v->data = rng.Chance(1, 10) && capacity <= 0 ? 0 : reinterpret_cast<std::uint32_t>(g_source.block);
+    v->data = rng.Chance(1, 10) && capacity <= 0 ? nullptr : static_cast<void*>(g_source.block);
     return v;
 }
 
@@ -591,7 +589,7 @@ std::vector<std::uint32_t> Flatten(VectorBase& v) {
     out[2] = v.data != 0 ? 1 : 0;
     if (v.data != 0) {
         for (std::int32_t k = 0; k < v.filled && k < 9; ++k) {
-            out.push_back(Dword(v.data + 4u * static_cast<std::uint32_t>(k)));
+            out.push_back(Dword(reinterpret_cast<std::uintptr_t>(v.data) + 4u * static_cast<std::uint32_t>(k)));
         }
         msvc6::GameOperatorDelete(reinterpret_cast<void*>(v.data));
     }
@@ -639,7 +637,7 @@ bool CompareIterValue(test::Context& ctx, IterValueFn ours, int cases) {
 void __fastcall WrongBaseCopy(VectorBase* self, void* edx, const VectorBase* from) {
     VectorBaseCopy_4732f0(self, edx, from);
     if (self->data != 0 && self->filled > 0) {
-        Dword(self->data + 4u * static_cast<std::uint32_t>(self->filled - 1)) = 0;
+        Dword(reinterpret_cast<std::uintptr_t>(self->data) + 4u * static_cast<std::uint32_t>(self->filled - 1)) = 0;
     }
 }
 

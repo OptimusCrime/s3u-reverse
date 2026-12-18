@@ -353,7 +353,7 @@ namespace {
 using watcom::VectorBase;
 
 const GamePlayerStatus& PlayerAt(const VectorBase* players, std::uint32_t index) {
-    return reinterpret_cast<const GamePlayerStatus*>(static_cast<std::uintptr_t>(players->data))[index];
+    return static_cast<const GamePlayerStatus*>(players->data)[index];
 }
 
 std::uint32_t CalledIndex(VectorBase* players, std::uint32_t i) {
@@ -567,7 +567,7 @@ int CompareMessages(test::Context& ctx, const Runner* runners, int count, int ca
         ctx.rng().Fill(in.data, sizeof(in.data));
         ctx.rng().Fill(in.statuses, sizeof(in.statuses));
         ctx.rng().Fill(&in.players, sizeof(in.players));
-        in.players.data = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(in.statuses));
+        in.players.data = in.statuses;
         in.players.length = ctx.rng().Below(6);
         in.players.capacity = 5;
         in.players.filled = static_cast<std::int32_t>(in.players.length);

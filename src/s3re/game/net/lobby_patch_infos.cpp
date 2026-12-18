@@ -449,7 +449,7 @@ void BuildScene(std::uint8_t* image, test::Rng& rng) {
     static const std::uint32_t kCodes[] = {102, 9, 0, 101};
     session->answerCode = rng.Chance(3, 4) ? kCodes[rng.Below(2)] : kCodes[2 + rng.Below(2)];
     auto* const addresses = &session->indexServerAddresses;
-    addresses->data = test::scene::SceneAt(kAddressesAt);
+    addresses->data = test::scene::ScenePtr(kAddressesAt);
     addresses->length = rng.Below(4);
     for (VectorBase* vector :
          std::initializer_list<VectorBase*>{&session->patchFiles, &session->patchVersions, &session->patchIds}) {

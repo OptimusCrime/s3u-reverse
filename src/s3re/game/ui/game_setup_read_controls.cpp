@@ -102,7 +102,7 @@ constexpr std::uint32_t kColumnB = 2;
 #pragma pack(pop)
 
 std::uintptr_t Entry(const PtrVector* v, std::int32_t index) {
-    return v->data + static_cast<std::uint32_t>(index) * 4u;
+    return reinterpret_cast<std::uintptr_t>(v->data) + static_cast<std::uint32_t>(index) * 4u;
 }
 std::uint32_t& Word(std::uintptr_t address) { return *reinterpret_cast<std::uint32_t*>(address); }
 

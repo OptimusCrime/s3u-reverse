@@ -511,7 +511,7 @@ std::uint32_t __fastcall LobbyClient_CGroup_AssignTextIds(lobby::Group* self, vo
     }
     // The old block (the elements need no destructor).
     const std::int32_t kept = ids->filled >= 0 ? 0 : ids->filled;
-    msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(ids->data)));
+    msvc6::GameOperatorDelete(ids->data);
     ids->filled = kept;
     ids->data = 0;
     ids->capacity = 0;
@@ -523,14 +523,13 @@ std::uint32_t __fastcall LobbyClient_CGroup_AssignTextIds(lobby::Group* self, vo
     ids->filled = from->filled;
     ids->capacity = from->capacity;
     if (static_cast<std::int32_t>(ids->capacity) > 0) {
-        ids->data = static_cast<std::uint32_t>(
-            reinterpret_cast<std::uintptr_t>(msvc6::GameOperatorNew(ids->capacity * sizeof(std::uint32_t))));
+        ids->data = msvc6::GameOperatorNew(ids->capacity * sizeof(std::uint32_t));
         if (ids->data == 0) {
             ids->filled = 0;
             ids->capacity = 0;  // (then the library's empty error hook 0x59f200)
         } else {
-            auto* const to = reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(ids->data));
-            const auto* const source = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(from->data));
+            auto* const to = static_cast<std::uint32_t*>(ids->data);
+            const auto* const source = static_cast<const std::uint32_t*>(from->data);
             for (std::int32_t i = 0; i < ids->filled; ++i) {
                 if (&to[i] != nullptr) {
                     to[i] = source[i];
@@ -557,8 +556,7 @@ void BuildEmptyGroups(VectorBase* result) {
     result->vtable = vtables::kWCBareVectorBase_CGroup;
     result->capacity = kVectorCapacity;
     result->filled = 0;
-    result->data = static_cast<std::uint32_t>(
-        reinterpret_cast<std::uintptr_t>(msvc6::GameOperatorNew(kVectorCapacity * kGroupBytes)));
+    result->data = msvc6::GameOperatorNew(kVectorCapacity * kGroupBytes);
     if (result->data == 0) {
         result->capacity = 0;
     }
@@ -1172,7 +1170,7 @@ VectorBase* HeapVector(std::uint8_t* base, std::uint32_t at, int which) {
     if (g_case.idCapacity[which] != 0) {
         auto* const block = static_cast<std::uint32_t*>(msvc6::GameOperatorNew(4 * g_case.idCapacity[which]));
         std::memcpy(block, g_case.ids[which], 4 * g_case.idCapacity[which]);
-        vector->data = Word(block);
+        vector->data = block;
     }
     return vector;
 }
@@ -1181,16 +1179,16 @@ VectorBase* HeapVector(std::uint8_t* base, std::uint32_t at, int which) {
 // contents, then a marker in place of the pointer (freed).
 void TakeBlock(VectorBase* vector, bool heap, std::int32_t elements, std::vector<std::uint32_t>* out) {
     if (!heap || vector->data == 0) {
-        out->push_back(Place(vector->data));
+        out->push_back(Place(reinterpret_cast<std::uintptr_t>(vector->data)));
         return;
     }
     out->push_back(0xB10C);
-    const auto* const block = AsPointer<const std::uint32_t>(vector->data);
+    const auto* const block = static_cast<const std::uint32_t*>(vector->data);
     for (std::int32_t i = 0; i < elements; ++i) {
         out->push_back(block[i]);
     }
-    msvc6::GameOperatorDelete(AsPointer<void>(vector->data));
-    vector->data = 0xB10C;
+    msvc6::GameOperatorDelete(vector->data);
+    vector->data = reinterpret_cast<void*>(0xB10C);
 }
 
 Run RunOne(void* fn, int op, const std::vector<std::uint8_t>& start) {
@@ -1230,7 +1228,7 @@ Run RunOne(void* fn, int op, const std::vector<std::uint8_t>& start) {
             for (std::int32_t i = 0; i < images->filled && i < 6; ++i) {
                 Build(reinterpret_cast<String*>(block + i * kImageBytes + kImageText), g_case.specs[i % 3]);
             }
-            images->data = Word(block);
+            images->data = block;
         }
     } else if (op == kFullOp || op == kCopyOp) {
         Build(StringAt(group, kStringOffsets[0]), g_case.specs[0]);  // read only when aliased
@@ -1239,7 +1237,7 @@ Run RunOne(void* fn, int op, const std::vector<std::uint8_t>& start) {
     } else if (op == kRemoveOp) {
         auto* const players = &group->players;
         players->vtable = Word(g_vectorVtable);
-        players->data = Word(base + kElementsAt);
+        players->data = base + kElementsAt;
         for (std::uint32_t i = 0; i < 4; ++i) {
             *reinterpret_cast<std::uint32_t*>(base + kElementsAt + i * kPlayerBytes) = Word(g_elementVtable);
         }
@@ -1449,10 +1447,12 @@ std::uint32_t __fastcall WrongRemove(lobby::Group* self, void* /*edx*/, std::uin
         return 0;
     }
     for (std::int32_t i = index; i < static_cast<std::int32_t>(players->length); ++i) {
-        const std::uint32_t to = players->data + static_cast<std::uint32_t>(i) * kPlayerBytes;
+        const std::uint32_t to =
+            reinterpret_cast<std::uintptr_t>(players->data) + static_cast<std::uint32_t>(i) * kPlayerBytes;
         Call1(kPlayerAssign, AsPointer<void>(to), to + kPlayerBytes);
     }
-    void* const last = AsPointer<void>(players->data + players->length * kPlayerBytes - kPlayerBytes);
+    void* const last = AsPointer<void>(reinterpret_cast<std::uintptr_t>(players->data) +
+                                       players->length * kPlayerBytes - kPlayerBytes);
     Call1((*static_cast<const std::uintptr_t* const*>(last))[0], last, 0);
     players->length -= 1;
     players->filled -= 1;

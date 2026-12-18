@@ -424,7 +424,7 @@ void Compare(test::Context& ctx, HandlerFn original, HandlerFn ours, int cases) 
         rng.Fill(initial.data(), initial.size());
         auto* const session = reinterpret_cast<LobbySession*>(initial.data());
         auto* const chats = &session->privateChats;
-        chats->data = test::scene::SceneAt(kChatsAt);
+        chats->data = test::scene::ScenePtr(kChatsAt);
         chats->length = rng.Chance(1, 5) ? 0 : 1 + rng.Below(4);
         if (rng.Chance(1, 4)) {
             session->server = 0;

@@ -631,7 +631,7 @@ void InstallStubs(test::CalleeStubs& stubs) {
         const std::uint32_t local = Address(w) + s;
         *static_cast<std::uint32_t*>(Pointer(local + 4)) = rng.Next32();  // the id
         auto* const players = static_cast<VectorBase*>(Pointer(local + 0x9c));
-        players->data = test::scene::SceneAt(kPlayersAt);
+        players->data = test::scene::ScenePtr(kPlayersAt);
         players->length = rng.Below(4);
         return local;
     });
@@ -691,7 +691,7 @@ void Compare(test::Context& ctx, RunChatCommandFn original, RunChatCommandFn our
         auto* const groups = &session->groups;
         groups->vtable = test::scene::ThisVtableAddress();
         groups->length = rng.Chance(1, 6) ? 0 : 1 + rng.Below(4);
-        groups->data = test::scene::SceneAt(kGroupsAt);
+        groups->data = test::scene::ScenePtr(kGroupsAt);
         session->ownPlayer = reinterpret_cast<lobby::Player*>(test::scene::SceneAt(kOwnPlayerAt));
         PutCommandText(initial.data(), rng);
         const std::uint32_t throwAt = rng.Chance(1, 3) ? 1 + rng.Below(40) : 0;

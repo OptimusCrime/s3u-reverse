@@ -72,7 +72,7 @@ struct RepeatRecord {
 };
 template <typename Record>
 std::uint8_t* PacketAt(const watcom::VectorBase& v, std::uint32_t index) {
-    return reinterpret_cast<Record* const*>(static_cast<std::uintptr_t>(v.data))[index]->packet;
+    return static_cast<Record* const*>(v.data)[index]->packet;
 }
 std::uint8_t* RepeatedPacket(const net::NetThread* thread, std::uint32_t index) {
     return PacketAt<RepeatRecord>(thread->acknowledge_vector, index);

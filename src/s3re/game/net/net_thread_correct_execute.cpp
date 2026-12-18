@@ -154,7 +154,7 @@ std::uint32_t CurrentKey(watcom::SkipListIterBase* iterator) {
 
 // The element `i` of a pointer vector through the checked operator[].
 std::uint32_t At(VectorBase* vector, std::uint32_t i) {
-    return Words(vector->data)[static_cast<std::uint32_t>(vector->Index(i))];
+    return vector->Words()[static_cast<std::uint32_t>(vector->Index(i))];
 }
 
 // 0x46d935..0x46d988: the entry's execute types deleted (in a copy of its
@@ -166,7 +166,7 @@ void DeleteExecuteTypes(watcom::SkipListIterBase* iterator) {
     framework::UndoOnUnwind(  // state 2
         [&] {
             for (std::uint32_t i = 0; i < copy->length; ++i) {
-                const std::uint32_t type = Words(copy->data)[i];
+                const std::uint32_t type = copy->Words()[i];
                 if (type != 0) {
                     S3RE_CALL(kExecuteTypeDelete, msvc6::ScalarDeletingDestructor_46db20)(type, nullptr, 1);
                 }
@@ -340,7 +340,7 @@ void InstallStubs(test::CalleeStubs& stubs) {
         const std::uint32_t entry = g_plan.position - 1;
         auto* const out = reinterpret_cast<VectorBase*>(static_cast<std::uintptr_t>(args[0]));
         std::memset(out, 0, sizeof(*out));
-        out->data = SceneAt(kTypes + 0x20 * entry);
+        out->data = reinterpret_cast<void*>(SceneAt(kTypes + 0x20 * entry));
         out->capacity = 8;
         out->filled = static_cast<std::int32_t>(g_plan.lengths[entry]);
         out->length = g_plan.lengths[entry];

@@ -166,8 +166,7 @@ void ShowMessageOfTheDay(CLobbyDialog* self, ServerInfoArgs& a) {
     }
     for (std::int32_t i = 0; static_cast<Dword>(i) < lines.length; ++i) {
         const Dword index = S3RE_CALL(si::kIndexCheck, WCValOrderedVector_String_IndexCheck)(&lines, nullptr, i);
-        self->message_view.AppendLine(reinterpret_cast<const String*>(static_cast<std::uintptr_t>(lines.data)) + index,
-                                      1);
+        self->message_view.AppendLine(static_cast<const String*>(lines.data) + index, 1);
     }
     self->message_view.ScrollTo(0);
 }
@@ -392,7 +391,7 @@ int Compare(test::Context& ctx, ShowServerInfoFn ours, int cases) {
                 for (Dword k = 0; k < 5; ++k) {
                     msvc6::String_FromChars(&lines[k], nullptr, kChars + (k % 3), 1);
                 }
-                args.lines.data = Addr(lines);
+                args.lines.data = lines;
                 args.lines.length = lineCount;
                 f(reinterpret_cast<CLobbyDialog*>(Addr(g_dialog)), nullptr, args);
                 for (String& line : lines) {

@@ -221,8 +221,7 @@ CFTPThread* __fastcall CFTPThread_ConstructFiles(CFTPThread* ftp, void*, const S
             const_cast<VectorBase*>(files), nullptr, i);
         S3RE_CALL(kStringVectorInsertAt, watcom::StringVector_InsertAt)(
             &ftp->files, nullptr, ftp->files.length,
-            reinterpret_cast<const msvc6::String*>(
-                static_cast<std::uintptr_t>(files->data + index * sizeof(String))));
+            reinterpret_cast<const msvc6::String*>(files->Bytes() + index * sizeof(String)));
     }
     msvc6::String_Destroy(&unused, nullptr);
     return ftp;
@@ -264,10 +263,9 @@ CFTPThread* __fastcall CFTPThread_ConstructFile(CFTPThread* ftp, void*, const St
     S3RE_CALL(kStringVectorInsertAt, watcom::StringVector_InsertAt)(
         &ftp->files, nullptr, ftp->files.length,
         &file);
-    const auto* const first = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(
-        ftp->files.data + S3RE_CALL(kStringVectorIndex, WCValOrderedVector_String_IndexCheck)(
-                              &ftp->files, nullptr, 0) *
-                              sizeof(String)));
+    const auto* const first = reinterpret_cast<const String*>(
+        ftp->files.Bytes() +
+        S3RE_CALL(kStringVectorIndex, WCValOrderedVector_String_IndexCheck)(&ftp->files, nullptr, 0) * sizeof(String));
     GameDebugLog(texts::kFtpThreeStrings, CStrOrNull(ftp->host), CStrOrNull(ftp->path), CStrOrNull(*first));
     // `file` destroyed: erase, then _Tidy(true) inlined.
     file.Erase(0, kNpos);
@@ -358,7 +356,7 @@ void SetupFtp(test::Rng& rng, bool withFiles) {
         return;
     }
     auto* const files = reinterpret_cast<VectorBase*>(ScenePtr(kFiles));
-    files->data = SceneAt(kFileStrings);
+    files->data = ScenePtr(kFileStrings);
     files->length = rng.Below(7);
     files->capacity = 6;
     files->filled = static_cast<std::int32_t>(files->length);
@@ -368,7 +366,7 @@ void SetupFtp(test::Rng& rng, bool withFiles) {
         PutString(kFileStrings + 16 * k, kFileTexts + 0x40 * k, name, static_cast<std::uint8_t>(rng.Below(3)), rng);
     }
     auto* const sizes = reinterpret_cast<VectorBase*>(ScenePtr(kSizes));
-    sizes->data = SceneAt(kSizesBlock);
+    sizes->data = ScenePtr(kSizesBlock);
     sizes->length = rng.Below(7);
     sizes->capacity = 8;
     sizes->filled = static_cast<std::int32_t>(sizes->length);

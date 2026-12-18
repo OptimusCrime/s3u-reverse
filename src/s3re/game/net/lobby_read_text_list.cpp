@@ -103,10 +103,10 @@ void DestroyListInline(VectorBase* v) {
     watcom::ErrorHook(v);
     for (std::int32_t i = 0; i < v->filled; ++i) {
         S3RE_CALL(kStringDeletingDestructor, msvc6::ScalarDeletingDestructor_44e300)(
-            v->data + static_cast<std::uint32_t>(i) * 16,
+            reinterpret_cast<std::uintptr_t>(v->data) + static_cast<std::uint32_t>(i) * 16,
             nullptr, 0);
     }
-    msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(v->data)));
+    msvc6::GameOperatorDelete(v->data);
 }
 
 }  // namespace
@@ -145,7 +145,7 @@ VectorBase* __fastcall Lobby_CLMGeneric_ReadTextList(framework::CLMGeneric* self
         const auto allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(_AddressOfReturnAddress()) -
                                                          kListBelowReturnSlot);
         for (std::int32_t i = 0; result->data != 0 && i < result->filled; ++i) {
-            reinterpret_cast<String*>(static_cast<std::uintptr_t>(result->data + static_cast<std::uint32_t>(i) * 16))
+            reinterpret_cast<String*>(result->Bytes() + static_cast<std::uint32_t>(i) * 16)
                 ->allocator = allocator;
         }
         done = true;

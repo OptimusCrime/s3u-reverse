@@ -80,7 +80,7 @@ constexpr std::uintptr_t kVectorError = 0x0059f200;            // NoOp (the libr
 #pragma pack(pop)
 
 std::uintptr_t Entry(const PtrVector* v, std::int32_t index) {
-    return v->data + static_cast<std::uint32_t>(index) * 4u;
+    return reinterpret_cast<std::uintptr_t>(v->data) + static_cast<std::uint32_t>(index) * 4u;
 }
 std::uint32_t& Word(std::uintptr_t address) { return *reinterpret_cast<std::uint32_t*>(address); }
 
@@ -110,7 +110,7 @@ void ResizeInline(PtrVector* v, std::uint32_t n) {
     }
     msvc6::GameOperatorDelete(v->Words());
     v->filled = keep;
-    v->data = block;
+    v->data = reinterpret_cast<void*>(block);
     v->capacity = n;
     if (v->length > n) {
         v->length = n;

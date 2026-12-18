@@ -211,7 +211,7 @@ void __fastcall GameConfig_SetCampaignId(GameConfig* self, void*, std::int32_t i
     index = 0;
     if (ids->length != 0 && Find(ids, &id, kFindFirst, &index) != 0) {
         // 0x413fd9: the elements after it move down one place.
-        auto* data = reinterpret_cast<std::int32_t*>(static_cast<std::uintptr_t>(ids->data));
+        auto* data = static_cast<std::int32_t*>(ids->data);
         for (std::int32_t i = index; i < static_cast<std::int32_t>(ids->length) - 1; ++i) {
             data[i] = data[i + 1];
         }
@@ -338,12 +338,8 @@ void CompareMembers(test::Context& ctx, const ConfigMembers& candidate, int case
         }
         const auto* ia = reinterpret_cast<const watcom::VectorBase*>(a->campaign_ids);
         const auto* ib = reinterpret_cast<const watcom::VectorBase*>(b->campaign_ids);
-        const bool sameIds =
-            SameConfig(ctx, bytesA, bytesB) &&
-            S3RE_EXPECT(ia->length == 0 ||
-                        std::memcmp(reinterpret_cast<const void*>(static_cast<std::uintptr_t>(ia->data)),
-                                    reinterpret_cast<const void*>(static_cast<std::uintptr_t>(ib->data)),
-                                    ia->length * 4) == 0);
+        const bool sameIds = SameConfig(ctx, bytesA, bytesB) &&
+                             S3RE_EXPECT(ia->length == 0 || std::memcmp(ia->data, ib->data, ia->length * 4) == 0);
         Original_GameConfig_Destruct(a, nullptr);
         candidate.destruct(b, nullptr);
         if (!sameIds) {

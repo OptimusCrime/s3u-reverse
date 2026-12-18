@@ -77,12 +77,12 @@ bool Reallocate(VectorBase* self, std::uint32_t n, std::uint32_t size, bool clam
         for (std::int32_t i = 0; i < keep; ++i) {
             const std::uint32_t to = block + static_cast<std::uint32_t>(i) * size;
             if (to != 0) {
-                CopyElement(to, self->data + static_cast<std::uint32_t>(i) * size, size);
+                CopyElement(to, reinterpret_cast<std::uintptr_t>(self->data) + static_cast<std::uint32_t>(i) * size, size);
             }
         }
     }
-    msvc6::GameOperatorDelete(reinterpret_cast<void*>(self->data));
-    self->data = block;
+    msvc6::GameOperatorDelete(self->data);
+    self->data = reinterpret_cast<void*>(block);
     self->filled = keep;
     self->capacity = n;
     if (clampLength && self->length > n) {
@@ -107,20 +107,20 @@ std::uint32_t InsertAt(VectorBase* self, std::int32_t index, std::uint32_t value
     }
     const auto at = static_cast<std::uint32_t>(index);
     if (at == self->length) {
-        const std::uint32_t to = self->data + at * size;
+        const std::uint32_t to = reinterpret_cast<std::uintptr_t>(self->data) + at * size;
         if (to != 0) {
             CopyElement(to, value, size);
         }
     } else {
-        const std::uint32_t last = self->data + self->length * size;
+        const std::uint32_t last = reinterpret_cast<std::uintptr_t>(self->data) + self->length * size;
         if (last != 0) {
             CopyElement(last, last - size, size);
         }
         for (std::int32_t k = static_cast<std::int32_t>(self->length) - 2; k >= index; --k) {
-            const std::uint32_t from = self->data + static_cast<std::uint32_t>(k) * size;
+            const std::uint32_t from = reinterpret_cast<std::uintptr_t>(self->data) + static_cast<std::uint32_t>(k) * size;
             CopyElement(from + size, from, size);
         }
-        CopyElement(self->data + at * size, value, size);
+        CopyElement(reinterpret_cast<std::uintptr_t>(self->data) + at * size, value, size);
     }
     ++self->length;
     ++self->filled;
@@ -217,7 +217,7 @@ std::uint32_t __fastcall DwordSortedVectorInsert(VectorBase* self, void*, const 
         }
     }
     const auto at = static_cast<std::uint32_t>(index);
-    auto* const slots = reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(self->data));
+    auto* const slots = static_cast<std::uint32_t*>(self->data);
     if (at == self->length) {
         if (slots + at != nullptr) {
             slots[at] = *value;
@@ -290,8 +290,8 @@ VectorBase Instantiate(const Setup& s) {
     VectorBase v = s.vector;
     v.data = 0;
     if (s.block) {
-        v.data = reinterpret_cast<std::uintptr_t>(msvc6::GameOperatorNew(static_cast<std::uint32_t>(s.contents.size())));
-        std::memcpy(reinterpret_cast<void*>(v.data), s.contents.data(), s.contents.size());
+        v.data = msvc6::GameOperatorNew(static_cast<std::uint32_t>(s.contents.size()));
+        std::memcpy(v.data, s.contents.data(), s.contents.size());
     }
     return v;
 }
@@ -303,8 +303,8 @@ bool SameVectors(test::Context& ctx, VectorBase& a, VectorBase& b, std::uint32_t
     bool same = S3RE_EXPECT_EQ(a.data == 0, b.data == 0);
     for (std::uint32_t k = 0; same && a.data != 0 && k < defined.size() && k < a.capacity; ++k) {
         if (defined[k]) {
-            same = S3RE_EXPECT_MEM_EQ(reinterpret_cast<void*>(a.data + k * size),
-                                      reinterpret_cast<void*>(b.data + k * size), size);
+            same = S3RE_EXPECT_MEM_EQ(reinterpret_cast<void*>(a.Bytes() + k * size),
+                                      reinterpret_cast<void*>(b.Bytes() + k * size), size);
         }
     }
     msvc6::GameOperatorDelete(reinterpret_cast<void*>(a.data));

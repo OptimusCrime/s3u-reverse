@@ -309,12 +309,12 @@ void Compare(test::Context& ctx, OpenPrivateChatFn original, OpenPrivateChatFn o
         auto* const session = reinterpret_cast<LobbySession*>(initial.data());
         auto* const groups = &session->groups;
         groups->vtable = test::scene::ThisVtableAddress();
-        groups->data = test::scene::SceneAt(kGroupsAt);
+        groups->data = test::scene::ScenePtr(kGroupsAt);
         groups->length = rng.Chance(1, 4) ? 0 : 1 + rng.Below(4);
         for (std::uint32_t k = 0; k < 4; ++k) {
             auto* const players = reinterpret_cast<VectorBase*>(initial.data() + kGroupsAt + k * kGroupBytes + 0x9c);
             players->vtable = test::scene::ThisVtableAddress();
-            players->data = test::scene::SceneAt(kPlayersAt);
+            players->data = test::scene::ScenePtr(kPlayersAt);
             players->length = rng.Chance(1, 4) ? 0 : 1 + rng.Below(4);
         }
         const std::uint32_t throwAt = rng.Chance(1, 3) ? 1 + rng.Below(30) : 0;

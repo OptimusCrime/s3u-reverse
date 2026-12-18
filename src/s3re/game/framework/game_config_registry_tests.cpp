@@ -364,7 +364,7 @@ RegistryRun RunRegistry(ConfigFn fn, const ConfigStart& start) {
     }
     g_log = nullptr;
     if (g_tested == kReadSettings) {
-        const auto* entries = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(servers->data));
+        const auto* entries = static_cast<const String*>(servers->data);
         for (std::uint32_t i = 0; entries != nullptr && i < servers->length && i < servers->capacity; ++i) {
             run.servers.push_back(entries[i].ptr != nullptr ? std::string(entries[i].ptr, entries[i].len)
                                                            : std::string("<null>"));
@@ -381,7 +381,7 @@ RegistryRun RunRegistry(ConfigFn fn, const ConfigStart& start) {
     run.playerName = TakeText(&config->player_name);
     run.fontName = TakeText(&config->font_name);
     run.idFields = {ids->capacity, static_cast<std::uint32_t>(ids->filled), ids->length, ids->grow};
-    const auto* data = reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(ids->data));
+    const auto* data = static_cast<const std::int32_t*>(ids->data);
     for (std::uint32_t i = 0; data != nullptr && i < ids->length && i < ids->capacity; ++i) {
         run.idFields.push_back(static_cast<std::uint32_t>(data[i]));
     }

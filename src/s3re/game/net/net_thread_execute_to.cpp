@@ -102,9 +102,9 @@ void DropRequest(net::NetThread* view, const ExecuteEntry* entry) {
     std::uint32_t value = key;
     if (requests->length != 0 &&
         requests->Find(&value, kFindExact, &pos) != 0) {
-        const std::uint32_t request = Words(requests->data)[pos];
+        const std::uint32_t request = requests->Words()[pos];
         for (; pos < static_cast<std::int32_t>(requests->length - 1); ++pos) {
-            Words(requests->data)[pos] = Words(requests->data)[pos + 1];
+            requests->Words()[pos] = requests->Words()[pos + 1];
         }
         --requests->length;
         --requests->filled;
@@ -150,7 +150,7 @@ void __fastcall CNetThread_OnNetExecuteTo(NetThread* self, void*, const std::uin
     VectorBase* const executes = &view->acknowledge_vector;
     std::uint32_t i = 0;
     while (i < executes->length) {
-        ExecuteEntry* const entryAddress = reinterpret_cast<ExecuteEntry*>(Words(executes->data)[i]);
+        ExecuteEntry* const entryAddress = reinterpret_cast<ExecuteEntry*>(executes->Words()[i]);
         const auto* const entry = entryAddress;
         if (entry->step > self->last_step) {
             ++i;
@@ -244,7 +244,7 @@ void Setup(test::Rng& r, std::uint8_t* b) {
     self->local_index = r.Below(3);
     kit::Put(b, kMessage + 4, 95 + r.Below(20));
     const std::uint32_t entries = r.Chance(1, 6) ? 0 : r.Below(7);
-    view->acknowledge_vector.data = static_cast<std::uint32_t>(base + kExecuteBlock);
+    view->acknowledge_vector.data = reinterpret_cast<void*>(base + kExecuteBlock);
     view->acknowledge_vector.length = entries;
     view->acknowledge_vector.filled = static_cast<std::int32_t>(entries);
     view->acknowledge_vector.capacity = 8;
@@ -258,7 +258,7 @@ void Setup(test::Rng& r, std::uint8_t* b) {
     const std::uint32_t requests = r.Chance(1, 5) ? 0 : r.Below(7);
     view->requests_sorted.vtable = static_cast<std::uint32_t>(base + kVectorVtable);
     kit::Put(b, kVectorVtable + 4 * kFindSlot, Word(reinterpret_cast<const void*>(&FindStub)));
-    view->requests_sorted.data = static_cast<std::uint32_t>(base + kRequestBlock);
+    view->requests_sorted.data = reinterpret_cast<void*>(base + kRequestBlock);
     view->requests_sorted.length = requests;
     view->requests_sorted.filled = static_cast<std::int32_t>(requests + r.Below(2));
     for (std::uint32_t i = 0; i < 8; ++i) {

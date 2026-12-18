@@ -334,7 +334,7 @@ void __fastcall Lobby_CUDPSession_Destroy(s3re::game::lobby::CUDPSession* self, 
     senders.length = 0;
     senders.vtable = vtables::kWCBareVectorBase_voidp;
     if (senders.data != 0) {
-        msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(senders.data)));
+        msvc6::GameOperatorDelete(senders.data);
     }
     senders.vtable = vtables::kWCExcept;
     framework::EraseAndFree(&session->local.host);
@@ -730,8 +730,8 @@ bool SameSession(test::Context& ctx, const CUDPSession& a, const CUDPSession& b)
     same &= S3RE_EXPECT_EQ(va.length, vb.length);
     same &= S3RE_EXPECT_EQ(va.grow, vb.grow);
     if (same && va.data != 0 && va.vtable == vtables::kWCPtrSortedVector_CSocketAddress) {
-        const auto* ea = reinterpret_cast<SocketAddress* const*>(static_cast<std::uintptr_t>(va.data));
-        const auto* eb = reinterpret_cast<SocketAddress* const*>(static_cast<std::uintptr_t>(vb.data));
+        const auto* ea = static_cast<SocketAddress* const*>(va.data);
+        const auto* eb = static_cast<SocketAddress* const*>(vb.data);
         for (std::uint32_t i = 0; i < va.length && same; ++i) {
             same &= S3RE_EXPECT_EQ(ea[i] == nullptr, eb[i] == nullptr);
             if (same && ea[i] != nullptr) {

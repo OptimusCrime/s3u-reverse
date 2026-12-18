@@ -167,7 +167,7 @@ std::uint32_t ErrorHook(VectorBase* self) {
 }
 
 std::uint32_t Element(const VectorBase* self, std::int32_t index, std::uint32_t size) {
-    return self->data + static_cast<std::uint32_t>(index) * size;
+    return reinterpret_cast<std::uintptr_t>(self->data) + static_cast<std::uint32_t>(index) * size;
 }
 
 // The shift and the destruction of the last element; EAX of the original:
@@ -226,7 +226,7 @@ std::uint32_t CopyPart(VectorBase* self, const VectorBase* from, std::uint32_t s
         self->data = 0;
         return self->capacity;
     }
-    self->data = reinterpret_cast<std::uintptr_t>(msvc6::GameOperatorNew(self->capacity * size));
+    self->data = msvc6::GameOperatorNew(self->capacity * size);
     if (self->data == 0) {
         self->filled = 0;
         self->capacity = 0;
@@ -294,9 +294,9 @@ bool GrowForInsert(VectorBase* self, const ElementType& type) {
             game::framework::DestructorOf(static_cast<std::uintptr_t>(Element(self, i, type.size))).DeletingDestructor(0);
         }
     }
-    msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(self->data)));
+    msvc6::GameOperatorDelete(self->data);
     self->filled = keep;
-    self->data = block;
+    self->data = reinterpret_cast<void*>(block);
     self->capacity = capacity;
     if (self->length > capacity) {
         self->length = capacity;
@@ -433,7 +433,7 @@ std::uint32_t __fastcall DwordVector_AssignFull_5de1a0(VectorBase* self, void* /
         return 0;  // the original leaves the caller's EAX
     }
     const std::int32_t keep = self->filled < 0 ? self->filled : 0;
-    msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(self->data)));
+    msvc6::GameOperatorDelete(self->data);
     self->filled = keep;
     self->data = 0;
     self->capacity = 0;
@@ -606,10 +606,10 @@ Run RunOne(LobbyVector1Fn fn, int op, const std::vector<std::uint8_t>& start, st
     self->vtable = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_fakeVtable));
     // Blocks: in the world for the removals and checks; for the copies the
     // other's block in the world, ours freed by the assignment: a heap block.
-    self->data = worldWord + kBlockAt;
-    other->data = worldWord + kBlockAt;
+    self->data = reinterpret_cast<void*>(worldWord + kBlockAt);
+    other->data = reinterpret_cast<void*>(worldWord + kBlockAt);
     if (op == kOpAssign) {
-        self->data = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(msvc6::GameOperatorNew(8)));
+        self->data = msvc6::GameOperatorNew(8);
     }
     for (std::uint32_t at = kBlockAt; at + 4 <= kWorldBytes; at += 4) {
         // Element vtables: every dword that could be an element start.
@@ -635,9 +635,9 @@ Run RunOne(LobbyVector1Fn fn, int op, const std::vector<std::uint8_t>& start, st
             // The source likewise when the vector copies itself.
             std::uint32_t source = a[0];
             if (Relative(source) >= kWorldBytes) {
-                source = source - vector->data + kWorldBytes;
+                source = source - reinterpret_cast<std::uintptr_t>(vector->data) + kWorldBytes;
             }
-            return Log(kAddressCopy, absolute - vector->data, &source, 1, g_results[0]);
+            return Log(kAddressCopy, absolute - reinterpret_cast<std::uintptr_t>(vector->data), &source, 1, g_results[0]);
         });
         stubs.Install<0, kErrorHook>([](game::CGameData*, std::uint32_t self, A a) {
             return Log(kErrorHook, self, a, 0, 0);  // a bare ret: EAX unchanged (0 where it matters)
@@ -655,12 +655,12 @@ Run RunOne(LobbyVector1Fn fn, int op, const std::vector<std::uint8_t>& start, st
         run.eax = fn(self, nullptr, arg);
     }
     for (VectorBase* v : {self, other}) {
-        const std::uint32_t data = Relative(v->data);
+        const std::uint32_t data = Relative(reinterpret_cast<std::uintptr_t>(v->data));
         run.fields.insert(run.fields.end(), {v->unk04, data < kWorldBytes ? data : (v->data != 0 ? 1u : 0u),
                                              v->capacity, static_cast<std::uint32_t>(v->filled), v->length, v->grow});
         // The copied block's contents.
         if (data >= kWorldBytes && v->data != 0 && op == kOpAssign && !aliased && v->filled > 0 && v->filled < 64) {
-            const auto* words = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(v->data));
+            const auto* words = static_cast<const std::uint32_t*>(v->data);
             run.fields.insert(run.fields.end(), words, words + v->filled);
         }
         std::memset(v, 0, sizeof(VectorBase));
@@ -855,7 +855,7 @@ InsertRun RunInsert(const InsertOp& op, LobbyVector2Fn fn, const std::vector<std
         std::memcpy(block + k * op.size, &vtable, 4);
     }
     g_oldBlock = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(block));
-    self->data = g_oldBlock;
+    self->data = reinterpret_cast<void*>(g_oldBlock);
     {
         test::CalleeStubs stubs;
         stubs.SetWorld(reinterpret_cast<game::CGameData*>(world.data()));
@@ -881,10 +881,10 @@ InsertRun RunInsert(const InsertOp& op, LobbyVector2Fn fn, const std::vector<std
         run.eax = fn(self, nullptr, index, value);
     }
     for (auto& call : run.calls) {
-        call.self = Place(call.self, self->data);
-        call.args[0] = Place(call.args[0], self->data);
+        call.self = Place(call.self, reinterpret_cast<std::uintptr_t>(self->data));
+        call.args[0] = Place(call.args[0], reinterpret_cast<std::uintptr_t>(self->data));
     }
-    const std::uint32_t data = self->data == g_oldBlock ? 1u : (self->data == 0 ? 0u : 2u);
+    const std::uint32_t data = self->data == reinterpret_cast<void*>(g_oldBlock) ? 1u : (self->data == nullptr ? 0u : 2u);
     run.fields = {data, self->capacity, static_cast<std::uint32_t>(self->filled), self->length, self->grow, self->unk04};
     std::memset(self, 0, sizeof(VectorBase));
     if (data == 1) {
@@ -1062,7 +1062,7 @@ FindRun RunFind(LobbyVector2Fn fn, const std::vector<std::uint8_t>& start) {
     auto* const self = reinterpret_cast<VectorBase*>(world.data());
     const auto base = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(world.data()));
     self->vtable = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_findVtable));
-    self->data = base + 0x100;
+    self->data = reinterpret_cast<void*>(base + 0x100);
     {
         test::CalleeStubs stubs;
         stubs.SetWorld(reinterpret_cast<game::CGameData*>(world.data()));
@@ -1100,7 +1100,7 @@ std::uint32_t __fastcall WrongFind(VectorBase* self, void* /*edx*/, std::uint32_
         const auto* const vtable = *reinterpret_cast<const std::uintptr_t* const*>(self);
         if (self->Find(reinterpret_cast<const void*>(value), kFindModeIndex, &index) != 0) {
             CallOn(S3RE_CALL_AS(kPrivateChatAssign, game::LobbyClient_CPrivateChat_Assign, This1Fn), result,
-                   self->data);
+                   static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->data)));
             return 1;
         }
     }

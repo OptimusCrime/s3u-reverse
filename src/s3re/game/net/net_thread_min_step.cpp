@@ -97,7 +97,7 @@ std::uint32_t __fastcall CNetThread_MinActivePlayerStep(NetThread* self, void*) 
     std::uint32_t lowest = kNoStep;
     for (std::uint32_t i = 0; i < ids.length; ++i) {
         const std::uint32_t at = ids.Index(i);
-        const auto* const data = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(ids.data));
+        const auto* const data = static_cast<const std::uint32_t*>(ids.data);
         if (self->player_active[data[at]] == 0) {
             continue;
         }
@@ -136,7 +136,7 @@ std::uint32_t __fastcall AssignStub(std::uint32_t self, void*, std::uint32_t sou
     const auto* const from = reinterpret_cast<const VectorBase*>(static_cast<std::uintptr_t>(source));
     to->data = from->data;
     to->length = from->length;
-    const std::uint32_t args[2] = {from->data, from->length};
+    const std::uint32_t args[2] = {reinterpret_cast<std::uintptr_t>(from->data), from->length};
     return kit::Record(kIntVectorAssign, self, args, 2, false);
 }
 
@@ -168,7 +168,7 @@ void Setup(test::Rng& r, std::uint8_t* b) {
         }
     }
     r.Fill(&g_choices.list, sizeof(VectorBase));
-    g_choices.list.data = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(b) + kIdBlock);
+    g_choices.list.data = reinterpret_cast<void*>(reinterpret_cast<std::uintptr_t>(b) + kIdBlock);
     g_choices.list.length = count;
     g_choices.resize = r.Chance(1, 4) ? 0 : 1;
 }

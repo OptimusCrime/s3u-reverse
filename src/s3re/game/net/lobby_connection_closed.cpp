@@ -468,7 +468,7 @@ void Compare(test::Context& ctx, ConnectionClosedFn original, ConnectionClosedFn
         auto* const session = reinterpret_cast<LobbySession*>(initial.data());
         auto* const chats = &session->privateChats;
         chats->vtable = test::scene::ThisVtableAddress();
-        chats->data = test::scene::SceneAt(kElementsAt);
+        chats->data = test::scene::ScenePtr(kElementsAt);
         chats->length = rng.Chance(1, 4) ? 0 : 1 + rng.Below(kElements);
         const std::uint32_t allocator =
             rng.Chance(1, 2) ? 0 : static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&TestAllocator));
