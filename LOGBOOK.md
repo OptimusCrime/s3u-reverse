@@ -20,7 +20,7 @@ replay, savegame, random map and menus are identical to the original
 are all our own; only the numbers of the tables come from the user's
 game, through `s3re_data.dat`.
 
-**Stage 4 (idiomatic C++) is under way:** 76.7% of the functions are
+**Stage 4 (idiomatic C++) is under way:** 76.9% of the functions are
 ordinary C++ (`tools/idiomatic.py`, `docs/progress.html`). Vectors know their
 elements' class, virtual calls go through interfaces, classes have real
 methods. Batches run as subagents by `docs/tools/stage4_batches.md`.
@@ -194,6 +194,7 @@ to 72.9% (unchecked casts 4,350 -> 3,458, untyped objects 809 -> 597).
 | 76b30ff8 | string members and thread destructors typed (`CWin32Handle*` part at +4, `CEventFile*`) | 76.6% |
 | 52405007 | `tools/declare_callees.py` handles template parameter types and forward-declared types again (regen.sh works) | 76.6% |
 | 40869b9e | the application classes typed (CApplication chain, `framework::ThreadThis<X>`); the message's counts should read 13 functions in win32_app_destructors.cpp and 17 changed constructors/destructors | 76.7% |
+| 8ce8725a | `g_app` is a `framework::CApplication*`, window classes (`CWindowBase*`) and net/menu thread destructors typed (message's "5 WindowProcs" should read 4) | 76.9% |
 
 - **Evidence per batch:** debug and direct-release builds, inventory check,
   `code_diff` read function by function, in-process tests of everything
@@ -228,11 +229,11 @@ to 72.9% (unchecked casts 4,350 -> 3,458, untyped objects 809 -> 597).
   Batch 8's commit message says 20 emulator specs; it was 19.
 - Batches typically took 35-65 minutes and 240-300k tokens each.
 
-**Next time:** (0) framework untyped (120): folded_getters.cpp, win32_throwers.cpp,
-win32_windows.cpp, win32_app_start.cpp, framework_helpers.cpp,
-directx_input.cpp; `g_app` as `framework::CApplication*` (about 40 uses);
-the uintptr-part deleting destructors (menus draw thread, net thread base)
-so MenusDrawThread_Destroy / CNetThreadBase_Destroy can be typed;
+**Next time:** (0) framework untyped (113): win32_throwers.cpp and directx_input.cpp (the
+throwers and DirectX exceptions as CException subclasses, ~16),
+framework_helpers.cpp, win32_app_start.cpp (needs a place type for the
+CMessageQueue part, like ThreadThis), folded_getters.cpp (shared between
+classes: per-class views or direct field reads); CFTPThread_Destroy;
 `MessageQueue : CWaitable`;
 (1) the last 34 vector-data conversions (4 kept on purpose, null-slot tests): number-based `Call(...)`
 helpers in lobby_chat_log (`BacklogAt`/`AssignFromTemporary`),
