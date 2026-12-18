@@ -126,13 +126,13 @@ void Crt_OperatorDelete();
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall CControl_OnLButtonDown(std::uintptr_t self, void* edx, ui::Message message);  // ui/screen_element.cpp
+std::uint32_t __fastcall CControl_OnLButtonDown(ui::ElementThis<ui::CControl>* self, void* edx, ui::Message message);  // ui/screen_element.cpp
 // debug_log.cpp
 void __cdecl Hooked_DebugLog(const char*, ...);
 // graphics/directx_surface.cpp
 // graphics/graphics_helpers.cpp
 // ui/controls.cpp
-void __fastcall CControl_Destroy(std::uintptr_t self, void*);
+void __fastcall CControl_Destroy(ui::ElementThis<ui::CControl>* self, void*);
 // ui/screen_element.cpp
 gfx::CGraphicsData* __cdecl Dialog_GraphicsData();
 ui::CScreenElement* __fastcall CStaticControl_Construct(s3re::game::ui::CScreenElement* self, void*, const RECT* rect);
@@ -200,7 +200,7 @@ std::uint32_t PlaceMember(ui::CScreenElement* element, LONG left, LONG top, LONG
 }  // namespace
 
 // Purpose: Draws a control (its element part's DrawRect).
-std::uint32_t __fastcall CControl_Draw(std::uintptr_t self, void*, framework::CSurface* surface, const RECT* a,
+std::uint32_t __fastcall CControl_Draw(ui::ElementThis<ui::CControl>* self, void*, framework::CSurface* surface, const RECT* a,
                                        const RECT* b) {
     auto* const control = ObjectFromElement<ui::CControl>(self);
     return control->Element()->DrawRect(surface, a, b);
@@ -236,7 +236,7 @@ std::uint32_t __fastcall CScreen_HasQueuedMessages(const ui::CScreen* self, void
 
 // Purpose: Left click on an edit field: a disabled one ignores it, an
 // enabled one handles it as a control (focus, tooltip).
-std::uint32_t __fastcall CEditControl_OnLButtonDown(std::uintptr_t self, void*, Message message) {
+std::uint32_t __fastcall CEditControl_OnLButtonDown(ui::ElementThis<ui::CEditControl>* self, void*, Message message) {
     auto* const edit = ObjectFromElement<ui::CEditControl>(self);
     if (edit->disabled != 0) {
         return S3RE_CALL_AS(kElementOnLButtonDown, CScreenElement_OnLButtonDown, MessageHandlerFn)(
@@ -247,7 +247,7 @@ std::uint32_t __fastcall CEditControl_OnLButtonDown(std::uintptr_t self, void*, 
 
 // Purpose: Moves a vertical scroll bar: its group moves, and the track
 // between the arrow buttons follows.
-std::uint32_t __fastcall CVScrollBar_OnMoved(std::uintptr_t self, void*, const RECT* rect, std::uint32_t delta) {
+std::uint32_t __fastcall CVScrollBar_OnMoved(ui::ElementThis<CVScrollBar>* self, void*, const RECT* rect, std::uint32_t delta) {
     auto* const bar = ObjectFromElement<CVScrollBar>(self);
     bar->CScreenGroup::OnMoved(rect, reinterpret_cast<const std::int32_t*>(delta));
     RECT& track = bar->track;
@@ -261,7 +261,7 @@ std::uint32_t __fastcall CVScrollBar_OnMoved(std::uintptr_t self, void*, const R
 
 // Purpose: Sets a dropdown's "transparent" flag (its group), keeping its
 // edit field opaque.
-std::uint32_t __fastcall CDropdown_SetFlag1F(std::uintptr_t self, void*, std::uint32_t flag) {
+std::uint32_t __fastcall CDropdown_SetFlag1F(ui::ElementThis<CDropdown>* self, void*, std::uint32_t flag) {
     auto* const dropdown = ObjectFromElement<CDropdown>(self);
     const std::uint32_t result = dropdown->CScreenGroup::SetFlag1F(flag);
     dropdown->Element()->flag1f = 0;
@@ -354,7 +354,7 @@ ui::CStaticColorIndexedFrame* __fastcall CStaticColorIndexedFrame_Construct(ui::
 
 // Purpose: A vertical scroll bar was resized: places its arrow buttons at
 // the ends and the track between them.
-std::uint32_t __fastcall CVScrollBar_OnResized(std::uintptr_t self, void*, const RECT* rect, std::uint32_t) {
+std::uint32_t __fastcall CVScrollBar_OnResized(ui::ElementThis<CVScrollBar>* self, void*, const RECT* rect, std::uint32_t) {
     auto* const bar = ObjectFromElement<CVScrollBar>(self);
     const LONG arrow = static_cast<LONG>(kScrollArrowHeight);
     PlaceMember(bar->buttons[0].button.Element(), rect->left, rect->top, rect->right, rect->top + arrow);
@@ -370,7 +370,7 @@ std::uint32_t __fastcall CVScrollBar_OnResized(std::uintptr_t self, void*, const
 
 // Purpose: A dropdown was resized: places its edit field, its button and
 // its (closed) drop list.
-std::uint32_t __fastcall CDropdown_OnResized(std::uintptr_t self, void*, const RECT* rect, std::uint32_t) {
+std::uint32_t __fastcall CDropdown_OnResized(ui::ElementThis<CDropdown>* self, void*, const RECT* rect, std::uint32_t) {
     auto* const dropdown = ObjectFromElement<CDropdown>(self);
     PlaceMember(dropdown->edit.Element(), rect->left, rect->top, rect->right - kDropFieldGap, rect->bottom);
     PlaceMember(dropdown->arrow.Element(), rect->right - kDropButtonWidth, rect->top, rect->right, rect->bottom);
@@ -380,7 +380,7 @@ std::uint32_t __fastcall CDropdown_OnResized(std::uintptr_t self, void*, const R
 
 // Purpose: An up-down control was resized: its number field on the left,
 // the up and down buttons stacked on the right.
-std::uint32_t __fastcall CUpDown_OnResized(std::uintptr_t self, void*, const RECT* rect, std::uint32_t) {
+std::uint32_t __fastcall CUpDown_OnResized(ui::ElementThis<CUpDown>* self, void*, const RECT* rect, std::uint32_t) {
     auto* const spinner = ObjectFromElement<CUpDown>(self);
     PlaceMember(&spinner->text, rect->left, rect->top, rect->right - kDropButtonWidth, rect->bottom);
     const LONG upMiddle = (rect->top + rect->bottom) / 2;
@@ -390,7 +390,7 @@ std::uint32_t __fastcall CUpDown_OnResized(std::uintptr_t self, void*, const REC
 }
 
 // Purpose: Destroys an edit field: releases its text, then the control.
-void __fastcall CEditControl_Destroy(std::uintptr_t self, void*) {
+void __fastcall CEditControl_Destroy(ui::ElementThis<ui::CEditControl>* self, void*) {
     auto* const edit = ObjectFromElement<ui::CEditControl>(self);
     msvc6::WString& text = edit->text;
     if (text.ptr != nullptr) {
@@ -409,7 +409,7 @@ void __fastcall CEditControl_Destroy(std::uintptr_t self, void*) {
 
 // Purpose: Draws a list view: its frame, header, border and the visible
 // rows (clipped to the client area).
-std::uint32_t __fastcall CListView_Draw(std::uintptr_t self, void*, framework::CSurface* surface, const RECT* a,
+std::uint32_t __fastcall CListView_Draw(ui::ElementThis<ui::CListView>* self, void*, framework::CSurface* surface, const RECT* a,
                                         const RECT* b) {
     auto* const view = ObjectFromElement<ui::CListView>(self);
     const auto* clip = a;
@@ -430,7 +430,7 @@ std::uint32_t __fastcall CListView_Draw(std::uintptr_t self, void*, framework::C
 
 // Purpose: Fills a list view's background: the rows group's, then the
 // client area in the list's colour (nothing for a transparent list).
-std::uint32_t __fastcall CListView_FillBackground(std::uintptr_t self, void*, framework::CSurface* surface, const RECT* rect) {
+std::uint32_t __fastcall CListView_FillBackground(ui::ElementThis<ui::CListView>* self, void*, framework::CSurface* surface, const RECT* rect) {
     auto* const view = ObjectFromElement<ui::CListView>(self);
     if (view->Element()->flag1f != 0) {
         return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(view->vbptr));  // (EAX left over)
@@ -761,9 +761,9 @@ struct Members {
     StaticFrameFn staticFrame = &CStaticFrame_Construct;
     StaticColorFrameFn staticColorFrame = &CStaticColorIndexedFrame_Construct;
     MoveWordsFn moveWords = &UI_MoveWords;
-    OnResizedFn scrollResized = &CVScrollBar_OnResized;
-    OnResizedFn dropdownResized = &CDropdown_OnResized;
-    OnResizedFn upDownResized = &CUpDown_OnResized;
+    OnResizedFn scrollResized = test::AnyFunction(&CVScrollBar_OnResized);
+    OnResizedFn dropdownResized = test::AnyFunction(&CDropdown_OnResized);
+    OnResizedFn upDownResized = test::AnyFunction(&CUpDown_OnResized);
     DestroyFn editDestroy = test::AnyFunction(&CEditControl_Destroy);
     ControlDrawFn listDraw = &CListView_Draw;
     ListFillFn listFill = &CListView_FillBackground;
@@ -780,10 +780,10 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     CompareMember(
         ctx, "CControl::Draw", [](test::Rng& rng, std::uint8_t* buf) { RandomBuffer(rng, buf); VbTable(rng, buf, -0x38, 0); },
         [&](std::uintptr_t base, std::uint64_t s) {
-            return Original_CControl_Draw(at(base, kThis), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(arg(s, 0)), reinterpret_cast<const RECT*>(arg(s, 1)), reinterpret_cast<const RECT*>(arg(s, 2)));
+            return Original_CControl_Draw(reinterpret_cast<ui::ElementThis<ui::CControl>*>(at(base, kThis)), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(arg(s, 0)), reinterpret_cast<const RECT*>(arg(s, 1)), reinterpret_cast<const RECT*>(arg(s, 2)));
         },
         [&](std::uintptr_t base, std::uint64_t s) {
-            return ours.draw(at(base, kThis), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(arg(s, 0)), reinterpret_cast<const RECT*>(arg(s, 1)), reinterpret_cast<const RECT*>(arg(s, 2)));
+            return ours.draw(reinterpret_cast<ui::ElementThis<ui::CListView>*>(at(base, kThis)), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(arg(s, 0)), reinterpret_cast<const RECT*>(arg(s, 1)), reinterpret_cast<const RECT*>(arg(s, 2)));
         },
         cases);
     CompareMember(
@@ -835,22 +835,22 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         },
         [&](std::uintptr_t base, std::uint64_t s) {
             const auto m = std::bit_cast<ui::Message>(std::array<std::uint32_t, 5>{arg(s, 0), arg(s, 1), arg(s, 2), arg(s, 3), arg(s, 4)});
-            return Original_CEditControl_OnLButtonDown(at(base, kThis), nullptr, m);
+            return Original_CEditControl_OnLButtonDown(reinterpret_cast<ui::ElementThis<ui::CEditControl>*>(at(base, kThis)), nullptr, m);
         },
         [&](std::uintptr_t base, std::uint64_t s) {
             const auto m = std::bit_cast<ui::Message>(std::array<std::uint32_t, 5>{arg(s, 0), arg(s, 1), arg(s, 2), arg(s, 3), arg(s, 4)});
-            return ours.onLButtonDown(at(base, kThis), nullptr, m);
+            return ours.onLButtonDown(reinterpret_cast<ui::ElementThis<ui::CEditControl>*>(at(base, kThis)), nullptr, m);
         },
         cases);
     // CVScrollBar::OnMoved: the rect in the buffer (offset 0x100).
     CompareMember(
         ctx, "CVScrollBar::OnMoved", RandomBuffer,
         [&](std::uintptr_t base, std::uint64_t s) {
-            return Original_CVScrollBar_OnMoved(at(base, kThis), nullptr, reinterpret_cast<const RECT*>(at(base, 0x100)),
+            return Original_CVScrollBar_OnMoved(reinterpret_cast<ui::ElementThis<CVScrollBar>*>(at(base, kThis)), nullptr, reinterpret_cast<const RECT*>(at(base, 0x100)),
                                                 arg(s, 0));
         },
         [&](std::uintptr_t base, std::uint64_t s) {
-            return ours.onMoved(at(base, kThis), nullptr, reinterpret_cast<const RECT*>(at(base, 0x100)), arg(s, 0));
+            return ours.onMoved(reinterpret_cast<ui::ElementThis<CVScrollBar>*>(at(base, kThis)), nullptr, reinterpret_cast<const RECT*>(at(base, 0x100)), arg(s, 0));
         },
         cases);
     // CDropdown::SetFlag1F: vbptr at this-0x668 (this lies further in).
@@ -858,9 +858,9 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         ctx, "CDropdown::SetFlag1F",
         [](test::Rng& rng, std::uint8_t* buf) { RandomBuffer(rng, buf); VbTable(rng, buf, -0x668, 0x30); },
         [&](std::uintptr_t base, std::uint64_t s) {
-            return Original_CDropdown_SetFlag1F(at(base, kThis), nullptr, arg(s, 0));
+            return Original_CDropdown_SetFlag1F(reinterpret_cast<ui::ElementThis<CDropdown>*>(at(base, kThis)), nullptr, arg(s, 0));
         },
-        [&](std::uintptr_t base, std::uint64_t s) { return ours.setFlag(at(base, kThis), nullptr, arg(s, 0)); },
+        [&](std::uintptr_t base, std::uint64_t s) { return ours.setFlag(reinterpret_cast<ui::ElementThis<CDropdown>*>(at(base, kThis)), nullptr, arg(s, 0)); },
         cases);
     CompareMember(
         ctx, "CListView::GetHeaderHeight",
@@ -998,9 +998,9 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         std::int32_t deltas[3];  // 0 = none
     };
     const Resized resized[] = {
-        {"CVScrollBar::OnResized", Original_CVScrollBar_OnResized, ours.scrollResized, {-0x238, -0x1b8, 0}},
-        {"CDropdown::OnResized", Original_CDropdown_OnResized, ours.dropdownResized, {-0x5b0, -0x520, -0x4a0}},
-        {"CUpDown::OnResized", Original_CUpDown_OnResized, ours.upDownResized, {-0x124, -0xa4, 0}},
+        {"CVScrollBar::OnResized", test::AnyFunction(Original_CVScrollBar_OnResized), ours.scrollResized, {-0x238, -0x1b8, 0}},
+        {"CDropdown::OnResized", test::AnyFunction(Original_CDropdown_OnResized), ours.dropdownResized, {-0x5b0, -0x520, -0x4a0}},
+        {"CUpDown::OnResized", test::AnyFunction(Original_CUpDown_OnResized), ours.upDownResized, {-0x124, -0xa4, 0}},
     };
     for (const Resized& r : resized) {
         CompareMember(
@@ -1038,7 +1038,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
             buf[0x301] = counts[rng.Below(5)];
         },
         [&](std::uintptr_t base, std::uint64_t) {
-            Original_CEditControl_Destroy(at(base, kThis), nullptr);
+            Original_CEditControl_Destroy(reinterpret_cast<ui::ElementThis<ui::CEditControl>*>(at(base, kThis)), nullptr);
             return 0u;
         },
         [&](std::uintptr_t base, std::uint64_t) {
@@ -1062,20 +1062,20 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     CompareMember(
         ctx, "CListView::Draw", listSetup,
         [&](std::uintptr_t base, std::uint64_t s) {
-            return Original_CListView_Draw(at(base, kThis), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(arg(s, 0)), reinterpret_cast<const RECT*>(at(base, 0x100)), reinterpret_cast<const RECT*>(at(base, 0x120)));
+            return Original_CListView_Draw(reinterpret_cast<ui::ElementThis<ui::CListView>*>(at(base, kThis)), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(arg(s, 0)), reinterpret_cast<const RECT*>(at(base, 0x100)), reinterpret_cast<const RECT*>(at(base, 0x120)));
         },
         [&](std::uintptr_t base, std::uint64_t s) {
-            return ours.listDraw(at(base, kThis), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(arg(s, 0)), reinterpret_cast<const RECT*>(at(base, 0x100)), reinterpret_cast<const RECT*>(at(base, 0x120)));
+            return ours.listDraw(reinterpret_cast<ui::ElementThis<ui::CListView>*>(at(base, kThis)), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(arg(s, 0)), reinterpret_cast<const RECT*>(at(base, 0x100)), reinterpret_cast<const RECT*>(at(base, 0x120)));
         },
         cases);
     CompareMember(
         ctx, "CListView::FillBackground", listSetup,
         [&](std::uintptr_t base, std::uint64_t s) {
-            return Original_CListView_FillBackground(at(base, kThis), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(arg(s, 0)),
+            return Original_CListView_FillBackground(reinterpret_cast<ui::ElementThis<ui::CListView>*>(at(base, kThis)), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(arg(s, 0)),
                                                      reinterpret_cast<const RECT*>(at(base, 0x100)));
         },
         [&](std::uintptr_t base, std::uint64_t s) {
-            return ours.listFill(at(base, kThis), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(arg(s, 0)), reinterpret_cast<const RECT*>(at(base, 0x100)));
+            return ours.listFill(reinterpret_cast<ui::ElementThis<ui::CListView>*>(at(base, kThis)), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(arg(s, 0)), reinterpret_cast<const RECT*>(at(base, 0x100)));
         },
         cases);
     CompareMember(
@@ -1099,7 +1099,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
 }
 
 // Wrong implementations.
-std::uint32_t __fastcall WrongOnMoved(std::uintptr_t self, void* edx, const RECT* rect, std::uint32_t delta) {
+std::uint32_t __fastcall WrongOnMoved(ui::ElementThis<CVScrollBar>* self, void* edx, const RECT* rect, std::uint32_t delta) {
     const std::uint32_t result = CVScrollBar_OnMoved(self, edx, rect, delta);
     ++ObjectFromElement<CVScrollBar>(self)->track.bottom;  // one pixel more
     return result;
@@ -1110,11 +1110,11 @@ std::uint16_t* __fastcall WrongMoveWords(std::uint16_t* to, const std::uint16_t*
     }
     return to;
 }
-std::uint32_t __fastcall WrongListDraw(std::uintptr_t self, void* edx, framework::CSurface* surface, const RECT* a,
+std::uint32_t __fastcall WrongListDraw(ui::ElementThis<ui::CListView>* self, void* edx, framework::CSurface* surface, const RECT* a,
                                        const RECT* b) {
     return CListView_Draw(self, edx, surface, b, a);  // the rects swapped
 }
-std::uint32_t __fastcall WrongUpDownResized(std::uintptr_t self, void* edx, const RECT* rect, std::uint32_t delta) {
+std::uint32_t __fastcall WrongUpDownResized(ui::ElementThis<CUpDown>* self, void* edx, const RECT* rect, std::uint32_t delta) {
     RECT shifted = *rect;  // a negative odd sum's half rounded down instead of toward zero
     if (((shifted.top + shifted.bottom) & 1) != 0 && shifted.top + shifted.bottom < 0) {
         ++shifted.bottom;
@@ -1141,7 +1141,7 @@ S3RE_TEST(UiControlMembers_ComparisonDetectsWrongImplementation) {
         } else if (k == 0) {
             wrong.onMoved = &WrongOnMoved;
         } else if (k == 3) {
-            wrong.upDownResized = &WrongUpDownResized;
+            wrong.upDownResized = test::AnyFunction(&WrongUpDownResized);
         } else if (k == 1) {
             wrong.moveWords = &WrongMoveWords;
         } else {

@@ -18,7 +18,7 @@ namespace s3re::game::ui {
 
 std::uint32_t __fastcall CDownloadDialog_Cancel(s3re::game::CDownloadDialog* self, void* edx, std::uint32_t arg2);
 s3re::game::CDownloadDialog* __fastcall CDownloadDialog_Construct(s3re::game::CDownloadDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, std::uint32_t mostDerived);
-void __fastcall CDownloadDialog_Destroy(std::uintptr_t self, void* edx);
+void __fastcall CDownloadDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CDownloadDialog>* self, void* edx);
 
 }  // namespace s3re::game::ui
 

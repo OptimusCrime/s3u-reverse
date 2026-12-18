@@ -78,7 +78,7 @@ void __fastcall CreditsView_Destroy(s3re::game::credits::CreditsView* self, void
 framework::CSurface* __cdecl Dialog_Surface();
 // ui/ui_control_constructors.cpp
 // ui/ui_control_destructors.cpp
-void __fastcall CDialog_Destroy(std::uintptr_t self, void*);
+void __fastcall CDialog_Destroy(ui::ElementThis<ui::CDialog>* self, void*);
 // ui/ui_dialog_setters.cpp
 // ui/ui_group_children.cpp
 

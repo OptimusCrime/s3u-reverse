@@ -18,7 +18,7 @@ std::uint32_t __fastcall CCreateGroupDialog_OnThirdButton(s3re::game::CCreateGro
 namespace s3re::game::ui {
 
 s3re::game::CCreateGroupDialog* __fastcall CCreateGroupDialog_Construct(s3re::game::CCreateGroupDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphics, std::uint32_t owner, std::uint32_t mostDerived);
-void __fastcall CCreateGroupDialog_Destroy(std::uintptr_t self, void* edx);
+void __fastcall CCreateGroupDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CCreateGroupDialog>* self, void* edx);
 std::uint32_t __fastcall CCreateGroupDialog_GetTexts(s3re::game::CCreateGroupDialog* self, void* edx, s3re::msvc6::String* name, s3re::msvc6::String* description, s3re::msvc6::String* password);
 
 }  // namespace s3re::game::ui

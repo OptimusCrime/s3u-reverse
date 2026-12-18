@@ -11,8 +11,8 @@
 namespace s3re::game {
 
 s3re::game::ui::CAnimatedButton* __fastcall CAnimatedButton_Construct(s3re::game::ui::CAnimatedButton* self, void* edx, const RECT* rect, std::uint32_t toggle, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d, std::uint32_t mostDerived);
-std::uint32_t __fastcall CAnimatedButton_Draw(std::uintptr_t self, void* edx, s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);
-std::uint32_t __fastcall CAnimatedButton_OnTimer(std::uintptr_t self, void* edx);
+std::uint32_t __fastcall CAnimatedButton_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CAnimatedButton>* self, void* edx, s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);
+std::uint32_t __fastcall CAnimatedButton_OnTimer(s3re::game::ui::ElementThis<s3re::game::ui::CAnimatedButton>* self, void* edx);
 
 }  // namespace s3re::game
 

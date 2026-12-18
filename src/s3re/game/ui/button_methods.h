@@ -12,13 +12,13 @@ namespace s3re::game {
 
 void __fastcall CButton_Click(s3re::game::CButton* self, void* edx);
 s3re::game::CButton* __fastcall CButton_Construct(s3re::game::CButton* self, void* edx, RECT rect, std::uint32_t toggle, std::uint32_t mostDerived);
-void __fastcall CButton_Destroy(std::uintptr_t self, void* edx);
+void __fastcall CButton_Destroy(s3re::game::ui::ElementThis<s3re::game::CButton>* self, void* edx);
 std::uint8_t __fastcall CButton_IsChecked(s3re::game::CButton* self, void* edx);
 std::uint32_t __fastcall CButton_IsPressed(const s3re::game::CButton* self, void* edx);
-std::uint32_t __fastcall CButton_KillFocus(std::uintptr_t self, void* edx);
-std::uint32_t __fastcall CButton_OnLButtonDown(std::uintptr_t self, void* edx, s3re::game::ui::Message message);
-std::uint32_t __fastcall CButton_OnLButtonUp(std::uintptr_t self, void* edx, s3re::game::ui::Message arg2);
-std::uint32_t __fastcall CButton_OnMouseLeave(std::uintptr_t self, void* edx, s3re::game::ui::Message message);
+std::uint32_t __fastcall CButton_KillFocus(s3re::game::ui::ElementThis<s3re::game::CButton>* self, void* edx);
+std::uint32_t __fastcall CButton_OnLButtonDown(s3re::game::ui::ElementThis<s3re::game::CButton>* self, void* edx, s3re::game::ui::Message message);
+std::uint32_t __fastcall CButton_OnLButtonUp(s3re::game::ui::ElementThis<s3re::game::CButton>* self, void* edx, s3re::game::ui::Message arg2);
+std::uint32_t __fastcall CButton_OnMouseLeave(s3re::game::ui::ElementThis<s3re::game::CButton>* self, void* edx, s3re::game::ui::Message message);
 void __fastcall CButton_SetChecked(s3re::game::CButton* self, void* edx, std::uint32_t checked);
 
 }  // namespace s3re::game

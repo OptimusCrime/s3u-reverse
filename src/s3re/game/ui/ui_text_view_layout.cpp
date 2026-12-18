@@ -50,7 +50,7 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall CControl_OnLButtonDown(std::uintptr_t self, void* edx, ui::Message message);  // ui/screen_element.cpp
+std::uint32_t __fastcall CControl_OnLButtonDown(ui::ElementThis<ui::CControl>* self, void* edx, ui::Message message);  // ui/screen_element.cpp
 // ui/screen_element.cpp
 // ui/ui_dialog_setters.cpp
 // ui/ui_group_members.cpp
@@ -107,7 +107,7 @@ std::uint32_t __fastcall CTextView_UpdateLayout(ui::CTextView* self, void*) {
 
 // Purpose: Lays a text view out for its new size; a view that showed the
 // end of its text (a chat) keeps showing it.
-std::uint32_t __fastcall CTextView_OnResized(std::uintptr_t self, void*, const RECT* rect, std::uint32_t /*delta*/) {
+std::uint32_t __fastcall CTextView_OnResized(ui::ElementThis<ui::CTextView>* self, void*, const RECT* rect, std::uint32_t /*delta*/) {
     auto* const view = ui::ObjectFromElement<ui::CTextView>(self);
     const bool showedEnd = view->line_count - view->first_line < view->visible_lines;
     RECT& client = view->client;
@@ -131,7 +131,7 @@ std::uint32_t __fastcall CTextView_OnResized(std::uintptr_t self, void*, const R
 }
 
 // Purpose: Selects the list box item that was clicked and tells the listener.
-std::uint32_t __fastcall CListBox_OnLButtonDown(std::uintptr_t self, void*, Message message) {
+std::uint32_t __fastcall CListBox_OnLButtonDown(ui::ElementThis<ui::CListBox>* self, void*, Message message) {
     auto* const list = ui::ObjectFromElement<ui::CListBox>(self);
     const auto x = static_cast<LONG>(message.x);
     const auto y = static_cast<LONG>(message.y);
@@ -230,7 +230,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     // OnResized: `this` = kResizedView + 0x434; the rect in the buffer.
     auto resized = [](OnResizedFn fn) {
         return [fn](std::uintptr_t base, test::Rng&) {
-            return fn(base + kResizedView + 0x434, nullptr, reinterpret_cast<const RECT*>(base + 0x80), 0);
+            return fn(reinterpret_cast<ui::ElementThis<ui::CTextView>*>(base + kResizedView + 0x434), nullptr, reinterpret_cast<const RECT*>(base + 0x80), 0);
         };
     };
     kit::Compare(
@@ -252,7 +252,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
             }
             ui::MessageWords(m)[2] = static_cast<std::uint32_t>(r.Range(-5, 120)) & 0xffff;
             ui::MessageWords(m)[2] |= (static_cast<std::uint32_t>(r.Range(-5, 120)) & 0xffff) << 16;
-            return fn(base + kThis, nullptr, m);
+            return fn(reinterpret_cast<ui::ElementThis<ui::CListBox>*>(base + kThis), nullptr, m);
         };
     };
     kit::Compare(
@@ -285,12 +285,12 @@ std::uint32_t __fastcall WrongUpdate(ui::CTextView* self, void* edx) {
     self->client.bottom += 1;
     return result;
 }
-std::uint32_t __fastcall WrongResized(std::uintptr_t self, void* edx, const RECT* rect, std::uint32_t delta) {
+std::uint32_t __fastcall WrongResized(ui::ElementThis<ui::CTextView>* self, void* edx, const RECT* rect, std::uint32_t delta) {
     RECT shifted = *rect;
     shifted.bottom += 1;  // one more pixel: the fitting count differs now and then
     return CTextView_OnResized(self, edx, &shifted, delta);
 }
-std::uint32_t __fastcall WrongClick(std::uintptr_t self, void* edx, Message message) {
+std::uint32_t __fastcall WrongClick(ui::ElementThis<ui::CListBox>* self, void* edx, Message message) {
     ui::MessageWords(message)[2] += 0x10000;  // one pixel lower
     return CListBox_OnLButtonDown(self, edx, message);
 }

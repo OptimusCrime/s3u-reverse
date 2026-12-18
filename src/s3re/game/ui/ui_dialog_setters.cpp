@@ -182,7 +182,7 @@ using Set2Fn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::u
 // ---------------------------------------------------------------------------
 
 // Purpose: The root screen of an element tree (a CScreen answers with itself).
-ui::CScreen* __fastcall CScreen_GetScreen(std::uintptr_t self, void*) {
+ui::CScreen* __fastcall CScreen_GetScreen(ui::ElementThis<ui::CScreen>* self, void*) {
     return ui::ObjectFromElement<ui::CScreen>(self);
 }
 
@@ -306,7 +306,7 @@ void __fastcall CTextButton_SetStyle(ui::CTextButton* self, void*, std::uint32_t
 }
 
 // Purpose: Redraws an edit field when it gains or loses the focus (the cursor).
-std::uint32_t __fastcall CEditControl_OnFocusChanged(std::uintptr_t self, void*, std::uint32_t /*focused*/) {
+std::uint32_t __fastcall CEditControl_OnFocusChanged(ui::ElementThis<ui::CEditControl>* self, void*, std::uint32_t /*focused*/) {
     const std::uint32_t result =
         ui::ObjectFromElement<ui::CEditControl>(self)->Element()->Virtual().Invalidate();
     return (result & 0xffffff00u) | 1;  // mov al, 1 over Invalidate's EAX
@@ -392,7 +392,7 @@ std::uint32_t __fastcall CFunctor2_Invoke(std::uintptr_t self, void*, std::uint3
 }
 
 // Purpose: Recomputes a list view's scroll bar after it was resized.
-std::uint32_t __fastcall CListView_OnResized(std::uintptr_t self, void*, std::uint32_t /*rect*/,
+std::uint32_t __fastcall CListView_OnResized(ui::ElementThis<ui::CListView>* self, void*, std::uint32_t /*rect*/,
                                              std::uint32_t /*delta*/) {
     return ui::ObjectFromElement<ui::CListView>(self)->UpdateScrollBar();
 }
@@ -731,7 +731,8 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
             return CImageButton_SetImages(reinterpret_cast<ui::CImageButton*>(base + kThis), nullptr, a, b, c, Arg(r));
         });
     CompareSet1(ctx, "TextButtonSetStyle", static_cast<Set1Fn>(test::AnyFunction(Original_CTextButton_SetStyle)), static_cast<Set1Fn>(test::AnyFunction(&CTextButton_SetStyle)), VbSetup<4>, cases);
-    CompareSet1(ctx, "EditOnFocusChanged", Original_CEditControl_OnFocusChanged, &CEditControl_OnFocusChanged,
+    CompareSet1(ctx, "EditOnFocusChanged", static_cast<Set1Fn>(test::AnyFunction(Original_CEditControl_OnFocusChanged)),
+                static_cast<Set1Fn>(test::AnyFunction(&CEditControl_OnFocusChanged)),
                 VbSetup<off::kEditVbPtr>, cases);
     CompareSet2(ctx, "InitDialogs", reinterpret_cast<Set2Fn>(Original_CScreen_InitDialogs),
                 reinterpret_cast<Set2Fn>(&CScreen_InitDialogs), VbSetup<4>, cases);
@@ -774,7 +775,8 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
                     kit::Put(b, kThis + 0x10, 4 * r.Below(2));
                 },
                 cases);
-    CompareSet2(ctx, "ListViewOnResized", Original_CListView_OnResized, &CListView_OnResized, NoSetup, cases);
+    CompareSet2(ctx, "ListViewOnResized", static_cast<Set2Fn>(test::AnyFunction(Original_CListView_OnResized)),
+                static_cast<Set2Fn>(test::AnyFunction(&CListView_OnResized)), NoSetup, cases);
     // The counts small (sometimes 0 or negative).
     auto counts = [](test::Rng& r, std::uint8_t* b) {
         kit::Put(b, kThis + off::kListViewColumnCount, static_cast<std::uint32_t>(r.Range(-2, 5)));

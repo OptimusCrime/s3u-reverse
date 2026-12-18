@@ -88,7 +88,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 void NoOp();  // ai/ai_constant_slots.cpp
 // framework/win32_thread_members.cpp
 std::uint32_t __fastcall Win32_CMessagedThread_Start(s3re::game::framework::CMessagedThread* self, void* edx, void* parent);
-void __fastcall CDialog_Destroy(std::uintptr_t self, void*);  // ui/ui_control_destructors.cpp
+void __fastcall CDialog_Destroy(ui::ElementThis<ui::CDialog>* self, void*);  // ui/ui_control_destructors.cpp
 }  // namespace s3re::game
 
 namespace s3re::watcom {
@@ -282,10 +282,7 @@ s3re::game::CDownloadDialog* __fastcall CDownloadDialog_Construct(CDownloadDialo
             if (dialogBuilt) {
                 // (a destructor gets the place of its class's own element)
                 S3RE_CALL(dld::kDialogDestruct, CDialog_Destroy)(
-                    reinterpret_cast<std::uintptr_t>(&static_cast<ui::WithElement<ui::CDialog>*>(
-                                                          static_cast<ui::CDialog*>(dialog))
-                                                          ->own_element),
-                    nullptr);
+                    ui::ElementPlace(static_cast<ui::CDialog*>(dialog)), nullptr);
             }
             if (elementBuilt) {
                 static_cast<ui::WithElement<CDownloadDialog>*>(dialog)->own_element.Destroy();

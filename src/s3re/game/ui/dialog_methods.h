@@ -11,12 +11,12 @@
 namespace s3re::game {
 
 s3re::game::ui::CDialog* __fastcall CDialog_Construct(s3re::game::ui::CDialog* self, void* edx, RECT rect, std::uint32_t background, std::uint32_t mostDerived);
-void __fastcall CDialog_Destroy(std::uintptr_t self, void* edx);
-std::uint32_t __fastcall CDialog_FillBackground(std::uintptr_t self, void* edx, s3re::game::framework::CSurface* surface, const RECT* clip);
-std::uint32_t __fastcall CDialog_OnKeyDown(std::uintptr_t self, void* edx, s3re::game::ui::Message message);
+void __fastcall CDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CDialog>* self, void* edx);
+std::uint32_t __fastcall CDialog_FillBackground(s3re::game::ui::ElementThis<s3re::game::ui::CDialog>* self, void* edx, s3re::game::framework::CSurface* surface, const RECT* clip);
+std::uint32_t __fastcall CDialog_OnKeyDown(s3re::game::ui::ElementThis<s3re::game::ui::CDialog>* self, void* edx, s3re::game::ui::Message message);
 void __fastcall CDialog_SetCancelButton(s3re::game::ui::CDialog* self, void* edx, std::uint32_t button);
 std::uint32_t __fastcall CDialog_SetDefaultButton(s3re::game::ui::CDialog* self, void* edx, std::uint32_t button);
-std::uint32_t __fastcall CDialog_SetParent(std::uintptr_t self, void* edx, std::uint32_t parent);
+std::uint32_t __fastcall CDialog_SetParent(s3re::game::ui::ElementThis<s3re::game::ui::CDialog>* self, void* edx, std::uint32_t parent);
 
 }  // namespace s3re::game
 

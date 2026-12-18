@@ -11,7 +11,7 @@
 namespace s3re::game {
 
 s3re::game::CLoadGameDialog* __fastcall CLoadGameDialog_Construct(s3re::game::CLoadGameDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, std::uint32_t mostDerived);
-void __fastcall CLoadGameDialog_Destroy(std::uintptr_t self, void* edx);
+void __fastcall CLoadGameDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CLoadGameDialog>* self, void* edx);
 std::uint32_t __fastcall CLoadGameDialog_FillCampaignList(s3re::game::CLoadGameDialog* self, void* edx);
 std::uint32_t __fastcall CLoadGameDialog_FillList(s3re::game::CLoadGameDialog* self, void* edx);
 void __fastcall CLoadGameDialog_FillSaveGameList(s3re::game::CLoadGameDialog* self, void* edx);

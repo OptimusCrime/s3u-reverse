@@ -167,8 +167,8 @@ void NoOp();
 std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void*, std::uint32_t node);
 // graphics/graphics_helpers.cpp
 // ui/controls.cpp
-void __fastcall CButton_Destroy(std::uintptr_t self, void*);
-std::uint32_t __fastcall CControl_OnTimer(std::uintptr_t self, void*);
+void __fastcall CButton_Destroy(ui::ElementThis<CButton>* self, void*);
+std::uint32_t __fastcall CControl_OnTimer(ui::ElementThis<ui::CControl>* self, void*);
 s3re::game::CButton* __fastcall CButton_Construct(s3re::game::CButton* self, void*, RECT rect, std::uint32_t toggle,
                                             std::uint32_t mostDerived);
 s3re::game::ui::CControl* __fastcall CControl_Construct(s3re::game::ui::CControl* self, void*, RECT rect, std::uint32_t mostDerived);
@@ -177,7 +177,7 @@ s3re::game::ui::CImageButton* __fastcall CImageButton_Construct(s3re::game::ui::
                                                  std::uint32_t hover, std::uint32_t mostDerived);
 s3re::game::ui::CScreenGroup* __fastcall CScreenGroup_Construct(s3re::game::ui::CScreenGroup* self, void*, const RECT* rect,
                                                  std::uint32_t mostDerived);
-void __fastcall CControl_Destroy(std::uintptr_t self, void*);
+void __fastcall CControl_Destroy(ui::ElementThis<ui::CControl>* self, void*);
 // ui/screen_element.cpp
 gfx::CGraphicsData* __cdecl Dialog_GraphicsData();
 void* __fastcall CScreenElement_Construct(s3re::game::ui::CScreenElement* self, void*);
@@ -344,7 +344,7 @@ s3re::game::ui::CControl* __fastcall CControl_Construct(ui::CControl* control, v
 
 // Purpose: Destroys a control: closes its tooltip and frees the tooltip
 // text.
-void __fastcall CControl_Destroy(std::uintptr_t self, void*) {
+void __fastcall CControl_Destroy(ui::ElementThis<ui::CControl>* self, void*) {
     auto* const control = ui::ObjectFromElement<ui::CControl>(self);
     StoreVtables(control, vtables::kCControl, vtables::kCControl_element);
     if (control->tooltip != nullptr) {
@@ -356,7 +356,7 @@ void __fastcall CControl_Destroy(std::uintptr_t self, void*) {
 // Purpose: A control's periodic tick: opens the tooltip once the mouse has
 // rested on it for 600 ms, and runs its timer functor (animations, blinking
 // cursors). Only AL is defined: 1 when a functor ran.
-std::uint32_t __fastcall CControl_OnTimer(std::uintptr_t self, void*) {
+std::uint32_t __fastcall CControl_OnTimer(ui::ElementThis<ui::CControl>* self, void*) {
     auto* const control = ui::ObjectFromElement<ui::CControl>(self);
     if (control->Element()->mouse_inside != 0) {
         const auto offScreen = static_cast<std::uint8_t>(control->Element()->IsOffScreen());
@@ -375,7 +375,7 @@ std::uint32_t __fastcall CControl_OnTimer(std::uintptr_t self, void*) {
 
 // Purpose: The periodic tick of a control that is also a group (list boxes,
 // dropdowns, scroll bars): the control's tick, then the group's slot 5.
-std::uint32_t __fastcall CGroupControl_Tick(std::uintptr_t self, void*) {
+std::uint32_t __fastcall CGroupControl_Tick(ui::ElementThis<ui::CGroupControl>* self, void*) {
     auto* const control = ui::ObjectFromElement<ui::CGroupControl>(self);
     control->CControl::OnTimer();
     S3RE_CALL_AS(kElementSlot5, CScreenElement_AcceptsFocus, Thiscall0)(
@@ -406,7 +406,7 @@ s3re::game::CButton* __fastcall CButton_Construct(CButton* button, void*, RECT r
 
 // Purpose: Destroys a button; a button destroyed while pressed tells its
 // state listener first.
-void __fastcall CButton_Destroy(std::uintptr_t self, void*) {
+void __fastcall CButton_Destroy(ui::ElementThis<CButton>* self, void*) {
     auto* const button = ui::ObjectFromElement<CButton>(self);
     StoreVtables(button, vtables::kCButton, vtables::kCButton_element);
     if (button->pressed != 0 && button->state_functor != 0) {
@@ -446,7 +446,7 @@ MessageLink* __fastcall MsgConsoleList_NewLink(ScreenMessageQueue* self, void*, 
 }
 
 // Purpose: Queues a UI message on a screen (handled on its next update).
-std::uint32_t __fastcall CScreen_PostMessage(std::uintptr_t self, void*, Message message) {
+std::uint32_t __fastcall CScreen_PostMessage(ui::ElementThis<ui::CScreen>* self, void*, Message message) {
     auto* const screen = ui::ObjectFromElement<ui::CScreen>(self);
     auto* const queue = reinterpret_cast<ScreenMessageQueue*>(&screen->messages);
     const std::uint32_t link = reinterpret_cast<std::uint32_t>(
@@ -556,7 +556,8 @@ void TextButtonRest(ui::CTextButton* button, std::uint32_t mostDerived, Body bod
     framework::UndoOnUnwind(
         [&] {
             framework::UndoOnUnwind(body, [&] {
-                S3RE_CALL_AS(kImageButtonDestroyThunk, msvc6::AdjustorThunk_41b630, Thiscall0)(
+                using DestroyFn = std::uint32_t(__fastcall*)(ui::ElementThis<ui::CImageButton>* self, void* edx);
+                S3RE_CALL_AS(kImageButtonDestroyThunk, msvc6::AdjustorThunk_41b630, DestroyFn)(
                     ui::ElementPlace<ui::CImageButton>(button), nullptr);
             });
         },
@@ -595,7 +596,7 @@ s3re::game::ui::CTextButton* __fastcall CTextButton_ConstructTextId(ui::CTextBut
 }
 
 // Purpose: Destroys a text button (its label, then the button).
-void __fastcall CTextButton_Destroy(std::uintptr_t self, void*) {
+void __fastcall CTextButton_Destroy(ui::ElementThis<ui::CTextButton>* self, void*) {
     auto* const button = ui::ObjectFromElement<ui::CTextButton>(self);
     msvc6::String_Destroy(&button->text, nullptr);
     button->CButton::Destroy();
@@ -1058,8 +1059,8 @@ std::uint32_t MostDerived(std::uint64_t seed) {
 struct Members {
     ControlConstructFn controlConstruct = test::AnyFunction(&CControl_Construct);
     DestroyFn controlDestroy = &CControl_Destroy;
-    Thiscall0 onTimer = &CControl_OnTimer;
-    Thiscall0 tick = &CGroupControl_Tick;
+    Thiscall0 onTimer = test::AnyFunction(&CControl_OnTimer);
+    Thiscall0 tick = test::AnyFunction(&CGroupControl_Tick);
     ButtonConstructFn buttonConstruct = &CButton_Construct;
     Thiscall0 buttonDestroy = test::AnyFunction(&CButton_Destroy);
     ImageButtonConstructFn imageButtonConstruct = &CImageButton_Construct;
@@ -1191,7 +1192,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
             const auto* text = reinterpret_cast<msvc6::String*>(b + kObject + 0x10);
             char* block = text->ptr != nullptr ? text->ptr - 1 : nullptr;
             const std::uint8_t count = block != nullptr ? static_cast<std::uint8_t>(block[0]) : 0;
-            Original_CControl_Destroy(reinterpret_cast<std::uintptr_t>(b + kObject + 0x3c), nullptr);
+            Original_CControl_Destroy(reinterpret_cast<ui::ElementThis<ui::CControl>*>(b + kObject + 0x3c), nullptr);
             const std::uint32_t after = block != nullptr && count != 0 && count != 0xff ? static_cast<std::uint8_t>(block[0]) : 0x100;
             if (after != 0x100) {  // noqa-style: past any count byte
                 msvc6::GameOperatorDelete(block);
@@ -1202,7 +1203,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
             const auto* text = reinterpret_cast<msvc6::String*>(b + kObject + 0x10);
             char* block = text->ptr != nullptr ? text->ptr - 1 : nullptr;
             const std::uint8_t count = block != nullptr ? static_cast<std::uint8_t>(block[0]) : 0;
-            g_members->controlDestroy(reinterpret_cast<std::uintptr_t>(b + kObject + 0x3c), nullptr);
+            g_members->controlDestroy(reinterpret_cast<ui::ElementThis<ui::CControl>*>(b + kObject + 0x3c), nullptr);
             const std::uint32_t after = block != nullptr && count != 0 && count != 0xff ? static_cast<std::uint8_t>(block[0]) : 0x100;
             if (after != 0x100) {  // noqa-style: past any count byte
                 msvc6::GameOperatorDelete(block);
@@ -1212,7 +1213,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     Compare(
         ctx, "CControl::OnTimer", kControlOnTimer, cases, ControlArena,
         CallFn{[](std::uint8_t* b, std::uint64_t) {
-            return Original_CControl_OnTimer(reinterpret_cast<std::uintptr_t>(b + kObject + 0x3c), nullptr);
+            return Original_CControl_OnTimer(reinterpret_cast<ui::ElementThis<ui::CControl>*>(b + kObject + 0x3c), nullptr);
         }},
         CallFn{[](std::uint8_t* b, std::uint64_t) {
             return g_members->onTimer(reinterpret_cast<std::uintptr_t>(b + kObject + 0x3c), nullptr);
@@ -1227,7 +1228,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
             VbTable(rng, buffer, kObject + 0x3c + 0x7c - 0xb4, 0x100, 1);
         },
         CallFn{[](std::uint8_t* b, std::uint64_t) {
-            return Original_CGroupControl_Tick(reinterpret_cast<std::uintptr_t>(b + kObject + 0x3c + 0x7c), nullptr);
+            return Original_CGroupControl_Tick(reinterpret_cast<ui::ElementThis<ui::CGroupControl>*>(b + kObject + 0x3c + 0x7c), nullptr);
         }},
         CallFn{[](std::uint8_t* b, std::uint64_t) {
             return g_members->tick(reinterpret_cast<std::uintptr_t>(b + kObject + 0x3c + 0x7c), nullptr);
@@ -1251,7 +1252,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
             Put32(buffer, kObject + 0x40, rng.Chance(1, 3) ? 0 : FakeObject(buffer, 2));
         },
         CallFn{[](std::uint8_t* b, std::uint64_t) {
-            Original_CButton_Destroy(reinterpret_cast<std::uintptr_t>(b + kObject + 0x50), nullptr);
+            Original_CButton_Destroy(reinterpret_cast<ui::ElementThis<CButton>*>(b + kObject + 0x50), nullptr);
             return 0u;
         }},
         CallFn{[](std::uint8_t* b, std::uint64_t) {
@@ -1309,11 +1310,11 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         ctx, "CScreen::PostMessage", 0, cases, RandomArena,
         CallFn{[](std::uint8_t* b, std::uint64_t s) {
             const auto m = std::bit_cast<ui::Message>(std::array<std::uint32_t, 5>{Arg(s, 0), Arg(s, 1), Arg(s, 2), Arg(s, 3), Arg(s, 4)});
-            return Original_CScreen_PostMessage(reinterpret_cast<std::uintptr_t>(b + kObject), nullptr, m);
+            return Original_CScreen_PostMessage(reinterpret_cast<ui::ElementThis<ui::CScreen>*>(b + kObject), nullptr, m);
         }},
         CallFn{[](std::uint8_t* b, std::uint64_t s) {
             const auto m = std::bit_cast<ui::Message>(std::array<std::uint32_t, 5>{Arg(s, 0), Arg(s, 1), Arg(s, 2), Arg(s, 3), Arg(s, 4)});
-            return g_members->postMessage(reinterpret_cast<std::uintptr_t>(b + kObject), nullptr, m);
+            return g_members->postMessage(reinterpret_cast<ui::ElementThis<ui::CScreen>*>(b + kObject), nullptr, m);
         }});
 
     // CScreenGroup::CScreenGroup: the rect in the arena; its own stub is
@@ -1393,7 +1394,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
             const auto* text = reinterpret_cast<msvc6::String*>(b + kObject + 0x5c);
             char* block = text->ptr != nullptr ? text->ptr - 1 : nullptr;
             const std::uint8_t count = block != nullptr ? static_cast<std::uint8_t>(block[0]) : 0;
-            Original_CTextButton_Destroy(reinterpret_cast<std::uintptr_t>(b + kObject + 0x74), nullptr);
+            Original_CTextButton_Destroy(reinterpret_cast<ui::ElementThis<ui::CTextButton>*>(b + kObject + 0x74), nullptr);
             const std::uint32_t after = block != nullptr && count != 0 && count != 0xff ? static_cast<std::uint8_t>(block[0]) : 0x100;
             if (after != 0x100) {  // noqa-style: past any count byte
                 msvc6::GameOperatorDelete(block);

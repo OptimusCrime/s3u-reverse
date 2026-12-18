@@ -10,7 +10,7 @@
 
 namespace s3re::game {
 
-void __fastcall CLobbyDialog_Destroy(std::uintptr_t self, void* edx);
+void __fastcall CLobbyDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CLobbyDialog>* self, void* edx);
 std::uint32_t __fastcall CLobbyDialog_OnChatPlayerCell(s3re::game::CLobbyDialog* self, void* edx, std::uint32_t a, std::uint32_t index);
 std::uint32_t __fastcall CLobbyDialog_OnChatPlayerSelected(s3re::game::CLobbyDialog* self, void* edx, std::uint32_t arg2, std::uint32_t index);
 void __fastcall CLobbyDialog_OnClosePrivateChat(s3re::game::CLobbyDialog* self, void* edx, std::uint32_t sender);

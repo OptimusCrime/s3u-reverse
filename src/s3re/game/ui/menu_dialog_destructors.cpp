@@ -189,7 +189,7 @@ void DestroyStringInlined(msvc6::String* s) {
 }  // namespace
 
 // Purpose: Destroys a message box: its owned objects, then its controls.
-void __fastcall CMessageBox_Destroy(std::uintptr_t self, void*) {
+void __fastcall CMessageBox_Destroy(ui::ElementThis<CMessageBox>* self, void*) {
     auto* const dialog = ObjectFromElement<CMessageBox>(self);
     StoreOwnVtables(dialog, vtables::kCMessageBox, vtables::kCMessageBox_group, vtables::kCMessageBox_element);
     DeleteOwned(dialog->text_control);
@@ -200,7 +200,7 @@ void __fastcall CMessageBox_Destroy(std::uintptr_t self, void*) {
 
 // Purpose: Destroys the credits screen: stops its music, frees the
 // scrolling text and its surface, then its controls.
-void __fastcall CCreditsDialog_Destroy(std::uintptr_t self, void*) {
+void __fastcall CCreditsDialog_Destroy(ui::ElementThis<CCreditsDialog>* self, void*) {
     auto* const dialog = ObjectFromElement<CCreditsDialog>(self);
     StoreOwnVtables(dialog, vtables::kCCreditsDialog, vtables::kCCreditsDialog_group, vtables::kCCreditsDialog_element);
     const auto view = reinterpret_cast<std::uintptr_t>(&dialog->view);
@@ -218,7 +218,7 @@ void __fastcall CreditsView_Destroy(credits::CreditsView* self, void*) {
 }
 
 // Purpose: Destroys the game statistics dialog's controls.
-void __fastcall CGameStatsDialog_Destroy(std::uintptr_t self, void*) {
+void __fastcall CGameStatsDialog_Destroy(ui::ElementThis<CGameStatsDialog>* self, void*) {
     auto* const dialog = ObjectFromElement<CGameStatsDialog>(self);
     StoreOwnVtables(dialog, vtables::kCGameStatsDialog, vtables::kCGameStatsDialog_group, vtables::kCGameStatsDialog_element);
     DestroyButton(dialog->close_button);
@@ -229,7 +229,7 @@ void __fastcall CGameStatsDialog_Destroy(std::uintptr_t self, void*) {
 }
 
 // Purpose: Destroys the campaign end dialog's controls.
-void __fastcall CCampaignEndDialog_Destroy(std::uintptr_t self, void*) {
+void __fastcall CCampaignEndDialog_Destroy(ui::ElementThis<CCampaignEndDialog>* self, void*) {
     auto* const dialog = ObjectFromElement<CCampaignEndDialog>(self);
     DestroyButton(dialog->close_button);
     dialog->picture.CScreenElement::Destroy();
@@ -237,7 +237,7 @@ void __fastcall CCampaignEndDialog_Destroy(std::uintptr_t self, void*) {
 }
 
 // Purpose: Destroys the mission briefing dialog's buttons and text views.
-void __fastcall CBriefingDialog_Destroy(std::uintptr_t self, void*) {
+void __fastcall CBriefingDialog_Destroy(ui::ElementThis<CBriefingDialog>* self, void*) {
     auto* const dialog = ObjectFromElement<CBriefingDialog>(self);
     EraseTextButton(dialog->back_button);
     EraseTextButton(dialog->ok_button);
@@ -247,7 +247,7 @@ void __fastcall CBriefingDialog_Destroy(std::uintptr_t self, void*) {
 }
 
 // Purpose: Destroys the load game dialog's controls and lists.
-void __fastcall CLoadGameDialog_Destroy(std::uintptr_t self, void*) {
+void __fastcall CLoadGameDialog_Destroy(ui::ElementThis<CLoadGameDialog>* self, void*) {
     auto* const dialog = ObjectFromElement<CLoadGameDialog>(self);
     DestroyTextButton(dialog->campaigns_button);
     DestroyTextButton(dialog->saved_games_button);
@@ -264,7 +264,7 @@ void __fastcall CLoadGameDialog_Destroy(std::uintptr_t self, void*) {
 }
 
 // Purpose: Destroys (and with flag bit 0 frees) a network connection dialog.
-std::uint32_t __fastcall CConnectionDialog_ScalarDeletingDestructor(std::uintptr_t element, void*,
+std::uint32_t __fastcall CConnectionDialog_ScalarDeletingDestructor(ui::ElementThis<CConnectionDialog>* element, void*,
                                                                    std::uint32_t flags) {
     auto* const dialog = ObjectFromElement<CConnectionDialog>(element);
     const auto object = reinterpret_cast<std::uintptr_t>(dialog);
@@ -333,9 +333,9 @@ constexpr std::size_t kDialogA = 0x2900;  // owned dialogs (vbptr at +4)
 constexpr std::size_t kDialogB = 0x2a00;
 
 void Setup(test::Rng& r, std::uint8_t* b) {
-    const auto* const box = ObjectFromElement<CMessageBox>(kThis);
-    const auto* const credits = ObjectFromElement<CCreditsDialog>(kThis);
-    const auto* const stats = ObjectFromElement<CGameStatsDialog>(kThis);
+    const auto* const box = ObjectFromElement(reinterpret_cast<ui::ElementThis<CMessageBox>*>(kThis));
+    const auto* const credits = ObjectFromElement(reinterpret_cast<ui::ElementThis<CCreditsDialog>*>(kThis));
+    const auto* const stats = ObjectFromElement(reinterpret_cast<ui::ElementThis<CGameStatsDialog>*>(kThis));
     const auto at = [](const auto& member) { return reinterpret_cast<std::size_t>(&member); };
     for (const std::size_t part : {std::size_t{0xf4}, std::size_t{0x1a8}, std::size_t{0x73c}}) {
         kit::VbPtr(b, kThis - part + 4, static_cast<std::int32_t>(part) + 0x40, part == 0xf4 ? 0 : part == 0x1a8 ? 1 : 2);  // noqa-style: offsets
@@ -378,7 +378,7 @@ struct Functions {
     Member0 stats = test::AnyFunction(&CGameStatsDialog_Destroy);
     Member0 briefing = test::AnyFunction(&CBriefingDialog_Destroy);
     Member0 loadGame = test::AnyFunction(&CLoadGameDialog_Destroy);
-    Member1 connection = &CConnectionDialog_ScalarDeletingDestructor;
+    Member1 connection = test::AnyFunction(&CConnectionDialog_ScalarDeletingDestructor);
 };
 
 void CompareAll(test::Context& ctx, const Functions& f, int cases) {
@@ -424,13 +424,13 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
     kit::Compare(
         ctx, "CConnectionDialog deleting", cases, Setup,
         [&](std::uintptr_t base, test::Rng& r) {
-            return Original_CConnectionDialog_ScalarDeletingDestructor(base + kThis, nullptr, r.Below(4));
+            return Original_CConnectionDialog_ScalarDeletingDestructor(reinterpret_cast<ui::ElementThis<CConnectionDialog>*>(base + kThis), nullptr, r.Below(4));
         },
         [&](std::uintptr_t base, test::Rng& r) { return f.connection(base + kThis, nullptr, r.Below(4)); });
 }
 
 // Deliberately wrong versions for the self-check.
-std::uint32_t __fastcall WrongMessageBox(std::uintptr_t self, void*) {
+std::uint32_t __fastcall WrongMessageBox(ui::ElementThis<CMessageBox>* self, void*) {
     auto* const dialog = ObjectFromElement<CMessageBox>(self);
     StoreOwnVtables(dialog, vtables::kCMessageBox, vtables::kCMessageBox_group, vtables::kCMessageBox_element);
     DeleteControl(dialog->cancel_button);  // the other order
@@ -439,7 +439,7 @@ std::uint32_t __fastcall WrongMessageBox(std::uintptr_t self, void*) {
     DestroyGroupAndControl(dialog);
     return 0;
 }
-std::uint32_t __fastcall WrongCredits(std::uintptr_t self, void* edx) {
+std::uint32_t __fastcall WrongCredits(ui::ElementThis<CCreditsDialog>* self, void* edx) {
     auto* const dialog = ObjectFromElement<CCreditsDialog>(self);
     const std::uint32_t group = dialog->CScreenGroup::vtable;
     CCreditsDialog_Destroy(self, edx);
@@ -447,7 +447,7 @@ std::uint32_t __fastcall WrongCredits(std::uintptr_t self, void* edx) {
     dialog->CScreenGroup::vtable = group;  // not restored
     return result;
 }
-std::uint32_t __fastcall WrongStats(std::uintptr_t self, void*) {
+std::uint32_t __fastcall WrongStats(ui::ElementThis<CGameStatsDialog>* self, void*) {
     auto* const dialog = ObjectFromElement<CGameStatsDialog>(self);
     StoreOwnVtables(dialog, vtables::kCGameStatsDialog, vtables::kCGameStatsDialog_group, vtables::kCGameStatsDialog_element);
     DestroyButton(dialog->close_button);
@@ -456,15 +456,15 @@ std::uint32_t __fastcall WrongStats(std::uintptr_t self, void*) {
     DestroyGroupAndControl(dialog);
     return 0;
 }
-std::uint32_t __fastcall WrongLoadGame(std::uintptr_t self, void* edx) {
+std::uint32_t __fastcall WrongLoadGame(ui::ElementThis<CLoadGameDialog>* self, void* edx) {
     CLoadGameDialog_Destroy(self, edx);
     // A wrong vtable left behind.
     return ObjectFromElement<CLoadGameDialog>(self)->indices.vtable = vtables::kWCVectorBase_String;
 }
-std::uint32_t __fastcall WrongConnection(std::uintptr_t element, void* edx, std::uint32_t flags) {
+std::uint32_t __fastcall WrongConnection(ui::ElementThis<CConnectionDialog>* element, void* edx, std::uint32_t flags) {
     return CConnectionDialog_ScalarDeletingDestructor(element, edx, flags != 0 ? 1 : 0);  // the whole flags
 }
-std::uint32_t __fastcall WrongBriefing(std::uintptr_t self, void*) {
+std::uint32_t __fastcall WrongBriefing(ui::ElementThis<CBriefingDialog>* self, void*) {
     auto* const dialog = ObjectFromElement<CBriefingDialog>(self);
     DestroyButton(dialog->back_button);  // the buttons' texts leaked
     DestroyButton(dialog->ok_button);
@@ -484,12 +484,12 @@ S3RE_TEST(MenuDialogDestructors_ComparisonDetectsWrongImplementation) {
     for (int k = 0; k < 6; ++k) {
         Functions wrong;
         switch (k) {
-        case 0: wrong.messageBox = &WrongMessageBox; break;
-        case 1: wrong.credits = &WrongCredits; break;
-        case 2: wrong.stats = &WrongStats; break;
-        case 3: wrong.loadGame = &WrongLoadGame; break;
-        case 4: wrong.connection = &WrongConnection; break;
-        default: wrong.briefing = &WrongBriefing; break;
+        case 0: wrong.messageBox = test::AnyFunction(&WrongMessageBox); break;
+        case 1: wrong.credits = test::AnyFunction(&WrongCredits); break;
+        case 2: wrong.stats = test::AnyFunction(&WrongStats); break;
+        case 3: wrong.loadGame = test::AnyFunction(&WrongLoadGame); break;
+        case 4: wrong.connection = test::AnyFunction(&WrongConnection); break;
+        default: wrong.briefing = test::AnyFunction(&WrongBriefing); break;
         }
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
         CompareAll(probe, wrong, 100);

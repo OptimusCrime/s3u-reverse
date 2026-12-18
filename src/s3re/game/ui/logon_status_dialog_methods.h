@@ -18,7 +18,7 @@ namespace s3re::game::ui {
 
 std::uint32_t __fastcall CLogonStatusDialog_Close(s3re::game::CLogonStatusDialog* self, void* edx, std::uint32_t command);
 s3re::game::CLogonStatusDialog* __fastcall CLogonStatusDialog_Construct(s3re::game::CLogonStatusDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, const s3re::msvc6::String* name, const s3re::msvc6::String* password, std::uint32_t newPlayer, std::uint32_t remember, std::uint32_t mostDerived);
-void __fastcall CLogonStatusDialog_Destroy(std::uintptr_t self, void* edx);
+void __fastcall CLogonStatusDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CLogonStatusDialog>* self, void* edx);
 std::uint32_t __fastcall CLogonStatusDialog_OnPoll(s3re::game::CLogonStatusDialog* self, void* edx, std::uint32_t unused);
 void __fastcall CLogonStatusDialog_RunDownloadDialog(s3re::game::CLogonStatusDialog* self, void* edx);
 

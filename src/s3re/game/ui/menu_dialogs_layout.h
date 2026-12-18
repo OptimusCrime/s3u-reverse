@@ -134,7 +134,7 @@ struct CGameSetupDialog : ui::CDialog {
     s3re::game::CGameSetupDialog* Construct(s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, std::uint32_t singlePlayer, std::uint32_t mostDerived);
     void Destroy();
     void OnCancel(std::uint32_t arg2);
-    std::uint32_t OnChooseMap(std::uintptr_t sender);
+    std::uint32_t OnChooseMap(const s3re::game::ui::CScreenElement* sender);
     std::uint32_t OnGameTypeButton(std::uint32_t sender);
     void OnOk(s3re::game::ui::CScreenElement* arg2);
     std::uint32_t OnParentChanged(std::uint32_t shown);

@@ -19,7 +19,7 @@ void __fastcall CLogonDialog_OnPoll(s3re::game::CLogonDialog* self, void* edx, s
 namespace s3re::game::ui {
 
 s3re::game::CLogonDialog* __fastcall CLogonDialog_Construct(s3re::game::CLogonDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, std::uint32_t unkCC, std::uint32_t prefill, const s3re::msvc6::String* name, const s3re::msvc6::String* password, std::uint32_t remember, std::uint32_t mostDerived);
-void __fastcall CLogonDialog_Destroy(std::uintptr_t self, void* edx);
+void __fastcall CLogonDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CLogonDialog>* self, void* edx);
 
 }  // namespace s3re::game::ui
 

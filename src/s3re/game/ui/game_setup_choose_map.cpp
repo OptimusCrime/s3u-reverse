@@ -307,7 +307,7 @@ CMapSelectDialog* NewMapSelectDialog(CGameSetupDialog* self) {
 
 }  // namespace
 
-std::uint32_t __fastcall CGameSetupDialog_OnChooseMap(CGameSetupDialog* self, void* edx, std::uintptr_t sender);
+std::uint32_t __fastcall CGameSetupDialog_OnChooseMap(CGameSetupDialog* self, void* edx, const ui::CScreenElement* sender);
 using OnChooseMapFn = decltype(&CGameSetupDialog_OnChooseMap);
 
 S3RE_HOOK(0x004878b0, CGameSetupDialog_OnChooseMap, OnChooseMapFn, Original_CGameSetupDialog_OnChooseMap,
@@ -315,7 +315,7 @@ S3RE_HOOK(0x004878b0, CGameSetupDialog_OnChooseMap, OnChooseMapFn, Original_CGam
 
 // Purpose: Opens the map selection dialog from the game setup screen and,
 // when the player picks a map, takes over its players and team setups.
-std::uint32_t __fastcall CGameSetupDialog_OnChooseMap(CGameSetupDialog* self, void*, std::uintptr_t sender) {
+std::uint32_t __fastcall CGameSetupDialog_OnChooseMap(CGameSetupDialog* self, void*, const ui::CScreenElement* sender) {
     self->ReadControls();
     CMapSelectDialog* const dialog = NewMapSelectDialog(self);
     if (dialog == 0) {
@@ -335,7 +335,7 @@ std::uint32_t __fastcall CGameSetupDialog_OnChooseMap(CGameSetupDialog* self, vo
         } else {
             ApplyChosenMap(self);
         }
-    } else if (sender == reinterpret_cast<std::uintptr_t>(self->Element())) {
+    } else if (sender == self->Element()) {
         self->Element()->PostCommand(kCommandCancel, 0u);
     }
     String argument{};
@@ -514,7 +514,7 @@ void Compare(test::Context& ctx, OnChooseMapFn ours, int cases) {
         g_testSetupCount = fill.Below(5);
         std::memcpy(initial, s, sizeof(initial));
         auto* self = reinterpret_cast<CGameSetupDialog*>(scene::SceneAt(kTestThis));
-        const std::uint32_t sender = fill.Chance(1, 2) ? scene::SceneAt(kTestElement) : fill.Next32();
+        const auto* const sender = reinterpret_cast<const ui::CScreenElement*>(fill.Chance(1, 2) ? scene::SceneAt(kTestElement) : fill.Next32());
         scene::RunOptions options;
         options.seed = fill.Next64();
         options.failAllocation = fill.Chance(1, 8) ? static_cast<int>(fill.Below(12)) : -1;
@@ -538,7 +538,7 @@ void Compare(test::Context& ctx, OnChooseMapFn ours, int cases) {
 }
 
 // Wrong: an extra logged step after the original work.
-std::uint32_t __fastcall WrongOnChooseMap(CGameSetupDialog* self, void* edx, std::uintptr_t sender) {
+std::uint32_t __fastcall WrongOnChooseMap(CGameSetupDialog* self, void* edx, const ui::CScreenElement* sender) {
     const std::uint32_t result = CGameSetupDialog_OnChooseMap(self, edx, sender);
     scene::Log({0xbadu});
     return result;

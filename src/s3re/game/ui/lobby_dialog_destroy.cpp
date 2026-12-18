@@ -297,13 +297,13 @@ void CloseTransfer(CLobbyDialog* dialog) {
 
 }  // namespace
 
-void __fastcall CLobbyDialog_Destroy(std::uintptr_t self, void* edx);
+void __fastcall CLobbyDialog_Destroy(ui::ElementThis<CLobbyDialog>* self, void* edx);
 S3RE_HOOK(0x00441850, CLobbyDialog_Destroy, decltype(&CLobbyDialog_Destroy), Original_CLobbyDialog_Destroy, CLobbyDialog_Destroy);
 
 // Purpose: Destroys the lobby's main screen: empties the lobby lists, hides
 // its sub-dialogs, logs off the lobby (clearing the stored login) when
 // logged on, closes a running transfer, then destroys its controls.
-void __fastcall CLobbyDialog_Destroy(std::uintptr_t self, void*) {
+void __fastcall CLobbyDialog_Destroy(ui::ElementThis<CLobbyDialog>* self, void*) {
     auto* const dialog = ObjectFromElement<CLobbyDialog>(self);
     StoreOwnVtables(dialog, vtables::kCLobbyDialog, vtables::kCLobbyDialog_group, vtables::kCLobbyDialog_element);
     EmptyLists(dialog);
@@ -369,7 +369,7 @@ void VbPtr(std::uint8_t* b, std::size_t at, std::int32_t displacement, std::size
 
 void Setup(test::Rng& r, std::uint8_t* b) {
     // The object's vbptr: the element at kElementArea.
-    const CLobbyDialog* const d = ObjectFromElement<CLobbyDialog>(kThis);
+    const CLobbyDialog* const d = ObjectFromElement(reinterpret_cast<ui::ElementThis<CLobbyDialog>*>(kThis));
     const auto at = [](const auto& member) { return reinterpret_cast<std::size_t>(&member); };
     const auto object = reinterpret_cast<std::size_t>(d);
     VbPtr(b, object + 4, static_cast<std::int32_t>(kElementArea - object - 4), 0);
@@ -443,7 +443,7 @@ int Compare(test::Context& ctx, Fn ours, int cases) {
         };
         prepare();
         const kit::Run a = kit::RunOn(buffer, nullptr, [&](std::uintptr_t base) {
-            return Original_CLobbyDialog_Destroy(base + kThis, nullptr);
+            return Original_CLobbyDialog_Destroy(reinterpret_cast<ui::ElementThis<CLobbyDialog>*>(base + kThis), nullptr);
         });
         std::memcpy(afterOriginal, buffer, kBytes);
         prepare();
@@ -458,14 +458,14 @@ int Compare(test::Context& ctx, Fn ours, int cases) {
 }
 
 // Wrong: the login cleared also when not logged on.
-std::uint32_t __fastcall WrongDestroy(std::uintptr_t self, void* edx) {
+std::uint32_t __fastcall WrongDestroy(ui::ElementThis<CLobbyDialog>* self, void* edx) {
     ObjectFromElement<CLobbyDialog>(self)->leaving = 1;
     CLobbyDialog_Destroy(self, edx);
     return 0;
 }
 
 // Wrong: one control destroyed twice.
-std::uint32_t __fastcall WrongDestroy2(std::uintptr_t self, void* edx) {
+std::uint32_t __fastcall WrongDestroy2(ui::ElementThis<CLobbyDialog>* self, void* edx) {
     DestroyButton(ObjectFromElement<CLobbyDialog>(self)->private_button);
     CLobbyDialog_Destroy(self, edx);
     return 0;
@@ -479,9 +479,9 @@ S3RE_TEST(CLobbyDialogDestroy_MatchOriginal) {
 
 S3RE_TEST(CLobbyDialogDestroy_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, &WrongDestroy, 50) > 0);
+    S3RE_EXPECT(Compare(probe, test::AnyFunction(&WrongDestroy), 50) > 0);
     test::Context probe2(ctx.name(), 2, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe2, &WrongDestroy2, 50) > 0);
+    S3RE_EXPECT(Compare(probe2, test::AnyFunction(&WrongDestroy2), 50) > 0);
 }
 #endif  // S3RE_WITH_TESTS
 

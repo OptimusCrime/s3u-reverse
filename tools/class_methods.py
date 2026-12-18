@@ -511,7 +511,8 @@ NOT_METHODS = {"AI_Army_CheckGroupTargets", "CLogicThread_Destroy", "CNetThread_
                "Win32_CMessagedThread_DeletingDestructor",
                "DirectX_CGameThread_Destroy", "DirectX_CGameDrawThread_Destroy"}
 # The controls' and dialogs' functions whose `self` is the place of their
-# CScreenElement, not the object (ui::ElementPlace, screen_element_layout.h).
+# CScreenElement, not the object: a ui::ElementThis<Class>* (ui::ElementPlace,
+# screen_element_layout.h).
 AT_ELEMENT = set()
 for _control, _names in {
     "CScreenGroup": "SetFlag1F OnMoved Draw HandleMessage OnMouseMove OnShow FillBackground SetFlag1F_429dd0 "
@@ -678,6 +679,10 @@ def methods(cls, sources):
         # Some replacements take `this` as a void* or an address.
         own = kinds[0][0]
         untyped = own in UNTYPED and prefix != "AI"  # ("AI_" starts the names of many classes' functions)
+        if function in AT_ELEMENT:
+            if not re.fullmatch(rf"(?:[\w:]*::)?ElementThis<(?:[\w:]*::)?{cls.name}>\s*\*", own):
+                sys.exit(f"{function} is entered at the element: its self is a ui::ElementThis<{cls.name}>*")
+            own, untyped = f"s3re::game::ui::ElementThis<{cls.namespace}::{cls.name}>*", True
         if not untyped and own.split("::")[-1] not in (f"{cls.name}*", f"const {cls.name}*"):
             continue
         if not kinds[1][0].startswith("void*"):
@@ -685,8 +690,6 @@ def methods(cls, sources):
         if uses_edx or function in NOT_METHODS:
             skipped.append(function)
             continue
-        if function in AT_ELEMENT and own != "std::uintptr_t":
-            sys.exit(f"{function} is entered at the element: its self is a std::uintptr_t")
         name = other or RENAMED_FUNCTIONS.get(function, function[len(prefix) + 1:])
         types = [full_type(t) for t, _ in kinds[2:]]
         if name in RESERVED or len(addresses.get(function, ())) != 1 or None in types or full_type(returns) is None:

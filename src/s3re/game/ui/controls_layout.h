@@ -143,7 +143,6 @@ struct CVScrollBar : ui::CGroupControl {
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::CVScrollBar* Construct(const RECT* rect, std::uint32_t unused, std::uint32_t mostDerived);
     void Destroy();
-    std::int32_t Draw(s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* rect);
     std::uint32_t GetPosition() const;
     std::uint32_t OnButtonClicked(std::uint32_t sender);
     std::uint32_t OnLButtonDown(s3re::game::ui::Message message);

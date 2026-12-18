@@ -11,7 +11,7 @@
 namespace s3re::game {
 
 s3re::game::CGameStatsDialog* __fastcall CGameStatsDialog_Construct(s3re::game::CGameStatsDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphicsData, std::uint32_t mostDerived);
-void __fastcall CGameStatsDialog_Destroy(std::uintptr_t self, void* edx);
+void __fastcall CGameStatsDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CGameStatsDialog>* self, void* edx);
 
 }  // namespace s3re::game
 

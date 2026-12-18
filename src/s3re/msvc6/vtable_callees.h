@@ -324,8 +324,8 @@ std::uint32_t __fastcall MenuDrawThread_OnModalDialogResult(s3re::game::menus::C
 std::uint32_t __fastcall MenuDrawThread_OnGameEnded(s3re::game::menus::CDrawThread* self, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);  // 0x496190 game/ui/draw_thread_game_ended.cpp
 std::uint32_t __fastcall MenuDrawThread_OnCreditsResult(s3re::game::menus::CDrawThread* self, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code, std::uint32_t);  // 0x496170 game/ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawThread_OnCampaignEndResult(s3re::game::menus::CDrawThread* self, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code, std::uint32_t);  // 0x496c30 game/ui/menu_thread_members.cpp
-std::uint32_t __fastcall MenuDrawer_RestoreSurfaces(std::uintptr_t self, void*);  // 0x498690 game/ui/menu_thread_members.cpp
-std::uint32_t __fastcall MenuDrawer_ReleaseSurfaces(std::uintptr_t self, void*, std::uint32_t flag);  // 0x498640 game/ui/menu_thread_members.cpp
+std::uint32_t __fastcall MenuDrawer_RestoreSurfaces(s3re::game::menus::CDrawer* self, void*);  // 0x498690 game/ui/menu_thread_members.cpp
+std::uint32_t __fastcall MenuDrawer_ReleaseSurfaces(s3re::game::menus::CDrawer* self, void*, std::uint32_t flag);  // 0x498640 game/ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawer_SetDisplayMode(s3re::game::menus::CDrawer* self, void*);  // 0x497ed0 game/ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawer_InitSurfaces(s3re::game::menus::CDrawer* self, void*, std::uint32_t flag);  // 0x497ef0 game/ui/menu_drawer_surfaces.cpp
 s3re::game::net::CRequestType* __fastcall CRequestType_ScalarDeletingDestructor(s3re::game::net::CRequestType* self, void*, std::uint32_t flags);  // 0x49d790 game/net/net_help_types.cpp

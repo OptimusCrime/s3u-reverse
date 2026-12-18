@@ -45,7 +45,7 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall CControl_OnLButtonDown(std::uintptr_t self, void* edx, ui::Message message);  // ui/screen_element.cpp
+std::uint32_t __fastcall CControl_OnLButtonDown(ui::ElementThis<ui::CControl>* self, void* edx, ui::Message message);  // ui/screen_element.cpp
 // graphics/graphics_helpers.cpp
 // ui/screen_element.cpp
 gfx::CGraphicsData* __cdecl Dialog_GraphicsData();
@@ -83,7 +83,7 @@ std::uint32_t Ftol(double value) {
 }  // namespace
 
 // Purpose: Jumps a scroll bar to where its track was clicked and tells the listener.
-std::uint32_t __fastcall CVScrollBar_OnLButtonDown(std::uintptr_t self, void*, Message message) {
+std::uint32_t __fastcall CVScrollBar_OnLButtonDown(ui::ElementThis<CVScrollBar>* self, void*, Message message) {
     auto* const bar = ui::ObjectFromElement<CVScrollBar>(self);
     const auto x = static_cast<LONG>(message.x);
     const auto y = static_cast<std::int32_t>(message.y);
@@ -120,7 +120,7 @@ std::uint32_t __fastcall CVScrollBar_OnLButtonDown(std::uintptr_t self, void*, M
 
 // Purpose: Animates a button: steps its frames and switches between the
 // idle and the pressed/hot animation.
-std::uint32_t __fastcall CAnimatedButton_OnTimer(std::uintptr_t self, void*) {
+std::uint32_t __fastcall CAnimatedButton_OnTimer(ui::ElementThis<ui::CAnimatedButton>* self, void*) {
     auto* const button = ui::ObjectFromElement<ui::CAnimatedButton>(self);
     auto& state = reinterpret_cast<std::int32_t&>(button->state);
     auto& countdown = reinterpret_cast<std::int32_t&>(button->frame);
@@ -244,7 +244,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
             }
             ui::MessageWords(m)[2] = (static_cast<std::uint32_t>(r.Range(-5, 120)) & 0xffff) |
                          ((static_cast<std::uint32_t>(r.Range(-5, 220)) & 0xffff) << 16);
-            return fn(base + kThis, nullptr, m);
+            return fn(reinterpret_cast<ui::ElementThis<CVScrollBar>*>(base + kThis), nullptr, m);
         };
     };
     // The track sometimes empty (height 0: a division by zero in x87, inf or
@@ -287,18 +287,18 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
                 kit::Put(b, kThis + ab::kSequences + 4 * k, r.Chance(1, 3) ? 0xffffffffu : r.Below(50));
             }
         },
-        [](std::uintptr_t base, test::Rng&) { return Original_CAnimatedButton_OnTimer(base + kThis, nullptr); },
-        [&](std::uintptr_t base, test::Rng&) { return ours.timer(base + kThis, nullptr); }, 0xffffffffu, &Effect);
+        [](std::uintptr_t base, test::Rng&) { return Original_CAnimatedButton_OnTimer(reinterpret_cast<ui::ElementThis<ui::CAnimatedButton>*>(base + kThis), nullptr); },
+        [&](std::uintptr_t base, test::Rng&) { return ours.timer(reinterpret_cast<ui::ElementThis<ui::CAnimatedButton>*>(base + kThis), nullptr); }, 0xffffffffu, &Effect);
 }
 
-std::uint32_t __fastcall WrongClick(std::uintptr_t self, void* edx, Message message) {
-    Field<std::int32_t>(self, sb::kPage) += 2;  // a page one line taller
+std::uint32_t __fastcall WrongClick(ui::ElementThis<CVScrollBar>* self, void* edx, Message message) {
+    Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), sb::kPage) += 2;  // a page one line taller
     const std::uint32_t result = CVScrollBar_OnLButtonDown(self, edx, message);
-    Field<std::int32_t>(self, sb::kPage) -= 2;
+    Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), sb::kPage) -= 2;
     return result;
 }
-std::uint32_t __fastcall WrongTimer(std::uintptr_t self, void* edx) {
-    Field<std::int32_t>(self, ab::kCountdown) -= 1;  // steps twice
+std::uint32_t __fastcall WrongTimer(ui::ElementThis<ui::CAnimatedButton>* self, void* edx) {
+    Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), ab::kCountdown) -= 1;  // steps twice
     return CAnimatedButton_OnTimer(self, edx);
 }
 

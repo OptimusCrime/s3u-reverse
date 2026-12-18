@@ -94,7 +94,7 @@ std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void*, std::uint32
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall CControl_OnMouseEnter(std::uintptr_t self, void* edx, ui::Message message);  // ui/screen_element.cpp
+std::uint32_t __fastcall CControl_OnMouseEnter(ui::ElementThis<ui::CControl>* self, void* edx, ui::Message message);  // ui/screen_element.cpp
 // ai/ai_constant_slots.cpp
 void NoOp();
 // framework/framework_small.cpp
@@ -134,20 +134,20 @@ std::uint32_t FindChild(const watcom::PtrVector& children, const CScreenElement*
 
 }  // namespace
 
-void __fastcall CScreenGroup_Destroy(std::uintptr_t self, void* edx);
+void __fastcall CScreenGroup_Destroy(ui::ElementThis<ui::CScreenGroup>* self, void* edx);
 std::uint32_t __fastcall CScreenGroup_ShowChild(ui::CScreenGroup* self, void* edx, std::uint32_t show,
                                                ui::CScreenElement* child);
 std::uint32_t __fastcall CListBox_UpdateLayout(ui::CListBox* self, void* edx);
 std::uint32_t __fastcall CListBox_Clear(ui::CListBox* self, void* edx);
-std::uint32_t __fastcall CListBox_OnResized(std::uintptr_t self, void* edx, const RECT* rect, std::uint32_t delta);
+std::uint32_t __fastcall CListBox_OnResized(ui::ElementThis<ui::CListBox>* self, void* edx, const RECT* rect, std::uint32_t delta);
 s3re::game::ListColumn* __fastcall CColumn_ConstructDefault(s3re::game::ListColumn* self, void* edx);
 s3re::game::ListLine* __fastcall CLine_ConstructDefault(s3re::game::ListLine* self, void* edx);
 void __fastcall CColumn_Destroy(s3re::game::ListColumn* self, void* edx);
 void __fastcall CLine_Destroy(s3re::game::ListLine* self, void* edx);
-std::uint32_t __fastcall CImageButton_OnMouseEnter(std::uintptr_t self, void* edx, Message message);
-std::uint32_t __fastcall CImageButton_OnMouseLeave(std::uintptr_t self, void* edx, Message message);
-std::uint32_t __fastcall CButton_OnMouseLeave(std::uintptr_t self, void*, Message message);  // ui/ui_button_scroll.cpp
-std::uint32_t __fastcall CDialog_SetParent(std::uintptr_t self, void* edx, std::uint32_t parent);
+std::uint32_t __fastcall CImageButton_OnMouseEnter(ui::ElementThis<ui::CImageButton>* self, void* edx, Message message);
+std::uint32_t __fastcall CImageButton_OnMouseLeave(ui::ElementThis<ui::CImageButton>* self, void* edx, Message message);
+std::uint32_t __fastcall CButton_OnMouseLeave(ui::ElementThis<CButton>* self, void*, Message message);  // ui/ui_button_scroll.cpp
+std::uint32_t __fastcall CDialog_SetParent(ui::ElementThis<ui::CDialog>* self, void* edx, std::uint32_t parent);
 
 using Thiscall0Fn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using ShowChildFn = std::uint32_t(__fastcall*)(ui::CScreenGroup* self, void* edx, std::uint32_t show, ui::CScreenElement* child);
@@ -189,7 +189,7 @@ void DestroyWatcomList(watcom::IsvSList& member, std::uint32_t derivedVtable, st
 
 // Purpose: Destructor of a container of UI elements (dialogs, screens,
 // grouped controls): takes every child out, then frees its lists.
-void __fastcall CScreenGroup_Destroy(std::uintptr_t self, void* /*edx*/) {
+void __fastcall CScreenGroup_Destroy(ui::ElementThis<ui::CScreenGroup>* self, void* /*edx*/) {
     auto* const group = ObjectFromElement<CScreenGroup>(self);
     group->vtable = vtables::kCScreenGroup;
     group->Element()->vtable = vtables::kCScreenGroup_element;
@@ -270,7 +270,7 @@ std::uint32_t __fastcall CListBox_Clear(ui::CListBox* self, void* /*edx*/) {
 
 // Purpose: Reacts to a list box's new size: how many lines fit, then the
 // layout.
-std::uint32_t __fastcall CListBox_OnResized(std::uintptr_t self, void* /*edx*/, const RECT* rect,
+std::uint32_t __fastcall CListBox_OnResized(ui::ElementThis<ui::CListBox>* self, void* /*edx*/, const RECT* rect,
                                            std::uint32_t /*delta*/) {
     auto* const box = ObjectFromElement<CListBox>(self);
     box->text_rect.top = rect->top + kResizedMargin;
@@ -335,7 +335,7 @@ void InvalidateIfHoverImage(CImageButton* button) {
 
 // Purpose: The mouse moves onto an image button: redraw it (for the hover
 // image), then the control's handling (tooltip timer).
-std::uint32_t __fastcall CImageButton_OnMouseEnter(std::uintptr_t self, void* /*edx*/, Message message) {
+std::uint32_t __fastcall CImageButton_OnMouseEnter(ui::ElementThis<ui::CImageButton>* self, void* /*edx*/, Message message) {
     auto* const button = ObjectFromElement<CImageButton>(self);
     InvalidateIfHoverImage(button);
     return button->CControl::OnMouseEnter(message);
@@ -343,7 +343,7 @@ std::uint32_t __fastcall CImageButton_OnMouseEnter(std::uintptr_t self, void* /*
 
 // Purpose: The mouse leaves an image button: redraw it, then the button's
 // handling.
-std::uint32_t __fastcall CImageButton_OnMouseLeave(std::uintptr_t self, void* /*edx*/, Message message) {
+std::uint32_t __fastcall CImageButton_OnMouseLeave(ui::ElementThis<ui::CImageButton>* self, void* /*edx*/, Message message) {
     auto* const button = ObjectFromElement<CImageButton>(self);
     InvalidateIfHoverImage(button);
     return button->CButton::OnMouseLeave(message);
@@ -351,7 +351,7 @@ std::uint32_t __fastcall CImageButton_OnMouseLeave(std::uintptr_t self, void* /*
 
 // Purpose: Attaches a dialog to its parent, then gives the focus to its
 // default control (probably).
-std::uint32_t __fastcall CDialog_SetParent(std::uintptr_t self, void* /*edx*/, std::uint32_t parent) {
+std::uint32_t __fastcall CDialog_SetParent(ui::ElementThis<ui::CDialog>* self, void* /*edx*/, std::uint32_t parent) {
     auto* const dialog = ObjectFromElement<CDialog>(self);
     dialog->Element()->SetParent(reinterpret_cast<game::ui::CScreenGroup*>(parent));
     return dialog->Element()->Virtual().SetFocus(dialog->focus);
@@ -537,8 +537,8 @@ struct Members {
     ConstructFn lineConstruct = test::AnyFunction(&CLine_ConstructDefault);
     Thiscall0Fn columnDestroy = test::AnyFunction(&CColumn_Destroy);
     Thiscall0Fn lineDestroy = test::AnyFunction(&CLine_Destroy);
-    MessageFn mouseEnter = &CImageButton_OnMouseEnter;
-    MessageFn mouseLeave = &CImageButton_OnMouseLeave;
+    MessageFn mouseEnter = test::AnyFunction(&CImageButton_OnMouseEnter);
+    MessageFn mouseLeave = test::AnyFunction(&CImageButton_OnMouseLeave);
     SetParentFn setParent = &CDialog_SetParent;
 };
 
@@ -574,7 +574,7 @@ bool CompareAll(test::Context& ctx, const Members& ours, int cases) {
         },
         [&](bool original, std::uintptr_t self, std::uint64_t) {
             test::ScopedJump deleteJump(msvc6::kOperatorDelete, reinterpret_cast<const void*>(&DeleteRecorder));
-            original ? Original_CScreenGroup_Destroy(self, nullptr) : static_cast<void>(ours.groupDestroy(self, nullptr));
+            original ? Original_CScreenGroup_Destroy(reinterpret_cast<ui::ElementThis<ui::CScreenGroup>*>(self), nullptr) : static_cast<void>(ours.groupDestroy(self, nullptr));
             return 0u;
         },
         [](test::CalleeStubs& stubs) {
@@ -656,8 +656,8 @@ bool CompareAll(test::Context& ctx, const Members& ours, int cases) {
                 rect.bottom = rect.top + rng.Range(-20, 400);
             }
             const std::uint32_t delta = rng.Next32();
-            return original ? Original_CListBox_OnResized(self + 0x444, nullptr, &rect, delta)
-                            : ours.listResized(self + 0x444, nullptr, &rect, delta);
+            return original ? Original_CListBox_OnResized(reinterpret_cast<ui::ElementThis<ui::CListBox>*>(self + 0x444), nullptr, &rect, delta)
+                            : ours.listResized(reinterpret_cast<ui::ElementThis<ui::CListBox>*>(self + 0x444), nullptr, &rect, delta);
         },
         [](test::CalleeStubs& stubs) {
             stubs.Install<0, kUpdateLayout>([](CGameData*, std::uint32_t self, const std::uint32_t*) {
@@ -733,14 +733,14 @@ bool CompareAll(test::Context& ctx, const Members& ours, int cases) {
         ctx, "CImageButton::OnMouseEnter", cases, buttonSetup,
         [&](bool original, std::uintptr_t self, std::uint64_t seed) {
             const Message m = MessageFrom(seed);
-            return original ? Original_CImageButton_OnMouseEnter(self, nullptr, m) : ours.mouseEnter(self, nullptr, m);
+            return original ? Original_CImageButton_OnMouseEnter(reinterpret_cast<ui::ElementThis<ui::CImageButton>*>(self), nullptr, m) : ours.mouseEnter(self, nullptr, m);
         },
         messageStubs);
     ok &= CompareCases(
         ctx, "CImageButton::OnMouseLeave", cases, buttonSetup,
         [&](bool original, std::uintptr_t self, std::uint64_t seed) {
             const Message m = MessageFrom(seed);
-            return original ? Original_CImageButton_OnMouseLeave(self, nullptr, m) : ours.mouseLeave(self, nullptr, m);
+            return original ? Original_CImageButton_OnMouseLeave(reinterpret_cast<ui::ElementThis<ui::CImageButton>*>(self), nullptr, m) : ours.mouseLeave(self, nullptr, m);
         },
         messageStubs);
 
@@ -759,7 +759,7 @@ bool CompareAll(test::Context& ctx, const Members& ours, int cases) {
         [&](bool original, std::uintptr_t self, std::uint64_t seed) {
             g_focusVtable[3] = SlotAddress<0x10c>(std::make_index_sequence<1>{});  // SetFocus (a label of its own)
             const auto parent = static_cast<std::uint32_t>(seed >> 16);
-            return original ? Original_CDialog_SetParent(self, nullptr, parent) : ours.setParent(self, nullptr, parent);
+            return original ? Original_CDialog_SetParent(reinterpret_cast<ui::ElementThis<ui::CDialog>*>(self), nullptr, parent) : ours.setParent(reinterpret_cast<ui::ElementThis<ui::CDialog>*>(self), nullptr, parent);
         },
         [](test::CalleeStubs& stubs) {
             stubs.Install<1, kElementSetParent>([](CGameData*, std::uint32_t self, const std::uint32_t* args) {

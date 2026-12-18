@@ -191,7 +191,6 @@ struct CScreen : CScreenGroup {
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::ui::CScreen* Construct(std::uint32_t mostDerived);
     void Destroy();
-    s3re::game::ui::CScreen* GetScreen();
     std::uint32_t HandleMessage(s3re::game::ui::Message message);
     std::uint32_t HasQueuedMessages() const;
     std::uint32_t InitDialogs(s3re::game::framework::CSurface* surface, s3re::game::gfx::CGraphicsData* graphicsData);
@@ -360,16 +359,21 @@ inline CScreenElement* AsElement(void* self) {
 // The "this" of a class's destructor and of its functions that override one
 // of CScreenElement's: MSVC passes them not the object but the place where
 // its virtual base lies in a complete object of exactly that class, which is
-// after the object and the displacement correction. Those functions take
-// `std::uintptr_t self` and start with ObjectFromElement; the methods
-// generated for them (tools/class_methods.py, AT_ELEMENT) pass ElementPlace.
+// after the object and the displacement correction (vtordisp). In an object
+// of a derived class nothing of type CScreenElement need be there, so that
+// place has its own pointer type, ElementThis<Object>* (class_types.h; never
+// defined, so it can't be dereferenced): those functions take it as `self`
+// and start with ObjectFromElement; the methods generated for them
+// (tools/class_methods.py, AT_ELEMENT) pass ElementPlace. These two are the
+// only conversions between an object and that place.
 template <typename Object>
-std::uintptr_t ElementPlace(Object* object) {
-    return reinterpret_cast<std::uintptr_t>(object) + sizeof(Object) + sizeof(std::int32_t);
+ElementThis<Object>* ElementPlace(Object* object) {
+    return reinterpret_cast<ElementThis<Object>*>(reinterpret_cast<std::uintptr_t>(object) + sizeof(Object) +
+                                                  sizeof(std::int32_t));
 }
 template <typename Object>
-Object* ObjectFromElement(std::uintptr_t self) {
-    return reinterpret_cast<Object*>(self - sizeof(std::int32_t) - sizeof(Object));
+Object* ObjectFromElement(ElementThis<Object>* self) {
+    return reinterpret_cast<Object*>(reinterpret_cast<std::uintptr_t>(self) - sizeof(std::int32_t) - sizeof(Object));
 }
 
 }  // namespace s3re::game::ui

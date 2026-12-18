@@ -165,7 +165,7 @@ RECT ThumbRect(const CVScrollBar& bar) {
 // Purpose: Draws a vertical scroll bar: its buttons, then the thumb (top,
 // middle and bottom images) sized and placed by the visible part of the
 // range.
-std::int32_t __fastcall CVScrollBar_Draw(std::uintptr_t self, void*, framework::CSurface* surface, const RECT* clip,
+std::int32_t __fastcall CVScrollBar_Draw(ui::ElementThis<CVScrollBar>* self, void*, framework::CSurface* surface, const RECT* clip,
                                          const RECT* rect) {
     auto* const bar = ui::ObjectFromElement<CVScrollBar>(self);
     const RECT thumb = ThumbRect(*bar);
@@ -188,7 +188,7 @@ std::int32_t __fastcall CVScrollBar_Draw(std::uintptr_t self, void*, framework::
 
 // Purpose: Fills a dialog's background: its background image at the
 // dialog's top-left when it has one, else the group's plain fill.
-std::uint32_t __fastcall CDialog_FillBackground(std::uintptr_t self, void*, framework::CSurface* surface,
+std::uint32_t __fastcall CDialog_FillBackground(ui::ElementThis<ui::CDialog>* self, void*, framework::CSurface* surface,
                                                 const RECT* clip) {
     auto* const dialog = ui::ObjectFromElement<ui::CDialog>(self);
     const LONG top = dialog->Element()->Rect()->top;
@@ -369,7 +369,7 @@ void CompareAll(test::Context& ctx, const Members& ours, const Members& original
     auto draw = [](ScrollBarDrawFn fn) {
         return [fn](std::uintptr_t base, test::Rng& r) {
             return Catching(r, 9, [&] {
-                return static_cast<std::uint32_t>(fn(base + kThis, nullptr,
+                return static_cast<std::uint32_t>(fn(reinterpret_cast<ui::ElementThis<CVScrollBar>*>(base + kThis), nullptr,
                                                      reinterpret_cast<s3re::game::framework::CSurface*>(base + kSurfaceAt),
                                                      reinterpret_cast<const RECT*>(base + kClipAt),
                                                      reinterpret_cast<const RECT*>(base + kRectArgAt)));
@@ -381,7 +381,7 @@ void CompareAll(test::Context& ctx, const Members& ours, const Members& original
     auto fill = [](DialogFillBackgroundFn fn) {
         return [fn](std::uintptr_t base, test::Rng& r) {
             return Catching(r, 4, [&] {
-                return fn(base + kThis, nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(base + kSurfaceAt),
+                return fn(reinterpret_cast<ui::ElementThis<ui::CDialog>*>(base + kThis), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(base + kSurfaceAt),
                           reinterpret_cast<const RECT*>(base + kClipAt));
             });
         };
@@ -391,7 +391,7 @@ void CompareAll(test::Context& ctx, const Members& ours, const Members& original
 }
 
 // A track one pixel shorter.
-std::int32_t __fastcall WrongDraw(std::uintptr_t self, void* edx, framework::CSurface* surface, const RECT* clip,
+std::int32_t __fastcall WrongDraw(ui::ElementThis<CVScrollBar>* self, void* edx, framework::CSurface* surface, const RECT* clip,
                                   const RECT* rect) {
     ui::ObjectFromElement<CVScrollBar>(self)->track.bottom -= 1;
     const std::int32_t result = CVScrollBar_Draw(self, edx, surface, clip, rect);
@@ -400,7 +400,7 @@ std::int32_t __fastcall WrongDraw(std::uintptr_t self, void* edx, framework::CSu
 }
 
 // Draws the image even when it is not valid.
-std::uint32_t __fastcall WrongFill(std::uintptr_t self, void*, framework::CSurface* surface, const RECT* clip) {
+std::uint32_t __fastcall WrongFill(ui::ElementThis<ui::CDialog>* self, void*, framework::CSurface* surface, const RECT* clip) {
     SurfaceDesc desc;
     Lock(surface, &desc);
     reinterpret_cast<gfx::GfxDword*>(&ui::ObjectFromElement<ui::CDialog>(self)->background)->DrawGuiImage(&desc, gfx::Point16{}, AsClip(*clip), kOpaque);
@@ -413,7 +413,7 @@ int UnlockInFilter(framework::CSurface* surface, const SurfaceDesc* desc) {
     Unlock(surface, *desc);
     return EXCEPTION_CONTINUE_SEARCH;
 }
-std::uint32_t __fastcall WrongFillFilterOrder(std::uintptr_t self, void*, framework::CSurface* surface, const RECT* clip) {
+std::uint32_t __fastcall WrongFillFilterOrder(ui::ElementThis<ui::CDialog>* self, void*, framework::CSurface* surface, const RECT* clip) {
     auto* const dialog = ui::ObjectFromElement<ui::CDialog>(self);
     const LONG top = dialog->Element()->Rect()->top;
     const LONG left = dialog->Element()->Rect()->left;

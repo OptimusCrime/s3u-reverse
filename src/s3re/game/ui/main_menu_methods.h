@@ -12,7 +12,7 @@ namespace s3re::game {
 
 std::uint32_t __fastcall CMainMenu_CheckSerialNumber(s3re::game::CMainMenu* self, void* edx);
 s3re::game::CMainMenu* __fastcall CMainMenu_Construct(s3re::game::CMainMenu* self, void* edx, s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, std::uint32_t mostDerived);
-void __fastcall CMainMenu_Destroy(std::uintptr_t self, void* edx);
+void __fastcall CMainMenu_Destroy(s3re::game::ui::ElementThis<s3re::game::CMainMenu>* self, void* edx);
 std::uint32_t __fastcall CMainMenu_OnCampaignButton(s3re::game::CMainMenu* self, void* edx, std::uintptr_t sender);
 std::uint32_t __fastcall CMainMenu_OnCredits(s3re::game::CMainMenu* self, void* edx, std::uint32_t arg2);
 void __fastcall CMainMenu_OnHelpButton(s3re::game::CMainMenu* self, void* edx, std::uintptr_t sender);

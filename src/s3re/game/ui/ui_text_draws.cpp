@@ -85,7 +85,7 @@ namespace s3re::game {
 // ui/ui_dialog_setters.cpp
 std::uint8_t __fastcall CButton_IsChecked(CButton* self, void*);
 // ui/ui_image_draws.cpp
-std::uint32_t __fastcall CImageButton_Draw(std::uintptr_t self, void*, framework::CSurface* surface, const RECT* clip,
+std::uint32_t __fastcall CImageButton_Draw(ui::ElementThis<ui::CImageButton>* self, void*, framework::CSurface* surface, const RECT* clip,
                                            const RECT* b);
 // ui/ui_list_vectors.cpp
 std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, void*, std::int32_t index);
@@ -241,7 +241,7 @@ std::int32_t __fastcall CStaticText_Draw(ui::CStaticText* self, void*, framework
 
 // Purpose: Draws a text view (a scrolling text): its rows group, then the
 // text from the first visible line on, clipped to its client area.
-std::int32_t __fastcall CTextView_Draw(std::uintptr_t self, void*, framework::CSurface* surface, const RECT* clip,
+std::int32_t __fastcall CTextView_Draw(ui::ElementThis<ui::CTextView>* self, void*, framework::CSurface* surface, const RECT* clip,
                                        const RECT* b) {
     auto* const view = ui::ObjectFromElement<ui::CTextView>(self);
     const auto element = reinterpret_cast<std::uintptr_t>(view->Element());
@@ -295,7 +295,7 @@ const msvc6::String& Item(watcom::PtrVector* items, std::uint32_t index) {
 
 // Purpose: Draws a list box: its children (the scroll bar), then the
 // visible items, the selected one in its own font and colour.
-std::int32_t __fastcall CListBox_Draw(std::uintptr_t self, void*, framework::CSurface* surface, const RECT* clip,
+std::int32_t __fastcall CListBox_Draw(ui::ElementThis<ui::CListBox>* self, void*, framework::CSurface* surface, const RECT* clip,
                                       const RECT* b) {
     auto* const list = ui::ObjectFromElement<ui::CListBox>(self);
     // (a list with a fixed range is drawn from its first item)
@@ -372,7 +372,7 @@ std::int32_t HalfDifference(std::int32_t a, std::int32_t b) {
 
 // Purpose: Draws a text button: its image, then its caption centred on it
 // (with a shadow for most fonts), moved while the button is held down.
-std::int32_t __fastcall CTextButton_Draw(std::uintptr_t self, void*, framework::CSurface* surface, const RECT* area,
+std::int32_t __fastcall CTextButton_Draw(ui::ElementThis<ui::CTextButton>* self, void*, framework::CSurface* surface, const RECT* area,
                                          const RECT* b) {
     auto* const button = ui::ObjectFromElement<ui::CTextButton>(self);
     button->CImageButton::Draw(surface, area, b);

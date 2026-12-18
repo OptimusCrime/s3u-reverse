@@ -376,7 +376,7 @@ void __fastcall CEditControl_ScrollToCursor(ui::CEditControl* self, void*) {
 
 // Purpose: Draws an edit control: its frame, the visible part of its text
 // (as '*' for a password), and the cursor line while it has the focus.
-void __fastcall CEditControl_Draw(std::uintptr_t self, void*, framework::CSurface* surface, const RECT* area,
+void __fastcall CEditControl_Draw(ui::ElementThis<ui::CEditControl>* self, void*, framework::CSurface* surface, const RECT* area,
                                            const RECT* b) {
     using namespace ui::gdi;
     auto* const edit = ui::ObjectFromElement<ui::CEditControl>(self);
@@ -458,7 +458,7 @@ void __fastcall CEditControl_Draw(std::uintptr_t self, void*, framework::CSurfac
 
 // Purpose: Moves the edit control's cursor with End/Home/Left/Right and
 // deletes the character under it (or the whole text) with Delete.
-std::uint32_t __fastcall CEditControl_OnKeyDown(std::uintptr_t self, void*, ui::Message message) {
+std::uint32_t __fastcall CEditControl_OnKeyDown(ui::ElementThis<ui::CEditControl>* self, void*, ui::Message message) {
     auto* const edit = ui::ObjectFromElement<ui::CEditControl>(self);
     const std::int32_t key = static_cast<std::int8_t>(message.key);
     auto& cursor = edit->cursor;
@@ -509,7 +509,7 @@ std::uint32_t __fastcall CEditControl_OnKeyDown(std::uintptr_t self, void*, ui::
 // Purpose: Types a character into the edit control at the cursor (if the
 // control accepts it and there is room), or removes the one before the
 // cursor on Backspace.
-std::uint32_t __fastcall CEditControl_OnChar(std::uintptr_t self, void*, ui::Message message) {
+std::uint32_t __fastcall CEditControl_OnChar(ui::ElementThis<ui::CEditControl>* self, void*, ui::Message message) {
     auto* const edit = ui::ObjectFromElement<ui::CEditControl>(self);
     std::uint8_t handled = 0;
     if (edit->disabled == 0) {

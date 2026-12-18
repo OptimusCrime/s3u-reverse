@@ -10,8 +10,8 @@
 
 namespace s3re::game {
 
-void __fastcall CMapSelectDialog_Destroy(std::uintptr_t self, void* edx);
-std::uint32_t __fastcall CMapSelectDialog_Draw(std::uintptr_t self, void* edx, s3re::game::framework::CSurface* surface, const RECT* a, const RECT* b);
+void __fastcall CMapSelectDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CMapSelectDialog>* self, void* edx);
+std::uint32_t __fastcall CMapSelectDialog_Draw(s3re::game::ui::ElementThis<s3re::game::CMapSelectDialog>* self, void* edx, s3re::game::framework::CSurface* surface, const RECT* a, const RECT* b);
 void __fastcall CMapSelectDialog_FillMapList(s3re::game::CMapSelectDialog* self, void* edx);
 std::uint32_t __fastcall CMapSelectDialog_GetSelectedMap(s3re::game::CMapSelectDialog* self, void* edx, s3re::msvc6::String* directory, s3re::msvc6::String* name, std::uint8_t* isType1, std::uintptr_t* map);
 void __fastcall CMapSelectDialog_OnCancel(s3re::game::CMapSelectDialog* self, void* edx, std::uint32_t arg2);

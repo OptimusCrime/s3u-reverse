@@ -84,12 +84,12 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall CControl_OnLButtonDown(std::uintptr_t self, void* edx, ui::Message message);  // ui/screen_element.cpp
-std::uint32_t __fastcall CControl_OnMouseLeave(std::uintptr_t self, void* edx, ui::Message message);  // ui/screen_element.cpp
+std::uint32_t __fastcall CControl_OnLButtonDown(ui::ElementThis<ui::CControl>* self, void* edx, ui::Message message);  // ui/screen_element.cpp
+std::uint32_t __fastcall CControl_OnMouseLeave(ui::ElementThis<ui::CControl>* self, void* edx, ui::Message message);  // ui/screen_element.cpp
 // ui/screen_element.cpp
 std::uint32_t __fastcall CScreenElement_KillFocus(ui::CScreenElement* self, void*);
 std::uint32_t __fastcall CScreenElement_SetRect(ui::CScreenElement* self, void*, const RECT* rect);
-std::uint32_t __fastcall CScreenGroup_Draw(std::uintptr_t self, void*, framework::CSurface* surface, const RECT* rectA,
+std::uint32_t __fastcall CScreenGroup_Draw(ui::ElementThis<ui::CScreenGroup>* self, void*, framework::CSurface* surface, const RECT* rectA,
                                            const RECT* rectB);
 // ui/ui_constant_slots.cpp
 void CScreenElement_OnFocusChanged();
@@ -172,7 +172,7 @@ void __fastcall CButton_SetChecked(CButton* self, void*, std::uint32_t checked) 
 
 // Purpose: A button loses the focus: a held button is released without a
 // click.
-std::uint32_t __fastcall CButton_KillFocus(std::uintptr_t self, void*) {
+std::uint32_t __fastcall CButton_KillFocus(ui::ElementThis<CButton>* self, void*) {
     CButton& button = *ObjectFromElement<CButton>(self);
     if (static_cast<std::uint8_t>(button.IsPressed()) != 0) {
         Release(button);
@@ -182,7 +182,7 @@ std::uint32_t __fastcall CButton_KillFocus(std::uintptr_t self, void*) {
 
 // Purpose: The mouse button goes down on a button: it is pressed (unless
 // disabled).
-std::uint32_t __fastcall CButton_OnLButtonDown(std::uintptr_t self, void*, Message message) {
+std::uint32_t __fastcall CButton_OnLButtonDown(ui::ElementThis<CButton>* self, void*, Message message) {
     CButton& button = *ObjectFromElement<CButton>(self);
     button.ui::CControl::OnLButtonDown(message);
     if (button.disabled != 0) {
@@ -198,7 +198,7 @@ std::uint32_t __fastcall CButton_OnLButtonDown(std::uintptr_t self, void*, Messa
 
 // Purpose: The mouse button is released over a button: a pressed button is
 // clicked and released.
-std::uint32_t __fastcall CButton_OnLButtonUp(std::uintptr_t self, void*, Message) {
+std::uint32_t __fastcall CButton_OnLButtonUp(ui::ElementThis<CButton>* self, void*, Message) {
     CButton& button = *ObjectFromElement<CButton>(self);
     if (button.disabled != 0) {
         return 0;
@@ -212,7 +212,7 @@ std::uint32_t __fastcall CButton_OnLButtonUp(std::uintptr_t self, void*, Message
 
 // Purpose: The mouse leaves a button: a pressed button is released without
 // a click.
-std::uint32_t __fastcall CButton_OnMouseLeave(std::uintptr_t self, void*, Message message) {
+std::uint32_t __fastcall CButton_OnMouseLeave(ui::ElementThis<CButton>* self, void*, Message message) {
     CButton& button = *ObjectFromElement<CButton>(self);
     button.ui::CControl::OnMouseLeave(message);
     if (button.pressed != 0) {
@@ -295,7 +295,7 @@ void __fastcall CDropdown_OnArrowClicked(CDropdown* self, void*, ui::CScreenElem
 
 // Purpose: A dropdown gains or loses the focus: an open list of another
 // dropdown is closed first.
-std::uint32_t __fastcall CDropdown_OnFocusChanged(std::uintptr_t self, void*, std::uint32_t focused) {
+std::uint32_t __fastcall CDropdown_OnFocusChanged(ui::ElementThis<CDropdown>* self, void*, std::uint32_t focused) {
     auto* const dropdown = ObjectFromElement<CDropdown>(self);
     CloseIfNotCurrent(dropdown);
     return S3RE_CALL_AS(kElementSlot25, CScreenElement_OnFocusChanged, Thiscall1)(
@@ -303,7 +303,7 @@ std::uint32_t __fastcall CDropdown_OnFocusChanged(std::uintptr_t self, void*, st
 }
 
 // Purpose: Draws a dropdown (closing a stale open list first).
-std::uint32_t __fastcall CDropdown_Draw(std::uintptr_t self, void*, framework::CSurface* surface, const RECT* a,
+std::uint32_t __fastcall CDropdown_Draw(ui::ElementThis<CDropdown>* self, void*, framework::CSurface* surface, const RECT* a,
                                         const RECT* b) {
     auto* const dropdown = ObjectFromElement<CDropdown>(self);
     CloseIfNotCurrent(dropdown);
@@ -595,9 +595,9 @@ struct Members {
     ButtonClickFn click = test::AnyFunction(&CButton_Click);
     ButtonSetFn setChecked = test::AnyFunction(&CButton_SetChecked);
     ElementFn killFocus = &CButton_KillFocus;
-    ElementMessageFn onLButtonDown = &CButton_OnLButtonDown;
-    ElementMessageFn onLButtonUp = &CButton_OnLButtonUp;
-    ElementMessageFn onMouseLeave = &CButton_OnMouseLeave;
+    ElementMessageFn onLButtonDown = test::AnyFunction(&CButton_OnLButtonDown);
+    ElementMessageFn onLButtonUp = test::AnyFunction(&CButton_OnLButtonUp);
+    ElementMessageFn onMouseLeave = test::AnyFunction(&CButton_OnMouseLeave);
     ScrollByFn scrollBy = &CVScrollBar_ScrollBy;
     ScrollByFn setPosition = test::AnyFunction(&CVScrollBar_SetPosition);
     ScrollRangeFn setRange = test::AnyFunction(&CVScrollBar_SetRange);
@@ -609,8 +609,8 @@ struct Members {
 
 Members OriginalMembers() {
     return {Original_CButton_IsPressed,      test::AnyFunction(Original_CButton_Click),          test::AnyFunction(Original_CButton_SetChecked),
-            Original_CButton_KillFocus,      Original_CButton_OnLButtonDown,  Original_CButton_OnLButtonUp,
-            Original_CButton_OnMouseLeave,   Original_CVScrollBar_ScrollBy,   test::AnyFunction(Original_CVScrollBar_SetPosition),
+            Original_CButton_KillFocus,      test::AnyFunction(Original_CButton_OnLButtonDown),  test::AnyFunction(Original_CButton_OnLButtonUp),
+            test::AnyFunction(Original_CButton_OnMouseLeave),   Original_CVScrollBar_ScrollBy,   test::AnyFunction(Original_CVScrollBar_SetPosition),
             test::AnyFunction(Original_CVScrollBar_SetRange),   Original_CVScrollBar_GetPosition, test::AnyFunction(Original_CDropdown_OnArrowClicked),
             Original_CDropdown_OnFocusChanged, Original_CDropdown_Draw};
 }
@@ -639,8 +639,8 @@ bool CompareAll(test::Context& ctx, const Members& ours, int cases) {
                    [&](std::uintptr_t b, std::uint64_t s) { return ours.setChecked(button(b), nullptr, Arg(s, 0)); },
                    cases);
     ok = ok && CompareMember(ctx, "CButton::KillFocus", &SetUpButton, kAll,
-                             [&](std::uintptr_t b, std::uint64_t) { return o.killFocus(element(b), nullptr); },
-                             [&](std::uintptr_t b, std::uint64_t) { return ours.killFocus(element(b), nullptr); },
+                             [&](std::uintptr_t b, std::uint64_t) { return o.killFocus(reinterpret_cast<ui::ElementThis<CButton>*>(element(b)), nullptr); },
+                             [&](std::uintptr_t b, std::uint64_t) { return ours.killFocus(reinterpret_cast<ui::ElementThis<CButton>*>(element(b)), nullptr); },
                              cases);
     ok = ok && CompareMember(
                    ctx, "CButton::OnLButtonDown", &SetUpButton, kAl,
@@ -713,18 +713,18 @@ bool CompareAll(test::Context& ctx, const Members& ours, int cases) {
                    cases);
     ok = ok && CompareMember(
                    ctx, "CDropdown::OnFocusChanged", &SetUpDropdown, kAl,
-                   [&](std::uintptr_t b, std::uint64_t s) { return o.onFocusChanged(dropElement(b), nullptr, Arg(s, 0)); },
+                   [&](std::uintptr_t b, std::uint64_t s) { return o.onFocusChanged(reinterpret_cast<ui::ElementThis<CDropdown>*>(dropElement(b)), nullptr, Arg(s, 0)); },
                    [&](std::uintptr_t b, std::uint64_t s) {
-                       return ours.onFocusChanged(dropElement(b), nullptr, Arg(s, 0));
+                       return ours.onFocusChanged(reinterpret_cast<ui::ElementThis<CDropdown>*>(dropElement(b)), nullptr, Arg(s, 0));
                    },
                    cases);
     ok = ok && CompareMember(
                    ctx, "CDropdown::Draw", &SetUpDropdown, kAll,
                    [&](std::uintptr_t b, std::uint64_t s) {
-                       return o.draw(dropElement(b), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(Arg(s, 0)), reinterpret_cast<const RECT*>(Arg(s, 1)), reinterpret_cast<const RECT*>(Arg(s, 2)));
+                       return o.draw(reinterpret_cast<ui::ElementThis<CDropdown>*>(dropElement(b)), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(Arg(s, 0)), reinterpret_cast<const RECT*>(Arg(s, 1)), reinterpret_cast<const RECT*>(Arg(s, 2)));
                    },
                    [&](std::uintptr_t b, std::uint64_t s) {
-                       return ours.draw(dropElement(b), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(Arg(s, 0)), reinterpret_cast<const RECT*>(Arg(s, 1)), reinterpret_cast<const RECT*>(Arg(s, 2)));
+                       return ours.draw(reinterpret_cast<ui::ElementThis<CDropdown>*>(dropElement(b)), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(Arg(s, 0)), reinterpret_cast<const RECT*>(Arg(s, 1)), reinterpret_cast<const RECT*>(Arg(s, 2)));
                    },
                    cases);
     return ok;
@@ -735,7 +735,7 @@ std::uint32_t __fastcall WrongClick(CButton* self, void* edx) {
     self->toggle = 0;  // never toggles
     return (CButton_Click(self, edx), 0u);
 }
-std::uint32_t __fastcall WrongOnLButtonUp(std::uintptr_t self, void*, Message) {
+std::uint32_t __fastcall WrongOnLButtonUp(ui::ElementThis<CButton>* self, void*, Message) {
     CButton& button = *ObjectFromElement<CButton>(self);
     if (button.disabled != 0) {
         return 0;
@@ -767,7 +767,7 @@ S3RE_TEST(UiButtonScroll_ComparisonDetectsWrongImplementation) {
         void (*patch)(Members&);
     } kWrong[] = {
         {"CButton::Click", [](Members& m) { m.click = &WrongClick; }},
-        {"CButton::OnLButtonUp", [](Members& m) { m.onLButtonUp = &WrongOnLButtonUp; }},
+        {"CButton::OnLButtonUp", [](Members& m) { m.onLButtonUp = test::AnyFunction(&WrongOnLButtonUp); }},
         {"CVScrollBar::ScrollBy", [](Members& m) { m.scrollBy = &WrongScrollBy; }},
         {"CDropdown::OnArrowClicked", [](Members& m) { m.onArrowClicked = &WrongArrow; }},
     };

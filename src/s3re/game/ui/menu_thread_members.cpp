@@ -799,8 +799,7 @@ std::uint32_t __fastcall MenuDrawer_SetDisplayMode(s3re::game::menus::CDrawer* s
 }
 
 // Purpose: Releases the menus' surfaces and graphics.
-std::uint32_t __fastcall MenuDrawer_ReleaseSurfaces(std::uintptr_t self, void*, std::uint32_t flag) {
-    CDrawer* const drawer = As<CDrawer>(self);
+std::uint32_t __fastcall MenuDrawer_ReleaseSurfaces(menus::CDrawer* drawer, void*, std::uint32_t flag) {
     g_importPostMessageA.get()(drawer->window, kMessageReleaseSurfaces, 0, 0);
     drawer->graphics->Close();
     const std::uint32_t result = drawer->CGameDrawer::ReleaseSurfaces(flag);
@@ -811,8 +810,7 @@ std::uint32_t __fastcall MenuDrawer_ReleaseSurfaces(std::uintptr_t self, void*, 
 }
 
 // Purpose: Restores the menus' surfaces and the cursor.
-std::uint32_t __fastcall MenuDrawer_RestoreSurfaces(std::uintptr_t self, void*) {
-    CDrawer* const drawer = As<CDrawer>(self);
+std::uint32_t __fastcall MenuDrawer_RestoreSurfaces(menus::CDrawer* drawer, void*) {
     drawer->CGameDrawer::RestoreSurfaces();
     return drawer->SetCursor(drawer->cursor);
 }
@@ -1205,10 +1203,10 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
          [](Member1 fn, std::uintptr_t base, test::Rng&) { return fn(base + kThis, nullptr, Ptr(base, kElement)); });
     Pair(ctx, "CDrawer::SetDisplayMode", cases, static_cast<Member0>(test::AnyFunction(Original_MenuDrawer_SetDisplayMode)),
          Member0{test::AnyFunction(&MenuDrawer_SetDisplayMode)}, m0);
-    Pair(ctx, "CDrawer::ReleaseSurfaces", cases, Original_MenuDrawer_ReleaseSurfaces,
-         Member1{&MenuDrawer_ReleaseSurfaces}, m1);
-    Pair(ctx, "CDrawer::RestoreSurfaces", cases, Original_MenuDrawer_RestoreSurfaces,
-         Member0{&MenuDrawer_RestoreSurfaces}, m0);
+    Pair(ctx, "CDrawer::ReleaseSurfaces", cases, test::AnyFunction(Original_MenuDrawer_ReleaseSurfaces),
+         Member1{test::AnyFunction(&MenuDrawer_ReleaseSurfaces)}, m1);
+    Pair(ctx, "CDrawer::RestoreSurfaces", cases, test::AnyFunction(Original_MenuDrawer_RestoreSurfaces),
+         Member0{test::AnyFunction(&MenuDrawer_RestoreSurfaces)}, m0);
 }
 
 // Deliberately wrong versions for the self-check.

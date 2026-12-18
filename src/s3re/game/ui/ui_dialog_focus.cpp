@@ -145,7 +145,7 @@ void ClickIfSet(std::uint32_t button) {
 // Purpose: A dialog's keys: Tab moves the focus between its controls (Shift
 // probably backwards), Enter presses the default button, Escape the cancel
 // button.
-std::uint32_t __fastcall CDialog_OnKeyDown(std::uintptr_t self, void*, ui::Message message) {
+std::uint32_t __fastcall CDialog_OnKeyDown(ui::ElementThis<ui::CDialog>* self, void*, ui::Message message) {
     auto* const dialog = ui::ObjectFromElement<ui::CDialog>(self);
     switch (message.key) {
     case kKeyTab:
@@ -326,7 +326,7 @@ void CompareFocus(test::Context& ctx, const FocusFns& ours, int cases) {
             }
             std::memcpy(&message, words, sizeof(message));
             message.key = kKeys[r.Below(7)];
-            return fn(base + kThis, nullptr, message) & 0xffu;  // AL (before the kit normalizes pointers)
+            return fn(reinterpret_cast<ui::ElementThis<ui::CDialog>*>(base + kThis), nullptr, message) & 0xffu;  // AL (before the kit normalizes pointers)
         };
     };
     kit::Compare(ctx, "CDialog::OnKeyDown", cases, &KeySetUp, key(Original_CDialog_OnKeyDown), key(ours.onKeyDown),
@@ -344,7 +344,7 @@ void __fastcall WrongGroupSetEnabled(ui::CGroupControl* self, void*, std::uint32
 }
 
 // Wrong: Tab ignores the direction flag.
-std::uint32_t __fastcall WrongDialogOnKeyDown(std::uintptr_t self, void* edx, ui::Message message) {
+std::uint32_t __fastcall WrongDialogOnKeyDown(ui::ElementThis<ui::CDialog>* self, void* edx, ui::Message message) {
     message.flags = 0;
     return CDialog_OnKeyDown(self, edx, message);
 }

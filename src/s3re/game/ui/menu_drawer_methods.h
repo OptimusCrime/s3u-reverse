@@ -14,8 +14,8 @@ s3re::game::menus::CDrawer* __fastcall MenuDrawer_Construct(s3re::game::menus::C
 std::uint32_t __fastcall MenuDrawer_DrawAndFlip(s3re::game::menus::CDrawer* self, void* edx, s3re::game::ui::CScreenElement* element);
 std::uint32_t __fastcall MenuDrawer_InitSurfaces(s3re::game::menus::CDrawer* self, void* edx, std::uint32_t flag);
 std::uint32_t __fastcall MenuDrawer_PlayVideo(s3re::game::menus::CDrawer* self, void* edx, const s3re::msvc6::String* file);
-std::uint32_t __fastcall MenuDrawer_ReleaseSurfaces(std::uintptr_t self, void* edx, std::uint32_t flag);
-std::uint32_t __fastcall MenuDrawer_RestoreSurfaces(std::uintptr_t self, void* edx);
+std::uint32_t __fastcall MenuDrawer_ReleaseSurfaces(s3re::game::menus::CDrawer* self, void* edx, std::uint32_t flag);
+std::uint32_t __fastcall MenuDrawer_RestoreSurfaces(s3re::game::menus::CDrawer* self, void* edx);
 std::uint32_t __fastcall MenuDrawer_SetCursor(s3re::game::menus::CDrawer* self, void* edx, std::int32_t cursor);
 std::uint32_t __fastcall MenuDrawer_SetDisplayMode(s3re::game::menus::CDrawer* self, void* edx);
 void __fastcall MenuDrawer_StopVideo(std::uintptr_t self, void* edx);
@@ -38,10 +38,10 @@ __forceinline std::uint32_t CDrawer::PlayVideo(const s3re::msvc6::String* file) 
     return S3RE_CALL(0x004988d0, s3re::game::MenuDrawer_PlayVideo)(this, nullptr, file);
 }
 __forceinline std::uint32_t CDrawer::ReleaseSurfaces(std::uint32_t flag) {
-    return S3RE_CALL(0x00498640, s3re::game::MenuDrawer_ReleaseSurfaces)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr, flag);
+    return S3RE_CALL(0x00498640, s3re::game::MenuDrawer_ReleaseSurfaces)(this, nullptr, flag);
 }
 __forceinline std::uint32_t CDrawer::RestoreSurfaces() {
-    return S3RE_CALL(0x00498690, s3re::game::MenuDrawer_RestoreSurfaces)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr);
+    return S3RE_CALL(0x00498690, s3re::game::MenuDrawer_RestoreSurfaces)(this, nullptr);
 }
 __forceinline std::uint32_t CDrawer::SetCursor(std::int32_t cursor) {
     return S3RE_CALL(0x004986b0, s3re::game::MenuDrawer_SetCursor)(this, nullptr, cursor);

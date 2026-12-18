@@ -321,7 +321,7 @@ void DestroyGameLaunchMembers(CGameLaunchDialog* dialog) {
 
 // Purpose: Destroys the campaign selection dialog: stops the briefing's
 // audio, then its buttons and text views.
-void __fastcall CCampaignDialog_Destroy(std::uintptr_t self, void*) {
+void __fastcall CCampaignDialog_Destroy(ui::ElementThis<CCampaignDialog>* self, void*) {
     auto* const dialog = ui::ObjectFromElement<CCampaignDialog>(self);
     StoreOwnVtables(dialog, vtables::kCCampaignDialog, vtables::kCCampaignDialog_group, vtables::kCCampaignDialog_element);
     if (dialog->mission >= 0 && dialog->mission < kFirstCampaignMissions) {
@@ -338,7 +338,7 @@ void __fastcall CCampaignDialog_Destroy(std::uintptr_t self, void*) {
 
 // Purpose: Destroys the map selection dialog: its owned objects, texts,
 // name lists and controls.
-void __fastcall CMapSelectDialog_Destroy(std::uintptr_t self, void*) {
+void __fastcall CMapSelectDialog_Destroy(ui::ElementThis<CMapSelectDialog>* self, void*) {
     auto* const dialog = ui::ObjectFromElement<CMapSelectDialog>(self);
     StoreOwnVtables(dialog, vtables::kCMapSelectDialog, vtables::kCMapSelectDialog_group, vtables::kCMapSelectDialog_element);
     DeleteOwned(dialog->map_file);
@@ -356,7 +356,7 @@ void __fastcall CMapSelectDialog_Destroy(std::uintptr_t self, void*) {
 
 // Purpose: Destroys the game setup dialog: its owned object, the team
 // dictionary, texts and lists, then its controls.
-void __fastcall CGameSetupDialog_Destroy(std::uintptr_t self, void*) {
+void __fastcall CGameSetupDialog_Destroy(ui::ElementThis<CGameSetupDialog>* self, void*) {
     auto* const dialog = ui::ObjectFromElement<CGameSetupDialog>(self);
     StoreOwnVtables(dialog, vtables::kCGameSetupDialog, vtables::kCGameSetupDialog_group, vtables::kCGameSetupDialog_element);
     DeleteOwned(dialog->map_file);
@@ -378,14 +378,14 @@ void __fastcall CGameSetupDialog_Destroy(std::uintptr_t self, void*) {
 }
 
 // Purpose: Destroys the main menu's buttons and texts.
-void __fastcall CMainMenu_Destroy(std::uintptr_t self, void*) {
+void __fastcall CMainMenu_Destroy(ui::ElementThis<CMainMenu>* self, void*) {
     auto* const dialog = ui::ObjectFromElement<CMainMenu>(self);
     DestroyMainMenuMembers(dialog);
     DestroyGroupAndControl(dialog);
 }
 
 // Purpose: Destroys the nation (race) selection dialog's buttons and texts.
-void __fastcall CNationSelectDialog_Destroy(std::uintptr_t self, void*) {
+void __fastcall CNationSelectDialog_Destroy(ui::ElementThis<CNationSelectDialog>* self, void*) {
     auto* const dialog = ui::ObjectFromElement<CNationSelectDialog>(self);
     DestroyNationSelectMembers(dialog);
     DestroyGroupControl(dialog);
@@ -393,7 +393,7 @@ void __fastcall CNationSelectDialog_Destroy(std::uintptr_t self, void*) {
 
 // Purpose: Destroys the multiplayer game launch dialog's texts, buttons and
 // player list.
-void __fastcall CGameLaunchDialog_Destroy(std::uintptr_t self, void*) {
+void __fastcall CGameLaunchDialog_Destroy(ui::ElementThis<CGameLaunchDialog>* self, void*) {
     auto* const dialog = ui::ObjectFromElement<CGameLaunchDialog>(self);
     DestroyGameLaunchMembers(dialog);
     DestroyGroupAndControl(dialog);
@@ -472,7 +472,7 @@ void DestroySessionList(watcom::VectorBase* list) {
 // Purpose: Destroys the network connection dialog: its sub-dialogs and
 // owned objects, sends the net thread back to idle unless a game is being
 // joined or hosted, then frees the session list and its controls.
-void __fastcall CConnectionDialog_Destroy(std::uintptr_t self, void*) {
+void __fastcall CConnectionDialog_Destroy(ui::ElementThis<CConnectionDialog>* self, void*) {
     auto* const dialog = ui::ObjectFromElement<CConnectionDialog>(self);
     StoreOwnVtables(dialog, vtables::kCConnectionDialog, vtables::kCConnectionDialog_group, vtables::kCConnectionDialog_element);
     DeleteControl(dialog->address_edit);
@@ -528,15 +528,15 @@ constexpr std::size_t kOwnedC = 0x3a80;
 // destructor gets kBigThis.
 template <typename Dialog, typename T>
 std::size_t Member(T Dialog::*member) {
-    Dialog* const dialog = ObjectFromElement<Dialog>(kBigThis);
+    Dialog* const dialog = ObjectFromElement(reinterpret_cast<ui::ElementThis<Dialog>*>(kBigThis));
     return reinterpret_cast<std::size_t>(&(dialog->*member));
 }
 
 void Setup(test::Rng& r, std::uint8_t* b) {
     std::size_t slot = 0;
-    for (const std::size_t part : {ElementPlace(static_cast<CCampaignDialog*>(nullptr)),
-                                   ElementPlace(static_cast<CMapSelectDialog*>(nullptr)),
-                                   ElementPlace(static_cast<CGameSetupDialog*>(nullptr))}) {
+    for (const std::size_t part : {reinterpret_cast<std::size_t>(ElementPlace(static_cast<CCampaignDialog*>(nullptr))),
+                                   reinterpret_cast<std::size_t>(ElementPlace(static_cast<CMapSelectDialog*>(nullptr))),
+                                   reinterpret_cast<std::size_t>(ElementPlace(static_cast<CGameSetupDialog*>(nullptr)))}) {
         kit::VbPtr(b, kBigThis - part + 4, static_cast<std::int32_t>(part) + 0x40, slot++);
     }
     for (const std::size_t object : {kOwnedA, kOwnedB, kOwnedC}) {
@@ -580,7 +580,7 @@ std::uint32_t __stdcall FakeGetLastError() {
 }
 
 void SetupConnection(test::Rng& r, std::uint8_t* b) {
-    kit::VbPtr(b, reinterpret_cast<std::size_t>(ObjectFromElement<CConnectionDialog>(kBigThis)) + 4, 0x224 + 0x40, 0);
+    kit::VbPtr(b, reinterpret_cast<std::size_t>(ObjectFromElement(reinterpret_cast<ui::ElementThis<CConnectionDialog>*>(kBigThis))) + 4, 0x224 + 0x40, 0);
     const auto maybe = [&](std::size_t at, std::size_t target) {
         if (r.Chance(1, 4)) {
             kit::Put(b, at, 0);
@@ -682,7 +682,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
         test::PatchBytes(g_importGetLastError.address(), &lastError, 4);
         kit::Compare(
             ctx, "~CConnectionDialog", cases, SetupConnection,
-            [&](std::uintptr_t base, test::Rng&) { return Original_CConnectionDialog_Destroy(base + kBigThis, nullptr); },
+            [&](std::uintptr_t base, test::Rng&) { return Original_CConnectionDialog_Destroy(reinterpret_cast<ui::ElementThis<CConnectionDialog>*>(base + kBigThis), nullptr); },
             [&](std::uintptr_t base, test::Rng&) { return f.connection(base + kBigThis, nullptr); });
         test::UnpatchBytes(g_importGetLastError.address());
         test::UnpatchBytes(g_importPulseEvent.address());
@@ -696,14 +696,14 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
 }
 
 // Deliberately wrong versions for the self-check.
-std::uint32_t __fastcall WrongConnection(std::uintptr_t self, void* edx) {
+std::uint32_t __fastcall WrongConnection(ui::ElementThis<CConnectionDialog>* self, void* edx) {
     // Always back to idle.
     ObjectFromElement<CConnectionDialog>(self)->shared->requested_state =
         static_cast<std::int32_t>(MenuNetState::kIdle);
     CConnectionDialog_Destroy(self, edx);
     return 0;
 }
-std::uint32_t __fastcall WrongCampaign(std::uintptr_t self, void* edx) {
+std::uint32_t __fastcall WrongCampaign(ui::ElementThis<CCampaignDialog>* self, void* edx) {
     auto* const dialog = ObjectFromElement<CCampaignDialog>(self);
     if (dialog->mission >= kSecondCampaignStart) {  // the second campaign's audio not stopped
         const std::int32_t mission = dialog->mission;
@@ -716,31 +716,31 @@ std::uint32_t __fastcall WrongCampaign(std::uintptr_t self, void* edx) {
     CCampaignDialog_Destroy(self, edx);
     return 0;
 }
-std::uint32_t __fastcall WrongMapSelect(std::uintptr_t self, void* edx) {
+std::uint32_t __fastcall WrongMapSelect(ui::ElementThis<CMapSelectDialog>* self, void* edx) {
     ObjectFromElement<CMapSelectDialog>(self)->map2654 = 0;  // the second object leaked
     CMapSelectDialog_Destroy(self, edx);
     return 0;
 }
-std::uint32_t __fastcall WrongGameSetup(std::uintptr_t self, void* edx) {
+std::uint32_t __fastcall WrongGameSetup(ui::ElementThis<CGameSetupDialog>* self, void* edx) {
     CGameSetupDialog_Destroy(self, edx);
     const std::uint32_t result = 0;
     // A wrong vtable left behind.
     ObjectFromElement<CGameSetupDialog>(self)->computers_per_team.vtable = vtables::kWCValSkipListDict_IntString;
     return result;
 }
-std::uint32_t __fastcall WrongMainMenu(std::uintptr_t self, void*) {
+std::uint32_t __fastcall WrongMainMenu(ui::ElementThis<CMainMenu>* self, void*) {
     auto* const dialog = ObjectFromElement<CMainMenu>(self);
     DestroyMainMenuMembers(dialog);
     DestroyGroupControl(dialog);
     return 0;  // the called group destructor
 }
-std::uint32_t __fastcall WrongNationSelect(std::uintptr_t self, void*) {
+std::uint32_t __fastcall WrongNationSelect(ui::ElementThis<CNationSelectDialog>* self, void*) {
     auto* const dialog = ObjectFromElement<CNationSelectDialog>(self);
     DestroyNationSelectMembers(dialog);
     DestroyGroupAndControl(dialog);
     return 0;  // the inlined group destructor
 }
-std::uint32_t __fastcall WrongGameLaunch(std::uintptr_t self, void* edx) {
+std::uint32_t __fastcall WrongGameLaunch(ui::ElementThis<CGameLaunchDialog>* self, void* edx) {
     DestroyText(ObjectFromElement<CGameLaunchDialog>(self)->objective_text);  // destroyed twice
     CGameLaunchDialog_Destroy(self, edx);
     return 0;
@@ -756,13 +756,13 @@ S3RE_TEST(MenuDialogDestructorsLarge_ComparisonDetectsWrongImplementation) {
     for (int k = 0; k < 7; ++k) {
         Functions wrong;
         switch (k) {
-        case 6: wrong.connection = &WrongConnection; break;
-        case 0: wrong.campaign = &WrongCampaign; break;
-        case 1: wrong.mapSelect = &WrongMapSelect; break;
-        case 2: wrong.gameSetup = &WrongGameSetup; break;
-        case 3: wrong.mainMenu = &WrongMainMenu; break;
-        case 4: wrong.nationSelect = &WrongNationSelect; break;
-        default: wrong.gameLaunch = &WrongGameLaunch; break;
+        case 6: wrong.connection = test::AnyFunction(&WrongConnection); break;
+        case 0: wrong.campaign = test::AnyFunction(&WrongCampaign); break;
+        case 1: wrong.mapSelect = test::AnyFunction(&WrongMapSelect); break;
+        case 2: wrong.gameSetup = test::AnyFunction(&WrongGameSetup); break;
+        case 3: wrong.mainMenu = test::AnyFunction(&WrongMainMenu); break;
+        case 4: wrong.nationSelect = test::AnyFunction(&WrongNationSelect); break;
+        default: wrong.gameLaunch = test::AnyFunction(&WrongGameLaunch); break;
         }
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
         CompareAll(probe, wrong, 50);

@@ -32,24 +32,24 @@ std::int32_t __fastcall CStaticText_Draw(ui::CStaticText* self, void* edx, frame
 std::int32_t __fastcall CScreenElement_GetLineHeight(ui::CScreenElement* self, void* edx, std::uint32_t unused);
 void __fastcall DirectX_CSurface_ReleaseDC(s3re::game::framework::CSurface* self, void* edx, HDC dc);
 std::int32_t __fastcall CTextView_Reflow(ui::CTextView* self, void* edx);
-std::int32_t __fastcall CTextView_Draw(std::uintptr_t self, void* edx, framework::CSurface* surface, const RECT* clip,
+std::int32_t __fastcall CTextView_Draw(ui::ElementThis<ui::CTextView>* self, void* edx, framework::CSurface* surface, const RECT* clip,
                                        const RECT* b);
-std::int32_t __fastcall CListBox_Draw(std::uintptr_t self, void* edx, framework::CSurface* surface, const RECT* clip,
+std::int32_t __fastcall CListBox_Draw(ui::ElementThis<ui::CListBox>* self, void* edx, framework::CSurface* surface, const RECT* clip,
                                       const RECT* b);
-std::uint32_t __fastcall CEditControl_OnKeyDown(std::uintptr_t self, void* edx, ui::Message message);
+std::uint32_t __fastcall CEditControl_OnKeyDown(ui::ElementThis<ui::CEditControl>* self, void* edx, ui::Message message);
 using OnKeyDownFn = decltype(&CEditControl_OnKeyDown);
 extern OnKeyDownFn Original_CEditControl_OnKeyDown;
-std::uint32_t __fastcall CEditControl_OnChar(std::uintptr_t self, void* edx, ui::Message message);
+std::uint32_t __fastcall CEditControl_OnChar(ui::ElementThis<ui::CEditControl>* self, void* edx, ui::Message message);
 extern OnKeyDownFn Original_CEditControl_OnChar;
 void __fastcall CEditControl_ScrollToCursor(ui::CEditControl* self, void* edx);
 using ScrollToCursorFn = decltype(&CEditControl_ScrollToCursor);
 extern decltype(&CEditControl_ScrollToCursor) Original_CEditControl_ScrollToCursor;
-void __fastcall CEditControl_Draw(std::uintptr_t self, void* edx, framework::CSurface* surface, const RECT* area,
+void __fastcall CEditControl_Draw(ui::ElementThis<ui::CEditControl>* self, void* edx, framework::CSurface* surface, const RECT* area,
                                            const RECT* b);
 using EditDrawFn = decltype(&CEditControl_Draw);
 extern decltype(&CEditControl_Draw) Original_CEditControl_Draw;
 
-std::int32_t __fastcall CTextButton_Draw(std::uintptr_t self, void* edx, framework::CSurface* surface, const RECT* area,
+std::int32_t __fastcall CTextButton_Draw(ui::ElementThis<ui::CTextButton>* self, void* edx, framework::CSurface* surface, const RECT* area,
                                          const RECT* b);
 
 using GetClippedDCFn = decltype(&CScreenElement_GetClippedDC);
@@ -66,7 +66,7 @@ extern decltype(&DirectX_CSurface_ReleaseDC) Original_DirectX_CSurface_ReleaseDC
 extern ReflowFn Original_CTextView_Reflow;
 extern TextViewDrawFn Original_CTextView_Draw;
 extern ListBoxDrawFn Original_CListBox_Draw;
-extern ListBoxDrawFn Original_CTextButton_Draw;
+extern decltype(&CTextButton_Draw) Original_CTextButton_Draw;
 
 namespace {
 
@@ -443,7 +443,7 @@ struct Functions {
     ReflowFn reflow = &CTextView_Reflow;
     TextViewDrawFn textViewDraw = &CTextView_Draw;
     ListBoxDrawFn listBoxDraw = &CListBox_Draw;
-    ListBoxDrawFn textButtonDraw = &CTextButton_Draw;
+    ListBoxDrawFn textButtonDraw = test::AnyFunction(&CTextButton_Draw);
     OnKeyDownFn onKeyDown = &CEditControl_OnKeyDown;
     OnKeyDownFn onChar = &CEditControl_OnChar;
     ScrollToCursorFn scrollToCursor = &CEditControl_ScrollToCursor;
@@ -454,7 +454,7 @@ bool CompareAll(test::Context& ctx, const Functions& ours, int cases) {
     const Functions original{Original_CScreenElement_GetClippedDC, Original_CStaticText_Draw,
                              Original_CScreenElement_GetLineHeight, test::AnyFunction(Original_DirectX_CSurface_ReleaseDC),
                              Original_CTextView_Reflow, Original_CTextView_Draw,
-                             Original_CListBox_Draw, Original_CTextButton_Draw, Original_CEditControl_OnKeyDown,
+                             Original_CListBox_Draw, test::AnyFunction(Original_CTextButton_Draw), Original_CEditControl_OnKeyDown,
                              Original_CEditControl_OnChar, test::AnyFunction(Original_CEditControl_ScrollToCursor),
                              test::AnyFunction(Original_CEditControl_Draw)};
     kit::Stubs stubs;
@@ -529,11 +529,11 @@ bool CompareAll(test::Context& ctx, const Functions& ours, int cases) {
     ok = ok && kit::Compare(ctx, "CTextView::Reflow", cases, &SetUpTextView, reflow(original.reflow),
                             reflow(ours.reflow), 0xffffffffu, &Effect);
 
-    auto viewDraw = [](TextViewDrawFn fn) {
+    auto viewDraw = [](auto fn) {
         return [fn](std::uintptr_t base, test::Rng& args) {
             const std::uint32_t b = args.Next32();
             return WithFakes(args, [&] {
-                return static_cast<std::uint32_t>(fn(base + kit::kThis, nullptr,
+                return static_cast<std::uint32_t>(fn(test::AnyPointer(base + kit::kThis), nullptr,
                                                      reinterpret_cast<s3re::game::framework::CSurface*>(base + kSurface),
                                                      reinterpret_cast<const RECT*>(base + kClip), reinterpret_cast<const RECT*>(b)));
             });
@@ -549,7 +549,7 @@ bool CompareAll(test::Context& ctx, const Functions& ours, int cases) {
     auto keyDown = [](OnKeyDownFn fn) {
         return [fn](std::uintptr_t base, test::Rng& args) {
             const ui::Message message = RandomKey(args);
-            const std::uint32_t eax = fn(base + kit::kThis, nullptr, message);
+            const std::uint32_t eax = fn(reinterpret_cast<ui::ElementThis<ui::CEditControl>*>(base + kit::kThis), nullptr, message);
             CanonicalWideText(base);
             return eax;
         };
@@ -560,7 +560,7 @@ bool CompareAll(test::Context& ctx, const Functions& ours, int cases) {
     auto onChar = [](OnKeyDownFn fn) {
         return [fn](std::uintptr_t base, test::Rng& args) {
             const ui::Message message = RandomChar(args);
-            const std::uint32_t eax = fn(base + kit::kThis, nullptr, message);
+            const std::uint32_t eax = fn(reinterpret_cast<ui::ElementThis<ui::CEditControl>*>(base + kit::kThis), nullptr, message);
             CanonicalWideText(base);
             return eax;
         };
@@ -578,7 +578,7 @@ bool CompareAll(test::Context& ctx, const Functions& ours, int cases) {
         return [fn](std::uintptr_t base, test::Rng& args) {
             const std::uint32_t b = args.Next32();
             return WithFakes(args, [&] {
-                fn(base + kit::kThis, nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(base + kSurface),
+                fn(reinterpret_cast<ui::ElementThis<ui::CEditControl>*>(base + kit::kThis), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(base + kSurface),
                    reinterpret_cast<const RECT*>(base + kClip), reinterpret_cast<const RECT*>(b));
                 return 0u;
             });
@@ -615,39 +615,39 @@ std::int32_t __fastcall WrongGetLineHeight(ui::CScreenElement* self, void* edx, 
 void __fastcall WrongSurfaceReleaseDC(s3re::game::framework::CSurface* self, void* edx, HDC) {
     DirectX_CSurface_ReleaseDC(self, edx, nullptr);  // not the DC it was given
 }
-std::int32_t __fastcall WrongTextViewDraw(std::uintptr_t self, void* edx, framework::CSurface* surface, const RECT* clip,
+std::int32_t __fastcall WrongTextViewDraw(ui::ElementThis<ui::CTextView>* self, void* edx, framework::CSurface* surface, const RECT* clip,
                                           const RECT* b) {
-    auto& first = *reinterpret_cast<std::int32_t*>(self - 0x34);
+    auto& first = *reinterpret_cast<std::int32_t*>(reinterpret_cast<std::uintptr_t>(self) - 0x34);
     first += 1;  // one line further down
     const std::int32_t result = CTextView_Draw(self, edx, surface, clip, b);
     first -= 1;
     return result;
 }
-std::int32_t __fastcall WrongListBoxDraw(std::uintptr_t self, void* edx, framework::CSurface* surface, const RECT* clip,
+std::int32_t __fastcall WrongListBoxDraw(ui::ElementThis<ui::CListBox>* self, void* edx, framework::CSurface* surface, const RECT* clip,
                                          const RECT* b) {
-    auto& selection = *reinterpret_cast<std::uint32_t*>(self - 0x2c);
+    auto& selection = *reinterpret_cast<std::uint32_t*>(reinterpret_cast<std::uintptr_t>(self) - 0x2c);
     selection += 1;  // the item below highlighted
     const std::int32_t result = CListBox_Draw(self, edx, surface, clip, b);
     selection -= 1;
     return result;
 }
-std::int32_t __fastcall WrongTextButtonDraw(std::uintptr_t self, void* edx, framework::CSurface* surface, const RECT* area,
+std::int32_t __fastcall WrongTextButtonDraw(ui::ElementThis<ui::CTextButton>* self, void* edx, framework::CSurface* surface, const RECT* area,
                                             const RECT* b) {
-    auto& checked = *reinterpret_cast<std::uint8_t*>(self - 0x74 + 0x4a);
+    auto& checked = *reinterpret_cast<std::uint8_t*>(reinterpret_cast<std::uintptr_t>(self) - 0x74 + 0x4a);
     const std::uint8_t saved = checked;
     checked = 0;  // ignores IsChecked
     const std::int32_t result = CTextButton_Draw(self, edx, surface, area, b);
     checked = saved;
     return result;
 }
-std::uint32_t __fastcall WrongOnKeyDown(std::uintptr_t self, void* edx, ui::Message message) {
+std::uint32_t __fastcall WrongOnKeyDown(ui::ElementThis<ui::CEditControl>* self, void* edx, ui::Message message) {
     if (message.key == 0x25) {  // noqa-style: a virtual key code
         message.key = 0x24;  // Left goes to the start
     }
     return CEditControl_OnKeyDown(self, edx, message);
 }
-std::uint32_t __fastcall WrongOnChar(std::uintptr_t self, void* edx, ui::Message message) {
-    auto& maximum = *reinterpret_cast<std::uint32_t*>(self - 0x8);
+std::uint32_t __fastcall WrongOnChar(ui::ElementThis<ui::CEditControl>* self, void* edx, ui::Message message) {
+    auto& maximum = *reinterpret_cast<std::uint32_t*>(reinterpret_cast<std::uintptr_t>(self) - 0x8);
     const std::uint32_t saved = maximum;
     maximum = 0xffffffffu;  // no length limit
     const std::uint32_t result = CEditControl_OnChar(self, edx, message);
@@ -661,9 +661,9 @@ std::int32_t __fastcall WrongScrollToCursor(ui::CEditControl* self, void* edx) {
     cursor -= 1;
     return result;
 }
-std::uint32_t __fastcall WrongEditDraw(std::uintptr_t self, void* edx, framework::CSurface* surface, const RECT* area,
+std::uint32_t __fastcall WrongEditDraw(ui::ElementThis<ui::CEditControl>* self, void* edx, framework::CSurface* surface, const RECT* area,
                                        const RECT* b) {
-    auto& password = *reinterpret_cast<std::uint8_t*>(self - 0x29);
+    auto& password = *reinterpret_cast<std::uint8_t*>(reinterpret_cast<std::uintptr_t>(self) - 0x29);
     const std::uint8_t saved = password;
     password = 0;  // passwords shown
     CEditControl_Draw(self, edx, surface, area, b);
@@ -700,7 +700,7 @@ S3RE_TEST(UiTextDraws_ComparisonDetectsWrongImplementation) {
         {"CTextView::Reflow", [](Functions& f) { f.reflow = reinterpret_cast<ReflowFn>(&WrongReflow); }},
         {"CTextView::Draw", [](Functions& f) { f.textViewDraw = &WrongTextViewDraw; }},
         {"CListBox::Draw", [](Functions& f) { f.listBoxDraw = &WrongListBoxDraw; }},
-        {"CTextButton::Draw", [](Functions& f) { f.textButtonDraw = &WrongTextButtonDraw; }},
+        {"CTextButton::Draw", [](Functions& f) { f.textButtonDraw = test::AnyFunction(&WrongTextButtonDraw); }},
         {"CEditControl::OnKeyDown", [](Functions& f) { f.onKeyDown = &WrongOnKeyDown; }},
         {"CEditControl::OnChar", [](Functions& f) { f.onChar = &WrongOnChar; }},
         {"CEditControl::ScrollToCursor", [](Functions& f) { f.scrollToCursor = reinterpret_cast<ScrollToCursorFn>(&WrongScrollToCursor); }},

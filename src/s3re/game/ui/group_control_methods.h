@@ -11,14 +11,14 @@
 namespace s3re::game {
 
 s3re::game::ui::CGroupControl* __fastcall CGroupControl_Construct(s3re::game::ui::CGroupControl* self, void* edx, RECT rect, std::uint32_t mostDerived);
-void __fastcall CGroupControl_Destroy(std::uintptr_t self, void* edx);
-std::uint32_t __fastcall CGroupControl_OnLButtonDown(std::uintptr_t self, void* edx, s3re::game::ui::Message message);
-std::uint32_t __fastcall CGroupControl_OnMouseEnter(std::uintptr_t self, void* edx, s3re::game::ui::Message message);
-std::uint32_t __fastcall CGroupControl_OnMouseLeave(std::uintptr_t self, void* edx, s3re::game::ui::Message message);
-std::uint32_t __fastcall CGroupControl_OnMouseMove(std::uintptr_t self, void* edx, s3re::game::ui::Message message);
-std::uint32_t __fastcall CGroupControl_OnShow(std::uintptr_t self, void* edx, std::uint32_t shown);
+void __fastcall CGroupControl_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, void* edx);
+std::uint32_t __fastcall CGroupControl_OnLButtonDown(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, void* edx, s3re::game::ui::Message message);
+std::uint32_t __fastcall CGroupControl_OnMouseEnter(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, void* edx, s3re::game::ui::Message message);
+std::uint32_t __fastcall CGroupControl_OnMouseLeave(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, void* edx, s3re::game::ui::Message message);
+std::uint32_t __fastcall CGroupControl_OnMouseMove(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, void* edx, s3re::game::ui::Message message);
+std::uint32_t __fastcall CGroupControl_OnShow(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, void* edx, std::uint32_t shown);
 void __fastcall CGroupControl_SetEnabled(s3re::game::ui::CGroupControl* self, void* edx, std::uint32_t enabled);
-std::uint32_t __fastcall CGroupControl_Tick(std::uintptr_t self, void* edx);
+std::uint32_t __fastcall CGroupControl_Tick(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, void* edx);
 
 }  // namespace s3re::game
 

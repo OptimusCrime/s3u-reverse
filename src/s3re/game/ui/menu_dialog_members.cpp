@@ -80,7 +80,7 @@ namespace s3re::game {
 // ui/game_setup_type_options.cpp
 // ui/game_setup_update_controls.cpp
 // ui/screen_element.cpp
-std::uint32_t __fastcall CScreenGroup_Draw(std::uintptr_t self, void*, framework::CSurface* surface, const RECT* rectA,
+std::uint32_t __fastcall CScreenGroup_Draw(ui::ElementThis<ui::CScreenGroup>* self, void*, framework::CSurface* surface, const RECT* rectA,
                                            const RECT* rectB);
 // ui/ui_group_children.cpp
 
@@ -167,7 +167,7 @@ std::uintptr_t VirtualBase(std::uintptr_t vbptr) {
 // Purpose: Starts the credits music when the credits screen opens (CD track
 // 12, or 10 with the configuration's graphics group 61 flag; probably the
 // edition's own credits track).
-std::uint32_t __fastcall CCreditsDialog_OnMessage20(std::uintptr_t, void*, std::uint32_t, std::uint32_t,
+std::uint32_t __fastcall CCreditsDialog_OnMessage20(ui::ElementThis<CCreditsDialog>*, void*, std::uint32_t, std::uint32_t,
                                                    std::uint32_t, std::uint32_t, std::uint32_t) {
     const std::uint32_t track =
         static_cast<std::uint8_t>(g_config.get().GfxGroup61()) == 0
@@ -179,7 +179,7 @@ std::uint32_t __fastcall CCreditsDialog_OnMessage20(std::uintptr_t, void*, std::
 
 // Purpose: Draws the credits screen and its scrolling text, and asks to be
 // drawn again.
-std::uint32_t __fastcall CCreditsDialog_Draw(std::uintptr_t self, void*, framework::CSurface* surface, const RECT* a,
+std::uint32_t __fastcall CCreditsDialog_Draw(ui::ElementThis<CCreditsDialog>* self, void*, framework::CSurface* surface, const RECT* a,
                                             const RECT* b) {
     auto* const dialog = ui::ObjectFromElement<CCreditsDialog>(self);
     dialog->CScreenGroup::Draw(surface, a, b);
@@ -221,13 +221,14 @@ void __fastcall CGameLaunchDialog_OnWarp(CGameLaunchDialog* self, void*, std::ui
 }
 
 // Purpose: When the game setup screen is shown, opens its map choice.
-std::uint32_t __fastcall CGameSetupDialog_OnParentChanged(std::uintptr_t self, void*, std::uint32_t shown) {
+std::uint32_t __fastcall CGameSetupDialog_OnParentChanged(ui::ElementThis<CGameSetupDialog>* self, void*, std::uint32_t shown) {
     if (static_cast<std::uint8_t>(shown) == 0) {
         return 0;  // AL = 0; the rest of EAX is the caller's in the original
     }
-    const std::uintptr_t dialog = self - kSetupSlot26Part;
-    const std::uintptr_t sender = dialog == 0 ? 0 : VirtualBase(dialog + 4);
-    return reinterpret_cast<CGameSetupDialog*>(dialog)->OnChooseMap(static_cast<std::uint32_t>(sender));
+    CGameSetupDialog* const dialog = ui::ObjectFromElement(self);
+    // (the null check is the compiler's, from the conversion to the base)
+    const ui::CScreenElement* const sender = dialog == nullptr ? nullptr : dialog->Element();
+    return dialog->OnChooseMap(sender);
 }
 
 // Purpose: The team list changed: reads the controls and refreshes the
@@ -349,12 +350,12 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
     Pair(ctx, "CCreditsDialog::OnMessage20", cases, Original_CCreditsDialog_OnMessage20, f.onMessage20,
          [](MessageFn fn, std::uintptr_t base, test::Rng& r) {
              const std::uint32_t m0 = r.Next32(), m1 = r.Next32(), m2 = r.Next32(), m3 = r.Next32(), m4 = r.Next32();
-             return fn(base + kThis, nullptr, m0, m1, m2, m3, m4);
+             return fn(reinterpret_cast<ui::ElementThis<CCreditsDialog>*>(base + kThis), nullptr, m0, m1, m2, m3, m4);
          });
     Pair(ctx, "CCreditsDialog::Draw", cases, Original_CCreditsDialog_Draw, f.draw,
          [](decltype(&CCreditsDialog_Draw) fn, std::uintptr_t base, test::Rng& r) {
              const std::uint32_t a = r.Next32(), b = r.Next32(), c = r.Next32();
-             return fn(base + kThis, nullptr, test::AnyPointer(a), test::AnyPointer(b), test::AnyPointer(c));
+             return fn(reinterpret_cast<ui::ElementThis<CCreditsDialog>*>(base + kThis), nullptr, test::AnyPointer(a), test::AnyPointer(b), test::AnyPointer(c));
          });
     const auto m1 = [](Member1 fn, std::uintptr_t base, test::Rng& r) { return fn(base + kThis, nullptr, r.Next32()); };
     Pair(ctx, "CGameLaunchDialog::OnCancel", cases, static_cast<Member1>(test::AnyFunction(Original_CGameLaunchDialog_OnCancel)), f.onCancel, m1);
@@ -432,7 +433,7 @@ S3RE_TEST(MenuDialogMembers_ComparisonDetectsWrongImplementation) {
     for (int k = 0; k < 6; ++k) {
         Functions wrong;
         switch (k) {
-        case 0: wrong.onMessage20 = &WrongOnMessage20; break;
+        case 0: wrong.onMessage20 = test::AnyFunction(&WrongOnMessage20); break;
         case 1: wrong.draw = test::AnyFunction(&WrongDraw); break;
         case 2: wrong.onCancel = &WrongOnCancel; break;
         case 3: wrong.onWarp = &WrongOnWarp; break;

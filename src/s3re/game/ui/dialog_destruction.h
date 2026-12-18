@@ -25,18 +25,18 @@ std::uint32_t __fastcall CompleteDestructor_476ef0(std::uintptr_t self, void*);
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __fastcall CButton_Destroy(std::uintptr_t self, void*);          // ui/controls.cpp
-void __fastcall CControl_Destroy(std::uintptr_t self, void*);                  // ui/controls.cpp
-void __fastcall CScreenGroup_Destroy(std::uintptr_t self, void*);     // ui/ui_group_members.cpp
-void __fastcall CGroupControl_Destroy(std::uintptr_t self, void*);    // ui/ui_control_destructors.cpp
-void __fastcall CVScrollBar_Destroy(std::uintptr_t self, void*);      // ui/ui_control_destructors.cpp
-void __fastcall CUpDown_Destroy(std::uintptr_t self, void*);          // ui/ui_control_destructors.cpp
-void __fastcall CTextView_Destroy(std::uintptr_t self, void*);        // ui/ui_control_destructors.cpp
-void __fastcall CListBox_Destroy(std::uintptr_t self, void*);                       // ui/ui_list_destructors.cpp
-void __fastcall CListView_Destroy(std::uintptr_t self, void*);                      // ui/ui_list_destructors.cpp
-void __fastcall CEditControl_Destroy(std::uintptr_t self, void*);                   // ui/ui_list_destructors.cpp
-void __fastcall CTextButton_Destroy(std::uintptr_t self, void*);                    // ui/ui_list_destructors.cpp
-void __fastcall CDropdown_Destroy(std::uintptr_t self, void*);                      // ui/ui_list_destructors.cpp
+void __fastcall CButton_Destroy(ui::ElementThis<CButton>* self, void*);          // ui/controls.cpp
+void __fastcall CControl_Destroy(ui::ElementThis<ui::CControl>* self, void*);                  // ui/controls.cpp
+void __fastcall CScreenGroup_Destroy(ui::ElementThis<ui::CScreenGroup>* self, void*);     // ui/ui_group_members.cpp
+void __fastcall CGroupControl_Destroy(ui::ElementThis<ui::CGroupControl>* self, void*);    // ui/ui_control_destructors.cpp
+void __fastcall CVScrollBar_Destroy(ui::ElementThis<CVScrollBar>* self, void*);      // ui/ui_control_destructors.cpp
+void __fastcall CUpDown_Destroy(ui::ElementThis<CUpDown>* self, void*);          // ui/ui_control_destructors.cpp
+void __fastcall CTextView_Destroy(ui::ElementThis<ui::CTextView>* self, void*);        // ui/ui_control_destructors.cpp
+void __fastcall CListBox_Destroy(ui::ElementThis<ui::CListBox>* self, void*);                       // ui/ui_list_destructors.cpp
+void __fastcall CListView_Destroy(ui::ElementThis<ui::CListView>* self, void*);                      // ui/ui_list_destructors.cpp
+void __fastcall CEditControl_Destroy(ui::ElementThis<ui::CEditControl>* self, void*);                   // ui/ui_list_destructors.cpp
+void __fastcall CTextButton_Destroy(ui::ElementThis<ui::CTextButton>* self, void*);                    // ui/ui_list_destructors.cpp
+void __fastcall CDropdown_Destroy(ui::ElementThis<CDropdown>* self, void*);                      // ui/ui_list_destructors.cpp
 
 namespace ui {
 
@@ -121,8 +121,7 @@ template <typename Dialog>
 void DestroyGroupAndControl(Dialog* dialog) {
     CScreenGroup* const group = dialog == nullptr ? nullptr : static_cast<CScreenGroup*>(dialog);
     S3RE_CALL(0x00416da0, CScreenGroup_Destroy)(ElementPlace(group), nullptr);
-    using DestroyFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void*);
-    S3RE_CALL_AS(0x004180a0, CControl_Destroy, DestroyFn)(ElementPlace<CControl>(dialog), nullptr);
+    S3RE_CALL(0x004180a0, CControl_Destroy)(ElementPlace<CControl>(dialog), nullptr);
 }
 
 // Deletes an object the dialog owns through its deleting destructor, if it

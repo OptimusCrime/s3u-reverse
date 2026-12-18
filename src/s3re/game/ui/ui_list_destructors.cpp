@@ -122,7 +122,7 @@ using DestroyFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 
 // Purpose: Destructor of a list box: its items, its scroll bar, then the
 // control.
-void __fastcall CListBox_Destroy(std::uintptr_t self, void*) {
+void __fastcall CListBox_Destroy(ui::ElementThis<ui::CListBox>* self, void*) {
     auto* const box = ObjectFromElement<CListBox>(self);
     watcom::PtrVector& items = box->items;
     items.vtable = vtables::kWCBareVectorBase_String;
@@ -145,7 +145,7 @@ void __fastcall CListBox_Destroy(std::uintptr_t self, void*) {
 
 // Purpose: Destructor of a dropdown: its list box, its arrow button, its
 // edit field, then the control.
-void __fastcall CDropdown_Destroy(std::uintptr_t self, void*) {
+void __fastcall CDropdown_Destroy(ui::ElementThis<CDropdown>* self, void*) {
     auto* const dropdown = ObjectFromElement<CDropdown>(self);
     auto& list = dropdown->list;  // ~CListBox inlined
     list.items.vtable = vtables::kWCValOrderedVector_String;
@@ -174,7 +174,7 @@ void __fastcall CDropdown_Destroy(std::uintptr_t self, void*) {
 // Purpose: Destructor of a list view (the multi-column lists of the menus):
 // its cells, rows, scroll bar, cell dictionary and column/line vectors, then
 // the control.
-void __fastcall CListView_Destroy(std::uintptr_t self, void*) {
+void __fastcall CListView_Destroy(ui::ElementThis<ui::CListView>* self, void*) {
     auto* const view = ObjectFromElement<CListView>(self);
     StoreOwnVtables(view, vtables::kCListView, vtables::kCListView_group, vtables::kCListView_element);
     view->Clear();
@@ -225,9 +225,9 @@ constexpr std::uint32_t kOperatorDelete = 0x0061e4ef;
 
 void SetUp(test::Rng& r, std::uint8_t* b) {
     const auto at = [](const auto& member) { return reinterpret_cast<std::size_t>(&member); };
-    const auto* const box = ObjectFromElement<CListBox>(kThis);
-    const auto* const dropdown = ObjectFromElement<CDropdown>(kThis);
-    const auto* const view = ObjectFromElement<CListView>(kThis);
+    const auto* const box = ObjectFromElement(reinterpret_cast<ui::ElementThis<CListBox>*>(kThis));
+    const auto* const dropdown = ObjectFromElement(reinterpret_cast<ui::ElementThis<CDropdown>*>(kThis));
+    const auto* const view = ObjectFromElement(reinterpret_cast<ui::ElementThis<CListView>*>(kThis));
     if (r.Chance(1, 4)) {
         kit::Put(b, at(box->items.data), 0);
     } else {
@@ -288,7 +288,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
 
 // Wrong: the list box's items left (no ~string calls); the dropdown's wide
 // text not released; the list view's vtordisp left out.
-std::uint32_t __fastcall WrongListBox(std::uintptr_t self, void* edx) {
+std::uint32_t __fastcall WrongListBox(ui::ElementThis<CListBox>* self, void* edx) {
     watcom::PtrVector& items = ObjectFromElement<CListBox>(self)->items;
     items.filled += 1;
     CListBox_Destroy(self, edx);
@@ -296,12 +296,12 @@ std::uint32_t __fastcall WrongListBox(std::uintptr_t self, void* edx) {
     items.filled -= 1;
     return eax;
 }
-std::uint32_t __fastcall WrongDropdown(std::uintptr_t self, void* edx) {
+std::uint32_t __fastcall WrongDropdown(ui::ElementThis<CDropdown>* self, void* edx) {
     ObjectFromElement<CDropdown>(self)->edit.text.ptr = nullptr;
     CDropdown_Destroy(self, edx);
     return 0;
 }
-std::uint32_t __fastcall WrongListView(std::uintptr_t self, void* edx) {
+std::uint32_t __fastcall WrongListView(ui::ElementThis<CListView>* self, void* edx) {
     auto* const vtordisp = reinterpret_cast<std::int32_t*>(ObjectFromElement<CListView>(self)->Element()) - 1;
     const std::int32_t before = *vtordisp;
     CListView_Destroy(self, edx);
@@ -318,11 +318,11 @@ S3RE_TEST(UiListDestructors_ComparisonDetectsWrongImplementation) {
     for (int k = 0; k < 3; ++k) {
         Members wrong;
         if (k == 0) {
-            wrong.listBox = &WrongListBox;
+            wrong.listBox = test::AnyFunction(&WrongListBox);
         } else if (k == 1) {
-            wrong.dropdown = &WrongDropdown;
+            wrong.dropdown = test::AnyFunction(&WrongDropdown);
         } else {
-            wrong.listView = &WrongListView;
+            wrong.listView = test::AnyFunction(&WrongListView);
         }
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
         CompareAll(probe, wrong, 300);

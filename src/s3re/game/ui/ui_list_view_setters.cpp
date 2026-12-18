@@ -107,7 +107,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/screen_element.cpp
-std::uint32_t __fastcall CControl_OnLButtonDown(std::uintptr_t self, void*, ui::Message);
+std::uint32_t __fastcall CControl_OnLButtonDown(ui::ElementThis<ui::CControl>* self, void*, ui::Message);
 // ui/ui_constant_slots.cpp
 void CScreenElement_OnLButtonDown();
 // ui/ui_dialog_setters.cpp
@@ -349,7 +349,7 @@ std::uint32_t __fastcall CListView_LayoutCells(ui::CListView* self, void*) {
 
 // Purpose: Handles a left click on a list view: selects the line under the
 // mouse; true if a text or image cell was hit.
-std::uint32_t __fastcall CListView_OnLButtonDown(std::uintptr_t element, void*, ui::Message message) {
+std::uint32_t __fastcall CListView_OnLButtonDown(ui::ElementThis<ui::CListView>* element, void*, ui::Message message) {
     auto* self = ui::ObjectFromElement<ui::CListView>(element);
     const std::int32_t x = message.x;
     const std::int32_t y = message.y;
@@ -383,7 +383,7 @@ std::uint32_t __fastcall CListView_OnLButtonDown(std::uintptr_t element, void*, 
 // Purpose: Probably handles a double click on a list view: tells the
 // activate listener which line (or -1) it was; true if a text or image cell
 // was hit.
-std::uint32_t __fastcall CListView_OnMessage13(std::uintptr_t element, void*, ui::Message message) {
+std::uint32_t __fastcall CListView_OnMessage13(ui::ElementThis<ui::CListView>* element, void*, ui::Message message) {
     auto* self = ui::ObjectFromElement<ui::CListView>(element);
     const std::int32_t x = message.x;
     const std::int32_t y = message.y;
@@ -642,8 +642,8 @@ struct Members {
     OneArgFn select = &CListView_SetSelection;
     OneArgFn clicked = &CListView_OnCellClicked;
     LayoutFn layout = &CListView_LayoutCells;
-    HandlerFn down = &CListView_OnLButtonDown;
-    HandlerFn message13 = &CListView_OnMessage13;
+    HandlerFn down = test::AnyFunction(&CListView_OnLButtonDown);
+    HandlerFn message13 = test::AnyFunction(&CListView_OnMessage13);
     OneArgFn removeColumn = &CListView_RemoveColumn;
     OneArgFn removeLine = &CListView_RemoveLine;
 };
@@ -754,8 +754,8 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         HandlerFn original;
         HandlerFn ours;
     };
-    for (const Handler& m : {Handler{"OnLButtonDown", Original_CListView_OnLButtonDown, ours.down},
-                             Handler{"OnMessage13", Original_CListView_OnMessage13, ours.message13}}) {
+    for (const Handler& m : {Handler{"OnLButtonDown", test::AnyFunction(Original_CListView_OnLButtonDown), ours.down},
+                             Handler{"OnMessage13", test::AnyFunction(Original_CListView_OnMessage13), ours.message13}}) {
         kit::Compare(
             ctx, m.name, cases, ListView,
             // Only AL (masked before the kit's pointer normalization).
@@ -813,11 +813,11 @@ void __fastcall WrongClicked(ui::CListView* self, void* edx, std::uint32_t cell)
 std::uint32_t __fastcall WrongLayout(ui::CListView* self, void* edx) {
     return CListView_LayoutCells(self, edx) + 1;
 }
-std::uint32_t __fastcall WrongDown(std::uintptr_t element, void* edx, ui::Message message) {
+std::uint32_t __fastcall WrongDown(ui::ElementThis<ui::CListView>* element, void* edx, ui::Message message) {
     ++message.y;  // one pixel lower
     return CListView_OnLButtonDown(element, edx, message);
 }
-std::uint32_t __fastcall WrongMessage13(std::uintptr_t element, void* edx, ui::Message message) {
+std::uint32_t __fastcall WrongMessage13(ui::ElementThis<ui::CListView>* element, void* edx, ui::Message message) {
     message.x = static_cast<std::uint16_t>(message.x / 2);  // the column hit test at half the x
     return CListView_OnMessage13(element, edx, message);
 }
@@ -845,8 +845,8 @@ S3RE_TEST(UiListViewSetters_ComparisonDetectsWrongImplementation) {
         case 2: wrong.frame = &WrongFrame; break;
         case 3: wrong.clicked = &WrongClicked; break;
         case 4: wrong.layout = &WrongLayout; break;
-        case 5: wrong.down = &WrongDown; break;
-        case 6: wrong.message13 = &WrongMessage13; break;
+        case 5: wrong.down = test::AnyFunction(&WrongDown); break;
+        case 6: wrong.message13 = test::AnyFunction(&WrongMessage13); break;
         case 7: wrong.removeColumn = &WrongRemoveColumn; break;
         case 8: wrong.removeLine = &WrongRemoveLine; break;
         default: break;
