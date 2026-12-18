@@ -20,7 +20,7 @@ replay, savegame, random map and menus are identical to the original
 are all our own; only the numbers of the tables come from the user's
 game, through `s3re_data.dat`.
 
-**Stage 4 (idiomatic C++) is under way:** 72.5% of the functions are
+**Stage 4 (idiomatic C++) is under way:** 72.9% of the functions are
 ordinary C++ (`tools/idiomatic.py`, `docs/progress.html`). Vectors know their
 elements' class, virtual calls go through interfaces, classes have real
 methods. Batches run as subagents by `docs/tools/stage4_batches.md`.
@@ -173,8 +173,7 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 Run as the user asked (evening of 2026-12-17): one subagent at a time, each
 doing one batch by `docs/tools/stage4_batches.md`, the main session checking
 the report and the pushed state between them. "Ordinary C++" went from 68.5%
-to 72.5% (unchecked casts 4,350 -> 3,594 at batch 7, untyped objects 809 ->
-about 600).
+to 72.9% (unchecked casts 4,350 -> 3,458, untyped objects 809 -> 597).
 
 | Commit | Batch | Measure after |
 |---|---|---|
@@ -186,6 +185,7 @@ about 600).
 | 1c07fbe8 | list box items, list view columns/lines, game setup vectors | 71.8% |
 | 866b57ff | Watcom skip lists, iterators, intrusive list insert | 72.4% |
 | 275d63f3 | net messages and event packets typed (`std::uint8_t*`, `CurrentStepMessage`) | 72.5% |
+| 7def1900 | net pending packets (`watcom::PointerVector<T>`), protocol message vectors `ValueVector<CLMGeneric>`, sync list | 72.9% |
 
 - **Evidence per batch:** debug and direct-release builds, inventory check,
   `code_diff` read function by function, in-process tests of everything
@@ -195,7 +195,10 @@ about 600).
   The five slow specs were never counted as passed.
 - **Whole-game checks:** all 14 with the 11 menu scripts passed after batch 4
   (925eeb0c). After batch 8 (275d63f3), the
-  night's final code: all 14 and the 11 menu scripts passed again.
+  night's code up to batch 8: all 14 and the 11 menu scripts passed again.
+  Batch 9 (7def1900) has its in-process tests (674 passed) and 84 emulator
+  specs (0 mismatches) but no whole-game run yet; its only changed function
+  without a spec is `Lobby_CLMMessageBlock_GetMessages`.
 - **Findings on the way:** our CGroup::Clear read 8 bytes past a 0x40-byte
   local (a 0x48-byte record); ours now zeroes the bytes the original's
   CGroupInfo constructor never writes (documented, masked exactly). A first
@@ -211,8 +214,11 @@ about 600).
 largest remaining source of casts and needed for 64-bit; a first try gave
 833 compile errors in about 100 files (`build/typing/ptrvector_data_errors.txt`,
 not in git), so do it with a rewriter, maybe by element type first;
-(2) `NetPendingPacket::data` and the net thread's pending vector; the protocol
-message vectors; (3) ui: lobby_logon.cpp, menu_drawer_surfaces.cpp,
+(2) net (batch 9 did the pending vector and protocol message vectors): the
+net thread's `outgoing` vector as `PointerVector<CRequestType>` (shares
+`InsertAt`/`RemoveAt` helpers with net_thread_announce.cpp), skip-list
+iterator casts in protocol_player_state.cpp, then lobby_frames.h,
+menu_net_thread_lists.cpp, menu_net_thread_leave.cpp, net_thread_tick_message.cpp; (3) ui: lobby_logon.cpp, menu_drawer_surfaces.cpp,
 controls.cpp (virtual-base pointer work), the menus drawer's `primary` as
 `CPrimarySurfaceObject*`; (4) a common Watcom base (WCExcept) for the folded
 WCSkipNonTempBase_Destroy 0x423a10; `fileformats::SkipListDict` deriving from
