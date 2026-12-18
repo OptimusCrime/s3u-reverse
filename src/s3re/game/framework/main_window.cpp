@@ -119,7 +119,7 @@ namespace s3re::game {
 struct MessageQueue;
 }  // namespace s3re::game
 namespace s3re::replay {
-void __fastcall Hooked_MessageQueue_Push(s3re::game::MessageQueue* self, void* edx, const std::uint32_t* dwords, int count, int signal);  // 0x4309c0
+void __fastcall Hooked_MessageQueue_Push(s3re::game::MessageQueue* self, void* edx, const void* dwords, int count, int signal);  // 0x4309c0
 }  // namespace s3re::replay
 
 namespace s3re::msvc6 {
@@ -174,21 +174,18 @@ constexpr std::uint32_t kOffsetWheel = 8;
 constexpr std::uint32_t kOffsetButton0 = 12;
 constexpr std::uint32_t kOffsetButton3 = 15;
 
-template <typename Target, typename... Args>
-std::uint32_t CallThis(Target address, std::uint32_t self, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(std::uint32_t, void*, decltype(static_cast<std::uint32_t>(args))...);
-    return reinterpret_cast<Fn>(address)(self, nullptr, static_cast<std::uint32_t>(args)...);
-}
 
+#if S3RE_WITH_TESTS
 std::uint32_t AddressOf(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
+#endif  // S3RE_WITH_TESTS
 
 // Posts an input message to the console queue (when the window is active).
 void Post(const CSiedlerMainWindowFields* self, InputMessage& message) {
     message.modifiers = self->modifiers;
     S3RE_CALL(kMessageQueuePush, replay::Hooked_MessageQueue_Push)(
-        self->console_queue, nullptr, reinterpret_cast<const std::uint32_t*>(&message), kMessageDwords,
+        self->console_queue, nullptr, &message, kMessageDwords,
         static_cast<std::int32_t>(self->signal_queue));
 }
 
@@ -403,7 +400,7 @@ void __fastcall CSiedlerMainWindow_OnMciNotify(CSiedlerMainWindowFields* self, v
     message.type = input::kMciNotify;
     message.value = static_cast<std::uint8_t>(flags);
     S3RE_CALL(kMessageQueuePush, replay::Hooked_MessageQueue_Push)(
-        self->console_queue, nullptr, reinterpret_cast<const std::uint32_t*>(&message), kMessageDwords,
+        self->console_queue, nullptr, &message, kMessageDwords,
         static_cast<std::int32_t>(self->signal_queue));
 }
 

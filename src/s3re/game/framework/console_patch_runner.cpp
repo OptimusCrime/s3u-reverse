@@ -160,11 +160,6 @@ std::uint32_t CallThis(Target address, const void* self, Args... args) {
     return reinterpret_cast<Fn>(address)(self, nullptr, static_cast<std::uint32_t>(args)...);
 }
 
-template <typename Target, typename Left, typename Right>
-void CallConcat(Target address, String* result, Left left, Right right) {
-    using Fn = void*(__fastcall*)(String*, std::uint32_t, std::uint32_t);
-    reinterpret_cast<Fn>(address)(result, Word(left), Word(right));
-}
 
 const char* CStr(const String* s) { return msvc6::detail::CStr(s); }
 std::uint32_t Npos() { return msvc6::detail::Npos(); }

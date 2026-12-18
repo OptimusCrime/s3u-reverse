@@ -41,7 +41,9 @@ void __fastcall LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage*
 namespace {
 
 
+#if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
+#endif  // S3RE_WITH_TESTS
 
 void DestroyText(String* text) {
     msvc6::detail::Erase(text, 0, msvc6::detail::Npos());

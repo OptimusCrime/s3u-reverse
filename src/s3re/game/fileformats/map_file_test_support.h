@@ -156,7 +156,7 @@ inline std::uint64_t DescribeResult(const CMapFile* file, std::uint32_t eax) {
 }
 
 inline std::uint32_t FilePosition(const CMapFile* file) {
-    return SetFilePointer(reinterpret_cast<HANDLE>(static_cast<std::uintptr_t>(file->stream.file.handle)), 0,
+    return SetFilePointer(file->stream.file.handle, 0,
                           nullptr, FILE_CURRENT);
 }
 

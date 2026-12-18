@@ -69,8 +69,12 @@ constexpr std::uint32_t kPlayerBytes = 0x54;
 using Fn0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 using Fn1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
 
+#if S3RE_WITH_TESTS
 std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
+#endif  // S3RE_WITH_TESTS
+#if S3RE_WITH_TESTS
 void* AsPointer(std::uint32_t value) { return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value)); }
+#endif  // S3RE_WITH_TESTS
 std::uint32_t Call(std::uintptr_t fn, std::uint32_t self) { return reinterpret_cast<Fn0>(fn)(self, nullptr); }
 std::uint32_t Call(std::uintptr_t fn, std::uint32_t self, std::uint32_t a) {
     return reinterpret_cast<Fn1>(fn)(self, nullptr, a);

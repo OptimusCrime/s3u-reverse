@@ -78,7 +78,7 @@ void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::i
                                       const msvc6::String* location);  // framework/win32_throwers.cpp
 void __fastcall Win32_ThrowMMError(const char* text, const char* file, std::int32_t line,
                                    std::uint32_t code);  // framework/win32_throwers.cpp
-s3re::game::framework::CWaitable* __fastcall Win32_CWaitable_Construct(s3re::game::framework::CWaitable* self, void* /*edx*/, std::uint32_t handle,
+s3re::game::framework::CWaitable* __fastcall Win32_CWaitable_Construct(s3re::game::framework::CWaitable* self, void* /*edx*/, void* handle,
                                            std::uint32_t b);                 // framework/win32_classes.cpp
 void __fastcall Win32_CWin32Waitable_Destroy(s3re::game::framework::CWin32Handle* self, void*);    // framework/win32_thread_destructors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
@@ -125,10 +125,10 @@ constexpr std::uint32_t kLineGetMessage = 567;
 using Member1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 using Member3Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b,
                                              std::uint32_t c);
-using SetWaitableTimerFn = std::uint32_t(__stdcall*)(std::uint32_t handle, const std::int64_t* due,
+using SetWaitableTimerFn = std::uint32_t(__stdcall*)(void* handle, const std::int64_t* due,
                                                      std::uint32_t period, void* routine, void* argument,
                                                      std::uint32_t resume);
-using CancelWaitableTimerFn = std::uint32_t(__stdcall*)(std::uint32_t handle);
+using CancelWaitableTimerFn = std::uint32_t(__stdcall*)(void* handle);
 
 std::uint32_t AddressOf(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));

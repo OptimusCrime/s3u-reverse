@@ -130,11 +130,15 @@ constexpr std::uint32_t kDescribeBytes = 0x400;
 // unk08, name and text.
 constexpr std::uintptr_t kAddressArgumentAboveReturn = 4 + 4 * 4;
 
+#if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
+#endif  // S3RE_WITH_TESTS
+#if S3RE_WITH_TESTS
 template <typename T>
 T* AsPointer(std::uint32_t value) {
     return reinterpret_cast<T*>(static_cast<std::uintptr_t>(value));
 }
+#endif  // S3RE_WITH_TESTS
 
 void MakeEmpty(String* s, std::uint8_t allocator) {
     s->allocator = allocator;
@@ -173,9 +177,11 @@ void Unwind(Player* player, std::int32_t state) {
     }
 }
 
+#if S3RE_WITH_TESTS
 String* StringAt(void* object, std::uint32_t offset) {
     return reinterpret_cast<String*>(static_cast<std::uint8_t*>(object) + offset);
 }
+#endif  // S3RE_WITH_TESTS
 
 // ~CPlayer's body;
 void DestroyPlayerStrings(Player* player, volatile std::int32_t* state) {

@@ -186,10 +186,12 @@ using FtpGetFileFn = std::uint32_t(__fastcall*)(void* connection, const char* re
 
 CInternetHandle* AsHandle(void* self) { return static_cast<CInternetHandle*>(self); }
 
+#if S3RE_WITH_TESTS
 template <typename Fn>
 Fn Code(std::uintptr_t address) {
     return reinterpret_cast<Fn>(address);
 }
+#endif  // S3RE_WITH_TESTS
 
 // The loader wrappers' "not loaded" result.
 std::uint32_t NotLoaded() {

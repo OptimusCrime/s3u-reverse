@@ -573,7 +573,7 @@ void CreateLandscapeSurface(Setup& s) {
 // 0x42f327..0x42f70d: VERIFY(ReleaseSemaphore(lock, 1, NULL)), with the
 // location string built through two shared copies of "".
 void ReleaseGraphicsLock(std::uint32_t textAllocation) {
-    void* const handle = reinterpret_cast<void*>(static_cast<std::uintptr_t>(g_graphicsDataLock.get()->handle.handle));
+    void* const handle = g_graphicsDataLock.get()->handle.handle;
     if (g_importReleaseSemaphore.get()(handle, 1, nullptr) != 0) {
         return;
     }

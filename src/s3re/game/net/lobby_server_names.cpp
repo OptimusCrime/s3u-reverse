@@ -117,9 +117,11 @@ struct LobbyClientServers {
 static_assert(offsetof(LobbyClientServers, servers) == 0x24);
 
 
+#if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
+#endif  // S3RE_WITH_TESTS
 
 std::uint32_t Find(VectorBase* v, std::uint32_t value, std::uint32_t mode, std::int32_t* at) {
     return v->Find(reinterpret_cast<const void*>(value), mode, at);

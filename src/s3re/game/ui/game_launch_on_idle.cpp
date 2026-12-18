@@ -351,10 +351,10 @@ void AcknowledgeError(CGameLaunchDialog* self) {
         if (shared.net_state < kStateSetup) {
             self->OnCancel(self->Element());
         }
-        const std::uint32_t handle = self->shared->net_to_event->handle.handle;
+        void* const handle = self->shared->net_to_event->handle.handle;
         String location{};
         bool built = false;
-        if (g_importPulseEvent.get()(reinterpret_cast<void*>(static_cast<std::uintptr_t>(handle))) == 0) {
+        if (g_importPulseEvent.get()(handle) == 0) {
             location.FromChars(texts::kEmpty.c_str(), kAll);
             built = true;
             const std::uint32_t lastError = g_importGetLastError.get()();

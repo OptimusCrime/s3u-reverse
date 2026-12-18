@@ -73,11 +73,10 @@ constexpr std::uintptr_t kPlayerAssign = 0x005da500;      // CPlayer::operator=
 
 PrivateChat* AsChat(void* self) { return static_cast<PrivateChat*>(self); }
 PrivateChat* AsChat(lobby::PrivateChat* value) { return value; }
+#if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
+#endif  // S3RE_WITH_TESTS
 
-std::uint32_t Call1(std::uintptr_t fn, void* self, std::uint32_t a) {
-    return reinterpret_cast<PrivateChat1Fn>(fn)(static_cast<s3re::game::lobby::PrivateChat*>(self), nullptr, a);
-}
 
 // Builds the partner (`build` runs the partner's constructor); a throw
 // destroys the group first, as the original's unwind action does.

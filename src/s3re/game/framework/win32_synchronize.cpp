@@ -75,7 +75,7 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);  // framework/win32_throwers.cpp
-std::uint32_t __fastcall Win32_CWin32Handle_Set(framework::CWin32Handle* self, void* /*edx*/, std::uint32_t handle,
+std::uint32_t __fastcall Win32_CWin32Handle_Set(framework::CWin32Handle* self, void* /*edx*/, void* handle,
                                                 std::uint32_t owned);  // framework/framework_small.cpp
 void __fastcall Win32_ThrowTimeout(const char* text, const char* file,
                                    std::int32_t line);  // framework/win32_throwers.cpp
@@ -108,9 +108,9 @@ constexpr std::uint32_t kLineDestroyWindow = 526;
 
 using HandleSetFn = std::uint32_t(__fastcall*)(void* self, void* edx, void* handle, std::uint32_t owned);
 
-// The handle of a CWin32Handle subobject at +4.
-void* HandleOf(void* self) {
-    return reinterpret_cast<void*>(reinterpret_cast<CWin32Handle*>(static_cast<std::uint8_t*>(self) + 4)->handle);
+// The handle of a waitable object (its CWin32Handle part at +4).
+void* HandleOf(const framework::CWaitable* self) {
+    return self->handle.handle;
 }
 
 // The window of a CWindowBase.
@@ -140,12 +140,11 @@ std::uint32_t Verify(std::uint32_t result, const char* expression, const char* f
 }
 
 // The Create members: VERIFY(handle != NULL), then the handle is kept.
-std::uint32_t KeepHandle(void* self, void* handle, const GameText& expression, std::uint32_t line) {
+std::uint32_t KeepHandle(framework::CWaitable* self, void* handle, const GameText& expression, std::uint32_t line) {
     if (handle == nullptr) {
         ThrowLastError(expression.c_str(), texts::kSynchronizeFile.c_str(), line);
     }
-    return reinterpret_cast<framework::CWin32Handle*>(static_cast<std::uint8_t*>(self) + 4)
-        ->Set(reinterpret_cast<std::uint32_t>(handle), kOwned);
+    return self->handle.Set(handle, kOwned);
 }
 
 }  // namespace
@@ -153,12 +152,12 @@ std::uint32_t KeepHandle(void* self, void* handle, const GameText& expression, s
 std::uint32_t __fastcall Win32_CEvent_Set(framework::CEvent* self, void* edx);
 std::uint32_t __fastcall Win32_CEvent_Reset(framework::CEvent* self, void* edx);
 void __fastcall Win32_CEvent_Pulse(framework::CEvent* self, void* edx);
-std::uint32_t __fastcall Win32_CSemaphore_Release(void* self, void* edx, std::uint32_t count);
+std::uint32_t __fastcall Win32_CSemaphore_Release(framework::CWaitable* self, void* edx, std::uint32_t count);
 void __fastcall Win32_CEvent_Create(framework::CEvent* self, void* edx, std::uint32_t security, std::uint32_t manualReset,
                                              std::uint32_t initialState, const char* name);
 std::uint32_t __fastcall Win32_CSemaphore_Create(framework::CWaitable* self, void* edx, std::uint32_t security, std::uint32_t initial,
                                                  std::uint32_t maximum, const char* name);
-void __fastcall Win32_CMutex_Create(void* self, void* edx, std::uint32_t security,
+void __fastcall Win32_CMutex_Create(framework::CWaitable* self, void* edx, std::uint32_t security,
                                              std::uint32_t initialOwner, const char* name);
 std::uint32_t __fastcall Win32_CWin32Waitable_Wait(framework::CWaitable* self, void* edx, std::uint32_t timeout,
                                                    std::uint32_t throwOnTimeout);
@@ -198,7 +197,7 @@ S3RE_HOOK(0x0053e830, Win32_CSemaphore_Release, MemberArgFn, Original_Win32_CSem
           Win32_CSemaphore_Release);
 
 // Purpose: releases a semaphore `count` times.
-std::uint32_t __fastcall Win32_CSemaphore_Release(void* self, void* /*edx*/, std::uint32_t count) {
+std::uint32_t __fastcall Win32_CSemaphore_Release(framework::CWaitable* self, void* /*edx*/, std::uint32_t count) {
     const auto result = static_cast<std::uint32_t>(
         g_importReleaseSemaphore.get()(HandleOf(self), static_cast<std::int32_t>(count), nullptr));
     return Verify(result, texts::kVerifyReleaseSemaphore.c_str(), texts::kSynchronizeIpp.c_str(),
@@ -233,7 +232,7 @@ std::uint32_t __fastcall Win32_CSemaphore_Create(framework::CWaitable* self, voi
 S3RE_HOOK(0x0060ca30, Win32_CMutex_Create,decltype(&Win32_CMutex_Create), Original_Win32_CMutex_Create, Win32_CMutex_Create);
 
 // Purpose: creates the Windows mutex of a CMutex.
-void __fastcall Win32_CMutex_Create(void* self, void* /*edx*/, std::uint32_t security,
+void __fastcall Win32_CMutex_Create(framework::CWaitable* self, void* /*edx*/, std::uint32_t security,
                                              std::uint32_t initialOwner, const char* name) {
     void* const handle = g_importCreateMutexA.get()(reinterpret_cast<void*>(security), initialOwner,
                                                      name);
@@ -368,12 +367,15 @@ S3RE_HOOK(0x005b6470, DirectX_CGameThread_OnExit,decltype(&DirectX_CGameThread_O
 std::uint32_t __fastcall Win32_CThread_Start(framework::CThread* self, void* /*edx*/, framework::CThread* parameter) {
     auto* thread = self;
     thread->unk24 = parameter;
-    const std::uint32_t handle = S3RE_CALL(kBeginThreadEx, msvc6::HostCrt_BeginThreadEx)(nullptr, kThreadStackSize, reinterpret_cast<void*>(kThreadProcedure), self, kCreateSuspended, &thread->threadId);
-    if (handle == 0) {
+    // (_beginthreadex returns the thread's handle as a number)
+    void* const handle = reinterpret_cast<void*>(S3RE_CALL(kBeginThreadEx, msvc6::HostCrt_BeginThreadEx)(
+        nullptr, kThreadStackSize, reinterpret_cast<void*>(kThreadProcedure), self, kCreateSuspended,
+        &thread->threadId));
+    if (handle == nullptr) {
         ThrowLastError(texts::kThreadNotNull.c_str(), texts::kClassesFile.c_str(), kLineThreadStart);
     }
-    static_cast<framework::CWin32Handle*>(&thread->handle)->Set(handle, kOwned);
-    return g_importResumeThread.get()(reinterpret_cast<void*>(handle));
+    thread->handle.Set(handle, kOwned);
+    return g_importResumeThread.get()(handle);
 }
 
 // Purpose: shows a framework window.

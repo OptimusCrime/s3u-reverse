@@ -121,9 +121,11 @@ T* As(std::uintptr_t self) {
     return reinterpret_cast<T*>(self);
 }
 
+#if S3RE_WITH_TESTS
 std::uint32_t Call0(std::uintptr_t function, std::uintptr_t self) {
     return reinterpret_cast<Member0>(function)(self, nullptr);
 }
+#endif  // S3RE_WITH_TESTS
 
 std::uint32_t Address(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));

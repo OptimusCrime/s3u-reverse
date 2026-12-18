@@ -82,6 +82,8 @@
 
 #include <cstdint>
 
+#include <windows.h>
+
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::msvc6 {
 }  // namespace s3re::msvc6
@@ -96,7 +98,7 @@ void* __fastcall Win32_CFileNotFound_Construct(void* self, void* /*edx*/, const 
 std::uint32_t __fastcall Win32_CFileMapping_Close(framework::CFileMapping* self, void* /*edx*/);  // framework/win32_mapping.cpp
 
 // win32_classes.cpp
-s3re::game::framework::CWin32Handle* __fastcall Win32_CWin32Handle_Construct(s3re::game::framework::CWin32Handle* self, void* edx, std::uint32_t handle, std::uint32_t b);
+s3re::game::framework::CWin32Handle* __fastcall Win32_CWin32Handle_Construct(s3re::game::framework::CWin32Handle* self, void* edx, void* handle, std::uint32_t b);
 
 namespace {
 
@@ -107,7 +109,7 @@ using framework::WCPtrOrderedVector;
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;
 constexpr std::uintptr_t kCFileNotFoundConstruct = 0x00611db0;
 
-constexpr std::uint32_t kInvalidHandle = 0xffffffff;  // INVALID_HANDLE_VALUE
+constexpr std::uint32_t kInvalidHandle = 0xffffffff;  // INVALID_HANDLE_VALUE as a number
 constexpr std::uint32_t kInvalidSize = 0xffffffff;    // INVALID_FILE_SIZE / INVALID_SET_FILE_POINTER
 constexpr std::uint32_t kErrorFileNotFound = 2;
 constexpr std::uint32_t kErrorPathNotFound = 3;
@@ -134,7 +136,7 @@ CWin32Handle* Handle(void* self) {
 }
 
 void* HandleOf(void* self) {
-    return reinterpret_cast<void*>(Handle(self)->handle);
+    return Handle(self)->handle;
 }
 
 // VERIFY failed: Win32::ThrowWin32Error with the current GetLastError()
@@ -260,18 +262,17 @@ S3RE_HOOK(0x00619610, Win32_CFile_Open, FileOpenFn, Original_Win32_CFile_Open, W
 std::uint32_t __fastcall Win32_CFile_Open(s3re::game::framework::CWin32Handle* self, void* /*edx*/, const char* name, std::uint32_t access,
                                           std::uint32_t share, void* security, std::uint32_t disposition,
                                           std::uint32_t flags, void* templateFile) {
-    void* const file = g_importCreateFileA.get()(name, access, share, security, disposition, flags, templateFile);
-    const std::uint32_t handle = reinterpret_cast<std::uint32_t>(file);
-    if (handle == kInvalidHandle) {
+    void* const handle = g_importCreateFileA.get()(name, access, share, security, disposition, flags, templateFile);
+    if (handle == INVALID_HANDLE_VALUE) {
         if (g_importGetLastError.get()() == kErrorFileNotFound ||
             g_importGetLastError.get()() == kErrorPathNotFound) {
             ThrowFileNotFound(name);
         }
-        ThrowWin32Error(texts::kFileHandleValid, kLineOpen, handle);
+        ThrowWin32Error(texts::kFileHandleValid, kLineOpen, kInvalidHandle);  // (the handle)
     }
     Handle(self)->handle = handle;  // CWin32Handle::Set(handle, 1) 0x60bf00
     Handle(self)->owned = 1;
-    return handle;
+    return reinterpret_cast<std::uint32_t>(handle);  // (EAX: the handle)
 }
 
 S3RE_HOOK(0x006198d0, Win32_CFile_Read, FileReadFn, Original_Win32_CFile_Read, Win32_CFile_Read);
@@ -406,15 +407,14 @@ std::uint32_t __fastcall Win32_CFileMapping_Create(framework::CFileMapping* self
     CFileMapping* const mapping = self;
     mapping->file = reinterpret_cast<std::uint32_t>(file);
     // The file's handle (Folded_GetMember4 0x618250), or the paging file.
-    void* const fileHandle = file != nullptr ? HandleOf(file) : reinterpret_cast<void*>(kInvalidHandle);
+    void* const fileHandle = file != nullptr ? HandleOf(file) : INVALID_HANDLE_VALUE;
     void* const object = g_importCreateFileMappingA.get()(fileHandle, security, protect, sizeHigh, sizeLow, name);
     if (object == nullptr) {
         ThrowWin32Error(texts::kMappingNotNull, kLineCreateMapping, 0);
     }
-    const std::uint32_t handle = reinterpret_cast<std::uint32_t>(object);
-    mapping->handle = handle;  // CWin32Handle::Set(handle, 1) 0x60bf00
+    mapping->handle = object;  // CWin32Handle::Set(handle, 1) 0x60bf00
     mapping->owned = 1;
-    return handle;
+    return reinterpret_cast<std::uint32_t>(object);  // (EAX: the handle)
 }
 
 S3RE_HOOK(0x0061a7d0, Win32_CFileMapping_MapView, MappingMapViewFn, Original_Win32_CFileMapping_MapView,

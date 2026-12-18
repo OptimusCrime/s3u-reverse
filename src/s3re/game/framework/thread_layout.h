@@ -30,19 +30,23 @@ struct CObject {
 };
 static_assert(sizeof(CObject) == 4);
 
+// A Windows HANDLE (<windows.h>: typedef void* HANDLE; this header is free
+// of <windows.h>, win32_classes.cpp checks that the types agree).
+using Win32Handle = void*;
+
 // Win32::CWin32Handle: a Windows handle and whether the object owns it.
 struct CWin32Handle {
     std::uint32_t vtable;  // +0x00
-    std::uint32_t handle;  // +0x04
+    Win32Handle handle;    // +0x04
     std::uint32_t owned;   // +0x08 1: closed by Close (probably "close on destruction")
 
     HandleVirtuals& Virtual() { return *reinterpret_cast<HandleVirtuals*>(this); }
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Close();
-    s3re::game::framework::CWin32Handle* Construct(std::uint32_t handle, std::uint32_t b);
+    s3re::game::framework::CWin32Handle* Construct(void* handle, std::uint32_t b);
     void Destroy();
-    std::uint32_t Set(std::uint32_t handle, std::uint32_t owned);
+    std::uint32_t Set(void* handle, std::uint32_t owned);
     std::uint32_t GetHandle() const;
     // </generated methods>
 };

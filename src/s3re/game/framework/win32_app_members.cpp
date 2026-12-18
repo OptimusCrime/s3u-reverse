@@ -53,7 +53,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 s3re::game::framework::CWindowBase* __fastcall Win32_CWindowBase_Construct(s3re::game::framework::CWindowBase* self, void* /*edx*/);  // framework/win32_classes.cpp
-s3re::game::framework::CWaitable* __fastcall Win32_CWaitable_Construct(s3re::game::framework::CWaitable* self, void* /*edx*/, std::uint32_t handle,
+s3re::game::framework::CWaitable* __fastcall Win32_CWaitable_Construct(s3re::game::framework::CWaitable* self, void* /*edx*/, void* handle,
                                            std::uint32_t b);  // framework/win32_classes.cpp
 
 namespace {

@@ -112,7 +112,7 @@ namespace s3re::game {
 struct MessageQueue;
 }  // namespace s3re::game
 namespace s3re::replay {
-void __fastcall Hooked_MessageQueue_Push(s3re::game::MessageQueue* self, void* edx, const std::uint32_t* dwords, int count, int signal);  // 0x4309c0
+void __fastcall Hooked_MessageQueue_Push(s3re::game::MessageQueue* self, void* edx, const void* dwords, int count, int signal);  // 0x4309c0
 }  // namespace s3re::replay
 
 namespace s3re::msvc6 {
@@ -205,14 +205,16 @@ std::uint32_t CallThis(Target address, std::uint32_t self, Args... args) {
     return reinterpret_cast<Fn>(address)(self, nullptr, static_cast<std::uint32_t>(args)...);
 }
 
+#if S3RE_WITH_TESTS
 std::uint32_t AddressOf(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
+#endif  // S3RE_WITH_TESTS
 
 void Push(const CSiedlerMainWindowFields* self, InputMessage& message) {
     message.modifiers = self->modifiers;
     S3RE_CALL(kMessageQueuePush, replay::Hooked_MessageQueue_Push)(
-        self->console_queue, nullptr, reinterpret_cast<const std::uint32_t*>(&message), kMessageDwords,
+        self->console_queue, nullptr, &message, kMessageDwords,
         static_cast<std::int32_t>(self->signal_queue));
 }
 

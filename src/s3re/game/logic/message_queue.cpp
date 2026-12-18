@@ -109,7 +109,7 @@ void MakeEmpty(String* s, std::uint8_t allocator) {
 // The inlined Win32::CEvent::Set: VERIFY(SetEvent(hHandle)).
 void SetEventVerified(void* event, std::uint8_t signal) {
     const auto* handle = reinterpret_cast<const framework::CWin32Handle*>(static_cast<std::uint8_t*>(event) + 4);
-    if (g_importSetEvent.get()(reinterpret_cast<void*>(handle->handle)) != 0) {
+    if (g_importSetEvent.get()(handle->handle) != 0) {
         return;
     }
     String location;
@@ -133,7 +133,7 @@ void SetEventVerified(void* event, std::uint8_t signal) {
 
 }  // namespace
 
-using PushFn = void(__fastcall*)(MessageQueue* self, void* edx, const std::uint32_t* dwords, std::int32_t count,
+using PushFn = void(__fastcall*)(MessageQueue* self, void* edx, const void* dwords, std::int32_t count,
                                  std::uint32_t signal);
 
 using PopFn = decltype(&MessageQueue_Pop);
@@ -155,8 +155,9 @@ std::uint32_t* __fastcall MessageQueue_Pop(MessageQueue* self, void* /*edx*/) {
 
 // Purpose: appends a message (a few dwords) to a logic/network message
 // queue and, if asked, wakes the thread waiting for it.
-void __fastcall MessageQueue_Push(MessageQueue* self, void* /*edx*/, const std::uint32_t* dwords, std::int32_t count,
+void __fastcall MessageQueue_Push(MessageQueue* self, void* /*edx*/, const void* data, std::int32_t count,
                                   std::uint32_t signal) {
+    const auto* const dwords = static_cast<const std::uint32_t*>(data);
     Enter(self);
     if (self->count + count > static_cast<std::int32_t>(self->capacity)) {
         ThrowOverflow();
@@ -294,7 +295,7 @@ void CompareQueues(test::Context& ctx, PopFn pop, PushFn push, int sequences) {
 }
 
 // Wrong: the peak is compared unsigned.
-void __fastcall WrongPush(MessageQueue* self, void* edx, const std::uint32_t* dwords, std::int32_t count,
+void __fastcall WrongPush(MessageQueue* self, void* edx, const void* dwords, std::int32_t count,
                           std::uint32_t signal) {
     const std::int32_t peak = self->peak;
     MessageQueue_Push(self, edx, dwords, count, signal);

@@ -79,11 +79,6 @@ constexpr std::uintptr_t kDrawDestroy = 0x005beb30;      // ~CDirectDraw (verifi
 constexpr std::size_t kInputBytes = 0x20;
 constexpr std::size_t kDrawBytes = 0x0c;
 
-template <typename Target, typename... Args>
-std::uint32_t CallThis(Target address, const void* self, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(const void*, void*, decltype(static_cast<std::uint32_t>(args))...);
-    return reinterpret_cast<Fn>(address)(self, nullptr, static_cast<std::uint32_t>(args)...);
-}
 
 struct Catch {
     std::uintptr_t descriptor;

@@ -72,10 +72,6 @@ constexpr std::uint32_t kTextComputer = 0x90053;     // a computer player's name
 constexpr std::uint32_t kCurrentLanguage = 0xffffffff;
 constexpr std::int32_t kOutcomeUndecided = -1;
 
-template <typename T>
-std::uint32_t AddressOf(const T* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
 
 std::uint32_t Npos() {
     return g_stringNpos;

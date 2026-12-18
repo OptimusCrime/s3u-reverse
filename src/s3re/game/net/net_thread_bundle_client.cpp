@@ -57,9 +57,11 @@ constexpr int kSendTimes = 2;
 using Member4 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c, std::uint32_t d);
 
+#if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
+#endif  // S3RE_WITH_TESTS
 // A packet: byte 2 its size, byte 3 counts how often it was sent.
 // An element of `outgoing` (a CRequestType).
 struct OutgoingRecord {

@@ -113,13 +113,17 @@ constexpr std::int32_t kLineWithinBlock = 323;
 
 using Fn0 = std::uint32_t(__fastcall*)(void* self, void* edx);
 
+#if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
+#endif  // S3RE_WITH_TESTS
 
+#if S3RE_WITH_TESTS
 void* Ptr(std::uint32_t p) {
     return reinterpret_cast<void*>(static_cast<std::uintptr_t>(p));
 }
+#endif  // S3RE_WITH_TESTS
 
 using MessageVector = watcom::ValueVector<CLMGeneric>;
 

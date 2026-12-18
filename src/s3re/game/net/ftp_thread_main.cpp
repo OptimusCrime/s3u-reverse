@@ -182,7 +182,9 @@ using menus::InternetHandle;
 
 using menus::CFTPThread;
 
+#if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
+#endif  // S3RE_WITH_TESTS
 
 template <typename... Args>
 std::uint32_t CallThis(std::uintptr_t address, const void* self, Args... args) {
@@ -190,11 +192,6 @@ std::uint32_t CallThis(std::uintptr_t address, const void* self, Args... args) {
     return reinterpret_cast<Fn>(address)(self, nullptr, static_cast<std::uint32_t>(args)...);
 }
 
-template <typename Left, typename Right>
-void CallConcat(std::uintptr_t address, String* result, Left left, Right right) {
-    using Fn = void*(__fastcall*)(String*, std::uint32_t, std::uint32_t);
-    reinterpret_cast<Fn>(address)(result, Word(left), Word(right));
-}
 
 const char* CStr(const String* s) { return msvc6::detail::CStr(s); }
 std::uint32_t Npos() { return msvc6::detail::Npos(); }

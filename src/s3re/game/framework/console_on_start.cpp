@@ -92,7 +92,7 @@ void __fastcall GameConfig_ReadSettings(GameConfig* self, void*);  // framework/
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __fastcall Win32_CMutex_Create(void* self, void* /*edx*/, std::uint32_t security,
+void __fastcall Win32_CMutex_Create(framework::CWaitable* self, void* /*edx*/, std::uint32_t security,
                                              std::uint32_t initialOwner,
                                              const char* name);            // framework/win32_synchronize.cpp
 std::uint32_t __fastcall Win32_CThread_SetPriority(framework::CThread* self, void* /*edx*/,
@@ -150,7 +150,8 @@ struct ConsoleThreadStart {
     const char* commandLine;      // +0x14
     std::uint8_t unk018[0x48 - 0x18];
     std::uint8_t appDraw[0xc0 - 0x48];  // +0x48 the DirectX::CGameAppDraw subobject
-    std::uint8_t mutex[0xd8 - 0xc0];    // +0xc0 the application mutex (a Win32::CMutex)
+    framework::CWaitable mutex;         // +0xc0 the application mutex (a Win32::CMutex: a CWaitable)
+    std::uint8_t unk0d4[4];
     std::uint8_t thread[4];             // +0xd8 the Win32::CThread base (OnStart's ECX)
 };
 #pragma pack(pop)
@@ -175,11 +176,6 @@ template <typename Target, typename... Args>
 std::uint32_t CallThis(Target address, const void* self, Args... args) {
     using Fn = std::uint32_t(__fastcall*)(const void*, void*, WordOf<Args>...);
     return reinterpret_cast<Fn>(address)(self, nullptr, ArgWord(args)...);
-}
-template <typename Target, typename... Args>
-std::uint32_t CallCdecl(Target address, Args... args) {
-    using Fn = std::uint32_t(__cdecl*)(WordOf<Args>...);
-    return reinterpret_cast<Fn>(address)(ArgWord(args)...);
 }
 
 void MakeEmpty(String* s) {
@@ -228,7 +224,8 @@ void CreateSynchronization(ConsoleThreadStart* thread) {
         S3RE_CALL(kChecksumCode, Win32_CApplication_ChecksumCode)(thread, nullptr);
     g_buildInfo[0] = static_cast<std::uint32_t>(checksum);
     g_buildInfo[1] = static_cast<std::uint32_t>(checksum >> 32);
-    S3RE_CALL(kMutexCreate, Win32_CMutex_Create)(thread->mutex, nullptr, 0u, 1u, msvc6::detail::CStr(&g_appMutexName.get()));
+    S3RE_CALL(kMutexCreate, Win32_CMutex_Create)(&thread->mutex, nullptr, 0u, 1u,
+                                                 msvc6::detail::CStr(&g_appMutexName.get()));
 
     void* block = S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kEventBytes);
     framework::CEvent* event = nullptr;

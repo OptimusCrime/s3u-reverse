@@ -253,14 +253,6 @@ std::uint32_t CallThis(Target address, std::uint32_t self, Args... args) {
     return reinterpret_cast<Fn>(address)(self, nullptr, static_cast<std::uint32_t>(args)...);
 }
 
-// A COM method (stdcall, the interface first).
-template <typename... Args>
-std::int32_t CallCom(std::uint32_t object, std::uint32_t slot, Args... args) {
-    const auto* vtable = static_cast<const std::uint32_t*>(Ptr(*static_cast<const std::uint32_t*>(Ptr(object))));
-    using Fn = std::int32_t(__stdcall*)(std::uint32_t, decltype(static_cast<std::uint32_t>(args))...);
-    return reinterpret_cast<Fn>(static_cast<std::uintptr_t>(vtable[slot]))(object,
-                                                                          static_cast<std::uint32_t>(args)...);
-}
 
 GameConfig* ConfigAddress() { return &g_config.get(); }
 bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }

@@ -151,16 +151,11 @@ using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::u
 using Member4 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c, std::uint32_t d);
 
+#if S3RE_WITH_TESTS
 std::uint32_t* Words(std::uint32_t address) {
     return reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(address));
 }
-std::uint32_t Call0(std::uintptr_t fn, std::uint32_t self) {
-    return reinterpret_cast<Member0>(fn)(self, nullptr);
-}
-std::uint32_t Call4(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std::uint32_t b, std::uint32_t c,
-                    std::uint32_t d) {
-    return reinterpret_cast<Member4>(fn)(self, nullptr, a, b, c, d);
-}
+#endif  // S3RE_WITH_TESTS
 bool Flag(std::uint32_t eax) { return (eax & 0xff) != 0; }
 
 // The player's record as a DirectX::CRemotePlayer (0: another kind).
@@ -236,7 +231,7 @@ void HandleLeftPlayer(net::NetThread* thread, std::uint32_t p) {
     NetMessage left{{kMessagePlayerLeft, static_cast<std::uint8_t>(p), kMessageBytes, 0}, 0};
     S3RE_CALL_TOOLED(0x004309c0, Hooked_MessageQueue_Push, decltype(&MessageQueue_Push))(
         thread->from_net_queue, nullptr,
-        reinterpret_cast<const std::uint32_t*>(&left), 2, 0);
+        &left, 2, 0);
     if (thread->is_host != 0 &&
         Flag(
             g_gameSettings->HasPlayerId(p))) {
@@ -265,7 +260,7 @@ void HandleLeftPlayer(net::NetThread* thread, std::uint32_t p) {
     const std::uint8_t stop[4] = {kMessageStopPlayback, 1, 4, 1};
     S3RE_CALL_TOOLED(0x004309c0, Hooked_MessageQueue_Push, decltype(&MessageQueue_Push))(
         thread->from_net_queue, nullptr,
-        reinterpret_cast<const std::uint32_t*>(stop), 1, 0);
+        stop, 1, 0);
     if (thread->debug_log != 0) {
         GameDebugLog(texts::kNetEventPlaybackStopped);
     }

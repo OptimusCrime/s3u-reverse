@@ -136,12 +136,6 @@ using RunningSession = framework::CRunningSession;
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
 using Member2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
-std::uint32_t Call1(std::uintptr_t fn, lobby::LobbyClient* self, std::uint32_t a) {
-    return reinterpret_cast<Member1>(fn)(reinterpret_cast<std::uintptr_t>(self), nullptr, a);
-}
-std::uint32_t Call2(std::uintptr_t fn, net::NetSession* self, std::uint32_t a, std::uint32_t b) {
-    return reinterpret_cast<Member2>(fn)(reinterpret_cast<std::uintptr_t>(self), nullptr, a, b);
-}
 bool Superseded(const menus::CNetThread* thread) {
     return (thread->shared
                 ->IsRequestSuperseded() &

@@ -39,12 +39,12 @@ using Member4Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_
 std::uint32_t __fastcall Win32_CEvent_Set(framework::CEvent* self, void* edx);
 std::uint32_t __fastcall Win32_CEvent_Reset(framework::CEvent* self, void* edx);
 void __fastcall Win32_CEvent_Pulse(framework::CEvent* self, void* edx);
-std::uint32_t __fastcall Win32_CSemaphore_Release(void* self, void* edx, std::uint32_t count);
+std::uint32_t __fastcall Win32_CSemaphore_Release(framework::CWaitable* self, void* edx, std::uint32_t count);
 void __fastcall Win32_CEvent_Create(framework::CEvent* self, void* edx, std::uint32_t security, std::uint32_t manualReset,
                                              std::uint32_t initialState, const char* name);
 std::uint32_t __fastcall Win32_CSemaphore_Create(framework::CWaitable* self, void* edx, std::uint32_t security, std::uint32_t initial,
                                                  std::uint32_t maximum, const char* name);
-void __fastcall Win32_CMutex_Create(void* self, void* edx, std::uint32_t security,
+void __fastcall Win32_CMutex_Create(framework::CWaitable* self, void* edx, std::uint32_t security,
                                              std::uint32_t initialOwner, const char* name);
 std::uint32_t __fastcall Win32_CWin32Waitable_Wait(framework::CWaitable* self, void* edx, std::uint32_t timeout,
                                                    std::uint32_t throwOnTimeout);
@@ -65,7 +65,7 @@ using ConstructFn = void*(__fastcall*)(void* self, void* edx);
 extern decltype(&Win32_CEvent_Set) Original_Win32_CEvent_Set;
 extern decltype(&Win32_CEvent_Reset) Original_Win32_CEvent_Reset;
 extern decltype(&Win32_CEvent_Pulse) Original_Win32_CEvent_Pulse;
-extern MemberArgFn Original_Win32_CSemaphore_Release;
+extern decltype(&Win32_CSemaphore_Release) Original_Win32_CSemaphore_Release;
 extern decltype(&Win32_CEvent_Create) Original_Win32_CEvent_Create;
 extern decltype(&Win32_CSemaphore_Create) Original_Win32_CSemaphore_Create;
 extern decltype(&Win32_CMutex_Create) Original_Win32_CMutex_Create;
@@ -99,7 +99,7 @@ struct Functions {
 Functions Originals() {
     return {test::AnyFunction(Original_Win32_CEvent_Set),         test::AnyFunction(Original_Win32_CEvent_Reset),
             test::AnyFunction(Original_Win32_CEvent_Pulse),       test::AnyFunction(Original_Win32_CWindowBase_Destroy),
-            Original_Win32_CSemaphore_Release, test::AnyFunction(Original_Win32_CThread_SetPriority),
+            test::AnyFunction(Original_Win32_CSemaphore_Release), test::AnyFunction(Original_Win32_CThread_SetPriority),
             test::AnyFunction(Original_Win32_CEvent_Create),      test::AnyFunction(Original_Win32_CSemaphore_Create),
             test::AnyFunction(Original_Win32_CMutex_Create),      test::AnyFunction(Original_Win32_CMessagedThread_PostThreadMessage),
             test::AnyFunction(Original_Win32_CWindowBase_PostMessage), test::AnyFunction(Original_Win32_CWin32Waitable_Wait),
@@ -109,7 +109,7 @@ Functions Originals() {
 
 Functions Ours() {
     return {test::AnyFunction(&Win32_CEvent_Set),         test::AnyFunction(&Win32_CEvent_Reset),         test::AnyFunction(&Win32_CEvent_Pulse),
-            test::AnyFunction(&Win32_CWindowBase_Destroy), &Win32_CSemaphore_Release, test::AnyFunction(&Win32_CThread_SetPriority),
+            test::AnyFunction(&Win32_CWindowBase_Destroy), test::AnyFunction(&Win32_CSemaphore_Release), test::AnyFunction(&Win32_CThread_SetPriority),
             test::AnyFunction(&Win32_CEvent_Create),      test::AnyFunction(&Win32_CSemaphore_Create),    test::AnyFunction(&Win32_CMutex_Create),
             test::AnyFunction(&Win32_CMessagedThread_PostThreadMessage), test::AnyFunction(&Win32_CWindowBase_PostMessage), test::AnyFunction(&Win32_CWin32Waitable_Wait),
             test::AnyFunction(&Win32_CThread_Start), test::AnyFunction(&Win32_CWindowBase_Show), &Win32_HasPendingMessage,

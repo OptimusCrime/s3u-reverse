@@ -129,11 +129,12 @@ constexpr std::uint32_t kFindFirst = 0;  // base_find_with_index's modes (as the
 constexpr std::uint32_t kFindIndex = 1;
 
 
+#if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
+#endif  // S3RE_WITH_TESTS
+#if S3RE_WITH_TESTS
 void* Pointer(std::uint32_t value) { return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value)); }
-std::uint32_t& At(void* self, std::uint32_t offset) {
-    return *reinterpret_cast<std::uint32_t*>(static_cast<std::uint8_t*>(self) + offset);
-}
+#endif  // S3RE_WITH_TESTS
 
 std::uint32_t FindWithIndex(VectorBase* self, const void* value, std::uint32_t mode, std::int32_t* index) {
     return self->Find(value, mode, index);

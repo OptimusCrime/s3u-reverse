@@ -72,9 +72,11 @@ constexpr std::int32_t kLineHasCount = 1337;
 constexpr std::int32_t kLineSizeMatches = 1340;
 
 
+#if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
+#endif  // S3RE_WITH_TESTS
 
 std::uint32_t DwordAt(framework::CLMGeneric* message, std::uint32_t offset) {
     void* const data = message->GetData();

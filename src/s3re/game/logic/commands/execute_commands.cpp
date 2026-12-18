@@ -52,7 +52,7 @@
 
 namespace s3re::replay {
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __fastcall Hooked_MessageQueue_Push(game::MessageQueue* self, void* edx, const std::uint32_t* dwords, std::int32_t count,
+void __fastcall Hooked_MessageQueue_Push(game::MessageQueue* self, void* edx, const void* dwords, std::int32_t count,
                                          std::int32_t signal);  // tooling/replay/command_log.cpp (the hook on
                                                                 // MessageQueue::Push, recorder and replay)
 }  // namespace s3re::replay
@@ -134,7 +134,8 @@ bool IsMilitaryBuilding(BuildingType type) {
 
 void PushToNet(CLogicThread* thread, const void* message, std::uint32_t dwordCount) {
     using PushFn = std::uint32_t(__fastcall*)(MessageQueue*, void*, const void*, std::uint32_t, std::uint32_t);
-    S3RE_CALL(callee::kPushMessage, replay::Hooked_MessageQueue_Push)(thread->toNet, nullptr, static_cast<const std::uint32_t*>(message), static_cast<std::int32_t>(dwordCount), 1);
+    S3RE_CALL(callee::kPushMessage, replay::Hooked_MessageQueue_Push)(thread->toNet, nullptr, message,
+                                                                      static_cast<std::int32_t>(dwordCount), 1);
 }
 
 void RefreshIfBuildingShown(Run& run, std::uint32_t building) {

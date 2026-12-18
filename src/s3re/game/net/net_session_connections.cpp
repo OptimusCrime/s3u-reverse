@@ -132,9 +132,11 @@ struct DpCaps {  // DPCAPS
 static_assert(sizeof(DpCaps) == kCapsBytes);
 
 
+#if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
+#endif  // S3RE_WITH_TESTS
 
 // Element `i` through the checked operator[].
 framework::CConnectionShortcut* ElementAt(VectorBase* list, std::uint32_t i) {

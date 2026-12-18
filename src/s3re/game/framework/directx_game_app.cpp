@@ -177,10 +177,12 @@ constexpr char kTimeoutPointerName[] = ".PAVCTimeout@Win32@@";
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Arg1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 
+#if S3RE_WITH_TESTS
 template <typename Fn>
 Fn CallAt(std::uintptr_t address) {
     return reinterpret_cast<Fn>(address);
 }
+#endif  // S3RE_WITH_TESTS
 
 std::uint8_t* Bytes(void* p) { return static_cast<std::uint8_t*>(p); }
 CGameAppDraw* AsApp(framework::CGameAppDraw* p) { return p; }

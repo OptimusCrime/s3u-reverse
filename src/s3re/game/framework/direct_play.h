@@ -24,7 +24,7 @@ struct DirectPlay4 : IUnknownVirtuals {
     virtual std::int32_t __stdcall AddPlayerToGroup() = 0;  // +0x0c
     virtual std::int32_t __stdcall Close() = 0;             // +0x10
     virtual std::int32_t __stdcall CreateGroup() = 0;       // +0x14
-    virtual std::int32_t __stdcall CreatePlayer(std::uint32_t* id, const DirectPlayName* name, std::uint32_t event,
+    virtual std::int32_t __stdcall CreatePlayer(std::uint32_t* id, const DirectPlayName* name, void* event,
                                                 const void* data, std::uint32_t size, std::uint32_t flags) = 0;  // +0x18
     virtual std::int32_t __stdcall DeletePlayerFromGroup() = 0;          // +0x1c
     virtual std::int32_t __stdcall DestroyGroup() = 0;                   // +0x20

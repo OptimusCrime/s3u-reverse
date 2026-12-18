@@ -89,20 +89,11 @@ constexpr const GameText* kMapNames[kNames] = {
     &texts::kMapRename36, &texts::kMapRename37,
 };
 
+#if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
+#endif  // S3RE_WITH_TESTS
 
-template <typename Target, typename... Args>
-std::uint32_t CallThis(Target address, const void* self, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(const void*, void*, decltype(static_cast<std::uint32_t>(args))...);
-    return reinterpret_cast<Fn>(address)(self, nullptr, static_cast<std::uint32_t>(args)...);
-}
 
-// The compiler's __fastcall helpers: ECX = result, EDX = left, right on the stack.
-template <typename Target, typename Left, typename Right>
-void CallConcat(Target address, String* result, Left left, Right right) {
-    using Fn = void*(__fastcall*)(String*, std::uint32_t, std::uint32_t);
-    reinterpret_cast<Fn>(address)(result, Word(left), Word(right));
-}
 
 void Destroy(String* s) { s->Destroy(); }
 

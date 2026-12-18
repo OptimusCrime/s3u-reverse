@@ -224,7 +224,7 @@ void SwitchDisplayMode(std::int32_t mode) {
         return;
     }
     CallOn<kSetDisplayMode>(&g_config.get(), mode - 1);
-    const auto handle = reinterpret_cast<HANDLE>(static_cast<std::uintptr_t>(g_graphicsDataLock.get()->handle.handle));
+    const auto handle = g_graphicsDataLock.get()->handle.handle;
     if (ReleaseSemaphore(handle, 1, nullptr) == 0) {
         String message;
         message.FromChars(texts::kEmpty.c_str(), kWholeString);

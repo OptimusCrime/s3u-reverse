@@ -81,9 +81,11 @@ constexpr std::uint32_t kListGrow = 5;
 constexpr std::uintptr_t kListBelowReturnSlot = 0x28;  // the original's local vector: return slot - 0x28
 
 
+#if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
+#endif  // S3RE_WITH_TESTS
 
 // WCBareVectorBase<String>(capacity), length and grow, the vtable.
 void ConstructList(VectorBase* v, std::uint32_t capacity, std::uint32_t grow) {

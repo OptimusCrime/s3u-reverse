@@ -117,7 +117,9 @@ constexpr std::uint32_t kPrivateChatBytes = 0x17c;
 constexpr std::uint32_t kElementDestroyArg = 0;  // slot 0's argument (no delete)
 
 std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
+#if S3RE_WITH_TESTS
 watcom::VectorBase* AsPointer(std::uint32_t value) { return reinterpret_cast<watcom::VectorBase*>(value); }
+#endif  // S3RE_WITH_TESTS
 
 // One element type's functions.
 struct VectorKind {

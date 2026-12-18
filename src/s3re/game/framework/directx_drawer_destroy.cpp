@@ -89,10 +89,12 @@ constexpr std::size_t kDeviceBytes = 0x30;
 using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Member1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 
+#if S3RE_WITH_TESTS
 template <typename Target>
 std::uint32_t Call(Target fn, void* self) {
     return reinterpret_cast<MemberFn>(fn)(self, nullptr);
 }
+#endif  // S3RE_WITH_TESTS
 
 // The unwind actions of state 4 (Shutdown threw).
 void DestroyMembersAfterThrow(CGameDrawer* drawer) {

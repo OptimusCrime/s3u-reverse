@@ -205,10 +205,12 @@ using DecoderMakeBmpFn = void(__fastcall*)(CPicDecoder* self, void* edx, DataSou
                                            std::int32_t bppWanted);
 using ExceptionConstructFn = void*(__fastcall*)(void* self, void* edx, std::int32_t code, const char* text);
 using ThrowFn = void(__stdcall*)(void* object, const void* throwInfo);
+#if S3RE_WITH_TESTS
 template <typename Fn>
 Fn CallAt(std::uintptr_t address) {
     return reinterpret_cast<Fn>(address);
 }
+#endif  // S3RE_WITH_TESTS
 
 // The filter standing for the catch (CTextException) blocks: notes a
 // CTextException (the clause's type descriptor 0x69a4b0), handles nothing.

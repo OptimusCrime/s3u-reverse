@@ -714,7 +714,7 @@ std::uint32_t __fastcall WrongGetSize(CWin32Handle* self, void* edx, std::uint32
     if (high == nullptr) {
         return Win32_CFile_GetSize(self, edx, high);
     }
-    return g_importGetFileSize.get()(reinterpret_cast<void*>(self->handle), high);
+    return g_importGetFileSize.get()(self->handle, high);
 }
 
 // Wrong: UnmapView doesn't shrink the list.

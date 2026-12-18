@@ -41,7 +41,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
-s3re::game::framework::CWaitable* __fastcall Win32_CWaitable_Construct(s3re::game::framework::CWaitable* self, void*, std::uint32_t handle, std::uint32_t b);  // framework/win32_classes.cpp
+s3re::game::framework::CWaitable* __fastcall Win32_CWaitable_Construct(s3re::game::framework::CWaitable* self, void*, void* handle, std::uint32_t b);  // framework/win32_classes.cpp
 s3re::game::framework::CEvent* __fastcall Win32_CEvent_Construct(s3re::game::framework::CEvent* self, void*);  // framework/framework_small.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // framework/folded_getters.cpp
 void* __fastcall Win32_CCriticalSection_Construct(s3re::game::framework::CCriticalSection* self, void*);  // framework/win32_synchronize.cpp
@@ -128,7 +128,8 @@ MessageQueue* __fastcall CEventQueue_Construct(MessageQueue* self, void*, std::u
         auto* event = reinterpret_cast<framework::CEvent*>(self->event);
         event->Create(0, 0, 0, 0);
         const std::uint32_t handle = CallAt(CallAddress(S3RE_CALL(kGetMember4, Folded_GetMember4)))(Address(self->event) + kHandlePart, nullptr);
-        reinterpret_cast<framework::CWin32Handle*>(Address(self) + kHandlePart)->Set(handle, 0);
+        reinterpret_cast<framework::CWin32Handle*>(Address(self) + kHandlePart)
+            ->Set(reinterpret_cast<void*>(handle), 0);
         self->lock = static_cast<framework::CCriticalSection*>(
             NewObject(kLockBytes, CallAddress(S3RE_CALL(kLockConstruct, Win32_CCriticalSection_Construct))));
         ThrowIfNull(self->lock, texts::kLpCriticalSection, kLineLock);

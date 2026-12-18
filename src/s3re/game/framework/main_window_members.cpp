@@ -69,11 +69,6 @@ namespace {
 using msvc6::String;
 using Self = CSiedlerMainWindowFields;
 
-template <typename Target, typename... Args>
-std::uint32_t CallThis(Target address, std::uintptr_t self, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, Args...);
-    return reinterpret_cast<Fn>(address)(self, nullptr, args...);
-}
 
 constexpr std::uint32_t kBaseConstruct = 0x005b5cf0;      // DirectX::CGameMainWindow::CGameMainWindow
 constexpr std::uint32_t kBaseDestroy = 0x005b5d30;        // DirectX::CGameMainWindow::~CGameMainWindow

@@ -103,7 +103,7 @@ s3re::game::framework::CEvent* __fastcall Win32_CEvent_Construct(s3re::game::fra
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // framework/win32_errors.cpp
 std::uint32_t __fastcall DirectX_CLocalPlayer_Clear(s3re::game::framework::CPlayer* self, void*);        // framework/directx_play_players.cpp
-s3re::game::framework::CWaitable* __fastcall Win32_CWaitable_Construct(s3re::game::framework::CWaitable* self, void* /*edx*/, std::uint32_t handle,
+s3re::game::framework::CWaitable* __fastcall Win32_CWaitable_Construct(s3re::game::framework::CWaitable* self, void* /*edx*/, void* handle,
                                            std::uint32_t b);               // framework/win32_classes.cpp
 void __fastcall DirectX_CLocalPlayer_Destroy(s3re::game::framework::CPlayer* self, void*);  // framework/directx_play_players.cpp
 
@@ -142,10 +142,12 @@ using Arg1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a
 using Arg4Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                           std::uint32_t d);
 using AssignFn = std::uint32_t(__fastcall*)(void* self, void* edx, const char* text);
+#if S3RE_WITH_TESTS
 template <typename Fn>
 Fn Code(std::uintptr_t address) {
     return reinterpret_cast<Fn>(address);
 }
+#endif  // S3RE_WITH_TESTS
 
 CLocalPlayer* AsLocal(void* self) { return static_cast<CLocalPlayer*>(self); }
 CPlayer* AsPlayer(framework::CPlayer* self) { return self; }
@@ -166,8 +168,9 @@ std::uint32_t ThrowIfFailed(std::int32_t hr, const GameText& where) {
 }
 
 // The message event's handle (Folded_GetMember4 on its CWin32Handle part).
-std::uint32_t EventHandle(const CLocalPlayer* local) {
-    return reinterpret_cast<framework::CWin32Handle*>(reinterpret_cast<std::uint8_t*>(local->messageEvent) + 4)->GetHandle();
+// (Folded_GetMember4 0x618250, shared by many classes, returns a number.)
+void* EventHandle(const CLocalPlayer* local) {
+    return reinterpret_cast<void*>(local->messageEvent->handle.GetHandle());
 }
 
 // The player's two names from a DPNAME (assign_cstr_or_empty: null -> "").
@@ -300,7 +303,7 @@ void __fastcall DirectX_CLocalPlayer_CreateWithDefaultFlags(framework::CLocalPla
 std::uint32_t __fastcall DirectX_CLocalPlayer_Create(s3re::game::framework::CLocalPlayer* self, void*, const DirectPlayName* name, const void* data,
                                                      std::uint32_t size, std::uint32_t flags) {
     CLocalPlayer* const local = self;
-    const std::uint32_t event = EventHandle(local);
+    void* const event = EventHandle(local);
     const std::int32_t hr = Play(local)->CreatePlayer(&local->id, name, event, data, size, flags);
     ThrowIfFailed(hr, texts::kDPCreatePlayer);
     AssignNames(local, name);
@@ -669,7 +672,7 @@ struct Args {
     std::uint32_t a[4];
     bool heap;       // the object is a heap block (deleting destructors with bit 0)
     bool event;      // a message event exists
-    std::uint32_t eventHandle;
+    void* eventHandle;
     std::uint8_t eventOwned;
 };
 
@@ -839,7 +842,7 @@ int Compare(test::Context& ctx, const std::uintptr_t (&candidates)[kOpCount], in
             args.a[0] &= ~1u;
         }
         args.event = args.op == kOpLocalCreate || args.op == kOpLocalCreateDefault || rng.Chance(4, 5);
-        args.eventHandle = rng.Chance(1, 4) ? 0 : 0x4e00u + rng.Below(0x100) * 4;
+        args.eventHandle = rng.Chance(1, 4) ? nullptr : reinterpret_cast<void*>(static_cast<std::uintptr_t>(0x4e00u + rng.Below(0x100) * 4));
         args.eventOwned = static_cast<std::uint8_t>(rng.Below(2));
         rng.Fill(initial, kBytes);
         // The CDirectPlay: play is the fake.

@@ -244,9 +244,6 @@ constexpr std::int32_t kLineFirstIdIs1 = 1911;
 using Fn1 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 using Fn2 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 
-std::uint32_t Word(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
 
 void* Ptr(std::uint32_t p) {
     return reinterpret_cast<void*>(static_cast<std::uintptr_t>(p));

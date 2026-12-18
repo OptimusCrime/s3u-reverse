@@ -52,11 +52,13 @@ constexpr std::uintptr_t kTimerStart = 0x0060d0a0;      // Win32::CTimer::Start 
 constexpr std::uint32_t kQuit = 1;                      // ProcessMessage's result that ends the loop
 constexpr std::uint32_t kHundredNsPerMs = 10000;
 
+#if S3RE_WITH_TESTS
 template <typename Target, typename... Args>
 std::uint32_t CallThis(Target address, std::uint32_t self, Args... args) {
     using Fn = std::uint32_t(__fastcall*)(std::uint32_t, void*, decltype(static_cast<std::uint32_t>(args))...);
     return reinterpret_cast<Fn>(address)(self, nullptr, static_cast<std::uint32_t>(args)...);
 }
+#endif  // S3RE_WITH_TESTS
 
 std::uint32_t AddressOf(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -95,13 +97,14 @@ std::uint32_t __fastcall Win32_CTimer_Create(s3re::game::framework::CTimer* self
                                              char* c) {
     framework::CWin32Handle* const handlePart = &self->handle;
     if (self->create_waitable_timer != 0) {
-        using CreatorFn = std::uint32_t(__stdcall*)(std::uint32_t, std::uint32_t, std::uint32_t);
-        const std::uint32_t handle = reinterpret_cast<CreatorFn>(
+        using CreatorFn = void*(__stdcall*)(std::uint32_t, std::uint32_t, std::uint32_t);
+        void* const handle = reinterpret_cast<CreatorFn>(
             static_cast<std::uintptr_t>(self->create_waitable_timer))(a, b, reinterpret_cast<std::uintptr_t>(c));
         return handlePart->Set(handle, 1);
     }
     self->event->Create(a, b, 0, c);
-    const std::uint32_t handle = self->event->handle.GetHandle();
+    // (Folded_GetMember4 0x618250, shared by many classes, returns a number)
+    void* const handle = reinterpret_cast<void*>(self->event->handle.GetHandle());
     return handlePart->Set(handle, 0);
 }
 

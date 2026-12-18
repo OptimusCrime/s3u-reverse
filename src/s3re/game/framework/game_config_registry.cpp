@@ -181,12 +181,6 @@ constexpr std::int32_t kUnlockedMissions = 24;           // with HasMissionCD se
 // frame (never copied into the configuration).
 constexpr std::uint8_t kFrameAllocator = 0;
 
-// Win32::CRegistryKey: its vtable and the HKEY (0: none open).
-template <typename Target, typename... Args>
-std::uint32_t CallKey(Target address, framework::CRegistryKey* key, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(framework::CRegistryKey*, void*, decltype(static_cast<std::uint32_t>(args))...);
-    return reinterpret_cast<Fn>(address)(key, nullptr, static_cast<std::uint32_t>(args)...);
-}
 
 // The inlined c_str(): the text, or the static empty string.
 const char* CStr(const String& s) { return s.ptr != nullptr ? s.ptr : g_stringNullBuffer.get(); }

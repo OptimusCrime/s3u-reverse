@@ -43,6 +43,7 @@ struct SavedGlobals {
     }
 };
 
+#if S3RE_WITH_TESTS
 inline void SetUpMap(test::Rng& rng, CGameData* world, std::vector<AiGridCell>& cells) {
     world->map_size = kTestMap;
     const std::uint32_t patch = 4 + rng.Below(24);
@@ -74,6 +75,7 @@ inline void SetUpMap(test::Rng& rng, CGameData* world, std::vector<AiGridCell>& 
         }
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 inline std::vector<std::uint8_t> TreeValues(const SiteTree& tree) {
     std::vector<std::uint8_t> out{static_cast<std::uint8_t>(tree.size), static_cast<std::uint8_t>(tree.size >> 8)};

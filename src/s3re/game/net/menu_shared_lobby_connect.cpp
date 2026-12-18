@@ -81,9 +81,11 @@ using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
+#if S3RE_WITH_TESTS
 std::uint32_t Call0(std::uintptr_t fn, std::uint32_t self) {
     return reinterpret_cast<Member0>(fn)(self, nullptr);
 }
+#endif  // S3RE_WITH_TESTS
 // 0x467703..0x467740: WCValOrderedVector<String>(10, 5) inlined.
 void ConstructLocal(watcom::VectorBase& v) {
     v.unk04 = 0;

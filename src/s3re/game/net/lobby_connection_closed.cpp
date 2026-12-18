@@ -129,8 +129,12 @@ constexpr std::uint32_t kDestroySlot = 0;       // an element's virtual destruct
 constexpr std::uint32_t kServerCategory = 6;
 constexpr std::uint32_t kChatCategory = 5;
 
+#if S3RE_WITH_TESTS
 std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
+#endif  // S3RE_WITH_TESTS
+#if S3RE_WITH_TESTS
 void* AsPointer(std::uint32_t value) { return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value)); }
+#endif  // S3RE_WITH_TESTS
 
 // Where an exception would leave the function (the EH map's states).
 enum Stage : int {

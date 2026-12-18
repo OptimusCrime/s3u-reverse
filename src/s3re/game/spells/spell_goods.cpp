@@ -109,10 +109,12 @@ constexpr std::uintptr_t kCrtSrand = 0x0061f7f5;
 
 using SrandFn = void(__cdecl*)(unsigned);
 
+#if S3RE_WITH_TESTS
 template <typename F>
 F Callee(std::uintptr_t address) {
     return reinterpret_cast<F>(address);
 }
+#endif  // S3RE_WITH_TESTS
 
 constexpr U kEffectKindSettler = 9;
 constexpr U kEffectKindChange = 12;

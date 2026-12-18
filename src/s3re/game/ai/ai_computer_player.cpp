@@ -429,7 +429,9 @@ s3re::game::ai::BlackBoardNote* __fastcall BLACK_BOARD_NOTE_FindChildOfType(s3re
 
 namespace {
 
+#if S3RE_WITH_TESTS
 std::uint32_t Address(const void* pointer) { return reinterpret_cast<std::uint32_t>(pointer); }
+#endif  // S3RE_WITH_TESTS
 
 // The scalar deleting destructor of a note or agent, with "free it".
 std::uint32_t DeleteObject(void* object) {

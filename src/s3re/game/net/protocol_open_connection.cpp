@@ -86,9 +86,6 @@ constexpr std::uint32_t kAnswerAccept = 1;
 using Fn1 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 using Fn3 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c);
 
-std::uint32_t Word(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
 
 // The index of the player `key` (-1: none), through a probe CPlayerIndex.
 std::int32_t FindPlayer(VectorBase* players, lobby::SocketAddress* key) {

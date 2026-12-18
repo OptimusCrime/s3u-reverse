@@ -197,7 +197,6 @@ std::uint32_t Word(const void* pointer) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(pointer));
 }
 
-void* AsPointer(std::uint32_t value) { return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value)); }
 
 CStructuredException* AsStructured(void* self) { return static_cast<CStructuredException*>(self); }
 

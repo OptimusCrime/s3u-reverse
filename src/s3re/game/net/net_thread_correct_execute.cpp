@@ -136,9 +136,6 @@ using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::u
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
-std::uint32_t Call3(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
-    return reinterpret_cast<Member3>(fn)(self, nullptr, a, b, c);
-}
 std::uint32_t* Words(std::uint32_t address) {
     return reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(address));
 }

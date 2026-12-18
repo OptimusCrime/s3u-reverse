@@ -119,9 +119,7 @@ constexpr std::uint32_t kDisplayModeBytes = 0x6c;  // a DDSURFACEDESC
 using Link = watcom::SLink;
 
 template <typename Fn>
-Fn Method(const void* object, std::uint32_t offset) {
-    return *reinterpret_cast<Fn const*>(*static_cast<const std::uint8_t* const*>(object) + offset);
-}
+
 
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using ThisArgFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);

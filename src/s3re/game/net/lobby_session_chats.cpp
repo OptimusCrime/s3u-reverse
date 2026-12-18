@@ -159,19 +159,31 @@ using This1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t 
 using This2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 using This3Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c);
 
+#if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
+#endif  // S3RE_WITH_TESTS
+#if S3RE_WITH_TESTS
 void* AsPointer(std::uint32_t value) { return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value)); }
+#endif  // S3RE_WITH_TESTS
 
+#if S3RE_WITH_TESTS
 std::uint32_t Call0(std::uintptr_t fn, void* self) { return reinterpret_cast<This0Fn>(fn)(self, nullptr); }
+#endif  // S3RE_WITH_TESTS
+#if S3RE_WITH_TESTS
 std::uint32_t Call1(std::uintptr_t fn, void* self, std::uint32_t a) {
     return reinterpret_cast<This1Fn>(fn)(self, nullptr, a);
 }
+#endif  // S3RE_WITH_TESTS
+#if S3RE_WITH_TESTS
 std::uint32_t Call2(std::uintptr_t fn, framework::CLMGeneric* self, std::uint32_t a, std::uint32_t b) {
     return reinterpret_cast<This2Fn>(fn)(self, nullptr, a, b);
 }
+#endif  // S3RE_WITH_TESTS
+#if S3RE_WITH_TESTS
 std::uint32_t Call3(std::uintptr_t fn, void* self, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
     return reinterpret_cast<This3Fn>(fn)(self, nullptr, a, b, c);
 }
+#endif  // S3RE_WITH_TESTS
 
 void AssignDefaultChat(lobby::PrivateChat* chat) {
     lobby::PrivateChat local;

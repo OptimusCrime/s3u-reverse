@@ -81,7 +81,9 @@ constexpr std::uint32_t kFindMode = 3;
 #pragma pack(push, 1)
 #pragma pack(pop)
 
+#if S3RE_WITH_TESTS
 std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
+#endif  // S3RE_WITH_TESTS
 
 std::uint32_t ExecuteStepOf(const std::uint8_t* packet) {
     std::uint32_t step;

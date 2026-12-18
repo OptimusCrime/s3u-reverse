@@ -165,9 +165,11 @@ using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
 using Member3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c);
+#if S3RE_WITH_TESTS
 menus::CNetThread* AsThread(std::uintptr_t self) {
     return reinterpret_cast<menus::CNetThread*>(self);
 }
+#endif  // S3RE_WITH_TESTS
 std::uint32_t Address(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }

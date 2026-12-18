@@ -259,11 +259,13 @@ static_assert(offsetof(CLogicThread, caption_args) == 0x5c);
 static_assert(offsetof(CLogicThread, chart_shown) == 0x230);
 static_assert(offsetof(CLogicThread, unk668) == 0x668);
 
+#if S3RE_WITH_TESTS
 // The logic thread fields of a CLogicThread pointer or of a test buffer.
 template <typename T>
 CLogicThread* LogicThreadOf(T* thread) {
     return reinterpret_cast<CLogicThread*>(thread);
 }
+#endif  // S3RE_WITH_TESTS
 
 #pragma pack(push, 1)
 // The map-effect draw record (DrawData+0xc690c, 100 of them; re/logic_thread.md):

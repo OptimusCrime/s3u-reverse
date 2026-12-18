@@ -93,12 +93,16 @@ lobby::LobbySession* Session(void* self) {
     return static_cast<LobbyClient*>(self)->session;
 }
 
+#if S3RE_WITH_TESTS
 template <std::uintptr_t Member, typename... Args>
 std::uint32_t CallSession(void* self, Args... args) {
     return reinterpret_cast<ThisFn<sizeof...(Args)>>(Member)(Session(self), nullptr, args...);
 }
+#endif  // S3RE_WITH_TESTS
 
+#if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
+#endif  // S3RE_WITH_TESTS
 
 constexpr std::uintptr_t kSessionGetPatchInfos = 0x005c50a0;
 constexpr std::uintptr_t kSessionLogout = 0x005c5e80;

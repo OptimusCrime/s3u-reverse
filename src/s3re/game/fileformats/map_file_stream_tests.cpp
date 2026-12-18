@@ -156,7 +156,7 @@ bool FileExists(const std::string& path) {
 }
 
 std::uint32_t Position(const CMapFileStream& stream) {
-    return SetFilePointer(reinterpret_cast<HANDLE>(static_cast<std::uintptr_t>(stream.file.handle)), 0, nullptr,
+    return SetFilePointer(stream.file.handle, 0, nullptr,
                           FILE_CURRENT);
 }
 

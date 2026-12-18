@@ -124,13 +124,7 @@ constexpr std::uint32_t kGroupSetMissionAndPlus = 4;
 constexpr std::uint8_t kAllocator = 0;  // uninitialized stack bytes in the original
 const std::uint8_t kAllocatorByte = kAllocator;
 
-std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 
-template <typename Target, typename... Args>
-std::uint32_t CallThis(Target address, const void* self, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(const void*, void*, decltype(static_cast<std::uint32_t>(args))...);
-    return reinterpret_cast<Fn>(address)(self, nullptr, static_cast<std::uint32_t>(args)...);
-}
 
 const char* CStr(const String& s) { return msvc6::detail::CStr(&s); }
 

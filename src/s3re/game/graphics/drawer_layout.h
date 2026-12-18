@@ -254,10 +254,12 @@ struct DisplayOptions {
 #pragma pack(pop)
 static_assert(offsetof(DisplayOptions, display_mode) == 0xa0);
 
+#if S3RE_WITH_TESTS
 template <typename T>
 CDrawer* DrawerOf(T* self) {
     return reinterpret_cast<CDrawer*>(self);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game
 

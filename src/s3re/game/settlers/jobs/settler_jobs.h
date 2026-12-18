@@ -312,12 +312,14 @@ constexpr std::uintptr_t kSpawn544dc0 = 0x00544dc0;                  // 7 args
 constexpr std::uintptr_t kSpawn545120 = 0x00545120;                  // 5 args
 S3RE_CODE_CONSTANT std::uintptr_t kNoOpRet4 = S3RE_CODE(0x00582530, NoOp_ret4);                     // NoOp_ret4, thiscall (1 arg)
 
+#if S3RE_WITH_TESTS
 // stdcall helpers (NeighbourX/Y, Next/PreviousDirection, TileDistance).
 template <std::uintptr_t Address, typename... Args>
 std::uint32_t CallStd(Args... args) {
     using Fn = std::uint32_t(__stdcall*)(decltype(static_cast<std::uint32_t>(args))...);
     return reinterpret_cast<Fn>(Address)(static_cast<std::uint32_t>(args)...);
 }
+#endif  // S3RE_WITH_TESTS
 
 // Record access by number (not range-checked, as in the original).
 inline Settler& SettlerAt(CGameData* world, std::uint32_t n) { return *(world->settlers + n); }

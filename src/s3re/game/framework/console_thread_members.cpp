@@ -119,19 +119,8 @@ struct DisplayMode {
 };
 constexpr DisplayMode kDisplayModes[] = {{640, 480}, {800, 600}, {1024, 768}};
 
-template <typename Target, typename... Args>
-std::uint32_t CallThis(Target address, std::uint32_t self, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(std::uint32_t, void*, decltype(static_cast<std::uint32_t>(args))...);
-    return reinterpret_cast<Fn>(address)(self, nullptr, static_cast<std::uint32_t>(args)...);
-}
 
-std::uint32_t AddressOf(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
 
-const std::uint32_t* VtableOf(std::uint32_t object) {
-    return *reinterpret_cast<const std::uint32_t* const*>(static_cast<std::uintptr_t>(object));
-}
 
 // The scalar deleting destructor, with "free the memory".
 void DeleteObject(void* object) {

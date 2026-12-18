@@ -73,9 +73,11 @@ constexpr std::int32_t kLineSizeIsDwords = 693;
 constexpr std::uint32_t kFindMode = 3;
 
 
+#if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
+#endif  // S3RE_WITH_TESTS
 
 std::uint32_t GetSize(framework::CLMGeneric* message) {
     return (message)->GetSize();

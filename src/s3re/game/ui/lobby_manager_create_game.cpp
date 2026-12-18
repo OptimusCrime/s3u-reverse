@@ -380,12 +380,6 @@ constexpr std::uint32_t kDescriptionBytes = 0x44;
 Dword CallThis0(std::uint32_t f, const void* self) {
     return reinterpret_cast<Dword(__fastcall*)(const void*, void*)>(f)(self, nullptr);
 }
-Dword CallThis1(std::uint32_t f, const void* self, Dword a) {
-    return reinterpret_cast<Dword(__fastcall*)(const void*, void*, Dword)>(f)(self, nullptr, a);
-}
-Dword CallThis2(std::uint32_t f, const void* self, Dword a, Dword b) {
-    return reinterpret_cast<Dword(__fastcall*)(const void*, void*, Dword, Dword)>(f)(self, nullptr, a, b);
-}
 
 struct HostFrame {
     alignas(4) std::uint8_t description[kDescriptionBytes];

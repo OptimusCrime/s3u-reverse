@@ -88,11 +88,13 @@ constexpr std::size_t kLeftoverBelowEntry = 0xd4;     // its distance below the 
 
 msvc6::String* Arg(msvc6::String* p) { return p; }
 
+#if S3RE_WITH_TESTS
 template <typename Target, typename... A>
 std::uint32_t Call(Target fn, const void* self, A... args) {
     using Fn = std::uint32_t(__fastcall*)(const void*, void*, A...);
     return reinterpret_cast<Fn>(fn)(self, nullptr, args...);
 }
+#endif  // S3RE_WITH_TESTS
 
 void Store(std::uint8_t* at, std::uint32_t value) { std::memcpy(at, &value, sizeof(value)); }
 std::int32_t Entry(const std::uint8_t* vbptr, int index) {
@@ -199,8 +201,7 @@ void* __fastcall CConsoleThread_ConstructBody(s3re::game::ConsoleThreadFields* s
     fields->winsock_b3 = 0;
     fields->steps_b4 = kStateB4;
     fields->step_key_b8 = 0;
-    S3RE_CALL(kMutexConstruct, Win32_CMutex_Construct)(reinterpret_cast<framework::CWaitable*>(fields->mutex_c0),
-                                                       nullptr);
+    S3RE_CALL(kMutexConstruct, Win32_CMutex_Construct)(&fields->mutex_c0, nullptr);
 
     // The vtables and vtordisps (0x40450e).
     std::uint8_t* const vbptr = object + 4;

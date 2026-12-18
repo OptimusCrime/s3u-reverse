@@ -657,9 +657,11 @@ constexpr std::uintptr_t kUpdateFogSlice = 0x00519010;
 constexpr std::uint32_t kSightSlices = 8;
 constexpr std::uint32_t kFogSteps = 16;  // also the stride of the building and settler steps
 
+#if S3RE_WITH_TESTS
 void CallSlice(std::uintptr_t address, CGameData* world, std::uint32_t slice) {
     reinterpret_cast<FirstFn>(address)(world, nullptr, slice);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace
 

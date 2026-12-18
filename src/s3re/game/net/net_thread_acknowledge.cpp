@@ -61,10 +61,14 @@ constexpr std::uint32_t kFindExact = 1;
 using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c);
 
+#if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
+#endif  // S3RE_WITH_TESTS
+#if S3RE_WITH_TESTS
 std::uint32_t* Words(std::uint32_t address) { return reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(address)); }
+#endif  // S3RE_WITH_TESTS
 
 // 0x46d2ce..0x46d32b: the inlined removal of `packet` from the vector.
 void RemovePending(watcom::PointerVector<net::NetPendingPacket>* pending, net::NetPendingPacket* packet) {

@@ -72,8 +72,8 @@ using Ctor2Fn = void*(__fastcall*)(void* self, void* edx, std::uint32_t a, std::
 s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::framework::CObject* self, void* edx);
 void __fastcall Win32_CObject_Destroy(s3re::game::framework::CObject* self, void* edx);
 framework::CObject* __fastcall Win32_CObject_DeletingDestroy(s3re::game::framework::CObject* self, void* edx, std::uint32_t flags);
-s3re::game::framework::CWin32Handle* __fastcall Win32_CWin32Handle_Construct(s3re::game::framework::CWin32Handle* self, void* edx, std::uint32_t handle, std::uint32_t b);
-s3re::game::framework::CWaitable* __fastcall Win32_CWaitable_Construct(s3re::game::framework::CWaitable* self, void* edx, std::uint32_t handle, std::uint32_t b);
+s3re::game::framework::CWin32Handle* __fastcall Win32_CWin32Handle_Construct(s3re::game::framework::CWin32Handle* self, void* edx, void* handle, std::uint32_t b);
+s3re::game::framework::CWaitable* __fastcall Win32_CWaitable_Construct(s3re::game::framework::CWaitable* self, void* edx, void* handle, std::uint32_t b);
 s3re::game::framework::CWindowBase* __fastcall Win32_CWindowBase_Construct(s3re::game::framework::CWindowBase* self, void* edx);
 s3re::game::framework::CMessageQueue* __fastcall Win32_CMessageQueue_Construct(s3re::game::framework::CMessageQueue* self, void* edx, std::uint32_t window);
 s3re::game::framework::CSimpleSurface* __fastcall DirectX_CSimpleSurface_Construct(s3re::game::framework::CSimpleSurface* self, void* edx);
@@ -119,7 +119,7 @@ S3RE_HOOK(0x0060be60, Win32_CWin32Handle_Construct, decltype(&Win32_CWin32Handle
 
 // Purpose: Constructor of the wrapper around a Windows handle (events,
 // threads, files).
-s3re::game::framework::CWin32Handle* __fastcall Win32_CWin32Handle_Construct(CWin32Handle* object, void* /*edx*/, std::uint32_t handle, std::uint32_t b) {
+s3re::game::framework::CWin32Handle* __fastcall Win32_CWin32Handle_Construct(CWin32Handle* object, void* /*edx*/, void* handle, std::uint32_t b) {
     Win32_CObject_Construct(reinterpret_cast<s3re::game::framework::CObject*>(object), nullptr);
     object->handle = handle;
     object->owned = b;
@@ -132,7 +132,7 @@ S3RE_HOOK(0x0060bf50, Win32_CWaitable_Construct, decltype(&Win32_CWaitable_Const
 
 // Purpose: Constructor of a waitable object (something a thread can wait
 // on, built around a Windows handle).
-s3re::game::framework::CWaitable* __fastcall Win32_CWaitable_Construct(CWaitable* object, void* /*edx*/, std::uint32_t handle, std::uint32_t b) {
+s3re::game::framework::CWaitable* __fastcall Win32_CWaitable_Construct(CWaitable* object, void* /*edx*/, void* handle, std::uint32_t b) {
     object->vtable = vtables::kCWaitable;
     Win32_CWin32Handle_Construct(&object->handle, nullptr, handle, b);
     object->handle.vtable = vtables::kCWin32Waitable_sub4;
@@ -314,9 +314,10 @@ void CompareWin32(test::Context& ctx, const Win32Functions& candidate, int cases
     }
 }
 
-framework::CWaitable* __fastcall WrongWaitable(CWaitable* self, void* /*edx*/, std::uint32_t handle, std::uint32_t b) {
+framework::CWaitable* __fastcall WrongWaitable(CWaitable* self, void* /*edx*/, void* handle, std::uint32_t b) {
     Win32_CWaitable_Construct(self, nullptr, handle, b);
-    self->handle.owned = handle;  // wrong: the handle object's second field gets the handle
+    self->handle.owned =
+        reinterpret_cast<std::uint32_t>(handle);  // wrong: the handle object's second field gets the handle
     return self;
 }
 

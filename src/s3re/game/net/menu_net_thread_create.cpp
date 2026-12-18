@@ -132,9 +132,6 @@ using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 std::uint32_t Call0(std::uintptr_t fn, std::uint32_t self) { return reinterpret_cast<Member0>(fn)(self, nullptr); }
-std::uint32_t Call1(std::uintptr_t fn, lobby::LobbyClient* self, std::uint32_t a) {
-    return reinterpret_cast<Member1>(fn)(reinterpret_cast<std::uintptr_t>(self), nullptr, a);
-}
 std::uint32_t Settings0(std::uintptr_t fn) { return Call0(fn, static_cast<std::uint32_t>(g_gameSettings.address())); }
 bool SettingsFlag(std::uintptr_t fn) { return (Settings0(fn) & 0xff) != 0; }
 // string() with the given allocator byte (_Tidy(false)).

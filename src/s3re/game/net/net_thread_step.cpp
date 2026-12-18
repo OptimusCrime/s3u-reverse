@@ -123,7 +123,7 @@ std::uint32_t __fastcall OnNetRequestWithTooling(::s3re::game::net::NetThread* s
 }  // namespace s3re::tooling
 
 namespace s3re::replay {
-void __fastcall Hooked_MessageQueue_Push(s3re::game::MessageQueue* self, void* edx, const std::uint32_t* dwords, int count, int signal);  // 0x4309c0
+void __fastcall Hooked_MessageQueue_Push(s3re::game::MessageQueue* self, void* edx, const void* dwords, int count, int signal);  // 0x4309c0
 }  // namespace s3re::replay
 
 namespace s3re::game {
@@ -189,10 +189,6 @@ using Member2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::
 using Member3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c);
 
-std::uint32_t Call3(std::uintptr_t function, std::uintptr_t self, std::uint32_t a, std::uint32_t b,
-                    std::uint32_t c) {
-    return reinterpret_cast<Member3>(function)(self, nullptr, a, b, c);
-}
 std::uint32_t Address(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
@@ -404,7 +400,7 @@ void __fastcall CNetThread_ReportBadPacket(net::NetThread* self, void*, std::uin
     }
     self->bad_packet_times[index] = self->now;
     S3RE_CALL_TOOLED(0x004309c0, Hooked_MessageQueue_Push, decltype(&replay::Hooked_MessageQueue_Push))(
-        self->from_net_queue, nullptr, reinterpret_cast<const std::uint32_t*>(message), sizeof(message) / 4, 0);
+        self->from_net_queue, nullptr, message, sizeof(message) / 4, 0);
 }
 
 // Purpose: Fills the ping-information message (each player's step and the

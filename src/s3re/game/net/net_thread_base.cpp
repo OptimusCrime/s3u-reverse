@@ -65,9 +65,11 @@ constexpr std::uint32_t kHandlePart = 4;                   // the CWin32Handle p
 
 using net::NetThreadBase;
 
+#if S3RE_WITH_TESTS
 std::uintptr_t Address(net::NetThreadBase* p) {
     return reinterpret_cast<std::uintptr_t>(p);
 }
+#endif  // S3RE_WITH_TESTS
 
 void SetVtables(NetThreadBase* self) {
     self->vtable = vtables::kCNetThreadBase;

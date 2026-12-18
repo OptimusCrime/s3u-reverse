@@ -81,11 +81,6 @@ constexpr std::uint32_t kSaveSlotCaptions = 16;
 
 // Offsets relative to self (= the object + 4).
 
-template <typename... Args>
-std::uint32_t CallThis(std::uintptr_t address, std::uint32_t self, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(std::uint32_t, void*, decltype(static_cast<std::uint32_t>(args))...);
-    return reinterpret_cast<Fn>(address)(self, nullptr, static_cast<std::uint32_t>(args)...);
-}
 
 std::uint32_t AddressOf(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));

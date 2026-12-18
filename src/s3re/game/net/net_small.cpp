@@ -170,7 +170,7 @@ namespace s3re::msvc6 {
 void __cdecl JmpThunk_5befd0();  // 0x5befd0
 }  // namespace s3re::msvc6
 namespace s3re::replay {
-void __fastcall Hooked_MessageQueue_Push(s3re::game::MessageQueue* self, void* edx, const std::uint32_t* dwords, int count, int signal);  // 0x4309c0
+void __fastcall Hooked_MessageQueue_Push(s3re::game::MessageQueue* self, void* edx, const void* dwords, int count, int signal);  // 0x4309c0
 }  // namespace s3re::replay
 namespace s3re::watcom {
 struct VectorBase;
@@ -261,13 +261,6 @@ T* As(std::uintptr_t self) {
 
 std::uint32_t Call0(std::uintptr_t function, std::uintptr_t self) {
     return reinterpret_cast<Member0>(function)(self, nullptr);
-}
-std::uint32_t Call1(std::uintptr_t function, watcom::VectorBase* self, std::uint32_t a) {
-    return reinterpret_cast<Member1>(function)(reinterpret_cast<std::uintptr_t>(self), nullptr, a);
-}
-std::uint32_t Call3(std::uintptr_t function, MessageQueue* self, std::uint32_t a, std::uint32_t b,
-                    std::uint32_t c) {
-    return reinterpret_cast<Member3>(function)(reinterpret_cast<std::uintptr_t>(self), nullptr, a, b, c);
 }
 
 framework::CGameDrawer* Settings() {
@@ -363,7 +356,7 @@ void __fastcall CNetThread_PassToLogic(net::NetThread* self, void*, const std::u
     const std::uint32_t dwords = packet[2] >> 2;
     // The queue takes the message as dwords (a received message is dword aligned).
     S3RE_CALL(kMessageQueuePush, replay::Hooked_MessageQueue_Push)(
-        self->from_net_queue, nullptr, reinterpret_cast<const std::uint32_t*>(packet), static_cast<int>(dwords), 1);
+        self->from_net_queue, nullptr, packet, static_cast<int>(dwords), 1);
 }
 
 // Purpose: Builds the CRC-32 lookup table the thread checks packets with.

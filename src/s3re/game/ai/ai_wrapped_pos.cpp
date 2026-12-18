@@ -59,9 +59,6 @@ enum class GridDirection : std::uint16_t {
 using PairFn = std::uint32_t(__fastcall*)(WrappedPos* self, void* edx, std::uint32_t a, std::uint32_t b);
 using WrapFn = std::uint32_t(__fastcall*)(WrappedPos* self, void* edx);
 
-std::uint32_t CallPair(std::uintptr_t address, WrappedPos* self, std::uint32_t a, std::uint32_t b) {
-    return reinterpret_cast<PairFn>(address)(self, nullptr, a, b);
-}
 
 // One coordinate of WrapCoords (0x597267..0x5972a8, 0x5972a8..0x5972f1).
 // Returns what the original leaves in EAX.

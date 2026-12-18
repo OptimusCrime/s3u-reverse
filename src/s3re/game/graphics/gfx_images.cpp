@@ -172,10 +172,6 @@ using Getter2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_
 using Getter3Fn = std::uint32_t(__fastcall*)(gfx::CGraphicsData* self, void* edx, std::uint32_t a, std::uint32_t b,
                                              std::uint32_t c);
 
-template <typename F, typename... A>
-std::uint32_t Call(std::uintptr_t address, void* self, A... args) {
-    return reinterpret_cast<F>(address)(static_cast<s3re::game::gfx::GfxDword*>(self), nullptr, static_cast<std::uint32_t>(args)...);
-}
 
 // GfxDword::Construct (0x5fc540) on a temporary: the value it stores.
 std::uint32_t Construct(std::uint32_t value) {
@@ -191,9 +187,6 @@ gfx::Point16 MakePoint16(std::uint32_t x, std::uint32_t y) {
     return temporary;
 }
 
-std::uint32_t& OutAt(std::uint32_t out) {
-    return *reinterpret_cast<std::uint32_t*>(out);
-}
 
 }  // namespace
 

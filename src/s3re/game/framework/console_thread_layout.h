@@ -69,7 +69,8 @@ struct ConsoleThreadFields : framework::CGameAppDraw {
     std::uint32_t steps_b4;       // +0xb4 CountStartupStep's counter
     std::uint32_t step_key_b8;    // +0xb8 the value CountStartupStep counts
     std::uint32_t value_bc;       // +0xbc 14 or 15 (SetGameState from state 1)
-    std::uint8_t mutex_c0[0x18];  // +0xc0 a Win32::CMutex; the virtual bases follow
+    framework::CWaitable mutex_c0;// +0xc0 a Win32::CMutex (CMutex::CMutex 0x60c9e0 builds a CWaitable)
+    std::uint8_t unk_d4[4];       // +0xd4 the virtual bases follow
 
     framework::AppVirtuals& Virtual() { return *reinterpret_cast<framework::AppVirtuals*>(this); }
 

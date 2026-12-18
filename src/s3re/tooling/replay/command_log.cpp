@@ -29,7 +29,7 @@ using game::MessageQueue;
 // Outside the anonymous namespace: game/logic/logic_step.cpp calls it
 // (S3RE_CALL, game/call.h).
 void __fastcall Hooked_MessageQueue_Push(MessageQueue* self, void* edx,
-                                         const std::uint32_t* dwords, int count, int signal);
+                                         const void* dwords, int count, int signal);
 
 namespace {
 
@@ -380,7 +380,8 @@ std::vector<std::uint32_t> Process(const std::uint32_t* dwords, int count) {
 }  // namespace
 
 void __fastcall Hooked_MessageQueue_Push(MessageQueue* self, void* edx,
-                                         const std::uint32_t* dwords, int count, int signal) {
+                                         const void* data, int count, int signal) {
+    const auto* const dwords = static_cast<const std::uint32_t*>(data);
     void* const logic = g_logicThread.load(std::memory_order_acquire);
     if (logic == nullptr || count <= 0 || self != static_cast<const game::CLogicThread*>(logic)->toNet) {
         ForwardPush(self, edx, dwords, count, signal);

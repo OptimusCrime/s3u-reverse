@@ -231,10 +231,12 @@ using PngFreeFn = void(__cdecl*)(PngStruct* png, void* block);
 using PngDataFn = void(__cdecl*)(PngStruct* png, std::uint8_t* data, std::uint32_t length);
 using Crc32Fn = std::uint32_t(__cdecl*)(std::uint32_t crc, const std::uint8_t* buffer, std::uint32_t length);
 
+#if S3RE_WITH_TESTS
 template <typename Fn>
 Fn At(std::uintptr_t address) {
     return reinterpret_cast<Fn>(address);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace calls
 }  // namespace s3re::thirdparty

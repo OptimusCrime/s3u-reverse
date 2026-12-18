@@ -100,9 +100,11 @@ std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
 
+#if S3RE_WITH_TESTS
 void* Ptr(std::uint32_t p) {
     return reinterpret_cast<void*>(static_cast<std::uintptr_t>(p));
 }
+#endif  // S3RE_WITH_TESTS
 
 constexpr std::uint32_t kNpos = 0xffffffffu;
 

@@ -204,9 +204,6 @@ void* AsPointer(std::uint32_t value) {
     return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value));
 }
 
-const void* AsConst(std::uint32_t value) {
-    return reinterpret_cast<const void*>(static_cast<std::uintptr_t>(value));
-}
 
 void ThrowIfDDFailed(std::int32_t hr, const char* where) {
     using Fn = std::uint32_t(__stdcall*)(std::int32_t hr, const char* where);

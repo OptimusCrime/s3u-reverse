@@ -12,7 +12,7 @@
 namespace s3re::game {
 
 std::uint32_t* __fastcall MessageQueue_Pop(MessageQueue* self, void* edx);
-void __fastcall MessageQueue_Push(MessageQueue* self, void* edx, const std::uint32_t* dwords, std::int32_t count,
+void __fastcall MessageQueue_Push(MessageQueue* self, void* edx, const void* dwords, std::int32_t count,
                                   std::uint32_t signal);
 
 }  // namespace s3re::game

@@ -205,6 +205,7 @@ inline void Record(std::initializer_list<Dword> words) {
     Recorded().insert(Recorded().end(), words);
 }
 
+#if S3RE_WITH_TESTS
 // A string by contents (length, has a buffer, the characters).
 inline void RecordString(Dword address) {
     const auto* s = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(address));
@@ -216,7 +217,9 @@ inline void RecordString(Dword address) {
         }
     }
 }
+#endif  // S3RE_WITH_TESTS
 
+#if S3RE_WITH_TESTS
 // A group's dwords, without the words that hold frame leftovers in a group
 // built on the stack (as in lobby_manager_create_game.cpp): the strings'
 // allocator words (+0x08, +0x18, the entry's host string +0x44), the
@@ -237,6 +240,7 @@ inline void RecordGroup(Dword address) {
         }
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 // Reports the first differing word of two recordings.
 inline bool SameRecorded(test::Context& ctx, const std::vector<Dword>& a, const std::vector<Dword>& b) {

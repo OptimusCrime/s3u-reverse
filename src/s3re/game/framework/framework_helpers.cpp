@@ -62,8 +62,8 @@ namespace s3re::game {
 void NoOp();  // ai/ai_constant_slots.cpp
 
 // win32_classes.cpp
-s3re::game::framework::CWin32Handle* __fastcall Win32_CWin32Handle_Construct(s3re::game::framework::CWin32Handle* self, void* edx, std::uint32_t handle, std::uint32_t b);
-s3re::game::framework::CWaitable* __fastcall Win32_CWaitable_Construct(s3re::game::framework::CWaitable* self, void* edx, std::uint32_t handle, std::uint32_t b);
+s3re::game::framework::CWin32Handle* __fastcall Win32_CWin32Handle_Construct(s3re::game::framework::CWin32Handle* self, void* edx, void* handle, std::uint32_t b);
+s3re::game::framework::CWaitable* __fastcall Win32_CWaitable_Construct(s3re::game::framework::CWaitable* self, void* edx, void* handle, std::uint32_t b);
 
 namespace {
 
@@ -298,11 +298,12 @@ S3RE_HOOK(0x0060bf20, Win32_CWin32Handle_Close, decltype(&Win32_CWin32Handle_Clo
 // Purpose: Closes the Windows handle a framework object owns (events,
 // threads, files) and forgets it.
 std::uint32_t __fastcall Win32_CWin32Handle_Close(framework::CWin32Handle* self, void* /*edx*/) {
-    std::uint32_t result = self->handle;
-    if (result != 0 && self->owned == 1) {
-        result = static_cast<std::uint32_t>(g_importCloseHandle.get()(reinterpret_cast<HANDLE>(result)));
+    // EAX: the handle itself when nothing is closed, else CloseHandle's result.
+    std::uint32_t result = reinterpret_cast<std::uint32_t>(self->handle);
+    if (self->handle != nullptr && self->owned == 1) {
+        result = static_cast<std::uint32_t>(g_importCloseHandle.get()(self->handle));
     }
-    self->handle = 0;
+    self->handle = nullptr;
     self->owned = 0;
     return result;
 }
@@ -470,8 +471,8 @@ void CompareFramework(test::Context& ctx, const FrameworkFunctions& candidate, i
             // are closed below when the object doesn't own them).
             handles[0] = CreateEventA(nullptr, FALSE, FALSE, nullptr);
             handles[1] = CreateEventA(nullptr, FALSE, FALSE, nullptr);
-            As<CWin32Handle>(objectA)->handle = reinterpret_cast<std::uint32_t>(handles[0]);
-            As<CWin32Handle>(objectB)->handle = reinterpret_cast<std::uint32_t>(handles[1]);
+            As<CWin32Handle>(objectA)->handle = handles[0];
+            As<CWin32Handle>(objectB)->handle = handles[1];
         }
         std::uint32_t ra = Run(original, op, objectA, args);
         std::uint32_t rb = Run(candidate, op, objectB, args);

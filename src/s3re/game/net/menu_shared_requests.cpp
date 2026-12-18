@@ -144,9 +144,6 @@ using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std
 std::uintptr_t Addr(const void* p) { return reinterpret_cast<std::uintptr_t>(p); }
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(Addr(p)); }
 std::uint32_t Call0(std::uintptr_t fn, std::uintptr_t self) { return reinterpret_cast<Thiscall0>(fn)(self, nullptr); }
-std::uint32_t Call1(std::uintptr_t fn, std::uintptr_t self, std::uint32_t a) {
-    return reinterpret_cast<Thiscall1>(fn)(self, nullptr, a);
-}
 
 MenuSharedData& Shared(MenuSharedData* self) { return *self; }
 

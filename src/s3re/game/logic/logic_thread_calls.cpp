@@ -70,7 +70,7 @@ void __fastcall CLogicThread_PollLobbyStatus(CLogicThread* self, void*);  // log
 void __fastcall CLogicThread_PollLobbyChat(CLogicThread* self, void*);  // logic/logic_lobby.cpp
 void __fastcall CLogicThread_StopMusic(CLogicThread* self, void*);  // logic/logic_music.cpp
 std::uint32_t __fastcall Win32_CTimer_Stop(framework::CTimer* self, void*);  // framework/win32_timer.cpp
-std::uint32_t __fastcall Win32_CSemaphore_Release(void* self, void*, std::uint32_t count);  // framework/win32_synchronize.cpp
+std::uint32_t __fastcall Win32_CSemaphore_Release(framework::CWaitable* self, void*, std::uint32_t count);  // framework/win32_synchronize.cpp
 void __fastcall DirectX_CGameThread_OnExit(framework::CGameThread* self, void*);  // framework/win32_synchronize.cpp
 void __fastcall DrawData_Destroy(DrawDataView* self, void*);  // framework/console_thread_members.cpp
 

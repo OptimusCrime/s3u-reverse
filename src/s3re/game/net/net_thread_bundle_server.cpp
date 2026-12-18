@@ -57,9 +57,11 @@ constexpr int kSendTimes = 2;
 #pragma pack(push, 1)
 #pragma pack(pop)
 
+#if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
+#endif  // S3RE_WITH_TESTS
 // pending[index] through IndexCheck: the NetPendingPacket*.
 net::NetPendingPacket* Pending(net::NetThread* thread, std::uint32_t index) {
     const std::uint32_t at = thread->pending.Index(index);

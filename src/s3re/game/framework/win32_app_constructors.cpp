@@ -214,7 +214,7 @@ s3re::game::framework::CApplication* __fastcall Win32_CApplication_Construct(s3r
     }
     g_app = self;
 
-    const auto handle = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_importGetCurrentThread.get()()));
+    void* const handle = g_importGetCurrentThread.get()();
     VirtualBase<framework::CThread>(vbptr, 1)->handle.Set(handle, 0);
     const std::uint32_t threadId =
         S3RE_CALL_AS(kGetCurrentThreadId, msvc6::ImportThunk_622a41, std::uint32_t(__stdcall*)())();
