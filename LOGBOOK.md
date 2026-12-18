@@ -212,7 +212,9 @@ to 72.9% (unchecked casts 4,350 -> 3,458, untyped objects 809 -> 597).
   once because the *original's* run stalled (its script never finished:
   "Whisper: Player not found") while an agent ran tests on the machine; run
   alone it passed with every log identical. Run the lobby check on an idle
-  machine. adff8e1c has no whole-game run yet.
+  machine.
+- **Whole-game checks on 40869b9e** (covers everything since 439e56a1), on an
+  idle machine: all 14 and the 11 menu scripts passed.
 - **Vector data as numbers:** `grep -rE "reinterpret_cast<std::uintptr_t>\([^()]*(\.|->)data\)" src/s3re`
   168 after 58fcc853, 86 after 439e56a1, 50 after adff8e1c (23 in tests).
 - **Findings on the way:** our CGroup::Clear read 8 bytes past a 0x40-byte
