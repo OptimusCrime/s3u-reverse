@@ -20,10 +20,11 @@ replay, savegame, random map and menus are identical to the original
 are all our own; only the numbers of the tables come from the user's
 game, through `s3re_data.dat`.
 
-**Stage 4 (idiomatic C++) is under way:** 68.5% of the functions are
+**Stage 4 (idiomatic C++) is under way:** 72.5% of the functions are
 ordinary C++ (`tools/idiomatic.py`, `docs/progress.html`). Vectors know their
 elements' class, virtual calls go through interfaces, classes have real
-methods. **Next:** see the last session entry, then 64-bit. Whole-game
+methods. Batches run as subagents by `docs/tools/stage4_batches.md`.
+**Next:** see the last session entry; 64-bit after this stage (user, 2026-12-17). Whole-game
 coverage is 92.45% (round done 2026-12-14; what is left is mostly dead in
 practice).
 
@@ -167,6 +168,59 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 
 ## Session log (recent sessions; older ones in docs/history/)
 
+### 2026-12-18 (82): eight batches overnight by subagents
+
+Run as the user asked (evening of 2026-12-17): one subagent at a time, each
+doing one batch by `docs/tools/stage4_batches.md`, the main session checking
+the report and the pushed state between them. "Ordinary C++" went from 68.5%
+to 72.5% (unchecked casts 4,350 -> 3,594 at batch 7, untyped objects 809 ->
+about 600).
+
+| Commit | Batch | Measure after |
+|---|---|---|
+| 14129b9c | lobby: the sender is a `lobby::SocketAddress*`, message fields `CLMGeneric*`; `tools/typing/retype.py` | 69.6% |
+| 3260ec85 | lobby: status list, player address, `CLobbyClientError : CException`, typed vectors | 70.0% |
+| 9fb824d2 | console thread is a `CGameAppDraw`, drawers `CGameDrawer`s, `framework::AllocateObject<T>` | 70.3% |
+| 925eeb0c | `CNetBounceThread : NetThreadBase`, `CWaitableBag : CObject`, `CTimer : CWaitable`, FTP and menus net thread | 70.7% |
+| 24a70612 | UI overrides take `ui::ElementThis<Class>*` (the virtual base's place; untyped in ui 166 -> 53) | 71.5% |
+| 1c07fbe8 | list box items, list view columns/lines, game setup vectors | 71.8% |
+| 866b57ff | Watcom skip lists, iterators, intrusive list insert | 72.4% |
+| 275d63f3 | net messages and event packets typed (`std::uint8_t*`, `CurrentStepMessage`) | 72.5% |
+
+- **Evidence per batch:** debug and direct-release builds, inventory check,
+  `code_diff` read function by function, in-process tests of everything
+  changed (all passed in the end), emulator specs of the changed functions
+  (0 mismatches; specs that `--changed` missed run by name). Functions whose
+  machine code changed without an emulator spec are named in each commit.
+  The five slow specs were never counted as passed.
+- **Whole-game checks:** all 14 with the 11 menu scripts passed after batch 4
+  (925eeb0c). After batch 8 (275d63f3), the
+  night's final code: all 14 and the 11 menu scripts passed again.
+- **Findings on the way:** our CGroup::Clear read 8 bytes past a 0x40-byte
+  local (a 0x48-byte record); ours now zeroes the bytes the original's
+  CGroupInfo constructor never writes (documented, masked exactly). A first
+  try at calling Net_IsLocalPlayerId without ECX was taken back after
+  emulator and test mismatches.
+- **Process slips:** batch 5's agent edited sources during a build (everything
+  was rebuilt and tested afterwards); batch 2 moved some casts into
+  `FrameAt<T>` in lobby_chat_command.cpp (counted, but not real progress).
+  Batch 8's commit message says 20 emulator specs; it was 19.
+- Batches typically took 35-65 minutes and 240-300k tokens each.
+
+**Next time:** (1) `watcom::PtrVector`/`VectorBase::data` as a pointer: the
+largest remaining source of casts and needed for 64-bit; a first try gave
+833 compile errors in about 100 files (`build/typing/ptrvector_data_errors.txt`,
+not in git), so do it with a rewriter, maybe by element type first;
+(2) `NetPendingPacket::data` and the net thread's pending vector; the protocol
+message vectors; (3) ui: lobby_logon.cpp, menu_drawer_surfaces.cpp,
+controls.cpp (virtual-base pointer work), the menus drawer's `primary` as
+`CPrimarySurfaceObject*`; (4) a common Watcom base (WCExcept) for the folded
+WCSkipNonTempBase_Destroy 0x423a10; `fileformats::SkipListDict` deriving from
+`SkipNonTempBase`; `SLink` without payload; (5) `CLandscapeSurface :
+COffscreenSurface`; `CConsoleThread`'s virtual bases; (6) the older list in
+the session 81 entry (262 -> 250 calls with hand-written types, slot calls
+through helpers, drawer surface slots, slow emulator specs with `--full`).
+
 ### 2026-12-17 (81): vectors, interfaces, DirectPlay and the lobby typed
 
 "Ordinary C++" went from 65.6% to 68.5% of the functions (unchecked casts
@@ -255,48 +309,3 @@ base class's Disconnect, SetDisplayMode and PlayVideo ignore them); still
 to check are the callers of 3, 7, 8, 9 and 10. `CSurface::RestoreIfLost`
 returns a real 0/1. (4) The emulator's slow specs with `--full` (skipped
 at the user's request on 2026-12-17).
-
-### 2026-12-16 (79): typed calls, and four bugs our own conversion made
-
-Stage 4 went on: calls that described a function with a hand-written type
-(`S3RE_CALL_AS`) went from 1,053 to about 530, shared helpers replaced many
-copies (`watcom/error_hook.h`, `msvc6/throw.h`, `msvc6/format.h`,
-`framework/waitable_bag.h`, `watcom/isv_slist.h`, `ai/ai_map_access.h`), and
-the private `WideString` structs became `msvc6::WString`. A player setup's
-byte +0xc is now `is_local` (was `attach_flag`): probably "this computer's
-player", since only it sends its setup and records typed keys.
-
-Bugs the conversion introduced. Already pushed: drawing an animated button's
-image had `GetSequenceFrame` write 20 bytes into a 4-byte local. Found by the
-tests before a push:
-- the menu cursor: the original negates a copy, ours negated the object;
-- `SendGameStatusToLobby`: a wrapper that looked up the player's setup was
-  unpacked as if it passed its argument on;
-- `note + 8` on a pointer that had become typed (now `note->id`);
-- `CMainMenu::OnOptionButton`: `GetByte189` was declared to return 32 bits,
-  so `!= 0` looked at more than the byte. The getters of single bytes
-  (`GetMemberByte68/189`, `Menu_FtpByte8C`, `CSoundData_IsEnabled`,
-  `String_EqualsText`) now return a byte.
-
-Then: the registry key class takes strings and pointers instead of numbers
-(a duplicate key struct in `console_patch_keys.cpp` is gone), about 470
-calls through helpers (`Call`, `CallOn<k>`, `CallThread<k>`...) became typed
-calls or methods, and destructors of 25 classes return nothing. A test that
-records the object of a function that ignores it (TileDistance,
-Dialog_GraphicsData) compares noise: use a stub that doesn't record it.
-
-Then about 750 functions that returned only what happened to be in EAX, and
-whose result no caller reads, became `void`. In-process tests hand such a
-function over with `test::AnyFunction` (it returns 0 for a void function);
-the emulator doesn't compare EAX for them. The conversion script removed two
-real effects, both put back before any commit: `return ++view->unmatched;`,
-and the call through a table in `CPlayerProtocol::ReceivedCloseConnection`
-(the connection would not have heard that the other side closed).
-`tools/lost_side_effects.py <old commit>` now compares the calls and
-assignments of every function made void with the old body.
-Whole virtual slots went too: the lobby session's message handlers and every
-thread class's `OnStart`/`OnExit` (`CThread::Execute` ignores both).
-Our naked forwarders are declared `void X();` whatever they return, so they
-are excluded from the emulator rule.
-
-The whole-game checks of these commits passed the next day (session 80).

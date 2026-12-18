@@ -3,6 +3,51 @@
 Session entries moved out of `LOGBOOK.md`, newest first. Nothing here is
 current: the plan is in `LOGBOOK.md`. Search it (`grep`), don't read it whole.
 
+### 2026-12-16 (79): typed calls, and four bugs our own conversion made
+
+Stage 4 went on: calls that described a function with a hand-written type
+(`S3RE_CALL_AS`) went from 1,053 to about 530, shared helpers replaced many
+copies (`watcom/error_hook.h`, `msvc6/throw.h`, `msvc6/format.h`,
+`framework/waitable_bag.h`, `watcom/isv_slist.h`, `ai/ai_map_access.h`), and
+the private `WideString` structs became `msvc6::WString`. A player setup's
+byte +0xc is now `is_local` (was `attach_flag`): probably "this computer's
+player", since only it sends its setup and records typed keys.
+
+Bugs the conversion introduced. Already pushed: drawing an animated button's
+image had `GetSequenceFrame` write 20 bytes into a 4-byte local. Found by the
+tests before a push:
+- the menu cursor: the original negates a copy, ours negated the object;
+- `SendGameStatusToLobby`: a wrapper that looked up the player's setup was
+  unpacked as if it passed its argument on;
+- `note + 8` on a pointer that had become typed (now `note->id`);
+- `CMainMenu::OnOptionButton`: `GetByte189` was declared to return 32 bits,
+  so `!= 0` looked at more than the byte. The getters of single bytes
+  (`GetMemberByte68/189`, `Menu_FtpByte8C`, `CSoundData_IsEnabled`,
+  `String_EqualsText`) now return a byte.
+
+Then: the registry key class takes strings and pointers instead of numbers
+(a duplicate key struct in `console_patch_keys.cpp` is gone), about 470
+calls through helpers (`Call`, `CallOn<k>`, `CallThread<k>`...) became typed
+calls or methods, and destructors of 25 classes return nothing. A test that
+records the object of a function that ignores it (TileDistance,
+Dialog_GraphicsData) compares noise: use a stub that doesn't record it.
+
+Then about 750 functions that returned only what happened to be in EAX, and
+whose result no caller reads, became `void`. In-process tests hand such a
+function over with `test::AnyFunction` (it returns 0 for a void function);
+the emulator doesn't compare EAX for them. The conversion script removed two
+real effects, both put back before any commit: `return ++view->unmatched;`,
+and the call through a table in `CPlayerProtocol::ReceivedCloseConnection`
+(the connection would not have heard that the other side closed).
+`tools/lost_side_effects.py <old commit>` now compares the calls and
+assignments of every function made void with the old body.
+Whole virtual slots went too: the lobby session's message handlers and every
+thread class's `OnStart`/`OnExit` (`CThread::Execute` ignores both).
+Our naked forwarders are declared `void X();` whatever they return, so they
+are excluded from the emulator rule.
+
+The whole-game checks of these commits passed the next day (session 80).
+
 ### 2026-12-15 (78): methods and objects, and an endless recursion
 
 - 73 classes with methods: the network session, locks, events, handles,
