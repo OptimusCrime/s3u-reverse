@@ -20,7 +20,7 @@ replay, savegame, random map and menus are identical to the original
 are all our own; only the numbers of the tables come from the user's
 game, through `s3re_data.dat`.
 
-**Stage 4 (idiomatic C++) is under way:** 78.8% of the functions are
+**Stage 4 (idiomatic C++) is under way:** 79.1% of the functions are
 ordinary C++ (`tools/idiomatic.py`, `docs/progress.html`). Vectors know their
 elements' class, virtual calls go through interfaces, classes have real
 methods. Batches run as subagents by `docs/tools/stage4_batches.md`.
@@ -199,6 +199,7 @@ to 72.9% (unchecked casts 4,350 -> 3,458, untyped objects 809 -> 597).
 | 2528b0c8 | lobby readers in handler tables (`lobby_message_fields.h`), 12 frame thunks with typed self/args, session constructor's member table gone; non-test `Call`/`Address`/`Pointer` 103 -> 17; 19 functions without specs, the 4 lobby/multiplayer whole-game checks passed | 77.1% |
 | 04a46912 | ui: dialog buttons `CButton*`, `RunModalDialog(CDialog*)`, logon dialog, menus drawer `primary`; globals `.get()`; 28 unused helpers removed and 21 test-only ones moved to test sections (part of the gain); ui casts 887 -> 762; the 4 lobby/multiplayer whole-game checks passed | 77.75% |
 | 02d1cdb0 | (user: keep going with stage 4) `CWin32Handle::handle` is a `Win32Handle` (void*), `MessageQueue_Push(const void*)`; `tools/typing/unused_helpers.py`: 45 dead helpers deleted, 77 test-only ones under `S3RE_WITH_TESTS` (139 of the 162 casts removed, and 122 functions left the count: most of the gain); 1 function's machine code changed (symbol name only) | 78.8% |
+| 0595c8c2 | `MessageQueue : CWaitable` with `CEvent*` event, `CWindowBase::window` an `HWND` (`struct HWND__;` forward-declared), CTimer's timer fields function pointers (message's "5 by names only" lists 4) | 79.1% |
 
 - **Evidence per batch:** debug and direct-release builds, inventory check,
   `code_diff` read function by function, in-process tests of everything
@@ -236,10 +237,9 @@ to 72.9% (unchecked casts 4,350 -> 3,458, untyped objects 809 -> 597).
   Asked the user (evening) whether to keep going, switch to 64-bit or pause:
   "keep going with stage 4 batches".
 
-**Next time:** (000) `MessageQueue` as a `CWaitable` with a `CEvent*` event (replaces
-`unk04[0x10]`; message_queue_lifetime.cpp); `CWindowBase::window` as `HWND__*`
-(~20 casts); CTimer's waitable-timer fields as function pointers; the folded
-`GetHandle` 0x618250 returns a number;
+**Next time:** (000) `ComputerPlayer::message_queue` and its Construct parameter as
+`MessageQueue*` (AI tests use fake queue constants); the folded `GetHandle`
+0x618250 returns a number (~6 casts: per-class getters or direct reads);
 command handlers' `sender` as a number (~155 declarations for ~12 casts);
 (00) the last 11 non-test `Call`/`Address`/`Pointer` uses: GamePlayerStatusInsertAt's
 value, GetPatchInfos' result vectors, the chat log as an `old_ios` stream,
