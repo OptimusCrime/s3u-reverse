@@ -237,7 +237,7 @@ std::uint32_t __fastcall Win32_CWindowedApp_OnThreadMessage(void* self, void* /*
     if (message != kThreadExceptionMessage) {
         return 0;  // the original leaves the caller's EAX (ignored)
     }
-    return reinterpret_cast<framework::GameAppView*>(Bytes(self) - kWindowedAppQueuePart)
+    return reinterpret_cast<framework::CGameAppDraw*>(Bytes(self) - kWindowedAppQueuePart)
         ->Virtual()
         .OnException(wParam, lParam);
 }

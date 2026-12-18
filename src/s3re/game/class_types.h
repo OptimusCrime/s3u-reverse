@@ -153,7 +153,15 @@ struct DirectDrawDevice;
 struct DirectPlay4;
 struct DirectPlayLobby3;
 struct DirectPlayName;
-struct GameAppView;
+// The "this" of the destructors of an application class Object (the place
+// of its CThread part's CWin32Handle; ThreadPlace, thread_layout.h).
+template <typename Object>
+struct ThreadThis;
+struct CApplication;
+struct CWindowedApp;
+struct CDirectXApplication;
+struct CGameApp;
+struct CGameAppDraw;
 struct Guid;
 struct LobbyIdObject;
 struct PtrSList;

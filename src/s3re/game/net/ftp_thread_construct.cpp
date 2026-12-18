@@ -60,8 +60,8 @@
 namespace s3re::msvc6 {
 }  // namespace s3re::msvc6
 namespace s3re::game {
-void* __fastcall Win32_CMessagedThread_Construct(
-    void* self, void*, std::uint32_t a, std::uint32_t b,
+s3re::game::framework::CMessagedThread* __fastcall Win32_CMessagedThread_Construct(
+    s3re::game::framework::CMessagedThread* self, void*, std::uint32_t a, std::uint32_t b,
     std::uint32_t mostDerived);  // game/framework/win32_app_constructors.cpp
 framework::CInternetHandle* __fastcall Win32_CInternetConnection_Construct(s3re::game::framework::CInternetHandle* self, void*);  // game/framework/win32_internet.cpp
 std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(::s3re::watcom::VectorBase* self, void*,
@@ -131,11 +131,11 @@ void AssignPiece(String* target, const String* source, std::uint32_t pos, std::u
 void ConstructBases(CFTPThread* ftp, std::uint32_t owner, std::uint32_t mostDerived, std::uint8_t allocator) {
     if (mostDerived != 0) {
         auto* const object = static_cast<menus::CFTPThreadObject*>(ftp);
-        ftp->vbptr = reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(vbtables::kCFTPThread));
+        ftp->vbtable = reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(vbtables::kCFTPThread));
         object->thread.Construct(0, 0);
         reinterpret_cast<s3re::game::framework::CMessageQueue*>(&object->message_queue)->Construct(0);
     }
-    reinterpret_cast<framework::CMessagedThread*>(ftp)->Construct(0, 0, 0);
+    ftp->Construct(0, 0, 0);
     S3RE_CALL(kInternetCtor, Win32_CInternetConnection_Construct)(
         &ftp->connection, nullptr);
     ftp->session.Construct(0);
@@ -164,7 +164,7 @@ void SetStatusText(CFTPThread* ftp, const void* allocator1, const void* allocato
 
 // The vtables of the virtual bases, through the vbtable.
 void SetBaseVtables(CFTPThread* ftp) {
-    const std::int32_t* const vbtable = ftp->vbptr;
+    const std::int32_t* const vbtable = ftp->vbtable;
     const auto at = [ftp](std::int32_t offset) {
         return reinterpret_cast<std::uint32_t*>(reinterpret_cast<std::uint8_t*>(ftp) + offset);
     };
@@ -351,7 +351,7 @@ void SetupFtp(test::Rng& rng, bool withFiles) {
     }
     PutString(kUrl, kUrlText, url, static_cast<std::uint8_t>(rng.Chance(1, 4) ? 0xff : 0), rng);
     auto* const ftp = reinterpret_cast<CFTPThread*>(ScenePtr(kThis));
-    ftp->vbptr = reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(vbtables::kCFTPThread));
+    ftp->vbtable = reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(vbtables::kCFTPThread));
     if (!withFiles) {
         return;
     }

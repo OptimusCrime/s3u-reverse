@@ -74,15 +74,15 @@ void __cdecl JmpThunk_5befd0();                                             // m
 
 namespace s3re::game {
 void __fastcall Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // game/framework/win32_thread_destructors.cpp
-void* __fastcall Win32_CMessagedThread_Construct(
-    void* self, void*, std::uint32_t a, std::uint32_t b,
+s3re::game::framework::CMessagedThread* __fastcall Win32_CMessagedThread_Construct(
+    s3re::game::framework::CMessagedThread* self, void*, std::uint32_t a, std::uint32_t b,
     std::uint32_t mostDerived);  // game/framework/win32_app_constructors.cpp
 std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(
     s3re::game::framework::CMessagedThread* self, void*, std::uint32_t message, std::uint32_t wParam,
     std::uint32_t lParam);                                                 // game/framework/win32_synchronize.cpp
 s3re::game::framework::CThread* __fastcall Win32_CThread_Construct(s3re::game::framework::CThread* self, void*, std::uint32_t a,
                                                  std::uint32_t b);  // game/framework/framework_helpers.cpp
-void __fastcall Win32_CMessagedThread_Destructor(void* self,
+void __fastcall Win32_CMessagedThread_Destructor(s3re::game::framework::ThreadThis<s3re::game::framework::CMessagedThread>* self,
                                                           void*);  // game/framework/win32_app_destructors.cpp
 }  // namespace s3re::game
 
@@ -123,7 +123,6 @@ constexpr std::uint32_t kThreadBaseOffset = 0x18;  // the bases' offsets in a CH
 constexpr std::uint32_t kQueueBaseOffset = 0x44;
 constexpr std::uint32_t kThreadDestroyAt = 0x1c;   // where the constructor's unwinding runs ~CThread
 constexpr std::uint32_t kDestroyEntry = 0x1c;      // ~CHelperThread's ECX in the object
-constexpr std::uint32_t kMessagedDestroyAt = 0x10; // ~CMessagedThread's ECX in the object
 constexpr std::uint32_t kIdleEntry = 0x44;         // OnIdle's ECX in the object
 
 constexpr std::uint32_t kThreadBuilt = 1;  // the constructed-bases flags
@@ -290,7 +289,9 @@ S3RE_HOOK(0x005c44a0, LobbyClient_CHelperThread_Destroy, decltype(&LobbyClient_C
 void __fastcall LobbyClient_CHelperThread_Destroy(void* self, void* /*edx*/) {
     std::uint8_t* const object = Bytes(self) - kDestroyEntry;
     SetBaseVtables(object);
-    S3RE_CALL(0x0060f340, Win32_CMessagedThread_Destructor)(object + kMessagedDestroyAt, nullptr);
+    // (its CMessagedThread base is at +0)
+    S3RE_CALL(0x0060f340, Win32_CMessagedThread_Destructor)(
+        framework::ThreadPlace(reinterpret_cast<framework::CMessagedThread*>(object)), nullptr);
 }
 
 S3RE_HOOK(0x005c4520, LobbyClient_CHelperThread_OnIdle, decltype(&LobbyClient_CHelperThread_OnIdle), Original_LobbyClient_CHelperThread_OnIdle,

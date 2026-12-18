@@ -462,7 +462,6 @@ TYPES = {"menus::CNetThread": "s3re::game::menus::CNetThread", "CGameThread": "s
          "CFTPSession": "s3re::game::framework::CFTPSession",
          "CInternetHandle": "s3re::game::framework::CInternetHandle",
          "DirectDrawDevice": "s3re::game::framework::DirectDrawDevice",
-         "GameAppView": "s3re::game::framework::GameAppView",
          "GfxDword": "s3re::game::gfx::GfxDword",
          "Point16": "s3re::game::gfx::Point16",
          "SequenceFrame": "s3re::game::gfx::SequenceFrame",

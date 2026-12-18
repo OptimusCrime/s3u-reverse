@@ -31,10 +31,9 @@ struct LobbyClient;
 namespace s3re::game {
 
 #pragma pack(push, 1)
-// A DirectX::CGameAppDraw (GameAppView: +0x00 the vtable 0x6553fc, +0x08,
+// A DirectX::CGameAppDraw (+0x00 the vtable 0x6553fc, +0x08 the instance,
 // +0x14 the command line, +0x3c its main window).
-struct ConsoleThreadFields : framework::GameAppView {
-    std::uint8_t unk041[0x44 - 0x41];
+struct ConsoleThreadFields : framework::CGameAppDraw {
     std::uint32_t game_state;     // +0x44 0, 1 or 2 (vf07, SetGameState; -demo sets 1)
     MessageQueue* console_queue;  // +0x48 "lpConsoleQueue": a CEventQueue(0x2000) made by vf04 (0x404bf3);
                                   //       passed to the menu draw thread (EnterMenus) and CLogicThread::Setup;
@@ -121,7 +120,7 @@ static_assert(offsetof(ConsoleThreadFields, lobby_manager) == 0xac);
 static_assert(offsetof(ConsoleThreadFields, ready_b0) == 0xb0);
 static_assert(offsetof(ConsoleThreadFields, network_b2) == 0xb2);
 static_assert(offsetof(ConsoleThreadFields, value_bc) == 0xbc);
-static_assert(offsetof(ConsoleThreadFields, command_line) == 0x14);
+static_assert(offsetof(ConsoleThreadFields, commandLine) == 0x14);
 static_assert(offsetof(ConsoleThreadFields, mutex_c0) == 0xc0);
 
 }  // namespace s3re::game

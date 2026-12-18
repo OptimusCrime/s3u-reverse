@@ -73,7 +73,7 @@ std::uint32_t __fastcall SkipListDestructor_472120(s3re::watcom::SkipNonTempBase
 namespace s3re::game {
 std::uint32_t __fastcall Net_DeletePointee_49d980(void* self, void*);  // game/framework/framework_helpers.cpp
 void __fastcall Win32_CWin32WaitableBag_Waitable_Destructor(
-    void* self, void*);  // game/framework/win32_app_destructors.cpp
+    s3re::game::framework::CWaitableBag* self, void*);  // game/framework/win32_app_destructors.cpp
 void __fastcall CNetThreadBase_Destroy(std::uintptr_t part, void*);  // game/net/net_thread_base.cpp
 }  // namespace s3re::game
 

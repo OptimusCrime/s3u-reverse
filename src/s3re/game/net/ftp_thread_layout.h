@@ -30,9 +30,9 @@ struct ThreadHandleVirtuals {
 };
 
 #pragma pack(push, 1)
-struct CFTPThread {
-    const std::int32_t* vbptr;       // +0x00 its vbtable leads to the Win32::CThread virtual base
-    std::uint8_t unk004[4];
+// A Win32::CMessagedThread (its vbtable leads to the Win32::CThread virtual
+// base; the started event at +4).
+struct CFTPThread : framework::CMessagedThread {
     framework::CInternetHandle connection;  // +0x08 Win32::CInternetConnection
     framework::CFTPSession session;  // +0x18 Win32::CFTPSession
     std::uint32_t owner;             // +0x2c (0: patches; otherwise the lobby banner)
@@ -64,7 +64,7 @@ struct CFTPThread {
 
 private:
     std::uintptr_t ThreadPart() {
-        return reinterpret_cast<std::uintptr_t>(this) + static_cast<std::uintptr_t>(static_cast<std::intptr_t>(vbptr[1]));
+        return reinterpret_cast<std::uintptr_t>(this) + static_cast<std::uintptr_t>(static_cast<std::intptr_t>(vbtable[1]));
     }
 };
 static_assert(offsetof(CFTPThread, session) == 0x18);

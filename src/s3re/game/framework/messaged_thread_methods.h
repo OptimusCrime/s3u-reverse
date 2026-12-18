@@ -10,7 +10,7 @@
 
 namespace s3re::game {
 
-void* __fastcall Win32_CMessagedThread_Construct(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t mostDerived);
+s3re::game::framework::CMessagedThread* __fastcall Win32_CMessagedThread_Construct(s3re::game::framework::CMessagedThread* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t mostDerived);
 std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(s3re::game::framework::CMessagedThread* self, void* edx, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);
 std::uint32_t __fastcall Win32_CMessagedThread_Start(s3re::game::framework::CMessagedThread* self, void* edx, void* parent);
 
@@ -18,7 +18,7 @@ std::uint32_t __fastcall Win32_CMessagedThread_Start(s3re::game::framework::CMes
 
 namespace s3re::game::framework {
 
-__forceinline void* CMessagedThread::Construct(std::uint32_t a, std::uint32_t b, std::uint32_t mostDerived) {
+__forceinline s3re::game::framework::CMessagedThread* CMessagedThread::Construct(std::uint32_t a, std::uint32_t b, std::uint32_t mostDerived) {
     return S3RE_CALL(0x0060f290, s3re::game::Win32_CMessagedThread_Construct)(this, nullptr, a, b, mostDerived);
 }
 __forceinline std::uint32_t CMessagedThread::Post(std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam) {

@@ -162,7 +162,6 @@ struct CLogicThread : framework::CGameThread {
     void CountMilitaryBuildings(std::int32_t* out);
     std::uint32_t CountTilesOwnedBy(std::uint32_t player, const std::int32_t* points, std::int32_t count);
     std::uint32_t CountTilesOwnedByEither(std::uint32_t playerA, std::uint32_t playerB, const std::int32_t* points, std::int32_t count);
-    std::uint32_t DeletingDestroy(std::uint32_t flags);
     std::uint32_t DiscardMultiplayerTempSave();
     void DrawBuildingRouteOverlay(std::uint32_t building);
     void DrawOverlayLine(std::uint32_t x0, std::uint32_t y0, std::uint32_t x1, std::uint32_t y1, std::uint32_t value);

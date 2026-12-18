@@ -24,7 +24,6 @@ std::uint32_t __fastcall CLogicThread_CommitMultiplayerSave(s3re::game::CLogicTh
 void __fastcall CLogicThread_CountMilitaryBuildings(s3re::game::CLogicThread* self, void* edx, std::int32_t* out);
 std::uint32_t __fastcall CLogicThread_CountTilesOwnedBy(s3re::game::CLogicThread* self, void* edx, std::uint32_t player, const std::int32_t* points, std::int32_t count);
 std::uint32_t __fastcall CLogicThread_CountTilesOwnedByEither(s3re::game::CLogicThread* self, void* edx, std::uint32_t playerA, std::uint32_t playerB, const std::int32_t* points, std::int32_t count);
-std::uint32_t __fastcall CLogicThread_DeletingDestroy(void* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall CLogicThread_DiscardMultiplayerTempSave(s3re::game::CLogicThread* self, void* edx);
 void __fastcall CLogicThread_DrawBuildingRouteOverlay(s3re::game::CLogicThread* self, void* edx, std::uint32_t building);
 void __fastcall CLogicThread_DrawOverlayLine(s3re::game::CLogicThread* self, void* edx, std::uint32_t x0, std::uint32_t y0, std::uint32_t x1, std::uint32_t y1, std::uint32_t value);
@@ -107,9 +106,6 @@ __forceinline std::uint32_t CLogicThread::CountTilesOwnedBy(std::uint32_t player
 }
 __forceinline std::uint32_t CLogicThread::CountTilesOwnedByEither(std::uint32_t playerA, std::uint32_t playerB, const std::int32_t* points, std::int32_t count) {
     return S3RE_CALL(0x00514ae0, CLogicThread_CountTilesOwnedByEither)(this, nullptr, playerA, playerB, points, count);
-}
-__forceinline std::uint32_t CLogicThread::DeletingDestroy(std::uint32_t flags) {
-    return S3RE_CALL(0x0053c7a0, CLogicThread_DeletingDestroy)(this, nullptr, flags);
 }
 __forceinline std::uint32_t CLogicThread::DiscardMultiplayerTempSave() {
     return S3RE_CALL(0x0050b3c0, CLogicThread_DiscardMultiplayerTempSave)(this, nullptr);

@@ -255,7 +255,7 @@ void StartDownloadLocked(CDownloadDialog* dialog) {
         S3RE_CALL(dld::kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpFtp, texts::kLobbyDialogsFile,
                                                                   dld::kOutOfMemoryLine);
     }
-    reinterpret_cast<framework::CMessagedThread*>(dialog->thread)->Start(framework::AppThread());
+    dialog->thread->Start(framework::AppThread());
 }
 
 void ConstructParts(CDownloadDialog* dialog, gfx::CGraphicsData* graphics, menus::CDrawThread* drawThread,

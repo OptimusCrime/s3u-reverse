@@ -190,7 +190,7 @@ void StartBannerDownload(CLobbyDialog* self, ServerInfoArgs& a) {
         S3RE_CALL(si::kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
             texts::kLpFtpThread.c_str(), texts::kLobbyDialogsFile.c_str(), si::kOutOfMemoryLine);
     }
-    reinterpret_cast<framework::CMessagedThread*>(self->download)->Start(framework::AppThread());
+    self->download->Start(framework::AppThread());
     S3RE_CALL(si::kAssignBanner, AssignTwoDwordsAndString_4499e0)(&shown, nullptr, &a.banner);
 }
 

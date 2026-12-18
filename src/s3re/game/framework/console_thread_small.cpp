@@ -175,7 +175,7 @@ namespace s3re::game {
 std::uint32_t __fastcall Win32_CWindowedApp_OnThreadMessage(void* self, void* /*edx*/, std::uint32_t message,
                                                             std::uint32_t wParam,
                                                             std::uint32_t lParam);  // framework/win32_app_start.cpp
-std::uint32_t __fastcall DirectX_CGameAppDraw_Shutdown(s3re::game::framework::GameAppView* self, void* /*edx*/);  // framework/directx_game_app.cpp
+std::uint32_t __fastcall DirectX_CGameAppDraw_Shutdown(s3re::game::framework::CGameAppDraw* self, void* /*edx*/);  // framework/directx_game_app.cpp
 void __fastcall DrawData_Destroy(DrawDataView* self, void*);                     // framework/console_thread_members.cpp
 void __fastcall CNetThreadBase_SetConnections(net::NetThreadBase* self, void*, net::NetSession* session,
                                               s3re::game::MessageQueue* toNetQueue, s3re::game::MessageQueue* fromNetQueue,
@@ -188,9 +188,9 @@ s3re::game::menus::CDrawThread* __fastcall MenusDrawThread_Construct(menus::CDra
                                                    s3re::game::framework::CDirectDraw* a2, s3re::game::MenuSharedData* a3, std::uint32_t startInSetup,
                                                    std::uint32_t menuState,
                                                    std::uint32_t mostDerived);  // ui/menu_draw_thread_lifetime.cpp
-std::uint32_t __fastcall DirectX_CGameApp_AddThread(s3re::game::framework::GameAppView* self, void* /*edx*/,
+std::uint32_t __fastcall DirectX_CGameApp_AddThread(s3re::game::framework::CGameAppDraw* self, void* /*edx*/,
                                                     s3re::game::framework::CGameThread* thread);            // framework/directx_game_app.cpp
-watcom::SLink* __fastcall DirectX_CGameAppDraw_Initialize(s3re::game::framework::GameAppView* self, void* /*edx*/);  // framework/directx_game_app.cpp
+watcom::SLink* __fastcall DirectX_CGameAppDraw_Initialize(s3re::game::framework::CGameAppDraw* self, void* /*edx*/);  // framework/directx_game_app.cpp
 MessageQueue* __fastcall CEventQueue_Construct(MessageQueue* self, void*,
                                                std::uint32_t capacity);  // logic/message_queue_lifetime.cpp
 s3re::game::framework::CWaitable* __fastcall Win32_CSemaphore_Construct(s3re::game::framework::CWaitable* self, void* /*edx*/);          // framework/win32_app_members.cpp
@@ -206,7 +206,7 @@ void __fastcall DirectX_CGameApp_OnExit(void* self, void* /*edx*/);  // framewor
 void __fastcall Win32_CApplication_HandleUnhandledException(framework::CThread* /*self*/, void* /*edx*/, std::uint32_t kind,
                                                             void* exception);  // framework/win32_unhandled.cpp
 void __fastcall Win32_CWin32Waitable_Destroy(s3re::game::framework::CWin32Handle* self, void*);      // framework/win32_thread_destructors.cpp
-void __fastcall DirectX_CGameAppDraw_Destructor(void* self,
+void __fastcall DirectX_CGameAppDraw_Destructor(s3re::game::framework::ThreadThis<s3re::game::framework::CGameAppDraw>* self,
                                                          void* /*edx*/);  // framework/win32_app_destructors.cpp
 void __fastcall Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self, void*);        // framework/win32_thread_destructors.cpp
 
@@ -602,7 +602,6 @@ constexpr std::uint32_t kOnExitPart = 0xd8;    // OnExit's ECX: the thread + 0xd
 constexpr std::uint32_t kForwardPart = 0xe8;   // ForwardUnhandledException's ECX: the thread + 0xe8
 constexpr std::uint32_t kMembersPart = 0xdc;   // DestroyMembers' ECX: the thread + 0xdc
 constexpr std::uint32_t kGameAppPart = 0x40;   // the DirectX::CGameApp part
-constexpr std::uint32_t kGameAppDrawPart = 0x4c;
 constexpr std::uint32_t kWaitableC4 = 0xc4;
 constexpr std::uint32_t kMessageTargetPart = 0x104;
 
@@ -642,7 +641,7 @@ void __fastcall CConsoleThread_DestroyMembers(std::uintptr_t part, void*) {
     S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)(reinterpret_cast<framework::CWin32Handle*>(AddressOf(self) + kWaitableC4), nullptr);
     S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)(&self->event78.handle, nullptr);
     S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)(&self->event64.handle, nullptr);
-    S3RE_CALL(kGameAppDrawDestroy, DirectX_CGameAppDraw_Destructor)(reinterpret_cast<void*>(AddressOf(self) + kGameAppDrawPart), nullptr);
+    S3RE_CALL(kGameAppDrawDestroy, DirectX_CGameAppDraw_Destructor)(framework::ThreadPlace<framework::CGameAppDraw>(self), nullptr);
 }
 
 // Purpose: Destroys the console thread and frees it when asked.

@@ -78,7 +78,6 @@ constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;
 
 constexpr std::uint32_t kMessageLines = 20;
 constexpr std::uint32_t kSaveSlotCaptions = 16;
-constexpr std::uint32_t kHandlePart = 4;  // the destructor's `this`, from the object
 
 // Offsets relative to self (= the object + 4).
 
@@ -124,8 +123,8 @@ using DestroyFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 // Purpose: Destroys the logic thread when the game is left: the timer, the
 // world, the message lines, the chat input, the list of objects it waits
 // for and the status texts, then the game thread.
-void __fastcall CLogicThread_Destroy(void* self, void*) {
-    auto* const thread = reinterpret_cast<CLogicThread*>(static_cast<std::uint8_t*>(self) - kHandlePart);
+void __fastcall CLogicThread_Destroy(s3re::game::framework::CWin32Handle* self, void*) {
+    auto* const thread = framework::ObjectOfHandle<CLogicThread>(self);
     thread->vtable = vtables::kCLogicThread;
     thread->handle.vtable = vtables::kCLogicThread_sub4;
     if (thread->timer != nullptr) {
@@ -143,20 +142,19 @@ void __fastcall CLogicThread_Destroy(void* self, void*) {
 
 // Purpose: The logic thread's deleting destructor (delete through the
 // vtable).
-std::uint32_t __fastcall CLogicThread_DeletingDestroy(void* self, void*, std::uint32_t flags) {
+s3re::game::CLogicThread* __fastcall CLogicThread_DeletingDestroy(s3re::game::framework::CWin32Handle* self, void*, std::uint32_t flags) {
     S3RE_CALL(kLogicThreadDestroy, CLogicThread_Destroy)(self, nullptr);
-    const std::uint32_t object = AddressOf(self) - kHandlePart;
+    CLogicThread* const thread = framework::ObjectOfHandle<CLogicThread>(self);
     if ((flags & 1) != 0) {
-        GameDelete(object);
+        msvc6::GameOperatorDelete(thread);
     }
-    return object;
+    return thread;
 }
 
 S3RE_HOOK(0x0053c7d0, CLogicThread_Destroy, decltype(&CLogicThread_Destroy), Original_CLogicThread_Destroy, CLogicThread_Destroy);
 using DeletingDestroyFn = decltype(&CLogicThread_DeletingDestroy);
 S3RE_HOOK(0x0053c7a0, CLogicThread_DeletingDestroy, DeletingDestroyFn, Original_CLogicThread_DeletingDestroy,
           CLogicThread_DeletingDestroy);
-
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -250,7 +248,9 @@ void Put(std::uint32_t at, std::uint32_t value) {
     std::memcpy(g_image + at, &value, 4);
 }
 
-Outcome Run(const Case& c, bool deleting, DestroyFn destroy, DeletingDestroyFn deletingDestroy) {
+using TestDeletingFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t flags);
+
+Outcome Run(const Case& c, bool deleting, DestroyFn destroy, TestDeletingFn deletingDestroy) {
     Outcome out;
     std::memcpy(g_image, c.start.data(), kImageBytes);
     const std::uint32_t base = AddressOf(g_image);
@@ -302,7 +302,7 @@ Outcome Run(const Case& c, bool deleting, DestroyFn destroy, DeletingDestroyFn d
 }
 
 void CompareLogicThreadDestructors(test::Context& ctx, bool deleting, DestroyFn destroy,
-                                   DeletingDestroyFn deletingDestroy, int cases) {
+                                   TestDeletingFn deletingDestroy, int cases) {
     for (int i = 0; i < cases; ++i) {
         Case c;
         c.start.resize(kImageBytes);
@@ -316,7 +316,7 @@ void CompareLogicThreadDestructors(test::Context& ctx, bool deleting, DestroyFn 
         // The list's entry count (+8 of the list at the object + 0x3e0).
         const std::uint32_t entries = c.links != 0 || ctx.rng().Chance(1, 2) ? 1 : 0;
         std::memcpy(c.start.data() + 4 + kWaitableBag + 4 + 8, &entries, 4);
-        const Outcome expected = Run(c, deleting, test::AnyFunction(Original_CLogicThread_Destroy), Original_CLogicThread_DeletingDestroy);
+        const Outcome expected = Run(c, deleting, test::AnyFunction(Original_CLogicThread_Destroy), test::AnyFunction(Original_CLogicThread_DeletingDestroy));
         const Outcome actual = Run(c, deleting, destroy, deletingDestroy);
         bool same = S3RE_EXPECT_EQ(expected.eax, actual.eax);
         same &= S3RE_EXPECT(expected.image == actual.image);
@@ -333,7 +333,7 @@ void CompareLogicThreadDestructors(test::Context& ctx, bool deleting, DestroyFn 
 // Wrong: the chat text's capacity is not cleared.
 std::uint32_t __fastcall WrongDestroy(void* self, void* edx) {
     const std::uint32_t capacity = Dword(self, kChatText + 12);
-    CLogicThread_Destroy(self, edx);
+    CLogicThread_Destroy(static_cast<framework::CWin32Handle*>(self), edx);
     const std::uint32_t eax = 0;
     Dword(self, kChatText + 12) = capacity;
     return eax;
@@ -342,13 +342,13 @@ std::uint32_t __fastcall WrongDestroy(void* self, void* edx) {
 }  // namespace
 
 S3RE_TEST(CLogicThread_Destructors_MatchOriginal) {
-    CompareLogicThreadDestructors(ctx, false, test::AnyFunction(&CLogicThread_Destroy), &CLogicThread_DeletingDestroy, 500);
-    CompareLogicThreadDestructors(ctx, true, test::AnyFunction(&CLogicThread_Destroy), &CLogicThread_DeletingDestroy, 200);
+    CompareLogicThreadDestructors(ctx, false, test::AnyFunction(&CLogicThread_Destroy), test::AnyFunction(&CLogicThread_DeletingDestroy), 500);
+    CompareLogicThreadDestructors(ctx, true, test::AnyFunction(&CLogicThread_Destroy), test::AnyFunction(&CLogicThread_DeletingDestroy), 200);
 }
 
 S3RE_TEST(CLogicThread_Destructors_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareLogicThreadDestructors(probe, false, &WrongDestroy, &CLogicThread_DeletingDestroy, 100);
+    CompareLogicThreadDestructors(probe, false, &WrongDestroy, test::AnyFunction(&CLogicThread_DeletingDestroy), 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

@@ -621,7 +621,7 @@ void TryBody(Frame& f) {
 void RunWithLocals(Frame& f) {
     CFTPThread* const t = f.thread;
     const std::uintptr_t base = reinterpret_cast<std::uintptr_t>(t);
-    const std::int32_t displacement = t->vbptr[1];
+    const std::int32_t displacement = t->vbtable[1];
     reinterpret_cast<framework::CThread*>(base + static_cast<std::uintptr_t>(displacement))
         ->SetPriority(kThreadPriorityAboveNormal);
     TryBody(f);
@@ -948,7 +948,7 @@ void Prepare(test::Rng& fill) {
     scene::PutString(fill, kException + 0x1c, kMessageText, fill.Chance(1, 2) ? 0 : 1 + fill.Below(20), 0);
     scene::PutString(fill, kFolderOffset, kFolderText, fill.Chance(1, 4) ? 0xFFFFFFFFu : 1 + fill.Below(30), 0);
     auto* t = reinterpret_cast<CFTPThread*>(scene::ScenePtr(kThread));
-    t->vbptr = reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(scene::SceneAt(kVbTable)));
+    t->vbtable = reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(scene::SceneAt(kVbTable)));
     t->owner = fill.Chance(1, 2) ? 0 : fill.Next32() | 1;
     if (fill.Chance(1, 2)) {  // the patch server
         const char* const server = texts::kFtpPatchServer.c_str();

@@ -58,7 +58,7 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-void* __fastcall DirectX_CGameAppDraw_Construct(void* self, void* /*edx*/, std::uint32_t instance, std::uint32_t b,
+s3re::game::framework::CGameAppDraw* __fastcall DirectX_CGameAppDraw_Construct(s3re::game::framework::CGameAppDraw* self, void* /*edx*/, std::uint32_t instance, const char* b,
                                                 std::uint32_t c,
                                                 std::uint32_t mostDerived);  // framework/win32_app_constructors.cpp
 s3re::game::framework::CWaitable* __fastcall Win32_CMutex_Construct(s3re::game::framework::CWaitable* self, void* /*edx*/);          // framework/win32_app_members.cpp
@@ -134,7 +134,7 @@ void AssignThroughCopies(String* target, const char* text) {
 char g_consoleLeftover[kLeftoverBytes + 1];
 static_assert(kLeftoverBytes == 200 && kLeftoverBelowEntry == 0xd4, "the thunk's literals");
 
-void* __fastcall CConsoleThread_ConstructBody(void* self, void* edx, std::uint32_t instance, std::uint32_t cmdLine,
+void* __fastcall CConsoleThread_ConstructBody(s3re::game::ConsoleThreadFields* self, void* edx, std::uint32_t instance, const char* cmdLine,
                                               std::uint32_t showCmd, std::uint32_t mostDerived);
 void* __fastcall CConsoleThread_Construct(ConsoleThreadFields* self, void* edx, std::uint32_t instance, std::uint32_t cmdLine,
                                           std::uint32_t showCmd, std::uint32_t mostDerived);
@@ -165,10 +165,10 @@ __declspec(naked) void* __fastcall CConsoleThread_Construct(ConsoleThreadFields*
 
 // Purpose: constructor of the application object (CConsoleThread): the
 // framework bases, its events, mutex and state, and the game folder.
-void* __fastcall CConsoleThread_ConstructBody(void* self, void*, std::uint32_t instance, std::uint32_t cmdLine,
+void* __fastcall CConsoleThread_ConstructBody(s3re::game::ConsoleThreadFields* self, void*, std::uint32_t instance, const char* cmdLine,
                                               std::uint32_t showCmd, std::uint32_t mostDerived) {
-    auto* object = static_cast<std::uint8_t*>(self);
-    auto* fields = static_cast<ConsoleThreadFields*>(self);
+    auto* object = reinterpret_cast<std::uint8_t*>(self);
+    ConsoleThreadFields* const fields = self;
     if (mostDerived != 0) {
         Store(object + 4, vbtables::kCConsoleThread);
         Store(object + 0xc, vbtables::kCConsoleThread_messaged);

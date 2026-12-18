@@ -115,7 +115,7 @@ void PrintHelp() {
 // and quits).
 void __fastcall CConsoleThread_ParseCommandLine(ConsoleThreadFields* self, void*) {
     auto* thread = self;
-    const char* commandLine = thread->command_line;
+    const char* commandLine = thread->commandLine;
     String line;
     line.Default(&kAllocatorByte);
     if (commandLine != nullptr) {
@@ -290,7 +290,7 @@ std::uint32_t __fastcall WrongParse(std::uintptr_t self, void* edx) {
     CConsoleThread_ParseCommandLine(reinterpret_cast<game::ConsoleThreadFields*>(self), edx);
     const std::uint32_t eax = 0;
     const auto* thread = reinterpret_cast<const ConsoleThreadFields*>(self);
-    if (thread->command_line != nullptr && std::strstr(thread->command_line, "-nodetach") != nullptr) {
+    if (thread->commandLine != nullptr && std::strstr(thread->commandLine, "-nodetach") != nullptr) {
         CallThis<std::uint32_t>(kSetDword2C, &g_config.get(), kDetachAlways);
     }
     return eax;

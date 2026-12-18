@@ -89,78 +89,77 @@ constexpr std::int32_t kLineSecondApplication = 245;
 constexpr std::uint32_t kListUnk04 = 0x7f;  // the bag list's +4 as the constructor leaves it
 
 
-template <typename Fn>
-Fn CallAt(std::uintptr_t address) {
-    return reinterpret_cast<Fn>(address);
+using framework::CApplication;
+using framework::CDirectXApplication;
+using framework::CGameApp;
+using framework::CGameAppDraw;
+using framework::CMessagedThread;
+using framework::CWindowedApp;
+using framework::VirtualBase;
+using framework::Vtordisp;
+
+// The virtual-base table at `address` (vbtables:: holds the addresses as
+// numbers).
+const std::int32_t* VbtableAt(std::uint32_t address) {
+    return reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(address));
 }
 
-std::uint8_t* Bytes(void* p) { return static_cast<std::uint8_t*>(p); }
-void Store(std::uint8_t* at, std::uint32_t value) { std::memcpy(at, &value, sizeof(value)); }
-std::uint32_t Load(const std::uint8_t* at) {
-    std::uint32_t value;
-    std::memcpy(&value, at, sizeof(value));
-    return value;
-}
-// The virtual-base table entry of the vbptr at `vbptr` (re-read each time).
-std::int32_t Entry(const std::uint8_t* vbptr, int index) {
-    return reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(Load(vbptr)))[index];
+// The most derived class's part: its two vbptrs (its CApplication's and its
+// CMessagedThread's) and its two virtual bases.
+template <typename Object>
+void ConstructVirtualBases(Object* app, std::uint32_t vbtable, std::uint32_t messagedVbtable) {
+    app->CApplication::vbtable = VbtableAt(vbtable);
+    app->CMessagedThread::vbtable = VbtableAt(messagedVbtable);
+    framework::ThreadPartOf(app)->Construct(0, 0);
+    framework::QueuePartOf(app)->Construct(0);
 }
 
-// The class's layout for the shared steps.
-struct ClassShape {
-    std::uint32_t vbptr;         // the main vbptr's value (+4)
-    std::uint32_t vbptr2;        // the CMessagedThread base's vbptr (+0xc)
-    std::uint32_t threadPart;    // offset of the CThread virtual base
-    std::uint32_t queuePart;     // offset of the CMessageQueue virtual base
-    std::uint32_t primary, thread, handle, queue;  // the vtables
-    std::int32_t threadDistance, queueDistance;    // the vtordisps' distances
+// A class's vtables and the distances its vtordisps subtract.
+struct ClassVtables {
+    std::uint32_t primary, thread, handle, queue;
+    std::int32_t threadDistance, queueDistance;
 };
 
-// The most derived class's part: vbptrs and the two virtual bases.
-void ConstructVirtualBases(std::uint8_t* object, const ClassShape& shape) {
-    Store(object + 4, shape.vbptr);
-    Store(object + 0xc, shape.vbptr2);
-    reinterpret_cast<framework::CThread*>(object + shape.threadPart)->Construct(0, 0);
-    reinterpret_cast<framework::CMessageQueue*>(object + shape.queuePart)->Construct(0);
+// The vtable and vtordisp stores (through the CApplication part's vbptr).
+template <typename Object>
+void StoreVtables(Object* app, const ClassVtables& shape) {
+    const std::int32_t* const* const vbptr = &app->CApplication::vbtable;
+    app->vtable = shape.primary;
+    VirtualBase<framework::CThread>(vbptr, 1)->vtable = shape.thread;
+    VirtualBase<framework::CThread>(vbptr, 1)->handle.vtable = shape.handle;
+    VirtualBase<framework::CMessageQueue>(vbptr, 2)->vtable = shape.queue;
+    Vtordisp(vbptr, 1) = (*vbptr)[1] - shape.threadDistance;
+    Vtordisp(vbptr, 2) = (*vbptr)[2] - shape.queueDistance;
 }
 
-// The vtable and vtordisp stores (vbptr at +4).
-void StoreVtables(std::uint8_t* object, const ClassShape& shape) {
-    std::uint8_t* const vbptr = object + 4;
-    Store(object, shape.primary);
-    Store(vbptr + Entry(vbptr, 1), shape.thread);
-    Store(vbptr + Entry(vbptr, 1) + 4, shape.handle);
-    Store(vbptr + Entry(vbptr, 2), shape.queue);
-    Store(object + Entry(vbptr, 1), static_cast<std::uint32_t>(Entry(vbptr, 1) - shape.threadDistance));
-    Store(object + Entry(vbptr, 2), static_cast<std::uint32_t>(Entry(vbptr, 2) - shape.queueDistance));
-}
-
-const ClassShape kWindowedApp{vbtables::kCWindowedApp, vbtables::kCWindowedApp_messaged, 0x20, 0x4c, vtables::kCWindowedApp, vtables::kCWindowedApp_thread,
-                                  vtables::kCWindowedApp_handle, vtables::kCWindowedApp_queue, 0x1c, 0x48};
-const ClassShape kDirectXApplication{vbtables::kDirectXCApplication, vbtables::kDirectXCApplication_messaged, 0x24, 0x50, vtables::kDirectXCApplication,
-                                         vtables::kDirectXCApplication_thread, vtables::kDirectXCApplication_handle,
-                                         vtables::kDirectXCApplication_queue, 0x20, 0x4c};
-const ClassShape kGameApp{vbtables::kCGameApp, vbtables::kCGameApp_messaged, 0x40, 0x6c, vtables::kCGameApp, vtables::kCGameApp_thread,
-                              vtables::kCGameApp_handle, vtables::kCGameApp_queue, 0x3c, 0x68};
-const ClassShape kGameAppDraw{vbtables::kCGameAppDraw, vbtables::kCGameAppDraw_messaged, 0x48, 0x74, vtables::kCGameAppDraw, vtables::kCGameAppDraw_thread,
-                                  vtables::kCGameAppDraw_handle, vtables::kCGameAppDraw_queue, 0x44, 0x70};
+const ClassVtables kWindowedApp{vtables::kCWindowedApp, vtables::kCWindowedApp_thread, vtables::kCWindowedApp_handle,
+                                vtables::kCWindowedApp_queue, 0x1c, 0x48};
+const ClassVtables kDirectXApplication{vtables::kDirectXCApplication, vtables::kDirectXCApplication_thread,
+                                       vtables::kDirectXCApplication_handle, vtables::kDirectXCApplication_queue,
+                                       0x20, 0x4c};
+const ClassVtables kGameApp{vtables::kCGameApp, vtables::kCGameApp_thread, vtables::kCGameApp_handle,
+                            vtables::kCGameApp_queue, 0x3c, 0x68};
+const ClassVtables kGameAppDraw{vtables::kCGameAppDraw, vtables::kCGameAppDraw_thread, vtables::kCGameAppDraw_handle,
+                                vtables::kCGameAppDraw_queue, 0x44, 0x70};
 
 }  // namespace
 
-using AppCtorFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t instance, std::uint32_t b, std::uint32_t c,
-                                     std::uint32_t mostDerived);
-
-void* __fastcall Win32_CMessagedThread_Construct(void* self, void* edx, std::uint32_t a, std::uint32_t b,
-                                                 std::uint32_t mostDerived);
-void* __fastcall Win32_CApplication_Construct(void* self, void* edx, std::uint32_t instance, std::uint32_t mostDerived);
-void* __fastcall Win32_CWindowedApp_Construct(void* self, void* edx, std::uint32_t instance, std::uint32_t b,
-                                              std::uint32_t c, std::uint32_t mostDerived);
-void* __fastcall DirectX_CApplication_Construct(void* self, void* edx, std::uint32_t instance, std::uint32_t b,
-                                                std::uint32_t c, std::uint32_t mostDerived);
-void* __fastcall DirectX_CGameApp_Construct(void* self, void* edx, std::uint32_t instance, std::uint32_t b,
-                                            std::uint32_t c, std::uint32_t mostDerived);
-void* __fastcall DirectX_CGameAppDraw_Construct(void* self, void* edx, std::uint32_t instance, std::uint32_t b,
-                                                std::uint32_t c, std::uint32_t mostDerived);
+s3re::game::framework::CMessagedThread* __fastcall Win32_CMessagedThread_Construct(s3re::game::framework::CMessagedThread* self, void* edx, std::uint32_t a,
+                                                            std::uint32_t b, std::uint32_t mostDerived);
+s3re::game::framework::CApplication* __fastcall Win32_CApplication_Construct(s3re::game::framework::CApplication* self, void* edx, std::uint32_t instance,
+                                                      std::uint32_t mostDerived);
+s3re::game::framework::CWindowedApp* __fastcall Win32_CWindowedApp_Construct(s3re::game::framework::CWindowedApp* self, void* edx, std::uint32_t instance,
+                                                      const char* commandLine, std::uint32_t showCommand,
+                                                      std::uint32_t mostDerived);
+s3re::game::framework::CDirectXApplication* __fastcall DirectX_CApplication_Construct(s3re::game::framework::CDirectXApplication* self, void* edx,
+                                                               std::uint32_t instance, const char* commandLine,
+                                                               std::uint32_t showCommand, std::uint32_t mostDerived);
+s3re::game::framework::CGameApp* __fastcall DirectX_CGameApp_Construct(s3re::game::framework::CGameApp* self, void* edx, std::uint32_t instance,
+                                                const char* commandLine, std::uint32_t showCommand,
+                                                std::uint32_t mostDerived);
+s3re::game::framework::CGameAppDraw* __fastcall DirectX_CGameAppDraw_Construct(s3re::game::framework::CGameAppDraw* self, void* edx, std::uint32_t instance,
+                                                        const char* commandLine, std::uint32_t showCommand,
+                                                        std::uint32_t mostDerived);
 
 using MessagedThreadCtorFn = decltype(&Win32_CMessagedThread_Construct);
 S3RE_HOOK(0x0060f290, Win32_CMessagedThread_Construct, MessagedThreadCtorFn, Original_Win32_CMessagedThread_Construct,
@@ -178,114 +177,118 @@ S3RE_HOOK(0x005b58d0, DirectX_CGameAppDraw_Construct, decltype(&DirectX_CGameApp
           DirectX_CGameAppDraw_Construct);
 
 // Purpose: constructor of a thread with a message queue.
-void* __fastcall Win32_CMessagedThread_Construct(void* self, void* /*edx*/, std::uint32_t a, std::uint32_t b,
-                                                 std::uint32_t mostDerived) {
-    std::uint8_t* const object = Bytes(self);
+s3re::game::framework::CMessagedThread* __fastcall Win32_CMessagedThread_Construct(s3re::game::framework::CMessagedThread* self, void* /*edx*/, std::uint32_t a,
+                                                            std::uint32_t b, std::uint32_t mostDerived) {
     if (mostDerived != 0) {
-        Store(object, vbtables::kCMessagedThread);
-        reinterpret_cast<framework::CThread*>(object + 0xc)->Construct(a, b);
-        reinterpret_cast<framework::CMessageQueue*>(object + 0x34)->Construct(0);
+        self->vbtable = VbtableAt(vbtables::kCMessagedThread);
+        framework::ThreadPartOf(self)->Construct(a, b);
+        framework::QueuePartOf(self)->Construct(0);
     }
-    Store(object + 4, 0);  // the started event
-    std::uint8_t* const vbptr = object;
-    Store(vbptr + Entry(vbptr, 1), vtables::kCMessagedThread_thread);
-    Store(vbptr + Entry(vbptr, 1) + 4, vtables::kCMessagedThread_handle);
-    Store(vbptr + Entry(vbptr, 2), vtables::kCMessagedThread_queue);
-    Store(vbptr - 4 + Entry(vbptr, 1), static_cast<std::uint32_t>(Entry(vbptr, 1) - 0xc));
+    self->startedEvent = nullptr;
+    const std::int32_t* const* const vbptr = &self->vbtable;
+    VirtualBase<framework::CThread>(vbptr, 1)->vtable = vtables::kCMessagedThread_thread;
+    VirtualBase<framework::CThread>(vbptr, 1)->handle.vtable = vtables::kCMessagedThread_handle;
+    VirtualBase<framework::CMessageQueue>(vbptr, 2)->vtable = vtables::kCMessagedThread_queue;
+    Vtordisp(vbptr, 1) = (*vbptr)[1] - 0xc;
     return self;
 }
 
 // Purpose: constructor of the (one) application object: remembers it in
 // the application pointer and makes the current thread its thread.
-void* __fastcall Win32_CApplication_Construct(void* self, void* /*edx*/, std::uint32_t instance,
-                                              std::uint32_t mostDerived) {
-    std::uint8_t* const object = Bytes(self);
+s3re::game::framework::CApplication* __fastcall Win32_CApplication_Construct(s3re::game::framework::CApplication* self, void* /*edx*/, std::uint32_t instance,
+                                                      std::uint32_t mostDerived) {
     if (mostDerived != 0) {
-        Store(object + 4, vbtables::kWin32CApplication);
-        reinterpret_cast<framework::CThread*>(object + 0x10)->Construct(0, 0);
+        self->vbtable = VbtableAt(vbtables::kWin32CApplication);
+        framework::ThreadPartOf(self)->Construct(0, 0);
     }
-    Store(object + 8, instance);
-    std::uint8_t* const vbptr = object + 4;
-    Store(object, vtables::kCApplication);
-    Store(vbptr + Entry(vbptr, 1), vtables::kCApplication_vbase);
-    Store(vbptr + Entry(vbptr, 1) + 4, vtables::kCApplication_vbase4);
-    Store(object + Entry(vbptr, 1), static_cast<std::uint32_t>(Entry(vbptr, 1) - 0xc));
+    self->instance = instance;
+    const std::int32_t* const* const vbptr = &self->vbtable;
+    self->vtable = vtables::kCApplication;
+    VirtualBase<framework::CThread>(vbptr, 1)->vtable = vtables::kCApplication_vbase;
+    VirtualBase<framework::CThread>(vbptr, 1)->handle.vtable = vtables::kCApplication_vbase4;
+    Vtordisp(vbptr, 1) = (*vbptr)[1] - 0xc;
     if (g_app.get() != nullptr) {
         S3RE_CALL(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed)(
             texts::kOnlyOneApplication.c_str(), texts::kClassesFile.c_str(), kLineSecondApplication);
         return self;  // (not reached: the assertion throws)
     }
-    g_app = object;
+    g_app = reinterpret_cast<std::uint8_t*>(self);
     const auto handle = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_importGetCurrentThread.get()()));
-    reinterpret_cast<framework::CWin32Handle*>(vbptr + Entry(vbptr, 1) + 4)->Set(handle, 0);
+    VirtualBase<framework::CThread>(vbptr, 1)->handle.Set(handle, 0);
     const std::uint32_t threadId =
         S3RE_CALL_AS(kGetCurrentThreadId, msvc6::ImportThunk_622a41, std::uint32_t(__stdcall*)())();
-    Store(vbptr + Entry(vbptr, 1) + 0x14, threadId);
+    VirtualBase<framework::CThread>(vbptr, 1)->threadId = threadId;
     return self;
 }
 
 // Purpose: constructor of a windowed application.
-void* __fastcall Win32_CWindowedApp_Construct(void* self, void* /*edx*/, std::uint32_t instance, std::uint32_t b,
-                                              std::uint32_t c, std::uint32_t mostDerived) {
-    std::uint8_t* const object = Bytes(self);
+s3re::game::framework::CWindowedApp* __fastcall Win32_CWindowedApp_Construct(s3re::game::framework::CWindowedApp* self, void* /*edx*/, std::uint32_t instance,
+                                                      const char* commandLine, std::uint32_t showCommand,
+                                                      std::uint32_t mostDerived) {
     if (mostDerived != 0) {
-        ConstructVirtualBases(object, kWindowedApp);
+        ConstructVirtualBases(self, vbtables::kCWindowedApp, vbtables::kCWindowedApp_messaged);
     }
-    S3RE_CALL(kApplicationConstruct, Win32_CApplication_Construct)(object, nullptr, instance, 0);
-    reinterpret_cast<framework::CMessagedThread*>(object + 0xc)->Construct(0, 0, 0);
-    Store(object + 0x14, b);
-    Store(object + 0x18, c);
-    StoreVtables(object, kWindowedApp);
+    S3RE_CALL(kApplicationConstruct, Win32_CApplication_Construct)(self, nullptr, instance, 0);
+    // (the CMessagedThread base at +0xc, converted without a null check as the original does)
+    CMessagedThread& messaged = *self;
+    messaged.Construct(0, 0, 0);
+    self->commandLine = commandLine;
+    self->showCommand = showCommand;
+    StoreVtables(self, kWindowedApp);
     return self;
 }
 
 // Purpose: constructor of the DirectX application (inactive at first).
-void* __fastcall DirectX_CApplication_Construct(void* self, void* /*edx*/, std::uint32_t instance, std::uint32_t b,
-                                                std::uint32_t c, std::uint32_t mostDerived) {
-    std::uint8_t* const object = Bytes(self);
+s3re::game::framework::CDirectXApplication* __fastcall DirectX_CApplication_Construct(s3re::game::framework::CDirectXApplication* self, void* /*edx*/,
+                                                               std::uint32_t instance, const char* commandLine,
+                                                               std::uint32_t showCommand, std::uint32_t mostDerived) {
     if (mostDerived != 0) {
-        ConstructVirtualBases(object, kDirectXApplication);
+        ConstructVirtualBases(self, vbtables::kDirectXCApplication, vbtables::kDirectXCApplication_messaged);
     }
-    S3RE_CALL(kWindowedAppConstruct, Win32_CWindowedApp_Construct)(object, nullptr, instance, b, c, 0);
-    object[0x1c] = 0;  // not active
-    StoreVtables(object, kDirectXApplication);
+    S3RE_CALL(kWindowedAppConstruct, Win32_CWindowedApp_Construct)(self, nullptr, instance, commandLine, showCommand,
+                                                                   0);
+    self->active = 0;
+    StoreVtables(self, kDirectXApplication);
     return self;
 }
 
 // Purpose: constructor of the game application (an empty thread list).
-void* __fastcall DirectX_CGameApp_Construct(void* self, void* /*edx*/, std::uint32_t instance, std::uint32_t b,
-                                            std::uint32_t c, std::uint32_t mostDerived) {
-    std::uint8_t* const object = Bytes(self);
+s3re::game::framework::CGameApp* __fastcall DirectX_CGameApp_Construct(s3re::game::framework::CGameApp* self, void* /*edx*/, std::uint32_t instance,
+                                                const char* commandLine, std::uint32_t showCommand,
+                                                std::uint32_t mostDerived) {
     if (mostDerived != 0) {
-        ConstructVirtualBases(object, kGameApp);
+        ConstructVirtualBases(self, vbtables::kCGameApp, vbtables::kCGameApp_messaged);
     }
-    S3RE_CALL(kDirectXApplicationConstruct, DirectX_CApplication_Construct)(object, nullptr, instance, b, c,
-                                                                                       0);
-    std::uint8_t* const bag = object + 0x20;
-    reinterpret_cast<framework::CObject*>(bag)->Construct();
-    for (std::uint32_t at = 8; at <= 0x18; at += 4) {  // noqa-style: offsets
-        Store(bag + at, 0);
-    }
-    Store(bag + 4, vtables::kGameThreadBagList);
-    Store(bag, vtables::kGameThreadBag);
-    Store(bag + 4, vtables::kGameThreadPtrSList);
-    Store(bag + 8, kListUnk04);
-    StoreVtables(object, kGameApp);
+    S3RE_CALL(kDirectXApplicationConstruct, DirectX_CApplication_Construct)(self, nullptr, instance, commandLine,
+                                                                            showCommand, 0);
+    framework::CWaitableBag* const bag = &self->threads;
+    bag->Construct();
+    framework::PtrSList& list = bag->waitables;
+    list.unk04 = 0;
+    list.last = nullptr;
+    list.count = 0;
+    list.allocator = nullptr;
+    list.deallocator = nullptr;
+    list.vtable = vtables::kGameThreadBagList;
+    bag->vtable = vtables::kGameThreadBag;
+    list.vtable = vtables::kGameThreadPtrSList;
+    list.unk04 = kListUnk04;
+    StoreVtables(self, kGameApp);
     return self;
 }
 
 // Purpose: constructor of the drawing game application (its main window
 // not made yet, counted as its own).
-void* __fastcall DirectX_CGameAppDraw_Construct(void* self, void* /*edx*/, std::uint32_t instance, std::uint32_t b,
-                                                std::uint32_t c, std::uint32_t mostDerived) {
-    std::uint8_t* const object = Bytes(self);
+s3re::game::framework::CGameAppDraw* __fastcall DirectX_CGameAppDraw_Construct(s3re::game::framework::CGameAppDraw* self, void* /*edx*/, std::uint32_t instance,
+                                                        const char* commandLine, std::uint32_t showCommand,
+                                                        std::uint32_t mostDerived) {
     if (mostDerived != 0) {
-        ConstructVirtualBases(object, kGameAppDraw);
+        ConstructVirtualBases(self, vbtables::kCGameAppDraw, vbtables::kCGameAppDraw_messaged);
     }
-    S3RE_CALL(kGameAppConstruct, DirectX_CGameApp_Construct)(object, nullptr, instance, b, c, 0);
-    Store(object + 0x3c, 0);
-    object[0x40] = 1;
-    StoreVtables(object, kGameAppDraw);
+    S3RE_CALL(kGameAppConstruct, DirectX_CGameApp_Construct)(self, nullptr, instance, commandLine, showCommand, 0);
+    self->mainWindow = nullptr;
+    self->ownsWindow = 1;
+    StoreVtables(self, kGameAppDraw);
     return self;
 }
 
@@ -310,21 +313,31 @@ alignas(16) std::uint8_t g_arena[kArenaBytes];
 constexpr std::uint32_t kObjectAt = 0x40;
 constexpr std::uint32_t kVbtableAt = 0x10;
 
+using MessagedFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b,
+                                      std::uint32_t mostDerived);
+using ApplicationFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t instance, std::uint32_t mostDerived);
+using AppCtorFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t instance, std::uint32_t b, std::uint32_t c,
+                                     std::uint32_t mostDerived);
+
 struct Functions {
-    MessagedThreadCtorFn messaged;
-    ApplicationCtorFn application;
+    MessagedFn messaged;
+    ApplicationFn application;
     AppCtorFn windowed, directx, game, draw;
 };
 
 Functions Originals() {
-    return {Original_Win32_CMessagedThread_Construct, Original_Win32_CApplication_Construct,
-            Original_Win32_CWindowedApp_Construct,    Original_DirectX_CApplication_Construct,
-            Original_DirectX_CGameApp_Construct,      Original_DirectX_CGameAppDraw_Construct};
+    return {test::AnyFunction(Original_Win32_CMessagedThread_Construct),
+            test::AnyFunction(Original_Win32_CApplication_Construct),
+            test::AnyFunction(Original_Win32_CWindowedApp_Construct),
+            test::AnyFunction(Original_DirectX_CApplication_Construct),
+            test::AnyFunction(Original_DirectX_CGameApp_Construct),
+            test::AnyFunction(Original_DirectX_CGameAppDraw_Construct)};
 }
 
 Functions Ours() {
-    return {&Win32_CMessagedThread_Construct, &Win32_CApplication_Construct, &Win32_CWindowedApp_Construct,
-            &DirectX_CApplication_Construct,  &DirectX_CGameApp_Construct,   &DirectX_CGameAppDraw_Construct};
+    return {test::AnyFunction(&Win32_CMessagedThread_Construct), test::AnyFunction(&Win32_CApplication_Construct),
+            test::AnyFunction(&Win32_CWindowedApp_Construct),    test::AnyFunction(&DirectX_CApplication_Construct),
+            test::AnyFunction(&DirectX_CGameApp_Construct),      test::AnyFunction(&DirectX_CGameAppDraw_Construct)};
 }
 
 struct Outcome {
@@ -416,8 +429,9 @@ void Compare(test::Context& ctx, const Functions& ours, int cases) {
 
 void* __fastcall WrongGameApp(void* self, void* edx, std::uint32_t instance, std::uint32_t b, std::uint32_t c,
                               std::uint32_t mostDerived) {
-    void* const r = DirectX_CGameApp_Construct(self, edx, instance, b, c, mostDerived);
-    Store(Bytes(self) + 0x28, 0);  // wrong: the list's +4 not 0x7f
+    auto* const app = static_cast<CGameApp*>(self);
+    CGameApp* const r = DirectX_CGameApp_Construct(app, edx, instance, reinterpret_cast<const char*>(b), c, mostDerived);
+    app->threads.waitables.unk04 = 0;  // wrong: the list's +4 not 0x7f
     return r;
 }
 

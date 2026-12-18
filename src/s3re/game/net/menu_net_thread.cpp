@@ -101,7 +101,7 @@ std::uint32_t __fastcall StringVectorDestructor_414770(s3re::watcom::VectorBase*
 
 namespace s3re::game {
 
-void __fastcall Win32_CMessagedThread_Destructor(void* self, void* edx);  // framework/win32_app_destructors.cpp
+void __fastcall Win32_CMessagedThread_Destructor(s3re::game::framework::ThreadThis<s3re::game::framework::CMessagedThread>* self, void* edx);  // framework/win32_app_destructors.cpp
 void NoOp();  // game/ai/ai_constant_slots.cpp
 std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void*,
                                           s3re::watcom::SLink* node);       // game/framework/framework_small.cpp
@@ -148,7 +148,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kStringVectorDestroy = S3RE_CODE(0x00414770, S
 S3RE_CODE_CONSTANT std::uintptr_t kInternetHandleDestroy = S3RE_CODE(0x00618560, Win32_CInternetHandle_Destroy);  // Win32::CInternetHandle::~CInternetHandle (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kMessagedThreadDestroy = S3RE_CODE(0x0060f340, Win32_CMessagedThread_Destructor);  // Win32::CMessagedThread::~CMessagedThread (ours)
 
-
 constexpr std::uint32_t kTimerBytes = 0x30;
 constexpr std::uint32_t kLineTimer = 83;            // MenuNetThread.cpp line of the timer's VERIFY
 constexpr std::uint32_t kTimerPeriodMs = 500;
@@ -157,7 +156,6 @@ constexpr std::uint32_t kStateJoin = 4;             // CMenuSharedData +8 (reque
 constexpr std::uint32_t kStateCreate = 5;
 constexpr std::int32_t kPollIntervalMs = 2500;
 constexpr std::uint32_t kRunningSessionPlainBytes = 0x50;  // CRunningSession: the bytes before its string
-constexpr std::uint32_t kHandlePart = 4;
 constexpr std::uintptr_t kFtpDestroyPart = 0xac;  // CFTPThread::~CFTPThread's ECX: the object + 0xac
 
 #pragma pack(push, 1)
@@ -239,8 +237,8 @@ s3re::game::menus::CNetThread* __fastcall MenuCNetThread_Construct(s3re::game::m
 
 // Purpose: Destroys the menu's network thread (timer, texts, the objects it
 // waits for, then the game thread).
-void __fastcall MenuCNetThread_Destroy(std::uintptr_t part, void*) {
-    menus::CNetThread* const thread = AsThread(part - kHandlePart);
+void __fastcall MenuCNetThread_Destroy(s3re::game::framework::CWin32Handle* self, void*) {
+    menus::CNetThread* const thread = framework::ObjectOfHandle<menus::CNetThread>(self);
     thread->vtable = vtables::kMenuCNetThread;
     thread->handle.vtable = vtables::kMenuCNetThread_sub4;
     if (thread->timer != nullptr) {
@@ -334,8 +332,10 @@ void __fastcall CFTPThread_Destroy(std::uintptr_t part, void*) {
     EraseAndTidy(&ftp->host);
     ftp->session.Destroy();
     ftp->connection.Destroy();
-    // (the original's ECX here: the object + 0x10, inside the connection)
-    S3RE_CALL(0x0060f340, Win32_CMessagedThread_Destructor)(reinterpret_cast<void*>(part - 0x9c), nullptr);
+    // (the original's ECX here: the object + 0x10, inside the connection: the
+    // place ~CMessagedThread gets for the CMessagedThread base at +0)
+    S3RE_CALL(0x0060f340, Win32_CMessagedThread_Destructor)(framework::ThreadPlace<framework::CMessagedThread>(ftp),
+                                                           nullptr);
 }
 
 S3RE_HOOK(0x0045eee0, MenuCNetThread_Construct, decltype(&MenuCNetThread_Construct), Original_MenuCNetThread_Construct, MenuCNetThread_Construct);

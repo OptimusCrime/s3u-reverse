@@ -68,10 +68,6 @@ constexpr std::uint32_t kLineWindowedAppStart = 432;
 
 using CtorFn = void*(__fastcall*)(void* self, void* edx);
 
-std::uint32_t& Dword(void* self, std::ptrdiff_t offset) {  // raw-ok: vtable slots of the derived objects
-    return *reinterpret_cast<std::uint32_t*>(static_cast<std::uint8_t*>(self) + offset);
-}
-
 template <typename Target>
 void* ConstructWindowPart(Target baseConstructor, void* self, std::uint32_t vtable) {
     reinterpret_cast<CtorFn>(baseConstructor)(self, nullptr);
@@ -106,7 +102,7 @@ s3re::game::framework::CWaitable* __fastcall Win32_CMutex_Construct(s3re::game::
 std::uint32_t __fastcall Win32_CWin32Waitable_IsSame(framework::CWaitable* self, void* edx, void* other);
 std::uint32_t __fastcall Win32_GetTimeout(std::uint32_t kind);
 std::uint32_t __fastcall DirectX_GetTimeout(std::uint32_t kind);
-void __fastcall Win32_CApplication_Destroy(void* self, void* edx);
+void __fastcall Win32_CApplication_Destroy(s3re::game::framework::ThreadThis<s3re::game::framework::CApplication>* self, void* edx);
 void __fastcall Win32_CMessageQueue_OnIdle(void* self, void* edx);
 void __fastcall Win32_CApplication_Start(void* self, void* edx);
 void __fastcall Win32_CWindowedApp_Start(void* self, void* edx);
@@ -190,15 +186,15 @@ std::uint32_t __fastcall DirectX_GetTimeout(std::uint32_t kind) {
 
 // Purpose: Destructor of the framework's application object: restores the
 // base vtables and forgets the global application pointer.
-void __fastcall Win32_CApplication_Destroy(void* self, void* /*edx*/) {
-    auto displacement = [self]() {
-        return reinterpret_cast<const std::int32_t*>(Dword(self, -0x10))[1];
-    };
-    Dword(self, -0x14) = vtables::kCApplication;
-    Dword(self, -0x10 + displacement()) = vtables::kCApplication_vbase;
-    Dword(self, -0xc + displacement()) = vtables::kCApplication_vbase4;
-    const std::int32_t last = displacement();
-    Dword(self, -0x14 + last) = static_cast<std::uint32_t>(last - 0xc);  // the vtordisp
+void __fastcall Win32_CApplication_Destroy(s3re::game::framework::ThreadThis<s3re::game::framework::CApplication>* self,
+                                           void* /*edx*/) {
+    framework::CApplication* const app = framework::ObjectFromThread(self);
+    const std::int32_t* const* const vbptr = &app->vbtable;
+    app->vtable = vtables::kCApplication;
+    framework::VirtualBase<framework::CThread>(vbptr, 1)->vtable = vtables::kCApplication_vbase;
+    framework::VirtualBase<framework::CThread>(vbptr, 1)->handle.vtable = vtables::kCApplication_vbase4;
+    const std::int32_t last = (*vbptr)[1];
+    framework::Vtordisp(vbptr, 1) = last - 0xc;
     g_app = nullptr;
 }
 
