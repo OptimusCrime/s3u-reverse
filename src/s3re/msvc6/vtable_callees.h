@@ -150,7 +150,6 @@ struct CSoundData;
 namespace s3re::game::ui {
 struct CControl;
 struct CGroupControl;
-struct CScreen;
 struct CScreenElement;
 struct CScreenGroup;
 struct CStaticSurface;
@@ -180,14 +179,14 @@ struct DecoderState;
 
 namespace s3re::watcom {
 struct PtrVector;
-struct SkipNonTempBase;
 struct SLink;
-struct StringKeyVal;
-struct ValListObject;
-struct VectorBase;
 struct SListObject;
 template <typename Value>
 struct SkipListDict;
+struct SkipNonTempBase;
+struct StringKeyVal;
+struct ValListObject;
+struct VectorBase;
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -353,8 +352,8 @@ std::uint32_t __fastcall MenuDrawThread_OnModalDialogResult(s3re::game::menus::C
 std::uint32_t __fastcall MenuDrawThread_OnGameEnded(s3re::game::menus::CDrawThread* self, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);  // 0x496190 game/ui/draw_thread_game_ended.cpp
 std::uint32_t __fastcall MenuDrawThread_OnCreditsResult(s3re::game::menus::CDrawThread* self, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code, std::uint32_t);  // 0x496170 game/ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawThread_OnCampaignEndResult(s3re::game::menus::CDrawThread* self, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code, std::uint32_t);  // 0x496c30 game/ui/menu_thread_members.cpp
-std::uint32_t __fastcall MenuDrawer_RestoreSurfaces(s3re::game::menus::CDrawer* self, void*);  // 0x498690 game/ui/menu_thread_members.cpp
-std::uint32_t __fastcall MenuDrawer_ReleaseSurfaces(s3re::game::menus::CDrawer* self, void*, std::uint32_t flag);  // 0x498640 game/ui/menu_thread_members.cpp
+std::uint32_t __fastcall MenuDrawer_RestoreSurfaces(s3re::game::menus::CDrawer* drawer, void*);  // 0x498690 game/ui/menu_thread_members.cpp
+std::uint32_t __fastcall MenuDrawer_ReleaseSurfaces(s3re::game::menus::CDrawer* drawer, void*, std::uint32_t flag);  // 0x498640 game/ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawer_SetDisplayMode(s3re::game::menus::CDrawer* self, void*);  // 0x497ed0 game/ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawer_InitSurfaces(s3re::game::menus::CDrawer* self, void*, std::uint32_t flag);  // 0x497ef0 game/ui/menu_drawer_surfaces.cpp
 s3re::game::net::CRequestType* __fastcall CRequestType_ScalarDeletingDestructor(s3re::game::net::CRequestType* self, void*, std::uint32_t flags);  // 0x49d790 game/net/net_help_types.cpp
@@ -1490,7 +1489,7 @@ std::uint32_t __stdcall SkipDictKeyLess_428100(std::uint32_t node, std::uint32_t
 std::uint32_t __fastcall SkipNewNode_4a6d40(s3re::watcom::SkipNonTempBase* self, void* edx, std::uint32_t pair, std::int32_t level);  // 0x4a6d40 watcom/skiplist_nodes2.cpp
 void __fastcall InitUpTo_4293d0(s3re::watcom::VectorBase* self, void*, std::int32_t n);  // 0x4293d0 watcom/vector_init.cpp
 void __fastcall InitUpTo_429040(s3re::watcom::VectorBase* self, void*, std::int32_t n);  // 0x429040 watcom/vector_init.cpp
-std::uint32_t __fastcall VectorFind_5df740(VectorBase* self, void*, const void* value, std::uint32_t, std::int32_t* index);  // 0x5df740 watcom/lobby_containers.cpp
+std::uint32_t __fastcall VectorFind_5df740(s3re::watcom::VectorBase* self, void*, const void* value, std::uint32_t, std::int32_t* index);  // 0x5df740 watcom/lobby_containers.cpp
 std::uint32_t __stdcall PlayerVectorEquivalent(std::uint32_t a, std::uint32_t b);  // 0x437530 watcom/vector_callbacks.cpp
 std::uint32_t __fastcall OrderedFind_437c30(s3re::watcom::VectorBase* self, void*, const void* element, std::int32_t, std::int32_t* index);  // 0x437c30 watcom/sorted_find.cpp
 std::uint32_t __fastcall SortedFind_437eb0(s3re::watcom::VectorBase* self, void*, const void* element, std::int32_t mode, std::int32_t* index);  // 0x437eb0 watcom/sorted_find.cpp
@@ -1566,7 +1565,7 @@ void __fastcall ValListDelete_5dfe40(const s3re::watcom::ValListObject* self, vo
 void __fastcall InitUpTo_5df410(s3re::watcom::VectorBase* self, void*, std::int32_t n);  // 0x5df410 watcom/vector_init.cpp
 void __fastcall InitUpTo_5deae0(s3re::watcom::VectorBase* self, void*, std::int32_t n);  // 0x5deae0 watcom/vector_init.cpp
 std::uint32_t __stdcall VectorCallback_5dd880(std::uint32_t a, std::uint32_t b);  // 0x5dd880 watcom/vector_callbacks.cpp
-std::uint32_t __fastcall VectorFind_5df140(VectorBase* self, void*, const void* value, std::uint32_t, std::int32_t* index);  // 0x5df140 watcom/lobby_containers.cpp
+std::uint32_t __fastcall VectorFind_5df140(s3re::watcom::VectorBase* self, void*, const void* value, std::uint32_t, std::int32_t* index);  // 0x5df140 watcom/lobby_containers.cpp
 void __fastcall InitUpTo_5dff30(s3re::watcom::VectorBase* self, void*, std::int32_t n);  // 0x5dff30 watcom/vector_init.cpp
 std::uint32_t __fastcall SortedFind_5e0280(s3re::watcom::VectorBase* self, void*, const void* element, std::int32_t mode, std::int32_t* index);  // 0x5e0280 watcom/sorted_find.cpp
 std::uint32_t __stdcall VectorCallback_5ddb80(std::uint32_t a, std::uint32_t b);  // 0x5ddb80 watcom/vector_callbacks.cpp
