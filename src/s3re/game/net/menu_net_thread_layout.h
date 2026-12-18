@@ -60,7 +60,6 @@ struct CNetThread : framework::CGameThread {
     void RefreshConnectionShortcuts();
     void RefreshSessionLists();
     void ResetSessions(std::uint32_t state);
-    std::uint32_t ScalarDeletingDestructor(std::uint32_t flags);
     void SendTypedKeys();
     void Step();
     // </generated methods>

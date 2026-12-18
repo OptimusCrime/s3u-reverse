@@ -296,10 +296,10 @@ constinit const GameVariable<ShadowSpanState> g_shadowSpan{0x7e8e08};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_skipListRandomBits{0x7e8e24};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_caughtStructuredGuard{0x7e8e28};  // raw-ok
 constinit const GameVariable<framework::CStructuredException> g_caughtStructuredException{0x7e8e30};  // raw-ok
-constinit const GameVariable<std::uint8_t*> g_app{0x7e9168};  // raw-ok
+constinit const GameVariable<framework::CApplication*> g_app{0x7e9168};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_debugSwitch{0x7e916c};  // raw-ok
 constinit const GameVariable<std::int32_t> g_windowObjectOffset{0x7e9170};  // raw-ok
-constinit const GameVariable<void*> g_windowBeingCreated{0x7e9174};  // raw-ok
+constinit const GameVariable<framework::CWindowBase*> g_windowBeingCreated{0x7e9174};  // raw-ok
 constinit const GameVariable<std::uint16_t> g_emptyTextWord{0x7e9178};  // raw-ok
 constinit const GameVariable<std::uint8_t[0x78]> g_cdAudioWindows{0x7e9180};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_cdAudioWindowKey{0x7e91f8};  // raw-ok

@@ -20,7 +20,6 @@ void __fastcall MenuCNetThread_PollSession(s3re::game::menus::CNetThread* self, 
 void __fastcall MenuCNetThread_RefreshConnectionShortcuts(s3re::game::menus::CNetThread* self, void* edx);
 void __fastcall MenuCNetThread_RefreshSessionLists(s3re::game::menus::CNetThread* self, void* edx);
 void __fastcall MenuCNetThread_ResetSessions(s3re::game::menus::CNetThread* self, void* edx, std::uint32_t state);
-std::uint32_t __fastcall MenuCNetThread_ScalarDeletingDestructor(std::uintptr_t self, void* edx, std::uint32_t flags);
 void __fastcall MenuCNetThread_SendTypedKeys(s3re::game::menus::CNetThread* self, void* edx);
 void __fastcall MenuCNetThread_Step(s3re::game::menus::CNetThread* self, void* edx);
 
@@ -57,9 +56,6 @@ __forceinline void CNetThread::RefreshSessionLists() {
 }
 __forceinline void CNetThread::ResetSessions(std::uint32_t state) {
     return S3RE_CALL(0x00461a20, s3re::game::MenuCNetThread_ResetSessions)(this, nullptr, state);
-}
-__forceinline std::uint32_t CNetThread::ScalarDeletingDestructor(std::uint32_t flags) {
-    return S3RE_CALL(0x0045f030, s3re::game::MenuCNetThread_ScalarDeletingDestructor)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr, flags);
 }
 __forceinline void CNetThread::SendTypedKeys() {
     return S3RE_CALL(0x00462650, s3re::game::MenuCNetThread_SendTypedKeys)(this, nullptr);

@@ -116,7 +116,7 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __stdcall DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
 s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::framework::CObject* self, void* /*edx*/);                // framework/win32_classes.cpp
-std::uint8_t* __cdecl DirectX_GetApplication();                                     // framework/directx_gamebase.cpp
+s3re::game::framework::CApplication* __cdecl DirectX_GetApplication();                                     // framework/directx_gamebase.cpp
 std::uint32_t __fastcall DirectX_CApplication_IsActive(void* self, void* /*edx*/);  // framework/directx_com_start.cpp
 s3re::game::framework::CSimpleSurface* __fastcall DirectX_CSimpleSurface_Construct4(s3re::game::framework::CSimpleSurface* self, void* /*edx*/, framework::CDirectDraw* a, ddraw::Surface* b,
                                                    ddraw::Surface* c, std::uint32_t d);  // framework/win32_classes.cpp

@@ -157,6 +157,9 @@
 namespace s3re::game {
 struct MessageQueue;
 void __fastcall CFTPThread_Destroy(std::uintptr_t part, void*);  // 0x466280
+void __fastcall CNetThread_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // 0x46a3c0 game/net/net_thread_destroy.cpp
+void __fastcall CNetBounceThread_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // 0x46f640 game/net/net_session_small.cpp
+void __fastcall MenuCNetThread_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // 0x45f170 game/net/menu_net_thread.cpp
 std::uint32_t __fastcall Win32_CTimer_Stop(s3re::game::framework::CTimer* self, void*);  // 0x60d3e0
 void __fastcall Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // 0x60dff0
 }  // namespace s3re::game
@@ -272,12 +275,13 @@ framework::CGameDrawer* Settings() {
 }
 
 // The thread deleting destructors: ECX is the handle part.
-std::uintptr_t DeleteThreadAtPart(std::uintptr_t part, std::uint32_t flags, std::uintptr_t destructor,
-                                  std::uint32_t partOffset) {
-    Call0(destructor, part);
-    const std::uintptr_t object = part - partOffset;
+template <typename Thread>
+Thread* DeleteThreadAtPart(framework::CWin32Handle* part, std::uint32_t flags,
+                           void(__fastcall* destructor)(framework::CWin32Handle*, void*)) {
+    destructor(part, nullptr);
+    Thread* const object = framework::ObjectOfHandle<Thread>(part);
     if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(reinterpret_cast<void*>(object));
+        msvc6::GameOperatorDelete(object);
     }
     return object;
 }
@@ -316,18 +320,18 @@ std::uint32_t LinkRecord(std::uintptr_t self, std::uint32_t linkOffset) {
 // ---------------------------------------------------------------------------
 
 // Purpose: Deletes the in-game network thread.
-std::uint32_t __fastcall CNetThread_ScalarDeletingDestructor(std::uintptr_t part, void*, std::uint32_t flags) {
-    return static_cast<std::uint32_t>(DeleteThreadAtPart(part, flags, kNetThreadDestroy, kHandlePart));
+s3re::game::net::NetThread* __fastcall CNetThread_ScalarDeletingDestructor(s3re::game::framework::CWin32Handle* part, void*, std::uint32_t flags) {
+    return DeleteThreadAtPart<net::NetThread>(part, flags, S3RE_CALL(kNetThreadDestroy, CNetThread_Destroy));
 }
 
 // Purpose: Deletes the single-player echo thread.
-std::uint32_t __fastcall CNetBounceThread_ScalarDeletingDestructor(std::uintptr_t part, void*, std::uint32_t flags) {
-    return static_cast<std::uint32_t>(DeleteThreadAtPart(part, flags, kBounceThreadDestroy, kHandlePart));
+s3re::game::net::BounceThread* __fastcall CNetBounceThread_ScalarDeletingDestructor(s3re::game::framework::CWin32Handle* part, void*, std::uint32_t flags) {
+    return DeleteThreadAtPart<net::BounceThread>(part, flags, S3RE_CALL(kBounceThreadDestroy, CNetBounceThread_Destroy));
 }
 
 // Purpose: Deletes the menu's network thread.
-std::uint32_t __fastcall MenuCNetThread_ScalarDeletingDestructor(std::uintptr_t part, void*, std::uint32_t flags) {
-    return static_cast<std::uint32_t>(DeleteThreadAtPart(part, flags, kMenuNetThreadDestroy, kHandlePart));
+s3re::game::menus::CNetThread* __fastcall MenuCNetThread_ScalarDeletingDestructor(s3re::game::framework::CWin32Handle* part, void*, std::uint32_t flags) {
+    return DeleteThreadAtPart<menus::CNetThread>(part, flags, S3RE_CALL(kMenuNetThreadDestroy, MenuCNetThread_Destroy));
 }
 
 // Purpose: The in-game network thread's shutdown: finishes the `-record`
@@ -822,7 +826,7 @@ void Pair(test::Context& ctx, const char* name, int cases, void (*setup)(test::R
 }
 
 struct Functions {
-    Member1 netDeleting = &CNetThread_ScalarDeletingDestructor;
+    decltype(&CNetThread_ScalarDeletingDestructor) netDeleting = &CNetThread_ScalarDeletingDestructor;
     Member0 netOnExit = static_cast<Member0>(test::AnyFunction(&CNetThread_OnExit));
     Member0 bounceOnExit = test::AnyFunction(&CNetBounceThread_OnExit);
     Member0 initCrc = static_cast<Member0>(test::AnyFunction(&CNetThread_InitCrcTable));
@@ -878,8 +882,9 @@ std::uint32_t PushEffect(const kit::Call& call, const std::uint32_t* raw) {
 
 void CompareAll(test::Context& ctx, const Functions& f, int cases) {
     const auto m0 = [](Member0 fn, std::uintptr_t base, test::Rng&) { return fn(base + kThis, nullptr); };
-    const auto part4 = [](Member1 fn, std::uintptr_t base, test::Rng& r) {
-        return fn(base + kThis + kHandlePart, nullptr, r.Next32());
+    const auto part4 = [](auto fn, std::uintptr_t base, test::Rng& r) {
+        return static_cast<std::uint32_t>(
+            reinterpret_cast<std::uintptr_t>(fn(test::AnyPointer(base + kThis + kHandlePart), nullptr, r.Next32())));
     };
     {
         kit::Stubs stubs;
@@ -894,9 +899,9 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
         Pair(ctx, "CNetThread deleting", cases, NoSetup, Original_CNetThread_ScalarDeletingDestructor,
              f.netDeleting, part4);
         Pair(ctx, "CNetBounceThread deleting", cases, NoSetup, Original_CNetBounceThread_ScalarDeletingDestructor,
-             Member1{&CNetBounceThread_ScalarDeletingDestructor}, part4);
+             &CNetBounceThread_ScalarDeletingDestructor, part4);
         Pair(ctx, "Menus::CNetThread deleting", cases, NoSetup, Original_MenuCNetThread_ScalarDeletingDestructor,
-             Member1{&MenuCNetThread_ScalarDeletingDestructor}, part4);
+             &MenuCNetThread_ScalarDeletingDestructor, part4);
         Pair(ctx, "CNetSession deleting", cases, NoSetup, reinterpret_cast<Member1>(Original_CNetSession_ScalarDeletingDestructor),
              reinterpret_cast<Member1>(&CNetSession_ScalarDeletingDestructor),
              [](Member1 fn, std::uintptr_t base, test::Rng& r) { return fn(base + kThis, nullptr, r.Next32()); });

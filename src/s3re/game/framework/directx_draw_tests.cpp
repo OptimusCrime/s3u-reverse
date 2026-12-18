@@ -364,13 +364,13 @@ bool CompareOnce(test::Context& ctx, const std::vector<Op>& ops, const std::vect
     config.failChance = rng.Below(6);
     config.noInterfaceChance = rng.Below(8);
     const std::uint8_t active = rng.Chance(3, 4) ? 1 : (rng.Chance(1, 2) ? 0 : static_cast<std::uint8_t>(rng.Below(256)));
-    std::uint8_t* const savedApp = g_app.get();
+    framework::CApplication* const savedApp = g_app.get();
     FakeDDraw fakes[2] = {FakeDDraw(seed, config), FakeDDraw(seed, config)};
     Outcome outcomes[2];
     for (int side = 0; side < 2; ++side) {
         FakeDDraw::ResetObjects();
         std::memcpy(FakeDDraw::Game(0)->fields, gameFields, sizeof(gameFields));
-        g_app = g_fakeApplication;
+        g_app = test::AnyPointer(g_fakeApplication);
         g_fakeApplication[kActiveFlag] = active;
         fakes[side].SetArena(arenas[side], kArenaBytes);
         fakes[side].Install();

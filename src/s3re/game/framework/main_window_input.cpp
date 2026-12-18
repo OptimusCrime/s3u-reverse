@@ -124,14 +124,14 @@ std::int32_t __cdecl HostCrt_Mbtowc(wchar_t* wide, const char* text,
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall Win32_CMainWindow_OnDestroy(CSiedlerMainWindowFields* /*self*/, void* /*edx*/,
+std::uint32_t __fastcall Win32_CMainWindow_OnDestroy(s3re::game::framework::CWindowBase* /*self*/, void* /*edx*/,
                                                      void* /*window*/);  // framework/win32_windows.cpp
 void __fastcall CSiedlerMainWindow_ReleaseCursorClip(CSiedlerMainWindowFields* self,
                                                      void*);  // framework/main_window_input.cpp
 std::uint32_t __fastcall DirectX_CDirectXMainWindow_OnActivateApp(
-    void* /*self*/, void* /*edx*/, void* /*window*/, std::uint32_t active,
+    s3re::game::framework::CWindowBase* /*self*/, void* /*edx*/, void* /*window*/, std::uint32_t active,
     std::uint32_t /*threadId*/);  // framework/win32_windows.cpp
-std::uint32_t __fastcall DirectX_CGameMainWindow_WindowProc(void* self, void* /*edx*/, void* window,
+std::uint32_t __fastcall DirectX_CGameMainWindow_WindowProc(s3re::game::framework::CWindowBase* self, void* /*edx*/, void* window,
                                                             std::uint32_t message, std::uint32_t wParam,
                                                             std::uint32_t lParam);  // framework/win32_windows.cpp
 void __fastcall CSiedlerMainWindow_ClipCursorToPoint(CSiedlerMainWindowFields* self,

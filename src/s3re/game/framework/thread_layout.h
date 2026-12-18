@@ -251,7 +251,8 @@ static_assert(sizeof(CGameDrawThread) == 0x54);
 struct CApplication {
     std::uint32_t vtable;          // +0x00
     const std::int32_t* vbtable;   // +0x04
-    std::uint32_t instance;        // +0x08 the constructor's first argument (the program's HINSTANCE;
+    void* instance;                // +0x08 the constructor's first argument (the program's HINSTANCE;
+
                                    //       CConsoleThread's EnterState passes it to CCDAudio::Init)
 };
 static_assert(sizeof(CApplication) == 0xc);

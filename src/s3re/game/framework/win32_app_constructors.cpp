@@ -201,7 +201,7 @@ s3re::game::framework::CApplication* __fastcall Win32_CApplication_Construct(s3r
         self->vbtable = VbtableAt(vbtables::kWin32CApplication);
         framework::ThreadPartOf(self)->Construct(0, 0);
     }
-    self->instance = instance;
+    self->instance = reinterpret_cast<void*>(static_cast<std::uintptr_t>(instance));
     const std::int32_t* const* const vbptr = &self->vbtable;
     self->vtable = vtables::kCApplication;
     VirtualBase<framework::CThread>(vbptr, 1)->vtable = vtables::kCApplication_vbase;
@@ -212,7 +212,8 @@ s3re::game::framework::CApplication* __fastcall Win32_CApplication_Construct(s3r
             texts::kOnlyOneApplication.c_str(), texts::kClassesFile.c_str(), kLineSecondApplication);
         return self;  // (not reached: the assertion throws)
     }
-    g_app = reinterpret_cast<std::uint8_t*>(self);
+    g_app = self;
+
     const auto handle = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_importGetCurrentThread.get()()));
     VirtualBase<framework::CThread>(vbptr, 1)->handle.Set(handle, 0);
     const std::uint32_t threadId =
@@ -344,7 +345,7 @@ struct Outcome {
     std::uint32_t eax = 0;
     std::vector<test::StubCall> calls;
     std::uint8_t arena[kArenaBytes];
-    std::uint8_t* app = nullptr;
+    framework::CApplication* app = nullptr;
 };
 
 bool CompareOnce(test::Context& ctx, const Functions& ours, int index) {
@@ -361,9 +362,9 @@ bool CompareOnce(test::Context& ctx, const Functions& ours, int index) {
     put(kVbtableAt + 8, 0x68 + 4 * rng.Below(8));
     const std::uint32_t a = rng.Next32(), b = rng.Next32(), c = rng.Next32();
     const std::uint32_t mostDerived = rng.Chance(1, 3) ? 0 : (rng.Chance(1, 2) ? 1 : rng.Next32());
-    std::uint8_t* const appBefore =
-        rng.Chance(1, 4) ? reinterpret_cast<std::uint8_t*>(static_cast<std::uintptr_t>(rng.Next32() | 1)) : nullptr;
-    std::uint8_t* const savedApp = g_app.get();
+    framework::CApplication* const appBefore =
+        test::AnyPointer(static_cast<std::uintptr_t>(rng.Chance(1, 4) ? rng.Next32() | 1 : 0));
+    framework::CApplication* const savedApp = g_app.get();
     Outcome out[2];
     for (int run = 0; run < 2; ++run) {
         const Functions f = run == 0 ? Originals() : ours;

@@ -184,8 +184,8 @@ s3re::game::menus::CDrawThread* __fastcall MenusDrawThread_Construct(CDrawThread
 
 // Purpose: Destroys the menu thread: its timer, the list of objects
 // it waits for and its screen's parts, then the game draw thread.
-void __fastcall MenusDrawThread_Destroy(std::uintptr_t handlePart, void*) {
-    auto* const self = reinterpret_cast<CDrawThread*>(handlePart - kHandlePart);
+void __fastcall MenusDrawThread_Destroy(s3re::game::framework::CWin32Handle* handlePart, void*) {
+    auto* const self = framework::ObjectOfHandle<CDrawThread>(handlePart);
     StoreVtables(self);
     if (framework::CTimer* const timer = self->timer; timer != nullptr) {
         framework::DestructorOf(&timer->handle).DeletingDestructor(1);
@@ -332,7 +332,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
     kit::Compare(
         ctx, "~CDrawThread", cases, Setup,
         [&](std::uintptr_t base, test::Rng&) {
-            return Original_MenusDrawThread_Destroy(base + kObject + kHandlePart, nullptr);
+            return Original_MenusDrawThread_Destroy(test::AnyPointer(base + kObject + kHandlePart), nullptr);
         },
         [&](std::uintptr_t base, test::Rng&) { return f.destroy(base + kObject + kHandlePart, nullptr); },
         0xffffffffu, &Effect);

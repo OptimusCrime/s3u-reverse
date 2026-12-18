@@ -262,7 +262,7 @@ struct Globals {
     std::uint16_t paused;
     framework::CWaitable* lock;
     void* sound;
-    std::uint8_t* app;
+    framework::CApplication* app;
 
     static Globals Read() {
         Globals g{};
@@ -368,7 +368,7 @@ Outcome RunOnStart(const Case& c, OnStartFn onStart, std::uint8_t* buffer) {
     *reinterpret_cast<void* const**>(objects + kLock) = g_fakeWaitVtable;
     g_graphicsDataLock = reinterpret_cast<framework::CWaitable*>(objects + kLock);
     g_soundData = objects + kSound;
-    g_app = objects + kApp;
+    g_app = test::AnyPointer(objects + kApp);
     g_campaignMission = c.campaignMission;
     g_cdTriedFirst = c.cdTriedFirst;
     g_installedCd = c.installedCd;

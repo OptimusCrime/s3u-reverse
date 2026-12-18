@@ -124,7 +124,7 @@ s3re::game::framework::CWaitable* __fastcall Win32_CWaitable_Construct(s3re::gam
                                            std::uint32_t b);                             // framework/win32_classes.cpp
 std::uint32_t __fastcall DirectX_CDirectInputDevice_Release(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/);  // framework/directx_input.cpp
 void __fastcall Win32_CWin32Waitable_Destroy(s3re::game::framework::CWin32Handle* self, void*);    // framework/win32_thread_destructors.cpp
-std::uint8_t* __cdecl DirectX_GetApplication();                              // framework/directx_gamebase.cpp
+s3re::game::framework::CApplication* __cdecl DirectX_GetApplication();                              // framework/directx_gamebase.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // framework/win32_errors.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);     // framework/folded_getters.cpp
@@ -551,9 +551,9 @@ std::uint32_t __fastcall DirectX_CDirectInputDevice_Create(s3re::game::framework
     if (create == nullptr) {
         CheckResult(self, kNoInterface, texts::kDICreate2.c_str());
     }
-    const std::uint8_t* const application = S3RE_CALL(kGetApplication, DirectX_GetApplication)();
-    const std::uint32_t instance = *reinterpret_cast<const std::uint32_t*>(application + 8);  // raw-ok: DirectX::CApplication +8 (its HINSTANCE)
-    using CreateFn = std::int32_t(__stdcall*)(std::uint32_t instance, std::uint32_t version, void** out,
+    const framework::CApplication* const application = S3RE_CALL(kGetApplication, DirectX_GetApplication)();
+    void* const instance = application->instance;
+    using CreateFn = std::int32_t(__stdcall*)(void* instance, std::uint32_t version, void** out,
                                               void* outer);
     CheckResult(self, reinterpret_cast<CreateFn>(create)(instance, kDirectInputVersion, &device->directInput, nullptr),
                 texts::kDICreate3.c_str());

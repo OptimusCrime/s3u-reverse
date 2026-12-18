@@ -470,9 +470,9 @@ Run RunCase(const Functions& f, const Case& c, bool original) {
     FakeDSound fake(c.seed ^ 0x5eed, config);
     FakeDSound::ResetObjects();
     void* const savedSound = g_directSound.get();
-    std::uint8_t* const savedApp = g_app.get();
+    framework::CApplication* const savedApp = g_app.get();
     g_directSound = FakeDSound::Game(0);
-    g_app = g_fakeApplication;
+    g_app = test::AnyPointer(g_fakeApplication);
     g_fakeApplication[kActiveFlag] = c.active;
     fake.Install();
     {

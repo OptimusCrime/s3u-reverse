@@ -360,9 +360,10 @@ void CreateMainWindow(ConsoleThreadFields* self) {
         ThrowOutOfMemory(texts::kLpMainWindow, kLineMainWindow);
     }
     CreateWindowWithTitle(self);
-    const std::uint32_t cdArgument = self->instance;
+    void* const cdArgument = self->instance;
     const std::uint32_t window = self->main_window->GetHandle();
-    S3RE_CALL(kCDAudioInit, Win32_CCDAudio_Init)(&g_cdAudio.get(), nullptr, reinterpret_cast<void*>(cdArgument), reinterpret_cast<void*>(window));
+    S3RE_CALL(kCDAudioInit, Win32_CCDAudio_Init)(&g_cdAudio.get(), nullptr, cdArgument, reinterpret_cast<void*>(window));
+
 }
 
 void ThrowIfDDFailed(std::int32_t hr, const GameText& where) {

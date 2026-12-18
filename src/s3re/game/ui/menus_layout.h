@@ -107,7 +107,6 @@ struct CDrawThread : framework::CGameDrawThread {
     std::uint32_t PopEvent(std::uint32_t out);
     s3re::msvc6::String* PromptForCD(s3re::msvc6::String* result, std::uint32_t fileKind, std::uint32_t embeddedCheck);
     std::uint32_t RunModalDialog(std::uint32_t dialog);
-    std::uint32_t ScalarDeletingDestructor(std::uint32_t flags);
     void SetActualScreen(std::uint32_t state, s3re::game::ui::CDialog* screen);
     std::uint32_t SetCursor(std::uint32_t cursor);
     std::uint32_t ShowMessageBox(const s3re::msvc6::String* a, std::uint32_t c);

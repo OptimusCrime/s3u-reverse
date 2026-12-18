@@ -696,7 +696,7 @@ void __fastcall FakeSyncDump(CGameData* world, void*, const void* start, const v
 }
 
 void __fastcall FakePostAppMessage(void* self, void*, std::uint32_t message, std::uint32_t a, std::uint32_t b) {
-    Log("post %d %x %x %x", static_cast<int>(static_cast<std::uint8_t*>(self) - g_app.get()), message, a, b);
+    Log("post %d %x %x %x", static_cast<int>(static_cast<std::uint8_t*>(self) - reinterpret_cast<std::uint8_t*>(g_app.get())), message, a, b);
 }
 
 struct NetTestPatches {

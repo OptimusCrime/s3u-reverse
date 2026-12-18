@@ -26,7 +26,7 @@ using GameThreadArgFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::u
 using WindowHandlerFn = std::uint32_t(__fastcall*)(void* self, void* edx, void* window);
 using WindowHandler4Fn = std::uint32_t(__fastcall*)(void* self, void* edx, void* window, std::uint32_t a,
                                                     std::uint32_t b, std::uint32_t c);
-using GetApplicationFn = std::uint8_t*(__cdecl*)();
+using GetApplicationFn = s3re::game::framework::CApplication*(__cdecl*)();
 
 void __fastcall DirectX_CGameThread_RequestQuit(framework::CGameThread* self, void* edx);
 std::uint32_t __fastcall DirectX_CGameThread_SetActive(framework::CGameThread* self, void* edx, std::uint32_t active);
@@ -39,7 +39,7 @@ std::uint32_t __fastcall DirectX_CGameMainWindow_OnSetCursor(void* self, void* e
                                                              std::uint32_t message);
 std::uint32_t __fastcall DirectX_CGameMainWindow_OnSysCommand(void* self, void* edx, void* window,
                                                               std::uint32_t command, std::uint32_t x, std::uint32_t y);
-std::uint8_t* __cdecl DirectX_GetApplication();
+s3re::game::framework::CApplication* __cdecl DirectX_GetApplication();
 
 extern decltype(&DirectX_CGameThread_RequestQuit) Original_DirectX_CGameThread_RequestQuit;
 extern decltype(&DirectX_CGameThread_SetActive) Original_DirectX_CGameThread_SetActive;
@@ -168,8 +168,8 @@ Run RunOp(const Functions& f, std::uint32_t op, const std::uint32_t* start, cons
     g_script = script;
     g_next = 0;
     g_thread = run.object;
-    std::uint8_t* const savedApp = g_app.get();
-    g_app.get() = reinterpret_cast<std::uint8_t*>(&g_appObject);
+    framework::CApplication* const savedApp = g_app.get();
+    g_app.get() = test::AnyPointer(&g_appObject);
     {
         test::CalleeStubs stubs;
         stubs.SetWorld(nullptr);

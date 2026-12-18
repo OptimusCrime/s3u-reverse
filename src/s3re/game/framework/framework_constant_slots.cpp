@@ -115,9 +115,10 @@ void CompareFrameworkConstants(test::Context& ctx, const void* getApp, const voi
         {"CMessagedThread_IsMessagedThread", OriginalOf(&Original_CMessagedThread_IsMessagedThread),
          isMessagedThread, 0},
     };
-    std::uint8_t* const saved = g_app;
+    framework::CApplication* const saved = g_app.get();
     std::uint8_t object = 0;
-    for (std::uint8_t* app : {saved, static_cast<std::uint8_t*>(nullptr), &object}) {
+    framework::CApplication* const objectApp = test::AnyPointer(&object);
+    for (framework::CApplication* app : {saved, static_cast<framework::CApplication*>(nullptr), objectApp}) {
         g_app.get() = app;
         test::CompareTinyFunctions(ctx, functions);
     }

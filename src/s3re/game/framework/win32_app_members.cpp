@@ -311,10 +311,10 @@ Outcome Run(const Functions& f, int op, const std::uint8_t* initial, std::uint32
     std::memcpy(self - 0x10, &table, 4);
     std::memcpy(out.bytes + 0x54, &displacement, 4);
     std::uint8_t* const savedWindow = g_gameMainWindow;
-    std::uint8_t* const savedApp = g_app;
+    framework::CApplication* const savedApp = g_app.get();
     const std::uint32_t savedDebug = g_debugSwitch;
     g_gameMainWindow = nullptr;
-    g_app = reinterpret_cast<std::uint8_t*>(static_cast<std::uintptr_t>(0x5a5a0000u));
+    g_app = test::AnyPointer(static_cast<std::uintptr_t>(0x5a5a0000u));
     g_debugSwitch = debug;
     g_asserts = &out.asserts;
     {

@@ -167,9 +167,8 @@ void* FindMessagedThread(const framework::CThread* thread) {
         }
     }
     // The application's CThread part: its virtual base (vbtable at +4).
-    std::uint8_t* const app = g_app;
-    const auto* const vbtable = *reinterpret_cast<const std::int32_t* const*>(app + 4);
-    auto* const appThread = reinterpret_cast<framework::CThread*>(app + 4 + vbtable[1]);
+    framework::CApplication* const app = g_app;
+    auto* const appThread = framework::VirtualBase<framework::CThread>(&app->vbtable, 1);
     if (appThread->Virtual().IsMessagedThread() == 0) {
         return nullptr;
     }

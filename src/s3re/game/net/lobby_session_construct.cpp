@@ -55,6 +55,7 @@
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "test/stack_fill.h"
+#include "game/framework/app_thread.h"
 #include "game/framework/framework_layout.h"
 #include "msvc6/throw.h"
 
@@ -245,16 +246,6 @@ void OpenSocket(LobbySession* self) {
     }
 }
 
-// The application object's virtual base (0 without one).
-std::uint32_t AppVirtualBase() {
-    std::uint8_t* const app = g_app.get();
-    if (app == nullptr) {
-        return 0;
-    }
-    const std::uint32_t vbtable = *reinterpret_cast<const std::uint32_t*>(app + 4);  // raw-ok: its vbtable
-    return Address(app) + 4 + *static_cast<const std::uint32_t*>(Pointer(vbtable + 4));
-}
-
 }  // namespace
 
 void LobbyClient_CLobbySession_Construct();
@@ -332,7 +323,7 @@ std::uint32_t __fastcall SessionConstructBody(std::uint32_t self, std::uint8_t* 
             ThrowOutOfMemory(texts::kLpHelperThread.c_str(), kHelperLine);
         }
         reinterpret_cast<framework::CMessagedThread*>(session->helperThread)
-            ->Start(reinterpret_cast<void*>(AppVirtualBase()));
+            ->Start(framework::AppThread());
     });
     return self;
 }

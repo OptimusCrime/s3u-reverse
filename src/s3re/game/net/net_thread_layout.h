@@ -140,7 +140,6 @@ struct NetThread : NetThreadBase {
     void ReceivePackets();
     void ReportBadPacket(std::uint32_t index);
     void ReportSilentPlayers();
-    std::uint32_t ScalarDeletingDestructor(std::uint32_t flags);
     void SendStepMessages();
     void SetTimesFromPing();
     std::uint32_t Step();

@@ -170,8 +170,8 @@ Outcome Run(HandleUnhandledFn fn, const Case& c) {
     g_exception.vtable = g_exceptionVtable;
     *reinterpret_cast<const std::int32_t**>(&g_appBytes.rest[0]) = g_appVbtable;              // +4
     *reinterpret_cast<const void* const**>(&g_appBytes.rest[0x10]) = g_threadVtable;          // +0x14
-    std::uint8_t* const savedApp = g_app;
-    g_app = reinterpret_cast<std::uint8_t*>(&g_appBytes);
+    framework::CApplication* const savedApp = g_app.get();
+    g_app = test::AnyPointer(&g_appBytes);
     {
         test::CalleeStubs stubs;
         stubs.SetWorld(nullptr);

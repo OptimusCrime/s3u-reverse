@@ -74,10 +74,6 @@ void SetVtables(NetThreadBase* self) {
     self->handle.vtable = vtables::kCNetThreadBase_sub4;
 }
 
-NetThreadBase* FromHandlePart(std::uintptr_t part) {
-    return reinterpret_cast<NetThreadBase*>(part - kHandlePart);
-}
-
 }  // namespace
 
 // Purpose: Builds the common part of the in-game network threads.
@@ -88,15 +84,15 @@ NetThreadBase* __fastcall CNetThreadBase_Construct(NetThreadBase* self, void*) {
 }
 
 // Purpose: Tears down the common part of the in-game network threads.
-void __fastcall CNetThreadBase_Destroy(std::uintptr_t part, void*) {
-    SetVtables(FromHandlePart(part));
-    S3RE_CALL(kGameThreadDestroy, DirectX_CGameThread_Destroy)(reinterpret_cast<framework::CWin32Handle*>(part), nullptr);
+void __fastcall CNetThreadBase_Destroy(s3re::game::framework::CWin32Handle* part, void*) {
+    SetVtables(framework::ObjectOfHandle<NetThreadBase>(part));
+    S3RE_CALL(kGameThreadDestroy, DirectX_CGameThread_Destroy)(part, nullptr);
 }
 
 // Purpose: Destroys a network thread and frees it if asked to.
-NetThreadBase* __fastcall CNetThreadBase_ScalarDeletingDestructor(std::uintptr_t part, void*, std::uint32_t flags) {
+NetThreadBase* __fastcall CNetThreadBase_ScalarDeletingDestructor(s3re::game::framework::CWin32Handle* part, void*, std::uint32_t flags) {
     S3RE_CALL(kDestroyThunk, CNetThreadBase_Destroy)(part, nullptr);
-    NetThreadBase* self = FromHandlePart(part);
+    NetThreadBase* self = framework::ObjectOfHandle<NetThreadBase>(part);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
     }
@@ -172,7 +168,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     const Members original{Original_CNetThreadBase_Construct, test::AnyFunction(Original_CNetThreadBase_Destroy),
                            Original_CNetThreadBase_ScalarDeletingDestructor, Original_CNetThreadBase_SetConnections,
                            test::AnyFunction(Original_CNetThreadBase_OnStart)};
-    std::uint8_t* const savedApp = g_app.get();
+    framework::CApplication* const savedApp = g_app.get();
     {
         kit::Stubs stubs;
         stubs.This<kGameThreadConstruct, 0>()
@@ -207,11 +203,11 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         kit::Compare(
             ctx, "OnStart", cases, NoSetup,
             [&](std::uintptr_t base, test::Rng&) {
-                g_app.get() = reinterpret_cast<std::uint8_t*>(base + kFakeApp);
+                g_app.get() = test::AnyPointer(base + kFakeApp);
                 return original.onStart(Thread(base), nullptr);
             },
             [&](std::uintptr_t base, test::Rng&) {
-                g_app.get() = reinterpret_cast<std::uint8_t*>(base + kFakeApp);
+                g_app.get() = test::AnyPointer(base + kFakeApp);
                 return ours.onStart(Thread(base), nullptr);
             },
             0);  // EAX: the DebugLog stub's in the original (the game's DebugLog keeps EAX; the emulator compares it)
@@ -222,10 +218,10 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     kit::Compare(
         ctx, "ScalarDeletingDestructor", cases, NoSetup,
         [&](std::uintptr_t base, test::Rng& r) {
-            return static_cast<std::uint32_t>(Address(original.deleting(base + kThis + kHandlePart, nullptr, r.Next32())));
+            return static_cast<std::uint32_t>(Address(original.deleting(test::AnyPointer(base + kThis + kHandlePart), nullptr, r.Next32())));
         },
         [&](std::uintptr_t base, test::Rng& r) {
-            return static_cast<std::uint32_t>(Address(ours.deleting(base + kThis + kHandlePart, nullptr, r.Next32())));
+            return static_cast<std::uint32_t>(Address(ours.deleting(test::AnyPointer(base + kThis + kHandlePart), nullptr, r.Next32())));
         });
 }
 

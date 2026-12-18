@@ -30,6 +30,7 @@
 
 #include "game/framework/exception_strings.h"
 #include "game/framework/main_window_layout.h"
+#include "game/framework/thread_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/ui/member_test_kit.h"
@@ -56,10 +57,10 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 void* __fastcall DirectX_CGameMainWindow_Construct(void* self, void* /*edx*/);  // framework/win32_app_members.cpp
-void __fastcall DirectX_CGameMainWindow_Destructor(void* self, void* /*edx*/);  // framework/win32_windows.cpp
-std::uint32_t __fastcall Win32_CWindow_CreateEx(CSiedlerMainWindowFields* self, void* /*edx*/,
+void __fastcall DirectX_CGameMainWindow_Destructor(s3re::game::framework::CWindowBase* self, void* /*edx*/);  // framework/win32_windows.cpp
+std::uint32_t __fastcall Win32_CWindow_CreateEx(s3re::game::framework::CWindowBase* self, void* /*edx*/,
                                                 const void* createStruct);                // framework/win32_windows.cpp
-void* __fastcall Win32_CWindow_GetWindowClass(CSiedlerMainWindowFields* /*self*/, void* /*edx*/, void* out);  // framework/win32_windows.cpp
+void* __fastcall Win32_CWindow_GetWindowClass(s3re::game::framework::CWindowBase* /*self*/, void* /*edx*/, void* out);  // framework/win32_windows.cpp
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);  // framework/win32_throwers.cpp
 
@@ -89,7 +90,6 @@ constexpr std::uint32_t kDefaultCursorId = 0x73;
 constexpr std::uint32_t kArrowCursor = 0x7f00;  // IDC_ARROW
 constexpr std::uint32_t kLineWindowClassCursor = 118;
 constexpr std::uint32_t kIconId = 142;
-constexpr std::uint32_t kAppInstance = 8;  // g_app +8: the HINSTANCE
 constexpr std::int32_t kNullBrush = 5;     // NULL_BRUSH
 constexpr std::uint32_t kStyleDoubleClicks = 8;  // CS_DBLCLKS
 constexpr std::uint32_t kExStyleTopmost = 8;     // WS_EX_TOPMOST
@@ -126,11 +126,10 @@ Self* __fastcall CSiedlerMainWindow_Construct(Self* self, void*, s3re::game::Con
 // Purpose: Destroys the main window object: its cursor cache, then the
 // base window.
 void __fastcall CSiedlerMainWindow_Destroy(Self* self, void*) {
-    const auto address = reinterpret_cast<std::uintptr_t>(self);
     self->cursor_cache.vtable = vtables::kWCSkipListBase_IntHICON;
     watcom::SkipListOf(&self->cursor_cache)->Clear();
     self->cursor_cache.vtable = vtables::kWCExcept;
-    S3RE_CALL(kBaseDestroy, DirectX_CGameMainWindow_Destructor)(reinterpret_cast<void*>(address), nullptr);
+    S3RE_CALL(kBaseDestroy, DirectX_CGameMainWindow_Destructor)(self, nullptr);
 }
 
 // Purpose: Creates the game's window: a topmost popup over the whole
@@ -183,7 +182,7 @@ WNDCLASSA* __fastcall CSiedlerMainWindow_GetWindowClass(Self* self, void*, WNDCL
     windowClass.hbrBackground = static_cast<HBRUSH>(g_importGetStockObject.get()(kNullBrush));
     windowClass.hCursor = reinterpret_cast<HCURSOR>(static_cast<std::uintptr_t>(self->cursor));
     windowClass.hIcon = static_cast<HICON>(g_importLoadIconA.get()(
-        reinterpret_cast<void*>(*reinterpret_cast<std::uint32_t*>(g_app.get() + kAppInstance)), kIconId));
+        g_app.get()->instance, kIconId));
     std::memcpy(result, &windowClass, sizeof(windowClass));
     return result;
 }
@@ -292,7 +291,7 @@ void CreateSetup(test::Rng& rng, std::uint8_t* b) {
 
 void ClassSetup(test::Rng&, std::uint8_t* b) {
     std::memset(b + kCaught, 0, sizeof(test::CaughtException));
-    g_app.get() = b + kFakeApp;
+    g_app.get() = test::AnyPointer(b + kFakeApp);
 }
 
 WNDCLASSA* RunWindowClass(WindowClassFn fn, std::uintptr_t base) {
@@ -320,7 +319,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     test::PatchJump(kBaseWindowClass, reinterpret_cast<const void*>(&FakeBaseWindowClass));
     PatchImports();
     const std::uint8_t savedDemo = g_optionDemo.get();
-    std::uint8_t* const savedApp = g_app.get();
+    framework::CApplication* const savedApp = g_app.get();
 
     kit::Compare(
         ctx, "Construct", cases, NoSetup,

@@ -35,7 +35,6 @@ void __fastcall CNetThread_ProcessLogicMessages(s3re::game::net::NetThread* self
 void __fastcall CNetThread_ReceivePackets(s3re::game::net::NetThread* self, void* edx);
 void __fastcall CNetThread_ReportBadPacket(s3re::game::net::NetThread* self, void* edx, std::uint32_t index);
 void __fastcall CNetThread_ReportSilentPlayers(s3re::game::net::NetThread* self, void* edx);
-std::uint32_t __fastcall CNetThread_ScalarDeletingDestructor(std::uintptr_t self, void* edx, std::uint32_t flags);
 void __fastcall CNetThread_SendStepMessages(s3re::game::net::NetThread* self, void* edx);
 void __fastcall CNetThread_SetTimesFromPing(s3re::game::net::NetThread* self, void* edx);
 std::uint32_t __fastcall CNetThread_Step(s3re::game::net::NetThread* self, void* edx);
@@ -119,9 +118,6 @@ __forceinline void NetThread::ReportBadPacket(std::uint32_t index) {
 }
 __forceinline void NetThread::ReportSilentPlayers() {
     return S3RE_CALL(0x0046de70, s3re::game::CNetThread_ReportSilentPlayers)(this, nullptr);
-}
-__forceinline std::uint32_t NetThread::ScalarDeletingDestructor(std::uint32_t flags) {
-    return S3RE_CALL(0x0046a390, s3re::game::CNetThread_ScalarDeletingDestructor)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr, flags);
 }
 __forceinline void NetThread::SendStepMessages() {
     return S3RE_CALL(0x0046b270, s3re::game::CNetThread_SendStepMessages)(this, nullptr);

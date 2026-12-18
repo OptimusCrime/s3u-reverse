@@ -92,7 +92,7 @@ std::uint32_t __fastcall DirectX_CGameMainWindow_OnSetCursor(void* self, void* e
                                                              std::uint32_t message);
 std::uint32_t __fastcall DirectX_CGameMainWindow_OnSysCommand(void* self, void* edx, void* window,
                                                               std::uint32_t command, std::uint32_t x, std::uint32_t y);
-std::uint8_t* __cdecl DirectX_GetApplication();
+s3re::game::framework::CApplication* __cdecl DirectX_GetApplication();
 
 S3RE_HOOK(0x005b6490, DirectX_CGameThread_RequestQuit,decltype(&DirectX_CGameThread_RequestQuit), Original_DirectX_CGameThread_RequestQuit,
           DirectX_CGameThread_RequestQuit);
@@ -171,7 +171,8 @@ S3RE_HOOK(0x005b5dc0, DirectX_CGameMainWindow_OnClose, decltype(&DirectX_CGameMa
 // Purpose: WM_CLOSE of the game window: tells the application, then
 // Windows' default handling.
 std::uint32_t __fastcall DirectX_CGameMainWindow_OnClose(void* /*self*/, void* /*edx*/, void* window) {
-    reinterpret_cast<framework::CGameAppDraw*>(g_app.get())->Virtual().StopThreads();
+    static_cast<framework::CGameAppDraw*>(g_app.get())->Virtual().StopThreads();
+
     return g_importDefWindowProcA.get()(window, kWmClose, 0, 0);
 }
 
@@ -215,7 +216,7 @@ S3RE_HOOK(0x005b8c00, DirectX_GetApplication, GetApplicationFn, Original_DirectX
           DirectX_GetApplication);
 
 // Purpose: the application object (g_app).
-std::uint8_t* __cdecl DirectX_GetApplication() {
+s3re::game::framework::CApplication* __cdecl DirectX_GetApplication() {
     return g_app.get();
 }
 

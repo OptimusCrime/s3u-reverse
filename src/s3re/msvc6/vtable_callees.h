@@ -300,7 +300,7 @@ void __fastcall CSiedlerMainWindow_OnMciNotify(s3re::game::CSiedlerMainWindowFie
 s3re::game::gfx::CMouseSurface* __fastcall CSiedlerMainWindow_SetGameCursor(s3re::game::CSiedlerMainWindowFields* self, void*, std::uint32_t, std::uint32_t id);  // 0x45c3a0 game/framework/main_window_display.cpp
 std::uint32_t __fastcall CSiedlerMainWindow_SetSoftwareCursor(s3re::game::CSiedlerMainWindowFields* self, void*, std::uint32_t hwnd, s3re::game::gfx::CMouseSurface* surface);  // 0x45c700 game/framework/main_window_input.cpp
 std::uint32_t __fastcall CSiedlerMainWindow_OnMessage(s3re::game::CSiedlerMainWindowFields* self, void*, std::uint32_t hwnd, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);  // 0x45c860 game/framework/main_window.cpp
-std::uint32_t __fastcall MenuCNetThread_ScalarDeletingDestructor(std::uintptr_t part, void*, std::uint32_t flags);  // 0x45f030 game/net/net_small.cpp
+s3re::game::menus::CNetThread* __fastcall MenuCNetThread_ScalarDeletingDestructor(s3re::game::framework::CWin32Handle* part, void*, std::uint32_t flags);  // 0x45f030 game/net/net_small.cpp
 void __fastcall MenuCNetThread_OnStart(s3re::game::menus::CNetThread* self, void*);  // 0x45f380 game/net/menu_net_thread.cpp
 void __fastcall MenuCNetThread_OnExit(s3re::game::menus::CNetThread* self, void*);  // 0x45f4a0 game/net/net_small.cpp
 void __fastcall MenuCNetThread_Step(s3re::game::menus::CNetThread* self, void*);  // 0x45f4c0 game/net/menu_net_thread_step.cpp
@@ -312,14 +312,14 @@ void __cdecl CFTPThread_DeletingDestructorThunk();  // 0x466230 game/framework/f
 void __cdecl Hooked_DebugLog(const char*, ...);  // 0x428720 debug_log.cpp
 std::uint32_t __fastcall DirectX_CSurface_Release(s3re::game::framework::CSurface* self, void*);  // 0x5bf2c0 game/graphics/directx_surface.cpp
 std::uint32_t __fastcall DirectX_CSurface_RestoreIfLost(s3re::game::framework::CSurface* self, void*);  // 0x5bf390 game/framework/directx_draw.cpp
-s3re::game::net::NetThreadBase* __fastcall CNetThreadBase_ScalarDeletingDestructor(std::uintptr_t part, void*, std::uint32_t flags);  // 0x46a020 game/net/net_thread_base.cpp
+s3re::game::net::NetThreadBase* __fastcall CNetThreadBase_ScalarDeletingDestructor(s3re::game::framework::CWin32Handle* part, void*, std::uint32_t flags);  // 0x46a020 game/net/net_thread_base.cpp
 void __fastcall CNetThreadBase_OnStart(s3re::game::net::NetThreadBase* self, void*);  // 0x46a090 game/net/net_thread_base.cpp
 void __fastcall DirectX_CGameThread_OnExit(s3re::game::framework::CGameThread* self, void*);  // 0x5b6470 game/framework/win32_synchronize.cpp
-std::uint32_t __fastcall CNetThread_ScalarDeletingDestructor(std::uintptr_t part, void*, std::uint32_t flags);  // 0x46a390 game/net/net_small.cpp
+s3re::game::net::NetThread* __fastcall CNetThread_ScalarDeletingDestructor(s3re::game::framework::CWin32Handle* part, void*, std::uint32_t flags);  // 0x46a390 game/net/net_small.cpp
 void __fastcall CNetThread_OnStart(s3re::game::net::NetThread* self, void*);  // 0x46a710 game/net/net_thread_on_start.cpp
 void __fastcall CNetThread_OnExit(s3re::game::net::NetThread* self, void*);  // 0x46ab00 game/net/net_small.cpp
 std::uint32_t __fastcall CNetThread_Step(s3re::game::net::NetThread* self, void*);  // 0x46ab50 game/net/net_thread_step.cpp
-std::uint32_t __fastcall CNetBounceThread_ScalarDeletingDestructor(std::uintptr_t part, void*, std::uint32_t flags);  // 0x46f610 game/net/net_small.cpp
+s3re::game::net::BounceThread* __fastcall CNetBounceThread_ScalarDeletingDestructor(s3re::game::framework::CWin32Handle* part, void*, std::uint32_t flags);  // 0x46f610 game/net/net_small.cpp
 void __cdecl CNetBounceThread_OnStart();  // 0x46f6a0 game/framework/forwarding_thunks.cpp
 void __fastcall CNetBounceThread_OnExit(s3re::game::net::BounceThread* self, void*);  // 0x46f6b0 game/net/net_small.cpp
 std::uint32_t __fastcall CNetBounceThread_Step(s3re::game::net::BounceThread* thread, void*);  // 0x46f6f0 game/net/net_bounce_thread.cpp
@@ -332,7 +332,7 @@ void __fastcall CNetSession_BecomeHost(s3re::game::net::NetSession* self, void*,
 std::uint32_t __fastcall CNetSession_SetPlayerData(s3re::game::net::NetSession* self, void*, const s3re::game::framework::CPlayer* player);  // 0x470aa0 game/net/net_session_small.cpp
 std::uint32_t __fastcall CNetSession_vf11(s3re::game::net::NetSession* self, void*, std::uint32_t);  // 0x470b10 game/net/net_small.cpp
 std::uint32_t __fastcall CListViewFunctor_Invoke(s3re::game::ListViewFunctor* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // 0x499120 game/ui/list_view_functor.cpp
-std::uint32_t __fastcall MenuDrawThread_ScalarDeletingDestructor(std::uintptr_t part, void*, std::uint32_t flags);  // 0x493110 game/ui/menu_thread_members.cpp
+s3re::game::menus::CDrawThread* __fastcall MenuDrawThread_ScalarDeletingDestructor(s3re::game::framework::CWin32Handle* part, void*, std::uint32_t flags);  // 0x493110 game/ui/menu_thread_members.cpp
 void __fastcall MenuDrawThread_OnStart(s3re::game::menus::CDrawThread* self, void*);  // 0x4932e0 game/ui/menu_thread_start.cpp
 void __fastcall MenuDrawThread_OnExit(s3re::game::menus::CDrawThread* self, void*);  // 0x493750 game/ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawThread_CreateDrawer(s3re::game::menus::CDrawThread* self, void*);  // 0x493800 game/ui/menu_thread_members.cpp
@@ -407,11 +407,11 @@ std::uint32_t __fastcall DirectX_CGameApp_Shutdown(s3re::game::framework::CGameA
 void __cdecl CGameAppDraw_DeletingDestructorThunk();  // 0x5b8820 game/framework/forwarding_thunks.cpp
 s3re::watcom::SLink* __fastcall DirectX_CGameAppDraw_Initialize(s3re::game::framework::CGameAppDraw* self, void*);  // 0x5b5a40 game/framework/directx_game_app.cpp
 std::uint32_t __fastcall DirectX_CGameAppDraw_Shutdown(s3re::game::framework::CGameAppDraw* self, void*);  // 0x5b5cb0 game/framework/directx_game_app.cpp
-std::uint32_t __fastcall DirectX_CGameMainWindow_Create(void* self, void*, const s3re::msvc6::String* title);  // 0x5b5d50 game/framework/win32_windows.cpp
-void* __fastcall Win32_CWindow_GetWindowClass(s3re::game::CSiedlerMainWindowFields*, void*, void* out);  // 0x60ffa0 game/framework/win32_windows.cpp
-std::uint32_t __fastcall DirectX_CGameMainWindow_WindowProc(void* self, void*, void* window, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);  // 0x5b5ea0 game/framework/win32_windows.cpp
-std::uint32_t __fastcall Win32_CMainWindow_OnDestroy(s3re::game::CSiedlerMainWindowFields*, void*, void*);  // 0x6100d0 game/framework/win32_windows.cpp
-std::uint32_t __fastcall DirectX_CDirectXMainWindow_OnActivateApp(void*, void*, void*, std::uint32_t active, std::uint32_t);  // 0x5b9000 game/framework/win32_windows.cpp
+std::uint32_t __fastcall DirectX_CGameMainWindow_Create(s3re::game::framework::CWindowBase* self, void*, const s3re::msvc6::String* title);  // 0x5b5d50 game/framework/win32_windows.cpp
+void* __fastcall Win32_CWindow_GetWindowClass(s3re::game::framework::CWindowBase*, void*, void* out);  // 0x60ffa0 game/framework/win32_windows.cpp
+std::uint32_t __fastcall DirectX_CGameMainWindow_WindowProc(s3re::game::framework::CWindowBase* self, void*, void* window, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);  // 0x5b5ea0 game/framework/win32_windows.cpp
+std::uint32_t __fastcall Win32_CMainWindow_OnDestroy(s3re::game::framework::CWindowBase*, void*, void*);  // 0x6100d0 game/framework/win32_windows.cpp
+std::uint32_t __fastcall DirectX_CDirectXMainWindow_OnActivateApp(s3re::game::framework::CWindowBase*, void*, void*, std::uint32_t active, std::uint32_t);  // 0x5b9000 game/framework/win32_windows.cpp
 std::uint32_t __fastcall DirectX_CGameMainWindow_OnClose(void*, void*, void* window);  // 0x5b5dc0 game/framework/directx_gamebase.cpp
 std::uint32_t __fastcall DirectX_CGameMainWindow_OnSetCursor(void*, void*, void* window, std::uint32_t cursorWindow, std::uint32_t hitTest, std::uint32_t message);  // 0x5b5e20 game/framework/directx_gamebase.cpp
 void __fastcall DirectX_CGameThread_OnStart(s3re::game::framework::CGameThread* self, void*);  // 0x5b6160 game/framework/directx_com_start.cpp
@@ -422,8 +422,8 @@ std::uint32_t __fastcall DirectX_CGameDrawer_ReleaseSurfaces(s3re::game::framewo
 s3re::msvc6::String* __fastcall DirectX_CAppNotActiveException_GetDescription(void* self, void*, s3re::msvc6::String* result);  // 0x5b89e0 game/framework/win32_describe.cpp
 void __cdecl DirectXApplication_DeletingDestructorThunk();  // 0x5b90f0 game/framework/forwarding_thunks.cpp
 std::uint32_t __fastcall DirectX_CApplication_SetActive(void* self, void*, std::uint32_t active);  // 0x5b8c30 game/framework/directx_com_start.cpp
-std::uint32_t __fastcall Win32_CWindow_Create(void* self, void*, const s3re::msvc6::String* title);  // 0x60fea0 game/framework/win32_windows.cpp
-std::uint32_t __fastcall DirectX_CDirectXMainWindow_WindowProc(void* self, void*, void* window, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);  // 0x5b9020 game/framework/win32_windows.cpp
+std::uint32_t __fastcall Win32_CWindow_Create(s3re::game::framework::CWindowBase* self, void*, const s3re::msvc6::String* title);  // 0x60fea0 game/framework/win32_windows.cpp
+std::uint32_t __fastcall DirectX_CDirectXMainWindow_WindowProc(s3re::game::framework::CWindowBase* self, void*, void* window, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);  // 0x5b9020 game/framework/win32_windows.cpp
 s3re::msvc6::String* __fastcall DirectX_CDirectInputException_GetDescription(s3re::game::framework::CDirectInputException* self, void*, s3re::msvc6::String* result);  // 0x5b95c0 game/framework/directx_input.cpp
 s3re::game::framework::CConnectionShortcut* __fastcall DirectX_CConnectionShortcut_ScalarDeletingDestructor(s3re::game::framework::CConnectionShortcut* self, void*, std::uint32_t flags);  // 0x5ba360 game/framework/directx_netsession.cpp
 s3re::game::framework::CConnectionShortcut* __fastcall DirectX_CTCPConnectionShortcut_ScalarDeletingDestructor(s3re::game::framework::CConnectionShortcut* self, void*, std::uint32_t flags);  // 0x5bac90 game/framework/directx_netsession.cpp
@@ -571,8 +571,8 @@ void __cdecl Win32Application_DeletingDestructorThunk();  // 0x610190 game/frame
 void __fastcall Win32_CApplication_Start(void*, void*);  // 0x60ed90 game/framework/win32_app_members.cpp
 void __cdecl CMessagedThread_DeletingDestructorThunk();  // 0x610200 game/framework/forwarding_thunks.cpp
 void __cdecl CWindowedApp_DeletingDestructorThunk();  // 0x6102a0 game/framework/forwarding_thunks.cpp
-std::uint32_t __fastcall Win32_CWindow_WindowProc(void*, void*, void* window, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);  // 0x610020 game/framework/win32_windows.cpp
-std::uint32_t __fastcall Win32_CMainWindow_WindowProc(void* self, void*, void* window, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);  // 0x6100e0 game/framework/win32_windows.cpp
+std::uint32_t __fastcall Win32_CWindow_WindowProc(s3re::game::framework::CWindowBase*, void*, void* window, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);  // 0x610020 game/framework/win32_windows.cpp
+std::uint32_t __fastcall Win32_CMainWindow_WindowProc(s3re::game::framework::CWindowBase* self, void*, void* window, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);  // 0x6100e0 game/framework/win32_windows.cpp
 s3re::msvc6::String* __fastcall Win32_CException_Describe(s3re::game::framework::CException* self, void*, s3re::msvc6::String* result);  // 0x611b90 game/framework/win32_describe.cpp
 s3re::msvc6::String* __fastcall Win32_CFileNotFound_Describe(void* self, void*, s3re::msvc6::String* result);  // 0x6121f0 game/framework/win32_describe.cpp
 s3re::msvc6::String* __fastcall Win32_COutOfMemory_Describe(s3re::game::framework::CException* self, void*, s3re::msvc6::String* result);  // 0x612890 game/framework/win32_describe.cpp

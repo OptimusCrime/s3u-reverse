@@ -85,7 +85,7 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
 s3re::game::framework::CPlayer* __stdcall NetPlayerOfId(std::uint32_t id);               // game/net/net_small.cpp
-void __fastcall CNetThreadBase_Destroy(std::uintptr_t part, void*);  // game/net/net_thread_base.cpp
+void __fastcall CNetThreadBase_Destroy(s3re::game::framework::CWin32Handle* part, void*);  // game/net/net_thread_base.cpp
 void NoOp();                                                                  // game/ai/ai_constant_slots.cpp
 framework::CPlayer* __fastcall DirectX_CGameRemotePlayer_Construct(
     s3re::game::framework::CPlayer* self, void*, std::uint32_t id, const s3re::game::framework::DirectPlayName* name);  // game/framework/directx_netsession_game.cpp
@@ -126,7 +126,6 @@ constexpr std::uint32_t kSessionFlagsLobby = 0x44;   // DPSESSION_KEEPALIVE | DP
 constexpr std::uint32_t kLobbyMaxPlayers = 20;
 constexpr std::uint32_t kRemotePlayerBytes = 0x2c;
 constexpr std::uint32_t kLineRemotePlayer = 2722;
-constexpr std::uint32_t kHandlePart = 4;
 
 #pragma pack(push, 1)
 static_assert(offsetof(framework::SessionDescription, max_players) == 0x28);
@@ -196,8 +195,8 @@ void __fastcall CNetThread_OnNetNewHost(net::NetThread* self, void*, const std::
 
 // Purpose: Destroys the single-player bounce thread (its helper object,
 // then the shared net thread base).
-void __fastcall CNetBounceThread_Destroy(std::uintptr_t part, void*) {
-    auto* const thread = reinterpret_cast<net::BounceThread*>(part - kHandlePart);
+void __fastcall CNetBounceThread_Destroy(s3re::game::framework::CWin32Handle* part, void*) {
+    auto* const thread = framework::ObjectOfHandle<net::BounceThread>(part);
     thread->vtable = vtables::kCNetBounceThread;
     thread->handle.vtable = vtables::kCNetBounceThread_sub4;
     const std::uint32_t owned = reinterpret_cast<std::uintptr_t>(thread->event_file);

@@ -166,7 +166,7 @@ std::uint32_t* __fastcall MessageQueue_Pop(MessageQueue* self, void*);
 // ui/game_settings_lifetime.cpp
 // ui/game_settings_load.cpp
 // ui/menu_draw_thread_lifetime.cpp
-void __fastcall MenusDrawThread_Destroy(std::uintptr_t handlePart, void*);
+void __fastcall MenusDrawThread_Destroy(s3re::game::framework::CWin32Handle* handlePart, void*);
 // ui/menu_drawer_cursor.cpp
 // ui/menu_thread_members.cpp
 void __fastcall MenuDrawThread_ExitMenus(menus::CDrawThread* self, void*, std::uint32_t code);
@@ -346,14 +346,14 @@ void StartGameIfCD(CDrawThread* self, std::uint32_t cd) {
 // ---------------------------------------------------------------------------
 
 // Purpose: Deletes the menu thread (called through its handle part).
-std::uint32_t __fastcall MenuDrawThread_ScalarDeletingDestructor(std::uintptr_t part, void*, std::uint32_t flags) {
-    const std::uintptr_t thread = part - kHandlePart;
-    S3RE_CALL(kDrawThreadDestroy, MenusDrawThread_Destroy)(thread + kHandlePart, nullptr);
-    reinterpret_cast<ui::CScreenElement*>(thread + kElementPart)->Destroy();
+s3re::game::menus::CDrawThread* __fastcall MenuDrawThread_ScalarDeletingDestructor(s3re::game::framework::CWin32Handle* part, void*, std::uint32_t flags) {
+    CDrawThread* const thread = framework::ObjectOfHandle<CDrawThread>(part);
+    S3RE_CALL(kDrawThreadDestroy, MenusDrawThread_Destroy)(&thread->handle, nullptr);
+    thread->element.Destroy();
     if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(reinterpret_cast<void*>(thread));
+        msvc6::GameOperatorDelete(thread);
     }
-    return static_cast<std::uint32_t>(thread);
+    return thread;
 }
 
 // Purpose: The menu thread's cleanup when it ends: closes the current screen
@@ -1133,8 +1133,9 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
         return fn(base + kThis + kElementPart, nullptr, m0, m1, m2, m3, m4);
     };
     Pair(ctx, "CDrawThread deleting", cases, Original_MenuDrawThread_ScalarDeletingDestructor,
-         Member1{&MenuDrawThread_ScalarDeletingDestructor}, [](Member1 fn, std::uintptr_t base, test::Rng& r) {
-             return fn(base + kThis + kHandlePart, nullptr, r.Below(4));
+         &MenuDrawThread_ScalarDeletingDestructor, [](auto fn, std::uintptr_t base, test::Rng& r) {
+             return static_cast<std::uint32_t>(
+                 reinterpret_cast<std::uintptr_t>(fn(test::AnyPointer(base + kThis + kHandlePart), nullptr, r.Below(4))));
          });
     // OnExit: also the campaign mission it stores (a global; restored).
     const std::int32_t savedMission = g_campaignMission;

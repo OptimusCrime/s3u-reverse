@@ -74,7 +74,7 @@ namespace s3re::game {
 std::uint32_t __fastcall Net_DeletePointee_49d980(void* self, void*);  // game/framework/framework_helpers.cpp
 void __fastcall Win32_CWin32WaitableBag_Waitable_Destructor(
     s3re::game::framework::CWaitableBag* self, void*);  // game/framework/win32_app_destructors.cpp
-void __fastcall CNetThreadBase_Destroy(std::uintptr_t part, void*);  // game/net/net_thread_base.cpp
+void __fastcall CNetThreadBase_Destroy(s3re::game::framework::CWin32Handle* part, void*);  // game/net/net_thread_base.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -164,15 +164,15 @@ void DeleteExecuteTypes(NetThread* thread) {
 
 }  // namespace
 
-using NetThreadDestroyFn = std::uint32_t(__fastcall*)(std::uintptr_t handle, void* edx);
-void __fastcall CNetThread_Destroy(std::uintptr_t handle, void* edx);
+using NetThreadDestroyFn = std::uint32_t(__fastcall*)(framework::CWin32Handle* handle, void* edx);
+void __fastcall CNetThread_Destroy(s3re::game::framework::CWin32Handle* handle, void* edx);
 
 S3RE_HOOK(0x0046a3c0, CNetThread_Destroy, decltype(&CNetThread_Destroy), Original_CNetThread_Destroy, CNetThread_Destroy);
 
 // Purpose: destroys the network thread object: frees the queued commands
 // and records, closes the event file and logs the network statistics.
-void __fastcall CNetThread_Destroy(std::uintptr_t handle, void*) {
-    auto* const thread = reinterpret_cast<NetThread*>(handle - kHandlePart);
+void __fastcall CNetThread_Destroy(s3re::game::framework::CWin32Handle* handle, void*) {
+    auto* const thread = framework::ObjectOfHandle<NetThread>(handle);
     thread->vtable = vtables::kCNetThread;
     thread->handle.vtable = vtables::kCNetThread_sub4;
     DeleteExecuteTypes(thread);
@@ -337,7 +337,7 @@ int Compare(test::Context& ctx, NetThreadDestroyFn ours, int cases) {
         [&](std::uintptr_t base, test::Rng&) {
             logOriginal.clear();
             SetDebugLogCapture(&logOriginal);
-            Original_CNetThread_Destroy(base + kThis, nullptr);
+            Original_CNetThread_Destroy(test::AnyPointer(base + kThis), nullptr);
             const std::uint32_t eax = 0;
             SetDebugLogCapture(nullptr);
             return eax;
@@ -345,7 +345,7 @@ int Compare(test::Context& ctx, NetThreadDestroyFn ours, int cases) {
         [&](std::uintptr_t base, test::Rng&) {
             logOurs.clear();
             SetDebugLogCapture(&logOurs);
-            const std::uint32_t eax = ours(base + kThis, nullptr);
+            const std::uint32_t eax = ours(test::AnyPointer(base + kThis), nullptr);
             SetDebugLogCapture(nullptr);
             if (!(logOurs == logOriginal) || logOurs.size() != 1 + kStatCounters) {
                 *reinterpret_cast<std::uint32_t*>(base + kLogMismatch) ^= 1;
@@ -357,8 +357,8 @@ int Compare(test::Context& ctx, NetThreadDestroyFn ours, int cases) {
 }
 
 // Wrong: logs the first counter twice (as the second).
-std::uint32_t __fastcall WrongDestroyLog(std::uintptr_t handle, void* edx) {
-    auto* const thread = reinterpret_cast<NetThread*>(handle - kHandlePart);
+std::uint32_t __fastcall WrongDestroyLog(framework::CWin32Handle* handle, void* edx) {
+    auto* const thread = framework::ObjectOfHandle<NetThread>(handle);
     const std::uint32_t second = thread->bytes_received;
     thread->bytes_received = thread->packets_received + 1;
     CNetThread_Destroy(handle, edx);
@@ -368,8 +368,8 @@ std::uint32_t __fastcall WrongDestroyLog(std::uintptr_t handle, void* edx) {
 }
 
 // Wrong: the announce vector's length is not reset.
-std::uint32_t __fastcall WrongDestroy(std::uintptr_t handle, void* edx) {
-    auto* const thread = reinterpret_cast<NetThread*>(handle - kHandlePart);
+std::uint32_t __fastcall WrongDestroy(framework::CWin32Handle* handle, void* edx) {
+    auto* const thread = framework::ObjectOfHandle<NetThread>(handle);
     const std::uint32_t length = thread->pending.length;
     CNetThread_Destroy(handle, edx);
     const std::uint32_t eax = 0;

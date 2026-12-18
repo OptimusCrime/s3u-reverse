@@ -212,6 +212,7 @@ namespace menus {
 struct CDrawThread;
 struct CDrawer;
 struct CFTPThread;
+struct CNetThread;
 }  // namespace menus
 namespace net {
 struct BounceThread;

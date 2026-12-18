@@ -26,7 +26,9 @@ struct CGameData;
 struct SettlerGroups;
 
 namespace framework {
+struct CApplication;          // framework/thread_layout.h
 struct CCDAudio;              // framework/win32_cdaudio_layout.h
+struct CWindowBase;           // framework/framework_layout.h
 struct CStructuredException;  // framework/structured_exception.h
 }  // namespace framework
 
@@ -368,8 +370,9 @@ S3RE_GLOBAL(g_crtSmallBlockHeap, 0x7e9728, std::uint8_t[0x1c]);
 // The CRT time()'s cache (0x61f6a7): +0 the last result, +8 the SYSTEMTIME
 // of GetLocalTime it came from; depends on the clock, so tests skip it.
 S3RE_GLOBAL(g_crtTimeCache, 0x7e93b0, std::uint8_t[0x18]);
-// The application object (DirectX::CGameApp; returned by 0x53ba50).
-S3RE_GLOBAL(g_app, 0x7e9168, std::uint8_t*);
+// The application object (set by Win32::CApplication's constructor; the
+// game's is a CConsoleThread, a DirectX::CGameAppDraw; returned by 0x53ba50).
+S3RE_GLOBAL(g_app, 0x7e9168, framework::CApplication*);
 // 1 when the command line has "-debug" (set by the parser 0x405e50); picks the
 // debug column of App::WaitTime 0x40d0e0 (game/framework/wait_times.cpp).
 S3RE_GLOBAL(g_debugSwitch, 0x7e916c, std::uint32_t);
@@ -1211,7 +1214,7 @@ S3RE_IMPORT(g_importSetWindowLongA, 0x655338, SetWindowLongAImport);      // USE
 // window being created (attached by the window procedure on its first
 // message, then cleared).
 S3RE_GLOBAL(g_windowObjectOffset, 0x7e9170, std::int32_t);
-S3RE_GLOBAL(g_windowBeingCreated, 0x7e9174, void*);
+S3RE_GLOBAL(g_windowBeingCreated, 0x7e9174, framework::CWindowBase*);
 using GetCurrentThreadImport = void*(__stdcall*)();
 S3RE_IMPORT(g_importGetCurrentThread, 0x6551e4, GetCurrentThreadImport);  // KERNEL32.dll
 // DirectX::CGameApp::StopThreads runs (its re-entry guard).

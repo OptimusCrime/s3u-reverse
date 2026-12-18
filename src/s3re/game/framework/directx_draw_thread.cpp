@@ -198,13 +198,13 @@ S3RE_HOOK(0x005b6710, DirectX_CGameDrawThread_OnActivate, decltype(&DirectX_CGam
 
 // Purpose: starts a game thread, with the application as its parent.
 std::uint32_t __fastcall DirectX_CGameThread_Start(framework::CGameThread* self, void* /*edx*/) {
-    std::uint8_t* const app = g_app;
+    framework::CApplication* const app = g_app;
     framework::CThread* parent = 0;
     if (app != nullptr) {
         // The application's virtual base: its vbtable (at +4) holds the offset.
-        const auto* const vbtable = *reinterpret_cast<const std::int32_t* const*>(app + 4);
-        parent = reinterpret_cast<game::framework::CThread*>(app + 4 + vbtable[1]);
+        parent = framework::VirtualBase<framework::CThread>(&app->vbtable, 1);
     }
+
     return self->CThread::Start(parent);
 }
 
@@ -463,9 +463,9 @@ Outcome Run(const Case& c, Target target, const Functions& f) {
     const std::int32_t* vbtable = fx.appVbtable;
     std::memcpy(fx.app + 4, &vbtable, 4);
 
-    std::uint8_t* const savedApp = g_app;
+    framework::CApplication* const savedApp = g_app.get();
     void* const savedDrawThread = g_drawThread;
-    g_app = c.hasApp ? fx.app : nullptr;
+    g_app = test::AnyPointer(c.hasApp ? fx.app : nullptr);
     g_drawThread = reinterpret_cast<void*>(0x0d7a3d00);
     {
         test::CalleeStubs stubs;

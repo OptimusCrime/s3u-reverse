@@ -39,6 +39,7 @@
 
 #include "game/framework/exception_strings.h"
 #include "game/framework/main_window_layout.h"
+#include "game/framework/thread_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "hooks.h"
@@ -77,7 +78,6 @@ constexpr std::uintptr_t kDebugLog = 0x00428720;
 
 constexpr std::uint32_t kArrowCursor = 0x7f00;  // IDC_ARROW
 constexpr std::uint32_t kNoCursorResource = 0xFFFFFFFFu;
-constexpr std::uint32_t kAppInstance = 8;  // g_app +8: the HINSTANCE
 constexpr std::uint32_t kLineArrow = 138;  // Dirk\mainwindow.cpp
 constexpr std::uint32_t kLineGameCursor = 144;
 constexpr std::uint32_t kLineSetArrow = 730;      // SetGameCursor's VERIFYs
@@ -157,7 +157,7 @@ std::uint32_t __fastcall CSiedlerMainWindow_OnDisplayChange(Self* self, void*, s
         }
         g_importSetCursor.get()(CursorHandle(self));
         if (self->unk28 != kNoCursorResource) {
-            void* const instance = *reinterpret_cast<void* const*>(g_app.get() + kAppInstance);
+            void* const instance = g_app.get()->instance;
             char* const resource = reinterpret_cast<char*>(static_cast<std::uint16_t>(self->unk28));
             self->cursor = reinterpret_cast<std::uintptr_t>(
                 g_importLoadCursorA.get()(instance, resource));
@@ -204,7 +204,7 @@ gfx::CMouseSurface* __fastcall CSiedlerMainWindow_SetGameCursor(Self* self, void
     *key = id;
     if (watcom::SkipListOf(&self->cursor_cache)->BaseFind(key) == nullptr) {
         // 0x45c521..0x45c693: load the cursor and cache it.
-        void* const instance = *reinterpret_cast<void* const*>(g_app.get() + kAppInstance);
+        void* const instance = g_app.get()->instance;
         char* const resource = reinterpret_cast<char*>(static_cast<std::uint16_t>(id));
         const std::uint32_t pair[2] = {
             id, reinterpret_cast<std::uintptr_t>(g_importLoadCursorA.get()(instance, resource))};
@@ -300,8 +300,8 @@ DisplayOutcome RunDisplay(OnDisplayChangeFn fn, const std::vector<std::uint8_t>&
     DisplayScript script;
     script.rng = test::Rng(seed);
     g_display = &script;
-    std::uint8_t* const savedApp = g_app.get();
-    g_app.get() = g_fakeApp;
+    framework::CApplication* const savedApp = g_app.get();
+    g_app.get() = test::AnyPointer(g_fakeApp);
     PatchImport(g_importLoadCursorA, &FakeLoadCursor);
     PatchImport(g_importSetCursor, &FakeDisplaySetCursor);
     PatchImport(g_importGetLastError, &FakeDisplayLastError);
@@ -416,8 +416,8 @@ GameCursorOutcome RunGameCursor(SetGameCursorFn fn, const std::vector<std::uint8
     DisplayScript script;
     script.rng = test::Rng(seed);
     g_display = &script;
-    std::uint8_t* const savedApp = g_app.get();
-    g_app.get() = g_fakeApp;
+    framework::CApplication* const savedApp = g_app.get();
+    g_app.get() = test::AnyPointer(g_fakeApp);
     PatchImport(g_importLoadCursorA, &FakeLoadCursor);
     PatchImport(g_importSetCursor, &FakeDisplaySetCursor);
     PatchImport(g_importGetLastError, &FakeDisplayLastError);

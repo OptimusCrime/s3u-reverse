@@ -175,7 +175,7 @@ std::uint32_t __fastcall CVScrollBar_OnMoved(s3re::game::ui::ElementThis<s3re::g
 std::uint32_t __fastcall CVScrollBar_OnResized(s3re::game::ui::ElementThis<s3re::game::CVScrollBar>* self, void*, const RECT* rect, std::uint32_t);  // 0x41e940 game/ui/ui_control_members.cpp
 void __fastcall Win32_CMessagedThread_OnStart(void* self, void*);  // 0x60f430 game/framework/win32_app_start.cpp
 std::uint32_t __fastcall CFTPThread_Main(void* threadPart, void*);  // 0x465520 game/net/ftp_thread_main.cpp
-std::uint32_t __fastcall MenuDrawThread_ScalarDeletingDestructor(std::uintptr_t part, void*, std::uint32_t flags);  // 0x493110 game/ui/menu_thread_members.cpp
+s3re::game::menus::CDrawThread* __fastcall MenuDrawThread_ScalarDeletingDestructor(s3re::game::framework::CWin32Handle* part, void*, std::uint32_t flags);  // 0x493110 game/ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawThread_OnKeyDown(std::uintptr_t element, void*, std::uint32_t m0, std::uint32_t m1, std::uint32_t m2, std::uint32_t m3, std::uint32_t m4);  // 0x494210 game/ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawThread_OnMessage10(std::uintptr_t element, void*, std::uint32_t m0, std::uint32_t m1, std::uint32_t m2, std::uint32_t m3, std::uint32_t m4);  // 0x4941c0 game/ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawThread_OnResultMessage(s3re::game::menus::CDrawThread* element, void*, std::uint32_t m0, std::uint32_t m1, std::uint32_t m2, std::uint32_t m3, std::uint32_t m4);  // 0x494260 game/ui/menu_thread_screens.cpp
