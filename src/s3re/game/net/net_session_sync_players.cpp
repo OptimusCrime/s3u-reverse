@@ -68,7 +68,7 @@ struct SkipListIterBase;
 std::uint32_t __fastcall WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
                                             std::uint32_t value);  // watcom/vector_insert.cpp
 SkipListIterBase* __fastcall SkipListIterConstructor_472780(
-    SkipListIterBase* self, void*, std::uint32_t dictionary);                    // watcom/list_iterators.cpp
+    SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary);                    // watcom/list_iterators.cpp
 std::uint32_t __fastcall SkipListIter_Increment(SkipListIterBase* self, void*);  // watcom/list_iterators.cpp
 ::s3re::watcom::VectorBase* __fastcall VectorConstructor_472700(::s3re::watcom::VectorBase* self, void*,
                                                                 std::uint32_t capacity,
@@ -171,7 +171,7 @@ void AddSync(net::NetSession* session, std::uint32_t id, std::uint32_t flags, st
 void ClearSyncList(net::NetSession* session) {
     std::uint32_t iterator[5] = {};
     S3RE_CALL(kIterConstruct, watcom::SkipListIterConstructor_472780)(
-        reinterpret_cast<watcom::SkipListIterBase*>(iterator), nullptr, Word(&session->sync_list));
+        reinterpret_cast<watcom::SkipListIterBase*>(iterator), nullptr, &session->sync_list);
     iterator[0] = kIterVtable;
     while (S3RE_CALL(kIterIncrement, watcom::SkipListIter_Increment)(
                reinterpret_cast<watcom::SkipListIterBase*>(iterator), nullptr) != 0) {

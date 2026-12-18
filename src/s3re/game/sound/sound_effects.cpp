@@ -57,6 +57,7 @@
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 #include "watcom/skip_list.h"
+#include "watcom/skip_list_nodes.h"
 #include "watcom/value_vectors.h"
 #include "watcom/error_hook.h"
 
@@ -68,9 +69,9 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::watcom {
 struct SkipListIterBase;
-std::uint32_t __fastcall SoundEffectDictIter_KeyValue(std::uint32_t self, void*);  // ../watcom/skiplist_dicts.cpp
+s3re::watcom::KeyValue<std::uint32_t>* __fastcall SoundEffectDictIter_KeyValue(const s3re::watcom::SkipListIterBase* self, void*);  // ../watcom/skiplist_dicts.cpp
 SkipListIterBase* __fastcall SkipListIterConstructor_5ffc60(SkipListIterBase* self, void*,
-                                                            std::uint32_t dictionary);  // ../watcom/list_iterators.cpp
+                                                            s3re::watcom::SkipNonTempBase* dictionary);  // ../watcom/list_iterators.cpp
 std::uint32_t __fastcall SkipListIter_Increment(SkipListIterBase* self, void*);         // ../watcom/list_iterators.cpp
 std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index,
                                             std::uint32_t value);  // ../watcom/vector_insert.cpp
@@ -134,16 +135,8 @@ bool PurgeStoppedDuplicates(void* effect) {
     return static_cast<std::uint8_t>(reinterpret_cast<framework::CSoundEffect*>(effect)->PurgeStoppedDuplicates()) != 0;
 }
 
-// The local WCValSkipListDictIter and WCValOrderedVector<unsigned int>.
-struct DictIter {
-    std::uint32_t vtable;
-    std::uint32_t unk04;
-    void* dict;
-    std::uint32_t node;
-    std::uint32_t atEnd;
-};
-static_assert(sizeof(DictIter) == 0x14);
-
+// The local WCValSkipListDictIter (watcom::SkipListIterBase) and
+// WCValOrderedVector<unsigned int>.
 struct KeyVector {
     std::uint32_t vtable;
     std::uint32_t unk04;
@@ -156,30 +149,29 @@ struct KeyVector {
 static_assert(sizeof(KeyVector) == 0x1c);
 
 // The current node's key/value pair (null and the error hook past the end).
-const std::uint32_t* CurrentPair(DictIter* iter) {
-    if (iter->node == 0) {
+const watcom::KeyValue<std::uint32_t>* CurrentPair(watcom::SkipListIterBase* iter) {
+    if (iter->current == 0) {
         watcom::ErrorHook(iter);
         return nullptr;
     }
-    return reinterpret_cast<const std::uint32_t*>(
-        S3RE_CALL(kIterKeyValue, watcom::SoundEffectDictIter_KeyValue)(reinterpret_cast<std::uint32_t>(iter), nullptr));
+    return S3RE_CALL(kIterKeyValue, watcom::SoundEffectDictIter_KeyValue)(iter, nullptr);
 }
 
 // The collection pass over every effect (id -1).
 void CollectStoppedEffects(CSoundData* sound, KeyVector* keys, std::uint32_t now) {
-    DictIter iter;
+    watcom::SkipListIterBase iter;
     S3RE_CALL(kIterConstruct, watcom::SkipListIterConstructor_5ffc60)(
-        reinterpret_cast<s3re::watcom::SkipListIterBase*>(&iter), nullptr,
-        reinterpret_cast<std::uint32_t>(&sound->effects));
+        &iter, nullptr,
+        reinterpret_cast<watcom::SkipNonTempBase*>(&sound->effects));  // (fileformats::SkipListDict: the same fields)
     iter.vtable = vtables::kSoundEffectDictIter;
-    while (S3RE_CALL(kIterIncrement, watcom::SkipListIter_Increment)(reinterpret_cast<s3re::watcom::SkipListIterBase*>(&iter), nullptr) != 0) {
-        const std::uint32_t* pair = CurrentPair(&iter);
-        void* const effect = pair != nullptr ? reinterpret_cast<void*>(pair[1]) : nullptr;
+    while (S3RE_CALL(kIterIncrement, watcom::SkipListIter_Increment)(&iter, nullptr) != 0) {
+        const watcom::KeyValue<std::uint32_t>* pair = CurrentPair(&iter);
+        void* const effect = pair != nullptr ? reinterpret_cast<void*>(pair->value) : nullptr;
         if (!PurgeStoppedDuplicates(effect)) {
             continue;
         }
         pair = CurrentPair(&iter);
-        const std::uint32_t key = pair != nullptr ? pair[0] : 0;
+        const std::uint32_t key = pair != nullptr ? pair->key : 0;
         const std::uint32_t* const lastUse = ValueSlot(&sound->lastUse, key);
         if (now - *lastUse != kKeepPlayedAgo) {
             std::uint32_t value = key;  // the original passes its own stack slot

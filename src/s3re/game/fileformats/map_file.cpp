@@ -50,9 +50,9 @@
 
 namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall SkipInsertPair_4a6aa0(std::uint32_t self, void*, const std::uint32_t* key,
+std::uint32_t __fastcall SkipInsertPair_4a6aa0(s3re::watcom::SkipNonTempBase* self, void*, const std::uint32_t* key,
                                                const std::uint32_t* value);  // watcom/skiplist_base.cpp
-std::uint32_t __fastcall SkipInsertPair_4a6ba0(std::uint32_t self, void*, const std::uint32_t* key,
+std::uint32_t __fastcall SkipInsertPair_4a6ba0(s3re::watcom::SkipNonTempBase* self, void*, const std::uint32_t* key,
                                                const std::uint32_t* value);                 // watcom/skiplist_base.cpp
 }  // namespace s3re::watcom
 
@@ -260,9 +260,11 @@ std::uint32_t __fastcall CMapFile_AddChunk(CMapFile* self, void* /*edx*/, std::u
     if (FindNode(self->references, key) == nullptr) {
         // 0x4a6509: a new key, with one reference.
         const std::uint32_t one = 1;
-        S3RE_CALL(kReferenceDictInsert, watcom::SkipInsertPair_4a6aa0)(reinterpret_cast<std::uint32_t>(&self->references), nullptr, &key, &one);
+        S3RE_CALL(kReferenceDictInsert, watcom::SkipInsertPair_4a6aa0)(
+            reinterpret_cast<watcom::SkipNonTempBase*>(&self->references), nullptr, &key, &one);
         const std::uint32_t value = BufferValue(buffer);
-        return S3RE_CALL(kChunkDictInsert, watcom::SkipInsertPair_4a6ba0)(reinterpret_cast<std::uint32_t>(&self->chunks), nullptr, &key, &value);
+        return S3RE_CALL(kChunkDictInsert, watcom::SkipInsertPair_4a6ba0)(
+            reinterpret_cast<watcom::SkipNonTempBase*>(&self->chunks), nullptr, &key, &value);
     }
     // 0x4a6472: replace the cached buffer and add a reference.
     msvc6::GameOperatorDelete(BufferOf(*ValueOf(self->chunks, key)));

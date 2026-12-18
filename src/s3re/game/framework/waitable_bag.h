@@ -27,7 +27,7 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __cdecl NoOp();                                                                 // ai/ai_constant_slots.cpp
 std::uint32_t __fastcall WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void*);                   // framework/framework_small.cpp
-std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void* edx, std::uint32_t node);  // framework/framework_small.cpp
+std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void* edx, s3re::watcom::SLink* node);  // framework/framework_small.cpp
 s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::framework::CObject* self, void* edx);                     // framework/win32_classes.cpp
 void __fastcall Win32_CObject_Destroy(s3re::game::framework::CObject* self, void* edx);                        // framework/win32_classes.cpp
 }  // namespace s3re::game
@@ -63,7 +63,7 @@ inline void AppendLink(PtrSList* list, watcom::SLink* link) {
         watcom::ErrorHook(list);
         return;
     }
-    list->Insert(reinterpret_cast<std::uint32_t>(link));
+    list->Insert(link);
     list->last = link;  // (insert puts it first; as the new last link it is an append)
 }
 

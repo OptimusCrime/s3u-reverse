@@ -23,6 +23,7 @@ struct CMapFile;
 
 namespace s3re::game::framework {
 struct CAssertmentFailed;
+struct EffectBufferDict;
 struct CCDAudio;
 struct CDIMouse;
 struct CDirectInputDevice;
@@ -47,6 +48,10 @@ namespace s3re::game::gfx {
 struct CMouseSurface;
 }  // namespace s3re::game::gfx
 
+namespace s3re::game::lobby_protocol {
+struct BlockDict;
+}  // namespace s3re::game::lobby_protocol
+
 namespace s3re::game::lobby {
 struct CLobbyClientError;
 struct ChatMessage;
@@ -70,6 +75,9 @@ struct String;
 namespace s3re::watcom {
 struct SListObject;
 struct VectorBase;
+struct SkipNonTempBase;
+template <typename Value>
+struct SkipListDict;
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -213,35 +221,35 @@ std::uint32_t __fastcall VectorDestructor_472440(s3re::watcom::VectorBase* self,
 std::uint32_t __fastcall VectorDestructor_4990c0(s3re::watcom::VectorBase* self, void*);  // 0x4990c0 watcom/bare_vectors.cpp
 std::uint32_t __fastcall VectorDestructor_4992f0(s3re::watcom::VectorBase* self, void*);  // 0x4992f0 watcom/bare_vectors.cpp
 std::uint32_t __fastcall VectorDestructor_414240(s3re::watcom::VectorBase* self, void*);  // 0x414240 watcom/bare_vectors.cpp
-std::uint32_t __fastcall SkipListDestructor_5c33e0(std::uint32_t self, void*);  // 0x5c33e0 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_5c3450(std::uint32_t self, void*);  // 0x5c3450 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_5ffa60(std::uint32_t self, void*);  // 0x5ffa60 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_5ffb60(std::uint32_t self, void*);  // 0x5ffb60 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_5ffac0(std::uint32_t self, void*);  // 0x5ffac0 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_5ffc00(std::uint32_t self, void*);  // 0x5ffc00 watcom/skiplist_dicts.cpp
+std::uint32_t __fastcall SkipListDestructor_5c33e0(s3re::game::framework::EffectBufferDict* self, void*);  // 0x5c33e0 watcom/skiplist_dicts.cpp
+std::uint32_t __fastcall SkipListDestructor_5c3450(s3re::watcom::SkipNonTempBase* self, void*);  // 0x5c3450 watcom/skiplist_dicts.cpp
+std::uint32_t __fastcall SkipListDestructor_5ffa60(s3re::watcom::SkipNonTempBase* self, void*);  // 0x5ffa60 watcom/skiplist_dicts.cpp
+std::uint32_t __fastcall SkipListDestructor_5ffb60(s3re::watcom::SkipNonTempBase* self, void*);  // 0x5ffb60 watcom/skiplist_dicts.cpp
+std::uint32_t __fastcall SkipListDestructor_5ffac0(s3re::watcom::SkipNonTempBase* self, void*);  // 0x5ffac0 watcom/skiplist_dicts.cpp
+std::uint32_t __fastcall SkipListDestructor_5ffc00(s3re::watcom::SkipNonTempBase* self, void*);  // 0x5ffc00 watcom/skiplist_dicts.cpp
 std::uint32_t __fastcall SListDestructor_427ea0(s3re::watcom::SListObject* self, void*);  // 0x427ea0 watcom/slist_destructors.cpp
 std::uint32_t __fastcall SListDestructor_427f10(s3re::watcom::SListObject* self, void*);  // 0x427f10 watcom/slist_destructors.cpp
 std::uint32_t __fastcall SListDestructor_428290(s3re::watcom::SListObject* self, void*);  // 0x428290 watcom/slist_destructors.cpp
 std::uint32_t __fastcall ElementVectorDestructor_427fe0(s3re::watcom::VectorBase* self, void*);  // 0x427fe0 watcom/element_vectors.cpp
 std::uint32_t __fastcall ElementVectorDestructor_428070(s3re::watcom::VectorBase* self, void*);  // 0x428070 watcom/element_vectors.cpp
-std::uint32_t __fastcall SkipListDestructor_428120(std::uint32_t self, void*);  // 0x428120 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_4283a0(std::uint32_t self, void*);  // 0x4283a0 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_457a90(std::uint32_t self, void*);  // 0x457a90 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_457bb0(std::uint32_t self, void*);  // 0x457bb0 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_457d90(std::uint32_t self, void*);  // 0x457d90 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_457cb0(std::uint32_t self, void*);  // 0x457cb0 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_45d500(std::uint32_t self, void*);  // 0x45d500 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_45d580(std::uint32_t self, void*);  // 0x45d580 watcom/skiplist_dicts.cpp
+std::uint32_t __fastcall SkipListDestructor_428120(s3re::watcom::SkipNonTempBase* self, void*);  // 0x428120 watcom/skiplist_dicts.cpp
+std::uint32_t __fastcall SkipListDestructor_4283a0(s3re::watcom::SkipNonTempBase* self, void*);  // 0x4283a0 watcom/skiplist_dicts.cpp
+std::uint32_t __fastcall SkipListDestructor_457a90(s3re::watcom::SkipListDict<s3re::msvc6::String>* self, void*);  // 0x457a90 watcom/skiplist_dicts.cpp
+std::uint32_t __fastcall SkipListDestructor_457bb0(s3re::watcom::SkipNonTempBase* self, void*);  // 0x457bb0 watcom/skiplist_dicts.cpp
+std::uint32_t __fastcall SkipListDestructor_457d90(s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* self, void*);  // 0x457d90 watcom/skiplist_dicts.cpp
+std::uint32_t __fastcall SkipListDestructor_457cb0(s3re::watcom::SkipNonTempBase* self, void*);  // 0x457cb0 watcom/skiplist_dicts.cpp
+std::uint32_t __fastcall SkipListDestructor_45d500(s3re::watcom::SkipNonTempBase* self, void*);  // 0x45d500 watcom/skiplist_dicts.cpp
+std::uint32_t __fastcall SkipListDestructor_45d580(s3re::watcom::SkipNonTempBase* self, void*);  // 0x45d580 watcom/skiplist_dicts.cpp
 std::uint32_t __fastcall SListDestructor_4628f0(s3re::watcom::SListObject* self, void*);  // 0x4628f0 watcom/slist_destructors.cpp
 std::uint32_t __fastcall SListDestructor_462bc0(s3re::watcom::SListObject* self, void*);  // 0x462bc0 watcom/slist_destructors.cpp
-std::uint32_t __fastcall SkipListDestructor_499150(std::uint32_t self, void*);  // 0x499150 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_499290(std::uint32_t self, void*);  // 0x499290 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_4a6a40(std::uint32_t self, void*);  // 0x4a6a40 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_4a6c40(std::uint32_t self, void*);  // 0x4a6c40 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_4a6b40(std::uint32_t self, void*);  // 0x4a6b40 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_4a6ce0(std::uint32_t self, void*);  // 0x4a6ce0 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_4a8e10(std::uint32_t self, void*);  // 0x4a8e10 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_4a8eb0(std::uint32_t self, void*);  // 0x4a8eb0 watcom/skiplist_dicts.cpp
+std::uint32_t __fastcall SkipListDestructor_499150(s3re::watcom::SkipListDict<s3re::msvc6::String>* self, void*);  // 0x499150 watcom/skiplist_dicts.cpp
+std::uint32_t __fastcall SkipListDestructor_499290(s3re::watcom::SkipNonTempBase* self, void*);  // 0x499290 watcom/skiplist_dicts.cpp
+std::uint32_t __fastcall SkipListDestructor_4a6a40(s3re::watcom::SkipNonTempBase* self, void*);  // 0x4a6a40 watcom/skiplist_dicts.cpp
+std::uint32_t __fastcall SkipListDestructor_4a6c40(s3re::watcom::SkipNonTempBase* self, void*);  // 0x4a6c40 watcom/skiplist_dicts.cpp
+std::uint32_t __fastcall SkipListDestructor_4a6b40(s3re::watcom::SkipNonTempBase* self, void*);  // 0x4a6b40 watcom/skiplist_dicts.cpp
+std::uint32_t __fastcall SkipListDestructor_4a6ce0(s3re::watcom::SkipNonTempBase* self, void*);  // 0x4a6ce0 watcom/skiplist_dicts.cpp
+std::uint32_t __fastcall SkipListDestructor_4a8e10(s3re::watcom::SkipNonTempBase* self, void*);  // 0x4a8e10 watcom/skiplist_dicts.cpp
+std::uint32_t __fastcall SkipListDestructor_4a8eb0(s3re::watcom::SkipNonTempBase* self, void*);  // 0x4a8eb0 watcom/skiplist_dicts.cpp
 std::uint32_t __fastcall SListDestructor_5b7950(s3re::watcom::SListObject* self, void*);  // 0x5b7950 watcom/slist_destructors.cpp
 std::uint32_t __fastcall SListDestructor_5b79c0(s3re::watcom::SListObject* self, void*);  // 0x5b79c0 watcom/slist_destructors.cpp
 std::uint32_t __fastcall SListDestructor_5b7a30(s3re::watcom::SListObject* self, void*);  // 0x5b7a30 watcom/slist_destructors.cpp
@@ -250,8 +258,8 @@ std::uint32_t __fastcall VectorDestructor_5b7c10(s3re::watcom::VectorBase* self,
 std::uint32_t __fastcall SListDestructor_5b7d90(s3re::watcom::SListObject* self, void*);  // 0x5b7d90 watcom/slist_destructors.cpp
 std::uint32_t __fastcall SListDestructor_5b7e50(s3re::watcom::SListObject* self, void*);  // 0x5b7e50 watcom/slist_destructors.cpp
 void __fastcall WCSkipNonTempBase_Destroy(std::uint32_t* self, void*);  // 0x423a10 watcom/list_iterators.cpp
-std::uint32_t __fastcall SkipListDestructor_616050(std::uint32_t self, void*);  // 0x616050 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_616150(std::uint32_t self, void*);  // 0x616150 watcom/skiplist_dicts.cpp
+std::uint32_t __fastcall SkipListDestructor_616050(s3re::watcom::SkipNonTempBase* self, void*);  // 0x616050 watcom/skiplist_dicts.cpp
+std::uint32_t __fastcall SkipListDestructor_616150(s3re::watcom::SkipNonTempBase* self, void*);  // 0x616150 watcom/skiplist_dicts.cpp
 std::uint32_t __fastcall VectorDestructor_61aab0(s3re::watcom::VectorBase* self, void*);  // 0x61aab0 watcom/bare_vectors.cpp
 std::uint32_t __fastcall ElementVectorDestructor_44c4e0(s3re::watcom::VectorBase* self, void*);  // 0x44c4e0 watcom/element_vectors.cpp
 std::uint32_t __fastcall ElementVectorDestructor_44c580(s3re::watcom::VectorBase* self, void*);  // 0x44c580 watcom/element_vectors.cpp
@@ -259,10 +267,10 @@ std::uint32_t __fastcall ElementVectorDestructor_44cb20(s3re::watcom::VectorBase
 std::uint32_t __fastcall ElementVectorDestructor_44cbe0(s3re::watcom::VectorBase* self, void*);  // 0x44cbe0 watcom/element_vectors.cpp
 std::uint32_t __fastcall ElementVectorDestructor_4629a0(s3re::watcom::VectorBase* self, void*);  // 0x4629a0 watcom/element_vectors.cpp
 std::uint32_t __fastcall ElementVectorDestructor_4627b0(s3re::watcom::VectorBase* self, void*);  // 0x4627b0 watcom/element_vectors.cpp
-std::uint32_t __fastcall SkipListDestructor_472060(std::uint32_t self, void*);  // 0x472060 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_472120(std::uint32_t self, void*);  // 0x472120 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_472580(std::uint32_t self, void*);  // 0x472580 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_472600(std::uint32_t self, void*);  // 0x472600 watcom/skiplist_dicts.cpp
+std::uint32_t __fastcall SkipListDestructor_472060(s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* self, void*);  // 0x472060 watcom/skiplist_dicts.cpp
+std::uint32_t __fastcall SkipListDestructor_472120(s3re::watcom::SkipNonTempBase* self, void*);  // 0x472120 watcom/skiplist_dicts.cpp
+std::uint32_t __fastcall SkipListDestructor_472580(s3re::watcom::SkipNonTempBase* self, void*);  // 0x472580 watcom/skiplist_dicts.cpp
+std::uint32_t __fastcall SkipListDestructor_472600(s3re::watcom::SkipNonTempBase* self, void*);  // 0x472600 watcom/skiplist_dicts.cpp
 std::uint32_t __fastcall VectorDestructor_541690(s3re::watcom::VectorBase* self, void*);  // 0x541690 watcom/bare_vectors.cpp
 std::uint32_t __fastcall VectorDestructor_5bdbd0(s3re::watcom::VectorBase* self, void*);  // 0x5bdbd0 watcom/bare_vectors.cpp
 std::uint32_t __fastcall ElementVectorDestructor_5dd760(s3re::watcom::VectorBase* self, void*);  // 0x5dd760 watcom/element_vectors.cpp
@@ -273,8 +281,8 @@ std::uint32_t __fastcall SListDestructor_5ddd70(s3re::watcom::SListObject* self,
 std::uint32_t __fastcall ElementVectorDestructor_5ddba0(s3re::watcom::VectorBase* self, void*);  // 0x5ddba0 watcom/element_vectors.cpp
 std::uint32_t __fastcall VectorDestructor_5f3de0(s3re::watcom::VectorBase* self, void*);  // 0x5f3de0 watcom/bare_vectors.cpp
 std::uint32_t __fastcall ElementVectorDestructor_609940(s3re::watcom::VectorBase* self, void*);  // 0x609940 watcom/element_vectors.cpp
-std::uint32_t __fastcall SkipListDestructor_609aa0(std::uint32_t self, void*);  // 0x609aa0 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_609bb0(std::uint32_t self, void*);  // 0x609bb0 watcom/skiplist_dicts.cpp
+std::uint32_t __fastcall SkipListDestructor_609aa0(s3re::game::lobby_protocol::BlockDict* self, void*);  // 0x609aa0 watcom/skiplist_dicts.cpp
+std::uint32_t __fastcall SkipListDestructor_609bb0(s3re::watcom::SkipNonTempBase* self, void*);  // 0x609bb0 watcom/skiplist_dicts.cpp
 std::uint32_t __fastcall ElementVectorDestructor_609c40(s3re::watcom::VectorBase* self, void*);  // 0x609c40 watcom/element_vectors.cpp
 std::uint32_t __fastcall ElementVectorDestructor_609d10(s3re::watcom::VectorBase* self, void*);  // 0x609d10 watcom/element_vectors.cpp
 }  // namespace s3re::watcom

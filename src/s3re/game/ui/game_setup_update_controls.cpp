@@ -75,7 +75,7 @@ struct SkipListIterBase;
 // watcom/bare_vectors.cpp
 VectorBase* __fastcall VectorConstructor_414510(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);
 // watcom/list_iterators.cpp
-SkipListIterBase* __fastcall SkipListIterConstructor_499600(SkipListIterBase* self, void*, std::uint32_t dictionary);
+SkipListIterBase* __fastcall SkipListIterConstructor_499600(SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary);
 std::uint32_t __fastcall SkipListIter_Increment(SkipListIterBase* self, void*);
 }  // namespace s3re::watcom
 
@@ -365,7 +365,7 @@ std::uint32_t __fastcall CGameSetupDialog_UpdateControls(CGameSetupDialog* self,
         state = 0;
         S3RE_CALL(kIterConstruct, watcom::SkipListIterConstructor_499600)(
             reinterpret_cast<s3re::watcom::SkipListIterBase*>(&f.iter), nullptr,
-            reinterpret_cast<std::uint32_t>(&self->team_setups));
+            &self->team_setups);
         f.iter.words[0] = vtables::kStringDictIter;
         state = 1;
         self->updating = 1;

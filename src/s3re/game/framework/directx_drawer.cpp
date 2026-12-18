@@ -92,7 +92,7 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 s3re::game::framework::PtrSListIter* __fastcall WCListIterBase_Construct(s3re::game::framework::PtrSListIter* self, void* /*edx*/, s3re::game::framework::PtrSList* list);  // framework/directx_drawer.cpp
 std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void* /*edx*/,
-                                          std::uint32_t node);  // framework/framework_small.cpp
+                                          s3re::watcom::SLink* node);  // framework/framework_small.cpp
 
 namespace {
 
@@ -178,7 +178,7 @@ std::uint32_t Append(PtrSList* list, void* element) {
     if (link == nullptr) {
         return 0;  // (error hook)
     }
-    const std::uint32_t result = list->Insert(reinterpret_cast<std::uint32_t>(link));
+    const std::uint32_t result = list->Insert(link);
     list->last = link;
     return result;
 }

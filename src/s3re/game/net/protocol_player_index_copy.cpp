@@ -62,10 +62,10 @@ std::uint32_t __fastcall ElementVectorDestructor_60a630(::s3re::watcom::VectorBa
                                                         void*);  // watcom/element_vectors.cpp
 std::uint32_t __fastcall ElementVectorDestructor_609940(::s3re::watcom::VectorBase* self,
                                                         void*);                 // watcom/element_vectors.cpp
-std::uint32_t __fastcall SkipListDestructor_609bb0(std::uint32_t self, void*);  // watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_609aa0(std::uint32_t self, void*);  // watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_4a6c40(std::uint32_t self, void*);  // watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_4a6a40(std::uint32_t self, void*);  // watcom/skiplist_dicts.cpp
+std::uint32_t __fastcall SkipListDestructor_609bb0(s3re::watcom::SkipNonTempBase* self, void*);  // watcom/skiplist_dicts.cpp
+std::uint32_t __fastcall SkipListDestructor_609aa0(s3re::game::lobby_protocol::BlockDict* self, void*);  // watcom/skiplist_dicts.cpp
+std::uint32_t __fastcall SkipListDestructor_4a6c40(s3re::watcom::SkipNonTempBase* self, void*);  // watcom/skiplist_dicts.cpp
+std::uint32_t __fastcall SkipListDestructor_4a6a40(s3re::watcom::SkipNonTempBase* self, void*);  // watcom/skiplist_dicts.cpp
 std::uint32_t __fastcall VectorDestructor_5de2d0(::s3re::watcom::VectorBase* self,
                                                  void*);  // watcom/bare_vectors.cpp
 std::uint32_t __fastcall VectorDestructor_457a10(::s3re::watcom::VectorBase* self,
@@ -86,8 +86,8 @@ std::uint32_t __fastcall DwordVector_Assign(::s3re::watcom::VectorBase* self, vo
                                             const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
 ::s3re::watcom::VectorBase* __fastcall VectorCopy_5f3cc0(
     ::s3re::watcom::VectorBase* self, void*, const ::s3re::watcom::VectorBase* from);  // watcom/bare_vectors.cpp
-std::uint32_t __fastcall SkipDictCopy_609a20(std::uint32_t self, void*,
-                                             std::uint32_t from);  // watcom/skiplist_nodes2.cpp
+s3re::game::lobby_protocol::BlockDict* __fastcall SkipDictCopy_609a20(s3re::game::lobby_protocol::BlockDict* self, void*,
+                                             const s3re::game::lobby_protocol::BlockDict* from);  // watcom/skiplist_nodes2.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
 std::uint32_t __fastcall Lobby_MessageVector_CopyContents_60a350(
@@ -159,7 +159,7 @@ void Unwind(int state, PlayerProtocol* block) {
                 state = 0;
                 break;
             case 3:
-                S3RE_CALL(kUnwindBlocksBase, watcom::SkipListDestructor_609bb0)(Address(&block->sentBlocks), nullptr);
+                S3RE_CALL(kUnwindBlocksBase, watcom::SkipListDestructor_609bb0)(&block->sentBlocks, nullptr);
                 state = 2;
                 break;
             case 4:
@@ -168,11 +168,11 @@ void Unwind(int state, PlayerProtocol* block) {
                 state = 3;
                 break;
             case 5:
-                S3RE_CALL(kUnwindBlocks, watcom::SkipListDestructor_609aa0)(Address(&block->sentBlocks), nullptr);
+                S3RE_CALL(kUnwindBlocks, watcom::SkipListDestructor_609aa0)(&block->sentBlocks, nullptr);
                 state = 2;
                 break;
             case 6:
-                S3RE_CALL(kUnwindRefsBase, watcom::SkipListDestructor_4a6c40)(Address(&block->sends), nullptr);
+                S3RE_CALL(kUnwindRefsBase, watcom::SkipListDestructor_4a6c40)(&block->sends, nullptr);
                 state = 5;
                 break;
             case 7:
@@ -180,7 +180,7 @@ void Unwind(int state, PlayerProtocol* block) {
                 state = 6;
                 break;
             case 8:
-                S3RE_CALL(kUnwindRefs, watcom::SkipListDestructor_4a6a40)(Address(&block->sends), nullptr);
+                S3RE_CALL(kUnwindRefs, watcom::SkipListDestructor_4a6a40)(&block->sends, nullptr);
                 state = 5;
                 break;
             case 9:
@@ -261,7 +261,7 @@ void CopyProtocol(PlayerProtocol* block, const PlayerProtocol* p) {
         block->acknowledgedInOrder = p->acknowledgedInOrder;
         block->acknowledged = p->acknowledged;
         block->closeRequested = p->closeRequested;
-        S3RE_CALL(kAcksCopy, watcom::SkipDictCopy_609a20)(Address(&block->blocks), nullptr, Address(&p->blocks));
+        S3RE_CALL(kAcksCopy, watcom::SkipDictCopy_609a20)(&block->blocks, nullptr, &p->blocks);
         // The plain fields from pendingBlocks to sentBytes.
         constexpr std::size_t kPlainBytes = offsetof(PlayerProtocol, unk29c) - offsetof(PlayerProtocol, pendingBlocks);
         std::memcpy(&block->pendingBlocks, &p->pendingBlocks, kPlainBytes);

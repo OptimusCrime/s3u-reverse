@@ -115,9 +115,9 @@ namespace s3re::watcom {
 struct SkipListIterBase;
 struct SkipNonTempBase;
 SkipListIterBase* __fastcall SkipListIterConstructor_5c34f0(SkipListIterBase* self, void*,
-                                                            std::uint32_t dictionary);  // ../watcom/list_iterators.cpp
+                                                            s3re::watcom::SkipNonTempBase* dictionary);  // ../watcom/list_iterators.cpp
 std::uint32_t __fastcall SkipListIter_Increment(SkipListIterBase* self, void*);         // ../watcom/list_iterators.cpp
-std::uint32_t __fastcall SkipListDestructor_5c33e0(std::uint32_t self, void*);        // ../watcom/skiplist_dicts.cpp
+std::uint32_t __fastcall SkipListDestructor_5c33e0(s3re::game::framework::EffectBufferDict* self, void*);        // ../watcom/skiplist_dicts.cpp
 void __fastcall WCIterExcept_Destroy(std::uint32_t* self, void*);                     // ../watcom/list_iterators.cpp
 std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index,
                                             std::uint32_t value);  // ../watcom/vector_insert.cpp
@@ -277,7 +277,7 @@ std::uint8_t* ReadSample(CSoundEffect* effect, std::uint32_t line) {
 void StartIterator(SkipListIter* iter, CSoundEffect* effect) {
     S3RE_CALL(kIterConstruct, watcom::SkipListIterConstructor_5c34f0)(
         reinterpret_cast<s3re::watcom::SkipListIterBase*>(iter), nullptr,
-        reinterpret_cast<std::uint32_t>(&effect->duplicates));
+        &effect->duplicates);
     iter->vtable = vtables::kEffectBufferDictIter;
 }
 
@@ -324,7 +324,7 @@ bool CurrentStopped(SkipListIter* iter) {
 // null if the insert failed.
 CSoundEffectBuffer* Lookup(EffectBufferDict* dict, std::int32_t key) {
     dict->keySlot = key;
-    std::uint32_t* const node = watcom::SkipListOf(dict)->FindOrInsert(&dict->keySlot);
+    std::uint32_t* const node = dict->FindOrInsert(&dict->keySlot);
     return node != nullptr ? reinterpret_cast<CSoundEffectBuffer*>(reinterpret_cast<std::uintptr_t>(node) - kNodeValue)
                            : nullptr;
 }
@@ -449,12 +449,11 @@ S3RE_HOOK(0x005c2aa0, DirectX_CSoundEffect_Construct, EffectThisFn, Original_Dir
 void* __fastcall DirectX_CSoundEffect_Construct(s3re::game::framework::CSoundEffect* self, void* /*edx*/) {
     CSoundEffect* const effect = self;
     EffectBufferDict* const dict = &effect->duplicates;
-    watcom::SkipListOf(dict)->Construct(kDictProbability, kDictLevels, 0);
-    std::uint32_t* const dictVtable = reinterpret_cast<std::uint32_t*>(dict->base);
-    *dictVtable = vtables::kEffectBufferSkipListBase;
+    dict->Construct(kDictProbability, kDictLevels, 0);
+    dict->vtable = vtables::kEffectBufferSkipListBase;
     S3RE_CALL(kEffectBufferConstruct, DirectX_CSoundEffectBuffer_Construct)(&dict->valueSlot, nullptr,
                                                                                           nullptr);
-    *dictVtable = vtables::kEffectBufferDict;
+    dict->vtable = vtables::kEffectBufferDict;
     S3RE_CALL(kEffectBufferConstruct, DirectX_CSoundEffectBuffer_Construct)(&effect->master, nullptr,
                                                                                           effect);
     effect->bytes = 0;
@@ -472,7 +471,8 @@ void __fastcall DirectX_CSoundEffect_Destroy(s3re::game::framework::CSoundEffect
     effect->vtable = vtables::kCSoundEffect;
     effect->Unload();
     DestroyBuffer(&effect->master);
-    S3RE_CALL(kDictDestroy, watcom::SkipListDestructor_5c33e0)(reinterpret_cast<std::uint32_t>(&effect->duplicates), nullptr);  // inlined in the original
+    S3RE_CALL(kDictDestroy, watcom::SkipListDestructor_5c33e0)(&effect->duplicates,
+                                                               nullptr);  // inlined in the original
 }
 
 S3RE_HOOK(0x005c2ce0, DirectX_CSoundEffect_Unload, decltype(&DirectX_CSoundEffect_Unload), Original_DirectX_CSoundEffect_Unload,
@@ -481,7 +481,7 @@ S3RE_HOOK(0x005c2ce0, DirectX_CSoundEffect_Unload, decltype(&DirectX_CSoundEffec
 // Purpose: releases the effect's buffers and deletes its sound file.
 std::uint32_t __fastcall DirectX_CSoundEffect_Unload(framework::CSoundEffect* self, void* /*edx*/) {
     CSoundEffect* const effect = self;
-    watcom::SkipListOf(&effect->duplicates)->Clear();
+    effect->duplicates.Clear();
     std::uint32_t result = reinterpret_cast<framework::SoundBufferVirtuals&>(effect->master).Release();
     if (effect->file != nullptr) {
         result = effect->file->Virtual().DeletingDestructor(1);
@@ -616,10 +616,10 @@ std::uint32_t __fastcall DirectX_CSoundEffect_PurgeStoppedDuplicates(framework::
             const std::uint32_t index =
                 reinterpret_cast<watcom::PtrVector*>(&keys)->Index(i);
             dict->keySlot = keys.data[index];
-            watcom::SkipListOf(dict)->BaseRemove(&dict->keySlot);
+            dict->BaseRemove(&dict->keySlot);
         }
     }
-    const std::uint32_t count = *reinterpret_cast<const std::uint32_t*>(dict->base + framework::kDictCount);
+    const std::uint32_t count = static_cast<std::uint32_t>(dict->count);
     if (count == 0 && !IsPlaying(&effect->master)) {
         idle = 1;
     }

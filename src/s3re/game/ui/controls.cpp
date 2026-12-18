@@ -164,7 +164,7 @@ namespace s3re::game {
 // ai/ai_constant_slots.cpp
 void NoOp();
 // framework/framework_small.cpp
-std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void*, std::uint32_t node);
+std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void*, s3re::watcom::SLink* node);
 // graphics/graphics_helpers.cpp
 // ui/controls.cpp
 void __fastcall CButton_Destroy(ui::ElementThis<CButton>* self, void*);
@@ -189,15 +189,10 @@ void CScreenElement_AcceptsFocus();
 namespace {
 
 #pragma pack(push, 1)
-// The message queue of a CScreen (WCQueue<MsgConsole> over a WCValSList).
-struct ScreenMessageQueue {
-    std::uint8_t unk00[8];
-    std::uint32_t last;             // 0x08 the last link (WCIsvList)
-    std::uint32_t count;            // 0x0c
-    std::uint32_t allocator;        // 0x10 a link allocator (ECX = size), 0 = operator new
-};
+// A link of a CScreen's message queue (WCQueue<MsgConsole> over a
+// WCValSList, the screen's watcom::IsvSList `messages`).
 struct MessageLink {
-    std::uint32_t next;
+    watcom::SLink* next;
     std::uint32_t message[5];
 };
 static_assert(sizeof(MessageLink) == 0x18);
@@ -263,7 +258,6 @@ constexpr std::uintptr_t kGroupConstruct = 0x00416c70;        // CScreenGroup::C
 using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using ControlConstructFn = std::uintptr_t(__fastcall*)(std::uintptr_t self, void* edx, RECT rect,
                                                        std::uint32_t mostDerived);
-using AllocatorFn = std::uint32_t(__fastcall*)(std::uint32_t size);
 
 // Stores a class's vtables: its own at the object's start, the element's in
 // the virtual base, and the displacement correction just before the base
@@ -434,12 +428,12 @@ s3re::game::ui::CImageButton* __fastcall CImageButton_Construct(ui::CImageButton
 
 // Purpose: Allocates a link of a screen's message queue holding a copy of
 // the message.
-MessageLink* __fastcall MsgConsoleList_NewLink(ScreenMessageQueue* self, void*, const Message* message) {
-    MessageLink* link = self->allocator != 0
-                            ? reinterpret_cast<MessageLink*>(reinterpret_cast<AllocatorFn>(self->allocator)(kLinkBytes))
+MessageLink* __fastcall MsgConsoleList_NewLink(watcom::IsvSList* self, void*, const Message* message) {
+    MessageLink* link = self->allocator != nullptr
+                            ? static_cast<MessageLink*>(self->allocator(kLinkBytes))
                             : static_cast<MessageLink*>(msvc6::GameOperatorNew(kLinkBytes));
     if (link != nullptr) {
-        link->next = 0;
+        link->next = nullptr;
         std::memcpy(link->message, message, sizeof(link->message));
     }
     return link;
@@ -448,14 +442,14 @@ MessageLink* __fastcall MsgConsoleList_NewLink(ScreenMessageQueue* self, void*, 
 // Purpose: Queues a UI message on a screen (handled on its next update).
 std::uint32_t __fastcall CScreen_PostMessage(ui::ElementThis<ui::CScreen>* self, void*, Message message) {
     auto* const screen = ui::ObjectFromElement<ui::CScreen>(self);
-    auto* const queue = reinterpret_cast<ScreenMessageQueue*>(&screen->messages);
-    const std::uint32_t link = reinterpret_cast<std::uint32_t>(
-        S3RE_CALL(kNewLink, MsgConsoleList_NewLink)(queue, nullptr, &message));
-    if (link == 0) {
+    watcom::IsvSList* const queue = &screen->messages;
+    MessageLink* const added = S3RE_CALL(kNewLink, MsgConsoleList_NewLink)(queue, nullptr, &message);
+    if (added == nullptr) {
         watcom::ErrorHook(queue);
         return 0;
     }
-    const std::uint32_t result = reinterpret_cast<watcom::IsvSList*>(queue)->Insert(link);
+    auto* const link = reinterpret_cast<watcom::SLink*>(added);  // (its next is a link's)
+    const std::uint32_t result = queue->Insert(link);
     queue->last = link;
     return result;
 }
@@ -1283,7 +1277,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
                   rng.Chance(1, 2) ? 0 : static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&FakeAllocator)));
         },
         CallFn{[](std::uint8_t* b, std::uint64_t) {
-            MessageLink* link = Original_MsgConsoleList_NewLink(reinterpret_cast<ScreenMessageQueue*>(b + kObject), nullptr,
+            MessageLink* link = Original_MsgConsoleList_NewLink(reinterpret_cast<watcom::IsvSList*>(b + kObject), nullptr,
                                                                 reinterpret_cast<const Message*>(b + 0x100));
             return Normalize(reinterpret_cast<std::uint32_t>(link)) == reinterpret_cast<std::uint32_t>(link) &&
                            link != nullptr
@@ -1295,7 +1289,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
                        : reinterpret_cast<std::uint32_t>(link);
         }},
         CallFn{[](std::uint8_t* b, std::uint64_t) {
-            MessageLink* link = g_members->newLink(reinterpret_cast<ScreenMessageQueue*>(b + kObject), nullptr,
+            MessageLink* link = g_members->newLink(reinterpret_cast<watcom::IsvSList*>(b + kObject), nullptr,
                                                    reinterpret_cast<const Message*>(b + 0x100));
             return Normalize(reinterpret_cast<std::uint32_t>(link)) == reinterpret_cast<std::uint32_t>(link) &&
                            link != nullptr

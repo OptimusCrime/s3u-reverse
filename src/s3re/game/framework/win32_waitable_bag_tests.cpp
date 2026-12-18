@@ -31,7 +31,7 @@ namespace s3re::game {
 using framework::PtrSList;
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void* edx, std::uint32_t node);  // framework/framework_small.cpp
+std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void* edx, s3re::watcom::SLink* node);  // framework/framework_small.cpp
 
 std::uint32_t __fastcall Win32_CWin32WaitableBag_WaitForDispatchingMessages(void* self, void* edx,
                                                                             std::uint32_t queue,
@@ -68,18 +68,13 @@ struct BagView {
 };
 static_assert(sizeof(BagView) == 0x1c);
 
-struct LinkNode {
-    std::uint32_t next;
-    std::uint32_t element;
-};
-
 struct Waitable {
     std::uint32_t words[4];  // +8: the handle
 };
 
 struct TestBag {
     BagView bag{};
-    LinkNode links[kMaxWaitables]{};
+    watcom::SLink links[kMaxWaitables]{};
     Waitable waitables[kMaxWaitables]{};
 };
 
@@ -90,10 +85,9 @@ void BuildBag(test::Rng& rng, TestBag* t, std::uint32_t n) {
     t->bag.list.unk04 = 0x7f;
     for (std::uint32_t i = 0; i < n; ++i) {
         rng.Fill(&t->waitables[i], sizeof(Waitable));
-        t->links[i].next = 0;
-        t->links[i].element = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&t->waitables[i]));
-        reinterpret_cast<s3re::watcom::IsvSList*>(&t->bag.list)
-            ->Insert(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&t->links[i])));
+        t->links[i].next = nullptr;
+        t->links[i].element = &t->waitables[i];
+        t->bag.list.Insert(&t->links[i]);
     }
 }
 

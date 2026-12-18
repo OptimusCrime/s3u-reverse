@@ -34,7 +34,7 @@ struct IsvSList {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Destroy();
-    std::uint32_t Insert(std::uint32_t node);
+    std::uint32_t Insert(s3re::watcom::SLink* node);
     s3re::watcom::SLink* BeforeFind(std::int32_t index);
     std::uint32_t Clear();
     std::uint32_t ClearAndDestroy();

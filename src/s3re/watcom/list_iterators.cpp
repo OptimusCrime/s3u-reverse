@@ -38,10 +38,12 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "test/difftest.h"
+#include "watcom/isv_slist.h"
 #include "watcom/skip_list.h"
 
 #include <cstdint>
 #include <cstring>
+#include <functional>
 #include <vector>
 
 namespace s3re::watcom {
@@ -74,7 +76,7 @@ IsvListBase* ConstructIsvList(IsvListBase* self, std::uint32_t vtable) {
     return self;
 }
 
-SkipListIterBase* ConstructSkipListIter(SkipListIterBase* self, std::uint32_t dictionary, std::uint32_t vtable) {
+SkipListIterBase* ConstructSkipListIter(SkipListIterBase* self, SkipNonTempBase* dictionary, std::uint32_t vtable) {
     self->unk04 = 0;
     self->dictionary = dictionary;
     self->current = 0;
@@ -86,17 +88,19 @@ SkipListIterBase* ConstructSkipListIter(SkipListIterBase* self, std::uint32_t di
 // The list iterators share the layout; their state (+0x10) starts at 1.
 constexpr std::uint32_t kListIterBeforeFirst = 1;
 
-SkipListIterBase* ConstructListIter(SkipListIterBase* self, std::uint32_t list, std::uint32_t vtable) {
-    ConstructSkipListIter(self, list, vtable);
-    self->at_end = kListIterBeforeFirst;
+IsvSListIter* ConstructListIter(IsvSListIter* self, IsvSList* list, std::uint32_t vtable) {
+    self->unk04 = 0;
+    self->list = list;
+    self->current = nullptr;
+    self->state = 0;
+    self->vtable = vtable;
+    self->state = kListIterBeforeFirst;
     return self;
 }
 
 }  // namespace
 
 using IsvListConstructFn = IsvListBase*(__fastcall*)(IsvListBase* self, void* edx);
-using SkipListIterConstructFn = SkipListIterBase*(__fastcall*)(SkipListIterBase* self, void* edx,
-                                                               std::uint32_t dictionary);
 
 // Purpose: Constructors of empty intrusive lists (the screen groups' child
 // lists, the network thread's waitables).
@@ -149,31 +153,31 @@ AllocatingSList* __fastcall SListConstructor_5b7e00(AllocatingSList* self, void*
 
 // Purpose: Constructors of iterators over the skip-list dictionaries (the
 // network's request tables, the string dictionaries of the menus).
-SkipListIterBase* __fastcall SkipListIterConstructor_4726e0(SkipListIterBase* self, void*, std::uint32_t dictionary) {
+SkipListIterBase* __fastcall SkipListIterConstructor_4726e0(SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary) {
     return ConstructSkipListIter(self, dictionary, vt::kWCSkipListIterBase_CExecuteTypes);
 }
-SkipListIterBase* __fastcall SkipListIterConstructor_472780(SkipListIterBase* self, void*, std::uint32_t dictionary) {
+SkipListIterBase* __fastcall SkipListIterConstructor_472780(SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary) {
     return ConstructSkipListIter(self, dictionary, vt::kWCSkipListIterBase_CSyncInfo);
 }
-SkipListIterBase* __fastcall SkipListIterConstructor_499600(SkipListIterBase* self, void*, std::uint32_t dictionary) {
+SkipListIterBase* __fastcall SkipListIterConstructor_499600(SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary) {
     return ConstructSkipListIter(self, dictionary, vt::kWCSkipListIterBase_IntString);
 }
-SkipListIterBase* __fastcall SkipListIterConstructor_5c34f0(SkipListIterBase* self, void*, std::uint32_t dictionary) {
+SkipListIterBase* __fastcall SkipListIterConstructor_5c34f0(SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary) {
     return ConstructSkipListIter(self, dictionary, vt::kEffectBufferIterBase);
 }
-SkipListIterBase* __fastcall SkipListIterConstructor_5ffc60(SkipListIterBase* self, void*, std::uint32_t dictionary) {
+SkipListIterBase* __fastcall SkipListIterConstructor_5ffc60(SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary) {
     return ConstructSkipListIter(self, dictionary, vt::kSoundEffectIterBase);
 }
-SkipListIterBase* __fastcall SkipListIterConstructor_609fd0(SkipListIterBase* self, void*, std::uint32_t dictionary) {
+SkipListIterBase* __fastcall SkipListIterConstructor_609fd0(SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary) {
     return ConstructSkipListIter(self, dictionary, vt::kWCSkipListIterBase_UIntMessageBlock);
 }
 
 // Purpose: Constructors of iterators over the network thread's waitables
 // and the game threads' list.
-SkipListIterBase* __fastcall ListIterConstructor_463be0(SkipListIterBase* self, void*, std::uint32_t list) {
+s3re::watcom::IsvSListIter* __fastcall ListIterConstructor_463be0(s3re::watcom::IsvSListIter* self, void*, s3re::watcom::IsvSList* list) {
     return ConstructListIter(self, list, vt::kWCPtrSListIter_CWin32Waitable);
 }
-SkipListIterBase* __fastcall ListIterConstructor_5b7d10(SkipListIterBase* self, void*, std::uint32_t list) {
+s3re::watcom::IsvSListIter* __fastcall ListIterConstructor_5b7d10(s3re::watcom::IsvSListIter* self, void*, s3re::watcom::IsvSList* list) {
     return ConstructListIter(self, list, vt::kWCValListIterBase_CGameThreadP);
 }
 
@@ -188,17 +192,16 @@ void __fastcall WCSkipNonTempBase_Destroy(std::uint32_t* self, void*) {
     *self = vt::kWCExcept;
 }
 
-constexpr std::uint32_t kDictionaryHeader = 0x70;  // the skip list's header node in the dictionary
 
 // Purpose: Advances an iterator over a skip-list dictionary (the menus'
 // string tables, the network's request tables); false at the end.
 std::uint32_t __fastcall SkipListIter_Increment(SkipListIterBase* self, void*) {
-    if (self->dictionary == 0 || self->at_end != 0) {
+    if (self->dictionary == nullptr || self->at_end != 0) {
         self->at_end = 1;  // (then the library's empty error hook 0x59f200)
         return 0;
     }
     if (self->current == 0) {
-        self->current = *reinterpret_cast<const std::uint32_t*>(self->dictionary + kDictionaryHeader);
+        self->current = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->dictionary->header));
     }
     self->current = *reinterpret_cast<const std::uint32_t*>(self->current);
     if (self->current == 0) {
@@ -259,10 +262,36 @@ struct IsvPair {
     IsvListConstructFn original;
     IsvListConstructFn ours;
 };
+// The original and ours of an iterator constructor, compared.
 struct IterPair {
-    SkipListIterConstructFn original;
-    SkipListIterConstructFn ours;
+    std::function<bool(test::Context&, int)> compare;
 };
+
+template <typename Iter, typename Container>
+bool CompareIterConstructor(test::Context& ctx, Iter*(__fastcall* original)(Iter*, void*, Container*),
+                            Iter*(__fastcall* ours)(Iter*, void*, Container*), int cases) {
+    for (int i = 0; i < cases; ++i) {
+        Iter a, b;
+        ctx.rng().Fill(&a, sizeof(a));
+        std::memcpy(&b, &a, sizeof(a));
+        // (only stored, never read)
+        auto* const container = reinterpret_cast<Container*>(static_cast<std::uintptr_t>(ctx.rng().Next32()));
+        Iter* ra = original(&a, nullptr, container);
+        Iter* rb = ours(&b, nullptr, container);
+        if (!S3RE_EXPECT(ra == &a && rb == &b) || !S3RE_EXPECT_MEM_EQ(&a, &b, sizeof(a))) {
+            ctx.Fail(__FILE__, __LINE__, "  case %d", i);
+            return false;
+        }
+    }
+    return true;
+}
+
+template <typename Iter, typename Container>
+IterPair Pair(Iter*(__fastcall* original)(Iter*, void*, Container*), Iter*(__fastcall* ours)(Iter*, void*, Container*)) {
+    return {[original, ours](test::Context& ctx, int cases) {
+        return CompareIterConstructor(ctx, original, ours, cases);
+    }};
+}
 
 // A function-local table (built on the first call, when the test runs): at
 // namespace scope it would copy the Original_ pointers at DLL start-up,
@@ -282,14 +311,14 @@ const std::vector<IsvPair>& IsvPairs() {
 // before the hooks are installed, i.e. the hooked addresses (ours).
 const std::vector<IterPair>& IterPairs() {
     static const std::vector<IterPair> table = {
-        {Original_SkipListIterConstructor_4726e0, &SkipListIterConstructor_4726e0},
-        {Original_SkipListIterConstructor_472780, &SkipListIterConstructor_472780},
-        {Original_SkipListIterConstructor_499600, &SkipListIterConstructor_499600},
-        {Original_SkipListIterConstructor_5c34f0, &SkipListIterConstructor_5c34f0},
-        {Original_SkipListIterConstructor_5ffc60, &SkipListIterConstructor_5ffc60},
-        {Original_SkipListIterConstructor_609fd0, &SkipListIterConstructor_609fd0},
-        {Original_ListIterConstructor_463be0, &ListIterConstructor_463be0},
-        {Original_ListIterConstructor_5b7d10, &ListIterConstructor_5b7d10},
+        Pair(Original_SkipListIterConstructor_4726e0, &SkipListIterConstructor_4726e0),
+        Pair(Original_SkipListIterConstructor_472780, &SkipListIterConstructor_472780),
+        Pair(Original_SkipListIterConstructor_499600, &SkipListIterConstructor_499600),
+        Pair(Original_SkipListIterConstructor_5c34f0, &SkipListIterConstructor_5c34f0),
+        Pair(Original_SkipListIterConstructor_5ffc60, &SkipListIterConstructor_5ffc60),
+        Pair(Original_SkipListIterConstructor_609fd0, &SkipListIterConstructor_609fd0),
+        Pair(Original_ListIterConstructor_463be0, &ListIterConstructor_463be0),
+        Pair(Original_ListIterConstructor_5b7d10, &ListIterConstructor_5b7d10),
     };
     return table;
 }
@@ -310,19 +339,7 @@ bool CompareIsv(test::Context& ctx, const IsvPair& pair, int cases) {
 }
 
 bool CompareIter(test::Context& ctx, const IterPair& pair, int cases) {
-    for (int i = 0; i < cases; ++i) {
-        SkipListIterBase a, b;
-        ctx.rng().Fill(&a, sizeof(a));
-        std::memcpy(&b, &a, sizeof(a));
-        const std::uint32_t dictionary = ctx.rng().Next32();
-        SkipListIterBase* ra = pair.original(&a, nullptr, dictionary);
-        SkipListIterBase* rb = pair.ours(&b, nullptr, dictionary);
-        if (!S3RE_EXPECT(ra == &a && rb == &b) || !S3RE_EXPECT_MEM_EQ(&a, &b, sizeof(a))) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d", i);
-            return false;
-        }
-    }
-    return true;
+    return pair.compare(ctx, cases);
 }
 
 // An iterator over a chain of up to 4 nodes in a buffer (the dictionary at
@@ -351,7 +368,7 @@ bool CompareIncrement(test::Context& ctx, SkipListIterIncrementFn candidate, int
                 std::memcpy(buffer + at, &next, 4);
             }
             SkipListIterBase it = start;
-            it.dictionary = dictionaryKind == 0 ? 0 : base;
+            it.dictionary = dictionaryKind == 0 ? nullptr : reinterpret_cast<SkipNonTempBase*>(buffer);
             it.current = currentKind == 0 || nodes == 0 ? 0 : base + 0x80 + 0x10 * (currentKind % nodes);
             it.at_end = atEnd ? 1 : 0;
             for (std::uint32_t k = 0; k < steps; ++k) {
@@ -374,8 +391,8 @@ bool CompareIncrement(test::Context& ctx, SkipListIterIncrementFn candidate, int
 
 // Wrong: a fresh iterator starts at the first node instead of the header.
 std::uint32_t __fastcall WrongIncrement(SkipListIterBase* self, void* edx) {
-    if (self->current == 0 && self->dictionary != 0 && self->at_end == 0) {
-        self->current = *reinterpret_cast<const std::uint32_t*>(self->dictionary + kDictionaryHeader);
+    if (self->current == 0 && self->dictionary != nullptr && self->at_end == 0) {
+        self->current = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->dictionary->header));
         self->current = *reinterpret_cast<const std::uint32_t*>(self->current);
     }
     return SkipListIter_Increment(self, edx);
@@ -385,8 +402,8 @@ std::uint32_t __fastcall WrongIncrement(SkipListIterBase* self, void* edx) {
 IsvListBase* __fastcall WrongIsv(IsvListBase* self, void* edx) {
     return IsvListConstructor_428bf0(self, edx);
 }
-SkipListIterBase* __fastcall WrongIter(SkipListIterBase* self, void*, std::uint32_t dictionary) {
-    return ConstructSkipListIter(self, dictionary ^ 1, vt::kWCSkipListIterBase_IntString);
+SkipListIterBase* __fastcall WrongIter(SkipListIterBase* self, void*, SkipNonTempBase* dictionary) {
+    return ConstructSkipListIter(self, dictionary + 1, vt::kWCSkipListIterBase_IntString);
 }
 
 }  // namespace
@@ -484,7 +501,7 @@ S3RE_TEST(WatcomListIteratorConstructors_ComparisonDetectsWrongImplementation) {
     }
     {
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        CompareIter(probe, {Original_SkipListIterConstructor_499600, &WrongIter}, 20);
+        CompareIter(probe, Pair(Original_SkipListIterConstructor_499600, &WrongIter), 20);
         S3RE_EXPECT(probe.failures() > 0);
     }
 }

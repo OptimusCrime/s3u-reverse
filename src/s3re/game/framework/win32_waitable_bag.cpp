@@ -79,8 +79,8 @@ namespace s3re::watcom {
 struct SLink;
 struct IsvSListIter;
 struct SkipListIterBase;
-SkipListIterBase* __fastcall ListIterConstructor_463be0(SkipListIterBase* self, void*,
-                                                        std::uint32_t list);  // ../watcom/list_iterators.cpp
+s3re::watcom::IsvSListIter* __fastcall ListIterConstructor_463be0(s3re::watcom::IsvSListIter* self, void*,
+                                                        s3re::watcom::IsvSList* list);  // ../watcom/list_iterators.cpp
 SLink* __fastcall WCIsvSListIter_Advance(IsvSListIter* self, void* /*edx*/,
                                          std::int32_t steps);      // ../watcom/isv_slist.cpp
 void __fastcall WCIterExcept_Destroy(std::uint32_t* self, void*);  // ../watcom/list_iterators.cpp
@@ -144,8 +144,7 @@ std::uint32_t* CollectHandles(CWaitableBag* bag, const char* file) {
     PtrSListIter iterator;
     using IterCtorFn = void*(__fastcall*)(PtrSListIter* self, void* edx, PtrSList* list);
     S3RE_CALL(kIterConstruct, watcom::ListIterConstructor_463be0)(
-        reinterpret_cast<s3re::watcom::SkipListIterBase*>(&iterator), nullptr,
-        reinterpret_cast<std::uint32_t>(bag != nullptr ? &bag->waitables : nullptr));
+        &iterator, nullptr, bag != nullptr ? &bag->waitables : nullptr);
     iterator.vtable = vtables::kWaitablePtrSListIter;
     std::uint32_t* handles = nullptr;
     __try {

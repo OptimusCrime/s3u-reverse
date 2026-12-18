@@ -70,8 +70,8 @@ struct VectorBase;
 std::uint32_t __fastcall StringVectorDestructor_40a280(s3re::watcom::VectorBase* self, void*);  // 0x40a280
 std::uint32_t __fastcall StringVectorDestructor_414770(s3re::watcom::VectorBase* self, void*);  // 0x414770
 std::uint32_t __fastcall ElementVectorDestructor_44dd10(s3re::watcom::VectorBase* self, void*);  // 0x44dd10
-std::uint32_t __fastcall SkipListDestructor_457bb0(std::uint32_t self, void*);  // 0x457bb0
-std::uint32_t __fastcall SkipListDestructor_457cb0(std::uint32_t self, void*);  // 0x457cb0
+std::uint32_t __fastcall SkipListDestructor_457bb0(s3re::watcom::SkipNonTempBase* self, void*);  // 0x457bb0
+std::uint32_t __fastcall SkipListDestructor_457cb0(s3re::watcom::SkipNonTempBase* self, void*);  // 0x457cb0
 std::uint32_t __fastcall ElementVectorDestructor_458770(s3re::watcom::VectorBase* self, void*);  // 0x458770
 }  // namespace s3re::watcom
 
@@ -249,12 +249,13 @@ void __fastcall CLobbyManager_Destroy(CLobbyManager* manager, void*) {
     manager->vtable = vtables::kCLobbyManager;
     manager->client = nullptr;
     manager->text_lists.vtable = vtables::kWCValSkipListDict_UIntStringVector;
-    manager->text_lists.lookup_value.vtable = vtables::kWCValOrderedVector_String;
-    S3RE_CALL(callee::kStringVectorDestroy2, watcom::StringVectorDestructor_40a280)(&manager->text_lists.lookup_value, nullptr);
-    S3RE_CALL(callee::kSkipListDestroyVector, watcom::SkipListDestructor_457cb0)(reinterpret_cast<std::uint32_t>(&manager->text_lists), nullptr);
+    manager->text_lists.last.value.vtable = vtables::kWCValOrderedVector_String;
+    S3RE_CALL(callee::kStringVectorDestroy2, watcom::StringVectorDestructor_40a280)(&manager->text_lists.last.value,
+                                                                                    nullptr);
+    S3RE_CALL(callee::kSkipListDestroyVector, watcom::SkipListDestructor_457cb0)(&manager->text_lists, nullptr);
     manager->texts.vtable = vtables::kWCValSkipListDict_UIntString;
     EraseString(manager->texts.lookup_value);
-    S3RE_CALL(callee::kSkipListDestroyString, watcom::SkipListDestructor_457bb0)(reinterpret_cast<std::uint32_t>(&manager->texts), nullptr);
+    S3RE_CALL(callee::kSkipListDestroyString, watcom::SkipListDestructor_457bb0)(&manager->texts, nullptr);
     manager->entries.vtable = vtables::kWCVectorBase_uint;
     S3RE_CALL(callee::kUIntVectorDestroy, WCUIntVector_Destroy)(&manager->entries, nullptr);
     manager->chat_messages.vtable = vtables::kWCVectorBase_CChatMessage;

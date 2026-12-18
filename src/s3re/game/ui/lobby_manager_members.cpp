@@ -1806,9 +1806,9 @@ constexpr std::uint32_t kLocalGrow = 5;
 // The selected entry's key looked up in the skip list +0xe90.
 std::uint32_t FindSelectedStrings(CLobbyManager* self) {
     const std::uint32_t index = self->entries.Index(self->selected_index);
-    self->text_lists.lookup_key = self->entries.Words()[index];
+    self->text_lists.last.key = self->entries.Words()[index];
     return static_cast<std::uint32_t>(
-        reinterpret_cast<std::uintptr_t>(watcom::SkipListOf(&self->text_lists)->BaseFind(&self->text_lists.lookup_key)));
+        reinterpret_cast<std::uintptr_t>(watcom::SkipListOf(&self->text_lists)->BaseFind(&self->text_lists.last.key)));
 }
 
 }  // namespace

@@ -46,12 +46,8 @@ struct SkipListDict : SkipNonTempBase {
 // original leaves it) or operator new; null when there is no memory.
 template <typename Pair>
 SkipNode<Pair>* AllocateNode(const SkipNonTempBase* list, std::int32_t level, std::uint32_t edx) {
-    using AllocatorFn = std::uint32_t(__fastcall*)(std::uint32_t size, std::uint32_t edx);
     const std::uint32_t size = SkipNode<Pair>::Bytes(static_cast<std::uint32_t>(level));
-    const auto allocator = reinterpret_cast<AllocatorFn>(static_cast<std::uintptr_t>(list->allocate));
-    void* const block = allocator != nullptr
-                            ? reinterpret_cast<void*>(static_cast<std::uintptr_t>(allocator(size, edx)))
-                            : msvc6::GameOperatorNew(size);
+    void* const block = list->allocate != nullptr ? list->allocate(size, edx) : msvc6::GameOperatorNew(size);
     return static_cast<SkipNode<Pair>*>(block);
 }
 

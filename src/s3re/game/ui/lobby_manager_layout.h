@@ -9,6 +9,7 @@
 #include "msvc6/string.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/skip_list.h"
+#include "watcom/skip_list_nodes.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
@@ -26,10 +27,8 @@ struct TextDictionary : watcom::SkipNonTempBase {
 static_assert(sizeof(TextDictionary) == 0x8c);
 
 // WCValSkipListDict<unsigned, WCValOrderedVector<String>>: their arguments.
-struct TextListDictionary : watcom::SkipNonTempBase {
-    std::uint32_t lookup_key;         // 0x78
-    watcom::VectorBase lookup_value;  // 0x7c
-};
+// (the key a lookup is made with at 0x78, its value at 0x7c)
+using TextListDictionary = watcom::SkipListDict<watcom::VectorBase>;
 static_assert(sizeof(TextListDictionary) == 0x98);
 
 struct CLobbyManager {

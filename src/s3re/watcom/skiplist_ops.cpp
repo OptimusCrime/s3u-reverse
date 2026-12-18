@@ -576,8 +576,8 @@ void Build(std::uint8_t* buffer, std::size_t listAt, const ListPlan& plan, std::
     list->vtable = Address(buffer + kVtable);
     list->unk04 = plan.fields[0];
     list->allowDuplicates = plan.fields[1];
-    list->allocate = plan.fields[2];
-    list->deallocate = plan.fields[3];
+    std::memcpy(&list->allocate, &plan.fields[2], 4);  // (numbers: compared, never called)
+    std::memcpy(&list->deallocate, &plan.fields[3], 4);
     list->maxLevels = plan.maxLevels;
     list->probability = plan.fields[4];
     list->level = plan.top;

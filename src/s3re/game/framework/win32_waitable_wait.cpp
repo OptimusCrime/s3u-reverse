@@ -53,7 +53,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // framework/win32_errors.cpp
 void NoOp();                                                // ai/ai_constant_slots.cpp
 std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void* /*edx*/,
-                                          std::uint32_t node);  // framework/framework_small.cpp
+                                          s3re::watcom::SLink* node);  // framework/framework_small.cpp
 std::uint32_t __fastcall Win32_CWin32WaitableBag_WaitForDispatchingMessages(
     void* bag, void*, std::uint32_t queue, std::uint32_t timeout,
     std::uint32_t wakeMask);  // framework/win32_waitable_bag.cpp

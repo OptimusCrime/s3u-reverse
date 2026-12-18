@@ -109,7 +109,7 @@ namespace s3re::watcom {
 // watcom/bare_vectors.cpp
 std::uint32_t __fastcall VectorDestructor_499630(VectorBase* self, void*);
 // watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_499290(std::uint32_t self, void*);
+std::uint32_t __fastcall SkipListDestructor_499290(s3re::watcom::SkipNonTempBase* self, void*);
 // watcom/string_vector.cpp
 std::uint32_t __fastcall StringVectorDestructor_40a280(VectorBase* self, void*);
 std::uint32_t __fastcall StringVectorDestructor_44cf50(VectorBase* self, void*);
@@ -362,10 +362,9 @@ void __fastcall CGameSetupDialog_Destroy(ui::ElementThis<CGameSetupDialog>* self
     DeleteOwned(dialog->map_file);
     dialog->map_file = nullptr;
     // The dictionary of the map's own team setups and its value member.
-    const auto dictionary = reinterpret_cast<std::uintptr_t>(&dialog->team_setups);
     dialog->team_setups.vtable = vtables::kWCValSkipListDict_IntString;
     dialog->team_setups_value.Destroy();
-    S3RE_CALL(kSkipListDestroy, watcom::SkipListDestructor_499290)(static_cast<std::uint32_t>(dictionary), nullptr);
+    S3RE_CALL(kSkipListDestroy, watcom::SkipListDestructor_499290)(&dialog->team_setups, nullptr);
     EraseString(dialog->game_name);
     EraseString(dialog->map_name);
     EraseString(dialog->map_folder);

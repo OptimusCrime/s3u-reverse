@@ -64,7 +64,7 @@ struct String;
 }  // namespace s3re::msvc6
 namespace s3re::watcom {
 struct SkipNonTempBase;
-std::uint32_t __fastcall SkipDictConstructor_457c10(std::uint32_t self, void*, std::uint32_t a, std::uint32_t b);  // 0x457c10
+s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* __fastcall SkipDictConstructor_457c10(s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* self, void*, std::uint32_t a, std::uint32_t b);  // 0x457c10
 s3re::watcom::SkipNonTempBase* __fastcall SkipListConstructor_458030(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // 0x458030
 }  // namespace s3re::watcom
 
@@ -196,7 +196,9 @@ CLobbyManager* __fastcall CLobbyManager_Construct(CLobbyManager* self, void*, lo
     S3RE_CALL(ctor::kSkipListBase, watcom::SkipListConstructor_458030)(&self->texts, nullptr, static_cast<std::uint32_t>(ctor::kSkipListLevels), static_cast<std::uint32_t>(ctor::kSkipListSecond), 0u);
     S3RE_CALL(ctor::kStringEmpty, String_EmptyHighByteAllocator)(&self->texts.lookup_value, nullptr);
     self->texts.vtable = vtables::kWCValSkipListDict_UIntString;
-    S3RE_CALL(ctor::kTextListsConstruct, watcom::SkipDictConstructor_457c10)(reinterpret_cast<std::uint32_t>(&self->text_lists), nullptr, static_cast<std::uint32_t>(ctor::kSkipListLevels), static_cast<std::uint32_t>(ctor::kSkipListSecond));
+    S3RE_CALL(ctor::kTextListsConstruct, watcom::SkipDictConstructor_457c10)(
+        &self->text_lists, nullptr, static_cast<std::uint32_t>(ctor::kSkipListLevels),
+        static_cast<std::uint32_t>(ctor::kSkipListSecond));
     self->selected_key = -1;
     self->vtable = vtables::kCLobbyManager;
     return self;

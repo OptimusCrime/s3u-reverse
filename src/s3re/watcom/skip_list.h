@@ -17,8 +17,12 @@ struct SkipNonTempBase {
     std::uint32_t unk04;            // +0x04 copied by an assignment
     std::uint32_t headerNext[20];   // +0x08 the header node's next pointers
     std::uint32_t allowDuplicates;  // +0x58
-    std::uint32_t allocate;         // +0x5c the node allocator (0: operator new)
-    std::uint32_t deallocate;       // +0x60 the node deallocator (0: operator delete)
+    // +0x5c the node allocator (null: operator new); ECX = the size, EDX as
+    // the caller leaves it
+    void*(__fastcall* allocate)(std::uint32_t size, std::uint32_t edx);
+    // +0x60 the node deallocator (null: operator delete); the node's block
+    // and its size
+    std::uint32_t(__fastcall* deallocate)(void* block, std::uint32_t size);
     std::uint32_t maxLevels;        // +0x64 the most links of a node
     std::uint32_t probability;      // +0x68 the level probability mask
     std::int32_t level;             // +0x6c the top level
@@ -50,7 +54,7 @@ struct SkipNonTempBase {
 struct SkipListIterBase {
     std::uint32_t vtable;
     std::uint32_t unk04;
-    std::uint32_t dictionary;  // +0x08 the container iterated over
+    SkipNonTempBase* dictionary;  // +0x08 the container iterated over
     std::uint32_t current;     // +0x0c the current node (0: before the first)
     std::uint32_t at_end;      // +0x10 set once the iteration ran past the end
 };

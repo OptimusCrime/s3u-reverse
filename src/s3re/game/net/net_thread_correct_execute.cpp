@@ -64,14 +64,14 @@ std::uint32_t __fastcall Net_IsvListFirst20(std::uintptr_t self, void*);  // gam
 }  // namespace s3re::game
 namespace s3re::watcom {
 struct SkipListIterBase;
-s3re::watcom::VectorBase* __fastcall SkipIterValue_472ef0(std::uint32_t self, void*,
+s3re::watcom::VectorBase* __fastcall SkipIterValue_472ef0(const s3re::watcom::SkipListIterBase* self, void*,
                                               s3re::watcom::VectorBase* result);  // watcom/skiplist_nodes2.cpp
 std::uint32_t __fastcall VectorDestructor_4721c0(::s3re::watcom::VectorBase* self,
                                                  void*);  // watcom/bare_vectors.cpp
 std::uint32_t __fastcall VectorDestructor_472c10(::s3re::watcom::VectorBase* self,
                                                  void*);  // watcom/bare_vectors.cpp
 SkipListIterBase* __fastcall SkipListIterConstructor_4726e0(
-    SkipListIterBase* self, void*, std::uint32_t dictionary);  // watcom/list_iterators.cpp
+    SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary);  // watcom/list_iterators.cpp
 ::s3re::watcom::VectorBase* __fastcall VectorConstructor_472700(::s3re::watcom::VectorBase* self, void*,
                                                                 std::uint32_t capacity,
                                                                 std::uint32_t grow);  // watcom/bare_vectors.cpp
@@ -126,17 +126,9 @@ constexpr std::uint8_t kMessageExecuteTo = 0x11;
 constexpr std::uint8_t kMessageBytes = 8;
 
 #pragma pack(push, 1)
-// The skip list iterator (WCSkipListIterBase; 0x14 bytes as far as used).
-struct DictIterator {
-    std::uint32_t vtable;
-    std::uint32_t unk04[2];
-    std::uint32_t node;  // +0x0c the current node (0: none)
-    std::uint32_t unk10;
-};
 // The CNetThread members used here.
 #pragma pack(pop)
 using net::ExecuteToMessage;
-static_assert(sizeof(DictIterator) == 0x14);
 
 using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c);
@@ -152,9 +144,9 @@ std::uint32_t* Words(std::uint32_t address) {
 }
 
 // The current entry's key: 0 (after the empty error hook) without a node.
-std::uint32_t CurrentKey(DictIterator* iterator) {
-    if (iterator->node == 0) {
-        watcom::ErrorHook(Word(iterator));
+std::uint32_t CurrentKey(watcom::SkipListIterBase* iterator) {
+    if (iterator->current == 0) {
+        watcom::ErrorHook(iterator);
         return 0;
     }
     return *Words(S3RE_CALL(kIterKey, Net_IsvListFirst20)(Word(iterator), nullptr));
@@ -167,10 +159,10 @@ std::uint32_t At(VectorBase* vector, std::uint32_t i) {
 
 // 0x46d935..0x46d988: the entry's execute types deleted (in a copy of its
 // vector; the dictionary's own vector is left as it is).
-void DeleteExecuteTypes(DictIterator* iterator) {
+void DeleteExecuteTypes(watcom::SkipListIterBase* iterator) {
     VectorBase types;
     auto* const copy = 
-        S3RE_CALL(kIterValue, watcom::SkipIterValue_472ef0)(Word(iterator), nullptr, &types);
+        S3RE_CALL(kIterValue, watcom::SkipIterValue_472ef0)(iterator, nullptr, &types);
     framework::UndoOnUnwind(  // state 2
         [&] {
             for (std::uint32_t i = 0; i < copy->length; ++i) {
@@ -205,9 +197,9 @@ S3RE_HOOK(0x0046d820, CNetThread_CorrectExecuteTo, decltype(&CNetThread_CorrectE
 // and sends the queued requests again.
 std::uint32_t __fastcall CNetThread_CorrectExecuteTo(net::NetThread* self, void*, const ExecuteToMessage* message) {
     ExecuteToMessage executeTo{{kMessageExecuteTo, 0, kMessageBytes, 0}, 0};
-    DictIterator iterator;
+    watcom::SkipListIterBase iterator;
     S3RE_CALL(kIterConstruct, watcom::SkipListIterConstructor_4726e0)(
-        reinterpret_cast<watcom::SkipListIterBase*>(&iterator), nullptr, Word(&self->execute_types));
+        &iterator, nullptr, &self->execute_types);
     iterator.vtable = kIterVtable;
     std::uint32_t eax = 0;
     framework::UndoOnUnwind(  // state 0
@@ -233,7 +225,7 @@ std::uint32_t __fastcall CNetThread_CorrectExecuteTo(net::NetThread* self, void*
                     self->acknowledge_vector.length = 0;
                     // 0x46d903: the entries after the step.
                     while (S3RE_CALL(kIterIncrement, watcom::SkipListIter_Increment)(
-                               reinterpret_cast<watcom::SkipListIterBase*>(&iterator), nullptr) != 0) {
+                               &iterator, nullptr) != 0) {
                         if (CurrentKey(&iterator) <= message->step) {
                             continue;
                         }
@@ -326,19 +318,19 @@ std::uint32_t Raw(game::CGameData* world, std::uint32_t self) {
 
 void InstallStubs(test::CalleeStubs& stubs) {
     stubs.Install<1, kIterConstruct>([](game::CGameData* world, std::uint32_t self, const std::uint32_t*) {
-        auto* const it = reinterpret_cast<DictIterator*>(static_cast<std::uintptr_t>(Raw(world, self)));
+        auto* const it = reinterpret_cast<watcom::SkipListIterBase*>(static_cast<std::uintptr_t>(Raw(world, self)));
         std::memset(it, 0, sizeof(*it));
         g_plan.position = 0;
         return Raw(world, self);
     });
     stubs.Install<0, kIterIncrement>([](game::CGameData* world, std::uint32_t self, const std::uint32_t*) {
-        auto* const it = reinterpret_cast<DictIterator*>(static_cast<std::uintptr_t>(Raw(world, self)));
+        auto* const it = reinterpret_cast<watcom::SkipListIterBase*>(static_cast<std::uintptr_t>(Raw(world, self)));
         if (g_plan.position >= g_plan.count) {
-            it->node = 0;
+            it->current = 0;
             return 0u;
         }
         const std::uint32_t entry = g_plan.position++;
-        it->node = (g_plan.nodes >> entry) & 1 ? SceneAt(kKeys + 0x40 + 4 * entry) : 0;
+        it->current = (g_plan.nodes >> entry) & 1 ? SceneAt(kKeys + 0x40 + 4 * entry) : 0;
         return 1u + entry;
     });
     stubs.Install<0, kIterKey>([](game::CGameData*, std::uint32_t, const std::uint32_t*) {

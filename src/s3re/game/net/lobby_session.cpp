@@ -41,7 +41,7 @@ s3re::game::lobby::StatusMessage* __fastcall LobbyClient_CStatusMessage_Construc
     s3re::game::lobby::StatusMessage* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // game/net/lobby_client_records.cpp
 void NoOp();                                                                // game/ai/ai_constant_slots.cpp
 std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void*,
-                                          std::uint32_t node);  // game/framework/framework_small.cpp
+                                          s3re::watcom::SLink* node);  // game/framework/framework_small.cpp
 std::uint32_t __fastcall Lobby_ZeroThreeDwords_5dc810(void* self, void*);   // game/framework/framework_helpers.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
@@ -102,8 +102,9 @@ void __fastcall LobbyClient_CLobbySession_ReportConnectionError(lobby::LobbySess
         watcom::ErrorHook(list);
         return;  // the null link (the hook is a bare `ret`)
     }
-    list->Insert(Word(link));
-    list->last = reinterpret_cast<watcom::SLink*>(link);
+    auto* const added = reinterpret_cast<watcom::SLink*>(link);  // (its next is a link's)
+    list->Insert(added);
+    list->last = added;
 }
 
 S3RE_HOOK(0x005c6110, LobbyClient_CLobbySession_GetOwnPlayer, decltype(&LobbyClient_CLobbySession_GetOwnPlayer),
@@ -294,8 +295,9 @@ std::uint32_t __fastcall WrongReport(LobbySession* session, void* /*edx*/, frame
         watcom::ErrorHook(list);
         return 0;  // the null link (the hook is a bare `ret`)
     }
-    const std::uint32_t result = list->Insert(Word(link));
-    list->last = reinterpret_cast<watcom::SLink*>(link);
+    auto* const added = reinterpret_cast<watcom::SLink*>(link);  // (its next is a link's)
+    const std::uint32_t result = list->Insert(added);
+    list->last = added;
     return result;
 }
 

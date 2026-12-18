@@ -103,8 +103,8 @@ SLink* __fastcall WCIsvSListIter_Advance(IsvSListIter* self, void* /*edx*/,
                                          std::int32_t steps);  // ../watcom/isv_slist.cpp
 SLink* __fastcall WCPtrListBase_NewLink(IsvSList* self, void* /*edx*/,
                                         const std::uint32_t* value);  // ../watcom/isv_slist.cpp
-SkipListIterBase* __fastcall ListIterConstructor_5b7d10(SkipListIterBase* self, void*,
-                                                        std::uint32_t list);  // ../watcom/list_iterators.cpp
+s3re::watcom::IsvSListIter* __fastcall ListIterConstructor_5b7d10(s3re::watcom::IsvSListIter* self, void*,
+                                                        s3re::watcom::IsvSList* list);  // ../watcom/list_iterators.cpp
 SLink* __fastcall WCIsvSListBase_Get(IsvSList* self, void* /*edx*/, std::int32_t index);  // ../watcom/isv_slist.cpp
 }  // namespace s3re::watcom
 
@@ -123,7 +123,7 @@ void __fastcall DirectX_CApplication_OnStart(void* self, void* /*edx*/);  // fra
 std::uint32_t __fastcall DirectX_CApplication_SetActive(void* self, void* /*edx*/,
                                                         std::uint32_t active);  // framework/directx_com_start.cpp
 std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void* /*edx*/,
-                                          std::uint32_t node);                        // framework/framework_small.cpp
+                                          s3re::watcom::SLink* node);                        // framework/framework_small.cpp
 std::uint32_t __fastcall DirectX_GetTimeout(std::uint32_t kind);                      // framework/win32_app_members.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);                   // framework/win32_errors.cpp
@@ -305,7 +305,7 @@ std::uint32_t __fastcall DirectX_CGameApp_AddThread(s3re::game::framework::GameA
     Link* const link = S3RE_CALL(kListNewLink, watcom::WCPtrListBase_NewLink)(
         list, nullptr, reinterpret_cast<const std::uint32_t*>(&thread));  // the list holds the pointers as dwords
     if (link != nullptr) {
-        list->Insert(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(link)));
+        list->Insert(link);
         list->last = link;  // (insert puts it first; the new last link makes it an append)
     } else {
         watcom::ErrorHook(list);
@@ -369,7 +369,7 @@ std::uint32_t __fastcall DirectX_CGameApp_StopThreads(s3re::game::framework::Gam
     // (the compiler's null check of the bag: null only for a null object)
     PtrSList* const list = reinterpret_cast<std::uintptr_t>(app) + 0x20 != 0 ? &app->threads : nullptr;  // noqa-style: offsets
     using IterCtorFn = void*(__fastcall*)(PtrSListIter* self, void* edx, PtrSList* list);
-    S3RE_CALL(kThreadIterConstruct, watcom::ListIterConstructor_5b7d10)(reinterpret_cast<s3re::watcom::SkipListIterBase*>(&iterator), nullptr, reinterpret_cast<std::uint32_t>(list));
+    S3RE_CALL(kThreadIterConstruct, watcom::ListIterConstructor_5b7d10)(&iterator, nullptr, list);
     iterator.vtable = vtables::kGameThreadValListIter;
     if (g_stoppingThreads != 0) {
         return 0;  // (EAX not used by the callers)

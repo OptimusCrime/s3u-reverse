@@ -104,7 +104,7 @@ namespace s3re::game {
 void NoOp();
 // framework/directx_draw_thread.cpp
 // framework/framework_small.cpp
-std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void*, std::uint32_t node);
+std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void*, s3re::watcom::SLink* node);
 // framework/game_config.cpp
 // framework/game_config_fields.cpp
 std::uint32_t __fastcall GetMemberDword90(const void* self, void*);

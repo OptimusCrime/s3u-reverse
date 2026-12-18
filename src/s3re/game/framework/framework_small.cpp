@@ -131,7 +131,7 @@ void ConstructIntVectorStart(watcom::VectorBase* self, std::uint32_t capacity) {
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 
 std::uint32_t __fastcall WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void* edx);
-std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void* edx, std::uint32_t node);
+std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void* edx, s3re::watcom::SLink* node);
 std::uint32_t __fastcall WCIntVector_Construct(watcom::IntVector* self, void* edx, std::uint32_t capacity, std::uint32_t b);
 std::uint32_t __fastcall WCIntVector_Destroy(void* self, void* edx);
 std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
@@ -164,19 +164,17 @@ std::uint32_t __fastcall WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, voi
 S3RE_HOOK(0x0060b430, WCIsvList_Insert, decltype(&WCIsvList_Insert), Original_WCIsvList_Insert, WCIsvList_Insert);
 
 // Purpose: Puts a node at the front of a Watcom intrusive circular list.
-std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void* /*edx*/, std::uint32_t node) {
-    IsvList* const list = As<IsvList>(self);
-    auto* added = reinterpret_cast<std::uint32_t*>(node);
-    const std::uint32_t last = list->last;
-    if (last == 0) {
-        *added = node;
+std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void* /*edx*/, s3re::watcom::SLink* node) {
+    watcom::IsvSList* const list = self;
+    if (list->last == nullptr) {
+        node->next = node;
         list->last = node;
         ++list->count;
-        return node;
+        return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(node));  // EAX = the node (raw-ok)
     }
-    *added = *reinterpret_cast<std::uint32_t*>(last);
-    *reinterpret_cast<std::uint32_t*>(list->last) = node;
-    return ++list->count;
+    node->next = list->last->next;
+    list->last->next = node;
+    return static_cast<std::uint32_t>(++list->count);
 }
 
 using This2Fn = std::uint32_t(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t);
@@ -496,8 +494,8 @@ void CompareSmall(test::Context& ctx, const Functions& candidate, int cases) {
                 break;
             case 1: {
                 const bool node = ctx.rng().Chance(1, 2);
-                ra = original.isvInsert(reinterpret_cast<watcom::IsvSList*>(p.a), nullptr, Address(p.a + (node ? 0x30 : 0x38)));
-                rb = candidate.isvInsert(reinterpret_cast<watcom::IsvSList*>(p.b), nullptr, Address(p.b + (node ? 0x30 : 0x38)));
+                ra = original.isvInsert(As<watcom::IsvSList>(p.a), nullptr, As<watcom::SLink>(p.a + (node ? 0x30 : 0x38)));
+                rb = candidate.isvInsert(As<watcom::IsvSList>(p.b), nullptr, As<watcom::SLink>(p.b + (node ? 0x30 : 0x38)));
                 if (ra >= Address(p.a) && ra < Address(p.a + kBytes)) {
                     ra -= Address(p.a);
                     rb -= Address(p.b);
@@ -652,10 +650,10 @@ void CompareSmall(test::Context& ctx, const Functions& candidate, int cases) {
     }
 }
 
-std::uint32_t __fastcall WrongInsert(s3re::watcom::IsvSList* self, void* edx, std::uint32_t node) {
+std::uint32_t __fastcall WrongInsert(s3re::watcom::IsvSList* self, void* edx, s3re::watcom::SLink* node) {
     const std::uint32_t r = WCIsvList_Insert(self, edx, node);
-    if (As<IsvList>(self)->count > 1) {
-        As<IsvList>(self)->last = node;  // wrong: the node becomes the last one
+    if (self->count > 1) {
+        self->last = node;  // wrong: the node becomes the last one
     }
     return r;
 }

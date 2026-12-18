@@ -104,7 +104,7 @@ namespace s3re::game {
 void __fastcall Win32_CMessagedThread_Destructor(void* self, void* edx);  // framework/win32_app_destructors.cpp
 void NoOp();  // game/ai/ai_constant_slots.cpp
 std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void*,
-                                          std::uint32_t node);       // game/framework/framework_small.cpp
+                                          s3re::watcom::SLink* node);       // game/framework/framework_small.cpp
 s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::framework::CObject* self, void*);         // game/framework/win32_classes.cpp
 ::s3re::game::framework::CTimer* __fastcall Win32_CTimer_Construct(
     ::s3re::game::framework::CTimer* self, void*, std::uint32_t resolution);  // game/framework/win32_timer.cpp

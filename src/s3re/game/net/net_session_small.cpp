@@ -145,7 +145,6 @@ constexpr std::uint32_t kNodeElement = 8;   // the block starts 8 bytes before t
 
 using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using FastFn = std::uint32_t(__fastcall*)(std::uint32_t ecx, std::uint32_t edx);
 
 std::uint32_t Address(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -318,16 +317,15 @@ std::uint32_t __fastcall CNetSession_CombinedSyncFlags(net::NetSession* self, vo
 
 // Purpose: Frees a node of a skip list of unsigned ints (through the
 // list's own deallocator when it has one).
-std::uint32_t __fastcall SkipListUInt_DestroyNode(std::uintptr_t self, void*, std::uint32_t node,
+std::uint32_t __fastcall SkipListUInt_DestroyNode(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t node,
                                                   std::uint32_t level) {
     if (node == 0) {
         return 0;
     }
     const std::uint32_t block = node - kNodeElement;
     S3RE_CALL_FOLDED_RET(Member0)(block, nullptr);
-    const std::uint32_t deallocator = reinterpret_cast<const watcom::SkipNonTempBase*>(self)->deallocate;
-    if (deallocator != 0) {
-        return reinterpret_cast<FastFn>(deallocator)(block, level * 4 + 12);
+    if (self->deallocate != nullptr) {
+        return self->deallocate(reinterpret_cast<void*>(static_cast<std::uintptr_t>(block)), level * 4 + 12);
     }
     return msvc6::GameOperatorDelete(block);
 }
@@ -350,8 +348,9 @@ S3RE_HOOK(0x00470d50, CNetSession_CreateRemotePlayer, decltype(&CNetSession_Crea
           CNetSession_CreateRemotePlayer);
 S3RE_HOOK(0x00471df0, CNetSession_CombinedSyncFlags, decltype(&CNetSession_CombinedSyncFlags), Original_CNetSession_CombinedSyncFlags,
           CNetSession_CombinedSyncFlags);
-using Member2 = decltype(&SkipListUInt_DestroyNode);
-S3RE_HOOK(0x004a8f10, SkipListUInt_DestroyNode, Member2, Original_SkipListUInt_DestroyNode, SkipListUInt_DestroyNode);
+using Member2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
+using DestroyNodeFn = decltype(&SkipListUInt_DestroyNode);
+S3RE_HOOK(0x004a8f10, SkipListUInt_DestroyNode, DestroyNodeFn, Original_SkipListUInt_DestroyNode, SkipListUInt_DestroyNode);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -595,7 +594,7 @@ struct Functions {
     Member1 playerData = reinterpret_cast<Member1>(&CNetSession_SetPlayerData);
     Member2 remote = reinterpret_cast<Member2>(&CNetSession_CreateRemotePlayer);
     Member0 sync = reinterpret_cast<Member0>(&CNetSession_CombinedSyncFlags);
-    Member2 destroyNode = &SkipListUInt_DestroyNode;
+    DestroyNodeFn destroyNode = &SkipListUInt_DestroyNode;
 };
 
 template <typename Fn, typename Call>
@@ -694,9 +693,9 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
         kit::Stubs stubs;
         stubs.This<kFoldedDestructor, 0>().Fast<0x004715b0, 0>().Cdecl<kOperatorDelete, 1>();
         Pair(ctx, "WCSkipListBase<unsigned int>::base_destroy_node", cases, DestroyNodeSetup,
-             Original_SkipListUInt_DestroyNode, f.destroyNode, [](Member2 fn, std::uintptr_t base, test::Rng& r) {
+             Original_SkipListUInt_DestroyNode, f.destroyNode, [](DestroyNodeFn fn, std::uintptr_t base, test::Rng& r) {
                  const std::uint32_t node = r.Chance(1, 5) ? 0 : static_cast<std::uint32_t>(base + kNodes + 8);
-                 return fn(base + kThis, nullptr, node, r.Below(12));
+                 return fn(reinterpret_cast<watcom::SkipNonTempBase*>(base + kThis), nullptr, node, r.Below(12));
              });
     }
 }

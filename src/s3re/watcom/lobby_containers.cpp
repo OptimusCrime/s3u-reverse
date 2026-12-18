@@ -108,7 +108,7 @@ std::uint32_t __fastcall SocketAddressVector_CopyPart(VectorBase* self, void* ed
 
 namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void* edx, std::uint32_t node);  // framework/framework_small.cpp
+std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void* edx, s3re::watcom::SLink* node);  // framework/framework_small.cpp
 void NoOp();  // ai/ai_constant_slots.cpp (naked)
 }  // namespace s3re::game
 
@@ -281,8 +281,9 @@ std::uint32_t __fastcall StatusList_Append(game::framework::PtrSList* self, void
         watcom::ErrorHook(self);
         return 0;
     }
-    self->Insert(Word(link));
-    self->last = reinterpret_cast<SLink*>(link);
+    auto* const added = reinterpret_cast<SLink*>(link);  // (its next is a link's)
+    self->Insert(added);
+    self->last = added;
     return 1;
 }
 

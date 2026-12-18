@@ -71,7 +71,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/framework_small.cpp
-std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void*, std::uint32_t node);
+std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void*, s3re::watcom::SLink* node);
 
 namespace {
 
@@ -105,7 +105,7 @@ void Push(watcom::IsvSList& list, std::uintptr_t newLink, const T* value) {
     const std::uint32_t link = reinterpret_cast<Thiscall1>(newLink)(reinterpret_cast<std::uintptr_t>(&list), nullptr,
                                                                     AddressOf(value));
     if (link != 0) {
-        list.Insert(link);
+        list.Insert(reinterpret_cast<watcom::SLink*>(static_cast<std::uintptr_t>(link)));
     }
 }
 

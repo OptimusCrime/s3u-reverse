@@ -52,7 +52,9 @@
 //   pair (0x005ffc80): the node (+0xc) - 8, or 0 without a node.
 
 #include "game/call.h"
+#include "game/framework/directx_sound_layout.h"
 #include "game/framework/framework_layout.h"
+#include "game/net/protocol_layout.h"
 #include "watcom/skip_list_nodes.h"
 #include "watcom/vector_base.h"
 
@@ -66,6 +68,7 @@
 
 #include <cstdint>
 #include <cstring>
+#include <functional>
 #include <vector>
 
 namespace s3re::game {
@@ -89,158 +92,143 @@ constexpr std::uintptr_t kBufferDestroy = 0x005c1fe0;  // DirectX::CDirectSoundB
 constexpr std::uintptr_t kMessageBlockDestroy = 0x006014b0;  // Lobby::CLMMessageBlock::~CLMMessageBlock
 
 
-template <typename Dict>
-Dict* DictAt(std::uint32_t address) {
-    return reinterpret_cast<Dict*>(static_cast<std::uintptr_t>(address));
-}
-
-std::uint32_t DestroySkipList(std::uint32_t self, std::uint32_t vtable) {
-    auto* const list = DictAt<SkipNonTempBase>(self);
+std::uint32_t DestroySkipList(SkipNonTempBase* list, std::uint32_t vtable) {
     list->vtable = vtable;
     if (list->count != 0) {
-        watcom::ErrorHook(self);
+        watcom::ErrorHook(list);
     }
-    const std::uint32_t result = SkipListOf(list)->Clear();
+    const std::uint32_t result = list->Clear();
     list->vtable = vt::kWCExcept;
     return result;
 }
 
 }  // namespace
 
-using SkipListDestroyFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 
 // Purpose: destructors of the sound effects' and the sound data's
 // dictionaries (delete every node).
-std::uint32_t __fastcall SkipListDestructor_5c3450(std::uint32_t self, void*) {
+std::uint32_t __fastcall SkipListDestructor_5c3450(s3re::watcom::SkipNonTempBase* self, void*) {
     return DestroySkipList(self, vt::kEffectBufferSkipListBase);
 }
-std::uint32_t __fastcall SkipListDestructor_5ffa60(std::uint32_t self, void*) {
+std::uint32_t __fastcall SkipListDestructor_5ffa60(s3re::watcom::SkipNonTempBase* self, void*) {
     return DestroySkipList(self, vt::kSoundEffectSkipListBase);
 }
-std::uint32_t __fastcall SkipListDestructor_5ffb60(std::uint32_t self, void*) {
+std::uint32_t __fastcall SkipListDestructor_5ffb60(s3re::watcom::SkipNonTempBase* self, void*) {
     return DestroySkipList(self, vt::kSoundEffectSkipListBase);
 }
-std::uint32_t __fastcall SkipListDestructor_5ffac0(std::uint32_t self, void*) {
+std::uint32_t __fastcall SkipListDestructor_5ffac0(s3re::watcom::SkipNonTempBase* self, void*) {
     return DestroySkipList(self, vt::kSoundUseSkipListBase);
 }
-std::uint32_t __fastcall SkipListDestructor_5ffc00(std::uint32_t self, void*) {
+std::uint32_t __fastcall SkipListDestructor_5ffc00(s3re::watcom::SkipNonTempBase* self, void*) {
     return DestroySkipList(self, vt::kSoundUseSkipListBase);
 }
 
 // Purpose: destructor of an effect's dictionary of duplicate buffers.
-std::uint32_t __fastcall SkipListDestructor_5c33e0(std::uint32_t self, void*) {
+std::uint32_t __fastcall SkipListDestructor_5c33e0(s3re::game::framework::EffectBufferDict* self, void*) {
     // The value is a CSoundEffectBuffer (a CDirectSoundBuffer).
-    auto* const dict = DictAt<SkipListDict<std::uint32_t>>(self);
-    dict->vtable = vt::kEffectBufferDict;
-    reinterpret_cast<game::framework::CDirectSoundBuffer*>(&dict->last.value)->Destroy();
+    self->vtable = vt::kEffectBufferDict;
+    self->valueSlot.Destroy();
     return DestroySkipList(self, vt::kEffectBufferSkipListBase);
 }
 
 // Purpose: destructors of the other skip-list dictionaries (the screens'
 // element and font tables, the menus' string tables, the network's request
 // and sync tables, the CD audio windows, the lobby's message blocks).
-std::uint32_t __fastcall SkipListDestructor_428120(std::uint32_t self, void*) {
+std::uint32_t __fastcall SkipListDestructor_428120(s3re::watcom::SkipNonTempBase* self, void*) {
     return DestroySkipList(self, vt::kWCSkipListBase_IntScreenElement);
 }
-std::uint32_t __fastcall SkipListDestructor_4283a0(std::uint32_t self, void*) {
+std::uint32_t __fastcall SkipListDestructor_4283a0(s3re::watcom::SkipNonTempBase* self, void*) {
     return DestroySkipList(self, vt::kWCSkipListBase_IntScreenElement);
 }
-std::uint32_t __fastcall SkipListDestructor_457bb0(std::uint32_t self, void*) {
+std::uint32_t __fastcall SkipListDestructor_457bb0(s3re::watcom::SkipNonTempBase* self, void*) {
     return DestroySkipList(self, vt::kWCSkipListBase_UIntString);
 }
-std::uint32_t __fastcall SkipListDestructor_457cb0(std::uint32_t self, void*) {
+std::uint32_t __fastcall SkipListDestructor_457cb0(s3re::watcom::SkipNonTempBase* self, void*) {
     return DestroySkipList(self, vt::kWCSkipListBase_UIntStringVector);
 }
-std::uint32_t __fastcall SkipListDestructor_45d500(std::uint32_t self, void*) {
+std::uint32_t __fastcall SkipListDestructor_45d500(s3re::watcom::SkipNonTempBase* self, void*) {
     return DestroySkipList(self, vt::kWCSkipListBase_IntHICON);
 }
-std::uint32_t __fastcall SkipListDestructor_472120(std::uint32_t self, void*) {
+std::uint32_t __fastcall SkipListDestructor_472120(s3re::watcom::SkipNonTempBase* self, void*) {
     return DestroySkipList(self, vt::kWCSkipListBase_ULongExecuteTypes);
 }
-std::uint32_t __fastcall SkipListDestructor_472580(std::uint32_t self, void*) {
+std::uint32_t __fastcall SkipListDestructor_472580(s3re::watcom::SkipNonTempBase* self, void*) {
     return DestroySkipList(self, vt::kWCSkipListBase_ULongSyncInfo);
 }
-std::uint32_t __fastcall SkipListDestructor_472600(std::uint32_t self, void*) {
+std::uint32_t __fastcall SkipListDestructor_472600(s3re::watcom::SkipNonTempBase* self, void*) {
     return DestroySkipList(self, vt::kWCSkipListBase_ULongSyncInfo);
 }
-std::uint32_t __fastcall SkipListDestructor_499290(std::uint32_t self, void*) {
+std::uint32_t __fastcall SkipListDestructor_499290(s3re::watcom::SkipNonTempBase* self, void*) {
     return DestroySkipList(self, vt::kWCSkipListBase_IntString);
 }
-std::uint32_t __fastcall SkipListDestructor_4a6a40(std::uint32_t self, void*) {
+std::uint32_t __fastcall SkipListDestructor_4a6a40(s3re::watcom::SkipNonTempBase* self, void*) {
     return DestroySkipList(self, vt::kReferenceSkipListBase);
 }
-std::uint32_t __fastcall SkipListDestructor_4a6b40(std::uint32_t self, void*) {
+std::uint32_t __fastcall SkipListDestructor_4a6b40(s3re::watcom::SkipNonTempBase* self, void*) {
     return DestroySkipList(self, vt::kChunkSkipListBase);
 }
-std::uint32_t __fastcall SkipListDestructor_4a6c40(std::uint32_t self, void*) {
+std::uint32_t __fastcall SkipListDestructor_4a6c40(s3re::watcom::SkipNonTempBase* self, void*) {
     return DestroySkipList(self, vt::kReferenceSkipListBase);
 }
-std::uint32_t __fastcall SkipListDestructor_4a6ce0(std::uint32_t self, void*) {
+std::uint32_t __fastcall SkipListDestructor_4a6ce0(s3re::watcom::SkipNonTempBase* self, void*) {
     return DestroySkipList(self, vt::kChunkSkipListBase);
 }
-std::uint32_t __fastcall SkipListDestructor_4a8e10(std::uint32_t self, void*) {
+std::uint32_t __fastcall SkipListDestructor_4a8e10(s3re::watcom::SkipNonTempBase* self, void*) {
     return DestroySkipList(self, vt::kWCSkipListBase_IntHFONT);
 }
-std::uint32_t __fastcall SkipListDestructor_4a8eb0(std::uint32_t self, void*) {
+std::uint32_t __fastcall SkipListDestructor_4a8eb0(s3re::watcom::SkipNonTempBase* self, void*) {
     return DestroySkipList(self, vt::kWCSkipListBase_IntHFONT);
 }
-std::uint32_t __fastcall SkipListDestructor_609bb0(std::uint32_t self, void*) {
+std::uint32_t __fastcall SkipListDestructor_609bb0(s3re::watcom::SkipNonTempBase* self, void*) {
     return DestroySkipList(self, vt::kWCSkipListBase_UIntMessageBlock);
 }
-std::uint32_t __fastcall SkipListDestructor_616050(std::uint32_t self, void*) {
+std::uint32_t __fastcall SkipListDestructor_616050(s3re::watcom::SkipNonTempBase* self, void*) {
     return DestroySkipList(self, vt::kWCSkipListBase_HWNDCDAudio);
 }
-std::uint32_t __fastcall SkipListDestructor_616150(std::uint32_t self, void*) {  // (libs-r7) the same body
+std::uint32_t __fastcall SkipListDestructor_616150(s3re::watcom::SkipNonTempBase* self, void*) {  // (libs-r7) the same body
     return DestroySkipList(self, vt::kWCSkipListBase_HWNDCDAudio);
 }
-std::uint32_t __fastcall SkipListDestructor_609aa0(std::uint32_t self, void*) {
-    auto* const dict = DictAt<SkipListDict<game::framework::CLMMessageBlock>>(self);
-    dict->vtable = vt::kWCValSkipListDict_UIntMessageBlock;
-    dict->last.value.Destroy();
+std::uint32_t __fastcall SkipListDestructor_609aa0(s3re::game::lobby_protocol::BlockDict* self, void*) {
+    self->vtable = vt::kWCValSkipListDict_UIntMessageBlock;
+    self->block.Destroy();
     return DestroySkipList(self, vt::kWCSkipListBase_UIntMessageBlock);
 }
 
 // Purpose: destructors of the menus' string dictionaries and the network's
 // request tables, whose values are strings or vectors.
-std::uint32_t __fastcall SkipListDestructor_457a90(std::uint32_t self, void*) {
-    auto* const dict = DictAt<SkipListDict<msvc6::String>>(self);
-    dict->vtable = vt::kWCValSkipListDict_UIntString;
-    msvc6::String_Destroy(&dict->last.value, nullptr);
+std::uint32_t __fastcall SkipListDestructor_457a90(s3re::watcom::SkipListDict<s3re::msvc6::String>* self, void*) {
+    self->vtable = vt::kWCValSkipListDict_UIntString;
+    msvc6::String_Destroy(&self->last.value, nullptr);
     return DestroySkipList(self, vt::kWCSkipListBase_UIntString);
 }
-std::uint32_t __fastcall SkipListDestructor_499150(std::uint32_t self, void*) {
-    auto* const dict = DictAt<SkipListDict<msvc6::String>>(self);
-    dict->vtable = vt::kWCValSkipListDict_IntString;
-    msvc6::String_Destroy(&dict->last.value, nullptr);
+std::uint32_t __fastcall SkipListDestructor_499150(s3re::watcom::SkipListDict<s3re::msvc6::String>* self, void*) {
+    self->vtable = vt::kWCValSkipListDict_IntString;
+    msvc6::String_Destroy(&self->last.value, nullptr);
     return DestroySkipList(self, vt::kWCSkipListBase_IntString);
 }
-std::uint32_t __fastcall SkipListDestructor_457d90(std::uint32_t self, void*) {
-    auto* const dict = DictAt<SkipListDict<VectorBase>>(self);
-    dict->vtable = vt::kWCValSkipListDict_UIntStringVector;
-    DestroyVector(&dict->last.value, vt::kWCBareVectorBase_String, vt::kWCExcept,
+std::uint32_t __fastcall SkipListDestructor_457d90(s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* self, void*) {
+    self->vtable = vt::kWCValSkipListDict_UIntStringVector;
+    DestroyVector(&self->last.value, vt::kWCBareVectorBase_String, vt::kWCExcept,
                   sizeof(msvc6::String), [](std::uint32_t string) {
                       msvc6::String_Destroy(reinterpret_cast<msvc6::String*>(string), nullptr);
                   });
     return DestroySkipList(self, vt::kWCSkipListBase_UIntStringVector);
 }
-std::uint32_t __fastcall SkipListDestructor_472060(std::uint32_t self, void*) {
-    auto* const dict = DictAt<SkipListDict<VectorBase>>(self);
-    dict->vtable = vt::kWCValSkipListDict_ULongExecuteTypes;
-    DestroyVector(&dict->last.value, vt::kWCBareVectorBase_voidp, vt::kWCExcept, 0,
+std::uint32_t __fastcall SkipListDestructor_472060(s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* self, void*) {
+    self->vtable = vt::kWCValSkipListDict_ULongExecuteTypes;
+    DestroyVector(&self->last.value, vt::kWCBareVectorBase_voidp, vt::kWCExcept, 0,
                   [](std::uint32_t) {});
     return DestroySkipList(self, vt::kWCSkipListBase_ULongExecuteTypes);
 }
-std::uint32_t __fastcall SkipListDestructor_45d580(std::uint32_t self, void*) {
+std::uint32_t __fastcall SkipListDestructor_45d580(s3re::watcom::SkipNonTempBase* self, void*) {
     return DestroySkipList(self, vt::kWCSkipListBase_IntHICON);
 }
 
 
 // Purpose: the key/value pair at the sound data's effect iterator.
-std::uint32_t __fastcall SoundEffectDictIter_KeyValue(std::uint32_t self, void*) {
-    const std::uint32_t node = DictAt<const SkipListIterBase>(self)->current;
-    return node != 0 ? static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
-                           SkipNode<KeyValue<std::uint32_t>>::FromLinks(node)))
-                     : 0;
+s3re::watcom::KeyValue<std::uint32_t>* __fastcall SoundEffectDictIter_KeyValue(const s3re::watcom::SkipListIterBase* self, void*) {
+    const std::uint32_t node = self->current;
+    return node != 0 ? &SkipNode<KeyValue<std::uint32_t>>::FromLinks(node)->pair : nullptr;
 }
 
 S3RE_HOOK(0x005c3450, SkipListDestructor_5c3450, decltype(&SkipListDestructor_5c3450), Original_SkipListDestructor_5c3450,
@@ -319,52 +307,55 @@ namespace {
 
 constexpr std::uint32_t kCount = 0x74;                 // the dictionary's node count
 constexpr std::uint32_t kPairBuffer = 0x7c;            // the key/value pair's value (CSoundEffectBuffer, CLMMessageBlock)
-constexpr std::uint32_t kIterNode = 0x0c;
-std::uint32_t& Field(std::uint32_t self, std::uint32_t offset) {
-    return *reinterpret_cast<std::uint32_t*>(self + offset);
-}
 
 
+// The original and ours on a test object's bytes.
 struct DestructorCase {
-    SkipListDestroyFn original;
-    SkipListDestroyFn ours;
+    std::function<std::uint32_t(std::uint8_t*)> original;
+    std::function<std::uint32_t(std::uint8_t*)> ours;
 };
+
+template <typename Self>
+DestructorCase Case(std::uint32_t(__fastcall* original)(Self*, void*), std::uint32_t(__fastcall* ours)(Self*, void*)) {
+    return {[original](std::uint8_t* object) { return original(reinterpret_cast<Self*>(object), nullptr); },
+            [ours](std::uint8_t* object) { return ours(reinterpret_cast<Self*>(object), nullptr); }};
+}
 
 // A function-local table (built on the first call, when the test runs): at
 // namespace scope it would copy the Original_ pointers at DLL start-up,
 // before the hooks are installed, i.e. the hooked addresses (ours).
 const std::vector<DestructorCase>& DestructorCases() {
     static const std::vector<DestructorCase> table = {
-        {Original_SkipListDestructor_5c3450, &SkipListDestructor_5c3450},
-        {Original_SkipListDestructor_5ffa60, &SkipListDestructor_5ffa60},
-        {Original_SkipListDestructor_5ffb60, &SkipListDestructor_5ffb60},
-        {Original_SkipListDestructor_5ffac0, &SkipListDestructor_5ffac0},
-        {Original_SkipListDestructor_5ffc00, &SkipListDestructor_5ffc00},
-        {Original_SkipListDestructor_5c33e0, &SkipListDestructor_5c33e0},
-        {Original_SkipListDestructor_428120, &SkipListDestructor_428120},
-        {Original_SkipListDestructor_4283a0, &SkipListDestructor_4283a0},
-        {Original_SkipListDestructor_457bb0, &SkipListDestructor_457bb0},
-        {Original_SkipListDestructor_457cb0, &SkipListDestructor_457cb0},
-        {Original_SkipListDestructor_45d500, &SkipListDestructor_45d500},
-        {Original_SkipListDestructor_472120, &SkipListDestructor_472120},
-        {Original_SkipListDestructor_472580, &SkipListDestructor_472580},
-        {Original_SkipListDestructor_472600, &SkipListDestructor_472600},
-        {Original_SkipListDestructor_499290, &SkipListDestructor_499290},
-        {Original_SkipListDestructor_4a6a40, &SkipListDestructor_4a6a40},
-        {Original_SkipListDestructor_4a6b40, &SkipListDestructor_4a6b40},
-        {Original_SkipListDestructor_4a6c40, &SkipListDestructor_4a6c40},
-        {Original_SkipListDestructor_4a6ce0, &SkipListDestructor_4a6ce0},
-        {Original_SkipListDestructor_4a8e10, &SkipListDestructor_4a8e10},
-        {Original_SkipListDestructor_4a8eb0, &SkipListDestructor_4a8eb0},
-        {Original_SkipListDestructor_609bb0, &SkipListDestructor_609bb0},
-        {Original_SkipListDestructor_616050, &SkipListDestructor_616050},
-        {Original_SkipListDestructor_616150, &SkipListDestructor_616150},
-        {Original_SkipListDestructor_609aa0, &SkipListDestructor_609aa0},
-        {Original_SkipListDestructor_457a90, &SkipListDestructor_457a90},
-        {Original_SkipListDestructor_499150, &SkipListDestructor_499150},
-        {Original_SkipListDestructor_457d90, &SkipListDestructor_457d90},
-        {Original_SkipListDestructor_472060, &SkipListDestructor_472060},
-        {Original_SkipListDestructor_45d580, &SkipListDestructor_45d580},
+        Case(Original_SkipListDestructor_5c3450, &SkipListDestructor_5c3450),
+        Case(Original_SkipListDestructor_5ffa60, &SkipListDestructor_5ffa60),
+        Case(Original_SkipListDestructor_5ffb60, &SkipListDestructor_5ffb60),
+        Case(Original_SkipListDestructor_5ffac0, &SkipListDestructor_5ffac0),
+        Case(Original_SkipListDestructor_5ffc00, &SkipListDestructor_5ffc00),
+        Case(Original_SkipListDestructor_5c33e0, &SkipListDestructor_5c33e0),
+        Case(Original_SkipListDestructor_428120, &SkipListDestructor_428120),
+        Case(Original_SkipListDestructor_4283a0, &SkipListDestructor_4283a0),
+        Case(Original_SkipListDestructor_457bb0, &SkipListDestructor_457bb0),
+        Case(Original_SkipListDestructor_457cb0, &SkipListDestructor_457cb0),
+        Case(Original_SkipListDestructor_45d500, &SkipListDestructor_45d500),
+        Case(Original_SkipListDestructor_472120, &SkipListDestructor_472120),
+        Case(Original_SkipListDestructor_472580, &SkipListDestructor_472580),
+        Case(Original_SkipListDestructor_472600, &SkipListDestructor_472600),
+        Case(Original_SkipListDestructor_499290, &SkipListDestructor_499290),
+        Case(Original_SkipListDestructor_4a6a40, &SkipListDestructor_4a6a40),
+        Case(Original_SkipListDestructor_4a6b40, &SkipListDestructor_4a6b40),
+        Case(Original_SkipListDestructor_4a6c40, &SkipListDestructor_4a6c40),
+        Case(Original_SkipListDestructor_4a6ce0, &SkipListDestructor_4a6ce0),
+        Case(Original_SkipListDestructor_4a8e10, &SkipListDestructor_4a8e10),
+        Case(Original_SkipListDestructor_4a8eb0, &SkipListDestructor_4a8eb0),
+        Case(Original_SkipListDestructor_609bb0, &SkipListDestructor_609bb0),
+        Case(Original_SkipListDestructor_616050, &SkipListDestructor_616050),
+        Case(Original_SkipListDestructor_616150, &SkipListDestructor_616150),
+        Case(Original_SkipListDestructor_609aa0, &SkipListDestructor_609aa0),
+        Case(Original_SkipListDestructor_457a90, &SkipListDestructor_457a90),
+        Case(Original_SkipListDestructor_499150, &SkipListDestructor_499150),
+        Case(Original_SkipListDestructor_457d90, &SkipListDestructor_457d90),
+        Case(Original_SkipListDestructor_472060, &SkipListDestructor_472060),
+        Case(Original_SkipListDestructor_45d580, &SkipListDestructor_45d580),
     };
     return table;
 }
@@ -397,10 +388,10 @@ bool CompareDestructor(test::Context& ctx, const DestructorCase& c, int cases) {
             stubs.Install<0, kBufferDestroy>();
             stubs.Install<0, kMessageBlockDestroy>();
             stubs.SetWorld(reinterpret_cast<game::CGameData*>(a));
-            ra = c.original(reinterpret_cast<std::uint32_t>(a), nullptr);
+            ra = c.original(a);
             callsA = stubs.Take();
             stubs.SetWorld(reinterpret_cast<game::CGameData*>(b));
-            rb = c.ours(reinterpret_cast<std::uint32_t>(b), nullptr);
+            rb = c.ours(b);
             callsB = stubs.Take();
         }
         if (!S3RE_EXPECT_EQ(ra, rb) || !S3RE_EXPECT(callsA == callsB) || !S3RE_EXPECT_MEM_EQ(a, b, kBytes)) {
@@ -413,12 +404,12 @@ bool CompareDestructor(test::Context& ctx, const DestructorCase& c, int cases) {
 
 bool CompareKeyValue(test::Context& ctx, IterPairFn candidate, int cases) {
     for (int i = 0; i < cases; ++i) {
-        std::uint32_t iter[5];
-        ctx.rng().Fill(iter, sizeof(iter));
+        SkipListIterBase iter;
+        ctx.rng().Fill(&iter, sizeof(iter));
         if (ctx.rng().Chance(1, 3)) {
-            iter[3] = 0;
+            iter.current = 0;
         }
-        const auto self = reinterpret_cast<std::uint32_t>(iter);
+        const SkipListIterBase* const self = &iter;
         if (!S3RE_EXPECT_EQ(Original_SoundEffectDictIter_KeyValue(self, nullptr), candidate(self, nullptr))) {
             ctx.Fail(__FILE__, __LINE__, "  case %d", i);
             return false;
@@ -428,15 +419,15 @@ bool CompareKeyValue(test::Context& ctx, IterPairFn candidate, int cases) {
 }
 
 // Wrong: the count not checked / the pair 4 bytes off.
-std::uint32_t __fastcall WrongDestructor(std::uint32_t self, void*) {
-    Field(self, 0) = vt::kSoundUseSkipListBase;
-    const std::uint32_t result = SkipListOf(self)->Clear();
-    Field(self, 0) = vt::kWCExcept;
+std::uint32_t __fastcall WrongDestructor(SkipNonTempBase* self, void*) {
+    self->vtable = vt::kSoundUseSkipListBase;
+    const std::uint32_t result = self->Clear();
+    self->vtable = vt::kWCExcept;
     return result;
 }
-std::uint32_t __fastcall WrongKeyValue(std::uint32_t self, void*) {
-    const std::uint32_t node = Field(self, kIterNode);
-    return node != 0 ? node - 4 : 0;
+KeyValue<std::uint32_t>* __fastcall WrongKeyValue(const SkipListIterBase* self, void*) {
+    const std::uint32_t node = self->current;
+    return node != 0 ? reinterpret_cast<KeyValue<std::uint32_t>*>(node - 4) : nullptr;
 }
 
 }  // namespace
@@ -453,7 +444,7 @@ S3RE_TEST(SoundSkipLists_MatchOriginal) {
 S3RE_TEST(SoundSkipLists_ComparisonDetectsWrongImplementation) {
     {
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        CompareDestructor(probe, {Original_SkipListDestructor_5ffac0, &WrongDestructor}, 100);
+        CompareDestructor(probe, Case(Original_SkipListDestructor_5ffac0, &WrongDestructor), 100);
         S3RE_EXPECT(probe.failures() > 0);
     }
     {

@@ -56,9 +56,9 @@ namespace s3re::watcom {
 struct IsvSList;
 struct SkipListIterBase;
 SkipListIterBase* __fastcall SkipListIterConstructor_4726e0(
-    SkipListIterBase* self, void*, std::uint32_t dictionary);                    // watcom/list_iterators.cpp
+    SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary);                    // watcom/list_iterators.cpp
 std::uint32_t __fastcall SkipListIter_Increment(SkipListIterBase* self, void*);  // watcom/list_iterators.cpp
-s3re::watcom::VectorBase* __fastcall SkipIterValue_472ef0(std::uint32_t self, void*,
+s3re::watcom::VectorBase* __fastcall SkipIterValue_472ef0(const s3re::watcom::SkipListIterBase* self, void*,
                                               s3re::watcom::VectorBase* result);  // watcom/skiplist_nodes2.cpp
 std::uint32_t __fastcall VectorDestructor_472bb0(::s3re::watcom::VectorBase* self,
                                                  void*);                         // watcom/bare_vectors.cpp
@@ -68,7 +68,7 @@ std::uint32_t __fastcall VectorDestructor_472e00(::s3re::watcom::VectorBase* sel
                                                  void*);  // watcom/bare_vectors.cpp
 std::uint32_t __fastcall VectorDestructor_4721c0(::s3re::watcom::VectorBase* self,
                                                  void*);                        // watcom/bare_vectors.cpp
-std::uint32_t __fastcall SkipListDestructor_472120(std::uint32_t self, void*);  // watcom/skiplist_dicts.cpp
+std::uint32_t __fastcall SkipListDestructor_472120(s3re::watcom::SkipNonTempBase* self, void*);  // watcom/skiplist_dicts.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
 std::uint32_t __fastcall Net_DeletePointee_49d980(void* self, void*);  // game/framework/framework_helpers.cpp
@@ -140,17 +140,12 @@ void Empty(VectorBase* vector) {
 // The dictionary's entries: each one's vector of execute types (a copy)
 // has its pointees destroyed and freed.
 void DeleteExecuteTypes(NetThread* thread) {
-    std::uint32_t iterator[5] = {};  // WCValSkipListDictIter (0x14 bytes)
-    S3RE_CALL(kIterConstruct, watcom::SkipListIterConstructor_4726e0)(
-        reinterpret_cast<watcom::SkipListIterBase*>(iterator),
-        nullptr, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&thread->execute_types)));
-    iterator[0] = kIteratorVtable;
-    while (S3RE_CALL(kIterIncrement, watcom::SkipListIter_Increment)(
-               reinterpret_cast<watcom::SkipListIterBase*>(iterator),
-               nullptr) != 0) {
+    watcom::SkipListIterBase iterator{};  // WCValSkipListDictIter (0x14 bytes)
+    S3RE_CALL(kIterConstruct, watcom::SkipListIterConstructor_4726e0)(&iterator, nullptr, &thread->execute_types);
+    iterator.vtable = kIteratorVtable;
+    while (S3RE_CALL(kIterIncrement, watcom::SkipListIter_Increment)(&iterator, nullptr) != 0) {
         VectorBase copy{};
-        auto* const types = S3RE_CALL(kIterValue, watcom::SkipIterValue_472ef0)(
-                reinterpret_cast<std::uintptr_t>(iterator), nullptr, &copy);
+        auto* const types = S3RE_CALL(kIterValue, watcom::SkipIterValue_472ef0)(&iterator, nullptr, &copy);
         for (std::uint32_t i = 0; i < types->length; ++i) {
             const std::uint32_t type = ElementAt(*types, i);
             if (type != 0) {
@@ -164,7 +159,7 @@ void DeleteExecuteTypes(NetThread* thread) {
         S3RE_CALL(kBareVectorDestroy, watcom::VectorDestructor_472bb0)(
             &copy, nullptr);
     }
-    iterator[0] = kIteratorEndVtable;
+    iterator.vtable = kIteratorEndVtable;
 }
 
 }  // namespace
@@ -229,7 +224,7 @@ void __fastcall CNetThread_Destroy(std::uintptr_t handle, void*) {
         &thread->execute_types_vector,
         nullptr);
     S3RE_CALL(kDictBaseDestroy, watcom::SkipListDestructor_472120)(
-        reinterpret_cast<std::uintptr_t>(&thread->execute_types), nullptr);
+        &thread->execute_types, nullptr);
     thread->waits.Waitable_Destructor();
     S3RE_CALL(kNetThreadBaseDestroy, CNetThreadBase_Destroy)(handle, nullptr);
 }

@@ -299,12 +299,6 @@ void DumpFile(std::vector<std::uint32_t>& out, const void* object) {
     out.push_back(file->mode);
 }
 
-std::uint32_t DictWord(const EffectBufferDict* dict, std::uint32_t offset) {
-    return *reinterpret_cast<const std::uint32_t*>(dict->base + offset);
-}
-
-constexpr std::uint32_t kTopLevel = 0x6c;
-constexpr std::uint32_t kHeaderPointer = 0x70;
 
 void DumpEffect(std::vector<std::uint32_t>& out, const CSoundEffect* effect) {
     out.push_back(0xeffec700u);
@@ -320,13 +314,12 @@ void DumpEffect(std::vector<std::uint32_t>& out, const CSoundEffect* effect) {
     out.push_back(effect->bytes);
     out.push_back(effect->lastPurge);
     const EffectBufferDict* dict = &effect->duplicates;
-    out.push_back(DictWord(dict, 0));
-    out.push_back(DictWord(dict, framework::kDictCount));
-    out.push_back(DictWord(dict, kTopLevel));
+    out.push_back(dict->vtable);
+    out.push_back(static_cast<std::uint32_t>(dict->count));
+    out.push_back(static_cast<std::uint32_t>(dict->level));
     out.push_back(static_cast<std::uint32_t>(dict->keySlot));
     DumpBuffer(out, &dict->valueSlot, effect);
-    for (std::uint32_t node = *reinterpret_cast<const std::uint32_t*>(DictWord(dict, kHeaderPointer)); node != 0;
-         node = *reinterpret_cast<const std::uint32_t*>(node)) {
+    for (std::uint32_t node = *dict->header; node != 0; node = *reinterpret_cast<const std::uint32_t*>(node)) {
         out.push_back(*reinterpret_cast<const std::uint32_t*>(node - 0x14));
         DumpBuffer(out, reinterpret_cast<const CSoundEffectBuffer*>(node - 0x10), effect);
     }
@@ -334,7 +327,7 @@ void DumpEffect(std::vector<std::uint32_t>& out, const CSoundEffect* effect) {
 
 // The n-th node of the dictionary (0 if fewer).
 std::uint32_t NthNode(const CSoundEffect* effect, std::uint32_t n) {
-    std::uint32_t node = *reinterpret_cast<const std::uint32_t*>(DictWord(&effect->duplicates, kHeaderPointer));
+    std::uint32_t node = *effect->duplicates.header;
     for (; node != 0 && n > 0; --n) {
         node = *reinterpret_cast<const std::uint32_t*>(node);
     }

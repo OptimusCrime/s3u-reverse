@@ -48,6 +48,7 @@
 
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
+#include "game/net/protocol_layout.h"
 #include "watcom/skip_list_nodes.h"
 #include "watcom/vector_base.h"
 
@@ -84,17 +85,17 @@ void __fastcall VectorBaseCopy_4732f0(VectorBase* self, void* edx, const VectorB
 
 namespace vt = game::vtables;
 
-using NewNodeFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t pair, std::int32_t level);
+using NewNodeFn = std::uint32_t(__fastcall*)(SkipNonTempBase* self, void* edx, std::uint32_t pair, std::int32_t level);
 
-std::uint32_t __fastcall SkipNewNode_472e60(std::uint32_t self, void* edx, std::uint32_t pair, std::int32_t level);
-std::uint32_t __fastcall SkipNewNode_472c70(std::uint32_t self, void* edx, std::uint32_t pair, std::int32_t level);
-std::uint32_t __fastcall SkipNewNode_60a6d0(std::uint32_t self, void* edx, std::uint32_t pair, std::int32_t level);
-std::uint32_t __fastcall SkipNewNode_459030(std::uint32_t self, void* edx, std::uint32_t pair, std::int32_t level);
-std::uint32_t __fastcall SkipDictConstructor_457c10(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
-std::uint32_t __fastcall SkipDictCopy_609a20(std::uint32_t self, void* edx, std::uint32_t from);
+std::uint32_t __fastcall SkipNewNode_472e60(s3re::watcom::SkipNonTempBase* self, void* edx, std::uint32_t pair, std::int32_t level);
+std::uint32_t __fastcall SkipNewNode_472c70(s3re::watcom::SkipNonTempBase* self, void* edx, std::uint32_t pair, std::int32_t level);
+std::uint32_t __fastcall SkipNewNode_60a6d0(s3re::watcom::SkipNonTempBase* self, void* edx, std::uint32_t pair, std::int32_t level);
+std::uint32_t __fastcall SkipNewNode_459030(s3re::watcom::SkipNonTempBase* self, void* edx, std::uint32_t pair, std::int32_t level);
+s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* __fastcall SkipDictConstructor_457c10(s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* self, void* edx, std::uint32_t a, std::uint32_t b);
+s3re::game::lobby_protocol::BlockDict* __fastcall SkipDictCopy_609a20(s3re::game::lobby_protocol::BlockDict* self, void* edx, const s3re::game::lobby_protocol::BlockDict* from);
 void __fastcall VectorBaseCopy_4732f0(VectorBase* self, void* edx, const VectorBase* from);
-s3re::watcom::VectorBase* __fastcall SkipIterValue_472ef0(std::uint32_t self, void* edx, s3re::watcom::VectorBase* result);
-std::uint32_t __fastcall SkipNewNode_4a6d40(std::uint32_t self, void* edx, std::uint32_t pair, std::int32_t level);
+s3re::watcom::VectorBase* __fastcall SkipIterValue_472ef0(const s3re::watcom::SkipListIterBase* self, void* edx, s3re::watcom::VectorBase* result);
+std::uint32_t __fastcall SkipNewNode_4a6d40(s3re::watcom::SkipNonTempBase* self, void* edx, std::uint32_t pair, std::int32_t level);
 
 S3RE_HOOK(0x00472e60, SkipNewNode_472e60, decltype(&SkipNewNode_472e60), Original_SkipNewNode_472e60, SkipNewNode_472e60);
 S3RE_HOOK(0x00472c70, SkipNewNode_472c70, decltype(&SkipNewNode_472c70), Original_SkipNewNode_472c70, SkipNewNode_472c70);
@@ -105,8 +106,8 @@ S3RE_HOOK(0x00457c10, SkipDictConstructor_457c10, DictConstructFn, Original_Skip
           SkipDictConstructor_457c10);
 using BaseCopyFn = decltype(&VectorBaseCopy_4732f0);
 S3RE_HOOK(0x004732f0, VectorBaseCopy_4732f0, BaseCopyFn, Original_VectorBaseCopy_4732f0, VectorBaseCopy_4732f0);
-using OneArgFn = decltype(&SkipDictCopy_609a20);
-S3RE_HOOK(0x00609a20, SkipDictCopy_609a20, OneArgFn, Original_SkipDictCopy_609a20, SkipDictCopy_609a20);
+using DictCopyFn = decltype(&SkipDictCopy_609a20);
+S3RE_HOOK(0x00609a20, SkipDictCopy_609a20, DictCopyFn, Original_SkipDictCopy_609a20, SkipDictCopy_609a20);
 S3RE_HOOK(0x00472ef0, SkipIterValue_472ef0, decltype(&SkipIterValue_472ef0), Original_SkipIterValue_472ef0, SkipIterValue_472ef0);
 S3RE_HOOK(0x004a6d40, SkipNewNode_4a6d40, decltype(&SkipNewNode_4a6d40), Original_SkipNewNode_4a6d40, SkipNewNode_4a6d40);
 
@@ -139,15 +140,14 @@ using RequestVectorPair = KeyValue<VectorBase>;
 using StringVectorPair = KeyValue<VectorBase>;
 using MessageBlockPair = KeyValue<game::framework::CLMMessageBlock>;
 using StringVectorDict = SkipListDict<VectorBase>;
-using MessageBlockDict = SkipListDict<game::framework::CLMMessageBlock>;
 struct TwoDwords {  // game::net::SyncInfo
     std::uint32_t dwords[2];
 };
 
 // A node whose pair is copied as plain dwords.
 template <typename Pair>
-std::uint32_t NewPlainNode(std::uint32_t self, void* edx, std::uint32_t pair, std::int32_t level) {
-    auto* const node = AllocateNode<Pair>(PointerTo<const SkipNonTempBase>(self), level, Word(edx));
+std::uint32_t NewPlainNode(const SkipNonTempBase* self, void* edx, std::uint32_t pair, std::int32_t level) {
+    auto* const node = AllocateNode<Pair>(self, level, Word(edx));
     if (node == nullptr) {
         return 0;
     }
@@ -159,22 +159,22 @@ std::uint32_t NewPlainNode(std::uint32_t self, void* edx, std::uint32_t pair, st
 
 // Purpose: Creates a node of the network's sync-info dictionary (a copy of
 // the key and the 8-byte value).
-std::uint32_t __fastcall SkipNewNode_472e60(std::uint32_t self, void* edx, std::uint32_t pair, std::int32_t level) {
+std::uint32_t __fastcall SkipNewNode_472e60(s3re::watcom::SkipNonTempBase* self, void* edx, std::uint32_t pair, std::int32_t level) {
     return NewPlainNode<KeyValue<TwoDwords>>(self, edx, pair, level);
 }
 
 // Purpose: Creates a node of the dictionaries with 4-byte keys and values
 // (the map file's chunk dictionaries, the CD audio's windows, ...: a copy
 // of the key and the value).
-std::uint32_t __fastcall SkipNewNode_4a6d40(std::uint32_t self, void* edx, std::uint32_t pair, std::int32_t level) {
+std::uint32_t __fastcall SkipNewNode_4a6d40(s3re::watcom::SkipNonTempBase* self, void* edx, std::uint32_t pair, std::int32_t level) {
     return NewPlainNode<KeyValue<std::uint32_t>>(self, edx, pair, level);
 }
 
 // Purpose: Creates a node of the network's request table (a copy of the
 // key and of its vector of requests).
-std::uint32_t __fastcall SkipNewNode_472c70(std::uint32_t self, void* edx, std::uint32_t pair, std::int32_t level) {
+std::uint32_t __fastcall SkipNewNode_472c70(s3re::watcom::SkipNonTempBase* self, void* edx, std::uint32_t pair, std::int32_t level) {
     const auto* const source = PointerTo<const RequestVectorPair>(pair);
-    auto* const node = AllocateNode<RequestVectorPair>(PointerTo<const SkipNonTempBase>(self), level, Word(edx));
+    auto* const node = AllocateNode<RequestVectorPair>(self, level, Word(edx));
     if (node == nullptr) {
         return 0;
     }
@@ -188,9 +188,9 @@ std::uint32_t __fastcall SkipNewNode_472c70(std::uint32_t self, void* edx, std::
 
 // Purpose: Creates a node of the lobby protocol's message-block dictionary
 // (a copy of the key and of the message block).
-std::uint32_t __fastcall SkipNewNode_60a6d0(std::uint32_t self, void* edx, std::uint32_t pair, std::int32_t level) {
+std::uint32_t __fastcall SkipNewNode_60a6d0(s3re::watcom::SkipNonTempBase* self, void* edx, std::uint32_t pair, std::int32_t level) {
     const auto* const source = PointerTo<const MessageBlockPair>(pair);
-    auto* const node = AllocateNode<MessageBlockPair>(PointerTo<const SkipNonTempBase>(self), level, Word(edx));
+    auto* const node = AllocateNode<MessageBlockPair>(self, level, Word(edx));
     if (node == nullptr) {
         return 0;
     }
@@ -201,11 +201,11 @@ std::uint32_t __fastcall SkipNewNode_60a6d0(std::uint32_t self, void* edx, std::
 
 // Purpose: Creates a node of the lobby's dictionary of string lists (a
 // copy of the key and of its strings).
-std::uint32_t __fastcall SkipNewNode_459030(std::uint32_t self, void*, std::uint32_t pair, std::int32_t level) {
+std::uint32_t __fastcall SkipNewNode_459030(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t pair, std::int32_t level) {
     const auto* const source = PointerTo<const StringVectorPair>(pair);
     // The original leaves the size in EDX too.
     auto* const node =
-        AllocateNode<StringVectorPair>(PointerTo<const SkipNonTempBase>(self), level,
+        AllocateNode<StringVectorPair>(self, level,
                                        SkipNode<StringVectorPair>::Bytes(static_cast<std::uint32_t>(level)));
     if (node == nullptr) {
         return 0;
@@ -224,13 +224,12 @@ std::uint32_t __fastcall SkipNewNode_459030(std::uint32_t self, void*, std::uint
 
 // Purpose: Constructor of the lobby's dictionary of string lists (with an
 // empty list as the default value).
-std::uint32_t __fastcall SkipDictConstructor_457c10(std::uint32_t self, void*, std::uint32_t a, std::uint32_t b) {
-    auto* const dict = PointerTo<StringVectorDict>(self);
-    SkipListOf(dict)->Construct(a, b, 0);
-    dict->vtable = vt::kWCSkipListBase_UIntStringVector;
-    ConstructVector(&dict->last.value, kDictVectorCapacity, kDictVectorGrow, sizeof(msvc6::String),
+s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* __fastcall SkipDictConstructor_457c10(s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* self, void*, std::uint32_t a, std::uint32_t b) {
+    self->Construct(a, b, 0);
+    self->vtable = vt::kWCSkipListBase_UIntStringVector;
+    ConstructVector(&self->last.value, kDictVectorCapacity, kDictVectorGrow, sizeof(msvc6::String),
                     vt::kWCBareVectorBase_String, vt::kWCValOrderedVector_String);
-    dict->vtable = vt::kWCValSkipListDict_UIntStringVector;
+    self->vtable = vt::kWCValSkipListDict_UIntStringVector;
     return self;
 }
 
@@ -261,22 +260,20 @@ void __fastcall VectorBaseCopy_4732f0(VectorBase* self, void*, const VectorBase*
 
 // Purpose: Copy constructor of the lobby protocol's message-block
 // dictionary (its parameters, an empty default block, then every entry).
-std::uint32_t __fastcall SkipDictCopy_609a20(std::uint32_t self, void*, std::uint32_t from) {
-    auto* const dict = PointerTo<MessageBlockDict>(self);
-    const auto* const source = PointerTo<const MessageBlockDict>(from);
-    SkipListOf(dict)->Construct(source->probability, source->maxLevels, 0);
-    dict->vtable = vt::kWCSkipListBase_UIntMessageBlock;
-    dict->last.value.Construct(0, 0);
-    dict->vtable = vt::kWCValSkipListDict_UIntMessageBlock;
-    SkipListOf(dict)->BaseAssign(source);
+s3re::game::lobby_protocol::BlockDict* __fastcall SkipDictCopy_609a20(s3re::game::lobby_protocol::BlockDict* self, void*, const s3re::game::lobby_protocol::BlockDict* from) {
+    self->Construct(from->probability, from->maxLevels, 0);
+    self->vtable = vt::kWCSkipListBase_UIntMessageBlock;
+    self->block.Construct(0, 0);
+    self->vtable = vt::kWCValSkipListDict_UIntMessageBlock;
+    self->BaseAssign(from);
     return self;
 }
 
 // Purpose: The value at the network request table iterator's position, a
 // copy of its vector of requests (an empty vector when the iterator is not
 // on an entry).
-s3re::watcom::VectorBase* __fastcall SkipIterValue_472ef0(std::uint32_t self, void*, s3re::watcom::VectorBase* result) {
-    const std::uint32_t node = PointerTo<const SkipListIterBase>(self)->current;
+s3re::watcom::VectorBase* __fastcall SkipIterValue_472ef0(const s3re::watcom::SkipListIterBase* self, void*, s3re::watcom::VectorBase* result) {
+    const std::uint32_t node = self->current;
     auto* const out = result;
     if (node == 0) {
         // (The library's error hook 0x59f200 here.) A default value: an empty
@@ -319,9 +316,6 @@ namespace {
 
 constexpr std::uint32_t kAllocator = 0x5c;  // the dictionary's node allocator (0: operator new)
 constexpr std::uint32_t kDictVector = 0x7c;  // the value vector of 0x457c10's dictionary
-constexpr std::uint32_t kSkipProbability = 0x68;  // the base constructor's arguments, as kept by base_init
-constexpr std::uint32_t kSkipLevels = 0x64;
-constexpr std::uint32_t kIterCurrent = 0x0c;     // the iterator's current node (its forward pointers)
 std::uint32_t& Dword(std::uint32_t address) {
     return *reinterpret_cast<std::uint32_t*>(address);
 }
@@ -401,7 +395,7 @@ NodeRun RunNode(NewNodeFn fn, const std::uint8_t* initialNode, std::int32_t leve
         test::CalleeStubs stubs;
         stubs.Install<1, kMessageBlockCopy>([](game::CGameData*, std::uint32_t, const std::uint32_t*) { return 0u; });
         stubs.SetWorld(reinterpret_cast<game::CGameData*>(g_node));
-        run.eax = fn(reinterpret_cast<std::uint32_t>(dictionary), reinterpret_cast<void*>(static_cast<std::uintptr_t>(edx)),
+        run.eax = fn(reinterpret_cast<SkipNonTempBase*>(dictionary), reinterpret_cast<void*>(static_cast<std::uintptr_t>(edx)),
                      reinterpret_cast<std::uint32_t>(g_pair.bytes), level);
         run.calls = stubs.Take();
     }
@@ -480,7 +474,7 @@ const std::vector<NodePair>& NodePairs() {
 }
 
 // Wrong: the request vector's length not copied.
-std::uint32_t __fastcall WrongNewNode(std::uint32_t self, void* edx, std::uint32_t pair, std::int32_t level) {
+std::uint32_t __fastcall WrongNewNode(SkipNonTempBase* self, void* edx, std::uint32_t pair, std::int32_t level) {
     const std::uint32_t node = SkipNewNode_472c70(self, edx, pair, level);
     if (node != 0) {
         reinterpret_cast<VectorBase*>(node - 0x20 + 4)->length = 0;
@@ -500,8 +494,9 @@ bool CompareDictConstructor(test::Context& ctx, DictConstructFn ours, int cases)
             stubs.Install<3, kSkipBaseConstruct>(
                 [](game::CGameData*, std::uint32_t self, const std::uint32_t*) { return self; });
             stubs.SetWorld(reinterpret_cast<game::CGameData*>(object));
-            const std::uint32_t eax = fn(reinterpret_cast<std::uint32_t>(object), nullptr, a, b) -
-                                      reinterpret_cast<std::uint32_t>(object);
+            const std::uint32_t eax = static_cast<std::uint32_t>(
+                reinterpret_cast<std::uintptr_t>(fn(reinterpret_cast<StringVectorDict*>(object), nullptr, a, b)) -
+                reinterpret_cast<std::uintptr_t>(object));
             calls = stubs.Take();
             auto* v = reinterpret_cast<VectorBase*>(object + kDictVector);
             msvc6::GameOperatorDelete(reinterpret_cast<void*>(v->data));
@@ -521,22 +516,22 @@ bool CompareDictConstructor(test::Context& ctx, DictConstructFn ours, int cases)
 }
 
 // Wrong: the vector's growth step 10.
-std::uint32_t __fastcall WrongDictConstructor(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b) {
+StringVectorDict* __fastcall WrongDictConstructor(StringVectorDict* self, void* edx, std::uint32_t a, std::uint32_t b) {
     SkipDictConstructor_457c10(self, edx, a, b);
-    reinterpret_cast<VectorBase*>(self + kDictVector)->grow = 10;
+    self->last.value.grow = 10;
     return self;
 }
 
 // The message-block dictionary's copy constructor: its callees stubbed
 // (the base constructor returns `this`), the source fixed.
-bool CompareDictCopy(test::Context& ctx, OneArgFn ours, int cases) {
+bool CompareDictCopy(test::Context& ctx, DictCopyFn ours, int cases) {
     constexpr std::size_t kDict = 0xa4;
     std::uint8_t from[kDict];
     for (int i = 0; i < cases; ++i) {
         std::uint8_t initial[kDict];
         ctx.rng().Fill(initial, sizeof(initial));
         ctx.rng().Fill(from, sizeof(from));
-        auto run = [&](OneArgFn fn, std::uint8_t* object, std::vector<test::StubCall>& calls) {
+        auto run = [&](DictCopyFn fn, std::uint8_t* object, std::vector<test::StubCall>& calls) {
             std::memcpy(object, initial, kDict);
             test::CalleeStubs stubs;
             const auto self = [](game::CGameData*, std::uint32_t self, const std::uint32_t*) { return self; };
@@ -544,9 +539,11 @@ bool CompareDictCopy(test::Context& ctx, OneArgFn ours, int cases) {
             stubs.Install<2, kMessageBlockConstruct>(self);
             stubs.Install<1, kSkipBaseAssign>(self);
             stubs.SetWorld(reinterpret_cast<game::CGameData*>(object));
-            const std::uint32_t eax = fn(reinterpret_cast<std::uint32_t>(object), nullptr,
-                                         static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<s3re::watcom::VectorBase*>(reinterpret_cast<std::uint32_t>(from))))) -
-                                      reinterpret_cast<std::uint32_t>(object);
+            using game::lobby_protocol::BlockDict;
+            const std::uint32_t eax = static_cast<std::uint32_t>(
+                reinterpret_cast<std::uintptr_t>(fn(reinterpret_cast<BlockDict*>(object), nullptr,
+                                                    reinterpret_cast<const BlockDict*>(from))) -
+                reinterpret_cast<std::uintptr_t>(object));
             calls = stubs.Take();
             return eax;
         };
@@ -563,8 +560,9 @@ bool CompareDictCopy(test::Context& ctx, OneArgFn ours, int cases) {
 }
 
 // Wrong: the base constructor gets the probability twice.
-std::uint32_t __fastcall WrongDictCopy(std::uint32_t self, void* edx, std::uint32_t from) {
-    Dword(from + kSkipLevels) = Dword(from + kSkipProbability);
+game::lobby_protocol::BlockDict* __fastcall WrongDictCopy(game::lobby_protocol::BlockDict* self, void* edx,
+                                                          const game::lobby_protocol::BlockDict* from) {
+    const_cast<game::lobby_protocol::BlockDict*>(from)->maxLevels = from->probability;
     return SkipDictCopy_609a20(self, edx, from);
 }
 
@@ -616,21 +614,19 @@ bool CompareBaseCopy(test::Context& ctx, BaseCopyFn ours, int cases) {
     return true;
 }
 
-bool CompareIterValue(test::Context& ctx, OneArgFn ours, int cases) {
+using IterValueFn = decltype(&SkipIterValue_472ef0);
+bool CompareIterValue(test::Context& ctx, IterValueFn ours, int cases) {
     for (int i = 0; i < cases; ++i) {
-        std::uint8_t iterator[0x20];
-        ctx.rng().Fill(iterator, sizeof(iterator));
+        SkipListIterBase iterator;
+        ctx.rng().Fill(&iterator, sizeof(iterator));
         MakeSource(ctx.rng());
-        Dword(reinterpret_cast<std::uint32_t>(iterator) + kIterCurrent) =
-            ctx.rng().Chance(1, 4) ? 0 : reinterpret_cast<std::uint32_t>(g_source.pair) + 0x20;
+        iterator.current = ctx.rng().Chance(1, 4) ? 0 : reinterpret_cast<std::uint32_t>(g_source.pair) + 0x20;
         VectorBase initial;
         ctx.rng().Fill(&initial, sizeof(initial));
         VectorBase a = initial, b = initial;
-        const std::uint32_t ea = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(Original_SkipIterValue_472ef0(reinterpret_cast<std::uint32_t>(iterator), nullptr,
-                                                               reinterpret_cast<s3re::watcom::VectorBase*>(reinterpret_cast<std::uint32_t>(&a)))));
-        const std::uint32_t eb = ours(reinterpret_cast<std::uint32_t>(iterator), nullptr,
-                                      static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<s3re::watcom::VectorBase*>(reinterpret_cast<std::uint32_t>(&b)))));
-        if (!S3RE_EXPECT(ea == reinterpret_cast<std::uint32_t>(&a) && eb == reinterpret_cast<std::uint32_t>(&b)) ||
+        const VectorBase* const ea = Original_SkipIterValue_472ef0(&iterator, nullptr, &a);
+        const VectorBase* const eb = ours(&iterator, nullptr, &b);
+        if (!S3RE_EXPECT(ea == &a && eb == &b) ||
             !S3RE_EXPECT(Flatten(a) == Flatten(b))) {
             ctx.Fail(__FILE__, __LINE__, "  case %d", i);
             return false;
@@ -648,9 +644,9 @@ void __fastcall WrongBaseCopy(VectorBase* self, void* edx, const VectorBase* fro
 }
 
 // Wrong: value() leaves the length at 0.
-VectorBase* __fastcall WrongIterValue(std::uint32_t self, void* edx, s3re::watcom::VectorBase* result) {
+VectorBase* __fastcall WrongIterValue(const SkipListIterBase* self, void* edx, s3re::watcom::VectorBase* result) {
     SkipIterValue_472ef0(self, edx, result);
-    reinterpret_cast<VectorBase*>(result)->length = 0;
+    result->length = 0;
     return result;
 }
 
@@ -665,7 +661,7 @@ S3RE_TEST(WatcomSkipNewNodes2_MatchOriginal) {
     CompareDictConstructor(ctx, &SkipDictConstructor_457c10, 300);
     CompareDictCopy(ctx, &SkipDictCopy_609a20, 300);
     CompareBaseCopy(ctx, &VectorBaseCopy_4732f0, 2000);
-    CompareIterValue(ctx, test::AnyFunction(&SkipIterValue_472ef0), 2000);
+    CompareIterValue(ctx, &SkipIterValue_472ef0, 2000);
 }
 
 S3RE_TEST(WatcomSkipNewNodes2_ComparisonDetectsWrongImplementation) {
@@ -676,13 +672,13 @@ S3RE_TEST(WatcomSkipNewNodes2_ComparisonDetectsWrongImplementation) {
     CompareDictConstructor(probe2, &WrongDictConstructor, 300);
     S3RE_EXPECT(probe2.failures() > 0);
     test::Context probe3(ctx.name(), 1, /*quiet=*/true);
-    CompareDictCopy(probe3, test::AnyFunction(&WrongDictCopy), 300);
+    CompareDictCopy(probe3, &WrongDictCopy, 300);
     S3RE_EXPECT(probe3.failures() > 0);
     test::Context probe4(ctx.name(), 1, /*quiet=*/true);
     CompareBaseCopy(probe4, &WrongBaseCopy, 2000);
     S3RE_EXPECT(probe4.failures() > 0);
     test::Context probe5(ctx.name(), 1, /*quiet=*/true);
-    CompareIterValue(probe5, test::AnyFunction(&WrongIterValue), 2000);
+    CompareIterValue(probe5, &WrongIterValue, 2000);
     S3RE_EXPECT(probe5.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

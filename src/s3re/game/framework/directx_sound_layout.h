@@ -9,6 +9,7 @@
 #include "game/fileformats/map_file.h"
 #include "game/framework/framework_layout.h"
 #include "msvc6/string.h"
+#include "watcom/skip_list.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -69,13 +70,11 @@ static_assert(sizeof(CMemorySoundFile) == 0x38);
 // as the lookup argument. Nodes: [key][CSoundEffectBuffer][forward
 // pointers], pointed at their forward array (key at node - 0x14, value at
 // node - 0x10).
-struct EffectBufferDict {
-    std::uint8_t base[0x78];       // +0x00 the WCSkipNonTempBase fields (fileformats::SkipListDict)
+struct EffectBufferDict : watcom::SkipNonTempBase {
     std::int32_t keySlot;          // +0x78
     CSoundEffectBuffer valueSlot;  // +0x7c
 };
 static_assert(sizeof(EffectBufferDict) == 0x8c);
-inline constexpr std::uint32_t kDictCount = 0x74;  // offset of the node count in the base
 
 // DirectX::CSoundEffect (0xc0 bytes, vtable 0x65cf4c: 0 Unload 0x5c2ce0):
 // one sample in a secondary buffer, plus duplicates of it for playing it
