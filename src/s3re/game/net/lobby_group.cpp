@@ -1447,13 +1447,10 @@ std::uint32_t __fastcall WrongRemove(lobby::Group* self, void* /*edx*/, std::uin
         return 0;
     }
     for (std::int32_t i = index; i < static_cast<std::int32_t>(players->length); ++i) {
-        const std::uint32_t to =
-            reinterpret_cast<std::uintptr_t>(players->data) + static_cast<std::uint32_t>(i) * kPlayerBytes;
-        Call1(kPlayerAssign, AsPointer<void>(to), to + kPlayerBytes);
+        lobby::Player* const to = players->Elements() + i;
+        to->Assign(to + 1);
     }
-    void* const last = AsPointer<void>(reinterpret_cast<std::uintptr_t>(players->data) +
-                                       players->length * kPlayerBytes - kPlayerBytes);
-    Call1((*static_cast<const std::uintptr_t* const*>(last))[0], last, 0);
+    framework::DestructorOf(players->Elements() + (players->length - 1)).DeletingDestructor(0);
     players->length -= 1;
     players->filled -= 1;
     return 0;

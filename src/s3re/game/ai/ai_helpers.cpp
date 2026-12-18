@@ -140,8 +140,7 @@ void __fastcall AI_SetCurrentPlayer(ai::ComputerPlayer* player) {
     g_aiPlayer = player;
     g_aiPlayerNumber = computer->player_number;
     g_aiPlayerSetup = &g_aiPlayerSetups[computer->setup_index];
-    const std::uint32_t data = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(computer->data));
-    g_aiPlayerData = reinterpret_cast<AiPlayerData*>(data);
+    g_aiPlayerData = computer->data;
 }
 
 S3RE_HOOK(0x00551970, AI_WordListInsert, decltype(&AI_WordListInsert), Original_AI_WordListInsert, AI_WordListInsert);

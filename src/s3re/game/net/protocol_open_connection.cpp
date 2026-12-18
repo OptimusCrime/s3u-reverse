@@ -90,10 +90,6 @@ std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
 
-lobby_protocol::PlayerIndex* Ptr(std::uint32_t p) {
-    return reinterpret_cast<lobby_protocol::PlayerIndex*>(p);
-}
-
 // The index of the player `key` (-1: none), through a probe CPlayerIndex.
 std::int32_t FindPlayer(VectorBase* players, lobby::SocketAddress* key) {
     PlayerIndex probe;
@@ -133,14 +129,10 @@ std::uint32_t CheckedIndexInlineResize(VectorBase* players, std::int32_t index) 
             return 0;
         }
         for (std::int32_t i = 0; i < keep; ++i) {
-            const std::uint32_t offset = static_cast<std::uint32_t>(i) * sizeof(PlayerIndex);
-            reinterpret_cast<lobby_protocol::PlayerIndex*>(static_cast<std::uint8_t*>(block) + offset)
-                ->Copy(Ptr(reinterpret_cast<std::uintptr_t>(players->data) + offset));
+            (static_cast<PlayerIndex*>(block) + i)->Copy(static_cast<const PlayerIndex*>(players->data) + i);
         }
         for (std::int32_t i = 0; i < players->filled; ++i) {
-            lobby_protocol::PlayerIndex* const element = Ptr(reinterpret_cast<std::uintptr_t>(players->data) +
-                                                             static_cast<std::uint32_t>(i) * sizeof(PlayerIndex));
-            framework::DestructorOf(element).DeletingDestructor(0);
+            framework::DestructorOf(static_cast<PlayerIndex*>(players->data) + i).DeletingDestructor(0);
         }
         msvc6::GameOperatorDelete(players->data);
         players->filled = keep;
@@ -156,7 +148,7 @@ std::uint32_t CheckedIndexInlineResize(VectorBase* players, std::int32_t index) 
 }
 
 const PlayerIndex* EntryAt(const VectorBase* players, std::uint32_t index) {
-    return Ptr(reinterpret_cast<std::uintptr_t>(players->data) + index * sizeof(PlayerIndex));
+    return static_cast<const PlayerIndex*>(players->data) + index;
 }
 
 }  // namespace

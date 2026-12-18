@@ -785,10 +785,6 @@ DirkPlayer* __fastcall WrongCopyConstruct(DirkPlayer* self, void* edx, const Dir
 
 using watcom::VectorBase;
 
-std::uintptr_t Address(std::uint32_t value) {
-    return static_cast<std::uintptr_t>(value);
-}
-
 // Left out: the allocator bytes of the std::strings (+0x18, +0xbc), which
 // the copy constructor takes from the low byte of the source's address
 // (differs between the two sides' heap blocks; CompareSetupCopy checks them
@@ -821,36 +817,34 @@ void AppendTeam(std::vector<std::uint8_t>& out, const CTeam* team, bool inBlock 
     out.insert(out.end(), bytes, bytes + (inBlock ? 4 : 8));
     AppendVectorFields(out, team->player_ids);
     for (std::int32_t i = 0; i < team->player_ids.filled && team->player_ids.data != 0; ++i) {
-        const auto* id = reinterpret_cast<const std::uint8_t*>(
-            Address(reinterpret_cast<std::uintptr_t>(team->player_ids.data)) + 4u * i);
+        const auto* id = static_cast<const std::uint8_t*>(team->player_ids.data) + 4u * i;
         out.insert(out.end(), id, id + 4);
     }
     AppendVectorFields(out, team->players);
     for (std::int32_t i = 0; i < team->players.filled && team->players.data != 0; ++i) {
-        AppendPlayer(out, reinterpret_cast<const DirkPlayer*>(
-                              Address(reinterpret_cast<std::uintptr_t>(team->players.data)) + 0xccu * i));
+        AppendPlayer(out, static_cast<const DirkPlayer*>(team->players.data) + i);
     }
 }
 
-template <typename AppendElement>
-std::vector<std::uint8_t> VectorSnapshot(const VectorBase& v, std::uint32_t size, AppendElement append) {
+template <typename T, typename AppendElement>
+std::vector<std::uint8_t> VectorSnapshot(const VectorBase& v, AppendElement append) {
     std::vector<std::uint8_t> out;
     AppendVectorFields(out, v);
-    for (std::int32_t i = 0; i < v.filled && v.data != 0; ++i) {
-        append(out, Address(reinterpret_cast<std::uintptr_t>(v.data)) + size * static_cast<std::uint32_t>(i));
+    for (std::int32_t i = 0; i < v.filled && v.data != nullptr; ++i) {
+        append(out, static_cast<const T*>(v.data) + i);
     }
     return out;
 }
 
 std::vector<std::uint8_t> PlayersSnapshot(const VectorBase& v) {
-    return VectorSnapshot(v, 0xcc, [](std::vector<std::uint8_t>& out, std::uintptr_t at) {
-        AppendPlayer(out, reinterpret_cast<const DirkPlayer*>(at));
+    return VectorSnapshot<DirkPlayer>(v, [](std::vector<std::uint8_t>& out, const DirkPlayer* player) {
+        AppendPlayer(out, player);
     });
 }
 
 std::vector<std::uint8_t> TeamsSnapshot(const VectorBase& v) {
-    return VectorSnapshot(v, sizeof(CTeam), [](std::vector<std::uint8_t>& out, std::uintptr_t at) {
-        AppendTeam(out, reinterpret_cast<const CTeam*>(at), true);
+    return VectorSnapshot<CTeam>(v, [](std::vector<std::uint8_t>& out, const CTeam* team) {
+        AppendTeam(out, team, true);
     });
 }
 
@@ -873,8 +867,7 @@ void FillTeam(test::Rng& rng, CTeam* team) {
     team->player_ids.length = ids;
     const std::uint32_t players = rng.Below(4);
     for (std::uint32_t i = 0; i < players; ++i) {
-        FillSetupForCopy(rng, reinterpret_cast<DirkPlayer*>(
-                                  Address(reinterpret_cast<std::uintptr_t>(team->players.data)) + 0xccu * i));
+        FillSetupForCopy(rng, static_cast<DirkPlayer*>(team->players.data) + i);
     }
     team->players.filled = static_cast<std::int32_t>(players);
     team->players.length = rng.Below(players + 1);
@@ -882,7 +875,7 @@ void FillTeam(test::Rng& rng, CTeam* team) {
 
 void DestroyPlayers(VectorBase& v) {
     for (std::int32_t i = 0; i < v.filled; ++i) {
-        DirkPlayer_Destruct(reinterpret_cast<s3re::game::DirkPlayer*>(Address(reinterpret_cast<std::uintptr_t>(v.data)) + 0xccu * i), nullptr);
+        DirkPlayer_Destruct(static_cast<DirkPlayer*>(v.data) + i, nullptr);
     }
     msvc6::GameOperatorDelete(v.data);
     v.data = 0;
@@ -891,7 +884,7 @@ void DestroyPlayers(VectorBase& v) {
 
 void DestroyTeams(VectorBase& v) {
     for (std::int32_t i = 0; i < v.filled; ++i) {
-        kTeamDestroy(reinterpret_cast<CTeam*>(Address(reinterpret_cast<std::uintptr_t>(v.data)) + sizeof(CTeam) * i), nullptr);
+        kTeamDestroy(static_cast<CTeam*>(v.data) + i, nullptr);
     }
     msvc6::GameOperatorDelete(v.data);
     v.data = 0;
@@ -915,11 +908,10 @@ void BuildRecords(test::Rng& rng, VectorBase& v, bool teams, bool sameLength = f
     v.data = v.capacity != 0 ? msvc6::GameOperatorNew(v.capacity * size)
                              : 0;
     for (std::int32_t i = 0; i < v.filled; ++i) {
-        const std::uintptr_t at = Address(reinterpret_cast<std::uintptr_t>(v.data)) + size * static_cast<std::uint32_t>(i);
         if (teams) {
-            FillTeam(rng, reinterpret_cast<CTeam*>(at));
+            FillTeam(rng, static_cast<CTeam*>(v.data) + i);
         } else {
-            FillSetupForCopy(rng, reinterpret_cast<DirkPlayer*>(at));
+            FillSetupForCopy(rng, static_cast<DirkPlayer*>(v.data) + i);
         }
     }
 }

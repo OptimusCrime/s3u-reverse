@@ -58,7 +58,7 @@ namespace s3re::watcom {
 std::uint32_t __fastcall LobbyPairVector_BareResize(::s3re::watcom::VectorBase* self, void*,
                                                     std::uint32_t n);  // watcom/lobby_pair_vectors.cpp
 std::uint32_t __fastcall SocketAddressVector_InsertAt(::s3re::watcom::VectorBase* self, void*, std::uint32_t index,
-                                                      std::uint32_t value);  // watcom/lobby_vector_members.cpp
+                                                      const s3re::game::lobby::SocketAddress* value);  // watcom/lobby_vector_members.cpp
 std::uint32_t __fastcall SocketAddressVector_BareResize(::s3re::watcom::VectorBase* self, void*,
                                                         std::uint32_t n);  // watcom/lobby_pair_vectors.cpp
 std::uint32_t __fastcall LobbyVector_CheckIndex_5e00e0(::s3re::watcom::VectorBase* self, void*,
@@ -140,7 +140,7 @@ void AppendAddress(VectorBase* addresses, std::uint32_t server, SocketAddress* l
             reinterpret_cast<const s3re::msvc6::String*>(Call(S3RE_CALL(kReturnThis, ReturnThis), server)));
         c.Push(kAddressDestroy, local);
         S3RE_CALL(kAddressesInsertAt, watcom::SocketAddressVector_InsertAt)(addresses, nullptr, addresses->length,
-                                                                            reinterpret_cast<std::uintptr_t>(made));
+                                                                            made);
         c.Pop();
         c.Push(kStringTidyFree, &local->host);
         local->host.Erase(0, Npos());

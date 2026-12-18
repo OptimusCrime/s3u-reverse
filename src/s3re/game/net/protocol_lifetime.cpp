@@ -282,9 +282,7 @@ void EnsureProtocol(PlayerIndex* self, framework::MessageHandlerVirtuals* a, std
 // entries' scalar deleting destructors (flags 0), then the block.
 void DestroyEntries(watcom::VectorBase* index) {
     for (std::int32_t i = 0; i < index->filled; ++i) {
-        const std::uint32_t entry =
-            reinterpret_cast<std::uintptr_t>(index->data) + static_cast<std::uint32_t>(i) * kPlayerIndexSize;
-        framework::DestructorOf(static_cast<std::uintptr_t>(entry)).DeletingDestructor(0);
+        framework::DestructorOf(static_cast<PlayerIndex*>(index->data) + i).DeletingDestructor(0);
     }
     msvc6::GameOperatorDelete(index->data);
 }

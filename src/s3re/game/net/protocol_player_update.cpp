@@ -154,18 +154,18 @@ constexpr std::int32_t kIdleAcknowledgeDelay = 5000;
 
 // The counting skip list's entry for the block's first message id (found
 // or inserted), counted up.
-void CountResend(PlayerProtocol* p, std::uint32_t block) {
+void CountResend(PlayerProtocol* p, framework::CLMMessageBlock* block) {
     std::uint32_t* const key = &p->sends.key;
-    *key = reinterpret_cast<framework::CLMMessageBlock*>(block)->FirstMessageId();
+    *key = block->FirstMessageId();
     std::uint32_t* const entry = watcom::SkipListOf(&p->sends)->FindOrInsert(key);
     std::uint32_t* const count = entry != nullptr ? entry - 1 : nullptr;  // the value before the node
     *count = *count + 1;
 }
 
-std::uint32_t ResendAt(VectorBase* resend, std::uint32_t index) {
-    return reinterpret_cast<std::uintptr_t>(resend->data) +
-           S3RE_CALL(kResendIndexCheck, watcom::LobbyMessageBlockVector_IndexCheck)(resend, nullptr, index) *
-               kBlockBytes;
+// The checked element (the check first, then the block read).
+framework::CLMMessageBlock* ResendAt(VectorBase* resend, std::uint32_t index) {
+    const std::uint32_t at = S3RE_CALL(kResendIndexCheck, watcom::LobbyMessageBlockVector_IndexCheck)(resend, nullptr, index);
+    return static_cast<framework::CLMMessageBlock*>(resend->data) + at;
 }
 
 }  // namespace
@@ -262,8 +262,7 @@ void __fastcall Lobby_CPlayerProtocol_Update(PlayerProtocol* p, void* /*edx*/, s
                 resent = resend.length != 0;
             }
             if (resent) {
-                block.Assign(
-                    reinterpret_cast<const framework::CLMMessageBlock*>(ResendAt(&resend, 0)));
+                block.Assign(ResendAt(&resend, 0));
                 if (p->pending.length != 0) {
                     for (std::uint32_t i = 0; i < p->pending.length; ++i) {
                         const std::uint32_t at =
@@ -274,12 +273,9 @@ void __fastcall Lobby_CPlayerProtocol_Update(PlayerProtocol* p, void* /*edx*/, s
                 }
                 minMissing.WriteDword(p->acknowledgedInOrder + 1);
                 block.AppendMessage(&minMissing);
-                auto send = [&](std::uint32_t what) {
-                    p->connection
-                        ->Send(reinterpret_cast<const framework::CLMMessageBlock*>(static_cast<std::uintptr_t>(what)));
-                };
-                send(Address(&block));
-                CountResend(p, Address(&block));
+                auto send = [&](const framework::CLMMessageBlock* what) { p->connection->Send(what); };
+                send(&block);
+                CountResend(p, &block);
                 for (std::uint32_t i = 1; i < resend.length; ++i) {
                     send(ResendAt(&resend, i));
                     CountResend(p, ResendAt(&resend, i));
@@ -323,8 +319,7 @@ void __fastcall Lobby_CPlayerProtocol_Update(PlayerProtocol* p, void* /*edx*/, s
         if (resend.data != 0) {
             Call(kResendNoOp, &resend);
             for (std::int32_t i = 0; i < resend.filled; ++i) {
-                const std::uint32_t element = reinterpret_cast<std::uintptr_t>(resend.data) + static_cast<std::uint32_t>(i) * kBlockBytes;
-                framework::DestructorOf(static_cast<std::uintptr_t>(element)).DeletingDestructor(0);
+                framework::DestructorOf(static_cast<framework::CLMMessageBlock*>(resend.data) + i).DeletingDestructor(0);
             }
             msvc6::GameOperatorDelete(resend.data);
         }

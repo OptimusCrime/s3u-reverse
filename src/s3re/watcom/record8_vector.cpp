@@ -30,30 +30,30 @@ namespace s3re::watcom {
 
 namespace {
 
-constexpr std::uint32_t kRecordBytes = 8;
-
-std::uint32_t& DwordAt(std::uint32_t address) {
-    return *reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(address));
-}
+// An element: two dwords, copied one by one.
+struct Record8 {
+    std::uint32_t words[2];
+};
+static_assert(sizeof(Record8) == 8);
 
 // resize(1) of an empty vector, inlined: false when operator new fails.
 bool MakeRoomForOne(VectorBase* self) {
     const std::int32_t keep = self->filled < 1 ? self->filled : 1;
-    const auto block = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(msvc6::GameOperatorNew(kRecordBytes)));
-    if (block == 0) {
+    Record8* const block = static_cast<Record8*>(msvc6::GameOperatorNew(sizeof(Record8)));
+    if (block == nullptr) {
         return false;
     }
     for (std::int32_t i = 0; i < keep; ++i) {
-        const std::uint32_t to = block + static_cast<std::uint32_t>(i) * kRecordBytes;
-        if (to != 0) {
-            const std::uint32_t from = reinterpret_cast<std::uintptr_t>(self->data) + static_cast<std::uint32_t>(i) * kRecordBytes;
-            DwordAt(to) = DwordAt(from);
-            DwordAt(to + 4) = DwordAt(from + 4);
+        Record8* const to = block + i;
+        if (to != nullptr) {
+            const Record8* const from = static_cast<const Record8*>(self->data) + i;
+            to->words[0] = from->words[0];
+            to->words[1] = from->words[1];
         }
     }
     msvc6::GameOperatorDelete(self->data);
     self->filled = keep;
-    self->data = reinterpret_cast<void*>(block);
+    self->data = block;
     self->capacity = 1;
     return true;
 }

@@ -90,8 +90,9 @@ void __fastcall LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat*
 s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_Construct(s3re::game::lobby::Group* self, void*);   // game/net/lobby_group.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t __fastcall PrivateChatVector_Find(::s3re::watcom::VectorBase* self, void*, std::uint32_t value,
-                                                std::uint32_t result);  // watcom/lobby_vector_members.cpp
+std::uint32_t __fastcall PrivateChatVector_Find(::s3re::watcom::VectorBase* self, void*,
+                                                const s3re::game::lobby::PrivateChat* value,
+                                                s3re::game::lobby::PrivateChat* result);  // watcom/lobby_vector_members.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -242,7 +243,7 @@ void OnPrivateMessage(Cleanups& c, LobbySession* session, s3re::game::lobby::Soc
     }
     key.ConstructWithId(Call(h.readPlayerId, message));
     c.Push(kChatDestroy, &key);
-    S3RE_CALL(kChatFind, watcom::PrivateChatVector_Find)(chats, nullptr, Address(&key), Address(chat));
+    S3RE_CALL(kChatFind, watcom::PrivateChatVector_Find)(chats, nullptr, &key, chat);
     c.Pop();
     key.Destroy();
     if (*chat->GetAddress() != sender) {

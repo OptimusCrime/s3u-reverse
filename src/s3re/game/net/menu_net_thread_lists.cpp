@@ -165,11 +165,10 @@ void AssignShortcuts(VectorBase* to, const VectorBase* from) {
         to->data = msvc6::GameOperatorNew(to->capacity * kShortcutBytes);
         if (to->data != 0) {
             for (std::int32_t i = 0; i < to->filled; ++i) {
-                const std::uint32_t offset = static_cast<std::uint32_t>(i) * kShortcutBytes;
-                if (reinterpret_cast<std::uintptr_t>(to->data) + offset != 0) {
-                    reinterpret_cast<s3re::game::framework::CConnectionShortcut*>(to->Bytes() + offset)
-                        ->CopyConstruct(
-                            reinterpret_cast<const framework::CConnectionShortcut*>(from->Bytes() + offset));
+                framework::CConnectionShortcut* const element =
+                    static_cast<framework::CConnectionShortcut*>(to->data) + i;
+                if (element != nullptr) {
+                    element->CopyConstruct(static_cast<const framework::CConnectionShortcut*>(from->data) + i);
                 }
             }
         } else {
@@ -189,10 +188,7 @@ void DestroyShortcutList(VectorBase* list) {
     list->vtable = kShortcutListVtable;
     if (list->data != 0) {
         for (std::int32_t i = 0; i < list->filled; ++i) {
-            const std::uint32_t element =
-                reinterpret_cast<std::uintptr_t>(list->data) + static_cast<std::uint32_t>(i) * kShortcutBytes;
-            const std::uint32_t vtable = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(element));
-            Call1(*reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(vtable)), element, 0);
+            framework::DestructorOf(static_cast<framework::CConnectionShortcut*>(list->data) + i).DeletingDestructor(0);
         }
         msvc6::GameOperatorDelete(list->data);
     }

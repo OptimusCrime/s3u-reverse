@@ -251,9 +251,9 @@ void __fastcall VectorBaseCopy_4732f0(VectorBase* self, void*, const VectorBase*
         return;
     }
     for (std::int32_t i = 0; i < self->filled; ++i) {  // (filled and both blocks re-read per element)
-        const std::uint32_t to = reinterpret_cast<std::uintptr_t>(self->data) + static_cast<std::uint32_t>(i) * 4;
-        if (to != 0) {
-            *PointerTo<std::uint32_t>(to) = *PointerTo<const std::uint32_t>(reinterpret_cast<std::uintptr_t>(from->data) + static_cast<std::uint32_t>(i) * 4);
+        void** const to = static_cast<void**>(self->data) + i;
+        if (to != nullptr) {
+            *to = static_cast<void* const*>(from->data)[i];
         }
     }
 }
@@ -589,9 +589,9 @@ std::vector<std::uint32_t> Flatten(VectorBase& v) {
     out[2] = v.data != 0 ? 1 : 0;
     if (v.data != 0) {
         for (std::int32_t k = 0; k < v.filled && k < 9; ++k) {
-            out.push_back(Dword(reinterpret_cast<std::uintptr_t>(v.data) + 4u * static_cast<std::uint32_t>(k)));
+            out.push_back(static_cast<const std::uint32_t*>(v.data)[k]);
         }
-        msvc6::GameOperatorDelete(reinterpret_cast<void*>(v.data));
+        msvc6::GameOperatorDelete(v.data);
     }
     return out;
 }
@@ -636,8 +636,8 @@ bool CompareIterValue(test::Context& ctx, IterValueFn ours, int cases) {
 // Wrong: base_copy copies one element less.
 void __fastcall WrongBaseCopy(VectorBase* self, void* edx, const VectorBase* from) {
     VectorBaseCopy_4732f0(self, edx, from);
-    if (self->data != 0 && self->filled > 0) {
-        Dword(reinterpret_cast<std::uintptr_t>(self->data) + 4u * static_cast<std::uint32_t>(self->filled - 1)) = 0;
+    if (self->data != nullptr && self->filled > 0) {
+        static_cast<void**>(self->data)[self->filled - 1] = nullptr;
     }
 }
 

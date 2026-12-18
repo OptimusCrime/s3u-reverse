@@ -364,9 +364,7 @@ void DestroyMessages(VectorBase* messages) {
     }
     watcom::ErrorHook(messages);
     for (std::int32_t i = 0; i < messages->filled; ++i) {
-        const std::uint32_t element =
-            reinterpret_cast<std::uintptr_t>(messages->data) + static_cast<std::uint32_t>(i) * kChatMessageBytes;
-        framework::DestructorOf(element).DeletingDestructor(kDestroyOnly);
+        framework::DestructorOf(static_cast<lobby::ChatMessage*>(messages->data) + i).DeletingDestructor(kDestroyOnly);
     }
     msvc6::GameOperatorDelete(messages->data);
 }
@@ -391,8 +389,8 @@ void PollChat(Cleanups& c, CLogicThread* self) {
     }
     for (std::uint32_t i = 0; i < messages.length; ++i) {
         const std::uint32_t at = S3RE_CALL(kChatIndexCheck, watcom::LobbyChatMessageVector_FixIndex)(&messages, nullptr, i);
-        const std::uint32_t element = reinterpret_cast<std::uintptr_t>(messages.data) + at * kChatMessageBytes;
-        if (S3RE_CALL(kGetSender, game::ui::Folded_GetMember8)(reinterpret_cast<const void*>(element), nullptr) != kServerSender) {
+        const lobby::ChatMessage* const element = static_cast<const lobby::ChatMessage*>(messages.data) + at;
+        if (S3RE_CALL(kGetSender, game::ui::Folded_GetMember8)(element, nullptr) != kServerSender) {
             continue;
         }
         const std::uint32_t colour = g_playerColourIndex[self->world->local_player];

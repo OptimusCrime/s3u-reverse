@@ -157,8 +157,8 @@ void MakeEmpty(String* s) {
     msvc6::String_Tidy(s, nullptr, 0);
 }
 
-bool IsTcpIp(std::uintptr_t shortcut) {
-    const auto* provider = reinterpret_cast<const std::uint32_t *>(reinterpret_cast<framework::CConnectionShortcut*>(shortcut)->GetServiceProvider());
+bool IsTcpIp(framework::CConnectionShortcut* shortcut) {
+    const auto* provider = reinterpret_cast<const std::uint32_t *>(shortcut->GetServiceProvider());
     return std::memcmp(provider, g_dpspGuidTcpip.get(), 16) == 0;
 }
 
@@ -345,7 +345,7 @@ std::uint32_t RequestOpenConnection(MenuSharedData* self, std::uint32_t provider
     __try {
         self->Lock();
         const std::uint32_t checked = S3RE_CALL(kIndexCheck, WCValOrderedVector_CConnectionShortcut_IndexCheck)(&shared.shortcuts, nullptr, static_cast<std::int32_t>(providerIndex));
-        if (IsTcpIp(reinterpret_cast<std::uintptr_t>(shared.shortcuts.data) + (checked << 6))) {
+        if (IsTcpIp(shared.shortcuts.Elements() + checked)) {
             String name;
             MakeEmpty(&name);
             msvc6::String_AssignSubstr(&name, nullptr, address, 0, kAllChars);
@@ -447,7 +447,7 @@ std::uint32_t RequestCreateSession(MenuSharedData* self, const String* gameName,
     __try {
         self->Lock();
         shared.requested_state = static_cast<std::int32_t>(MenuNetState::kCreate);
-        if (IsTcpIp(Addr(&shared.shortcut))) {
+        if (IsTcpIp(&shared.shortcut)) {
             String name;
             BuildEmptyArgument(f, &name, state);
             state = -1;

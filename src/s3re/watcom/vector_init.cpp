@@ -42,6 +42,10 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/framework/framework_layout.h"
 #include "game/ui/ui_control_fields.h"
+#include "game/ui/game_settings_layout.h"
+#include "game/framework/directdraw_device_layout.h"
+#include "game/graphics/direct_draw.h"
+#include "game/net/protocol_layout.h"
 
 #include "game/call.h"
 #include "hooks.h"
@@ -54,12 +58,9 @@
 #include <vector>
 
 namespace s3re::game {
-struct CTeam;
-struct DirkPlayer;
 
 // Our replacements called here (S3RE_CALL, game/call.h): the element
-// constructors. They take their own types; InitUpToWith* call them as
-// ConstructElement*Fn (S3RE_CALL_AS).
+// constructors.
 s3re::game::ListColumn* __fastcall CColumn_ConstructDefault(s3re::game::ListColumn* self, void*);  // ui/ui_group_members.cpp
 s3re::game::ListLine* __fastcall CLine_ConstructDefault(s3re::game::ListLine* self, void*);    // ui/ui_group_members.cpp
 CTeam* __fastcall CTeam_Construct(CTeam* self, void*);                           // ui/game_teams.cpp
@@ -92,45 +93,63 @@ namespace s3re::watcom {
 
 namespace {
 
-using ConstructElementFn = std::uint32_t(__fastcall*)(std::uint32_t element, void* edx);
+// Elements whose layout we don't know: only their size.
+template <std::size_t Size>
+struct OpaqueElement {
+    std::uint8_t bytes[Size];
+};
+using GamePlayerStatus = OpaqueElement<0x18>;  // Lobby::CGamePlayerStatus
+using NetPlayerIndex = OpaqueElement<0x8>;     // DirectX::CGameNetSession::CPlayerIndex
 
-// Runs `construct(address)` for the elements filled..n.
-template <typename Construct>
-void InitUpTo(VectorBase* self, std::int32_t n, std::uint32_t elementSize, Construct construct) {
+// Runs `construct(element)` for the elements filled..n (the block re-read
+// for each).
+template <typename T, typename Construct>
+void InitUpTo(VectorBase* self, std::int32_t n, Construct construct) {
     if (self->filled > n) {
         return;
     }
     std::uint32_t remaining = static_cast<std::uint32_t>(n) - static_cast<std::uint32_t>(self->filled) + 1;
-    std::uint32_t offset = static_cast<std::uint32_t>(self->filled) * elementSize;
-    for (; remaining != 0; --remaining, offset += elementSize) {
-        const std::uint32_t element = reinterpret_cast<std::uintptr_t>(self->data) + offset;
-        if (element != 0) {
+    std::uint32_t index = static_cast<std::uint32_t>(self->filled);
+    for (; remaining != 0; --remaining, ++index) {
+        T* const element = static_cast<T*>(self->data) + index;
+        if (element != nullptr) {
             construct(element);
         }
     }
     self->filled = n + 1;
 }
 
-void InitUpToWith(VectorBase* self, std::int32_t n, std::uint32_t elementSize, ConstructElementFn constructor) {
-    InitUpTo(self, n, elementSize, [constructor](std::uint32_t element) { constructor(element, nullptr); });
-}
+// The element sizes of the original's copies of the template.
+static_assert(sizeof(game::ListColumn) == 0x20 && sizeof(game::ListLine) == 0x14);
+static_assert(sizeof(game::DirkPlayer) == 0xcc && sizeof(game::CTeam) == 0x40);
+static_assert(sizeof(game::framework::CRunningSession) == 0x60 && sizeof(game::framework::CConnectionShortcut) == 0x40);
+static_assert(sizeof(game::lobby::StatusMessage) == 0xc && sizeof(game::lobby::ChatMessage) == 0x20);
+static_assert(sizeof(game::lobby::PrivateChat) == 0x17c && sizeof(game::lobby::Group) == 0x11c);
+static_assert(sizeof(game::lobby::Player) == 0x54 && sizeof(game::lobby::SocketAddress) == 0x24);
+static_assert(sizeof(game::lobby::ImageDescription) == 0x18 && sizeof(game::framework::CLMMessageBlock) == 0x24);
+static_assert(sizeof(GamePlayerStatus) == 0x18 && sizeof(game::framework::CLMGeneric) == 0x14);
+static_assert(sizeof(game::framework::CLobbyServer) == 0x20 && sizeof(NetPlayerIndex) == 0x8);
+static_assert(sizeof(game::ddraw::SurfaceDesc) == 0x6c && sizeof(game::framework::DirectDrawDevice) == 0x30);
+static_assert(sizeof(game::lobby_protocol::PlayerIndex) == 0xc && sizeof(game::lobby::ServerData) == 0x20);
+static_assert(sizeof(msvc6::String) == 0x10);
 
-using ConstructElementWithArgFn = std::uint32_t(__fastcall*)(std::uint32_t element, void* edx, std::uint32_t arg);
-using ConstructElementWithArgsFn = std::uint32_t(__fastcall*)(std::uint32_t element, void* edx, std::uint32_t a,
-                                                              std::uint32_t b);
+// Each element's default constructor.
+template <typename T, typename Constructor>
+void InitUpToWith(VectorBase* self, std::int32_t n, Constructor constructor) {
+    InitUpTo<T>(self, n, [constructor](T* element) { constructor(element, nullptr); });
+}
 
 // The constructors that take arguments get zeros.
-void InitUpToWithZero(VectorBase* self, std::int32_t n, std::uint32_t elementSize,
-                      ConstructElementWithArgFn constructor) {
-    InitUpTo(self, n, elementSize, [constructor](std::uint32_t element) { constructor(element, nullptr, 0); });
+template <typename T, typename Constructor>
+void InitUpToWithZero(VectorBase* self, std::int32_t n, Constructor constructor) {
+    InitUpTo<T>(self, n, [constructor](T* element) { constructor(element, nullptr, 0); });
 }
-void InitUpToWithZeros(VectorBase* self, std::int32_t n, std::uint32_t elementSize,
-                       ConstructElementWithArgsFn constructor) {
-    InitUpTo(self, n, elementSize, [constructor](std::uint32_t element) { constructor(element, nullptr, 0, 0); });
+template <typename T, typename Constructor>
+void InitUpToWithZeros(VectorBase* self, std::int32_t n, Constructor constructor) {
+    InitUpTo<T>(self, n, [constructor](T* element) { constructor(element, nullptr, 0, 0); });
 }
 
-void InitEmptyString(std::uint32_t address, std::int32_t n) {
-    auto* string = reinterpret_cast<msvc6::String*>(address);
+void InitEmptyString(msvc6::String* string, std::int32_t n) {
     string->allocator = static_cast<std::uint8_t>(n);  // n's stack slot doubles as the allocator
     string->ptr = nullptr;
     string->len = 0;
@@ -157,116 +176,105 @@ void __fastcall InitUpTo_428e50(VectorBase* self, void*, std::int32_t n) {
 
 // Purpose: Constructs empty strings up to element n of a vector of strings.
 void __fastcall InitUpTo_40a1d0(VectorBase* self, void*, std::int32_t n) {
-    InitUpTo(self, n, sizeof(msvc6::String), [n](std::uint32_t element) {
-        auto* string = reinterpret_cast<msvc6::String*>(element);
-        string->allocator = static_cast<std::uint8_t>(n);  // n's stack slot doubles as the allocator
-        string->ptr = nullptr;
-        string->len = 0;
-        string->res = 0;
-    });
+    InitUpTo<msvc6::String>(self, n, [n](msvc6::String* string) { InitEmptyString(string, n); });
 }
 
 // Purpose: Constructs the columns / lines of a list view up to element n.
 void __fastcall InitUpTo_429040(VectorBase* self, void*, std::int32_t n) {
-    InitUpToWith(self, n, 0x20, S3RE_CALL_AS(kColumnConstructor, game::CColumn_ConstructDefault, ConstructElementFn));
+    InitUpToWith<game::ListColumn>(self, n, S3RE_CALL(kColumnConstructor, game::CColumn_ConstructDefault));
 }
 void __fastcall InitUpTo_4293d0(VectorBase* self, void*, std::int32_t n) {
-    InitUpToWith(self, n, 0x14, S3RE_CALL_AS(kLineConstructor, game::CLine_ConstructDefault, ConstructElementFn));
+    InitUpToWith<game::ListLine>(self, n, S3RE_CALL(kLineConstructor, game::CLine_ConstructDefault));
 }
 
 // Purpose: Constructs player setups / teams of the game settings up to
 // element n.
 void __fastcall InitUpTo_414650(VectorBase* self, void*, std::int32_t n) {
-    InitUpToWith(self, n, 0xcc, S3RE_CALL_AS(kPlayerConstructor, game::DirkPlayer_Construct, ConstructElementFn));
+    InitUpToWith<game::DirkPlayer>(self, n, S3RE_CALL(kPlayerConstructor, game::DirkPlayer_Construct));
 }
 void __fastcall InitUpTo_414b10(VectorBase* self, void*, std::int32_t n) {
-    InitUpToWith(self, n, 0x40, S3RE_CALL_AS(kTeamConstructor, game::CTeam_Construct, ConstructElementFn));
+    InitUpToWith<game::CTeam>(self, n, S3RE_CALL(kTeamConstructor, game::CTeam_Construct));
 }
 
 // Purpose: Constructs network session records up to element n.
 void __fastcall InitUpTo_463350(VectorBase* self, void*, std::int32_t n) {
-    InitUpToWith(self, n, 0x60,
-                 S3RE_CALL_AS(kRunningSessionConstructor, game::DirectX_CRunningSession_ConstructEmpty, ConstructElementFn));
+    InitUpToWith<game::framework::CRunningSession>(
+        self, n, S3RE_CALL(kRunningSessionConstructor, game::DirectX_CRunningSession_ConstructEmpty));
 }
 
 // Purpose: Constructs the lobby's, the network's and the display code's
 // vector elements up to element n.
 void __fastcall InitUpTo_462d70(VectorBase* self, void*, std::int32_t n) {
     // DirectX::CConnectionShortcut
-    InitUpToWith(self, n, 0x40,
-                 S3RE_CALL_AS(0x005ba300, game::DirectX_CConnectionShortcut_ConstructEmpty, ConstructElementFn));
+    InitUpToWith<game::framework::CConnectionShortcut>(
+        self, n, S3RE_CALL(0x005ba300, game::DirectX_CConnectionShortcut_ConstructEmpty));
 }
 void __fastcall InitUpTo_44dee0(VectorBase* self, void*, std::int32_t n) {
     // LobbyClient::CStatusMessage
-    InitUpToWith(self, n, 0xc, S3RE_CALL_AS(0x005dc810, game::Lobby_ZeroThreeDwords_5dc810, ConstructElementFn));
+    InitUpToWith<game::lobby::StatusMessage>(self, n, S3RE_CALL(0x005dc810, game::Lobby_ZeroThreeDwords_5dc810));
 }
 void __fastcall InitUpTo_44dc90(VectorBase* self, void*, std::int32_t n) {
     // LobbyClient::CChatMessage
-    InitUpToWith(self, n, 0x20, S3RE_CALL_AS(0x005dc1e0, game::LobbyClient_CChatMessage_Construct, ConstructElementFn));
+    InitUpToWith<game::lobby::ChatMessage>(self, n, S3RE_CALL(0x005dc1e0, game::LobbyClient_CChatMessage_Construct));
 }
 void __fastcall InitUpTo_44d960(VectorBase* self, void*, std::int32_t n) {
     // LobbyClient::CPrivateChat
-    InitUpToWith(self, n, 0x17c,
-                 S3RE_CALL_AS(0x005dc4e0, game::LobbyClient_CPrivateChat_Construct, ConstructElementFn));
+    InitUpToWith<game::lobby::PrivateChat>(self, n, S3RE_CALL(0x005dc4e0, game::LobbyClient_CPrivateChat_Construct));
 }
 void __fastcall InitUpTo_44d460(VectorBase* self, void*, std::int32_t n) {
     // LobbyClient::CGroup
-    InitUpToWith(self, n, 0x11c, S3RE_CALL_AS(0x005da750, game::LobbyClient_CGroup_Construct, ConstructElementFn));
+    InitUpToWith<game::lobby::Group>(self, n, S3RE_CALL(0x005da750, game::LobbyClient_CGroup_Construct));
 }
 void __fastcall InitUpTo_44d050(VectorBase* self, void*, std::int32_t n) {
     // LobbyClient::CPlayer
-    InitUpToWith(self, n, 0x54, S3RE_CALL_AS(0x005d9e20, game::LobbyClient_CPlayer_Construct, ConstructElementFn));
+    InitUpToWith<game::lobby::Player>(self, n, S3RE_CALL(0x005d9e20, game::LobbyClient_CPlayer_Construct));
 }
 void __fastcall InitUpTo_5deae0(VectorBase* self, void*, std::int32_t n) {
     // Lobby::CSocketAddress
-    InitUpToWithZeros(self, n, 0x24,
-                      S3RE_CALL_AS(0x005ec9f0, game::Lobby_CSocketAddress_Construct, ConstructElementWithArgsFn));
+    InitUpToWithZeros<game::lobby::SocketAddress>(self, n, S3RE_CALL(0x005ec9f0, game::Lobby_CSocketAddress_Construct));
 }
 void __fastcall InitUpTo_5de4f0(VectorBase* self, void*, std::int32_t n) {
     // Lobby::CImageDescription
-    InitUpToWith(self, n, 0x18, S3RE_CALL_AS(0x005ebfb0, game::Lobby_Init_5ebfb0, ConstructElementFn));
+    InitUpToWith<game::lobby::ImageDescription>(self, n, S3RE_CALL(0x005ebfb0, game::Lobby_Init_5ebfb0));
 }
 void __fastcall InitUpTo_60ad90(VectorBase* self, void*, std::int32_t n) {
     // Lobby::CLMMessageBlock
-    InitUpToWithZeros(self, n, 0x24,
-                      S3RE_CALL_AS(0x00601370, game::Lobby_CLMMessageBlock_Construct, ConstructElementWithArgsFn));
+    InitUpToWithZeros<game::framework::CLMMessageBlock>(self, n,
+                                                        S3RE_CALL(0x00601370, game::Lobby_CLMMessageBlock_Construct));
 }
 void __fastcall InitUpTo_541710(VectorBase* self, void*, std::int32_t n) {
     // Lobby::CGamePlayerStatus
-    InitUpToWith(self, n, 0x18, S3RE_CALL_AS(0x005ec1e0, game::Lobby_ZeroSixDwords_5ec1e0, ConstructElementFn));
+    InitUpToWith<GamePlayerStatus>(self, n, S3RE_CALL(0x005ec1e0, game::Lobby_ZeroSixDwords_5ec1e0));
 }
 void __fastcall InitUpTo_60a0f0(VectorBase* self, void*, std::int32_t n) {
     // Lobby::CLMGeneric
-    InitUpToWith(self, n, 0x14, S3RE_CALL_AS(0x00601e40, game::Lobby_CLMGeneric_ConstructEmpty, ConstructElementFn));
+    InitUpToWith<game::framework::CLMGeneric>(self, n, S3RE_CALL(0x00601e40, game::Lobby_CLMGeneric_ConstructEmpty));
 }
 void __fastcall InitUpTo_5dff30(VectorBase* self, void*, std::int32_t n) {
     // LobbyClient::priv::CLobbyServer
-    InitUpToWith(self, n, 0x20, S3RE_CALL_AS(0x005c46b0, game::LobbyClient_CLobbyServer_Construct, ConstructElementFn));
+    InitUpToWith<game::framework::CLobbyServer>(self, n, S3RE_CALL(0x005c46b0, game::LobbyClient_CLobbyServer_Construct));
 }
 void __fastcall InitUpTo_5bdc70(VectorBase* self, void*, std::int32_t n) {
     // DirectX::CGameNetSession::CPlayerIndex
-    InitUpToWithZeros(self, n, 0x8,
-                      S3RE_CALL_AS(0x005bd200, game::NetSession_SetPair_5bd200, ConstructElementWithArgsFn));
+    InitUpToWithZeros<NetPlayerIndex>(self, n, S3RE_CALL(0x005bd200, game::NetSession_SetPair_5bd200));
 }
 void __fastcall InitUpTo_5b82f0(VectorBase* self, void*, std::int32_t n) {
     // DirectX::CDisplayMode
-    InitUpToWithZero(self, n, 0x6c,
-                     S3RE_CALL_AS(0x005b6c30, game::DirectX_CDisplayMode_Construct, ConstructElementWithArgFn));
+    InitUpToWithZero<game::ddraw::SurfaceDesc>(self, n, S3RE_CALL(0x005b6c30, game::DirectX_CDisplayMode_Construct));
 }
 void __fastcall InitUpTo_5b8040(VectorBase* self, void*, std::int32_t n) {
     // DirectX::CDirectDrawDevice
-    InitUpToWith(self, n, 0x30,
-                 S3RE_CALL_AS(0x005b6740, game::DirectX_CDirectDrawDevice_DefaultConstruct, ConstructElementFn));
+    InitUpToWith<game::framework::DirectDrawDevice>(
+        self, n, S3RE_CALL(0x005b6740, game::DirectX_CDirectDrawDevice_DefaultConstruct));
 }
 void __fastcall InitUpTo_60a7e0(VectorBase* self, void*, std::int32_t n) {
     // Lobby::priv::CPlayerIndex
-    InitUpToWithZero(self, n, 0xc,
-                     S3RE_CALL_AS(0x006065f0, game::Lobby_CPlayerIndex_Construct, ConstructElementWithArgFn));
+    InitUpToWithZero<game::lobby_protocol::PlayerIndex>(self, n, S3RE_CALL(0x006065f0, game::Lobby_CPlayerIndex_Construct));
 }
 void __fastcall InitUpTo_5df410(VectorBase* self, void*, std::int32_t n) {
-    InitUpTo(self, n, 0x20, [n](std::uint32_t element) {  // Lobby::CLMLobbyServerList::CServerData
-        InitEmptyString(element, n);
-        InitEmptyString(element + 0x10, n);
+    InitUpTo<game::lobby::ServerData>(self, n, [n](game::lobby::ServerData* server) {  // Lobby::CLMLobbyServerList::CServerData
+        InitEmptyString(&server->name, n);
+        InitEmptyString(&server->address, n);
     });
 }
 
@@ -412,8 +420,7 @@ bool Compare(test::Context& ctx, const Case& c, int cases) {
 
 // Wrong: the String version leaves the allocator byte alone.
 void __fastcall WrongStringInit(VectorBase* self, void*, std::int32_t n) {
-    InitUpTo(self, n, sizeof(msvc6::String), [](std::uint32_t element) {
-        auto* string = reinterpret_cast<msvc6::String*>(element);
+    InitUpTo<msvc6::String>(self, n, [](msvc6::String* string) {
         string->ptr = nullptr;
         string->len = 0;
         string->res = 0;

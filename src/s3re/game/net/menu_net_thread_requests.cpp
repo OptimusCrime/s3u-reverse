@@ -79,8 +79,6 @@ constexpr std::uintptr_t kMemmove = 0x0061e860;            // memmove (cdecl)
 
 constexpr std::uint32_t kStatusConnectionOpen = 0x90011;   // status text ids (+0x78)  // raw-ok: text id
 constexpr std::uint32_t kStatusSessionSelected = 0x90013;  // raw-ok: text id
-constexpr std::uint32_t kSessionEntryBytes = 0x60;
-constexpr std::uint32_t kSessionStringOffset = 0x50;
 
 }  // namespace
 
@@ -113,10 +111,10 @@ void FreeVectorBlock(watcom::VectorBase& v) {
 // The session list: each entry destroyed by `destroy`, then the block.
 template <typename Destroy>
 void ClearSessions(MenuSharedData* shared, Destroy destroy) {
-    watcom::VectorBase& sessions = shared->sessions;
+    watcom::ValueVector<framework::CRunningSession>& sessions = shared->sessions;
     const std::int32_t filled = sessions.filled >= 0 ? 0 : sessions.filled;
     for (std::int32_t i = 0; i < sessions.filled; ++i) {
-        destroy(reinterpret_cast<std::uintptr_t>(sessions.data) + static_cast<std::uint32_t>(i) * kSessionEntryBytes);
+        destroy(sessions.Elements() + i);
     }
     msvc6::GameOperatorDelete(sessions.data);
     sessions.data = 0;
@@ -164,10 +162,7 @@ void __fastcall MenuCNetThread_OpenConnection(menus::CNetThread* self, void*, fr
     __try {
         MenuSharedData* const shared = thread->shared;
         shared->net_state = static_cast<std::int32_t>(MenuNetState::kConnectionOpen);
-        ClearSessions(shared, [](std::uint32_t entry) {
-            reinterpret_cast<msvc6::String *>(entry + kSessionStringOffset)
-                ->Destroy();
-        });
+        ClearSessions(shared, [](framework::CRunningSession* entry) { entry->name.Destroy(); });
         ClearPointers(shared);
         thread->shared->last_error = 0;
         thread->shared->status_text = kStatusConnectionOpen;
@@ -191,8 +186,10 @@ void __fastcall MenuCNetThread_SelectSession(menus::CNetThread* self, void*, fra
         self->chosen.name.AssignSubstr(&session.name, 0, g_stringNpos.get());
         MenuSharedData* const shared = self->shared;
         shared->net_state = static_cast<std::int32_t>(MenuNetState::kSessionSelected);
-        ClearSessions(shared, [](std::uint32_t entry) {
-            S3RE_CALL(kRunningSessionDestroy, msvc6::ScalarDeletingDestructor_4639c0)(entry, nullptr, 0);
+        ClearSessions(shared, [](framework::CRunningSession* entry) {
+            // (The shared deleting destructors take their object as a number.)
+            S3RE_CALL(kRunningSessionDestroy, msvc6::ScalarDeletingDestructor_4639c0)(
+                reinterpret_cast<std::uintptr_t>(entry), nullptr, 0);
         });
         ClearPointers(shared);
         self->shared->last_error = 0;
@@ -331,7 +328,7 @@ std::uint32_t __fastcall WrongOpen(menus::CNetThread* self, void*, framework::CC
         reinterpret_cast<framework::CCriticalSection*>(static_cast<std::uintptr_t>(Call0(kGetLock, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->shared))))));
     MenuSharedData* const shared = thread->shared;
     shared->net_state = static_cast<std::int32_t>(MenuNetState::kConnectionOpen);
-    ClearSessions(shared, [](std::uint32_t entry) { Call0(kStringDestroy, entry + kSessionStringOffset); });
+    ClearSessions(shared, [](framework::CRunningSession* entry) { entry->name.Destroy(); });
     ClearPointers(shared);
     shared->last_error = 0;
     shared->status_text = kStatusConnectionOpen;

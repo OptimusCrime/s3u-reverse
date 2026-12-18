@@ -163,9 +163,9 @@ void DestroyLocalInline(const VectorKind& kind, watcom::VectorBase* local) {
     }
     watcom::ErrorHook(Address(local));
     for (std::int32_t i = 0; i < local->filled; ++i) {
-        const std::uint32_t element =
-            reinterpret_cast<std::uintptr_t>(local->data) + static_cast<std::uint32_t>(i) * kind.elementBytes;
-        framework::DestructorOf(static_cast<std::uintptr_t>(element)).DeletingDestructor(kElementDestroyArg);
+        void* const element =
+            static_cast<std::uint8_t*>(local->data) + static_cast<std::uint32_t>(i) * kind.elementBytes;
+        framework::DestructorOf(element).DeletingDestructor(kElementDestroyArg);
     }
     msvc6::GameOperatorDelete(local->data);
 }

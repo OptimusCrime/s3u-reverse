@@ -131,46 +131,38 @@ struct DpCaps {  // DPCAPS
 #pragma pack(pop)
 static_assert(sizeof(DpCaps) == kCapsBytes);
 
-using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
 
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
-std::uint32_t Call1(std::uintptr_t fn, std::uint32_t self, std::uint32_t a) {
-    return reinterpret_cast<Member1>(fn)(self, nullptr, a);
-}
 
-// The address of element `i` through the checked operator[].
-std::uint32_t ElementAt(VectorBase* list, std::uint32_t i) {
+// Element `i` through the checked operator[].
+framework::CConnectionShortcut* ElementAt(VectorBase* list, std::uint32_t i) {
     const std::uint32_t index = S3RE_CALL(kIndexCheck, WCValOrderedVector_CConnectionShortcut_IndexCheck)(
         list, nullptr, i);
-    return reinterpret_cast<std::uintptr_t>(list->data) + (index << 6);
+    return static_cast<framework::CConnectionShortcut*>(list->data) + index;
 }
 
-bool IsProvider(std::uint32_t element, std::uintptr_t guid) {
-    const std::uint32_t provider =
-        Word(reinterpret_cast<framework::CConnectionShortcut*>(element)->GetServiceProvider());
-    return std::memcmp(reinterpret_cast<const void*>(static_cast<std::uintptr_t>(provider)),
-                       reinterpret_cast<const void*>(guid), 16) == 0;
+bool IsProvider(framework::CConnectionShortcut* element, std::uintptr_t guid) {
+    return std::memcmp(element->GetServiceProvider(), reinterpret_cast<const void*>(guid), 16) == 0;
 }
 
 // The inlined WCValOrderedVector::removeAt (0x46fd74..0x46fde4).
 void RemoveAt(VectorBase* list, std::uint32_t i) {
     if (list->length == 0) {
-        watcom::ErrorHook(Word(list));
+        watcom::ErrorHook(list);
         return;
     }
     for (std::int32_t j =
              static_cast<std::int32_t>(S3RE_CALL(kIndexCheck, WCValOrderedVector_CConnectionShortcut_IndexCheck)(
                  list, nullptr, i));
          j < static_cast<std::int32_t>(list->length - 1); ++j) {
-        const std::uint32_t at = reinterpret_cast<std::uintptr_t>(list->data) + (static_cast<std::uint32_t>(j) << 6);
-        reinterpret_cast<framework::CConnectionShortcut*>(at)->Assign(
-            reinterpret_cast<const framework::CConnectionShortcut*>(static_cast<std::uintptr_t>(at + kShortcutBytes)));
+        framework::CConnectionShortcut* const at = static_cast<framework::CConnectionShortcut*>(list->data) + j;
+        at->Assign(at + 1);
     }
-    const std::uint32_t last = reinterpret_cast<std::uintptr_t>(list->data) + (list->length << 6) - kShortcutBytes;
-    const std::uint32_t vtable = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(last));
-    Call1(*reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(vtable)), last, 0);
+    framework::CConnectionShortcut* const last =
+        static_cast<framework::CConnectionShortcut*>(list->data) + (list->length - 1);
+    framework::DestructorOf(last).DeletingDestructor(0);
     --list->length;
     --list->filled;
 }
@@ -217,9 +209,7 @@ VectorBase* __fastcall CNetSession_GetUsableConnections(net::NetSession* self, v
                     self->DPConnect();
                 }
                 for (std::uint32_t i = 0; i < list.length;) {
-                    self->Connect(
-                        reinterpret_cast<const framework::CConnectionShortcut*>(
-                            static_cast<std::uintptr_t>(ElementAt(&list, i))));
+                    self->Connect(ElementAt(&list, i));
                     DpCaps caps{};
                     caps.size = kCapsBytes;
                     self->DPGetCaps(&caps, kGetCapsGuaranteed);

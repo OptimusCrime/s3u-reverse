@@ -74,7 +74,7 @@ void __cdecl JmpThunk_5befd0();  // msvc6/thunks_adjustor.cpp
 }  // namespace s3re::msvc6
 namespace s3re::watcom {
 std::uint32_t __fastcall LobbyPlayerVector_InsertAt(::s3re::watcom::VectorBase* self, void*, std::uint32_t index,
-                                                    std::uint32_t value);  // watcom/lobby_vector_members.cpp
+                                                    const s3re::game::lobby::Player* value);  // watcom/lobby_vector_members.cpp
 void __fastcall LobbyClient_CLobbySession_SetVector60(game::lobby::LobbySession* self, void*,
                                                       const s3re::watcom::VectorBase* other);  // watcom/lobby_containers.cpp
 }  // namespace s3re::watcom
@@ -255,7 +255,7 @@ std::uint32_t __fastcall LobbyClient_CGroup_InsertVector9c(lobby::Group* self, v
         watcom::VectorAt(reinterpret_cast<std::uintptr_t>(vector)).Find(Pointer(reinterpret_cast<std::uintptr_t>(value)), kFindInsertPoint, &index);
     }
     return S3RE_CALL(kVectorInsertAt, watcom::LobbyPlayerVector_InsertAt)(
-        vector, nullptr, static_cast<std::uint32_t>(index), reinterpret_cast<std::uintptr_t>(value));
+        vector, nullptr, static_cast<std::uint32_t>(index), value);
 }
 
 S3RE_HOOK(0x005dc460, LobbyClient_CChatMessage_Equal, decltype(&LobbyClient_CChatMessage_Equal), Original_LobbyClient_CChatMessage_Equal,
