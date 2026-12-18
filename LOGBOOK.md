@@ -20,7 +20,7 @@ replay, savegame, random map and menus are identical to the original
 are all our own; only the numbers of the tables come from the user's
 game, through `s3re_data.dat`.
 
-**Stage 4 (idiomatic C++) is under way:** 76.6% of the functions are
+**Stage 4 (idiomatic C++) is under way:** 76.7% of the functions are
 ordinary C++ (`tools/idiomatic.py`, `docs/progress.html`). Vectors know their
 elements' class, virtual calls go through interfaces, classes have real
 methods. Batches run as subagents by `docs/tools/stage4_batches.md`.
@@ -192,6 +192,8 @@ to 72.9% (unchecked casts 4,350 -> 3,458, untyped objects 809 -> 597).
 | d4f1e956 | lobby vector elements by type, Assign helpers return `void*`, finds take `const void*` (vector-data numbers 50 -> 34) | 74.4% |
 | 50ae2d54 | 193 deleting destructors take their object typed (`tools/typing/deleting_destructors.py`; untyped 591 -> 398; message's 147/34 split should read 139/35) | 76.3% |
 | 76b30ff8 | string members and thread destructors typed (`CWin32Handle*` part at +4, `CEventFile*`) | 76.6% |
+| 52405007 | `tools/declare_callees.py` handles template parameter types and forward-declared types again (regen.sh works) | 76.6% |
+| 40869b9e | the application classes typed (CApplication chain, `framework::ThreadThis<X>`); the message's counts should read 13 functions in win32_app_destructors.cpp and 17 changed constructors/destructors | 76.7% |
 
 - **Evidence per batch:** debug and direct-release builds, inventory check,
   `code_diff` read function by function, in-process tests of everything
@@ -224,12 +226,12 @@ to 72.9% (unchecked casts 4,350 -> 3,458, untyped objects 809 -> 597).
   Batch 8's commit message says 20 emulator specs; it was 19.
 - Batches typically took 35-65 minutes and 240-300k tokens each.
 
-**Next time:** (0) `build/regen.sh` / `tools/declare_callees.py` drop every declaration taking
-`ui::ElementThis<>` (about 230) and break the build: fix before regenerating
-the `msvc6/*_callees.h` headers (hand-edited with retype.py meanwhile);
-then framework untyped (141): win32_app_destructors/constructors (the
-CApplication chain, same `CWin32Handle*` pattern), CLogicThread_Destroy,
-MenusDrawThread_Destroy, CNetThreadBase_Destroy, `MessageQueue : CWaitable`;
+**Next time:** (0) framework untyped (120): folded_getters.cpp, win32_throwers.cpp,
+win32_windows.cpp, win32_app_start.cpp, framework_helpers.cpp,
+directx_input.cpp; `g_app` as `framework::CApplication*` (about 40 uses);
+the uintptr-part deleting destructors (menus draw thread, net thread base)
+so MenusDrawThread_Destroy / CNetThreadBase_Destroy can be typed;
+`MessageQueue : CWaitable`;
 (1) the last 34 vector-data conversions (4 kept on purpose, null-slot tests): number-based `Call(...)`
 helpers in lobby_chat_log (`BacklogAt`/`AssignFromTemporary`),
 lobby_get_lobby_server, lobby_logon_to_server::ServerAt, lobby_chat_received
