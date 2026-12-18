@@ -141,7 +141,7 @@ s3re::watcom::VectorBase* __fastcall VectorConstructor_414510(s3re::watcom::Vect
 void __fastcall WCSkipNonTempBase_Destroy(std::uint32_t* self, void*);  // 0x423a10
 s3re::watcom::VectorBase* __fastcall BareVectorConstructor_428c10(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity);  // 0x428c10
 std::uint32_t __fastcall ElementVectorDestructor_44c580(s3re::watcom::VectorBase* self, void*);  // 0x44c580
-std::uint32_t __fastcall LobbyStringVector_Assign_44cf10(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* from);  // 0x44cf10
+void* __fastcall LobbyStringVector_Assign_44cf10(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* from);  // 0x44cf10
 std::uint32_t __fastcall LobbyGroupVector_CopyPart(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* from);  // 0x44e5b0
 s3re::watcom::VectorBase* __fastcall VectorConstructor_458500(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);  // 0x458500
 s3re::watcom::VectorBase* __fastcall BareVectorConstructor_4586f0(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity);  // 0x4586f0

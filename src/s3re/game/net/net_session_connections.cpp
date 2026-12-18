@@ -69,7 +69,7 @@ std::uint32_t __fastcall WCValOrderedVector_CConnectionShortcut_IndexCheck(
 void NoOp();             // game/ai/ai_constant_slots.cpp
 std::uint32_t __fastcall WCValOrderedVector_CConnectionShortcut_resize(
     watcom::VectorBase* self, void*, std::uint32_t n);  // game/net/menu_shared_data.cpp
-std::uint32_t __fastcall ConnectionShortcutVector_Assign(s3re::watcom::VectorBase* self, void*,
+void* __fastcall ConnectionShortcutVector_Assign(s3re::watcom::VectorBase* self, void*,
                                                          const s3re::watcom::VectorBase* other);  // game/net/net_small.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {

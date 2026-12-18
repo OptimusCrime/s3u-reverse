@@ -304,11 +304,11 @@ std::uint32_t CopyPart(VectorBase* self, const VectorBase* from, EmptyCopyResult
     return static_cast<std::uint32_t>(self->filled);
 }
 
-std::uint32_t Assign(CopyPartFn copyPart, VectorBase* self, const VectorBase* from) {
+void* Assign(CopyPartFn copyPart, VectorBase* self, const VectorBase* from) {
     copyPart(self, nullptr, from);
     self->grow = from->grow;
-    self->length = self->data != 0 ? from->length : 0;
-    return reinterpret_cast<std::uintptr_t>(self->data);
+    self->length = self->data != nullptr ? from->length : 0;
+    return self->data;
 }
 
 std::uint32_t FixIndexWith(ResizeFn bareResize, VectorBase* self, std::uint32_t index) {
@@ -432,23 +432,23 @@ std::uint32_t __fastcall LobbyChatMessageVector_CopyPart(VectorBase* self, void*
 }
 
 // Purpose: Assignment of a vector of strings (the logon dialog's server lists).
-std::uint32_t __fastcall LobbyStringVector_Assign_44cf10(VectorBase* self, void*, const s3re::watcom::VectorBase* from) {
+void* __fastcall LobbyStringVector_Assign_44cf10(VectorBase* self, void*, const s3re::watcom::VectorBase* from) {
     return Assign(S3RE_CALL_AS(kStringCopyPart, StringVector_BaseCopy, CopyPartFn), self, from);
 }
 // Purpose: Assignment of a vector of lobby players.
-std::uint32_t __fastcall LobbyPlayerVector_Assign(VectorBase* self, void*, const s3re::watcom::VectorBase* from) {
+void* __fastcall LobbyPlayerVector_Assign(VectorBase* self, void*, const s3re::watcom::VectorBase* from) {
     return Assign(S3RE_CALL(0x0044e4e0, LobbyPlayerVector_CopyPart), self, from);
 }
 // Purpose: Assignment of a vector of lobby groups.
-std::uint32_t __fastcall LobbyGroupVector_Assign(VectorBase* self, void*, const s3re::watcom::VectorBase* from) {
+void* __fastcall LobbyGroupVector_Assign(VectorBase* self, void*, const s3re::watcom::VectorBase* from) {
     return Assign(S3RE_CALL(0x0044e5b0, LobbyGroupVector_CopyPart), self, from);
 }
 // Purpose: Assignment of a vector of private chats.
-std::uint32_t __fastcall LobbyPrivateChatVector_Assign(VectorBase* self, void*, const s3re::watcom::VectorBase* from) {
+void* __fastcall LobbyPrivateChatVector_Assign(VectorBase* self, void*, const s3re::watcom::VectorBase* from) {
     return Assign(S3RE_CALL(0x0044e680, LobbyPrivateChatVector_CopyPart), self, from);
 }
 // Purpose: Assignment of a vector of chat messages.
-std::uint32_t __fastcall LobbyChatMessageVector_Assign(VectorBase* self, void*, const s3re::watcom::VectorBase* from) {
+void* __fastcall LobbyChatMessageVector_Assign(VectorBase* self, void*, const s3re::watcom::VectorBase* from) {
     return Assign(S3RE_CALL(0x0044e750, LobbyChatMessageVector_CopyPart), self, from);
 }
 

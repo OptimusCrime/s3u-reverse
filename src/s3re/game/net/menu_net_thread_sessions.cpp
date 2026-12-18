@@ -88,7 +88,7 @@ std::uint32_t __stdcall DirectX_ThrowIfDPFailed(std::int32_t hr,
 std::uint32_t __fastcall GetMemberDword18(void* self, void*);  // game/framework/win32_exception_copies.cpp
 std::uint32_t __fastcall RunningSessionVector_Resize(s3re::watcom::VectorBase* self, void*,
                                                      std::uint32_t n);  // game/net/net_small.cpp
-std::uint32_t __fastcall RunningSessionVector_Assign(s3re::watcom::VectorBase* self, void*,
+void* __fastcall RunningSessionVector_Assign(s3re::watcom::VectorBase* self, void*,
                                                      const s3re::watcom::VectorBase* other);  // game/net/net_small.cpp
 s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_ConstructEmpty(s3re::game::framework::CRunningSession* self, void*);         // game/framework/framework_helpers.cpp
 void NoOp();                                                              // game/ai/ai_constant_slots.cpp

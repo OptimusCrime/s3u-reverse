@@ -174,10 +174,10 @@ namespace s3re::msvc6 {
 
 namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall ChatMessageVector_Index(VectorBase* self, void*, std::int32_t index);  // watcom/vector_index.cpp
+s3re::game::lobby::ChatMessage* __fastcall ChatMessageVector_Index(VectorBase* self, void*, std::int32_t index);  // watcom/vector_index.cpp
 VectorBase* __fastcall VectorConstructor_44ce90(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);  // watcom/bare_vectors.cpp
 std::uint32_t __fastcall LobbyChatMessageVector_Resize(VectorBase* self, void*, std::uint32_t n);  // watcom/lobby_record_vectors.cpp
-std::uint32_t __fastcall LobbyChatMessageVector_Assign(VectorBase* self, void*, const s3re::watcom::VectorBase* from);  // watcom/lobby_record_vectors.cpp
+void* __fastcall LobbyChatMessageVector_Assign(VectorBase* self, void*, const s3re::watcom::VectorBase* from);  // watcom/lobby_record_vectors.cpp
 std::uint32_t __fastcall ElementVectorDestructor_44dd10(VectorBase* self, void*);  // watcom/element_vectors.cpp
 std::uint32_t __fastcall LobbyChatMessageVector_FixIndex(VectorBase* self, void*, std::uint32_t index);  // watcom/lobby_record_vectors.cpp
 std::uint32_t __fastcall GamePlayerStatusInsertAt(VectorBase* self, void*, std::int32_t index, std::uint32_t value);  // watcom/vector_insert.cpp

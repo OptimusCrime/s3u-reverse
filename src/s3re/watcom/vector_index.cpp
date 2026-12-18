@@ -16,6 +16,8 @@
 
 #include "watcom/vector_base.h"
 
+#include "game/net/lobby_client_layout.h"
+
 #include "game/call.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -34,9 +36,10 @@ namespace {
 
 constexpr std::uintptr_t kChatResize = 0x0044e980;  // WCValOrderedVector<CChatMessage>::resize (ours)
 constexpr std::uint32_t kChatMessageBytes = 0x20;
+static_assert(sizeof(game::lobby::ChatMessage) == kChatMessageBytes);
 
-std::uint32_t ElementAddress(const VectorBase* self, std::uint32_t index) {
-    return reinterpret_cast<std::uintptr_t>(self->data) + index * kChatMessageBytes;
+game::lobby::ChatMessage* ElementAddress(const VectorBase* self, std::uint32_t index) {
+    return static_cast<game::lobby::ChatMessage*>(self->data) + index;
 }
 
 std::uint32_t Resize(VectorBase* self, std::uint32_t n) {
@@ -49,7 +52,7 @@ void LengthChanged(VectorBase* self) {
 
 }  // namespace
 
-std::uint32_t __fastcall ChatMessageVector_Index(VectorBase* self, void* edx, std::int32_t index);
+s3re::game::lobby::ChatMessage* __fastcall ChatMessageVector_Index(VectorBase* self, void* edx, std::int32_t index);
 using ChatIndexFn = decltype(&ChatMessageVector_Index);
 
 S3RE_HOOK(0x005415b0, ChatMessageVector_Index, ChatIndexFn, Original_ChatMessageVector_Index,
@@ -58,7 +61,7 @@ S3RE_HOOK(0x005415b0, ChatMessageVector_Index, ChatIndexFn, Original_ChatMessage
 // Purpose: Access to an entry of the lobby chat's message list: an index
 // outside the list is replaced by the nearest valid one, and an empty list
 // first gets one entry.
-std::uint32_t __fastcall ChatMessageVector_Index(VectorBase* self, void* /*edx*/, std::int32_t index) {
+s3re::game::lobby::ChatMessage* __fastcall ChatMessageVector_Index(VectorBase* self, void* /*edx*/, std::int32_t index) {
     const std::uint32_t length = self->length;
     const std::int32_t last = static_cast<std::int32_t>(length - 1);
     if (index >= 0 && index <= last) {
@@ -102,7 +105,7 @@ std::uint32_t __fastcall RecordChatLengthChanged(VectorBase* self, void*, std::u
 const void* const kChatVtable[2] = {nullptr, reinterpret_cast<const void*>(&RecordChatLengthChanged)};
 
 struct ChatOutcome {
-    std::uint32_t eax = 0;
+    const game::lobby::ChatMessage* eax = nullptr;
     VectorBase vector{};
     std::vector<std::uint32_t> log;
     std::vector<test::StubCall> calls;
@@ -150,7 +153,7 @@ int CompareChat(test::Context& ctx, ChatIndexFn fn, int cases) {
         const std::uint32_t newData = rng.Next32();
         const ChatOutcome expected = RunChat(Original_ChatMessageVector_Index, start, index, resizeWorks, newData);
         const ChatOutcome actual = RunChat(fn, start, index, resizeWorks, newData);
-        bool same = S3RE_EXPECT_EQ(expected.eax, actual.eax);
+        bool same = S3RE_EXPECT(expected.eax == actual.eax);
         same = S3RE_EXPECT(std::memcmp(&expected.vector, &actual.vector, sizeof(VectorBase)) == 0) && same;
         same = S3RE_EXPECT(expected.log == actual.log) && same;
         same = S3RE_EXPECT(expected.calls == actual.calls) && same;
@@ -165,7 +168,7 @@ int CompareChat(test::Context& ctx, ChatIndexFn fn, int cases) {
 }
 
 // Wrong: a too-large index is clamped to the length instead of length - 1.
-std::uint32_t __fastcall WrongChatIndex(VectorBase* self, void* edx, std::int32_t index) {
+s3re::game::lobby::ChatMessage* __fastcall WrongChatIndex(VectorBase* self, void* edx, std::int32_t index) {
     if (self->length != 0 && index > static_cast<std::int32_t>(self->length - 1)) {
         return ElementAddress(self, self->length);
     }

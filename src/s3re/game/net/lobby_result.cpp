@@ -89,7 +89,7 @@ std::uint32_t __fastcall StatusList_Append(game::framework::PtrSList* self, void
 std::uint32_t __fastcall LobbyPrivateChatVector_FixIndex(::s3re::watcom::VectorBase* self, void*,
                                                          std::uint32_t index);  // watcom/lobby_record_vectors.cpp
 std::uint32_t __fastcall SortedVector_Index_5dfca0(s3re::watcom::VectorBase* self, void*,
-                                                   std::uint32_t value);  // watcom/lobby_containers.cpp
+                                                   const void* value);  // watcom/lobby_containers.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -229,7 +229,7 @@ std::uint32_t AnsweredChat(Cleanups& c, LobbySession* session, s3re::game::lobby
     key.ConstructWithId(S3RE_CALL(kGetResultValue, Lobby_CLMResult_GetDword8)(message, nullptr));
     c.Push(kChatDestroy, &key);
     const std::uint32_t index =
-        S3RE_CALL(kChatsIndex, watcom::SortedVector_Index_5dfca0)(ChatsOf(session), nullptr, Address(&key));
+        S3RE_CALL(kChatsIndex, watcom::SortedVector_Index_5dfca0)(ChatsOf(session), nullptr, &key);
     c.Pop();
     key.Destroy();
     if (index == kNotFound) {

@@ -71,20 +71,20 @@ s3re::game::lobby::StatusMessageNode* __fastcall StatusList_NewLink(s3re::game::
 s3re::game::lobby::StatusMessageNode* __fastcall StatusLink_Construct(s3re::game::lobby::StatusMessageNode* self, void* edx, const s3re::game::lobby::StatusMessage* value);
 std::uint32_t __fastcall StatusList_Append(game::framework::PtrSList* self, void* edx, game::lobby::StatusMessage* value);
 std::uint32_t __fastcall SortedVector_Contains_5dfba0(s3re::watcom::VectorBase* self, void* edx, const void* value);
-std::uint32_t __fastcall SortedVector_Index_5dfca0(s3re::watcom::VectorBase* self, void* edx, std::uint32_t value);
-std::uint32_t __fastcall VectorAssign_5de930(s3re::watcom::VectorBase* self, void* edx, const s3re::watcom::VectorBase* other);
-std::uint32_t __fastcall VectorAssign_5e00a0(s3re::watcom::VectorBase* self, void* edx, const s3re::watcom::VectorBase* other);
-std::uint32_t __fastcall VectorAssign_5e09d0(VectorBase* self, void* edx, const s3re::watcom::VectorBase* other);
+std::uint32_t __fastcall SortedVector_Index_5dfca0(s3re::watcom::VectorBase* self, void* edx, const void* value);
+void* __fastcall VectorAssign_5de930(s3re::watcom::VectorBase* self, void* edx, const s3re::watcom::VectorBase* other);
+void* __fastcall VectorAssign_5e00a0(s3re::watcom::VectorBase* self, void* edx, const s3re::watcom::VectorBase* other);
+void* __fastcall VectorAssign_5e09d0(VectorBase* self, void* edx, const s3re::watcom::VectorBase* other);
 std::uint32_t __fastcall VectorResize_5e0a10(VectorBase* self, void* edx, std::uint32_t n);
 std::uint32_t __fastcall VectorResize_5e1140(VectorBase* self, void* edx, std::uint32_t n);
 void __fastcall VectorAssignFull_5df2b0(s3re::watcom::VectorBase* self, void* edx, const s3re::watcom::VectorBase* other);
 void __fastcall VectorAssignFull_5df650(s3re::watcom::VectorBase* self, void* edx, const s3re::watcom::VectorBase* other);
 void __fastcall LobbyClient_CGroup_SetVector100(game::lobby::Group* self, void* edx, const s3re::watcom::VectorBase* other);
 void __fastcall LobbyClient_CLobbySession_SetVector60(game::lobby::LobbySession* self, void* edx, const s3re::watcom::VectorBase* other);
-std::uint32_t __fastcall VectorFind_5df140(void* self, void* edx, std::uint32_t value, std::uint32_t unused,
-                                           std::uint32_t index);
-std::uint32_t __fastcall VectorFind_5df740(void* self, void* edx, std::uint32_t value, std::uint32_t unused,
-                                           std::uint32_t index);
+std::uint32_t __fastcall VectorFind_5df140(VectorBase* self, void* edx, const void* value, std::uint32_t unused,
+                                           std::int32_t* index);
+std::uint32_t __fastcall VectorFind_5df740(VectorBase* self, void* edx, const void* value, std::uint32_t unused,
+                                           std::int32_t* index);
 
 // Our replacements called here (S3RE_CALL, game/call.h). The vectors' own
 // resize / copy members take their vector types; the shared helpers below
@@ -135,15 +135,15 @@ std::uint32_t& At(void* self, std::uint32_t offset) {
     return *reinterpret_cast<std::uint32_t*>(static_cast<std::uint8_t*>(self) + offset);
 }
 
-std::uint32_t FindWithIndex(VectorBase* self, std::uint32_t value, std::uint32_t mode, std::int32_t* index) {
-    return self->Find(Pointer(value), mode, index);
+std::uint32_t FindWithIndex(VectorBase* self, const void* value, std::uint32_t mode, std::int32_t* index) {
+    return self->Find(value, mode, index);
 }
 
-std::uint32_t Assign(CopyPartFn baseCopy, VectorBase* vector, const VectorBase* source) {
+void* Assign(CopyPartFn baseCopy, VectorBase* vector, const VectorBase* source) {
     baseCopy(vector, nullptr, source);
     vector->grow = source->grow;
-    vector->length = vector->data != 0 ? source->length : 0;
-    return reinterpret_cast<std::uintptr_t>(vector->data);
+    vector->length = vector->data != nullptr ? source->length : 0;
+    return vector->data;
 }
 
 std::uint32_t Resize(ResizeFn baseResize, VectorBase* self, std::uint32_t n) {
@@ -170,11 +170,9 @@ constexpr std::uint32_t kSlotEquivalent = 2;
 constexpr std::uintptr_t kIsConnectionLost = 0x005cb7d0;  // CLobbySession::IsConnectionLost
 constexpr std::uint32_t kSessionVector60 = 0x60;
 
-std::uint32_t Find(void* self, std::uint32_t value, std::uint32_t indexOut, std::uint32_t elementSize) {
-    VectorBase* const vector = static_cast<VectorBase*>(self);
-    auto* const index = static_cast<std::int32_t*>(Pointer(indexOut));
+std::uint32_t Find(VectorBase* vector, const void* value, std::int32_t* index, std::uint32_t elementSize) {
     for (std::int32_t i = *index; i < static_cast<std::int32_t>(vector->length); ++i) {
-        const std::uint32_t element = reinterpret_cast<std::uintptr_t>(vector->data) + static_cast<std::uint32_t>(i) * elementSize;
+        const void* const element = vector->BytesAt(static_cast<std::uint32_t>(i), elementSize);
         if (vector->EqualElements(element, value) != 0) {
             *index = i;
             return 1;
@@ -232,16 +230,16 @@ void __fastcall LobbyClient_CLobbySession_SetVector60(game::lobby::LobbySession*
 S3RE_HOOK(0x005df140, VectorFind_5df140, decltype(&VectorFind_5df140), Original_VectorFind_5df140, VectorFind_5df140);
 
 // Purpose: finds a value in a vector of 0x24-byte elements, from *index on.
-std::uint32_t __fastcall VectorFind_5df140(void* self, void* /*edx*/, std::uint32_t value, std::uint32_t /*unused*/,
-                                           std::uint32_t index) {
+std::uint32_t __fastcall VectorFind_5df140(VectorBase* self, void* /*edx*/, const void* value, std::uint32_t /*unused*/,
+                                           std::int32_t* index) {
     return Find(self, value, index, 0x24);
 }
 
 S3RE_HOOK(0x005df740, VectorFind_5df740, decltype(&VectorFind_5df740), Original_VectorFind_5df740, VectorFind_5df740);
 
 // Purpose: finds a value in a vector of 0x20-byte elements, from *index on.
-std::uint32_t __fastcall VectorFind_5df740(void* self, void* /*edx*/, std::uint32_t value, std::uint32_t /*unused*/,
-                                           std::uint32_t index) {
+std::uint32_t __fastcall VectorFind_5df740(VectorBase* self, void* /*edx*/, const void* value, std::uint32_t /*unused*/,
+                                           std::int32_t* index) {
     return Find(self, value, index, 0x20);
 }
 
@@ -296,14 +294,14 @@ std::uint32_t __fastcall SortedVector_Contains_5dfba0(VectorBase* self, void* /*
     if (self->length == 0) {
         return 0;
     }
-    return FindWithIndex(self, reinterpret_cast<std::uintptr_t>(value), kFindFirst, &index) != 0 ? 1 : 0;
+    return FindWithIndex(self, value, kFindFirst, &index) != 0 ? 1 : 0;
 }
 
 S3RE_HOOK(0x005dfca0, SortedVector_Index_5dfca0, decltype(&SortedVector_Index_5dfca0), Original_SortedVector_Index_5dfca0,
           SortedVector_Index_5dfca0);
 
 // Purpose: where a value sits in a sorted vector (-1: not there).
-std::uint32_t __fastcall SortedVector_Index_5dfca0(VectorBase* self, void* /*edx*/, std::uint32_t value) {
+std::uint32_t __fastcall SortedVector_Index_5dfca0(VectorBase* self, void* /*edx*/, const void* value) {
     std::int32_t index = 0;
     if (self->length == 0) {
         return 0xFFFFFFFFu;
@@ -317,7 +315,7 @@ std::uint32_t __fastcall SortedVector_Index_5dfca0(VectorBase* self, void* /*edx
 S3RE_HOOK(0x005de930, VectorAssign_5de930, decltype(&VectorAssign_5de930), Original_VectorAssign_5de930, VectorAssign_5de930);
 
 // Purpose: assignment of a lobby vector (CGroup's at +0x100).
-std::uint32_t __fastcall VectorAssign_5de930(s3re::watcom::VectorBase* self, void* /*edx*/, const s3re::watcom::VectorBase* other) {
+void* __fastcall VectorAssign_5de930(s3re::watcom::VectorBase* self, void* /*edx*/, const s3re::watcom::VectorBase* other) {
     return Assign(S3RE_CALL_AS(0x005e07b0, LobbyImageVector_CopyPart, CopyPartFn), self, other);
 }
 
@@ -325,7 +323,7 @@ S3RE_HOOK(0x005e00a0, VectorAssign_5e00a0, decltype(&VectorAssign_5e00a0), Origi
 
 // Purpose: assignment of a lobby vector (the lobby server list of
 // CLobbyClient::GetLobbyServerNames).
-std::uint32_t __fastcall VectorAssign_5e00a0(s3re::watcom::VectorBase* self, void* /*edx*/, const s3re::watcom::VectorBase* other) {
+void* __fastcall VectorAssign_5e00a0(s3re::watcom::VectorBase* self, void* /*edx*/, const s3re::watcom::VectorBase* other) {
     return Assign(S3RE_CALL_AS(0x005e0cc0, LobbyPairVector_CopyPart, CopyPartFn), self, other);
 }
 
@@ -333,7 +331,7 @@ S3RE_HOOK(0x005e09d0, VectorAssign_5e09d0, decltype(&VectorAssign_5e09d0), Origi
 
 // Purpose: assignment of a lobby vector (0x24-byte elements; CLobbySession
 // 0x5c5c10).
-std::uint32_t __fastcall VectorAssign_5e09d0(VectorBase* self, void* /*edx*/, const s3re::watcom::VectorBase* other) {
+void* __fastcall VectorAssign_5e09d0(VectorBase* self, void* /*edx*/, const s3re::watcom::VectorBase* other) {
     return Assign(S3RE_CALL_AS(0x005e11c0, SocketAddressVector_CopyPart, CopyPartFn), self, other);
 }
 
@@ -591,9 +589,9 @@ std::uint32_t __fastcall WrongResize(VectorBase* vector, void* /*edx*/, std::uin
 }
 
 // Wrong: the find starts at 0 instead of *index.
-std::uint32_t __fastcall WrongFind(void* self, void* /*edx*/, std::uint32_t value, std::uint32_t /*unused*/,
-                                   std::uint32_t index) {
-    *static_cast<std::int32_t*>(Pointer(index)) = 0;
+std::uint32_t __fastcall WrongFind(VectorBase* self, void* /*edx*/, const void* value, std::uint32_t /*unused*/,
+                                   std::int32_t* index) {
+    *index = 0;
     return Find(self, value, index, 0x24);
 }
 

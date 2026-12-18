@@ -197,8 +197,8 @@ S3RE_HOOK(0x00414590, WCIntVector_Destroy, decltype(&WCIntVector_Destroy), Origi
 std::uint32_t __fastcall WCIntVector_Destroy(void* self, void* /*edx*/) {
     watcom::PtrVector* const vector = As<watcom::PtrVector>(self);
     vector->vtable = vtables::kWCBareVectorBase_int;
-    std::uint32_t result = reinterpret_cast<std::uintptr_t>(vector->data);
-    if (result != 0) {
+    std::uint32_t result = 0;  // EAX: 0 without a block (the block address itself)
+    if (vector->data != nullptr) {
         result = msvc6::GameOperatorDelete(vector->Words());  // (after the empty error hook 0x59f200)
     }
     vector->vtable = vtables::kWCExcept;
@@ -211,8 +211,8 @@ S3RE_HOOK(0x00458590, WCUIntVector_Destroy, decltype(&WCUIntVector_Destroy), Ori
 std::uint32_t __fastcall WCUIntVector_Destroy(void* self, void* /*edx*/) {
     watcom::PtrVector* const vector = As<watcom::PtrVector>(self);
     vector->vtable = vtables::kWCBareVectorBase_uint;
-    std::uint32_t result = reinterpret_cast<std::uintptr_t>(vector->data);
-    if (result != 0) {
+    std::uint32_t result = 0;  // EAX: 0 without a block (the block address itself)
+    if (vector->data != nullptr) {
         result = msvc6::GameOperatorDelete(vector->Words());  // (after the empty error hook 0x59f200)
     }
     vector->vtable = vtables::kWCExcept;

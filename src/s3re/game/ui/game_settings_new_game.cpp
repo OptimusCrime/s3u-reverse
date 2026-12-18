@@ -195,7 +195,7 @@ const std::uint8_t* GetChunk(CMapFile* file, std::uint32_t type, std::uint32_t s
 
 std::int32_t VectorEntry(VectorBase* vector, std::int32_t index) {
     return static_cast<std::int32_t>(
-        ReadDword(reinterpret_cast<const std::uint8_t*>(vector->Bytes() + static_cast<std::uint32_t>(index) * 4)));
+        ReadDword(vector->Bytes() + static_cast<std::uint32_t>(index) * 4));
 }
 
 // players[index] through the out-of-line index check.

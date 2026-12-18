@@ -182,7 +182,7 @@ std::uint32_t __fastcall SocketAddressVector_BareResize(::s3re::watcom::VectorBa
 void __fastcall StringVector_BaseCopy(::s3re::watcom::VectorBase* self, void*,
                                       const s3re::watcom::VectorBase* from);     // watcom/string_vector.cpp
 std::uint32_t __fastcall VectorResize_5e0a10(VectorBase* self, void*, std::uint32_t n);  // watcom/lobby_containers.cpp
-std::uint32_t __fastcall VectorAssign_5e09d0(VectorBase* self, void*,
+void* __fastcall VectorAssign_5e09d0(VectorBase* self, void*,
                                              const s3re::watcom::VectorBase* other);  // watcom/lobby_containers.cpp
 std::uint32_t __fastcall SocketAddressVector_CheckIndex(::s3re::watcom::VectorBase* self, void*,
                                                         std::uint32_t index);  // watcom/lobby_vector_members.cpp

@@ -113,7 +113,6 @@ constexpr std::uintptr_t kChatFind = 0x005dfbe0;             // WCValSortedVecto
 constexpr std::uintptr_t kMessageConstruct = 0x005dc210;     // LobbyClient::CChatMessage::CChatMessage
 S3RE_CODE_CONSTANT std::uintptr_t kMessageDestroy = S3RE_CODE(0x005dc350, LobbyClient_CChatMessage_Destroy);       // ~CChatMessage
 constexpr std::uintptr_t kAddChatMessage = 0x005cbd00;       // CLobbySession::AddChatMessage
-constexpr std::uint32_t kPlayerBytes = 0x54;
 constexpr std::uint32_t kContainsMode = 0;  // slot 3: whether the value is there
 
 struct ChatHandler {
@@ -147,31 +146,31 @@ void Assert(const StringRecipe& fileRecipe, const GameText& condition, const Str
 
 // `target` = the element at `at` when found, else a default object (a
 // temporary made by `makeDefault`, destroyed by `destroy`).
-template <std::size_t Bytes>
-void AssignOrDefault(Cleanups& c, std::uint8_t* target, bool found, std::uint32_t at, std::uintptr_t assign,
-                     std::uintptr_t makeDefault, std::uintptr_t destroy) {
+// *target = the record found (*at), or a default-constructed one (a CGroup
+// or CPlayer: Construct, operator= (Assign), the destructor `destroy`).
+template <class Record>
+void AssignOrDefault(Cleanups& c, Record* target, bool found, const Record* at, std::uintptr_t destroy) {
     if (found) {
-        Call(assign, target, at);
+        target->Assign(at);
         return;
     }
-    std::uint8_t temporary[Bytes] = {};
-    Call(makeDefault, temporary);
-    c.Push(destroy, temporary);
-    Call(assign, target, Address(temporary));
+    Record temporary{};
+    temporary.Construct();
+    c.Push(destroy, &temporary);
+    target->Assign(&temporary);
     c.Pop();
-    Call(destroy, temporary);
+    temporary.Destroy();
 }
 
 void OnGroupMessage(Cleanups& c, LobbySession* session, s3re::game::framework::CLMGeneric* message, const ChatHandler& h,
-                    lobby::Group* group, std::uint8_t* player) {
+                    lobby::Group* group, lobby::Player* player) {
     const bool joined = SearchGroup(c, session, message, h.readGroupId, kJoinedSearch, [](bool, std::uint32_t) {});
     if (!joined) {
         Assert(kTidyTemps, texts::kJoinedGroupsContain, kTidyTemps, kThrowSyncError, h.firstLine);
     }
     SearchGroup(c, session, message, h.readGroupId, kCopySearch, [&](bool hit, std::uint32_t index) {
-        const std::uint32_t at =
-            hit ? reinterpret_cast<std::uintptr_t>(GroupsOf(session)->data) + index * kGroupBytes : 0;
-        AssignOrDefault<kGroupBytes>(c, reinterpret_cast<std::uint8_t*>(group), hit, at, kGroupAssign, kGroupDefault, kGroupDestroy);
+        const lobby::Group* const at = hit ? &(*GroupsOf(session))[index] : nullptr;
+        AssignOrDefault(c, group, hit, at, kGroupDestroy);
     });
 
     // The sender must be a member of the group.
@@ -195,12 +194,12 @@ void OnGroupMessage(Cleanups& c, LobbySession* session, s3re::game::framework::C
     auto* const players =
         group->GetPlayers();
     const bool hit = VectorFind(players, &key2, kFindGroupMode, &index);
-    const std::uint32_t at = hit ? reinterpret_cast<std::uintptr_t>(players->data) + index * kPlayerBytes : 0;
-    AssignOrDefault<kPlayerBytes>(c, player, hit, at, kPlayerAssign, kPlayerDefault, kPlayerDestroy);
+    const lobby::Player* const at = hit ? &(*players)[index] : nullptr;
+    AssignOrDefault(c, player, hit, at, kPlayerDestroy);
     c.Pop();
     key2.Destroy();
 
-    std::uint32_t senderId = reinterpret_cast<lobby::Player*>(player)->GetId();
+    std::uint32_t senderId = player->GetId();
     index = 0;
     if (VectorFind(&session->ignoredPlayers, &senderId, kContainsMode, &index)) {
         GameDebugLog(texts::kLogDroppingChat, Call(h.readPlayerId, message));
@@ -276,24 +275,24 @@ void HandleChat(s3re::game::lobby::MessageHandler* self, s3re::game::lobby::Sock
     LobbySession* const session = self->Session();
     Cleanups c;
     lobby::Group group{};
-    std::uint8_t player[kPlayerBytes] = {};
+    lobby::Player player{};
     lobby::PrivateChat chat{};
     Guarded(c, [&] {
         group.Construct();
         c.Push(kGroupDestroy, &group);
-        reinterpret_cast<lobby::Player*>(player)->Construct();
-        c.Push(kPlayerDestroy, player);
+        player.Construct();
+        c.Push(kPlayerDestroy, &player);
         chat.Construct();
         c.Push(kChatDestroy, &chat);
         if (Call(h.readGroupId, message) != 0) {
-            OnGroupMessage(c, session, message, h, &group, player);
+            OnGroupMessage(c, session, message, h, &group, &player);
         } else {
             OnPrivateMessage(c, session, sender, message, h, &chat);
         }
         c.Pop();
         chat.Destroy();
         c.Pop();
-        reinterpret_cast<lobby::Player*>(player)->Destroy();
+        player.Destroy();
         c.Pop();
         group.Destroy();
     });

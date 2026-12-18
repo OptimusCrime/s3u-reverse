@@ -72,7 +72,7 @@ std::uint32_t __fastcall ElementVectorDestructor_5dfd90(VectorBase* self, void*)
 void __fastcall WCSkipNonTempBase_Destroy(std::uint32_t* self, void*);  // watcom/list_iterators.cpp
 std::uint32_t __fastcall LobbyChatMessageVector_BareResize(::s3re::watcom::VectorBase* self, void*,
                                                            std::uint32_t n);  // watcom/lobby_record_vectors.cpp
-std::uint32_t __fastcall LobbyChatMessageVector_Assign(::s3re::watcom::VectorBase* self, void*,
+void* __fastcall LobbyChatMessageVector_Assign(::s3re::watcom::VectorBase* self, void*,
                                                        const s3re::watcom::VectorBase* from);  // watcom/lobby_record_vectors.cpp
 std::uint32_t __fastcall LobbyPrivateChatVector_FixIndex(::s3re::watcom::VectorBase* self, void*,
                                                          std::uint32_t index);  // watcom/lobby_record_vectors.cpp

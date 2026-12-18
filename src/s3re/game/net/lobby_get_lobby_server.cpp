@@ -60,7 +60,7 @@ std::uint32_t __fastcall LobbyVector_CheckIndex_5df6b0(::s3re::watcom::VectorBas
                                                        std::uint32_t index);  // watcom/lobby_vector_members.cpp
 std::uint32_t __fastcall LobbyPairVector_InsertAt2(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
                                                    const ::s3re::game::lobby::ServerData* value);  // watcom/server_data_vector.cpp
-std::uint32_t __fastcall VectorAssign_5e00a0(s3re::watcom::VectorBase* self, void*,
+void* __fastcall VectorAssign_5e00a0(s3re::watcom::VectorBase* self, void*,
                                              const s3re::watcom::VectorBase* other);  // watcom/lobby_containers.cpp
 ::s3re::watcom::VectorBase* __fastcall VectorConstructor_5de090(::s3re::watcom::VectorBase* self, void*,
                                                                 std::uint32_t capacity,
@@ -116,7 +116,6 @@ const std::uint32_t kBaseVtableDone = vtables::kWCVectorBase_CLobbyServer;
 constexpr std::uint32_t kCapacity = 10;
 constexpr std::uint32_t kGrow = 5;
 constexpr std::uint32_t kFindPlace = 3;  // slot 3's mode: the insertion place
-constexpr std::uint32_t kServerBytes = 0x20;
 constexpr std::uint32_t kServerSecond = 0x10;
 constexpr std::uint32_t kErrorBytes = 0x1c;
 constexpr std::uint32_t kErrorCode = 30;
@@ -181,30 +180,30 @@ void ThrowNoServer(Cleanups& c, std::uint8_t* frame, std::uint32_t result, volat
 
 void CollectServers(Cleanups& c, LobbySession* session, std::uint8_t* frame, volatile std::uint32_t& flags,
                     std::uint32_t result) {
-    VectorBase* const servers = &session->serverData;
+    watcom::ValueVector<lobby::ServerData>* const servers = &session->serverData;
     if (servers->length == 0) {
         ThrowNoServer(c, frame, result, flags);
     }
     VectorBase* const list = FrameAt<VectorBase>(frame, kListAt);
-    String* const server = FrameAt<String>(frame, kServerAt);
-    String* const second = FrameAt<String>(frame, kServerAt + kServerSecond);
+    framework::CLobbyServer* const built = FrameAt<framework::CLobbyServer>(frame, kServerAt);
+    String* const server = &built->first;
+    String* const second = &built->second;
     for (std::uint32_t i = 0; i < servers->length; ++i) {
-        const std::uint32_t a =
-            reinterpret_cast<std::uintptr_t>(servers->data) +
-            S3RE_CALL(kServersCheckIndex, watcom::LobbyVector_CheckIndex_5df6b0)(servers, nullptr, i) * kServerBytes;
-        const std::uint32_t b =
-            reinterpret_cast<std::uintptr_t>(servers->data) +
-            S3RE_CALL(kServersCheckIndex, watcom::LobbyVector_CheckIndex_5df6b0)(servers, nullptr, i) * kServerBytes;
-        const std::uint32_t made = Call(S3RE_CALL(kServerFromStrings, LobbyClient_CLobbyServer_ConstructFrom),
-                                        server, b, a + kServerSecond);
+        const lobby::ServerData* const a =
+            &(*servers)[S3RE_CALL(kServersCheckIndex, watcom::LobbyVector_CheckIndex_5df6b0)(servers, nullptr, i)];
+        const lobby::ServerData* const b =
+            &(*servers)[S3RE_CALL(kServersCheckIndex, watcom::LobbyVector_CheckIndex_5df6b0)(servers, nullptr, i)];
+        framework::CLobbyServer* const made = S3RE_CALL(kServerFromStrings, LobbyClient_CLobbyServer_ConstructFrom)(
+            built, nullptr, &b->name, &a->address);
         c.Push(kServerUnwind, server);
         std::uint32_t place = 0;
         if (list->length != 0) {
-            list->Find(Pointer(made), kFindPlace, &place);
+            list->Find(made, kFindPlace, &place);
         }
-        // (made: the constructor's EAX, the server built in the frame.)
+        // (made: the constructor's EAX, the server built in the frame; a
+        // CLobbyServer has CServerData's layout, two strings.)
         S3RE_CALL(kListInsertAt, watcom::LobbyPairVector_InsertAt2)(
-            list, nullptr, place, reinterpret_cast<const lobby::ServerData*>(static_cast<std::uintptr_t>(made)));
+            list, nullptr, place, reinterpret_cast<const lobby::ServerData*>(made));
         c.Pop();
         c.Push(kStringDestroy, server);
         c.Push(kStringTidyFree, second);

@@ -35,7 +35,7 @@
 namespace s3re::watcom {
 struct VectorBase;
 std::uint32_t __fastcall SortedVector_Contains_5dfba0(s3re::watcom::VectorBase* self, void*, const void* value);  // 0x5dfba0
-std::uint32_t __fastcall SortedVector_Index_5dfca0(s3re::watcom::VectorBase* self, void*, std::uint32_t value);  // 0x5dfca0
+std::uint32_t __fastcall SortedVector_Index_5dfca0(s3re::watcom::VectorBase* self, void*, const void* value);  // 0x5dfca0
 }  // namespace s3re::watcom
 
 namespace s3re::game::ui {
@@ -117,7 +117,7 @@ void RemoveOption(CLobbyManager* self, Dword type) {
     Dword index;
     {
         TypeGroup group(type, Strings::kFromChars);
-        index = S3RE_CALL(so::kIndexOf, watcom::SortedVector_Index_5dfca0)(&options, nullptr, reinterpret_cast<std::uint32_t>(group.get()));
+        index = S3RE_CALL(so::kIndexOf, watcom::SortedVector_Index_5dfca0)(&options, nullptr, group.get());
     }
     self->ReleaseGroup(Element(self, index));
     options.RemoveAt(index);

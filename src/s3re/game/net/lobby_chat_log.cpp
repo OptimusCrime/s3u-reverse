@@ -70,6 +70,8 @@
 #include "test/stack_fill.h"
 #include "watcom/vector_base.h"
 #include "game/net/lobby_group_access.h"
+#include "game/net/lobby_group_methods.h"
+#include "game/net/lobby_player_methods.h"
 #include "msvc6/format.h"
 
 #include <cstddef>
@@ -133,8 +135,6 @@ constexpr std::uintptr_t kChatRemoveAt = 0x005e0ab0;     // WCValOrderedVector<C
 constexpr std::uintptr_t kChatBareResize = 0x0044e980;   // WCValVector<CChatMessage>::bare_resize
 constexpr std::uintptr_t kErrorHook = 0x0059f200;        // the Watcom error hook (ret)
 constexpr std::uintptr_t kGetSender = 0x00451100;        // Folded_GetMember8 (the message's sender id)
-S3RE_CODE_CONSTANT std::uintptr_t kGroupGetName = S3RE_CODE(0x005db130, LobbyClient_CGroup_GetName);     // CGroup::GetName (hidden result)
-S3RE_CODE_CONSTANT std::uintptr_t kTextGetName = S3RE_CODE(0x005da3b0, LobbyClient_CPlayer_GetName);      // CPlayer::GetName (hidden result; also the message's text)
 constexpr std::uintptr_t kPlayersIndexCheck = 0x0044d200;  // WCValOrderedVector<CPlayer>::base_index_check
 constexpr std::uintptr_t kPlayerWithId = 0x005d9ec0;     // CPlayer::CPlayer_id
 constexpr std::uintptr_t kChatConstruct = 0x005dc210;    // CChatMessage::CChatMessage
@@ -239,10 +239,12 @@ std::uint32_t FindMessageGroup(Cleanups& c, LobbySession* session, ReadId readId
     return index;
 }
 
-// `target` = the string a getter returns in a temporary.
-void AssignFromTemporary(Cleanups& c, String* target, std::uintptr_t getter, std::uint32_t self) {
+// `target` = the string a getter (CGroup::GetName 0x5db130, CPlayer::GetName
+// 0x5da3b0) returns in a temporary: `getName(String* result)`.
+template <class GetName>
+void AssignFromTemporary(Cleanups& c, String* target, GetName getName) {
     String temporary{};
-    const msvc6::String* const made = reinterpret_cast<const String*>(Call(getter, self, Address(&temporary)));
+    const msvc6::String* const made = getName(&temporary);
     c.Push(kStringDestroy, &temporary);
     target->AssignSubstr(made, 0, Npos());
     EraseAndFree(c, &temporary);
@@ -271,7 +273,8 @@ lobby::PlayerVector* PlayersOf(LobbySession* session, std::uint32_t group) {
 template <class Message>
 void ResolveNames(Cleanups& c, LobbySession* session, std::uint32_t index, Message message, bool pidFallback,
                   String* groupName, String* sender) {
-    AssignFromTemporary(c, groupName, kGroupGetName, reinterpret_cast<std::uintptr_t>(GroupAt(session, index)));
+    lobby::Group* const group = GroupAt(session, index);
+    AssignFromTemporary(c, groupName, [group](String* result) { return group->GetName(result); });
     if (Call(S3RE_CALL(kGetSender, game::ui::Folded_GetMember8), message()) == 0) {
         AssignFromText(c, sender, texts::kServerName.c_str());
         return;
@@ -294,8 +297,8 @@ void ResolveNames(Cleanups& c, LobbySession* session, std::uint32_t index, Messa
         auto* const list = PlayersOf(session, index);
         const std::uint32_t checked =
             S3RE_CALL(kPlayersIndexCheck, watcom::LobbyPlayerVector_FixIndex)(list, nullptr, at);
-        AssignFromTemporary(c, sender, kTextGetName,
-                            reinterpret_cast<std::uintptr_t>(list->data) + checked * kPlayerBytes);
+        lobby::Player* const named = &(*list)[checked];
+        AssignFromTemporary(c, sender, [named](String* result) { return named->GetName(result); });
     } else if (pidFallback) {
         char buffer[0x800];
         msvc6::Sprintf(
@@ -440,10 +443,10 @@ void AddStatusLine(Cleanups& c, LobbySession* session, std::uint32_t group, cons
     chat.Destroy();
 }
 
-std::uint32_t BacklogAt(LobbySession* session, std::uint32_t i) {
-    VectorBase* const backlog = BacklogOf(session);
+lobby::ChatMessage* BacklogAt(LobbySession* session, std::uint32_t i) {
+    lobby::ChatMessageVector* const backlog = &session->chatBacklog;
     const std::uint32_t at = S3RE_CALL(kChatIndexCheck, watcom::LobbyChatMessageVector_FixIndex)(backlog, nullptr, i);
-    return reinterpret_cast<std::uintptr_t>(backlog->data) + at * kChatBytes;
+    return &(*backlog)[at];
 }
 
 // 0x5c91ab..0x5c9c0e: the backlog to the stream, then emptied.
@@ -459,7 +462,7 @@ void FlushBacklog(Cleanups& c, LobbySession* session, String* groupName, String*
         if (static_cast<std::int32_t>(index) >= 0) {
             ResolveNames(c, session, index, line, true, groupName, sender);
         }
-        const bool whispered = (reinterpret_cast<lobby::ChatMessage*>(line())->GetUnk1c() & 1) != 0;
+        const bool whispered = (line()->GetUnk1c() & 1) != 0;
         WriteLine(c, stream, line, &now, StampStart::Tidy, groupName, sender, whispered);
     }
     S3RE_CALL(kChatBareResize, watcom::LobbyChatMessageVector_BareResize)(backlog, nullptr, 0);

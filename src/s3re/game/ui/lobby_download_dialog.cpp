@@ -148,7 +148,7 @@ bool ResizeToOne(watcom::VectorBase* v) {
             reinterpret_cast<std::uintptr_t>(&Strings(v)[k]), nullptr, 0);
     }
     msvc6::GameOperatorDelete(Strings(v));
-    v->data = reinterpret_cast<void*>(build::Address(block));
+    v->data = block;
     v->filled = keep;
     v->capacity = 1;
     return true;

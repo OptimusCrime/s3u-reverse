@@ -83,7 +83,7 @@ std::uint32_t __fastcall StringVector_InsertAt(::s3re::watcom::PtrVector* self, 
 ::s3re::watcom::VectorBase* __fastcall VectorConstructor_4993f0(::s3re::watcom::VectorBase* self, void*,
                                                                 std::uint32_t capacity,
                                                                 std::uint32_t grow);  // watcom/bare_vectors.cpp
-std::uint32_t __fastcall LobbyStringVector_Assign_44cf10(::s3re::watcom::VectorBase* self, void*,
+void* __fastcall LobbyStringVector_Assign_44cf10(::s3re::watcom::VectorBase* self, void*,
                                                          const s3re::watcom::VectorBase* from);  // watcom/lobby_record_vectors.cpp
 std::uint32_t __fastcall StringVectorDestructor_5df310(::s3re::watcom::VectorBase* self,
                                                        void*);  // watcom/string_vector.cpp

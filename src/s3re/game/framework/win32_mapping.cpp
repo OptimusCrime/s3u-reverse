@@ -354,7 +354,7 @@ void __fastcall Win32_CFileMapping_Destroy(s3re::game::framework::CFileMapping* 
     self->Close();
     WCPtrOrderedVector* const views = &mapping->views;
     const std::int32_t filled = views->filled >= 0 ? 0 : views->filled;
-    msvc6::GameOperatorDelete(reinterpret_cast<void*>(views->data));
+    msvc6::GameOperatorDelete(views->data);
     views->filled = filled;
     views->data = 0;
     views->capacity = 0;

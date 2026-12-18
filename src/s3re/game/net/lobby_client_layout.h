@@ -108,7 +108,7 @@ struct GroupVector : watcom::ValueVector<Group> {
     std::uint32_t FixIndex(std::uint32_t index);
     std::uint32_t BareResize(std::uint32_t n);
     std::uint32_t Resize(std::uint32_t n);
-    std::uint32_t Assign(const GroupVector* from);
+    void* Assign(const GroupVector* from);  // EAX: the new element block
     std::uint32_t InsertAt(std::uint32_t index, const Group* value);
     std::uint32_t RemoveAt(std::uint32_t index);
     std::uint32_t CopyFound(const Group* value, Group* result);  // *result = the element equal to *value
@@ -121,7 +121,7 @@ struct ChatMessageVector : watcom::ValueVector<ChatMessage> {
     std::uint32_t BareResize(std::uint32_t n);
     std::uint32_t Resize(std::uint32_t n);
     std::uint32_t CopyPart(const ChatMessageVector* from);
-    std::uint32_t Assign(const ChatMessageVector* from);
+    void* Assign(const ChatMessageVector* from);  // EAX: the new element block
 };
 static_assert(sizeof(ChatMessageVector) == 0x1c);
 
@@ -129,12 +129,12 @@ static_assert(sizeof(ChatMessageVector) == 0x1c);
 struct PlayerVector : watcom::ValueVector<Player> {
     std::uint32_t FixIndex(std::uint32_t index);
     std::uint32_t Resize(std::uint32_t n);
-    std::uint32_t Assign(const PlayerVector* from);
+    void* Assign(const PlayerVector* from);  // EAX: the new element block
 };
 struct PrivateChatVector : watcom::ValueVector<PrivateChat> {
     std::uint32_t FixIndex(std::uint32_t index);
     std::uint32_t Resize(std::uint32_t n);
-    std::uint32_t Assign(const PrivateChatVector* from);
+    void* Assign(const PrivateChatVector* from);  // EAX: the new element block
 };
 
 struct GroupRecord {
@@ -305,7 +305,7 @@ struct LobbyClient {
     std::uint32_t vtable;     // +0x00
     LobbySession* session;    // +0x04 the LobbyClient::priv::CLobbySession (0 when none)
     watcom::VectorBase vector08;  // +0x08 handed to a new session (CLobbySession::SetVector60)
-    watcom::VectorBase servers;    // +0x24 a Watcom vector of CLobbyServer (0x20 bytes; length at +0x38)
+    watcom::ValueVector<framework::CLobbyServer> servers;    // +0x24 a Watcom vector of CLobbyServer (0x20 bytes; length at +0x38)
     watcom::VectorBase addresses;  // +0x40 WCValOrderedVector<CSocketAddress> (length at +0x54)
     std::uint8_t unk5c[0x10];
     msvc6::String logon6c;    // +0x6c passed to CLobbySession::Logon (by LogonToServer 0x5dd090)
@@ -383,7 +383,7 @@ struct LobbySession : CUDPSession {  // +0x00 its UDP socket (vtable 0x65d0c4)
     watcom::StringVector patchVersions;  // +0xa0 a Watcom string vector (its second)
     watcom::IntVector patchIds;       // +0xbc a Watcom dword vector (its third)
     std::uint32_t patchDword;     // +0xd8 GetPatchInfos' last result
-    watcom::VectorBase serverData;  // +0xdc the CServerData vector (GetLobbyServer)
+    watcom::ValueVector<ServerData> serverData;  // +0xdc the CServerData vector (GetLobbyServer)
     watcom::ValueVector<SocketAddress> serverAddresses;  // +0xf8 WCValOrderedVector<CSocketAddress>: the servers Logon opens
     std::uint8_t indexServer;     // +0x114 bIndexServer (OnResult's ASSERTs): set by GetPatchInfos,
                                   //        cleared by GetLobbyServer

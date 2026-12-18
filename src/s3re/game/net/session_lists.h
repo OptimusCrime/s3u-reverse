@@ -22,7 +22,7 @@ namespace s3re::game {
 // net/menu_shared_data.cpp, net/net_small.cpp
 std::uint32_t __fastcall WCValOrderedVector_CConnectionShortcut_IndexCheck(watcom::VectorBase* self, void*,
                                                                            std::int32_t index);
-std::uint32_t __fastcall RunningSessionVector_Assign(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* other);
+void* __fastcall RunningSessionVector_Assign(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* other);
 std::uint32_t __fastcall RunningSessionVector_Resize(s3re::watcom::VectorBase* self, void*, std::uint32_t n);
 
 // The element block of a vector of objects.

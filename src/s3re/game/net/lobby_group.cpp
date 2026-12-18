@@ -162,9 +162,9 @@ VectorBase* __fastcall VectorConstructor_458500(VectorBase* self, void* edx, std
 VectorBase* __fastcall VectorConstructor_44ce10(VectorBase* self, void* edx, std::uint32_t capacity, std::uint32_t grow);
 VectorBase* __fastcall VectorConstructor_5ddf10(VectorBase* self, void* edx, std::uint32_t capacity, std::uint32_t grow);
 std::uint32_t __fastcall DwordVector_Assign(VectorBase* self, void* edx, const VectorBase* from);
-std::uint32_t __fastcall VectorAssign_5de930(VectorBase* self, void* edx, const VectorBase* from);
-std::uint32_t __fastcall LobbyPlayerVector_Assign(VectorBase* self, void* edx, const VectorBase* from);
-std::uint32_t __fastcall LobbyGroupVector_Assign(VectorBase* self, void* edx, const VectorBase* from);
+void* __fastcall VectorAssign_5de930(VectorBase* self, void* edx, const VectorBase* from);
+void* __fastcall LobbyPlayerVector_Assign(VectorBase* self, void* edx, const VectorBase* from);
+void* __fastcall LobbyGroupVector_Assign(VectorBase* self, void* edx, const VectorBase* from);
 std::uint32_t __fastcall LobbyImageVector_CopyPart(VectorBase* self, void* edx, const VectorBase* from);
 void __fastcall VectorBaseCopy_4732f0(VectorBase* self, void* edx, const VectorBase* from);
 std::uint32_t __fastcall LobbyImageVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
@@ -357,7 +357,6 @@ void UnwindCopy(Group* group, std::int32_t state) {
 
 using BareConstructFn = VectorBase*(__fastcall*)(VectorBase* self, void* edx, std::uint32_t capacity);
 using ConstructFn = VectorBase*(__fastcall*)(VectorBase* self, void* edx, std::uint32_t capacity, std::uint32_t grow);
-using AssignFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, const VectorBase* from);
 
 // A vector member's bare base (capacity 10), then length, grow and its
 // vtable.
@@ -698,8 +697,10 @@ void BuildFullGroup(Group* group, std::uint32_t id, std::uint32_t unk28, const S
 }
 
 // A vector member copied: its WCVectorBase (0, 0), the vtable, the assign.
+// `assign`: the vector's operator= (its EAX, the element block or a count, is not used).
+template <class AssignVector>
 void CopyVectorMember(VectorBase* vector, const VectorBase* other, ConstructFn construct, std::uint32_t vtable,
-                      AssignFn assign, volatile std::int32_t* state, std::int32_t builtState) {
+                      AssignVector assign, volatile std::int32_t* state, std::int32_t builtState) {
     construct(vector, nullptr, 0, 0);
     *state = builtState;
     vector->vtable = vtable;

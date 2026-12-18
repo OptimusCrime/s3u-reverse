@@ -294,14 +294,14 @@ void FinishEventFile(std::uint8_t recording, std::uint8_t playing, net::CEventFi
 
 // The Watcom vector assignments 0x472ad0 / 0x463b80.
 // (after the base class's copy)
-std::uint32_t FinishAssign(watcom::VectorBase* self, const watcom::VectorBase* source) {
+void* FinishAssign(watcom::VectorBase* self, const watcom::VectorBase* source) {
     self->grow = source->grow;
-    if (self->data != 0) {
+    if (self->data != nullptr) {
         self->length = source->length;
     } else {
         self->length = 0;
     }
-    return reinterpret_cast<std::uintptr_t>(self->data);
+    return self->data;
 }
 
 std::uint32_t LinkRecord(std::uintptr_t self, std::uint32_t linkOffset) {
@@ -510,13 +510,13 @@ std::uint32_t __fastcall Net_InsertRecord20(std::uintptr_t self, void*, std::uin
 }
 
 // Purpose: Assignment of a WCValOrderedVector<DirectX::CConnectionShortcut> (0x40-byte elements).
-std::uint32_t __fastcall ConnectionShortcutVector_Assign(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* other) {
+void* __fastcall ConnectionShortcutVector_Assign(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* other) {
     S3RE_CALL(kNetVectorAssignBase, watcom::ConnectionShortcutVector_CopyPart)(self, nullptr, other);
     return FinishAssign(self, other);
 }
 
 // Purpose: Assignment of a WCValOrderedVector<DirectX::CRunningSession> (0x60-byte elements; the session list).
-std::uint32_t __fastcall RunningSessionVector_Assign(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* other) {
+void* __fastcall RunningSessionVector_Assign(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* other) {
     S3RE_CALL(kMenuVectorAssignBase, watcom::RunningSessionVector_CopyPart)(self, nullptr, other);
     return FinishAssign(self, other);
 }

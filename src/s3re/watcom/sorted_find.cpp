@@ -51,7 +51,7 @@
 
 namespace s3re::watcom {
 
-using SortedFindFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint32_t element, std::int32_t mode,
+using SortedFindFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, const void* element, std::int32_t mode,
                                                 std::int32_t* index);
 
 namespace {
@@ -63,16 +63,16 @@ constexpr std::uint32_t kLessThanSlot = 4;
 
 // The sorted vectors' virtual functions: after the vector's own, the order.
 struct SortedVectorVirtuals : VectorVirtuals {
-    virtual std::uint32_t LessThan(std::uint32_t a, std::uint32_t b) = 0;  // +0x10
+    virtual std::uint32_t LessThan(const void* a, const void* b) = 0;  // +0x10
 };
 
-std::uint32_t LessThan(VectorBase* self, std::uint32_t a, std::uint32_t b) {
+std::uint32_t LessThan(VectorBase* self, const void* a, const void* b) {
     return reinterpret_cast<SortedVectorVirtuals*>(self)->LessThan(a, b);
 }
 
-std::uint32_t FindWithIndex(VectorBase* self, std::uint32_t element, std::int32_t mode, std::int32_t* index,
+std::uint32_t FindWithIndex(VectorBase* self, const void* element, std::int32_t mode, std::int32_t* index,
                             std::uint32_t elementSize) {
-    const auto at = [&](std::int32_t i) { return reinterpret_cast<std::uintptr_t>(self->data) + static_cast<std::uint32_t>(i) * elementSize; };
+    const auto at = [&](std::int32_t i) -> const void* { return self->BytesAt(static_cast<std::uint32_t>(i), elementSize); };
     const auto length = [&] { return static_cast<std::int32_t>(self->length); };
     if (mode == kModeAtIndex) {
         const std::int32_t i = *index;
@@ -106,9 +106,9 @@ std::uint32_t FindWithIndex(VectorBase* self, std::uint32_t element, std::int32_
     return 0;
 }
 
-std::uint32_t FindFrom(VectorBase* self, std::uint32_t element, std::int32_t* index, std::uint32_t elementSize) {
+std::uint32_t FindFrom(VectorBase* self, const void* element, std::int32_t* index, std::uint32_t elementSize) {
     for (std::int32_t i = *index; i < static_cast<std::int32_t>(self->length); ++i) {
-        if (self->EqualElements(reinterpret_cast<std::uintptr_t>(self->data) + static_cast<std::uint32_t>(i) * elementSize, element) != 0) {
+        if (self->EqualElements(self->BytesAt(static_cast<std::uint32_t>(i), elementSize), element) != 0) {
             *index = i;
             return 1;
         }
@@ -120,82 +120,82 @@ std::uint32_t FindFrom(VectorBase* self, std::uint32_t element, std::int32_t* in
 
 // Purpose: Finds the next equal element in the display code's device and
 // mode lists, the map file's chunk list and the network's shortcuts.
-std::uint32_t __fastcall OrderedFind_5b83e0(VectorBase* self, void*, std::uint32_t element, std::int32_t,
+std::uint32_t __fastcall OrderedFind_5b83e0(VectorBase* self, void*, const void* element, std::int32_t,
                                             std::int32_t* index) {
     return FindFrom(self, element, index, 0x6c);
 }
-std::uint32_t __fastcall OrderedFind_5b8290(VectorBase* self, void*, std::uint32_t element, std::int32_t,
+std::uint32_t __fastcall OrderedFind_5b8290(VectorBase* self, void*, const void* element, std::int32_t,
                                             std::int32_t* index) {
     return FindFrom(self, element, index, 0x30);
 }
-std::uint32_t __fastcall OrderedFind_499b30(VectorBase* self, void*, std::uint32_t element, std::int32_t,
+std::uint32_t __fastcall OrderedFind_499b30(VectorBase* self, void*, const void* element, std::int32_t,
                                             std::int32_t* index) {
     return FindFrom(self, element, index, 0x120);
 }
-std::uint32_t __fastcall OrderedFind_468550(VectorBase* self, void*, std::uint32_t element, std::int32_t,
+std::uint32_t __fastcall OrderedFind_468550(VectorBase* self, void*, const void* element, std::int32_t,
                                             std::int32_t* index) {
     return FindFrom(self, element, index, 0x40);
 }
-std::uint32_t __fastcall OrderedFind_40a220(VectorBase* self, void*, std::uint32_t element, std::int32_t,
+std::uint32_t __fastcall OrderedFind_40a220(VectorBase* self, void*, const void* element, std::int32_t,
                                             std::int32_t* index) {
     return FindFrom(self, element, index, 0x10);
 }
-std::uint32_t __fastcall OrderedFind_437c30(VectorBase* self, void*, std::uint32_t element, std::int32_t,
+std::uint32_t __fastcall OrderedFind_437c30(VectorBase* self, void*, const void* element, std::int32_t,
                                             std::int32_t* index) {
     return FindFrom(self, element, index, 0xcc);
 }
-std::uint32_t __fastcall OrderedFind_44dc30(VectorBase* self, void*, std::uint32_t element, std::int32_t,
+std::uint32_t __fastcall OrderedFind_44dc30(VectorBase* self, void*, const void* element, std::int32_t,
                                             std::int32_t* index) {
     return FindFrom(self, element, index, 0x17c);
 }
-std::uint32_t __fastcall OrderedFind_462e60(VectorBase* self, void*, std::uint32_t element, std::int32_t,
+std::uint32_t __fastcall OrderedFind_462e60(VectorBase* self, void*, const void* element, std::int32_t,
                                             std::int32_t* index) {
     return FindFrom(self, element, index, 0x2);
 }
-std::uint32_t __fastcall OrderedFind_5de970(VectorBase* self, void*, std::uint32_t element, std::int32_t,
+std::uint32_t __fastcall OrderedFind_5de970(VectorBase* self, void*, const void* element, std::int32_t,
                                             std::int32_t* index) {
     return FindFrom(self, element, index, 0x18);
 }
-std::uint32_t __fastcall OrderedFind_499da0(VectorBase* self, void*, std::uint32_t element, std::int32_t,
+std::uint32_t __fastcall OrderedFind_499da0(VectorBase* self, void*, const void* element, std::int32_t,
                                             std::int32_t* index) {
     return FindFrom(self, element, index, 0x4);
 }
 
 // Purpose: Finds an element (or where it belongs) in the game settings'
 // sorted teams and the lobby's and network's sorted vectors.
-std::uint32_t __fastcall SortedFind_437eb0(VectorBase* self, void*, std::uint32_t element, std::int32_t mode,
+std::uint32_t __fastcall SortedFind_437eb0(VectorBase* self, void*, const void* element, std::int32_t mode,
                                            std::int32_t* index) {
     return FindWithIndex(self, element, mode, index, 0x40);
 }
-std::uint32_t __fastcall SortedFind_44d330(VectorBase* self, void*, std::uint32_t element, std::int32_t mode,
+std::uint32_t __fastcall SortedFind_44d330(VectorBase* self, void*, const void* element, std::int32_t mode,
                                            std::int32_t* index) {
     return FindWithIndex(self, element, mode, index, 0x54);
 }
-std::uint32_t __fastcall SortedFind_44d730(VectorBase* self, void*, std::uint32_t element, std::int32_t mode,
+std::uint32_t __fastcall SortedFind_44d730(VectorBase* self, void*, const void* element, std::int32_t mode,
                                            std::int32_t* index) {
     return FindWithIndex(self, element, mode, index, 0x11c);
 }
-std::uint32_t __fastcall SortedFind_44d850(VectorBase* self, void*, std::uint32_t element, std::int32_t mode,
+std::uint32_t __fastcall SortedFind_44d850(VectorBase* self, void*, const void* element, std::int32_t mode,
                                            std::int32_t* index) {
     return FindWithIndex(self, element, mode, index, 0x10);
 }
-std::uint32_t __fastcall SortedFind_4585f0(VectorBase* self, void*, std::uint32_t element, std::int32_t mode,
+std::uint32_t __fastcall SortedFind_4585f0(VectorBase* self, void*, const void* element, std::int32_t mode,
                                            std::int32_t* index) {
     return FindWithIndex(self, element, mode, index, 0x04);
 }
-std::uint32_t __fastcall SortedFind_463840(VectorBase* self, void*, std::uint32_t element, std::int32_t mode,
+std::uint32_t __fastcall SortedFind_463840(VectorBase* self, void*, const void* element, std::int32_t mode,
                                            std::int32_t* index) {
     return FindWithIndex(self, element, mode, index, 0x60);
 }
-std::uint32_t __fastcall SortedFind_541790(VectorBase* self, void*, std::uint32_t element, std::int32_t mode,
+std::uint32_t __fastcall SortedFind_541790(VectorBase* self, void*, const void* element, std::int32_t mode,
                                            std::int32_t* index) {
     return FindWithIndex(self, element, mode, index, 0x18);
 }
-std::uint32_t __fastcall SortedFind_5bdd60(VectorBase* self, void*, std::uint32_t element, std::int32_t mode,
+std::uint32_t __fastcall SortedFind_5bdd60(VectorBase* self, void*, const void* element, std::int32_t mode,
                                            std::int32_t* index) {
     return FindWithIndex(self, element, mode, index, 0x08);
 }
-std::uint32_t __fastcall SortedFind_5e0280(VectorBase* self, void*, std::uint32_t element, std::int32_t mode,
+std::uint32_t __fastcall SortedFind_5e0280(VectorBase* self, void*, const void* element, std::int32_t mode,
                                            std::int32_t* index) {
     return FindWithIndex(self, element, mode, index, 0x20);
 }
@@ -313,11 +313,11 @@ bool CompareFind(test::Context& ctx, const FindPair& pair, int cases) {
         auto run = [&](SortedFindFn fn, std::int32_t& index) {
             VectorBase vector{};
             vector.vtable = reinterpret_cast<std::uint32_t>(kFakeVtable);
-            vector.data = reinterpret_cast<void*>(g_base);
+            vector.data = data;
             vector.length = length;
             index = startIndex;
             g_calls.clear();
-            const std::uint32_t eax = fn(&vector, nullptr, reinterpret_cast<std::uint32_t>(elementBytes), mode, &index);
+            const std::uint32_t eax = fn(&vector, nullptr, elementBytes, mode, &index);
             std::vector<std::uint32_t> calls = g_calls;
             calls.push_back(eax);
             return calls;
@@ -335,7 +335,7 @@ bool CompareFind(test::Context& ctx, const FindPair& pair, int cases) {
 }
 
 // Wrong: mode 3 does not advance past the equal elements.
-std::uint32_t __fastcall WrongFind(VectorBase* self, void*, std::uint32_t element, std::int32_t mode,
+std::uint32_t __fastcall WrongFind(VectorBase* self, void*, const void* element, std::int32_t mode,
                                    std::int32_t* index) {
     return FindWithIndex(self, element, mode == kModeAfterLast ? 1 : mode, index, 0x10);
 }
