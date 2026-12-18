@@ -109,11 +109,6 @@ constexpr std::uintptr_t kRemotePlayerConstruct = 0x005bd960;
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;    // Win32::ThrowOutOfMemory (ours)
 constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;
 
-// The game settings object.
-std::uint32_t GameSettingsAddress() {
-    return static_cast<std::uint32_t>(g_gameSettings.address());
-}
-
 constexpr std::uint8_t kMessageMaxExecuteTo = 0x17;
 constexpr std::uint32_t kMaxExecuteToBytes = 12;
 constexpr std::uint32_t kMaxExecuteToDwords = 3;
@@ -145,9 +140,11 @@ constexpr std::uint32_t kNodeElement = 8;   // the block starts 8 bytes before t
 using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
 
+#if S3RE_WITH_TESTS
 std::uint32_t Address(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
+#endif  // S3RE_WITH_TESTS
 }  // namespace
 
 // Purpose: Takes a player's "max execute to" message: up to which step the
@@ -199,11 +196,9 @@ void __fastcall CNetBounceThread_Destroy(s3re::game::framework::CWin32Handle* pa
     auto* const thread = framework::ObjectOfHandle<net::BounceThread>(part);
     thread->vtable = vtables::kCNetBounceThread;
     thread->handle.vtable = vtables::kCNetBounceThread_sub4;
-    const std::uint32_t owned = reinterpret_cast<std::uintptr_t>(thread->event_file);
-    if (owned != 0) {
+    if (thread->event_file != nullptr) {
         // Its first virtual function: the deleting destructor.
-        using Slots = Member1 const*;
-        (*reinterpret_cast<const Slots*>(static_cast<std::uintptr_t>(owned)))[0](owned, nullptr, 1);
+        framework::DestructorOf(thread->event_file).DeletingDestructor(1);
     }
     S3RE_CALL(kNetThreadBaseDestroy, CNetThreadBase_Destroy)(part, nullptr);
 }
@@ -255,7 +250,7 @@ void __fastcall CNetSession_CloseJoining(net::NetSession* self, void*) {
     desc->flags |= kSessionFlagsClosed;
     self->DPSetSessionDesc(buffer, 0);
     self->SendPlayerSetups(1);
-    watcom::ErrorHook(GameSettingsAddress());
+    watcom::ErrorHook(&g_gameSettings.get());
     self->closed = 1;
     watcom::ErrorHook(self);
 }
@@ -285,20 +280,19 @@ std::uint32_t __fastcall CNetSession_SetPlayerData(net::NetSession* self, void*,
 }
 
 // Purpose: Creates the record of a player who joined the session.
-std::uint32_t __fastcall CNetSession_CreateRemotePlayer(net::NetSession* self, void*, std::uint32_t id,
-                                                        std::uint32_t data) {
+framework::CPlayer* __fastcall CNetSession_CreateRemotePlayer(net::NetSession* self, void*, std::uint32_t id,
+                                                              const framework::DirectPlayName* data) {
     GameDebugLog(texts::kNetCreateRemotePlayer, id);
     void* const block = msvc6::GameOperatorNew(kRemotePlayerBytes);
-    const std::uint32_t player =
-        block != nullptr ? Address(S3RE_CALL(kRemotePlayerConstruct, DirectX_CGameRemotePlayer_Construct)(
-                               static_cast<s3re::game::framework::CPlayer*>(block), nullptr, id, reinterpret_cast<const s3re::game::framework::DirectPlayName*>(data)))
-                         : 0;
-    if (player == 0) {
+    framework::CPlayer* const player =
+        block != nullptr ? S3RE_CALL(kRemotePlayerConstruct, DirectX_CGameRemotePlayer_Construct)(
+                               static_cast<framework::CPlayer*>(block), nullptr, id, data)
+                         : nullptr;
+    if (player == nullptr) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpPlayer, texts::kNetCppFile,
                                                              kLineRemotePlayer);
     }
-    (reinterpret_cast<framework::CPlayer*>(player))
-        ->SetDirectPlay(self);
+    player->SetDirectPlay(self);
     return player;
 }
 

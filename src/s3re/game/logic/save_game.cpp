@@ -71,7 +71,7 @@ std::uint32_t __stdcall AI_SaveGlobals(void* file);  // ai/ai_state.cpp
 
 namespace {
 
-using AiSaveFn = void(__fastcall*)(std::uint32_t computerPlayer, void* edx, CMapFile* file);
+using AiSaveFn = void(__fastcall*)(ai::ComputerPlayer* computerPlayer, void* edx, CMapFile* file);
 constexpr std::uintptr_t kMakeDirectory = 0x00621556;        // the CRT's _mkdir
 constexpr std::uintptr_t kTime = 0x0061f6a7;                 // the CRT's time
 constexpr std::uintptr_t kAiSave = 0x00551220;               // AI::SaveGlobals (AI range)
@@ -442,8 +442,8 @@ bool __fastcall CLogicThread_SaveGame(CLogicThread* self, void* /*edx*/, const m
     WriteMessages(world, file);
     WriteWarMap(world, file);
     // 0x50a9de..0x50a9ff: the computer players' state.
-    for (const std::uint32_t computerPlayer : self->computer_players) {
-        if (computerPlayer != 0) {
+    for (ai::ComputerPlayer* const computerPlayer : self->computer_players) {
+        if (computerPlayer != nullptr) {
             S3RE_CALL_AS(kAiSave, AI_SaveGlobals, AiSaveFn)(computerPlayer, nullptr, file);
         }
     }

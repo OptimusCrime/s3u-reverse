@@ -325,7 +325,7 @@ void __fastcall CNetBounceThread_OnExit(s3re::game::net::BounceThread* self, voi
 std::uint32_t __fastcall CNetBounceThread_Step(s3re::game::net::BounceThread* thread, void*);  // 0x46f6f0 game/net/net_bounce_thread.cpp
 s3re::game::net::NetSession* __fastcall CNetSession_ScalarDeletingDestructor(s3re::game::net::NetSession* self, void*, std::uint32_t flags);  // 0x46fab0 game/net/net_small.cpp
 std::uint32_t __fastcall DirectX_CGameNetSession_ReportError(s3re::game::framework::CGameNetSession* self, void*, std::uint32_t code);  // 0x5bd060 game/framework/directx_netsession_game.cpp
-std::uint32_t __fastcall CNetSession_CreateRemotePlayer(s3re::game::net::NetSession* self, void*, std::uint32_t id, std::uint32_t data);  // 0x470d50 game/net/net_session_small.cpp
+s3re::game::framework::CPlayer* __fastcall CNetSession_CreateRemotePlayer(s3re::game::net::NetSession* self, void*, std::uint32_t id, const s3re::game::framework::DirectPlayName* data);  // 0x470d50 game/net/net_session_small.cpp
 std::uint32_t __fastcall CNetSession_OnCreatePlayer(s3re::game::net::NetSession* self, void*, std::uint32_t player);  // 0x470490 game/net/net_session_add_player.cpp
 std::uint32_t __fastcall CNetSession_OnDeletePlayer(s3re::game::net::NetSession* self, void*, std::uintptr_t player);  // 0x470980 game/net/net_session_players.cpp
 void __fastcall CNetSession_BecomeHost(s3re::game::net::NetSession* self, void*, std::uint32_t);  // 0x470b40 game/net/net_session_become_host.cpp
@@ -559,10 +559,10 @@ s3re::msvc6::String* __fastcall Lobby_CDataError_Describe(s3re::game::framework:
 s3re::msvc6::String* __fastcall Lobby_CSyncError_Describe(s3re::game::framework::CException* self, void*, s3re::msvc6::String* result);  // 0x600870 game/framework/win32_describe.cpp
 s3re::msvc6::String* __fastcall Lobby_CReparseError_Describe(s3re::game::framework::CException* self, void*, s3re::msvc6::String* result);  // 0x600be0 game/framework/win32_describe.cpp
 std::uint32_t __fastcall Lobby_CMemoryBlock_ScalarDeletingDestructor(s3re::game::framework::CMemoryBlock* self, void*, std::uint32_t flags);  // 0x600e20 game/net/protocol_index.cpp
-std::uint32_t __fastcall Lobby_CLMMessageBlock_ScalarDeletingDestructor(s3re::game::framework::CLMMessageBlock* self, void*, std::uint32_t flags);  // 0x6013e0 game/net/protocol_messages.cpp
-std::uint32_t __fastcall Lobby_CLMGeneric_ScalarDeletingDestructor(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t flags);  // 0x601e60 game/net/protocol_messages.cpp
+s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_ScalarDeletingDestructor(s3re::game::framework::CLMMessageBlock* self, void*, std::uint32_t flags);  // 0x6013e0 game/net/protocol_messages.cpp
+s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMGeneric_ScalarDeletingDestructor(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t flags);  // 0x601e60 game/net/protocol_messages.cpp
 std::uint32_t __fastcall Lobby_CPlayerProtocol_ScalarDeletingDestructor(s3re::game::lobby_protocol::PlayerProtocol* self, void*, std::uint32_t flags);  // 0x603f00 game/net/protocol_index.cpp
-std::uint32_t __fastcall Lobby_CPlayerIndex_ScalarDeletingDestructor(s3re::game::lobby_protocol::PlayerIndex* self, void*, std::uint32_t flags);  // 0x606610 game/net/protocol_players.cpp
+s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_ScalarDeletingDestructor(s3re::game::lobby_protocol::PlayerIndex* self, void*, std::uint32_t flags);  // 0x606610 game/net/protocol_players.cpp
 std::uint32_t __fastcall Lobby_CLobbyProtocol_ScalarDeletingDestructor(s3re::game::lobby_protocol::LobbyProtocol* self, void*, std::uint32_t flags);  // 0x606ed0 game/net/protocol_index.cpp
 s3re::game::framework::CObject* __fastcall Win32_CObject_DeletingDestroy(s3re::game::framework::CObject* self, void*, std::uint32_t flags);  // 0x60bfc0 game/framework/win32_classes.cpp
 s3re::msvc6::String* __fastcall Win32_CStructuredException_Describe(s3re::game::framework::CStructuredException* self, void*, s3re::msvc6::String* result);  // 0x614870 game/framework/win32_structured_exception.cpp

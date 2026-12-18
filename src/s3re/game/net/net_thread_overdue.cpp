@@ -65,9 +65,6 @@ constexpr std::uint32_t kRepeatMs = 30000;   // the check's own repeat interval
 
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
 
-std::uint32_t Word(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
 std::uint32_t IdAt(const watcom::VectorBase& v, std::uint32_t index) {
     return static_cast<const std::uint32_t*>(v.data)[index];
 }
@@ -92,9 +89,9 @@ std::uint32_t __fastcall CNetThread_CheckPlayersOverdue(net::NetThread* self, vo
     const std::uint32_t now = self->now;
     if (self->is_host != 0) {
         watcom::IntVector found;
-        const std::uint32_t result =
-            Word(g_gameSettings->SortedPlayerIdsOfType1(&found));
-        if (result != Word(&ids)) {
+        const watcom::VectorBase* const result =
+            g_gameSettings->SortedPlayerIdsOfType1(&found);
+        if (result != &ids) {
             if (ids.Resize(0) != 0 && ids.length > 0) {
                 ids.length = 0;
             }

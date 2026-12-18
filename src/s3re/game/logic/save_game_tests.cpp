@@ -156,11 +156,12 @@ void SetUpThread(test::Rng& rng, FakeLogicThread& thread, CGameData* world) {
     t->world = world;
     t->tick = rng.Next32();
     const std::uint32_t computers = rng.Below(4);
-    for (std::uint32_t& computer : t->computer_players) {
-        computer = 0;
+    for (ai::ComputerPlayer*& computer : t->computer_players) {
+        computer = nullptr;
     }
     for (std::uint32_t i = 0; i < computers; ++i) {
-        t->computer_players[rng.Below(kInfoPlayers)] = 0x10000000u | rng.Next32();  // never dereferenced
+        t->computer_players[rng.Below(kInfoPlayers)] =
+            test::AnyPointer(0x10000000u | rng.Next32());  // never dereferenced
     }
 }
 

@@ -54,13 +54,13 @@ std::uint32_t __fastcall GameSettings_LocalNetId(GameSettings* self, void*) {
 
 // Purpose: A loaded savegame's tick and random word, for the network
 // session's start.
-void __fastcall GameSettings_SavedTickAndSeed(GameSettings* self, void*, std::uint32_t tick,
-                                                       std::uint32_t seed) {
+void __fastcall GameSettings_SavedTickAndSeed(GameSettings* self, void*, std::uint32_t* tick,
+                                                       std::uint16_t* seed) {
     const GameSettings* const settings = self;
     const std::uint32_t savedTick = settings->saved_tick;
-    *reinterpret_cast<std::uint32_t*>(tick) = savedTick;
+    *tick = savedTick;
     const std::uint16_t savedSeed = settings->saved_seed;
-    *reinterpret_cast<std::uint16_t*>(seed) = savedSeed;
+    *seed = savedSeed;
 }
 
 // Purpose: Resizes the team vector, shortening its length when it shrinks.
@@ -134,7 +134,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
 }
 
 std::uint32_t __fastcall WrongSavedTick(std::uintptr_t self, void* edx, std::uint32_t tick, std::uint32_t seed) {
-    GameSettings_SavedTickAndSeed(test::AnyPointer(self), edx, tick, seed);
+    GameSettings_SavedTickAndSeed(test::AnyPointer(self), edx, test::AnyPointer(tick), test::AnyPointer(seed));
     return Settings(reinterpret_cast<GameSettings*>(self))->saved_tick;
 }
 std::uint32_t __fastcall WrongResize(GameSettings* self, void*, std::uint32_t n) {

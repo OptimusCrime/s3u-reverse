@@ -56,7 +56,7 @@ namespace s3re::game {
 void __fastcall CLogicThread_ShowMessage(CLogicThread* self, void*, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
 msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
 msvc6::String* __fastcall LobbyClient_CGroup_GetText(lobby::Group* self, void*, msvc6::String* result);  // net/lobby_group.cpp
-ai::ComputerPlayer* __fastcall CComputerPlayer_Construct(ai::ComputerPlayer* self, void*, s3re::game::CGameData* world, std::uint32_t queue, std::uint32_t player, std::uint32_t first);  // ai/ai_computer_player_init.cpp
+ai::ComputerPlayer* __fastcall CComputerPlayer_Construct(ai::ComputerPlayer* self, void*, s3re::game::CGameData* world, s3re::game::MessageQueue* queue, std::uint32_t player, std::uint32_t first);  // ai/ai_computer_player_init.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 void __fastcall CGameData_DumpTableToFile(CGameData* world, void*, const std::uint8_t* start, const std::uint8_t* end, std::uint32_t kind);  // logic/sync_dump.cpp
 void __cdecl GetApp();  // framework/framework_constant_slots.cpp
@@ -240,17 +240,16 @@ void HandOverToComputer(Run& run, std::uint32_t player, std::uint32_t upperBits,
         return;
     }
     void* block = S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kComputerPlayerBytes);
-    ai::ComputerPlayer* computer = 0;
+    ai::ComputerPlayer* computer = nullptr;
     if (block != nullptr) {
         world = run.world();
         const std::uint32_t firstComputer = world->flag15394b0 == 0 ? 1 : 0;
-        using CtorFn = std::uint32_t(__fastcall*)(void*, void*, CGameData*, MessageQueue*, std::uint32_t, std::uint32_t);
-        computer = static_cast<ai::ComputerPlayer*>(block)->Construct(
-            world, reinterpret_cast<std::uint32_t>(run.thread->toNet), player, (upperBits & ~0xffu) | firstComputer);
+        computer = static_cast<ai::ComputerPlayer*>(block)->Construct(world, run.thread->toNet, player,
+                                                                      (upperBits & ~0xffu) | firstComputer);
     }
-    run.thread->computer_players[player] = reinterpret_cast<std::uintptr_t>(computer);
+    run.thread->computer_players[player] = computer;
     GameDebugLog(texts::kNewComputer, player, g_gameTick.get());
-    if (run.thread->computer_players[player] == 0) {
+    if (run.thread->computer_players[player] == nullptr) {
         S3RE_CALL(kThrowOutOfMemory, game::Win32_ThrowOutOfMemory)(texts::kComputerAssert, texts::kLogicHandleNetFile, assertLine);
     }
     run.world()->flag15394b0 = 1;

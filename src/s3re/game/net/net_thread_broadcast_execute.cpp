@@ -72,9 +72,11 @@ constexpr std::uint32_t kPacketBytes = 12;  // CRC + the message
 constexpr framework::CPlayer* kSendToAll = nullptr;
 constexpr std::uint32_t kSendGuaranteed = 1;
 
+#if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace
 
@@ -97,9 +99,9 @@ void __fastcall CNetThread_BroadcastCorrectExecuteTo(NetThread* self, void*) {
     ids.Construct(kIdsCapacity, kIdsGrow);
     ids.vtable = vtables::kWCValSortedVector_int;
     watcom::IntVector fetched;  // filled by the callee
-    const std::uint32_t from =
-        Word(g_gameSettings->SortedPlayerIdsOfType1(&fetched));
-    if (Word(&ids) != from) {
+    const watcom::VectorBase* const from =
+        g_gameSettings->SortedPlayerIdsOfType1(&fetched);
+    if (&ids != from) {
         if (ids.Resize(0) != 0 && ids.length != 0) {
             ids.length = 0;
         }

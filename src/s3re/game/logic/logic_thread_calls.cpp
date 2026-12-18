@@ -151,11 +151,11 @@ void __fastcall CLogicThread_OnExit(CLogicThread* self, void* /*edx*/) {
         msvc6::GameOperatorDelete(data);
     }
     self->draw_data = nullptr;
-    for (std::uint32_t& player : self->computer_players) {
-        if (player != 0) {
+    for (ai::ComputerPlayer*& player : self->computer_players) {
+        if (player != nullptr) {
             framework::DestructorOf(player).DeletingDestructor(kDeleteObject);
         }
-        player = 0;
+        player = nullptr;
     }
 }
 
@@ -228,9 +228,7 @@ CallRun RunCall(Which which, const std::vector<std::uint8_t>& image, std::uint32
     thread->draw_data = rng.Chance(1, 4) ? nullptr : object(0x40, g_waitVtable);
     for (std::uint32_t p = 0; p < 20; ++p) {
         thread->computer_players[p] =
-            rng.Chance(1, 2) ? 0
-                             : static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(object(0x100 + 0x10 * p,
-                                                                                                  g_playerVtable)));
+            rng.Chance(1, 2) ? nullptr : static_cast<ai::ComputerPlayer*>(object(0x100 + 0x10 * p, g_playerVtable));
     }
     auto* const savedLock = g_graphicsDataLock.get();
     g_graphicsDataLock = static_cast<framework::CWaitable*>(object(0x50, g_waitVtable));
@@ -279,9 +277,9 @@ CallRun RunCall(Which which, const std::vector<std::uint8_t>& image, std::uint32
             *p = reinterpret_cast<void*>(Rel(*p));
         }
     }
-    for (std::uint32_t& player : t->computer_players) {
-        if (player != 0) {
-            player = Rel(reinterpret_cast<void*>(player));
+    for (ai::ComputerPlayer*& player : t->computer_players) {
+        if (player != nullptr) {
+            player = test::AnyPointer(Rel(player));
         }
     }
     g_callLog = nullptr;

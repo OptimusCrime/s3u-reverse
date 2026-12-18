@@ -49,7 +49,7 @@ void __fastcall GameSettings_RequestSlotInfos(s3re::game::GameSettings* self, vo
 void __fastcall GameSettings_Reset(s3re::game::GameSettings* self, void* edx);
 void __fastcall GameSettings_ResolveTeamRequests(s3re::game::GameSettings* self, void* edx);
 void __fastcall GameSettings_SaveSetup(s3re::game::GameSettings* self, void* edx, s3re::game::fileformats::CMapFile* file, std::uint32_t tick, std::uint32_t seed);
-void __fastcall GameSettings_SavedTickAndSeed(s3re::game::GameSettings* self, void* edx, std::uint32_t tick, std::uint32_t seed);
+void __fastcall GameSettings_SavedTickAndSeed(s3re::game::GameSettings* self, void* edx, std::uint32_t* tick, std::uint16_t* seed);
 void __fastcall GameSettings_SetPlayerType(s3re::game::GameSettings* self, void* edx, std::int32_t index, std::uint32_t type);
 void __fastcall GameSettings_SetValue80(s3re::game::GameSettings* self, void* edx, s3re::game::net::NetSession* value);
 void __fastcall GameSettings_SetupLocalPlayer(s3re::game::GameSettings* self, void* edx, std::uint32_t netPlayer, std::uint32_t clan);
@@ -184,7 +184,7 @@ __forceinline void GameSettings::ResolveTeamRequests() {
 __forceinline void GameSettings::SaveSetup(s3re::game::fileformats::CMapFile* file, std::uint32_t tick, std::uint32_t seed) {
     return S3RE_CALL(0x00433490, GameSettings_SaveSetup)(this, nullptr, file, tick, seed);
 }
-__forceinline void GameSettings::SavedTickAndSeed(std::uint32_t tick, std::uint32_t seed) {
+__forceinline void GameSettings::SavedTickAndSeed(std::uint32_t* tick, std::uint16_t* seed) {
     return S3RE_CALL(0x00437430, GameSettings_SavedTickAndSeed)(this, nullptr, tick, seed);
 }
 __forceinline void GameSettings::SetPlayerType(std::int32_t index, std::uint32_t type) {

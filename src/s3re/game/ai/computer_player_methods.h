@@ -17,7 +17,7 @@ std::uint32_t __fastcall CComputerPlayer_AddNote(s3re::game::ai::ComputerPlayer*
 std::uint32_t __fastcall CComputerPlayer_AddNoteUnder(s3re::game::ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardNote* note, const s3re::game::ai::BlackBoardNote* parentAddress, const s3re::game::ai::BlackBoardAgent* requester);
 std::uint32_t __fastcall CComputerPlayer_AddPendingNote(s3re::game::ai::ComputerPlayer* self, void* edx, std::uint32_t id);
 void __fastcall CComputerPlayer_AddRootNote(s3re::game::ai::ComputerPlayer* self, void* edx, std::uint32_t id);
-s3re::game::ai::ComputerPlayer* __fastcall CComputerPlayer_Construct(s3re::game::ai::ComputerPlayer* self, void* edx, s3re::game::CGameData* world, std::uint32_t queue, std::uint32_t player, std::uint32_t first);
+s3re::game::ai::ComputerPlayer* __fastcall CComputerPlayer_Construct(s3re::game::ai::ComputerPlayer* self, void* edx, s3re::game::CGameData* world, s3re::game::MessageQueue* queue, std::uint32_t player, std::uint32_t first);
 void __fastcall CComputerPlayer_DeactivateNote(s3re::game::ai::ComputerPlayer* self, void* edx, std::uint32_t id);
 void __fastcall CComputerPlayer_DeleteAgent(s3re::game::ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardAgent* agentAddress);
 void __fastcall CComputerPlayer_DeleteDoomedNotes(s3re::game::ai::ComputerPlayer* self, void* edx);
@@ -68,7 +68,7 @@ __forceinline std::uint32_t ComputerPlayer::AddPendingNote(std::uint32_t id) {
 __forceinline void ComputerPlayer::AddRootNote(std::uint32_t id) {
     return S3RE_CALL(0x005517f0, s3re::game::CComputerPlayer_AddRootNote)(this, nullptr, id);
 }
-__forceinline s3re::game::ai::ComputerPlayer* ComputerPlayer::Construct(s3re::game::CGameData* world, std::uint32_t queue, std::uint32_t player, std::uint32_t first) {
+__forceinline s3re::game::ai::ComputerPlayer* ComputerPlayer::Construct(s3re::game::CGameData* world, s3re::game::MessageQueue* queue, std::uint32_t player, std::uint32_t first) {
     return S3RE_CALL(0x00550900, s3re::game::CComputerPlayer_Construct)(this, nullptr, world, queue, player, first);
 }
 __forceinline void ComputerPlayer::DeactivateNote(std::uint32_t id) {

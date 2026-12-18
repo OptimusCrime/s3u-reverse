@@ -162,9 +162,11 @@ using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::u
 using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c);
 
+#if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
+#endif  // S3RE_WITH_TESTS
 std::uint32_t Virtual(std::uint32_t object, std::uint32_t slot) {
     return reinterpret_cast<const std::uint32_t*>(
         static_cast<std::uintptr_t>(*reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(object))))[slot];
@@ -416,7 +418,7 @@ void __fastcall MenuCNetThread_RefreshSessionLists(menus::CNetThread* self, void
     // L destroyed (0x46257d).
     list.vtable = vtables::kWCBareVectorBase_CRunningSession;
     if (list.data != 0) {
-        watcom::ErrorHook(Word(&list));
+        watcom::ErrorHook(&list);
         for (std::int32_t i = 0; i < list.filled; ++i) {
             S3RE_CALL(kRunningSessionDelete, msvc6::ScalarDeletingDestructor_4639c0)(
                 static_cast<framework::CRunningSession*>(list.data) + i, nullptr, 0);

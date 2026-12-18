@@ -66,6 +66,7 @@ using msvc6::WString;
 constexpr std::size_t kThreadOffset = (sizeof(CGameData) + 0xfff) & ~static_cast<std::size_t>(0xfff);
 constexpr std::size_t kObjectsOffset = kThreadOffset + 0x1000;  // timer, lock, lobby, app, sound data
 constexpr std::size_t kBufferBytes = kObjectsOffset + 0x1000;
+constexpr std::uintptr_t kFakeComputer = 0xc0de0000u;  // fake computer players (never dereferenced)
 constexpr std::uint32_t kTimer = 0x000;
 constexpr std::uint32_t kLock = 0x100;
 constexpr std::uint32_t kLobby = 0x200;
@@ -341,7 +342,7 @@ Outcome RunOnStart(const Case& c, OnStartFn onStart, std::uint8_t* buffer) {
     for (std::uint32_t i = 0; i < layout::kPlayers; ++i) {
         world->players[i].map_revealed = c.revealed[i];
         world->players[i].race = static_cast<std::int32_t>(i % 4);
-        thread->computer_players[i] = 0xc0de0000u + i;
+        thread->computer_players[i] = test::AnyPointer(kFakeComputer + i);
     }
     world->local_player = c.localPlayer;
     world->objectives_enabled = c.objectivesEnabled;
@@ -514,11 +515,12 @@ Outcome RunOnStart(const Case& c, OnStartFn onStart, std::uint8_t* buffer) {
         image->lobby = nullptr;
         image->lobby_client = nullptr;
         image->wait_set.waitables.last = nullptr;  // (a heap link)
-        for (std::uint32_t& computer : image->computer_players) {
-            if (computer >= 0xc0de0000u && computer < 0xc0de0000u + 20) {
+        for (ai::ComputerPlayer*& computer : image->computer_players) {
+            const std::uintptr_t address = test::AnyPointer(computer);
+            if (address >= kFakeComputer && address < kFakeComputer + 20) {
                 continue;
             }
-            computer = computer != 0 ? 1 : 0;  // (a heap block)
+            computer = test::AnyPointer(computer != nullptr ? 1u : 0u);  // (a heap block)
         }
         auto add = [&out](const void* p, std::size_t n) {
             const auto* bytes = static_cast<const std::uint8_t*>(p);

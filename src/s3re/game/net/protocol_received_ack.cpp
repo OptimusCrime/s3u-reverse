@@ -58,10 +58,10 @@ namespace s3re::game {
 std::uint32_t __fastcall Lobby_DwordVector_RemoveAt_60b1e0(void* self, void*,
                                                            std::uint32_t index);  // game/net/protocol_lists.cpp
 std::uint32_t __fastcall Lobby_CLMMessageBlock_GetSize(framework::CLMMessageBlock* self, void* edx);    // game/net/protocol_lifetime.cpp
-std::uint32_t __fastcall Lobby_DictFindOrInsert_60a7a0(void* self, void*,
-                                                       std::uint32_t key);  // game/net/protocol_lists.cpp
+std::uint32_t* __fastcall Lobby_DictFindOrInsert_60a7a0(void* self, void*,
+                                                       const std::uint32_t* key);  // game/net/protocol_lists.cpp
 void __fastcall Lobby_RemoveKey_609c10(void* self, void*,
-                                                std::uint32_t key);  // game/net/protocol_players.cpp
+                                                const std::uint32_t* key);  // game/net/protocol_players.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -176,14 +176,13 @@ void __fastcall Lobby_CPlayerProtocol_ReceivedAcknowledge(lobby_protocol::Player
     p->ackedSends += *static_cast<const std::uint32_t*>(
         Ptr(ValueBefore(FindOrInsertNode(&p->sends, msgid), kCountBeforeNode)));
     p->ackedBlocks += 1;
-    const auto* most = static_cast<const std::int32_t*>(
-        Ptr(S3RE_CALL(kFindOrInsert, Lobby_DictFindOrInsert_60a7a0)(&p->sends, nullptr, Word(&msgid))));
-    if (p->maxSends < *most) {
-        p->maxSends = *static_cast<const std::int32_t*>(
-            Ptr(S3RE_CALL(kFindOrInsert, Lobby_DictFindOrInsert_60a7a0)(&p->sends, nullptr, Word(&msgid))));
+    const std::uint32_t* most = S3RE_CALL(kFindOrInsert, Lobby_DictFindOrInsert_60a7a0)(&p->sends, nullptr, &msgid);
+    if (p->maxSends < static_cast<std::int32_t>(*most)) {
+        p->maxSends = static_cast<std::int32_t>(
+            *S3RE_CALL(kFindOrInsert, Lobby_DictFindOrInsert_60a7a0)(&p->sends, nullptr, &msgid));
     }
-    S3RE_CALL(kRemoveKey, Lobby_RemoveKey_609c10)(&p->sends, nullptr, Word(&msgid));
-    S3RE_CALL(kRemoveKey, Lobby_RemoveKey_609c10)(&p->sentBlocks, nullptr, Word(&msgid));
+    S3RE_CALL(kRemoveKey, Lobby_RemoveKey_609c10)(&p->sends, nullptr, &msgid);
+    S3RE_CALL(kRemoveKey, Lobby_RemoveKey_609c10)(&p->sentBlocks, nullptr, &msgid);
 }
 
 S3RE_HOOK(0x006051d0, Lobby_CPlayerProtocol_ReceivedAcknowledge,decltype(&Lobby_CPlayerProtocol_ReceivedAcknowledge),

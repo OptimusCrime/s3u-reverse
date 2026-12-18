@@ -102,7 +102,7 @@ struct SkipListIterBase;
 SLink* __fastcall WCIsvSListIter_Advance(IsvSListIter* self, void* /*edx*/,
                                          std::int32_t steps);  // ../watcom/isv_slist.cpp
 SLink* __fastcall WCPtrListBase_NewLink(IsvSList* self, void* /*edx*/,
-                                        const std::uint32_t* value);  // ../watcom/isv_slist.cpp
+                                        void* const* value);  // ../watcom/isv_slist.cpp
 s3re::watcom::IsvSListIter* __fastcall ListIterConstructor_5b7d10(s3re::watcom::IsvSListIter* self, void*,
                                                         s3re::watcom::IsvSList* list);  // ../watcom/list_iterators.cpp
 SLink* __fastcall WCIsvSListBase_Get(IsvSList* self, void* /*edx*/, std::int32_t index);  // ../watcom/isv_slist.cpp
@@ -304,9 +304,8 @@ std::uint32_t __fastcall DirectX_CGameApp_SetActive(s3re::game::framework::CGame
 // application's list, so that activation and shutdown reach it.
 std::uint32_t __fastcall DirectX_CGameApp_AddThread(s3re::game::framework::CGameAppDraw* self, void* /*edx*/, s3re::game::framework::CGameThread* thread) {
     PtrSList* const list = &self->threads.waitables;
-    using NewLinkFn = Link*(__fastcall*)(PtrSList* list, void* edx, const std::uint32_t* value);
     Link* const link = S3RE_CALL(kListNewLink, watcom::WCPtrListBase_NewLink)(
-        list, nullptr, reinterpret_cast<const std::uint32_t*>(&thread));  // the list holds the pointers as dwords
+        list, nullptr, reinterpret_cast<void* const*>(&thread));  // (the argument's own slot, as a void*)
     if (link != nullptr) {
         list->Insert(link);
         list->last = link;  // (insert puts it first; the new last link makes it an append)

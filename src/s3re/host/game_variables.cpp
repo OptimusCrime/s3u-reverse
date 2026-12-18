@@ -256,7 +256,7 @@ constinit const GameVariable<std::uint8_t> g_aiMilitaryResetRequest{0x7e3410};  
 constinit const GameVariable<std::uint16_t> g_aiMapSizeY{0x7e3412};  // raw-ok
 constinit const GameVariable<std::uint16_t> g_aiMapSizeX{0x7e3414};  // raw-ok
 constinit const GameVariable<ai::AiVector[20]> g_aiHunterVectors{0x7e3688};  // raw-ok
-constinit const GameVariable<std::uint32_t> g_aiMilitaryQueue{0x7e37c8};  // raw-ok
+constinit const GameVariable<MessageQueue*> g_aiMilitaryQueue{0x7e37c8};  // raw-ok
 constinit const GameVariable<ai::AiGroupOrders> g_aiGroupOrders{0x7e37d0};  // raw-ok
 constinit const GameVariable<ai::AiArmyState> g_aiArmyState{0x7e58c8};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_aiEnemySearch{0x7e5de4};  // raw-ok

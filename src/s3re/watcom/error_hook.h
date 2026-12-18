@@ -20,6 +20,5 @@ inline std::uint32_t ErrorHook(const void* container) {
     return S3RE_CALL_AS(0x0059f200, game::NoOp, std::uint32_t(__fastcall*)(const void*, void*))(container, nullptr);
 }
 
-inline std::uint32_t ErrorHook(std::uintptr_t container) { return ErrorHook(reinterpret_cast<const void*>(container)); }
 
 }  // namespace s3re::watcom

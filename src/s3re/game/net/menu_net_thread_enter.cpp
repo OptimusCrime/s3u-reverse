@@ -59,7 +59,7 @@ struct IsvSList;
 struct SLink;
 struct VectorBase;
 std::uint32_t __fastcall RunningSessionVector_BareResize(s3re::watcom::VectorBase* self, void*, std::uint32_t n);  // 0x463510
-s3re::watcom::SLink* __fastcall WCPtrListBase_NewLink(s3re::watcom::IsvSList* self, void*, const std::uint32_t* value);  // 0x463b50
+s3re::watcom::SLink* __fastcall WCPtrListBase_NewLink(s3re::watcom::IsvSList* self, void*, void* const* value);  // 0x463b50
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -79,9 +79,6 @@ constexpr std::uint32_t kEnterCountdown = 5;
 
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
 
-std::uint32_t Word(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
 watcom::SLink* Call1(std::uintptr_t fn, std::uint32_t self, std::uint32_t a) {
     return reinterpret_cast<watcom::SLink*>(reinterpret_cast<Member1>(fn)(self, nullptr, a));
 }
@@ -134,7 +131,7 @@ void __fastcall MenuCNetThread_EnterSession(menus::CNetThread* self, void*) {
     DestroyString(first);
 
     // 0x4610a6: the local player into the list.
-    std::uint32_t link = Word(framework::CLocalPlayer::WaitableOf(self->local_player));
+    void* link = framework::CLocalPlayer::WaitableOf(self->local_player);
     framework::AppendLink(&self->waits.waitables,
                           S3RE_CALL(kNewLink, watcom::WCPtrListBase_NewLink)(&self->waits.waitables, nullptr, &link));
     self->poll_countdown = kEnterCountdown;

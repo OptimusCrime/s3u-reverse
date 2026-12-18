@@ -70,7 +70,7 @@ String* __fastcall StringDictIter_Value(std::uintptr_t self, void*, String* resu
         Assign(result, reinterpret_cast<const String*>(iter->current - kValueBeforeLink), kAll);
         return result;
     }
-    watcom::ErrorHook(self);
+    watcom::ErrorHook(iter);
     String empty;
     empty.allocator = allocator;
     Tidy(&empty, false);

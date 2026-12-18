@@ -110,7 +110,7 @@ std::uint32_t __fastcall LobbyMessageVector_IndexCheck(::s3re::watcom::VectorBas
                                                        std::int32_t index);  // watcom/protocol_vectors.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_CTimeStamp_Now(void* self, void*);         // game/net/protocol_players.cpp
+void* __fastcall Lobby_CTimeStamp_Now(void* self, void*);         // game/net/protocol_players.cpp
 std::uint32_t __fastcall Lobby_CTimeStamp_Since(void* self, void*,
                                                 std::uint32_t t);  // game/net/protocol_players.cpp
 std::uint32_t __fastcall Lobby_CTimeStamp_Set(void* self, void*,

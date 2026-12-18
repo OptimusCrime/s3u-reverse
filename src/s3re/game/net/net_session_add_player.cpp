@@ -144,9 +144,6 @@ static_assert(offsetof(GameSetupPacket, flags) == 0x139);
 static_assert(sizeof(GameSetupPacket) == 0x13b);
 
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
-std::uint32_t Word(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
 std::uint32_t Call0(std::uintptr_t fn, std::uint32_t self) {
     return reinterpret_cast<Member0>(fn)(self, nullptr);
 }
@@ -242,7 +239,7 @@ void BuildGameSetup(GameSetupPacket* packet) {
     const auto* const guidResult =
         reinterpret_cast<const std::uint8_t*>(g_gameSettings->GameGuid(reinterpret_cast<std::uint32_t*>(guid)));
     std::memcpy(packet->game_guid, guidResult, sizeof(packet->game_guid));
-    g_gameSettings->SavedTickAndSeed(Word(&packet->saved_tick), Word(&packet->saved_seed));
+    g_gameSettings->SavedTickAndSeed(&packet->saved_tick, &packet->saved_seed);
     std::uint8_t flags =
         static_cast<std::uint8_t>(static_cast<std::uint8_t>(S3RE_CALL(kValueC8, GameSettings_ValueC8)(&g_gameSettings, nullptr)) << 3) | savegame;
     flags = static_cast<std::uint8_t>((flags & ~0x02) | ((SettingsFlag(kRandomRaceAmazons) & 1) << 1));

@@ -630,7 +630,7 @@ void AttackPart(std::uint32_t player) {
 
 }  // namespace
 
-void __fastcall AI_RunMilitary(CGameData* world, std::uint32_t player, std::uint32_t queue,
+void __fastcall AI_RunMilitary(CGameData* world, std::uint32_t player, s3re::game::MessageQueue* queue,
                                         std::uint32_t reset);
 void __fastcall T_ATTACK_AGENT_Run(void* self, void* edx);
 
@@ -642,7 +642,7 @@ S3RE_HOOK(0x0055ec10, T_ATTACK_AGENT_Run, AgentRunFn, Original_T_ATTACK_AGENT_Ru
 // Purpose: The computer players' military turn: reacts to the world's
 // events, then does one military task (hunts, attacks, garrisons, patrols,
 // or upkeep such as counting the settlers), chosen by step counters.
-void __fastcall AI_RunMilitary(CGameData* world, std::uint32_t player, std::uint32_t queue,
+void __fastcall AI_RunMilitary(CGameData* world, std::uint32_t player, s3re::game::MessageQueue* queue,
                                         std::uint32_t reset) {
     if ((reset & 0xff) != 0) {
         ResetMilitary();
@@ -676,7 +676,7 @@ void __fastcall AI_RunMilitary(CGameData* world, std::uint32_t player, std::uint
 namespace {
 
 // T_ATTACK_AGENT::Run's catch (...): log, then the exception goes on.
-void RunMilitaryGuarded(std::uint32_t queue, std::uint32_t reset) {
+void RunMilitaryGuarded(MessageQueue* queue, std::uint32_t reset) {
     msvc6::CatchAllCleanUpRethrow(
         [&] { S3RE_CALL(kRunMilitary, AI_RunMilitary)(g_aiWorld, g_aiPlayerNumber, queue, reset); },
         [] {
@@ -752,7 +752,9 @@ struct MilitaryState {
         garrisons, catapultSteps;
     layout::Ring1000Indices index;
     std::uint16_t random[3];
-    std::uint32_t censusStep, censusCursor, unk7e7ccc, unk7e7cd0, queue, search;
+    std::uint32_t censusStep, censusCursor, unk7e7ccc, unk7e7cd0;
+    MessageQueue* queue;
+    std::uint32_t search;
     std::uint8_t rebuildPending, skipReset, resetRequest;
     CGameData* mapWorld;
 
@@ -1018,7 +1020,7 @@ void CompareMilitary(test::Context& ctx, RunMilitaryFn candidate, AgentRunFn can
         g_aiMapWorld = rng.Chance(1, 2) ? world : nullptr;  // (RunMilitary sets it)
         const std::uint32_t player = rng.Below(4);
         const std::uint32_t reset = rng.Chance(1, 10) ? 1 + rng.Below(255) : (rng.Chance(1, 2) ? 0 : 0x100u);
-        const std::uint32_t queue = rng.Next32();
+        MessageQueue* const queue = test::AnyPointer(rng.Next32());
         const bool viaAgent = rng.Chance(1, 4);
         g_aiPlayerNumber = static_cast<std::uint8_t>(player);
         reinterpret_cast<ComputerPlayer*>(computerPlayer.data())->message_queue = queue;
@@ -1069,7 +1071,7 @@ void CompareMilitary(test::Context& ctx, RunMilitaryFn candidate, AgentRunFn can
     g_campaignMission = savedMission;
 }
 
-void __fastcall WrongRunMilitary(CGameData* world, std::uint32_t player, std::uint32_t queue,
+void __fastcall WrongRunMilitary(CGameData* world, std::uint32_t player, MessageQueue* queue,
                                           std::uint32_t reset) {
     // Wrong: the thief hunt fires one step early.
     if ((reset & 0xff) == 0 && g_aiArmyState.get().thief_hunt_steps[player] == 420) {
@@ -1078,7 +1080,7 @@ void __fastcall WrongRunMilitary(CGameData* world, std::uint32_t player, std::ui
     AI_RunMilitary(world, player, queue, reset);
 }
 
-void __fastcall WrongPatrolRun(CGameData* world, std::uint32_t player, std::uint32_t queue,
+void __fastcall WrongPatrolRun(CGameData* world, std::uint32_t player, MessageQueue* queue,
                                         std::uint32_t reset) {
     // Wrong: the patrol step counter starts one lower.
     for (std::uint8_t& steps : g_aiGroupOrders.get().patrol_steps[player]) {

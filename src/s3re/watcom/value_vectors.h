@@ -77,7 +77,6 @@ struct IntVector : VectorBase {
     std::uint32_t Assign(const VectorBase* from) {
         return S3RE_CALL(0x00463ab0, DwordVector_Assign)(this, nullptr, from);
     }
-    std::uint32_t Assign(std::uintptr_t from) { return Assign(reinterpret_cast<const watcom::VectorBase*>(from)); }
 };
 static_assert(sizeof(IntVector) == sizeof(VectorBase));
 

@@ -424,9 +424,9 @@ void UpdateWorld(CLogicThread* self) {
     if (g_simulationPaused != 0) {
         return;
     }
-    for (const std::uint32_t player : self->computer_players) {
-        if (player != 0) {
-            CallThread(reinterpret_cast<game::CLogicThread*>(player), CallAddress(S3RE_CALL(kComputerPlayerStep, CComputerPlayer_Step)));
+    for (ai::ComputerPlayer* const player : self->computer_players) {
+        if (player != nullptr) {
+            S3RE_CALL(kComputerPlayerStep, CComputerPlayer_Step)(player, nullptr);
         }
     }
 }
@@ -749,8 +749,7 @@ StepOutcome RunStep(const StepCase& c, StepFn step, std::uint8_t* buffer) {
     thread->toNet = reinterpret_cast<MessageQueue*>(objects + 0x20);
     for (std::uint32_t p = 0; p < 20; ++p) {
         thread->computer_players[p] =
-            (c.computers >> p) & 1 ? static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(objects + 0x100 + p))
-                                   : 0;
+            (c.computers >> p) & 1 ? static_cast<ai::ComputerPlayer*>(test::AnyPointer(objects + 0x100 + p)) : nullptr;
     }
     world->objectives_enabled = c.objectives;
     world->counters_disabled = c.countersOff;

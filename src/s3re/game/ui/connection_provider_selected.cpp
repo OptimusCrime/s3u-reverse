@@ -111,7 +111,7 @@ std::uint32_t ShortcutIndex(watcom::VectorBase& list, std::int32_t index) {
     if (index >= 0 && index <= lastIndex) {
         return static_cast<std::uint32_t>(index);
     }
-    const std::uintptr_t self = reinterpret_cast<std::uintptr_t>(Addr(&list));
+    watcom::VectorBase* const self = Addr(&list);
     if (list.length != 0) {
         const std::int32_t clamped = index < 0 ? 0 : lastIndex;
         watcom::ErrorHook(self);
@@ -120,10 +120,10 @@ std::uint32_t ShortcutIndex(watcom::VectorBase& list, std::int32_t index) {
     watcom::ErrorHook(self);
     watcom::ErrorHook(self);
     if (list.capacity == 0 &&
-        S3RE_CALL(kShortcutResize, WCValOrderedVector_CConnectionShortcut_resize)(reinterpret_cast<s3re::watcom::VectorBase*>(self), nullptr, 1u) == 0) {
+        S3RE_CALL(kShortcutResize, WCValOrderedVector_CConnectionShortcut_resize)(self, nullptr, 1u) == 0) {
         return 0;
     }
-    watcom::VectorAt(self).LengthChanged(0);
+    self->Virtual().LengthChanged(0);
     list.length = 1;
     return 0;
 }

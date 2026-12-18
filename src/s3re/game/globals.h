@@ -631,7 +631,7 @@ S3RE_GLOBAL(g_aiGroupOrders, 0x7e37d0, ai::AiGroupOrders);
 S3RE_GLOBAL(g_aiArmyState, 0x7e58c8, ai::AiArmyState);
 // The message queue (MessageQueue*) the military AI's commands go to: the
 // current computer player's, set by AI::RunMilitary 0x58f990.
-S3RE_GLOBAL(g_aiMilitaryQueue, 0x7e37c8, std::uint32_t);
+S3RE_GLOBAL(g_aiMilitaryQueue, 0x7e37c8, MessageQueue*);
 // The thiscall `this` of the military AI's enemy counts near a tile (0x58a2c0,
 // 0x58a610, ...); dword +0 is a MapOffset search limit (0x595050 sets 5000
 // or 500).

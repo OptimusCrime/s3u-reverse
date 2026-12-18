@@ -48,10 +48,10 @@ lobby::SocketAddress* __fastcall Lobby_CSocketAddress_ConstructFromSockAddr(s3re
 void* __fastcall Lobby_CSocketAddress_GetSockAddr(lobby::SocketAddress* self, void* edx);
 void* __fastcall Lobby_CWinsockLoader_Construct(void* self, void* edx);
 s3re::game::lobby::SocketAddress* __fastcall LobbyRecord_Assign_5ed590(s3re::game::lobby::SocketAddress* self, void* edx, const s3re::game::lobby::SocketAddress* x);
-std::uint32_t __fastcall Lobby_Winsock_WSAStartup(std::uint32_t version, std::uint32_t data);
+std::uint32_t __fastcall Lobby_Winsock_WSAStartup(std::uint32_t version, void* data);
 std::uint32_t __fastcall Lobby_Winsock_socket(std::uint32_t family, std::uint32_t type, std::uint32_t protocol);
-std::uint32_t __fastcall Lobby_Winsock_bind(std::uint32_t s, std::uint32_t name, std::uint32_t length);
-std::uint32_t __fastcall Lobby_Winsock_getsockname(std::uint32_t s, std::uint32_t name, std::uint32_t length);
+std::uint32_t __fastcall Lobby_Winsock_bind(std::uint32_t s, const void* name, std::uint32_t length);
+std::uint32_t __fastcall Lobby_Winsock_getsockname(std::uint32_t s, void* name, std::uint32_t* length);
 std::uint32_t __stdcall Lobby_Winsock_WSACleanup();
 void __fastcall Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_t line,
                                        std::int32_t code);  // net/lobby_socket_error.cpp
@@ -78,9 +78,6 @@ constexpr std::size_t kWsaDataBytes = 0x190;      // sizeof(WSADATA)
 
 constexpr char kCSocketErrorPointerName[] = ".PAVCSocketError@Lobby@@";
 
-std::uint32_t Word(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
 
 int CatchSocketError(const EXCEPTION_RECORD* record, void** caught) {
     const msvc6::CatchMatch match =
@@ -122,7 +119,7 @@ void OpenTestSocket(ConsoleWinsockFields* console, SocketAddress* local) {
     if (console->winsock_ok == 0) {
         return;
     }
-    if (Lobby_Winsock_bind(s, Word(Lobby_CSocketAddress_GetSockAddr(local, nullptr)), kSockAddrSize) != 0) {
+    if (Lobby_Winsock_bind(s, Lobby_CSocketAddress_GetSockAddr(local, nullptr), kSockAddrSize) != 0) {
         console->winsock_ok = 0;
     }
     if (console->winsock_ok == 0) {
@@ -130,7 +127,7 @@ void OpenTestSocket(ConsoleWinsockFields* console, SocketAddress* local) {
     }
     std::uint8_t name[kSockAddrSize];
     std::uint32_t length = kSockAddrSize;
-    if (Lobby_Winsock_getsockname(s, Word(name), Word(&length)) != 0 || length != kSockAddrSize) {
+    if (Lobby_Winsock_getsockname(s, name, &length) != 0 || length != kSockAddrSize) {
         console->winsock_ok = 0;
         return;
     }
@@ -163,7 +160,7 @@ void __fastcall CConsoleThread_CheckWinsock(s3re::game::ConsoleThreadFields* sel
         Lobby_CWinsockLoader_Construct(&loader, nullptr);
         console->winsock_ok = 1;
         std::uint8_t data[kWsaDataBytes];
-        if (Lobby_Winsock_WSAStartup(kWinsockVersion, Word(data)) != 0) {
+        if (Lobby_Winsock_WSAStartup(kWinsockVersion, data) != 0) {
             console->winsock_ok = 0;
         }
         TryOpenTestSocket(console, &local);

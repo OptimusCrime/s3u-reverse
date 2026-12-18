@@ -473,8 +473,8 @@ std::uint32_t __fastcall Net_IsvListFirst20(std::uintptr_t self, void*) {
 }
 
 // Purpose: The record of a list's link (its link at +0xc), or none.
-std::uint32_t __fastcall Net_IsvListFirst0c(std::uintptr_t self, void*) {
-    return LinkRecord(self, 0x0c);
+const s3re::game::net::SyncInfoNode* __fastcall Net_IsvListFirst0c(const s3re::watcom::SkipListIterBase* self, void*) {
+    return net::SyncInfoNode::FromLink(self->current);
 }
 
 // Purpose: Initializes a two-dword link from a value (probably a list
@@ -1043,7 +1043,8 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
         }
     };
     Pair(ctx, "IsvListFirst20", cases, linkSetup, Original_Net_IsvListFirst20, Member0{&Net_IsvListFirst20}, m0);
-    Pair(ctx, "IsvListFirst0c", cases, linkSetup, Original_Net_IsvListFirst0c, Member0{&Net_IsvListFirst0c}, m0);
+    Pair(ctx, "IsvListFirst0c", cases, linkSetup, static_cast<Member0>(test::AnyFunction(Original_Net_IsvListFirst0c)),
+         static_cast<Member0>(test::AnyFunction(&Net_IsvListFirst0c)), m0);
     Pair(ctx, "LinkInit", cases, NoSetup, static_cast<Member1>(test::AnyFunction(Original_Net_LinkInit)),
          static_cast<Member1>(test::AnyFunction(&Net_LinkInit)),
          [](Member1 fn, std::uintptr_t base, test::Rng&) { return fn(base + kThis, nullptr, Ptr(base, kOther)); });

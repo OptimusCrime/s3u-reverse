@@ -117,7 +117,7 @@ std::uint32_t __fastcall App_WaitTime(std::uint32_t kind);  // framework/wait_ti
 std::uint32_t __fastcall GetMemberDword64(void* self, void*);  // framework/folded_getters.cpp
 std::uint32_t __fastcall GetMemberDword14(void* self, void*);  // framework/folded_getters.cpp
 std::uint32_t __fastcall GetMemberDword5C(void* self, void*);  // framework/folded_getters.cpp
-ai::ComputerPlayer* __fastcall CComputerPlayer_Construct(ai::ComputerPlayer* self, void*, s3re::game::CGameData* world, std::uint32_t queue, std::uint32_t player, std::uint32_t first);  // ai/ai_computer_player_init.cpp
+ai::ComputerPlayer* __fastcall CComputerPlayer_Construct(ai::ComputerPlayer* self, void*, s3re::game::CGameData* world, s3re::game::MessageQueue* queue, std::uint32_t player, std::uint32_t first);  // ai/ai_computer_player_init.cpp
 void __fastcall CLogicThread_LoadSaveGame(CLogicThread* self, void*, fileformats::CMapFile* file);  // logic/load_save_game.cpp
 fileformats::CMapFile* __fastcall GetMemberDword84(const void* self, void*);  // framework/game_config_fields.cpp
 DirkPlayer* __fastcall DirkPlayer_Assign(DirkPlayer* self, void*, const DirkPlayer* from);  // ui/game_settings_players.cpp
@@ -253,8 +253,8 @@ void WithStringLive(String* s, Body body) {
 // operator delete while an exception from the constructor unwinds (states
 // 1, 2, 10).
 template <typename Construct>
-std::uint32_t ConstructOrFree(void* block, Construct construct) {
-    std::uint32_t result = 0;
+auto ConstructOrFree(void* block, Construct construct) {
+    decltype(construct()) result = nullptr;
     framework::UndoOnUnwind([&] { result = construct(); }, [&] { msvc6::GameOperatorDelete(block); });
     return result;
 }
@@ -296,19 +296,19 @@ void SetPlayerKind(CGameData* world, const DirkPlayer* setup, std::uint32_t i) {
 // A computer player for player i (operator new 0x780, its constructor with
 // "first computer" = the world's flag15394b0 not set yet); null: out of
 // memory at `line`. The flag is set afterwards.
-std::uint32_t NewComputerPlayer(CLogicThread* self, std::uint32_t i, std::uint32_t line) {
+ai::ComputerPlayer* NewComputerPlayer(CLogicThread* self, std::uint32_t i, std::uint32_t line) {
     void* block = msvc6::GameOperatorNew(kComputerPlayerBytes);
-    std::uint32_t computer = 0;
+    ai::ComputerPlayer* computer = nullptr;
     if (block != nullptr) {
         CGameData* world = self->world;
         const std::uint32_t first = world->flag15394b0 == 0 ? 1 : 0;
         computer = ConstructOrFree(block, [&] {
-            return reinterpret_cast<std::uint32_t>(static_cast<ai::ComputerPlayer*>(block)->Construct(
-                world, reinterpret_cast<std::uint32_t>(self->toNet), i, static_cast<std::uint32_t>(first)));
+            return static_cast<ai::ComputerPlayer*>(block)->Construct(world, self->toNet, i,
+                                                                      static_cast<std::uint32_t>(first));
         });
     }
     self->computer_players[i] = computer;
-    if (computer == 0) {
+    if (computer == nullptr) {
         ThrowOutOfMemory(texts::kLpComputer.c_str(), line);
     }
     return computer;
@@ -357,7 +357,7 @@ void CreateWorld(CLogicThread* self) {
     void* block = msvc6::GameOperatorNew(kGameDataBytes);
     CGameData* world = nullptr;
     if (block != nullptr) {
-        world = P<CGameData>(ConstructOrFree(block, [&] { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(static_cast<CGameData*>(block)->Construct())); }));
+        world = ConstructOrFree(block, [&] { return static_cast<CGameData*>(block)->Construct(); });
     }
     self->world = world;
     if (world == nullptr) {
@@ -387,14 +387,14 @@ void StartFromSavegame(CLogicThread* self, DirkPlayer* setup) {
             world->player_races[i] = world->players[i].race;
         }
         if (PlayerOf(self->world, i).active != kActiveComputer) {
-            self->computer_players[i] = 0;
+            self->computer_players[i] = nullptr;
             continue;
         }
         if (self->world->objectives_enabled != 0) {
             continue;  // (computer_players[i] is left as it is)
         }
-        const std::uint32_t computer = NewComputerPlayer(self, i, kSavedComputerCheckLine);
-        Call(CallAddress(S3RE_CALL(kAiLoadGlobals, AI_LoadGlobals)), P(computer),
+        ai::ComputerPlayer* const computer = NewComputerPlayer(self, i, kSavedComputerCheckLine);
+        Call(CallAddress(S3RE_CALL(kAiLoadGlobals, AI_LoadGlobals)), computer,
              reinterpret_cast<std::uintptr_t>(Settings()->GetMapFile()));
         self->world->flag15394b0 = 1;
     }
@@ -554,7 +554,7 @@ void SetUpMapPlayerSlots(CLogicThread* self) {
         });
         EraseAndFreeUnwinding(&name);  // state 9
         if (PlayerOf(self->world, i).active != kActiveComputer) {
-            self->computer_players[i] = 0;
+            self->computer_players[i] = nullptr;
             continue;
         }
         NewComputerPlayer(self, i, kComputerCheckLine);

@@ -476,7 +476,7 @@ void DestroyListString(String* s) {
 void DestroyServerList(VectorBase* list) {
     list->vtable = vtables::kWCBareVectorBase_String;
     if (list->data != 0) {
-        watcom::ErrorHook(Word(list));
+        watcom::ErrorHook(list);
         for (std::int32_t i = 0; i < list->filled; ++i) {
             DestroyListString(static_cast<String*>(list->data) + i);
         }

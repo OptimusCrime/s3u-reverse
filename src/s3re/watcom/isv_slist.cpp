@@ -57,7 +57,7 @@ SLink* __fastcall WCIsvSListBase_Get(IsvSList* self, void* edx, std::int32_t ind
 std::uint32_t __fastcall WCIsvSListBase_Clear(IsvSList* self, void* edx);
 std::uint32_t __fastcall WCIsvSListBase_ClearAndDestroy(IsvSList* self, void* edx);
 SLink* __fastcall WCIsvSListIter_Advance(IsvSListIter* self, void* edx, std::int32_t steps);
-SLink* __fastcall WCPtrListBase_NewLink(IsvSList* self, void* edx, const std::uint32_t* value);
+SLink* __fastcall WCPtrListBase_NewLink(IsvSList* self, void* edx, void* const* value);
 
 using NextFn = decltype(&WCIsvSListBase_Next);
 S3RE_HOOK(0x0060b400, WCIsvSListBase_Next, NextFn, Original_WCIsvSListBase_Next, WCIsvSListBase_Next);
@@ -194,7 +194,7 @@ S3RE_HOOK(0x00463b50, WCPtrListBase_NewLink, NewLinkFn, Original_WCPtrListBase_N
 
 // Purpose: Makes a new link for a pointer list (from the list's own
 // allocator if it has one).
-SLink* __fastcall WCPtrListBase_NewLink(IsvSList* self, void* /*edx*/, const std::uint32_t* value) {
+SLink* __fastcall WCPtrListBase_NewLink(IsvSList* self, void* /*edx*/, void* const* value) {
     void* block;
     if (self->allocator != nullptr) {
         block = self->allocator(kLinkBytes);
@@ -204,7 +204,7 @@ SLink* __fastcall WCPtrListBase_NewLink(IsvSList* self, void* /*edx*/, const std
     auto* const link = static_cast<SLink*>(block);
     if (link != nullptr) {
         link->next = nullptr;
-        link->data = *value;
+        link->element = *value;
     }
     return link;
 }
@@ -298,7 +298,7 @@ std::uint32_t RunOp(const Functions& f, int op, std::uint8_t* arena, std::int32_
         case 5: return f.clearAndDestroy(list, nullptr);
         case 6: return Relative(f.advance(iter, nullptr, value));
         default:
-            return Relative(f.newLink(list, nullptr, reinterpret_cast<const std::uint32_t*>(arena + kValueAt)));
+            return Relative(f.newLink(list, nullptr, reinterpret_cast<void* const*>(arena + kValueAt)));
     }
 }
 

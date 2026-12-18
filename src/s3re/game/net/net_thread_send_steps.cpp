@@ -86,9 +86,6 @@ struct StepMessage {
 #pragma pack(pop)
 
 
-std::uint32_t Word(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
 std::uint32_t At(const watcom::VectorBase& v, std::uint32_t index) {
     return static_cast<const std::uint32_t*>(v.data)[index];
 }
@@ -157,9 +154,9 @@ void __fastcall CNetThread_SendStepMessages(net::NetThread* self, void*) {
         }
         // 0x46b393: the players.
         watcom::IntVector found;
-        const std::uint32_t result =
-            Word(g_gameSettings->SortedPlayerIdsOfType1(&found));
-        if (result != Word(&ids)) {
+        const watcom::VectorBase* const result =
+            g_gameSettings->SortedPlayerIdsOfType1(&found);
+        if (result != &ids) {
             ids.ResizeClampLength(0);
             ids.Assign(result);
         }
@@ -186,7 +183,7 @@ void __fastcall CNetThread_SendStepMessages(net::NetThread* self, void*) {
     if (ids.data == 0) {
         return;
     }
-    watcom::ErrorHook(Word(&ids));
+    watcom::ErrorHook(&ids);
     msvc6::GameOperatorDelete(ids.data);
 }
 

@@ -61,9 +61,6 @@ constexpr std::uint32_t kIdsCapacity = 10;
 constexpr std::uint32_t kIdsGrow = 5;
 constexpr std::uint32_t kNoStep = 0xFFFFFFFFu;
 
-std::uint32_t Word(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
 
 void DestroyIds(VectorBase* ids) {
     ids->vtable = vtables::kWCVectorBase_int;
@@ -85,9 +82,9 @@ std::uint32_t __fastcall CNetThread_MinActivePlayerStep(NetThread* self, void*) 
     ids.Construct(kIdsCapacity, kIdsGrow);
     ids.vtable = vtables::kWCValSortedVector_int;
     VectorBase fetched;  // filled by the callee
-    const std::uint32_t from =
-        Word(g_gameSettings->SortedPlayerIdsOfType1(&fetched));
-    if (Word(&ids) != from) {
+    const watcom::VectorBase* const from =
+        g_gameSettings->SortedPlayerIdsOfType1(&fetched);
+    if (&ids != from) {
         if (ids.Resize(0) != 0 && ids.length != 0) {
             ids.length = 0;
         }

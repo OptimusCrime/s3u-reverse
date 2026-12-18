@@ -697,7 +697,7 @@ void CompareFunctions(test::Context& ctx, const Functions& candidate, int cases)
     TestWorld test{buffer.world()};
     std::vector<std::uint8_t> computerBytes(sizeof(ComputerPlayer));
     auto* computer = reinterpret_cast<ComputerPlayer*>(computerBytes.data());
-    computer->message_queue = kQueue;
+    computer->message_queue = test::AnyPointer(kQueue);
     g_aiWorld = test.world;
     g_aiPlayer = computer;
     g_aiLandEvaluation = &test.land;

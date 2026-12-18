@@ -87,7 +87,7 @@ struct PlayerProtocol {
     void ReceivedOpenConnection(std::uint32_t value, std::uint32_t flag);
     void Reset();
     std::uint32_t ScalarDeletingDestructor(std::uint32_t flags);
-    std::uint32_t Send(std::uint32_t message);
+    std::uint32_t Send(const s3re::game::framework::CLMGeneric* message);
     void SendAcknowledgements();
     void SendQueuedMessages(std::uint32_t value);
     void SetClosed();
@@ -130,7 +130,7 @@ struct PlayerIndex {
     s3re::game::lobby_protocol::PlayerIndex* Construct(s3re::game::lobby::SocketAddress* key);
     s3re::game::lobby_protocol::PlayerIndex* Copy(const s3re::game::lobby_protocol::PlayerIndex* otherPtr);
     void Destroy();
-    std::uint32_t ScalarDeletingDestructor(std::uint32_t flags);
+    s3re::game::lobby_protocol::PlayerIndex* ScalarDeletingDestructor(std::uint32_t flags);
     // </generated methods>
 };
 static_assert(sizeof(PlayerIndex) == 12);

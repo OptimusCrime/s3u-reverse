@@ -328,7 +328,7 @@ std::uint32_t __fastcall CNetSession_ReceiveSetupMessage(net::NetSession* self, 
             if ((self->CombinedSyncFlags() & 1) != 0) {
                 self->complete = 1;
             } else {
-                watcom::ErrorHook(Settings());
+                watcom::ErrorHook(&g_gameSettings.get());
                 self->closed = 1;
                 S3RE_CALL_AS(kEmptyHook, NoOp, Member0)(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self)), nullptr);
             }

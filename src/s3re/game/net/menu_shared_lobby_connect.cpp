@@ -125,7 +125,7 @@ std::uint32_t DestroyLocal(watcom::VectorBase& v) {
     if (v.data == 0) {
         return 0;
     }
-    watcom::ErrorHook(Word(&v));
+    watcom::ErrorHook(&v);
     for (std::int32_t i = 0; i < v.filled; ++i) {
         msvc6::String* const element = reinterpret_cast<msvc6::String*>(v.Bytes() + static_cast<std::uint32_t>(i) * kStringBytes);
         element->Erase(0, g_stringNpos.get());

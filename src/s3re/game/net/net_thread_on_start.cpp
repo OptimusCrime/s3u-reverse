@@ -158,11 +158,11 @@ void FindPlayers(NetThread* thread) {
 // 0x46a7cb..0x46a816: ids = the settings' player ids of type 1.
 void FetchIds(VectorBase* ids) {
     watcom::IntVector fetched;  // filled by the callee
-    const std::uint32_t from =
-        Word(g_gameSettings->SortedPlayerIdsOfType1(&fetched));
+    const watcom::VectorBase* const from =
+        g_gameSettings->SortedPlayerIdsOfType1(&fetched);
     framework::UndoOnUnwind(
         [&] {
-            if (Word(ids) != from) {
+            if (ids != from) {
                 ids->ResizeClampLength(0);
                 watcom::IntVectorOf(ids)->Assign(from);
             }
@@ -262,7 +262,7 @@ void __fastcall CNetThread_OnStart(net::NetThread* self, void*) {
         });
     ids.vtable = vtables::kWCBareVectorBase_int;
     if (ids.data != 0) {
-        watcom::ErrorHook(Word(&ids));
+        watcom::ErrorHook(&ids);
         msvc6::GameOperatorDelete(ids.data);
     }
 }

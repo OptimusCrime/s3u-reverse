@@ -85,11 +85,11 @@ std::uint32_t* Data(const watcom::VectorBase& v) {
 void Append(watcom::VectorBase& v, std::uint32_t value) {
     std::int32_t index = static_cast<std::int32_t>(v.length);
     if (index < 0) {
-        watcom::ErrorHook(Word(&v));
+        watcom::ErrorHook(&v);
         index = 0;
     }
     if (v.length == v.capacity) {
-        watcom::ErrorHook(Word(&v));
+        watcom::ErrorHook(&v);
         if (v.grow == 0) {
             return;
         }

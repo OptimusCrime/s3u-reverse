@@ -87,7 +87,7 @@ struct IsvSList;
 struct SLink;
 struct VectorBase;
 std::uint32_t __fastcall RunningSessionVector_BareResize(s3re::watcom::VectorBase* self, void*, std::uint32_t n);  // 0x463510
-s3re::watcom::SLink* __fastcall WCPtrListBase_NewLink(s3re::watcom::IsvSList* self, void*, const std::uint32_t* value);  // 0x463b50
+s3re::watcom::SLink* __fastcall WCPtrListBase_NewLink(s3re::watcom::IsvSList* self, void*, void* const* value);  // 0x463b50
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -230,7 +230,7 @@ std::uint32_t OwnLobbyPlayer(MenuSharedData* shared, String* name) {
 void AddLocalPlayer(menus::CNetThread* thread, const msvc6::String* playerName, std::uint32_t id, String* lobbyName,
                     std::uint32_t guid[4]) {
     thread->local_player = thread->session->CreateLocalPlayer(playerName, id, lobbyName);
-    std::uint32_t value = Word(framework::CLocalPlayer::WaitableOf(thread->local_player));
+    void* value = framework::CLocalPlayer::WaitableOf(thread->local_player);
     framework::AppendLink(&thread->waits.waitables,
                           S3RE_CALL(kNewLink, watcom::WCPtrListBase_NewLink)(&thread->waits.waitables, nullptr, &value));
     thread->poll_countdown = kCountdown;

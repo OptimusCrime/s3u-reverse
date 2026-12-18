@@ -72,8 +72,8 @@ std::uint32_t IsHost() {
     return g_gameSettings->IsHost();
 }
 
-std::uint32_t Push(std::uint32_t queue, const std::uint8_t* message) {
-    using Fn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, const std::uint8_t* dwords,
+std::uint32_t Push(MessageQueue* queue, const std::uint8_t* message) {
+    using Fn = std::uint32_t(__fastcall*)(MessageQueue* self, void* edx, const std::uint8_t* dwords,
                                           std::uint32_t count, std::uint32_t signal);
     return S3RE_CALL_AS(kPush, replay::Hooked_MessageQueue_Push, Fn)(queue, nullptr, message, message[2] >> 2, 1);
 }
@@ -173,7 +173,7 @@ void ComparePrioritize(test::Context& ctx, PrioritizeFn candidate, int cases) {
     g_aiWorld = world;
     std::vector<std::uint8_t> computerBytes(sizeof(ComputerPlayer));
     auto* computer = reinterpret_cast<ComputerPlayer*>(computerBytes.data());
-    computer->message_queue = kQueue;
+    computer->message_queue = test::AnyPointer(kQueue);
     g_aiPlayer = computer;
 
     std::vector<PushRecord>* log = nullptr;

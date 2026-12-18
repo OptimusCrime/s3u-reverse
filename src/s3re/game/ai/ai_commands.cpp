@@ -175,8 +175,8 @@ std::uint32_t IsHost() {
     return g_gameSettings->IsHost();
 }
 
-std::uint32_t Push(std::uint32_t queue, const std::uint8_t* message) {
-    using Fn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, const std::uint8_t* dwords,
+std::uint32_t Push(MessageQueue* queue, const std::uint8_t* message) {
+    using Fn = std::uint32_t(__fastcall*)(MessageQueue* self, void* edx, const std::uint8_t* dwords,
                                           std::uint32_t count, std::uint32_t signal);
     return S3RE_CALL_AS(kPush, replay::Hooked_MessageQueue_Push, Fn)(queue, nullptr, message, message[kSizeByte] >> 2, 1);
 }
@@ -599,7 +599,7 @@ struct Inputs {
 
 struct Saved {
     AiCommandSender sender = g_aiCommandSender.get();
-    std::uint32_t militaryQueue = g_aiMilitaryQueue;
+    MessageQueue* militaryQueue = g_aiMilitaryQueue;
     ComputerPlayer* player = g_aiPlayer;
     CGameData* world = g_aiWorld;
     CGameData* mapWorld = g_aiMapWorld;
@@ -717,9 +717,9 @@ void CompareSenders(test::Context& ctx, const Senders& candidate, int cases) {
     g_aiMapWorld = world;
     std::vector<std::uint8_t> playerBytes(sizeof(ComputerPlayer));
     auto* player = reinterpret_cast<ComputerPlayer*>(playerBytes.data());
-    player->message_queue = kQueue;
+    player->message_queue = test::AnyPointer(kQueue);
     g_aiPlayer = player;
-    g_aiMilitaryQueue = kMilitaryQueue;
+    g_aiMilitaryQueue = test::AnyPointer(kMilitaryQueue);
 
     Inputs in{};
     test::CalleeStubs stubs;

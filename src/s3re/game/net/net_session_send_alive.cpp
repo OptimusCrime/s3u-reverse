@@ -83,9 +83,11 @@ struct AliveMessage {
 #pragma pack(pop)
 static_assert(sizeof(AliveMessage) == kMessageBytes);
 
+#if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
+#endif  // S3RE_WITH_TESTS
 }  // namespace
 
 void __fastcall CNetSession_SendAliveToPlayers(net::NetSession* self, void* edx);
@@ -107,9 +109,9 @@ void __fastcall CNetSession_SendAliveToPlayers(net::NetSession* self, void*) {
         g_gameSettings->LocalPlayerId());
     if (message.player != kNoPlayerByte) {
         watcom::IntVector fetched;  // filled by the callee
-        const std::uint32_t from =
-            Word(g_gameSettings->SortedPlayerIdsOfType1(&fetched));
-        if (Word(&ids) != from) {
+        const watcom::VectorBase* const from =
+            g_gameSettings->SortedPlayerIdsOfType1(&fetched);
+        if (&ids != from) {
             if (ids.Resize(0) != 0 && ids.length != 0) {
                 ids.length = 0;
             }

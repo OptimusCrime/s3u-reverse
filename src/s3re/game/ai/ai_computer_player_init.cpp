@@ -129,7 +129,7 @@ void StartArea(ComputerPlayer& self, std::uint32_t area) {
 }  // namespace
 
 ComputerPlayer* __fastcall CComputerPlayer_Construct(ComputerPlayer* self, void* edx, s3re::game::CGameData* world,
-                                                     std::uint32_t queue, std::uint32_t player, std::uint32_t first);
+                                                     s3re::game::MessageQueue* queue, std::uint32_t player, std::uint32_t first);
 void __fastcall CComputerPlayer_Init(ComputerPlayer* self, void* edx);
 
 using ComputerPlayerConstructFn = decltype(&CComputerPlayer_Construct);
@@ -142,7 +142,7 @@ S3RE_HOOK(0x00550a30, CComputerPlayer_Init, ComputerPlayerInitFn, Original_CComp
 // Purpose: Makes a computer player at the start of a game (or when a human
 // player drops out of a network game).
 ComputerPlayer* __fastcall CComputerPlayer_Construct(ComputerPlayer* self, void* /*edx*/, s3re::game::CGameData* world,
-                                                     std::uint32_t queue, std::uint32_t player, std::uint32_t first) {
+                                                     s3re::game::MessageQueue* queue, std::uint32_t player, std::uint32_t first) {
     reinterpret_cast<framework::CObject*>(self)->Construct();
     self->world = world;
     self->message_queue = queue;
@@ -377,13 +377,13 @@ void CompareInit(test::Context& ctx, const InitFns& ours, int cases) {
             object->world = reinterpret_cast<CGameData*>(world);
             object->player = player;
             object->setup_index = start[0] % 3u;
-            object->message_queue = kQueue;
+            object->message_queue = test::AnyPointer(kQueue);
             Outcome& out = outcome[side];
             log = &out.messages;
             if (construct) {
-                if (!S3RE_EXPECT_EQ(
-                        fns[side]->construct(object, nullptr, test::AnyPointer(world), kQueue, player, first),
-                        object)) {
+                if (!S3RE_EXPECT_EQ(fns[side]->construct(object, nullptr, test::AnyPointer(world),
+                                                         test::AnyPointer(kQueue), player, first),
+                                    object)) {
                     ctx.Fail(__FILE__, __LINE__, "  case %d: EAX", i);
                 }
             } else {

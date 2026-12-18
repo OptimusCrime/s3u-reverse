@@ -290,7 +290,7 @@ void CompareOrders(test::Context& ctx, const OrderFunctions& candidate, int case
     CGameData* world = buffer.world();
     std::vector<std::uint8_t> computer(sizeof(ComputerPlayer));
     auto* player = reinterpret_cast<ComputerPlayer*>(computer.data());
-    player->message_queue = kQueue;
+    player->message_queue = test::AnyPointer(kQueue);
     NodeLists lists;
     g_aiWorld = world;
     g_aiPlayer = player;

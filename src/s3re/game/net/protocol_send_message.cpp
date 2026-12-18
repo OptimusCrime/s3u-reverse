@@ -104,9 +104,8 @@ void CountMessage(LobbyProtocol* self, void* message) {
 }
 
 void SendToEntry(LobbyProtocol* self, std::uint32_t index, void* message) {
-    const auto* entry =
-        Ptr(reinterpret_cast<const lobby_protocol::PlayerIndex*>(self->players.Bytes() + index * sizeof(PlayerIndex)));
-    entry->protocol->Send(Word(message));
+    const auto* entry = Ptr(&self->players[index]);
+    entry->protocol->Send(static_cast<const framework::CLMGeneric*>(message));
 }
 
 // The index of the player `key` in the index (-1: none).

@@ -109,9 +109,6 @@ constexpr std::uint32_t kPendingGraceMs = 10000;  // an unacknowledged packet ma
 #pragma pack(pop)
 
 
-std::uint32_t Word(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
 std::uint32_t* Words(std::uint32_t address) {
     return reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(address));
 }
@@ -144,11 +141,11 @@ void __fastcall CNetThread_ReportSilentPlayers(net::NetThread* self, void*) {
             if (self->is_host != 0 && self->ttp_refused == 0) {
                 const std::uint32_t now = self->now;
                 VectorBase ids;
-                const std::uint32_t from =
-                    Word(g_gameSettings->SortedPlayerIdsOfType1(&ids));
+                const watcom::VectorBase* const from =
+                    g_gameSettings->SortedPlayerIdsOfType1(&ids);
                 framework::UndoOnUnwind(  // state 1
                     [&] {
-                        if (Word(&players) != from) {
+                        if (&players != from) {
                             players.ResizeClampLength(0);
                             players.Assign(from);
                         }
@@ -206,7 +203,7 @@ void __fastcall CNetThread_ReportSilentPlayers(net::NetThread* self, void*) {
         [&] {
             players.vtable = kIntBareVtable;
             if (players.data != 0) {
-                watcom::ErrorHook(Word(&players));
+                watcom::ErrorHook(&players);
                 msvc6::GameOperatorDelete(players.data);
             }
         },

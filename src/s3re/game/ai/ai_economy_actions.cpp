@@ -209,7 +209,7 @@ void CompareActions(test::Context& ctx, const ActionFunctions& candidate, int ca
     auto* computer = reinterpret_cast<ComputerPlayer*>(computerBytes.data());
     auto* setup = reinterpret_cast<AiPlayerSetup*>(setupBytes.data());
     auto* agent = reinterpret_cast<EconomyAgent*>(agentBytes.data());
-    computer->message_queue = kQueue;
+    computer->message_queue = test::AnyPointer(kQueue);
     g_aiWorld = world;
     g_aiPlayer = computer;
     g_aiPlayerSetup = setup;

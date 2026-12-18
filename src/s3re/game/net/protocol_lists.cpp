@@ -131,7 +131,7 @@ std::uint32_t CopyMessages(watcom::VectorBase* self, const void* other) {
 
 std::uint32_t __fastcall Lobby_MessageVector_Assign_60a2f0(s3re::watcom::VectorBase* self, void* edx, const s3re::watcom::VectorBase* other);
 std::uint32_t __fastcall Lobby_MessageVector_CopyContents_60a350(s3re::watcom::VectorBase* self, void* edx, const s3re::watcom::VectorBase* other);
-std::uint32_t __fastcall Lobby_DictFindOrInsert_60a7a0(void* self, void* edx, std::uint32_t key);
+std::uint32_t* __fastcall Lobby_DictFindOrInsert_60a7a0(void* self, void* edx, const std::uint32_t* key);
 std::uint32_t __fastcall Lobby_DwordVector_RemoveAt_60b1e0(void* self, void* edx, std::uint32_t index);
 std::uint32_t __fastcall Lobby_PlayerIndexVector_RemoveAt_60b220(void* self, void* edx, std::uint32_t index);
 
@@ -164,11 +164,11 @@ S3RE_HOOK(0x0060a7a0, Lobby_DictFindOrInsert_60a7a0, decltype(&Lobby_DictFindOrI
 
 // Purpose: The value stored under a key in a protocol dictionary, adding an
 // entry for the key when there is none (operator[]).
-std::uint32_t __fastcall Lobby_DictFindOrInsert_60a7a0(void* self, void* /*edx*/, std::uint32_t key) {
+std::uint32_t* __fastcall Lobby_DictFindOrInsert_60a7a0(void* self, void* /*edx*/, const std::uint32_t* key) {
     ProtocolDict* const dict = static_cast<ProtocolDict*>(self);
-    dict->lookupKey = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(key));
-    const std::uint32_t* const node = watcom::SkipListOf(self)->FindOrInsert(&dict->lookupKey);
-    return node != nullptr ? Address(node) - kValueOffset : 0;
+    dict->lookupKey = *key;
+    std::uint32_t* const node = watcom::SkipListOf(self)->FindOrInsert(&dict->lookupKey);
+    return node != nullptr ? node - kValueOffset / sizeof(std::uint32_t) : nullptr;
 }
 
 S3RE_HOOK(0x0060b1e0, Lobby_DwordVector_RemoveAt_60b1e0, decltype(&Lobby_DwordVector_RemoveAt_60b1e0), Original_Lobby_DwordVector_RemoveAt_60b1e0,
@@ -229,12 +229,12 @@ struct Ops {
 };
 
 Ops OriginalOps() {
-    return {test::AnyFunction(Original_Lobby_MessageVector_Assign_60a2f0), test::AnyFunction(Original_Lobby_MessageVector_CopyContents_60a350), Original_Lobby_DictFindOrInsert_60a7a0,
+    return {test::AnyFunction(Original_Lobby_MessageVector_Assign_60a2f0), test::AnyFunction(Original_Lobby_MessageVector_CopyContents_60a350), static_cast<This1Fn>(test::AnyFunction(Original_Lobby_DictFindOrInsert_60a7a0)),
             Original_Lobby_DwordVector_RemoveAt_60b1e0, Original_Lobby_PlayerIndexVector_RemoveAt_60b220};
 }
 
 Ops OurOps() {
-    return {test::AnyFunction(&Lobby_MessageVector_Assign_60a2f0), test::AnyFunction(&Lobby_MessageVector_CopyContents_60a350), &Lobby_DictFindOrInsert_60a7a0,
+    return {test::AnyFunction(&Lobby_MessageVector_Assign_60a2f0), test::AnyFunction(&Lobby_MessageVector_CopyContents_60a350), static_cast<This1Fn>(test::AnyFunction(&Lobby_DictFindOrInsert_60a7a0)),
             &Lobby_DwordVector_RemoveAt_60b1e0, &Lobby_PlayerIndexVector_RemoveAt_60b220};
 }
 

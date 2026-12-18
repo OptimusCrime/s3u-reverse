@@ -96,9 +96,6 @@ constexpr std::uint32_t kMinMeasured = 2;
 using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c);
 
-std::uint32_t Word(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
 std::uint32_t* Words(std::uint32_t address) { return reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(address)); }
 std::uint32_t At(VectorBase* vector, std::uint32_t i) {
     const std::uint32_t at =
@@ -172,9 +169,9 @@ void __fastcall CNetThread_OnPingTimeReceived(NetThread* self, void*, std::uint3
     // 0x46ee76..0x46f043: the worst average.
     self->ping = 0;
     watcom::IntVector fetched;  // filled by the callee
-    const std::uint32_t from =
-        Word(g_gameSettings->SortedPlayerIdsOfType1(&fetched));
-    if (Word(&ids) != from) {
+    const watcom::VectorBase* const from =
+        g_gameSettings->SortedPlayerIdsOfType1(&fetched);
+    if (&ids != from) {
         if (ids.Resize(0) != 0 && ids.length != 0) {
             ids.length = 0;
         }

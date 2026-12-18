@@ -590,7 +590,7 @@ struct CLMGeneric {
     s3re::watcom::VectorBase* ReadDwordList(s3re::watcom::VectorBase* result);
     s3re::msvc6::String* ReadString(s3re::msvc6::String* result, std::int32_t* offset);
     s3re::watcom::VectorBase* ReadTextList(s3re::watcom::VectorBase* result, std::uint32_t* cursor);
-    std::uint32_t ScalarDeletingDestructor(std::uint32_t flags);
+    s3re::game::framework::CLMGeneric* ScalarDeletingDestructor(std::uint32_t flags);
     void SetHeader(std::uint32_t header);
     std::uint32_t Write(const void* p, std::uint32_t n);
     std::uint32_t WriteDword(std::uint32_t value);
@@ -623,13 +623,13 @@ struct CLMMessageBlock {
     s3re::game::framework::CLMMessageBlock* Assign(const s3re::game::framework::CLMMessageBlock* other);
     std::uint32_t Clear();
     s3re::game::framework::CLMMessageBlock* Construct(s3re::game::lobby::SocketAddress* key, std::uint32_t messageId);
-    std::uint32_t ConstructFromBytes(s3re::game::lobby::SocketAddress* key, const void* p, std::uint32_t n);
+    s3re::game::framework::CLMMessageBlock* ConstructFromBytes(s3re::game::lobby::SocketAddress* key, const void* p, std::uint32_t n);
     s3re::game::framework::CLMMessageBlock* Copy(const s3re::game::framework::CLMMessageBlock* other);
     void Destroy();
     std::uint32_t FirstMessageId();
     s3re::watcom::VectorBase* GetMessages(s3re::watcom::VectorBase* result);
     std::uint32_t* GetResendAt(std::uint32_t* out);
-    std::uint32_t ScalarDeletingDestructor(std::uint32_t flags);
+    s3re::game::framework::CLMMessageBlock* ScalarDeletingDestructor(std::uint32_t flags);
     void ScheduleResend(std::uint32_t now);
     void SetSent(std::uint32_t time);
     // </generated methods>

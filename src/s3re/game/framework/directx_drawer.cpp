@@ -84,7 +84,7 @@ SLink* __fastcall WCIsvSListBase_Get(IsvSList* self, void* /*edx*/, std::int32_t
 SLink* __fastcall WCIsvSListIter_Advance(IsvSListIter* self, void* /*edx*/,
                                          std::int32_t steps);  // ../watcom/isv_slist.cpp
 SLink* __fastcall WCPtrListBase_NewLink(IsvSList* self, void* /*edx*/,
-                                        const std::uint32_t* value);  // ../watcom/isv_slist.cpp
+                                        void* const* value);  // ../watcom/isv_slist.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -171,8 +171,7 @@ PtrSListIter MakeIterator(PtrSList* list, std::uint32_t vtable) {
 // inserted and made the last; without one the error hook. Returns insert's
 // result or 0.
 std::uint32_t Append(PtrSList* list, void* element) {
-    using NewLinkFn = Link*(__fastcall*)(PtrSList* self, void* edx, void* const* value);
-    Link* const link = S3RE_CALL(kListNewLink, watcom::WCPtrListBase_NewLink)(list, nullptr, reinterpret_cast<const std::uint32_t*>(&element));
+    Link* const link = S3RE_CALL(kListNewLink, watcom::WCPtrListBase_NewLink)(list, nullptr, &element);
     if (link == nullptr) {
         return 0;  // (error hook)
     }

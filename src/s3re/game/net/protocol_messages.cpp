@@ -341,7 +341,7 @@ String* __fastcall Lobby_CLMGeneric_ReadString(framework::CLMGeneric* self, void
 s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMGeneric_ConstructFromData(s3re::game::framework::CLMGeneric* self, void* edx, const void* data,
                                                             std::uint32_t size, std::int32_t maxSize);
 s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMGeneric_ConstructEmpty(s3re::game::framework::CLMGeneric* self, void* edx);
-std::uint32_t __fastcall Lobby_CLMGeneric_ScalarDeletingDestructor(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t flags);
+s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMGeneric_ScalarDeletingDestructor(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t flags);
 s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMMessageId_Construct(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t id);
 std::uint32_t __fastcall Lobby_CLMMessageId_GetMessageId(s3re::game::framework::CLMGeneric* self, void* edx);
 s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMAcknowledgeMessages_Construct(s3re::game::framework::CLMGeneric* self, void* edx);
@@ -353,10 +353,10 @@ s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMOpenConnection_Construct(
 s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMAdjustConnectionTimeout_Construct(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t value);
 s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_Construct(s3re::game::framework::CLMMessageBlock* self, void* edx, s3re::game::lobby::SocketAddress* key,
                                                          std::uint32_t messageId);
-std::uint32_t __fastcall Lobby_CLMMessageBlock_ConstructFromBytes(s3re::game::framework::CLMMessageBlock* self, void* edx, s3re::game::lobby::SocketAddress* key,
+s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_ConstructFromBytes(s3re::game::framework::CLMMessageBlock* self, void* edx, s3re::game::lobby::SocketAddress* key,
                                                                   const void* p, std::uint32_t n);
 void __fastcall Lobby_CLMMessageBlock_Destroy(s3re::game::framework::CLMMessageBlock* self, void* edx);
-std::uint32_t __fastcall Lobby_CLMMessageBlock_ScalarDeletingDestructor(s3re::game::framework::CLMMessageBlock* self, void* edx, std::uint32_t flags);
+s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_ScalarDeletingDestructor(s3re::game::framework::CLMMessageBlock* self, void* edx, std::uint32_t flags);
 s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_Assign(framework::CLMMessageBlock* self, void* edx, const s3re::game::framework::CLMMessageBlock* other);
 std::uint32_t* __fastcall Lobby_CLMMessageBlock_GetResendAt(framework::CLMMessageBlock* self, void* edx, std::uint32_t* out);
 void __fastcall Lobby_CLMMessageBlock_SetSent(framework::CLMMessageBlock* self, void* edx, std::uint32_t time);
@@ -365,7 +365,7 @@ void __fastcall Lobby_CLMMessageBlock_AppendMessage(framework::CLMMessageBlock* 
 void __fastcall Lobby_CLMMessageBlock_AppendMessageId(framework::CLMMessageBlock* self, void* edx, std::uint32_t id);
 std::uint32_t __fastcall Lobby_CLMMessageBlock_FirstMessageId(framework::CLMMessageBlock* self, void* edx);
 std::uint32_t __fastcall Lobby_CLMMessageBlock_Clear(framework::CLMMessageBlock* self, void* edx);
-std::uint32_t __fastcall Lobby_ResetRecord_603ef0(void* self, void* edx);
+void* __fastcall Lobby_ResetRecord_603ef0(void* self, void* edx);
 
 namespace {
 
@@ -604,12 +604,12 @@ S3RE_HOOK(0x00601e60, Lobby_CLMGeneric_ScalarDeletingDestructor, decltype(&Lobby
           Original_Lobby_CLMGeneric_ScalarDeletingDestructor, Lobby_CLMGeneric_ScalarDeletingDestructor);
 
 // Purpose: Destroys a protocol message and frees it when asked (`delete`).
-std::uint32_t __fastcall Lobby_CLMGeneric_ScalarDeletingDestructor(framework::CLMGeneric* self, void* /*edx*/, std::uint32_t flags) {
+s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMGeneric_ScalarDeletingDestructor(framework::CLMGeneric* self, void* /*edx*/, std::uint32_t flags) {
     self->Destroy();
     if ((flags & kDeleteFlag) != 0) {
         msvc6::GameOperatorDelete(self);
     }
-    return Address(self);
+    return self;
 }
 
 // --- the message classes ----------------------------------------------------
@@ -754,11 +754,11 @@ S3RE_HOOK(0x00601400, Lobby_CLMMessageBlock_ConstructFromBytes, decltype(&Lobby_
 
 // Purpose: Constructor of a block of protocol messages from their bytes
 // (probably a received block).
-std::uint32_t __fastcall Lobby_CLMMessageBlock_ConstructFromBytes(s3re::game::framework::CLMMessageBlock* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key,
+s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_ConstructFromBytes(s3re::game::framework::CLMMessageBlock* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key,
                                                                   const void* p, std::uint32_t n) {
     ConstructBlockStart(self, key);
     MessageBlock(self)->block.AppendBytes(p, n);
-    return Address(self);
+    return self;
 }
 
 S3RE_HOOK(0x006014b0, Lobby_CLMMessageBlock_Destroy,decltype(&Lobby_CLMMessageBlock_Destroy), Original_Lobby_CLMMessageBlock_Destroy,
@@ -775,13 +775,13 @@ S3RE_HOOK(0x006013e0, Lobby_CLMMessageBlock_ScalarDeletingDestructor, decltype(&
           Original_Lobby_CLMMessageBlock_ScalarDeletingDestructor, Lobby_CLMMessageBlock_ScalarDeletingDestructor);
 
 // Purpose: Destroys a block of protocol messages and frees it when asked.
-std::uint32_t __fastcall Lobby_CLMMessageBlock_ScalarDeletingDestructor(framework::CLMMessageBlock* self, void* /*edx*/,
+s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_ScalarDeletingDestructor(framework::CLMMessageBlock* self, void* /*edx*/,
                                                                         std::uint32_t flags) {
     self->Destroy();
     if ((flags & kDeleteFlag) != 0) {
         msvc6::GameOperatorDelete(self);
     }
-    return Address(self);
+    return self;
 }
 
 S3RE_HOOK(0x00601510, Lobby_CLMMessageBlock_Assign, decltype(&Lobby_CLMMessageBlock_Assign), Original_Lobby_CLMMessageBlock_Assign,
@@ -899,13 +899,13 @@ S3RE_HOOK(0x00603ef0, Lobby_ResetRecord_603ef0, decltype(&Lobby_ResetRecord_603e
 
 // Purpose: Resets four fields of a lobby protocol record (which one is not
 // known; no caller identified it yet).
-std::uint32_t __fastcall Lobby_ResetRecord_603ef0(void* self, void* /*edx*/) {
+void* __fastcall Lobby_ResetRecord_603ef0(void* self, void* /*edx*/) {
     auto* const fields = static_cast<std::uint32_t*>(self);  // raw-ok: unidentified record
     fields[0] = 0;
     fields[1] = 0;
     fields[5] = 0;
     fields[6] = 0;
-    return Address(self);
+    return self;
 }
 
 #if S3RE_WITH_TESTS
@@ -995,7 +995,7 @@ Ops OriginalOps() {
             static_cast<This1Fn>(test::AnyFunction(Original_Lobby_CLMMessageBlock_AppendMessageId)),
             reinterpret_cast<ThisFn>(Original_Lobby_CLMMessageBlock_FirstMessageId),
             reinterpret_cast<ThisFn>(Original_Lobby_CLMMessageBlock_Clear),
-            Original_Lobby_ResetRecord_603ef0};
+            static_cast<ThisFn>(test::AnyFunction(Original_Lobby_ResetRecord_603ef0))};
 }
 
 Ops OurOps() {
@@ -1033,7 +1033,7 @@ Ops OurOps() {
             static_cast<This1Fn>(test::AnyFunction(&Lobby_CLMMessageBlock_AppendMessageId)),
             reinterpret_cast<ThisFn>(&Lobby_CLMMessageBlock_FirstMessageId),
             reinterpret_cast<ThisFn>(&Lobby_CLMMessageBlock_Clear),
-            &Lobby_ResetRecord_603ef0};
+            static_cast<ThisFn>(test::AnyFunction(&Lobby_ResetRecord_603ef0))};
 }
 
 constexpr int kMessages = 3;

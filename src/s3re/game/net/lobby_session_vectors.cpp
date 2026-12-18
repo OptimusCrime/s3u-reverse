@@ -116,7 +116,9 @@ constexpr std::uint32_t kChatMessageBytes = 0x20;
 constexpr std::uint32_t kPrivateChatBytes = 0x17c;
 constexpr std::uint32_t kElementDestroyArg = 0;  // slot 0's argument (no delete)
 
+#if S3RE_WITH_TESTS
 std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
+#endif  // S3RE_WITH_TESTS
 #if S3RE_WITH_TESTS
 watcom::VectorBase* AsPointer(std::uint32_t value) { return reinterpret_cast<watcom::VectorBase*>(value); }
 #endif  // S3RE_WITH_TESTS
@@ -163,7 +165,7 @@ void DestroyLocalInline(const VectorKind& kind, watcom::VectorBase* local) {
     if (local->data == 0) {
         return;
     }
-    watcom::ErrorHook(Address(local));
+    watcom::ErrorHook(local);
     for (std::int32_t i = 0; i < local->filled; ++i) {
         void* const element =
             static_cast<std::uint8_t*>(local->data) + static_cast<std::uint32_t>(i) * kind.elementBytes;

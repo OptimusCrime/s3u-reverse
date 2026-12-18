@@ -124,6 +124,7 @@ using Wrap0 = std::uint32_t(__stdcall*)();
 using Wrap1 = std::uint32_t(__fastcall*)(std::uint32_t);
 using Wrap2 = std::uint32_t(__fastcall*)(std::uint32_t, std::uint32_t);
 using Wrap3 = std::uint32_t(__fastcall*)(std::uint32_t, std::uint32_t, std::uint32_t);
+using Wrap5 = std::uint32_t(__fastcall*)(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
 using Wrap6 = std::uint32_t(__fastcall*)(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
                                          std::uint32_t);
 
@@ -135,40 +136,39 @@ std::uint32_t __stdcall Call0() {
     return api != nullptr ? api() : Missing;
 }
 
-template <WinsockEntry E, std::uint32_t Missing>
-std::uint32_t __stdcall CallStack1(std::uint32_t a) {
-    auto api = reinterpret_cast<Api1>(Entry(E));
-    return api != nullptr ? api(a) : Missing;
-}
-
-template <WinsockEntry E, std::uint32_t Missing>
-std::uint32_t __fastcall Call1(std::uint32_t a) {
-    auto api = reinterpret_cast<Api1>(Entry(E));
-    return api != nullptr ? api(a) : Missing;
-}
-
 template <WinsockEntry E>
-std::uint32_t __fastcall Call2(std::uint32_t a, std::uint32_t b) {
-    auto api = reinterpret_cast<Api2>(Entry(E));
+char* __stdcall CallStack1(std::uint32_t a) {
+    auto api = reinterpret_cast<char*(__stdcall*)(std::uint32_t)>(Entry(E));
+    return api != nullptr ? api(a) : nullptr;
+}
+
+template <WinsockEntry E, std::uint32_t Missing, typename A>
+std::uint32_t __fastcall Call1(A a) {
+    auto api = reinterpret_cast<std::uint32_t(__stdcall*)(A)>(Entry(E));
+    return api != nullptr ? api(a) : Missing;
+}
+
+template <WinsockEntry E, typename A, typename B>
+std::uint32_t __fastcall Call2(A a, B b) {
+    auto api = reinterpret_cast<std::uint32_t(__stdcall*)(A, B)>(Entry(E));
     return api != nullptr ? api(a, b) : kWsaEFault;
 }
 
-template <WinsockEntry E>
-std::uint32_t __fastcall Call3(std::uint32_t a, std::uint32_t b, std::uint32_t c) {
-    auto api = reinterpret_cast<Api3>(Entry(E));
+template <WinsockEntry E, typename A, typename B, typename C>
+std::uint32_t __fastcall Call3(A a, B b, C c) {
+    auto api = reinterpret_cast<std::uint32_t(__stdcall*)(A, B, C)>(Entry(E));
     return api != nullptr ? api(a, b, c) : kWsaEFault;
 }
 
-template <WinsockEntry E>
-std::uint32_t __fastcall Call5(std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d, std::uint32_t e) {
-    auto api = reinterpret_cast<Api5>(Entry(E));
+template <WinsockEntry E, typename A, typename B, typename C, typename D, typename F>
+std::uint32_t __fastcall Call5(A a, B b, C c, D d, F e) {
+    auto api = reinterpret_cast<std::uint32_t(__stdcall*)(A, B, C, D, F)>(Entry(E));
     return api != nullptr ? api(a, b, c, d, e) : kWsaEFault;
 }
 
-template <WinsockEntry E>
-std::uint32_t __fastcall Call6(std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d, std::uint32_t e,
-                               std::uint32_t f) {
-    auto api = reinterpret_cast<Api6>(Entry(E));
+template <WinsockEntry E, typename A, typename B, typename C, typename D, typename F, typename G>
+std::uint32_t __fastcall Call6(A a, B b, C c, D d, F e, G f) {
+    auto api = reinterpret_cast<std::uint32_t(__stdcall*)(A, B, C, D, F, G)>(Entry(E));
     return api != nullptr ? api(a, b, c, d, e, f) : kWsaEFault;
 }
 
@@ -180,10 +180,10 @@ std::uint32_t __fastcall Call6(std::uint32_t a, std::uint32_t b, std::uint32_t c
 std::uint32_t __fastcall Lobby_Winsock_socket(std::uint32_t af, std::uint32_t type, std::uint32_t protocol) {
     return Call3<kSocket>(af, type, protocol);
 }
-std::uint32_t __fastcall Lobby_Winsock_bind(std::uint32_t s, std::uint32_t name, std::uint32_t length) {
+std::uint32_t __fastcall Lobby_Winsock_bind(std::uint32_t s, const void* name, std::uint32_t length) {
     return Call3<kBind>(s, name, length);
 }
-std::uint32_t __fastcall Lobby_Winsock_getsockname(std::uint32_t s, std::uint32_t name, std::uint32_t length) {
+std::uint32_t __fastcall Lobby_Winsock_getsockname(std::uint32_t s, void* name, std::uint32_t* length) {
     return Call3<kGetSockName>(s, name, length);
 }
 std::uint32_t __fastcall Lobby_Winsock_htonl(std::uint32_t value) {
@@ -192,22 +192,22 @@ std::uint32_t __fastcall Lobby_Winsock_htonl(std::uint32_t value) {
 std::uint32_t __fastcall Lobby_Winsock_htons(std::uint32_t value) {
     return Call1<kHtons, kWsaEFault>(value);
 }
-std::uint32_t __fastcall Lobby_Winsock_inet_addr(std::uint32_t text) {
+std::uint32_t __fastcall Lobby_Winsock_inet_addr(const char* text) {
     return Call1<kInetAddr, kWsaEFault>(text);
 }
 std::uint32_t __fastcall Lobby_Winsock_ntohs(std::uint32_t value) {
     return Call1<kNtohs, kWsaEFault>(value);
 }
 char* __stdcall Lobby_Winsock_inet_ntoa(std::uint32_t address) {
-    return reinterpret_cast<char*>(CallStack1<kInetNtoa, 0>(address));
+    return CallStack1<kInetNtoa>(address);
 }
 std::uint32_t __stdcall Lobby_Winsock_WSAGetLastError() {
     return Call0<kWSAGetLastError, kWsaEFault>();
 }
 std::uint32_t __fastcall Lobby_Winsock_gethostbyname(const char* name) {
-    return Call1<kGetHostByName, 0>(reinterpret_cast<std::uintptr_t>(name));
+    return Call1<kGetHostByName, 0>(name);
 }
-std::uint32_t __fastcall Lobby_Winsock_WSAStartup(std::uint32_t version, std::uint32_t data) {
+std::uint32_t __fastcall Lobby_Winsock_WSAStartup(std::uint32_t version, void* data) {
     return Call2<kWSAStartup>(version, data);
 }
 std::uint32_t __stdcall Lobby_Winsock_WSACleanup() {
@@ -219,16 +219,16 @@ std::uint32_t __fastcall Lobby_Winsock_closesocket(std::uint32_t s) {
 std::uint32_t __fastcall Lobby_Winsock_shutdown(std::uint32_t s, std::uint32_t how) {
     return Call2<kShutdown>(s, how);
 }
-std::uint32_t __fastcall Lobby_Winsock_sendto(std::uint32_t s, std::uint32_t buffer, std::uint32_t length,
-                                              std::uint32_t flags, std::uint32_t to, std::uint32_t toLength) {
+std::uint32_t __fastcall Lobby_Winsock_sendto(std::uint32_t s, const void* buffer, std::uint32_t length,
+                                              std::uint32_t flags, const void* to, std::uint32_t toLength) {
     return Call6<kSendTo>(s, buffer, length, flags, to, toLength);
 }
-std::uint32_t __fastcall Lobby_Winsock_recvfrom(std::uint32_t s, std::uint32_t buffer, std::uint32_t length,
-                                                std::uint32_t flags, std::uint32_t from, std::uint32_t fromLength) {
+std::uint32_t __fastcall Lobby_Winsock_recvfrom(std::uint32_t s, void* buffer, std::uint32_t length,
+                                                std::uint32_t flags, void* from, std::uint32_t* fromLength) {
     return Call6<kRecvFrom>(s, buffer, length, flags, from, fromLength);
 }
-std::uint32_t __fastcall Lobby_Winsock_select(std::uint32_t count, std::uint32_t read, std::uint32_t write,
-                                              std::uint32_t except, std::uint32_t timeout) {
+std::uint32_t __fastcall Lobby_Winsock_select(std::uint32_t count, void* read, void* write,
+                                              void* except, const void* timeout) {
     return Call5<kSelect>(count, read, write, except, timeout);
 }
 
@@ -254,8 +254,7 @@ S3RE_HOOK(0x005ec920, Lobby_Winsock_closesocket, decltype(&Lobby_Winsock_closeso
 S3RE_HOOK(0x005ec940, Lobby_Winsock_shutdown, decltype(&Lobby_Winsock_shutdown), Original_Lobby_Winsock_shutdown, Lobby_Winsock_shutdown);
 S3RE_HOOK(0x005ec960, Lobby_Winsock_sendto, decltype(&Lobby_Winsock_sendto), Original_Lobby_Winsock_sendto, Lobby_Winsock_sendto);
 S3RE_HOOK(0x005ec990, Lobby_Winsock_recvfrom, decltype(&Lobby_Winsock_recvfrom), Original_Lobby_Winsock_recvfrom, Lobby_Winsock_recvfrom);
-using Wrap5 = decltype(&Lobby_Winsock_select);
-S3RE_HOOK(0x005ec9c0, Lobby_Winsock_select, Wrap5, Original_Lobby_Winsock_select, Lobby_Winsock_select);
+S3RE_HOOK(0x005ec9c0, Lobby_Winsock_select, decltype(&Lobby_Winsock_select), Original_Lobby_Winsock_select, Lobby_Winsock_select);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------

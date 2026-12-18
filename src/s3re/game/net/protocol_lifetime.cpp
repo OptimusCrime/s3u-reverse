@@ -140,8 +140,8 @@ s3re::game::lobby_protocol::PlayerProtocol* __fastcall Lobby_CPlayerProtocol_Con
                                                          std::uint32_t arg250);  // game/net/protocol_lifetime.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
-std::uint32_t __fastcall Lobby_MessageBlockNode_Construct(void* self, void*);  // game/net/protocol_players.cpp
-std::uint32_t __fastcall Lobby_ResetRecord_603ef0(void* self, void*);          // game/net/protocol_messages.cpp
+void* __fastcall Lobby_MessageBlockNode_Construct(void* self, void*);  // game/net/protocol_players.cpp
+void* __fastcall Lobby_ResetRecord_603ef0(void* self, void*);          // game/net/protocol_messages.cpp
 std::uint32_t __fastcall WCUIntVector_Destroy(void* self, void*);        // game/framework/framework_small.cpp
 s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::framework::CObject* self, void*);                 // game/framework/win32_classes.cpp
 }  // namespace s3re::game
@@ -519,12 +519,10 @@ void __fastcall Lobby_CLobbyProtocol_AcknowledgeMessageIds(lobby_protocol::Lobby
     framework::UndoOnUnwind(  // state 0
         [&] {
             watcom::VectorBase temporary;
-            const std::uint32_t result =
-                Address((message)
-                            ->ReadDwordList(&temporary));
+            const watcom::VectorBase* const result = message->ReadDwordList(&temporary);
             framework::UndoOnUnwind(  // state 1
                 [&] {
-                    if (result != Address(&local)) {
+                    if (result != &local) {
                         if (local.Resize(0) != 0 && local.length != 0) {
                             local.length = 0;
                         }

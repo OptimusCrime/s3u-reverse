@@ -442,7 +442,7 @@ void __fastcall CNetThread_FillPingInfo(net::NetThread* self, void*, std::uint8_
     if (unused.data == nullptr) {
         return;
     }
-    watcom::ErrorHook(Address(&unused));
+    watcom::ErrorHook(&unused);
     msvc6::GameOperatorDelete(unused.data);
 }
 

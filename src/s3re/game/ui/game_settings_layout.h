@@ -266,7 +266,7 @@ struct GameSettings {
     void Reset();
     void ResolveTeamRequests();
     void SaveSetup(s3re::game::fileformats::CMapFile* file, std::uint32_t tick, std::uint32_t seed);
-    void SavedTickAndSeed(std::uint32_t tick, std::uint32_t seed);
+    void SavedTickAndSeed(std::uint32_t* tick, std::uint16_t* seed);
     void SetPlayerType(std::int32_t index, std::uint32_t type);
     void SetValue80(s3re::game::net::NetSession* value);
     void SetupLocalPlayer(std::uint32_t netPlayer, std::uint32_t clan);

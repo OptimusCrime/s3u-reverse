@@ -45,7 +45,7 @@ namespace s3re::game {
 
 void* __fastcall Lobby_CWinsockLoader_Construct(void* self, void* edx);
 std::uint32_t __fastcall Lobby_Winsock_htons(std::uint32_t value);
-std::uint32_t __fastcall Lobby_Winsock_inet_addr(std::uint32_t text);
+std::uint32_t __fastcall Lobby_Winsock_inet_addr(const char* text);
 
 using msvc6::String;
 
@@ -138,7 +138,7 @@ lobby::SocketAddress* __fastcall Lobby_CSocketAddress_ConstructFromText(s3re::ga
                 a->family = kAfInet;
                 const std::int32_t port = S3RE_CALL(kAtoi, msvc6::Crt_atoi)(msvc6::detail::CStr(&portText));
                 a->port = static_cast<std::uint16_t>(Lobby_Winsock_htons(static_cast<std::uint32_t>(port)));
-                const std::uint32_t address = Lobby_Winsock_inet_addr(Word(msvc6::detail::CStr(&hostText)));
+                const std::uint32_t address = Lobby_Winsock_inet_addr(msvc6::detail::CStr(&hostText));
                 if (address == kInaddrNone) {
                     msvc6::String_AssignSubstr(&a->host, nullptr, &hostText, 0, msvc6::detail::Npos());
                 }

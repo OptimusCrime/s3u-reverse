@@ -66,9 +66,11 @@ using net::NetMessageHead;
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
 
+#if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
+#endif  // S3RE_WITH_TESTS
 #if S3RE_WITH_TESTS
 framework::CPlayer* Call0(std::uintptr_t fn, std::uint32_t self) {
     return reinterpret_cast<framework::CPlayer*>(reinterpret_cast<Member0>(fn)(self, nullptr));
@@ -86,7 +88,7 @@ std::uint32_t DestroyIntVector(watcom::VectorBase& v) {
     if (v.data == 0) {
         return 0;
     }
-    watcom::ErrorHook(Word(&v));
+    watcom::ErrorHook(&v);
     return msvc6::GameOperatorDelete(v.data);
 }
 

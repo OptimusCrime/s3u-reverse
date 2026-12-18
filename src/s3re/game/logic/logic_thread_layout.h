@@ -110,7 +110,7 @@ struct CLogicThread : framework::CGameThread {
     // +0x250: the save menu's eight slots (menu 7 page 2, ProcessEvents): two MSVC 6
     // std::strings each, the caption lines DrawPanel shows (ReadSaveSlotInfo's texts).
     msvc6::String save_slot_captions[8][2];
-    std::uint32_t computer_players[20];  // +0x350 CComputerPlayer* per player (0 = none); ExecuteCommands 0xfe/0xff create one
+    ai::ComputerPlayer* computer_players[20];  // +0x350 per player (null = none); ExecuteCommands 0xfe/0xff create one
     CGameData* world;          // +0x3a0 the world (CGameData)
     std::uint8_t unk3a4[4];
     std::uint32_t setup_3a8;   // +0x3a8 Setup argument 8 (meaning unknown)

@@ -74,36 +74,26 @@ constexpr std::uint32_t kDeleteSlot = 1;
 constexpr std::uint32_t kManagerInGame = 5;      // the lobby manager's state that is told
 constexpr std::uint32_t kNoState = 0xffffffffu;  // ChangeState's first argument
 
-using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
-using Member2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
-
+#if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
-std::uint32_t Call1(std::uintptr_t fn, std::uint32_t self, std::uint32_t a) {
-    return reinterpret_cast<Member1>(fn)(self, nullptr, a);
-}
-std::uint32_t Slot(std::uint32_t object, std::uint32_t slot) {
-    const std::uint32_t vtable = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(object));
-    return *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(vtable + 4 * slot));
-}
+#endif  // S3RE_WITH_TESTS
 
-// The index of the link holding `value` in the list, or -1 (0x461c41..).
-std::uint32_t FindPlayer(std::uint32_t list, std::uint32_t& value) {
+// The index of the link holding `value` in the list, or -1 (0x461c41..;
+// the list's slot 2 compares the link's element with `value`).
+std::uint32_t FindPlayer(watcom::IsvSList* list, void*& value) {
     std::uint32_t index = 0;
-    for (std::uint32_t link = Word(reinterpret_cast<watcom::IsvSList*>(static_cast<std::uintptr_t>(list))->Next(0, 1));
-         link != 0; link = Word(reinterpret_cast<watcom::IsvSList*>(static_cast<std::uintptr_t>(list))
-                                    ->Next(reinterpret_cast<watcom::SLink*>(static_cast<std::uintptr_t>(link)), 0)),
-                       ++index) {
-        if (reinterpret_cast<Member2>(Slot(list, kCompareSlot))(list, nullptr, link + 4, Word(&value)) != 0) {
+    for (watcom::SLink* link = list->Next(nullptr, 1); link != nullptr; link = list->Next(link, 0), ++index) {
+        if (list->Virtual().Equivalent(&link->element, &value) != 0) {
             return index;
         }
     }
     return 0xffffffffu;
 }
 
-std::uint32_t PlayerLink(const menus::CNetThread* thread) {
-    return Word(framework::CLocalPlayer::WaitableOf(thread->local_player));
+void* PlayerLink(const menus::CNetThread* thread) {
+    return framework::CLocalPlayer::WaitableOf(thread->local_player);
 }
 
 }  // namespace
@@ -123,15 +113,14 @@ S3RE_HOOK(0x00461c00, MenuCNetThread_LeaveSession,decltype(&MenuCNetThread_Leave
 void __fastcall MenuCNetThread_LeaveSession(menus::CNetThread* self, void*, std::uint32_t state,
                                                      std::uint32_t setRequest) {
     self->shared->BeginNetOperation(setRequest);
-    const std::uint32_t list = Word(&self->waits.waitables);
-    std::uint32_t value = PlayerLink(self);
+    watcom::IsvSList* const list = &self->waits.waitables;
+    void* value = PlayerLink(self);
     if (FindPlayer(list, value) != 0xffffffffu) {
         value = PlayerLink(self);
         const std::uint32_t index = FindPlayer(list, value);
-        const std::uint32_t link =
-            Word(reinterpret_cast<watcom::IsvSList*>(static_cast<std::uintptr_t>(list))->Get(index));
-        if (link != 0) {
-            Call1(Slot(list, kDeleteSlot), list, link);
+        watcom::SLink* const link = list->Get(static_cast<std::int32_t>(index));
+        if (link != nullptr) {
+            list->Virtual().DestroyLink(link);
         }
     }
 

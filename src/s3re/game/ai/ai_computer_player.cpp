@@ -752,7 +752,7 @@ void __fastcall CComputerPlayer_Destroy(ai::ComputerPlayer* self, void* /*edx*/)
     ComputerPlayer* player = AsPlayer(self);
     player->vtable = vtables::kCComputerPlayer;
     player->world = nullptr;
-    player->message_queue = 0;
+    player->message_queue = nullptr;
     CComputerPlayer_Shutdown(self, nullptr);
     Win32_CObject_Destroy(reinterpret_cast<s3re::game::framework::CObject*>(self), nullptr);
 }

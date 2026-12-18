@@ -277,7 +277,7 @@ struct ComputerPlayer {
     BlackBoardNote* notes[kMaxNotes];                  // 0x280 by id
     BlackBoardAgent* agents[kAgentKinds];              // 0x730 by kind (0x551400 adds, 0x551490 deletes); 0x550f80 runs slot 8 of [7] (probably T_ATTACK_AGENT) when the player has no nodes
     s3re::game::CGameData* world;                               // 0x75c
-    std::uint32_t message_queue;                       // 0x760 the logic->net MessageQueue (commands are pushed there)
+    MessageQueue* message_queue;                       // 0x760 the logic->net MessageQueue (commands are pushed there)
     std::uint32_t steps;                               // 0x764 +1 per 0x550f80; 0 after a promotion (0x56a0f0)
     std::uint8_t promotions;                           // 0x768 soldier promotions made by the economy agent (at most 3, 0x56a0f0)
     std::uint8_t pad769[3];
@@ -295,7 +295,7 @@ struct ComputerPlayer {
     std::uint32_t AddNoteUnder(s3re::game::ai::BlackBoardNote* note, const s3re::game::ai::BlackBoardNote* parentAddress, const s3re::game::ai::BlackBoardAgent* requester);
     std::uint32_t AddPendingNote(std::uint32_t id);
     void AddRootNote(std::uint32_t id);
-    s3re::game::ai::ComputerPlayer* Construct(s3re::game::CGameData* world, std::uint32_t queue, std::uint32_t player, std::uint32_t first);
+    s3re::game::ai::ComputerPlayer* Construct(s3re::game::CGameData* world, s3re::game::MessageQueue* queue, std::uint32_t player, std::uint32_t first);
     void DeactivateNote(std::uint32_t id);
     void DeleteAgent(s3re::game::ai::BlackBoardAgent* agentAddress);
     void DeleteDoomedNotes();

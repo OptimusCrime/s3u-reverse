@@ -14,7 +14,7 @@ s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Assign(s3
 s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Construct(s3re::game::lobby_protocol::PlayerIndex* self, void* edx, s3re::game::lobby::SocketAddress* key);
 s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Copy(s3re::game::lobby_protocol::PlayerIndex* self, void* edx, const s3re::game::lobby_protocol::PlayerIndex* otherPtr);
 void __fastcall Lobby_CPlayerIndex_Destroy(s3re::game::lobby_protocol::PlayerIndex* self, void* edx);
-std::uint32_t __fastcall Lobby_CPlayerIndex_ScalarDeletingDestructor(s3re::game::lobby_protocol::PlayerIndex* self, void* edx, std::uint32_t flags);
+s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_ScalarDeletingDestructor(s3re::game::lobby_protocol::PlayerIndex* self, void* edx, std::uint32_t flags);
 
 }  // namespace s3re::game
 
@@ -32,7 +32,7 @@ __forceinline s3re::game::lobby_protocol::PlayerIndex* PlayerIndex::Copy(const s
 __forceinline void PlayerIndex::Destroy() {
     return S3RE_CALL(0x00606950, s3re::game::Lobby_CPlayerIndex_Destroy)(this, nullptr);
 }
-__forceinline std::uint32_t PlayerIndex::ScalarDeletingDestructor(std::uint32_t flags) {
+__forceinline s3re::game::lobby_protocol::PlayerIndex* PlayerIndex::ScalarDeletingDestructor(std::uint32_t flags) {
     return S3RE_CALL(0x00606610, s3re::game::Lobby_CPlayerIndex_ScalarDeletingDestructor)(this, nullptr, flags);
 }
 

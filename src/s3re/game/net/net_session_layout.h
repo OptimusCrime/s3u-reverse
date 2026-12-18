@@ -81,7 +81,7 @@ struct NetSession : framework::CGameNetSession {
     std::uint32_t CombinedSyncFlags();
     s3re::game::net::NetSession* Construct();
     s3re::game::framework::CLocalPlayer* CreateLocalPlayer(const s3re::msvc6::String* name, std::uint32_t clan, s3re::msvc6::String* text);
-    std::uint32_t CreateRemotePlayer(std::uint32_t id, std::uint32_t data);
+    s3re::game::framework::CPlayer* CreateRemotePlayer(std::uint32_t id, const s3re::game::framework::DirectPlayName* data);
     void Destroy();
     s3re::watcom::VectorBase* GetUsableConnections(s3re::watcom::VectorBase* result);
     void KillPlayer(std::uint32_t target, std::uint32_t reason);

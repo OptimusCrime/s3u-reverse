@@ -50,9 +50,9 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_Winsock_recvfrom(std::uint32_t s, std::uint32_t buffer, std::uint32_t length,
-                                                std::uint32_t flags, std::uint32_t from,
-                                                std::uint32_t fromLength);  // game/net/lobby_winsock.cpp
+std::uint32_t __fastcall Lobby_Winsock_recvfrom(std::uint32_t s, void* buffer, std::uint32_t length,
+                                                std::uint32_t flags, void* from,
+                                                std::uint32_t* fromLength);  // game/net/lobby_winsock.cpp
 std::uint32_t __stdcall Lobby_Winsock_WSAGetLastError();                    // game/net/lobby_winsock.cpp
 void __fastcall Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_t line,
                                        std::int32_t code);  // game/net/lobby_socket_error.cpp
@@ -171,8 +171,8 @@ std::uint32_t __fastcall Lobby_CUDPSession_Receive(s3re::game::lobby::CUDPSessio
         ++from;
     }
     std::uint32_t fromLength = kSockAddrBytes;
-    const std::uint32_t n = S3RE_CALL(kRecvFrom, Lobby_Winsock_recvfrom)(p->socket, Word(buffer), length, 0,
-                                                                         Word(from), Word(&fromLength));
+    const std::uint32_t n =
+        S3RE_CALL(kRecvFrom, Lobby_Winsock_recvfrom)(p->socket, buffer, length, 0, from, &fromLength);
     if (n == kSocketError) {
         const std::uint32_t error = S3RE_CALL(kLastError, Lobby_Winsock_WSAGetLastError)();
         S3RE_CALL(kThrowSocketError, Lobby_ThrowSocketError)(texts::kRetvalNotSocketError, texts::kLobbyFile,

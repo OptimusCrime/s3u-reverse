@@ -884,7 +884,7 @@ public:
         g_aiMapSizeX = static_cast<std::uint16_t>(kTestMap);
         g_aiMapSizeY = static_cast<std::uint16_t>(kTestMap);
         computer_.resize(sizeof(ComputerPlayer));
-        reinterpret_cast<ComputerPlayer*>(computer_.data())->message_queue = kQueue;
+        reinterpret_cast<ComputerPlayer*>(computer_.data())->message_queue = test::AnyPointer(kQueue);
         g_aiPlayer = reinterpret_cast<ComputerPlayer*>(computer_.data());
         stubs_.SetWorld(nullptr);
         stubs_.Install<0, kIsHost>([](CGameData*, std::uint32_t, const std::uint32_t*) { return 1u; });
