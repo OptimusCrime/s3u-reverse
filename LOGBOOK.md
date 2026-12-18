@@ -20,7 +20,7 @@ replay, savegame, random map and menus are identical to the original
 are all our own; only the numbers of the tables come from the user's
 game, through `s3re_data.dat`.
 
-**Stage 4 (idiomatic C++) is under way:** 72.9% of the functions are
+**Stage 4 (idiomatic C++) is under way:** 74.3% of the functions are
 ordinary C++ (`tools/idiomatic.py`, `docs/progress.html`). Vectors know their
 elements' class, virtual calls go through interfaces, classes have real
 methods. Batches run as subagents by `docs/tools/stage4_batches.md`.
@@ -186,6 +186,9 @@ to 72.9% (unchecked casts 4,350 -> 3,458, untyped objects 809 -> 597).
 | 866b57ff | Watcom skip lists, iterators, intrusive list insert | 72.4% |
 | 275d63f3 | net messages and event packets typed (`std::uint8_t*`, `CurrentStepMessage`) | 72.5% |
 | 7def1900 | net pending packets (`watcom::PointerVector<T>`), protocol message vectors `ValueVector<CLMGeneric>`, sync list | 72.9% |
+| 58fcc853 | (morning, user awake) `watcom::PtrVector::data` is a `void*`; `tools/typing/vector_data.py` | 73.3% |
+| 439e56a1 | ten files' vector helpers take element pointers/structs (`ImageDescription`, `ServerData`) | 73.7% |
+| adff8e1c | lobby vector members, vector_init, protocol and menu net helpers per element type | 74.3% |
 
 - **Evidence per batch:** debug and direct-release builds, inventory check,
   `code_diff` read function by function, in-process tests of everything
@@ -199,6 +202,14 @@ to 72.9% (unchecked casts 4,350 -> 3,458, untyped objects 809 -> 597).
   Batch 9 (7def1900) has its in-process tests (674 passed) and 84 emulator
   specs (0 mismatches) but no whole-game run yet; its only changed function
   without a spec is `Lobby_CLMMessageBlock_GetMessages`.
+- **Whole-game checks on 439e56a1** (covers batch 9 and the `void*` change):
+  13 of 14 and the 11 menu scripts passed. The lobby feature check failed
+  once because the *original's* run stalled (its script never finished:
+  "Whisper: Player not found") while an agent ran tests on the machine; run
+  alone it passed with every log identical. Run the lobby check on an idle
+  machine. adff8e1c has no whole-game run yet.
+- **Vector data as numbers:** `grep -rE "reinterpret_cast<std::uintptr_t>\([^()]*(\.|->)data\)" src/s3re`
+  168 after 58fcc853, 86 after 439e56a1, 50 after adff8e1c (23 in tests).
 - **Findings on the way:** our CGroup::Clear read 8 bytes past a 0x40-byte
   local (a 0x48-byte record); ours now zeroes the bytes the original's
   CGroupInfo constructor never writes (documented, masked exactly). A first
@@ -210,10 +221,13 @@ to 72.9% (unchecked casts 4,350 -> 3,458, untyped objects 809 -> 597).
   Batch 8's commit message says 20 emulator specs; it was 19.
 - Batches typically took 35-65 minutes and 240-300k tokens each.
 
-**Next time:** (1) `watcom::PtrVector`/`VectorBase::data` as a pointer: the
-largest remaining source of casts and needed for 64-bit; a first try gave
-833 compile errors in about 100 files (`build/typing/ptrvector_data_errors.txt`,
-not in git), so do it with a rewriter, maybe by element type first;
+**Next time:** (1) the last 50 vector-data conversions: number-based `Call(...)`
+helpers in lobby_chat_log (`BacklogAt`/`AssignFromTemporary`),
+lobby_get_lobby_server, lobby_logon_to_server::ServerAt, lobby_chat_received
+(`AssignOrDefault`); the "EAX = data" `Assign` helpers in lobby_containers,
+lobby_record_vectors, net_small could return `void*`; `EqualElements(uint32)`
+(sorted_find, lobby_containers) as `const void*`; build/ctp.sh runs groups 5-6
+unfiltered with fewer than 81 test names (fix it);
 (2) net (batch 9 did the pending vector and protocol message vectors): the
 net thread's `outgoing` vector as `PointerVector<CRequestType>` (shares
 `InsertAt`/`RemoveAt` helpers with net_thread_announce.cpp), skip-list
