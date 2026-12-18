@@ -151,9 +151,6 @@ using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::u
 using Member4 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c, std::uint32_t d);
 
-std::uint32_t Word(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
 std::uint32_t* Words(std::uint32_t address) {
     return reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(address));
 }
@@ -172,31 +169,32 @@ framework::CRemotePlayer* RemotePlayerOf(const net::NetThread* thread, std::uint
         thread->session->PlayerOfId(p), type_descriptor::kDirectXCPlayer, type_descriptor::kDirectXCRemotePlayer);
 }
 
+using PendingVector = watcom::PointerVector<net::NetPendingPacket>;
+
 // 0x46e38d..0x46e41b: the packets the leaving player was the last to
 // acknowledge are done.
 void AcknowledgeForLeavingPlayer(net::NetThread* thread, std::uint32_t p) {
-    VectorBase* const pending = &thread->pending;
+    PendingVector* const pending = &thread->pending;
     for (std::uint32_t i = 0; i < pending->length;) {
-        net::NetPendingPacket* const packet = reinterpret_cast<game::net::NetPendingPacket*>(
-            Words(pending->data)[static_cast<std::uint32_t>(pending->Index(i))]);
+        net::NetPendingPacket* const packet = (*pending)[pending->Index(i)];
         if (!Flag(packet->Acknowledge(p))) {
             ++i;
             continue;
         }
         // The inlined removeAt(i).
         if (pending->length == 0) {
-            watcom::ErrorHook(Word(pending));
+            watcom::ErrorHook(pending);
             continue;
         }
         std::int32_t j = static_cast<std::int32_t>(pending->Index(i));
-        std::uint32_t* const data = Words(pending->data);
-        net::NetPendingPacket* const removed = reinterpret_cast<game::net::NetPendingPacket*>(data[j]);
+        net::NetPendingPacket** const data = pending->Elements();
+        net::NetPendingPacket* const removed = data[j];
         for (; j < static_cast<std::int32_t>(pending->length - 1); ++j) {
             data[j] = data[j + 1];
         }
         --pending->length;
         --pending->filled;
-        if (removed != 0) {
+        if (removed != nullptr) {
             removed->FreeData();
             msvc6::GameOperatorDelete(removed);
         }
@@ -205,27 +203,22 @@ void AcknowledgeForLeavingPlayer(net::NetThread* thread, std::uint32_t p) {
 
 // 0x46e421..0x46ea5a: the debug log of the packets still pending.
 void LogPendingPackets(net::NetThread* thread) {
-    VectorBase* const pending = &thread->pending;
+    PendingVector* const pending = &thread->pending;
     GameDebugLog(texts::kNetNowAnnouncesPending, pending->length);
     if (pending->length != 0) {
-        const std::uint32_t first =
-            Words(pending->data)[static_cast<std::uint32_t>(pending->Index(0))];
+        const net::NetPendingPacket* const first = (*pending)[pending->Index(0)];
         std::uint32_t step = 0;
-        std::memcpy(&step, reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(*Words(first))) + 6, 4);
+        std::memcpy(&step, first->data + 6, 4);
         GameDebugLog(texts::kNetFirstForStep, step);
     }
     for (std::uint32_t i = 0; i < pending->length; ++i) {
-        const std::uint32_t* const checked =
-            Words(pending->data) + pending->Index(i);
-        const std::uint32_t* const element = Words(pending->data) + i;  // the inlined copies (in range)
+        net::NetPendingPacket* const* const checked = pending->Elements() + pending->Index(i);
+        net::NetPendingPacket* const* const element = pending->Elements() + i;  // the inlined copies (in range)
         std::uint32_t acks[kAckDumpPlayers];
         for (std::uint32_t k = kAckDumpPlayers; k-- > 0;) {  // called from player 10 down to 0
-            acks[k] =
-                reinterpret_cast<s3re::game::net::NetPendingPacket*>(k == kAckDumpPlayers - 1 ? *checked : *element)
-                    ->IsAcknowledged(k) &
-                0xff;
+            acks[k] = (k == kAckDumpPlayers - 1 ? *checked : *element)->IsAcknowledged(k) & 0xff;
         }
-        const auto* const data = reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(*Words(*element)));
+        const std::uint8_t* const data = (*element)->data;
         GameDebugLog(texts::kNetNoAck, i, static_cast<std::uint32_t>(data[4]), static_cast<std::uint32_t>(data[5]),
                      acks[0], acks[1], acks[2], acks[3], acks[4], acks[5], acks[6], acks[7], acks[8], acks[9],
                      acks[10]);

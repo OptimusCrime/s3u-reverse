@@ -67,18 +67,17 @@ std::uint32_t Word(const void* p) {
 std::uint32_t* Words(std::uint32_t address) { return reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(address)); }
 
 // 0x46d2ce..0x46d32b: the inlined removal of `packet` from the vector.
-void RemovePending(VectorBase* pending, net::NetPendingPacket* packet) {
+void RemovePending(watcom::PointerVector<net::NetPendingPacket>* pending, net::NetPendingPacket* packet) {
     std::int32_t pos = 0;
     if (pending->length == 0) {
         return;
     }
-    std::uint32_t value = reinterpret_cast<std::uintptr_t>(packet);
-    const std::uint32_t find = Words(Words(Word(pending))[0])[kFindSlot];
-    if (reinterpret_cast<Member3>(find)(Word(pending), nullptr, Word(&value), kFindExact, Word(&pos)) == 0) {
+    net::NetPendingPacket* value = packet;
+    if (pending->Find(&value, kFindExact, &pos) == 0) {
         return;
     }
     for (; pos < static_cast<std::int32_t>(pending->length - 1); ++pos) {
-        Words(pending->data)[pos] = Words(pending->data)[pos + 1];
+        (*pending)[pos] = (*pending)[pos + 1];
     }
     --pending->length;
     --pending->filled;
@@ -110,15 +109,15 @@ void __fastcall CNetThread_OnNetAcknowledge(NetThread* self, void*, const std::u
                      static_cast<std::uint32_t>(message[5]));
     }
     ++view->acknowledges;
-    net::NetPendingPacket* packet = 0;
-    for (std::uint32_t i = 0; i < view->pending.length && packet == 0; ++i) {
-        packet = reinterpret_cast<net::NetPendingPacket*>(Words(view->pending.data)[i]);
-        const auto* const data = reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(Words(reinterpret_cast<std::uintptr_t>(packet))[0]));
+    net::NetPendingPacket* packet = nullptr;
+    for (std::uint32_t i = 0; i < view->pending.length && packet == nullptr; ++i) {
+        packet = view->pending[i];
+        const std::uint8_t* const data = packet->data;
         if (data[4] != message[4] || data[5] != message[5]) {
-            packet = 0;
+            packet = nullptr;
         }
     }
-    if (packet == 0) {
+    if (packet == nullptr) {
         ++view->unmatched;
         return;
     }
@@ -254,7 +253,7 @@ std::uint32_t __fastcall WrongAcknowledge(NetThread* self, void* edx, const std:
     std::uint8_t copy[8];
     std::memcpy(copy, message, sizeof(copy));
     for (std::uint32_t i = 0; i < view->pending.length; ++i) {
-        const auto* const data = reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(Words(Words(view->pending.data)[i])[0]));
+        const std::uint8_t* const data = view->pending[i]->data;
         if (data[4] == message[4]) {
             copy[5] = data[5];
             break;

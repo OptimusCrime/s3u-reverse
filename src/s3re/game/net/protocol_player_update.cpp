@@ -72,9 +72,9 @@ void __cdecl NoOp();  // 0x59f200
 }  // namespace s3re::game
 
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_CLMAcknowledgeMessages_Construct(s3re::game::framework::CLMGeneric* self,
+s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMAcknowledgeMessages_Construct(s3re::game::framework::CLMGeneric* self,
                                                                 void*);  // game/net/protocol_messages.cpp
-std::uint32_t __fastcall Lobby_CLMMinMissingAcknowledge_Construct(
+s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMMinMissingAcknowledge_Construct(
     s3re::game::framework::CLMGeneric* self, void*, std::uint32_t value);  // game/net/protocol_messages.cpp
 s3re::game::framework::CLMMessageBlock* __fastcall Lobby_MessageBlockIterator_Value(void* self, void*,
                                                           s3re::game::framework::CLMMessageBlock* result);  // game/net/protocol_index.cpp
@@ -268,7 +268,7 @@ void __fastcall Lobby_CPlayerProtocol_Update(PlayerProtocol* p, void* /*edx*/, s
                     for (std::uint32_t i = 0; i < p->pending.length; ++i) {
                         const std::uint32_t at =
                             p->pending.Index(i);
-                        acknowledge.WriteDword(static_cast<const std::uint32_t*>(Pointer(p->pending.data))[at]);
+                        acknowledge.WriteDword(p->pending.Words()[at]);
                     }
                     block.AppendMessage(&acknowledge);
                 }

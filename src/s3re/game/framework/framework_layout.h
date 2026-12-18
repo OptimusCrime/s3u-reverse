@@ -571,11 +571,13 @@ struct CLMGeneric {
     std::uint32_t vtable;  // +0x00
     CMemoryBlock block;    // +0x04
 
+    DestructorVirtuals& Virtual() { return *reinterpret_cast<DestructorVirtuals*>(this); }
+
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Construct(std::uint32_t id);
-    std::uint32_t ConstructEmpty();
-    std::uint32_t ConstructFromData(const void* data, std::uint32_t size, std::int32_t maxSize);
-    s3re::game::framework::CLMGeneric* CopyConstruct(std::uint32_t other);
+    s3re::game::framework::CLMGeneric* ConstructEmpty();
+    s3re::game::framework::CLMGeneric* ConstructFromData(const void* data, std::uint32_t size, std::int32_t maxSize);
+    s3re::game::framework::CLMGeneric* CopyConstruct(const s3re::game::framework::CLMGeneric* other);
     void Destroy();
     std::uint32_t Equal(const void* other);
     s3re::game::framework::CMemoryBlock* GetData();

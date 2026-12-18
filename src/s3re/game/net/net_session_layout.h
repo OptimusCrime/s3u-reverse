@@ -99,7 +99,7 @@ struct NetSession : framework::CGameNetSession {
     void SendTypedKeys(const s3re::watcom::VectorBase* keys);
     void SetMaxPlayers(std::uint32_t count);
     std::uint32_t SetPlayerData(const s3re::game::framework::CPlayer* player);
-    void SyncPlayerList(std::uint32_t records);
+    void SyncPlayerList(const std::uint8_t* records);
     std::uint32_t vf11(std::uint32_t arg2);
     // </generated methods>
 };

@@ -81,6 +81,19 @@ struct IntVector : VectorBase {
 };
 static_assert(sizeof(IntVector) == sizeof(VectorBase));
 
+// A vector of dwords that are pointers to T (a WCPtr...Vector<T>): the
+// IntVector's operations, with the elements typed.
+template <typename T>
+struct PointerVector : IntVector {
+    T** Elements() const { return reinterpret_cast<T**>(static_cast<std::uintptr_t>(data)); }
+    // No check, unlike the library's operator[] (Index).
+    T*& operator[](std::uint32_t index) const { return Elements()[index]; }
+    // The library's find for the pointer itself (its address is passed).
+    std::uint32_t Find(T* const* value, std::uint32_t mode, void* index) { return VectorBase::Find(value, mode, index); }
+    std::uint32_t InsertAt(std::uint32_t index, T* const* value) { return IntVector::InsertAt(index, value); }
+};
+static_assert(sizeof(PointerVector<void>) == sizeof(VectorBase));
+
 // Any vector of dwords (numbers or pointers) as that class.
 inline IntVector* IntVectorOf(void* vector) { return static_cast<IntVector*>(vector); }
 inline IntVector* IntVectorOf(IntVector* vector) { return vector; }

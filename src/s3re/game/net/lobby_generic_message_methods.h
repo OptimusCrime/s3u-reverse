@@ -11,9 +11,9 @@
 namespace s3re::game {
 
 std::uint32_t __fastcall Lobby_CLMGeneric_Construct(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t id);
-std::uint32_t __fastcall Lobby_CLMGeneric_ConstructEmpty(s3re::game::framework::CLMGeneric* self, void* edx);
-std::uint32_t __fastcall Lobby_CLMGeneric_ConstructFromData(s3re::game::framework::CLMGeneric* self, void* edx, const void* data, std::uint32_t size, std::int32_t maxSize);
-s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMGeneric_CopyConstruct(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t other);
+s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMGeneric_ConstructEmpty(s3re::game::framework::CLMGeneric* self, void* edx);
+s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMGeneric_ConstructFromData(s3re::game::framework::CLMGeneric* self, void* edx, const void* data, std::uint32_t size, std::int32_t maxSize);
+s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMGeneric_CopyConstruct(s3re::game::framework::CLMGeneric* self, void* edx, const s3re::game::framework::CLMGeneric* other);
 void __fastcall Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self, void* edx);
 std::uint32_t __fastcall Lobby_CLMGeneric_Equal(s3re::game::framework::CLMGeneric* self, void* edx, const void* other);
 s3re::game::framework::CMemoryBlock* __fastcall Lobby_CLMGeneric_GetData(s3re::game::framework::CLMGeneric* self, void* edx);
@@ -43,13 +43,13 @@ namespace s3re::game::framework {
 __forceinline std::uint32_t CLMGeneric::Construct(std::uint32_t id) {
     return S3RE_CALL(0x00601e80, s3re::game::Lobby_CLMGeneric_Construct)(this, nullptr, id);
 }
-__forceinline std::uint32_t CLMGeneric::ConstructEmpty() {
+__forceinline s3re::game::framework::CLMGeneric* CLMGeneric::ConstructEmpty() {
     return S3RE_CALL(0x00601e40, s3re::game::Lobby_CLMGeneric_ConstructEmpty)(this, nullptr);
 }
-__forceinline std::uint32_t CLMGeneric::ConstructFromData(const void* data, std::uint32_t size, std::int32_t maxSize) {
+__forceinline s3re::game::framework::CLMGeneric* CLMGeneric::ConstructFromData(const void* data, std::uint32_t size, std::int32_t maxSize) {
     return S3RE_CALL(0x00601ef0, s3re::game::Lobby_CLMGeneric_ConstructFromData)(this, nullptr, data, size, maxSize);
 }
-__forceinline s3re::game::framework::CLMGeneric* CLMGeneric::CopyConstruct(std::uint32_t other) {
+__forceinline s3re::game::framework::CLMGeneric* CLMGeneric::CopyConstruct(const s3re::game::framework::CLMGeneric* other) {
     return S3RE_CALL(0x006045a0, s3re::game::Lobby_CLMGeneric_CopyConstruct)(this, nullptr, other);
 }
 __forceinline void CLMGeneric::Destroy() {

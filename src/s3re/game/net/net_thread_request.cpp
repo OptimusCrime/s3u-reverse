@@ -25,6 +25,7 @@
 #include "game/net/net_help_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
+#include "game/framework/game_new.h"
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
 #include "game/ui/member_test_kit.h"
@@ -91,12 +92,11 @@ std::uint32_t AheadStep(NetThread* self) {
 
 // 0x46ca47..0x46cb8b: the request turned into a pending announce.
 void Announce(NetThread* self, net::NetThread* view, const std::uint8_t* message) {
-    const std::uint32_t packet = Word(msvc6::GameOperatorNew(message[2] + kAnnounceExtra));
-    if (packet == 0) {
+    std::uint8_t* const bytes = framework::AllocateObject<std::uint8_t>(message[2] + kAnnounceExtra);
+    if (bytes == nullptr) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpNew.c_str(), texts::kNetCppFile.c_str(),
                                                              kLineNew);
     }
-    std::uint8_t* const bytes = Bytes(packet);
     std::memcpy(bytes, message, 4);
     const std::uint8_t size = static_cast<std::uint8_t>(bytes[2] + kAnnounceExtra);
     bytes[0] = kMessageAnnounce;
@@ -113,11 +113,10 @@ void Announce(NetThread* self, net::NetThread* view, const std::uint8_t* message
     }
     const std::int32_t payload = static_cast<std::int32_t>(bytes[2]) - static_cast<std::int32_t>(kAnnounceHeader);
     std::memcpy(bytes + kAnnounceHeader, message + kRequestPayload, static_cast<std::size_t>(payload));
-    const std::uint32_t block = Word(msvc6::GameOperatorNew(kPendingBytes));
-    std::uint32_t pending = 0;
-    if (block != 0) {
-        pending = reinterpret_cast<s3re::game::net::NetPendingPacket*>(block)->Construct(packet, self->now,
-                                                                                         Word(self->player_active));
+    net::NetPendingPacket* const block = framework::AllocateObject<net::NetPendingPacket>(kPendingBytes);
+    net::NetPendingPacket* pending = nullptr;
+    if (block != nullptr) {
+        pending = block->Construct(bytes, self->now, self->player_active);
     }
     std::uint32_t pos = 0;
     if (view->pending.length != 0) {
@@ -125,8 +124,7 @@ void Announce(NetThread* self, net::NetThread* view, const std::uint8_t* message
     }
     view->pending.InsertAt(pos, &pending);
     S3RE_CALL_TOOLED(0x0046cbd0, Hooked_CNetThread_OnNetAnnounce, decltype(&CNetThread_OnNetAnnounce))(
-        self, nullptr,
-        reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(packet)));
+        self, nullptr, bytes);
     self->step_changed = 1;
 }
 
@@ -161,7 +159,7 @@ std::uint32_t __fastcall CNetThread_OnNetRequest(NetThread* self, void*, const s
     ++view->requests;
     std::uint32_t i = 0;
     for (; i < view->pending.length; ++i) {
-        const std::uint8_t* const data = Bytes(Words(Words(view->pending.data)[i])[0]);
+        const std::uint8_t* const data = view->pending[i]->data;
         if (data[4] == message[4] && data[5] == message[5]) {
             break;
         }

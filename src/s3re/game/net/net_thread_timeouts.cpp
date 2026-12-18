@@ -169,13 +169,13 @@ void __fastcall CNetThread_ReportSilentPlayers(net::NetThread* self, void*) {
                     // 0x46dfc4: the oldest packet this player hasn't acknowledged.
                     for (std::uint32_t k = 0; k < self->pending.length; ++k) {
                         const std::uint32_t* const player = At(&players, i);
-                        net::NetPendingPacket* const packet =
-                            reinterpret_cast<net::NetPendingPacket*>(*At(&self->pending, k));
+                        net::NetPendingPacket* const packet = self->pending[k];
                         if ((packet->IsAcknowledged(*player) & 0xff) != 0) {
                             continue;
                         }
-                        if (static_cast<std::int32_t>(reinterpret_cast<net::NetPendingPacket*>(*At(&self->pending, k))->GetSentTime()) < static_cast<std::int32_t>(oldest)) {
-                            oldest = reinterpret_cast<net::NetPendingPacket*>(*At(&self->pending, k))->GetSentTime();
+                        if (static_cast<std::int32_t>(self->pending[k]->GetSentTime()) <
+                            static_cast<std::int32_t>(oldest)) {
+                            oldest = self->pending[k]->GetSentTime();
                         }
                     }
                     if (now - oldest <= self->silence_timeout + kPendingGraceMs && !late) {

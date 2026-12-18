@@ -79,7 +79,7 @@ struct NetThread : NetThreadBase {
     watcom::VectorBase execute_types_vector;  // +0x144 its value member
     watcom::IntVector outgoing;    // +0x160 CRequestType*: requests to send, our announces not seen back yet
     watcom::ValueVector<CRequestType*> requests_sorted;  // +0x17c WCPtrSortedVector<CRequestType>
-    watcom::IntVector pending;     // +0x198 NetPendingPacket*: sent, not yet acknowledged by everyone
+    watcom::PointerVector<NetPendingPacket> pending;  // +0x198 sent, not yet acknowledged by everyone
     watcom::VectorBase acknowledge_vector;  // +0x1b4
     std::uint8_t sequence;          // +0x1d0 of the requests we send (OnLogicRequest counts it up)
     std::uint8_t unk1d1[3];

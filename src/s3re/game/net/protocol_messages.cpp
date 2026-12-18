@@ -338,17 +338,17 @@ std::uint32_t __fastcall Lobby_CLMGeneric_Read(framework::CLMGeneric* self, void
                                                std::int32_t* offset);
 std::uint32_t __fastcall Lobby_CLMGeneric_ReadDword(framework::CLMGeneric* self, void* edx, std::int32_t* offset);
 String* __fastcall Lobby_CLMGeneric_ReadString(framework::CLMGeneric* self, void* edx, String* result, std::int32_t* offset);
-std::uint32_t __fastcall Lobby_CLMGeneric_ConstructFromData(s3re::game::framework::CLMGeneric* self, void* edx, const void* data,
+s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMGeneric_ConstructFromData(s3re::game::framework::CLMGeneric* self, void* edx, const void* data,
                                                             std::uint32_t size, std::int32_t maxSize);
-std::uint32_t __fastcall Lobby_CLMGeneric_ConstructEmpty(s3re::game::framework::CLMGeneric* self, void* edx);
+s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMGeneric_ConstructEmpty(s3re::game::framework::CLMGeneric* self, void* edx);
 std::uint32_t __fastcall Lobby_CLMGeneric_ScalarDeletingDestructor(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t flags);
-std::uint32_t __fastcall Lobby_CLMMessageId_Construct(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t id);
+s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMMessageId_Construct(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t id);
 std::uint32_t __fastcall Lobby_CLMMessageId_GetMessageId(s3re::game::framework::CLMGeneric* self, void* edx);
-std::uint32_t __fastcall Lobby_CLMAcknowledgeMessages_Construct(s3re::game::framework::CLMGeneric* self, void* edx);
-std::uint32_t __fastcall Lobby_CLMMinMissingAcknowledge_Construct(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t value);
+s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMAcknowledgeMessages_Construct(s3re::game::framework::CLMGeneric* self, void* edx);
+s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMMinMissingAcknowledge_Construct(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t value);
 std::uint32_t __fastcall Lobby_CLMGeneric_WriteDword(framework::CLMGeneric* self, void* edx, std::uint32_t value);
 std::uint32_t __fastcall Lobby_CLMGeneric_GetDwordPayload(framework::CLMGeneric* self, void* edx);
-std::uint32_t __fastcall Lobby_CLMCloseConnection_Construct(s3re::game::framework::CLMGeneric* self, void* edx);
+s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMCloseConnection_Construct(s3re::game::framework::CLMGeneric* self, void* edx);
 s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMOpenConnection_Construct(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t value);
 s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMAdjustConnectionTimeout_Construct(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t value);
 s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_Construct(s3re::game::framework::CLMMessageBlock* self, void* edx, s3re::game::lobby::SocketAddress* key,
@@ -568,7 +568,7 @@ S3RE_HOOK(0x00601ef0, Lobby_CLMGeneric_ConstructFromData, decltype(&Lobby_CLMGen
 
 // Purpose: Constructor of a protocol message from received bytes (size 0:
 // take the size from their header, which may not exceed maxSize).
-std::uint32_t __fastcall Lobby_CLMGeneric_ConstructFromData(s3re::game::framework::CLMGeneric* self, void* /*edx*/, const void* data,
+s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMGeneric_ConstructFromData(s3re::game::framework::CLMGeneric* self, void* /*edx*/, const void* data,
                                                             std::uint32_t size, std::int32_t maxSize) {
     S3RE_CALL(kMemoryBlockConstruct, Lobby_CMemoryBlock_Construct)(&Generic(self)->block, nullptr);
     Generic(self)->vtable = vtables::kCLMGeneric;
@@ -587,17 +587,17 @@ std::uint32_t __fastcall Lobby_CLMGeneric_ConstructFromData(s3re::game::framewor
             Generic(self)->block.AppendBytes(data, size);
         }
     }
-    return Address(self);
+    return self;
 }
 
 S3RE_HOOK(0x00601e40, Lobby_CLMGeneric_ConstructEmpty, decltype(&Lobby_CLMGeneric_ConstructEmpty), Original_Lobby_CLMGeneric_ConstructEmpty,
           Lobby_CLMGeneric_ConstructEmpty);
 
 // Purpose: Default constructor of a protocol message (no bytes yet).
-std::uint32_t __fastcall Lobby_CLMGeneric_ConstructEmpty(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
+s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMGeneric_ConstructEmpty(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
     S3RE_CALL(kMemoryBlockConstruct, Lobby_CMemoryBlock_Construct)(&Generic(self)->block, nullptr);
     Generic(self)->vtable = vtables::kCLMGeneric;
-    return Address(self);
+    return self;
 }
 
 S3RE_HOOK(0x00601e60, Lobby_CLMGeneric_ScalarDeletingDestructor, decltype(&Lobby_CLMGeneric_ScalarDeletingDestructor),
@@ -619,10 +619,10 @@ S3RE_HOOK(0x006032b0, Lobby_CLMMessageId_Construct, decltype(&Lobby_CLMMessageId
 
 // Purpose: Constructor of the protocol message that carries a message
 // number (id 2).
-std::uint32_t __fastcall Lobby_CLMMessageId_Construct(s3re::game::framework::CLMGeneric* self, void* /*edx*/, std::uint32_t id) {
+s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMMessageId_Construct(s3re::game::framework::CLMGeneric* self, void* /*edx*/, std::uint32_t id) {
     ConstructWithId(self, MessageId::MessageId, vtables::kCLMMessageId);
     Write(self, &id, sizeof(id));
-    return Address(self);
+    return self;
 }
 
 namespace {
@@ -652,9 +652,9 @@ S3RE_HOOK(0x00603560, Lobby_CLMAcknowledgeMessages_Construct, decltype(&Lobby_CL
 
 // Purpose: Constructor of the protocol message that acknowledges received
 // messages (id 0; the numbers are written by the caller).
-std::uint32_t __fastcall Lobby_CLMAcknowledgeMessages_Construct(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
+s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMAcknowledgeMessages_Construct(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
     ConstructWithId(self, MessageId::AcknowledgeMessages, vtables::kCLMAcknowledgeMessages);
-    return Address(self);
+    return self;
 }
 
 S3RE_HOOK(0x00603880, Lobby_CLMMinMissingAcknowledge_Construct, decltype(&Lobby_CLMMinMissingAcknowledge_Construct),
@@ -662,12 +662,12 @@ S3RE_HOOK(0x00603880, Lobby_CLMMinMissingAcknowledge_Construct, decltype(&Lobby_
 
 // Purpose: Constructor of the protocol message that names the lowest
 // message number still missing an acknowledgement (id 1; no payload for 0).
-std::uint32_t __fastcall Lobby_CLMMinMissingAcknowledge_Construct(s3re::game::framework::CLMGeneric* self, void* /*edx*/, std::uint32_t value) {
+s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMMinMissingAcknowledge_Construct(s3re::game::framework::CLMGeneric* self, void* /*edx*/, std::uint32_t value) {
     ConstructWithId(self, MessageId::MinMissingAcknowledge, vtables::kCLMMinMissingAcknowledge);
     if (value != 0) {
         Write(self, &value, sizeof(value));
     }
-    return Address(self);
+    return self;
 }
 
 S3RE_HOOK(0x006038e0, Lobby_CLMGeneric_WriteDword, decltype(&Lobby_CLMGeneric_WriteDword), Original_Lobby_CLMGeneric_WriteDword,
@@ -692,9 +692,9 @@ S3RE_HOOK(0x00603b40, Lobby_CLMCloseConnection_Construct, decltype(&Lobby_CLMClo
 
 // Purpose: Constructor of the protocol message that closes a connection
 // (id 3).
-std::uint32_t __fastcall Lobby_CLMCloseConnection_Construct(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
+s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMCloseConnection_Construct(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
     ConstructWithId(self, MessageId::CloseConnection, vtables::kCLMCloseConnection);
-    return Address(self);
+    return self;
 }
 
 S3RE_HOOK(0x00603b60, Lobby_CLMOpenConnection_Construct, decltype(&Lobby_CLMOpenConnection_Construct), Original_Lobby_CLMOpenConnection_Construct,

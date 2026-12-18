@@ -30,6 +30,7 @@
 
 #include "game/call.h"
 #include "game/globals.h"
+#include "game/net/net_help_layout.h"
 #include "game/net/net_thread_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/member_test_kit.h"
@@ -91,15 +92,14 @@ std::uint32_t Word(const void* p) {
 std::uint32_t At(const watcom::VectorBase& v, std::uint32_t index) {
     return reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(v.data))[index];
 }
-std::uint32_t Deref(std::uint32_t address) {
-    return *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(address));
-}
 
 // The first pending entry's dword +6, through IndexCheck.
 std::uint32_t FirstPendingValue(net::NetThread* thread) {
     const std::uint32_t index = thread->pending.Index(0);
-    const std::uint32_t record = Deref(At(thread->pending, index));
-    return *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(record + 6));
+    const std::uint8_t* const record = thread->pending[index]->data;
+    std::uint32_t value;
+    std::memcpy(&value, record + 6, 4);
+    return value;
 }
 
 }  // namespace
@@ -299,8 +299,7 @@ int CompareAll(test::Context& ctx, SendStepMessagesFn ours, int cases) {
 std::uint32_t __fastcall WrongClamp(net::NetThread* self, void* edx) {
     auto* const thread = self;
     if (thread->pending.length != 0) {
-        auto* const record = reinterpret_cast<std::uint8_t*>(
-            static_cast<std::uintptr_t>(Deref(At(thread->pending, 0))));
+        std::uint8_t* const record = thread->pending[0]->data;
         std::uint32_t value = 0;
         std::memcpy(&value, record + 6, 4);
         ++value;

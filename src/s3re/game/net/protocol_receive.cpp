@@ -155,7 +155,7 @@ void __fastcall Lobby_CLobbyProtocol_AcknowledgeMessageIds(
     lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message);  // game/net/protocol_lifetime.cpp
 std::uint32_t __fastcall Lobby_ReadMessageDword(s3re::game::framework::CLMGeneric* self, void*);  // game/net/lobby_socket_address.cpp
 std::uint32_t __fastcall Lobby_MessagesHaveOnlyIds0And1(
-    void*, void*, s3re::watcom::VectorBase* messages);  // game/net/protocol_player_state.cpp
+    void*, void*, s3re::watcom::ValueVector<s3re::game::framework::CLMGeneric>* messages);  // game/net/protocol_player_state.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t __fastcall LobbyMessageVector_IndexCheck(::s3re::watcom::VectorBase* self, void*,
@@ -186,6 +186,7 @@ namespace s3re::game {
 namespace {
 
 using watcom::VectorBase;
+using MessageVector = watcom::ValueVector<framework::CLMGeneric>;
 
 #pragma pack(push, 1)
 using lobby_protocol::LobbyProtocol;
@@ -264,18 +265,18 @@ lobby_protocol::PlayerProtocol* GetPlayer(lobby_protocol::LobbyProtocol* self, l
 }
 
 // &vMsgs[i]: the index check, then the element (the block re-read).
-framework::CLMGeneric* MessageAt(VectorBase* messages, std::uint32_t i) {
+framework::CLMGeneric* MessageAt(MessageVector* messages, std::uint32_t i) {
     const std::uint32_t index = S3RE_CALL(kIndexCheck, watcom::LobbyMessageVector_IndexCheck)(
         messages, nullptr, i);
-    return reinterpret_cast<game::framework::CLMGeneric *>(messages->data + index * kGenericBytes);
+    return &(*messages)[index];
 }
 
-std::uint8_t IdAt(VectorBase* messages, std::uint32_t i) {
+std::uint8_t IdAt(MessageVector* messages, std::uint32_t i) {
     return static_cast<std::uint8_t>((MessageAt(messages, i))->GetId());
 }
 
 // vMsgs = msg->GetMessages(), through a temporary vector.
-void TakeMessages(framework::CLMMessageBlock* msg, VectorBase* messages) {
+void TakeMessages(framework::CLMMessageBlock* msg, MessageVector* messages) {
     VectorBase temporary;
     const auto* result =
         (msg)
@@ -328,7 +329,7 @@ void ReadIdList(framework::CLMGeneric* message) {
 }  // namespace
 
 using FilterReceivedBlockFn = std::uint32_t(__fastcall*)(lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, void* msg,
-                                                         VectorBase* messages);
+                                                         MessageVector* messages);
 
 // Purpose: Checks a block of messages a lobby player sent before it is
 // processed: the player's connection must be open, the message handler must
@@ -336,7 +337,7 @@ using FilterReceivedBlockFn = std::uint32_t(__fastcall*)(lobby_protocol::LobbyPr
 // not send acknowledgements or a close; the block's messages are stored in
 // `messages`.
 void __fastcall Lobby_CLobbyProtocol_FilterReceivedBlock(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key,
-                                                                  framework::CLMMessageBlock* msg, VectorBase* messages) {
+                                                                  framework::CLMMessageBlock* msg, s3re::watcom::ValueVector<s3re::game::framework::CLMGeneric>* messages) {
     const auto* const p = self;
     if (HasPlayer(self, key) &&
         Low(GetPlayer(self, key)->IsClosedOrIdle())) {
@@ -375,7 +376,7 @@ S3RE_HOOK(0x006081b0, Lobby_CLobbyProtocol_FilterReceivedBlock,decltype(&Lobby_C
 namespace {
 
 // 0x607a07..0x607a51: vMsgs = msg->GetMessages().
-void CopyMessages(framework::CLMMessageBlock* msg, VectorBase* messages) {
+void CopyMessages(framework::CLMMessageBlock* msg, MessageVector* messages) {
     VectorBase temporary;
     auto* const result =
         (msg)
@@ -397,18 +398,18 @@ void CopyMessages(framework::CLMMessageBlock* msg, VectorBase* messages) {
 }
 
 // 0x607b88..0x607c03: the dispatch's own checked index of vMsgs[*i].
-framework::CLMGeneric* DispatchedMessage(VectorBase* messages, std::uint32_t i) {
+framework::CLMGeneric* DispatchedMessage(MessageVector* messages, std::uint32_t i) {
     const std::uint32_t index = watcom::CheckedIndex(messages, static_cast<std::int32_t>(i), [messages] {
         return S3RE_CALL(kMessagesBareResize, watcom::LobbyMessageVector_BareResize)(
             messages, nullptr, 1);
     });
-    return reinterpret_cast<framework::CLMGeneric*>(messages->data + index * kGenericBytes);
+    return &(*messages)[index];
 }
 
 }  // namespace
 
 using HandleBlockMessagesFn = std::uint32_t(__fastcall*)(lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, void* msg,
-                                                         VectorBase* messages, std::uint32_t haveMessages,
+                                                         MessageVector* messages, std::uint32_t haveMessages,
                                                          std::uint32_t updatePlayer, std::uint32_t* index,
                                                          std::uint32_t deliver);
 
@@ -417,7 +418,7 @@ using HandleBlockMessagesFn = std::uint32_t(__fastcall*)(lobby_protocol::LobbyPr
 // delivering, to the message handler; afterwards the player's protocol
 // learns the block's sequence number and acknowledgement.
 void __fastcall Lobby_CLobbyProtocol_HandleBlockMessages(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key,
-                                                                  s3re::game::framework::CLMMessageBlock* msg, VectorBase* messages,
+                                                                  s3re::game::framework::CLMMessageBlock* msg, s3re::watcom::ValueVector<s3re::game::framework::CLMGeneric>* messages,
                                                                   std::uint32_t haveMessages,
                                                                   std::uint32_t updatePlayer, std::uint32_t* index,
                                                                   std::uint32_t deliver) {
@@ -541,7 +542,7 @@ int CatchProtocolError(const EXCEPTION_RECORD* record, Caught* caught) {
 struct ReceiveFrame {
     lobby_protocol::LobbyProtocol* self;
     lobby::SocketAddress* key;
-    VectorBase* messages;
+    MessageVector* messages;
     framework::CLMMessageBlock* block;  // the received block
     framework::CLMMessageBlock* held;   // a held-back block taken from the player's protocol
     std::uint32_t index; // the message being handled (HandleBlockMessages' *i)
@@ -646,17 +647,15 @@ bool ReceivePass(ReceiveFrame* f) {
 void DestroyLocals(ReceiveFrame* f) {
     f->held->Destroy();
     f->block->Destroy();
-    VectorBase* const messages = f->messages;
+    MessageVector* const messages = f->messages;
     messages->vtable = vtables::kWCBareVectorBase_CLMGeneric;
-    if (messages->data == 0) {
+    if (messages->Elements() == nullptr) {
         return;
     }
     for (std::int32_t i = 0; i < messages->filled; ++i) {
-        void* const element = Ptr(messages->data + static_cast<std::uint32_t>(i) * kGenericBytes);
-        const auto* const slots = static_cast<const std::uint32_t*>(Ptr(*static_cast<const std::uint32_t*>(element)));
-        reinterpret_cast<Fn1>(slots[0])(element, nullptr, 0);
+        (*messages)[static_cast<std::uint32_t>(i)].Virtual().DeletingDestructor(0);
     }
-    msvc6::GameOperatorDelete(Ptr(messages->data));
+    msvc6::GameOperatorDelete(messages->Elements());
 }
 
 void RunReceive(ReceiveFrame* f) {
@@ -687,7 +686,7 @@ using ReceiveDataFn = std::uint32_t(__fastcall*)(lobby_protocol::LobbyProtocol* 
 // the block back or closes it, and a reparse request runs it again.
 void __fastcall Lobby_CLobbyProtocol_ReceiveData(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key,
                                                           std::uint32_t data, std::uint32_t size) {
-    VectorBase messages;
+    MessageVector messages;
     watcom::ConstructVector(&messages, kMessagesCapacity, kMessagesGrow, kGenericBytes,
                             vtables::kWCBareVectorBase_CLMGeneric, vtables::kWCValOrderedVector_CLMGeneric);
     framework::CLMMessageBlock block;
@@ -841,7 +840,7 @@ void CompareFilter(test::Context& ctx, FilterReceivedBlockFn ours, int cases) {
                     PutBlock(kBlock, kBuffer, used);
                     PutEmptyMessages(kMessages, grow);
                     return f(reinterpret_cast<lobby_protocol::LobbyProtocol*>(test::scene::ScenePtr(kProtocol)), nullptr, key, reinterpret_cast<framework::CLMMessageBlock*>(test::scene::ScenePtr(kBlock)),
-                             reinterpret_cast<VectorBase*>(test::scene::ScenePtr(kMessages)));
+                             reinterpret_cast<MessageVector*>(test::scene::ScenePtr(kMessages)));
                 },
                 &stubs);
         };
@@ -856,7 +855,7 @@ void CompareFilter(test::Context& ctx, FilterReceivedBlockFn ours, int cases) {
 
 // Wrong: vMsgs' grow field changed after a successful run.
 std::uint32_t __fastcall WrongFilterReceivedBlock(lobby_protocol::LobbyProtocol* self, void* edx, lobby::SocketAddress* key, void* msg,
-                                                  VectorBase* messages) {
+                                                  MessageVector* messages) {
     Lobby_CLobbyProtocol_FilterReceivedBlock(self, edx, key, reinterpret_cast<game::framework::CLMMessageBlock*>(msg), messages);
     const std::uint32_t r = 0;
     messages->grow ^= 0x40;
@@ -983,7 +982,7 @@ void CompareHandle(test::Context& ctx, HandleBlockMessagesFn ours, int cases) {
                     test::scene::Put32(kListener, test::scene::ThisVtableAddress());
                     PutBlock(kBlock, kBuffer, used);
                     PutBlock(kSecondBlock, kSecondBuffer, usedSecond);
-                    auto* messages = reinterpret_cast<VectorBase*>(test::scene::ScenePtr(kMessages));
+                    auto* messages = reinterpret_cast<MessageVector*>(test::scene::ScenePtr(kMessages));
                     PutEmptyMessages(kMessages, 5);
                     // The setup's vector (the same in both runs; a malformed
                     // block may throw here already).
@@ -1009,7 +1008,7 @@ void CompareHandle(test::Context& ctx, HandleBlockMessagesFn ours, int cases) {
 
 // Wrong: the index is left one past the end.
 std::uint32_t __fastcall WrongHandleBlockMessages(lobby_protocol::LobbyProtocol* self, void* edx, lobby::SocketAddress* key, s3re::game::framework::CLMMessageBlock* msg,
-                                                  VectorBase* messages, std::uint32_t haveMessages,
+                                                  MessageVector* messages, std::uint32_t haveMessages,
                                                   std::uint32_t updatePlayer, std::uint32_t* index,
                                                   std::uint32_t deliver) {
     Lobby_CLobbyProtocol_HandleBlockMessages(self, edx, key, msg, messages, haveMessages,

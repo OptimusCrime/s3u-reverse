@@ -31,6 +31,7 @@
 #include "game/net/net_help_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
+#include "game/framework/game_new.h"
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
 #include "game/vtables.h"
@@ -39,6 +40,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
+#include "watcom/error_hook.h"
 #include "watcom/vector_base.h"
 #include "msvc6/throw.h"
 
@@ -81,33 +83,24 @@ constexpr std::uint32_t kFindMode = 3;
 
 std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 
-template <class... Args>
-std::uint32_t Call(std::uintptr_t fn, std::uint32_t self, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(std::uint32_t, void*, decltype(static_cast<std::uint32_t>(args))...);
-    return reinterpret_cast<Fn>(fn)(self, nullptr, static_cast<std::uint32_t>(args)...);
-}
-
 std::uint32_t ExecuteStepOf(const std::uint8_t* packet) {
     std::uint32_t step;
     std::memcpy(&step, packet + kExecuteStepAt, 4);
     return step;
 }
 
-std::uint32_t* Data(const watcom::VectorBase& v) {
-    return reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(v.data));
-}
+using PendingVector = watcom::PointerVector<net::NetPendingPacket>;
 
 // operator new + NetPendingPacket(packet, now, flags); the block deleted
 // when the constructor throws.
-std::uint32_t NewPendingPacket(net::NetThread* thread, const std::uint8_t* packet) {
-    void* const block = msvc6::GameOperatorNew(kPendingPacketBytes);
+net::NetPendingPacket* NewPendingPacket(net::NetThread* thread, std::uint8_t* packet) {
+    net::NetPendingPacket* const block = framework::AllocateObject<net::NetPendingPacket>(kPendingPacketBytes);
     if (block == nullptr) {
-        return 0;
+        return nullptr;
     }
-    std::uint32_t element = 0;
+    net::NetPendingPacket* element = nullptr;
     __try {
-        element = static_cast<net::NetPendingPacket*>(block)->Construct(Address(packet), thread->now,
-                                                                        Address(thread->player_active));
+        element = block->Construct(packet, thread->now, thread->player_active);
     } __finally {
         if (AbnormalTermination()) {
             msvc6::GameOperatorDelete(block);
@@ -117,21 +110,21 @@ std::uint32_t NewPendingPacket(net::NetThread* thread, const std::uint8_t* packe
 }
 
 // The inlined insert of the sorted pointer vector.
-void InsertSorted(watcom::VectorBase& v, std::uint32_t element) {
+void InsertSorted(PendingVector& v, net::NetPendingPacket* element) {
     std::uint32_t found = 0;
     if (v.length > 0) {
         v.Find(&element, kFindMode, &found);
     }
     auto index = static_cast<std::int32_t>(found);
     if (index > static_cast<std::int32_t>(v.length)) {
-        Call(kErrorHook, Address(&v));
+        watcom::ErrorHook(&v);
         index = static_cast<std::int32_t>(v.length);
     } else if (index < 0) {
-        Call(kErrorHook, Address(&v));
+        watcom::ErrorHook(&v);
         index = 0;
     }
     if (v.length == v.capacity) {
-        Call(kErrorHook, Address(&v));
+        watcom::ErrorHook(&v);
         if (v.grow == 0) {
             return;
         }
@@ -145,19 +138,19 @@ void InsertSorted(watcom::VectorBase& v, std::uint32_t element) {
     }
     const auto length = static_cast<std::int32_t>(v.length);
     if (index == length) {
-        std::uint32_t* const slot = Data(v) + index;
+        net::NetPendingPacket** const slot = v.Elements() + index;
         if (slot != nullptr) {
             *slot = element;
         }
     } else {
-        std::uint32_t* const end = Data(v) + length;
+        net::NetPendingPacket** const end = v.Elements() + length;
         if (end != nullptr) {
             *end = end[-1];
         }
         for (std::int32_t k = length - 2; k >= index; --k) {
-            Data(v)[k + 1] = Data(v)[k];
+            v[k + 1] = v[k];
         }
-        Data(v)[index] = element;
+        v[index] = element;
     }
     ++v.length;
     ++v.filled;
@@ -186,7 +179,7 @@ void __fastcall CNetThread_PlayEventsFromFile(net::NetThread* self, void*) {
         }
     }
     for (;;) {
-        const std::uint8_t* const packet = self->event_file->ReadEvent();
+        std::uint8_t* const packet = self->event_file->ReadEvent();
         if (packet == nullptr) {
             return;
         }

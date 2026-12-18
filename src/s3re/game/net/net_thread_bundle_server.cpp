@@ -60,21 +60,14 @@ constexpr int kSendTimes = 2;
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
-std::uint8_t* Bytes(std::uint32_t address) {
-    return reinterpret_cast<std::uint8_t*>(static_cast<std::uintptr_t>(address));
-}
-
 // pending[index] through IndexCheck: the NetPendingPacket*.
 net::NetPendingPacket* Pending(net::NetThread* thread, std::uint32_t index) {
     const std::uint32_t at = thread->pending.Index(index);
-    return reinterpret_cast<net::NetPendingPacket*>(reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(thread->pending.data))[at]);
+    return thread->pending[at];
 }
-// A packet's record (its first dword).
-std::uint32_t Record(std::uint32_t packet) {
-    return *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(packet));
-}
-std::uint32_t PendingDirect(const net::NetThread* thread, std::uint32_t index) {
-    return reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(thread->pending.data))[index];
+// The packet of pending[index] (the inlined access, no check).
+std::uint8_t* PendingData(const net::NetThread* thread, std::uint32_t index) {
+    return thread->pending[index]->data;
 }
 
 }  // namespace
@@ -124,10 +117,10 @@ void __fastcall CNetThread_BundleNetDataServer(net::NetThread* self, void*, std:
             net::NetPendingPacket* const first = Pending(self, index);
             Pending(self, index);  // (the second access's IndexCheck)
             const std::uint32_t resends = first->Resends(id);
-            Bytes(Record(PendingDirect(self, index)))[3] = static_cast<std::uint8_t>(resends);
-            const std::uint8_t* const record = Bytes(Record(PendingDirect(self, index)));
+            PendingData(self, index)[3] = static_cast<std::uint8_t>(resends);
+            const std::uint8_t* const record = PendingData(self, index);
             std::memcpy(bytes + 4 * count, record, record[2]);
-            count += Bytes(Record(PendingDirect(self, index)))[2] >> 2;
+            count += PendingData(self, index)[2] >> 2;
         }
         if (self->debug_log != 0 && index < self->pending.length) {
             GameDebugLog(texts::kNetUnsentAnnounces,

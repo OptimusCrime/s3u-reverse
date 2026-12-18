@@ -184,9 +184,9 @@ void __fastcall CNetThread_Destroy(std::uintptr_t handle, void*) {
     }
     Empty(&thread->outgoing);
     for (std::uint32_t i = 0; i < thread->pending.length; ++i) {
-        if (const std::uint32_t announce = ElementAt(thread->pending, i); announce != 0) {
-            reinterpret_cast<s3re::game::net::NetPendingPacket*>(announce)->FreeData();
-            Delete(announce);
+        if (net::NetPendingPacket* const announce = thread->pending[i]; announce != nullptr) {
+            announce->FreeData();
+            msvc6::GameOperatorDelete(announce);
         }
     }
     Empty(&thread->pending);

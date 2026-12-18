@@ -34,7 +34,7 @@ void __fastcall CNetSession_SendPlayerSetups(s3re::game::net::NetSession* self, 
 void __fastcall CNetSession_SendTypedKeys(s3re::game::net::NetSession* self, void* edx, const s3re::watcom::VectorBase* keys);
 void __fastcall CNetSession_SetMaxPlayers(s3re::game::net::NetSession* self, void* edx, std::uint32_t count);
 std::uint32_t __fastcall CNetSession_SetPlayerData(s3re::game::net::NetSession* self, void* edx, const s3re::game::framework::CPlayer* player);
-void __fastcall CNetSession_SyncPlayerList(s3re::game::net::NetSession* self, void* edx, std::uint32_t records);
+void __fastcall CNetSession_SyncPlayerList(s3re::game::net::NetSession* self, void* edx, const std::uint8_t* records);
 std::uint32_t __fastcall CNetSession_vf11(s3re::game::net::NetSession* self, void* edx, std::uint32_t arg2);
 
 }  // namespace s3re::game
@@ -113,7 +113,7 @@ __forceinline void NetSession::SetMaxPlayers(std::uint32_t count) {
 __forceinline std::uint32_t NetSession::SetPlayerData(const s3re::game::framework::CPlayer* player) {
     return S3RE_CALL(0x00470aa0, s3re::game::CNetSession_SetPlayerData)(this, nullptr, player);
 }
-__forceinline void NetSession::SyncPlayerList(std::uint32_t records) {
+__forceinline void NetSession::SyncPlayerList(const std::uint8_t* records) {
     return S3RE_CALL(0x00471a60, s3re::game::CNetSession_SyncPlayerList)(this, nullptr, records);
 }
 __forceinline std::uint32_t NetSession::vf11(std::uint32_t arg2) {

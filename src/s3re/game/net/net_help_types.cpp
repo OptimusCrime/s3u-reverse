@@ -346,23 +346,23 @@ std::uint32_t __fastcall CAcknowledgeType_Equal(std::uintptr_t self, void*, std:
 
 // Purpose: Starts tracking a sent packet: players not in the game count as
 // having acknowledged it.
-std::uint32_t __fastcall NetPendingPacket_Construct(s3re::game::net::NetPendingPacket* self, void*, std::uint32_t data,
-                                                    std::uint32_t time, std::uint32_t present) {
+s3re::game::net::NetPendingPacket* __fastcall NetPendingPacket_Construct(s3re::game::net::NetPendingPacket* self, void*, std::uint8_t* data,
+                                                    std::uint32_t time, const std::uint8_t* present) {
     NetPendingPacket* const packet = self;
     packet->data = data;
     packet->sent_time = time;
     for (int i = 0; i < kPlayers; ++i) {
-        packet->acknowledged[i] = As<std::uint8_t>(present)[i] != 0 ? 0 : 1;
+        packet->acknowledged[i] = present[i] != 0 ? 0 : 1;
     }
     std::memset(packet->resends, 0, sizeof(packet->resends));
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
+    return self;
 }
 
 // Purpose: Frees the tracked packet's data.
 void __fastcall NetPendingPacket_FreeData(s3re::game::net::NetPendingPacket* self, void*) {
     NetPendingPacket* const packet = self;
-    msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(packet->data)));
-    packet->data = 0;
+    msvc6::GameOperatorDelete(packet->data);
+    packet->data = nullptr;
 }
 
 // Purpose: Notes a player's acknowledgement; true when every player has.
@@ -712,8 +712,8 @@ std::uint32_t __fastcall WrongExecuteLess(std::uintptr_t self, void*, std::uint3
     const CExecuteType* const b = As<CExecuteType>(other);
     return a->first < b->first || (a->first == b->first && a->second <= b->second) ? 1 : 0;
 }
-net::NetPendingPacket* __fastcall WrongPending(s3re::game::net::NetPendingPacket* self, void* edx, std::uint32_t data, std::uint32_t time,
-                                      std::uint32_t present) {
+net::NetPendingPacket* __fastcall WrongPending(s3re::game::net::NetPendingPacket* self, void* edx, std::uint8_t* data, std::uint32_t time,
+                                      const std::uint8_t* present) {
     NetPendingPacket_Construct(self, edx, data, time, present);
     self->acknowledged[kPlayers - 1] = 0;
     return self;

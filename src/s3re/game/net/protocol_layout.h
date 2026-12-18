@@ -153,11 +153,11 @@ struct LobbyProtocol {
 
     // <generated methods: python tools/class_methods.py gen>
     void AnswerPlayer(s3re::game::lobby::SocketAddress* key);
-    void FilterReceivedBlock(s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMMessageBlock* msg, s3re::watcom::VectorBase* messages);
+    void FilterReceivedBlock(s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMMessageBlock* msg, s3re::watcom::ValueVector<s3re::game::framework::CLMGeneric>* messages);
     s3re::game::lobby_protocol::PlayerProtocol* GetPlayer(s3re::game::lobby::SocketAddress* key);
     std::uint32_t GetPlayerCount();
     s3re::game::lobby::SocketAddress* GetPlayerKeyAt(std::uint32_t index);
-    void HandleBlockMessages(s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMMessageBlock* msg, s3re::watcom::VectorBase* messages, std::uint32_t haveMessages, std::uint32_t updatePlayer, std::uint32_t* index, std::uint32_t deliver);
+    void HandleBlockMessages(s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMMessageBlock* msg, s3re::watcom::ValueVector<s3re::game::framework::CLMGeneric>* messages, std::uint32_t haveMessages, std::uint32_t updatePlayer, std::uint32_t* index, std::uint32_t deliver);
     std::uint32_t HasPlayer(s3re::game::lobby::SocketAddress* key);
     void OnCloseConnection(s3re::game::lobby::SocketAddress* key, const s3re::game::framework::CLMGeneric* unused);
     void OnMinMissingAcknowledge(s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message);

@@ -146,9 +146,6 @@ constexpr std::size_t kSetupNgoTimeout = 0x13a;
 
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 
-std::uint32_t Word(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
 std::uint32_t Settings() { return static_cast<std::uint32_t>(g_gameSettings.address()); }
 bool Flag(std::uint32_t eax) { return (eax & 0xff) != 0; }
 std::uint32_t Send(const net::NetSession* session, framework::CPlayer* to, std::uint32_t flags, const void* data,
@@ -326,7 +323,7 @@ std::uint32_t __fastcall CNetSession_ReceiveSetupMessage(net::NetSession* self, 
             break;
         case kMessageFinalPlayerList:
             self->RememberRemotePlayer(from);
-            self->SyncPlayerList(Word(message));
+            self->SyncPlayerList(message);
             result = 1;
             if ((self->CombinedSyncFlags() & 1) != 0) {
                 self->complete = 1;
@@ -344,7 +341,7 @@ std::uint32_t __fastcall CNetSession_ReceiveSetupMessage(net::NetSession* self, 
             if (self->closed != 0) {
                 openUpdate = false;
             } else {
-                self->SyncPlayerList(Word(message));
+                self->SyncPlayerList(message);
             }
             break;
         case kMessageChatKeys:

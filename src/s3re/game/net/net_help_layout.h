@@ -41,14 +41,14 @@ struct CExecuteType {
 
 // A packet we sent, with a flag and a counter for each of the 20 players.
 struct NetPendingPacket {
-    std::uint32_t data;                     // +0x00 the packet (owned)
+    std::uint8_t* data;                     // +0x00 the packet (owned)
     std::uint8_t acknowledged[20];    // +0x04 1: acknowledged or not in the game
     std::uint8_t resends[20];         // +0x18
     std::uint32_t sent_time;                // +0x2c
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Acknowledge(std::uint32_t player);
-    std::uint32_t Construct(std::uint32_t data, std::uint32_t time, std::uint32_t present);
+    s3re::game::net::NetPendingPacket* Construct(std::uint8_t* data, std::uint32_t time, const std::uint8_t* present);
     void CountResend(std::uint32_t player);
     void FreeData();
     std::uint32_t IsAcknowledged(std::uint32_t player);

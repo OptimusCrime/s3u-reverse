@@ -112,7 +112,6 @@ constexpr std::int32_t kLineRoomForHeader = 311;
 constexpr std::int32_t kLineWithinBlock = 323;
 
 using Fn0 = std::uint32_t(__fastcall*)(void* self, void* edx);
-using Fn1 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -122,57 +121,54 @@ void* Ptr(std::uint32_t p) {
     return reinterpret_cast<void*>(static_cast<std::uintptr_t>(p));
 }
 
-std::uint32_t BlockSize(void* block) {
-    return (reinterpret_cast<framework::CMemoryBlock*>(block))->Size();
-}
+using MessageVector = watcom::ValueVector<CLMGeneric>;
 
-std::uint32_t BlockCheckedAt(void* block, std::uint32_t index) {
-    return reinterpret_cast<Fn1>(protocol::kBlockCheckedAt)(block, nullptr, index);
+std::uint32_t BlockSize(framework::CMemoryBlock* block) {
+    return block->Size();
 }
 
 // The catch(...) block's log: the messages collected so far, then a dump of
 // the block's bytes.
-void DumpMessages(void* block, VectorBase* list) {
+void DumpMessages(framework::CMemoryBlock* block, MessageVector* list) {
     GameDebugLog(texts::kLobInvalidMessageLength);
     for (std::uint32_t i = 0; i < list->length; ++i) {
         const std::uint32_t sizeIndex = S3RE_CALL(kVectorIndexCheck, watcom::LobbyMessageVector_IndexCheck)(
             list, nullptr, i);
-        void* const forSize = Ptr(list->data + sizeIndex * sizeof(CLMGeneric));
+        CLMGeneric* const forSize = &(*list)[sizeIndex];
         const std::uint32_t idIndex = S3RE_CALL(kVectorIndexCheck, watcom::LobbyMessageVector_IndexCheck)(
             list, nullptr, i);
-        void* const forId = Ptr(list->data + idIndex * sizeof(CLMGeneric));
-        const std::uint32_t size = reinterpret_cast<Fn0>(protocol::kGetSize)(forSize, nullptr);
-        const std::uint32_t id = reinterpret_cast<Fn0>(protocol::kGetId)(forId, nullptr) & 0xff;
+        CLMGeneric* const forId = &(*list)[idIndex];
+        const std::uint32_t size = forSize->GetSize();
+        const std::uint32_t id = forId->GetId() & 0xff;
         GameDebugLog(texts::kLobMessageIdSize, id, size);
     }
     GameDebugLog(texts::kLobMessageDumpFollows);
     for (std::uint32_t i = 0; i < BlockSize(block); ++i) {
-        const std::uint32_t byte = *static_cast<const std::uint8_t*>(Ptr(BlockCheckedAt(block, i)));
+        const std::uint32_t byte = *block->CheckedAt(i);
         GameDebugLog(texts::kLobDumpByte, i, byte);
     }
 }
 
 // One step of the loop: the message at pos into `message`; collected unless
 // it is a CLMMessageId. Returns the new position.
-std::uint32_t TakeMessage(void* block, CLMGeneric* message, VectorBase* list, std::uint32_t pos) {
+std::uint32_t TakeMessage(framework::CMemoryBlock* block, CLMGeneric* message, MessageVector* list, std::uint32_t pos) {
     if (BlockSize(block) - pos < kHeaderBytes) {
         protocol::CheckFailedFormatted(texts::kDataLengthRoomForHeader, kLineRoomForHeader,
                                        texts::kInvalidMessageLengthNoHeader, pos, BlockSize(block));
     }
-    const std::uint32_t at = BlockCheckedAt(block, pos);
+    const std::uint8_t* const at = block->CheckedAt(pos);
     CLMGeneric temporary;
-    temporary.ConstructFromData(Ptr(at), 0,
-                                                                    BlockSize(block) - pos);
+    temporary.ConstructFromData(at, 0, BlockSize(block) - pos);
     __try {
         message->block.Assign(&temporary.block);
     } __finally {
         temporary.Destroy();
     }
-    if (static_cast<std::uint8_t>(reinterpret_cast<Fn0>(protocol::kGetId)(message, nullptr)) != kMessageIdMessage) {
+    if (static_cast<std::uint8_t>(message->GetId()) != kMessageIdMessage) {
         S3RE_CALL(kVectorInsertAt, watcom::LobbyMessageVector_InsertAt)(
             list, nullptr, list->length, Word(message));
     }
-    pos += reinterpret_cast<Fn0>(protocol::kGetSize)(message, nullptr);
+    pos += message->GetSize();
     if (pos > BlockSize(block)) {
         protocol::CheckFailedFormatted(texts::kPosWithinDataLength, kLineWithinBlock, texts::kInvalidMessageLength,
                                        pos, BlockSize(block));
@@ -181,7 +177,7 @@ std::uint32_t TakeMessage(void* block, CLMGeneric* message, VectorBase* list, st
 }
 
 // The loop inside try { } catch (...) { dump; throw; }.
-void TakeMessages(void* block, CLMGeneric* message, VectorBase* list) {
+void TakeMessages(framework::CMemoryBlock* block, CLMGeneric* message, MessageVector* list) {
     msvc6::CatchAllCleanUpRethrow(
         [&] {
             std::uint32_t pos = 0;
@@ -199,8 +195,8 @@ using GetMessagesFn = VectorBase*(__fastcall*)(framework::CLMMessageBlock* self,
 // Purpose: Splits a received block of lobby protocol bytes into its
 // messages (all but the message-number ones), for the receiver to handle.
 VectorBase* __fastcall Lobby_CLMMessageBlock_GetMessages(framework::CLMMessageBlock* self, void* /*edx*/, VectorBase* result) {
-    void* const block = reinterpret_cast<std::uint8_t*>(self) + 4;
-    VectorBase list;
+    framework::CMemoryBlock* const block = &self->block;
+    MessageVector list;
     CLMGeneric message;
     bool resultBegun = false;
     bool done = false;

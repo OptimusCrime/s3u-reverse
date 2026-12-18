@@ -657,6 +657,13 @@ def registrations():
 
 def full_type(text):
     """The type with its full name, or None for one we don't know."""
+    # A typed Watcom vector: the element type resolved like any other.
+    vector = re.fullmatch(r"(const )?(?:s3re::)?watcom::(ValueVector|PointerVector)<\s*(.+?)\s*>(( ?\*)+)", text)
+    if vector:
+        element = full_type(vector[3] + "*")
+        if element is None:
+            return None
+        return f"{vector[1] or ''}s3re::watcom::{vector[2]}<{element[:-1]}>{vector[4].replace(' ', '')}"
     match = re.fullmatch(r"(const )?([\w:]+?)(( ?\*)*)", text)
     if not match:
         return None
