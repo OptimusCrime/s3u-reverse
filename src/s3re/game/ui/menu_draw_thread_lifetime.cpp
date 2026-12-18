@@ -154,7 +154,7 @@ s3re::game::menus::CDrawThread* __fastcall MenusDrawThread_Construct(CDrawThread
     self->current_screen = nullptr;
     self->menuState = menuState;
     framework::CWaitableBag& waits = self->waits;
-    reinterpret_cast<framework::CObject*>(&waits)->Construct();
+    waits.Construct();
     waits.waitables = {};  // (the base's vtable first, then the list's own)
     waits.vtable = vtables::kCWin32WaitableBag;
     waits.waitables.vtable = vtables::kWaitablePtrSList;

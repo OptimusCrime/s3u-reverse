@@ -186,7 +186,7 @@ void ConstructRest(CLogicThread* self) {
 void ConstructMembers(CLogicThread* self) {
     framework::CWaitableBag* const bag = &self->wait_set;
     bool bagBuilt = false;
-    reinterpret_cast<framework::CObject*>(bag)->Construct();
+    bag->Construct();
     __try {
         framework::ConstructWaitableList(bag);
         bagBuilt = true;

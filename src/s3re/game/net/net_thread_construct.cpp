@@ -125,7 +125,7 @@ s3re::game::net::NetThread* __fastcall CNetThread_Construct(net::NetThread* thre
     thread->is_host = 0;
     thread->host_index = kNone;
     // The waitable bag.
-    reinterpret_cast<framework::CObject*>(&thread->waits)->Construct();
+    thread->waits.Construct();
     S3RE_CALL(kPtrListConstruct, watcom::SListConstructor_4639e0)(
         reinterpret_cast<watcom::AllocatingSList*>(&thread->waits.waitables),
         nullptr, 0, 0);

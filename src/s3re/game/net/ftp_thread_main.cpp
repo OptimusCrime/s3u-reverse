@@ -157,7 +157,6 @@ constexpr std::uintptr_t kHandleClose = 0x00618580;    // Win32::CInternetHandle
 constexpr std::uintptr_t kGetFile = 0x00619140;        // Win32::CFTPSession::GetFile
 constexpr std::uintptr_t kSessionDword10 = 0x0049f4d0;  // GetMemberDword10 (the session's +0x10)
 constexpr std::uintptr_t kExceptionMessage = 0x00613910;  // GetMemberString1c (CHResult's +0x1c, by value)
-constexpr std::uintptr_t kStringIndex = 0x00428c80;    // WCValOrderedVector<String>::IndexCheck
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;  // Win32::ThrowWin32Error (fastcall)
 constexpr std::uintptr_t kCStr = 0x00411fc0;           // std::string::c_str
 S3RE_CODE_CONSTANT std::uintptr_t kTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);       // std::string::_Tidy_free (unwind actions)
@@ -180,8 +179,7 @@ constexpr std::int32_t kThreadPart = 0xa8;             // the CThread part's off
 constexpr char kCHResultPointerName[] = ".PAVCHResult@Win32@@";
 
 // Win32::CRegistryKey: its vtable and the HKEY.
-// Win32::CInternetHandle (CFTPSession by value): 0x14 bytes, +0x10 copied
-// by hand after operator=.
+// The test fakes see a CFTPSession by value as its five dwords.
 using menus::InternetHandle;
 
 using menus::CFTPThread;
@@ -245,7 +243,7 @@ struct Frame {
     String log5;                  // -0xc4 + folder
     String log6;                  // -0xe4 + "\"
     String remote;                // -0x114 path + files[i]
-    InternetHandle connected;     // -0x9c
+    framework::CFTPSession connected;  // -0x9c
     std::uint32_t verifyFlags;    // -0x18 (the VERIFYs' bits)
     volatile int state;           // the EH state
 };
@@ -384,19 +382,16 @@ void BuildFolder(Frame& f, const GameText& name, int built) {
 void Connect(Frame& f, const char* user, const char* password, int assigning) {
     CFTPThread* const t = f.thread;
     S3RE_CALL(kFtpConnect, Win32_CInternetConnection_FTPConnect)(
-        reinterpret_cast<framework::CInternetHandle*>(t->connection), nullptr,
-        reinterpret_cast<framework::CFTPSession*>(&f.connected), CStr(&t->host), kFtpPort, user, password, 0);
+        &t->connection, nullptr, &f.connected, CStr(&t->host), kFtpPort, user, password, 0);
     f.state = assigning;
-    reinterpret_cast<framework::CInternetHandle*>(&t->session)->Assign(&f.connected);
+    t->session.Assign(&f.connected);
     f.state = kTryState;
-    t->session.unk10 = f.connected.unk10;
-    reinterpret_cast<framework::CInternetHandle*>(&f.connected)->Destroy();
+    t->session.bytesReceived = f.connected.bytesReceived;
+    f.connected.Destroy();
 }
 
 const String* FileName(CFTPThread* t, std::uint32_t index) {
-    const std::uint32_t at =
-        S3RE_CALL(kStringIndex, WCValOrderedVector_String_IndexCheck)(&t->files, nullptr, index);
-    return reinterpret_cast<const String*>(static_cast<std::uintptr_t>(t->files.data)) + at;
+    return t->files.At(index);
 }
 
 // 0x465b06..0x465cbf: the log text, built and dropped (states 27..39).
@@ -438,7 +433,7 @@ void Download(Frame& f, std::uint32_t index) {
     const char* const local = CStr(&f.fromText);
     msvc6::Join(&f.remote, &t->path, FileName(t, index));
     f.state = 42;
-    reinterpret_cast<framework::CFTPSession*>(&t->session)->GetFile(CStr(&f.remote), local, 0, kFileAttributesNormal, kGetFileFlags);
+    t->session.GetFile(CStr(&f.remote), local, 0, kFileAttributesNormal, kGetFileFlags);
     f.state = 43;
     Erase(&f.remote);
     f.state = 41;
@@ -507,8 +502,7 @@ void RegisterPatch(Frame& f, std::uint32_t index) {
                                                         &g_ftpFileNameValueName.get(), value, 0);
     f.patch.SetDword(&g_ftpInstalledValueName.get(), 0);
     CFTPThread* const t = f.thread;
-    const std::uint32_t at = t->versions.Index(index);
-    const std::uint32_t version = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(t->versions.data))[at];
+    const std::uint32_t version = static_cast<std::uint32_t>(t->versions.At(static_cast<std::int32_t>(index)));
     f.patch.SetDword(&g_ftpVersionValueName.get(), version);
     f.patch.Close();
     f.patches.Close();
@@ -536,9 +530,8 @@ void Body(Frame& f) {
         VerifyFailed(f, texts::kVerifyBRetval, kLineRestoreDirectory, 4, 19);
     }
 
-    S3RE_CALL(kOpen, Win32_CInternetConnection_Open)(reinterpret_cast<framework::CInternetHandle*>(t->connection),
-                                                     nullptr, texts::kSiedler3Agent.c_str(), kOpenPreconfig, nullptr,
-                                                     nullptr, 0);
+    S3RE_CALL(kOpen, Win32_CInternetConnection_Open)(&t->connection, nullptr, texts::kSiedler3Agent.c_str(),
+                                                     kOpenPreconfig, nullptr, nullptr, 0);
     GameDebugLog(texts::kFtpConnectionEstablished);
     GameDebugLog(texts::kFtpConnecting, CStr(&t->host));
     if (t->host.CompareText(texts::kFtpPatchServer.c_str()) == 0) {
@@ -568,15 +561,14 @@ void Body(Frame& f) {
             RegisterPatch(f, i);
         }
     }
-    reinterpret_cast<framework::CInternetHandle*>(&t->session)->Close();
-    reinterpret_cast<framework::CInternetHandle*>(t->connection)->Close();
+    t->session.Close();
+    t->connection.Close();
 }
 
 // 0x465fee..0x46610c: the catch block (states 48..54); the message
 // temporary is `copy`.
 void OnError(Frame& f, framework::CException* caught) {
     CFTPThread* const t = f.thread;
-    const auto error = reinterpret_cast<std::uintptr_t>(caught);
     String* const message = &f.copy;
     int state = 48;
     __try {
@@ -590,7 +582,7 @@ void OnError(Frame& f, framework::CException* caught) {
         Tidy(message);
         String* text;
         if (empty) {
-            text = reinterpret_cast<framework::CException*>(error)->Virtual().Describe(message);
+            text = caught->Virtual().Describe(message);
             state = 51;
         } else {
             text = S3RE_CALL(kExceptionMessage, GetMemberString1c)(caught, nullptr, message);

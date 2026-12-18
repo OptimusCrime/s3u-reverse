@@ -128,7 +128,6 @@ constexpr std::int32_t kSessionFull = static_cast<std::int32_t>(0x8877003cu);  /
 constexpr std::uint32_t kStatusJoined = 0x90012;  // raw-ok: text id
 constexpr std::uint32_t kCountdown = 5;
 constexpr std::uint32_t kLobbyStateJoined = 5;
-constexpr std::size_t kLobbyPlayerBytes = 0x80;  // room for a LobbyClient::CPlayer (0x54 bytes)
 constexpr const char* kDirectPlayExceptionName = ".PAVCDirectPlayException@DirectX@@";
 
 using framework::SessionDescription;
@@ -182,17 +181,17 @@ private:
     framework::CLock lock_{};
 };
 
-int CatchDirectPlay(const EXCEPTION_RECORD* record, void** caught) {
+int CatchDirectPlay(const EXCEPTION_RECORD* record, framework::CException** caught) {
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(record, type_descriptor::kCDirectPlayExceptionPointer, kDirectPlayExceptionName);
     if (!match.matched) {
         return EXCEPTION_CONTINUE_SEARCH;
     }
-    *caught = match.object;
+    *caught = static_cast<framework::CException*>(match.object);  // a CDirectPlayException*
     return EXCEPTION_EXECUTE_HANDLER;
 }
-std::int32_t TakeHResult(void* caught) {
-    const auto hr = static_cast<std::int32_t>(reinterpret_cast<framework::CException*>(caught)->GetCode());
+std::int32_t TakeHResult(framework::CException* caught) {
+    const auto hr = static_cast<std::int32_t>(caught->GetCode());
     msvc6::DeleteCaughtException(caught);
     return hr;
 }
@@ -205,7 +204,8 @@ std::int32_t CheckLobbySession(const menus::CNetThread* thread, RunningSession* 
     std::memcpy(&desc.application, &g_applicationGuid, sizeof(desc.application));
     desc.password = password != nullptr ? password : g_stringNullBuffer.get();
     desc.instance = *static_cast<const framework::Guid*>(session->GetInstance());
-    if ((Call2(kFindSession, thread->session, Word(&desc), kFindFlags) & 0xff) == 0) {
+    if (S3RE_CALL(kFindSession, DirectX_CGameNetSession_FindSession)(thread->session, nullptr, &desc, kFindFlags) ==
+        0) {
         return kSessionNotFound;
     }
     std::int32_t hr = 0;
@@ -222,10 +222,9 @@ std::int32_t CheckLobbySession(const menus::CNetThread* thread, RunningSession* 
 
 // 0x460945..0x460985: OpenGame (the first try block).
 std::int32_t OpenGame(menus::CNetThread* thread, const String* name) {
-    void* caught = nullptr;
+    framework::CException* caught = nullptr;
     __try {
-        thread->session->OpenGame(reinterpret_cast<framework::CRunningSession*>(&thread->chosen.desc), name,
-                                  &thread->password, 0);
+        thread->session->OpenGame(&thread->chosen, name, &thread->password, 0);
         return 0;
     } __except (CatchDirectPlay(GetExceptionInformation()->ExceptionRecord, &caught)) {
         return TakeHResult(caught);
@@ -261,18 +260,16 @@ std::int32_t OpenTheSession(menus::CNetThread* thread, const RunningSession* ses
 void AddLocalPlayerBody(menus::CNetThread* thread, const msvc6::String* playerName, std::uint32_t lobby, String* lobbyName) {
     std::uint32_t id = lobby;
     if ((lobby & 0xff) != 0) {
-        alignas(4) std::uint8_t player[kLobbyPlayerBytes] = {};
+        lobby::Player player{};
         lobby::LobbyClient* const client = thread->shared->lobby_client;
-        id = S3RE_CALL(kPlayerId, ui::Folded_GetMember8)(client->GetOwnPlayer(reinterpret_cast<lobby::Player*>(player)),
-                                                         nullptr);
-        reinterpret_cast<lobby::Player*>(player)->Destroy();
+        id = S3RE_CALL(kPlayerId, ui::Folded_GetMember8)(client->GetOwnPlayer(&player), nullptr);
+        player.Destroy();
         String text{};
-        lobby::Player* const owner =
-            thread->shared->lobby_client->GetOwnPlayer(reinterpret_cast<lobby::Player*>(player));
+        lobby::Player* const owner = thread->shared->lobby_client->GetOwnPlayer(&player);
         Assign(lobbyName,
                S3RE_CALL(kPlayerName, GetMemberString1c)(owner, nullptr, &text));
         DestroyString(&text);
-        reinterpret_cast<lobby::Player*>(player)->Destroy();
+        player.Destroy();
         GameDebugLog(texts::kNetClanCreate, id, TextOrEmpty(lobbyName));
     }
     thread->local_player = thread->session->CreateLocalPlayer(playerName, id, lobbyName);
@@ -283,7 +280,7 @@ void AddLocalPlayerBody(menus::CNetThread* thread, const msvc6::String* playerNa
 }
 std::int32_t AddLocalPlayer(menus::CNetThread* thread, const msvc6::String* playerName, std::uint32_t lobby,
                             String* lobbyName, std::int32_t hr) {
-    void* caught = nullptr;
+    framework::CException* caught = nullptr;
     __try {
         AddLocalPlayerBody(thread, playerName, lobby, lobbyName);
         return hr;
@@ -299,14 +296,11 @@ void PublishJoined(menus::CNetThread* thread, std::int32_t hr, std::uint8_t allo
     shared->net_state = static_cast<std::int32_t>(MenuNetState::kJoin);
     S3RE_CALL(kSessionsResize, watcom::RunningSessionVector_BareResize)(&shared->sessions, nullptr, 0);
     shared->sessions.length = 0;
-    VectorBase* const players = &thread->shared->players;
+    watcom::ValueVector<framework::CPlayer*>* const players = &thread->shared->players;
     for (std::uint32_t i = 0; i < players->length; ++i) {
-        const std::uint32_t entry = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(players->data))[i];
-        if (entry != 0) {
-            const std::uint32_t destroy =
-                reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(
-                    *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(entry))))[0];
-            reinterpret_cast<Member1>(destroy)(entry, nullptr, 1);
+        framework::CPlayer* const entry = (*players)[i];
+        if (entry != nullptr) {
+            entry->Virtual().DeletingDestructor(1);
         }
     }
     players->Resize(0);
@@ -326,7 +320,7 @@ void PublishJoined(menus::CNetThread* thread, std::int32_t hr, std::uint8_t allo
         copy.Tidy(1);
         chars.Tidy(1);
         thread->shared->lobby_manager
-            ->ChangeState(kLobbyStateJoined, reinterpret_cast<const lobby::Group*>(thread->shared->lobby_group), &text);
+            ->ChangeState(kLobbyStateJoined, &thread->shared->lobby_group, &text);
         DestroyString(&text);
     }
     GameDebugLog(texts::kNetOpenSessionStep7);

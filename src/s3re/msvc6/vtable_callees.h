@@ -292,7 +292,7 @@ void __fastcall CNetThread_OnExit(s3re::game::net::NetThread* self, void*);  // 
 std::uint32_t __fastcall CNetThread_Step(s3re::game::net::NetThread* self, void*);  // 0x46ab50 game/net/net_thread_step.cpp
 std::uint32_t __fastcall CNetBounceThread_ScalarDeletingDestructor(std::uintptr_t part, void*, std::uint32_t flags);  // 0x46f610 game/net/net_small.cpp
 void __cdecl CNetBounceThread_OnStart();  // 0x46f6a0 game/framework/forwarding_thunks.cpp
-void __fastcall CNetBounceThread_OnExit(s3re::game::framework::CGameThread* self, void*);  // 0x46f6b0 game/net/net_small.cpp
+void __fastcall CNetBounceThread_OnExit(s3re::game::net::BounceThread* self, void*);  // 0x46f6b0 game/net/net_small.cpp
 std::uint32_t __fastcall CNetBounceThread_Step(s3re::game::net::BounceThread* thread, void*);  // 0x46f6f0 game/net/net_bounce_thread.cpp
 s3re::game::net::NetSession* __fastcall CNetSession_ScalarDeletingDestructor(s3re::game::net::NetSession* self, void*, std::uint32_t flags);  // 0x46fab0 game/net/net_small.cpp
 std::uint32_t __fastcall DirectX_CGameNetSession_ReportError(s3re::game::framework::CGameNetSession* self, void*, std::uint32_t code);  // 0x5bd060 game/framework/directx_netsession_game.cpp

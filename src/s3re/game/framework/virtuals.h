@@ -168,12 +168,15 @@ struct UdpSessionVirtuals {
 // the slots after 5 are the handlers of the single messages.
 struct MessageHandlerVirtuals {
     virtual std::uint32_t Send(const CLMMessageBlock* block) = 0;      // +0x00
-    virtual std::uint32_t Unknown1(std::uint32_t a) = 0;               // +0x04
-    virtual std::uint32_t Unknown2(std::uint32_t a) = 0;               // +0x08
-    virtual std::uint32_t Unknown3(std::uint32_t a) = 0;               // +0x0c
+    // The filters of a received block (AL: accepted; CLobbyProtocol::FilterReceivedBlock).
+    virtual std::uint32_t FilterMessageBegin(CLMMessageBlock* block) = 0;                // +0x04
+    virtual std::uint32_t FilterMessage(CLMMessageBlock* block, CLMGeneric* message) = 0;  // +0x08
+    virtual std::uint32_t FilterMessageEnd(CLMMessageBlock* block) = 0;                  // +0x0c
     virtual void Dispatch(CLMMessageBlock* block, CLMGeneric* message) = 0;  // +0x10
     virtual std::uint32_t OnConnectionClosed(lobby::SocketAddress* player, std::uint32_t lost,
                                              std::uint32_t kind) = 0;  // +0x14
+    // The connection timeout a player asks for (CLMAdjustTimeout's value).
+    virtual std::uint32_t AdjustTimeout(lobby::SocketAddress* player, std::uint32_t value) = 0;  // +0x18
 };
 
 // Win32::CInternetHandle.

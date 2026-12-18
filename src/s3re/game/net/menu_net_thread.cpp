@@ -72,6 +72,7 @@
 #include "game/framework/thread_layout.h"
 #include "game/framework/win32_timer.h"
 #include "game/globals.h"
+#include "game/net/ftp_thread_layout.h"
 #include "game/net/menu_net_thread_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/net/net_session_layout.h"
@@ -109,7 +110,7 @@ s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::f
     ::s3re::game::framework::CTimer* self, void*, std::uint32_t resolution);  // game/framework/win32_timer.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
-std::uint32_t __fastcall Menu_RemoveWaitable(std::uintptr_t self, void*,
+s3re::game::framework::CWaitable* __fastcall Menu_RemoveWaitable(s3re::watcom::IsvSList* self, void*,
                                              std::uint32_t key);  // game/net/net_small.cpp
 void __fastcall Win32_CObject_Destroy(s3re::game::framework::CObject* self, void*);         // game/framework/win32_classes.cpp
 void __fastcall DirectX_CGameThread_Destroy(void* self,
@@ -157,6 +158,7 @@ constexpr std::uint32_t kStateCreate = 5;
 constexpr std::int32_t kPollIntervalMs = 2500;
 constexpr std::uint32_t kRunningSessionPlainBytes = 0x50;  // CRunningSession: the bytes before its string
 constexpr std::uint32_t kHandlePart = 4;
+constexpr std::uintptr_t kFtpDestroyPart = 0xac;  // CFTPThread::~CFTPThread's ECX: the object + 0xac
 
 #pragma pack(push, 1)
 #pragma pack(pop)
@@ -170,14 +172,6 @@ menus::CNetThread* AsThread(std::uintptr_t self) {
 }
 std::uint32_t Address(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-std::uint32_t Call1(std::uintptr_t function, std::uintptr_t self, std::uint32_t a) {
-    return reinterpret_cast<Member1>(function)(self, nullptr, a);
-}
-// A deleting destructor through a part's vtable (slot 0 with 1).
-void DeleteThroughPart(std::uint32_t part) {
-    const std::uint32_t destructor = **reinterpret_cast<const std::uint32_t* const*>(part);
-    Call1(destructor, part, 1);
 }
 std::uint32_t Now() {
     return g_importTimeGetTime.get()();
@@ -212,7 +206,7 @@ s3re::game::menus::CNetThread* __fastcall MenuCNetThread_Construct(s3re::game::m
     thread->session = session;
     thread->shared = shared;
     thread->local_player = nullptr;
-    reinterpret_cast<framework::CObject*>(&thread->waits)->Construct();
+    thread->waits.Construct();
     S3RE_CALL(kWaitableListConstruct, watcom::SListConstructor_4639e0)(
         reinterpret_cast<watcom::AllocatingSList*>(&thread->waits.waitables), nullptr, 0, 0);
     thread->waits.waitables.vtable = vtables::kWaitablePtrSListBase;
@@ -250,25 +244,24 @@ void __fastcall MenuCNetThread_Destroy(std::uintptr_t part, void*) {
     thread->vtable = vtables::kMenuCNetThread;
     thread->handle.vtable = vtables::kMenuCNetThread_sub4;
     if (thread->timer != nullptr) {
-        DeleteThroughPart(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->timer)) + 4);
+        thread->timer->handle.Virtual().DeletingDestructor(1);
     }
     framework::EraseAndFree(&thread->password);
     framework::EraseAndFree(&thread->game_name);
     framework::EraseAndFree(&thread->chosen.name);
-    framework::CObject* const bag = reinterpret_cast<framework::CObject *>(&thread->waits);
-    const std::uint32_t list = Address(&thread->waits.waitables);
+    framework::CWaitableBag* const bag = &thread->waits;
+    framework::PtrSList* const list = &thread->waits.waitables;
     thread->waits.vtable = vtables::kCWin32WaitableBag;
     thread->waits.waitables.vtable = vtables::kWaitablePtrSList;
     while (thread->waits.waitables.last != nullptr) {
-        const std::uint32_t waitable = S3RE_CALL(kRemoveWaitable, Menu_RemoveWaitable)(list, nullptr, 0);
-        if (waitable != 0) {
-            DeleteThroughPart(waitable + 4);
+        framework::CWaitable* const waitable = S3RE_CALL(kRemoveWaitable, Menu_RemoveWaitable)(list, nullptr, 0);
+        if (waitable != nullptr) {
+            waitable->handle.Virtual().DeletingDestructor(1);
         }
     }
-    reinterpret_cast<watcom::IsvSList*>(static_cast<std::uintptr_t>(list))->ClearAndDestroy();
+    list->ClearAndDestroy();
     thread->waits.waitables.vtable = vtables::kWaitableValListBase_Menu;
-    S3RE_CALL(kWaitableListBaseDestroy, watcom::SListDestructor_462f80)(
-        reinterpret_cast<watcom::SListObject*>(static_cast<std::uintptr_t>(list)), nullptr);
+    S3RE_CALL(kWaitableListBaseDestroy, watcom::SListDestructor_462f80)(reinterpret_cast<watcom::SListObject*>(list), nullptr);
     bag->Destroy();
     S3RE_CALL(kGameThreadDestroy, DirectX_CGameThread_Destroy)(
         reinterpret_cast<void*>(static_cast<std::uintptr_t>(part)), nullptr);
@@ -283,9 +276,8 @@ void __fastcall MenuCNetThread_OnStart(menus::CNetThread* self, void*) {
     framework::CLock lock{};  // a Win32::CLock on the stack
     lock.Lock(self->shared->GetLock());
     __try {
-        framework::AppendWaitable(&self->waits.waitables, *reinterpret_cast<framework::CWaitable* const*>(
-                                                              self->shared));  // raw-ok: CMenuSharedData +0
-        framework::AppendWaitable(&self->waits.waitables, reinterpret_cast<framework::CWaitable*>(self->timer));
+        framework::AppendWaitable(&self->waits.waitables, self->shared->net_to_event);
+        framework::AppendWaitable(&self->waits.waitables, self->timer);
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
             lock.Unlock();
@@ -318,7 +310,7 @@ void __fastcall MenuCNetThread_PollSession(menus::CNetThread* self, void*) {
 
 // Purpose: Copies a running-session record (a session found in the
 // network: plain data and its name string).
-std::uint32_t __fastcall DirectX_CRunningSession_CopyConstruct(s3re::game::framework::CRunningSession* self, void*, const s3re::game::framework::CRunningSession* other) {
+s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_CopyConstruct(s3re::game::framework::CRunningSession* self, void*, const s3re::game::framework::CRunningSession* other) {
     self->desc = other->desc;
     String* const name = &self->name;
     name->allocator = static_cast<std::uint8_t>(Address(other));  // the allocator argument's stack slot
@@ -327,21 +319,23 @@ std::uint32_t __fastcall DirectX_CRunningSession_CopyConstruct(s3re::game::frame
     name->res = 0;
     // (the original inlines assign(other, 0, npos) with the literal -1)
     msvc6::String_AssignSubstr(name, nullptr, &other->name, 0, 0xFFFFFFFFu);
-    return Address(self);
+    return self;
 }
 
 // Purpose: Destroys the FTP download thread's own parts (its texts, lists
 // and internet handles), then the messaged thread.
 void __fastcall CFTPThread_Destroy(std::uintptr_t part, void*) {
-    EraseAndTidy(reinterpret_cast<String*>(part - 0x18));
-    *reinterpret_cast<std::uint32_t*>(part - 0x40) = vtables::kWCVectorBase_uint;
-    S3RE_CALL(kUIntVectorDestroy, WCUIntVector_Destroy)(reinterpret_cast<void*>(part - 0x40), nullptr);
-    *reinterpret_cast<std::uint32_t*>(part - 0x5c) = vtables::kWCVectorBase_String;
-    S3RE_CALL(kStringVectorDestroy, watcom::StringVectorDestructor_414770)(reinterpret_cast<s3re::watcom::VectorBase*>(part - 0x5c), nullptr);
-    EraseAndTidyInline(reinterpret_cast<String*>(part - 0x6c));
-    EraseAndTidy(reinterpret_cast<String*>(part - 0x7c));
-    reinterpret_cast<framework::CInternetHandle*>(part - 0x94)->Destroy();
-    reinterpret_cast<framework::CInternetHandle*>(part - 0xa4)->Destroy();
+    auto* const ftp = reinterpret_cast<menus::CFTPThread*>(part - kFtpDestroyPart);
+    EraseAndTidy(&ftp->status);
+    ftp->versions.vtable = vtables::kWCVectorBase_uint;
+    S3RE_CALL(kUIntVectorDestroy, WCUIntVector_Destroy)(&ftp->versions, nullptr);
+    ftp->files.vtable = vtables::kWCVectorBase_String;
+    S3RE_CALL(kStringVectorDestroy, watcom::StringVectorDestructor_414770)(&ftp->files, nullptr);
+    EraseAndTidyInline(&ftp->path);
+    EraseAndTidy(&ftp->host);
+    ftp->session.Destroy();
+    ftp->connection.Destroy();
+    // (the original's ECX here: the object + 0x10, inside the connection)
     S3RE_CALL(0x0060f340, Win32_CMessagedThread_Destructor)(reinterpret_cast<void*>(part - 0x9c), nullptr);
 }
 

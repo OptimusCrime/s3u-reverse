@@ -97,11 +97,11 @@ void __fastcall MenuCNetThread_OpenSession(menus::CNetThread* self, void* edx, f
                                                     std::uint32_t lobby);  // game/net/menu_net_thread_open.cpp
 std::uint32_t __fastcall DirectX_CLocalPlayer_HasMessages(void* self,
                                                           void*);  // game/framework/directx_play_players.cpp
-std::uint32_t __fastcall DirectX_CRunningSession_CopyConstruct(s3re::game::framework::CRunningSession* self, void*,
+s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_CopyConstruct(s3re::game::framework::CRunningSession* self, void*,
                                              const s3re::game::framework::CRunningSession* other);  // game/net/menu_net_thread.cpp
 s3re::game::framework::CConnectionShortcut* __fastcall DirectX_CTCPConnectionShortcut_Construct(
     s3re::game::framework::CConnectionShortcut* self, void*, msvc6::String host);  // game/framework/directx_netsession_game.cpp
-void __fastcall Menu_LeaveSessionState(std::uintptr_t self, void*);  // game/net/net_small.cpp
+void __fastcall Menu_LeaveSessionState(s3re::game::menus::CNetThread* self, void*);  // game/net/net_small.cpp
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const ::s3re::msvc6::String* location);  // game/framework/win32_throwers.cpp
 s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_ConstructEmpty(s3re::game::framework::CRunningSession* self, void*);  // game/framework/framework_helpers.cpp
@@ -323,7 +323,7 @@ void StepUp(menus::CNetThread& thread, Locals& l, const Snapshot& s) {
                             &l.password);
         break;
     case static_cast<std::int32_t>(MenuNetState::kConnected):
-        S3RE_CALL(kLeaveSessionState, Menu_LeaveSessionState)(Word(&thread), nullptr);
+        S3RE_CALL(kLeaveSessionState, Menu_LeaveSessionState)(&thread, nullptr);
         break;
     default:
         Assert(texts::kInvalidNetstate, kLineInvalidNetstate);

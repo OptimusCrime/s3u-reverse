@@ -172,6 +172,8 @@ void __fastcall Hooked_MessageQueue_Push(s3re::game::MessageQueue* self, void* e
 namespace s3re::watcom {
 struct VectorBase;
 std::uint32_t __fastcall RunningSessionVector_BareResize(s3re::watcom::VectorBase* self, void*, std::uint32_t n);  // 0x463510
+std::uint32_t __fastcall RunningSessionVector_CopyPart(VectorBase* self, void*, const VectorBase* from);       // 0x463dd0 watcom/running_session_vector.cpp
+std::uint32_t __fastcall ConnectionShortcutVector_CopyPart(VectorBase* self, void*, const VectorBase* from);  // 0x473120 watcom/vector_copies.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::msvc6 {
@@ -291,9 +293,8 @@ void FinishEventFile(std::uint8_t recording, std::uint8_t playing, net::CEventFi
 }
 
 // The Watcom vector assignments 0x472ad0 / 0x463b80.
-std::uint32_t AssignPtrVector(watcom::VectorBase* self, std::uint32_t other, std::uintptr_t assignBase) {
-    Call1(assignBase, self, other);
-    const auto* const source = As<watcom::VectorBase>(other);
+// (after the base class's copy)
+std::uint32_t FinishAssign(watcom::VectorBase* self, const watcom::VectorBase* source) {
     self->grow = source->grow;
     if (self->data != 0) {
         self->length = source->length;
@@ -339,9 +340,9 @@ void __fastcall CNetThread_OnExit(net::NetThread* self, void*) {
 
 // Purpose: The echo thread's shutdown: finishes or closes the event file
 // like CNetThread::OnExit.
-void __fastcall CNetBounceThread_OnExit(framework::CGameThread* self, void*) {
+void __fastcall CNetBounceThread_OnExit(s3re::game::net::BounceThread* self, void*) {
     self->OnExit();
-    const BounceThread* const thread = As<BounceThread>(reinterpret_cast<std::uintptr_t>(self));
+    const BounceThread* const thread = self;
     FinishEventFile(thread->recording, thread->playing, thread->event_file, thread->execute_step + kBounceHeaderExtra);
 }
 
@@ -508,13 +509,15 @@ std::uint32_t __fastcall Net_InsertRecord20(std::uintptr_t self, void*, std::uin
 }
 
 // Purpose: Assignment of a WCValOrderedVector<DirectX::CConnectionShortcut> (0x40-byte elements).
-std::uint32_t __fastcall ConnectionShortcutVector_Assign(s3re::watcom::VectorBase* self, void*, std::uint32_t other) {
-    return AssignPtrVector(self, other, kNetVectorAssignBase);
+std::uint32_t __fastcall ConnectionShortcutVector_Assign(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* other) {
+    S3RE_CALL(kNetVectorAssignBase, watcom::ConnectionShortcutVector_CopyPart)(self, nullptr, other);
+    return FinishAssign(self, other);
 }
 
 // Purpose: Assignment of a WCValOrderedVector<DirectX::CRunningSession> (0x60-byte elements; the session list).
-std::uint32_t __fastcall RunningSessionVector_Assign(s3re::watcom::VectorBase* self, void*, std::uint32_t other) {
-    return AssignPtrVector(self, other, kMenuVectorAssignBase);
+std::uint32_t __fastcall RunningSessionVector_Assign(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* other) {
+    S3RE_CALL(kMenuVectorAssignBase, watcom::RunningSessionVector_CopyPart)(self, nullptr, other);
+    return FinishAssign(self, other);
 }
 
 // Purpose: Removes one entry of a Watcom pointer vector and returns it.
@@ -542,8 +545,8 @@ void __fastcall MenuCNetThread_OnExit(menus::CNetThread* self, void*) {
 }
 
 // Purpose: Leaves the network session for the menus (net state 6).
-void __fastcall Menu_LeaveSessionState(std::uintptr_t self, void*) {
-    const menus::CNetThread* const thread = As<menus::CNetThread>(self);
+void __fastcall Menu_LeaveSessionState(s3re::game::menus::CNetThread* self, void*) {
+    const menus::CNetThread* const thread = self;
     thread->shared->BeginNetOperation(0);
     thread->session->CloseJoining();
     {
@@ -557,14 +560,13 @@ void __fastcall Menu_LeaveSessionState(std::uintptr_t self, void*) {
 
 // Purpose: Takes the entry with a key out of a waitable list; returns its
 // value (+4), or 0.
-std::uint32_t __fastcall Menu_RemoveWaitable(std::uintptr_t self, void*, std::uint32_t key) {
-    const std::uint32_t node = static_cast<std::uint32_t>(
-        reinterpret_cast<std::uintptr_t>(reinterpret_cast<watcom::IsvSList*>(self)->Get(key)));
-    if (node == 0) {
-        return 0;
+s3re::game::framework::CWaitable* __fastcall Menu_RemoveWaitable(s3re::watcom::IsvSList* self, void*, std::uint32_t key) {
+    watcom::SLink* const node = self->Get(static_cast<std::int32_t>(key));
+    if (node == nullptr) {
+        return nullptr;
     }
-    const std::uint32_t value = As<std::uint32_t>(node)[1];
-    reinterpret_cast<watcom::IsvSList*>(self)->Virtual().DestroyLink(As<watcom::SLink>(node));
+    auto* const value = static_cast<framework::CWaitable*>(node->element);
+    self->Virtual().DestroyLink(node);
     return value;
 }
 
@@ -610,7 +612,7 @@ std::uint8_t __fastcall Menu_FtpByte8C(menus::CFTPThread* self, void*) {
 
 // Purpose: Closes the FTP transfer's internet handle if it is open.
 void __fastcall Menu_FtpCloseHandle(s3re::game::menus::CFTPThread* self, void*) {
-    auto* const handle = reinterpret_cast<framework::CInternetHandle*>(self->connection);
+    framework::CInternetHandle* const handle = &self->connection;
     const std::uint32_t open = handle->GetHandle();
     if (open == 0) {
         return;
@@ -1118,7 +1120,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
             return (call.callee == kGetMember4 && (call.self & 4) == 0) ? 0 : call.callee ^ call.self;
         };
         Pair(ctx, "RemoveWaitable", cases, [](test::Rng&, std::uint8_t* b) { kit::FakeObject(b, kThis); },
-             Original_Menu_RemoveWaitable, Member1{&Menu_RemoveWaitable},
+             Member1{test::AnyFunction(Original_Menu_RemoveWaitable)}, Member1{test::AnyFunction(&Menu_RemoveWaitable)},
              [](Member1 fn, std::uintptr_t base, test::Rng& r) { return fn(base + kThis, nullptr, r.Next32()); },
              0xffffffffu, node);
         Pair(ctx, "SameWaitable", cases, NoSetup, Original_Menu_SameWaitable, Std2{&Menu_SameWaitable},

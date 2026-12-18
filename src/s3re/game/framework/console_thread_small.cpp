@@ -539,17 +539,16 @@ void __fastcall CConsoleThread_EnterGame(ConsoleThreadFields* self, void*) {
     }
     S3RE_CALL(kSemaphoreCreate, Win32_CSemaphore_Create)(graphicsLock, nullptr, 0, 0, 1, nullptr);
     const bool multiplayer = (g_gameSettings.get().IsMultiplayer() & 0xff) != 0;
-    // Both threads are CNetThreadBase; CNetBounceThread isn't declared as
-    // one yet (net/net_bounce_thread_layout.h).
+    // Both threads are CNetThreadBase.
     net::NetThreadBase* netThread = nullptr;
     if (multiplayer) {
         netThread = NewObject<net::NetThread>(kNetThreadBytes, [](net::NetThread* block) {
             return block->Construct();
         });
     } else {
-        netThread = reinterpret_cast<net::NetThreadBase*>(NewObject<net::BounceThread>(kBounceThreadBytes, [](net::BounceThread* block) {
+        netThread = NewObject<net::BounceThread>(kBounceThreadBytes, [](net::BounceThread* block) {
             return S3RE_CALL(kBounceThreadConstruct, CNetBounceThread_Construct)(block, nullptr);
-        }));
+        });
     }
     self->net_thread = netThread;
     if (self->net_thread == nullptr) {

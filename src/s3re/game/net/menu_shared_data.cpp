@@ -186,7 +186,7 @@ void __fastcall CMenuSharedData_DisconnectFromLobby(MenuSharedData* self, void*)
     GameLock lock(self->GetLock());
     self->lobby_client->Logout();
     self->online = 0;
-    (reinterpret_cast<lobby::Group*>(self->lobby_group))->Clear();
+    self->lobby_group.Clear();
 }
 
 // Purpose: Tells the lobby that this game has left its lobby entry (so the

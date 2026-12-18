@@ -172,7 +172,7 @@ MenuSharedData* __fastcall CMenuSharedData_Construct(MenuSharedData* self, void*
     self->unlinked = 0;
     self->lobby_manager = lobbyManager;
     self->lobby_client = lobbyClient;
-    reinterpret_cast<lobby::Group*>(self->lobby_group)->Construct();
+    self->lobby_group.Construct();
     ConstructStepVector(&self->patch_servers, kStringVectorConstruct, kStringVector284Vtable);
     ConstructStepVector(&self->patch_files, kStringVectorConstruct, kStringVector2a0Vtable);
     S3RE_CALL(kUintVectorConstruct, watcom::VectorConstructor_44ce10)(&self->patch_versions, nullptr, kInitialCapacity, kGrowStep);
@@ -188,7 +188,7 @@ MenuSharedData* __fastcall CMenuSharedData_Construct(MenuSharedData* self, void*
         const std::uint32_t value = g_config.get().Dword28();
         self->lobby_manager->Start(&self->player_name, value, 0u);
         self->online = 1;
-        reinterpret_cast<lobby::Group*>(self->lobby_group)->Clear();
+        self->lobby_group.Clear();
     }
     return self;
 }

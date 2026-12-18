@@ -101,7 +101,7 @@ struct CRunningSession {
     void* Construct(const s3re::game::framework::Guid* instance);
     s3re::game::framework::CRunningSession* ConstructEmpty();
     s3re::game::framework::CRunningSession* ConstructFromDescription(const s3re::game::framework::SessionDescription* desc);
-    std::uint32_t CopyConstruct(const s3re::game::framework::CRunningSession* other);
+    s3re::game::framework::CRunningSession* CopyConstruct(const s3re::game::framework::CRunningSession* other);
     bool Equals(const s3re::game::framework::CRunningSession* other);
     const void* GetInstance();
     s3re::msvc6::String* GetName(s3re::msvc6::String* out);

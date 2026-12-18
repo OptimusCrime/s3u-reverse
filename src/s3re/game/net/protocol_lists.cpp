@@ -129,8 +129,8 @@ std::uint32_t CopyMessages(watcom::VectorBase* self, const void* other) {
 
 }  // namespace
 
-std::uint32_t __fastcall Lobby_MessageVector_Assign_60a2f0(s3re::watcom::VectorBase* self, void* edx, std::uint32_t other);
-std::uint32_t __fastcall Lobby_MessageVector_CopyContents_60a350(s3re::watcom::VectorBase* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall Lobby_MessageVector_Assign_60a2f0(s3re::watcom::VectorBase* self, void* edx, const s3re::watcom::VectorBase* other);
+std::uint32_t __fastcall Lobby_MessageVector_CopyContents_60a350(s3re::watcom::VectorBase* self, void* edx, const s3re::watcom::VectorBase* other);
 std::uint32_t __fastcall Lobby_DictFindOrInsert_60a7a0(void* self, void* edx, std::uint32_t key);
 std::uint32_t __fastcall Lobby_DwordVector_RemoveAt_60b1e0(void* self, void* edx, std::uint32_t index);
 std::uint32_t __fastcall Lobby_PlayerIndexVector_RemoveAt_60b220(void* self, void* edx, std::uint32_t index);
@@ -139,8 +139,8 @@ S3RE_HOOK(0x0060a2f0, Lobby_MessageVector_Assign_60a2f0, decltype(&Lobby_Message
 
 // Purpose: Assignment of a vector of protocol messages (empties it, then
 // copies the other's elements and fields).
-std::uint32_t __fastcall Lobby_MessageVector_Assign_60a2f0(watcom::VectorBase* self, void* /*edx*/, std::uint32_t other) {
-    if (Address(self) == other) {
+std::uint32_t __fastcall Lobby_MessageVector_Assign_60a2f0(watcom::VectorBase* self, void* /*edx*/, const s3re::watcom::VectorBase* other) {
+    if (self == other) {
         return 0;  // EAX: the caller's leftover in the original (no caller reads it)
     }
     if (S3RE_CALL(kMessageVectorResize_60a1d0, watcom::LobbyMessageVector_BareResize)(
@@ -148,15 +148,15 @@ std::uint32_t __fastcall Lobby_MessageVector_Assign_60a2f0(watcom::VectorBase* s
         Messages(self)->length > 0) {
         Messages(self)->length = 0;
     }
-    return CopyMessages(self, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(other)));
+    return CopyMessages(self, other);
 }
 
 S3RE_HOOK(0x0060a350, Lobby_MessageVector_CopyContents_60a350, decltype(&Lobby_MessageVector_CopyContents_60a350), Original_Lobby_MessageVector_CopyContents_60a350, Lobby_MessageVector_CopyContents_60a350);
 
 // Purpose: Copies another vector of protocol messages into this one (the
 // copy constructor's part).
-std::uint32_t __fastcall Lobby_MessageVector_CopyContents_60a350(s3re::watcom::VectorBase* self, void* /*edx*/, std::uint32_t other) {
-    return CopyMessages(self, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(other)));
+std::uint32_t __fastcall Lobby_MessageVector_CopyContents_60a350(s3re::watcom::VectorBase* self, void* /*edx*/, const s3re::watcom::VectorBase* other) {
+    return CopyMessages(self, other);
 }
 
 S3RE_HOOK(0x0060a7a0, Lobby_DictFindOrInsert_60a7a0, decltype(&Lobby_DictFindOrInsert_60a7a0), Original_Lobby_DictFindOrInsert_60a7a0,

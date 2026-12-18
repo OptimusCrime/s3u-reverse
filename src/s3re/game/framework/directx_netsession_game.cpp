@@ -1383,12 +1383,12 @@ framework::CRunningSession* __fastcall DirectX_CGameNetSession_GetSessionDesc(fr
 
 // Purpose: looks for a session (by its instance GUID) for up to 20
 // seconds; true with its description copied to `desc` when found.
-std::uint8_t __fastcall DirectX_CGameNetSession_FindSession(framework::CGameNetSession* self, void*, std::uint32_t* desc,
+std::uint8_t __fastcall DirectX_CGameNetSession_FindSession(framework::CGameNetSession* self, void*, s3re::game::framework::SessionDescription* desc,
                                                             std::uint32_t flags) {
     CGameNetSession* const session = self;
     std::uint8_t found = 0;
     const std::uint32_t start = g_importTimeGetTime.get()();
-    std::memcpy(&session->findInstance, desc + 2, sizeof(framework::Guid));  // guidInstance (+8)
+    std::memcpy(&session->findInstance, &desc->instance, sizeof(framework::Guid));
     session->found = 0;
     DebugLog(texts::kNetStartFindSession);
     for (;;) {
@@ -1413,11 +1413,7 @@ std::uint8_t __fastcall DirectX_CGameNetSession_FindSession(framework::CGameNetS
     return found;
 }
 
-// The by-value DPSESSIONDESC2 of EnumSessions.
-struct SessionDescValue {
-    std::uint32_t words[20];
-};
-static_assert(sizeof(SessionDescValue) == 0x50);
+// SessionDescValue: framework/netsession_layout.h.
 
 namespace {
 

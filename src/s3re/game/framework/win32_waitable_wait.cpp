@@ -91,7 +91,7 @@ void EnsureBag(Waitable* self, std::uint32_t line) {
     }
     auto* bag = static_cast<CWaitableBag*>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(sizeof(CWaitableBag)));
     if (bag != nullptr) {
-        reinterpret_cast<framework::CObject*>(bag)->Construct();
+        bag->Construct();
         framework::ConstructWaitableList(bag);
     }
     self->bag = bag;

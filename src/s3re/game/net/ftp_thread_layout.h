@@ -4,6 +4,7 @@
 // game's patches, or the lobby's banner (net/ftp_thread_*.cpp).
 
 #include "game/framework/thread_layout.h"
+#include "game/framework/win32_internet_layout.h"
 #include "msvc6/string.h"
 #include "watcom/value_vectors.h"
 
@@ -32,8 +33,8 @@ struct ThreadHandleVirtuals {
 struct CFTPThread {
     const std::int32_t* vbptr;       // +0x00 its vbtable leads to the Win32::CThread virtual base
     std::uint8_t unk004[4];
-    std::uint8_t connection[0x10];   // +0x08 Win32::CInternetConnection
-    InternetHandle session;          // +0x18 Win32::CFTPSession
+    framework::CInternetHandle connection;  // +0x08 Win32::CInternetConnection
+    framework::CFTPSession session;  // +0x18 Win32::CFTPSession
     std::uint32_t owner;             // +0x2c (0: patches; otherwise the lobby banner)
     msvc6::String host;              // +0x30
     msvc6::String path;              // +0x40
@@ -66,6 +67,7 @@ private:
         return reinterpret_cast<std::uintptr_t>(this) + static_cast<std::uintptr_t>(static_cast<std::intptr_t>(vbptr[1]));
     }
 };
+static_assert(offsetof(CFTPThread, session) == 0x18);
 static_assert(offsetof(CFTPThread, owner) == 0x2c);
 static_assert(offsetof(CFTPThread, files) == 0x50);
 static_assert(offsetof(CFTPThread, versions) == 0x6c);

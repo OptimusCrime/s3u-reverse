@@ -70,7 +70,7 @@ void NoOp();             // game/ai/ai_constant_slots.cpp
 std::uint32_t __fastcall WCValOrderedVector_CConnectionShortcut_resize(
     watcom::VectorBase* self, void*, std::uint32_t n);  // game/net/menu_shared_data.cpp
 std::uint32_t __fastcall ConnectionShortcutVector_Assign(s3re::watcom::VectorBase* self, void*,
-                                                         std::uint32_t other);  // game/net/net_small.cpp
+                                                         const s3re::watcom::VectorBase* other);  // game/net/net_small.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 ::s3re::watcom::VectorBase* __fastcall VectorConstructor_472820(::s3re::watcom::VectorBase* self, void*,
@@ -195,8 +195,8 @@ VectorBase* __fastcall CNetSession_GetUsableConnections(net::NetSession* self, v
     framework::UndoOnUnwind(  // state 1
         [&] {
             bool connected = false;
-            const std::uint32_t from = Word(self->GetConnections());
-            if (Word(&list) != from) {
+            const watcom::VectorBase* const from = self->GetConnections();
+            if (&list != from) {
                 S3RE_CALL(kVectorResize, WCValOrderedVector_CConnectionShortcut_resize)(
                     &list, nullptr, 0);
                 S3RE_CALL(kVectorAssign, ConnectionShortcutVector_Assign)(&list, nullptr, from);

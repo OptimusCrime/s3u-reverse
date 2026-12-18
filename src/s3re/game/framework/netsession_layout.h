@@ -17,6 +17,14 @@
 #include <cstddef>
 #include <cstdint>
 
+namespace s3re::game {
+// The by-value DPSESSIONDESC2 of DirectX::CDirectPlay::EnumSessions.
+struct SessionDescValue {
+    std::uint32_t words[20];
+};
+static_assert(sizeof(SessionDescValue) == 0x50);
+}  // namespace s3re::game
+
 namespace s3re::game::framework {
 
 #pragma pack(push, 1)
@@ -59,7 +67,7 @@ struct CGameNetSession : CDirectPlay {
     s3re::game::framework::CPlayer* CreateRemotePlayer(std::uint32_t id, const s3re::game::framework::DirectPlayName* name);
     void DPClose();
     void Destroy();
-    std::uint8_t FindSession(std::uint32_t* desc, std::uint32_t flags);
+    std::uint8_t FindSession(s3re::game::framework::SessionDescription* desc, std::uint32_t flags);
     s3re::watcom::VectorBase* GetConnections();
     s3re::game::framework::CPlayer* GetPlayer(std::uint32_t id);
     s3re::game::framework::CRunningSession* GetSessionDesc(s3re::game::framework::CRunningSession* out);

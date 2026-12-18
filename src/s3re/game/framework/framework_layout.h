@@ -675,10 +675,9 @@ static_assert(offsetof(WideString, ptr) == 0x04);
 // win32_timer.cpp): a CWaitable whose handle is a waitable timer, or, where
 // Windows has none, a multimedia timer that sets an event. The function
 // pointers are Kernel32's, looked up by the constructor.
-struct CTimer {
-    std::uint32_t vtable;                 // +0x00 0x65d6e4
-    CWin32Handle handle;                  // +0x04 vtable 0x65d6d8, the timer handle at +8
-    std::uint32_t waiters;                // +0x10 (CWaitable's) a list ~CWin32Waitable deletes (0: none)
+// CWaitable: +0x00 vtable 0x65d6e4, +0x04 the handle part (vtable 0x65d6d8,
+// the timer handle at +8), +0x10 a list ~CWin32Waitable deletes (0: none).
+struct CTimer : CWaitable {
     std::uint32_t resolution;             // +0x14 the constructor's argument: timeBeginPeriod's (multimedia timers)
     std::uint32_t timer_id;               // +0x18 timeSetEvent's id, 0 when stopped
     CEvent* event;                  // +0x1c the Win32::CEvent the multimedia timer sets

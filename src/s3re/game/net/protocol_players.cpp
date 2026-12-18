@@ -190,7 +190,7 @@ void __fastcall Lobby_CPlayerIndex_Destroy(lobby_protocol::PlayerIndex* self, vo
 void __fastcall Lobby_CLobbyProtocol_Update_608ea0(lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key);
 void __fastcall Lobby_CLobbyProtocol_Update_608ec0(lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key);
 void __fastcall Lobby_CLobbyProtocol_OnCloseConnection(lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key,
-                                                           std::uint32_t unused);
+                                                           const s3re::game::framework::CLMGeneric* unused);
 void __fastcall Lobby_CLobbyProtocol_OnMinMissingAcknowledge(lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key,
                                                             s3re::game::framework::CLMGeneric* message);
 std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayerCount(lobby_protocol::LobbyProtocol* self, void* edx);
@@ -393,7 +393,7 @@ S3RE_HOOK(0x006095e0, Lobby_CLobbyProtocol_OnCloseConnection,decltype(&Lobby_CLo
 // Purpose: Runs a step of one player's protocol (0x606050), found by its address (the
 // second argument is not used).
 void __fastcall Lobby_CLobbyProtocol_OnCloseConnection(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key,
-                                                           std::uint32_t /*unused*/) {
+                                                           const s3re::game::framework::CLMGeneric* /*unused*/) {
     PlayerAt(self, key)->ReceivedCloseConnection();
 }
 

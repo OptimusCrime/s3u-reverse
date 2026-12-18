@@ -200,7 +200,7 @@ void __fastcall CNetThread_OnNetNewHost(net::NetThread* self, void*, std::uint32
 void __fastcall CNetBounceThread_Destroy(std::uintptr_t part, void*) {
     auto* const thread = reinterpret_cast<net::BounceThread*>(part - kHandlePart);
     thread->vtable = vtables::kCNetBounceThread;
-    thread->handle_vtable = vtables::kCNetBounceThread_sub4;
+    thread->handle.vtable = vtables::kCNetBounceThread_sub4;
     const std::uint32_t owned = reinterpret_cast<std::uintptr_t>(thread->event_file);
     if (owned != 0) {
         // Its first virtual function: the deleting destructor.

@@ -195,7 +195,7 @@ S3RE_HOOK(0x0060d740, Win32_CMessageQueue_ProcessMessage, ProcessMessageFn,
 // and network threads each have one): a waitable timer where Windows has
 // them, else a multimedia timer that sets an event.
 CTimer* __fastcall Win32_CTimer_Construct(CTimer* self, void*, std::uint32_t resolution) {
-    S3RE_CALL(kWaitableConstruct, Win32_CWaitable_Construct)(reinterpret_cast<framework::CWaitable*>(self), nullptr, 0, 0);
+    S3RE_CALL(kWaitableConstruct, Win32_CWaitable_Construct)(self, nullptr, 0, 0);
     // As the original's unwind map: when a check throws, the CWaitable base
     // built so far is destroyed (~CWin32Waitable on the +4 part).
     __try {

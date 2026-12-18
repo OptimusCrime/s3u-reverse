@@ -112,7 +112,7 @@ inline void DestroyWaitableBag(CWaitableBag* bag) {
     }
     list->ClearAndDestroy();
     DestroyListBases(list, vtables::kWaitableValListBase, vtables::kWaitableIsvSListBase);
-    reinterpret_cast<CObject*>(bag)->Destroy();
+    bag->Destroy();
 }
 
 }  // namespace s3re::game::framework

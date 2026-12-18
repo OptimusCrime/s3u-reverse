@@ -158,7 +158,7 @@ void __fastcall CMenuSharedData_ConnectToLobby(MenuSharedData* self, void*) {
         self->lobby_manager
             ->Start(&self->player_name, value, 1);
         self->online = 1;
-        (reinterpret_cast<lobby::Group*>(self->lobby_group))->Clear();
+        self->lobby_group.Clear();
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 2
             lock.Unlock();
@@ -255,7 +255,7 @@ std::uint32_t __fastcall WrongSkipsSession(std::uint32_t self, void*) {
     S3RE_CALL(kManagerLogon, game::ui::CLobbyManager_Start)(reinterpret_cast<CLobbyManager*>(shared->lobby_manager), nullptr, &shared->player_name,
                                                             value, 1);
     shared->online = 1;
-    Call0(kGroupClear, Word(shared->lobby_group));
+    Call0(kGroupClear, Word(&shared->lobby_group));
     lock.Unlock();
     return DestroyLocal(servers);
 }
@@ -273,7 +273,7 @@ std::uint32_t __fastcall WrongLeaks(std::uint32_t self, void* edx) {
     S3RE_CALL(kManagerLogon, game::ui::CLobbyManager_Start)(reinterpret_cast<CLobbyManager*>(shared->lobby_manager), nullptr, &shared->player_name,
                                                             value, 1);
     shared->online = 1;
-    Call0(kGroupClear, Word(shared->lobby_group));
+    Call0(kGroupClear, Word(&shared->lobby_group));
     lock.Unlock();
     (void)edx;
     servers.filled = 0;

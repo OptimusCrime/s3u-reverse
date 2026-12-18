@@ -159,7 +159,7 @@ struct LobbyProtocol {
     s3re::game::lobby::SocketAddress* GetPlayerKeyAt(std::uint32_t index);
     void HandleBlockMessages(s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMMessageBlock* msg, s3re::watcom::VectorBase* messages, std::uint32_t haveMessages, std::uint32_t updatePlayer, std::uint32_t* index, std::uint32_t deliver);
     std::uint32_t HasPlayer(s3re::game::lobby::SocketAddress* key);
-    void OnCloseConnection(s3re::game::lobby::SocketAddress* key, std::uint32_t unused);
+    void OnCloseConnection(s3re::game::lobby::SocketAddress* key, const s3re::game::framework::CLMGeneric* unused);
     void OnMinMissingAcknowledge(s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message);
     void OnOpenConnection(s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message, std::uint32_t accept);
     void OpenPlayer(s3re::game::lobby::SocketAddress* key);

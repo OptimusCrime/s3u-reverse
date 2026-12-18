@@ -63,7 +63,7 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
 std::uint32_t __fastcall Lobby_MessageVector_CopyContents_60a350(
-    s3re::watcom::VectorBase* self, void*, std::uint32_t other);  // game/net/protocol_lists.cpp
+    s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* other);  // game/net/protocol_lists.cpp
 std::uint32_t __fastcall GetMemberDword14(void* self, void*);  // game/framework/folded_getters.cpp
 void __cdecl Lobby_DestroyMessageBlockAt4();  // game/framework/forwarding_thunks.cpp (naked)
 }  // namespace s3re::game
@@ -215,7 +215,7 @@ VectorBase* __fastcall Lobby_CLMMessageBlock_GetMessages(framework::CLMMessageBl
         S3RE_CALL(kVectorConstruct, watcom::VectorConstructor_60a070)(
             result, nullptr, 0, 0);
         result->vtable = vtables::kWCValOrderedVector_CLMGeneric;
-        S3RE_CALL(kVectorAssign, Lobby_MessageVector_CopyContents_60a350)(result, nullptr, Word(&list));
+        S3RE_CALL(kVectorAssign, Lobby_MessageVector_CopyContents_60a350)(result, nullptr, &list);
         done = true;
     } __finally {
         if (!done && resultBegun) {
@@ -410,7 +410,7 @@ void __fastcall Lobby_CPlayerProtocol_HoldBackMessagesFrom(lobby_protocol::Playe
             list.length != 0) {
             list.length = 0;
         }
-        S3RE_CALL(kVectorAssign, Lobby_MessageVector_CopyContents_60a350)(&list, nullptr, Word(&temporary));
+        S3RE_CALL(kVectorAssign, Lobby_MessageVector_CopyContents_60a350)(&list, nullptr, &temporary);
         stage = 2;
         temporary.vtable = vtables::kWCVectorBase_CLMGeneric;
         S3RE_CALL(kTemporaryDestroy, watcom::ElementVectorDestructor_60a130)(&temporary, nullptr);

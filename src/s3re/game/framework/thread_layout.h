@@ -101,8 +101,8 @@ struct PtrSList : watcom::IsvSList {
 static_assert(sizeof(PtrSList) == 0x18);
 
 // Win32::CWin32WaitableBag: the objects a thread's loop waits for.
-struct CWaitableBag {
-    std::uint32_t vtable;  // +0x00
+// A Win32::CObject (its constructor and destructor run on it).
+struct CWaitableBag : CObject {
     PtrSList waitables;    // +0x04 of CWaitable*
 
     // <generated methods: python tools/class_methods.py gen>

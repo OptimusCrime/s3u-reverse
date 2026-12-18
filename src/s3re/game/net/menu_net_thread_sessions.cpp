@@ -51,7 +51,9 @@
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
+#include "game/framework/netsession_layout.h"
 #include "game/net/menu_net_thread_layout.h"
+#include "game/net/net_session_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -78,7 +80,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-struct SessionDescValue;  // the by-value DPSESSIONDESC2, game/framework/directx_netsession_game.cpp
 ::s3re::watcom::VectorBase* __fastcall DirectX_CDirectPlay_EnumSessions(
     framework::CDirectPlay* self, void*, ::s3re::watcom::VectorBase* result, SessionDescValue desc,
     std::uint32_t flags);  // game/framework/directx_netsession_game.cpp
@@ -88,7 +89,7 @@ std::uint32_t __fastcall GetMemberDword18(void* self, void*);  // game/framework
 std::uint32_t __fastcall RunningSessionVector_Resize(s3re::watcom::VectorBase* self, void*,
                                                      std::uint32_t n);  // game/net/net_small.cpp
 std::uint32_t __fastcall RunningSessionVector_Assign(s3re::watcom::VectorBase* self, void*,
-                                                     std::uint32_t other);  // game/net/net_small.cpp
+                                                     const s3re::watcom::VectorBase* other);  // game/net/net_small.cpp
 s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_ConstructEmpty(s3re::game::framework::CRunningSession* self, void*);         // game/framework/framework_helpers.cpp
 void NoOp();                                                              // game/ai/ai_constant_slots.cpp
 }  // namespace s3re::game
@@ -148,7 +149,6 @@ constexpr std::int32_t kNoSessions = static_cast<std::int32_t>(0x88770136u);  //
 constexpr std::uint32_t kStatusSessionsListed = 0x90013;  // raw-ok: text id
 constexpr std::uint32_t kStatusSessionLost = 0x90012;     // raw-ok: text id
 constexpr std::uint32_t kSlotFind = 3;                    // the sorted list's find(key, start, &index)
-constexpr std::uint32_t kSlotDescribe = 1;                // the exception's Describe(String* out)
 constexpr const char* kDirectPlayExceptionName = ".PAVCDirectPlayException@DirectX@@";
 
 #pragma pack(push, 1)
@@ -162,11 +162,6 @@ using framework::SessionDescription;
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
 using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c);
-struct DescValue {
-    std::uint32_t words[20];
-};
-using EnumSessionsFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t result, DescValue desc,
-                                                  std::uint32_t flags);
 
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -192,26 +187,25 @@ private:
     framework::CLock lock_{};
 };
 
-int CatchDirectPlay(const EXCEPTION_RECORD* record, void** caught) {
+int CatchDirectPlay(const EXCEPTION_RECORD* record, framework::CException** caught) {
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(record, type_descriptor::kCDirectPlayExceptionPointer, kDirectPlayExceptionName);
     if (!match.matched) {
         return EXCEPTION_CONTINUE_SEARCH;
     }
-    *caught = match.object;
+    *caught = static_cast<framework::CException*>(match.object);  // a CDirectPlayException*
     return EXCEPTION_EXECUTE_HANDLER;
 }
 
-std::uint32_t HResultOf(void* caught) {
-    return reinterpret_cast<framework::CException*>(caught)->GetCode();
+std::uint32_t HResultOf(framework::CException* caught) {
+    return caught->GetCode();
 }
 
 // 0x4620a2: the first catch block's message (built, never logged).
-void DropDescription(void* caught) {
+void DropDescription(framework::CException* caught) {
     String described{};
     String message{};
-    const auto* const text = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(
-        reinterpret_cast<Member1>(Virtual(Word(caught), kSlotDescribe))(Word(caught), nullptr, Word(&described))));
+    const String* const text = caught->Virtual().Describe(&described);
     msvc6::Join(&message, texts::kNetCaughtDPlayException.c_str(), text);
     msvc6::String_Erase(&message, nullptr, 0, msvc6::detail::Npos());
     msvc6::String_Tidy(&message, nullptr, 1);
@@ -226,17 +220,16 @@ std::int32_t EnumerateSessions(const menus::CNetThread* thread, SessionDescripti
     std::memcpy(&desc->application, &g_applicationGuid, sizeof(desc->application));
     desc->password = thread->password.ptr != nullptr ? thread->password.ptr
                                                      : g_stringNullBuffer.get();
-    void* caught = nullptr;
+    framework::CException* caught = nullptr;
     __try {
         VectorBase result{};
-        DescValue value;
+        SessionDescValue value;
         std::memcpy(&value, desc, sizeof(value));
-        const auto* const found = reinterpret_cast<const VectorBase*>(static_cast<std::uintptr_t>(
-            S3RE_CALL_AS(kEnumSessions, DirectX_CDirectPlay_EnumSessions, EnumSessionsFn)(
-                static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->session)), nullptr, Word(&result), value, kEnumFlags)));
+        const VectorBase* const found = S3RE_CALL(kEnumSessions, DirectX_CDirectPlay_EnumSessions)(
+            thread->session, nullptr, &result, value, kEnumFlags);
         if (found != list) {
             S3RE_CALL(kSessionsResize, RunningSessionVector_Resize)(list, nullptr, 0);
-            S3RE_CALL(kSessionsAssign, RunningSessionVector_Assign)(list, nullptr, Word(found));
+            S3RE_CALL(kSessionsAssign, RunningSessionVector_Assign)(list, nullptr, found);
         }
         result.vtable = vtables::kWCSortedVectorBase_CRunningSession;
         S3RE_CALL(kSessionsDestroy, watcom::ElementVectorDestructor_463730)(
@@ -264,11 +257,11 @@ void ResetSelectedSession(MenuSharedData* shared, CRunningSession* fresh) {
 
 // The player vector (+0x50) emptied: entries deleted, block freed.
 void ClearPlayers(MenuSharedData* shared) {
-    VectorBase* const players = &shared->players;
+    watcom::ValueVector<framework::CPlayer*>* const players = &shared->players;
     for (std::uint32_t i = 0; i < players->length; ++i) {
-        const std::uint32_t entry = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(players->data))[i];
-        if (entry != 0) {
-            Call1(Virtual(entry, 0), entry, 1);
+        framework::CPlayer* const entry = (*players)[i];
+        if (entry != nullptr) {
+            entry->Virtual().DeletingDestructor(1);
         }
     }
     players->Resize(0);
@@ -279,12 +272,11 @@ void ClearPlayers(MenuSharedData* shared) {
 // hr from the catch.
 void FetchSelectedPlayers(const menus::CNetThread* thread, VectorBase* players, CRunningSession* copy,
                           std::int32_t* hr) {
-    void* caught = nullptr;
+    framework::CException* caught = nullptr;
     __try {
         VectorBase result{};
         const auto* const found =
-            (reinterpret_cast<framework::CDirectPlay*>(thread->session))
-                                                    ->GetPlayers(&result, copy);
+            thread->session->GetPlayers(&result, copy);
         if (found != players) {
             players->ResizeClampLength(0);
             watcom::IntVectorOf(players)->Assign(found);
@@ -383,7 +375,7 @@ void __fastcall MenuCNetThread_RefreshSessionLists(menus::CNetThread* self, void
         VectorBase* const sessions = &thread->shared->sessions;
         if (sessions != &list) {
             S3RE_CALL(kSessionsResize, RunningSessionVector_Resize)(sessions, nullptr, 0);
-            S3RE_CALL(kSessionsAssign, RunningSessionVector_Assign)(sessions, nullptr, Word(&list));
+            S3RE_CALL(kSessionsAssign, RunningSessionVector_Assign)(sessions, nullptr, &list);
         }
     }
     {
@@ -395,8 +387,7 @@ void __fastcall MenuCNetThread_RefreshSessionLists(menus::CNetThread* self, void
                 std::uint32_t index = 0;
                 bool found = false;
                 if (shared->sessions.length != 0) {
-                    found = reinterpret_cast<Member3>(Virtual(Word(&shared->sessions), kSlotFind))(
-                                Word(&shared->sessions), nullptr, Word(&shared->session), 0, Word(&index)) != 0;
+                    found = shared->sessions.Virtual().Find(&shared->session, 0, &index) != 0;
                 }
                 if (found) {
                     selected = true;
@@ -409,8 +400,7 @@ void __fastcall MenuCNetThread_RefreshSessionLists(menus::CNetThread* self, void
                 }
             } else {
                 VectorBase result{};
-                const auto* const players = (reinterpret_cast<framework::CDirectPlay*>(thread->session))
-                        ->GetPlayers(&result, 0);
+                const auto* const players = thread->session->GetPlayers(&result, 0);
                 VectorBase* const target = &shared->players;
                 if (target != players) {
                     target->ResizeClampLength(0);
@@ -501,7 +491,7 @@ std::uint32_t __fastcall PlayerVectorCtorStub(std::uint32_t self, void*, std::ui
 }
 // EnumSessions(result, desc by value, flags): the description hashed (its
 // password pointer normalized), the result made; throws when chosen.
-std::uint32_t __fastcall EnumStub(std::uint32_t self, void*, std::uint32_t result, DescValue desc, std::uint32_t flags) {
+std::uint32_t __fastcall EnumStub(std::uint32_t self, void*, std::uint32_t result, SessionDescValue desc, std::uint32_t flags) {
     std::uint32_t h = 0;
     for (int i = 0; i < 20; ++i) {
         h = Mix(h, i == 13 ? kit::Normalize(desc.words[i]) : desc.words[i]);

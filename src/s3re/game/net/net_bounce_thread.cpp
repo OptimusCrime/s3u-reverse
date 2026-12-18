@@ -117,7 +117,6 @@ constexpr std::uint32_t kReplayEnd = 0x01040004;    // {4, 0, 4, 1}: the replay 
 
 using net::BounceThread;
 
-using Member2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
 
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -129,8 +128,7 @@ std::uint8_t* Bytes(std::uint32_t address) {
 // The next dword of the logic -> net queue (its address; the queue is
 // re-read each time, as in the original).
 std::uint32_t PopDword(const BounceThread* thread) {
-    return *S3RE_CALL(kQueuePop, MessageQueue_Pop)(
-            reinterpret_cast<MessageQueue*>(static_cast<std::uintptr_t>(thread->to_net_queue)), nullptr);
+    return *S3RE_CALL(kQueuePop, MessageQueue_Pop)(thread->to_net_queue, nullptr);
 }
 void Append(BounceThread* thread, std::uint32_t value) {
     thread->messages[thread->count] = value;
@@ -142,7 +140,7 @@ void CopyBytes(std::uint8_t* to, const std::uint8_t* from, std::uint32_t count) 
     }
 }
 std::uint32_t QueueCount(const BounceThread* thread) {
-    return *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(thread->to_net_queue + 0x24));
+    return static_cast<std::uint32_t>(thread->to_net_queue->count);
 }
 
 // 0x46f771..0x46f892: a command from the logic thread, at `at` in the buffer.
@@ -246,7 +244,7 @@ S3RE_HOOK(0x0046f6f0, CNetBounceThread_Step, StepFn, Original_CNetBounceThread_S
 // Purpose: Builds the single-player network thread and opens the event file
 // of the -record / -play options.
 s3re::game::net::BounceThread* __fastcall CNetBounceThread_Construct(BounceThread* thread, void*) {
-    S3RE_CALL(kNetThreadBaseConstruct, CNetThreadBase_Construct)(reinterpret_cast<net::NetThreadBase*>(thread), nullptr);
+    S3RE_CALL(kNetThreadBaseConstruct, CNetThreadBase_Construct)(thread, nullptr);
     thread->event_file = 0;
     thread->netmon = g_optionNetMon.get();
     thread->recording = 0;
@@ -257,7 +255,7 @@ s3re::game::net::BounceThread* __fastcall CNetBounceThread_Construct(BounceThrea
     thread->execute_step = 0;
     thread->count = 0;
     thread->vtable = vtables::kCNetBounceThread;
-    thread->handle_vtable = vtables::kCNetBounceThread_sub4;
+    thread->handle.vtable = vtables::kCNetBounceThread_sub4;
     thread->recording = g_optionRecord.get();
     thread->playing = g_optionPlay.get();
     if (thread->recording != 0 || thread->playing != 0) {
@@ -287,11 +285,7 @@ std::uint32_t __fastcall CNetBounceThread_Step(BounceThread* thread, void*) {
     // The two messages are built in the original's frame first.
     const std::uint32_t acknowledge = kAcknowledge;
     const std::uint32_t replayEnd = kReplayEnd;
-    const std::uint32_t queue = thread->to_net_queue;
-    const std::uint32_t wait = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(queue));
-    const std::uint32_t timeout = S3RE_CALL(kWaitTime, App_WaitTime)(kWaitKindNet);
-    reinterpret_cast<Member2>(*reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(wait)))(
-        thread->to_net_queue, nullptr, timeout, 0);
+    thread->to_net_queue->Virtual().Wait(S3RE_CALL(kWaitTime, App_WaitTime)(kWaitKindNet), 0);
     while (QueueCount(thread) != 0) {
         const std::uint32_t at = thread->count;
         Append(thread, PopDword(thread));

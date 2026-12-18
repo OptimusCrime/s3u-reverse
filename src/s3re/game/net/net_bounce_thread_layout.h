@@ -3,22 +3,18 @@
 // CNetBounceThread, the single-player stand-in for the network thread
 // (net_bounce_thread.cpp, net_small.cpp): it echoes the commands back.
 
+#include "game/net/net_thread_layout.h"
 #include <cstddef>
 #include <cstdint>
 
-namespace s3re::game { struct MessageQueue; }
 namespace s3re::game::net { struct CEventFile; }
 
 namespace s3re::game::net {
 
 #pragma pack(push, 1)
-struct BounceThread {
-    std::uint32_t vtable;          // +0x00
-    std::uint32_t handle_vtable;   // +0x04
-    std::uint8_t unk08[0x48 - 0x08];
-    std::uint32_t to_net_queue;    // +0x48 logic -> net messages
-    MessageQueue* from_net_queue;  // +0x4c net -> logic messages
-    std::uint32_t game_counter;    // +0x50
+// CNetThreadBase (+0x44 session, +0x48 logic -> net queue, +0x4c net ->
+// logic queue, +0x50 game counter), then its own fields.
+struct BounceThread : NetThreadBase {
     CEventFile* event_file;      // +0x54 the CEventFile of -record / -play (0: none)
     std::uint8_t netmon;           // +0x58 -netmon: log the events
     std::uint8_t recording;        // +0x59 -record

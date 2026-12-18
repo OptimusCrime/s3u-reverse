@@ -17,7 +17,7 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayerCount(s3re::game::lobby_p
 s3re::game::lobby::SocketAddress* __fastcall Lobby_CLobbyProtocol_GetPlayerKeyAt(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t index);
 void __fastcall Lobby_CLobbyProtocol_HandleBlockMessages(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMMessageBlock* msg, s3re::watcom::VectorBase* messages, std::uint32_t haveMessages, std::uint32_t updatePlayer, std::uint32_t* index, std::uint32_t deliver);
 std::uint32_t __fastcall Lobby_CLobbyProtocol_HasPlayer(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key);
-void __fastcall Lobby_CLobbyProtocol_OnCloseConnection(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, std::uint32_t unused);
+void __fastcall Lobby_CLobbyProtocol_OnCloseConnection(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, const s3re::game::framework::CLMGeneric* unused);
 void __fastcall Lobby_CLobbyProtocol_OnMinMissingAcknowledge(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message);
 void __fastcall Lobby_CLobbyProtocol_OnOpenConnection(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message, std::uint32_t accept);
 void __fastcall Lobby_CLobbyProtocol_OpenPlayer(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key);
@@ -53,7 +53,7 @@ __forceinline void LobbyProtocol::HandleBlockMessages(s3re::game::lobby::SocketA
 __forceinline std::uint32_t LobbyProtocol::HasPlayer(s3re::game::lobby::SocketAddress* key) {
     return S3RE_CALL(0x00608ee0, s3re::game::Lobby_CLobbyProtocol_HasPlayer)(this, nullptr, key);
 }
-__forceinline void LobbyProtocol::OnCloseConnection(s3re::game::lobby::SocketAddress* key, std::uint32_t unused) {
+__forceinline void LobbyProtocol::OnCloseConnection(s3re::game::lobby::SocketAddress* key, const s3re::game::framework::CLMGeneric* unused) {
     return S3RE_CALL(0x006095e0, s3re::game::Lobby_CLobbyProtocol_OnCloseConnection)(this, nullptr, key, unused);
 }
 __forceinline void LobbyProtocol::OnMinMissingAcknowledge(s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message) {
