@@ -20,7 +20,7 @@ replay, savegame, random map and menus are identical to the original
 are all our own; only the numbers of the tables come from the user's
 game, through `s3re_data.dat`.
 
-**Stage 4 (idiomatic C++) is under way:** 76.9% of the functions are
+**Stage 4 (idiomatic C++) is under way:** 77.0% of the functions are
 ordinary C++ (`tools/idiomatic.py`, `docs/progress.html`). Vectors know their
 elements' class, virtual calls go through interfaces, classes have real
 methods. Batches run as subagents by `docs/tools/stage4_batches.md`.
@@ -194,7 +194,8 @@ to 72.9% (unchecked casts 4,350 -> 3,458, untyped objects 809 -> 597).
 | 76b30ff8 | string members and thread destructors typed (`CWin32Handle*` part at +4, `CEventFile*`) | 76.6% |
 | 52405007 | `tools/declare_callees.py` handles template parameter types and forward-declared types again (regen.sh works) | 76.6% |
 | 40869b9e | the application classes typed (CApplication chain, `framework::ThreadThis<X>`); the message's counts should read 13 functions in win32_app_destructors.cpp and 17 changed constructors/destructors | 76.7% |
-| 8ce8725a | `g_app` is a `framework::CApplication*`, window classes (`CWindowBase*`) and net/menu thread destructors typed (message's "5 WindowProcs" should read 4) | 76.9% |
+| 8ce8725a | `g_app` is a `framework::CApplication*`, window classes (`CWindowBase*`) and net/menu thread destructors typed (message's "5 WindowProcs" should read 4) | 76.8% |
+| 73ee383b | lobby_frames.h: `Cleanups` take typed destructors (`tools/typing/cleanups.py`, ~230 sites), throwers, string/message calls; 22 lobby functions changed without emulator specs, so the 4 lobby/multiplayer whole-game checks were run: all passed | 77.0% |
 
 - **Evidence per batch:** debug and direct-release builds, inventory check,
   `code_diff` read function by function, in-process tests of everything
@@ -229,7 +230,12 @@ to 72.9% (unchecked casts 4,350 -> 3,458, untyped objects 809 -> 597).
   Batch 8's commit message says 20 emulator specs; it was 19.
 - Batches typically took 35-65 minutes and 240-300k tokens each.
 
-**Next time:** (0) framework untyped (113): win32_throwers.cpp and directx_input.cpp (the
+**Next time:** (00) lobby_frames.h's remaining `Call`/`Address`/`Pointer`: message readers in
+handler tables as typed per-message function pointers (lobby_add_group,
+lobby_chat_received, lobby_group_players, FindGroup, SearchGroup), frame-thunk
+bodies with typed `self`/args structs, the member table in
+lobby_session_construct.cpp;
+(0) framework untyped (113): win32_throwers.cpp and directx_input.cpp (the
 throwers and DirectX exceptions as CException subclasses, ~16),
 framework_helpers.cpp, win32_app_start.cpp (needs a place type for the
 CMessageQueue part, like ThreadThis), folded_getters.cpp (shared between
