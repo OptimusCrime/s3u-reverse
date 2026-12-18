@@ -164,7 +164,7 @@ struct Options {
 };
 
 void Assert(const StringRecipe& fileRecipe, const GameText& condition, const StringRecipe& conditionRecipe,
-            std::uintptr_t thrower, std::int32_t line) {
+            ThrowFn thrower, std::int32_t line) {
     AssertFailed({texts::kLobbyClientSourceFile.c_str(), fileRecipe, condition.c_str(), conditionRecipe, thrower,
                   line});
 }
@@ -227,19 +227,19 @@ std::uint32_t AnsweredChat(Cleanups& c, LobbySession* session, s3re::game::lobby
                            std::int32_t firstLine, bool accept) {
     lobby::PrivateChat key{};
     key.ConstructWithId(S3RE_CALL(kGetResultValue, Lobby_CLMResult_GetDword8)(message, nullptr));
-    c.Push(kChatDestroy, &key);
+    c.Push(S3RE_CALL(kChatDestroy, LobbyClient_CPrivateChat_Destroy), &key);
     const std::uint32_t index =
         S3RE_CALL(kChatsIndex, watcom::SortedVector_Index_5dfca0)(ChatsOf(session), nullptr, &key);
     c.Pop();
     key.Destroy();
     if (index == kNotFound) {
-        Assert(kFromChars, texts::kIndexFound, kFromChars, kThrowSyncError, firstLine);
+        Assert(kFromChars, texts::kIndexFound, kFromChars, S3RE_CALL(kThrowSyncError, Lobby_ThrowSyncError), firstLine);
     }
     if (ChatAddress(session, index) != sender) {
-        Assert(kFromChars, texts::kChatIndexAddressIsSender, kFromChars, kThrowDataError, firstLine + 1);
+        Assert(kFromChars, texts::kChatIndexAddressIsSender, kFromChars, S3RE_CALL(kThrowDataError, Lobby_ThrowDataError), firstLine + 1);
     }
     if ((ChatAt(session, index)->IsFlag174() & 0xff) != 0) {
-        Assert(kFromChars, texts::kChatIndexNotAccepted, kFromChars, kThrowDataError, firstLine + 2);
+        Assert(kFromChars, texts::kChatIndexNotAccepted, kFromChars, S3RE_CALL(kThrowDataError, Lobby_ThrowDataError), firstLine + 2);
     }
     if (accept) {
         ChatAt(session, index)->SetFlag174();
@@ -250,7 +250,7 @@ std::uint32_t AnsweredChat(Cleanups& c, LobbySession* session, s3re::game::lobby
 void HandleResult(Cleanups& c, LobbySession* session, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message,
                   const Options& options) {
     if (!FromChatPartner(session, sender) && session->server != 0 && session->server != sender) {
-        Assert(kTidyTemps, texts::kFoundOrNoServerOrServer, kTidyTemps, kThrowDataError, kFoundLine);
+        Assert(kTidyTemps, texts::kFoundOrNoServerOrServer, kTidyTemps, S3RE_CALL(kThrowDataError, Lobby_ThrowDataError), kFoundLine);
     }
     const std::uint32_t result = S3RE_CALL(kGetResult, Lobby_CLMResult_GetDword4)(message, nullptr);
     session->answerCode = result;
@@ -262,12 +262,12 @@ void HandleResult(Cleanups& c, LobbySession* session, s3re::game::lobby::SocketA
         }
         auto checkLobby = [&] {
             if (session->lobbyServer == 0) {
-                Assert(r.lobbyFile, texts::kLobbyServer, r.lobbyCondition, kThrowDataError, r.lobbyLine);
+                Assert(r.lobbyFile, texts::kLobbyServer, r.lobbyCondition, S3RE_CALL(kThrowDataError, Lobby_ThrowDataError), r.lobbyLine);
             }
         };
         auto checkRetval = [&] {
             if (session->logonRetval != kLogonPending) {
-                Assert(r.retvalFile, texts::kLogonRetvalPending, r.retvalCondition, kThrowDataError, r.retvalLine);
+                Assert(r.retvalFile, texts::kLogonRetvalPending, r.retvalCondition, S3RE_CALL(kThrowDataError, Lobby_ThrowDataError), r.retvalLine);
             }
         };
         if (r.retvalFirst) {
@@ -284,7 +284,7 @@ void HandleResult(Cleanups& c, LobbySession* session, s3re::game::lobby::SocketA
     for (int k = 0; k < 2; ++k) {
         if (kIndexServerResults[k] == result) {
             if (session->indexServer == 0) {
-                Assert(kFromChars, texts::kIndexServer, kFromChars, kThrowDataError, kIndexServerLines[k]);
+                Assert(kFromChars, texts::kIndexServer, kFromChars, S3RE_CALL(kThrowDataError, Lobby_ThrowDataError), kIndexServerLines[k]);
             }
             session->answerReceived = 1;
             TakeServer(session, sender);

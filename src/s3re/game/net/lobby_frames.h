@@ -4,8 +4,6 @@
 // Dirk\Lobby.cpp, Dirk\protocol.cpp) whose original functions have large
 // MSVC 6 exception frames (round 20).
 //
-// - Call(address, this, args...): a thiscall of an S3.EXE function (written
-//   as __fastcall with the dummy EDX).
 // - Cleanups: the original's EH unwind map as a stack. MSVC 6 numbers the
 //   states of a function's frame and keeps, for each state, the destructor
 //   of the newest live object and the state below it; that is a stack of
@@ -18,11 +16,17 @@
 //   destructors newest first, as __CxxFrameHandler does. An entry may be
 //   conditional on a flag word (bit 0), as the hidden result object of a
 //   function returning a class by value ("constructed" flag in the frame).
-// - The string members (MSVC 6 std::string out of line) by address.
+//   Each entry's destructor is one of our typed declarations named with
+//   S3RE_CALL, so the compiler checks it against the object.
+// - The string members (MSVC 6 std::string out of line): their addresses,
+//   for S3RE_CALL.
 // - AssertFailed: an inlined ASSERT: the file and condition strings, each
 //   made in one of the ways the compiler used, and the thrower
 //   (Lobby::ThrowDataError 0x5ffcc0 / ThrowSyncError 0x600170, fastcall
 //   (condition, file), line). The throwers never return.
+//
+// Calls of S3.EXE functions are typed: S3RE_CALL with our declaration, or
+// the generated methods (msvc6::String, CLMGeneric, CMemoryBlock).
 //
 // Allocator bytes: the original passes uninitialized bytes of its own frame
 // as the strings' allocator objects almost everywhere here; ours pass 0
@@ -31,6 +35,8 @@
 
 #include "game/call.h"
 #include "game/class_types.h"
+#include "game/framework/memory_block_methods.h"
+#include "game/net/lobby_generic_message_methods.h"
 #include "msvc6/string.h"
 
 #include <windows.h>
@@ -39,10 +45,24 @@
 #include <cstring>
 #include <type_traits>
 
+// The throwers (framework/win32_exceptions.cpp; fastcall (condition, file),
+// line; they never return).
+namespace s3re::msvc6 {
+void __cdecl JmpThunk_434680();  // msvc6/thunks_adjustor.cpp
+}  // namespace s3re::msvc6
+
+namespace s3re::game {
+void __fastcall Lobby_ThrowDataError(const msvc6::String* text, const msvc6::String* file, std::int32_t line);
+void __fastcall Lobby_ThrowSyncError(const msvc6::String* text, const msvc6::String* file, std::int32_t line);
+}  // namespace s3re::game
+
 namespace s3re::game::lobby_frames {
 
 using msvc6::String;
 
+// Addresses as numbers and calls through them, left for the users not yet
+// typed (the message readers passed in tables, the frame thunks' dword
+// arguments) and for the tests' scenes. New code uses typed calls.
 inline std::uint32_t Address(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
@@ -55,42 +75,6 @@ std::uint32_t Call(std::uintptr_t fn, std::uint32_t self, Args... args) {
 }
 template <class... Args>
 std::uint32_t Call(std::uintptr_t fn, const void* self, Args... args) {
-    return Call(fn, Address(self), args...);
-}
-
-// The same through one of our replacements, named at the call site with
-// S3RE_CALL (game/call.h; standalone stage 3): the arguments become dwords
-// as above, then the replacement's parameter types; EAX comes back as a
-// dword (a replacement declared void gives nothing back, so a caller that
-// uses EAX does not compile).
-template <class T>
-T FromDword(std::uint32_t value) {
-    if constexpr (std::is_pointer_v<T>) {
-        return reinterpret_cast<T>(static_cast<std::uintptr_t>(value));
-    } else {
-        return static_cast<T>(value);
-    }
-}
-template <class R>
-std::uint32_t ToDword(R value) {
-    if constexpr (std::is_pointer_v<R>) {
-        return Address(value);
-    } else {
-        return static_cast<std::uint32_t>(value);
-    }
-}
-template <class R, class Self, class... Params, class... Args>
-auto Call(R(__fastcall* fn)(Self, void*, Params...), std::uint32_t self, Args... args) {
-    static_assert(sizeof...(Params) == sizeof...(Args), "the replacement's argument count");
-    if constexpr (std::is_void_v<R>) {
-        fn(FromDword<Self>(self), nullptr, FromDword<Params>(static_cast<std::uint32_t>(args))...);
-    } else {
-        static_assert(sizeof(R) == sizeof(std::uint32_t), "EAX: the replacement returns a dword");
-        return ToDword(fn(FromDword<Self>(self), nullptr, FromDword<Params>(static_cast<std::uint32_t>(args))...));
-    }
-}
-template <class R, class Self, class... Params, class... Args>
-auto Call(R(__fastcall* fn)(Self, void*, Params...), const void* self, Args... args) {
     return Call(fn, Address(self), args...);
 }
 
@@ -115,17 +99,39 @@ inline std::uint32_t Npos() { return msvc6::detail::Npos(); }
 
 class Cleanups {
 public:
-    void Push(std::uintptr_t destructor, const void* object) { PushIf(destructor, Address(object), nullptr); }
-    void Push(std::uintptr_t destructor, framework::CCriticalSection* object) { PushIf(destructor, reinterpret_cast<std::uintptr_t>(object), nullptr); }
+    // `destructor`: one of our declarations of a thiscall member (written as
+    // __fastcall with the dummy EDX), named with S3RE_CALL so the original's
+    // code runs; the compiler checks that it takes `object`'s class.
+    template <class R, class T>
+    void Push(R(__fastcall* destructor)(T*, void*), std::type_identity_t<T>* object) {
+        PushIf(destructor, object, nullptr);
+    }
+    // A destructor still declared with its object as a number
+    // (IfstreamCompleteDestructor: the stream is a byte array in its owner).
+    template <class R>
+    void Push(R(__fastcall* destructor)(std::uintptr_t, void*), void* object) {
+        entries_[count_] = Entry{reinterpret_cast<Destructor>(destructor), object, nullptr, 1};
+        count_ = count_ + 1;
+    }
+    // A destructor kept in a table as its address (lobby_session_construct.cpp's
+    // members; not typed yet).
+    void PushAddress(std::uintptr_t destructor, void* object) {
+        entries_[count_] = Entry{reinterpret_cast<Destructor>(destructor), object, nullptr, 1};
+        count_ = count_ + 1;
+    }
     // Destroyed only while (*flag & mask) is non-zero (checked when unwinding).
-    void PushIf(std::uintptr_t destructor, std::uint32_t object, const volatile std::uint32_t* flag,
-                std::uint32_t mask = 1) {
-        entries_[count_] = Entry{destructor, object, flag, mask};
+    template <class R, class T>
+    void PushIf(R(__fastcall* destructor)(T*, void*), std::type_identity_t<T>* object,
+                const volatile std::uint32_t* flag, std::uint32_t mask = 1) {
+        entries_[count_] = Entry{Erased(destructor), object, flag, mask};
         count_ = count_ + 1;
     }
     void Pop() { count_ = count_ - 1; }
     // The newest object's destructor changes (a state change in place).
-    void Retarget(std::uintptr_t destructor) { entries_[count_ - 1].destructor = destructor; }
+    template <class R, class T>
+    void Retarget(R(__fastcall* destructor)(T*, void*)) {
+        entries_[count_ - 1].destructor = Erased(destructor);
+    }
     int Depth() const { return count_; }
     void PopTo(int depth) { count_ = depth; }
 
@@ -138,21 +144,38 @@ public:
             count_ = count_ - 1;
             const Entry& entry = entries_[count_];
             if (entry.flag == nullptr || (*entry.flag & entry.mask) != 0) {
-                Call(entry.destructor, entry.object);
+                entry.destructor(entry.object, nullptr);
             }
         }
     }
 
 private:
+    // The stack keeps every entry's object as a void*: its type was checked
+    // against the destructor's when it was pushed (the same thiscall, EAX
+    // ignored).
+    using Destructor = void(__fastcall*)(void* object, void* edx);
+    template <class R, class T>
+    static Destructor Erased(R(__fastcall* destructor)(T*, void*)) {
+        return reinterpret_cast<Destructor>(destructor);
+    }
+
     struct Entry {
-        std::uintptr_t destructor;
-        std::uint32_t object;
+        Destructor destructor;
+        void* object;
         const volatile std::uint32_t* flag;
         std::uint32_t mask;
     };
     Entry entries_[32] = {};
     volatile int count_ = 0;
 };
+
+// The EH maps' destructor of a CLMGeneric: the thunk 0x434680 (jmp to
+// ~CLMGeneric 0x602190; msvc6/thunks_adjustor.cpp, declared without
+// parameters), with the type of what it forwards to.
+using MessageDestructorFn = void(__fastcall*)(framework::CLMGeneric* self, void* edx);
+inline MessageDestructorFn MessageUnwind() {
+    return S3RE_CALL_AS(0x00434680, msvc6::JmpThunk_434680, MessageDestructorFn);
+}
 
 // Runs `body`; a game C++ exception leaving it first unwinds `cleanups`.
 template <class Body>
@@ -182,20 +205,20 @@ inline void AssignThroughTemporaries(Cleanups& c, String* target, const char* te
     String second{};
     std::uint8_t allocator = 0;
     if (how == FirstTemp::FromText) {
-        Call(kStringFromText, &first, Address(text), Address(&allocator));
+        first.FromText(text, &allocator);
     } else {
         first.allocator = allocator;
-        Call(kStringTidy, &first, 0);
-        Call(kStringAssignChars, &first, Address(text), static_cast<std::uint32_t>(std::strlen(text)));
+        first.Tidy(0);
+        first.AssignChars(text, static_cast<std::uint32_t>(std::strlen(text)));
     }
-    c.Push(kStringTidyFree, &first);
-    Call(kStringSubstr, &second, Address(&first), 0, Npos(), Address(&allocator));
-    c.Push(kStringTidyFree, &second);
-    Call(kStringAssignSubstr, target, Address(&second), 0, Npos());
+    c.Push(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), &first);
+    second.FromSubstr(&first, 0, Npos(), &allocator);
+    c.Push(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), &second);
+    target->AssignSubstr(&second, 0, Npos());
     c.Pop();
-    Call(kStringTidy, &second, 1);
+    second.Tidy(1);
     c.Pop();
-    Call(kStringTidy, &first, 1);
+    first.Tidy(1);
 }
 
 // How one of an ASSERT's two strings is made.
@@ -216,32 +239,34 @@ inline void BuildString(Cleanups& c, String* s, const char* text, const StringRe
                         std::uint8_t allocator = 0) {
     switch (recipe.make) {
     case Make::FromChars:
-        Call(kStringFromChars, s, Address(text), 0xFFFFFFFFu);
-        c.Push(kStringDestroy, s);
+        s->FromChars(text, 0xFFFFFFFFu);
+        c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), s);
         return;
     case Make::TidyThenTemps:
         s->allocator = allocator;
-        Call(kStringTidy, s, 0);
+        s->Tidy(0);
         break;
     case Make::DefaultThenTemps:
-        Call(kStringDefault, s, Address(&allocator));
+        s->Default(&allocator);
         break;
     }
-    c.Push(kStringTidyFree, s);
+    c.Push(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), s);
     AssignThroughTemporaries(c, s, text, recipe.temp);
-    c.Retarget(kStringDestroy);
+    c.Retarget(S3RE_CALL(kStringDestroy, msvc6::String_Destroy));
 }
+
+// The throwers: S3RE_CALL(kThrowDataError, Lobby_ThrowDataError) or
+// S3RE_CALL(kThrowSyncError, Lobby_ThrowSyncError).
+using ThrowFn = void(__fastcall*)(const String* condition, const String* file, std::int32_t line);
 
 struct AssertSite {
     const char* file;
     StringRecipe fileRecipe;
     const char* condition;
     StringRecipe conditionRecipe;
-    std::uintptr_t thrower;
+    ThrowFn thrower;
     std::int32_t line;
 };
-
-using ThrowFn = void(__fastcall*)(const String* condition, const String* file, std::int32_t line);
 
 // A failed ASSERT: the file string, then the condition string, then the
 // thrower (never returns). `allocator`: the strings' allocator byte (0: the
@@ -253,7 +278,7 @@ inline void AssertFailed(const AssertSite& site, std::uint8_t allocator = 0) {
     Guarded(c, [&] {
         BuildString(c, &file, site.file, site.fileRecipe, allocator);
         BuildString(c, &condition, site.condition, site.conditionRecipe, allocator);
-        reinterpret_cast<ThrowFn>(site.thrower)(&condition, &file, site.line);
+        site.thrower(&condition, &file, site.line);
     });
 }
 
@@ -283,14 +308,22 @@ T* FrameAt(std::uint8_t* frame, std::size_t offset) {
 
 // --- lobby messages (Lobby::CLMGeneric) ---------------------------------------------
 
-inline S3RE_CODE_CONSTANT std::uintptr_t kMessageGetSize = S3RE_CODE(0x006021b0, Lobby_CLMGeneric_GetSize);  // CLMGeneric::GetSize()
-inline S3RE_CODE_CONSTANT std::uintptr_t kMessageGetData = S3RE_CODE(0x00602580, Lobby_CLMGeneric_GetData);  // CLMGeneric::GetData() (its CMemoryBlock)
-inline S3RE_CODE_CONSTANT std::uintptr_t kBlockCheckedAt = S3RE_CODE(0x00600f10, Lobby_MemoryBlock_CheckedAt);  // CMemoryBlock::CheckedAt(offset)
-
-inline std::uint32_t MessageSize(s3re::game::framework::CLMGeneric* message) { return Call(kMessageGetSize, message); }
-// The address of the message's byte at `offset` (GetData, then CheckedAt).
-inline std::uint32_t MessageAt(s3re::game::framework::CLMGeneric* message, std::uint32_t offset) {
-    return Call(kBlockCheckedAt, Call(kMessageGetData, message), offset);
+// CLMGeneric::GetSize() (0x6021b0).
+inline std::uint32_t MessageSize(framework::CLMGeneric* message) { return message->GetSize(); }
+// The message's byte at `offset`: GetData (0x602580), then its CMemoryBlock's
+// CheckedAt (0x600f10).
+inline std::uint8_t* MessageAt(framework::CLMGeneric* message, std::uint32_t offset) {
+    return message->GetData()->CheckedAt(offset);
+}
+// The zero-terminated text there.
+inline const char* MessageText(framework::CLMGeneric* message, std::uint32_t offset) {
+    return reinterpret_cast<const char*>(MessageAt(message, offset));
+}
+// The dword there (unaligned).
+inline std::uint32_t MessageDword(framework::CLMGeneric* message, std::uint32_t offset) {
+    std::uint32_t value;
+    std::memcpy(&value, MessageAt(message, offset), sizeof(value));
+    return value;
 }
 
 }  // namespace s3re::game::lobby_frames

@@ -125,7 +125,7 @@ constexpr std::size_t kIgnoringChatAt = 0xb0;
 const char* CStr(const String& s) { return s.ptr != nullptr ? s.ptr : g_stringNullBuffer.get(); }
 
 void EraseAndFree(Cleanups& c, String* s) {
-    c.Retarget(kStringTidyFree);
+    c.Retarget(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree));
     s->Erase(0, Npos());
     c.Pop();
     s->Tidy(1);
@@ -141,13 +141,13 @@ void TrimSpaces(Cleanups& c, std::uint8_t* frame, String* copy) {
     const std::uint32_t allocator = Address(frame + kPartAllocatorAt);
     while (CharAt(copy, 0) == kSpace) {
         part->FromSubstr(copy, 1, kAllChars, reinterpret_cast<const std::uint8_t*>(allocator));
-        c.Push(kStringDestroy, part);
+        c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), part);
         copy->AssignSubstr(part, 0, Npos());
         EraseAndFree(c, part);
     }
     while (CharAt(copy, copy->len - 1) == kSpace) {
         part->FromSubstr(copy, 0, copy->len - 1, reinterpret_cast<const std::uint8_t*>(allocator));
-        c.Push(kStringDestroy, part);
+        c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), part);
         copy->AssignSubstr(part, 0, Npos());
         EraseAndFree(c, part);
     }
@@ -177,15 +177,15 @@ bool NameMatches(Cleanups& c, std::uint8_t* frame, LobbySession* session, String
     String* const upperCopy = FrameAt<String>(frame, kUpperCopyAt);
     msvc6::String* const upperCopyMade =
         S3RE_CALL(kToUpperCopy, game::ui::Lobby_ToUpperCopy)(copy, nullptr, upperCopy);
-    c.Push(kStringDestroy, upperCopy);
+    c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), upperCopy);
     String* const name = FrameAt<String>(frame, kPlayerNameAt);
     const msvc6::String* const nameMade =
         PlayerAt(session, i, j)->GetName(name);
-    c.Push(kStringDestroy, name);
+    c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), name);
     String* const upperName = FrameAt<String>(frame, kPartAt);
     const msvc6::String* const upperNameMade =
         S3RE_CALL(kToUpperCopy, game::ui::Lobby_ToUpperCopy)(nameMade, nullptr, upperName);
-    c.Push(kStringDestroy, upperName);
+    c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), upperName);
     const bool same =
         static_cast<std::uint32_t>(S3RE_CALL(kCompareString, msvc6::String_CompareString)(upperNameMade, nullptr, upperCopyMade)) == 0;
     EraseAndFree(c, upperName);
@@ -201,18 +201,18 @@ void AddLine(Cleanups& c, std::uint8_t* frame, LobbySession* session, std::uint3
              String* copy, std::size_t textAt, const char* suffix, std::size_t suffixTextAt, std::size_t chatAt) {
     String* const text = FrameAt<String>(frame, textAt);
     const msvc6::String* made = msvc6::Join(text, prefix, copy);
-    c.Push(kStringDestroy, text);
+    c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), text);
     String* whole = text;
     if (suffix != nullptr) {
         whole = FrameAt<String>(frame, suffixTextAt);
         made = msvc6::Join(whole, made, suffix);
-        c.Push(kStringDestroy, whole);
+        c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), whole);
     }
     lobby::ChatMessage* const chat = reinterpret_cast<lobby::ChatMessage*>(frame + chatAt);
     const std::uint32_t own = session->ownPlayer->GetId();
     lobby::ChatMessage* const chatMade =
         chat->ConstructFull(reinterpret_cast<lobby::Group*>(group)->GetId(), static_cast<std::uint32_t>(own), made, 0);
-    c.Push(kChatDestroy, chat);
+    c.Push(S3RE_CALL(kChatDestroy, LobbyClient_CChatMessage_Destroy), chat);
     session->AddChatMessage(chatMade);
     c.Pop();
     chat->Destroy();
@@ -296,7 +296,7 @@ void __fastcall IgnorePlayerBody(std::uint32_t self, std::uint8_t* frame, const 
     Cleanups c;
     Guarded(c, [&] {
         copy->Default(frame + kCopyAllocatorAt);
-        c.Push(kStringDestroy, copy);
+        c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), copy);
         GameDebugLog(texts::kLogIgnoringPlayer, CStr(*name));
         copy->AssignSubstr(name, 0, Npos());
         TrimSpaces(c, frame, copy);
@@ -329,10 +329,10 @@ void __fastcall IgnorePlayerBody(std::uint32_t self, std::uint8_t* frame, const 
             AddLine(c, frame, session, group, texts::kIgnorePlayerPrefix.c_str(), copy, kIgnoringTextAt,
                     texts::kNotFound.c_str(), kNoLongerTextAt, kNoLongerChatAt);
         }
-        c.Retarget(kStringTidyFree);
+        c.Retarget(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree));
         copy->Erase(0, Npos());
         c.Pop();
-        Call(S3RE_CALL_AS(kStringTidy, msvc6::String_Tidy, TidyEaxFn), copy, 1);
+        S3RE_CALL_AS(kStringTidy, msvc6::String_Tidy, TidyEaxFn)(copy, nullptr, 1);
     });
 }
 

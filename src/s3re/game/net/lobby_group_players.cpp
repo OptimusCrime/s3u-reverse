@@ -51,6 +51,14 @@
 #include <vector>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+// The destructors pushed on the unwind stack here.
+namespace s3re::game {
+void __fastcall DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self, void*);  // 0x411980
+}  // namespace s3re::game
+namespace s3re::game::lobby {
+struct SocketAddress;
+}  // namespace s3re::game::lobby
+
 namespace s3re::game {
 }  // namespace s3re::game
 namespace s3re::game {
@@ -106,31 +114,31 @@ std::uint32_t AddPlayer(Cleanups& c, LobbySession* session, s3re::game::framewor
     std::uint32_t count = 0;
     if (h.shape == Shape::AddPlayer) {
         empty.FromChars(texts::kEmpty.c_str(), 0xFFFFFFFFu);
-        c.Push(kStringDestroy, &empty);
+        c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &empty);
         Call(h.readAddress, message, Address(&address));
-        c.Push(kAddressDestroy, &address);
+        c.Push(S3RE_CALL(kAddressDestroy, DestroyStringMember14_411980), &address);
         textAAddress = Call(h.readTextA, message, Address(&textA));
         c.Pop();  // the address now belongs to the call
-        c.Push(kStringDestroy, &textA);
+        c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &textA);
         textBAddress = Address(&empty);
     } else {
         if (h.shape == Shape::Message38) {
             last = Call(h.readLast, message);
         }
         Call(h.readAddress, message, Address(&address));
-        c.Push(kAddressDestroy, &address);
+        c.Push(S3RE_CALL(kAddressDestroy, DestroyStringMember14_411980), &address);
         textBAddress = Call(h.readTextB, message, Address(&textB));
-        c.Push(kStringDestroy, &textB);
+        c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &textB);
         textAAddress = Call(h.readTextA, message, Address(&textA));
         c.PopTo(base);
-        c.Push(kStringDestroy, &textA);
-        c.Push(kStringDestroy, &textB);
+        c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &textA);
+        c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &textB);
         count = Call(h.readCount, message);
     }
     const std::uint32_t id = Call(h.readPlayerId, message);
     lobby::Player* const made = reinterpret_cast<lobby::Player*>(S3RE_CALL_AS(kPlayerFull, LobbyClient_CPlayer_ConstructFull, PlayerFullFn)(
         &player, nullptr, id, count, textAAddress, textBAddress, address, last));
-    c.Push(kPlayerDestroy, &player);
+    c.Push(S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy), &player);
     GroupAt(session, index)->InsertVector9c(made);
     c.Pop();
     player.Destroy();
@@ -156,7 +164,7 @@ void HandlePlayerToGroup(s3re::game::lobby::MessageHandler* self, s3re::game::lo
     lobby::Player unused{};
     Guarded(c, [&] {
         unused.Construct();
-        c.Push(kPlayerDestroy, &unused);
+        c.Push(S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy), &unused);
         if (sender != session->server) {
             AssertFromServer(h.conditionRecipe, h.fromServerLine);
         }

@@ -150,6 +150,22 @@
 #include <string>
 #include <vector>
 
+// The destructors pushed on the unwind stack here.
+namespace s3re::watcom {
+struct VectorBase;
+void __fastcall WCSkipNonTempBase_Destroy(std::uint32_t* self, void*);  // 0x423a10
+std::uint32_t __fastcall VectorDestructor_541690(s3re::watcom::VectorBase* self, void*);  // 0x541690
+}  // namespace s3re::watcom
+
+namespace s3re::msvc6 {
+struct WString;
+void __fastcall WString_Destroy(s3re::msvc6::WString* self, void* edx);  // 0x409a50
+}  // namespace s3re::msvc6
+namespace s3re::watcom {
+struct VectorBase;
+std::uint32_t __fastcall ElementVectorDestructor_44cbe0(s3re::watcom::VectorBase* self, void*);  // 0x44cbe0
+}  // namespace s3re::watcom
+
 namespace s3re::replay {
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __fastcall Hooked_MessageQueue_Push(game::MessageQueue* self, void* edx, const std::uint32_t* dwords, std::int32_t count,
@@ -340,10 +356,10 @@ void ShowServerMessage(Cleanups& c, CLogicThread* self, VectorBase* messages, st
     reinterpret_cast<lobby::Player*>(
         S3RE_CALL(kChatIndex, watcom::ChatMessageVector_Index)(messages, nullptr, index))
         ->GetName(&text);
-    c.Push(lobby_frames::kStringDestroy, &text);
+    c.Push(S3RE_CALL(lobby_frames::kStringDestroy, msvc6::String_Destroy), &text);
     WString wide;
     S3RE_CALL(kWiden, NarrowToWideString)(&wide, &text);
-    c.Push(kWideDestroy, &wide);
+    c.Push(S3RE_CALL(kWideDestroy, msvc6::WString_Destroy), &wide);
     WString line;
     S3RE_CALL(kConcatLeft, msvc6::WString_ConcatWcsLeft)(&line,
                                             texts::kWideServerPrefix.chars(),
@@ -351,7 +367,7 @@ void ShowServerMessage(Cleanups& c, CLogicThread* self, VectorBase* messages, st
     S3RE_CALL(kShowMessage, CLogicThread_ShowMessage)(self, nullptr, line, colour);
     c.Pop();
     FreeWide(&wide);
-    c.Retarget(lobby_frames::kStringTidyFree);
+    c.Retarget(S3RE_CALL(lobby_frames::kStringTidyFree, msvc6::String_TidyFree));
     msvc6::detail::Erase(&text, 0, msvc6::detail::Npos());
     c.Pop();
     msvc6::String_Tidy(&text, nullptr, 1);
@@ -373,12 +389,12 @@ void PollChat(Cleanups& c, CLogicThread* self) {
     VectorBase messages{};
     S3RE_CALL(kChatVectorBase, watcom::VectorConstructor_44ce90)(&messages, nullptr, kChatCapacity, kChatGrow);
     messages.vtable = vtables::kWCValOrderedVector_CChatMessage;
-    c.Push(kChatVectorDestroy, &messages);
+    c.Push(S3RE_CALL(kChatVectorDestroy, watcom::ElementVectorDestructor_44cbe0), &messages);
     {
         VectorBase taken{};
         const std::uint32_t result =
             Address(self->lobby_client->TakeChatMessages(static_cast<lobby::ChatMessageVector*>(&taken)));
-        c.Push(kChatVectorDestroy, &taken);
+        c.Push(S3RE_CALL(kChatVectorDestroy, watcom::ElementVectorDestructor_44cbe0), &taken);
         if (result != Address(&messages)) {
             S3RE_CALL(kChatVectorResize, watcom::LobbyChatMessageVector_Resize)(&messages, nullptr, 0);
             S3RE_CALL(kChatVectorAssign, watcom::LobbyChatMessageVector_Assign)(&messages, nullptr, reinterpret_cast<s3re::watcom::VectorBase*>(result));
@@ -397,7 +413,7 @@ void PollChat(Cleanups& c, CLogicThread* self) {
         ShowServerMessage(c, self, &messages, i, colour);
     }
     messages.vtable = vtables::kWCBareVectorBase_CChatMessage;
-    c.Retarget(kChatSkipDestroy);
+    c.Retarget(S3RE_CALL(kChatSkipDestroy, watcom::WCSkipNonTempBase_Destroy));
     DestroyMessages(&messages);
     c.Pop();
 }
@@ -443,7 +459,7 @@ bool IsMilitary(const layout::Building& building) {
 // vector is the top entry of `c`.
 void ConstructStatusVector(Cleanups& c, VectorBase* v) {
     v->unk04 = 0;
-    c.Push(kChatSkipDestroy, v);
+    c.Push(S3RE_CALL(kChatSkipDestroy, watcom::WCSkipNonTempBase_Destroy), &v->vtable);
     v->vtable = vtables::kWCBareVectorBase_CGamePlayerStatus;
     v->capacity = kStatusCapacity;
     v->filled = 0;
@@ -454,7 +470,7 @@ void ConstructStatusVector(Cleanups& c, VectorBase* v) {
     v->length = 0;
     v->grow = kStatusGrow;
     v->vtable = vtables::kWCValSortedVector_CGamePlayerStatus;
-    c.Retarget(kStatusVectorDestroy);
+    c.Retarget(S3RE_CALL(kStatusVectorDestroy, watcom::VectorDestructor_541690));
 }
 
 // A player's record of the game setup (looked up again for every question,
@@ -535,10 +551,10 @@ void SendResult(Cleanups& c, CLogicThread* self, VectorBase* v, std::uint32_t fl
     GameDebugLog(texts::kLogicSendGameStatus, winner);
     String name{};
     const msvc6::String* const result = g_gameSettings->MapName(&name);
-    c.Push(lobby_frames::kStringDestroy, &name);
+    c.Push(S3RE_CALL(lobby_frames::kStringDestroy, msvc6::String_Destroy), &name);
     self->lobby_client->SendGameStatus(result, v, flags, static_cast<std::uint32_t>(winner),
                                        static_cast<std::uint32_t>(g_gameTick));
-    c.Retarget(lobby_frames::kStringTidyFree);
+    c.Retarget(S3RE_CALL(lobby_frames::kStringTidyFree, msvc6::String_TidyFree));
     msvc6::detail::Erase(&name, 0, msvc6::detail::Npos());
     c.Pop();
     msvc6::String_Tidy(&name, nullptr, 1);  // inlined in the original (the same steps)
@@ -573,7 +589,7 @@ void SendStatus(Cleanups& c, CLogicThread* self, std::uint8_t force) {
         }
     }
     v.vtable = vtables::kWCBareVectorBase_CGamePlayerStatus;
-    c.Retarget(kChatSkipDestroy);
+    c.Retarget(S3RE_CALL(kChatSkipDestroy, watcom::WCSkipNonTempBase_Destroy));
     if (v.data != 0) {
         watcom::ErrorHook(&v);
         msvc6::GameOperatorDelete(v.data);
@@ -604,12 +620,12 @@ void BuildStatusString(Cleanups& c, String* s, const char* text, StatusText how)
     std::uint8_t allocator = 0;
     s->allocator = allocator;
     s->Tidy(0);
-    c.Push(lobby_frames::kStringTidyFree, s);
+    c.Push(S3RE_CALL(lobby_frames::kStringTidyFree, msvc6::String_TidyFree), s);
     String first{};
     first.allocator = allocator;
     first.Tidy(0);
     first.AssignChars(text, std::strlen(text));
-    c.Push(lobby_frames::kStringTidyFree, &first);
+    c.Push(S3RE_CALL(lobby_frames::kStringTidyFree, msvc6::String_TidyFree), &first);
     String second{};
     if (how == StatusText::ConnectionLost) {
         second.allocator = allocator;
@@ -618,7 +634,7 @@ void BuildStatusString(Cleanups& c, String* s, const char* text, StatusText how)
     } else {
         second.FromSubstr(&first, 0, kAllWhole, &allocator);
     }
-    c.Push(lobby_frames::kStringTidyFree, &second);
+    c.Push(S3RE_CALL(lobby_frames::kStringTidyFree, msvc6::String_TidyFree), &second);
     s->AssignSubstr(&second, 0, lobby_frames::Npos());
     c.Pop();
     second.Tidy(1);
@@ -632,12 +648,12 @@ void ShowStatusText(Cleanups& c, CLogicThread* self, std::uint32_t id, StatusTex
     msvc6::Sprintf(buffer, GfxText(id));
     String s{};
     BuildStatusString(c, &s, buffer, how);
-    c.Retarget(lobby_frames::kStringDestroy);
+    c.Retarget(S3RE_CALL(lobby_frames::kStringDestroy, msvc6::String_Destroy));
     const std::uint32_t colour = g_playerColourIndex[self->world->local_player];
     WString wide;
     S3RE_CALL(kWiden, NarrowToWideString)(&wide, &s);
     S3RE_CALL(kShowMessage, CLogicThread_ShowMessage)(self, nullptr, wide, colour);
-    c.Retarget(lobby_frames::kStringTidyFree);
+    c.Retarget(S3RE_CALL(lobby_frames::kStringTidyFree, msvc6::String_TidyFree));
     if (how == StatusText::ConnectionLost) {
         msvc6::detail::Erase(&s, 0, msvc6::detail::Npos());
     } else {

@@ -53,6 +53,13 @@
 #include <vector>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+// The destructors pushed on the unwind stack here.
+namespace s3re::watcom {
+struct VectorBase;
+std::uint32_t __fastcall ElementVectorDestructor_5ddba0(s3re::watcom::VectorBase* self, void*);  // 0x5ddba0
+std::uint32_t __fastcall ElementVectorDestructor_5e0390(s3re::watcom::VectorBase* self, void*);  // 0x5e0390
+}  // namespace s3re::watcom
+
 namespace s3re::watcom {
 std::uint32_t __fastcall LobbyPairVector_BareResize(::s3re::watcom::VectorBase* self, void*,
                                                     std::uint32_t n);  // watcom/lobby_pair_vectors.cpp
@@ -130,12 +137,12 @@ constexpr std::size_t kServerAt = 0x34;
 constexpr std::size_t kRequestAt = 0x40;
 constexpr std::size_t kTextAt = 0x64;
 
-std::uint32_t __fastcall FreeBlock(std::uint32_t block, void*) {
-    return msvc6::GameOperatorDelete(Pointer(block));
+std::uint32_t __fastcall FreeBlock(void* block, void*) {
+    return msvc6::GameOperatorDelete(block);
 }
 
 void EraseAndFree(Cleanups& c, String* s) {
-    c.Retarget(kStringTidyFree);
+    c.Retarget(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree));
     s->Erase(0, Npos());
     c.Pop();
     s->Tidy(1);
@@ -150,7 +157,7 @@ void RequestServerList(Cleanups& c, LobbySession* session, std::uint8_t* frame) 
     session->answerReceived = 0;
     framework::CLMGeneric* const request = reinterpret_cast<game::framework::CLMGeneric*>(frame + kRequestAt);
     framework::CLMGeneric* const made = S3RE_CALL(kRequestConstruct, Lobby_CLMGetLobbyServerList_Construct)(request, nullptr);
-    c.Push(kMessageUnwind, request);
+    c.Push(MessageUnwind(), request);
     session->connection->SendMessage(session->server, made, 0);
     c.Pop();
     request->Destroy();
@@ -159,21 +166,21 @@ void RequestServerList(Cleanups& c, LobbySession* session, std::uint8_t* frame) 
 void ThrowNoServer(Cleanups& c, std::uint8_t* frame, std::uint32_t result, volatile std::uint32_t& flags) {
     const int base = c.Depth();
     void* const block = msvc6::GameOperatorNew(kErrorBytes);
-    c.Push(Address(&FreeBlock), block);
+    c.Push(&FreeBlock, block);
     String* const text = FrameAt<String>(frame, kTextAt);
     lobby::CLobbyClientError* error = nullptr;
     if (block != nullptr) {
         text->allocator = static_cast<std::uint8_t>(result >> 24);  // the original reads [ebp+0Bh]
         text->Tidy(0);
-        c.Push(kStringTidyFree, text);
+        c.Push(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), text);
         AssignThroughTemporaries(c, text, texts::kGetLobbyServer.c_str(), FirstTemp::FromText);
         c.Pop();
         flags = flags | kTextBuilt;
-        c.PushIf(kStringDestroy, Address(text), &flags, kTextBuilt);
+        c.PushIf(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), text, &flags, kTextBuilt);
         error = S3RE_CALL(kErrorConstruct, LobbyClient_CLobbyClientError_Construct)(static_cast<lobby::CLobbyClientError*>(block), nullptr, text, kErrorCode, kErrorFlag);
     }
     c.PopTo(base);
-    c.PushIf(kStringDestroy, Address(text), &flags, kTextBuilt);
+    c.PushIf(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), text, &flags, kTextBuilt);
     lobby::CLobbyClientError* thrown = error;
     msvc6::ThrowObject(&thrown, kErrorThrowInfo);
 }
@@ -195,7 +202,7 @@ void CollectServers(Cleanups& c, LobbySession* session, std::uint8_t* frame, vol
             &(*servers)[S3RE_CALL(kServersCheckIndex, watcom::LobbyVector_CheckIndex_5df6b0)(servers, nullptr, i)];
         framework::CLobbyServer* const made = S3RE_CALL(kServerFromStrings, LobbyClient_CLobbyServer_ConstructFrom)(
             built, nullptr, &b->name, &a->address);
-        c.Push(kServerUnwind, server);
+        c.Push(S3RE_CALL(kServerUnwind, LobbyClient_CLobbyServer_Destroy), built);  // its first string (+0)
         std::uint32_t place = 0;
         if (list->length != 0) {
             list->Find(made, kFindPlace, &place);
@@ -205,8 +212,8 @@ void CollectServers(Cleanups& c, LobbySession* session, std::uint8_t* frame, vol
         S3RE_CALL(kListInsertAt, watcom::LobbyPairVector_InsertAt2)(
             list, nullptr, place, reinterpret_cast<const lobby::ServerData*>(made));
         c.Pop();
-        c.Push(kStringDestroy, server);
-        c.Push(kStringTidyFree, second);
+        c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), server);
+        c.Push(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), second);
         second->Erase(0, Npos());
         c.Pop();
         second->Tidy(1);
@@ -217,12 +224,12 @@ void CollectServers(Cleanups& c, LobbySession* session, std::uint8_t* frame, vol
 
 // The result: constructed, assigned the local; returns with the local's
 // base destroyed.
-void ReturnList(Cleanups& c, std::uint32_t result, VectorBase* list, std::uintptr_t construct,
+void ReturnList(Cleanups& c, VectorBase* result, VectorBase* list, std::uintptr_t construct,
                 std::uintptr_t baseDestroy, std::uint32_t baseVtable, volatile std::uint32_t& flags, int resultDepth) {
     Call(construct, result, 0, 0);
-    c.Push(kListBaseDestroy, reinterpret_cast<game::framework::CCriticalSection*>(result));
-    static_cast<VectorBase*>(Pointer(result))->vtable = kSortedVtable;
-    S3RE_CALL(kListAssign, watcom::VectorAssign_5e00a0)(reinterpret_cast<s3re::watcom::VectorBase*>(result), nullptr, list);
+    c.Push(S3RE_CALL(kListBaseDestroy, watcom::ElementVectorDestructor_5e0390), result);
+    result->vtable = kSortedVtable;
+    S3RE_CALL(kListAssign, watcom::VectorAssign_5e00a0)(result, nullptr, list);
     flags = flags | kResultBuilt;
     c.PopTo(resultDepth);
     list->vtable = baseVtable;
@@ -246,23 +253,24 @@ S3RE_HOOK_NAKED(0x005c5730, LobbyClient_CLobbySession_GetLobbyServer, GetLobbySe
 std::uint32_t __fastcall GetLobbyServerBody(std::uint32_t self, std::uint8_t* frame, const std::uint32_t* args) {
     auto* const session = static_cast<LobbySession*>(Pointer(self));
     const std::uint32_t result = args[0];
+    auto* const resultVector = static_cast<VectorBase*>(Pointer(result));
     VectorBase* const list = FrameAt<VectorBase>(frame, kListAt);
     Cleanups c;
     volatile std::uint32_t flags = 0;
     Guarded(c, [&] {
-        c.PushIf(kListDestroy, result, &flags, kResultBuilt);
+        c.PushIf(S3RE_CALL(kListDestroy, watcom::ElementVectorDestructor_5ddba0), resultVector, &flags, kResultBuilt);
         const int resultDepth = c.Depth();
         S3RE_CALL(kListConstruct, watcom::VectorConstructor_5de090)(list, nullptr, kCapacity, kGrow);
         list->vtable = kSortedVtable;
-        c.Push(kListDestroy, list);
+        c.Push(S3RE_CALL(kListDestroy, watcom::ElementVectorDestructor_5ddba0), list);
         if (static_cast<std::uint8_t>(
                 session->IsConnectionLost()) != 0) {
-            ReturnList(c, result, list, kListConstructLost, kListBaseDestroyLost, kBaseVtableLost, flags,
+            ReturnList(c, resultVector, list, kListConstructLost, kListBaseDestroyLost, kBaseVtableLost, flags,
                        resultDepth);
             return;
         }
         session->lock->Enter();
-        c.Push(kLeave, session->lock);  // the catch (...)
+        c.Push(S3RE_CALL(kLeave, Win32_CCriticalSection_Leave), session->lock);  // the catch (...)
         if (session->protocolPending == 0) {
             RequestServerList(c, session, frame);
         }
@@ -273,7 +281,7 @@ std::uint32_t __fastcall GetLobbyServerBody(std::uint32_t self, std::uint8_t* fr
         }
         c.Pop();
         session->lock->Leave();
-        ReturnList(c, result, list, kListConstruct, kListBaseDestroyDone, kBaseVtableDone, flags, resultDepth);
+        ReturnList(c, resultVector, list, kListConstruct, kListBaseDestroyDone, kBaseVtableDone, flags, resultDepth);
     });
     c.PopTo(0);
     return result;

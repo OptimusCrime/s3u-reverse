@@ -55,6 +55,14 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // The functions called here.
+// The destructors pushed on the unwind stack here.
+namespace s3re::game {
+void __fastcall DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self, void*);  // 0x411980
+}  // namespace s3re::game
+namespace s3re::game::lobby {
+struct SocketAddress;
+}  // namespace s3re::game::lobby
+
 namespace s3re::game {
 std::uint32_t __fastcall Lobby_CLMMessage14_GetDword4(s3re::game::framework::CLMGeneric* self, void*);  // 0x5e8000
 s3re::msvc6::String* __fastcall Lobby_CLMMessage36_GetText(s3re::game::framework::CLMGeneric* self, void*, s3re::msvc6::String* result);  // 0x5e8250
@@ -99,8 +107,8 @@ constexpr std::uint32_t kSecondString = 2;
 constexpr std::uint32_t kSessionAddress = 0x04;
 
 // operator delete as an unwind entry (the EH map's funclet).
-std::uint32_t __fastcall FreeBlock(std::uint32_t block, void*) {
-    return msvc6::GameOperatorDelete(Pointer(block));
+std::uint32_t __fastcall FreeBlock(void* block, void*) {
+    return msvc6::GameOperatorDelete(block);
 }
 
 enum class Kind { Message14, ClanLogon };
@@ -117,13 +125,13 @@ constexpr OwnPlayerHandler kClanLogon{Kind::ClanLogon, 2027, 2029, 2033};
 
 void AssertNoPlayer(std::int32_t line) {
     AssertFailed({texts::kLobbyClientSourceFile.c_str(), kTidyTemps, texts::kLpPlayerIsNull.c_str(), kDefaultTemps,
-                  kThrowDataError, line});
+                  S3RE_CALL(kThrowDataError, Lobby_ThrowDataError), line});
 }
 
 // A string erased and freed the way the inlined destructor of a hidden
 // result does it (the entry first retargeted to _Tidy(true)).
 void EraseAndFree(Cleanups& c, String* s) {
-    c.Retarget(kStringTidyFree);
+    c.Retarget(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree));
     s->Erase(0, Npos());
     c.Pop();
     s->Tidy(1);
@@ -132,7 +140,7 @@ void EraseAndFree(Cleanups& c, String* s) {
 void LogClanLogon(Cleanups& c, s3re::game::framework::CLMGeneric* message) {
     String text{};
     const auto* const read = S3RE_CALL(kMessage36Text, Lobby_CLMMessage36_GetText)(message, nullptr, &text);
-    c.Push(kStringDestroy, &text);
+    c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &text);
     const char* const chars = read->ptr != nullptr ? read->ptr : g_stringNullBuffer.get();
     const std::uint32_t id = message->DwordAt4();
     GameDebugLog(texts::kLogClanLogon, id, chars);
@@ -158,7 +166,7 @@ void HandleOwnPlayer(s3re::game::lobby::MessageHandler* self, s3re::game::lobby:
         }
         void* const block = msvc6::GameOperatorNew(kPlayerBytes);
         const int base = c.Depth();
-        c.Push(Address(&FreeBlock), block);
+        c.Push(&FreeBlock, block);
         std::uint32_t made = 0;
         if (block != nullptr) {
             const lobby::SocketAddress* const sessionAddress = reinterpret_cast<const lobby::SocketAddress*>(Address(session) + kSessionAddress);
@@ -166,10 +174,10 @@ void HandleOwnPlayer(s3re::game::lobby::MessageHandler* self, s3re::game::lobby:
                 BuildString(c, &second, texts::kEmpty.c_str(), kDefaultTemps);
                 c.Pop();
                 flags = kFirstString;
-                c.PushIf(kStringDestroy, Address(&second), &flags, kFirstString);
+                c.PushIf(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &second, &flags, kFirstString);
                 first.FromChars(texts::kEmpty.c_str(), 0xFFFFFFFFu);
                 flags = kFirstString | kSecondString;
-                c.PushIf(kStringDestroy, Address(&first), &flags, kSecondString);
+                c.PushIf(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &first, &flags, kSecondString);
                 reinterpret_cast<lobby::SocketAddress*>(&address)->Copy(
                     sessionAddress);
                 const std::uint32_t id = S3RE_CALL(kMessage14Id, Lobby_CLMMessage14_GetDword4)(message, nullptr);
@@ -178,14 +186,14 @@ void HandleOwnPlayer(s3re::game::lobby::MessageHandler* self, s3re::game::lobby:
             } else {
                 first.FromChars(texts::kEmpty.c_str(), 0xFFFFFFFFu);
                 flags = kFirstString;
-                c.PushIf(kStringDestroy, Address(&first), &flags, kFirstString);
+                c.PushIf(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &first, &flags, kFirstString);
                 reinterpret_cast<lobby::SocketAddress*>(&address)->Copy(
                     sessionAddress);
-                c.Push(kAddressDestroy, &address);
+                c.Push(S3RE_CALL(kAddressDestroy, DestroyStringMember14_411980), &address);
                 const msvc6::String* const text = S3RE_CALL(kMessage36Text, Lobby_CLMMessage36_GetText)(message, nullptr, &second);
                 c.Pop();
                 flags = kFirstString | kSecondString;
-                c.PushIf(kStringDestroy, Address(&second), &flags, kSecondString);
+                c.PushIf(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &second, &flags, kSecondString);
                 const std::uint32_t count = message->DwordAt4();
                 const std::uint32_t id = message->FirstDword();
                 made = S3RE_CALL_AS(kPlayerFull, LobbyClient_CPlayer_ConstructFull, PlayerFullFn)(
@@ -205,7 +213,7 @@ void HandleOwnPlayer(s3re::game::lobby::MessageHandler* self, s3re::game::lobby:
         } else {
             if ((flags & kSecondString) != 0) {
                 flags = flags & ~kSecondString;
-                c.Push(kStringDestroy, &second);
+                c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &second);
                 EraseAndFree(c, &second);
             }
             if ((flags & kFirstString) != 0) {

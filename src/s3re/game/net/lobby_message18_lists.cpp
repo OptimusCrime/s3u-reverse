@@ -74,6 +74,19 @@
 #include <vector>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+// The destructors pushed on the unwind stack here.
+namespace s3re::watcom {
+struct VectorBase;
+std::uint32_t __fastcall StringVectorDestructor_409d50(s3re::watcom::VectorBase* self, void*);  // 0x409d50
+std::uint32_t __fastcall VectorDestructor_44caa0(s3re::watcom::VectorBase* self, void*);  // 0x44caa0
+}  // namespace s3re::watcom
+
+namespace s3re::watcom {
+struct VectorBase;
+std::uint32_t __fastcall StringVectorDestructor_44c980(s3re::watcom::VectorBase* self, void*);  // 0x44c980
+std::uint32_t __fastcall StringVectorDestructor_5df310(s3re::watcom::VectorBase* self, void*);  // 0x5df310
+}  // namespace s3re::watcom
+
 namespace s3re::watcom {
 ::s3re::watcom::VectorBase* __fastcall VectorConstructor_414510(::s3re::watcom::VectorBase* self, void*,
                                                                 std::uint32_t capacity,
@@ -150,38 +163,38 @@ constexpr StringRecipe kFromChars{Make::FromChars};
 
 void AssertSizeAboveHeader(StringRecipe fileRecipe, std::int32_t line) {
     AssertFailed({texts::kLobbyFile.c_str(), fileRecipe, texts::kSizeAboveHeaderThreeUints.c_str(), kDefaultTemps,
-                  kThrowDataError, line});
+                  S3RE_CALL(kThrowDataError, Lobby_ThrowDataError), line});
 }
 
 void AssertPosition(StringRecipe fileRecipe, StringRecipe conditionRecipe, std::int32_t line) {
     AssertFailed({texts::kLobbyFile.c_str(), fileRecipe, texts::kPosBelowSize.c_str(), conditionRecipe,
-                  kThrowDataError, line});
+                  S3RE_CALL(kThrowDataError, Lobby_ThrowDataError), line});
 }
 
-// The text at `address` into `s` through a default-constructed string T
+// The text `text` into `s` through a default-constructed string T
 // (assigned from the text through two temporaries unless it is null), T
 // destroyed inline (erase + _Tidy(true)).
-void ReadTextThroughTemporary(Cleanups& c, String* s, std::uint32_t address) {
+void ReadTextThroughTemporary(Cleanups& c, String* s, const char* text) {
     String t{};
     std::uint8_t allocator = 0;
     t.Default(&allocator);
-    c.Push(kStringTidyFree, &t);
-    if (address != 0) {
-        AssignThroughTemporaries(c, &t, static_cast<const char*>(Pointer(address)), FirstTemp::FromText);
+    c.Push(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), &t);
+    if (text != nullptr) {
+        AssignThroughTemporaries(c, &t, text, FirstTemp::FromText);
     }
-    c.Retarget(kStringDestroy);
+    c.Retarget(S3RE_CALL(kStringDestroy, msvc6::String_Destroy));
     s->AssignSubstr(&t, 0, Npos());
-    c.Retarget(kStringTidyFree);
+    c.Retarget(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree));
     t.Erase(0, Npos());
     c.Pop();
     t.Tidy(1);
 }
 
-// The text at `address` into `s` through string(text, -1), destroyed.
-void ReadTextFromChars(Cleanups& c, String* s, std::uint32_t address) {
+// The text `text` into `s` through string(text, -1), destroyed.
+void ReadTextFromChars(Cleanups& c, String* s, const char* text) {
     String u{};
-    u.FromChars(reinterpret_cast<const char*>(address), 0xFFFFFFFFu);
-    c.Push(kStringDestroy, &u);
+    u.FromChars(text, 0xFFFFFFFFu);
+    c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &u);
     s->AssignSubstr(&u, 0, Npos());
     c.Pop();
     u.Destroy();
@@ -192,19 +205,19 @@ void ReadTextFromChars(Cleanups& c, String* s, std::uint32_t address) {
 void StartLocalString(Cleanups& c, String* s, const std::uint8_t* allocator) {
     s->allocator = *allocator;
     s->Tidy(0);
-    c.Push(kStringDestroy, s);
+    c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), s);
 }
 
 // The first list skipped (GetEntryTexts / GetEntryIds): each text read into
 // S after ASSERT(pos < GetSize ()). Returns the offset after it.
 std::uint32_t SkipFirstList(Cleanups& c, s3re::game::framework::CLMGeneric* message, String* s, std::int32_t line) {
     std::uint32_t offset = kFirstText;
-    for (std::uint32_t count = *static_cast<const std::uint32_t*>(Pointer(MessageAt(message, kCountOffset)));
+    for (std::uint32_t count = MessageDword(message, kCountOffset);
          count != 0; --count) {
         if (!(static_cast<std::int32_t>(offset) < static_cast<std::int32_t>(MessageSize(message)))) {
             AssertPosition(kDefaultTemps, kDefaultTemps, line);
         }
-        ReadTextThroughTemporary(c, s, MessageAt(message, offset));
+        ReadTextThroughTemporary(c, s, MessageText(message, offset));
         offset += s->len + 1;
     }
     return offset;
@@ -249,17 +262,17 @@ std::uint32_t __fastcall GetSortedTextsBody(s3re::game::framework::CLMGeneric* m
     volatile std::uint32_t resultConstructed = 0;
     Guarded(c, [&] {
         S3RE_CALL(kSortedStringsConstruct, watcom::VectorConstructor_414510)(&list, nullptr, kListCapacity, kListGrow);
-        c.PushIf(kSortedStringsUnwind, Address(result), &resultConstructed);
-        c.Push(kSortedStringsUnwind, &list);
+        c.PushIf(S3RE_CALL(kSortedStringsUnwind, watcom::StringVectorDestructor_44c980), result, &resultConstructed);
+        c.Push(S3RE_CALL(kSortedStringsUnwind, watcom::StringVectorDestructor_44c980), &list);
         list.vtable = vtables::kWCValSortedVector_String;
         StartLocalString(c, &s, frame + 0x13);
         if (MessageSize(message) <= kHeaderBytes) {
             AssertSizeAboveHeader(kTidyTemps, kSortedSizeLine);
         }
         std::uint32_t offset = kFirstText;
-        for (std::uint32_t count = *static_cast<const std::uint32_t*>(Pointer(MessageAt(message, kCountOffset)));
+        for (std::uint32_t count = MessageDword(message, kCountOffset);
              count != 0; --count) {
-            ReadTextThroughTemporary(c, &s, MessageAt(message, offset));
+            ReadTextThroughTemporary(c, &s, MessageText(message, offset));
             std::uint32_t index = 0;
             offset += s.len + 1;
             if (list.length > 0) {
@@ -268,7 +281,7 @@ std::uint32_t __fastcall GetSortedTextsBody(s3re::game::framework::CLMGeneric* m
             S3RE_CALL(kStringsInsertAt, watcom::StringVector_InsertAt)(&list, nullptr, static_cast<std::int32_t>(index), &s);
         }
         S3RE_CALL(kSortedStringsEmpty, watcom::VectorConstructor_4993f0)(result, nullptr, 0, 0);
-        c.Push(kSortedStringsDestroy, result);
+        c.Push(S3RE_CALL(kSortedStringsDestroy, watcom::StringVectorDestructor_5df310), result);
         result->vtable = vtables::kWCValSortedVector_String;
         S3RE_CALL(kSortedStringsAssign, watcom::LobbyStringVector_Assign_44cf10)(result, nullptr, &list);
         c.Pop();
@@ -292,8 +305,8 @@ std::uint32_t __fastcall GetEntryTextsBody(s3re::game::framework::CLMGeneric* me
     volatile std::uint32_t resultConstructed = 0;
     Guarded(c, [&] {
         S3RE_CALL(kStringsConstruct, watcom::VectorConstructor_457ea0)(&list, nullptr, kListCapacity, kListGrow);
-        c.PushIf(kStringsUnwind, Address(result), &resultConstructed);
-        c.Push(kStringsUnwind, &list);
+        c.PushIf(S3RE_CALL(kStringsUnwind, watcom::StringVectorDestructor_409d50), result, &resultConstructed);
+        c.Push(S3RE_CALL(kStringsUnwind, watcom::StringVectorDestructor_409d50), &list);
         list.vtable = vtables::kWCValOrderedVector_String;
         StartLocalString(c, &s, frame + 0x15);
         if (MessageSize(message) <= kHeaderBytes) {
@@ -303,13 +316,13 @@ std::uint32_t __fastcall GetEntryTextsBody(s3re::game::framework::CLMGeneric* me
         if (BeyondEnd(message, offset)) {
             AssertPosition(kDefaultTemps, kDefaultTemps, kTextsCountLine);
         }
-        std::uint32_t count = *static_cast<const std::uint32_t*>(Pointer(MessageAt(message, offset)));
+        std::uint32_t count = MessageDword(message, offset);
         offset += 4;
         for (; count != 0; --count) {
             if (BeyondEnd(message, offset)) {
                 AssertPosition(kFromChars, kFromChars, kTextsEntryLine);
             }
-            ReadTextFromChars(c, &s, MessageAt(message, offset));
+            ReadTextFromChars(c, &s, MessageText(message, offset));
             offset += s.len + 5;  // the text, its zero and the entry's dword
             S3RE_CALL(kStringsInsertAt, watcom::StringVector_InsertAt)(&list, nullptr, static_cast<std::int32_t>(list.length), &s);
         }
@@ -334,8 +347,8 @@ std::uint32_t __fastcall GetEntryIdsBody(s3re::game::framework::CLMGeneric* mess
     volatile std::uint32_t resultConstructed = 0;
     Guarded(c, [&] {
         S3RE_CALL(kIdsConstruct, watcom::VectorConstructor_466110)(&list, nullptr, kListCapacity, kListGrow);
-        c.PushIf(kIdsDestroy, Address(result), &resultConstructed);
-        c.Push(kIdsDestroy, &list);
+        c.PushIf(S3RE_CALL(kIdsDestroy, watcom::VectorDestructor_44caa0), result, &resultConstructed);
+        c.Push(S3RE_CALL(kIdsDestroy, watcom::VectorDestructor_44caa0), &list);
         list.vtable = vtables::kUIntVector;
         StartLocalString(c, &s, frame + 0x17);
         if (MessageSize(message) <= kHeaderBytes) {
@@ -345,18 +358,18 @@ std::uint32_t __fastcall GetEntryIdsBody(s3re::game::framework::CLMGeneric* mess
         if (BeyondEnd(message, offset)) {
             AssertPosition(kDefaultTemps, kDefaultTemps, kIdsCountLine);
         }
-        std::uint32_t count = *static_cast<const std::uint32_t*>(Pointer(MessageAt(message, offset)));
+        std::uint32_t count = MessageDword(message, offset);
         offset += 4;
         for (; count != 0; --count) {
             if (BeyondEnd(message, offset)) {
                 AssertPosition(kDefaultTemps, kFromChars, kIdsEntryLine);
             }
-            ReadTextFromChars(c, &s, MessageAt(message, offset));
+            ReadTextFromChars(c, &s, MessageText(message, offset));
             offset += s.len + 1;
             if (BeyondEnd(message, offset)) {
                 AssertPosition(kFromChars, kFromChars, kIdsValueLine);
             }
-            std::uint32_t value = *static_cast<const std::uint32_t*>(Pointer(MessageAt(message, offset)));
+            std::uint32_t value = MessageDword(message, offset);
             watcom::IntVectorOf(&list)->InsertAt(list.length, &value);
             offset += 4;
         }

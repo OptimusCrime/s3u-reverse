@@ -33,6 +33,14 @@
 #include <cstdint>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+// The destructors pushed on the unwind stack here.
+namespace s3re::game {
+void __fastcall DestroyStringMember14_450ae0(s3re::game::lobby::GroupRecord* self, void*);  // 0x450ae0
+}  // namespace s3re::game
+namespace s3re::game::lobby {
+struct GroupRecord;
+}  // namespace s3re::game::lobby
+
 namespace s3re::watcom {
 std::uint32_t __fastcall LobbyGroupVector_FixIndex(::s3re::watcom::VectorBase* self, void*,
                                                    std::uint32_t index);  // watcom/lobby_record_vectors.cpp
@@ -64,9 +72,7 @@ inline S3RE_CODE_CONSTANT std::uintptr_t kPlayerDestroy = S3RE_CODE(0x005da200, 
 inline S3RE_CODE_CONSTANT std::uintptr_t kAddressDestroy = S3RE_CODE(0x00411980, DestroyStringMember14_411980);  // ~Lobby::CSocketAddress
 
 // Lobby::CSocketAddress passed by value (0x24 bytes).
-struct AddressByValue {
-    std::uint32_t words[9];
-};
+using AddressByValue = lobby::SocketAddress;
 static_assert(sizeof(AddressByValue) == 0x24);
 
 using PlayerFullFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t dword8, std::uint32_t count,
@@ -99,12 +105,12 @@ inline lobby::Group* GroupAt(LobbySession* session, std::uint32_t index) {
 
 inline void AssertFromServer(const StringRecipe& conditionRecipe, std::int32_t line) {
     AssertFailed({texts::kLobbyClientSourceFile.c_str(), kTidyTemps, texts::kLpFromIsServer.c_str(), conditionRecipe,
-                  kThrowDataError, line});
+                  S3RE_CALL(kThrowDataError, Lobby_ThrowDataError), line});
 }
 
 inline void AssertIndexFound(std::int32_t line) {
     AssertFailed({texts::kLobbyClientSourceFile.c_str(), kDefaultTemps, texts::kIndexFound.c_str(), kFromChars,
-                  kThrowSyncError, line});
+                  S3RE_CALL(kThrowSyncError, Lobby_ThrowSyncError), line});
 }
 
 
@@ -119,10 +125,10 @@ inline std::uint32_t FindGroup(Cleanups& c, LobbySession* session, s3re::game::f
     BuildString(c, &first, empty, kDefaultTemps);
     BuildString(c, &second, empty, kDefaultTemps);
     const lobby::GroupRecord* const entryAddress = entry.ConstructEntry();
-    c.Push(kEntryDestroy, &entry);
+    c.Push(S3RE_CALL(kEntryDestroy, DestroyStringMember14_450ae0), &entry);
     const std::uint32_t id = Call(readId, message);
     group.ConstructFull(id, 0, &second, &first, 0, entryAddress, 0, 0);
-    c.Push(kGroupDestroy, &group);
+    c.Push(S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy), &group);
     VectorBase* const groups = GroupsOf(session);
     std::uint32_t found = 0;
     std::uint32_t index = kNotFound;
@@ -135,11 +141,11 @@ inline std::uint32_t FindGroup(Cleanups& c, LobbySession* session, s3re::game::f
     group.Destroy();
     c.Pop();
     entry.address.host.Destroy();
-    c.Retarget(kStringTidyFree);
+    c.Retarget(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree));
     second.Erase(0, Npos());
     c.Pop();
     second.Tidy(1);
-    c.Retarget(kStringTidyFree);
+    c.Retarget(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree));
     first.Erase(0, Npos());
     c.Pop();
     first.Tidy(1);

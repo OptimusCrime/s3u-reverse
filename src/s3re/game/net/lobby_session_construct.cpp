@@ -66,6 +66,11 @@
 #include <vector>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+// The destructors pushed on the unwind stack here.
+namespace s3re::msvc6 {
+std::uint32_t __fastcall IfstreamCompleteDestructor(std::uintptr_t self, void*);  // 0x411520
+}  // namespace s3re::msvc6
+
 namespace s3re::msvc6 {
 }  // namespace s3re::msvc6
 
@@ -157,7 +162,7 @@ void ConstructMember(Cleanups& c, VectorBase& vector, const Member& m) {
         vector.grow = kGrow;
     }
     vector.vtable = m.vtable;
-    c.Push(m.destroy, &vector);
+    c.PushAddress(m.destroy, &vector);
 }
 
 void ConstructMember(Cleanups& c, framework::PtrSList& queue, const Member& m) {
@@ -165,11 +170,11 @@ void ConstructMember(Cleanups& c, framework::PtrSList& queue, const Member& m) {
     queue.allocator = nullptr;
     queue.deallocator = nullptr;
     queue.vtable = m.vtable;
-    c.Push(m.destroy, &queue);
+    c.PushAddress(m.destroy, &queue);
 }
 
-std::uint32_t __fastcall FreeBlock(std::uint32_t block, void*) {
-    return msvc6::GameOperatorDelete(Pointer(block));
+std::uint32_t __fastcall FreeBlock(void* block, void*) {
+    return msvc6::GameOperatorDelete(block);
 }
 
 void ThrowOutOfMemory(const char* what, std::int32_t line) {
@@ -181,7 +186,7 @@ void ThrowOutOfMemory(const char* what, std::int32_t line) {
 template <class... Args>
 std::uint32_t NewObject(Cleanups& c, std::uint32_t bytes, std::uintptr_t construct, Args... args) {
     void* const block = msvc6::GameOperatorNew(bytes);
-    c.Push(Address(&FreeBlock), block);
+    c.Push(&FreeBlock, block);
     std::uint32_t made = 0;
     if (block != nullptr) {
         made = Call(construct, block, args...);
@@ -265,8 +270,8 @@ std::uint32_t __fastcall SessionConstructBody(std::uint32_t self, std::uint8_t* 
     auto* const session = static_cast<LobbySession*>(Pointer(self));
     Cleanups c;
     Guarded(c, [&] {
-        reinterpret_cast<lobby::CUDPSession*>(self)->Construct();
-        c.Push(kUdpDestroy, reinterpret_cast<game::framework::CCriticalSection*>(self));
+        static_cast<lobby::CUDPSession*>(session)->Construct();
+        c.Push(S3RE_CALL(kUdpDestroy, Lobby_CUDPSession_Destroy), session);
         session->handler.vtable = kHandlerVtableConstructing;
         session->lock = nullptr;
         session->helperThread = nullptr;
@@ -295,12 +300,12 @@ std::uint32_t __fastcall SessionConstructBody(std::uint32_t self, std::uint8_t* 
         String& text = session->text;
         text.allocator = frame[kStringAllocatorAt];
         text.Tidy(0);
-        c.Push(kStringDestroy, &text);
+        c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &text);
         ConstructMember(c, session->textArguments, kStrings1b8);
         session->chatLogEnabled = 0;
         S3RE_CALL(kIfstreamConstruct, msvc6::old_ios::Host_Ofstream_Ctor)(
             reinterpret_cast<s3re::msvc6::old_ios::Ostream*>(session->chatLog), nullptr, kIfstreamArg);
-        c.Push(kIfstreamDestroy, session->chatLog);
+        c.Push(S3RE_CALL(kIfstreamDestroy, msvc6::IfstreamCompleteDestructor), session->chatLog);
         ConstructMember(c, session->chatBacklog, kChatMessages230);
         session->vtable = kSessionVtable;
         session->handler.vtable = kHandlerVtable;

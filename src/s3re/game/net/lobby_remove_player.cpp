@@ -134,7 +134,7 @@ void ClosePartnerChats(Cleanups& c, LobbySession* session, s3re::game::framework
     while (i < chats->length) {
         if (ChatOfGroup(session, chats, index, i)) {
             partner.ConstructWithId(S3RE_CALL(kReadPlayerId, Lobby_CLMRemovePlayerFromGroup_GetDword8)(message, nullptr));
-            c.Push(kPlayerDestroy, &partner);
+            c.Push(S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy), &partner);
             lobby::PrivateChat* const chat = reinterpret_cast<game::lobby::PrivateChat*>(ChatAt(chats, i));
             const bool samePlayer =
                 (S3RE_CALL(kEqualId, Lobby_EqualField4)(chat->GetPartner(), nullptr,
@@ -193,10 +193,10 @@ void HandleRemovePlayer(s3re::game::lobby::MessageHandler* self, s3re::game::lob
         const std::uint32_t index = FindGroup(c, session, message, kReadGroupId);
         if (index == kNotFound) {
             AssertFailed({texts::kLobbyClientSourceFile.c_str(), kDefaultTemps, texts::kIndexFound.c_str(),
-                          kDefaultTemps, kThrowSyncError, kIndexFoundLine});
+                          kDefaultTemps, S3RE_CALL(kThrowSyncError, Lobby_ThrowSyncError), kIndexFoundLine});
         }
         lobby::Player* const made = player.ConstructWithId(S3RE_CALL(kReadPlayerId, Lobby_CLMRemovePlayerFromGroup_GetDword8)(message, nullptr));
-        c.Push(kPlayerDestroy, &player);
+        c.Push(S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy), &player);
         GroupAt(session, index)->RemovePlayer(made);
         c.Pop();
         player.Destroy();

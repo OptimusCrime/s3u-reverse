@@ -18,6 +18,14 @@
 
 #include <cstdint>
 
+// The destructors pushed on the unwind stack here.
+namespace s3re::game {
+void __fastcall DestroyStringMember14_450ae0(s3re::game::lobby::GroupRecord* self, void*);  // 0x450ae0
+}  // namespace s3re::game
+namespace s3re::game::lobby {
+struct GroupRecord;
+}  // namespace s3re::game::lobby
+
 namespace s3re::game::lobby_handlers {
 
 struct GroupSearch {
@@ -39,10 +47,10 @@ bool SearchGroup(Cleanups& c, LobbySession* session, s3re::game::framework::CLMG
     BuildString(c, &first, empty, how.first);
     BuildString(c, &second, empty, how.second);
     const lobby::GroupRecord* const entryAddress = entry.ConstructEntry();
-    c.Push(kEntryDestroy, &entry);
+    c.Push(S3RE_CALL(kEntryDestroy, DestroyStringMember14_450ae0), &entry);
     const std::uint32_t id = Call(readId, message);
     group.ConstructFull(id, 0, &second, &first, 0, entryAddress, 0, 0);
-    c.Push(kGroupDestroy, &group);
+    c.Push(S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy), &group);
     VectorBase* const groups = GroupsOf(session);
     std::uint32_t index = 0;
     bool hit = false;
@@ -55,18 +63,18 @@ bool SearchGroup(Cleanups& c, LobbySession* session, s3re::game::framework::CLMG
     c.Pop();
     String& host = entry.address.host;
     if (how.inlineEntryHost) {
-        c.Push(kStringTidyFree, &host);
+        c.Push(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), &host);
         host.Erase(0, Npos());
         c.Pop();
         host.Tidy(1);
     } else {
         host.Destroy();
     }
-    c.Retarget(kStringTidyFree);
+    c.Retarget(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree));
     second.Erase(0, Npos());
     c.Pop();
     second.Tidy(1);
-    c.Retarget(kStringTidyFree);
+    c.Retarget(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree));
     first.Erase(0, Npos());
     c.Pop();
     first.Tidy(1);

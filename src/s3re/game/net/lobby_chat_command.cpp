@@ -210,7 +210,7 @@ private:
     }
 
     void EraseAndFree(String* s) {
-        c_.Retarget(kStringTidyFree);
+        c_.Retarget(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree));
         s->Erase(0, Npos());
         c_.Pop();
         s->Tidy(1);
@@ -263,7 +263,7 @@ void Command::FindLocalGroup() {
     }
     lobby::Group* const empty = FrameAt<lobby::Group>(frame_, kEmptyGroupAt);
     empty->Construct();
-    c_.Push(kGroupDestroy, empty);
+    c_.Push(S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy), empty);
     local->Assign(empty);
     c_.Pop();
     empty->Destroy();
@@ -274,9 +274,9 @@ bool Command::StartsWith(std::uint32_t length, std::size_t alloc, std::size_t up
     String* const head = At(kSlot14);
     String* const upper = At(upperAt);
     head->FromSubstr(text_, 0, length, Alloc(alloc));
-    c_.Push(kStringDestroy, head);
+    c_.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), head);
     const msvc6::String* const made = S3RE_CALL(kToUpperCopy, game::ui::Lobby_ToUpperCopy)(head, nullptr, upper);
-    c_.Push(kStringDestroy, upper);
+    c_.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), upper);
     const bool match = made->CompareText(command) == 0;
     EraseAndFree(upper);
     EraseAndFree(head);
@@ -286,7 +286,7 @@ bool Command::StartsWith(std::uint32_t length, std::size_t alloc, std::size_t up
 void Command::IgnorePlayer(std::uint32_t cut, std::uint32_t ignore) {
     String* const rest = At(kSlot14);
     rest->FromSubstr(text_, cut, Npos(), Alloc(kMatchAt));
-    c_.Push(kStringDestroy, rest);
+    c_.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), rest);
     Call(kIgnorePlayer, session_, Address(rest), Address(group_), ignore);
     EraseAndFree(rest);
 }
@@ -297,7 +297,7 @@ void Command::AddLine(const msvc6::String* line) {
     const std::uint32_t own = session_->ownPlayer->GetId();
     lobby::ChatMessage* const made =
         chat->ConstructFull(group_->GetId(), own, line, 0);
-    c_.Push(kChatDestroy, chat);
+    c_.Push(S3RE_CALL(kChatDestroy, LobbyClient_CChatMessage_Destroy), chat);
     session_->AddChatMessage(made);
     c_.Pop();
     chat->Destroy();
@@ -309,14 +309,14 @@ void Command::Assign(const Whisper& w, String* target, const String* source, std
         String* const part = At(kSlot38);
         const msvc6::String* const made =
             part->FromSubstrDefault(source, pos, n);
-        c_.Push(kStringDestroy, part);
+        c_.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), part);
         target->AssignSubstr(made, 0, Npos());
         Destroy(part);
         return;
     }
     String* const part = At(kSlot14);
     part->FromSubstr(source, pos, n, Alloc(w.partAlloc));
-    c_.Push(kStringDestroy, part);
+    c_.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), part);
     target->AssignSubstr(part, 0, Npos());
     EraseAndFree(part);
 }
@@ -368,10 +368,10 @@ bool Command::IsPlayer(const Whisper& w, std::uint32_t i, msvc6::String* upperNa
     String* const upperPlayer = At(w.upperPlayer);
     const msvc6::String* const named =
         PlayerAt(i)->GetName(playerName);
-    c_.Push(kStringDestroy, playerName);
+    c_.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), playerName);
     const msvc6::String* const upper =
         S3RE_CALL(kToUpperCopy, game::ui::Lobby_ToUpperCopy)(named, nullptr, upperPlayer);
-    c_.Push(kStringDestroy, upperPlayer);
+    c_.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), upperPlayer);
     frame_[kMatchAt] = static_cast<std::uint32_t>(S3RE_CALL(kCompareString, msvc6::String_CompareString)(upper, nullptr, upperName)) == 0 ? 1 : 0;
     Free(w, upperPlayer);
     Free(w, playerName);
@@ -386,7 +386,7 @@ void Command::WhisperTo(const Whisper& w, std::uint32_t i) {
         kWhisperConstruct, Lobby_CLMChatMessage2_Construct)(message, nullptr,
                                                             LocalGroup()->GetId(),
                                                             own, Message(), kWhisperFlag);
-    c_.Push(kMessageUnwind, message);
+    c_.Push(MessageUnwind(), message);
     lobby::SocketAddress* const address = PlayerAt(i)->GetAddress();
     session_->connection->SendMessage(address, made, kSendDirect);
     c_.Pop();
@@ -395,11 +395,11 @@ void Command::WhisperTo(const Whisper& w, std::uint32_t i) {
     String* const second = At(w.lineSecond);
     String* const third = At(w.lineThird);
     const msvc6::String* const a = msvc6::Join(first, texts::kWhisperingTo.c_str(), Name());
-    c_.Push(kStringDestroy, first);
+    c_.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), first);
     const msvc6::String* const b = msvc6::Join(second, a, texts::kColonSpace.c_str());
-    c_.Push(kStringDestroy, second);
+    c_.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), second);
     const msvc6::String* const line = msvc6::Join(third, b, Message());
-    c_.Push(kStringDestroy, third);
+    c_.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), third);
     AddLine(line);
     Free(w, third);
     Free(w, second);
@@ -411,9 +411,9 @@ void Command::NotFound(const Whisper& w) {
     String* const first = At(kSlot58);
     String* const second = At(kSlot38);
     const msvc6::String* const a = msvc6::Join(first, texts::kWhisperPlayer.c_str(), Name());
-    c_.Push(kStringDestroy, first);
+    c_.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), first);
     const msvc6::String* const line = msvc6::Join(second, a, texts::kNotFound.c_str());
-    c_.Push(kStringDestroy, second);
+    c_.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), second);
     AddLine(line);
     Free(w, second);
     Free(w, first);
@@ -426,17 +426,17 @@ void Command::AddText(const char* text, const std::size_t (&alloc)[3]) {
     String* const first = At(kSlot58);
     String* const second = At(kSlot38);
     line->Default(Alloc(alloc[0]));
-    c_.Push(kStringTidyFree, line);
+    c_.Push(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), line);
     first->FromText(text, Alloc(alloc[1]));
-    c_.Push(kStringTidyFree, first);
+    c_.Push(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), first);
     second->FromSubstr(first, 0, Npos(), Alloc(alloc[2]));
-    c_.Push(kStringTidyFree, second);
+    c_.Push(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), second);
     line->AssignSubstr(second, 0, Npos());
     c_.Pop();
     second->Tidy(1);
     c_.Pop();
     first->Tidy(1);
-    c_.Retarget(kStringDestroy);
+    c_.Retarget(S3RE_CALL(kStringDestroy, msvc6::String_Destroy));
     AddLine(line);
     EraseAndFree(line);
 }
@@ -450,7 +450,7 @@ void Command::InvalidSyntax(const Whisper& w) {
     String* const line = At(kSlot38);
     for (const char* text : {texts::kWhisperInvalidSyntax.c_str(), texts::kWhisperUsage.c_str()}) {
         line->FromChars(text, Npos());
-        c_.Push(kStringDestroy, line);
+        c_.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), line);
         AddLine(line);
         Destroy(line);
     }
@@ -459,7 +459,7 @@ void Command::InvalidSyntax(const Whisper& w) {
 void Command::RunWhisper(const Whisper& w) {
     String* const message = Message();
     message->Default(Alloc(w.messageAlloc));
-    c_.Push(kStringDestroy, message);
+    c_.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), message);
     frame_[kFoundAt] = 0;
     if (!ParseWhisper(w)) {
         InvalidSyntax(w);
@@ -470,7 +470,7 @@ void Command::RunWhisper(const Whisper& w) {
         for (std::uint32_t i = 0; i < Players()->length; ++i) {
             String* const upperName = At(w.upperName);
             msvc6::String* const upper = S3RE_CALL(kToUpperCopy, ui::Lobby_ToUpperCopy)(Name(), nullptr, upperName);
-            c_.Push(kStringDestroy, upperName);
+            c_.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), upperName);
             const bool match = IsPlayer(w, i, upper);
             Free(w, upperName);
             if (match) {
@@ -489,7 +489,7 @@ void Command::SendCommand() {
     framework::CLMGeneric* const made = S3RE_CALL(
         kCommandConstruct, Lobby_CLMChatCommand_Construct)(message, nullptr,
                                                            group_->GetId(), text_, 0);
-    c_.Push(kMessageUnwind, message);
+    c_.Push(MessageUnwind(), message);
     session_->connection->SendMessage(session_->server, made, kSendServer);
     c_.Pop();
     message->Destroy();
@@ -539,11 +539,11 @@ void __fastcall RunChatCommandBody(std::uint32_t self, std::uint8_t* frame, cons
     Cleanups c;
     Guarded(c, [&] {
         lock->Lock(session->lock);
-        c.Push(kLockDestroy, lock);
+        c.Push(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), lock);
         local->Construct();
-        c.Push(kGroupDestroy, local);
+        c.Push(S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy), local);
         name->Default(frame + kByte6b);
-        c.Push(kStringDestroy, name);
+        c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), name);
         Command command(c, frame, session, group, text);
         command.Run();
         c.Pop();

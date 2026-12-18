@@ -12,6 +12,7 @@
 #include "msvc6/throw.h"
 
 #include <cstdint>
+#include <cstring>
 
 // Our replacement called here (S3RE_CALL, game/call.h).
 namespace s3re::msvc6 {
@@ -69,7 +70,10 @@ inline std::uint32_t __fastcall FakePlayerFull(void* self, void*, std::uint32_t 
                                                std::uint32_t last) {
     test::scene::Log({0xf0110000u, test::scene::Norm(Address(self)), dword8, count, test::scene::Norm(textA),
                       test::scene::Norm(textB), last});
-    for (std::uint32_t word : address.words) {
+    std::uint32_t words[9];
+    static_assert(sizeof(words) == sizeof(address));
+    std::memcpy(words, &address, sizeof(words));
+    for (std::uint32_t word : words) {
         test::scene::Log({test::scene::Norm(word)});
     }
     MaybeThrow();

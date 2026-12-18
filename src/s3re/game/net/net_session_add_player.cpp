@@ -152,18 +152,6 @@ std::uint32_t Call0(std::uintptr_t fn, std::uint32_t self) {
 }
 std::uint32_t Settings0(std::uintptr_t fn) { return Call0(fn, static_cast<std::uint32_t>(g_gameSettings.address())); }
 std::uint8_t SettingsFlag(std::uintptr_t fn) { return static_cast<std::uint8_t>(Settings0(fn)); }
-// The same through our replacement, named at the call site with S3RE_CALL
-// (game/call.h); EAX as a dword (lobby_frames.h).
-template <typename R, typename Self>
-std::uint32_t Settings0(R(__fastcall* fn)(Self, void*)) {
-    static_assert(sizeof(R) == sizeof(std::uint32_t), "EAX: the replacement returns a dword");
-    return lobby_frames::ToDword(
-        fn(lobby_frames::FromDword<Self>(static_cast<std::uint32_t>(g_gameSettings.address())), nullptr));
-}
-template <typename R, typename Self>
-std::uint8_t SettingsFlag(R(__fastcall* fn)(Self, void*)) {
-    return static_cast<std::uint8_t>(Settings0(fn));
-}
 
 // The catch (...) blocks: log, then let the exception go on.
 int LogAndPass(const GameText& text) {
@@ -236,18 +224,19 @@ void BuildGameSetup(GameSetupPacket* packet) {
     } else {
         packet->alliances = 0;
     }
-    packet->team_count = SettingsFlag(S3RE_CALL(kTeamCount, GameSettings_TeamCount));
-    packet->start_goods = SettingsFlag(S3RE_CALL(kStartGoods, GameSettings_StartGoods));
+    packet->team_count =
+        static_cast<std::uint8_t>(S3RE_CALL(kTeamCount, GameSettings_TeamCount)(&g_gameSettings, nullptr));
+    packet->start_goods =
+        static_cast<std::uint8_t>(S3RE_CALL(kStartGoods, GameSettings_StartGoods)(&g_gameSettings, nullptr));
     std::memcpy(packet->random_map, values, sizeof(values));
-    packet->race = Settings0(S3RE_CALL(kRequestedRace, DirkPlayer_RequestedRace));
+    packet->race =
+        S3RE_CALL(kRequestedRace, DirkPlayer_RequestedRace)(reinterpret_cast<DirkPlayer*>(&g_gameSettings), nullptr);
     msvc6::String name{};
     const auto* const result =
         g_gameSettings->MapName(&name);
     std::strcpy(packet->map_name, result->ptr != nullptr ? result->ptr : g_stringNullBuffer.get());
     msvc6::String_Destroy(&name, nullptr);
-    packet->map_checksum = (reinterpret_cast<fileformats::CMapFile*>(
-                                static_cast<std::uintptr_t>(Settings0(S3RE_CALL(kMapFile, GetMemberDword84)))))
-                               ->GetChecksum();
+    packet->map_checksum = S3RE_CALL(kMapFile, GetMemberDword84)(&g_gameSettings, nullptr)->GetChecksum();
     const std::uint8_t savegame = SettingsFlag(kIsSavegame) & 1;
     std::uint8_t guid[16];
     const auto* const guidResult =
@@ -255,11 +244,12 @@ void BuildGameSetup(GameSetupPacket* packet) {
     std::memcpy(packet->game_guid, guidResult, sizeof(packet->game_guid));
     g_gameSettings->SavedTickAndSeed(Word(&packet->saved_tick), Word(&packet->saved_seed));
     std::uint8_t flags =
-        static_cast<std::uint8_t>(SettingsFlag(S3RE_CALL(kValueC8, GameSettings_ValueC8)) << 3) | savegame;
+        static_cast<std::uint8_t>(static_cast<std::uint8_t>(S3RE_CALL(kValueC8, GameSettings_ValueC8)(&g_gameSettings, nullptr)) << 3) | savegame;
     flags = static_cast<std::uint8_t>((flags & ~0x02) | ((SettingsFlag(kRandomRaceAmazons) & 1) << 1));
     flags = static_cast<std::uint8_t>((flags & ~0x04) | ((SettingsFlag(kGoodsObjective) & 1) << 2));
     packet->flags = flags;
-    packet->ngo_timeout = SettingsFlag(S3RE_CALL(kNgoTimeout, GameSettings_NgoTimeout));
+    packet->ngo_timeout =
+        static_cast<std::uint8_t>(S3RE_CALL(kNgoTimeout, GameSettings_NgoTimeout)(&g_gameSettings, nullptr));
 }
 
 }  // namespace
@@ -278,7 +268,7 @@ S3RE_HOOK(0x00470490, CNetSession_OnCreatePlayer, decltype(&CNetSession_OnCreate
 std::uint32_t __fastcall CNetSession_OnCreatePlayer(net::NetSession* self, void*, std::uint32_t player) {
     const std::uint32_t id = reinterpret_cast<const DirectPlayPlayerView*>(static_cast<std::uintptr_t>(player))->id;
     if (self->closed != 0) {
-        if (SettingsFlag(S3RE_CALL(kIsHost, GameSettings_IsHost)) != 0) {
+        if (static_cast<std::uint8_t>(S3RE_CALL(kIsHost, GameSettings_IsHost)(&g_gameSettings, nullptr)) != 0) {
             self
                 ->CGameNetSession::OnCreatePlayer(reinterpret_cast<const s3re::game::framework::CreatePlayerMessage*>(player));
             GameDebugLog(texts::kNetKillPlayerDuringGameStart);
@@ -295,7 +285,7 @@ std::uint32_t __fastcall CNetSession_OnCreatePlayer(net::NetSession* self, void*
             watcom::SkipListOf(sync)->BaseRemove(&sync->key);
             GameDebugLog(texts::kNetDeletingAddSync, id);
         }
-        if (SettingsFlag(S3RE_CALL(kIsHost, GameSettings_IsHost)) == 0) {
+        if (static_cast<std::uint8_t>(S3RE_CALL(kIsHost, GameSettings_IsHost)(&g_gameSettings, nullptr)) == 0) {
             AttachPlayerGuarded(self, id);
         } else if (AddPlayerGuarded(self, id) == 0) {
             GameDebugLog(texts::kNetKillPlayerGameFull);

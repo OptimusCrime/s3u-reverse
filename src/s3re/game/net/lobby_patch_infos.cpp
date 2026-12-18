@@ -141,12 +141,12 @@ constexpr std::uint32_t kUnresolvedTextBuilt = 2;
 constexpr std::uint32_t kSocketTextBuilt = 4;
 constexpr std::uint32_t kAnswerTextBuilt = 8;
 
-std::uint32_t __fastcall FreeBlock(std::uint32_t block, void*) {
-    return msvc6::GameOperatorDelete(Pointer(block));
+std::uint32_t __fastcall FreeBlock(void* block, void*) {
+    return msvc6::GameOperatorDelete(block);
 }
 
 void EraseAndFree(Cleanups& c, String* s) {
-    c.Retarget(kStringTidyFree);
+    c.Retarget(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree));
     s->Erase(0, Npos());
     c.Pop();
     s->Tidy(1);
@@ -158,20 +158,20 @@ void ThrowError(Cleanups& c, String* text, const char* message, FirstTemp how, s
                 std::uint8_t allocator, volatile std::uint32_t& flags, std::uint32_t built) {
     const int base = c.Depth();
     void* const block = msvc6::GameOperatorNew(kErrorBytes);
-    c.Push(Address(&FreeBlock), block);
+    c.Push(&FreeBlock, block);
     lobby::CLobbyClientError* error = nullptr;
     if (block != nullptr) {
         text->allocator = allocator;
         text->Tidy(0);
-        c.Push(kStringTidyFree, text);
+        c.Push(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), text);
         AssignThroughTemporaries(c, text, message, how);
         c.Pop();
         flags = flags | built;
-        c.PushIf(kStringDestroy, Address(text), &flags, built);
+        c.PushIf(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), text, &flags, built);
         error = S3RE_CALL(kErrorConstruct, LobbyClient_CLobbyClientError_Construct)(static_cast<lobby::CLobbyClientError*>(block), nullptr, text, code, kErrorFlag);
     }
     c.PopTo(base);
-    c.PushIf(kStringDestroy, Address(text), &flags, built);
+    c.PushIf(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), text, &flags, built);
     lobby::CLobbyClientError* thrown = error;
     msvc6::ThrowObject(&thrown, throw_info::kCLobbyClientErrorPointer);
 }
@@ -189,7 +189,7 @@ void ResolveAddresses(Cleanups& c, LobbySession* session) {
     for (std::uint32_t i = 0; i < addresses->length; ++i) {
         String text{};
         AddressAt(session, i)->GetText(&text, kWithPort);
-        c.Push(kStringTidyFree, &text);
+        c.Push(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), &text);
         text.Erase(0, Npos());
         c.Pop();
         text.Tidy(1);
@@ -225,10 +225,10 @@ void SendRequests(Cleanups& c, LobbySession* session, const std::uint32_t* args)
         String host{};
         const msvc6::String* const hostMade =
             AddressAt(session, i)->GetText(&host, kWithPort);
-        c.Push(kStringDestroy, &host);
+        c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &host);
         String line{};
         msvc6::Join(&line, texts::kSearchingIndexServer.c_str(), hostMade);
-        c.Push(kStringTidyFree, &line);
+        c.Push(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), &line);
         line.Erase(0, Npos());
         c.Pop();
         line.Tidy(1);
@@ -238,7 +238,7 @@ void SendRequests(Cleanups& c, LobbySession* session, const std::uint32_t* args)
         framework::CLMGeneric request{};
         framework::CLMGeneric* const made = S3RE_CALL(kRequestConstruct, Lobby_CLMCheckFileVersion_Construct)(
             &request, nullptr, args[0], args[1], args[2]);
-        c.Push(kMessageUnwind, &request);
+        c.Push(MessageUnwind(), &request);
         session->connection->SendMessage(server, made, 0);
         c.Pop();
         request.Destroy();
@@ -292,7 +292,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_GetPatchInfos(LobbySession* s
                        allocator, flags, kLostTextBuilt);
         }
         session->lock->Enter();
-        cleanups.Push(kLeave, session->lock);  // catch (...) { Leave; throw; }
+        cleanups.Push(S3RE_CALL(kLeave, Win32_CCriticalSection_Leave), session->lock);  // catch (...) { Leave; throw; }
         std::uint8_t answered = 0;
         if (session->protocolPending == 0) {
             session->indexServer = 1;

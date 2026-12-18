@@ -50,6 +50,14 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // The functions called here.
+// The destructors pushed on the unwind stack here.
+namespace s3re::game {
+void __fastcall DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self, void*);  // 0x411980
+}  // namespace s3re::game
+namespace s3re::game::lobby {
+struct SocketAddress;
+}  // namespace s3re::game::lobby
+
 namespace s3re::game {
 void __cdecl NoOp();  // 0x59f200
 }  // namespace s3re::game
@@ -137,11 +145,11 @@ void AppendAddress(VectorBase* addresses, framework::CLobbyServer* server, Socke
     Guarded(c, [&] {
         lobby::SocketAddress* const made = local->ConstructFromText(
             static_cast<const s3re::msvc6::String*>(S3RE_CALL(kReturnThis, ReturnThis)(server, nullptr)));
-        c.Push(kAddressDestroy, local);
+        c.Push(S3RE_CALL(kAddressDestroy, DestroyStringMember14_411980), local);
         S3RE_CALL(kAddressesInsertAt, watcom::SocketAddressVector_InsertAt)(addresses, nullptr, addresses->length,
                                                                             made);
         c.Pop();
-        c.Push(kStringTidyFree, &local->host);
+        c.Push(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), &local->host);
         local->host.Erase(0, Npos());
         c.Pop();
         local->host.Tidy(1);

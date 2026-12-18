@@ -43,6 +43,14 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // The functions called here.
+// The destructors pushed on the unwind stack here.
+namespace s3re::game {
+void __fastcall DestroyStringMember14_455170(s3re::game::lobby::GroupRecord* self, void*);  // 0x455170
+}  // namespace s3re::game
+namespace s3re::game::lobby {
+struct GroupRecord;
+}  // namespace s3re::game::lobby
+
 namespace s3re::game {
 s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMAddGroupToGroup_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b, const s3re::msvc6::String* text1, const s3re::msvc6::String* text2, const s3re::msvc6::String* text3, std::uint32_t flags, std::uint32_t d, const s3re::game::lobby::GroupRecord* group);  // 0x5e2d60
 }  // namespace s3re::game
@@ -90,7 +98,7 @@ constexpr StringRecipe kOtherRecipe{Make::TidyThenTemps, FirstTemp::FromText};
 
 // A finished string (top entry, ~string) erased and freed inline.
 void EraseAndFree(Cleanups& c, String* s) {
-    c.Retarget(kStringTidyFree);
+    c.Retarget(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree));
     s->Erase(0, Npos());
     c.Pop();
     s->Tidy(1);
@@ -120,7 +128,7 @@ void __fastcall LobbyClient_CLobbySession_CreateGroup(LobbySession* self, void* 
     framework::CLMGeneric message{};
     Guarded(c, [&] {
         lock.Lock(self->lock);
-        c.Push(kLockDestroy, &lock);
+        c.Push(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), &lock);
         if (static_cast<std::uint8_t>(
                 self->IsConnectionLost()) != 0) {
             c.Pop();
@@ -132,18 +140,18 @@ void __fastcall LobbyClient_CLobbySession_CreateGroup(LobbySession* self, void* 
         BuildString(c, &second, empty, kOtherRecipe);
         BuildString(c, &third, empty, kOtherRecipe);
         const lobby::GroupRecord* const madeInfo = info.ConstructInfo();
-        c.Push(kInfoDestroy, &info);
+        c.Push(S3RE_CALL(kInfoDestroy, DestroyStringMember14_455170), &info);
         const std::uint32_t parentId = parent->GetId();
         const std::uint32_t groupId = group->GetId();
         framework::CLMGeneric* const made = S3RE_CALL(0x005e2d60, Lobby_CLMAddGroupToGroup_Construct)(
             &message, nullptr, groupId, parentId, &third, &second, &first, 0, 0, madeInfo);
-        c.Push(kMessageUnwind, &message);
+        c.Push(MessageUnwind(), &message);
         self->connection->SendMessage(self->server, made, 0);
         c.Pop();
         message.Destroy();
         c.Pop();
         String* const host = &info.address.host;
-        c.Push(kStringDestroy, host);
+        c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), host);
         EraseAndFree(c, host);
         EraseAndFree(c, &third);
         EraseAndFree(c, &second);

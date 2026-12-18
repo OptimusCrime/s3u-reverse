@@ -71,7 +71,6 @@
 #include "game/framework/exception_strings.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
-#include "game/net/lobby_frames.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/vtables.h"
@@ -94,7 +93,6 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
-#include <type_traits>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // The functions called here.
@@ -196,27 +194,6 @@ template <typename Left, typename Right>
 void CallConcat(std::uintptr_t address, String* result, Left left, Right right) {
     using Fn = void*(__fastcall*)(String*, std::uint32_t, std::uint32_t);
     reinterpret_cast<Fn>(address)(result, Word(left), Word(right));
-}
-
-// The same through our replacements, named at the call site with S3RE_CALL
-// (game/call.h): the dword arguments become the replacement's parameter
-// types (lobby_frames.h); EAX as a dword (nothing for a void replacement).
-template <typename R, typename Self, typename... Params, typename... Args>
-auto CallThis(R(__fastcall* fn)(Self, void*, Params...), const void* self, Args... args) {
-    static_assert(sizeof...(Params) == sizeof...(Args), "the replacement's argument count");
-    using lobby_frames::FromDword;
-    if constexpr (std::is_void_v<R>) {
-        fn(FromDword<Self>(Word(self)), nullptr, FromDword<Params>(static_cast<std::uint32_t>(args))...);
-    } else {
-        static_assert(sizeof(R) == sizeof(std::uint32_t), "EAX: the replacement returns a dword");
-        return lobby_frames::ToDword(
-            fn(FromDword<Self>(Word(self)), nullptr, FromDword<Params>(static_cast<std::uint32_t>(args))...));
-    }
-}
-
-template <typename R, typename A, typename B, typename Left, typename Right>
-void CallConcat(R(__fastcall* fn)(String*, A, B), String* result, Left left, Right right) {
-    fn(result, lobby_frames::FromDword<A>(Word(left)), lobby_frames::FromDword<B>(Word(right)));
 }
 
 const char* CStr(const String* s) { return msvc6::detail::CStr(s); }

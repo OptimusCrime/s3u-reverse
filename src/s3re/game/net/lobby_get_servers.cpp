@@ -46,6 +46,18 @@
 #include <vector>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+// The destructors pushed on the unwind stack here.
+namespace s3re::game {
+void __fastcall DestroyStringMembers10And00_5e1b10(s3re::game::lobby::ServerData* self, void*);  // 0x5e1b10
+}  // namespace s3re::game
+namespace s3re::game::lobby {
+struct ServerData;
+}  // namespace s3re::game::lobby
+namespace s3re::watcom {
+struct VectorBase;
+std::uint32_t __fastcall ElementVectorDestructor_5dd9c0(s3re::watcom::VectorBase* self, void*);  // 0x5dd9c0
+}  // namespace s3re::watcom
+
 namespace s3re::game {
 msvc6::String* __fastcall String_EmptyHighByteAllocator(msvc6::String* self, void*);  // game/logic/draw_data.cpp
 }  // namespace s3re::game
@@ -86,17 +98,17 @@ constexpr std::int32_t kInsideLine = 99;     // ASSERT(i < length)
 
 constexpr StringRecipe kTidyTemps{Make::TidyThenTemps, FirstTemp::FromText};
 
-// The text at `address` into `target` (null: ""); `allocator`: the
+// The text `text` into `target` (null: ""); `allocator`: the
 // temporary's allocator byte.
-void ReadText(Cleanups& c, String* target, std::uint32_t address, const std::uint8_t* allocator) {
-    if (address == 0) {
+void ReadText(Cleanups& c, String* target, const char* text, const std::uint8_t* allocator) {
+    if (text == nullptr) {
         const char* const empty = texts::kEmpty.c_str();
         target->AssignChars(empty, static_cast<std::uint32_t>(std::strlen(empty)));
         return;
     }
     String temp{};
-    temp.FromText(reinterpret_cast<const char*>(address), allocator);
-    c.Push(kStringTidyFree, &temp);
+    temp.FromText(text, allocator);
+    c.Push(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), &temp);
     target->AssignSubstr(&temp, 0, Npos());
     c.Pop();
     temp.Tidy(1);
@@ -130,32 +142,32 @@ std::uint32_t __fastcall GetServersBody(s3re::game::framework::CLMGeneric* messa
     Cleanups c;
     volatile std::uint32_t resultConstructed = 0;
     Guarded(c, [&] {
-        c.PushIf(kServersUnwind, Address(result), &resultConstructed);
+        c.PushIf(S3RE_CALL(kServersUnwind, watcom::ElementVectorDestructor_5dd9c0), result, &resultConstructed);
         pair.name.Default(frame + kNameAllocatorAt);
-        c.Push(kStringDestroy, &pair.name);
+        c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &pair.name);
         S3RE_CALL(kStringEmpty, String_EmptyHighByteAllocator)(&pair.address, nullptr);
-        c.Retarget(kServerDataDestroy);
+        c.Retarget(S3RE_CALL(kServerDataDestroy, DestroyStringMembers10And00_5e1b10));
         S3RE_CALL(kServersConstruct, watcom::VectorConstructor_5f3f40)(&list, nullptr, kListCapacity, kListGrow);
-        c.Push(kServersUnwind, &list);
+        c.Push(S3RE_CALL(kServersUnwind, watcom::ElementVectorDestructor_5dd9c0), &list);
         list.vtable = vtables::kWCValOrderedVector_CServerData;
         list.unk04 = kListField04;
         std::uint32_t offset = kFirstText;
         const auto size = static_cast<std::int32_t>(MessageSize(message));
         if (size > static_cast<std::int32_t>(offset)) {
             do {
-                ReadText(c, &pair.name, MessageAt(message, offset), frame + kNameTempAllocatorAt);
+                ReadText(c, &pair.name, MessageText(message, offset), frame + kNameTempAllocatorAt);
                 offset += pair.name.len + 1;
                 if (!(static_cast<std::int32_t>(offset) < size)) {
                     AssertFailed({texts::kLobbyFile.c_str(), kTidyTemps, texts::kIBelowLength.c_str(), kTidyTemps,
-                                  kThrowDataError, kInsideLine});
+                                  S3RE_CALL(kThrowDataError, Lobby_ThrowDataError), kInsideLine});
                 }
-                ReadText(c, &pair.address, MessageAt(message, offset), frame + kAddressTempAllocatorAt);
+                ReadText(c, &pair.address, MessageText(message, offset), frame + kAddressTempAllocatorAt);
                 offset += pair.address.len + 1;
                 S3RE_CALL(kServersInsertAt, watcom::ServerDataVector_InsertAt)(&list, nullptr, list.length, &pair);
             } while (static_cast<std::int32_t>(offset) < size);
         }
         S3RE_CALL(kServersConstruct, watcom::VectorConstructor_5f3f40)(result, nullptr, 0, 0);
-        c.Push(kServersBareDestroy, result);
+        c.Push(S3RE_CALL(kServersBareDestroy, watcom::ElementVectorDestructor_5df7a0), result);
         result->vtable = vtables::kWCValOrderedVector_CServerData;
         S3RE_CALL(kServersAssign, watcom::ServerDataVector_Assign)(result, nullptr, &list);
         c.Pop();
@@ -163,7 +175,7 @@ std::uint32_t __fastcall GetServersBody(s3re::game::framework::CLMGeneric* messa
         c.Pop();
         list.vtable = vtables::kWCValOrderedVector_CServerData;
         S3RE_CALL(kServersBareDestroy, watcom::ElementVectorDestructor_5df7a0)(&list, nullptr);
-        c.Retarget(kStringDestroy);  // the name is left
+        c.Retarget(S3RE_CALL(kStringDestroy, msvc6::String_Destroy));  // the name is left
         pair.address.Destroy();
         c.Pop();
         pair.name.Destroy();
