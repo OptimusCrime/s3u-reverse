@@ -22,7 +22,7 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uintptr_t __fastcall ScalarDeletingDestructor_4a5b20(std::uintptr_t self, void*, std::uint32_t flags);  // msvc6/deleting_destructors.cpp
+s3re::game::fileformats::CMapFile* __fastcall ScalarDeletingDestructor_4a5b20(s3re::game::fileformats::CMapFile* self, void*, std::uint32_t flags);  // msvc6/deleting_destructors.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -117,7 +117,7 @@ void Open(const IoFunctions& io, CMapFile* file, const std::string& path, std::u
 
 void Drop(const IoFunctions& io, CMapFile* file) {
     io.close(file, nullptr);
-    S3RE_CALL(0x004a5b20, msvc6::ScalarDeletingDestructor_4a5b20)(reinterpret_cast<std::uintptr_t>(file), nullptr, 1);
+    S3RE_CALL(0x004a5b20, msvc6::ScalarDeletingDestructor_4a5b20)(file, nullptr, 1);
 }
 
 std::string PathText(const CMapFile* file) {

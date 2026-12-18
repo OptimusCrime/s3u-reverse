@@ -77,7 +77,7 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uintptr_t __fastcall ScalarDeletingDestructor_44e300(std::uintptr_t self, void*,
+s3re::msvc6::String* __fastcall ScalarDeletingDestructor_44e300(s3re::msvc6::String* self, void*,
                                                           std::uint32_t flags);  // msvc6/deleting_destructors.cpp
 }  // namespace s3re::msvc6
 
@@ -144,8 +144,7 @@ bool ResizeToOne(watcom::VectorBase* v) {
         block[k].FromSubstrDefault(&Strings(v)[k], 0, dld::kAllChars);
     }
     for (std::int32_t k = 0; k < v->filled; ++k) {  // `filled` re-read, as the original
-        S3RE_CALL(dld::kStringDestroy, msvc6::ScalarDeletingDestructor_44e300)(
-            reinterpret_cast<std::uintptr_t>(&Strings(v)[k]), nullptr, 0);
+        S3RE_CALL(dld::kStringDestroy, msvc6::ScalarDeletingDestructor_44e300)(&Strings(v)[k], nullptr, 0);
     }
     msvc6::GameOperatorDelete(Strings(v));
     v->data = block;

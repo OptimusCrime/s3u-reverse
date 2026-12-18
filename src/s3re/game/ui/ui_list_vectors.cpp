@@ -53,7 +53,7 @@
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_429730(std::uintptr_t self, void*, std::uint32_t flags);
+s3re::game::ListColumn* __fastcall ScalarDeletingDestructor_429730(s3re::game::ListColumn* self, void*, std::uint32_t flags);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -211,10 +211,8 @@ std::uint32_t __fastcall WCValOrderedVector_CColumn_insertAt(VectorBase* self, v
             return 0;
         }
         for (std::int32_t i = 0; i < self->filled; ++i) {
-            // (The shared scalar deleting destructor takes its object as a number.)
             S3RE_CALL(kColumnDeletingDestroy, msvc6::ScalarDeletingDestructor_429730)(
-                reinterpret_cast<std::uintptr_t>(ElementAt<ListColumn>(self, static_cast<std::uint32_t>(i))), nullptr,
-                0);
+                ElementAt<ListColumn>(self, static_cast<std::uint32_t>(i)), nullptr, 0);
         }
         msvc6::GameOperatorDelete(self->data);
         self->data = block;

@@ -58,7 +58,7 @@ namespace s3re::game {
 void NoOp();  // game/ai/ai_constant_slots.cpp
 }  // namespace s3re::game
 namespace s3re::msvc6 {
-std::uintptr_t __fastcall ScalarDeletingDestructor_44e300(std::uintptr_t self, void*,
+s3re::msvc6::String* __fastcall ScalarDeletingDestructor_44e300(s3re::msvc6::String* self, void*,
                                                           std::uint32_t flags);  // msvc6/deleting_destructors.cpp
 }  // namespace s3re::msvc6
 
@@ -103,8 +103,7 @@ void DestroyListInline(VectorBase* v) {
     watcom::ErrorHook(v);
     for (std::int32_t i = 0; i < v->filled; ++i) {
         S3RE_CALL(kStringDeletingDestructor, msvc6::ScalarDeletingDestructor_44e300)(
-            reinterpret_cast<std::uintptr_t>(v->data) + static_cast<std::uint32_t>(i) * 16,
-            nullptr, 0);
+            static_cast<msvc6::String*>(v->data) + i, nullptr, 0);
     }
     msvc6::GameOperatorDelete(v->data);
 }

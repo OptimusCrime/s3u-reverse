@@ -75,7 +75,7 @@ namespace s3re::msvc6 {
 // msvc6/crt_random.cpp
 void __cdecl Crt_srand(std::uint32_t seed);
 // msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_414b90(std::uintptr_t self, void*, std::uint32_t flags);
+s3re::game::CTeam* __fastcall ScalarDeletingDestructor_414b90(s3re::game::CTeam* self, void*, std::uint32_t flags);
 // msvc6/host_crt_time.cpp
 std::int32_t __cdecl HostCrt_Time(std::int32_t* timer);
 }  // namespace s3re::msvc6
@@ -212,8 +212,7 @@ void __fastcall GameSettings_Destruct(GameSettings* self, void*) {
     watcom::DestroyVector(
         &self->teams, vtables::kWCBareVectorBase_CTeam, vtables::kWCExcept, kTeamBytes, [](void* team) {
             S3RE_CALL(kTeamDeletingDestructor, msvc6::ScalarDeletingDestructor_414b90)(
-                reinterpret_cast<std::uintptr_t>(team), nullptr,
-                0);
+                static_cast<CTeam*>(team), nullptr, 0);
         });
     framework::EraseAndFree(&self->map_name);
     framework::EraseAndFree(&self->string18);

@@ -110,7 +110,7 @@ std::uint32_t __fastcall VectorDestructor_462eb0(::s3re::watcom::VectorBase* sel
                                                                 std::uint32_t grow);  // watcom/bare_vectors.cpp
 }  // namespace s3re::watcom
 namespace s3re::msvc6 {
-std::uintptr_t __fastcall ScalarDeletingDestructor_4639c0(std::uintptr_t self, void*,
+s3re::game::framework::CRunningSession* __fastcall ScalarDeletingDestructor_4639c0(s3re::game::framework::CRunningSession* self, void*,
                                                           std::uint32_t flags);  // msvc6/deleting_destructors.cpp
 }  // namespace s3re::msvc6
 
@@ -144,7 +144,6 @@ constexpr std::uint32_t kVectorCapacity = 10;
 constexpr std::uint32_t kVectorGrow = 5;
 constexpr std::uint32_t kEnumFlags = 0x11;               // DPENUMSESSIONS_AVAILABLE | DPENUMSESSIONS_PASSWORDREQUIRED
 constexpr std::uint32_t kSessionDescBytes = 0x50;        // DPSESSIONDESC2
-constexpr std::uint32_t kRunningSessionBytes = 0x60;
 constexpr std::int32_t kNoSessions = static_cast<std::int32_t>(0x88770136u);  // DPERR_NOSESSIONS
 constexpr std::uint32_t kStatusSessionsListed = 0x90013;  // raw-ok: text id
 constexpr std::uint32_t kStatusSessionLost = 0x90012;     // raw-ok: text id
@@ -423,7 +422,7 @@ void __fastcall MenuCNetThread_RefreshSessionLists(menus::CNetThread* self, void
         watcom::ErrorHook(Word(&list));
         for (std::int32_t i = 0; i < list.filled; ++i) {
             S3RE_CALL(kRunningSessionDelete, msvc6::ScalarDeletingDestructor_4639c0)(
-                reinterpret_cast<std::uintptr_t>(list.data) + static_cast<std::uint32_t>(i) * kRunningSessionBytes, nullptr, 0);
+                static_cast<framework::CRunningSession*>(list.data) + i, nullptr, 0);
         }
         msvc6::GameOperatorDelete(list.data);
     }

@@ -214,6 +214,7 @@
 //     0x00609e30 plain WCValOrderedVector_Lobby_CLMMessageBlock                     0x609d10
 
 #include "game/call.h"
+#include "game/class_types.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/deleting_destructor_callees.h"
@@ -223,6 +224,8 @@
 
 #include <cstdint>
 #include <cstring>
+#include <functional>
+#include <type_traits>
 #include <vector>
 
 namespace s3re::msvc6 {
@@ -236,6 +239,19 @@ std::uint32_t CallDestructor(std::uintptr_t destructor, std::uintptr_t self) {
     return reinterpret_cast<ThiscallFn>(destructor)(self, nullptr);
 }
 
+// The plain kind: `destructor` is the class's destructor (its first
+// parameter takes `self`).
+template <typename Object, typename Destructor>
+Object* DeletingDestructor(Destructor destructor, Object* self, std::uint32_t flags) {
+    destructor(self, nullptr);
+    if ((flags & 1) != 0) {
+        GameOperatorDelete(self);
+    }
+    return self;
+}
+
+// Still by address: the classes whose destructor takes a `void*` or a
+// number and that have no type yet (see the list at the top).
 std::uintptr_t DeletingDestructor(std::uintptr_t destructor, std::uintptr_t self, std::uint32_t flags) {
     CallDestructor(destructor, self);
     if ((flags & 1) != 0) {
@@ -244,13 +260,30 @@ std::uintptr_t DeletingDestructor(std::uintptr_t destructor, std::uintptr_t self
     return self;
 }
 
-std::uintptr_t VirtualBaseDeletingDestructor(std::uintptr_t destructor, std::uint32_t offset, std::uintptr_t self,
-                                             std::uint32_t flags) {
-    const std::uintptr_t object = self - offset;
-    CallDestructor(destructor, self);
-    CallDestructor(CallAddress(S3RE_CALL(kScreenElementDestructor, game::CScreenElement_Destroy)), self);
+// The virtual-base kind: `self` is the place of the CScreenElement virtual
+// base, `offset` bytes into the object.
+template <typename Object, typename Destructor>
+Object* VirtualBaseDeletingDestructor(Destructor destructor, std::uint32_t offset, game::ui::ElementThis<Object>* self,
+                                      std::uint32_t flags) {
+    auto* const object = reinterpret_cast<Object*>(reinterpret_cast<std::uint8_t*>(self) - offset);
+    destructor(self, nullptr);
+    S3RE_CALL(kScreenElementDestructor, game::CScreenElement_Destroy)(reinterpret_cast<game::ui::CScreenElement*>(self),
+                                                                     nullptr);
     if ((flags & 1) != 0) {
-        GameOperatorDelete(reinterpret_cast<void*>(object));
+        GameOperatorDelete(object);
+    }
+    return object;
+}
+
+// The "sub" kind: `self` is the object's second base, its CWin32Handle at
+// `offset` (CWaitable::handle).
+template <typename Object, typename Destructor>
+Object* SubobjectDeletingDestructor(Destructor destructor, std::uint32_t offset, game::framework::CWin32Handle* self,
+                                    std::uint32_t flags) {
+    destructor(self, nullptr);
+    auto* const object = reinterpret_cast<Object*>(reinterpret_cast<std::uint8_t*>(self) - offset);
+    if ((flags & 1) != 0) {
+        GameOperatorDelete(object);
     }
     return object;
 }
@@ -273,27 +306,33 @@ std::uintptr_t SubobjectDeletingDestructor(std::uintptr_t destructor, std::uint3
     return object;
 }
 
-std::uint32_t VirtualBaseDestructor(std::uintptr_t destructor, std::uint32_t offset, std::uintptr_t self) {
-    const std::uintptr_t member = self + offset;
-    CallDestructor(destructor, member);
-    return CallDestructor(CallAddress(S3RE_CALL(kScreenElementDestructor, game::CScreenElement_Destroy)), member);
+// The complete-object destructor of a member with the CScreenElement virtual
+// base: `self` is the member, its virtual base `offset` bytes into it.
+template <typename Object, typename Destructor>
+std::uint32_t VirtualBaseDestructor(Destructor destructor, std::uint32_t offset, Object* self) {
+    auto* const element =
+        reinterpret_cast<game::ui::ElementThis<Object>*>(reinterpret_cast<std::uint8_t*>(self) + offset);
+    destructor(element, nullptr);
+    // EAX: what ~CScreenElement leaves in it (callers don't use it).
+    return S3RE_CALL_AS(kScreenElementDestructor, game::CScreenElement_Destroy,
+                        std::uint32_t(__fastcall*)(game::ui::CScreenElement*, void*))(
+        reinterpret_cast<game::ui::CScreenElement*>(element), nullptr);
 }
 
 }  // namespace
 
-using DeletingDestructorFn = std::uintptr_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t flags);
 using CompleteDestructorFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 
 // Purpose: Destroys an object and frees it when asked (`delete p`, and
 // slot 0 of the class's vtable); one per class.
-std::uintptr_t __fastcall ScalarDeletingDestructor_44e300(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00401b60, String_Destroy)), self, flags);
+s3re::msvc6::String* __fastcall ScalarDeletingDestructor_44e300(s3re::msvc6::String* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00401b60, String_Destroy), self, flags);
 }
 std::uintptr_t __fastcall ScalarDeletingDestructor_44e320(std::uintptr_t self, void*, std::uint32_t flags) {
     return DeletingDestructor(CallAddress(S3RE_CALL(0x00441740, game::DestroyStringMember08_441740)), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_4639c0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x0045f060, game::DestroyStringMember50_45f060)), self, flags);
+s3re::game::framework::CRunningSession* __fastcall ScalarDeletingDestructor_4639c0(s3re::game::framework::CRunningSession* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x0045f060, game::DestroyStringMember50_45f060), self, flags);
 }
 std::uintptr_t __fastcall ScalarDeletingDestructor_46db20(std::uintptr_t self, void*, std::uint32_t flags) {
     return DeletingDestructor(CallAddress(S3RE_CALL(0x0049d980, game::Net_DeletePointee_49d980)), self, flags);
@@ -304,180 +343,180 @@ std::uintptr_t __fastcall ScalarDeletingDestructor_41d990(std::uintptr_t self, v
 std::uintptr_t __fastcall ScalarDeletingDestructor_4993d0(std::uintptr_t self, void*, std::uint32_t flags) {
     return DeletingDestructor(CallAddress(S3RE_CALL(0x00499620, watcom::WCIterExcept_Destroy)), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_49cb50(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00434680, JmpThunk_434680)), self, flags);
+s3re::game::framework::CLMGeneric* __fastcall ScalarDeletingDestructor_49cb50(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL_AS(0x00434680, JmpThunk_434680, void(__fastcall*)(s3re::game::framework::CLMGeneric*, void*)), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_4a5b20(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x004a5b50, game::CMapFile_Destruct)), self, flags);
+s3re::game::fileformats::CMapFile* __fastcall ScalarDeletingDestructor_4a5b20(s3re::game::fileformats::CMapFile* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x004a5b50, game::CMapFile_Destruct), self, flags);
 }
 
 // Purpose: The same for the Watcom vectors (the menus', the network's, the
 // game settings') and the game settings' teams.
-std::uintptr_t __fastcall ScalarDeletingDestructor_40a1b0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00409d50, watcom::StringVectorDestructor_409d50)), self, flags);
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_40a1b0(s3re::watcom::VectorBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00409d50, watcom::StringVectorDestructor_409d50), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_414390(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x004143b0, watcom::VectorDestructor_4143b0)), self, flags);
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_414390(s3re::watcom::VectorBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x004143b0, watcom::VectorDestructor_4143b0), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_4281f0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00427de0, watcom::VectorDestructor_427de0)), self, flags);
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_4281f0(s3re::watcom::VectorBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00427de0, watcom::VectorDestructor_427de0), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_428210(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00427e40, watcom::VectorDestructor_427e40)), self, flags);
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_428210(s3re::watcom::VectorBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00427e40, watcom::VectorDestructor_427e40), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_4375d0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x004141a0, watcom::VectorDestructor_4141a0)), self, flags);
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_4375d0(s3re::watcom::VectorBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x004141a0, watcom::VectorDestructor_4141a0), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_437610(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00437570, watcom::VectorDestructor_437570)), self, flags);
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_437610(s3re::watcom::VectorBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00437570, watcom::VectorDestructor_437570), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_44cd70(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x0044c980, watcom::StringVectorDestructor_44c980)), self, flags);
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_44cd70(s3re::watcom::VectorBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x0044c980, watcom::StringVectorDestructor_44c980), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_44cd90(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x0044caa0, watcom::VectorDestructor_44caa0)), self, flags);
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_44cd90(s3re::watcom::VectorBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x0044caa0, watcom::VectorDestructor_44caa0), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_44cdf0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x0044cca0, watcom::VectorDestructor_44cca0)), self, flags);
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_44cdf0(s3re::watcom::VectorBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x0044cca0, watcom::VectorDestructor_44cca0), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_457d10(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00457a10, watcom::VectorDestructor_457a10)), self, flags);
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_457d10(s3re::watcom::VectorBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00457a10, watcom::VectorDestructor_457a10), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_462b60(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00462870, watcom::VectorDestructor_462870)), self, flags);
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_462b60(s3re::watcom::VectorBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00462870, watcom::VectorDestructor_462870), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_462c50(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00462b00, watcom::VectorDestructor_462b00)), self, flags);
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_462c50(s3re::watcom::VectorBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00462b00, watcom::VectorDestructor_462b00), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_4724e0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x004721c0, watcom::VectorDestructor_4721c0)), self, flags);
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_4724e0(s3re::watcom::VectorBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x004721c0, watcom::VectorDestructor_4721c0), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_472500(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00472240, watcom::VectorDestructor_472240)), self, flags);
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_472500(s3re::watcom::VectorBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00472240, watcom::VectorDestructor_472240), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_472520(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x004722e0, watcom::VectorDestructor_4722e0)), self, flags);
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_472520(s3re::watcom::VectorBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x004722e0, watcom::VectorDestructor_4722e0), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_472540(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00472360, watcom::VectorDestructor_472360)), self, flags);
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_472540(s3re::watcom::VectorBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00472360, watcom::VectorDestructor_472360), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_4726c0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00472440, watcom::VectorDestructor_472440)), self, flags);
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_4726c0(s3re::watcom::VectorBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00472440, watcom::VectorDestructor_472440), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_499350(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x004990c0, watcom::VectorDestructor_4990c0)), self, flags);
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_499350(s3re::watcom::VectorBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x004990c0, watcom::VectorDestructor_4990c0), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_4993b0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x004992f0, watcom::VectorDestructor_4992f0)), self, flags);
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_4993b0(s3re::watcom::VectorBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x004992f0, watcom::VectorDestructor_4992f0), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_4375f0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00414240, watcom::VectorDestructor_414240)), self, flags);
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_4375f0(s3re::watcom::VectorBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00414240, watcom::VectorDestructor_414240), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_414b90(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x004a04d0, game::CTeam_Destroy)), self, flags);
+s3re::game::CTeam* __fastcall ScalarDeletingDestructor_414b90(s3re::game::CTeam* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x004a04d0, game::CTeam_Destroy), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_5c23b0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x005c23d0, game::DirectX_CSoundFile_Destroy)), self, flags);
+s3re::game::framework::CSoundFile* __fastcall ScalarDeletingDestructor_5c23b0(s3re::game::framework::CSoundFile* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x005c23d0, game::DirectX_CSoundFile_Destroy), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_5c2780(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x005c27a0, JmpThunk_5c27a0)), self, flags);
+s3re::game::framework::CMemorySoundFile* __fastcall ScalarDeletingDestructor_5c2780(s3re::game::framework::CMemorySoundFile* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL_AS(0x005c27a0, JmpThunk_5c27a0, void(__fastcall*)(s3re::game::framework::CMemorySoundFile*, void*)), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_5c1810(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x005c1830, game::DirectX_CDirectSoundException_Destroy)), self, flags);
+s3re::game::framework::CDirectSoundException* __fastcall ScalarDeletingDestructor_5c1810(s3re::game::framework::CDirectSoundException* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x005c1830, game::DirectX_CDirectSoundException_Destroy), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_5b88c0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x005b88e0, game::DirectX_CAppNotActiveException_Destroy)), self, flags);
+s3re::game::framework::CException* __fastcall ScalarDeletingDestructor_5b88c0(s3re::game::framework::CException* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x005b88e0, game::DirectX_CAppNotActiveException_Destroy), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_5c34b0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x005c33e0, watcom::SkipListDestructor_5c33e0)), self, flags);
+s3re::game::framework::EffectBufferDict* __fastcall ScalarDeletingDestructor_5c34b0(s3re::game::framework::EffectBufferDict* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x005c33e0, watcom::SkipListDestructor_5c33e0), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_5c34d0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x005c3450, watcom::SkipListDestructor_5c3450)), self, flags);
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_5c34d0(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x005c3450, watcom::SkipListDestructor_5c3450), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_5ffb20(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x005ffa60, watcom::SkipListDestructor_5ffa60)), self, flags);
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_5ffb20(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x005ffa60, watcom::SkipListDestructor_5ffa60), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_5ffb40(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x005ffb60, watcom::SkipListDestructor_5ffb60)), self, flags);
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_5ffb40(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x005ffb60, watcom::SkipListDestructor_5ffb60), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_5ffbc0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x005ffac0, watcom::SkipListDestructor_5ffac0)), self, flags);
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_5ffbc0(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x005ffac0, watcom::SkipListDestructor_5ffac0), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_5ffbe0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x005ffc00, watcom::SkipListDestructor_5ffc00)), self, flags);
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_5ffbe0(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x005ffc00, watcom::SkipListDestructor_5ffc00), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_614130(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00614150, game::Win32_CMCIException_Destroy)), self, flags);
+s3re::game::framework::CException* __fastcall ScalarDeletingDestructor_614130(s3re::game::framework::CException* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00614150, game::Win32_CMCIException_Destroy), self, flags);
 }
 // session 58 (wip/framework-errors): the other exception classes
-std::uintptr_t __fastcall ScalarDeletingDestructor_5b93a0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x005b94c0, game::DirectX_CDirectInputException_Destroy)), self, flags);
+s3re::game::framework::CDirectInputException* __fastcall ScalarDeletingDestructor_5b93a0(s3re::game::framework::CDirectInputException* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x005b94c0, game::DirectX_CDirectInputException_Destroy), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_5be3c0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x005be3e0, game::DirectX_CDirectDrawException_Destroy)), self, flags);
+s3re::game::framework::CException* __fastcall ScalarDeletingDestructor_5be3c0(s3re::game::framework::CException* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x005be3e0, game::DirectX_CDirectDrawException_Destroy), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_5bfff0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x005c0010, game::DirectX_CDirectPlayException_Destroy)), self, flags);
+s3re::game::framework::CException* __fastcall ScalarDeletingDestructor_5bfff0(s3re::game::framework::CException* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x005c0010, game::DirectX_CDirectPlayException_Destroy), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_60e590(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x0060e490, game::Win32_CStructuredException_Destroy)), self, flags);
+s3re::game::framework::CStructuredException* __fastcall ScalarDeletingDestructor_60e590(s3re::game::framework::CStructuredException* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x0060e490, game::Win32_CStructuredException_Destroy), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_60e5b0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x005b93c0, game::Win32_CRunTimeError_Destroy)), self, flags);
+s3re::game::framework::CException* __fastcall ScalarDeletingDestructor_60e5b0(s3re::game::framework::CException* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x005b93c0, game::Win32_CRunTimeError_Destroy), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_610810(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00610830, game::Win32_CException_Destroy)), self, flags);
+s3re::game::framework::CException* __fastcall ScalarDeletingDestructor_610810(s3re::game::framework::CException* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00610830, game::Win32_CException_Destroy), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_612770(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00612790, game::Win32_COutOfMemory_Destroy)), self, flags);
+s3re::game::framework::CException* __fastcall ScalarDeletingDestructor_612770(s3re::game::framework::CException* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00612790, game::Win32_COutOfMemory_Destroy), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_612c60(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00612d80, game::Win32_CAssertmentFailed_Destroy)), self, flags);
+s3re::game::framework::CAssertmentFailed* __fastcall ScalarDeletingDestructor_612c60(s3re::game::framework::CAssertmentFailed* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00612d80, game::Win32_CAssertmentFailed_Destroy), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_613320(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00613340, game::Win32_CHResult_Destroy)), self, flags);
+s3re::game::framework::CHResult* __fastcall ScalarDeletingDestructor_613320(s3re::game::framework::CHResult* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00613340, game::Win32_CHResult_Destroy), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_613bb0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00613bd0, game::Win32_CMMException_Destroy)), self, flags);
+s3re::game::framework::CException* __fastcall ScalarDeletingDestructor_613bb0(s3re::game::framework::CException* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00613bd0, game::Win32_CMMException_Destroy), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_614ee0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00612c80, game::Win32_CProgrammingError_Destroy)), self, flags);
+s3re::game::framework::CException* __fastcall ScalarDeletingDestructor_614ee0(s3re::game::framework::CException* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00612c80, game::Win32_CProgrammingError_Destroy), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_615150(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00615170, game::Win32_CTimeout_Destroy)), self, flags);
+s3re::game::framework::CException* __fastcall ScalarDeletingDestructor_615150(s3re::game::framework::CException* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00615170, game::Win32_CTimeout_Destroy), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_6003e0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00600400, game::Lobby_CDataError_Destroy)), self, flags);
+s3re::game::framework::CException* __fastcall ScalarDeletingDestructor_6003e0(s3re::game::framework::CException* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00600400, game::Lobby_CDataError_Destroy), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_600750(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00600770, game::Lobby_CSyncError_Destroy)), self, flags);
+s3re::game::framework::CException* __fastcall ScalarDeletingDestructor_600750(s3re::game::framework::CException* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00600770, game::Lobby_CSyncError_Destroy), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_600ac0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00600ae0, game::Lobby_CReparseError_Destroy)), self, flags);
+s3re::game::framework::CException* __fastcall ScalarDeletingDestructor_600ac0(s3re::game::framework::CException* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00600ae0, game::Lobby_CReparseError_Destroy), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_5c0720(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x005c0740, game::DirectX_CDirectPlay_Destroy)), self, flags);
+s3re::game::framework::CDirectPlay* __fastcall ScalarDeletingDestructor_5c0720(s3re::game::framework::CDirectPlay* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x005c0740, game::DirectX_CDirectPlay_Destroy), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_5c0b90(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x005c0d20, game::DirectX_CPlayer_Destroy)), self, flags);
+s3re::game::framework::CPlayer* __fastcall ScalarDeletingDestructor_5c0b90(s3re::game::framework::CPlayer* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x005c0d20, game::DirectX_CPlayer_Destroy), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_5c4d10(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x005c4d30, game::LobbyClient_CLobbySession_Destroy)), self, flags);
+s3re::game::lobby::LobbySession* __fastcall ScalarDeletingDestructor_5c4d10(s3re::game::lobby::LobbySession* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x005c4d30, game::LobbyClient_CLobbySession_Destroy), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_5d9ba0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x005d9bc0, game::LobbyClient_CLobbyClientError_Destroy)), self, flags);
+s3re::game::lobby::CLobbyClientError* __fastcall ScalarDeletingDestructor_5d9ba0(s3re::game::lobby::CLobbyClientError* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x005d9bc0, game::LobbyClient_CLobbyClientError_Destroy), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_5d9ea0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x005da200, game::LobbyClient_CPlayer_Destroy)), self, flags);
+s3re::game::lobby::Player* __fastcall ScalarDeletingDestructor_5d9ea0(s3re::game::lobby::Player* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x005da200, game::LobbyClient_CPlayer_Destroy), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_5da880(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x005dac50, game::LobbyClient_CGroup_Destroy)), self, flags);
+s3re::game::lobby::Group* __fastcall ScalarDeletingDestructor_5da880(s3re::game::lobby::Group* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x005dac50, game::LobbyClient_CGroup_Destroy), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_5dc550(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x005dc6f0, game::LobbyClient_CPrivateChat_Destroy)), self, flags);
+s3re::game::lobby::PrivateChat* __fastcall ScalarDeletingDestructor_5dc550(s3re::game::lobby::PrivateChat* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x005dc6f0, game::LobbyClient_CPrivateChat_Destroy), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_5dca20(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x005dca40, game::LobbyClient_CLobbyClient_Destroy)), self, flags);
+s3re::game::lobby::LobbyClient* __fastcall ScalarDeletingDestructor_5dca20(s3re::game::lobby::LobbyClient* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x005dca40, game::LobbyClient_CLobbyClient_Destroy), self, flags);
 }
 std::uintptr_t __fastcall ScalarDeletingDestructor_5e04c0(std::uintptr_t self, void*, std::uint32_t flags) {
     return DeletingDestructor(CallAddress(S3RE_CALL(0x00411980, game::DestroyStringMember14_411980)), self, flags);
@@ -485,17 +524,17 @@ std::uintptr_t __fastcall ScalarDeletingDestructor_5e04c0(std::uintptr_t self, v
 
 // Purpose: The same for the screen classes with the virtual base
 // CScreenElement (called with `this` at the virtual base).
-std::uintptr_t __fastcall ScalarDeletingDestructor_42a710(std::uintptr_t self, void*, std::uint32_t flags) {
-    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x0042a750, game::CScreen_Destroy)), 0x98, self, flags);
+s3re::game::ui::CScreen* __fastcall ScalarDeletingDestructor_42a710(s3re::game::ui::ElementThis<s3re::game::ui::CScreen>* self, void*, std::uint32_t flags) {
+    return VirtualBaseDeletingDestructor(S3RE_CALL(0x0042a750, game::CScreen_Destroy), 0x98, self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_42af60(std::uintptr_t self, void*, std::uint32_t flags) {
-    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x00421fc0, game::CListBox_Destroy)), 0x444, self, flags);
+s3re::game::ui::CListBox* __fastcall ScalarDeletingDestructor_42af60(s3re::game::ui::ElementThis<s3re::game::ui::CListBox>* self, void*, std::uint32_t flags) {
+    return VirtualBaseDeletingDestructor(S3RE_CALL(0x00421fc0, game::CListBox_Destroy), 0x444, self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_42b340(std::uintptr_t self, void*, std::uint32_t flags) {
-    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x0042b380, game::CDropdown_Destroy)), 0x66c, self, flags);
+s3re::game::CDropdown* __fastcall ScalarDeletingDestructor_42b340(s3re::game::ui::ElementThis<s3re::game::CDropdown>* self, void*, std::uint32_t flags) {
+    return VirtualBaseDeletingDestructor(S3RE_CALL(0x0042b380, game::CDropdown_Destroy), 0x66c, self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_49b610(std::uintptr_t self, void*, std::uint32_t flags) {
-    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x0049b650, game::CLoadGameDialog_Destroy)), 0x914, self, flags);
+s3re::game::CLoadGameDialog* __fastcall ScalarDeletingDestructor_49b610(s3re::game::ui::ElementThis<s3re::game::CLoadGameDialog>* self, void*, std::uint32_t flags) {
+    return VirtualBaseDeletingDestructor(S3RE_CALL(0x0049b650, game::CLoadGameDialog_Destroy), 0x914, self, flags);
 }
 
 // Purpose: The same for the Watcom container library's exception base
@@ -509,188 +548,188 @@ std::uintptr_t __fastcall ScalarDeletingDestructor_4281d0(std::uintptr_t self, v
 
 // Purpose: The same for the UI controls and menus, the Watcom lists, skip
 // lists and stacks, and the draw and event-queue classes (session 57).
-std::uintptr_t __fastcall ScalarDeletingDestructor_41c560(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x0041c580, game::CStaticText_Destroy)), self, flags);  // CStaticText
+s3re::game::ui::CStaticText* __fastcall ScalarDeletingDestructor_41c560(s3re::game::ui::CStaticText* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x0041c580, game::CStaticText_Destroy), self, flags);  // CStaticText
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_41de80(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x0041dea0, game::CStaticSurface_Destroy)), self, flags);  // CStaticSurface
+s3re::game::ui::CStaticSurface* __fastcall ScalarDeletingDestructor_41de80(s3re::game::ui::CStaticSurface* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x0041dea0, game::CStaticSurface_Destroy), self, flags);  // CStaticSurface
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_428230(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00427ea0, watcom::SListDestructor_427ea0)), self, flags);  // WCStack_CScreenElement_WCValSList_CScreenElement
+s3re::watcom::SListObject* __fastcall ScalarDeletingDestructor_428230(s3re::watcom::SListObject* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00427ea0, watcom::SListDestructor_427ea0), self, flags);  // WCStack_CScreenElement_WCValSList_CScreenElement
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_428250(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00427f10, watcom::SListDestructor_427f10)), self, flags);  // WCStack_bool_WCValSList_bool
+s3re::watcom::SListObject* __fastcall ScalarDeletingDestructor_428250(s3re::watcom::SListObject* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00427f10, watcom::SListDestructor_427f10), self, flags);  // WCStack_bool_WCValSList_bool
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_428270(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00428290, watcom::SListDestructor_428290)), self, flags);  // WCQueue_MsgConsole_WCValSList_MsgConsole
+s3re::watcom::SListObject* __fastcall ScalarDeletingDestructor_428270(s3re::watcom::SListObject* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00428290, watcom::SListDestructor_428290), self, flags);  // WCQueue_MsgConsole_WCValSList_MsgConsole
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_428320(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00427fe0, watcom::ElementVectorDestructor_427fe0)), self, flags);  // WCValOrderedVector_CListView_CColumn
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_428320(s3re::watcom::VectorBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00427fe0, watcom::ElementVectorDestructor_427fe0), self, flags);  // WCValOrderedVector_CListView_CColumn
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_428340(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00428070, watcom::ElementVectorDestructor_428070)), self, flags);  // WCValOrderedVector_CListView_CLine
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_428340(s3re::watcom::VectorBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00428070, watcom::ElementVectorDestructor_428070), self, flags);  // WCValOrderedVector_CListView_CLine
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_428360(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00428120, watcom::SkipListDestructor_428120)), self, flags);  // WCValSkipListDict_int_CScreenElement
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_428360(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00428120, watcom::SkipListDestructor_428120), self, flags);  // WCValSkipListDict_int_CScreenElement
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_428380(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x004283a0, watcom::SkipListDestructor_4283a0)), self, flags);  // WCSkipListBase_WCSkipListDictKeyVal_int_CScreenElement
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_428380(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x004283a0, watcom::SkipListDestructor_4283a0), self, flags);  // WCSkipListBase_WCSkipListDictKeyVal_int_CScreenElement
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_429730(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x004275e0, game::CColumn_Destroy)), self, flags);  // CListView::CColumn
+s3re::game::ListColumn* __fastcall ScalarDeletingDestructor_429730(s3re::game::ListColumn* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x004275e0, game::CColumn_Destroy), self, flags);  // CListView::CColumn
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_429c30(std::uintptr_t self, void*, std::uint32_t flags) {
-    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x00429c70, game::CProgressBar_Destroy)), 0x10c, self, flags);  // CProgressBar
+s3re::game::ui::CProgressBar* __fastcall ScalarDeletingDestructor_429c30(s3re::game::ui::ElementThis<s3re::game::ui::CProgressBar>* self, void*, std::uint32_t flags) {
+    return VirtualBaseDeletingDestructor(S3RE_CALL(0x00429c70, game::CProgressBar_Destroy), 0x10c, self, flags);  // CProgressBar
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_42a060(std::uintptr_t self, void*, std::uint32_t flags) {
-    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x0042a0a0, game::CDialog_Destroy)), 0xc4, self, flags);  // CDialog
+s3re::game::ui::CDialog* __fastcall ScalarDeletingDestructor_42a060(s3re::game::ui::ElementThis<s3re::game::ui::CDialog>* self, void*, std::uint32_t flags) {
+    return VirtualBaseDeletingDestructor(S3RE_CALL(0x0042a0a0, game::CDialog_Destroy), 0xc4, self, flags);  // CDialog
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_42a250(std::uintptr_t self, void*, std::uint32_t flags) {
-    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x0042a280, AdjustorThunk_42a280)), 0x68, self, flags);  // CAnimatedButton
+s3re::game::ui::CAnimatedButton* __fastcall ScalarDeletingDestructor_42a250(s3re::game::ui::ElementThis<s3re::game::ui::CAnimatedButton>* self, void*, std::uint32_t flags) {
+    return VirtualBaseDeletingDestructor(S3RE_CALL_AS(0x0042a280, AdjustorThunk_42a280, void(__fastcall*)(s3re::game::ui::ElementThis<s3re::game::ui::CAnimatedButton>*, void*)), 0x68, self, flags);  // CAnimatedButton
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_42a340(std::uintptr_t self, void*, std::uint32_t flags) {
-    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x0042a380, game::CTextView_Destroy)), 0x434, self, flags);  // CTextView
+s3re::game::ui::CTextView* __fastcall ScalarDeletingDestructor_42a340(s3re::game::ui::ElementThis<s3re::game::ui::CTextView>* self, void*, std::uint32_t flags) {
+    return VirtualBaseDeletingDestructor(S3RE_CALL(0x0042a380, game::CTextView_Destroy), 0x434, self, flags);  // CTextView
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_42a630(std::uintptr_t self, void*, std::uint32_t flags) {
-    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x00416da0, game::CScreenGroup_Destroy)), 0x80, self, flags);  // CScreenGroup
+s3re::game::ui::CScreenGroup* __fastcall ScalarDeletingDestructor_42a630(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, void*, std::uint32_t flags) {
+    return VirtualBaseDeletingDestructor(S3RE_CALL(0x00416da0, game::CScreenGroup_Destroy), 0x80, self, flags);  // CScreenGroup
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_42a8c0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x004180a0, game::CControl_Destroy)), 0x3c, self, flags);  // CControl
+s3re::game::ui::CControl* __fastcall ScalarDeletingDestructor_42a8c0(s3re::game::ui::ElementThis<s3re::game::ui::CControl>* self, void*, std::uint32_t flags) {
+    return VirtualBaseDeletingDestructor(S3RE_CALL(0x004180a0, game::CControl_Destroy), 0x3c, self, flags);  // CControl
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_42a980(std::uintptr_t self, void*, std::uint32_t flags) {
-    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x0041a900, game::CButton_Destroy)), 0x50, self, flags);  // CButton
+s3re::game::CButton* __fastcall ScalarDeletingDestructor_42a980(s3re::game::ui::ElementThis<s3re::game::CButton>* self, void*, std::uint32_t flags) {
+    return VirtualBaseDeletingDestructor(S3RE_CALL(0x0041a900, game::CButton_Destroy), 0x50, self, flags);  // CButton
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_42aa60(std::uintptr_t self, void*, std::uint32_t flags) {
-    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x0041b630, AdjustorThunk_41b630)), 0x60, self, flags);  // CImageButton
+s3re::game::ui::CImageButton* __fastcall ScalarDeletingDestructor_42aa60(s3re::game::ui::ElementThis<s3re::game::ui::CImageButton>* self, void*, std::uint32_t flags) {
+    return VirtualBaseDeletingDestructor(S3RE_CALL_AS(0x0041b630, AdjustorThunk_41b630, void(__fastcall*)(s3re::game::ui::ElementThis<s3re::game::ui::CImageButton>*, void*)), 0x60, self, flags);  // CImageButton
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_42ab40(std::uintptr_t self, void*, std::uint32_t flags) {
-    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x0042ab70, game::CTextButton_Destroy)), 0x74, self, flags);  // CTextButton
+s3re::game::ui::CTextButton* __fastcall ScalarDeletingDestructor_42ab40(s3re::game::ui::ElementThis<s3re::game::ui::CTextButton>* self, void*, std::uint32_t flags) {
+    return VirtualBaseDeletingDestructor(S3RE_CALL(0x0042ab70, game::CTextButton_Destroy), 0x74, self, flags);  // CTextButton
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_42ad20(std::uintptr_t self, void*, std::uint32_t flags) {
-    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x00421f50, game::CEditControl_Destroy)), 0x70, self, flags);  // CEditControl
+s3re::game::ui::CEditControl* __fastcall ScalarDeletingDestructor_42ad20(s3re::game::ui::ElementThis<s3re::game::ui::CEditControl>* self, void*, std::uint32_t flags) {
+    return VirtualBaseDeletingDestructor(S3RE_CALL(0x00421f50, game::CEditControl_Destroy), 0x70, self, flags);  // CEditControl
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_42ae10(std::uintptr_t self, void*, std::uint32_t flags) {
-    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x0041e210, game::CGroupControl_Destroy)), 0xb8, self, flags);  // CGroupControl
+s3re::game::ui::CGroupControl* __fastcall ScalarDeletingDestructor_42ae10(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, void*, std::uint32_t flags) {
+    return VirtualBaseDeletingDestructor(S3RE_CALL(0x0041e210, game::CGroupControl_Destroy), 0xb8, self, flags);  // CGroupControl
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_42b0c0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x0042b100, game::CUpDown_Destroy)), 0x224, self, flags);  // CUpDown
+s3re::game::CUpDown* __fastcall ScalarDeletingDestructor_42b0c0(s3re::game::ui::ElementThis<s3re::game::CUpDown>* self, void*, std::uint32_t flags) {
+    return VirtualBaseDeletingDestructor(S3RE_CALL(0x0042b100, game::CUpDown_Destroy), 0x224, self, flags);  // CUpDown
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_42b600(std::uintptr_t self, void*, std::uint32_t flags) {
-    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x00423870, game::CListView_Destroy)), 0x59c, self, flags);  // CListView
+s3re::game::ui::CListView* __fastcall ScalarDeletingDestructor_42b600(s3re::game::ui::ElementThis<s3re::game::ui::CListView>* self, void*, std::uint32_t flags) {
+    return VirtualBaseDeletingDestructor(S3RE_CALL(0x00423870, game::CListView_Destroy), 0x59c, self, flags);  // CListView
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_42b770(std::uintptr_t self, void*, std::uint32_t flags) {
-    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x0041f010, game::CVScrollBar_Destroy)), 0x2f4, self, flags);  // CVScrollBar
+s3re::game::CVScrollBar* __fastcall ScalarDeletingDestructor_42b770(s3re::game::ui::ElementThis<s3re::game::CVScrollBar>* self, void*, std::uint32_t flags) {
+    return VirtualBaseDeletingDestructor(S3RE_CALL(0x0041f010, game::CVScrollBar_Destroy), 0x2f4, self, flags);  // CVScrollBar
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_42c310(std::uintptr_t self, void*, std::uint32_t flags) {
-    return SubobjectDeletingDestructor(CallAddress(S3RE_CALL(0x0042c340, JmpThunk_42c340)), 0x4, self, flags);  // CDrawThread
+s3re::game::gfx::CDrawThread* __fastcall ScalarDeletingDestructor_42c310(s3re::game::framework::CWin32Handle* self, void*, std::uint32_t flags) {
+    return SubobjectDeletingDestructor<s3re::game::gfx::CDrawThread>(S3RE_CALL_AS(0x0042c340, JmpThunk_42c340, void(__fastcall*)(s3re::game::framework::CWin32Handle*, void*)), 0x4, self, flags);  // CDrawThread
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_42c9b0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x0042ca00, game::CDrawer_Destroy)), self, flags);  // CDrawer
+s3re::game::CDrawer* __fastcall ScalarDeletingDestructor_42c9b0(s3re::game::CDrawer* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x0042ca00, game::CDrawer_Destroy), self, flags);  // CDrawer
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_430440(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00430460, game::CEventQueueOverflow_Destroy)), self, flags);  // CEventQueueOverflow
+s3re::game::framework::CException* __fastcall ScalarDeletingDestructor_430440(s3re::game::framework::CException* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00430460, game::CEventQueueOverflow_Destroy), self, flags);  // CEventQueueOverflow
 }
 std::uintptr_t __fastcall ScalarDeletingDestructor_4308b0(std::uintptr_t self, void*, std::uint32_t flags) {
     return SubobjectDeletingDestructor(CallAddress(S3RE_CALL(0x004308e0, game::CEventQueue_Destroy)), 0x4, self, flags);  // CEventQueue
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_457d30(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00457a90, watcom::SkipListDestructor_457a90)), self, flags);  // WCValSkipListDict_unsigned_int_String
+s3re::watcom::SkipListDict<s3re::msvc6::String>* __fastcall ScalarDeletingDestructor_457d30(s3re::watcom::SkipListDict<s3re::msvc6::String>* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00457a90, watcom::SkipListDestructor_457a90), self, flags);  // WCValSkipListDict_unsigned_int_String
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_457d50(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00457bb0, watcom::SkipListDestructor_457bb0)), self, flags);  // WCSkipListBase_WCSkipListDictKeyVal_unsigned_int_String
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_457d50(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00457bb0, watcom::SkipListDestructor_457bb0), self, flags);  // WCSkipListBase_WCSkipListDictKeyVal_unsigned_int_String
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_457d70(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00457d90, watcom::SkipListDestructor_457d90)), self, flags);  // WCValSkipListDict_unsigned_int_WCValOrderedVector_String
+s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* __fastcall ScalarDeletingDestructor_457d70(s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00457d90, watcom::SkipListDestructor_457d90), self, flags);  // WCValSkipListDict_unsigned_int_WCValOrderedVector_String
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_457e80(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00457cb0, watcom::SkipListDestructor_457cb0)), self, flags);  // WCSkipListBase_WCSkipListDictKeyVal_unsigned_int_WCValOrderedVector_String
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_457e80(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00457cb0, watcom::SkipListDestructor_457cb0), self, flags);  // WCSkipListBase_WCSkipListDictKeyVal_unsigned_int_WCValOrderedVector_String
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_45ad40(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x0045ad60, game::CSiedlerMainWindow_Destroy)), self, flags);  // CSiedlerMainWindow
+s3re::game::CSiedlerMainWindowFields* __fastcall ScalarDeletingDestructor_45ad40(s3re::game::CSiedlerMainWindowFields* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x0045ad60, game::CSiedlerMainWindow_Destroy), self, flags);  // CSiedlerMainWindow
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_45d4e0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x0045d500, watcom::SkipListDestructor_45d500)), self, flags);  // WCValSkipListDict_int_HICON
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_45d4e0(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x0045d500, watcom::SkipListDestructor_45d500), self, flags);  // WCValSkipListDict_int_HICON
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_45d560(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x0045d580, watcom::SkipListDestructor_45d580)), self, flags);  // WCSkipListBase_WCSkipListDictKeyVal_int_HICON
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_45d560(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x0045d580, watcom::SkipListDestructor_45d580), self, flags);  // WCSkipListBase_WCSkipListDictKeyVal_int_HICON
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_462b80(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x004628f0, watcom::SListDestructor_4628f0)), self, flags);  // WCPtrSList_Win32_CWin32Waitable
+s3re::watcom::SListObject* __fastcall ScalarDeletingDestructor_462b80(s3re::watcom::SListObject* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x004628f0, watcom::SListDestructor_4628f0), self, flags);  // WCPtrSList_Win32_CWin32Waitable
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_462ba0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00462bc0, watcom::SListDestructor_462bc0)), self, flags);  // WCValSList_Win32_CWin32Waitable
+s3re::watcom::SListObject* __fastcall ScalarDeletingDestructor_462ba0(s3re::watcom::SListObject* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00462bc0, watcom::SListDestructor_462bc0), self, flags);  // WCValSList_Win32_CWin32Waitable
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_4639a0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00463020, game::Win32_CWin32WaitableBag_Waitable_Destructor)), self, flags);  // Win32::CWin32WaitableBag_Win32_CWin32Waitable
+s3re::game::framework::CWaitableBag* __fastcall ScalarDeletingDestructor_4639a0(s3re::game::framework::CWaitableBag* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00463020, game::Win32_CWin32WaitableBag_Waitable_Destructor), self, flags);  // Win32::CWin32WaitableBag_Win32_CWin32Waitable
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_469050(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00469070, game::CMouseSurface_Destroy)), self, flags);  // Dirk::CMouseSurface
+s3re::game::gfx::CMouseSurface* __fastcall ScalarDeletingDestructor_469050(s3re::game::gfx::CMouseSurface* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00469070, game::CMouseSurface_Destroy), self, flags);  // Dirk::CMouseSurface
 }
 std::uintptr_t __fastcall ScalarDeletingDestructor_497e20(std::uintptr_t self, void*, std::uint32_t flags) {
     return DeletingDestructor(CallAddress(S3RE_CALL(0x00497e40, JmpThunk_497e40)), self, flags);  // Menus::priv::CDrawer
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_499370(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00499150, watcom::SkipListDestructor_499150)), self, flags);  // WCValSkipListDict_int_String
+s3re::watcom::SkipListDict<s3re::msvc6::String>* __fastcall ScalarDeletingDestructor_499370(s3re::watcom::SkipListDict<s3re::msvc6::String>* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00499150, watcom::SkipListDestructor_499150), self, flags);  // WCValSkipListDict_int_String
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_499390(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00499290, watcom::SkipListDestructor_499290)), self, flags);  // WCSkipListBase_WCSkipListDictKeyVal_int_String
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_499390(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00499290, watcom::SkipListDestructor_499290), self, flags);  // WCSkipListBase_WCSkipListDictKeyVal_int_String
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_49a190(std::uintptr_t self, void*, std::uint32_t flags) {
-    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x0049a1d0, game::CCampaignEndDialog_Destroy)), 0x158, self, flags);  // Menus::priv::CCampaignEndDialog
+s3re::game::CCampaignEndDialog* __fastcall ScalarDeletingDestructor_49a190(s3re::game::ui::ElementThis<s3re::game::CCampaignEndDialog>* self, void*, std::uint32_t flags) {
+    return VirtualBaseDeletingDestructor(S3RE_CALL(0x0049a1d0, game::CCampaignEndDialog_Destroy), 0x158, self, flags);  // Menus::priv::CCampaignEndDialog
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_49a4b0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x00492620, game::CCreditsDialog_Destroy)), 0x1a8, self, flags);  // Menus::priv::CCreditsDialog
+s3re::game::CCreditsDialog* __fastcall ScalarDeletingDestructor_49a4b0(s3re::game::ui::ElementThis<s3re::game::CCreditsDialog>* self, void*, std::uint32_t flags) {
+    return VirtualBaseDeletingDestructor(S3RE_CALL(0x00492620, game::CCreditsDialog_Destroy), 0x1a8, self, flags);  // Menus::priv::CCreditsDialog
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_49a630(std::uintptr_t self, void*, std::uint32_t flags) {
-    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x00492c50, game::CMessageBox_Destroy)), 0xf4, self, flags);  // Menus::priv::CMessageBox
+s3re::game::CMessageBox* __fastcall ScalarDeletingDestructor_49a630(s3re::game::ui::ElementThis<s3re::game::CMessageBox>* self, void*, std::uint32_t flags) {
+    return VirtualBaseDeletingDestructor(S3RE_CALL(0x00492c50, game::CMessageBox_Destroy), 0xf4, self, flags);  // Menus::priv::CMessageBox
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_49a7a0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x0049a7e0, game::CMainMenu_Destroy)), 0x96c, self, flags);  // Menus::priv::CMainMenu
+s3re::game::CMainMenu* __fastcall ScalarDeletingDestructor_49a7a0(s3re::game::ui::ElementThis<s3re::game::CMainMenu>* self, void*, std::uint32_t flags) {
+    return VirtualBaseDeletingDestructor(S3RE_CALL(0x0049a7e0, game::CMainMenu_Destroy), 0x96c, self, flags);  // Menus::priv::CMainMenu
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_49ab60(std::uintptr_t self, void*, std::uint32_t flags) {
-    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x00486950, game::CGameSetupDialog_Destroy)), 0x32e4, self, flags);  // Menus::priv::CGameSetupDialog
+s3re::game::CGameSetupDialog* __fastcall ScalarDeletingDestructor_49ab60(s3re::game::ui::ElementThis<s3re::game::CGameSetupDialog>* self, void*, std::uint32_t flags) {
+    return VirtualBaseDeletingDestructor(S3RE_CALL(0x00486950, game::CGameSetupDialog_Destroy), 0x32e4, self, flags);  // Menus::priv::CGameSetupDialog
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_49acd0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x0049ad10, game::CNationSelectDialog_Destroy)), 0xbe0, self, flags);  // Menus::priv::CNationSelectDialog
+s3re::game::CNationSelectDialog* __fastcall ScalarDeletingDestructor_49acd0(s3re::game::ui::ElementThis<s3re::game::CNationSelectDialog>* self, void*, std::uint32_t flags) {
+    return VirtualBaseDeletingDestructor(S3RE_CALL(0x0049ad10, game::CNationSelectDialog_Destroy), 0xbe0, self, flags);  // Menus::priv::CNationSelectDialog
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_49b180(std::uintptr_t self, void*, std::uint32_t flags) {
-    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x0049b1c0, game::CBriefingDialog_Destroy)), 0xaa4, self, flags);  // Menus::priv::CBriefingDialog
+s3re::game::CBriefingDialog* __fastcall ScalarDeletingDestructor_49b180(s3re::game::ui::ElementThis<s3re::game::CBriefingDialog>* self, void*, std::uint32_t flags) {
+    return VirtualBaseDeletingDestructor(S3RE_CALL(0x0049b1c0, game::CBriefingDialog_Destroy), 0xaa4, self, flags);  // Menus::priv::CBriefingDialog
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_49b4a0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x004797e0, game::CCampaignDialog_Destroy)), 0xaec, self, flags);  // Menus::priv::CCampaignDialog
+s3re::game::CCampaignDialog* __fastcall ScalarDeletingDestructor_49b4a0(s3re::game::ui::ElementThis<s3re::game::CCampaignDialog>* self, void*, std::uint32_t flags) {
+    return VirtualBaseDeletingDestructor(S3RE_CALL(0x004797e0, game::CCampaignDialog_Destroy), 0xaec, self, flags);  // Menus::priv::CCampaignDialog
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_49b9d0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x004816f0, game::CMapSelectDialog_Destroy)), 0x269c, self, flags);  // Menus::priv::CMapSelectDialog
+s3re::game::CMapSelectDialog* __fastcall ScalarDeletingDestructor_49b9d0(s3re::game::ui::ElementThis<s3re::game::CMapSelectDialog>* self, void*, std::uint32_t flags) {
+    return VirtualBaseDeletingDestructor(S3RE_CALL(0x004816f0, game::CMapSelectDialog_Destroy), 0x269c, self, flags);  // Menus::priv::CMapSelectDialog
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_49bb40(std::uintptr_t self, void*, std::uint32_t flags) {
-    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x00492270, game::CGameStatsDialog_Destroy)), 0x73c, self, flags);  // Menus::priv::CGameStatsDialog
+s3re::game::CGameStatsDialog* __fastcall ScalarDeletingDestructor_49bb40(s3re::game::ui::ElementThis<s3re::game::CGameStatsDialog>* self, void*, std::uint32_t flags) {
+    return VirtualBaseDeletingDestructor(S3RE_CALL(0x00492270, game::CGameStatsDialog_Destroy), 0x73c, self, flags);  // Menus::priv::CGameStatsDialog
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_49bcb0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x0049bcf0, game::CGameLaunchDialog_Destroy)), 0xcfc, self, flags);  // Menus::priv::CGameLaunchDialog
+s3re::game::CGameLaunchDialog* __fastcall ScalarDeletingDestructor_49bcb0(s3re::game::ui::ElementThis<s3re::game::CGameLaunchDialog>* self, void*, std::uint32_t flags) {
+    return VirtualBaseDeletingDestructor(S3RE_CALL(0x0049bcf0, game::CGameLaunchDialog_Destroy), 0xcfc, self, flags);  // Menus::priv::CGameLaunchDialog
 }
 std::uintptr_t __fastcall ScalarDeletingDestructor_49da90(std::uintptr_t self, void*, std::uint32_t flags) {
     return DeletingDestructor(CallAddress(S3RE_CALL(0x0049dab0, game::CEventFile_Destroy)), self, flags);  // CEventFile
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_4a6c00(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x004a6a40, watcom::SkipListDestructor_4a6a40)), self, flags);  // WCValSkipListDict_unsigned_int_int
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_4a6c00(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x004a6a40, watcom::SkipListDestructor_4a6a40), self, flags);  // WCValSkipListDict_unsigned_int_int
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_4a6c20(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x004a6c40, watcom::SkipListDestructor_4a6c40)), self, flags);  // WCSkipListBase_WCSkipListDictKeyVal_unsigned_int_int
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_4a6c20(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x004a6c40, watcom::SkipListDestructor_4a6c40), self, flags);  // WCSkipListBase_WCSkipListDictKeyVal_unsigned_int_int
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_4a6ca0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x004a6b40, watcom::SkipListDestructor_4a6b40)), self, flags);  // WCValSkipListDict_unsigned_int_void
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_4a6ca0(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x004a6b40, watcom::SkipListDestructor_4a6b40), self, flags);  // WCValSkipListDict_unsigned_int_void
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_4a6cc0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x004a6ce0, watcom::SkipListDestructor_4a6ce0)), self, flags);  // WCSkipListBase_WCSkipListDictKeyVal_unsigned_int_void
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_4a6cc0(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x004a6ce0, watcom::SkipListDestructor_4a6ce0), self, flags);  // WCSkipListBase_WCSkipListDictKeyVal_unsigned_int_void
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_4a7840(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x004a7860, game::CTextSurface_Destroy)), self, flags);  // Dirk::CTextSurface
+s3re::game::CTextSurface* __fastcall ScalarDeletingDestructor_4a7840(s3re::game::CTextSurface* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x004a7860, game::CTextSurface_Destroy), self, flags);  // Dirk::CTextSurface
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_4a8e70(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x004a8e10, watcom::SkipListDestructor_4a8e10)), self, flags);  // WCValSkipListDict_int_HFONT
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_4a8e70(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x004a8e10, watcom::SkipListDestructor_4a8e10), self, flags);  // WCValSkipListDict_int_HFONT
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_4a8e90(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x004a8eb0, watcom::SkipListDestructor_4a8eb0)), self, flags);  // WCSkipListBase_WCSkipListDictKeyVal_int_HFONT
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_4a8e90(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x004a8eb0, watcom::SkipListDestructor_4a8eb0), self, flags);  // WCSkipListBase_WCSkipListDictKeyVal_int_HFONT
 }
 
 // Purpose: The same for the DirectX and Win32 framework classes and their
@@ -698,241 +737,241 @@ std::uintptr_t __fastcall ScalarDeletingDestructor_4a8e90(std::uintptr_t self, v
 std::uintptr_t __fastcall ScalarDeletingDestructor_5b5d10(std::uintptr_t self, void*, std::uint32_t flags) {
     return DeletingDestructor(CallAddress(S3RE_CALL(0x005b5d30, game::DirectX_CGameMainWindow_Destructor)), self, flags);  // DirectX::CGameMainWindow
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_5b6d50(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x005b6d70, game::DirectX_CGameDrawer_Destroy_5b6d70)), self, flags);  // DirectX::CGameDrawer
+s3re::game::framework::CGameDrawer* __fastcall ScalarDeletingDestructor_5b6d50(s3re::game::framework::CGameDrawer* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x005b6d70, game::DirectX_CGameDrawer_Destroy_5b6d70), self, flags);  // DirectX::CGameDrawer
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_5b7c70(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x005b7950, watcom::SListDestructor_5b7950)), self, flags);  // WCPtrSList_DirectX_CGameThread
+s3re::watcom::SListObject* __fastcall ScalarDeletingDestructor_5b7c70(s3re::watcom::SListObject* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x005b7950, watcom::SListDestructor_5b7950), self, flags);  // WCPtrSList_DirectX_CGameThread
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_5b7c90(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x005b79c0, watcom::SListDestructor_5b79c0)), self, flags);  // WCPtrSList_DirectX_CSurface
+s3re::watcom::SListObject* __fastcall ScalarDeletingDestructor_5b7c90(s3re::watcom::SListObject* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x005b79c0, watcom::SListDestructor_5b79c0), self, flags);  // WCPtrSList_DirectX_CSurface
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_5b7cb0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x005b7a30, watcom::SListDestructor_5b7a30)), self, flags);  // WCPtrSList_DirectX_CPalette
+s3re::watcom::SListObject* __fastcall ScalarDeletingDestructor_5b7cb0(s3re::watcom::SListObject* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x005b7a30, watcom::SListDestructor_5b7a30), self, flags);  // WCPtrSList_DirectX_CPalette
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_5b7cd0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x005b7ac0, watcom::ElementVectorDestructor_5b7ac0)), self, flags);  // WCValOrderedVector_DirectX_CDirectDrawDevice
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_5b7cd0(s3re::watcom::VectorBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x005b7ac0, watcom::ElementVectorDestructor_5b7ac0), self, flags);  // WCValOrderedVector_DirectX_CDirectDrawDevice
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_5b7cf0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x005b7c10, watcom::VectorDestructor_5b7c10)), self, flags);  // WCValOrderedVector_DirectX_CDisplayMode
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_5b7cf0(s3re::watcom::VectorBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x005b7c10, watcom::VectorDestructor_5b7c10), self, flags);  // WCValOrderedVector_DirectX_CDisplayMode
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_5b7d70(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x005b7d90, watcom::SListDestructor_5b7d90)), self, flags);  // WCValSList_DirectX_CSurface
+s3re::watcom::SListObject* __fastcall ScalarDeletingDestructor_5b7d70(s3re::watcom::SListObject* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x005b7d90, watcom::SListDestructor_5b7d90), self, flags);  // WCValSList_DirectX_CSurface
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_5b7e30(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x005b7e50, watcom::SListDestructor_5b7e50)), self, flags);  // WCValSList_DirectX_CPalette
+s3re::watcom::SListObject* __fastcall ScalarDeletingDestructor_5b7e30(s3re::watcom::SListObject* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x005b7e50, watcom::SListDestructor_5b7e50), self, flags);  // WCValSList_DirectX_CPalette
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_5b8440(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x005b8460, game::Win32_CWin32WaitableBag_CGameThread_Destructor)), self, flags);  // Win32::CWin32WaitableBag_DirectX_CGameThread
+s3re::game::framework::CWaitableBag* __fastcall ScalarDeletingDestructor_5b8440(s3re::game::framework::CWaitableBag* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x005b8460, game::Win32_CWin32WaitableBag_CGameThread_Destructor), self, flags);  // Win32::CWin32WaitableBag_DirectX_CGameThread
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_5b8540(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x005b7670, game::DirectX_CDirectDrawDevice_Destroy)), self, flags);  // DirectX::CDirectDrawDevice
+s3re::game::framework::DirectDrawDevice* __fastcall ScalarDeletingDestructor_5b8540(s3re::game::framework::DirectDrawDevice* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x005b7670, game::DirectX_CDirectDrawDevice_Destroy), self, flags);  // DirectX::CDirectDrawDevice
 }
 std::uintptr_t __fastcall ScalarDeletingDestructor_5b8fe0(std::uintptr_t self, void*, std::uint32_t flags) {
     return DeletingDestructor(CallAddress(S3RE_CALL(0x006100c0, JmpThunk_6100c0)), self, flags);  // Win32::CMainWindow
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_5b9e00(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x005b9e40, game::DirectX_CDirectInputDevice_Destroy)), self, flags);  // DirectX::CDirectInputDevice
+s3re::game::framework::CDirectInputDevice* __fastcall ScalarDeletingDestructor_5b9e00(s3re::game::framework::CDirectInputDevice* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x005b9e40, game::DirectX_CDirectInputDevice_Destroy), self, flags);  // DirectX::CDirectInputDevice
 }
 std::uintptr_t __fastcall ScalarDeletingDestructor_5b9e20(std::uintptr_t self, void*, std::uint32_t flags) {
     return DeletingDestructor(CallAddress(S3RE_CALL(0x005befd0, JmpThunk_5befd0)), self, flags);  // DirectX::CDirectInputErrorHandler
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_5ba1a0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x005ba1c0, game::DirectX_CDIMouse_Destroy)), self, flags);  // DirectX::CDIMouse
+s3re::game::framework::CDIMouse* __fastcall ScalarDeletingDestructor_5ba1a0(s3re::game::framework::CDIMouse* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x005ba1c0, game::DirectX_CDIMouse_Destroy), self, flags);  // DirectX::CDIMouse
 }
 std::uintptr_t __fastcall ScalarDeletingDestructor_60bc80(std::uintptr_t self, void*, std::uint32_t flags) {
     return DeletingDestructor(CallAddress(S3RE_CALL(0x00423a10, watcom::WCSkipNonTempBase_Destroy)), self, flags);  // WCSkipNonTempBase
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_60be90(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x0060beb0, game::Win32_CWin32Handle_Destroy)), self, flags);  // Win32::CWin32Handle
+s3re::game::framework::CWin32Handle* __fastcall ScalarDeletingDestructor_60be90(s3re::game::framework::CWin32Handle* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x0060beb0, game::Win32_CWin32Handle_Destroy), self, flags);  // Win32::CWin32Handle
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_60f980(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x0060f9a0, game::Win32_CWindowBase_Destructor)), self, flags);  // Win32::CWindowBase
+s3re::game::framework::CWindowBase* __fastcall ScalarDeletingDestructor_60f980(s3re::game::framework::CWindowBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x0060f9a0, game::Win32_CWindowBase_Destructor), self, flags);  // Win32::CWindowBase
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_60fe70(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x0060fe90, game::Win32_CWindow_Destructor)), self, flags);  // Win32::CWindow
+s3re::game::framework::CWindowBase* __fastcall ScalarDeletingDestructor_60fe70(s3re::game::framework::CWindowBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x0060fe90, game::Win32_CWindow_Destructor), self, flags);  // Win32::CWindow
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_612040(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00612060, game::Win32_CFileNotFound_Destroy)), self, flags);  // Win32::CFileNotFound
+s3re::game::framework::CObject* __fastcall ScalarDeletingDestructor_612040(s3re::game::framework::CObject* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00612060, game::Win32_CFileNotFound_Destroy), self, flags);  // Win32::CFileNotFound
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_6154e0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00615500, game::Win32_CCDAudio_Destroy)), self, flags);  // Win32::CCDAudio
+s3re::game::framework::CCDAudio* __fastcall ScalarDeletingDestructor_6154e0(s3re::game::framework::CCDAudio* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00615500, game::Win32_CCDAudio_Destroy), self, flags);  // Win32::CCDAudio
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_616110(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00616050, watcom::SkipListDestructor_616050)), self, flags);  // WCValSkipListDict_HWND___Win32_CCDAudio
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_616110(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00616050, watcom::SkipListDestructor_616050), self, flags);  // WCValSkipListDict_HWND___Win32_CCDAudio
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_616130(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00616150, watcom::SkipListDestructor_616150)), self, flags);  // WCSkipListBase_WCSkipListDictKeyVal_HWND___Win32_CCDAudio
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_616130(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00616150, watcom::SkipListDestructor_616150), self, flags);  // WCSkipListBase_WCSkipListDictKeyVal_HWND___Win32_CCDAudio
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_616300(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00616320, game::Win32_CRegistryValueInfo_Destroy)), self, flags);  // Win32::CRegistryValueInfo
+s3re::game::framework::CRegistryValueInfo* __fastcall ScalarDeletingDestructor_616300(s3re::game::framework::CRegistryValueInfo* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00616320, game::Win32_CRegistryValueInfo_Destroy), self, flags);  // Win32::CRegistryValueInfo
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_616440(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00616490, game::Win32_CRegistryKey_Destroy)), self, flags);  // Win32::CRegistryKey
+s3re::game::framework::CRegistryKey* __fastcall ScalarDeletingDestructor_616440(s3re::game::framework::CRegistryKey* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00616490, game::Win32_CRegistryKey_Destroy), self, flags);  // Win32::CRegistryKey
 }
 std::uintptr_t __fastcall ScalarDeletingDestructor_6195e0(std::uintptr_t self, void*, std::uint32_t flags) {
     return DeletingDestructor(CallAddress(S3RE_CALL(0x00619600, JmpThunk_619600)), self, flags);  // Win32::CFile
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_61ab10(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x0061aab0, watcom::VectorDestructor_61aab0)), self, flags);  // WCValOrderedVector_void
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_61ab10(s3re::watcom::VectorBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x0061aab0, watcom::VectorDestructor_61aab0), self, flags);  // WCValOrderedVector_void
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_5b6070(std::uintptr_t self, void*, std::uint32_t flags) {
-    return SubobjectDeletingDestructor(CallAddress(S3RE_CALL(0x005b60a0, game::DirectX_CGameThread_Destroy)), 0x4, self, flags);  // DirectX::CGameThread
+s3re::game::framework::CGameThread* __fastcall ScalarDeletingDestructor_5b6070(s3re::game::framework::CWin32Handle* self, void*, std::uint32_t flags) {
+    return SubobjectDeletingDestructor<s3re::game::framework::CGameThread>(S3RE_CALL(0x005b60a0, game::DirectX_CGameThread_Destroy), 0x4, self, flags);  // DirectX::CGameThread
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_5b6570(std::uintptr_t self, void*, std::uint32_t flags) {
-    return SubobjectDeletingDestructor(CallAddress(S3RE_CALL(0x005b65a0, game::DirectX_CGameDrawThread_Destroy)), 0x4, self, flags);  // DirectX::CGameDrawThread
+s3re::game::framework::CGameDrawThread* __fastcall ScalarDeletingDestructor_5b6570(s3re::game::framework::CWin32Handle* self, void*, std::uint32_t flags) {
+    return SubobjectDeletingDestructor<s3re::game::framework::CGameDrawThread>(S3RE_CALL(0x005b65a0, game::DirectX_CGameDrawThread_Destroy), 0x4, self, flags);  // DirectX::CGameDrawThread
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_60bf90(std::uintptr_t self, void*, std::uint32_t flags) {
-    return SubobjectDeletingDestructor(CallAddress(S3RE_CALL(0x0060bfe0, game::Win32_CWin32Waitable_Destroy)), 0x4, self, flags);  // Win32::CWin32Waitable
+s3re::game::framework::CWaitable* __fastcall ScalarDeletingDestructor_60bf90(s3re::game::framework::CWin32Handle* self, void*, std::uint32_t flags) {
+    return SubobjectDeletingDestructor<s3re::game::framework::CWaitable>(S3RE_CALL(0x0060bfe0, game::Win32_CWin32Waitable_Destroy), 0x4, self, flags);  // Win32::CWin32Waitable
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_60ca00(std::uintptr_t self, void*, std::uint32_t flags) {
-    return SubobjectDeletingDestructor(CallAddress(S3RE_CALL(0x0060c790, JmpThunk_60c790)), 0x4, self, flags);  // Win32::CEvent
+s3re::game::framework::CEvent* __fastcall ScalarDeletingDestructor_60ca00(s3re::game::framework::CWin32Handle* self, void*, std::uint32_t flags) {
+    return SubobjectDeletingDestructor<s3re::game::framework::CEvent>(S3RE_CALL_AS(0x0060c790, JmpThunk_60c790, void(__fastcall*)(s3re::game::framework::CWin32Handle*, void*)), 0x4, self, flags);  // Win32::CEvent
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_60cf70(std::uintptr_t self, void*, std::uint32_t flags) {
-    return SubobjectDeletingDestructor(CallAddress(S3RE_CALL(0x0060cfa0, game::Win32_CTimer_Destroy)), 0x4, self, flags);  // Win32::CTimer
+s3re::game::framework::CTimer* __fastcall ScalarDeletingDestructor_60cf70(s3re::game::framework::CWin32Handle* self, void*, std::uint32_t flags) {
+    return SubobjectDeletingDestructor<s3re::game::framework::CTimer>(S3RE_CALL(0x0060cfa0, game::Win32_CTimer_Destroy), 0x4, self, flags);  // Win32::CTimer
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_60dfc0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return SubobjectDeletingDestructor(CallAddress(S3RE_CALL(0x0060dff0, game::Win32_CThread_Destroy)), 0x4, self, flags);  // Win32::CThread
+s3re::game::framework::CThread* __fastcall ScalarDeletingDestructor_60dfc0(s3re::game::framework::CWin32Handle* self, void*, std::uint32_t flags) {
+    return SubobjectDeletingDestructor<s3re::game::framework::CThread>(S3RE_CALL(0x0060dff0, game::Win32_CThread_Destroy), 0x4, self, flags);  // Win32::CThread
 }
 
 // Purpose: Destroys a list box or dropdown that is a member of a dialog
 // (its own destructor, then its virtual base CScreenElement).
-std::uint32_t __fastcall CompleteDestructor_421fa0(std::uintptr_t self, void*) {
-    return VirtualBaseDestructor(CallAddress(S3RE_CALL(0x00421fc0, game::CListBox_Destroy)), 0x444, self);
+std::uint32_t __fastcall CompleteDestructor_421fa0(s3re::game::ui::CListBox* self, void*) {
+    return VirtualBaseDestructor(S3RE_CALL(0x00421fc0, game::CListBox_Destroy), 0x444, self);
 }
-std::uint32_t __fastcall CompleteDestructor_4816d0(std::uintptr_t self, void*) {
-    return VirtualBaseDestructor(CallAddress(S3RE_CALL(0x0042b380, game::CDropdown_Destroy)), 0x66c, self);
+std::uint32_t __fastcall CompleteDestructor_4816d0(s3re::game::CDropdown* self, void*) {
+    return VirtualBaseDestructor(S3RE_CALL(0x0042b380, game::CDropdown_Destroy), 0x66c, self);
 }
-std::uint32_t __fastcall CompleteDestructor_41e270(std::uintptr_t self, void*) {
-    return VirtualBaseDestructor(CallAddress(S3RE_CALL(0x0041b630, AdjustorThunk_41b630)), 0x60, self);  // CImageButton
+std::uint32_t __fastcall CompleteDestructor_41e270(s3re::game::ui::CImageButton* self, void*) {
+    return VirtualBaseDestructor(S3RE_CALL_AS(0x0041b630, AdjustorThunk_41b630, void(__fastcall*)(s3re::game::ui::ElementThis<s3re::game::ui::CImageButton>*, void*)), 0x60, self);  // CImageButton
 }
-std::uint32_t __fastcall CompleteDestructor_41eff0(std::uintptr_t self, void*) {
-    return VirtualBaseDestructor(CallAddress(S3RE_CALL(0x0041f010, game::CVScrollBar_Destroy)), 0x2f4, self);  // CVScrollBar
+std::uint32_t __fastcall CompleteDestructor_41eff0(s3re::game::CVScrollBar* self, void*) {
+    return VirtualBaseDestructor(S3RE_CALL(0x0041f010, game::CVScrollBar_Destroy), 0x2f4, self);  // CVScrollBar
 }
-std::uint32_t __fastcall CompleteDestructor_421f30(std::uintptr_t self, void*) {
-    return VirtualBaseDestructor(CallAddress(S3RE_CALL(0x00421f50, game::CEditControl_Destroy)), 0x70, self);  // CEditControl
+std::uint32_t __fastcall CompleteDestructor_421f30(s3re::game::ui::CEditControl* self, void*) {
+    return VirtualBaseDestructor(S3RE_CALL(0x00421f50, game::CEditControl_Destroy), 0x70, self);  // CEditControl
 }
-std::uint32_t __fastcall CompleteDestructor_423850(std::uintptr_t self, void*) {
-    return VirtualBaseDestructor(CallAddress(S3RE_CALL(0x00416da0, game::CScreenGroup_Destroy)), 0x80, self);  // CScreenGroup
+std::uint32_t __fastcall CompleteDestructor_423850(s3re::game::ui::CScreenGroup* self, void*) {
+    return VirtualBaseDestructor(S3RE_CALL(0x00416da0, game::CScreenGroup_Destroy), 0x80, self);  // CScreenGroup
 }
-std::uint32_t __fastcall CompleteDestructor_439520(std::uintptr_t self, void*) {
-    return VirtualBaseDestructor(CallAddress(S3RE_CALL(0x0042ab70, game::CTextButton_Destroy)), 0x74, self);  // CTextButton
+std::uint32_t __fastcall CompleteDestructor_439520(s3re::game::ui::CTextButton* self, void*) {
+    return VirtualBaseDestructor(S3RE_CALL(0x0042ab70, game::CTextButton_Destroy), 0x74, self);  // CTextButton
 }
-std::uint32_t __fastcall CompleteDestructor_4416e0(std::uintptr_t self, void*) {
-    return VirtualBaseDestructor(CallAddress(S3RE_CALL(0x0042a380, game::CTextView_Destroy)), 0x434, self);  // CTextView
+std::uint32_t __fastcall CompleteDestructor_4416e0(s3re::game::ui::CTextView* self, void*) {
+    return VirtualBaseDestructor(S3RE_CALL(0x0042a380, game::CTextView_Destroy), 0x434, self);  // CTextView
 }
-std::uint32_t __fastcall CompleteDestructor_441700(std::uintptr_t self, void*) {
-    return VirtualBaseDestructor(CallAddress(S3RE_CALL(0x00423870, game::CListView_Destroy)), 0x59c, self);  // CListView
+std::uint32_t __fastcall CompleteDestructor_441700(s3re::game::ui::CListView* self, void*) {
+    return VirtualBaseDestructor(S3RE_CALL(0x00423870, game::CListView_Destroy), 0x59c, self);  // CListView
 }
-std::uint32_t __fastcall CompleteDestructor_441720(std::uintptr_t self, void*) {
-    return VirtualBaseDestructor(CallAddress(S3RE_CALL(0x0042a280, AdjustorThunk_42a280)), 0x68, self);  // CAnimatedButton
+std::uint32_t __fastcall CompleteDestructor_441720(s3re::game::ui::CAnimatedButton* self, void*) {
+    return VirtualBaseDestructor(S3RE_CALL_AS(0x0042a280, AdjustorThunk_42a280, void(__fastcall*)(s3re::game::ui::ElementThis<s3re::game::ui::CAnimatedButton>*, void*)), 0x68, self);  // CAnimatedButton
 }
-std::uint32_t __fastcall CompleteDestructor_476ef0(std::uintptr_t self, void*) {
-    return VirtualBaseDestructor(CallAddress(S3RE_CALL(0x0041a900, game::CButton_Destroy)), 0x50, self);  // CButton
+std::uint32_t __fastcall CompleteDestructor_476ef0(s3re::game::CButton* self, void*) {
+    return VirtualBaseDestructor(S3RE_CALL(0x0041a900, game::CButton_Destroy), 0x50, self);  // CButton
 }
-std::uint32_t __fastcall CompleteDestructor_486930(std::uintptr_t self, void*) {
-    return VirtualBaseDestructor(CallAddress(S3RE_CALL(0x0042b100, game::CUpDown_Destroy)), 0x224, self);  // CUpDown
+std::uint32_t __fastcall CompleteDestructor_486930(s3re::game::CUpDown* self, void*) {
+    return VirtualBaseDestructor(S3RE_CALL(0x0042b100, game::CUpDown_Destroy), 0x224, self);  // CUpDown
 }
 
 // Purpose: The same for the Watcom containers of the lobby, the network
 // and the display code (wip/watcom-r6).
-std::uintptr_t __fastcall ScalarDeletingDestructor_44cd30(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x0044c4e0, watcom::ElementVectorDestructor_44c4e0)), self, flags);  // WCValSortedVector_LobbyClient_CPlayer
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_44cd30(s3re::watcom::VectorBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x0044c4e0, watcom::ElementVectorDestructor_44c4e0), self, flags);  // WCValSortedVector_LobbyClient_CPlayer
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_44cd50(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x0044c580, watcom::ElementVectorDestructor_44c580)), self, flags);  // WCValSortedVector_LobbyClient_CGroup
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_44cd50(s3re::watcom::VectorBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x0044c580, watcom::ElementVectorDestructor_44c580), self, flags);  // WCValSortedVector_LobbyClient_CGroup
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_44cdb0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x0044cb20, watcom::ElementVectorDestructor_44cb20)), self, flags);  // WCValOrderedVector_LobbyClient_CPrivateChat
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_44cdb0(s3re::watcom::VectorBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x0044cb20, watcom::ElementVectorDestructor_44cb20), self, flags);  // WCValOrderedVector_LobbyClient_CPrivateChat
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_44cdd0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x0044cbe0, watcom::ElementVectorDestructor_44cbe0)), self, flags);  // WCValOrderedVector_LobbyClient_CChatMessage
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_44cdd0(s3re::watcom::VectorBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x0044cbe0, watcom::ElementVectorDestructor_44cbe0), self, flags);  // WCValOrderedVector_LobbyClient_CChatMessage
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_462c30(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x004629a0, watcom::ElementVectorDestructor_4629a0)), self, flags);  // WCValSortedVector_DirectX_CRunningSession
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_462c30(s3re::watcom::VectorBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x004629a0, watcom::ElementVectorDestructor_4629a0), self, flags);  // WCValSortedVector_DirectX_CRunningSession
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_468310(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x004627b0, watcom::ElementVectorDestructor_4627b0)), self, flags);  // WCValOrderedVector_DirectX_CConnectionShortcut
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_468310(s3re::watcom::VectorBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x004627b0, watcom::ElementVectorDestructor_4627b0), self, flags);  // WCValOrderedVector_DirectX_CConnectionShortcut
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_4724a0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00472060, watcom::SkipListDestructor_472060)), self, flags);  // WCValSkipListDict_unsigned_long_WCPtrSortedVector_CExecuteType
+s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* __fastcall ScalarDeletingDestructor_4724a0(s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00472060, watcom::SkipListDestructor_472060), self, flags);  // WCValSkipListDict_unsigned_long_WCPtrSortedVector_CExecuteType
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_4724c0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00472120, watcom::SkipListDestructor_472120)), self, flags);  // WCSkipListBase_WCSkipListDictKeyVal_unsigned_long_WCPtrSortedVector_CExecuteType
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_4724c0(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00472120, watcom::SkipListDestructor_472120), self, flags);  // WCSkipListBase_WCSkipListDictKeyVal_unsigned_long_WCPtrSortedVector_CExecuteType
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_472560(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00472580, watcom::SkipListDestructor_472580)), self, flags);  // WCValSkipListDict_unsigned_long_CNetSession_CSyncInfo
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_472560(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00472580, watcom::SkipListDestructor_472580), self, flags);  // WCValSkipListDict_unsigned_long_CNetSession_CSyncInfo
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_4725e0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00472600, watcom::SkipListDestructor_472600)), self, flags);  // WCSkipListBase_WCSkipListDictKeyVal_unsigned_long_CNetSession_CSyncInfo
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_4725e0(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00472600, watcom::SkipListDestructor_472600), self, flags);  // WCSkipListBase_WCSkipListDictKeyVal_unsigned_long_CNetSession_CSyncInfo
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_5416f0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00541690, watcom::VectorDestructor_541690)), self, flags);  // WCValSortedVector_Lobby_CGamePlayerStatus
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_5416f0(s3re::watcom::VectorBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00541690, watcom::VectorDestructor_541690), self, flags);  // WCValSortedVector_Lobby_CGamePlayerStatus
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_5bdc50(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x005bdbd0, watcom::VectorDestructor_5bdbd0)), self, flags);  // WCValSortedVector_DirectX_CGameNetSession_CPlayerIndex
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_5bdc50(s3re::watcom::VectorBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x005bdbd0, watcom::VectorDestructor_5bdbd0), self, flags);  // WCValSortedVector_DirectX_CGameNetSession_CPlayerIndex
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_5ddcd0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x005dd760, watcom::ElementVectorDestructor_5dd760)), self, flags);  // WCValOrderedVector_Lobby_CImageDescription
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_5ddcd0(s3re::watcom::VectorBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x005dd760, watcom::ElementVectorDestructor_5dd760), self, flags);  // WCValOrderedVector_Lobby_CImageDescription
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_5ddcf0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x005dd8a0, watcom::ElementVectorDestructor_5dd8a0)), self, flags);  // WCValOrderedVector_Lobby_CSocketAddress
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_5ddcf0(s3re::watcom::VectorBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x005dd8a0, watcom::ElementVectorDestructor_5dd8a0), self, flags);  // WCValOrderedVector_Lobby_CSocketAddress
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_5ddd10(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x005dd9c0, watcom::ElementVectorDestructor_5dd9c0)), self, flags);  // WCValOrderedVector_Lobby_CLMLobbyServerList_CServerData
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_5ddd10(s3re::watcom::VectorBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x005dd9c0, watcom::ElementVectorDestructor_5dd9c0), self, flags);  // WCValOrderedVector_Lobby_CLMLobbyServerList_CServerData
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_5ddd30(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x005ddaf0, watcom::SListDestructor_5ddaf0)), self, flags);  // WCQueue_LobbyClient_CStatusMessage_WCValSList_LobbyClient_CStatusMessage
+s3re::watcom::SListObject* __fastcall ScalarDeletingDestructor_5ddd30(s3re::watcom::SListObject* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x005ddaf0, watcom::SListDestructor_5ddaf0), self, flags);  // WCQueue_LobbyClient_CStatusMessage_WCValSList_LobbyClient_CStatusMessage
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_5ddd50(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x005ddd70, watcom::SListDestructor_5ddd70)), self, flags);  // WCValSList_LobbyClient_CStatusMessage
+s3re::watcom::SListObject* __fastcall ScalarDeletingDestructor_5ddd50(s3re::watcom::SListObject* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x005ddd70, watcom::SListDestructor_5ddd70), self, flags);  // WCValSList_LobbyClient_CStatusMessage
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_5ddde0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x005ddba0, watcom::ElementVectorDestructor_5ddba0)), self, flags);  // WCValSortedVector_LobbyClient_priv_CLobbyServer
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_5ddde0(s3re::watcom::VectorBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x005ddba0, watcom::ElementVectorDestructor_5ddba0), self, flags);  // WCValSortedVector_LobbyClient_priv_CLobbyServer
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_5f3f20(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x005f3de0, watcom::VectorDestructor_5f3de0)), self, flags);  // WCPtrSortedVector_Lobby_CSocketAddress
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_5f3f20(s3re::watcom::VectorBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x005f3de0, watcom::VectorDestructor_5f3de0), self, flags);  // WCPtrSortedVector_Lobby_CSocketAddress
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_609db0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00609940, watcom::ElementVectorDestructor_609940)), self, flags);  // WCValOrderedVector_Lobby_CLMGeneric
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_609db0(s3re::watcom::VectorBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00609940, watcom::ElementVectorDestructor_609940), self, flags);  // WCValOrderedVector_Lobby_CLMGeneric
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_609dd0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00609aa0, watcom::SkipListDestructor_609aa0)), self, flags);  // WCValSkipListDict_unsigned_int_Lobby_CLMMessageBlock
+s3re::game::lobby_protocol::BlockDict* __fastcall ScalarDeletingDestructor_609dd0(s3re::game::lobby_protocol::BlockDict* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00609aa0, watcom::SkipListDestructor_609aa0), self, flags);  // WCValSkipListDict_unsigned_int_Lobby_CLMMessageBlock
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_609df0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00609bb0, watcom::SkipListDestructor_609bb0)), self, flags);  // WCSkipListBase_WCSkipListDictKeyVal_unsigned_int_Lobby_CLMMessageBlock
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_609df0(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00609bb0, watcom::SkipListDestructor_609bb0), self, flags);  // WCSkipListBase_WCSkipListDictKeyVal_unsigned_int_Lobby_CLMMessageBlock
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_609e10(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00609c40, watcom::ElementVectorDestructor_609c40)), self, flags);  // WCValOrderedVector_Lobby_priv_CPlayerIndex
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_609e10(s3re::watcom::VectorBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00609c40, watcom::ElementVectorDestructor_609c40), self, flags);  // WCValOrderedVector_Lobby_priv_CPlayerIndex
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_609e30(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00609d10, watcom::ElementVectorDestructor_609d10)), self, flags);  // WCValOrderedVector_Lobby_CLMMessageBlock
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_609e30(s3re::watcom::VectorBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00609d10, watcom::ElementVectorDestructor_609d10), self, flags);  // WCValOrderedVector_Lobby_CLMMessageBlock
 }
 
 // lobbydialogs-r15: the lobby screens' classes.
-std::uintptr_t __fastcall ScalarDeletingDestructor_44ebe0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x005dc350, game::LobbyClient_CChatMessage_Destroy)), self, flags);  // LobbyClient::CChatMessage
+s3re::game::lobby::ChatMessage* __fastcall ScalarDeletingDestructor_44ebe0(s3re::game::lobby::ChatMessage* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x005dc350, game::LobbyClient_CChatMessage_Destroy), self, flags);  // LobbyClient::CChatMessage
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_450bf0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00450c10, game::ui::CLobbyManager_Destroy)), self, flags);  // Menus::priv::CLobbyManager
+s3re::game::CLobbyManager* __fastcall ScalarDeletingDestructor_450bf0(s3re::game::CLobbyManager* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00450c10, game::ui::CLobbyManager_Destroy), self, flags);  // Menus::priv::CLobbyManager
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_44ec10(std::uintptr_t self, void*, std::uint32_t flags) {
-    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x0044ec50, game::ui::CCreatePlayerDialog_Destroy)), 0x48c, self, flags);  // Menus::priv::CCreatePlayerDialog
+s3re::game::CCreatePlayerDialog* __fastcall ScalarDeletingDestructor_44ec10(s3re::game::ui::ElementThis<s3re::game::CCreatePlayerDialog>* self, void*, std::uint32_t flags) {
+    return VirtualBaseDeletingDestructor(S3RE_CALL(0x0044ec50, game::ui::CCreatePlayerDialog_Destroy), 0x48c, self, flags);  // Menus::priv::CCreatePlayerDialog
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_44ef80(std::uintptr_t self, void*, std::uint32_t flags) {
-    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x0044efc0, game::ui::CCreateGroupDialog_Destroy)), 0x534, self, flags);  // Menus::priv::CCreateGroupDialog
+s3re::game::CCreateGroupDialog* __fastcall ScalarDeletingDestructor_44ef80(s3re::game::ui::ElementThis<s3re::game::CCreateGroupDialog>* self, void*, std::uint32_t flags) {
+    return VirtualBaseDeletingDestructor(S3RE_CALL(0x0044efc0, game::ui::CCreateGroupDialog_Destroy), 0x534, self, flags);  // Menus::priv::CCreateGroupDialog
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_44f300(std::uintptr_t self, void*, std::uint32_t flags) {
-    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x0044f340, game::ui::CLogonDialog_Destroy)), 0x594, self, flags);  // Menus::priv::CLogonDialog
+s3re::game::CLogonDialog* __fastcall ScalarDeletingDestructor_44f300(s3re::game::ui::ElementThis<s3re::game::CLogonDialog>* self, void*, std::uint32_t flags) {
+    return VirtualBaseDeletingDestructor(S3RE_CALL(0x0044f340, game::ui::CLogonDialog_Destroy), 0x594, self, flags);  // Menus::priv::CLogonDialog
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_44f6b0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x0043d090, game::ui::CDownloadDialog_Destroy)), 0x10c, self, flags);  // Menus::priv::CDownloadDialog
+s3re::game::CDownloadDialog* __fastcall ScalarDeletingDestructor_44f6b0(s3re::game::ui::ElementThis<s3re::game::CDownloadDialog>* self, void*, std::uint32_t flags) {
+    return VirtualBaseDeletingDestructor(S3RE_CALL(0x0043d090, game::ui::CDownloadDialog_Destroy), 0x10c, self, flags);  // Menus::priv::CDownloadDialog
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_44f740(std::uintptr_t self, void*, std::uint32_t flags) {
-    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x0044f780, game::ui::CLogonStatusDialog_Destroy)), 0x224, self, flags);  // Menus::priv::CLogonStatusDialog
+s3re::game::CLogonStatusDialog* __fastcall ScalarDeletingDestructor_44f740(s3re::game::ui::ElementThis<s3re::game::CLogonStatusDialog>* self, void*, std::uint32_t flags) {
+    return VirtualBaseDeletingDestructor(S3RE_CALL(0x0044f780, game::ui::CLogonStatusDialog_Destroy), 0x224, self, flags);  // Menus::priv::CLogonStatusDialog
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_44f970(std::uintptr_t self, void*, std::uint32_t flags) {
-    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x00441850, game::CLobbyDialog_Destroy)), 0x60bc, self, flags);  // Menus::priv::CLobbyDialog
+s3re::game::CLobbyDialog* __fastcall ScalarDeletingDestructor_44f970(s3re::game::ui::ElementThis<s3re::game::CLobbyDialog>* self, void*, std::uint32_t flags) {
+    return VirtualBaseDeletingDestructor(S3RE_CALL(0x00441850, game::CLobbyDialog_Destroy), 0x60bc, self, flags);  // Menus::priv::CLobbyDialog
 }
 
 S3RE_HOOK(0x0044e300, ScalarDeletingDestructor_44e300, decltype(&ScalarDeletingDestructor_44e300),
@@ -1368,222 +1407,262 @@ namespace {
 
 constexpr std::uint32_t kObjectBytes = 0x6100;  // more than the largest virtual-base offset (0x60bc)
 
+// A deleting destructor called with `self` and the result as addresses (the
+// tests' objects are random bytes), whatever its class.
+using AddressCall = std::function<std::uintptr_t(std::uintptr_t self, std::uint32_t flags)>;
+
+template <typename Result, typename Self>
+AddressCall ByAddress(Result(__fastcall* function)(Self, void*, std::uint32_t)) {
+    return [function](std::uintptr_t self, std::uint32_t flags) -> std::uintptr_t {
+        Result result;
+        if constexpr (std::is_pointer_v<Self>) {
+            result = function(reinterpret_cast<Self>(self), nullptr, flags);
+        } else {
+            result = function(self, nullptr, flags);
+        }
+        if constexpr (std::is_pointer_v<Result>) {
+            return reinterpret_cast<std::uintptr_t>(result);
+        } else {
+            return result;
+        }
+    };
+}
+
 struct DeletingCase {
-    DeletingDestructorFn original;
-    DeletingDestructorFn ours;
+    AddressCall original;
+    AddressCall ours;
     std::uintptr_t callee;  // 0: the inline kind
     std::uint32_t offset;   // `this` inside the object
 };
+
+template <typename Original, typename Ours>
+DeletingCase Case(Original original, Ours ours, std::uintptr_t callee, std::uint32_t offset) {
+    return {ByAddress(original), ByAddress(ours), callee, offset};
+}
 
 // A function-local table (built on the first call, when the test runs): at
 // namespace scope it would copy the Original_ pointers at DLL start-up,
 // before the hooks are installed, i.e. the hooked addresses (ours).
 const std::vector<DeletingCase>& DeletingCases() {
     static const std::vector<DeletingCase> table = {
-        {Original_ScalarDeletingDestructor_44cd30, &ScalarDeletingDestructor_44cd30, 0x0044c4e0, 0},
-        {Original_ScalarDeletingDestructor_44cd50, &ScalarDeletingDestructor_44cd50, 0x0044c580, 0},
-        {Original_ScalarDeletingDestructor_44cdb0, &ScalarDeletingDestructor_44cdb0, 0x0044cb20, 0},
-        {Original_ScalarDeletingDestructor_44cdd0, &ScalarDeletingDestructor_44cdd0, 0x0044cbe0, 0},
-        {Original_ScalarDeletingDestructor_462c30, &ScalarDeletingDestructor_462c30, 0x004629a0, 0},
-        {Original_ScalarDeletingDestructor_468310, &ScalarDeletingDestructor_468310, 0x004627b0, 0},
-        {Original_ScalarDeletingDestructor_4724a0, &ScalarDeletingDestructor_4724a0, 0x00472060, 0},
-        {Original_ScalarDeletingDestructor_4724c0, &ScalarDeletingDestructor_4724c0, 0x00472120, 0},
-        {Original_ScalarDeletingDestructor_472560, &ScalarDeletingDestructor_472560, 0x00472580, 0},
-        {Original_ScalarDeletingDestructor_4725e0, &ScalarDeletingDestructor_4725e0, 0x00472600, 0},
-        {Original_ScalarDeletingDestructor_5416f0, &ScalarDeletingDestructor_5416f0, 0x00541690, 0},
-        {Original_ScalarDeletingDestructor_5bdc50, &ScalarDeletingDestructor_5bdc50, 0x005bdbd0, 0},
-        {Original_ScalarDeletingDestructor_5ddcd0, &ScalarDeletingDestructor_5ddcd0, 0x005dd760, 0},
-        {Original_ScalarDeletingDestructor_5ddcf0, &ScalarDeletingDestructor_5ddcf0, 0x005dd8a0, 0},
-        {Original_ScalarDeletingDestructor_5ddd10, &ScalarDeletingDestructor_5ddd10, 0x005dd9c0, 0},
-        {Original_ScalarDeletingDestructor_5ddd30, &ScalarDeletingDestructor_5ddd30, 0x005ddaf0, 0},
-        {Original_ScalarDeletingDestructor_5ddd50, &ScalarDeletingDestructor_5ddd50, 0x005ddd70, 0},
-        {Original_ScalarDeletingDestructor_5ddde0, &ScalarDeletingDestructor_5ddde0, 0x005ddba0, 0},
-        {Original_ScalarDeletingDestructor_5f3f20, &ScalarDeletingDestructor_5f3f20, 0x005f3de0, 0},
-        {Original_ScalarDeletingDestructor_609db0, &ScalarDeletingDestructor_609db0, 0x00609940, 0},
-        {Original_ScalarDeletingDestructor_609dd0, &ScalarDeletingDestructor_609dd0, 0x00609aa0, 0},
-        {Original_ScalarDeletingDestructor_609df0, &ScalarDeletingDestructor_609df0, 0x00609bb0, 0},
-        {Original_ScalarDeletingDestructor_609e10, &ScalarDeletingDestructor_609e10, 0x00609c40, 0},
-        {Original_ScalarDeletingDestructor_609e30, &ScalarDeletingDestructor_609e30, 0x00609d10, 0},
-        {Original_ScalarDeletingDestructor_44e300, &ScalarDeletingDestructor_44e300, 0x00401b60, 0},
-        {Original_ScalarDeletingDestructor_44e320, &ScalarDeletingDestructor_44e320, 0x00441740, 0},
-        {Original_ScalarDeletingDestructor_4639c0, &ScalarDeletingDestructor_4639c0, 0x0045f060, 0},
-        {Original_ScalarDeletingDestructor_46db20, &ScalarDeletingDestructor_46db20, 0x0049d980, 0},
-        {Original_ScalarDeletingDestructor_41d990, &ScalarDeletingDestructor_41d990, 0x0041d9b0, 0},
-        {Original_ScalarDeletingDestructor_4993d0, &ScalarDeletingDestructor_4993d0, 0x00499620, 0},
-        {Original_ScalarDeletingDestructor_49cb50, &ScalarDeletingDestructor_49cb50, 0x00434680, 0},
-        {Original_ScalarDeletingDestructor_4a5b20, &ScalarDeletingDestructor_4a5b20, 0x004a5b50, 0},
-        {Original_ScalarDeletingDestructor_42a710, &ScalarDeletingDestructor_42a710, 0x0042a750, 0x98},
-        {Original_ScalarDeletingDestructor_42af60, &ScalarDeletingDestructor_42af60, 0x00421fc0, 0x444},
-        {Original_ScalarDeletingDestructor_42b340, &ScalarDeletingDestructor_42b340, 0x0042b380, 0x66c},
-        {Original_ScalarDeletingDestructor_49b610, &ScalarDeletingDestructor_49b610, 0x0049b650, 0x914},
-        {Original_ScalarDeletingDestructor_40a1b0, &ScalarDeletingDestructor_40a1b0, 0x00409d50, 0},
-        {Original_ScalarDeletingDestructor_414390, &ScalarDeletingDestructor_414390, 0x004143b0, 0},
-        {Original_ScalarDeletingDestructor_4281f0, &ScalarDeletingDestructor_4281f0, 0x00427de0, 0},
-        {Original_ScalarDeletingDestructor_428210, &ScalarDeletingDestructor_428210, 0x00427e40, 0},
-        {Original_ScalarDeletingDestructor_4375d0, &ScalarDeletingDestructor_4375d0, 0x004141a0, 0},
-        {Original_ScalarDeletingDestructor_437610, &ScalarDeletingDestructor_437610, 0x00437570, 0},
-        {Original_ScalarDeletingDestructor_44cd70, &ScalarDeletingDestructor_44cd70, 0x0044c980, 0},
-        {Original_ScalarDeletingDestructor_44cd90, &ScalarDeletingDestructor_44cd90, 0x0044caa0, 0},
-        {Original_ScalarDeletingDestructor_44cdf0, &ScalarDeletingDestructor_44cdf0, 0x0044cca0, 0},
-        {Original_ScalarDeletingDestructor_457d10, &ScalarDeletingDestructor_457d10, 0x00457a10, 0},
-        {Original_ScalarDeletingDestructor_462b60, &ScalarDeletingDestructor_462b60, 0x00462870, 0},
-        {Original_ScalarDeletingDestructor_462c50, &ScalarDeletingDestructor_462c50, 0x00462b00, 0},
-        {Original_ScalarDeletingDestructor_4724e0, &ScalarDeletingDestructor_4724e0, 0x004721c0, 0},
-        {Original_ScalarDeletingDestructor_472500, &ScalarDeletingDestructor_472500, 0x00472240, 0},
-        {Original_ScalarDeletingDestructor_472520, &ScalarDeletingDestructor_472520, 0x004722e0, 0},
-        {Original_ScalarDeletingDestructor_472540, &ScalarDeletingDestructor_472540, 0x00472360, 0},
-        {Original_ScalarDeletingDestructor_4726c0, &ScalarDeletingDestructor_4726c0, 0x00472440, 0},
-        {Original_ScalarDeletingDestructor_499350, &ScalarDeletingDestructor_499350, 0x004990c0, 0},
-        {Original_ScalarDeletingDestructor_4993b0, &ScalarDeletingDestructor_4993b0, 0x004992f0, 0},
-        {Original_ScalarDeletingDestructor_4375f0, &ScalarDeletingDestructor_4375f0, 0x00414240, 0},
-        {Original_ScalarDeletingDestructor_414b90, &ScalarDeletingDestructor_414b90, 0x004a04d0, 0},
-        {Original_ScalarDeletingDestructor_5c23b0, &ScalarDeletingDestructor_5c23b0, 0x005c23d0, 0},
-        {Original_ScalarDeletingDestructor_5c2780, &ScalarDeletingDestructor_5c2780, 0x005c27a0, 0},
-        {Original_ScalarDeletingDestructor_5c1810, &ScalarDeletingDestructor_5c1810, 0x005c1830, 0},
-        {Original_ScalarDeletingDestructor_5b88c0, &ScalarDeletingDestructor_5b88c0, 0x005b88e0, 0},
-        {Original_ScalarDeletingDestructor_5c34b0, &ScalarDeletingDestructor_5c34b0, 0x005c33e0, 0},
-        {Original_ScalarDeletingDestructor_5c34d0, &ScalarDeletingDestructor_5c34d0, 0x005c3450, 0},
-        {Original_ScalarDeletingDestructor_5ffb20, &ScalarDeletingDestructor_5ffb20, 0x005ffa60, 0},
-        {Original_ScalarDeletingDestructor_5ffb40, &ScalarDeletingDestructor_5ffb40, 0x005ffb60, 0},
-        {Original_ScalarDeletingDestructor_5ffbc0, &ScalarDeletingDestructor_5ffbc0, 0x005ffac0, 0},
-        {Original_ScalarDeletingDestructor_5ffbe0, &ScalarDeletingDestructor_5ffbe0, 0x005ffc00, 0},
-        {Original_ScalarDeletingDestructor_614130, &ScalarDeletingDestructor_614130, 0x00614150, 0},
-        {Original_ScalarDeletingDestructor_5b93a0, &ScalarDeletingDestructor_5b93a0, 0x005b94c0, 0},
-        {Original_ScalarDeletingDestructor_5be3c0, &ScalarDeletingDestructor_5be3c0, 0x005be3e0, 0},
-        {Original_ScalarDeletingDestructor_5bfff0, &ScalarDeletingDestructor_5bfff0, 0x005c0010, 0},
-        {Original_ScalarDeletingDestructor_60e590, &ScalarDeletingDestructor_60e590, 0x0060e490, 0},
-        {Original_ScalarDeletingDestructor_60e5b0, &ScalarDeletingDestructor_60e5b0, 0x005b93c0, 0},
-        {Original_ScalarDeletingDestructor_610810, &ScalarDeletingDestructor_610810, 0x00610830, 0},
-        {Original_ScalarDeletingDestructor_612770, &ScalarDeletingDestructor_612770, 0x00612790, 0},
-        {Original_ScalarDeletingDestructor_612c60, &ScalarDeletingDestructor_612c60, 0x00612d80, 0},
-        {Original_ScalarDeletingDestructor_613320, &ScalarDeletingDestructor_613320, 0x00613340, 0},
-        {Original_ScalarDeletingDestructor_613bb0, &ScalarDeletingDestructor_613bb0, 0x00613bd0, 0},
-        {Original_ScalarDeletingDestructor_614ee0, &ScalarDeletingDestructor_614ee0, 0x00612c80, 0},
-        {Original_ScalarDeletingDestructor_615150, &ScalarDeletingDestructor_615150, 0x00615170, 0},
-        {Original_ScalarDeletingDestructor_6003e0, &ScalarDeletingDestructor_6003e0, 0x00600400, 0},
-        {Original_ScalarDeletingDestructor_600750, &ScalarDeletingDestructor_600750, 0x00600770, 0},
-        {Original_ScalarDeletingDestructor_600ac0, &ScalarDeletingDestructor_600ac0, 0x00600ae0, 0},
-        {Original_ScalarDeletingDestructor_5c0720, &ScalarDeletingDestructor_5c0720, 0x005c0740, 0},
-        {Original_ScalarDeletingDestructor_5c0b90, &ScalarDeletingDestructor_5c0b90, 0x005c0d20, 0},
-        {Original_ScalarDeletingDestructor_5c4d10, &ScalarDeletingDestructor_5c4d10, 0x005c4d30, 0},
-        {Original_ScalarDeletingDestructor_5d9ba0, &ScalarDeletingDestructor_5d9ba0, 0x005d9bc0, 0},
-        {Original_ScalarDeletingDestructor_5d9ea0, &ScalarDeletingDestructor_5d9ea0, 0x005da200, 0},
-        {Original_ScalarDeletingDestructor_5da880, &ScalarDeletingDestructor_5da880, 0x005dac50, 0},
-        {Original_ScalarDeletingDestructor_5dc550, &ScalarDeletingDestructor_5dc550, 0x005dc6f0, 0},
-        {Original_ScalarDeletingDestructor_5dca20, &ScalarDeletingDestructor_5dca20, 0x005dca40, 0},
-        {Original_ScalarDeletingDestructor_5e04c0, &ScalarDeletingDestructor_5e04c0, 0x00411980, 0},
-        {Original_ScalarDeletingDestructor_44ebe0, &ScalarDeletingDestructor_44ebe0, 0x005dc350, 0x0},
-        {Original_ScalarDeletingDestructor_450bf0, &ScalarDeletingDestructor_450bf0, 0x00450c10, 0x0},
-        {Original_ScalarDeletingDestructor_44ec10, &ScalarDeletingDestructor_44ec10, 0x0044ec50, 0x48c},
-        {Original_ScalarDeletingDestructor_44ef80, &ScalarDeletingDestructor_44ef80, 0x0044efc0, 0x534},
-        {Original_ScalarDeletingDestructor_44f300, &ScalarDeletingDestructor_44f300, 0x0044f340, 0x594},
-        {Original_ScalarDeletingDestructor_44f6b0, &ScalarDeletingDestructor_44f6b0, 0x0043d090, 0x10c},
-        {Original_ScalarDeletingDestructor_44f740, &ScalarDeletingDestructor_44f740, 0x0044f780, 0x224},
-        {Original_ScalarDeletingDestructor_44f970, &ScalarDeletingDestructor_44f970, 0x00441850, 0x60bc},
-        {Original_ScalarDeletingDestructor_405360, &ScalarDeletingDestructor_405360, 0, 0},
-        {Original_ScalarDeletingDestructor_4281d0, &ScalarDeletingDestructor_4281d0, 0, 0},
-        {Original_ScalarDeletingDestructor_41c560, &ScalarDeletingDestructor_41c560, 0x0041c580, 0x0},
-        {Original_ScalarDeletingDestructor_41de80, &ScalarDeletingDestructor_41de80, 0x0041dea0, 0x0},
-        {Original_ScalarDeletingDestructor_428230, &ScalarDeletingDestructor_428230, 0x00427ea0, 0x0},
-        {Original_ScalarDeletingDestructor_428250, &ScalarDeletingDestructor_428250, 0x00427f10, 0x0},
-        {Original_ScalarDeletingDestructor_428270, &ScalarDeletingDestructor_428270, 0x00428290, 0x0},
-        {Original_ScalarDeletingDestructor_428320, &ScalarDeletingDestructor_428320, 0x00427fe0, 0x0},
-        {Original_ScalarDeletingDestructor_428340, &ScalarDeletingDestructor_428340, 0x00428070, 0x0},
-        {Original_ScalarDeletingDestructor_428360, &ScalarDeletingDestructor_428360, 0x00428120, 0x0},
-        {Original_ScalarDeletingDestructor_428380, &ScalarDeletingDestructor_428380, 0x004283a0, 0x0},
-        {Original_ScalarDeletingDestructor_429730, &ScalarDeletingDestructor_429730, 0x004275e0, 0x0},
-        {Original_ScalarDeletingDestructor_429c30, &ScalarDeletingDestructor_429c30, 0x00429c70, 0x10c},
-        {Original_ScalarDeletingDestructor_42a060, &ScalarDeletingDestructor_42a060, 0x0042a0a0, 0xc4},
-        {Original_ScalarDeletingDestructor_42a250, &ScalarDeletingDestructor_42a250, 0x0042a280, 0x68},
-        {Original_ScalarDeletingDestructor_42a340, &ScalarDeletingDestructor_42a340, 0x0042a380, 0x434},
-        {Original_ScalarDeletingDestructor_42a630, &ScalarDeletingDestructor_42a630, 0x00416da0, 0x80},
-        {Original_ScalarDeletingDestructor_42a8c0, &ScalarDeletingDestructor_42a8c0, 0x004180a0, 0x3c},
-        {Original_ScalarDeletingDestructor_42a980, &ScalarDeletingDestructor_42a980, 0x0041a900, 0x50},
-        {Original_ScalarDeletingDestructor_42aa60, &ScalarDeletingDestructor_42aa60, 0x0041b630, 0x60},
-        {Original_ScalarDeletingDestructor_42ab40, &ScalarDeletingDestructor_42ab40, 0x0042ab70, 0x74},
-        {Original_ScalarDeletingDestructor_42ad20, &ScalarDeletingDestructor_42ad20, 0x00421f50, 0x70},
-        {Original_ScalarDeletingDestructor_42ae10, &ScalarDeletingDestructor_42ae10, 0x0041e210, 0xb8},
-        {Original_ScalarDeletingDestructor_42b0c0, &ScalarDeletingDestructor_42b0c0, 0x0042b100, 0x224},
-        {Original_ScalarDeletingDestructor_42b600, &ScalarDeletingDestructor_42b600, 0x00423870, 0x59c},
-        {Original_ScalarDeletingDestructor_42b770, &ScalarDeletingDestructor_42b770, 0x0041f010, 0x2f4},
-        {Original_ScalarDeletingDestructor_42c310, &ScalarDeletingDestructor_42c310, 0x0042c340, 0x4},
-        {Original_ScalarDeletingDestructor_42c9b0, &ScalarDeletingDestructor_42c9b0, 0x0042ca00, 0x0},
-        {Original_ScalarDeletingDestructor_430440, &ScalarDeletingDestructor_430440, 0x00430460, 0x0},
-        {Original_ScalarDeletingDestructor_4308b0, &ScalarDeletingDestructor_4308b0, 0x004308e0, 0x4},
-        {Original_ScalarDeletingDestructor_457d30, &ScalarDeletingDestructor_457d30, 0x00457a90, 0x0},
-        {Original_ScalarDeletingDestructor_457d50, &ScalarDeletingDestructor_457d50, 0x00457bb0, 0x0},
-        {Original_ScalarDeletingDestructor_457d70, &ScalarDeletingDestructor_457d70, 0x00457d90, 0x0},
-        {Original_ScalarDeletingDestructor_457e80, &ScalarDeletingDestructor_457e80, 0x00457cb0, 0x0},
-        {Original_ScalarDeletingDestructor_45ad40, &ScalarDeletingDestructor_45ad40, 0x0045ad60, 0x0},
-        {Original_ScalarDeletingDestructor_45d4e0, &ScalarDeletingDestructor_45d4e0, 0x0045d500, 0x0},
-        {Original_ScalarDeletingDestructor_45d560, &ScalarDeletingDestructor_45d560, 0x0045d580, 0x0},
-        {Original_ScalarDeletingDestructor_462b80, &ScalarDeletingDestructor_462b80, 0x004628f0, 0x0},
-        {Original_ScalarDeletingDestructor_462ba0, &ScalarDeletingDestructor_462ba0, 0x00462bc0, 0x0},
-        {Original_ScalarDeletingDestructor_4639a0, &ScalarDeletingDestructor_4639a0, 0x00463020, 0x0},
-        {Original_ScalarDeletingDestructor_469050, &ScalarDeletingDestructor_469050, 0x00469070, 0x0},
-        {Original_ScalarDeletingDestructor_497e20, &ScalarDeletingDestructor_497e20, 0x00497e40, 0x0},
-        {Original_ScalarDeletingDestructor_499370, &ScalarDeletingDestructor_499370, 0x00499150, 0x0},
-        {Original_ScalarDeletingDestructor_499390, &ScalarDeletingDestructor_499390, 0x00499290, 0x0},
-        {Original_ScalarDeletingDestructor_49a190, &ScalarDeletingDestructor_49a190, 0x0049a1d0, 0x158},
-        {Original_ScalarDeletingDestructor_49a4b0, &ScalarDeletingDestructor_49a4b0, 0x00492620, 0x1a8},
-        {Original_ScalarDeletingDestructor_49a630, &ScalarDeletingDestructor_49a630, 0x00492c50, 0xf4},
-        {Original_ScalarDeletingDestructor_49a7a0, &ScalarDeletingDestructor_49a7a0, 0x0049a7e0, 0x96c},
-        {Original_ScalarDeletingDestructor_49ab60, &ScalarDeletingDestructor_49ab60, 0x00486950, 0x32e4},
-        {Original_ScalarDeletingDestructor_49acd0, &ScalarDeletingDestructor_49acd0, 0x0049ad10, 0xbe0},
-        {Original_ScalarDeletingDestructor_49b180, &ScalarDeletingDestructor_49b180, 0x0049b1c0, 0xaa4},
-        {Original_ScalarDeletingDestructor_49b4a0, &ScalarDeletingDestructor_49b4a0, 0x004797e0, 0xaec},
-        {Original_ScalarDeletingDestructor_49b9d0, &ScalarDeletingDestructor_49b9d0, 0x004816f0, 0x269c},
-        {Original_ScalarDeletingDestructor_49bb40, &ScalarDeletingDestructor_49bb40, 0x00492270, 0x73c},
-        {Original_ScalarDeletingDestructor_49bcb0, &ScalarDeletingDestructor_49bcb0, 0x0049bcf0, 0xcfc},
-        {Original_ScalarDeletingDestructor_49da90, &ScalarDeletingDestructor_49da90, 0x0049dab0, 0x0},
-        {Original_ScalarDeletingDestructor_4a6c00, &ScalarDeletingDestructor_4a6c00, 0x004a6a40, 0x0},
-        {Original_ScalarDeletingDestructor_4a6c20, &ScalarDeletingDestructor_4a6c20, 0x004a6c40, 0x0},
-        {Original_ScalarDeletingDestructor_4a6ca0, &ScalarDeletingDestructor_4a6ca0, 0x004a6b40, 0x0},
-        {Original_ScalarDeletingDestructor_4a6cc0, &ScalarDeletingDestructor_4a6cc0, 0x004a6ce0, 0x0},
-        {Original_ScalarDeletingDestructor_4a7840, &ScalarDeletingDestructor_4a7840, 0x004a7860, 0x0},
-        {Original_ScalarDeletingDestructor_4a8e70, &ScalarDeletingDestructor_4a8e70, 0x004a8e10, 0x0},
-        {Original_ScalarDeletingDestructor_4a8e90, &ScalarDeletingDestructor_4a8e90, 0x004a8eb0, 0x0},
+        Case(Original_ScalarDeletingDestructor_44cd30, &ScalarDeletingDestructor_44cd30, 0x0044c4e0, 0),
+        Case(Original_ScalarDeletingDestructor_44cd50, &ScalarDeletingDestructor_44cd50, 0x0044c580, 0),
+        Case(Original_ScalarDeletingDestructor_44cdb0, &ScalarDeletingDestructor_44cdb0, 0x0044cb20, 0),
+        Case(Original_ScalarDeletingDestructor_44cdd0, &ScalarDeletingDestructor_44cdd0, 0x0044cbe0, 0),
+        Case(Original_ScalarDeletingDestructor_462c30, &ScalarDeletingDestructor_462c30, 0x004629a0, 0),
+        Case(Original_ScalarDeletingDestructor_468310, &ScalarDeletingDestructor_468310, 0x004627b0, 0),
+        Case(Original_ScalarDeletingDestructor_4724a0, &ScalarDeletingDestructor_4724a0, 0x00472060, 0),
+        Case(Original_ScalarDeletingDestructor_4724c0, &ScalarDeletingDestructor_4724c0, 0x00472120, 0),
+        Case(Original_ScalarDeletingDestructor_472560, &ScalarDeletingDestructor_472560, 0x00472580, 0),
+        Case(Original_ScalarDeletingDestructor_4725e0, &ScalarDeletingDestructor_4725e0, 0x00472600, 0),
+        Case(Original_ScalarDeletingDestructor_5416f0, &ScalarDeletingDestructor_5416f0, 0x00541690, 0),
+        Case(Original_ScalarDeletingDestructor_5bdc50, &ScalarDeletingDestructor_5bdc50, 0x005bdbd0, 0),
+        Case(Original_ScalarDeletingDestructor_5ddcd0, &ScalarDeletingDestructor_5ddcd0, 0x005dd760, 0),
+        Case(Original_ScalarDeletingDestructor_5ddcf0, &ScalarDeletingDestructor_5ddcf0, 0x005dd8a0, 0),
+        Case(Original_ScalarDeletingDestructor_5ddd10, &ScalarDeletingDestructor_5ddd10, 0x005dd9c0, 0),
+        Case(Original_ScalarDeletingDestructor_5ddd30, &ScalarDeletingDestructor_5ddd30, 0x005ddaf0, 0),
+        Case(Original_ScalarDeletingDestructor_5ddd50, &ScalarDeletingDestructor_5ddd50, 0x005ddd70, 0),
+        Case(Original_ScalarDeletingDestructor_5ddde0, &ScalarDeletingDestructor_5ddde0, 0x005ddba0, 0),
+        Case(Original_ScalarDeletingDestructor_5f3f20, &ScalarDeletingDestructor_5f3f20, 0x005f3de0, 0),
+        Case(Original_ScalarDeletingDestructor_609db0, &ScalarDeletingDestructor_609db0, 0x00609940, 0),
+        Case(Original_ScalarDeletingDestructor_609dd0, &ScalarDeletingDestructor_609dd0, 0x00609aa0, 0),
+        Case(Original_ScalarDeletingDestructor_609df0, &ScalarDeletingDestructor_609df0, 0x00609bb0, 0),
+        Case(Original_ScalarDeletingDestructor_609e10, &ScalarDeletingDestructor_609e10, 0x00609c40, 0),
+        Case(Original_ScalarDeletingDestructor_609e30, &ScalarDeletingDestructor_609e30, 0x00609d10, 0),
+        Case(Original_ScalarDeletingDestructor_44e300, &ScalarDeletingDestructor_44e300, 0x00401b60, 0),
+        Case(Original_ScalarDeletingDestructor_44e320, &ScalarDeletingDestructor_44e320, 0x00441740, 0),
+        Case(Original_ScalarDeletingDestructor_4639c0, &ScalarDeletingDestructor_4639c0, 0x0045f060, 0),
+        Case(Original_ScalarDeletingDestructor_46db20, &ScalarDeletingDestructor_46db20, 0x0049d980, 0),
+        Case(Original_ScalarDeletingDestructor_41d990, &ScalarDeletingDestructor_41d990, 0x0041d9b0, 0),
+        Case(Original_ScalarDeletingDestructor_4993d0, &ScalarDeletingDestructor_4993d0, 0x00499620, 0),
+        Case(Original_ScalarDeletingDestructor_49cb50, &ScalarDeletingDestructor_49cb50, 0x00434680, 0),
+        Case(Original_ScalarDeletingDestructor_4a5b20, &ScalarDeletingDestructor_4a5b20, 0x004a5b50, 0),
+        Case(Original_ScalarDeletingDestructor_42a710, &ScalarDeletingDestructor_42a710, 0x0042a750, 0x98),
+        Case(Original_ScalarDeletingDestructor_42af60, &ScalarDeletingDestructor_42af60, 0x00421fc0, 0x444),
+        Case(Original_ScalarDeletingDestructor_42b340, &ScalarDeletingDestructor_42b340, 0x0042b380, 0x66c),
+        Case(Original_ScalarDeletingDestructor_49b610, &ScalarDeletingDestructor_49b610, 0x0049b650, 0x914),
+        Case(Original_ScalarDeletingDestructor_40a1b0, &ScalarDeletingDestructor_40a1b0, 0x00409d50, 0),
+        Case(Original_ScalarDeletingDestructor_414390, &ScalarDeletingDestructor_414390, 0x004143b0, 0),
+        Case(Original_ScalarDeletingDestructor_4281f0, &ScalarDeletingDestructor_4281f0, 0x00427de0, 0),
+        Case(Original_ScalarDeletingDestructor_428210, &ScalarDeletingDestructor_428210, 0x00427e40, 0),
+        Case(Original_ScalarDeletingDestructor_4375d0, &ScalarDeletingDestructor_4375d0, 0x004141a0, 0),
+        Case(Original_ScalarDeletingDestructor_437610, &ScalarDeletingDestructor_437610, 0x00437570, 0),
+        Case(Original_ScalarDeletingDestructor_44cd70, &ScalarDeletingDestructor_44cd70, 0x0044c980, 0),
+        Case(Original_ScalarDeletingDestructor_44cd90, &ScalarDeletingDestructor_44cd90, 0x0044caa0, 0),
+        Case(Original_ScalarDeletingDestructor_44cdf0, &ScalarDeletingDestructor_44cdf0, 0x0044cca0, 0),
+        Case(Original_ScalarDeletingDestructor_457d10, &ScalarDeletingDestructor_457d10, 0x00457a10, 0),
+        Case(Original_ScalarDeletingDestructor_462b60, &ScalarDeletingDestructor_462b60, 0x00462870, 0),
+        Case(Original_ScalarDeletingDestructor_462c50, &ScalarDeletingDestructor_462c50, 0x00462b00, 0),
+        Case(Original_ScalarDeletingDestructor_4724e0, &ScalarDeletingDestructor_4724e0, 0x004721c0, 0),
+        Case(Original_ScalarDeletingDestructor_472500, &ScalarDeletingDestructor_472500, 0x00472240, 0),
+        Case(Original_ScalarDeletingDestructor_472520, &ScalarDeletingDestructor_472520, 0x004722e0, 0),
+        Case(Original_ScalarDeletingDestructor_472540, &ScalarDeletingDestructor_472540, 0x00472360, 0),
+        Case(Original_ScalarDeletingDestructor_4726c0, &ScalarDeletingDestructor_4726c0, 0x00472440, 0),
+        Case(Original_ScalarDeletingDestructor_499350, &ScalarDeletingDestructor_499350, 0x004990c0, 0),
+        Case(Original_ScalarDeletingDestructor_4993b0, &ScalarDeletingDestructor_4993b0, 0x004992f0, 0),
+        Case(Original_ScalarDeletingDestructor_4375f0, &ScalarDeletingDestructor_4375f0, 0x00414240, 0),
+        Case(Original_ScalarDeletingDestructor_414b90, &ScalarDeletingDestructor_414b90, 0x004a04d0, 0),
+        Case(Original_ScalarDeletingDestructor_5c23b0, &ScalarDeletingDestructor_5c23b0, 0x005c23d0, 0),
+        Case(Original_ScalarDeletingDestructor_5c2780, &ScalarDeletingDestructor_5c2780, 0x005c27a0, 0),
+        Case(Original_ScalarDeletingDestructor_5c1810, &ScalarDeletingDestructor_5c1810, 0x005c1830, 0),
+        Case(Original_ScalarDeletingDestructor_5b88c0, &ScalarDeletingDestructor_5b88c0, 0x005b88e0, 0),
+        Case(Original_ScalarDeletingDestructor_5c34b0, &ScalarDeletingDestructor_5c34b0, 0x005c33e0, 0),
+        Case(Original_ScalarDeletingDestructor_5c34d0, &ScalarDeletingDestructor_5c34d0, 0x005c3450, 0),
+        Case(Original_ScalarDeletingDestructor_5ffb20, &ScalarDeletingDestructor_5ffb20, 0x005ffa60, 0),
+        Case(Original_ScalarDeletingDestructor_5ffb40, &ScalarDeletingDestructor_5ffb40, 0x005ffb60, 0),
+        Case(Original_ScalarDeletingDestructor_5ffbc0, &ScalarDeletingDestructor_5ffbc0, 0x005ffac0, 0),
+        Case(Original_ScalarDeletingDestructor_5ffbe0, &ScalarDeletingDestructor_5ffbe0, 0x005ffc00, 0),
+        Case(Original_ScalarDeletingDestructor_614130, &ScalarDeletingDestructor_614130, 0x00614150, 0),
+        Case(Original_ScalarDeletingDestructor_5b93a0, &ScalarDeletingDestructor_5b93a0, 0x005b94c0, 0),
+        Case(Original_ScalarDeletingDestructor_5be3c0, &ScalarDeletingDestructor_5be3c0, 0x005be3e0, 0),
+        Case(Original_ScalarDeletingDestructor_5bfff0, &ScalarDeletingDestructor_5bfff0, 0x005c0010, 0),
+        Case(Original_ScalarDeletingDestructor_60e590, &ScalarDeletingDestructor_60e590, 0x0060e490, 0),
+        Case(Original_ScalarDeletingDestructor_60e5b0, &ScalarDeletingDestructor_60e5b0, 0x005b93c0, 0),
+        Case(Original_ScalarDeletingDestructor_610810, &ScalarDeletingDestructor_610810, 0x00610830, 0),
+        Case(Original_ScalarDeletingDestructor_612770, &ScalarDeletingDestructor_612770, 0x00612790, 0),
+        Case(Original_ScalarDeletingDestructor_612c60, &ScalarDeletingDestructor_612c60, 0x00612d80, 0),
+        Case(Original_ScalarDeletingDestructor_613320, &ScalarDeletingDestructor_613320, 0x00613340, 0),
+        Case(Original_ScalarDeletingDestructor_613bb0, &ScalarDeletingDestructor_613bb0, 0x00613bd0, 0),
+        Case(Original_ScalarDeletingDestructor_614ee0, &ScalarDeletingDestructor_614ee0, 0x00612c80, 0),
+        Case(Original_ScalarDeletingDestructor_615150, &ScalarDeletingDestructor_615150, 0x00615170, 0),
+        Case(Original_ScalarDeletingDestructor_6003e0, &ScalarDeletingDestructor_6003e0, 0x00600400, 0),
+        Case(Original_ScalarDeletingDestructor_600750, &ScalarDeletingDestructor_600750, 0x00600770, 0),
+        Case(Original_ScalarDeletingDestructor_600ac0, &ScalarDeletingDestructor_600ac0, 0x00600ae0, 0),
+        Case(Original_ScalarDeletingDestructor_5c0720, &ScalarDeletingDestructor_5c0720, 0x005c0740, 0),
+        Case(Original_ScalarDeletingDestructor_5c0b90, &ScalarDeletingDestructor_5c0b90, 0x005c0d20, 0),
+        Case(Original_ScalarDeletingDestructor_5c4d10, &ScalarDeletingDestructor_5c4d10, 0x005c4d30, 0),
+        Case(Original_ScalarDeletingDestructor_5d9ba0, &ScalarDeletingDestructor_5d9ba0, 0x005d9bc0, 0),
+        Case(Original_ScalarDeletingDestructor_5d9ea0, &ScalarDeletingDestructor_5d9ea0, 0x005da200, 0),
+        Case(Original_ScalarDeletingDestructor_5da880, &ScalarDeletingDestructor_5da880, 0x005dac50, 0),
+        Case(Original_ScalarDeletingDestructor_5dc550, &ScalarDeletingDestructor_5dc550, 0x005dc6f0, 0),
+        Case(Original_ScalarDeletingDestructor_5dca20, &ScalarDeletingDestructor_5dca20, 0x005dca40, 0),
+        Case(Original_ScalarDeletingDestructor_5e04c0, &ScalarDeletingDestructor_5e04c0, 0x00411980, 0),
+        Case(Original_ScalarDeletingDestructor_44ebe0, &ScalarDeletingDestructor_44ebe0, 0x005dc350, 0x0),
+        Case(Original_ScalarDeletingDestructor_450bf0, &ScalarDeletingDestructor_450bf0, 0x00450c10, 0x0),
+        Case(Original_ScalarDeletingDestructor_44ec10, &ScalarDeletingDestructor_44ec10, 0x0044ec50, 0x48c),
+        Case(Original_ScalarDeletingDestructor_44ef80, &ScalarDeletingDestructor_44ef80, 0x0044efc0, 0x534),
+        Case(Original_ScalarDeletingDestructor_44f300, &ScalarDeletingDestructor_44f300, 0x0044f340, 0x594),
+        Case(Original_ScalarDeletingDestructor_44f6b0, &ScalarDeletingDestructor_44f6b0, 0x0043d090, 0x10c),
+        Case(Original_ScalarDeletingDestructor_44f740, &ScalarDeletingDestructor_44f740, 0x0044f780, 0x224),
+        Case(Original_ScalarDeletingDestructor_44f970, &ScalarDeletingDestructor_44f970, 0x00441850, 0x60bc),
+        Case(Original_ScalarDeletingDestructor_405360, &ScalarDeletingDestructor_405360, 0, 0),
+        Case(Original_ScalarDeletingDestructor_4281d0, &ScalarDeletingDestructor_4281d0, 0, 0),
+        Case(Original_ScalarDeletingDestructor_41c560, &ScalarDeletingDestructor_41c560, 0x0041c580, 0x0),
+        Case(Original_ScalarDeletingDestructor_41de80, &ScalarDeletingDestructor_41de80, 0x0041dea0, 0x0),
+        Case(Original_ScalarDeletingDestructor_428230, &ScalarDeletingDestructor_428230, 0x00427ea0, 0x0),
+        Case(Original_ScalarDeletingDestructor_428250, &ScalarDeletingDestructor_428250, 0x00427f10, 0x0),
+        Case(Original_ScalarDeletingDestructor_428270, &ScalarDeletingDestructor_428270, 0x00428290, 0x0),
+        Case(Original_ScalarDeletingDestructor_428320, &ScalarDeletingDestructor_428320, 0x00427fe0, 0x0),
+        Case(Original_ScalarDeletingDestructor_428340, &ScalarDeletingDestructor_428340, 0x00428070, 0x0),
+        Case(Original_ScalarDeletingDestructor_428360, &ScalarDeletingDestructor_428360, 0x00428120, 0x0),
+        Case(Original_ScalarDeletingDestructor_428380, &ScalarDeletingDestructor_428380, 0x004283a0, 0x0),
+        Case(Original_ScalarDeletingDestructor_429730, &ScalarDeletingDestructor_429730, 0x004275e0, 0x0),
+        Case(Original_ScalarDeletingDestructor_429c30, &ScalarDeletingDestructor_429c30, 0x00429c70, 0x10c),
+        Case(Original_ScalarDeletingDestructor_42a060, &ScalarDeletingDestructor_42a060, 0x0042a0a0, 0xc4),
+        Case(Original_ScalarDeletingDestructor_42a250, &ScalarDeletingDestructor_42a250, 0x0042a280, 0x68),
+        Case(Original_ScalarDeletingDestructor_42a340, &ScalarDeletingDestructor_42a340, 0x0042a380, 0x434),
+        Case(Original_ScalarDeletingDestructor_42a630, &ScalarDeletingDestructor_42a630, 0x00416da0, 0x80),
+        Case(Original_ScalarDeletingDestructor_42a8c0, &ScalarDeletingDestructor_42a8c0, 0x004180a0, 0x3c),
+        Case(Original_ScalarDeletingDestructor_42a980, &ScalarDeletingDestructor_42a980, 0x0041a900, 0x50),
+        Case(Original_ScalarDeletingDestructor_42aa60, &ScalarDeletingDestructor_42aa60, 0x0041b630, 0x60),
+        Case(Original_ScalarDeletingDestructor_42ab40, &ScalarDeletingDestructor_42ab40, 0x0042ab70, 0x74),
+        Case(Original_ScalarDeletingDestructor_42ad20, &ScalarDeletingDestructor_42ad20, 0x00421f50, 0x70),
+        Case(Original_ScalarDeletingDestructor_42ae10, &ScalarDeletingDestructor_42ae10, 0x0041e210, 0xb8),
+        Case(Original_ScalarDeletingDestructor_42b0c0, &ScalarDeletingDestructor_42b0c0, 0x0042b100, 0x224),
+        Case(Original_ScalarDeletingDestructor_42b600, &ScalarDeletingDestructor_42b600, 0x00423870, 0x59c),
+        Case(Original_ScalarDeletingDestructor_42b770, &ScalarDeletingDestructor_42b770, 0x0041f010, 0x2f4),
+        Case(Original_ScalarDeletingDestructor_42c310, &ScalarDeletingDestructor_42c310, 0x0042c340, 0x4),
+        Case(Original_ScalarDeletingDestructor_42c9b0, &ScalarDeletingDestructor_42c9b0, 0x0042ca00, 0x0),
+        Case(Original_ScalarDeletingDestructor_430440, &ScalarDeletingDestructor_430440, 0x00430460, 0x0),
+        Case(Original_ScalarDeletingDestructor_4308b0, &ScalarDeletingDestructor_4308b0, 0x004308e0, 0x4),
+        Case(Original_ScalarDeletingDestructor_457d30, &ScalarDeletingDestructor_457d30, 0x00457a90, 0x0),
+        Case(Original_ScalarDeletingDestructor_457d50, &ScalarDeletingDestructor_457d50, 0x00457bb0, 0x0),
+        Case(Original_ScalarDeletingDestructor_457d70, &ScalarDeletingDestructor_457d70, 0x00457d90, 0x0),
+        Case(Original_ScalarDeletingDestructor_457e80, &ScalarDeletingDestructor_457e80, 0x00457cb0, 0x0),
+        Case(Original_ScalarDeletingDestructor_45ad40, &ScalarDeletingDestructor_45ad40, 0x0045ad60, 0x0),
+        Case(Original_ScalarDeletingDestructor_45d4e0, &ScalarDeletingDestructor_45d4e0, 0x0045d500, 0x0),
+        Case(Original_ScalarDeletingDestructor_45d560, &ScalarDeletingDestructor_45d560, 0x0045d580, 0x0),
+        Case(Original_ScalarDeletingDestructor_462b80, &ScalarDeletingDestructor_462b80, 0x004628f0, 0x0),
+        Case(Original_ScalarDeletingDestructor_462ba0, &ScalarDeletingDestructor_462ba0, 0x00462bc0, 0x0),
+        Case(Original_ScalarDeletingDestructor_4639a0, &ScalarDeletingDestructor_4639a0, 0x00463020, 0x0),
+        Case(Original_ScalarDeletingDestructor_469050, &ScalarDeletingDestructor_469050, 0x00469070, 0x0),
+        Case(Original_ScalarDeletingDestructor_497e20, &ScalarDeletingDestructor_497e20, 0x00497e40, 0x0),
+        Case(Original_ScalarDeletingDestructor_499370, &ScalarDeletingDestructor_499370, 0x00499150, 0x0),
+        Case(Original_ScalarDeletingDestructor_499390, &ScalarDeletingDestructor_499390, 0x00499290, 0x0),
+        Case(Original_ScalarDeletingDestructor_49a190, &ScalarDeletingDestructor_49a190, 0x0049a1d0, 0x158),
+        Case(Original_ScalarDeletingDestructor_49a4b0, &ScalarDeletingDestructor_49a4b0, 0x00492620, 0x1a8),
+        Case(Original_ScalarDeletingDestructor_49a630, &ScalarDeletingDestructor_49a630, 0x00492c50, 0xf4),
+        Case(Original_ScalarDeletingDestructor_49a7a0, &ScalarDeletingDestructor_49a7a0, 0x0049a7e0, 0x96c),
+        Case(Original_ScalarDeletingDestructor_49ab60, &ScalarDeletingDestructor_49ab60, 0x00486950, 0x32e4),
+        Case(Original_ScalarDeletingDestructor_49acd0, &ScalarDeletingDestructor_49acd0, 0x0049ad10, 0xbe0),
+        Case(Original_ScalarDeletingDestructor_49b180, &ScalarDeletingDestructor_49b180, 0x0049b1c0, 0xaa4),
+        Case(Original_ScalarDeletingDestructor_49b4a0, &ScalarDeletingDestructor_49b4a0, 0x004797e0, 0xaec),
+        Case(Original_ScalarDeletingDestructor_49b9d0, &ScalarDeletingDestructor_49b9d0, 0x004816f0, 0x269c),
+        Case(Original_ScalarDeletingDestructor_49bb40, &ScalarDeletingDestructor_49bb40, 0x00492270, 0x73c),
+        Case(Original_ScalarDeletingDestructor_49bcb0, &ScalarDeletingDestructor_49bcb0, 0x0049bcf0, 0xcfc),
+        Case(Original_ScalarDeletingDestructor_49da90, &ScalarDeletingDestructor_49da90, 0x0049dab0, 0x0),
+        Case(Original_ScalarDeletingDestructor_4a6c00, &ScalarDeletingDestructor_4a6c00, 0x004a6a40, 0x0),
+        Case(Original_ScalarDeletingDestructor_4a6c20, &ScalarDeletingDestructor_4a6c20, 0x004a6c40, 0x0),
+        Case(Original_ScalarDeletingDestructor_4a6ca0, &ScalarDeletingDestructor_4a6ca0, 0x004a6b40, 0x0),
+        Case(Original_ScalarDeletingDestructor_4a6cc0, &ScalarDeletingDestructor_4a6cc0, 0x004a6ce0, 0x0),
+        Case(Original_ScalarDeletingDestructor_4a7840, &ScalarDeletingDestructor_4a7840, 0x004a7860, 0x0),
+        Case(Original_ScalarDeletingDestructor_4a8e70, &ScalarDeletingDestructor_4a8e70, 0x004a8e10, 0x0),
+        Case(Original_ScalarDeletingDestructor_4a8e90, &ScalarDeletingDestructor_4a8e90, 0x004a8eb0, 0x0),
         // wip/app-r4: the framework classes'
-        {Original_ScalarDeletingDestructor_5b5d10, &ScalarDeletingDestructor_5b5d10, 0x005b5d30, 0x0},
-        {Original_ScalarDeletingDestructor_5b6d50, &ScalarDeletingDestructor_5b6d50, 0x005b6d70, 0x0},
-        {Original_ScalarDeletingDestructor_5b7c70, &ScalarDeletingDestructor_5b7c70, 0x005b7950, 0x0},
-        {Original_ScalarDeletingDestructor_5b7c90, &ScalarDeletingDestructor_5b7c90, 0x005b79c0, 0x0},
-        {Original_ScalarDeletingDestructor_5b7cb0, &ScalarDeletingDestructor_5b7cb0, 0x005b7a30, 0x0},
-        {Original_ScalarDeletingDestructor_5b7cd0, &ScalarDeletingDestructor_5b7cd0, 0x005b7ac0, 0x0},
-        {Original_ScalarDeletingDestructor_5b7cf0, &ScalarDeletingDestructor_5b7cf0, 0x005b7c10, 0x0},
-        {Original_ScalarDeletingDestructor_5b7d70, &ScalarDeletingDestructor_5b7d70, 0x005b7d90, 0x0},
-        {Original_ScalarDeletingDestructor_5b7e30, &ScalarDeletingDestructor_5b7e30, 0x005b7e50, 0x0},
-        {Original_ScalarDeletingDestructor_5b8440, &ScalarDeletingDestructor_5b8440, 0x005b8460, 0x0},
-        {Original_ScalarDeletingDestructor_5b8540, &ScalarDeletingDestructor_5b8540, 0x005b7670, 0x0},
-        {Original_ScalarDeletingDestructor_5b8fe0, &ScalarDeletingDestructor_5b8fe0, 0x006100c0, 0x0},
-        {Original_ScalarDeletingDestructor_5b9e00, &ScalarDeletingDestructor_5b9e00, 0x005b9e40, 0x0},
-        {Original_ScalarDeletingDestructor_5b9e20, &ScalarDeletingDestructor_5b9e20, 0x005befd0, 0x0},
-        {Original_ScalarDeletingDestructor_5ba1a0, &ScalarDeletingDestructor_5ba1a0, 0x005ba1c0, 0x0},
-        {Original_ScalarDeletingDestructor_60bc80, &ScalarDeletingDestructor_60bc80, 0x00423a10, 0x0},
-        {Original_ScalarDeletingDestructor_60be90, &ScalarDeletingDestructor_60be90, 0x0060beb0, 0x0},
-        {Original_ScalarDeletingDestructor_60f980, &ScalarDeletingDestructor_60f980, 0x0060f9a0, 0x0},
-        {Original_ScalarDeletingDestructor_60fe70, &ScalarDeletingDestructor_60fe70, 0x0060fe90, 0x0},
-        {Original_ScalarDeletingDestructor_612040, &ScalarDeletingDestructor_612040, 0x00612060, 0x0},
-        {Original_ScalarDeletingDestructor_6154e0, &ScalarDeletingDestructor_6154e0, 0x00615500, 0x0},
-        {Original_ScalarDeletingDestructor_616110, &ScalarDeletingDestructor_616110, 0x00616050, 0x0},
-        {Original_ScalarDeletingDestructor_616130, &ScalarDeletingDestructor_616130, 0x00616150, 0x0},
-        {Original_ScalarDeletingDestructor_616300, &ScalarDeletingDestructor_616300, 0x00616320, 0x0},
-        {Original_ScalarDeletingDestructor_616440, &ScalarDeletingDestructor_616440, 0x00616490, 0x0},
-        {Original_ScalarDeletingDestructor_6195e0, &ScalarDeletingDestructor_6195e0, 0x00619600, 0x0},
-        {Original_ScalarDeletingDestructor_61ab10, &ScalarDeletingDestructor_61ab10, 0x0061aab0, 0x0},
-        {Original_ScalarDeletingDestructor_5b6070, &ScalarDeletingDestructor_5b6070, 0x005b60a0, 0x4},
-        {Original_ScalarDeletingDestructor_5b6570, &ScalarDeletingDestructor_5b6570, 0x005b65a0, 0x4},
-        {Original_ScalarDeletingDestructor_60bf90, &ScalarDeletingDestructor_60bf90, 0x0060bfe0, 0x4},
-        {Original_ScalarDeletingDestructor_60ca00, &ScalarDeletingDestructor_60ca00, 0x0060c790, 0x4},
-        {Original_ScalarDeletingDestructor_60cf70, &ScalarDeletingDestructor_60cf70, 0x0060cfa0, 0x4},
-        {Original_ScalarDeletingDestructor_60dfc0, &ScalarDeletingDestructor_60dfc0, 0x0060dff0, 0x4},
+        Case(Original_ScalarDeletingDestructor_5b5d10, &ScalarDeletingDestructor_5b5d10, 0x005b5d30, 0x0),
+        Case(Original_ScalarDeletingDestructor_5b6d50, &ScalarDeletingDestructor_5b6d50, 0x005b6d70, 0x0),
+        Case(Original_ScalarDeletingDestructor_5b7c70, &ScalarDeletingDestructor_5b7c70, 0x005b7950, 0x0),
+        Case(Original_ScalarDeletingDestructor_5b7c90, &ScalarDeletingDestructor_5b7c90, 0x005b79c0, 0x0),
+        Case(Original_ScalarDeletingDestructor_5b7cb0, &ScalarDeletingDestructor_5b7cb0, 0x005b7a30, 0x0),
+        Case(Original_ScalarDeletingDestructor_5b7cd0, &ScalarDeletingDestructor_5b7cd0, 0x005b7ac0, 0x0),
+        Case(Original_ScalarDeletingDestructor_5b7cf0, &ScalarDeletingDestructor_5b7cf0, 0x005b7c10, 0x0),
+        Case(Original_ScalarDeletingDestructor_5b7d70, &ScalarDeletingDestructor_5b7d70, 0x005b7d90, 0x0),
+        Case(Original_ScalarDeletingDestructor_5b7e30, &ScalarDeletingDestructor_5b7e30, 0x005b7e50, 0x0),
+        Case(Original_ScalarDeletingDestructor_5b8440, &ScalarDeletingDestructor_5b8440, 0x005b8460, 0x0),
+        Case(Original_ScalarDeletingDestructor_5b8540, &ScalarDeletingDestructor_5b8540, 0x005b7670, 0x0),
+        Case(Original_ScalarDeletingDestructor_5b8fe0, &ScalarDeletingDestructor_5b8fe0, 0x006100c0, 0x0),
+        Case(Original_ScalarDeletingDestructor_5b9e00, &ScalarDeletingDestructor_5b9e00, 0x005b9e40, 0x0),
+        Case(Original_ScalarDeletingDestructor_5b9e20, &ScalarDeletingDestructor_5b9e20, 0x005befd0, 0x0),
+        Case(Original_ScalarDeletingDestructor_5ba1a0, &ScalarDeletingDestructor_5ba1a0, 0x005ba1c0, 0x0),
+        Case(Original_ScalarDeletingDestructor_60bc80, &ScalarDeletingDestructor_60bc80, 0x00423a10, 0x0),
+        Case(Original_ScalarDeletingDestructor_60be90, &ScalarDeletingDestructor_60be90, 0x0060beb0, 0x0),
+        Case(Original_ScalarDeletingDestructor_60f980, &ScalarDeletingDestructor_60f980, 0x0060f9a0, 0x0),
+        Case(Original_ScalarDeletingDestructor_60fe70, &ScalarDeletingDestructor_60fe70, 0x0060fe90, 0x0),
+        Case(Original_ScalarDeletingDestructor_612040, &ScalarDeletingDestructor_612040, 0x00612060, 0x0),
+        Case(Original_ScalarDeletingDestructor_6154e0, &ScalarDeletingDestructor_6154e0, 0x00615500, 0x0),
+        Case(Original_ScalarDeletingDestructor_616110, &ScalarDeletingDestructor_616110, 0x00616050, 0x0),
+        Case(Original_ScalarDeletingDestructor_616130, &ScalarDeletingDestructor_616130, 0x00616150, 0x0),
+        Case(Original_ScalarDeletingDestructor_616300, &ScalarDeletingDestructor_616300, 0x00616320, 0x0),
+        Case(Original_ScalarDeletingDestructor_616440, &ScalarDeletingDestructor_616440, 0x00616490, 0x0),
+        Case(Original_ScalarDeletingDestructor_6195e0, &ScalarDeletingDestructor_6195e0, 0x00619600, 0x0),
+        Case(Original_ScalarDeletingDestructor_61ab10, &ScalarDeletingDestructor_61ab10, 0x0061aab0, 0x0),
+        Case(Original_ScalarDeletingDestructor_5b6070, &ScalarDeletingDestructor_5b6070, 0x005b60a0, 0x4),
+        Case(Original_ScalarDeletingDestructor_5b6570, &ScalarDeletingDestructor_5b6570, 0x005b65a0, 0x4),
+        Case(Original_ScalarDeletingDestructor_60bf90, &ScalarDeletingDestructor_60bf90, 0x0060bfe0, 0x4),
+        Case(Original_ScalarDeletingDestructor_60ca00, &ScalarDeletingDestructor_60ca00, 0x0060c790, 0x4),
+        Case(Original_ScalarDeletingDestructor_60cf70, &ScalarDeletingDestructor_60cf70, 0x0060cfa0, 0x4),
+        Case(Original_ScalarDeletingDestructor_60dfc0, &ScalarDeletingDestructor_60dfc0, 0x0060dff0, 0x4),
     };
     return table;
 }
 
+// A complete-object destructor called with `self` as an address.
+using CompleteCall = std::function<std::uint32_t(std::uintptr_t self)>;
+
+template <typename Self>
+CompleteCall CompleteByAddress(std::uint32_t(__fastcall* function)(Self, void*)) {
+    return [function](std::uintptr_t self) -> std::uint32_t {
+        if constexpr (std::is_pointer_v<Self>) {
+            return function(reinterpret_cast<Self>(self), nullptr);
+        } else {
+            return function(self, nullptr);
+        }
+    };
+}
+
 struct CompleteCase {
-    CompleteDestructorFn original;
-    CompleteDestructorFn ours;
+    CompleteCall original;
+    CompleteCall ours;
     std::uintptr_t callee;
     std::uint32_t offset;  // the member inside the object
 };
@@ -1593,18 +1672,18 @@ struct CompleteCase {
 // before the hooks are installed, i.e. the hooked addresses (ours).
 const std::vector<CompleteCase>& CompleteCases() {
     static const std::vector<CompleteCase> table = {
-        {Original_CompleteDestructor_421fa0, &CompleteDestructor_421fa0, 0x00421fc0, 0x444},
-        {Original_CompleteDestructor_4816d0, &CompleteDestructor_4816d0, 0x0042b380, 0x66c},
-        {Original_CompleteDestructor_41e270, &CompleteDestructor_41e270, 0x0041b630, 0x60},
-        {Original_CompleteDestructor_41eff0, &CompleteDestructor_41eff0, 0x0041f010, 0x2f4},
-        {Original_CompleteDestructor_421f30, &CompleteDestructor_421f30, 0x00421f50, 0x70},
-        {Original_CompleteDestructor_423850, &CompleteDestructor_423850, 0x00416da0, 0x80},
-        {Original_CompleteDestructor_439520, &CompleteDestructor_439520, 0x0042ab70, 0x74},
-        {Original_CompleteDestructor_4416e0, &CompleteDestructor_4416e0, 0x0042a380, 0x434},
-        {Original_CompleteDestructor_441700, &CompleteDestructor_441700, 0x00423870, 0x59c},
-        {Original_CompleteDestructor_441720, &CompleteDestructor_441720, 0x0042a280, 0x68},
-        {Original_CompleteDestructor_476ef0, &CompleteDestructor_476ef0, 0x0041a900, 0x50},
-        {Original_CompleteDestructor_486930, &CompleteDestructor_486930, 0x0042b100, 0x224},
+        {CompleteByAddress(Original_CompleteDestructor_421fa0), CompleteByAddress(&CompleteDestructor_421fa0), 0x00421fc0, 0x444},
+        {CompleteByAddress(Original_CompleteDestructor_4816d0), CompleteByAddress(&CompleteDestructor_4816d0), 0x0042b380, 0x66c},
+        {CompleteByAddress(Original_CompleteDestructor_41e270), CompleteByAddress(&CompleteDestructor_41e270), 0x0041b630, 0x60},
+        {CompleteByAddress(Original_CompleteDestructor_41eff0), CompleteByAddress(&CompleteDestructor_41eff0), 0x0041f010, 0x2f4},
+        {CompleteByAddress(Original_CompleteDestructor_421f30), CompleteByAddress(&CompleteDestructor_421f30), 0x00421f50, 0x70},
+        {CompleteByAddress(Original_CompleteDestructor_423850), CompleteByAddress(&CompleteDestructor_423850), 0x00416da0, 0x80},
+        {CompleteByAddress(Original_CompleteDestructor_439520), CompleteByAddress(&CompleteDestructor_439520), 0x0042ab70, 0x74},
+        {CompleteByAddress(Original_CompleteDestructor_4416e0), CompleteByAddress(&CompleteDestructor_4416e0), 0x0042a380, 0x434},
+        {CompleteByAddress(Original_CompleteDestructor_441700), CompleteByAddress(&CompleteDestructor_441700), 0x00423870, 0x59c},
+        {CompleteByAddress(Original_CompleteDestructor_441720), CompleteByAddress(&CompleteDestructor_441720), 0x0042a280, 0x68},
+        {CompleteByAddress(Original_CompleteDestructor_476ef0), CompleteByAddress(&CompleteDestructor_476ef0), 0x0041a900, 0x50},
+        {CompleteByAddress(Original_CompleteDestructor_486930), CompleteByAddress(&CompleteDestructor_486930), 0x0042b100, 0x224},
     };
     return table;
 }
@@ -1686,10 +1765,10 @@ bool CompareDeleting(test::Context& ctx, const DeletingCase& c, int cases) {
         const std::uint32_t flags = ctx.rng().Below(4);
         const bool freed = (flags & 1) != 0;
         const Run a = RunCase(c.callee, initial.data(), freed, [&](std::uintptr_t object) {
-            return c.original(object + c.offset, nullptr, flags);
+            return c.original(object + c.offset, flags);
         });
         const Run b = RunCase(c.callee, initial.data(), freed, [&](std::uintptr_t object) {
-            return c.ours(object + c.offset, nullptr, flags);
+            return c.ours(object + c.offset, flags);
         });
         if (!S3RE_EXPECT_EQ(a.eax, b.eax) || !S3RE_EXPECT(a.calls == b.calls) ||
             !S3RE_EXPECT_MEM_EQ(a.bytes, b.bytes, sizeof(a.bytes))) {
@@ -1705,9 +1784,9 @@ bool CompareComplete(test::Context& ctx, const CompleteCase& c, int cases) {
     for (int i = 0; i < cases; ++i) {
         ctx.rng().Fill(initial.data(), initial.size());
         const Run a = RunCase(c.callee, initial.data(), false,
-                              [&](std::uintptr_t object) { return c.original(object, nullptr); });
+                              [&](std::uintptr_t object) { return c.original(object); });
         const Run b = RunCase(c.callee, initial.data(), false,
-                              [&](std::uintptr_t object) { return c.ours(object, nullptr); });
+                              [&](std::uintptr_t object) { return c.ours(object); });
         if (!S3RE_EXPECT_EQ(a.eax, b.eax) || !S3RE_EXPECT(a.calls == b.calls) ||
             !S3RE_EXPECT_MEM_EQ(a.bytes, b.bytes, sizeof(a.bytes))) {
             ctx.Fail(__FILE__, __LINE__, "  callee 0x%x case %d", c.callee, i);
@@ -1719,16 +1798,19 @@ bool CompareComplete(test::Context& ctx, const CompleteCase& c, int cases) {
 
 // Wrong implementations.
 std::uintptr_t __fastcall WrongVirtualBaseDeleting(std::uintptr_t self, void*, std::uint32_t flags) {
-    return VirtualBaseDeletingDestructor(CallAddress(S3RE_CALL(0x0042b380, game::CDropdown_Destroy)), 0x66c, self, flags) + 0x66c;  // returns `this`, not the object
+    ScalarDeletingDestructor_42b340(reinterpret_cast<game::ui::ElementThis<game::CDropdown>*>(self), nullptr, flags);
+    return self;  // `this`, not the object
 }
 std::uintptr_t __fastcall WrongInline(std::uintptr_t self, void*, std::uint32_t flags) {
     return InlineDeletingDestructor(game::vtables::kWCIterExcept, self, flags);  // 0x405360 stores WCExcept
 }
-std::uintptr_t __fastcall WrongSubobject(std::uintptr_t self, void*, std::uint32_t flags) {
-    return SubobjectDeletingDestructor(CallAddress(S3RE_CALL(0x0042c340, JmpThunk_42c340)), 0, self, flags);  // frees `this`, not this - 4
+game::gfx::CDrawThread* __fastcall WrongSubobject(game::framework::CWin32Handle* self, void*, std::uint32_t flags) {
+    return SubobjectDeletingDestructor<game::gfx::CDrawThread>(
+        S3RE_CALL_AS(0x0042c340, JmpThunk_42c340, void(__fastcall*)(game::framework::CWin32Handle*, void*)), 0, self,
+        flags);  // frees `this`, not this - 4
 }
-std::uint32_t __fastcall WrongComplete(std::uintptr_t self, void*) {
-    return VirtualBaseDestructor(CallAddress(S3RE_CALL(0x0042b380, game::CDropdown_Destroy)), 0x444, self);  // the list box's offset
+std::uint32_t __fastcall WrongComplete(game::CDropdown* self, void*) {
+    return VirtualBaseDestructor(S3RE_CALL(0x0042b380, game::CDropdown_Destroy), 0x444, self);  // the list box's offset
 }
 
 }  // namespace
@@ -1748,9 +1830,9 @@ S3RE_TEST(DeletingDestructors_MatchOriginal) {
 
 S3RE_TEST(DeletingDestructors_ComparisonDetectsWrongImplementation) {
     const DeletingCase wrong[] = {
-        {Original_ScalarDeletingDestructor_42b340, &WrongVirtualBaseDeleting, 0x0042b380, 0x66c},
-        {Original_ScalarDeletingDestructor_405360, &WrongInline, 0, 0},
-        {Original_ScalarDeletingDestructor_42c310, &WrongSubobject, 0x0042c340, 4},
+        Case(Original_ScalarDeletingDestructor_42b340, &WrongVirtualBaseDeleting, 0x0042b380, 0x66c),
+        Case(Original_ScalarDeletingDestructor_405360, &WrongInline, 0, 0),
+        Case(Original_ScalarDeletingDestructor_42c310, &WrongSubobject, 0x0042c340, 4),
     };
     for (const DeletingCase& c : wrong) {
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
@@ -1759,7 +1841,7 @@ S3RE_TEST(DeletingDestructors_ComparisonDetectsWrongImplementation) {
     }
     {
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        CompareComplete(probe, {Original_CompleteDestructor_4816d0, &WrongComplete, 0x0042b380, 0x66c}, 50);
+        CompareComplete(probe, {CompleteByAddress(Original_CompleteDestructor_4816d0), CompleteByAddress(&WrongComplete), 0x0042b380, 0x66c}, 50);
         S3RE_EXPECT(probe.failures() > 0);
     }
 }

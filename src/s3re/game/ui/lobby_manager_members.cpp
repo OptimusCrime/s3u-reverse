@@ -130,7 +130,7 @@ void __cdecl NoOp();  // 0x59f200
 std::uint32_t __fastcall DirectX_CGameMainWindow_OnClose(void*, void*, void* window);  // 0x5b5dc0
 }  // namespace s3re::game
 namespace s3re::msvc6 {
-std::uintptr_t __fastcall ScalarDeletingDestructor_44e300(std::uintptr_t self, void*, std::uint32_t flags);  // 0x44e300
+s3re::msvc6::String* __fastcall ScalarDeletingDestructor_44e300(s3re::msvc6::String* self, void*, std::uint32_t flags);  // 0x44e300
 }  // namespace s3re::msvc6
 namespace s3re::watcom {
 struct VectorBase;
@@ -1799,7 +1799,6 @@ S3RE_CODE_CONSTANT std::uint32_t kStringDelete = S3RE_CODE(0x0044e300, ScalarDel
 S3RE_CODE_CONSTANT std::uint32_t kOrderedStringsDestroy = S3RE_CODE(0x00409d50, StringVectorDestructor_409d50);  // ~WCValOrderedVector<String> (unwinding)
 S3RE_CODE_CONSTANT std::uint32_t kBareStringsDestroy = S3RE_CODE(0x0040a280, StringVectorDestructor_40a280);     // ~WCBareVectorBase<String> (unwinding)
 S3RE_CODE_CONSTANT std::uint32_t kVectorBaseDestroy = S3RE_CODE(0x00423a10, WCSkipNonTempBase_Destroy);      // the vectors' empty base destructor (unwinding)
-constexpr std::uint32_t kStringBytes = 16;
 constexpr std::uint32_t kLocalCapacity = 10;
 constexpr std::uint32_t kLocalGrow = 5;
 
@@ -1863,7 +1862,7 @@ watcom::VectorBase* __fastcall CLobbyManager_GetSelectedStrings(CLobbyManager* s
                     if (local.data != 0) {
                         watcom::ErrorHook(&local);
                         for (std::int32_t i = 0; i < local.filled; ++i) {
-                            S3RE_CALL(kStringDelete, msvc6::ScalarDeletingDestructor_44e300)(reinterpret_cast<std::uintptr_t>(local.data) + static_cast<std::uint32_t>(i) * kStringBytes, nullptr, 0u);
+                            S3RE_CALL(kStringDelete, msvc6::ScalarDeletingDestructor_44e300)(static_cast<msvc6::String*>(local.data) + i, nullptr, 0u);
                         }
                         msvc6::GameOperatorDelete(local.data);
                     }
@@ -2342,7 +2341,6 @@ S3RE_CODE_CONSTANT std::uint32_t kListAddItem = S3RE_CODE(0x0041f250, CListBox_A
 S3RE_CODE_CONSTANT std::uint32_t kListSetSelection = S3RE_CODE(0x0041f3b0, CListBox_SetSelection);  // CListBox::SetSelection(index, notify)
 S3RE_CODE_CONSTANT std::uint32_t kGroupGetName = S3RE_CODE(0x005db130, LobbyClient_CGroup_GetName);      // LobbyClient::CGroup::GetName(result)
 S3RE_CODE_CONSTANT std::uint32_t kItemIndexCheck = S3RE_CODE(0x00428c80, WCValOrderedVector_String_IndexCheck);    // WCValOrderedVector<String>::IndexCheck
-
 
 }  // namespace
 

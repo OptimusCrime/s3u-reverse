@@ -52,7 +52,7 @@
 namespace s3re::game {
 }  // namespace s3re::game
 namespace s3re::msvc6 {
-std::uintptr_t __fastcall ScalarDeletingDestructor_4639c0(std::uintptr_t self, void*,
+s3re::game::framework::CRunningSession* __fastcall ScalarDeletingDestructor_4639c0(s3re::game::framework::CRunningSession* self, void*,
                                                           std::uint32_t flags);  // msvc6/deleting_destructors.cpp
 void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);            // msvc6/crt_strings.cpp
 }  // namespace s3re::msvc6
@@ -187,9 +187,7 @@ void __fastcall MenuCNetThread_SelectSession(menus::CNetThread* self, void*, fra
         MenuSharedData* const shared = self->shared;
         shared->net_state = static_cast<std::int32_t>(MenuNetState::kSessionSelected);
         ClearSessions(shared, [](framework::CRunningSession* entry) {
-            // (The shared deleting destructors take their object as a number.)
-            S3RE_CALL(kRunningSessionDestroy, msvc6::ScalarDeletingDestructor_4639c0)(
-                reinterpret_cast<std::uintptr_t>(entry), nullptr, 0);
+            S3RE_CALL(kRunningSessionDestroy, msvc6::ScalarDeletingDestructor_4639c0)(entry, nullptr, 0);
         });
         ClearPointers(shared);
         self->shared->last_error = 0;

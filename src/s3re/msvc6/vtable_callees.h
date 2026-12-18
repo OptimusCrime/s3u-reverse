@@ -15,8 +15,10 @@ namespace s3re::game {
 struct CDrawer;
 struct CDropdown;
 struct CGameData;
+struct CLobbyManager;
 struct CLogicThread;
 struct CSiedlerMainWindowFields;
+struct CTextSurface;
 struct ConsoleThreadFields;
 struct ListViewFunctor;
 struct MessageQueue;
@@ -43,18 +45,24 @@ struct Scroller;
 }  // namespace s3re::game::credits
 
 namespace s3re::game::fileformats {
+struct CMapFile;
 struct SkipListDict;
 }  // namespace s3re::game::fileformats
 
 namespace s3re::game::framework {
 struct CAssertmentFailed;
+struct CCDAudio;
 struct CCodeException;
 struct CConnectionShortcut;
+struct CDIMouse;
 struct CDirectDraw;
+struct CDirectInputDevice;
 struct CDirectInputException;
+struct CDirectPlay;
 struct CDirectSound;
 struct CDirectSoundBuffer;
 struct CDirectSoundException;
+struct CEvent;
 struct CException;
 struct CFTPSession;
 struct CFileMapping;
@@ -73,15 +81,22 @@ struct CMemorySoundFile;
 struct CObject;
 struct COffscreenSurface;
 struct CPlayer;
+struct CRegistryKey;
+struct CRegistryValueInfo;
 struct CSoundEffect;
 struct CSoundEffectBuffer;
+struct CSoundFile;
 struct CStructuredException;
 struct CSurface;
 struct CThread;
+struct CTimer;
 struct CWaitable;
+struct CWaitableBag;
 struct CWin32Handle;
+struct CWindowBase;
 struct CreatePlayerMessage;
 struct DirectPlayName;
+struct EffectBufferDict;
 struct GameAppView;
 }  // namespace s3re::game::framework
 
@@ -95,12 +110,19 @@ namespace s3re::game::lobby {
 struct CLobbyClientError;
 struct CSocketError;
 struct CUDPSession;
+struct ChatMessage;
+struct Group;
+struct LobbyClient;
+struct LobbySession;
 struct MessageHandler;
+struct Player;
+struct PrivateChat;
 struct SocketAddress;
 struct StatusMessage;
 }  // namespace s3re::game::lobby
 
 namespace s3re::game::lobby_protocol {
+struct BlockDict;
 struct LobbyProtocol;
 struct PlayerIndex;
 struct PlayerProtocol;
@@ -127,8 +149,10 @@ struct CSoundData;
 namespace s3re::game::ui {
 struct CControl;
 struct CGroupControl;
+struct CScreen;
 struct CScreenElement;
 struct CScreenGroup;
+struct CStaticSurface;
 struct CStaticText;
 struct Message;
 }  // namespace s3re::game::ui
@@ -160,6 +184,9 @@ struct SLink;
 struct StringKeyVal;
 struct ValListObject;
 struct VectorBase;
+struct SListObject;
+template <typename Value>
+struct SkipListDict;
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -580,9 +607,9 @@ void __cdecl CConsoleThread_vf06_subd8_thunk();  // 0x40a7b0 msvc6/thunks_vtordi
 void __cdecl CConsoleThread_vf07_subd8_thunk();  // 0x40a7c0 msvc6/thunks_vtordisp.cpp
 void __cdecl CConsoleThread_vf08_subd8_thunk();  // 0x40a7e0 msvc6/thunks_vtordisp.cpp
 std::uintptr_t __fastcall ScalarDeletingDestructor_405360(std::uintptr_t self, void*, std::uint32_t flags);  // 0x405360 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_40a1b0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x40a1b0 msvc6/deleting_destructors.cpp
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_40a1b0(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x40a1b0 msvc6/deleting_destructors.cpp
 void __cdecl HostCrt_Purecall();  // 0x61f061 msvc6/host_crt_misc.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_414390(std::uintptr_t self, void*, std::uint32_t flags);  // 0x414390 msvc6/deleting_destructors.cpp
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_414390(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x414390 msvc6/deleting_destructors.cpp
 void __cdecl CScreenGroup_vf00_sub80_thunk();  // 0x42a620 msvc6/thunks_vtordisp.cpp
 void __cdecl CScreenGroup_vf03_sub80_thunk();  // 0x42a660 msvc6/thunks_vtordisp.cpp
 void __cdecl CScreenGroup_vf04_sub80_thunk();  // 0x42a670 msvc6/thunks_vtordisp.cpp
@@ -594,9 +621,9 @@ void __cdecl CScreenGroup_vf11_sub80_thunk();  // 0x42a6c0 msvc6/thunks_vtordisp
 void __cdecl CScreenGroup_vf16_sub80_thunk();  // 0x42a6d0 msvc6/thunks_vtordisp.cpp
 void __cdecl CScreenGroup_vf27_sub80_thunk();  // 0x42a6e0 msvc6/thunks_vtordisp.cpp
 void __cdecl CScreenGroup_vf28_sub80_thunk();  // 0x42a6f0 msvc6/thunks_vtordisp.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_428250(std::uintptr_t self, void*, std::uint32_t flags);  // 0x428250 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_428230(std::uintptr_t self, void*, std::uint32_t flags);  // 0x428230 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_428210(std::uintptr_t self, void*, std::uint32_t flags);  // 0x428210 msvc6/deleting_destructors.cpp
+s3re::watcom::SListObject* __fastcall ScalarDeletingDestructor_428250(s3re::watcom::SListObject* self, void*, std::uint32_t flags);  // 0x428250 msvc6/deleting_destructors.cpp
+s3re::watcom::SListObject* __fastcall ScalarDeletingDestructor_428230(s3re::watcom::SListObject* self, void*, std::uint32_t flags);  // 0x428230 msvc6/deleting_destructors.cpp
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_428210(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x428210 msvc6/deleting_destructors.cpp
 void __cdecl CScreen_vf00_sub98_thunk();  // 0x42a700 msvc6/thunks_vtordisp.cpp
 void __cdecl CScreen_vf02_sub98_thunk();  // 0x42a7e0 msvc6/thunks_vtordisp.cpp
 void __cdecl CScreen_vf03_sub98_thunk();  // 0x42a7f0 msvc6/thunks_vtordisp.cpp
@@ -611,7 +638,7 @@ void __cdecl CScreen_vf27_sub98_thunk();  // 0x42a870 msvc6/thunks_vtordisp.cpp
 void __cdecl CScreen_vf28_sub98_thunk();  // 0x42a880 msvc6/thunks_vtordisp.cpp
 void __cdecl CScreen_vf30_sub98_thunk();  // 0x42a890 msvc6/thunks_vtordisp.cpp
 void __cdecl CScreen_vf31_sub98_thunk();  // 0x42a8a0 msvc6/thunks_vtordisp.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_428270(std::uintptr_t self, void*, std::uint32_t flags);  // 0x428270 msvc6/deleting_destructors.cpp
+s3re::watcom::SListObject* __fastcall ScalarDeletingDestructor_428270(s3re::watcom::SListObject* self, void*, std::uint32_t flags);  // 0x428270 msvc6/deleting_destructors.cpp
 void __cdecl CControl_vf00_sub3c_thunk();  // 0x42a8b0 msvc6/thunks_vtordisp.cpp
 void __cdecl CControl_vf05_sub3c_thunk();  // 0x42a8f0 msvc6/thunks_vtordisp.cpp
 void __cdecl CControl_vf10_sub3c_thunk();  // 0x42a900 msvc6/thunks_vtordisp.cpp
@@ -695,8 +722,8 @@ void __cdecl CTextButton_vf23_sub74_thunk();  // 0x42ace0 msvc6/thunks_vtordisp.
 void __cdecl CTextButton_vf24_sub74_thunk();  // 0x42acf0 msvc6/thunks_vtordisp.cpp
 void __cdecl CTextButton_vf27_sub74_thunk();  // 0x42ad00 msvc6/thunks_vtordisp.cpp
 std::uintptr_t __fastcall ScalarDeletingDestructor_41d990(std::uintptr_t self, void*, std::uint32_t flags);  // 0x41d990 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_41c560(std::uintptr_t self, void*, std::uint32_t flags);  // 0x41c560 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_41de80(std::uintptr_t self, void*, std::uint32_t flags);  // 0x41de80 msvc6/deleting_destructors.cpp
+s3re::game::ui::CStaticText* __fastcall ScalarDeletingDestructor_41c560(s3re::game::ui::CStaticText* self, void*, std::uint32_t flags);  // 0x41c560 msvc6/deleting_destructors.cpp
+s3re::game::ui::CStaticSurface* __fastcall ScalarDeletingDestructor_41de80(s3re::game::ui::CStaticSurface* self, void*, std::uint32_t flags);  // 0x41de80 msvc6/deleting_destructors.cpp
 void __cdecl CVScrollBar_vf00_sub2f4_thunk();  // 0x42b760 msvc6/thunks_vtordisp.cpp
 void __cdecl CVScrollBar_vf03_sub2f4_thunk();  // 0x42b7b0 msvc6/thunks_vtordisp.cpp
 void __cdecl CVScrollBar_vf04_sub2f4_thunk();  // 0x42b7c0 msvc6/thunks_vtordisp.cpp
@@ -824,10 +851,10 @@ void __cdecl CListView_vf26_sub59c_thunk();  // 0x42b720 msvc6/thunks_vtordisp.c
 void __cdecl CListView_vf27_sub59c_thunk();  // 0x42b730 msvc6/thunks_vtordisp.cpp
 void __cdecl CListView_vf28_sub59c_thunk();  // 0x42b740 msvc6/thunks_vtordisp.cpp
 void __cdecl CListView_vf29_sub59c_thunk();  // 0x42b750 msvc6/thunks_vtordisp.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_428360(std::uintptr_t self, void*, std::uint32_t flags);  // 0x428360 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_428340(std::uintptr_t self, void*, std::uint32_t flags);  // 0x428340 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_428320(std::uintptr_t self, void*, std::uint32_t flags);  // 0x428320 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_428380(std::uintptr_t self, void*, std::uint32_t flags);  // 0x428380 msvc6/deleting_destructors.cpp
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_428360(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags);  // 0x428360 msvc6/deleting_destructors.cpp
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_428340(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x428340 msvc6/deleting_destructors.cpp
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_428320(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x428320 msvc6/deleting_destructors.cpp
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_428380(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags);  // 0x428380 msvc6/deleting_destructors.cpp
 std::uintptr_t __fastcall ScalarDeletingDestructor_4993d0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x4993d0 msvc6/deleting_destructors.cpp
 void __cdecl CDialog_vf00_subc4_thunk();  // 0x42a050 msvc6/thunks_vtordisp.cpp
 void __cdecl CDialog_vf01_subc4_thunk();  // 0x42a100 msvc6/thunks_vtordisp.cpp
@@ -848,15 +875,15 @@ void __cdecl CDialog_vf24_subc4_thunk();  // 0x42a200 msvc6/thunks_vtordisp.cpp
 void __cdecl CDialog_vf26_subc4_thunk();  // 0x42a210 msvc6/thunks_vtordisp.cpp
 void __cdecl CDialog_vf27_subc4_thunk();  // 0x42a220 msvc6/thunks_vtordisp.cpp
 void __cdecl CDialog_vf28_subc4_thunk();  // 0x42a230 msvc6/thunks_vtordisp.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_4281f0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x4281f0 msvc6/deleting_destructors.cpp
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_4281f0(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x4281f0 msvc6/deleting_destructors.cpp
 std::uintptr_t __fastcall ScalarDeletingDestructor_4281d0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x4281d0 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_42c310(std::uintptr_t self, void*, std::uint32_t flags);  // 0x42c310 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_42c9b0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x42c9b0 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_430440(std::uintptr_t self, void*, std::uint32_t flags);  // 0x430440 msvc6/deleting_destructors.cpp
+s3re::game::gfx::CDrawThread* __fastcall ScalarDeletingDestructor_42c310(s3re::game::framework::CWin32Handle* self, void*, std::uint32_t flags);  // 0x42c310 msvc6/deleting_destructors.cpp
+s3re::game::CDrawer* __fastcall ScalarDeletingDestructor_42c9b0(s3re::game::CDrawer* self, void*, std::uint32_t flags);  // 0x42c9b0 msvc6/deleting_destructors.cpp
+s3re::game::framework::CException* __fastcall ScalarDeletingDestructor_430440(s3re::game::framework::CException* self, void*, std::uint32_t flags);  // 0x430440 msvc6/deleting_destructors.cpp
 std::uintptr_t __fastcall ScalarDeletingDestructor_4308b0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x4308b0 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_437610(std::uintptr_t self, void*, std::uint32_t flags);  // 0x437610 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_4375d0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x4375d0 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_4375f0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x4375f0 msvc6/deleting_destructors.cpp
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_437610(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x437610 msvc6/deleting_destructors.cpp
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_4375d0(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x4375d0 msvc6/deleting_destructors.cpp
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_4375f0(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x4375f0 msvc6/deleting_destructors.cpp
 void __cdecl Menus_priv_CLogonDialog_vf00_sub594_thunk();  // 0x44f2f0 msvc6/thunks_vtordisp.cpp
 void __cdecl Menus_priv_CLogonDialog_vf01_sub594_thunk();  // 0x44f580 msvc6/thunks_vtordisp.cpp
 void __cdecl Menus_priv_CLogonDialog_vf03_sub594_thunk();  // 0x44f590 msvc6/thunks_vtordisp.cpp
@@ -880,8 +907,8 @@ void __cdecl Menus_priv_CLogonStatusDialog_vf00_sub224_thunk();  // 0x44f730 msv
 void __cdecl VtordispThunk_44f930();  // 0x44f930 msvc6/thunks_vtordisp.cpp
 void __cdecl VtordispThunk_44f940();  // 0x44f940 msvc6/thunks_vtordisp.cpp
 void __cdecl VtordispThunk_44f950();  // 0x44f950 msvc6/thunks_vtordisp.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_44cd70(std::uintptr_t self, void*, std::uint32_t flags);  // 0x44cd70 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_44cd90(std::uintptr_t self, void*, std::uint32_t flags);  // 0x44cd90 msvc6/deleting_destructors.cpp
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_44cd70(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x44cd70 msvc6/deleting_destructors.cpp
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_44cd90(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x44cd90 msvc6/deleting_destructors.cpp
 void __cdecl Menus_priv_CCreatePlayerDialog_vf00_sub48c_thunk();  // 0x44ec00 msvc6/thunks_vtordisp.cpp
 void __cdecl Menus_priv_CCreatePlayerDialog_vf01_sub48c_thunk();  // 0x44ee50 msvc6/thunks_vtordisp.cpp
 void __cdecl Menus_priv_CCreatePlayerDialog_vf03_sub48c_thunk();  // 0x44ee60 msvc6/thunks_vtordisp.cpp
@@ -944,44 +971,44 @@ void __cdecl Menus_priv_CLobbyDialog_vf24_sub60bc_thunk();  // 0x44fa90 msvc6/th
 void __cdecl Menus_priv_CLobbyDialog_vf26_sub60bc_thunk();  // 0x44faa0 msvc6/thunks_vtordisp.cpp
 void __cdecl Menus_priv_CLobbyDialog_vf27_sub60bc_thunk();  // 0x44fab0 msvc6/thunks_vtordisp.cpp
 void __cdecl Menus_priv_CLobbyDialog_vf28_sub60bc_thunk();  // 0x44fac0 msvc6/thunks_vtordisp.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_44cdf0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x44cdf0 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_44cdb0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x44cdb0 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_44cd30(std::uintptr_t self, void*, std::uint32_t flags);  // 0x44cd30 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_44cd50(std::uintptr_t self, void*, std::uint32_t flags);  // 0x44cd50 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_44cdd0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x44cdd0 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_44ebe0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x44ebe0 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_49cb50(std::uintptr_t self, void*, std::uint32_t flags);  // 0x49cb50 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_450bf0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x450bf0 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_457d30(std::uintptr_t self, void*, std::uint32_t flags);  // 0x457d30 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_457d10(std::uintptr_t self, void*, std::uint32_t flags);  // 0x457d10 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_457d70(std::uintptr_t self, void*, std::uint32_t flags);  // 0x457d70 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_457d50(std::uintptr_t self, void*, std::uint32_t flags);  // 0x457d50 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_457e80(std::uintptr_t self, void*, std::uint32_t flags);  // 0x457e80 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_45ad40(std::uintptr_t self, void*, std::uint32_t flags);  // 0x45ad40 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_45d4e0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x45d4e0 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_45d560(std::uintptr_t self, void*, std::uint32_t flags);  // 0x45d560 msvc6/deleting_destructors.cpp
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_44cdf0(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x44cdf0 msvc6/deleting_destructors.cpp
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_44cdb0(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x44cdb0 msvc6/deleting_destructors.cpp
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_44cd30(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x44cd30 msvc6/deleting_destructors.cpp
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_44cd50(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x44cd50 msvc6/deleting_destructors.cpp
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_44cdd0(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x44cdd0 msvc6/deleting_destructors.cpp
+s3re::game::lobby::ChatMessage* __fastcall ScalarDeletingDestructor_44ebe0(s3re::game::lobby::ChatMessage* self, void*, std::uint32_t flags);  // 0x44ebe0 msvc6/deleting_destructors.cpp
+s3re::game::framework::CLMGeneric* __fastcall ScalarDeletingDestructor_49cb50(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t flags);  // 0x49cb50 msvc6/deleting_destructors.cpp
+s3re::game::CLobbyManager* __fastcall ScalarDeletingDestructor_450bf0(s3re::game::CLobbyManager* self, void*, std::uint32_t flags);  // 0x450bf0 msvc6/deleting_destructors.cpp
+s3re::watcom::SkipListDict<s3re::msvc6::String>* __fastcall ScalarDeletingDestructor_457d30(s3re::watcom::SkipListDict<s3re::msvc6::String>* self, void*, std::uint32_t flags);  // 0x457d30 msvc6/deleting_destructors.cpp
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_457d10(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x457d10 msvc6/deleting_destructors.cpp
+s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* __fastcall ScalarDeletingDestructor_457d70(s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* self, void*, std::uint32_t flags);  // 0x457d70 msvc6/deleting_destructors.cpp
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_457d50(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags);  // 0x457d50 msvc6/deleting_destructors.cpp
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_457e80(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags);  // 0x457e80 msvc6/deleting_destructors.cpp
+s3re::game::CSiedlerMainWindowFields* __fastcall ScalarDeletingDestructor_45ad40(s3re::game::CSiedlerMainWindowFields* self, void*, std::uint32_t flags);  // 0x45ad40 msvc6/deleting_destructors.cpp
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_45d4e0(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags);  // 0x45d4e0 msvc6/deleting_destructors.cpp
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_45d560(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags);  // 0x45d560 msvc6/deleting_destructors.cpp
 void __cdecl Win32_CWin32WaitableBag_Win32_CWin32Waitable_vf00_sub4_thunk();  // 0x463ff0 msvc6/thunks_adjustor.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_4639a0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x4639a0 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_462b80(std::uintptr_t self, void*, std::uint32_t flags);  // 0x462b80 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_462ba0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x462ba0 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_462c30(std::uintptr_t self, void*, std::uint32_t flags);  // 0x462c30 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_462c50(std::uintptr_t self, void*, std::uint32_t flags);  // 0x462c50 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_462b60(std::uintptr_t self, void*, std::uint32_t flags);  // 0x462b60 msvc6/deleting_destructors.cpp
+s3re::game::framework::CWaitableBag* __fastcall ScalarDeletingDestructor_4639a0(s3re::game::framework::CWaitableBag* self, void*, std::uint32_t flags);  // 0x4639a0 msvc6/deleting_destructors.cpp
+s3re::watcom::SListObject* __fastcall ScalarDeletingDestructor_462b80(s3re::watcom::SListObject* self, void*, std::uint32_t flags);  // 0x462b80 msvc6/deleting_destructors.cpp
+s3re::watcom::SListObject* __fastcall ScalarDeletingDestructor_462ba0(s3re::watcom::SListObject* self, void*, std::uint32_t flags);  // 0x462ba0 msvc6/deleting_destructors.cpp
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_462c30(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x462c30 msvc6/deleting_destructors.cpp
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_462c50(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x462c50 msvc6/deleting_destructors.cpp
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_462b60(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x462b60 msvc6/deleting_destructors.cpp
 void __cdecl Menus_priv_CFTPThread_vf00_subd0_thunk();  // 0x4663b0 msvc6/thunks_adjustor.cpp
 void __cdecl Menus_priv_CFTPThread_vf03_suba8_thunk();  // 0x4661f0 msvc6/thunks_vtordisp.cpp
 void __cdecl Menus_priv_CFTPThread_vf04_suba8_thunk();  // 0x466210 msvc6/thunks_vtordisp.cpp
 void __cdecl Menus_priv_CFTPThread_vf05_suba8_thunk();  // 0x466220 msvc6/thunks_vtordisp.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_468310(std::uintptr_t self, void*, std::uint32_t flags);  // 0x468310 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_469050(std::uintptr_t self, void*, std::uint32_t flags);  // 0x469050 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_472540(std::uintptr_t self, void*, std::uint32_t flags);  // 0x472540 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_472520(std::uintptr_t self, void*, std::uint32_t flags);  // 0x472520 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_472500(std::uintptr_t self, void*, std::uint32_t flags);  // 0x472500 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_4724a0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x4724a0 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_4724c0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x4724c0 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_4724e0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x4724e0 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_4726c0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x4726c0 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_472560(std::uintptr_t self, void*, std::uint32_t flags);  // 0x472560 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_4725e0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x4725e0 msvc6/deleting_destructors.cpp
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_468310(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x468310 msvc6/deleting_destructors.cpp
+s3re::game::gfx::CMouseSurface* __fastcall ScalarDeletingDestructor_469050(s3re::game::gfx::CMouseSurface* self, void*, std::uint32_t flags);  // 0x469050 msvc6/deleting_destructors.cpp
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_472540(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x472540 msvc6/deleting_destructors.cpp
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_472520(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x472520 msvc6/deleting_destructors.cpp
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_472500(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x472500 msvc6/deleting_destructors.cpp
+s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* __fastcall ScalarDeletingDestructor_4724a0(s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* self, void*, std::uint32_t flags);  // 0x4724a0 msvc6/deleting_destructors.cpp
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_4724c0(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags);  // 0x4724c0 msvc6/deleting_destructors.cpp
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_4724e0(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x4724e0 msvc6/deleting_destructors.cpp
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_4726c0(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x4726c0 msvc6/deleting_destructors.cpp
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_472560(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags);  // 0x472560 msvc6/deleting_destructors.cpp
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_4725e0(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags);  // 0x4725e0 msvc6/deleting_destructors.cpp
 void __cdecl Menus_priv_CMainMenu_vf00_sub96c_thunk();  // 0x49a790 msvc6/thunks_vtordisp.cpp
 void __cdecl Menus_priv_CMainMenu_vf01_sub96c_thunk();  // 0x49aa30 msvc6/thunks_vtordisp.cpp
 void __cdecl Menus_priv_CMainMenu_vf03_sub96c_thunk();  // 0x49aa40 msvc6/thunks_vtordisp.cpp
@@ -1096,7 +1123,7 @@ void __cdecl Menus_priv_CLoadGameDialog_vf24_sub914_thunk();  // 0x49b930 msvc6/
 void __cdecl Menus_priv_CLoadGameDialog_vf26_sub914_thunk();  // 0x49b940 msvc6/thunks_vtordisp.cpp
 void __cdecl Menus_priv_CLoadGameDialog_vf27_sub914_thunk();  // 0x49b950 msvc6/thunks_vtordisp.cpp
 void __cdecl Menus_priv_CLoadGameDialog_vf28_sub914_thunk();  // 0x49b960 msvc6/thunks_vtordisp.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_499350(std::uintptr_t self, void*, std::uint32_t flags);  // 0x499350 msvc6/deleting_destructors.cpp
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_499350(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x499350 msvc6/deleting_destructors.cpp
 void __cdecl Menus_priv_CConnectionDialog_vf00_sub224_thunk();  // 0x49b970 msvc6/thunks_vtordisp.cpp
 void __cdecl Menus_priv_CMapSelectDialog_vf00_sub269c_thunk();  // 0x49b9c0 msvc6/thunks_vtordisp.cpp
 void __cdecl Menus_priv_CMapSelectDialog_vf01_sub269c_thunk();  // 0x49ba10 msvc6/thunks_vtordisp.cpp
@@ -1117,7 +1144,7 @@ void __cdecl Menus_priv_CMapSelectDialog_vf24_sub269c_thunk();  // 0x49baf0 msvc
 void __cdecl Menus_priv_CMapSelectDialog_vf26_sub269c_thunk();  // 0x49bb00 msvc6/thunks_vtordisp.cpp
 void __cdecl Menus_priv_CMapSelectDialog_vf27_sub269c_thunk();  // 0x49bb10 msvc6/thunks_vtordisp.cpp
 void __cdecl Menus_priv_CMapSelectDialog_vf28_sub269c_thunk();  // 0x49bb20 msvc6/thunks_vtordisp.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_4993b0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x4993b0 msvc6/deleting_destructors.cpp
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_4993b0(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x4993b0 msvc6/deleting_destructors.cpp
 void __cdecl Menus_priv_CGameSetupDialog_vf00_sub32e4_thunk();  // 0x49ab50 msvc6/thunks_vtordisp.cpp
 void __cdecl Menus_priv_CGameSetupDialog_vf01_sub32e4_thunk();  // 0x49aba0 msvc6/thunks_vtordisp.cpp
 void __cdecl Menus_priv_CGameSetupDialog_vf03_sub32e4_thunk();  // 0x49abb0 msvc6/thunks_vtordisp.cpp
@@ -1137,8 +1164,8 @@ void __cdecl Menus_priv_CGameSetupDialog_vf24_sub32e4_thunk();  // 0x49ac80 msvc
 void __cdecl Menus_priv_CGameSetupDialog_vf26_sub32e4_thunk();  // 0x49ac90 msvc6/thunks_vtordisp.cpp
 void __cdecl Menus_priv_CGameSetupDialog_vf27_sub32e4_thunk();  // 0x49aca0 msvc6/thunks_vtordisp.cpp
 void __cdecl Menus_priv_CGameSetupDialog_vf28_sub32e4_thunk();  // 0x49acb0 msvc6/thunks_vtordisp.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_499370(std::uintptr_t self, void*, std::uint32_t flags);  // 0x499370 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_499390(std::uintptr_t self, void*, std::uint32_t flags);  // 0x499390 msvc6/deleting_destructors.cpp
+s3re::watcom::SkipListDict<s3re::msvc6::String>* __fastcall ScalarDeletingDestructor_499370(s3re::watcom::SkipListDict<s3re::msvc6::String>* self, void*, std::uint32_t flags);  // 0x499370 msvc6/deleting_destructors.cpp
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_499390(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags);  // 0x499390 msvc6/deleting_destructors.cpp
 void __cdecl Menus_priv_CGameLaunchDialog_vf00_subcfc_thunk();  // 0x49bca0 msvc6/thunks_vtordisp.cpp
 void __cdecl Menus_priv_CGameLaunchDialog_vf01_subcfc_thunk();  // 0x49bf50 msvc6/thunks_vtordisp.cpp
 void __cdecl Menus_priv_CGameLaunchDialog_vf03_subcfc_thunk();  // 0x49bf60 msvc6/thunks_vtordisp.cpp
@@ -1235,15 +1262,15 @@ void __cdecl Menus_CDrawThread_vf30_sub150_thunk();  // 0x49a480 msvc6/thunks_vt
 void __cdecl Menus_CDrawThread_vf31_sub150_thunk();  // 0x49a490 msvc6/thunks_vtordisp.cpp
 std::uintptr_t __fastcall ScalarDeletingDestructor_497e20(std::uintptr_t self, void*, std::uint32_t flags);  // 0x497e20 msvc6/deleting_destructors.cpp
 std::uintptr_t __fastcall ScalarDeletingDestructor_49da90(std::uintptr_t self, void*, std::uint32_t flags);  // 0x49da90 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_4a5b20(std::uintptr_t self, void*, std::uint32_t flags);  // 0x4a5b20 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_4a6c00(std::uintptr_t self, void*, std::uint32_t flags);  // 0x4a6c00 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_4a6ca0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x4a6ca0 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_4a6cc0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x4a6cc0 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_4a6c20(std::uintptr_t self, void*, std::uint32_t flags);  // 0x4a6c20 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_4a7840(std::uintptr_t self, void*, std::uint32_t flags);  // 0x4a7840 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_4a8e70(std::uintptr_t self, void*, std::uint32_t flags);  // 0x4a8e70 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_4a8e90(std::uintptr_t self, void*, std::uint32_t flags);  // 0x4a8e90 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_5416f0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x5416f0 msvc6/deleting_destructors.cpp
+s3re::game::fileformats::CMapFile* __fastcall ScalarDeletingDestructor_4a5b20(s3re::game::fileformats::CMapFile* self, void*, std::uint32_t flags);  // 0x4a5b20 msvc6/deleting_destructors.cpp
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_4a6c00(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags);  // 0x4a6c00 msvc6/deleting_destructors.cpp
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_4a6ca0(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags);  // 0x4a6ca0 msvc6/deleting_destructors.cpp
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_4a6cc0(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags);  // 0x4a6cc0 msvc6/deleting_destructors.cpp
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_4a6c20(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags);  // 0x4a6c20 msvc6/deleting_destructors.cpp
+s3re::game::CTextSurface* __fastcall ScalarDeletingDestructor_4a7840(s3re::game::CTextSurface* self, void*, std::uint32_t flags);  // 0x4a7840 msvc6/deleting_destructors.cpp
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_4a8e70(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags);  // 0x4a8e70 msvc6/deleting_destructors.cpp
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_4a8e90(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags);  // 0x4a8e90 msvc6/deleting_destructors.cpp
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_5416f0(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x5416f0 msvc6/deleting_destructors.cpp
 void* __fastcall LogicError_DeletingDestructor(void* self, void*, std::uint32_t flags);  // 0x5597c0 msvc6/exceptions.cpp
 const char* __fastcall LogicError_What(const void* self, void*);  // 0x559630 msvc6/exceptions.cpp
 void __fastcall OutOfRange_Doraise(const void* self, void*);  // 0x559830 msvc6/exceptions.cpp
@@ -1257,8 +1284,8 @@ void __cdecl DirectX_CGameApp_vf06_sub40_thunk();  // 0x5b8720 msvc6/thunks_vtor
 void __cdecl DirectX_CGameApp_vf07_sub40_thunk();  // 0x5b8730 msvc6/thunks_vtordisp.cpp
 void __cdecl DirectX_CGameApp_vf08_sub40_thunk();  // 0x5b8740 msvc6/thunks_vtordisp.cpp
 void __cdecl Win32_CWin32WaitableBag_DirectX_CGameThread_vf00_sub4_thunk();  // 0x5b86d0 msvc6/thunks_adjustor.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_5b8440(std::uintptr_t self, void*, std::uint32_t flags);  // 0x5b8440 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_5b7c70(std::uintptr_t self, void*, std::uint32_t flags);  // 0x5b7c70 msvc6/deleting_destructors.cpp
+s3re::game::framework::CWaitableBag* __fastcall ScalarDeletingDestructor_5b8440(s3re::game::framework::CWaitableBag* self, void*, std::uint32_t flags);  // 0x5b8440 msvc6/deleting_destructors.cpp
+s3re::watcom::SListObject* __fastcall ScalarDeletingDestructor_5b7c70(s3re::watcom::SListObject* self, void*, std::uint32_t flags);  // 0x5b7c70 msvc6/deleting_destructors.cpp
 void __cdecl DirectX_CGameAppDraw_vf00_sub74_thunk();  // 0x5b8870 msvc6/thunks_vtordisp.cpp
 void __cdecl DirectX_CGameAppDraw_vf02_sub74_thunk();  // 0x5b8880 msvc6/thunks_vtordisp.cpp
 void __cdecl DirectX_CGameAppDraw_vf03_sub48_thunk();  // 0x5b87c0 msvc6/thunks_vtordisp.cpp
@@ -1268,16 +1295,16 @@ void __cdecl DirectX_CGameAppDraw_vf06_sub48_thunk();  // 0x5b87f0 msvc6/thunks_
 void __cdecl DirectX_CGameAppDraw_vf07_sub48_thunk();  // 0x5b8800 msvc6/thunks_vtordisp.cpp
 void __cdecl DirectX_CGameAppDraw_vf08_sub48_thunk();  // 0x5b8810 msvc6/thunks_vtordisp.cpp
 std::uintptr_t __fastcall ScalarDeletingDestructor_5b5d10(std::uintptr_t self, void*, std::uint32_t flags);  // 0x5b5d10 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_5b6070(std::uintptr_t self, void*, std::uint32_t flags);  // 0x5b6070 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_5b6570(std::uintptr_t self, void*, std::uint32_t flags);  // 0x5b6570 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_5b6d50(std::uintptr_t self, void*, std::uint32_t flags);  // 0x5b6d50 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_5b7cf0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x5b7cf0 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_5b7cd0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x5b7cd0 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_5b7cb0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x5b7cb0 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_5b7c90(std::uintptr_t self, void*, std::uint32_t flags);  // 0x5b7c90 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_5b7d70(std::uintptr_t self, void*, std::uint32_t flags);  // 0x5b7d70 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_5b7e30(std::uintptr_t self, void*, std::uint32_t flags);  // 0x5b7e30 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_5b88c0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x5b88c0 msvc6/deleting_destructors.cpp
+s3re::game::framework::CGameThread* __fastcall ScalarDeletingDestructor_5b6070(s3re::game::framework::CWin32Handle* self, void*, std::uint32_t flags);  // 0x5b6070 msvc6/deleting_destructors.cpp
+s3re::game::framework::CGameDrawThread* __fastcall ScalarDeletingDestructor_5b6570(s3re::game::framework::CWin32Handle* self, void*, std::uint32_t flags);  // 0x5b6570 msvc6/deleting_destructors.cpp
+s3re::game::framework::CGameDrawer* __fastcall ScalarDeletingDestructor_5b6d50(s3re::game::framework::CGameDrawer* self, void*, std::uint32_t flags);  // 0x5b6d50 msvc6/deleting_destructors.cpp
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_5b7cf0(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x5b7cf0 msvc6/deleting_destructors.cpp
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_5b7cd0(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x5b7cd0 msvc6/deleting_destructors.cpp
+s3re::watcom::SListObject* __fastcall ScalarDeletingDestructor_5b7cb0(s3re::watcom::SListObject* self, void*, std::uint32_t flags);  // 0x5b7cb0 msvc6/deleting_destructors.cpp
+s3re::watcom::SListObject* __fastcall ScalarDeletingDestructor_5b7c90(s3re::watcom::SListObject* self, void*, std::uint32_t flags);  // 0x5b7c90 msvc6/deleting_destructors.cpp
+s3re::watcom::SListObject* __fastcall ScalarDeletingDestructor_5b7d70(s3re::watcom::SListObject* self, void*, std::uint32_t flags);  // 0x5b7d70 msvc6/deleting_destructors.cpp
+s3re::watcom::SListObject* __fastcall ScalarDeletingDestructor_5b7e30(s3re::watcom::SListObject* self, void*, std::uint32_t flags);  // 0x5b7e30 msvc6/deleting_destructors.cpp
+s3re::game::framework::CException* __fastcall ScalarDeletingDestructor_5b88c0(s3re::game::framework::CException* self, void*, std::uint32_t flags);  // 0x5b88c0 msvc6/deleting_destructors.cpp
 void __cdecl DirectX_CApplication_vf00_sub50_thunk();  // 0x5b9140 msvc6/thunks_vtordisp.cpp
 void __cdecl DirectX_CApplication_vf02_sub50_thunk();  // 0x5b9150 msvc6/thunks_vtordisp.cpp
 void __cdecl DirectX_CApplication_vf03_sub24_thunk();  // 0x5b9090 msvc6/thunks_vtordisp.cpp
@@ -1287,66 +1314,66 @@ void __cdecl DirectX_CApplication_vf06_sub24_thunk();  // 0x5b90c0 msvc6/thunks_
 void __cdecl DirectX_CApplication_vf07_sub24_thunk();  // 0x5b90d0 msvc6/thunks_vtordisp.cpp
 void __cdecl DirectX_CApplication_vf08_sub24_thunk();  // 0x5b90e0 msvc6/thunks_vtordisp.cpp
 std::uintptr_t __fastcall ScalarDeletingDestructor_5b8fe0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x5b8fe0 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_5b93a0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x5b93a0 msvc6/deleting_destructors.cpp
+s3re::game::framework::CDirectInputException* __fastcall ScalarDeletingDestructor_5b93a0(s3re::game::framework::CDirectInputException* self, void*, std::uint32_t flags);  // 0x5b93a0 msvc6/deleting_destructors.cpp
 void __cdecl DirectX_CDirectInputDevice_vf00_sub8_thunk();  // 0x5ba2e0 msvc6/thunks_adjustor.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_5b9e00(std::uintptr_t self, void*, std::uint32_t flags);  // 0x5b9e00 msvc6/deleting_destructors.cpp
+s3re::game::framework::CDirectInputDevice* __fastcall ScalarDeletingDestructor_5b9e00(s3re::game::framework::CDirectInputDevice* self, void*, std::uint32_t flags);  // 0x5b9e00 msvc6/deleting_destructors.cpp
 std::uintptr_t __fastcall ScalarDeletingDestructor_5b9e20(std::uintptr_t self, void*, std::uint32_t flags);  // 0x5b9e20 msvc6/deleting_destructors.cpp
 void __cdecl DirectX_CDIMouse_vf00_sub8_thunk();  // 0x5ba2f0 msvc6/thunks_adjustor.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_5ba1a0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x5ba1a0 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_5bdc50(std::uintptr_t self, void*, std::uint32_t flags);  // 0x5bdc50 msvc6/deleting_destructors.cpp
+s3re::game::framework::CDIMouse* __fastcall ScalarDeletingDestructor_5ba1a0(s3re::game::framework::CDIMouse* self, void*, std::uint32_t flags);  // 0x5ba1a0 msvc6/deleting_destructors.cpp
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_5bdc50(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x5bdc50 msvc6/deleting_destructors.cpp
 void __cdecl DirectX_CGameLocalPlayer_vf00_sub30_thunk();  // 0x5be160 msvc6/thunks_adjustor.cpp
 void __cdecl DirectX_CGameLocalPlayer_vf01_sub30_thunk();  // 0x5be170 msvc6/thunks_adjustor.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_5be3c0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x5be3c0 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_5bfff0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x5bfff0 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_5c0720(std::uintptr_t self, void*, std::uint32_t flags);  // 0x5c0720 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_5c0b90(std::uintptr_t self, void*, std::uint32_t flags);  // 0x5c0b90 msvc6/deleting_destructors.cpp
+s3re::game::framework::CException* __fastcall ScalarDeletingDestructor_5be3c0(s3re::game::framework::CException* self, void*, std::uint32_t flags);  // 0x5be3c0 msvc6/deleting_destructors.cpp
+s3re::game::framework::CException* __fastcall ScalarDeletingDestructor_5bfff0(s3re::game::framework::CException* self, void*, std::uint32_t flags);  // 0x5bfff0 msvc6/deleting_destructors.cpp
+s3re::game::framework::CDirectPlay* __fastcall ScalarDeletingDestructor_5c0720(s3re::game::framework::CDirectPlay* self, void*, std::uint32_t flags);  // 0x5c0720 msvc6/deleting_destructors.cpp
+s3re::game::framework::CPlayer* __fastcall ScalarDeletingDestructor_5c0b90(s3re::game::framework::CPlayer* self, void*, std::uint32_t flags);  // 0x5c0b90 msvc6/deleting_destructors.cpp
 void __cdecl DirectX_CLocalPlayer_vf00_sub30_thunk();  // 0x5c15b0 msvc6/thunks_adjustor.cpp
 void __cdecl DirectX_CLocalPlayer_vf01_sub30_thunk();  // 0x5c15c0 msvc6/thunks_adjustor.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_5c1810(std::uintptr_t self, void*, std::uint32_t flags);  // 0x5c1810 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_5c23b0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x5c23b0 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_5c2780(std::uintptr_t self, void*, std::uint32_t flags);  // 0x5c2780 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_5c34b0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x5c34b0 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_5c34d0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x5c34d0 msvc6/deleting_destructors.cpp
+s3re::game::framework::CDirectSoundException* __fastcall ScalarDeletingDestructor_5c1810(s3re::game::framework::CDirectSoundException* self, void*, std::uint32_t flags);  // 0x5c1810 msvc6/deleting_destructors.cpp
+s3re::game::framework::CSoundFile* __fastcall ScalarDeletingDestructor_5c23b0(s3re::game::framework::CSoundFile* self, void*, std::uint32_t flags);  // 0x5c23b0 msvc6/deleting_destructors.cpp
+s3re::game::framework::CMemorySoundFile* __fastcall ScalarDeletingDestructor_5c2780(s3re::game::framework::CMemorySoundFile* self, void*, std::uint32_t flags);  // 0x5c2780 msvc6/deleting_destructors.cpp
+s3re::game::framework::EffectBufferDict* __fastcall ScalarDeletingDestructor_5c34b0(s3re::game::framework::EffectBufferDict* self, void*, std::uint32_t flags);  // 0x5c34b0 msvc6/deleting_destructors.cpp
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_5c34d0(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags);  // 0x5c34d0 msvc6/deleting_destructors.cpp
 void __cdecl LobbyClient_priv_CHelperThread_vf00_sub44_thunk();  // 0x5e16d0 msvc6/thunks_vtordisp.cpp
 void __cdecl LobbyClient_priv_CHelperThread_vf01_sub44_thunk();  // 0x5e16e0 msvc6/thunks_vtordisp.cpp
 void __cdecl LobbyClient_priv_CHelperThread_vf03_sub18_thunk();  // 0x5e1640 msvc6/thunks_vtordisp.cpp
 void __cdecl LobbyClient_priv_CHelperThread_vf04_sub18_thunk();  // 0x5e1650 msvc6/thunks_vtordisp.cpp
 void __cdecl LobbyClient_priv_CHelperThread_vf05_sub18_thunk();  // 0x5e1660 msvc6/thunks_vtordisp.cpp
 void __cdecl LobbyClient_priv_CHelperThread_vf06_sub18_thunk();  // 0x5e1670 msvc6/thunks_vtordisp.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_5c4d10(std::uintptr_t self, void*, std::uint32_t flags);  // 0x5c4d10 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_5ddd30(std::uintptr_t self, void*, std::uint32_t flags);  // 0x5ddd30 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_5ddd10(std::uintptr_t self, void*, std::uint32_t flags);  // 0x5ddd10 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_5ddcf0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x5ddcf0 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_5ddd50(std::uintptr_t self, void*, std::uint32_t flags);  // 0x5ddd50 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_5ddde0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x5ddde0 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_5d9ba0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x5d9ba0 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_5d9ea0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x5d9ea0 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_5da880(std::uintptr_t self, void*, std::uint32_t flags);  // 0x5da880 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_5ddcd0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x5ddcd0 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_5dc550(std::uintptr_t self, void*, std::uint32_t flags);  // 0x5dc550 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_5dca20(std::uintptr_t self, void*, std::uint32_t flags);  // 0x5dca20 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_5f3f20(std::uintptr_t self, void*, std::uint32_t flags);  // 0x5f3f20 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_5ffbc0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x5ffbc0 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_5ffb20(std::uintptr_t self, void*, std::uint32_t flags);  // 0x5ffb20 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_5ffb40(std::uintptr_t self, void*, std::uint32_t flags);  // 0x5ffb40 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_5ffbe0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x5ffbe0 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_6003e0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x6003e0 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_600750(std::uintptr_t self, void*, std::uint32_t flags);  // 0x600750 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_600ac0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x600ac0 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_609db0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x609db0 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_609dd0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x609dd0 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_609df0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x609df0 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_609e30(std::uintptr_t self, void*, std::uint32_t flags);  // 0x609e30 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_609e10(std::uintptr_t self, void*, std::uint32_t flags);  // 0x609e10 msvc6/deleting_destructors.cpp
+s3re::game::lobby::LobbySession* __fastcall ScalarDeletingDestructor_5c4d10(s3re::game::lobby::LobbySession* self, void*, std::uint32_t flags);  // 0x5c4d10 msvc6/deleting_destructors.cpp
+s3re::watcom::SListObject* __fastcall ScalarDeletingDestructor_5ddd30(s3re::watcom::SListObject* self, void*, std::uint32_t flags);  // 0x5ddd30 msvc6/deleting_destructors.cpp
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_5ddd10(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x5ddd10 msvc6/deleting_destructors.cpp
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_5ddcf0(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x5ddcf0 msvc6/deleting_destructors.cpp
+s3re::watcom::SListObject* __fastcall ScalarDeletingDestructor_5ddd50(s3re::watcom::SListObject* self, void*, std::uint32_t flags);  // 0x5ddd50 msvc6/deleting_destructors.cpp
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_5ddde0(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x5ddde0 msvc6/deleting_destructors.cpp
+s3re::game::lobby::CLobbyClientError* __fastcall ScalarDeletingDestructor_5d9ba0(s3re::game::lobby::CLobbyClientError* self, void*, std::uint32_t flags);  // 0x5d9ba0 msvc6/deleting_destructors.cpp
+s3re::game::lobby::Player* __fastcall ScalarDeletingDestructor_5d9ea0(s3re::game::lobby::Player* self, void*, std::uint32_t flags);  // 0x5d9ea0 msvc6/deleting_destructors.cpp
+s3re::game::lobby::Group* __fastcall ScalarDeletingDestructor_5da880(s3re::game::lobby::Group* self, void*, std::uint32_t flags);  // 0x5da880 msvc6/deleting_destructors.cpp
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_5ddcd0(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x5ddcd0 msvc6/deleting_destructors.cpp
+s3re::game::lobby::PrivateChat* __fastcall ScalarDeletingDestructor_5dc550(s3re::game::lobby::PrivateChat* self, void*, std::uint32_t flags);  // 0x5dc550 msvc6/deleting_destructors.cpp
+s3re::game::lobby::LobbyClient* __fastcall ScalarDeletingDestructor_5dca20(s3re::game::lobby::LobbyClient* self, void*, std::uint32_t flags);  // 0x5dca20 msvc6/deleting_destructors.cpp
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_5f3f20(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x5f3f20 msvc6/deleting_destructors.cpp
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_5ffbc0(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags);  // 0x5ffbc0 msvc6/deleting_destructors.cpp
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_5ffb20(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags);  // 0x5ffb20 msvc6/deleting_destructors.cpp
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_5ffb40(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags);  // 0x5ffb40 msvc6/deleting_destructors.cpp
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_5ffbe0(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags);  // 0x5ffbe0 msvc6/deleting_destructors.cpp
+s3re::game::framework::CException* __fastcall ScalarDeletingDestructor_6003e0(s3re::game::framework::CException* self, void*, std::uint32_t flags);  // 0x6003e0 msvc6/deleting_destructors.cpp
+s3re::game::framework::CException* __fastcall ScalarDeletingDestructor_600750(s3re::game::framework::CException* self, void*, std::uint32_t flags);  // 0x600750 msvc6/deleting_destructors.cpp
+s3re::game::framework::CException* __fastcall ScalarDeletingDestructor_600ac0(s3re::game::framework::CException* self, void*, std::uint32_t flags);  // 0x600ac0 msvc6/deleting_destructors.cpp
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_609db0(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x609db0 msvc6/deleting_destructors.cpp
+s3re::game::lobby_protocol::BlockDict* __fastcall ScalarDeletingDestructor_609dd0(s3re::game::lobby_protocol::BlockDict* self, void*, std::uint32_t flags);  // 0x609dd0 msvc6/deleting_destructors.cpp
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_609df0(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags);  // 0x609df0 msvc6/deleting_destructors.cpp
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_609e30(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x609e30 msvc6/deleting_destructors.cpp
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_609e10(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x609e10 msvc6/deleting_destructors.cpp
 std::uintptr_t __fastcall ScalarDeletingDestructor_60bc80(std::uintptr_t self, void*, std::uint32_t flags);  // 0x60bc80 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_60be90(std::uintptr_t self, void*, std::uint32_t flags);  // 0x60be90 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_60bf90(std::uintptr_t self, void*, std::uint32_t flags);  // 0x60bf90 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_60ca00(std::uintptr_t self, void*, std::uint32_t flags);  // 0x60ca00 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_60cf70(std::uintptr_t self, void*, std::uint32_t flags);  // 0x60cf70 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_60dfc0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x60dfc0 msvc6/deleting_destructors.cpp
+s3re::game::framework::CWin32Handle* __fastcall ScalarDeletingDestructor_60be90(s3re::game::framework::CWin32Handle* self, void*, std::uint32_t flags);  // 0x60be90 msvc6/deleting_destructors.cpp
+s3re::game::framework::CWaitable* __fastcall ScalarDeletingDestructor_60bf90(s3re::game::framework::CWin32Handle* self, void*, std::uint32_t flags);  // 0x60bf90 msvc6/deleting_destructors.cpp
+s3re::game::framework::CEvent* __fastcall ScalarDeletingDestructor_60ca00(s3re::game::framework::CWin32Handle* self, void*, std::uint32_t flags);  // 0x60ca00 msvc6/deleting_destructors.cpp
+s3re::game::framework::CTimer* __fastcall ScalarDeletingDestructor_60cf70(s3re::game::framework::CWin32Handle* self, void*, std::uint32_t flags);  // 0x60cf70 msvc6/deleting_destructors.cpp
+s3re::game::framework::CThread* __fastcall ScalarDeletingDestructor_60dfc0(s3re::game::framework::CWin32Handle* self, void*, std::uint32_t flags);  // 0x60dfc0 msvc6/deleting_destructors.cpp
 void __cdecl JmpThunk_60e5d0();  // 0x60e5d0 msvc6/thunks_adjustor.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_60e590(std::uintptr_t self, void*, std::uint32_t flags);  // 0x60e590 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_60e5b0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x60e5b0 msvc6/deleting_destructors.cpp
+s3re::game::framework::CStructuredException* __fastcall ScalarDeletingDestructor_60e590(s3re::game::framework::CStructuredException* self, void*, std::uint32_t flags);  // 0x60e590 msvc6/deleting_destructors.cpp
+s3re::game::framework::CException* __fastcall ScalarDeletingDestructor_60e5b0(s3re::game::framework::CException* self, void*, std::uint32_t flags);  // 0x60e5b0 msvc6/deleting_destructors.cpp
 void __cdecl Win32_CApplication_vf04_sub10_thunk();  // 0x610150 msvc6/thunks_vtordisp.cpp
 void __cdecl Win32_CApplication_vf06_sub10_thunk();  // 0x610160 msvc6/thunks_vtordisp.cpp
 void __cdecl Win32_CApplication_vf07_sub10_thunk();  // 0x610170 msvc6/thunks_vtordisp.cpp
@@ -1361,24 +1388,24 @@ void __cdecl Win32_CWindowedApp_vf04_sub20_thunk();  // 0x610260 msvc6/thunks_vt
 void __cdecl Win32_CWindowedApp_vf05_sub20_thunk();  // 0x610270 msvc6/thunks_vtordisp.cpp
 void __cdecl Win32_CWindowedApp_vf07_sub20_thunk();  // 0x610280 msvc6/thunks_vtordisp.cpp
 void __cdecl Win32_CWindowedApp_vf08_sub20_thunk();  // 0x610290 msvc6/thunks_vtordisp.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_60f980(std::uintptr_t self, void*, std::uint32_t flags);  // 0x60f980 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_60fe70(std::uintptr_t self, void*, std::uint32_t flags);  // 0x60fe70 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_610810(std::uintptr_t self, void*, std::uint32_t flags);  // 0x610810 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_612040(std::uintptr_t self, void*, std::uint32_t flags);  // 0x612040 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_612770(std::uintptr_t self, void*, std::uint32_t flags);  // 0x612770 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_612c60(std::uintptr_t self, void*, std::uint32_t flags);  // 0x612c60 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_613320(std::uintptr_t self, void*, std::uint32_t flags);  // 0x613320 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_613bb0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x613bb0 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_614130(std::uintptr_t self, void*, std::uint32_t flags);  // 0x614130 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_614ee0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x614ee0 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_615150(std::uintptr_t self, void*, std::uint32_t flags);  // 0x615150 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_6154e0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x6154e0 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_616110(std::uintptr_t self, void*, std::uint32_t flags);  // 0x616110 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_616130(std::uintptr_t self, void*, std::uint32_t flags);  // 0x616130 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_616300(std::uintptr_t self, void*, std::uint32_t flags);  // 0x616300 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_616440(std::uintptr_t self, void*, std::uint32_t flags);  // 0x616440 msvc6/deleting_destructors.cpp
+s3re::game::framework::CWindowBase* __fastcall ScalarDeletingDestructor_60f980(s3re::game::framework::CWindowBase* self, void*, std::uint32_t flags);  // 0x60f980 msvc6/deleting_destructors.cpp
+s3re::game::framework::CWindowBase* __fastcall ScalarDeletingDestructor_60fe70(s3re::game::framework::CWindowBase* self, void*, std::uint32_t flags);  // 0x60fe70 msvc6/deleting_destructors.cpp
+s3re::game::framework::CException* __fastcall ScalarDeletingDestructor_610810(s3re::game::framework::CException* self, void*, std::uint32_t flags);  // 0x610810 msvc6/deleting_destructors.cpp
+s3re::game::framework::CObject* __fastcall ScalarDeletingDestructor_612040(s3re::game::framework::CObject* self, void*, std::uint32_t flags);  // 0x612040 msvc6/deleting_destructors.cpp
+s3re::game::framework::CException* __fastcall ScalarDeletingDestructor_612770(s3re::game::framework::CException* self, void*, std::uint32_t flags);  // 0x612770 msvc6/deleting_destructors.cpp
+s3re::game::framework::CAssertmentFailed* __fastcall ScalarDeletingDestructor_612c60(s3re::game::framework::CAssertmentFailed* self, void*, std::uint32_t flags);  // 0x612c60 msvc6/deleting_destructors.cpp
+s3re::game::framework::CHResult* __fastcall ScalarDeletingDestructor_613320(s3re::game::framework::CHResult* self, void*, std::uint32_t flags);  // 0x613320 msvc6/deleting_destructors.cpp
+s3re::game::framework::CException* __fastcall ScalarDeletingDestructor_613bb0(s3re::game::framework::CException* self, void*, std::uint32_t flags);  // 0x613bb0 msvc6/deleting_destructors.cpp
+s3re::game::framework::CException* __fastcall ScalarDeletingDestructor_614130(s3re::game::framework::CException* self, void*, std::uint32_t flags);  // 0x614130 msvc6/deleting_destructors.cpp
+s3re::game::framework::CException* __fastcall ScalarDeletingDestructor_614ee0(s3re::game::framework::CException* self, void*, std::uint32_t flags);  // 0x614ee0 msvc6/deleting_destructors.cpp
+s3re::game::framework::CException* __fastcall ScalarDeletingDestructor_615150(s3re::game::framework::CException* self, void*, std::uint32_t flags);  // 0x615150 msvc6/deleting_destructors.cpp
+s3re::game::framework::CCDAudio* __fastcall ScalarDeletingDestructor_6154e0(s3re::game::framework::CCDAudio* self, void*, std::uint32_t flags);  // 0x6154e0 msvc6/deleting_destructors.cpp
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_616110(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags);  // 0x616110 msvc6/deleting_destructors.cpp
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_616130(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags);  // 0x616130 msvc6/deleting_destructors.cpp
+s3re::game::framework::CRegistryValueInfo* __fastcall ScalarDeletingDestructor_616300(s3re::game::framework::CRegistryValueInfo* self, void*, std::uint32_t flags);  // 0x616300 msvc6/deleting_destructors.cpp
+s3re::game::framework::CRegistryKey* __fastcall ScalarDeletingDestructor_616440(s3re::game::framework::CRegistryKey* self, void*, std::uint32_t flags);  // 0x616440 msvc6/deleting_destructors.cpp
 std::uintptr_t __fastcall ScalarDeletingDestructor_6195e0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x6195e0 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_61ab10(std::uintptr_t self, void*, std::uint32_t flags);  // 0x61ab10 msvc6/deleting_destructors.cpp
+s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_61ab10(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x61ab10 msvc6/deleting_destructors.cpp
 void* __fastcall LengthError_DeletingDestructor(void* self, void*, std::uint32_t flags);  // 0x61e612 msvc6/exception_classes.cpp
 void __fastcall LengthError_Doraise(void* self, void*);  // 0x61e5f5 msvc6/exception_classes.cpp
 void __cdecl HostTypeInfoDeletingDestructor();  // 0x61eff0 msvc6/host_crt_eh.cpp

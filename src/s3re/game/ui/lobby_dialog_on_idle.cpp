@@ -91,7 +91,7 @@ std::uint32_t __fastcall Lobby_Init_5ebfb0(void* self, void*);  // 0x5ebfb0
 std::uint32_t __fastcall Lobby_ZeroSixDwords_5ec1e0(void* self, void*);  // 0x5ec1e0
 }  // namespace s3re::game
 namespace s3re::msvc6 {
-std::uintptr_t __fastcall ScalarDeletingDestructor_44e300(std::uintptr_t self, void*, std::uint32_t flags);  // 0x44e300
+s3re::msvc6::String* __fastcall ScalarDeletingDestructor_44e300(s3re::msvc6::String* self, void*, std::uint32_t flags);  // 0x44e300
 }  // namespace s3re::msvc6
 namespace s3re::watcom {
 struct VectorBase;
@@ -607,7 +607,7 @@ void DestroyStringsInline(StringVector& strings) {
     strings.vtable = vtables::kWCBareVectorBase_String;
     if (strings.data != 0) {
         for (std::int32_t i = 0; i < strings.filled; ++i) {
-            S3RE_CALL(oi::kStringDelete, msvc6::ScalarDeletingDestructor_44e300)(reinterpret_cast<std::uintptr_t>(strings.data) + static_cast<Dword>(i) * sizeof(String), nullptr, 0);
+            S3RE_CALL(oi::kStringDelete, msvc6::ScalarDeletingDestructor_44e300)(static_cast<String*>(strings.data) + i, nullptr, 0);
         }
         using DeleteFn = void(__cdecl*)(Dword);
         msvc6::GameOperatorDelete(strings.data);

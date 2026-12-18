@@ -16,10 +16,10 @@
 
 namespace s3re::msvc6 {
 // msvc6/deleting_destructors.cpp
-std::uint32_t __fastcall CompleteDestructor_421f30(std::uintptr_t self, void*);
-std::uint32_t __fastcall CompleteDestructor_439520(std::uintptr_t self, void*);
-std::uint32_t __fastcall CompleteDestructor_4416e0(std::uintptr_t self, void*);
-std::uint32_t __fastcall CompleteDestructor_476ef0(std::uintptr_t self, void*);
+std::uint32_t __fastcall CompleteDestructor_421f30(s3re::game::ui::CEditControl* self, void*);
+std::uint32_t __fastcall CompleteDestructor_439520(s3re::game::ui::CTextButton* self, void*);
+std::uint32_t __fastcall CompleteDestructor_4416e0(s3re::game::ui::CTextView* self, void*);
+std::uint32_t __fastcall CompleteDestructor_476ef0(s3re::game::CButton* self, void*);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -90,16 +90,16 @@ S3RE_DESTROY_CONTROL(CVScrollBar, 0x0041f010)
 
 // A member destroyed by one call: its control and its element.
 inline void DestroyComplete(WithElement<CTextButton>& button) {
-    S3RE_CALL(0x00439520, msvc6::CompleteDestructor_439520)(reinterpret_cast<std::uintptr_t>(&button), nullptr);
+    S3RE_CALL(0x00439520, msvc6::CompleteDestructor_439520)(&button, nullptr);
 }
 inline void DestroyComplete(WithElement<CButton>& button) {
-    S3RE_CALL(0x00476ef0, msvc6::CompleteDestructor_476ef0)(reinterpret_cast<std::uintptr_t>(&button), nullptr);
+    S3RE_CALL(0x00476ef0, msvc6::CompleteDestructor_476ef0)(&button, nullptr);
 }
 inline void DestroyComplete(WithElement<CTextView>& view) {
-    S3RE_CALL(0x004416e0, msvc6::CompleteDestructor_4416e0)(reinterpret_cast<std::uintptr_t>(&view), nullptr);
+    S3RE_CALL(0x004416e0, msvc6::CompleteDestructor_4416e0)(&view, nullptr);
 }
 inline void DestroyComplete(WithElement<CEditControl>& edit) {
-    S3RE_CALL(0x00421f30, msvc6::CompleteDestructor_421f30)(reinterpret_cast<std::uintptr_t>(&edit), nullptr);
+    S3RE_CALL(0x00421f30, msvc6::CompleteDestructor_421f30)(&edit, nullptr);
 }
 
 // ~CTextView inlined: its text, its scroll bar, its CGroupControl part.

@@ -96,7 +96,7 @@ std::uint32_t __fastcall PtrVector_Resize(PtrVector* self, void*, std::uint32_t 
 
 namespace s3re::msvc6 {
 // msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_414b90(std::uintptr_t self, void*, std::uint32_t flags);
+s3re::game::CTeam* __fastcall ScalarDeletingDestructor_414b90(s3re::game::CTeam* self, void*, std::uint32_t flags);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -145,8 +145,7 @@ void DestroyTeam(CTeam* team) {
     S3RE_CALL(0x004a04d0, CTeam_Destroy)(team, nullptr);
 }
 void DeletingDestroyTeam(CTeam* team) {
-    // (The shared scalar deleting destructor takes its object as a number.)
-    S3RE_CALL(0x00414b90, msvc6::ScalarDeletingDestructor_414b90)(reinterpret_cast<std::uintptr_t>(team), nullptr, 0);
+    S3RE_CALL(0x00414b90, msvc6::ScalarDeletingDestructor_414b90)(team, nullptr, 0);
 }
 
 constexpr ElementOps<DirkPlayer> kPlayerOps{&CopyPlayer, &AssignPlayer, &DestroyPlayer, &DeletingDestroyPlayer};

@@ -45,7 +45,7 @@
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/deleting_destructors.cpp
-std::uint32_t __fastcall CompleteDestructor_476ef0(std::uintptr_t self, void*);
+std::uint32_t __fastcall CompleteDestructor_476ef0(s3re::game::CButton* self, void*);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {

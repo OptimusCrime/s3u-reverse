@@ -60,7 +60,7 @@
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/deleting_destructors.cpp
-std::uint32_t __fastcall CompleteDestructor_41e270(std::uintptr_t self, void*);
+std::uint32_t __fastcall CompleteDestructor_41e270(s3re::game::ui::CImageButton* self, void*);
 // msvc6/string.cpp
 }  // namespace s3re::msvc6
 
@@ -113,7 +113,7 @@ watcom::VectorBase* At(const watcom::PtrVector& vector) { return const_cast<watc
 
 // A scroll bar's button destroyed by one call: ~CImageButton and its element.
 void DestroyComplete(WithElement<CImageButton>& button) {
-    S3RE_CALL(kImageButtonVbaseDestroy, msvc6::CompleteDestructor_41e270)(reinterpret_cast<std::uintptr_t>(&button), nullptr);
+    S3RE_CALL(kImageButtonVbaseDestroy, msvc6::CompleteDestructor_41e270)(&button, nullptr);
 }
 
 }  // namespace

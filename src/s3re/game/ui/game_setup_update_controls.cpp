@@ -63,7 +63,7 @@ namespace s3re::msvc6 {
 // msvc6/crt_heap.cpp
 void Crt_OperatorDelete();
 // msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_44e300(std::uintptr_t self, void*, std::uint32_t flags);
+s3re::msvc6::String* __fastcall ScalarDeletingDestructor_44e300(s3re::msvc6::String* self, void*, std::uint32_t flags);
 // msvc6/string.cpp
 String* __fastcall String_AssignChars(String* self, void*, const char* s, std::uint32_t n);
 String* __fastcall String_FromText(String* self, void*, const char* s, const std::uint8_t* allocator);
@@ -428,7 +428,7 @@ std::uint32_t __fastcall CGameSetupDialog_UpdateControls(CGameSetupDialog* self,
         if (f.items.data != 0) {
             watcom::ErrorHook(&f.items);
             for (std::int32_t i = 0; i < f.items.filled; ++i) {
-                S3RE_CALL(kStringDestroyFlags, msvc6::ScalarDeletingDestructor_44e300)(reinterpret_cast<std::uint32_t>(f.items.Strings() + i), nullptr, 0u);
+                S3RE_CALL(kStringDestroyFlags, msvc6::ScalarDeletingDestructor_44e300)(f.items.Strings() + i, nullptr, 0u);
             }
             msvc6::GameOperatorDelete(f.items.data);
         }

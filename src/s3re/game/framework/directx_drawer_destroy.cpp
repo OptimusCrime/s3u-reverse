@@ -58,7 +58,7 @@ std::uint32_t __fastcall IsvSListDestructor_5b7fe0(SListObject* self, void*);  /
 }  // namespace s3re::watcom
 
 namespace s3re::msvc6 {
-std::uintptr_t __fastcall ScalarDeletingDestructor_5b8540(std::uintptr_t self, void*,
+s3re::game::framework::DirectDrawDevice* __fastcall ScalarDeletingDestructor_5b8540(s3re::game::framework::DirectDrawDevice* self, void*,
                                                           std::uint32_t flags);  // ../msvc6/deleting_destructors.cpp
 }  // namespace s3re::msvc6
 
@@ -131,7 +131,7 @@ void DestroyDevices(framework::DeviceVector& devices) {
     devices.vtable = vtables::kWCBareVectorBase_CDirectDrawDevice;
     if (devices.data != 0) {
         for (std::int32_t i = 0; i < devices.filled; ++i) {
-            S3RE_CALL(kDeviceDeletingDestroy, msvc6::ScalarDeletingDestructor_5b8540)(reinterpret_cast<std::uint32_t>(&devices[i]), nullptr, 0);
+            S3RE_CALL(kDeviceDeletingDestroy, msvc6::ScalarDeletingDestructor_5b8540)(&devices[i], nullptr, 0);
         }
         msvc6::GameOperatorDelete(devices.Elements());
     }
