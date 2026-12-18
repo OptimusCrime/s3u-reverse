@@ -178,7 +178,7 @@ s3re::game::net::NetThread* __fastcall CNetThread_Construct(net::NetThread* thre
     if (thread->recording != 0 || thread->playing != 0) {
         net::CEventFile* file = reinterpret_cast<net::CEventFile*>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kEventFileBytes));
         if (file != 0) {
-            file = reinterpret_cast<net::CEventFile*>(file->Construct());
+            file = file->Construct();
         }
         thread->event_file = file;
         if (file == 0) {

@@ -403,25 +403,23 @@ std::uint32_t __fastcall GetMemberDword2C(void* self, void*) {
 // ---------------------------------------------------------------------------
 
 // Purpose: Constructor of the `-record` / `-play` event file.
-std::uint32_t __fastcall CEventFile_Construct(std::uintptr_t self, void*) {
+s3re::game::net::CEventFile* __fastcall CEventFile_Construct(s3re::game::net::CEventFile* self, void*) {
     reinterpret_cast<framework::CObject*>(self)->Construct();
     S3RE_CALL(kFstreamConstruct, msvc6::old_ios::Host_Fstream_Ctor)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self + kFstreamPart)), nullptr, kConstructVirtualBase);
-    CEventFile* const file = As<CEventFile>(self);
-    file->buffer = 0;
-    file->vtable = vtables::kCEventFile;
-    file->header[0] = kEventFileMagic;
-    file->header[1] = 0;
-    return static_cast<std::uint32_t>(self);
+        reinterpret_cast<std::uint8_t*>(self) + kFstreamPart, nullptr, kConstructVirtualBase);
+    self->buffer = 0;
+    self->vtable = vtables::kCEventFile;
+    self->header[0] = kEventFileMagic;
+    self->header[1] = 0;
+    return self;
 }
 
 // Purpose: Destructor of the event file (closes the stream).
-void __fastcall CEventFile_Destroy(std::uintptr_t self, void*) {
-    As<CEventFile>(self)->vtable = vtables::kCEventFile;
-    S3RE_CALL(kFstreamDestroy, msvc6::old_ios::Host_Fstream_Dtor)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self + kIosPart)), nullptr);
-    S3RE_CALL(kIosDestroy, msvc6::old_ios::Host_Ios_Dtor)(
-        reinterpret_cast<msvc6::old_ios::Ios*>(static_cast<std::uintptr_t>(self + kIosPart)), nullptr);
+void __fastcall CEventFile_Destroy(s3re::game::net::CEventFile* self, void*) {
+    self->vtable = vtables::kCEventFile;
+    std::uint8_t* const ios = reinterpret_cast<std::uint8_t*>(self) + kIosPart;
+    S3RE_CALL(kFstreamDestroy, msvc6::old_ios::Host_Fstream_Dtor)(ios, nullptr);
+    S3RE_CALL(kIosDestroy, msvc6::old_ios::Host_Ios_Dtor)(reinterpret_cast<msvc6::old_ios::Ios*>(ios), nullptr);
     reinterpret_cast<framework::CObject*>(self)->Destroy();
 }
 
@@ -458,8 +456,8 @@ S3RE_HOOK(0x0049d8d0, NetPendingPacket_CountResend,decltype(&NetPendingPacket_Co
 S3RE_HOOK(0x0049d8e0, NetPendingPacket_Resends, decltype(&NetPendingPacket_Resends), Original_NetPendingPacket_Resends,
           NetPendingPacket_Resends);
 S3RE_HOOK(0x0049d8f0, GetMemberDword2C, decltype(&GetMemberDword2C), Original_GetMemberDword2C, GetMemberDword2C);
-using Member0 = decltype(&CEventFile_Construct);
-S3RE_HOOK(0x0049da20, CEventFile_Construct, Member0, Original_CEventFile_Construct, CEventFile_Construct);
+using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
+S3RE_HOOK(0x0049da20, CEventFile_Construct, decltype(&CEventFile_Construct), Original_CEventFile_Construct, CEventFile_Construct);
 S3RE_HOOK(0x0049dab0, CEventFile_Destroy, decltype(&CEventFile_Destroy), Original_CEventFile_Destroy, CEventFile_Destroy);
 
 #if S3RE_WITH_TESTS
@@ -677,7 +675,8 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
         kit::Stubs stubs;
         stubs.This<kObjectConstruct, 0>().This<kFstreamConstruct, 1>().This<kFstreamDestroy, 0>()
             .This<kIosDestroy, 0>().This<kObjectDestroy, 0>();
-        Pair(ctx, "CEventFile()", cases, NoSetup, Original_CEventFile_Construct, Member0{&CEventFile_Construct}, m0);
+        Pair(ctx, "CEventFile()", cases, NoSetup, static_cast<Member0>(test::AnyFunction(Original_CEventFile_Construct)),
+             Member0{test::AnyFunction(&CEventFile_Construct)}, m0);
         Pair(ctx, "~CEventFile", cases, NoSetup, static_cast<Member0>(test::AnyFunction(Original_CEventFile_Destroy)),
              Member0{test::AnyFunction(&CEventFile_Destroy)}, m0, 0);
     }

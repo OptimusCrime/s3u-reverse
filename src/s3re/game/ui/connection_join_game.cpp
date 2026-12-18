@@ -79,7 +79,7 @@ s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_Const
 // framework/game_config.cpp
 // framework/string_members.cpp
 void __fastcall DestroyStringMember50_45f060(s3re::game::framework::CRunningSession* self, void*);
-void __fastcall SetStringMember14_412130(void* self, void*, const msvc6::String* x);
+void __fastcall SetStringMember14_412130(s3re::game::GameConfig* self, void*, const msvc6::String* x);
 // framework/win32_locks.cpp
 // framework/win32_synchronize.cpp
 // net/menu_shared_data.cpp

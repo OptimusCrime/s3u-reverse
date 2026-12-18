@@ -136,7 +136,7 @@ s3re::game::framework::CWaitable* __fastcall Win32_CWaitable_Construct(CWaitable
     object->vtable = vtables::kCWaitable;
     Win32_CWin32Handle_Construct(&object->handle, nullptr, handle, b);
     object->handle.vtable = vtables::kCWin32Waitable_sub4;
-    object->unk10 = 0;
+    object->bag = nullptr;
     object->vtable = vtables::kCWin32Waitable;
     return object;
 }

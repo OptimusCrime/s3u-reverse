@@ -72,30 +72,11 @@ constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;
 constexpr std::uint8_t kThreadRunning = 4;     // CThread +0x18 bit 2
 constexpr std::uint32_t kThreadVerifyLine = 63;
 
-// The fields, relative to self (the CWin32Handle part at +4).
-#pragma pack(push, 1)
-struct ThreadParts {
-    std::uint32_t vtable_minus4;  // self - 4: the class's own vtable
-    std::uint32_t handle_vtable;  // self + 0x00
-    std::uint32_t handle;         // self + 0x04
-    std::uint32_t owned;          // self + 0x08
-    std::uint32_t bag;            // self + 0x0c (+0x10) a Win32::CWin32WaitableBag* or 0
-    std::uint32_t thread_id;      // self + 0x10 (+0x14)
-    std::uint8_t flags;           // self + 0x14 (+0x18) bit 2: running
-    std::uint8_t unk19[0x34 - 0x19];
-    std::uint32_t critical_section;  // self + 0x30 (+0x34) a Win32::CCriticalSection* (heap) or 0
-    std::uint32_t owned_object;      // self + 0x34 (+0x38) an object whose +4 part has a deleting destructor
-    std::uint8_t unk3c[0x40 - 0x3c];
-    std::uint32_t co_init_open;      // self + 0x3c (+0x40) non-zero: CoInitialize without CoUninitialize
-};
-#pragma pack(pop)
-static_assert(offsetof(ThreadParts, bag) == 0x10);
-static_assert(offsetof(ThreadParts, flags) == 0x18);
-static_assert(offsetof(ThreadParts, critical_section) == 0x34);
-static_assert(offsetof(ThreadParts, co_init_open) == 0x40);
-
-ThreadParts* PartsOf(void* self) {
-    return reinterpret_cast<ThreadParts*>(static_cast<std::uint8_t*>(self) - 4);
+// The object whose CWin32Handle part (at +4, the destructors' `this`) is
+// `self`.
+template <typename Object>
+Object* ObjectOf(framework::CWin32Handle* self) {
+    return reinterpret_cast<Object*>(reinterpret_cast<std::uint8_t*>(self) - offsetof(framework::CWaitable, handle));
 }
 
 template <typename R = std::uint32_t, typename Target, typename... Args>
@@ -104,29 +85,18 @@ R CallThis(Target address, const void* self, Args... args) {
     return reinterpret_cast<Fn>(address)(self, nullptr, static_cast<std::uint32_t>(args)...);
 }
 
-// Slot 0 (the deleting destructor) of the object at `address`, flags 1.
-void DeleteVirtual(std::uint32_t address) {
-    const auto* object = reinterpret_cast<const std::uint32_t* const*>(static_cast<std::uintptr_t>(address));
-    using Fn = std::uint32_t(__fastcall*)(std::uint32_t, void*, std::uint32_t);
-    reinterpret_cast<Fn>((*object)[0])(address, nullptr, 1);
-}
-
-void GameDelete(std::uint32_t address) {
-    using Fn = void(__cdecl*)(std::uint32_t);
-    msvc6::GameOperatorDelete(address);
-}
+constexpr std::uint32_t kDeleteFlag = 1;  // the deleting destructors' "free the memory too"
 
 // Runs a base destructor when it goes out of scope, also during unwinding
 // (as the original's exception state does).
 struct BaseDestructor {
     std::uintptr_t address;
-    void* self;
+    framework::CWin32Handle* self;
     ~BaseDestructor() { CallThis(address, self); }
 };
 
 }  // namespace
 
-using DestroyFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using CriticalSectionDestroyFn = std::uint32_t(__fastcall*)(s3re::game::framework::CCriticalSection* self, void* edx);
 
 // Purpose: Destroys a Windows handle wrapper: closes the handle if the
@@ -139,30 +109,30 @@ void __fastcall Win32_CWin32Handle_Destroy(s3re::game::framework::CWin32Handle* 
 
 // Purpose: Destroys a waitable object (event, thread...): frees the list
 // of objects waited for together with it, then the handle.
-void __fastcall Win32_CWin32Waitable_Destroy(void* self, void*) {
-    ThreadParts* parts = PartsOf(self);
-    parts->vtable_minus4 = vtables::kCWin32Waitable;
-    parts->handle_vtable = vtables::kCWin32Waitable_sub4;
-    if (parts->bag != 0) {
-        reinterpret_cast<watcom::IsvSList*>(parts->bag + 4)->ClearAndDestroy();
-        if (parts->bag != 0) {
-            DeleteVirtual(parts->bag);
+void __fastcall Win32_CWin32Waitable_Destroy(s3re::game::framework::CWin32Handle* self, void*) {
+    framework::CWaitable* const waitable = ObjectOf<framework::CWaitable>(self);
+    waitable->vtable = vtables::kCWin32Waitable;
+    waitable->handle.vtable = vtables::kCWin32Waitable_sub4;
+    if (waitable->bag != nullptr) {
+        waitable->bag->waitables.ClearAndDestroy();
+        if (waitable->bag != nullptr) {
+            waitable->bag->Virtual().DeletingDestructor(kDeleteFlag);
         }
-        parts->bag = 0;
+        waitable->bag = nullptr;
     }
-    // (self - 4 == 0 would pass null, as the compiler's adjustment does.)
-    framework::CWin32Handle* const handle = reinterpret_cast<game::framework::CWin32Handle*>(reinterpret_cast<std::uintptr_t>(self) - 4 != 0 ? self : nullptr);
+    // (A null object would pass null, as the compiler's adjustment does.)
+    framework::CWin32Handle* const handle = waitable != nullptr ? self : nullptr;
     handle->Destroy();
 }
 
 // Purpose: Destroys a thread object; destroying a thread that still runs
 // is a programming error (an assertion).
-void __fastcall Win32_CThread_Destroy(void* self, void*) {
-    ThreadParts* parts = PartsOf(self);
-    parts->vtable_minus4 = vtables::kCThread;
-    parts->handle_vtable = vtables::kCThread_sub4;
+void __fastcall Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self, void*) {
+    framework::CThread* const thread = ObjectOf<framework::CThread>(self);
+    thread->vtable = vtables::kCThread;
+    thread->handle.vtable = vtables::kCThread_sub4;
     const BaseDestructor base{kWaitableDestroy, self};
-    if ((parts->flags & kThreadRunning) != 0) {
+    if ((thread->state & kThreadRunning) != 0) {
         using ThrowFn = void(__fastcall*)(const char*, const char*, std::uint32_t);
         S3RE_CALL(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed)(
             texts::kThreadDestroyedRunning.c_str(), texts::kClassesFile.c_str(), kThreadVerifyLine);
@@ -176,21 +146,21 @@ void __fastcall Win32_CCriticalSection_Destroy(s3re::game::framework::CCriticalS
 
 // Purpose: Destroys one of the game's threads (logic, draw, network): its
 // helper objects and critical section, then the thread.
-void __fastcall DirectX_CGameThread_Destroy(void* self, void*) {
-    ThreadParts* parts = PartsOf(self);
-    parts->vtable_minus4 = vtables::kCGameThread;
-    parts->handle_vtable = vtables::kCGameThread_sub4;
+void __fastcall DirectX_CGameThread_Destroy(s3re::game::framework::CWin32Handle* self, void*) {
+    framework::CGameThread* const thread = ObjectOf<framework::CGameThread>(self);
+    thread->vtable = vtables::kCGameThread;
+    thread->handle.vtable = vtables::kCGameThread_sub4;
     const BaseDestructor base{kThreadDestroy, self};
-    if (parts->co_init_open != 0) {
+    if (thread->com_count != 0) {
         GameDebugLog(texts::kGameThreadCoInitOpen);
     }
-    if (parts->owned_object != 0) {
-        DeleteVirtual(parts->owned_object + 4);
+    if (thread->event != nullptr) {
+        thread->event->handle.Virtual().DeletingDestructor(kDeleteFlag);
     }
-    const std::uint32_t section = parts->critical_section;
-    if (section != 0) {
-        reinterpret_cast<framework::CCriticalSection*>(section)->Destroy();
-        GameDelete(section);
+    framework::CCriticalSection* const section = thread->section;
+    if (section != nullptr) {
+        section->Destroy();
+        msvc6::GameOperatorDelete(section);
     }
 }
 
@@ -348,11 +318,11 @@ std::uint32_t CallHandle(void* self, bool original, std::uint32_t) {
     return 0;
 }
 std::uint32_t CallWaitable(void* self, bool original, std::uint32_t) {
-    (original ? Original_Win32_CWin32Waitable_Destroy : &Win32_CWin32Waitable_Destroy)(self, nullptr);
+    (original ? Original_Win32_CWin32Waitable_Destroy : &Win32_CWin32Waitable_Destroy)(static_cast<s3re::game::framework::CWin32Handle*>(self), nullptr);
     return 0;
 }
 std::uint32_t CallThread(void* self, bool original, std::uint32_t) {
-    (original ? Original_Win32_CThread_Destroy : &Win32_CThread_Destroy)(self, nullptr);
+    (original ? Original_Win32_CThread_Destroy : &Win32_CThread_Destroy)(static_cast<s3re::game::framework::CWin32Handle*>(self), nullptr);
     return 0;  // (EAX not used by the callers)
 }
 std::uint32_t CallCriticalSection(void* self, bool original, std::uint32_t) {
@@ -360,7 +330,7 @@ std::uint32_t CallCriticalSection(void* self, bool original, std::uint32_t) {
     return 0;
 }
 std::uint32_t CallGameThread(void* self, bool original, std::uint32_t) {
-    (original ? Original_DirectX_CGameThread_Destroy : &DirectX_CGameThread_Destroy)(self, nullptr);
+    (original ? Original_DirectX_CGameThread_Destroy : &DirectX_CGameThread_Destroy)(static_cast<s3re::game::framework::CWin32Handle*>(self), nullptr);
     return 0;
 }
 
@@ -369,9 +339,10 @@ std::uint32_t CallWrongWaitable(void* self, bool original, std::uint32_t flags) 
     if (original) {
         return CallWaitable(self, true, flags);
     }
-    const std::uint32_t bag = PartsOf(self)->bag;
-    Win32_CWin32Waitable_Destroy(self, nullptr);
-    PartsOf(self)->bag = bag;
+    auto* const handle = static_cast<framework::CWin32Handle*>(self);
+    framework::CWaitableBag* const bag = ObjectOf<framework::CWaitable>(handle)->bag;
+    Win32_CWin32Waitable_Destroy(handle, nullptr);
+    ObjectOf<framework::CWaitable>(handle)->bag = bag;
     return 0;
 }
 

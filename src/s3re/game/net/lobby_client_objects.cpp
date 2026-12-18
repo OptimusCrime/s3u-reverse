@@ -62,7 +62,7 @@
 namespace s3re::game {
 void __fastcall LobbyClient_CHelperThread_Destroy(void* self,
                                                            void*);  // game/net/lobby_helper_thread_lifetime.cpp
-void __fastcall Win32_CThread_Destroy(void* self, void*);  // game/framework/win32_thread_destructors.cpp
+void __fastcall Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // game/framework/win32_thread_destructors.cpp
 void __fastcall Lobby_CLobbyProtocol_AdjustPlayerTimeout(
     lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, framework::CLMMessageBlock* value);  // game/net/protocol_lifetime.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
@@ -196,7 +196,7 @@ std::uint32_t __fastcall LobbyClient_CHelperThread_DeletingDestructor(void* self
     std::uint8_t* const object = Bytes(self) - kHelperThreadBase;
     S3RE_CALL(kHelperThreadDestroy, LobbyClient_CHelperThread_Destroy)(self, nullptr);
     S3RE_CALL_AS(kMember44Destroy, msvc6::JmpThunk_5befd0, Obj0Fn)(reinterpret_cast<s3re::game::lobby::Player*>(object + kHelperThreadMember44), nullptr);
-    S3RE_CALL(kThreadDestroy, Win32_CThread_Destroy)(self, nullptr);
+    S3RE_CALL(kThreadDestroy, Win32_CThread_Destroy)(static_cast<framework::CWin32Handle*>(self), nullptr);
     if ((flags & kDeleteFlag) != 0) {
         msvc6::GameOperatorDelete(object);
     }

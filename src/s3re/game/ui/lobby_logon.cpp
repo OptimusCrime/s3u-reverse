@@ -79,7 +79,7 @@ namespace s3re::game {
 // framework/game_config_fields.cpp
 // framework/game_config_lobby.cpp
 // framework/string_members.cpp
-void __fastcall SetStringMember14_412130(void* self, void*, const msvc6::String* x);
+void __fastcall SetStringMember14_412130(s3re::game::GameConfig* self, void*, const msvc6::String* x);
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // ui/lobby_serial_prompt.cpp

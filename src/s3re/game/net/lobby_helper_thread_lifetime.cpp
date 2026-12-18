@@ -73,7 +73,7 @@ void __cdecl JmpThunk_5befd0();                                             // m
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-void __fastcall Win32_CThread_Destroy(void* self, void*);  // game/framework/win32_thread_destructors.cpp
+void __fastcall Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // game/framework/win32_thread_destructors.cpp
 void* __fastcall Win32_CMessagedThread_Construct(
     void* self, void*, std::uint32_t a, std::uint32_t b,
     std::uint32_t mostDerived);  // game/framework/win32_app_constructors.cpp
@@ -156,7 +156,7 @@ void DestroyBuiltBases(std::uint8_t* object, std::uint32_t built) {
         S3RE_CALL_AS(kQueueMemberDestroy, msvc6::JmpThunk_5befd0, Thread0Fn)(object + kQueueBaseOffset, nullptr);
     }
     if ((built & kThreadBuilt) != 0) {
-        S3RE_CALL(kThreadDestroy, Win32_CThread_Destroy)(object + kThreadDestroyAt, nullptr);
+        S3RE_CALL(kThreadDestroy, Win32_CThread_Destroy)(reinterpret_cast<framework::CWin32Handle*>(object + kThreadDestroyAt), nullptr);
     }
 }
 

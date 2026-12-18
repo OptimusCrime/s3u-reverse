@@ -89,7 +89,7 @@ namespace s3re::game {
 framework::CTimer* __fastcall Win32_CTimer_Construct(framework::CTimer* self, void*, std::uint32_t resolution);  // framework/win32_timer.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::framework::CObject* self, void*);  // framework/win32_classes.cpp
-void __fastcall DirectX_CGameThread_Destroy(void* self, void*);  // framework/win32_thread_destructors.cpp
+void __fastcall DirectX_CGameThread_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // framework/win32_thread_destructors.cpp
 
 namespace {
 
@@ -131,7 +131,6 @@ constexpr std::uintptr_t kGameThreadDestroy = 0x005b60a0;   // DirectX::CGameThr
 S3RE_CODE_CONSTANT std::uintptr_t kObjectDestroy = S3RE_CODE(0x00610330, Win32_CObject_Destroy);       // Win32::CObject::~CObject
 S3RE_CODE_CONSTANT std::uintptr_t kWaitableBagDestroy = S3RE_CODE(0x00463020, Win32_CWin32WaitableBag_Waitable_Destructor);  // ~CWin32WaitableBag<CWin32Waitable>
 S3RE_CODE_CONSTANT std::uintptr_t kWStringDestroy = S3RE_CODE(0x00409a50, WString_Destroy);      // the chat wstring's / a message line's destructor
-constexpr std::size_t kHandlePart = 4;                      // the CWin32Handle part (~CGameThread's `this`)
 
 using VectorDestructFn = void(__stdcall*)(void* first, std::uint32_t size, std::uint32_t count,
                                           std::uintptr_t destructor);
@@ -242,8 +241,7 @@ CLogicThread* __fastcall CLogicThread_Construct(CLogicThread* self, void* /*edx*
         }
     } __finally {
         if (AbnormalTermination()) {  // state 0
-            S3RE_CALL(kGameThreadDestroy, DirectX_CGameThread_Destroy)(reinterpret_cast<std::uint8_t*>(self) + kHandlePart,
-                                                          nullptr);
+            S3RE_CALL(kGameThreadDestroy, DirectX_CGameThread_Destroy)(&self->handle, nullptr);
         }
     }
     return self;
@@ -484,8 +482,7 @@ CLogicThread* __fastcall WrongExtraUnwind(CLogicThread* self, void* edx) {
         result = CLogicThread_Construct(self, edx);
     } __finally {
         if (AbnormalTermination()) {
-            S3RE_CALL(kGameThreadDestroy, DirectX_CGameThread_Destroy)(reinterpret_cast<std::uint8_t*>(self) + kHandlePart,
-                                                                       nullptr);
+            S3RE_CALL(kGameThreadDestroy, DirectX_CGameThread_Destroy)(&self->handle, nullptr);
         }
     }
     return result;

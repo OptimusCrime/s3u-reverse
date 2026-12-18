@@ -79,7 +79,8 @@ static_assert(sizeof(CLock) == 4);
 struct CWaitable {
     std::uint32_t vtable;  // +0x00
     CWin32Handle handle;   // +0x04 (its vtable is the second vtable of the object)
-    std::uint32_t unk10;   // +0x10
+    CWaitableBag* bag;     // +0x10 the objects waited for together with it, or null (owned;
+                           //       ~CWin32Waitable 0x60bfe0 clears and deletes it)
 
     WaitableVirtuals& Virtual() { return *reinterpret_cast<WaitableVirtuals*>(this); }
 
@@ -89,7 +90,7 @@ struct CWaitable {
     // </generated methods>
 };
 static_assert(offsetof(CWaitable, handle) == 0x04);
-static_assert(offsetof(CWaitable, unk10) == 0x10);
+static_assert(offsetof(CWaitable, bag) == 0x10);
 
 // Watcom's intrusive singly linked list as the framework uses it
 // (WCPtrSList<T>: links of next + pointer; +8 the last link, its next the
@@ -104,6 +105,8 @@ static_assert(sizeof(PtrSList) == 0x18);
 // A Win32::CObject (its constructor and destructor run on it).
 struct CWaitableBag : CObject {
     PtrSList waitables;    // +0x04 of CWaitable*
+
+    DestructorVirtuals& Virtual() { return *reinterpret_cast<DestructorVirtuals*>(this); }
 
     // <generated methods: python tools/class_methods.py gen>
     void CGameThread_Destructor();

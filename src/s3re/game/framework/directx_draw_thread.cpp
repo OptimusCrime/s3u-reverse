@@ -81,7 +81,7 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // framework/win32_errors.cpp
-void __fastcall DirectX_CGameThread_Destroy(void* self, void*);    // framework/win32_thread_destructors.cpp
+void __fastcall DirectX_CGameThread_Destroy(s3re::game::framework::CWin32Handle* self, void*);    // framework/win32_thread_destructors.cpp
 
 namespace {
 
@@ -165,7 +165,7 @@ bool DrawFrameGuarded(CGameDrawThread* thread, std::uint32_t* result, void** cau
 std::uint32_t __fastcall DirectX_CGameThread_Start(framework::CGameThread* self, void* edx);
 std::uint32_t __fastcall DirectX_CGameThread_OnActivate(framework::CGameThread* self, void* edx, std::uint32_t active);
 s3re::game::framework::CGameDrawThread* __fastcall DirectX_CGameDrawThread_Construct(s3re::game::framework::CGameDrawThread* self, void* edx);
-void __fastcall DirectX_CGameDrawThread_Destroy(void* handle, void* edx);
+void __fastcall DirectX_CGameDrawThread_Destroy(s3re::game::framework::CWin32Handle* handle, void* edx);
 std::uint32_t __fastcall DirectX_CGameDrawThread_StartWithWindow(framework::CGameDrawThread* self, void* edx, void* window);
 void __fastcall DirectX_CGameDrawThread_OnStart(framework::CGameDrawThread* self, void* edx);
 void __fastcall DirectX_CGameDrawThread_OnExit(framework::CGameDrawThread* self, void* edx);
@@ -232,8 +232,8 @@ s3re::game::framework::CGameDrawThread* __fastcall DirectX_CGameDrawThread_Const
 
 // Purpose: destructor of the draw thread's framework part (ECX is its
 // CWin32Handle part, 4 bytes in).
-void __fastcall DirectX_CGameDrawThread_Destroy(void* handle, void* /*edx*/) {
-    auto* const thread = reinterpret_cast<CGameDrawThread*>(static_cast<std::uint8_t*>(handle) - 4);
+void __fastcall DirectX_CGameDrawThread_Destroy(s3re::game::framework::CWin32Handle* handle, void* /*edx*/) {
+    auto* const thread = reinterpret_cast<CGameDrawThread*>(reinterpret_cast<std::uint8_t*>(handle) - offsetof(CGameDrawThread, handle));
     thread->vtable = kGameDrawThreadVtable;
     thread->handle.vtable = kGameDrawThreadHandleVtable;
     g_drawThread = nullptr;

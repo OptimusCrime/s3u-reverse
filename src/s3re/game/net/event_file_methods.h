@@ -11,8 +11,8 @@
 namespace s3re::game {
 
 std::uint32_t __fastcall CEventFile_Close(s3re::game::net::CEventFile* self, void* edx);
-std::uint32_t __fastcall CEventFile_Construct(std::uintptr_t self, void* edx);
-void __fastcall CEventFile_Destroy(std::uintptr_t self, void* edx);
+s3re::game::net::CEventFile* __fastcall CEventFile_Construct(s3re::game::net::CEventFile* self, void* edx);
+void __fastcall CEventFile_Destroy(s3re::game::net::CEventFile* self, void* edx);
 std::uint32_t __fastcall CEventFile_Open(s3re::game::net::CEventFile* self, void* edx, const s3re::msvc6::String* path, std::uint32_t mode);
 std::uint8_t* __fastcall CEventFile_ReadEvent(s3re::game::net::CEventFile* self, void* edx);
 void __fastcall CEventFile_SetHeaderValue(s3re::game::net::CEventFile* self, void* edx, std::uint32_t value);
@@ -26,11 +26,11 @@ namespace s3re::game::net {
 __forceinline std::uint32_t CEventFile::Close() {
     return S3RE_CALL(0x0049dda0, s3re::game::CEventFile_Close)(this, nullptr);
 }
-__forceinline std::uint32_t CEventFile::Construct() {
-    return S3RE_CALL(0x0049da20, s3re::game::CEventFile_Construct)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr);
+__forceinline s3re::game::net::CEventFile* CEventFile::Construct() {
+    return S3RE_CALL(0x0049da20, s3re::game::CEventFile_Construct)(this, nullptr);
 }
 __forceinline void CEventFile::Destroy() {
-    return S3RE_CALL(0x0049dab0, s3re::game::CEventFile_Destroy)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr);
+    return S3RE_CALL(0x0049dab0, s3re::game::CEventFile_Destroy)(this, nullptr);
 }
 __forceinline std::uint32_t CEventFile::Open(const s3re::msvc6::String* path, std::uint32_t mode) {
     return S3RE_CALL(0x0049db10, s3re::game::CEventFile_Open)(this, nullptr, path, mode);

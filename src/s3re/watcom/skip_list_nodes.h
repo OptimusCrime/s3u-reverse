@@ -6,6 +6,7 @@
 // nodes as the address of their links.
 
 #include "msvc6/game_heap.h"
+#include "msvc6/string.h"
 #include "watcom/skip_list.h"
 
 #include <cstddef>
@@ -40,6 +41,12 @@ template <typename Value>
 struct SkipListDict : SkipNonTempBase {
     KeyValue<Value> last;  // +0x78 (the value at +0x7c)
 };
+
+// WCSkipListDictKeyVal<unsigned int, String> or <int, String>: the pair of
+// the menus' and the lobby's string dictionaries (destructors 0x459440,
+// 0x49a070, 0x4581a0, 0x499470 in game/framework/string_members.cpp).
+struct StringKeyVal : KeyValue<msvc6::String> {};
+static_assert(sizeof(StringKeyVal) == 0x14);
 #pragma pack(pop)
 
 // A node's block from the dictionary's allocator (ECX = the size, EDX as the

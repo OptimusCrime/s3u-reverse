@@ -163,8 +163,8 @@ s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMAddPlayerToGroup_Construc
     const ::s3re::msvc6::String* text2);  // game/net/lobby_messages.cpp
 void __fastcall Lobby_AppendSizedBlock(s3re::game::framework::CLMGeneric* self, void*, const void* bytes,
                                                 std::uint32_t size);  // game/net/lobby_socket_address.cpp
-void __fastcall DestroyStringMember14_411980(void* self, void*);      // game/framework/string_members.cpp
-void __fastcall DestroyStringMember14_450ae0(void* self, void*);      // game/framework/string_members.cpp
+void __fastcall DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self, void*);      // game/framework/string_members.cpp
+void __fastcall DestroyStringMember14_450ae0(s3re::game::lobby::GroupRecord* self, void*);      // game/framework/string_members.cpp
 s3re::game::lobby::GroupRecord* __fastcall Lobby_CGroupEntry_Construct(s3re::game::lobby::GroupRecord* self, void*);      // game/net/lobby_socket_address.cpp
 s3re::game::lobby::SocketAddress* __fastcall LobbyRecord_Assign_5ed590(s3re::game::lobby::SocketAddress* self, void*, const s3re::game::lobby::SocketAddress* x);  // game/framework/string_members.cpp
 void NoOp();                                                           // game/ai/ai_constant_slots.cpp

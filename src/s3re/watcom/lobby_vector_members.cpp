@@ -88,7 +88,7 @@
 
 namespace s3re::msvc6 {
 // Our replacement called here (S3RE_CALL, game/call.h; deleting_destructors.cpp).
-std::uintptr_t __fastcall ScalarDeletingDestructor_5e04c0(std::uintptr_t self, void* edx, std::uint32_t flags);
+s3re::game::lobby::SocketAddress* __fastcall ScalarDeletingDestructor_5e04c0(s3re::game::lobby::SocketAddress* self, void* edx, std::uint32_t flags);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
@@ -153,11 +153,9 @@ template <typename T>
 void DestroyElement(T* element) {
     game::framework::DestructorOf(element).DeletingDestructor(0);
 }
-// ... except a CSocketAddress: a direct call of its deleting destructor (the
-// shared deleting destructors take their object as a number).
+// ... except a CSocketAddress: a direct call of its deleting destructor.
 void DestroyElement(SocketAddress* address) {
-    S3RE_CALL(kAddressDeleting, msvc6::ScalarDeletingDestructor_5e04c0)(reinterpret_cast<std::uintptr_t>(address),
-                                                                         nullptr, 0);
+    S3RE_CALL(kAddressDeleting, msvc6::ScalarDeletingDestructor_5e04c0)(address, nullptr, 0);
 }
 
 // The shift and the destruction of the last element; EAX of the original:

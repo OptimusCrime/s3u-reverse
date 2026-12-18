@@ -41,7 +41,7 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-void __fastcall DirectX_CGameThread_Destroy(void* self,
+void __fastcall DirectX_CGameThread_Destroy(s3re::game::framework::CWin32Handle* self,
                                                      void*);  // game/framework/win32_thread_destructors.cpp
 std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(
     s3re::game::framework::CMessagedThread* self, void*, std::uint32_t message, std::uint32_t wParam,
@@ -90,8 +90,7 @@ NetThreadBase* __fastcall CNetThreadBase_Construct(NetThreadBase* self, void*) {
 // Purpose: Tears down the common part of the in-game network threads.
 void __fastcall CNetThreadBase_Destroy(std::uintptr_t part, void*) {
     SetVtables(FromHandlePart(part));
-    S3RE_CALL(kGameThreadDestroy, DirectX_CGameThread_Destroy)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(part)), nullptr);
+    S3RE_CALL(kGameThreadDestroy, DirectX_CGameThread_Destroy)(reinterpret_cast<framework::CWin32Handle*>(part), nullptr);
 }
 
 // Purpose: Destroys a network thread and frees it if asked to.

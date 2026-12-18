@@ -65,7 +65,7 @@ namespace s3re::game {
 void __cdecl NoOp();  // ai/ai_constant_slots.cpp
 std::uint32_t __fastcall WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void*);  // framework/framework_small.cpp
 void __fastcall Win32_CObject_Destroy(s3re::game::framework::CObject* self, void*);  // framework/win32_classes.cpp
-void __fastcall DirectX_CGameThread_Destroy(void* self, void*);  // framework/win32_thread_destructors.cpp
+void __fastcall DirectX_CGameThread_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // framework/win32_thread_destructors.cpp
 
 namespace {
 
@@ -138,7 +138,7 @@ void __fastcall CLogicThread_Destroy(void* self, void*) {
     DestroyChatText(thread->chat_text);
     framework::DestroyWaitableBag(&thread->wait_set);
     DestroyArray(thread->save_slot_captions, sizeof(msvc6::String), kSaveSlotCaptions, kStringDestroy);
-    S3RE_CALL(kGameThreadDestroy, DirectX_CGameThread_Destroy)(self, nullptr);
+    S3RE_CALL(kGameThreadDestroy, DirectX_CGameThread_Destroy)(&thread->handle, nullptr);
 }
 
 // Purpose: The logic thread's deleting destructor (delete through the

@@ -18,6 +18,7 @@ struct CTextException;
 
 namespace s3re::watcom {
 struct IntVector;
+struct StringKeyVal;
 struct StringVector;
 struct IsvSList;
 struct IsvSListIter;
@@ -180,6 +181,7 @@ struct CUDPSession;
 struct ChatMessage;
 struct ChatMessageVector;
 struct Group;
+struct GroupRecord;
 struct GroupVector;
 struct HelperThread;
 struct ImageDescription;
@@ -188,6 +190,7 @@ struct LobbySession;
 struct MessageHandler;
 struct Player;
 struct PrivateChat;
+struct ServerData;
 struct SocketAddress;
 struct StatusMessage;
 struct StatusMessageNode;

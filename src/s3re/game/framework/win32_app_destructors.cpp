@@ -96,7 +96,7 @@ namespace s3re::game {
 void NoOp();                                                                // ai/ai_constant_slots.cpp
 std::uint32_t __fastcall WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void* /*edx*/);  // framework/framework_small.cpp
 void __fastcall Win32_CObject_Destroy(s3re::game::framework::CObject* self, void* /*edx*/);           // framework/win32_classes.cpp
-void __fastcall Win32_CThread_Destroy(void* self, void*);          // framework/win32_thread_destructors.cpp
+void __fastcall Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self, void*);          // framework/win32_thread_destructors.cpp
 void __fastcall Win32_CWindowedApp_Destructor(void* self,
                                                        void* /*edx*/);           // framework/win32_app_destructors.cpp
 void __fastcall Win32_CApplication_Destroy(void* self, void* /*edx*/);  // framework/win32_app_members.cpp
@@ -241,7 +241,7 @@ std::uintptr_t VirtualBaseDeletingDestructor(void* self, std::uint32_t flags, st
     if (queuePart != 0) {
         S3RE_CALL_AS(kObjectDestroyThunk, msvc6::JmpThunk_5befd0, ThisFn)(object + queuePart, nullptr);
     }
-    S3RE_CALL(kThreadDestroy, Win32_CThread_Destroy)(self, nullptr);
+    S3RE_CALL(kThreadDestroy, Win32_CThread_Destroy)(static_cast<framework::CWin32Handle*>(self), nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(object);
     }

@@ -86,7 +86,7 @@ std::uint32_t __stdcall Lobby_Winsock_WSAGetLastError();  // game/net/lobby_wins
 void __fastcall Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_t line,
                                        std::int32_t code);                     // game/net/lobby_socket_error.cpp
 s3re::game::lobby::SocketAddress* __fastcall LobbyRecord_Assign_5ed590(s3re::game::lobby::SocketAddress* self, void*, const s3re::game::lobby::SocketAddress* x);  // game/framework/string_members.cpp
-void __fastcall DestroyStringMember14_411980(void* self, void*);               // game/framework/string_members.cpp
+void __fastcall DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self, void*);               // game/framework/string_members.cpp
 std::uint32_t __fastcall Lobby_Winsock_WSAStartup(std::uint32_t version,
                                                   std::uint32_t data);  // game/net/lobby_winsock.cpp
 std::uint32_t __stdcall Lobby_Winsock_WSACleanup();                     // game/net/lobby_winsock.cpp

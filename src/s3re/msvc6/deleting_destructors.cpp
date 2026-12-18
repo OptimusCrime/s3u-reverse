@@ -328,8 +328,8 @@ using CompleteDestructorFn = std::uint32_t(__fastcall*)(std::uintptr_t self, voi
 s3re::msvc6::String* __fastcall ScalarDeletingDestructor_44e300(s3re::msvc6::String* self, void*, std::uint32_t flags) {
     return DeletingDestructor(S3RE_CALL(0x00401b60, String_Destroy), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_44e320(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00441740, game::DestroyStringMember08_441740)), self, flags);
+s3re::game::lobby::ImageDescription* __fastcall ScalarDeletingDestructor_44e320(s3re::game::lobby::ImageDescription* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00441740, game::DestroyStringMember08_441740), self, flags);
 }
 s3re::game::framework::CRunningSession* __fastcall ScalarDeletingDestructor_4639c0(s3re::game::framework::CRunningSession* self, void*, std::uint32_t flags) {
     return DeletingDestructor(S3RE_CALL(0x0045f060, game::DestroyStringMember50_45f060), self, flags);
@@ -518,8 +518,8 @@ s3re::game::lobby::PrivateChat* __fastcall ScalarDeletingDestructor_5dc550(s3re:
 s3re::game::lobby::LobbyClient* __fastcall ScalarDeletingDestructor_5dca20(s3re::game::lobby::LobbyClient* self, void*, std::uint32_t flags) {
     return DeletingDestructor(S3RE_CALL(0x005dca40, game::LobbyClient_CLobbyClient_Destroy), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_5e04c0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x00411980, game::DestroyStringMember14_411980)), self, flags);
+s3re::game::lobby::SocketAddress* __fastcall ScalarDeletingDestructor_5e04c0(s3re::game::lobby::SocketAddress* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x00411980, game::DestroyStringMember14_411980), self, flags);
 }
 
 // Purpose: The same for the screen classes with the virtual base
@@ -629,8 +629,8 @@ s3re::game::CDrawer* __fastcall ScalarDeletingDestructor_42c9b0(s3re::game::CDra
 s3re::game::framework::CException* __fastcall ScalarDeletingDestructor_430440(s3re::game::framework::CException* self, void*, std::uint32_t flags) {
     return DeletingDestructor(S3RE_CALL(0x00430460, game::CEventQueueOverflow_Destroy), self, flags);  // CEventQueueOverflow
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_4308b0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return SubobjectDeletingDestructor(CallAddress(S3RE_CALL(0x004308e0, game::CEventQueue_Destroy)), 0x4, self, flags);  // CEventQueue
+s3re::game::MessageQueue* __fastcall ScalarDeletingDestructor_4308b0(s3re::game::framework::CWin32Handle* self, void*, std::uint32_t flags) {
+    return SubobjectDeletingDestructor<s3re::game::MessageQueue>(S3RE_CALL(0x004308e0, game::CEventQueue_Destroy), 0x4, self, flags);  // CEventQueue
 }
 s3re::watcom::SkipListDict<s3re::msvc6::String>* __fastcall ScalarDeletingDestructor_457d30(s3re::watcom::SkipListDict<s3re::msvc6::String>* self, void*, std::uint32_t flags) {
     return DeletingDestructor(S3RE_CALL(0x00457a90, watcom::SkipListDestructor_457a90), self, flags);  // WCValSkipListDict_unsigned_int_String
@@ -707,8 +707,8 @@ s3re::game::CGameStatsDialog* __fastcall ScalarDeletingDestructor_49bb40(s3re::g
 s3re::game::CGameLaunchDialog* __fastcall ScalarDeletingDestructor_49bcb0(s3re::game::ui::ElementThis<s3re::game::CGameLaunchDialog>* self, void*, std::uint32_t flags) {
     return VirtualBaseDeletingDestructor(S3RE_CALL(0x0049bcf0, game::CGameLaunchDialog_Destroy), 0xcfc, self, flags);  // Menus::priv::CGameLaunchDialog
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_49da90(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x0049dab0, game::CEventFile_Destroy)), self, flags);  // CEventFile
+s3re::game::net::CEventFile* __fastcall ScalarDeletingDestructor_49da90(s3re::game::net::CEventFile* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x0049dab0, game::CEventFile_Destroy), self, flags);  // CEventFile
 }
 s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_4a6c00(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags) {
     return DeletingDestructor(S3RE_CALL(0x004a6a40, watcom::SkipListDestructor_4a6a40), self, flags);  // WCValSkipListDict_unsigned_int_int

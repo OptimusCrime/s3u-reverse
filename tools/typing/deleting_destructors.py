@@ -41,6 +41,8 @@ OBJECTS = {
     # through jump thunks
     "ScalarDeletingDestructor_49cb50": FRAMEWORK + "CLMGeneric",  # jmp ~CLMGeneric
     "ScalarDeletingDestructor_5c2780": FRAMEWORK + "CMemorySoundFile",  # jmp ~CSoundFile
+    # its destructor 0x49dab0 takes the object too (also found from it)
+    "ScalarDeletingDestructor_49da90": "s3re::game::net::CEventFile",
 }
 # The "sub" kind: `self` is the CWin32Handle at +4, the result the object.
 SUB_OBJECTS = {
@@ -51,6 +53,7 @@ SUB_OBJECTS = {
     "ScalarDeletingDestructor_60cf70": FRAMEWORK + "CTimer",
     "ScalarDeletingDestructor_60dfc0": FRAMEWORK + "CThread",
     "ScalarDeletingDestructor_42c310": "s3re::game::gfx::CDrawThread",  # jmp to its destructor
+    "ScalarDeletingDestructor_4308b0": "s3re::game::MessageQueue",  # CEventQueue
 }
 # The virtual-base kind through an adjustor thunk: the element place.
 VBASE_THUNKS = {

@@ -56,6 +56,7 @@
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "watcom/skip_list.h"
+#include "watcom/skip_list_nodes.h"
 #include "msvc6/game_heap.h"
 
 #include <cstddef>
@@ -86,7 +87,7 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // fileformats/map_file.cpp
 // framework/string_members.cpp
-void __fastcall DestroyStringMember04_499470(void* self, void*);
+void __fastcall DestroyStringMember04_499470(s3re::watcom::StringKeyVal* self, void*);
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // ui/game_setup_apply_teams.cpp
@@ -127,10 +128,8 @@ constexpr std::size_t kTeamSetupName = 0x8;
 constexpr std::uint32_t kAll = 0xffffffffu;
 constexpr std::uint32_t kCommandCancel = 1;
 
-struct TeamSetupPair {
-    std::uint32_t index;
-    String name;
-};
+// The team setup dictionary's pair: the index and the name.
+using TeamSetupPair = watcom::StringKeyVal;
 
 // The inlined compare of the folder with "Save\Multi".
 bool IsSavedMultiFolder(CGameSetupDialog* self) {
@@ -185,7 +184,7 @@ void UnwindTeamSetup(TeamSetupLocals& locals, int state) {
             state = -1;
             break;
         case 6:  // 0x63e693
-            locals.pair.name.TidyFree();
+            locals.pair.value.TidyFree();
             state = 4;
             break;
         case 5:  // 0x63e68b
@@ -237,13 +236,13 @@ void AddTeamSetup(CGameSetupDialog* self, std::uint32_t chunk, std::uint32_t ind
             locals.whole.Tidy(1u);
         }
         state = 4;
-        locals.pair.index = index;
-        locals.pair.name.FromSubstrDefault(&locals.name, 0u, kAll);
+        locals.pair.key = index;
+        locals.pair.value.FromSubstrDefault(&locals.name, 0u, kAll);
         state = 5;
         watcom::SkipListOf(&self->team_setups)->BaseInsert(&locals.pair);
         state = 6;
-        locals.pair.name.Erase(0u, msvc6::detail::Npos());
-        locals.pair.name.Tidy(1u);
+        locals.pair.value.Erase(0u, msvc6::detail::Npos());
+        locals.pair.value.Tidy(1u);
         state = 7;
         msvc6::detail::Erase(&locals.name, 0, msvc6::detail::Npos());
         state = -1;
@@ -474,7 +473,7 @@ void Compare(test::Context& ctx, OnChooseMapFn ours, int cases) {
             break;
         case kDictInsert: {
             const auto* const pair = reinterpret_cast<const TeamSetupPair*>(static_cast<std::uintptr_t>(args[0]));
-            scene::Log({pair->index, dt::StringContents(scene::Address(&pair->name))});
+            scene::Log({pair->key, dt::StringContents(scene::Address(&pair->value))});
             break;
         }
         default:

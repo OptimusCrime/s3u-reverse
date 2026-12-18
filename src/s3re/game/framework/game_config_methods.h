@@ -69,7 +69,7 @@ s3re::msvc6::String* __fastcall GameConfig_StartMap(const s3re::game::GameConfig
 std::uint32_t __fastcall GameConfig_String14(const s3re::game::GameConfig* self, void* edx);
 std::uint32_t __fastcall GetMemberDword2C(void* self, void* edx);
 std::uint32_t __fastcall GetMemberDword70(void* self, void* edx);
-void __fastcall SetStringMember14_412130(void* self, void* edx, const s3re::msvc6::String* x);
+void __fastcall SetStringMember14_412130(s3re::game::GameConfig* self, void* edx, const s3re::msvc6::String* x);
 std::uint8_t __fastcall GetMemberByte189(void* self, void* edx);
 std::uint32_t __fastcall DirkPlayer_Byte60(s3re::game::DirkPlayer* self, void* edx);
 s3re::game::fileformats::CMapFile* __fastcall GetMemberDword84(const void* self, void* edx);

@@ -101,7 +101,7 @@ namespace s3re::game {
 ::s3re::watcom::VectorBase* __fastcall Lobby_CLMTextList_GetTextList(
     s3re::game::framework::CLMGeneric* self, void*, ::s3re::watcom::VectorBase* result);             // game/net/lobby_message_readers.cpp
 std::uint32_t __fastcall Lobby_ReadMessageDword(s3re::game::framework::CLMGeneric* self, void*);     // game/net/lobby_socket_address.cpp
-void __fastcall DestroyStringMember14_455170(void* self, void*);        // game/framework/string_members.cpp
+void __fastcall DestroyStringMember14_455170(s3re::game::lobby::GroupRecord* self, void*);        // game/framework/string_members.cpp
 s3re::watcom::VectorBase* __fastcall Lobby_CLMIdList_GetIds(framework::CLMGeneric* self, void*,
                                                             s3re::watcom::VectorBase* result);  // game/net/lobby_read_id_list.cpp
 s3re::watcom::VectorBase* __fastcall Lobby_CLMImageList_GetImageList(
@@ -125,7 +125,7 @@ const void* __fastcall Lobby_CLMMessage33_GetUserDescriptionData(framework::CLMG
 void NoOp();                                                            // game/ai/ai_constant_slots.cpp
 std::uint32_t __fastcall GetMemberDword2C(void* self, void*);  // game/net/net_help_types.cpp
 void* __fastcall Lobby_ReadGamePlayerStatus(s3re::game::framework::CLMGeneric* self, void*, void* result);  // game/net/lobby_socket_address.cpp
-void __fastcall DestroyStringMember14_450ae0(void* self, void*);               // game/framework/string_members.cpp
+void __fastcall DestroyStringMember14_450ae0(s3re::game::lobby::GroupRecord* self, void*);               // game/framework/string_members.cpp
 s3re::game::lobby::GroupRecord* __fastcall Lobby_CGroupEntry_Construct(s3re::game::lobby::GroupRecord* self, void*);               // game/net/lobby_socket_address.cpp
 void __fastcall Lobby_ThrowDataError(const ::s3re::msvc6::String* text, const ::s3re::msvc6::String* file,
                                      std::int32_t line);  // game/framework/win32_exceptions.cpp

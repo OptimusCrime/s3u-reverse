@@ -72,7 +72,7 @@ namespace s3re::game {
 // ai/ai_constant_slots.cpp
 void NoOp();
 // framework/directx_draw_thread.cpp
-void __fastcall DirectX_CGameDrawThread_Destroy(void* handle, void*);
+void __fastcall DirectX_CGameDrawThread_Destroy(s3re::game::framework::CWin32Handle* handle, void*);
 // framework/framework_small.cpp
 std::uint32_t __fastcall WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void*);
 // framework/win32_classes.cpp
@@ -194,7 +194,7 @@ void __fastcall MenusDrawThread_Destroy(std::uintptr_t handlePart, void*) {
     framework::DestroyListBases(&self->screen.messages, vtables::kWCValListBase_MsgConsole,
                                 vtables::kWCIsvSListBase_MsgConsole);
     self->screen.CScreenGroup::Destroy();
-    S3RE_CALL(kGameDrawThreadDestroy, DirectX_CGameDrawThread_Destroy)(reinterpret_cast<void*>(handlePart), nullptr);
+    S3RE_CALL(kGameDrawThreadDestroy, DirectX_CGameDrawThread_Destroy)(&self->handle, nullptr);
 }
 
 using ConstructFn = decltype(&MenusDrawThread_Construct);

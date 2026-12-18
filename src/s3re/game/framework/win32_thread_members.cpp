@@ -52,7 +52,7 @@ s3re::game::framework::CEvent* __fastcall Win32_CEvent_Construct(s3re::game::fra
 void* __fastcall Win32_CCriticalSection_Construct(s3re::game::framework::CCriticalSection* self, void* /*edx*/);  // framework/win32_synchronize.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // framework/win32_errors.cpp
-void __fastcall Win32_CThread_Destroy(void* self, void*);  // framework/win32_thread_destructors.cpp
+void __fastcall Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // framework/win32_thread_destructors.cpp
 std::uint32_t __fastcall Win32_GetTimeout(std::uint32_t kind);                  // framework/win32_app_members.cpp
 std::uint32_t __stdcall Win32_DetachModule(void* module, std::uint32_t flags);  // framework/win32_detach_module.cpp
 void __fastcall Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
@@ -187,8 +187,7 @@ void* __fastcall DirectX_CGameThread_Construct(void* self, void* /*edx*/) {
         ConstructGameThreadParts(thread);
     } __finally {
         if (AbnormalTermination()) {  // EH state 0
-            S3RE_CALL(kThreadPartDestruct, Win32_CThread_Destroy)(static_cast<std::uint8_t*>(self) + 4,
-                                                                             nullptr);
+            S3RE_CALL(kThreadPartDestruct, Win32_CThread_Destroy)(&thread->handle, nullptr);
         }
     }
     return self;

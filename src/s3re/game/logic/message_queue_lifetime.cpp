@@ -45,7 +45,7 @@ s3re::game::framework::CWaitable* __fastcall Win32_CWaitable_Construct(s3re::gam
 s3re::game::framework::CEvent* __fastcall Win32_CEvent_Construct(s3re::game::framework::CEvent* self, void*);  // framework/framework_small.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // framework/folded_getters.cpp
 void* __fastcall Win32_CCriticalSection_Construct(s3re::game::framework::CCriticalSection* self, void*);  // framework/win32_synchronize.cpp
-void __fastcall Win32_CWin32Waitable_Destroy(void* self, void*);  // framework/win32_thread_destructors.cpp
+void __fastcall Win32_CWin32Waitable_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // framework/win32_thread_destructors.cpp
 
 namespace {
 
@@ -134,7 +134,8 @@ MessageQueue* __fastcall CEventQueue_Construct(MessageQueue* self, void*, std::u
         ThrowIfNull(self->lock, texts::kLpCriticalSection, kLineLock);
     } __finally {
         if (AbnormalTermination()) {
-            CallAt(CallAddress(S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)))(Address(self) + kHandlePart, nullptr);
+            S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)(
+                reinterpret_cast<framework::CWin32Handle*>(Address(self) + kHandlePart), nullptr);
         }
     }
     return self;
@@ -142,11 +143,11 @@ MessageQueue* __fastcall CEventQueue_Construct(MessageQueue* self, void*, std::u
 
 // Purpose: Destroys a message queue: logs its peak fill, frees the lock,
 // the event and the ring.
-void __fastcall CEventQueue_Destroy(std::uintptr_t part, void*) {
-    auto* self = reinterpret_cast<MessageQueue*>(part - kHandlePart);
+void __fastcall CEventQueue_Destroy(s3re::game::framework::CWin32Handle* part, void*) {
+    auto* self = reinterpret_cast<MessageQueue*>(reinterpret_cast<std::uint8_t*>(part) - kHandlePart);
     __try {
         *reinterpret_cast<std::uint32_t*>(self) = vtables::kCEventQueue;
-        *reinterpret_cast<std::uint32_t*>(part) = vtables::kCEventQueue_handle;
+        part->vtable = vtables::kCEventQueue_handle;
         GameDebugLog(texts::kQueueMaxQueued, self->peak);
         framework::CCriticalSection* lock = self->lock;
         if (lock != nullptr) {
@@ -159,10 +160,10 @@ void __fastcall CEventQueue_Destroy(std::uintptr_t part, void*) {
         msvc6::GameOperatorDelete(self->buffer);
     } __finally {
         if (AbnormalTermination()) {
-            CallAt(CallAddress(S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)))(part, nullptr);
+            S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)(part, nullptr);
         }
     }
-    CallAt(CallAddress(S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)))(part, nullptr);
+    S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)(part, nullptr);
 }
 
 using DestroyFn = std::uint32_t(__fastcall*)(std::uintptr_t part, void* edx);

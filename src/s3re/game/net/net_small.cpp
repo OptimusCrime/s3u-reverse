@@ -158,7 +158,7 @@ namespace s3re::game {
 struct MessageQueue;
 void __fastcall CFTPThread_Destroy(std::uintptr_t part, void*);  // 0x466280
 std::uint32_t __fastcall Win32_CTimer_Stop(s3re::game::framework::CTimer* self, void*);  // 0x60d3e0
-void __fastcall Win32_CThread_Destroy(void* self, void*);  // 0x60dff0
+void __fastcall Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // 0x60dff0
 }  // namespace s3re::game
 namespace s3re::game::framework {
 struct CTimer;
@@ -626,7 +626,7 @@ std::uint32_t __fastcall CFTPThread_ScalarDeletingDestructor(std::uintptr_t part
     const std::uintptr_t object = part - kFtpThreadPart;
     S3RE_CALL(kFtpThreadDestroy, CFTPThread_Destroy)(part, nullptr);
     Call0(kJmpThunk5befd0, object + kFtpThreadPartD0);
-    S3RE_CALL(kThreadDestroy, Win32_CThread_Destroy)(reinterpret_cast<void*>(part), nullptr);
+    S3RE_CALL(kThreadDestroy, Win32_CThread_Destroy)(reinterpret_cast<framework::CWin32Handle*>(part), nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(reinterpret_cast<void*>(object));
     }

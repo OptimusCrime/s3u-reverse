@@ -120,7 +120,7 @@ std::uint32_t __fastcall LobbyClient_CStatusMessage_Equal(s3re::game::lobby::Sta
 
 namespace s3re::msvc6 {
 // Our replacement called here (S3RE_CALL, game/call.h; msvc6/deleting_destructors.cpp).
-std::uintptr_t __fastcall ScalarDeletingDestructor_44e320(std::uintptr_t self, void* edx, std::uint32_t flags);
+s3re::game::lobby::ImageDescription* __fastcall ScalarDeletingDestructor_44e320(s3re::game::lobby::ImageDescription* self, void* edx, std::uint32_t flags);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
@@ -238,7 +238,7 @@ void DestroyElement(T* element) {  // Player, Group, PrivateChat, ChatMessage
 void DestroyElement(StatusMessage*) {}
 void DestroyElement(GameChunk*) {}
 void DestroyElement(ImageDescription* element) {
-    S3RE_CALL(kImageDescriptionDestroy, msvc6::ScalarDeletingDestructor_44e320)(Word(element), nullptr, 0);
+    S3RE_CALL(kImageDescriptionDestroy, msvc6::ScalarDeletingDestructor_44e320)(element, nullptr, 0);
 }
 
 // A new block of n elements with the first min(filled, n) copied into it;

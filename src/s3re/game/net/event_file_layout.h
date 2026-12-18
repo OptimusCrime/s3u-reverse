@@ -26,7 +26,7 @@ struct CEventFile {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Close();
-    std::uint32_t Construct();
+    s3re::game::net::CEventFile* Construct();
     void Destroy();
     std::uint32_t Open(const s3re::msvc6::String* path, std::uint32_t mode);
     std::uint8_t* ReadEvent();

@@ -77,7 +77,7 @@
 // Our replacement called here (S3RE_CALL, game/call.h).
 // The functions called here.
 namespace s3re::game {
-void __fastcall DestroyStringMember14_411980(void* self, void*);  // 0x411980
+void __fastcall DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self, void*);  // 0x411980
 void __fastcall Win32_CRunTimeError_Destroy(s3re::game::framework::CException* self, void*);  // 0x5b93c0
 }  // namespace s3re::game
 namespace s3re::game::framework {

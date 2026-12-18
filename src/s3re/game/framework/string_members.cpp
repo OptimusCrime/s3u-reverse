@@ -2,8 +2,12 @@
 // std::string members (msvc6/string.h): compiler-generated destructors,
 // assignment operators and setters with the string code inlined. The
 // function survey filed them under std::string because they call nothing but
-// string internals; the classes they belong to are mostly not identified yet
-// (the address in each name keeps them apart).
+// string internals (the address in each name keeps them apart). Their classes
+// come from their callers: Lobby::CSocketAddress (0x411980, 0x5ed590),
+// CImageDescription (0x441740, 0x4499e0), Lobby::CGroupEntry and CGroupInfo
+// (0x450ae0, 0x455170), the Watcom dictionaries' key and value pairs
+// (0x4581a0, 0x459440, 0x499470, 0x49a070), CServerData (0x5e1b10),
+// GameConfig (0x412130), CControl (0x4181f0) and CRunningSession (0x45f060).
 //
 // Destructors (void, thiscall): the inlined ~string of the member at the
 // given offset (erase(), then _Tidy(true)), which is String_Destroy.
@@ -27,13 +31,18 @@
 #include "game/framework/directdraw_device_layout.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/running_session.h"
+#include "game/globals.h"
+#include "game/net/lobby_client_layout.h"
+#include "game/net/socket_address.h"
 #include "game/raw.h"
 #include "game/tables.h"
 #include "game/texts.h"
+#include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
+#include "watcom/skip_list_nodes.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -54,104 +63,6 @@ namespace {
 using framework::DirectDrawDevice;
 using framework::CRegistryValueInfo;
 using framework::CRunningSession;
-
-// The string member at `offset` of a test buffer, for the tests' generic
-// per-offset comparisons (each function's own struct is below).
-String* StringAt(void* object, std::uint32_t offset) {
-    return &RawAt<String>(object, offset);  // raw-ok: test buffers compared per member offset
-}
-
-const String* StringAt(const void* object, std::uint32_t offset) {
-    return &RawAt<String>(object, offset);  // raw-ok: test buffers compared per member offset
-}
-
-#pragma pack(push, 1)
-// Classes known only through one or two functions here (not identified;
-// named after their source file and the function's address). Only the
-// string member is known.
-
-// Dirk\ConsoleInit.cpp: destructor 0x411980; SetText 0x412130 sets the same
-// member (same file; probably the same class, a UI text).
-struct ConsoleText411980 {
-    std::uint8_t unk00[0x14];
-    String text;  // +0x14
-};
-static_assert(offsetof(ConsoleText411980, text) == 0x14);
-
-// Dirk\LobbyDialogs.cpp: destructor 0x441740.
-struct LobbyDialogs441740 {
-    std::uint8_t unk00[0x08];
-    String text;  // +0x08
-};
-static_assert(offsetof(LobbyDialogs441740, text) == 0x08);
-
-// Unnamed file after Dirk\LobbyDialogs.cpp: destructor 0x450ae0.
-struct Lobby450ae0 {
-    std::uint8_t unk00[0x14];
-    String text;  // +0x14
-};
-static_assert(offsetof(Lobby450ae0, text) == 0x14);
-
-// Dirk\LobbyManager.cpp: destructor 0x455170.
-struct LobbyManager455170 {
-    std::uint8_t unk00[0x14];
-    String text;  // +0x14
-};
-static_assert(offsetof(LobbyManager455170, text) == 0x14);
-
-// A Watcom dictionary entry WCSkipListDictKeyVal<unsigned int, String> or
-// <int, String>: 0x459440 and 0x49a070 are called by the skip lists'
-// element destructors (WCSkipListBase<...>::vf04 0x458ff0 / 0x499d60);
-// 0x4581a0 (Dirk\LobbyManager.cpp) and 0x499470 (Dirk\netdialogs.cpp)
-// destroy the same shape, probably for the same templates.
-struct DictKeyValString {
-    std::uint32_t key;  // +0x00
-    String value;       // +0x04
-};
-static_assert(offsetof(DictKeyValString, value) == 0x04);
-
-// Dirk\Lobby.cpp: destructor 0x5e1b10 (destroys +0x10, then +0).
-struct LobbyStringPair5e1b10 {
-    String first;   // +0x00
-    String second;  // +0x10
-};
-static_assert(offsetof(LobbyStringPair5e1b10, second) == 0x10);
-
-// Dirk\dialog.cpp: SetText 0x4181f0 (called by CLobbyDialog's constructor
-// for several of its members).
-struct DialogText4181f0 {
-    std::uint8_t unk00[0x10];
-    String text;  // +0x10
-};
-static_assert(offsetof(DialogText4181f0, text) == 0x10);
-
-// Two dwords and a string (0x4499e0).
-struct TwoDwordsAndString {
-    std::uint32_t first;   // +0x00
-    std::uint32_t second;  // +0x04
-    String text;           // +0x08
-};
-static_assert(offsetof(TwoDwordsAndString, text) == 0x08);
-
-// A lobby record (0x5ed590, Dirk/Lobby.cpp).
-struct LobbyRecord5ed590 {
-    std::uint32_t vtable;     // +0x00 probably the vtable (not copied)
-    std::uint32_t fields[4];  // +0x04
-    String text;              // +0x14
-};
-static_assert(offsetof(LobbyRecord5ed590, text) == 0x14);
-
-#pragma pack(pop)
-
-template <typename T>
-T* As(void* self) {
-    return static_cast<T*>(self);
-}
-
-template <typename T>
-const T* As(const void* self) {
-    return static_cast<const T*>(self);
-}
 
 void CopyDwords(void* to, const void* from, std::uint32_t count) {
     auto* t = static_cast<std::uint32_t*>(to);
@@ -184,18 +95,18 @@ void AssignTextViaTemporaries(String* member, const char* text) {
 using DestroyFn = void(__fastcall*)(void* self, void* edx);
 using SetStringFn = void(__fastcall*)(void* self, void* edx, const String* x);
 
-void __fastcall DestroyStringMember14_411980(void* self, void* edx);
-void __fastcall DestroyStringMember08_441740(void* self, void* edx);
-void __fastcall DestroyStringMember14_450ae0(void* self, void* edx);
-void __fastcall DestroyStringMember14_455170(void* self, void* edx);
-void __fastcall DestroyStringMember04_4581a0(void* self, void* edx);
-void __fastcall DestroyStringMember04_459440(void* self, void* edx);
+void __fastcall DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self, void* edx);
+void __fastcall DestroyStringMember08_441740(s3re::game::lobby::ImageDescription* self, void* edx);
+void __fastcall DestroyStringMember14_450ae0(s3re::game::lobby::GroupRecord* self, void* edx);
+void __fastcall DestroyStringMember14_455170(s3re::game::lobby::GroupRecord* self, void* edx);
+void __fastcall DestroyStringMember04_4581a0(s3re::watcom::StringKeyVal* self, void* edx);
+void __fastcall DestroyStringMember04_459440(s3re::watcom::StringKeyVal* self, void* edx);
 void __fastcall DestroyStringMember50_45f060(s3re::game::framework::CRunningSession* self, void* edx);
-void __fastcall DestroyStringMember04_499470(void* self, void* edx);
-void __fastcall DestroyStringMember04_49a070(void* self, void* edx);
-void __fastcall DestroyStringMembers10And00_5e1b10(void* self, void* edx);
-void __fastcall SetStringMember14_412130(void* self, void* edx, const String* x);
-void __fastcall SetStringMember10_4181f0(void* self, void* edx, const String* x);
+void __fastcall DestroyStringMember04_499470(s3re::watcom::StringKeyVal* self, void* edx);
+void __fastcall DestroyStringMember04_49a070(s3re::watcom::StringKeyVal* self, void* edx);
+void __fastcall DestroyStringMembers10And00_5e1b10(s3re::game::lobby::ServerData* self, void* edx);
+void __fastcall SetStringMember14_412130(s3re::game::GameConfig* self, void* edx, const String* x);
+void __fastcall SetStringMember10_4181f0(s3re::game::ui::CControl* self, void* edx, const String* x);
 lobby::ImageDescription* __fastcall AssignTwoDwordsAndString_4499e0(lobby::ImageDescription* self, void* edx, lobby::ImageDescription* x);
 s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_Assign(s3re::game::framework::CRunningSession* self, void* edx, const s3re::game::framework::CRunningSession* x);
 s3re::game::lobby::SocketAddress* __fastcall LobbyRecord_Assign_5ed590(s3re::game::lobby::SocketAddress* self, void* edx, const s3re::game::lobby::SocketAddress* x);
@@ -210,50 +121,51 @@ s3re::game::framework::CRegistryValueInfo* __fastcall CRegistryValueInfo_Constru
 
 S3RE_HOOK(0x00411980, DestroyStringMember14_411980, decltype(&DestroyStringMember14_411980), Original_DestroyStringMember14_411980, DestroyStringMember14_411980);
 
-// Purpose: Destructor of a game object whose only member that needs cleaning
-// up is a string at +0x14 (also run by exception cleanup).
-void __fastcall DestroyStringMember14_411980(void* self, void* /*edx*/) {
-    msvc6::String_Destroy(&As<ConsoleText411980>(self)->text, nullptr);
+// Purpose: Destructor of a lobby socket address (Lobby::CSocketAddress: its
+// host name at +0x14; also run by exception cleanup).
+void __fastcall DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self, void* /*edx*/) {
+    msvc6::String_Destroy(&self->host, nullptr);
 }
 
 S3RE_HOOK(0x00441740, DestroyStringMember08_441740, decltype(&DestroyStringMember08_441740), Original_DestroyStringMember08_441740, DestroyStringMember08_441740);
 
-// Purpose: Destructor of a game object whose only member that needs cleaning
-// up is a string at +0x08 (also run by exception cleanup).
-void __fastcall DestroyStringMember08_441740(void* self, void* /*edx*/) {
-    msvc6::String_Destroy(&As<LobbyDialogs441740>(self)->text, nullptr);
+// Purpose: Destructor of a lobby picture description (CImageDescription: its
+// name at +0x08; the elements of WCValOrderedVector<CImageDescription>,
+// 0x44e320 deletes one; also run by exception cleanup).
+void __fastcall DestroyStringMember08_441740(s3re::game::lobby::ImageDescription* self, void* /*edx*/) {
+    msvc6::String_Destroy(&self->name, nullptr);
 }
 
 S3RE_HOOK(0x00450ae0, DestroyStringMember14_450ae0, decltype(&DestroyStringMember14_450ae0), Original_DestroyStringMember14_450ae0, DestroyStringMember14_450ae0);
 
-// Purpose: Destructor of a game object whose only member that needs cleaning
-// up is a string at +0x14 (also run by exception cleanup).
-void __fastcall DestroyStringMember14_450ae0(void* self, void* /*edx*/) {
-    msvc6::String_Destroy(&As<Lobby450ae0>(self)->text, nullptr);
+// Purpose: Destructor of a lobby group entry (Lobby::CGroupEntry: the host
+// name of its address at +0x14; also run by exception cleanup).
+void __fastcall DestroyStringMember14_450ae0(s3re::game::lobby::GroupRecord* self, void* /*edx*/) {
+    msvc6::String_Destroy(&self->address.host, nullptr);
 }
 
 S3RE_HOOK(0x00455170, DestroyStringMember14_455170, decltype(&DestroyStringMember14_455170), Original_DestroyStringMember14_455170, DestroyStringMember14_455170);
 
-// Purpose: Destructor of a game object whose only member that needs cleaning
-// up is a string at +0x14 (also run by exception cleanup).
-void __fastcall DestroyStringMember14_455170(void* self, void* /*edx*/) {
-    msvc6::String_Destroy(&As<LobbyManager455170>(self)->text, nullptr);
+// Purpose: Destructor of a lobby group info (Lobby::CGroupInfo: the host
+// name of its address at +0x14; also run by exception cleanup).
+void __fastcall DestroyStringMember14_455170(s3re::game::lobby::GroupRecord* self, void* /*edx*/) {
+    msvc6::String_Destroy(&self->address.host, nullptr);
 }
 
 S3RE_HOOK(0x004581a0, DestroyStringMember04_4581a0, decltype(&DestroyStringMember04_4581a0), Original_DestroyStringMember04_4581a0, DestroyStringMember04_4581a0);
 
-// Purpose: Destructor of a game object whose only member that needs cleaning
-// up is a string at +0x04 (also run by exception cleanup).
-void __fastcall DestroyStringMember04_4581a0(void* self, void* /*edx*/) {
-    msvc6::String_Destroy(&As<DictKeyValString>(self)->value, nullptr);
+// Purpose: Destructor of a string dictionary's key and value pair (the
+// string at +0x04); only reached from exception cleanup.
+void __fastcall DestroyStringMember04_4581a0(s3re::watcom::StringKeyVal* self, void* /*edx*/) {
+    msvc6::String_Destroy(&self->value, nullptr);
 }
 
 S3RE_HOOK(0x00459440, DestroyStringMember04_459440, decltype(&DestroyStringMember04_459440), Original_DestroyStringMember04_459440, DestroyStringMember04_459440);
 
-// Purpose: Destructor of a game object whose only member that needs cleaning
-// up is a string at +0x04 (also run by exception cleanup).
-void __fastcall DestroyStringMember04_459440(void* self, void* /*edx*/) {
-    msvc6::String_Destroy(&As<DictKeyValString>(self)->value, nullptr);
+// Purpose: Destructor of a lobby string dictionary's key and value pair (the
+// string at +0x04; the skip list's node destructor 0x458ff0 calls it).
+void __fastcall DestroyStringMember04_459440(s3re::watcom::StringKeyVal* self, void* /*edx*/) {
+    msvc6::String_Destroy(&self->value, nullptr);
 }
 
 S3RE_HOOK(0x0045f060, DestroyStringMember50_45f060, decltype(&DestroyStringMember50_45f060), Original_DestroyStringMember50_45f060, DestroyStringMember50_45f060);
@@ -268,27 +180,29 @@ void __fastcall DestroyStringMember50_45f060(CRunningSession* self, void* /*edx*
 
 S3RE_HOOK(0x00499470, DestroyStringMember04_499470, decltype(&DestroyStringMember04_499470), Original_DestroyStringMember04_499470, DestroyStringMember04_499470);
 
-// Purpose: Destructor of a game object whose only member that needs cleaning
-// up is a string at +0x04 (also run by exception cleanup).
-void __fastcall DestroyStringMember04_499470(void* self, void* /*edx*/) {
-    msvc6::String_Destroy(&As<DictKeyValString>(self)->value, nullptr);
+// Purpose: Destructor of a key and value pair (the string at +0x04), the
+// team setup pair the game setup dialog inserts; only reached from
+// exception cleanup.
+void __fastcall DestroyStringMember04_499470(s3re::watcom::StringKeyVal* self, void* /*edx*/) {
+    msvc6::String_Destroy(&self->value, nullptr);
 }
 
 S3RE_HOOK(0x0049a070, DestroyStringMember04_49a070, decltype(&DestroyStringMember04_49a070), Original_DestroyStringMember04_49a070, DestroyStringMember04_49a070);
 
-// Purpose: Destructor of a game object whose only member that needs cleaning
-// up is a string at +0x04 (also run by exception cleanup).
-void __fastcall DestroyStringMember04_49a070(void* self, void* /*edx*/) {
-    msvc6::String_Destroy(&As<DictKeyValString>(self)->value, nullptr);
+// Purpose: Destructor of a menus' string dictionary's key and value pair
+// (the string at +0x04; the skip list's node destructor 0x499d60 calls it).
+void __fastcall DestroyStringMember04_49a070(s3re::watcom::StringKeyVal* self, void* /*edx*/) {
+    msvc6::String_Destroy(&self->value, nullptr);
 }
 
 S3RE_HOOK(0x005e1b10, DestroyStringMembers10And00_5e1b10, decltype(&DestroyStringMembers10And00_5e1b10),
           Original_DestroyStringMembers10And00_5e1b10, DestroyStringMembers10And00_5e1b10);
 
-// Purpose: Destructor of a lobby object with two strings (at +0x10, then +0).
-void __fastcall DestroyStringMembers10And00_5e1b10(void* self, void* /*edx*/) {
-    msvc6::String_Destroy(&As<LobbyStringPair5e1b10>(self)->second, nullptr);
-    msvc6::String_Destroy(&As<LobbyStringPair5e1b10>(self)->first, nullptr);
+// Purpose: Destructor of a lobby server record (CServerData /
+// CLobbyServer: two strings, at +0x10, then +0).
+void __fastcall DestroyStringMembers10And00_5e1b10(s3re::game::lobby::ServerData* self, void* /*edx*/) {
+    msvc6::String_Destroy(&self->address, nullptr);
+    msvc6::String_Destroy(&self->name, nullptr);
 }
 
 // ---------------------------------------------------------------------------
@@ -298,18 +212,19 @@ void __fastcall DestroyStringMembers10And00_5e1b10(void* self, void* /*edx*/) {
 S3RE_HOOK(0x00412130, SetStringMember14_412130, decltype(&SetStringMember14_412130), Original_SetStringMember14_412130,
           SetStringMember14_412130);
 
-// Purpose: Sets a UI object's text (string member at +0x14); probably a
-// SetText method.
-void __fastcall SetStringMember14_412130(void* self, void* /*edx*/, const String* x) {
-    msvc6::String_AssignSubstr(&As<ConsoleText411980>(self)->text, nullptr, x, 0, sd::Npos());
+// Purpose: Sets the configuration's player name (GameConfig, string member
+// at +0x14).
+void __fastcall SetStringMember14_412130(s3re::game::GameConfig* self, void* /*edx*/, const String* x) {
+    msvc6::String_AssignSubstr(&self->player_name, nullptr, x, 0, sd::Npos());
 }
 
 S3RE_HOOK(0x004181f0, SetStringMember10_4181f0, decltype(&SetStringMember10_4181f0), Original_SetStringMember10_4181f0,
           SetStringMember10_4181f0);
 
-// Purpose: Sets a UI object's text (string member at +0x10).
-void __fastcall SetStringMember10_4181f0(void* self, void* /*edx*/, const String* x) {
-    msvc6::String_AssignSubstr(&As<DialogText4181f0>(self)->text, nullptr, x, 0, sd::Npos());
+// Purpose: Sets a control's tooltip text (CControl, string member at
+// +0x10).
+void __fastcall SetStringMember10_4181f0(s3re::game::ui::CControl* self, void* /*edx*/, const String* x) {
+    msvc6::String_AssignSubstr(&self->tooltip_text, nullptr, x, 0, sd::Npos());
 }
 
 // ---------------------------------------------------------------------------
@@ -320,13 +235,12 @@ using AssignFn = decltype(&AssignTwoDwordsAndString_4499e0);
 S3RE_HOOK(0x004499e0, AssignTwoDwordsAndString_4499e0, AssignFn,
           Original_AssignTwoDwordsAndString_4499e0, AssignTwoDwordsAndString_4499e0);
 
-// Purpose: Copies an object of two numbers and a string (operator=).
+// Purpose: Copies a lobby picture description (CImageDescription: two
+// numbers and a string; operator=).
 lobby::ImageDescription* __fastcall AssignTwoDwordsAndString_4499e0(lobby::ImageDescription* self, void* /*edx*/, lobby::ImageDescription* x) {
-    TwoDwordsAndString* const to = As<TwoDwordsAndString>(self);
-    const TwoDwordsAndString* const from = As<TwoDwordsAndString>(x);
-    to->first = from->first;
-    to->second = from->second;
-    AssignMember(&to->text, &from->text);
+    self->id = x->id;
+    self->second = x->second;
+    AssignMember(&self->name, &x->name);
     return self;
 }
 
@@ -345,15 +259,13 @@ s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_Assig
 S3RE_HOOK(0x005ed590, LobbyRecord_Assign_5ed590, decltype(&LobbyRecord_Assign_5ed590), Original_LobbyRecord_Assign_5ed590,
           LobbyRecord_Assign_5ed590);
 
-// Purpose: Copies a lobby record (operator=; Dirk/Lobby.cpp): 16 bytes at +4
-// and a string at +0x14, nothing when assigned to itself; +0 (probably the
-// vtable) stays.
+// Purpose: Copies a lobby socket address (Lobby::CSocketAddress::operator=;
+// Dirk/Lobby.cpp): the sockaddr_in at +4 and the host name at +0x14, nothing
+// when assigned to itself; the vtable stays.
 s3re::game::lobby::SocketAddress* __fastcall LobbyRecord_Assign_5ed590(s3re::game::lobby::SocketAddress* self, void* /*edx*/, const s3re::game::lobby::SocketAddress* x) {
     if (self != x) {
-        LobbyRecord5ed590* const to = As<LobbyRecord5ed590>(self);
-        const LobbyRecord5ed590* const from = As<LobbyRecord5ed590>(x);
-        CopyDwords(to->fields, from->fields, 4);
-        AssignMember(&to->text, &from->text);
+        CopyDwords(&self->family, &x->family, 4);  // the sockaddr_in
+        AssignMember(&self->host, &x->host);
     }
     return self;
 }
@@ -458,6 +370,16 @@ s3re::game::framework::CRegistryValueInfo* __fastcall CRegistryValueInfo_Constru
 
 namespace {
 
+// The string member at `offset` of a test buffer, for the tests' generic
+// per-offset comparisons.
+String* StringAt(void* object, std::uint32_t offset) {
+    return &RawAt<String>(object, offset);  // raw-ok: test buffers compared per member offset
+}
+
+const String* StringAt(const void* object, std::uint32_t offset) {
+    return &RawAt<String>(object, offset);  // raw-ok: test buffers compared per member offset
+}
+
 constexpr std::uint32_t kObjectBytes = 0x60;
 constexpr std::uint32_t kGuard = 16;
 
@@ -559,13 +481,13 @@ struct Members {
 constexpr std::uint32_t kDestroyOffsets[10] = {0x14, 0x08, 0x14, 0x14, 0x04, 0x04, 0x50, 0x04, 0x04, 0x10};
 
 Members OriginalMembers() {
-    return {{Original_DestroyStringMember14_411980, Original_DestroyStringMember08_441740,
-             Original_DestroyStringMember14_450ae0, Original_DestroyStringMember14_455170,
-             Original_DestroyStringMember04_4581a0, Original_DestroyStringMember04_459440,
-             test::AnyFunction(Original_DestroyStringMember50_45f060), Original_DestroyStringMember04_499470,
-             Original_DestroyStringMember04_49a070, Original_DestroyStringMembers10And00_5e1b10},
-            Original_SetStringMember14_412130,
-            Original_SetStringMember10_4181f0,
+    return {{test::AnyFunction(Original_DestroyStringMember14_411980), test::AnyFunction(Original_DestroyStringMember08_441740),
+             test::AnyFunction(Original_DestroyStringMember14_450ae0), test::AnyFunction(Original_DestroyStringMember14_455170),
+             test::AnyFunction(Original_DestroyStringMember04_4581a0), test::AnyFunction(Original_DestroyStringMember04_459440),
+             test::AnyFunction(Original_DestroyStringMember50_45f060), test::AnyFunction(Original_DestroyStringMember04_499470),
+             test::AnyFunction(Original_DestroyStringMember04_49a070), test::AnyFunction(Original_DestroyStringMembers10And00_5e1b10)},
+            test::AnyFunction(Original_SetStringMember14_412130),
+            test::AnyFunction(Original_SetStringMember10_4181f0),
             Original_AssignTwoDwordsAndString_4499e0,
             test::AnyFunction(Original_DirectX_CRunningSession_Assign),
             test::AnyFunction(Original_LobbyRecord_Assign_5ed590),
@@ -575,12 +497,12 @@ Members OriginalMembers() {
 }
 
 Members OurMembers() {
-    return {{&DestroyStringMember14_411980, &DestroyStringMember08_441740, &DestroyStringMember14_450ae0,
-             &DestroyStringMember14_455170, &DestroyStringMember04_4581a0, &DestroyStringMember04_459440,
-             test::AnyFunction(&DestroyStringMember50_45f060), &DestroyStringMember04_499470, &DestroyStringMember04_49a070,
-             &DestroyStringMembers10And00_5e1b10},
-            &SetStringMember14_412130,
-            &SetStringMember10_4181f0,
+    return {{test::AnyFunction(&DestroyStringMember14_411980), test::AnyFunction(&DestroyStringMember08_441740), test::AnyFunction(&DestroyStringMember14_450ae0),
+             test::AnyFunction(&DestroyStringMember14_455170), test::AnyFunction(&DestroyStringMember04_4581a0), test::AnyFunction(&DestroyStringMember04_459440),
+             test::AnyFunction(&DestroyStringMember50_45f060), test::AnyFunction(&DestroyStringMember04_499470), test::AnyFunction(&DestroyStringMember04_49a070),
+             test::AnyFunction(&DestroyStringMembers10And00_5e1b10)},
+            test::AnyFunction(&SetStringMember14_412130),
+            test::AnyFunction(&SetStringMember10_4181f0),
             &AssignTwoDwordsAndString_4499e0,
             test::AnyFunction(&DirectX_CRunningSession_Assign),
             test::AnyFunction(&LobbyRecord_Assign_5ed590),
@@ -672,7 +594,7 @@ void CompareMembers(test::Context& ctx, const Members& candidate, int iterations
                 std::vector<std::uint8_t> desc(0x50);
                 ctx.rng().Fill(desc.data(), 0x50);
                 const char* name = ctx.rng().Chance(1, 4) ? nullptr : t1.c_str();
-                As<framework::SessionDescription>(desc.data())->name = name;
+                reinterpret_cast<framework::SessionDescription*>(desc.data())->name = name;
                 const void* d = ctx.rng().Chance(1, 8) ? nullptr : desc.data();
                 // The low byte of the record pointer becomes the allocator byte.
                 original.sessionDesc(reinterpret_cast<s3re::game::framework::CRunningSession*>(a1.data()), nullptr, test::AnyPointer(d));

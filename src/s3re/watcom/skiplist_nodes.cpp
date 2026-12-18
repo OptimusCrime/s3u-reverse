@@ -44,11 +44,11 @@
 #include <vector>
 
 namespace s3re::game {
-// Our replacements called here (S3RE_CALL, game/call.h). The pair
-// destructors take their own types; DestroyNode calls them as
-// PairDestructorFn (S3RE_CALL_AS).
-void __fastcall DestroyStringMember04_459440(void* self, void* edx);  // framework/string_members.cpp
-void __fastcall DestroyStringMember04_49a070(void* self, void* edx);  // framework/string_members.cpp
+// Our replacements called here (S3RE_CALL, game/call.h). The string pairs'
+// destructors take the pair; the others are called as PairDestructorFn
+// (S3RE_CALL_AS).
+void __fastcall DestroyStringMember04_459440(s3re::watcom::StringKeyVal* self, void* edx);  // framework/string_members.cpp
+void __fastcall DestroyStringMember04_49a070(s3re::watcom::StringKeyVal* self, void* edx);  // framework/string_members.cpp
 void __cdecl Hooked_DebugLog(const char* format, ...);                // debug_log.cpp (naked; folded empty destructor)
 void __cdecl Lobby_DestroyMessageBlockAt4();                          // framework/forwarding_thunks.cpp (naked thunk)
 }  // namespace s3re::game
@@ -58,9 +58,6 @@ namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall StringVectorDestructor_459550(VectorBase* self, void* edx);  // string_vector.cpp
 std::uint32_t __fastcall VectorDestructor_473290(VectorBase* self, void* edx);        // bare_vectors.cpp
-
-struct StringKeyVal : KeyValue<msvc6::String> {};
-static_assert(sizeof(StringKeyVal) == 0x14);
 
 using SkipNewNodeFn = std::uint32_t(__fastcall*)(SkipNonTempBase* self, void* edx, const StringKeyVal* pair,
                                                  std::int32_t level);
@@ -207,14 +204,14 @@ namespace {
 
 using PairDestructorFn = void(__fastcall*)(void* pair, void* edx);
 
-template <typename Pair>
+template <typename Pair, typename Destructor = PairDestructorFn>
 std::uint32_t DestroyNode(const SkipNonTempBase* self, std::uint32_t links, std::uint32_t level,
-                          PairDestructorFn pairDestructor) {
+                          Destructor pairDestructor) {
     if (links == 0) {
         return 0;
     }
     auto* const node = SkipNode<Pair>::FromLinks(links);
-    pairDestructor(node, nullptr);
+    pairDestructor(&node->pair, nullptr);
     if (self->deallocate != nullptr) {
         return self->deallocate(node, SkipNode<Pair>::Bytes(level));
     }

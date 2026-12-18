@@ -113,7 +113,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
 s3re::game::framework::CWaitable* __fastcall Menu_RemoveWaitable(s3re::watcom::IsvSList* self, void*,
                                              std::uint32_t key);  // game/net/net_small.cpp
 void __fastcall Win32_CObject_Destroy(s3re::game::framework::CObject* self, void*);         // game/framework/win32_classes.cpp
-void __fastcall DirectX_CGameThread_Destroy(void* self,
+void __fastcall DirectX_CGameThread_Destroy(s3re::game::framework::CWin32Handle* self,
                                                      void*);  // game/framework/win32_thread_destructors.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
@@ -263,8 +263,7 @@ void __fastcall MenuCNetThread_Destroy(std::uintptr_t part, void*) {
     thread->waits.waitables.vtable = vtables::kWaitableValListBase_Menu;
     S3RE_CALL(kWaitableListBaseDestroy, watcom::SListDestructor_462f80)(reinterpret_cast<watcom::SListObject*>(list), nullptr);
     bag->Destroy();
-    S3RE_CALL(kGameThreadDestroy, DirectX_CGameThread_Destroy)(
-        reinterpret_cast<void*>(static_cast<std::uintptr_t>(part)), nullptr);
+    S3RE_CALL(kGameThreadDestroy, DirectX_CGameThread_Destroy)(&thread->handle, nullptr);
 }
 
 // Purpose: Starts the menu's network thread: a 500 ms timer and the objects

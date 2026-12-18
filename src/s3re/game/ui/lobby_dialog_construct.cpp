@@ -84,7 +84,7 @@
 #include <iterator>
 
 namespace s3re::game {
-void __fastcall SetStringMember10_4181f0(void* self, void* edx, const msvc6::String* x);  // framework/string_members.cpp
+void __fastcall SetStringMember10_4181f0(s3re::game::ui::CControl* self, void* edx, const msvc6::String* x);  // framework/string_members.cpp
 std::uint32_t __fastcall Lobby_Init_5ebfb0(void* self, void* edx);  // framework/framework_helpers.cpp
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/ui_control_constructors.cpp

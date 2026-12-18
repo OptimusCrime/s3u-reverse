@@ -80,7 +80,7 @@ void __fastcall Win32_ThrowMMError(const char* text, const char* file, std::int3
                                    std::uint32_t code);  // framework/win32_throwers.cpp
 s3re::game::framework::CWaitable* __fastcall Win32_CWaitable_Construct(s3re::game::framework::CWaitable* self, void* /*edx*/, std::uint32_t handle,
                                            std::uint32_t b);                 // framework/win32_classes.cpp
-void __fastcall Win32_CWin32Waitable_Destroy(void* self, void*);    // framework/win32_thread_destructors.cpp
+void __fastcall Win32_CWin32Waitable_Destroy(s3re::game::framework::CWin32Handle* self, void*);    // framework/win32_thread_destructors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);                   // framework/win32_errors.cpp
 std::uint32_t __fastcall Win32_CTimer_Stop(framework::CTimer* self, void*);  // framework/win32_timer.cpp
@@ -167,12 +167,12 @@ std::uint32_t Proc(void* module, const GameText& name) {
 }
 
 void ConstructBody(CTimer* self, std::uint32_t resolution);
-void DestroyBody(void* handlePart);
+void DestroyBody(framework::CWin32Handle* handlePart);
 
 }  // namespace
 
 CTimer* __fastcall Win32_CTimer_Construct(CTimer* self, void* edx, std::uint32_t resolution);
-void __fastcall Win32_CTimer_Destroy(void* handlePart, void* edx);
+void __fastcall Win32_CTimer_Destroy(s3re::game::framework::CWin32Handle* handlePart, void* edx);
 std::uint32_t __fastcall Win32_CTimer_Start(CTimer* self, void* edx, const std::int64_t* due, std::uint32_t period,
                                             std::uint32_t resume);
 std::uint32_t __fastcall Win32_CTimer_Stop(CTimer* self, void* edx);
@@ -259,7 +259,7 @@ void ConstructBody(CTimer* self, std::uint32_t resolution) {
 
 // Purpose: destroys a timer: stops a running multimedia timer, deletes its
 // event and gives the timer resolution back.
-void __fastcall Win32_CTimer_Destroy(void* handlePart, void*) {
+void __fastcall Win32_CTimer_Destroy(s3re::game::framework::CWin32Handle* handlePart, void*) {
     // The base is destroyed also when a check throws (the original's unwind
     // map, state 0).
     __try {
@@ -271,8 +271,8 @@ void __fastcall Win32_CTimer_Destroy(void* handlePart, void*) {
 
 namespace {
 
-void DestroyBody(void* handlePart) {
-    auto* self = reinterpret_cast<CTimer*>(static_cast<std::uint8_t*>(handlePart) - offsetof(CTimer, handle));
+void DestroyBody(framework::CWin32Handle* handlePart) {
+    auto* self = reinterpret_cast<CTimer*>(reinterpret_cast<std::uint8_t*>(handlePart) - offsetof(CTimer, handle));
     self->vtable = kTimerVtable;
     self->handle.vtable = kHandleVtable;
     if (self->create_waitable_timer == 0) {

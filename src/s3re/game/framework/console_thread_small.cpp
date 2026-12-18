@@ -205,10 +205,10 @@ CLogicThread* __fastcall CLogicThread_Construct(CLogicThread* self, void* /*edx*
 void __fastcall DirectX_CGameApp_OnExit(void* self, void* /*edx*/);  // framework/directx_game_app.cpp
 void __fastcall Win32_CApplication_HandleUnhandledException(framework::CThread* /*self*/, void* /*edx*/, std::uint32_t kind,
                                                             void* exception);  // framework/win32_unhandled.cpp
-void __fastcall Win32_CWin32Waitable_Destroy(void* self, void*);      // framework/win32_thread_destructors.cpp
+void __fastcall Win32_CWin32Waitable_Destroy(s3re::game::framework::CWin32Handle* self, void*);      // framework/win32_thread_destructors.cpp
 void __fastcall DirectX_CGameAppDraw_Destructor(void* self,
                                                          void* /*edx*/);  // framework/win32_app_destructors.cpp
-void __fastcall Win32_CThread_Destroy(void* self, void*);        // framework/win32_thread_destructors.cpp
+void __fastcall Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self, void*);        // framework/win32_thread_destructors.cpp
 
 namespace {
 constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;  // Win32::ThrowAssertmentFailed (ours)
@@ -639,9 +639,9 @@ void __fastcall CConsoleThread_ForwardUnhandledException(std::uintptr_t part, vo
 // application base).
 void __fastcall CConsoleThread_DestroyMembers(std::uintptr_t part, void*) {
     ConsoleThreadFields* self = ThreadFrom(part, kMembersPart);
-    S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)(reinterpret_cast<void*>(AddressOf(self) + kWaitableC4), nullptr);
-    S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)(&self->event78.handle.vtable, nullptr);
-    S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)(&self->event64.handle.vtable, nullptr);
+    S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)(reinterpret_cast<framework::CWin32Handle*>(AddressOf(self) + kWaitableC4), nullptr);
+    S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)(&self->event78.handle, nullptr);
+    S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)(&self->event64.handle, nullptr);
     S3RE_CALL(kGameAppDrawDestroy, DirectX_CGameAppDraw_Destructor)(reinterpret_cast<void*>(AddressOf(self) + kGameAppDrawPart), nullptr);
 }
 
@@ -653,7 +653,7 @@ ConsoleThreadFields* __fastcall CConsoleThread_ScalarDeletingDestructor(ConsoleT
     part->DestroyMembers();
     S3RE_CALL_AS(kMessageTargetDestroy, msvc6::JmpThunk_5befd0, MemberFn0)(AddressOf(self) + kMessageTargetPart,
                                                                            nullptr);
-    S3RE_CALL(kThreadDestroy, Win32_CThread_Destroy)(part, nullptr);
+    S3RE_CALL(kThreadDestroy, Win32_CThread_Destroy)(reinterpret_cast<framework::CWin32Handle*>(part), nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
     }
