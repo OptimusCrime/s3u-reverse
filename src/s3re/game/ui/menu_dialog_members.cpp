@@ -138,22 +138,6 @@ T* As(std::uintptr_t self) {
     return reinterpret_cast<T*>(self);
 }
 
-template <typename F>
-std::uint32_t Call0(F function, std::uintptr_t self) {
-    return reinterpret_cast<Member0>(function)(self, nullptr);
-}
-template <typename F>
-std::uint32_t Call1(F function, std::uintptr_t self, std::uint32_t a) {
-    return reinterpret_cast<Member1>(function)(self, nullptr, a);
-}
-template <typename F>
-std::uint32_t Call2(F function, std::uintptr_t self, std::uint32_t a, std::uint32_t b) {
-    return reinterpret_cast<Member2>(function)(self, nullptr, a, b);
-}
-template <typename F>
-std::uint32_t Call3(F function, std::uintptr_t self, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
-    return reinterpret_cast<Member3>(function)(self, nullptr, a, b, c);
-}
 
 // The virtual base reached through the vbptr at `vbptr` (its vbtable's
 // entry [1] is the displacement).
@@ -173,7 +157,7 @@ std::uint32_t __fastcall CCreditsDialog_OnMessage20(ui::ElementThis<CCreditsDial
         static_cast<std::uint8_t>(g_config.get().GfxGroup61()) == 0
             ? kCreditsTrack
             : kCreditsTrackGroup61;
-    const std::uint32_t played = reinterpret_cast<framework::CCDAudio*>(g_cdAudio.address())->Play(track, track);
+    const std::uint32_t played = g_cdAudio.get().Play(track, track);
     return (played & 0xffffff00u) | 1;
 }
 
@@ -272,6 +256,26 @@ S3RE_HOOK(0x00488ab0, CGameSetupDialog_TeamRow, decltype(&CGameSetupDialog_TeamR
 // ---------------------------------------------------------------------------
 
 namespace {
+
+template <typename F>
+std::uint32_t Call3(F function, std::uintptr_t self, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
+    return reinterpret_cast<Member3>(function)(self, nullptr, a, b, c);
+}
+
+template <typename F>
+std::uint32_t Call2(F function, std::uintptr_t self, std::uint32_t a, std::uint32_t b) {
+    return reinterpret_cast<Member2>(function)(self, nullptr, a, b);
+}
+
+template <typename F>
+std::uint32_t Call1(F function, std::uintptr_t self, std::uint32_t a) {
+    return reinterpret_cast<Member1>(function)(self, nullptr, a);
+}
+
+template <typename F>
+std::uint32_t Call0(F function, std::uintptr_t self) {
+    return reinterpret_cast<Member0>(function)(self, nullptr);
+}
 
 // Relative to the element of the credits dialog.
 constexpr std::uintptr_t kCreditsGroupPart = 0xf0;   // its CScreenGroup

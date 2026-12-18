@@ -242,13 +242,13 @@ void __fastcall CColumn_SetTooltipTextId(ListColumn* self, void*, std::uint32_t 
 }
 
 // Purpose: The button a dialog clicks on Enter.
-std::uint32_t __fastcall CDialog_SetDefaultButton(ui::CDialog* self, void*, std::uint32_t button) {
+s3re::game::CButton* __fastcall CDialog_SetDefaultButton(ui::CDialog* self, void*, s3re::game::CButton* button) {
     self->default_button = button;
     return button;
 }
 
 // Purpose: The button a dialog clicks on Escape.
-void __fastcall CDialog_SetCancelButton(ui::CDialog* self, void*, std::uint32_t button) {
+void __fastcall CDialog_SetCancelButton(ui::CDialog* self, void*, s3re::game::CButton* button) {
     self->cancel_button = button;
 }
 
@@ -335,7 +335,7 @@ void __fastcall CTextView_SetMaxLines(ui::CTextView* self, void*, std::uint32_t 
 // Purpose: Empties a text view (chat and message windows).
 std::uint32_t __fastcall CTextView_Clear(ui::CTextView* self, void*) {
     (&self->text)
-        ->AssignTextOrEmpty(reinterpret_cast<const char*>(texts::kEmpty.address()));
+        ->AssignTextOrEmpty(texts::kEmpty.c_str());
     self->first_line = 0;
     return self->Reflow();
 }

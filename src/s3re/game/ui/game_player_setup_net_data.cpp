@@ -95,14 +95,6 @@ using Member1 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t 
 using Member3 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c);
 
 std::uint32_t Ptr(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
-template <typename F>
-std::uint32_t Call0(F fn, void* self) {
-    return reinterpret_cast<Member0>(fn)(self, nullptr);
-}
-template <typename F>
-std::uint32_t Call1(F fn, void* self, std::uint32_t a) {
-    return reinterpret_cast<Member1>(fn)(self, nullptr, a);
-}
 
 // The inlined std::string::operator= (assign(x, 0, npos)); a throw
 // destroys the local string first.

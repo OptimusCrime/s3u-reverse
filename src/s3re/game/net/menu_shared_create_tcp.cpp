@@ -99,11 +99,12 @@ void DestroyInline(msvc6::String& s) {
 
 }  // namespace
 
-using RequestCreateSessionTcpFn = std::uint32_t(__fastcall*)(MenuSharedData* self, void* edx, std::uint32_t gameName,
-                                                             std::uint32_t playerName);
+using RequestCreateSessionTcpFn = std::uint32_t(__fastcall*)(MenuSharedData* self, void* edx,
+                                                             const msvc6::String* gameName,
+                                                             const msvc6::String* playerName);
 
-std::uint32_t __fastcall CMenuSharedData_RequestCreateSessionTCP(MenuSharedData* self, void* edx, std::uint32_t gameName,
-                                                                 std::uint32_t playerName);
+std::uint32_t __fastcall CMenuSharedData_RequestCreateSessionTCP(MenuSharedData* self, void* edx, const s3re::msvc6::String* gameName,
+                                                                 const s3re::msvc6::String* playerName);
 
 S3RE_HOOK(0x00467c80, CMenuSharedData_RequestCreateSessionTCP, decltype(&CMenuSharedData_RequestCreateSessionTCP),
           Original_CMenuSharedData_RequestCreateSessionTCP, CMenuSharedData_RequestCreateSessionTCP);
@@ -146,9 +147,12 @@ std::uint32_t RequestCreateSessionTcp(MenuSharedData* self, const msvc6::String*
 // Purpose: Hosts a new multiplayer game over TCP/IP: makes a TCP connection
 // shortcut (no address: this machine) the current one, then requests the
 // session as for the other connection types.
-std::uint32_t __fastcall CMenuSharedData_RequestCreateSessionTCP(MenuSharedData* self, void*, std::uint32_t gameName,
-                                                                 std::uint32_t playerName) {
-    return RequestCreateSessionTcp(self, reinterpret_cast<const msvc6::String*>(gameName), reinterpret_cast<const msvc6::String*>(playerName), static_cast<std::uint8_t>(playerName & 0xff));
+std::uint32_t __fastcall CMenuSharedData_RequestCreateSessionTCP(MenuSharedData* self, void*, const s3re::msvc6::String* gameName,
+                                                                 const s3re::msvc6::String* playerName) {
+    // The shortcut's string allocator byte: the low byte of playerName's
+    // address (a leftover register value in the original).
+    return RequestCreateSessionTcp(self, gameName, playerName,
+                                   static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(playerName)));
 }
 
 #if S3RE_WITH_TESTS
@@ -188,12 +192,13 @@ int CompareAll(test::Context& ctx, RequestCreateSessionTcpFn ours, int cases) {
             std::uint32_t game = 0, player = 0;
             args(base, r, game, player);
             return Original_CMenuSharedData_RequestCreateSessionTCP(reinterpret_cast<MenuSharedData*>(base + kThis), nullptr,
-                                                                    game, player);
+                                                                    test::AnyPointer(game), test::AnyPointer(player));
         },
         [&](std::uintptr_t base, test::Rng& r) {
             std::uint32_t game = 0, player = 0;
             args(base, r, game, player);
-            return ours(test::AnyPointer(static_cast<std::uint32_t>(base + kThis)), nullptr, game, player);
+            return ours(test::AnyPointer(static_cast<std::uint32_t>(base + kThis)), nullptr, test::AnyPointer(game),
+                        test::AnyPointer(player));
         });
     return ctx.failures() - before;
 }
@@ -216,8 +221,10 @@ std::uint32_t __fastcall WrongOrder(std::uint32_t self, void*, const msvc6::Stri
 }
 
 // Wrong: the allocator byte comes from gameName.
-std::uint32_t __fastcall WrongAllocator(MenuSharedData* self, void*, std::uint32_t gameName, std::uint32_t playerName) {
-    return RequestCreateSessionTcp(self, reinterpret_cast<const msvc6::String*>(gameName), reinterpret_cast<const msvc6::String*>(playerName), static_cast<std::uint8_t>(gameName & 0xff));
+std::uint32_t __fastcall WrongAllocator(MenuSharedData* self, void*, const msvc6::String* gameName,
+                                        const msvc6::String* playerName) {
+    return RequestCreateSessionTcp(self, gameName, playerName,
+                                   static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(gameName)));
 }
 
 }  // namespace

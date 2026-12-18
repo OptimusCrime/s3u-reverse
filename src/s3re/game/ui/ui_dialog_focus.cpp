@@ -134,9 +134,9 @@ void MoveFocus(ui::CDialog* self, bool backwards) {
     ChildInlined(children, index)->Virtual().SetFocus(nullptr);
 }
 
-void ClickIfSet(std::uint32_t button) {
-    if (button != 0) {
-        reinterpret_cast<CButton*>(button)->Click();
+void ClickIfSet(CButton* button) {
+    if (button != nullptr) {
+        button->Click();
     }
 }
 

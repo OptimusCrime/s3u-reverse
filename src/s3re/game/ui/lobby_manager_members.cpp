@@ -167,10 +167,6 @@ namespace s3re::game::ui {
 
 namespace {
 
-// A cdecl callee of S3.EXE with one argument.
-std::uint32_t CallCdecl(std::uint32_t address, std::uint32_t argument) {
-    return reinterpret_cast<std::uint32_t(__cdecl*)(std::uint32_t)>(address)(argument);
-}
 
 // A thiscall callee of S3.EXE.
 template <typename... Args>

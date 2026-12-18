@@ -277,7 +277,7 @@ void AddFound(Locals& l, const char* name) {
 }
 
 void FindFiles(Locals& l) {
-    const char* pattern = l.pattern.ptr != nullptr ? l.pattern.ptr : reinterpret_cast<const char*>(g_stringNullBuffer.address());
+    const char* pattern = l.pattern.ptr != nullptr ? l.pattern.ptr : g_stringNullBuffer.get();
     const std::intptr_t handle = static_cast<std::int32_t>(CallCdecl(kFindFirst, pattern, &l.find));
     if (handle == kFindFailed) {
         return;

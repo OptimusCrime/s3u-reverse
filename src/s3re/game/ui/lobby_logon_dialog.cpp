@@ -79,7 +79,7 @@
 #include <cstring>
 
 namespace s3re::game {
-msvc6::String* __fastcall Lobby_AskSerial(std::uintptr_t self, void*, msvc6::String* result);  // ui/lobby_serial_prompt.cpp
+msvc6::String* __fastcall Lobby_AskSerial(s3re::game::CLogonDialog* self, void*, msvc6::String* result);  // ui/lobby_serial_prompt.cpp
 void __fastcall Lobby_ForgetLogin(CLogonDialog* self, void*, std::uint32_t close);   // ui/lobby_serial_prompt.cpp
 }  // namespace s3re::game
 
@@ -122,7 +122,7 @@ void ConstructEdits(CLogonDialog* dialog) {
 // ~string 0x401b60).
 void AskSerialAndDrop(CLogonDialog* dialog) {
     String serial;
-    S3RE_CALL(lgd::kAskSerial, Lobby_AskSerial)(build::Address(dialog), nullptr, &serial);
+    S3RE_CALL(lgd::kAskSerial, Lobby_AskSerial)(dialog, nullptr, &serial);
     msvc6::String_Destroy(&serial, nullptr);
 }
 
@@ -222,8 +222,8 @@ s3re::game::CLogonDialog* __fastcall CLogonDialog_Construct(CLogonDialog* dialog
     // 0x43938c..0x4394fb: the focus, the default and cancel buttons, the
     // serial, the stored login.
     dialog->name_edit.Element()->Virtual().SetFocus(nullptr);
-    dialog->SetDefaultButton(build::Address(&dialog->button370));
-    dialog->SetCancelButton(build::Address(&dialog->cancel_button));
+    dialog->SetDefaultButton(&dialog->button370);
+    dialog->SetCancelButton(&dialog->cancel_button);
     AskSerialAndDrop(dialog);
     S3RE_CALL(lgd::kForgetLogin, Lobby_ForgetLogin)(dialog, nullptr, 0);
     return dialog;

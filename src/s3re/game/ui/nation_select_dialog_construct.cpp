@@ -502,7 +502,7 @@ s3re::game::CNationSelectDialog* __fastcall CNationSelectDialog_Construct(CNatio
         } else if (dialog->mode == 2) {
             SetUpMode2(c, graphics);
         }
-        dialog->SetCancelButton(reinterpret_cast<std::uintptr_t>(&dialog->close_button));
+        dialog->SetCancelButton(&dialog->close_button);
     } __finally {
         if (AbnormalTermination()) {
             UnwindFrame(dialog, f, state, flags);

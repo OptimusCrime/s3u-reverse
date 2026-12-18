@@ -16,7 +16,7 @@ void __fastcall CCreatePlayerDialog_OnConfirm(s3re::game::CCreatePlayerDialog* s
 
 namespace s3re::game::ui {
 
-s3re::game::CCreatePlayerDialog* __fastcall CCreatePlayerDialog_Construct(s3re::game::CCreatePlayerDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphics, std::uint32_t owner, std::uint32_t mostDerived);
+s3re::game::CCreatePlayerDialog* __fastcall CCreatePlayerDialog_Construct(s3re::game::CCreatePlayerDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* owner, std::uint32_t mostDerived);
 void __fastcall CCreatePlayerDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CCreatePlayerDialog>* self, void* edx);
 std::uint32_t __fastcall CCreatePlayerDialog_GetTexts(s3re::game::CCreatePlayerDialog* self, void* edx, s3re::msvc6::String* name, s3re::msvc6::String* password);
 void __fastcall CCreatePlayerDialog_SetNameText(s3re::game::CCreatePlayerDialog* self, void* edx, const s3re::msvc6::String* text);
@@ -25,7 +25,7 @@ void __fastcall CCreatePlayerDialog_SetNameText(s3re::game::CCreatePlayerDialog*
 
 namespace s3re::game {
 
-__forceinline s3re::game::CCreatePlayerDialog* CCreatePlayerDialog::Construct(s3re::game::gfx::CGraphicsData* graphics, std::uint32_t owner, std::uint32_t mostDerived) {
+__forceinline s3re::game::CCreatePlayerDialog* CCreatePlayerDialog::Construct(s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* owner, std::uint32_t mostDerived) {
     return S3RE_CALL(0x0043bf90, s3re::game::ui::CCreatePlayerDialog_Construct)(this, nullptr, graphics, owner, mostDerived);
 }
 __forceinline void CCreatePlayerDialog::Destroy() {

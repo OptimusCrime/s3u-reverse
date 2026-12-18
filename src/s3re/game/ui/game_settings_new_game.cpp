@@ -170,16 +170,7 @@ constexpr std::uintptr_t kTeamResize = 0x00437d00;          // WCValSortedVector
 constexpr std::uintptr_t kSetupSet = 0x0049f120;            // Dirk::CPlayer::Set (ours, through its hook)
 constexpr std::uintptr_t kPlayerInsertAt = 0x004379e0;      // WCValOrderedVector<CPlayer>::insertAt (verified)
 
-template <typename R = std::uint32_t, typename F, typename... Args>
-R CallThis(F address, const void* self, Args... args) {
-    using Fn = R(__fastcall*)(const void*, void*, decltype(static_cast<std::uint32_t>(args))...);
-    return reinterpret_cast<Fn>(address)(self, nullptr, static_cast<std::uint32_t>(args)...);
-}
 
-template <typename T>
-std::uint32_t AddressOf(const T* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
 
 std::uint32_t ReadDword(const std::uint8_t* at) {
     std::uint32_t value;

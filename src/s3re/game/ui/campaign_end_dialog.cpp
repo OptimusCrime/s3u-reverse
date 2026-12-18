@@ -139,8 +139,8 @@ s3re::game::CCampaignEndDialog* __fastcall CCampaignEndDialog_Construct(CCampaig
         StoreOwnVtables(dialog, vtables::kCCampaignEndDialog, vtables::kCCampaignEndDialog_group,
                         vtables::kCCampaignEndDialog_element);
         dialog->close_button.command_id = kModeValue;
-        dialog->SetCancelButton(Address(&dialog->close_button));
-        dialog->SetDefaultButton(Address(&dialog->close_button));
+        dialog->SetCancelButton(&dialog->close_button);
+        dialog->SetDefaultButton(&dialog->close_button);
         dialog->AddChild(&dialog->picture);
         dialog->AddChild(dialog->close_button.Element());
     } __finally {

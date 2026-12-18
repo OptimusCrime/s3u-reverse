@@ -78,7 +78,7 @@ constexpr std::uint32_t kAllChars = 0xffffffffu;
 // lines (name, password and its repetition), OK (runs OnConfirm) and
 // Cancel.
 s3re::game::CCreatePlayerDialog* __fastcall CCreatePlayerDialog_Construct(CCreatePlayerDialog* dialog, void*, gfx::CGraphicsData* graphics,
-                                                        std::uint32_t owner, std::uint32_t mostDerived) {
+                                                        s3re::game::menus::CDrawThread* owner, std::uint32_t mostDerived) {
     if (mostDerived != 0) {
         build::StartMostDerived(dialog, vbtables::kCCreatePlayerDialog, vbtables::kCCreatePlayerDialog_group);
     }
@@ -136,8 +136,8 @@ s3re::game::CCreatePlayerDialog* __fastcall CCreatePlayerDialog_Construct(CCreat
     }
     dialog->AddChild(dialog->ok_button.Element());
     dialog->AddChild(dialog->cancel_button.Element());
-    dialog->SetDefaultButton(build::Address(&dialog->ok_button));
-    dialog->SetCancelButton(build::Address(&dialog->cancel_button));
+    dialog->SetDefaultButton(&dialog->ok_button);
+    dialog->SetCancelButton(&dialog->cancel_button);
     return dialog;
 }
 
@@ -278,7 +278,7 @@ int CompareConstruct(test::Context& ctx, CreatePlayerConstructFn ours, int cases
     }
     auto run = [](CreatePlayerConstructFn fn) {
         return [fn](std::uintptr_t base, test::Rng& r) {
-            const std::uint32_t owner = r.Next32();
+            auto* const owner = reinterpret_cast<menus::CDrawThread*>(static_cast<std::uintptr_t>(r.Next32()));
             const std::uint32_t mostDerived = r.Chance(1, 4) ? 0 : 1 + r.Below(0x300);
             return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(fn(reinterpret_cast<s3re::game::CCreatePlayerDialog*>(base + kThis), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(base + kGraphicsAt), owner, mostDerived)));
         };
@@ -292,7 +292,7 @@ int CompareConstruct(test::Context& ctx, CreatePlayerConstructFn ours, int cases
 }
 
 // Wrong: the Cancel button is also the default button.
-CCreatePlayerDialog* __fastcall WrongConstruct(CCreatePlayerDialog* self, void* edx, gfx::CGraphicsData* graphics, std::uint32_t owner,
+CCreatePlayerDialog* __fastcall WrongConstruct(CCreatePlayerDialog* self, void* edx, gfx::CGraphicsData* graphics, menus::CDrawThread* owner,
                                          std::uint32_t mostDerived) {
     CCreatePlayerDialog_Construct(self, edx, graphics, owner, mostDerived);
     CallThis(cpd::kSetDefaultButton, reinterpret_cast<std::uintptr_t>(self), reinterpret_cast<std::uintptr_t>(self) + cpd::kCancel);

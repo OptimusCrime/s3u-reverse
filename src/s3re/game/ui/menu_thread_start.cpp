@@ -200,19 +200,11 @@ void VerifyNotNull(const void* object, const GameText& name, std::uint32_t line)
     }
 }
 
-// The CScreenElement virtual base of a screen (its vbptr at +4).
-std::uint32_t ElementOf(std::uint32_t screen) {
-    if (screen == 0) {
-        return 0;
-    }
-    const auto* vbtable = *reinterpret_cast<const std::int32_t* const*>(static_cast<std::uintptr_t>(screen) + 4);
-    return screen + 4 + static_cast<std::uint32_t>(vbtable[1]);
-}
 
 // 0x493420..0x493517: state 13 with a configured startup map: state 0x14.
 bool HasStartupMap() {
     String map;
-    const auto* const result = (reinterpret_cast<const game::GameConfig*>(g_config.address()))
+    const auto* const result = (&g_config.get())
                                             ->StartMap(&map);
     const char* const empty = texts::kEmpty.c_str();
     bool differs = false;

@@ -212,7 +212,7 @@ void ChooseGoodsObjectiveTeams(CGameSetupDialog* self) {
 // The goods objective's button (0x487294..0x48762a), while `value` is live.
 void AskNgoMinutes(CGameSetupDialog* self, String* value) {
     ShowText(self, kTextNgoQuestion, value);
-    const char* digits = value->ptr != nullptr ? value->ptr : reinterpret_cast<const char*>(g_stringNullBuffer.address());
+    const char* digits = value->ptr != nullptr ? value->ptr : g_stringNullBuffer.get();
     const std::uint32_t minutes = static_cast<std::uint32_t>(S3RE_CALL(kAtoi, msvc6::Crt_atoi)(digits));
     self->ngo_minutes = minutes;
     if (static_cast<std::int32_t>(minutes) < kMinMinutes || static_cast<std::int32_t>(minutes) > kMaxMinutes) {

@@ -207,8 +207,8 @@ void __fastcall CLobbyDialog_LayoutChatZone(CLobbyDialog* self, void*) {
     PlacePart(self->room_message_button.Element(), 165, 139, 195, 145);
 
     self->LayoutColumns();
-    const std::uint32_t button = self->default_send_button;
-    if (button == 0) {
+    CButton* const button = self->default_send_button;
+    if (button == nullptr) {
         return;
     }
     self->SetDefaultButton(button);

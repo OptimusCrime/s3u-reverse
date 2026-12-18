@@ -366,8 +366,8 @@ s3re::game::CGameStatsDialog* __fastcall CGameStatsDialog_Construct(CGameStatsDi
         dialog->AddChild(&dialog->title);
         dialog->AddChild(dialog->list.Element());
         dialog->AddChild(dialog->close_button.Element());
-        dialog->SetDefaultButton(Address(&dialog->close_button));
-        dialog->SetCancelButton(Address(&dialog->close_button));
+        dialog->SetDefaultButton(&dialog->close_button);
+        dialog->SetCancelButton(&dialog->close_button);
     } __finally {
         if (AbnormalTermination()) {
             UnwindFrame(dialog, frame, state, builtBase);

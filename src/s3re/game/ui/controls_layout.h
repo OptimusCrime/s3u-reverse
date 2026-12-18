@@ -22,6 +22,7 @@
 #include <cstdint>
 
 namespace s3re::game {
+struct CButton;
 struct CUpDown;
 }
 
@@ -34,16 +35,16 @@ struct CEditControl;
 // CDialog: the base of the menu dialogs.
 struct CDialog : CGroupControl {
     std::uint32_t background;      // 0xb4 a GUI image, or a colour fill
-    std::uint32_t default_button;  // 0xb8 clicked by Enter
-    std::uint32_t cancel_button;   // 0xbc clicked by Escape
+    s3re::game::CButton* default_button;  // 0xb8 clicked by Enter
+    s3re::game::CButton* cancel_button;   // 0xbc clicked by Escape
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::ui::CDialog* Construct(RECT rect, std::uint32_t background, std::uint32_t mostDerived);
     void Destroy();
     std::uint32_t FillBackground(s3re::game::framework::CSurface* surface, const RECT* clip);
     std::uint32_t OnKeyDown(s3re::game::ui::Message message);
-    void SetCancelButton(std::uint32_t button);
-    std::uint32_t SetDefaultButton(std::uint32_t button);
+    void SetCancelButton(s3re::game::CButton* button);
+    s3re::game::CButton* SetDefaultButton(s3re::game::CButton* button);
     std::uint32_t SetParent(std::uint32_t parent);
     // </generated methods>
 };

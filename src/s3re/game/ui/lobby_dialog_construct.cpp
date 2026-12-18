@@ -532,7 +532,7 @@ s3re::game::CLobbyDialog* __fastcall CLobbyDialog_Construct(CLobbyDialog* dialog
     ConstructList(dialog->messages, kStatusMessageBytes, vtables::kWCBareVectorBase_CStatusMessage,
                   vtables::kWCValOrderedVector_CStatusMessage);
     dialog->option_mask = g_config.get().LobbyValue68();
-    dialog->default_send_button = 0;
+    dialog->default_send_button = nullptr;
     dialog->leaving = 0;
 
     // Step 5 (0x440120..0x440440).

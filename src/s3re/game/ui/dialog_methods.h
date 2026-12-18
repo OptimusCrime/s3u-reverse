@@ -14,8 +14,8 @@ s3re::game::ui::CDialog* __fastcall CDialog_Construct(s3re::game::ui::CDialog* s
 void __fastcall CDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CDialog>* self, void* edx);
 std::uint32_t __fastcall CDialog_FillBackground(s3re::game::ui::ElementThis<s3re::game::ui::CDialog>* self, void* edx, s3re::game::framework::CSurface* surface, const RECT* clip);
 std::uint32_t __fastcall CDialog_OnKeyDown(s3re::game::ui::ElementThis<s3re::game::ui::CDialog>* self, void* edx, s3re::game::ui::Message message);
-void __fastcall CDialog_SetCancelButton(s3re::game::ui::CDialog* self, void* edx, std::uint32_t button);
-std::uint32_t __fastcall CDialog_SetDefaultButton(s3re::game::ui::CDialog* self, void* edx, std::uint32_t button);
+void __fastcall CDialog_SetCancelButton(s3re::game::ui::CDialog* self, void* edx, s3re::game::CButton* button);
+s3re::game::CButton* __fastcall CDialog_SetDefaultButton(s3re::game::ui::CDialog* self, void* edx, s3re::game::CButton* button);
 std::uint32_t __fastcall CDialog_SetParent(s3re::game::ui::ElementThis<s3re::game::ui::CDialog>* self, void* edx, std::uint32_t parent);
 
 }  // namespace s3re::game
@@ -34,10 +34,10 @@ __forceinline std::uint32_t CDialog::FillBackground(s3re::game::framework::CSurf
 __forceinline std::uint32_t CDialog::OnKeyDown(s3re::game::ui::Message message) {
     return S3RE_CALL(0x00427940, s3re::game::CDialog_OnKeyDown)(s3re::game::ui::ElementPlace(this), nullptr, message);
 }
-__forceinline void CDialog::SetCancelButton(std::uint32_t button) {
+__forceinline void CDialog::SetCancelButton(s3re::game::CButton* button) {
     return S3RE_CALL(0x00427930, s3re::game::CDialog_SetCancelButton)(this, nullptr, button);
 }
-__forceinline std::uint32_t CDialog::SetDefaultButton(std::uint32_t button) {
+__forceinline s3re::game::CButton* CDialog::SetDefaultButton(s3re::game::CButton* button) {
     return S3RE_CALL(0x00427920, s3re::game::CDialog_SetDefaultButton)(this, nullptr, button);
 }
 __forceinline std::uint32_t CDialog::SetParent(std::uint32_t parent) {

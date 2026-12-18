@@ -202,7 +202,7 @@ s3re::game::CMessageBox* __fastcall CMessageBox_Construct(CMessageBox* dialog, v
             button->click_functor = &dialog->ok_functor;
             state = 1;
             dialog->AddChild(build::ElementOf(button));
-            dialog->SetDefaultButton(Address(button));
+            dialog->SetDefaultButton(button);
         }
         if ((flags & kFlagCancel) != 0) {  // 0x49299d
             auto* button = static_cast<CTextButton*>(New(sizeof(ui::WithElement<CTextButton>)));
@@ -216,7 +216,7 @@ s3re::game::CMessageBox* __fastcall CMessageBox_Construct(CMessageBox* dialog, v
             button->command_id = kCancelKind;
             state = 1;
             dialog->AddChild(build::ElementOf(button));
-            dialog->SetCancelButton(Address(button));
+            dialog->SetCancelButton(button);
         }
         RECT textRect = Scaled(55, 45, 145, 75);
         int textState = 7;

@@ -82,7 +82,7 @@ std::uint32_t __fastcall CLobbyDialog_OnPrivateChatSend(CLobbyDialog* self, void
     BuildEmpty(&empty, EmptyStart::kTidy);
     edit.SetText(&empty);
     EraseAndTidy(&empty);
-    if (static_cast<std::uint32_t>(S3RE_CALL(cs::kCompareText, msvc6::String_CompareText)(&text, nullptr, reinterpret_cast<const char*>(texts::kEmpty.address()))) != 0) {
+    if (static_cast<std::uint32_t>(S3RE_CALL(cs::kCompareText, msvc6::String_CompareText)(&text, nullptr, texts::kEmpty.c_str())) != 0) {
         WithSharedLock(self->shared, [&] {
             PrivateChat chat;
             chat.ConstructWithId(partner);

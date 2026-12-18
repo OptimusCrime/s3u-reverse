@@ -409,8 +409,9 @@ void ThrowPulseEventError() {
     std::uint8_t allocators[2] = {};
     msvc6::String fromText;
     msvc6::String copy;
-    const msvc6::String* const text = (reinterpret_cast<msvc6::String*>(self(&fromText)))
-            ->FromText(reinterpret_cast<const char*>(static_cast<std::uint32_t>(texts::kEmpty.address())),
+    const msvc6::String* const text =
+        (reinterpret_cast<msvc6::String*>(self(&fromText)))
+            ->FromText(texts::kEmpty.c_str(),
                        reinterpret_cast<const std::uint8_t*>(static_cast<std::uint32_t>(self(&allocators[0]))));
     const msvc6::String* const whole = (reinterpret_cast<msvc6::String*>(self(&copy)))
             ->FromSubstr(text, 0, 0xffffffffu,

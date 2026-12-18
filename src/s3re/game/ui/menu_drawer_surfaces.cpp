@@ -193,7 +193,6 @@ using This5Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t 
 using ThrowOutOfMemoryFn = void(__fastcall*)(const char* name, const char* file, std::uint32_t line);
 
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
-void* Pointer(std::uint32_t value) { return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value)); }
 
 template <typename F>
 std::uint32_t Call(F f, void* self) {
@@ -236,11 +235,7 @@ void* NewObject(std::uint32_t size, Construct construct) {
     }
     void* object = nullptr;
     __try {
-        if constexpr (std::is_pointer_v<decltype(construct(block))>) {
-            object = construct(block);
-        } else {
-            object = Pointer(construct(block));
-        }
+        object = construct(block);
     } __finally {
         if (AbnormalTermination()) {
             msvc6::GameOperatorDelete(block);
@@ -258,10 +253,10 @@ framework::CSurface* VirtualBase(void* surface) {
 // 0x497f36..0x4980c7: the primary surface (cleared, its description read)
 // and the back surface of the same size.
 void CreateMainSurfaces(CDrawer* self, ddraw::SurfaceDesc* desc) {
-    void* const primary = NewObject(kPrimaryBytes, [](void* block) {
-        return reinterpret_cast<std::uint32_t>(S3RE_CALL(kPrimaryConstruct, DirectX_CPrimarySurface_Construct)(static_cast<framework::CPrimarySurfaceObject*>(block), nullptr, 1));
-    });
-    self->primary = Word(primary);
+    auto* const primary = static_cast<framework::CPrimarySurfaceObject*>(NewObject(kPrimaryBytes, [](void* block) {
+        return S3RE_CALL(kPrimaryConstruct, DirectX_CPrimarySurface_Construct)(static_cast<framework::CPrimarySurfaceObject*>(block), nullptr, 1);
+    }));
+    self->primary = primary;
     if (primary == nullptr) {
         OutOfMemory(texts::kLpPrimary, kLinePrimary);
     }
@@ -276,8 +271,8 @@ void CreateMainSurfaces(CDrawer* self, ddraw::SurfaceDesc* desc) {
     primaryBase->Lock(0, desc, 0);
     ddraw::UnlockChecked(VirtualBase(primary), desc->surface);
 
-    framework::COffscreenSurface* const back = reinterpret_cast<framework::COffscreenSurface*>(NewObject(kOffscreenBytes, [](void* block) {
-        return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(static_cast<framework::COffscreenSurface*>(block)->Construct()));
+    auto* const back = static_cast<framework::COffscreenSurface*>(NewObject(kOffscreenBytes, [](void* block) {
+        return static_cast<framework::COffscreenSurface*>(block)->Construct();
     }));
     self->back = back;
     if (back == nullptr) {
@@ -339,7 +334,7 @@ void DrawCursorImage(CDrawer* self, const ddraw::SurfaceDesc* desc) {
 void SetUpMouseSurface(CDrawer* self, ddraw::SurfaceDesc* desc) {
     gfx::CMouseSurface* const mouse = self->mouse_surface;
     mouse->SetPixelFormat(&desc->pixel_format);
-    mouse->Create(Pointer(self->primary), kMouseSurfaceSize, kMouseSurfaceSize, kMouseHotspot, kMouseHotspot);
+    mouse->Create(self->primary, kMouseSurfaceSize, kMouseSurfaceSize, kMouseHotspot, kMouseHotspot);
     mouse->Clear();
     mouse->Lock(nullptr, desc, 0);
     DrawCursorImage(self, desc);
@@ -452,6 +447,8 @@ S3RE_HOOK(0x00497ef0, MenuDrawer_InitSurfaces, MenuDrawerInitSurfacesFn, Origina
 // ---------------------------------------------------------------------------
 
 namespace {
+
+void* Pointer(std::uint32_t value) { return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value)); }
 
 namespace scene = test::scene;
 namespace dt = ui::dialogtest;

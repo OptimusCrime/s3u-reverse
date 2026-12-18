@@ -107,7 +107,6 @@ constexpr std::uint32_t kOperatorDelete = 0x0061e4ef;
 constexpr std::uint32_t kThrowOutOfMemory = 0x00610960;   // Win32::ThrowOutOfMemory
 }  // namespace callee
 
-std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 
 int FreeAndPass(std::uint32_t block) {
     msvc6::GameOperatorDelete(block);
@@ -168,7 +167,7 @@ void __fastcall CLogonStatusDialog_RunDownloadDialog(CLogonStatusDialog* self, v
                                                                      logon_status::kOutOfMemoryLine);
     }
     const std::uint32_t result =
-        self->draw_thread->RunModalDialog(Address(dialog));
+        self->draw_thread->RunModalDialog(dialog);
     self->Close(result == logon_status::kModalResult2 ? logon_status::kCommandAfterResult2
                                                       : logon_status::kCommandOtherwise);
     if (dialog != nullptr) {
@@ -230,6 +229,8 @@ S3RE_HOOK(0x0043abc0, Lobby_ClearSerial, decltype(&Lobby_ClearSerial), Original_
 // the emulator spec's). Compared: the calls, the whole buffer.
 
 namespace {
+
+std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 
 namespace callee {
 constexpr std::uint32_t kEditGetText = 0x00418a10;  // CEditControl::GetText(result)

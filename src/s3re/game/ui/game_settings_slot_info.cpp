@@ -79,11 +79,6 @@ std::uint32_t Dword09(const SlotInfo& info) {
     return value;
 }
 
-template <typename F, typename... Args>
-std::uint32_t CallThis(F address, std::uintptr_t self, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, Args...);
-    return reinterpret_cast<Fn>(address)(self, nullptr, args...);
-}
 
 watcom::ValueVector<CTeam>* Teams(GameSettings* self) { return &self->teams; }
 PlayerSetupVector* Setups(GameSettings* self) { return &self->player_setups; }

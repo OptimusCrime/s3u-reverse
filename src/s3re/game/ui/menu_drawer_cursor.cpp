@@ -99,7 +99,6 @@ static_assert(offsetof(ImageList, offsets) == 8);
 static_assert(offsetof(ImageHeader, offset) == 8);
 
 
-void* AsPointer(std::uint32_t value) { return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value)); }
 
 // 0x49877c..0x4987c3, the try block: the image drawn at its negated offset.
 void DrawCursorImage(CDrawer* self, gfx::GfxDword* image, const ddraw::SurfaceDesc* desc) {
@@ -185,6 +184,8 @@ S3RE_HOOK(0x004986b0, MenuDrawer_SetCursor, MenuDrawerSetCursorFn, Original_Menu
 // ---------------------------------------------------------------------------
 
 namespace {
+
+void* AsPointer(std::uint32_t value) { return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value)); }
 
 namespace scene = test::scene;
 namespace dt = ui::dialogtest;

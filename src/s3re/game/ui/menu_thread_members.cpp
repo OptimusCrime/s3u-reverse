@@ -271,41 +271,20 @@ std::uint32_t Call0(F function, std::uintptr_t self) {
     return reinterpret_cast<Member0>(function)(self, nullptr);
 }
 template <typename F>
-std::uint32_t Call1(F function, std::uintptr_t self, std::uint32_t a) {
-    return reinterpret_cast<Member1>(function)(self, nullptr, a);
-}
-template <typename F>
-std::uint32_t Call2(F function, std::uintptr_t self, std::uint32_t a, std::uint32_t b) {
-    return reinterpret_cast<Member2>(function)(self, nullptr, a, b);
-}
-template <typename F>
 std::uint32_t Call5(F function, std::uintptr_t self, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d,
                     std::uint32_t e) {
     return reinterpret_cast<Member5>(function)(self, nullptr, a, b, c, d, e);
 }
 
-std::uint32_t Address(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
 
 CDrawThread* Thread(std::uintptr_t self) {
     return As<CDrawThread>(self);
 }
 
-// The CScreenElement virtual base of an object whose vbptr is at +4 (0 for
-// no object).
-ui::CScreenElement* ElementOf(std::uint32_t object) {
-    if (object == 0) {
-        return 0;
-    }
-    const auto* vbtable = *As<const std::int32_t* const>(object + 4);
-    return reinterpret_cast<game::ui::CScreenElement*>(object + 4 + vbtable[1]);
-}
-
 // The CSurface virtual base of a surface object (its vbptr at +0).
-framework::CSurface* SurfaceOf(std::uint32_t surface) {
-    const auto* vbtable = *As<const std::int32_t* const>(surface);
-    return reinterpret_cast<game::framework::CSurface*>(surface + vbtable[1]);
+framework::CSurface* SurfaceOf(framework::CPrimarySurfaceObject* surface) {
+    const auto* vbtable = *reinterpret_cast<const std::int32_t* const*>(surface);
+    return reinterpret_cast<game::framework::CSurface*>(reinterpret_cast<std::uint8_t*>(surface) + vbtable[1]);
 }
 
 // Deletes a dialog through its element's scalar deleting destructor.
@@ -662,11 +641,11 @@ void __fastcall MenuDrawThread_ExitMenus(menus::CDrawThread* self, void*, std::u
 
 // Purpose: Shows a dialog modally: runs the thread's message loop until it
 // closes.
-std::uint32_t __fastcall MenuDrawThread_RunModalDialog(menus::CDrawThread* self, void*, std::uint32_t dialog) {
+std::uint32_t __fastcall MenuDrawThread_RunModalDialog(menus::CDrawThread* self, void*, s3re::game::ui::CDialog* dialog) {
     ++self->modal_depth;
-    self->current_screen->PushModal(ElementOf(dialog));
+    self->current_screen->PushModal(ui::ElementOrNull(dialog));
     const std::uint32_t result = self->Virtual().Main();
-    self->current_screen->PopModal(ElementOf(dialog));
+    self->current_screen->PopModal(ui::ElementOrNull(dialog));
     --self->modal_depth;
     return result;
 }
@@ -763,12 +742,12 @@ s3re::game::menus::CDrawer* __fastcall MenuDrawer_Construct(s3re::game::menus::C
                                               s3re::game::sound::CSoundData* c) {
     self->CGameDrawer::Construct(a);
     CDrawer* const drawer = self;
-    const GameConfig* const config = reinterpret_cast<const game::GameConfig*>(g_config.address());
+    const GameConfig* const config = &g_config.get();
     drawer->width = static_cast<std::int32_t>(g_config.get().GetDisplayWidth());
     drawer->height = static_cast<std::int32_t>(g_config.get().GetDisplayHeight());
     drawer->depth = config->Dword94();
     drawer->graphics = graphics;
-    drawer->primary = 0;
+    drawer->primary = nullptr;
     drawer->back = 0;
     drawer->mouse_surface = 0;
     drawer->unk9c = c;
@@ -803,7 +782,7 @@ std::uint32_t __fastcall MenuDrawer_ReleaseSurfaces(menus::CDrawer* drawer, void
     g_importPostMessageA.get()(drawer->window, kMessageReleaseSurfaces, 0, 0);
     drawer->graphics->Close();
     const std::uint32_t result = drawer->CGameDrawer::ReleaseSurfaces(flag);
-    drawer->primary = 0;
+    drawer->primary = nullptr;
     drawer->back = 0;
     drawer->mouse_surface = 0;
     return result;
@@ -887,6 +866,31 @@ S3RE_HOOK(0x00498690, MenuDrawer_RestoreSurfaces, decltype(&MenuDrawer_RestoreSu
 // ---------------------------------------------------------------------------
 
 namespace {
+
+std::uint32_t Address(const void* p) {
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
+}
+
+template <typename F>
+std::uint32_t Call2(F function, std::uintptr_t self, std::uint32_t a, std::uint32_t b) {
+    return reinterpret_cast<Member2>(function)(self, nullptr, a, b);
+}
+
+template <typename F>
+std::uint32_t Call1(F function, std::uintptr_t self, std::uint32_t a) {
+    return reinterpret_cast<Member1>(function)(self, nullptr, a);
+}
+
+// The CScreenElement virtual base of an object whose vbptr is at +4 (0 for
+// no object).
+ui::CScreenElement* ElementOf(std::uint32_t object) {
+    if (object == 0) {
+        return 0;
+    }
+    const auto* vbtable = *As<const std::int32_t* const>(object + 4);
+    return reinterpret_cast<game::ui::CScreenElement*>(object + 4 + vbtable[1]);
+}
+
 
 constexpr std::uint32_t kScreenGroupPart = 0x38;   // the group of a screen modal dialogs go to
 

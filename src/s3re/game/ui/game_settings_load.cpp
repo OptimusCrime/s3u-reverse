@@ -168,10 +168,6 @@ R CallThis(F address, const void* self, Args... args) {
     return reinterpret_cast<Fn>(address)(self, nullptr, static_cast<std::uint32_t>(args)...);
 }
 
-template <typename T>
-std::uint32_t AddressOf(const T* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
 
 const std::uint8_t* GetChunk(CMapFile* file, SaveChunk type) {
     return file->GetChunk(static_cast<std::uint32_t>(type), 0);

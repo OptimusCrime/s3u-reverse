@@ -68,11 +68,6 @@ S3RE_CODE_CONSTANT std::uint32_t kUpdateGroup = S3RE_CODE(0x005dd5d0, LobbyClien
 S3RE_CODE_CONSTANT std::uint32_t kGenericDestroy = S3RE_CODE(0x00602190, Lobby_CLMGeneric_Destroy);        // Lobby::CLMGeneric::~CLMGeneric
 }  // namespace gu
 
-template <typename... Args>
-std::uint32_t CallThis(std::uint32_t address, std::uintptr_t self, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, Args...);
-    return reinterpret_cast<Fn>(address)(self, nullptr, args...);
-}
 
 }  // namespace
 

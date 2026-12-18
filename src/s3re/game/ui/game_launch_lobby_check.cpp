@@ -92,10 +92,6 @@ constexpr std::uint32_t kCommandLobbyLost = 13;
 constexpr std::uint32_t kAll = 0xffffffffu;  // the literal -1 of the inlined copy constructor
 
 using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-template <typename F>
-std::uint32_t Call0(F fn, std::uintptr_t self) {
-    return reinterpret_cast<Thiscall0>(fn)(self, nullptr);
-}
 lobby::StatusMessage* Addr(lobby::StatusMessage* p) { return p; }
 
 // The locals (the original's frame slots).

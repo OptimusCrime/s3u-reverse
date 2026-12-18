@@ -87,11 +87,6 @@ namespace s3re::game::ui {
 
 namespace {
 
-template <typename... Args>
-std::uint32_t CallThis(std::uint32_t address, std::uintptr_t self, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, Args...);
-    return reinterpret_cast<Fn>(address)(self, nullptr, args...);
-}
 
 namespace callee {
 S3RE_CODE_CONSTANT std::uint32_t kScreenGroupDestroy = S3RE_CODE(0x00416da0, CScreenGroup_Destroy);  // CScreenGroup::~CScreenGroup
@@ -297,6 +292,12 @@ S3RE_HOOK(0x00450c10, CLobbyManager_Destroy,decltype(&CLobbyManager_Destroy), Or
 // object's first call takes two arguments (a vtable of its own).
 
 namespace {
+
+template <typename... Args>
+std::uint32_t CallThis(std::uint32_t address, std::uintptr_t self, Args... args) {
+    using Fn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, Args...);
+    return reinterpret_cast<Fn>(address)(self, nullptr, args...);
+}
 
 namespace kit = game::ui::kit;
 using kit::kThis;

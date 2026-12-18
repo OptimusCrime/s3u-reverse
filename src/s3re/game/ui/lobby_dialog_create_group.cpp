@@ -84,7 +84,6 @@ constexpr std::uint32_t kOperatorNew = 0x0061efb9;
 constexpr std::uint32_t kOperatorDelete = 0x0061e4ef;
 }  // namespace cg
 
-std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 
 }  // namespace
 
@@ -134,13 +133,13 @@ void __fastcall CLobbyDialog_CreateGroup(CLobbyDialog* self, void*, std::uint32_
         CCreateGroupDialog* dialog = nullptr;
         if (block != nullptr) {
             dialog = static_cast<CCreateGroupDialog*>(block)->Construct(
-                self->graphics, Address(self->menu_thread), 1u);
+                self->graphics, self->menu_thread, 1u);
         }
         if (dialog == nullptr) {
             S3RE_CALL(cg::kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpDialog, texts::kLobbyDialogsFile,
                                                                      cg::kOutOfMemoryLine);
         }
-        if (self->menu_thread->RunModalDialog(Address(dialog)) == cg::kModalCreate) {
+        if (self->menu_thread->RunModalDialog(dialog) == cg::kModalCreate) {
             dialog->GetTexts(&name, &description, &password);
             WithSharedLock(self->shared,
                            [&] { self->shared->lobby_manager->CreateChatGroup(&name, &description, &password); });

@@ -180,28 +180,12 @@ template <typename F>
 std::uint32_t Call0(F function, std::uintptr_t self) {
     return reinterpret_cast<Member0>(function)(self, nullptr);
 }
-template <typename F>
-std::uint32_t Call2(F function, std::uintptr_t self, std::uint32_t a, std::uint32_t b) {
-    return reinterpret_cast<Member2>(function)(self, nullptr, a, b);
-}
 
-std::uint32_t Address(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
 
 CDrawThread* Thread(menus::CDrawThread* self) {
     return self;
 }
 
-// The CScreenElement virtual base of an object whose vbptr is at +4 (0 for
-// no object).
-std::uintptr_t ElementOf(std::uint32_t object) {
-    if (object == 0) {
-        return 0;
-    }
-    const auto* vbtable = *reinterpret_cast<const std::int32_t* const*>(static_cast<std::uintptr_t>(object) + 4);
-    return object + 4 + vbtable[1];
-}
 
 ui::CDialog* NewMainMenu(CDrawThread* self) {
     return NewScreen<CMainMenu>(self->graphics, self);
@@ -393,7 +377,7 @@ std::uint32_t __fastcall MenuDrawThread_OnGameLaunchResult(menus::CDrawThread* s
     case kResultStart: {
         if (static_cast<std::uint8_t>(
                 g_gameSettings.get().IsMultiplayer()) == 0) {
-            fileformats::CMapFile* const map = reinterpret_cast<GameSettings*>(g_gameSettings.address())->GetMapFile();
+            fileformats::CMapFile* const map = g_gameSettings.get().GetMapFile();
             const std::uint32_t briefingChunk = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(map->GetChunk(kChunkBriefing, 0)));
             if (briefingChunk != 0) {
                 ShowBriefing(self, map, briefingChunk);
@@ -488,12 +472,6 @@ void EraseAndRelease(String* s) {
     msvc6::detail::Clear(s);
 }
 
-template <typename F>
-std::uint32_t CallCdecl5(F function, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d,
-                         std::uint32_t e) {
-    using Fn = std::uint32_t(__cdecl*)(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
-    return reinterpret_cast<Fn>(function)(a, b, c, d, e);
-}
 
 // Code 5 (0x494a76): the Amazons' intro video.
 void PlayAmazonsIntro(CDrawThread* self) {
@@ -650,6 +628,15 @@ S3RE_HOOK(0x004955b0, MenuDrawThread_OnGameLaunchResult, decltype(&MenuDrawThrea
 namespace s3re::game {
 
 namespace {
+
+std::uint32_t Address(const void* p) {
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
+}
+
+template <typename F>
+std::uint32_t Call2(F function, std::uintptr_t self, std::uint32_t a, std::uint32_t b) {
+    return reinterpret_cast<Member2>(function)(self, nullptr, a, b);
+}
 
 constexpr std::uintptr_t kConfigByte6C = 0x00412800;           // GameConfig::Byte6C
 

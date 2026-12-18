@@ -238,8 +238,8 @@ s3re::game::ui::CDialog* __fastcall CDialog_Construct(ui::CDialog* control, void
         }
     }
     control->background = background;
-    control->default_button = 0;
-    control->cancel_button = 0;
+    control->default_button = nullptr;
+    control->cancel_button = nullptr;
     ui::StoreVtables(control, vtables::kCDialog, vtables::kCDialog_group, vtables::kCDialog_element);
     return control;
 }
@@ -769,8 +769,8 @@ std::uintptr_t __fastcall WrongDialog(std::uintptr_t self, void*, RECT rect, std
     }
     CallAt<GroupControlConstructFn>(kGroupControlConstruct)(self, nullptr, rect, 0);
     control->background = background;
-    control->default_button = 0;
-    control->cancel_button = 0;
+    control->default_button = nullptr;
+    control->cancel_button = nullptr;
     ui::StoreVtables(control, vtables::kCDialog, vtables::kCDialog_group, vtables::kCDialog_element);
     return self;
 }

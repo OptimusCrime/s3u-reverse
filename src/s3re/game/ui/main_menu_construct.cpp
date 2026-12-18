@@ -511,7 +511,7 @@ s3re::game::CMainMenu* __fastcall CMainMenu_Construct(CMainMenu* dialog, void*, 
         dialog->AddChild(dialog->quit_button.Element());
         dialog->AddChild(dialog->option_button.Element());
         dialog->AddChild(&dialog->version_text);
-        dialog->SetCancelButton(reinterpret_cast<std::uintptr_t>(&dialog->quit_button));
+        dialog->SetCancelButton(&dialog->quit_button);
 
         // 0x47524b: the version text, "Version %i.%2i" (C division).
         char version[1024];

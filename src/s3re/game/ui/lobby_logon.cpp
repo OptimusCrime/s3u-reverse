@@ -83,7 +83,7 @@ void __fastcall SetStringMember14_412130(s3re::game::GameConfig* self, void*, co
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // ui/lobby_serial_prompt.cpp
-msvc6::String* __fastcall Lobby_AskSerial(std::uintptr_t self, void*, msvc6::String* result);
+msvc6::String* __fastcall Lobby_AskSerial(s3re::game::CLogonDialog* self, void*, msvc6::String* result);
 // ui/menu_thread_members.cpp
 // ui/ui_dialog_setters.cpp
 std::uint8_t __fastcall CButton_IsChecked(CButton* self, void*);
@@ -94,31 +94,6 @@ msvc6::String* __fastcall CEditControl_GetText(ui::CEditControl* self, void*, ms
 namespace {
 
 using msvc6::String;
-
-#pragma pack(push, 1)
-struct LogonDialogFields {
-    std::uint32_t vtable;        // +0x000
-    std::uint32_t vbptr;         // +0x004 virtual base table (+4: the CScreenElement base's offset from here)
-    std::uint8_t unk008[0xc0 - 0x08];
-    std::uint32_t value_c0;      // +0x0c0 passed to the status dialog
-    std::uint32_t graphics_c4;   // +0x0c4 passed to the dialogs
-    menus::CDrawThread* thread_c8;     // +0x0c8 the menu thread (RunModalDialog)
-    std::uint8_t unk0cc[4];
-    String name;                 // +0x0d0
-    String password;             // +0x0e0
-    std::uint8_t unk0f0[0x1bc - 0xf0];
-    std::uint8_t name_edit[0x24c - 0x1bc];      // +0x1bc a CEditControl
-    std::uint8_t password_edit[0x2dc - 0x24c];  // +0x24c a CEditControl
-    std::uint8_t unk2dc[4];
-    std::uint32_t vbptr2e0;      // +0x2e0 a second virtual base table pointer
-    std::uint8_t unk2e4[0x498 - 0x2e4];
-    std::uint8_t remember_box[4];  // +0x498 a CButton (check box)
-};
-#pragma pack(pop)
-static_assert(offsetof(LogonDialogFields, name) == 0xd0);
-static_assert(offsetof(LogonDialogFields, password_edit) == 0x24c);
-static_assert(offsetof(LogonDialogFields, vbptr2e0) == 0x2e0);
-static_assert(offsetof(LogonDialogFields, remember_box) == 0x498);
 
 constexpr std::uintptr_t kAskSerial = 0x00439540;            // Lobby_AskSerial (string by value)
 constexpr std::uintptr_t kEditGetText = 0x00418a10;          // CEditControl::GetText (string by value)
@@ -142,24 +117,15 @@ constexpr std::uint32_t kStatusDialogLine = 323;
 constexpr std::uint32_t kModalOk = 2;
 constexpr std::uint32_t kModalCancel = 1;
 
-std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
-
-template <typename F, typename... Args>
-std::uint32_t CallThis(F address, const void* self, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(const void*, void*, decltype(static_cast<std::uint32_t>(args))...);
-    return reinterpret_cast<Fn>(address)(self, nullptr, static_cast<std::uint32_t>(args)...);
-}
-
 void ThrowOutOfMemory(const char* name, std::uint32_t line) {
-    using Fn = void(__fastcall*)(const char*, const char*, std::uint32_t);
     S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(name, texts::kLobbyDialogsFile.c_str(), line);
 }
 
-template <typename... Args>
-void* ConstructDialog(void* memory, std::uintptr_t constructor, Args... args) {
-    void* dialog = nullptr;
+template <typename Dialog, typename... Args>
+Dialog* ConstructDialog(void* memory, Args... args) {
+    Dialog* dialog = nullptr;
     __try {
-        dialog = reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallThis(constructor, memory, args...)));
+        dialog = static_cast<Dialog*>(memory)->Construct(args...);
     } __finally {
         if (AbnormalTermination()) {
             msvc6::GameOperatorDelete(memory);
@@ -168,30 +134,25 @@ void* ConstructDialog(void* memory, std::uintptr_t constructor, Args... args) {
     return dialog;
 }
 
-// operator new(bytes) and a constructor; the memory is freed again when
-// the constructor throws (the original's unwind states 7 / 8).
-template <typename... Args>
-void* NewDialog(std::uint32_t bytes, std::uintptr_t constructor, Args... args) {
-    void* memory = msvc6::GameOperatorNew(bytes);
+// operator new (the dialog with its virtual base) and the constructor; the
+// memory is freed again when the constructor throws (the original's unwind
+// states 7 / 8).
+template <typename Dialog, typename... Args>
+Dialog* NewDialog(Args... args) {
+    void* memory = msvc6::GameOperatorNew(sizeof(ui::WithElement<Dialog>));
     if (memory == nullptr) {
         return nullptr;
     }
-    return ConstructDialog(memory, constructor, static_cast<std::uint32_t>(args)...);
+    return ConstructDialog<Dialog>(memory, args...);
 }
-
-// The object at a virtual base: the table at `vbptr`'s +4 gives its offset
-// from the table pointer's own address.
-void* VirtualBase(const std::uint32_t* vbptr) {
-    const auto* table = reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(*vbptr));
-    return reinterpret_cast<std::uint8_t*>(const_cast<std::uint32_t*>(vbptr)) + table[1];
-}
+static_assert(sizeof(ui::WithElement<CCreatePlayerDialog>) == kCreatePlayerDialogBytes);
+static_assert(sizeof(ui::WithElement<CLogonStatusDialog>) == kLogonStatusDialogBytes);
 
 // target = edit's text (0x418a10), the temporary freed with `erase`
 // (the name: erase 0x407b10 and _Tidy) or destroyed inline.
-void CopyEditText(const void* edit, String* target, bool eraseOutOfLine) {
+void CopyEditText(ui::CEditControl* edit, String* target, bool eraseOutOfLine) {
     String temp{};
-    const auto* text = reinterpret_cast<const String*>(
-        static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kEditGetText, CEditControl_GetText), edit, Word(&temp))));
+    const String* text = edit->GetText(&temp);
     msvc6::String_AssignSubstr(target, nullptr, text, 0, g_stringNpos.get());
     if (eraseOutOfLine) {
         framework::CallEraseAndFree(&temp);
@@ -200,55 +161,52 @@ void CopyEditText(const void* edit, String* target, bool eraseOutOfLine) {
     }
 }
 
-void LogOn(LogonDialogFields* d, String* serial, std::uint32_t arg) {
-    CopyEditText(d->name_edit, &d->name, true);
-    CopyEditText(d->password_edit, &d->password, false);
+void LogOn(CLogonDialog* d, String* serial, std::uint32_t arg) {
+    CopyEditText(&d->name_edit, &d->name, true);
+    CopyEditText(&d->password_edit, &d->password, false);
     {
         String temp{};
-        const auto* text = S3RE_CALL(kAskSerial, Lobby_AskSerial)(reinterpret_cast<std::uint32_t>(d), nullptr, &temp);
+        const auto* text = S3RE_CALL(kAskSerial, Lobby_AskSerial)(d, nullptr, &temp);
         msvc6::String_AssignSubstr(serial, nullptr, text, 0, g_stringNpos.get());
         msvc6::String_Destroy(&temp, nullptr);
     }
-    const std::uint32_t remember = CallThis(S3RE_CALL(kIsChecked, CButton_IsChecked), d->remember_box) & 0xFF;
+    const std::uint32_t remember = d->remember_box.IsChecked();
     if (static_cast<std::uint32_t>(serial->CompareChars(0, serial->len, texts::kEmpty.c_str(), 0)) == 0) {
         return;
     }
-    const std::uint32_t base2e0 = Word(VirtualBase(&d->vbptr2e0));
-    if (arg == base2e0) {
+    // arg is the address of the button that was pressed; its low byte is
+    // reused for "a new player" (the original keeps both in one register).
+    if (arg == static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(d->log_on_button.Element()))) {
         arg = (arg & ~0xFFu) | 1;
-        void* dialog = NewDialog(kCreatePlayerDialogBytes, kCreatePlayerDialog, d->graphics_c4, reinterpret_cast<std::uintptr_t>(d->thread_c8), 1);
+        auto* const dialog = NewDialog<CCreatePlayerDialog>(d->graphics, d->draw_thread, 1u);
         if (dialog == nullptr) {
             ThrowOutOfMemory(texts::kLpDialog.c_str(), kCreatePlayerLine);
         }
-        reinterpret_cast<CCreatePlayerDialog*>(dialog)->SetNameText(&d->name);
-        if (d->thread_c8->RunModalDialog(Word(dialog)) != kModalOk) {
+        dialog->SetNameText(&d->name);
+        if (d->draw_thread->RunModalDialog(dialog) != kModalOk) {
             return;
         }
-        static_cast<CCreatePlayerDialog*>(dialog)->GetTexts(&d->name, &d->password);
+        dialog->GetTexts(&d->name, &d->password);
     } else {
         arg &= ~0xFFu;
     }
     g_config->SetPlayerName(&d->name);
     g_config.get().SetByte24(remember);
-    void* dialog = NewDialog(kLogonStatusDialogBytes, kLogonStatusDialog, d->graphics_c4, reinterpret_cast<std::uintptr_t>(d->thread_c8),
-                             d->value_c0, Word(&d->name), Word(&d->password), arg, remember, 1);
+    auto* const dialog = NewDialog<CLogonStatusDialog>(d->graphics, d->draw_thread, d->shared, &d->name, &d->password,
+                                                       arg, remember, 1u);
     if (dialog == nullptr) {
         ThrowOutOfMemory(texts::kLpStatusDialog.c_str(), kStatusDialogLine);
     }
-    const std::uint32_t result =
-        d->thread_c8->RunModalDialog(Word(dialog));
+    const std::uint32_t result = d->draw_thread->RunModalDialog(dialog);
     if (dialog != nullptr) {
-        void* base = VirtualBase(reinterpret_cast<const std::uint32_t*>(static_cast<std::uint8_t*>(dialog) + 4));
-        using DeletingFn = void*(__fastcall*)(void*, void*, std::uint32_t);
-        (*reinterpret_cast<DeletingFn*>(static_cast<std::uintptr_t>(*static_cast<std::uint32_t*>(base))))(
-            base, nullptr, 1);
+        dialog->Element()->Virtual().DeletingDestructor(1);
     }
     if (result == kModalOk) {
         g_config.get().SetLobbyLogin(1, &d->name, &d->password, remember);
     } else if (result == kModalCancel) {
         return;
     }
-    reinterpret_cast<ui::CScreenElement*>(VirtualBase(&d->vbptr))->PostCommand(result, 0);
+    d->Element()->PostCommand(result, 0);
 }
 
 }  // namespace
@@ -260,7 +218,7 @@ void __fastcall CLogonDialog_LogOn(CLogonDialog* self, void*, std::uint32_t arg)
     String serial{};
     framework::MakeEmpty(&serial, static_cast<std::uint8_t>(arg));
     __try {
-        LogOn(reinterpret_cast<LogonDialogFields*>(self), &serial, arg);
+        LogOn(self, &serial, arg);
     } __finally {
         msvc6::String_Destroy(&serial, nullptr);
     }
@@ -480,7 +438,7 @@ void LogOnCompare(test::Context& ctx, LogOnFn ours, int cases) {
 // Wrong: the remember flag is not passed to the status dialog.
 void __fastcall WrongLogOn(CLogonDialog* self, void* edx, std::uint32_t arg) {
     CLogonDialog_LogOn(self, edx, arg);
-    CallThis(kSetByte24, &g_config.get(), 9);
+    g_config.get().SetByte24(9);
 }
 
 }  // namespace

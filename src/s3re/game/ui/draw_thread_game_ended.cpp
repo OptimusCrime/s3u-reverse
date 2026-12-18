@@ -379,8 +379,8 @@ std::uint32_t __fastcall MenuDrawThread_OnGameEnded(menus::CDrawThread* self, vo
         state = 2;
         std::uint8_t extra = 0;  // the original's upper bytes are unwritten frame bytes
         const std::uint8_t online =
-            static_cast<std::uint8_t>(reinterpret_cast<const GameConfig*>(g_config.address())
-                                          ->GetLobbyLogin(&frame.login, &frame.password, &extra));
+            static_cast<std::uint8_t>(g_config.get()
+                                          .GetLobbyLogin(&frame.login, &frame.password, &extra));
         if (online != 0) {
             // 0x496219: back to the lobby logon.
             frame.allocation = reinterpret_cast<game::CLogonDialog*>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kLogonDialogBytes));

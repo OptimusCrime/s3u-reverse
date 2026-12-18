@@ -135,7 +135,7 @@ using TeamSetupPair = watcom::StringKeyVal;
 bool IsSavedMultiFolder(CGameSetupDialog* self) {
     const String* folder = &self->map_folder;
     const String& saved = g_mapDirSavedMulti.get();
-    const char* savedText = saved.ptr != nullptr ? saved.ptr : reinterpret_cast<const char*>(g_stringNullBuffer.address());
+    const char* savedText = saved.ptr != nullptr ? saved.ptr : g_stringNullBuffer.get();
     const std::uint32_t n = folder->len < saved.len ? folder->len : saved.len;
     if (n != 0 && std::memcmp(folder->ptr, savedText, n) != 0) {
         return false;
@@ -325,7 +325,7 @@ std::uint32_t __fastcall CGameSetupDialog_OnChooseMap(CGameSetupDialog* self, vo
         &self->map_folder, &self->map_name,
         self->map_file);
     const std::uint32_t result =
-        self->draw_thread->RunModalDialog(reinterpret_cast<std::uintptr_t>(dialog));
+        self->draw_thread->RunModalDialog(dialog);
     dialog->GetSelectedMap(&self->map_folder, &self->map_name, &self->teams_locked,
                            reinterpret_cast<std::uint32_t*>(&self->map_file));
     if (result == kResultOk) {

@@ -79,8 +79,8 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/win32_locks.cpp
 // net/menu_shared_create_tcp.cpp
-std::uint32_t __fastcall CMenuSharedData_RequestCreateSessionTCP(MenuSharedData* self, void*, std::uint32_t gameName,
-                                                                 std::uint32_t playerName);
+std::uint32_t __fastcall CMenuSharedData_RequestCreateSessionTCP(MenuSharedData* self, void*, const s3re::msvc6::String* gameName,
+                                                                 const s3re::msvc6::String* playerName);
 // net/menu_shared_data.cpp
 // net/menu_shared_requests.cpp
 void __fastcall CMenuSharedData_RequestCreateSession(MenuSharedData* self, void*, const msvc6::String* gameName,
@@ -197,11 +197,6 @@ void StartEmpty(String* s) {
     s->Tidy(0u);
 }
 
-template <typename F>
-std::uint32_t Concat(F fn, String* result, const void* left, std::uint32_t right) {
-    using Fn = std::uint32_t(__fastcall*)(String*, const void*, std::uint32_t);
-    return reinterpret_cast<Fn>(fn)(result, left, right);
-}
 
 // `target` (empty, state `targetState`) = text, through string(text) into
 // `made` and a substring copy into `copy` (states madeState, copyState).
@@ -210,10 +205,9 @@ void AssignTextThroughCopies(String* target, String* made, String* copy, const c
     std::uint8_t allocator = 0;
     std::memset(made, 0, sizeof(String));
     std::memset(copy, 0, sizeof(String));
-    const std::uint32_t first = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(made->FromText(text, &allocator)));
+    const String* const first = made->FromText(text, &allocator);
     state = madeState;
-    const msvc6::String* const second =
-        copy->FromSubstr(reinterpret_cast<const s3re::msvc6::String*>(first), 0u, kWholeString, &allocator);
+    const msvc6::String* const second = copy->FromSubstr(first, 0u, kWholeString, &allocator);
     state = copyState;
     target->AssignSubstr(second, 0u, msvc6::detail::Npos());
     copy->Tidy(1u);
@@ -277,13 +271,12 @@ void StartNewGame(CGameSetupDialog* dialog, std::uint32_t teamValue, OkFrame& fr
 // Asks the net thread to host the game (0x488584).
 void CreateSession(CGameSetupDialog* dialog, OkFrame& frame, volatile int& state) {
     MenuSharedData* const shared = dialog->shared;
-    if (*reinterpret_cast<const std::uint8_t*>(reinterpret_cast<std::uintptr_t>(shared) + kSharedOnline) != 0) {
+    if (shared->online != 0) {
         StartEmpty(&frame.s5c);
         state = 16;
         AssignTextThroughCopies(&frame.s5c, &frame.s2c, &frame.s1c, texts::kEmpty.c_str(), state, 17, 18);
         state = 19;
-        shared->RequestCreateSessionTCP(reinterpret_cast<std::uint32_t>(&dialog->game_name),
-                                        reinterpret_cast<std::uint32_t>(&frame.s5c));
+        shared->RequestCreateSessionTCP(&dialog->game_name, &frame.s5c);
         DestroyString(&frame.s5c, state, 20, 0);
     } else {
         std::memset(&frame.s5c, 0, sizeof(String));
@@ -313,7 +306,7 @@ void OkUnderLock(CGameSetupDialog* self, CGameSetupDialog* dialog, OkFrame& fram
                                        : kNoTeamValue;
     const String* const savedMulti = &g_mapDirSavedMulti;
     const char* const text =
-        savedMulti->ptr != nullptr ? savedMulti->ptr : reinterpret_cast<const char*>(g_stringNullBuffer.address());
+        savedMulti->ptr != nullptr ? savedMulti->ptr : g_stringNullBuffer.get();
     const bool savedGame =
         static_cast<std::uint32_t>(static_cast<msvc6::String*>(&dialog->map_folder)
                                        ->CompareChars(0u, dialog->map_folder.len, text, savedMulti->len)) == 0;
@@ -326,7 +319,7 @@ void OkUnderLock(CGameSetupDialog* self, CGameSetupDialog* dialog, OkFrame& fram
     }
     // 0x48856c
     if (static_cast<std::uint8_t>(
-            reinterpret_cast<const GameSettings*>(g_gameSettings.address())->IsSavegame()) == 0) {
+            g_gameSettings.get().IsSavegame()) == 0) {
         dialog->map_file = nullptr;
     }
     if (dialog->single_player == 0) {

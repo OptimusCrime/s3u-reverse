@@ -155,10 +155,6 @@ using ThisFn = void(__fastcall*)(void* self, void* edx);
 using FreeFn = void(__cdecl*)(void* block);
 using SscanfFn = std::int32_t(__cdecl*)(const char* text, const char* format, ...);
 
-template <typename F>
-void CallThis(F address, void* self) {
-    reinterpret_cast<ThisFn>(address)(self, nullptr);
-}
 void Free(char* block) { S3RE_CALL_AS(kFree, msvc6::HostCrt_Free, FreeFn)(block); }
 
 // The credits code's VERIFY: the report, then a cmy::exceptions::Exception

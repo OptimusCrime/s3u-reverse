@@ -283,10 +283,6 @@ void AssignVector(Vector& dst, const std::type_identity_t<Vector>* src) {
     }
 }
 
-template <typename Vector>
-const Vector* VectorFrom(Dword address) {
-    return reinterpret_cast<const Vector*>(static_cast<std::uintptr_t>(address));
-}
 
 // A vector returned by value into `temp`, destroyed with its base vtable.
 void DestroyTemp(watcom::VectorBase& temp, std::uint32_t vtable, std::uint32_t destructor) {
@@ -572,7 +568,7 @@ void ShowGroupInfoPage(CLobbyDialog* self, Locals& l) {  // 0x447527
         return;
     }
     view.Clear();
-    const bool noText = static_cast<std::uint32_t>(S3RE_CALL(oi::kCompareChars, msvc6::String_CompareChars)(&l.text, nullptr, 0, l.text.len, reinterpret_cast<const char*>(texts::kEmpty.address()), 0)) == 0;
+    const bool noText = static_cast<std::uint32_t>(S3RE_CALL(oi::kCompareChars, msvc6::String_CompareChars)(&l.text, nullptr, 0, l.text.len, texts::kEmpty.c_str(), 0)) == 0;
     if (noText && l.strings.length == 0) {
         SetCaption(self, Text(self, oi::kNothingSelectedText));
     } else {

@@ -128,19 +128,7 @@ using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::
 using Member3 = std::uint32_t(__fastcall*)(CGameLaunchDialog* self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c);
 
-template <typename T>
-T* As(std::uintptr_t self) {
-    return reinterpret_cast<T*>(self);
-}
 
-template <typename F>
-std::uint32_t Call0(F function, std::uintptr_t self) {
-    return reinterpret_cast<Member0>(function)(self, nullptr);
-}
-template <typename F>
-std::uint32_t Call1(F function, std::uintptr_t self, std::uint32_t a) {
-    return reinterpret_cast<Member1>(function)(self, nullptr, a);
-}
 std::uint32_t PostResult(const ui::CDialog* self, std::uint32_t result) {
     return self->Element()->PostCommand(result, 0);
 }
@@ -192,7 +180,7 @@ std::uint32_t __fastcall CLobbyDialog_OnExitButton(CLobbyDialog* self, void*, st
 std::uint32_t __fastcall CLobbyDialog_OnEditActivated(CLobbyDialog* self, void*, std::uint32_t sender) {
     const struct {
         const ui::CEditControl* edit;
-        const ui::CImageButton* send;
+        ui::CImageButton* send;
     } kEdits[] = {{&self->chat_edit, &self->chat_send_button},
                   {&self->private_edits[0], &self->private_send_buttons[0]},
                   {&self->private_edits[1], &self->private_send_buttons[1]},
@@ -201,9 +189,8 @@ std::uint32_t __fastcall CLobbyDialog_OnEditActivated(CLobbyDialog* self, void*,
     for (const auto& pair : kEdits) {
         element = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(pair.edit->Element()));
         if (sender == element) {
-            const std::uint32_t button = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(pair.send));
-            self->default_send_button = button;
-            return self->SetDefaultButton(button);
+            self->default_send_button = pair.send;
+            return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->SetDefaultButton(pair.send)));
         }
     }
     return element;
@@ -356,6 +343,21 @@ S3RE_HOOK(0x0048d930, CGameLaunchDialog_OnReadyCell,decltype(&CGameLaunchDialog_
 // ---------------------------------------------------------------------------
 
 namespace {
+
+template <typename F>
+std::uint32_t Call1(F function, std::uintptr_t self, std::uint32_t a) {
+    return reinterpret_cast<Member1>(function)(self, nullptr, a);
+}
+
+template <typename F>
+std::uint32_t Call0(F function, std::uintptr_t self) {
+    return reinterpret_cast<Member0>(function)(self, nullptr);
+}
+
+template <typename T>
+T* As(std::uintptr_t self) {
+    return reinterpret_cast<T*>(self);
+}
 
 constexpr std::uintptr_t kPrivateChatDestroy = 0x005dc6f0;    // LobbyClient::CPrivateChat::~CPrivateChat (ours)
 

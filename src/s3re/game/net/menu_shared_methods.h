@@ -20,7 +20,7 @@ s3re::game::framework::CCriticalSection* __fastcall CMenuSharedData_GetLock(s3re
 std::uint32_t __fastcall CMenuSharedData_IsRequestSuperseded(const s3re::game::MenuSharedData* self, void* edx);
 std::uint32_t __fastcall CMenuSharedData_Lock(s3re::game::MenuSharedData* self, void* edx);
 void __fastcall CMenuSharedData_RequestCreateSession(s3re::game::MenuSharedData* self, void* edx, const s3re::msvc6::String* gameName, const s3re::msvc6::String* password);
-std::uint32_t __fastcall CMenuSharedData_RequestCreateSessionTCP(s3re::game::MenuSharedData* self, void* edx, std::uint32_t gameName, std::uint32_t playerName);
+std::uint32_t __fastcall CMenuSharedData_RequestCreateSessionTCP(s3re::game::MenuSharedData* self, void* edx, const s3re::msvc6::String* gameName, const s3re::msvc6::String* playerName);
 void __fastcall CMenuSharedData_RequestJoinLobbyGame(s3re::game::MenuSharedData* self, void* edx, s3re::game::lobby::Group* game, const s3re::msvc6::String* password);
 void __fastcall CMenuSharedData_RequestLeaveSession(s3re::game::MenuSharedData* self, void* edx);
 std::uint32_t __fastcall CMenuSharedData_RequestOpenConnection(s3re::game::MenuSharedData* self, void* edx, std::uint32_t providerIndex, const s3re::msvc6::String* address);
@@ -62,7 +62,7 @@ __forceinline std::uint32_t MenuSharedData::Lock() {
 __forceinline void MenuSharedData::RequestCreateSession(const s3re::msvc6::String* gameName, const s3re::msvc6::String* password) {
     return S3RE_CALL(0x00467900, CMenuSharedData_RequestCreateSession)(this, nullptr, gameName, password);
 }
-__forceinline std::uint32_t MenuSharedData::RequestCreateSessionTCP(std::uint32_t gameName, std::uint32_t playerName) {
+__forceinline std::uint32_t MenuSharedData::RequestCreateSessionTCP(const s3re::msvc6::String* gameName, const s3re::msvc6::String* playerName) {
     return S3RE_CALL(0x00467c80, CMenuSharedData_RequestCreateSessionTCP)(this, nullptr, gameName, playerName);
 }
 __forceinline void MenuSharedData::RequestJoinLobbyGame(s3re::game::lobby::Group* game, const s3re::msvc6::String* password) {

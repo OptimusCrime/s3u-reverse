@@ -117,7 +117,7 @@ void ConstructCaption(CCreateGroupDialog* dialog, ui::CStaticText* control, int 
 // group's name and description (and its password on the larger view) and
 // three buttons: OK, Cancel and the one that switches to the larger view.
 s3re::game::CCreateGroupDialog* __fastcall CCreateGroupDialog_Construct(CCreateGroupDialog* dialog, void*, gfx::CGraphicsData* graphics,
-                                                       std::uint32_t owner, std::uint32_t mostDerived) {
+                                                       s3re::game::menus::CDrawThread* owner, std::uint32_t mostDerived) {
     if (mostDerived != 0) {
         build::StartMostDerived(dialog, vbtables::kCCreateGroupDialog, vbtables::kCCreateGroupDialog_group);
     }
@@ -179,8 +179,8 @@ s3re::game::CCreateGroupDialog* __fastcall CCreateGroupDialog_Construct(CCreateG
     for (auto* const button : buttons) {
         dialog->AddChild(button->Element());
     }
-    dialog->SetDefaultButton(build::Address(&dialog->ok_button));
-    dialog->SetCancelButton(build::Address(&dialog->cancel_button));
+    dialog->SetDefaultButton(&dialog->ok_button);
+    dialog->SetCancelButton(&dialog->cancel_button);
     return dialog;
 }
 
@@ -250,7 +250,7 @@ void ConstructCompare(test::Context& ctx, CreateGroupConstructFn ours, int cases
         }
         scene::PutText(fill, ds::kTextAt);
         std::memcpy(initial, s, sizeof(initial));
-        const std::uint32_t owner = fill.Next32();
+        auto* const owner = reinterpret_cast<menus::CDrawThread*>(static_cast<std::uintptr_t>(fill.Next32()));
         const std::uint32_t mostDerived = fill.Chance(1, 4) ? 0 : 1 + fill.Below(0x300);
         scene::RunOptions options;
         options.seed = fill.Next64();
@@ -270,7 +270,7 @@ void ConstructCompare(test::Context& ctx, CreateGroupConstructFn ours, int cases
 }
 
 // Wrong: the third caption is added to the group too.
-CCreateGroupDialog* __fastcall WrongConstruct(CCreateGroupDialog* self, void* edx, gfx::CGraphicsData* graphics, std::uint32_t owner,
+CCreateGroupDialog* __fastcall WrongConstruct(CCreateGroupDialog* self, void* edx, gfx::CGraphicsData* graphics, menus::CDrawThread* owner,
                                          std::uint32_t mostDerived) {
     CCreateGroupDialog_Construct(self, edx, graphics, owner, mostDerived);
     CallThis(cgd::kAddChild, reinterpret_cast<std::uintptr_t>(self) + cgd::kGroupPart, reinterpret_cast<std::uintptr_t>(self) + cgd::kCaptions[2]);

@@ -412,7 +412,7 @@ s3re::game::CMapSelectDialog* __fastcall CMapSelectDialog_Construct(CMapSelectDi
     if (static_cast<std::uint8_t>(showSavedTab) != 0) {
         dialog->AddChild(dialog->tab_saved.Element());
     }
-    dialog->SetCancelButton(Address(&dialog->cancel_button));
+    dialog->SetCancelButton(&dialog->cancel_button);
     dialog->FillMapList();
     dialog->UpdateMapTypeTabs();
 

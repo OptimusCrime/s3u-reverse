@@ -17,7 +17,7 @@ std::uint32_t __fastcall CCreateGroupDialog_OnThirdButton(s3re::game::CCreateGro
 
 namespace s3re::game::ui {
 
-s3re::game::CCreateGroupDialog* __fastcall CCreateGroupDialog_Construct(s3re::game::CCreateGroupDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphics, std::uint32_t owner, std::uint32_t mostDerived);
+s3re::game::CCreateGroupDialog* __fastcall CCreateGroupDialog_Construct(s3re::game::CCreateGroupDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* owner, std::uint32_t mostDerived);
 void __fastcall CCreateGroupDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CCreateGroupDialog>* self, void* edx);
 std::uint32_t __fastcall CCreateGroupDialog_GetTexts(s3re::game::CCreateGroupDialog* self, void* edx, s3re::msvc6::String* name, s3re::msvc6::String* description, s3re::msvc6::String* password);
 
@@ -25,7 +25,7 @@ std::uint32_t __fastcall CCreateGroupDialog_GetTexts(s3re::game::CCreateGroupDia
 
 namespace s3re::game {
 
-__forceinline s3re::game::CCreateGroupDialog* CCreateGroupDialog::Construct(s3re::game::gfx::CGraphicsData* graphics, std::uint32_t owner, std::uint32_t mostDerived) {
+__forceinline s3re::game::CCreateGroupDialog* CCreateGroupDialog::Construct(s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* owner, std::uint32_t mostDerived) {
     return S3RE_CALL(0x0043d9a0, s3re::game::ui::CCreateGroupDialog_Construct)(this, nullptr, graphics, owner, mostDerived);
 }
 __forceinline void CCreateGroupDialog::Destroy() {

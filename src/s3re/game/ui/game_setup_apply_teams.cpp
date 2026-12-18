@@ -81,7 +81,6 @@ constexpr std::uint32_t kSetupFree = 0;
 constexpr std::uint32_t kSetupTeams = 1;
 constexpr std::uint32_t kSetupFixed = 2;
 
-PtrVector* Vector(std::uintptr_t self, std::size_t offset) { return reinterpret_cast<PtrVector*>(self + offset); }
 
 std::uint32_t At(PtrVector* v, std::int32_t index) {
     const std::uint32_t i = v->Index(index);
@@ -273,6 +272,8 @@ void __fastcall CGameSetupDialog_ApplyTeamSetup(CGameSetupDialog* self, void*) {
 // ---------------------------------------------------------------------------
 
 namespace {
+
+PtrVector* Vector(std::uintptr_t self, std::size_t offset) { return reinterpret_cast<PtrVector*>(self + offset); }
 
 constexpr std::size_t kMapFile = 0x32c8;
 

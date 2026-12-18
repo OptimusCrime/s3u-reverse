@@ -127,7 +127,7 @@ static_assert(sizeof(CDownloadDialog) == 0x108);
 
 // CCreatePlayerDialog: a new lobby player.
 struct CCreatePlayerDialog : ui::CDialog {
-    std::uint32_t owner;  // 0x00c0
+    s3re::game::menus::CDrawThread* owner;  // 0x00c0 the menu thread that runs it
     s3re::game::gfx::CGraphicsData* graphics;  // 0x00c4
     ui::WithElement<ui::CEditControl> name_edit;  // 0x00c8
     ui::WithElement<ui::CEditControl> password_edit;  // 0x0158
@@ -141,7 +141,7 @@ struct CCreatePlayerDialog : ui::CDialog {
     ui::CFunctor ok_functor;  // 0x0470
 
     // <generated methods: python tools/class_methods.py gen>
-    s3re::game::CCreatePlayerDialog* Construct(s3re::game::gfx::CGraphicsData* graphics, std::uint32_t owner, std::uint32_t mostDerived);
+    s3re::game::CCreatePlayerDialog* Construct(s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* owner, std::uint32_t mostDerived);
     void Destroy();
     std::uint32_t GetTexts(s3re::msvc6::String* name, s3re::msvc6::String* password);
     void OnConfirm(std::uint32_t arg2);
@@ -157,7 +157,7 @@ static_assert(sizeof(CCreatePlayerDialog) == 0x488);
 
 // CCreateGroupDialog: a new room.
 struct CCreateGroupDialog : ui::CDialog {
-    std::uint32_t owner;  // 0x00c0
+    s3re::game::menus::CDrawThread* owner;  // 0x00c0 the menu thread that runs it
     s3re::game::gfx::CGraphicsData* graphics;  // 0x00c4
     ui::WithElement<ui::CEditControl> name_edit;  // 0x00c8
     ui::WithElement<ui::CEditControl> description_edit;  // 0x0158
@@ -172,7 +172,7 @@ struct CCreateGroupDialog : ui::CDialog {
     ui::CFunctor third_functor;  // 0x0518
 
     // <generated methods: python tools/class_methods.py gen>
-    s3re::game::CCreateGroupDialog* Construct(s3re::game::gfx::CGraphicsData* graphics, std::uint32_t owner, std::uint32_t mostDerived);
+    s3re::game::CCreateGroupDialog* Construct(s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* owner, std::uint32_t mostDerived);
     void Destroy();
     std::uint32_t GetTexts(s3re::msvc6::String* name, s3re::msvc6::String* description, s3re::msvc6::String* password);
     void OnConfirm(std::uint32_t arg2);

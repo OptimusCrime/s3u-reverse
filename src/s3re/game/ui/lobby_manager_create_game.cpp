@@ -69,7 +69,6 @@ constexpr std::uint32_t kAllChars = 0xffffffffu;
 
 using Dword = std::uint32_t;
 
-Dword Addr(const void* p) { return static_cast<Dword>(reinterpret_cast<std::uintptr_t>(p)); }
 
 // string s(alloc); s = string(string(""), 0, npos) (0x454327..0x4543b8).
 void BuildEmpty(msvc6::String* s) {

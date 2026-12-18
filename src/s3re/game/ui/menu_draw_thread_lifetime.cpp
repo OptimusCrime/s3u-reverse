@@ -110,14 +110,6 @@ constexpr std::uint32_t kTimerBytes = 0x30;
 constexpr std::uint32_t kLineTimer = 5052;       // Dirk\netdialogs.cpp
 constexpr std::uint32_t kStateSetup = 3;         // start in the game setup (startInSetup)
 
-template <typename F>
-std::uint32_t Call0(F function, std::uintptr_t self) {
-    return reinterpret_cast<Member0>(function)(self, nullptr);
-}
-template <typename F>
-std::uint32_t Call1(F function, std::uintptr_t self, std::uint32_t a) {
-    return reinterpret_cast<Member1>(function)(self, nullptr, a);
-}
 
 // The class's vtables (also the virtual base's through the vbptr at +0x58,
 // with its vtordisp).
@@ -216,6 +208,11 @@ S3RE_HOOK(0x00493140, MenusDrawThread_Destroy, decltype(&MenusDrawThread_Destroy
 // ---------------------------------------------------------------------------
 
 namespace {
+
+template <typename F>
+std::uint32_t Call0(F function, std::uintptr_t self) {
+    return reinterpret_cast<Member0>(function)(self, nullptr);
+}
 
 constexpr std::uintptr_t kObjectDestroy = 0x00610330;        // Win32::CObject::~CObject (ours)
 

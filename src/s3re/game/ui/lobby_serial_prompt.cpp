@@ -49,6 +49,7 @@
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/texts.h"
+#include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "hooks.h"
@@ -113,19 +114,6 @@ const std::uint8_t kAllocatorByte = kAllocator;
 
 const GameConfig* Config() { return &g_config.get(); }
 
-#pragma pack(push, 1)
-struct SerialPromptOwner {
-    std::uint8_t unk000[4];
-    std::uintptr_t vbptr;       // 0x04: the virtual base's vbtable
-    std::uint8_t unk008[0xbc];
-    gfx::CGraphicsData* graphics;    // 0xc4: CGraphicsData
-    std::uintptr_t drawThread;  // 0xc8: the menu thread (Menus::CDrawThread)
-};
-#pragma pack(pop)
-static_assert(offsetof(SerialPromptOwner, vbptr) == 0x04);
-static_assert(offsetof(SerialPromptOwner, graphics) == 0xc4);
-static_assert(offsetof(SerialPromptOwner, drawThread) == 0xc8);
-
 template <typename R, typename F, typename... Args>
 R CallThis(F address, const void* self, Args... args) {
     using Fn = R(__fastcall*)(const void*, void*, Args...);
@@ -157,7 +145,7 @@ void CopyTextInto(String* out, const char* text) {
 }
 
 // The text `id` in a local emptied first (no text: empty).
-void LoadText(const SerialPromptOwner* owner, std::uint32_t id, String* out) {
+void LoadText(const CLogonDialog* owner, std::uint32_t id, String* out) {
     const char* text = owner->graphics->TextAddress(id, kAllVariants);
     Empty(out);
     if (text != nullptr) {
@@ -165,16 +153,11 @@ void LoadText(const SerialPromptOwner* owner, std::uint32_t id, String* out) {
     }
 }
 
-std::uintptr_t Element(const SerialPromptOwner* owner) {
-    const std::int32_t displacement = reinterpret_cast<const std::int32_t*>(owner->vbptr)[1];
-    return reinterpret_cast<std::uintptr_t>(&owner->vbptr) + displacement;
-}
-
 // Asks for the serial until a valid one is entered (stored) or the prompt
 // is cancelled (the stored serial cleared, `serial` set to "").
-void PromptForSerial(SerialPromptOwner* owner, String* serial) {
+void PromptForSerial(CLogonDialog* owner, String* serial) {
     const GameConfig* config = Config();
-    const void* drawThread = reinterpret_cast<const void*>(owner->drawThread);
+    const menus::CDrawThread* drawThread = owner->draw_thread;
     for (;;) {
         String prompt;
         LoadText(owner, kPromptText, &prompt);
@@ -196,7 +179,7 @@ void PromptForSerial(SerialPromptOwner* owner, String* serial) {
                                 static_cast<const String*>(&message), kShowFlag);
         EraseAndTidy(&message);
     }
-    reinterpret_cast<ui::CScreenElement*>(Element(owner))->PostCommand(kCancelCommand, 0u);
+    owner->Element()->PostCommand(kCancelCommand, 0u);
     String cleared;
     cleared.Default(&kAllocatorByte);
     CopyTextInto(&cleared, texts::kEmpty.c_str());
@@ -214,8 +197,7 @@ void PromptForSerial(SerialPromptOwner* owner, String* serial) {
 // Purpose: Returns the CD-key serial for logging on to the lobby: the
 // stored one, or one the player is asked for (an invalid entry is refused
 // and asked again; cancelling closes the dialog and leaves it empty).
-String* __fastcall Lobby_AskSerial(std::uintptr_t self, void*, String* result) {
-    auto* owner = reinterpret_cast<SerialPromptOwner*>(self);
+String* __fastcall Lobby_AskSerial(CLogonDialog* self, void*, String* result) {
     String serial;
     Empty(&serial);
     {
@@ -226,7 +208,7 @@ String* __fastcall Lobby_AskSerial(std::uintptr_t self, void*, String* result) {
     }
     if (serial.CompareText(texts::kEmpty.c_str()) ==
         0) {
-        PromptForSerial(owner, &serial);
+        PromptForSerial(self, &serial);
     }
     result->FromSubstrDefault(static_cast<const String*>(&serial), 0u, kAll);
     serial.Destroy();
@@ -262,8 +244,7 @@ void __fastcall Lobby_ForgetLogin(CLogonDialog* self, void*, std::uint32_t close
     if (static_cast<std::uint8_t>(close) == 0) {
         return;  // the original: the SEH chain pointer's upper bytes (unused)
     }
-    auto* owner = reinterpret_cast<game::SerialPromptOwner*>(self);
-    reinterpret_cast<ui::CScreenElement*>(Element(owner))->PostCommand(kCloseCommand, 0u);
+    self->Element()->PostCommand(kCloseCommand, 0u);
     String second;
     CopyEmptyText(&second);
     String first;
@@ -420,13 +401,13 @@ void Compare(test::Context& ctx, AskSerialFn ours, int cases) {
         scene::RunOptions options;
         options.seed = fill.Next64();
         const scene::Result a = scene::Run(initial, options, [&] {
-            const std::uint32_t eax = scene::Norm(scene::Address(Original_Lobby_AskSerial(self, nullptr, result)));
+            const std::uint32_t eax = scene::Norm(scene::Address(Original_Lobby_AskSerial(reinterpret_cast<CLogonDialog*>(self), nullptr, result)));
             result->allocator = 0;  // the low byte of the serial local's (stack) address (0x408cc0)
             return eax;
         });
         const scene::Result b =
             scene::Run(initial, options, [&] {
-                const std::uint32_t eax = scene::Norm(scene::Address(ours(self, nullptr, result)));
+                const std::uint32_t eax = scene::Norm(scene::Address(ours(reinterpret_cast<CLogonDialog*>(self), nullptr, result)));
                 result->allocator = 0;
                 return eax;
             });
@@ -437,8 +418,7 @@ void Compare(test::Context& ctx, AskSerialFn ours, int cases) {
 }
 
 // Wrong: an invalid serial is accepted (stored without asking again).
-String* __fastcall WrongAskSerial(std::uintptr_t self, void*, String* result) {
-    auto* owner = reinterpret_cast<SerialPromptOwner*>(self);
+String* __fastcall WrongAskSerial(CLogonDialog* owner, void*, String* result) {
     String serial;
     Empty(&serial);
     String stored;
@@ -448,8 +428,8 @@ String* __fastcall WrongAskSerial(std::uintptr_t self, void*, String* result) {
     if (serial.len == 0) {
         String prompt;
         LoadText(owner, kPromptText, &prompt);
-        CallThis<std::uint32_t>(kShowInputBox, reinterpret_cast<const void*>(owner->drawThread),
-                                static_cast<const String*>(&prompt), &serial, kInputFlags);
+        CallThis<std::uint32_t>(kShowInputBox, owner->draw_thread, static_cast<const String*>(&prompt), &serial,
+                                kInputFlags);
         EraseAndTidy(&prompt);
         CallThis<std::uint32_t>(kSetSerial, Config(),
                                 static_cast<const String*>(&serial));
@@ -499,8 +479,7 @@ std::uint32_t __fastcall WrongForgetLogin(std::uintptr_t self, void*, std::uint3
     if (static_cast<std::uint8_t>(close) == 0) {
         return 0;
     }
-    auto* owner = reinterpret_cast<SerialPromptOwner*>(self);
-    CallThis<std::uint32_t>(kPostCommand, reinterpret_cast<const void*>(Element(owner)), kCloseCommand, 0u);
+    CallThis<std::uint32_t>(kPostCommand, reinterpret_cast<CLogonDialog*>(self)->Element(), kCloseCommand, 0u);
     String second;
     CopyEmptyText(&second);
     String first;

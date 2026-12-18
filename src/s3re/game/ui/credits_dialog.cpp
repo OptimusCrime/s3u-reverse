@@ -170,8 +170,8 @@ s3re::game::CCreditsDialog* __fastcall CCreditsDialog_Construct(CCreditsDialog* 
             reinterpret_cast<credits::CreditsView*>(&dialog->view), nullptr,
             S3RE_CALL(kSurface, Dialog_Surface)());
         dialog->close_button.command_id = kModeValue;
-        dialog->SetDefaultButton(Address(&dialog->close_button));
-        dialog->SetCancelButton(Address(&dialog->close_button));
+        dialog->SetDefaultButton(&dialog->close_button);
+        dialog->SetCancelButton(&dialog->close_button);
         dialog->AddChild(dialog->close_button.Element());
         // 0x492556: the credits music.
         const bool group61 = (g_config.get().GfxGroup61() & 0xff) != 0;

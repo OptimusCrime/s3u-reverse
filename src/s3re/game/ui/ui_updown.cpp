@@ -65,11 +65,6 @@ constexpr std::int32_t kInvalidSenderLine = 3075;         // dialog.cpp line of 
 
 constexpr std::size_t kTextBufferSize = 1024;
 
-// The element reached through a vbptr stored at `vbptrField` (vbptr +
-// vbtable[1]).
-std::uintptr_t ElementThrough(const std::int32_t* const& vbptrField) {
-    return reinterpret_cast<std::uintptr_t>(&vbptrField) + vbptrField[1];
-}
 
 }  // namespace
 
@@ -180,6 +175,12 @@ void __fastcall CUpDown_OnButtonClicked(CUpDown* self, void* /*edx*/, ui::CScree
 // buffer, the stub calls, the listener calls.
 
 namespace {
+
+// The element reached through a vbptr stored at `vbptrField` (vbptr +
+// vbtable[1]).
+std::uintptr_t ElementThrough(const std::int32_t* const& vbptrField) {
+    return reinterpret_cast<std::uintptr_t>(&vbptrField) + vbptrField[1];
+}
 
 constexpr std::size_t kGuard = 16;
 constexpr std::size_t kTables = kGuard + sizeof(CUpDown);  // three 8-byte vbtables after the object

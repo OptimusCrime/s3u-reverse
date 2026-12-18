@@ -144,14 +144,6 @@ template <typename F>
 std::uint32_t Call0(F function, std::uintptr_t self) {
     return reinterpret_cast<Member0>(function)(self, nullptr);
 }
-template <typename F>
-std::uint32_t Call1(F function, std::uintptr_t self, std::uint32_t a) {
-    return reinterpret_cast<Member1>(function)(self, nullptr, a);
-}
-template <typename F>
-std::uint32_t Call2(F function, std::uintptr_t self, std::uint32_t a, std::uint32_t b) {
-    return reinterpret_cast<Member2>(function)(self, nullptr, a, b);
-}
 
 void GameDelete(std::uint32_t block) {
     msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(block)));
@@ -204,7 +196,7 @@ void __fastcall CCreditsDialog_Destroy(ui::ElementThis<CCreditsDialog>* self, vo
     auto* const dialog = ObjectFromElement<CCreditsDialog>(self);
     StoreOwnVtables(dialog, vtables::kCCreditsDialog, vtables::kCCreditsDialog_group, vtables::kCCreditsDialog_element);
     const auto view = reinterpret_cast<std::uintptr_t>(&dialog->view);
-    reinterpret_cast<framework::CCDAudio*>(g_cdAudio.address())->Stop();
+    g_cdAudio.get().Stop();
     S3RE_CALL(kViewClearSurface, game::credits::Credits_CreditsView_ClearSurface)(reinterpret_cast<credits::CreditsView*>(view), nullptr);
     DestroyButton(dialog->close_button);
     DestroyCreditsView(reinterpret_cast<credits::CreditsView*>(view));

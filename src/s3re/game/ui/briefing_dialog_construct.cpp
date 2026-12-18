@@ -195,8 +195,8 @@ s3re::game::CBriefingDialog* __fastcall CBriefingDialog_Construct(CBriefingDialo
         dialog->AddChild(dialog->title_view.Element());
         dialog->AddChild(dialog->back_button.Element());
         dialog->AddChild(dialog->ok_button.Element());
-        dialog->SetDefaultButton(reinterpret_cast<std::uintptr_t>(&dialog->ok_button));
-        dialog->SetCancelButton(reinterpret_cast<std::uintptr_t>(&dialog->back_button));
+        dialog->SetDefaultButton(&dialog->ok_button);
+        dialog->SetCancelButton(&dialog->back_button);
     } __finally {
         if (AbnormalTermination()) {
             Unwind(dialog, state, builtBase);

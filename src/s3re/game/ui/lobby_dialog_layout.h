@@ -114,7 +114,7 @@ struct CLobbyDialog : ui::CDialog {
     std::uint8_t slot_flags[4];  // 0x5e7c
     watcom::VectorBase messages;  // 0x5e80 of 12 bytes: probably the pending private chat invitations
     std::uint32_t option_mask;  // 0x5e9c of the game list
-    std::uint32_t default_send_button;  // 0x5ea0 the send button of the active edit line
+    s3re::game::CButton* default_send_button;  // 0x5ea0 the send button of the active edit line
     std::uint8_t leaving;  // 0x5ea4 the lobby is being left (the exit button, or the connection is lost)
     std::uint8_t unk5ea5[3];
     // The buttons' and lists' actions.

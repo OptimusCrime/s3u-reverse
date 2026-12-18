@@ -417,8 +417,8 @@ s3re::game::CCampaignDialog* __fastcall CCampaignDialog_Construct(CCampaignDialo
         dialog->AddChild(&dialog->frame);
         dialog->AddChild(dialog->back_button.Element());
         dialog->AddChild(dialog->start_button.Element());
-        dialog->SetDefaultButton(reinterpret_cast<std::uintptr_t>(&dialog->start_button));
-        dialog->SetCancelButton(reinterpret_cast<std::uintptr_t>(&dialog->back_button));
+        dialog->SetDefaultButton(&dialog->start_button);
+        dialog->SetCancelButton(&dialog->back_button);
 
         // 0x4793cb: missions 0..23: the CD, then the spoken briefing.
         {

@@ -109,7 +109,6 @@ lobby::StatusMessage* Requests(const watcom::VectorBase& v) {
     return static_cast<lobby::StatusMessage*>(v.data);
 }
 
-std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 
 void TidyFree(String* s) { s->TidyFree(); }
 void Destroy(String* s) { s->Destroy(); }

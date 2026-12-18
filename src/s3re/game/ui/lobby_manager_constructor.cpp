@@ -121,7 +121,7 @@ void AssignEmptyThroughTemporaries(msvc6::String* target, std::uint8_t* firstAll
                                    std::uint8_t* secondAllocator) {
     msvc6::String fromText;
     msvc6::String copy;
-    const msvc6::String* const built = fromText.FromText(reinterpret_cast<const char*>(texts::kEmpty.address()), firstAllocator);
+    const msvc6::String* const built = fromText.FromText(texts::kEmpty.c_str(), firstAllocator);
     const msvc6::String* const copied =
         copy.FromSubstr(built, 0u, static_cast<std::uint32_t>(ctor::kAllChars), secondAllocator);
     target->AssignSubstr(copied, 0,

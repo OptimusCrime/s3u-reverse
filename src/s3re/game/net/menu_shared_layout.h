@@ -85,7 +85,7 @@ struct MenuSharedData {
     std::uint32_t IsRequestSuperseded() const;
     std::uint32_t Lock();
     void RequestCreateSession(const s3re::msvc6::String* gameName, const s3re::msvc6::String* password);
-    std::uint32_t RequestCreateSessionTCP(std::uint32_t gameName, std::uint32_t playerName);
+    std::uint32_t RequestCreateSessionTCP(const s3re::msvc6::String* gameName, const s3re::msvc6::String* playerName);
     void RequestJoinLobbyGame(s3re::game::lobby::Group* game, const s3re::msvc6::String* password);
     void RequestLeaveSession();
     std::uint32_t RequestOpenConnection(std::uint32_t providerIndex, const s3re::msvc6::String* address);

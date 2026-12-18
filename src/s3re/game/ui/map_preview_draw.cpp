@@ -167,7 +167,7 @@ std::uint32_t __fastcall CBriefingDialog_Draw(ui::ElementThis<CBriefingDialog>* 
     auto* const dialog = ui::ObjectFromElement<CBriefingDialog>(self);
     RECT rect = ScaledRect(kBriefingRect);
     dialog->CScreenGroup::Draw(surface, a, b);
-    auto* mapFile = reinterpret_cast<GameSettings*>(g_gameSettings.address())->GetMapFile();
+    auto* mapFile = g_gameSettings.get().GetMapFile();
     const auto* const chunk = reinterpret_cast<const fileformats::MapPreviewChunk*>(
         (mapFile)->GetChunk(kPreviewChunk, 0));
     ddraw::SurfaceDesc desc;

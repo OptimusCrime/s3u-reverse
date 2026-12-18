@@ -156,14 +156,6 @@ template <typename F>
 std::uint32_t Call0(F function, std::uintptr_t self) {
     return reinterpret_cast<Member0>(function)(self, nullptr);
 }
-template <typename F>
-std::uint32_t Call1(F function, std::uintptr_t self, std::uintptr_t a) {
-    return reinterpret_cast<Member1>(function)(self, nullptr, a);
-}
-template <typename F>
-std::uint32_t Call2(F function, std::uintptr_t self, std::uintptr_t a, std::uintptr_t b) {
-    return reinterpret_cast<Member2>(function)(self, nullptr, a, b);
-}
 
 // One of the three int vectors on the original's stack.
 struct IntVector {
