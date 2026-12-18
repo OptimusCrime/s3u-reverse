@@ -94,88 +94,94 @@ namespace s3re::watcom {
 std::uint32_t __fastcall PtrVector_Resize(PtrVector* self, void*, std::uint32_t n);
 }  // namespace s3re::watcom
 
+namespace s3re::msvc6 {
+// msvc6/deleting_destructors.cpp
+std::uintptr_t __fastcall ScalarDeletingDestructor_414b90(std::uintptr_t self, void*, std::uint32_t flags);
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/game_settings_vectors.cpp
 std::uint32_t __fastcall PlayerVector_Resize(watcom::VectorBase* self, void*, std::uint32_t n);
 void __fastcall PlayerBareVector_CopyContents(watcom::VectorBase* self, void*, const watcom::VectorBase* from);
+CTeam* __fastcall CTeam_CopyConstruct(CTeam* self, void* edx, const CTeam* from);
+CTeam* __fastcall CTeam_Assign(CTeam* self, void* edx, const CTeam* from);
+// ui/game_teams.cpp
+void __fastcall CTeam_Destroy(CTeam* self, void* edx);
 
 namespace {
 
 using watcom::VectorBase;
 
 constexpr std::uint32_t kPlayerSize = sizeof(DirkPlayer);
-constexpr std::uint32_t kTeamSize = sizeof(CTeam);
 constexpr std::uint32_t kFindInsertPosition = 3;  // the mode argument of the sorted vector's find (slot 3)
 
 // The element members, called through their S3.EXE addresses (ours in the
 // game).
-using CopyFn = void (*)(std::uint32_t to, std::uint32_t from);
-using DestroyFn = void (*)(std::uint32_t element);
-
-template <S3RE_CODE_PARAM Address>
-void CallWithElement(std::uint32_t self, std::uint32_t argument) {
-    reinterpret_cast<void(__fastcall*)(std::uint32_t, void*, std::uint32_t)>(Address)(self, nullptr, argument);
-}
-template <S3RE_CODE_PARAM Address>
-void CallDestructor(std::uint32_t self) {
-    reinterpret_cast<void(__fastcall*)(std::uint32_t, void*)>(Address)(self, nullptr);
-}
-template <S3RE_CODE_PARAM Address>
-void CallDeletingDestructor(std::uint32_t self) {
-    reinterpret_cast<void(__fastcall*)(std::uint32_t, void*, std::uint32_t)>(Address)(self, nullptr, 0);  // flag 0: destroy, don't free
-}
-
+template <typename T>
 struct ElementOps {
-    std::uint32_t size;
+    using CopyFn = void (*)(T* to, const T* from);
+    using DestroyFn = void (*)(T* element);
     CopyFn copy;
     CopyFn assign;
     DestroyFn destroy;          // in Resize
     DestroyFn destroyInInsert;  // in InsertAt's inlined reallocation
 };
 
-S3RE_CODE_CONSTANT std::uintptr_t kPlayerCopyConstruct = S3RE_CODE(0x0049eaf0, DirkPlayer_CopyConstruct);
-S3RE_CODE_CONSTANT std::uintptr_t kPlayerAssign = S3RE_CODE(0x0049edf0, DirkPlayer_Assign);
-S3RE_CODE_CONSTANT std::uintptr_t kPlayerDestroy = S3RE_CODE(0x0049ec80, DirkPlayer_Destruct);
-S3RE_CODE_CONSTANT std::uintptr_t kPlayerDeletingDestroy = S3RE_CODE(0x00437fc0, DirkPlayer_ScalarDeletingDestructor);
-S3RE_CODE_CONSTANT std::uintptr_t kTeamCopyConstruct = S3RE_CODE(0x004a03a0, CTeam_CopyConstruct);
-S3RE_CODE_CONSTANT std::uintptr_t kTeamAssign = S3RE_CODE(0x004a05c0, CTeam_Assign);
-S3RE_CODE_CONSTANT std::uintptr_t kTeamDestroy = S3RE_CODE(0x004a04d0, CTeam_Destroy);
-S3RE_CODE_CONSTANT std::uintptr_t kTeamDeletingDestroy = S3RE_CODE(0x00414b90, ScalarDeletingDestructor_414b90);
+void CopyPlayer(DirkPlayer* to, const DirkPlayer* from) { to->CopyConstruct(from); }
+void AssignPlayer(DirkPlayer* to, const DirkPlayer* from) { to->Assign(from); }
+void DestroyPlayer(DirkPlayer* player) { player->Destruct(); }
+void DeletingDestroyPlayer(DirkPlayer* player) {
+    player->ScalarDeletingDestructor(0);  // flag 0: destroy, don't free
+}
+void CopyTeam(CTeam* to, const CTeam* from) {
+    S3RE_CALL(0x004a03a0, CTeam_CopyConstruct)(to, nullptr, from);
+}
+void AssignTeam(CTeam* to, const CTeam* from) {
+    S3RE_CALL(0x004a05c0, CTeam_Assign)(to, nullptr, from);
+}
+void DestroyTeam(CTeam* team) {
+    S3RE_CALL(0x004a04d0, CTeam_Destroy)(team, nullptr);
+}
+void DeletingDestroyTeam(CTeam* team) {
+    // (The shared scalar deleting destructor takes its object as a number.)
+    S3RE_CALL(0x00414b90, msvc6::ScalarDeletingDestructor_414b90)(reinterpret_cast<std::uintptr_t>(team), nullptr, 0);
+}
 
-constexpr ElementOps kPlayerOps{kPlayerSize, &CallWithElement<kPlayerCopyConstruct>, &CallWithElement<kPlayerAssign>,
-                                &CallDestructor<kPlayerDestroy>, &CallDeletingDestructor<kPlayerDeletingDestroy>};
-constexpr ElementOps kTeamOps{kTeamSize, &CallWithElement<kTeamCopyConstruct>, &CallWithElement<kTeamAssign>,
-                              &CallDestructor<kTeamDestroy>, &CallDeletingDestructor<kTeamDeletingDestroy>};
+constexpr ElementOps<DirkPlayer> kPlayerOps{&CopyPlayer, &AssignPlayer, &DestroyPlayer, &DeletingDestroyPlayer};
+constexpr ElementOps<CTeam> kTeamOps{&CopyTeam, &AssignTeam, &DestroyTeam, &DeletingDestroyTeam};
 
-std::uint32_t ElementAt(std::uint32_t data, std::int32_t index, std::uint32_t size) {
-    return data + static_cast<std::uint32_t>(index) * size;
+// The element at index of a vector's block.
+template <typename T>
+T* ElementAt(const VectorBase* v, std::int32_t index) {
+    return static_cast<T*>(v->data) + index;
 }
 
 // The reallocation of Resize and of InsertAt's growth; false if operator
 // new failed (nothing changed).
-bool Reallocate(VectorBase* v, std::uint32_t n, const ElementOps& ops, DestroyFn destroy) {
+template <typename T>
+bool Reallocate(VectorBase* v, std::uint32_t n, const ElementOps<T>& ops, typename ElementOps<T>::DestroyFn destroy) {
     const std::int32_t keep = v->filled < static_cast<std::int32_t>(n) ? v->filled : static_cast<std::int32_t>(n);
-    std::uint32_t block = 0;
+    T* block = nullptr;
     if (n != 0) {
-        block = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(msvc6::GameOperatorNew(n * ops.size)));
-        if (block == 0) {
+        block = static_cast<T*>(msvc6::GameOperatorNew(n * sizeof(T)));
+        if (block == nullptr) {
             return false;  // (after the empty error hook 0x59f200)
         }
         for (std::int32_t i = 0; i < keep; ++i) {
-            const std::uint32_t to = ElementAt(block, i, ops.size);
-            if (to != 0) {
-                ops.copy(to, ElementAt(reinterpret_cast<std::uintptr_t>(v->data), i, ops.size));
+            T* const to = block + i;
+            if (to != nullptr) {
+                ops.copy(to, ElementAt<T>(v, i));
             }
         }
     }
     for (std::int32_t i = 0; i < v->filled; ++i) {
-        destroy(ElementAt(reinterpret_cast<std::uintptr_t>(v->data), i, ops.size));
+        destroy(ElementAt<T>(v, i));
     }
     msvc6::GameOperatorDelete(v->data);
     v->filled = keep;
-    v->data = reinterpret_cast<void*>(block);
+    v->data = block;
     v->capacity = n;
     return true;
 }
@@ -189,7 +195,8 @@ std::int32_t ClampInsertIndex(const VectorBase* v, std::int32_t index) {
     return index < 0 ? 0 : index;
 }
 
-std::uint32_t InsertElement(VectorBase* v, std::int32_t index, std::uint32_t value, const ElementOps& ops) {
+template <typename T>
+std::uint32_t InsertElement(VectorBase* v, std::int32_t index, const T* value, const ElementOps<T>& ops) {
     index = ClampInsertIndex(v, index);
     if (v->length == v->capacity) {
         if (v->grow == 0) {
@@ -205,21 +212,19 @@ std::uint32_t InsertElement(VectorBase* v, std::int32_t index, std::uint32_t val
     }
     const std::uint32_t length = v->length;
     if (index == static_cast<std::int32_t>(length)) {
-        const std::uint32_t to = ElementAt(reinterpret_cast<std::uintptr_t>(v->data), index, ops.size);
-        if (to != 0) {
+        T* const to = ElementAt<T>(v, index);
+        if (to != nullptr) {
             ops.copy(to, value);
         }
     } else {
-        const std::uint32_t last =
-            ElementAt(reinterpret_cast<std::uintptr_t>(v->data), static_cast<std::int32_t>(length), ops.size);
-        if (last != 0) {
-            ops.copy(last, last - ops.size);
+        T* const last = ElementAt<T>(v, static_cast<std::int32_t>(length));
+        if (last != nullptr) {
+            ops.copy(last, last - 1);
         }
         for (std::int32_t k = static_cast<std::int32_t>(length) - 2; k >= index; --k) {
-            ops.assign(ElementAt(reinterpret_cast<std::uintptr_t>(v->data), k + 1, ops.size),
-                       ElementAt(reinterpret_cast<std::uintptr_t>(v->data), k, ops.size));
+            ops.assign(ElementAt<T>(v, k + 1), ElementAt<T>(v, k));
         }
-        ops.assign(ElementAt(reinterpret_cast<std::uintptr_t>(v->data), index, ops.size), value);
+        ops.assign(ElementAt<T>(v, index), value);
     }
     ++v->length;
     ++v->filled;
@@ -240,21 +245,19 @@ void CopyIds(VectorBase* v, const VectorBase* from) {
     v->capacity = from->capacity;
     if (static_cast<std::int32_t>(v->capacity) > 0) {
         v->data = msvc6::GameOperatorNew(v->capacity * sizeof(std::int32_t));
-        if (v->data == 0) {
+        if (v->data == nullptr) {
             v->filled = 0;
             v->capacity = 0;  // (then the empty error hook 0x59f200)
             return;
         }
         for (std::int32_t i = 0; i < v->filled; ++i) {
-            auto* to = reinterpret_cast<std::uint32_t*>(
-                static_cast<std::uintptr_t>(ElementAt(reinterpret_cast<std::uintptr_t>(v->data), i, 4)));
+            std::int32_t* const to = ElementAt<std::int32_t>(v, i);
             if (to != nullptr) {
-                *to = *reinterpret_cast<const std::uint32_t*>(
-                    static_cast<std::uintptr_t>(ElementAt(reinterpret_cast<std::uintptr_t>(from->data), i, 4)));
+                *to = *ElementAt<const std::int32_t>(from, i);
             }
         }
     } else {
-        v->data = 0;
+        v->data = nullptr;
     }
 }
 
@@ -262,7 +265,7 @@ void CopyIds(VectorBase* v, const VectorBase* from) {
 // is a block.
 void CopyGrowAndLength(VectorBase* v, const VectorBase* from) {
     v->grow = from->grow;
-    v->length = v->data != 0 ? from->length : 0;
+    v->length = v->data != nullptr ? from->length : 0;
 }
 
 void CopyPlayers(VectorBase* v, const VectorBase* from) {
@@ -320,14 +323,13 @@ std::uint32_t __fastcall TeamVector_Resize(VectorBase* self, void*, std::uint32_
 // Purpose: Inserts a copy of a player setup at a position of a vector of
 // them (NewGame and LoadSaveGame build the settings' list of players with it).
 std::uint32_t __fastcall PlayerVector_InsertAt(VectorBase* self, void*, std::int32_t index, const void* value) {
-    return InsertElement(self, index, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(value)),
-                         kPlayerOps);
+    return InsertElement(self, index, static_cast<const DirkPlayer*>(value), kPlayerOps);
 }
 
 // Purpose: Inserts a copy of a team at a position of the sorted vector of
 // teams (LoadSaveGame and the lobby).
 std::uint32_t __fastcall TeamVector_InsertAt(VectorBase* self, void*, std::int32_t index, const void* value) {
-    return InsertElement(self, index, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(value)), kTeamOps);
+    return InsertElement(self, index, static_cast<const CTeam*>(value), kTeamOps);
 }
 
 // Purpose: Copies the player setups of one team's player vector into
@@ -337,19 +339,19 @@ void __fastcall PlayerBareVector_CopyContents(VectorBase* self, void*, const Vec
     self->filled = from->filled;
     self->capacity = from->capacity;
     if (static_cast<std::int32_t>(self->capacity) <= 0) {
-        self->data = 0;
+        self->data = nullptr;
         return;
     }
     self->data = msvc6::GameOperatorNew(self->capacity * kPlayerSize);
-    if (self->data == 0) {
+    if (self->data == nullptr) {
         self->filled = 0;
         self->capacity = 0;  // (then the empty error hook 0x59f200)
         return;
     }
     for (std::int32_t i = 0; i < self->filled; ++i) {
-        const std::uint32_t to = ElementAt(reinterpret_cast<std::uintptr_t>(self->data), i, kPlayerSize);
-        if (to != 0) {
-            kPlayerOps.copy(to, ElementAt(reinterpret_cast<std::uintptr_t>(from->data), i, kPlayerSize));
+        DirkPlayer* const to = ElementAt<DirkPlayer>(self, i);
+        if (to != nullptr) {
+            kPlayerOps.copy(to, ElementAt<const DirkPlayer>(from, i));
         }
     }
 }
@@ -410,10 +412,7 @@ std::uint32_t __fastcall CTeam_AddPlayerId(CTeam* self, void*, std::int32_t id) 
             ids->length = capacity;
         }
     }
-    auto slot = [ids](std::int32_t k) {
-        return reinterpret_cast<std::int32_t*>(
-            static_cast<std::uintptr_t>(ElementAt(reinterpret_cast<std::uintptr_t>(ids->data), k, 4)));
-    };
+    auto slot = [ids](std::int32_t k) { return ElementAt<std::int32_t>(ids, k); };
     const auto length = static_cast<std::int32_t>(ids->length);
     if (index == length) {
         if (std::int32_t* to = slot(index); to != nullptr) {

@@ -59,7 +59,7 @@ std::uint32_t __fastcall LobbyPairVector_BareResize(::s3re::watcom::VectorBase* 
 std::uint32_t __fastcall LobbyVector_CheckIndex_5df6b0(::s3re::watcom::VectorBase* self, void*,
                                                        std::uint32_t index);  // watcom/lobby_vector_members.cpp
 std::uint32_t __fastcall LobbyPairVector_InsertAt2(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
-                                                   std::uint32_t value);  // watcom/server_data_vector.cpp
+                                                   const ::s3re::game::lobby::ServerData* value);  // watcom/server_data_vector.cpp
 std::uint32_t __fastcall VectorAssign_5e00a0(s3re::watcom::VectorBase* self, void*,
                                              const s3re::watcom::VectorBase* other);  // watcom/lobby_containers.cpp
 ::s3re::watcom::VectorBase* __fastcall VectorConstructor_5de090(::s3re::watcom::VectorBase* self, void*,
@@ -202,7 +202,9 @@ void CollectServers(Cleanups& c, LobbySession* session, std::uint8_t* frame, vol
         if (list->length != 0) {
             list->Find(Pointer(made), kFindPlace, &place);
         }
-        S3RE_CALL(kListInsertAt, watcom::LobbyPairVector_InsertAt2)(list, nullptr, place, made);
+        // (made: the constructor's EAX, the server built in the frame.)
+        S3RE_CALL(kListInsertAt, watcom::LobbyPairVector_InsertAt2)(
+            list, nullptr, place, reinterpret_cast<const lobby::ServerData*>(static_cast<std::uintptr_t>(made)));
         c.Pop();
         c.Push(kStringDestroy, server);
         c.Push(kStringTidyFree, second);

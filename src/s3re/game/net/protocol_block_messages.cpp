@@ -71,7 +71,7 @@ namespace s3re::watcom {
 std::uint32_t __fastcall LobbyMessageVector_IndexCheck(::s3re::watcom::VectorBase* self, void*,
                                                        std::int32_t index);  // watcom/protocol_vectors.cpp
 std::uint32_t __fastcall LobbyMessageVector_InsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
-                                                     std::uint32_t value);  // watcom/protocol_vectors.cpp
+                                                     const ::s3re::game::framework::CLMGeneric* value);  // watcom/protocol_vectors.cpp
 ::s3re::watcom::VectorBase* __fastcall VectorConstructor_60a070(::s3re::watcom::VectorBase* self, void*,
                                                                 std::uint32_t capacity,
                                                                 std::uint32_t grow);  // watcom/bare_vectors.cpp
@@ -166,7 +166,7 @@ std::uint32_t TakeMessage(framework::CMemoryBlock* block, CLMGeneric* message, M
     }
     if (static_cast<std::uint8_t>(message->GetId()) != kMessageIdMessage) {
         S3RE_CALL(kVectorInsertAt, watcom::LobbyMessageVector_InsertAt)(
-            list, nullptr, list->length, Word(message));
+            list, nullptr, list->length, message);
     }
     pos += message->GetSize();
     if (pos > BlockSize(block)) {

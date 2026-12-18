@@ -82,7 +82,7 @@ namespace s3re::watcom {
 struct IsvSList;
 struct SLink;
 std::uint32_t __fastcall LobbyMessageVector_InsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
-                                                     std::uint32_t value);  // watcom/protocol_vectors.cpp
+                                                     const ::s3re::game::framework::CLMGeneric* value);  // watcom/protocol_vectors.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -287,7 +287,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Send(lobby_protocol::PlayerProtoc
     }
     return S3RE_CALL(kSendQueueSend, watcom::LobbyMessageVector_InsertAt)(
         &self->sendQueue, nullptr, self->sendQueue.length,
-        message);
+        reinterpret_cast<const framework::CLMGeneric*>(static_cast<std::uintptr_t>(message)));
 }
 
 S3RE_HOOK(0x006062f0, Lobby_CPlayerProtocol_SetTimer_6062f0,decltype(&Lobby_CPlayerProtocol_SetTimer_6062f0), Original_Lobby_CPlayerProtocol_SetTimer_6062f0,

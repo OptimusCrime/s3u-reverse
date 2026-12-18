@@ -60,29 +60,29 @@ constexpr std::uint32_t kChunkDescriptionSize = 0x120;
 constexpr std::uint32_t kGamePlayerStatusSize = 0x18;
 constexpr std::uint32_t kUShortSize = 2;
 
-void CopyElement(std::uint32_t to, std::uint32_t from, std::uint32_t size) {
-    std::memmove(reinterpret_cast<void*>(to), reinterpret_cast<const void*>(from), size);
+void CopyElement(void* to, const void* from, std::uint32_t size) {
+    std::memmove(to, from, size);
 }
 
 // The resize part (also the growth step of insertAt). False when operator
 // new returned null.
 bool Reallocate(VectorBase* self, std::uint32_t n, std::uint32_t size, bool clampLength) {
     const std::int32_t keep = self->filled < static_cast<std::int32_t>(n) ? self->filled : static_cast<std::int32_t>(n);
-    std::uint32_t block = 0;
+    std::uint8_t* block = nullptr;
     if (n != 0) {
-        block = reinterpret_cast<std::uintptr_t>(msvc6::GameOperatorNew(n * size));
-        if (block == 0) {
+        block = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(n * size));
+        if (block == nullptr) {
             return false;
         }
         for (std::int32_t i = 0; i < keep; ++i) {
-            const std::uint32_t to = block + static_cast<std::uint32_t>(i) * size;
-            if (to != 0) {
-                CopyElement(to, reinterpret_cast<std::uintptr_t>(self->data) + static_cast<std::uint32_t>(i) * size, size);
+            std::uint8_t* const to = block + static_cast<std::uint32_t>(i) * size;
+            if (to != nullptr) {
+                CopyElement(to, self->BytesAt(static_cast<std::uint32_t>(i), size), size);
             }
         }
     }
     msvc6::GameOperatorDelete(self->data);
-    self->data = reinterpret_cast<void*>(block);
+    self->data = block;
     self->filled = keep;
     self->capacity = n;
     if (clampLength && self->length > n) {
@@ -91,7 +91,9 @@ bool Reallocate(VectorBase* self, std::uint32_t n, std::uint32_t size, bool clam
     return true;
 }
 
+// (value: the address of the element to insert, as the hooks get it.)
 std::uint32_t InsertAt(VectorBase* self, std::int32_t index, std::uint32_t value, std::uint32_t size) {
+    const void* const source = reinterpret_cast<const void*>(static_cast<std::uintptr_t>(value));
     if (index > static_cast<std::int32_t>(self->length)) {
         index = static_cast<std::int32_t>(self->length);
     } else if (index < 0) {
@@ -107,20 +109,20 @@ std::uint32_t InsertAt(VectorBase* self, std::int32_t index, std::uint32_t value
     }
     const auto at = static_cast<std::uint32_t>(index);
     if (at == self->length) {
-        const std::uint32_t to = reinterpret_cast<std::uintptr_t>(self->data) + at * size;
-        if (to != 0) {
-            CopyElement(to, value, size);
+        std::uint8_t* const to = self->BytesAt(at, size);
+        if (to != nullptr) {
+            CopyElement(to, source, size);
         }
     } else {
-        const std::uint32_t last = reinterpret_cast<std::uintptr_t>(self->data) + self->length * size;
-        if (last != 0) {
+        std::uint8_t* const last = self->BytesAt(self->length, size);
+        if (last != nullptr) {
             CopyElement(last, last - size, size);
         }
         for (std::int32_t k = static_cast<std::int32_t>(self->length) - 2; k >= index; --k) {
-            const std::uint32_t from = reinterpret_cast<std::uintptr_t>(self->data) + static_cast<std::uint32_t>(k) * size;
+            std::uint8_t* const from = self->BytesAt(static_cast<std::uint32_t>(k), size);
             CopyElement(from + size, from, size);
         }
-        CopyElement(reinterpret_cast<std::uintptr_t>(self->data) + at * size, value, size);
+        CopyElement(self->BytesAt(at, size), source, size);
     }
     ++self->length;
     ++self->filled;

@@ -74,12 +74,9 @@ constexpr std::uint8_t kFrozen = 0xff;
 using RunningSession = game::framework::CRunningSession;
 static_assert(sizeof(RunningSession) == kElementBytes);
 
-std::uint32_t Word(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-RunningSession* Element(std::uint32_t data, std::int32_t i) {
-    return reinterpret_cast<RunningSession*>(static_cast<std::uintptr_t>(data) +
-                                             static_cast<std::uint32_t>(i) * kElementBytes);
+// The element at index of a block.
+RunningSession* Element(void* data, std::int32_t i) {
+    return static_cast<RunningSession*>(data) + i;
 }
 
 // The inlined ~CRunningSession: its string destroyed (0x463603..0x4636cb).
@@ -151,10 +148,10 @@ void CopyName(String* to, const String* x, std::uint8_t allocator) {
 // (emptied with 0 whenever the list is reset).
 std::uint32_t __fastcall RunningSessionVector_BareResize(VectorBase* self, void*, std::uint32_t n) {
     const std::int32_t keep = self->filled < static_cast<std::int32_t>(n) ? self->filled : static_cast<std::int32_t>(n);
-    std::uint32_t block = 0;
+    RunningSession* block = nullptr;
     if (n != 0) {
-        block = Word(msvc6::GameOperatorNew(n * kElementBytes));
-        if (block == 0) {
+        block = static_cast<RunningSession*>(msvc6::GameOperatorNew(n * kElementBytes));
+        if (block == nullptr) {
             return 0;  // (after the library's empty error hook 0x59f200)
         }
         for (std::int32_t i = 0; i < keep; ++i) {
@@ -162,7 +159,7 @@ std::uint32_t __fastcall RunningSessionVector_BareResize(VectorBase* self, void*
             if (to == nullptr) {
                 continue;
             }
-            const RunningSession* const from = Element(reinterpret_cast<std::uintptr_t>(self->data), i);
+            const RunningSession* const from = Element(self->data, i);
             to->desc = from->desc;
             to->name.allocator = static_cast<std::uint8_t>(n);
             to->name.ptr = nullptr;
@@ -172,11 +169,11 @@ std::uint32_t __fastcall RunningSessionVector_BareResize(VectorBase* self, void*
         }
     }
     for (std::int32_t i = 0; i < self->filled; ++i) {
-        DestroyName(&Element(reinterpret_cast<std::uintptr_t>(self->data), i)->name);
+        DestroyName(&Element(self->data, i)->name);
     }
     msvc6::GameOperatorDelete(self->data);
     self->filled = keep;
-    self->data = reinterpret_cast<void*>(block);
+    self->data = block;
     self->capacity = n;
     return 1;
 }
@@ -188,24 +185,25 @@ std::uint32_t __fastcall RunningSessionVector_CopyPart(VectorBase* self, void*, 
     self->filled = from->filled;
     self->capacity = from->capacity;
     if (static_cast<std::int32_t>(self->capacity) <= 0) {
-        self->data = 0;
+        self->data = nullptr;
         return self->capacity;
     }
     self->data = msvc6::GameOperatorNew(self->capacity * kElementBytes);
-    if (self->data == 0) {
+    if (self->data == nullptr) {
         self->filled = 0;
         self->capacity = 0;  // (then the library's empty error hook 0x59f200)
         return 0;
     }
     std::int32_t i = 0;
     for (; i < self->filled; ++i) {
-        RunningSession* const to = Element(reinterpret_cast<std::uintptr_t>(self->data), i);
+        RunningSession* const to = Element(self->data, i);
         if (to == nullptr) {
             continue;
         }
-        const RunningSession* const element = Element(reinterpret_cast<std::uintptr_t>(from->data), i);
+        const RunningSession* const element = Element(from->data, i);
         to->desc = element->desc;
-        CopyName(&to->name, &element->name, static_cast<std::uint8_t>(Word(from)));
+        // (The allocator byte: the low byte of `from`'s address, in the same stack slot.)
+        CopyName(&to->name, &element->name, static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(from)));
     }
     return static_cast<std::uint32_t>(self->filled);
 }
@@ -339,8 +337,8 @@ int Compare(test::Context& ctx, ResizeFn resize, int cases, CopyPartFn copy = &R
 // Wrong: a count of 0xfd is not shared.
 std::uint32_t __fastcall WrongCopy(VectorBase* self, void* edx, const VectorBase* from) {
     const std::uint32_t result = RunningSessionVector_CopyPart(self, edx, from);
-    if (self->data != 0 && self->filled > 0) {
-        String& name = Element(reinterpret_cast<std::uintptr_t>(self->data), 0)->name;
+    if (self->data != nullptr && self->filled > 0) {
+        String& name = Element(self->data, 0)->name;
         if (name.ptr != nullptr && static_cast<std::uint8_t>(name.ptr[-1]) == 1) {
             name.ptr[-1] = 0;  // as if the copy had not shared the buffer (count 0 before)
         }
@@ -350,8 +348,8 @@ std::uint32_t __fastcall WrongCopy(VectorBase* self, void* edx, const VectorBase
 
 // Wrong: the shared check misses count 1 (split only from 2 up).
 std::uint32_t __fastcall WrongResize(VectorBase* self, void* edx, std::uint32_t n) {
-    for (std::int32_t i = 0; i < self->filled && self->data != 0; ++i) {
-        char* const ptr = Element(reinterpret_cast<std::uintptr_t>(self->data), i)->name.ptr;
+    for (std::int32_t i = 0; i < self->filled && self->data != nullptr; ++i) {
+        char* const ptr = Element(self->data, i)->name.ptr;
         if (ptr != nullptr && ptr[-1] == 1 && n != 0 && !g_choices.newFails) {
             ptr[-1] = 0;
         }

@@ -39,6 +39,7 @@
 
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
+#include "game/net/lobby_client_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
@@ -65,7 +66,7 @@ namespace s3re::watcom {
                                                                 std::uint32_t capacity,
                                                                 std::uint32_t grow);  // watcom/bare_vectors.cpp
 std::uint32_t __fastcall LobbyImageVector_InsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
-                                                   std::uint32_t value);  // watcom/lobby_image_vectors.cpp
+                                                   const ::s3re::game::lobby::ImageDescription* value);  // watcom/lobby_image_vectors.cpp
 std::uint32_t __fastcall ElementVectorDestructor_5de5e0(::s3re::watcom::VectorBase* self,
                                                         void*);  // watcom/element_vectors.cpp
 ::s3re::watcom::VectorBase* __fastcall VectorConstructor_414510(::s3re::watcom::VectorBase* self, void*,
@@ -99,14 +100,7 @@ constexpr std::uint32_t kFirstField = 4;  // the cursor's start (after the messa
 constexpr std::uint32_t kListCapacity = 10;
 constexpr std::uint32_t kListGrow = 5;
 
-#pragma pack(push, 1)
-struct ImageDescription {  // Lobby::CImageDescription (0x18 bytes)
-    std::uint32_t f00;
-    std::uint32_t f04;
-    String text;  // +8
-};
-#pragma pack(pop)
-static_assert(sizeof(ImageDescription) == 0x18);
+using lobby::ImageDescription;  // Lobby::CImageDescription (0x18 bytes)
 
 using Fn1 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 using Fn2 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
@@ -186,15 +180,15 @@ VectorBase* __fastcall Lobby_CLMImageList_GetImageList(s3re::game::framework::CL
         __try {
             const auto count = static_cast<std::int32_t>(ReadDword(self, &cursor));
             for (std::int32_t i = count; i > 0; --i) {
-                image.f00 = ReadDword(self, &cursor);
-                image.f04 = ReadDword(self, &cursor);
+                image.id = ReadDword(self, &cursor);
+                image.second = ReadDword(self, &cursor);
                 tempLive = true;
                 const String* read = ReadString(self, &temp, &cursor);
-                msvc6::String_AssignSubstr(&image.text, nullptr, read, 0, msvc6::detail::Npos());
+                msvc6::String_AssignSubstr(&image.name, nullptr, read, 0, msvc6::detail::Npos());
                 tempLive = false;
                 DestroyWithCall(&temp);
                 S3RE_CALL(kImageVectorInsertAt, watcom::LobbyImageVector_InsertAt)(
-                    &list, nullptr, list.length, Word(&image));
+                    &list, nullptr, list.length, &image);
             }
             resultBegun = true;
             CopyResult(result, &list, kImageVectorConstruct, vtables::kWCValOrderedVector_CImageDescription,
@@ -212,7 +206,7 @@ VectorBase* __fastcall Lobby_CLMImageList_GetImageList(s3re::game::framework::CL
                         result, nullptr);
                 }
             }
-            DestroyWithCall(&image.text);
+            DestroyWithCall(&image.name);
         }
     } __finally {
         list.vtable = vtables::kWCVectorBase_CImageDescription;
@@ -362,9 +356,9 @@ Outcome RunOne(ReaderFn fn, const std::vector<std::uint8_t>& bytes, bool images)
     for (std::uint32_t i = 0; result.data != 0 && i < result.length && i < 8; ++i) {
         const ImageDescription* const element = reinterpret_cast<const ImageDescription*>(result.Bytes() + i * size);
         if (images) {
-            out.contents.push_back(element->f00);
-            out.contents.push_back(element->f04);
-            TextContents(element->text, &out.contents);
+            out.contents.push_back(element->id);
+            out.contents.push_back(element->second);
+            TextContents(element->name, &out.contents);
         } else {
             TextContents(*reinterpret_cast<const msvc6::String*>(element), &out.contents);
         }

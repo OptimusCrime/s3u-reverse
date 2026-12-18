@@ -42,6 +42,8 @@
 
 #include "game/call.h"
 #include "game/debug_log.h"
+#include "game/framework/virtuals.h"
+#include "game/net/lobby_client_layout.h"
 #include "game/net/socket_address.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
@@ -51,6 +53,7 @@
 
 #include <windows.h>
 
+#include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <vector>
@@ -63,6 +66,8 @@ s3re::game::lobby::SocketAddress* __fastcall Lobby_CSocketAddress_Copy(lobby::So
 namespace s3re::watcom {
 
 using msvc6::String;
+using game::lobby::ServerData;
+using game::lobby::SocketAddress;
 
 using PairVectorFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint32_t a);
 
@@ -73,23 +78,21 @@ std::uint32_t __fastcall SocketAddressVector_BareResize(VectorBase* self, void* 
 
 namespace {
 
-constexpr std::uint32_t kPairBytes = 0x20;      // two strings
-constexpr std::uint32_t kSecondText = 0x10;     // the second string
-constexpr std::uint32_t kAddressBytes = 0x24;   // Lobby::CSocketAddress
-constexpr std::uint32_t kHostName = 0x14;       // its host name string
+constexpr std::uint32_t kPairBytes = sizeof(ServerData);        // two strings
+constexpr std::uint32_t kAddressBytes = sizeof(SocketAddress);  // Lobby::CSocketAddress
 constexpr std::uint32_t kLiteralNpos = 0xFFFFFFFFu;  // the copies pass a literal -1
 constexpr std::uintptr_t kDebugLog = 0x00428720;     // DebugLog (a bare `ret` in this build)
 constexpr std::uintptr_t kAddressCopy = 0x005ecd50;  // CSocketAddress(const CSocketAddress&)
 
-std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
+// The element at index of a vector's block.
 template <typename T>
-T* AsPointer(std::uint32_t value) {
-    return reinterpret_cast<T*>(static_cast<std::uintptr_t>(value));
+T* ElementAt(const VectorBase* vector, std::uint32_t index) {
+    return static_cast<T*>(vector->data) + index;
 }
-String* Text(std::uint32_t address) { return AsPointer<String>(address); }
 
-void CallDebugLog(std::uint32_t a, std::uint32_t b) {
-    S3RE_CALL(kDebugLog, game::Hooked_DebugLog)(reinterpret_cast<const char*>(static_cast<std::uintptr_t>(a)), b);
+// (The original passes the vector and the element; DebugLog ignores them.)
+void CallDebugLog(const void* vector, const void* element) {
+    S3RE_CALL(kDebugLog, game::Hooked_DebugLog)(static_cast<const char*>(vector), element);
 }
 
 void CallTidyFree(String* text) {
@@ -106,24 +109,24 @@ void MakeEmpty(String* text, std::uint8_t allocator) {
 
 // The second string of a pair made in an unbuilt slot; ~string on the first
 // when that throws.
-void CopySecond(std::uint32_t to, std::uint32_t from, std::uint8_t allocator, std::uint32_t npos) {
+void CopySecond(ServerData* to, const ServerData* from, std::uint8_t allocator, std::uint32_t npos) {
     __try {
-        MakeEmpty(Text(to + kSecondText), allocator);
-        msvc6::String_AssignSubstr(Text(to + kSecondText), nullptr, Text(from + kSecondText), 0, npos);
+        MakeEmpty(&to->address, allocator);
+        msvc6::String_AssignSubstr(&to->address, nullptr, &from->address, 0, npos);
     } __finally {
         if (AbnormalTermination()) {
-            msvc6::String_Destroy(Text(to), nullptr);
+            msvc6::String_Destroy(&to->name, nullptr);
         }
     }
 }
 
 // A pair copied into an unbuilt slot by the bare resize: the first string by
 // _Tidy(false) and assign (DebugLog if that throws), the second inline.
-void ResizeCopyPair(std::uint32_t to, std::uint32_t from, std::uint8_t allocator, std::uint32_t logArg) {
+void ResizeCopyPair(ServerData* to, const ServerData* from, std::uint8_t allocator, const void* logArg) {
     __try {
-        Text(to)->allocator = allocator;
-        msvc6::String_Tidy(Text(to), nullptr, 0);
-        msvc6::String_AssignSubstr(Text(to), nullptr, Text(from), 0, kLiteralNpos);
+        to->name.allocator = allocator;
+        msvc6::String_Tidy(&to->name, nullptr, 0);
+        msvc6::String_AssignSubstr(&to->name, nullptr, &from->name, 0, kLiteralNpos);
     } __finally {
         if (AbnormalTermination()) {
             CallDebugLog(logArg, to);
@@ -134,10 +137,10 @@ void ResizeCopyPair(std::uint32_t to, std::uint32_t from, std::uint8_t allocator
 
 // A pair copied into an unbuilt slot by the base copy: both strings emptied
 // inline and assigned.
-void BaseCopyPair(std::uint32_t to, std::uint32_t from, std::uint8_t allocator, std::uint32_t logArg) {
+void BaseCopyPair(ServerData* to, const ServerData* from, std::uint8_t allocator, const void* logArg) {
     __try {
-        MakeEmpty(Text(to), allocator);
-        msvc6::String_AssignSubstr(Text(to), nullptr, Text(from), 0, kLiteralNpos);
+        MakeEmpty(&to->name, allocator);
+        msvc6::String_AssignSubstr(&to->name, nullptr, &from->name, 0, kLiteralNpos);
     } __finally {
         if (AbnormalTermination()) {
             CallDebugLog(logArg, to);
@@ -148,8 +151,8 @@ void BaseCopyPair(std::uint32_t to, std::uint32_t from, std::uint8_t allocator, 
 
 // The second string of an old pair destroyed: erase(0, npos) (_Tidy_free on
 // it, then ~string on the first, if that throws) and an inlined _Tidy(true).
-void DestroySecond(std::uint32_t element) {
-    String* const second = Text(element + kSecondText);
+void DestroySecond(ServerData* element) {
+    String* const second = &element->address;
     __try {
         __try {
             msvc6::String_Erase(second, nullptr, 0, msvc6::detail::Npos());
@@ -161,15 +164,15 @@ void DestroySecond(std::uint32_t element) {
         msvc6::detail::TidyFreeReturningEax(second);
     } __finally {
         if (AbnormalTermination()) {
-            msvc6::String_Destroy(Text(element), nullptr);
+            msvc6::String_Destroy(&element->name, nullptr);
         }
     }
 }
 
 // An old pair destroyed.
-void DestroyPair(std::uint32_t element) {
+void DestroyPair(ServerData* element) {
     DestroySecond(element);
-    String* const first = Text(element);
+    String* const first = &element->name;
     __try {
         msvc6::String_Erase(first, nullptr, 0, msvc6::detail::Npos());
     } __finally {
@@ -181,9 +184,9 @@ void DestroyPair(std::uint32_t element) {
 }
 
 // A CSocketAddress copied into an unbuilt slot (DebugLog if that throws).
-void CopyAddress(std::uint32_t to, std::uint32_t from, std::uint32_t logArg) {
+void CopyAddress(SocketAddress* to, const SocketAddress* from, const void* logArg) {
     __try {
-        reinterpret_cast<game::lobby::SocketAddress *>(to)->Copy(reinterpret_cast<const s3re::game::lobby::SocketAddress *>(from));
+        to->Copy(from);
     } __finally {
         if (AbnormalTermination()) {
             CallDebugLog(logArg, to);
@@ -223,25 +226,25 @@ S3RE_HOOK(0x005deca0, SocketAddressVector_BareResize, decltype(&SocketAddressVec
 // records, probably) to n entries, keeping the first ones.
 std::uint32_t __fastcall LobbyPairVector_BareResize(VectorBase* self, void* /*edx*/, std::uint32_t n) {
     const std::int32_t keep = self->filled < static_cast<std::int32_t>(n) ? self->filled : static_cast<std::int32_t>(n);
-    std::uint32_t block = 0;
+    ServerData* block = nullptr;
     if (n != 0) {
-        block = Word(msvc6::GameOperatorNew(n * kPairBytes));
-        if (block == 0) {
+        block = static_cast<ServerData*>(msvc6::GameOperatorNew(n * kPairBytes));
+        if (block == nullptr) {
             return 0;  // (after the library's empty error hook 0x59f200)
         }
         for (std::int32_t i = 0; i < keep; ++i) {
-            const std::uint32_t offset = static_cast<std::uint32_t>(i) * kPairBytes;
-            if (block + offset != 0) {
-                ResizeCopyPair(block + offset, reinterpret_cast<std::uintptr_t>(self->data) + offset, static_cast<std::uint8_t>(n), Word(self));
+            if (block + i != nullptr) {
+                ResizeCopyPair(block + i, ElementAt<ServerData>(self, static_cast<std::uint32_t>(i)),
+                               static_cast<std::uint8_t>(n), self);
             }
         }
     }
     for (std::int32_t i = 0; i < self->filled; ++i) {
-        DestroyPair(reinterpret_cast<std::uintptr_t>(self->data) + static_cast<std::uint32_t>(i) * kPairBytes);
+        DestroyPair(ElementAt<ServerData>(self, static_cast<std::uint32_t>(i)));
     }
     msvc6::GameOperatorDelete(self->data);
     self->filled = keep;
-    self->data = reinterpret_cast<void*>(block);
+    self->data = block;
     self->capacity = n;
     return 1;
 }
@@ -253,21 +256,22 @@ std::uint32_t __fastcall LobbyPairVector_CopyPart(VectorBase* self, void* /*edx*
     self->filled = from->filled;
     self->capacity = from->capacity;
     if (static_cast<std::int32_t>(self->capacity) <= 0) {
-        self->data = 0;
+        self->data = nullptr;
         return self->capacity;
     }
     self->data = msvc6::GameOperatorNew(self->capacity * kPairBytes);
-    if (self->data == 0) {
+    if (self->data == nullptr) {
         self->filled = 0;
         self->capacity = 0;  // (then the library's empty error hook 0x59f200)
         return 0;
     }
     std::int32_t i = 0;
     for (; i < self->filled; ++i) {
-        const std::uint32_t offset = static_cast<std::uint32_t>(i) * kPairBytes;
-        const std::uint32_t to = reinterpret_cast<std::uintptr_t>(self->data) + offset;
-        if (to != 0) {
-            BaseCopyPair(to, reinterpret_cast<std::uintptr_t>(from->data) + offset, static_cast<std::uint8_t>(Word(from)), Word(from));
+        ServerData* const to = ElementAt<ServerData>(self, static_cast<std::uint32_t>(i));
+        if (to != nullptr) {
+            // (The allocator byte: the low byte of `from`'s address, in the same stack slot.)
+            BaseCopyPair(to, ElementAt<const ServerData>(from, static_cast<std::uint32_t>(i)),
+                         static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(from)), from);
         }
     }
     return static_cast<std::uint32_t>(i);
@@ -277,25 +281,24 @@ std::uint32_t __fastcall LobbyPairVector_CopyPart(VectorBase* self, void* /*edx*
 // keeping the first ones.
 std::uint32_t __fastcall SocketAddressVector_BareResize(VectorBase* self, void* /*edx*/, std::uint32_t n) {
     const std::int32_t keep = self->filled < static_cast<std::int32_t>(n) ? self->filled : static_cast<std::int32_t>(n);
-    std::uint32_t block = 0;
+    SocketAddress* block = nullptr;
     if (n != 0) {
-        block = Word(msvc6::GameOperatorNew(n * kAddressBytes));
-        if (block == 0) {
+        block = static_cast<SocketAddress*>(msvc6::GameOperatorNew(n * kAddressBytes));
+        if (block == nullptr) {
             return 0;  // (after the library's empty error hook 0x59f200)
         }
         for (std::int32_t i = 0; i < keep; ++i) {
-            const std::uint32_t offset = static_cast<std::uint32_t>(i) * kAddressBytes;
-            if (block + offset != 0) {
-                CopyAddress(block + offset, reinterpret_cast<std::uintptr_t>(self->data) + offset, Word(self));
+            if (block + i != nullptr) {
+                CopyAddress(block + i, ElementAt<SocketAddress>(self, static_cast<std::uint32_t>(i)), self);
             }
         }
     }
     for (std::int32_t i = 0; i < self->filled; ++i) {
-        DestroyHostName(Text(reinterpret_cast<std::uintptr_t>(self->data) + static_cast<std::uint32_t>(i) * kAddressBytes + kHostName));
+        DestroyHostName(&ElementAt<SocketAddress>(self, static_cast<std::uint32_t>(i))->host);
     }
     msvc6::GameOperatorDelete(self->data);
     self->filled = keep;
-    self->data = reinterpret_cast<void*>(block);
+    self->data = block;
     self->capacity = n;
     return 1;
 }
@@ -331,8 +334,13 @@ struct Kind {
     bool address;
 };
 
-constexpr Kind kPair{kPairBytes, {0, kSecondText}, 2, false};
-constexpr Kind kAddress{kAddressBytes, {kHostName, 0}, 1, true};
+constexpr Kind kPair{kPairBytes, {offsetof(ServerData, name), offsetof(ServerData, address)}, 2, false};
+constexpr Kind kAddress{kAddressBytes, {offsetof(SocketAddress, host), 0}, 1, true};
+
+// An element's string at an offset (the kinds' elements as bytes).
+String* TextAt(std::uint8_t* element, std::uint32_t offset) {
+    return reinterpret_cast<String*>(element + offset);
+}
 
 struct StringSpec {
     bool none;
@@ -401,9 +409,9 @@ bool IsText(const Kind& kind, std::uint32_t offset) {
     return false;
 }
 
-std::uint32_t BuildBlock(int which) {
+void* BuildBlock(int which) {
     if (!g_case.block[which]) {
-        return 0;
+        return nullptr;
     }
     const Kind& kind = *g_case.kind;
     auto* const block = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(kMaxElements * kind.bytes));
@@ -411,11 +419,14 @@ std::uint32_t BuildBlock(int which) {
         std::uint8_t* const element = block + i * kind.bytes;
         std::memcpy(element, g_case.bytes[which][i], kind.bytes);
         for (std::uint32_t t = 0; t < kind.textCount; ++t) {
-            Build(reinterpret_cast<String*>(element + kind.texts[t]), g_case.specs[which][i][t]);
+            Build(TextAt(element, kind.texts[t]), g_case.specs[which][i][t]);
         }
     }
-    return Word(block);
+    return block;
 }
+
+// A block's place after it was taken: a marker (its elements were compared).
+void* const kTakenBlock = reinterpret_cast<void*>(0xB10C);
 
 struct Run {
     std::uint32_t eax = 0;
@@ -425,62 +436,62 @@ struct Run {
 
 // `sources`: the old block for a resize (copied address allocator bytes are
 // taken relative to their source element), else 0.
-void TakeBlock(VectorBase* vector, std::uint32_t elements, std::uint32_t sources, std::vector<std::uint32_t>* out) {
+void TakeBlock(VectorBase* vector, std::uint32_t elements, const std::uint8_t* sources,
+               std::vector<std::uint32_t>* out) {
     const Kind& kind = *g_case.kind;
-    if (vector->data == 0) {
+    if (vector->data == nullptr) {
         out->push_back(0);
         return;
     }
     out->push_back(0xB10C);
     for (std::uint32_t i = 0; i < elements && i < kMaxElements; ++i) {
-        const std::uint32_t element = reinterpret_cast<std::uintptr_t>(vector->data) + i * kind.bytes;
+        std::uint8_t* const element = vector->BytesAt(i, kind.bytes);
         for (std::uint32_t b = 0; b < kind.bytes; ++b) {
             if (!IsText(kind, b)) {
-                out->push_back(*AsPointer<const std::uint8_t>(element + b));
+                out->push_back(element[b]);
             }
         }
         for (std::uint32_t t = 0; t < kind.textCount; ++t) {
-            String* const s = Text(element + kind.texts[t]);
-            if (kind.address && sources != 0) {
-                s->allocator = static_cast<std::uint8_t>(s->allocator - static_cast<std::uint8_t>(sources + i * kind.bytes));
+            String* const s = TextAt(element, kind.texts[t]);
+            if (kind.address && sources != nullptr) {
+                const auto source = reinterpret_cast<std::uintptr_t>(sources + i * kind.bytes);
+                s->allocator = static_cast<std::uint8_t>(s->allocator - static_cast<std::uint8_t>(source));
             }
             Contents(*s, out);
         }
     }
-    vector->data = reinterpret_cast<void*>(0xB10C);  // leaked: a few bytes per case
+    vector->data = kTakenBlock;  // leaked: a few bytes per case
 }
 
-Run RunOne(PairVectorFn fn, const std::vector<std::uint8_t>& start) {
+Run RunOne(PairVectorFn resize, PairCopyFn copy, const std::vector<std::uint8_t>& start) {
     Run run;
     static std::vector<std::uint8_t> scratch;
     scratch = start;
     std::uint8_t* const base = scratch.data();
     auto* const self = reinterpret_cast<VectorBase*>(base + kSelfAt);
     auto* const from = reinterpret_cast<VectorBase*>(base + kFromAt);
-    self->data = g_case.copy ? self->data : reinterpret_cast<void*>(BuildBlock(0));
-    from->data = reinterpret_cast<void*>(BuildBlock(1));
-    const std::uint32_t oldData = reinterpret_cast<std::uintptr_t>(self->data);
-    const std::uint32_t arg = g_case.copy ? Word(from) : g_case.arg;
-    run.eax = fn(self, nullptr, arg);
+    if (!g_case.copy) {
+        self->data = BuildBlock(0);
+    }
+    from->data = BuildBlock(1);
+    const std::uint8_t* const oldData = self->Bytes();
+    run.eax = g_case.copy ? copy(self, nullptr, from) : resize(self, nullptr, g_case.arg);
     const std::int32_t copied = self->filled < static_cast<std::int32_t>(self->capacity)
                                     ? self->filled
                                     : static_cast<std::int32_t>(self->capacity);
     if (g_case.copy || run.eax != 0) {
-        TakeBlock(self, copied > 0 ? static_cast<std::uint32_t>(copied) : 0, g_case.copy ? 0 : oldData,
+        TakeBlock(self, copied > 0 ? static_cast<std::uint32_t>(copied) : 0, g_case.copy ? nullptr : oldData,
                   &run.contents);
-    } else if (self->data != 0) {
-        self->data = reinterpret_cast<void*>(0xB10C);  // unchanged (operator new failed)
+    } else if (self->data != nullptr) {
+        self->data = kTakenBlock;  // unchanged (operator new failed)
     }
-    TakeBlock(from, kMaxElements, 0, &run.contents);
+    TakeBlock(from, kMaxElements, nullptr, &run.contents);
     run.world = scratch;
     return run;
 }
 
 void Compare(test::Context& ctx, const Kind& kind, PairVectorFn originalResize, PairVectorFn resize,
-             PairCopyFn originalCopyFn, PairCopyFn copyFn, int cases) {
-    // RunOne passes the source as a number.
-    const PairVectorFn originalCopy = reinterpret_cast<PairVectorFn>(originalCopyFn);
-    const PairVectorFn copy = reinterpret_cast<PairVectorFn>(copyFn);
+             PairCopyFn originalCopy, PairCopyFn copy, int cases) {
     std::vector<std::uint8_t> start(kWorldBytes);
     g_case.kind = &kind;
     for (int n = 0; n < cases; ++n) {
@@ -511,8 +522,8 @@ void Compare(test::Context& ctx, const Kind& kind, PairVectorFn originalResize, 
             v->filled = g_case.filled[w];
             v->capacity = g_case.capacity[w];
         }
-        const Run a = RunOne(g_case.copy ? originalCopy : originalResize, start);
-        const Run b = RunOne(g_case.copy ? copy : resize, start);
+        const Run a = RunOne(originalResize, originalCopy, start);
+        const Run b = RunOne(resize, copy, start);
         bool same = S3RE_EXPECT_EQ(a.eax, b.eax);
         same &= S3RE_EXPECT(a.contents == b.contents);
         same &= S3RE_EXPECT(a.world == b.world);
@@ -528,8 +539,8 @@ void Compare(test::Context& ctx, const Kind& kind, PairVectorFn originalResize, 
 // Wrong: the second string's allocator byte from n + 1.
 std::uint32_t __fastcall WrongPairResize(VectorBase* self, void* edx, std::uint32_t n) {
     const std::uint32_t eax = LobbyPairVector_BareResize(self, edx, n);
-    if (eax != 0 && self->data != 0 && self->filled > 0) {
-        Text(reinterpret_cast<std::uintptr_t>(self->data) + kSecondText)->allocator = static_cast<std::uint8_t>(n + 1);
+    if (eax != 0 && self->data != nullptr && self->filled > 0) {
+        ElementAt<ServerData>(self, 0)->address.allocator = static_cast<std::uint8_t>(n + 1);
     }
     return eax;
 }
@@ -614,7 +625,7 @@ struct LobbyRecord {
 static_assert(sizeof(LobbyRecord) == kRecordBytes, "must match the game's layout");
 
 LobbyRecord* Record(const VectorBase* v, std::int32_t i) {
-    return AsPointer<LobbyRecord>(reinterpret_cast<std::uintptr_t>(v->data) + static_cast<std::uint32_t>(i) * kRecordBytes);
+    return static_cast<LobbyRecord*>(v->data) + i;
 }
 
 }  // namespace
@@ -631,8 +642,7 @@ std::uint32_t __fastcall LobbyRecordVector_RemoveAt(VectorBase* self, void* /*ed
         to->c = from->c;
     }
     LobbyRecord* const last = Record(self, static_cast<std::int32_t>(self->length) - 1);
-    using DestructorFn = void(__fastcall*)(LobbyRecord* self, void* edx, std::uint32_t flags);
-    (*AsPointer<const DestructorFn>(last->vtable))(last, nullptr, 0);
+    game::framework::DestructorOf(last).DeletingDestructor(0);
     --self->length;
     --self->filled;
     return static_cast<std::uint32_t>(self->filled);
@@ -650,7 +660,7 @@ namespace {
 std::vector<std::uint32_t> g_destructions;
 
 void __fastcall RecordDestructor(LobbyRecord* self, void* /*edx*/, std::uint32_t flags) {
-    g_destructions.push_back(Word(self));
+    g_destructions.push_back(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self)));
     g_destructions.push_back(flags);
 }
 
@@ -678,7 +688,7 @@ bool CompareRemove(test::Context& ctx, RecordRemoveFn remove, int cases) {
             for (std::uint32_t i = 0; i < kMaxElements; ++i) {
                 auto* const record = reinterpret_cast<LobbyRecord*>(block + i * kRecordBytes);
                 std::memcpy(record, bytes[i], kRecordBytes);
-                record->vtable = Word(kFakeRecordVtable);
+                record->vtable = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(kFakeRecordVtable));
                 Build(&record->text, specs[i]);
             }
             v.data = block;
@@ -689,10 +699,12 @@ bool CompareRemove(test::Context& ctx, RecordRemoveFn remove, int cases) {
                 out[side].insert(out[side].end(), {record->vtable, record->a, record->b, record->c});
                 Contents(record->text, &out[side]);
             }
+            // (Destroyed records as offsets in the block.)
+            const auto first = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(block));
             for (const std::uint32_t d : g_destructions) {
-                out[side].push_back(d - (d >= reinterpret_cast<std::uintptr_t>(v.data) && d < reinterpret_cast<std::uintptr_t>(v.data) + kMaxElements * kRecordBytes ? reinterpret_cast<std::uintptr_t>(v.data) : 0));
+                out[side].push_back(d - (d >= first && d < first + kMaxElements * kRecordBytes ? first : 0));
             }
-            v.data = 0;
+            v.data = nullptr;
             out[side].insert(out[side].end(), reinterpret_cast<const std::uint32_t*>(&v),
                              reinterpret_cast<const std::uint32_t*>(&v) + sizeof(v) / 4);
         }

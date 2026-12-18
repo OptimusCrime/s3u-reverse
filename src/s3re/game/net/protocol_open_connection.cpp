@@ -60,7 +60,7 @@ void __fastcall Lobby_CPlayerIndex_Answer(s3re::game::lobby_protocol::PlayerInde
 namespace s3re::watcom {
 std::uint32_t __fastcall LobbyPlayerIndexVector_InsertAt(::s3re::watcom::VectorBase* self, void*,
                                                          std::int32_t index,
-                                                         std::uint32_t value);  // watcom/protocol_vectors.cpp
+                                                         const ::s3re::game::lobby_protocol::PlayerIndex* value);  // watcom/protocol_vectors.cpp
 std::uint32_t __fastcall LobbyPlayerIndexVector_BareResize(::s3re::watcom::VectorBase* self, void*,
                                                            std::uint32_t n);  // watcom/protocol_vectors.cpp
 }  // namespace s3re::watcom
@@ -178,7 +178,7 @@ void __fastcall Lobby_CLobbyProtocol_OnOpenConnection(lobby_protocol::LobbyProto
         probe.Construct(key);
         __try {
             S3RE_CALL(kPlayerIndexInsertAt, watcom::LobbyPlayerIndexVector_InsertAt)(
-                players, nullptr, players->length, Word(&probe));
+                players, nullptr, players->length, &probe);
         } __finally {
             probe.Destroy();
         }

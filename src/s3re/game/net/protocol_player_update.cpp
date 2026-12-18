@@ -94,7 +94,7 @@ SkipListIterBase* __fastcall SkipListIterConstructor_609fd0(
 std::uint32_t __fastcall SkipListIter_Increment(SkipListIterBase* self, void*);       // watcom/list_iterators.cpp
 std::uint32_t __fastcall LobbyMessageBlockVector_InsertAt(::s3re::watcom::VectorBase* self, void*,
                                                           std::int32_t index,
-                                                          std::uint32_t value);  // watcom/protocol_vectors.cpp
+                                                          const ::s3re::game::framework::CLMMessageBlock* value);  // watcom/protocol_vectors.cpp
 }  // namespace s3re::watcom
 namespace s3re::msvc6 {
 void Crt_OperatorDelete();  // msvc6/crt_heap.cpp
@@ -248,8 +248,8 @@ void __fastcall Lobby_CPlayerProtocol_Update(PlayerProtocol* p, void* /*edx*/, s
                         continue;
                     }
                     framework::CLMMessageBlock second;
-                    const std::uint32_t value =
-                        reinterpret_cast<std::uint32_t>(S3RE_CALL(kIteratorValue, Lobby_MessageBlockIterator_Value)(&it, nullptr, &second));
+                    const framework::CLMMessageBlock* const value =
+                        S3RE_CALL(kIteratorValue, Lobby_MessageBlockIterator_Value)(&it, nullptr, &second);
                     c.Push(kBlockDestroy, &second);
                     S3RE_CALL(kResendInsertAt, watcom::LobbyMessageBlockVector_InsertAt)(&resend, nullptr, resend.length, value);
                     c.Pop();

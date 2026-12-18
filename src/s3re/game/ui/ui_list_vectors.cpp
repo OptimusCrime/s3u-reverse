@@ -65,17 +65,25 @@ using watcom::VectorBase;
 S3RE_CODE_CONSTANT std::uintptr_t kStringVectorResize = S3RE_CODE(0x0040a580, StringVector_Resize);   // WCValVector<String>::resize (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kColumnBareResize = S3RE_CODE(0x00429a80, WCBareVectorBase_CColumn_resize);     // WCBareVectorBase<CColumn>::resize (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kLineBareResize = S3RE_CODE(0x00429b50, WCBareVectorBase_CLine_resize);       // WCBareVectorBase<CLine>::resize (ours)
+constexpr std::uintptr_t kColumnDeletingDestroy = 0x00429730;  // CColumn's scalar deleting destructor (ours)
+// The elements' members (called as ListColumn's and ListLine's methods).
 S3RE_CODE_CONSTANT std::uintptr_t kColumnCopy = S3RE_CODE(0x004275a0, CColumn_CopyConstruct);           // CColumn::CColumn(const&) (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kColumnDestroy = S3RE_CODE(0x004275e0, CColumn_Destroy);        // CColumn::~CColumn (ours)
 constexpr std::uintptr_t kColumnAssign = 0x00427600;         // CColumn::operator= (ours)
-constexpr std::uintptr_t kColumnDeletingDestroy = 0x00429730;  // CColumn's scalar deleting destructor (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kLineCopy = S3RE_CODE(0x004277a0, CLine_CopyConstruct);             // CLine::CLine(const&) (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kLineDestroy = S3RE_CODE(0x004277d0, CLine_Destroy);          // CLine::~CLine (ours)
 
 constexpr std::uint32_t kColumnBytes = 0x20;
 constexpr std::uint32_t kLineBytes = 0x14;
+static_assert(sizeof(ListColumn) == kColumnBytes);
+static_assert(sizeof(ListLine) == kLineBytes);
 
-using Thiscall0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
+// The element at index of a vector's block.
+template <typename T>
+T* ElementAt(const VectorBase* self, std::uint32_t index) {
+    return static_cast<T*>(self->data) + index;
+}
+
 using Thiscall1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
 std::uint32_t AddressOf(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -106,22 +114,20 @@ std::uint32_t CheckIndex(VectorBase* self, std::int32_t index, std::uintptr_t ba
 // A new block of `count` elements holding copies of the first `keep` old
 // ones; false when operator new fails (the shared part of the bare resize
 // and the inlined growth of insertAt).
-bool CopyIntoNewBlock(const VectorBase* self, std::uint32_t count, std::int32_t keep, std::uint32_t elementBytes,
-                      std::uintptr_t copy, std::uint32_t* block) {
-    *block = 0;
+template <typename T>
+bool CopyIntoNewBlock(const VectorBase* self, std::uint32_t count, std::int32_t keep, T** block) {
+    *block = nullptr;
     if (count == 0) {
         return true;
     }
-    *block = AddressOf(msvc6::GameOperatorNew(count * elementBytes));
-    if (*block == 0) {
+    *block = static_cast<T*>(msvc6::GameOperatorNew(count * sizeof(T)));
+    if (*block == nullptr) {
         return false;
     }
     for (std::int32_t i = 0; i < keep; ++i) {
-        const std::uint32_t to = *block + static_cast<std::uint32_t>(i) * elementBytes;
-        if (to != 0) {
-            reinterpret_cast<Thiscall1>(copy)(
-                to, nullptr,
-                reinterpret_cast<std::uintptr_t>(self->data) + static_cast<std::uint32_t>(i) * elementBytes);
+        T* const to = *block + i;
+        if (to != nullptr) {
+            to->CopyConstruct(ElementAt<T>(self, static_cast<std::uint32_t>(i)));
         }
     }
     return true;
@@ -131,25 +137,25 @@ std::int32_t Keep(const VectorBase* self, std::uint32_t count) {
     return self->filled < static_cast<std::int32_t>(count) ? self->filled : static_cast<std::int32_t>(count);
 }
 
-std::uint32_t BareResize(VectorBase* self, std::uint32_t n, std::uint32_t elementBytes, std::uintptr_t copy,
-                         std::uintptr_t destroy) {
+template <typename T>
+std::uint32_t BareResize(VectorBase* self, std::uint32_t n) {
     const std::int32_t keep = Keep(self, n);
-    std::uint32_t block = 0;
-    if (!CopyIntoNewBlock(self, n, keep, elementBytes, copy, &block)) {
+    T* block = nullptr;
+    if (!CopyIntoNewBlock(self, n, keep, &block)) {
         return 0;
     }
     for (std::int32_t i = 0; i < self->filled; ++i) {
-        reinterpret_cast<Thiscall0>(destroy)(
-            reinterpret_cast<std::uintptr_t>(self->data) + static_cast<std::uint32_t>(i) * elementBytes, nullptr);
+        ElementAt<T>(self, static_cast<std::uint32_t>(i))->Destroy();
     }
     msvc6::GameOperatorDelete(self->data);
     self->filled = keep;
-    self->data = reinterpret_cast<void*>(block);
+    self->data = block;
     self->capacity = n;
     return 1;
 }
 
-// A CColumn at a vector slot's address.
+// The CColumn insertAt gets (its address, the column constructor's EAX at
+// the caller).
 ListColumn* ColumnAt(std::uint32_t address) {
     return reinterpret_cast<ListColumn*>(static_cast<std::uintptr_t>(address));
 }
@@ -177,12 +183,12 @@ std::uint32_t __fastcall WCValOrderedVector_CLine_IndexCheck(VectorBase* self, v
 
 // Purpose: Reallocates the list view's column storage to n entries.
 std::uint32_t __fastcall WCBareVectorBase_CColumn_resize(VectorBase* self, void*, std::uint32_t n) {
-    return BareResize(self, n, kColumnBytes, kColumnCopy, kColumnDestroy);
+    return BareResize<ListColumn>(self, n);
 }
 
 // Purpose: Reallocates the list view's line storage to n entries.
 std::uint32_t __fastcall WCBareVectorBase_CLine_resize(VectorBase* self, void*, std::uint32_t n) {
-    return BareResize(self, n, kLineBytes, kLineCopy, kLineDestroy);
+    return BareResize<ListLine>(self, n);
 }
 
 // Purpose: Inserts a column into the list view's column vector at a
@@ -200,17 +206,18 @@ std::uint32_t __fastcall WCValOrderedVector_CColumn_insertAt(VectorBase* self, v
         }
         const std::uint32_t capacity = self->grow + self->capacity;
         const std::int32_t keep = Keep(self, capacity);
-        std::uint32_t block = 0;
-        if (!CopyIntoNewBlock(self, capacity, keep, kColumnBytes, kColumnCopy, &block)) {
+        ListColumn* block = nullptr;
+        if (!CopyIntoNewBlock(self, capacity, keep, &block)) {
             return 0;
         }
         for (std::int32_t i = 0; i < self->filled; ++i) {
+            // (The shared scalar deleting destructor takes its object as a number.)
             S3RE_CALL(kColumnDeletingDestroy, msvc6::ScalarDeletingDestructor_429730)(
-                reinterpret_cast<std::uintptr_t>(self->data) + static_cast<std::uint32_t>(i) * kColumnBytes, nullptr,
+                reinterpret_cast<std::uintptr_t>(ElementAt<ListColumn>(self, static_cast<std::uint32_t>(i))), nullptr,
                 0);
         }
         msvc6::GameOperatorDelete(self->data);
-        self->data = reinterpret_cast<void*>(block);
+        self->data = block;
         self->filled = keep;
         self->capacity = capacity;
         if (self->length > capacity) {
@@ -219,21 +226,20 @@ std::uint32_t __fastcall WCValOrderedVector_CColumn_insertAt(VectorBase* self, v
     }
     const auto at = static_cast<std::uint32_t>(index);
     if (at == self->length) {
-        const std::uint32_t slot = reinterpret_cast<std::uintptr_t>(self->data) + at * kColumnBytes;
-        if (slot != 0) {
-            (ColumnAt(slot))->CopyConstruct(ColumnAt(value));
+        ListColumn* const slot = ElementAt<ListColumn>(self, at);
+        if (slot != nullptr) {
+            slot->CopyConstruct(ColumnAt(value));
         }
     } else {
-        const std::uint32_t end = reinterpret_cast<std::uintptr_t>(self->data) + self->length * kColumnBytes;
-        if (end != 0) {
-            (ColumnAt(end))->CopyConstruct(ColumnAt(end - kColumnBytes));
+        ListColumn* const end = ElementAt<ListColumn>(self, self->length);
+        if (end != nullptr) {
+            end->CopyConstruct(end - 1);
         }
         for (std::int32_t k = static_cast<std::int32_t>(self->length) - 2; k >= index; --k) {
-            const std::uint32_t from =
-                reinterpret_cast<std::uintptr_t>(self->data) + static_cast<std::uint32_t>(k) * kColumnBytes;
-            (ColumnAt(from + kColumnBytes))->Assign(ColumnAt(from));
+            ListColumn* const from = ElementAt<ListColumn>(self, static_cast<std::uint32_t>(k));
+            (from + 1)->Assign(from);
         }
-        (ColumnAt(reinterpret_cast<std::uintptr_t>(self->data) + at * kColumnBytes))->Assign(ColumnAt(value));
+        ElementAt<ListColumn>(self, at)->Assign(ColumnAt(value));
     }
     ++self->length;
     ++self->filled;

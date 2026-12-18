@@ -30,6 +30,7 @@
 // and the unwinding 0x64c33b.
 
 #include "game/call.h"
+#include "game/net/lobby_client_layout.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -48,48 +49,46 @@ namespace s3re::watcom {
 std::uint32_t __fastcall LobbyPairVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
 
 using msvc6::String;
+using game::lobby::ServerData;
 
 namespace {
 
 constexpr std::uintptr_t kServerDataBareResize = 0x005df470;  // the CServerData vector's bare resize (original)
-constexpr std::uint32_t kServerDataBytes = 0x20;              // two strings
-constexpr std::uint32_t kSecondText = 0x10;
 constexpr std::uint32_t kLiteralNpos = 0xFFFFFFFFu;  // the inlined copies pass a literal -1
 
 using ResizeFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint32_t n);
 
-String* Text(std::uint32_t address) {
-    return reinterpret_cast<String*>(static_cast<std::uintptr_t>(address));
+// The element at index of the vector's block.
+ServerData* ServerAt(const VectorBase* vector, std::uint32_t index) {
+    return static_cast<ServerData*>(vector->data) + index;
 }
 
 // string(x, 0, -1, allocator) into an unbuilt slot; the first string is
 // destroyed again when the second's construction throws.
-void ConstructSecond(std::uint32_t element, std::uint32_t from, const std::uint8_t* allocator) {
+void ConstructSecond(ServerData* element, const ServerData* from, const std::uint8_t* allocator) {
     bool done = false;
     __try {
-        msvc6::String_FromSubstr(Text(element + kSecondText), nullptr, Text(from + kSecondText), 0, kLiteralNpos,
-                                 allocator);
+        msvc6::String_FromSubstr(&element->address, nullptr, &from->address, 0, kLiteralNpos, allocator);
         done = true;
     } __finally {
         if (!done) {
-            msvc6::String_Destroy(Text(element), nullptr);
+            msvc6::String_Destroy(&element->name, nullptr);
         }
     }
 }
 
-void AssignServer(std::uint32_t to, std::uint32_t from) {
-    msvc6::String_AssignSubstr(Text(to), nullptr, Text(from), 0, msvc6::detail::Npos());
-    msvc6::String_AssignSubstr(Text(to + kSecondText), nullptr, Text(from + kSecondText), 0, msvc6::detail::Npos());
+void AssignServer(ServerData* to, const ServerData* from) {
+    msvc6::String_AssignSubstr(&to->name, nullptr, &from->name, 0, msvc6::detail::Npos());
+    msvc6::String_AssignSubstr(&to->address, nullptr, &from->address, 0, msvc6::detail::Npos());
 }
 
 }  // namespace
 
-using ServerInsertFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::int32_t index,
-                                                  std::uint32_t value);
 std::uint32_t __fastcall ServerDataVector_InsertAt(VectorBase* self, void* edx, std::int32_t index,
-                                                   std::uint32_t value);
+                                                   const ServerData* value);
 std::uint32_t __fastcall LobbyPairVector_InsertAt2(VectorBase* self, void* edx, std::int32_t index,
-                                                   std::uint32_t value);
+                                                   const ServerData* value);
+using ServerInsertFn = decltype(&ServerDataVector_InsertAt);
 S3RE_HOOK(0x005f40f0, ServerDataVector_InsertAt, decltype(&ServerDataVector_InsertAt), Original_ServerDataVector_InsertAt,
           ServerDataVector_InsertAt);
 S3RE_HOOK(0x005e0ea0, LobbyPairVector_InsertAt2, decltype(&LobbyPairVector_InsertAt2), Original_LobbyPairVector_InsertAt2,
@@ -99,7 +98,7 @@ namespace {
 
 constexpr std::uintptr_t kPairBareResize2 = 0x005e1460;  // the second pair vector's bare resize
 
-std::uint32_t InsertPair(VectorBase* self, std::int32_t index, std::uint32_t value, ResizeFn bareResize) {
+std::uint32_t InsertPair(VectorBase* self, std::int32_t index, const ServerData* value, ResizeFn bareResize) {
     if (index > static_cast<std::int32_t>(self->length)) {
         index = static_cast<std::int32_t>(self->length);
     } else if (index < 0) {
@@ -120,27 +119,28 @@ std::uint32_t InsertPair(VectorBase* self, std::int32_t index, std::uint32_t val
     const auto at = static_cast<std::uint32_t>(index);
     const auto indexByte = static_cast<std::uint8_t>(index);  // (the clamped index's stack slot)
     if (at == self->length) {
-        const std::uint32_t slot = reinterpret_cast<std::uintptr_t>(self->data) + at * kServerDataBytes;
-        if (slot != 0) {
-            const auto valueByte = static_cast<std::uint8_t>(value);  // (the value argument's stack slot)
-            msvc6::String_FromSubstr(Text(slot), nullptr, Text(value), 0, kLiteralNpos, &valueByte);
+        ServerData* const slot = ServerAt(self, at);
+        if (slot != nullptr) {
+            // (The allocator byte: the low byte of the value argument's stack slot, the address.)
+            const auto valueByte = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(value));
+            msvc6::String_FromSubstr(&slot->name, nullptr, &value->name, 0, kLiteralNpos, &valueByte);
             const std::uint8_t uninitialized = 0;  // (an uninitialized byte of the original's frame)
             ConstructSecond(slot, value, &uninitialized);
         }
     } else {
-        const std::uint32_t last = reinterpret_cast<std::uintptr_t>(self->data) + self->length * kServerDataBytes;
-        if (last != 0) {
-            String* const first = Text(last);
+        ServerData* const last = ServerAt(self, self->length);
+        if (last != nullptr) {
+            String* const first = &last->name;
             first->allocator = indexByte;
             msvc6::String_Tidy(first, nullptr, 0);
-            msvc6::String_AssignSubstr(first, nullptr, Text(last - kServerDataBytes), 0, kLiteralNpos);
-            ConstructSecond(last, last - kServerDataBytes, &indexByte);
+            msvc6::String_AssignSubstr(first, nullptr, &(last - 1)->name, 0, kLiteralNpos);
+            ConstructSecond(last, last - 1, &indexByte);
         }
         for (std::int32_t k = static_cast<std::int32_t>(self->length) - 2; k >= index; --k) {
-            const std::uint32_t from = reinterpret_cast<std::uintptr_t>(self->data) + static_cast<std::uint32_t>(k) * kServerDataBytes;
-            AssignServer(from + kServerDataBytes, from);
+            ServerData* const from = ServerAt(self, static_cast<std::uint32_t>(k));
+            AssignServer(from + 1, from);
         }
-        AssignServer(reinterpret_cast<std::uintptr_t>(self->data) + at * kServerDataBytes, value);
+        AssignServer(ServerAt(self, at), value);
     }
     ++self->length;
     ++self->filled;
@@ -152,13 +152,13 @@ std::uint32_t InsertPair(VectorBase* self, std::int32_t index, std::uint32_t val
 // Purpose: inserts a copy of a server record (two texts) into the lobby
 // server list's vector at a position, growing it when full.
 std::uint32_t __fastcall ServerDataVector_InsertAt(VectorBase* self, void* /*edx*/, std::int32_t index,
-                                                   std::uint32_t value) {
+                                                   const ServerData* value) {
     return InsertPair(self, index, value, S3RE_CALL_AS(kServerDataBareResize, LobbyPairVector_BareResize, ResizeFn));
 }
 
 // Purpose: the same for the second vector of string pairs (0x5e0ea0).
 std::uint32_t __fastcall LobbyPairVector_InsertAt2(VectorBase* self, void* /*edx*/, std::int32_t index,
-                                                   std::uint32_t value) {
+                                                   const ServerData* value) {
     return InsertPair(self, index, value, S3RE_CALL_AS(kPairBareResize2, LobbyPairVector_BareResize, ResizeFn));
 }
 
@@ -220,15 +220,19 @@ void BuildText(String* s, const TextSpec& spec, std::uint8_t allocator) {
     s->res = spec.length;
 }
 
-std::uint32_t BuildBlock(const Case& c, int which) {
-    auto* const block = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(kElements * kServerDataBytes));
+// A server's strings: 0 the name, 1 the address.
+String* TextOf(ServerData* server, std::uint32_t t) {
+    return t == 0 ? &server->name : &server->address;
+}
+
+ServerData* BuildBlock(const Case& c, int which) {
+    auto* const block = static_cast<ServerData*>(msvc6::GameOperatorNew(kElements * sizeof(ServerData)));
     for (std::uint32_t i = 0; i < kElements; ++i) {
         for (std::uint32_t t = 0; t < 2; ++t) {
-            BuildText(reinterpret_cast<String*>(block + i * kServerDataBytes + t * kSecondText), c.specs[which][i][t],
-                      static_cast<std::uint8_t>(i * 2 + t));
+            BuildText(TextOf(&block[i], t), c.specs[which][i][t], static_cast<std::uint8_t>(i * 2 + t));
         }
     }
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(block));
+    return block;
 }
 
 void Contents(const String& s, bool withAllocator, std::vector<std::uint32_t>* out) {
@@ -250,8 +254,8 @@ struct Run {
 Run RunOne(ServerInsertFn fn, const Case& c) {
     Run run;
     VectorBase v = c.vector;
-    v.data = reinterpret_cast<void*>(c.block ? BuildBlock(c, 0) : 0);
-    const std::uint32_t value = BuildBlock(c, 1);
+    v.data = c.block ? BuildBlock(c, 0) : nullptr;
+    ServerData* const value = BuildBlock(c, 1);
     const std::uint32_t oldLength = v.length;
     run.eax = fn(&v, nullptr, c.index, value);
     std::int32_t appended = -1;
@@ -266,17 +270,17 @@ Run RunOne(ServerInsertFn fn, const Case& c) {
     if (appended >= 0) {
         // The appended element's first allocator byte is the low byte of
         // `value` (its stack slot): compared relative to it.
-        Text(reinterpret_cast<std::uintptr_t>(v.data) + static_cast<std::uint32_t>(appended) * kServerDataBytes)->allocator -=
-            static_cast<std::uint8_t>(value);
+        ServerAt(&v, static_cast<std::uint32_t>(appended))->name.allocator -=
+            static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(value));
     }
-    for (std::uint32_t i = 0; v.data != 0 && i < v.length && i < kElements + 4; ++i) {
+    for (std::uint32_t i = 0; v.data != nullptr && i < v.length && i < kElements + 4; ++i) {
         for (std::uint32_t t = 0; t < 2; ++t) {
             const bool withAllocator = !(t == 1 && static_cast<std::int32_t>(i) == appended);
-            Contents(*Text(reinterpret_cast<std::uintptr_t>(v.data) + i * kServerDataBytes + t * kSecondText), withAllocator, &run.contents);
+            Contents(*TextOf(ServerAt(&v, i), t), withAllocator, &run.contents);
         }
     }
     for (std::uint32_t t = 0; t < 2; ++t) {
-        Contents(*Text(value + t * kSecondText), true, &run.contents);
+        Contents(*TextOf(value, t), true, &run.contents);
     }
     run.vector = v;
     run.vector.data = reinterpret_cast<void*>(v.data != nullptr ? 1 : 0);  // the blocks are leaked: a few bytes per case
@@ -323,13 +327,13 @@ bool Compare(test::Context& ctx, ServerInsertFn original, ServerInsertFn insert,
 }
 
 // Wrong: the moved elements' strings swapped.
-std::uint32_t __fastcall WrongInsert(VectorBase* self, void* edx, std::int32_t index, std::uint32_t value) {
+std::uint32_t __fastcall WrongInsert(VectorBase* self, void* edx, std::int32_t index, const ServerData* value) {
     const std::uint32_t eax = ServerDataVector_InsertAt(self, edx, index, value);
     if (eax != 0 && self->length >= 2) {
-        String* const a = Text(reinterpret_cast<std::uintptr_t>(self->data) + (self->length - 1) * kServerDataBytes);
-        String tmp = a[0];
-        a[0] = a[1];
-        a[1] = tmp;
+        ServerData* const a = ServerAt(self, self->length - 1);
+        String tmp = a->name;
+        a->name = a->address;
+        a->address = tmp;
     }
     return eax;
 }

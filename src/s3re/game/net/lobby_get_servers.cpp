@@ -30,6 +30,7 @@
 // temporaries take 0 (only ThrowDataError's copies see the former).
 
 #include "game/call.h"
+#include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_frames.h"
 #include "game/texts.h"
 #include "game/vtables.h"
@@ -53,8 +54,8 @@ namespace s3re::watcom {
                                                                 std::uint32_t capacity,
                                                                 std::uint32_t grow);  // watcom/bare_vectors.cpp
 std::uint32_t __fastcall ServerDataVector_InsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
-                                                   std::uint32_t value);  // watcom/server_data_vector.cpp
-std::uint32_t __fastcall ServerDataVector_Assign(
+                                                   const ::s3re::game::lobby::ServerData* value);  // watcom/server_data_vector.cpp
+void* __fastcall ServerDataVector_Assign(
     ::s3re::watcom::VectorBase* self, void*, const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
 std::uint32_t __fastcall ElementVectorDestructor_5df7a0(::s3re::watcom::VectorBase* self,
                                                         void*);  // watcom/element_vectors.cpp
@@ -67,13 +68,7 @@ namespace {
 using namespace lobby_frames;
 using watcom::VectorBase;
 
-#pragma pack(push, 1)
-struct ServerData {  // Lobby::CLMLobbyServerList::CServerData
-    String name;     // +0x00 (probably the server's name)
-    String address;  // +0x10 (probably its address)
-};
-#pragma pack(pop)
-static_assert(sizeof(ServerData) == 0x20);
+using lobby::ServerData;  // Lobby::CLMLobbyServerList::CServerData
 
 constexpr std::uintptr_t kStringEmpty = 0x00523540;       // std::string::string_empty
 S3RE_CODE_CONSTANT std::uintptr_t kServerDataDestroy = S3RE_CODE(0x005e1b10, DestroyStringMembers10And00_5e1b10);  // ~CServerData
@@ -156,7 +151,7 @@ std::uint32_t __fastcall GetServersBody(s3re::game::framework::CLMGeneric* messa
                 }
                 ReadText(c, &pair.address, MessageAt(message, offset), frame + kAddressTempAllocatorAt);
                 offset += pair.address.len + 1;
-                S3RE_CALL(kServersInsertAt, watcom::ServerDataVector_InsertAt)(&list, nullptr, list.length, Address(&pair));
+                S3RE_CALL(kServersInsertAt, watcom::ServerDataVector_InsertAt)(&list, nullptr, list.length, &pair);
             } while (static_cast<std::int32_t>(offset) < size);
         }
         S3RE_CALL(kServersConstruct, watcom::VectorConstructor_5f3f40)(result, nullptr, 0, 0);

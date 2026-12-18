@@ -91,7 +91,7 @@ std::uint32_t __fastcall LobbyPlayerIndexVector_BareResize(::s3re::watcom::Vecto
                                                            std::uint32_t n);  // watcom/protocol_vectors.cpp
 std::uint32_t __fastcall LobbyPlayerIndexVector_InsertAt(::s3re::watcom::VectorBase* self, void*,
                                                          std::int32_t index,
-                                                         std::uint32_t value);  // watcom/protocol_vectors.cpp
+                                                         const ::s3re::game::lobby_protocol::PlayerIndex* value);  // watcom/protocol_vectors.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::watcom {
@@ -310,7 +310,7 @@ PlayerIndex* AddOrFindEntry(lobby_protocol::LobbyProtocol* self, lobby::SocketAd
         PlayerIndex entry;
         entry.Construct(key);
         S3RE_CALL(kPlayerIndexInsertAt, watcom::LobbyPlayerIndexVector_InsertAt)(
-            players, nullptr, players->length, Address(&entry));
+            players, nullptr, players->length, &entry);
         entry.Destroy();
     }
     return FindEntry(players, key);

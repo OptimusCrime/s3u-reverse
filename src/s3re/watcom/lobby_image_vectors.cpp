@@ -41,6 +41,7 @@
 
 #include "game/call.h"
 #include "game/debug_log.h"
+#include "game/net/lobby_client_layout.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -56,6 +57,7 @@
 namespace s3re::watcom {
 
 using msvc6::String;
+using game::lobby::ImageDescription;
 
 using ImageVectorFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint32_t a);
 
@@ -64,38 +66,34 @@ std::uint32_t __fastcall LobbyImageVector_CopyPart(VectorBase* self, void* edx, 
 
 namespace {
 
-constexpr std::uint32_t kImageBytes = 0x18;  // Lobby::CImageDescription
-constexpr std::uint32_t kImageText = 0x08;   // its string
+constexpr std::uint32_t kImageBytes = sizeof(ImageDescription);  // Lobby::CImageDescription
 constexpr std::uintptr_t kDebugLog = 0x00428720;  // DebugLog (a bare `ret` in this build)
 
-std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
-template <typename T>
-T* AsPointer(std::uint32_t value) {
-    return reinterpret_cast<T*>(static_cast<std::uintptr_t>(value));
+// The element at index of the vector's block.
+ImageDescription* ImageAt(const VectorBase* vector, std::uint32_t index) {
+    return static_cast<ImageDescription*>(vector->data) + index;
 }
 
-void CallDebugLog(char* a, std::uint32_t b) {
-    S3RE_CALL(kDebugLog, game::Hooked_DebugLog)(a, b);
+// (The original passes the vector and the element; DebugLog ignores them.)
+void CallDebugLog(const void* vector, const ImageDescription* element) {
+    S3RE_CALL(kDebugLog, game::Hooked_DebugLog)(static_cast<const char*>(vector), element);
 }
 
 // An element copied into raw memory: the two dwords, the string made empty
 // and assigned (DebugLog if that throws).
-void CopyImage(std::uint32_t to, std::uint32_t from, std::uint8_t allocator, std::uint32_t logArg) {
-    auto* const target = AsPointer<std::uint32_t>(to);
-    const auto* const source = AsPointer<const std::uint32_t>(from);
-    target[0] = source[0];
-    target[1] = source[1];
-    String* const text = AsPointer<String>(to + kImageText);
+void CopyImage(ImageDescription* to, const ImageDescription* from, std::uint8_t allocator, const void* logArg) {
+    to->id = from->id;
+    to->second = from->second;
+    String* const text = &to->name;
     text->allocator = allocator;
     text->ptr = nullptr;
     text->len = 0;
     text->res = 0;
     __try {
-        msvc6::String_AssignSubstr(text, nullptr, AsPointer<const String>(from + kImageText), 0,
-                                   msvc6::detail::Npos());
+        msvc6::String_AssignSubstr(text, nullptr, &from->name, 0, msvc6::detail::Npos());
     } __finally {
         if (AbnormalTermination()) {
-            CallDebugLog(reinterpret_cast<char*>(logArg), to);
+            CallDebugLog(logArg, to);
         }
     }
 }
@@ -124,26 +122,25 @@ S3RE_HOOK(0x005e07b0, LobbyImageVector_CopyPart, decltype(&LobbyImageVector_Copy
 // entries, keeping the first ones.
 std::uint32_t __fastcall LobbyImageVector_BareResize(VectorBase* self, void* /*edx*/, std::uint32_t n) {
     const std::int32_t keep = self->filled < static_cast<std::int32_t>(n) ? self->filled : static_cast<std::int32_t>(n);
-    std::uint32_t block = 0;
+    ImageDescription* block = nullptr;
     if (n != 0) {
-        block = Word(msvc6::GameOperatorNew(n * kImageBytes));
-        if (block == 0) {
+        block = static_cast<ImageDescription*>(msvc6::GameOperatorNew(n * kImageBytes));
+        if (block == nullptr) {
             return 0;  // (after the library's empty error hook 0x59f200)
         }
         for (std::int32_t i = 0; i < keep; ++i) {
-            const std::uint32_t to = block + static_cast<std::uint32_t>(i) * kImageBytes;
-            if (to != 0) {
-                CopyImage(to, reinterpret_cast<std::uintptr_t>(self->data) + static_cast<std::uint32_t>(i) * kImageBytes, static_cast<std::uint8_t>(n),
-                          Word(self));
+            ImageDescription* const to = block + i;
+            if (to != nullptr) {
+                CopyImage(to, ImageAt(self, static_cast<std::uint32_t>(i)), static_cast<std::uint8_t>(n), self);
             }
         }
     }
     for (std::int32_t i = 0; i < self->filled; ++i) {
-        DestroyImageText(AsPointer<String>(reinterpret_cast<std::uintptr_t>(self->data) + static_cast<std::uint32_t>(i) * kImageBytes + kImageText));
+        DestroyImageText(&ImageAt(self, static_cast<std::uint32_t>(i))->name);
     }
     msvc6::GameOperatorDelete(self->data);
     self->filled = keep;
-    self->data = reinterpret_cast<void*>(block);
+    self->data = block;
     self->capacity = n;
     return 1;
 }
@@ -155,26 +152,28 @@ std::uint32_t __fastcall LobbyImageVector_CopyPart(VectorBase* self, void* /*edx
     self->filled = from->filled;
     self->capacity = from->capacity;
     if (static_cast<std::int32_t>(self->capacity) <= 0) {
-        self->data = 0;
+        self->data = nullptr;
         return self->capacity;
     }
     self->data = msvc6::GameOperatorNew(self->capacity * kImageBytes);
-    if (self->data == 0) {
+    if (self->data == nullptr) {
         self->filled = 0;
         self->capacity = 0;  // (then the library's empty error hook 0x59f200)
         return 0;
     }
     for (std::int32_t i = 0; i < self->filled; ++i) {
-        const std::uint32_t offset = static_cast<std::uint32_t>(i) * kImageBytes;
-        const std::uint32_t to = reinterpret_cast<std::uintptr_t>(self->data) + offset;
-        if (to != 0) {
-            CopyImage(to, reinterpret_cast<std::uintptr_t>(from->data) + offset, static_cast<std::uint8_t>(Word(from)), Word(from));
+        ImageDescription* const to = ImageAt(self, static_cast<std::uint32_t>(i));
+        if (to != nullptr) {
+            // (The allocator byte: the low byte of `from`'s address, in the same stack slot.)
+            CopyImage(to, ImageAt(from, static_cast<std::uint32_t>(i)),
+                      static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(from)), from);
         }
     }
     return static_cast<std::uint32_t>(self->filled);
 }
 
-std::uint32_t __fastcall LobbyImageVector_InsertAt(VectorBase* self, void* edx, std::int32_t index, std::uint32_t value);
+std::uint32_t __fastcall LobbyImageVector_InsertAt(VectorBase* self, void* edx, std::int32_t index,
+                                                   const ImageDescription* value);
 using ImageInsertFn = decltype(&LobbyImageVector_InsertAt);
 S3RE_HOOK(0x005f4390, LobbyImageVector_InsertAt, ImageInsertFn, Original_LobbyImageVector_InsertAt,
           LobbyImageVector_InsertAt);
@@ -186,21 +185,20 @@ constexpr std::uint32_t kLiteralNpos = 0xFFFFFFFFu;      // the constructor-like
 
 // An element made in an unbuilt slot: the dwords, an empty string with the
 // given allocator byte, assign(x, 0, -1).
-void ConstructImage(std::uint32_t to, std::uint32_t from, std::uint8_t allocator) {
-    AsPointer<std::uint32_t>(to)[0] = AsPointer<const std::uint32_t>(from)[0];
-    AsPointer<std::uint32_t>(to)[1] = AsPointer<const std::uint32_t>(from)[1];
-    String* const text = AsPointer<String>(to + kImageText);
+void ConstructImage(ImageDescription* to, const ImageDescription* from, std::uint8_t allocator) {
+    to->id = from->id;
+    to->second = from->second;
+    String* const text = &to->name;
     text->allocator = allocator;
     msvc6::String_Tidy(text, nullptr, 0);
-    msvc6::String_AssignSubstr(text, nullptr, AsPointer<const String>(from + kImageText), 0, kLiteralNpos);
+    msvc6::String_AssignSubstr(text, nullptr, &from->name, 0, kLiteralNpos);
 }
 
 // operator= on a built element.
-void AssignImage(std::uint32_t to, std::uint32_t from) {
-    AsPointer<std::uint32_t>(to)[0] = AsPointer<const std::uint32_t>(from)[0];
-    AsPointer<std::uint32_t>(to)[1] = AsPointer<const std::uint32_t>(from)[1];
-    msvc6::String_AssignSubstr(AsPointer<String>(to + kImageText), nullptr,
-                               AsPointer<const String>(from + kImageText), 0, msvc6::detail::Npos());
+void AssignImage(ImageDescription* to, const ImageDescription* from) {
+    to->id = from->id;
+    to->second = from->second;
+    msvc6::String_AssignSubstr(&to->name, nullptr, &from->name, 0, msvc6::detail::Npos());
 }
 
 }  // namespace
@@ -208,7 +206,7 @@ void AssignImage(std::uint32_t to, std::uint32_t from) {
 // Purpose: inserts a copy of an image description into a lobby group's list
 // at a position (the server's image list, 0x5ec000), growing it when full.
 std::uint32_t __fastcall LobbyImageVector_InsertAt(VectorBase* self, void* /*edx*/, std::int32_t index,
-                                                   std::uint32_t value) {
+                                                   const ImageDescription* value) {
     if (index > static_cast<std::int32_t>(self->length)) {
         index = static_cast<std::int32_t>(self->length);
     } else if (index < 0) {
@@ -228,20 +226,21 @@ std::uint32_t __fastcall LobbyImageVector_InsertAt(VectorBase* self, void* /*edx
     }
     const auto at = static_cast<std::uint32_t>(index);
     if (at == self->length) {
-        const std::uint32_t slot = reinterpret_cast<std::uintptr_t>(self->data) + at * kImageBytes;
-        if (slot != 0) {
+        ImageDescription* const slot = ImageAt(self, at);
+        if (slot != nullptr) {
             ConstructImage(slot, value, static_cast<std::uint8_t>(index));  // (the index's stack slot)
         }
     } else {
-        const std::uint32_t last = reinterpret_cast<std::uintptr_t>(self->data) + self->length * kImageBytes;
-        if (last != 0) {
-            ConstructImage(last, last - kImageBytes, static_cast<std::uint8_t>(last));  // (the slot's own address)
+        ImageDescription* const last = ImageAt(self, self->length);
+        if (last != nullptr) {
+            // (The allocator byte: the low byte of the slot's own address, in the same stack slot.)
+            ConstructImage(last, last - 1, static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(last)));
         }
         for (std::int32_t k = static_cast<std::int32_t>(self->length) - 2; k >= index; --k) {
-            const std::uint32_t from = reinterpret_cast<std::uintptr_t>(self->data) + static_cast<std::uint32_t>(k) * kImageBytes;
-            AssignImage(from + kImageBytes, from);
+            ImageDescription* const from = ImageAt(self, static_cast<std::uint32_t>(k));
+            AssignImage(from + 1, from);
         }
-        AssignImage(reinterpret_cast<std::uintptr_t>(self->data) + at * kImageBytes, value);
+        AssignImage(ImageAt(self, at), value);
     }
     ++self->length;
     ++self->filled;
@@ -328,19 +327,23 @@ struct Case {
 Case g_case;
 
 // A block of kMaxImages elements (all strings built).
-std::uint32_t BuildBlock(int which) {
+ImageDescription* BuildBlock(int which) {
     if (!g_case.block[which]) {
-        return 0;
+        return nullptr;
     }
-    auto* const block = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(kMaxImages * kImageBytes));
+    auto* const block = static_cast<ImageDescription*>(msvc6::GameOperatorNew(kMaxImages * kImageBytes));
     for (std::uint32_t i = 0; i < kMaxImages; ++i) {
-        std::memcpy(block + i * kImageBytes, g_case.dwords[which][i], 8);
-        String* const s = reinterpret_cast<String*>(block + i * kImageBytes + kImageText);
+        block[i].id = g_case.dwords[which][i][0];
+        block[i].second = g_case.dwords[which][i][1];
+        String* const s = &block[i].name;
         s->allocator = static_cast<std::uint8_t>(i);
         Build(s, g_case.specs[which][i]);
     }
-    return Word(block);
+    return block;
 }
+
+// A block's place after it was taken: a marker (its elements were compared).
+void* const kTakenBlock = reinterpret_cast<void*>(0xB10C);
 
 struct Run {
     std::uint32_t eax = 0;
@@ -349,31 +352,34 @@ struct Run {
 };
 
 void TakeBlock(VectorBase* vector, std::uint32_t elements, std::vector<std::uint32_t>* out) {
-    if (vector->data == 0) {
+    if (vector->data == nullptr) {
         out->push_back(0);
         return;
     }
     out->push_back(0xB10C);
     for (std::uint32_t i = 0; i < elements && i < kMaxImages; ++i) {
-        const std::uint32_t element = reinterpret_cast<std::uintptr_t>(vector->data) + i * kImageBytes;
-        out->push_back(AsPointer<const std::uint32_t>(element)[0]);
-        out->push_back(AsPointer<const std::uint32_t>(element)[1]);
-        Contents(*AsPointer<const String>(element + kImageText), out);
+        const ImageDescription* const element = ImageAt(vector, i);
+        out->push_back(element->id);
+        out->push_back(element->second);
+        Contents(element->name, out);
     }
-    vector->data = reinterpret_cast<void*>(0xB10C);  // leaked: a few bytes per case
+    vector->data = kTakenBlock;  // leaked: a few bytes per case
 }
 
-Run RunOne(ImageVectorFn fn, const std::vector<std::uint8_t>& start) {
+using ImageCopyFn = decltype(&LobbyImageVector_CopyPart);
+
+Run RunOne(ImageVectorFn resize, ImageCopyFn copy, const std::vector<std::uint8_t>& start) {
     Run run;
     static std::vector<std::uint8_t> scratch;
     scratch = start;
     std::uint8_t* const base = scratch.data();
     auto* const self = reinterpret_cast<VectorBase*>(base + kSelfAt);
     auto* const from = reinterpret_cast<VectorBase*>(base + kFromAt);
-    self->data = g_case.copy ? self->data : reinterpret_cast<void*>(BuildBlock(0));
-    from->data = reinterpret_cast<void*>(BuildBlock(1));
-    const std::uint32_t arg = g_case.copy ? Word(from) : g_case.arg;
-    run.eax = fn(self, nullptr, arg);
+    if (!g_case.copy) {
+        self->data = BuildBlock(0);
+    }
+    from->data = BuildBlock(1);
+    run.eax = g_case.copy ? copy(self, nullptr, from) : resize(self, nullptr, g_case.arg);
     // The new block (copied elements: min(filled, capacity) of them), and
     // the source's strings (shared buffers' counts).
     const std::int32_t copied = self->filled < static_cast<std::int32_t>(self->capacity)
@@ -381,15 +387,15 @@ Run RunOne(ImageVectorFn fn, const std::vector<std::uint8_t>& start) {
                                     : static_cast<std::int32_t>(self->capacity);
     if (g_case.copy || run.eax != 0) {
         TakeBlock(self, copied > 0 ? static_cast<std::uint32_t>(copied) : 0, &run.contents);
-    } else if (self->data != 0) {
-        self->data = reinterpret_cast<void*>(0xB10C);  // unchanged (operator new failed)
+    } else if (self->data != nullptr) {
+        self->data = kTakenBlock;  // unchanged (operator new failed)
     }
     TakeBlock(from, kMaxImages, &run.contents);
     run.world = scratch;
     return run;
 }
 
-void Compare(test::Context& ctx, ImageVectorFn resize, ImageVectorFn copy, int cases) {
+void Compare(test::Context& ctx, ImageVectorFn resize, ImageCopyFn copy, int cases) {
     std::vector<std::uint8_t> start(kWorldBytes);
     for (int n = 0; n < cases; ++n) {
         test::Rng& rng = ctx.rng();
@@ -418,9 +424,8 @@ void Compare(test::Context& ctx, ImageVectorFn resize, ImageVectorFn copy, int c
             v->filled = g_case.filled[w];
             v->capacity = g_case.capacity[w];
         }
-        ImageVectorFn original = g_case.copy ? static_cast<ImageVectorFn>(test::AnyFunction(Original_LobbyImageVector_CopyPart)) : Original_LobbyImageVector_BareResize;
-        const Run a = RunOne(original, start);
-        const Run b = RunOne(g_case.copy ? copy : resize, start);
+        const Run a = RunOne(Original_LobbyImageVector_BareResize, Original_LobbyImageVector_CopyPart, start);
+        const Run b = RunOne(resize, copy, start);
         bool same = S3RE_EXPECT_EQ(a.eax, b.eax);
         same &= S3RE_EXPECT(a.contents == b.contents);
         same &= S3RE_EXPECT(a.world == b.world);
@@ -465,8 +470,8 @@ void CompareInsert(test::Context& ctx, ImageInsertFn insert, int cases) {
             static std::vector<std::uint8_t> scratch;
             scratch = start;
             auto* const self = reinterpret_cast<VectorBase*>(scratch.data() + kSelfAt);
-            self->data = reinterpret_cast<void*>(BuildBlock(0));
-            const std::uint32_t value = BuildBlock(1);
+            self->data = BuildBlock(0);
+            ImageDescription* const value = BuildBlock(1);
             runs[side].eax = (side == 0 ? Original_LobbyImageVector_InsertAt : insert)(self, nullptr, index, value);
             const std::int32_t at = index > static_cast<std::int32_t>(length) ? static_cast<std::int32_t>(length)
                                     : index < 0                               ? 0
@@ -474,12 +479,12 @@ void CompareInsert(test::Context& ctx, ImageInsertFn insert, int cases) {
             if (runs[side].eax != 0 && at != static_cast<std::int32_t>(length)) {
                 // The element copied one past the old end has its own address's
                 // low byte as allocator byte: compared relative to it.
-                const std::uint32_t moved = reinterpret_cast<std::uintptr_t>(self->data) + length * kImageBytes;
-                AsPointer<String>(moved + kImageText)->allocator -= static_cast<std::uint8_t>(moved);
+                ImageDescription* const moved = ImageAt(self, length);
+                moved->name.allocator -= static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(moved));
             }
             TakeBlock(self, self->length < kMaxImages + 4 ? self->length : 0, &runs[side].contents);
             VectorBase from{};
-            from.data = reinterpret_cast<void*>(value);
+            from.data = value;
             TakeBlock(&from, kMaxImages, &runs[side].contents);
             runs[side].world = scratch;
         }
@@ -502,16 +507,19 @@ void CompareInsert(test::Context& ctx, ImageInsertFn insert, int cases) {
 }
 
 // Wrong: the shifted elements' dwords not moved.
-std::uint32_t __fastcall WrongInsert(VectorBase* self, void* edx, std::int32_t index, std::uint32_t value) {
+std::uint32_t __fastcall WrongInsert(VectorBase* self, void* edx, std::int32_t index, const ImageDescription* value) {
     const std::uint32_t length = self->length;
     std::uint32_t saved[2] = {};
     if (index >= 0 && static_cast<std::uint32_t>(index) + 1 < length && self->length != self->capacity) {
-        std::memcpy(saved, AsPointer<const void>(reinterpret_cast<std::uintptr_t>(self->data) + (static_cast<std::uint32_t>(index) + 1) * kImageBytes),
-                    8);
+        const ImageDescription* const next = ImageAt(self, static_cast<std::uint32_t>(index) + 1);
+        saved[0] = next->id;
+        saved[1] = next->second;
     }
     const std::uint32_t eax = LobbyImageVector_InsertAt(self, edx, index, value);
     if (saved[0] != 0 || saved[1] != 0) {
-        std::memcpy(AsPointer<void>(reinterpret_cast<std::uintptr_t>(self->data) + (static_cast<std::uint32_t>(index) + 1) * kImageBytes), saved, 8);
+        ImageDescription* const next = ImageAt(self, static_cast<std::uint32_t>(index) + 1);
+        next->id = saved[0];
+        next->second = saved[1];
     }
     return eax;
 }
@@ -519,8 +527,8 @@ std::uint32_t __fastcall WrongInsert(VectorBase* self, void* edx, std::int32_t i
 // Wrong: the copied strings' allocator byte from n + 1.
 std::uint32_t __fastcall WrongResize(VectorBase* self, void* edx, std::uint32_t n) {
     const std::uint32_t eax = LobbyImageVector_BareResize(self, edx, n);
-    if (eax != 0 && self->data != 0 && self->filled > 0) {
-        AsPointer<String>(reinterpret_cast<std::uintptr_t>(self->data) + kImageText)->allocator = static_cast<std::uint8_t>(n + 1);
+    if (eax != 0 && self->data != nullptr && self->filled > 0) {
+        ImageAt(self, 0)->name.allocator = static_cast<std::uint8_t>(n + 1);
     }
     return eax;
 }
@@ -528,12 +536,12 @@ std::uint32_t __fastcall WrongResize(VectorBase* self, void* edx, std::uint32_t 
 }  // namespace
 
 S3RE_TEST(LobbyImageVectors_MatchOriginal) {
-    Compare(ctx, &LobbyImageVector_BareResize, test::AnyFunction(&LobbyImageVector_CopyPart), 4000);
+    Compare(ctx, &LobbyImageVector_BareResize, &LobbyImageVector_CopyPart, 4000);
 }
 
 S3RE_TEST(LobbyImageVectors_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongResize, test::AnyFunction(&LobbyImageVector_CopyPart), 400);
+    Compare(probe, &WrongResize, &LobbyImageVector_CopyPart, 400);
     S3RE_EXPECT(probe.failures() > 0);
 }
 

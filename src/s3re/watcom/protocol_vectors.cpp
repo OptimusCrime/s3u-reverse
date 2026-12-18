@@ -61,8 +61,7 @@
 #include <vector>
 
 namespace s3re::game {
-// Our replacements called here (S3RE_CALL, game/call.h); CallCopy calls them
-// as Copy1Fn (S3RE_CALL_AS).
+// Our replacements called here (S3RE_CALL, game/call.h).
 s3re::game::framework::CMemoryBlock* __fastcall Lobby_MemoryBlock_Copy(framework::CMemoryBlock* self, void*, const s3re::game::framework::CMemoryBlock* other);  // net/lobby_memory_block.cpp
 s3re::game::framework::CMemoryBlock* __fastcall Lobby_MemoryBlock_Assign(framework::CMemoryBlock* self, void*,
                                                   const s3re::game::framework::CMemoryBlock* other);  // framework/framework_small.cpp
@@ -92,59 +91,55 @@ constexpr std::uintptr_t kGenericResize = 0x0060a1d0;
 constexpr std::uintptr_t kPlayerIndexResize = 0x0060a820;
 constexpr std::uintptr_t kMessageBlockResize = 0x0060b2e0;
 
-constexpr std::uint32_t kGenericSize = 0x14;
-constexpr std::uint32_t kPlayerIndexSize = 0xc;
-constexpr std::uint32_t kMessageBlockSize = 0x24;
-constexpr std::uint32_t kGenericBlockOffset = 4;  // CLMGeneric's CMemoryBlock
 constexpr std::uintptr_t kMemoryBlockAssign = 0x00600e80;  // Lobby::CMemoryBlock::Assign
 constexpr std::uintptr_t kPlayerIndexAssign = 0x00606ae0;  // CPlayerIndex::operator= (0x606ae0)
 constexpr std::uintptr_t kMessageBlockAssign = 0x00601510; // Lobby::CLMMessageBlock::operator=
 
-using Copy1Fn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t other);
+using game::framework::CLMGeneric;
+using game::framework::CLMMessageBlock;
+using game::lobby_protocol::PlayerIndex;
 
-VectorBase* Address(VectorBase* p) { return p; }
-
-std::uint32_t CallCopy(Copy1Fn function, std::uint32_t to, std::uint32_t from) {
-    return function(to, nullptr, from);
+// The element at index of a vector's block.
+template <typename T>
+T* ElementAt(const VectorBase* self, std::uint32_t index) {
+    return static_cast<T*>(self->data) + index;
 }
 
 // The inlined CLMGeneric copy constructor.
-void CopyGeneric(std::uint32_t to, std::uint32_t from) {
-    CallCopy(S3RE_CALL_AS(kMemoryBlockCopy, game::Lobby_MemoryBlock_Copy, Copy1Fn), to + kGenericBlockOffset,
-             from + kGenericBlockOffset);
-    *reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(to)) = game::vtables::kCLMGeneric;
+void CopyGeneric(CLMGeneric* to, const CLMGeneric* from) {
+    S3RE_CALL(kMemoryBlockCopy, game::Lobby_MemoryBlock_Copy)(&to->block, nullptr, &from->block);
+    to->vtable = game::vtables::kCLMGeneric;
 }
 
-void CopyPlayerIndex(std::uint32_t to, std::uint32_t from) {
-    CallCopy(S3RE_CALL_AS(kPlayerIndexCopy, game::Lobby_CPlayerIndex_Copy, Copy1Fn), to, from);
+void CopyPlayerIndex(PlayerIndex* to, const PlayerIndex* from) {
+    S3RE_CALL(kPlayerIndexCopy, game::Lobby_CPlayerIndex_Copy)(to, nullptr, from);
 }
-void CopyMessageBlock(std::uint32_t to, std::uint32_t from) {
-    CallCopy(S3RE_CALL_AS(kMessageBlockCopy, game::Lobby_CLMMessageBlock_Copy, Copy1Fn), to, from);
+void CopyMessageBlock(CLMMessageBlock* to, const CLMMessageBlock* from) {
+    S3RE_CALL(kMessageBlockCopy, game::Lobby_CLMMessageBlock_Copy)(to, nullptr, from);
 }
 
-template <typename CopyElement>
-std::uint32_t BareResize(VectorBase* self, std::uint32_t n, std::uint32_t size, CopyElement copyElement) {
+template <typename T>
+std::uint32_t BareResize(VectorBase* self, std::uint32_t n, void (*copyElement)(T* to, const T* from)) {
     const std::int32_t keep = self->filled < static_cast<std::int32_t>(n) ? self->filled : static_cast<std::int32_t>(n);
-    std::uint32_t block = 0;
+    T* block = nullptr;
     if (n != 0) {
-        block = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(msvc6::GameOperatorNew(n * size)));
-        if (block == 0) {
+        block = static_cast<T*>(msvc6::GameOperatorNew(n * sizeof(T)));
+        if (block == nullptr) {
             return 0;
         }
         for (std::int32_t i = 0; i < keep; ++i) {
-            const std::uint32_t to = block + static_cast<std::uint32_t>(i) * size;
-            if (to != 0) {
-                copyElement(to, reinterpret_cast<std::uintptr_t>(self->data) + static_cast<std::uint32_t>(i) * size);
+            T* const to = block + i;
+            if (to != nullptr) {
+                copyElement(to, ElementAt<T>(self, static_cast<std::uint32_t>(i)));
             }
         }
     }
     for (std::int32_t i = 0; i < self->filled; ++i) {
-        const std::uint32_t element = reinterpret_cast<std::uintptr_t>(self->data) + static_cast<std::uint32_t>(i) * size;
-        game::framework::DestructorOf(static_cast<std::uintptr_t>(element)).DeletingDestructor(0);
+        game::framework::DestructorOf(ElementAt<T>(self, static_cast<std::uint32_t>(i))).DeletingDestructor(0);
     }
-    msvc6::GameOperatorDelete(reinterpret_cast<std::uintptr_t>(self->data));
+    msvc6::GameOperatorDelete(self->data);
     self->filled = keep;
-    self->data = reinterpret_cast<void*>(block);
+    self->data = block;
     self->capacity = n;
     return 1;
 }
@@ -160,17 +155,17 @@ std::uint32_t IndexCheck(VectorBase* self, std::int32_t index, IndexResizeFn res
 // Purpose: Resizes a vector of lobby messages (the protocol's send and
 // receive lists).
 std::uint32_t __fastcall LobbyMessageVector_BareResize(VectorBase* self, void* /*edx*/, std::uint32_t n) {
-    return BareResize(self, n, kGenericSize, CopyGeneric);
+    return BareResize(self, n, CopyGeneric);
 }
 
 // Purpose: Resizes the lobby protocol's vector of player index entries.
 std::uint32_t __fastcall LobbyPlayerIndexVector_BareResize(VectorBase* self, void* /*edx*/, std::uint32_t n) {
-    return BareResize(self, n, kPlayerIndexSize, CopyPlayerIndex);
+    return BareResize(self, n, CopyPlayerIndex);
 }
 
 // Purpose: Resizes a vector of lobby message blocks.
 std::uint32_t __fastcall LobbyMessageBlockVector_BareResize(VectorBase* self, void* /*edx*/, std::uint32_t n) {
-    return BareResize(self, n, kMessageBlockSize, CopyMessageBlock);
+    return BareResize(self, n, CopyMessageBlock);
 }
 
 // Purpose: The valid index nearest to `index` in a vector of lobby messages
@@ -198,20 +193,20 @@ std::uint32_t __fastcall LobbyMessageVector_CopyPart(VectorBase* self, void* /*e
     self->filled = from->filled;
     self->capacity = from->capacity;
     if (static_cast<std::int32_t>(self->capacity) <= 0) {
-        self->data = 0;
+        self->data = nullptr;
         return self->capacity;
     }
     self->data =
-        msvc6::GameOperatorNew(self->capacity * kGenericSize);
-    if (self->data == 0) {
+        msvc6::GameOperatorNew(self->capacity * sizeof(CLMGeneric));
+    if (self->data == nullptr) {
         self->filled = 0;
         self->capacity = 0;
         return 0;
     }
     for (std::int32_t i = 0; i < self->filled; ++i) {
-        const std::uint32_t to = reinterpret_cast<std::uintptr_t>(self->data) + static_cast<std::uint32_t>(i) * kGenericSize;
-        if (to != 0) {
-            CopyGeneric(to, reinterpret_cast<std::uintptr_t>(from->data) + static_cast<std::uint32_t>(i) * kGenericSize);
+        CLMGeneric* const to = ElementAt<CLMGeneric>(self, static_cast<std::uint32_t>(i));
+        if (to != nullptr) {
+            CopyGeneric(to, ElementAt<const CLMGeneric>(from, static_cast<std::uint32_t>(i)));
         }
     }
     return static_cast<std::uint32_t>(self->filled);
@@ -220,9 +215,9 @@ std::uint32_t __fastcall LobbyMessageVector_CopyPart(VectorBase* self, void* /*e
 namespace {
 
 // insertAt(index, value) of these vectors; `resize(n)` grows a full vector.
-template <typename Copy, typename Assign, typename Resize>
-std::uint32_t InsertAt(VectorBase* self, std::int32_t index, std::uint32_t value, std::uint32_t size,
-                       Copy copyElement, Assign assignElement, Resize resize) {
+template <typename T, typename Resize>
+std::uint32_t InsertAt(VectorBase* self, std::int32_t index, const T* value, void (*copyElement)(T* to, const T* from),
+                       void (*assignElement)(T* to, const T* from), Resize resize) {
     if (index > static_cast<std::int32_t>(self->length)) {
         index = static_cast<std::int32_t>(self->length);
     } else if (index < 0) {
@@ -240,15 +235,15 @@ std::uint32_t InsertAt(VectorBase* self, std::int32_t index, std::uint32_t value
             self->length = n;
         }
     }
-    const auto element = [self, size](std::uint32_t i) { return reinterpret_cast<std::uintptr_t>(self->data) + i * size; };
+    const auto element = [self](std::uint32_t i) { return ElementAt<T>(self, i); };
     if (static_cast<std::uint32_t>(index) == self->length) {
-        if (element(index) != 0) {
+        if (element(index) != nullptr) {
             copyElement(element(index), value);
         }
     } else {
-        const std::uint32_t end = element(self->length);
-        if (end != 0) {
-            copyElement(end, end - size);
+        T* const end = element(self->length);
+        if (end != nullptr) {
+            copyElement(end, end - 1);
         }
         for (std::int32_t k = static_cast<std::int32_t>(self->length) - 2; k >= index; --k) {
             assignElement(element(k + 1), element(k));
@@ -261,15 +256,14 @@ std::uint32_t InsertAt(VectorBase* self, std::int32_t index, std::uint32_t value
 }
 
 // The inlined CLMGeneric operator= (its CMemoryBlock).
-void AssignGeneric(std::uint32_t to, std::uint32_t from) {
-    CallCopy(S3RE_CALL_AS(kMemoryBlockAssign, game::Lobby_MemoryBlock_Assign, Copy1Fn), to + kGenericBlockOffset,
-             from + kGenericBlockOffset);
+void AssignGeneric(CLMGeneric* to, const CLMGeneric* from) {
+    S3RE_CALL(kMemoryBlockAssign, game::Lobby_MemoryBlock_Assign)(&to->block, nullptr, &from->block);
 }
-void AssignPlayerIndex(std::uint32_t to, std::uint32_t from) {
-    CallCopy(S3RE_CALL_AS(kPlayerIndexAssign, game::Lobby_CPlayerIndex_Assign, Copy1Fn), to, from);
+void AssignPlayerIndex(PlayerIndex* to, const PlayerIndex* from) {
+    S3RE_CALL(kPlayerIndexAssign, game::Lobby_CPlayerIndex_Assign)(to, nullptr, from);
 }
-void AssignMessageBlock(std::uint32_t to, std::uint32_t from) {
-    CallCopy(S3RE_CALL_AS(kMessageBlockAssign, game::Lobby_CLMMessageBlock_Assign, Copy1Fn), to, from);
+void AssignMessageBlock(CLMMessageBlock* to, const CLMMessageBlock* from) {
+    S3RE_CALL(kMessageBlockAssign, game::Lobby_CLMMessageBlock_Assign)(to, nullptr, from);
 }
 
 }  // namespace
@@ -277,24 +271,24 @@ void AssignMessageBlock(std::uint32_t to, std::uint32_t from) {
 // Purpose: Inserts a message into a vector of lobby messages (the
 // protocol's send queue: CPlayerProtocol::Send).
 std::uint32_t __fastcall LobbyMessageVector_InsertAt(VectorBase* self, void* /*edx*/, std::int32_t index,
-                                                     std::uint32_t value) {
-    return InsertAt(self, index, value, kGenericSize, CopyGeneric, AssignGeneric, [self](std::uint32_t n) {
-        return CallCopy(S3RE_CALL_AS(kGenericResize, LobbyMessageVector_BareResize, Copy1Fn), reinterpret_cast<std::uintptr_t>(Address(self)), n);
+                                                     const ::s3re::game::framework::CLMGeneric* value) {
+    return InsertAt(self, index, value, CopyGeneric, AssignGeneric, [self](std::uint32_t n) {
+        return S3RE_CALL(kGenericResize, LobbyMessageVector_BareResize)(self, nullptr, n);
     });
 }
 
 // Purpose: Inserts an entry into the lobby protocol's player index.
 std::uint32_t __fastcall LobbyPlayerIndexVector_InsertAt(VectorBase* self, void* /*edx*/, std::int32_t index,
-                                                         std::uint32_t value) {
-    return InsertAt(self, index, value, kPlayerIndexSize, CopyPlayerIndex, AssignPlayerIndex,
-                    [self](std::uint32_t n) { return BareResize(self, n, kPlayerIndexSize, CopyPlayerIndex); });
+                                                         const ::s3re::game::lobby_protocol::PlayerIndex* value) {
+    return InsertAt(self, index, value, CopyPlayerIndex, AssignPlayerIndex,
+                    [self](std::uint32_t n) { return BareResize(self, n, CopyPlayerIndex); });
 }
 
 // Purpose: Inserts a block into a vector of message blocks.
 std::uint32_t __fastcall LobbyMessageBlockVector_InsertAt(VectorBase* self, void* /*edx*/, std::int32_t index,
-                                                          std::uint32_t value) {
-    return InsertAt(self, index, value, kMessageBlockSize, CopyMessageBlock, AssignMessageBlock,
-                    [self](std::uint32_t n) { return BareResize(self, n, kMessageBlockSize, CopyMessageBlock); });
+                                                          const ::s3re::game::framework::CLMMessageBlock* value) {
+    return InsertAt(self, index, value, CopyMessageBlock, AssignMessageBlock,
+                    [self](std::uint32_t n) { return BareResize(self, n, CopyMessageBlock); });
 }
 
 using VectorNFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint32_t n);
@@ -332,6 +326,9 @@ S3RE_HOOK(0x0060b0c0, LobbyMessageVector_CopyPart, VectorCopyFn, Original_LobbyM
 
 namespace {
 
+constexpr std::uint32_t kGenericSize = sizeof(CLMGeneric);
+constexpr std::uint32_t kPlayerIndexSize = sizeof(PlayerIndex);
+constexpr std::uint32_t kMessageBlockSize = sizeof(CLMMessageBlock);
 constexpr std::size_t kSelf = 0x100;
 constexpr std::size_t kFrom = 0x200;
 constexpr std::size_t kBlock = 0x400;
