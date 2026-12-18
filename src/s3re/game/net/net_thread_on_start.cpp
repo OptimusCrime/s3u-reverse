@@ -74,7 +74,7 @@ void __fastcall CNetThreadBase_OnStart(net::NetThreadBase* self, void*);  // gam
 namespace s3re::game {
 std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);           // game/framework/framework_small.cpp
 void NoOp();                                                               // game/ai/ai_constant_slots.cpp
-std::uint32_t __fastcall Net_LinkInit(std::uintptr_t self, void*, std::uint32_t source);  // game/net/net_small.cpp
+s3re::watcom::SLink* __fastcall Net_LinkInit(s3re::watcom::SLink* self, void*, void* const* source);  // game/net/net_small.cpp
 std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void*,
                                           s3re::watcom::SLink* node);  // game/framework/framework_small.cpp
 std::uint32_t __fastcall GetMemberDword70(void* self, void*);  // game/framework/folded_getters.cpp
@@ -196,11 +196,11 @@ void ResetPlayers(NetThread* thread, const VectorBase& ids) {
 }
 
 // 0x46a948..0x46a9f7: one link of the waitable bag's list for `value`.
-void AddWaitable(net::NetThread* view, std::uint32_t value) {
+void AddWaitable(net::NetThread* view, void* value) {
     framework::PtrSList* const waitables = &view->waits.waitables;
     watcom::SLink* const link = framework::AllocateLink(waitables);
     if (link != nullptr) {
-        S3RE_CALL(kLinkInit, Net_LinkInit)(Word(link), nullptr, Word(&value));
+        S3RE_CALL(kLinkInit, Net_LinkInit)(link, nullptr, &value);
     }
     framework::AppendLink(waitables, link);
 }
@@ -243,8 +243,8 @@ void __fastcall CNetThread_OnStart(net::NetThread* self, void*) {
             FindPlayers(self);
             FetchIds(&ids);
             ResetPlayers(self, ids);
-            AddWaitable(self, Word(framework::CLocalPlayer::WaitableOf(self->local_player)));
-            AddWaitable(self, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->to_net_queue)));
+            AddWaitable(self, framework::CLocalPlayer::WaitableOf(self->local_player));
+            AddWaitable(self, self->to_net_queue);
             auto* const cleared = &self->packets_received;  // the 13 counters up to tick_count
             for (std::size_t i = 0; i < kClearedDwords; ++i) {
                 cleared[i] = 0;

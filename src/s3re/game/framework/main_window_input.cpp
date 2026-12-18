@@ -125,13 +125,13 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall Win32_CMainWindow_OnDestroy(s3re::game::framework::CWindowBase* /*self*/, void* /*edx*/,
-                                                     void* /*window*/);  // framework/win32_windows.cpp
+                                                     HWND__* /*window*/);  // framework/win32_windows.cpp
 void __fastcall CSiedlerMainWindow_ReleaseCursorClip(CSiedlerMainWindowFields* self,
                                                      void*);  // framework/main_window_input.cpp
 std::uint32_t __fastcall DirectX_CDirectXMainWindow_OnActivateApp(
-    s3re::game::framework::CWindowBase* /*self*/, void* /*edx*/, void* /*window*/, std::uint32_t active,
+    s3re::game::framework::CWindowBase* /*self*/, void* /*edx*/, HWND__* /*window*/, std::uint32_t active,
     std::uint32_t /*threadId*/);  // framework/win32_windows.cpp
-std::uint32_t __fastcall DirectX_CGameMainWindow_WindowProc(s3re::game::framework::CWindowBase* self, void* /*edx*/, void* window,
+std::uint32_t __fastcall DirectX_CGameMainWindow_WindowProc(s3re::game::framework::CWindowBase* self, void* /*edx*/, HWND__* window,
                                                             std::uint32_t message, std::uint32_t wParam,
                                                             std::uint32_t lParam);  // framework/win32_windows.cpp
 void __fastcall CSiedlerMainWindow_ClipCursorToPoint(CSiedlerMainWindowFields* self,
@@ -227,12 +227,12 @@ void PushAtMessagePos(const CSiedlerMainWindowFields* self, InputMessage& messag
 }
 
 // The window's client point (x, y) in screen coordinates, as a message.
-void PushScreenPoint(const CSiedlerMainWindowFields* self, std::uint8_t type, std::uint32_t hwnd, std::uint32_t x,
+void PushScreenPoint(const CSiedlerMainWindowFields* self, std::uint8_t type, HWND__* hwnd, std::uint32_t x,
                      std::uint32_t y, std::uint32_t line) {
     InputMessage message{};
     message.type = type;
     POINT point{static_cast<LONG>(x), static_cast<LONG>(y)};
-    if (g_importClientToScreen.get()(reinterpret_cast<void*>(static_cast<std::uintptr_t>(hwnd)), &point) == 0) {
+    if (g_importClientToScreen.get()(hwnd, &point) == 0) {
         String location;
         framework::MakeEmpty(&location, 0);
         framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(), 0);
@@ -259,7 +259,7 @@ int DirectDrawExceptionFilter(const EXCEPTION_RECORD* record, void** caught) {
 }
 
 // try { SetPosition(x, y) } catch (CDirectDrawException* e) { delete e; SetSoftwareCursor(hwnd, null) }
-void MoveSoftwareCursor(CSiedlerMainWindowFields* self, std::uint32_t hwnd, std::uint32_t x, std::uint32_t y) {
+void MoveSoftwareCursor(CSiedlerMainWindowFields* self, HWND__* hwnd, std::uint32_t x, std::uint32_t y) {
     void* caught = nullptr;
     __try {
         self->mouse_surface->SetPosition(x, y);
@@ -329,16 +329,16 @@ using Self = CSiedlerMainWindowFields;
 
 // Purpose: The main window is destroyed: the Windows cursor comes back and
 // the application is told to quit.
-std::uint32_t __fastcall CSiedlerMainWindow_OnDestroy(Self* self, void*, std::uint32_t hwnd) {
+std::uint32_t __fastcall CSiedlerMainWindow_OnDestroy(Self* self, void*, HWND__* hwnd) {
     self->mouse_surface = nullptr;
     ShowWindowsCursor(self);
-    return S3RE_CALL(kMainWindowOnDestroy, Win32_CMainWindow_OnDestroy)(self, nullptr, reinterpret_cast<void*>(hwnd));
+    return S3RE_CALL(kMainWindowOnDestroy, Win32_CMainWindow_OnDestroy)(self, nullptr, hwnd);
 }
 
 // Purpose: The game was switched to or away from: drops the modifier keys
 // and a held right button, (un)acquires the DirectInput mouse and lets the
 // game threads know.
-std::uint32_t __fastcall CSiedlerMainWindow_OnActivateApp(Self* self, void*, std::uint32_t hwnd,
+std::uint32_t __fastcall CSiedlerMainWindow_OnActivateApp(Self* self, void*, HWND__* hwnd,
                                                           std::uint32_t active, std::uint32_t threadId) {
     GameDebugLog(texts::kActivateAppLog, active);
     self->modifiers = 0;
@@ -353,25 +353,25 @@ std::uint32_t __fastcall CSiedlerMainWindow_OnActivateApp(Self* self, void*, std
     if (self->mouse != 0) {
         CallThis(active != 0 ? kDIAcquire : kDIUnacquire, self->mouse);
     }
-    return S3RE_CALL(kDirectXOnActivateApp, DirectX_CDirectXMainWindow_OnActivateApp)(self, nullptr, reinterpret_cast<void*>(hwnd), active, threadId);
+    return S3RE_CALL(kDirectXOnActivateApp, DirectX_CDirectXMainWindow_OnActivateApp)(self, nullptr, hwnd, active, threadId);
 }
 
 // Purpose: Windows asks for the cursor: sets the game's.
-std::uint32_t __fastcall CSiedlerMainWindow_OnSetCursor(Self* self, void*, std::uint32_t, std::uint32_t,
+std::uint32_t __fastcall CSiedlerMainWindow_OnSetCursor(Self* self, void*, HWND__*, std::uint32_t,
                                                         std::uint32_t, std::uint32_t) {
     g_importSetCursor.get()(reinterpret_cast<void*>(static_cast<std::uintptr_t>(self->cursor)));
     return 1;
 }
 
 // Purpose: A key went down or up: keeps the modifier keys and posts the key.
-void __fastcall CSiedlerMainWindow_OnKey(Self* self, void*, std::uint32_t, std::uint32_t vk, std::uint32_t down,
+void __fastcall CSiedlerMainWindow_OnKey(Self* self, void*, HWND__*, std::uint32_t vk, std::uint32_t down,
                                          std::uint32_t, std::uint32_t) {
     HandleKey(self, vk, down);
 }
 
 // Purpose: A typed character (WM_CHAR): posts it, joining the two bytes of
 // a double-byte character first.
-void __fastcall CSiedlerMainWindow_OnChar(Self* self, void*, std::uint32_t, std::uint32_t ch, std::uint32_t) {
+void __fastcall CSiedlerMainWindow_OnChar(Self* self, void*, HWND__*, std::uint32_t ch, std::uint32_t) {
     if (self->active == 0) {
         return;
     }
@@ -404,16 +404,16 @@ void __fastcall CSiedlerMainWindow_OnChar(Self* self, void*, std::uint32_t, std:
 
 // Purpose: A system key (with Alt, or F10) went down or up: as OnKey, then
 // the default handling (Alt+F4 and the like).
-std::uint32_t __fastcall CSiedlerMainWindow_OnSysKey(Self* self, void*, std::uint32_t hwnd, std::uint32_t vk,
+std::uint32_t __fastcall CSiedlerMainWindow_OnSysKey(Self* self, void*, HWND__* hwnd, std::uint32_t vk,
                                                      std::uint32_t down, std::uint32_t repeat, std::uint32_t flags) {
     HandleKey(self, vk, down);
     const std::uint32_t lParam = (flags & 0xffff) << 16 | (repeat & 0xffff);
-    return S3RE_CALL(kGameMainWindowProc, DirectX_CGameMainWindow_WindowProc)(self, nullptr, reinterpret_cast<void*>(hwnd), static_cast<std::uint32_t>(down != 0 ? kWmSysKeyDown : kWmSysKeyUp), vk, static_cast<std::uint32_t>(lParam));
+    return S3RE_CALL(kGameMainWindowProc, DirectX_CGameMainWindow_WindowProc)(self, nullptr, hwnd, static_cast<std::uint32_t>(down != 0 ? kWmSysKeyDown : kWmSysKeyUp), vk, static_cast<std::uint32_t>(lParam));
 }
 
 // Purpose: The left mouse button went down in the window: posts it (in
 // screen coordinates).
-void __fastcall CSiedlerMainWindow_OnLButtonDown(Self* self, void*, std::uint32_t hwnd, std::uint32_t doubleClick,
+void __fastcall CSiedlerMainWindow_OnLButtonDown(Self* self, void*, HWND__* hwnd, std::uint32_t doubleClick,
                                                  std::uint32_t x, std::uint32_t y, std::uint32_t) {
     if (self->active == 0) {
         return;
@@ -423,7 +423,7 @@ void __fastcall CSiedlerMainWindow_OnLButtonDown(Self* self, void*, std::uint32_
 }
 
 // Purpose: The left mouse button went up in the window.
-void __fastcall CSiedlerMainWindow_OnLButtonUp(Self* self, void*, std::uint32_t hwnd, std::uint32_t x,
+void __fastcall CSiedlerMainWindow_OnLButtonUp(Self* self, void*, HWND__* hwnd, std::uint32_t x,
                                                std::uint32_t y, std::uint32_t) {
     if (self->active != 0) {
         PushScreenPoint(self, input::kLeftUp, hwnd, x, y, kLineLButtonUp);
@@ -432,7 +432,7 @@ void __fastcall CSiedlerMainWindow_OnLButtonUp(Self* self, void*, std::uint32_t 
 
 // Purpose: The right mouse button went down in the window; with the clipped
 // mouse also the clipping code.
-void __fastcall CSiedlerMainWindow_OnRButtonDown(Self* self, void*, std::uint32_t hwnd, std::uint32_t doubleClick,
+void __fastcall CSiedlerMainWindow_OnRButtonDown(Self* self, void*, HWND__* hwnd, std::uint32_t doubleClick,
                                                  std::uint32_t x, std::uint32_t y, std::uint32_t) {
     if (self->active == 0) {
         return;
@@ -446,7 +446,7 @@ void __fastcall CSiedlerMainWindow_OnRButtonDown(Self* self, void*, std::uint32_
 
 // Purpose: The right mouse button went up in the window; with the clipped
 // mouse also the clipping code.
-void __fastcall CSiedlerMainWindow_OnRButtonUp(Self* self, void*, std::uint32_t hwnd, std::uint32_t x,
+void __fastcall CSiedlerMainWindow_OnRButtonUp(Self* self, void*, HWND__* hwnd, std::uint32_t x,
                                                std::uint32_t y, std::uint32_t) {
     if (self->active == 0) {
         return;
@@ -459,7 +459,7 @@ void __fastcall CSiedlerMainWindow_OnRButtonUp(Self* self, void*, std::uint32_t 
 
 // Purpose: Switches between the game's software cursor (a surface) and the
 // Windows cursor (null), and signals the change.
-std::uint32_t __fastcall CSiedlerMainWindow_SetSoftwareCursor(Self* self, void*, std::uint32_t hwnd,
+std::uint32_t __fastcall CSiedlerMainWindow_SetSoftwareCursor(Self* self, void*, HWND__* hwnd,
                                                               s3re::game::gfx::CMouseSurface* surface) {
     if (surface != 0) {
         self->mouse_surface = surface;
@@ -479,10 +479,10 @@ std::uint32_t __fastcall CSiedlerMainWindow_SetSoftwareCursor(Self* self, void*,
 
 // Purpose: The mouse moved in the window: moves the software cursor and
 // posts a mouse-move message (in screen coordinates).
-void __fastcall CSiedlerMainWindow_OnMouseMove(Self* self, void*, std::uint32_t hwnd, std::uint32_t x,
+void __fastcall CSiedlerMainWindow_OnMouseMove(Self* self, void*, HWND__* hwnd, std::uint32_t x,
                                                std::uint32_t y, std::uint32_t) {
     POINT point{static_cast<LONG>(x), static_cast<LONG>(y)};
-    if (g_importClientToScreen.get()(reinterpret_cast<void*>(static_cast<std::uintptr_t>(hwnd)), &point) == 0) {
+    if (g_importClientToScreen.get()(hwnd, &point) == 0) {
         String location;
         framework::MakeEmpty(&location, 0);
         framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(), 0);
@@ -545,9 +545,9 @@ void __fastcall CSiedlerMainWindow_ReleaseCursorClip(Self* self, void*) {
 }
 
 using ClipFn = void(__fastcall*)(Self*, void*);
-using Button5Fn = void(__fastcall*)(Self*, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
+using Button5Fn = void(__fastcall*)(Self*, void*, HWND__*, std::uint32_t, std::uint32_t, std::uint32_t,
                                     std::uint32_t);
-using Button4Fn = void(__fastcall*)(Self*, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
+using Button4Fn = void(__fastcall*)(Self*, void*, HWND__*, std::uint32_t, std::uint32_t, std::uint32_t);
 using SetSoftwareCursorFn = std::uint32_t(__fastcall*)(Self*, void*, std::uint32_t, std::uint32_t);
 
 using OnDestroyFn = decltype(&CSiedlerMainWindow_OnDestroy);
@@ -701,29 +701,30 @@ struct InputFunctions {
 };
 
 std::uint32_t RunInputCase(const InputFunctions& f, std::uint32_t which, Self* self, const std::uint32_t* a) {
+    HWND__* const window = reinterpret_cast<HWND__*>(static_cast<std::uintptr_t>(a[0]));
     switch (which) {
     case 0:
-        return f.destroy(self, nullptr, a[0]);
+        return f.destroy(self, nullptr, window);
     case 1:
-        return f.activate(self, nullptr, a[0], a[1], a[2]);
+        return f.activate(self, nullptr, window, a[1], a[2]);
     case 2:
-        return f.setCursor(self, nullptr, a[0], a[1], a[2], a[3]);
+        return f.setCursor(self, nullptr, window, a[1], a[2], a[3]);
     case 3:
-        f.key(self, nullptr, a[0], a[1], a[2], a[3], a[4]);
+        f.key(self, nullptr, window, a[1], a[2], a[3], a[4]);
         return 0;
     case 4:
-        return f.sysKey(self, nullptr, a[0], a[1], a[2], a[3], a[4]);
+        return f.sysKey(self, nullptr, window, a[1], a[2], a[3], a[4]);
     case 5:
-        f.lDown(self, nullptr, a[0], a[1], a[2], a[3], a[4]);
+        f.lDown(self, nullptr, window, a[1], a[2], a[3], a[4]);
         return 0;
     case 6:
-        f.lUp(self, nullptr, a[0], a[2], a[3], a[4]);
+        f.lUp(self, nullptr, window, a[2], a[3], a[4]);
         return 0;
     case 7:
-        f.rDown(self, nullptr, a[0], a[1], a[2], a[3], a[4]);
+        f.rDown(self, nullptr, window, a[1], a[2], a[3], a[4]);
         return 0;
     case 8:
-        f.rUp(self, nullptr, a[0], a[2], a[3], a[4]);
+        f.rUp(self, nullptr, window, a[2], a[3], a[4]);
         return 0;
     case 9:
         return f.software(self, nullptr, a[0], a[1]);
@@ -731,10 +732,10 @@ std::uint32_t RunInputCase(const InputFunctions& f, std::uint32_t which, Self* s
         f.clip(self, nullptr);
         return 0;
     case 12:
-        f.move(self, nullptr, a[0], a[2], a[3], a[4]);
+        f.move(self, nullptr, window, a[2], a[3], a[4]);
         return 0;
     case 13:
-        f.character(self, nullptr, a[0], a[1], a[2]);
+        f.character(self, nullptr, window, a[1], a[2]);
         return 0;
     default:
         f.unclip(self, nullptr);
@@ -915,7 +916,7 @@ int CompareInput(test::Context& ctx, const InputFunctions& f, int cases) {
 }
 
 // Wrong: a double click counts in every mouse mode.
-void __fastcall WrongLButtonDown(Self* self, void*, std::uint32_t hwnd, std::uint32_t doubleClick, std::uint32_t x,
+void __fastcall WrongLButtonDown(Self* self, void*, HWND__* hwnd, std::uint32_t doubleClick, std::uint32_t x,
                                  std::uint32_t y, std::uint32_t) {
     if (self->active != 0) {
         PushScreenPoint(self, doubleClick != 0 ? input::kLeftDown + 1 : input::kLeftDown, hwnd, x, y,
@@ -924,7 +925,7 @@ void __fastcall WrongLButtonDown(Self* self, void*, std::uint32_t hwnd, std::uin
 }
 
 // Wrong: Ctrl and Alt swapped.
-void __fastcall WrongKey(Self* self, void* edx, std::uint32_t hwnd, std::uint32_t vk, std::uint32_t down,
+void __fastcall WrongKey(Self* self, void* edx, HWND__* hwnd, std::uint32_t vk, std::uint32_t down,
                          std::uint32_t a, std::uint32_t b) {
     const std::uint32_t swapped = vk == kVkControl ? kVkMenu : (vk == kVkMenu ? kVkControl : vk);
     CSiedlerMainWindow_OnKey(self, edx, hwnd, swapped, down, a, b);

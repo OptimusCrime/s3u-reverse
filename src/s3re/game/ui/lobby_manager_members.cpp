@@ -127,7 +127,7 @@ namespace s3re::game {
 struct CSiedlerMainWindowFields;
 void __fastcall CSiedlerMainWindow_ReleaseCursorClip(s3re::game::CSiedlerMainWindowFields* self, void*);  // 0x45d2a0
 void __cdecl NoOp();  // 0x59f200
-std::uint32_t __fastcall DirectX_CGameMainWindow_OnClose(void*, void*, void* window);  // 0x5b5dc0
+std::uint32_t __fastcall DirectX_CGameMainWindow_OnClose(void*, void*, HWND__* window);  // 0x5b5dc0
 }  // namespace s3re::game
 namespace s3re::msvc6 {
 s3re::msvc6::String* __fastcall ScalarDeletingDestructor_44e300(s3re::msvc6::String* self, void*, std::uint32_t flags);  // 0x44e300
@@ -680,7 +680,7 @@ std::uint32_t __fastcall CSiedlerMainWindow_SetActiveMode(CSiedlerMainWindowFiel
         if (self->close_pending != 0) {
             self->close_pending = 0;
             eax = S3RE_CALL(callee::kOnClose, DirectX_CGameMainWindow_OnClose)(
-                self, nullptr, reinterpret_cast<void*>(self->window));  // the HWND's dword
+                self, nullptr, self->window);
         }
     }
     self->signal_queue = self->mouse_mode == 1 ? 0 : 1;

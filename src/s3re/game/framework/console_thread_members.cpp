@@ -55,6 +55,7 @@
 #include "game/graphics/draw_data_layout.h"
 #include "game/texts.h"
 #include "game/vtables.h"
+#include "game/logic/logic_thread_layout.h"
 #include "hooks.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
@@ -219,7 +220,7 @@ void __fastcall CConsoleThread_LeaveState(ConsoleThreadFields* self, void*) {
     }
     self->main_window = 0;
     if (self->console_queue != 0) {
-        reinterpret_cast<framework::CWaitable*>(self->console_queue)->handle.Virtual().DeletingDestructor(1);
+        self->console_queue->handle.Virtual().DeletingDestructor(1);
     }
     self->console_queue = 0;
     if (self->net_session != 0) {

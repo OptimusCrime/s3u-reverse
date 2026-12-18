@@ -119,14 +119,10 @@ inline void* const kFakeQueueVtable[4] = {nullptr, nullptr, nullptr, reinterpret
 // The critical section and event of the queues (not part of the compared bytes).
 struct SharedQueueObjects {
     CRITICAL_SECTION lock;
-    struct {
-        std::uint32_t pad[2];
-        HANDLE handle;  // +8, signalled by Push
-    } event;
+    game::framework::CEvent event{};  // its handle (+8) is signalled by Push
     SharedQueueObjects() {
         InitializeCriticalSection(&lock);
-        event.pad[0] = event.pad[1] = 0;
-        event.handle = CreateEventA(nullptr, FALSE, FALSE, nullptr);
+        event.handle.handle = CreateEventA(nullptr, FALSE, FALSE, nullptr);
     }
 };
 inline SharedQueueObjects& Shared() {
@@ -278,7 +274,7 @@ private:
 
     static void InitQueue(MessageQueue* queue, std::uint32_t* ring, std::uint32_t count) {
         std::memset(queue, 0, sizeof(MessageQueue));
-        queue->vtable = kFakeQueueVtable;
+        queue->vtable = reinterpret_cast<std::uint32_t>(kFakeQueueVtable);
         queue->buffer = ring;
         queue->capacity = static_cast<std::uint32_t>(kRingDwords);
         queue->read = 0;

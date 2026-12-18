@@ -11,17 +11,8 @@
 namespace s3re::game {
 
 void __fastcall CSiedlerMainWindow_FlushMouseDelta(s3re::game::CSiedlerMainWindowFields* self, void* edx);
-std::uint32_t __fastcall CSiedlerMainWindow_OnClose(s3re::game::CSiedlerMainWindowFields* self, void* edx, std::uint32_t hwnd);
-void __fastcall CSiedlerMainWindow_OnMciNotify(s3re::game::CSiedlerMainWindowFields* self, void* edx, std::uint32_t arg2, std::uint32_t flags, std::uint32_t arg4);
-std::uint32_t __fastcall CSiedlerMainWindow_OnMessage(s3re::game::CSiedlerMainWindowFields* self, void* edx, std::uint32_t hwnd, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);
 void __fastcall CSiedlerMainWindow_OnMouseData(s3re::game::CSiedlerMainWindowFields* self, void* edx, const std::uint32_t* data);
-void __fastcall CSiedlerMainWindow_OnNcLButtonDown(s3re::game::CSiedlerMainWindowFields* self, void* edx, std::uint32_t arg2, std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y, std::uint32_t arg6);
-void __fastcall CSiedlerMainWindow_OnNcLButtonUp(s3re::game::CSiedlerMainWindowFields* self, void* edx, std::uint32_t arg2, std::uint32_t x, std::uint32_t y, std::uint32_t arg5);
-void __fastcall CSiedlerMainWindow_OnNcMouseMove(s3re::game::CSiedlerMainWindowFields* self, void* edx, std::uint32_t hwnd, std::uint32_t x, std::uint32_t y, std::uint32_t arg5);
-void __fastcall CSiedlerMainWindow_OnNcRButtonDown(s3re::game::CSiedlerMainWindowFields* self, void* edx, std::uint32_t arg2, std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y, std::uint32_t arg6);
-void __fastcall CSiedlerMainWindow_OnNcRButtonUp(s3re::game::CSiedlerMainWindowFields* self, void* edx, std::uint32_t arg2, std::uint32_t x, std::uint32_t y, std::uint32_t arg5);
 void __fastcall CSiedlerMainWindow_PostMouseDelta(s3re::game::CSiedlerMainWindowFields* self, void* edx, std::int32_t dx, std::int32_t dy, std::uint32_t post);
-std::uint32_t __fastcall CSiedlerMainWindow_WindowProc(s3re::game::CSiedlerMainWindowFields* self, void* edx, std::uint32_t hwnd, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);
 std::uint32_t __fastcall GameConfig_HasDirectDraw(const s3re::game::GameConfig* self, void* edx);
 
 }  // namespace s3re::game
@@ -37,41 +28,14 @@ namespace s3re::game {
 __forceinline void CSiedlerMainWindowFields::FlushMouseDelta() {
     return S3RE_CALL(0x0045ce90, CSiedlerMainWindow_FlushMouseDelta)(this, nullptr);
 }
-__forceinline std::uint32_t CSiedlerMainWindowFields::OnClose(std::uint32_t hwnd) {
-    return S3RE_CALL(0x0045c2c0, CSiedlerMainWindow_OnClose)(this, nullptr, hwnd);
-}
-__forceinline void CSiedlerMainWindowFields::OnMciNotify(std::uint32_t arg2, std::uint32_t flags, std::uint32_t arg4) {
-    return S3RE_CALL(0x0045c350, CSiedlerMainWindow_OnMciNotify)(this, nullptr, arg2, flags, arg4);
-}
-__forceinline std::uint32_t CSiedlerMainWindowFields::OnMessage(std::uint32_t hwnd, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam) {
-    return S3RE_CALL(0x0045c860, CSiedlerMainWindow_OnMessage)(this, nullptr, hwnd, message, wParam, lParam);
-}
 __forceinline void CSiedlerMainWindowFields::OnMouseData(const std::uint32_t* data) {
     return S3RE_CALL(0x0045ce10, CSiedlerMainWindow_OnMouseData)(this, nullptr, data);
-}
-__forceinline void CSiedlerMainWindowFields::OnNcLButtonDown(std::uint32_t arg2, std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y, std::uint32_t arg6) {
-    return S3RE_CALL(0x0045c0a0, CSiedlerMainWindow_OnNcLButtonDown)(this, nullptr, arg2, doubleClick, x, y, arg6);
-}
-__forceinline void CSiedlerMainWindowFields::OnNcLButtonUp(std::uint32_t arg2, std::uint32_t x, std::uint32_t y, std::uint32_t arg5) {
-    return S3RE_CALL(0x0045c0f0, CSiedlerMainWindow_OnNcLButtonUp)(this, nullptr, arg2, x, y, arg5);
-}
-__forceinline void CSiedlerMainWindowFields::OnNcMouseMove(std::uint32_t hwnd, std::uint32_t x, std::uint32_t y, std::uint32_t arg5) {
-    return S3RE_CALL(0x0045c200, CSiedlerMainWindow_OnNcMouseMove)(this, nullptr, hwnd, x, y, arg5);
-}
-__forceinline void CSiedlerMainWindowFields::OnNcRButtonDown(std::uint32_t arg2, std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y, std::uint32_t arg6) {
-    return S3RE_CALL(0x0045c140, CSiedlerMainWindow_OnNcRButtonDown)(this, nullptr, arg2, doubleClick, x, y, arg6);
-}
-__forceinline void CSiedlerMainWindowFields::OnNcRButtonUp(std::uint32_t arg2, std::uint32_t x, std::uint32_t y, std::uint32_t arg5) {
-    return S3RE_CALL(0x0045c1a0, CSiedlerMainWindow_OnNcRButtonUp)(this, nullptr, arg2, x, y, arg5);
 }
 __forceinline void CSiedlerMainWindowFields::PostMouseDelta(std::int32_t dx, std::int32_t dy, std::uint32_t post) {
     return S3RE_CALL(0x0045cea0, CSiedlerMainWindow_PostMouseDelta)(this, nullptr, dx, dy, post);
 }
 __forceinline std::uint32_t CSiedlerMainWindowFields::SetActiveMode(std::uint32_t mode, std::uint32_t active) {
     return S3RE_CALL(0x0045ae60, s3re::game::ui::CSiedlerMainWindow_SetActiveMode)(this, nullptr, mode, active);
-}
-__forceinline std::uint32_t CSiedlerMainWindowFields::WindowProc(std::uint32_t hwnd, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam) {
-    return S3RE_CALL(0x0045c820, CSiedlerMainWindow_WindowProc)(this, nullptr, hwnd, message, wParam, lParam);
 }
 __forceinline std::uint32_t CSiedlerMainWindowFields::IsRightButtonHeld() const {
     return S3RE_CALL(0x004120d0, GameConfig_HasDirectDraw)(reinterpret_cast<const s3re::game::GameConfig*>(this), nullptr);

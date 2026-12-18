@@ -75,14 +75,10 @@ const std::pair<std::uintptr_t, std::size_t> kGlobalRegions[] = {
 
 struct SharedQueueObjects {
     CRITICAL_SECTION lock;
-    struct {
-        std::uint32_t pad[2];
-        HANDLE handle;  // +8, signalled by Push
-    } event;
+    framework::CEvent event{};  // its handle (+8) is signalled by Push
     SharedQueueObjects() {
         InitializeCriticalSection(&lock);
-        event.pad[0] = event.pad[1] = 0;
-        event.handle = CreateEventA(nullptr, FALSE, FALSE, nullptr);
+        event.handle.handle = CreateEventA(nullptr, FALSE, FALSE, nullptr);
     }
 };
 SharedQueueObjects& Shared() {
@@ -100,7 +96,7 @@ MessageQueue* At(CGameData* world, std::size_t offset) {
 void InitQueue(MessageQueue* queue, std::uint32_t* ring, std::uint32_t count) {
     std::memset(queue, 0, sizeof(MessageQueue));
     static void* const kVtable[4] = {nullptr, nullptr, nullptr, nullptr};
-    queue->vtable = kVtable;
+    queue->vtable = reinterpret_cast<std::uint32_t>(kVtable);
     queue->buffer = ring;
     queue->capacity = static_cast<std::uint32_t>(kRingDwords);
     queue->write = count;

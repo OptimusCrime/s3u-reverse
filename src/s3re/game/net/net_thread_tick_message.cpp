@@ -41,6 +41,10 @@ namespace s3re::game {
 std::uint32_t __fastcall Net_DeletePointee_49d980(void* self, void*);  // game/framework/framework_helpers.cpp
 }  // namespace s3re::game
 
+namespace s3re::replay {
+void __fastcall Hooked_MessageQueue_Push(s3re::game::MessageQueue* self, void* edx, const void* dwords, int count, int signal);  // 0x4309c0
+}  // namespace s3re::replay
+
 namespace s3re::game {
 
 namespace {
@@ -59,14 +63,9 @@ constexpr std::uint32_t kHistory = 0x1d4;
 #pragma pack(pop)
 using net::TickMessage;
 
-using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c);
-
-std::uint32_t Word(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-std::uint32_t Push(MessageQueue* queue, std::uint32_t data, std::uint32_t dwords, std::uint32_t flag) {
-    return S3RE_CALL_TOOLED(0x004309c0, Hooked_MessageQueue_Push, Member3)(reinterpret_cast<std::uintptr_t>(queue), nullptr, data, dwords, flag);
+void Push(MessageQueue* queue, const void* data, std::uint32_t dwords, std::uint32_t flag) {
+    S3RE_CALL_TOOLED(0x004309c0, Hooked_MessageQueue_Push, decltype(&replay::Hooked_MessageQueue_Push))(
+        queue, nullptr, data, static_cast<int>(dwords), static_cast<int>(flag));
 }
 
 // The map entry of `key` (find, else insert); null when both fail.
@@ -121,7 +120,7 @@ void __fastcall CNetThread_OnLogicCurrentStep(net::NetThread* self, void*, const
                 const std::uint32_t* const second = Element(Entry(self, tick + 1), j);
                 const net::TickMessage* const inner = reinterpret_cast<const game::net::TickMessage*>(*reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(*first)));
                 const std::uint32_t dwords = inner->size >> 2;
-                const std::uint32_t data = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(*second));
+                const void* const data = *reinterpret_cast<const void* const*>(static_cast<std::uintptr_t>(*second));
                 Push(self->from_net_queue, data, dwords, 0);
             }
             // 0x46c2e7: delete them and forget the tick.
@@ -144,10 +143,10 @@ void __fastcall CNetThread_OnLogicCurrentStep(net::NetThread* self, void*, const
         ++self->late_ticks;
     }
     if (self->playing != 0 && tick + 1 == self->play_last_step) {
-        Push(self->from_net_queue, Word(&ack), 1, 0);
+        Push(self->from_net_queue, &ack, 1, 0);
     }
     done.value = self->last_step;
-    Push(self->from_net_queue, Word(&done), done.size >> 2, 1);
+    Push(self->from_net_queue, &done, done.size >> 2, 1);
 }
 
 #if S3RE_WITH_TESTS

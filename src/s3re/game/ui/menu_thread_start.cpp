@@ -113,7 +113,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 // graphics/gfx_loader.cpp
 // net/net_player_setup.cpp
 // net/net_small.cpp
-std::uint32_t __fastcall Net_LinkInit(std::uintptr_t self, void*, std::uint32_t source);
+s3re::watcom::SLink* __fastcall Net_LinkInit(s3re::watcom::SLink* self, void*, void* const* source);
 // sound/sound_data.cpp
 // ui/game_stats_dialog_construct.cpp
 s3re::game::CGameStatsDialog* __fastcall CGameStatsDialog_Construct(s3re::game::CGameStatsDialog* self, void*, gfx::CGraphicsData* graphicsData,
@@ -250,24 +250,24 @@ ui::CDialog* FirstScreen(CDrawThread* thread) {
 // list of objects the thread waits on.
 void AddWaitables(CDrawThread* thread) {
     framework::PtrSList* const list = &thread->waits.waitables;
-    const std::uint32_t timer = Address(thread->timer);
+    void* const timer = thread->timer;
     watcom::SLink* link = framework::AllocateLink(list);
     if (link != nullptr) {
-        S3RE_CALL(kLinkInit, Net_LinkInit)(reinterpret_cast<std::uintptr_t>(link), nullptr, Address(&timer));
+        S3RE_CALL(kLinkInit, Net_LinkInit)(link, nullptr, &timer);
     }
     framework::AppendLink(list, link);
-    const std::uint32_t queue = reinterpret_cast<std::uintptr_t>(thread->event_queue);
+    MessageQueue* const queue = thread->event_queue;
     link = framework::AllocateLink(list);
     if (link != nullptr) {
         link->next = nullptr;
-        link->data = queue;
+        link->element = queue;
     }
     framework::AppendLink(list, link);
-    const std::uint32_t netEvent = Address(thread->shared->net_from_event);
+    void* const netEvent = thread->shared->net_from_event;
     link = framework::AllocateLink(list);
     if (link != nullptr) {
         link->next = nullptr;
-        link->data = netEvent;
+        link->element = netEvent;
     }
     framework::AppendLink(list, link);
 }

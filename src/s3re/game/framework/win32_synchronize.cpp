@@ -115,7 +115,7 @@ void* HandleOf(const framework::CWaitable* self) {
 
 // The window of a CWindowBase.
 void* WindowOf(framework::CWindowBase* self) {
-    return reinterpret_cast<void*>(self->window);
+    return self->window;
 }
 
 // VERIFY failed: ThrowWin32Error with GetLastError() and the empty location.

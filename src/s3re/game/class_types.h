@@ -3,6 +3,9 @@
 // Forward declarations of the structs that the methods of our classes take
 // (tools/class_methods.py, TYPES there), for the headers that declare them.
 
+// A window handle (<windows.h> with STRICT: typedef HWND__* HWND).
+struct HWND__;
+
 namespace s3re::msvc6 {
 struct String;
 struct WString;

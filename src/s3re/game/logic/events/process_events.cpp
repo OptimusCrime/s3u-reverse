@@ -23,6 +23,7 @@
 // Analysis and the list of events: re/process_events.md.
 
 #include "game/logic/logic_thread_layout.h"
+#include "game/logic/message_queue.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/logic/events/process_events.h"
 
@@ -30,6 +31,10 @@
 #include "hooks.h"
 
 #include <cstring>
+
+namespace s3re::replay {
+void __fastcall Hooked_MessageQueue_Push(s3re::game::MessageQueue* self, void* edx, const void* dwords, int count, int signal);  // 0x4309c0
+}  // namespace s3re::replay
 
 namespace s3re::game {
 
@@ -56,7 +61,7 @@ bool NextEvent(Run& run) {
     }
     auto* dwords = reinterpret_cast<std::uint32_t*>(&run.frame->event);
     for (std::uint32_t i = 0; i < kEventDwords; ++i) {
-        dwords[i] = *reinterpret_cast<const std::uint32_t*>(CallOn<callee::kPopMessage>(thread->ui_events));
+        dwords[i] = *S3RE_CALL(callee::kPopMessage, MessageQueue_Pop)(thread->ui_events, nullptr);
     }
     return true;
 }
@@ -136,7 +141,8 @@ void Feedback(Run& run, std::uint32_t value) {
 }
 
 void PushCommand(Run& run, std::uint32_t dwords, std::uint32_t signal) {
-    CallOn<callee::kPushMessage>(run.thread->toNet, U(run.frame->command), dwords, signal);
+    S3RE_CALL_TOOLED(0x004309c0, Hooked_MessageQueue_Push, decltype(&replay::Hooked_MessageQueue_Push))(
+        run.thread->toNet, nullptr, run.frame->command, static_cast<int>(dwords), static_cast<int>(signal));
 }
 
 void RefreshUi(Run& run) {

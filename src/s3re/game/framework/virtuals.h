@@ -73,41 +73,41 @@ struct MessageQueueVirtuals : DestructorVirtuals {
 struct WindowVirtuals : DestructorVirtuals {
     virtual std::uint32_t Create(const msvc6::String* title) = 0;                                          // +0x04
     virtual void* GetWindowClass(void* result) = 0;                                                        // +0x08
-    virtual std::uint32_t WindowProc(std::uint32_t window, std::uint32_t message, std::uint32_t wParam,
+    virtual std::uint32_t WindowProc(HWND__* window, std::uint32_t message, std::uint32_t wParam,
                                      std::uint32_t lParam) = 0;                                            // +0x0c
-    virtual std::uint32_t OnDestroy(std::uint32_t window) = 0;                                                     // +0x10
-    virtual std::uint32_t OnActivateApp(std::uint32_t window, std::uint32_t active, std::uint32_t threadId) = 0;   // +0x14
-    virtual std::uint32_t OnClose(std::uint32_t window) = 0;                                                       // +0x18
-    virtual std::uint32_t OnEraseBackground(std::uint32_t window, std::uint32_t dc) = 0;                           // +0x1c
-    virtual std::uint32_t OnPaint(std::uint32_t window) = 0;                                                       // +0x20
-    virtual std::uint32_t OnSetCursor(std::uint32_t window, std::uint32_t cursorWindow, std::uint32_t hitTest,
+    virtual std::uint32_t OnDestroy(HWND__* window) = 0;                                                     // +0x10
+    virtual std::uint32_t OnActivateApp(HWND__* window, std::uint32_t active, std::uint32_t threadId) = 0;   // +0x14
+    virtual std::uint32_t OnClose(HWND__* window) = 0;                                                       // +0x18
+    virtual std::uint32_t OnEraseBackground(HWND__* window, std::uint32_t dc) = 0;                           // +0x1c
+    virtual std::uint32_t OnPaint(HWND__* window) = 0;                                                       // +0x20
+    virtual std::uint32_t OnSetCursor(HWND__* window, std::uint32_t cursorWindow, std::uint32_t hitTest,
                                       std::uint32_t message) = 0;                                          // +0x24
-    virtual std::uint32_t OnSysCommand(std::uint32_t window, std::uint32_t command, std::uint32_t x,
+    virtual std::uint32_t OnSysCommand(HWND__* window, std::uint32_t command, std::uint32_t x,
                                        std::uint32_t y) = 0;                                               // +0x28
 };
 
 // CSiedlerMainWindow.
 struct SiedlerWindowVirtuals : WindowVirtuals {
-    virtual void OnKey(std::uint32_t window, std::uint32_t key, std::uint32_t down, std::uint32_t repeat, std::uint32_t flags) = 0;     // +0x2c
-    virtual void OnChar(std::uint32_t window, std::uint32_t character, std::uint32_t repeat) = 0;                                       // +0x30
-    virtual void OnSysKey(std::uint32_t window, std::uint32_t key, std::uint32_t down, std::uint32_t repeat, std::uint32_t flags) = 0;  // +0x34
-    virtual void OnLButtonDown(std::uint32_t window, std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y, std::uint32_t keys) = 0;  // +0x38
-    virtual void OnLButtonUp(std::uint32_t window, std::uint32_t x, std::uint32_t y, std::uint32_t keys) = 0;                           // +0x3c
-    virtual void OnRButtonDown(std::uint32_t window, std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y, std::uint32_t keys) = 0;  // +0x40
-    virtual void OnRButtonUp(std::uint32_t window, std::uint32_t x, std::uint32_t y, std::uint32_t keys) = 0;                           // +0x44
-    virtual void OnMouseMove(std::uint32_t window, std::uint32_t x, std::uint32_t y, std::uint32_t keys) = 0;                           // +0x48
-    virtual void OnNcMouseMove(std::uint32_t window, std::uint32_t x, std::uint32_t y, std::uint32_t hitTest) = 0;                      // +0x4c
-    virtual void OnNcLButtonDown(std::uint32_t window, std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y, std::uint32_t hitTest) = 0;  // +0x50
-    virtual void OnNcLButtonUp(std::uint32_t window, std::uint32_t x, std::uint32_t y, std::uint32_t hitTest) = 0;                      // +0x54
-    virtual void OnNcRButtonDown(std::uint32_t window, std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y, std::uint32_t hitTest) = 0;  // +0x58
-    virtual void OnNcRButtonUp(std::uint32_t window, std::uint32_t x, std::uint32_t y, std::uint32_t hitTest) = 0;                      // +0x5c
-    virtual void OnNcPaint(std::uint32_t window, std::uint32_t region) = 0;                                                             // +0x60
-    virtual std::uint32_t OnNcActivate(std::uint32_t window, std::uint32_t active, std::uint32_t a, std::uint32_t b) = 0;               // +0x64
-    virtual void OnDisplayChange(std::uint32_t window, std::uint32_t bits, std::uint32_t width, std::uint32_t height) = 0;              // +0x68
-    virtual void OnMciNotify(std::uint32_t window, std::uint32_t flags, std::uint32_t device) = 0;                                      // +0x6c
-    virtual void SetGameCursor(std::uint32_t window, std::uint32_t id) = 0;                                                             // +0x70
-    virtual void SetSoftwareCursor(std::uint32_t window, gfx::CMouseSurface* surface) = 0;                                              // +0x74
-    virtual std::uint32_t OnMessage(std::uint32_t window, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam) = 0;       // +0x78
+    virtual void OnKey(HWND__* window, std::uint32_t key, std::uint32_t down, std::uint32_t repeat, std::uint32_t flags) = 0;     // +0x2c
+    virtual void OnChar(HWND__* window, std::uint32_t character, std::uint32_t repeat) = 0;                                       // +0x30
+    virtual void OnSysKey(HWND__* window, std::uint32_t key, std::uint32_t down, std::uint32_t repeat, std::uint32_t flags) = 0;  // +0x34
+    virtual void OnLButtonDown(HWND__* window, std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y, std::uint32_t keys) = 0;  // +0x38
+    virtual void OnLButtonUp(HWND__* window, std::uint32_t x, std::uint32_t y, std::uint32_t keys) = 0;                           // +0x3c
+    virtual void OnRButtonDown(HWND__* window, std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y, std::uint32_t keys) = 0;  // +0x40
+    virtual void OnRButtonUp(HWND__* window, std::uint32_t x, std::uint32_t y, std::uint32_t keys) = 0;                           // +0x44
+    virtual void OnMouseMove(HWND__* window, std::uint32_t x, std::uint32_t y, std::uint32_t keys) = 0;                           // +0x48
+    virtual void OnNcMouseMove(HWND__* window, std::uint32_t x, std::uint32_t y, std::uint32_t hitTest) = 0;                      // +0x4c
+    virtual void OnNcLButtonDown(HWND__* window, std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y, std::uint32_t hitTest) = 0;  // +0x50
+    virtual void OnNcLButtonUp(HWND__* window, std::uint32_t x, std::uint32_t y, std::uint32_t hitTest) = 0;                      // +0x54
+    virtual void OnNcRButtonDown(HWND__* window, std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y, std::uint32_t hitTest) = 0;  // +0x58
+    virtual void OnNcRButtonUp(HWND__* window, std::uint32_t x, std::uint32_t y, std::uint32_t hitTest) = 0;                      // +0x5c
+    virtual void OnNcPaint(HWND__* window, std::uint32_t region) = 0;                                                             // +0x60
+    virtual std::uint32_t OnNcActivate(HWND__* window, std::uint32_t active, std::uint32_t a, std::uint32_t b) = 0;               // +0x64
+    virtual void OnDisplayChange(HWND__* window, std::uint32_t bits, std::uint32_t width, std::uint32_t height) = 0;              // +0x68
+    virtual void OnMciNotify(HWND__* window, std::uint32_t flags, std::uint32_t device) = 0;                                      // +0x6c
+    virtual void SetGameCursor(HWND__* window, std::uint32_t id) = 0;                                                             // +0x70
+    virtual void SetSoftwareCursor(HWND__* window, gfx::CMouseSurface* surface) = 0;                                              // +0x74
+    virtual std::uint32_t OnMessage(HWND__* window, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam) = 0;       // +0x78
 };
 
 // The application: DirectX::CGameApp and CConsoleThread.

@@ -125,10 +125,6 @@ constexpr std::uint32_t kLineGetMessage = 567;
 using Member1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 using Member3Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b,
                                              std::uint32_t c);
-using SetWaitableTimerFn = std::uint32_t(__stdcall*)(void* handle, const std::int64_t* due,
-                                                     std::uint32_t period, void* routine, void* argument,
-                                                     std::uint32_t resume);
-using CancelWaitableTimerFn = std::uint32_t(__stdcall*)(void* handle);
 
 std::uint32_t AddressOf(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -162,8 +158,10 @@ void Assert(const GameText& expression, std::uint32_t line) {
         expression.c_str(), texts::kSynchronizeFile.c_str(), line);
 }
 
-std::uint32_t Proc(void* module, const GameText& name) {
-    return AddressOf(g_importGetProcAddress.get()(module, name.c_str()));
+// A Kernel32 function by name, as its type (null when Windows has none).
+template <typename Fn>
+Fn Proc(void* module, const GameText& name) {
+    return reinterpret_cast<Fn>(g_importGetProcAddress.get()(module, name.c_str()));
 }
 
 void ConstructBody(CTimer* self, std::uint32_t resolution);
@@ -214,21 +212,21 @@ void ConstructBody(CTimer* self, std::uint32_t resolution) {
     self->resolution = resolution;
     self->timer_id = 0;
     self->event = 0;
-    self->create_waitable_timer = 0;
-    self->open_waitable_timer = 0;
-    self->set_waitable_timer = 0;
-    self->cancel_waitable_timer = 0;
+    self->create_waitable_timer = nullptr;
+    self->open_waitable_timer = nullptr;
+    self->set_waitable_timer = nullptr;
+    self->cancel_waitable_timer = nullptr;
     self->vtable = kTimerVtable;
     self->handle.vtable = kHandleVtable;
     void* const kernel = g_importGetModuleHandleA.get()(texts::kKernel32.c_str());
     if (kernel == nullptr) {
         ThrowLastError(texts::kVerifyKernelNotNull, kLineKernel);
     }
-    self->create_waitable_timer = Proc(kernel, texts::kCreateWaitableTimerA);
-    if (self->create_waitable_timer != 0) {
-        self->open_waitable_timer = Proc(kernel, texts::kOpenWaitableTimerA);
-        self->set_waitable_timer = Proc(kernel, texts::kSetWaitableTimer);
-        self->cancel_waitable_timer = Proc(kernel, texts::kCancelWaitableTimer);
+    self->create_waitable_timer = Proc<CTimer::CreateWaitableTimerFn>(kernel, texts::kCreateWaitableTimerA);
+    if (self->create_waitable_timer != nullptr) {
+        self->open_waitable_timer = Proc<CTimer::OpenWaitableTimerFn>(kernel, texts::kOpenWaitableTimerA);
+        self->set_waitable_timer = Proc<CTimer::SetWaitableTimerFn>(kernel, texts::kSetWaitableTimer);
+        self->cancel_waitable_timer = Proc<CTimer::CancelWaitableTimerFn>(kernel, texts::kCancelWaitableTimer);
         return;
     }
     if (self->resolution != 0) {
@@ -275,7 +273,7 @@ void DestroyBody(framework::CWin32Handle* handlePart) {
     auto* self = reinterpret_cast<CTimer*>(reinterpret_cast<std::uint8_t*>(handlePart) - offsetof(CTimer, handle));
     self->vtable = kTimerVtable;
     self->handle.vtable = kHandleVtable;
-    if (self->create_waitable_timer == 0) {
+    if (self->create_waitable_timer == nullptr) {
         if (self->timer_id != 0) {
             S3RE_CALL(kTimerStop, Win32_CTimer_Stop)(self, nullptr);
         }
@@ -297,9 +295,9 @@ void DestroyBody(framework::CWin32Handle* handlePart) {
 // `period` milliseconds (0: once).
 std::uint32_t __fastcall Win32_CTimer_Start(CTimer* self, void*, const std::int64_t* due, std::uint32_t period,
                                             std::uint32_t resume) {
-    if (self->create_waitable_timer != 0) {
-        const std::uint32_t result = reinterpret_cast<SetWaitableTimerFn>(static_cast<std::uintptr_t>(self->set_waitable_timer))(
-            self->handle.handle, due, period, nullptr, nullptr, resume);
+    if (self->create_waitable_timer != nullptr) {
+        const std::uint32_t result =
+            self->set_waitable_timer(self->handle.handle, due, period, nullptr, nullptr, resume);
         if (result == 0) {
             ThrowLastError(texts::kVerifyRes, kLineSetTimer);
         }
@@ -330,10 +328,9 @@ std::uint32_t __fastcall Win32_CTimer_Start(CTimer* self, void*, const std::int6
 
 // Purpose: stops the timer.
 std::uint32_t __fastcall Win32_CTimer_Stop(CTimer* self, void*) {
-    if (self->create_waitable_timer != 0) {
+    if (self->create_waitable_timer != nullptr) {
         const std::uint32_t result =
-            reinterpret_cast<CancelWaitableTimerFn>(static_cast<std::uintptr_t>(self->cancel_waitable_timer))(
-                self->handle.handle);
+            self->cancel_waitable_timer(self->handle.handle);
         if (result == 0) {
             ThrowLastError(texts::kVerifyRes, kLineCancelTimer);
         }
@@ -545,9 +542,9 @@ Outcome Run(const std::vector<std::uint8_t>& start, const Case& c, const Functio
         const std::uint32_t vtable = AddressOf(kFakeQueueVtable);
         std::memcpy(image, &vtable, 4);
     } else if (c.which != 0) {
-        if (timer->create_waitable_timer != 0) {
-            timer->set_waitable_timer = AddressOf(reinterpret_cast<const void*>(&FakeSetWaitable));
-            timer->cancel_waitable_timer = AddressOf(reinterpret_cast<const void*>(&FakeCancelWaitable));
+        if (timer->create_waitable_timer != nullptr) {
+            timer->set_waitable_timer = reinterpret_cast<CTimer::SetWaitableTimerFn>(&FakeSetWaitable);
+            timer->cancel_waitable_timer = reinterpret_cast<CTimer::CancelWaitableTimerFn>(&FakeCancelWaitable);
         }
         if (timer->event != 0) {
             timer->event = reinterpret_cast<framework::CEvent*>(AddressOf(eventObject));
@@ -617,7 +614,8 @@ int Compare(test::Context& ctx, const Functions& f, int cases) {
         c.which = rng.Below(5);
         c.seed = rng.Next64();
         c.a = rng.Chance(1, 3) ? 0 : rng.Below(20);
-        timer->create_waitable_timer = rng.Chance(1, 2) ? 0 : 1;
+        timer->create_waitable_timer =
+            reinterpret_cast<CTimer::CreateWaitableTimerFn>(static_cast<std::uintptr_t>(rng.Chance(1, 2) ? 0 : 1));
         timer->timer_id = rng.Chance(1, 3) ? 0 : rng.Next32();
         timer->event = reinterpret_cast<framework::CEvent*>(rng.Chance(1, 3) ? 0 : 1);
         timer->resolution = rng.Chance(1, 3) ? 0 : rng.Below(16);
@@ -675,7 +673,7 @@ int Compare(test::Context& ctx, const Functions& f, int cases) {
 // Wrong: the one-shot / periodic flags swapped.
 std::uint32_t __fastcall WrongStart(CTimer* self, void* edx, const std::int64_t* due, std::uint32_t period,
                                     std::uint32_t resume) {
-    if (self->create_waitable_timer == 0 && self->timer_id == 0 && *due / kHundredNsPerMs < kMaxDelay &&
+    if (self->create_waitable_timer == nullptr && self->timer_id == 0 && *due / kHundredNsPerMs < kMaxDelay &&
         (period == 0 || period == static_cast<std::uint32_t>(*due / kHundredNsPerMs))) {
         const auto delay = static_cast<std::uint32_t>(*due / kHundredNsPerMs);
         const std::uint32_t flags = period != 0 ? kTimeOneShot : kTimePeriodic;

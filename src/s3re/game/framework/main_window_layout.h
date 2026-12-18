@@ -56,18 +56,9 @@ struct CSiedlerMainWindowFields : framework::CWindowBase {
 
     // <generated methods: python tools/class_methods.py gen>
     void FlushMouseDelta();
-    std::uint32_t OnClose(std::uint32_t hwnd);
-    void OnMciNotify(std::uint32_t arg2, std::uint32_t flags, std::uint32_t arg4);
-    std::uint32_t OnMessage(std::uint32_t hwnd, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);
     void OnMouseData(const std::uint32_t* data);
-    void OnNcLButtonDown(std::uint32_t arg2, std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y, std::uint32_t arg6);
-    void OnNcLButtonUp(std::uint32_t arg2, std::uint32_t x, std::uint32_t y, std::uint32_t arg5);
-    void OnNcMouseMove(std::uint32_t hwnd, std::uint32_t x, std::uint32_t y, std::uint32_t arg5);
-    void OnNcRButtonDown(std::uint32_t arg2, std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y, std::uint32_t arg6);
-    void OnNcRButtonUp(std::uint32_t arg2, std::uint32_t x, std::uint32_t y, std::uint32_t arg5);
     void PostMouseDelta(std::int32_t dx, std::int32_t dy, std::uint32_t post);
     std::uint32_t SetActiveMode(std::uint32_t mode, std::uint32_t active);
-    std::uint32_t WindowProc(std::uint32_t hwnd, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);
     std::uint32_t IsRightButtonHeld() const;
     // </generated methods>
 };

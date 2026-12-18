@@ -479,11 +479,10 @@ std::uint32_t __fastcall Net_IsvListFirst0c(std::uintptr_t self, void*) {
 
 // Purpose: Initializes a two-dword link from a value (probably a list
 // node's constructor).
-std::uint32_t __fastcall Net_LinkInit(std::uintptr_t self, void*, std::uint32_t source) {
-    std::uint32_t* const link = As<std::uint32_t>(self);
-    link[0] = 0;
-    link[1] = *As<std::uint32_t>(source);
-    return static_cast<std::uint32_t>(self);
+s3re::watcom::SLink* __fastcall Net_LinkInit(s3re::watcom::SLink* self, void*, void* const* source) {
+    self->next = nullptr;
+    self->element = *source;
+    return self;
 }
 
 // Purpose: Skip-list key comparison (key 0x20 before the link) for ==.
@@ -1045,7 +1044,8 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
     };
     Pair(ctx, "IsvListFirst20", cases, linkSetup, Original_Net_IsvListFirst20, Member0{&Net_IsvListFirst20}, m0);
     Pair(ctx, "IsvListFirst0c", cases, linkSetup, Original_Net_IsvListFirst0c, Member0{&Net_IsvListFirst0c}, m0);
-    Pair(ctx, "LinkInit", cases, NoSetup, Original_Net_LinkInit, Member1{&Net_LinkInit},
+    Pair(ctx, "LinkInit", cases, NoSetup, static_cast<Member1>(test::AnyFunction(Original_Net_LinkInit)),
+         static_cast<Member1>(test::AnyFunction(&Net_LinkInit)),
          [](Member1 fn, std::uintptr_t base, test::Rng&) { return fn(base + kThis, nullptr, Ptr(base, kOther)); });
     const auto keys = [](std::uintptr_t base, test::Rng& r, std::uint32_t& a, std::uint32_t& b) {
         a = Ptr(base, kOther + 4 * r.Below(32));

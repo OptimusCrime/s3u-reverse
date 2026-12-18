@@ -67,7 +67,7 @@ static_assert(sizeof(CFileMapping) == 0x2c);
 // Win32::CWindowBase.
 struct CWindowBase {
     std::uint32_t vtable;  // +0x00
-    std::uint32_t window;  // +0x04 the window handle
+    HWND window;           // +0x04 the window handle
 
     WindowVirtuals& Virtual() { return *reinterpret_cast<WindowVirtuals*>(this); }
 
@@ -680,13 +680,21 @@ static_assert(offsetof(WideString, ptr) == 0x04);
 // CWaitable: +0x00 vtable 0x65d6e4, +0x04 the handle part (vtable 0x65d6d8,
 // the timer handle at +8), +0x10 a list ~CWin32Waitable deletes (0: none).
 struct CTimer : CWaitable {
+    // Kernel32's waitable timer functions (GetProcAddress by name).
+    using CreateWaitableTimerFn = void*(__stdcall*)(std::uint32_t security, std::uint32_t manualReset,
+                                                    const char* name);
+    using OpenWaitableTimerFn = void*(__stdcall*)(std::uint32_t access, std::uint32_t inherit, const char* name);
+    using SetWaitableTimerFn = std::uint32_t(__stdcall*)(void* timer, const std::int64_t* due, std::uint32_t period,
+                                                         void* routine, void* argument, std::uint32_t resume);
+    using CancelWaitableTimerFn = std::uint32_t(__stdcall*)(void* timer);
+
     std::uint32_t resolution;             // +0x14 the constructor's argument: timeBeginPeriod's (multimedia timers)
     std::uint32_t timer_id;               // +0x18 timeSetEvent's id, 0 when stopped
     CEvent* event;                  // +0x1c the Win32::CEvent the multimedia timer sets
-    std::uint32_t create_waitable_timer;  // +0x20 CreateWaitableTimerA, or 0 (then multimedia timers)
-    std::uint32_t open_waitable_timer;    // +0x24 OpenWaitableTimerA
-    std::uint32_t set_waitable_timer;     // +0x28 SetWaitableTimer
-    std::uint32_t cancel_waitable_timer;  // +0x2c CancelWaitableTimer
+    CreateWaitableTimerFn create_waitable_timer;  // +0x20 CreateWaitableTimerA, or null (then multimedia timers)
+    OpenWaitableTimerFn open_waitable_timer;      // +0x24 OpenWaitableTimerA
+    SetWaitableTimerFn set_waitable_timer;        // +0x28 SetWaitableTimer
+    CancelWaitableTimerFn cancel_waitable_timer;  // +0x2c CancelWaitableTimer
 };
 static_assert(sizeof(CTimer) == 0x30);
 static_assert(offsetof(CTimer, resolution) == 0x14);

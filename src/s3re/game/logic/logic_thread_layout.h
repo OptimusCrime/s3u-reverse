@@ -27,20 +27,25 @@ struct MessageQueueWaitVirtuals : framework::WaitableVirtuals {
     virtual std::int32_t WaitForMessage(std::uint32_t timeout, std::uint32_t throwOnTimeout) = 0;  // +0x0c
 };
 
-struct MessageQueue {
-    void* const* vtable;       // +0x00 slot 3 (+0x0c): Wait(timeout ms, flag), throws Win32::CTimeout* when nothing came
-    std::uint8_t unk04[0x10];
+// A Win32::CWin32Waitable (RTTI CEventQueue; vtable +0x00, its
+// CWin32Handle part at +0x04 holding the event's handle, the bag at +0x10;
+// the constructor 0x430780 runs CWaitable::CWaitable 0x60bf50 on it).
+struct MessageQueue : framework::CWaitable {
     std::uint32_t* buffer;     // +0x14 the ring of dwords
     std::uint32_t capacity;    // +0x18 a power of two (indexes wrap with capacity - 1)
     std::uint32_t read;        // +0x1c index of the next dword Pop returns
     std::uint32_t write;       // +0x20 index of the next dword Push writes
     std::int32_t count;        // +0x24 dwords in the ring
-    void* event;               // +0x28 an object whose +8 is the event HANDLE Push signals (SetEvent)
+    framework::CEvent* event;  // +0x28 the event Push signals (SetEvent on its handle, +8)
     framework::CCriticalSection* lock;                // +0x2c the CRITICAL_SECTION of both ends
     std::int32_t peak;         // +0x30 largest count so far (Push)
 
+    // vtable slot 3 (+0x0c): CEventQueue::Wait 0x430ca0; slot 0 waits for
+    // the event and throws Win32::CTimeout* when nothing came.
     MessageQueueWaitVirtuals& Virtual() { return *reinterpret_cast<MessageQueueWaitVirtuals*>(this); }
 };
+static_assert(offsetof(MessageQueue, event) == 0x28);
+static_assert(offsetof(MessageQueue, peak) == 0x30);
 
 // One message line of the logic thread's message ring (0x1c bytes; re/logic_thread.md).
 struct MessageLine {

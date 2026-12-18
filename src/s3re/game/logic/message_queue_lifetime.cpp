@@ -67,19 +67,6 @@ constexpr std::uint32_t kLineLock = 23;
 constexpr std::ptrdiff_t kHandlePart = 4;  // the CWin32Handle part (the destructor's `this`)
 constexpr std::uint32_t kDeleteFlag = 1;
 
-using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using Thiscall2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
-using Thiscall4 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                             std::uint32_t c, std::uint32_t d);
-
-template <typename Fn = Thiscall0>
-Fn CallAt(std::uintptr_t address) {
-    return reinterpret_cast<Fn>(address);
-}
-
-std::uintptr_t Address(const void* p) { return reinterpret_cast<std::uintptr_t>(p); }
-
 void ThrowIfNull(const void* p, const GameText& what, std::uint32_t line) {
     if (p == nullptr) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(what, texts::kEventQueueFile, line);
@@ -87,21 +74,23 @@ void ThrowIfNull(const void* p, const GameText& what, std::uint32_t line) {
 }
 
 // operator new + a constructor, the block freed when the constructor
-// throws (the unwind state of the original's new expression).
-void* NewObject(std::uint32_t bytes, std::uintptr_t constructor) {
+// throws (the unwind state of the original's new expression). The object
+// is what the constructor returns (EAX).
+template <typename Object, typename Result>
+Object* NewObject(std::uint32_t bytes, Result* (__fastcall* constructor)(Object* self, void* edx)) {
     void* volatile block = msvc6::GameOperatorNew(bytes);
     if (block == nullptr) {
         return nullptr;
     }
-    std::uint32_t object = 0;
+    Result* object = nullptr;
     __try {
-        object = CallAt(constructor)(reinterpret_cast<std::uintptr_t>(block), nullptr);
+        object = constructor(static_cast<Object*>(block), nullptr);
     } __finally {
         if (AbnormalTermination()) {
             msvc6::GameOperatorDelete(block);
         }
     }
-    return reinterpret_cast<void*>(static_cast<std::uintptr_t>(object));
+    return static_cast<Object*>(object);
 }
 
 }  // namespace
@@ -109,7 +98,7 @@ void* NewObject(std::uint32_t bytes, std::uintptr_t constructor) {
 // Purpose: Builds a message queue (the ring of command dwords between the
 // logic and network threads) with its event and lock.
 MessageQueue* __fastcall CEventQueue_Construct(MessageQueue* self, void*, std::uint32_t capacity) {
-    CallAt<Thiscall2>(CallAddress(S3RE_CALL(kWaitableConstruct, Win32_CWaitable_Construct)))(Address(self), nullptr, 0, 0);
+    S3RE_CALL(kWaitableConstruct, Win32_CWaitable_Construct)(self, nullptr, nullptr, 0);
     __try {
         self->capacity = capacity;
         self->buffer = nullptr;
@@ -119,24 +108,20 @@ MessageQueue* __fastcall CEventQueue_Construct(MessageQueue* self, void*, std::u
         self->event = nullptr;
         self->lock = nullptr;
         self->peak = 0;
-        *reinterpret_cast<std::uint32_t*>(self) = vtables::kCEventQueue;
-        *reinterpret_cast<std::uint32_t*>(Address(self) + kHandlePart) = vtables::kCEventQueue_handle;
+        self->vtable = vtables::kCEventQueue;
+        self->handle.vtable = vtables::kCEventQueue_handle;
         self->buffer = static_cast<std::uint32_t*>(msvc6::GameOperatorNew(capacity * 4));
         ThrowIfNull(self->buffer, texts::kLpaQueue, kLineBuffer);
-        self->event = NewObject(kEventBytes, CallAddress(S3RE_CALL(kEventConstruct, Win32_CEvent_Construct)));
+        self->event = NewObject(kEventBytes, S3RE_CALL(kEventConstruct, Win32_CEvent_Construct));
         ThrowIfNull(self->event, texts::kLpEvent, kLineEvent);
-        auto* event = reinterpret_cast<framework::CEvent*>(self->event);
-        event->Create(0, 0, 0, 0);
-        const std::uint32_t handle = CallAt(CallAddress(S3RE_CALL(kGetMember4, Folded_GetMember4)))(Address(self->event) + kHandlePart, nullptr);
-        reinterpret_cast<framework::CWin32Handle*>(Address(self) + kHandlePart)
-            ->Set(reinterpret_cast<void*>(handle), 0);
-        self->lock = static_cast<framework::CCriticalSection*>(
-            NewObject(kLockBytes, CallAddress(S3RE_CALL(kLockConstruct, Win32_CCriticalSection_Construct))));
+        self->event->Create(0, 0, 0, 0);
+        const std::uint32_t handle = self->event->handle.GetHandle();
+        self->handle.Set(reinterpret_cast<framework::Win32Handle>(handle), 0);
+        self->lock = NewObject(kLockBytes, S3RE_CALL(kLockConstruct, Win32_CCriticalSection_Construct));
         ThrowIfNull(self->lock, texts::kLpCriticalSection, kLineLock);
     } __finally {
         if (AbnormalTermination()) {
-            S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)(
-                reinterpret_cast<framework::CWin32Handle*>(Address(self) + kHandlePart), nullptr);
+            S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)(&self->handle, nullptr);
         }
     }
     return self;
@@ -145,9 +130,9 @@ MessageQueue* __fastcall CEventQueue_Construct(MessageQueue* self, void*, std::u
 // Purpose: Destroys a message queue: logs its peak fill, frees the lock,
 // the event and the ring.
 void __fastcall CEventQueue_Destroy(s3re::game::framework::CWin32Handle* part, void*) {
-    auto* self = reinterpret_cast<MessageQueue*>(reinterpret_cast<std::uint8_t*>(part) - kHandlePart);
+    MessageQueue* const self = framework::ObjectOfHandle<MessageQueue>(part);
     __try {
-        *reinterpret_cast<std::uint32_t*>(self) = vtables::kCEventQueue;
+        self->vtable = vtables::kCEventQueue;
         part->vtable = vtables::kCEventQueue_handle;
         GameDebugLog(texts::kQueueMaxQueued, self->peak);
         framework::CCriticalSection* lock = self->lock;
@@ -156,7 +141,7 @@ void __fastcall CEventQueue_Destroy(s3re::game::framework::CWin32Handle* part, v
             msvc6::GameOperatorDelete(lock);
         }
         if (self->event != nullptr) {
-            static_cast<framework::CWaitable*>(self->event)->handle.Virtual().DeletingDestructor(kDeleteFlag);
+            self->event->handle.Virtual().DeletingDestructor(kDeleteFlag);
         }
         msvc6::GameOperatorDelete(self->buffer);
     } __finally {
@@ -187,6 +172,15 @@ namespace {
 
 namespace kit = ui::kit;
 using kit::kThis;
+
+using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
+
+template <typename Fn = Thiscall0>
+Fn CallAt(std::uintptr_t address) {
+    return reinterpret_cast<Fn>(address);
+}
+
+std::uintptr_t Address(const void* p) { return reinterpret_cast<std::uintptr_t>(p); }
 
 constexpr std::uint32_t kOperatorNewId = 0x0061efb9;
 constexpr std::uint32_t kDebugLogAddress = 0x00428720;
