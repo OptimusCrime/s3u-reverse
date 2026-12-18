@@ -72,6 +72,11 @@ void* __fastcall VectorAssign_5e00a0(s3re::watcom::VectorBase* self, void*,
 ::s3re::watcom::VectorBase* __fastcall VectorConstructor_5de090(::s3re::watcom::VectorBase* self, void*,
                                                                 std::uint32_t capacity,
                                                                 std::uint32_t grow);  // watcom/bare_vectors.cpp
+::s3re::watcom::VectorBase* __fastcall VectorConstructor_5dde00(::s3re::watcom::VectorBase* self, void*,
+                                                                std::uint32_t capacity,
+                                                                std::uint32_t grow);  // watcom/bare_vectors.cpp
+std::uint32_t __fastcall ElementVectorDestructor_5e0170(::s3re::watcom::VectorBase* self, void*);  // watcom/element_vectors.cpp
+std::uint32_t __fastcall ElementVectorDestructor_5dff70(::s3re::watcom::VectorBase* self, void*);  // watcom/element_vectors.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
 s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMGetLobbyServerList_Construct(s3re::game::framework::CLMGeneric* self,
@@ -163,14 +168,15 @@ void RequestServerList(Cleanups& c, LobbySession* session, std::uint8_t* frame) 
     request->Destroy();
 }
 
-void ThrowNoServer(Cleanups& c, std::uint8_t* frame, std::uint32_t result, volatile std::uint32_t& flags) {
+void ThrowNoServer(Cleanups& c, std::uint8_t* frame, const VectorBase* result, volatile std::uint32_t& flags) {
     const int base = c.Depth();
     void* const block = msvc6::GameOperatorNew(kErrorBytes);
     c.Push(&FreeBlock, block);
     String* const text = FrameAt<String>(frame, kTextAt);
     lobby::CLobbyClientError* error = nullptr;
     if (block != nullptr) {
-        text->allocator = static_cast<std::uint8_t>(result >> 24);  // the original reads [ebp+0Bh]
+        // The original reads [ebp+0Bh]: the high byte of the result's address.
+        text->allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(result) >> 24);
         text->Tidy(0);
         c.Push(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), text);
         AssignThroughTemporaries(c, text, texts::kGetLobbyServer.c_str(), FirstTemp::FromText);
@@ -186,7 +192,7 @@ void ThrowNoServer(Cleanups& c, std::uint8_t* frame, std::uint32_t result, volat
 }
 
 void CollectServers(Cleanups& c, LobbySession* session, std::uint8_t* frame, volatile std::uint32_t& flags,
-                    std::uint32_t result) {
+                    const VectorBase* result) {
     watcom::ValueVector<lobby::ServerData>* const servers = &session->serverData;
     if (servers->length == 0) {
         ThrowNoServer(c, frame, result, flags);
@@ -224,36 +230,42 @@ void CollectServers(Cleanups& c, LobbySession* session, std::uint8_t* frame, vol
 
 // The result: constructed, assigned the local; returns with the local's
 // base destroyed.
-void ReturnList(Cleanups& c, VectorBase* result, VectorBase* list, std::uintptr_t construct,
-                std::uintptr_t baseDestroy, std::uint32_t baseVtable, volatile std::uint32_t& flags, int resultDepth) {
-    Call(construct, result, 0, 0);
+void ReturnList(Cleanups& c, VectorBase* result, VectorBase* list, decltype(&watcom::VectorConstructor_5de090) construct,
+                decltype(&watcom::ElementVectorDestructor_5e0170) baseDestroy, std::uint32_t baseVtable,
+                volatile std::uint32_t& flags, int resultDepth) {
+    construct(result, nullptr, 0, 0);
     c.Push(S3RE_CALL(kListBaseDestroy, watcom::ElementVectorDestructor_5e0390), result);
     result->vtable = kSortedVtable;
     S3RE_CALL(kListAssign, watcom::VectorAssign_5e00a0)(result, nullptr, list);
     flags = flags | kResultBuilt;
     c.PopTo(resultDepth);
     list->vtable = baseVtable;
-    Call(baseDestroy, list);
+    baseDestroy(list, nullptr);
 }
 
 }  // namespace
 
-using GetLobbyServerFn = std::uint32_t(__fastcall*)(LobbySession* self, void* edx, std::uint32_t result);
-void LobbyClient_CLobbySession_GetLobbyServer();
-std::uint32_t __fastcall GetLobbyServerBody(std::uint32_t self, std::uint8_t* frame, const std::uint32_t* args);
+// The stack argument: the hidden result.
+struct GetLobbyServerArgs {
+    VectorBase* result;
+};
 
-S3RE_FRAME_THUNK(LobbyClient_CLobbySession_GetLobbyServer, GetLobbyServerBody, 0xa0, 4)
+VectorBase* __fastcall GetLobbyServerBody(LobbySession* self, std::uint8_t* frame, const GetLobbyServerArgs* args);
 
+__declspec(naked) VectorBase* __fastcall LobbyClient_CLobbySession_GetLobbyServer(LobbySession* /*self*/, void* /*edx*/,
+                                                                                VectorBase* /*result*/)
+    S3RE_FRAME_THUNK(GetLobbyServerBody, 0xa0, 4)
+
+using GetLobbyServerFn = decltype(&LobbyClient_CLobbySession_GetLobbyServer);
 S3RE_HOOK_NAKED(0x005c5730, LobbyClient_CLobbySession_GetLobbyServer, GetLobbyServerFn,
                 Original_LobbyClient_CLobbySession_GetLobbyServer, LobbyClient_CLobbySession_GetLobbyServer);
 
 // Purpose: the list of lobby servers: asks the lobby server list for it
 // once, and returns the servers when its answer is there (an error when
 // it named none).
-std::uint32_t __fastcall GetLobbyServerBody(std::uint32_t self, std::uint8_t* frame, const std::uint32_t* args) {
-    auto* const session = static_cast<LobbySession*>(Pointer(self));
-    const std::uint32_t result = args[0];
-    auto* const resultVector = static_cast<VectorBase*>(Pointer(result));
+VectorBase* __fastcall GetLobbyServerBody(LobbySession* self, std::uint8_t* frame, const GetLobbyServerArgs* args) {
+    LobbySession* const session = self;
+    VectorBase* const resultVector = args->result;
     VectorBase* const list = FrameAt<VectorBase>(frame, kListAt);
     Cleanups c;
     volatile std::uint32_t flags = 0;
@@ -265,7 +277,8 @@ std::uint32_t __fastcall GetLobbyServerBody(std::uint32_t self, std::uint8_t* fr
         c.Push(S3RE_CALL(kListDestroy, watcom::ElementVectorDestructor_5ddba0), list);
         if (static_cast<std::uint8_t>(
                 session->IsConnectionLost()) != 0) {
-            ReturnList(c, resultVector, list, kListConstructLost, kListBaseDestroyLost, kBaseVtableLost, flags,
+            ReturnList(c, resultVector, list, S3RE_CALL(kListConstructLost, watcom::VectorConstructor_5dde00),
+                       S3RE_CALL(kListBaseDestroyLost, watcom::ElementVectorDestructor_5e0170), kBaseVtableLost, flags,
                        resultDepth);
             return;
         }
@@ -277,14 +290,16 @@ std::uint32_t __fastcall GetLobbyServerBody(std::uint32_t self, std::uint8_t* fr
         if (session->answerReceived != 0) {
             session->protocolPending = 0;
             session->answerReceived = 0;
-            CollectServers(c, session, frame, flags, result);
+            CollectServers(c, session, frame, flags, resultVector);
         }
         c.Pop();
         session->lock->Leave();
-        ReturnList(c, resultVector, list, kListConstruct, kListBaseDestroyDone, kBaseVtableDone, flags, resultDepth);
+        ReturnList(c, resultVector, list, S3RE_CALL(kListConstruct, watcom::VectorConstructor_5de090),
+                   S3RE_CALL(kListBaseDestroyDone, watcom::ElementVectorDestructor_5dff70), kBaseVtableDone, flags,
+                   resultDepth);
     });
     c.PopTo(0);
-    return result;
+    return resultVector;
 }
 
 #if S3RE_WITH_TESTS
@@ -401,8 +416,8 @@ void Compare(test::Context& ctx, GetLobbyServerFn original, GetLobbyServerFn our
             InstallStubs(stubs);
             return test::scene::Run(initial.data(), options, [&] {
                 test::ZeroStackBelow();
-                return f(reinterpret_cast<LobbySession*>(test::scene::ScenePtr(0)), nullptr,
-                         test::scene::SceneAt(0x2800));
+                return Address(f(reinterpret_cast<LobbySession*>(test::scene::ScenePtr(0)), nullptr,
+                                 reinterpret_cast<VectorBase*>(test::scene::ScenePtr(0x2800))));
             }, &stubs);
         };
         const test::scene::Result a = run(original);
@@ -414,16 +429,16 @@ void Compare(test::Context& ctx, GetLobbyServerFn original, GetLobbyServerFn our
 }
 
 // Wrong: the request sent even while one is pending.
-std::uint32_t __fastcall WrongGetLobbyServer(LobbySession* self, void* edx, std::uint32_t result) {
+VectorBase* __fastcall WrongGetLobbyServer(LobbySession* self, void* edx, VectorBase* result) {
     self->protocolPending = 0;
-    return reinterpret_cast<GetLobbyServerFn>(&LobbyClient_CLobbySession_GetLobbyServer)(self, edx, result);
+    return LobbyClient_CLobbySession_GetLobbyServer(self, edx, result);
 }
 
 }  // namespace
 
 S3RE_TEST(LobbyGetLobbyServer_MatchOriginal) {
     Compare(ctx, Original_LobbyClient_CLobbySession_GetLobbyServer,
-            reinterpret_cast<GetLobbyServerFn>(&LobbyClient_CLobbySession_GetLobbyServer), 3000);
+            &LobbyClient_CLobbySession_GetLobbyServer, 3000);
 }
 
 S3RE_TEST(LobbyGetLobbyServer_ComparisonDetectsWrongImplementation) {

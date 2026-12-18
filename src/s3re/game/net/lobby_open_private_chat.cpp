@@ -169,7 +169,8 @@ void SendOpenMessage(Cleanups& c, std::uint8_t* frame, LobbySession* session, lo
     String* const third = FrameAt<String>(frame, kThirdAt);
     auto* const info = FrameAt<lobby::GroupRecord>(frame, kInfoAt);
     auto* const message = FrameAt<framework::CLMGeneric>(frame, kMessageAt);
-    const auto allocator = static_cast<std::uint8_t>(Address(group) >> 24);  // the original reads [ebp+0Bh]
+    // The original reads [ebp+0Bh]: the high byte of the group's address.
+    const auto allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(group) >> 24);
     const char* const empty = texts::kEmpty.c_str();
     BuildString(c, first, empty, kTidyTemps, allocator);
     BuildString(c, second, empty, kTidyTemps, allocator);
@@ -193,23 +194,33 @@ void SendOpenMessage(Cleanups& c, std::uint8_t* frame, LobbySession* session, lo
 
 }  // namespace
 
-using OpenPrivateChatFn = std::uint32_t(__fastcall*)(LobbySession* self, void* edx, std::uint32_t group,
-                                                     std::uint32_t partner, std::uint32_t a3);
-void LobbyClient_CLobbySession_OpenPrivateChat();
-void __fastcall OpenPrivateChatBody(std::uint32_t self, std::uint8_t* frame, const std::uint32_t* args);
+// The stack arguments.
+struct OpenPrivateChatArgs {
+    const lobby::Group* group;
+    const Player* partner;
+    std::uint32_t a3;  // passed on in the CLMAddGroupToGroup sent to the partner
+};
+static_assert(sizeof(OpenPrivateChatArgs) == 0xc);
 
-S3RE_FRAME_THUNK(LobbyClient_CLobbySession_OpenPrivateChat, OpenPrivateChatBody, 0x2f8, 0xc)
+void __fastcall OpenPrivateChatBody(LobbySession* self, std::uint8_t* frame, const OpenPrivateChatArgs* args);
 
+__declspec(naked) std::uint32_t __fastcall LobbyClient_CLobbySession_OpenPrivateChat(LobbySession* /*self*/, void* /*edx*/,
+                                                                                   const lobby::Group* /*group*/,
+                                                                                   const Player* /*partner*/,
+                                                                                   std::uint32_t /*a3*/)
+    S3RE_FRAME_THUNK(OpenPrivateChatBody, 0x2f8, 0xc)
+
+using OpenPrivateChatFn = decltype(&LobbyClient_CLobbySession_OpenPrivateChat);
 S3RE_HOOK_NAKED(0x005cb0b0, LobbyClient_CLobbySession_OpenPrivateChat, OpenPrivateChatFn,
                 Original_LobbyClient_CLobbySession_OpenPrivateChat, LobbyClient_CLobbySession_OpenPrivateChat);
 
 // Purpose: opens a private chat with another player of a lobby group:
 // connects to that player directly, tells them, and keeps the chat in the
 // session's list.
-void __fastcall OpenPrivateChatBody(std::uint32_t self, std::uint8_t* frame, const std::uint32_t* args) {
-    auto* const session = static_cast<LobbySession*>(Pointer(self));
-    const auto* const group = static_cast<const lobby::Group*>(Pointer(args[0]));
-    const auto* const partner = static_cast<const Player*>(Pointer(args[1]));
+void __fastcall OpenPrivateChatBody(LobbySession* self, std::uint8_t* frame, const OpenPrivateChatArgs* args) {
+    LobbySession* const session = self;
+    const lobby::Group* const group = args->group;
+    const Player* const partner = args->partner;
     Player* const local = FrameAt<Player>(frame, kPlayerAt);
     Cleanups c;
     Guarded(c, [&] {
@@ -222,7 +233,7 @@ void __fastcall OpenPrivateChatBody(std::uint32_t self, std::uint8_t* frame, con
             TakePartner(c, session, group, partner, local, FrameAt<Player>(frame, kTemporaryPlayerAt));
             lobby::SocketAddress* const peer = session->AddSender(local->GetAddress());
             session->connection->OpenPlayer(peer);
-            SendOpenMessage(c, frame, session, peer, group, args[2]);
+            SendOpenMessage(c, frame, session, peer, group, args->a3);
             auto* const chat = FrameAt<lobby::PrivateChat>(frame, kChatAt);
             const lobby::PrivateChat* const made =
                 chat->ConstructFrom(group, local, peer, kChatOpened);
@@ -337,7 +348,8 @@ void Compare(test::Context& ctx, OpenPrivateChatFn original, OpenPrivateChatFn o
             return test::scene::Run(initial.data(), options, [&] {
                 test::ZeroStackBelow();
                 return f(reinterpret_cast<LobbySession*>(test::scene::ScenePtr(0)), nullptr,
-                         test::scene::SceneAt(0x2800), test::scene::SceneAt(0x2900), a3);
+                         reinterpret_cast<const lobby::Group*>(test::scene::ScenePtr(0x2800)),
+                         reinterpret_cast<const Player*>(test::scene::ScenePtr(0x2900)), a3);
             }, &stubs);
         };
         const test::scene::Result a = run(original);
@@ -349,17 +361,17 @@ void Compare(test::Context& ctx, OpenPrivateChatFn original, OpenPrivateChatFn o
 }
 
 // Wrong: group and partner swapped.
-std::uint32_t __fastcall WrongOpenPrivateChat(LobbySession* self, void* edx, std::uint32_t group,
-                                              std::uint32_t partner, std::uint32_t a3) {
-    return reinterpret_cast<OpenPrivateChatFn>(&LobbyClient_CLobbySession_OpenPrivateChat)(self, edx, partner, group,
-                                                                                          a3);
+std::uint32_t __fastcall WrongOpenPrivateChat(LobbySession* self, void* edx, const lobby::Group* group,
+                                              const Player* partner, std::uint32_t a3) {
+    return LobbyClient_CLobbySession_OpenPrivateChat(self, edx, reinterpret_cast<const lobby::Group*>(partner),
+                                                     reinterpret_cast<const Player*>(group), a3);
 }
 
 }  // namespace
 
 S3RE_TEST(LobbySessionOpenPrivateChat_MatchOriginal) {
     Compare(ctx, Original_LobbyClient_CLobbySession_OpenPrivateChat,
-            reinterpret_cast<OpenPrivateChatFn>(&LobbyClient_CLobbySession_OpenPrivateChat), 3000);
+            &LobbyClient_CLobbySession_OpenPrivateChat, 3000);
 }
 
 S3RE_TEST(LobbySessionOpenPrivateChat_ComparisonDetectsWrongImplementation) {

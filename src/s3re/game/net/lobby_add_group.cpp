@@ -66,6 +66,7 @@
 #include "game/call.h"
 #include "game/net/lobby_group_search.h"
 #include "game/net/lobby_handlers_test.h"
+#include "game/net/lobby_message_fields.h"
 #include "game/net/lobby_session_handlers.h"
 #include "game/texts.h"
 #include "game/vtables.h"
@@ -152,21 +153,27 @@ constexpr GroupSearch kJoinedSearch{kTidyTemps, kTidyTemps, 0, false};
 
 // The two message classes' readers and the differences of their code.
 struct AddGroupHandler {
-    std::uintptr_t readEntry;  // GetGroup (result object)
-    std::uintptr_t readText2;  // GetText2 (result string; read first)
-    std::uintptr_t readText1;  // GetText1 (result string)
-    std::uintptr_t readValue;  // GetValue
-    std::uintptr_t readData;   // GetData
+    ReadMessageGroupFn readEntry;  // GetGroup (result object)
+    ReadMessageTextFn readText2;   // GetText2 (result string; read first)
+    ReadMessageTextFn readText1;   // GetText1 (result string)
+    ReadMessageDwordFn readValue;  // GetValue
+    ReadMessageDataFn readData;    // GetData
     bool copiesEntry;          // the entry copied (0x5e3af0) before use
     StringRecipe memberFileRecipe;  // the file string of ASSERT(i < ...)
     std::int32_t firstLine;    // the first ASSERT's line; the others at +8, +24, +28, +37, +41
     bool wrongTopLevelFlag = false;  // the wrong implementation of the tests
 };
 
-S3RE_CODE_CONSTANT AddGroupHandler kAddGroup{S3RE_CODE(0x005e3340, Lobby_CLMAddGroupToGroup_GetGroup), S3RE_CODE(0x005e2fc0, Lobby_CLMAddGroupToGroup_GetText2), S3RE_CODE(0x005e2e90, Lobby_CLMAddGroupToGroup_GetText1), S3RE_CODE(0x005e3660, Lobby_CLMAddGroupToGroup_GetValue), S3RE_CODE(0x005e3880, Lobby_CLMAddGroupToGroup_GetData),
-                                    true, kDefaultTemps, 1789};
-S3RE_CODE_CONSTANT AddGroupHandler kAddGroup2{S3RE_CODE(0x005e4160, Lobby_CLMAddGroupToGroup2_GetGroup), S3RE_CODE(0x005e3de0, Lobby_CLMAddGroupToGroup2_GetText2), S3RE_CODE(0x005e3cb0, Lobby_CLMAddGroupToGroup2_GetText1), S3RE_CODE(0x005e44c0, Lobby_CLMAddGroupToGroup2_GetValue), S3RE_CODE(0x005e46e0, Lobby_CLMAddGroupToGroup2_GetData),
-                                     false, kFromChars, 1855};
+AddGroupHandler AddGroupReaders() {
+    return {S3RE_CALL(0x005e3340, Lobby_CLMAddGroupToGroup_GetGroup), S3RE_CALL(0x005e2fc0, Lobby_CLMAddGroupToGroup_GetText2),
+            S3RE_CALL(0x005e2e90, Lobby_CLMAddGroupToGroup_GetText1), S3RE_CALL(0x005e3660, Lobby_CLMAddGroupToGroup_GetValue),
+            S3RE_CALL(0x005e3880, Lobby_CLMAddGroupToGroup_GetData), true, kDefaultTemps, 1789};
+}
+AddGroupHandler AddGroup2Readers() {
+    return {S3RE_CALL(0x005e4160, Lobby_CLMAddGroupToGroup2_GetGroup), S3RE_CALL(0x005e3de0, Lobby_CLMAddGroupToGroup2_GetText2),
+            S3RE_CALL(0x005e3cb0, Lobby_CLMAddGroupToGroup2_GetText1), S3RE_CALL(0x005e44c0, Lobby_CLMAddGroupToGroup2_GetValue),
+            S3RE_CALL(0x005e46e0, Lobby_CLMAddGroupToGroup2_GetData), false, kFromChars, 1855};
+}
 
 void Assert(const StringRecipe& fileRecipe, const GameText& condition, const StringRecipe& conditionRecipe,
             ThrowFn thrower, std::int32_t line) {
@@ -189,7 +196,7 @@ void MakeGroup(Cleanups& c, s3re::game::framework::CLMGeneric* message, const Ad
     lobby::Group group{};
     String text1{};
     String text2{};
-    auto* entryRead = reinterpret_cast<lobby::GroupRecord*>(Call(h.readEntry, message, Address(&received)));
+    lobby::GroupRecord* entryRead = h.readEntry(message, nullptr, &received);
     if (h.copiesEntry) {
         c.Push(S3RE_CALL(kEntryHostDestroy, DestroyStringMember14_455170), &received);
         S3RE_CALL(kEntryCopy, Lobby_CGroupEntry_Copy)(&entry, nullptr, entryRead);
@@ -198,12 +205,12 @@ void MakeGroup(Cleanups& c, s3re::game::framework::CLMGeneric* message, const Ad
     } else {
         c.Push(S3RE_CALL(kEntryDestroy, DestroyStringMember14_450ae0), &received);
     }
-    const auto* const text2Read = reinterpret_cast<const String*>(Call(h.readText2, message, Address(&text2)));
+    const String* const text2Read = h.readText2(message, nullptr, &text2);
     c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &text2);
-    const auto* const text1Read = reinterpret_cast<const String*>(Call(h.readText1, message, Address(&text1)));
+    const String* const text1Read = h.readText1(message, nullptr, &text1);
     c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &text1);
-    const std::uint32_t value = Call(h.readValue, message);
-    const void* const data = Pointer(Call(h.readData, message));
+    const std::uint32_t value = h.readValue(message, nullptr);
+    const void* const data = h.readData(message, nullptr);
     const std::uint32_t flags = message->DwordAt8();
     const std::uint32_t id = message->DwordAt4();
     lobby::Group* const made = group.ConstructFull(
@@ -231,7 +238,7 @@ void MakeGroup(Cleanups& c, s3re::game::framework::CLMGeneric* message, const Ad
 // A group inside a group we know.
 void AddToParent(Cleanups& c, LobbySession* session, s3re::game::framework::CLMGeneric* message, const AddGroupHandler& h) {
     std::uint32_t index = kNotFound;
-    SearchGroup(c, session, message, kReadParentId, kParentSearch,
+    SearchGroup(c, session, message, S3RE_CALL(kReadParentId, Lobby_ReadMessageDword), kParentSearch,
                 [&](bool hit, std::uint32_t found) { index = hit ? found : kNotFound; });
     if (index == kNotFound) {
         Assert(kTidyTemps, texts::kIndexFound, kTidyTemps, S3RE_CALL(kThrowSyncError, Lobby_ThrowSyncError), h.firstLine);
@@ -243,7 +250,7 @@ void AddToParent(Cleanups& c, LobbySession* session, s3re::game::framework::CLMG
 
 // A new top-level group.
 void AddTopLevel(Cleanups& c, LobbySession* session, s3re::game::framework::CLMGeneric* message, const AddGroupHandler& h) {
-    if (SearchGroup(c, session, message, kReadGroupId, kJoinedSearch, [](bool, std::uint32_t) {})) {
+    if (SearchGroup(c, session, message, S3RE_CALL(kReadGroupId, Lobby_ReadMessageDword4), kJoinedSearch, [](bool, std::uint32_t) {})) {
         Assert(kDefaultTemps, texts::kNotJoinedGroupsContain, kDefaultTemps, S3RE_CALL(kThrowSyncError, Lobby_ThrowSyncError), h.firstLine + 8);
     }
     MakeGroup(c, message, h, h.wrongTopLevelFlag ? 0 : 1, [&](lobby::Group* made) {
@@ -276,7 +283,7 @@ void OpenPrivateChat(Cleanups& c, LobbySession* session, s3re::game::lobby::Sock
     if (message->DwordAt4() != 0) {
         Assert(kDefaultTemps, texts::kGroupIdIsZero, kDefaultTemps, S3RE_CALL(kThrowDataError, Lobby_ThrowDataError), h.firstLine + 24);
     }
-    const std::uint32_t index = FindGroup(c, session, message, kReadParentId);
+    const std::uint32_t index = FindGroup(c, session, message, S3RE_CALL(kReadParentId, Lobby_ReadMessageDword));
     if (index == kNotFound) {
         Assert(kDefaultTemps, texts::kIndexFound, kDefaultTemps, S3RE_CALL(kThrowSyncError, Lobby_ThrowSyncError), h.firstLine + 28);
     }
@@ -368,14 +375,14 @@ S3RE_HOOK(0x005d3b50, LobbyClient_CLobbySession_OnAddGroupToGroup2, decltype(&Lo
 // us inside a group we share.
 void __fastcall LobbyClient_CLobbySession_OnAddGroupToGroup(s3re::game::lobby::MessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender,
                                                                      s3re::game::framework::CLMGeneric* message) {
-    HandleAddGroup(self, sender, message, kAddGroup);
+    HandleAddGroup(self, sender, message, AddGroupReaders());
 }
 
 // Purpose: as OnAddGroupToGroup for the second message class (its group
 // entry is used as read, not copied).
 void __fastcall LobbyClient_CLobbySession_OnAddGroupToGroup2(s3re::game::lobby::MessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender,
                                                                       s3re::game::framework::CLMGeneric* message) {
-    HandleAddGroup(self, sender, message, kAddGroup2);
+    HandleAddGroup(self, sender, message, AddGroup2Readers());
 }
 
 #if S3RE_WITH_TESTS
@@ -476,18 +483,19 @@ void InstallStubs(test::CalleeStubs& stubs, const AddGroupHandler& h) {
         entryWithHost(a[0]);
         return a[0];
     };
+    // The readers of AddGroupReaders / AddGroup2Readers.
     if (h.copiesEntry) {
-        stubs.Install<1, kAddGroup.readEntry>(readEntry);
-        stubs.Install<1, kAddGroup.readText1>(text);
-        stubs.Install<1, kAddGroup.readText2>(text);
-        stubs.Install<0, kAddGroup.readValue>(plain);
-        stubs.Install<0, kAddGroup.readData>(plain);
+        stubs.Install<1, 0x005e3340>(readEntry);
+        stubs.Install<1, 0x005e2e90>(text);
+        stubs.Install<1, 0x005e2fc0>(text);
+        stubs.Install<0, 0x005e3660>(plain);
+        stubs.Install<0, 0x005e3880>(plain);
     } else {
-        stubs.Install<1, kAddGroup2.readEntry>(readEntry);
-        stubs.Install<1, kAddGroup2.readText1>(text);
-        stubs.Install<1, kAddGroup2.readText2>(text);
-        stubs.Install<0, kAddGroup2.readValue>(plain);
-        stubs.Install<0, kAddGroup2.readData>(plain);
+        stubs.Install<1, 0x005e4160>(readEntry);
+        stubs.Install<1, 0x005e3cb0>(text);
+        stubs.Install<1, 0x005e3de0>(text);
+        stubs.Install<0, 0x005e44c0>(plain);
+        stubs.Install<0, 0x005e46e0>(plain);
     }
     stubs.Install<0, kReadFlags>([](CGameData*, std::uint32_t, A) {
         MaybeThrow();
@@ -561,7 +569,7 @@ void Compare(test::Context& ctx, HandlerFn original, HandlerFn ours, const AddGr
 
 // Wrong: a new top-level group made with the second argument 0.
 std::uint32_t __fastcall WrongAddGroup(s3re::game::lobby::MessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message) {
-    AddGroupHandler h = kAddGroup2;
+    AddGroupHandler h = AddGroup2Readers();
     h.wrongTopLevelFlag = true;
     HandleAddGroup(self, sender, message, h);
     return 0;
@@ -571,14 +579,14 @@ std::uint32_t __fastcall WrongAddGroup(s3re::game::lobby::MessageHandler* self, 
 
 S3RE_TEST(LobbyAddGroup_MatchOriginal) {
     Compare(ctx, test::AnyFunction(Original_LobbyClient_CLobbySession_OnAddGroupToGroup), test::AnyFunction(&LobbyClient_CLobbySession_OnAddGroupToGroup),
-            kAddGroup, 6000);
+            AddGroupReaders(), 6000);
     Compare(ctx, test::AnyFunction(Original_LobbyClient_CLobbySession_OnAddGroupToGroup2), test::AnyFunction(&LobbyClient_CLobbySession_OnAddGroupToGroup2),
-            kAddGroup2, 6000);
+            AddGroup2Readers(), 6000);
 }
 
 S3RE_TEST(LobbyAddGroup_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, test::AnyFunction(Original_LobbyClient_CLobbySession_OnAddGroupToGroup2), &WrongAddGroup, kAddGroup2, 500);
+    Compare(probe, test::AnyFunction(Original_LobbyClient_CLobbySession_OnAddGroupToGroup2), &WrongAddGroup, AddGroup2Readers(), 500);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

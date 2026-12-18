@@ -37,7 +37,7 @@ struct GroupSearch {
 
 // The search (see above); returns whether the group is there.
 template <class Found>
-bool SearchGroup(Cleanups& c, LobbySession* session, s3re::game::framework::CLMGeneric* message, std::uintptr_t readId,
+bool SearchGroup(Cleanups& c, LobbySession* session, s3re::game::framework::CLMGeneric* message, ReadMessageDwordFn readId,
                  const GroupSearch& how, Found&& found) {
     String first{};
     String second{};
@@ -48,7 +48,7 @@ bool SearchGroup(Cleanups& c, LobbySession* session, s3re::game::framework::CLMG
     BuildString(c, &second, empty, how.second);
     const lobby::GroupRecord* const entryAddress = entry.ConstructEntry();
     c.Push(S3RE_CALL(kEntryDestroy, DestroyStringMember14_450ae0), &entry);
-    const std::uint32_t id = Call(readId, message);
+    const std::uint32_t id = readId(message, nullptr);
     group.ConstructFull(id, 0, &second, &first, 0, entryAddress, 0, 0);
     c.Push(S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy), &group);
     VectorBase* const groups = GroupsOf(session);

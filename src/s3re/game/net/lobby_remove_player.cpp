@@ -50,6 +50,7 @@
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "test/stack_fill.h"
+#include "watcom/error_hook.h"
 #include "watcom/vector_base.h"
 #include "game/net/lobby_group_access.h"
 
@@ -99,7 +100,6 @@ constexpr std::uintptr_t kEqualId = 0x00606ac0;              // Lobby::EqualFiel
 constexpr std::uintptr_t kChatRemoveAt = 0x005e0a30;         // WCValOrderedVector<CPrivateChat>::RemoveAt
 constexpr std::uintptr_t kChatRemoveAtChecked = 0x005dfce0;  // WCValOrderedVector<CPrivateChat>::RemoveAtChecked
 constexpr std::uintptr_t kGroupRemoveAt = 0x005e0730;        // WCValOrderedVector<CGroup>::RemoveAt
-S3RE_CODE_CONSTANT std::uintptr_t kErrorHook = S3RE_CODE(0x0059f200, NoOp);            // the Watcom containers' (empty) error hook
 constexpr std::uint32_t kPrivateChatBytes = 0x17c;
 constexpr std::int32_t kFromServerLine = 1978;
 constexpr std::int32_t kIndexFoundLine = 1981;
@@ -151,7 +151,7 @@ void ClosePartnerChats(Cleanups& c, LobbySession* session, s3re::game::framework
                     GameDebugLog(texts::kLogChatPartnerLeftGroup, groupId, playerId);
                 }
                 if (chats->length == 0) {
-                    Call(kErrorHook, chats);
+                    watcom::ErrorHook(chats);
                 } else {
                     S3RE_CALL(kChatRemoveAt, watcom::PrivateChatVector_RemoveAt)(chats, nullptr, S3RE_CALL(kChatIndexCheck, watcom::LobbyPrivateChatVector_FixIndex)(chats, nullptr, i));
                 }
@@ -166,7 +166,7 @@ void ClosePartnerChats(Cleanups& c, LobbySession* session, s3re::game::framework
 std::uint32_t DropOwnGroup(LobbySession* session, std::uint32_t index) {
     VectorBase* const groups = GroupsOf(session);
     if (groups->length == 0) {
-        Call(kErrorHook, groups);
+        watcom::ErrorHook(groups);
     } else {
         S3RE_CALL(kGroupRemoveAt, watcom::GroupVector_RemoveAt)(groups, nullptr, S3RE_CALL(kGroupIndexCheck, watcom::LobbyGroupVector_FixIndex)(groups, nullptr, index));
     }
@@ -190,7 +190,7 @@ void HandleRemovePlayer(s3re::game::lobby::MessageHandler* self, s3re::game::lob
         if (sender != session->server) {
             AssertFromServer(kTidyTemps, kFromServerLine);
         }
-        const std::uint32_t index = FindGroup(c, session, message, kReadGroupId);
+        const std::uint32_t index = FindGroup(c, session, message, S3RE_CALL(kReadGroupId, Lobby_CLMRemovePlayerFromGroup_GetDword4));
         if (index == kNotFound) {
             AssertFailed({texts::kLobbyClientSourceFile.c_str(), kDefaultTemps, texts::kIndexFound.c_str(),
                           kDefaultTemps, S3RE_CALL(kThrowSyncError, Lobby_ThrowSyncError), kIndexFoundLine});

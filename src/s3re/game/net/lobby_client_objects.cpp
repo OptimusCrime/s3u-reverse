@@ -67,7 +67,8 @@ void __fastcall Lobby_CLobbyProtocol_AdjustPlayerTimeout(
     lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, framework::CLMMessageBlock* value);  // game/net/protocol_lifetime.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
-void LobbyClient_CLobbySession_Construct();                 // game/net/lobby_session_construct.cpp (naked)
+lobby::LobbySession* __fastcall LobbyClient_CLobbySession_Construct(lobby::LobbySession* self,
+                                                                    void* edx);  // game/net/lobby_session_construct.cpp (naked)
 }  // namespace s3re::game
 namespace s3re::msvc6 {
 void __cdecl JmpThunk_5befd0();  // msvc6/thunks_adjustor.cpp
@@ -163,7 +164,7 @@ void* NewSession() {
     }
     void* session = nullptr;
     __try {
-        session = Pointer(S3RE_CALL_AS(kSessionConstruct, LobbyClient_CLobbySession_Construct, Obj0Fn)(static_cast<s3re::game::lobby::Player*>(block), nullptr));
+        session = S3RE_CALL(kSessionConstruct, LobbyClient_CLobbySession_Construct)(static_cast<lobby::LobbySession*>(block), nullptr);
     } __finally {
         if (AbnormalTermination()) {
             msvc6::GameOperatorDelete(block);

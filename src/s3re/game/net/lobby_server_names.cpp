@@ -73,7 +73,8 @@ std::uint32_t __fastcall StringVectorDestructor_414770(::s3re::watcom::VectorBas
                                                        void*);  // watcom/string_vector.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-void LobbyClient_CLobbySession_GetLobbyServer();  // game/net/lobby_get_lobby_server.cpp (naked)
+watcom::VectorBase* __fastcall LobbyClient_CLobbySession_GetLobbyServer(lobby::LobbySession* self, void* edx,
+                                                                       watcom::VectorBase* result);  // game/net/lobby_get_lobby_server.cpp (naked)
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -115,7 +116,6 @@ struct LobbyClientServers {
 #pragma pack(pop)
 static_assert(offsetof(LobbyClientServers, servers) == 0x24);
 
-using Fn1 = std::uint32_t(__fastcall*)(const void* self, void* edx, std::uint32_t a);
 
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -145,9 +145,8 @@ VectorBase* __fastcall LobbyClient_GetLobbyServerNames(void* selfPtr, void* /*ed
     framework::UndoOnUnwind(  // state 1
         [&] {
             VectorBase temp;
-            const auto* fresh = reinterpret_cast<const VectorBase*>(static_cast<std::uintptr_t>(
-                S3RE_CALL_AS(kGetLobbyServer, LobbyClient_CLobbySession_GetLobbyServer, Fn1)(
-                    self->session, nullptr, Word(&temp))));
+            const VectorBase* fresh =
+                S3RE_CALL(kGetLobbyServer, LobbyClient_CLobbySession_GetLobbyServer)(self->session, nullptr, &temp);
             VectorBase* const servers = &self->servers;
             framework::UndoOnUnwind(  // state 2
                 [&] {

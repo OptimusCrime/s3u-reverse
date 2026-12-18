@@ -102,7 +102,7 @@ using msvc6::String;
 using Record0Fn = std::uint32_t(__fastcall*)(s3re::game::lobby::CLobbyClientError* self, void* edx);
 using Record1Fn = std::uint32_t(__fastcall*)(s3re::game::lobby::CLobbyClientError* self, void* edx, std::uint32_t a);
 
-std::uint32_t __fastcall LobbyClient_CPlayer_ConstructFull(s3re::game::lobby::Player* self, void* edx, std::uint32_t id,
+s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_ConstructFull(s3re::game::lobby::Player* self, void* edx, std::uint32_t id,
                                                           std::uint32_t unk08, const String* name,
                                                           const String* text, SocketAddress address,
                                                           std::uint32_t unk50);
@@ -328,7 +328,7 @@ S3RE_HOOK(0x005d9f40, LobbyClient_CPlayer_ConstructFull, PlayerFullFn, Original_
 
 // Purpose: constructor of a lobby player record from its fields (id, name,
 // a text, the address and a value).
-std::uint32_t __fastcall LobbyClient_CPlayer_ConstructFull(s3re::game::lobby::Player* self, void* /*edx*/, std::uint32_t id,
+s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_ConstructFull(s3re::game::lobby::Player* self, void* /*edx*/, std::uint32_t id,
                                                           std::uint32_t unk08, const String* name,
                                                           const String* text, SocketAddress /*address*/,
                                                           std::uint32_t unk50) {
@@ -344,7 +344,7 @@ std::uint32_t __fastcall LobbyClient_CPlayer_ConstructFull(s3re::game::lobby::Pl
     player->unk50 = unk50;
     player->vtable = vtables::kLobbyClientCPlayer;
     DestroyAddressParameter(address);
-    return Word(self);
+    return self;
 }
 
 S3RE_HOOK(0x005da0a0, LobbyClient_CPlayer_Copy, decltype(&LobbyClient_CPlayer_Copy), Original_LobbyClient_CPlayer_Copy, LobbyClient_CPlayer_Copy);
@@ -591,10 +591,10 @@ bool RunGuarded(void* fn, int op, std::uint8_t* base, std::uint32_t* eax) {
             SocketAddress address;
             std::memcpy(&address, base + kOtherAt + 0x2c, sizeof(address));
             Build(&address.host, g_case.specs[7]);
-            *eax = reinterpret_cast<PlayerFullFn>(fn)(static_cast<s3re::game::lobby::Player*>(self), nullptr, g_case.args[0], g_case.args[1],
+            *eax = Word(reinterpret_cast<PlayerFullFn>(fn)(static_cast<s3re::game::lobby::Player*>(self), nullptr, g_case.args[0], g_case.args[1],
                                                       StringAt(base, kOtherAt + 0x0c),
                                                       StringAt(base, g_case.aliased ? kSelfAt + 0x0c : kOtherAt + 0x1c),
-                                                      address, g_case.args[2]);
+                                                      address, g_case.args[2]));
             break;
         }
         case kCopy:

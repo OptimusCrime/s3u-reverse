@@ -68,6 +68,7 @@
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "test/stack_fill.h"
+#include "watcom/error_hook.h"
 #include "watcom/vector_base.h"
 #include "game/net/lobby_group_access.h"
 #include "game/net/lobby_group_methods.h"
@@ -107,6 +108,10 @@ msvc6::String* __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void*
                                                      msvc6::String* result);  // game/net/lobby_player_records.cpp
 void __fastcall LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self, void*);  // game/net/lobby_chat_message.cpp
 }  // namespace s3re::game
+namespace s3re::game {
+std::uint32_t __fastcall ChatMessageVector_InsertAt(watcom::VectorBase* self, void* edx, std::int32_t index,
+                                                    const lobby::ChatMessage* value);  // game/net/lobby_chat_vector_insert.cpp
+}  // namespace s3re::game
 namespace s3re::game::ui {
 std::uint32_t __fastcall Folded_GetMember8(const void* self, void*);  // game/ui/lobby_manager_members.cpp
 }  // namespace s3re::game::ui
@@ -141,7 +146,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kChatInsertAt = S3RE_CODE(0x00458ad0, ChatMess
 constexpr std::uintptr_t kChatIndexCheck = 0x0044ddb0;   // WCValOrderedVector<CChatMessage>::base_index_check
 constexpr std::uintptr_t kChatRemoveAt = 0x005e0ab0;     // WCValOrderedVector<CChatMessage>::removeAt (as LobbyRecord20)
 constexpr std::uintptr_t kChatBareResize = 0x0044e980;   // WCValVector<CChatMessage>::bare_resize
-constexpr std::uintptr_t kErrorHook = 0x0059f200;        // the Watcom error hook (ret)
 constexpr std::uintptr_t kGetSender = 0x00451100;        // Folded_GetMember8 (the message's sender id)
 constexpr std::uintptr_t kPlayersIndexCheck = 0x0044d200;  // WCValOrderedVector<CPlayer>::base_index_check
 constexpr std::uintptr_t kPlayerWithId = 0x005d9ec0;     // CPlayer::CPlayer_id
@@ -398,7 +402,8 @@ void __fastcall LobbyClient_CLobbySession_AddChatMessage(LobbySession* self, voi
         StartName(c, &groupName);
         StartName(c, &sender);
         VectorBase* const lines = ChatLinesOf(session);
-        Call(kChatInsertAt, lines, lines->length, Address(message));
+        S3RE_CALL(kChatInsertAt, ChatMessageVector_InsertAt)(lines, nullptr, static_cast<std::int32_t>(lines->length),
+                                                             message);
         const auto theMessage = [message] { return message; };
         const std::uint32_t index = FindMessageGroup(c, session, theMessage);
         if (static_cast<std::int32_t>(index) >= 0) {
@@ -414,10 +419,11 @@ void __fastcall LobbyClient_CLobbySession_AddChatMessage(LobbySession* self, voi
             WriteLine(c, stream, theMessage, &now, StampStart::Default, &groupName, &sender, whispered);
         } else {
             VectorBase* const backlog = BacklogOf(session);
-            Call(kChatInsertAt, backlog, backlog->length, Address(message));
+            S3RE_CALL(kChatInsertAt, ChatMessageVector_InsertAt)(backlog, nullptr,
+                                                                 static_cast<std::int32_t>(backlog->length), message);
             while (backlog->length > kBacklogLines) {
                 if (backlog->length == 0) {
-                    Call(kErrorHook, backlog);  // removeAt(0) inlined: never with more than 100 lines
+                    watcom::ErrorHook(backlog);  // removeAt(0) inlined: never with more than 100 lines
                 } else {
                     S3RE_CALL(kChatRemoveAt, watcom::LobbyRecordVector_RemoveAt)(backlog, nullptr, S3RE_CALL(kChatIndexCheck, watcom::LobbyChatMessageVector_FixIndex)(backlog, nullptr, 0));
                 }
@@ -444,11 +450,11 @@ constexpr std::size_t kOffLineAllocatorAt = 0x15;  // "Chat log deactivated"
 constexpr std::size_t kOnLineAllocatorAt = 0x12;   // "Chat log activated"
 
 // A chat line of `group` from the own player (0x5c905b..0x5c90ab).
-void AddStatusLine(Cleanups& c, LobbySession* session, std::uint32_t group, const String* text) {
+void AddStatusLine(Cleanups& c, LobbySession* session, const lobby::Group* group, const String* text) {
     lobby::ChatMessage chat{};
     const std::uint32_t own = session->ownPlayer->GetId();
     lobby::ChatMessage* const made = chat.ConstructFull(
-        reinterpret_cast<lobby::Group*>(group)->GetId(), own, text, 0);
+        group->GetId(), own, text, 0);
     c.Push(S3RE_CALL(kChatDestroy, LobbyClient_CChatMessage_Destroy), &chat);
     session->AddChatMessage(made);
     c.Pop();
@@ -484,22 +490,28 @@ void FlushBacklog(Cleanups& c, LobbySession* session, String* groupName, String*
 
 }  // namespace
 
-using ToggleChatLogFn = std::uint32_t(__fastcall*)(LobbySession* self, void* edx, std::uint32_t group);
-void LobbyClient_CLobbySession_ToggleChatLog();
-void __fastcall ToggleChatLogBody(std::uint32_t self, std::uint8_t* frame, const std::uint32_t* args);
+// The stack argument.
+struct ToggleChatLogArgs {
+    const lobby::Group* group;
+};
 
-S3RE_FRAME_THUNK(LobbyClient_CLobbySession_ToggleChatLog, ToggleChatLogBody, 0xbbc, 4)
+void __fastcall ToggleChatLogBody(LobbySession* self, std::uint8_t* frame, const ToggleChatLogArgs* args);
 
+__declspec(naked) std::uint32_t __fastcall LobbyClient_CLobbySession_ToggleChatLog(LobbySession* /*self*/, void* /*edx*/,
+                                                                                 const lobby::Group* /*group*/)
+    S3RE_FRAME_THUNK(ToggleChatLogBody, 0xbbc, 4)
+
+using ToggleChatLogFn = decltype(&LobbyClient_CLobbySession_ToggleChatLog);
 S3RE_HOOK_NAKED(0x005c8e50, LobbyClient_CLobbySession_ToggleChatLog, ToggleChatLogFn,
                 Original_LobbyClient_CLobbySession_ToggleChatLog, LobbyClient_CLobbySession_ToggleChatLog);
 
 // Purpose: the lobby chat command "/CHATLOG": switches the chat log file on
 // (writing the backlog of lines kept while it was off) or off, and says so
 // in the chat.
-void __fastcall ToggleChatLogBody(std::uint32_t self, std::uint8_t* frame, const std::uint32_t* args) {
+void __fastcall ToggleChatLogBody(LobbySession* self, std::uint8_t* frame, const ToggleChatLogArgs* args) {
     static_assert(kToggleFrameBelow == 0xbbc);
-    auto* const session = static_cast<LobbySession*>(Pointer(self));
-    const std::uint32_t group = args[0];
+    LobbySession* const session = self;
+    const lobby::Group* const group = args->group;
     Cleanups c;
     String groupName{};
     String sender{};
@@ -805,7 +817,8 @@ std::uint32_t InvokeAdd(AddChatMessageFn f) {
 }
 
 std::uint32_t InvokeToggle(ToggleChatLogFn f) {
-    return f(reinterpret_cast<LobbySession*>(test::scene::ScenePtr(0)), nullptr, test::scene::SceneAt(kGroupArgAt));
+    return f(reinterpret_cast<LobbySession*>(test::scene::ScenePtr(0)), nullptr,
+             reinterpret_cast<const lobby::Group*>(test::scene::ScenePtr(kGroupArgAt)));
 }
 
 // Wrong: the whispered bit ignored (the message's +0x1c cleared first).
@@ -817,13 +830,13 @@ std::uint32_t __fastcall WrongAddChatMessage(LobbySession* self, void* edx, s3re
 }
 
 // Wrong: the backlog's first line skipped.
-std::uint32_t __fastcall WrongToggleChatLog(LobbySession* self, void* edx, std::uint32_t group) {
+std::uint32_t __fastcall WrongToggleChatLog(LobbySession* self, void* edx, const lobby::Group* group) {
     auto* const backlog = BacklogOf(self);
     if (backlog->length > 1) {
         backlog->data = backlog->Bytes() + kChatBytes;
         backlog->length = backlog->length - 1;
     }
-    return reinterpret_cast<ToggleChatLogFn>(&LobbyClient_CLobbySession_ToggleChatLog)(self, edx, group);
+    return LobbyClient_CLobbySession_ToggleChatLog(self, edx, group);
 }
 
 }  // namespace
@@ -842,7 +855,7 @@ S3RE_TEST(LobbyAddChatMessage_ComparisonDetectsWrongImplementation) {
 
 S3RE_TEST(LobbyToggleChatLog_MatchOriginal) {
     Compare(ctx, Original_LobbyClient_CLobbySession_ToggleChatLog,
-            reinterpret_cast<ToggleChatLogFn>(&LobbyClient_CLobbySession_ToggleChatLog), 3000, true,
+            &LobbyClient_CLobbySession_ToggleChatLog, 3000, true,
             "toggle chat log", &InvokeToggle);
 }
 

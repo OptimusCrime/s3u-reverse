@@ -78,7 +78,7 @@ s3re::game::lobby::SocketAddress* __fastcall Lobby_CSocketAddress_Copy(lobby::So
 std::uint32_t __fastcall Lobby_ReadMessageDword(s3re::game::framework::CLMGeneric* self, void*);  // game/net/lobby_socket_address.cpp
 }  // namespace s3re::game
 namespace s3re::game {
-std::uint32_t __fastcall LobbyClient_CPlayer_ConstructFull(
+s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_ConstructFull(
     s3re::game::lobby::Player* self, void* edx, std::uint32_t id, std::uint32_t unk08, const msvc6::String* name,
     const msvc6::String* text, lobby::SocketAddress address,
     std::uint32_t unk50);  // game/net/lobby_player_records.cpp
@@ -102,9 +102,6 @@ constexpr std::uintptr_t kReadDword = 0x005e9b60;         // Lobby::ReadMessageD
 
 constexpr std::uint32_t kFirstString = 1;   // flag bits of the two strings
 constexpr std::uint32_t kSecondString = 2;
-
-// The session's socket address (the Lobby::CUDPSession part at +4).
-constexpr std::uint32_t kSessionAddress = 0x04;
 
 // operator delete as an unwind entry (the EH map's funclet).
 std::uint32_t __fastcall FreeBlock(void* block, void*) {
@@ -167,9 +164,9 @@ void HandleOwnPlayer(s3re::game::lobby::MessageHandler* self, s3re::game::lobby:
         void* const block = msvc6::GameOperatorNew(kPlayerBytes);
         const int base = c.Depth();
         c.Push(&FreeBlock, block);
-        std::uint32_t made = 0;
+        lobby::Player* made = nullptr;
         if (block != nullptr) {
-            const lobby::SocketAddress* const sessionAddress = reinterpret_cast<const lobby::SocketAddress*>(Address(session) + kSessionAddress);
+            const lobby::SocketAddress* const sessionAddress = &session->local;
             if (h.kind == Kind::Message14) {
                 BuildString(c, &second, texts::kEmpty.c_str(), kDefaultTemps);
                 c.Pop();
@@ -178,16 +175,16 @@ void HandleOwnPlayer(s3re::game::lobby::MessageHandler* self, s3re::game::lobby:
                 first.FromChars(texts::kEmpty.c_str(), 0xFFFFFFFFu);
                 flags = kFirstString | kSecondString;
                 c.PushIf(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &first, &flags, kSecondString);
-                reinterpret_cast<lobby::SocketAddress*>(&address)->Copy(
+                address.Copy(
                     sessionAddress);
                 const std::uint32_t id = S3RE_CALL(kMessage14Id, Lobby_CLMMessage14_GetDword4)(message, nullptr);
-                made = S3RE_CALL_AS(kPlayerFull, LobbyClient_CPlayer_ConstructFull, PlayerFullFn)(
-                    block, nullptr, id, 0, Address(&first), Address(&second), address, 0);
+                made = S3RE_CALL(kPlayerFull, LobbyClient_CPlayer_ConstructFull)(
+                    static_cast<lobby::Player*>(block), nullptr, id, 0, &first, &second, address, 0);
             } else {
                 first.FromChars(texts::kEmpty.c_str(), 0xFFFFFFFFu);
                 flags = kFirstString;
                 c.PushIf(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &first, &flags, kFirstString);
-                reinterpret_cast<lobby::SocketAddress*>(&address)->Copy(
+                address.Copy(
                     sessionAddress);
                 c.Push(S3RE_CALL(kAddressDestroy, DestroyStringMember14_411980), &address);
                 const msvc6::String* const text = S3RE_CALL(kMessage36Text, Lobby_CLMMessage36_GetText)(message, nullptr, &second);
@@ -196,12 +193,12 @@ void HandleOwnPlayer(s3re::game::lobby::MessageHandler* self, s3re::game::lobby:
                 c.PushIf(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &second, &flags, kSecondString);
                 const std::uint32_t count = message->DwordAt4();
                 const std::uint32_t id = message->FirstDword();
-                made = S3RE_CALL_AS(kPlayerFull, LobbyClient_CPlayer_ConstructFull, PlayerFullFn)(
-                    block, nullptr, id, count, Address(&first), reinterpret_cast<std::uintptr_t>(text), address, 0);
+                made = S3RE_CALL(kPlayerFull, LobbyClient_CPlayer_ConstructFull)(
+                    static_cast<lobby::Player*>(block), nullptr, id, count, &first, text, address, 0);
             }
         }
         c.PopTo(base);
-        session->ownPlayer = reinterpret_cast<lobby::Player*>(made);
+        session->ownPlayer = made;
         if (h.kind == Kind::Message14) {
             if ((flags & kSecondString) != 0) {
                 flags = flags & ~kSecondString;

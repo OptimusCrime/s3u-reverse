@@ -61,8 +61,10 @@ namespace s3re::game::lobby_frames {
 using msvc6::String;
 
 // Addresses as numbers and calls through them, left for the users not yet
-// typed (the message readers passed in tables, the frame thunks' dword
-// arguments) and for the tests' scenes. New code uses typed calls.
+// typed (the chat log's stream in lobby_chat_log.cpp, GetPatchInfos' result
+// vectors in lobby_patch_infos.cpp, CLobbyServer::GetSecond's result, the
+// generic insertAt's value in logic_lobby.cpp, a skip list node's key) and
+// for the tests' scenes. New code uses typed calls.
 inline std::uint32_t Address(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
@@ -110,12 +112,6 @@ public:
     // (IfstreamCompleteDestructor: the stream is a byte array in its owner).
     template <class R>
     void Push(R(__fastcall* destructor)(std::uintptr_t, void*), void* object) {
-        entries_[count_] = Entry{reinterpret_cast<Destructor>(destructor), object, nullptr, 1};
-        count_ = count_ + 1;
-    }
-    // A destructor kept in a table as its address (lobby_session_construct.cpp's
-    // members; not typed yet).
-    void PushAddress(std::uintptr_t destructor, void* object) {
         entries_[count_] = Entry{reinterpret_cast<Destructor>(destructor), object, nullptr, 1};
         count_ = count_ + 1;
     }
@@ -296,9 +292,19 @@ inline void AssertFailed(const AssertSite& site, std::uint8_t allocator = 0) {
 // those locals at F + their offsets in the disassembly. The uninitialized
 // bytes the original reads there are then the same bytes too.
 //
-// body: std::uint32_t __fastcall body(std::uint32_t self (ECX),
-// std::uint8_t* frame (EDX), const std::uint32_t* args).
-#define S3RE_FRAME_THUNK(name, body, below, argBytes)                                              __declspec(naked) void name() {                                                                    __asm push ebp __asm mov ebp, esp __asm lea edx, [ebp + 4 - (below)]                           __asm sub esp, (below) __asm lea eax, [ebp + 8] __asm push eax __asm call body                 __asm mov esp, ebp __asm pop ebp __asm ret argBytes                                        }
+// The thunk is the replacement, a naked function declared with the
+// original's signature, so the hook and the callers use its real type:
+//   __declspec(naked) R __fastcall Name(Self* self, void* edx, ...)
+//       S3RE_FRAME_THUNK(NameBody, below, argBytes)
+// body: R __fastcall NameBody(Self* self (ECX, passed through),
+// std::uint8_t* frame (EDX), const NameArgs* args), NameArgs a struct of the
+// stack arguments in their order (argBytes of them).
+#define S3RE_FRAME_THUNK(body, below, argBytes)                                                    \
+    {                                                                                              \
+        __asm push ebp __asm mov ebp, esp __asm lea edx, [ebp + 4 - (below)]                       \
+        __asm sub esp, (below) __asm lea eax, [ebp + 8] __asm push eax __asm call body             \
+        __asm mov esp, ebp __asm pop ebp __asm ret argBytes                                        \
+    }
 
 // A local of the original's frame at F + offset.
 template <class T>

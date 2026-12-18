@@ -115,9 +115,12 @@ msvc6::String* __fastcall Lobby_CLMMessage33_GetText1(framework::CLMGeneric* sel
 msvc6::String* __fastcall Lobby_CLMMessage33_GetText2(framework::CLMGeneric* self, void*, msvc6::String* result);
 msvc6::String* __fastcall Lobby_CLMMessage33_GetText3(framework::CLMGeneric* self, void*, msvc6::String* result);
 // The hidden-result getters with naked entries.
-void Lobby_CLMMessage18_GetSortedTexts();
-void Lobby_CLMMessage18_GetEntryTexts();
-void Lobby_CLMMessage18_GetEntryIds();
+watcom::VectorBase* __fastcall Lobby_CLMMessage18_GetSortedTexts(framework::CLMGeneric* message, void* edx,
+                                                                watcom::VectorBase* result);  // game/net/lobby_message18_lists.cpp (naked)
+watcom::VectorBase* __fastcall Lobby_CLMMessage18_GetEntryTexts(framework::CLMGeneric* message, void* edx,
+                                                               watcom::VectorBase* result);  // game/net/lobby_message18_lists.cpp (naked)
+watcom::VectorBase* __fastcall Lobby_CLMMessage18_GetEntryIds(framework::CLMGeneric* message, void* edx,
+                                                             watcom::VectorBase* result);  // game/net/lobby_message18_lists.cpp (naked)
 std::uint32_t __fastcall Lobby_CLMUpdateGroup_GetCount(framework::CLMGeneric* self, void*);  // game/net/lobby_message_fields.cpp
 std::uint32_t __fastcall Lobby_CLMMessage33_GetCount(framework::CLMGeneric* self, void*);
 const void* __fastcall Lobby_CLMUpdateGroup_GetUserDescriptionData(framework::CLMGeneric* self, void*);  // game/net/lobby_user_description_data.cpp
@@ -150,7 +153,8 @@ std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(::s3re::watcom::Ve
 std::uint32_t __fastcall Lobby_CLMRemoveGroupFromGroup_GetDword4(s3re::game::framework::CLMGeneric* self, void*);  // lobby_message_fields.cpp
 std::uint32_t __fastcall Lobby_CLMRemoveGroupFromGroup_GetDword8(s3re::game::framework::CLMGeneric* self, void*);  // lobby_message_fields.cpp
 std::uint32_t __fastcall Lobby_CLMMessage18_GetDword4(s3re::game::framework::CLMGeneric* self, void*);             // lobby_message_fields.cpp
-void Lobby_CLMLobbyServerList_GetServers();  // game/net/lobby_get_servers.cpp (naked)
+watcom::VectorBase* __fastcall Lobby_CLMLobbyServerList_GetServers(framework::CLMGeneric* message, void* edx,
+                                                                 watcom::VectorBase* result);  // game/net/lobby_get_servers.cpp (naked)
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -1334,14 +1338,10 @@ constexpr std::uintptr_t kPlayerCount = 0x00608f70;    // Lobby::CLobbyProtocol:
 constexpr std::uintptr_t kPlayerKeyAt = 0x00608f80;    // Lobby::CLobbyProtocol::GetPlayerKeyAt
 constexpr std::uintptr_t kProtocolUpdatePlayer = 0x00608ea0;  // Lobby::CLobbyProtocol::Update_608ea0
 
-// A message's list (a hidden result).
-using ReadListFn = const watcom::VectorBase*(__fastcall*)(framework::CLMGeneric* self, void* edx,
-                                                          watcom::VectorBase* result);
-
 void TakeServers(LobbySession* session, s3re::game::framework::CLMGeneric* message) {
     watcom::VectorBase local;
     const watcom::VectorBase* const servers =
-        S3RE_CALL_AS(kGetServers, Lobby_CLMLobbyServerList_GetServers, ReadListFn)(message, nullptr, &local);
+        S3RE_CALL(kGetServers, Lobby_CLMLobbyServerList_GetServers)(message, nullptr, &local);
     __try {
         S3RE_CALL(kServersAssign, watcom::VectorAssignFull_5df650)(&session->serverData, nullptr, servers);
     } __finally {
@@ -1422,7 +1422,7 @@ constexpr std::uint32_t kLogonAnswerState = 102;  // +0x80 after the answer (mea
 // The files (+0x84).
 struct PatchFiles {
     static const watcom::VectorBase* Read(framework::CLMGeneric* message, watcom::VectorBase* result) {
-        return S3RE_CALL_AS(0x005e8640, Lobby_CLMMessage18_GetSortedTexts, ReadListFn)(message, nullptr, result);
+        return S3RE_CALL(0x005e8640, Lobby_CLMMessage18_GetSortedTexts)(message, nullptr, result);
     }
     static void Assign(watcom::VectorBase* target, const watcom::VectorBase* list) {
         S3RE_CALL(0x005df2b0, watcom::VectorAssignFull_5df2b0)(target, nullptr, list);
@@ -1433,7 +1433,7 @@ struct PatchFiles {
 // The versions (+0xa0).
 struct PatchVersions {
     static const watcom::VectorBase* Read(framework::CLMGeneric* message, watcom::VectorBase* result) {
-        return S3RE_CALL_AS(0x005e8a40, Lobby_CLMMessage18_GetEntryTexts, ReadListFn)(message, nullptr, result);
+        return S3RE_CALL(0x005e8a40, Lobby_CLMMessage18_GetEntryTexts)(message, nullptr, result);
     }
     static void Assign(watcom::VectorBase* target, const watcom::VectorBase* list) {
         S3RE_CALL(0x005df2b0, watcom::VectorAssignFull_5df2b0)(target, nullptr, list);
@@ -1444,7 +1444,7 @@ struct PatchVersions {
 // The ids (+0xbc).
 struct PatchIds {
     static const watcom::VectorBase* Read(framework::CLMGeneric* message, watcom::VectorBase* result) {
-        return S3RE_CALL_AS(0x005e9220, Lobby_CLMMessage18_GetEntryIds, ReadListFn)(message, nullptr, result);
+        return S3RE_CALL(0x005e9220, Lobby_CLMMessage18_GetEntryIds)(message, nullptr, result);
     }
     static void Assign(watcom::VectorBase* target, const watcom::VectorBase* list) {
         S3RE_CALL(0x005de1a0, watcom::DwordVector_AssignFull_5de1a0)(target, nullptr, list);

@@ -392,12 +392,12 @@ void PollChat(Cleanups& c, CLogicThread* self) {
     c.Push(S3RE_CALL(kChatVectorDestroy, watcom::ElementVectorDestructor_44cbe0), &messages);
     {
         VectorBase taken{};
-        const std::uint32_t result =
-            Address(self->lobby_client->TakeChatMessages(static_cast<lobby::ChatMessageVector*>(&taken)));
+        lobby::ChatMessageVector* const result =
+            self->lobby_client->TakeChatMessages(static_cast<lobby::ChatMessageVector*>(&taken));
         c.Push(S3RE_CALL(kChatVectorDestroy, watcom::ElementVectorDestructor_44cbe0), &taken);
-        if (result != Address(&messages)) {
+        if (result != &messages) {
             S3RE_CALL(kChatVectorResize, watcom::LobbyChatMessageVector_Resize)(&messages, nullptr, 0);
-            S3RE_CALL(kChatVectorAssign, watcom::LobbyChatMessageVector_Assign)(&messages, nullptr, reinterpret_cast<s3re::watcom::VectorBase*>(result));
+            S3RE_CALL(kChatVectorAssign, watcom::LobbyChatMessageVector_Assign)(&messages, nullptr, result);
         }
         c.Pop();
         taken.vtable = vtables::kWCVectorBase_CChatMessage;

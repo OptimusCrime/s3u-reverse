@@ -72,6 +72,9 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
     lobby_protocol::LobbyProtocol* self, void*, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message,
     std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
 void __fastcall LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self, void*);  // game/net/lobby_chat_message.cpp
+std::uint32_t __fastcall LobbyClient_CLobbySession_RunChatCommand(lobby::LobbySession* self, void* edx,
+                                                                  const lobby::Group* group,
+                                                                  const msvc6::String* text);  // game/net/lobby_chat_command.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -156,7 +159,7 @@ void ShortenSpaceRuns(Cleanups& c, std::uint8_t* frame, String* copy) {
     }
 }
 
-void SendToGroup(Cleanups& c, std::uint8_t* frame, LobbySession* session, lobby::Group* group, String* copy) {
+void SendToGroup(Cleanups& c, std::uint8_t* frame, LobbySession* session, const lobby::Group* group, String* copy) {
     lobby::Group* const local = reinterpret_cast<lobby::Group*>(frame + kGroupAt);
     framework::CLMGeneric* const message = reinterpret_cast<framework::CLMGeneric*>(frame + kObjectAt);
     S3RE_CALL(kGroupsFind, watcom::LobbyGroupVector_Find)(GroupsOf(session), nullptr, group, local);
@@ -195,29 +198,36 @@ void SendToGroup(Cleanups& c, std::uint8_t* frame, LobbySession* session, lobby:
 
 }  // namespace
 
-using SendChatMessageFn = std::uint32_t(__fastcall*)(LobbySession* self, void* edx, std::uint32_t group,
-                                                     const String* text);
-void LobbyClient_CLobbySession_SendChatMessage();
-void __fastcall SendChatMessageBody(std::uint32_t self, std::uint8_t* frame, const std::uint32_t* args);
+// The stack arguments.
+struct SendChatMessageArgs {
+    const lobby::Group* group;
+    const String* text;
+};
 
-S3RE_FRAME_THUNK(LobbyClient_CLobbySession_SendChatMessage, SendChatMessageBody, 0x19c, 8)
+void __fastcall SendChatMessageBody(LobbySession* self, std::uint8_t* frame, const SendChatMessageArgs* args);
 
+__declspec(naked) std::uint32_t __fastcall LobbyClient_CLobbySession_SendChatMessage(LobbySession* /*self*/, void* /*edx*/,
+                                                                                   const lobby::Group* /*group*/,
+                                                                                   const String* /*text*/)
+    S3RE_FRAME_THUNK(SendChatMessageBody, 0x19c, 8)
+
+using SendChatMessageFn = decltype(&LobbyClient_CLobbySession_SendChatMessage);
 S3RE_HOOK_NAKED(0x005c62b0, LobbyClient_CLobbySession_SendChatMessage, SendChatMessageFn,
                 Original_LobbyClient_CLobbySession_SendChatMessage, LobbyClient_CLobbySession_SendChatMessage);
 
 // Purpose: sends a chat line typed in the lobby to the other players of a
 // group (and keeps it in the session's chat), or runs it as a command when
 // it starts with "/".
-void __fastcall SendChatMessageBody(std::uint32_t self, std::uint8_t* frame, const std::uint32_t* args) {
-    auto* const session = static_cast<LobbySession*>(Pointer(self));
-    const std::uint32_t group = args[0];
+void __fastcall SendChatMessageBody(LobbySession* self, std::uint8_t* frame, const SendChatMessageArgs* args) {
+    LobbySession* const session = self;
+    const lobby::Group* const group = args->group;
     String* const copy = FrameAt<String>(frame, kCopyAt);
     framework::CLock* const lock = reinterpret_cast<framework::CLock*>(frame + kLockAt);
     Cleanups c;
     Guarded(c, [&] {
         lock->Lock(session->lock);
         c.Push(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), lock);
-        copy->FromSubstr(reinterpret_cast<const s3re::msvc6::String*>(args[1]), 0, Npos(), frame + kCopyAllocatorAt);
+        copy->FromSubstr(args->text, 0, Npos(), frame + kCopyAllocatorAt);
         c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), copy);
         if (static_cast<std::uint8_t>(
                 session->IsConnectionLost()) != 0) {
@@ -237,12 +247,12 @@ void __fastcall SendChatMessageBody(std::uint32_t self, std::uint8_t* frame, con
         auto* const index = FrameAt<std::uint32_t>(frame, kIndexAt);
         *index = 0;
         if (groups->length != 0) {
-            if (groups->Find(Pointer(group), kFindGroupExact, index) != 0) {
+            if (groups->Find(group, kFindGroupExact, index) != 0) {
                 if (IsCommand(c, frame, copy)) {
-                    Call(kRunChatCommand, session, group, Address(copy));
+                    S3RE_CALL(kRunChatCommand, LobbyClient_CLobbySession_RunChatCommand)(session, nullptr, group, copy);
                 } else {
                     ShortenSpaceRuns(c, frame, copy);
-                    SendToGroup(c, frame, session, reinterpret_cast<lobby::Group*>(group), copy);
+                    SendToGroup(c, frame, session, group, copy);
                 }
             }
         }
@@ -372,7 +382,8 @@ void Compare(test::Context& ctx, SendChatMessageFn original, SendChatMessageFn o
             return test::scene::Run(initial.data(), options, [&] {
                 test::ZeroStackBelow();
                 return f(reinterpret_cast<LobbySession*>(test::scene::ScenePtr(0)), nullptr,
-                         test::scene::SceneAt(0x2800), reinterpret_cast<const String*>(test::scene::ScenePtr(kTextAt)));
+                         reinterpret_cast<const lobby::Group*>(test::scene::ScenePtr(0x2800)),
+                         reinterpret_cast<const String*>(test::scene::ScenePtr(kTextAt)));
             }, &stubs);
         };
         const test::scene::Result a = run(original);
@@ -384,20 +395,20 @@ void Compare(test::Context& ctx, SendChatMessageFn original, SendChatMessageFn o
 }
 
 // Wrong: no space runs shortened (the command check only).
-std::uint32_t __fastcall WrongSendChatMessage(LobbySession* self, void* edx, std::uint32_t group, const String* text) {
+std::uint32_t __fastcall WrongSendChatMessage(LobbySession* self, void* edx, const lobby::Group* group, const String* text) {
     String* const shortened = const_cast<String*>(text);
     if (shortened->len > 0) {
         shortened->len = shortened->len - 1;
         shortened->ptr[shortened->len] = 0;
     }
-    return reinterpret_cast<SendChatMessageFn>(&LobbyClient_CLobbySession_SendChatMessage)(self, edx, group, text);
+    return LobbyClient_CLobbySession_SendChatMessage(self, edx, group, text);
 }
 
 }  // namespace
 
 S3RE_TEST(LobbySendChatMessage_MatchOriginal) {
     Compare(ctx, Original_LobbyClient_CLobbySession_SendChatMessage,
-            reinterpret_cast<SendChatMessageFn>(&LobbyClient_CLobbySession_SendChatMessage), 3000);
+            &LobbyClient_CLobbySession_SendChatMessage, 3000);
 }
 
 S3RE_TEST(LobbySendChatMessage_ComparisonDetectsWrongImplementation) {

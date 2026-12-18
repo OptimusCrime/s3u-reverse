@@ -138,15 +138,15 @@ char CharAt(String* s, std::uint32_t pos) {
 // 0x5c86ad..0x5c87ab: leading, then trailing spaces dropped one at a time.
 void TrimSpaces(Cleanups& c, std::uint8_t* frame, String* copy) {
     String* const part = FrameAt<String>(frame, kPartAt);
-    const std::uint32_t allocator = Address(frame + kPartAllocatorAt);
+    const std::uint8_t* const allocator = frame + kPartAllocatorAt;
     while (CharAt(copy, 0) == kSpace) {
-        part->FromSubstr(copy, 1, kAllChars, reinterpret_cast<const std::uint8_t*>(allocator));
+        part->FromSubstr(copy, 1, kAllChars, allocator);
         c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), part);
         copy->AssignSubstr(part, 0, Npos());
         EraseAndFree(c, part);
     }
     while (CharAt(copy, copy->len - 1) == kSpace) {
-        part->FromSubstr(copy, 0, copy->len - 1, reinterpret_cast<const std::uint8_t*>(allocator));
+        part->FromSubstr(copy, 0, copy->len - 1, allocator);
         c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), part);
         copy->AssignSubstr(part, 0, Npos());
         EraseAndFree(c, part);
@@ -197,7 +197,7 @@ bool NameMatches(Cleanups& c, std::uint8_t* frame, LobbySession* session, String
 // A chat line: the text (operator+ (prefix, copy), plus `suffix` when given)
 // as a CChatMessage of `group` from the own player, handed to
 // AddChatMessage.
-void AddLine(Cleanups& c, std::uint8_t* frame, LobbySession* session, std::uint32_t group, const char* prefix,
+void AddLine(Cleanups& c, std::uint8_t* frame, LobbySession* session, const lobby::Group* group, const char* prefix,
              String* copy, std::size_t textAt, const char* suffix, std::size_t suffixTextAt, std::size_t chatAt) {
     String* const text = FrameAt<String>(frame, textAt);
     const msvc6::String* made = msvc6::Join(text, prefix, copy);
@@ -211,7 +211,7 @@ void AddLine(Cleanups& c, std::uint8_t* frame, LobbySession* session, std::uint3
     lobby::ChatMessage* const chat = reinterpret_cast<lobby::ChatMessage*>(frame + chatAt);
     const std::uint32_t own = session->ownPlayer->GetId();
     lobby::ChatMessage* const chatMade =
-        chat->ConstructFull(reinterpret_cast<lobby::Group*>(group)->GetId(), static_cast<std::uint32_t>(own), made, 0);
+        chat->ConstructFull(group->GetId(), static_cast<std::uint32_t>(own), made, 0);
     c.Push(S3RE_CALL(kChatDestroy, LobbyClient_CChatMessage_Destroy), chat);
     session->AddChatMessage(chatMade);
     c.Pop();
@@ -223,7 +223,7 @@ void AddLine(Cleanups& c, std::uint8_t* frame, LobbySession* session, std::uint3
 }
 
 // 0x5c89af..0x5c8b2b: put the player's id on the ignore list.
-void Ignore(Cleanups& c, std::uint8_t* frame, LobbySession* session, std::uint32_t group, String* copy,
+void Ignore(Cleanups& c, std::uint8_t* frame, LobbySession* session, const lobby::Group* group, String* copy,
             std::uint32_t i, std::uint32_t j) {
     VectorBase* const ignored = IgnoredOf(session);
     auto* const index = FrameAt<std::uint32_t>(frame, kIndexAt);
@@ -245,7 +245,7 @@ void Ignore(Cleanups& c, std::uint8_t* frame, LobbySession* session, std::uint32
 }
 
 // 0x5c8b30..0x5c8cd0: take the player's id off the ignore list.
-void Unignore(Cleanups& c, std::uint8_t* frame, LobbySession* session, std::uint32_t group, String* copy,
+void Unignore(Cleanups& c, std::uint8_t* frame, LobbySession* session, const lobby::Group* group, String* copy,
               std::uint32_t i, std::uint32_t j) {
     VectorBase* const ignored = IgnoredOf(session);
     auto* const index = FrameAt<std::uint32_t>(frame, kIndexAt);
@@ -274,24 +274,34 @@ void Unignore(Cleanups& c, std::uint8_t* frame, LobbySession* session, std::uint
 
 }  // namespace
 
-using IgnorePlayerFn = std::uint32_t(__fastcall*)(LobbySession* self, void* edx, const String* name,
-                                                  std::uint32_t group, std::uint32_t ignore);
-void LobbyClient_CLobbySession_IgnorePlayer();
-void __fastcall IgnorePlayerBody(std::uint32_t self, std::uint8_t* frame, const std::uint32_t* args);
+// The stack arguments.
+struct IgnorePlayerArgs {
+    const String* name;
+    const lobby::Group* group;
+    std::uint32_t ignore;  // a bool: only its low byte counts
+};
+static_assert(sizeof(IgnorePlayerArgs) == 0xc);
 
-S3RE_FRAME_THUNK(LobbyClient_CLobbySession_IgnorePlayer, IgnorePlayerBody, 0xdc, 0xc)
+void __fastcall IgnorePlayerBody(LobbySession* self, std::uint8_t* frame, const IgnorePlayerArgs* args);
 
+__declspec(naked) std::uint32_t __fastcall LobbyClient_CLobbySession_IgnorePlayer(LobbySession* /*self*/, void* /*edx*/,
+                                                                                const String* /*name*/,
+                                                                                const lobby::Group* /*group*/,
+                                                                                std::uint32_t /*ignore*/)
+    S3RE_FRAME_THUNK(IgnorePlayerBody, 0xdc, 0xc)
+
+using IgnorePlayerFn = decltype(&LobbyClient_CLobbySession_IgnorePlayer);
 S3RE_HOOK_NAKED(0x005c8630, LobbyClient_CLobbySession_IgnorePlayer, IgnorePlayerFn,
                 Original_LobbyClient_CLobbySession_IgnorePlayer, LobbyClient_CLobbySession_IgnorePlayer);
 
 // Purpose: the lobby chat commands "/IGNORE name" and "/UNIGNORE name": puts
 // the players of that name on the session's ignore list (or takes them off)
 // and tells the user in the chat.
-void __fastcall IgnorePlayerBody(std::uint32_t self, std::uint8_t* frame, const std::uint32_t* args) {
+void __fastcall IgnorePlayerBody(LobbySession* self, std::uint8_t* frame, const IgnorePlayerArgs* args) {
     static_assert(kFrameBelow == 0xdc);
-    auto* const session = static_cast<LobbySession*>(Pointer(self));
-    const auto* const name = static_cast<const String*>(Pointer(args[0]));
-    const std::uint32_t group = args[1];
+    LobbySession* const session = self;
+    const String* const name = args->name;
+    const lobby::Group* const group = args->group;
     String* const copy = FrameAt<String>(frame, kCopyAt);
     Cleanups c;
     Guarded(c, [&] {
@@ -300,7 +310,7 @@ void __fastcall IgnorePlayerBody(std::uint32_t self, std::uint8_t* frame, const 
         GameDebugLog(texts::kLogIgnoringPlayer, CStr(*name));
         copy->AssignSubstr(name, 0, Npos());
         TrimSpaces(c, frame, copy);
-        const std::uint32_t flag = args[2] & 0xFF;
+        const std::uint32_t flag = args->ignore & 0xFF;
         GameDebugLog(texts::kLogIgnoringPlayerFlag, CStr(*copy), flag);
         *FrameAt<std::uint32_t>(frame, kFlagAt) = flag;
         bool found = false;
@@ -315,7 +325,7 @@ void __fastcall IgnorePlayerBody(std::uint32_t self, std::uint8_t* frame, const 
                     lobby::Player* const player = PlayerAt(session, i, j);
                     GameDebugLog(texts::kLogIgnoringPlayerId, player->GetId(),
                                  text, *FrameAt<std::uint32_t>(frame, kFlagAt));
-                    if ((args[2] & 0xFF) != 0) {
+                    if ((args->ignore & 0xFF) != 0) {
                         Ignore(c, frame, session, group, copy, i, j);
                     } else {
                         Unignore(c, frame, session, group, copy, i, j);
@@ -487,7 +497,7 @@ void Compare(test::Context& ctx, IgnorePlayerFn original, IgnorePlayerFn ours, i
                 test::ZeroStackBelow();
                 return f(reinterpret_cast<LobbySession*>(test::scene::ScenePtr(0)), nullptr,
                          reinterpret_cast<const String*>(test::scene::ScenePtr(kNameAt)),
-                         test::scene::SceneAt(kGroupArgAt), flagWord);
+                         reinterpret_cast<const lobby::Group*>(test::scene::ScenePtr(kGroupArgAt)), flagWord);
             }, &stubs);
         };
         const test::scene::Result a = run(original);
@@ -500,17 +510,17 @@ void Compare(test::Context& ctx, IgnorePlayerFn original, IgnorePlayerFn ours, i
 
 // Wrong: the flag's upper bytes count (an ignore with AL == 0 but a set
 // upper byte).
-std::uint32_t __fastcall WrongIgnorePlayer(LobbySession* self, void* edx, const String* name, std::uint32_t group,
+std::uint32_t __fastcall WrongIgnorePlayer(LobbySession* self, void* edx, const String* name, const lobby::Group* group,
                                            std::uint32_t ignore) {
     const std::uint32_t flag = ignore != 0 ? 1u : 0u;
-    return reinterpret_cast<IgnorePlayerFn>(&LobbyClient_CLobbySession_IgnorePlayer)(self, edx, name, group, flag);
+    return LobbyClient_CLobbySession_IgnorePlayer(self, edx, name, group, flag);
 }
 
 }  // namespace
 
 S3RE_TEST(LobbyIgnorePlayer_MatchOriginal) {
     Compare(ctx, Original_LobbyClient_CLobbySession_IgnorePlayer,
-            reinterpret_cast<IgnorePlayerFn>(&LobbyClient_CLobbySession_IgnorePlayer), 3000);
+            &LobbyClient_CLobbySession_IgnorePlayer, 3000);
 }
 
 S3RE_TEST(LobbyIgnorePlayer_ComparisonDetectsWrongImplementation) {

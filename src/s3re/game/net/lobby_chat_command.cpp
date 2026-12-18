@@ -87,6 +87,11 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
     lobby_protocol::LobbyProtocol* self, void*, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message,
     std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
 void __fastcall Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self, void*);  // game/net/lobby_memory_block.cpp
+std::uint32_t __fastcall LobbyClient_CLobbySession_IgnorePlayer(lobby::LobbySession* self, void* edx, const msvc6::String* name,
+                                                                const lobby::Group* group,
+                                                                std::uint32_t ignore);  // game/net/lobby_ignore_player.cpp
+std::uint32_t __fastcall LobbyClient_CLobbySession_ToggleChatLog(lobby::LobbySession* self, void* edx,
+                                                                 const lobby::Group* group);  // game/net/lobby_chat_log.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t __fastcall LobbyPlayerVector_FixIndex(::s3re::watcom::VectorBase* self, void*,
@@ -189,7 +194,7 @@ constexpr Whisper kMsg{kMsgLength, true, kByte27, 0, kSlotA4, kSlot58, kSlot38, 
 
 class Command {
 public:
-    Command(Cleanups& c, std::uint8_t* frame, LobbySession* session, lobby::Group* group, const String* text)
+    Command(Cleanups& c, std::uint8_t* frame, LobbySession* session, const lobby::Group* group, const String* text)
         : c_(c), frame_(frame), session_(session), group_(group), text_(text) {}
 
     void Run();
@@ -245,7 +250,7 @@ private:
     Cleanups& c_;
     std::uint8_t* frame_;
     LobbySession* session_;
-    lobby::Group* group_;
+    const lobby::Group* group_;
     const String* text_;
 };
 
@@ -287,7 +292,7 @@ void Command::IgnorePlayer(std::uint32_t cut, std::uint32_t ignore) {
     String* const rest = At(kSlot14);
     rest->FromSubstr(text_, cut, Npos(), Alloc(kMatchAt));
     c_.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), rest);
-    Call(kIgnorePlayer, session_, Address(rest), Address(group_), ignore);
+    S3RE_CALL(kIgnorePlayer, LobbyClient_CLobbySession_IgnorePlayer)(session_, nullptr, rest, group_, ignore);
     EraseAndFree(rest);
 }
 
@@ -502,7 +507,7 @@ void Command::Run() {
     } else if (StartsWith(kUnignoreLength, kMatchAt, kMessageAt, texts::kUnignoreCommand.c_str())) {
         IgnorePlayer(kUnignoreLength, kUnignore);
     } else if (StartsWith(kChatLogLength, kMatchAt, kMessageAt, texts::kChatLogCommand.c_str())) {
-        Call(kToggleChatLog, session_, Address(group_));
+        S3RE_CALL(kToggleChatLog, LobbyClient_CLobbySession_ToggleChatLog)(session_, nullptr, group_);
     } else if (StartsWith(kWhisperLength, kMatchAt, kMessageAt, texts::kWhisperCommand.c_str())) {
         RunWhisper(kWhisper);
     } else if (StartsWith(kWLength, kByte27, kSlot38, texts::kWCommand.c_str())) {
@@ -516,23 +521,30 @@ void Command::Run() {
 
 }  // namespace
 
-using RunChatCommandFn = std::uint32_t(__fastcall*)(LobbySession* self, void* edx, lobby::Group* group,
-                                                    const String* text);
-void LobbyClient_CLobbySession_RunChatCommand();
-void __fastcall RunChatCommandBody(std::uint32_t self, std::uint8_t* frame, const std::uint32_t* args);
+// The stack arguments.
+struct RunChatCommandArgs {
+    const lobby::Group* group;
+    const String* text;
+};
 
-S3RE_FRAME_THUNK(LobbyClient_CLobbySession_RunChatCommand, RunChatCommandBody, 0x31c, 8)
+void __fastcall RunChatCommandBody(LobbySession* self, std::uint8_t* frame, const RunChatCommandArgs* args);
 
+__declspec(naked) std::uint32_t __fastcall LobbyClient_CLobbySession_RunChatCommand(LobbySession* /*self*/, void* /*edx*/,
+                                                                                  const lobby::Group* /*group*/,
+                                                                                  const String* /*text*/)
+    S3RE_FRAME_THUNK(RunChatCommandBody, 0x31c, 8)
+
+using RunChatCommandFn = decltype(&LobbyClient_CLobbySession_RunChatCommand);
 S3RE_HOOK_NAKED(0x005c67a0, LobbyClient_CLobbySession_RunChatCommand, RunChatCommandFn,
                 Original_LobbyClient_CLobbySession_RunChatCommand, LobbyClient_CLobbySession_RunChatCommand);
 
 // Purpose: runs a "/" command typed into the lobby chat: ignoring or
 // no longer ignoring a player, switching the chat log, whispering to a
 // player of the group; any other command goes to the lobby server.
-void __fastcall RunChatCommandBody(std::uint32_t self, std::uint8_t* frame, const std::uint32_t* args) {
-    auto* const session = static_cast<LobbySession*>(Pointer(self));
-    auto* const group = static_cast<lobby::Group*>(Pointer(args[0]));
-    const auto* const text = static_cast<const String*>(Pointer(args[1]));
+void __fastcall RunChatCommandBody(LobbySession* self, std::uint8_t* frame, const RunChatCommandArgs* args) {
+    LobbySession* const session = self;
+    const lobby::Group* const group = args->group;
+    const String* const text = args->text;
     framework::CLock* const lock = FrameAt<framework::CLock>(frame, kLockAt);
     lobby::Group* const local = FrameAt<lobby::Group>(frame, kGroupAt);
     String* const name = FrameAt<String>(frame, kNameAt);
@@ -705,7 +717,7 @@ void Compare(test::Context& ctx, RunChatCommandFn original, RunChatCommandFn our
             return test::scene::Run(initial.data(), options, [&] {
                 test::ZeroStackBelow();
                 return f(reinterpret_cast<LobbySession*>(test::scene::ScenePtr(0)), nullptr,
-                         reinterpret_cast<lobby::Group*>(test::scene::ScenePtr(kGroupArgumentAt)),
+                         reinterpret_cast<const lobby::Group*>(test::scene::ScenePtr(kGroupArgumentAt)),
                          reinterpret_cast<const String*>(test::scene::ScenePtr(kTextAt)));
             }, &stubs);
         };
@@ -718,20 +730,20 @@ void Compare(test::Context& ctx, RunChatCommandFn original, RunChatCommandFn our
 }
 
 // Wrong: a text one character shorter.
-std::uint32_t __fastcall WrongRunChatCommand(LobbySession* self, void* edx, lobby::Group* group, const String* text) {
+std::uint32_t __fastcall WrongRunChatCommand(LobbySession* self, void* edx, const lobby::Group* group, const String* text) {
     String* const shortened = const_cast<String*>(text);
     if (shortened->len > 0) {
         shortened->len = shortened->len - 1;
         shortened->ptr[shortened->len] = 0;
     }
-    return reinterpret_cast<RunChatCommandFn>(&LobbyClient_CLobbySession_RunChatCommand)(self, edx, group, text);
+    return LobbyClient_CLobbySession_RunChatCommand(self, edx, group, text);
 }
 
 }  // namespace
 
 S3RE_TEST(LobbyRunChatCommand_MatchOriginal) {
     Compare(ctx, Original_LobbyClient_CLobbySession_RunChatCommand,
-            reinterpret_cast<RunChatCommandFn>(&LobbyClient_CLobbySession_RunChatCommand), 4000);
+            &LobbyClient_CLobbySession_RunChatCommand, 4000);
 }
 
 S3RE_TEST(LobbyRunChatCommand_ComparisonDetectsWrongImplementation) {

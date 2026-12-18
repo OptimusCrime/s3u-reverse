@@ -19,6 +19,7 @@
 //   one. EAX = 1.
 
 #include "game/call.h"
+#include "game/net/lobby_client_layout.h"
 #include "game/vtables.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
@@ -42,19 +43,14 @@ std::uint32_t __fastcall LobbyChatMessageVector_BareResize(::s3re::watcom::Vecto
 
 namespace s3re::game {
 
+using lobby::ChatMessage;  // LobbyClient::CChatMessage
+
 namespace {
 
 constexpr std::uintptr_t kEmptyHook = 0x0059f200;    // NoOp (the vector's error hook)
 constexpr std::uintptr_t kBareResize = 0x0044e980;   // WCValVector<CChatMessage>::bare_resize
 
 #pragma pack(push, 1)
-struct ChatMessage {  // LobbyClient::CChatMessage
-    std::uint32_t vtable;
-    std::uint32_t unk04;
-    std::uint32_t unk08;
-    msvc6::String text;  // +0x0c
-    std::uint32_t unk1c;
-};
 struct ChatVector {  // WCValOrderedVector<CChatMessage>
     watcom::VectorBase base;  // the step at +0x18
 };

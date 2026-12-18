@@ -60,6 +60,7 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_group_search.h"
 #include "game/net/lobby_handlers_test.h"
+#include "game/net/lobby_message_fields.h"
 #include "game/net/lobby_session_handlers.h"
 #include "game/texts.h"
 #include "game/vtables.h"
@@ -116,16 +117,22 @@ constexpr std::uintptr_t kAddChatMessage = 0x005cbd00;       // CLobbySession::A
 constexpr std::uint32_t kContainsMode = 0;  // slot 3: whether the value is there
 
 struct ChatHandler {
-    std::uintptr_t readGroupId;
-    std::uintptr_t readPlayerId;
-    std::uintptr_t readText;   // (result string)
-    std::uintptr_t readLast;   // the group message's last field (0: none, the constant 0)
+    ReadMessageDwordFn readGroupId;
+    ReadMessageDwordFn readPlayerId;
+    ReadMessageTextFn readText;   // (result string)
+    ReadMessageDwordFn readLast;  // the group message's last field (null: none, the constant 0)
     std::int32_t firstLine;    // the first ASSERT's line; the others follow at +2, +13, +15, +16
     bool swapIds = false;      // the wrong implementation of the tests
 };
 
-S3RE_CODE_CONSTANT ChatHandler kChatMessage{S3RE_CODE(0x005e22f0, Lobby_CLMMessage11_GetDword4), S3RE_CODE(0x005e2540, Lobby_CLMMessage11_GetDword8), S3RE_CODE(0x005e2790, Lobby_CLMMessage11_GetTextC), 0, 1701};
-S3RE_CODE_CONSTANT ChatHandler kChatMessage2{S3RE_CODE(0x005e9b60, Lobby_ReadMessageDword), S3RE_CODE(0x005eb160, Lobby_ReadMessageDword4), S3RE_CODE(0x005e2b50, Lobby_CLMChatMessage2_GetText), S3RE_CODE(0x005eb180, Lobby_ReadMessageDword8), 1733};
+ChatHandler ChatMessageReaders() {
+    return {S3RE_CALL(0x005e22f0, Lobby_CLMMessage11_GetDword4), S3RE_CALL(0x005e2540, Lobby_CLMMessage11_GetDword8),
+            S3RE_CALL(0x005e2790, Lobby_CLMMessage11_GetTextC), nullptr, 1701};
+}
+ChatHandler ChatMessage2Readers() {
+    return {S3RE_CALL(0x005e9b60, Lobby_ReadMessageDword), S3RE_CALL(0x005eb160, Lobby_ReadMessageDword4),
+            S3RE_CALL(0x005e2b50, Lobby_CLMChatMessage2_GetText), S3RE_CALL(0x005eb180, Lobby_ReadMessageDword8), 1733};
+}
 
 constexpr GroupSearch kJoinedSearch{kTidyTemps, kTidyTemps, kContainsMode, true};
 constexpr GroupSearch kCopySearch{kTidyTemps, kDefaultTemps, kFindGroupMode, false};
@@ -176,7 +183,7 @@ void OnGroupMessage(Cleanups& c, LobbySession* session, s3re::game::framework::C
 
     // The sender must be a member of the group.
     lobby::Player key{};
-    key.ConstructWithId(Call(h.readPlayerId, message));
+    key.ConstructWithId(h.readPlayerId(message, nullptr));
     c.Push(S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy), &key);
     std::uint32_t index = 0;
     const bool member = VectorFind(
@@ -190,7 +197,7 @@ void OnGroupMessage(Cleanups& c, LobbySession* session, s3re::game::framework::C
 
     // The group's record of the sender.
     lobby::Player key2{};
-    key2.ConstructWithId(Call(h.readPlayerId, message));
+    key2.ConstructWithId(h.readPlayerId(message, nullptr));
     c.Push(S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy), &key2);
     auto* const players =
         group->GetPlayers();
@@ -203,21 +210,21 @@ void OnGroupMessage(Cleanups& c, LobbySession* session, s3re::game::framework::C
     std::uint32_t senderId = player->GetId();
     index = 0;
     if (VectorFind(&session->ignoredPlayers, &senderId, kContainsMode, &index)) {
-        GameDebugLog(texts::kLogDroppingChat, Call(h.readPlayerId, message));
+        GameDebugLog(texts::kLogDroppingChat, h.readPlayerId(message, nullptr));
         return;
     }
     String text{};
-    const std::uint32_t textAddress = Call(h.readText, message, Address(&text));
+    const String* const textRead = h.readText(message, nullptr, &text);
     c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &text);
-    const std::uint32_t last = h.readLast != 0 ? Call(h.readLast, message) : 0;
-    std::uint32_t playerId = Call(h.readPlayerId, message);
-    std::uint32_t groupId = Call(h.readGroupId, message);
+    const std::uint32_t last = h.readLast != nullptr ? h.readLast(message, nullptr) : 0;
+    std::uint32_t playerId = h.readPlayerId(message, nullptr);
+    std::uint32_t groupId = h.readGroupId(message, nullptr);
     if (h.swapIds) {
         std::swap(playerId, groupId);
     }
     lobby::ChatMessage chatMessage{};
     lobby::ChatMessage* const made = S3RE_CALL(kMessageConstruct, LobbyClient_CChatMessage_ConstructFull)(
-        &chatMessage, nullptr, groupId, playerId, static_cast<const String*>(Pointer(textAddress)), last);
+        &chatMessage, nullptr, groupId, playerId, textRead, last);
     c.Push(S3RE_CALL(kMessageDestroy, LobbyClient_CChatMessage_Destroy), &chatMessage);
     session->AddChatMessage(made);
     c.Pop();
@@ -232,7 +239,7 @@ void OnPrivateMessage(Cleanups& c, LobbySession* session, s3re::game::lobby::Soc
                       const ChatHandler& h, lobby::PrivateChat* chat) {
     VectorBase* const chats = &session->privateChats;
     lobby::PrivateChat key{};
-    key.ConstructWithId(Call(h.readPlayerId, message));
+    key.ConstructWithId(h.readPlayerId(message, nullptr));
     c.Push(S3RE_CALL(kChatDestroy, LobbyClient_CPrivateChat_Destroy), &key);
     std::uint32_t index = 0;
     const bool known = VectorFind(chats, &key, kContainsMode, &index);
@@ -241,7 +248,7 @@ void OnPrivateMessage(Cleanups& c, LobbySession* session, s3re::game::lobby::Soc
     if (!known) {
         Assert(kDefaultTemps, texts::kPrivateChatsContain, kFromChars, S3RE_CALL(kThrowSyncError, Lobby_ThrowSyncError), h.firstLine + 13);
     }
-    key.ConstructWithId(Call(h.readPlayerId, message));
+    key.ConstructWithId(h.readPlayerId(message, nullptr));
     c.Push(S3RE_CALL(kChatDestroy, LobbyClient_CPrivateChat_Destroy), &key);
     S3RE_CALL(kChatFind, watcom::PrivateChatVector_Find)(chats, nullptr, &key, chat);
     c.Pop();
@@ -250,20 +257,20 @@ void OnPrivateMessage(Cleanups& c, LobbySession* session, s3re::game::lobby::Soc
         Assert(kFromChars, texts::kChatAddressIsSender, kFromChars, S3RE_CALL(kThrowDataError, Lobby_ThrowDataError), h.firstLine + 15);
     }
     const std::uint32_t partnerId = chat->GetPartner()->GetId();
-    if (partnerId != Call(h.readPlayerId, message)) {
+    if (partnerId != h.readPlayerId(message, nullptr)) {
         Assert(kFromChars, texts::kChatPartnerIsSender, kFromChars, S3RE_CALL(kThrowDataError, Lobby_ThrowDataError), h.firstLine + 16);
     }
     String text{};
-    const std::uint32_t textAddress = Call(h.readText, message, Address(&text));
+    const String* const textRead = h.readText(message, nullptr, &text);
     c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &text);
-    std::uint32_t playerId = Call(h.readPlayerId, message);
+    std::uint32_t playerId = h.readPlayerId(message, nullptr);
     std::uint32_t partner = chat->GetPartner()->GetId();
     if (h.swapIds) {
         std::swap(playerId, partner);
     }
     lobby::ChatMessage chatMessage{};
     lobby::ChatMessage* const made = S3RE_CALL(kMessageConstruct, LobbyClient_CChatMessage_ConstructFull)(
-        &chatMessage, nullptr, partner, playerId, static_cast<const String*>(Pointer(textAddress)), 1);
+        &chatMessage, nullptr, partner, playerId, textRead, 1);
     c.Push(S3RE_CALL(kMessageDestroy, LobbyClient_CChatMessage_Destroy), &chatMessage);
     session->AddChatMessage(made);
     c.Pop();
@@ -285,7 +292,7 @@ void HandleChat(s3re::game::lobby::MessageHandler* self, s3re::game::lobby::Sock
         c.Push(S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy), &player);
         chat.Construct();
         c.Push(S3RE_CALL(kChatDestroy, LobbyClient_CPrivateChat_Destroy), &chat);
-        if (Call(h.readGroupId, message) != 0) {
+        if (h.readGroupId(message, nullptr) != 0) {
             OnGroupMessage(c, session, message, h, &group, &player);
         } else {
             OnPrivateMessage(c, session, sender, message, h, &chat);
@@ -319,14 +326,14 @@ S3RE_HOOK(0x005d1610, LobbyClient_CLobbySession_OnChatMessage2, decltype(&LobbyC
 // (unless the sender is on the ignore list).
 void __fastcall LobbyClient_CLobbySession_OnChatMessage(s3re::game::lobby::MessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender,
                                                                  s3re::game::framework::CLMGeneric* message) {
-    HandleChat(self, sender, message, kChatMessage);
+    HandleChat(self, sender, message, ChatMessageReaders());
 }
 
 // Purpose: as OnChatMessage for the second chat message class (its group
 // messages carry one more field).
 void __fastcall LobbyClient_CLobbySession_OnChatMessage2(s3re::game::lobby::MessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender,
                                                                   s3re::game::framework::CLMGeneric* message) {
-    HandleChat(self, sender, message, kChatMessage2);
+    HandleChat(self, sender, message, ChatMessage2Readers());
 }
 
 #if S3RE_WITH_TESTS
@@ -425,15 +432,16 @@ void InstallStubs(test::CalleeStubs& stubs, const ChatHandler& h) {
     });
     stubs.Install<0, kEntryDestroy>(plain);
     stubs.Install<8, kGroupConstruct>(self);
-    if (h.readLast == 0) {
-        stubs.Install<0, kChatMessage.readGroupId>(groupId);
-        stubs.Install<0, kChatMessage.readPlayerId>(id);
-        stubs.Install<1, kChatMessage.readText>(text);
+    if (h.readLast == nullptr) {
+        // The readers of ChatMessageReaders / ChatMessage2Readers.
+        stubs.Install<0, 0x005e22f0>(groupId);
+        stubs.Install<0, 0x005e2540>(id);
+        stubs.Install<1, 0x005e2790>(text);
     } else {
-        stubs.Install<0, kChatMessage2.readGroupId>(groupId);
-        stubs.Install<0, kChatMessage2.readPlayerId>(id);
-        stubs.Install<1, kChatMessage2.readText>(text);
-        stubs.Install<0, kChatMessage2.readLast>(plain);
+        stubs.Install<0, 0x005e9b60>(groupId);
+        stubs.Install<0, 0x005eb160>(id);
+        stubs.Install<1, 0x005e2b50>(text);
+        stubs.Install<0, 0x005eb180>(plain);
     }
 }
 
@@ -486,7 +494,7 @@ void Compare(test::Context& ctx, HandlerFn original, HandlerFn ours, const ChatH
 
 // Wrong: the ids of the chat message in the other order.
 std::uint32_t __fastcall WrongChatMessage2(s3re::game::lobby::MessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message) {
-    ChatHandler h = kChatMessage2;
+    ChatHandler h = ChatMessage2Readers();
     h.swapIds = true;
     HandleChat(self, sender, message, h);
     return 0;
@@ -496,14 +504,14 @@ std::uint32_t __fastcall WrongChatMessage2(s3re::game::lobby::MessageHandler* se
 
 S3RE_TEST(LobbyChatReceived_MatchOriginal) {
     Compare(ctx, test::AnyFunction(Original_LobbyClient_CLobbySession_OnChatMessage), test::AnyFunction(&LobbyClient_CLobbySession_OnChatMessage),
-            kChatMessage, 4000);
+            ChatMessageReaders(), 4000);
     Compare(ctx, test::AnyFunction(Original_LobbyClient_CLobbySession_OnChatMessage2), test::AnyFunction(&LobbyClient_CLobbySession_OnChatMessage2),
-            kChatMessage2, 4000);
+            ChatMessage2Readers(), 4000);
 }
 
 S3RE_TEST(LobbyChatReceived_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, test::AnyFunction(Original_LobbyClient_CLobbySession_OnChatMessage2), &WrongChatMessage2, kChatMessage2, 500);
+    Compare(probe, test::AnyFunction(Original_LobbyClient_CLobbySession_OnChatMessage2), &WrongChatMessage2, ChatMessage2Readers(), 500);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

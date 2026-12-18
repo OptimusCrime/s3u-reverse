@@ -25,6 +25,7 @@
 #include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_frames.h"
+#include "game/net/lobby_message_fields.h"
 #include "game/texts.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
@@ -67,7 +68,7 @@ inline S3RE_CODE_CONSTANT std::uintptr_t kGroupConstruct = S3RE_CODE(0x005da8a0,
 inline S3RE_CODE_CONSTANT std::uintptr_t kGroupDestroy = S3RE_CODE(0x005dac50, LobbyClient_CGroup_Destroy);    // LobbyClient::CGroup::~CGroup
 inline S3RE_CODE_CONSTANT std::uintptr_t kGroupIndexCheck = S3RE_CODE(0x0044d600, LobbyGroupVector_FixIndex);  // WCValOrderedVector<CGroup>::base_index_check
 inline S3RE_CODE_CONSTANT std::uintptr_t kPlayerDefault = S3RE_CODE(0x005d9e20, LobbyClient_CPlayer_Construct);   // LobbyClient::CPlayer::CPlayer
-inline constexpr std::uintptr_t kPlayerFull = 0x005d9f40;      // LobbyClient::CPlayer::CPlayer_full (ret 0x38)
+inline S3RE_CODE_CONSTANT std::uintptr_t kPlayerFull = S3RE_CODE(0x005d9f40, LobbyClient_CPlayer_ConstructFull);  // LobbyClient::CPlayer::CPlayer_full (ret 0x38)
 inline S3RE_CODE_CONSTANT std::uintptr_t kPlayerDestroy = S3RE_CODE(0x005da200, LobbyClient_CPlayer_Destroy);   // LobbyClient::CPlayer::~CPlayer
 inline S3RE_CODE_CONSTANT std::uintptr_t kAddressDestroy = S3RE_CODE(0x00411980, DestroyStringMember14_411980);  // ~Lobby::CSocketAddress
 
@@ -75,9 +76,6 @@ inline S3RE_CODE_CONSTANT std::uintptr_t kAddressDestroy = S3RE_CODE(0x00411980,
 using AddressByValue = lobby::SocketAddress;
 static_assert(sizeof(AddressByValue) == 0x24);
 
-using PlayerFullFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t dword8, std::uint32_t count,
-                                                std::uint32_t textA, std::uint32_t textB, AddressByValue address,
-                                                std::uint32_t last);
 
 inline constexpr std::uint32_t kEntryHostOffset = 0x14;  // the entry's address host string
 inline constexpr std::uint32_t kGroupBytes = 0x11c;
@@ -116,7 +114,7 @@ inline void AssertIndexFound(std::int32_t line) {
 
 // The inlined search (see above). `readId`: the message's reader of the
 // group id. Returns the index or -1. Its objects go on `c` while they live.
-inline std::uint32_t FindGroup(Cleanups& c, LobbySession* session, s3re::game::framework::CLMGeneric* message, std::uintptr_t readId) {
+inline std::uint32_t FindGroup(Cleanups& c, LobbySession* session, s3re::game::framework::CLMGeneric* message, ReadMessageDwordFn readId) {
     String first{};
     String second{};
     lobby::GroupRecord entry{};
@@ -126,7 +124,7 @@ inline std::uint32_t FindGroup(Cleanups& c, LobbySession* session, s3re::game::f
     BuildString(c, &second, empty, kDefaultTemps);
     const lobby::GroupRecord* const entryAddress = entry.ConstructEntry();
     c.Push(S3RE_CALL(kEntryDestroy, DestroyStringMember14_450ae0), &entry);
-    const std::uint32_t id = Call(readId, message);
+    const std::uint32_t id = readId(message, nullptr);
     group.ConstructFull(id, 0, &second, &first, 0, entryAddress, 0, 0);
     c.Push(S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy), &group);
     VectorBase* const groups = GroupsOf(session);

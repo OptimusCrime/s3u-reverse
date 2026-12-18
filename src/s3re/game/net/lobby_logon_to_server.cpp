@@ -41,6 +41,7 @@
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "test/stack_fill.h"
+#include "watcom/error_hook.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
@@ -90,7 +91,6 @@ constexpr std::uintptr_t kAddressesResize = 0x005deca0;   // WCValOrderedVector<
 constexpr std::uintptr_t kAddressesInsertAt = 0x005def20;  // WCValOrderedVector<CSocketAddress>::InsertAt
 constexpr std::uintptr_t kServerIndexCheck = 0x005e00e0;   // the server list's index check
 constexpr std::uintptr_t kServersResize = 0x005e1460;      // the server list's bare_resize
-S3RE_CODE_CONSTANT std::uintptr_t kVectorErrorHook = S3RE_CODE(0x0059f200, NoOp);    // NoOp (the Watcom vector's error hook)
 constexpr std::uintptr_t kReturnThis = 0x005b6c20;
 constexpr std::uintptr_t kAddressFromText = 0x005eca70;    // Lobby::CSocketAddress::CSocketAddress_fromText
 S3RE_CODE_CONSTANT std::uintptr_t kAddressDestroy = S3RE_CODE(0x00411980, DestroyStringMember14_411980);     // ~CSocketAddress
@@ -119,8 +119,8 @@ framework::CLobbyServer* ServerAt(watcom::ValueVector<framework::CLobbyServer>* 
     std::uint32_t at = i;
     if (index < 0 || index > length - 1) {
         if (length == 0) {
-            Call(kVectorErrorHook, servers);
-            Call(kVectorErrorHook, servers);
+            watcom::ErrorHook(servers);
+            watcom::ErrorHook(servers);
             if (servers->capacity == 0) {
                 if (S3RE_CALL(kServersResize, watcom::LobbyPairVector_BareResize)(servers, nullptr, 1) == 0) {
                     return servers->Elements();
@@ -134,7 +134,7 @@ framework::CLobbyServer* ServerAt(watcom::ValueVector<framework::CLobbyServer>* 
             at = 0;
         } else {
             at = index < 0 ? 0 : static_cast<std::uint32_t>(length - 1);
-            Call(kVectorErrorHook, servers);
+            watcom::ErrorHook(servers);
         }
     }
     return &(*servers)[at];
@@ -158,27 +158,36 @@ void AppendAddress(VectorBase* addresses, framework::CLobbyServer* server, Socke
 
 }  // namespace
 
-using LogonToServerFn = std::uint32_t(__fastcall*)(LobbyClient* self, void* edx, const String* server,
-                                                   std::uint32_t a, std::uint32_t b);
-void LobbyClient_CLobbyClient_LogonToServer();
-std::uint32_t __fastcall LogonToServerBody(std::uint32_t self, std::uint8_t* frame, const std::uint32_t* args);
+// The stack arguments (two bools, only their low bytes count).
+struct LogonToServerArgs {
+    const String* server;
+    std::uint32_t a;
+    std::uint32_t b;
+};
+static_assert(sizeof(LogonToServerArgs) == 0xc);
 
-S3RE_FRAME_THUNK(LobbyClient_CLobbyClient_LogonToServer, LogonToServerBody, 0x4c, 0xc)
+std::uint32_t __fastcall LogonToServerBody(LobbyClient* self, std::uint8_t* frame, const LogonToServerArgs* args);
 
+__declspec(naked) std::uint32_t __fastcall LobbyClient_CLobbyClient_LogonToServer(LobbyClient* /*self*/, void* /*edx*/,
+                                                                                const String* /*server*/,
+                                                                                std::uint32_t /*a*/, std::uint32_t /*b*/)
+    S3RE_FRAME_THUNK(LogonToServerBody, 0x4c, 0xc)
+
+using LogonToServerFn = decltype(&LobbyClient_CLobbyClient_LogonToServer);
 S3RE_HOOK_NAKED(0x005dd090, LobbyClient_CLobbyClient_LogonToServer, LogonToServerFn,
                 Original_LobbyClient_CLobbyClient_LogonToServer, LobbyClient_CLobbyClient_LogonToServer);
 
 // Purpose: logs on to the lobby server the player chose in the lobby menu:
 // collects the addresses of the servers with that name and lets the
 // session log on to them.
-std::uint32_t __fastcall LogonToServerBody(std::uint32_t self, std::uint8_t* frame, const std::uint32_t* args) {
-    auto* const client = static_cast<LobbyClient*>(Pointer(self));
-    const auto* const server = static_cast<const String*>(Pointer(args[0]));
+std::uint32_t __fastcall LogonToServerBody(LobbyClient* self, std::uint8_t* frame, const LogonToServerArgs* args) {
+    LobbyClient* const client = self;
+    const String* const server = args->server;
     std::uint32_t flags = 0;
-    if (static_cast<std::uint8_t>(args[1]) != 0) {
+    if (static_cast<std::uint8_t>(args->a) != 0) {
         flags = kFlagA;
     }
-    if (static_cast<std::uint8_t>(args[2]) != 0) {
+    if (static_cast<std::uint8_t>(args->b) != 0) {
         flags |= kFlagB;
     }
     if (client->loginArg == kLoginArgFlagged) {
@@ -322,14 +331,14 @@ void Compare(test::Context& ctx, LogonToServerFn original, LogonToServerFn ours,
 // Wrong: the flags of a and b swapped.
 std::uint32_t __fastcall WrongLogonToServer(LobbyClient* self, void* edx, const String* server, std::uint32_t a,
                                             std::uint32_t b) {
-    return reinterpret_cast<LogonToServerFn>(&LobbyClient_CLobbyClient_LogonToServer)(self, edx, server, b, a);
+    return LobbyClient_CLobbyClient_LogonToServer(self, edx, server, b, a);
 }
 
 }  // namespace
 
 S3RE_TEST(LobbyLogonToServer_MatchOriginal) {
     Compare(ctx, Original_LobbyClient_CLobbyClient_LogonToServer,
-            reinterpret_cast<LogonToServerFn>(&LobbyClient_CLobbyClient_LogonToServer), 3000);
+            &LobbyClient_CLobbyClient_LogonToServer, 3000);
 }
 
 S3RE_TEST(LobbyLogonToServer_ComparisonDetectsWrongImplementation) {

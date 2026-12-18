@@ -77,6 +77,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_group_access.h"
+#include "game/net/lobby_message_fields.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "hooks.h"

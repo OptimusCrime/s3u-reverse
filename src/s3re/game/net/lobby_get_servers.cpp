@@ -123,20 +123,28 @@ constexpr std::size_t kAddressTempAllocatorAt = 0x11;  // the address's temporar
 
 }  // namespace
 
-using GetServersFn = VectorBase*(__fastcall*)(s3re::game::framework::CLMGeneric* message, void* edx, VectorBase* result);
-void Lobby_CLMLobbyServerList_GetServers();
-std::uint32_t __fastcall GetServersBody(s3re::game::framework::CLMGeneric* message, std::uint8_t* frame, const std::uint32_t* args);
+// The stack argument: the hidden result.
+struct GetServersArgs {
+    VectorBase* result;
+};
 
-S3RE_FRAME_THUNK(Lobby_CLMLobbyServerList_GetServers, GetServersBody, 0xe4, 4)
+VectorBase* __fastcall GetServersBody(s3re::game::framework::CLMGeneric* message, std::uint8_t* frame,
+                                      const GetServersArgs* args);
 
+__declspec(naked) VectorBase* __fastcall Lobby_CLMLobbyServerList_GetServers(s3re::game::framework::CLMGeneric* /*message*/,
+                                                                           void* /*edx*/, VectorBase* /*result*/)
+    S3RE_FRAME_THUNK(GetServersBody, 0xe4, 4)
+
+using GetServersFn = decltype(&Lobby_CLMLobbyServerList_GetServers);
 S3RE_HOOK_NAKED(0x005e1710, Lobby_CLMLobbyServerList_GetServers, GetServersFn,
                 Original_Lobby_CLMLobbyServerList_GetServers,
                 Lobby_CLMLobbyServerList_GetServers);
 
 // Purpose: reads the lobby server list (pairs of texts, probably name and
 // address of each server) out of the lobby server's answer to the logon.
-std::uint32_t __fastcall GetServersBody(s3re::game::framework::CLMGeneric* message, std::uint8_t* frame, const std::uint32_t* args) {
-    auto* const result = static_cast<VectorBase*>(Pointer(args[0]));
+VectorBase* __fastcall GetServersBody(s3re::game::framework::CLMGeneric* message, std::uint8_t* frame,
+                                      const GetServersArgs* args) {
+    VectorBase* const result = args->result;
     ServerData& pair = *FrameAt<ServerData>(frame, kPairAt);
     VectorBase& list = *FrameAt<VectorBase>(frame, kListAt);
     Cleanups c;
@@ -180,7 +188,7 @@ std::uint32_t __fastcall GetServersBody(s3re::game::framework::CLMGeneric* messa
         c.Pop();
         pair.name.Destroy();
     });
-    return Address(result);
+    return result;
 }
 
 #if S3RE_WITH_TESTS
@@ -249,7 +257,7 @@ void Compare(test::Context& ctx, GetServersFn ours, int cases) {
 
 // Wrong: the local vector's +4 left at 0 (it is copied into the result).
 VectorBase* __fastcall WrongGetServers(s3re::game::framework::CLMGeneric* message, void* edx, VectorBase* result) {
-    reinterpret_cast<GetServersFn>(&Lobby_CLMLobbyServerList_GetServers)(message, edx, result);
+    Lobby_CLMLobbyServerList_GetServers(message, edx, result);
     result->capacity += 1;
     return result;
 }
@@ -257,7 +265,7 @@ VectorBase* __fastcall WrongGetServers(s3re::game::framework::CLMGeneric* messag
 }  // namespace
 
 S3RE_TEST(LobbyGetServers_MatchOriginal) {
-    Compare(ctx, reinterpret_cast<GetServersFn>(&Lobby_CLMLobbyServerList_GetServers), 2000);
+    Compare(ctx, &Lobby_CLMLobbyServerList_GetServers, 2000);
 }
 
 S3RE_TEST(LobbyGetServers_ComparisonDetectsWrongImplementation) {

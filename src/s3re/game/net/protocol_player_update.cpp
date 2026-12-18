@@ -55,6 +55,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
+#include "watcom/error_hook.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 #include "watcom/skip_list.h"
@@ -128,7 +129,6 @@ constexpr std::uintptr_t kIteratorValue = 0x0060acf0;       // Lobby_MessageBloc
 constexpr std::uintptr_t kResendConstruct = 0x00609ff0;     // WCOrderedVectorBase<CLMMessageBlock>(capacity, grow)
 S3RE_CODE_CONSTANT std::uintptr_t kResendUnwind = S3RE_CODE(0x00609d10, ElementVectorDestructor_609d10);        // its destructor (the EH map's)
 S3RE_CODE_CONSTANT std::uintptr_t kResendBaseUnwind = S3RE_CODE(0x00423a10, WCSkipNonTempBase_Destroy);    // the bare base's destructor (the EH map's)
-S3RE_CODE_CONSTANT std::uintptr_t kResendNoOp = S3RE_CODE(0x0059f200, NoOp);          // NoOp (the inlined destructor's first call)
 constexpr std::uintptr_t kResendIndexCheck = 0x0060ae10;    // WCValOrderedVector<CLMMessageBlock>::IndexCheck
 constexpr std::uintptr_t kResendInsertAt = 0x0060aea0;      // WCValOrderedVector<CLMMessageBlock>::insertAt
 constexpr std::uintptr_t kBlockConstruct = 0x00601370;      // CLMMessageBlock(a, b)
@@ -242,7 +242,7 @@ void __fastcall Lobby_CPlayerProtocol_Update(PlayerProtocol* p, void* /*edx*/, s
                 while (S3RE_CALL(kIteratorNext, watcom::SkipListIter_Increment)(reinterpret_cast<s3re::watcom::SkipListIterBase*>(&it), nullptr) != 0) {
                     if (p->state == kStateOpening || p->state == kStateAnswered) {
                         if (it.node == 0) {
-                            Call(kIteratorNoNode, &it);
+                            watcom::ErrorHook(&it);
                             continue;
                         }
                         if (*static_cast<const std::uint32_t*>(Pointer(it.node - kNodeKeyOffset)) != kFirstBlockKey) {
@@ -328,7 +328,7 @@ void __fastcall Lobby_CPlayerProtocol_Update(PlayerProtocol* p, void* /*edx*/, s
         resend.vtable = vtables::kWCBareVectorBase_CLMMessageBlock;
         c.Push(S3RE_CALL(kResendBaseUnwind, watcom::WCSkipNonTempBase_Destroy), &resend.vtable);
         if (resend.data != 0) {
-            Call(kResendNoOp, &resend);
+            watcom::ErrorHook(&resend);
             for (std::int32_t i = 0; i < resend.filled; ++i) {
                 framework::DestructorOf(static_cast<framework::CLMMessageBlock*>(resend.data) + i).DeletingDestructor(0);
             }

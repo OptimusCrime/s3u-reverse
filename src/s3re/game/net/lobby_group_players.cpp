@@ -62,7 +62,7 @@ struct SocketAddress;
 namespace s3re::game {
 }  // namespace s3re::game
 namespace s3re::game {
-std::uint32_t __fastcall LobbyClient_CPlayer_ConstructFull(
+s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_ConstructFull(
     s3re::game::lobby::Player* self, void* edx, std::uint32_t id, std::uint32_t unk08, const msvc6::String* name,
     const msvc6::String* text, lobby::SocketAddress address,
     std::uint32_t unk50);  // game/net/lobby_player_records.cpp
@@ -83,21 +83,32 @@ struct PlayerHandler {
     std::int32_t fromServerLine;
     StringRecipe conditionRecipe;
     std::int32_t foundLine;
-    std::uintptr_t readGroupId;
-    std::uintptr_t readPlayerId;  // GetDword8
-    std::uintptr_t readAddress;   // GetAddress (result in place)
-    std::uintptr_t readTextA;     // GetText / GetText1 (result string)
-    std::uintptr_t readTextB;     // GetText3 (vf10, vf11)
-    std::uintptr_t readCount;     // GetCount (vf10, vf11)
-    std::uintptr_t readLast;      // GetCount2 (vf11)
+    ReadMessageDwordFn readGroupId;
+    ReadMessageDwordFn readPlayerId;   // GetDword8
+    ReadMessageAddressFn readAddress;  // GetAddress (result in place)
+    ReadMessageTextFn readTextA;       // GetText / GetText1 (result string)
+    ReadMessageTextFn readTextB;       // GetText3 (vf10, vf11)
+    ReadMessageDwordFn readCount;      // GetCount (vf10, vf11)
+    ReadMessageDwordFn readLast;       // GetCount2 (vf11)
 };
 
-S3RE_CODE_CONSTANT PlayerHandler kAddPlayer{Shape::AddPlayer, 1936, kDefaultTemps, 1939, S3RE_CODE(0x005e4ed0, Lobby_CLMAddPlayerToGroup_GetDword4), S3RE_CODE(0x005e5120, Lobby_CLMAddPlayerToGroup_GetDword8),
-                                   S3RE_CODE(0x005e5370, Lobby_CLMAddPlayerToGroup_GetAddress), S3RE_CODE(0x005e55f0, Lobby_CLMAddPlayerToGroup_GetText), 0, 0, 0};
-S3RE_CODE_CONSTANT PlayerHandler kMessage37{Shape::Message37, 1950, kDefaultTemps, 1953, S3RE_CODE(0x005e5940, Lobby_CLMMessage37_GetDword4), S3RE_CODE(0x005e5b90, Lobby_CLMMessage37_GetDword8),
-                                   S3RE_CODE(0x005e5de0, Lobby_CLMMessage37_GetAddress), S3RE_CODE(0x005e6060, Lobby_CLMMessage37_GetText1), S3RE_CODE(0x005e6740, Lobby_CLMMessage37_GetText3), S3RE_CODE(0x005e6550, Lobby_CLMMessage37_GetCount), 0};
-S3RE_CODE_CONSTANT PlayerHandler kMessage38{Shape::Message38, 1964, kTidyTemps, 1967, S3RE_CODE(0x005e6920, Lobby_CLMMessage38_GetDword4), S3RE_CODE(0x005e6b70, Lobby_CLMMessage38_GetDword8),
-                                   S3RE_CODE(0x005e6dc0, Lobby_CLMMessage38_GetAddress), S3RE_CODE(0x005e7040, Lobby_CLMMessage38_GetText1), S3RE_CODE(0x005e7720, Lobby_CLMMessage38_GetText3), S3RE_CODE(0x005e7530, Lobby_CLMMessage38_GetCount), S3RE_CODE(0x005e7900, Lobby_CLMMessage38_GetCount2)};
+PlayerHandler AddPlayerReaders() {
+    return {Shape::AddPlayer, 1936, kDefaultTemps, 1939, S3RE_CALL(0x005e4ed0, Lobby_CLMAddPlayerToGroup_GetDword4),
+            S3RE_CALL(0x005e5120, Lobby_CLMAddPlayerToGroup_GetDword8), S3RE_CALL(0x005e5370, Lobby_CLMAddPlayerToGroup_GetAddress),
+            S3RE_CALL(0x005e55f0, Lobby_CLMAddPlayerToGroup_GetText), nullptr, nullptr, nullptr};
+}
+PlayerHandler Message37Readers() {
+    return {Shape::Message37, 1950, kDefaultTemps, 1953, S3RE_CALL(0x005e5940, Lobby_CLMMessage37_GetDword4),
+            S3RE_CALL(0x005e5b90, Lobby_CLMMessage37_GetDword8), S3RE_CALL(0x005e5de0, Lobby_CLMMessage37_GetAddress),
+            S3RE_CALL(0x005e6060, Lobby_CLMMessage37_GetText1), S3RE_CALL(0x005e6740, Lobby_CLMMessage37_GetText3),
+            S3RE_CALL(0x005e6550, Lobby_CLMMessage37_GetCount), nullptr};
+}
+PlayerHandler Message38Readers() {
+    return {Shape::Message38, 1964, kTidyTemps, 1967, S3RE_CALL(0x005e6920, Lobby_CLMMessage38_GetDword4),
+            S3RE_CALL(0x005e6b70, Lobby_CLMMessage38_GetDword8), S3RE_CALL(0x005e6dc0, Lobby_CLMMessage38_GetAddress),
+            S3RE_CALL(0x005e7040, Lobby_CLMMessage38_GetText1), S3RE_CALL(0x005e7720, Lobby_CLMMessage38_GetText3),
+            S3RE_CALL(0x005e7530, Lobby_CLMMessage38_GetCount), S3RE_CALL(0x005e7900, Lobby_CLMMessage38_GetCount2)};
+}
 
 // The player made from the message and inserted into group `index`.
 std::uint32_t AddPlayer(Cleanups& c, LobbySession* session, s3re::game::framework::CLMGeneric* message, std::uint32_t index,
@@ -109,35 +120,35 @@ std::uint32_t AddPlayer(Cleanups& c, LobbySession* session, s3re::game::framewor
     AddressByValue address{};
     lobby::Player player{};
     std::uint32_t last = 0;
-    std::uint32_t textAAddress = 0;
-    std::uint32_t textBAddress = 0;
+    const String* textARead = nullptr;
+    const String* textBRead = nullptr;
     std::uint32_t count = 0;
     if (h.shape == Shape::AddPlayer) {
         empty.FromChars(texts::kEmpty.c_str(), 0xFFFFFFFFu);
         c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &empty);
-        Call(h.readAddress, message, Address(&address));
+        h.readAddress(message, nullptr, &address);
         c.Push(S3RE_CALL(kAddressDestroy, DestroyStringMember14_411980), &address);
-        textAAddress = Call(h.readTextA, message, Address(&textA));
+        textARead = h.readTextA(message, nullptr, &textA);
         c.Pop();  // the address now belongs to the call
         c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &textA);
-        textBAddress = Address(&empty);
+        textBRead = &empty;
     } else {
         if (h.shape == Shape::Message38) {
-            last = Call(h.readLast, message);
+            last = h.readLast(message, nullptr);
         }
-        Call(h.readAddress, message, Address(&address));
+        h.readAddress(message, nullptr, &address);
         c.Push(S3RE_CALL(kAddressDestroy, DestroyStringMember14_411980), &address);
-        textBAddress = Call(h.readTextB, message, Address(&textB));
+        textBRead = h.readTextB(message, nullptr, &textB);
         c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &textB);
-        textAAddress = Call(h.readTextA, message, Address(&textA));
+        textARead = h.readTextA(message, nullptr, &textA);
         c.PopTo(base);
         c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &textA);
         c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &textB);
-        count = Call(h.readCount, message);
+        count = h.readCount(message, nullptr);
     }
-    const std::uint32_t id = Call(h.readPlayerId, message);
-    lobby::Player* const made = reinterpret_cast<lobby::Player*>(S3RE_CALL_AS(kPlayerFull, LobbyClient_CPlayer_ConstructFull, PlayerFullFn)(
-        &player, nullptr, id, count, textAAddress, textBAddress, address, last));
+    const std::uint32_t id = h.readPlayerId(message, nullptr);
+    lobby::Player* const made = S3RE_CALL(kPlayerFull, LobbyClient_CPlayer_ConstructFull)(
+        &player, nullptr, id, count, textARead, textBRead, address, last);
     c.Push(S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy), &player);
     GroupAt(session, index)->InsertVector9c(made);
     c.Pop();
@@ -200,7 +211,7 @@ S3RE_HOOK(0x005d6520, LobbyClient_CLobbySession_OnMessage38, decltype(&LobbyClie
 // of the group gets the player.
 void __fastcall LobbyClient_CLobbySession_OnAddPlayerToGroup(s3re::game::lobby::MessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender,
                                                                       s3re::game::framework::CLMGeneric* message) {
-    HandlePlayerToGroup(self, sender, message, kAddPlayer);
+    HandlePlayerToGroup(self, sender, message, AddPlayerReaders());
 }
 
 // Purpose: probably the lobby server's full player record for a group
@@ -208,13 +219,13 @@ void __fastcall LobbyClient_CLobbySession_OnAddPlayerToGroup(s3re::game::lobby::
 // copy of the group.
 void __fastcall LobbyClient_CLobbySession_OnMessage37(s3re::game::lobby::MessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender,
                                                                s3re::game::framework::CLMGeneric* message) {
-    HandlePlayerToGroup(self, sender, message, kMessage37);
+    HandlePlayerToGroup(self, sender, message, Message37Readers());
 }
 
 // Purpose: as message 37 with one more count (message 38).
 void __fastcall LobbyClient_CLobbySession_OnMessage38(s3re::game::lobby::MessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender,
                                                                s3re::game::framework::CLMGeneric* message) {
-    HandlePlayerToGroup(self, sender, message, kMessage38);
+    HandlePlayerToGroup(self, sender, message, Message38Readers());
 }
 
 #if S3RE_WITH_TESTS
@@ -280,24 +291,24 @@ void InstallStubs(test::CalleeStubs& stubs, const PlayerHandler& h) {
     // The readers of all three handlers (only one handler's run at a time).
     switch (h.shape) {
     case Shape::AddPlayer:
-        stubs.Install<0, kAddPlayer.readGroupId>(plain);
-        stubs.Install<0, kAddPlayer.readPlayerId>(plain);
-        stubs.Install<1, kAddPlayer.readTextA>(text(0x3200));
+        stubs.Install<0, 0x005e4ed0>(plain);
+        stubs.Install<0, 0x005e5120>(plain);
+        stubs.Install<1, 0x005e55f0>(text(0x3200));
         break;
     case Shape::Message37:
-        stubs.Install<0, kMessage37.readGroupId>(plain);
-        stubs.Install<0, kMessage37.readPlayerId>(plain);
-        stubs.Install<1, kMessage37.readTextA>(text(0x3200));
-        stubs.Install<1, kMessage37.readTextB>(text(0x3300));
-        stubs.Install<0, kMessage37.readCount>(plain);
+        stubs.Install<0, 0x005e5940>(plain);
+        stubs.Install<0, 0x005e5b90>(plain);
+        stubs.Install<1, 0x005e6060>(text(0x3200));
+        stubs.Install<1, 0x005e6740>(text(0x3300));
+        stubs.Install<0, 0x005e6550>(plain);
         break;
     case Shape::Message38:
-        stubs.Install<0, kMessage38.readGroupId>(plain);
-        stubs.Install<0, kMessage38.readPlayerId>(plain);
-        stubs.Install<1, kMessage38.readTextA>(text(0x3200));
-        stubs.Install<1, kMessage38.readTextB>(text(0x3300));
-        stubs.Install<0, kMessage38.readCount>(plain);
-        stubs.Install<0, kMessage38.readLast>(plain);
+        stubs.Install<0, 0x005e6920>(plain);
+        stubs.Install<0, 0x005e6b70>(plain);
+        stubs.Install<1, 0x005e7040>(text(0x3200));
+        stubs.Install<1, 0x005e7720>(text(0x3300));
+        stubs.Install<0, 0x005e7530>(plain);
+        stubs.Install<0, 0x005e7900>(plain);
         break;
     }
     auto address = [](CGameData*, std::uint32_t, A a) {
@@ -310,13 +321,13 @@ void InstallStubs(test::CalleeStubs& stubs, const PlayerHandler& h) {
     };
     switch (h.shape) {
     case Shape::AddPlayer:
-        stubs.Install<1, kAddPlayer.readAddress>(address);
+        stubs.Install<1, 0x005e5370>(address);
         break;
     case Shape::Message37:
-        stubs.Install<1, kMessage37.readAddress>(address);
+        stubs.Install<1, 0x005e5de0>(address);
         break;
     case Shape::Message38:
-        stubs.Install<1, kMessage38.readAddress>(address);
+        stubs.Install<1, 0x005e6dc0>(address);
         break;
     }
 }
@@ -365,7 +376,7 @@ void Compare(test::Context& ctx, HandlerFn original, HandlerFn ours, const Playe
 
 // Wrong: message 37's texts passed in the other order.
 std::uint32_t __fastcall WrongMessage37(s3re::game::lobby::MessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message) {
-    PlayerHandler h = kMessage37;
+    PlayerHandler h = Message37Readers();
     std::swap(h.readTextA, h.readTextB);
     HandlePlayerToGroup(self, sender, message, h);
     return 0;
@@ -375,19 +386,19 @@ std::uint32_t __fastcall WrongMessage37(s3re::game::lobby::MessageHandler* self,
 
 S3RE_TEST(LobbyGroupPlayers_MatchOriginal) {
     Compare(ctx, test::AnyFunction(Original_LobbyClient_CLobbySession_OnAddPlayerToGroup), test::AnyFunction(&LobbyClient_CLobbySession_OnAddPlayerToGroup),
-            kAddPlayer, 3000);
-    Compare(ctx, test::AnyFunction(Original_LobbyClient_CLobbySession_OnMessage37), test::AnyFunction(&LobbyClient_CLobbySession_OnMessage37), kMessage37,
+            AddPlayerReaders(), 3000);
+    Compare(ctx, test::AnyFunction(Original_LobbyClient_CLobbySession_OnMessage37), test::AnyFunction(&LobbyClient_CLobbySession_OnMessage37), Message37Readers(),
             3000);
-    Compare(ctx, test::AnyFunction(Original_LobbyClient_CLobbySession_OnMessage38), test::AnyFunction(&LobbyClient_CLobbySession_OnMessage38), kMessage38,
+    Compare(ctx, test::AnyFunction(Original_LobbyClient_CLobbySession_OnMessage38), test::AnyFunction(&LobbyClient_CLobbySession_OnMessage38), Message38Readers(),
             3000);
 }
 
 S3RE_TEST(LobbyGroupPlayers_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, test::AnyFunction(Original_LobbyClient_CLobbySession_OnMessage37), &WrongMessage37, kMessage37, 300);
+    Compare(probe, test::AnyFunction(Original_LobbyClient_CLobbySession_OnMessage37), &WrongMessage37, Message37Readers(), 300);
     S3RE_EXPECT(probe.failures() > 0);
     test::Context probe2(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe2, test::AnyFunction(Original_LobbyClient_CLobbySession_OnMessage38), test::AnyFunction(&LobbyClient_CLobbySession_OnMessage37), kMessage38,
+    Compare(probe2, test::AnyFunction(Original_LobbyClient_CLobbySession_OnMessage38), test::AnyFunction(&LobbyClient_CLobbySession_OnMessage37), Message38Readers(),
             300);
     S3RE_EXPECT(probe2.failures() > 0);
 }
