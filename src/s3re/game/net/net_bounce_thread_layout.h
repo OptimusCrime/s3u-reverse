@@ -20,7 +20,7 @@ struct BounceThread : NetThreadBase {
     std::uint8_t recording;        // +0x59 -record
     std::uint8_t playing;          // +0x5a -play
     std::uint8_t unk05b;
-    std::uint32_t event;           // +0x5c the event being written, or the next one to replay
+    std::uint8_t* event;           // +0x5c the event being written, or the next one to replay
     std::uint32_t last_step;       // +0x60 the replay file's last step (its header value)
     std::uint8_t event_serial;     // +0x64 the recorded events' running number
     std::uint8_t unk065[3];

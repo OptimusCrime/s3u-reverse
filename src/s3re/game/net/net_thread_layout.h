@@ -116,26 +116,26 @@ struct NetThread : NetThreadBase {
 
     // <generated methods: python tools/class_methods.py gen>
     void BroadcastCorrectExecuteTo();
-    void BundleNetDataClient(std::uint32_t arg2, std::uint32_t arg3);
+    void BundleNetDataClient(std::uint32_t arg2, const std::uint8_t* arg3);
     void BundleNetDataServer(std::uint32_t id, const std::uint8_t* message, std::uint32_t withStatus, const std::uint8_t* status);
     std::uint32_t CheckPlayersOverdue();
     s3re::game::net::NetThread* Construct();
-    std::uint32_t Crc32(std::uint32_t data, std::int32_t dwords);
-    void FillPingInfo(std::uint32_t messageAddress);
+    std::uint32_t Crc32(const void* data, std::int32_t dwords);
+    void FillPingInfo(std::uint8_t* message);
     void InitCrcTable();
-    void MarkPlayerAndUpdate(std::uint32_t packet);
+    void MarkPlayerAndUpdate(const std::uint8_t* packet);
     std::uint32_t MinActivePlayerStep();
     void OnExit();
     void OnMaxExecuteTo(const s3re::game::net::MaxExecuteToMessage* message, std::uint32_t player);
     void OnNetAcknowledge(const std::uint8_t* message, std::uint32_t player);
-    void OnNetCurrentStep(std::uint32_t message, std::uint32_t player);
+    void OnNetCurrentStep(const s3re::game::net::CurrentStepMessage* message, std::uint32_t player);
     void OnNetExecuteTo(const std::uint8_t* message);
-    void OnNetNewHost(std::uint32_t arg2, std::uint32_t player);
+    void OnNetNewHost(const std::uint8_t* arg2, std::uint32_t player);
     void OnPingTimeReceived(std::uint32_t player, std::uint32_t ping);
     void OnStart();
-    void PassToLogic(std::uint32_t packet, std::uint32_t arg3);
+    void PassToLogic(const std::uint8_t* packet, std::uint32_t arg3);
     void PlayEventsFromFile();
-    void PostStatus(std::uint32_t message);
+    void PostStatus(const std::uint8_t* message);
     void ProcessLogicMessages();
     void ReceivePackets();
     void ReportBadPacket(std::uint32_t index);
@@ -202,6 +202,11 @@ struct MaxExecuteToMessage {
 struct ExecuteToMessage {
     std::uint8_t header[4];
     std::uint32_t step;  // +4
+};
+// A player's "current step" message (OnNetCurrentStep 0x46d610 reads +4).
+struct CurrentStepMessage {
+    std::uint8_t header[4];
+    std::uint32_t step;  // +4 the player's step
 };
 struct NetMessageHead {
     std::uint8_t unk00[2];

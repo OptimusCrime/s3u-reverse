@@ -23,7 +23,7 @@ void __fastcall DirkPlayer_Destruct(s3re::game::DirkPlayer* self, void* edx);
 std::uint32_t __fastcall DirkPlayer_Equal(const s3re::game::DirkPlayer* self, void* edx, const s3re::game::DirkPlayer* other);
 std::uint32_t __fastcall DirkPlayer_Flag54(s3re::game::DirkPlayer* self, void* edx);
 std::uint32_t __fastcall DirkPlayer_LogSlot(const s3re::game::DirkPlayer* self, void* edx);
-std::uint32_t __fastcall DirkPlayer_NetPlayer(s3re::game::DirkPlayer* self, void* edx);
+s3re::game::framework::CPlayer* __fastcall DirkPlayer_NetPlayer(s3re::game::DirkPlayer* self, void* edx);
 std::uint32_t __fastcall DirkPlayer_PingBars(s3re::game::DirkPlayer* self, void* edx);
 void __fastcall DirkPlayer_ReadNetPlayerData(s3re::game::DirkPlayer* self, void* edx);
 void __fastcall DirkPlayer_RefreshSlots(s3re::game::DirkPlayer* self, void* edx);
@@ -87,7 +87,7 @@ __forceinline std::uint32_t DirkPlayer::Flag54() {
 __forceinline std::uint32_t DirkPlayer::LogSlot() const {
     return S3RE_CALL(0x004a01c0, DirkPlayer_LogSlot)(this, nullptr);
 }
-__forceinline std::uint32_t DirkPlayer::NetPlayer() {
+__forceinline s3re::game::framework::CPlayer* DirkPlayer::NetPlayer() {
     return S3RE_CALL(0x0049fbb0, DirkPlayer_NetPlayer)(this, nullptr);
 }
 __forceinline std::uint32_t DirkPlayer::PingBars() {

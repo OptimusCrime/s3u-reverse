@@ -117,7 +117,7 @@ static_assert(offsetof(NetSession, sync_list.key) == 0x9a0);
 #include "game/net/net_session_methods.h"
 
 namespace s3re::game {
-std::uint32_t __stdcall NetPlayerOfId(std::uint32_t id);                  // game/net/net_small.cpp
+s3re::game::framework::CPlayer* __stdcall NetPlayerOfId(std::uint32_t id);                  // game/net/net_small.cpp
 std::uint32_t __fastcall CListView_GetLineCount(ui::CListView* self, void*);  // game/ui (folded)
 
 inline framework::CPlayer* net::NetSession::PlayerOfId(std::uint32_t id) {

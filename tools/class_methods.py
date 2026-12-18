@@ -473,6 +473,7 @@ TYPES = {"menus::CNetThread": "s3re::game::menus::CNetThread", "CGameThread": "s
          "CExecuteType": "s3re::game::net::CExecuteType",
          "CRequestType": "s3re::game::net::CRequestType",
          "MaxExecuteToMessage": "s3re::game::net::MaxExecuteToMessage",
+         "CurrentStepMessage": "s3re::game::net::CurrentStepMessage",
          "NetPendingPacket": "s3re::game::net::NetPendingPacket",
          "ConsoleThreadFields": "s3re::game::ConsoleThreadFields",
          "EconomyAgent": "s3re::game::ai::EconomyAgent",

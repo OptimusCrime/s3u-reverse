@@ -206,6 +206,7 @@ struct CEventFile;
 struct CExecuteType;
 struct CRequestType;
 struct MaxExecuteToMessage;
+struct CurrentStepMessage;
 struct NetPendingPacket;
 struct NetSession;
 struct NetThread;

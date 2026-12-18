@@ -84,7 +84,7 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __stdcall NetPlayerOfId(std::uint32_t id);               // game/net/net_small.cpp
+s3re::game::framework::CPlayer* __stdcall NetPlayerOfId(std::uint32_t id);               // game/net/net_small.cpp
 void __fastcall CNetThreadBase_Destroy(std::uintptr_t part, void*);  // game/net/net_thread_base.cpp
 void NoOp();                                                                  // game/ai/ai_constant_slots.cpp
 framework::CPlayer* __fastcall DirectX_CGameRemotePlayer_Construct(
@@ -168,7 +168,7 @@ void __fastcall CNetThread_OnMaxExecuteTo(net::NetThread* self, void*, const s3r
 
 // Purpose: Reacts to a new session host: the local player tells the host
 // (or, being the host, itself) how far it may execute.
-void __fastcall CNetThread_OnNetNewHost(net::NetThread* self, void*, std::uint32_t, std::uint32_t player) {
+void __fastcall CNetThread_OnNetNewHost(net::NetThread* self, void*, const std::uint8_t*, std::uint32_t player) {
     std::uint32_t message[kMaxExecuteToDwords] = {};
     auto* const header = reinterpret_cast<std::uint8_t*>(message);
     header[0] = kMessageMaxExecuteTo;
@@ -190,7 +190,7 @@ void __fastcall CNetThread_OnNetNewHost(net::NetThread* self, void*, std::uint32
     self->host_player = self->session->PlayerOfId(player);
     self->host_index = g_gameSettings->NetIdOfPlayer(self->host_player->id);
     std::uint32_t packet[1 + kMaxExecuteToDwords] = {0, message[0], message[1], message[2]};
-    packet[0] = self->Crc32(Address(&packet[1]), kMaxExecuteToDwords);
+    packet[0] = self->Crc32(&packet[1], kMaxExecuteToDwords);
     self->local_player->Send(self->host_player, kSendGuaranteed, packet, kPacketBytes);
 }
 
@@ -732,7 +732,7 @@ std::uint32_t __fastcall WrongSync(net::NetSession* self, void* edx) {
 // Wrong: the host's record kept when the local player is the host.
 std::uint32_t __fastcall WrongNewHost(net::NetThread* self, void* edx, std::uint32_t message, std::uint32_t player) {
     framework::CPlayer* const before = self->host_player;
-    CNetThread_OnNetNewHost(self, edx, message, player);
+    CNetThread_OnNetNewHost(self, edx, reinterpret_cast<const std::uint8_t*>(message), player);
     if (self->is_host != 0) {
         self->host_player = before;
     }

@@ -124,10 +124,10 @@ void __fastcall CNetThread_SendStepMessages(net::NetThread* self, void*) {
 
     if (self->is_host == 0) {
         if ((self->CheckPlayersOverdue() & 0xff) != 0) {
-            self->FillPingInfo(Word(status));
-            self->PostStatus(Word(status));
+            self->FillPingInfo(status);
+            self->PostStatus(status);
         }
-        self->BundleNetDataClient(0, Word(status));
+        self->BundleNetDataClient(0, status);
     } else {
         // 0x46b2db: the step the others may run to.
         const std::uint32_t limit = self->last_step;
@@ -144,7 +144,7 @@ void __fastcall CNetThread_SendStepMessages(net::NetThread* self, void*) {
         }
         bool overdue = false;
         if ((self->CheckPlayersOverdue() & 0xff) != 0) {
-            self->FillPingInfo(Word(status));
+            self->FillPingInfo(status);
             overdue = true;
             message.flag = 1;
         }
@@ -153,7 +153,7 @@ void __fastcall CNetThread_SendStepMessages(net::NetThread* self, void*) {
                 ->OnNetExecuteTo(reinterpret_cast<const std::uint8_t*>(&message));
         }
         if (overdue) {
-            self->PostStatus(Word(status));
+            self->PostStatus(status);
         }
         // 0x46b393: the players.
         watcom::IntVector found;

@@ -123,7 +123,7 @@ void __fastcall CNetThread_BroadcastCorrectExecuteTo(NetThread* self, void*) {
         message[1] = step;
         S3RE_CALL(kCorrectExecuteTo, CNetThread_CorrectExecuteTo)(self, nullptr, reinterpret_cast<const net::ExecuteToMessage*>(message));
         std::uint32_t packet[1 + kMessageDwords] = {0, message[0], message[1]};
-        packet[0] = self->Crc32(Word(&packet[1]), kMessageDwords);
+        packet[0] = self->Crc32(&packet[1], kMessageDwords);
         self->local_player->Send(kSendToAll, kSendGuaranteed, packet, kPacketBytes);
     }
     ids.vtable = vtables::kWCVectorBase_int;

@@ -238,7 +238,7 @@ std::uint32_t __fastcall LobbyClient_CLobbyClient_TakeStatusMessage(lobby::Lobby
     const auto taken = static_cast<std::uint8_t>(eax);
     if (taken != 0) {
         lobby::StatusMessage* const status = message;
-        eax = (reinterpret_cast<DirkPlayer*>(status))->NetPlayer();
+        eax = status->GetKind();
         if (eax == kLogoutStatusKind) {
             eax = status->GetValue();
             if (eax != 0) {

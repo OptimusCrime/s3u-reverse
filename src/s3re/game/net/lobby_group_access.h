@@ -17,7 +17,7 @@ struct DirkPlayer;
 struct GameSettings;
 std::uint8_t __fastcall GameSettings_IsSavegame(const GameSettings* self, void* edx);  // the same code as a byte +0x28 getter
 // net/net_player_setup.cpp (the same code as DirkPlayer::NetPlayer)
-std::uint32_t __fastcall DirkPlayer_NetPlayer(DirkPlayer* self, void* edx);
+s3re::game::framework::CPlayer* __fastcall DirkPlayer_NetPlayer(DirkPlayer* self, void* edx);
 // framework/framework_small.cpp, framework/misc_helpers.cpp, framework/folded_getters.cpp,
 // net/net_help_types.cpp, ui/game_settings_members.cpp, ui/lobby_manager_members.cpp
 std::uint32_t __fastcall Lobby_HasField4_5da3a0(s3re::game::framework::LobbyIdObject* self, void* edx);
@@ -107,8 +107,9 @@ __forceinline std::uint32_t Group::GetFlags() const {
 // --- CStatusMessage
 
 __forceinline std::uint32_t StatusMessage::GetKind() const {
-    return S3RE_CALL(0x0049fbb0, DirkPlayer_NetPlayer)(
-        reinterpret_cast<DirkPlayer*>(const_cast<StatusMessage*>(this)), nullptr);
+    // Dirk::CPlayer::NetPlayer's code reads the first dword of either class.
+    using KindFn = std::uint32_t(__fastcall*)(const StatusMessage* self, void* edx);
+    return S3RE_CALL_AS(0x0049fbb0, DirkPlayer_NetPlayer, KindFn)(this, nullptr);
 }
 __forceinline std::uint32_t StatusMessage::GetValue() const {
     return S3RE_CALL(0x00618250, Folded_GetMember4)(const_cast<StatusMessage*>(this), nullptr);

@@ -57,7 +57,6 @@ constexpr std::uintptr_t kIntVectorConstruct = 0x00437730;  // WCBareVectorBase<
 constexpr std::uint32_t kLocalCapacity = 10;
 constexpr std::uint32_t kLocalGrow = 5;
 constexpr int kPlayers = 20;
-constexpr std::uint32_t kFindSlot = 3;  // WCValSortedVector<int>: find(&value, occurrence, &found)
 constexpr std::size_t kFrameBuffer = 0x400;
 
 #pragma pack(push, 1)
@@ -66,8 +65,6 @@ using net::NetMessageHead;
 
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
-using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c);
 
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -77,10 +74,6 @@ framework::CPlayer* Call0(std::uintptr_t fn, std::uint32_t self) {
 }
 std::uint32_t Call1(std::uintptr_t fn, std::uint32_t self, std::uint32_t a) {
     return reinterpret_cast<Member1>(fn)(self, nullptr, a);
-}
-std::uint32_t Slot(std::uint32_t object, std::uint32_t slot) {
-    const std::uint32_t vtable = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(object));
-    return *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(vtable + 4 * slot));
 }
 
 // The inlined ~WCBareVectorBase<int>.
@@ -118,13 +111,12 @@ void __fastcall CNetThread_SendToPlayerMask(net::NetThread* self, void*, const N
     } packet;
     const std::uint32_t size = message->size;
     std::memcpy(packet.bytes, message, size);
-    packet.crc = self->Crc32(Word(packet.bytes), size >> 2);
+    packet.crc = self->Crc32(packet.bytes, size >> 2);
 
     // 0x46c759: ids = GameSettings::SortedPlayerIdsOfType1().
     watcom::VectorBase found;
-    const std::uint32_t result =
-        Word(g_gameSettings->SortedPlayerIdsOfType1(&found));
-    if (result != Word(&ids)) {
+    const watcom::VectorBase* const result = g_gameSettings->SortedPlayerIdsOfType1(&found);
+    if (result != &ids) {
         if (ids.Resize(0) != 0 && ids.length > 0) {
             ids.length = 0;
         }
@@ -143,13 +135,11 @@ void __fastcall CNetThread_SendToPlayerMask(net::NetThread* self, void*, const N
         if (ids.length == 0) {
             continue;
         }
-        if (reinterpret_cast<Member3>(Slot(Word(&ids), kFindSlot))(Word(&ids), nullptr, Word(&player), 0,
-                                                                   Word(&where)) == 0) {
+        if (ids.Find(&player, 0, &where) == 0) {  // WCValSortedVector<int>::find (slot 3)
             continue;
         }
         DirkPlayer* const setup = g_gameSettings->PlayerSetupById(static_cast<std::uint32_t>(player));
-        auto* const netPlayer =
-            reinterpret_cast<framework::CPlayer*>(static_cast<std::uintptr_t>(setup->NetPlayer()));
+        framework::CPlayer* const netPlayer = setup->NetPlayer();
         thread->local_player->Send(netPlayer, 0, &packet, size + 4);
     }
     DestroyIntVector(ids);

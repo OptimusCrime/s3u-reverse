@@ -350,7 +350,7 @@ std::uint32_t __fastcall CNetThread_OnNetAnnounce(net::NetThread* self, void*, c
         if (self->debug_log != 0) {
             GameDebugLog(texts::kNetAnnounceRecorded, ExecuteStepOf(packet));
         }
-        self->event_file->WriteEvent(Address(packet));
+        self->event_file->WriteEvent(packet);
     }
 
     list = StepList(view, ExecuteStepOf(packet));

@@ -101,7 +101,7 @@ struct DirkPlayer {
     std::uint32_t Equal(const s3re::game::DirkPlayer* other) const;
     std::uint32_t Flag54();
     std::uint32_t LogSlot() const;
-    std::uint32_t NetPlayer();
+    s3re::game::framework::CPlayer* NetPlayer();
     std::uint32_t PingBars();
     void ReadNetPlayerData();
     void RefreshSlots();

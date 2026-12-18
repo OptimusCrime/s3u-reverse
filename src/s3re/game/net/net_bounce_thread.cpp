@@ -117,14 +117,6 @@ constexpr std::uint32_t kReplayEnd = 0x01040004;    // {4, 0, 4, 1}: the replay 
 
 using net::BounceThread;
 
-
-std::uint32_t Word(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-std::uint8_t* Bytes(std::uint32_t address) {
-    return reinterpret_cast<std::uint8_t*>(static_cast<std::uintptr_t>(address));
-}
-
 // The next dword of the logic -> net queue (its address; the queue is
 // re-read each time, as in the original).
 std::uint32_t PopDword(const BounceThread* thread) {
@@ -149,12 +141,12 @@ void BounceCommand(BounceThread* thread, std::uint32_t at) {
     message[0] = kMessageExecuted;
     if (thread->recording != 0) {
         thread->command_at = thread->count;
-        thread->event = Word(msvc6::GameOperatorNew(message[2] + kEventSizeExtra));
-        if (thread->event == 0) {
+        thread->event = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(message[2] + kEventSizeExtra));
+        if (thread->event == nullptr) {
             S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpEvent.c_str(),
                                                                  texts::kNetCppFile.c_str(), kEventLine);
         }
-        std::uint8_t* const event = Bytes(thread->event);
+        std::uint8_t* const event = thread->event;
         event[0] = kEventType;
         event[1] = message[1];
         event[2] = static_cast<std::uint8_t>(message[2] + kEventSizeExtra);
@@ -175,20 +167,20 @@ void BounceCommand(BounceThread* thread, std::uint32_t at) {
         }
     }
     if (thread->recording != 0) {
-        CopyBytes(Bytes(thread->event + kEventHeaderBytes),
+        CopyBytes(thread->event + kEventHeaderBytes,
                   reinterpret_cast<const std::uint8_t*>(&thread->messages[thread->command_at]),
                   static_cast<std::uint32_t>(message[2]) - 4);
         thread->event_file->WriteEvent(thread->event);
-        msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(thread->event)));
-        thread->event = 0;
+        msvc6::GameOperatorDelete(thread->event);
+        thread->event = nullptr;
     }
 }
 
 // 0x46f8ee..0x46f9b1: the recorded events for the coming step go into the
 // buffer, and the end of the replay after its last step.
 void ReplayEvents(BounceThread* thread, std::uint32_t replayEnd) {
-    while (thread->event != 0) {
-        std::uint8_t* const event = Bytes(thread->event);
+    while (thread->event != nullptr) {
+        std::uint8_t* const event = thread->event;
         std::uint32_t step;
         std::memcpy(&step, event + 6, 4);
         if (step > thread->execute_step + kStepAhead) {
@@ -249,7 +241,7 @@ s3re::game::net::BounceThread* __fastcall CNetBounceThread_Construct(BounceThrea
     thread->netmon = g_optionNetMon.get();
     thread->recording = 0;
     thread->playing = 0;
-    thread->event = 0;
+    thread->event = nullptr;
     thread->last_step = 0;
     thread->event_serial = 0;
     thread->execute_step = 0;

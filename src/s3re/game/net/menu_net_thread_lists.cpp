@@ -291,17 +291,15 @@ void __fastcall MenuCNetThread_SendTypedKeys(menus::CNetThread* self, void*) {
         VectorBase typed;  // filled by TakeTypedKeys
         auto* setup =
             g_gameSettings->PlayerSetupById(static_cast<std::uint32_t>(player));
-        const std::uint32_t from =
-            Word((setup)->TakeTypedKeys(&typed));
-        if (Word(&keys) != from) {
+        const VectorBase* const from = setup->TakeTypedKeys(&typed);
+        if (&keys != from) {
             if (S3RE_CALL(kKeysResize, watcom::UShortVectorBareResize)(
                     &keys, nullptr, 0) != 0 &&
                 keys.length != 0) {
                 keys.length = 0;
             }
             S3RE_CALL(kKeysAssign, watcom::UShortVector_Assign)(
-                &keys, nullptr,
-                reinterpret_cast<const watcom::VectorBase*>(static_cast<std::uintptr_t>(from)));
+                &keys, nullptr, from);
         }
         DestroyKeys(&typed);
         thread->shared->Unlock();

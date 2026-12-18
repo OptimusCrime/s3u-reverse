@@ -110,7 +110,7 @@ std::uint32_t __fastcall CLMPlayerdata_ClanPack(s3re::game::framework::CLMGeneri
 framework::CLMGeneric* __fastcall CLMPlayerdata_ConstructFromData(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t data,
                                                          std::uint32_t size);
 // net/net_player_setup.cpp
-std::uint32_t __fastcall DirkPlayer_NetPlayer(DirkPlayer* self, void*);
+s3re::game::framework::CPlayer* __fastcall DirkPlayer_NetPlayer(DirkPlayer* self, void*);
 // ui/game_player_setup_net_data.cpp
 // ui/game_settings.cpp
 // ui/game_settings_access.cpp
@@ -362,11 +362,11 @@ std::uint32_t __fastcall GameSettings_NetIdOfPlayer(GameSettings* self, void*, s
             if (typeAt(index) != kTypeLocal && typeAt(index) != kTypeComputer) {
                 continue;
             }
-            if (netPlayerAt(index) == 0) {
+            if (netPlayerAt(index) == nullptr) {
                 continue;
             }
-            const std::uint32_t player = netPlayerAt(index);
-            if (*reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(player) + 8) != id) {
+            const framework::CPlayer* const player = netPlayerAt(index);
+            if (player->id != id) {
                 continue;
             }
             result = SetupAtDeleting(Setups(self), index)->PlayerId();

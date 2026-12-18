@@ -53,6 +53,8 @@
 // The functions called here.
 namespace s3re::game {
 void __cdecl NoOp();  // 0x59f200
+std::uint32_t __fastcall CNetThread_OnNetAnnounce(net::NetThread* self, void* edx,
+                                                  const std::uint8_t* packet);  // game/net/net_thread_announce.cpp
 }  // namespace s3re::game
 
 namespace s3re::msvc6 {
@@ -85,9 +87,9 @@ std::uint32_t Call(std::uintptr_t fn, std::uint32_t self, Args... args) {
     return reinterpret_cast<Fn>(fn)(self, nullptr, static_cast<std::uint32_t>(args)...);
 }
 
-std::uint32_t ExecuteStepOf(std::uint32_t packet) {
+std::uint32_t ExecuteStepOf(const std::uint8_t* packet) {
     std::uint32_t step;
-    std::memcpy(&step, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(packet + kExecuteStepAt)), 4);
+    std::memcpy(&step, packet + kExecuteStepAt, 4);
     return step;
 }
 
@@ -97,14 +99,15 @@ std::uint32_t* Data(const watcom::VectorBase& v) {
 
 // operator new + NetPendingPacket(packet, now, flags); the block deleted
 // when the constructor throws.
-std::uint32_t NewPendingPacket(net::NetThread* thread, std::uint32_t packet) {
+std::uint32_t NewPendingPacket(net::NetThread* thread, const std::uint8_t* packet) {
     void* const block = msvc6::GameOperatorNew(kPendingPacketBytes);
     if (block == nullptr) {
         return 0;
     }
     std::uint32_t element = 0;
     __try {
-        element = static_cast<net::NetPendingPacket*>(block)->Construct(packet, thread->now, Address(thread->player_active));
+        element = static_cast<net::NetPendingPacket*>(block)->Construct(Address(packet), thread->now,
+                                                                        Address(thread->player_active));
     } __finally {
         if (AbnormalTermination()) {
             msvc6::GameOperatorDelete(block);
@@ -183,8 +186,8 @@ void __fastcall CNetThread_PlayEventsFromFile(net::NetThread* self, void*) {
         }
     }
     for (;;) {
-        const std::uint32_t packet = self->event_file->ReadEvent();
-        if (packet == 0) {
+        const std::uint8_t* const packet = self->event_file->ReadEvent();
+        if (packet == nullptr) {
             return;
         }
         self->play_next_step = ExecuteStepOf(packet);
@@ -192,7 +195,8 @@ void __fastcall CNetThread_PlayEventsFromFile(net::NetThread* self, void*) {
             GameDebugLog(texts::kNetEventQueued, ExecuteStepOf(packet));
         }
         InsertSorted(self->pending, NewPendingPacket(self, packet));
-        Call(kOnNetAnnounce, Address(self), packet);
+        S3RE_CALL_TOOLED(0x0046cbd0, Hooked_CNetThread_OnNetAnnounce, decltype(&CNetThread_OnNetAnnounce))(
+            self, nullptr, packet);
         self->step_changed = 1;
         const std::uint32_t limit = self->MinActivePlayerStep() + kLookAheadSteps;
         if (ExecuteStepOf(packet) > limit) {

@@ -168,20 +168,20 @@ std::uint32_t __fastcall CEventFile_Close(s3re::game::net::CEventFile* self, voi
 }
 
 // Purpose: Appends one packet to the recording.
-std::uint32_t __fastcall CEventFile_WriteEvent(s3re::game::net::CEventFile* self, void*, std::uint32_t packet) {
-    const std::uint32_t size = As<std::uint8_t>(packet)[2];
+std::uint32_t __fastcall CEventFile_WriteEvent(s3re::game::net::CEventFile* self, void*, const std::uint8_t* packet) {
+    const std::uint32_t size = packet[2];
     return Address(S3RE_CALL(kStreamWrite, msvc6::old_ios::Host_Ostream_Write)(
         reinterpret_cast<msvc6::old_ios::Ostream*>(self->ostream),
-        nullptr, reinterpret_cast<const char*>(static_cast<std::uintptr_t>(packet)), size));
+        nullptr, reinterpret_cast<const char*>(packet), size));
 }
 
 // Purpose: Takes the next packet of a replay (a new block the caller
 // frees), or 0 at the end.
-std::uint32_t __fastcall CEventFile_ReadEvent(s3re::game::net::CEventFile* self, void*) {
+std::uint8_t* __fastcall CEventFile_ReadEvent(s3re::game::net::CEventFile* self, void*) {
     CEventFile* const file = self;
     const std::int32_t start = file->position;
     if (start + 4 > file->size) {
-        return 0;
+        return nullptr;
     }
     const std::uint32_t first = *As<std::uint32_t>(file->buffer + static_cast<std::uint32_t>(start));
     file->position = start + 4;
@@ -197,14 +197,14 @@ std::uint32_t __fastcall CEventFile_ReadEvent(s3re::game::net::CEventFile* self,
     if (position + rest > static_cast<std::uint32_t>(file->size)) {
         file->position = file->size;
         msvc6::GameOperatorDelete(packet);
-        return 0;
+        return nullptr;
     }
     const auto* const source = As<std::uint8_t>(file->buffer + position);
     for (std::uint32_t i = 0; i < rest; ++i) {  // the original's rep movs (forward)
         packet[4 + i] = source[i];
     }
     file->position = static_cast<std::int32_t>(static_cast<std::uint32_t>(file->position) + rest);
-    return Address(packet);
+    return packet;
 }
 
 // ---------------------------------------------------------------------------
@@ -212,8 +212,8 @@ std::uint32_t __fastcall CEventFile_ReadEvent(s3re::game::net::CEventFile* self,
 // ---------------------------------------------------------------------------
 
 // Purpose: The setup's network player object.
-std::uint32_t __fastcall DirkPlayer_NetPlayer(DirkPlayer* self, void*) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->net_player));
+s3re::game::framework::CPlayer* __fastcall DirkPlayer_NetPlayer(DirkPlayer* self, void*) {
+    return self->net_player;
 }
 
 // Purpose: A byte of the setup the launch dialog and the draw thread test.
@@ -467,7 +467,8 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
         kit::Compare(
             ctx, "ReadEvent", cases, ReadSetup,
             [&](std::uintptr_t base, test::Rng&) {
-                const std::uint32_t result = TakePacket(Original_CEventFile_ReadEvent(reinterpret_cast<s3re::game::net::CEventFile*>(base + kThis), nullptr));
+                const std::uint32_t result = TakePacket(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
+                    Original_CEventFile_ReadEvent(reinterpret_cast<s3re::game::net::CEventFile*>(base + kThis), nullptr))));
                 std::memcpy(originalPacket, g_readPacket, sizeof(originalPacket));
                 return result;
             },
@@ -540,11 +541,11 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
 // Wrong: a packet that doesn't fit keeps the position.
 std::uint32_t __fastcall WrongReadEvent(s3re::game::net::CEventFile* self, void* edx) {
     const std::int32_t position = self->position;
-    const std::uint32_t packet = CEventFile_ReadEvent(self, edx);
-    if (packet == 0 && self->position == self->size) {
+    std::uint8_t* const packet = CEventFile_ReadEvent(self, edx);
+    if (packet == nullptr && self->position == self->size) {
         self->position = position + 4;
     }
-    return packet;
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(packet));
 }
 // Wrong: the ring index wraps at 9.
 std::uint32_t __fastcall WrongAddPing(std::uintptr_t self, void* edx, std::uint32_t sent) {

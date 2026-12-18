@@ -186,7 +186,7 @@ struct TypeDescriptor;
 }  // namespace s3re::msvc6::rtti
 namespace s3re::game {
 void __fastcall DirectX_CGameThread_OnExit(framework::CGameThread* self, void*);   // game/framework/win32_synchronize.cpp
-std::uint32_t __stdcall NetPlayerOfId(std::uint32_t id);                   // game/net/net_small.cpp
+s3re::game::framework::CPlayer* __stdcall NetPlayerOfId(std::uint32_t id);                   // game/net/net_small.cpp
 std::uint32_t __fastcall GetMemberDword5C(void* self, void*);         // game/framework/folded_getters.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
@@ -348,17 +348,18 @@ void __fastcall CNetBounceThread_OnExit(s3re::game::net::BounceThread* self, voi
 
 // Purpose: Marks the packet's player (probably as having answered) and
 // re-evaluates the thread's state.
-void __fastcall CNetThread_MarkPlayerAndUpdate(net::NetThread* self, void*, std::uint32_t packet) {
-    const std::uint8_t player = As<std::uint8_t>(packet)[1];
+void __fastcall CNetThread_MarkPlayerAndUpdate(net::NetThread* self, void*, const std::uint8_t* packet) {
+    const std::uint8_t player = packet[1];
     self->player_marks[player] = 1;
     self->UpdatePlayerPresence();
 }
 
 // Purpose: Hands a packet to the logic thread's message queue.
-void __fastcall CNetThread_PassToLogic(net::NetThread* self, void*, std::uint32_t packet, std::uint32_t) {
-    const std::uint32_t dwords = As<std::uint8_t>(packet)[2] >> 2;
-    S3RE_CALL_TOOLED(0x004309c0, Hooked_MessageQueue_Push, Member3)(
-        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->from_net_queue)), nullptr, packet, dwords, 1);
+void __fastcall CNetThread_PassToLogic(net::NetThread* self, void*, const std::uint8_t* packet, std::uint32_t) {
+    const std::uint32_t dwords = packet[2] >> 2;
+    // The queue takes the message as dwords (a received message is dword aligned).
+    S3RE_CALL(kMessageQueuePush, replay::Hooked_MessageQueue_Push)(
+        self->from_net_queue, nullptr, reinterpret_cast<const std::uint32_t*>(packet), static_cast<int>(dwords), 1);
 }
 
 // Purpose: Builds the CRC-32 lookup table the thread checks packets with.
@@ -374,9 +375,9 @@ void __fastcall CNetThread_InitCrcTable(net::NetThread* self, void*) {
 }
 
 // Purpose: The CRC-32 of a packet (given in dwords).
-std::uint32_t __fastcall CNetThread_Crc32(net::NetThread* self, void*, std::uint32_t data, std::int32_t dwords) {
+std::uint32_t __fastcall CNetThread_Crc32(net::NetThread* self, void*, const void* data, std::int32_t dwords) {
     const NetThread* const thread = self;
-    const std::uint8_t* const bytes = As<std::uint8_t>(data);
+    const auto* const bytes = static_cast<const std::uint8_t*>(data);  // the CRC runs over the bytes
     const std::int32_t size = static_cast<std::int32_t>(static_cast<std::uint32_t>(dwords) * 4);
     std::uint32_t crc = 0xffffffffu;
     for (std::int32_t i = 0; i < size; ++i) {
@@ -442,12 +443,12 @@ void __fastcall CNetSession_SendKillPlayer(net::NetSession* self, void*, s3re::g
 // Purpose: Throws a player out of the network game.
 void __fastcall CNetSession_KillPlayer(net::NetSession* self, void*, std::uint32_t target,
                                                 std::uint32_t reason) {
-    const std::uint32_t to = S3RE_CALL(kNetPlayerOfId, NetPlayerOfId)(target);
-    self->SendKillPlayer(reinterpret_cast<s3re::game::framework::CPlayer*>(to), target, reason);
+    framework::CPlayer* const to = S3RE_CALL(kNetPlayerOfId, NetPlayerOfId)(target);
+    self->SendKillPlayer(to, target, reason);
 }
 
 // Purpose: The network player object of the game setup with this id.
-std::uint32_t __stdcall NetPlayerOfId(std::uint32_t id) {
+s3re::game::framework::CPlayer* __stdcall NetPlayerOfId(std::uint32_t id) {
     auto* setup = g_gameSettings->PlayerSetupById(id);
     return (setup)->NetPlayer();
 }
@@ -634,7 +635,7 @@ std::uint32_t __fastcall CFTPThread_ScalarDeletingDestructor(std::uintptr_t part
 
 // Purpose: Handles a player's "current step" network message: raises that
 // player's step and notes when the step all players reached moved on.
-void __fastcall CNetThread_OnNetCurrentStep(net::NetThread* self, void*, std::uint32_t message,
+void __fastcall CNetThread_OnNetCurrentStep(net::NetThread* self, void*, const s3re::game::net::CurrentStepMessage* message,
                                                      std::uint32_t player) {
     if (self->ttp_refused != 0) {
         if (self->debug_log != 0) {
@@ -642,7 +643,7 @@ void __fastcall CNetThread_OnNetCurrentStep(net::NetThread* self, void*, std::ui
         }
         return;
     }
-    const std::uint32_t step = *reinterpret_cast<const std::uint32_t*>(message + 4);  // raw-ok: message +4, the step
+    const std::uint32_t step = message->step;
     if (self->debug_log != 0) {
         GameDebugLog(texts::kNetOnNetCurrentStep, step, self->player_steps[player]);
     }
@@ -657,9 +658,9 @@ void __fastcall CNetThread_OnNetCurrentStep(net::NetThread* self, void*, std::ui
 
 // Purpose: Passes a network status message on to the logic thread, at most
 // every 2.5 seconds, with the reported player's step and delay filled in.
-void __fastcall CNetThread_PostStatus(net::NetThread* self, void*, std::uint32_t message) {
+void __fastcall CNetThread_PostStatus(net::NetThread* self, void*, const std::uint8_t* message) {
     std::uint32_t copy[kStatusDwords];
-    std::memcpy(copy, reinterpret_cast<const void*>(message), sizeof(copy));
+    std::memcpy(copy, message, sizeof(copy));
     if (static_cast<std::int32_t>(self->now - self->last_status - kStatusIntervalMs) < 0) {
         return;
     }
@@ -691,7 +692,7 @@ S3RE_HOOK(0x0046c6c0, CNetThread_MarkPlayerAndUpdate,decltype(&CNetThread_MarkPl
           CNetThread_MarkPlayerAndUpdate);
 S3RE_HOOK(0x0046c8b0, CNetThread_PassToLogic,decltype(&CNetThread_PassToLogic), Original_CNetThread_PassToLogic, CNetThread_PassToLogic);
 S3RE_HOOK(0x0046dc20, CNetThread_InitCrcTable,decltype(&CNetThread_InitCrcTable), Original_CNetThread_InitCrcTable, CNetThread_InitCrcTable);
-using CrcFn = std::uint32_t(__fastcall*)(net::NetThread* self, void* edx, std::uint32_t data, std::int32_t dwords);
+using CrcFn = std::uint32_t(__fastcall*)(net::NetThread* self, void* edx, const void* data, std::int32_t dwords);
 S3RE_HOOK(0x0046dbd0, CNetThread_Crc32, decltype(&CNetThread_Crc32), Original_CNetThread_Crc32, CNetThread_Crc32);
 S3RE_HOOK(0x0046fab0, CNetSession_ScalarDeletingDestructor, decltype(&CNetSession_ScalarDeletingDestructor), Original_CNetSession_ScalarDeletingDestructor,
           CNetSession_ScalarDeletingDestructor);
@@ -968,7 +969,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
     Pair(ctx, "Crc32", cases, NoSetup, Original_CNetThread_Crc32, f.crc, [](CrcFn fn, std::uintptr_t base,
                                                                              test::Rng& r) {
         const std::int32_t dwords = r.Chance(1, 8) ? -r.Range(1, 5) : r.Range(0, 0x100);
-        return fn(reinterpret_cast<NetThread*>(base), nullptr, Ptr(base, kOther), dwords);
+        return fn(reinterpret_cast<NetThread*>(base), nullptr, reinterpret_cast<const void*>(Ptr(base, kOther)), dwords);
     });
     {
         kit::Stubs stubs;
@@ -1012,7 +1013,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
     {
         kit::Stubs stubs;
         stubs.This<kPlayerSetupById, 1>().This<kSetupNetPlayer, 0>().This<kSetupType, 0>().This<kHasPlayerId, 1>();
-        Pair(ctx, "NetPlayerOfId", cases, NoSetup, Original_NetPlayerOfId, Std1{&NetPlayerOfId},
+        Pair(ctx, "NetPlayerOfId", cases, NoSetup, Std1{test::AnyFunction(Original_NetPlayerOfId)}, Std1{test::AnyFunction(&NetPlayerOfId)},
              [](Std1 fn, std::uintptr_t, test::Rng& r) { return fn(r.Next32()); });
         // The stubs' results: HasPlayerId's AL and the type random, so both branches run.
         const kit::Effect choose = [](const kit::Call& call, const std::uint32_t* raw) -> std::uint32_t {
@@ -1142,7 +1143,7 @@ std::uint32_t __fastcall WrongBounceOnExit(std::uintptr_t self, void*) {
     return result;
 }
 // Wrong: the CRC without the final inversion.
-std::uint32_t __fastcall WrongCrc(net::NetThread* self, void* edx, std::uint32_t data, std::int32_t dwords) {
+std::uint32_t __fastcall WrongCrc(net::NetThread* self, void* edx, const void* data, std::int32_t dwords) {
     return ~CNetThread_Crc32(self, edx, data, dwords);
 }
 // Wrong: the kill message without the reason byte.
@@ -1161,7 +1162,7 @@ std::uint32_t __fastcall WrongRemoveAt(watcom::PtrVector* self, void* edx, std::
 std::uint32_t __fastcall WrongCurrentStep(std::uintptr_t self, void*, std::uint32_t message, std::uint32_t player) {
     NetThread* const thread = As<NetThread>(self);
     if (thread->ttp_refused != 0) {
-        CNetThread_OnNetCurrentStep(thread, nullptr, message, player);
+        CNetThread_OnNetCurrentStep(thread, nullptr, reinterpret_cast<const net::CurrentStepMessage*>(message), player);
         return 0;
     }
     const std::uint32_t before = thread->MinActivePlayerStep();
@@ -1182,7 +1183,7 @@ std::uint32_t __fastcall WrongPostStatus(std::uintptr_t self, void* edx, std::ui
     }
     const std::uint32_t last = thread->last_status;
     thread->last_status = thread->now - kStatusIntervalMs;
-    CNetThread_PostStatus(thread, edx, message);
+    CNetThread_PostStatus(thread, edx, reinterpret_cast<const std::uint8_t*>(message));
     if (thread->last_status != thread->now) {
         thread->last_status = last;
     }

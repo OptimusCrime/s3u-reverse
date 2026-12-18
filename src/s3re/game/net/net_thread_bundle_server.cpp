@@ -41,7 +41,7 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __stdcall NetPlayerOfId(std::uint32_t id);         // game/net/net_small.cpp
+s3re::game::framework::CPlayer* __stdcall NetPlayerOfId(std::uint32_t id);         // game/net/net_small.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -135,7 +135,7 @@ void __fastcall CNetThread_BundleNetDataServer(net::NetThread* self, void*, std:
         }
     }
     // 0x46b8a0: checksum and send.
-    packet[0] = self->Crc32(Word(bytes + 4), count - 1);
+    packet[0] = self->Crc32(bytes + 4, count - 1);
     const std::uint32_t size = count * 4;
     self->bytes_sent += size;
     for (int i = 0; i < kSendTimes; ++i) {
