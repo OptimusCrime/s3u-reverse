@@ -160,7 +160,7 @@ s3re::game::CUpDown* __fastcall CUpDown_Construct(s3re::game::CUpDown* self, voi
 // ui/ui_group_children.cpp
 // ui/ui_group_members.cpp
 // ui/ui_list_items.cpp
-void __fastcall CDropdown_SetItems(CDropdown* self, void*, std::uintptr_t items);
+void __fastcall CDropdown_SetItems(CDropdown* self, void*, watcom::VectorBase* items);
 // ui/ui_list_view_cells.cpp
 // ui/ui_list_view_columns.cpp
 // ui/ui_static_text.cpp
@@ -790,7 +790,7 @@ s3re::game::CGameSetupDialog* __fastcall CGameSetupDialog_Construct(CGameSetupDi
         for (const std::uint32_t id : {0x9007cu, 0x9007du, 0x9007eu}) {
             AddItem(dialog, frame, state, allocator, id, item++);
         }
-        dialog->team_setup_dropdown.SetItems(Address(&frame.list));
+        dialog->team_setup_dropdown.SetItems(&frame.list);
         dialog->team_setup_dropdown.listener = &dialog->team_setup_functor;
         dialog->team_variant_dropdown.listener = &dialog->team_setup_functor;
         dialog->team_setup_dropdown.SetTooltipTextId(0x90115);
@@ -801,13 +801,13 @@ s3re::game::CGameSetupDialog* __fastcall CGameSetupDialog_Construct(CGameSetupDi
         for (const std::uint32_t id : {0x90043u, 0x90044u, 0x90045u, 0x90046u}) {
             AddItem(dialog, frame, state, allocator, id, item++);
         }
-        dialog->goods_dropdown.SetItems(Address(&frame.list));
+        dialog->goods_dropdown.SetItems(&frame.list);
         dialog->goods_dropdown.SetTooltipTextId(0x90118);
         ClearList(frame);
         for (const std::uint32_t id : {0x90131u, 0x90132u, 0x90133u}) {
             AddItem(dialog, frame, state, allocator, id, item++);
         }
-        dialog->timeout_dropdown.SetItems(Address(&frame.list));
+        dialog->timeout_dropdown.SetItems(&frame.list);
         dialog->timeout_dropdown.SetTooltipTextId(0x90130);
 
         // 0x4861c1: the up-downs and the team list.

@@ -15,6 +15,7 @@ void __fastcall GameSettings_AttachNetPlayerToSlot(s3re::game::GameSettings* sel
 std::uint8_t __fastcall GameSettings_ByClan(const s3re::game::GameSettings* self, void* edx);
 void __fastcall GameSettings_ClearSlotInfosRequested(s3re::game::GameSettings* self, void* edx);
 std::uint32_t __fastcall GameSettings_ComputerPlayerCount(s3re::game::GameSettings* self, void* edx);
+s3re::game::GameSettings* __fastcall GameSettings_Construct(s3re::game::GameSettings* self, void* edx);
 void __fastcall GameSettings_DeleteMapFile(s3re::game::GameSettings* self, void* edx);
 void __fastcall GameSettings_DestroyPlayer(s3re::game::GameSettings* self, void* edx, std::uint32_t id, std::uint32_t flag);
 void __fastcall GameSettings_Destruct(s3re::game::GameSettings* self, void* edx);
@@ -80,6 +81,9 @@ __forceinline void GameSettings::ClearSlotInfosRequested() {
 }
 __forceinline std::uint32_t GameSettings::ComputerPlayerCount() {
     return S3RE_CALL(0x00435ca0, GameSettings_ComputerPlayerCount)(this, nullptr);
+}
+__forceinline s3re::game::GameSettings* GameSettings::Construct() {
+    return S3RE_CALL(0x00431780, GameSettings_Construct)(this, nullptr);
 }
 __forceinline void GameSettings::DeleteMapFile() {
     return S3RE_CALL(0x004373d0, GameSettings_DeleteMapFile)(this, nullptr);

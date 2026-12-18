@@ -193,17 +193,17 @@ public:
     void Run();
 
 private:
-    watcom::VectorBase* Teams() { return &self_->teams; }
-    watcom::VectorBase* Setups() { return reinterpret_cast<watcom::VectorBase*>(&self_->player_setups); }
+    watcom::ValueVector<CTeam>* Teams() { return &self_->teams; }
+    PlayerSetupVector* Setups() { return &self_->player_setups; }
 
     // The setup / team at a checked index (the block read after the check).
     DirkPlayer* Setup(std::uint32_t index) {
         const std::uint32_t checked = static_cast<std::uint32_t>(S3RE_CALL(kSetupIndexCheck, PlayerVector_Index)(Setups(), nullptr, static_cast<std::int32_t>(index)));
-        return reinterpret_cast<game::DirkPlayer*>(Setups()->data + checked * sizeof(DirkPlayer));
+        return Setups()->Elements() + checked;
     }
     CTeam* Team(std::uint32_t index) {
         const std::uint32_t checked = static_cast<std::uint32_t>(S3RE_CALL(kTeamIndexCheck, TeamVector_Index)(Teams(), nullptr, static_cast<std::int32_t>(index)));
-        return reinterpret_cast<game::CTeam*>(Teams()->data + checked * kTeamBytes);
+        return Teams()->Elements() + checked;
     }
 
     // The number of ids of `team` (a copy through CTeam::PlayerIds, freed
@@ -253,7 +253,7 @@ void Resolver::CollectRequests() {
             continue;
         }
         players_.Append(&i);
-        std::uint32_t stamp = reinterpret_cast<const game::GameSettings*>(Setup(i))->StartGoods();
+        std::uint32_t stamp = Setup(i)->GetRequestStamp();
         std::int32_t position = 0;
         if (stamps_.Length() != 0) {
             stamps_.v.Find(&stamp, kFindInsertPosition, &position);
@@ -273,9 +273,9 @@ void Resolver::SortByStamp() {
     for (std::uint32_t i = 0; i < stamps_.Length(); ++i) {
         for (std::uint32_t k = 0; k < players_.Length(); ++k) {
             std::uint32_t player = players_.At(k);
-            const GameSettings* const setup = reinterpret_cast<const game::GameSettings*>(Setup(player));
+            DirkPlayer* const setup = Setup(player);
             const std::uint32_t& stamp = stamps_.At(i);
-            if (setup->StartGoods() != stamp) {
+            if (setup->GetRequestStamp() != stamp) {
                 continue;
             }
             if (players_.Length() != 0) {  // (always: k is below it)
@@ -318,7 +318,7 @@ bool Resolver::MovePlayer(std::uint32_t player, std::uint32_t party, std::uint32
         framework::UndoOnUnwind(  // state 6
             [&] {
                 waiting.TakePlayer(Setup(player));
-                Team(request)->AddWaitingPlayer(Word(&waiting));
+                Team(request)->AddWaitingPlayer(&waiting);
             },
             [&] { waiting.Destruct(); });
         waiting.Destruct();
@@ -378,16 +378,16 @@ void Resolver::MovePlayers() {
 void Resolver::PlaceWaitingPlayers() {
     for (std::uint32_t i = 0; i < self_->teams.length; ++i) {
         auto team = [this, i] {
-            return InlinedVectorAtResize<kTeamBytes, kTeamResize, false>(Teams(), static_cast<std::int32_t>(i));
+            return InlinedVectorAtResize<kTeamResize, false>(Teams(), static_cast<std::int32_t>(i));
         };
-        reinterpret_cast<CTeam*>(team())->PlaceWaitingPlayers();
+        team()->PlaceWaitingPlayers();
         for (std::uint32_t m = 0;; ++m) {
             IntVector ids;
-            const auto* copy = S3RE_CALL(kTeamPlayerIds, CTeam_PlayerIds)(reinterpret_cast<const CTeam*>(team()), nullptr, &ids.v);
+            const auto* copy = S3RE_CALL(kTeamPlayerIds, CTeam_PlayerIds)(team(), nullptr, &ids.v);
             const bool below = m < copy->length;
             framework::UndoOnUnwind(
                 [&] { ids.Free(); },  // state 7
-                [&] { S3RE_CALL(kVectorBaseDestroy, watcom::WCSkipNonTempBase_Destroy)(reinterpret_cast<std::uint32_t*>(&ids.v), nullptr); });
+                [&] { S3RE_CALL(kVectorBaseDestroy, watcom::WCSkipNonTempBase_Destroy)(&ids.v.vtable, nullptr); });
             if (!below) {
                 break;
             }
@@ -397,7 +397,7 @@ void Resolver::PlaceWaitingPlayers() {
 
 void Resolver::Run() {
     framework::CLock lock{};  // Win32::CLock (one dword)
-    lock.Lock(reinterpret_cast<framework::CCriticalSection*>(self_));
+    lock.Lock(&self_->lock);
     framework::UndoOnUnwind(  // state 0
         [&] {
             S3RE_CALL(kOrderedIntVector, watcom::VectorConstructor_437630)(&players_.v, nullptr, kInitialCapacity, kGrowBy);
@@ -418,7 +418,7 @@ void Resolver::Run() {
                             framework::UndoOnUnwind(
                                 [&] { counts_.Free(); },  // state 8
                                 [&] {
-                                    S3RE_CALL(kVectorBaseDestroy, watcom::WCSkipNonTempBase_Destroy)(reinterpret_cast<std::uint32_t*>(&counts_.v), nullptr);
+                                    S3RE_CALL(kVectorBaseDestroy, watcom::WCSkipNonTempBase_Destroy)(&counts_.v.vtable, nullptr);
                                 });
                         },
                         [&] {
@@ -426,13 +426,13 @@ void Resolver::Run() {
                         });
                     framework::UndoOnUnwind([&] { stamps_.Free(); },  // state 9
                                             [&] {
-                                                S3RE_CALL(kVectorBaseDestroy, watcom::WCSkipNonTempBase_Destroy)(reinterpret_cast<std::uint32_t*>(&stamps_.v), nullptr);
+                                                S3RE_CALL(kVectorBaseDestroy, watcom::WCSkipNonTempBase_Destroy)(&stamps_.v.vtable, nullptr);
                                             });
                 },
                 [&] { S3RE_CALL(kOrderedIntDestroy, watcom::VectorDestructor_437570)(&players_.v, nullptr); });
             framework::UndoOnUnwind(
                 [&] { players_.Free(); },  // state 10
-                [&] { S3RE_CALL(kVectorBaseDestroy, watcom::WCSkipNonTempBase_Destroy)(reinterpret_cast<std::uint32_t*>(&players_.v), nullptr); });
+                [&] { S3RE_CALL(kVectorBaseDestroy, watcom::WCSkipNonTempBase_Destroy)(&players_.v.vtable, nullptr); });
         },
         [&] { lock.Unlock(); });
     lock.Unlock();
@@ -603,8 +603,7 @@ int Compare(test::Context& ctx, ResolveFn ours, int cases) {
 
 // Wrong: the newest request first (the stamps' order reversed).
 std::uint32_t __fastcall WrongResolve(GameSettings* self, void* edx) {
-    auto* setups = reinterpret_cast<DirkPlayer*>(static_cast<std::uintptr_t>(
-        reinterpret_cast<watcom::VectorBase*>(&self->player_setups)->data));
+    DirkPlayer* setups = self->player_setups.Elements();
     std::uint32_t saved[6];
     for (std::uint32_t i = 0; i < 6; ++i) {
         saved[i] = setups[i].request74;

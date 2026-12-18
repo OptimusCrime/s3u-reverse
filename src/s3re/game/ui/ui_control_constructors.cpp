@@ -383,12 +383,12 @@ s3re::game::ui::CListView* __fastcall CListView_Construct(ui::CListView* control
         control->background_colour = 0;
             CallAt(kColumnVectorConstruct)(Address(&control->columns), nullptr, kInitialCapacity);
         control->columns.length = 0;
-        control->columns_grow = kGrowStep;
+        control->columns.grow = kGrowStep;
         control->columns.vtable = vtables::kListViewColumns;
         state = kListColumns;
             CallAt(kLineVectorConstruct)(Address(&control->lines), nullptr, kInitialCapacity);
         control->lines.length = 0;
-        control->lines_grow = kGrowStep;
+        control->lines.grow = kGrowStep;
         control->lines.vtable = vtables::kListViewLines;
         state = kListLines;
         control->cells.Construct(kSkipListLevels, kSkipListSize, 0);

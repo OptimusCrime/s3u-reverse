@@ -43,6 +43,12 @@ void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const msvc6::r
                                const msvc6::rtti::TypeDescriptor* targetType, std::int32_t isReference);
 }  // namespace s3re::msvc6
 
+namespace s3re::game {
+// ui/ui_list_vectors.cpp
+std::uint32_t __fastcall WCValOrderedVector_CColumn_IndexCheck(watcom::VectorBase* self, void*, std::int32_t index);
+std::uint32_t __fastcall WCValOrderedVector_CLine_IndexCheck(watcom::VectorBase* self, void*, std::int32_t index);
+}  // namespace s3re::game
+
 namespace s3re::game::ui::list_view {
 
 S3RE_CODE_CONSTANT std::uintptr_t kColumnIndexCheck = S3RE_CODE(0x00429180, WCValOrderedVector_CColumn_IndexCheck);    // WCValOrderedVector<CColumn>::IndexCheck (ours)
@@ -166,15 +172,16 @@ std::uint32_t InlineIndexNewBlock(Vector& vector, std::int32_t index) {
 }
 
 inline ListColumn& ColumnEntry(CListView* view, std::uint32_t index) {
-    return reinterpret_cast<ListColumn*>(view->columns.data)[index];
+    return view->columns[index];
 }
 inline ListLine& LineEntry(CListView* view, std::uint32_t index) {
-    return reinterpret_cast<ListLine*>(view->lines.data)[index];
+    return view->lines[index];
 }
 
 // The column through the called IndexCheck / the bare / the ordered variant.
 inline ListColumn& ColumnChecked(CListView* view, std::uint32_t index) {
-    return ColumnEntry(view, CallAt(kColumnIndexCheck)(reinterpret_cast<std::uintptr_t>(&view->columns), nullptr, index));
+    return ColumnEntry(view, S3RE_CALL(kColumnIndexCheck, WCValOrderedVector_CColumn_IndexCheck)(
+                                 &view->columns, nullptr, static_cast<std::int32_t>(index)));
 }
 inline ListColumn& ColumnBare(CListView* view, std::uint32_t index) {
     return ColumnEntry(view, InlineIndex(view->columns, static_cast<std::int32_t>(index), kColumnBareResize,
@@ -185,7 +192,8 @@ inline ListColumn& ColumnOrdered(CListView* view, std::uint32_t index) {
                                          Resize::kOrdered));
 }
 inline ListLine& LineChecked(CListView* view, std::uint32_t index) {
-    return LineEntry(view, CallAt(kLineIndexCheck)(reinterpret_cast<std::uintptr_t>(&view->lines), nullptr, index));
+    return LineEntry(view, S3RE_CALL(kLineIndexCheck, WCValOrderedVector_CLine_IndexCheck)(
+                               &view->lines, nullptr, static_cast<std::int32_t>(index)));
 }
 inline ListLine& LineBare(CListView* view, std::uint32_t index) {
     return LineEntry(view, InlineIndex(view->lines, static_cast<std::int32_t>(index), kLineBareResize, Resize::kBare));
@@ -201,33 +209,34 @@ inline std::uint32_t CellKey(std::uint32_t line, std::uint32_t column) { return 
 // else insert; both failing gives 0, whose slot read faults as the
 // original's).
 inline CScreenElement** CellSlot(CListView* view, std::uint32_t key) {
-    const auto cells = reinterpret_cast<std::uintptr_t>(&view->cells);
     view->cell_key = key;
-    std::uint32_t found = CallAt(kSkipFind)(cells, nullptr, Address(&view->cell_key));
-    if (found == 0) {
-        found = CallAt(kSkipInsert)(cells, nullptr, Address(&view->cell_key));
-        if (found == 0) {
+    std::uint32_t* found = view->cells.BaseFind(&view->cell_key);
+    if (found == nullptr) {
+        found = view->cells.BaseInsert(&view->cell_key);
+        if (found == nullptr) {
             return nullptr;
         }
     }
-    return reinterpret_cast<CScreenElement**>(found) - 1;
+    // The node's value (the element) is stored right before its key.
+    return reinterpret_cast<CScreenElement**>(found - 1);
 }
 
 inline CScreenElement* LookUpCell(CListView* view, std::uint32_t key) {
     return *static_cast<CScreenElement* volatile*>(CellSlot(view, key));
 }
 
-inline std::uint32_t DynamicCast(std::uint32_t object, std::uintptr_t target) {
-    return reinterpret_cast<std::uint32_t>(S3RE_CALL(kDynamicCast, msvc6::Rtti_DynamicCast)(
-        reinterpret_cast<void*>(object), 0,
+// dynamic_cast<target>(object) of a screen element (null when it isn't one).
+inline void* DynamicCast(CScreenElement* object, std::uintptr_t target) {
+    return S3RE_CALL(kDynamicCast, msvc6::Rtti_DynamicCast)(
+        object, 0,
         reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type_descriptor::kCScreenElement),
-        reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(target), 0));
+        reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(target), 0);
 }
 
 // The cell as a control of type `type`, whose class is Control.
 template <typename Control>
 Control* CellAs(CListView* view, std::uint32_t key, std::uintptr_t type) {
-    return reinterpret_cast<Control*>(DynamicCast(Address(LookUpCell(view, key)), type));
+    return static_cast<Control*>(DynamicCast(LookUpCell(view, key), type));
 }
 
 #if S3RE_WITH_TESTS

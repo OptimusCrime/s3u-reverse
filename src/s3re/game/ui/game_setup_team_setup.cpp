@@ -94,7 +94,7 @@ void UnwindVector(LocalVector& vector, int state) {
     if (state == 1) {
         S3RE_CALL(kOrderedVectorDestroy, watcom::StringVectorDestructor_409d50)(reinterpret_cast<s3re::watcom::VectorBase*>(&vector), nullptr);
     } else if (state >= 0) {
-        S3RE_CALL(kBareVectorDestroy, watcom::WCSkipNonTempBase_Destroy)(reinterpret_cast<std::uint32_t*>(&vector), nullptr);
+        S3RE_CALL(kBareVectorDestroy, watcom::WCSkipNonTempBase_Destroy)(&vector.vtable, nullptr);
     }
 }
 

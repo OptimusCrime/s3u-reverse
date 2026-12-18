@@ -250,17 +250,17 @@ void __fastcall CListBox_AddItem(ui::CListBox* self, void*, const s3re::msvc6::S
 void __fastcall CDropdown_SetSelection(CDropdown* self, void*, std::uint32_t index) {
     self->list.SetSelection(index, 1);
     const std::uint32_t selection = self->list.GetSelection();
-    auto& items = *reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(self->list.GetItems()));
+    auto& items = *self->list.GetItems();
     const std::uint32_t i = InlineIndex(items, static_cast<std::int32_t>(selection), kStringVectorResize, Resize::kBare);
     self->edit.SetText(ItemAt(items, i));
 }
 
 // Purpose: Fills a dropdown's list and shows its first entry (or nothing).
-void __fastcall CDropdown_SetItems(CDropdown* self, void*, std::uintptr_t items) {
-    self->list.SetItems(reinterpret_cast<const s3re::watcom::VectorBase*>(items));
+void __fastcall CDropdown_SetItems(CDropdown* self, void*, watcom::VectorBase* items) {
+    self->list.SetItems(items);
     self->list.listener = &self->list_callback;
     self->arrow.click_functor = &self->arrow_callback;
-    auto& entries = *reinterpret_cast<watcom::VectorBase*>(items);
+    watcom::VectorBase& entries = *items;
     const std::uint32_t count = entries.length;
     if (count != 0) {
         const std::uint32_t height =
@@ -274,7 +274,7 @@ void __fastcall CDropdown_SetItems(CDropdown* self, void*, std::uintptr_t items)
     String empty{};
     // Its allocator byte is the low byte of the argument (the compiler let
     // the empty allocator share the argument's stack slot).
-    empty.allocator = static_cast<std::uint8_t>(items);
+    empty.allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(items));
     BuildString(&empty, texts::kEmpty.c_str());
     self->edit.SetText(&empty);
     empty.Destroy();
@@ -500,7 +500,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         // fields are recorded, not its address.
         kit::Compare(
             ctx, "DropdownSetItems", cases, Dropdown,
-            [](std::uintptr_t base, test::Rng&) { return Original_CDropdown_SetItems(reinterpret_cast<CDropdown*>(base + kThis), nullptr, base + kItems); },
+            [](std::uintptr_t base, test::Rng&) { return Original_CDropdown_SetItems(reinterpret_cast<CDropdown*>(base + kThis), nullptr, reinterpret_cast<watcom::VectorBase*>(base + kItems)); },
             [&](std::uintptr_t base, test::Rng&) { return ours.dropdownItems(base + kThis, nullptr, base + kItems); },
             0xffffffffu, &Effect);
     }
@@ -541,7 +541,7 @@ std::uint32_t __fastcall WrongSelect(CDropdown* self, void* edx, std::uint32_t i
     return (CDropdown_SetSelection(reinterpret_cast<CDropdown*>(self), edx, index + 1), 0u);
 }
 std::uint32_t __fastcall WrongDropdownItems(std::uintptr_t self, void* edx, std::uintptr_t items) {
-    CDropdown_SetItems(reinterpret_cast<CDropdown*>(self), edx, items);
+    CDropdown_SetItems(reinterpret_cast<CDropdown*>(self), edx, reinterpret_cast<watcom::VectorBase*>(items));
     const std::uint32_t eax = 0;
     Field<std::uint32_t>(self, dropdown::kListHeight) += 1;
     return eax;

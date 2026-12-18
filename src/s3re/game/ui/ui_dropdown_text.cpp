@@ -143,7 +143,7 @@ std::uint32_t __fastcall CDropdown_OnListSelect(CDropdown* self, void*, std::uin
                                                 std::uint32_t index) {
     self->GroupVirtual().RemoveChild(self->list.Element());
     self->open = 0;
-    auto& items = *reinterpret_cast<watcom::StringVector*>(self->list.GetItems());
+    auto& items = *self->list.GetItems();
     const msvc6::String* const item = items.Strings() + StringIndex(items, static_cast<std::int32_t>(index));
     const std::uint32_t result = self->edit.SetText(item);
     ui::CFunctor* listener = self->listener;

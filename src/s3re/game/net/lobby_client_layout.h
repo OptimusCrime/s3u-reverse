@@ -10,6 +10,7 @@
 #include "game/class_types.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/thread_layout.h"
+#include "game/framework/virtuals.h"
 #include "game/net/lobby_udp_session_layout.h"
 #include "game/net/socket_address.h"
 #include "msvc6/string.h"
@@ -178,6 +179,9 @@ struct Group {
     framework::CMemoryBlock user_data;  // +0xf0 the bytes the group's owner gave it (the "user description" data)
     watcom::ValueVector<ImageDescription> images;        // +0x100 WCValOrderedVector<CImageDescription> (vtable 0x65d240)
 
+    // Slot 0 of its vtable is the deleting destructor.
+    framework::DestructorVirtuals& Virtual() { return *reinterpret_cast<framework::DestructorVirtuals*>(this); }
+
     // Shared members (game/net/lobby_group_access.h).
     const Group* ConstructDefault();  // Construct; the original passes its result on
     std::uint32_t IsValidEax() const;
@@ -233,6 +237,9 @@ struct ChatMessage {
     std::uint32_t unk08;   // +0x08
     msvc6::String text;    // +0x0c
     std::uint32_t unk1c;   // +0x1c
+
+    // Slot 0 of its vtable is the deleting destructor.
+    framework::DestructorVirtuals& Virtual() { return *reinterpret_cast<framework::DestructorVirtuals*>(this); }
 
     // Shared members (game/net/lobby_group_access.h).
     std::uint32_t GetMember4() const;

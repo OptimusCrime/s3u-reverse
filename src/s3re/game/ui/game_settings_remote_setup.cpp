@@ -503,7 +503,7 @@ std::uint8_t __fastcall GameSettings_RemoteSetup(
                             reinterpret_cast<void*>(static_cast<std::uintptr_t>(unused.data)));
                     }
                 },
-                [&] { S3RE_CALL(kVectorBaseDestroy, watcom::WCSkipNonTempBase_Destroy)(reinterpret_cast<std::uint32_t*>(&unused), nullptr); });
+                [&] { S3RE_CALL(kVectorBaseDestroy, watcom::WCSkipNonTempBase_Destroy)(&unused.vtable, nullptr); });
         },
         [&] { lock.Unlock(); });
     lock.Unlock();

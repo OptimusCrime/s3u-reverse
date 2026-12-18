@@ -80,7 +80,7 @@ ui::CScreenElement* ChildInlined(watcom::PtrVector& children, std::uint32_t inde
 }
 
 ui::CControl* AsControl(ui::CScreenElement* element) {
-    return reinterpret_cast<ui::CControl*>(DynamicCast(Address(element), type_descriptor::kCControl));
+    return static_cast<ui::CControl*>(DynamicCast(element, type_descriptor::kCControl));
 }
 
 }  // namespace

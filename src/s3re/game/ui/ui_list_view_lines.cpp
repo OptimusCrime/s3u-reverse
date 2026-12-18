@@ -178,14 +178,14 @@ void __fastcall CListView_AddLine(ui::CListView* self, void*, std::uint32_t heig
     auto* const added = reinterpret_cast<ListLine*>(&temporary);
     CallAt<Thiscall3>(kLineConstruct)(Address(added), nullptr, newLine, height, flag);
 
-    watcom::PtrVector& lines = self->lines;
+    watcom::ValueVector<ListLine>& lines = self->lines;
     auto index = static_cast<std::int32_t>(lines.length);
     if (index < 0) {
         index = 0;
     }
     bool room = true;
     if (lines.length == lines.capacity) {
-        const std::uint32_t step = self->lines_grow;
+        const std::uint32_t step = self->lines.grow;
         const std::uint32_t capacity = step + lines.capacity;
         room = step != 0 && CallAt(kLineBareResize)(reinterpret_cast<std::uintptr_t>(&lines), nullptr, capacity) != 0;
         if (room && lines.length > capacity) {
@@ -194,7 +194,7 @@ void __fastcall CListView_AddLine(ui::CListView* self, void*, std::uint32_t heig
     }
     if (room) {
         const std::uint32_t count = lines.length;
-        const auto entry = [&](std::uint32_t k) { return reinterpret_cast<ListLine*>(lines.data) + k; };
+        const auto entry = [&](std::uint32_t k) { return lines.Elements() + k; };
         if (static_cast<std::uint32_t>(index) == count) {
             ListLine* const at = entry(static_cast<std::uint32_t>(index));
             if (at != nullptr) {

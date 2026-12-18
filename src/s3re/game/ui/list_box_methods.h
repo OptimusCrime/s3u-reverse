@@ -16,7 +16,7 @@ s3re::game::ui::CListBox* __fastcall CListBox_Construct(s3re::game::ui::CListBox
 void __fastcall CListBox_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CListBox>* self, void* edx);
 std::int32_t __fastcall CListBox_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CListBox>* self, void* edx, s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);
 std::uint32_t __fastcall CListBox_FillBackground(s3re::game::ui::ElementThis<s3re::game::ui::CListBox>* self, void* edx, s3re::game::framework::CSurface* surface, const RECT* rect);
-std::uint32_t __fastcall CListBox_GetItems(s3re::game::ui::CListBox* self, void* edx);
+s3re::watcom::StringVector* __fastcall CListBox_GetItems(s3re::game::ui::CListBox* self, void* edx);
 std::uint32_t __fastcall CListBox_GetSelection(s3re::game::ui::CListBox* self, void* edx);
 std::uint32_t __fastcall CListBox_OnLButtonDown(s3re::game::ui::ElementThis<s3re::game::ui::CListBox>* self, void* edx, s3re::game::ui::Message message);
 std::uint32_t __fastcall CListBox_OnResized(s3re::game::ui::ElementThis<s3re::game::ui::CListBox>* self, void* edx, const RECT* rect, std::uint32_t delta);
@@ -48,7 +48,7 @@ __forceinline std::int32_t CListBox::Draw(s3re::game::framework::CSurface* surfa
 __forceinline std::uint32_t CListBox::FillBackground(s3re::game::framework::CSurface* surface, const RECT* rect) {
     return S3RE_CALL(0x00420340, s3re::game::CListBox_FillBackground)(s3re::game::ui::ElementPlace(this), nullptr, surface, rect);
 }
-__forceinline std::uint32_t CListBox::GetItems() {
+__forceinline s3re::watcom::StringVector* CListBox::GetItems() {
     return S3RE_CALL(0x0041f240, s3re::game::CListBox_GetItems)(this, nullptr);
 }
 __forceinline std::uint32_t CListBox::GetSelection() {

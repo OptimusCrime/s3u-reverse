@@ -85,9 +85,7 @@ constexpr std::uint32_t kTypeLocal = 1;
 constexpr std::uint32_t kTypeComputer = 2;
 
 const DirkPlayer* SetupAt(GameSettings* self, std::uint32_t index) {
-    return reinterpret_cast<const DirkPlayer*>(
-        InlinedVectorAt<sizeof(DirkPlayer), kSetupCopyConstruct, kSetupDestruct>(
-            reinterpret_cast<watcom::VectorBase*>(&self->player_setups), static_cast<std::int32_t>(index)));
+    return InlinedVectorAt<kSetupCopyConstruct, kSetupDestruct>(&self->player_setups, static_cast<std::int32_t>(index));
 }
 
 std::uint32_t SetupType(const DirkPlayer* setup) {
@@ -100,18 +98,17 @@ S3RE_CODE_CONSTANT std::uintptr_t kTeamResize = S3RE_CODE(0x00437d00, TeamVector
 S3RE_CODE_CONSTANT std::uintptr_t kTeamResizeClamp = S3RE_CODE(0x004382a0, TeamVector_ResizeClampLength);  // GameSetup_sub_4382a0 (a team vector resize; original)
 S3RE_CODE_CONSTANT std::uintptr_t kPlayerResize = S3RE_CODE(0x00437820, PlayerVector_Resize);     // WCValOrderedVector<CPlayer>::resize (verified)
 
-bool TeamTest(std::uintptr_t team, std::int32_t a, std::int32_t b, std::int32_t c, std::int32_t d) {
-    return (reinterpret_cast<CTeam*>(team)->FitsPlayerCounts(a, b, c, d) & 0xff) != 0;
+bool TeamTest(CTeam* team, std::int32_t a, std::int32_t b, std::int32_t c, std::int32_t d) {
+    return (team->FitsPlayerCounts(a, b, c, d) & 0xff) != 0;
 }
 
-std::uintptr_t CheckedTeam(watcom::VectorBase* teams, std::int32_t index) {
+CTeam* CheckedTeam(watcom::ValueVector<CTeam>* teams, std::int32_t index) {
     const std::int32_t checked = S3RE_CALL(kTeamIndexCheck, TeamVector_Index)(teams, nullptr, index);
-    return static_cast<std::uintptr_t>(teams->data + static_cast<std::uint32_t>(checked) * sizeof(CTeam));
+    return teams->Elements() + checked;
 }
 
 DirkPlayer* GrowingSetupAt(GameSettings* self, std::int32_t index) {
-    return reinterpret_cast<DirkPlayer*>(InlinedVectorAtResize<sizeof(DirkPlayer), kPlayerResize, true>(
-        reinterpret_cast<watcom::VectorBase*>(&self->player_setups), index));
+    return InlinedVectorAtResize<kPlayerResize, true>(&self->player_setups, index);
 }
 
 // TeamLayoutKind's results.
@@ -132,7 +129,7 @@ constexpr std::uint32_t kOther = 0x100;
 // Purpose: Classifies how the players are split into teams (probably which
 // team modes the game launch dialog and the lobby can offer).
 std::uint32_t __fastcall GameSettings_TeamLayoutKind(GameSettings* self, void*) {
-    watcom::VectorBase* teams = &self->teams;
+    watcom::ValueVector<CTeam>* teams = &self->teams;
     if (teams->length == 2) {
         bool pairs = true;
         bool twoTwo = true;
@@ -146,9 +143,9 @@ std::uint32_t __fastcall GameSettings_TeamLayoutKind(GameSettings* self, void*) 
             threeFour = TeamTest(CheckedTeam(teams, index), 3, 4, 0, 0) && threeFour;
             fiveUp = TeamTest(CheckedTeam(teams, index), 5, -1, 0, 0) && fiveUp;
             if (i == 0) {
-                split = TeamTest(InlinedVectorAtResize<sizeof(CTeam), kTeamResizeClamp, false>(teams, 0), 1, -1, 0, 0) && split;
+                split = TeamTest(InlinedVectorAtResize<kTeamResizeClamp, false>(teams, 0), 1, -1, 0, 0) && split;
             } else if (i == 1) {
-                split = TeamTest(InlinedVectorAtResize<sizeof(CTeam), kTeamResizeClamp, false>(teams, 1), 0, 0, 1, -1) && split;
+                split = TeamTest(InlinedVectorAtResize<kTeamResizeClamp, false>(teams, 1), 0, 0, 1, -1) && split;
             }
         }
         if (pairs) {
@@ -174,8 +171,8 @@ std::uint32_t __fastcall GameSettings_TeamLayoutKind(GameSettings* self, void*) 
     bool allOneUp = true;
     for (std::uint32_t i = 0; i < teams->length; ++i) {
         const auto index = static_cast<std::int32_t>(i);
-        singles = TeamTest(InlinedVectorAtResize<sizeof(CTeam), kTeamResize, true>(teams, index), 1, 1, 0, 0) && singles;
-        allOneUp = TeamTest(InlinedVectorAtResize<sizeof(CTeam), kTeamResize, true>(teams, index), 1, -1, 0, 0) && allOneUp;
+        singles = TeamTest(InlinedVectorAtResize<kTeamResize, true>(teams, index), 1, 1, 0, 0) && singles;
+        allOneUp = TeamTest(InlinedVectorAtResize<kTeamResize, true>(teams, index), 1, -1, 0, 0) && allOneUp;
     }
     if (singles) {
         return team_layout::kSinglesOrNone;
@@ -235,8 +232,7 @@ std::uint32_t __fastcall GameSettings_ComputerPlayerCount(GameSettings* self, vo
 // dialog's player rows).
 CTeam* __fastcall GameSettings_TeamAt(GameSettings* self, void*, std::int32_t index) {
     GameLock lock(&self->lock);
-    return reinterpret_cast<CTeam*>(
-        InlinedVectorAt<sizeof(CTeam), kTeamCopyConstruct, kTeamDestruct>(&self->teams, index));
+    return InlinedVectorAt<kTeamCopyConstruct, kTeamDestruct>(&self->teams, index);
 }
 
 using CountFn = std::uint32_t(__fastcall*)(GameSettings* self, void* edx);

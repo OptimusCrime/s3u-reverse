@@ -14,6 +14,7 @@
 #include "msvc6/wstring.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/skip_list.h"
+#include "watcom/value_vectors.h"
 
 #include <windows.h>
 
@@ -200,8 +201,7 @@ struct CListBox : CGroupControl {
     std::int32_t visible;            // 0x414
     std::int32_t selection;          // 0x418 -1 = none
     std::uint32_t max_items;         // 0x41c
-    watcom::PtrVector items;         // 0x420 of msvc6::String
-    std::uint32_t items_grow;        // 0x438
+    watcom::StringVector items;      // 0x420 (its grow at 0x438)
     std::uint8_t pad43c[4];
 
     // <generated methods: python tools/class_methods.py gen>
@@ -211,7 +211,7 @@ struct CListBox : CGroupControl {
     void Destroy();
     std::int32_t Draw(s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);
     std::uint32_t FillBackground(s3re::game::framework::CSurface* surface, const RECT* rect);
-    std::uint32_t GetItems();
+    s3re::watcom::StringVector* GetItems();
     std::uint32_t GetSelection();
     std::uint32_t OnLButtonDown(s3re::game::ui::Message message);
     std::uint32_t OnResized(const RECT* rect, std::uint32_t delta);
@@ -276,10 +276,8 @@ struct CListView : CGroupControl {
     ui::CFunctor* scroll_listener;     // 0x0bc
     ui::CFunctor* cell_listener;       // 0x0c0 told (view, line, column)
     std::uint32_t background_colour;   // 0x0c4
-    watcom::PtrVector columns;         // 0x0c8 of ListColumn
-    std::uint32_t columns_grow;        // 0x0e0
-    watcom::PtrVector lines;           // 0x0e4 of CListView::CLine
-    std::uint32_t lines_grow;          // 0x0fc
+    watcom::ValueVector<ListColumn> columns;  // 0x0c8 (its grow at 0x0e0)
+    watcom::ValueVector<ListLine> lines;      // 0x0e4 of CListView::CLine (its grow at 0x0fc)
     watcom::SkipNonTempBase cells;     // 0x100 WCValSkipListDict<int, CScreenElement*>, key line << 16 | column
     std::uint32_t cell_key;            // 0x178 the key of the last lookup
     std::uint32_t unk17c;
@@ -461,7 +459,7 @@ struct CDropdown : ui::CGroupControl {
     std::uint32_t OnResized(const RECT* rect, std::uint32_t arg3);
     std::uint32_t SetEnabled(std::uint32_t enabled);
     std::uint32_t SetFlag1F(std::uint32_t flag);
-    void SetItems(std::uintptr_t items);
+    void SetItems(s3re::watcom::VectorBase* items);
     void SetSelection(std::uint32_t index);
     // </generated methods>
 };

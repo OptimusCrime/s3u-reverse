@@ -470,8 +470,7 @@ std::uint32_t __fastcall CConnectionDialog_OnIdle(CConnectionDialog* self, void*
         // 0x47e482
         Lock(self, &f.lockB);
         state = 9;
-        const auto* const items = reinterpret_cast<const watcom::VectorBase*>(
-            static_cast<std::uintptr_t>(self->provider_list->GetItems()));
+        const watcom::VectorBase* const items = self->provider_list->GetItems();
         if (items->length == 0 && self->shared->net_state >= static_cast<std::int32_t>(MenuNetState::kIdle)) {
             FillConnections(self, f);
         }

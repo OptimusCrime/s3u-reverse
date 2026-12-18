@@ -480,7 +480,7 @@ s3re::game::ui::CListBox* __fastcall CListBox_Construct(ui::CListBox* control, v
         control->max_items = kNone;
             CallAt(kItemsConstruct)(Address(&control->items), nullptr, kItemsCapacity);
         control->items.length = 0;
-        control->items_grow = kItemsGrowStep;
+        control->items.grow = kItemsGrowStep;
         control->items.vtable = vtables::kWCValOrderedVector_String;
         ui::StoreVtables(control, vtables::kCListBox, vtables::kCListBox_group, vtables::kCListBox_element);
         state = kListItems;

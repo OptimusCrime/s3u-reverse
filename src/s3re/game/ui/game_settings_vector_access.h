@@ -13,6 +13,7 @@
 // vtable slot 1 is called with 0 and the length set to 1. The library's
 // empty error hooks (0x59f200) on the way are left out.
 
+#include "game/framework/game_new.h"
 #include "msvc6/game_heap.h"
 #include "watcom/vector_base.h"
 
@@ -20,42 +21,36 @@
 
 namespace s3re::game {
 
-template <std::uint32_t ElementSize, S3RE_CODE_PARAM CopyConstruct, S3RE_CODE_PARAM Destruct>
-std::uintptr_t InlinedVectorAt(watcom::VectorBase* vector, std::int32_t index) {
-    using CopyFn = void*(__fastcall*)(void* self, void* edx, const void* from);
-    using DestroyFn = void(__fastcall*)(void* self, void* edx);
-    using NotifyFn = void(__fastcall*)(void* self, void* edx, std::uint32_t argument);
-    auto at = [](std::uint32_t data, std::int32_t i) {
-        return static_cast<std::uintptr_t>(data + static_cast<std::uint32_t>(i) * ElementSize);
-    };
+template <S3RE_CODE_PARAM CopyConstruct, S3RE_CODE_PARAM Destruct, typename T>
+T* InlinedVectorAt(watcom::ValueVector<T>* vector, std::int32_t index) {
+    using CopyFn = void*(__fastcall*)(T* self, void* edx, const T* from);
+    using DestroyFn = void(__fastcall*)(T* self, void* edx);
     const std::uint32_t length = vector->length;
     const auto last = static_cast<std::int32_t>(length - 1);
     if (index >= 0 && index <= last) {
-        return at(vector->data, index);
+        return vector->Elements() + index;
     }
     if (length != 0) {
-        return at(vector->data, index < 0 ? 0 : last);
+        return vector->Elements() + (index < 0 ? 0 : last);
     }
     if (vector->capacity == 0) {
         const std::int32_t keep = vector->filled < 1 ? vector->filled : 1;
-        void* block = msvc6::GameOperatorNew(ElementSize);
+        T* const block = framework::AllocateObject<T>(sizeof(T));
         if (block == nullptr) {
-            return at(vector->data, 0);
+            return vector->Elements();
         }
-        const auto blockAddress = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(block));
         for (std::int32_t i = 0; i < keep; ++i) {
-            const std::uintptr_t to = at(blockAddress, i);
-            if (to != 0) {  // (placement new's check)
-                reinterpret_cast<CopyFn>(CopyConstruct)(reinterpret_cast<void*>(to), nullptr,
-                                                        reinterpret_cast<const void*>(at(vector->data, i)));
+            T* const to = block + i;
+            if (to != nullptr) {  // (placement new's check)
+                reinterpret_cast<CopyFn>(CopyConstruct)(to, nullptr, vector->Elements() + i);
             }
         }
         for (std::int32_t i = 0; i < vector->filled; ++i) {
-            reinterpret_cast<DestroyFn>(Destruct)(reinterpret_cast<void*>(at(vector->data, i)), nullptr);
+            reinterpret_cast<DestroyFn>(Destruct)(vector->Elements() + i, nullptr);
         }
-        msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(vector->data)));
+        msvc6::GameOperatorDelete(vector->Elements());
         vector->filled = keep;
-        vector->data = blockAddress;
+        vector->SetElements(block);
         vector->capacity = 1;
         if (vector->length > 1) {  // (the length is 0 here, so never)
             vector->length = 1;
@@ -63,31 +58,27 @@ std::uintptr_t InlinedVectorAt(watcom::VectorBase* vector, std::int32_t index) {
     }
     vector->LengthChanged();
     vector->length = 1;
-    return at(vector->data, 0);
+    return vector->Elements();
 }
 
 // The variant that grows an empty vector without capacity through an
 // out-of-line resize(1) (0x437d00 / 0x437820 / 0x4382a0 / 0x438070, by the
 // element type): when that returns 0, element 0 of the old block; with
 // `ClampLength`, a length above 1 afterwards becomes 1 (never: it is 0).
-template <std::uint32_t ElementSize, S3RE_CODE_PARAM Resize, bool ClampLength>
-std::uintptr_t InlinedVectorAtResize(watcom::VectorBase* vector, std::int32_t index) {
-    using ResizeFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t length);
-    using NotifyFn = void(__fastcall*)(void* self, void* edx, std::uint32_t argument);
-    auto at = [vector](std::int32_t i) {
-        return static_cast<std::uintptr_t>(vector->data + static_cast<std::uint32_t>(i) * ElementSize);
-    };
+template <S3RE_CODE_PARAM Resize, bool ClampLength, typename T>
+T* InlinedVectorAtResize(watcom::ValueVector<T>* vector, std::int32_t index) {
+    using ResizeFn = std::uint32_t(__fastcall*)(watcom::VectorBase* self, void* edx, std::uint32_t length);
     const std::uint32_t length = vector->length;
     const auto last = static_cast<std::int32_t>(length - 1);
     if (index >= 0 && index <= last) {
-        return at(index);
+        return vector->Elements() + index;
     }
     if (length != 0) {
-        return at(index < 0 ? 0 : last);
+        return vector->Elements() + (index < 0 ? 0 : last);
     }
     if (vector->capacity == 0) {
         if (reinterpret_cast<ResizeFn>(Resize)(vector, nullptr, 1) == 0) {
-            return at(0);
+            return vector->Elements();
         }
         if (ClampLength && vector->length > 1) {
             vector->length = 1;
@@ -95,7 +86,7 @@ std::uintptr_t InlinedVectorAtResize(watcom::VectorBase* vector, std::int32_t in
     }
     vector->LengthChanged();
     vector->length = 1;
-    return at(0);
+    return vector->Elements();
 }
 
 }  // namespace s3re::game

@@ -390,16 +390,16 @@ s3re::game::CMapSelectDialog* __fastcall CMapSelectDialog_Construct(CMapSelectDi
     for (int k = 0; k < 4; ++k) {
         AppendText(&items, TextAddress(dialog, g_randomMapSymmetryTexts.get()[k]), allocator);
     }
-    dialog->symmetry_dropdown.SetItems(Address(&items));
+    dialog->symmetry_dropdown.SetItems(&items);
     EmptyStringVector(&items);
     AppendText(&items, TextAddress(dialog, msd::kCombo2Text), allocator);
-    dialog->detail_dropdown.SetItems(Address(&items));
+    dialog->detail_dropdown.SetItems(&items);
     EmptyStringVector(&items);
     for (std::int32_t size = msd::kMinMapSize; size <= msd::kMaxMapSize; size += msd::kMapSizeStep) {
         S3RE_CALL_AS(msd::kSprintf, msvc6::Crt_sprintf, SprintfFn)(buffer, texts::kIntFormat.c_str(), size);
         AppendText(&items, buffer, allocator);
     }
-    dialog->size_dropdown.SetItems(Address(&items));
+    dialog->size_dropdown.SetItems(&items);
 
     // 0x4814e0..0x481633: the dialog's children, Cancel, the first list.
     dialog->AddChild(dialog->ok_button.Element());

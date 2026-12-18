@@ -329,12 +329,12 @@ TYPES = {"menus::CNetThread": "s3re::game::menus::CNetThread", "CGameThread": "s
          "CGraphicsData": "s3re::game::gfx::CGraphicsData", "menus::CDrawThread": "s3re::game::menus::CDrawThread",
          "MenuSharedData": "s3re::game::MenuSharedData", "CSurface": "s3re::game::framework::CSurface",
          "SurfaceDesc": "s3re::game::ddraw::SurfaceDesc", "Guid": "s3re::game::framework::Guid", "String": "s3re::msvc6::String", "WString": "s3re::msvc6::WString",
-         "CMapFile": "s3re::game::fileformats::CMapFile", "VectorBase": "s3re::watcom::VectorBase",
+         "CMapFile": "s3re::game::fileformats::CMapFile", "VectorBase": "s3re::watcom::VectorBase", "StringVector": "s3re::watcom::StringVector",
          "PtrVector": "s3re::watcom::PtrVector", "TerrainGrid": "s3re::game::TerrainGrid",
          "MapEffect": "s3re::game::layout::MapEffect", "CGameData": "s3re::game::CGameData",
          "DrawDataView": "s3re::game::DrawDataView", "SiteTree": "s3re::game::ai::SiteTree",
          "SiteTreeNode": "s3re::game::ai::SiteTreeNode", "AiArea": "s3re::game::ai::AiArea",
-         "WrappedPos": "s3re::game::ai::WrappedPos", "DirkPlayer": "s3re::game::DirkPlayer",
+         "WrappedPos": "s3re::game::ai::WrappedPos", "DirkPlayer": "s3re::game::DirkPlayer", "GameSettings": "s3re::game::GameSettings",
          "ListColumn": "s3re::game::ListColumn", "ListLine": "s3re::game::ListLine",
          "CEditControl": "s3re::game::ui::CEditControl", "CStaticText": "s3re::game::ui::CStaticText",
          "CImageButton": "s3re::game::ui::CImageButton", "CUpDown": "s3re::game::CUpDown",
@@ -563,7 +563,8 @@ RENAMED_FUNCTIONS = {"Win32_CLock_Construct": "Lock", "Win32_CLock_Destroy": "Un
 # Functions the linker folded: one body, which the original calls for the member
 # at that offset of many classes. {class: {method: (function, address)}}
 SHARED_GETTERS = {
-    "DirkPlayer": {"IsLocal": ("CSoundData_IsEnabled", 0x005ff4d0)},
+    "DirkPlayer": {"IsLocal": ("CSoundData_IsEnabled", 0x005ff4d0),
+                   "GetRequestStamp": ("GameSettings_StartGoods", 0x00412300)},
     "CSiedlerMainWindowFields": {"IsRightButtonHeld": ("GameConfig_HasDirectDraw", 0x004120d0)},
     "LobbyIdObject": {"GetId": ("Folded_GetMember4", 0x00618250)},
     "CInternetHandle": {"GetHandle": ("Folded_GetMember4", 0x00618250)},

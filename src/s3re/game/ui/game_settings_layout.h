@@ -120,6 +120,7 @@ struct DirkPlayer {
     void TypeChatKey(std::uint32_t ch);
     std::uint32_t Value58();
     std::uint8_t IsLocal() const;
+    std::uint32_t GetRequestStamp() const;
     // </generated methods>
 };
 static_assert(sizeof(DirkPlayer) == 0xcc);
@@ -155,7 +156,7 @@ struct CTeam {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t AddPlayerId(std::int32_t id);
-    void AddWaitingPlayer(std::uint32_t player);
+    void AddWaitingPlayer(const s3re::game::DirkPlayer* player);
     void CheckClans(std::uint32_t arg2);
     std::uint32_t FirstClan();
     std::uint32_t FitsPlayerCounts(std::int32_t minHumans, std::int32_t maxHumans, std::int32_t minComputers, std::int32_t maxComputers);
@@ -231,6 +232,7 @@ struct GameSettings {
     std::uint8_t ByClan() const;
     void ClearSlotInfosRequested();
     std::uint32_t ComputerPlayerCount();
+    s3re::game::GameSettings* Construct();
     void DeleteMapFile();
     void DestroyPlayer(std::uint32_t id, std::uint32_t flag);
     void Destruct();

@@ -145,8 +145,7 @@ void __fastcall GameSettings_Reset(GameSettings* self, void*) {
     self->by_clan = 0;
     S3RE_CALL(kTeamVectorResize, TeamVector_Resize)(&self->teams, nullptr, 0);
     self->teams.length = 0;
-    S3RE_CALL(kPlayerVectorResize, PlayerVector_Resize)(reinterpret_cast<watcom::VectorBase*>(&self->player_setups),
-                                                        nullptr, 0);
+    S3RE_CALL(kPlayerVectorResize, PlayerVector_Resize)(&self->player_setups, nullptr, 0);
     self->player_setups.length = 0;
     self->start_goods = 0;
     self->local_player_id = kNoPlayer;
@@ -186,7 +185,7 @@ GameSettings* __fastcall GameSettings_Construct(GameSettings* self, void*) {
     self->teams.grow = kGrowStep;
     self->teams.vtable = vtables::kWCValSortedVector_CTeam;
     S3RE_CALL(kPlayerVectorConstruct, watcom::BareVectorConstructor_4377a0)(
-        reinterpret_cast<watcom::VectorBase*>(&self->player_setups), nullptr, kInitialCapacity);
+        &self->player_setups, nullptr, kInitialCapacity);
     self->player_setups.length = 0;
     self->player_setups.grow = kGrowStep;
     self->player_setups.vtable = vtables::kWCValOrderedVector_CPlayer;
@@ -209,7 +208,7 @@ void __fastcall GameSettings_Destruct(GameSettings* self, void*) {
     self->net_ids.Destroy();
     self->player_setups.vtable = vtables::kWCVectorBase_CPlayer;
     S3RE_CALL(kPlayerVectorDestruct, watcom::VectorDestructor_4146d0)(
-        reinterpret_cast<watcom::VectorBase*>(&self->player_setups), nullptr);
+        &self->player_setups, nullptr);
     watcom::DestroyVector(
         &self->teams, vtables::kWCBareVectorBase_CTeam, vtables::kWCExcept, kTeamBytes, [](std::uint32_t team) {
             S3RE_CALL(kTeamDeletingDestructor, msvc6::ScalarDeletingDestructor_414b90)(

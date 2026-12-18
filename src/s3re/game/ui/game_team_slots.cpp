@@ -154,11 +154,11 @@ std::uint32_t __fastcall CTeam_FitsPlayerCounts(CTeam* self, void*, std::int32_t
 
 // Purpose: Puts a player on a team's waiting list (team changes in the
 // game setup).
-void __fastcall CTeam_AddWaitingPlayer(CTeam* self, void*, std::uint32_t player) {
+void __fastcall CTeam_AddWaitingPlayer(CTeam* self, void*, const DirkPlayer* player) {
     watcom::VectorBase& players = self->players;
     S3RE_CALL(kPlayerVectorInsertAt, PlayerVector_InsertAt)(&players,
                                                                    nullptr, players.length,
-                                                                   reinterpret_cast<const void*>(player));
+                                                                   player);
 }
 
 // Purpose: Moves a team's waiting players into its free (human) slots,
@@ -306,7 +306,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     kit::Compare(
         ctx, "AddWaitingPlayer", cases, SetUp,
         [](std::uintptr_t base, test::Rng&) {
-            return Original_CTeam_AddWaitingPlayer(reinterpret_cast<s3re::game::CTeam*>(base + kThis), nullptr, static_cast<std::uint32_t>(base + 0x3000));
+            return Original_CTeam_AddWaitingPlayer(reinterpret_cast<s3re::game::CTeam*>(base + kThis), nullptr, reinterpret_cast<const DirkPlayer*>(base + 0x3000));
         },
         [&](std::uintptr_t base, test::Rng&) {
             return ours.add(reinterpret_cast<s3re::game::CTeam*>(base + kThis), nullptr, static_cast<std::uint32_t>(base + 0x3000));

@@ -72,8 +72,6 @@ constexpr std::uintptr_t kLogSlot = 0x004a01c0;           // Dirk::CPlayer::LogS
 constexpr std::size_t kFindSlot = 3;                      // the vector's find(value*, occurrence, index*)
 constexpr std::uint32_t kFindOccurrence = 3;              // (as the original passes it)
 constexpr std::int32_t kNoParty = -1;
-constexpr std::uint32_t kTeamBytes = 0x40;   // sizeof(Dirk::CTeam)
-constexpr std::uint32_t kSetupBytes = 0xcc;  // sizeof(DirkPlayer)
 
 std::uint32_t Dword09(const SlotInfo& info) {
     std::uint32_t value;
@@ -87,14 +85,12 @@ std::uint32_t CallThis(F address, std::uintptr_t self, Args... args) {
     return reinterpret_cast<Fn>(address)(self, nullptr, args...);
 }
 
-watcom::VectorBase* Teams(GameSettings* self) { return &self->teams; }
-watcom::VectorBase* Setups(GameSettings* self) {
-    return reinterpret_cast<watcom::VectorBase*>(&self->player_setups);
-}
+watcom::ValueVector<CTeam>* Teams(GameSettings* self) { return &self->teams; }
+PlayerSetupVector* Setups(GameSettings* self) { return &self->player_setups; }
 
 // Adds teams until `party` is a valid team index, then puts the slot into it.
 void JoinTeam(GameSettings* self, std::uint32_t party, std::uint32_t slot) {
-    watcom::VectorBase* teams = Teams(self);
+    watcom::ValueVector<CTeam>* teams = Teams(self);
     while (party >= teams->length) {
         alignas(4) CTeam team;
         S3RE_CALL(kTeamConstruct, CTeam_ConstructId)(&team, nullptr,
@@ -106,9 +102,7 @@ void JoinTeam(GameSettings* self, std::uint32_t party, std::uint32_t slot) {
         S3RE_CALL(kTeamInsertAt, TeamVector_InsertAt)(teams, nullptr, index, &team);
         S3RE_CALL(kTeamDestroy, CTeam_Destroy)(&team, nullptr);
     }
-    const std::uintptr_t entry =
-        InlinedVectorAtResize<kTeamBytes, kTeamResize, false>(teams, static_cast<std::int32_t>(party));
-    reinterpret_cast<CTeam*>(entry)->AddPlayerId(slot);
+    InlinedVectorAtResize<kTeamResize, false>(teams, static_cast<std::int32_t>(party))->AddPlayerId(slot);
 }
 
 }  // namespace
@@ -120,18 +114,18 @@ std::uint32_t __fastcall GameSettings_ApplySlotInfo(GameSettings* self, void*, S
                                                     std::uint32_t isLocal) {
     const std::uint32_t slot = info.slot;
     const auto index = static_cast<std::int32_t>(slot);
-    watcom::VectorBase* setups = Setups(self);
+    PlayerSetupVector* setups = Setups(self);
     const auto checked = static_cast<std::uint32_t>(
         static_cast<std::uint32_t>(S3RE_CALL(kPlayerIndexCheck, PlayerVector_Index)(setups, nullptr, static_cast<std::int32_t>(slot))));
-    DirkPlayer* const setup = reinterpret_cast<DirkPlayer*>(setups->data + checked * kSetupBytes);
+    DirkPlayer* const setup = setups->Elements() + checked;
     if (static_cast<std::int32_t>(setup->Party()) == kNoParty) {
         JoinTeam(self, info.party, slot);
     }
-    DirkPlayer* const forSet = reinterpret_cast<DirkPlayer*>(InlinedVectorAtResize<kSetupBytes, kSetupResize, false>(setups, index));
+    DirkPlayer* const forSet = InlinedVectorAtResize<kSetupResize, false>(setups, index);
     S3RE_CALL(kSetupSet, DirkPlayer_SetHook)(forSet, nullptr, info.type, 0u, info.party, info.race, Dword09(info), info.a, info.b, info.c, info.colour);
-    auto* forAttach = reinterpret_cast<DirkPlayer*>(InlinedVectorAtResize<kSetupBytes, kSetupResize, false>(setups, index));
+    auto* forAttach = InlinedVectorAtResize<kSetupResize, false>(setups, index);
     forAttach->AttachNetPlayer(static_cast<std::uint32_t>(info.id), info.netId, netPlayer, isLocal);
-    const DirkPlayer* const forLog = reinterpret_cast<const DirkPlayer*>(InlinedVectorAtResize<kSetupBytes, kSetupResizeClamp, true>(setups, index));
+    const DirkPlayer* const forLog = InlinedVectorAtResize<kSetupResizeClamp, true>(setups, index);
     const std::uint32_t eax = forLog->LogSlot();
     const auto local = static_cast<std::uint8_t>(isLocal);
     if (local != 0) {

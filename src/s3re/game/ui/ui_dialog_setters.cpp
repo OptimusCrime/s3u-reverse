@@ -197,8 +197,8 @@ framework::CSurface* __fastcall CStaticSurface_GetSurface(ui::CStaticSurface* se
 }
 
 // Purpose: The item strings of a list box.
-std::uint32_t __fastcall CListBox_GetItems(ui::CListBox* self, void*) {
-    return reinterpret_cast<std::uint32_t>(&self->items);
+watcom::StringVector* __fastcall CListBox_GetItems(ui::CListBox* self, void*) {
+    return &self->items;
 }
 
 // Purpose: The selected item of a list box (-1: none).

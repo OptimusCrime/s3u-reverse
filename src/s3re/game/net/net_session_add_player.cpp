@@ -68,8 +68,7 @@
 namespace s3re::game {
 std::uint32_t __fastcall GameSettings_TeamCount(::s3re::game::GameSettings* self,
                                                 void*);  // game/ui/game_settings_access.cpp
-std::uint32_t __fastcall GameSettings_StartGoods(const ::s3re::game::GameSettings* self,
-                                                 void*);  // game/ui/game_settings.cpp
+std::uint32_t __fastcall GameSettings_StartGoods(const GameSettings* self, void*);  // game/ui/game_settings.cpp
 std::uint32_t __fastcall GameSettings_ValueC8(::s3re::game::GameSettings* self,
                                               void*);  // game/ui/game_settings_access.cpp
 std::uint32_t __fastcall GameSettings_NgoTimeout(const ::s3re::game::GameSettings* self,

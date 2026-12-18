@@ -91,7 +91,7 @@ msvc6::String* __fastcall StringDictIter_Value(std::uintptr_t self, void*, msvc6
 // ui/ui_dialog_setters.cpp
 // ui/ui_dropdown_text.cpp
 // ui/ui_list_items.cpp
-void __fastcall CDropdown_SetItems(CDropdown* self, void*, std::uintptr_t items);
+void __fastcall CDropdown_SetItems(CDropdown* self, void*, watcom::VectorBase* items);
 // ui/ui_list_selection.cpp
 // ui/ui_list_view_cells.cpp
 // ui/ui_list_view_lines.cpp
@@ -377,7 +377,7 @@ std::uint32_t __fastcall CGameSetupDialog_UpdateControls(CGameSetupDialog* self,
 
         // 0x48973e: the dropdowns and up-downs.
         const bool locked = self->teams_locked != 0;
-        self->team_variant_dropdown.SetItems(reinterpret_cast<std::uintptr_t>(&f.items));
+        self->team_variant_dropdown.SetItems(&f.items);
         Enable(&self->goods_dropdown, !locked);
         self->team_setup_dropdown.SetSelection(self->team_setup);
         Enable(&self->team_setup_dropdown, self->teams_locked == 0);

@@ -114,6 +114,7 @@
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "watcom/vector_base.h"
+#include "watcom/error_hook.h"
 #include "watcom/skip_list.h"
 
 #include <cstddef>
@@ -267,7 +268,7 @@ std::uint32_t CheckIndex(Vector& vector, std::int32_t index, std::uint32_t bareR
             vector.length = 1;
         }
     }
-    watcom::VectorAt(address).LengthChanged(0);
+    vector.Virtual().LengthChanged(0);
     vector.length = 1;
     return 0;
 }
@@ -414,8 +415,9 @@ void __fastcall CLobbyManager_SendGroupChat(CLobbyManager* self, void*, const ms
     if (self->suspended != 0) {
         return;
     }
-    const std::uint32_t eax = CallThis(callee::kIsSet, reinterpret_cast<std::uintptr_t>(&self->chat_group));
-    (eax & 0xff) != 0 ? self->client->SendChatMessage(&self->chat_group, text) : eax;
+    if (self->chat_group.IsJoined()) {
+        self->client->SendChatMessage(&self->chat_group, text);
+    }
 }
 
 // Purpose: Hands the chat messages received since the last call to the
@@ -441,10 +443,9 @@ lobby::ChatMessageVector* __fastcall CLobbyManager_TakeChatMessages(CLobbyManage
     // The temporary's destructor (WCBareVectorBase<CChatMessage>).
     temporary.vtable = vtables::kWCBareVectorBase_CChatMessage;
     if (temporary.data != 0) {
-        using DestructorFn = std::uint32_t(__fastcall*)(lobby::ChatMessage*, void*, std::uint32_t);
         lobby::ChatMessage* const elements = temporary.Elements();
         for (std::int32_t i = 0; i < static_cast<std::int32_t>(temporary.length); ++i) {
-            (*reinterpret_cast<DestructorFn*>(elements[i].vtable))(&elements[i], nullptr, 0);
+            elements[i].Virtual().DeletingDestructor(0);
         }
         using DeleteFn = void(__cdecl*)(void*);
         msvc6::GameOperatorDelete(elements);
@@ -654,12 +655,10 @@ void __fastcall CLobbyDialog_CloseDownloadDialog(CLobbyDialog* self, void*) {
     if (self->download == nullptr) {
         return;
     }
-    std::uint32_t eax = CallThis(callee::kFtpIsClosed, reinterpret_cast<std::uintptr_t>(self->download));
-    if (static_cast<std::uint8_t>(eax) == 0) {
+    if (self->download->IsDone() == 0) {
         return;
     }
-    eax = self->download->GetError();
-    if (eax != 0) {
+    if (self->download->GetError() != 0) {
         return;
     }
     g_config.get().SetLobbyPair148(self->banner_image.id, self->banner_image.second);
@@ -729,7 +728,7 @@ msvc6::String* __fastcall CLobbyManager_GetSelectedText(CLobbyManager* self, voi
             if (found != 0) {
                 source = reinterpret_cast<const msvc6::String*>(found - kTextBeforeFound);
             } else {
-                CallThis(callee::kNoOp, reinterpret_cast<std::uintptr_t>(&self->texts));
+                watcom::ErrorHook(&self->texts);
             }
             msvc6::String_AssignSubstr(&text, nullptr, source, 0,
                                        g_stringNpos.get());
@@ -774,7 +773,7 @@ void __fastcall CLobbyManager_JoinStateGroup(CLobbyManager* self, void*, std::ui
     // 0x452301..0x452347: the entry vector emptied, the selection reset.
     watcom::PtrVector& entries = self->entries;
     const std::int32_t filled = entries.filled;
-    eax = CallCdecl(callee::kOperatorDelete, static_cast<std::uint32_t>(entries.data));
+    msvc6::GameOperatorDelete(entries.data);
     entries.filled = filled < 0 ? filled : 0;
     entries.data = 0;
     entries.capacity = 0;
@@ -1575,7 +1574,7 @@ constexpr std::int32_t kInvalidDirectionLine = 0x3b8;
 S3RE_CODE_CONSTANT std::uint32_t kEntriesBareResize = S3RE_CODE(0x00437fe0, PtrVector_ResizeClampLength);  // watcom::PtrVector::resize_437fe0
 
 std::uint32_t FindEntry(watcom::PtrVector& entries, const void* value, std::int32_t* index) {
-    return watcom::VectorAt(Address(&entries)).Find(value, 1, index);
+    return entries.Virtual().Find(value, 1, index);
 }
 
 // The inline index check of MoveSelection (0x4573f6.., 0x45748c..): an
@@ -1591,15 +1590,15 @@ std::int32_t ClampedIndex(Vector& vector, std::int32_t index, std::uint32_t bare
     }
     const std::uint32_t address = Address(&vector);
     if (vector.length != 0) {
-        CallThis(callee::kNoOp, address);
+        watcom::ErrorHook(&vector);
         return index < 0 ? 0 : last;
     }
-    CallThis(callee::kNoOp, address);
-    CallThis(callee::kNoOp, address);
+    watcom::ErrorHook(&vector);
+    watcom::ErrorHook(&vector);
     if (vector.capacity == 0 && CallThis(bareResize, address, 1u) == 0) {
         return 0;
     }
-    watcom::VectorAt(address).LengthChanged(0);
+    vector.Virtual().LengthChanged(0);
     vector.length = 1;
     return 0;
 }
@@ -1830,7 +1829,7 @@ watcom::VectorBase* __fastcall CLobbyManager_GetSelectedStrings(CLobbyManager* s
                 if (found != 0) {
                     source = reinterpret_cast<const watcom::VectorBase*>(found - kStringsBeforeFound);
                 } else {
-                    CallThis(callee::kNoOp, Address(&self->text_lists));
+                    watcom::ErrorHook(&self->text_lists);
                 }
                 // 0x457844: the inline operator= (its self check never holds).
                 if (Address(&local) != reinterpret_cast<std::uintptr_t>(source)) {
@@ -1862,14 +1861,14 @@ watcom::VectorBase* __fastcall CLobbyManager_GetSelectedStrings(CLobbyManager* s
                     // 0x4578bb: the local's destructor, inline.
                     local.vtable = vtables::kWCBareVectorBase_String;
                     if (local.data != 0) {
-                        CallThis(callee::kNoOp, Address(&local));
+                        watcom::ErrorHook(&local);
                         for (std::int32_t i = 0; i < local.filled; ++i) {
                             S3RE_CALL(kStringDelete, msvc6::ScalarDeletingDestructor_44e300)(local.data + static_cast<std::uint32_t>(i) * kStringBytes, nullptr, 0u);
                         }
-                        CallCdecl(callee::kOperatorDelete, local.data);
+                        msvc6::GameOperatorDelete(local.data);
                     }
                 },
-                [&] { S3RE_CALL(kVectorBaseDestroy, watcom::WCSkipNonTempBase_Destroy)(reinterpret_cast<std::uint32_t*>(&local), nullptr); });
+                [&] { S3RE_CALL(kVectorBaseDestroy, watcom::WCSkipNonTempBase_Destroy)(&local.vtable, nullptr); });
         },
         [&] { S3RE_CALL(kOrderedStringsDestroy, watcom::StringVectorDestructor_409d50)(result, nullptr); });
     return result;
@@ -2072,16 +2071,14 @@ lobby::GroupVector* __fastcall CLobbyManager_MergeGroupLists(CLobbyManager* self
                     // 0x4572c2: the local's destructor, inline.
                     local.vtable = vtables::kWCBareVectorBase_CGroup;
                     if (local.data != 0) {
-                        CallThis(callee::kNoOp, Address(&local));
+                        watcom::ErrorHook(&local);
                         for (std::int32_t b = 0; b < local.filled; ++b) {
-                            using DeleteFn = std::uint32_t(__fastcall*)(lobby::Group*, void*, std::uint32_t);
-                            lobby::Group* const group = local.Elements() + b;
-                            (*reinterpret_cast<DeleteFn*>(group->vtable))(group, nullptr, 0);
+                            (local.Elements() + b)->Virtual().DeletingDestructor(0);
                         }
-                        CallCdecl(callee::kOperatorDelete, local.data);
+                        msvc6::GameOperatorDelete(local.data);
                     }
                 },
-                [&] { S3RE_CALL(kVectorBaseDestroy, watcom::WCSkipNonTempBase_Destroy)(reinterpret_cast<std::uint32_t*>(&local), nullptr); });
+                [&] { S3RE_CALL(kVectorBaseDestroy, watcom::WCSkipNonTempBase_Destroy)(&local.vtable, nullptr); });
         },
         [&] { S3RE_CALL(kSortedGroupsDestroy, watcom::ElementVectorDestructor_44c580)(result, nullptr); });
     return result;
@@ -2346,10 +2343,6 @@ S3RE_CODE_CONSTANT std::uint32_t kListSetSelection = S3RE_CODE(0x0041f3b0, CList
 S3RE_CODE_CONSTANT std::uint32_t kGroupGetName = S3RE_CODE(0x005db130, LobbyClient_CGroup_GetName);      // LobbyClient::CGroup::GetName(result)
 S3RE_CODE_CONSTANT std::uint32_t kItemIndexCheck = S3RE_CODE(0x00428c80, WCValOrderedVector_String_IndexCheck);    // WCValOrderedVector<String>::IndexCheck
 
-const watcom::VectorBase& ItemsOf(CListBox* listBox) {
-    return *reinterpret_cast<const watcom::VectorBase*>(
-        static_cast<std::uintptr_t>(listBox->GetItems()));
-}
 
 }  // namespace
 
@@ -2363,10 +2356,7 @@ void __fastcall CLobbyDialog_FillGroupList(std::uintptr_t /*self*/, void*, CList
     msvc6::String_Tidy(&selected, nullptr, 0);
     if (listBox->GetSelection() != kNone) {
         const std::uint32_t index = listBox->GetSelection();
-        const watcom::VectorBase& items = ItemsOf(listBox);
-        const std::uint32_t i = CallThis(kItemIndexCheck, Address(&items), index);
-        const auto* const texts = reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(items.data));
-        msvc6::String_AssignSubstr(&selected, nullptr, texts + i, 0, g_stringNpos.get());
+        msvc6::String_AssignSubstr(&selected, nullptr, listBox->GetItems()->At(index), 0, g_stringNpos.get());
     }
     listBox->Clear();
     for (std::uint32_t b = 0; b < groups->length; ++b) {
@@ -2378,10 +2368,10 @@ void __fastcall CLobbyDialog_FillGroupList(std::uintptr_t /*self*/, void*, CList
         msvc6::String_Tidy(&name, nullptr, 1);
     }
     // 0x447e05: select the old text again.
-    const watcom::VectorBase& items = ItemsOf(listBox);
+    watcom::StringVector& items = *listBox->GetItems();
     std::int32_t found = 0;
     std::int32_t index = -1;
-    if (items.length != 0 && watcom::VectorAt(Address(&items)).Find(&selected, 1, &found) != 0) {
+    if (items.length != 0 && items.Find(&selected, 1, &found) != 0) {
         index = found;
     }
     listBox->SetSelection(static_cast<std::uint32_t>(index), 1u);

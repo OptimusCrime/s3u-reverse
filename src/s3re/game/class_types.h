@@ -56,6 +56,7 @@ struct CUpDown;
 struct CVScrollBar;
 struct ConsoleThreadFields;
 struct DirkPlayer;
+struct GameSettings;
 struct GameConfig;
 struct DrawDataView;
 struct ListColumn;
