@@ -176,6 +176,7 @@ subagent at a time (user: "keep going with stage 4 batches").
 | Commit | Batch | Measure after |
 |---|---|---|
 | bcf93f36 | menu thread's element handlers `ElementThis<menus::CDrawThread>*` (own `ElementPlace` specialisation: element at +0x150), `CScreen_OnMessage` typed, `Crt_sprintf`/`sscanf`/`OperatorDelete` real signatures (44 declarations), `CRequestType::packet` a `std::uint8_t*`; generated CDrawThread methods passed `this` instead of the element (unused). 916/916 tests, emulator 0 mismatches; lobby, lobby game and the 11 menu scripts passed | 80.6% |
+| 0ecfcd61 | DirectInput typed: `direct_input.h` (DIRECTINPUT_VERSION 0x0300, struct sizes asserted), `CDirectInputDevice : CObject` with `IDirectInputA*`/`IDirectInputDeviceA*`, DI* wrappers with SDK types, folded getter 0x618250 typed per class (`TYPED_GETTERS`: HWND / Win32Handle). Finding: the cooperative level 6 is DISCL_NONEXCLUSIVE\|DISCL_FOREGROUND (old comment said EXCLUSIVE); a first wrong try was caught by ConsoleEnterState_MatchOriginal. Full ctp 1081 run with that 1 failure, after the fix the 14 tests of the touched files pass; emulator 0 mismatches; AI replay (6000 ticks) and the 11 menu scripts (incl. real input) passed | 80.73% |
 
 ### 2026-12-18 (82): eight batches overnight by subagents
 
