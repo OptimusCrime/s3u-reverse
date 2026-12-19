@@ -20,7 +20,7 @@ replay, savegame, random map and menus are identical to the original
 are all our own; only the numbers of the tables come from the user's
 game, through `s3re_data.dat`.
 
-**Stage 4 (idiomatic C++) is under way:** 79.6% of the functions are
+**Stage 4 (idiomatic C++) is under way:** 80.0% of the functions are
 ordinary C++ (`tools/idiomatic.py`, `docs/progress.html`). Vectors know their
 elements' class, virtual calls go through interfaces, classes have real
 methods. Batches run as subagents by `docs/tools/stage4_batches.md`.
@@ -201,6 +201,7 @@ to 72.9% (unchecked casts 4,350 -> 3,458, untyped objects 809 -> 597).
 | 02d1cdb0 | (user: keep going with stage 4) `CWin32Handle::handle` is a `Win32Handle` (void*), `MessageQueue_Push(const void*)`; `tools/typing/unused_helpers.py`: 45 dead helpers deleted, 77 test-only ones under `S3RE_WITH_TESTS` (139 of the 162 casts removed, and 122 functions left the count: most of the gain); 1 function's machine code changed (symbol name only) | 78.8% |
 | 0595c8c2 | `MessageQueue : CWaitable` with `CEvent*` event, `CWindowBase::window` an `HWND` (`struct HWND__;` forward-declared), CTimer's timer fields function pointers (message's "5 by names only" lists 4) | 79.1% |
 | c22afc3b | computer players and their queue `MessageQueue*` (AI code identical), winsock wrappers take pointers, net callees typed; net casts 655 -> 548 | 79.6% |
+| 7162cb15 | ui: `CScreenGroup::captured`, `CStaticSurface::surface`, 8 handlers' senders typed, dialog views replaced by their classes; ui casts 743 -> 672; 3 main-menu handlers changed without specs: the menu check (11 scripts) passed | 79.95% |
 
 - **Evidence per batch:** debug and direct-release builds, inventory check,
   `code_diff` read function by function, in-process tests of everything
@@ -238,7 +239,12 @@ to 72.9% (unchecked casts 4,350 -> 3,458, untyped objects 809 -> 597).
   Asked the user (evening) whether to keep going, switch to 64-bit or pause:
   "keep going with stage 4 batches".
 
-**Next time:** (000) `CLobbyManager_HostGame`'s 9 numeric parameters (HostGameSteps args
+**Next time:** (0000) `build/regen.sh` (declare_callees) writes an anonymous-namespace
+`struct HWND__;` into vtable_callees.h ("ambiguous symbol"): fix the generator;
+ui: remaining local dialog views (`struct .*Dialog {` with vbptr fields),
+`CFunctor::owner`/`handler` and `Bind`, placeholder CScreenElement base-slot
+declarations, folded getter 0x601270, `map_file` to NewGame as a number;
+(000) `CLobbyManager_HostGame`'s 9 numeric parameters (HostGameSteps args
 struct); net_thread_announce.cpp's helpers; `kBagWaitFor`; lobby_udp_receive key
 vectors; the folded `GetHandle`
 0x618250 returns a number (~6 casts: per-class getters or direct reads);
