@@ -178,8 +178,8 @@ void __fastcall CNetThread_Destroy(s3re::game::framework::CWin32Handle* handle, 
     DeleteExecuteTypes(thread);
     watcom::SkipListOf(&thread->execute_types)->Clear();
     for (std::uint32_t i = 0; i < thread->outgoing.length; ++i) {
-        if (const std::uint32_t request = ElementAt(thread->outgoing, i); request != 0) {
-            framework::DestructorOf(static_cast<std::uintptr_t>(request)).DeletingDestructor(kDeleteFlag);
+        if (net::CRequestType* const request = thread->outgoing[i]; request != nullptr) {
+            framework::DestructorOf(request).DeletingDestructor(kDeleteFlag);
         }
     }
     Empty(&thread->outgoing);

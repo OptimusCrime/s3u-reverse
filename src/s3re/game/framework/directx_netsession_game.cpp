@@ -309,7 +309,7 @@ void __fastcall DirectX_CGameNetSession_OnSystemMessage(framework::CGameNetSessi
                                                         std::uint32_t);         // framework/directx_netsession_game.cpp
 void __fastcall DirectX_CGameRemotePlayer_Destroy(s3re::game::framework::CPlayer* self, void*);  // framework/directx_netsession_game.cpp
 std::uint32_t __fastcall DirectX_CRemotePlayer_DestroyPlayer(s3re::game::framework::CPlayer* self, void*);  // framework/directx_play_players.cpp
-void* __fastcall DirectX_CDirectPlayException_Construct(void* self, void* /*edx*/, std::int32_t hr, const char* where,
+s3re::game::framework::CDirectPlayException* __fastcall DirectX_CDirectPlayException_Construct(s3re::game::framework::CDirectPlayException* self, void* /*edx*/, std::int32_t hr, const char* where,
                                                         std::uint32_t mostDerived);  // framework/directx_input.cpp
 s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_ConstructFromDescription(s3re::game::framework::CRunningSession* self, void* /*edx*/,
                                               const s3re::game::framework::SessionDescription* desc);                // framework/string_members.cpp
@@ -1248,7 +1248,7 @@ int CloseFailed(CGameNetSession* session) {
 void* ConstructDirectPlayException(void* block, std::int32_t hr, const char* where) {
     void* made = nullptr;
     __try {
-        made = S3RE_CALL(kDirectPlayExceptionConstruct, DirectX_CDirectPlayException_Construct)(block, nullptr, hr,
+        made = S3RE_CALL(kDirectPlayExceptionConstruct, DirectX_CDirectPlayException_Construct)(static_cast<framework::CDirectPlayException*>(block), nullptr, hr,
                                                                                                 where, 1);
     } __finally {
         if (AbnormalTermination()) {

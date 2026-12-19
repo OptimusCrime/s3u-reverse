@@ -35,13 +35,13 @@ String* __fastcall DirectX_CDirectInputException_ErrorCodeToString(String* resul
 String* __fastcall DirectX_CDirectPlayException_ErrorCodeToString(String* result, std::int32_t code);
 String* __fastcall DirectX_CDirectDrawException_ErrorCodeToString(String* result, std::int32_t code);
 String* __fastcall DirectX_CDirectInputException_GetDescription(s3re::game::framework::CDirectInputException* self, void* edx, String* result);
-String* __fastcall DirectX_CDirectPlayException_GetDescription(void* self, void* edx, String* result);
-String* __fastcall DirectX_CDirectDrawException_GetDescription(void* self, void* edx, String* result);
-void* __fastcall DirectX_CDirectInputException_Construct(s3re::game::framework::CDirectInputException* self, void* edx, std::int32_t hr,
+String* __fastcall DirectX_CDirectPlayException_GetDescription(s3re::game::framework::CDirectPlayException* self, void* edx, String* result);
+String* __fastcall DirectX_CDirectDrawException_GetDescription(s3re::game::framework::CDirectDrawException* self, void* edx, String* result);
+s3re::game::framework::CDirectInputException* __fastcall DirectX_CDirectInputException_Construct(s3re::game::framework::CDirectInputException* self, void* edx, std::int32_t hr,
                                                          const char* where, std::uint32_t mostDerived);
-void* __fastcall DirectX_CDirectPlayException_Construct(void* self, void* edx, std::int32_t hr,
+s3re::game::framework::CDirectPlayException* __fastcall DirectX_CDirectPlayException_Construct(s3re::game::framework::CDirectPlayException* self, void* edx, std::int32_t hr,
                                                         const char* where, std::uint32_t mostDerived);
-void* __fastcall DirectX_CDirectDrawException_Construct(void* self, void* edx, std::int32_t hr,
+s3re::game::framework::CDirectDrawException* __fastcall DirectX_CDirectDrawException_Construct(s3re::game::framework::CDirectDrawException* self, void* edx, std::int32_t hr,
                                                         const char* where, std::uint32_t mostDerived);
 std::int32_t __fastcall DirectX_CDirectInputErrorHandler_CheckResult(void* self, void* edx, std::int32_t hr,
                                                                      const char* where);
@@ -68,11 +68,11 @@ extern ErrorCodeFn Original_DirectX_CDirectInputException_ErrorCodeToString;
 extern ErrorCodeFn Original_DirectX_CDirectPlayException_ErrorCodeToString;
 extern ErrorCodeFn Original_DirectX_CDirectDrawException_ErrorCodeToString;
 extern decltype(&DirectX_CDirectInputException_GetDescription) Original_DirectX_CDirectInputException_GetDescription;
-extern DescribeFn Original_DirectX_CDirectPlayException_GetDescription;
-extern DescribeFn Original_DirectX_CDirectDrawException_GetDescription;
+extern decltype(&DirectX_CDirectPlayException_GetDescription) Original_DirectX_CDirectPlayException_GetDescription;
+extern decltype(&DirectX_CDirectDrawException_GetDescription) Original_DirectX_CDirectDrawException_GetDescription;
 extern decltype(&DirectX_CDirectInputException_Construct) Original_DirectX_CDirectInputException_Construct;
-extern ExceptionCtorFn Original_DirectX_CDirectPlayException_Construct;
-extern ExceptionCtorFn Original_DirectX_CDirectDrawException_Construct;
+extern decltype(&DirectX_CDirectPlayException_Construct) Original_DirectX_CDirectPlayException_Construct;
+extern decltype(&DirectX_CDirectDrawException_Construct) Original_DirectX_CDirectDrawException_Construct;
 extern CheckFn Original_DirectX_CDirectInputErrorHandler_CheckResult;
 
 namespace {
@@ -157,20 +157,20 @@ ErrorFunctions OriginalErrors() {
              Original_DirectX_CDirectPlayException_ErrorCodeToString,
              Original_DirectX_CDirectDrawException_ErrorCodeToString},
             {test::AnyFunction(Original_DirectX_CDirectInputException_GetDescription),
-             Original_DirectX_CDirectPlayException_GetDescription,
-             Original_DirectX_CDirectDrawException_GetDescription},
-            {test::AnyFunction(Original_DirectX_CDirectInputException_Construct), Original_DirectX_CDirectPlayException_Construct,
-             Original_DirectX_CDirectDrawException_Construct},
+             test::AnyFunction(Original_DirectX_CDirectPlayException_GetDescription),
+             test::AnyFunction(Original_DirectX_CDirectDrawException_GetDescription)},
+            {test::AnyFunction(Original_DirectX_CDirectInputException_Construct), test::AnyFunction(Original_DirectX_CDirectPlayException_Construct),
+             test::AnyFunction(Original_DirectX_CDirectDrawException_Construct)},
             Original_DirectX_CDirectInputErrorHandler_CheckResult};
 }
 
 ErrorFunctions OurErrors() {
     return {{&DirectX_CDirectInputException_ErrorCodeToString, &DirectX_CDirectPlayException_ErrorCodeToString,
              &DirectX_CDirectDrawException_ErrorCodeToString},
-            {test::AnyFunction(&DirectX_CDirectInputException_GetDescription), &DirectX_CDirectPlayException_GetDescription,
-             &DirectX_CDirectDrawException_GetDescription},
-            {test::AnyFunction(&DirectX_CDirectInputException_Construct), &DirectX_CDirectPlayException_Construct,
-             &DirectX_CDirectDrawException_Construct},
+            {test::AnyFunction(&DirectX_CDirectInputException_GetDescription), test::AnyFunction(&DirectX_CDirectPlayException_GetDescription),
+             test::AnyFunction(&DirectX_CDirectDrawException_GetDescription)},
+            {test::AnyFunction(&DirectX_CDirectInputException_Construct), test::AnyFunction(&DirectX_CDirectPlayException_Construct),
+             test::AnyFunction(&DirectX_CDirectDrawException_Construct)},
             &DirectX_CDirectInputErrorHandler_CheckResult};
 }
 

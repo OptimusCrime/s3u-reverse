@@ -88,7 +88,9 @@ struct PointerVector : IntVector {
     // No check, unlike the library's operator[] (Index).
     T*& operator[](std::uint32_t index) const { return Elements()[index]; }
     // The library's find for the pointer itself (its address is passed).
-    std::uint32_t Find(T* const* value, std::uint32_t mode, void* index) { return VectorBase::Find(value, mode, index); }
+    std::uint32_t Find(const T* const* value, std::uint32_t mode, void* index) {
+        return VectorBase::Find(value, mode, index);
+    }
     std::uint32_t InsertAt(std::uint32_t index, T* const* value) { return IntVector::InsertAt(index, value); }
 };
 static_assert(sizeof(PointerVector<void>) == sizeof(VectorBase));

@@ -58,13 +58,7 @@ constexpr std::uint32_t kFindInsertPoint = 3;  // the insertion point
 constexpr std::uint32_t kLineAddSender = 2508;
 
 
-VectorBase* Senders(void* session) {
-    return reinterpret_cast<VectorBase*>(static_cast<std::uint8_t*>(session) + kSendersAt);
-}
-
-std::uint32_t Find(VectorBase* senders, const std::uint32_t* key, std::uint32_t mode, std::int32_t* index) {
-    return senders->Find(key, mode, index);
-}
+using Senders = watcom::PointerVector<lobby::SocketAddress>;
 
 int FreeAndPass(void* block) {
     msvc6::GameOperatorDelete(block);
@@ -79,8 +73,7 @@ lobby::SocketAddress* NewCopy(const lobby::SocketAddress* address) {
     }
     lobby::SocketAddress* copy = 0;
     __try {
-        copy = reinterpret_cast<lobby::SocketAddress*>(block)->Copy(
-                address);
+        copy = static_cast<lobby::SocketAddress*>(block)->Copy(address);
     } __finally {
         if (AbnormalTermination()) {
             FreeAndPass(block);
@@ -90,10 +83,10 @@ lobby::SocketAddress* NewCopy(const lobby::SocketAddress* address) {
 }
 
 // The sorted insert of `entry` (WCPtrSortedVector::insert inlined).
-void Insert(VectorBase* senders, std::uint32_t entry) {
+void Insert(Senders* senders, lobby::SocketAddress* entry) {
     std::int32_t index = 0;
     if (senders->length != 0) {
-        Find(senders, &entry, kFindInsertPoint, &index);
+        senders->Find(&entry, kFindInsertPoint, &index);
     }
     if (index > static_cast<std::int32_t>(senders->length)) {
         index = static_cast<std::int32_t>(senders->length);
@@ -108,7 +101,7 @@ void Insert(VectorBase* senders, std::uint32_t entry) {
             return;
         }
     }
-    auto* const slots = static_cast<std::uint32_t*>(senders->data);
+    lobby::SocketAddress** const slots = senders->Elements();
     const auto at = static_cast<std::uint32_t>(index);
     if (at == senders->length) {
         if (slots + at != nullptr) {
@@ -138,23 +131,23 @@ S3RE_HOOK(0x005ee8a0, Lobby_CUDPSession_AddSender, AddSenderFn, Original_Lobby_C
 // of the address to the sorted sender list first when it is not there yet
 // (probably called for each datagram received from a lobby peer).
 s3re::game::lobby::SocketAddress* __fastcall Lobby_CUDPSession_AddSender(s3re::game::lobby::CUDPSession* self, void* /*edx*/, const lobby::SocketAddress* address) {
-    VectorBase* const senders = Senders(self);
+    Senders* const senders = &self->senders;
     std::int32_t index = 0;
-    const std::uint32_t key = reinterpret_cast<std::uintptr_t>(address);
-    if (senders->length == 0 || Find(senders, &key, kFindExact, &index) == 0) {
+    const lobby::SocketAddress* const key = address;
+    if (senders->length == 0 || senders->Find(&key, kFindExact, &index) == 0) {
         lobby::SocketAddress* const copy = NewCopy(address);
         if (copy == 0) {
             S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpAddr.c_str(), texts::kLobbyFile.c_str(),
                                                                  kLineAddSender);
         }
-        Insert(senders, reinterpret_cast<std::uintptr_t>(copy));
+        Insert(senders, copy);
     }
     index = 0;
     if (senders->length == 0) {
         return 0;
     }
-    const std::uint32_t lookupKey = reinterpret_cast<std::uintptr_t>(address);
-    if (Find(senders, &lookupKey, kFindExact, &index) == 0) {
+    const lobby::SocketAddress* const lookupKey = address;
+    if (senders->Find(&lookupKey, kFindExact, &index) == 0) {
         return 0;
     }
     return self->senders.Elements()[index];
@@ -323,7 +316,7 @@ int Compare(test::Context& ctx, AddSenderFn fn, int cases) {
 
 // Wrong: the insertion point not clamped to the length.
 lobby::SocketAddress* __fastcall WrongAddSender(s3re::game::lobby::CUDPSession* self, void* edx, const lobby::SocketAddress* address) {
-    VectorBase* const senders = Senders(self);
+    VectorBase* const senders = &self->senders;
     const std::uint32_t length = senders->length;
     lobby::SocketAddress* const sender = Lobby_CUDPSession_AddSender(self, edx, address);
     if (senders->length == length + 1 && length >= 2) {

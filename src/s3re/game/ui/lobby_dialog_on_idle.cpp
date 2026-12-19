@@ -400,7 +400,7 @@ void TakeManagerState(CLobbyDialog* self, Locals& l) {
     TakeLock(self, lock);
     __try {
         l.error = S3RE_CALL(fn::kGetMember8, Folded_GetMember8)(Manager(self), nullptr);
-        l.state = reinterpret_cast<framework::CMemoryBlock*>(Manager(self))->Size();
+        l.state = Manager(self)->GetState();
         switch (l.state) {
         case oi::kStateServer: TakeServerState(self, l); break;
         case oi::kStateZones: TakeZonesState(self, l); break;

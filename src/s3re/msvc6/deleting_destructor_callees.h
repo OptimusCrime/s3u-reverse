@@ -47,13 +47,17 @@ namespace s3re::game::framework {
 struct CAssertmentFailed;
 struct CCDAudio;
 struct CDIMouse;
+struct CDirectDrawException;
 struct CDirectInputDevice;
 struct CDirectInputException;
 struct CDirectPlay;
+struct CDirectPlayException;
 struct CDirectSoundException;
 struct CException;
 struct CGameDrawer;
 struct CHResult;
+struct CMCIException;
+struct CMMException;
 struct CObject;
 struct CPlayer;
 struct CRegistryKey;
@@ -133,17 +137,17 @@ void __fastcall CTeam_Destroy(s3re::game::CTeam* self, void*);  // 0x4a04d0 game
 void __fastcall DirectX_CSoundFile_Destroy(s3re::game::framework::CSoundFile* file, void*);  // 0x5c23d0 game/framework/directx_sound_files.cpp
 void __fastcall DirectX_CDirectSoundException_Destroy(s3re::game::framework::CDirectSoundException* self, void*);  // 0x5c1830 game/framework/directx_sound_files.cpp
 void __fastcall DirectX_CAppNotActiveException_Destroy(void* self, void*);  // 0x5b88e0 game/framework/directx_sound_files.cpp
-void __fastcall Win32_CMCIException_Destroy(void* self, void*);  // 0x614150 game/framework/directx_sound_files.cpp
+void __fastcall Win32_CMCIException_Destroy(s3re::game::framework::CMCIException* self, void*);  // 0x614150 game/framework/directx_sound_files.cpp
 void __fastcall DirectX_CDirectInputException_Destroy(s3re::game::framework::CDirectInputException* self, void*);  // 0x5b94c0 game/framework/win32_throwers.cpp
-void __fastcall DirectX_CDirectDrawException_Destroy(void* self, void*);  // 0x5be3e0 game/framework/win32_throwers.cpp
-void __fastcall DirectX_CDirectPlayException_Destroy(void* self, void*);  // 0x5c0010 game/framework/win32_throwers.cpp
+void __fastcall DirectX_CDirectDrawException_Destroy(s3re::game::framework::CDirectDrawException* self, void*);  // 0x5be3e0 game/framework/win32_throwers.cpp
+void __fastcall DirectX_CDirectPlayException_Destroy(s3re::game::framework::CDirectPlayException* self, void*);  // 0x5c0010 game/framework/win32_throwers.cpp
 void __fastcall Win32_CStructuredException_Destroy(s3re::game::framework::CStructuredException* self, void*);  // 0x60e490 game/framework/win32_throwers.cpp
 void __fastcall Win32_CRunTimeError_Destroy(s3re::game::framework::CException* self, void*);  // 0x5b93c0 game/framework/win32_throwers.cpp
 void __fastcall Win32_CException_Destroy(s3re::game::framework::CException* self, void*);  // 0x610830 game/framework/win32_throwers.cpp
 void __fastcall Win32_COutOfMemory_Destroy(s3re::game::framework::CException* self, void*);  // 0x612790 game/framework/win32_throwers.cpp
 void __fastcall Win32_CAssertmentFailed_Destroy(s3re::game::framework::CAssertmentFailed* self, void*);  // 0x612d80 game/framework/win32_throwers.cpp
 void __fastcall Win32_CHResult_Destroy(s3re::game::framework::CHResult* self, void*);  // 0x613340 game/framework/win32_throwers.cpp
-void __fastcall Win32_CMMException_Destroy(void* self, void*);  // 0x613bd0 game/framework/win32_throwers.cpp
+void __fastcall Win32_CMMException_Destroy(s3re::game::framework::CMMException* self, void*);  // 0x613bd0 game/framework/win32_throwers.cpp
 void __fastcall Win32_CProgrammingError_Destroy(s3re::game::framework::CException* self, void*);  // 0x612c80 game/framework/win32_throwers.cpp
 void __fastcall Win32_CTimeout_Destroy(s3re::game::framework::CException* self, void*);  // 0x615170 game/framework/win32_throwers.cpp
 void __fastcall Lobby_CDataError_Destroy(s3re::game::framework::CException* self, void*);  // 0x600400 game/framework/win32_throwers.cpp

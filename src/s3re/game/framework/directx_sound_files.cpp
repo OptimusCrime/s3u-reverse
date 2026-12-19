@@ -394,14 +394,14 @@ void __fastcall DirectX_CAppNotActiveException_Destroy(void* self, void* /*edx*/
     DestroyMessageException(self);
 }
 
-void __fastcall Win32_CMCIException_Destroy(void* self, void* edx);
+void __fastcall Win32_CMCIException_Destroy(s3re::game::framework::CMCIException* self, void* edx);
 
 S3RE_HOOK(0x00614150, Win32_CMCIException_Destroy, decltype(&Win32_CMCIException_Destroy), Original_Win32_CMCIException_Destroy,
           Win32_CMCIException_Destroy);
 
 // Purpose: destructor of the exception of a failed MCI call (the CD music;
 // byte-identical to the two above).
-void __fastcall Win32_CMCIException_Destroy(void* self, void* /*edx*/) {
+void __fastcall Win32_CMCIException_Destroy(s3re::game::framework::CMCIException* self, void* /*edx*/) {
     DestroyMessageException(self);
 }
 

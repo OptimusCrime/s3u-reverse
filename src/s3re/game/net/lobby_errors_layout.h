@@ -19,11 +19,9 @@ struct CLobbyClientError : framework::CException {
 };
 static_assert(offsetof(CLobbyClientError, code) == 0x18);
 
-// Lobby::CSocketError: the code is the WinSock error.
-struct CSocketError {
-    std::uint32_t vtable;  // +0x00
-    std::uint32_t vbase;   // +0x04
-    msvc6::String message;        // +0x08
+// Lobby::CSocketError (a Win32::CRunTimeError like CLobbyClientError): the
+// code is the WinSock error.
+struct CSocketError : framework::CException {
     std::int32_t code;     // +0x18
 };
 static_assert(sizeof(CSocketError) == 0x1c);

@@ -41,7 +41,7 @@ s3re::game::framework::CDirectSoundException* __fastcall DirectX_CDirectSoundExc
 String* __fastcall DirectX_CDirectSoundException_Describe(s3re::game::framework::CDirectSoundException* self, void* edx, String* result);
 void __fastcall DirectX_CDirectSoundException_Destroy(s3re::game::framework::CDirectSoundException* self, void* edx);
 void __fastcall DirectX_CAppNotActiveException_Destroy(void* self, void* edx);
-void __fastcall Win32_CMCIException_Destroy(void* self, void* edx);
+void __fastcall Win32_CMCIException_Destroy(s3re::game::framework::CMCIException* self, void* edx);
 s3re::game::framework::CException* __fastcall DirectX_CAppNotActiveException_Construct(s3re::game::framework::CException* self, void* edx, const String* msg,
                                                           std::uint32_t mostDerived);
 std::uint8_t __fastcall CSoundData_IsEnabled(sound::CSoundData* self, void* edx);

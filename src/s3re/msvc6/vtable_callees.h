@@ -52,13 +52,14 @@ struct SkipListDict;
 namespace s3re::game::framework {
 struct CAssertmentFailed;
 struct CCDAudio;
-struct CCodeException;
 struct CConnectionShortcut;
 struct CDIMouse;
 struct CDirectDraw;
+struct CDirectDrawException;
 struct CDirectInputDevice;
 struct CDirectInputException;
 struct CDirectPlay;
+struct CDirectPlayException;
 struct CDirectSound;
 struct CDirectSoundBuffer;
 struct CDirectSoundException;
@@ -77,6 +78,8 @@ struct CLMGeneric;
 struct CLMMessageBlock;
 struct CLandscapeSurface;
 struct CLocalPlayer;
+struct CMCIException;
+struct CMMException;
 struct CMemoryBlock;
 struct CMemorySoundFile;
 struct CObject;
@@ -447,7 +450,7 @@ s3re::game::framework::CPlayer* __fastcall DirectX_CGameRemotePlayer_ScalarDelet
 std::uint32_t __fastcall DirectX_CGameRemotePlayer_Clear(s3re::game::framework::CPlayer* self, void*);  // 0x5bd9f0 game/framework/directx_netsession_game.cpp
 std::uint32_t __fastcall DirectX_CGameRemotePlayer_GetPlayerData(s3re::game::framework::CPlayer* self, void*, void* data, std::uint32_t* size, std::uint32_t flags);  // 0x5bdb10 game/framework/directx_netsession_game.cpp
 std::uint32_t __fastcall DirectX_CGameRemotePlayer_DestroyPlayer(s3re::game::framework::CPlayer* self, void*);  // 0x5bda80 game/framework/directx_netsession_game.cpp
-s3re::msvc6::String* __fastcall DirectX_CDirectDrawException_GetDescription(void* self, void*, s3re::msvc6::String* result);  // 0x5be4e0 game/framework/directx_input.cpp
+s3re::msvc6::String* __fastcall DirectX_CDirectDrawException_GetDescription(s3re::game::framework::CDirectDrawException* self, void*, s3re::msvc6::String* result);  // 0x5be4e0 game/framework/directx_input.cpp
 s3re::game::framework::CDirectDraw* __fastcall DirectX_CDirectDraw_DeletingDestroy(s3re::game::framework::CDirectDraw* self, void*, std::uint32_t flags);  // 0x5beb10 game/framework/directx_draw.cpp
 std::uint32_t __fastcall DirectX_CDirectDraw_Connect(s3re::game::framework::CDirectDraw* self, void*, const void* device);  // 0x5bec00 game/framework/directx_draw.cpp
 std::uint32_t __fastcall DirectX_CDirectDraw_Disconnect(s3re::game::framework::CDirectDraw* self, void*);  // 0x5bec50 game/framework/directx_draw.cpp
@@ -457,7 +460,7 @@ void* __fastcall DirectX_CPrimarySurface_DeletingDestroy(s3re::game::framework::
 void* __fastcall DirectX_CPrimaryFlipSurface_DeletingDestroy(s3re::game::framework::CSurface* base, void*, std::uint32_t flags);  // 0x5bf930 game/framework/directx_draw.cpp
 s3re::game::framework::COffscreenSurface* __fastcall DirectX_COffscreenSurface_DeletingDestroy(s3re::game::framework::COffscreenSurface* self, void*, std::uint32_t flags);  // 0x5bfad0 game/framework/directx_draw.cpp
 std::uint32_t __fastcall DirectX_COffscreenSurface_RestoreIfLost(s3re::game::framework::COffscreenSurface* self, void*);  // 0x5bfb80 game/framework/directx_draw.cpp
-s3re::msvc6::String* __fastcall DirectX_CDirectPlayException_GetDescription(void* self, void*, s3re::msvc6::String* result);  // 0x5c0110 game/framework/directx_input.cpp
+s3re::msvc6::String* __fastcall DirectX_CDirectPlayException_GetDescription(s3re::game::framework::CDirectPlayException* self, void*, s3re::msvc6::String* result);  // 0x5c0110 game/framework/directx_input.cpp
 s3re::msvc6::String* __fastcall DirectX_CPlayer_Clear(s3re::game::framework::CPlayer* self, void*);  // 0x5c0ef0 game/framework/framework_helpers.cpp
 std::uint32_t __fastcall DirectX_CPlayer_GetPlayerData(s3re::game::framework::CPlayer* self, void*, void* data, std::uint32_t* size, std::uint32_t flags);  // 0x5c0f30 game/framework/directx_play.cpp
 s3re::game::framework::CPlayer* __fastcall DirectX_CLocalPlayer_ScalarDeletingDestructor(s3re::game::framework::CPlayer* self, void*, std::uint32_t flags);  // 0x5c1200 game/framework/directx_play_players.cpp
@@ -579,8 +582,8 @@ s3re::msvc6::String* __fastcall Win32_CFileNotFound_Describe(void* self, void*, 
 s3re::msvc6::String* __fastcall Win32_COutOfMemory_Describe(s3re::game::framework::CException* self, void*, s3re::msvc6::String* result);  // 0x612890 game/framework/win32_describe.cpp
 s3re::msvc6::String* __fastcall Win32_CAssertmentFailed_Describe(s3re::game::framework::CAssertmentFailed* self, void*, s3re::msvc6::String* result);  // 0x612e80 game/framework/win32_errors.cpp
 s3re::msvc6::String* __fastcall Win32_CHResult_Describe(s3re::game::framework::CHResult* error, void*, s3re::msvc6::String* result);  // 0x6134d0 game/framework/win32_throwers.cpp
-s3re::msvc6::String* __fastcall Win32_CMMException_Describe(s3re::game::framework::CCodeException* error, void*, s3re::msvc6::String* result);  // 0x613cd0 game/framework/win32_throwers.cpp
-s3re::msvc6::String* __fastcall Win32_CMCIException_Describe(s3re::game::framework::CCodeException* error, void*, s3re::msvc6::String* result);  // 0x614250 game/framework/win32_throwers.cpp
+s3re::msvc6::String* __fastcall Win32_CMMException_Describe(s3re::game::framework::CMMException* error, void*, s3re::msvc6::String* result);  // 0x613cd0 game/framework/win32_throwers.cpp
+s3re::msvc6::String* __fastcall Win32_CMCIException_Describe(s3re::game::framework::CMCIException* error, void*, s3re::msvc6::String* result);  // 0x614250 game/framework/win32_throwers.cpp
 s3re::msvc6::String* __fastcall Win32_CProgrammingError_Describe(s3re::game::framework::CException* self, void*, s3re::msvc6::String* result);  // 0x614f00 game/framework/win32_describe.cpp
 s3re::msvc6::String* __fastcall Win32_CTimeout_Describe(s3re::game::framework::CException* self, void*, s3re::msvc6::String* result);  // 0x615270 game/framework/win32_describe.cpp
 s3re::game::framework::CInternetHandle* __fastcall Win32_CInternetHandle_ScalarDeletingDestructor(s3re::game::framework::CInternetHandle* self, void*, std::uint32_t flags);  // 0x618540 game/framework/win32_internet.cpp
@@ -1325,8 +1328,8 @@ s3re::game::framework::CDIMouse* __fastcall ScalarDeletingDestructor_5ba1a0(s3re
 s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_5bdc50(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x5bdc50 msvc6/deleting_destructors.cpp
 void __cdecl DirectX_CGameLocalPlayer_vf00_sub30_thunk();  // 0x5be160 msvc6/thunks_adjustor.cpp
 void __cdecl DirectX_CGameLocalPlayer_vf01_sub30_thunk();  // 0x5be170 msvc6/thunks_adjustor.cpp
-s3re::game::framework::CException* __fastcall ScalarDeletingDestructor_5be3c0(s3re::game::framework::CException* self, void*, std::uint32_t flags);  // 0x5be3c0 msvc6/deleting_destructors.cpp
-s3re::game::framework::CException* __fastcall ScalarDeletingDestructor_5bfff0(s3re::game::framework::CException* self, void*, std::uint32_t flags);  // 0x5bfff0 msvc6/deleting_destructors.cpp
+s3re::game::framework::CDirectDrawException* __fastcall ScalarDeletingDestructor_5be3c0(s3re::game::framework::CDirectDrawException* self, void*, std::uint32_t flags);  // 0x5be3c0 msvc6/deleting_destructors.cpp
+s3re::game::framework::CDirectPlayException* __fastcall ScalarDeletingDestructor_5bfff0(s3re::game::framework::CDirectPlayException* self, void*, std::uint32_t flags);  // 0x5bfff0 msvc6/deleting_destructors.cpp
 s3re::game::framework::CDirectPlay* __fastcall ScalarDeletingDestructor_5c0720(s3re::game::framework::CDirectPlay* self, void*, std::uint32_t flags);  // 0x5c0720 msvc6/deleting_destructors.cpp
 s3re::game::framework::CPlayer* __fastcall ScalarDeletingDestructor_5c0b90(s3re::game::framework::CPlayer* self, void*, std::uint32_t flags);  // 0x5c0b90 msvc6/deleting_destructors.cpp
 void __cdecl DirectX_CLocalPlayer_vf00_sub30_thunk();  // 0x5c15b0 msvc6/thunks_adjustor.cpp
@@ -1397,8 +1400,8 @@ s3re::game::framework::CObject* __fastcall ScalarDeletingDestructor_612040(s3re:
 s3re::game::framework::CException* __fastcall ScalarDeletingDestructor_612770(s3re::game::framework::CException* self, void*, std::uint32_t flags);  // 0x612770 msvc6/deleting_destructors.cpp
 s3re::game::framework::CAssertmentFailed* __fastcall ScalarDeletingDestructor_612c60(s3re::game::framework::CAssertmentFailed* self, void*, std::uint32_t flags);  // 0x612c60 msvc6/deleting_destructors.cpp
 s3re::game::framework::CHResult* __fastcall ScalarDeletingDestructor_613320(s3re::game::framework::CHResult* self, void*, std::uint32_t flags);  // 0x613320 msvc6/deleting_destructors.cpp
-s3re::game::framework::CException* __fastcall ScalarDeletingDestructor_613bb0(s3re::game::framework::CException* self, void*, std::uint32_t flags);  // 0x613bb0 msvc6/deleting_destructors.cpp
-s3re::game::framework::CException* __fastcall ScalarDeletingDestructor_614130(s3re::game::framework::CException* self, void*, std::uint32_t flags);  // 0x614130 msvc6/deleting_destructors.cpp
+s3re::game::framework::CMMException* __fastcall ScalarDeletingDestructor_613bb0(s3re::game::framework::CMMException* self, void*, std::uint32_t flags);  // 0x613bb0 msvc6/deleting_destructors.cpp
+s3re::game::framework::CMCIException* __fastcall ScalarDeletingDestructor_614130(s3re::game::framework::CMCIException* self, void*, std::uint32_t flags);  // 0x614130 msvc6/deleting_destructors.cpp
 s3re::game::framework::CException* __fastcall ScalarDeletingDestructor_614ee0(s3re::game::framework::CException* self, void*, std::uint32_t flags);  // 0x614ee0 msvc6/deleting_destructors.cpp
 s3re::game::framework::CException* __fastcall ScalarDeletingDestructor_615150(s3re::game::framework::CException* self, void*, std::uint32_t flags);  // 0x615150 msvc6/deleting_destructors.cpp
 s3re::game::framework::CCDAudio* __fastcall ScalarDeletingDestructor_6154e0(s3re::game::framework::CCDAudio* self, void*, std::uint32_t flags);  // 0x6154e0 msvc6/deleting_destructors.cpp

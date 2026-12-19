@@ -82,7 +82,7 @@ struct CLobbyManager {
     std::uint32_t GetSelection(std::uint32_t* index, std::uint32_t* count);
     std::uint32_t GetSelectionPosition();
     s3re::game::lobby::Group* GetStateGroup(s3re::game::lobby::Group* result, std::uint32_t which);
-    void HostGame(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9);
+    void HostGame(std::uint32_t optionMask, const s3re::msvc6::String* name, const s3re::game::framework::Guid* guid, const s3re::msvc6::String* map, std::uint32_t humans, std::uint32_t computers, std::uint32_t teams, std::uint32_t mode, std::uint32_t amazons);
     void JoinStateGroup(std::uint32_t unused, const s3re::game::lobby::Group* group, const s3re::msvc6::String* password);
     void LeaveState(std::uint32_t state);
     s3re::game::lobby::GroupVector* MergeGroupLists(s3re::game::lobby::GroupVector* result);
@@ -102,6 +102,7 @@ struct CLobbyManager {
     void UnlinkGameGroups(std::uint32_t unused);
     std::uint32_t Update(std::uint32_t arg2);
     void UpdateGameGroup(const s3re::msvc6::String* name, std::uint32_t value, std::uint32_t b, std::uint32_t a, std::uint32_t c);
+    std::uint32_t GetState() const;
     // </generated methods>
 };
 static_assert(offsetof(CLobbyManager, chat_group) == 0x490);

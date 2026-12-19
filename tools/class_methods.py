@@ -569,6 +569,7 @@ SHARED_GETTERS = {
     "LobbyIdObject": {"GetId": ("Folded_GetMember4", 0x00618250)},
     "CInternetHandle": {"GetHandle": ("Folded_GetMember4", 0x00618250)},
     "CMemoryBlock": {"GetData": ("Folded_GetMember4", 0x00618250)},
+    "CLobbyManager": {"GetState": ("Lobby_MemoryBlock_Size", 0x00601270)},
     "CTextSurface": {"GetPitch": ("GetMemberDword8C", 0x00412350)},
     "menus::CDrawer": {"GetBackSurface": ("GetMemberDword90", 0x00412360)},
     "CFTPThread": {"GetError": ("GetMemberDword90", 0x00412360), "IsDone": ("Menu_FtpByte8C", 0x004653c0)},

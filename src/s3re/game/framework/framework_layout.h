@@ -140,9 +140,9 @@ static_assert(offsetof(CRegistryValueInfo, value) == 0x14);
 
 // Win32::CException (0x18 bytes) and its derived classes CRunTimeError,
 // COutOfMemory, CProgrammingError and Lobby::priv::CDataError (same size):
-// classes with virtual bases, so +4 is the virtual-base pointer.
-struct CException {
-    std::uint32_t vtable;   // +0x00
+// classes with virtual bases, so +4 is the virtual-base pointer. A
+// Win32::CObject (RTTI), whose vtable is at +0.
+struct CException : CObject {
     std::uint32_t vbase;    // +0x04 virtual-base pointer (set by the most derived constructor)
     msvc6::String message;  // +0x08
 
@@ -185,6 +185,10 @@ struct CCodeException : CException {
     std::uint32_t code;  // +0x18
 };
 static_assert(sizeof(CCodeException) == 0x1c);
+// (each its own class in the original, both derived from CRunTimeError)
+struct CMMException : CCodeException {};
+struct CMCIException : CCodeException {};
+static_assert(sizeof(CMMException) == 0x1c && sizeof(CMCIException) == 0x1c);
 
 // ---------------------------------------------------------------------------
 // DirectX wrappers (DirectX\*.cpp)

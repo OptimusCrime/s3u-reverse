@@ -28,6 +28,10 @@
 
 #include "game/call.h"
 #include "game/globals.h"
+#include "game/replacements.h"
+#include "game/framework/framework_layout.h"
+#include "game/framework/memory_block_methods.h"
+#include "game/framework/running_session.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -352,6 +356,14 @@ S3RE_TEST(LobbyCreateChatGroup_ComparisonDetectsWrongImplementation) {
 // The strings' allocator bytes are uninitialized frame bytes in the
 // original (they never leave the frame).
 
+namespace s3re::game {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// game/net/lobby_game_description.cpp
+framework::CLMGeneric* __fastcall CLMGameDescription_Construct(framework::CLMGeneric* self, void* edx,
+                                                               const msvc6::String* name, std::uint32_t a,
+                                                               std::uint32_t b, std::uint32_t c);
+}  // namespace s3re::game
+
 namespace s3re::game::ui {
 
 namespace {
@@ -362,12 +374,8 @@ S3RE_CODE_CONSTANT std::uint32_t kGroupAssign = S3RE_CODE(0x005db590, LobbyClien
 S3RE_CODE_CONSTANT std::uint32_t kSetOptionMask = S3RE_CODE(0x00457030, CLobbyManager_SetOptionMask);   // CLobbyManager::SetOptionMask
 S3RE_CODE_CONSTANT std::uint32_t kGroupIndex = S3RE_CODE(0x0044d600, LobbyGroupVector_FixIndex);      // WCValOrderedVector<CGroup>::base_index_check
 S3RE_CODE_CONSTANT std::uint32_t kThrowAssert = S3RE_CODE(0x006119b0, Win32_ThrowAssertmentFailed);     // Win32::ThrowAssertmentFailed
-S3RE_CODE_CONSTANT std::uint32_t kGetData = S3RE_CODE(0x00602580, Lobby_CLMGeneric_GetData);         // Lobby::CLMGeneric::GetData
-S3RE_CODE_CONSTANT std::uint32_t kBlockSize = S3RE_CODE(0x00601270, Lobby_MemoryBlock_Size);       // Lobby::CMemoryBlock::Size
-S3RE_CODE_CONSTANT std::uint32_t kGetMember4 = S3RE_CODE(0x00618250, Folded_GetMember4);      // Folded_GetMember4
 S3RE_CODE_CONSTANT std::uint32_t kBareResize = S3RE_CODE(0x0044d4e0, LobbyGroupVector_BareResize);      // WCValVector<CGroup>::bare_resize
 S3RE_CODE_CONSTANT std::uint32_t kInsertAt = S3RE_CODE(0x004591f0, LobbyGroupVector_InsertAt);        // WCValOrderedVector<CGroup>::insertAt
-S3RE_CODE_CONSTANT std::uint32_t kDescriptionDestroy = S3RE_CODE(0x00602190, Lobby_CLMGeneric_Destroy);  // Lobby::CLMGeneric::~CLMGeneric
 }  // namespace hostcallee
 
 constexpr std::uint32_t kStateZoneChat = 3;
@@ -375,18 +383,26 @@ constexpr std::uint32_t kStateZoneList = 4;
 constexpr std::uint32_t kStateHosting = 5;
 constexpr std::int32_t kInvalidZoneLine = 740;
 constexpr std::uint32_t kHostFlags = 0x840401;  // raw-ok: flag bits, not an offset
-constexpr std::uint32_t kDescriptionBytes = 0x44;
-
-Dword CallThis0(std::uint32_t f, const void* self) {
-    return reinterpret_cast<Dword(__fastcall*)(const void*, void*)>(f)(self, nullptr);
-}
 
 struct HostFrame {
-    alignas(4) std::uint8_t description[kDescriptionBytes];
+    framework::CLMGeneric description;  // a CLMGameDescription
     lobby::Group group;
     lobby::Group newGroup;
     msvc6::String a;
     msvc6::String b;
+};
+
+// HostGame's arguments, as the game's net thread passes them (0x461872).
+struct HostGameArgs {
+    std::uint32_t optionMask;        // a1: the team layout kind
+    const msvc6::String* name;       // a2: the game's name
+    const framework::Guid* guid;     // a3: the DirectPlay session's instance
+    const msvc6::String* map;        // a4: the map's name
+    std::uint32_t humans;            // a5
+    std::uint32_t computers;         // a6
+    std::uint32_t teams;             // a7
+    std::uint32_t mode;              // a8: 0, or 1/2 (by clan) with teams
+    std::uint32_t amazons;           // a9: only the low byte counts
 };
 
 // s = "" through string(string(""), 0, npos) after _Tidy(0) (0x45486c..0x4548f9).
@@ -406,9 +422,9 @@ void EmptyThroughTemporaries(msvc6::String* s) {
     }
 }
 
-void HostGameSteps(HostFrame* frame, CLobbyManager* self, const Dword* args, volatile int* stage) {
-    reinterpret_cast<Dword(__fastcall*)(void*, void*, Dword, Dword, Dword, Dword)>(hostcallee::kDescription)(
-        frame->description, nullptr, args[3], args[6], args[5], args[7] != 0 ? 1u : 0u);
+void HostGameSteps(HostFrame* frame, CLobbyManager* self, const HostGameArgs& args, volatile int* stage) {
+    S3RE_CALL(hostcallee::kDescription, CLMGameDescription_Construct)(
+        &frame->description, nullptr, args.map, args.teams, args.computers, args.mode != 0 ? 1u : 0u);
     *stage = 0;
     frame->group.Construct();
     *stage = 1;
@@ -417,28 +433,25 @@ void HostGameSteps(HostFrame* frame, CLobbyManager* self, const Dword* args, vol
         frame->group.Assign(&self->chat_group);
         break;
     case kStateZoneList: {
-        self->SetOptionMask(args[0]);
+        self->SetOptionMask(args.optionMask);
         const Dword index = self->zone_groups.FixIndex(0);
         frame->group.Assign(self->zone_groups.Elements() + index);
         break;
     }
     default:
-        reinterpret_cast<Dword(__fastcall*)(const char*, const char*, std::int32_t)>(hostcallee::kThrowAssert)(
+        S3RE_CALL(hostcallee::kThrowAssert, Win32_ThrowAssertmentFailed)(
             texts::kInvalidZoneCapital.c_str(), texts::kLobbyManagerFile.c_str(), kInvalidZoneLine);
         break;
     }
-    const Dword hostFlag = static_cast<std::uint8_t>(args[8]) != 0 ? 1u : 0u;
+    const Dword hostFlag = static_cast<std::uint8_t>(args.amazons) != 0 ? 1u : 0u;
     EmptyThroughTemporaries(&frame->a);
     EmptyThroughTemporaries(&frame->b);
-    const Dword size = CallThis0(hostcallee::kBlockSize,
-                                 reinterpret_cast<void*>(CallThis0(hostcallee::kGetData, frame->description)));
-    const Dword data = CallThis0(hostcallee::kGetMember4,
-                                 reinterpret_cast<void*>(CallThis0(hostcallee::kGetData, frame->description)));
+    const Dword size = frame->description.GetData()->Size();
+    const Dword data = frame->description.GetData()->GetData();
     self->client->CreateGameGroup(
-        &frame->group, reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(args[1])), &frame->b,
-        kHostFlags, &frame->a, args[4], reinterpret_cast<const framework::Guid*>(args[2]), args[7],
+        &frame->group, args.name, &frame->b, kHostFlags, &frame->a, args.humans, args.guid, args.mode,
         g_buildInfo.get()[0], g_buildInfo.get()[1], static_cast<Dword>(g_versionNumber.get()), hostFlag,
-        reinterpret_cast<const void*>(data), size);
+        reinterpret_cast<const void*>(static_cast<std::uintptr_t>(data)), size);
     EraseAndTidy(&frame->b);
     EraseAndTidy(&frame->a);
     // 0x454a68: the game list emptied, the group inserted at 0.
@@ -471,7 +484,7 @@ void HostGameSteps(HostFrame* frame, CLobbyManager* self, const Dword* args, vol
     *stage = 0;
     frame->group.Destroy();
     *stage = -1;
-    CallThis0(hostcallee::kDescriptionDestroy, frame->description);
+    frame->description.Destroy();
 }
 
 }  // namespace
@@ -479,9 +492,11 @@ void HostGameSteps(HostFrame* frame, CLobbyManager* self, const Dword* args, vol
 // Purpose: Opens the lobby game group of a game the player hosts (with the
 // game's description as its data) from a zone's chat or game list, and
 // switches the lobby screen to the hosting state.
-void __fastcall CLobbyManager_HostGame(CLobbyManager* self, void* /*edx*/, Dword a1, Dword a2, Dword a3, Dword a4,
-                                       Dword a5, Dword a6, Dword a7, Dword a8, Dword a9) {
-    const Dword args[9] = {a1, a2, a3, a4, a5, a6, a7, a8, a9};
+void __fastcall CLobbyManager_HostGame(CLobbyManager* self, void* /*edx*/, std::uint32_t optionMask,
+                                       const msvc6::String* name, const framework::Guid* guid,
+                                       const msvc6::String* map, std::uint32_t humans, std::uint32_t computers,
+                                       std::uint32_t teams, std::uint32_t mode, std::uint32_t amazons) {
+    const HostGameArgs args = {optionMask, name, guid, map, humans, computers, teams, mode, amazons};
     HostFrame frame;
     volatile int stage = -1;
     __try {
@@ -493,7 +508,7 @@ void __fastcall CLobbyManager_HostGame(CLobbyManager* self, void* /*edx*/, Dword
                 frame.group.Destroy();
             }
             if (stage >= 0) {
-                CallThis0(hostcallee::kDescriptionDestroy, frame.description);
+                frame.description.Destroy();
             }
         }
     }
@@ -619,7 +634,7 @@ int CompareHostGame(test::Context& ctx, HostGameFn ours, int cases) {
 // Wrong: the hosting flag is not passed on.
 void __fastcall WrongHostGame(std::uint8_t* self, void*, Dword a1, Dword a2, Dword a3, Dword a4, Dword a5, Dword a6,
                               Dword a7, Dword a8, Dword /*a9*/) {
-    CLobbyManager_HostGame(reinterpret_cast<CLobbyManager*>(self), nullptr, a1, a2, a3, a4, a5, a6, a7, a8, 0);
+    reinterpret_cast<HostGameFn>(&CLobbyManager_HostGame)(self, nullptr, a1, a2, a3, a4, a5, a6, a7, a8, 0);
 }
 
 }  // namespace

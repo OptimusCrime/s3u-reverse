@@ -77,10 +77,10 @@ struct NetThread : NetThreadBase {
                                     //       the commands per ExecuteStep
     std::uint32_t execute_key;      // +0x140 the key it is searched with
     watcom::VectorBase execute_types_vector;  // +0x144 its value member
-    watcom::IntVector outgoing;    // +0x160 CRequestType*: requests to send, our announces not seen back yet
-    watcom::ValueVector<CRequestType*> requests_sorted;  // +0x17c WCPtrSortedVector<CRequestType>
+    watcom::PointerVector<CRequestType> outgoing;  // +0x160 CRequestType*: requests to send, our announces not seen back yet
+    watcom::PointerVector<CRequestType> requests_sorted;  // +0x17c WCPtrSortedVector<CRequestType>
     watcom::PointerVector<NetPendingPacket> pending;  // +0x198 sent, not yet acknowledged by everyone
-    watcom::VectorBase acknowledge_vector;  // +0x1b4
+    watcom::PointerVector<CAcknowledgeType> acknowledge_vector;  // +0x1b4 WCPtrOrderedVector<CAcknowledgeType>
     std::uint8_t sequence;          // +0x1d0 of the requests we send (OnLogicRequest counts it up)
     std::uint8_t unk1d1[3];
     std::uint32_t player_steps[kNetPlayers];  // +0x1d4 each player's current step (net)

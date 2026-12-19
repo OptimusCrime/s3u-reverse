@@ -296,7 +296,7 @@ void DestroyErrorText(CLobbyClientError* error) {
     } __finally {
         if (AbnormalTermination()) {
             error->message.TidyFree();
-            reinterpret_cast<framework::CObject*>(error)->Destroy();
+            static_cast<framework::CObject*>(error)->Destroy();
         }
     }
 }

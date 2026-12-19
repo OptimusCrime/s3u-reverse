@@ -163,7 +163,7 @@ lobby::CSocketError* __fastcall Lobby_CSocketError_Construct(s3re::game::lobby::
 // Purpose: Destructor of the lobby's WinSock exception.
 void __fastcall Lobby_CSocketError_Destroy(s3re::game::lobby::CSocketError* self, void* /*edx*/) {
     framework::EraseAndFree(&self->message);
-    reinterpret_cast<framework::CObject*>(self)->Destroy();
+    static_cast<framework::CObject*>(self)->Destroy();
 }
 
 // Purpose: The deleting destructor of the lobby's WinSock exception.

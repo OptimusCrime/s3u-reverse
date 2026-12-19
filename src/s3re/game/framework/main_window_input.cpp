@@ -138,7 +138,7 @@ void __fastcall CSiedlerMainWindow_ClipCursorToPoint(CSiedlerMainWindowFields* s
                                                      void*);           // framework/main_window_input.cpp
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);  // framework/win32_throwers.cpp
-void* __fastcall DirectX_CDirectDrawException_Construct(void* self, void* /*edx*/, std::int32_t hr, const char* where,
+s3re::game::framework::CDirectDrawException* __fastcall DirectX_CDirectDrawException_Construct(s3re::game::framework::CDirectDrawException* self, void* /*edx*/, std::int32_t hr, const char* where,
                                                         std::uint32_t mostDerived);  // framework/directx_input.cpp
 
 namespace {
@@ -670,7 +670,7 @@ std::uintptr_t g_inputVtable[30] = {};
 void ThrowDirectDrawException() {
     void* block = msvc6::GameOperatorNew(0x20);
     void* exception = S3RE_CALL(0x005be180, DirectX_CDirectDrawException_Construct)(
-        block, nullptr, static_cast<std::int32_t>(0x80004005), texts::kActivateAppLog.c_str(), 1);
+        static_cast<framework::CDirectDrawException*>(block), nullptr, static_cast<std::int32_t>(0x80004005), texts::kActivateAppLog.c_str(), 1);
     [[maybe_unused]] constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
     msvc6::ThrowObject(&exception, throw_info::kDirectDrawException);
 }

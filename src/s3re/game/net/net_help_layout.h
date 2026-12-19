@@ -27,6 +27,14 @@ struct CRequestType {
 };
 static_assert(sizeof(CRequestType) == 0x14);
 
+// An acknowledge for the host, waiting to be sent (WCPtrOrderedVector<
+// CAcknowledgeType>; built by the folded pair constructor 0x5bd200).
+struct CAcknowledgeType {
+    std::uint8_t* packet;  // +0x00 the acknowledge packet (owned)
+    std::uint32_t step;    // +0x04 its ExecuteStep
+};
+static_assert(sizeof(CAcknowledgeType) == 8);
+
 // A command to execute at a step.
 struct CExecuteType {
     std::uint32_t vtable;   // +0x00

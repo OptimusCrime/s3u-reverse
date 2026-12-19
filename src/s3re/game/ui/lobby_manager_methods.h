@@ -8,6 +8,12 @@
 
 #include <cstdint>
 
+namespace s3re::game {
+
+std::uint32_t __fastcall Lobby_MemoryBlock_Size(s3re::game::framework::CMemoryBlock* self, void* edx);
+
+}  // namespace s3re::game
+
 namespace s3re::game::ui {
 
 std::uint32_t __fastcall CLobbyManager_CanStartGame(s3re::game::CLobbyManager* self, void* edx);
@@ -24,7 +30,7 @@ s3re::msvc6::String* __fastcall CLobbyManager_GetSelectedText(s3re::game::CLobby
 std::uint32_t __fastcall CLobbyManager_GetSelection(s3re::game::CLobbyManager* self, void* edx, std::uint32_t* index, std::uint32_t* count);
 std::uint32_t __fastcall CLobbyManager_GetSelectionPosition(s3re::game::CLobbyManager* self, void* edx);
 s3re::game::lobby::Group* __fastcall CLobbyManager_GetStateGroup(s3re::game::CLobbyManager* self, void* edx, s3re::game::lobby::Group* result, std::uint32_t which);
-void __fastcall CLobbyManager_HostGame(s3re::game::CLobbyManager* self, void* edx, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9);
+void __fastcall CLobbyManager_HostGame(s3re::game::CLobbyManager* self, void* edx, std::uint32_t optionMask, const s3re::msvc6::String* name, const s3re::game::framework::Guid* guid, const s3re::msvc6::String* map, std::uint32_t humans, std::uint32_t computers, std::uint32_t teams, std::uint32_t mode, std::uint32_t amazons);
 void __fastcall CLobbyManager_JoinStateGroup(s3re::game::CLobbyManager* self, void* edx, std::uint32_t unused, const s3re::game::lobby::Group* group, const s3re::msvc6::String* password);
 void __fastcall CLobbyManager_LeaveState(s3re::game::CLobbyManager* self, void* edx, std::uint32_t state);
 s3re::game::lobby::GroupVector* __fastcall CLobbyManager_MergeGroupLists(s3re::game::CLobbyManager* self, void* edx, s3re::game::lobby::GroupVector* result);
@@ -91,8 +97,8 @@ __forceinline std::uint32_t CLobbyManager::GetSelectionPosition() {
 __forceinline s3re::game::lobby::Group* CLobbyManager::GetStateGroup(s3re::game::lobby::Group* result, std::uint32_t which) {
     return S3RE_CALL(0x00452390, s3re::game::ui::CLobbyManager_GetStateGroup)(this, nullptr, result, which);
 }
-__forceinline void CLobbyManager::HostGame(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9) {
-    return S3RE_CALL(0x00454780, s3re::game::ui::CLobbyManager_HostGame)(this, nullptr, a1, a2, a3, a4, a5, a6, a7, a8, a9);
+__forceinline void CLobbyManager::HostGame(std::uint32_t optionMask, const s3re::msvc6::String* name, const s3re::game::framework::Guid* guid, const s3re::msvc6::String* map, std::uint32_t humans, std::uint32_t computers, std::uint32_t teams, std::uint32_t mode, std::uint32_t amazons) {
+    return S3RE_CALL(0x00454780, s3re::game::ui::CLobbyManager_HostGame)(this, nullptr, optionMask, name, guid, map, humans, computers, teams, mode, amazons);
 }
 __forceinline void CLobbyManager::JoinStateGroup(std::uint32_t unused, const s3re::game::lobby::Group* group, const s3re::msvc6::String* password) {
     return S3RE_CALL(0x00452160, s3re::game::ui::CLobbyManager_JoinStateGroup)(this, nullptr, unused, group, password);
@@ -150,6 +156,9 @@ __forceinline std::uint32_t CLobbyManager::Update(std::uint32_t arg2) {
 }
 __forceinline void CLobbyManager::UpdateGameGroup(const s3re::msvc6::String* name, std::uint32_t value, std::uint32_t b, std::uint32_t a, std::uint32_t c) {
     return S3RE_CALL(0x00454db0, s3re::game::ui::CLobbyManager_UpdateGameGroup)(this, nullptr, name, value, b, a, c);
+}
+__forceinline std::uint32_t CLobbyManager::GetState() const {
+    return S3RE_CALL(0x00601270, Lobby_MemoryBlock_Size)(reinterpret_cast<s3re::game::framework::CMemoryBlock*>(const_cast<CLobbyManager*>(this)), nullptr);
 }
 
 }  // namespace s3re::game

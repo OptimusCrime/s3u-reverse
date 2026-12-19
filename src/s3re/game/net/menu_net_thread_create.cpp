@@ -228,7 +228,7 @@ std::uint32_t OwnLobbyPlayer(MenuSharedData* shared, String* name) {
 
 // 0x4614ec..0x4615a3: the local player, its list link, the instance GUID.
 void AddLocalPlayer(menus::CNetThread* thread, const msvc6::String* playerName, std::uint32_t id, String* lobbyName,
-                    std::uint32_t guid[4]) {
+                    framework::Guid* guid) {
     thread->local_player = thread->session->CreateLocalPlayer(playerName, id, lobbyName);
     void* value = framework::CLocalPlayer::WaitableOf(thread->local_player);
     framework::AppendLink(&thread->waits.waitables,
@@ -268,12 +268,10 @@ void LobbyMapName(String* map, std::uint8_t allocator) {
 }
 
 // 0x461659..0x461872: the lobby game announced (online host).
-void HostLobbyGame(menus::CNetThread* thread, String* map, const std::uint32_t guid[4],
+void HostLobbyGame(menus::CNetThread* thread, String* map, const framework::Guid* guid,
                    std::uint8_t allocator) {
-    auto* manager = reinterpret_cast<framework::CMemoryBlock*>(thread->shared->lobby_manager);
-    if (manager->Size() != kHostedLobbyState1 &&
-        reinterpret_cast<framework::CMemoryBlock*>(thread->shared->lobby_manager)
-                ->Size() != kHostedLobbyState2) {
+    if (thread->shared->lobby_manager->GetState() != kHostedLobbyState1 &&
+        thread->shared->lobby_manager->GetState() != kHostedLobbyState2) {
         return;
     }
     LobbyMapName(map, allocator);
@@ -286,12 +284,12 @@ void HostLobbyGame(menus::CNetThread* thread, String* map, const std::uint32_t g
     const std::uint32_t computers = Settings0(kComputerCount);
     const std::uint32_t humans = Settings0(kHumanCount);
     const std::uint32_t layout = Settings0(kTeamLayoutKind);
-    thread->shared->lobby_manager->HostGame(layout, Word(&thread->game_name), Word(guid), Word(map), humans, computers,
-                                            teams, mode, amazons);
+    thread->shared->lobby_manager->HostGame(layout, &thread->game_name, guid, map, humans, computers, teams, mode,
+                                            amazons);
 }
 
 // 0x4615a8..0x461877: the shared state under the lock.
-void PublishCreated(menus::CNetThread* thread, std::int32_t hr, String* map, const std::uint32_t guid[4],
+void PublishCreated(menus::CNetThread* thread, std::int32_t hr, String* map, const framework::Guid* guid,
                     std::uint8_t allocator) {
     SharedLock lock(thread);
     MenuSharedData* const shared = thread->shared;
@@ -360,14 +358,14 @@ void __fastcall MenuCNetThread_CreateSession(menus::CNetThread* self, void*, con
     }
     const std::int32_t hr = OpenGame(self);
 
-    std::uint32_t guid[4] = {};
+    framework::Guid guid = {};
     if (hr >= 0) {
         if (self->shared->online != 0) {
             lobbyId = OwnLobbyPlayer(self->shared, &lobbyName);
         }
-        AddLocalPlayer(self, playerName, lobbyId, &lobbyName, guid);
+        AddLocalPlayer(self, playerName, lobbyId, &lobbyName, &guid);
     }
-    PublishCreated(self, hr, &map, guid, allocator);
+    PublishCreated(self, hr, &map, &guid, allocator);
     self->shared->EndNetOperation(0);
 
     String result{};

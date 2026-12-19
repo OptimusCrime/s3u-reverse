@@ -72,8 +72,8 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-void* __fastcall DirectX_CDirectDrawException_Construct(void* self, void*, std::int32_t hr, const char* where, std::uint32_t mostDerived);  // framework/directx_input.cpp
-void* __fastcall DirectX_CDirectPlayException_Construct(void* self, void*, std::int32_t hr, const char* where, std::uint32_t mostDerived);  // framework/directx_input.cpp
+s3re::game::framework::CDirectDrawException* __fastcall DirectX_CDirectDrawException_Construct(s3re::game::framework::CDirectDrawException* self, void*, std::int32_t hr, const char* where, std::uint32_t mostDerived);  // framework/directx_input.cpp
+s3re::game::framework::CDirectPlayException* __fastcall DirectX_CDirectPlayException_Construct(s3re::game::framework::CDirectPlayException* self, void*, std::int32_t hr, const char* where, std::uint32_t mostDerived);  // framework/directx_input.cpp
 
 namespace {
 
@@ -550,7 +550,7 @@ std::uint32_t __stdcall LeakingThrowIfDDFailed(std::int32_t hr, const char* wher
     if (hr < 0) {
         void* exception = msvc6::GameOperatorNew(kGameExceptionBytes);
         if (exception != nullptr) {
-            exception = S3RE_CALL(kDirectDrawExceptionCtor, DirectX_CDirectDrawException_Construct)(exception, nullptr, hr, where, 1);
+            exception = S3RE_CALL(kDirectDrawExceptionCtor, DirectX_CDirectDrawException_Construct)(static_cast<framework::CDirectDrawException*>(exception), nullptr, hr, where, 1);
         }
         msvc6::ThrowObject(&exception, throw_info::kDirectDrawException);
     }

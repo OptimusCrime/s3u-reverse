@@ -70,16 +70,8 @@ namespace {
 
 using watcom::VectorBase;
 
-#pragma pack(push, 1)
-struct UdpReceiveFields {
-    std::uint8_t unk00[0x28];
-    std::uint32_t socket;  // +0x28
-    VectorBase senders;    // +0x2c WCPtrSortedVector<CSocketAddress>
-};
 using lobby::SocketAddress;
-
-#pragma pack(pop)
-static_assert(offsetof(UdpReceiveFields, senders) == 0x2c);
+using Senders = watcom::PointerVector<SocketAddress>;
 
 constexpr std::uintptr_t kRecvFrom = 0x005ec990;         // CWinsockLoader::recvfrom (fastcall)
 constexpr std::uintptr_t kLastError = 0x005ec8c0;        // WSAGetLastError wrapper
@@ -96,10 +88,6 @@ constexpr std::uint32_t kFindInsertPosition = 3;
 constexpr std::uintptr_t kFromBelowReturnSlot = 0x64;  // the original's `from` local: return slot - 0x64
 
 
-std::uint32_t Word(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-
 #if S3RE_WITH_TESTS
 void* Ptr(std::uint32_t p) {
     return reinterpret_cast<void*>(static_cast<std::uintptr_t>(p));
@@ -113,35 +101,31 @@ void DestroyText(SocketAddress* address) {
     address->host.Tidy(1);
 }
 
-std::uint32_t Find(VectorBase* senders, std::uint32_t* key, std::uint32_t mode, std::uint32_t* index) {
-    return senders->Find(key, mode, index);
-}
-
 // Whether the sender list holds an address equal to `from` (through a
 // temporary CSocketAddress).
-bool IsKnownSender(VectorBase* senders, const std::uint8_t* from) {
+bool IsKnownSender(Senders* senders, const std::uint8_t* from) {
     SocketAddress temporary;
     temporary.ConstructFromSockAddr(from);
     bool found = false;
     __try {
-        std::uint32_t key = Word(&temporary);
+        SocketAddress* key = &temporary;
         std::uint32_t index = 0;
-        found = senders->length != 0 && Find(senders, &key, kFindExact, &index) != 0;
+        found = senders->length != 0 && senders->Find(&key, kFindExact, &index) != 0;
     } __finally {
         DestroyText(&temporary);
     }
     return found;
 }
 
-std::uint32_t SenderIndex(VectorBase* senders, const std::uint8_t* from) {
+std::uint32_t SenderIndex(Senders* senders, const std::uint8_t* from) {
     SocketAddress temporary;
     temporary.ConstructFromSockAddr(from);
     std::uint32_t result = 0;
     __try {
-        std::uint32_t key = Word(&temporary);
+        SocketAddress* key = &temporary;
         std::uint32_t index = 0;
         std::int32_t found = -1;
-        if (senders->length != 0 && Find(senders, &key, kFindIndex, &index) != 0) {
+        if (senders->length != 0 && senders->Find(&key, kFindIndex, &index) != 0) {
             found = static_cast<std::int32_t>(index);
         }
         result = watcom::CheckedIndex(senders, found, [senders] {
@@ -160,7 +144,6 @@ std::uint32_t SenderIndex(VectorBase* senders, const std::uint8_t* from) {
 // time it is seen).
 std::uint32_t __fastcall Lobby_CUDPSession_Receive(s3re::game::lobby::CUDPSession* self, void* /*edx*/, char* buffer, std::uint32_t length,
                                                    s3re::game::lobby::SocketAddress** lplpFrom) {
-    auto* const p = reinterpret_cast<UdpReceiveFields*>(self);
     // `from` at an address with the original's low byte (the constructor
     // stores it as the address string's allocator byte).
     alignas(4) std::uint8_t space[256 + kSockAddrBytes + 4];
@@ -172,13 +155,13 @@ std::uint32_t __fastcall Lobby_CUDPSession_Receive(s3re::game::lobby::CUDPSessio
     }
     std::uint32_t fromLength = kSockAddrBytes;
     const std::uint32_t n =
-        S3RE_CALL(kRecvFrom, Lobby_Winsock_recvfrom)(p->socket, buffer, length, 0, from, &fromLength);
+        S3RE_CALL(kRecvFrom, Lobby_Winsock_recvfrom)(self->socket, buffer, length, 0, from, &fromLength);
     if (n == kSocketError) {
         const std::uint32_t error = S3RE_CALL(kLastError, Lobby_Winsock_WSAGetLastError)();
         S3RE_CALL(kThrowSocketError, Lobby_ThrowSocketError)(texts::kRetvalNotSocketError, texts::kLobbyFile,
                                                              kLineSocketError, error);
     }
-    VectorBase* const senders = &p->senders;
+    Senders* const senders = &self->senders;
     if (!IsKnownSender(senders, from)) {
         void* const block = msvc6::GameOperatorNew(sizeof(SocketAddress));
         SocketAddress* address = nullptr;
@@ -191,11 +174,11 @@ std::uint32_t __fastcall Lobby_CUDPSession_Receive(s3re::game::lobby::CUDPSessio
                                                                  kLineOutOfMemory);
         }
         std::uint32_t index = 0;
-        std::uint32_t value = Word(*lplpFrom);
+        SocketAddress* value = *lplpFrom;
         if (senders->length != 0) {
-            Find(senders, &value, kFindInsertPosition, &index);
+            senders->Find(&value, kFindInsertPosition, &index);
         }
-        watcom::IntVectorOf(senders)->InsertAt(index, &value);
+        senders->InsertAt(index, &value);
     }
     const std::uint32_t index = SenderIndex(senders, from);
     *lplpFrom = self->senders.Elements()[index];
@@ -239,7 +222,7 @@ void Compare(test::Context& ctx, ReceiveFn ours, int cases) {
     std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
     for (int n = 0; n < cases; ++n) {
         std::memset(initial.data(), 0, initial.size());
-        rng.Fill(initial.data() + kSession, sizeof(UdpReceiveFields));
+        rng.Fill(initial.data() + kSession, sizeof(lobby::CUDPSession));
         rng.Fill(initial.data() + kFromOut, 4);
         const std::uint32_t count = rng.Below(5);
         for (std::uint32_t i = 0; i < count; ++i) {
@@ -282,7 +265,7 @@ void Compare(test::Context& ctx, ReceiveFn ours, int cases) {
                         *index = pick % (v->length + (mode == kFindInsertPosition ? 1 : 0));
                         return 1;
                     };
-                    auto* p = reinterpret_cast<UdpReceiveFields*>(test::scene::ScenePtr(kSession));
+                    auto* p = reinterpret_cast<lobby::CUDPSession*>(test::scene::ScenePtr(kSession));
                     p->senders.vtable = test::scene::ThisVtableAddress();
                     p->senders.unk04 = 0;
                     p->senders.data = noCapacity ? 0 : test::scene::ScenePtr(kSenders);

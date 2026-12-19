@@ -60,13 +60,13 @@ void __fastcall Win32_ThrowHResult(const char* text, const char* file, std::int3
 framework::CException* __fastcall Win32_CTimeout_Construct(s3re::game::framework::CException* self, void* edx, const String* msg, std::uint32_t mostDerived);
 extern decltype(&Win32_CTimeout_Construct) Original_Win32_CTimeout_Construct;
 void __fastcall Win32_ThrowTimeout(const char* text, const char* file, std::int32_t line);
-void* __fastcall Win32_CMMException_Construct(void* self, void* edx, const String* msg, std::uint32_t code,
+s3re::game::framework::CMMException* __fastcall Win32_CMMException_Construct(s3re::game::framework::CMMException* self, void* edx, const String* msg, std::uint32_t code,
                                               std::uint32_t mostDerived);
-String* __fastcall Win32_CMMException_Describe(s3re::game::framework::CCodeException* self, void* edx, String* result);
+String* __fastcall Win32_CMMException_Describe(s3re::game::framework::CMMException* self, void* edx, String* result);
 void __fastcall Win32_ThrowMMError(const char* text, const char* file, std::int32_t line, std::uint32_t code);
-void* __fastcall Win32_CMCIException_Construct(void* self, void* edx, const String* msg, std::uint32_t code,
+s3re::game::framework::CMCIException* __fastcall Win32_CMCIException_Construct(s3re::game::framework::CMCIException* self, void* edx, const String* msg, std::uint32_t code,
                                                std::uint32_t mostDerived);
-String* __fastcall Win32_CMCIException_Describe(s3re::game::framework::CCodeException* self, void* edx, String* result);
+String* __fastcall Win32_CMCIException_Describe(s3re::game::framework::CMCIException* self, void* edx, String* result);
 void __fastcall Win32_ThrowMCIError(const char* text, const char* file, std::int32_t line, std::uint32_t code);
 void __fastcall Win32_CException_Destroy(s3re::game::framework::CException* self, void* edx);
 void __fastcall Win32_CRunTimeError_Destroy(s3re::game::framework::CException* self, void* edx);
@@ -74,11 +74,11 @@ void __fastcall Win32_COutOfMemory_Destroy(s3re::game::framework::CException* se
 void __fastcall Win32_CProgrammingError_Destroy(s3re::game::framework::CException* self, void* edx);
 void __fastcall Win32_CAssertmentFailed_Destroy(s3re::game::framework::CAssertmentFailed* self, void* edx);
 void __fastcall Win32_CTimeout_Destroy(s3re::game::framework::CException* self, void* edx);
-void __fastcall Win32_CMMException_Destroy(void* self, void* edx);
+void __fastcall Win32_CMMException_Destroy(s3re::game::framework::CMMException* self, void* edx);
 void __fastcall Win32_CStructuredException_Destroy(s3re::game::framework::CStructuredException* self, void* edx);
 void __fastcall DirectX_CDirectInputException_Destroy(s3re::game::framework::CDirectInputException* self, void* edx);
-void __fastcall DirectX_CDirectDrawException_Destroy(void* self, void* edx);
-void __fastcall DirectX_CDirectPlayException_Destroy(void* self, void* edx);
+void __fastcall DirectX_CDirectDrawException_Destroy(s3re::game::framework::CDirectDrawException* self, void* edx);
+void __fastcall DirectX_CDirectPlayException_Destroy(s3re::game::framework::CDirectPlayException* self, void* edx);
 void __fastcall Lobby_CDataError_Destroy(s3re::game::framework::CException* self, void* edx);
 void __fastcall Lobby_CSyncError_Destroy(s3re::game::framework::CException* self, void* edx);
 void __fastcall Lobby_CReparseError_Destroy(s3re::game::framework::CException* self, void* edx);
@@ -89,10 +89,10 @@ extern decltype(&Win32_CHResult_Destroy) Original_Win32_CHResult_Destroy;
 extern ThrowLocationFn Original_Win32_ThrowWin32Error;
 extern ThrowLocationFn Original_Win32_ThrowHResult;
 extern ThrowPlaceFn Original_Win32_ThrowTimeout;
-extern CodeCtorFn Original_Win32_CMMException_Construct;
+extern decltype(&Win32_CMMException_Construct) Original_Win32_CMMException_Construct;
 extern decltype(&Win32_CMMException_Describe) Original_Win32_CMMException_Describe;
 extern ThrowCodeFn Original_Win32_ThrowMMError;
-extern CodeCtorFn Original_Win32_CMCIException_Construct;
+extern decltype(&Win32_CMCIException_Construct) Original_Win32_CMCIException_Construct;
 extern decltype(&Win32_CMCIException_Describe) Original_Win32_CMCIException_Describe;
 extern ThrowCodeFn Original_Win32_ThrowMCIError;
 extern ThrowPlaceFn Original_Win32_ThrowOutOfMemory;        // win32_errors.cpp
@@ -146,10 +146,10 @@ Functions Originals() {
             Original_Win32_ThrowHResult,
             test::AnyFunction(Original_Win32_CTimeout_Construct),
             Original_Win32_ThrowTimeout,
-            Original_Win32_CMMException_Construct,
+            test::AnyFunction(Original_Win32_CMMException_Construct),
             test::AnyFunction(Original_Win32_CMMException_Describe),
             Original_Win32_ThrowMMError,
-            Original_Win32_CMCIException_Construct,
+            test::AnyFunction(Original_Win32_CMCIException_Construct),
             test::AnyFunction(Original_Win32_CMCIException_Describe),
             Original_Win32_ThrowMCIError,
             {test::AnyFunction(Original_Win32_CException_Destroy), test::AnyFunction(Original_Win32_CRunTimeError_Destroy),
@@ -169,10 +169,10 @@ Functions Ours() {
             &Win32_ThrowHResult,
             test::AnyFunction(&Win32_CTimeout_Construct),
             &Win32_ThrowTimeout,
-            &Win32_CMMException_Construct,
+            test::AnyFunction(&Win32_CMMException_Construct),
             test::AnyFunction(&Win32_CMMException_Describe),
             &Win32_ThrowMMError,
-            &Win32_CMCIException_Construct,
+            test::AnyFunction(&Win32_CMCIException_Construct),
             test::AnyFunction(&Win32_CMCIException_Describe),
             &Win32_ThrowMCIError,
             {test::AnyFunction(&Win32_CException_Destroy), test::AnyFunction(&Win32_CRunTimeError_Destroy), test::AnyFunction(&Win32_COutOfMemory_Destroy),
@@ -621,7 +621,7 @@ void __fastcall WrongThrowWin32Error(const char* text, const char* file, std::in
 // Wrong: mostDerived is ignored.
 void* __fastcall WrongMCIConstruct(void* self, void* edx, const String* msg, std::uint32_t code,
                                    std::uint32_t /*mostDerived*/) {
-    return Win32_CMCIException_Construct(self, edx, msg, code, 1);
+    return Win32_CMCIException_Construct(static_cast<framework::CMCIException*>(self), edx, msg, code, 1);
 }
 
 }  // namespace

@@ -21,6 +21,20 @@ struct CDirectInputException : CException {
 static_assert(offsetof(CDirectInputException, result) == 0x18);
 static_assert(sizeof(CDirectInputException) == 0x20);
 
+// DirectX::CDirectPlayException (vtable 0x65ce28, vbtable 0x65ce30) and
+// DirectX::CDirectDrawException (vtable 0x65cd6c, vbtable 0x65cd74): the
+// same class compiled twice more (directx_input.cpp).
+struct CDirectPlayException : CException {
+    std::int32_t result;  // +0x18 the HRESULT
+    const char* where;    // +0x1c the call's name
+};
+static_assert(sizeof(CDirectPlayException) == 0x20);
+struct CDirectDrawException : CException {
+    std::int32_t result;  // +0x18 the HRESULT
+    const char* where;    // +0x1c the call's name
+};
+static_assert(sizeof(CDirectDrawException) == 0x20);
+
 // DirectX::CDirectInputDevice (0x20 bytes): a CObject with a CWaitable at
 // +4 (whose handle part at +8 is the device's event handle), the
 // IDirectInput while Create runs and the IDirectInputDevice.

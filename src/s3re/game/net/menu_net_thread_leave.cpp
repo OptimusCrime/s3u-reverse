@@ -154,7 +154,7 @@ void __fastcall MenuCNetThread_LeaveSession(menus::CNetThread* self, void*, std:
     __try {
         auto* const shared = self->shared;
         if (shared->online != 0 &&
-            (reinterpret_cast<framework::CMemoryBlock*>(shared->lobby_manager))->Size() == kManagerInGame) {
+            shared->lobby_manager->GetState() == kManagerInGame) {
             msvc6::String text{};
             text.Tidy(0);
             const char* const empty = texts::kEmpty.c_str();

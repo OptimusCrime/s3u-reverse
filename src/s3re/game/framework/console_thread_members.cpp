@@ -87,7 +87,7 @@ void __fastcall CConsoleThread_ReleaseDirectDraw(ConsoleThreadFields* self,
                                                  void*);        // framework/console_thread_members.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // framework/folded_getters.cpp
 std::uint32_t __stdcall DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
-void* __fastcall DirectX_CDirectDrawException_Construct(void* self, void* /*edx*/, std::int32_t hr, const char* where,
+s3re::game::framework::CDirectDrawException* __fastcall DirectX_CDirectDrawException_Construct(s3re::game::framework::CDirectDrawException* self, void* /*edx*/, std::int32_t hr, const char* where,
                                                         std::uint32_t mostDerived);  // framework/directx_input.cpp
 
 namespace {
@@ -339,7 +339,7 @@ std::uintptr_t g_fakeComVtable[22] = {};
 void ThrowDirectDrawException() {
     void* block = msvc6::GameOperatorNew(0x20);
     void* exception = S3RE_CALL(0x005be180, DirectX_CDirectDrawException_Construct)(
-        block, nullptr, static_cast<std::int32_t>(0x80004005), texts::kDDSetCooperativeLevel.c_str(), 1);
+        static_cast<framework::CDirectDrawException*>(block), nullptr, static_cast<std::int32_t>(0x80004005), texts::kDDSetCooperativeLevel.c_str(), 1);
     using ThrowFn = void(__stdcall*)(void* object, const void* info);
     [[maybe_unused]] constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
     msvc6::ThrowObject(&exception, throw_info::kDirectDrawException);

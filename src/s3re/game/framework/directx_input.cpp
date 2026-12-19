@@ -128,6 +128,16 @@ s3re::game::framework::CApplication* __cdecl DirectX_GetApplication();          
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // framework/win32_errors.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);     // framework/folded_getters.cpp
+// (defined below)
+msvc6::String* __fastcall DirectX_CDirectInputException_ErrorCodeToString(msvc6::String* result, std::int32_t code);
+msvc6::String* __fastcall DirectX_CDirectPlayException_ErrorCodeToString(msvc6::String* result, std::int32_t code);
+msvc6::String* __fastcall DirectX_CDirectDrawException_ErrorCodeToString(msvc6::String* result, std::int32_t code);
+msvc6::String* __fastcall DirectX_CDirectInputException_GetDescription(framework::CDirectInputException* self, void* edx,
+                                                                       msvc6::String* result);
+msvc6::String* __fastcall DirectX_CDirectPlayException_GetDescription(framework::CDirectPlayException* self, void* edx,
+                                                                      msvc6::String* result);
+msvc6::String* __fastcall DirectX_CDirectDrawException_GetDescription(framework::CDirectDrawException* self, void* edx,
+                                                                      msvc6::String* result);
 
 // win32_exceptions.cpp
 framework::CException* __fastcall Win32_CRunTimeError_Construct(s3re::game::framework::CException* self, void* edx, const msvc6::String* msg,
@@ -185,11 +195,6 @@ constexpr std::uint32_t kDeviceSetCooperativeLevel = 0x34;
 using Member1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 
 template <typename Fn>
-Fn CallAt(std::uintptr_t address) {
-    return reinterpret_cast<Fn>(address);
-}
-
-template <typename Fn>
 Fn Method(const void* object, std::uint32_t offset) {
     return *reinterpret_cast<Fn const*>(*static_cast<const std::uint8_t* const*>(object) + offset);
 }
@@ -203,14 +208,23 @@ std::int32_t CheckResult(framework::CDirectInputDevice* self, std::int32_t hr, c
     return S3RE_CALL(kCheckResult, DirectX_CDirectInputErrorHandler_CheckResult)(self, nullptr, hr, where);
 }
 
-String* ErrorCodeToString(String* result, std::int32_t code, std::uintptr_t function = kErrorCodeToString) {
-    using Fn = String*(__fastcall*)(String* result, std::int32_t code);
-    return CallAt<Fn>(function)(result, code);
+// One of the exceptions' ErrorCodeToString functions (ECX = result, EDX =
+// the code).
+using ErrorCodeToStringFn = String*(__fastcall*)(String* result, std::int32_t code);
+
+String* ErrorCodeToString(String* result, std::int32_t code,
+                          ErrorCodeToStringFn function = S3RE_CALL(kErrorCodeToString,
+                                                                   DirectX_CDirectInputException_ErrorCodeToString)) {
+    return function(result, code);
 }
 
-void* ConstructResultException(void* self, std::int32_t hr, const char* where, std::uint32_t mostDerived,
-                               std::uint32_t vbtable, std::uint32_t vtable, std::uintptr_t getDescription);
-String* DescribeResultException(const void* self, String* result, const char* head, std::uintptr_t errorCodeToString);
+template <class Exception>
+Exception* ConstructResultException(Exception* self, std::int32_t hr, const char* where, std::uint32_t mostDerived,
+                                    std::uint32_t vbtable, std::uint32_t vtable,
+                                    String*(__fastcall* getDescription)(Exception* self, void* edx, String* result));
+template <class Exception>
+String* DescribeResultException(const Exception* self, String* result, const char* head,
+                                ErrorCodeToStringFn errorCodeToString);
 
 // A DirectInputDevice method with its stack arguments; EAX = the HRESULT.
 template <typename... Args>
@@ -221,16 +235,15 @@ std::int32_t DeviceCall(CDirectInputDevice* self, std::uint32_t offset, Args... 
 
 }  // namespace
 
-using DIDescribeFn = String*(__fastcall*)(void* self, void* edx, String* result);
-void* __fastcall DirectX_CDirectInputException_Construct(s3re::game::framework::CDirectInputException* self, void* edx, std::int32_t hr,
+s3re::game::framework::CDirectInputException* __fastcall DirectX_CDirectInputException_Construct(s3re::game::framework::CDirectInputException* self, void* edx, std::int32_t hr,
                                                          const char* where, std::uint32_t mostDerived);
 String* __fastcall DirectX_CDirectInputException_GetDescription(s3re::game::framework::CDirectInputException* self, void* edx, String* result);
-void* __fastcall DirectX_CDirectPlayException_Construct(void* self, void* edx, std::int32_t hr, const char* where,
+s3re::game::framework::CDirectPlayException* __fastcall DirectX_CDirectPlayException_Construct(s3re::game::framework::CDirectPlayException* self, void* edx, std::int32_t hr, const char* where,
                                                         std::uint32_t mostDerived);
-String* __fastcall DirectX_CDirectPlayException_GetDescription(void* self, void* edx, String* result);
-void* __fastcall DirectX_CDirectDrawException_Construct(void* self, void* edx, std::int32_t hr, const char* where,
+String* __fastcall DirectX_CDirectPlayException_GetDescription(s3re::game::framework::CDirectPlayException* self, void* edx, String* result);
+s3re::game::framework::CDirectDrawException* __fastcall DirectX_CDirectDrawException_Construct(s3re::game::framework::CDirectDrawException* self, void* edx, std::int32_t hr, const char* where,
                                                         std::uint32_t mostDerived);
-String* __fastcall DirectX_CDirectDrawException_GetDescription(void* self, void* edx, String* result);
+String* __fastcall DirectX_CDirectDrawException_GetDescription(s3re::game::framework::CDirectDrawException* self, void* edx, String* result);
 String* __fastcall DirectX_CDirectInputException_ErrorCodeToString(String* result, std::int32_t code);
 std::int32_t __fastcall DirectX_CDirectInputErrorHandler_CheckResult(void* self, void* edx, std::int32_t hr,
                                                                      const char* where);
@@ -266,19 +279,21 @@ S3RE_HOOK(0x005b9160, DirectX_CDirectInputException_Construct, decltype(&DirectX
 
 // Purpose: constructor of the exception a failed DirectInput call throws
 // (keeps the result code and the call's name for the error report).
-void* __fastcall DirectX_CDirectInputException_Construct(s3re::game::framework::CDirectInputException* self, void* /*edx*/, std::int32_t hr,
+s3re::game::framework::CDirectInputException* __fastcall DirectX_CDirectInputException_Construct(s3re::game::framework::CDirectInputException* self, void* /*edx*/, std::int32_t hr,
                                                          const char* where, std::uint32_t mostDerived) {
     return ConstructResultException(self, hr, where, mostDerived, vbtables::kCDirectInputException,
-                                    vtables::kCDirectInputException, kGetDescription);
+                                    vtables::kCDirectInputException,
+                                    S3RE_CALL(kGetDescription, DirectX_CDirectInputException_GetDescription));
 }
 
 namespace {
 
 // The constructor shared by the DirectInput, DirectPlay and DirectDraw
 // exceptions.
-void* ConstructResultException(void* self, std::int32_t hr, const char* where, std::uint32_t mostDerived,
-                               std::uint32_t vbtable, std::uint32_t vtable, std::uintptr_t getDescription) {
-    CDirectInputException* const exception = static_cast<CDirectInputException*>(self);
+template <class Exception>
+Exception* ConstructResultException(Exception* exception, std::int32_t hr, const char* where, std::uint32_t mostDerived,
+                                    std::uint32_t vbtable, std::uint32_t vtable,
+                                    String*(__fastcall* getDescription)(Exception* self, void* edx, String* result)) {
     if (mostDerived != 0) {
         exception->vbase = vbtable;
     }
@@ -286,22 +301,23 @@ void* ConstructResultException(void* self, std::int32_t hr, const char* where, s
     String message;
     MakeEmpty(&message, allocator);
     framework::AssignThroughAssigns(&message, texts::kEmpty.c_str(), allocator);
-    Win32_CRunTimeError_Construct(static_cast<s3re::game::framework::CException*>(self), nullptr, &message, 0);
+    Win32_CRunTimeError_Construct(exception, nullptr, &message, 0);
     EraseAndFree(&message);
     exception->result = hr;
     exception->where = where;
     exception->vtable = vtable;
     // The description is made and thrown away (a removed log call).
     String description;
-    CallAt<DIDescribeFn>(getDescription)(self, nullptr, &description);
+    getDescription(exception, nullptr, &description);
     EraseAndFree(&description);
-    return self;
+    return exception;
 }
 
 // <head> + the code's name + " occured at " + where: the GetDescription
 // shared by the three exceptions.
-String* DescribeResultException(const void* self, String* result, const char* head, std::uintptr_t errorCodeToString) {
-    const CDirectInputException* const exception = static_cast<const CDirectInputException*>(self);
+template <class Exception>
+String* DescribeResultException(const Exception* exception, String* result, const char* head,
+                                ErrorCodeToStringFn errorCodeToString) {
     const std::uint8_t allocator = 0;  // the original's are uninitialized (see the header)
     String at;
     MakeEmpty(&at, allocator);
@@ -331,7 +347,8 @@ S3RE_HOOK(0x005b95c0, DirectX_CDirectInputException_GetDescription, decltype(&Di
 // Purpose: the text of a DirectInput error for the error report:
 // "DirectInput Error <name of the code> occured at <call>".
 String* __fastcall DirectX_CDirectInputException_GetDescription(s3re::game::framework::CDirectInputException* self, void* /*edx*/, String* result) {
-    return DescribeResultException(self, result, texts::kDirectInputError.c_str(), kErrorCodeToString);
+    return DescribeResultException(self, result, texts::kDirectInputError.c_str(),
+                                   S3RE_CALL(kErrorCodeToString, DirectX_CDirectInputException_ErrorCodeToString));
 }
 
 S3RE_HOOK(0x005bfdb0, DirectX_CDirectPlayException_Construct, decltype(&DirectX_CDirectPlayException_Construct),
@@ -340,10 +357,11 @@ S3RE_HOOK(0x005bfdb0, DirectX_CDirectPlayException_Construct, decltype(&DirectX_
 // Purpose: constructor of the exception a failed DirectPlay call throws
 // (network; keeps the result code and the call's name for the error
 // report).
-void* __fastcall DirectX_CDirectPlayException_Construct(void* self, void* /*edx*/, std::int32_t hr,
+s3re::game::framework::CDirectPlayException* __fastcall DirectX_CDirectPlayException_Construct(s3re::game::framework::CDirectPlayException* self, void* /*edx*/, std::int32_t hr,
                                                         const char* where, std::uint32_t mostDerived) {
     return ConstructResultException(self, hr, where, mostDerived, vbtables::kCDirectPlayException,
-                                    vtables::kCDirectPlayException, kPlayGetDescription);
+                                    vtables::kCDirectPlayException,
+                                    S3RE_CALL(kPlayGetDescription, DirectX_CDirectPlayException_GetDescription));
 }
 
 S3RE_HOOK(0x005c0110, DirectX_CDirectPlayException_GetDescription, decltype(&DirectX_CDirectPlayException_GetDescription),
@@ -351,8 +369,9 @@ S3RE_HOOK(0x005c0110, DirectX_CDirectPlayException_GetDescription, decltype(&Dir
 
 // Purpose: the text of a DirectPlay error for the error report:
 // "DirectPlay Error <name of the code> occured at <call>".
-String* __fastcall DirectX_CDirectPlayException_GetDescription(void* self, void* /*edx*/, String* result) {
-    return DescribeResultException(self, result, texts::kDirectPlayError.c_str(), kPlayErrorCodeToString);
+String* __fastcall DirectX_CDirectPlayException_GetDescription(s3re::game::framework::CDirectPlayException* self, void* /*edx*/, String* result) {
+    return DescribeResultException(self, result, texts::kDirectPlayError.c_str(),
+                                   S3RE_CALL(kPlayErrorCodeToString, DirectX_CDirectPlayException_ErrorCodeToString));
 }
 
 S3RE_HOOK(0x005be180, DirectX_CDirectDrawException_Construct, decltype(&DirectX_CDirectDrawException_Construct),
@@ -360,10 +379,11 @@ S3RE_HOOK(0x005be180, DirectX_CDirectDrawException_Construct, decltype(&DirectX_
 
 // Purpose: constructor of the exception a failed DirectDraw call throws
 // (keeps the result code and the call's name for the error report).
-void* __fastcall DirectX_CDirectDrawException_Construct(void* self, void* /*edx*/, std::int32_t hr,
+s3re::game::framework::CDirectDrawException* __fastcall DirectX_CDirectDrawException_Construct(s3re::game::framework::CDirectDrawException* self, void* /*edx*/, std::int32_t hr,
                                                         const char* where, std::uint32_t mostDerived) {
     return ConstructResultException(self, hr, where, mostDerived, vbtables::kCDirectDrawException,
-                                    vtables::kCDirectDrawException, kDrawGetDescription);
+                                    vtables::kCDirectDrawException,
+                                    S3RE_CALL(kDrawGetDescription, DirectX_CDirectDrawException_GetDescription));
 }
 
 S3RE_HOOK(0x005be4e0, DirectX_CDirectDrawException_GetDescription, decltype(&DirectX_CDirectDrawException_GetDescription),
@@ -371,8 +391,9 @@ S3RE_HOOK(0x005be4e0, DirectX_CDirectDrawException_GetDescription, decltype(&Dir
 
 // Purpose: the text of a DirectDraw error for the error report:
 // "DirectDraw Error <name of the code> occured at <call>".
-String* __fastcall DirectX_CDirectDrawException_GetDescription(void* self, void* /*edx*/, String* result) {
-    return DescribeResultException(self, result, texts::kDirectDrawError.c_str(), kDrawErrorCodeToString);
+String* __fastcall DirectX_CDirectDrawException_GetDescription(s3re::game::framework::CDirectDrawException* self, void* /*edx*/, String* result) {
+    return DescribeResultException(self, result, texts::kDirectDrawError.c_str(),
+                                   S3RE_CALL(kDrawErrorCodeToString, DirectX_CDirectDrawException_ErrorCodeToString));
 }
 
 namespace {

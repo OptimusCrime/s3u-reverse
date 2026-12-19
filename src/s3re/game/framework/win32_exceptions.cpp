@@ -122,7 +122,7 @@ void* __fastcall Win32_CException_Construct(s3re::game::framework::CException* s
     if (mostDerived != 0) {
         self->vbase = vbtables::kCException;
     }
-    Win32_CObject_Construct(reinterpret_cast<s3re::game::framework::CObject*>(self), nullptr);
+    Win32_CObject_Construct(self, nullptr);
     const auto allocator = static_cast<std::uint8_t>(mostDerived);
     msvc6::String_FromSubstr(&self->message, nullptr, msg, 0, Npos(), &allocator);
     self->vtable = vtables::kCException;

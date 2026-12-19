@@ -91,7 +91,7 @@ void __fastcall CLobbyDialog_ShowLobbyMessage(CLobbyDialog* self, void*, std::ui
     WithSharedLock(self->shared, [&] {
         CLobbyManager* const manager = self->shared->lobby_manager;
         // (the getter is shared with other classes: Lobby_MemoryBlock_Size)
-        if (reinterpret_cast<framework::CMemoryBlock*>(manager)->Size() == mb::kStateCheckGroup) {
+        if (manager->GetState() == mb::kStateCheckGroup) {
             game::lobby::Group group;
             const bool joined = manager->GetStateGroup(&group, 0u)->IsJoined();
             group.Destroy();

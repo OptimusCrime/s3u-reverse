@@ -39,6 +39,7 @@
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/exception_strings.h"
+#include "game/net/net_help_layout.h"
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
 #include "game/vtables.h"
@@ -154,6 +155,11 @@ std::uint32_t At(VectorBase* vector, std::uint32_t i) {
     return vector->Words()[static_cast<std::uint32_t>(vector->Index(i))];
 }
 
+// The same for the requests.
+net::CRequestType* RequestAt(watcom::PointerVector<net::CRequestType>* vector, std::uint32_t i) {
+    return (*vector)[static_cast<std::uint32_t>(vector->Index(i))];
+}
+
 // 0x46d935..0x46d988: the entry's execute types deleted (in a copy of its
 // vector; the dictionary's own vector is left as it is).
 void DeleteExecuteTypes(watcom::SkipListIterBase* iterator) {
@@ -243,16 +249,15 @@ std::uint32_t __fastcall CNetThread_CorrectExecuteTo(net::NetThread* self, void*
                     // 0x46da44: the queued requests handled here or sent again.
                     if (self->is_host != 0) {
                         for (std::uint32_t i = 0; i < self->requests_sorted.length; ++i) {
-                            const std::uint32_t request = At(&self->requests_sorted, i);
+                            const net::CRequestType* const request = RequestAt(&self->requests_sorted, i);
                             S3RE_CALL(kOnNetRequest, tooling::OnNetRequestWithTooling)(
                                 self, nullptr,
-                                reinterpret_cast<const std::uint8_t*>(
-                                    static_cast<std::uintptr_t>(Words(request)[1])),
+                                reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(request->packet)),
                                 self->local_index);
                         }
                     } else {
                         for (std::uint32_t i = 0; i < self->requests_sorted.length; ++i) {
-                            std::uint32_t request = At(&self->requests_sorted, i);
+                            net::CRequestType* request = RequestAt(&self->requests_sorted, i);
                             self->outgoing.InsertAt(self->outgoing.length, &request);
                         }
                     }
