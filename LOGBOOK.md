@@ -20,7 +20,7 @@ replay, savegame, random map and menus are identical to the original
 are all our own; only the numbers of the tables come from the user's
 game, through `s3re_data.dat`.
 
-**Stage 4 (idiomatic C++) is under way:** 80.4% of the functions are
+**Stage 4 (idiomatic C++) is under way:** 81.44% of the functions are
 ordinary C++ (`tools/idiomatic.py`, `docs/progress.html`). Vectors know their
 elements' class, virtual calls go through interfaces, classes have real
 methods. Batches run as subagents by `docs/tools/stage4_batches.md`.
@@ -216,6 +216,10 @@ all 14 whole-game checks and the 11 menu scripts passed;
 HostCrtHeap/CrtHeap tests pass. `HostCrtFiles_MatchOriginal` fails with and
 without the fix (one file's times differ by 3600 s: backlog,
 `docs/todo/known-differences.md`).
+
+| Commit | Batch | Measure after |
+|---|---|---|
+| 0a1365f3 | sweep 4, first pass: typed aliases for folded functions (`S3RE_FOLDED` in `game/call.h`: one alias per caller signature for NoOp_retN, JmpThunk_*, AdjustorThunk_*; hook build still calls the original address); GameConfig +0x84 typed as the sound format (1, 2 or 4), not a map-file pointer. 1882/1868 tests, 0 failed; emulator: no covered function changed in the hook build (only the 4 slow specs ran, not counted); 173 functions changed in the direct build. All 14 whole-game checks and 11 menu scripts passed; `saveduring` hung once at startup (our run, right after the CD-music MCI open, launcher timeout) and passed on its rerun (backlog) | 81.44% |
 
 ### 2026-12-18 (82): eight batches overnight by subagents
 

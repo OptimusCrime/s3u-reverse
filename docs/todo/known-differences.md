@@ -12,6 +12,13 @@ needs a decision.
 
 ## Known differences to clean up
 
+- **One startup hang in host mode (seen once, 2026-12-19, 0a1365f3):** in
+  `allchkm.sh`'s `saveduring` check our direct build (`--host`, loading
+  `slot 1.sav` copy) stopped after the CD-music MCI open (`mci: device 257
+  message 0x80d`) and was killed by the launcher's timeout; the rerun
+  passed (8 s per run). Not seen before. If it comes back, keep the
+  s3re.log of the hung run and attach a debugger before the timeout.
+
 - **HostCrtFiles_MatchOriginal fails (seen 2026-12-19, also without that
   day's changes):** one file's times differ by exactly 3600 s between the
   original and the host (`d.sav` 1919287800 vs 1919284200; `e.sav` equal),
