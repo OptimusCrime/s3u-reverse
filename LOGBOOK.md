@@ -185,6 +185,7 @@ subagent at a time (user: "keep going with stage 4 batches").
 |---|---|---|
 | 54dca916 | analysis: `tools/typing/cast_patterns.py`, `docs/todo/stage4_cast_patterns.md` (3009 items in 1994 functions, 1432 functions with exactly one; no second sweep as big as deleting destructors; ranked sweeps; ceiling ~87% mechanical, ~88% with exceptions, 96-98% with real classes and the long tail) | 80.79% |
 | 9065ecbd | sweep 1: `tools/typing/forwarders.py`, 52 calls through local forwarding helpers -> `S3RE_CALL`, helpers removed (18 host_crt rewrites held back: the tool lacks a namespace check). 136/135 tests, 6 specs 0 mismatches; AI replay, savegame and random map passed | 80.92% |
+| 2903e33c | sweep 2, first pass: 9 hooked functions take their class as self (`CDirectXApplication*`, `CLocalPlayer*`, `CLMGeneric*`, `CGameNetSession*`, `RequestNote*`, ...), `DirectX_GetApplication` called as the argument-less cdecl it is, 4 `As*` helpers gone. Only 3 functions changed machine code (no ECX/EDX zeroing before that call), all with specs: 7 specs 0 mismatches, 51/49 tests. Most of the 73 "one-class" selfs are byte views or folded getters (sweep 4); the rest is listed in the todo | 81.07% |
 
 **User decisions 2026-12-19** (in `docs/standalone_plan.md`, stage 4):
 folded functions get one typed alias per signature; casts the original's
