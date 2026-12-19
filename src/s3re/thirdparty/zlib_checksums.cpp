@@ -86,7 +86,7 @@ void* __cdecl zlib_zcalloc(void* /*opaque*/, std::uint32_t items, std::uint32_t 
 
 // Purpose: zlib's default deallocator.
 void __cdecl zlib_zcfree(void* /*opaque*/, void* block) {
-    S3RE_CALL_AS(calls::kFree, msvc6::HostCrt_Free, calls::FreeFn)(block);
+    S3RE_CALL(calls::kFree, msvc6::HostCrt_Free)(block);
 }
 
 #if S3RE_WITH_TESTS

@@ -424,7 +424,7 @@ void* __cdecl SpacedMalloc(PngStruct* png, std::uint32_t size) {
 // png_free 0x5aa0a0: free() of a block when both pointers are set.
 void __cdecl SpacedFree(PngStruct* png, void* block) {
     if (png != nullptr && block != nullptr) {
-        calls::At<calls::FreeFn>(calls::kFree)(static_cast<std::uint8_t*>(block) - kSpareBytes);
+        S3RE_CALL(calls::kFree, msvc6::HostCrt_Free)(static_cast<std::uint8_t*>(block) - kSpareBytes);
     }
 }
 

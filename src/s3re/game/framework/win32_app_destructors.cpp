@@ -89,7 +89,7 @@ SLink* __fastcall WCIsvSListBase_Get(IsvSList* self, void* /*edx*/, std::int32_t
 namespace s3re::msvc6 {
 void __cdecl JmpThunk_5befd0();       // ../msvc6/thunks_adjustor.cpp
 void __cdecl AdjustorThunk_5b53c0();  // ../msvc6/thunks_adjustor.cpp
-void HostCrt_Free();                  // ../msvc6/host_crt_heap.cpp (the host's free, a naked function)
+void __cdecl HostCrt_Free(void* block);                  // ../msvc6/host_crt_heap.cpp (the host's free, a naked function)
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -364,7 +364,7 @@ std::uint32_t __fastcall WCValListBase_CGameThread_DestroyLink(s3re::game::frame
     if (link == nullptr) {
         return 0;  // the original leaves the caller's EAX (ignored)
     }
-    S3RE_CALL_FOLDED_RET(ThisFn)(link, nullptr);
+    S3RE_CALL(0x00428720, EmptyDestructor)(link, nullptr);
     using DeallocatorFn = std::uint32_t(__fastcall*)(watcom::SLink* link, std::uint32_t size);
     const auto deallocator = reinterpret_cast<DeallocatorFn>(self->deallocator);
     if (deallocator != nullptr) {
@@ -477,7 +477,7 @@ void __cdecl FakeOperatorDelete(void* block) {
         ++g_deletedCount;
         return;
     }
-    S3RE_CALL_AS(0x00621b7e, msvc6::HostCrt_Free, void(__cdecl*)(void*))(block);
+    S3RE_CALL(0x00621b7e, msvc6::HostCrt_Free)(block);
 }
 
 using AppDestroyFn = std::uint32_t(__fastcall*)(void* self, void* edx);

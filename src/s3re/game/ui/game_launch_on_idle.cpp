@@ -345,8 +345,7 @@ void AcknowledgeError(CGameLaunchDialog* self) {
     __try {
         MenuSharedData& shared = *self->shared;
         shared.error_flag = 0;
-        CallCdecl(S3RE_CALL(kDebugLog, Hooked_DebugLog), texts::kDlgErrorLog.c_str(),
-                  shared.requested_state, shared.net_state);
+        S3RE_CALL(kDebugLog, Hooked_DebugLog)(texts::kDlgErrorLog.c_str(), shared.requested_state, shared.net_state);
         shared.requested_state = shared.net_state;
         if (shared.net_state < kStateSetup) {
             self->OnCancel(self->Element());

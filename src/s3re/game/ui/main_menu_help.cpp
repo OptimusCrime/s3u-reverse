@@ -54,8 +54,6 @@ namespace s3re::game {
 namespace {
 
 using msvc6::String;
-using SpawnlFn = std::int32_t(__cdecl*)(std::int32_t mode, const char* path, const char* arg0, const char* arg1,
-                                        const char* end);
 
 constexpr std::uintptr_t kSpawnl = 0x00620814;        // _spawnl (CRT)
 constexpr std::uint32_t kInfoBytes = 0x3c;            // sizeof(SHELLEXECUTEINFOA)
@@ -132,8 +130,7 @@ void __fastcall CMainMenu_OnHelpButton(CMainMenu* self, void*, s3re::game::ui::C
     info.show = SW_SHOWDEFAULT;
     if (g_importShellExecuteExA.get()(&info) == 0 && g_importGetLastError.get()() == kErrorNoAssociation) {
         const char* program = msvc6::detail::CStr(&viewer);
-        S3RE_CALL_AS(kSpawnl, msvc6::HostCrt_Spawnl, SpawnlFn)(kSpawnNoWait, program, program,
-                                                               msvc6::detail::CStr(&page), nullptr);
+        S3RE_CALL(kSpawnl, msvc6::HostCrt_Spawnl)(kSpawnNoWait, program, program, msvc6::detail::CStr(&page), nullptr);
     }
     viewer.Destroy();
     page.Destroy();

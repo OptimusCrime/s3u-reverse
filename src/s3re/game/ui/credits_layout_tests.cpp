@@ -21,7 +21,7 @@
 
 namespace s3re::msvc6 {
 // Our replacement called here (S3RE_CALL, game/call.h).
-void HostCrt_Free();  // msvc6/host_crt_heap.cpp, naked
+void __cdecl HostCrt_Free(void* block);  // msvc6/host_crt_heap.cpp, naked
 }  // namespace s3re::msvc6
 
 namespace s3re::game::credits {
@@ -420,8 +420,8 @@ void CompareLoading(test::Context& ctx, FileDataConstructFn fileData, LoadFn loa
         Original_Credits_FileData_Construct(&da, nullptr, path.c_str());
         fileData(&db, nullptr, path.c_str());
         bool same = S3RE_EXPECT_EQ(da.size, db.size) && S3RE_EXPECT_MEM_EQ(da.bytes, db.bytes, da.size);
-        S3RE_CALL_AS(0x00621b7e, msvc6::HostCrt_Free, void(__cdecl*)(void*))(da.bytes);  // the CRT's free
-        S3RE_CALL_AS(0x00621b7e, msvc6::HostCrt_Free, void(__cdecl*)(void*))(db.bytes);
+        S3RE_CALL(0x00621b7e, msvc6::HostCrt_Free)(da.bytes);  // the CRT's free
+        S3RE_CALL(0x00621b7e, msvc6::HostCrt_Free)(db.bytes);
         // Load into two fresh texts.
         CreditsText ta{}, tb{};
         const std::int32_t width = rng.Chance(3, 4) ? 640 : rng.Range(100, 1200);

@@ -31,7 +31,7 @@ std::uint32_t __fastcall Win32_CRegistryKey_QueryValue(s3re::game::framework::CR
 std::uint32_t __fastcall Win32_CRegistryKey_SetDword(s3re::game::framework::CRegistryKey* self, void* edx, const s3re::msvc6::String* name, std::uint32_t value);
 std::uint32_t __fastcall Win32_CRegistryKey_SetValue(s3re::game::framework::CRegistryKey* self, void* edx, const char* name, std::uint32_t type, const void* data, std::uint32_t size);
 std::uint32_t __fastcall Win32_CRegistryKey_ValueExists(s3re::game::framework::CRegistryKey* self, void* edx, const char* name);
-std::uint32_t __fastcall Folded_GetMember4(void* self, void* edx);
+HKEY __fastcall CRegistryKey_GetHandle(const s3re::game::framework::CRegistryKey* self, void* edx);
 
 }  // namespace s3re::game
 
@@ -101,7 +101,7 @@ __forceinline std::uint32_t CRegistryKey::ValueExists(const char* name) {
     return S3RE_CALL(0x00618030, s3re::game::Win32_CRegistryKey_ValueExists)(this, nullptr, name);
 }
 __forceinline HKEY CRegistryKey::GetHandle() const {
-    return reinterpret_cast<HKEY>(static_cast<std::uintptr_t>(S3RE_CALL(0x00618250, s3re::game::Folded_GetMember4)(const_cast<CRegistryKey*>(this), nullptr)));
+    return S3RE_CALL(0x00618250, s3re::game::CRegistryKey_GetHandle)(this, nullptr);
 }
 
 }  // namespace s3re::game::framework

@@ -35,6 +35,7 @@
 //   OnStart, FindCD itself (for each CD of a group) and App_sub_409270. Was
 //   App_sub_4131b0.
 
+#include "game/framework/main_window_layout.h"
 #include "game/globals.h"
 #include "game/ui/game_settings_layout.h"
 #include "hooks.h"
@@ -139,6 +140,25 @@ void __fastcall GameConfig_SetDword2C(GameConfig* self, void*, std::uint32_t val
 std::uint32_t __fastcall GameConfig_HasDirectDraw(const GameConfig* self, void*) {
     return self->has_direct_draw;
 }
+
+// The same function (0x4120d0) under the main window's type (S3RE_FOLDED,
+// game/call.h; the method CSiedlerMainWindowFields::IsRightButtonHeld):
+// Purpose: Whether the right mouse button is held with the cursor clipped
+// (+0x30).
+std::uint32_t __fastcall CSiedlerMainWindow_IsRightButtonHeld(const CSiedlerMainWindowFields* self, void*) {
+    return self->unk30;
+}
+S3RE_FOLDED(0x004120d0, GameConfig_HasDirectDraw, CSiedlerMainWindow_IsRightButtonHeld);
+
+std::uint32_t __fastcall DirkPlayer_Byte60(DirkPlayer* self, void*);  // game/net/net_player_setup.cpp
+
+// DirkPlayer::Byte60 (0x49f4c0) under the configuration's type (S3RE_FOLDED;
+// the method GameConfig::GetByte60):
+// Purpose: The configuration's "Intro" setting (+0x60, a byte).
+std::uint32_t __fastcall GameConfig_Byte60(const GameConfig* self, void*) {
+    return self->unk060[0];
+}
+S3RE_FOLDED(0x0049f4c0, DirkPlayer_Byte60, GameConfig_Byte60);
 
 // Purpose: Reads a flag of the game's configuration (meaning not known yet).
 std::uint32_t __fastcall GameConfig_HasDirectInput(const GameConfig* self, void*) {

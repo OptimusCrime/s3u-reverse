@@ -402,7 +402,6 @@ const char* BuildQuotedPath(QuotedPath* path, const String* folder, const String
     return CStr(&path->full);
 }
 
-using ExeclFn = int(__cdecl*)(const char*, ...);
 
 // 0x40828c..0x4086c1: FileConvert.exe through Update.exe; the game ends.
 [[noreturn]] void RunFileConvert(Runner* r) {
@@ -424,8 +423,7 @@ using ExeclFn = int(__cdecl*)(const char*, ...);
     const char* const updateText = BuildQuotedPath(&update, &r->folder, &g_updateExeName.get());
     String program{};
     msvc6::Join(&program, &r->folder, &g_updateExeName.get());
-    S3RE_CALL_AS(kExecl, msvc6::HostCrt_Execl, ExeclFn)(CStr(&program), updateText, gameText, fileConvertText, mode,
-                                                        texts::kConvertMode565to555.c_str(), number, nullptr);
+    S3RE_CALL(kExecl, msvc6::HostCrt_Execl)(CStr(&program), updateText, gameText, fileConvertText, mode, texts::kConvertMode565to555.c_str(), number, nullptr);
     EraseAndFree(&program);
     EraseAndFree(&update.full);
     EraseAndFree(&update.named);
@@ -473,8 +471,7 @@ using ExeclFn = int(__cdecl*)(const char*, ...);
     const char* const updateText = BuildQuotedPath(&update, &r->folder, &g_updateExeName.get());
     String program{};
     msvc6::Join(&program, &r->folder, &g_updateExeName.get());
-    S3RE_CALL_AS(kExecl, msvc6::HostCrt_Execl, ExeclFn)(CStr(&program), updateText, gameText, fileText, number,
-                                                        nullptr);
+    S3RE_CALL(kExecl, msvc6::HostCrt_Execl)(CStr(&program), updateText, gameText, fileText, number, nullptr);
     EraseAndFree(&program);
     EraseAndFree(&update.full);
     EraseAndFree(&update.named);

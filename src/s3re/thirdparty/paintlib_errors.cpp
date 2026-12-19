@@ -66,13 +66,13 @@ void TraceMessage(const char* message) {
     if (g_paintlibTraceLevel < 0 || g_paintlibTraceFile == nullptr) {
         return;
     }
-    void* file =
+    msvc6::Msvc6File* file =
         S3RE_CALL(0x00621543, msvc6::HostCrt_Fopen)(g_paintlibTraceFile, game::texts::kPaintlibTraceMode);
     if (file == nullptr) {
         return;
     }
-    S3RE_CALL(0x006214d6, msvc6::HostCrt_Fprintf)(static_cast<s3re::msvc6::Msvc6File*>(file), message);
-    S3RE_CALL(0x00621459, msvc6::HostCrt_Fclose)(static_cast<s3re::msvc6::Msvc6File*>(file));
+    S3RE_CALL(0x006214d6, msvc6::HostCrt_Fprintf)(file, message);
+    S3RE_CALL(0x00621459, msvc6::HostCrt_Fclose)(file);
 }
 
 }  // namespace

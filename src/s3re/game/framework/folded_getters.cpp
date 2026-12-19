@@ -35,6 +35,10 @@
 // All bodies are followed by nop padding, which Detours uses (CLAUDE.md,
 // "Detours and tiny functions").
 
+#include "game/call.h"
+#include "game/framework/framework_layout.h"
+#include "game/framework/thread_layout.h"
+#include "game/framework/win32_internet_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "hooks.h"
 #include "test/difftest.h"
@@ -142,6 +146,39 @@ std::uint32_t __fastcall DirkPlayer_SavedValues(DirkPlayer* self, void*, std::ui
 }
 
 S3RE_HOOK(0x00618250, Folded_GetMember4, decltype(&Folded_GetMember4), Original_Folded_GetMember4, Folded_GetMember4);
+
+// The same function (0x618250) as the handle getters of the classes whose
+// +4 is a handle or a pointer (S3RE_FOLDED, game/call.h; the methods
+// GetHandle / GetData of class_methods.py's SHARED_GETTERS):
+// Purpose: A window's handle (CWindowBase +4).
+HWND __fastcall CWindowBase_GetHandle(const framework::CWindowBase* self, void*) {
+    return self->window;
+}
+S3RE_FOLDED(0x00618250, Folded_GetMember4, CWindowBase_GetHandle);
+
+// Purpose: The Windows handle of a handle object (a file, an event, a thread).
+framework::Win32Handle __fastcall CWin32Handle_GetHandle(const framework::CWin32Handle* self, void*) {
+    return self->handle;
+}
+S3RE_FOLDED(0x00618250, Folded_GetMember4, CWin32Handle_GetHandle);
+
+// Purpose: The open registry key (null: none).
+HKEY __fastcall CRegistryKey_GetHandle(const framework::CRegistryKey* self, void*) {
+    return self->key;
+}
+S3RE_FOLDED(0x00618250, Folded_GetMember4, CRegistryKey_GetHandle);
+
+// Purpose: The WinINet handle of an internet handle object.
+void* __fastcall CInternetHandle_GetHandle(const framework::CInternetHandle* self, void*) {
+    return self->handle;
+}
+S3RE_FOLDED(0x00618250, Folded_GetMember4, CInternetHandle_GetHandle);
+
+// Purpose: The bytes of a memory block (the lobby's buffers).
+std::uint8_t* __fastcall CMemoryBlock_GetData(const framework::CMemoryBlock* self, void*) {
+    return self->data;
+}
+S3RE_FOLDED(0x00618250, Folded_GetMember4, CMemoryBlock_GetData);
 S3RE_HOOK(0x0049f4d0, GetMemberDword10, decltype(&GetMemberDword10), Original_GetMemberDword10, GetMemberDword10);
 S3RE_HOOK(0x0049f590, GetMemberDword14, decltype(&GetMemberDword14), Original_GetMemberDword14, GetMemberDword14);
 S3RE_HOOK(0x0049f350, GetMemberDword5C, decltype(&GetMemberDword5C), Original_GetMemberDword5C, GetMemberDword5C);

@@ -15,6 +15,7 @@
 #include "game/class_types.h"
 #include "game/global_access.h"
 #include "game/ui/game_settings_layout.h"
+#include "msvc6/crt_file.h"
 #include "msvc6/string.h"
 
 #include <cstddef>
@@ -993,9 +994,7 @@ S3RE_GLOBAL(g_openDropdown, 0x7a8244, std::uint32_t);
 
 // wip/images-r4 batch: the C runtime's stderr (&_iob[2]), where libpng's
 // default error and warning handlers print (png_error 0x5a9e20).
-struct CrtFile {
-    std::uint8_t opaque[0x20];  // MSVC 6 FILE
-};
+using CrtFile = msvc6::Msvc6File;  // msvc6/crt_file.h
 S3RE_GLOBAL(g_crtStderr, 0x7a5a90, CrtFile);
 // PaintLib's trace file name (operator new copy; ~CPicDecoder frees it).
 S3RE_GLOBAL(g_paintlibTraceFile, 0x7e8bbc, char*);

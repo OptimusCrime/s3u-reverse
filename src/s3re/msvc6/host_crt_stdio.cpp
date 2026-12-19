@@ -32,6 +32,7 @@
 #include "game/globals.h"
 #include "host/host_mode.h"
 #include "log.h"
+#include "msvc6/crt_file.h"
 #include "msvc6/host_crt.h"
 #include "test/difftest.h"
 
@@ -52,18 +53,6 @@
 namespace s3re::msvc6 {
 
 // Outside the anonymous namespace: other files call the host's stdio functions (S3RE_CALL).
-// The MSVC 6 FILE.
-struct Msvc6File {
-    char* ptr;            // +0x00 _ptr
-    std::int32_t cnt;     // +0x04 _cnt
-    char* base;           // +0x08 _base
-    std::int32_t flag;    // +0x0c _flag
-    std::int32_t file;    // +0x10 _file
-    std::int32_t charbuf; // +0x14 _charbuf
-    std::int32_t bufsiz;  // +0x18 _bufsiz
-    char* tmpfname;       // +0x1c _tmpfname
-};
-static_assert(sizeof(Msvc6File) == 0x20);
 
 namespace {
 
@@ -92,10 +81,10 @@ std::unordered_set<Msvc6File*>& OpenFiles() {
 // The today's stream behind a FILE: a HostFile's, or stdout / stderr for
 // &_iob[1] / &_iob[2]; null for anything else.
 std::FILE* StreamOf(Msvc6File* file) {
-    if (file == reinterpret_cast<Msvc6File*>(&game::g_crtStdout)) {
+    if (file == &game::g_crtStdout) {
         return stdout;
     }
-    if (file == reinterpret_cast<Msvc6File*>(&game::g_crtStderr)) {
+    if (file == &game::g_crtStderr) {
         return stderr;
     }
     std::lock_guard<std::mutex> guard(g_filesLock);

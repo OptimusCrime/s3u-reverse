@@ -116,7 +116,7 @@ std::int32_t __cdecl Crt_sscanf(const char* text, const char* format, ...);
 // msvc6/crt_support.cpp
 void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);
 // msvc6/host_crt_heap.cpp
-void HostCrt_Free();
+void __cdecl HostCrt_Free(void* block);
 }  // namespace s3re::msvc6
 
 namespace s3re::game::credits {
@@ -152,9 +152,8 @@ constexpr std::uint32_t kLineLeftOverflow = 0x51;
 constexpr std::uint32_t kLineTextStueckCatch = 0x111;
 
 using ThisFn = void(__fastcall*)(void* self, void* edx);
-using FreeFn = void(__cdecl*)(void* block);
 
-void Free(char* block) { S3RE_CALL_AS(kFree, msvc6::HostCrt_Free, FreeFn)(block); }
+void Free(char* block) { S3RE_CALL(kFree, msvc6::HostCrt_Free)(block); }
 
 // The credits code's VERIFY: the report, then a cmy::exceptions::Exception
 // thrown by value (an empty class: its one byte is never initialized).

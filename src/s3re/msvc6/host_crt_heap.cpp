@@ -111,7 +111,7 @@ void __cdecl HostCrt_FreeBlock(void* block) {
 // Purpose: The C runtime's free: gives a block back to the heap; a null
 // block returns at once with EAX unchanged (operator delete hands that
 // EAX to its callers), so this is a naked thunk.
-__declspec(naked) void HostCrt_Free() {
+__declspec(naked) void __cdecl HostCrt_Free(void* /*block*/) {
     __asm {
         cmp dword ptr [esp + 4], 0
         je done
@@ -298,12 +298,12 @@ void __cdecl WrongFree(void* block) {
 }  // namespace
 
 S3RE_TEST(HostCrtHeap_MatchOriginal) {
-    CompareHeap(ctx, {&HostCrt_NhMalloc, &HostCrt_Calloc, reinterpret_cast<FreeFn>(&HostCrt_Free)});
+    CompareHeap(ctx, {&HostCrt_NhMalloc, &HostCrt_Calloc, &HostCrt_Free});
 }
 
 S3RE_TEST(HostCrtHeap_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 0x4C0A1001, true);
-    CompareHeap(probe, {&HostCrt_NhMalloc, &WrongCalloc, reinterpret_cast<FreeFn>(&HostCrt_Free)});
+    CompareHeap(probe, {&HostCrt_NhMalloc, &WrongCalloc, &HostCrt_Free});
     S3RE_EXPECT(probe.failures() > 0);
     test::Context probe2(ctx.name(), 0x4C0A1002, true);
     CompareHeap(probe2, {&HostCrt_NhMalloc, &HostCrt_Calloc, &WrongFree});

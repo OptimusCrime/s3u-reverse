@@ -69,6 +69,18 @@ def edits_of(p):
         if isptr(pt) and isint(t) and '(' not in canon(pt).spelling.replace('(anonymous namespace)',''): return f'reinterpret_cast<{spell(pt)}>({x})'
         if isint(pt) and isptr(t): return f'reinterpret_cast<{spell(pt)}>({x})'
         return None
+    def vararg(a):
+        # An argument of `...`: passed as it is, so it must take one dword as
+        # the hand-written type did (integers up to 32 bits, pointers, arrays);
+        # a float or a 64-bit value would change the stack.
+        t=canon(a.type)
+        # (an object passed through `...` is copied, never converted: look
+        # through the implicit nodes for its own type)
+        for d in a.walk_preorder():
+            if canon(d.type).kind==T.RECORD: return None
+            if d.kind not in (K.UNEXPOSED_EXPR,K.CALL_EXPR) or txt(d)!=txt(a): break
+        if t.kind==T.CONSTANTARRAY or isptr(t) or (t.kind in INTS and t.get_size()<=4): return txt(a) or None
+        return None
     def visit(c,par):
         if c.kind==K.CALL_EXPR and c.location.file and str(c.location.file).replace('\\','/')==f0:
             a,b=c.extent.start.offset,c.extent.end.offset
@@ -95,10 +107,12 @@ def edits_of(p):
                         elif c.spelling=='CallCdecl' and len(A)==len(ps): L=list(zip(A,ps))
                         else: L=None
                     elif len(A)==2 and len(ps)==1 and str(d.type.spelling).find('fastcall')>=0 and txt(A[1])=='nullptr': L=[(A[0],ps[0])]  # no dummy EDX
+                    elif d.type.is_function_variadic() and mode=='as' and len(A)>=len(ps):
+                        L=list(zip(A,ps))+[(e,None) for e in A[len(ps):]]  # `...`: the fixed arguments, then the rest as they are
                     else: L=list(zip(A,ps)) if len(A)==len(ps) else None
                     if L is None: r='argument count'
                     else:
-                        xs=['nullptr' if e is None else arg(*e) for e in L]
+                        xs=['nullptr' if e is None else vararg(e[0]) if e[1] is None else arg(*e) for e in L]
                         if None in xs: r='argument type'
                         else:
                             rt=d.result_type; ct=c.type; call=f'S3RE_CALL({addr}, {F})('+', '.join(xs)+')'

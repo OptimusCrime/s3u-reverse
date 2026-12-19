@@ -27,7 +27,7 @@ namespace s3re::msvc6 {
 // the host's _nh_malloc).
 void* __cdecl HostCrt_NhMalloc(std::uint32_t size, std::int32_t newMode);
 // The host's free (msvc6/host_crt_heap.cpp, a naked function).
-void HostCrt_Free();
+void __cdecl HostCrt_Free(void* block);
 
 namespace {
 
@@ -150,7 +150,7 @@ void* __cdecl WrongCrtMalloc(std::uint32_t size) {
 }
 
 std::uint32_t __cdecl WrongCrtDelete(void* block) {
-    S3RE_CALL_AS(kFree, HostCrt_Free, std::uint32_t(__cdecl*)(void*))(block);
+    S3RE_CALL(kFree, HostCrt_Free)(block);
     return 0;
 }
 

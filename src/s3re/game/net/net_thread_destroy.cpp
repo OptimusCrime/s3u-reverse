@@ -122,7 +122,6 @@ const GameText* const kStatTexts[kStatCounters] = {
 };
 
 using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using Log1Fn = std::uint32_t(__cdecl*)(const char* format, std::uint32_t value);
 
 void Delete(std::uint32_t block) {
     msvc6::GameOperatorDelete(block);
@@ -205,7 +204,7 @@ void __fastcall CNetThread_Destroy(s3re::game::framework::CWin32Handle* handle, 
     // (the counters follow each other in the order of the texts)
     GameDebugLog(texts::kNetStatistics);
     for (std::uint32_t i = 0; i < kStatCounters; ++i) {
-        S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, Log1Fn)(kStatTexts[i]->c_str(), (&thread->packets_received)[i]);
+        S3RE_CALL(kDebugLog, Hooked_DebugLog)(kStatTexts[i]->c_str(), (&thread->packets_received)[i]);
     }
     thread->acknowledge_vector.vtable = kAcknowledgesVtable;
     S3RE_CALL(kVectorDestroy660, watcom::VectorDestructor_472660)(

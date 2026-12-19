@@ -158,7 +158,10 @@ build the alias. A jump thunk's alias is its target (registered by
 `tools/thunks.py gen`). The Watcom containers' exception hook is
 `watcom::ErrorHook(&container)`; a shared getter of a class in
 `class_methods.py` gets an alias per class (`GameConfig_SoundFormat`,
-`GameSettings_MapFile`) named in `SHARED_GETTERS`.
+`GameSettings_MapFile`) named in `SHARED_GETTERS`. DebugLog's bare `ret`
+(0x428720), which also serves as an empty destructor, is
+`S3RE_CALL(0x00428720, EmptyDestructor)(object, nullptr)` (or
+`EmptyCleanup`, game/debug_log.h).
 
 - **Sizes of controls and dialogs:** `sizeof(CSomeDialog)` leaves out the
   virtual base (the `CScreenElement` at the end), so a heap allocation or a

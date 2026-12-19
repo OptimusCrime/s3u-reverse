@@ -72,7 +72,6 @@ constexpr std::uint32_t kPacketBytes = 0x14;
 #pragma pack(push, 1)
 #pragma pack(pop)
 
-using LogFn = void(__cdecl*)(std::uint32_t, ...);
 
 using RequestVector = watcom::PointerVector<net::CRequestType>;
 
@@ -139,8 +138,8 @@ extern OnLogicRequestFn Original_CNetThread_OnLogicRequest;
 // it at once).
 std::uint32_t __fastcall CNetThread_OnLogicRequest(net::NetThread* self, void*, const std::uint8_t* message) {
     if (self->debug_log != 0) {
-        S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, LogFn)(kLogOwnMessage, static_cast<std::uint32_t>(message[1]),
-                                                        static_cast<std::uint32_t>(message[2]));
+        S3RE_CALL(kDebugLog, Hooked_DebugLog)(texts::kNetOnLogicRequest.c_str(), static_cast<std::uint32_t>(message[1]),
+                                              static_cast<std::uint32_t>(message[2]));
     }
     auto* const copy = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(message[2] + 4u));
     if (copy == nullptr) {

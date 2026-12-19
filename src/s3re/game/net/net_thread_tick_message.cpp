@@ -55,7 +55,6 @@ constexpr std::uintptr_t kMapInsert = 0x0060bbe0;      // WCSkipNonTempBase::bas
 constexpr std::uintptr_t kMapRemove = 0x0060be20;      // WCSkipNonTempBase::base_remove
 constexpr std::uintptr_t kQueuePush = 0x004309c0;      // MessageQueue::Push(data, dwords, flag)
 constexpr std::uintptr_t kDeletePointee = 0x0049d980;  // Net::DeletePointee_49d980
-const std::uint32_t kTickLogFormat = texts::kNetOnLogicCurrentStep.address();
 constexpr std::uint32_t kNodeValue = 0x1c;             // a map node's value lies 0x1c before the returned pointer
 constexpr std::uint32_t kHistory = 0x1d4;
 
@@ -104,8 +103,7 @@ void __fastcall CNetThread_OnLogicCurrentStep(net::NetThread* self, void*, const
     reinterpret_cast<std::uint32_t*>(reinterpret_cast<std::uint8_t*>(self) + kHistory)[self->local_index] =
         tick;  // raw-ok: the tick history array
     if (self->debug_log != 0) {
-        S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, void(__cdecl*)(std::uint32_t, std::uint32_t, std::uint32_t))(
-            kTickLogFormat, tick, self->last_step);
+        S3RE_CALL(kDebugLog, Hooked_DebugLog)(texts::kNetOnLogicCurrentStep.c_str(), tick, self->last_step);
     }
     if (tick < self->last_step) {
         self->execute_key = tick + 1;

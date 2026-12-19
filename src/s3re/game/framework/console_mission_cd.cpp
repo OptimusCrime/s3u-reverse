@@ -323,10 +323,8 @@ void DestroyQuotedPath(QuotedPath* path) {
     const char* const updateText = BuildQuotedPath(&update, &g_updateExeName.get());
     String program{};
     msvc6::Join(&program, &g_gameFolder.get(), &g_updateExeName.get());
-    using ExeclFn = int(__cdecl*)(const char*, const char*, const char*, const char*, const char*, const char*,
-                                  const char*, const char*);
-    S3RE_CALL_AS(kExecl, msvc6::HostCrt_Execl, ExeclFn)(CStr(&program), updateText, gameText, fileConvertText, mode,
-                                                        texts::kConvertMode565to555, number, nullptr);
+    S3RE_CALL(kExecl, msvc6::HostCrt_Execl)(CStr(&program), updateText, gameText, fileConvertText, mode,
+                                            texts::kConvertMode565to555.c_str(), number, nullptr);
     Destroy(&program);
     DestroyQuotedPath(&update);
     DestroyQuotedPath(&game);

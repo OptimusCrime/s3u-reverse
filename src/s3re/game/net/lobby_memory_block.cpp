@@ -49,6 +49,7 @@
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
 #include "game/texts.h"
+#include "game/ui/lobby_manager_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
@@ -133,6 +134,14 @@ S3RE_HOOK(0x00601270, Lobby_MemoryBlock_Size, decltype(&Lobby_MemoryBlock_Size),
 std::uint32_t __fastcall Lobby_MemoryBlock_Size(framework::CMemoryBlock* self, void* /*edx*/) {
     return self->used;
 }
+
+// The same function (0x601270) under the lobby manager's type (S3RE_FOLDED,
+// game/call.h; the method CLobbyManager::GetState):
+// Purpose: The lobby manager's state (1..6, +0x0c).
+std::uint32_t __fastcall CLobbyManager_GetState(const CLobbyManager* self, void*) {
+    return self->state;
+}
+S3RE_FOLDED(0x00601270, Lobby_MemoryBlock_Size, CLobbyManager_GetState);
 
 namespace {
 

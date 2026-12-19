@@ -85,6 +85,8 @@ namespace s3re::game {
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);                  // game/framework/win32_errors.cpp
 void __fastcall DirkPlayer_RefreshSlots(DirkPlayer*, void*);    // game/net/net_player_setup.cpp
+std::uint8_t __fastcall CSoundData_IsEnabled(sound::CSoundData* self, void* edx);  // game/sound/sound_data.cpp
+std::uint32_t __fastcall GameSettings_StartGoods(const GameSettings* self, void*);  // game/ui/game_settings.cpp
 void __fastcall GameSettings_RequestSlotInfos(::s3re::game::GameSettings* self,
                                               void*);  // game/ui/game_settings_access.cpp
 }  // namespace s3re::game
@@ -343,6 +345,23 @@ S3RE_HOOK(0x0049ddf0, CEventFile_WriteEvent, decltype(&CEventFile_WriteEvent), O
 S3RE_HOOK(0x0049de10, CEventFile_ReadEvent, decltype(&CEventFile_ReadEvent), Original_CEventFile_ReadEvent, CEventFile_ReadEvent);
 S3RE_HOOK(0x0049fbb0, DirkPlayer_NetPlayer, decltype(&DirkPlayer_NetPlayer), Original_DirkPlayer_NetPlayer, DirkPlayer_NetPlayer);
 S3RE_HOOK(0x0049f4c0, DirkPlayer_Byte60, decltype(&DirkPlayer_Byte60), Original_DirkPlayer_Byte60, DirkPlayer_Byte60);
+
+// Getters of other classes that the linker folded with DirkPlayer's offsets,
+// under DirkPlayer's type (S3RE_FOLDED, game/call.h; the methods
+// DirkPlayer::IsLocal / GetRequestStamp of class_methods.py's SHARED_GETTERS):
+// Purpose: Whether the setup is this computer's player (+0x0c; the code of
+// CSoundData::IsEnabled 0x5ff4d0).
+std::uint8_t __fastcall DirkPlayer_IsLocal(const DirkPlayer* self, void*) {
+    return self->is_local;
+}
+S3RE_FOLDED(0x005ff4d0, CSoundData_IsEnabled, DirkPlayer_IsLocal);
+
+// Purpose: The stamp of the setup's pending request (+0x74, 0: none; the
+// code of GameSettings::StartGoods 0x412300).
+std::uint32_t __fastcall DirkPlayer_GetRequestStamp(const DirkPlayer* self, void*) {
+    return self->request74;
+}
+S3RE_FOLDED(0x00412300, GameSettings_StartGoods, DirkPlayer_GetRequestStamp);
 S3RE_HOOK(0x0049f4e0, DirkPlayer_Value58, decltype(&DirkPlayer_Value58), Original_DirkPlayer_Value58, DirkPlayer_Value58);
 S3RE_HOOK(0x0049f540, DirkPlayer_RequestedRace, decltype(&DirkPlayer_RequestedRace), Original_DirkPlayer_RequestedRace,
           DirkPlayer_RequestedRace);

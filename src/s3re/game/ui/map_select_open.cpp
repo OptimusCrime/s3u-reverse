@@ -388,7 +388,7 @@ std::uint32_t OpenMap(CMapSelectDialog* self, Frame& f, volatile int& state) {
     state = 27;
     const char* loggedText = logged->ptr != nullptr ? logged->ptr : msvc6::detail::CStr(logged);
     const std::uint32_t checksum = self->map_file->GetChecksum();
-    CallCdecl(S3RE_CALL(kDebugLog, Hooked_DebugLog), texts::kMapLogFormat.c_str(), loggedText, checksum);
+    S3RE_CALL(kDebugLog, Hooked_DebugLog)(texts::kMapLogFormat.c_str(), loggedText, checksum);
     state = 28;
     EraseAndFree(&f.t3c);
     state = 29;

@@ -174,10 +174,7 @@ const char* TextOrEmpty(const char* text) { return text != nullptr ? text : g_st
 
 void StartBannerDownload(CLobbyDialog* self, ServerInfoArgs& a) {
     game::lobby::ImageDescription& shown = self->banner_image;
-    using LogFn = void(__cdecl*)(const char*, ...);
-    S3RE_CALL_AS(si::kDebugLog, Hooked_DebugLog, LogFn)(
-        texts::kLobbyBannerLog.c_str(), a.banner.id, a.banner.second, TextOrEmpty(a.banner.name.ptr),
-        shown.id, shown.second, TextOrEmpty(shown.name.ptr));
+    S3RE_CALL(si::kDebugLog, Hooked_DebugLog)(texts::kLobbyBannerLog.c_str(), a.banner.id, a.banner.second, TextOrEmpty(a.banner.name.ptr), shown.id, shown.second, TextOrEmpty(shown.name.ptr));
     if (self->download != nullptr) {
         return;
     }

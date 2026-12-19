@@ -46,7 +46,6 @@ namespace s3re::game {
 
 namespace {
 
-using FprintfFn = int(__cdecl*)(void* file, const char* format, ...);
 constexpr std::uintptr_t kFopen = 0x00621543;    // fopen
 constexpr std::uintptr_t kFprintf = 0x006214d6;  // fprintf
 constexpr std::uintptr_t kFclose = 0x00621459;   // fclose
@@ -90,8 +89,8 @@ bool PrepareHeader(const CGameData* world, std::uint32_t kind, char* path, char*
 }
 
 // 0x4ff944..0x4ffa0b: every tile of the map_size square, outer index first.
-void DumpTiles(const CGameData* world, void* file, char* text) {
-    const auto fprintf = S3RE_CALL_AS(kFprintf, msvc6::HostCrt_Fprintf, FprintfFn);
+void DumpTiles(const CGameData* world, msvc6::Msvc6File* file, char* text) {
+    const auto fprintf = S3RE_CALL(kFprintf, msvc6::HostCrt_Fprintf);
     for (std::uint32_t a = 0; a < world->map_size; ++a) {
         for (std::uint32_t b = 0; b < world->map_size; ++b) {
             const layout::Tile& t = world->tiles[a][b];
@@ -108,8 +107,9 @@ void DumpTiles(const CGameData* world, void* file, char* text) {
 }
 
 // 0x4ff89f..0x4ff93d: the bytes of a table, a line per record.
-void DumpBytes(void* file, char* text, const std::uint8_t* start, const std::uint8_t* end, std::uint32_t recordSize) {
-    const auto fprintf = S3RE_CALL_AS(kFprintf, msvc6::HostCrt_Fprintf, FprintfFn);
+void DumpBytes(msvc6::Msvc6File* file, char* text, const std::uint8_t* start, const std::uint8_t* end,
+               std::uint32_t recordSize) {
+    const auto fprintf = S3RE_CALL(kFprintf, msvc6::HostCrt_Fprintf);
     const auto count = static_cast<std::uint32_t>(end - start);
     Format(text, texts::kDumpFirstByte.c_str(), 0u, static_cast<std::uint32_t>(start[0]));
     fprintf(file, text);
@@ -144,17 +144,17 @@ void __fastcall CGameData_DumpTableToFile(CGameData* world, void* /*edx*/, const
     std::uint32_t recordSize = 0;
     const std::uint32_t table = kind & 0xffff;
     PrepareHeader(world, table, path, text, &recordSize);
-    void* file = S3RE_CALL(kFopen, msvc6::HostCrt_Fopen)(path, texts::kWriteMode.c_str());
+    msvc6::Msvc6File* file = S3RE_CALL(kFopen, msvc6::HostCrt_Fopen)(path, texts::kWriteMode.c_str());
     if (file == nullptr) {
         return;
     }
-    S3RE_CALL(kFprintf, msvc6::HostCrt_Fprintf)(static_cast<s3re::msvc6::Msvc6File*>(file), text);
+    S3RE_CALL(kFprintf, msvc6::HostCrt_Fprintf)(file, text);
     if (table != kWorldDump) {
         DumpBytes(file, text, start, end, recordSize);
     } else {
         DumpTiles(world, file, text);
     }
-    S3RE_CALL(kFclose, msvc6::HostCrt_Fclose)(static_cast<s3re::msvc6::Msvc6File*>(file));
+    S3RE_CALL(kFclose, msvc6::HostCrt_Fclose)(file);
 }
 
 #if S3RE_WITH_TESTS

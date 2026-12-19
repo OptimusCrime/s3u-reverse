@@ -137,8 +137,6 @@ namespace s3re::game {
 
 namespace {
 
-// _Tidy(bool) as these callers use it: they keep its EAX.
-using TidyEaxFn = std::uint32_t(__fastcall*)(msvc6::String* self, void* edx, std::uint32_t built);
 
 using namespace lobby_handlers;
 
@@ -433,7 +431,7 @@ void __fastcall LobbyClient_CLobbySession_AddChatMessage(LobbySession* self, voi
         c.Retarget(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree));
         groupName.Erase(0, Npos());
         c.Pop();
-        S3RE_CALL_AS(kStringTidy, msvc6::String_Tidy, TidyEaxFn)(&groupName, nullptr, 1);
+        S3RE_CALL(kStringTidy, msvc6::String_Tidy)(&groupName, nullptr, 1);
     });
 }
 
@@ -555,7 +553,7 @@ void __fastcall ToggleChatLogBody(LobbySession* self, std::uint8_t* frame, const
             }
         }
         c.Pop();
-        S3RE_CALL_AS(kStringTidy, msvc6::String_Tidy, TidyEaxFn)(&groupName, nullptr, 1);
+        S3RE_CALL(kStringTidy, msvc6::String_Tidy)(&groupName, nullptr, 1);
     });
 }
 

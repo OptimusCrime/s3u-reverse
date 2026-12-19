@@ -204,6 +204,45 @@ Ranked by functions that become clean per unit of risk and work.
      = `CSoundData_IsEnabled`, `GetMemberDword2C`/`64`/`70`): the methods
      cast `this` to the shared function's class; an alias per class (as
      0x412340 now) removes those casts from the generated headers.
+
+   Second pass (2026-12-20): `typecall.py` knows `...` (a call with at
+   least the fixed arguments passes; the others must be one dword each:
+   integers up to 32 bits, pointers, arrays). The variadic calls are
+   ordinary typed calls now: `Hooked_DebugLog` (all `S3RE_CALL_AS` and
+   `CallCdecl` uses; the helpers in directx_netsession_game /
+   net_session_players return `void`, their callers never read EAX),
+   `HostCrt_Fprintf` (sync_dump's and paintlib's files are
+   `msvc6::Msvc6File*`; the FILE struct moved to `msvc6/crt_file.h` and
+   `g_crtStderr`/`g_crtStdout` are that type, `CrtFile` is an alias),
+   `HostCrt_Execl` x3, `HostCrt_Spawnl`; `HostCrt_Free` is declared
+   `void __cdecl HostCrt_Free(void*)` (naked, so the parameter is only its
+   type) and its 13 callers (`S3RE_CALL_AS`, `calls::At<FreeFn>`) are
+   typed calls. DebugLog's folded `ret` as empty destructor / cleanup:
+   aliases `EmptyDestructor` (`__fastcall`, the object in ECX) and
+   `EmptyCleanup` (`__cdecl`, two arguments), `S3RE_CALL(0x00428720,
+   EmptyDestructor)` in list_deleters, skiplist_nodes,
+   win32_app_destructors, protocol_player_index_copy,
+   lobby_connection_closed. In the direct build those two (list_deleters,
+   SkipDestroyNode_472eb0) used to call our DebugLog itself with the
+   object as the format; now the empty alias. `SHARED_GETTERS`: 11 typed
+   aliases (`DirkPlayer_IsLocal`, `DirkPlayer_GetRequestStamp`,
+   `CSiedlerMainWindow_IsRightButtonHeld`, `GameConfig_Byte60`,
+   `GameSettings_AreSlotInfosRequested`, `CLobbyManager_GetState`, and
+   the handle getters of 0x618250 `CWindowBase_GetHandle`,
+   `CWin32Handle_GetHandle`, `CRegistryKey_GetHandle`,
+   `CInternetHandle_GetHandle`, `CMemoryBlock_GetData`, which replace
+   `TYPED_GETTERS`); no generated method casts `this` or its result any
+   more. Measure 81.44 % -> 81.68 % (10144 -> 10155 functions, 8261 ->
+   8295 clean; `S3RE_CALL_AS` 171 -> 143, casts 2449 -> 2446; generated
+   files' casts 15686 -> 15675). Still left of this item:
+   `JmpThunk_5befd0` and the adjustor thunks above (part types),
+   `Dialog_Shutdown` / `Menus_StopBriefingAudio` (ECX),
+   `StaticInit_7a7a18_470e00` x2, png_free's `HostCrt_Free` call (it
+   returns free's EAX: needs a result-keeping alias),
+   `S3RE_CALL_FOLDED_RET` in net_session_small / ui_control_members (the
+   object is still a number there), the `const_cast` getters
+   (`GetMemberDword2C`/`70`/`18`, `Folded_GetMember4` on `LobbyIdObject`:
+   no cast counted, but an alias per class would read better).
 5. **Argument of a typed call**: callee parameters with the wrong type,
    from `cast_patterns.py`'s list "casts that are a whole argument of a
    call" (GameOperatorDelete 18, MakeEffect 13, Lobby_EqualField4 7,

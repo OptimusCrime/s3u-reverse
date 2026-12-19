@@ -68,10 +68,8 @@ struct DirectPlayPlayerView {
 };
 #pragma pack(pop)
 
-using DebugLog1Fn = std::uint32_t(__cdecl*)(const char* format, std::uint32_t a);
-
-std::uint32_t Log(const GameText& format, std::uint32_t value) {
-    return S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, DebugLog1Fn)(format.c_str(), value);
+void Log(const GameText& format, std::uint32_t value) {
+    S3RE_CALL(kDebugLog, Hooked_DebugLog)(format.c_str(), value);
 }
 
 // The catch (...) around GetPlayer: log, then the exception goes on.

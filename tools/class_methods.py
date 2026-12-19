@@ -334,7 +334,8 @@ TYPES = {"menus::CNetThread": "s3re::game::menus::CNetThread", "CGameThread": "s
          "MapEffect": "s3re::game::layout::MapEffect", "CGameData": "s3re::game::CGameData",
          "DrawDataView": "s3re::game::DrawDataView", "SiteTree": "s3re::game::ai::SiteTree",
          "SiteTreeNode": "s3re::game::ai::SiteTreeNode", "AiArea": "s3re::game::ai::AiArea",
-         "WrappedPos": "s3re::game::ai::WrappedPos", "DirkPlayer": "s3re::game::DirkPlayer", "GameSettings": "s3re::game::GameSettings",
+         "WrappedPos": "s3re::game::ai::WrappedPos", "DirkPlayer": "s3re::game::DirkPlayer", "CSiedlerMainWindowFields": "s3re::game::CSiedlerMainWindowFields",
+         "framework::Win32Handle": "s3re::game::framework::Win32Handle", "GameSettings": "s3re::game::GameSettings",
          "ListColumn": "s3re::game::ListColumn", "ListLine": "s3re::game::ListLine",
          "CEditControl": "s3re::game::ui::CEditControl", "CFunctor": "s3re::game::ui::CFunctor", "CStaticText": "s3re::game::ui::CStaticText",
          "CImageButton": "s3re::game::ui::CImageButton", "CUpDown": "s3re::game::CUpDown",
@@ -497,7 +498,7 @@ TYPES = {"menus::CNetThread": "s3re::game::menus::CNetThread", "CGameThread": "s
          "AiGridCell": "s3re::game::ai::AiGridCell",
          "Building": "s3re::game::layout::Building"}
 # Structs our functions take by value.
-BY_VALUE = {"std::uint32_t", "RECT", "REFGUID", "HWND", "HKEY", "HANDLE", "DWORD", "s3re::game::gfx::ClipRect", "s3re::game::gfx::Point16", "s3re::game::ui::Message", "Message"}
+BY_VALUE = {"std::uint32_t", "RECT", "s3re::game::framework::Win32Handle", "REFGUID", "HWND", "HKEY", "HANDLE", "DWORD", "s3re::game::gfx::ClipRect", "s3re::game::gfx::Point16", "s3re::game::ui::Message", "Message"}
 BEGIN = "    // <generated methods: python tools/class_methods.py gen>\n"
 END = "    // </generated methods>\n"
 
@@ -568,38 +569,37 @@ RENAMED_FUNCTIONS = {"Win32_CLock_Construct": "Lock", "Win32_CLock_Destroy": "Un
 # Functions the linker folded: one body, which the original calls for the member
 # at that offset of many classes. {class: {method: (function, address)}}
 SHARED_GETTERS = {
-    "DirkPlayer": {"IsLocal": ("CSoundData_IsEnabled", 0x005ff4d0),
-                   "GetRequestStamp": ("GameSettings_StartGoods", 0x00412300)},
-    "CSiedlerMainWindowFields": {"IsRightButtonHeld": ("GameConfig_HasDirectDraw", 0x004120d0)},
+    "DirkPlayer": {"IsLocal": ("DirkPlayer_IsLocal", 0x005ff4d0),
+                   "GetRequestStamp": ("DirkPlayer_GetRequestStamp", 0x00412300)},
+    "CSiedlerMainWindowFields": {"IsRightButtonHeld": ("CSiedlerMainWindow_IsRightButtonHeld", 0x004120d0)},
     "LobbyIdObject": {"GetId": ("Folded_GetMember4", 0x00618250)},
-    "CInternetHandle": {"GetHandle": ("Folded_GetMember4", 0x00618250)},
-    "CMemoryBlock": {"GetData": ("Folded_GetMember4", 0x00618250)},
-    "CLobbyManager": {"GetState": ("Lobby_MemoryBlock_Size", 0x00601270)},
+    "CInternetHandle": {"GetHandle": ("CInternetHandle_GetHandle", 0x00618250)},
+    "CMemoryBlock": {"GetData": ("CMemoryBlock_GetData", 0x00618250)},
+    "CLobbyManager": {"GetState": ("CLobbyManager_GetState", 0x00601270)},
     "CTextSurface": {"GetPitch": ("GetMemberDword8C", 0x00412350)},
     "menus::CDrawer": {"GetBackSurface": ("GetMemberDword90", 0x00412360)},
     "CFTPThread": {"GetError": ("GetMemberDword90", 0x00412360), "IsDone": ("Menu_FtpByte8C", 0x004653c0)},
-    "CWindowBase": {"GetHandle": ("Folded_GetMember4", 0x00618250)},
-    "CWin32Handle": {"GetHandle": ("Folded_GetMember4", 0x00618250)},
-    "CRegistryKey": {"GetHandle": ("Folded_GetMember4", 0x00618250)},
+    "CWindowBase": {"GetHandle": ("CWindowBase_GetHandle", 0x00618250)},
+    "CWin32Handle": {"GetHandle": ("CWin32Handle_GetHandle", 0x00618250)},
+    "CRegistryKey": {"GetHandle": ("CRegistryKey_GetHandle", 0x00618250)},
     # (of the derived classes: the HRESULT, the Windows or socket error)
     "CException": {"GetCode": ("GetMemberDword18", 0x00613900)},
     "GameConfig": {"GetDetachFlags": ("GetMemberDword2C", 0x0049d8f0),
                    "GetScreenLayout": ("GetMemberDword70", 0x0049dec0),
                    "SetPlayerName": ("SetStringMember14_412130", 0x00412130),
-                   "GetByte189": ("GetMemberByte189", 0x00414030), "GetByte60": ("DirkPlayer_Byte60", 0x0049f4c0),
+                   "GetByte189": ("GetMemberByte189", 0x00414030), "GetByte60": ("GameConfig_Byte60", 0x0049f4c0),
                    "GetSoundFormat": ("GameConfig_SoundFormat", 0x00412340),
                    "GetDisplayWidth": ("GetMemberDword8C", 0x00412350),
                    "GetDisplayHeight": ("GetMemberDword90", 0x00412360)},
     "GameSettings": {"GetMapFile": ("GameSettings_MapFile", 0x00412340),
-                     "AreSlotInfosRequested": ("Menu_FtpByte8C", 0x004653c0)},
+                     "AreSlotInfosRequested": ("GameSettings_AreSlotInfosRequested", 0x004653c0)},
     "CEventFile": {"GetLastStep": ("GetMemberDword70", 0x0049dec0)},
     "NetPendingPacket": {"GetSentTime": ("GetMemberDword2C", 0x0049d8f0)},
 }
 # Shared getters whose dword is a handle in that class: the method gives it with
 # its type (the shared function itself returns a number). {(class, method): type}
-TYPED_GETTERS = {("CWindowBase", "GetHandle"): "HWND", ("CWin32Handle", "GetHandle"): "Win32Handle",
-                 ("CRegistryKey", "GetHandle"): "HKEY", ("CInternetHandle", "GetHandle"): "void*",
-                 ("CMemoryBlock", "GetData"): "std::uint8_t*"}
+# (The handle getters are typed aliases now, S3RE_FOLDED; none left.)
+TYPED_GETTERS = {}
 
 
 # Methods whose function has another class's or no class's name. {class: {function: method}}

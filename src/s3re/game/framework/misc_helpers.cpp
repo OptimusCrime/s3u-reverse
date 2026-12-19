@@ -30,7 +30,7 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::msvc6 {
-void HostCrt_Free();  // ../msvc6/host_crt_heap.cpp
+void __cdecl HostCrt_Free(void* block);  // ../msvc6/host_crt_heap.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {

@@ -134,7 +134,7 @@ std::int32_t __stdcall HostIsReadable(const std::uint32_t* pointer) {
 
 // Our replacement called here (S3RE_CALL, game/call.h; msvc6/host_crt_heap.cpp,
 // the host's free, a naked function).
-void HostCrt_Free();
+void __cdecl HostCrt_Free(void* block);
 // msvc6/crt_support.cpp and msvc6/crt_heap.cpp
 void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);
 void* __cdecl Crt_Malloc(std::uint32_t size);
@@ -177,7 +177,7 @@ void __fastcall HostTypeInfoDestroy(TypeInfo* self, void* /*edx*/) {
     info->vtable = game::vtables::kTypeInfo;
     std::lock_guard<std::mutex> lock(TypeInfoLock());
     if (info->undecoratedName != nullptr) {
-        S3RE_CALL_AS(kFree, HostCrt_Free, void(__cdecl*)(void*))(info->undecoratedName);
+        S3RE_CALL(kFree, HostCrt_Free)(info->undecoratedName);
     }
 }
 

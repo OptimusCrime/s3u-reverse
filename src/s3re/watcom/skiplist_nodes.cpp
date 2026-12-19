@@ -49,7 +49,7 @@ namespace s3re::game {
 // (S3RE_CALL_AS).
 void __fastcall DestroyStringMember04_459440(s3re::watcom::StringKeyVal* self, void* edx);  // framework/string_members.cpp
 void __fastcall DestroyStringMember04_49a070(s3re::watcom::StringKeyVal* self, void* edx);  // framework/string_members.cpp
-void __cdecl Hooked_DebugLog(const char* format, ...);                // debug_log.cpp (naked; folded empty destructor)
+void __fastcall EmptyDestructor(const void* object, void* edx);      // debug_log.cpp: the folded empty destructor 0x428720
 void __cdecl Lobby_DestroyMessageBlockAt4();                          // framework/forwarding_thunks.cpp (naked thunk)
 }  // namespace s3re::game
 
@@ -243,7 +243,7 @@ std::uint32_t __fastcall SkipDestroyNode_472dc0(s3re::watcom::SkipNonTempBase* s
     return DestroyNode<VectorKeyVal>(self, node, level, S3RE_CALL_AS(0x00473290, VectorDestructor_473290, PairDestructorFn));
 }
 std::uint32_t __fastcall SkipDestroyNode_472eb0(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t node, std::uint32_t level) {
-    return DestroyNode<SyncInfoKeyVal>(self, node, level, S3RE_CALL_AS(0x00428720, game::Hooked_DebugLog, PairDestructorFn));
+    return DestroyNode<SyncInfoKeyVal>(self, node, level, S3RE_CALL(0x00428720, game::EmptyDestructor));
 }
 std::uint32_t __fastcall SkipDestroyNode_60a760(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t node, std::uint32_t level) {
     return DestroyNode<MessageBlockKeyVal>(self, node, level, S3RE_CALL_AS(0x0060b2d0, game::Lobby_DestroyMessageBlockAt4, PairDestructorFn));

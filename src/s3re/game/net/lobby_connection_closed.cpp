@@ -271,7 +271,7 @@ void Unwind(Frame& f) {
         case kLinkServer:
         case kLinkChat:
         case kLinkChatCoded:
-            S3RE_CALL_FOLDED_RET(void(__cdecl*)(void*, void*))(f.mem, f.mem);
+            S3RE_CALL(0x00428720, EmptyCleanup)(f.mem, f.mem);
             break;
         case kPartner:
             f.partner.Destroy();

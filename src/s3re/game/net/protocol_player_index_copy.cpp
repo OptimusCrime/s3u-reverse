@@ -176,7 +176,7 @@ void Unwind(int state, PlayerProtocol* block) {
                 state = 5;
                 break;
             case 7:
-                S3RE_CALL_FOLDED_RET(Fn0)(Address(&block->sends.key), nullptr);
+                S3RE_CALL(0x00428720, EmptyDestructor)(&block->sends.key, nullptr);
                 state = 6;
                 break;
             case 8:

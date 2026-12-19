@@ -136,6 +136,16 @@ void __fastcall GameSettings_RequestSlotInfos(GameSettings* self, void*) {
     GameDebugLog(texts::kNetSendSlotInfosRequested);
 }
 
+std::uint8_t __fastcall Menu_FtpByte8C(menus::CFTPThread* self, void*);  // game/net/net_small.cpp
+
+// CFTPThread's done getter (0x4653c0) under the settings' type (S3RE_FOLDED,
+// game/call.h; the method GameSettings::AreSlotInfosRequested):
+// Purpose: Whether the slot infos were asked for again (+0x8c).
+std::uint8_t __fastcall GameSettings_AreSlotInfosRequested(const GameSettings* self, void*) {
+    return self->slot_infos_requested;
+}
+S3RE_FOLDED(0x004653c0, Menu_FtpByte8C, GameSettings_AreSlotInfosRequested);
+
 // Random-map chunk 5 (the same layout as in game_settings.cpp).
 constexpr std::uint32_t kRandomMapChunkType = 5;
 

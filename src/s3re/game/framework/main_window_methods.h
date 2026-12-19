@@ -13,7 +13,7 @@ namespace s3re::game {
 void __fastcall CSiedlerMainWindow_FlushMouseDelta(s3re::game::CSiedlerMainWindowFields* self, void* edx);
 void __fastcall CSiedlerMainWindow_OnMouseData(s3re::game::CSiedlerMainWindowFields* self, void* edx, const DIDEVICEOBJECTDATA* data);
 void __fastcall CSiedlerMainWindow_PostMouseDelta(s3re::game::CSiedlerMainWindowFields* self, void* edx, std::int32_t dx, std::int32_t dy, std::uint32_t post);
-std::uint32_t __fastcall GameConfig_HasDirectDraw(const s3re::game::GameConfig* self, void* edx);
+std::uint32_t __fastcall CSiedlerMainWindow_IsRightButtonHeld(const s3re::game::CSiedlerMainWindowFields* self, void* edx);
 
 }  // namespace s3re::game
 
@@ -38,7 +38,7 @@ __forceinline std::uint32_t CSiedlerMainWindowFields::SetActiveMode(std::uint32_
     return S3RE_CALL(0x0045ae60, s3re::game::ui::CSiedlerMainWindow_SetActiveMode)(this, nullptr, mode, active);
 }
 __forceinline std::uint32_t CSiedlerMainWindowFields::IsRightButtonHeld() const {
-    return S3RE_CALL(0x004120d0, GameConfig_HasDirectDraw)(reinterpret_cast<const s3re::game::GameConfig*>(this), nullptr);
+    return S3RE_CALL(0x004120d0, CSiedlerMainWindow_IsRightButtonHeld)(this, nullptr);
 }
 
 }  // namespace s3re::game

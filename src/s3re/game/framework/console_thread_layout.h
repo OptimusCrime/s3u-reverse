@@ -97,6 +97,7 @@ struct ConsoleThreadFields : framework::CGameAppDraw {
     s3re::game::ConsoleThreadFields* ScalarDeletingDestructor(std::uint32_t flags);
     std::uint32_t SetDisplayMode(std::uint32_t mode);
     std::uint32_t SetGameState(std::uint32_t state, std::uint32_t flag);
+    s3re::game::CSiedlerMainWindowFields* vf06(std::uint8_t* out) const;
     s3re::game::framework::CGameDrawThread* vf07() const;
     // </generated methods>
 };

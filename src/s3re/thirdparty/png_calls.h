@@ -15,7 +15,7 @@ namespace s3re::msvc6 {
 // msvc6/crt_heap.cpp, host_crt_heap.cpp, crt_support.cpp. HostCrt_Free
 // and Crt_longjmp are naked functions, called with an explicit type.
 void* __cdecl Crt_Malloc(std::uint32_t size);
-void HostCrt_Free();
+void __cdecl HostCrt_Free(void* block);
 void* __cdecl HostCrt_Calloc(std::uint32_t count, std::uint32_t size);
 void Crt_longjmp();
 // The host's stdio (msvc6/host_crt_stdio.cpp); the callers pass FILE as void*.
@@ -218,9 +218,7 @@ inline constexpr std::uintptr_t kCrc32 = 0x005aa130;
 inline constexpr std::uintptr_t kInflateInit = 0x005aa480;  // inflateInit_
 
 using MallocFn = void*(__cdecl*)(std::size_t size);
-using FreeFn = void(__cdecl*)(void* block);
 using CallocFn = void*(__cdecl*)(std::size_t count, std::size_t size);
-using FprintfFn = int(__cdecl*)(void* file, const char* format, ...);
 using FreadFn = std::size_t(__cdecl*)(void* buffer, std::size_t size, std::size_t count, void* file);
 using LongjmpFn = void(__cdecl*)(void* jmpbuf, int value);
 using PngMessageFn = void(__cdecl*)(PngStruct* png, const char* message);

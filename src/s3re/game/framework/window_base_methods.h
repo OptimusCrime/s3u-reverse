@@ -15,7 +15,7 @@ void __fastcall Win32_CWindowBase_Destroy(s3re::game::framework::CWindowBase* se
 void __fastcall Win32_CWindowBase_Destructor(s3re::game::framework::CWindowBase* self, void* edx);
 std::uint32_t __fastcall Win32_CWindowBase_PostMessage(s3re::game::framework::CWindowBase* self, void* edx, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);
 void __fastcall Win32_CWindowBase_Show(s3re::game::framework::CWindowBase* self, void* edx);
-std::uint32_t __fastcall Folded_GetMember4(void* self, void* edx);
+HWND __fastcall CWindowBase_GetHandle(const s3re::game::framework::CWindowBase* self, void* edx);
 
 }  // namespace s3re::game
 
@@ -37,7 +37,7 @@ __forceinline void CWindowBase::Show() {
     return S3RE_CALL(0x0060fe40, s3re::game::Win32_CWindowBase_Show)(this, nullptr);
 }
 __forceinline HWND CWindowBase::GetHandle() const {
-    return reinterpret_cast<HWND>(static_cast<std::uintptr_t>(S3RE_CALL(0x00618250, s3re::game::Folded_GetMember4)(const_cast<CWindowBase*>(this), nullptr)));
+    return S3RE_CALL(0x00618250, s3re::game::CWindowBase_GetHandle)(this, nullptr);
 }
 
 }  // namespace s3re::game::framework

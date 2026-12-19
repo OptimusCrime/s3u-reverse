@@ -10,7 +10,7 @@
 
 namespace s3re::game {
 
-std::uint32_t __fastcall Lobby_MemoryBlock_Size(s3re::game::framework::CMemoryBlock* self, void* edx);
+std::uint32_t __fastcall CLobbyManager_GetState(const s3re::game::CLobbyManager* self, void* edx);
 
 }  // namespace s3re::game
 
@@ -158,7 +158,7 @@ __forceinline void CLobbyManager::UpdateGameGroup(const s3re::msvc6::String* nam
     return S3RE_CALL(0x00454db0, s3re::game::ui::CLobbyManager_UpdateGameGroup)(this, nullptr, name, value, b, a, c);
 }
 __forceinline std::uint32_t CLobbyManager::GetState() const {
-    return S3RE_CALL(0x00601270, Lobby_MemoryBlock_Size)(reinterpret_cast<s3re::game::framework::CMemoryBlock*>(const_cast<CLobbyManager*>(this)), nullptr);
+    return S3RE_CALL(0x00601270, CLobbyManager_GetState)(this, nullptr);
 }
 
 }  // namespace s3re::game

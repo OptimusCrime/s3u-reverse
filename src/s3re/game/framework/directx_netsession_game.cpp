@@ -478,9 +478,8 @@ std::uint32_t ThrowIfFailed(std::int32_t hr, const GameText& where) {
 }
 
 template <typename... Args>
-std::uint32_t DebugLog(const GameText& format, Args... args) {
-    using Fn = std::uint32_t(__cdecl*)(const char*, decltype(static_cast<std::uint32_t>(args))...);
-    return S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, Fn)(format.c_str(), static_cast<std::uint32_t>(args)...);
+void DebugLog(const GameText& format, Args... args) {
+    S3RE_CALL(kDebugLog, Hooked_DebugLog)(format.c_str(), static_cast<std::uint32_t>(args)...);
 }
 
 CGameNetSession* AsSession(void* self) { return static_cast<CGameNetSession*>(self); }

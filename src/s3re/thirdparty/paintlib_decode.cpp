@@ -347,14 +347,14 @@ void Trace(const char* text, std::int32_t minimum) {
     if (g_paintlibTraceLevel < minimum || g_paintlibTraceFile == nullptr) {
         return;
     }
-    void* const file =
+    msvc6::Msvc6File* const file =
         S3RE_CALL(kFopen, msvc6::HostCrt_Fopen)(g_paintlibTraceFile, game::texts::kPaintlibTraceMode);
     if (file == nullptr) {
         return;
     }
     // The text as the format, as in the original.
-    S3RE_CALL(calls::kFprintf, msvc6::HostCrt_Fprintf)(static_cast<s3re::msvc6::Msvc6File*>(file), text);
-    S3RE_CALL(kFclose, msvc6::HostCrt_Fclose)(static_cast<s3re::msvc6::Msvc6File*>(file));
+    S3RE_CALL(calls::kFprintf, msvc6::HostCrt_Fprintf)(file, text);
+    S3RE_CALL(kFclose, msvc6::HostCrt_Fclose)(file);
 }
 
 // new CFileSource (0x5a4a81..0x5a4aa4): the block is deleted when the
@@ -882,7 +882,7 @@ void* __cdecl StubNew(std::uint32_t size) {
 
 void __cdecl StubDelete(void* block) {
     Record(kDelete, BlockRelation(block));
-    calls::At<calls::FreeFn>(calls::kFree)(block);
+    S3RE_CALL(calls::kFree, msvc6::HostCrt_Free)(block);
 }
 
 DataSource* __fastcall StubSourceDelete(DataSource* self, void*, std::uint32_t flags) {

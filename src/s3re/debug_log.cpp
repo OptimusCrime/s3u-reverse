@@ -270,6 +270,13 @@ __declspec(naked) void __cdecl Hooked_DebugLog(const char* /*format*/, ...) {
 
 S3RE_HOOK_ALWAYS(0x00428720, DebugLog, DebugLogFn, Original_DebugLog, Hooked_DebugLog);
 
+// Purpose: The empty destructors and cleanups the linker folded into
+// DebugLog's bare `ret` (debug_log.h): typed aliases of 0x428720.
+void __fastcall EmptyDestructor(const void* /*object*/, void* /*edx*/) {}
+void __cdecl EmptyCleanup(const void* /*first*/, const void* /*second*/) {}
+S3RE_FOLDED(0x00428720, Hooked_DebugLog, EmptyDestructor);
+S3RE_FOLDED(0x00428720, Hooked_DebugLog, EmptyCleanup);
+
 void SetDebugLogCapture(std::vector<DebugLogCall>* calls) {
     g_capture = calls;
 }

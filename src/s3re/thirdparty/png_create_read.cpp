@@ -244,7 +244,7 @@ void __cdecl StubFree(PngStruct* png, void* block) {
     const bool isZbuf = g_run->created != nullptr && block == g_run->created->zbuf;
     Log(kCallFree, IsCreated(png), block == nullptr ? 0 : (isZbuf ? 1 : 2), 0);
     if (png != nullptr && block != nullptr) {
-        calls::At<calls::FreeFn>(calls::kFree)(block);
+        S3RE_CALL(calls::kFree, msvc6::HostCrt_Free)(block);
     }
 }
 
@@ -360,7 +360,7 @@ void RunCreate(CreateRun* run, CreateReadStructFn fn, const char* version, void*
             destroyed = destroyed || run->calls[i][0] == kCallDestroy;
         }
         if (destroyed) {
-            calls::At<calls::FreeFn>(calls::kFree)(png);
+            S3RE_CALL(calls::kFree, msvc6::HostCrt_Free)(png);
         } else {
             PngStruct* doomed = png;
             calls::At<DestroyReadStructFn>(kPngDestroyReadStruct)(&doomed, nullptr, nullptr);

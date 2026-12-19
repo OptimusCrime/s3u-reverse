@@ -92,7 +92,7 @@ void* __cdecl Crt_Malloc(std::uint32_t size);
 // msvc6/crt_support.cpp
 void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);
 // msvc6/host_crt_heap.cpp
-void HostCrt_Free();
+void __cdecl HostCrt_Free(void* block);
 // msvc6/host_crt_stdio.cpp
 struct Msvc6File;
 Msvc6File* __cdecl HostCrt_Fopen(const char* name, const char* mode);
@@ -186,7 +186,6 @@ struct CrtFile {  // the CRT's FILE (only the flags are read)
 };
 #pragma pack(pop)
 
-using FreeFn = void(__cdecl*)(void* block);
 
 [[noreturn]] void ThrowCmyException(const char* message, const char* file, std::uint32_t line) {
     S3RE_CALL(kReportCreatingException, Credits_ReportCreatingException)(message, file, line);
@@ -197,7 +196,7 @@ using FreeFn = void(__cdecl*)(void* block);
 }
 
 void Fclose(CrtFile* file) { S3RE_CALL(kFclose, msvc6::HostCrt_Fclose)(reinterpret_cast<s3re::msvc6::Msvc6File*>(file)); }
-void Free(char* block) { S3RE_CALL_AS(kFree, msvc6::HostCrt_Free, FreeFn)(block); }
+void Free(char* block) { S3RE_CALL(kFree, msvc6::HostCrt_Free)(block); }
 
 // The file read by FileData's constructor while the handle is owned.
 void ReadFileData(FileData* self, CrtFile* file) {

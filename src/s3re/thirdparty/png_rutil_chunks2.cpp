@@ -234,7 +234,7 @@ void __cdecl png_handle_cHRM(PngStruct* png, PngInfo* info, std::uint32_t length
         for (int k = 0; k < 8; ++k) {
             if (FarFromSrgb(values[k], k)) {
                 Warning(png, t::kPngChrmWithSrgb);
-                const auto fprintf = S3RE_CALL_AS(calls::kFprintf, msvc6::HostCrt_Fprintf, calls::FprintfFn);
+                const auto fprintf = S3RE_CALL(calls::kFprintf, msvc6::HostCrt_Fprintf);
                 fprintf(&game::g_crtStderr, t::kPngChrmPrintWhiteRed, static_cast<double>(whiteX),
                         static_cast<double>(whiteY), static_cast<double>(redX), static_cast<double>(redY));
                 fprintf(&game::g_crtStderr, t::kPngChrmPrintGreenBlue, static_cast<double>(greenX),
@@ -280,7 +280,7 @@ void __cdecl png_handle_sRGB(PngStruct* png, PngInfo* info, std::uint32_t length
     if ((info->valid & kPngInfoGama) != 0 &&
         Ftol(static_cast<double>(png->gamma) * 100000.0 + 0.5) != kSrgbGammaTimes100000) {
         Warning(png, t::kPngGamaWithSrgb);
-        S3RE_CALL_AS(calls::kFprintf, msvc6::HostCrt_Fprintf, calls::FprintfFn)(
+        S3RE_CALL(calls::kFprintf, msvc6::HostCrt_Fprintf)(
             &game::g_crtStderr, t::kPngSrgbPrintGamma, static_cast<double>(png->gamma));
     }
     if ((info->valid & kPngInfoChrm) != 0) {

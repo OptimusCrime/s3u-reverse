@@ -45,15 +45,12 @@ namespace {
 static_assert(sizeof(ValListObject) == 0x18);
 
 using DeallocatorFn = void(__fastcall*)(void* link, std::uint32_t size);
-// The empty destructor is DebugLog's bare `ret` (folded), so ours is
-// called with the destructor's type.
-using LinkDestructorFn = void(__fastcall*)(void* link, void* edx);
 
 void DeleteLink(const ValListObject* list, void* link, std::uint32_t linkSize) {
     if (link == nullptr) {
         return;
     }
-    S3RE_CALL_AS(kLinkDestructor, game::Hooked_DebugLog, LinkDestructorFn)(link, nullptr);
+    S3RE_CALL(kLinkDestructor, game::EmptyDestructor)(link, nullptr);
     if (list->deallocate != 0) {
         reinterpret_cast<DeallocatorFn>(list->deallocate)(link, linkSize);
         return;

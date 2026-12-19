@@ -86,7 +86,7 @@ void* __cdecl png_create_struct(std::int32_t type) {
 // Purpose: Frees a structure made by png_create_struct.
 void __cdecl png_destroy_struct(void* block) {
     if (block != nullptr) {
-        S3RE_CALL_AS(calls::kFree, msvc6::HostCrt_Free, calls::FreeFn)(block);
+        S3RE_CALL(calls::kFree, msvc6::HostCrt_Free)(block);
     }
 }
 
@@ -158,7 +158,7 @@ PngInfo* __cdecl png_create_info_struct(PngStruct* png) {
 namespace {
 
 void FreeBlock(void* block) {
-    calls::At<calls::FreeFn>(calls::kFree)(block);
+    S3RE_CALL(calls::kFree, msvc6::HostCrt_Free)(block);
 }
 
 bool IsZero(const void* block, std::size_t size) {

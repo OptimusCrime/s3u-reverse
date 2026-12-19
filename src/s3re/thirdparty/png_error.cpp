@@ -59,7 +59,7 @@ void RaiseError(PngStruct* png, const char* message) {
     if (png->error_fn != nullptr) {
         reinterpret_cast<UserMessageFn>(png->error_fn)(png, message);
     }
-    S3RE_CALL_AS(calls::kFprintf, msvc6::HostCrt_Fprintf, calls::FprintfFn)(&g_crtStderr, game::texts::kPngErrorFormat,
+    S3RE_CALL(calls::kFprintf, msvc6::HostCrt_Fprintf)(&g_crtStderr, game::texts::kPngErrorFormat,
                                                                             message);
     S3RE_CALL_AS(calls::kLongjmp, msvc6::Crt_longjmp, calls::LongjmpFn)(png->jmpbuf, 1);
 }
@@ -71,7 +71,7 @@ void RaiseWarning(PngStruct* png, const char* message) {
         return;
     }
     if (png != nullptr) {
-        S3RE_CALL_AS(calls::kFprintf, msvc6::HostCrt_Fprintf, calls::FprintfFn)(
+        S3RE_CALL(calls::kFprintf, msvc6::HostCrt_Fprintf)(
             &g_crtStderr, game::texts::kPngWarningFormat, message);
     }
 }

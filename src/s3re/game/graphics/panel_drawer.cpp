@@ -79,8 +79,6 @@ constexpr std::uintptr_t kDrawTextF = 0x004a87d0;          // Dirk::CTextSurface
 constexpr std::uint32_t kCentered = 9;  // DrawText flags: centred both ways
 constexpr std::int32_t kFont1 = 1;
 
-using DrawTextFFn = Rect*(__cdecl*)(void* self, Rect* result, std::int32_t font, const Rect* rect,
-                                    std::uint32_t flags, const char* format, ...);
 
 }  // namespace
 
@@ -140,7 +138,8 @@ void PanelDrawer::ClearPanelText() {
 
 void PanelDrawer::DrawTextFormat(const Rect& rect, const char* format, std::uint32_t value) {
     Rect result{};
-    S3RE_CALL_AS(kDrawTextF, CTextSurface_DrawTextF, DrawTextFFn)(self_->text_surface, &result, kFont1, &rect, kCentered, format, value);
+    S3RE_CALL(kDrawTextF, CTextSurface_DrawTextF)(self_->text_surface, &result, kFont1, &rect, kCentered, format,
+                                                  value);
 }
 
 void PanelDrawer::TextInRect(const Rect& rect, const char* format, std::uint32_t value) {

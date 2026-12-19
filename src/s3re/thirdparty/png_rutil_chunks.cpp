@@ -552,7 +552,7 @@ void __cdecl png_handle_gAMA(PngStruct* png, PngInfo* info, std::uint32_t length
     }
     if ((info->valid & kPngInfoSrgb) != 0 && igamma != kSrgbGamma) {  // (info not checked for null)
         Warning(png, t::kPngGamaWithSrgb);
-        S3RE_CALL_AS(calls::kFprintf, msvc6::HostCrt_Fprintf, calls::FprintfFn)(&game::g_crtStderr, t::kPngGamaPrint,
+        S3RE_CALL(calls::kFprintf, msvc6::HostCrt_Fprintf)(&game::g_crtStderr, t::kPngGamaPrint,
                                                                                 igamma);
         return;
     }
