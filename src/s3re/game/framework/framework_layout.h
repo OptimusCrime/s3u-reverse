@@ -77,7 +77,7 @@ struct CWindowBase {
     void Destructor();
     std::uint32_t PostMessage(std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);
     void Show();
-    std::uint32_t GetHandle() const;
+    HWND GetHandle() const;
     // </generated methods>
 };
 

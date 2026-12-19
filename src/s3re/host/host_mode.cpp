@@ -28,6 +28,7 @@
 #include "game/global_access.h"
 #include "game/globals.h"
 #include "game/tables.h"
+#include "game/framework/direct_input.h"
 #include "msvc6/host_crt.h"
 #include "msvc6/static_stubs.h"
 #include "log.h"

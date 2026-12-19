@@ -26,7 +26,7 @@
 //     a new CDirectDrawException(hr, name, 1) (inlined like
 //     DirectX::ThrowIfDDFailed 0x405d10, which we call);
 //   +0x5c missing: new(0x24) CDIMouse (0x5ba0d0) ("lpMouse", 0x153);
-//     Initialize (0x5ba230); DISetCooperativeLevel(HWND, DISCL_EXCLUSIVE |
+//     Initialize (0x5ba230); DISetCooperativeLevel(HWND, DISCL_NONEXCLUSIVE |
 //     DISCL_FOREGROUND = 6) (0x5ba010); DISetProperty(DIPROP_BUFFERSIZE,
 //     {0x14, 0x10, 0, DIPH_DEVICE, 0x80}) (0x5ba0a0); try { DIAcquire
 //     (0x5b9f90) } catch (CDirectInputException* e) { e deleted };
@@ -208,9 +208,7 @@ constexpr std::uint32_t kLineInvalidState = 0x190;
 constexpr std::uint32_t kComSetCooperativeLevel = 20;  // IDirectDraw (offset 0x50)
 constexpr std::uint32_t kComSetDisplayMode = 21;       // IDirectDraw (offset 0x54)
 constexpr std::uint32_t kDDSCLFullscreenExclusive = 0x13;  // DDSCL_FULLSCREEN | DDSCL_ALLOWREBOOT | DDSCL_EXCLUSIVE
-constexpr std::uint32_t kDISCLExclusiveForeground = 6;     // DISCL_EXCLUSIVE | DISCL_FOREGROUND
-constexpr std::uint32_t kDIPropBufferSize = 1;             // DIPROP_BUFFERSIZE
-constexpr std::uint32_t kMouseBufferEvents = 0x80;
+constexpr DWORD kMouseBufferEvents = 128;  // DIPROP_BUFFERSIZE
 constexpr std::uint32_t kServerListCapacity = 10;
 constexpr std::uint32_t kServerListGrow = 5;
 constexpr std::uint32_t kStateMenus = 0;
@@ -219,16 +217,6 @@ constexpr std::uint32_t kBoxError = 0x10;  // MB_ICONHAND
 constexpr std::uint8_t kSharedFrozen = 0xff;
 
 constexpr char kCDirectInputExceptionPointerName[] = ".PAVCDirectInputException@DirectX@@";
-
-// DIPROPDWORD.
-struct DIPropDword {
-    std::uint32_t size;
-    std::uint32_t headerSize;
-    std::uint32_t object;
-    std::uint32_t how;
-    std::uint32_t data;
-};
-static_assert(sizeof(DIPropDword) == 0x14);
 
 // DirectX::CDirectDraw (0xc bytes): its +4 is the IDirectDraw.
 struct DirectDrawObject {
@@ -353,8 +341,8 @@ void CreateMainWindow(ConsoleThreadFields* self) {
     }
     CreateWindowWithTitle(self);
     void* const cdArgument = self->instance;
-    const std::uint32_t window = self->main_window->GetHandle();
-    S3RE_CALL(kCDAudioInit, Win32_CCDAudio_Init)(&g_cdAudio.get(), nullptr, cdArgument, reinterpret_cast<void*>(window));
+    const HWND window = self->main_window->GetHandle();
+    S3RE_CALL(kCDAudioInit, Win32_CCDAudio_Init)(&g_cdAudio.get(), nullptr, cdArgument, window);
 
 }
 
@@ -374,11 +362,11 @@ void CreateDirectDraw(ConsoleThreadFields* self) {
         ThrowOutOfMemory(texts::kLpDirectDraw, kLineDirectDraw);
     }
     self->direct_draw->Virtual().Create(nullptr);
-    const std::uint32_t window = self->main_window->GetHandle();
+    const HWND window = self->main_window->GetHandle();
     const auto directDraw = [self] {
         return self->direct_draw->directDraw;
     };
-    ThrowIfDDFailed(directDraw()->SetCooperativeLevel(Ptr(window), kDDSCLFullscreenExclusive),
+    ThrowIfDDFailed(directDraw()->SetCooperativeLevel(window, kDDSCLFullscreenExclusive),
                     texts::kDDSetCooperativeLevel);
     const std::uint32_t bits =
         ConfigAddress()->Dword94();  // called in this order
@@ -411,18 +399,16 @@ void CreateMouse(ConsoleThreadFields* self) {
     if (self->mouse != 0) {
         return;
     }
-    DIPropDword bufferSize{sizeof(DIPropDword), 0x10, 0, 0, kMouseBufferEvents};  // header 0x10, DIPH_DEVICE
+    DIPROPDWORD bufferSize{{sizeof(DIPROPDWORD), sizeof(DIPROPHEADER), 0, DIPH_DEVICE}, kMouseBufferEvents};
     self->mouse =
         NewObject<framework::CDIMouse>(kMouseBytes, [](framework::CDIMouse* block) { return block->Construct(); });
     if (self->mouse == 0) {
         ThrowOutOfMemory(texts::kLpMouse, kLineMouse);
     }
     self->mouse->Initialize();
-    const std::uint32_t window = self->main_window->GetHandle();
-    self->mouse->DISetCooperativeLevel(window,
-             kDISCLExclusiveForeground);
-    self->mouse->DISetProperty(kDIPropBufferSize,
-             Word(&bufferSize));
+    const HWND window = self->main_window->GetHandle();
+    self->mouse->DISetCooperativeLevel(window, DISCL_NONEXCLUSIVE | DISCL_FOREGROUND);
+    self->mouse->DISetProperty(DIPROP_BUFFERSIZE, &bufferSize.diph);
     TryAcquire(self);
     reinterpret_cast<game::ListColumn*>(self->main_window)->SetTooltipTextId(reinterpret_cast<std::uintptr_t>(self->mouse));
 }
@@ -699,8 +685,9 @@ std::uint32_t __fastcall FakeDirectDrawException(std::uint32_t self, void*, std:
     *static_cast<std::uint32_t*>(Ptr(self)) = scene::ThisVtableAddress();
     return self;
 }
-std::uint32_t __fastcall FakeSetProperty(std::uint32_t self, void*, std::uint32_t property, const DIPropDword* value) {
-    return StateStep({22, N(self), property, value->size, value->headerSize, value->object, value->how, value->data});
+std::uint32_t __fastcall FakeSetProperty(std::uint32_t self, void*, std::uint32_t property, const DIPROPDWORD* value) {
+    return StateStep({22, N(self), property, value->diph.dwSize, value->diph.dwHeaderSize, value->diph.dwObj,
+                      value->diph.dwHow, value->dwData});
 }
 std::uint32_t __fastcall FakeLobbyClient(std::uint32_t self, void*, VectorByValue list, std::uint32_t guid) {
     StateStep({23, N(self), list.words[0], list.words[1], N(list.words[2]), list.words[3], list.words[4],

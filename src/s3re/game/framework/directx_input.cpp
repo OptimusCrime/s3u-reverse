@@ -91,6 +91,7 @@
 // local of the original; they are never read (emulator specs ignore them).
 // Freed temporaries get 0.
 
+#include "game/framework/direct_input.h"
 #include "game/framework/directx_input_layout.h"
 #include "game/framework/game_new.h"
 #include "game/framework/exception_strings.h"
@@ -168,40 +169,14 @@ S3RE_CODE_CONSTANT std::uintptr_t kDrawErrorCodeToString = S3RE_CODE(0x005be800,
 constexpr std::uintptr_t kCheckResult = 0x005b9bb0;        // CDirectInputErrorHandler::CheckResult
 constexpr std::uintptr_t kItoa = 0x006213aa;               // _itoa(value, buffer, radix)
 constexpr std::uintptr_t kGetApplication = 0x005b8c00;     // DirectX::GetApplication
-constexpr std::uintptr_t kSetDataFormat = 0x005ba040;
 
 constexpr std::int32_t kNoInterface = static_cast<std::int32_t>(0x80004002);  // E_NOINTERFACE
-constexpr std::uint32_t kDirectInputVersion = 0x300;
 constexpr std::uint32_t kExceptionBytes = 0x20;
 constexpr std::uint32_t kEventBytes = 0x14;
 constexpr std::uint32_t kEventLine = 257;  // dinput.cpp line of the lpEvent allocation
-constexpr std::uint32_t kObjectDataBytes = 16;  // sizeof(DIDEVICEOBJECTDATA)
-constexpr std::uint32_t kPeek = 1;              // DIGDD_PEEK
-constexpr std::uint32_t kAllItems = 0xffffffff;
+constexpr DWORD kAllItems = INFINITE;  // as many events as there are
 constexpr std::int32_t kHexRadix = 16;
 constexpr std::uint32_t kItoaBufferBytes = 16;
-
-// COM methods (byte offsets into the interface's vtable).
-constexpr std::uint32_t kComRelease = 0x08;
-constexpr std::uint32_t kInputCreateDevice = 0x0c;
-constexpr std::uint32_t kDeviceSetProperty = 0x18;
-constexpr std::uint32_t kDeviceAcquire = 0x1c;
-constexpr std::uint32_t kDeviceUnacquire = 0x20;
-constexpr std::uint32_t kDeviceGetDeviceData = 0x28;
-constexpr std::uint32_t kDeviceSetDataFormat = 0x2c;
-constexpr std::uint32_t kDeviceSetEventNotification = 0x30;
-constexpr std::uint32_t kDeviceSetCooperativeLevel = 0x34;
-
-using Member1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
-
-template <typename Fn>
-Fn Method(const void* object, std::uint32_t offset) {
-    return *reinterpret_cast<Fn const*>(*static_cast<const std::uint8_t* const*>(object) + offset);
-}
-
-std::uint32_t Value(framework::CDirectInputDevice* p) {
-    return reinterpret_cast<std::uintptr_t>(p);
-}
 
 std::int32_t CheckResult(framework::CDirectInputDevice* self, std::int32_t hr, const char* where) {
     using Fn = std::int32_t(__fastcall*)(void* self, void* edx, std::int32_t hr, const char* where);
@@ -226,13 +201,6 @@ template <class Exception>
 String* DescribeResultException(const Exception* self, String* result, const char* head,
                                 ErrorCodeToStringFn errorCodeToString);
 
-// A DirectInputDevice method with its stack arguments; EAX = the HRESULT.
-template <typename... Args>
-std::int32_t DeviceCall(CDirectInputDevice* self, std::uint32_t offset, Args... args) {
-    using Fn = std::int32_t(__stdcall*)(void* object, Args...);
-    return Method<Fn>(self->device, offset)(self->device, args...);
-}
-
 }  // namespace
 
 s3re::game::framework::CDirectInputException* __fastcall DirectX_CDirectInputException_Construct(s3re::game::framework::CDirectInputException* self, void* edx, std::int32_t hr,
@@ -247,28 +215,27 @@ String* __fastcall DirectX_CDirectDrawException_GetDescription(s3re::game::frame
 String* __fastcall DirectX_CDirectInputException_ErrorCodeToString(String* result, std::int32_t code);
 std::int32_t __fastcall DirectX_CDirectInputErrorHandler_CheckResult(void* self, void* edx, std::int32_t hr,
                                                                      const char* where);
-std::uint32_t __fastcall DirectX_CDirectInputDevice_Construct(s3re::game::framework::CDirectInputDevice* self, void* edx);
+s3re::game::framework::CDirectInputDevice* __fastcall DirectX_CDirectInputDevice_Construct(s3re::game::framework::CDirectInputDevice* self, void* edx);
 void __fastcall DirectX_CDirectInputDevice_Destroy(s3re::game::framework::CDirectInputDevice* self, void* edx);
-std::uint32_t __fastcall DirectX_CDirectInputDevice_Create(s3re::game::framework::CDirectInputDevice* self, void* edx, const void* guid);
+std::uint32_t __fastcall DirectX_CDirectInputDevice_Create(s3re::game::framework::CDirectInputDevice* self, void* edx, const GUID* guid);
 std::uint32_t __fastcall DirectX_CDirectInputDevice_Release(s3re::game::framework::CDirectInputDevice* self, void* edx);
 std::int32_t __fastcall DirectX_CDirectInputDevice_DIAcquire(s3re::game::framework::CDirectInputDevice* self, void* edx);
 std::int32_t __fastcall DirectX_CDirectInputDevice_DIUnacquire(s3re::game::framework::CDirectInputDevice* self, void* edx);
-std::int32_t __fastcall DirectX_CDirectInputDevice_DIGetDeviceData(s3re::game::framework::CDirectInputDevice* self, void* edx, std::uint32_t size,
-                                                                   void* data, std::uint32_t* count,
-                                                                   std::uint32_t flags);
-std::int32_t __fastcall DirectX_CDirectInputDevice_DISetCooperativeLevel(s3re::game::framework::CDirectInputDevice* self, void* edx, std::uint32_t window,
-                                                                         std::uint32_t flags);
-std::int32_t __fastcall DirectX_CDirectInputFormat_DISetDataFormat(s3re::game::framework::CDirectInputDevice* self, void* edx, std::uint32_t format);
+std::int32_t __fastcall DirectX_CDirectInputDevice_DIGetDeviceData(s3re::game::framework::CDirectInputDevice* self, void* edx, DWORD size,
+                                                                   DIDEVICEOBJECTDATA* data, DWORD* count, DWORD flags);
+std::int32_t __fastcall DirectX_CDirectInputDevice_DISetCooperativeLevel(s3re::game::framework::CDirectInputDevice* self, void* edx, HWND window,
+                                                                         DWORD flags);
+std::int32_t __fastcall DirectX_CDirectInputFormat_DISetDataFormat(s3re::game::framework::CDirectInputDevice* self, void* edx, const DIDATAFORMAT* format);
 std::int32_t __fastcall DirectX_CDirectInputDevice_DISetEventNotification(s3re::game::framework::CDirectInputDevice* self, void* edx,
-                                                                          std::uint32_t event);
-std::int32_t __fastcall DirectX_CDirectInputDevice_DISetProperty(s3re::game::framework::CDirectInputDevice* self, void* edx, std::uint32_t property,
-                                                                 std::uint32_t header);
+                                                                          HANDLE event);
+std::int32_t __fastcall DirectX_CDirectInputDevice_DISetProperty(s3re::game::framework::CDirectInputDevice* self, void* edx, REFGUID property,
+                                                                 const DIPROPHEADER* header);
 s3re::game::framework::CDIMouse* __fastcall DirectX_CDIMouse_Construct(s3re::game::framework::CDIMouse* self, void* edx);
 void __fastcall DirectX_CDIMouse_Destroy(s3re::game::framework::CDIMouse* self, void* edx);
 std::uint32_t __fastcall DirectX_CDIMouse_Initialize(s3re::game::framework::CDIMouse* self, void* edx);
 std::uint32_t __fastcall DirectX_CDIMouse_HasBufferedData(s3re::game::framework::CDIMouse* self, void* edx);
-std::uint32_t __fastcall DirectX_CDIMouse_ReadBufferedData(s3re::game::framework::CDIMouse* self, void* edx, void* data, std::uint32_t count,
-                                                           std::uint32_t flags);
+std::uint32_t __fastcall DirectX_CDIMouse_ReadBufferedData(s3re::game::framework::CDIMouse* self, void* edx, DIDEVICEOBJECTDATA* data,
+                                                           DWORD count, DWORD flags);
 
 // ---------------------------------------------------------------------------
 // CDirectInputException and CheckResult
@@ -527,9 +494,9 @@ S3RE_HOOK(0x005b9d80, DirectX_CDirectInputDevice_Construct, decltype(&DirectX_CD
 
 // Purpose: constructor of a DirectInput device (no device yet; Create makes
 // it).
-std::uint32_t __fastcall DirectX_CDirectInputDevice_Construct(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/) {
+s3re::game::framework::CDirectInputDevice* __fastcall DirectX_CDirectInputDevice_Construct(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/) {
     CDirectInputDevice* const device = self;
-    reinterpret_cast<framework::CObject*>(self)->Construct();
+    device->CObject::Construct();
     device->vtable = vtables::kCDirectInputDevice_construct;
     S3RE_CALL(kWaitableConstruct, Win32_CWaitable_Construct)(&device->waitable, nullptr, 0, 0);
     device->waitable.vtable = vtables::kCDirectInputDevice_waitable;
@@ -537,7 +504,7 @@ std::uint32_t __fastcall DirectX_CDirectInputDevice_Construct(s3re::game::framew
     device->device = nullptr;
     device->vtable = vtables::kCDirectInputDevice;
     device->waitable.handle.vtable = vtables::kCDirectInputDevice_handle;
-    return Value(self);
+    return self;
 }
 
 S3RE_HOOK(0x005b9e40, DirectX_CDirectInputDevice_Destroy, decltype(&DirectX_CDirectInputDevice_Destroy), Original_DirectX_CDirectInputDevice_Destroy,
@@ -554,7 +521,7 @@ void __fastcall DirectX_CDirectInputDevice_Destroy(s3re::game::framework::CDirec
         static_cast<framework::CDirectInputDevice*>(self)->Release();
     }
     S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)(&device->waitable.handle, nullptr);
-    reinterpret_cast<framework::CObject*>(self)->Destroy();
+    device->CObject::Destroy();
 }
 
 S3RE_HOOK(0x005b9ec0, DirectX_CDirectInputDevice_Create, decltype(&DirectX_CDirectInputDevice_Create), Original_DirectX_CDirectInputDevice_Create,
@@ -562,7 +529,7 @@ S3RE_HOOK(0x005b9ec0, DirectX_CDirectInputDevice_Create, decltype(&DirectX_CDire
 
 // Purpose: opens DirectInput (dinput.dll, loaded at run time) and creates
 // the device with the given GUID (the mouse).
-std::uint32_t __fastcall DirectX_CDirectInputDevice_Create(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/, const void* guid) {
+std::uint32_t __fastcall DirectX_CDirectInputDevice_Create(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/, const GUID* guid) {
     CDirectInputDevice* const device = self;
     void* const module = g_importLoadLibraryA.get()(texts::kDInputDll.c_str());
     if (module == nullptr) {
@@ -574,18 +541,15 @@ std::uint32_t __fastcall DirectX_CDirectInputDevice_Create(s3re::game::framework
     }
     const framework::CApplication* const application = S3RE_CALL(kGetApplication, DirectX_GetApplication)();
     void* const instance = application->instance;
-    using CreateFn = std::int32_t(__stdcall*)(void* instance, std::uint32_t version, void** out,
-                                              void* outer);
-    CheckResult(self, reinterpret_cast<CreateFn>(create)(instance, kDirectInputVersion, &device->directInput, nullptr),
+    // GetProcAddress gives the function's address untyped.
+    const auto directInputCreate = reinterpret_cast<decltype(&DirectInputCreateA)>(create);
+    CheckResult(self,
+                directInputCreate(static_cast<HINSTANCE>(instance), DIRECTINPUT_VERSION, &device->directInput, nullptr),
                 texts::kDICreate3.c_str());
-    void* created;  // uninitialized in the original too
-    using CreateDeviceFn = std::int32_t(__stdcall*)(void* object, const void* guid, void** out, void* outer);
-    void* const input = device->directInput;
-    CheckResult(self, Method<CreateDeviceFn>(input, kInputCreateDevice)(input, guid, &created, nullptr),
-                texts::kDICreate4.c_str());
+    IDirectInputDeviceA* created;  // uninitialized in the original too
+    CheckResult(self, device->directInput->CreateDevice(*guid, &created, nullptr), texts::kDICreate4.c_str());
     device->device = created;
-    using ReleaseFn = std::uint32_t(__stdcall*)(void* object);
-    const std::uint32_t eax = Method<ReleaseFn>(device->directInput, kComRelease)(device->directInput);
+    const std::uint32_t eax = device->directInput->Release();
     device->directInput = nullptr;
     return eax;
 }
@@ -596,7 +560,7 @@ S3RE_HOOK(0x005b9f70, DirectX_CDirectInputDevice_Release, decltype(&DirectX_CDir
 // Purpose: releases the DirectInput device.
 std::uint32_t __fastcall DirectX_CDirectInputDevice_Release(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/) {
     CDirectInputDevice* const device = self;
-    DeviceCall(device, kComRelease);
+    device->device->Release();
     device->device = nullptr;
     device->directInput = nullptr;
     return 0;
@@ -607,7 +571,7 @@ S3RE_HOOK(0x005b9f90, DirectX_CDirectInputDevice_DIAcquire, decltype(&DirectX_CD
 
 // Purpose: takes the device (the mouse) for the game.
 std::int32_t __fastcall DirectX_CDirectInputDevice_DIAcquire(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/) {
-    return CheckResult(self, DeviceCall(self, kDeviceAcquire), texts::kDIAcquire.c_str());
+    return CheckResult(self, self->device->Acquire(), texts::kDIAcquire.c_str());
 }
 
 S3RE_HOOK(0x005b9fb0, DirectX_CDirectInputDevice_DIUnacquire, decltype(&DirectX_CDirectInputDevice_DIUnacquire),
@@ -615,18 +579,16 @@ S3RE_HOOK(0x005b9fb0, DirectX_CDirectInputDevice_DIUnacquire, decltype(&DirectX_
 
 // Purpose: gives the device back to Windows.
 std::int32_t __fastcall DirectX_CDirectInputDevice_DIUnacquire(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/) {
-    return CheckResult(self, DeviceCall(self, kDeviceUnacquire), texts::kDIUnacquire.c_str());
+    return CheckResult(self, self->device->Unacquire(), texts::kDIUnacquire.c_str());
 }
 
 S3RE_HOOK(0x005b9fd0, DirectX_CDirectInputDevice_DIGetDeviceData, decltype(&DirectX_CDirectInputDevice_DIGetDeviceData),
           Original_DirectX_CDirectInputDevice_DIGetDeviceData, DirectX_CDirectInputDevice_DIGetDeviceData);
 
 // Purpose: reads (or peeks at) the device's buffered input events.
-std::int32_t __fastcall DirectX_CDirectInputDevice_DIGetDeviceData(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/, std::uint32_t size,
-                                                                   void* data, std::uint32_t* count,
-                                                                   std::uint32_t flags) {
-    return CheckResult(self, DeviceCall(self, kDeviceGetDeviceData, size, data, count, flags),
-                       texts::kDIGetDeviceData.c_str());
+std::int32_t __fastcall DirectX_CDirectInputDevice_DIGetDeviceData(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/, DWORD size,
+                                                                   DIDEVICEOBJECTDATA* data, DWORD* count, DWORD flags) {
+    return CheckResult(self, self->device->GetDeviceData(size, data, count, flags), texts::kDIGetDeviceData.c_str());
 }
 
 S3RE_HOOK(0x005ba010, DirectX_CDirectInputDevice_DISetCooperativeLevel, decltype(&DirectX_CDirectInputDevice_DISetCooperativeLevel),
@@ -635,18 +597,17 @@ S3RE_HOOK(0x005ba010, DirectX_CDirectInputDevice_DISetCooperativeLevel, decltype
 
 // Purpose: sets how the device is shared with other programs.
 std::int32_t __fastcall DirectX_CDirectInputDevice_DISetCooperativeLevel(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/,
-                                                                         std::uint32_t window, std::uint32_t flags) {
-    return CheckResult(self, DeviceCall(self, kDeviceSetCooperativeLevel, window, flags),
-                       texts::kDISetCooperativeLevel.c_str());
+                                                                         HWND window, DWORD flags) {
+    return CheckResult(self, self->device->SetCooperativeLevel(window, flags), texts::kDISetCooperativeLevel.c_str());
 }
 
 S3RE_HOOK(0x005ba040, DirectX_CDirectInputFormat_DISetDataFormat, decltype(&DirectX_CDirectInputFormat_DISetDataFormat),
           Original_DirectX_CDirectInputFormat_DISetDataFormat, DirectX_CDirectInputFormat_DISetDataFormat);
 
 // Purpose: sets the format of the device's data (the mouse format).
-std::int32_t __fastcall DirectX_CDirectInputFormat_DISetDataFormat(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/, std::uint32_t format) {
-    return CheckResult(self, DeviceCall(self, kDeviceSetDataFormat, format),
-                       texts::kDISetDataFormat.c_str());
+std::int32_t __fastcall DirectX_CDirectInputFormat_DISetDataFormat(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/,
+                                                                   const DIDATAFORMAT* format) {
+    return CheckResult(self, self->device->SetDataFormat(format), texts::kDISetDataFormat.c_str());
 }
 
 S3RE_HOOK(0x005ba070, DirectX_CDirectInputDevice_DISetEventNotification, decltype(&DirectX_CDirectInputDevice_DISetEventNotification),
@@ -655,19 +616,17 @@ S3RE_HOOK(0x005ba070, DirectX_CDirectInputDevice_DISetEventNotification, decltyp
 
 // Purpose: gives the device the event it signals when new input arrives.
 std::int32_t __fastcall DirectX_CDirectInputDevice_DISetEventNotification(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/,
-                                                                          std::uint32_t event) {
-    return CheckResult(self, DeviceCall(self, kDeviceSetEventNotification, event),
-                       texts::kDISetEventNotification.c_str());
+                                                                          HANDLE event) {
+    return CheckResult(self, self->device->SetEventNotification(event), texts::kDISetEventNotification.c_str());
 }
 
 S3RE_HOOK(0x005ba0a0, DirectX_CDirectInputDevice_DISetProperty, decltype(&DirectX_CDirectInputDevice_DISetProperty),
           Original_DirectX_CDirectInputDevice_DISetProperty, DirectX_CDirectInputDevice_DISetProperty);
 
 // Purpose: sets a device property (probably the buffer size).
-std::int32_t __fastcall DirectX_CDirectInputDevice_DISetProperty(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/, std::uint32_t property,
-                                                                 std::uint32_t header) {
-    return CheckResult(self, DeviceCall(self, kDeviceSetProperty, property, header),
-                       texts::kDISetProperty.c_str());
+std::int32_t __fastcall DirectX_CDirectInputDevice_DISetProperty(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/, REFGUID property,
+                                                                 const DIPROPHEADER* header) {
+    return CheckResult(self, self->device->SetProperty(property, header), texts::kDISetProperty.c_str());
 }
 
 // ---------------------------------------------------------------------------
@@ -697,9 +656,7 @@ s3re::game::framework::CDIMouse* __fastcall DirectX_CDIMouse_Construct(s3re::gam
                                                                          texts::kDInputCpp.c_str(), kEventLine);
     }
     mouse->event->Create(0, 0, 0, 0);
-    // (Folded_GetMember4 0x618250, shared by many classes, returns a number)
-    void* const handle = reinterpret_cast<void*>(mouse->event->handle.GetHandle());
-    mouse->waitable.handle.Set(handle, 0);
+    mouse->waitable.handle.Set(mouse->event->handle.GetHandle(), 0);
     return self;
 }
 
@@ -727,9 +684,8 @@ S3RE_HOOK(0x005ba230, DirectX_CDIMouse_Initialize, decltype(&DirectX_CDIMouse_In
 std::uint32_t __fastcall DirectX_CDIMouse_Initialize(s3re::game::framework::CDIMouse* self, void* /*edx*/) {
     CDIMouse* const mouse = self;
     self->Create(&g_guidSysMouse.get());
-    S3RE_CALL(kSetDataFormat, DirectX_CDirectInputFormat_DISetDataFormat)(self, nullptr, reinterpret_cast<std::uint32_t>(&g_mouseDataFormat.get()));
-    const std::uint32_t handle = mouse->event->handle.GetHandle();
-    return static_cast<std::uint32_t>(self->DISetEventNotification(handle));
+    self->DISetDataFormat(&g_mouseDataFormat.get());
+    return static_cast<std::uint32_t>(self->DISetEventNotification(mouse->event->handle.GetHandle()));
 }
 
 using DIThisFn = decltype(&DirectX_CDIMouse_HasBufferedData);
@@ -738,9 +694,8 @@ S3RE_HOOK(0x005ba260, DirectX_CDIMouse_HasBufferedData, DIThisFn, Original_Direc
 
 // Purpose: whether mouse input is waiting in DirectInput's buffer.
 std::uint32_t __fastcall DirectX_CDIMouse_HasBufferedData(s3re::game::framework::CDIMouse* self, void* /*edx*/) {
-    std::uint32_t count = kAllItems;
-    self->DIGetDeviceData(kObjectDataBytes, nullptr,
-                                                                                        &count, kPeek);
+    DWORD count = kAllItems;
+    self->DIGetDeviceData(sizeof(DIDEVICEOBJECTDATA), nullptr, &count, DIGDD_PEEK);
     return count != 0 ? 1 : 0;
 }
 
@@ -750,10 +705,9 @@ S3RE_HOOK(0x005ba290, DirectX_CDIMouse_ReadBufferedData, DIReadFn, Original_Dire
 
 // Purpose: reads up to `count` buffered mouse events; returns how many were
 // read.
-std::uint32_t __fastcall DirectX_CDIMouse_ReadBufferedData(s3re::game::framework::CDIMouse* self, void* /*edx*/, void* data, std::uint32_t count,
-                                                           std::uint32_t flags) {
-    self->DIGetDeviceData(kObjectDataBytes, data, &count,
-                                                                                        flags);
+std::uint32_t __fastcall DirectX_CDIMouse_ReadBufferedData(s3re::game::framework::CDIMouse* self, void* /*edx*/, DIDEVICEOBJECTDATA* data,
+                                                           DWORD count, DWORD flags) {
+    self->DIGetDeviceData(sizeof(DIDEVICEOBJECTDATA), data, &count, flags);
     return count;
 }
 

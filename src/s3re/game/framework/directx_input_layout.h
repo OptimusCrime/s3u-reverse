@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "game/framework/direct_input.h"
 #include "game/framework/framework_layout.h"
 
 namespace s3re::game::framework {
@@ -37,24 +38,25 @@ static_assert(sizeof(CDirectDrawException) == 0x20);
 
 // DirectX::CDirectInputDevice (0x20 bytes): a CObject with a CWaitable at
 // +4 (whose handle part at +8 is the device's event handle), the
-// IDirectInput while Create runs and the IDirectInputDevice.
-struct CDirectInputDevice {
-    std::uint32_t vtable;  // +0x00
-    CWaitable waitable;    // +0x04 (its CWin32Handle at +0x08)
-    void* directInput;     // +0x18 IDirectInput (only during Create)
-    void* device;          // +0x1c IDirectInputDevice
+// IDirectInput while Create runs and the IDirectInputDevice (DirectInput 3,
+// direct_input.h).
+struct CDirectInputDevice : CObject {
+    CWaitable waitable;                // +0x04 (its CWin32Handle at +0x08)
+    IDirectInputA* directInput;        // +0x18 (only during Create)
+    IDirectInputDeviceA* device;       // +0x1c
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t Construct();
-    std::uint32_t Create(const void* guid);
+    s3re::game::framework::CDirectInputDevice* Construct();
+    std::uint32_t Create(const GUID* guid);
     std::int32_t DIAcquire();
-    std::int32_t DIGetDeviceData(std::uint32_t size, void* data, std::uint32_t* count, std::uint32_t flags);
-    std::int32_t DISetCooperativeLevel(std::uint32_t window, std::uint32_t flags);
-    std::int32_t DISetEventNotification(std::uint32_t event);
-    std::int32_t DISetProperty(std::uint32_t property, std::uint32_t header);
+    std::int32_t DIGetDeviceData(DWORD size, DIDEVICEOBJECTDATA* data, DWORD* count, DWORD flags);
+    std::int32_t DISetCooperativeLevel(HWND window, DWORD flags);
+    std::int32_t DISetEventNotification(HANDLE event);
+    std::int32_t DISetProperty(REFGUID property, const DIPROPHEADER* header);
     std::int32_t DIUnacquire();
     void Destroy();
     std::uint32_t Release();
+    std::int32_t DISetDataFormat(const DIDATAFORMAT* format);
     // </generated methods>
 };
 static_assert(offsetof(CDirectInputDevice, waitable) == 0x04);
@@ -71,7 +73,7 @@ struct CDIMouse : CDirectInputDevice {
     void Destroy();
     std::uint32_t HasBufferedData();
     std::uint32_t Initialize();
-    std::uint32_t ReadBufferedData(void* data, std::uint32_t count, std::uint32_t flags);
+    std::uint32_t ReadBufferedData(DIDEVICEOBJECTDATA* data, DWORD count, DWORD flags);
     // </generated methods>
 };
 static_assert(offsetof(CDIMouse, event) == 0x20);

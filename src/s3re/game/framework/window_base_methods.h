@@ -36,8 +36,8 @@ __forceinline std::uint32_t CWindowBase::PostMessage(std::uint32_t message, std:
 __forceinline void CWindowBase::Show() {
     return S3RE_CALL(0x0060fe40, s3re::game::Win32_CWindowBase_Show)(this, nullptr);
 }
-__forceinline std::uint32_t CWindowBase::GetHandle() const {
-    return S3RE_CALL(0x00618250, s3re::game::Folded_GetMember4)(const_cast<CWindowBase*>(this), nullptr);
+__forceinline HWND CWindowBase::GetHandle() const {
+    return reinterpret_cast<HWND>(static_cast<std::uintptr_t>(S3RE_CALL(0x00618250, s3re::game::Folded_GetMember4)(const_cast<CWindowBase*>(this), nullptr)));
 }
 
 }  // namespace s3re::game::framework

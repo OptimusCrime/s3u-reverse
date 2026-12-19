@@ -3,6 +3,7 @@
 // The direct build's constant tables (S3RE_CONSTANT, game/global_access.h).
 
 #include "game/ai/ai_layout.h"
+#include "game/framework/direct_input.h"
 #include "game/framework/structured_exception.h"
 #include "game/framework/win32_cdaudio_layout.h"
 #include "game/globals.h"

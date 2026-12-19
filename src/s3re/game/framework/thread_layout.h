@@ -47,7 +47,7 @@ struct CWin32Handle {
     s3re::game::framework::CWin32Handle* Construct(void* handle, std::uint32_t b);
     void Destroy();
     std::uint32_t Set(void* handle, std::uint32_t owned);
-    std::uint32_t GetHandle() const;
+    Win32Handle GetHandle() const;
     // </generated methods>
 };
 static_assert(sizeof(CWin32Handle) == 0xc);

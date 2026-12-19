@@ -109,11 +109,8 @@ constexpr std::uint32_t kWaitArgument = 0xff;
 
 constexpr char kCDirectInputExceptionPointerName[] = ".PAVCDirectInputException@DirectX@@";
 
-// DIDEVICEOBJECTDATA (DirectX 3..7).
-struct MouseEvent {
-    std::uint32_t words[4];
-};
-static_assert(sizeof(MouseEvent) == 16);
+// One buffered mouse event (16 bytes in DirectInput 3, direct_input.h).
+using MouseEvent = DIDEVICEOBJECTDATA;
 
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 void* Ptr(std::uint32_t value) { return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value)); }
@@ -354,15 +351,16 @@ std::uint32_t __fastcall FakeReadBufferedData(void* self, void*, MouseEvent* eve
     const std::uint32_t h = MainStep({3, N(self), N(events), count, flags});
     const std::uint32_t n = h % 3;
     for (std::uint32_t i = 0; i < n; ++i) {
-        for (std::uint32_t w = 0; w < 4; ++w) {
-            events[i].words[w] = MainHash(h + i * 4 + w);
-        }
+        events[i].dwOfs = MainHash(h + i * 4);
+        events[i].dwData = MainHash(h + i * 4 + 1);
+        events[i].dwTimeStamp = MainHash(h + i * 4 + 2);
+        events[i].dwSequence = MainHash(h + i * 4 + 3);
     }
     return n;
 }
 std::uint32_t __fastcall FakeOnMouseData(void* self, void*, const MouseEvent* event) {
     const std::uint32_t h = MainStep(
-        {4, N(self), event->words[0], event->words[1], event->words[2], event->words[3]});
+        {4, N(self), event->dwOfs, event->dwData, event->dwTimeStamp, event->dwSequence});
     return h;
 }
 std::uint32_t __fastcall FakeFlushMouseDelta(void* self, void*) { return MainStep({5, N(self)}); }

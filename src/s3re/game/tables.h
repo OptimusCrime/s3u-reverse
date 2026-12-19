@@ -15,6 +15,11 @@
 #include <cstddef>
 #include <cstdint>
 
+// The SDK's GUID and DIDATAFORMAT (complete in game/framework/direct_input.h;
+// the struct tags of <guiddef.h> and <dinput.h>).
+struct _GUID;
+struct _DIDATAFORMAT;
+
 namespace s3re::game {
 
 #pragma pack(push, 1)
@@ -378,7 +383,7 @@ S3RE_CONSTANT(g_clsidDirectPlayLobby, 0x65b598, const std::uint8_t[16]);  // CLS
 S3RE_CONSTANT(g_iidDirectDraw2, 0x65a938, const std::uint8_t[16]);        // IID_IDirectDraw2
 S3RE_CONSTANT(g_iidDirectDrawSurface3, 0x65a978, const std::uint8_t[16]);  // IID_IDirectDrawSurface3
 // wip/console-r9: GUID_SysMouse (GameConfig::DetectDirectX creates the DirectInput mouse with it).
-S3RE_CONSTANT(g_guidSysMouse, 0x65b388, const std::uint8_t[16]);
+S3RE_CONSTANT(g_guidSysMouse, 0x65b388, const ::_GUID);
 // ---- wip/settings-load (session 58)
 // wip/ui-gdi batch: the serial number check digit (GameConfig::SerialCheckDigit
 // 0x411fd0, a Verhoeff-like scheme over 12 positions). The tables are read
@@ -532,7 +537,7 @@ S3RE_CONSTANT(g_ddErrorNames, 0x79f498, const DSErrorName[96]);
 // the mouse data format c_dfDIMouse (a DIDATAFORMAT, 24 bytes; dwSize 0x18
 // first), both statically linked from dinput.lib.
 // (GUID_SysMouse: g_guidSysMouse above.)
-S3RE_CONSTANT(g_mouseDataFormat, 0x62ef60, const std::uint32_t[6]);
+S3RE_CONSTANT(g_mouseDataFormat, 0x62ef60, const ::_DIDATAFORMAT);
 // Its seven DIOBJECTDATAFORMATs (GUID pointer, offset, type, flags: X, Y,
 // Z axes, four buttons), right before it in S3.EXE's code section (dinput.lib
 // data); the host keeps both when it fills the code with int 3.

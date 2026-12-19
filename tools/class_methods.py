@@ -344,6 +344,9 @@ TYPES = {"menus::CNetThread": "s3re::game::menus::CNetThread", "CGameThread": "s
          "CScreenElement": "s3re::game::ui::CScreenElement", "U": "std::uint32_t", "D": "std::uint32_t", "Dword": "std::uint32_t",
          "Group": "s3re::game::lobby::Group", "ChatMessageVector": "s3re::game::lobby::ChatMessageVector",
          "GroupVector": "s3re::game::lobby::GroupVector", "StatusMessage": "s3re::game::lobby::StatusMessage", "CLobbyManager": "s3re::game::CLobbyManager", "CListBox": "s3re::game::ui::CListBox", "CListView": "s3re::game::ui::CListView", "PlayerVector": "s3re::game::lobby::PlayerVector", "PrivateChatVector": "s3re::game::lobby::PrivateChatVector", "LobbyClient": "s3re::game::lobby::LobbyClient", "GroupRecord": "s3re::game::lobby::GroupRecord", "RECT": "RECT",
+         # DirectInput 3 (game/framework/direct_input.h, included by the class's header).
+         "GUID": "GUID", "REFGUID": "REFGUID", "HWND": "HWND", "HANDLE": "HANDLE", "DWORD": "DWORD",
+         "DIDEVICEOBJECTDATA": "DIDEVICEOBJECTDATA", "DIDATAFORMAT": "DIDATAFORMAT", "DIPROPHEADER": "DIPROPHEADER",
          "CDialog": "s3re::game::ui::CDialog", "Message": "s3re::game::ui::Message",
          "MessageQueue": "s3re::game::MessageQueue",
          "BlackBoardAgent": "s3re::game::ai::BlackBoardAgent",
@@ -494,7 +497,7 @@ TYPES = {"menus::CNetThread": "s3re::game::menus::CNetThread", "CGameThread": "s
          "AiGridCell": "s3re::game::ai::AiGridCell",
          "Building": "s3re::game::layout::Building"}
 # Structs our functions take by value.
-BY_VALUE = {"std::uint32_t", "RECT", "s3re::game::gfx::ClipRect", "s3re::game::gfx::Point16", "s3re::game::ui::Message", "Message"}
+BY_VALUE = {"std::uint32_t", "RECT", "REFGUID", "HWND", "HANDLE", "DWORD", "s3re::game::gfx::ClipRect", "s3re::game::gfx::Point16", "s3re::game::ui::Message", "Message"}
 BEGIN = "    // <generated methods: python tools/class_methods.py gen>\n"
 END = "    // </generated methods>\n"
 
@@ -591,10 +594,14 @@ SHARED_GETTERS = {
     "CEventFile": {"GetLastStep": ("GetMemberDword70", 0x0049dec0)},
     "NetPendingPacket": {"GetSentTime": ("GetMemberDword2C", 0x0049d8f0)},
 }
+# Shared getters whose dword is a handle in that class: the method gives it with
+# its type (the shared function itself returns a number). {(class, method): type}
+TYPED_GETTERS = {("CWindowBase", "GetHandle"): "HWND", ("CWin32Handle", "GetHandle"): "Win32Handle"}
 
 
 # Methods whose function has another class's or no class's name. {class: {function: method}}
 OTHER_NAMES = {
+    "CDirectInputDevice": {"DirectX_CDirectInputFormat_DISetDataFormat": "DISetDataFormat"},
     "CFTPThread": {"Menu_FtpPosition": "Position", "Menu_FtpCloseHandle": "CloseConnection",
                    "Menu_FtpResponseText": "ResponseText"},
     "IsvSList": {"WCIsvList_Insert": "Insert", "WCIsvListBase_Destroy": "Destroy"},
@@ -743,7 +750,8 @@ def generated():
         struct = re.search(rf"^struct {cls.name}\b[^;]*?\{{", text, re.M).end()
         begin = text.index(BEGIN, struct) + len(BEGIN)
         end = text.index(END, begin)
-        members = "".join(f"    {r} {n}({named(ps)}){' const' if is_const(c) else ''};\n"
+        typed = lambda n, r: TYPED_GETTERS.get((cls.name, n), r)
+        members = "".join(f"    {typed(n, r)} {n}({named(ps)}){' const' if is_const(c) else ''};\n"
                           for n, _, _, _, r, ps, c in rows)
         files[path] = text[:begin] + members + text[end:]
         out = ["#pragma once", "",
@@ -774,8 +782,11 @@ def generated():
             else:
                 this = "this" if own.endswith("*") else f"static_cast<{own}>(reinterpret_cast<std::uintptr_t>(this))"
             target = function if namespace == cls.namespace else f"{namespace}::{function}"
-            out += [f"__forceinline {returns} {cls.name}::{name}({named(ps)}){' const' if is_const(own) else ''} {{",
-                    f"    return S3RE_CALL(0x{address:08x}, {target})({this}, nullptr{arguments});", "}"]
+            call = f"S3RE_CALL(0x{address:08x}, {target})({this}, nullptr{arguments})"
+            if typed(name, returns) != returns:
+                call = f"reinterpret_cast<{typed(name, returns)}>(static_cast<std::uintptr_t>({call}))"
+            out += [f"__forceinline {typed(name, returns)} {cls.name}::{name}({named(ps)}){' const' if is_const(own) else ''} {{",
+                    f"    return {call};", "}"]
         files[os.path.join(SOURCES, cls.methods)] = "\n".join(out + ["", f"}}  // namespace {cls.namespace}", ""])
     return files
 

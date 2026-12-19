@@ -102,7 +102,9 @@ std::uint32_t __fastcall WCPtrSList_CWin32Waitable_Find(framework::PtrSList* sel
 std::uint32_t __fastcall Win32_CMessageQueue_ProcessMessage(s3re::game::framework::CMessageQueue* self, void*,
                                                             std::uint32_t* quitCode);  // framework/win32_timer.cpp
 
+using framework::CWaitable;
 using framework::CWaitableBag;
+using framework::Win32Handle;
 using framework::PtrSList;
 using framework::PtrSListIter;
 using msvc6::String;
@@ -130,36 +132,34 @@ std::uint32_t Word(const void* p) {
 
 // The iterator's current waitable (the error hook and null without a list
 // or a current link).
-std::uintptr_t CurrentWaitable(PtrSListIter* iterator) {
+CWaitable* CurrentWaitable(PtrSListIter* iterator) {
     if (iterator->list != nullptr && iterator->current != nullptr) {
-        return reinterpret_cast<std::uintptr_t>(static_cast<Link*>(iterator->current)->element);
+        return static_cast<CWaitable*>(static_cast<Link*>(iterator->current)->element);
     }
     watcom::ErrorHook(iterator);
-    return 0;
+    return nullptr;
 }
 
 // 0x60da61..0x60daf8: the array of the waitables' handles.
 // `file`: the source file name the inlined copy names (two copies).
-std::uint32_t* CollectHandles(CWaitableBag* bag, const char* file) {
+Win32Handle* CollectHandles(CWaitableBag* bag, const char* file) {
     PtrSListIter iterator;
     using IterCtorFn = void*(__fastcall*)(PtrSListIter* self, void* edx, PtrSList* list);
     S3RE_CALL(kIterConstruct, watcom::ListIterConstructor_463be0)(
         &iterator, nullptr, bag != nullptr ? &bag->waitables : nullptr);
     iterator.vtable = vtables::kWaitablePtrSListIter;
-    std::uint32_t* handles = nullptr;
+    Win32Handle* handles = nullptr;
     __try {
-        handles = static_cast<std::uint32_t*>(
-            msvc6::GameOperatorNew(static_cast<std::uint32_t>(bag->waitables.count) * 4));
+        handles = static_cast<Win32Handle*>(
+            msvc6::GameOperatorNew(static_cast<std::uint32_t>(bag->waitables.count) * sizeof(Win32Handle)));
         if (handles == nullptr) {
             using ThrowFn = void(__fastcall*)(const char* what, const char* file, std::uint32_t line);
             S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpHandles.c_str(), file,
                                                                              kLineHandles);
         }
-        std::uint32_t* out = handles;
+        Win32Handle* out = handles;
         while (iterator.Advance(1) != nullptr) {
-            const std::uintptr_t waitable = CurrentWaitable(&iterator);
-            *out++ =
-                reinterpret_cast<framework::CWin32Handle*>(waitable + 4)->GetHandle();
+            *out++ = CurrentWaitable(&iterator)->handle.GetHandle();
         }
     } __finally {
         S3RE_CALL(kIterDestroy, watcom::WCIterExcept_Destroy)(reinterpret_cast<std::uint32_t*>(&iterator), nullptr);
@@ -229,7 +229,7 @@ std::uint32_t WaitableAt(CWaitableBag* bag, std::uint32_t r, std::uint8_t messag
     return S3RE_CALL(kListFind, WCPtrSList_CWin32Waitable_Find)(&bag->waitables, nullptr, r);
 }
 
-std::uint32_t WaitForAny(CWaitableBag* bag, const std::uint32_t* handles, std::uint32_t timeout,
+std::uint32_t WaitForAny(CWaitableBag* bag, const Win32Handle* handles, std::uint32_t timeout,
                          std::uint32_t wakeMask) {
     return g_importMsgWaitForMultipleObjects.get()(static_cast<std::uint32_t>(bag->waitables.count), handles, 0,
                                                    timeout, wakeMask);
@@ -248,7 +248,7 @@ std::uint32_t __fastcall Win32_CWin32WaitableBag_WaitForDispatchingMessages(void
                                                                             std::uint32_t timeout,
                                                                             std::uint32_t wakeMask) {
     CWaitableBag* const self = static_cast<CWaitableBag*>(bag);
-    std::uint32_t* const handles = CollectHandles(self, texts::kSynchronizeIppFile.c_str());
+    Win32Handle* const handles = CollectHandles(self, texts::kSynchronizeIppFile.c_str());
     std::uint32_t result = 0;
     bool quit = false;
     std::int32_t exitCode = 0;  // (only read after a WM_QUIT)
@@ -285,7 +285,7 @@ std::uint32_t __fastcall Win32_CWin32WaitableBag_WaitForDispatchingMessages(void
 std::uint32_t __fastcall Win32_CWin32WaitableBag_MsgWaitFor(void* bag, void*, std::uint32_t timeout,
                                                             std::uint32_t wakeMask) {
     CWaitableBag* const self = static_cast<CWaitableBag*>(bag);
-    std::uint32_t* const handles = CollectHandles(self, texts::kSynchronizeIppFile.c_str());
+    Win32Handle* const handles = CollectHandles(self, texts::kSynchronizeIppFile.c_str());
     std::uint32_t result = 0;
     __try {
         const std::uint32_t r = WaitForAny(self, handles, timeout, wakeMask);
@@ -307,7 +307,7 @@ std::uint32_t __fastcall Win32_CWin32WaitableBag_MsgWaitFor(void* bag, void*, st
 std::uint32_t __fastcall Win32_CWin32WaitableBag_WaitFor(void* bag, void*, std::uint32_t timeout,
                                                          std::uint32_t throwOnTimeout) {
     CWaitableBag* const self = static_cast<CWaitableBag*>(bag);
-    std::uint32_t* const handles = CollectHandles(self, texts::kSynchronizeIpp.c_str());
+    Win32Handle* const handles = CollectHandles(self, texts::kSynchronizeIpp.c_str());
     std::uint32_t result = 0;
     __try {
         const std::uint32_t r = g_importWaitForMultipleObjects.get()(

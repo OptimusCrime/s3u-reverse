@@ -53,7 +53,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall DirectX_CDirectInputDevice_Create(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/,
-                                                           const void* guid);            // framework/directx_input.cpp
+                                                           const GUID* guid);            // framework/directx_input.cpp
 
 namespace {
 
@@ -76,7 +76,6 @@ constexpr std::uintptr_t kPlayDestroy = 0x005c0740;      // ~CDirectPlay
 constexpr std::uintptr_t kDrawDestroy = 0x005beb30;      // ~CDirectDraw (verified)
 
 // The objects' sizes (the original's frame slots).
-constexpr std::size_t kInputBytes = 0x20;
 constexpr std::size_t kDrawBytes = 0x0c;
 
 
@@ -98,12 +97,11 @@ int Filter(const EXCEPTION_RECORD* record, const Catch& clause, void** caught) {
     return EXCEPTION_EXECUTE_HANDLER;
 }
 
-void TryInput(GameConfig* self, void* input) {
+void TryInput(GameConfig* self, framework::CDirectInputDevice* input) {
     void* caught = nullptr;
     __try {
-        static_cast<framework::CDirectInputDevice*>(input)->Create(
-            reinterpret_cast<const void*>(g_guidSysMouse.address()));
-        static_cast<framework::CDirectInputDevice*>(input)->Release();
+        input->Create(&g_guidSysMouse.get());
+        input->Release();
         self->has_direct_input = 1;
     } __except (Filter(GetExceptionInformation()->ExceptionRecord, kInputCatch, &caught)) {
         msvc6::DeleteCaughtException(caught);
@@ -155,10 +153,10 @@ public:
         reinterpret_cast<framework::CDirectDraw*>(draw)->Construct(0);
         play.Construct();
         sound.Construct();
-        reinterpret_cast<framework::CDirectInputDevice*>(input)->Construct();
+        input.Construct();
     }
     ~DirectXProbes() {
-        reinterpret_cast<framework::CDirectInputDevice*>(input)->Destroy();
+        input.Destroy();
         sound.Destroy();
         play.Destroy();
         reinterpret_cast<framework::CDirectDraw*>(draw)->Destroy();
@@ -169,7 +167,7 @@ public:
     alignas(4) std::uint8_t draw[kDrawBytes];
     alignas(4) framework::CDirectPlay play;
     alignas(4) framework::CDirectSound sound;
-    alignas(4) std::uint8_t input[kInputBytes];
+    alignas(4) framework::CDirectInputDevice input;
 };
 
 // Purpose: At startup, finds out whether the DirectInput mouse, DirectDraw,
@@ -177,7 +175,7 @@ public:
 // each once.
 void __fastcall GameConfig_DetectDirectX(GameConfig* self, void*) {
     DirectXProbes probes;
-    TryInput(self, probes.input);
+    TryInput(self, &probes.input);
     TryDraw(self, reinterpret_cast<game::framework::CDirectDraw*>(probes.draw));
     TryPlay(self, &probes.play);
     TrySound(self, &probes.sound);

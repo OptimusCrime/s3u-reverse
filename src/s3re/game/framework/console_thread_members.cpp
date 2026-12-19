@@ -232,13 +232,13 @@ void __fastcall CConsoleThread_LeaveState(ConsoleThreadFields* self, void*) {
 // Purpose: Gives the screen back to Windows (the desktop's display mode
 // and normal cooperation) and destroys the DirectDraw object.
 void __fastcall CConsoleThread_ReleaseDirectDraw(ConsoleThreadFields* self, void*) {
-    std::uint32_t window = 0;
+    HWND window = nullptr;
     if (self->main_window != 0) {
         window = self->main_window->GetHandle();
     }
     RestoreDisplayMode(self->direct_draw);
     const std::int32_t hr =
-        self->direct_draw->directDraw->SetCooperativeLevel(reinterpret_cast<void*>(window), kDdsclNormal);
+        self->direct_draw->directDraw->SetCooperativeLevel(window, kDdsclNormal);
     if (hr < 0) {
         ThrowIfDDFailed(hr, texts::kDDSetCooperativeLevel);
     }

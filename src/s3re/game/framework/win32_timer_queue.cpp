@@ -101,9 +101,7 @@ std::uint32_t __fastcall Win32_CTimer_Create(s3re::game::framework::CTimer* self
         return handlePart->Set(handle, 1);
     }
     self->event->Create(a, b, 0, c);
-    // (Folded_GetMember4 0x618250, shared by many classes, returns a number)
-    void* const handle = reinterpret_cast<void*>(self->event->handle.GetHandle());
-    return handlePart->Set(handle, 0);
+    return handlePart->Set(self->event->handle.GetHandle(), 0);
 }
 
 // Purpose: Starts the timer to fire every `ms` milliseconds (the first time

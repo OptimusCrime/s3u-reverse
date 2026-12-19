@@ -439,8 +439,7 @@ watcom::SLink* __fastcall DirectX_CGameAppDraw_Initialize(s3re::game::framework:
         framework::EraseAndFree(&title);
     }
     app->mainWindow->Show();
-    const std::uint32_t handle = app->mainWindow->GetHandle();
-    drawThread->Virtual().StartWithWindow(reinterpret_cast<void*>(static_cast<std::uintptr_t>(handle)));
+    drawThread->Virtual().StartWithWindow(app->mainWindow->GetHandle());
     S3RE_CALL(kGameAppAddThread, DirectX_CGameApp_AddThread)(
         self, nullptr, drawThread);
     return S3RE_CALL(kGameAppInitialize, DirectX_CGameApp_Initialize)(self, nullptr);

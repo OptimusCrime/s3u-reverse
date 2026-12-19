@@ -170,7 +170,7 @@ std::uint32_t ThrowIfFailed(std::int32_t hr, const GameText& where) {
 // The message event's handle (Folded_GetMember4 on its CWin32Handle part).
 // (Folded_GetMember4 0x618250, shared by many classes, returns a number.)
 void* EventHandle(const CLocalPlayer* local) {
-    return reinterpret_cast<void*>(local->messageEvent->handle.GetHandle());
+    return local->messageEvent->handle.GetHandle();
 }
 
 // The player's two names from a DPNAME (assign_cstr_or_empty: null -> "").

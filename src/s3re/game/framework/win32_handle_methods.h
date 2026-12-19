@@ -32,8 +32,8 @@ __forceinline void CWin32Handle::Destroy() {
 __forceinline std::uint32_t CWin32Handle::Set(void* handle, std::uint32_t owned) {
     return S3RE_CALL(0x0060bf00, s3re::game::Win32_CWin32Handle_Set)(this, nullptr, handle, owned);
 }
-__forceinline std::uint32_t CWin32Handle::GetHandle() const {
-    return S3RE_CALL(0x00618250, s3re::game::Folded_GetMember4)(const_cast<CWin32Handle*>(this), nullptr);
+__forceinline Win32Handle CWin32Handle::GetHandle() const {
+    return reinterpret_cast<Win32Handle>(static_cast<std::uintptr_t>(S3RE_CALL(0x00618250, s3re::game::Folded_GetMember4)(const_cast<CWin32Handle*>(this), nullptr)));
 }
 
 }  // namespace s3re::game::framework
