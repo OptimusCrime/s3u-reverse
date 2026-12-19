@@ -203,7 +203,7 @@ to 72.9% (unchecked casts 4,350 -> 3,458, untyped objects 809 -> 597).
 | c22afc3b | computer players and their queue `MessageQueue*` (AI code identical), winsock wrappers take pointers, net callees typed; net casts 655 -> 548 | 79.6% |
 | 7162cb15 | ui: `CScreenGroup::captured`, `CStaticSurface::surface`, 8 handlers' senders typed, dialog views replaced by their classes; ui casts 743 -> 672; 3 main-menu handlers changed without specs: the menu check (11 scripts) passed | 79.95% |
 | d4c32a86 | `declare_callees.py` keeps global types global (regen.sh builds without hand edits); `CFunctor::owner` a `CControl*` (only ~8 casts: owner/handler are not read at Bind sites), functor invokers, base-slot stubs, NewGame calls typed; menu check passed | 80.0% |
-| 115b5bbe | `CLobbyManager_HostGame`'s pointer parameters typed, `HostGameArgs` struct, `CLobbyManager::GetState` (0x601270); net_thread_announce typed calls and `PointerVector<CRequestType>`/`<CAcknowledgeType>`; `CUDPSession::senders` typed; `CException : CObject`, MM/MCI/DirectPlay/DirectDraw exceptions as subclasses (61 declarations). Commit message says GetState replaces 4 casts: 5 casts at 4 places. **The 4 lobby/multiplayer whole-game checks were started and stopped (user asked to stop for the night): run `bash build/lobbychk.sh` on an idle machine first thing** (HostGame and OnNetAnnounce changed and have no emulator spec) | 80.4% |
+| 115b5bbe | `CLobbyManager_HostGame`'s pointer parameters typed, `HostGameArgs` struct, `CLobbyManager::GetState` (0x601270); net_thread_announce typed calls and `PointerVector<CRequestType>`/`<CAcknowledgeType>`; `CUDPSession::senders` typed; `CException : CObject`, MM/MCI/DirectPlay/DirectDraw exceptions as subclasses (61 declarations). Commit message says GetState replaces 4 casts: 5 casts at 4 places. HostGame and OnNetAnnounce changed without emulator specs: the 4 lobby/multiplayer whole-game checks passed on an idle machine (2026-12-19; host 324 variables checked, 0 written past their end, no faults) | 80.4% |
 
 - **Evidence per batch:** debug and direct-release builds, inventory check,
   `code_diff` read function by function, in-process tests of everything
@@ -241,9 +241,7 @@ to 72.9% (unchecked casts 4,350 -> 3,458, untyped objects 809 -> 597).
   Asked the user (evening) whether to keep going, switch to 64-bit or pause:
   "keep going with stage 4 batches".
 
-**Next time:** (00000) run `bash build/lobbychk.sh` for 115b5bbe (s3re.exe already
-built and copied to x86-directm; stopped unfinished on 2026-12-19);
-(0000) ui: MenuDrawThread handlers' `self` as `ui::ElementThis<menus::CDrawThread>*`,
+**Next time:** (0000) ui: MenuDrawThread handlers' `self` as `ui::ElementThis<menus::CDrawThread>*`,
 CControl_AcceptsFocus / NoOp stubs untyped;
 (000) `CRequestType::packet` as `std::uint8_t*`; net_thread_announce's 4 casts at
 folded-function boundaries (0x5dc820, 0x5bd200); directx_input's `Method`/`Value`/`CreateFn`,
