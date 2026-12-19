@@ -837,7 +837,7 @@ struct BaseGuard {
     bool done = false;
     ~BaseGuard() {
         if (!done) {
-            S3RE_CALL_AS(kLandscapeBaseDestroy, msvc6::JmpThunk_54be60, SurfaceFn)(static_cast<s3re::game::framework::CSurface*>(self), nullptr);
+            S3RE_CALL(kLandscapeBaseDestroy, DirectX_CSurface_Destroy)(static_cast<s3re::game::framework::CSurface*>(self), nullptr);
         }
     }
 };

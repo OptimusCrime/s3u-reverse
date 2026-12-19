@@ -898,7 +898,7 @@ S3RE_HOOK(0x005bfad0, DirectX_COffscreenSurface_DeletingDestroy,
 // Purpose: The compiler's deleting destructor of the off-screen and overlay
 // surfaces (one folded function; it destroys the CSurface).
 framework::COffscreenSurface* __fastcall DirectX_COffscreenSurface_DeletingDestroy(s3re::game::framework::COffscreenSurface* self, void* /*edx*/, std::uint32_t flags) {
-    S3RE_CALL_AS(kSurfaceDestroyThunk, msvc6::JmpThunk_54be60, ThisFn)(self, nullptr);
+    S3RE_CALL(kSurfaceDestroyThunk, DirectX_CSurface_Destroy)(self, nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
     }

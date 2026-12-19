@@ -56,6 +56,41 @@
 // (S3RE_HOOK*, S3RE_HOST_CRT). Tests that call an original on purpose
 // keep calling it by address (or through its Original_* trampoline).
 
+// A folded function under one of its other types (user decision
+// 2026-12-19). The linker merged identical code, so one original address
+// serves callers with different C++ types: the empty functions (`NoOp`,
+// `NoOp_retN`), the jump and adjustor thunks, the shared field getters.
+// Each signature gets an alias: a function of its own, with that type and
+// the trivial body the shared code amounts to for it, registered for the
+// same address:
+//
+//   void __fastcall Container_ErrorHook(const VectorBase* self, void* edx) {}
+//   S3RE_FOLDED(0x0059f200, NoOp, Container_ErrorHook);
+//   ...
+//   S3RE_CALL(0x0059f200, Container_ErrorHook)(&list, nullptr);
+//
+// The registration names the shared function (the one hooked at the
+// address) and the alias; `tools/call_lint.py` then accepts S3RE_CALL of
+// that address under the alias's name. The injected build calls the
+// original address with the alias's type, as the original does (in the
+// game the shared function's hook runs; the tests' stubs and the emulator
+// still see the address). The direct build calls the alias. No cast at
+// the call: the compiler checks every argument against the alias. An
+// alias that more than one file needs is declared in a header and defined
+// once, next to the shared function. A jump thunk (`jmp T`, msvc6/thunks.h)
+// needs no alias of its own: its target is one, registered with the thunk
+// (S3RE_FOLDED(thunk address, JmpThunk_..., T)), so
+// `S3RE_CALL(thunk address, T)(object, nullptr)` calls the thunk in the
+// injected build and T in the direct build, which is what the thunk does.
+// (The registration takes both functions' addresses: the shared function
+// must be declared there, and an alias in an anonymous namespace counts as
+// used in the injected build too.)
+#define S3RE_FOLDED(address, function, alias)                                   \
+    [[maybe_unused]] static constexpr auto S3RE_DETAIL_FOLDED_NAME(__COUNTER__) = \
+        (static_cast<void>(&function), &alias)
+#define S3RE_DETAIL_FOLDED_NAME(counter) S3RE_DETAIL_FOLDED_NAME2(counter)
+#define S3RE_DETAIL_FOLDED_NAME2(counter) s3re_folded_##counter
+
 #include <cstdint>
 
 #if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS

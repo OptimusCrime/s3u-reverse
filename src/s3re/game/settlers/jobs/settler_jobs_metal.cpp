@@ -542,6 +542,11 @@ JobResult WorkshopCheck(SettlerContext& ctx, std::uint32_t k) {
     return JobResult::Next;
 }
 
+// Purpose: The empty function jobs 0x186..0x18f call with the world and the
+// settler: NoOp_ret4 (0x582530) under this type (S3RE_FOLDED, game/call.h).
+void __fastcall CGameData_EmptyJob(const CGameData* /*world*/, void* /*edx*/, std::uint32_t /*settler*/) {}
+S3RE_FOLDED(0x00582530, NoOp_ret4, CGameData_EmptyJob);
+
 }  // namespace
 
 JobResult RunMetalJobs(SettlerContext& ctx) {
@@ -620,8 +625,7 @@ JobResult RunMetalJobs(SettlerContext& ctx) {
     case Job::Job397:
     case Job::Job398:
     case Job::Job399:
-        S3RE_CALL_AS(kNoOpRet4, NoOp_ret4, std::uint32_t(__fastcall*)(CGameData*, void*, std::uint32_t))(
-            ctx.world, nullptr, ctx.number);
+        S3RE_CALL(kNoOpRet4, CGameData_EmptyJob)(ctx.world, nullptr, ctx.number);
         return JobResult::Next;
     case Job::LeaveHouse: return LeaveHouse(ctx);
     case Job::SettlerDies: return SettlerDies(ctx);

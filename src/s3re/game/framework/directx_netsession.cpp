@@ -294,7 +294,7 @@ Guid* __fastcall DirectX_CConnectionShortcut_GetServiceProvider(framework::CConn
 
 // Purpose: destroys a TCP/IP connection record and frees it when asked.
 framework::CConnectionShortcut* __fastcall DirectX_CTCPConnectionShortcut_ScalarDeletingDestructor(s3re::game::framework::CConnectionShortcut* self, void*, std::uint32_t flags) {
-    S3RE_CALL_AS(kShortcutDestroyThunk, msvc6::JmpThunk_460110, ThisFn)(self, nullptr);
+    S3RE_CALL(kShortcutDestroyThunk, DirectX_CConnectionShortcut_Destroy)(self, nullptr);
     if ((flags & 1) != 0) {
         DeleteBlock(self);
     }

@@ -461,7 +461,7 @@ framework::CInternetHandle* __fastcall Win32_CInternetConnection_Construct(s3re:
 // Purpose: destroys a session or FTP connection object and frees it when
 // asked.
 framework::CInternetHandle* __fastcall Win32_CInternetConnection_ScalarDeletingDestructor(s3re::game::framework::CInternetHandle* self, void*, std::uint32_t flags) {
-    S3RE_CALL_AS(kHandleDestroyThunk, msvc6::JmpThunk_464de0, MemberFn)(self, nullptr);
+    S3RE_CALL(kHandleDestroyThunk, Win32_CInternetHandle_Destroy)(self, nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
     }

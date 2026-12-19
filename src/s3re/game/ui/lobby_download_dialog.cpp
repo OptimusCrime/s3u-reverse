@@ -68,6 +68,7 @@
 #include "test/scene.h"
 #include "watcom/vector_base.h"
 #include "msvc6/throw.h"
+#include "watcom/error_hook.h"
 
 #include <windows.h>
 
@@ -125,7 +126,7 @@ constexpr std::uint32_t kTextFormat = 0x10;
 constexpr std::uint32_t kAllChars = 0xffffffffu;
 }  // namespace dld
 
-void ErrorHook(watcom::VectorBase* v) { S3RE_CALL_AS(dld::kErrorHook, NoOp, void(__fastcall*)(watcom::VectorBase*))(v); }
+void ErrorHook(watcom::VectorBase* v) { watcom::ErrorHook(v); }
 
 String* Strings(watcom::VectorBase* v) { return static_cast<String*>(v->data); }
 

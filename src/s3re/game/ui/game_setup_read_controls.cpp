@@ -73,6 +73,7 @@ std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_
 }  // namespace s3re::watcom
 
 namespace s3re::game {
+std::uint32_t __fastcall CDropdown_GetSelection(CDropdown* self, void*);  // ui/ui_dialog_setters.cpp
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ai/ai_constant_slots.cpp
@@ -203,14 +204,14 @@ S3RE_HOOK(0x00488ac0, CGameSetupDialog_ReadControls, ReadControlsFn, Original_CG
 // into the dialog's settings, before they are checked or used.
 std::uint32_t __fastcall CGameSetupDialog_ReadControls(CGameSetupDialog* self, void*) {
     auto* dialog = self;
-    dialog->goods_choice = CallThis(kGetSelectionThunk, &self->goods_dropdown);
-    dialog->timeout_choice = CallThis(kGetSelectionThunk, &self->timeout_dropdown);
+    dialog->goods_choice = S3RE_CALL(kGetSelectionThunk, CDropdown_GetSelection)(&self->goods_dropdown, nullptr);
+    dialog->timeout_choice = S3RE_CALL(kGetSelectionThunk, CDropdown_GetSelection)(&self->timeout_dropdown, nullptr);
     dialog->random_amazons =
         static_cast<std::uint8_t>(self->amazons_button.IsChecked());
     dialog->goods_objective =
         static_cast<std::uint8_t>(self->goods_objective_button.IsChecked());
-    dialog->team_setup = CallThis(kGetSelectionThunk, &self->team_setup_dropdown);
-    dialog->team_variant = CallThis(kGetSelectionThunk, &self->team_variant_dropdown);
+    dialog->team_setup = S3RE_CALL(kGetSelectionThunk, CDropdown_GetSelection)(&self->team_setup_dropdown, nullptr);
+    dialog->team_variant = S3RE_CALL(kGetSelectionThunk, CDropdown_GetSelection)(&self->team_variant_dropdown, nullptr);
     dialog->team_count = static_cast<std::uint32_t>(self->team_count_updown.GetValue());
     dialog->humans_default = static_cast<std::uint32_t>(self->humans_updown.GetValue());
     dialog->computers_default = static_cast<std::uint32_t>(self->computers_updown.GetValue());

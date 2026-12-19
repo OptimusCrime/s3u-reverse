@@ -199,6 +199,9 @@ def write_cpp(filename, table, description, thunks):
         lines.append(f"// 0x{t.address:08x}: {'; '.join(t.texts)}")
         lines.append(macro_line(t) + "  // raw-ok")
         lines.append(f"S3RE_HOOK_NAKED(0x{t.address:08x}, {t.cpp}, ThunkFn, Original_{t.cpp}, {t.cpp});")
+        if t.shape == "jump":
+            # Its target, with its type, is its typed alias (S3RE_FOLDED, game/call.h).
+            lines.append(f"S3RE_FOLDED(0x{t.address:08x}, {t.cpp}, {target_name(t.target)});")
     lines += ["", "namespace {", "", "const ThunkEntry kEntries[] = {"]
     for t in thunks:
         lines.append(f'    {{"{t.cpp}", 0x{t.address:08x}, &Original_{t.cpp}, &{t.cpp}, {t.vtordisp}, '

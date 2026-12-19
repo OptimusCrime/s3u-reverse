@@ -82,7 +82,7 @@ namespace s3re::game {
 // framework/game_config.cpp
 // framework/game_config_cd.cpp
 // framework/game_config_fields.cpp
-fileformats::CMapFile* __fastcall GetMemberDword84(const void* self, void*);
+std::uint32_t __fastcall GetMemberDword84(const void* self, void*);
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);

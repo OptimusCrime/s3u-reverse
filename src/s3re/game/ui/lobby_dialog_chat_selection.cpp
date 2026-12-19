@@ -24,6 +24,7 @@
 #include "hooks.h"
 #include "test/difftest.h"
 #include "test/scene.h"
+#include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -58,7 +59,7 @@ std::int32_t CheckedIndex(CLobbyDialog* self, std::int32_t index) {
         return index;
     }
     const std::int32_t checked = index < 0 ? 0 : last;
-    CallThis(cs::kVectorError, Addr(&players));
+    watcom::ErrorHook(&players);
     return checked;
 }
 

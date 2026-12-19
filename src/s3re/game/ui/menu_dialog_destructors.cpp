@@ -76,6 +76,7 @@
 #include "msvc6/string.h"
 #include "test/difftest.h"
 #include "watcom/value_vectors.h"
+#include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -152,7 +153,7 @@ void GameDelete(std::uint32_t block) {
 // The view's destructor (0x492590) as the dialogs inline it.
 void DestroyCreditsView(credits::CreditsView* view) {
     if (credits::Scroller* const scroller = view->text.scroller; scroller != nullptr) {
-        Call0(S3RE_CALL(kContainerHook, NoOp), reinterpret_cast<std::uintptr_t>(&scroller->timer));
+        watcom::ErrorHook(&scroller->timer);
         GameDelete(reinterpret_cast<std::uintptr_t>(scroller));
     }
     if (credits::TextPiece* const piece = view->text.layout.head; piece != nullptr) {

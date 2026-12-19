@@ -81,6 +81,7 @@
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "watcom/vector_base.h"
+#include "watcom/error_hook.h"
 
 #include <windows.h>
 
@@ -122,7 +123,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kLock = S3RE_CODE(0x00467290, CMenuSharedData_
 S3RE_CODE_CONSTANT std::uintptr_t kUnlock = S3RE_CODE(0x004672b0, CMenuSharedData_Unlock);              // CMenuSharedData::Unlock (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kIndexCheck = S3RE_CODE(0x004684c0, WCValOrderedVector_CConnectionShortcut_IndexCheck);          // WCValOrderedVector<CConnectionShortcut>::IndexCheck
 S3RE_CODE_CONSTANT std::uintptr_t kShortcutResize = S3RE_CODE(0x004685b0, WCValOrderedVector_CConnectionShortcut_resize);      // WCValOrderedVector<CConnectionShortcut>::resize
-S3RE_CODE_CONSTANT std::uintptr_t kErrorHook = S3RE_CODE(0x0059f200, NoOp);           // the containers' error hook (`ret`)
 constexpr std::uintptr_t kTcpShortcutConstruct = 0x005bacb0;  // CTCPConnectionShortcut(string)
 S3RE_CODE_CONSTANT std::uintptr_t kShortcutAssign = S3RE_CODE(0x005ba9c0, DirectX_CConnectionShortcut_Assign);      // CConnectionShortcut::operator=
 S3RE_CODE_CONSTANT std::uintptr_t kShortcutDestroy = S3RE_CODE(0x005ba7b0, DirectX_CConnectionShortcut_Destroy);     // ~CConnectionShortcut
@@ -320,11 +320,11 @@ std::uint32_t ShortcutIndex(watcom::VectorBase& list, std::int32_t index) {
     const std::uintptr_t self = Addr(&list);
     if (list.length != 0) {
         const std::int32_t clamped = index < 0 ? 0 : lastIndex;
-        Call0(kErrorHook, self);
+        watcom::ErrorHook(&list);
         return static_cast<std::uint32_t>(clamped);
     }
-    Call0(kErrorHook, self);
-    Call0(kErrorHook, self);
+    watcom::ErrorHook(&list);
+    watcom::ErrorHook(&list);
     if (list.capacity == 0 && S3RE_CALL(kShortcutResize, WCValOrderedVector_CConnectionShortcut_resize)(reinterpret_cast<s3re::watcom::VectorBase*>(self), nullptr, 1) == 0) {
         return 0;
     }

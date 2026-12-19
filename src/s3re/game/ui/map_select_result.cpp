@@ -48,6 +48,7 @@ void __cdecl AdjustorThunk_422110();  // naked
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
+std::uint32_t __fastcall CDropdown_GetSelection(CDropdown* self, void*);  // ui/ui_dialog_setters.cpp
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // fileformats/map_file.cpp
@@ -56,7 +57,6 @@ namespace s3re::game {
 namespace {
 
 using msvc6::String;
-using GetSelectionFn = std::int32_t(__fastcall*)(std::uintptr_t combo, void* edx);
 
 constexpr std::uintptr_t kGetSelection = 0x00422110;  // adjustor thunk (+0x1c8) to 0x41f3a0: the combo's selection
 constexpr std::uintptr_t kEditGetText = 0x00418a10;   // CEditControl::GetText (ours)
@@ -77,8 +77,7 @@ constexpr std::uint32_t kMaxSlots = 20;
 #pragma pack(pop)
 
 std::int32_t Selection(CDropdown* combo) {
-    return S3RE_CALL_AS(kGetSelection, msvc6::AdjustorThunk_422110, GetSelectionFn)(reinterpret_cast<std::uintptr_t>(combo),
-                                                                                 nullptr);
+    return static_cast<std::int32_t>(S3RE_CALL(kGetSelection, CDropdown_GetSelection)(combo, nullptr));
 }
 
 }  // namespace

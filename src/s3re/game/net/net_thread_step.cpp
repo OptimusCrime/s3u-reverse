@@ -180,9 +180,11 @@ enum class NetMessage : std::uint8_t {
 constexpr std::uint8_t kMessageBadPacket = 8;   // ReportBadPacket's message to the logic
 constexpr std::uint8_t kMessagePingInfo = 0x22;  // FillPingInfo's message
 
-// The ignored net message's handler (NoOp_ret8 0x45c380 in the table).
-using IgnoredMessageFn = void(__fastcall*)(net::NetThread* self, void* edx, const std::uint8_t* message,
-                                           std::uint32_t sender);
+// Purpose: The ignored net message's handler (NoOp_ret8 0x45c380 in the
+// table) under this type (S3RE_FOLDED, game/call.h). Does nothing.
+void __fastcall NetThread_IgnoreMessage(const net::NetThread* /*self*/, void* /*edx*/,
+                                        const std::uint8_t* /*message*/, std::uint32_t /*sender*/) {}
+S3RE_FOLDED(0x0045c380, NoOp_ret8, NetThread_IgnoreMessage);
 using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(net::NetThread* self, void* edx, std::uint32_t a);
 using Member2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
@@ -309,7 +311,7 @@ void DispatchPacket(net::NetThread* self, const std::uint8_t* packet, std::uint3
                 self->PassToLogic(message, sender);
                 break;
             case NetMessage::Ignored:
-                S3RE_CALL_AS(kNoOpRet8, NoOp_ret8, IgnoredMessageFn)(self, nullptr, message, sender);
+                S3RE_CALL(kNoOpRet8, NetThread_IgnoreMessage)(self, nullptr, message, sender);
                 break;
             case NetMessage::Type17:
                 self

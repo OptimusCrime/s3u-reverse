@@ -48,6 +48,7 @@
 #include "game/framework/running_session.h"
 #include "game/call.h"
 #include "game/framework/thread_layout.h"
+#include "watcom/error_hook.h"
 
 #include <windows.h>
 
@@ -569,7 +570,7 @@ void __fastcall DirkPlayer_Destruct(s3re::game::DirkPlayer* self, void* /*edx*/)
     record->vector38.vtable = vtables::kWCBareVectorBase_ushort;
     if (record->vector38.data != 0) {
         using NoOpFn = void(__fastcall*)(void* self, void* edx);
-        S3RE_CALL_AS(0x0059f200, NoOp, NoOpFn)(&record->vector38, nullptr);
+        watcom::ErrorHook(&record->vector38);
         msvc6::GameOperatorDelete(record->vector38.Words());
     }
     record->vector38.vtable = vtables::kWCExcept;

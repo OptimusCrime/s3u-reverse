@@ -134,11 +134,15 @@ std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_TakeNote(BlackBoardAgent* se
     return result & 0xffff0000u;  // AX = 0
 }
 
+// Purpose: The economy agent's empty base slot: NoOp_ret4 (0x582530) under
+// this type (S3RE_FOLDED, game/call.h). Does nothing.
+void __fastcall EconomyAgent_EmptyBaseSlot(const ai::EconomyAgent* /*self*/, void* /*edx*/, std::uint32_t /*arg*/) {}
+S3RE_FOLDED(0x00582530, NoOp_ret4, EconomyAgent_EmptyBaseSlot);
+
 // Purpose: Unknown (slot 11 of the economy agent): passes the argument to
 // the empty base slot and clears the agent's dword +0x14.
 std::uint32_t __fastcall T_ECONOMY_AGENT_vf11(s3re::game::ai::EconomyAgent* self, void* /*edx*/, std::uint32_t arg) {
-    using Fn = void(__fastcall*)(void* self, void* edx, std::uint32_t arg);
-    S3RE_CALL_AS(kNoOpRet4, NoOp_ret4, Fn)(self, nullptr, arg);
+    S3RE_CALL(kNoOpRet4, EconomyAgent_EmptyBaseSlot)(self, nullptr, arg);
     reinterpret_cast<AgentDword14*>(self)->value = 0;
     return arg;
 }

@@ -127,8 +127,8 @@ using game::lobby::Player;
 using game::lobby::PrivateChat;
 using game::lobby::SocketAddress;
 
-std::uint32_t ErrorHook(VectorBase* self) {
-    return watcom::ErrorHook(self);
+void ErrorHook(VectorBase* self) {
+    watcom::ErrorHook(self);
 }
 
 // The element at index of a vector's block.

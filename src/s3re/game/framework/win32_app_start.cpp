@@ -184,7 +184,7 @@ void __fastcall Win32_CThread_OnStart(void* /*self*/, void* /*edx*/) {
 // then its Windows message queue is created, then whoever started the
 // thread is told that it runs.
 void __fastcall Win32_CMessagedThread_OnStart(void* self, void* /*edx*/) {
-    S3RE_CALL_AS(kThreadOnStartThunk, msvc6::JmpThunk_60e5d0, ThisFn)(VirtualBasePart(self, 1), nullptr);
+    S3RE_CALL(kThreadOnStartThunk, Win32_CThread_OnStart)(VirtualBasePart(self, 1), nullptr);
     CreateMessageQueue();
     void* const started = *reinterpret_cast<void**>(Bytes(self) - kMessagedThreadSubobject + 4);
     if (started == nullptr) {
@@ -202,8 +202,7 @@ std::uint32_t __fastcall Win32_CMessagedThread_Main(void* self, void* /*edx*/) {
 // queue first, then the thread start-up.
 void __fastcall Win32_CWindowedApp_OnStart(void* self, void* /*edx*/) {
     CreateMessageQueue();
-    S3RE_CALL_AS(kThreadOnStartThunk, msvc6::JmpThunk_60e5d0, ThisFn)(Bytes(self) - kWindowedAppThreadPart,
-                                                                             nullptr);
+    S3RE_CALL(kThreadOnStartThunk, Win32_CThread_OnStart)(Bytes(self) - kWindowedAppThreadPart, nullptr);
 }
 
 // Purpose: an exception that another thread caught and posted to the

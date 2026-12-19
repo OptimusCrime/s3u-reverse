@@ -41,6 +41,7 @@
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -128,7 +129,7 @@ void __fastcall CScreen_Destroy(ui::ElementThis<ui::CScreen>* self, void* /*edx*
     const auto list = reinterpret_cast<std::uintptr_t>(&messages);
     messages.vtable = vtables::kWCValListBase_MsgConsole;
     if (messages.last != nullptr) {
-        Call0(S3RE_CALL(kNoOp, NoOp), list);
+        watcom::ErrorHook(&messages);
         reinterpret_cast<watcom::IsvSList*>(list)->ClearAndDestroy();
     }
     messages.vtable = vtables::kWCIsvSListBase_MsgConsole;

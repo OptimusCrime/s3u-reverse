@@ -36,6 +36,7 @@
 //   App_sub_4131b0.
 
 #include "game/globals.h"
+#include "game/ui/game_settings_layout.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -93,9 +94,24 @@ std::uint32_t __fastcall GameConfig_Dword94(const GameConfig* self, void*) {
 
 // Purpose: Reads a dword field of an object (the same code serves the configuration, the game
 // settings and menu objects).
-fileformats::CMapFile* __fastcall GetMemberDword84(const void* self, void*) {
-    return reinterpret_cast<fileformats::CMapFile*>(DwordAt<0x84>(self));
+std::uint32_t __fastcall GetMemberDword84(const void* self, void*) {
+    return DwordAt<0x84>(self);
 }
+
+// The same function (0x412340) under the types of two of its callers
+// (S3RE_FOLDED, game/call.h):
+// Purpose: The configuration's sound format (registry "SoundFormat": 1, 2 or
+// 4, GameConfig::ReadSettings; CSoundData::Open's format).
+std::uint32_t __fastcall GameConfig_SoundFormat(const GameConfig* self, void*) {
+    return self->dwords74[4];  // +0x84
+}
+S3RE_FOLDED(0x00412340, GetMemberDword84, GameConfig_SoundFormat);
+
+// Purpose: The map or savegame the game settings start.
+fileformats::CMapFile* __fastcall GameSettings_MapFile(const GameSettings* self, void*) {
+    return self->map_file;
+}
+S3RE_FOLDED(0x00412340, GetMemberDword84, GameSettings_MapFile);
 
 // Purpose: Reads a dword field of an object (the same code serves the configuration, the game
 // settings and menu objects).

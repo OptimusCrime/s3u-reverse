@@ -173,8 +173,8 @@ std::uint32_t __stdcall NextDirection(std::uint32_t direction);                 
 std::uint32_t __stdcall PreviousDirection(std::uint32_t direction);                        // map/map_directions.cpp
 std::uint32_t __fastcall CGameData_CountAreaSettlersOfType(CGameData* world, void*, std::uint32_t area,
                                                            std::uint32_t type);  // world/counting.cpp
-// NoOp_ret4 (game/ai/ai_constant_slots.cpp) is a naked function: called with
-// an explicit type (S3RE_CALL_AS).
+// NoOp_ret4 (game/ai/ai_constant_slots.cpp) is a naked function: called
+// through a typed alias (S3RE_FOLDED, game/call.h).
 void NoOp_ret4();
 
 }  // namespace s3re::game

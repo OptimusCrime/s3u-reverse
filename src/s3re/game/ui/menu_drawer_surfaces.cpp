@@ -97,7 +97,7 @@ std::uint32_t __fastcall SetMemberByte7CToOne(s3re::game::framework::CGameDrawer
 // framework/framework_small.cpp
 s3re::game::gfx::GfxDword* __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);
 // framework/game_config_fields.cpp
-fileformats::CMapFile* __fastcall GetMemberDword84(const void* self, void*);
+std::uint32_t __fastcall GetMemberDword84(const void* self, void*);
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // framework/win32_throwers.cpp
@@ -287,9 +287,8 @@ void CreateMainSurfaces(CDrawer* self, ddraw::SurfaceDesc* desc) {
 void OpenData(CDrawer* self, const ddraw::SurfaceDesc* desc) {
     self->graphics->Open(&desc->pixel_format, &g_gameFolder.get(),
                          g_config.get().GetDetachFlags(), g_gfxGroupSet.get());
-    fileformats::CMapFile* const format = g_config.get().GetDword84();
-    self->unk9c->Open(Word(self->window), &g_gameFolder.get(), g_config.get().GetDetachFlags(),
-                      reinterpret_cast<std::uintptr_t>(format));
+    const std::uint32_t soundFormat = g_config.get().GetSoundFormat();
+    self->unk9c->Open(Word(self->window), &g_gameFolder.get(), g_config.get().GetDetachFlags(), soundFormat);
     std::uint32_t language = self->unk9c->GetSetNumber();
     if (language == kNoLanguage ||
         static_cast<std::int32_t>(language) >=

@@ -60,7 +60,7 @@ std::uint32_t __fastcall GameSettings_TeamCount(s3re::game::GameSettings* self, 
 std::uint32_t __fastcall GameSettings_TeamLayoutKind(s3re::game::GameSettings* self, void* edx);
 void __fastcall GameSettings_UpdatePlayerFromNet(s3re::game::GameSettings* self, void* edx, std::uint32_t id);
 std::uint32_t __fastcall GameSettings_ValueC8(s3re::game::GameSettings* self, void* edx);
-s3re::game::fileformats::CMapFile* __fastcall GetMemberDword84(const void* self, void* edx);
+s3re::game::fileformats::CMapFile* __fastcall GameSettings_MapFile(const s3re::game::GameSettings* self, void* edx);
 std::uint8_t __fastcall Menu_FtpByte8C(s3re::game::menus::CFTPThread* self, void* edx);
 
 }  // namespace s3re::game
@@ -218,7 +218,7 @@ __forceinline std::uint32_t GameSettings::ValueC8() {
     return S3RE_CALL(0x00436f70, GameSettings_ValueC8)(this, nullptr);
 }
 __forceinline s3re::game::fileformats::CMapFile* GameSettings::GetMapFile() const {
-    return S3RE_CALL(0x00412340, GetMemberDword84)(this, nullptr);
+    return S3RE_CALL(0x00412340, GameSettings_MapFile)(this, nullptr);
 }
 __forceinline std::uint8_t GameSettings::AreSlotInfosRequested() const {
     return S3RE_CALL(0x004653c0, Menu_FtpByte8C)(reinterpret_cast<s3re::game::menus::CFTPThread*>(const_cast<GameSettings*>(this)), nullptr);

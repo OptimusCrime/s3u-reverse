@@ -446,10 +446,10 @@ void OpenSound(Setup& s) {
     if (s.keepGraphics) {
         return;
     }
-    fileformats::CMapFile* const format = g_config.get().GetDword84();
+    const std::uint32_t soundFormat = g_config.get().GetSoundFormat();
     const std::uint32_t detach = g_config.get().GetDetachFlags();
     self->sound->Open(reinterpret_cast<std::uint32_t>(self->window), &g_gameFolder.get(),
-                      static_cast<std::uint32_t>(detach), reinterpret_cast<std::uintptr_t>(format));
+                      static_cast<std::uint32_t>(detach), soundFormat);
     if (g_config.get().GetDetachFlags() != kDetachNever) {
         const std::uint32_t flag = g_config.get().GetDetachFlags();
         self->sound

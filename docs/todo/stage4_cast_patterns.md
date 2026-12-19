@@ -158,10 +158,52 @@ Ranked by functions that become clean per unit of risk and work.
      menu_thread_start), Win32 `PostMessage`/`SetWindowLong` arguments
      (API boundary), and the rest per file.
 4. **Folded functions with several signatures** (`S3RE_CALL_AS` 71 +
-   forwarders 19): decide how to declare one address under several C++
-   types (for example a typed alias per signature, defined in the direct
-   build as the same trivial body). Then `typecall.py` takes most of the
-   194. About +1.3 %.
+   forwarders 19). Decided (user, 2026-12-19): a typed alias per
+   signature. Mechanism (first pass, 2026-12-19): `S3RE_FOLDED(address,
+   SharedFunction, Alias);` in `game/call.h` registers an alias (a function
+   of its own with the trivial body) for the address, `call_lint.py` then
+   accepts `S3RE_CALL(address, Alias)`; injected build: the address with
+   the alias's type, direct build: the alias. A jump thunk's alias is its
+   target (`tools/thunks.py gen` registers all 16). Documented in
+   `docs/coding_style.md` ("Folded functions"). Done: `watcom::ErrorHook`
+   is the typed alias `ContainerErrorHook` of NoOp (its result, the
+   leftover EAX, was never used) and 12 NoOp calls on containers go
+   through it; aliases `Credits_DescribeException`,
+   `NetSession_EmptyHook` (NoOp), `EconomyAgent_EmptyBaseSlot`,
+   `BlackBoard_EmptyBaseSlot`, `CGameData_EmptyJob` (NoOp_ret4),
+   `NetThread_IgnoreMessage` (NoOp_ret8), `CDropdown_GetSelection`
+   (adjustor thunk 0x422110, 5 calls); 8 jump-thunk calls now name their
+   target (`Win32_CThread_OnStart` x3, `DirectX_CSurface_Destroy` x2,
+   `DirectX_CConnectionShortcut_Destroy`, `DirectX_CPlayer_Destroy`,
+   `Win32_CInternetHandle_Destroy`, `CScreenElement_Destroy`); the shared
+   getter 0x412340: `GetMemberDword84` returns the plain dword, aliases
+   `GameConfig_SoundFormat` (method `GameConfig::GetSoundFormat`, was
+   `GetDword84` typed `CMapFile*`) and `GameSettings_MapFile`
+   (`SHARED_GETTERS`). Measure 81.28 % -> 81.44 % (10134 -> 10144
+   functions, 8237 -> 8261 clean; casts 2460 -> 2449, `S3RE_CALL_AS`
+   192 -> 171). `typecall.py`'s argument-count failures 69 + 35 -> 49 +
+   21. Left:
+   - `JmpThunk_5befd0` (Win32::CObject::Destroy) x5: the callers pass the
+     CObject part as a number (`AddressOf(self) + k`, `object + k`,
+     `QueuePartAt` = a `CMessageQueue*`, not derived from `CObject`): type
+     the parts first;
+   - adjustor thunks with part types still to find: `AdjustorThunk_41b630`
+     / `42a280` (CButton parts), `5b53c0`, `5dc1a0` / `5dc1b0` (lobby
+     +0xf0 part), `425140` (the scrollbar of a list, +0x198),
+     `ImportThunk_5b8fb0`, `Lobby_GetMemberOfPartAt4` x3,
+     `Lobby_DestroyMessageBlockAt4` x2, `SoundEffectList_DestroyBufferAt4`;
+   - not folded, but failing the same check: the variadic functions
+     (`Hooked_DebugLog` 9, `HostCrt_Fprintf` 4, `HostCrt_Execl` 3,
+     `HostCrt_Spawnl`; `typecall.py` compares the argument count and
+     doesn't know `...`), the naked `HostCrt_Free` (8; declare it
+     `void __cdecl HostCrt_Free(void*)`), `Dialog_Shutdown` /
+     `Menus_StopBriefingAudio` (called with ECX set, a `__cdecl` without
+     arguments: ECX is not an argument, but dropping it changes the
+     injected code), `StaticInit_7a7a18_470e00` x2;
+   - `class_methods.py`'s other `SHARED_GETTERS` (e.g. `DirkPlayer::IsLocal`
+     = `CSoundData_IsEnabled`, `GetMemberDword2C`/`64`/`70`): the methods
+     cast `this` to the shared function's class; an alias per class (as
+     0x412340 now) removes those casts from the generated headers.
 5. **Argument of a typed call**: callee parameters with the wrong type,
    from `cast_patterns.py`'s list "casts that are a whole argument of a
    call" (GameOperatorDelete 18, MakeEffect 13, Lobby_EqualField4 7,

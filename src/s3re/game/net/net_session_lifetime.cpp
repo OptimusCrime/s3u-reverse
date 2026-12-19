@@ -52,6 +52,7 @@
 #include "msvc6/string.h"
 #include "test/difftest.h"
 #include "watcom/skip_list.h"
+#include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -162,7 +163,7 @@ void __fastcall CNetSession_Destroy(net::NetSession* self, void*) {
     net::SyncInfoDictionary* const syncAddress = sync;
     sync->vtable = vtables::kWCSkipListBase_ULongSyncInfo;
     if (sync->count != 0) {
-        Call0(kErrorHook, reinterpret_cast<std::uintptr_t>(syncAddress));
+        watcom::ErrorHook(syncAddress);
     }
     syncAddress->Clear();
     sync->vtable = vtables::kWCExcept;

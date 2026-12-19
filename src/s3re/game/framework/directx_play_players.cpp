@@ -398,7 +398,7 @@ S3RE_HOOK(0x005c1480, DirectX_CLocalPlayer_Wait, Arg2Fn, Original_DirectX_CLocal
 
 // Purpose: destroys a remote player's record and frees it when asked.
 framework::CPlayer* __fastcall DirectX_CRemotePlayer_ScalarDeletingDestructor(s3re::game::framework::CPlayer* self, void*, std::uint32_t flags) {
-    S3RE_CALL_AS(kPlayerDestroyThunk, msvc6::JmpThunk_5bd9e0, ThisFn)(self, nullptr);
+    S3RE_CALL(kPlayerDestroyThunk, DirectX_CPlayer_Destroy)(self, nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
     }

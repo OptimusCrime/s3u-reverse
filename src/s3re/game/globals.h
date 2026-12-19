@@ -133,7 +133,8 @@ struct GameConfig {
     std::uint8_t first_logon;          // +0x6c registry "FirstLogon" (0x412800)
     std::uint8_t unk06d[3];
     std::uint32_t screen_layout;       // +0x70 0/1/2 = 640x480/800x600/1024x768 (CDrawer::ApplyScreenLayout 0x4c6d40)
-    std::uint32_t dwords74[9];         // +0x74..+0x94 (getters 0x412300 .. 0x412370; +0x88 has none)
+    std::uint32_t dwords74[9];         // +0x74..+0x94 (getters 0x412300 .. 0x412370; +0x88 has none;
+                                       //       +0x84 the sound format 1/2/4, GameConfig_SoundFormat)
     std::uint8_t byte98;               // +0x98 set by 0x412380, returned by 0x4125c0
     std::uint8_t unk099[3];
     msvc6::String string9c;            // +0x9c set by 0x412380 / read by 0x4125c0
@@ -236,7 +237,7 @@ struct GameConfig {
     void SetPlayerName(const s3re::msvc6::String* x) const;
     std::uint8_t GetByte189() const;
     std::uint32_t GetByte60() const;
-    s3re::game::fileformats::CMapFile* GetDword84() const;
+    std::uint32_t GetSoundFormat() const;
     std::uint32_t GetDisplayWidth() const;
     std::uint32_t GetDisplayHeight() const;
     // </generated methods>

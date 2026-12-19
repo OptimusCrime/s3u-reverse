@@ -7,18 +7,20 @@
 
 #include "game/call.h"
 
-#include <cstdint>
-
 namespace s3re::game {
 void __cdecl NoOp();  // ai/ai_constant_slots.cpp
 }  // namespace s3re::game
 
 namespace s3re::watcom {
 
-// (the result is whatever EAX held; one caller passes it on)
-inline std::uint32_t ErrorHook(const void* container) {
-    return S3RE_CALL_AS(0x0059f200, game::NoOp, std::uint32_t(__fastcall*)(const void*, void*))(container, nullptr);
-}
+// Purpose: The containers' and iterators' exception hook (Watcom's WCExcept
+// base, shared by every container and iterator class, so any of them): NoOp
+// (0x59f200) under this type (S3RE_FOLDED, game/call.h). Does nothing.
+inline void __fastcall ContainerErrorHook(const void* /*container*/, void* /*edx*/) {}
+S3RE_FOLDED(0x0059f200, game::NoOp, ContainerErrorHook);
 
+inline void ErrorHook(const void* container) {
+    S3RE_CALL(0x0059f200, ContainerErrorHook)(container, nullptr);
+}
 
 }  // namespace s3re::watcom

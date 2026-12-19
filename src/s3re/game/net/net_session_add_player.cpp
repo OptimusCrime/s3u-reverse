@@ -78,7 +78,7 @@ std::uint32_t __fastcall GameSettings_IsHost(::s3re::game::GameSettings* self,
 }  // namespace s3re::game
 namespace s3re::game {
 std::uint32_t __fastcall DirkPlayer_RequestedRace(DirkPlayer* self, void*);  // game/net/net_player_setup.cpp
-fileformats::CMapFile* __fastcall GetMemberDword84(const void* self, void*);  // game/framework/game_config_fields.cpp
+fileformats::CMapFile* __fastcall GameSettings_MapFile(const GameSettings* self, void*);  // game/framework/game_config_fields.cpp
 }  // namespace s3re::game
 namespace s3re::game {
 }  // namespace s3re::game
@@ -98,7 +98,7 @@ S3RE_CODE_CONSTANT std::uintptr_t kByClan = S3RE_CODE(0x00435ab0, GameSettings_B
 constexpr std::uintptr_t kTeamCount = 0x00435660;           // GameSettings::TeamCount (AL)
 constexpr std::uintptr_t kStartGoods = 0x00412300;          // GameSettings::StartGoods (AL)
 constexpr std::uintptr_t kRequestedRace = 0x0049f540;       // Dirk::CPlayer::RequestedRace (on the settings)
-constexpr std::uintptr_t kMapFile = 0x00412340;             // GetMemberDword84 (the settings' map file)
+constexpr std::uintptr_t kMapFile = 0x00412340;             // GetMemberDword84 as GameSettings_MapFile (the settings' map file)
 constexpr std::uintptr_t kValueC8 = 0x00436f70;             // GameSettings::ValueC8 (AL)
 S3RE_CODE_CONSTANT std::uintptr_t kRandomRaceAmazons = S3RE_CODE(0x00437450, GameSettings_RandomRaceAmazons);   // GameSettings::RandomRaceAmazons (AL)
 S3RE_CODE_CONSTANT std::uintptr_t kGoodsObjective = S3RE_CODE(0x00437460, GameSettings_GoodsObjective);      // GameSettings::GoodsObjective (AL)
@@ -233,7 +233,7 @@ void BuildGameSetup(GameSetupPacket* packet) {
         g_gameSettings->MapName(&name);
     std::strcpy(packet->map_name, result->ptr != nullptr ? result->ptr : g_stringNullBuffer.get());
     msvc6::String_Destroy(&name, nullptr);
-    packet->map_checksum = S3RE_CALL(kMapFile, GetMemberDword84)(&g_gameSettings, nullptr)->GetChecksum();
+    packet->map_checksum = S3RE_CALL(kMapFile, GameSettings_MapFile)(&g_gameSettings.get(), nullptr)->GetChecksum();
     const std::uint8_t savegame = SettingsFlag(kIsSavegame) & 1;
     std::uint8_t guid[16];
     const auto* const guidResult =

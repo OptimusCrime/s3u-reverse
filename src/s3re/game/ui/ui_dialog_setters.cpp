@@ -117,6 +117,8 @@ namespace s3re::msvc6 {
 // msvc6/crt_heap.cpp
 void* __cdecl Crt_OperatorNew(std::uint32_t size);
 // msvc6/string.cpp
+// msvc6/thunks_adjustor.cpp
+void __cdecl AdjustorThunk_422110();  // naked
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
@@ -205,6 +207,14 @@ watcom::StringVector* __fastcall CListBox_GetItems(ui::CListBox* self, void*) {
 std::uint32_t __fastcall CListBox_GetSelection(ui::CListBox* self, void*) {
     return static_cast<std::uint32_t>(self->selection);
 }
+
+// Purpose: The selected item of a dropdown (-1: none): its list's. The
+// adjustor thunk 0x422110 (add ecx,1C8h; jmp CListBox::GetSelection) under
+// this type (S3RE_FOLDED, game/call.h).
+std::uint32_t __fastcall CDropdown_GetSelection(CDropdown* self, void*) {
+    return CListBox_GetSelection(&self->list, nullptr);
+}
+S3RE_FOLDED(0x00422110, msvc6::AdjustorThunk_422110, CDropdown_GetSelection);
 
 // Purpose: How many lines of a list view fit into its client area.
 std::uint32_t __fastcall CListView_GetFullyVisibleLineCount(ui::CListView* self, void*) {

@@ -92,6 +92,7 @@
 #include "msvc6/string.h"
 #include "test/difftest.h"
 #include "msvc6/game_heap.h"
+#include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -456,7 +457,7 @@ void ReleaseNetThread(CConnectionDialog* dialog) {
 void DestroySessionList(watcom::VectorBase* list) {
     list->vtable = vtables::kWCBareVectorBase_CRunningSession;
     if (list->data != 0) {
-        Call0(S3RE_CALL(kContainerHook, NoOp), reinterpret_cast<std::uintptr_t>(list));
+        watcom::ErrorHook(list);
         auto* const sessions = reinterpret_cast<framework::CRunningSession*>(list->data);
         for (std::int32_t i = 0; i < static_cast<std::int32_t>(list->filled); ++i) {
             sessions[i].name.Destroy();

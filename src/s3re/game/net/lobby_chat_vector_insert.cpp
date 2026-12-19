@@ -27,6 +27,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "watcom/vector_base.h"
+#include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -47,7 +48,6 @@ using lobby::ChatMessage;  // LobbyClient::CChatMessage
 
 namespace {
 
-constexpr std::uintptr_t kEmptyHook = 0x0059f200;    // NoOp (the vector's error hook)
 constexpr std::uintptr_t kBareResize = 0x0044e980;   // WCValVector<CChatMessage>::bare_resize
 
 #pragma pack(push, 1)
@@ -64,8 +64,7 @@ ChatMessage* Entries(const watcom::VectorBase& v) {
 }
 
 void EmptyHook(watcom::VectorBase& v) {
-    S3RE_CALL_AS(kEmptyHook, NoOp, Member0)(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&v)),
-                                            nullptr);
+    watcom::ErrorHook(&v);
 }
 
 // The copy constructor as the vector code inlines it.

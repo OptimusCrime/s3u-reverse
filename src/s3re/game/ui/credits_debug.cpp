@@ -170,13 +170,18 @@ void __fastcall Credits_ReportCaughtUnknown(const char* message, const char* fil
     PrintFileLine(file, line);
 }
 
+// Purpose: The exception's description, which this build compiled empty:
+// NoOp (0x59f200) under this type (S3RE_FOLDED, game/call.h).
+void __fastcall Credits_DescribeException(const void* /*exception*/) {}
+S3RE_FOLDED(0x0059f200, NoOp, Credits_DescribeException);
+
 // Purpose: The credits code's report of one of its own exceptions it caught.
 void __fastcall Credits_ReportCaughtException(void* exception, const char* message, const char* file,
                                               std::uint32_t line) {
     Print(texts::kCaughtCmy.c_str());
     Print(message);
     Print(texts::kColonSpace.c_str());
-    S3RE_CALL_AS(kDescribeException, NoOp, void(__fastcall*)(void*))(exception);
+    S3RE_CALL(kDescribeException, Credits_DescribeException)(exception);
     PrintFileLine(file, line);
 }
 

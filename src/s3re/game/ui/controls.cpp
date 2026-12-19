@@ -617,7 +617,7 @@ std::uintptr_t __fastcall CStaticText_ConstructTextId(s3re::game::ui::CStaticTex
                 },
                 [&] { msvc6::String_Destroy(&label->text, nullptr); });  // state 1
         },
-        [&] { S3RE_CALL_AS(kStaticControlDestroy, msvc6::JmpThunk_41d9b0, Thiscall0)(reinterpret_cast<std::uintptr_t>(self), nullptr); });  // state 0
+        [&] { S3RE_CALL(kStaticControlDestroy, CScreenElement_Destroy)(self, nullptr); });  // state 0
     return reinterpret_cast<std::uintptr_t>(self);
 }
 

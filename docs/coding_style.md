@@ -146,6 +146,20 @@ replacement of such a class: `python tools/class_methods.py gen`
 (`inventory.py check` tells). Constructors, destructors and the other
 classes: `S3RE_CALL` (`game/call.h`).
 
+**Folded functions with several types** (user decision 2026-12-19): when
+the linker merged identical code (`NoOp`, `NoOp_retN`, the jump and
+adjustor thunks, the shared field getters such as 0x412340), each
+signature gets a typed alias, a function of its own with the trivial body
+the shared code amounts to, registered with
+`S3RE_FOLDED(address, SharedFunction, Alias);` (`game/call.h`), and is
+called as `S3RE_CALL(address, Alias)(...)`: no `S3RE_CALL_AS`, no cast at
+the call. The injected build still calls the original address, the direct
+build the alias. A jump thunk's alias is its target (registered by
+`tools/thunks.py gen`). The Watcom containers' exception hook is
+`watcom::ErrorHook(&container)`; a shared getter of a class in
+`class_methods.py` gets an alias per class (`GameConfig_SoundFormat`,
+`GameSettings_MapFile`) named in `SHARED_GETTERS`.
+
 - **Sizes of controls and dialogs:** `sizeof(CSomeDialog)` leaves out the
   virtual base (the `CScreenElement` at the end), so a heap allocation or a
   local buffer needs `sizeof(ui::WithElement<CSomeDialog>)`. Only classes

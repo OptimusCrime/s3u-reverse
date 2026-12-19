@@ -51,6 +51,7 @@
 #include "msvc6/game_heap.h"
 #include "test/difftest.h"
 #include "watcom/skip_list.h"
+#include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -127,7 +128,7 @@ void __fastcall CListBox_Destroy(ui::ElementThis<ui::CListBox>* self, void*) {
     watcom::PtrVector& items = box->items;
     items.vtable = vtables::kWCBareVectorBase_String;
     if (items.data != 0) {
-        Call0(S3RE_CALL(kNoOp, NoOp), reinterpret_cast<std::uintptr_t>(At(items)));
+        watcom::ErrorHook(&items);
         for (std::int32_t i = 0; i < items.filled; ++i) {
             reinterpret_cast<msvc6::String*>(items.data)[i].Destroy();
         }
@@ -189,7 +190,7 @@ void __fastcall CListView_Destroy(ui::ElementThis<ui::CListView>* self, void*) {
     const auto cells = reinterpret_cast<std::uintptr_t>(&view->cells);
     view->cells.vtable = vtables::kWCSkipListBase_IntScreenElement;
     if (view->cells.count != 0) {
-        Call0(S3RE_CALL(kNoOp, NoOp), cells);
+        watcom::ErrorHook(&view->cells);
     }
     watcom::SkipListOf(&view->cells)->Clear();
     view->cells.vtable = vtables::kWCExcept;

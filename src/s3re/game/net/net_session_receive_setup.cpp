@@ -144,7 +144,10 @@ static_assert(offsetof(GameSetupView, saved_seed) == 0x137);
 constexpr std::size_t kSetupFlags = 0x139;   // bit 0 savegame, 1 amazons, 2 goods objective, 3.. ValueC8
 constexpr std::size_t kSetupNgoTimeout = 0x13a;
 
-using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
+// Purpose: An empty member function of the session, folded into NoOp
+// (0x59f200; S3RE_FOLDED, game/call.h). Does nothing.
+void __fastcall NetSession_EmptyHook(const net::NetSession* /*self*/, void* /*edx*/) {}
+S3RE_FOLDED(0x0059f200, NoOp, NetSession_EmptyHook);
 
 std::uint32_t Settings() { return static_cast<std::uint32_t>(g_gameSettings.address()); }
 bool Flag(std::uint32_t eax) { return (eax & 0xff) != 0; }
@@ -330,7 +333,7 @@ std::uint32_t __fastcall CNetSession_ReceiveSetupMessage(net::NetSession* self, 
             } else {
                 watcom::ErrorHook(&g_gameSettings.get());
                 self->closed = 1;
-                S3RE_CALL_AS(kEmptyHook, NoOp, Member0)(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self)), nullptr);
+                S3RE_CALL(kEmptyHook, NetSession_EmptyHook)(self, nullptr);
             }
             break;
         case kMessageGameSetup:

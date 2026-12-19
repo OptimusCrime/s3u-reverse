@@ -199,10 +199,15 @@ using ThisValueFn = decltype(&AI_BlackBoardEmptyVirtual);
 S3RE_HOOK(0x0055ec00, AI_BlackBoardEmptyVirtual, ThisValueFn, Original_AI_BlackBoardEmptyVirtual,
           AI_BlackBoardEmptyVirtual);
 
+// Purpose: The empty base slot the notes' and agents' empty virtual calls:
+// NoOp_ret4 (0x582530) under this type (S3RE_FOLDED, game/call.h).
+void __fastcall BlackBoard_EmptyBaseSlot(const void* /*self*/, void* /*edx*/, std::uint32_t /*value*/) {}
+S3RE_FOLDED(0x00582530, NoOp_ret4, BlackBoard_EmptyBaseSlot);
+
 // Purpose: A virtual of the AI notes and agents that does nothing (none of
 // the computer player's code calls those slots, as far as seen).
 std::uint32_t __fastcall AI_BlackBoardEmptyVirtual(void* self, void* /*edx*/, std::uint32_t value) {
-    S3RE_CALL_AS(kNoOpRet4, NoOp_ret4, ThisValueFn)(self, nullptr, value);
+    S3RE_CALL(kNoOpRet4, BlackBoard_EmptyBaseSlot)(self, nullptr, value);
     return value;
 }
 

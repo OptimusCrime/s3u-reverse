@@ -88,6 +88,7 @@
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "test/stack_fill.h"
+#include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -418,7 +419,7 @@ s3re::game::CMapSelectDialog* __fastcall CMapSelectDialog_Construct(CMapSelectDi
     // 0x481634..0x4816a9: the local list destroyed (inline).
     items.vtable = vtables::kWCBareVectorBase_String;
     if (items.data != 0) {
-        S3RE_CALL_AS(msd::kVectorNoOp, NoOp, void(__fastcall*)(void*, void*))(&items, nullptr);
+        watcom::ErrorHook(&items);
         auto* const strings = static_cast<String*>(items.data);
         for (std::int32_t i = 0; i < static_cast<std::int32_t>(items.filled); ++i) {
             EraseAndTidy(&strings[i]);
