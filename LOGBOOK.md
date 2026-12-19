@@ -202,6 +202,7 @@ to 72.9% (unchecked casts 4,350 -> 3,458, untyped objects 809 -> 597).
 | 0595c8c2 | `MessageQueue : CWaitable` with `CEvent*` event, `CWindowBase::window` an `HWND` (`struct HWND__;` forward-declared), CTimer's timer fields function pointers (message's "5 by names only" lists 4) | 79.1% |
 | c22afc3b | computer players and their queue `MessageQueue*` (AI code identical), winsock wrappers take pointers, net callees typed; net casts 655 -> 548 | 79.6% |
 | 7162cb15 | ui: `CScreenGroup::captured`, `CStaticSurface::surface`, 8 handlers' senders typed, dialog views replaced by their classes; ui casts 743 -> 672; 3 main-menu handlers changed without specs: the menu check (11 scripts) passed | 79.95% |
+| d4c32a86 | `declare_callees.py` keeps global types global (regen.sh builds without hand edits); `CFunctor::owner` a `CControl*` (only ~8 casts: owner/handler are not read at Bind sites), functor invokers, base-slot stubs, NewGame calls typed; menu check passed | 80.0% |
 
 - **Evidence per batch:** debug and direct-release builds, inventory check,
   `code_diff` read function by function, in-process tests of everything
@@ -239,11 +240,8 @@ to 72.9% (unchecked casts 4,350 -> 3,458, untyped objects 809 -> 597).
   Asked the user (evening) whether to keep going, switch to 64-bit or pause:
   "keep going with stage 4 batches".
 
-**Next time:** (0000) `build/regen.sh` (declare_callees) writes an anonymous-namespace
-`struct HWND__;` into vtable_callees.h ("ambiguous symbol"): fix the generator;
-ui: remaining local dialog views (`struct .*Dialog {` with vbptr fields),
-`CFunctor::owner`/`handler` and `Bind`, placeholder CScreenElement base-slot
-declarations, folded getter 0x601270, `map_file` to NewGame as a number;
+**Next time:** (0000) ui: MenuDrawThread handlers' `self` as `ui::ElementThis<menus::CDrawThread>*`,
+CControl_AcceptsFocus / NoOp stubs untyped, folded getter 0x601270;
 (000) `CLobbyManager_HostGame`'s 9 numeric parameters (HostGameSteps args
 struct); net_thread_announce.cpp's helpers; `kBagWaitFor`; lobby_udp_receive key
 vectors; the folded `GetHandle`
