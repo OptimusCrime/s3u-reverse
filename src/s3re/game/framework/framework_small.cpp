@@ -132,19 +132,19 @@ using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 
 std::uint32_t __fastcall WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void* edx);
 std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void* edx, s3re::watcom::SLink* node);
-std::uint32_t __fastcall WCIntVector_Construct(watcom::IntVector* self, void* edx, std::uint32_t capacity, std::uint32_t b);
+watcom::IntVector* __fastcall WCIntVector_Construct(watcom::IntVector* self, void* edx, std::uint32_t capacity, std::uint32_t b);
 std::uint32_t __fastcall WCIntVector_Destroy(void* self, void* edx);
-std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
+RECT* __stdcall Lobby_ScaleBy4_44c450(RECT* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
 std::uint32_t __fastcall WCUIntVector_Destroy(void* self, void* edx);
-std::uint32_t __fastcall WCIntVector_ConstructBare(watcom::VectorBase* self, void* edx, std::uint32_t capacity);
+watcom::VectorBase* __fastcall WCIntVector_ConstructBare(watcom::VectorBase* self, void* edx, std::uint32_t capacity);
 s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_Copy(framework::CLMMessageBlock* self, void* edx, const s3re::game::framework::CLMMessageBlock* other);
 std::uint32_t __fastcall Win32_CWin32Handle_Set(framework::CWin32Handle* self, void* edx, void* handle, std::uint32_t owned);
 s3re::game::framework::CMemoryBlock* __fastcall Lobby_MemoryBlock_Assign(framework::CMemoryBlock* self, void* edx, const s3re::game::framework::CMemoryBlock* other);
 s3re::game::framework::CRegistryKey* __fastcall Win32_CRegistryKey_Construct(s3re::game::framework::CRegistryKey* self, void* edx);
 s3re::game::framework::CEvent* __fastcall Win32_CEvent_Construct(s3re::game::framework::CEvent* self, void* edx);
 std::uint32_t __fastcall Lobby_HasField4_5da3a0(s3re::game::framework::LobbyIdObject* self, void* edx);
-std::uint32_t __fastcall UI_CopyWords_418fb0(std::uint16_t* to, const std::uint16_t* from, std::uint32_t count);
+std::uint16_t* __fastcall UI_CopyWords_418fb0(std::uint16_t* to, const std::uint16_t* from, std::uint32_t count);
 std::uint32_t __fastcall std_wstring_Eos(s3re::game::framework::WideString* self, void* edx, std::uint32_t n);
 s3re::game::gfx::GfxDword* __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void* edx, s3re::game::gfx::GfxDword* out, std::uint32_t id);
 s3re::game::gfx::GfxDword* __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void* edx, s3re::game::gfx::GfxDword* out, std::uint32_t id);
@@ -182,13 +182,13 @@ S3RE_HOOK(0x004376b0, WCIntVector_Construct, decltype(&WCIntVector_Construct), O
 
 // Purpose: Constructor of a Watcom vector of ints with room for `capacity`
 // entries.
-std::uint32_t __fastcall WCIntVector_Construct(watcom::IntVector* self, void* /*edx*/, std::uint32_t capacity, std::uint32_t b) {
+watcom::IntVector* __fastcall WCIntVector_Construct(watcom::IntVector* self, void* /*edx*/, std::uint32_t capacity, std::uint32_t b) {
     ConstructIntVectorStart(self, capacity);
     IntVector* const vector = As<IntVector>(self);
     vector->vector.length = 0;
     vector->unk18 = b;
     vector->vector.vtable = vtables::kWCVectorBase_int;
-    return Address(self);
+    return self;
 }
 
 S3RE_HOOK(0x00414590, WCIntVector_Destroy, decltype(&WCIntVector_Destroy), Original_WCIntVector_Destroy, WCIntVector_Destroy);
@@ -225,9 +225,9 @@ S3RE_HOOK(0x00437730, WCIntVector_ConstructBare, This1Fn, Original_WCIntVector_C
 
 // Purpose: Constructor of the base part of a Watcom vector of ints with room
 // for `capacity` entries.
-std::uint32_t __fastcall WCIntVector_ConstructBare(watcom::VectorBase* self, void* /*edx*/, std::uint32_t capacity) {
+watcom::VectorBase* __fastcall WCIntVector_ConstructBare(watcom::VectorBase* self, void* /*edx*/, std::uint32_t capacity) {
     ConstructIntVectorStart(self, capacity);
-    return Address(self);
+    return self;
 }
 
 S3RE_HOOK(0x00601470, Lobby_CLMMessageBlock_Copy, decltype(&Lobby_CLMMessageBlock_Copy), Original_Lobby_CLMMessageBlock_Copy,
@@ -251,13 +251,13 @@ S3RE_HOOK(0x0044c450, Lobby_ScaleBy4_44c450, ScaleFn, Original_Lobby_ScaleBy4_44
 
 // Purpose: Builds four values times 4 (probably a rectangle converted to
 // finer units for the menus).
-std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
+RECT* __stdcall Lobby_ScaleBy4_44c450(RECT* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d) {
-    out[0] = a * 4;
-    out[1] = b * 4;
-    out[2] = c * 4;
-    out[3] = d * 4;
-    return Address(out);
+    out->left = static_cast<LONG>(a * 4);
+    out->top = static_cast<LONG>(b * 4);
+    out->right = static_cast<LONG>(c * 4);
+    out->bottom = static_cast<LONG>(d * 4);
+    return out;
 }
 
 S3RE_HOOK(0x0060bf00, Win32_CWin32Handle_Set, decltype(&Win32_CWin32Handle_Set), Original_Win32_CWin32Handle_Set, Win32_CWin32Handle_Set);
@@ -313,11 +313,11 @@ using CopyWordsFn = decltype(&UI_CopyWords_418fb0);
 S3RE_HOOK(0x00418fb0, UI_CopyWords_418fb0, CopyWordsFn, Original_UI_CopyWords_418fb0, UI_CopyWords_418fb0);
 
 // Purpose: Copies 16-bit characters (part of the UI's wide string code).
-std::uint32_t __fastcall UI_CopyWords_418fb0(std::uint16_t* to, const std::uint16_t* from, std::uint32_t count) {
+std::uint16_t* __fastcall UI_CopyWords_418fb0(std::uint16_t* to, const std::uint16_t* from, std::uint32_t count) {
     for (std::uint32_t i = 0; i < count; ++i) {
         to[i] = from[i];
     }
-    return Address(to);
+    return to;
 }
 
 S3RE_HOOK(0x00428880, std_wstring_Eos, decltype(&std_wstring_Eos), Original_std_wstring_Eos, std_wstring_Eos);
@@ -519,11 +519,11 @@ void CompareSmall(test::Context& ctx, const Functions& candidate, int cases) {
                 rb = candidate.intDtor(p.b, nullptr);
                 break;
             case 4: {
-                auto* outA = reinterpret_cast<std::uint32_t*>(p.a + 8);
-                auto* outB = reinterpret_cast<std::uint32_t*>(p.b + 8);
+                auto* outA = reinterpret_cast<RECT*>(p.a + 8);
+                auto* outB = reinterpret_cast<RECT*>(p.b + 8);
                 const std::uint32_t c = ctx.rng().Next32(), d = ctx.rng().Next32();
-                ra = original.scale(outA, x, y, c, d) - Address(p.a);
-                rb = candidate.scale(outB, x, y, c, d) - Address(p.b);
+                ra = Address(original.scale(outA, x, y, c, d)) - Address(p.a);
+                rb = Address(candidate.scale(outB, x, y, c, d)) - Address(p.b);
                 break;
             }
             case 5:
@@ -550,10 +550,10 @@ void CompareSmall(test::Context& ctx, const Functions& candidate, int cases) {
                 break;
             case 10: {
                 const std::uint32_t count = ctx.rng().Below(9);
-                ra = original.copyWords(reinterpret_cast<std::uint16_t*>(p.a + 0x20),
-                                        reinterpret_cast<const std::uint16_t*>(p.a + 2), count) - Address(p.a);
-                rb = candidate.copyWords(reinterpret_cast<std::uint16_t*>(p.b + 0x20),
-                                         reinterpret_cast<const std::uint16_t*>(p.b + 2), count) - Address(p.b);
+                ra = Address(original.copyWords(reinterpret_cast<std::uint16_t*>(p.a + 0x20),
+                                        reinterpret_cast<const std::uint16_t*>(p.a + 2), count)) - Address(p.a);
+                rb = Address(candidate.copyWords(reinterpret_cast<std::uint16_t*>(p.b + 0x20),
+                                         reinterpret_cast<const std::uint16_t*>(p.b + 2), count)) - Address(p.b);
                 break;
             }
             case 11: {

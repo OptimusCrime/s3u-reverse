@@ -19,7 +19,7 @@
 
 namespace s3re::game {
 // framework/framework_small.cpp
-std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
+RECT* __stdcall Lobby_ScaleBy4_44c450(RECT* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
 // ui/ui_text_control_constructors.cpp
 s3re::game::ui::CEditControl* __fastcall CEditControl_Construct(s3re::game::ui::CEditControl* self, void*, RECT rect, msvc6::String text,
@@ -61,8 +61,7 @@ inline std::uint32_t GuiImage(gfx::CGraphicsData* graphics, std::uint32_t id) {
 // A rectangle given in units of 4 pixels, built in `local`.
 inline const RECT* ScaledRect(RECT* local, std::uint32_t left, std::uint32_t top, std::uint32_t right,
                               std::uint32_t bottom) {
-    return As<const RECT>(S3RE_CALL(0x0044c450, Lobby_ScaleBy4_44c450)(reinterpret_cast<std::uint32_t*>(local), left,
-                                                                      top, right, bottom));
+    return S3RE_CALL(0x0044c450, Lobby_ScaleBy4_44c450)(local, left, top, right, bottom);
 }
 
 // Places controls in the menus' 200 x 150 grid.

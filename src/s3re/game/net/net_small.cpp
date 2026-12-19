@@ -301,11 +301,6 @@ void* FinishAssign(watcom::VectorBase* self, const watcom::VectorBase* source) {
     return self->data;
 }
 
-std::uint32_t LinkRecord(std::uintptr_t self, std::uint32_t linkOffset) {
-    const std::uint32_t link = *As<std::uint32_t>(self + 0x0c);  // raw-ok: the list's link
-    return link != 0 ? link - linkOffset : 0;
-}
-
 }  // namespace
 
 // ---------------------------------------------------------------------------
@@ -468,8 +463,8 @@ std::uint32_t __fastcall Net_CallSession5bb910(s3re::game::framework::CGameNetSe
 }
 
 // Purpose: The record of a list's link (its link at +0x20), or none.
-std::uint32_t __fastcall Net_IsvListFirst20(std::uintptr_t self, void*) {
-    return LinkRecord(self, 0x20);
+std::uint32_t __fastcall Net_IsvListFirst20(const s3re::watcom::SkipListIterBase* self, void*) {
+    return self->current != 0 ? self->current - 0x20 : 0;  // the record holds its link at +0x20
 }
 
 // Purpose: The record of a list's link (its link at +0xc), or none.
@@ -1042,7 +1037,8 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
             kit::Put(b, kThis + 0x0c, 0);
         }
     };
-    Pair(ctx, "IsvListFirst20", cases, linkSetup, Original_Net_IsvListFirst20, Member0{&Net_IsvListFirst20}, m0);
+    Pair(ctx, "IsvListFirst20", cases, linkSetup, static_cast<Member0>(test::AnyFunction(Original_Net_IsvListFirst20)),
+         static_cast<Member0>(test::AnyFunction(&Net_IsvListFirst20)), m0);
     Pair(ctx, "IsvListFirst0c", cases, linkSetup, static_cast<Member0>(test::AnyFunction(Original_Net_IsvListFirst0c)),
          static_cast<Member0>(test::AnyFunction(&Net_IsvListFirst0c)), m0);
     Pair(ctx, "LinkInit", cases, NoSetup, static_cast<Member1>(test::AnyFunction(Original_Net_LinkInit)),

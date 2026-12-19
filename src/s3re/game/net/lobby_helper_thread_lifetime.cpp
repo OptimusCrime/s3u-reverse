@@ -133,7 +133,9 @@ constexpr std::uint32_t kFrameBytes = 0x10000;
 constexpr std::uint32_t kWaitMilliseconds = 500;
 constexpr std::int32_t kSlowWaitMilliseconds = 2000;
 
+#if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
+#endif  // S3RE_WITH_TESTS
 lobby_protocol::LobbyProtocol* Pointer(lobby_protocol::LobbyProtocol* value) { return value; }
 std::uint8_t* Bytes(void* p) { return static_cast<std::uint8_t*>(p); }
 std::uint32_t& At(void* p, std::int32_t offset) { return *reinterpret_cast<std::uint32_t*>(Bytes(p) + offset); }
@@ -230,7 +232,7 @@ void ReceiveFrames(HelperThread* thread, char* buffer) {
     while (static_cast<std::uint8_t>(session->IsReadable()) != 0) {
         lobby::SocketAddress* from;  // written by the receive
         const std::uint32_t length = session->Receive(buffer, capacity, &from);
-        protocol->ReceiveData(from, Word(buffer), length);
+        protocol->ReceiveData(from, buffer, length);
         if (static_cast<std::uint8_t>(
                 protocol->HasPlayer(from)) == 0) {
             session->RemoveSender(from);

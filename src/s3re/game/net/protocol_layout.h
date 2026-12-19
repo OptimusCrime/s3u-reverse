@@ -163,7 +163,7 @@ struct LobbyProtocol {
     void OnMinMissingAcknowledge(s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message);
     void OnOpenConnection(s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message, std::uint32_t accept);
     void OpenPlayer(s3re::game::lobby::SocketAddress* key);
-    void ReceiveData(s3re::game::lobby::SocketAddress* key, std::uint32_t data, std::uint32_t size);
+    void ReceiveData(s3re::game::lobby::SocketAddress* key, const void* data, std::uint32_t size);
     std::uint32_t ScalarDeletingDestructor(std::uint32_t flags);
     std::uint32_t SendMessage(s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message, std::uint32_t direct);
     void UpdatePlayers();

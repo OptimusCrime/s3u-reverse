@@ -245,9 +245,11 @@ using Fn1 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 using Fn2 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 
 
+#if S3RE_WITH_TESTS
 void* Ptr(std::uint32_t p) {
     return reinterpret_cast<void*>(static_cast<std::uintptr_t>(p));
 }
+#endif  // S3RE_WITH_TESTS
 
 bool Low(std::uint32_t al) {
     return static_cast<std::uint8_t>(al) != 0;
@@ -674,7 +676,7 @@ void RunReceive(ReceiveFrame* f) {
 
 }  // namespace
 
-using ReceiveDataFn = std::uint32_t(__fastcall*)(lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, std::uint32_t data,
+using ReceiveDataFn = std::uint32_t(__fastcall*)(lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, const void* data,
                                                  std::uint32_t size);
 
 // Purpose: Takes a datagram a lobby player sent: the block of messages is
@@ -682,7 +684,7 @@ using ReceiveDataFn = std::uint32_t(__fastcall*)(lobby_protocol::LobbyProtocol* 
 // has them); a data error closes the player's protocol, a sync error holds
 // the block back or closes it, and a reparse request runs it again.
 void __fastcall Lobby_CLobbyProtocol_ReceiveData(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key,
-                                                          std::uint32_t data, std::uint32_t size) {
+                                                          const void* data, std::uint32_t size) {
     MessageVector messages;
     watcom::ConstructVector(&messages, kMessagesCapacity, kMessagesGrow, kGenericBytes,
                             vtables::kWCBareVectorBase_CLMGeneric, vtables::kWCValOrderedVector_CLMGeneric);
@@ -690,7 +692,7 @@ void __fastcall Lobby_CLobbyProtocol_ReceiveData(lobby_protocol::LobbyProtocol* 
     framework::CLMMessageBlock held;
     ReceiveFrame frame{self, key, &messages, &block, &held, 0, false};
     __try {
-        block.ConstructFromBytes(key, Ptr(data), size);
+        block.ConstructFromBytes(key, data, size);
         __try {
             held.Construct(0, 0);
         } __finally {
@@ -1197,7 +1199,7 @@ void CompareReceive(test::Context& ctx, ReceiveDataFn ours, int cases) {
                 [&] {
                     test::scene::Put32(kAddress, vtables::kCSocketAddress);
                     return f(reinterpret_cast<lobby_protocol::LobbyProtocol*>(test::scene::ScenePtr(kProtocol)), nullptr, reinterpret_cast<lobby::SocketAddress*>(test::scene::ScenePtr(kAddress)),
-                             test::scene::SceneAt(kData), size);
+                             test::scene::ScenePtr(kData), size);
                 },
                 &stubs);
             MaskFrameFlags(result.stubs);
@@ -1212,7 +1214,7 @@ void CompareReceive(test::Context& ctx, ReceiveDataFn ours, int cases) {
 }
 
 // Wrong: the protocol's first byte changed afterwards.
-std::uint32_t __fastcall WrongReceiveData(lobby_protocol::LobbyProtocol* self, void* edx, lobby::SocketAddress* key, std::uint32_t data,
+std::uint32_t __fastcall WrongReceiveData(lobby_protocol::LobbyProtocol* self, void* edx, lobby::SocketAddress* key, const void* data,
                                           std::uint32_t size) {
     Lobby_CLobbyProtocol_ReceiveData(self, edx, key, data, size);
     const std::uint32_t r = 0;

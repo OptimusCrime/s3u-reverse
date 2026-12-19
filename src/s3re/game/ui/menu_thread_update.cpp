@@ -130,7 +130,7 @@ namespace s3re::game {
 void __fastcall CMapFile_Open(game::fileformats::CMapFile* self, void*, const msvc6::String* path, std::uint32_t mode);
 // fileformats/map_party_setup.cpp
 // framework/framework_small.cpp
-std::uint32_t __fastcall WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity, std::uint32_t b);
+watcom::IntVector* __fastcall WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity, std::uint32_t b);
 std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);
 // framework/game_config.cpp
 msvc6::String* __fastcall GameConfig_StartMap(const GameConfig* self, void*, msvc6::String* out);

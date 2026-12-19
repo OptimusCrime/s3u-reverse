@@ -45,7 +45,7 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall WCIntVector_ConstructBare(watcom::VectorBase* self, void*,
+watcom::VectorBase* __fastcall WCIntVector_ConstructBare(watcom::VectorBase* self, void*,
                                                    std::uint32_t capacity);  // game/framework/framework_small.cpp
 }  // namespace s3re::game
 

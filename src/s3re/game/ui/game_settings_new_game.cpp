@@ -111,7 +111,7 @@ namespace s3re::game {
 // fileformats/map_file.cpp
 // framework/framework_helpers.cpp
 // framework/framework_small.cpp
-std::uint32_t __fastcall WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity, std::uint32_t b);
+watcom::IntVector* __fastcall WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity, std::uint32_t b);
 // ui/game_settings_local_player.cpp
 void __fastcall GameSettings_SetupLocalPlayer(GameSettings* self, void*, std::uint32_t netPlayer,
                                                        std::uint32_t clan);

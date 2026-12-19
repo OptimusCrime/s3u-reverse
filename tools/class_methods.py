@@ -329,7 +329,7 @@ TYPES = {"menus::CNetThread": "s3re::game::menus::CNetThread", "CGameThread": "s
          "CGraphicsData": "s3re::game::gfx::CGraphicsData", "menus::CDrawThread": "s3re::game::menus::CDrawThread",
          "MenuSharedData": "s3re::game::MenuSharedData", "CSurface": "s3re::game::framework::CSurface",
          "SurfaceDesc": "s3re::game::ddraw::SurfaceDesc", "Guid": "s3re::game::framework::Guid", "String": "s3re::msvc6::String", "WString": "s3re::msvc6::WString",
-         "CMapFile": "s3re::game::fileformats::CMapFile", "VectorBase": "s3re::watcom::VectorBase", "StringVector": "s3re::watcom::StringVector",
+         "CMapFile": "s3re::game::fileformats::CMapFile", "ChunkHeader": "s3re::game::fileformats::ChunkHeader", "VectorBase": "s3re::watcom::VectorBase", "StringVector": "s3re::watcom::StringVector",
          "PtrVector": "s3re::watcom::PtrVector", "TerrainGrid": "s3re::game::TerrainGrid",
          "MapEffect": "s3re::game::layout::MapEffect", "CGameData": "s3re::game::CGameData",
          "DrawDataView": "s3re::game::DrawDataView", "SiteTree": "s3re::game::ai::SiteTree",

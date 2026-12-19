@@ -102,7 +102,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/framework_small.cpp
-std::uint32_t __fastcall UI_CopyWords_418fb0(std::uint16_t* to, const std::uint16_t* from, std::uint32_t count);
+std::uint16_t* __fastcall UI_CopyWords_418fb0(std::uint16_t* to, const std::uint16_t* from, std::uint32_t count);
 std::uint32_t __fastcall std_wstring_Eos(s3re::game::framework::WideString* self, void*, std::uint32_t n);
 // framework/wide_strings.cpp
 msvc6::String* __fastcall WideToNarrowString(msvc6::String* result, const msvc6::WString* source);

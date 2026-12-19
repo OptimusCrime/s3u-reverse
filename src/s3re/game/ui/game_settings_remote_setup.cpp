@@ -118,11 +118,11 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // fileformats/map_file.cpp
 std::uint32_t __fastcall CMapFile_AddChunk(game::fileformats::CMapFile* self, void*, std::uint32_t type,
-                                           std::uint32_t subIndex, const std::uint8_t* data);
+                                           std::uint32_t subIndex, const game::fileformats::ChunkHeader* data);
 // fileformats/map_file_io.cpp
 // framework/framework_helpers.cpp
 // framework/framework_small.cpp
-std::uint32_t __fastcall WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity, std::uint32_t b);
+watcom::IntVector* __fastcall WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity, std::uint32_t b);
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // framework/win32_locks.cpp
@@ -189,17 +189,8 @@ struct MapInfoChunk {
 };
 static_assert(sizeof(MapInfoChunk) == 0x20);
 
-template <typename R = std::uint32_t, typename F, typename... Args>
-R CallThis(F address, const void* self, Args... args) {
-    using Fn = R(__fastcall*)(const void*, void*, decltype(static_cast<std::uint32_t>(args))...);
-    return reinterpret_cast<Fn>(address)(self, nullptr, static_cast<std::uint32_t>(args)...);
-}
 
 
-template <typename T>
-std::uint32_t AddressOf(const T* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
 
 std::uint32_t Npos() {
     return static_cast<std::uint32_t>(g_stringNpos);
@@ -333,7 +324,7 @@ void MakeRandomMap(GameSettings* self, std::uint32_t mapSize, std::uint32_t fiel
     if (info.start_positions >= kMaxStartPositions) {
         info.start_positions = kMaxStartPositions;
     }
-    CallThis<void>(S3RE_CALL(kAddChunk, CMapFile_AddChunk), self->map_file, kChunkMapInfo, 0, AddressOf(&info));
+    S3RE_CALL(kAddChunk, CMapFile_AddChunk)(self->map_file, nullptr, kChunkMapInfo, 0, &info.header);
     fileformats::RandomMapChunk chunk{};
     chunk.header.key = kChunkRandomMap;
     chunk.header.size = sizeof(fileformats::RandomMapChunk);
@@ -341,7 +332,7 @@ void MakeRandomMap(GameSettings* self, std::uint32_t mapSize, std::uint32_t fiel
     chunk.field0c = field0c;
     chunk.symmetry = symmetry;
     chunk.seed = seed;
-    CallThis<void>(S3RE_CALL(kAddChunk, CMapFile_AddChunk), self->map_file, kChunkRandomMap, 0, AddressOf(&chunk));
+    S3RE_CALL(kAddChunk, CMapFile_AddChunk)(self->map_file, nullptr, kChunkRandomMap, 0, &chunk.header);
 }
 
 // Step 3, a map file (0x4328e7..0x432a1b). Returns whether it failed.

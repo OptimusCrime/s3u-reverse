@@ -76,8 +76,8 @@ constexpr std::uint32_t kNoParty = 0xffffffffu;
 struct DpName {  // DPNAME
     std::uint32_t size;
     std::uint32_t flags;
-    std::uint32_t short_name;
-    std::uint32_t long_name;
+    char* short_name;  // DPNAME lpszShortNameA
+    char* long_name;   // lpszLongNameA
 };
 struct PlayerdataLocal {  // Dirk::priv::CLMPlayerdata (a Lobby::CLMGeneric)
     std::uint8_t bytes[0x14];
@@ -85,9 +85,6 @@ struct PlayerdataLocal {  // Dirk::priv::CLMPlayerdata (a Lobby::CLMGeneric)
 #pragma pack(pop)
 static_assert(sizeof(DpName) == kDpNameBytes);
 
-std::uint32_t Address(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
 // c_str(): the buffer, or the static empty string.
 const char* TextOf(const msvc6::String* s) {
     return s->ptr != nullptr ? s->ptr : reinterpret_cast<const char*>(g_stringNullBuffer.address());
@@ -127,8 +124,8 @@ framework::CLocalPlayer* __fastcall CNetSession_CreateLocalPlayer(net::NetSessio
         longText = TextOf(given);
     }
     CopyText(self->long_text, longText);
-    dpname.short_name = Address(self->short_text);
-    dpname.long_name = Address(self->long_text);
+    dpname.short_name = self->short_text;
+    dpname.long_name = self->long_text;
     GameDebugLog(texts::kNetNames, self->short_text, self->long_text);
     framework::CLocalPlayer* player = reinterpret_cast<framework::CLocalPlayer *>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kLocalPlayerBytes));
     if (player != 0) {
@@ -209,8 +206,8 @@ std::uint32_t Effects(const kit::Call& call, const std::uint32_t* raw) {
     case kCreatePlayer: {
         const auto* const dpname = reinterpret_cast<const DpName*>(static_cast<std::uintptr_t>(raw[0]));
         std::uint32_t hash = 0x811c9dc5u;
-        for (const std::uint32_t text : {dpname->short_name, dpname->long_name}) {
-            hash = (hash ^ kit::Normalize(text)) * 16777619u;
+        for (const char* text : {dpname->short_name, dpname->long_name}) {
+            hash = (hash ^ kit::Normalize(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(text)))) * 16777619u;
         }
         hash = (hash ^ dpname->size ^ (dpname->flags << 8)) * 16777619u;
         *reinterpret_cast<std::uint32_t*>(kit::Current().base + kChoices + 0x10) = hash;

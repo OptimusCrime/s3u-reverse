@@ -72,6 +72,8 @@ static_assert(offsetof(CMapFileStream, file) == 0x04);
 static_assert(offsetof(CMapFileStream, error) == 0x10);
 static_assert(sizeof(CMapFileStream) == 0x14);
 
+struct ChunkHeader;  // below
+
 // Dirk::CMapFile (operator new 0x134 bytes; vtable 0x658770).
 struct CMapFile {
     std::uint32_t vtable;        // +0x000
@@ -86,7 +88,7 @@ struct CMapFile {
     std::uint32_t checksum;      // +0x130 stored checksum (read mode) or the one written
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t AddChunk(std::uint32_t type, std::uint32_t subIndex, const std::uint8_t* data);
+    std::uint32_t AddChunk(std::uint32_t type, std::uint32_t subIndex, const s3re::game::fileformats::ChunkHeader* data);
     void Close();
     s3re::game::fileformats::CMapFile* Construct(std::uint32_t rethrow);
     void Destruct();

@@ -143,7 +143,7 @@ framework::CSoundEffectBuffer* __fastcall EffectBufferDict_Index(s3re::game::fra
                                         const std::int32_t* key);  // framework/directx_sound_effect.cpp
 std::uint32_t __fastcall DirectX_CSoundEffect_PurgeStoppedDuplicates(
     framework::CSoundEffect* self, void* /*edx*/);  // framework/directx_sound_effect.cpp
-std::uint32_t __fastcall WCIntVector_Construct(watcom::IntVector* self, void* /*edx*/, std::uint32_t capacity,
+watcom::IntVector* __fastcall WCIntVector_Construct(watcom::IntVector* self, void* /*edx*/, std::uint32_t capacity,
                                                std::uint32_t b);  // framework/framework_small.cpp
 
 namespace {

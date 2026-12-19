@@ -151,13 +151,10 @@ constexpr int kExitFailure = -1;
 
 constexpr char kCHResultPointerName[] = ".PAVCHResult@Win32@@";
 
+#if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
+#endif  // S3RE_WITH_TESTS
 
-template <typename Target, typename... Args>
-std::uint32_t CallThis(Target address, const void* self, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(const void*, void*, decltype(static_cast<std::uint32_t>(args))...);
-    return reinterpret_cast<Fn>(address)(self, nullptr, static_cast<std::uint32_t>(args)...);
-}
 
 
 const char* CStr(const String* s) { return msvc6::detail::CStr(s); }
@@ -205,9 +202,9 @@ int CatchCHResult(const EXCEPTION_RECORD* record, void** caught) {
 // target = key's value `name` (QueryString's result in a temporary that
 // is assigned, then erased and freed; ~string when the assignment throws,
 // _Tidy_free while it is erased: the original's unwind actions).
-void ReadString(const framework::CRegistryKey* key, const String& name, String* target) {
+void ReadString(framework::CRegistryKey* key, const String& name, String* target) {
     String temp{};
-    CallThis(S3RE_CALL(kQueryString, Win32_CRegistryKey_QueryString), key, Word(&temp), Word(ValueName(name)));
+    S3RE_CALL(kQueryString, Win32_CRegistryKey_QueryString)(key, nullptr, &temp, ValueName(name));
     __try {
         if (target != nullptr) {
             Assign(target, &temp);

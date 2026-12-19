@@ -90,7 +90,7 @@ void NoOp();
 // fileformats/map_file_io.cpp
 // fileformats/map_party_setup.cpp
 // framework/framework_small.cpp
-std::uint32_t __fastcall WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity, std::uint32_t b);
+watcom::IntVector* __fastcall WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity, std::uint32_t b);
 // framework/game_config.cpp
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);

@@ -108,12 +108,12 @@ std::uint32_t __fastcall CMapSelectDialog_GetSelectedMap(CMapSelectDialog* self,
         chunk.seed = S3RE_CALL(kAtoi, msvc6::Crt_atoi)(msvc6::detail::CStr(&text));
         msvc6::String_Destroy(&text, nullptr);
         dialog->map_file
-            ->AddChunk(kRandomMapChunk, 0, reinterpret_cast<const std::uint8_t*>(&chunk));
+            ->AddChunk(kRandomMapChunk, 0, &chunk.header);
         const std::uint32_t edge = chunk.map_size - kMinSize;
         const std::uint32_t value = ((edge * edge) >> kAreaShift) + 1;
         dialog->map_info.slot_count = value < kMaxSlots ? value : kMaxSlots;
         dialog->map_file
-            ->AddChunk(kSetupChunk, 0, reinterpret_cast<const std::uint8_t*>(&dialog->map_info));
+            ->AddChunk(kSetupChunk, 0, &dialog->map_info.header);
     }
     *isType1 = dialog->map_info.kind == kMapTypeTyped1 ? 1 : 0;
     *map = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(dialog->map_file));

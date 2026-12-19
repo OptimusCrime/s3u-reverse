@@ -81,7 +81,7 @@ void NoOp();
 // fileformats/map_file_io.cpp
 // fileformats/map_party_setup.cpp
 // framework/framework_small.cpp
-std::uint32_t __fastcall WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity, std::uint32_t b);
+watcom::IntVector* __fastcall WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity, std::uint32_t b);
 std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);
 // framework/game_config.cpp
 // framework/win32_errors.cpp

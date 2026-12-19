@@ -137,7 +137,7 @@ namespace s3re::game {
 std::uint32_t __fastcall std_wstring_Eos(s3re::game::framework::WideString* self, void* edx, std::uint32_t n);  // framework/framework_small.cpp
 std::uint16_t* __fastcall UI_MoveWords(std::uint16_t* to, const std::uint16_t* from,
                                        std::uint32_t count);  // ui/ui_control_members.cpp
-std::uint32_t __fastcall UI_CopyWords_418fb0(std::uint16_t* to, const std::uint16_t* from,
+std::uint16_t* __fastcall UI_CopyWords_418fb0(std::uint16_t* to, const std::uint16_t* from,
                                              std::uint32_t count);  // framework/framework_small.cpp
 }  // namespace s3re::game
 

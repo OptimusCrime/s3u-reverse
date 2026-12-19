@@ -248,8 +248,8 @@ std::uint32_t __fastcall CMapFile_ReleaseChunk(CMapFile* self, void* /*edx*/, st
 // Purpose: puts a chunk that exists only in memory into the cache (the
 // random map dialog adds its parameters this way).
 std::uint32_t __fastcall CMapFile_AddChunk(CMapFile* self, void* /*edx*/, std::uint32_t type,
-                                           std::uint32_t subIndex, const std::uint8_t* data) {
-    const std::uint32_t size = reinterpret_cast<const ChunkHeader*>(data)->size;
+                                           std::uint32_t subIndex, const ChunkHeader* data) {
+    const std::uint32_t size = data->size;
     std::uint32_t key = fileformats::ChunkKey(type, subIndex);
     auto* buffer = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(size));
     if (buffer == nullptr) {

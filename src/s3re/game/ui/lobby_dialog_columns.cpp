@@ -64,7 +64,7 @@
 
 namespace s3re::game {
 // framework/framework_small.cpp
-std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
+RECT* __stdcall Lobby_ScaleBy4_44c450(RECT* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
 }  // namespace s3re::game
 
@@ -92,10 +92,10 @@ constexpr std::uint32_t kMaxRows = 5;
 void PlacePart(ui::CScreenElement* part, std::int32_t left, std::int32_t top, std::int32_t right,
                std::int32_t bottom) {
     RECT rect;
-    const std::uint32_t scaled = S3RE_CALL(cols::kScaleRect, Lobby_ScaleBy4_44c450)(
-        reinterpret_cast<std::uint32_t*>(&rect), static_cast<std::uint32_t>(left), static_cast<std::uint32_t>(top),
+    const RECT* const scaled = S3RE_CALL(cols::kScaleRect, Lobby_ScaleBy4_44c450)(
+        &rect, static_cast<std::uint32_t>(left), static_cast<std::uint32_t>(top),
         static_cast<std::uint32_t>(right), static_cast<std::uint32_t>(bottom));
-    part->SetRect(reinterpret_cast<const RECT*>(static_cast<std::uintptr_t>(scaled)));
+    part->SetRect(scaled);
 }
 
 // The parts of a private chat's column.

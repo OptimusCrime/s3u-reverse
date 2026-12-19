@@ -45,7 +45,7 @@ using LoadSaveGameFn = void(__fastcall*)(CLogicThread* self, void* edx, CMapFile
 extern LoadSaveGameFn Original_CLogicThread_LoadSaveGame;
 
 using AddChunkFn = std::uint32_t(__fastcall*)(CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex,
-                                              const std::uint8_t* data);
+                                              const fileformats::ChunkHeader* data);
 using MapFileVoidFn = void(__fastcall*)(CMapFile* self, void* edx);
 extern AddChunkFn Original_CMapFile_AddChunk;
 extern MapFileVoidFn Original_CMapFile_SetMemoryOnly;
@@ -447,7 +447,8 @@ CMapFile* MemoryFile(const std::vector<Chunk>& chunks) {
     CMapFile* file = NewMapFile();
     Original_CMapFile_SetMemoryOnly(file, nullptr);
     for (const Chunk& chunk : chunks) {
-        Original_CMapFile_AddChunk(file, nullptr, chunk.type, chunk.sub, chunk.bytes.data());
+        Original_CMapFile_AddChunk(file, nullptr, chunk.type, chunk.sub,
+                                   reinterpret_cast<const fileformats::ChunkHeader*>(chunk.bytes.data()));
     }
     return file;
 }

@@ -133,7 +133,7 @@ std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void* edx, std::ui
 void __fastcall StringVector_BaseCopy(VectorBase* self, void* edx, const s3re::watcom::VectorBase* from);  // string_vector.cpp
 std::uint32_t __fastcall RunningSessionVector_BareResize(VectorBase* self, void* edx,
                                                          std::uint32_t n);  // running_session_vector.cpp
-std::uint32_t __fastcall LobbyImageDescription_Copy(std::uint32_t self, void* edx, const s3re::game::lobby::ImageDescription* other);  // below
+s3re::game::lobby::ImageDescription* __fastcall LobbyImageDescription_Copy(s3re::game::lobby::ImageDescription* self, void* edx, const s3re::game::lobby::ImageDescription* other);  // below
 std::uint32_t __fastcall LobbyPlayerVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
 std::uint32_t __fastcall LobbyGroupVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
 std::uint32_t __fastcall LobbyPrivateChatVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
@@ -223,7 +223,7 @@ void CopyConstruct(ChatMessage* to, const ChatMessage* from, std::uint32_t alloc
 void CopyConstruct(StatusMessage* to, const StatusMessage* from, std::uint32_t /*allocator*/) { *to = *from; }
 void CopyConstruct(GameChunk* to, const GameChunk* from, std::uint32_t /*allocator*/) { *to = *from; }
 void CopyConstruct(ImageDescription* to, const ImageDescription* from, std::uint32_t /*allocator*/) {
-    S3RE_CALL(kImageDescriptionCopy, LobbyImageDescription_Copy)(Word(to), nullptr, from);
+    S3RE_CALL(kImageDescriptionCopy, LobbyImageDescription_Copy)(to, nullptr, from);
 }
 
 void AssignElement(Group* to, const Group* from) { to->Assign(from); }
@@ -571,8 +571,8 @@ std::uint32_t __fastcall LobbyGroupVector_Insert(VectorBase* self, void*, const 
 
 // Purpose: Copy constructor of an image description (the lobby's banner:
 // its id, its version and its file's name).
-std::uint32_t __fastcall LobbyImageDescription_Copy(std::uint32_t self, void*, const s3re::game::lobby::ImageDescription* other) {
-    auto* const to = PointerTo<ImageDescription>(self);
+s3re::game::lobby::ImageDescription* __fastcall LobbyImageDescription_Copy(s3re::game::lobby::ImageDescription* self, void*, const s3re::game::lobby::ImageDescription* other) {
+    ImageDescription* const to = self;
     const auto* const from = other;
     to->id = from->id;
     to->second = from->second;
@@ -1085,12 +1085,12 @@ bool CompareAll(test::Context& ctx, const Ours& ours, int cases) {
         ok &= kit::Compare(
             ctx, "Record18Copy", cases, records,
             [&](std::uintptr_t base, test::Rng& r) {
-                return Original_LobbyImageDescription_Copy(static_cast<std::uint32_t>(base + kResult), nullptr,
-                                              reinterpret_cast<const s3re::game::lobby::ImageDescription*>(base + kSelfBlock + kRecord18Size * r.Below(5)));
+                return Word(Original_LobbyImageDescription_Copy(reinterpret_cast<ImageDescription*>(base + kResult), nullptr,
+                                              reinterpret_cast<const s3re::game::lobby::ImageDescription*>(base + kSelfBlock + kRecord18Size * r.Below(5))));
             },
             [&](std::uintptr_t base, test::Rng& r) {
-                return LobbyImageDescription_Copy(static_cast<std::uint32_t>(base + kResult), nullptr,
-                                     reinterpret_cast<const s3re::game::lobby::ImageDescription*>(base + kSelfBlock + kRecord18Size * r.Below(5)));
+                return Word(LobbyImageDescription_Copy(reinterpret_cast<ImageDescription*>(base + kResult), nullptr,
+                                     reinterpret_cast<const s3re::game::lobby::ImageDescription*>(base + kSelfBlock + kRecord18Size * r.Below(5))));
             },
             0xffffffffu, &Effect);
     }

@@ -106,7 +106,7 @@ namespace s3re::game {
 // framework/directx_play.cpp
 const msvc6::String* __fastcall DirectX_CPlayer_GetName(framework::CPlayer* self, void*);
 // framework/framework_small.cpp
-std::uint32_t __fastcall WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity, std::uint32_t b);
+watcom::IntVector* __fastcall WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity, std::uint32_t b);
 // net/net_player_setup.cpp
 void __fastcall DirkPlayer_RefreshSlots(DirkPlayer*, void*);
 // ui/game_player_setup_net_data.cpp

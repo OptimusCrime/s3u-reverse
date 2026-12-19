@@ -110,6 +110,53 @@ Ranked by functions that become clean per unit of risk and work.
    calls are arguments of typed calls whose parameter is `std::uint32_t`
    for a pointer: retype those parameters (`retype.py`), rerun
    `chains.py`, `unused_helpers.py`. About +1 %.
+   First pass (2026-12-19): the 204 items are not one root but a long
+   tail of small ones, file by file; fewer than half are "an integer
+   parameter that is really a pointer". Done: `CMapFile_AddChunk`'s data
+   -> `const ChunkHeader*` (callers pass `&chunk.header`;
+   `ChunkHeader` added to `class_methods.py`'s TYPES),
+   `Lobby_CLobbyProtocol_ReceiveData`'s data -> `const void*`,
+   `Net_IsvListFirst20`'s self -> `SkipListIterBase*`,
+   `LobbyImageDescription_Copy` self/result -> `ImageDescription*`,
+   `Lobby_ScaleBy4_44c450` -> `RECT* (RECT* out, ...)` (its three callers
+   lost their casts), results returning self as a number ->
+   their pointer (`WCIntVector_Construct`, `WCIntVector_ConstructBare`,
+   `UI_CopyWords_418fb0`), `DpName`'s names -> `char*`, and the local
+   forwarders `CallThis` (console_patch_runner, game_settings_remote_setup)
+   / two `CallOn`s (prepare_draw_data) -> typed `S3RE_CALL`s; helpers
+   deleted by `unused_helpers.py` (5, 3 put under tests). Measure
+   81.07 % -> 81.28 % (10142 -> 10133 functions, 8222 -> 8236 clean,
+   casts 2490 -> 2460); this family 204 -> 185 items.
+   Left, by kind (`cast_patterns.py --show pointer-to-number`):
+   - **allocator / leftover-register bytes** (`static_cast<std::uint8_t>(Word(x))`,
+     `(Word(x) & 0xffffff00) | al`: about 20 of the items, console_patch_keys,
+     ftp_thread_construct, lobby_address_parse, lobby_client_records,
+     menu_net_thread*, skiplist_nodes2, win32_structured_exception,
+     lobby_manager_members, drawer_surface_setup, lobby_session,
+     win32_registry): sweep 8, the documented-exception helper;
+   - **folded functions** (`S3RE_CALL_AS`, `S3RE_CALL_FOLDED_RET`,
+     `LobbyClient_CGroup_GetText` on a `DirkPlayer`,
+     `CMessageQueue_vf02` in ui_image_draws, `GetDword84`, which
+     `class_methods.py` gives `GameConfig` as `CMapFile*` because the
+     folded getter 0x412340 was typed for another class: config +0x84 is
+     the sound format number 1/2/4): sweep 4;
+   - **duplicate structs for one class**: `DrawMessageLine` (draw data)
+     = `MessageLine` (logic thread), `DrawExtraSprite` = `LogicRecord24`
+     (twice) = draw_data.cpp's byte rows; unify them, then the last two
+     `CallOn`s of prepare_draw_data (`MessageLine_Assign`,
+     `MapEffects_CollectVisible`) become typed calls and `U` goes;
+   - **Watcom skip-list nodes as numbers** (skiplist_ops, `Node` =
+     `std::uint32_t*`, `NewNode`/`DeleteNode` taking numbers): a typed
+     node struct for the whole file;
+   - `CSoundData_Open`'s window (HWND; the callers' `CDrawer::window` is a
+     `void*`): retype together with `SetCooperativeLevel`/
+     `TryPriorityLevel`/`OpenDirectSound` and the field;
+   - the map file's chunk dictionaries store buffer pointers as dword
+     values (`BufferValue`/`BufferOf` in map_file.cpp): a typed value
+     slot;
+   - views (vtable slot calls in game_player_setup_net_data,
+     menu_thread_start), Win32 `PostMessage`/`SetWindowLong` arguments
+     (API boundary), and the rest per file.
 4. **Folded functions with several signatures** (`S3RE_CALL_AS` 71 +
    forwarders 19): decide how to declare one address under several C++
    types (for example a typed alias per signature, defined in the direct

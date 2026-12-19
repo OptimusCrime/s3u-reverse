@@ -63,7 +63,7 @@ namespace s3re::game {
 // fileformats/map_file.cpp
 // framework/directx_draw.cpp
 // framework/framework_small.cpp
-std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
+RECT* __stdcall Lobby_ScaleBy4_44c450(RECT* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
 // framework/game_config_fields.cpp
 fileformats::CMapFile* __fastcall GetMemberDword84(const void* self, void*);
@@ -95,12 +95,9 @@ constexpr std::uint32_t kBriefingRect[4] = {20, 87, 80, 127};
 
 // The ScaleBy4 rectangle (copied from its result, as the original does).
 RECT ScaledRect(const std::uint32_t (&r)[4]) {
-    std::uint32_t scaled[4];
-    const std::uint32_t* result =
-        reinterpret_cast<std::uint32_t*>(S3RE_CALL(kScaleBy4, Lobby_ScaleBy4_44c450)(scaled, r[0], r[1], r[2], r[3]));
-    RECT rect;
-    std::memcpy(&rect, result, sizeof(rect));
-    return rect;
+    RECT scaled;
+    const RECT* const result = S3RE_CALL(kScaleBy4, Lobby_ScaleBy4_44c450)(&scaled, r[0], r[1], r[2], r[3]);
+    return *result;
 }
 
 // RGB555 -> RGB565 on a 0xf800 surface.
