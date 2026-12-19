@@ -74,7 +74,9 @@ using EmergencyFn = void(__fastcall*)(const std::uint16_t* player, const std::ui
 // Player::race of a player of g_aiWorld (the number is not range-checked).
 std::int32_t PlayerRace(std::uint8_t number) { return (&g_aiWorld.get()->players[0])[number].race; }
 
+#if S3RE_WITH_TESTS
 void CallStep(std::uintptr_t address, EconomyAgent* self) { reinterpret_cast<AgentStepFn>(address)(self, nullptr); }
+#endif  // S3RE_WITH_TESTS
 
 bool HasBasicEconomy() {
     return S3RE_CALL(kHasBasicEconomy, AI_HasBasicEconomy)() != 0;
@@ -119,7 +121,7 @@ S3RE_HOOK(0x0056aa60, T_ECONOMY_AGENT_UpdateMaterialShortages, decltype(&T_ECONO
 void __fastcall T_ECONOMY_AGENT_Run(EconomyAgent* self, void* /*edx*/) {
     self->area = static_cast<std::uint16_t>(g_aiPlayer.get()->area);
     self->race = PlayerRace(g_aiPlayerNumber);
-    CallStep(CallAddress(S3RE_CALL(kTakeAreaSnapshot, T_ECONOMY_AGENT_TakeAreaSnapshot)), self);
+    S3RE_CALL(kTakeAreaSnapshot, T_ECONOMY_AGENT_TakeAreaSnapshot)(self, nullptr);
     self->ConsiderBuildings();
     ++self->run_count;
     if (static_cast<std::int32_t>(self->run_count) <= static_cast<std::int32_t>(g_aiPlayerNumber + kRunsBetweenActions)) {

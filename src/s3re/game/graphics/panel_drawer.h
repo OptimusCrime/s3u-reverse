@@ -49,19 +49,7 @@ constexpr std::uint32_t kNoImage = 0xffffffff;   // an empty slot of an image ta
 using Rect = gfx::ClipRect;
 static_assert(sizeof(Rect) == 16);
 
-// A pointer as the dword the original passes.
-template <typename T>
-std::uint32_t U(T* pointer) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(pointer));
-}
 
-// A __thiscall of an S3.EXE function with dword arguments (as __fastcall
-// with the dummy EDX, see hooks.h).
-template <typename... Args>
-std::uint32_t ThisCall(std::uintptr_t address, std::uint32_t self, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(std::uint32_t, std::uint32_t, decltype(static_cast<std::uint32_t>(args))...);
-    return reinterpret_cast<Fn>(address)(self, 0, static_cast<std::uint32_t>(args)...);
-}
 
 // The image of a slot (1..36) of the goods grid; slot 0 reads the dword
 // before the table, as the original does (0x6a5714).

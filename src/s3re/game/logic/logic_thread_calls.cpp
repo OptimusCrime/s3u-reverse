@@ -91,18 +91,6 @@ constexpr std::uint32_t kPollOnce = 1;                    // CLobbyManager::Upda
 constexpr std::uint32_t kReleaseOne = 1;
 constexpr std::uint32_t kDeleteObject = 1;                // the deleting destructor's flag
 
-using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using Member1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t value);
-using Member2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
-
-std::uint32_t Call(void* self, std::uintptr_t address) {
-    return reinterpret_cast<MemberFn>(address)(self, nullptr);
-}
-
-std::uint32_t Call(void* self, std::uintptr_t address, std::uint32_t value) {
-    return reinterpret_cast<Member1Fn>(address)(self, nullptr, value);
-}
-
 }  // namespace
 
 using ThreadVoidFn = void(__fastcall*)(CLogicThread* self, void* edx);
@@ -122,32 +110,34 @@ S3RE_HOOK(0x0053dab0, CLogicThread_OnExit, decltype(&CLogicThread_OnExit), Origi
 std::uint32_t __fastcall CLogicThread_TakeDrawRequest(CLogicThread* self, void* /*edx*/) {
     void* event = self->draw_request_event;
     const auto signalled = static_cast<std::uint8_t>(static_cast<framework::CWaitable*>(event)->Virtual().Wait(0, 0));
-    Call(self->draw_request_event, CallAddress(S3RE_CALL(kEventReset, Win32_CEvent_Reset)));
+    S3RE_CALL(kEventReset, Win32_CEvent_Reset)(self->draw_request_event, nullptr);
     return signalled;
 }
 
 // Purpose: Polls the lobby (multiplayer over the Blue Byte lobby) once per
 // step when it is connected.
 void __fastcall CLogicThread_UpdateLobby(CLogicThread* self, void* /*edx*/) {
-    if (self->lobby == nullptr || static_cast<std::uint8_t>(Call(self->lobby, CallAddress(S3RE_CALL(kLobbyConnected, LobbyClient_CLobbyClient_IsLoggedIn)))) == 0) {
+    if (self->lobby == nullptr ||
+        static_cast<std::uint8_t>(S3RE_CALL(kLobbyConnected, LobbyClient_CLobbyClient_IsLoggedIn)(
+            static_cast<lobby::LobbyClient*>(self->lobby), nullptr)) == 0) {
         return;
     }
-    Call(self->lobby_client, CallAddress(S3RE_CALL(kLobbyUpdate, game::ui::CLobbyManager_Update)), kPollOnce);
-    Call(self, CallAddress(S3RE_CALL(kPollLobbyStatus, CLogicThread_PollLobbyStatus)));
-    Call(self, CallAddress(S3RE_CALL(kPollLobbyChat, CLogicThread_PollLobbyChat)));
+    S3RE_CALL(kLobbyUpdate, game::ui::CLobbyManager_Update)(self->lobby_client, nullptr, kPollOnce);
+    S3RE_CALL(kPollLobbyStatus, CLogicThread_PollLobbyStatus)(self, nullptr);
+    S3RE_CALL(kPollLobbyChat, CLogicThread_PollLobbyChat)(self, nullptr);
 }
 
 // Purpose: The logic thread's shutdown: stops the music and the tick
 // timer, releases the graphics lock, frees the draw data and deletes the
 // computer players.
 void __fastcall CLogicThread_OnExit(CLogicThread* self, void* /*edx*/) {
-    Call(&self->wait_set.waitables, CallAddress(S3RE_CALL(kClearAndDestroy, watcom::WCIsvSListBase_ClearAndDestroy)));
-    Call(self, CallAddress(S3RE_CALL(kStopMusic, CLogicThread_StopMusic)));
-    Call(self->timer, CallAddress(S3RE_CALL(kTimerStop, Win32_CTimer_Stop)));
-    Call(g_graphicsDataLock.get(), CallAddress(S3RE_CALL(kSemaphoreRelease, Win32_CSemaphore_Release)), kReleaseOne);
-    Call(self, CallAddress(S3RE_CALL(kGameThreadOnExit, DirectX_CGameThread_OnExit)));
+    S3RE_CALL(kClearAndDestroy, watcom::WCIsvSListBase_ClearAndDestroy)(&self->wait_set.waitables, nullptr);
+    S3RE_CALL(kStopMusic, CLogicThread_StopMusic)(self, nullptr);
+    S3RE_CALL(kTimerStop, Win32_CTimer_Stop)(static_cast<framework::CTimer*>(self->timer), nullptr);
+    S3RE_CALL(kSemaphoreRelease, Win32_CSemaphore_Release)(g_graphicsDataLock.get(), nullptr, kReleaseOne);
+    S3RE_CALL(kGameThreadOnExit, DirectX_CGameThread_OnExit)(self, nullptr);
     if (void* data = self->draw_data; data != nullptr) {
-        Call(data, CallAddress(S3RE_CALL(kDrawDataDestroy, DrawData_Destroy)));
+        S3RE_CALL(kDrawDataDestroy, DrawData_Destroy)(static_cast<DrawDataView*>(data), nullptr);
         msvc6::GameOperatorDelete(data);
     }
     self->draw_data = nullptr;
@@ -318,7 +308,7 @@ void __fastcall WrongOnExit(CLogicThread* self, void* edx) {
 std::uint32_t __fastcall WrongTakeDrawRequest(CLogicThread* self, void* edx) {
     void* event = self->draw_request_event;
     const std::uint32_t signalled = static_cast<framework::CWaitable*>(event)->Virtual().Wait(0, 0);
-    Call(self->draw_request_event, kEventReset);
+    S3RE_CALL(kEventReset, Win32_CEvent_Reset)(self->draw_request_event, nullptr);
     (void)edx;
     return signalled;
 }

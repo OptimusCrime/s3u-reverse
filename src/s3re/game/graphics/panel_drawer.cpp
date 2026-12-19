@@ -502,7 +502,7 @@ S3RE_HOOK(0x004b4d00, CDrawer_DrawPanel, DrawPanelFn, Original_CDrawer_DrawPanel
 void __fastcall CDrawer_DrawPanel(CDrawer* self, void* /*edx*/, DrawDataView* data) {
     panel::PanelDrawer drawer(self, data);
     std::uint8_t allocator = 0;
-    panel::ThisCall(CallAddress(S3RE_CALL(kStringDefault, msvc6::String_Default)), panel::U(&drawer.name_), panel::U(&allocator));
+    S3RE_CALL(kStringDefault, msvc6::String_Default)(&drawer.name_, nullptr, &allocator);
 
     // 0x4b4db7..0x4b4ddd: draw this frame and the next one after a request.
     bool draw = false;
@@ -528,7 +528,7 @@ void __fastcall CDrawer_DrawPanel(CDrawer* self, void* /*edx*/, DrawDataView* da
         drawer.DrawMenu11();
     }
     drawer.DrawButtonRow();
-    panel::ThisCall(CallAddress(S3RE_CALL(kStringDestroy, msvc6::String_Destroy)), panel::U(&drawer.name_));
+    S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(&drawer.name_, nullptr);
 }
 
 }  // namespace s3re::game

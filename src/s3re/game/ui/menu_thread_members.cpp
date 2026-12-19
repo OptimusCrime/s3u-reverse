@@ -270,11 +270,13 @@ template <typename F>
 std::uint32_t Call0(F function, std::uintptr_t self) {
     return reinterpret_cast<Member0>(function)(self, nullptr);
 }
+#if S3RE_WITH_TESTS
 template <typename F>
 std::uint32_t Call5(F function, std::uintptr_t self, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d,
                     std::uint32_t e) {
     return reinterpret_cast<Member5>(function)(self, nullptr, a, b, c, d, e);
 }
+#endif  // S3RE_WITH_TESTS
 
 
 CDrawThread* Thread(std::uintptr_t self) {

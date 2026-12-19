@@ -378,7 +378,7 @@ String* __fastcall MenuDrawThread_PromptForCD(menus::CDrawThread* self, void*, S
                 GameDebugLog(texts::kCdCheck2, which, 0);
                 const String& marker = g_amazonsCdMarker.get();
                 const char* markerText = marker.ptr != nullptr ? marker.ptr : &g_stringNullBuffer.get()[0];
-                found = CallStd(S3RE_CALL(kProtectCD, ProtectCD_RunEmbeddedCheck), markerText, kProtectCookie) != 0;
+                found = static_cast<std::uint32_t>(S3RE_CALL(kProtectCD, ProtectCD_RunEmbeddedCheck)(markerText, kProtectCookie)) != 0;
                 const std::uint32_t foundFlag = found ? 1u : 0u;
                 GameDebugLog(texts::kCdCheck3, kAmazonsCD, static_cast<std::uint32_t>(self->unk148),
                              foundFlag);

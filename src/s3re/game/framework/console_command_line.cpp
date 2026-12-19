@@ -156,7 +156,7 @@ void __fastcall CConsoleThread_ParseCommandLine(ConsoleThreadFields* self, void*
         PrintHelp();
     }
     msvc6::detail::Erase(&line, 0, msvc6::detail::Npos());
-    CallThis<std::uint32_t>(S3RE_CALL(kTidy, msvc6::String_Tidy), &line, 1u);
+    S3RE_CALL(kTidy, msvc6::String_Tidy)(&line, nullptr, 1u);
 }
 
 using ParseFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);

@@ -254,7 +254,7 @@ void __fastcall Lobby_ForgetLogin(CLogonDialog* self, void*, std::uint32_t close
     first.Erase(0u, msvc6::detail::Npos());
     msvc6::detail::TidyFreeReturningEax(&first);
     second.Erase(0u, msvc6::detail::Npos());
-    CallThis<std::uint32_t>(S3RE_CALL(kTidy, msvc6::String_Tidy), &second, 1u);
+    S3RE_CALL(kTidy, msvc6::String_Tidy)(&second, nullptr, 1u);
 }
 
 using ForgetLoginFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t close);

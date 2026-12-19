@@ -195,13 +195,6 @@ R CallThis(F address, const void* self, Args... args) {
     return reinterpret_cast<Fn>(address)(self, nullptr, static_cast<std::uint32_t>(args)...);
 }
 
-// The concatenations: ECX = the result, EDX = the left operand, the right
-// one on the stack.
-template <typename Left, typename Right, typename F>
-void Concat(F address, String* result, const Left* left, const Right* right) {
-    using Fn = String*(__fastcall*)(String*, const Left*, const Right*);
-    reinterpret_cast<Fn>(address)(result, left, right);
-}
 
 template <typename T>
 std::uint32_t AddressOf(const T* p) {
@@ -287,7 +280,7 @@ bool OpenSavegame(GameSettings* self) {
         msvc6::Join(&base, &g_gameFolder.get(), &folder);
         WithStringLive(&base, [&] {  // state 7
             String withGuid{};
-            Concat(S3RE_CALL(kConcatChars2, msvc6::String_ConcatChars2), &withGuid, &base, guidText);
+            S3RE_CALL(kConcatChars2, msvc6::String_ConcatChars2)(&withGuid, &base, guidText);
             WithStringLive(&withGuid, [&] {  // state 8
                 String path{};
                 msvc6::Join(&path, &withGuid, texts::kMultiplayerSaveExtension.c_str());

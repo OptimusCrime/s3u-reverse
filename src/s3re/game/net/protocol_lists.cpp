@@ -104,9 +104,11 @@ constexpr std::uintptr_t kPlayerIndexAssign = 0x00606ae0;
 using This1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 
 
+#if S3RE_WITH_TESTS
 std::uint32_t Address(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
+#endif  // S3RE_WITH_TESTS
 
 MessageVector* Messages(void* self) {
     return static_cast<MessageVector*>(self);

@@ -41,12 +41,6 @@ inline std::uint32_t CallThis(F fn, S self, A... args) {
     return reinterpret_cast<Fn>(fn)(Arg(self), nullptr, Arg(args)...);
 }
 
-// A stdcall function (no `this`).
-template <typename F, typename... A>
-inline std::uint32_t CallStd(F fn, A... args) {
-    using Fn = std::uint32_t(__stdcall*)(decltype(Arg(args))...);
-    return reinterpret_cast<Fn>(fn)(Arg(args)...);
-}
 
 // A cdecl function.
 template <typename F, typename... A>
