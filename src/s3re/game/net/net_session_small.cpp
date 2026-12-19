@@ -93,7 +93,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
 }  // namespace s3re::game
 namespace s3re::msvc6 {
-void Crt_OperatorDelete();  // msvc6/crt_heap.cpp
+std::uint32_t __cdecl Crt_OperatorDelete(void* block);  // msvc6/crt_heap.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {

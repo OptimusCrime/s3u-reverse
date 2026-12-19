@@ -51,11 +51,12 @@ using DeleteFn = std::uint32_t(__cdecl*)(void* block);
 
 void* __cdecl Crt_OperatorNew(std::uint32_t size);
 void* __cdecl Crt_Malloc(std::uint32_t size);
-void Crt_OperatorDelete();
+std::uint32_t __cdecl Crt_OperatorDelete(void* block);
 
 S3RE_HOOK(0x0061efb9, Crt_OperatorNew, decltype(&Crt_OperatorNew), Original_Crt_OperatorNew, Crt_OperatorNew);
 S3RE_HOOK(0x00621784, Crt_Malloc, decltype(&Crt_Malloc), Original_Crt_Malloc, Crt_Malloc);
-S3RE_HOOK_NAKED(0x0061e4ef, Crt_OperatorDelete, DeleteFn, Original_Crt_OperatorDelete, Crt_OperatorDelete);
+S3RE_HOOK_NAKED(0x0061e4ef, Crt_OperatorDelete, decltype(&Crt_OperatorDelete), Original_Crt_OperatorDelete,
+                Crt_OperatorDelete);
 
 // Purpose: The game's operator new: a heap block (null only when the new
 // handler gives up).
@@ -71,7 +72,7 @@ void* __cdecl Crt_Malloc(std::uint32_t size) {
 
 // Purpose: The game's operator delete: gives the block back to the heap
 // (free), EAX as free leaves it.
-__declspec(naked) void Crt_OperatorDelete() {
+__declspec(naked) std::uint32_t __cdecl Crt_OperatorDelete(void* /*block*/) {
     __asm {
         push dword ptr [esp + 4]  // block
         call dword ptr [g_freeTarget]
@@ -156,12 +157,12 @@ std::uint32_t __cdecl WrongCrtDelete(void* block) {
 }  // namespace
 
 S3RE_TEST(CrtHeap_MatchOriginal) {
-    CompareHeap(ctx, &Crt_OperatorNew, &Crt_Malloc, reinterpret_cast<DeleteFn>(&Crt_OperatorDelete));
+    CompareHeap(ctx, &Crt_OperatorNew, &Crt_Malloc, &Crt_OperatorDelete);
 }
 
 S3RE_TEST(CrtHeap_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 0x5E240002, true);
-    CompareHeap(probe, &Crt_OperatorNew, &WrongCrtMalloc, reinterpret_cast<DeleteFn>(&Crt_OperatorDelete));
+    CompareHeap(probe, &Crt_OperatorNew, &WrongCrtMalloc, &Crt_OperatorDelete);
     S3RE_EXPECT(probe.failures() > 0);
     test::Context probe2(ctx.name(), 0x5E240003, true);
     CompareHeap(probe2, &Crt_OperatorNew, &Crt_Malloc, &WrongCrtDelete);

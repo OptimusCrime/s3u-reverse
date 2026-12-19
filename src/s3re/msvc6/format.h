@@ -8,12 +8,12 @@
 
 namespace s3re::msvc6 {
 
-void __cdecl Crt_sprintf();  // msvc6/crt_format.cpp (naked, passes its arguments on)
+std::int32_t __cdecl Crt_sprintf(char* buffer, const char* format, ...);  // msvc6/crt_format.cpp (naked, passes its arguments on)
 
 template <typename... Args>
 int Sprintf(char* buffer, const char* format, Args... args) {
     static_assert((... && std::is_scalar_v<Args>), "pass numbers and plain pointers");
-    return S3RE_CALL_AS(0x0061f27e, Crt_sprintf, int(__cdecl*)(char*, const char*, ...))(buffer, format, args...);
+    return S3RE_CALL(0x0061f27e, Crt_sprintf)(buffer, format, args...);
 }
 
 }  // namespace s3re::msvc6

@@ -252,7 +252,7 @@ std::uint32_t __fastcall CNetThread_CorrectExecuteTo(net::NetThread* self, void*
                             const net::CRequestType* const request = RequestAt(&self->requests_sorted, i);
                             S3RE_CALL(kOnNetRequest, tooling::OnNetRequestWithTooling)(
                                 self, nullptr,
-                                reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(request->packet)),
+                                request->packet,
                                 self->local_index);
                         }
                     } else {

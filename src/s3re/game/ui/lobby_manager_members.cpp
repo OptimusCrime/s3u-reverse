@@ -158,7 +158,7 @@ void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/crt_heap.cpp
-void Crt_OperatorDelete();
+std::uint32_t __cdecl Crt_OperatorDelete(void* block);
 // msvc6/host_crt_locale.cpp
 unsigned char* __cdecl HostCrt_Mbsupr(unsigned char* text);
 }  // namespace s3re::msvc6

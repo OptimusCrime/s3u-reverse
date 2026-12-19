@@ -29,7 +29,7 @@ namespace s3re::msvc6 {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 void* __cdecl Crt_OperatorNew(std::uint32_t size);                     // msvc6/crt_heap.cpp
-void Crt_OperatorDelete();                                             // msvc6/crt_heap.cpp (naked)
+std::uint32_t __cdecl Crt_OperatorDelete(void* block);                                             // msvc6/crt_heap.cpp (naked)
 void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);  // msvc6/crt_strings.cpp
 void __cdecl Std_Xlen();                                               // msvc6/std_xthrow.cpp
 void __cdecl Std_Xran();                                               // msvc6/std_xthrow.cpp

@@ -381,17 +381,11 @@ std::uint32_t __fastcall MenuDrawThread_CreateDrawer(menus::CDrawThread* self, v
 // Messages and results
 // ---------------------------------------------------------------------------
 
-namespace {
-
-// The thread from its CScreen's element.
-CDrawThread* FromElement(std::uintptr_t element) { return reinterpret_cast<CDrawThread*>(element - kElementPart); }
-
-}  // namespace
-
 // Purpose: Ends a playing video on message 0x10 (probably a mouse click);
 // other messages go to the screen.
-std::uint32_t __fastcall MenuDrawThread_OnMessage10(std::uintptr_t element, void*, ui::Message message) {
-    CDrawThread* const self = FromElement(element);
+std::uint32_t __fastcall MenuDrawThread_OnMessage10(ui::ElementThis<menus::CDrawThread>* element, void*,
+                                                    ui::Message message) {
+    CDrawThread* const self = ui::ObjectFromElement(element);
     if (self->menuState == kStateVideo) {
         return (self->OnVideoFinished() & 0xffffff00u) |
                1;  // AL = 1, the rest left over
@@ -401,8 +395,9 @@ std::uint32_t __fastcall MenuDrawThread_OnMessage10(std::uintptr_t element, void
 
 // Purpose: Ends a playing video on a key press (not Alt); other keys go to
 // the screen.
-std::uint32_t __fastcall MenuDrawThread_OnKeyDown(std::uintptr_t element, void*, ui::Message message) {
-    CDrawThread* const self = FromElement(element);
+std::uint32_t __fastcall MenuDrawThread_OnKeyDown(ui::ElementThis<menus::CDrawThread>* element, void*,
+                                                  ui::Message message) {
+    CDrawThread* const self = ui::ObjectFromElement(element);
     if (message.key != kKeyMenu && self->menuState == kStateVideo) {
         return (self->OnVideoFinished() & 0xffffff00u) | 1;
     }
@@ -1217,7 +1212,8 @@ std::uint32_t __fastcall WrongOnExit(std::uintptr_t self, void* edx) {
     return result;
 }
 std::uint32_t __fastcall WrongOnKeyDown(std::uintptr_t element, void* edx, ui::Message message) {
-    return MenuDrawThread_OnMessage10(element, edx, message);  // Alt ends the video too
+    return MenuDrawThread_OnMessage10(static_cast<ui::ElementThis<menus::CDrawThread>*>(test::AnyPointer(element)), edx,
+                                      message);  // Alt ends the video too
 }
 std::uint32_t __fastcall WrongModalResult(std::uintptr_t self, void*, std::uint32_t, std::uint32_t, std::uint32_t,
                                           std::uint32_t code, std::uint32_t) {

@@ -33,7 +33,7 @@ std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self,
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/crt_heap.cpp
-void Crt_OperatorDelete();
+std::uint32_t __cdecl Crt_OperatorDelete(void* block);
 // msvc6/string.cpp
 void __fastcall String_Destroy(String* self, void*);
 void __fastcall String_Tidy(String* self, void*, std::uint32_t built);

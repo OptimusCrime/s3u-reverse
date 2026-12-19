@@ -56,7 +56,7 @@
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/crt_format.cpp
-void __cdecl Crt_sprintf();
+std::int32_t __cdecl Crt_sprintf(char* buffer, const char* format, ...);
 // msvc6/crt_misc.cpp
 std::int32_t __cdecl Crt_atoi(const char* text);
 // msvc6/string.cpp

@@ -109,7 +109,7 @@ std::uint32_t __fastcall LobbyMessageBlockVector_InsertAt(::s3re::watcom::Vector
                                                           const ::s3re::game::framework::CLMMessageBlock* value);  // watcom/protocol_vectors.cpp
 }  // namespace s3re::watcom
 namespace s3re::msvc6 {
-void Crt_OperatorDelete();  // msvc6/crt_heap.cpp
+std::uint32_t __cdecl Crt_OperatorDelete(void* block);  // msvc6/crt_heap.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {

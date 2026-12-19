@@ -73,7 +73,7 @@ std::uint32_t __fastcall StringVectorDestructor_409d50(VectorBase* self, void*);
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/crt_format.cpp
-void __cdecl Crt_sprintf();
+std::int32_t __cdecl Crt_sprintf(char* buffer, const char* format, ...);
 // msvc6/crt_heap.cpp
 void* __cdecl Crt_OperatorNew(std::uint32_t size);
 // msvc6/string_search.cpp
@@ -122,16 +122,15 @@ static_assert(sizeof(ServerInfoArgs) == 0x58);
 static_assert(offsetof(ServerInfoArgs, banner) == 0x34 + 0xc);
 
 void SetCells(CLobbyDialog* self, const ServerInfoArgs& a) {
-    using SprintfFn = int(__cdecl*)(char*, const char*, ...);
     const bool known = a.stats[0] != 0;
     char buffer[256];
     if (!known) {
-        S3RE_CALL_AS(si::kSprintf, msvc6::Crt_sprintf, SprintfFn)(buffer,
+        S3RE_CALL(si::kSprintf, msvc6::Crt_sprintf)(buffer,
                                                                   texts::kDash.c_str());  // once, for every cell
     }
     for (int k = 0; k < 6; ++k) {
         if (known) {
-            S3RE_CALL_AS(si::kSprintf, msvc6::Crt_sprintf, SprintfFn)(buffer, texts::kIntFormat.c_str(), a.stats[k]);
+            S3RE_CALL(si::kSprintf, msvc6::Crt_sprintf)(buffer, texts::kIntFormat.c_str(), a.stats[k]);
         }
         // The first four numbers start with _Tidy(false), the rest (and
         // every "-") with string(allocator).

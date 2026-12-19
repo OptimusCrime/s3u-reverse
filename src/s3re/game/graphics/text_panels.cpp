@@ -108,6 +108,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "hooks.h"
+#include "msvc6/format.h"
 #include "msvc6/string.h"
 
 #include <cstdint>
@@ -181,7 +182,6 @@ constexpr float kHundredth = 0.01f;                      // 0x658ad8
 
 using DrawTextFFn = TextRect*(__cdecl*)(void* self, TextRect* result, std::int32_t font, const TextRect* rect,
                                         std::uint32_t flags, const char* format, ...);
-using SprintfFn = int(__cdecl*)(char* buffer, const char* format, ...);
 
 std::uint8_t* At(std::uint32_t address) {
     return reinterpret_cast<std::uint8_t*>(static_cast<std::uintptr_t>(address));
@@ -781,7 +781,7 @@ void __fastcall CDrawer_PanelPercent(CDrawer* self, void* /*edx*/, std::int32_t 
 std::uint32_t __fastcall CDrawer_PanelHundredths(CDrawer* self, void* /*edx*/, std::uint32_t font, std::int32_t x,
                                                  std::int32_t y, std::uint32_t value) {
     char buffer[kHundredthsBuffer];
-    const auto print = reinterpret_cast<SprintfFn>(kSprintf);
+    const auto print = S3RE_CALL(kSprintf, msvc6::Crt_sprintf);
     int count;
     if (value % 100 == 0) {
         count = print(buffer, texts::kFormatUnsigned, value / 100);

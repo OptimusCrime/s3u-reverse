@@ -246,21 +246,21 @@ std::uint32_t __fastcall CLMPlayerdata_Text(std::uintptr_t self, void*, std::uin
 // ---------------------------------------------------------------------------
 
 // Purpose: Key of a received request packet (its bytes 4 and 5) with a value.
-std::uint32_t __fastcall CRequestType_Construct(s3re::game::net::CRequestType* self, void*, std::uint32_t packet,
-                                                std::uint32_t value) {
+net::CRequestType* __fastcall CRequestType_Construct(s3re::game::net::CRequestType* self, void*, std::uint8_t* packet,
+                                                     std::uint32_t value) {
     CRequestType* const key = self;
     key->packet = packet;
-    key->byte4 = As<std::uint8_t>(packet)[4];
-    key->byte5 = As<std::uint8_t>(packet)[5];
+    key->byte4 = packet[4];
+    key->byte5 = packet[5];
     key->value = value;
     key->vtable = vtables::kCRequestType;
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
+    return self;
 }
 
 // Purpose: Key without a packet, for looking a request up.
 net::CRequestType* __fastcall CRequestType_ConstructKey(s3re::game::net::CRequestType* self, void*, std::uint32_t a, std::uint32_t b) {
     CRequestType* const key = self;
-    key->packet = 0;
+    key->packet = nullptr;
     key->byte4 = a;
     key->byte5 = b;
     key->vtable = vtables::kCRequestType;
@@ -273,7 +273,7 @@ void __fastcall CRequestType_Destroy(s3re::game::net::CRequestType* self, void*)
     key->vtable = vtables::kCRequestType;
     key->byte4 = 0xffffffffu;
     key->byte5 = 0xffffffffu;
-    msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(key->packet)));
+    msvc6::GameOperatorDelete(key->packet);
 }
 
 net::CRequestType* __fastcall CRequestType_ScalarDeletingDestructor(s3re::game::net::CRequestType* self, void*, std::uint32_t flags) {
@@ -693,9 +693,10 @@ std::uint32_t __fastcall WrongText(std::uintptr_t self, void* edx, std::uint32_t
     As<String>(result)->allocator = 0;
     return result;
 }
-net::CRequestType* __fastcall WrongRequest(s3re::game::net::CRequestType* self, void* edx, std::uint32_t packet, std::uint32_t value) {
+net::CRequestType* __fastcall WrongRequest(s3re::game::net::CRequestType* self, void* edx, std::uint8_t* packet, std::uint32_t value) {
     CRequestType_Construct(self, edx, packet, value);
-    self->byte5 = As<std::int8_t>(packet)[5];  // sign-extended
+    self->byte5 =
+        static_cast<std::uint32_t>(static_cast<std::int32_t>(static_cast<std::int8_t>(packet[5])));  // sign-extended
     return self;
 }
 std::uint32_t __fastcall WrongAnnounceLess(std::uintptr_t self, void*, std::uint32_t other) {

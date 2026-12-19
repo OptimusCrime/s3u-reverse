@@ -104,7 +104,7 @@ std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void*, std::uint32
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/crt_heap.cpp
-void Crt_OperatorDelete();
+std::uint32_t __cdecl Crt_OperatorDelete(void* block);
 void* __cdecl Crt_OperatorNew(std::uint32_t size);
 // msvc6/string.cpp
 }  // namespace s3re::msvc6

@@ -114,9 +114,9 @@ void __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/crt_format.cpp
-void __cdecl Crt_sprintf();
+std::int32_t __cdecl Crt_sprintf(char* buffer, const char* format, ...);
 // msvc6/crt_heap.cpp
-void Crt_OperatorDelete();
+std::uint32_t __cdecl Crt_OperatorDelete(void* block);
 }  // namespace s3re::msvc6
 
 namespace s3re::game::ui {
@@ -421,8 +421,7 @@ void TakeManagerState(CLobbyDialog* self, Locals& l) {
 // (0x446e65).
 void ShowLobbyError(CLobbyDialog* self, Dword error) {
     char buffer[oi::kBufferBytes];
-    using SprintfFn = int(__cdecl*)(char*, const char*, ...);
-    S3RE_CALL_AS(oi::kSprintf, msvc6::Crt_sprintf, SprintfFn)(buffer, texts::kLobbyErrorFormat.c_str(), error);
+    S3RE_CALL(oi::kSprintf, msvc6::Crt_sprintf)(buffer, texts::kLobbyErrorFormat.c_str(), error);
     String message;
     BuildText(&message, buffer, EmptyStart::kTidy, TextTemp::kConstruct);
     self->menu_thread
@@ -499,8 +498,7 @@ void FillChannelList(CLobbyDialog* self, Locals& l) {  // 0x447220
     list.RemoveAllLines();
     for (Dword i = 0; i < channels.length; ++i) {
         char buffer[oi::kBufferBytes];
-        using SprintfFn = int(__cdecl*)(char*, const char*, ...);
-        S3RE_CALL_AS(oi::kSprintf, msvc6::Crt_sprintf, SprintfFn)(buffer, texts::kIntFormat.c_str(),
+            S3RE_CALL(oi::kSprintf, msvc6::Crt_sprintf)(buffer, texts::kIntFormat.c_str(),
                                                                   GroupAt(channels, i)->GetPlayerCount());
         list.AddLine(oi::kNone, 0);
         SetGroupCell(list, channels, i, 0, &Group::GetName);
@@ -540,8 +538,7 @@ void DescribeSelection(CLobbyDialog* self, Locals& l) {
     const char* second = Text(self, oi::kSelectionText2);
     const char* first = Text(self, oi::kSelectionText1);
     char buffer[oi::kBufferBytes];
-    using SprintfFn = int(__cdecl*)(char*, const char*, ...);
-    S3RE_CALL_AS(oi::kSprintf, msvc6::Crt_sprintf, SprintfFn)(buffer, texts::kDownloadProgressFormat.c_str(), first,
+    S3RE_CALL(oi::kSprintf, msvc6::Crt_sprintf)(buffer, texts::kDownloadProgressFormat.c_str(), first,
                                                               l.selectionIndex + 1, second, l.selectionCount, third);
     SetCaption(self, buffer);
     S3RE_CALL(oi::kStringsInsertAt, watcom::StringVector_InsertAt)(&l.strings, nullptr, 0, &l.text);

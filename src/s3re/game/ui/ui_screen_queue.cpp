@@ -54,15 +54,6 @@ constexpr std::uintptr_t kHasQueuedMessages = 0x00417f50;  // CScreen::HasQueued
 constexpr std::uintptr_t kListGet = 0x0060b500;            // WCIsvSListBase::get(index)
 constexpr std::uintptr_t kElementOnMessage = 0x00415850;   // CScreenElement::OnMessage (ours)
 
-namespace off {
-constexpr std::int32_t kElementToScreen = -0x98;         // CScreen's element part -> the screen
-}  // namespace off
-
-std::uintptr_t VirtualBase(std::uintptr_t self, std::int32_t delta) {
-    const auto* vbtable = *reinterpret_cast<const std::int32_t* const*>(self + delta);
-    return self + delta + vbtable[1];
-}
-
 using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
 
 // The message as five words (by value): game/ui/ui_message.h.
@@ -93,8 +84,8 @@ bool TakeMessage(watcom::IsvSList& queue, Message& message) {
     return true;
 }
 
-std::uint32_t Dispatch(std::uintptr_t element, const Message& message) {
-    return reinterpret_cast<ui::CScreenElement*>(element)->OnMessage(ui::AsMessage(message));
+std::uint32_t Dispatch(ui::CScreenElement* element, const Message& message) {
+    return element->OnMessage(ui::AsMessage(message));
 }
 
 }  // namespace
@@ -112,20 +103,20 @@ void __fastcall CScreen_ProcessQueuedMessage(ui::CScreen* self, void*) {
     }
     Message message;  // uninitialized when the queue has no link (as the original; can't happen)
     TakeMessage(self->messages, message);
-    Dispatch(VirtualBase(reinterpret_cast<std::uintptr_t>(self), 4), message);
+    Dispatch(self->Element(), message);
 }
 
 // Purpose: A screen's message handler: first the messages its elements
 // posted, then the new one.
-std::uint32_t __fastcall CScreen_OnMessage(std::uintptr_t self, void*, Message message) {
-    const std::uintptr_t screen = self + off::kElementToScreen;
+std::uint32_t __fastcall CScreen_OnMessage(ui::ElementThis<ui::CScreen>* self, void*, Message message) {
+    ui::CScreen* const screen = ui::ObjectFromElement(self);  // the element place - 0x98
     std::uint32_t result = 0;
-    while (HasQueued(reinterpret_cast<const game::ui::CScreen*>(screen)) != 0) {
+    while (HasQueued(screen) != 0) {
         Message queued = message;  // a null link hands over the argument
-        TakeMessage(reinterpret_cast<ui::CScreen*>(screen)->messages, queued);
-        result = Dispatch(VirtualBase(screen, 4), queued);
+        TakeMessage(screen->messages, queued);
+        result = Dispatch(screen->Element(), queued);
     }
-    result = Dispatch(VirtualBase(screen, 4), message);
+    result = Dispatch(screen->Element(), message);
     return result;
 }
 
@@ -256,9 +247,9 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     kit::Compare(
         ctx, "ScreenOnMessage", cases, element,
         [](std::uintptr_t base, test::Rng& r) {
-            return Original_CScreen_OnMessage(base + kThis, nullptr, RandomMessage(r));
+            return Original_CScreen_OnMessage(test::AnyPointer(base + kThis), nullptr, RandomMessage(r));
         },
-        [&](std::uintptr_t base, test::Rng& r) { return ours.onMessage(base + kThis, nullptr, RandomMessage(r)); },
+        [&](std::uintptr_t base, test::Rng& r) { return ours.onMessage(test::AnyPointer(base + kThis), nullptr, RandomMessage(r)); },
         0xffffffffu, &Effect);
     // PopModal: the group and its three lists with fake vtables; the links'
     // values random (sometimes 0); a saved focus element at 0x2400.
@@ -287,15 +278,15 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         0xffffffffu, &Effect);
 }
 
-std::uint32_t __fastcall WrongOnMessage(std::uintptr_t self, void* edx, Message message) {
-    const std::uintptr_t screen = self + off::kElementToScreen;
-    if (HasQueued(reinterpret_cast<const game::ui::CScreen*>(screen)) != 0) {  // only one queued message
+std::uint32_t __fastcall WrongOnMessage(ui::ElementThis<ui::CScreen>* self, void* edx, Message message) {
+    ui::CScreen* const screen = ui::ObjectFromElement(self);
+    if (HasQueued(screen) != 0) {  // only one queued message
         Message queued = message;
-        TakeMessage(reinterpret_cast<ui::CScreen*>(screen)->messages, queued);
-        Dispatch(VirtualBase(screen, 4), queued);
+        TakeMessage(screen->messages, queued);
+        Dispatch(screen->Element(), queued);
     }
     (void)edx;
-    return Dispatch(VirtualBase(screen, 4), message);
+    return Dispatch(screen->Element(), message);
 }
 std::uint32_t __fastcall WrongPopModal(std::uintptr_t self, void* edx, s3re::game::ui::CScreenElement* child) {
     CScreenGroup_PopModal(test::AnyPointer(self), edx, child);

@@ -74,15 +74,10 @@ constexpr std::uint32_t kPacketBytes = 0x14;
 
 using LogFn = void(__cdecl*)(std::uint32_t, ...);
 
-std::uint32_t Word(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-std::uint32_t* Data(const watcom::VectorBase& v) {
-    return static_cast<std::uint32_t*>(v.data);
-}
+using RequestVector = watcom::PointerVector<net::CRequestType>;
 
 // The inlined insertAt(length) of a pointer vector.
-void Append(watcom::VectorBase& v, std::uint32_t value) {
+void Append(RequestVector& v, net::CRequestType* value) {
     std::int32_t index = static_cast<std::int32_t>(v.length);
     if (index < 0) {
         watcom::ErrorHook(&v);
@@ -103,30 +98,30 @@ void Append(watcom::VectorBase& v, std::uint32_t value) {
     }
     const auto length = static_cast<std::int32_t>(v.length);
     if (index == length) {
-        std::uint32_t* const slot = Data(v) + index;
+        net::CRequestType** const slot = v.Elements() + index;
         if (slot != nullptr) {
             *slot = value;
         }
     } else {
-        std::uint32_t* const end = Data(v) + length;
+        net::CRequestType** const end = v.Elements() + length;
         if (end != nullptr) {
             *end = end[-1];
         }
         for (std::int32_t k = length - 2; k >= index; --k) {
-            Data(v)[k + 1] = Data(v)[k];
+            v[k + 1] = v[k];
         }
-        Data(v)[index] = value;
+        v[index] = value;
     }
     ++v.length;
     ++v.filled;
 }
 
-std::uint32_t NewPacket(const net::NetThread* thread, std::uint8_t* copy) {
+net::CRequestType* NewPacket(const net::NetThread* thread, std::uint8_t* copy) {
     void* const block = msvc6::GameOperatorNew(kPacketBytes);
     if (block == nullptr) {
-        return 0;
+        return nullptr;
     }
-    return static_cast<net::CRequestType*>(block)->Construct(Word(copy), thread->now);
+    return static_cast<net::CRequestType*>(block)->Construct(copy, thread->now);
 }
 
 }  // namespace

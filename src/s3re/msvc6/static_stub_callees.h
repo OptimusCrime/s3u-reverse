@@ -95,6 +95,7 @@ std::uint32_t __fastcall GameSettings_IsHost(GameSettings* self, void*);  // ui/
 void __fastcall Win32_CStructuredException_Destroy(s3re::game::framework::CStructuredException* self, void*);  // framework/win32_throwers.cpp 0x60e490
 std::uint32_t __fastcall Win32_CThread_Execute(framework::CThread* self, void*);       // framework/win32_thread_execute.cpp 0x60e2d0
 namespace credits {
-void* __fastcall Credits_FontCache_Destroy(void* self, void*);  // ui/credits_layout.cpp 0x5a1a60
+struct TextStyle;
+void* __fastcall Credits_FontCache_Destroy(TextStyle** self, void*);  // ui/credits_layout.cpp 0x5a1a60
 }  // namespace credits
 }  // namespace s3re::game

@@ -163,5 +163,24 @@ static_assert(sizeof(CDrawer) == 0xa4);
 #pragma pack(pop)
 
 }  // namespace s3re::game::menus
+
+namespace s3re::game::ui {
+
+// Menus::CDrawThread's CScreenElement (the virtual base of its CScreen) is
+// its member `element` (+0x150, after the vtordisp): the overrides of the
+// element's virtual functions in the thread (OnMessage10 0x4941c0,
+// OnKeyDown 0x494210, entered through the vtordisp thunks 0x49a440 and
+// 0x49a430) get that place.
+template <>
+inline ElementThis<menus::CDrawThread>* ElementPlace(menus::CDrawThread* thread) {
+    return reinterpret_cast<ElementThis<menus::CDrawThread>*>(&thread->element);
+}
+template <>
+inline menus::CDrawThread* ObjectFromElement(ElementThis<menus::CDrawThread>* self) {
+    return reinterpret_cast<menus::CDrawThread*>(reinterpret_cast<std::uintptr_t>(self) -
+                                                 offsetof(menus::CDrawThread, element));
+}
+
+}  // namespace s3re::game::ui
 #include "game/ui/menu_draw_thread_methods.h"
 #include "game/ui/menu_drawer_methods.h"

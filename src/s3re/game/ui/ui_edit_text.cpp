@@ -91,7 +91,7 @@
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/crt_heap.cpp
-void Crt_OperatorDelete();
+std::uint32_t __cdecl Crt_OperatorDelete(void* block);
 // msvc6/string.cpp
 // msvc6/wstring.cpp
 WString* __cdecl WString_Concat(WString* result, const WString* left, const WString* right);

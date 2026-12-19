@@ -93,7 +93,7 @@ namespace s3re::game::ui {
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/crt_format.cpp
-void __cdecl Crt_sprintf();
+std::int32_t __cdecl Crt_sprintf(char* buffer, const char* format, ...);
 // msvc6/string.cpp
 String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
 String* __fastcall String_ConcatChars2(String* self, const String* left, const char* right);

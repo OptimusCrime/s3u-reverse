@@ -112,7 +112,7 @@ void* __fastcall Credits_TextStueck_Destroy(s3re::game::credits::TextPiece* self
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/crt_format.cpp
-void __cdecl Crt_sscanf();
+std::int32_t __cdecl Crt_sscanf(const char* text, const char* format, ...);
 // msvc6/crt_support.cpp
 void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);
 // msvc6/host_crt_heap.cpp
@@ -153,7 +153,6 @@ constexpr std::uint32_t kLineTextStueckCatch = 0x111;
 
 using ThisFn = void(__fastcall*)(void* self, void* edx);
 using FreeFn = void(__cdecl*)(void* block);
-using SscanfFn = std::int32_t(__cdecl*)(const char* text, const char* format, ...);
 
 void Free(char* block) { S3RE_CALL_AS(kFree, msvc6::HostCrt_Free, FreeFn)(block); }
 
@@ -193,10 +192,10 @@ void __fastcall Credits_TextLayout_AddToken(TextLayout* self, void* edx, const c
 void* __fastcall Credits_TextLayout_Construct(s3re::game::credits::TextLayout* self, void* edx);
 void* __fastcall Credits_TextStueck_Destroy(s3re::game::credits::TextPiece* self, void* edx);
 TextPiece* __fastcall Credits_TextStueck_DeletingDestroy(TextPiece* self, void* edx, std::uint32_t flags);
-void* __fastcall Credits_CharOwner_Destroy(void* self, void* edx);
-void* __fastcall Credits_FontCache_Destroy(void* self, void* edx);
+void* __fastcall Credits_CharOwner_Destroy(char** self, void* edx);
+void* __fastcall Credits_FontCache_Destroy(TextStyle** self, void* edx);
 void* __fastcall Credits_FileData_Destroy(s3re::game::credits::FileData* self, void* edx);
-void* __fastcall Credits_FileDataOwner_Destroy(void* self, void* edx);
+void* __fastcall Credits_FileDataOwner_Destroy(FileData** self, void* edx);
 void* __fastcall Credits_Scanner_Destroy(s3re::game::credits::Scanner* self, void* edx);
 Scroller* __fastcall Credits_Scroller_Construct(Scroller* self, void* edx, TextLayout* layout, std::int32_t interval);
 void __fastcall Credits_Scroller_Tick(Scroller* self, void* edx, std::int32_t now);
@@ -499,7 +498,7 @@ void ApplyLeftIndent(TextLayout* layout, const char* token, std::uint32_t length
     char buffer[kLeftBuffer];
     std::strncpy(buffer, token + prefix, rest);
     buffer[rest] = 0;
-    S3RE_CALL_AS(kSscanf, msvc6::Crt_sscanf, SscanfFn)(buffer, texts::kDecimalFormat.c_str(), &layout->indent);
+    S3RE_CALL(kSscanf, msvc6::Crt_sscanf)(buffer, texts::kDecimalFormat.c_str(), &layout->indent);
     if (layout->x < layout->indent) {
         layout->x = layout->indent;
         layout->noMerge = 1;
@@ -691,15 +690,15 @@ TextPiece* __fastcall Credits_TextStueck_DeletingDestroy(TextPiece* self, void* 
 
 // Purpose: Frees the block an owner pointer holds (the credits code's
 // exception-safe owner).
-void* __fastcall Credits_CharOwner_Destroy(void* self, void* /*edx*/) {
-    msvc6::GameOperatorDelete(*static_cast<void**>(self));
+void* __fastcall Credits_CharOwner_Destroy(char** self, void* /*edx*/) {
+    msvc6::GameOperatorDelete(*self);
     return nullptr;
 }
 
 // Purpose: Frees the credits' font cache at the program's end: every font,
 // its holder and its entry.
-void* __fastcall Credits_FontCache_Destroy(void* self, void* /*edx*/) {
-    TextStyle* entry = *static_cast<TextStyle**>(self);
+void* __fastcall Credits_FontCache_Destroy(TextStyle** self, void* /*edx*/) {
+    TextStyle* entry = *self;
     while (entry != nullptr) {
         TextStyle* const next = entry->next;
         if (void** const holder = entry->font) {
@@ -721,8 +720,8 @@ void* __fastcall Credits_FileData_Destroy(FileData* self, void* /*edx*/) {
 }
 
 // Purpose: Frees the loaded file an owner pointer holds.
-void* __fastcall Credits_FileDataOwner_Destroy(void* self, void* /*edx*/) {
-    if (FileData* const data = *static_cast<FileData**>(self)) {
+void* __fastcall Credits_FileDataOwner_Destroy(FileData** self, void* /*edx*/) {
+    if (FileData* const data = *self) {
         S3RE_CALL(kFileDataDestroy, Credits_FileData_Destroy)(data, nullptr);
         msvc6::GameOperatorDelete(data);
     }

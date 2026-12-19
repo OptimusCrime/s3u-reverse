@@ -41,6 +41,7 @@
 #include "game/net/menu_shared_layout.h"
 #include "game/ui/lobby_kit.h"
 #include "hooks.h"
+#include "msvc6/format.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -86,7 +87,6 @@ S3RE_CODE_CONSTANT std::uint32_t kSprintf = S3RE_CODE(0x0061f27e, Crt_sprintf);
 constexpr Dword kHighlight = 0xff;
 }  // namespace gl
 
-using SprintfFn = int(__cdecl*)(char*, const char*, ...);
 
 Group* Game(GroupVector& games, Dword k) {
     Group* const elements = games.Elements();
@@ -105,7 +105,7 @@ void SetCell(ui::CListView* list, Dword line, Dword column, const char* text, Te
 }
 
 void FormatName(CLobbyDialog* self, GroupVector& games, Dword k, char* buffer) {
-    const auto sprintf = reinterpret_cast<SprintfFn>(gl::kSprintf);
+    const auto sprintf = S3RE_CALL(gl::kSprintf, msvc6::Crt_sprintf);
     const GroupRecord& entry = Game(games, k)->entry;
     const bool sameVersion = entry.build[0] == g_buildInfo[0] && Game(games, k)->entry.build[1] == g_buildInfo[1];
     String name;
@@ -132,7 +132,7 @@ void FormatName(CLobbyDialog* self, GroupVector& games, Dword k, char* buffer) {
 }
 
 void FillGame(CLobbyDialog* self, ui::CListView* list, Dword k) {
-    const auto sprintf = reinterpret_cast<SprintfFn>(gl::kSprintf);
+    const auto sprintf = S3RE_CALL(gl::kSprintf, msvc6::Crt_sprintf);
     GroupVector& games = self->games;
     framework::CLMGeneric description;
     {

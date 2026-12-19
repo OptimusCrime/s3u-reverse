@@ -95,6 +95,7 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/format.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "game/call.h"
@@ -149,7 +150,6 @@ constexpr std::uint32_t kLineEndLength = 2;            // the CR LF FormatMessag
 constexpr std::uint32_t kDescribeBufferBytes = 0x1000;  // CHResult::Describe's sprintf buffer
 constexpr std::uint32_t kMciTextBytes = 0x400;           // CMCIException::Describe's text buffer
 
-using SprintfFn = int(__cdecl*)(char* buffer, const char* format, ...);
 
 // The constructors' leftover of a removed log call: the description is
 // made (by the class's own Describe, called directly), split, erased and
@@ -274,7 +274,7 @@ S3RE_HOOK(0x006134d0, Win32_CHResult_Describe, decltype(&Win32_CHResult_Describe
 // #<code> (<the system's message>) occured at <where>".
 String* __fastcall Win32_CHResult_Describe(CHResult* error, void* /*edx*/, String* result) {
     const std::uint32_t code = error->code;
-    const auto sprintf = reinterpret_cast<SprintfFn>(kSprintf);
+    const auto sprintf = S3RE_CALL(kSprintf, msvc6::Crt_sprintf);
     char buffer[kDescribeBufferBytes];
     char* systemText = nullptr;  // uninitialized in the original (see the header)
     const std::uint8_t allocator = 0;

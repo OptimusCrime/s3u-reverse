@@ -12,13 +12,13 @@ namespace s3re::game::net {
 // A request to send (or our announce that has not come back yet).
 struct CRequestType {
     std::uint32_t vtable;   // +0x00
-    std::uint32_t packet;   // +0x04 owned (operator delete in the destructor)
+    std::uint8_t* packet;   // +0x04 owned (operator delete in the destructor); bytes 4 and 5 are the key
     std::uint32_t byte4;    // +0x08 the packet's byte 4
     std::uint32_t byte5;    // +0x0c the packet's byte 5
     std::uint32_t value;    // +0x10
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t Construct(std::uint32_t packet, std::uint32_t value);
+    s3re::game::net::CRequestType* Construct(std::uint8_t* packet, std::uint32_t value);
     s3re::game::net::CRequestType* ConstructKey(std::uint32_t a, std::uint32_t b);
     void Destroy();
     std::uint32_t Equal(s3re::game::net::CRequestType* other);

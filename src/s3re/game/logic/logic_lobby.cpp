@@ -644,7 +644,6 @@ void BuildStatusString(Cleanups& c, String* s, const char* text, StatusText how)
 
 void ShowStatusText(Cleanups& c, CLogicThread* self, std::uint32_t id, StatusText how) {
     char buffer[kMessageBytes];
-    using SprintfFn = int(__cdecl*)(char*, const char*, ...);
     msvc6::Sprintf(buffer, GfxText(id));
     String s{};
     BuildStatusString(c, &s, buffer, how);
@@ -737,7 +736,6 @@ void __fastcall CLogicThread_CheckLobbyConnections(CLogicThread* self, void*) {
         return;
     }
     char buffer[kMessageBytes];
-    using SprintfFn = int(__cdecl*)(char*, const char*, ...);
     msvc6::Sprintf(buffer, GfxText(kTextLadderConnectionsLost));
     String message;
     BuildMessageString(&message, buffer);

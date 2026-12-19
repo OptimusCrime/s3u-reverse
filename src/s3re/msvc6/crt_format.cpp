@@ -72,17 +72,15 @@ const auto CrtStrlen = S3RE_CALL(0x00622c50, Crt_strlen);                   // s
 
 }  // namespace
 
-using VariadicFn = void(__cdecl*)();
-
 std::int32_t __cdecl Crt_vsprintf(char* buffer, const char* format, va_list args);
 std::int32_t __cdecl Crt_vsscanf(const char* text, const char* format, va_list args);
-void __cdecl Crt_sprintf();
-void __cdecl Crt_sscanf();
+std::int32_t __cdecl Crt_sprintf(char* buffer, const char* format, ...);
+std::int32_t __cdecl Crt_sscanf(const char* text, const char* format, ...);
 
 using VsprintfFn = decltype(&Crt_vsprintf);
 S3RE_HOOK(0x00621408, Crt_vsprintf, VsprintfFn, Original_Crt_vsprintf, Crt_vsprintf);
-S3RE_HOOK_NAKED(0x0061f27e, Crt_sprintf, VariadicFn, Original_Crt_sprintf, Crt_sprintf);
-S3RE_HOOK_NAKED(0x00621a4c, Crt_sscanf, VariadicFn, Original_Crt_sscanf, Crt_sscanf);
+S3RE_HOOK_NAKED(0x0061f27e, Crt_sprintf, decltype(&Crt_sprintf), Original_Crt_sprintf, Crt_sprintf);
+S3RE_HOOK_NAKED(0x00621a4c, Crt_sscanf, decltype(&Crt_sscanf), Original_Crt_sscanf, Crt_sscanf);
 
 // Purpose: Formats text into a buffer from an argument list (C runtime
 // vsprintf; DrawTextF and the sound code).
@@ -114,7 +112,7 @@ std::int32_t __cdecl Crt_vsscanf(const char* text, const char* format, va_list a
 // Purpose: Formats text into a buffer (C runtime sprintf: names, numbers and
 // paths all over the game). The thunk hands the caller's arguments to
 // Crt_vsprintf.
-__declspec(naked) void __cdecl Crt_sprintf() {
+__declspec(naked) std::int32_t __cdecl Crt_sprintf(char* /*buffer*/, const char* /*format*/, ...) {
     __asm {
         lea eax, [esp + 12]        // the first variable argument
         push eax
@@ -129,7 +127,7 @@ __declspec(naked) void __cdecl Crt_sprintf() {
 // Purpose: Reads values from a text by a format (C runtime sscanf; the
 // credits text's tags). The thunk hands the caller's arguments to
 // Crt_vsscanf.
-__declspec(naked) void __cdecl Crt_sscanf() {
+__declspec(naked) std::int32_t __cdecl Crt_sscanf(const char* /*text*/, const char* /*format*/, ...) {
     __asm {
         lea eax, [esp + 12]
         push eax
@@ -209,8 +207,8 @@ void RandomFormat(test::Rng& rng, char* format, std::size_t size, int* kinds, in
 }
 
 void CompareFormatting(test::Context& ctx, const FormatOps& candidate, int cases) {
-    const FormatOps original{Original_Crt_vsprintf, reinterpret_cast<SprintfFn>(Original_Crt_sprintf),
-                             reinterpret_cast<SscanfFn>(Original_Crt_sscanf)};
+    const FormatOps original{Original_Crt_vsprintf, Original_Crt_sprintf,
+                             Original_Crt_sscanf};
     for (int i = 0; i < cases; ++i) {
         test::Rng& rng = ctx.rng();
         char format[160];
@@ -300,14 +298,14 @@ std::int32_t __cdecl WrongVsprintf(char* buffer, const char* format, va_list arg
 }  // namespace
 
 S3RE_TEST(CrtFormat_MatchOriginal) {
-    CompareFormatting(ctx, {&Crt_vsprintf, reinterpret_cast<SprintfFn>(&Crt_sprintf),
-                            reinterpret_cast<SscanfFn>(&Crt_sscanf)}, 20000);
+    CompareFormatting(ctx, {&Crt_vsprintf, &Crt_sprintf,
+                            &Crt_sscanf}, 20000);
 }
 
 S3RE_TEST(CrtFormat_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareFormatting(probe, {&WrongVsprintf, reinterpret_cast<SprintfFn>(&Crt_sprintf),
-                              reinterpret_cast<SscanfFn>(&Crt_sscanf)}, 2000);
+    CompareFormatting(probe, {&WrongVsprintf, &Crt_sprintf,
+                              &Crt_sscanf}, 2000);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

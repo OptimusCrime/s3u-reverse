@@ -77,7 +77,7 @@ namespace s3re::msvc6 {
 // msvc6/crt_convert.cpp
 char* __cdecl Crt_itoa(std::uint32_t value, char* buffer, std::uint32_t radix);
 // msvc6/crt_heap.cpp
-void Crt_OperatorDelete();
+std::uint32_t __cdecl Crt_OperatorDelete(void* block);
 // msvc6/string.cpp
 String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
 String* __fastcall String_ConcatChars2(String* self, const String* left, const char* right);

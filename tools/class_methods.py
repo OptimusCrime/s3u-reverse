@@ -517,7 +517,7 @@ AT_ELEMENT = set()
 for _control, _names in {
     "CScreenGroup": "SetFlag1F OnMoved Draw HandleMessage OnMouseMove OnShow FillBackground SetFlag1F_429dd0 "
                     "OnMoved_42a030 Draw_42a180 HandleMessage_429e10 FillBackground_429e50 Destroy",
-    "CScreen": "HandleMessage PostMessage Destroy",
+    "CScreen": "HandleMessage PostMessage Destroy OnMessage",
     "CControl": "Destroy Draw OnTimer OnLButtonDown OnMouseMove OnMouseEnter OnMouseLeave OnShow",
     "CButton": "Destroy KillFocus OnLButtonDown OnLButtonUp OnMouseLeave OnMouseEnter",
     "CVScrollBar": "Destroy OnLButtonDown OnMoved OnResized",
@@ -552,6 +552,8 @@ for _control, _names in {
     "CLogonDialog": "Destroy",
     "CListBox": "FillBackground OnResized Destroy Draw OnLButtonDown",
     "CImageButton": "OnMouseEnter OnMouseLeave Draw Destroy",
+    # Menus::CDrawThread's overrides of its CScreen element's slots 12 and 17.
+    "MenuDrawThread": "OnMessage10 OnKeyDown",
 }.items():
     AT_ELEMENT.update(f"{_control}_{_name}" for _name in _names.split())
 # Methods with another name than their function's (windows.h has macros CompareString, PostThreadMessage).

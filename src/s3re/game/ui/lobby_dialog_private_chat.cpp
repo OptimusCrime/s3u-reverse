@@ -47,7 +47,7 @@ void __stdcall EhVector_Construct(char* ptr, std::uint32_t size, std::int32_t co
 void __stdcall EhVector_Destroy(char* ptr, std::uint32_t size, std::int32_t count,
                                 void(__fastcall* dtor)(void* self, void* edx));
 // msvc6/crt_heap.cpp
-void Crt_OperatorDelete();
+std::uint32_t __cdecl Crt_OperatorDelete(void* block);
 }  // namespace s3re::msvc6
 
 namespace s3re::game::ui {

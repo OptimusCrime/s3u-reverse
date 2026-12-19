@@ -65,7 +65,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/crt_heap.cpp
-void Crt_OperatorDelete();
+std::uint32_t __cdecl Crt_OperatorDelete(void* block);
 void* __cdecl Crt_OperatorNew(std::uint32_t size);
 }  // namespace s3re::msvc6
 

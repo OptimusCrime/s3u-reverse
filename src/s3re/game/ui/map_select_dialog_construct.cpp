@@ -119,9 +119,9 @@ std::uint32_t __fastcall StringVector_InsertAt(PtrVector* self, void*, std::int3
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/crt_format.cpp
-void __cdecl Crt_sprintf();
+std::int32_t __cdecl Crt_sprintf(char* buffer, const char* format, ...);
 // msvc6/crt_heap.cpp
-void Crt_OperatorDelete();
+std::uint32_t __cdecl Crt_OperatorDelete(void* block);
 void* __cdecl Crt_OperatorNew(std::uint32_t size);
 // msvc6/crt_random.cpp
 std::uint32_t __cdecl Crt_rand();
@@ -165,7 +165,6 @@ using build::Address;
 using build::Layout;
 using watcom::VectorBase;
 
-using SprintfFn = int(__cdecl*)(char* buffer, const char* format, ...);
 
 // A WCValOrderedVector<String>: the bare base (capacity 10), length 0,
 // grow 5, the vtable (0x4806a5.., 0x4808b3..).
@@ -368,7 +367,7 @@ s3re::game::CMapSelectDialog* __fastcall CMapSelectDialog_Construct(CMapSelectDi
     dialog->random_chunk.map_size = static_cast<std::uint32_t>(msd::kMinMapSize);
     dialog->random_chunk.field0c = 0;
     dialog->random_chunk.symmetry = 0;
-    S3RE_CALL_AS(msd::kSprintf, msvc6::Crt_sprintf, SprintfFn)(buffer, texts::kIntFormat.c_str(), seed);
+    S3RE_CALL(msd::kSprintf, msvc6::Crt_sprintf)(buffer, texts::kIntFormat.c_str(), seed);
     {
         String s;
         StringFromText(&s, buffer, allocator);
@@ -396,7 +395,7 @@ s3re::game::CMapSelectDialog* __fastcall CMapSelectDialog_Construct(CMapSelectDi
     dialog->detail_dropdown.SetItems(&items);
     EmptyStringVector(&items);
     for (std::int32_t size = msd::kMinMapSize; size <= msd::kMaxMapSize; size += msd::kMapSizeStep) {
-        S3RE_CALL_AS(msd::kSprintf, msvc6::Crt_sprintf, SprintfFn)(buffer, texts::kIntFormat.c_str(), size);
+        S3RE_CALL(msd::kSprintf, msvc6::Crt_sprintf)(buffer, texts::kIntFormat.c_str(), size);
         AppendText(&items, buffer, allocator);
     }
     dialog->size_dropdown.SetItems(&items);

@@ -52,7 +52,6 @@ std::uint32_t __fastcall MenuDrawer_SetCursor(game::menus::CDrawer* self, void*,
 namespace {
 
 using msvc6::String;
-using Slot1Fn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t argument);
 
 constexpr std::uintptr_t kSetCursor = 0x004986b0;     // Menus::priv::CDrawer::SetCursor
 constexpr std::uint32_t kAll = 0xffffffffu;           // the literal -1 the original pushes as n
@@ -62,17 +61,8 @@ constexpr std::uint32_t kAnswerBytes = 0x80;
 constexpr std::uint32_t kMessageVideoEnded = 0x804;   // to the window thread
 constexpr std::uint32_t kSendFlags = SMTO_BLOCK | SMTO_ABORTIFHUNG;
 constexpr std::uint32_t kSendTimeout = 10000;         // milliseconds
-constexpr std::uint32_t kSlotRestore = 11;            // +0x2c: (1) re-creates the drawer's surfaces
+constexpr std::uint32_t kSlotRestore = 11;            // +0x2c CreateSurfaces: (1) re-creates the drawer's surfaces
 constexpr std::int32_t kDefaultCursor = 0;
-
-#pragma pack(push, 1)
-struct DrawerFields {
-    const std::uintptr_t* vtable;  // 0x00
-    std::uint8_t unk04[8];
-    HWND window;                   // 0x0c
-};
-#pragma pack(pop)
-static_assert(offsetof(DrawerFields, window) == 0x0c);
 
 void Tidy(String* s, bool built) { s->Tidy(built ? 1 : 0); }
 
@@ -99,8 +89,7 @@ struct AliasString {
 // Purpose: Ends a video shown in the menus (intro, mission videos): closes
 // the MCI device, waits for the window thread, restores the drawer's
 // surfaces and the mouse cursor.
-void __fastcall MenuDrawer_StopVideo(std::uintptr_t self, void*) {
-    auto* drawer = reinterpret_cast<DrawerFields*>(self);
+void __fastcall MenuDrawer_StopVideo(menus::CDrawer* self, void*) {
     AliasString alias;
     {
         String first;
@@ -118,15 +107,15 @@ void __fastcall MenuDrawer_StopVideo(std::uintptr_t self, void*) {
     char command[kCommandBytes];
     char answer[kAnswerBytes];
     g_importWsprintfA.get()(command, texts::kMciCloseWait.c_str(), msvc6::detail::CStr(&alias.text));
-    g_importMciSendStringA.get()(command, answer, kAnswerBytes, drawer->window);
+    g_importMciSendStringA.get()(command, answer, kAnswerBytes, self->window);
     GameDebugLog(texts::kStopAviEnd1);
-    if (g_importSendMessageTimeoutA.get()(drawer->window, kMessageVideoEnded, 1, 0, kSendFlags, kSendTimeout,
-                                          nullptr) == 0) {
+    if (g_importSendMessageTimeoutA.get()(self->window, kMessageVideoEnded, 1, 0, kSendFlags, kSendTimeout, nullptr) ==
+        0) {
         framework::ThrowAppNotActive();
     }
-    reinterpret_cast<menus::CDrawer*>(self)->Virtual().CreateSurfaces(1);
+    self->Virtual().CreateSurfaces(1);
     GameDebugLog(texts::kStopAviEnd2);
-    reinterpret_cast<game::menus::CDrawer*>(self)->SetCursor(kDefaultCursor);
+    self->SetCursor(kDefaultCursor);
     GameDebugLog(texts::kStopAviEnd3);
 }
 
@@ -208,11 +197,11 @@ void Compare(test::Context& ctx, StopVideoFn ours, int cases) {
             options.failAllocation = 1;  // the exception (allocation 0 is the alias's text)
         }
         const scene::Result a = scene::Run(initial, options, [&] {
-            Original_MenuDrawer_StopVideo(self, nullptr);
+            Original_MenuDrawer_StopVideo(test::AnyPointer(self), nullptr);
             return 0u;
         });
         const scene::Result b = scene::Run(initial, options, [&] {
-            ours(self, nullptr);
+            ours(test::AnyPointer(self), nullptr);
             return 0u;
         });
         if (!scene::Same(ctx, a, b, 0, "MenuDrawer_StopVideo", i)) {
@@ -225,8 +214,7 @@ void Compare(test::Context& ctx, StopVideoFn ours, int cases) {
 }
 
 // Wrong: no "STOPAVI end 2".
-void __fastcall WrongStopVideo(std::uintptr_t self, void*) {
-    auto* drawer = reinterpret_cast<DrawerFields*>(self);
+void __fastcall WrongStopVideo(menus::CDrawer* self, void*) {
     AliasString alias;
     const char* name = texts::kVideoAlias.c_str();
     alias.text.AssignChars(name, msvc6::detail::Length(name));
@@ -234,14 +222,14 @@ void __fastcall WrongStopVideo(std::uintptr_t self, void*) {
     char command[kCommandBytes];
     char answer[kAnswerBytes];
     g_importWsprintfA.get()(command, texts::kMciCloseWait.c_str(), msvc6::detail::CStr(&alias.text));
-    g_importMciSendStringA.get()(command, answer, kAnswerBytes, drawer->window);
+    g_importMciSendStringA.get()(command, answer, kAnswerBytes, self->window);
     GameDebugLog(texts::kStopAviEnd1);
-    if (g_importSendMessageTimeoutA.get()(drawer->window, kMessageVideoEnded, 1, 0, kSendFlags, kSendTimeout,
-                                          nullptr) == 0) {
+    if (g_importSendMessageTimeoutA.get()(self->window, kMessageVideoEnded, 1, 0, kSendFlags, kSendTimeout, nullptr) ==
+        0) {
         framework::ThrowAppNotActive();
     }
-    reinterpret_cast<Slot1Fn>(drawer->vtable[kSlotRestore])(self, nullptr, 1);
-    S3RE_CALL(kSetCursor, MenuDrawer_SetCursor)(reinterpret_cast<game::menus::CDrawer*>(self), nullptr, kDefaultCursor);
+    self->Virtual().CreateSurfaces(1);
+    S3RE_CALL(kSetCursor, MenuDrawer_SetCursor)(self, nullptr, kDefaultCursor);
     GameDebugLog(texts::kStopAviEnd3);
 }
 
