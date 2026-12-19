@@ -20,7 +20,7 @@ replay, savegame, random map and menus are identical to the original
 are all our own; only the numbers of the tables come from the user's
 game, through `s3re_data.dat`.
 
-**Stage 4 (idiomatic C++) is under way:** 80.0% of the functions are
+**Stage 4 (idiomatic C++) is under way:** 80.4% of the functions are
 ordinary C++ (`tools/idiomatic.py`, `docs/progress.html`). Vectors know their
 elements' class, virtual calls go through interfaces, classes have real
 methods. Batches run as subagents by `docs/tools/stage4_batches.md`.
@@ -203,6 +203,7 @@ to 72.9% (unchecked casts 4,350 -> 3,458, untyped objects 809 -> 597).
 | c22afc3b | computer players and their queue `MessageQueue*` (AI code identical), winsock wrappers take pointers, net callees typed; net casts 655 -> 548 | 79.6% |
 | 7162cb15 | ui: `CScreenGroup::captured`, `CStaticSurface::surface`, 8 handlers' senders typed, dialog views replaced by their classes; ui casts 743 -> 672; 3 main-menu handlers changed without specs: the menu check (11 scripts) passed | 79.95% |
 | d4c32a86 | `declare_callees.py` keeps global types global (regen.sh builds without hand edits); `CFunctor::owner` a `CControl*` (only ~8 casts: owner/handler are not read at Bind sites), functor invokers, base-slot stubs, NewGame calls typed; menu check passed | 80.0% |
+| 115b5bbe | `CLobbyManager_HostGame`'s pointer parameters typed, `HostGameArgs` struct, `CLobbyManager::GetState` (0x601270); net_thread_announce typed calls and `PointerVector<CRequestType>`/`<CAcknowledgeType>`; `CUDPSession::senders` typed; `CException : CObject`, MM/MCI/DirectPlay/DirectDraw exceptions as subclasses (61 declarations). Commit message says GetState replaces 4 casts: 5 casts at 4 places. **The 4 lobby/multiplayer whole-game checks were started and stopped (user asked to stop for the night): run `bash build/lobbychk.sh` on an idle machine first thing** (HostGame and OnNetAnnounce changed and have no emulator spec) | 80.4% |
 
 - **Evidence per batch:** debug and direct-release builds, inventory check,
   `code_diff` read function by function, in-process tests of everything
@@ -240,11 +241,13 @@ to 72.9% (unchecked casts 4,350 -> 3,458, untyped objects 809 -> 597).
   Asked the user (evening) whether to keep going, switch to 64-bit or pause:
   "keep going with stage 4 batches".
 
-**Next time:** (0000) ui: MenuDrawThread handlers' `self` as `ui::ElementThis<menus::CDrawThread>*`,
-CControl_AcceptsFocus / NoOp stubs untyped, folded getter 0x601270;
-(000) `CLobbyManager_HostGame`'s 9 numeric parameters (HostGameSteps args
-struct); net_thread_announce.cpp's helpers; `kBagWaitFor`; lobby_udp_receive key
-vectors; the folded `GetHandle`
+**Next time:** (00000) run `bash build/lobbychk.sh` for 115b5bbe (s3re.exe already
+built and copied to x86-directm; stopped unfinished on 2026-12-19);
+(0000) ui: MenuDrawThread handlers' `self` as `ui::ElementThis<menus::CDrawThread>*`,
+CControl_AcceptsFocus / NoOp stubs untyped;
+(000) `CRequestType::packet` as `std::uint8_t*`; net_thread_announce's 4 casts at
+folded-function boundaries (0x5dc820, 0x5bd200); directx_input's `Method`/`Value`/`CreateFn`,
+win32_throwers' sprintf/FormatMessage casts; `kBagWaitFor`; the folded `GetHandle`
 0x618250 returns a number (~6 casts: per-class getters or direct reads);
 command handlers' `sender` as a number (~155 declarations for ~12 casts);
 (00) the last 11 non-test `Call`/`Address`/`Pointer` uses: GamePlayerStatusInsertAt's
