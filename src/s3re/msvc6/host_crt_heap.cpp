@@ -19,10 +19,20 @@
 //              zero-filled; the new handler as above when _newmode
 //              0x7e95cc is set. cdecl.
 //
-// The blocks come from the process heap (HeapAlloc, as the original's
-// large blocks; not the Debug C runtime's malloc, which reports requests
-// near 4 GB in a dialog), with the original's size rules (0 -> 1 byte);
-// the addresses and the 8- vs 16-byte rounding are the heap's own.
+// The blocks come from a heap of their own, as the original's: _heap_init
+// 0x628496 makes _crtheap 0x7e9740 with HeapCreate(0, 0x1000, 0) (flags 0
+// for the multithreaded runtime) and _heap_alloc takes its large blocks
+// from it with HeapAlloc. Not the process heap: our DLL, the logging,
+// DirectX and Winsock allocate there, so a game block could get memory they
+// freed. The game reads some fields it never writes (the lobby dialog's
+// private chat slot flags +0x5e7c and move mask +0x5e34,
+// game/ui/lobby_dialog_layout.h),
+// which are zero in the original's fresh heap; on the shared process heap
+// they held other code's text after unrelated changes (2026-12-19). Not
+// the Debug C runtime's malloc either, which reports requests near 4 GB in
+// a dialog. The original's size rules apply (0 -> 1 byte); the addresses
+// and the 8- vs 16-byte rounding are the heap's own (the original's
+// small-block heap for blocks up to 1016 bytes is not reproduced).
 
 #include "game/globals.h"
 #include "host/host_mode.h"
@@ -50,9 +60,27 @@ bool CallNewHandler(std::uint32_t size) {
     return handler != nullptr && handler(size) != 0;
 }
 
-// _heap_alloc 0x6217c2 on the process heap: at least one byte.
+// _crtheap 0x7e9740: the C runtime's heap, made on first use as _heap_init
+// 0x628496 makes it (HeapCreate(0, 0x1000, 0)); a thread that loses the
+// race to make it gives its own back.
+HANDLE CrtHeap() {
+    static HANDLE s_heap = nullptr;
+    HANDLE heap = static_cast<HANDLE>(InterlockedCompareExchangePointer(&s_heap, nullptr, nullptr));
+    if (heap == nullptr) {
+        HANDLE const made = HeapCreate(0, 0x1000, 0);
+        heap = static_cast<HANDLE>(InterlockedCompareExchangePointer(&s_heap, made, nullptr));
+        if (heap == nullptr) {
+            heap = made;
+        } else {
+            HeapDestroy(made);
+        }
+    }
+    return heap;
+}
+
+// _heap_alloc 0x6217c2 on the C runtime's heap: at least one byte.
 void* HeapAllocate(std::uint32_t size, DWORD flags) {
-    return HeapAlloc(GetProcessHeap(), flags, size == 0 ? 1 : size);
+    return HeapAlloc(CrtHeap(), flags, size == 0 ? 1 : size);
 }
 
 }  // namespace
@@ -77,7 +105,7 @@ void* __cdecl HostCrt_NhMalloc(std::uint32_t size, std::int32_t newMode) {
 
 // free's work for a real block.
 void __cdecl HostCrt_FreeBlock(void* block) {
-    HeapFree(GetProcessHeap(), 0, block);
+    HeapFree(CrtHeap(), 0, block);
 }
 
 // Purpose: The C runtime's free: gives a block back to the heap; a null

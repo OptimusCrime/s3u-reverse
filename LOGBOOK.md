@@ -194,6 +194,29 @@ separate "documented exception" column. **Next:** sweep 2 (untyped self
 always cast to one class, 75 functions), then 3 (`Address`/`Word`
 helpers), 4 (folded aliases), 8 (exception column in idiomatic.py).
 
+| Commit | Batch | Measure after |
+|---|---|---|
+| 1dbf1136 | sweep 3, first pass: pointer-to-number helpers -> real parameter/result types (`CMapFile_AddChunk(const ChunkHeader*)`, `Lobby_ScaleBy4_44c450 -> RECT*`, ImageDescription copy, DpName `char*`, ...); 19 of 204 items: the family is a long tail, not one root. 345/342 tests, 8 specs 0 mismatches (PrepareDrawData's spec hit its time budget at 527/620 blocks: not counted); AI replay and menus passed, **the lobby feature check failed** (below) | 81.28% |
+
+**Finding: the host's heap was not the original's (fixed in the next
+commit).** The lobby feature check failed on 1dbf1136 (twice): the lobby
+dialog's private chat slot flags +0x5e7c read 100,0,48 / 95,0,48 instead of
+0,0,0, the move mask +0x5e34 3407907 instead of 0, and one run stalled at
+the script's invite step. Neither the original's constructor nor ours
+writes those fields; the original gets zeros from its C runtime's private
+heap (`_heap_init` 0x628496: `HeapCreate(0, 0x1000, 0)` into `_crtheap`
+0x7e9740, used by `_heap_alloc`), ours took the blocks from the process
+heap shared with our DLL, logging, DirectX and Winsock (the garbage was
+ASCII text). Bisected in ../wt-checks (`build/bisect-lobby.sh`): 9065ecbd
+passes twice, 2903e33c fails twice, 2903e33c without its DirectX
+application part passes; that part changes no behaviour, it only shifted
+our process's allocations. Fix: `msvc6/host_crt_heap.cpp` allocates from a
+heap of its own made like the original's. With it, on 1dbf1136 + the fix:
+all 14 whole-game checks and the 11 menu scripts passed;
+HostCrtHeap/CrtHeap tests pass. `HostCrtFiles_MatchOriginal` fails with and
+without the fix (one file's times differ by 3600 s: backlog,
+`docs/todo/known-differences.md`).
+
 ### 2026-12-18 (82): eight batches overnight by subagents
 
 Run as the user asked (evening of 2026-12-17): one subagent at a time, each

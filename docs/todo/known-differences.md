@@ -12,6 +12,14 @@ needs a decision.
 
 ## Known differences to clean up
 
+- **HostCrtFiles_MatchOriginal fails (seen 2026-12-19, also without that
+  day's changes):** one file's times differ by exactly 3600 s between the
+  original and the host (`d.sav` 1919287800 vs 1919284200; `e.sav` equal),
+  so probably a daylight-saving rule in the host's time conversion
+  (`msvc6/host_crt_files.cpp:529`). Start by checking which date the test
+  gives d.sav and how the original's `__loctotime_t` / `_dtoxtime` treat
+  DST against ours.
+
 - **EH audit (2026-12-10):** its two missing catches are done
   (std::wstring::_Copy 0x4289e0, WString_CopyOutOfMemory_*;
   CGameThread::CGameThread 0x5b5f60 with its unwind states,

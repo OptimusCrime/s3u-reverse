@@ -103,7 +103,8 @@ struct CLobbyDialog : ui::CDialog {
     lobby::GroupVector groups;  // 0x5de0
     lobby::PlayerVector players;  // 0x5dfc
     lobby::PrivateChatVector private_chats;  // 0x5e18
-    std::uint32_t selection_position;  // 0x5e34 CLobbyManager::GetSelectionPosition
+    std::uint32_t selection_position;  // 0x5e34 CLobbyManager::GetSelectionPosition (the constructor
+                                       //        leaves it unwritten, like slot_flags: heap contents)
     msvc6::String group_name;  // 0x5e38
     std::uint32_t selected;  // 0x5e48
     std::uint32_t first_shown;  // 0x5e4c
@@ -111,7 +112,8 @@ struct CLobbyDialog : ui::CDialog {
     s3re::game::lobby::ImageDescription banner_image;  // 0x5e54 the banner shown or being downloaded
     s3re::game::menus::CFTPThread* download;  // 0x5e6c the banner download
     std::uint32_t slot_ids[3];  // 0x5e70 of the private chats shown
-    std::uint8_t slot_flags[4];  // 0x5e7c
+    std::uint8_t slot_flags[4];  // 0x5e7c never written by the constructor (nor by the original's): what
+                                 //        the heap block held, 0 in a fresh heap (host_crt_heap.cpp)
     watcom::VectorBase messages;  // 0x5e80 of 12 bytes: probably the pending private chat invitations
     std::uint32_t option_mask;  // 0x5e9c of the game list
     s3re::game::CButton* default_send_button;  // 0x5ea0 the send button of the active edit line
