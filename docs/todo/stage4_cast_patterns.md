@@ -1,0 +1,110 @@
+# Stage 4: what the remaining items are (cast patterns)
+
+Analysis of 2026-12-19 on ad6a82fc (8210 of 10162 functions clean, 80.8 %),
+made with `python tools/typing/cast_patterns.py` (rerun it; `--show
+FAMILY` lists the places, `--area AREA` one area). It uses
+`tools/idiomatic.py`'s own detection, so the totals are the measure's:
+3009 items (2514 casts, 291 untyped objects, 194 `S3RE_CALL_AS`, 10 slot
+calls) in 1994 functions. **1432 of those functions have exactly one item
+left.** Text-based classification: counts are estimates for ranking.
+
+The main finding: there is no second "deleting destructors" left. Casts
+that are a whole argument of a typed call spread over 346 different
+callee parameters (the most: 13); the root declarations of the rest are
+mostly per-file. What repeats is a handful of idioms, below.
+
+## Families
+
+First match wins. *only*: functions whose items are all of this family
+(clean if the family goes); *one*: of those, functions with a single item.
+
+| Family | items | only | one | approach | risk |
+|---|---:|---:|---:|---|---|
+| argument of a typed call (the callee's parameter type is wrong) | 382 | 163 | 141 | `retype.py` per callee parameter; long tail (346 parameters) | low, per callee |
+| pointer kept in a number (`reinterpret_cast<uintptr_t>`) | 287 | 123 | 114 | per file: arithmetic -> typed pointers, compares -> pointer compares | low |
+| untyped self (`void*`/number object) | 287 | 209 | 209 | 75 always cast self to one class (30 hooked): `retype.py`; 184 never cast it (passed on as `void*`) need the class first | low/medium |
+| parameter/local read as another type | 274 | 120 | 104 | file by file | - |
+| pointer-to-number helpers (`Address`/`Word`/`Addr`/`Ptr`/`U`, 68 definitions + 135 calls) | 206 | 131 | 121 | the calls feed integer parameters of typed calls: retype those parameters, then `unused_helpers.py` | low |
+| hand-written function type (`S3RE_CALL_AS`) | 194 | 140 | 134 | `typecall.py`: 71 fail on the argument count: folded functions (`NoOp_retN`, `JmpThunk_*`, `AdjustorThunk_*`) used with several signatures; needs a way to declare one address with several types | design decision |
+| pointer arithmetic on bytes | 177 | 71 | 65 | file by file, struct fields | - |
+| number turned back into a pointer | 151 | 57 | 54 | goes with "pointer kept in a number" | - |
+| field read as another type | 126 | 66 | 60 | type the field (`infer2.py --fields`, hints) | low |
+| forwarding helpers (call an address they are given) | 118 | 105 | 105 | **`forwarders.py` (this batch)**, the rest by hand | low |
+| self cast to a class | 111 | 37 | 36 | retype self | low |
+| call result read as another type | 87 | 44 | 43 | retype the callee's result | low |
+| view cast to a `...Virtuals` struct | 81 | 41 | 33 | real virtual classes, class by class (stage 4 proper) | high, structural |
+| virtual base table (vbtable) read | 77 | 22 | 14 | real virtual bases (old iostreams, lobby classes); else a documented exception | high |
+| MSVC 6 string allocator byte from a register | 72 | 54 | 52 | **inherent**: the original stores a leftover register byte; documented exception (`docs/reimplementation_notes.md`) | measure decision |
+| function address as data | 54 | 22 | 21 | typed function-pointer fields | low |
+| address number | 47 | 15 | 12 | mostly CRT/thirdparty data | - |
+| vector element as `Bytes() + i * size` | 47 | 23 | 21 | typed element vectors (as `vector_data.py`) | low |
+| Win32 / COM / CRT API argument | 44 | 25 | 23 | partly inherent (`FormatMessage` ALLOCATE_BUFFER, `SetWindowLong`, `GetProcAddress`); the rest typed | exception |
+| vtable word stored or read as a number | 43 | 16 | 13 | goes with real classes | structural |
+| containing object by offset (container_of) | 42 | 14 | 6 | real bases (`inherit.py`) | medium |
+| return address / stack slot (`_AddressOfReturnAddress`) | 12 | 7 | 6 | inherent (reproduces the original's stack) | exception |
+| other / slot calls | 90 | 48 | 45 | - | - |
+
+## Ranked sweeps
+
+Ranked by functions that become clean per unit of risk and work.
+
+1. **Forwarding helpers -> `S3RE_CALL`** (`tools/typing/forwarders.py`):
+   105 helper functions, every call through them gets checked. First run
+   (2026-12-19): the tool proposed 69 rewrites; the 18 in
+   `msvc6/host_crt_iostream.cpp` / `host_crt_streambuf.cpp` were taken
+   out (clang matched names that are declared only later in the file or
+   in another namespace; the tool now checks the order, not yet the
+   namespace), the rest went in with 3 calls by hand (52 `S3RE_CALL`s,
+   helpers in tutorial, logic_step, logic_thread_calls, panel_drawer,
+   ai_request_agents, dialog_construct_kit, game_settings_remote_setup
+   deleted). Measure: 80.79 % -> 80.92 % (10162 -> 10146 functions, 2514
+   -> 2498 casts). Left, by the tool's reasons: 39 not declared
+   (CRT names in `host_crt_*`, `adddecl.py`), 20 address not a known
+   function (a parameter or a vtable word), 19 argument count (folded
+   `NoOp`, see 4), 16 argument type, 13 result type unknown (template
+   `R`), 10 more casts, 6 result width, 4 result type. Next: the
+   host_crt files with a namespace check, then the argument-type ones by
+   hand. Smaller gain than hoped: most of the 105 helpers have callers
+   the tool can't take yet.
+2. **Untyped self that is always cast to one class**: 75 functions (30
+   hooked, 45 file helpers such as `AsSurface(void*)`); `retype.py` for the
+   hooked ones, delete the conversion helpers whose callers have the
+   class. About +0.5 %.
+3. **Pointer-to-number helpers**: 131 functions have nothing else. Most
+   calls are arguments of typed calls whose parameter is `std::uint32_t`
+   for a pointer: retype those parameters (`retype.py`), rerun
+   `chains.py`, `unused_helpers.py`. About +1 %.
+4. **Folded functions with several signatures** (`S3RE_CALL_AS` 71 +
+   forwarders 19): decide how to declare one address under several C++
+   types (for example a typed alias per signature, defined in the direct
+   build as the same trivial body). Then `typecall.py` takes most of the
+   194. About +1.3 %.
+5. **Argument of a typed call**: callee parameters with the wrong type,
+   from `cast_patterns.py`'s list "casts that are a whole argument of a
+   call" (GameOperatorDelete 18, MakeEffect 13, Lobby_EqualField4 7,
+   HostCrt_Localtime 6, Win32_CObject_Construct 6, ...). About +1.5 %,
+   spread over many small `retype.py` specs.
+6. **Typed fields** (field read as another type, function address as
+   data, vector elements): `infer2.py --fields` with hints, typed
+   function-pointer fields (blitters, CRT handlers). About +1 %.
+7. **Self cast to a class / container_of**: retype self, real bases with
+   `inherit.py`. About +0.5 %.
+8. **Documented exceptions** for what the original's memory forces
+   (allocator byte 54 functions, return address 7, API boundaries ~25):
+   needs the user's decision on how `idiomatic.py` counts a named,
+   documented idiom (not hiding a cast: one function per idiom, listed
+   in the reimplementation notes). About +0.8 %.
+9. **View casts and vtable words -> real virtual classes**: 57
+   functions, structural, class by class with the class tables
+   (`classes.json`), the actual end goal of stage 4.
+10. **vbtable reads -> real virtual bases**: 22 functions; after 9.
+
+## Ceiling
+
+- Sweeps 1-7 (mechanical, low risk): about +6 %, to ~87 %.
+- With 8 (exceptions): ~88 %.
+- With 9-10 and the file-by-file long tail ("pointer kept in a number",
+  "parameter/local as another type", "pointer arithmetic", ~400
+  functions): 96-98 %. What stays is what the original's memory
+  dictates (leftover register bytes, stack slots, MSVC 6 object layout
+  that game data depends on), unless those become exceptions.
