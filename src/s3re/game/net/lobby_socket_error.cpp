@@ -150,7 +150,7 @@ lobby::CSocketError* __fastcall Lobby_CSocketError_Construct(s3re::game::lobby::
     if (mostDerived != 0) {
         self->vbase = vbtables::kCSocketError;
     }
-    Win32_CRunTimeError_Construct(reinterpret_cast<s3re::game::framework::CException*>(self), nullptr, message, 0);
+    Win32_CRunTimeError_Construct(self, nullptr, message, 0);
     self->code = code;
     self->vtable = vtables::kCSocketError;
     // The description is made and thrown away (a removed log call).

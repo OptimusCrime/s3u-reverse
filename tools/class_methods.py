@@ -345,7 +345,7 @@ TYPES = {"menus::CNetThread": "s3re::game::menus::CNetThread", "CGameThread": "s
          "Group": "s3re::game::lobby::Group", "ChatMessageVector": "s3re::game::lobby::ChatMessageVector",
          "GroupVector": "s3re::game::lobby::GroupVector", "StatusMessage": "s3re::game::lobby::StatusMessage", "CLobbyManager": "s3re::game::CLobbyManager", "CListBox": "s3re::game::ui::CListBox", "CListView": "s3re::game::ui::CListView", "PlayerVector": "s3re::game::lobby::PlayerVector", "PrivateChatVector": "s3re::game::lobby::PrivateChatVector", "LobbyClient": "s3re::game::lobby::LobbyClient", "GroupRecord": "s3re::game::lobby::GroupRecord", "RECT": "RECT",
          # DirectInput 3 (game/framework/direct_input.h, included by the class's header).
-         "GUID": "GUID", "REFGUID": "REFGUID", "HWND": "HWND", "HANDLE": "HANDLE", "DWORD": "DWORD",
+         "GUID": "GUID", "REFGUID": "REFGUID", "HWND": "HWND", "HKEY": "HKEY", "HANDLE": "HANDLE", "DWORD": "DWORD",
          "DIDEVICEOBJECTDATA": "DIDEVICEOBJECTDATA", "DIDATAFORMAT": "DIDATAFORMAT", "DIPROPHEADER": "DIPROPHEADER",
          "CDialog": "s3re::game::ui::CDialog", "Message": "s3re::game::ui::Message",
          "MessageQueue": "s3re::game::MessageQueue",
@@ -497,7 +497,7 @@ TYPES = {"menus::CNetThread": "s3re::game::menus::CNetThread", "CGameThread": "s
          "AiGridCell": "s3re::game::ai::AiGridCell",
          "Building": "s3re::game::layout::Building"}
 # Structs our functions take by value.
-BY_VALUE = {"std::uint32_t", "RECT", "REFGUID", "HWND", "HANDLE", "DWORD", "s3re::game::gfx::ClipRect", "s3re::game::gfx::Point16", "s3re::game::ui::Message", "Message"}
+BY_VALUE = {"std::uint32_t", "RECT", "REFGUID", "HWND", "HKEY", "HANDLE", "DWORD", "s3re::game::gfx::ClipRect", "s3re::game::gfx::Point16", "s3re::game::ui::Message", "Message"}
 BEGIN = "    // <generated methods: python tools/class_methods.py gen>\n"
 END = "    // </generated methods>\n"
 
@@ -596,7 +596,9 @@ SHARED_GETTERS = {
 }
 # Shared getters whose dword is a handle in that class: the method gives it with
 # its type (the shared function itself returns a number). {(class, method): type}
-TYPED_GETTERS = {("CWindowBase", "GetHandle"): "HWND", ("CWin32Handle", "GetHandle"): "Win32Handle"}
+TYPED_GETTERS = {("CWindowBase", "GetHandle"): "HWND", ("CWin32Handle", "GetHandle"): "Win32Handle",
+                 ("CRegistryKey", "GetHandle"): "HKEY", ("CInternetHandle", "GetHandle"): "void*",
+                 ("CMemoryBlock", "GetData"): "std::uint8_t*"}
 
 
 # Methods whose function has another class's or no class's name. {class: {function: method}}

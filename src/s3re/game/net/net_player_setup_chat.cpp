@@ -321,8 +321,8 @@ void __fastcall DirkPlayer_SendSetup(DirkPlayer* self, void*) {
         setup->request74, version, setup->clan, Word(&setup->textBC));
     const std::uint32_t size = message.GetSize();
     framework::CMemoryBlock* const block = message.GetData();
-    const std::uint32_t data = block->GetData();
-    setup->net_player->SetPlayerData(reinterpret_cast<const void*>(data), size, 0);
+    const std::uint8_t* const data = block->GetData();
+    setup->net_player->SetPlayerData(data, size, 0);
     message.Destroy();
 }
 

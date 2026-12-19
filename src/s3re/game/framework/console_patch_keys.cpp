@@ -342,52 +342,56 @@ std::uint32_t Step(std::initializer_list<std::uint32_t> words) {
     return PatchHash(index);
 }
 
+// A fake key handle from a hash, and a handle's bits for the log (the fakes
+// never pass these handles to Windows).
+HKEY MakeFakeKey(std::uint32_t bits) { return reinterpret_cast<HKEY>(static_cast<std::uintptr_t>(bits)); }
+std::uint32_t KeyBits(HKEY key) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(key)); }
 framework::CRegistryKey* KeyOf(void* p) { return static_cast<framework::CRegistryKey*>(p); }
 
 void* __fastcall FakeConstruct(void* self, void*) {
     Step({12});
     KeyOf(self)->vtable = kFakeKeyVtable;
-    KeyOf(self)->key = 0;
+    KeyOf(self)->key = nullptr;
     return self;
 }
 std::uint32_t __fastcall FakeDestruct(void* self, void*) {
-    Step({5, KeyOf(self)->key});
+    Step({5, KeyBits(KeyOf(self)->key)});
     return 0;
 }
 void* __fastcall FakeAssign(void* self, void*, const void* other) {
-    Step({4, KeyOf(const_cast<void*>(other))->key});
+    Step({4, KeyBits(KeyOf(const_cast<void*>(other))->key)});
     KeyOf(self)->key = KeyOf(const_cast<void*>(other))->key;
     return self;
 }
 std::uint32_t __fastcall FakeClose(void* self, void*) {
-    Step({9, KeyOf(self)->key});
-    KeyOf(self)->key = 0;
+    Step({9, KeyBits(KeyOf(self)->key)});
+    KeyOf(self)->key = nullptr;
     return 0;
 }
 std::uint32_t __fastcall FakeSubKeyCount(void* self, void*) {
-    const std::uint32_t h = Step({1, KeyOf(self)->key});
+    const std::uint32_t h = Step({1, KeyBits(KeyOf(self)->key)});
     return g_patchCalls >= kCallLimit ? 0 : h % 5;
 }
 std::uint32_t __fastcall FakeEnumKey(void* self, void*, std::uint32_t index, char* buffer, std::uint32_t* size,
                                      std::uint32_t a, std::uint32_t b, std::uint32_t c) {
-    const std::uint32_t h = Step({2, KeyOf(self)->key, index, *size, a, b, c});
+    const std::uint32_t h = Step({2, KeyBits(KeyOf(self)->key), index, *size, a, b, c});
     static const char* const kNames[] = {"0", "3", "17", "x", "05", "2a"};
     std::memcpy(buffer, kNames[(h >> 8) % 6], std::strlen(kNames[(h >> 8) % 6]) + 1);
     *size = static_cast<std::uint32_t>(std::strlen(buffer));
     return (h & 0xFFFFFF00u) | (h % 6 != 0 ? 1u : 0u);
 }
 void* __fastcall FakeGetSubKey(void* self, void*, void* result, std::uint32_t index) {
-    const std::uint32_t h = Step({3, KeyOf(self)->key, index});
+    const std::uint32_t h = Step({3, KeyBits(KeyOf(self)->key), index});
     KeyOf(result)->vtable = kFakeKeyVtable;
-    KeyOf(result)->key = h | 1;
+    KeyOf(result)->key = MakeFakeKey(h | 1);
     return result;
 }
 std::uint32_t __fastcall FakeQueryDword(void* self, void*, std::uint32_t name) {
-    const std::uint32_t h = Step({6, KeyOf(self)->key, name});
+    const std::uint32_t h = Step({6, KeyBits(KeyOf(self)->key), name});
     return h % 3 == 0 ? 1 : 0;
 }
 msvc6::String* __fastcall FakeQueryString(void* self, void*, String* result, std::uint32_t name) {
-    const std::uint32_t h = Step({7, KeyOf(self)->key, name});
+    const std::uint32_t h = Step({7, KeyBits(KeyOf(self)->key), name});
     std::string text = "patch" + std::to_string(h % 1000) + ".exe";
     if (h % 7 == 0) {
         text.clear();
@@ -397,11 +401,11 @@ msvc6::String* __fastcall FakeQueryString(void* self, void*, String* result, std
     return result;
 }
 std::uint32_t __fastcall FakeSetDword(void* self, void*, std::uint32_t name, std::uint32_t value) {
-    Step({8, KeyOf(self)->key, name, value});
+    Step({8, KeyBits(KeyOf(self)->key), name, value});
     return 0;
 }
 std::uint32_t __fastcall FakeDeleteSubKey(void* self, void*, const char* name) {
-    Step({10, KeyOf(self)->key, TextHash(name)});
+    Step({10, KeyBits(KeyOf(self)->key), TextHash(name)});
     return 0;
 }
 int __stdcall FakeDeleteFileA(const char* path) {

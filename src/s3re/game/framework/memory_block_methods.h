@@ -56,8 +56,8 @@ __forceinline std::uint32_t CMemoryBlock::Reserve(std::uint32_t n) {
 __forceinline std::uint32_t CMemoryBlock::Size() {
     return S3RE_CALL(0x00601270, s3re::game::Lobby_MemoryBlock_Size)(this, nullptr);
 }
-__forceinline std::uint32_t CMemoryBlock::GetData() const {
-    return S3RE_CALL(0x00618250, s3re::game::Folded_GetMember4)(const_cast<CMemoryBlock*>(this), nullptr);
+__forceinline std::uint8_t* CMemoryBlock::GetData() const {
+    return reinterpret_cast<std::uint8_t*>(static_cast<std::uintptr_t>(S3RE_CALL(0x00618250, s3re::game::Folded_GetMember4)(const_cast<CMemoryBlock*>(this), nullptr)));
 }
 
 }  // namespace s3re::game::framework

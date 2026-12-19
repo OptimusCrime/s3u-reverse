@@ -143,10 +143,10 @@ framework::CLocalPlayer* __fastcall CNetSession_CreateLocalPlayer(net::NetSessio
     self->local_player->SetDirectPlay(
         self);
     const std::uint32_t size = (reinterpret_cast<framework::CLMGeneric*>(data))->GetSize();
-    const std::uint32_t bytes = reinterpret_cast<framework::CLMGeneric*>(data)->GetData()->GetData();
+    const std::uint8_t* const bytes = reinterpret_cast<framework::CLMGeneric*>(data)->GetData()->GetData();
     S3RE_CALL(kCreatePlayer, DirectX_CLocalPlayer_CreateWithDefaultFlags)(
         self->local_player, nullptr,
-        reinterpret_cast<const s3re::game::framework::DirectPlayName*>(&dpname), reinterpret_cast<const void*>(bytes),
+        reinterpret_cast<const s3re::game::framework::DirectPlayName*>(&dpname), bytes,
         size);
     if ((g_gameSettings->IsHost() & 0xff) != 0) {
         g_gameSettings->SetupLocalPlayer(

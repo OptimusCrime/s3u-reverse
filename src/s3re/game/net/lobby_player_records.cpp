@@ -446,7 +446,7 @@ S3RE_HOOK(0x005d9bc0, LobbyClient_CLobbyClientError_Destroy, decltype(&LobbyClie
 // Purpose: destructor of the lobby client's exception.
 void __fastcall LobbyClient_CLobbyClientError_Destroy(s3re::game::lobby::CLobbyClientError* self, void* /*edx*/) {
     DestroyErrorText(self);
-    reinterpret_cast<framework::CObject*>(self)->Destroy();
+    self->CObject::Destroy();
 }
 
 S3RE_HOOK(0x005d9cc0, LobbyClient_CLobbyClientError_Describe, decltype(&LobbyClient_CLobbyClientError_Describe),

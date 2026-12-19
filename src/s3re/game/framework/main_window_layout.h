@@ -15,6 +15,9 @@
 #include <cstddef>
 #include <cstdint>
 
+// One buffered DirectInput event (complete in game/framework/direct_input.h).
+struct DIDEVICEOBJECTDATA;
+
 namespace s3re::game {
 
 #pragma pack(push, 1)
@@ -56,7 +59,7 @@ struct CSiedlerMainWindowFields : framework::CWindowBase {
 
     // <generated methods: python tools/class_methods.py gen>
     void FlushMouseDelta();
-    void OnMouseData(const std::uint32_t* data);
+    void OnMouseData(const DIDEVICEOBJECTDATA* data);
     void PostMouseDelta(std::int32_t dx, std::int32_t dy, std::uint32_t post);
     std::uint32_t SetActiveMode(std::uint32_t mode, std::uint32_t active);
     std::uint32_t IsRightButtonHeld() const;

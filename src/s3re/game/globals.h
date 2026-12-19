@@ -20,6 +20,9 @@
 #include <cstddef>
 #include <cstdint>
 
+// A registry key handle (HKEY, complete in <windows.h>).
+struct HKEY__;
+
 namespace s3re::game {
 
 struct CGameData;
@@ -759,32 +762,32 @@ S3RE_IMPORT(g_importCoUninitialize, 0x655380, CoUninitializeImport);  // ole32.d
 S3RE_IMPORT(g_importResumeThread, 0x65512c, ResumeThreadImport);
 S3RE_IMPORT(g_importWaitForSingleObject, 0x6551c0, WaitForSingleObjectImport);
 // The registry functions of Win32::CRegistryKey (win32_registry.cpp;
-// ADVAPI32.dll). Keys are HKEYs passed as numbers; results are Windows error
-// codes (0 = ERROR_SUCCESS).
-using RegOpenKeyExAImport = std::int32_t(__stdcall*)(std::uint32_t key, const char* subKey, std::uint32_t options,
-                                                     std::uint32_t sam, std::uint32_t* result);
-using RegCreateKeyExAImport = std::int32_t(__stdcall*)(std::uint32_t key, const char* subKey, std::uint32_t reserved,
+// ADVAPI32.dll). Keys are HKEYs (struct HKEY__ of <windows.h>); results are
+// Windows error codes (0 = ERROR_SUCCESS).
+using RegOpenKeyExAImport = std::int32_t(__stdcall*)(HKEY__* key, const char* subKey, std::uint32_t options,
+                                                     std::uint32_t sam, HKEY__** result);
+using RegCreateKeyExAImport = std::int32_t(__stdcall*)(HKEY__* key, const char* subKey, std::uint32_t reserved,
                                                        const char* keyClass, std::uint32_t options, std::uint32_t sam,
-                                                       const void* security, std::uint32_t* result,
+                                                       const void* security, HKEY__** result,
                                                        std::uint32_t* disposition);
-using RegCloseKeyImport = std::int32_t(__stdcall*)(std::uint32_t key);
-using RegDeleteKeyAImport = std::int32_t(__stdcall*)(std::uint32_t key, const char* subKey);
-using RegQueryInfoKeyAImport = std::int32_t(__stdcall*)(std::uint32_t key, char* keyClass, std::uint32_t* classLength,
+using RegCloseKeyImport = std::int32_t(__stdcall*)(HKEY__* key);
+using RegDeleteKeyAImport = std::int32_t(__stdcall*)(HKEY__* key, const char* subKey);
+using RegQueryInfoKeyAImport = std::int32_t(__stdcall*)(HKEY__* key, char* keyClass, std::uint32_t* classLength,
                                                         std::uint32_t* reserved, std::uint32_t* subKeys,
                                                         std::uint32_t* maxSubKeyLength,
                                                         std::uint32_t* maxClassLength, std::uint32_t* values,
                                                         std::uint32_t* maxValueNameLength,
                                                         std::uint32_t* maxValueLength,
                                                         std::uint32_t* securityDescriptorSize, void* lastWrite);
-using RegEnumKeyExAImport = std::int32_t(__stdcall*)(std::uint32_t key, std::uint32_t index, char* name,
+using RegEnumKeyExAImport = std::int32_t(__stdcall*)(HKEY__* key, std::uint32_t index, char* name,
                                                      std::uint32_t* nameLength, std::uint32_t* reserved,
                                                      char* keyClass, std::uint32_t* classLength, void* lastWrite);
-using RegEnumValueAImport = std::int32_t(__stdcall*)(std::uint32_t key, std::uint32_t index, char* name,
+using RegEnumValueAImport = std::int32_t(__stdcall*)(HKEY__* key, std::uint32_t index, char* name,
                                                      std::uint32_t* nameLength, std::uint32_t* reserved,
                                                      std::uint32_t* type, void* data, std::uint32_t* dataSize);
-using RegQueryValueExAImport = std::int32_t(__stdcall*)(std::uint32_t key, const char* name, std::uint32_t* reserved,
+using RegQueryValueExAImport = std::int32_t(__stdcall*)(HKEY__* key, const char* name, std::uint32_t* reserved,
                                                         std::uint32_t* type, void* data, std::uint32_t* dataSize);
-using RegSetValueExAImport = std::int32_t(__stdcall*)(std::uint32_t key, const char* name, std::uint32_t reserved,
+using RegSetValueExAImport = std::int32_t(__stdcall*)(HKEY__* key, const char* name, std::uint32_t reserved,
                                                       std::uint32_t type, const void* data, std::uint32_t size);
 S3RE_IMPORT(g_importRegQueryInfoKeyA, 0x655000, RegQueryInfoKeyAImport);
 S3RE_IMPORT(g_importRegSetValueExA, 0x655004, RegSetValueExAImport);

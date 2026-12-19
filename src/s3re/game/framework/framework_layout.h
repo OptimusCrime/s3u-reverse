@@ -101,14 +101,14 @@ struct CMessageQueue {
 // Win32::CRegistryKey.
 struct CRegistryKey {
     std::uint32_t vtable;  // +0x00
-    std::uint32_t key;     // +0x04 probably the HKEY (0: none open)
+    HKEY key;              // +0x04 the HKEY (null: none open)
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::framework::CRegistryKey* Assign(const s3re::game::framework::CRegistryKey* other);
     std::uint32_t Close();
     s3re::game::framework::CRegistryKey* Construct();
     s3re::game::framework::CRegistryKey* Copy(const s3re::game::framework::CRegistryKey* other);
-    std::uint32_t Create(std::uint32_t parent, const char* subKey, const char* keyClass, std::uint32_t options, std::uint32_t sam, const void* security, std::uint32_t* disposition);
+    std::uint32_t Create(HKEY parent, const char* subKey, const char* keyClass, std::uint32_t options, std::uint32_t sam, const void* security, std::uint32_t* disposition);
     std::uint32_t DeleteSubKey(const char* subKey);
     void Destroy();
     std::uint32_t EnumKey(std::uint32_t index, char* name, std::uint32_t* nameLength, char* keyClass, std::uint32_t* classLength, void* lastWrite);
@@ -117,7 +117,7 @@ struct CRegistryKey {
     std::uint32_t GetSubKeyCount();
     std::uint32_t GetValueCount();
     s3re::game::framework::CRegistryValueInfo* GetValueInfo(s3re::game::framework::CRegistryValueInfo* result, std::uint32_t index);
-    std::uint32_t Open(std::uint32_t parent, const char* subKey, std::uint32_t sam);
+    std::uint32_t Open(HKEY parent, const char* subKey, std::uint32_t sam);
     std::uint32_t QueryDword(const s3re::msvc6::String* name);
     std::uint32_t QueryInfo(char* keyClass, std::uint32_t* classLength, std::uint32_t* subKeys, std::uint32_t* maxSubKeyLength, std::uint32_t* maxClassLength, std::uint32_t* values, std::uint32_t* maxValueNameLength, std::uint32_t* maxValueLength, std::uint32_t* securityDescriptorSize, void* lastWrite);
     s3re::msvc6::String* QueryString(s3re::msvc6::String* result, const s3re::msvc6::String* name);
@@ -125,7 +125,7 @@ struct CRegistryKey {
     std::uint32_t SetDword(const s3re::msvc6::String* name, std::uint32_t value);
     std::uint32_t SetValue(const char* name, std::uint32_t type, const void* data, std::uint32_t size);
     std::uint32_t ValueExists(const char* name);
-    std::uint32_t GetHandle() const;
+    HKEY GetHandle() const;
     // </generated methods>
 };
 
@@ -564,7 +564,7 @@ struct CMemoryBlock {
     std::uint32_t Equal(const s3re::game::framework::CMemoryBlock* other);
     std::uint32_t Reserve(std::uint32_t n);
     std::uint32_t Size();
-    std::uint32_t GetData() const;
+    std::uint8_t* GetData() const;
     // </generated methods>
 };
 static_assert(sizeof(CMemoryBlock) == 0x10);

@@ -173,9 +173,9 @@ void* __stdcall RedirectGetProcAddress(void* module, const char* name) {
     return result;
 }
 
-std::int32_t __stdcall RedirectRegCreateKey(std::uint32_t key, const char* subKey, std::uint32_t reserved,
+std::int32_t __stdcall RedirectRegCreateKey(HKEY key, const char* subKey, std::uint32_t reserved,
                                             const char* keyClass, std::uint32_t options, std::uint32_t sam,
-                                            const void* security, std::uint32_t* result,
+                                            const void* security, HKEY* result,
                                             std::uint32_t* disposition) {
     const LONG patchThread = g_patchThread;
     if (patchThread != 0 && static_cast<DWORD>(patchThread) == GetCurrentThreadId() && subKey != nullptr) {

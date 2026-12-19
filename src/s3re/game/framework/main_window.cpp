@@ -89,6 +89,7 @@
 // are 0. Push copies them into the queue; the readers of these message
 // types read type, modifiers, value, x and y.
 
+#include "game/framework/direct_input.h"
 #include "game/graphics/mouse_surface_layout.h"
 #include "game/framework/main_window_layout.h"
 #include "game/globals.h"
@@ -429,9 +430,9 @@ void __fastcall CSiedlerMainWindow_FlushMouseDelta(CSiedlerMainWindowFields* sel
 
 // Purpose: One record of the DirectInput mouse's buffered data: the X and
 // Y movements are collected, the wheel and the buttons ignored.
-void __fastcall CSiedlerMainWindow_OnMouseData(CSiedlerMainWindowFields* self, void*, const std::uint32_t* data) {
-    const std::uint32_t offset = data[0];
-    const std::uint32_t value = data[1];
+void __fastcall CSiedlerMainWindow_OnMouseData(CSiedlerMainWindowFields* self, void*, const DIDEVICEOBJECTDATA* data) {
+    const std::uint32_t offset = data->dwOfs;
+    const std::uint32_t value = data->dwData;
     if (offset == kOffsetX) {
         self->PostMouseDelta(value, 0, 0);
     } else if (offset == kOffsetY) {
@@ -439,7 +440,6 @@ void __fastcall CSiedlerMainWindow_OnMouseData(CSiedlerMainWindowFields* self, v
     } else if (offset == kOffsetWheel || (offset >= kOffsetButton0 && offset <= kOffsetButton3)) {
         // nothing
     } else {
-        using ThrowFn = void(__fastcall*)(const char* expression, const char* file, std::int32_t line);
         S3RE_CALL(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed)(
             texts::kUnexpectedDeviceData, texts::kMainWindowFile, kUnexpectedDataLine);
     }
@@ -681,7 +681,9 @@ int CompareWindow(test::Context& ctx, const WindowFunctions& candidate, int case
         fields->mouse_surface = rng.Chance(1, 2) ? nullptr : reinterpret_cast<gfx::CMouseSurface*>(0x1234560);
         fields->mouse_dx = rng.Chance(1, 3) ? 0 : static_cast<std::int32_t>(rng.Below(5)) - 2;
         fields->mouse_dy = rng.Chance(1, 3) ? 0 : static_cast<std::int32_t>(rng.Below(5)) - 2;
-        const std::uint32_t data[2] = {rng.Chance(3, 4) ? rng.Below(17) : rng.Next32(), rng.Next32()};
+        DIDEVICEOBJECTDATA data{};  // OnMouseData reads only dwOfs and dwData
+        data.dwOfs = rng.Chance(3, 4) ? rng.Below(17) : rng.Next32();
+        data.dwData = rng.Next32();
         const std::uint32_t a[5] = {rng.Next32(), rng.Chance(1, 2) ? rng.Below(2) : rng.Next32(), rng.Next32(),
                                     rng.Next32(), rng.Next32()};
         HWND__* const window = reinterpret_cast<HWND__*>(static_cast<std::uintptr_t>(a[0]));
@@ -722,7 +724,7 @@ int CompareWindow(test::Context& ctx, const WindowFunctions& candidate, int case
                                      f.flushMouseDelta(w, nullptr);
                                      return 0;
                                  default:
-                                     f.onMouseData(w, nullptr, data);
+                                     f.onMouseData(w, nullptr, &data);
                                      return 0;
                                  }
                              });

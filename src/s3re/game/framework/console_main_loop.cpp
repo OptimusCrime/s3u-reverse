@@ -79,7 +79,7 @@ std::uint32_t __fastcall GetMemberDword18(void* self, void* /*edx*/);  // framew
 void __fastcall CSiedlerMainWindow_ReleaseCursorClip(CSiedlerMainWindowFields* self,
                                                      void*);  // framework/main_window_input.cpp
 void __fastcall CSiedlerMainWindow_OnMouseData(CSiedlerMainWindowFields* self, void*,
-                                               const std::uint32_t* data);                  // framework/main_window.cpp
+                                               const DIDEVICEOBJECTDATA* data);  // framework/main_window.cpp
 std::uint32_t __cdecl Win32_HasPendingMessage();                                   // framework/win32_synchronize.cpp
 std::uint32_t __fastcall DirectX_CApplication_IsActive(void* self, void* /*edx*/);  // framework/directx_com_start.cpp
 
@@ -195,7 +195,7 @@ void FeedMouseEvents(ConsoleThreadFields* thread, MouseEvent* events) {
         const std::int32_t count =
             static_cast<std::int32_t>(thread->mouse->ReadBufferedData(events, kEventsAsked, 0));
         for (std::int32_t i = 0; i < count; ++i) {
-            thread->main_window->OnMouseData(reinterpret_cast<const std::uint32_t*>(&events[i]));
+            thread->main_window->OnMouseData(&events[i]);
         }
         thread->main_window->FlushMouseDelta();
     }

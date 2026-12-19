@@ -114,7 +114,7 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);  // framework/win32_throwers.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_Open(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t parent, const char* subKey, std::uint32_t sam);  // framework/win32_registry.cpp
+std::uint32_t __fastcall Win32_CRegistryKey_Open(framework::CRegistryKey* self, void* /*edx*/, HKEY parent, const char* subKey, std::uint32_t sam);  // framework/win32_registry.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);                         // framework/win32_errors.cpp
 void __fastcall Win32_CRegistryKey_Destroy(s3re::game::framework::CRegistryKey* self, void* /*edx*/);    // framework/win32_registry.cpp
@@ -192,8 +192,8 @@ const char* CStrOf(const String* s) {
 // Opens a second handle to `other`'s key into `self` (the copy and the
 // assignment).
 void Reopen(framework::CRegistryKey* self, const framework::CRegistryKey* other) {
-    const std::uint32_t key = other->key;
-    if (key != 0) {
+    const HKEY key = other->key;
+    if (key != nullptr) {
         self->Open(key, nullptr, kKeyAllAccess);
     }
 }
@@ -231,9 +231,9 @@ struct LocalKey {
 
 }  // namespace
 
-std::uint32_t __fastcall Win32_CRegistryKey_Create(framework::CRegistryKey* self, void* edx, std::uint32_t parent, const char* subKey, const char* keyClass, std::uint32_t options, std::uint32_t sam, const void* security, std::uint32_t* disposition);
+std::uint32_t __fastcall Win32_CRegistryKey_Create(framework::CRegistryKey* self, void* edx, HKEY parent, const char* subKey, const char* keyClass, std::uint32_t options, std::uint32_t sam, const void* security, std::uint32_t* disposition);
 std::uint32_t __fastcall Win32_CRegistryKey_DeleteSubKey(framework::CRegistryKey* self, void* edx, const char* subKey);
-std::uint32_t __fastcall Win32_CRegistryKey_Open(framework::CRegistryKey* self, void* edx, std::uint32_t parent, const char* subKey, std::uint32_t sam);
+std::uint32_t __fastcall Win32_CRegistryKey_Open(framework::CRegistryKey* self, void* edx, HKEY parent, const char* subKey, std::uint32_t sam);
 std::uint32_t __fastcall Win32_CRegistryKey_Close(framework::CRegistryKey* self, void* edx);
 std::uint32_t __fastcall Win32_CRegistryKey_QueryInfo(framework::CRegistryKey* self, void* edx, char* keyClass, std::uint32_t* classLength, std::uint32_t* subKeys, std::uint32_t* maxSubKeyLength, std::uint32_t* maxClassLength, std::uint32_t* values, std::uint32_t* maxValueNameLength, std::uint32_t* maxValueLength, std::uint32_t* securityDescriptorSize, void* lastWrite);
 std::uint32_t __fastcall Win32_CRegistryKey_EnumKey(framework::CRegistryKey* self, void* edx, std::uint32_t index, char* name, std::uint32_t* nameLength, char* keyClass, std::uint32_t* classLength, void* lastWrite);
@@ -261,7 +261,7 @@ S3RE_HOOK(0x006164a0, Win32_CRegistryKey_Create, decltype(&Win32_CRegistryKey_Cr
           Win32_CRegistryKey_Create);
 
 // Purpose: creates (or opens) a registry key below `parent`.
-std::uint32_t __fastcall Win32_CRegistryKey_Create(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t parent, const char* subKey, const char* keyClass, std::uint32_t options, std::uint32_t sam, const void* security, std::uint32_t* disposition) {
+std::uint32_t __fastcall Win32_CRegistryKey_Create(framework::CRegistryKey* self, void* /*edx*/, HKEY parent, const char* subKey, const char* keyClass, std::uint32_t options, std::uint32_t sam, const void* security, std::uint32_t* disposition) {
     // The original lets RegCreateKeyExA write the disposition over its
     // `security` argument.
     std::uint32_t created = Word(security);
@@ -290,7 +290,7 @@ S3RE_HOOK(0x00616900, Win32_CRegistryKey_Open, decltype(&Win32_CRegistryKey_Open
           Win32_CRegistryKey_Open);
 
 // Purpose: opens an existing registry key below `parent`.
-std::uint32_t __fastcall Win32_CRegistryKey_Open(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t parent, const char* subKey, std::uint32_t sam) {
+std::uint32_t __fastcall Win32_CRegistryKey_Open(framework::CRegistryKey* self, void* /*edx*/, HKEY parent, const char* subKey, std::uint32_t sam) {
     const std::int32_t result =
         g_importRegOpenKeyExA.get()(parent, subKey, 0, sam, &self->key);
     return Check(result, kLineOpen);
@@ -302,11 +302,11 @@ S3RE_HOOK(0x00616b20, Win32_CRegistryKey_Close, decltype(&Win32_CRegistryKey_Clo
 // Purpose: closes the key, if one is open.
 std::uint32_t __fastcall Win32_CRegistryKey_Close(framework::CRegistryKey* self, void* /*edx*/) {
     CRegistryKey* const key = self;
-    if (key->key == 0) {
+    if (key->key == nullptr) {
         return 0;
     }
     Check(g_importRegCloseKey.get()(key->key), kLineClose);
-    key->key = 0;
+    key->key = nullptr;
     return 0;
 }
 
@@ -459,7 +459,7 @@ S3RE_HOOK(0x00616460, Win32_CRegistryKey_Copy, decltype(&Win32_CRegistryKey_Copy
 // Purpose: copies a key object (opens its own handle to the same key).
 s3re::game::framework::CRegistryKey* __fastcall Win32_CRegistryKey_Copy(framework::CRegistryKey* self, void* /*edx*/, const framework::CRegistryKey* other) {
     CRegistryKey* const key = self;
-    key->key = 0;
+    key->key = nullptr;
     key->vtable = vtables::kCRegistryKey;
     Reopen(self, other);
     return self;

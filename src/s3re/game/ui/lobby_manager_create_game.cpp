@@ -447,11 +447,11 @@ void HostGameSteps(HostFrame* frame, CLobbyManager* self, const HostGameArgs& ar
     EmptyThroughTemporaries(&frame->a);
     EmptyThroughTemporaries(&frame->b);
     const Dword size = frame->description.GetData()->Size();
-    const Dword data = frame->description.GetData()->GetData();
+    const std::uint8_t* const data = frame->description.GetData()->GetData();
     self->client->CreateGameGroup(
         &frame->group, args.name, &frame->b, kHostFlags, &frame->a, args.humans, args.guid, args.mode,
         g_buildInfo.get()[0], g_buildInfo.get()[1], static_cast<Dword>(g_versionNumber.get()), hostFlag,
-        reinterpret_cast<const void*>(static_cast<std::uintptr_t>(data)), size);
+        data, size);
     EraseAndTidy(&frame->b);
     EraseAndTidy(&frame->a);
     // 0x454a68: the game list emptied, the group inserted at 0.

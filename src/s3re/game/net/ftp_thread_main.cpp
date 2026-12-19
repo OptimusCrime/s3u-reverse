@@ -160,7 +160,6 @@ constexpr std::uintptr_t kCStr = 0x00411fc0;           // std::string::c_str
 S3RE_CODE_CONSTANT std::uintptr_t kTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);       // std::string::_Tidy_free (unwind actions)
 S3RE_CODE_CONSTANT std::uintptr_t kDestroy = S3RE_CODE(0x00401b60, String_Destroy);        // std::string::~string
 
-constexpr std::uint32_t kHkeyLocalMachine = 0x80000002u;
 constexpr std::uint32_t kKeyAllAccess = KEY_ALL_ACCESS;
 constexpr std::uint32_t kThreadPriorityAboveNormal = 1;
 constexpr std::uint32_t kFtpPort = 21;
@@ -450,7 +449,7 @@ std::int32_t ReadPatchId(Frame& f) {
 // 0x465dcf..0x465f09: a downloaded patch recorded in the registry.
 void RegisterPatch(Frame& f, std::uint32_t index) {
     (&f.patches)
-        ->Create(kHkeyLocalMachine, CStr(&g_ftpPatchesKeyPath.get()), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
+        ->Create(HKEY_LOCAL_MACHINE, CStr(&g_ftpPatchesKeyPath.get()), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
     std::int32_t id = ReadPatchId(f);
     const std::int32_t count =
         static_cast<std::int32_t>(f.patches.GetSubKeyCount()) + 1;
@@ -728,6 +727,10 @@ std::uint32_t TextHash(const char* text) {
     return h;
 }
 
+// A fake key handle from a hash, and a handle's bits for the log (the fakes
+// never pass these handles to Windows).
+HKEY MakeFakeKey(std::uint32_t bits) { return reinterpret_cast<HKEY>(static_cast<std::uintptr_t>(bits)); }
+std::uint32_t KeyBits(HKEY key) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(key)); }
 std::uint32_t N(std::uint32_t value) { return scene::Norm(value); }
 std::uint32_t N(const void* p) { return scene::Norm(Word(p)); }
 
@@ -755,45 +758,45 @@ std::uint32_t Step(std::initializer_list<std::uint32_t> words, bool mayThrow = f
 std::uint32_t __fastcall FakeKeyConstruct(framework::CRegistryKey* self, void*) {
     Step({1, N(self)});
     self->vtable = 0x4b455931u;
-    self->key = 0;
+    self->key = nullptr;
     return Word(self);
 }
 std::uint32_t __fastcall FakeKeyDestruct(framework::CRegistryKey* self, void*) {
-    return Step({2, N(self), self->vtable, self->key});
+    return Step({2, N(self), self->vtable, KeyBits(self->key)});
 }
 std::uint32_t __fastcall FakeKeyCreate(framework::CRegistryKey* self, void*, std::uint32_t parent, const char* path,
                                        std::uint32_t a, std::uint32_t b, std::uint32_t access, std::uint32_t c,
                                        std::uint32_t d) {
     const std::uint32_t h = Step({3, N(self), parent, TextHash(path), a, b, access, c, d}, true);
-    self->key = h | 1;
+    self->key = MakeFakeKey(h | 1);
     return h;
 }
 std::uint32_t __fastcall FakeKeyClose(framework::CRegistryKey* self, void*) {
-    return Step({4, N(self), self->key}, true);
+    return Step({4, N(self), KeyBits(self->key)}, true);
 }
 std::uint32_t __fastcall FakeKeyHandle(framework::CRegistryKey* self, void*) {
     Step({5, N(self)});
-    return self->key;
+    return KeyBits(self->key);
 }
 std::uint32_t __fastcall FakeQueryDword(framework::CRegistryKey* self, void*, const String* name) {
-    const std::uint32_t h = Step({6, N(self), self->key, N(name)}, true);
+    const std::uint32_t h = Step({6, N(self), KeyBits(self->key), N(name)}, true);
     return h % 3 == 0 ? h : h % 9;
 }
 std::uint32_t __fastcall FakeSetDword(framework::CRegistryKey* self, void*, const String* name, std::uint32_t value) {
-    return Step({7, N(self), self->key, N(name), value}, true);
+    return Step({7, N(self), KeyBits(self->key), N(name), value}, true);
 }
 std::uint32_t __fastcall FakeSetString(framework::CRegistryKey* self, void*, const String* name, String value,
                                        std::uint32_t expand) {
     std::uint32_t h = 0;
     __try {
-        h = Step({8, N(self), self->key, N(name), TextHash(CStr(&value)), value.len, expand}, true);
+        h = Step({8, N(self), KeyBits(self->key), N(name), TextHash(CStr(&value)), value.len, expand}, true);
     } __finally {
         framework::EraseAndFree(&value);  // the by-value argument dies in the callee
     }
     return h;
 }
 std::uint32_t __fastcall FakeSubKeyCount(framework::CRegistryKey* self, void*) {
-    const std::uint32_t h = Step({9, N(self), self->key}, true);
+    const std::uint32_t h = Step({9, N(self), KeyBits(self->key)}, true);
     return h % 4 == 0 ? h : h % 12;
 }
 std::uint32_t __fastcall FakeSetPriority(void* self, void*, std::uint32_t priority) {

@@ -11,7 +11,7 @@
 namespace s3re::game {
 
 void __fastcall CSiedlerMainWindow_FlushMouseDelta(s3re::game::CSiedlerMainWindowFields* self, void* edx);
-void __fastcall CSiedlerMainWindow_OnMouseData(s3re::game::CSiedlerMainWindowFields* self, void* edx, const std::uint32_t* data);
+void __fastcall CSiedlerMainWindow_OnMouseData(s3re::game::CSiedlerMainWindowFields* self, void* edx, const DIDEVICEOBJECTDATA* data);
 void __fastcall CSiedlerMainWindow_PostMouseDelta(s3re::game::CSiedlerMainWindowFields* self, void* edx, std::int32_t dx, std::int32_t dy, std::uint32_t post);
 std::uint32_t __fastcall GameConfig_HasDirectDraw(const s3re::game::GameConfig* self, void* edx);
 
@@ -28,7 +28,7 @@ namespace s3re::game {
 __forceinline void CSiedlerMainWindowFields::FlushMouseDelta() {
     return S3RE_CALL(0x0045ce90, CSiedlerMainWindow_FlushMouseDelta)(this, nullptr);
 }
-__forceinline void CSiedlerMainWindowFields::OnMouseData(const std::uint32_t* data) {
+__forceinline void CSiedlerMainWindowFields::OnMouseData(const DIDEVICEOBJECTDATA* data) {
     return S3RE_CALL(0x0045ce10, CSiedlerMainWindow_OnMouseData)(this, nullptr, data);
 }
 __forceinline void CSiedlerMainWindowFields::PostMouseDelta(std::int32_t dx, std::int32_t dy, std::uint32_t post) {

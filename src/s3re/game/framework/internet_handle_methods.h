@@ -44,8 +44,8 @@ __forceinline std::uint32_t CInternetHandle::OnStatusCallback(std::uint32_t stat
 __forceinline s3re::game::framework::CInternetHandle* CInternetHandle::ScalarDeletingDestructor(std::uint32_t flags) {
     return S3RE_CALL(0x00618540, s3re::game::Win32_CInternetHandle_ScalarDeletingDestructor)(this, nullptr, flags);
 }
-__forceinline std::uint32_t CInternetHandle::GetHandle() const {
-    return S3RE_CALL(0x00618250, s3re::game::Folded_GetMember4)(const_cast<CInternetHandle*>(this), nullptr);
+__forceinline void* CInternetHandle::GetHandle() const {
+    return reinterpret_cast<void*>(static_cast<std::uintptr_t>(S3RE_CALL(0x00618250, s3re::game::Folded_GetMember4)(const_cast<CInternetHandle*>(this), nullptr)));
 }
 
 }  // namespace s3re::game::framework

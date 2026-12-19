@@ -168,8 +168,6 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uint32_t kHkeyClassesRoot = 0x80000000;   // HKEY_CLASSES_ROOT (raw-ok: a handle constant)
-constexpr std::uint32_t kHkeyLocalMachine = 0x80000002;  // HKEY_LOCAL_MACHINE (raw-ok: a handle constant)
 constexpr std::uint32_t kKeyAllAccess = 0xF003F;         // KEY_ALL_ACCESS (an access mask, raw-ok)
 constexpr std::uint32_t kKeystreamMultiplier = 0xFED42531;
 constexpr std::uint32_t kSerialCopies = 4;               // the stored text holds the serial four times
@@ -222,7 +220,7 @@ void TryReadText(framework::CRegistryKey* key, String* raw) {
     void* caught = nullptr;
     __try {
         __try {
-            key->Open(kHkeyLocalMachine, CStr(g_settingsKeyPath.get()), kKeyAllAccess);
+            key->Open(HKEY_LOCAL_MACHINE, CStr(g_settingsKeyPath.get()), kKeyAllAccess);
             if (ValueExists(key, g_serialValueName.get())) {
                 MakeName(&name, CStr(g_serialValueName.get()));
                 nameLive = true;
@@ -251,7 +249,7 @@ void TryReadSeed(framework::CRegistryKey* key, bool* found, std::uint32_t* seed)
     void* caught = nullptr;
     __try {
         __try {
-            key->Open(kHkeyClassesRoot, CStr(g_clsidKeyPath.get()), kKeyAllAccess);
+            key->Open(HKEY_CLASSES_ROOT, CStr(g_clsidKeyPath.get()), kKeyAllAccess);
             if (ValueExists(key, g_seedValueName.get())) {
                 *found = true;
                 MakeName(&name, CStr(g_seedValueName.get()));
@@ -368,7 +366,7 @@ void __fastcall GameConfig_WriteSerial(GameConfig* self, void*) {
                 keystream *= kKeystreamMultiplier;
             }
 
-            key.Create(kHkeyLocalMachine,
+            key.Create(HKEY_LOCAL_MACHINE,
                     CStr(g_settingsKeyPath.get()), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
             MakeName(&name, CStr(g_serialValueName.get()));
             nameLive = true;
@@ -381,7 +379,7 @@ void __fastcall GameConfig_WriteSerial(GameConfig* self, void*) {
             framework::CallEraseAndFree(&name);
             key.Close();
 
-            key.Create(kHkeyClassesRoot,
+            key.Create(HKEY_CLASSES_ROOT,
                     CStr(g_clsidKeyPath.get()), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
             MakeName(&name, CStr(g_seedValueName.get()));
             nameLive = true;
@@ -421,7 +419,7 @@ struct CampaignValue {
 void TryReadCampaignValues(framework::CRegistryKey* key, CampaignValue* campaigns, CampaignValue* plus, bool* found) {
     void* caught = nullptr;
     __try {
-        key->Open(kHkeyLocalMachine, CStr(g_settingsKeyPath.get()), kKeyAllAccess);
+        key->Open(HKEY_LOCAL_MACHINE, CStr(g_settingsKeyPath.get()), kKeyAllAccess);
         if (ValueExists(key, g_campaignsValueName.get())) {
             key->QueryValue(CStr(g_campaignsValueName.get()), &campaigns->type, campaigns->bytes, &campaigns->size);
             *found = true;
@@ -443,7 +441,7 @@ void TryReadCampaignSeed(framework::CRegistryKey* key, std::uint32_t* seed) {
     void* caught = nullptr;
     __try {
         __try {
-            key->Open(kHkeyClassesRoot, CStr(g_clsidKeyPath.get()), kKeyAllAccess);
+            key->Open(HKEY_CLASSES_ROOT, CStr(g_clsidKeyPath.get()), kKeyAllAccess);
             if (ValueExists(key, g_seedValueName.get())) {
                 framework::MakeEmpty(&name, kFrameAllocator);
                 nameLive = true;
@@ -628,7 +626,7 @@ bool TryReadWriteSeed(framework::CRegistryKey* key, std::uint32_t* seed) {
     void* caught = nullptr;
     __try {
         __try {
-            key->Open(kHkeyClassesRoot, CStr(g_clsidKeyPath.get()), kKeyAllAccess);
+            key->Open(HKEY_CLASSES_ROOT, CStr(g_clsidKeyPath.get()), kKeyAllAccess);
             if (ValueExists(key, g_seedValueName.get())) {
                 const char* text = CStr(g_seedValueName.get());
                 framework::MakeEmpty(&name, kFrameAllocator);
@@ -699,7 +697,7 @@ void EncodeMissionBits(watcom::VectorBase* ids, CampaignValue* value, std::int32
 void TryWriteCampaignValues(framework::CRegistryKey* key, CampaignValue* campaigns, CampaignValue* plus) {
     void* caught = nullptr;
     __try {
-        key->Open(kHkeyLocalMachine, CStr(g_settingsKeyPath.get()), kKeyAllAccess);
+        key->Open(HKEY_LOCAL_MACHINE, CStr(g_settingsKeyPath.get()), kKeyAllAccess);
         key->SetValue(CStr(g_campaignsValueName.get()), kRegBinary, campaigns->bytes, kCampaignBufferBytes);
         key->SetValue(CStr(g_campaignsPlusValueName.get()), kRegBinary, plus->bytes, kCampaignBufferBytes);
     } __except (CatchCHResult(GetExceptionInformation()->ExceptionRecord, &caught)) {
@@ -791,7 +789,7 @@ void __fastcall GameConfig_WriteSettings(GameConfig* self, void*) {
     String name{};
     bool nameLive = false;
     __try {
-        key.Create(kHkeyLocalMachine,
+        key.Create(HKEY_LOCAL_MACHINE,
                 CStr(g_settingsKeyPath.get()), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
         self->WriteSerial();
 

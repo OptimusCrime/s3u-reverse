@@ -44,25 +44,24 @@ volatile LONG g_refusals = 0;
 
 const char* Text(const char* name) { return name != nullptr ? name : "(default)"; }
 
-std::int32_t __stdcall GuardSetValue(std::uint32_t /*key*/, const char* name, std::uint32_t /*reserved*/,
+std::int32_t __stdcall GuardSetValue(HKEY /*key*/, const char* name, std::uint32_t /*reserved*/,
                                      std::uint32_t type, const void* /*data*/, std::uint32_t size) {
     const LONG n = InterlockedIncrement(&g_refusals);
     S3RE_LOG("registry-guard: RegSetValueExA %s (type %u, %u bytes) refused (refusal %ld)", Text(name), type, size, n);
     return ERROR_ACCESS_DENIED;
 }
 
-std::int32_t __stdcall GuardDeleteKey(std::uint32_t /*key*/, const char* subKey) {
+std::int32_t __stdcall GuardDeleteKey(HKEY /*key*/, const char* subKey) {
     const LONG n = InterlockedIncrement(&g_refusals);
     S3RE_LOG("registry-guard: RegDeleteKeyA %s refused (refusal %ld)", Text(subKey), n);
     return ERROR_ACCESS_DENIED;
 }
 
-std::int32_t __stdcall GuardCreateKey(std::uint32_t key, const char* subKey, std::uint32_t reserved,
+std::int32_t __stdcall GuardCreateKey(HKEY key, const char* subKey, std::uint32_t reserved,
                                       const char* keyClass, std::uint32_t options, std::uint32_t sam,
-                                      const void* security, std::uint32_t* result, std::uint32_t* disposition) {
+                                      const void* security, HKEY* result, std::uint32_t* disposition) {
     HKEY existing = nullptr;
-    const LONG opened = RegOpenKeyExA(reinterpret_cast<HKEY>(static_cast<std::uintptr_t>(key)), subKey, 0, KEY_READ,
-                                      &existing);
+    const LONG opened = RegOpenKeyExA(key, subKey, 0, KEY_READ, &existing);
     if (opened != ERROR_SUCCESS) {
         const LONG n = InterlockedIncrement(&g_refusals);
         S3RE_LOG("registry-guard: RegCreateKeyExA of the missing key %s refused (refusal %ld)", Text(subKey), n);

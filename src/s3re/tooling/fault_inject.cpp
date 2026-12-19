@@ -144,38 +144,36 @@ void* __stdcall FaultHeapAlloc(void* heap, std::uint32_t flags, std::uint32_t by
 game::RegOpenKeyExAImport g_realRegOpenKeyEx = nullptr;
 game::RegCreateKeyExAImport g_realRegCreateKeyEx = nullptr;
 
-constexpr std::uint32_t kHkeyLocalMachine = 0x80000002;
-constexpr std::uint32_t kHkeyCurrentUser = 0x80000001;
 constexpr char kGameKeyPrefix[] = "SOFTWARE\\BlueByte\\Siedler3";  // compared without case
 constexpr char kCopyRoot[] = "Software\\s3re-registry-copy\\";
 
 // The copy's path for a game key path under HKLM, or "" for any other key.
-std::string RegistryCopyPath(std::uint32_t key, const char* subKey) {
+std::string RegistryCopyPath(HKEY key, const char* subKey) {
     constexpr std::size_t prefixLength = sizeof(kGameKeyPrefix) - 1;
-    if (key != kHkeyLocalMachine || subKey == nullptr || _strnicmp(subKey, kGameKeyPrefix, prefixLength) != 0 ||
+    if (key != HKEY_LOCAL_MACHINE || subKey == nullptr || _strnicmp(subKey, kGameKeyPrefix, prefixLength) != 0 ||
         (subKey[prefixLength] != 0 && subKey[prefixLength] != '\\')) {
         return {};
     }
     return std::string(kCopyRoot) + (subKey + sizeof("SOFTWARE\\") - 1);
 }
 
-std::int32_t __stdcall CopyRegOpenKeyEx(std::uint32_t key, const char* subKey, std::uint32_t options, std::uint32_t sam,
-                                        std::uint32_t* result) {
+std::int32_t __stdcall CopyRegOpenKeyEx(HKEY key, const char* subKey, std::uint32_t options, std::uint32_t sam,
+                                        HKEY* result) {
     const std::string copy = RegistryCopyPath(key, subKey);
     if (copy.empty()) return g_realRegOpenKeyEx(key, subKey, options, sam, result);
-    const std::int32_t status = g_realRegOpenKeyEx(kHkeyCurrentUser, copy.c_str(), options, sam, result);
+    const std::int32_t status = g_realRegOpenKeyEx(HKEY_CURRENT_USER, copy.c_str(), options, sam, result);
     S3RE_LOG("fault: RegOpenKeyExA %s -> the copy (%d)", subKey, status);
     return status;
 }
 
-std::int32_t __stdcall CopyRegCreateKeyEx(std::uint32_t key, const char* subKey, std::uint32_t reserved,
+std::int32_t __stdcall CopyRegCreateKeyEx(HKEY key, const char* subKey, std::uint32_t reserved,
                                           const char* keyClass, std::uint32_t options, std::uint32_t sam,
-                                          const void* security, std::uint32_t* result, std::uint32_t* disposition) {
+                                          const void* security, HKEY* result, std::uint32_t* disposition) {
     const std::string copy = RegistryCopyPath(key, subKey);
     if (copy.empty()) {
         return g_realRegCreateKeyEx(key, subKey, reserved, keyClass, options, sam, security, result, disposition);
     }
-    const std::int32_t status = g_realRegCreateKeyEx(kHkeyCurrentUser, copy.c_str(), reserved, keyClass, options, sam,
+    const std::int32_t status = g_realRegCreateKeyEx(HKEY_CURRENT_USER, copy.c_str(), reserved, keyClass, options, sam,
                                                      security, result, disposition);
     S3RE_LOG("fault: RegCreateKeyExA %s -> the copy (%d)", subKey, status);
     return status;

@@ -91,7 +91,7 @@ framework::CException* __fastcall CEventQueueOverflow_Construct(s3re::game::fram
 // Purpose: Destructor of the queue-overflow exception (frees its message).
 void __fastcall CEventQueueOverflow_Destroy(s3re::game::framework::CException* self, void* /*edx*/) {
     framework::EraseAndFree(&self->message);
-    reinterpret_cast<framework::CObject*>(self)->Destroy();
+    self->CObject::Destroy();
 }
 
 // Purpose: The text of the queue-overflow exception ("CEventQueueOverflow

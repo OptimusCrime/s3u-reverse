@@ -24,7 +24,7 @@ struct CInternetHandle {
     void Destroy();
     std::uint32_t OnStatusCallback(std::uint32_t status, std::uint32_t arg3, std::uint32_t arg4);
     s3re::game::framework::CInternetHandle* ScalarDeletingDestructor(std::uint32_t flags);
-    std::uint32_t GetHandle() const;
+    void* GetHandle() const;
     // </generated methods>
 };
 static_assert(sizeof(CInternetHandle) == 0x10);

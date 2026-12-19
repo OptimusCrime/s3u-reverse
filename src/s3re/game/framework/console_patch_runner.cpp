@@ -136,7 +136,6 @@ constexpr std::uintptr_t kSprintf = 0x0061f27e;        // sprintf (CRT)
 constexpr std::uintptr_t kExecl = 0x0061f2fe;          // _execl (CRT)
 constexpr std::uintptr_t kExit = 0x0061f097;           // exit (CRT)
 
-constexpr std::uint32_t kHkeyLocalMachine = 0x80000002u;
 constexpr std::uint32_t kKeyAllAccess = KEY_ALL_ACCESS;
 constexpr std::uint32_t kNoIndex = 0xFFFFFFFFu;        // lastIndex before a pending patch is found
 constexpr std::int32_t kMaxConvertRuns = 3;
@@ -499,7 +498,7 @@ void RunWithLocals(Runner* r) {
         return;
     }
     r->patches
-        .Create(kHkeyLocalMachine, CStr(&g_patchesKeyPath.get()), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
+        .Create(HKEY_LOCAL_MACHINE, CStr(&g_patchesKeyPath.get()), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
     TryCHResult([r] { ReadPatchSettings(r); });
     if (r->inPatch != 0 && !TryCHResult([r] { OpenCurrentPatch(r); })) {
         r->inPatch = 0;
@@ -638,6 +637,10 @@ std::uint32_t TextHash(const char* text) {
     return h;
 }
 
+// A fake key handle from a hash, and a handle's bits for the log (the fakes
+// never pass these handles to Windows).
+HKEY MakeFakeKey(std::uint32_t bits) { return reinterpret_cast<HKEY>(static_cast<std::uintptr_t>(bits)); }
+std::uint32_t KeyBits(HKEY key) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(key)); }
 std::uint32_t N(std::uint32_t value) { return scene::Norm(value); }
 std::uint32_t N(const void* p) { return scene::Norm(Word(p)); }
 
@@ -666,46 +669,46 @@ std::uint32_t PatchStep(std::initializer_list<std::uint32_t> words, bool mayThro
 std::uint32_t __fastcall FakeKeyConstruct(framework::CRegistryKey* self, void*) {
     PatchStep({1, N(self)});
     self->vtable = 0x4b455931u;
-    self->key = 0;
+    self->key = nullptr;
     return Word(self);
 }
 std::uint32_t __fastcall FakeKeyDestruct(framework::CRegistryKey* self, void*) {
-    return PatchStep({2, N(self), self->vtable, self->key});
+    return PatchStep({2, N(self), self->vtable, KeyBits(self->key)});
 }
 std::uint32_t __fastcall FakeKeyCreate(framework::CRegistryKey* self, void*, std::uint32_t parent, const char* path,
                                        std::uint32_t a, std::uint32_t b, std::uint32_t access, std::uint32_t c,
                                        std::uint32_t d) {
     const std::uint32_t h = PatchStep({3, N(self), parent, TextHash(path), a, b, access, c, d}, true);
-    self->key = h | 1;
+    self->key = MakeFakeKey(h | 1);
     return h;
 }
 std::uint32_t __fastcall FakeKeyOpen(framework::CRegistryKey* self, void*, std::uint32_t parent, const char* name,
                                      std::uint32_t access) {
     const std::uint32_t h = PatchStep({4, N(self), parent, TextHash(name), access}, true);
-    self->key = h | 2;
+    self->key = MakeFakeKey(h | 2);
     return h;
 }
 std::uint32_t __fastcall FakeKeyClose(framework::CRegistryKey* self, void*) {
-    return PatchStep({5, N(self), self->key}, true);
+    return PatchStep({5, N(self), KeyBits(self->key)}, true);
 }
 std::uint32_t __fastcall FakeKeyAssign(framework::CRegistryKey* self, void*, const framework::CRegistryKey* other) {
-    PatchStep({6, N(self), N(other), other->key}, true);
+    PatchStep({6, N(self), N(other), KeyBits(other->key)}, true);
     self->key = other->key;
     return Word(self);
 }
 std::uint32_t __fastcall FakeValueExists(framework::CRegistryKey* self, void*, const char* name) {
-    const std::uint32_t h = PatchStep({7, N(self), self->key, TextHash(name)}, true);
+    const std::uint32_t h = PatchStep({7, N(self), KeyBits(self->key), TextHash(name)}, true);
     return h % 4 == 0 ? (h & 0xffffff00u) : (h | 1);
 }
 std::uint32_t __fastcall FakeQueryDword(framework::CRegistryKey* self, void*, const String* name) {
-    const std::uint32_t h = PatchStep({8, N(self), self->key, N(name)}, true);
+    const std::uint32_t h = PatchStep({8, N(self), KeyBits(self->key), N(name)}, true);
     if (name == &g_patchValue7a7758Name.get() && h % 3 != 0) {
         return static_cast<std::uint32_t>(g_versionNumber.get());
     }
     return h % 3 == 0 ? h : h % 3 - 1;  // mostly 0 or 1
 }
 String* __fastcall FakeQueryString(framework::CRegistryKey* self, void*, String* result, const String* name) {
-    const std::uint32_t h = PatchStep({9, N(self), self->key, N(name)}, true);
+    const std::uint32_t h = PatchStep({9, N(self), KeyBits(self->key), N(name)}, true);
     static const char* const kValues[] = {"0", "1", "2", "3", "4", "", "patch01.exe", "17", "x", "-1"};
     const char* text = kValues[h % 10];
     result->allocator = 0;
@@ -713,20 +716,20 @@ String* __fastcall FakeQueryString(framework::CRegistryKey* self, void*, String*
     return result;
 }
 std::uint32_t __fastcall FakeSetDword(framework::CRegistryKey* self, void*, const String* name, std::uint32_t value) {
-    return PatchStep({10, N(self), self->key, N(name), value}, true);
+    return PatchStep({10, N(self), KeyBits(self->key), N(name), value}, true);
 }
 std::uint32_t __fastcall FakeSetString(framework::CRegistryKey* self, void*, const String* name, String value,
                                        std::uint32_t expand) {
     std::uint32_t h = 0;
     __try {
-        h = PatchStep({11, N(self), self->key, N(name), TextHash(CStr(&value)), value.len, expand}, true);
+        h = PatchStep({11, N(self), KeyBits(self->key), N(name), TextHash(CStr(&value)), value.len, expand}, true);
     } __finally {
         framework::EraseAndFree(&value);  // the by-value argument dies in the callee
     }
     return h;
 }
 std::uint32_t __fastcall FakeSubKeyCount(framework::CRegistryKey* self, void*) {
-    PatchStep({12, N(self), self->key}, true);
+    PatchStep({12, N(self), KeyBits(self->key)}, true);
     return g_patchCase.subKeys;
 }
 std::uint32_t __fastcall FakeEnumKey(framework::CRegistryKey* self, void*, std::uint32_t index, char* name, std::uint32_t* size,
@@ -743,11 +746,11 @@ std::uint32_t __fastcall FakeEnumKey(framework::CRegistryKey* self, void*, std::
 framework::CRegistryKey* __fastcall FakeGetSubKey(framework::CRegistryKey* self, void*, framework::CRegistryKey* result, std::uint32_t index) {
     const std::uint32_t h = PatchStep({14, N(self), index}, true);
     result->vtable = 0x4b455932u;
-    result->key = h;
+    result->key = MakeFakeKey(h);
     return result;
 }
 void __fastcall FakeDeleteDonePatchKeys(void* self, void*, const framework::CRegistryKey* key) {
-    PatchStep({15, N(self), N(key), key->key}, true);
+    PatchStep({15, N(self), N(key), KeyBits(key->key)}, true);
 }
 void __fastcall FakeThrowWin32Error(const char* expression, const char* file, std::uint32_t line, std::uint32_t code,
                                     const String* location) {
