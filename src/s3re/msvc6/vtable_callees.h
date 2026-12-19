@@ -22,7 +22,6 @@ struct CTextSurface;
 struct ConsoleThreadFields;
 struct ListViewFunctor;
 struct MessageQueue;
-struct StaticSurface;
 struct Waitable;
 }  // namespace s3re::game
 
@@ -235,7 +234,7 @@ std::int32_t __fastcall CStaticText_Draw(s3re::game::ui::CStaticText* self, void
 std::uint32_t __fastcall CStaticImage_Draw(s3re::game::ui::CScreenElement* self, void*, s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);  // 0x41d7d0 game/ui/ui_image_draws.cpp
 std::uint32_t __fastcall CStaticFrame_Draw(s3re::game::ui::CScreenElement* self, void*, s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);  // 0x41d9e0 game/ui/ui_image_draws.cpp
 std::uint32_t __fastcall CStaticColorIndexedFrame_Draw(s3re::game::ui::CScreenElement* self, void*, s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);  // 0x41dbe0 game/ui/ui_image_draws.cpp
-std::uint32_t __fastcall CStaticSurface_Draw(s3re::game::StaticSurface* self, void*, s3re::game::framework::CSurface* surface, const RECT*, std::uint32_t);  // 0x41df40 game/ui/ui_gdi_members.cpp
+std::uint32_t __fastcall CStaticSurface_Draw(s3re::game::ui::CStaticSurface* self, void*, s3re::game::framework::CSurface* surface, const RECT*, std::uint32_t);  // 0x41df40 game/ui/ui_gdi_members.cpp
 std::uint32_t __fastcall CFunctor2_Invoke(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b);  // 0x4281a0 game/ui/ui_dialog_setters.cpp
 std::uint32_t __fastcall CDropdown_SetEnabled(s3re::game::CDropdown* self, void*, std::uint32_t enabled);  // 0x422460 game/ui/ui_dialog_setters.cpp
 std::uint32_t __fastcall SkipListUInt_DestroyNode(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t node, std::uint32_t level);  // 0x4a8f10 game/net/net_session_small.cpp

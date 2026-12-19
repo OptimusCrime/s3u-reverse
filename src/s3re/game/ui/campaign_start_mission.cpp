@@ -137,20 +137,7 @@ constexpr std::uint32_t kOpenMode = 1;
 constexpr std::uint32_t kCommandNoCd = 1;         // PostCommand(1, 0): no CD, back
 constexpr std::uint32_t kCommandStartMission = 2;  // PostCommand(2, 0): the mission is set up
 constexpr std::uint32_t kNewGameLast = 60;          // NewGame's 13th argument
-constexpr std::size_t kListBytes = 0x1c;            // sizeof(WCValOrderedVector<int>)
-
-#pragma pack(push, 1)
-struct CampaignDialogStart {
-    std::uint8_t unk000[4];
-    const std::int32_t* vbptr;  // 0x04: CScreenElement virtual base
-    std::uint8_t unk008[0xc0 - 8];
-    menus::CDrawThread* drawThread;   // 0xc0: PromptForCD's this
-    std::uint32_t graphicsData; // 0xc4
-    std::int32_t mission;       // 0xc8: campaign mission 0..71
-};
-#pragma pack(pop)
-static_assert(offsetof(CampaignDialogStart, drawThread) == 0xc0);
-static_assert(offsetof(CampaignDialogStart, mission) == 0xc8);
+static_assert(sizeof(watcom::IntVector) == 0x1c);  // sizeof(WCValOrderedVector<int>)
 
 using TidyFn = void(__fastcall*)(String* self, void* edx, std::uint32_t built);
 
@@ -158,13 +145,11 @@ void Destroy(String* s) { s->Destroy(); }
 void TidyUnwind(String* s) { S3RE_CALL_AS(kTidyUnwind, msvc6::String_TidyFree, TidyFn)(s, nullptr, 1); }
 void Tidy(String* s, std::uint32_t built) { s->Tidy(built); }
 
-void ConstructList(std::uint8_t* list) {
-    watcom::IntVectorOf(list)->Construct(kListLength, kListGrow);
-    const std::uint32_t vtable = vtables::kWCValOrderedVector_int;
-    std::memcpy(list, &vtable, 4);
+void ConstructList(watcom::IntVector* list) {
+    list->Construct(kListLength, kListGrow);
+    list->vtable = vtables::kWCValOrderedVector_int;
 }
 
-void SetVtable(std::uint8_t* list, std::uint32_t vtable) { std::memcpy(list, &vtable, 4); }
 
 // erase(0, npos) (unwinding: _Tidy), then _Tidy(true).
 void EraseAndFree(String* s) {
@@ -178,10 +163,8 @@ void EraseAndFree(String* s) {
     Tidy(s, 1);
 }
 
-void PostToElement(CampaignDialogStart* dialog, std::uint32_t command) {
-    auto* element =
-        reinterpret_cast<ui::CScreenElement*>(reinterpret_cast<std::uintptr_t>(&dialog->vbptr) + dialog->vbptr[1]);
-    (element)->PostCommand(command, 0);
+void PostToElement(CCampaignDialog* dialog, std::uint32_t command) {
+    dialog->Element()->PostCommand(command, 0);
 }
 
 std::uint32_t MissionCd(std::int32_t mission) {
@@ -189,11 +172,11 @@ std::uint32_t MissionCd(std::int32_t mission) {
 }
 
 // The mission's CD is there (PromptForCD returned a non-empty string).
-bool CdPresent(const CampaignDialogStart* dialog) {
+bool CdPresent(const CCampaignDialog* dialog) {
     String cd;
     bool present = false;
     const std::uint32_t which = MissionCd(dialog->mission);
-    const String* got = dialog->drawThread
+    const String* got = dialog->draw_thread
                             ->PromptForCD(&cd, which, kCdPromptFlag);
     __try {  // state 2 from here
         present = got->CompareText(texts::kEmpty.c_str()) != 0;
@@ -206,14 +189,14 @@ bool CdPresent(const CampaignDialogStart* dialog) {
     return present;
 }
 
-void* NewMapFile() {
+fileformats::CMapFile* NewMapFile() {
     void* block = S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kMapFileBytes);
     if (block == nullptr) {
         return nullptr;
     }
-    void* map = nullptr;
+    fileformats::CMapFile* map = nullptr;
     __try {
-        map = reinterpret_cast<game::fileformats::CMapFile*>(block)
+        map = static_cast<fileformats::CMapFile*>(block)
                   ->Construct(0);
     } __finally {
         if (AbnormalTermination()) {
@@ -307,7 +290,7 @@ void StartGame(GameSettings* settings, fileformats::CMapFile* map, std::int32_t 
 }
 
 void StartMission(CCampaignDialog* self, watcom::VectorBase* listA, watcom::VectorBase* listB) {
-    auto* dialog = reinterpret_cast<CampaignDialogStart *>(self);
+    CCampaignDialog* const dialog = self;
     GameSettings* settings = &g_gameSettings.get();
     if (static_cast<std::uint8_t>(settings->FirstSetupHasParty()) != 0) {
         return;
@@ -316,7 +299,7 @@ void StartMission(CCampaignDialog* self, watcom::VectorBase* listA, watcom::Vect
         PostToElement(dialog, kCommandNoCd);
         return;
     }
-    fileformats::CMapFile* map = reinterpret_cast<game::fileformats::CMapFile*>(NewMapFile());
+    fileformats::CMapFile* map = NewMapFile();
     if (map == nullptr) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpMap.c_str(), texts::kNetdialogsFile.c_str(),
                                                              kLineNewMap);
@@ -338,33 +321,33 @@ void StartMission(CCampaignDialog* self, watcom::VectorBase* listA, watcom::Vect
 // map and sets up a new game with it.
 std::uint32_t __fastcall CCampaignDialog_OnStartMission(CCampaignDialog* self, void* /*edx*/,
                                                        std::uintptr_t /*sender*/) {
-    alignas(4) std::uint8_t listA[kListBytes];
-    alignas(4) std::uint8_t listB[kListBytes];
-    ConstructList(listA);
+    watcom::IntVector listA;
+    watcom::IntVector listB;
+    ConstructList(&listA);
     bool aDone = false;
     std::uint32_t result = 0;
     __try {
-        ConstructList(listB);
+        ConstructList(&listB);
         bool bDone = false;
         __try {
-            StartMission(self, reinterpret_cast<watcom::VectorBase*>(listA), reinterpret_cast<watcom::VectorBase*>(listB));
+            StartMission(self, &listA, &listB);
             bDone = true;
-            SetVtable(listB, vtables::kWCOrderedVectorBase_int);
-            S3RE_CALL(kListBDtor, watcom::VectorDestructor_4145f0)(reinterpret_cast<watcom::VectorBase*>(listB),
+            listB.vtable = vtables::kWCOrderedVectorBase_int;
+            S3RE_CALL(kListBDtor, watcom::VectorDestructor_4145f0)(&listB,
                                                                    nullptr);
         } __finally {
             if (!bDone) {
-                S3RE_CALL(kListDtor, watcom::VectorDestructor_437570)(reinterpret_cast<watcom::VectorBase*>(listB),
+                S3RE_CALL(kListDtor, watcom::VectorDestructor_437570)(&listB,
                                                                       nullptr);
             }
         }
         aDone = true;
-        SetVtable(listA, vtables::kWCValOrderedVector_int);
-        result = S3RE_CALL(kListADtor, watcom::VectorDestructor_499630)(reinterpret_cast<watcom::VectorBase*>(listA),
+        listA.vtable = vtables::kWCValOrderedVector_int;
+        result = S3RE_CALL(kListADtor, watcom::VectorDestructor_499630)(&listA,
                                                                         nullptr);
     } __finally {
         if (!aDone) {
-            S3RE_CALL(kListDtor, watcom::VectorDestructor_437570)(reinterpret_cast<watcom::VectorBase*>(listA),
+            S3RE_CALL(kListDtor, watcom::VectorDestructor_437570)(&listA,
                                                                   nullptr);
         }
     }
@@ -416,7 +399,7 @@ void Compare(test::Context& ctx, OnStartMissionFn ours, int cases) {
         fill.Fill(s, scene::kSceneBytes);
         scene::Put32(kThis + 4, scene::SceneAt(kVbTable));
         scene::Put32(kVbTable + 4, static_cast<std::uint32_t>(0x100 + 4 * static_cast<std::int32_t>(fill.Below(32))));
-        scene::Put32(kThis + offsetof(CampaignDialogStart, mission), fill.Below(72));
+        scene::Put32(kThis + offsetof(CCampaignDialog, mission), fill.Below(72));
         std::memcpy(initial, s, sizeof(initial));
         const std::uint32_t self = scene::SceneAt(kThis);
         const std::uint32_t sender = fill.Next32();
@@ -472,7 +455,7 @@ void Compare(test::Context& ctx, OnStartMissionFn ours, int cases) {
 // Wrong: PostCommand(2, 0) even without the CD.
 std::uint32_t __fastcall WrongOnStartMission(CCampaignDialog* self, void*, std::uintptr_t sender) {
     const std::uint32_t result = CCampaignDialog_OnStartMission(self, nullptr, sender);
-    PostToElement(reinterpret_cast<CampaignDialogStart*>(self), kCommandStartMission);
+    PostToElement(self, kCommandStartMission);
     return result;
 }
 

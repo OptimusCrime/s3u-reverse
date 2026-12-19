@@ -99,42 +99,20 @@ constexpr std::uint8_t kSharedCount = 0;    // reference count byte: not shared
 constexpr std::uint8_t kFrozenCount = 0xff;  // reference count byte: frozen
 
 #pragma pack(push, 1)
-struct MainMenuCampaign {
-    std::uint8_t unk000[4];
-    const std::int32_t* vbptr;  // 0x04: the menu's CScreenElement virtual base
-    std::uint8_t unk008[0xc0 - 8];
-    menus::CDrawThread* drawThread;    // 0xc0
-    gfx::CGraphicsData* graphicsData;  // 0xc4
-    std::uint8_t unk0c8[0x15c - 0xc8];
-    std::uint8_t campaignButton[4];      // 0x15c
-    const std::int32_t* campaignVbptr;   // 0x160
-    std::uint8_t unk164[0x1f0 - 0x164];
-    std::uint8_t missionCdButton[4];     // 0x1f0
-    const std::int32_t* missionCdVbptr;  // 0x1f4
-    std::uint8_t unk1f8[0x284 - 0x1f8];
-    std::uint8_t amazonsButton[4];       // 0x284
-    const std::int32_t* amazonsVbptr;    // 0x288
-};
-#pragma pack(pop)
-static_assert(offsetof(MainMenuCampaign, campaignVbptr) == 0x160);
-static_assert(offsetof(MainMenuCampaign, missionCdVbptr) == 0x1f4);
-static_assert(offsetof(MainMenuCampaign, amazonsVbptr) == 0x288);
 
 
-// The CScreenElement virtual base of a member (0 for a null member).
-std::uintptr_t ElementOf(const std::uint8_t* member, const std::int32_t* const* vbptr) {
-    if (member == nullptr) {
-        return 0;
-    }
-    return reinterpret_cast<std::uintptr_t>(vbptr) + (*vbptr)[1];
+// The address of a button's CScreenElement virtual base (0 for a null
+// button), as the sender number is compared with it.
+std::uintptr_t ElementOf(const ui::WithElement<ui::CTextButton>& button) {
+    return reinterpret_cast<std::uintptr_t>(ui::ElementOrNull(&button));
 }
 
 // cd = PromptForCD(which, 1), through a temporary.
-void PromptInto(const MainMenuCampaign* menu, String* cd, std::uint32_t which) {
+void PromptInto(const CMainMenu* menu, String* cd, std::uint32_t which) {
     String temporary;
     const String* got = nullptr;
     __try {
-        got = menu->drawThread
+        got = menu->draw_thread
                   ->PromptForCD(&temporary, which, kCdPromptFlag);
         cd->AssignSubstr(got, 0, g_stringNpos.get());
     } __finally {
@@ -156,15 +134,13 @@ bool SerialOk(CMainMenu* self) {
     return static_cast<std::uint8_t>(self->CheckSerialNumber()) != 0;
 }
 
-void Post(const MainMenuCampaign* menu, std::uint32_t command) {
-    auto* element =
-        reinterpret_cast<ui::CScreenElement*>(reinterpret_cast<std::uintptr_t>(&menu->vbptr) + menu->vbptr[1]);
-    (element)->PostCommand(command, 0);
+void Post(const CMainMenu* menu, std::uint32_t command) {
+    menu->Element()->PostCommand(command, 0);
 }
 
 // The second and third buttons' CD path.
 void StartWithCd(CMainMenu* self, String* cd, std::uint32_t which, std::uint32_t command) {
-    const auto* menu = reinterpret_cast<const MainMenuCampaign *>(self);
+    const CMainMenu* menu = self;
     PromptInto(menu, cd, which);
     const char* empty = texts::kEmpty.c_str();
     const bool present = cd->CompareChars(0, cd->len, empty, static_cast<std::uint32_t>(std::strlen(empty))) != 0;
@@ -174,8 +150,8 @@ void StartWithCd(CMainMenu* self, String* cd, std::uint32_t which, std::uint32_t
 }
 
 // "The mission CD is needed" (probably), in a message box.
-void ShowNeedsMissionCd(const MainMenuCampaign* menu, std::uint8_t allocatorByte, const std::uint32_t* senderSlot) {
-    const char* text = (menu->graphicsData)->TextAddress(kTextNeedsMissionCd, kAnyRace);
+void ShowNeedsMissionCd(const CMainMenu* menu, std::uint8_t allocatorByte, const std::uint32_t* senderSlot) {
+    const char* text = (menu->graphics)->TextAddress(kTextNeedsMissionCd, kAnyRace);
     String message;
     message.allocator = allocatorByte;
     message.Tidy(0);
@@ -204,7 +180,7 @@ void ShowNeedsMissionCd(const MainMenuCampaign* menu, std::uint8_t allocatorByte
             }
             first.Tidy(1);
         }
-        (menu->drawThread)
+        (menu->draw_thread)
             ->ShowMessageBox(&message,
                              kMessageBoxOk);
     } __finally {
@@ -223,21 +199,21 @@ void ShowNeedsMissionCd(const MainMenuCampaign* menu, std::uint8_t allocatorByte
 }
 
 void HandleButton(CMainMenu* self, std::uintptr_t sender, String* cd, const std::uint32_t* senderSlot) {
-    const auto* menu = reinterpret_cast<const MainMenuCampaign *>(self);
-    if (sender == ElementOf(menu->campaignButton, &menu->campaignVbptr)) {
+    const CMainMenu* menu = self;
+    if (sender == ElementOf(menu->campaign_button)) {
         PromptInto(menu, cd, kCdCampaign);
         const bool present =
             cd->CompareText(texts::kEmpty.c_str()) != 0;
         if (present && SerialOk(self)) {
             Post(menu, kCommandCampaign);
         }
-    } else if (sender == ElementOf(menu->missionCdButton, &menu->missionCdVbptr)) {
+    } else if (sender == ElementOf(menu->mission_cd_button)) {
         if (static_cast<std::uint8_t>(g_config.get().HasMissionCD()) != 0) {
             StartWithCd(self, cd, kCdMissionCd, kCommandMissionCd);
         } else {
             ShowNeedsMissionCd(menu, static_cast<std::uint8_t>(sender), senderSlot);
         }
-    } else if (sender == ElementOf(menu->amazonsButton, &menu->amazonsVbptr)) {
+    } else if (sender == ElementOf(menu->amazon_campaign_button)) {
         StartWithCd(self, cd, kCdAmazons, kCommandAmazons);
     }
 }
@@ -384,8 +360,8 @@ void Compare(test::Context& ctx, OnCampaignButtonFn ours, int cases) {
 
 // Wrong: the Amazon campaign posts the mission CD's command.
 std::uint32_t __fastcall WrongOnCampaignButton(CMainMenu* self, void*, std::uintptr_t sender) {
-    const auto* menu = reinterpret_cast<const MainMenuCampaign*>(self);
-    if (sender != ElementOf(menu->amazonsButton, &menu->amazonsVbptr)) {
+    const CMainMenu* menu = self;
+    if (sender != ElementOf(menu->amazon_campaign_button)) {
         return CMainMenu_OnCampaignButton(self, nullptr, sender);
     }
     String cd;

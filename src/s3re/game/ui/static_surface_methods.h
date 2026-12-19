@@ -12,6 +12,7 @@ namespace s3re::game {
 
 s3re::game::ui::CStaticSurface* __fastcall CStaticSurface_Construct(s3re::game::ui::CStaticSurface* self, void* edx, const RECT* rect);
 void __fastcall CStaticSurface_Destroy(s3re::game::ui::CStaticSurface* self, void* edx);
+std::uint32_t __fastcall CStaticSurface_Draw(s3re::game::ui::CStaticSurface* self, void* edx, s3re::game::framework::CSurface* surface, const RECT* rectA, std::uint32_t arg4);
 s3re::game::framework::CSurface* __fastcall CStaticSurface_GetSurface(s3re::game::ui::CStaticSurface* self, void* edx);
 
 }  // namespace s3re::game
@@ -23,6 +24,9 @@ __forceinline s3re::game::ui::CStaticSurface* CStaticSurface::Construct(const RE
 }
 __forceinline void CStaticSurface::Destroy() {
     return S3RE_CALL(0x0041dea0, s3re::game::CStaticSurface_Destroy)(this, nullptr);
+}
+__forceinline std::uint32_t CStaticSurface::Draw(s3re::game::framework::CSurface* surface, const RECT* rectA, std::uint32_t arg4) {
+    return S3RE_CALL(0x0041df40, s3re::game::CStaticSurface_Draw)(this, nullptr, surface, rectA, arg4);
 }
 __forceinline s3re::game::framework::CSurface* CStaticSurface::GetSurface() {
     return S3RE_CALL(0x0041df30, s3re::game::CStaticSurface_GetSurface)(this, nullptr);

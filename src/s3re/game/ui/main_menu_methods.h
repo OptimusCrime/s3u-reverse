@@ -15,7 +15,7 @@ s3re::game::CMainMenu* __fastcall CMainMenu_Construct(s3re::game::CMainMenu* sel
 void __fastcall CMainMenu_Destroy(s3re::game::ui::ElementThis<s3re::game::CMainMenu>* self, void* edx);
 std::uint32_t __fastcall CMainMenu_OnCampaignButton(s3re::game::CMainMenu* self, void* edx, std::uintptr_t sender);
 std::uint32_t __fastcall CMainMenu_OnCredits(s3re::game::CMainMenu* self, void* edx, std::uint32_t arg2);
-void __fastcall CMainMenu_OnHelpButton(s3re::game::CMainMenu* self, void* edx, std::uintptr_t sender);
+void __fastcall CMainMenu_OnHelpButton(s3re::game::CMainMenu* self, void* edx, s3re::game::ui::CScreenElement* sender);
 void __fastcall CMainMenu_OnInternetButton(s3re::game::CMainMenu* self, void* edx, std::uint32_t sender);
 std::uint32_t __fastcall CMainMenu_OnLanButton(s3re::game::CMainMenu* self, void* edx, std::uint32_t sender);
 void __fastcall CMainMenu_OnOptionButton(s3re::game::CMainMenu* self, void* edx, std::uintptr_t sender);
@@ -41,7 +41,7 @@ __forceinline std::uint32_t CMainMenu::OnCampaignButton(std::uintptr_t sender) {
 __forceinline std::uint32_t CMainMenu::OnCredits(std::uint32_t arg2) {
     return S3RE_CALL(0x00476770, CMainMenu_OnCredits)(this, nullptr, arg2);
 }
-__forceinline void CMainMenu::OnHelpButton(std::uintptr_t sender) {
+__forceinline void CMainMenu::OnHelpButton(s3re::game::ui::CScreenElement* sender) {
     return S3RE_CALL(0x004763c0, CMainMenu_OnHelpButton)(this, nullptr, sender);
 }
 __forceinline void CMainMenu::OnInternetButton(std::uint32_t sender) {

@@ -102,18 +102,6 @@ constexpr std::uint32_t kMessageBoxOk = 1;
 constexpr std::uint8_t kSharedCount = 0;     // reference count byte: not shared
 constexpr std::uint8_t kFrozenCount = 0xff;  // reference count byte: frozen
 
-#pragma pack(push, 1)
-struct MainMenuNetwork {
-    std::uint8_t unk000[4];
-    const std::int32_t* vbptr;  // 0x04: the menu's CScreenElement virtual base
-    std::uint8_t unk008[0xc0 - 8];
-    menus::CDrawThread* drawThread;    // 0xc0
-    gfx::CGraphicsData* graphicsData;  // 0xc4
-};
-#pragma pack(pop)
-static_assert(offsetof(MainMenuNetwork, drawThread) == 0xc0);
-
-using FlagFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using GrowFn = std::uint8_t(__fastcall*)(String* self, void* edx, std::uint32_t n, std::uint32_t trim);
 
 void Tidy(String* s, std::uint32_t built) {
@@ -196,14 +184,14 @@ void EraseMessage(String* message, EraseKind kind) {
 }
 
 // The text in a message box; `message` is left erased.
-void ShowText(const MainMenuNetwork* menu, String* message, std::uint32_t textId, CopyKind kind, EraseKind erase) {
-    const char* text = (menu->graphicsData)->TextAddress(textId, kAnyRace);
+void ShowText(const CMainMenu* menu, String* message, std::uint32_t textId, CopyKind kind, EraseKind erase) {
+    const char* text = (menu->graphics)->TextAddress(textId, kAnyRace);
     MakeEmpty(message);
     __try {
         if (text != nullptr) {
             FillMessage(message, text, kind);
         }
-        (menu->drawThread)
+        (menu->draw_thread)
             ->ShowMessageBox(message,
                              kMessageBoxOk);
         EraseMessage(message, erase);
@@ -216,20 +204,17 @@ void ShowText(const MainMenuNetwork* menu, String* message, std::uint32_t textId
 
 // With DirectPlay: the serial number check, then the menu's command.
 std::uint32_t StartNetwork(CMainMenu* self, std::uint32_t command) {
-    const auto* menu = reinterpret_cast<const MainMenuNetwork *>(self);
     const std::uint32_t serial =
         self->CheckSerialNumber();
     if ((serial & 0xff) == 0) {
         return serial;
     }
-    auto* element =
-        reinterpret_cast<ui::CScreenElement*>(reinterpret_cast<std::uintptr_t>(&menu->vbptr) + menu->vbptr[1]);
-    return (element)->PostCommand(command, 0);
+    return self->Element()->PostCommand(command, 0);
 }
 
-template <typename F>
-bool ConfigFlag(F getter) {
-    return (reinterpret_cast<FlagFn>(getter)(reinterpret_cast<std::uintptr_t>(&g_config.get()), nullptr) & 0xff) != 0;
+// A configuration getter's flag (AL).
+bool ConfigFlag(std::uint32_t value) {
+    return (value & 0xff) != 0;
 }
 
 // OnLanButton's end: the erased message's buffer released inline.
@@ -251,11 +236,11 @@ std::uint32_t ReleaseMessage(String* message) {
 // DirectPlay is installed and the serial number is accepted, otherwise
 // says (probably) that DirectPlay is missing.
 std::uint32_t __fastcall CMainMenu_OnLanButton(CMainMenu* self, void* /*edx*/, std::uint32_t /*sender*/) {
-    if (ConfigFlag(S3RE_CALL(kHasDirectPlay, GameConfig_HasDirectPlay))) {
+    if (ConfigFlag(g_config.get().HasDirectPlay())) {
         return StartNetwork(self, kCommandLan);
     }
     String message;
-    ShowText(reinterpret_cast<const MainMenuNetwork*>(self), &message, kTextNoDirectPlay, CopyKind::kAssign,
+    ShowText(self, &message, kTextNoDirectPlay, CopyKind::kAssign,
              EraseKind::kAllInline);
     return ReleaseMessage(&message);
 }
@@ -263,11 +248,11 @@ std::uint32_t __fastcall CMainMenu_OnLanButton(CMainMenu* self, void* /*edx*/, s
 // Purpose: The main menu's Internet button: as the LAN button, but only
 // when Internet play is enabled in the configuration (otherwise a message).
 void __fastcall CMainMenu_OnInternetButton(CMainMenu* self, void* /*edx*/, std::uint32_t /*sender*/) {
-    const auto* menu = reinterpret_cast<const MainMenuNetwork*>(self);
+    const CMainMenu* menu = self;
     String message;
-    if (!ConfigFlag(S3RE_CALL(kInternetAllowed, GameConfig_Byte39))) {
+    if (!ConfigFlag(g_config.get().Byte39())) {
         ShowText(menu, &message, kTextNoInternet, CopyKind::kConstructor, EraseKind::kCalls);
-    } else if (ConfigFlag(S3RE_CALL(kHasDirectPlay, GameConfig_HasDirectPlay))) {
+    } else if (ConfigFlag(g_config.get().HasDirectPlay())) {
         StartNetwork(self, kCommandInternet);
         return;
     } else {
@@ -363,7 +348,7 @@ void Compare(test::Context& ctx, const char* name, OnButtonFn original, OnButton
 
 // Wrong: the Internet button posts the LAN command.
 std::uint32_t __fastcall WrongOnInternetButton(CMainMenu* self, void*, std::uint32_t sender) {
-    if (ConfigFlag(kInternetAllowed) && ConfigFlag(kHasDirectPlay)) {
+    if (ConfigFlag(g_config.get().Byte39()) && ConfigFlag(g_config.get().HasDirectPlay())) {
         return StartNetwork(self, kCommandLan);
     }
     CMainMenu_OnInternetButton(self, nullptr, sender);
@@ -372,11 +357,11 @@ std::uint32_t __fastcall WrongOnInternetButton(CMainMenu* self, void*, std::uint
 
 // Wrong: the LAN button shows the Internet text.
 std::uint32_t __fastcall WrongOnLanButton(CMainMenu* self, void*, std::uint32_t) {
-    if (ConfigFlag(kHasDirectPlay)) {
+    if (ConfigFlag(g_config.get().HasDirectPlay())) {
         return StartNetwork(self, kCommandLan);
     }
     String message;
-    ShowText(reinterpret_cast<const MainMenuNetwork*>(self), &message, kTextNoInternet, CopyKind::kAssign,
+    ShowText(self, &message, kTextNoInternet, CopyKind::kAssign,
              EraseKind::kAllInline);
     return ReleaseMessage(&message);
 }

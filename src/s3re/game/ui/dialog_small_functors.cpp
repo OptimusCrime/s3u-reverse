@@ -198,13 +198,13 @@ std::uint32_t __fastcall CLobbyDialog_OnEditActivated(CLobbyDialog* self, void*,
 
 // Purpose: One of the lobby's private chat windows is closed (its button):
 // the lobby client ends the chat with that partner.
-void __fastcall CLobbyDialog_OnClosePrivateChat(CLobbyDialog* self, void*, std::uint32_t sender) {
+void __fastcall CLobbyDialog_OnClosePrivateChat(CLobbyDialog* self, void*, s3re::game::ui::CScreenElement* sender) {
     ui::CScreenElement* element = 0;
     std::uint32_t partner = kNoPartner;
     bool found = false;
     for (std::size_t k = 0; k < std::size(self->private_send_buttons) && !found; ++k) {
         element = self->private_send_buttons[k].Element();
-        if (sender == reinterpret_cast<std::uintptr_t>(element)) {
+        if (sender == element) {
             partner = self->slot_ids[k];
             found = true;
         }
@@ -631,11 +631,11 @@ std::uint32_t __fastcall WrongCloseChat(std::uintptr_t self, void*, std::uint32_
     auto* const dialog = As<CLobbyDialog>(self);
     if (sender == ElementOf(self + 0x4434)) {
         dialog->slot_ids[1] = dialog->slot_ids[0];  // the first chat closed instead
-        CLobbyDialog_OnClosePrivateChat(reinterpret_cast<CLobbyDialog*>(self), nullptr, static_cast<std::uint32_t>(ElementOf(self + 0x43b4)));
+        CLobbyDialog_OnClosePrivateChat(reinterpret_cast<CLobbyDialog*>(self), nullptr, reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(ElementOf(self + 0x43b4))));
         const std::uint32_t eax = 0;
         return eax;
     }
-    CLobbyDialog_OnClosePrivateChat(reinterpret_cast<CLobbyDialog*>(self), nullptr, sender);
+    CLobbyDialog_OnClosePrivateChat(reinterpret_cast<CLobbyDialog*>(self), nullptr, reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(sender)));
     return 0;
 }
 std::uint32_t __fastcall WrongMapCancel(std::uintptr_t self, void*, std::uint32_t) {

@@ -119,14 +119,7 @@ namespace {
 #pragma pack(push, 1)
 }  // namespace
 
-// CStaticSurface (vtable 0x65636c): a CStaticControl with an image surface.
-struct StaticSurface {
-    ui::CScreenElement element;  // 0x00
-    std::uint32_t surface;       // 0x20 the CSurface it shows
-};
-
 namespace {
-static_assert(offsetof(StaticSurface, surface) == 0x20);
 
 using ddraw::BltFx;
 
@@ -197,15 +190,15 @@ std::uint32_t PackColour(std::uint32_t rgb, bool rgb565) {
 
 // Purpose: Draws a static image control: blits its surface to the screen
 // surface at the control's position.
-std::uint32_t __fastcall CStaticSurface_Draw(StaticSurface* self, void*, framework::CSurface* surface, const RECT* /*rectA*/,
+std::uint32_t __fastcall CStaticSurface_Draw(ui::CStaticSurface* self, void*, framework::CSurface* surface, const RECT* /*rectA*/,
                                              std::uint32_t) {
-    auto* element = reinterpret_cast<ui::CScreenElement*>(self);
+    ui::CScreenElement* const element = self;
     const std::uint32_t y =
         element->Rect()->top;
     const std::uint32_t x =
         element->Rect()->left;
     return surface
-        ->DDBltFast(x, y, reinterpret_cast<void*>(self->surface), nullptr, 0);
+        ->DDBltFast(x, y, self->surface, nullptr, 0);
 }
 
 // Purpose: Fills a text view's background in its colour (nothing for a
@@ -710,11 +703,11 @@ bool CompareAll(test::Context& ctx, const Members& ours, int cases) {
     ok = ok && CompareMember(
                    ctx, "CStaticSurface::Draw", &SetUpStaticSurface,
                    [&](std::uintptr_t base, std::uint64_t s) {
-                       return original.staticSurfaceDraw(reinterpret_cast<StaticSurface*>(base + kThis), nullptr,
+                       return original.staticSurfaceDraw(reinterpret_cast<ui::CStaticSurface*>(base + kThis), nullptr,
                                                          reinterpret_cast<s3re::game::framework::CSurface*>(Arg(s, 0)), reinterpret_cast<const RECT*>(Arg(s, 1)), Arg(s, 2));
                    },
                    [&](std::uintptr_t base, std::uint64_t s) {
-                       return ours.staticSurfaceDraw(reinterpret_cast<StaticSurface*>(base + kThis), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(Arg(s, 0)),
+                       return ours.staticSurfaceDraw(reinterpret_cast<ui::CStaticSurface*>(base + kThis), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(Arg(s, 0)),
                                                      reinterpret_cast<const RECT*>(Arg(s, 1)), Arg(s, 2));
                    },
                    cases);
@@ -761,12 +754,12 @@ bool CompareAll(test::Context& ctx, const Members& ours, int cases) {
 }
 
 // Wrong versions for the harness check.
-std::uint32_t __fastcall WrongStaticSurfaceDraw(StaticSurface* self, void*, framework::CSurface* surface, std::uint32_t,
+std::uint32_t __fastcall WrongStaticSurfaceDraw(ui::CStaticSurface* self, void*, framework::CSurface* surface, std::uint32_t,
                                                 std::uint32_t) {
-    const RECT* r = S3RE_CALL(kElementRect, CScreenElement_Rect)(reinterpret_cast<ui::CScreenElement*>(self), nullptr);
-    S3RE_CALL(kElementRect, CScreenElement_Rect)(reinterpret_cast<ui::CScreenElement*>(self), nullptr);
+    const RECT* r = S3RE_CALL(kElementRect, CScreenElement_Rect)(self, nullptr);
+    S3RE_CALL(kElementRect, CScreenElement_Rect)(self, nullptr);
     return S3RE_CALL(kSurfaceBltFast, DirectX_CSurface_DDBltFast)(surface, nullptr, static_cast<std::uint32_t>(r->top), static_cast<std::uint32_t>(r->left),
-        reinterpret_cast<void*>(self->surface), nullptr, 0);
+        self->surface, nullptr, 0);
 }
 std::uint32_t __fastcall WrongListBoxFill(ui::ElementThis<ui::CListBox>* self, void* edx, framework::CSurface* surface, const RECT* rect) {
     // Ignores the dropdown exception.

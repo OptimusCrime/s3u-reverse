@@ -193,7 +193,7 @@ std::uint8_t __fastcall CButton_IsChecked(CButton* self, void*) {
 
 // Purpose: The off-screen surface a CStaticSurface element shows.
 framework::CSurface* __fastcall CStaticSurface_GetSurface(ui::CStaticSurface* self, void*) {
-    return reinterpret_cast<game::framework::CSurface*>(self->surface);
+    return self->surface;
 }
 
 // Purpose: The item strings of a list box.

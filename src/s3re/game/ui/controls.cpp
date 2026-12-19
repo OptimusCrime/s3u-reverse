@@ -498,7 +498,7 @@ void ConstructGroupParts(ui::CScreenGroup* group, const RECT* rect) {
     group->children.vtable = vtables::kWCValOrderedVector_CScreenElementP;
     group->focus = 0;
     group->unk2c = 0;
-    group->captured = 0;
+    group->captured = nullptr;
     framework::UndoOnUnwind(
         [&] { ConstructStacksAndPlace(group, rect, 0); },
         [&] {

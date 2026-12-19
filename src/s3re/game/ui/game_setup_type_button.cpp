@@ -283,13 +283,13 @@ void OnEvenTeams(CGameSetupDialog* self) {
 }
 
 template <typename Control>
-bool IsSender(const Control& control, std::uint32_t sender) {
-    return sender == reinterpret_cast<std::uintptr_t>(control.Element());
+bool IsSender(const Control& control, const ui::CScreenElement* sender) {
+    return sender == control.Element();
 }
 
 }  // namespace
 
-std::uint32_t __fastcall CGameSetupDialog_OnGameTypeButton(CGameSetupDialog* self, void* edx, std::uint32_t sender);
+std::uint32_t __fastcall CGameSetupDialog_OnGameTypeButton(CGameSetupDialog* self, void* edx, s3re::game::ui::CScreenElement* sender);
 using OnGameTypeButtonFn = decltype(&CGameSetupDialog_OnGameTypeButton);
 
 S3RE_HOOK(0x004871f0, CGameSetupDialog_OnGameTypeButton, OnGameTypeButtonFn, Original_CGameSetupDialog_OnGameTypeButton,
@@ -299,7 +299,7 @@ S3RE_HOOK(0x004871f0, CGameSetupDialog_OnGameTypeButton, OnGameTypeButtonFn, Ori
 // the chosen setup; the goods objective's button first asks for its
 // minutes (15..120), even teams only become pairs when both teams are
 // equal.
-std::uint32_t __fastcall CGameSetupDialog_OnGameTypeButton(CGameSetupDialog* self, void*, std::uint32_t sender) {
+std::uint32_t __fastcall CGameSetupDialog_OnGameTypeButton(CGameSetupDialog* self, void*, s3re::game::ui::CScreenElement* sender) {
     const std::uint8_t updating = self->updating;
     if (updating != 0) {
         return updating;  // AL; the rest of EAX is the caller's in the original
@@ -436,7 +436,7 @@ void Compare(test::Context& ctx, OnGameTypeButtonFn ours, int cases) {
         }
         std::memcpy(initial, s, sizeof(initial));
         auto* self = reinterpret_cast<CGameSetupDialog*>(scene::SceneAt(kThis));
-        const std::uint32_t sender = fill.Chance(1, 8) ? fill.Next32() : elements[fill.Below(4)];
+        auto* const sender = reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(fill.Chance(1, 8) ? fill.Next32() : elements[fill.Below(4)]));
         scene::RunOptions options;
         options.seed = fill.Next64();
         options.failAllocation = fill.Chance(1, 6) ? static_cast<int>(fill.Below(6)) : -1;
@@ -456,7 +456,7 @@ void Compare(test::Context& ctx, OnGameTypeButtonFn ours, int cases) {
 }
 
 // Wrong: the minutes are clamped to 15..120 instead of reset to 60.
-std::uint32_t __fastcall WrongOnGameTypeButton(std::uintptr_t self, void* edx, std::uint32_t sender) {
+std::uint32_t __fastcall WrongOnGameTypeButton(std::uintptr_t self, void* edx, ui::CScreenElement* sender) {
     const std::uint32_t result = CGameSetupDialog_OnGameTypeButton(reinterpret_cast<CGameSetupDialog*>(self), edx, sender);
     if (Byte(self, kUpdating) == 0 &&
         IsSender(reinterpret_cast<CGameSetupDialog*>(self)->goods_objective_button, sender) &&

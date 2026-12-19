@@ -87,21 +87,6 @@ constexpr std::uint32_t kShowFlag = 1;       // ShowMessageBox's second argument
 constexpr std::uint32_t kConfirmCommand = 2;  // PostCommand(2, 0): the dialog's OK result
 constexpr std::uint8_t kAllocator = 0;        // uninitialized stack bytes in the original
 
-#pragma pack(push, 1)
-struct CreateGroupDialog {
-    std::uint8_t unk000[4];
-    std::uintptr_t vbptr;        // 0x04: the virtual base's vbtable
-    std::uint8_t unk008[0xb8];
-    menus::CDrawThread* drawThread;   // 0xc0: the menu thread (Menus::CDrawThread)
-    gfx::CGraphicsData* graphics;     // 0xc4: CGraphicsData
-    std::uint8_t nameEdit[4];    // 0xc8: CEditControl (the group name)
-};
-#pragma pack(pop)
-static_assert(offsetof(CreateGroupDialog, vbptr) == 0x04);
-static_assert(offsetof(CreateGroupDialog, drawThread) == 0xc0);
-static_assert(offsetof(CreateGroupDialog, graphics) == 0xc4);
-static_assert(offsetof(CreateGroupDialog, nameEdit) == 0xc8);
-
 void Tidy(String* s, bool built) {
     s->Tidy(static_cast<std::uint32_t>(built ? 1 : 0));
 }
@@ -111,17 +96,11 @@ void Empty(String* s) {
     Tidy(s, false);
 }
 
-// The virtual base behind the vbptr at +4 (its vbtable's entry [1]).
-std::uintptr_t Element(CreateGroupDialog* dialog) {
-    const std::int32_t displacement = reinterpret_cast<const std::int32_t*>(dialog->vbptr)[1];
-    return reinterpret_cast<std::uintptr_t>(&dialog->vbptr) + displacement;
-}
-
 // Whether the name typed into the edit control is empty (the local copy
 // destroyed inline: erase(0, npos), _Tidy(true)).
-bool NameIsEmpty(CreateGroupDialog* dialog) {
+bool NameIsEmpty(CCreateGroupDialog* dialog) {
     String name;
-    String* text = reinterpret_cast<ui::CEditControl*>(dialog->nameEdit)->GetText(&name);
+    String* text = dialog->name_edit.GetText(&name);
     const char* empty = texts::kEmpty.c_str();
     const bool isEmpty = text->CompareChars(0, text->len, empty, msvc6::detail::Length(empty)) == 0;
     msvc6::detail::Erase(&name, 0, msvc6::detail::Npos());
@@ -135,9 +114,9 @@ bool NameIsEmpty(CreateGroupDialog* dialog) {
 // group name typed it shows a message (probably "enter a name"), otherwise
 // it closes the dialog with the OK result.
 void __fastcall CCreateGroupDialog_OnConfirm(CCreateGroupDialog* self, void*, std::uint32_t) {
-    auto* dialog = reinterpret_cast<CreateGroupDialog*>(self);
+    CCreateGroupDialog* const dialog = self;
     if (!NameIsEmpty(dialog)) {
-        (reinterpret_cast<ui::CScreenElement*>(Element(dialog)))->PostCommand(kConfirmCommand, 0);
+        dialog->Element()->PostCommand(kConfirmCommand, 0);
         return;
     }
     const char* text =
@@ -156,7 +135,7 @@ void __fastcall CCreateGroupDialog_OnConfirm(CCreateGroupDialog* self, void*, st
         Tidy(&second, true);
         Tidy(&first, true);
     }
-    (dialog->drawThread)
+    (dialog->owner)
         ->ShowMessageBox(&message,
                          kShowFlag);
     message.Erase(0, msvc6::detail::Npos());
@@ -164,24 +143,6 @@ void __fastcall CCreateGroupDialog_OnConfirm(CCreateGroupDialog* self, void*, st
 }
 
 namespace {
-
-#pragma pack(push, 1)
-struct CreatePlayerDialog {
-    std::uint8_t unk000[4];
-    std::uintptr_t vbptr;          // 0x04: the virtual base's vbtable
-    std::uint8_t unk008[0xb8];
-    menus::CDrawThread* drawThread;     // 0xc0: the menu thread (Menus::CDrawThread)
-    gfx::CGraphicsData* graphics;       // 0xc4: CGraphicsData
-    std::uint8_t nameEdit[0x90];   // 0xc8: CEditControl (the player name)
-    std::uint8_t passwordEdit[0x90];  // 0x158: CEditControl (the password)
-    std::uint8_t repeatEdit[4];    // 0x1e8: CEditControl (the password again)
-};
-#pragma pack(pop)
-static_assert(offsetof(CreatePlayerDialog, drawThread) == 0xc0);
-static_assert(offsetof(CreatePlayerDialog, graphics) == 0xc4);
-static_assert(offsetof(CreatePlayerDialog, nameEdit) == 0xc8);
-static_assert(offsetof(CreatePlayerDialog, passwordEdit) == 0x158);
-static_assert(offsetof(CreatePlayerDialog, repeatEdit) == 0x1e8);
 
 constexpr std::uint32_t kEmptyPlayerNameText = 0x90070;  // raw-ok: a text id (CGraphicsData::TextAddress)
 constexpr std::uint32_t kEmptyPasswordText = 0x90071;    // raw-ok: a text id
@@ -191,10 +152,10 @@ const std::uint8_t kAllocatorByte = kAllocator;  // the allocator argument (an u
 
 // Whether the edit control's text is empty (compare(""); the local
 // destroyed with erase(0, npos) and _Tidy(true)).
-bool EditIsEmpty(std::uint8_t* edit) {
+bool EditIsEmpty(ui::CEditControl* edit) {
     String local;
     String* text =
-        reinterpret_cast<ui::CEditControl*>(edit)->GetText(&local);
+        edit->GetText(&local);
     const bool isEmpty = text->CompareText(texts::kEmpty.c_str()) == 0;
     local.Erase(0, msvc6::detail::Npos());
     Tidy(&local, true);
@@ -212,21 +173,21 @@ void CopyTextInto(String* message, const char* text) {
     Tidy(&first, true);
 }
 
-const char* PlayerText(CreatePlayerDialog* dialog, std::uint32_t id) {
+const char* PlayerText(CCreatePlayerDialog* dialog, std::uint32_t id) {
     return (dialog->graphics)
                                              ->TextAddress(id, static_cast<std::uint32_t>(kAllVariants));
 }
 
 // The empty-name and empty-password messages: the local emptied by
 // _Tidy(false), shown, erase(0, npos), _Tidy(true).
-void ShowEmptyFieldMessage(CreatePlayerDialog* dialog, std::uint32_t id) {
+void ShowEmptyFieldMessage(CCreatePlayerDialog* dialog, std::uint32_t id) {
     const char* text = PlayerText(dialog, id);
     String message;
     Empty(&message);
     if (text != nullptr) {
         CopyTextInto(&message, text);
     }
-    (dialog->drawThread)
+    (dialog->owner)
         ->ShowMessageBox(&message,
                          kShowFlag);
     message.Erase(0, msvc6::detail::Npos());
@@ -234,11 +195,11 @@ void ShowEmptyFieldMessage(CreatePlayerDialog* dialog, std::uint32_t id) {
 }
 
 // Whether the password and its repetition differ (repetition read first).
-bool PasswordsDiffer(CreatePlayerDialog* dialog) {
+bool PasswordsDiffer(CCreatePlayerDialog* dialog) {
     String repeat;
-    String* repeatText = reinterpret_cast<ui::CEditControl*>(dialog->repeatEdit)->GetText(&repeat);
+    String* repeatText = dialog->repeat_edit.GetText(&repeat);
     String password;
-    String* passwordText = reinterpret_cast<ui::CEditControl*>(dialog->passwordEdit)->GetText(&password);
+    String* passwordText = dialog->password_edit.GetText(&password);
     const bool differ = passwordText->Compare(repeatText) != 0;
     password.Erase(0, msvc6::detail::Npos());
     Tidy(&password, true);
@@ -253,20 +214,17 @@ bool PasswordsDiffer(CreatePlayerDialog* dialog) {
 // complains about an empty name, an empty password or a mistyped password
 // repetition, otherwise closes the dialog with the OK result.
 void __fastcall CCreatePlayerDialog_OnConfirm(CCreatePlayerDialog* self, void*, std::uint32_t) {
-    auto* dialog = reinterpret_cast<CreatePlayerDialog*>(self);
-    if (EditIsEmpty(dialog->nameEdit)) {
+    CCreatePlayerDialog* const dialog = self;
+    if (EditIsEmpty(&dialog->name_edit)) {
         ShowEmptyFieldMessage(dialog, kEmptyPlayerNameText);
         return;
     }
-    if (EditIsEmpty(dialog->passwordEdit)) {
+    if (EditIsEmpty(&dialog->password_edit)) {
         ShowEmptyFieldMessage(dialog, kEmptyPasswordText);
         return;
     }
     if (!PasswordsDiffer(dialog)) {
-        const std::int32_t displacement = reinterpret_cast<const std::int32_t*>(dialog->vbptr)[1];
-        auto* element =
-            reinterpret_cast<ui::CScreenElement*>(reinterpret_cast<std::uintptr_t>(&dialog->vbptr) + displacement);
-        (element)->PostCommand(kConfirmCommand, 0);
+        dialog->Element()->PostCommand(kConfirmCommand, 0);
         return;
     }
     const char* text = PlayerText(dialog, kPasswordMismatchText);
@@ -275,7 +233,7 @@ void __fastcall CCreatePlayerDialog_OnConfirm(CCreatePlayerDialog* self, void*, 
     if (text != nullptr) {
         CopyTextInto(&message, text);
     }
-    (dialog->drawThread)
+    (dialog->owner)
         ->ShowMessageBox(&message,
                          kShowFlag);
     message.Destroy();
@@ -401,26 +359,23 @@ void Compare(test::Context& ctx, FunctorFn original, FunctorFn ours, const char*
 
 // Wrong: an empty name closes the dialog too (the message never shown).
 std::uint32_t __fastcall WrongGroupConfirm(std::uintptr_t self, void*, std::uint32_t) {
-    auto* dialog = reinterpret_cast<CreateGroupDialog*>(self);
+    auto* dialog = reinterpret_cast<CCreateGroupDialog*>(self);
     NameIsEmpty(dialog);
-    return (reinterpret_cast<ui::CScreenElement*>(Element(dialog)))->PostCommand(kConfirmCommand, 0);
+    return dialog->Element()->PostCommand(kConfirmCommand, 0);
 }
 
 // Wrong: the password repetition is not checked.
 std::uint32_t __fastcall WrongPlayerConfirm(std::uintptr_t self, void*, std::uint32_t) {
-    auto* dialog = reinterpret_cast<CreatePlayerDialog*>(self);
-    if (EditIsEmpty(dialog->nameEdit)) {
+    auto* dialog = reinterpret_cast<CCreatePlayerDialog*>(self);
+    if (EditIsEmpty(&dialog->name_edit)) {
         ShowEmptyFieldMessage(dialog, kEmptyPlayerNameText);
         return 0;
     }
-    if (EditIsEmpty(dialog->passwordEdit)) {
+    if (EditIsEmpty(&dialog->password_edit)) {
         ShowEmptyFieldMessage(dialog, kEmptyPasswordText);
         return 0;
     }
-    const std::int32_t displacement = reinterpret_cast<const std::int32_t*>(dialog->vbptr)[1];
-    auto* element =
-        reinterpret_cast<ui::CScreenElement*>(reinterpret_cast<std::uintptr_t>(&dialog->vbptr) + displacement);
-    return (element)->PostCommand(kConfirmCommand, 0);
+    return dialog->Element()->PostCommand(kConfirmCommand, 0);
 }
 
 }  // namespace

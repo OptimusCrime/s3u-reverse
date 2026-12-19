@@ -58,13 +58,13 @@ void SetDirectory(CMapSelectDialog* self, const String& name, std::uint32_t type
     self->map_type = static_cast<std::int32_t>(type);
 }
 
-bool Is(std::uint32_t sender, const ui::WithElement<ui::CTextButton>& tab) {
-    return reinterpret_cast<const ui::CScreenElement*>(static_cast<std::uintptr_t>(sender)) == tab.Element();
+bool Is(const ui::CScreenElement* sender, const ui::WithElement<ui::CTextButton>& tab) {
+    return sender == tab.Element();
 }
 
 }  // namespace
 
-std::uint32_t __fastcall CMapSelectDialog_OnTabButton(CMapSelectDialog* self, void* edx, std::uint32_t sender);
+std::uint32_t __fastcall CMapSelectDialog_OnTabButton(CMapSelectDialog* self, void* edx, s3re::game::ui::CScreenElement* sender);
 using OnTabButtonFn = decltype(&CMapSelectDialog_OnTabButton);
 
 S3RE_HOOK(0x00482fb0, CMapSelectDialog_OnTabButton, OnTabButtonFn, Original_CMapSelectDialog_OnTabButton,
@@ -73,7 +73,7 @@ S3RE_HOOK(0x00482fb0, CMapSelectDialog_OnTabButton, OnTabButtonFn, Original_CMap
 // Purpose: A map type tab of the map select dialog (single player, multi
 // player, user maps, saved multi player games): switches the directory the
 // map list shows, refills the list and opens the selected map.
-std::uint32_t __fastcall CMapSelectDialog_OnTabButton(CMapSelectDialog* self, void*, std::uint32_t sender) {
+std::uint32_t __fastcall CMapSelectDialog_OnTabButton(CMapSelectDialog* self, void*, s3re::game::ui::CScreenElement* sender) {
     if (self->unk263c != 0) {
         return self->unk263c;
     }
@@ -193,7 +193,7 @@ void Compare(test::Context& ctx, OnTabButtonFn ours, int cases) {
         }
         std::memcpy(initial, s, sizeof(initial));
         auto* self = reinterpret_cast<CMapSelectDialog*>(scene::SceneAt(kThis));
-        const std::uint32_t sender = fill.Chance(1, 8) ? fill.Next32() : elements[fill.Below(5)];
+        auto* const sender = reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(fill.Chance(1, 8) ? fill.Next32() : elements[fill.Below(5)]));
         scene::RunOptions options;
         options.seed = fill.Next64();
         options.failAllocation = fill.Chance(1, 8) ? 0 : -1;
@@ -245,7 +245,7 @@ std::uint32_t __fastcall WrongOnTabButton(std::uintptr_t self, void* edx, std::u
         !Is(self, sender, kTabMulti)) {
         sender = static_cast<std::uint32_t>(ElementOf(self, kTabMulti));
     }
-    return CMapSelectDialog_OnTabButton(reinterpret_cast<CMapSelectDialog*>(self), edx, sender);
+    return CMapSelectDialog_OnTabButton(reinterpret_cast<CMapSelectDialog*>(self), edx, reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(sender)));
 }
 
 }  // namespace

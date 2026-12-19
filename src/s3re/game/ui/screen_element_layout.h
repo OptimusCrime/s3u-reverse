@@ -133,7 +133,7 @@ struct CScreenGroup {
     std::uint32_t children_grow;   // 0x24 (this-0x5c) the children vector's growth step (5)
     CScreenElement* focus;           // 0x28 (this-0x58) focused child
     std::uint32_t unk2c;           // 0x2c (this-0x54)
-    std::uint32_t captured;        // 0x30 (this-0x50) child that captured the input
+    CScreenElement* captured;      // 0x30 (this-0x50) child that captured the input
     // What PushModal saved for PopModal (WCStacks; the last pushed is first).
     watcom::IsvSList saved_captured;  // 0x34 of CScreenElement*
     std::uint32_t unk48;

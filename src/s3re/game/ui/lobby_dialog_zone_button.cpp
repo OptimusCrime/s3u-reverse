@@ -117,11 +117,11 @@ void ChangeStateWithEmptyText(CLobbyDialog* self, std::uint32_t state) {
 
 // Purpose: Switches the lobby to the zone of the pressed button (probably
 // the lobby rooms, groups, game list and game setup tabs).
-void __fastcall CLobbyDialog_OnZoneButton(CLobbyDialog* self, void*, std::uint32_t button) {
+void __fastcall CLobbyDialog_OnZoneButton(CLobbyDialog* self, void*, s3re::game::ui::CScreenElement* button) {
     WithSharedLock(self->shared, [&](const framework::CLock& lock) {
         std::uint32_t state = Address(lock.section);  // the original's leftover register value
         for (std::size_t k = 0; k < 4; ++k) {
-            if (button == Address(self->zone_buttons[k].Element())) {
+            if (button == self->zone_buttons[k].Element()) {
                 state = zb::kStates[k];
                 break;
             }
@@ -241,9 +241,10 @@ int CompareZoneButton(test::Context& ctx, ZoneButtonFn original, ZoneButtonFn ou
 
 // Wrong: the buttons' states in the wrong order for the last two.
 std::uint32_t __fastcall WrongZoneButton(CLobbyDialog* self, void* edx, std::uint32_t button) {
-    const std::uintptr_t fourth = Address(self->zone_buttons[3].Element());
-    const std::uintptr_t third = Address(self->zone_buttons[2].Element());
-    CLobbyDialog_OnZoneButton(self, edx, button == third ? fourth : button == fourth ? third : button);
+    ui::CScreenElement* const fourth = self->zone_buttons[3].Element();
+    ui::CScreenElement* const third = self->zone_buttons[2].Element();
+    ui::CScreenElement* const pressed = reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(button));
+    CLobbyDialog_OnZoneButton(self, edx, pressed == third ? fourth : pressed == fourth ? third : pressed);
     return 0;
 }
 
@@ -264,7 +265,7 @@ S3RE_TEST(LobbyLeaveButton_MatchOriginal) {
 
 // Wrong: state 1 instead of -1 (ChangeState records the state).
 std::uint32_t __fastcall WrongLeaveButton(CLobbyDialog* self, void* edx, std::uint32_t) {
-    CLobbyDialog_OnZoneButton(self, edx, static_cast<std::uint32_t>(Address(self->zone_buttons[0].Element())));
+    CLobbyDialog_OnZoneButton(self, edx, self->zone_buttons[0].Element());
     return 0;
 }
 

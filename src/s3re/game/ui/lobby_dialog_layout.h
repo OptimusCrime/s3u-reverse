@@ -156,7 +156,7 @@ struct CLobbyDialog : ui::CDialog {
     std::uint32_t OnChatPlayerCell(std::uint32_t a, std::uint32_t index);
     std::uint32_t OnChatPlayerSelected(std::uint32_t arg2, std::uint32_t index);
     void OnChatPlayerSelection(std::uint32_t arg2, std::uint32_t index);
-    void OnClosePrivateChat(std::uint32_t sender);
+    void OnClosePrivateChat(s3re::game::ui::CScreenElement* sender);
     std::uint32_t OnEditActivated(std::uint32_t sender);
     std::uint32_t OnExitButton(std::uint32_t arg2);
     void OnGroupListCell(std::uint32_t arg2, std::uint32_t index);
@@ -164,13 +164,13 @@ struct CLobbyDialog : ui::CDialog {
     void OnJoinGame(std::uint32_t arg2, std::uint32_t index);
     void OnLeaveButton(std::uint32_t button);
     void OnMoveSelectionButton(std::uint32_t sender);
-    void OnOptionBox(std::uint32_t element);
+    void OnOptionBox(s3re::game::ui::CScreenElement* element);
     void OnPrivateChatButton(std::uint32_t arg2);
     void OnPrivateChatInvite(std::uint32_t arg2);
     std::uint32_t OnPrivateChatSend(std::uint32_t sender);
     void OnRoomListCell(std::uint32_t arg2, std::uint32_t index);
     void OnSendChat(std::uint32_t arg2);
-    void OnZoneButton(std::uint32_t button);
+    void OnZoneButton(s3re::game::ui::CScreenElement* button);
     void OpenPrivateChat(std::uint32_t player, std::uint32_t waiting);
     std::uint32_t ProcessStatusMessages();
     void Refresh(s3re::game::lobby::ChatMessageVector* messages);

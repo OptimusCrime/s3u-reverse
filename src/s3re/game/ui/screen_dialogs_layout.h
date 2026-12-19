@@ -61,7 +61,7 @@ struct CMainMenu : ui::CDialog {
     void Destroy();
     std::uint32_t OnCampaignButton(std::uintptr_t sender);
     std::uint32_t OnCredits(std::uint32_t arg2);
-    void OnHelpButton(std::uintptr_t sender);
+    void OnHelpButton(s3re::game::ui::CScreenElement* sender);
     void OnInternetButton(std::uint32_t sender);
     std::uint32_t OnLanButton(std::uint32_t sender);
     void OnOptionButton(std::uintptr_t sender);

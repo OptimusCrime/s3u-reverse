@@ -83,14 +83,6 @@ constexpr std::uint32_t kSerialLength = 15;      // the input box's maximum leng
 constexpr std::uint32_t kBoxOk = 1;
 constexpr std::uint32_t kMessageBoxOk = 1;
 
-#pragma pack(push, 1)
-struct MainMenuSerial {
-    std::uint8_t unk000[0xc0];
-    menus::CDrawThread* drawThread;    // 0xc0
-    gfx::CGraphicsData* graphicsData;  // 0xc4
-};
-#pragma pack(pop)
-static_assert(offsetof(MainMenuSerial, graphicsData) == 0xc4);
 
 game::GameConfig* Config() { return &g_config.get(); }
 
@@ -113,8 +105,8 @@ void AssignThroughCopies(String* target, const char* text) {
 }
 
 // A text into an empty string (allocator byte as given), null text: empty.
-void FromTextId(String* target, const MainMenuSerial* menu, std::uint32_t id, std::uint8_t allocator) {
-    const char* text = (menu->graphicsData)->TextAddress(id, kAnyRace);
+void FromTextId(String* target, const CMainMenu* menu, std::uint32_t id, std::uint8_t allocator) {
+    const char* text = (menu->graphics)->TextAddress(id, kAnyRace);
     target->allocator = allocator;
     target->Tidy(0);
     if (text != nullptr) {
@@ -128,12 +120,12 @@ bool Valid(const String* serial) {
 
 // The loop: asks until a valid serial number is entered (true) or the
 // box is cancelled (false; an empty serial number is stored).
-bool AskForSerial(const MainMenuSerial* menu, String* serial) {
+bool AskForSerial(const CMainMenu* menu, String* serial) {
     for (;;) {
         const std::uint8_t result = 0;
         String prompt;
         FromTextId(&prompt, menu, kTextPrompt, result);
-        const bool ok = (menu->drawThread)
+        const bool ok = (menu->draw_thread)
                             ->ShowMessageBox3(
                                 &prompt,
                                 serial,
@@ -154,14 +146,14 @@ bool AskForSerial(const MainMenuSerial* menu, String* serial) {
         }
         String message;
         FromTextId(&message, menu, kTextInvalid, 0);
-        (menu->drawThread)
+        (menu->draw_thread)
             ->ShowMessageBox(&message,
                              kMessageBoxOk);
         Free(&message);
     }
 }
 
-bool CheckSerial(const MainMenuSerial* menu, String* serial) {
+bool CheckSerial(const CMainMenu* menu, String* serial) {
     String configured;
     const String* got = Config()->SerialNumber(&configured);
     serial->AssignSubstr(got, 0, g_stringNpos.get());
@@ -181,7 +173,7 @@ bool CheckSerial(const MainMenuSerial* menu, String* serial) {
 // for one (again and again until it is valid or cancelled); multiplayer and
 // the campaigns need it.
 std::uint32_t __fastcall CMainMenu_CheckSerialNumber(CMainMenu* self, void* /*edx*/) {
-    const auto* menu = reinterpret_cast<const MainMenuSerial*>(self);
+    const CMainMenu* menu = self;
     String serial;
     serial.allocator = 0;  // an uninitialized stack byte in the original (header)
     serial.Tidy(0);
@@ -300,7 +292,7 @@ void Compare(test::Context& ctx, CheckSerialNumberFn ours, int cases) {
 
 // Wrong: a valid configured serial number still asks.
 std::uint32_t __fastcall WrongCheckSerialNumber(CMainMenu* self, void*) {
-    const auto* menu = reinterpret_cast<const MainMenuSerial*>(self);
+    const CMainMenu* menu = self;
     String serial;
     serial.allocator = 0;
     serial.Tidy(0);

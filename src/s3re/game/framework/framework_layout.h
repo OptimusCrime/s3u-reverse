@@ -252,7 +252,7 @@ struct COffscreenSurface : CSurface {
     std::uint32_t contentsValid;  // +0x4c 1 after Create, 0 after a restore (the owner must redraw it)
 
     // <generated methods: python tools/class_methods.py gen>
-    void* Construct();
+    s3re::game::framework::COffscreenSurface* Construct();
     void Create(std::uint32_t width, std::uint32_t height);
     s3re::game::framework::COffscreenSurface* DeletingDestroy(std::uint32_t flags);
     std::uint32_t RestoreIfLost();

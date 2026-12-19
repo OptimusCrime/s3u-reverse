@@ -17,7 +17,7 @@ std::uint32_t __fastcall CMapSelectDialog_GetSelectedMap(s3re::game::CMapSelectD
 void __fastcall CMapSelectDialog_OnCancel(s3re::game::CMapSelectDialog* self, void* edx, std::uint32_t arg2);
 void __fastcall CMapSelectDialog_OnMapSelected(s3re::game::CMapSelectDialog* self, void* edx, std::uint32_t arg2, std::uint32_t index);
 void __fastcall CMapSelectDialog_OnOk(s3re::game::CMapSelectDialog* self, void* edx, std::uint32_t arg2);
-std::uint32_t __fastcall CMapSelectDialog_OnTabButton(s3re::game::CMapSelectDialog* self, void* edx, std::uint32_t sender);
+std::uint32_t __fastcall CMapSelectDialog_OnTabButton(s3re::game::CMapSelectDialog* self, void* edx, s3re::game::ui::CScreenElement* sender);
 std::uint32_t __fastcall CMapSelectDialog_OpenSelectedMap(s3re::game::CMapSelectDialog* self, void* edx);
 void __fastcall CMapSelectDialog_SetCurrentMap(s3re::game::CMapSelectDialog* self, void* edx, const s3re::msvc6::String* directory, const s3re::msvc6::String* name, s3re::game::fileformats::CMapFile* map);
 void __fastcall CMapSelectDialog_UpdateMapTypeTabs(s3re::game::CMapSelectDialog* self, void* edx);
@@ -56,7 +56,7 @@ __forceinline void CMapSelectDialog::OnMapSelected(std::uint32_t arg2, std::uint
 __forceinline void CMapSelectDialog::OnOk(std::uint32_t arg2) {
     return S3RE_CALL(0x00482c30, CMapSelectDialog_OnOk)(this, nullptr, arg2);
 }
-__forceinline std::uint32_t CMapSelectDialog::OnTabButton(std::uint32_t sender) {
+__forceinline std::uint32_t CMapSelectDialog::OnTabButton(s3re::game::ui::CScreenElement* sender) {
     return S3RE_CALL(0x00482fb0, CMapSelectDialog_OnTabButton)(this, nullptr, sender);
 }
 __forceinline std::uint32_t CMapSelectDialog::OpenSelectedMap() {

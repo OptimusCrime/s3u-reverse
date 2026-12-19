@@ -123,33 +123,21 @@ constexpr std::uint32_t kCdPromptFlag = 1;
 constexpr std::uint32_t kOpenMode = 1;
 constexpr std::uint32_t kCommandStartGame = 0x17;  // the command PostCommand sends (probably "start the game")
 constexpr std::uint32_t kNewGameLast = 60;          // NewGame's 13th argument
-constexpr std::size_t kListBytes = 0x1c;            // sizeof(WCValOrderedVector<int>)
-
-#pragma pack(push, 1)
-struct MainMenuTutorial {
-    std::uint8_t unk000[4];
-    const std::int32_t* vbptr;  // 0x04: CScreenElement virtual base
-    std::uint8_t unk008[0xc0 - 8];
-    menus::CDrawThread* drawThread;   // 0xc0: PromptForCD's this
-};
-#pragma pack(pop)
-static_assert(offsetof(MainMenuTutorial, drawThread) == 0xc0);
+static_assert(sizeof(watcom::IntVector) == 0x1c);  // sizeof(WCValOrderedVector<int>)
 
 using TidyFn = void(__fastcall*)(String* self, void* edx, std::uint32_t built);
 
 // The static string "Tutorial\t1.map" (0x7a9648).
 String* TutorialMapName() { return &g_tutorialMapName.get(); }
 
-void ConstructList(std::uint8_t* list) {
-    watcom::IntVectorOf(list)->Construct(kListLength, kListGrow);
-    const std::uint32_t vtable = vtables::kWCValOrderedVector_int;
-    std::memcpy(list, &vtable, 4);
+void ConstructList(watcom::IntVector* list) {
+    list->Construct(kListLength, kListGrow);
+    list->vtable = vtables::kWCValOrderedVector_int;
 }
 
-void DestroyList(std::uint8_t* list) {
-    const std::uint32_t vtable = vtables::kWCVectorBase_int;
-    std::memcpy(list, &vtable, 4);
-    watcom::IntVectorOf(list)->Destroy();
+void DestroyList(watcom::IntVector* list) {
+    list->vtable = vtables::kWCVectorBase_int;
+    list->Destroy();
 }
 
 void EraseAndFree(String* s) {
@@ -164,12 +152,12 @@ void EraseAndFree(String* s) {
 }
 
 // The CD is there (PromptForCD returned a non-empty string).
-bool CdPresent(const MainMenuTutorial* menu) {
+bool CdPresent(const CMainMenu* menu) {
     String cd;
     bool present = false;
     __try {
         const String* got =
-            menu->drawThread
+            menu->draw_thread
                 ->PromptForCD(&cd, kCdPromptMode, kCdPromptFlag);
         present = got->CompareText(texts::kEmpty.c_str()) != 0;
     } __finally {
@@ -181,14 +169,14 @@ bool CdPresent(const MainMenuTutorial* menu) {
     return present;
 }
 
-void* NewMapFile() {
+fileformats::CMapFile* NewMapFile() {
     void* block = S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kMapFileBytes);
     if (block == nullptr) {
         return nullptr;
     }
-    void* map = nullptr;
+    fileformats::CMapFile* map = nullptr;
     __try {
-        map = reinterpret_cast<game::fileformats::CMapFile*>(block)
+        map = static_cast<fileformats::CMapFile*>(block)
                   ->Construct(0);
     } __finally {
         if (AbnormalTermination()) {
@@ -222,18 +210,17 @@ void OpenTutorialMap(fileformats::CMapFile* map) {
 }
 
 void StartTutorial(CMainMenu* self, watcom::VectorBase* listA, watcom::VectorBase* listB) {
-    auto* menu = reinterpret_cast<MainMenuTutorial *>(self);
     GameSettings* settings = &g_gameSettings.get();
     if (static_cast<std::uint8_t>(settings->FirstSetupHasParty()) != 0) {
         return;
     }
-    if (!CdPresent(menu)) {
+    if (!CdPresent(self)) {
         return;
     }
     if (static_cast<std::uint8_t>(self->CheckSerialNumber()) == 0) {
         return;
     }
-    fileformats::CMapFile* map = reinterpret_cast<game::fileformats::CMapFile*>(NewMapFile());
+    fileformats::CMapFile* map = NewMapFile();
     if (map == nullptr) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpMap.c_str(), texts::kNetdialogsFile.c_str(),
                                                              kLineNewMap);
@@ -250,9 +237,7 @@ void StartTutorial(CMainMenu* self, watcom::VectorBase* listA, watcom::VectorBas
                                               map, TutorialMapName(), 0, 0, 0, race,
                                               0, kNewGameLast);
     watcom::ErrorHook(settings);
-    auto* element =
-        reinterpret_cast<ui::CScreenElement*>(reinterpret_cast<std::uintptr_t>(&menu->vbptr) + menu->vbptr[1]);
-    (element)->PostCommand(kCommandStartGame, 0);
+    self->Element()->PostCommand(kCommandStartGame, 0);
 }
 
 }  // namespace
@@ -260,28 +245,28 @@ void StartTutorial(CMainMenu* self, watcom::VectorBase* listA, watcom::VectorBas
 // Purpose: Starts the tutorial map when the main menu's "Tutorial" button is
 // pressed (after the CD and serial number checks).
 void __fastcall CMainMenu_OnTutorialButton(CMainMenu* self, void* /*edx*/, std::uintptr_t /*sender*/) {
-    alignas(4) std::uint8_t listA[kListBytes];
-    alignas(4) std::uint8_t listB[kListBytes];
-    ConstructList(listA);
+    watcom::IntVector listA;
+    watcom::IntVector listB;
+    ConstructList(&listA);
     bool aDone = false;
     __try {
-        ConstructList(listB);
+        ConstructList(&listB);
         bool bDone = false;
         __try {
-            StartTutorial(self, reinterpret_cast<watcom::VectorBase*>(listA), reinterpret_cast<watcom::VectorBase*>(listB));
+            StartTutorial(self, &listA, &listB);
             bDone = true;
-            DestroyList(listB);
+            DestroyList(&listB);
         } __finally {
             if (!bDone) {
-                S3RE_CALL(kListDtor, watcom::VectorDestructor_437570)(reinterpret_cast<watcom::VectorBase*>(listB),
+                S3RE_CALL(kListDtor, watcom::VectorDestructor_437570)(&listB,
                                                                       nullptr);
             }
         }
         aDone = true;
-        DestroyList(listA);
+        DestroyList(&listA);
     } __finally {
         if (!aDone) {
-            S3RE_CALL(kListDtor, watcom::VectorDestructor_437570)(reinterpret_cast<watcom::VectorBase*>(listA),
+            S3RE_CALL(kListDtor, watcom::VectorDestructor_437570)(&listA,
                                                                   nullptr);
         }
     }

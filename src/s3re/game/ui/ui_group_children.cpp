@@ -197,7 +197,7 @@ void __fastcall CScreenGroup_PushModal(ui::CScreenGroup* self, void*, ui::CScree
     const auto* const group = msvc6::DynamicCast<ui::CScreenGroup>(reinterpret_cast<void*>(child), type_descriptor::kCScreenElement, type_descriptor::kCScreenGroup);
     reinterpret_cast<ui::CScreenElement*>(child)->Virtual().SetFocus(
         group->focus);
-    self->captured = child;
+    self->captured = element;
 }
 
 // Purpose: Sends a command notification (a type 0x40 message with two

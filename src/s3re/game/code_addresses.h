@@ -758,8 +758,6 @@ extern const std::uintptr_t s3re_code_0x005b6160;
 extern const std::uintptr_t s3re_code_0x005b6470;
 extern const std::uintptr_t s3re_code_0x005b65d0;
 extern const std::uintptr_t s3re_code_0x005b6c20;
-extern const std::uintptr_t s3re_code_0x005b7000;
-extern const std::uintptr_t s3re_code_0x005b70c0;
 extern const std::uintptr_t s3re_code_0x005b7430;
 extern const std::uintptr_t s3re_code_0x005b7810;
 extern const std::uintptr_t s3re_code_0x005b8760;

@@ -93,11 +93,12 @@ struct CStaticImage : CScreenElement {
     // </generated methods>
 };
 struct CStaticSurface : CScreenElement {
-    std::uint32_t surface;  // 0x20
+    framework::COffscreenSurface* surface;  // 0x20 its off-screen surface (made by Construct)
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::ui::CStaticSurface* Construct(const RECT* rect);
     void Destroy();
+    std::uint32_t Draw(s3re::game::framework::CSurface* surface, const RECT* rectA, std::uint32_t arg4);
     s3re::game::framework::CSurface* GetSurface();
     // </generated methods>
 };

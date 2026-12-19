@@ -135,13 +135,13 @@ struct CGameSetupDialog : ui::CDialog {
     void Destroy();
     void OnCancel(std::uint32_t arg2);
     std::uint32_t OnChooseMap(const s3re::game::ui::CScreenElement* sender);
-    std::uint32_t OnGameTypeButton(std::uint32_t sender);
+    std::uint32_t OnGameTypeButton(s3re::game::ui::CScreenElement* sender);
     void OnOk(s3re::game::ui::CScreenElement* arg2);
     std::uint32_t OnParentChanged(std::uint32_t shown);
-    std::uint32_t OnPlayersPerTeamChanged(std::uint32_t sender);
+    std::uint32_t OnPlayersPerTeamChanged(s3re::game::ui::CScreenElement* sender);
     std::uint32_t OnTeamCountChanged(std::uint32_t arg2);
     std::uint32_t OnTeamListChanged(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4);
-    std::uint32_t OnTeamSetupSelected(std::uint32_t element, std::uint32_t arg3);
+    std::uint32_t OnTeamSetupSelected(s3re::game::ui::CScreenElement* element, std::uint32_t arg3);
     std::uint32_t ReadControls();
     std::uint32_t TeamRow(std::uint32_t team);
     std::uint32_t UpdateControls();
@@ -232,7 +232,7 @@ struct CMapSelectDialog : ui::CDialog {
     void OnCancel(std::uint32_t arg2);
     void OnMapSelected(std::uint32_t arg2, std::uint32_t index);
     void OnOk(std::uint32_t arg2);
-    std::uint32_t OnTabButton(std::uint32_t sender);
+    std::uint32_t OnTabButton(s3re::game::ui::CScreenElement* sender);
     std::uint32_t OpenSelectedMap();
     void SetCurrentMap(const s3re::msvc6::String* directory, const s3re::msvc6::String* name, s3re::game::fileformats::CMapFile* map);
     void UpdateMapTypeTabs();

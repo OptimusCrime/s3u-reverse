@@ -100,7 +100,7 @@ void UnwindVector(LocalVector& vector, int state) {
 
 }  // namespace
 
-std::uint32_t __fastcall CGameSetupDialog_OnTeamSetupSelected(CGameSetupDialog* self, void* edx, std::uint32_t element,
+std::uint32_t __fastcall CGameSetupDialog_OnTeamSetupSelected(CGameSetupDialog* self, void* edx, s3re::game::ui::CScreenElement* element,
                                                               std::uint32_t unused);
 using TeamSetupFn = decltype(&CGameSetupDialog_OnTeamSetupSelected);
 
@@ -111,7 +111,7 @@ S3RE_HOOK(0x00486ea0, CGameSetupDialog_OnTeamSetupSelected, TeamSetupFn,
 // controls into the settings, switches the team mode for the team setup
 // dropdown, applies the team setup and refreshes the controls (not while
 // the dialog is locked).
-std::uint32_t __fastcall CGameSetupDialog_OnTeamSetupSelected(CGameSetupDialog* self, void*, std::uint32_t element,
+std::uint32_t __fastcall CGameSetupDialog_OnTeamSetupSelected(CGameSetupDialog* self, void*, s3re::game::ui::CScreenElement* element,
                                                               std::uint32_t) {
     LocalVector vector{};
     volatile int state = -1;
@@ -131,7 +131,7 @@ std::uint32_t __fastcall CGameSetupDialog_OnTeamSetupSelected(CGameSetupDialog* 
         int endState = 2;
         if (self->updating == 0) {
             self->ReadControls();
-            if (element == reinterpret_cast<std::uintptr_t>(self->team_setup_dropdown.Element())) {
+            if (element == self->team_setup_dropdown.Element()) {
                 self->team_variant = 0;
                 if (self->single_player != 0 && self->team_setup == 1) {
                     self->team_variant = 1;
@@ -188,8 +188,8 @@ void Compare(test::Context& ctx, TeamSetupFn ours, int cases) {
         scene::Put32(kThis + kTeamSetupIndex, fill.Below(3));
         std::memcpy(initial, s, sizeof(initial));
         auto* self = reinterpret_cast<CGameSetupDialog*>(scene::SceneAt(kThis));
-        const std::uint32_t element =
-            fill.Chance(2, 3) ? scene::SceneAt(kThis + kTeamSetup + 4 + 0x40) : scene::SceneAt(fill.Below(0x3000));
+        auto* const element = reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(
+            fill.Chance(2, 3) ? scene::SceneAt(kThis + kTeamSetup + 4 + 0x40) : scene::SceneAt(fill.Below(0x3000))));
         const std::uint32_t unused = fill.Next32();
         const int throwAt = fill.Chance(1, 4) ? static_cast<int>(fill.Below(3)) : -1;
         scene::RunOptions options;
@@ -209,7 +209,7 @@ void Compare(test::Context& ctx, TeamSetupFn ours, int cases) {
 
 // Wrong: the team mode ignores the setup index.
 std::uint32_t __fastcall WrongTeamSetup(std::uintptr_t self, void* edx, std::uint32_t element, std::uint32_t unused) {
-    const std::uint32_t result = CGameSetupDialog_OnTeamSetupSelected(reinterpret_cast<CGameSetupDialog*>(self), edx, element, unused);
+    const std::uint32_t result = CGameSetupDialog_OnTeamSetupSelected(reinterpret_cast<CGameSetupDialog*>(self), edx, reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(element)), unused);
     if (Byte(self, kLocked) == 0 && element == ElementOf(self, kTeamSetup) && Byte(self, kTeamFlag) != 0) {
         Field(self, kTeamMode) = 1;
     }

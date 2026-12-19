@@ -788,14 +788,14 @@ S3RE_HOOK(0x00417130, CScreenGroup_HandleMessage, decltype(&CScreenGroup_HandleM
 // handled).
 std::uint32_t __fastcall CScreenGroup_HandleMessage(ui::ElementThis<ui::CScreenGroup>* self, void* /*edx*/, Message message) {
     CScreenGroup* const group = ObjectFromElement<CScreenGroup>(self);
-    if (auto* const captured = reinterpret_cast<ui::CScreenElement*>(group->captured); captured != nullptr) {
+    if (ui::CScreenElement* const captured = group->captured; captured != nullptr) {
         const std::uint32_t accepted =
             captured->Virtual().WantsMessage(&message);
         if (static_cast<std::uint8_t>(accepted) == 0) {
             return 0;
         }
         // (re-read after the call, as in the original)
-        return reinterpret_cast<ui::CScreenElement*>(group->captured)
+        return group->captured
             ->Virtual()
             .DispatchMessage(message);
     }
@@ -1453,7 +1453,8 @@ struct Inputs {
 constexpr std::uint32_t kUndefinedResult = 0xdeadbeefu;
 
 std::uint32_t HandleMessageResult(MessageFn fn, void* self, void* group, Inputs& in) {
-    const bool captured = ui::ObjectFromElement(reinterpret_cast<ui::ElementThis<CScreenGroup>*>(group))->captured != 0;
+    const bool captured =
+        ui::ObjectFromElement(reinterpret_cast<ui::ElementThis<CScreenGroup>*>(group))->captured != nullptr;
     const bool declines = captured && (ProbeValueAt(g_probeLog->seed, g_probeLog->calls) & 0xff) == 0;
     const std::uint32_t result = fn(self, nullptr, in.message) & 0xff;
     return declines ? kUndefinedResult : result;
@@ -1573,7 +1574,7 @@ void SetUpBuffer(test::Context& ctx, std::uint8_t* buffer) {
     group->children.filled = ctx.rng().Range(-1, 4);
     group->children.length = count;
     group->captured =
-        ctx.rng().Chance(3, 5) ? 0 : reinterpret_cast<std::uint32_t>(buffer + kChildren + 0x40 * ctx.rng().Below(4));
+        ctx.rng().Chance(3, 5) ? nullptr : reinterpret_cast<ui::CScreenElement*>(buffer + kChildren + 0x40 * ctx.rng().Below(4));
     group->only_inside = static_cast<std::uint8_t>(ctx.rng().Below(2));
     for (std::size_t k = 0; k < 4; ++k) {
         std::uint8_t* childBytes = buffer + kChildren + 0x40 * k;

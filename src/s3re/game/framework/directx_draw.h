@@ -62,7 +62,7 @@ void __fastcall DirectX_CPrimaryFlipSurface_Destroy(void* base, void* edx);
 std::uint32_t __fastcall DirectX_CPrimaryFlipSurface_Create(s3re::game::framework::CPrimaryFlipSurfaceObject* self, void* edx);
 
 // ---- DirectX::COffscreenSurface / COverlaySurface / CPalette
-void* __fastcall DirectX_COffscreenSurface_Construct(s3re::game::framework::COffscreenSurface* self, void* edx);
+s3re::game::framework::COffscreenSurface* __fastcall DirectX_COffscreenSurface_Construct(s3re::game::framework::COffscreenSurface* self, void* edx);
 framework::COffscreenSurface* __fastcall DirectX_COffscreenSurface_DeletingDestroy(s3re::game::framework::COffscreenSurface* self, void* edx, std::uint32_t flags);
 void __fastcall DirectX_COffscreenSurface_Create(framework::COffscreenSurface* self, void* edx, std::uint32_t width,
                                                           std::uint32_t height);

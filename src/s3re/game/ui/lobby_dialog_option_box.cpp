@@ -61,8 +61,6 @@ const std::uint32_t kButtonType = type_descriptor::kCButton;
 constexpr std::uint32_t kSetFlagBits = 0x00444b00;    // Lobby_SetFlagBits (stdcall)
 }  // namespace ob
 
-std::uint32_t Address(CScreenElement* p) { return reinterpret_cast<std::uintptr_t>(p); }
-
 void CheckAll(CLobbyDialog* self, std::uint32_t check) {
     for (auto& box : self->filter_buttons) {
         reinterpret_cast<CButton*>(&box)->SetChecked(check);
@@ -74,21 +72,21 @@ void CheckAll(CLobbyDialog* self, std::uint32_t check) {
 // Purpose: Reacts to the lobby dialog's game option check boxes (and the
 // "none"/"all" buttons): updates the option mask and passes it to the
 // lobby manager and the game configuration.
-void __fastcall CLobbyDialog_OnOptionBox(CLobbyDialog* self, void*, std::uint32_t element) {
-    auto* const button = msvc6::DynamicCast<CButton>(reinterpret_cast<void*>(element), ob::kSourceType, ob::kButtonType);
+void __fastcall CLobbyDialog_OnOptionBox(CLobbyDialog* self, void*, s3re::game::ui::CScreenElement* element) {
+    auto* const button = msvc6::DynamicCast<CButton>(element, ob::kSourceType, ob::kButtonType);
     const auto checked = button->IsChecked();
     bool done = false;
     for (std::int32_t k = 0; k < ob::kBoxCount && !done; ++k) {
-        if (element == Address(self->filter_buttons[k].Element())) {
+        if (element == self->filter_buttons[k].Element()) {
             S3RE_CALL(ob::kSetFlagBits, Lobby_SetFlagBits)(&self->option_mask, 1u << k, checked);
             done = true;
         }
     }
     if (!done) {
-        if (element == Address(self->none_button.Element())) {
+        if (element == self->none_button.Element()) {
             self->option_mask = 0;
             CheckAll(self, 0);
-        } else if (element == Address(self->all_button.Element())) {
+        } else if (element == self->all_button.Element()) {
             self->option_mask = ob::kAllOptions;
             CheckAll(self, 1);
         }
@@ -187,7 +185,7 @@ int CompareOptionBox(test::Context& ctx, OptionBoxFn ours, int cases) {
 
 // Wrong: "all" sets only eight options.
 std::uint32_t __fastcall WrongOptionBox(CLobbyDialog* self, void* edx, std::uint32_t element) {
-    CLobbyDialog_OnOptionBox(self, edx, element);
+    CLobbyDialog_OnOptionBox(self, edx, reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(element)));
     const std::uint32_t eax = 0;
     if (self->option_mask == ob::kAllOptions) {
         self->option_mask = 0xff;

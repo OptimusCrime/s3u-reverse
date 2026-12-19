@@ -186,8 +186,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kDropdownOnList = S3RE_CODE(0x00422670, CDropd
 constexpr std::uintptr_t kNarrowToWide = 0x0060b840;           // fastcall (ECX = wide string out, EDX = text)
 S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);          // std::string::~string (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kSetDirectDraw = S3RE_CODE(0x005bf2b0, DirectX_CSimpleSurface_SetDirectDraw);          // DirectX::CSimpleSurface::SetDirectDraw (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kDrawerAddSurface = S3RE_CODE(0x005b7000, DirectX_CGameDrawer_AddSurface);       // DirectX::CGameDrawer::AddSurface (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kDrawerRemoveSurface = S3RE_CODE(0x005b70c0, DirectX_CGameDrawer_RemoveSurface);    // DirectX::CGameDrawer::RemoveSurface (ours)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;       // Win32::ThrowOutOfMemory (ours)
 
 constexpr LONG kSideButtonWidth = 12;             // the scroll bars' and the arrow's width
@@ -207,12 +205,18 @@ void BuildScrollBar(std::uintptr_t at, const RECT& rect) {
     reinterpret_cast<s3re::game::CVScrollBar*>(at)->Construct(&bar, 0, 1);
 }
 
-// The control surface's DirectDraw object as the game drawer (dynamic_cast).
-std::uint32_t GameDrawer() {
+// The dialog surface's DirectDraw object (its owner at +0x0c, read through
+// the folded getter 0x601270 the original calls).
+void* DialogDirectDraw() {
     auto* surface = reinterpret_cast<framework::CMemoryBlock*>(S3RE_CALL(ui::gdi::kDialogSurface, Dialog_Surface)());
     const std::uint32_t directDraw =
         (surface)->Size();
-    return reinterpret_cast<std::uint32_t>(msvc6::DynamicCast<framework::CGameDrawer>(reinterpret_cast<void*>(directDraw), type_descriptor::kCDirectDraw, type_descriptor::kCGameDrawer));
+    return reinterpret_cast<void*>(directDraw);
+}
+
+// The control surface's DirectDraw object as the game drawer (dynamic_cast).
+framework::CGameDrawer* GameDrawer() {
+    return msvc6::DynamicCast<framework::CGameDrawer>(DialogDirectDraw(), type_descriptor::kCDirectDraw, type_descriptor::kCGameDrawer);
 }
 
 // CStaticSurface's.
@@ -250,11 +254,6 @@ constexpr LONG kListRightInset = 10;
 constexpr LONG kListHeight = 40;
 constexpr std::uint32_t kListFlags = kNoScrollBarFlag;
 
-// The first virtual of a COffscreenSurface.
-struct SurfaceVirtuals {
-    virtual std::uint32_t DeletingDestructor(std::uint32_t flags) = 0;
-};
-
 // The unwind states (as the original numbers them).
 enum StaticSurfaceState { kSurfaceBase = 0, kSurfaceAllocated = 1 };
 enum EditState { kEditTextArgument = 0, kEditBase = 1, kEditControl = 2, kEditWideText = 3 };
@@ -272,34 +271,30 @@ s3re::game::ui::CStaticSurface* __fastcall CStaticSurface_Construct(ui::CStaticS
     volatile int state = kSurfaceBase;
     void* volatile block = nullptr;
     __try {
-        control->surface = 0;
+        control->surface = nullptr;
         control->vtable = vtables::kCStaticSurface;
         block = msvc6::GameOperatorNew(kOffscreenSurfaceBytes);
         state = kSurfaceAllocated;
-        const std::uint32_t surface =
-            block != nullptr
-                ? reinterpret_cast<std::uint32_t>(reinterpret_cast<framework::COffscreenSurface*>(block)->Construct())
-                : 0;
+        framework::COffscreenSurface* const surface =
+            block != nullptr ? static_cast<framework::COffscreenSurface*>(block)->Construct() : nullptr;
         state = kSurfaceBase;
         control->surface = surface;
-        if (surface == 0) {
+        if (surface == nullptr) {
             S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpSurface, texts::kDialogFile, kLineLpSurface);
         }
-        auto* dialogSurface = reinterpret_cast<framework::CMemoryBlock*>(S3RE_CALL(ui::gdi::kDialogSurface, Dialog_Surface)());
-        const std::uint32_t directDraw =
-            (dialogSurface)->Size();
-        CallAt(kSetDirectDraw)(control->surface, nullptr, directDraw);
-        (reinterpret_cast<framework::COffscreenSurface*>(control->surface))
+        void* const directDraw = DialogDirectDraw();
+        S3RE_CALL(kSetDirectDraw, DirectX_CSimpleSurface_SetDirectDraw)(control->surface, nullptr, directDraw);
+        control->surface
             ->Create(static_cast<std::uint32_t>(Minus(rect->right, rect->left)),
                      static_cast<std::uint32_t>(Minus(rect->bottom, rect->top)));
-        const std::uint32_t added = control->surface;
-        CallAt(kDrawerAddSurface)(GameDrawer(), nullptr, added);
+        framework::COffscreenSurface* const added = control->surface;
+        GameDrawer()->AddSurface(added);
         // Only dwSize and dwFillColor of the DDBLTFX are written (the rest
         // is the original's stack; ours zero).
         std::uint8_t fx[kBltFxBytes] = {};
         const std::uint32_t size = kBltFxBytes;
         std::memcpy(fx, &size, 4);
-        reinterpret_cast<framework::CSurface*>(control->surface)
+        control->surface
             ->DDBlt(0, 0, 0, kBltColorFill, fx);
     } __finally {
         if (AbnormalTermination()) {
@@ -317,13 +312,13 @@ s3re::game::ui::CStaticSurface* __fastcall CStaticSurface_Construct(ui::CStaticS
 void __fastcall CStaticSurface_Destroy(ui::CStaticSurface* control, void*) {
     control->vtable = vtables::kCStaticSurface;
     __try {
-        SurfaceVirtuals* const surface = reinterpret_cast<SurfaceVirtuals*>(control->surface);
-        if (surface != 0) {
-            surface->DeletingDestructor(kDeleteFlag);
+        framework::COffscreenSurface* const surface = control->surface;
+        if (surface != nullptr) {
+            surface->Virtual().DeletingDestructor(kDeleteFlag);
         }
-        const std::uint32_t stale = control->surface;  // read before the cast, as compiled
-        CallAt(kDrawerRemoveSurface)(GameDrawer(), nullptr, stale);
-        control->surface = 0;
+        framework::COffscreenSurface* const stale = control->surface;  // read before the cast, as compiled
+        GameDrawer()->RemoveSurface(stale);
+        control->surface = nullptr;
     } __finally {
         if (AbnormalTermination()) {
             control->CScreenElement::Destroy();

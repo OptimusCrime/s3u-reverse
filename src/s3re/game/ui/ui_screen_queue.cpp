@@ -132,9 +132,9 @@ std::uint32_t __fastcall CScreen_OnMessage(std::uintptr_t self, void*, Message m
 // Purpose: Ends a modal child (dialog): restores the input capture and
 // focus saved by PushModal and removes the child if PushModal added it.
 void __fastcall CScreenGroup_PopModal(ui::CScreenGroup* self, void*, s3re::game::ui::CScreenElement* child) {
-    std::uint32_t captured = 0;
+    ui::CScreenElement* captured = nullptr;
     if (watcom::SLink* const link = TakeFirst(self->saved_captured); link != nullptr) {
-        captured = link->data;
+        captured = static_cast<ui::CScreenElement*>(link->element);
         DeleteLink(self->saved_captured, link);
     }
     self->captured = captured;
@@ -151,7 +151,7 @@ void __fastcall CScreenGroup_PopModal(ui::CScreenGroup* self, void*, s3re::game:
     if (link == nullptr) {
         return;
     }
-    auto* const focus = reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(link->data));
+    auto* const focus = static_cast<ui::CScreenElement*>(link->element);
     DeleteLink(self->saved_focus, link);
     if (focus == nullptr) {
         return;

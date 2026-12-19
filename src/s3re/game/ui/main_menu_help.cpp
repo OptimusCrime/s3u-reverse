@@ -64,15 +64,6 @@ constexpr std::int32_t kSpawnNoWait = 1;              // _P_NOWAIT
 constexpr std::uint32_t kMaskNoUi = 0x400;            // SEE_MASK_FLAG_NO_UI (shellapi.h)
 
 #pragma pack(push, 1)
-struct MainMenuButtons {
-    std::uint8_t unk000[0x568];
-    std::uint8_t helpButton[4];         // 0x568: CButton "Online Help"
-    const std::int32_t* helpVbptr;      // 0x56c
-    std::uint8_t unk570[0x5fc - 0x570];
-    std::uint8_t tipsButton[4];         // 0x5fc: CButton "Tips & Tricks"
-    const std::int32_t* tipsVbptr;      // 0x600
-};
-
 struct ShellInfo {  // SHELLEXECUTEINFOA as the original fills it
     std::uint32_t size;
     std::uint32_t mask;
@@ -85,18 +76,7 @@ struct ShellInfo {  // SHELLEXECUTEINFOA as the original fills it
     std::uint32_t rest[7];
 };
 #pragma pack(pop)
-static_assert(offsetof(MainMenuButtons, helpVbptr) == 0x56c);
-static_assert(offsetof(MainMenuButtons, tipsVbptr) == 0x600);
 static_assert(sizeof(ShellInfo) == kInfoBytes);
-
-// The CScreenElement virtual base of a button (0 for a null member, which
-// cannot happen: the original's check of the member address).
-std::uintptr_t ElementOf(std::uint8_t* button, const std::int32_t* const* vbptr) {
-    if (button == nullptr) {
-        return 0;
-    }
-    return reinterpret_cast<std::uintptr_t>(vbptr) + (*vbptr)[1];
-}
 
 // to = g_gameFolder + text, through a temporary.
 String* Concat(String* temporary, const char* text) {
@@ -122,8 +102,7 @@ void SetFromFolder(String* to, const char* text) {
 
 // Purpose: Opens the online manual or the tips (HTML pages in the game
 // folder) when one of the two main menu buttons is pressed.
-void __fastcall CMainMenu_OnHelpButton(CMainMenu* self, void*, std::uintptr_t sender) {
-    auto* menu = reinterpret_cast<MainMenuButtons*>(self);
+void __fastcall CMainMenu_OnHelpButton(CMainMenu* self, void*, s3re::game::ui::CScreenElement* sender) {
     const std::uint8_t allocator = 0;  // uninitialized stack bytes in the original (header)
     String folder;
     folder.Default(&allocator);
@@ -131,11 +110,11 @@ void __fastcall CMainMenu_OnHelpButton(CMainMenu* self, void*, std::uintptr_t se
     page.Default(&allocator);
     String viewer;
     viewer.Default(&allocator);
-    if (sender == ElementOf(menu->helpButton, &menu->helpVbptr)) {
+    if (sender == ui::ElementOrNull(&self->help_button)) {
         SetFromFolder(&folder, texts::kManualFolder.c_str());
         SetFromFolder(&page, texts::kManualPage.c_str());
         SetFromFolder(&viewer, texts::kManualViewer.c_str());
-    } else if (sender == ElementOf(menu->tipsButton, &menu->tipsVbptr)) {
+    } else if (sender == ui::ElementOrNull(&self->tips_button)) {
         SetFromFolder(&folder, texts::kTipsFolder.c_str());
         SetFromFolder(&page, texts::kTipsPage.c_str());
         String temporary;
@@ -161,7 +140,7 @@ void __fastcall CMainMenu_OnHelpButton(CMainMenu* self, void*, std::uintptr_t se
     folder.Destroy();
 }
 
-using OnHelpButtonFn = std::uint32_t(__fastcall*)(CMainMenu* self, void* edx, std::uintptr_t sender);
+using OnHelpButtonFn = std::uint32_t(__fastcall*)(CMainMenu* self, void* edx, ui::CScreenElement* sender);
 S3RE_HOOK(0x004763c0, CMainMenu_OnHelpButton,decltype(&CMainMenu_OnHelpButton), Original_CMainMenu_OnHelpButton, CMainMenu_OnHelpButton);
 
 #if S3RE_WITH_TESTS
@@ -223,6 +202,11 @@ void PatchImport(std::uintptr_t slot, const void* stub) {
     test::PatchBytes(slot, &value, 4);
 }
 
+// The sender as the handler gets it (a scene address or a random number).
+ui::CScreenElement* SenderElement(std::uint32_t sender) {
+    return reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(sender));
+}
+
 void Compare(test::Context& ctx, OnHelpButtonFn ours, int cases) {
     PatchImport(g_importShellExecuteExA.address(), reinterpret_cast<const void*>(&ShellStub));
     PatchImport(g_importGetLastError.address(), reinterpret_cast<const void*>(&LastErrorStub));
@@ -249,10 +233,10 @@ void Compare(test::Context& ctx, OnHelpButtonFn ours, int cases) {
         scene::RunOptions options;
         options.seed = fill.Next64();
         const scene::Result a = scene::Run(initial, options, [&] {
-            Original_CMainMenu_OnHelpButton(reinterpret_cast<CMainMenu*>(self), nullptr, sender); return 0u;
+            Original_CMainMenu_OnHelpButton(reinterpret_cast<CMainMenu*>(self), nullptr, SenderElement(sender)); return 0u;
         });
         const scene::Result b =
-            scene::Run(initial, options, [&] { ours(reinterpret_cast<CMainMenu*>(self), nullptr, sender); return 0u; });
+            scene::Run(initial, options, [&] { ours(reinterpret_cast<CMainMenu*>(self), nullptr, SenderElement(sender)); return 0u; });
         if (!scene::Same(ctx, a, b, 0xffffffffu, "CMainMenu_OnHelpButton", i)) {
             break;
         }
@@ -262,10 +246,9 @@ void Compare(test::Context& ctx, OnHelpButtonFn ours, int cases) {
 }
 
 // Wrong: the manual's page opened for both buttons.
-std::uint32_t __fastcall WrongOnHelpButton(CMainMenu* self, void*, std::uintptr_t sender) {
-    auto* menu = reinterpret_cast<MainMenuButtons*>(self);
-    if (sender == ElementOf(menu->tipsButton, &menu->tipsVbptr)) {
-        sender = ElementOf(menu->helpButton, &menu->helpVbptr);
+std::uint32_t __fastcall WrongOnHelpButton(CMainMenu* self, void*, ui::CScreenElement* sender) {
+    if (sender == ui::ElementOrNull(&self->tips_button)) {
+        sender = ui::ElementOrNull(&self->help_button);
     }
     CMainMenu_OnHelpButton(self, nullptr, sender);
     return 0;
