@@ -168,6 +168,15 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 
 ## Session log (recent sessions; older ones in docs/history/)
 
+### 2026-12-19 (83): stage 4 batches by subagents
+
+Lobby/multiplayer checks for 115b5bbe passed first thing. Then batches, one
+subagent at a time (user: "keep going with stage 4 batches").
+
+| Commit | Batch | Measure after |
+|---|---|---|
+| bcf93f36 | menu thread's element handlers `ElementThis<menus::CDrawThread>*` (own `ElementPlace` specialisation: element at +0x150), `CScreen_OnMessage` typed, `Crt_sprintf`/`sscanf`/`OperatorDelete` real signatures (44 declarations), `CRequestType::packet` a `std::uint8_t*`; generated CDrawThread methods passed `this` instead of the element (unused). 916/916 tests, emulator 0 mismatches; lobby, lobby game and the 11 menu scripts passed | 80.6% |
+
 ### 2026-12-18 (82): eight batches overnight by subagents
 
 Run as the user asked (evening of 2026-12-17): one subagent at a time, each
