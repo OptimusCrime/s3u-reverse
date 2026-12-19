@@ -181,6 +181,18 @@ subagent at a time (user: "keep going with stage 4 batches").
 
 **Gains per file-by-file batch are down to 0.06-0.2%** (estimate given to the user: ~50 batches to 90%, ~100 to near 100%, realistic ceiling ~95%). User agreed (2026-12-19) to one analysis batch: sort the remaining 2,514 casts by pattern and find mechanical sweeps like `deleting_destructors.py`.
 
+| Commit | Batch | Measure after |
+|---|---|---|
+| 54dca916 | analysis: `tools/typing/cast_patterns.py`, `docs/todo/stage4_cast_patterns.md` (3009 items in 1994 functions, 1432 functions with exactly one; no second sweep as big as deleting destructors; ranked sweeps; ceiling ~87% mechanical, ~88% with exceptions, 96-98% with real classes and the long tail) | 80.79% |
+| 9065ecbd | sweep 1: `tools/typing/forwarders.py`, 52 calls through local forwarding helpers -> `S3RE_CALL`, helpers removed (18 host_crt rewrites held back: the tool lacks a namespace check). 136/135 tests, 6 specs 0 mismatches; AI replay, savegame and random map passed | 80.92% |
+
+**User decisions 2026-12-19** (in `docs/standalone_plan.md`, stage 4):
+folded functions get one typed alias per signature; casts the original's
+memory forces go through one named helper per idiom and count in a
+separate "documented exception" column. **Next:** sweep 2 (untyped self
+always cast to one class, 75 functions), then 3 (`Address`/`Word`
+helpers), 4 (folded aliases), 8 (exception column in idiomatic.py).
+
 ### 2026-12-18 (82): eight batches overnight by subagents
 
 Run as the user asked (evening of 2026-12-17): one subagent at a time, each

@@ -612,6 +612,21 @@ the world (`CGameData`) last. Raise whole-game coverage before stage 4
 starts: afterwards the original can no longer be compared function by
 function.
 
+**User decisions 2026-12-19** (after the cast-pattern analysis,
+`docs/todo/stage4_cast_patterns.md`):
+- **Folded functions with several signatures** (the linker merged
+  identical code: `NoOp_retN`, `JmpThunk_*`, `AdjustorThunk_*`): one typed
+  alias per signature, each mapped to the same original address; in the
+  direct build each alias is its own trivial body. No casts at the call
+  sites.
+- **Casts the original's memory forces** (the MSVC 6 allocator byte from
+  a leftover register, return-address/stack slots, Win32 API idioms such
+  as `FormatMessage`'s `FORMAT_MESSAGE_ALLOCATE_BUFFER`): one named helper
+  per idiom, documented in `docs/reimplementation_notes.md`;
+  `tools/idiomatic.py` counts a function whose only issue is such a
+  helper in a separate column, "documented exception", shown separately
+  on the progress page: neither unfinished work nor ordinary C++.
+
 ## Order and checks
 
 Stage 1 first, because it gives a running standalone game early and
