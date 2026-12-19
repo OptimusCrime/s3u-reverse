@@ -65,7 +65,7 @@ std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(s3re::gam
 std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition(s3re::game::ai::HouseGroundRequestNote* self, void*);  // ai/ai_ground_request.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 void __fastcall CComputerPlayer_DoomNoteOf(ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardNote* record);  // ai/ai_small_helpers.cpp
-void __fastcall HOUSE_REQUEST_NOTE_Init(void* self, void* edx, std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t value);  // ai/ai_request_notes.cpp
+void __fastcall HOUSE_REQUEST_NOTE_Init(s3re::game::ai::RequestNote* self, void* edx, std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t value);  // ai/ai_request_notes.cpp
 void __fastcall LOCAL_WARE_REQUEST_NOTE_Init(s3re::game::ai::RequestNote* self, void* edx, std::uint32_t type, std::uint32_t x, std::uint32_t y);  // ai/ai_request_notes.cpp
 
 namespace {
@@ -505,7 +505,7 @@ S3RE_TEST(AiRequestAgents_ComparisonDetectsWrongImplementation) {
 // throws (they don't).
 
 std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_TakeNote(s3re::game::ai::BlackBoardAgent* self, void* edx, RequestNote* note);
-std::uint32_t __fastcall HOUSE_REQUEST_AGENT_TakeNote(void* self, void* edx, RequestNote* note);
+std::uint32_t __fastcall HOUSE_REQUEST_AGENT_TakeNote(s3re::game::ai::BlackBoardAgent* self, void* edx, RequestNote* note);
 
 S3RE_HOOK(0x005654d0, T_DO_BUILD_HOUSE_AGENT_TakeNote, decltype(&T_DO_BUILD_HOUSE_AGENT_TakeNote), Original_T_DO_BUILD_HOUSE_AGENT_TakeNote,
           T_DO_BUILD_HOUSE_AGENT_TakeNote);
@@ -543,16 +543,13 @@ void ThrowOutOfMemory(const GameText& file, std::uint32_t line) {
                                                          static_cast<std::int32_t>(line));
 }
 
-std::uint32_t AddNoteUnder(void* child, RequestNote* parent, void* agent) {
-    return g_aiPlayer.get()->AddNoteUnder(
-        reinterpret_cast<s3re::game::ai::BlackBoardNote *>(child),
-        parent,
-        reinterpret_cast<const s3re::game::ai::BlackBoardAgent *>(agent));
+std::uint32_t AddNoteUnder(BlackBoardNote* child, RequestNote* parent, const BlackBoardAgent* agent) {
+    return g_aiPlayer.get()->AddNoteUnder(child, parent, agent);
 }
 
-void TakeNote(void* self, RequestNote* note) {
+void TakeNote(const BlackBoardAgent* self, RequestNote* note) {
     SetFlags(note, kNoteFlagTaken);
-    note->handler = static_cast<const BlackBoardAgent*>(self)->kind;
+    note->handler = self->kind;
 }
 
 }  // namespace
@@ -561,9 +558,9 @@ void TakeNote(void* self, RequestNote* note) {
 // the house (a HOUSE_REQUEST_NOTE under it).
 std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_TakeNote(s3re::game::ai::BlackBoardAgent* self, void* /*edx*/, RequestNote* note) {
     TakeNote(self, note);
-    void* request = NewNote(kHouseRequestNoteBytes);
+    auto* const request = static_cast<RequestNote*>(NewNote(kHouseRequestNoteBytes));
     if (request != nullptr) {
-        *static_cast<std::uint32_t*>(request) = vtables::kHouseRequestNote;
+        request->vtable = vtables::kHouseRequestNote;
         S3RE_CALL(kHouseRequestInit, HOUSE_REQUEST_NOTE_Init)(request, nullptr, note->building_type, note->x, note->y,
                                                               note->value22);
     } else {
@@ -576,24 +573,23 @@ std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_TakeNote(s3re::game::ai::BlackBo
 // Purpose: The house request agent takes a house request and asks for the
 // ground (a HOUSE_GROUND_REQUEST_NOTE) and the worker's tool (a
 // LOCAL_WARE_REQUEST_NOTE) under it.
-std::uint32_t __fastcall HOUSE_REQUEST_AGENT_TakeNote(void* self, void* /*edx*/, RequestNote* note) {
+std::uint32_t __fastcall HOUSE_REQUEST_AGENT_TakeNote(s3re::game::ai::BlackBoardAgent* self, void* /*edx*/, RequestNote* note) {
     TakeNote(self, note);
-    void* ground = NewNote(kGroundRequestNoteBytes);
+    auto* const ground = static_cast<HouseGroundRequestNote*>(NewNote(kGroundRequestNoteBytes));
     if (ground != nullptr) {
-        *static_cast<std::uint32_t*>(ground) = vtables::kBlackBoardNote;  // the base constructor, inlined
-        static_cast<HouseGroundRequestNote*>(ground)->spiral.Construct();
-        *static_cast<std::uint32_t*>(ground) = vtables::kHouseGroundRequestNote;
-        reinterpret_cast<s3re::game::ai::HouseGroundRequestNote*>(ground)->Init(note->building_type, note->x, note->y,
-                                                                                note->value22);
+        ground->vtable = vtables::kBlackBoardNote;  // the base constructor, inlined
+        ground->spiral.Construct();
+        ground->vtable = vtables::kHouseGroundRequestNote;
+        ground->Init(note->building_type, note->x, note->y, note->value22);
     } else {
         ThrowOutOfMemory(texts::kHouseRequestSourceFile, kGroundRequestNewLine);
     }
     AddNoteUnder(ground, note, self);
-    void* ware = NewNote(kWareRequestNoteBytes);
+    auto* const ware = static_cast<RequestNote*>(NewNote(kWareRequestNoteBytes));
     if (ware != nullptr) {
-        *static_cast<std::uint32_t*>(ware) = vtables::kLocalWareRequestNote;
-        S3RE_CALL(kLocalWareRequestInit, LOCAL_WARE_REQUEST_NOTE_Init)(static_cast<s3re::game::ai::RequestNote*>(ware),
-                                                                       nullptr, note->building_type, note->x, note->y);
+        ware->vtable = vtables::kLocalWareRequestNote;
+        S3RE_CALL(kLocalWareRequestInit, LOCAL_WARE_REQUEST_NOTE_Init)(ware, nullptr, note->building_type, note->x,
+                                                                       note->y);
     } else {
         ThrowOutOfMemory(texts::kHouseRequestSourceFile, kWareRequestNewLine);
     }
@@ -668,8 +664,9 @@ void CompareTakeNote(test::Context& ctx, TakeNoteFn candidate, TakeNoteFn origin
         std::memcpy(b, a, sizeof(a));
         g_aiPlayer = reinterpret_cast<ComputerPlayer*>(rng.Next32());
         addResult = rng.Next32();
-        std::uint8_t agent[8];
-        rng.Fill(agent, sizeof(agent));
+        std::uint8_t bytes[8];  // the agent and two bytes after it
+        rng.Fill(bytes, sizeof(bytes));
+        auto* const agent = reinterpret_cast<BlackBoardAgent*>(bytes);
         std::vector<TakeCall> logA, logB;
         log = &logA;
         const std::uint32_t ra = original(agent, nullptr, reinterpret_cast<RequestNote*>(a));
@@ -703,7 +700,7 @@ void CompareTakeNote(test::Context& ctx, TakeNoteFn candidate, TakeNoteFn origin
     g_aiPlayer = savedPlayer;
 }
 
-std::uint32_t __fastcall WrongHouseTakeNote(void* self, void* edx, RequestNote* note) {
+std::uint32_t __fastcall WrongHouseTakeNote(s3re::game::ai::BlackBoardAgent* self, void* edx, RequestNote* note) {
     // Wrong: the radius is the note's y.
     const std::uint16_t value = note->value22;
     note->value22 = note->y;

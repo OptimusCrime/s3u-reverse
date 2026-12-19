@@ -117,7 +117,7 @@ namespace s3re::game {
 std::uint32_t __stdcall DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
 s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::framework::CObject* self, void* /*edx*/);                // framework/win32_classes.cpp
 s3re::game::framework::CApplication* __cdecl DirectX_GetApplication();                                     // framework/directx_gamebase.cpp
-std::uint32_t __fastcall DirectX_CApplication_IsActive(void* self, void* /*edx*/);  // framework/directx_com_start.cpp
+std::uint32_t __fastcall DirectX_CApplication_IsActive(const s3re::game::framework::CDirectXApplication* self, void* /*edx*/);  // framework/directx_com_start.cpp
 s3re::game::framework::CSimpleSurface* __fastcall DirectX_CSimpleSurface_Construct4(s3re::game::framework::CSimpleSurface* self, void* /*edx*/, framework::CDirectDraw* a, ddraw::Surface* b,
                                                    ddraw::Surface* c, std::uint32_t d);  // framework/win32_classes.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
@@ -199,11 +199,6 @@ std::int32_t ComCall(void* object, std::uint32_t offset) {
 std::uint32_t Address(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
-
-void* AsPointer(std::uint32_t value) {
-    return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value));
-}
-
 
 void ThrowIfDDFailed(std::int32_t hr, const char* where) {
     using Fn = std::uint32_t(__stdcall*)(std::int32_t hr, const char* where);
@@ -461,8 +456,9 @@ S3RE_HOOK(0x005bee30, DirectX_CDirectDraw_RestoreSurfaces, decltype(&DirectX_CDi
 // every surface if the game is the active application, otherwise throws
 // "not active" (the draw thread waits until it is activated again).
 std::uint32_t __fastcall DirectX_CDirectDraw_RestoreSurfaces(framework::CDirectDraw* self, void* /*edx*/) {
-    void* const application =
-        AsPointer(S3RE_CALL_AS(kGetApplication, DirectX_GetApplication, ThisFn)(nullptr, nullptr));
+    // The application object is the game's DirectX::CApplication.
+    const auto* const application =
+        static_cast<const framework::CDirectXApplication*>(S3RE_CALL(kGetApplication, DirectX_GetApplication)());
     if ((S3RE_CALL(kApplicationIsActive, DirectX_CApplication_IsActive)(application, nullptr) & 0xff) == 0) {
         framework::ThrowAppNotActive();
     }

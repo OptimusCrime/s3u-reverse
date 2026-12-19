@@ -95,7 +95,7 @@ void __fastcall MenuCNetThread_SelectSession(menus::CNetThread* self, void* edx,
 void __fastcall MenuCNetThread_OpenSession(menus::CNetThread* self, void* edx, framework::CRunningSession session,
                                                     const msvc6::String* playerName, const msvc6::String* password,
                                                     std::uint32_t lobby);  // game/net/menu_net_thread_open.cpp
-std::uint32_t __fastcall DirectX_CLocalPlayer_HasMessages(void* self,
+std::uint32_t __fastcall DirectX_CLocalPlayer_HasMessages(s3re::game::framework::CLocalPlayer* self,
                                                           void*);  // game/framework/directx_play_players.cpp
 s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_CopyConstruct(s3re::game::framework::CRunningSession* self, void*,
                                              const s3re::game::framework::CRunningSession* other);  // game/net/menu_net_thread.cpp

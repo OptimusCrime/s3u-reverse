@@ -149,7 +149,6 @@ Fn Code(std::uintptr_t address) {
 }
 #endif  // S3RE_WITH_TESTS
 
-CLocalPlayer* AsLocal(void* self) { return static_cast<CLocalPlayer*>(self); }
 CPlayer* AsPlayer(framework::CPlayer* self) { return self; }
 
 framework::CPlayer* Ptr(framework::CPlayer* p) { return p; }
@@ -198,7 +197,8 @@ void SetLocalVtables(CLocalPlayer* local) {
 // original's unwind actions).
 int UnwindPlayer(framework::CPlayer* self, bool waitable) {
     if (waitable) {
-        S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)(&AsLocal(self)->waitable.handle, nullptr);
+        S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)(&static_cast<CLocalPlayer*>(self)->waitable.handle,
+                                                                  nullptr);
     }
     self->Destroy();
     return EXCEPTION_CONTINUE_SEARCH;
@@ -243,7 +243,7 @@ void ClearAndDeleteEvent(CLocalPlayer* local) {
 // Purpose: makes the local player's record with its message event (an
 // auto-reset event DirectPlay signals when a message arrives).
 s3re::game::framework::CPlayer* __fastcall DirectX_CLocalPlayer_Construct(framework::CPlayer* self, void*) {
-    CLocalPlayer* const local = AsLocal(self);
+    CLocalPlayer* const local = static_cast<CLocalPlayer*>(self);
     self->ConstructDefault();
     __try {
         S3RE_CALL(kWaitableConstruct, Win32_CWaitable_Construct)(&local->waitable, nullptr, 0, 0);
@@ -273,7 +273,7 @@ framework::CPlayer* __fastcall DirectX_CLocalPlayer_ScalarDeletingDestructor(fra
 
 // Purpose: removes the local player from the session and frees its event.
 void __fastcall DirectX_CLocalPlayer_Destroy(framework::CPlayer* self, void*) {
-    CLocalPlayer* const local = AsLocal(self);
+    CLocalPlayer* const local = static_cast<CLocalPlayer*>(self);
     SetLocalVtables(local);
     __try {
         ClearAndDeleteEvent(local);
@@ -312,7 +312,7 @@ std::uint32_t __fastcall DirectX_CLocalPlayer_Create(s3re::game::framework::CLoc
 
 // Purpose: removes the local player from the session and clears the record.
 std::uint32_t __fastcall DirectX_CLocalPlayer_Clear(framework::CPlayer* self, void*) {
-    CLocalPlayer* const local = AsLocal(self);
+    CLocalPlayer* const local = static_cast<CLocalPlayer*>(self);
     DestroyIfExists(local);
     self->Clear();
     return local->waitable.handle.Close();
@@ -343,8 +343,8 @@ std::uint32_t __fastcall DirectX_CLocalPlayer_Send(s3re::game::framework::CPlaye
 }
 
 // Purpose: tells whether messages for the local player are waiting.
-std::uint32_t __fastcall DirectX_CLocalPlayer_HasMessages(void* self, void*) {
-    return static_cast<framework::CLocalPlayer*>(self)->Virtual().GetMessageCount() != 0 ? 1 : 0;
+std::uint32_t __fastcall DirectX_CLocalPlayer_HasMessages(s3re::game::framework::CLocalPlayer* self, void*) {
+    return self->Virtual().GetMessageCount() != 0 ? 1 : 0;
 }
 
 // Purpose: the number of messages waiting for the local player.
@@ -360,7 +360,7 @@ std::uint32_t __fastcall DirectX_CLocalPlayer_GetMessageCount(s3re::game::framew
 // handle is the message event); returns at once when one is waiting.
 std::uint32_t __fastcall DirectX_CLocalPlayer_Wait(framework::CWaitable* waitable, void*, std::uint32_t timeout,
                                                    std::uint32_t throwOnTimeout) {
-    void* const self = reinterpret_cast<std::uint8_t*>(waitable) - offsetof(CLocalPlayer, waitable);
+    auto* const self = reinterpret_cast<CLocalPlayer*>(reinterpret_cast<std::uint8_t*>(waitable) - offsetof(CLocalPlayer, waitable));
     if ((S3RE_CALL(kLocalHasMessages, DirectX_CLocalPlayer_HasMessages)(self, nullptr) & 0xFF) != 0) {
         return 1;
     }
@@ -429,7 +429,7 @@ s3re::game::framework::CPlayer* __fastcall DirectX_CRemotePlayer_Construct(frame
 // Purpose: removes a remote player from the session and clears the record.
 std::uint32_t __fastcall DirectX_CRemotePlayer_DestroyPlayer(s3re::game::framework::CPlayer* self, void*) {
     DestroyIfExists(self);
-    return static_cast<framework::CLocalPlayer*>(self)->Virtual().Clear();
+    return self->Virtual().Clear();
 }
 
 S3RE_HOOK(0x005c14b0, DirectX_CRemotePlayer_ScalarDeletingDestructor, decltype(&DirectX_CRemotePlayer_ScalarDeletingDestructor),

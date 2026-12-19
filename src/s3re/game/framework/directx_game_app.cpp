@@ -117,10 +117,10 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __fastcall Win32_ThrowTimeout(const char* text, const char* file, std::int32_t line);  // framework/win32_throwers.cpp
-std::uint32_t __fastcall DirectX_CApplication_IsActive(void* self, void* /*edx*/);  // framework/directx_com_start.cpp
+std::uint32_t __fastcall DirectX_CApplication_IsActive(const s3re::game::framework::CDirectXApplication* self, void* /*edx*/);  // framework/directx_com_start.cpp
 void NoOp();                                                                       // ai/ai_constant_slots.cpp
 void __fastcall DirectX_CApplication_OnStart(void* self, void* /*edx*/);  // framework/directx_com_start.cpp
-std::uint32_t __fastcall DirectX_CApplication_SetActive(void* self, void* /*edx*/,
+std::uint32_t __fastcall DirectX_CApplication_SetActive(s3re::game::framework::CDirectXApplication* self, void* /*edx*/,
                                                         std::uint32_t active);  // framework/directx_com_start.cpp
 std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void* /*edx*/,
                                           s3re::watcom::SLink* node);                        // framework/framework_small.cpp

@@ -219,7 +219,7 @@ void __fastcall Lobby_CLobbyProtocol_AnswerPlayer(lobby_protocol::LobbyProtocol*
 void __fastcall Lobby_CPlayerProtocol_AcknowledgeUpTo(lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t value);
 std::uint32_t __fastcall Lobby_MessageBlockDict_Insert(lobby_protocol::BlockDict* self, void* edx, const std::uint32_t* key,
                                                        s3re::game::framework::CLMMessageBlock* value);
-s3re::game::framework::CLMMessageBlock* __fastcall Lobby_MessageBlockIterator_Value(void* self, void* edx, s3re::game::framework::CLMMessageBlock* result);
+s3re::game::framework::CLMMessageBlock* __fastcall Lobby_MessageBlockIterator_Value(const s3re::game::lobby_protocol::BlockIterator* self, void* edx, s3re::game::framework::CLMMessageBlock* result);
 void __fastcall Lobby_AssignTemporaryMessageBlock(void* self, void* edx, MessageBlockValue value);
 void __fastcall Lobby_AssignTemporaryGeneric(void* self, void* edx, GenericValue value);
 
@@ -384,8 +384,8 @@ std::uint32_t __fastcall Lobby_MessageBlockDict_Insert(lobby_protocol::BlockDict
 
 // Purpose: The current value of a message-block dictionary iterator (an
 // empty block when there is none), copied into `result`.
-s3re::game::framework::CLMMessageBlock* __fastcall Lobby_MessageBlockIterator_Value(void* self, void* /*edx*/, s3re::game::framework::CLMMessageBlock* result) {
-    const std::uint32_t node = static_cast<const std::uint32_t*>(self)[3];  // +0xc the current node
+s3re::game::framework::CLMMessageBlock* __fastcall Lobby_MessageBlockIterator_Value(const s3re::game::lobby_protocol::BlockIterator* self, void* /*edx*/, s3re::game::framework::CLMMessageBlock* result) {
+    const std::uint32_t node = self->node;  // +0xc the current node
     if (node == 0) {
         framework::CLMMessageBlock empty;
         empty.Construct(0, 0);

@@ -463,8 +463,8 @@ std::uint32_t __stdcall Net_IsLocalPlayerId(std::uint32_t id) {
 }
 
 // Purpose: Net_sub_5bb910 with 0 (probably a session query or close).
-std::uint32_t __fastcall Net_CallSession5bb910(std::uintptr_t self, void*) {
-    return (reinterpret_cast<framework::CGameNetSession*>(self))->OpenFromLobby(0);
+std::uint32_t __fastcall Net_CallSession5bb910(s3re::game::framework::CGameNetSession* self, void*) {
+    return self->OpenFromLobby(0);
 }
 
 // Purpose: The record of a list's link (its link at +0x20), or none.
@@ -1026,8 +1026,8 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
     {
         kit::Stubs stubs;
         stubs.This<kSession5bb910, 1>().This<kSkipBaseInsert, 1>();
-        Pair(ctx, "CallSession5bb910", cases, NoSetup, Original_Net_CallSession5bb910,
-             Member0{&Net_CallSession5bb910}, m0);
+        Pair(ctx, "CallSession5bb910", cases, NoSetup, static_cast<Member0>(test::AnyFunction(Original_Net_CallSession5bb910)),
+             Member0{test::AnyFunction(&Net_CallSession5bb910)}, m0);
         const kit::Effect sometimesZero = [](const kit::Call& call, const std::uint32_t*) -> std::uint32_t {
             return (call.args[0] & 3) == 0 ? 0 : call.args[0];
         };

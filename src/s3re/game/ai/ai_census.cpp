@@ -73,8 +73,6 @@ struct PtrVector {
 };
 static_assert(offsetof(PtrVector, first) == 4);
 
-AiAgentData* AsCensus(void* self) { return static_cast<AiAgentData*>(self); }
-
 }  // namespace
 
 ai::AiAgentData* __fastcall AI_Census_Construct(s3re::game::ai::AiAgentData* self, void* edx);
@@ -422,9 +420,9 @@ void CompareCensus(test::Context& ctx, const CensusFunctions& candidate, int cas
     worlds.Checkpoint(ctx);  // nothing writes the world
 }
 
-std::uint32_t __fastcall WrongCountBuildings(PtrVector* self, void* /*edx*/) {
+std::uint32_t __fastcall WrongCountBuildings(s3re::game::ai::AiAgentData* self, void* /*edx*/) {
     // Wrong: also counts buildings under construction.
-    AiAgentData* census = AsCensus(self);
+    AiAgentData* census = self;
     std::memset(census->buildings, 0, sizeof(census->buildings));
     std::uint32_t* counts = &census->buildings[0][0];
     const CGameData* world = g_aiMapWorld;
@@ -442,7 +440,7 @@ std::uint32_t __fastcall WrongCountBuildings(PtrVector* self, void* /*edx*/) {
 ai::AiAgentData* __fastcall WrongTeamStrength(s3re::game::ai::AiAgentData* self, void* edx) {
     // Wrong: castles count once.
     ai::AiAgentData* const result = AI_Census_ComputeTeamStrength(self, edx);
-    AiAgentData* census = AsCensus(self);
+    AiAgentData* census = self;
     for (std::size_t i = 0; i < kPlayers; ++i) {
         for (std::size_t j = 0; j < kPlayers; ++j) {
             const CGameData* world = g_aiMapWorld;
@@ -484,7 +482,7 @@ S3RE_TEST(AiCensus_ComparisonDetectsWrongImplementation) {
         CompareCensus(quiet, wrong, 2000);
         S3RE_EXPECT(quiet.failures() > 0);
     };
-    probe([](CensusFunctions& f) { f.countBuildings = &WrongCountBuildings; });
+    probe([](CensusFunctions& f) { f.countBuildings = test::AnyFunction(&WrongCountBuildings); });
     probe([](CensusFunctions& f) { f.teamStrength = test::AnyFunction(&WrongTeamStrength); });
     probe([](CensusFunctions& f) { f.walkRegion = &WrongWalkRegion; });
     probe([](CensusFunctions& f) { f.vectorSize = &WrongVectorSize; });

@@ -135,7 +135,7 @@ s3re::game::framework::CException* __fastcall DirectX_CAppNotActiveException_Con
     s3re::game::framework::CException* self, void* /*edx*/, const msvc6::String* msg,
     std::uint32_t mostDerived);                                                     // framework/directx_sound_files.cpp
 s3re::game::framework::CApplication* __cdecl DirectX_GetApplication();                                     // framework/directx_gamebase.cpp
-std::uint32_t __fastcall DirectX_CApplication_IsActive(void* self, void* /*edx*/);  // framework/directx_com_start.cpp
+std::uint32_t __fastcall DirectX_CApplication_IsActive(const s3re::game::framework::CDirectXApplication* self, void* /*edx*/);  // framework/directx_com_start.cpp
 std::uint32_t __fastcall DirectX_CSoundEffect_Unload(framework::CSoundEffect* self, void* /*edx*/);  // framework/directx_sound_effect.cpp
 framework::CSoundEffect* __fastcall DirectX_CSoundEffectBuffer_DuplicateInto(s3re::game::framework::CSoundEffectBuffer* self, void* /*edx*/,
                                                           s3re::game::framework::CSoundEffectBuffer* dest);  // framework/directx_sound_effect.cpp
@@ -411,8 +411,9 @@ private:
 namespace {
 
 bool ApplicationActive() {
-    void* const application =
-        reinterpret_cast<void*>(S3RE_CALL_AS(kGetApplication, DirectX_GetApplication, ThisFn)(nullptr, nullptr));
+    // The application object is the game's DirectX::CApplication.
+    const auto* const application =
+        static_cast<const framework::CDirectXApplication*>(S3RE_CALL(kGetApplication, DirectX_GetApplication)());
     return (S3RE_CALL(kApplicationIsActive, DirectX_CApplication_IsActive)(application, nullptr) & 0xFF) ==
            1;
 }

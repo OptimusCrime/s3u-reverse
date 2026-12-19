@@ -100,7 +100,7 @@ std::uint32_t __fastcall T_ECONOMY_AGENT_Construct(s3re::game::ai::EconomyAgent*
 std::uint32_t __fastcall T_SAFETY_AGENT_Construct(s3re::game::ai::SafetyAgent* self, void* edx);
 std::uint32_t __fastcall CCentrumCheckAgent_Construct(void* self, void* edx);
 std::uint32_t __fastcall std_multimap_end_580220(const TreeHeader* self, void* edx, std::uint32_t* out);
-std::uint32_t __fastcall std_multimap_empty_580230(void* self, void* edx);
+std::uint32_t __fastcall std_multimap_empty_580230(const TreeHeader* self, void* edx);
 std::uint32_t __fastcall AI_Pair5_Construct(void* self, void* edx, const std::uint32_t* a, const std::uint8_t* b);
 std::uint32_t __cdecl AI_CountPlayersTakingPart();
 
@@ -215,8 +215,8 @@ S3RE_HOOK(0x00580230, std_multimap_empty_580230, decltype(&std_multimap_empty_58
           std_multimap_empty_580230);
 
 // Purpose: Whether the build-order tree is empty (inlined container code).
-std::uint32_t __fastcall std_multimap_empty_580230(void* self, void* /*edx*/) {
-    return static_cast<const TreeHeader*>(self)->count == 0 ? 1 : 0;
+std::uint32_t __fastcall std_multimap_empty_580230(const TreeHeader* self, void* /*edx*/) {
+    return self->count == 0 ? 1 : 0;
 }
 
 using PairFn = decltype(&AI_Pair5_Construct);
@@ -272,7 +272,7 @@ AgentFunctions OriginalAgents() {
              test::AnyFunction(Original_T_ECONOMY_AGENT_Construct), test::AnyFunction(Original_T_SAFETY_AGENT_Construct),
              Original_CCentrumCheckAgent_Construct},
             Original_std_multimap_end_580220,
-            Original_std_multimap_empty_580230,
+            test::AnyFunction(Original_std_multimap_empty_580230),
             Original_AI_Pair5_Construct,
             Original_AI_CountPlayersTakingPart};
 }
@@ -282,7 +282,7 @@ AgentFunctions OurAgents() {
              &T_ATTACK_AGENT_Construct, test::AnyFunction(&T_ECONOMY_AGENT_Construct), test::AnyFunction(&T_SAFETY_AGENT_Construct),
              &CCentrumCheckAgent_Construct},
             &std_multimap_end_580220,
-            &std_multimap_empty_580230,
+            test::AnyFunction(&std_multimap_empty_580230),
             &AI_Pair5_Construct,
             &AI_CountPlayersTakingPart};
 }

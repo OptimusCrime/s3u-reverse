@@ -81,7 +81,7 @@ void __fastcall CSiedlerMainWindow_ReleaseCursorClip(CSiedlerMainWindowFields* s
 void __fastcall CSiedlerMainWindow_OnMouseData(CSiedlerMainWindowFields* self, void*,
                                                const DIDEVICEOBJECTDATA* data);  // framework/main_window.cpp
 std::uint32_t __cdecl Win32_HasPendingMessage();                                   // framework/win32_synchronize.cpp
-std::uint32_t __fastcall DirectX_CApplication_IsActive(void* self, void* /*edx*/);  // framework/directx_com_start.cpp
+std::uint32_t __fastcall DirectX_CApplication_IsActive(const s3re::game::framework::CDirectXApplication* self, void* /*edx*/);  // framework/directx_com_start.cpp
 
 namespace {
 

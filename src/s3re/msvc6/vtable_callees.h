@@ -63,6 +63,7 @@ struct CDirectPlayException;
 struct CDirectSound;
 struct CDirectSoundBuffer;
 struct CDirectSoundException;
+struct CDirectXApplication;
 struct CEvent;
 struct CException;
 struct CFTPSession;
@@ -394,7 +395,7 @@ void __fastcall T_DO_BUILD_HOUSE_AGENT_NoteReported(void*, void*, s3re::game::ai
 std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_Execute(void*, void*, s3re::game::ai::BlackBoardNote* note);  // 0x5656e0 game/ai/ai_request_execute.cpp
 void __fastcall GLOBAL_EXPAND_EMPIRE_AGENT_Run(s3re::game::ai::ExpandEmpireAgent* self, void*);  // 0x56cd20 game/ai/ai_expand_empire_agent.cpp
 std::uint32_t __fastcall HOUSE_REQUEST_AGENT_GetNoteTypes(void*, void*, std::uint16_t* types);  // 0x5787b0 game/ai/ai_agent_slots.cpp
-std::uint32_t __fastcall HOUSE_REQUEST_AGENT_TakeNote(void* self, void*, s3re::game::ai::RequestNote* note);  // 0x5787c0 game/ai/ai_request_agents.cpp
+std::uint32_t __fastcall HOUSE_REQUEST_AGENT_TakeNote(s3re::game::ai::BlackBoardAgent* self, void*, s3re::game::ai::RequestNote* note);  // 0x5787c0 game/ai/ai_request_agents.cpp
 void __fastcall HOUSE_REQUEST_AGENT_NoteReported(void*, void*, s3re::game::ai::RequestNote* parent, s3re::game::ai::BlackBoardNote* child, std::uint32_t result, std::uint32_t value);  // 0x578920 game/ai/ai_request_agents.cpp
 std::uint32_t __fastcall HOUSE_REQUEST_AGENT_Execute(void*, void*, s3re::game::ai::BlackBoardNote* note);  // 0x5789b0 game/ai/ai_request_execute.cpp
 std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_GetNoteTypes(void*, void*, std::uint16_t* types);  // 0x576500 game/ai/ai_agent_slots.cpp
@@ -425,7 +426,7 @@ std::uint32_t __fastcall DirectX_CGameDrawer_RestoreSurfaces(s3re::game::framewo
 std::uint32_t __fastcall DirectX_CGameDrawer_ReleaseSurfaces(s3re::game::framework::CGameDrawer* self, void*, std::uint32_t);  // 0x5b7170 game/framework/directx_drawer.cpp
 s3re::msvc6::String* __fastcall DirectX_CAppNotActiveException_GetDescription(void* self, void*, s3re::msvc6::String* result);  // 0x5b89e0 game/framework/win32_describe.cpp
 void __cdecl DirectXApplication_DeletingDestructorThunk();  // 0x5b90f0 game/framework/forwarding_thunks.cpp
-std::uint32_t __fastcall DirectX_CApplication_SetActive(void* self, void*, std::uint32_t active);  // 0x5b8c30 game/framework/directx_com_start.cpp
+std::uint32_t __fastcall DirectX_CApplication_SetActive(s3re::game::framework::CDirectXApplication* self, void*, std::uint32_t active);  // 0x5b8c30 game/framework/directx_com_start.cpp
 std::uint32_t __fastcall Win32_CWindow_Create(s3re::game::framework::CWindowBase* self, void*, const s3re::msvc6::String* title);  // 0x60fea0 game/framework/win32_windows.cpp
 std::uint32_t __fastcall DirectX_CDirectXMainWindow_WindowProc(s3re::game::framework::CWindowBase* self, void*, HWND__* window, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);  // 0x5b9020 game/framework/win32_windows.cpp
 s3re::msvc6::String* __fastcall DirectX_CDirectInputException_GetDescription(s3re::game::framework::CDirectInputException* self, void*, s3re::msvc6::String* result);  // 0x5b95c0 game/framework/directx_input.cpp

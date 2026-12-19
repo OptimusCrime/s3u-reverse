@@ -130,7 +130,7 @@ std::uint32_t __fastcall Lobby_MessageVector_Resize_60b1c0(s3re::watcom::VectorB
 std::uint32_t __fastcall Lobby_CLMMessageBlock_GetSize(framework::CLMMessageBlock* self, void* edx);  // game/net/protocol_lifetime.cpp
 std::uint32_t __fastcall Lobby_MessageBlockDict_Insert(lobby_protocol::BlockDict* self, void*, const std::uint32_t* key,
                                                        s3re::game::framework::CLMMessageBlock* value);  // game/net/protocol_index.cpp
-s3re::game::framework::CLMMessageBlock* __fastcall Lobby_MessageBlockIterator_Value(void* self, void*,
+s3re::game::framework::CLMMessageBlock* __fastcall Lobby_MessageBlockIterator_Value(const s3re::game::lobby_protocol::BlockIterator* self, void*,
                                                           s3re::game::framework::CLMMessageBlock* result);  // game/net/protocol_index.cpp
 }  // namespace s3re::game
 namespace s3re::msvc6 {

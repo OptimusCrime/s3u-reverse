@@ -52,7 +52,7 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 // The functions called here.
 namespace s3re::game {
-std::uint32_t __fastcall Net_CallSession5bb910(std::uintptr_t self, void*);  // 0x470160
+std::uint32_t __fastcall Net_CallSession5bb910(s3re::game::framework::CGameNetSession* self, void*);  // 0x470160
 }  // namespace s3re::game
 namespace s3re::watcom {
 struct IsvSList;
@@ -121,7 +121,7 @@ S3RE_HOOK(0x00460e80, MenuCNetThread_EnterSession,decltype(&MenuCNetThread_Enter
 void __fastcall MenuCNetThread_EnterSession(menus::CNetThread* self, void*) {
     self->shared->BeginNetOperation(0);
     self->RefreshConnectionShortcuts();
-    S3RE_CALL(kSessionCall, Net_CallSession5bb910)(reinterpret_cast<std::uint32_t>(self->session), nullptr);
+    S3RE_CALL(kSessionCall, Net_CallSession5bb910)(self->session, nullptr);
     msvc6::String first;
     MakeEmptyString(first);
     msvc6::String second;

@@ -221,12 +221,11 @@ std::uint32_t __fastcall CLMPlayerdata_ClanPack(s3re::game::framework::CLMGeneri
 }
 
 // Purpose: Reads the player-data message's text.
-std::uint32_t __fastcall CLMPlayerdata_Text(std::uintptr_t self, void*, std::uint32_t resultAddress) {
+std::uint32_t __fastcall CLMPlayerdata_Text(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t resultAddress) {
     String* const result = As<String>(resultAddress);
     String text;  // its allocator byte is never read
     std::int32_t offset = kOffsetText;
-    (reinterpret_cast<framework::CLMGeneric*>(self))
-        ->ReadString(&text, &offset);
+    self->ReadString(&text, &offset);
     result->allocator = static_cast<std::uint8_t>(resultAddress);  // a leftover of the original's frame
     result->ptr = nullptr;
     result->len = 0;
@@ -558,7 +557,7 @@ std::uint32_t SettleResult(std::uintptr_t base, std::uint32_t eax) {
 
 struct Functions {
     Member8 playerdata = test::AnyFunction(&CLMPlayerdata_Construct);
-    Member1 text = &CLMPlayerdata_Text;
+    Member1 text = test::AnyFunction(&CLMPlayerdata_Text);
     Member2 request = test::AnyFunction(&CRequestType_Construct);
     Member1 announceLess = &CAnnounceType_Less;
     Member1 executeLess = test::AnyFunction(&CExecuteType_Less);
@@ -619,7 +618,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
     {
         kit::Stubs stubs;
         stubs.ThisOut<kReadString, 2>();
-        Pair(ctx, "CLMPlayerdata_Text", cases, NoSetup, Original_CLMPlayerdata_Text, f.text,
+        Pair(ctx, "CLMPlayerdata_Text", cases, NoSetup, static_cast<Member1>(test::AnyFunction(Original_CLMPlayerdata_Text)), f.text,
              [](Member1 fn, std::uintptr_t base, test::Rng&) {
                  return SettleResult(base, fn(base + kThis, nullptr, Ptr(base, kOther)));
              },
@@ -688,7 +687,7 @@ framework::CLMGeneric* __fastcall WrongPlayerdata(s3re::game::framework::CLMGene
                                          std::uint32_t clanPack, std::uint32_t text) {
     return CLMPlayerdata_Construct(self, edx, flag, v1, v2, v3, v4, v5, v4, text);  // logs the wrong value
 }
-std::uint32_t __fastcall WrongText(std::uintptr_t self, void* edx, std::uint32_t result) {
+std::uint32_t __fastcall WrongText(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t result) {
     CLMPlayerdata_Text(self, edx, result);
     As<String>(result)->allocator = 0;
     return result;
@@ -740,7 +739,7 @@ S3RE_TEST(NetHelpTypes_ComparisonDetectsWrongImplementation) {
         Functions wrong;
         switch (k) {
         case 0: wrong.playerdata = test::AnyFunction(&WrongPlayerdata); break;
-        case 1: wrong.text = &WrongText; break;
+        case 1: wrong.text = test::AnyFunction(&WrongText); break;
         case 2: wrong.request = test::AnyFunction(&WrongRequest); break;
         case 3: wrong.announceLess = &WrongAnnounceLess; break;
         case 4: wrong.executeLess = &WrongExecuteLess; break;

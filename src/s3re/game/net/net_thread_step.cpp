@@ -96,7 +96,7 @@ void __fastcall CNetThread_OnLogicCurrentStep(
     net::NetThread* self, void* edx, const net::TickMessage* message);  // game/net/net_thread_tick_message.cpp
 std::uint32_t __fastcall CNetThread_OnNetAnnounce(net::NetThread* self, void*,
                                                   const std::uint8_t* packet);  // game/net/net_thread_announce.cpp
-std::uint32_t __fastcall DirectX_CLocalPlayer_HasMessages(void* self,
+std::uint32_t __fastcall DirectX_CLocalPlayer_HasMessages(s3re::game::framework::CLocalPlayer* self,
                                                           void*);  // game/framework/directx_play_players.cpp
 std::uint32_t __fastcall App_WaitTime(std::uint32_t kind);         // game/framework/wait_times.cpp
 void __fastcall CNetThread_ReceivePackets(net::NetThread* self, void*);  // game/net/net_thread_step.cpp

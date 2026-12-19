@@ -70,6 +70,42 @@ Ranked by functions that become clean per unit of risk and work.
    hooked, 45 file helpers such as `AsSurface(void*)`); `retype.py` for the
    hooked ones, delete the conversion helpers whose callers have the
    class. About +0.5 %.
+   First pass (2026-12-19): a text check of the 285 untyped-self items
+   (every use of self inside one `static_cast`/`reinterpret_cast<X*>`)
+   found 73 with one target, fewer real ones than counted: many targets
+   are byte or dword views (`std::uint8_t`, `std::uint32_t`: vbtable
+   reads, container_of, the dword classes), folded getters that serve
+   several classes (`GetMemberDword2C`, `GetMemberDword64`,
+   `Lobby_EqualField4`, `Folded_GetMember8`, `GetterView`: sweep 4's
+   typed aliases), and the generic `As<T>(void*)` templates. Done:
+   9 hooked functions retyped (`std_multimap_empty_580230` ->
+   `TreeHeader`, `DirectX::CApplication::SetActive`/`IsActive` ->
+   `CDirectXApplication` (the file's `ApplicationView` deleted; the two
+   callers of `DirectX_GetApplication` now call it as the `__cdecl`
+   function it is and downcast its `CApplication*`),
+   `CLocalPlayer::HasMessages`, `CLMPlayerdata::Text` -> `CLMGeneric`,
+   `Net_CallSession5bb910` -> `CGameNetSession`,
+   `Lobby_MessageBlockIterator_Value` -> `BlockIterator`,
+   `HOUSE_REQUEST_NOTE_Init` -> `RequestNote`,
+   `HOUSE_REQUEST_AGENT_TakeNote` -> `BlackBoardAgent`) and the helpers
+   `AsLocal` (now a `static_cast` downcast from `CPlayer`), `AsCensus`,
+   `AsRequest`, `AsPointer` deleted, `TakeNote`/`AddNoteUnder` typed.
+   Measure 80.92 % -> 81.07 % (10146 -> 10142 functions, 8210 -> 8222
+   clean; untyped 289 -> 275, casts 2498 -> 2490, `S3RE_CALL_AS` 194 -> 192). Left of the 73, worth doing: the
+   conversion helpers whose callers are hooked functions with a `void*`
+   self (`AsException`/`AsFileNotFound`/`AsAssertment` in the
+   win32_* exception files, `AsSurface`/`AsLandscape`,
+   `AsHandle`, `AsStructured`, `TextOf`, `AsSession`, `AsElement`,
+   `Messages`/`Vector` in protocol_lists): retype those callers first;
+   `Lobby::CTimeStamp` (Now/Since/Set: a one-dword class, needs a
+   `CTimeStamp` struct for `PlayerProtocol::sinceStamp`, which is also
+   used as a number), `Lobby_CServerData_Equal` (its caller is a
+   container callback with dword arguments), `TypeInfo_Equals` (two
+   different local `TypeInfo` structs), `StringDictIter_Value` (the
+   caller's iterator is a `words[5]`; same layout as
+   `lobby_protocol::BlockIterator`, a shared Watcom dictionary-iterator
+   struct would serve both), `AiPairVector_Destroy`/`Exception_Destroy`
+   (local structs, declared in generated callee headers).
 3. **Pointer-to-number helpers**: 131 functions have nothing else. Most
    calls are arguments of typed calls whose parameter is `std::uint32_t`
    for a pointer: retype those parameters (`retype.py`), rerun
