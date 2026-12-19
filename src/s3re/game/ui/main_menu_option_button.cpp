@@ -86,19 +86,6 @@ constexpr std::uint32_t kAnyRace = 0xFFFFFFFFu;  // TextAddress's second argumen
 constexpr std::uint32_t kMessageBoxOk = 1;
 constexpr std::uint32_t kWhole = 0xFFFFFFFFu;  // substr length (a literal, not the npos global)
 
-#pragma pack(push, 1)
-struct MainMenuOption {
-    std::uint8_t unk000[0xc0];
-    menus::CDrawThread* drawThread;    // 0xc0: ShowMessageBox's this
-    gfx::CGraphicsData* graphicsData;  // 0xc4: TextAddress's this
-    std::uint8_t unk0c8[0x318 - 0xc8];
-    std::uint8_t optionButton[4];  // 0x318: the check button (a CTextButton)
-};
-#pragma pack(pop)
-static_assert(offsetof(MainMenuOption, graphicsData) == 0xc4);
-static_assert(offsetof(MainMenuOption, optionButton) == 0x318);
-
-using IsCheckedFn = std::uint32_t(__fastcall*)(void* self, void* edx);  // AL; all of EAX is passed on
 enum class Build { Assign, Construct };
 
 // target = string(text) through two temporaries (the original's inlined
@@ -132,8 +119,8 @@ void Free(String* s) {
     s->Tidy(1);
 }
 
-const char* Text(const MainMenuOption* menu, std::uint32_t id) {
-    return (menu->graphicsData)->TextAddress(id, kAnyRace);
+const char* Text(const CMainMenu* menu, std::uint32_t id) {
+    return (menu->graphics)->TextAddress(id, kAnyRace);
 }
 
 }  // namespace
@@ -142,8 +129,8 @@ const char* Text(const MainMenuOption* menu, std::uint32_t id) {
 // main menu check button and tells the player about it in a message box,
 // relabelling the button.
 void __fastcall CMainMenu_OnOptionButton(CMainMenu* self, void* /*edx*/, std::uintptr_t /*sender*/) {
-    auto* menu = reinterpret_cast<MainMenuOption*>(self);
-    ui::CTextButton* button = reinterpret_cast<game::ui::CTextButton*>(menu->optionButton);
+    CMainMenu* const menu = self;
+    ui::CTextButton* button = &self->option_button;
     GameConfig* config = &g_config.get();
     config->SetByte189(
         button->IsChecked());
@@ -152,7 +139,7 @@ void __fastcall CMainMenu_OnOptionButton(CMainMenu* self, void* /*edx*/, std::ui
     SetFromText(&message, Text(menu, set ? kTextMessageSet : kTextMessageClear),
                 set ? Build::Assign : Build::Construct);
     __try {
-        (menu->drawThread)
+        (menu->draw_thread)
             ->ShowMessageBox(&message,
                              kMessageBoxOk);
     } __finally {
@@ -260,8 +247,8 @@ void Compare(test::Context& ctx, OnOptionButtonFn ours, int cases) {
 
 // Wrong: the set branch's label text for both values.
 std::uint32_t __fastcall WrongOnOptionButton(CMainMenu* self, void*, std::uintptr_t) {
-    auto* menu = reinterpret_cast<MainMenuOption*>(self);
-    ui::CTextButton* button = reinterpret_cast<game::ui::CTextButton*>(menu->optionButton);
+    CMainMenu* const menu = self;
+    ui::CTextButton* button = &self->option_button;
     GameConfig* config = &g_config.get();
     config->SetByte189(
         button->IsChecked());
@@ -269,7 +256,7 @@ std::uint32_t __fastcall WrongOnOptionButton(CMainMenu* self, void*, std::uintpt
     String message;
     SetFromText(&message, Text(menu, set ? kTextMessageSet : kTextMessageClear),
                 set ? Build::Assign : Build::Construct);
-    (menu->drawThread)
+    (menu->draw_thread)
         ->ShowMessageBox(reinterpret_cast<const s3re::msvc6::String*>(reinterpret_cast<std::uint32_t>(&message)),
                          kMessageBoxOk);
     Free(&message);

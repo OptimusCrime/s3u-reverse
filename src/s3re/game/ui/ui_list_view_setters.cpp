@@ -109,7 +109,7 @@ namespace s3re::game {
 // ui/screen_element.cpp
 std::uint32_t __fastcall CControl_OnLButtonDown(ui::ElementThis<ui::CControl>* self, void*, ui::Message);
 // ui/ui_constant_slots.cpp
-void CScreenElement_OnLButtonDown();
+std::uint32_t __fastcall CScreenElement_OnLButtonDown(ui::CScreenElement* self, void* edx, ui::Message message);
 // ui/ui_dialog_setters.cpp
 // ui/ui_list_view_cells.cpp
 // ui/ui_list_view_lines.cpp
@@ -388,9 +388,7 @@ std::uint32_t __fastcall CListView_OnMessage13(ui::ElementThis<ui::CListView>* e
     const std::int32_t x = message.x;
     const std::int32_t y = message.y;
     std::uint32_t result = 0;
-    using MessageFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, ui::Message message);
-    S3RE_CALL_AS(kElementOnMessage13, CScreenElement_OnLButtonDown, MessageFn)(
-        reinterpret_cast<std::uintptr_t>(self->Element()), nullptr, message);
+    S3RE_CALL(kElementOnMessage13, CScreenElement_OnLButtonDown)(self->Element(), nullptr, message);
     if (PtInRect(&self->client, POINT{x, y}) == 0) {
         return result;
     }

@@ -178,7 +178,7 @@ std::uint32_t __fastcall CGameSetupDialog_OnTeamCountChanged(CGameSetupDialog* s
     ResizeInline(&dialog->computers_per_team, static_cast<std::uint32_t>(dialog->team_count));
     for (std::int32_t i = dialog->shown_team_count; i < dialog->team_count; ++i) {
         watcom::IntVectorOf(&dialog->humans_per_team)->InsertAt(dialog->humans_per_team.length, &dialog->humans_default);
-        AppendInline(&dialog->computers_per_team, dialog->computers_grow, dialog->computers_default);
+        AppendInline(&dialog->computers_per_team, dialog->computers_per_team.grow, dialog->computers_default);
     }
     self->UpdateGameTypeOptions();
     return self->UpdateControls();

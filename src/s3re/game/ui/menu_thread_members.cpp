@@ -175,7 +175,7 @@ std::uint32_t __fastcall MenuDrawThread_OnVideoFinished(menus::CDrawThread* self
 // ui/menu_thread_screens.cpp
 // ui/screen_element.cpp
 // ui/ui_constant_slots.cpp
-void CScreenElement_OnLButtonDown();
+std::uint32_t __fastcall CScreenElement_OnLButtonDown(ui::CScreenElement* self, void* edx, ui::Message message);
 // ui/ui_dialog_globals.cpp
 std::uint32_t __cdecl Dialog_Shutdown();
 // ui/ui_dialog_setters.cpp
@@ -390,28 +390,23 @@ CDrawThread* FromElement(std::uintptr_t element) { return reinterpret_cast<CDraw
 
 // Purpose: Ends a playing video on message 0x10 (probably a mouse click);
 // other messages go to the screen.
-std::uint32_t __fastcall MenuDrawThread_OnMessage10(std::uintptr_t element, void*, std::uint32_t m0,
-                                                    std::uint32_t m1, std::uint32_t m2, std::uint32_t m3,
-                                                    std::uint32_t m4) {
+std::uint32_t __fastcall MenuDrawThread_OnMessage10(std::uintptr_t element, void*, ui::Message message) {
     CDrawThread* const self = FromElement(element);
     if (self->menuState == kStateVideo) {
         return (self->OnVideoFinished() & 0xffffff00u) |
                1;  // AL = 1, the rest left over
     }
-    return Call5(S3RE_CALL(kElementVf12, CScreenElement_OnLButtonDown),
-                 reinterpret_cast<std::uintptr_t>(self->screen.Element()), m0, m1, m2, m3, m4);
+    return S3RE_CALL(kElementVf12, CScreenElement_OnLButtonDown)(self->screen.Element(), nullptr, message);
 }
 
 // Purpose: Ends a playing video on a key press (not Alt); other keys go to
 // the screen.
-std::uint32_t __fastcall MenuDrawThread_OnKeyDown(std::uintptr_t element, void*, std::uint32_t m0, std::uint32_t m1,
-                                                  std::uint32_t m2, std::uint32_t m3, std::uint32_t m4) {
+std::uint32_t __fastcall MenuDrawThread_OnKeyDown(std::uintptr_t element, void*, ui::Message message) {
     CDrawThread* const self = FromElement(element);
-    if (static_cast<std::uint8_t>(m1) != kKeyMenu && self->menuState == kStateVideo) {
+    if (message.key != kKeyMenu && self->menuState == kStateVideo) {
         return (self->OnVideoFinished() & 0xffffff00u) | 1;
     }
-    return Call5(S3RE_CALL(kElementVf12, CScreenElement_OnLButtonDown),
-                 reinterpret_cast<std::uintptr_t>(self->screen.Element()), m0, m1, m2, m3, m4);
+    return S3RE_CALL(kElementVf12, CScreenElement_OnLButtonDown)(self->screen.Element(), nullptr, message);
 }
 
 // Purpose: A message box closed: its buttons 1 and 2 end the thread with
@@ -1036,7 +1031,7 @@ std::uint32_t MenuEffect(const kit::Call& call, const std::uint32_t*) {
 
 struct Functions {
     Member0 onExit = static_cast<Member0>(test::AnyFunction(&MenuDrawThread_OnExit));
-    MessageFn onKeyDown = &MenuDrawThread_OnKeyDown;
+    MessageFn onKeyDown = reinterpret_cast<MessageFn>(&MenuDrawThread_OnKeyDown);
     MessageFn modalResult = reinterpret_cast<MessageFn>(&MenuDrawThread_OnModalDialogResult);
     MessageFn campaignSelect = reinterpret_cast<MessageFn>(&MenuDrawThread_OnCampaignSelectResult);
     MessageFn connection = reinterpret_cast<MessageFn>(&MenuDrawThread_OnConnectionResult);
@@ -1151,9 +1146,9 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
     g_campaignMission = savedMission;
     Pair(ctx, "CreateDrawer", cases, reinterpret_cast<Member0>(Original_MenuDrawThread_CreateDrawer), reinterpret_cast<Member0>(&MenuDrawThread_CreateDrawer), m0);
     // AL: the rest of EAX is OnVideoFinished's (the stub's) or vf12's.
-    Pair(ctx, "OnMessage10", cases, Original_MenuDrawThread_OnMessage10, MessageFn{&MenuDrawThread_OnMessage10},
+    Pair(ctx, "OnMessage10", cases, reinterpret_cast<MessageFn>(Original_MenuDrawThread_OnMessage10), reinterpret_cast<MessageFn>(&MenuDrawThread_OnMessage10),
          onElement);
-    Pair(ctx, "OnKeyDown", cases, Original_MenuDrawThread_OnKeyDown, f.onKeyDown, key);
+    Pair(ctx, "OnKeyDown", cases, reinterpret_cast<MessageFn>(Original_MenuDrawThread_OnKeyDown), f.onKeyDown, key);
     Pair(ctx, "OnMessageBoxResult", cases, reinterpret_cast<MessageFn>(Original_MenuDrawThread_OnMessageBoxResult),
          reinterpret_cast<MessageFn>(&MenuDrawThread_OnMessageBoxResult), handler, 0xff);
     Pair(ctx, "OnModalDialogResult", cases, reinterpret_cast<MessageFn>(Original_MenuDrawThread_OnModalDialogResult), f.modalResult, handler,
@@ -1221,9 +1216,8 @@ std::uint32_t __fastcall WrongOnExit(std::uintptr_t self, void* edx) {
     g_campaignMission = mission;  // without the + 1
     return result;
 }
-std::uint32_t __fastcall WrongOnKeyDown(std::uintptr_t element, void* edx, std::uint32_t m0, std::uint32_t m1,
-                                        std::uint32_t m2, std::uint32_t m3, std::uint32_t m4) {
-    return MenuDrawThread_OnMessage10(element, edx, m0, m1, m2, m3, m4);  // Alt ends the video too
+std::uint32_t __fastcall WrongOnKeyDown(std::uintptr_t element, void* edx, ui::Message message) {
+    return MenuDrawThread_OnMessage10(element, edx, message);  // Alt ends the video too
 }
 std::uint32_t __fastcall WrongModalResult(std::uintptr_t self, void*, std::uint32_t, std::uint32_t, std::uint32_t,
                                           std::uint32_t code, std::uint32_t) {
@@ -1286,7 +1280,7 @@ S3RE_TEST(MenuThreadMembers_ComparisonDetectsWrongImplementation) {
         Functions wrong;
         switch (k) {
         case 0: wrong.onExit = &WrongOnExit; break;
-        case 1: wrong.onKeyDown = &WrongOnKeyDown; break;
+        case 1: wrong.onKeyDown = reinterpret_cast<MessageFn>(&WrongOnKeyDown); break;
         case 2: wrong.modalResult = &WrongModalResult; break;
         case 3: wrong.campaignSelect = &WrongCampaignSelect; break;
         case 4: wrong.connection = &WrongConnection; break;

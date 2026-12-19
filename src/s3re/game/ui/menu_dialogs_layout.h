@@ -116,10 +116,8 @@ struct CGameSetupDialog : ui::CDialog {
     std::uint8_t goods_objective;  // 0x31e2 GameSettings +0xcd
     std::uint8_t unk31e3[0x1];
     std::uint32_t ngo_minutes;  // 0x31e4 the goods objective's time-out
-    watcom::PtrVector humans_per_team;  // 0x31e8 a vector of int
-    std::uint32_t humans_grow;  // 0x3200 its growth step
-    watcom::PtrVector computers_per_team;  // 0x3204 a vector of int
-    std::uint32_t computers_grow;  // 0x321c its growth step
+    watcom::VectorBase humans_per_team;  // 0x31e8 a vector of int (its growth step at 0x3200)
+    watcom::VectorBase computers_per_team;  // 0x3204 a vector of int (its growth step at 0x321c)
     msvc6::String map_folder;  // 0x3220
     msvc6::String map_name;  // 0x3230
     msvc6::String game_name;  // 0x3240

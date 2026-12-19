@@ -302,8 +302,8 @@ struct CListView : CGroupControl {
     std::uint8_t pad594[4];
 
     // <generated methods: python tools/class_methods.py gen>
-    void AddColumn(std::uint32_t type, std::uint32_t width, std::uint32_t a, std::uint32_t listener);
-    void AddColumnWithTextId(std::uint32_t textId, std::uint32_t type, std::uint32_t width, std::uint32_t a, std::uint32_t listener);
+    void AddColumn(std::uint32_t type, std::uint32_t width, std::uint32_t a, s3re::game::ui::CFunctor* listener);
+    void AddColumnWithTextId(std::uint32_t textId, std::uint32_t type, std::uint32_t width, std::uint32_t a, s3re::game::ui::CFunctor* listener);
     void AddLine(std::uint32_t height, std::uint32_t flag);
     std::uint32_t Clear();
     s3re::game::ui::CListView* Construct(const RECT* rect, std::uint32_t flags, std::uint32_t lineHeight, std::uint32_t mostDerived);

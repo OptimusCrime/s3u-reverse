@@ -253,17 +253,13 @@ void StartNewGame(CGameSetupDialog* dialog, std::uint32_t teamValue, OkFrame& fr
     const auto withLow = [](std::uint32_t upper, std::uint8_t low) { return (upper & 0xffffff00u) | low; };
     const std::uint32_t multiplayer = withLow(Ptr(&dialog->humans_per_team), dialog->single_player == 0 ? 1 : 0);
     const std::uint32_t either = withLow(Ptr(&dialog->computers_per_team), dialog->ladder);
-    const std::uint32_t checked1284 = withLow(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(dialog->map_file)), dialog->by_clan);
+    const std::uint32_t checked1284 = withLow(Ptr(dialog->map_file), dialog->by_clan);
     const std::uint32_t checked1318 = withLow(dialog->ngo_minutes, dialog->random_amazons);
     const std::uint32_t checked13ac = withLow(Ptr(pathAt), dialog->goods_objective);
-    using NewGameFn = std::uint32_t(__fastcall*)(std::uint32_t, void*, std::uint32_t, std::uint32_t, std::uint32_t,
-                                                 std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
-                                                 std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
-                                                 std::uint32_t, std::uint32_t);
-    S3RE_CALL_TOOLED(0x00431ab0, Hooked_GameSettings_NewGame, NewGameFn)(
-        static_cast<std::uint32_t>(g_gameSettings.address()), nullptr, multiplayer, either, checked1284,
-        Ptr(&dialog->humans_per_team), Ptr(&dialog->computers_per_team), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(dialog->map_file)), Ptr(pathAt), teamValue, dialog->goods_choice,
-        dialog->timeout_choice, checked1318, checked13ac, dialog->ngo_minutes);
+    S3RE_CALL_TOOLED(0x00431ab0, Hooked_GameSettings_NewGame, decltype(&GameSettings_NewGame))(
+        &g_gameSettings.get(), nullptr, multiplayer, either, checked1284, &dialog->humans_per_team,
+        &dialog->computers_per_team, dialog->map_file, pathAt, static_cast<std::int32_t>(teamValue),
+        dialog->goods_choice, dialog->timeout_choice, checked1318, checked13ac, dialog->ngo_minutes);
     DestroyString(&frame.s3c, state, 14, 14);
     DestroyString(&frame.s4c, state, 15, 0);
 }

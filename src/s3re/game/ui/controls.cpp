@@ -183,7 +183,7 @@ gfx::CGraphicsData* __cdecl Dialog_GraphicsData();
 void* __fastcall CScreenElement_Construct(s3re::game::ui::CScreenElement* self, void*);
 ui::CScreenElement* __fastcall CStaticControl_Construct(s3re::game::ui::CScreenElement* self, void*, const RECT* rect);
 // ui/ui_constant_slots.cpp
-void CScreenElement_AcceptsFocus();
+std::uint32_t __fastcall CScreenElement_AcceptsFocus(ui::CScreenElement* self, void* edx);
 // ui/ui_gdi_members.cpp
 
 namespace {
@@ -372,8 +372,7 @@ std::uint32_t __fastcall CControl_OnTimer(ui::ElementThis<ui::CControl>* self, v
 std::uint32_t __fastcall CGroupControl_Tick(ui::ElementThis<ui::CGroupControl>* self, void*) {
     auto* const control = ui::ObjectFromElement<ui::CGroupControl>(self);
     control->CControl::OnTimer();
-    S3RE_CALL_AS(kElementSlot5, CScreenElement_AcceptsFocus, Thiscall0)(
-        reinterpret_cast<std::uintptr_t>(control->Element()), nullptr);
+    S3RE_CALL(kElementSlot5, CScreenElement_AcceptsFocus)(control->Element(), nullptr);
     // Slot 5 only clears AL; the rest of EAX is the vbtable address the
     // original loaded last.
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(control->vbptr)) & ~0xffu;

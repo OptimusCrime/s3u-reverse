@@ -236,6 +236,7 @@ struct CAnimatedButton;
 struct CControl;
 struct CDialog;
 struct CEditControl;
+struct CFunctor;
 struct CGroupControl;
 struct CImageButton;
 struct CListBox;

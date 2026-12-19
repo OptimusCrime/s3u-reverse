@@ -137,7 +137,7 @@ void __fastcall CControl_Destroy(ui::ElementThis<ui::CControl>* self, void*);
 gfx::CGraphicsData* __cdecl Dialog_GraphicsData();
 ui::CScreenElement* __fastcall CStaticControl_Construct(s3re::game::ui::CScreenElement* self, void*, const RECT* rect);
 // ui/ui_constant_slots.cpp
-void CScreenElement_OnLButtonDown();
+std::uint32_t __fastcall CScreenElement_OnLButtonDown(ui::CScreenElement* self, void* edx, ui::Message message);
 
 using ui::ObjectFromElement;
 
@@ -239,8 +239,7 @@ std::uint32_t __fastcall CScreen_HasQueuedMessages(const ui::CScreen* self, void
 std::uint32_t __fastcall CEditControl_OnLButtonDown(ui::ElementThis<ui::CEditControl>* self, void*, Message message) {
     auto* const edit = ObjectFromElement<ui::CEditControl>(self);
     if (edit->disabled != 0) {
-        return S3RE_CALL_AS(kElementOnLButtonDown, CScreenElement_OnLButtonDown, MessageHandlerFn)(
-            reinterpret_cast<std::uintptr_t>(edit->Element()), nullptr, message);
+        return S3RE_CALL(kElementOnLButtonDown, CScreenElement_OnLButtonDown)(edit->Element(), nullptr, message);
     }
     return edit->CControl::OnLButtonDown(message);
 }

@@ -92,7 +92,7 @@ std::uint32_t __fastcall CScreenElement_SetRect(ui::CScreenElement* self, void*,
 std::uint32_t __fastcall CScreenGroup_Draw(ui::ElementThis<ui::CScreenGroup>* self, void*, framework::CSurface* surface, const RECT* rectA,
                                            const RECT* rectB);
 // ui/ui_constant_slots.cpp
-void CScreenElement_OnFocusChanged();
+std::uint32_t __fastcall CScreenElement_OnFocusChanged(ui::CScreenElement* self, void* edx, std::uint32_t focused);
 
 using ui::ObjectFromElement;
 
@@ -298,8 +298,7 @@ void __fastcall CDropdown_OnArrowClicked(CDropdown* self, void*, ui::CScreenElem
 std::uint32_t __fastcall CDropdown_OnFocusChanged(ui::ElementThis<CDropdown>* self, void*, std::uint32_t focused) {
     auto* const dropdown = ObjectFromElement<CDropdown>(self);
     CloseIfNotCurrent(dropdown);
-    return S3RE_CALL_AS(kElementSlot25, CScreenElement_OnFocusChanged, Thiscall1)(
-        reinterpret_cast<std::uintptr_t>(dropdown->Element()), nullptr, focused);
+    return S3RE_CALL(kElementSlot25, CScreenElement_OnFocusChanged)(dropdown->Element(), nullptr, focused);
 }
 
 // Purpose: Draws a dropdown (closing a stale open list first).

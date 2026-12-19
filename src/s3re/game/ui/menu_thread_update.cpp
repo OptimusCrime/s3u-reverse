@@ -73,6 +73,7 @@
 #include "game/logic/logic_thread_layout.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
+#include "game/ui/game_settings_new_game.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "watcom/ptr_vector.h"
@@ -281,9 +282,7 @@ void StartStartupMapWith(CDrawThread* self, watcom::VectorBase& players, watcom:
                                                              kLineMapFile);
     }
     String name{};
-    mapFile->Open(reinterpret_cast<const s3re::msvc6::String*>(
-                      CallThis(S3RE_CALL(kStartMap, GameConfig_StartMap), g_config.address(), &name)),
-                  1);
+    mapFile->Open(g_config.get().StartMap(&name), 1);
     EraseAndFree(&name);
     std::uint8_t hasComputer = 0;
     mapFile->ReadPartySetup(0, &players, &computers, &hasComputer);
@@ -301,8 +300,9 @@ void StartStartupMapWith(CDrawThread* self, watcom::VectorBase& players, watcom:
     const msvc6::String* const mapName = g_config.get().StartMap(&name);
     const std::uint32_t amazons = g_config.get().HasAmazons();
     g_inStartupMapNewGame = true;  // tooling only (IsStartupMapNewGameCall)
-    CallThis(kNewGame, g_gameSettings.address(), 0, 0, 0, &players, &computers, reinterpret_cast<std::uintptr_t>(mapFile), reinterpret_cast<std::uintptr_t>(mapName), 0, 0, 0, amazons,
-             0, kGoodsObjectiveMinutes);
+    S3RE_CALL_TOOLED(0x00431ab0, Hooked_GameSettings_NewGame, decltype(&GameSettings_NewGame))(
+        &g_gameSettings.get(), nullptr, 0, 0, 0, &players, &computers, mapFile, mapName, 0, 0, 0, amazons, 0,
+        kGoodsObjectiveMinutes);
     g_inStartupMapNewGame = false;
     EraseAndFree(&name);  // (the _Tidy inlined)
     // (0x493a9d: the containers' empty error hook 0x59f200 on g_gameSettings.)

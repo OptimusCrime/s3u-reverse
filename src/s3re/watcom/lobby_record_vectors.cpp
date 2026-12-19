@@ -90,6 +90,7 @@
 #include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/ui/element_virtuals.h"
+#include "game/ui/screen_element_layout.h"
 #include "watcom/vector_base.h"
 
 #include "game/ui/member_test_kit.h"
@@ -613,14 +614,15 @@ std::uint32_t __stdcall LobbyStatusMessageEquivalent(std::uint32_t a, std::uint3
 
 // Purpose: Calls a member function bound to an object (a one-argument
 // callback of the lobby screens).
-std::uint32_t __fastcall LobbyCFunctor1_Invoke(std::uint32_t self, void*, std::uint32_t argument) {
-    const auto* const functor = PointerTo<const game::ui::CFunctor>(self);
-    // The object's vbtable pointer; the offsets in the table count from it.
-    const std::uint32_t vbptr = functor->owner + 4;
-    const std::int32_t baseOffset = *PointerTo<const std::int32_t>(*PointerTo<const std::uint32_t>(vbptr) + functor->base_index);
-    using Handler = std::uint32_t(__fastcall*)(std::uint32_t object, void* edx, std::uint32_t argument);
-    return reinterpret_cast<Handler>(static_cast<std::uintptr_t>(functor->handler))(
-        vbptr + baseOffset + functor->this_delta, nullptr, argument);
+std::uint32_t __fastcall LobbyCFunctor1_Invoke(const game::ui::CFunctor* self, void*, std::uint32_t argument) {
+    // The object's vbtable pointer; the offsets in the table count from it
+    // (base_index is a byte offset here).
+    const std::int32_t* const* const vbptr = &self->owner->vbptr;
+    const auto* const vbtable = reinterpret_cast<const std::uint8_t*>(*vbptr);
+    const std::int32_t baseOffset = *reinterpret_cast<const std::int32_t*>(vbtable + self->base_index);
+    using Handler = std::uint32_t(__fastcall*)(std::uintptr_t object, void* edx, std::uint32_t argument);
+    return reinterpret_cast<Handler>(self->handler)(
+        reinterpret_cast<std::uintptr_t>(vbptr) + baseOffset + self->this_delta, nullptr, argument);
 }
 
 S3RE_HOOK(0x0044d0d0, LobbyPlayerVector_BareResize, decltype(&LobbyPlayerVector_BareResize), Original_LobbyPlayerVector_BareResize, LobbyPlayerVector_BareResize);
@@ -1135,10 +1137,10 @@ bool CompareAll(test::Context& ctx, const Ours& ours, int cases) {
         ok &= kit::Compare(
             ctx, "FunctorInvoke", cases, functor,
             [&](std::uintptr_t base, test::Rng& r) {
-                return Original_LobbyCFunctor1_Invoke(static_cast<std::uint32_t>(base + kThis), nullptr, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<const s3re::game::lobby::ImageDescription*>(r.Next32()))));
+                return Original_LobbyCFunctor1_Invoke(reinterpret_cast<const game::ui::CFunctor*>(base + kThis), nullptr, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<const s3re::game::lobby::ImageDescription*>(r.Next32()))));
             },
             [&](std::uintptr_t base, test::Rng& r) {
-                return LobbyCFunctor1_Invoke(static_cast<std::uint32_t>(base + kThis), nullptr, r.Next32());
+                return LobbyCFunctor1_Invoke(reinterpret_cast<const game::ui::CFunctor*>(base + kThis), nullptr, r.Next32());
             },
             0xffffffffu, &Effect);
     }

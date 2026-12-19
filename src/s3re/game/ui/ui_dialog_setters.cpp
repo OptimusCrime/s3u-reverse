@@ -380,15 +380,13 @@ void __fastcall CEditControl_NotifyRejectedChar(ui::CEditControl* self, void*) {
 
 // Purpose: Calls the member function a two-argument UI callback (button
 // click, scroll, selection) is bound to.
-std::uint32_t __fastcall CFunctor2_Invoke(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b) {
-    const auto* const functor = reinterpret_cast<const ui::CFunctor*>(self);
-    const auto method = reinterpret_cast<Thiscall2>(static_cast<std::uintptr_t>(functor->handler));
+std::uint32_t __fastcall CFunctor2_Invoke(const ui::CFunctor* self, void*, std::uint32_t a, std::uint32_t b) {
+    const auto method = reinterpret_cast<Thiscall2>(self->handler);
     // The pointer to member's `this`: the owner's virtual base that
     // base_index picks in its vbtable (counted from the vbptr at +4).
-    const std::uintptr_t vbptr = functor->owner + 4;
-    const auto* vbtable = *reinterpret_cast<const std::int32_t* const*>(vbptr);
-    const std::int32_t displacement = vbtable[functor->base_index / 4];
-    return method(vbptr + displacement + functor->this_delta, nullptr, a, b);
+    const std::int32_t* const* const vbptr = &self->owner->vbptr;
+    const std::int32_t displacement = (*vbptr)[self->base_index / 4];
+    return method(reinterpret_cast<std::uintptr_t>(vbptr) + displacement + self->this_delta, nullptr, a, b);
 }
 
 // Purpose: Recomputes a list view's scroll bar after it was resized.
@@ -630,7 +628,7 @@ void VbSetup(test::Rng&, std::uint8_t* buffer) {
 // Members whose comparison differs from the plain one (for the harness check).
 struct Members {
     Set1Fn setTextId = static_cast<Set1Fn>(test::AnyFunction(&CStaticText_SetTextId));
-    Set2Fn invoke = &CFunctor2_Invoke;
+    Set2Fn invoke = static_cast<Set2Fn>(test::AnyFunction(&CFunctor2_Invoke));
     GetFn clear = reinterpret_cast<GetFn>(&CListView_Clear);
     Set2Fn getCell = reinterpret_cast<Set2Fn>(&CListView_GetCell);
     ReleaseDCFn releaseDC = &CScreenElement_ReleaseDC;
@@ -761,7 +759,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     // Invoke: the object at 0x2000 (its vbptr at +4 -> a vbtable at
     // kVbTables + 8 with random small entries), the method one of the fake
     // virtual stubs (thiscall, 2 arguments: slot 11).
-    CompareSet2(ctx, "FunctorInvoke", Original_CFunctor2_Invoke, ours.invoke,
+    CompareSet2(ctx, "FunctorInvoke", static_cast<Set2Fn>(test::AnyFunction(Original_CFunctor2_Invoke)), ours.invoke,
                 [](test::Rng& r, std::uint8_t* b) {
                     kit::Link(b, kThis + 4, 0x2000);
                     kit::Link(b, 0x2004, kit::kVbTables + 8);
@@ -910,7 +908,7 @@ std::uint32_t __fastcall WrongSetTextId(CButton* self, void* edx, std::uint32_t 
     return 0;
 }
 std::uint32_t __fastcall WrongInvoke(ui::CImageButton* self, void* edx, std::uint32_t a, std::uint32_t b) {
-    return CFunctor2_Invoke(reinterpret_cast<std::uintptr_t>(self), edx, b, a);  // arguments swapped
+    return CFunctor2_Invoke(reinterpret_cast<const ui::CFunctor*>(self), edx, b, a);  // arguments swapped
 }
 std::uint32_t __fastcall WrongClear(ui::CImageButton* self, void* edx) {
     Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), off::kListViewColumnCount) -= 1;  // one column left

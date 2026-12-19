@@ -224,7 +224,7 @@ std::uint32_t __fastcall CGameSetupDialog_ReadControls(CGameSetupDialog* self, v
     for (std::int32_t team = 0; team < dialog->shown_team_count; ++team) {
         std::uint32_t valueA = CellValue(self, team, kColumnA);
         watcom::IntVectorOf(&dialog->humans_per_team)->InsertAt(dialog->humans_per_team.length, &valueA);
-        AppendInline(&dialog->computers_per_team, dialog->computers_grow, CellValue(self, team, kColumnB));
+        AppendInline(&dialog->computers_per_team, dialog->computers_per_team.grow, CellValue(self, team, kColumnB));
     }
 
     // The two check boxes (0x488d63).

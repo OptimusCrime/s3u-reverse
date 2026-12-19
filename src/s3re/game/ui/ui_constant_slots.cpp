@@ -26,6 +26,8 @@
 // Menus::CDrawThread::vf24 (0x00495fa0; the result handler of menu state 8,
 //   re/ui_classes.md): mov al, 1; ret 14h: the event by value, handled.
 
+#include "game/class_types.h"
+#include "game/ui/ui_message.h"
 #include "hooks.h"
 #include "test/difftest.h"
 #include "test/raw_call.h"
@@ -36,7 +38,8 @@ namespace s3re::game {
 
 // Purpose: A screen element's handler for a mouse button press: plain
 // elements don't handle it (AL = 0; the 20-byte message by value).
-__declspec(naked) void CScreenElement_OnLButtonDown() {
+__declspec(naked) std::uint32_t __fastcall CScreenElement_OnLButtonDown(ui::CScreenElement* /*self*/, void* /*edx*/,
+                                                                       ui::Message /*message*/) {
     __asm {
         xor al, al
         ret 0x14
@@ -45,7 +48,8 @@ __declspec(naked) void CScreenElement_OnLButtonDown() {
 
 // Purpose: A screen element's reaction to gaining or losing the focus:
 // plain elements have none (AL = 0).
-__declspec(naked) void CScreenElement_OnFocusChanged() {
+__declspec(naked) std::uint32_t __fastcall CScreenElement_OnFocusChanged(ui::CScreenElement* /*self*/, void* /*edx*/,
+                                                                        std::uint32_t /*focused*/) {
     __asm {
         xor al, al
         ret 4
@@ -54,7 +58,7 @@ __declspec(naked) void CScreenElement_OnFocusChanged() {
 
 // Purpose: Whether a screen element takes the keyboard focus (Tab skips the
 // ones that don't): plain elements don't (AL = 0).
-__declspec(naked) void CScreenElement_AcceptsFocus() {
+__declspec(naked) std::uint32_t __fastcall CScreenElement_AcceptsFocus(ui::CScreenElement* /*self*/, void* /*edx*/) {
     __asm {
         xor al, al
         ret
@@ -96,11 +100,14 @@ __declspec(naked) void CDrawThread_vf24() {
 
 using NakedFn = void (*)();
 
-S3RE_HOOK_NAKED(0x00415c80, CScreenElement_OnLButtonDown, NakedFn, Original_CScreenElement_OnLButtonDown,
+S3RE_HOOK_NAKED(0x00415c80, CScreenElement_OnLButtonDown, decltype(&CScreenElement_OnLButtonDown),
+                Original_CScreenElement_OnLButtonDown,
                 CScreenElement_OnLButtonDown);
-S3RE_HOOK_NAKED(0x00415c90, CScreenElement_OnFocusChanged, NakedFn, Original_CScreenElement_OnFocusChanged,
+S3RE_HOOK_NAKED(0x00415c90, CScreenElement_OnFocusChanged, decltype(&CScreenElement_OnFocusChanged),
+                Original_CScreenElement_OnFocusChanged,
                 CScreenElement_OnFocusChanged);
-S3RE_HOOK_NAKED(0x00416180, CScreenElement_AcceptsFocus, NakedFn, Original_CScreenElement_AcceptsFocus,
+S3RE_HOOK_NAKED(0x00416180, CScreenElement_AcceptsFocus, decltype(&CScreenElement_AcceptsFocus),
+                Original_CScreenElement_AcceptsFocus,
                 CScreenElement_AcceptsFocus);
 S3RE_HOOK_NAKED(0x00418800, CControl_AcceptsFocus, NakedFn, Original_CControl_AcceptsFocus, CControl_AcceptsFocus);
 S3RE_HOOK_NAKED(0x0045c380, NoOp_ret8, NakedFn, Original_NoOp_ret8, NoOp_ret8);

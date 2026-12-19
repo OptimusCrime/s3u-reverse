@@ -394,25 +394,25 @@ std::uintptr_t __fastcall CGameLaunchDialog_Construct(CGameLaunchDialog* dialog,
             list->AddColumn(0, 60, 32, 0);
         }
         list->AddColumnWithTextId(0x900f6, 0, 80, 32, 0);
-        list->AddColumn(3, 24, 0, inLobbyNow() ? 0u : Arg(&dialog->team_functor));
+        list->AddColumn(3, 24, 0, inLobbyNow() ? nullptr : &dialog->team_functor);
         list->SetColumnTooltip(3, 0x900f8);
         list->AddColumn(5, 24, 0, 0);
         list->SetColumnTooltip(4, 0x900f9);
         if (inLobbyNow()) {
             list->AddColumn(2, 380, 0, 0);
         } else {
-            list->AddColumnWithTextId(0x900f7, 2, 380, 0, Arg(&dialog->chat_functor));
+            list->AddColumnWithTextId(0x900f7, 2, 380, 0, &dialog->chat_functor);
         }
         if (!inLobbyNow()) {
-            list->AddColumn(3, 24, 0, Arg(&dialog->ready_functor));
+            list->AddColumn(3, 24, 0, &dialog->ready_functor);
             list->SetColumnTooltip(6, 0x900fa);
             if (static_cast<std::uint8_t>(
                     g_gameSettings.get().IsHost()) != 0) {
-                list->AddColumn(3, 24, 0, Arg(&dialog->remove_functor));
+                list->AddColumn(3, 24, 0, &dialog->remove_functor);
                 list->SetColumnTooltip(7, 0x900fb);
                 if (static_cast<std::uint8_t>(
                         g_gameSettings.get().IsSavegame()) == 0) {
-                    list->AddColumn(3, 24, 0, Arg(&dialog->close_slot_functor));
+                    list->AddColumn(3, 24, 0, &dialog->close_slot_functor);
                     list->SetColumnTooltip(8, 0x900fc);
                 }
             }
