@@ -19,6 +19,14 @@ needs a decision.
   passed (8 s per run). Not seen before. If it comes back, keep the
   s3re.log of the hung run and attach a debugger before the timeout.
 
+- **One crash at game launch in host mode (seen once, 2026-12-20, 43484f69):**
+  menu script `input-single-player`, our direct build exited with
+  0xC0000409 (fast fail / stack-cookie) right after the game-setup screen,
+  before game-launch; all screens until then equal to the original's. The
+  rerun passed. Its s3re.log was overwritten by the next check: next time
+  keep it (and a crash dump). With the startup hang above, two one-off
+  host-mode failures in two days: watch for a pattern.
+
 - **HostCrtFiles_MatchOriginal fails (seen 2026-12-19, also without that
   day's changes):** one file's times differ by exactly 3600 s between the
   original and the host (`d.sav` 1919287800 vs 1919284200; `e.sav` equal),

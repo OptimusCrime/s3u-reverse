@@ -20,7 +20,7 @@ replay, savegame, random map and menus are identical to the original
 are all our own; only the numbers of the tables come from the user's
 game, through `s3re_data.dat`.
 
-**Stage 4 (idiomatic C++) is under way:** 81.44% of the functions are
+**Stage 4 (idiomatic C++) is under way:** 81.90% of the functions are
 ordinary C++ (`tools/idiomatic.py`, `docs/progress.html`). Vectors know their
 elements' class, virtual calls go through interfaces, classes have real
 methods. Batches run as subagents by `docs/tools/stage4_batches.md`.
@@ -220,6 +220,10 @@ without the fix (one file's times differ by 3600 s: backlog,
 | Commit | Batch | Measure after |
 |---|---|---|
 | 0a1365f3 | sweep 4, first pass: typed aliases for folded functions (`S3RE_FOLDED` in `game/call.h`: one alias per caller signature for NoOp_retN, JmpThunk_*, AdjustorThunk_*; hook build still calls the original address); GameConfig +0x84 typed as the sound format (1, 2 or 4), not a map-file pointer. 1882/1868 tests, 0 failed; emulator: no covered function changed in the hook build (only the 4 slow specs ran, not counted); 173 functions changed in the direct build. All 14 whole-game checks and 11 menu scripts passed; `saveduring` hung once at startup (our run, right after the CD-music MCI open, launcher timeout) and passed on its rerun (backlog) | 81.44% |
+| a14710d1 | rest of sweep 4: `typecall.py` knows `...` (extra arguments one dword each, never an object); `Hooked_DebugLog`, `HostCrt_Fprintf`/`Execl`/`Spawnl` ordinary typed calls; FILE struct in `msvc6/crt_file.h`; `HostCrt_Free(void*)`; DebugLog's folded `ret` as `EmptyDestructor`/`EmptyCleanup` (fixes 3 direct-build deleters that called our DebugLog with the object as format); 11 per-class aliases for `SHARED_GETTERS`, no generated method casts `this` any more. 1533/1523 tests, 0 failed; no hook-build function changed; 56 functions changed in the direct build | 81.68% |
+| 43484f69 | sweep 5, first pass: the 13 `MapEffect_Make_*` builders take `std::uint32_t tick` (Edx()/Tick() helpers gone), time_t locals typed. 49/48 tests; 6 specs 0 mismatches (UpdateSoldier 290/294 blocks in quick mode). Whole-game on this commit: all 14 checks passed; menu scripts 10/11, `input-single-player` crashed once at game launch (ours, exit 0xC0000409, after game-setup, screens equal up to there) and passed on its rerun (backlog) | 81.90% |
+
+**Next time:** continue the sweeps of `docs/todo/stage4_cast_patterns.md` by subagents (`docs/tools/stage4_batches.md`): rest of sweep 5 (callee parameter types: `GameOperatorDelete` per file, `Lobby_EqualField4` aliases per class, save header `save_time`, localtime results, stream read/write), then 6 (typed fields), 7 (self casts, bases), 8 (the "documented exception" column, user decision 2026-12-19). After each batch: the whole-game checks picked from its direct-build code_diff (`build/allchkm.sh`, idle machine). Watch the two one-off host-mode failures (backlog, known-differences.md): keep the log of a failed run.
 
 ### 2026-12-18 (82): eight batches overnight by subagents
 
