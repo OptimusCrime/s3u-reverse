@@ -20,7 +20,7 @@ replay, savegame, random map and menus are identical to the original
 are all our own; only the numbers of the tables come from the user's
 game, through `s3re_data.dat`.
 
-**Stage 4 (idiomatic C++) is under way:** 82.41% of the functions are
+**Stage 4 (idiomatic C++) is under way:** 82.57% of the functions are
 ordinary C++ (`tools/idiomatic.py`, `docs/progress.html`). Vectors know their
 elements' class, virtual calls go through interfaces, classes have real
 methods. Batches run as subagents by `docs/tools/stage4_batches.md`.
@@ -181,6 +181,7 @@ whole-game checks of the direct build with the 11 menu scripts
 | a7c9ebb1 | sweep 6, first pass: `ai::AiVector<T>` (hunter/catapult vectors), zlib function-pointer fields, most numeric `GameOperatorDelete` callers typed (`NewObject` template in ui_list_parts). 1263/1254 tests, 0 failed; 4 + 44 specs by name, 0 mismatches (`png_zalloc` hit its budget: not counted); `CGameSetupDialog_OnTeamSetupSelected` changed without a spec. All 14 + 11 passed | 82.27% |
 | da3ec027 | sweep 6, second pass: `CSoundData::primary` a `CDirectSoundBuffer*`, `ControlDrawState<Control>` in ui_image_draws, PNG palettes `PngColor*`, zlib state/blocks/hufts typed, `CLogicThread::timer`, PaintLib `CBmp*`. 239/237 tests; 11 specs `--changed` + ~150 by name, 0 mismatches. All 14 + 11 passed | 82.35% |
 | 705a2a04 | sweep 6 third / sweep 7 first pass: **execute_types settled** (below); `DecoderState` merged into `CPicDecoder`; `AsHandle`/`AsStructured` gone (win32_internet, structured exception). 73/72 tests; specs 0 mismatches, `--self-test` 60/60; `CNetThread_OnNetAnnounce` changed without a spec. 13 of 14 checks + 11 menu scripts passed; the lobby feature check stalled once (below), two reruns alone passed | 82.41% |
+| f10cd278 | sweep 7, second pass (user asked to finish within the hour): `CFileNotFound` in `framework_layout.h`, typed everywhere, `AsException`/`AsFileNotFound`/`AsAssertment` gone; `NetPendingPacket` -> `CAnnounceType` (renamed, `AnnounceRecord` gone); `Net_DeletePointee_49d980` -> `CExecuteType::~CExecuteType`; DropRequest typed; bundle_client's and paintlib's duplicate records gone; `declare_callees.py` keeps NoOp_ret4/8. 649/644 tests, 0 failed; 75 specs `--changed` + ~30 by name, 0 mismatches. Not checked by emulator: `MenuDrawThread_OnCampaignSelectResult` (an untraced data offset TeamRow+4 -> +8, probably a moved neighbour symbol: check it). Whole-game: only the LAN multiplayer check (passed), the full set not run | 82.57% |
 
 - **Finding (705a2a04):** `NetThread::execute_types` holds
   `WCPtrSortedVector<CExecuteType>`; CExecuteType is a 12-byte object
@@ -203,12 +204,20 @@ whole-game checks of the direct build with the 11 menu scripts
 - Sweep 6 is nearly exhausted: the remaining `infer2.py --fields` picks are
   vtable words (sweep 9) or fields of mixed type.
 
-**Next time:** sweep 7 on (`docs/todo/stage4_cast_patterns.md`): `CFileNotFound`
-into a header, its constructor/Describe typed in all five files (virtual
-base); `NetPendingPacket` -> `CAnnounceType`, merged with `AnnounceRecord`;
-rename 0x49d980 to `CExecuteType::~CExecuteType` (inventory, tests, specs);
-`DropRequest`, the duplicate records (`RepeatRecord`, paintlib's
-`DataSource`); then `inherit.py` for real bases. Then sweep 8 (exception
+**Testing time (user, 2026-12-20: "too much time running tests"):** proposed,
+awaiting the user's answer: (1) pick each batch's whole-game checks from
+`re/whole_game_calls.csv` and the direct build's `code_diff`, ignoring
+functions whose only change is a moved data address or symbol name; (2) the
+full 14 every ~3 batches and at session end (bisect on failure); (3) the four
+slow emulator specs only when their own code changed and in `--full`. Per
+batch ~80 -> ~30-35 min. Risk: side effects like the heap bug of 2903e33c
+are caught by (2), a few commits later.
+
+**Next time:** first the full whole-game set on f10cd278 (only LAN ran), and
+trace `MenuDrawThread_OnCampaignSelectResult`'s offset change. Then sweep 7 on
+(`docs/todo/stage4_cast_patterns.md`): `inherit.py` for real bases,
+`AsSurface`/`AsLandscape`, rename `Net_ScalarDeletingDestructor_46db20`.
+Then sweep 8 (exception
 column, user decision 2026-12-19).
 
 ### 2026-12-19 (83): stage 4 batches by subagents
