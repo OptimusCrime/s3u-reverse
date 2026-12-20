@@ -121,13 +121,13 @@ static_assert(offsetof(Ios, state) == 0x08);
 static_assert(offsetof(Ios, lock_flag) == 0x34);
 #pragma pack(pop)
 
-void* IstreamOf(CEventFile* file) {
-    return &file->istream_vbtable;
+msvc6::old_ios::Istream* IstreamOf(CEventFile* file) {
+    return &file->istream;
 }
 
 // The virtual ios base, through the istream part's vbtable.
 Ios* IosOf(CEventFile* file) {
-    const auto* vbtable = reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(file->istream_vbtable));
+    const std::int32_t* const vbtable = file->istream.vbtable;
     return reinterpret_cast<Ios*>(reinterpret_cast<std::uintptr_t>(IstreamOf(file)) + vbtable[1]);
 }
 
@@ -174,32 +174,24 @@ void OpenInGameFolder(CEventFile* file, const msvc6::String* path) {
 
 // 0x49dca5..0x49dd31: the header, then the rest of the file into a buffer.
 void ReadWholeFile(CEventFile* file) {
-    void* const stream = IstreamOf(file);
-    S3RE_CALL(kIstreamRead, msvc6::old_ios::Host_Istream_Read)(reinterpret_cast<msvc6::old_ios::Istream*>(stream),
-                                                               nullptr, reinterpret_cast<char*>(file->header),
+    msvc6::old_ios::Istream* const stream = IstreamOf(file);
+    S3RE_CALL(kIstreamRead, msvc6::old_ios::Host_Istream_Read)(stream, nullptr, reinterpret_cast<char*>(file->header),
                                                                kHeaderBytes);
     const std::uint32_t start =
-        static_cast<std::uint32_t>(S3RE_CALL(kIstreamTellg, msvc6::old_ios::Host_Istream_Tellg)(
-            reinterpret_cast<msvc6::old_ios::Istream*>(stream), nullptr));
-    S3RE_CALL(kIstreamSeekgDir, msvc6::old_ios::Host_Istream_SeekgOff)(
-        reinterpret_cast<msvc6::old_ios::Istream*>(stream), nullptr, 0, kSeekEnd);
+        static_cast<std::uint32_t>(S3RE_CALL(kIstreamTellg, msvc6::old_ios::Host_Istream_Tellg)(stream, nullptr));
+    S3RE_CALL(kIstreamSeekgDir, msvc6::old_ios::Host_Istream_SeekgOff)(stream, nullptr, 0, kSeekEnd);
     file->size = static_cast<std::int32_t>(
-        static_cast<std::uint32_t>(S3RE_CALL(kIstreamTellg, msvc6::old_ios::Host_Istream_Tellg)(
-            reinterpret_cast<msvc6::old_ios::Istream*>(stream), nullptr)) -
+        static_cast<std::uint32_t>(S3RE_CALL(kIstreamTellg, msvc6::old_ios::Host_Istream_Tellg)(stream, nullptr)) -
         kHeaderBytes);
-    S3RE_CALL(kIstreamSeekg, msvc6::old_ios::Host_Istream_SeekgPos)(
-        reinterpret_cast<msvc6::old_ios::Istream*>(stream), nullptr, start);
-    file->buffer = static_cast<std::uint32_t>(
-        reinterpret_cast<std::uintptr_t>(msvc6::GameOperatorNew(static_cast<std::uint32_t>(file->size))));
-    if (file->buffer == 0) {
+    S3RE_CALL(kIstreamSeekg, msvc6::old_ios::Host_Istream_SeekgPos)(stream, nullptr, start);
+    file->buffer = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(static_cast<std::uint32_t>(file->size)));
+    if (file->buffer == nullptr) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kFilebufText.c_str(),
                                                              texts::kNetHelpSourceFile.c_str(), kOutOfMemoryLine);
     }
-    S3RE_CALL(kIstreamRead, msvc6::old_ios::Host_Istream_Read)(
-        reinterpret_cast<msvc6::old_ios::Istream*>(stream), nullptr,
-        reinterpret_cast<char*>(static_cast<std::uintptr_t>(file->buffer)),
-        static_cast<std::uint32_t>(file->size));
-    GameDebugLog(texts::kEventFileSizesLog, file->istream_gcount, file->size);
+    S3RE_CALL(kIstreamRead, msvc6::old_ios::Host_Istream_Read)(stream, nullptr, reinterpret_cast<char*>(file->buffer),
+                                                               file->size);
+    GameDebugLog(texts::kEventFileSizesLog, file->istream.gcount, file->size);
     S3RE_CALL(kFstreamClose, msvc6::old_ios::Host_Fstream_Close)(stream, nullptr);
     file->position = 0;
 }
@@ -224,8 +216,7 @@ std::uint32_t __fastcall CEventFile_Open(s3re::game::net::CEventFile* self, void
     } else if (mode == kWriteMode) {
         Open(file, msvc6::detail::CStr(path), kOpenWrite);
         S3RE_CALL(kOstreamWrite, msvc6::old_ios::Host_Ostream_Write)(
-            reinterpret_cast<msvc6::old_ios::Ostream*>(file->ostream), nullptr,
-            reinterpret_cast<const char*>(file->header), kHeaderBytes);
+            &file->ostream, nullptr, reinterpret_cast<const char*>(file->header), kHeaderBytes);
     } else {
         S3RE_CALL(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed)(
             texts::kWrongEventFileMode.c_str(), texts::kNetHelpSourceFile.c_str(), kWrongModeLine);

@@ -69,6 +69,7 @@ struct IntVector : VectorBase {
     }
     // The library takes the value's address.
     void AppendFrom(const std::uint32_t* value) { InsertAt(length, value); }
+    void AppendFrom(const std::int32_t* value) { InsertAt(length, value); }  // WCValOrderedVector<long>
     // Inserts the dword at `value` (a number or a pointer); grows by `grow`.
     std::uint32_t InsertAt(std::uint32_t index, const void* value) {
         return S3RE_CALL(0x00428d10, WordVectorInsertAt)(this, nullptr, static_cast<std::int32_t>(index),

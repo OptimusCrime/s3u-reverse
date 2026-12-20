@@ -269,6 +269,37 @@ Ranked by functions that become clean per unit of risk and work.
    `localtime` results kept as numbers, `Host_Ostream_Write` /
    `Host_Istream_Read`, `Crt_wcslen`, `__movsd`/`memcpy` (byte copies of
    typed records), and the long tail of one or two casts per callee.
+   Second pass (2026-12-20): `Lobby_EqualField4` (0x606ac0) has typed
+   aliases `LobbyClient_CGroup_IsSame` / `LobbyClient_CPlayer_IsSame`
+   (S3RE_FOLDED, net/lobby_client_records.cpp), used by Group::IsSameEax,
+   Player::IsSame, CPrivateChat::operator==, lobby_remove_player (its
+   ChatAt gives a `lobby::PrivateChat*`), lobby_send_chat and
+   lobby_session_chats; the struct tm is one type, `msvc6::Msvc6Tm`
+   (msvc6/crt_tm.h; crt_time.cpp's own CrtTm is gone, so _Strftime is an
+   S3RE_CALL), the save header's `save_time` is a `std::int32_t` time_t
+   (its vector in map_select_fill_list is a WCValOrderedVector<long>:
+   `IntVector::AppendFrom(const std::int32_t*)`) and the four localtime
+   results are `const Msvc6Tm*`; CEventFile's fields are typed (`Istream
+   istream` +4, `Ostream ostream` +0x10, `std::uint8_t* buffer` +0x74), so
+   its `Host_Ostream_Write` / `Host_Istream_Read` / seek / tell calls take
+   them without a cast; `Crt_wcslen` / `Crt_wcscpy` take MSVC 6's wchar_t
+   (`std::uint16_t`, the game's wide strings); `GameOperatorDelete`
+   callers that passed a `void*` field through `reinterpret_cast<void*>`
+   (Watcom `data`, game_teams) or a pointer through the `std::uintptr_t`
+   overload (draw_thread_game_ended, game_setup_choose_map) pass it
+   directly. Measure 81.91 % -> 82.06 % (10152 -> 10154 functions, 8315
+   -> 8332 clean, casts 2421 -> 2378, called 143 -> 142). Left:
+   `GameOperatorDelete` callers that hold the block as a number (with the
+   `std::uintptr_t` overload deleted, 28 calls in 23 files: AI vectors
+   with `std::uint32_t begin` fields (ai_army_attack, ai_census_settlers,
+   ai_request_agents), argument arrays (ai_expand_empire_agent,
+   ai_map_worker_agent), deleting destructors by address, list parts and
+   cells (ui_list_parts' ConstructFn), net thread / session nodes, the
+   connection dialog's unwind slots; each needs its field or callback
+   typed first: sweep 6 or per file), `Win32_CObject_Construct` /
+   `_Destroy` (sweep 7), `CEventFile_Close`'s fstream close (ours is
+   `void`, the original returns its EAX: still S3RE_CALL_AS), the long
+   tail.
 6. **Typed fields** (field read as another type, function address as
    data, vector elements): `infer2.py --fields` with hints, typed
    function-pointer fields (blitters, CRT handlers). About +1 %.

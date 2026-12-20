@@ -65,7 +65,7 @@ struct SaveHeaderChunk {        // chunk 0, 0x120 bytes
     std::uint32_t build_info[2];  // +0x0c g_buildInfo
     std::int32_t mission_minus_one;  // +0x14 g_campaignMission - 1
     std::int32_t local_race;    // +0x18 the local player's race (Player +4)
-    std::uint32_t save_time;    // +0x1c time(0) when saved
+    std::int32_t save_time;     // +0x1c time(0) when saved (a time_t)
     char map_name[0x100];       // +0x20 GameSettings::MapName (0x436a60), zero-terminated
 };
 static_assert(offsetof(SaveHeaderChunk, version) == 0x08);

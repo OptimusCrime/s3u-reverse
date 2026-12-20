@@ -50,10 +50,9 @@
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 struct Msvc6Tm;
-struct CrtTm;
 Msvc6Tm* __cdecl HostCrt_Localtime(const std::int32_t* timer);  // msvc6/host_crt_time.cpp
 std::uint32_t __cdecl Crt_strftime(char* buffer, std::uint32_t max, const char* format,
-                                   const CrtTm* time);  // msvc6/crt_time.cpp
+                                   const Msvc6Tm* time);  // msvc6/crt_time.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -118,8 +117,8 @@ void AssignText(String* target, const char* text) {
 
 // 0x50b8f0..0x50bb2a: date = the "%c" text without its seconds.
 void ReadDate(char* buffer, const SaveHeaderChunk* header, String* date) {
-    const void* time = S3RE_CALL(kLocaltime, msvc6::HostCrt_Localtime)(reinterpret_cast<const std::int32_t*>(&header->save_time));
-    S3RE_CALL(kStrftime, msvc6::Crt_strftime)(buffer, kTextBuffer, texts::kDateFormat.c_str(), static_cast<const s3re::msvc6::CrtTm*>(time));
+    const msvc6::Msvc6Tm* const time = S3RE_CALL(kLocaltime, msvc6::HostCrt_Localtime)(&header->save_time);
+    S3RE_CALL(kStrftime, msvc6::Crt_strftime)(buffer, kTextBuffer, texts::kDateFormat.c_str(), time);
     const std::uint8_t allocator = 0;
     String text;
     MakeEmpty(&text, allocator);
@@ -330,7 +329,7 @@ void WriteWhole(const std::string& path, const std::vector<std::uint8_t>& bytes)
 
 // A file with only chunk 0, written through CMapFile (WriteChunk 0x4a6540).
 void WriteHeaderOnly(const std::string& path, std::int32_t version, std::int32_t mission, std::int32_t race,
-                     std::uint32_t time, const char* mapName) {
+                     std::int32_t time, const char* mapName) {
     SaveHeaderChunk header{};
     header.header.key = 0;
     header.header.size = sizeof(SaveHeaderChunk);
@@ -391,9 +390,9 @@ void CompareSlots(test::Context& ctx, ReadSaveSlotInfoFn candidate) {
                              {0xa0, 72, 0}, {0xa0, -5, 1}, {1000, 3, 2}, {0xa0, 60, 1}, {0xa0, 99, 0},
                              {0xa0, 31, 2}, {0xa0, 39, 3}, {0xa0, 15, 0}, {0xa0, 16, 1}, {0xa0, -1, 7}};
     int slot = 4;
-    std::uint32_t time = 0x38e4b1b0u;  // (2000-03-31, the build date)
+    std::int32_t time = 0x38e4b1b0;  // (2000-03-31, the build date)
     for (const Patch& p : patches) {
-        time += 86400u * 37u + 3671u * static_cast<std::uint32_t>(slot);
+        time += 86400 * 37 + 3671 * slot;
         WriteHeaderOnly(folder.SlotPath(slot++), p.version, p.mission, p.race, time,
                         slot % 3 == 0 ? "" : "Eine Karte");
     }

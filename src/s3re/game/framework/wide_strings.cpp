@@ -40,7 +40,7 @@ std::int32_t __cdecl HostCrt_Mbstowcs(wchar_t* wide, const char* text,
                                       std::uint32_t count);  // ../msvc6/host_crt_locale.cpp
 std::uint32_t __cdecl HostCrt_MbsCharacterBytes(const unsigned char* text,
                                                 std::uint32_t characters);  // ../msvc6/host_crt_locale.cpp
-std::size_t __cdecl Crt_wcslen(const wchar_t* text);                        // ../msvc6/crt_misc.cpp
+std::size_t __cdecl Crt_wcslen(const std::uint16_t* text);                        // ../msvc6/crt_misc.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -230,7 +230,7 @@ msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc
             S3RE_CALL(kMbstowcs, msvc6::HostCrt_Mbstowcs)(reinterpret_cast<wchar_t*>(buffer), characters + position, source->len + 1);
             characters = source->ptr != nullptr ? source->ptr : &g_stringNullBuffer[0];
             position += S3RE_CALL(kMbstrlen, msvc6::HostCrt_MbsCharacterBytes)(reinterpret_cast<const std::uint8_t*>(characters + position), source->len + 1);
-            const std::uint32_t n = S3RE_CALL(kWcslen, msvc6::Crt_wcslen)(reinterpret_cast<const wchar_t*>(buffer));
+            const std::uint32_t n = S3RE_CALL(kWcslen, msvc6::Crt_wcslen)(buffer);
             if (text.Grow(n, 1)) {
                 std::memcpy(text.ptr, buffer, n * 2);
                 text.len = n;

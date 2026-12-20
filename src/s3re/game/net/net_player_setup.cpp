@@ -157,17 +157,15 @@ void __fastcall CEventFile_SetHeaderValue(s3re::game::net::CEventFile* self, voi
 std::uint32_t __fastcall CEventFile_Close(s3re::game::net::CEventFile* self, void*) {
     CEventFile* const file = self;
     if (file->mode == kWriteMode) {
-        const std::uintptr_t stream = reinterpret_cast<std::uintptr_t>(file->ostream);
-        S3RE_CALL(kStreamSeekp, msvc6::old_ios::Host_Ostream_SeekpPos)(
-            reinterpret_cast<msvc6::old_ios::Ostream*>(static_cast<std::uintptr_t>(stream)), nullptr, 0);
+        msvc6::old_ios::Ostream* const stream = &file->ostream;
+        S3RE_CALL(kStreamSeekp, msvc6::old_ios::Host_Ostream_SeekpPos)(stream, nullptr, 0);
         S3RE_CALL(kStreamWrite, msvc6::old_ios::Host_Ostream_Write)(
-            reinterpret_cast<msvc6::old_ios::Ostream*>(static_cast<std::uintptr_t>(stream)), nullptr,
-            reinterpret_cast<const char*>(file->header), kHeaderBytes);
+            stream, nullptr, reinterpret_cast<const char*>(file->header), kHeaderBytes);
         return S3RE_CALL_AS(kFileClose, msvc6::old_ios::Host_Fstream_Close, Member0)(
-            reinterpret_cast<std::uintptr_t>(&file->istream_vbtable), nullptr);
+            reinterpret_cast<std::uintptr_t>(&file->istream), nullptr);
     }
-    const std::uint32_t result = msvc6::GameOperatorDelete(reinterpret_cast<void*>(file->buffer));
-    file->buffer = 0;
+    const std::uint32_t result = msvc6::GameOperatorDelete(file->buffer);
+    file->buffer = nullptr;
     return result;
 }
 
@@ -175,8 +173,7 @@ std::uint32_t __fastcall CEventFile_Close(s3re::game::net::CEventFile* self, voi
 std::uint32_t __fastcall CEventFile_WriteEvent(s3re::game::net::CEventFile* self, void*, const std::uint8_t* packet) {
     const std::uint32_t size = packet[2];
     return Address(S3RE_CALL(kStreamWrite, msvc6::old_ios::Host_Ostream_Write)(
-        reinterpret_cast<msvc6::old_ios::Ostream*>(self->ostream),
-        nullptr, reinterpret_cast<const char*>(packet), size));
+        &self->ostream, nullptr, reinterpret_cast<const char*>(packet), size));
 }
 
 // Purpose: Takes the next packet of a replay (a new block the caller
@@ -187,7 +184,8 @@ std::uint8_t* __fastcall CEventFile_ReadEvent(s3re::game::net::CEventFile* self,
     if (start + 4 > file->size) {
         return nullptr;
     }
-    const std::uint32_t first = *As<std::uint32_t>(file->buffer + static_cast<std::uint32_t>(start));
+    std::uint32_t first;
+    std::memcpy(&first, file->buffer + start, 4);
     file->position = start + 4;
     const std::uint32_t size = (first >> 16) & 0xff;  // the packet's byte 2
     auto* const packet = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(size));
@@ -203,7 +201,7 @@ std::uint8_t* __fastcall CEventFile_ReadEvent(s3re::game::net::CEventFile* self,
         msvc6::GameOperatorDelete(packet);
         return nullptr;
     }
-    const auto* const source = As<std::uint8_t>(file->buffer + position);
+    const std::uint8_t* const source = file->buffer + position;
     for (std::uint32_t i = 0; i < rest; ++i) {  // the original's rep movs (forward)
         packet[4 + i] = source[i];
     }
@@ -602,7 +600,7 @@ std::uint32_t __fastcall WrongRequestParty(std::uintptr_t self, void* edx, std::
 }
 // Wrong: the read buffer not cleared.
 std::uint32_t __fastcall WrongClose(s3re::game::net::CEventFile* self, void* edx) {
-    const std::uint32_t buffer = self->buffer;
+    std::uint8_t* const buffer = self->buffer;
     const std::uint32_t result = CEventFile_Close(self, edx);
     self->buffer = buffer;
     return result;

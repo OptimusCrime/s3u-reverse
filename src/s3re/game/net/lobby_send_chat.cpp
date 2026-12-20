@@ -62,8 +62,6 @@ std::uint32_t __fastcall LobbyPlayerVector_FixIndex(::s3re::watcom::VectorBase* 
                                                     std::uint32_t index);  // watcom/lobby_record_vectors.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_EqualField4(const void* self, void*,
-                                           const s3re::game::framework::LobbyIdObject* other);  // game/framework/misc_helpers.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // game/framework/folded_getters.cpp
 s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMChatMessage2_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b,
                                                  const ::s3re::msvc6::String* text,
@@ -170,9 +168,8 @@ void SendToGroup(Cleanups& c, std::uint8_t* frame, LobbySession* session, const 
         players = local->GetPlayers();
         const lobby::Player* const player =
             &(*players)[S3RE_CALL(kPlayersIndexCheck, watcom::LobbyPlayerVector_FixIndex)(players, nullptr, i)];
-        if (static_cast<std::uint8_t>(S3RE_CALL(kSamePlayer, Lobby_EqualField4)(
-                player, nullptr,
-                reinterpret_cast<const framework::LobbyIdObject*>(session->ownPlayer))) != 0) {
+        if (static_cast<std::uint8_t>(
+                S3RE_CALL(kSamePlayer, LobbyClient_CPlayer_IsSame)(player, nullptr, session->ownPlayer)) != 0) {
             continue;
         }
         const std::uint32_t from = session->ownPlayer->GetId();

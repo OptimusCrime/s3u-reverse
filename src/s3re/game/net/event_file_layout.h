@@ -2,6 +2,7 @@
 
 // CEventFile (Dirk\nethelp.cpp): the file of -record and -play.
 
+#include "msvc6/host_crt_iostream.h"
 #include "msvc6/string.h"
 
 #include <cstddef>
@@ -14,13 +15,12 @@ namespace s3re::game::net {
 // CEventFile (Dirk\nethelp.cpp).
 struct CEventFile {
     std::uint32_t vtable;              // +0x00
-    std::uint32_t istream_vbtable;     // +0x04 the istream part's vbtable (entry 1: the ios offset)
-    std::uint32_t istream_getline;     // +0x08
-    std::uint32_t istream_gcount;      // +0x0c bytes of the last read, probably
-    std::uint8_t ostream[0x68 - 0x10];  // +0x10 the ostream part, then the ios
+    msvc6::old_ios::Istream istream;   // +0x04 the fstream's istream part (vbtable entry 1: the ios offset; gcount: bytes of the last read)
+    msvc6::old_ios::Ostream ostream;   // +0x10 its ostream part
+    std::uint8_t unk18[0x68 - 0x18];   // +0x18 the rest of the fstream, then the ios
     std::uint32_t mode;                // +0x68 1: writing (-record), 0: reading (-play)
     std::uint32_t header[2];           // +0x6c the file header: a magic number and the last step (SetHeaderValue)
-    std::uint32_t buffer;              // +0x74 the whole file when reading
+    std::uint8_t* buffer;              // +0x74 the whole file when reading (operator new)
     std::int32_t size;                 // +0x78 its size
     std::int32_t position;             // +0x7c the read position
 
@@ -35,7 +35,9 @@ struct CEventFile {
     std::uint32_t GetLastStep() const;
     // </generated methods>
 };
-static_assert(offsetof(CEventFile, istream_gcount) == 0x0c);
+static_assert(offsetof(CEventFile, istream) == 0x04);
+static_assert(offsetof(CEventFile, ostream) == 0x10);
+static_assert(offsetof(CEventFile, buffer) == 0x74);
 static_assert(offsetof(CEventFile, mode) == 0x68);
 static_assert(offsetof(CEventFile, header) == 0x6c);
 static_assert(offsetof(CEventFile, position) == 0x7c);

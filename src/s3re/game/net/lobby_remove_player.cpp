@@ -80,8 +80,6 @@ std::uint32_t __fastcall PrivateChatVector_RemoveAtChecked(
     ::s3re::watcom::VectorBase* self, void*, std::uint32_t index);  // watcom/lobby_vector_members.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_EqualField4(const void* self, void*,
-                                           const s3re::game::framework::LobbyIdObject* other);  // game/framework/misc_helpers.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // game/framework/folded_getters.cpp
 }  // namespace s3re::game
 
@@ -107,17 +105,15 @@ constexpr std::int32_t kIndexFoundLine = 1981;
 VectorBase* ChatsOf(LobbySession* session) { return &session->privateChats; }
 
 // The chat `i` after the vector's index check (0x44db00).
-framework::CConnectionShortcut* ChatAt(VectorBase* chats, std::uint32_t i) {
+lobby::PrivateChat* ChatAt(VectorBase* chats, std::uint32_t i) {
     const std::uint32_t at = S3RE_CALL(kChatIndexCheck, watcom::LobbyPrivateChatVector_FixIndex)(chats, nullptr, i);
-    return reinterpret_cast<game::framework::CConnectionShortcut*>(chats->Bytes() + at * kPrivateChatBytes);
+    return reinterpret_cast<lobby::PrivateChat*>(chats->Bytes() + at * kPrivateChatBytes);
 }
 
 bool ChatOfGroup(LobbySession* session, VectorBase* chats, std::uint32_t index, std::uint32_t i) {
     lobby::Group* const group = GroupAt(session, index);
-    framework::CConnectionShortcut* const chat = ChatAt(chats, i);
-    return (S3RE_CALL(kEqualId, Lobby_EqualField4)(chat->GetServiceProvider(), nullptr,
-                                                   reinterpret_cast<const framework::LobbyIdObject*>(group)) &
-            0xff) != 0;
+    lobby::PrivateChat* const chat = ChatAt(chats, i);
+    return (S3RE_CALL(kEqualId, LobbyClient_CGroup_IsSame)(chat->GetGroup(), nullptr, group) & 0xff) != 0;
 }
 
 struct Options {
@@ -135,11 +131,9 @@ void ClosePartnerChats(Cleanups& c, LobbySession* session, s3re::game::framework
         if (ChatOfGroup(session, chats, index, i)) {
             partner.ConstructWithId(S3RE_CALL(kReadPlayerId, Lobby_CLMRemovePlayerFromGroup_GetDword8)(message, nullptr));
             c.Push(S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy), &partner);
-            lobby::PrivateChat* const chat = reinterpret_cast<game::lobby::PrivateChat*>(ChatAt(chats, i));
+            lobby::PrivateChat* const chat = ChatAt(chats, i);
             const bool samePlayer =
-                (S3RE_CALL(kEqualId, Lobby_EqualField4)(chat->GetPartner(), nullptr,
-                                                        reinterpret_cast<const framework::LobbyIdObject*>(&partner)) &
-                 0xff) != 0;
+                (S3RE_CALL(kEqualId, LobbyClient_CPlayer_IsSame)(chat->GetPartner(), nullptr, &partner) & 0xff) != 0;
             c.Pop();
             partner.Destroy();
             if (samePlayer) {

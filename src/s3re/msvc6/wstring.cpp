@@ -146,7 +146,7 @@ namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __cdecl Std_Xlen();                                                      // msvc6/std_xthrow.cpp
 void __cdecl Std_Xran();                                                      // msvc6/std_xthrow.cpp
-std::size_t __cdecl Crt_wcslen(const wchar_t* text);                          // msvc6/crt_misc.cpp
+std::size_t __cdecl Crt_wcslen(const std::uint16_t* text);                          // msvc6/crt_misc.cpp
 void __fastcall WString_Tidy(WString* self, void* edx, std::uint32_t built);  // below
 
 namespace {
@@ -489,7 +489,7 @@ WString* __cdecl WString_ConcatWcsLeft(WString* result, const std::uint16_t* tex
     WString local{};
     local.allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(text));
     const auto textLength =
-        static_cast<std::uint32_t>(S3RE_CALL(0x0061fe1b, Crt_wcslen)(reinterpret_cast<const wchar_t*>(text)));
+        static_cast<std::uint32_t>(S3RE_CALL(0x0061fe1b, Crt_wcslen)(text));
     if (CallGrow(&local, textLength, 1)) {
         copyWords(local.ptr, text, textLength);
         CallEos(&local, textLength);
@@ -554,7 +554,7 @@ WString* __fastcall WString_Erase(WString* self, void* /*edx*/, std::uint32_t po
         self->len = 0;
         self->res = 0;
         const auto length =
-            static_cast<std::uint32_t>(S3RE_CALL(0x0061fe1b, Crt_wcslen)(reinterpret_cast<const wchar_t*>(shared)));
+            static_cast<std::uint32_t>(S3RE_CALL(0x0061fe1b, Crt_wcslen)(shared));
         if (CallGrow(self, length, 1)) {
             S3RE_CALL(0x00418fb0, game::UI_CopyWords_418fb0)(self->ptr, shared, length);
             CallEos(self, length);
@@ -663,7 +663,7 @@ namespace {
 
 // wcslen through the CRT's 0x61fe1b, as the original calls it.
 std::uint32_t GameWcslen(const std::uint16_t* text) {
-    return static_cast<std::uint32_t>(S3RE_CALL(0x0061fe1b, Crt_wcslen)(reinterpret_cast<const wchar_t*>(text)));
+    return static_cast<std::uint32_t>(S3RE_CALL(0x0061fe1b, Crt_wcslen)(text));
 }
 
 }  // namespace

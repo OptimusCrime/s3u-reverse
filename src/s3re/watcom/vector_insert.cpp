@@ -309,8 +309,8 @@ bool SameVectors(test::Context& ctx, VectorBase& a, VectorBase& b, std::uint32_t
                                       reinterpret_cast<void*>(b.Bytes() + k * size), size);
         }
     }
-    msvc6::GameOperatorDelete(reinterpret_cast<void*>(a.data));
-    msvc6::GameOperatorDelete(reinterpret_cast<void*>(b.data));
+    msvc6::GameOperatorDelete(a.data);
+    msvc6::GameOperatorDelete(b.data);
     a.data = b.data = 0;
     return S3RE_EXPECT_MEM_EQ(&a, &b, sizeof(a)) && same;
 }

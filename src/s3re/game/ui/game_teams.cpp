@@ -151,8 +151,8 @@ bool SameConstructedTeams(test::Context& ctx, Team& a, Team& b) {
     bool same = true;
     const auto compareAndFree = [&](watcom::VectorBase& x, watcom::VectorBase& y) {
         same = S3RE_EXPECT_EQ(x.data == 0, y.data == 0) && same;
-        msvc6::GameOperatorDelete(reinterpret_cast<void*>(x.data));
-        msvc6::GameOperatorDelete(reinterpret_cast<void*>(y.data));
+        msvc6::GameOperatorDelete(x.data);
+        msvc6::GameOperatorDelete(y.data);
         x.data = y.data = 0;
     };
     compareAndFree(a.player_ids, b.player_ids);
@@ -258,8 +258,8 @@ void ComparePlayerIds(test::Context& ctx, TeamPlayerIdsFn candidate, int cases) 
         if (same && a.data != 0 && a.filled > 0) {
             same = S3RE_EXPECT_MEM_EQ(reinterpret_cast<void*>(a.data), reinterpret_cast<void*>(b.data), a.filled * 4u);
         }
-        msvc6::GameOperatorDelete(reinterpret_cast<void*>(a.data));
-        msvc6::GameOperatorDelete(reinterpret_cast<void*>(b.data));
+        msvc6::GameOperatorDelete(a.data);
+        msvc6::GameOperatorDelete(b.data);
         a.data = b.data = 0;
         same = same && S3RE_EXPECT_MEM_EQ(&a, &b, sizeof(a));
         if (!same) {

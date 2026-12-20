@@ -22,6 +22,12 @@ s3re::game::framework::CPlayer* __fastcall DirkPlayer_NetPlayer(DirkPlayer* self
 // net/net_help_types.cpp, ui/game_settings_members.cpp, ui/lobby_manager_members.cpp
 std::uint32_t __fastcall Lobby_HasField4_5da3a0(s3re::game::framework::LobbyIdObject* self, void* edx);
 std::uint32_t __fastcall Lobby_EqualField4(const void* self, void* edx, const s3re::game::framework::LobbyIdObject* other);
+// The same function as the comparison of the records that compare by their
+// id (S3RE_FOLDED; net/lobby_client_records.cpp). Only AL is defined.
+std::uint32_t __fastcall LobbyClient_CGroup_IsSame(const s3re::game::lobby::Group* self, void* edx,
+                                                   const s3re::game::lobby::Group* other);
+std::uint32_t __fastcall LobbyClient_CPlayer_IsSame(const s3re::game::lobby::Player* self, void* edx,
+                                                    const s3re::game::lobby::Player* other);
 std::uint32_t __fastcall Folded_GetMember4(void* self, void* edx);
 std::uint32_t __fastcall GetMemberDword2C(void* self, void* edx);
 // net/lobby_socket_address.cpp
@@ -93,7 +99,7 @@ __forceinline bool Group::IsValid() const { return (IsValidEax() & 0xff) != 0; }
 
 // Whether both records are the same group (equal ids). In EAX: only AL is defined.
 __forceinline std::uint32_t Group::IsSameEax(const Group* other) const {
-    return S3RE_CALL(0x00606ac0, Lobby_EqualField4)(this, nullptr, reinterpret_cast<const s3re::game::framework::LobbyIdObject*>(other));
+    return S3RE_CALL(0x00606ac0, LobbyClient_CGroup_IsSame)(this, nullptr, other);
 }
 __forceinline bool Group::IsSame(const Group* other) const { return (IsSameEax(other) & 0xff) != 0; }
 
@@ -193,7 +199,7 @@ __forceinline std::uint32_t Player::GetClan() const {
     return S3RE_CALL(0x00451100, ui::Folded_GetMember8)(this, nullptr);
 }
 __forceinline bool Player::IsSame(const Player* other) const {
-    return (S3RE_CALL(0x00606ac0, Lobby_EqualField4)(this, nullptr, reinterpret_cast<const s3re::game::framework::LobbyIdObject*>(other)) & 0xff) != 0;
+    return (S3RE_CALL(0x00606ac0, LobbyClient_CPlayer_IsSame)(this, nullptr, other) & 0xff) != 0;
 }
 
 __forceinline std::uint32_t PrivateChatVector::FixIndex(std::uint32_t index) {

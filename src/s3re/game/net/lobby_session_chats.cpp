@@ -94,8 +94,6 @@ s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMResult_Construct(s3re::ga
                                            std::uint32_t b);             // game/net/lobby_messages.cpp
 s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMRemovePlayerFromGroup_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a,
                                                           std::uint32_t b);  // game/net/lobby_messages.cpp
-std::uint32_t __fastcall Lobby_EqualField4(const void* self, void*,
-                                           const s3re::game::framework::LobbyIdObject* other);  // game/framework/misc_helpers.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t __fastcall LobbyPrivateChatVector_BareResize(::s3re::watcom::VectorBase* self, void*,
@@ -435,9 +433,7 @@ void LeaveUnderSection(LobbySession* session, const lobby::Group* group) {
         std::int32_t i = 0;
         while (static_cast<std::uint32_t>(i) < chats->length) {
             lobby::PrivateChat* const chat = ChatAt(chats, CheckedIndexInline(chats, i));
-            if ((S3RE_CALL(kEqualField4, Lobby_EqualField4)(chat->GetGroup(), nullptr,
-                                                            reinterpret_cast<const framework::LobbyIdObject*>(group)) &
-                 0xFF) != 0) {
+            if ((S3RE_CALL(kEqualField4, LobbyClient_CGroup_IsSame)(chat->GetGroup(), nullptr, group) & 0xFF) != 0) {
                 RemoveChatAt(chats, i);
             } else {
                 ++i;

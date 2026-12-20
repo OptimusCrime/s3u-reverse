@@ -54,8 +54,8 @@ void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::i
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
-wchar_t* __cdecl Crt_wcscpy(wchar_t* to, const wchar_t* from);  // msvc6/crt_misc.cpp
-std::uint32_t __cdecl Crt_wcslen(const wchar_t* text);  // msvc6/crt_misc.cpp
+std::uint16_t* __cdecl Crt_wcscpy(std::uint16_t* to, const std::uint16_t* from);  // msvc6/crt_misc.cpp
+std::uint32_t __cdecl Crt_wcslen(const std::uint16_t* text);  // msvc6/crt_misc.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game::events {
@@ -202,8 +202,7 @@ void ChatEnter(Run& run) {
         std::memcpy(message + 8, &recipients, 4);
         message[5] = static_cast<std::uint8_t>(chat->len);
         const std::uint16_t* const text = chat->ptr != nullptr ? chat->ptr : g_wstringNullBuffer.get();
-        S3RE_CALL(kWcscpy, msvc6::Crt_wcscpy)(reinterpret_cast<wchar_t*>(message + 12),
-                                              reinterpret_cast<const wchar_t*>(text));
+        S3RE_CALL(kWcscpy, msvc6::Crt_wcscpy)(reinterpret_cast<std::uint16_t*>(message + 12), text);
         CallOn<callee::kPushMessage>(thread->toNet, U(message), static_cast<std::uint32_t>(message[2] >> 2), 1);
         // 0x5256bd: show it here too.
         WString copy;
@@ -212,7 +211,7 @@ void ChatEnter(Run& run) {
     }
     // 0x5256ea: close and empty the input.
     thread->chat_open = 0;
-    const std::uint32_t length = S3RE_CALL(kWcslen, msvc6::Crt_wcslen)(reinterpret_cast<const wchar_t*>(g_setupWideText.get()));
+    const std::uint32_t length = S3RE_CALL(kWcslen, msvc6::Crt_wcslen)(g_setupWideText.get());
     chat->AssignChars(g_setupWideText.get(), length);
     thread->chat_dirty = 1;
 }

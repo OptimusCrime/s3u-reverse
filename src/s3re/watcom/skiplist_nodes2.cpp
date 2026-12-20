@@ -415,7 +415,7 @@ NodeRun RunNode(NewNodeFn fn, const std::uint8_t* initialNode, std::int32_t leve
                     run.vectorDwords.push_back(reinterpret_cast<const std::uint32_t*>(v->data)[k]);
                 }
             }
-            msvc6::GameOperatorDelete(reinterpret_cast<void*>(v->data));
+            msvc6::GameOperatorDelete(v->data);
             std::memset(run.node + 4 + offsetof(VectorBase, data), 1, 4);  // compared as "a block"
         }
     }

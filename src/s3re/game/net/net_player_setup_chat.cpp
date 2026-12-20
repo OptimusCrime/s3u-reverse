@@ -68,7 +68,7 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::msvc6 {
 void __cdecl Std_Xlen();                                                                 // msvc6/std_xthrow.cpp
-std::size_t __cdecl Crt_wcslen(const wchar_t* text);                                     // msvc6/crt_misc.cpp
+std::size_t __cdecl Crt_wcslen(const std::uint16_t* text);                                     // msvc6/crt_misc.cpp
 }  // namespace s3re::msvc6
 namespace s3re::watcom {
 struct UShortVectorBase;
@@ -239,7 +239,7 @@ void __fastcall DirkPlayer_TypeChatKey(DirkPlayer* self, void*, std::uint32_t ch
     if (key == kKeyClear) {
         const std::uint16_t* const text = g_setupWideText.get();
         const std::uint32_t length = static_cast<std::uint32_t>(
-            S3RE_CALL(kWcslen, msvc6::Crt_wcslen)(reinterpret_cast<const wchar_t*>(text)));
+            S3RE_CALL(kWcslen, msvc6::Crt_wcslen)(text));
         (&line)->AssignChars(text, length);
         if (setup->IsLocal() != 0) {
             S3RE_CALL(kKeysBareResize, watcom::UShortVectorBareResize)(keys,

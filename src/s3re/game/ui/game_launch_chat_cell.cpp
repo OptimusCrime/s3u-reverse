@@ -53,7 +53,7 @@ namespace s3re::msvc6 {
 // msvc6/crt_heap.cpp
 std::uint32_t __cdecl Crt_OperatorDelete(void* block);
 // msvc6/crt_misc.cpp
-std::size_t __cdecl Crt_wcslen(const wchar_t* text);
+std::size_t __cdecl Crt_wcslen(const std::uint16_t* text);
 // msvc6/wstring.cpp
 void __fastcall WString_Destroy(WString* self, void* edx);
 }  // namespace s3re::msvc6
@@ -188,7 +188,7 @@ std::uint32_t __fastcall CGameLaunchDialog_OnChatCell(CGameLaunchDialog* self, v
                         ->CompareChars(0, frame.line.len, TextOrEmpty(frame.typed), frame.typed.len)) != 0) {
                 // 0x48d7a0: the difference as keys.
                 const std::uint16_t* clearText = &g_setupWideText.get()[0];
-                const std::uint32_t clearLength = S3RE_CALL(kWcslen, msvc6::Crt_wcslen)(reinterpret_cast<const wchar_t*>(clearText));
+                const std::uint32_t clearLength = S3RE_CALL(kWcslen, msvc6::Crt_wcslen)(clearText);
                 if (static_cast<std::uint32_t>(static_cast<msvc6::WString*>(&frame.typed)
                                                    ->CompareChars(0, frame.typed.len, clearText, clearLength)) == 0) {
                     TypeKey(kKeyClear);

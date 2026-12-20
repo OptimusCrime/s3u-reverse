@@ -306,10 +306,24 @@ S3RE_HOOK(0x005dc780, LobbyClient_CPrivateChat_Equal, decltype(&LobbyClient_CPri
 // Purpose: two private chats are the same when they are with the same
 // player.
 std::uint32_t __fastcall LobbyClient_CPrivateChat_Equal(lobby::PrivateChat* self, void* /*edx*/, std::uint32_t other) {
-    return S3RE_CALL(kEqualField4, Lobby_EqualField4)(
-        &self->partner, nullptr,
-        reinterpret_cast<const s3re::game::framework::LobbyIdObject*>(&AsPointer<PrivateChat>(other)->partner));
+    return S3RE_CALL(kEqualField4, LobbyClient_CPlayer_IsSame)(&self->partner, nullptr,
+                                                               &AsPointer<PrivateChat>(other)->partner);
 }
+
+// Lobby::EqualField4 (0x606ac0) under the record classes that compare by
+// their id at +4 (S3RE_FOLDED, game/call.h): AL = equal ids, the upper
+// bytes of EAX those of this +4.
+// Purpose: Whether two group records are the same group.
+std::uint32_t __fastcall LobbyClient_CGroup_IsSame(const lobby::Group* self, void*, const lobby::Group* other) {
+    return (self->id & 0xffffff00u) | (self->id == other->id ? 1u : 0u);
+}
+S3RE_FOLDED(0x00606ac0, Lobby_EqualField4, LobbyClient_CGroup_IsSame);
+
+// Purpose: Whether two player records are the same player.
+std::uint32_t __fastcall LobbyClient_CPlayer_IsSame(const lobby::Player* self, void*, const lobby::Player* other) {
+    return (self->id & 0xffffff00u) | (self->id == other->id ? 1u : 0u);
+}
+S3RE_FOLDED(0x00606ac0, Lobby_EqualField4, LobbyClient_CPlayer_IsSame);
 
 // ---------------------------------------------------------------------------
 // CStatusMessage

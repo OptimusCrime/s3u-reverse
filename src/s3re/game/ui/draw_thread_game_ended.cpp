@@ -199,7 +199,7 @@ void UnwindFrame(Frame& frame, int state) {
     while (state >= 0) {
         const FrameUnwind& entry = kUnwindMap[state];
         if (entry.slot == nullptr) {
-            msvc6::GameOperatorDelete(reinterpret_cast<std::uintptr_t>(frame.allocation));
+            msvc6::GameOperatorDelete(frame.allocation);
         } else {
             CallThis(entry.destroy, &(frame.*entry.slot));
         }

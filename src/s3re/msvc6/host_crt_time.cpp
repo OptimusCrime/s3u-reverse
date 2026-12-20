@@ -35,6 +35,7 @@
 #include "game/texts.h"
 #include "host/host_mode.h"
 #include "log.h"
+#include "msvc6/crt_tm.h"
 #include "msvc6/host_crt.h"
 #include "test/difftest.h"
 
@@ -48,20 +49,7 @@
 
 namespace s3re::msvc6 {
 
-// The MSVC 6 struct tm (the same as today's). Outside the anonymous
-// namespace: msvc6/crt_time.cpp calls HostCrt_Strftime (S3RE_CALL).
-struct Msvc6Tm {
-    std::int32_t sec;
-    std::int32_t min;
-    std::int32_t hour;
-    std::int32_t mday;
-    std::int32_t mon;
-    std::int32_t year;
-    std::int32_t wday;
-    std::int32_t yday;
-    std::int32_t isdst;
-};
-static_assert(sizeof(Msvc6Tm) == 0x24);
+// The MSVC 6 struct tm is msvc6/crt_tm.h's Msvc6Tm.
 static_assert(sizeof(std::tm) == sizeof(Msvc6Tm));
 
 namespace {

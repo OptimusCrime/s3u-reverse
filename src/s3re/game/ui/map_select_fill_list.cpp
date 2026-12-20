@@ -77,10 +77,9 @@
 
 // The functions called here.
 namespace s3re::msvc6 {
-struct CrtTm;
 struct Msvc6Tm;
 s3re::msvc6::Msvc6Tm* __cdecl HostCrt_Localtime(const std::int32_t* timer);  // 0x61f547
-std::uint32_t __cdecl Crt_strftime(char* buffer, std::uint32_t max, const char* format, const s3re::msvc6::CrtTm* time);  // 0x62082c
+std::uint32_t __cdecl Crt_strftime(char* buffer, std::uint32_t max, const char* format, const s3re::msvc6::Msvc6Tm* time);  // 0x62082c
 }  // namespace s3re::msvc6
 
 namespace s3re::msvc6 {
@@ -321,9 +320,9 @@ bool NamedAfterItsGame(watcom::StringVector& found, std::uint32_t i, const filef
 
 // EH states 38..41.
 void AddSave(CMapSelectDialog* self, Locals& l, std::uint32_t i, const fileformats::SaveHeaderChunk* header) {
-    const std::uint32_t* const time = &header->save_time;
-    const std::uint32_t tm = reinterpret_cast<std::uint32_t>(S3RE_CALL(kLocaltime, msvc6::HostCrt_Localtime)(reinterpret_cast<const std::int32_t*>(time)));
-    S3RE_CALL(kStrftime, msvc6::Crt_strftime)(l.date, kDateBytes, texts::kDateFormat.c_str(), reinterpret_cast<const s3re::msvc6::CrtTm*>(tm));
+    const std::int32_t* const time = &header->save_time;
+    const msvc6::Msvc6Tm* const tm = S3RE_CALL(kLocaltime, msvc6::HostCrt_Localtime)(time);
+    S3RE_CALL(kStrftime, msvc6::Crt_strftime)(l.date, kDateBytes, texts::kDateFormat.c_str(), tm);
     l.times.AppendFrom(time);
     self->file_names.Append(l.found.At(i));
     String shown;

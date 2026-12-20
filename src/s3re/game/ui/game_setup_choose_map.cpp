@@ -298,7 +298,7 @@ CMapSelectDialog* NewMapSelectDialog(CGameSetupDialog* self) {
         built = true;
     } __finally {
         if (!built) {
-            msvc6::GameOperatorDelete(reinterpret_cast<std::uintptr_t>(memory));
+            msvc6::GameOperatorDelete(memory);
         }
     }
     return dialog;
