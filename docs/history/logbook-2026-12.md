@@ -3,6 +3,95 @@
 Session entries moved out of `LOGBOOK.md`, newest first. Nothing here is
 current: the plan is in `LOGBOOK.md`. Search it (`grep`), don't read it whole.
 
+### 2026-12-17 (81): vectors, interfaces, DirectPlay and the lobby typed
+
+"Ordinary C++" went from 65.6% to 68.5% of the functions (unchecked casts
+5,117 -> 4,350, calls by table slot 377 -> 13). Seven code batches:
+
+- **Vectors** know their elements' class (`watcom::ValueVector<T>`);
+  **virtual calls** go through interfaces (`Virtual().Method()`).
+- **DirectPlay** (`framework/direct_play.h`), its sessions and players;
+  `msvc6::DynamicCast<T>` for all dynamic casts.
+- **Calls through local wrappers** (`Call(CallAddress(S3RE_CALL(..)), ..)`)
+  became typed calls and methods: 333 + 207. They had hidden their casts, so
+  the percentage fell for a moment.
+- **The lobby:** `lobby::MessageHandler` (the session's part at +0x48),
+  `lobby::GroupRecord` for group entries, strings and groups as parameters.
+- **New scripts** in `tools/typing/`: `tomethod.py`, `bufobj.py`, hints for
+  parameters and results in `infer2.py`. About 410 declarations were typed by
+  inference; read its picks, some name a wrong class.
+- **Evidence:** every batch had the emulator specs of the changed functions (0
+  mismatches) and its in-process tests; at the end all 14 whole-game checks
+  of the direct build with its 11 menu scripts passed (the final code).
+- `LobbyGroup_MatchOriginal` failed once: it compared the build number of an
+  emptied group, which the original's CGroupInfo constructor 0x5e2d20 never
+  writes. Those bytes are left out now. In Release the test still fails, on
+  another difference (`docs/todo/readability.md`).
+- The five slow emulator specs (CGraphicsData_Open, CDrawer_DrawPanel,
+  CDrawer_DrawFrame, CLogicThread_SaveGame, CLogicThread_PrepareDrawData)
+  still have no complete recorded pass.
+- `build/x86-directm` (the whole-game checks' program) is a copy of
+  `build/x86-direct`'s output: building it writes to `x86-direct`, so copy
+  `s3re.exe` and `s3re.map` over before running the checks.
+
+**Decided by the user (evening of 2026-12-17):** work on through the night
+with subagents, one at a time, at this session's token pace; first get rid
+of the dynamic access (this stage), 64-bit after that. The agents' guide:
+`docs/tools/stage4_batches.md`. Estimate given for the rest of the stage: 25
+to 50 hours at this session's pace.
+
+**Next time:** (1) the
+files with most casts: `lobby_text_reply.cpp`, `console_thread_small.cpp`,
+`lobby_session_logout.cpp`, `lobby_group.cpp`, `console_enter_state.cpp`;
+the sender of the lobby's messages is a `Lobby::CAddress*` kept as a number;
+(2) the 262 calls with hand-written types; (3) slot calls through local
+helpers that `idiomatic.py` doesn't see (`waitable_bag.h`,
+`drawer_lifetime.cpp`, `draw_thread_steps.cpp`,
+`net_thread_acknowledge.cpp`, `drawer_stop_video.cpp`,
+`menu_drawer_video.cpp`); (4) the drawer's surface slots: no caller in our
+code reads the result of ReleaseSurfaces, Shutdown or
+SetConfiguredDisplayMode; `Initialize`'s is kept by the draw thread, and
+RestoreSurfaces, ReleasePalettes, CreateSurfaces and InitSurfaces hand theirs
+on, so follow those first; (5) the slow emulator specs with `--full`.
+
+### 2026-12-17 (80): checks passed, progress page, whole-tree typing
+
+- All 14 whole-game checks of the direct build passed on 926b6346
+  (`build/allchkm.sh`); session 79's three commits are pushed.
+- The computer player's agents: slot 8 (`Run`), `AI_RunMilitary`, the expand
+  agent's `MakeBuildOrders` and `BLACK_BOARD_NOTE::ReportToRequester` return
+  nothing (no caller in S3.EXE reads EAX). Slots 3 and 4 keep their result:
+  the original's dispatch loop reads AX. `LOCAL_WARE_REQUEST_AGENT::WorkOnNote`
+  returns just 100; its test and spec compare AX. Evidence: 24/24 in-process
+  tests, the emulator specs with 0 mismatches. No whole-game check yet.
+
+- **Progress page:** "Ordinary C++" on `docs/progress.html` (user request)
+  shows how much code still reaches memory by address or calls by table
+  slot; `tools/idiomatic.py` measures it. 49.4% of the functions were
+  ordinary C++ when stage 4 started, 65.6% now.
+- **Whole-tree conversions** (`tools/typing/`, list and leftovers in
+  `docs/standalone_plan.md`): useless casts, inferred types, real base
+  classes, calls with real signatures, test code out of the direct build.
+  Unchecked casts 7,370 -> 5,117, hand-written call types 1,400 -> 288 since
+  the start of stage 4.
+- **`tools/code_diff.py`** compares the machine code before and after, so
+  only functions that really changed need tests. Emulator: 0 mismatches
+  (it caught one bug of ours: an overload that called itself, so that is
+  a build error now). The five slow specs have no recorded pass.
+- Four in-process tests fail in Release only, also before today's work
+  (`docs/todo/readability.md`).
+- Two pushed commits (1c541865, 6d47439e) don't build as `direct-release`;
+  d8ca58d4 fixed it.
+- Whole-game checks on 9971b2cf: all 14 pass, and the 11 menu scripts.
+
+**Next time:** (1) the vectors as templates with typed elements; (2) the
+calls by table slot, one interface struct per class; (3) the drawer's
+surface slots: the results of 4, 5, 6, 11 and 12 look like leftovers (the
+base class's Disconnect, SetDisplayMode and PlayVideo ignore them); still
+to check are the callers of 3, 7, 8, 9 and 10. `CSurface::RestoreIfLost`
+returns a real 0/1. (4) The emulator's slow specs with `--full` (skipped
+at the user's request on 2026-12-17).
+
 ### 2026-12-16 (79): typed calls, and four bugs our own conversion made
 
 Stage 4 went on: calls that described a function with a hand-written type

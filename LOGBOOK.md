@@ -20,7 +20,7 @@ replay, savegame, random map and menus are identical to the original
 are all our own; only the numbers of the tables come from the user's
 game, through `s3re_data.dat`.
 
-**Stage 4 (idiomatic C++) is under way:** 81.90% of the functions are
+**Stage 4 (idiomatic C++) is under way:** 82.41% of the functions are
 ordinary C++ (`tools/idiomatic.py`, `docs/progress.html`). Vectors know their
 elements' class, virtual calls go through interfaces, classes have real
 methods. Batches run as subagents by `docs/tools/stage4_batches.md`.
@@ -167,6 +167,49 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
   classes by default; they might be library code.
 
 ## Session log (recent sessions; older ones in docs/history/)
+
+### 2026-12-20 (84): sweeps 5 to 7 by subagents, user away
+
+The user left for ~5 hours ("continue without any input"). Four batches, one
+subagent at a time (`docs/tools/stage4_batches.md`); after each, all 14
+whole-game checks of the direct build with the 11 menu scripts
+(`build/allchkm.sh`, idle machine, `x86-direct` copied to `x86-directm`).
+
+| Commit | Batch | Measure after |
+|---|---|---|
+| 57894cbf | sweep 5, second pass: `Lobby_EqualField4` aliases per class (`LobbyClient_CGroup_IsSame`/`CPlayer_IsSame`), one `msvc6::Msvc6Tm` (`msvc6/crt_tm.h`), `save_time` a time_t and `localtime` results typed, CEventFile's stream fields typed, `Crt_wcslen`/`wcscpy` take `std::uint16_t`. 263/254 tests, 0 failed; no hook-build replacement changed (only the 4 slow specs ran, not counted); direct build 31 changed (9 call the aliases). All 14 checks + 11 menu scripts passed | 82.06% |
+| a7c9ebb1 | sweep 6, first pass: `ai::AiVector<T>` (hunter/catapult vectors), zlib function-pointer fields, most numeric `GameOperatorDelete` callers typed (`NewObject` template in ui_list_parts). 1263/1254 tests, 0 failed; 4 + 44 specs by name, 0 mismatches (`png_zalloc` hit its budget: not counted); `CGameSetupDialog_OnTeamSetupSelected` changed without a spec. All 14 + 11 passed | 82.27% |
+| da3ec027 | sweep 6, second pass: `CSoundData::primary` a `CDirectSoundBuffer*`, `ControlDrawState<Control>` in ui_image_draws, PNG palettes `PngColor*`, zlib state/blocks/hufts typed, `CLogicThread::timer`, PaintLib `CBmp*`. 239/237 tests; 11 specs `--changed` + ~150 by name, 0 mismatches. All 14 + 11 passed | 82.35% |
+| 705a2a04 | sweep 6 third / sweep 7 first pass: **execute_types settled** (below); `DecoderState` merged into `CPicDecoder`; `AsHandle`/`AsStructured` gone (win32_internet, structured exception). 73/72 tests; specs 0 mismatches, `--self-test` 60/60; `CNetThread_OnNetAnnounce` changed without a spec. 13 of 14 checks + 11 menu scripts passed; the lobby feature check stalled once (below), two reruns alone passed | 82.41% |
+
+- **Finding (705a2a04):** `NetThread::execute_types` holds
+  `WCPtrSortedVector<CExecuteType>`; CExecuteType is a 12-byte object
+  {command block, sender, sequence} with **no vtable** (the old `vtable`
+  field at +0 was wrong); 0x5dc820 is the CStatusMessage constructor folded
+  with CExecuteType's; 0x49d980 (`Net_DeletePointee`) is ~CExecuteType folded
+  with ~CAcknowledgeType, 0x46db20 their folded scalar deleting destructor.
+  New `net::OwnedBlock` base in `net_help_layout.h`.
+- **One-off lobby stall (705a2a04):** our run stopped at the lobby script's
+  invite step on an idle machine; two reruns passed. Third one-off host-mode
+  failure in two days (backlog, `docs/todo/known-differences.md`);
+  `build/allchkm.sh` now keeps each check's s3re.log (`build/all-<name>.log`)
+  so the next one can be read.
+- The `std::uintptr_t` overload of `GameOperatorDelete` stays: 3 callers
+  (a skip-list node interior; the connection dialog's slot6c/slot78 whose low
+  byte is the allocator byte: sweep 8).
+- Tooling: `declare_callees.py` regenerating `vtable_callees.h` drops
+  `NoOp_ret4`/`NoOp_ret8` (naked) and breaks the build; edited by hand
+  (todo note).
+- Sweep 6 is nearly exhausted: the remaining `infer2.py --fields` picks are
+  vtable words (sweep 9) or fields of mixed type.
+
+**Next time:** sweep 7 on (`docs/todo/stage4_cast_patterns.md`): `CFileNotFound`
+into a header, its constructor/Describe typed in all five files (virtual
+base); `NetPendingPacket` -> `CAnnounceType`, merged with `AnnounceRecord`;
+rename 0x49d980 to `CExecuteType::~CExecuteType` (inventory, tests, specs);
+`DropRequest`, the duplicate records (`RepeatRecord`, paintlib's
+`DataSource`); then `inherit.py` for real bases. Then sweep 8 (exception
+column, user decision 2026-12-19).
 
 ### 2026-12-19 (83): stage 4 batches by subagents
 
@@ -333,92 +376,3 @@ WCSkipNonTempBase_Destroy 0x423a10; `fileformats::SkipListDict` deriving from
 COffscreenSurface`; `CConsoleThread`'s virtual bases; (6) the older list in
 the session 81 entry (262 -> 250 calls with hand-written types, slot calls
 through helpers, drawer surface slots, slow emulator specs with `--full`).
-
-### 2026-12-17 (81): vectors, interfaces, DirectPlay and the lobby typed
-
-"Ordinary C++" went from 65.6% to 68.5% of the functions (unchecked casts
-5,117 -> 4,350, calls by table slot 377 -> 13). Seven code batches:
-
-- **Vectors** know their elements' class (`watcom::ValueVector<T>`);
-  **virtual calls** go through interfaces (`Virtual().Method()`).
-- **DirectPlay** (`framework/direct_play.h`), its sessions and players;
-  `msvc6::DynamicCast<T>` for all dynamic casts.
-- **Calls through local wrappers** (`Call(CallAddress(S3RE_CALL(..)), ..)`)
-  became typed calls and methods: 333 + 207. They had hidden their casts, so
-  the percentage fell for a moment.
-- **The lobby:** `lobby::MessageHandler` (the session's part at +0x48),
-  `lobby::GroupRecord` for group entries, strings and groups as parameters.
-- **New scripts** in `tools/typing/`: `tomethod.py`, `bufobj.py`, hints for
-  parameters and results in `infer2.py`. About 410 declarations were typed by
-  inference; read its picks, some name a wrong class.
-- **Evidence:** every batch had the emulator specs of the changed functions (0
-  mismatches) and its in-process tests; at the end all 14 whole-game checks
-  of the direct build with its 11 menu scripts passed (the final code).
-- `LobbyGroup_MatchOriginal` failed once: it compared the build number of an
-  emptied group, which the original's CGroupInfo constructor 0x5e2d20 never
-  writes. Those bytes are left out now. In Release the test still fails, on
-  another difference (`docs/todo/readability.md`).
-- The five slow emulator specs (CGraphicsData_Open, CDrawer_DrawPanel,
-  CDrawer_DrawFrame, CLogicThread_SaveGame, CLogicThread_PrepareDrawData)
-  still have no complete recorded pass.
-- `build/x86-directm` (the whole-game checks' program) is a copy of
-  `build/x86-direct`'s output: building it writes to `x86-direct`, so copy
-  `s3re.exe` and `s3re.map` over before running the checks.
-
-**Decided by the user (evening of 2026-12-17):** work on through the night
-with subagents, one at a time, at this session's token pace; first get rid
-of the dynamic access (this stage), 64-bit after that. The agents' guide:
-`docs/tools/stage4_batches.md`. Estimate given for the rest of the stage: 25
-to 50 hours at this session's pace.
-
-**Next time:** (1) the
-files with most casts: `lobby_text_reply.cpp`, `console_thread_small.cpp`,
-`lobby_session_logout.cpp`, `lobby_group.cpp`, `console_enter_state.cpp`;
-the sender of the lobby's messages is a `Lobby::CAddress*` kept as a number;
-(2) the 262 calls with hand-written types; (3) slot calls through local
-helpers that `idiomatic.py` doesn't see (`waitable_bag.h`,
-`drawer_lifetime.cpp`, `draw_thread_steps.cpp`,
-`net_thread_acknowledge.cpp`, `drawer_stop_video.cpp`,
-`menu_drawer_video.cpp`); (4) the drawer's surface slots: no caller in our
-code reads the result of ReleaseSurfaces, Shutdown or
-SetConfiguredDisplayMode; `Initialize`'s is kept by the draw thread, and
-RestoreSurfaces, ReleasePalettes, CreateSurfaces and InitSurfaces hand theirs
-on, so follow those first; (5) the slow emulator specs with `--full`.
-
-### 2026-12-17 (80): checks passed, progress page, whole-tree typing
-
-- All 14 whole-game checks of the direct build passed on 926b6346
-  (`build/allchkm.sh`); session 79's three commits are pushed.
-- The computer player's agents: slot 8 (`Run`), `AI_RunMilitary`, the expand
-  agent's `MakeBuildOrders` and `BLACK_BOARD_NOTE::ReportToRequester` return
-  nothing (no caller in S3.EXE reads EAX). Slots 3 and 4 keep their result:
-  the original's dispatch loop reads AX. `LOCAL_WARE_REQUEST_AGENT::WorkOnNote`
-  returns just 100; its test and spec compare AX. Evidence: 24/24 in-process
-  tests, the emulator specs with 0 mismatches. No whole-game check yet.
-
-- **Progress page:** "Ordinary C++" on `docs/progress.html` (user request)
-  shows how much code still reaches memory by address or calls by table
-  slot; `tools/idiomatic.py` measures it. 49.4% of the functions were
-  ordinary C++ when stage 4 started, 65.6% now.
-- **Whole-tree conversions** (`tools/typing/`, list and leftovers in
-  `docs/standalone_plan.md`): useless casts, inferred types, real base
-  classes, calls with real signatures, test code out of the direct build.
-  Unchecked casts 7,370 -> 5,117, hand-written call types 1,400 -> 288 since
-  the start of stage 4.
-- **`tools/code_diff.py`** compares the machine code before and after, so
-  only functions that really changed need tests. Emulator: 0 mismatches
-  (it caught one bug of ours: an overload that called itself, so that is
-  a build error now). The five slow specs have no recorded pass.
-- Four in-process tests fail in Release only, also before today's work
-  (`docs/todo/readability.md`).
-- Two pushed commits (1c541865, 6d47439e) don't build as `direct-release`;
-  d8ca58d4 fixed it.
-- Whole-game checks on 9971b2cf: all 14 pass, and the 11 menu scripts.
-
-**Next time:** (1) the vectors as templates with typed elements; (2) the
-calls by table slot, one interface struct per class; (3) the drawer's
-surface slots: the results of 4, 5, 6, 11 and 12 look like leftovers (the
-base class's Disconnect, SetDisplayMode and PlayVideo ignore them); still
-to check are the callers of 3, 7, 8, 9 and 10. `CSurface::RestoreIfLost`
-returns a real 0/1. (4) The emulator's slow specs with `--full` (skipped
-at the user's request on 2026-12-17).

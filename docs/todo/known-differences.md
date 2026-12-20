@@ -27,6 +27,16 @@ needs a decision.
   keep it (and a crash dump). With the startup hang above, two one-off
   host-mode failures in two days: watch for a pattern.
 
+- **One lobby-script stall in host mode (seen once, 2026-12-20, 705a2a04):**
+  `allchkm.sh`'s lobby feature check, our direct build stopped at the
+  script's `/s3re invite` step (no 'lobby-script: done'; the server logs end
+  there, the peer bot's private chat never opened), on an idle machine; the
+  original finished. Two reruns alone passed. Same step as the heap bug
+  of 1dbf1136 (fixed by `msvc6/host_crt_heap.cpp`), which failed twice in
+  a row. The log was overwritten; `build/allchkm.sh` now keeps every check's
+  s3re.log as `build/all-<name>.log`. Third one-off host-mode failure in
+  two days.
+
 - **HostCrtFiles_MatchOriginal fails (seen 2026-12-19, also without that
   day's changes):** one file's times differ by exactly 3600 s between the
   original and the host (`d.sav` 1919287800 vs 1919284200; `e.sav` equal),
