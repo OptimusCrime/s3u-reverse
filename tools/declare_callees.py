@@ -343,7 +343,10 @@ def declaration(address, registrations):
     """(function namespace, declaration line, forward-declared types, qualified name, headers to include)."""
     if address not in registrations:
         raise NotDeclarable(f"0x{address:08x}: no registration")
-    macro, idents, relpath = registrations[address][0]
+    # A folded function's other names (S3RE_FOLDED) can come first in the walk;
+    # the function's own registration (its hook) is the one the tables name.
+    own = [r for r in registrations[address] if r[0] != "S3RE_FOLDED"]
+    macro, idents, relpath = (own or registrations[address])[0]
     name = idents[-1]
     path = os.path.join(ROOT, relpath)
     sig, stack = find_definition(name, path)

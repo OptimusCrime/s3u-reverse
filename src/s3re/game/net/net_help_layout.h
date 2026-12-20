@@ -62,30 +62,36 @@ struct CExecuteType : OwnedBlock {
 };
 static_assert(sizeof(CExecuteType) == 0xc);
 
-// A packet we sent, with a flag and a counter for each of the 20 players.
-struct NetPendingPacket {
-    std::uint8_t* data;                     // +0x00 the packet (owned)
-    std::uint8_t acknowledged[20];    // +0x04 1: acknowledged or not in the game
-    std::uint8_t resends[20];         // +0x18
-    std::uint32_t sent_time;                // +0x2c
+// An announce we sent, kept until every player acknowledged it (the
+// elements of CNetThread +0x198, a WCPtrSortedVector<CAnnounceType>; was
+// "NetPendingPacket", our name, before its constructor 0x49d820 and the
+// class's operator< / == 0x49d900 / 0x49d940 were seen side by side in
+// nethelp.cpp). With a flag and a counter for each of the 20 players.
+struct CAnnounceType {
+    std::uint8_t* data;              // +0x00 the announce packet (owned; sender +4, sequence +5, ExecuteStep +6)
+    std::uint8_t acknowledged[20];   // +0x04 1: acknowledged or not in the game
+    std::uint8_t resends[20];        // +0x18
+    std::uint32_t sent_time;         // +0x2c
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Acknowledge(std::uint32_t player);
-    s3re::game::net::NetPendingPacket* Construct(std::uint8_t* data, std::uint32_t time, const std::uint8_t* present);
+    s3re::game::net::CAnnounceType* Construct(std::uint8_t* data, std::uint32_t time, const std::uint8_t* present);
     void CountResend(std::uint32_t player);
+    std::uint32_t Equal(s3re::game::net::CAnnounceType* other);
     void FreeData();
     std::uint32_t IsAcknowledged(std::uint32_t player);
+    std::uint32_t Less(s3re::game::net::CAnnounceType* other);
     std::uint32_t Resends(std::uint32_t player);
     std::uint32_t GetSentTime() const;
     // </generated methods>
 };
-static_assert(offsetof(NetPendingPacket, resends) == 0x18);
-static_assert(sizeof(NetPendingPacket) == 0x30);
+static_assert(offsetof(CAnnounceType, resends) == 0x18);
+static_assert(sizeof(CAnnounceType) == 0x30);
 
 #pragma pack(pop)
 
 }  // namespace s3re::game::net
 
-#include "game/net/net_pending_packet_methods.h"
+#include "game/net/announce_type_methods.h"
 #include "game/net/request_type_methods.h"
 #include "game/net/execute_type_methods.h"

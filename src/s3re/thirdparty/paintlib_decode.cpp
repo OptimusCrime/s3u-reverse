@@ -102,7 +102,7 @@ std::int32_t __cdecl HostCrt_Fclose(Msvc6File* file);                       // m
 namespace s3re::thirdparty {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-void* __fastcall CFileSource_Construct(s3re::thirdparty::CFileSource* self, void*);                                          // paintlib2.cpp
+s3re::thirdparty::CFileSource* __fastcall CFileSource_Construct(s3re::thirdparty::CFileSource* self, void*);                                          // paintlib2.cpp
 std::int32_t __fastcall CPicDecoder_CalcDestBPP(s3re::thirdparty::CPicDecoder* self, void*, std::int32_t srcBpp);            // paintlib.cpp
 CTextException* __fastcall CTextException_Construct(s3re::thirdparty::CTextException* self, void*, std::int32_t code, const char* text);  // paintlib2.cpp
 PngStruct* __cdecl png_create_read_struct(const char* version, void* errorPtr, void* errorFn,
@@ -119,10 +119,6 @@ using game::g_paintlibTraceLevel;
 // CPicDecoder / CPNGDecoder's fields (paintlib.cpp, paintlib_make_bmp.cpp).
 
 namespace {
-// A CDataSource / CFileSource as MakeBmpFromFile sees it: its vtable.
-struct DataSource {
-    const std::uintptr_t* vtable;  // 0x00
-};
 struct TextExceptionObject {
     std::uint32_t vtable;
     std::int32_t code;
@@ -183,10 +179,10 @@ S3RE_CODE_CONSTANT std::uintptr_t kCxxThrowException = S3RE_CODE(0x0061f027, Crt
 constexpr std::uintptr_t kFopen = 0x00621543;
 constexpr std::uintptr_t kFclose = 0x00621459;
 
-using SourceOpenFn = std::int32_t(__fastcall*)(DataSource* self, void* edx, const char* name);
-using SourceVoidFn = void(__fastcall*)(DataSource* self, void* edx);
-using SourceDeleteFn = void*(__fastcall*)(DataSource* self, void* edx, std::uint32_t flags);
-using DecoderMakeBmpFn = void(__fastcall*)(CPicDecoder* self, void* edx, DataSource* source, CBmp* bitmap,
+using SourceOpenFn = std::int32_t(__fastcall*)(CFileSource* self, void* edx, const char* name);
+using SourceVoidFn = void(__fastcall*)(CFileSource* self, void* edx);
+using SourceDeleteFn = void*(__fastcall*)(CFileSource* self, void* edx, std::uint32_t flags);
+using DecoderMakeBmpFn = void(__fastcall*)(CPicDecoder* self, void* edx, CDataSource* source, CBmp* bitmap,
                                            std::int32_t bppWanted);
 using ExceptionConstructFn = void*(__fastcall*)(void* self, void* edx, std::int32_t code, const char* text);
 using ThrowFn = void(__stdcall*)(void* object, const void* throwInfo);
@@ -344,14 +340,14 @@ void Trace(const char* text, std::int32_t minimum) {
 
 // new CFileSource (0x5a4a81..0x5a4aa4): the block is deleted when the
 // constructor throws (the original's EH state 1); null without memory.
-DataSource* NewFileSource() {
-    void* const block = msvc6::GameOperatorNew(kFileSourceBytes);
+CFileSource* NewFileSource() {
+    auto* const block = static_cast<CFileSource*>(msvc6::GameOperatorNew(sizeof(CFileSource)));
     if (block == nullptr) {
         return nullptr;
     }
-    DataSource* source = nullptr;
+    CFileSource* source = nullptr;
     __try {
-        source = static_cast<DataSource*>(S3RE_CALL(kCFileSourceConstruct, CFileSource_Construct)(static_cast<s3re::thirdparty::CFileSource*>(block), nullptr));
+        source = S3RE_CALL(kCFileSourceConstruct, CFileSource_Construct)(block, nullptr);
     } __finally {
         if (_abnormal_termination()) {
             msvc6::GameOperatorDelete(block);
@@ -375,8 +371,8 @@ DataSource* NewFileSource() {
 
 // The try block of MakeBmpFromFile (0x5a4a81..0x5a4b5d); `source` is the
 // function's local, which the catch block reads.
-void DecodeFile(CPicDecoder* self, const char* fileName, CBmp* bitmap, std::int32_t bppWanted, DataSource** source) {
-    DataSource* const created = NewFileSource();
+void DecodeFile(CPicDecoder* self, const char* fileName, CBmp* bitmap, std::int32_t bppWanted, CFileSource** source) {
+    CFileSource* const created = NewFileSource();
     *source = created;
     const std::int32_t error =
         reinterpret_cast<FileSourceVirtuals*>(created)->Open(fileName);
@@ -387,7 +383,7 @@ void DecodeFile(CPicDecoder* self, const char* fileName, CBmp* bitmap, std::int3
     reinterpret_cast<FileSourceVirtuals*>(created)->Close();
 }
 
-void DeleteSource(DataSource* source) {
+void DeleteSource(CFileSource* source) {
     if (source != nullptr) {
         reinterpret_cast<FileSourceVirtuals*>(source)->DeletingDestructor(1);
     }
@@ -430,7 +426,7 @@ void __fastcall CPicDecoder_MakeBmpFromFile(CPicDecoder* self, void* /*edx*/, co
     char message[kMessageBytes];
     msvc6::Sprintf(message, game::texts::kPaintlibDecodingFile, fileName);
     Trace(message, kDecodingTraceLevel);
-    DataSource* source = nullptr;
+    CFileSource* source = nullptr;
     bool exception = false;
     __try {
         __try {
@@ -870,15 +866,15 @@ void __cdecl StubDelete(void* block) {
     S3RE_CALL(calls::kFree, msvc6::HostCrt_Free)(block);
 }
 
-DataSource* __fastcall StubSourceDelete(DataSource* self, void*, std::uint32_t flags) {
+CFileSource* __fastcall StubSourceDelete(CFileSource* self, void*, std::uint32_t flags) {
     Record(kSourceDelete, BlockRelation(self), flags);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
     }
     return self;
 }
-void __fastcall StubSourceClose(DataSource* self, void*) { Record(kSourceClose, BlockRelation(self)); }
-std::int32_t __fastcall StubSourceOpen(DataSource* self, void*, const char* name) {
+void __fastcall StubSourceClose(CFileSource* self, void*) { Record(kSourceClose, BlockRelation(self)); }
+std::int32_t __fastcall StubSourceOpen(CFileSource* self, void*, const char* name) {
     Record(kSourceOpen, BlockRelation(self), name == g_fileCase->fileName ? 1 : 0);
     return g_fileCase->openResult;
 }
@@ -887,14 +883,14 @@ const std::uintptr_t kFakeSourceVtable[4] = {
     reinterpret_cast<std::uintptr_t>(&StubSourceDelete), 0, reinterpret_cast<std::uintptr_t>(&StubSourceClose),
     reinterpret_cast<std::uintptr_t>(&StubSourceOpen)};
 
-DataSource* __fastcall StubSourceConstruct(void* self, void*) {
-    auto* const source = static_cast<DataSource*>(self);
-    source->vtable = kFakeSourceVtable;
+CFileSource* __fastcall StubSourceConstruct(CFileSource* self, void*) {
+    CFileSource* const source = self;
+    source->vtable = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(kFakeSourceVtable));
     Record(kSourceConstruct, BlockRelation(self));
     return source;
 }
 
-void __fastcall StubDecoderMakeBmp(CPicDecoder* self, void*, DataSource* source, CBmp* bitmap, std::int32_t bpp) {
+void __fastcall StubDecoderMakeBmp(CPicDecoder* self, void*, CDataSource* source, CBmp* bitmap, std::int32_t bpp) {
     Record(kDecoderMakeBmp, U(self->vtable), BlockRelation(source), U(bitmap), static_cast<std::uint32_t>(bpp));
 }
 

@@ -127,11 +127,9 @@ std::uint32_t __fastcall Lobby_CSocketAddress_Less(game::lobby::SocketAddress* s
 std::uint32_t __fastcall DirectX_CPlayer_Equals(game::framework::CPlayer* self, void*, const s3re::game::framework::CPlayer* other);  // framework/directx_play.cpp
 std::uint32_t __fastcall DirectX_CPlayer_Less(game::framework::CPlayer* self, void*, const s3re::game::framework::CPlayer* other);    // framework/directx_play.cpp
 std::uint32_t __fastcall Lobby_EqualField4(const void* self, void*, const s3re::game::framework::LobbyIdObject* other);  // framework/misc_helpers.cpp
-std::uint32_t __fastcall CAcknowledgeType_Equal(std::uintptr_t self, void*,
-                                                std::uint32_t other);  // net/net_help_types.cpp
-std::uint32_t __fastcall CAnnounceType_Equal(std::uintptr_t self, void*,
-                                             std::uint32_t other);                             // net/net_help_types.cpp
-std::uint32_t __fastcall CAnnounceType_Less(std::uintptr_t self, void*, std::uint32_t other);  // net/net_help_types.cpp
+std::uint32_t __fastcall CAcknowledgeType_Equal(s3re::game::net::CAcknowledgeType* self, void*, s3re::game::net::CAcknowledgeType* other);  // net/net_help_types.cpp
+std::uint32_t __fastcall CAnnounceType_Equal(s3re::game::net::CAnnounceType* self, void*, s3re::game::net::CAnnounceType* other);  // net/net_help_types.cpp
+std::uint32_t __fastcall CAnnounceType_Less(s3re::game::net::CAnnounceType* self, void*, s3re::game::net::CAnnounceType* other);   // net/net_help_types.cpp
 std::uint32_t __fastcall CExecuteType_Equal(s3re::game::net::CExecuteType* self, void*, s3re::game::net::CExecuteType* other);  // net/net_help_types.cpp
 std::uint32_t __fastcall CExecuteType_Less(s3re::game::net::CExecuteType* self, void*, s3re::game::net::CExecuteType* other);   // net/net_help_types.cpp
 std::uint32_t __fastcall CRequestType_Equal(s3re::game::net::CRequestType* self, void*, s3re::game::net::CRequestType* other);  // net/net_help_types.cpp

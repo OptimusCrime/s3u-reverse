@@ -72,31 +72,16 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 framework::CException* __fastcall Win32_CRunTimeError_Construct(s3re::game::framework::CException* self, void* /*edx*/, const msvc6::String* msg,
                                                std::uint32_t mostDerived);  // framework/win32_exceptions.cpp
-void __fastcall Win32_CObject_Destroy(s3re::game::framework::CObject* self, void* /*edx*/);           // framework/win32_classes.cpp
 
 namespace {
 
 using framework::CException;
+using framework::CFileNotFound;
 using msvc6::String;
 
-#pragma pack(push, 1)
-// Win32::CFileNotFound (0x28 bytes).
-struct CFileNotFound : CException {
-    String name;      // +0x18 the file that was not found
-};
-#pragma pack(pop)
-static_assert(sizeof(CFileNotFound) == 0x28);
-static_assert(offsetof(CFileNotFound, name) == 0x18);
-
-constexpr std::uintptr_t kObjectDestroy = 0x00610330;        // Win32::CObject::~CObject
 constexpr std::uintptr_t kRunTimeErrorConstruct = 0x00614c60;  // Win32::CRunTimeError::CRunTimeError
 constexpr std::uintptr_t kFileNotFoundDescribe = 0x006121f0;
 constexpr std::uint32_t kWhole = 0xFFFFFFFFu;  // the length -1 the original pushes (not the npos member)
-
-using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-
-CException* AsException(void* self) { return static_cast<CException*>(self); }
-CFileNotFound* AsFileNotFound(void* self) { return static_cast<CFileNotFound*>(self); }
 
 std::uint8_t LowByte(msvc6::String* pointer) {
     return static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(pointer));
@@ -104,7 +89,7 @@ std::uint8_t LowByte(msvc6::String* pointer) {
 
 // *result = text (+ message): the shape of the five Describe functions and
 // COutOfMemory's.
-String* DescribeAs(void* self, String* result, const char* text, bool withMessage) {
+String* DescribeAs(const CException* self, String* result, const char* text, bool withMessage) {
     const std::uint8_t allocator = LowByte(result);  // the original reads it from the argument's slot
     String head;
     framework::MakeEmpty(&head, allocator);
@@ -116,7 +101,7 @@ String* DescribeAs(void* self, String* result, const char* text, bool withMessag
         return result;
     }
     String sum;
-    msvc6::String_ConcatString(&sum, &head, &AsException(self)->message);
+    msvc6::String_ConcatString(&sum, &head, &self->message);
     framework::MakeEmpty(result, allocator);
     msvc6::String_AssignSubstr(result, nullptr, &sum, 0, kWhole);
     framework::EraseAndFree(&sum);
@@ -126,21 +111,18 @@ String* DescribeAs(void* self, String* result, const char* text, bool withMessag
 
 }  // namespace
 
-using ExceptionDescribeFn = String*(__fastcall*)(void* self, void* edx, String* result);
-using FileNotFoundDtorFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-
 String* __fastcall Win32_CException_Describe(s3re::game::framework::CException* self, void* edx, String* result);
 String* __fastcall Win32_CRunTimeError_Describe(s3re::game::framework::CException* self, void* edx, String* result);
 String* __fastcall Win32_CProgrammingError_Describe(s3re::game::framework::CException* self, void* edx, String* result);
 String* __fastcall Win32_CTimeout_Describe(s3re::game::framework::CException* self, void* edx, String* result);
-String* __fastcall DirectX_CAppNotActiveException_GetDescription(void* self, void* edx, String* result);
+String* __fastcall DirectX_CAppNotActiveException_GetDescription(s3re::game::framework::CException* self, void* edx, String* result);
 String* __fastcall Lobby_CDataError_Describe(s3re::game::framework::CException* self, void* edx, String* result);
 String* __fastcall Lobby_CSyncError_Describe(s3re::game::framework::CException* self, void* edx, String* result);
 String* __fastcall Lobby_CReparseError_Describe(s3re::game::framework::CException* self, void* edx, String* result);
 String* __fastcall Win32_COutOfMemory_Describe(s3re::game::framework::CException* self, void* edx, String* result);
-String* __fastcall Win32_CFileNotFound_Describe(void* self, void* edx, String* result);
-void* __fastcall Win32_CFileNotFound_Construct(void* self, void* edx, const char* name, std::uint32_t mostDerived);
-void __fastcall Win32_CFileNotFound_Destroy(framework::CObject* self, void* edx);
+String* __fastcall Win32_CFileNotFound_Describe(s3re::game::framework::CFileNotFound* self, void* edx, String* result);
+s3re::game::framework::CFileNotFound* __fastcall Win32_CFileNotFound_Construct(s3re::game::framework::CFileNotFound* self, void* edx, const char* name, std::uint32_t mostDerived);
+void __fastcall Win32_CFileNotFound_Destroy(s3re::game::framework::CFileNotFound* self, void* edx);
 
 S3RE_HOOK(0x00611b90, Win32_CException_Describe, decltype(&Win32_CException_Describe), Original_Win32_CException_Describe,
           Win32_CException_Describe);
@@ -191,7 +173,7 @@ String* __fastcall Win32_CTimeout_Describe(s3re::game::framework::CException* se
 
 // Purpose: the error report's text for "the application is not active"
 // (thrown by the drawing code while the game is in the background).
-String* __fastcall DirectX_CAppNotActiveException_GetDescription(void* self, void* /*edx*/, String* result) {
+String* __fastcall DirectX_CAppNotActiveException_GetDescription(s3re::game::framework::CException* self, void* /*edx*/, String* result) {
     return DescribeAs(self, result, texts::kAppNotActiveAt.c_str(), true);
 }
 
@@ -220,7 +202,7 @@ String* __fastcall Win32_COutOfMemory_Describe(s3re::game::framework::CException
 
 // Purpose: the error report's text for a missing file: "File <name> not
 // found!".
-String* __fastcall Win32_CFileNotFound_Describe(void* self, void* /*edx*/, String* result) {
+String* __fastcall Win32_CFileNotFound_Describe(s3re::game::framework::CFileNotFound* self, void* /*edx*/, String* result) {
     const std::uint8_t allocator = 0;  // the original's are uninitialized stack bytes
     String tail;
     framework::MakeEmpty(&tail, allocator);
@@ -229,7 +211,7 @@ String* __fastcall Win32_CFileNotFound_Describe(void* self, void* /*edx*/, Strin
     framework::MakeEmpty(&head, allocator);
     framework::AssignThroughConstructors(&head, texts::kFileTextHead.c_str(), &allocator);
     String withName, whole;
-    msvc6::String_ConcatString(&withName, &head, &AsFileNotFound(self)->name);
+    msvc6::String_ConcatString(&withName, &head, &self->name);
     msvc6::String_ConcatString(&whole, &withName, &tail);
     framework::MakeEmpty(result, allocator);
     msvc6::String_AssignSubstr(result, nullptr, &whole, 0, kWhole);
@@ -242,18 +224,18 @@ String* __fastcall Win32_CFileNotFound_Describe(void* self, void* /*edx*/, Strin
 
 // Purpose: constructor of the exception thrown when a file can't be opened
 // (keeps the file name for the report).
-void* __fastcall Win32_CFileNotFound_Construct(void* self, void* /*edx*/, const char* name,
+s3re::game::framework::CFileNotFound* __fastcall Win32_CFileNotFound_Construct(s3re::game::framework::CFileNotFound* self, void* /*edx*/, const char* name,
                                                std::uint32_t mostDerived) {
     if (mostDerived != 0) {
-        AsException(self)->vbase = vbtables::kCFileNotFound;
+        self->vbase = vbtables::kCFileNotFound;
     }
     const auto allocator = static_cast<std::uint8_t>(mostDerived);
     String message;
     framework::MakeEmpty(&message, allocator);
     framework::AssignThroughAssigns(&message, texts::kEmpty.c_str(), allocator);
-    S3RE_CALL(kRunTimeErrorConstruct, Win32_CRunTimeError_Construct)(static_cast<framework::CException*>(self), nullptr, &message, 0);
+    S3RE_CALL(kRunTimeErrorConstruct, Win32_CRunTimeError_Construct)(self, nullptr, &message, 0);
     framework::CallEraseAndFree(&message);
-    String& fileName = AsFileNotFound(self)->name;
+    String& fileName = self->name;
     framework::MakeEmpty(&fileName, allocator);
     if (name != nullptr) {
         String fromName;
@@ -265,7 +247,7 @@ void* __fastcall Win32_CFileNotFound_Construct(void* self, void* /*edx*/, const 
         msvc6::String_Tidy(&copy, nullptr, 1);
         msvc6::String_Tidy(&fromName, nullptr, 1);
     }
-    AsException(self)->vtable = vtables::kCFileNotFound;
+    self->vtable = vtables::kCFileNotFound;
     String description;  // the leftover of a removed log call
     S3RE_CALL(kFileNotFoundDescribe, Win32_CFileNotFound_Describe)(self, nullptr, &description);
     msvc6::String_Split(&description, nullptr);
@@ -275,10 +257,10 @@ void* __fastcall Win32_CFileNotFound_Construct(void* self, void* /*edx*/, const 
 
 // Purpose: destructor of the missing-file exception (frees the file name and
 // the message).
-void __fastcall Win32_CFileNotFound_Destroy(framework::CObject* self, void* /*edx*/) {
-    framework::EraseAndFree(&AsFileNotFound(self)->name);
-    framework::EraseAndFree(&AsException(self)->message);
-    self->Destroy();
+void __fastcall Win32_CFileNotFound_Destroy(s3re::game::framework::CFileNotFound* self, void* /*edx*/) {
+    framework::EraseAndFree(&self->name);
+    framework::EraseAndFree(&self->message);
+    self->CObject::Destroy();  // ~CObject 0x610330 (not CException's)
 }
 
 #if S3RE_WITH_TESTS
@@ -358,78 +340,103 @@ std::uint32_t SurvivingCount(const String& before, const StringSpec& spec) {
     return static_cast<std::uint8_t>(before.ptr[-1]);
 }
 
+using DescribeFn = String*(__fastcall*)(CException* self, void* edx, String* result);
+using FileNotFoundDescribeFn = decltype(&Win32_CFileNotFound_Describe);
+using FileNotFoundDtorFn = decltype(&Win32_CFileNotFound_Destroy);
+
 struct Functions {
-    ExceptionDescribeFn describe[10];  // the eight with message, COutOfMemory, CFileNotFound
+    DescribeFn describe[9];  // the eight with message, COutOfMemory
+    FileNotFoundDescribeFn describeFileNotFound;
     FileNotFoundCtorFn construct;
     FileNotFoundDtorFn destroy;
 };
 
 Functions Originals() {
-    return {{test::AnyFunction(Original_Win32_CException_Describe), test::AnyFunction(Original_Win32_CRunTimeError_Describe),
-             test::AnyFunction(Original_Win32_CProgrammingError_Describe), test::AnyFunction(Original_Win32_CTimeout_Describe),
-             Original_DirectX_CAppNotActiveException_GetDescription, test::AnyFunction(Original_Lobby_CDataError_Describe),
-             test::AnyFunction(Original_Lobby_CSyncError_Describe), test::AnyFunction(Original_Lobby_CReparseError_Describe),
-             test::AnyFunction(Original_Win32_COutOfMemory_Describe),
-             Original_Win32_CFileNotFound_Describe},
+    return {{Original_Win32_CException_Describe, Original_Win32_CRunTimeError_Describe,
+             Original_Win32_CProgrammingError_Describe, Original_Win32_CTimeout_Describe,
+             Original_DirectX_CAppNotActiveException_GetDescription, Original_Lobby_CDataError_Describe,
+             Original_Lobby_CSyncError_Describe, Original_Lobby_CReparseError_Describe,
+             Original_Win32_COutOfMemory_Describe},
+            Original_Win32_CFileNotFound_Describe,
             Original_Win32_CFileNotFound_Construct,
-            test::AnyFunction(Original_Win32_CFileNotFound_Destroy)};
+            Original_Win32_CFileNotFound_Destroy};
 }
 
 Functions Ours() {
-    return {{test::AnyFunction(&Win32_CException_Describe), test::AnyFunction(&Win32_CRunTimeError_Describe), test::AnyFunction(&Win32_CProgrammingError_Describe),
-             test::AnyFunction(&Win32_CTimeout_Describe), &DirectX_CAppNotActiveException_GetDescription, test::AnyFunction(&Lobby_CDataError_Describe),
-             test::AnyFunction(&Lobby_CSyncError_Describe), test::AnyFunction(&Lobby_CReparseError_Describe), test::AnyFunction(&Win32_COutOfMemory_Describe),
-             &Win32_CFileNotFound_Describe},
+    return {{&Win32_CException_Describe, &Win32_CRunTimeError_Describe, &Win32_CProgrammingError_Describe,
+             &Win32_CTimeout_Describe, &DirectX_CAppNotActiveException_GetDescription, &Lobby_CDataError_Describe,
+             &Lobby_CSyncError_Describe, &Lobby_CReparseError_Describe, &Win32_COutOfMemory_Describe},
+            &Win32_CFileNotFound_Describe,
             &Win32_CFileNotFound_Construct,
-            test::AnyFunction(&Win32_CFileNotFound_Destroy)};
+            &Win32_CFileNotFound_Destroy};
 }
 
 constexpr std::size_t kGuard = 8;
-constexpr std::size_t kObject = sizeof(CFileNotFound);
-constexpr std::uint32_t kDescribeOps = 10;
+constexpr std::uint32_t kDescribeOps = 10;  // describe[0..8], then CFileNotFound's
 constexpr std::uint32_t kConstructOp = kDescribeOps;
 constexpr std::uint32_t kDestroyOp = kDescribeOps + 1;
+
+// The object between guard bytes.
+#pragma pack(push, 1)
+struct GuardedObject {
+    std::uint8_t before[kGuard];
+    CFileNotFound object;
+    std::uint8_t after[kGuard];
+};
+#pragma pack(pop)
+
+// The two strings of the object set to their own copies (Build).
+void SetStrings(CFileNotFound& object, const String& message, const String& name) {
+    std::memcpy(&object.message, &message, sizeof(String));
+    std::memcpy(&object.name, &name, sizeof(String));
+}
+
+// The object's string pointers cleared after their buffers were checked, so
+// the byte comparison doesn't see the heap addresses.
+void ForgetStrings(CFileNotFound& object) {
+    object.message.ptr = nullptr;
+    object.name.ptr = nullptr;
+}
 
 bool CompareOnce(test::Context& ctx, const Functions& ours) {
     test::Rng& rng = ctx.rng();
     const Functions originals = Originals();
     const std::uint32_t op = rng.Below(kDestroyOp + 1);
-    std::uint8_t a[kObject + 2 * kGuard], b[sizeof(a)];
-    rng.Fill(a, sizeof(a));
-    std::memcpy(b, a, sizeof(a));
-    std::uint8_t* const objectA = a + kGuard;
-    std::uint8_t* const objectB = b + kGuard;
+    GuardedObject a, b;
+    rng.Fill(&a, sizeof(a));
+    std::memcpy(&b, &a, sizeof(a));
+    CFileNotFound& objectA = a.object;
+    CFileNotFound& objectB = b.object;
     const StringSpec message = RandomString(rng);
     const StringSpec name = RandomString(rng);
     const String msgA = Build(message), msgB = Build(message);
     const String nameA = Build(name), nameB = Build(name);
     bool same = true;
     if (op < kDescribeOps) {
-        std::memcpy(&AsException(objectA)->message, &msgA, sizeof(String));
-        std::memcpy(&AsException(objectB)->message, &msgB, sizeof(String));
-        std::memcpy(&AsFileNotFound(objectA)->name, &nameA, sizeof(String));
-        std::memcpy(&AsFileNotFound(objectB)->name, &nameB, sizeof(String));
+        SetStrings(objectA, msgA, nameA);
+        SetStrings(objectB, msgB, nameB);
         String resultA, resultB;
         std::memset(&resultA, 0xcc, sizeof(String));
         std::memset(&resultB, 0xcc, sizeof(String));
-        const String* ra = originals.describe[op](objectA, nullptr, &resultA);
-        const String* rb = ours.describe[op](objectB, nullptr, &resultB);
+        const bool fileNotFound = op == kDescribeOps - 1;
+        const String* ra = fileNotFound ? originals.describeFileNotFound(&objectA, nullptr, &resultA)
+                                        : originals.describe[op](&objectA, nullptr, &resultA);
+        const String* rb = fileNotFound ? ours.describeFileNotFound(&objectB, nullptr, &resultB)
+                                        : ours.describe[op](&objectB, nullptr, &resultB);
         same &= S3RE_EXPECT(ra == &resultA && rb == &resultB);
         // The allocator byte: the result pointer's low byte, except
         // CFileNotFound's (uninitialized in the original).
-        if (op < kDescribeOps - 1) {
+        if (!fileNotFound) {
             same &= S3RE_EXPECT_EQ(resultA.allocator, LowByte(&resultA));
             same &= S3RE_EXPECT_EQ(resultB.allocator, LowByte(&resultB));
         }
         same &= SameString(ctx, resultA, resultB, false);
         // The object is only read: its strings keep their own buffers.
-        same &= S3RE_EXPECT(AsException(objectA)->message.ptr == msgA.ptr &&
-                            AsException(objectB)->message.ptr == msgB.ptr);
-        same &= S3RE_EXPECT(AsFileNotFound(objectA)->name.ptr == nameA.ptr &&
-                            AsFileNotFound(objectB)->name.ptr == nameB.ptr);
-        AsException(objectA)->message.ptr = AsException(objectB)->message.ptr = nullptr;
-        AsFileNotFound(objectA)->name.ptr = AsFileNotFound(objectB)->name.ptr = nullptr;
-        same &= S3RE_EXPECT_MEM_EQ(a, b, sizeof(a));
+        same &= S3RE_EXPECT(objectA.message.ptr == msgA.ptr && objectB.message.ptr == msgB.ptr);
+        same &= S3RE_EXPECT(objectA.name.ptr == nameA.ptr && objectB.name.ptr == nameB.ptr);
+        ForgetStrings(objectA);
+        ForgetStrings(objectB);
+        same &= S3RE_EXPECT_MEM_EQ(&a, &b, sizeof(a));
         same &= S3RE_EXPECT_EQ(SurvivingCount(msgA, message), SurvivingCount(msgB, message));
         same &= S3RE_EXPECT_EQ(SurvivingCount(nameA, name), SurvivingCount(nameB, name));
     } else if (op == kConstructOp) {
@@ -437,22 +444,20 @@ bool CompareOnce(test::Context& ctx, const Functions& ours) {
         const std::uint32_t mostDerived =
             rng.Chance(1, 2) ? kMostDerived[rng.Below(4)] : rng.Next32();
         const char* const text = name.none ? nullptr : name.text;
-        void* ra = originals.construct(objectA, nullptr, text, mostDerived);
-        void* rb = ours.construct(objectB, nullptr, text, mostDerived);
-        same &= S3RE_EXPECT(ra == objectA && rb == objectB);
-        same &= SameString(ctx, AsException(objectA)->message, AsException(objectB)->message, true);
-        same &= SameString(ctx, AsFileNotFound(objectA)->name, AsFileNotFound(objectB)->name, true);
-        AsException(objectA)->message.ptr = AsException(objectB)->message.ptr = nullptr;
-        AsFileNotFound(objectA)->name.ptr = AsFileNotFound(objectB)->name.ptr = nullptr;
-        same &= S3RE_EXPECT_MEM_EQ(a, b, sizeof(a));
+        const CFileNotFound* ra = originals.construct(&objectA, nullptr, text, mostDerived);
+        const CFileNotFound* rb = ours.construct(&objectB, nullptr, text, mostDerived);
+        same &= S3RE_EXPECT(ra == &objectA && rb == &objectB);
+        same &= SameString(ctx, objectA.message, objectB.message, true);
+        same &= SameString(ctx, objectA.name, objectB.name, true);
+        ForgetStrings(objectA);
+        ForgetStrings(objectB);
+        same &= S3RE_EXPECT_MEM_EQ(&a, &b, sizeof(a));
     } else {
-        std::memcpy(&AsException(objectA)->message, &msgA, sizeof(String));
-        std::memcpy(&AsException(objectB)->message, &msgB, sizeof(String));
-        std::memcpy(&AsFileNotFound(objectA)->name, &nameA, sizeof(String));
-        std::memcpy(&AsFileNotFound(objectB)->name, &nameB, sizeof(String));
-        originals.destroy(objectA, nullptr);
-        ours.destroy(objectB, nullptr);
-        same &= S3RE_EXPECT_MEM_EQ(a, b, sizeof(a));
+        SetStrings(objectA, msgA, nameA);
+        SetStrings(objectB, msgB, nameB);
+        originals.destroy(&objectA, nullptr);
+        ours.destroy(&objectB, nullptr);
+        same &= S3RE_EXPECT_MEM_EQ(&a, &b, sizeof(a));
         same &= S3RE_EXPECT_EQ(SurvivingCount(msgA, message), SurvivingCount(msgB, message));
         same &= S3RE_EXPECT_EQ(SurvivingCount(nameA, name), SurvivingCount(nameB, name));
     }
@@ -476,10 +481,9 @@ String* __fastcall WrongTimeoutDescribe(s3re::game::framework::CException* self,
     return Win32_CRunTimeError_Describe(self, edx, result);  // wrong: another class's text
 }
 
-std::uint32_t __fastcall WrongDestroy(void* self, void* edx) {
-    framework::EraseAndFree(&AsException(self)->message);  // wrong: the name is not freed
-    S3RE_CALL_AS(kObjectDestroy, Win32_CObject_Destroy, ThisFn)(self, edx);
-    return 0;
+void __fastcall WrongDestroy(CFileNotFound* self, void* /*edx*/) {
+    framework::EraseAndFree(&self->message);  // wrong: the name is not freed
+    self->CObject::Destroy();  // ~CObject 0x610330 (not CException's)
 }
 
 }  // namespace
@@ -492,7 +496,7 @@ S3RE_TEST(Win32Describe_ComparisonDetectsWrongImplementation) {
     {
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
         Functions wrong = Ours();
-        wrong.describe[3] = test::AnyFunction(&WrongTimeoutDescribe);
+        wrong.describe[3] = &WrongTimeoutDescribe;
         Compare(probe, wrong, 2000);
         S3RE_EXPECT(probe.failures() > 0);
     }

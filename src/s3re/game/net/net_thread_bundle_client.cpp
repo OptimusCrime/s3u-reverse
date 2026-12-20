@@ -22,6 +22,7 @@
 #include "game/call.h"
 #include "game/framework/local_player.h"
 #include "game/debug_log.h"
+#include "game/net/net_help_layout.h"
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
 #include "game/ui/member_test_kit.h"
@@ -63,26 +64,14 @@ std::uint32_t Word(const void* p) {
 }
 #endif  // S3RE_WITH_TESTS
 // A packet: byte 2 its size, byte 3 counts how often it was sent.
-// An element of `outgoing` (a CRequestType).
-struct OutgoingRecord {
-    std::uint32_t vtable;
-    std::uint8_t* packet;  // +0x04
-};
-// An element of `acknowledge_vector`: the packet comes first.
-struct RepeatRecord {
-    std::uint8_t* packet;  // +0x00
-};
-template <typename Record>
-std::uint8_t* PacketAt(const watcom::VectorBase& v, std::uint32_t index) {
-    return static_cast<Record* const*>(v.data)[index]->packet;
-}
+// acknowledge_vector[index]'s packet (a CAcknowledgeType's block).
 std::uint8_t* RepeatedPacket(const net::NetThread* thread, std::uint32_t index) {
-    return PacketAt<RepeatRecord>(thread->acknowledge_vector, index);
+    return thread->acknowledge_vector[index]->block;
 }
-// outgoing[index]'s packet, through IndexCheck.
+// outgoing[index]'s packet (a CRequestType's), through IndexCheck.
 std::uint8_t* OutgoingPacket(net::NetThread* thread, std::uint32_t index) {
     const std::uint32_t at = thread->outgoing.Index(index);
-    return PacketAt<OutgoingRecord>(thread->outgoing, at);
+    return thread->outgoing[at]->packet;
 }
 
 }  // namespace

@@ -431,6 +431,46 @@ Ranked by functions that become clean per unit of risk and work.
    the virtual base `vbase` makes it sweep 9/10 work), directx_surface's
    `AsSurface` / `AsLandscape` (tests build objects in byte buffers),
    then `inherit.py` for real bases.
+   Second pass (2026-12-20): `framework::CFileNotFound` (0x28 bytes, +0x18
+   the name) moved to framework_layout.h; its constructor, Describe and
+   destructor (and ScalarDeletingDestructor_612040) take and return
+   `CFileNotFound*` in every declaration; the four throwers (win32_mapping,
+   gfx_loader, sound_data, event_file_open) make it from operator new's
+   block with `sizeof(CFileNotFound)`. The virtual base did not block it
+   (`vbase` is the plain dword at +4). `AsException` / `AsFileNotFound` /
+   `AsAssertment` gone from win32_describe / win32_errors / win32_exceptions
+   (and the identity `AsException` of win32_exception_copies /
+   event_queue_overflow): the tests keep the objects in a packed
+   `GuardedObject {before[8]; object; after[8]}` instead of byte buffers,
+   so the function tables need no `AnyFunction`; Win32_CException_Construct
+   returns `CException*`, win32_exceptions' `GameCtor` (a reinterpret_cast
+   of the constructor) gone, DirectX_CAppNotActiveException_GetDescription
+   takes `CException*`. Pitfall seen by code_diff: in a `CFileNotFound*`,
+   `self->Destroy()` is CException's generated method (~CException), not
+   ~CObject: the destructor calls `self->CObject::Destroy()`.
+   `NetPendingPacket` renamed to `CAnnounceType` (struct, functions,
+   inventory rows with "Was", specs; announce_type_methods.h); its
+   operator< / == and CAcknowledgeType's == take the class and read the
+   packet (+0) fields by name (sender +4, sequence +5, ExecuteStep +6),
+   net_help_types' `AnnounceRecord` / `Record()` gone.
+   `Net_DeletePointee_49d980` renamed `CExecuteType_Destroy`
+   (`CExecuteType::~CExecuteType`, folded with ~CAcknowledgeType).
+   OnNetExecuteTo's DropRequest: the key is a `CRequestType*`, the list
+   `requests_sorted` (PointerVector<CRequestType>), deletes through
+   `DestructorOf` (no numbers, no Member1 cast). bundle_client's
+   `RepeatRecord` / `OutgoingRecord` / `PacketAt` gone (the typed vectors'
+   elements). paintlib_decode's `DataSource` gone: `CFileSource*`
+   (CFileSource_Construct returns it), PicDecoderVirtuals::MakeBmp takes
+   `CDataSource*`. tools/declare_callees.py now prefers a function's own
+   registration over S3RE_FOLDED aliases (it had dropped NoOp_ret4 /
+   NoOp_ret8 from vtable_callees.h). Measure 82.41 % -> 82.57 % (10145 ->
+   10133 functions, 8361 -> 8367 clean, casts 2303 -> 2296, untyped 265 ->
+   251). Left: `inherit.py` for real bases (not started); the
+   `Virtuals` view casts of paintlib (FileSourceVirtuals, PicDecoderVirtuals:
+   sweep 9); directx_surface's `AsSurface` / `AsLandscape`; inventory name
+   `Net_ScalarDeletingDestructor_46db20` (CExecuteType's scalar deleting
+   destructor, folded); CExecuteType_Destroy still lives in
+   framework_helpers.cpp.
 8. **Documented exceptions** for what the original's memory forces
    (allocator byte 54 functions, return address 7, API boundaries ~25):
    needs the user's decision on how `idiomatic.py` counts a named,

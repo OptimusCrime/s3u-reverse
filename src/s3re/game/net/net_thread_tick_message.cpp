@@ -40,7 +40,7 @@
 namespace s3re::watcom {
 }  // namespace s3re::watcom
 namespace s3re::game {
-std::uint32_t __fastcall Net_DeletePointee_49d980(net::OwnedBlock* self, void*);  // game/framework/framework_helpers.cpp
+std::uint32_t __fastcall CExecuteType_Destroy(net::OwnedBlock* self, void*);  // game/framework/framework_helpers.cpp
 }  // namespace s3re::game
 
 namespace s3re::replay {
@@ -56,7 +56,7 @@ constexpr std::uintptr_t kMapFind = 0x0060bab0;        // WCSkipNonTempBase::bas
 constexpr std::uintptr_t kMapInsert = 0x0060bbe0;      // WCSkipNonTempBase::base_insert
 constexpr std::uintptr_t kMapRemove = 0x0060be20;      // WCSkipNonTempBase::base_remove
 constexpr std::uintptr_t kQueuePush = 0x004309c0;      // MessageQueue::Push(data, dwords, flag)
-constexpr std::uintptr_t kDeletePointee = 0x0049d980;  // ~CExecuteType (Net::DeletePointee_49d980)
+constexpr std::uintptr_t kDeletePointee = 0x0049d980;  // ~CExecuteType
 constexpr std::uint32_t kNodeValue = 0x1c;             // a map node's value lies 0x1c before the returned pointer
 constexpr std::uint32_t kHistory = 0x1d4;
 constexpr std::size_t kBlockSize = 2;  // a command block's size byte (bytes)
@@ -128,7 +128,7 @@ void __fastcall CNetThread_OnLogicCurrentStep(net::NetThread* self, void*, const
             for (std::uint32_t k = 0; k < v->length; ++k) {
                 net::CExecuteType* const object = (*v)[k];
                 if (object != nullptr) {
-                    S3RE_CALL(kDeletePointee, Net_DeletePointee_49d980)(object, nullptr);
+                    S3RE_CALL(kDeletePointee, CExecuteType_Destroy)(object, nullptr);
                     msvc6::GameOperatorDelete(object);
                 }
             }

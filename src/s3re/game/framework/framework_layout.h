@@ -149,7 +149,7 @@ struct CException : CObject {
     ExceptionVirtuals& Virtual() { return *reinterpret_cast<ExceptionVirtuals*>(this); }
 
     // <generated methods: python tools/class_methods.py gen>
-    void* Construct(const s3re::msvc6::String* msg, std::uint32_t mostDerived);
+    s3re::game::framework::CException* Construct(const s3re::msvc6::String* msg, std::uint32_t mostDerived);
     s3re::game::framework::CException* CopyConstruct(const s3re::game::framework::CException* other, std::uint32_t mostDerived);
     s3re::msvc6::String* Describe(s3re::msvc6::String* result);
     void Destroy();
@@ -168,6 +168,15 @@ struct CAssertmentFailed : CException {
 };
 static_assert(sizeof(CAssertmentFailed) == 0x24);
 static_assert(offsetof(CAssertmentFailed, expression) == 0x18);
+
+// Win32::CFileNotFound (0x28 bytes): a CRunTimeError with the name of the
+// file that could not be opened (win32_describe.cpp; thrown by the
+// mapping, GFX, sound and event-file loaders).
+struct CFileNotFound : CException {
+    msvc6::String name;  // +0x18 the file that was not found
+};
+static_assert(sizeof(CFileNotFound) == 0x28);
+static_assert(offsetof(CFileNotFound, name) == 0x18);
 
 // Win32::CHResult (0x2c bytes): a CRunTimeError with an HRESULT (a Windows
 // error from ThrowWin32Error becomes 0x8007xxxx) and a second string, the

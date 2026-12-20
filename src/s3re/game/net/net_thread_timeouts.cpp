@@ -17,7 +17,7 @@
 //   - oldest = now; for each pending packet (+0x198, the length re-read; the
 //     id and the packet each read through a checked operator[], the
 //     packet twice more for its send time): unless it has been acknowledged
-//     by i (NetPendingPacket::IsAcknowledged 0x49d8c0, AL), its send time
+//     by i (CAnnounceType::IsAcknowledged 0x49d8c0, AL), its send time
 //     (0x49d8f0) replaces oldest when it is smaller (signed);
 //   - when now - oldest > timeout + 10000 (unsigned) or late: unless i was
 //     reported (+0x2b8[i] non-zero) no more than `timeout` ms ago, the
@@ -89,7 +89,7 @@ constexpr std::uintptr_t kSortedPlayerIds = 0x00434cd0;     // GameSettings::Sor
 constexpr std::uintptr_t kIntVectorDestroy = 0x004145f0;    // ~WCBareVectorBase<int>
 constexpr std::uintptr_t kIntSortedDestroy = 0x004143b0;    // ~WCValSortedVector<int> (unwinding)
 constexpr std::uintptr_t kVectorBaseDestroy = 0x00423a10;   // the vectors' empty base destructor (unwinding)
-constexpr std::uintptr_t kIsAcknowledged = 0x0049d8c0;      // NetPendingPacket::IsAcknowledged(player) (AL)
+constexpr std::uintptr_t kIsAcknowledged = 0x0049d8c0;      // CAnnounceType::IsAcknowledged(player) (AL)
 constexpr std::uintptr_t kSendTime = 0x0049d8f0;            // GetMemberDword2C: the packet's send time
 constexpr std::uintptr_t kQueuePush = 0x004309c0;           // MessageQueue::Push(message, dwords, 0)
 
@@ -166,7 +166,7 @@ void __fastcall CNetThread_ReportSilentPlayers(net::NetThread* self, void*) {
                     // 0x46dfc4: the oldest packet this player hasn't acknowledged.
                     for (std::uint32_t k = 0; k < self->pending.length; ++k) {
                         const std::uint32_t* const player = At(&players, i);
-                        net::NetPendingPacket* const packet = self->pending[k];
+                        net::CAnnounceType* const packet = self->pending[k];
                         if ((packet->IsAcknowledged(*player) & 0xff) != 0) {
                             continue;
                         }

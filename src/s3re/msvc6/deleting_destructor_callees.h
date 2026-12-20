@@ -54,11 +54,11 @@ struct CDirectPlay;
 struct CDirectPlayException;
 struct CDirectSoundException;
 struct CException;
+struct CFileNotFound;
 struct CGameDrawer;
 struct CHResult;
 struct CMCIException;
 struct CMMException;
-struct CObject;
 struct CPlayer;
 struct CRegistryKey;
 struct CRegistryValueInfo;
@@ -132,7 +132,7 @@ namespace s3re::game {
 void __fastcall CScreenElement_Destroy(s3re::game::ui::CScreenElement* self, void*);  // 0x4156b0 game/ui/screen_element.cpp
 void __fastcall DestroyStringMember08_441740(s3re::game::lobby::ImageDescription* self, void*);  // 0x441740 game/framework/string_members.cpp
 void __fastcall DestroyStringMember50_45f060(s3re::game::framework::CRunningSession* self, void*);  // 0x45f060 game/framework/string_members.cpp
-std::uint32_t __fastcall Net_DeletePointee_49d980(s3re::game::net::OwnedBlock* self, void*);  // 0x49d980 game/framework/framework_helpers.cpp
+std::uint32_t __fastcall CExecuteType_Destroy(s3re::game::net::OwnedBlock* self, void*);  // 0x49d980 game/framework/framework_helpers.cpp
 void __fastcall CMapFile_Destruct(s3re::game::fileformats::CMapFile* self, void*);  // 0x4a5b50 game/fileformats/map_file_io.cpp
 void __fastcall CTeam_Destroy(s3re::game::CTeam* self, void*);  // 0x4a04d0 game/ui/game_teams.cpp
 void __fastcall DirectX_CSoundFile_Destroy(s3re::game::framework::CSoundFile* file, void*);  // 0x5c23d0 game/framework/directx_sound_files.cpp
@@ -210,7 +210,7 @@ void __fastcall DirectX_CDIMouse_Destroy(s3re::game::framework::CDIMouse* self, 
 void __fastcall Win32_CWin32Handle_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // 0x60beb0 game/framework/win32_thread_destructors.cpp
 void __fastcall Win32_CWindowBase_Destructor(s3re::game::framework::CWindowBase* self, void*);  // 0x60f9a0 game/framework/win32_windows.cpp
 void __fastcall Win32_CWindow_Destructor(s3re::game::framework::CWindowBase* self, void*);  // 0x60fe90 game/framework/win32_windows.cpp
-void __fastcall Win32_CFileNotFound_Destroy(s3re::game::framework::CObject* self, void*);  // 0x612060 game/framework/win32_describe.cpp
+void __fastcall Win32_CFileNotFound_Destroy(s3re::game::framework::CFileNotFound* self, void*);  // 0x612060 game/framework/win32_describe.cpp
 void __fastcall Win32_CCDAudio_Destroy(s3re::game::framework::CCDAudio* self, void*);  // 0x615500 game/framework/win32_cdaudio.cpp
 void __fastcall Win32_CRegistryValueInfo_Destroy(s3re::game::framework::CRegistryValueInfo* info, void*);  // 0x616320 game/framework/win32_registry.cpp
 void __fastcall Win32_CRegistryKey_Destroy(s3re::game::framework::CRegistryKey* self, void*);  // 0x616490 game/framework/win32_registry.cpp

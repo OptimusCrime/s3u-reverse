@@ -99,6 +99,7 @@ struct CMapFile;
 }  // namespace fileformats
 namespace framework {
 struct CAssertmentFailed;
+struct CFileNotFound;
 struct CCDAudio;
 struct CConnectionShortcut;
 struct CCriticalSection;
@@ -229,7 +230,7 @@ struct CExecuteType;
 struct CRequestType;
 struct MaxExecuteToMessage;
 struct CurrentStepMessage;
-struct NetPendingPacket;
+struct CAnnounceType;
 struct NetSession;
 struct NetThread;
 }  // namespace net

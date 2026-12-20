@@ -78,7 +78,7 @@ char* __cdecl Crt_itoa(std::uint32_t value, char* buffer, std::uint32_t radix); 
 namespace s3re::game {
 
 // win32_exceptions.cpp
-void* __fastcall Win32_CException_Construct(s3re::game::framework::CException* self, void* edx, const msvc6::String* msg,
+s3re::game::framework::CException* __fastcall Win32_CException_Construct(s3re::game::framework::CException* self, void* edx, const msvc6::String* msg,
                                             std::uint32_t mostDerived);
 framework::CException* __fastcall Win32_CRunTimeError_Construct(s3re::game::framework::CException* self, void* edx, const msvc6::String* msg,
                                                std::uint32_t mostDerived);
@@ -100,14 +100,6 @@ constexpr std::int32_t kDecimal = 10;  // _itoa's radix
 
 using framework::CAssertmentFailed;
 using framework::CException;
-
-CException* AsException(void* self) {
-    return static_cast<CException*>(self);
-}
-
-CAssertmentFailed* AsAssertment(void* self) {
-    return static_cast<CAssertmentFailed*>(self);
-}
 
 [[noreturn]] void Throw(void* object, std::uintptr_t info) {
     using ThrowFn = void(__stdcall*)(void* object, const void* info);
@@ -141,7 +133,7 @@ void CallEraseAndFree(String* s) {
 
 }  // namespace
 
-using CtorFn = void*(__fastcall*)(void* self, void* edx, const String* msg, std::uint32_t mostDerived);
+using CtorFn = CException*(__fastcall*)(CException* self, void* edx, const String* msg, std::uint32_t mostDerived);
 using DescribeFn = String*(__fastcall*)(s3re::game::framework::CAssertmentFailed* self, void* edx, String* result);
 using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::int32_t line);
 
@@ -215,7 +207,7 @@ S3RE_HOOK(0x00612a20, Win32_CAssertmentFailed_Construct, AssertCtorFn, Original_
 framework::CAssertmentFailed* __fastcall Win32_CAssertmentFailed_Construct(s3re::game::framework::CAssertmentFailed* self, void* /*edx*/, const char* expression,
                                                    const char* file, std::uint32_t line, std::uint32_t mostDerived) {
     if (mostDerived != 0) {
-        AsException(self)->vbase = vbtables::kCAssertmentFailed;
+        self->vbase = vbtables::kCAssertmentFailed;
     }
     const auto allocator = static_cast<std::uint8_t>(mostDerived);
     String message;
@@ -403,8 +395,17 @@ struct Candidate {
 };
 
 void CompareObjects(test::Context& ctx, const Candidate& candidate, int cases) {
-    constexpr std::size_t kGuard = 8, kObject = 0x24;
-    std::uint8_t a[kGuard * 2 + kObject], b[sizeof(a)];
+    // The object between guard bytes.
+#pragma pack(push, 1)
+    struct GuardedObject {
+        std::uint8_t before[8];
+        CAssertmentFailed object;
+        std::uint8_t after[8];
+    };
+#pragma pack(pop)
+    GuardedObject a, b;
+    CAssertmentFailed* const objectA = &a.object;
+    CAssertmentFailed* const objectB = &b.object;
     char text[64], expression[48], file[48];
     for (int i = 0; i < cases; ++i) {
         const int op = static_cast<int>(ctx.rng().Below(4));
@@ -421,40 +422,39 @@ void CompareObjects(test::Context& ctx, const Candidate& candidate, int cases) {
         const char* fileArg = ctx.rng().Chance(1, 6) ? nullptr : file;
         const std::uint32_t line = ctx.rng().Chance(1, 2) ? ctx.rng().Below(3000) : ctx.rng().Next32();
         const std::uint32_t mostDerived = ctx.rng().Chance(1, 3) ? 0 : ctx.rng().Next32();
-        ctx.rng().Fill(a, sizeof(a));
-        std::memcpy(b, a, sizeof(a));
-        void* ra = nullptr;
-        void* rb = nullptr;
+        ctx.rng().Fill(&a, sizeof(a));
+        std::memcpy(&b, &a, sizeof(a));
+        const CException* ra = nullptr;
+        const CException* rb = nullptr;
         bool same = true;
         if (op == 0) {
-            ra = Original_Win32_CProgrammingError_Construct(reinterpret_cast<s3re::game::framework::CException*>(a + kGuard), nullptr, &msgA, mostDerived);
-            rb = candidate.programmingError(b + kGuard, nullptr, &msgB, mostDerived);
+            ra = Original_Win32_CProgrammingError_Construct(objectA, nullptr, &msgA, mostDerived);
+            rb = candidate.programmingError(objectB, nullptr, &msgB, mostDerived);
         } else if (op == 1) {
-            ra = Original_Win32_COutOfMemory_Construct(reinterpret_cast<s3re::game::framework::CException*>(a + kGuard), nullptr, &msgA, mostDerived);
-            rb = candidate.outOfMemory(b + kGuard, nullptr, &msgB, mostDerived);
+            ra = Original_Win32_COutOfMemory_Construct(objectA, nullptr, &msgA, mostDerived);
+            rb = candidate.outOfMemory(objectB, nullptr, &msgB, mostDerived);
         } else if (op == 2) {
-            ra = Original_Win32_CAssertmentFailed_Construct(reinterpret_cast<s3re::game::framework::CAssertmentFailed*>(a + kGuard), nullptr, expressionArg, fileArg, line,
-                                                            mostDerived);
-            rb = candidate.assertment(reinterpret_cast<s3re::game::framework::CAssertmentFailed*>(b + kGuard), nullptr, expressionArg, fileArg, line, mostDerived);
+            ra = Original_Win32_CAssertmentFailed_Construct(objectA, nullptr, expressionArg, fileArg, line, mostDerived);
+            rb = candidate.assertment(objectB, nullptr, expressionArg, fileArg, line, mostDerived);
         } else {
-            AsAssertment(a + kGuard)->expression = AsAssertment(b + kGuard)->expression = expressionArg;
-            AsAssertment(a + kGuard)->file = AsAssertment(b + kGuard)->file = fileArg;
-            AsAssertment(a + kGuard)->line = AsAssertment(b + kGuard)->line = line;
+            objectA->expression = objectB->expression = expressionArg;
+            objectA->file = objectB->file = fileArg;
+            objectA->line = objectB->line = line;
             String resultA, resultB;
             std::memset(&resultA, 0xcc, sizeof(resultA));
             std::memset(&resultB, 0xcc, sizeof(resultB));
-            const String* pa = Original_Win32_CAssertmentFailed_Describe(reinterpret_cast<s3re::game::framework::CAssertmentFailed*>(a + kGuard), nullptr, &resultA);
-            const String* pb = candidate.describe(reinterpret_cast<s3re::game::framework::CAssertmentFailed*>(b + kGuard), nullptr, &resultB);
+            const String* pa = Original_Win32_CAssertmentFailed_Describe(objectA, nullptr, &resultA);
+            const String* pb = candidate.describe(objectB, nullptr, &resultB);
             same &= S3RE_EXPECT(pa == &resultA && pb == &resultB);
             resultA.allocator = resultB.allocator = 0;  // differs by design (see the header)
             same &= SameMessage(ctx, resultA, resultB, nullptr, nullptr);
-            ra = a + kGuard;
-            rb = b + kGuard;
+            ra = objectA;
+            rb = objectB;
         }
-        same &= S3RE_EXPECT(ra == a + kGuard && rb == b + kGuard);
+        same &= S3RE_EXPECT(ra == objectA && rb == objectB);
         if (op != 3) {
-            auto& sa = AsException(a + kGuard)->message;
-            auto& sb = AsException(b + kGuard)->message;
+            auto& sa = objectA->message;
+            auto& sb = objectB->message;
             same &= SameMessage(ctx, sa, sb, op == 2 ? nullptr : &msgA, op == 2 ? nullptr : &msgB);
             sa.ptr = sb.ptr = nullptr;
             if (same && msgA.ptr != nullptr) {
@@ -462,7 +462,7 @@ void CompareObjects(test::Context& ctx, const Candidate& candidate, int cases) {
                                        static_cast<std::uint8_t>(msgB.ptr[-1]));
             }
         }
-        same &= S3RE_EXPECT_MEM_EQ(a, b, sizeof(a));
+        same &= S3RE_EXPECT_MEM_EQ(&a, &b, sizeof(a));
         if (!same) {
             ctx.Fail(__FILE__, __LINE__, "  case %d, op %d, length %u, count %u", i, op, length, count);
             return;
@@ -473,7 +473,7 @@ void CompareObjects(test::Context& ctx, const Candidate& candidate, int cases) {
 struct Thrown {
     bool threw = false;
     std::uint32_t info = 0;
-    void* object = nullptr;
+    const CException* object = nullptr;  // the thrown pointer
 };
 
 int ThrowFilter(EXCEPTION_POINTERS* info, Thrown* out) {
@@ -482,7 +482,7 @@ int ThrowFilter(EXCEPTION_POINTERS* info, Thrown* out) {
         return EXCEPTION_CONTINUE_SEARCH;
     }
     out->threw = true;
-    out->object = *reinterpret_cast<void* const*>(record->ExceptionInformation[1]);
+    out->object = *reinterpret_cast<const CException* const*>(record->ExceptionInformation[1]);
     out->info = static_cast<std::uint32_t>(record->ExceptionInformation[2]);
     return EXCEPTION_EXECUTE_HANDLER;
 }
@@ -514,13 +514,14 @@ void CompareThrowers(test::Context& ctx, ThrowFn assertment, ThrowFn outOfMemory
         if (same) {
             same &= S3RE_EXPECT_MEM_EQ(ta.object, tb.object, 9);  // vtable, vbase pointer, allocator
             if (isAssert) {
-                same &= S3RE_EXPECT_MEM_EQ(&AsAssertment(ta.object)->expression, &AsAssertment(tb.object)->expression,
+                same &= S3RE_EXPECT_MEM_EQ(&static_cast<const CAssertmentFailed*>(ta.object)->expression,
+                                           &static_cast<const CAssertmentFailed*>(tb.object)->expression,
                                            12);  // expression, file, line
             }
             // Not the count byte: ThrowOutOfMemory's message shares the
             // buffer, and the original frees its reference while unwinding,
             // ours never (the known difference in the header).
-            same &= SameMessage(ctx, AsException(ta.object)->message, AsException(tb.object)->message, nullptr, nullptr,
+            same &= SameMessage(ctx, ta.object->message, tb.object->message, nullptr, nullptr,
                                 /*compareCount=*/isAssert);
         }
         if (!same) {
@@ -538,7 +539,7 @@ String* __fastcall WrongDescribe(s3re::game::framework::CAssertmentFailed* self,
 
 framework::CException* __fastcall WrongOutOfMemory(s3re::game::framework::CException* self, void* edx, const String* msg, std::uint32_t mostDerived) {
     framework::CException* r = Win32_COutOfMemory_Construct(self, edx, msg, mostDerived);
-    AsException(self)->vbase = vbtables::kCOutOfMemory;  // wrong: set even when not most derived
+    self->vbase = vbtables::kCOutOfMemory;  // wrong: set even when not most derived
     return r;
 }
 
@@ -550,8 +551,8 @@ void __fastcall WrongThrowOutOfMemory(const char* text, const char* file, std::i
 
 S3RE_TEST(Win32Errors_MatchOriginal) {
     CompareObjects(ctx,
-                   {test::AnyFunction(&Win32_CProgrammingError_Construct), test::AnyFunction(&Win32_COutOfMemory_Construct),
-                    &Win32_CAssertmentFailed_Construct, test::AnyFunction(&Win32_CAssertmentFailed_Describe)},
+                   {&Win32_CProgrammingError_Construct, &Win32_COutOfMemory_Construct, &Win32_CAssertmentFailed_Construct,
+                    &Win32_CAssertmentFailed_Describe},
                    20000);
     CompareThrowers(ctx, &Win32_ThrowAssertmentFailed, &Win32_ThrowOutOfMemory, 500);
 }
@@ -560,8 +561,7 @@ S3RE_TEST(Win32Errors_ComparisonDetectsWrongImplementation) {
     {
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
         CompareObjects(probe,
-                       {test::AnyFunction(&Win32_CProgrammingError_Construct), test::AnyFunction(&WrongOutOfMemory), &Win32_CAssertmentFailed_Construct,
-                        test::AnyFunction(&WrongDescribe)},
+                       {&Win32_CProgrammingError_Construct, &WrongOutOfMemory, &Win32_CAssertmentFailed_Construct, &WrongDescribe},
                        2000);
         S3RE_EXPECT(probe.failures() > 0);
     }

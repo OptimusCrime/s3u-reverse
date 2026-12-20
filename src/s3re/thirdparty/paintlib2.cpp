@@ -97,7 +97,7 @@ CTextException* __fastcall CTextException_Construct(s3re::thirdparty::CTextExcep
 CPicDecoder* __fastcall CPNGDecoder_Construct(s3re::thirdparty::CPicDecoder* self, void* edx);
 void __fastcall CPNGDecoder_Destroy(s3re::thirdparty::CPicDecoder* self, void* edx);
 CPicDecoder* __fastcall CPNGDecoder_DeletingDestructor(s3re::thirdparty::CPicDecoder* self, void* edx, std::uint32_t flags);
-void* __fastcall CFileSource_Construct(s3re::thirdparty::CFileSource* self, void* edx);
+s3re::thirdparty::CFileSource* __fastcall CFileSource_Construct(s3re::thirdparty::CFileSource* self, void* edx);
 std::uint32_t __fastcall CFileSource_Destroy(s3re::thirdparty::CFileSource* self, void* edx);
 CFileSource* __fastcall CFileSource_DeletingDestructor(s3re::thirdparty::CFileSource* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall CFileSource_Close(s3re::thirdparty::CFileSource* self, void* edx);
@@ -244,7 +244,7 @@ CPicDecoder* __fastcall CPNGDecoder_DeletingDestructor(s3re::thirdparty::CPicDec
 }
 
 // Purpose: Constructs the decoder's file source (no file open yet).
-void* __fastcall CFileSource_Construct(s3re::thirdparty::CFileSource* self, void*) {
+s3re::thirdparty::CFileSource* __fastcall CFileSource_Construct(s3re::thirdparty::CFileSource* self, void*) {
     S3RE_CALL(kDataSourceConstruct, CDataSource_Construct)(static_cast<s3re::thirdparty::CDataSource*>(self), nullptr);
     auto* source = self;
     source->vtable = game::vtables::kCFileSource;

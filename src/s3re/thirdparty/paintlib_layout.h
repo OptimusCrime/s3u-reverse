@@ -31,7 +31,7 @@ struct FileSourceVirtuals {
 struct PicDecoderVirtuals {
     virtual std::uint32_t DeletingDestructor(std::uint32_t flags) = 0;  // +0x00
     virtual void MakeBmpFromFile(const char* name, CBmp* bitmap, std::int32_t bppWanted) = 0;  // +0x04
-    virtual void MakeBmp(void* source, CBmp* bitmap, std::int32_t bppWanted) = 0;             // +0x08
+    virtual void MakeBmp(CDataSource* source, CBmp* bitmap, std::int32_t bppWanted) = 0;      // +0x08
     virtual void DoDecode() = 0;                                        // +0x0c
 };
 struct TextExceptionVirtuals {

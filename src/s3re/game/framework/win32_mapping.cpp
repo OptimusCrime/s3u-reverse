@@ -93,7 +93,7 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);  // framework/win32_throwers.cpp
-void* __fastcall Win32_CFileNotFound_Construct(void* self, void* /*edx*/, const char* name,
+s3re::game::framework::CFileNotFound* __fastcall Win32_CFileNotFound_Construct(s3re::game::framework::CFileNotFound* self, void* /*edx*/, const char* name,
                                                std::uint32_t mostDerived);     // framework/win32_describe.cpp
 std::uint32_t __fastcall Win32_CFileMapping_Close(framework::CFileMapping* self, void* /*edx*/);  // framework/win32_mapping.cpp
 
@@ -113,7 +113,6 @@ constexpr std::uint32_t kInvalidHandle = 0xffffffff;  // INVALID_HANDLE_VALUE as
 constexpr std::uint32_t kInvalidSize = 0xffffffff;    // INVALID_FILE_SIZE / INVALID_SET_FILE_POINTER
 constexpr std::uint32_t kErrorFileNotFound = 2;
 constexpr std::uint32_t kErrorPathNotFound = 3;
-constexpr std::uint32_t kFileNotFoundSize = 0x28;     // sizeof(Win32::CFileNotFound)
 constexpr std::uint32_t kInitialViewCapacity = 10;
 constexpr std::uint32_t kViewGrowth = 5;
 constexpr std::uint32_t kViewVectorFlags = 0x7f;
@@ -151,11 +150,10 @@ void ThrowWin32Error(const char* expression, std::uint32_t line, std::uint32_t a
 
 // throw new Win32::CFileNotFound(name).
 void ThrowFileNotFound(const char* name) {
-    void* const object = msvc6::GameOperatorNew(kFileNotFoundSize);
+    auto* const object = static_cast<framework::CFileNotFound*>(msvc6::GameOperatorNew(sizeof(framework::CFileNotFound)));
     void* thrown = nullptr;
     if (object != nullptr) {
-        thrown = S3RE_CALL(kCFileNotFoundConstruct, Win32_CFileNotFound_Construct)(
-            object, nullptr, name, 1);
+        thrown = S3RE_CALL(kCFileNotFoundConstruct, Win32_CFileNotFound_Construct)(object, nullptr, name, 1);
     }
     msvc6::ThrowObject(&thrown, throw_info::kCFileNotFoundPointer);
 }

@@ -841,15 +841,15 @@ SPECS += [
     Spec("CExecuteType_Equal", 0x0049d990, "thiscall", [ND_OTHER_ARG], presets=nd_key_world),
     Spec("CExecuteType_Less", 0x0049d9c0, "thiscall", [ND_OTHER_ARG], presets=nd_key_world),
     Spec("CAcknowledgeType_Equal", 0x0049d9f0, "thiscall", [ND_OTHER_ARG], presets=nd_key_world),
-    Spec("NetPendingPacket_Construct", 0x0049d820, "thiscall", [anything, anything, ND_OTHER_ARG],
+    Spec("CAnnounceType_Construct", 0x0049d820, "thiscall", [anything, anything, ND_OTHER_ARG],
          presets=nd_pending_world),
-    Spec("NetPendingPacket_FreeData", 0x0049d870, "thiscall", [], eax_mask=0),
+    Spec("CAnnounceType_FreeData", 0x0049d870, "thiscall", [], eax_mask=0),
     # AL: the upper bytes of EAX are the caller's.
-    Spec("NetPendingPacket_Acknowledge", 0x0049d890, "thiscall", [nd_player], eax_mask=0xFF,
+    Spec("CAnnounceType_Acknowledge", 0x0049d890, "thiscall", [nd_player], eax_mask=0xFF,
          presets=nd_pending_world),
-    Spec("NetPendingPacket_IsAcknowledged", 0x0049d8c0, "thiscall", [nd_player], presets=nd_pending_world),
-    Spec("NetPendingPacket_CountResend", 0x0049d8d0, "thiscall", [nd_player], eax_mask=0),
-    Spec("NetPendingPacket_Resends", 0x0049d8e0, "thiscall", [nd_player]),
+    Spec("CAnnounceType_IsAcknowledged", 0x0049d8c0, "thiscall", [nd_player], presets=nd_pending_world),
+    Spec("CAnnounceType_CountResend", 0x0049d8d0, "thiscall", [nd_player], eax_mask=0),
+    Spec("CAnnounceType_Resends", 0x0049d8e0, "thiscall", [nd_player]),
     Spec("GetMemberDword2C", 0x0049d8f0, "thiscall", []),
     Spec("CEventFile_Construct", 0x0049da20, "thiscall", [],
          callees={0x00610320: net_probe(), 0x0061d1cb: net_probe(1)}),
@@ -5093,7 +5093,7 @@ SPECS += [
 # message at world 0x400 (size byte +2 a multiple of 4, bytes +4 / +5 from
 # the small set) and the pending packets as for OnNetAcknowledge; operator
 # new failing in some cases (ThrowOutOfMemory a throw probe);
-# MinActivePlayerStep, the NetPendingPacket constructor, insertAt
+# MinActivePlayerStep, the CAnnounceType constructor, insertAt
 # 0x428d10 and OnNetAnnounce probed (the announce by contents).
 def b2req_world(rng, pool, args):
     return b2ack_world(rng, pool, args) + [(0x402, 4 * rng.randint(3, 8), 1), (0x224, rng.getrandbits(32), 4),
@@ -6117,7 +6117,7 @@ SPECS += [
 # find, writes an index -1..length+1) with its block at PLAY_BLOCK (room for
 # 16; capacity 2..8, length up to it, grow 0 or not); MinActivePlayerStep
 # returns 0..599, ReadEvent one of eight packets (steps 0..900 at +6) or
-# null 1 time in 4; NetPendingPacket returns its block; OnNetAnnounce
+# null 1 time in 4; CAnnounceType returns its block; OnNetAnnounce
 # probed; resize sets the capacity (keeps the block) or fails.
 PLAY_BLOCK = 0x2000
 PLAY_PACKETS = 0x2100
@@ -6157,7 +6157,7 @@ SPECS += [
          callees={0x0046dc60: (0, "thiscall", lambda h: h % 600),                       # MinActivePlayerStep
                   0x0049de10: (0, "thiscall",                                            # ReadEvent
                                lambda h: 0 if h % 4 == 0 else WORLD_BASE + PLAY_PACKETS + 0x20 * ((h >> 4) % 8)),
-                  0x0049d820: (3, "thiscall", "this"),                                   # NetPendingPacket
+                  0x0049d820: (3, "thiscall", "this"),                                   # CAnnounceType
                   0x0046cbd0: (1, "thiscall", "probe"),                                  # OnNetAnnounce
                   0x00429a00: (1, "thiscall", "probe", play_resize)}),                   # resize
 ]

@@ -8,7 +8,7 @@
 //   the byte +0x30c the message (its size byte +2; count = size / 4 + 1
 //   dwords so far), with withStatus (a byte test) the status record at
 //   dword `count` (count += size / 4). Without +0x30c the pending packets
-//   (+0x198, NetPendingPacket*; IndexCheck 0x428ee0 before each access):
+//   (+0x198, CAnnounceType*; IndexCheck 0x428ee0 before each access):
 //   from index 0 while index < +0x1ac and not (index >= 3 and count >=
 //   start + 125): unless IsAcknowledged(id) 0x49d8c0: CountResend(id)
 //   0x49d8d0, the record's (*packet) byte 3 = Resends(id) 0x49d8e0, the
@@ -62,8 +62,8 @@ std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
 #endif  // S3RE_WITH_TESTS
-// pending[index] through IndexCheck: the NetPendingPacket*.
-net::NetPendingPacket* Pending(net::NetThread* thread, std::uint32_t index) {
+// pending[index] through IndexCheck: the CAnnounceType*.
+net::CAnnounceType* Pending(net::NetThread* thread, std::uint32_t index) {
     const std::uint32_t at = thread->pending.Index(index);
     return thread->pending[at];
 }
@@ -116,7 +116,7 @@ void __fastcall CNetThread_BundleNetDataServer(net::NetThread* self, void*, std:
                 continue;
             }
             Pending(self, index)->CountResend(id);
-            net::NetPendingPacket* const first = Pending(self, index);
+            net::CAnnounceType* const first = Pending(self, index);
             Pending(self, index);  // (the second access's IndexCheck)
             const std::uint32_t resends = first->Resends(id);
             PendingData(self, index)[3] = static_cast<std::uint8_t>(resends);
@@ -160,7 +160,7 @@ constexpr std::uintptr_t kCrc32 = 0x0046dbd0;           // CNetThread::Crc32(dat
 namespace kit = ui::kit;
 using kit::kThis;
 
-constexpr std::size_t kPackets = 0x3000;   // 8 NetPendingPacket objects (0x20 each)
+constexpr std::size_t kPackets = 0x3000;   // 8 CAnnounceType objects (0x20 each)
 constexpr std::size_t kData = 0x3100;      // the pending vector's pointers (up to 40)
 constexpr std::size_t kRecords = 0x3200;   // 8 records (0x40 each)
 constexpr std::size_t kMessage = 0x3600;

@@ -164,7 +164,7 @@ void __fastcall Win32_ThrowHResult(const char* text, const char* file, std::int3
                                    const msvc6::String* location);  // framework/win32_throwers.cpp
 std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, void*,
                                                               std::int32_t index);  // ui/ui_list_vectors.cpp
-void* __fastcall Win32_CFileNotFound_Construct(void* self, void* /*edx*/, const char* name,
+s3re::game::framework::CFileNotFound* __fastcall Win32_CFileNotFound_Construct(s3re::game::framework::CFileNotFound* self, void* /*edx*/, const char* name,
                                                std::uint32_t mostDerived);  // framework/win32_describe.cpp
 s3re::game::framework::CWin32Handle* __fastcall Win32_CFile_Construct(s3re::game::framework::CWin32Handle* self, void* /*edx*/);  // framework/framework_helpers.cpp
 std::uint32_t __fastcall Win32_CFile_Open(s3re::game::framework::CWin32Handle* self, void* /*edx*/, const char* name, std::uint32_t access,
@@ -202,7 +202,6 @@ constexpr std::uintptr_t kPrimaryCreate = 0x005c21c0;
 constexpr std::uint32_t kMappingSize = 0x2c;       // sizeof(Win32::CFileMapping)
 constexpr std::uint32_t kCFileSize = 0xc;          // sizeof(Win32::CFile)
 constexpr std::uint32_t kPrimarySize = 0xc;        // sizeof(DirectX::CPrimaryBuffer)
-constexpr std::uint32_t kFileNotFoundSize = 0x28;  // sizeof(Win32::CFileNotFound)
 constexpr std::uint32_t kPathBuffer = 0x400;
 constexpr std::uint32_t kFolderVectorCapacity = 10;
 constexpr std::uint32_t kFolderVectorGrowth = 5;
@@ -803,7 +802,7 @@ String* __fastcall CSoundData_FindDirectoryContainingFile(void* /*self*/, void* 
         ThrowWin32Error(texts::kBResult, kLineFinalRestore);
     }
     if (S3RE_CALL_AS(kStringEqualsText, msvc6::String_EqualsText, EqualsTextFn)(&found, texts::kEmpty)) {
-        void* const object = msvc6::GameOperatorNew(kFileNotFoundSize);
+        auto* const object = static_cast<framework::CFileNotFound*>(msvc6::GameOperatorNew(sizeof(framework::CFileNotFound)));
         void* thrown = nullptr;
         if (object != nullptr) {
             thrown = S3RE_CALL(kCFileNotFoundConstruct, Win32_CFileNotFound_Construct)(

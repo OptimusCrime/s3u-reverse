@@ -2,7 +2,8 @@
 // network and lobby classes (batch 26). All are thiscall (ECX = the object)
 // unless noted; names are ours where the RTTI has none.
 //
-// Net_DeletePointee_49d980 (0x0049d980): () operator delete(*(this+0)).
+// CExecuteType_Destroy (0x0049d980; was Net_DeletePointee_49d980): ()
+//   operator delete(*(this+0)).
 //   EAX = whatever delete leaves (callers don't use it). Dirk\nethelp.cpp:
 //   ~CExecuteType and ~CAcknowledgeType, folded (net_help_layout.h).
 // NetSession_SetPair_5bd200 (0x005bd200): (a, b) +0 = a, +4 = b; EAX =
@@ -131,7 +132,7 @@ std::uint8_t TopByte(const void* self) {
 }  // namespace
 
 using ObjFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-std::uint32_t __fastcall Net_DeletePointee_49d980(net::OwnedBlock* self, void* edx);
+std::uint32_t __fastcall CExecuteType_Destroy(net::OwnedBlock* self, void* edx);
 std::uint32_t __fastcall NetSession_SetPair_5bd200(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 std::uint32_t __fastcall Lobby_ZeroThreeDwords_5dc810(void* self, void* edx);
 s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Construct(s3re::game::lobby_protocol::PlayerIndex* self, void* edx, s3re::game::lobby::SocketAddress* a);
@@ -146,11 +147,11 @@ msvc6::String* __fastcall DirectX_CPlayer_Clear(framework::CPlayer* self, void* 
 std::uint32_t __fastcall Win32_CWin32Handle_Close(framework::CWin32Handle* self, void* edx);
 s3re::game::framework::CThread* __fastcall Win32_CThread_Construct(s3re::game::framework::CThread* self, void* edx, std::uint32_t a, std::uint32_t b);
 
-S3RE_HOOK(0x0049d980, Net_DeletePointee_49d980, decltype(&Net_DeletePointee_49d980), Original_Net_DeletePointee_49d980, Net_DeletePointee_49d980);
+S3RE_HOOK(0x0049d980, CExecuteType_Destroy, decltype(&CExecuteType_Destroy), Original_CExecuteType_Destroy, CExecuteType_Destroy);
 
 // Purpose: The destructor of CExecuteType and CAcknowledgeType (folded):
 // frees the command or acknowledge block the object owns.
-std::uint32_t __fastcall Net_DeletePointee_49d980(net::OwnedBlock* self, void* /*edx*/) {
+std::uint32_t __fastcall CExecuteType_Destroy(net::OwnedBlock* self, void* /*edx*/) {
     msvc6::GameOperatorDelete(self->block);
     return 0;
 }
@@ -354,7 +355,7 @@ struct FrameworkFunctions {
 };
 
 FrameworkFunctions OriginalFramework() {
-    return {test::AnyFunction(Original_Net_DeletePointee_49d980), Original_NetSession_SetPair_5bd200,
+    return {test::AnyFunction(Original_CExecuteType_Destroy), Original_NetSession_SetPair_5bd200,
             Original_Lobby_ZeroThreeDwords_5dc810, Original_Lobby_CPlayerIndex_Construct,
             test::AnyFunction(Original_Lobby_CMemoryBlock_Construct), Original_Lobby_ZeroSixDwords_5ec1e0,
             test::AnyFunction(Original_Credits_TextStyle_Construct), test::AnyFunction(Original_Win32_CFile_Construct),
@@ -364,7 +365,7 @@ FrameworkFunctions OriginalFramework() {
 }
 
 FrameworkFunctions OurFramework() {
-    return {test::AnyFunction(&Net_DeletePointee_49d980), &NetSession_SetPair_5bd200, &Lobby_ZeroThreeDwords_5dc810,
+    return {test::AnyFunction(&CExecuteType_Destroy), &NetSession_SetPair_5bd200, &Lobby_ZeroThreeDwords_5dc810,
             &Lobby_CPlayerIndex_Construct, test::AnyFunction(&Lobby_CMemoryBlock_Construct), &Lobby_ZeroSixDwords_5ec1e0,
             test::AnyFunction(&Credits_TextStyle_Construct), test::AnyFunction(&Win32_CFile_Construct), test::AnyFunction(&DirectX_CRunningSession_ConstructEmpty), &Lobby_Init_5ebfb0,
             test::AnyFunction(&Lobby_FreeBlock_601250), reinterpret_cast<ObjFn>(&DirectX_CPlayer_Clear), reinterpret_cast<ObjFn>(&Win32_CWin32Handle_Close),

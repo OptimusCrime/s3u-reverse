@@ -87,7 +87,7 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 // The functions called here.
 namespace s3re::game {
-std::uint32_t __fastcall Net_DeletePointee_49d980(net::OwnedBlock* self, void*);  // 0x49d980
+std::uint32_t __fastcall CExecuteType_Destroy(net::OwnedBlock* self, void*);  // 0x49d980
 void __cdecl NoOp();  // 0x59f200
 }  // namespace s3re::game
 
@@ -114,7 +114,7 @@ S3RE_CODE_CONSTANT std::uintptr_t kPtrVectorInsertAt = S3RE_CODE(0x00428d10, Wor
 S3RE_CODE_CONSTANT std::uintptr_t kExecuteTypeConstruct = S3RE_CODE(0x005dc820, LobbyClient_CStatusMessage_Construct);  // CExecuteType(block, sender, seq), folded with LobbyClient::CStatusMessage's
 S3RE_CODE_CONSTANT std::uintptr_t kSkipFind = S3RE_CODE(0x0060bab0, WCSkipNonTempBase_BaseFind);                // WCSkipNonTempBase::base_find(&key)
 S3RE_CODE_CONSTANT std::uintptr_t kSkipInsert = S3RE_CODE(0x0060bbe0, WCSkipNonTempBase_BaseInsert);              // WCSkipNonTempBase::base_insert(&key)
-S3RE_CODE_CONSTANT std::uintptr_t kDeleteMessage = S3RE_CODE(0x0049d980, Net_DeletePointee_49d980);           // ~CExecuteType (Net::DeletePointee_49d980)
+S3RE_CODE_CONSTANT std::uintptr_t kDeleteMessage = S3RE_CODE(0x0049d980, CExecuteType_Destroy);           // ~CExecuteType
 S3RE_CODE_CONSTANT std::uintptr_t kWriteEvent = S3RE_CODE(0x0049ddf0, CEventFile_WriteEvent);              // CEventFile::WriteEvent(packet)
 S3RE_CODE_CONSTANT std::uintptr_t kPtrVectorResize = S3RE_CODE(0x00429a00, PtrVector_Resize);         // watcom::PtrVector::resize(capacity)
 S3RE_CODE_CONSTANT std::uintptr_t kOnNetAcknowledge = S3RE_CODE(0x0046d190, CNetThread_OnNetAcknowledge);        // CNetThread::OnNetAcknowledge(message, player)
@@ -334,7 +334,7 @@ std::uint32_t __fastcall CNetThread_OnNetAnnounce(net::NetThread* self, void*, c
     std::int32_t index = 0;
     if (list->length != 0 && list->Find(&message, kFindRepeat, &index) != 0) {
         if (message != nullptr) {
-            S3RE_CALL(kDeleteMessage, Net_DeletePointee_49d980)(message, nullptr);
+            S3RE_CALL(kDeleteMessage, CExecuteType_Destroy)(message, nullptr);
             msvc6::GameOperatorDelete(message);
         }
         if (packet[kPacketSender] == self->local_index) {

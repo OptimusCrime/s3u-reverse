@@ -6,7 +6,7 @@
 //     due to TTP not accepted"; nothing else.
 //   Otherwise: with debug logging DebugLog "NET: OnNetAcknowledge %i %i %i"
 //     (player, message bytes +4, +5); acknowledges (+0x70) + 1. The pending
-//     packets (+0x198, a vector of NetPendingPacket pointers; the length
+//     packets (+0x198, a vector of CAnnounceType pointers; the length
 //     re-read) are searched for the first whose data (its +0) has the
 //     message's bytes +4 and +5 at +4 and +5 (the inlined operator[]'s
 //     out-of-range paths are unreachable). None: unmatched (+0x7c) + 1.
@@ -46,10 +46,10 @@ namespace {
 using net::NetThread;
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kIsAcknowledged = 0x0049d8c0;  // NetPendingPacket::IsAcknowledged(player)
+constexpr std::uintptr_t kIsAcknowledged = 0x0049d8c0;  // CAnnounceType::IsAcknowledged(player)
 constexpr std::uintptr_t kSendTime = 0x0049d8f0;        // GetMemberDword2C: the packet's send time
-constexpr std::uintptr_t kAcknowledge = 0x0049d890;     // NetPendingPacket::Acknowledge(player)
-constexpr std::uintptr_t kFreeData = 0x0049d870;        // NetPendingPacket::FreeData
+constexpr std::uintptr_t kAcknowledge = 0x0049d890;     // CAnnounceType::Acknowledge(player)
+constexpr std::uintptr_t kFreeData = 0x0049d870;        // CAnnounceType::FreeData
 constexpr std::uintptr_t kPingReceived = 0x0046ec90;    // CNetThread::OnPingTimeReceived(player, ping ms) (ours)
 constexpr std::uint32_t kFindSlot = 3;
 constexpr std::uint32_t kFindExact = 1;
@@ -71,12 +71,12 @@ std::uint32_t* Words(std::uint32_t address) { return reinterpret_cast<std::uint3
 #endif  // S3RE_WITH_TESTS
 
 // 0x46d2ce..0x46d32b: the inlined removal of `packet` from the vector.
-void RemovePending(watcom::PointerVector<net::NetPendingPacket>* pending, net::NetPendingPacket* packet) {
+void RemovePending(watcom::PointerVector<net::CAnnounceType>* pending, net::CAnnounceType* packet) {
     std::int32_t pos = 0;
     if (pending->length == 0) {
         return;
     }
-    net::NetPendingPacket* value = packet;
+    net::CAnnounceType* value = packet;
     if (pending->Find(&value, kFindExact, &pos) == 0) {
         return;
     }
@@ -113,7 +113,7 @@ void __fastcall CNetThread_OnNetAcknowledge(NetThread* self, void*, const std::u
                      static_cast<std::uint32_t>(message[5]));
     }
     ++view->acknowledges;
-    net::NetPendingPacket* packet = nullptr;
+    net::CAnnounceType* packet = nullptr;
     for (std::uint32_t i = 0; i < view->pending.length && packet == nullptr; ++i) {
         packet = view->pending[i];
         const std::uint8_t* const data = packet->data;

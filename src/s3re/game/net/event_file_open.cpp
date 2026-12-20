@@ -32,6 +32,7 @@
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/exception_strings.h"
+#include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/replacements.h"
 #include "game/texts.h"
@@ -70,7 +71,7 @@ void __fastcall Host_Fstream_Close(void* self, void*);                     // ms
                                                                std::int32_t count);  // msvc6/host_crt_iostream.cpp
 }  // namespace s3re::msvc6::old_ios
 namespace s3re::game {
-void* __fastcall Win32_CFileNotFound_Construct(void* self, void*, const char* name,
+s3re::game::framework::CFileNotFound* __fastcall Win32_CFileNotFound_Construct(s3re::game::framework::CFileNotFound* self, void*, const char* name,
                                                std::uint32_t mostDerived);  // game/framework/win32_describe.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
@@ -101,7 +102,6 @@ constexpr std::uint32_t kOpenRead = 0xa1;        // ios::in | ios::nocreate | io
 constexpr std::uint32_t kOpenWrite = 0x82;       // ios::out | ios::binary
 constexpr std::uint32_t kSeekEnd = 2;            // ios::end
 constexpr std::uint32_t kHeaderBytes = 8;
-constexpr std::uint32_t kFileNotFoundBytes = 0x28;  // sizeof(Win32::CFileNotFound)
 constexpr std::uint32_t kFileNotFoundKind = 1;
 constexpr std::int32_t kOutOfMemoryLine = 270;
 constexpr std::int32_t kWrongModeLine = 289;
@@ -165,9 +165,9 @@ void OpenInGameFolder(CEventFile* file, const msvc6::String* path) {
 
 // 0x49dc56..0x49dca0: throw new Win32::CFileNotFound(path, 1).
 [[noreturn]] void ThrowFileNotFound(const msvc6::String* path) {
-    void* const thrown = framework::ConstructThrownObject(kFileNotFoundBytes, [&](void* block) {
+    void* const thrown = framework::ConstructThrownObject(sizeof(framework::CFileNotFound), [&](void* block) {
         return S3RE_CALL(kCFileNotFoundConstruct, Win32_CFileNotFound_Construct)(
-            block, nullptr, msvc6::detail::CStr(path), kFileNotFoundKind);
+            static_cast<framework::CFileNotFound*>(block), nullptr, msvc6::detail::CStr(path), kFileNotFoundKind);
     });
     framework::ThrowPointer(thrown, throw_info::kCFileNotFoundPointer);
 }

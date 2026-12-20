@@ -72,7 +72,7 @@ std::uint32_t __fastcall VectorDestructor_4721c0(::s3re::watcom::VectorBase* sel
 std::uint32_t __fastcall SkipListDestructor_472120(s3re::watcom::SkipNonTempBase* self, void*);  // watcom/skiplist_dicts.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-std::uint32_t __fastcall Net_DeletePointee_49d980(net::OwnedBlock* self, void*);  // game/framework/framework_helpers.cpp
+std::uint32_t __fastcall CExecuteType_Destroy(net::OwnedBlock* self, void*);  // game/framework/framework_helpers.cpp
 void __fastcall Win32_CWin32WaitableBag_Waitable_Destructor(
     s3re::game::framework::CWaitableBag* self, void*);  // game/framework/win32_app_destructors.cpp
 void __fastcall CNetThreadBase_Destroy(s3re::game::framework::CWin32Handle* part, void*);  // game/net/net_thread_base.cpp
@@ -85,11 +85,11 @@ namespace {
 constexpr std::uintptr_t kIterConstruct = 0x004726e0;      // WCSkipListIterBase<..., CExecuteType>(dict) (ours)
 constexpr std::uintptr_t kIterIncrement = 0x00499df0;      // WCSkipListIterBase::operator++ (ours)
 constexpr std::uintptr_t kIterValue = 0x00472ef0;          // WCValSkipListDictIter<...>::value(result) (ours)
-constexpr std::uintptr_t kExecuteTypeDestroy = 0x0049d980; // ~CExecuteType (Net::DeletePointee_49d980, ours)
+constexpr std::uintptr_t kExecuteTypeDestroy = 0x0049d980; // ~CExecuteType (ours)
 constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;
 constexpr std::uintptr_t kBareVectorDestroy = 0x00472bb0;  // ~WCBareVectorBase<void*> (ours)
 constexpr std::uintptr_t kSkipListClear = 0x0060bd80;      // WCSkipNonTempBase::clear (ours)
-constexpr std::uintptr_t kPacketFreeData = 0x0049d870;     // NetPendingPacket::FreeData (ours)
+constexpr std::uintptr_t kPacketFreeData = 0x0049d870;     // CAnnounceType::FreeData (ours)
 constexpr std::uintptr_t kAcknowledgeDelete = 0x0046db20;  // the acknowledge record's scalar deleting destructor (ours)
 constexpr std::uintptr_t kSListClear = 0x0060b560;         // WCIsvSListBase::clearAndDestroy (ours)
 constexpr std::uintptr_t kDebugLog = 0x00428720;
@@ -142,7 +142,7 @@ void DeleteExecuteTypes(NetThread* thread) {
         for (std::uint32_t i = 0; i < types->length; ++i) {
             net::CExecuteType* const type = static_cast<net::CExecuteType* const*>(types->data)[i];
             if (type != nullptr) {
-                S3RE_CALL(kExecuteTypeDestroy, Net_DeletePointee_49d980)(type, nullptr);
+                S3RE_CALL(kExecuteTypeDestroy, CExecuteType_Destroy)(type, nullptr);
                 msvc6::GameOperatorDelete(type);
             }
         }
@@ -176,7 +176,7 @@ void __fastcall CNetThread_Destroy(s3re::game::framework::CWin32Handle* handle, 
     }
     Empty(&thread->outgoing);
     for (std::uint32_t i = 0; i < thread->pending.length; ++i) {
-        if (net::NetPendingPacket* const announce = thread->pending[i]; announce != nullptr) {
+        if (net::CAnnounceType* const announce = thread->pending[i]; announce != nullptr) {
             announce->FreeData();
             msvc6::GameOperatorDelete(announce);
         }

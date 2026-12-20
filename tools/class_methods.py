@@ -293,8 +293,8 @@ CLASSES = [
           "game/net/lobby_udp_session_methods.h"),
     Class("CEventFile", "CEventFile", "s3re::game::net", "game/net/event_file_layout.h",
           "game/net/event_file_methods.h"),
-    Class("NetPendingPacket", "NetPendingPacket", "s3re::game::net", "game/net/net_help_layout.h",
-          "game/net/net_pending_packet_methods.h"),
+    Class("CAnnounceType", "CAnnounceType", "s3re::game::net", "game/net/net_help_layout.h",
+          "game/net/announce_type_methods.h"),
     Class("CRequestType", "CRequestType", "s3re::game::net", "game/net/net_help_layout.h",
           "game/net/request_type_methods.h"),
     Class("CExecuteType", "CExecuteType", "s3re::game::net", "game/net/net_help_layout.h",
@@ -477,7 +477,7 @@ TYPES = {"menus::CNetThread": "s3re::game::menus::CNetThread", "CGameThread": "s
          "CRequestType": "s3re::game::net::CRequestType",
          "MaxExecuteToMessage": "s3re::game::net::MaxExecuteToMessage",
          "CurrentStepMessage": "s3re::game::net::CurrentStepMessage",
-         "NetPendingPacket": "s3re::game::net::NetPendingPacket",
+         "CAnnounceType": "s3re::game::net::CAnnounceType",
          "ConsoleThreadFields": "s3re::game::ConsoleThreadFields",
          "EconomyAgent": "s3re::game::ai::EconomyAgent",
          "SafetyAgent": "s3re::game::ai::SafetyAgent",
@@ -594,7 +594,7 @@ SHARED_GETTERS = {
     "GameSettings": {"GetMapFile": ("GameSettings_MapFile", 0x00412340),
                      "AreSlotInfosRequested": ("GameSettings_AreSlotInfosRequested", 0x004653c0)},
     "CEventFile": {"GetLastStep": ("GetMemberDword70", 0x0049dec0)},
-    "NetPendingPacket": {"GetSentTime": ("GetMemberDword2C", 0x0049d8f0)},
+    "CAnnounceType": {"GetSentTime": ("GetMemberDword2C", 0x0049d8f0)},
 }
 # Shared getters whose dword is a handle in that class: the method gives it with
 # its type (the shared function itself returns a number). {(class, method): type}

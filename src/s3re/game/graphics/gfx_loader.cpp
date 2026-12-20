@@ -120,7 +120,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error, const msvc6::String* location);  // framework/win32_throwers.cpp
-void* __fastcall Win32_CFileNotFound_Construct(void* self, void*, const char* name, std::uint32_t mostDerived);  // framework/win32_describe.cpp
+s3re::game::framework::CFileNotFound* __fastcall Win32_CFileNotFound_Construct(s3re::game::framework::CFileNotFound* self, void*, const char* name, std::uint32_t mostDerived);  // framework/win32_describe.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, void*, std::int32_t index);  // ui/ui_list_vectors.cpp
 std::uint32_t __fastcall IsPathOnRemovableDrive(void*, void*, const msvc6::String* path, std::uint32_t otherwise);  // graphics/gfx_files.cpp
@@ -165,7 +165,6 @@ constexpr std::uintptr_t kSetShadowSpan = 0x005fcd30;
 
 constexpr std::uint32_t kMappingSize = 0x2c;       // sizeof(Win32::CFileMapping)
 constexpr std::uint32_t kCFileSize = 0xc;          // sizeof(Win32::CFile)
-constexpr std::uint32_t kFileNotFoundSize = 0x28;  // sizeof(Win32::CFileNotFound)
 constexpr std::uint32_t kPathBuffer = 0x400;       // the folder buffers (MAX_PATH would do)
 constexpr std::uint32_t kBadHeaderMagic = 0x1404;  // "Falsche Gfx-Datei" (wrong graphics file)
 constexpr std::uint32_t kFolderVectorCapacity = 10;
@@ -303,7 +302,7 @@ void RestoreSavedDirectoryGuarded(const char* saved) {
 
 // throw new Win32::CFileNotFound(name).
 void ThrowFileNotFound(const char* name) {
-    void* const object = msvc6::GameOperatorNew(kFileNotFoundSize);
+    auto* const object = static_cast<framework::CFileNotFound*>(msvc6::GameOperatorNew(sizeof(framework::CFileNotFound)));
     void* thrown = nullptr;
     if (object != nullptr) {
         thrown = S3RE_CALL(kCFileNotFoundConstruct, Win32_CFileNotFound_Construct)(object, nullptr, name, 1);

@@ -48,8 +48,6 @@ struct GetterView {
 #pragma pack(pop)
 static_assert(offsetof(GetterView, string1c) == 0x1c);
 
-CException* AsException(framework::CException* self) { return self; }
-
 std::uint8_t LowByte(std::uintptr_t value) { return static_cast<std::uint8_t>(value); }
 
 // `target` (not yet constructed) = copy of `source`: the inlined
@@ -64,7 +62,7 @@ void CopyString(String* target, std::uint8_t allocator, const String* source) {
 
 framework::CException* CopyException(framework::CException* self, const CException* other, std::uint32_t mostDerived, std::uint32_t vbtable,
                     std::uint32_t vtable) {
-    CException* const exception = AsException(self);
+    CException* const exception = self;
     if (mostDerived != 0) {
         exception->vbase = vbtable;
     }

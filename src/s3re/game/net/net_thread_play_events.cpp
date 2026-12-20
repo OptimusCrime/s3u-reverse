@@ -11,7 +11,7 @@
 //     none: done); its ExecuteStep (the unaligned dword at +6) to +0x90;
 //     with the byte +0x88 the DebugLog "NET: Event queued for ExecuteStep:
 //     %u";
-//   - a NetPendingPacket (operator new(0x30); null: 0; else 0x49d820(packet,
+//   - a CAnnounceType (operator new(0x30); null: 0; else 0x49d820(packet,
 //     now +0x378, &player_active +0x23d)), inserted into the sorted pointer
 //     vector +0x198 at the index its slot 3 (find(&element, 3, &index))
 //     gives (0 for an empty vector), inlined: an index past the length ->
@@ -68,7 +68,7 @@ namespace {
 
 S3RE_CODE_CONSTANT std::uintptr_t kMinActivePlayerStep = S3RE_CODE(0x0046dc60, CNetThread_MinActivePlayerStep);  // CNetThread::MinActivePlayerStep
 S3RE_CODE_CONSTANT std::uintptr_t kReadEvent = S3RE_CODE(0x0049de10, CEventFile_ReadEvent);            // CEventFile::ReadEvent -> packet or null
-S3RE_CODE_CONSTANT std::uintptr_t kPendingPacket = S3RE_CODE(0x0049d820, NetPendingPacket_Construct);        // NetPendingPacket(packet, now, active flags)
+S3RE_CODE_CONSTANT std::uintptr_t kPendingPacket = S3RE_CODE(0x0049d820, CAnnounceType_Construct);        // CAnnounceType(packet, now, active flags)
 S3RE_CODE_CONSTANT std::uintptr_t kOnNetAnnounce = S3RE_CODE(0x0046cbd0, Hooked_CNetThread_OnNetAnnounce);        // CNetThread::OnNetAnnounce(packet)
 S3RE_CODE_CONSTANT std::uintptr_t kErrorHook = S3RE_CODE(0x0059f200, NoOp);            // the Watcom containers' (empty) error hook
 S3RE_CODE_CONSTANT std::uintptr_t kPtrVectorResize = S3RE_CODE(0x00429a00, PtrVector_Resize);      // watcom::PtrVector::resize
@@ -91,16 +91,16 @@ std::uint32_t ExecuteStepOf(const std::uint8_t* packet) {
     return step;
 }
 
-using PendingVector = watcom::PointerVector<net::NetPendingPacket>;
+using PendingVector = watcom::PointerVector<net::CAnnounceType>;
 
-// operator new + NetPendingPacket(packet, now, flags); the block deleted
+// operator new + CAnnounceType(packet, now, flags); the block deleted
 // when the constructor throws.
-net::NetPendingPacket* NewPendingPacket(net::NetThread* thread, std::uint8_t* packet) {
-    net::NetPendingPacket* const block = framework::AllocateObject<net::NetPendingPacket>(kPendingPacketBytes);
+net::CAnnounceType* NewPendingPacket(net::NetThread* thread, std::uint8_t* packet) {
+    net::CAnnounceType* const block = framework::AllocateObject<net::CAnnounceType>(kPendingPacketBytes);
     if (block == nullptr) {
         return nullptr;
     }
-    net::NetPendingPacket* element = nullptr;
+    net::CAnnounceType* element = nullptr;
     __try {
         element = block->Construct(packet, thread->now, thread->player_active);
     } __finally {
@@ -112,7 +112,7 @@ net::NetPendingPacket* NewPendingPacket(net::NetThread* thread, std::uint8_t* pa
 }
 
 // The inlined insert of the sorted pointer vector.
-void InsertSorted(PendingVector& v, net::NetPendingPacket* element) {
+void InsertSorted(PendingVector& v, net::CAnnounceType* element) {
     std::uint32_t found = 0;
     if (v.length > 0) {
         v.Find(&element, kFindMode, &found);
@@ -140,12 +140,12 @@ void InsertSorted(PendingVector& v, net::NetPendingPacket* element) {
     }
     const auto length = static_cast<std::int32_t>(v.length);
     if (index == length) {
-        net::NetPendingPacket** const slot = v.Elements() + index;
+        net::CAnnounceType** const slot = v.Elements() + index;
         if (slot != nullptr) {
             *slot = element;
         }
     } else {
-        net::NetPendingPacket** const end = v.Elements() + length;
+        net::CAnnounceType** const end = v.Elements() + length;
         if (end != nullptr) {
             *end = end[-1];
         }
@@ -211,7 +211,7 @@ void __fastcall CNetThread_PlayEventsFromFile(net::NetThread* self, void*) {
 // grow 0 or not) and its vtable a table of our own whose slot 3 writes a
 // random index (-1..length+1); MinActivePlayerStep, ReadEvent (packets at
 // kPacketsAt with steps around the current one; null after 0..5),
-// NetPendingPacket, OnNetAnnounce, resize (sets the capacity, keeps the
+// CAnnounceType, OnNetAnnounce, resize (sets the capacity, keeps the
 // block) and the error hook are recording stubs; any of them may throw.
 // operator new comes from the scene (fails now and then). Compared
 // (scene::Same): the exception, the stub calls, the heap log, the DebugLog

@@ -6798,732 +6798,728 @@
 <rect x="1042.8" y="983.6" width="15.6" height="13.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Credits::CreditsText::Load @ 0x005a1f70
 358 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>CListView::CLine: 4 functions</title><rect x="1058.9" y="891.2" width="16.2" height="15" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1059.4" y="891.7" width="9" height="14" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CListView::CLine::CLine @ 0x004276d0
+<g><title>CListView::CLine: 4 functions</title><rect x="1058.9" y="891.2" width="16.1" height="15.1" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1059.4" y="891.7" width="8.9" height="14.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CListView::CLine::CLine @ 0x004276d0
 208 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1068.4" y="891.7" width="6.2" height="4.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CListView::CLine::CLine_copy @ 0x004277a0
 48 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1068.4" y="896.3" width="6.2" height="4.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CListView::CLine::~CLine @ 0x004277d0
+<rect x="1068.4" y="896.4" width="6.2" height="4.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CListView::CLine::~CLine @ 0x004277d0
 48 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1068.4" y="901" width="6.2" height="4.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CListView::CLine::operator_assign @ 0x00427800
+<rect x="1068.4" y="901.1" width="6.2" height="4.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CListView::CLine::operator_assign @ 0x00427800
 48 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
-<g><title>cpp::exo::text::_t_Scroller: 3 functions</title><rect x="1075.2" y="891.2" width="15.5" height="15" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1075.7" y="891.7" width="9" height="14" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>cpp::exo::text::_t_Scroller::Draw @ 0x005a1bf0
+<g><title>cpp::exo::text::_t_Scroller: 3 functions</title><rect x="1075" y="891.2" width="15.4" height="15.1" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1075.5" y="891.7" width="8.9" height="14.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>cpp::exo::text::_t_Scroller::Draw @ 0x005a1bf0
 208 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1084.6" y="891.7" width="5.5" height="7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>cpp::exo::text::_t_Scroller::_t_Scroller @ 0x005a1b70
+<rect x="1084.5" y="891.7" width="5.5" height="7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>cpp::exo::text::_t_Scroller::_t_Scroller @ 0x005a1b70
 64 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1084.6" y="898.7" width="5.5" height="7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>cpp::exo::text::_t_Scroller::Tick @ 0x005a1bb0
+<rect x="1084.5" y="898.7" width="5.5" height="7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>cpp::exo::text::_t_Scroller::Tick @ 0x005a1bb0
 64 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>MessageLine: 1 functions</title><rect x="1090.7" y="891.2" width="15.5" height="15" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1091.2" y="891.7" width="14.5" height="14" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>MessageLine::Assign @ 0x00523330
+<g><title>MessageLine: 1 functions</title><rect x="1090.5" y="891.2" width="15.4" height="15.1" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1091" y="891.7" width="14.4" height="14.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>MessageLine::Assign @ 0x00523330
 336 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>AI::AreaList: 4 functions</title><rect x="1106.2" y="891.2" width="14.8" height="15" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1106.7" y="891.7" width="6.9" height="8.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>AI::AreaList::~AreaList @ 0x005591e0
-96 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1113.6" y="891.7" width="6.9" height="8.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>AI::AreaList::insert @ 0x005594f0
-96 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1106.7" y="900.1" width="8.6" height="5.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>AI::AreaList::_Construct @ 0x0055a3d0
+<g><title>CAnnounceType: 8 functions</title><rect x="1105.9" y="891.2" width="15.4" height="15.1" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1106.4" y="891.7" width="6.2" height="7.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CAnnounceType::CAnnounceType @ 0x0049d820
 80 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1115.3" y="900.1" width="5.2" height="5.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>AI::AreaList::AreaList @ 0x00553e70
+<rect x="1106.4" y="899.5" width="6.2" height="6.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CAnnounceType::operator_less @ 0x0049d900
+64 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="1112.5" y="891.7" width="8.2" height="4.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CAnnounceType::operator_eq @ 0x0049d940
+64 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="1112.5" y="896.4" width="4.9" height="5.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CAnnounceType::Acknowledge @ 0x0049d890
+48 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="1117.5" y="896.4" width="3.3" height="5.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CAnnounceType::FreeData @ 0x0049d870
+32 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="1112.5" y="902.2" width="2.7" height="3.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CAnnounceType::IsAcknowledged @ 0x0049d8c0
+16 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="1115.3" y="902.2" width="2.7" height="3.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CAnnounceType::CountResend @ 0x0049d8d0
+16 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="1118" y="902.2" width="2.7" height="3.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CAnnounceType::Resends @ 0x0049d8e0
+16 bytes — Verified, and identical in a whole-game check</title></rect>
+</g>
+<g><title>AI::AreaList: 4 functions</title><rect x="1121.3" y="891.2" width="14.7" height="15.1" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1121.8" y="891.7" width="6.8" height="8.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>AI::AreaList::~AreaList @ 0x005591e0
+96 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="1128.6" y="891.7" width="6.8" height="8.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>AI::AreaList::insert @ 0x005594f0
+96 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="1121.8" y="900.1" width="8.5" height="5.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>AI::AreaList::_Construct @ 0x0055a3d0
+80 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="1130.3" y="900.1" width="5.1" height="5.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>AI::AreaList::AreaList @ 0x00553e70
 48 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>Menus::priv::LobbyKeyedText: 1 functions</title><rect x="1121" y="891.2" width="14.8" height="15" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1121.5" y="891.7" width="13.8" height="14" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::LobbyKeyedText::LobbyKeyedText @ 0x00458060
+<g><title>Menus::priv::LobbyKeyedText: 1 functions</title><rect x="1135.9" y="891.2" width="14.7" height="15.1" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1136.4" y="891.7" width="13.7" height="14.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::LobbyKeyedText::LobbyKeyedText @ 0x00458060
 320 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
-<g><title>watcom::PtrVector: 1 functions</title><rect x="1135.7" y="891.2" width="14.8" height="15" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1136.2" y="891.7" width="13.8" height="14" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>watcom::PtrVector::insertAt @ 0x00428d10
+<g><title>watcom::PtrVector: 1 functions</title><rect x="1150.6" y="891.2" width="14.7" height="15.1" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1151.1" y="891.7" width="13.7" height="14.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>watcom::PtrVector::insertAt @ 0x00428d10
 320 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>WCOrderedVectorBase: 3 functions</title><rect x="1150.5" y="891.2" width="14.8" height="15" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1151" y="891.7" width="8.3" height="10.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCOrderedVectorBase::base_index_check @ 0x00499700
+<g><title>WCOrderedVectorBase: 3 functions</title><rect x="1058.9" y="906.2" width="13.9" height="15.9" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1059.4" y="906.7" width="12.9" height="6.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCOrderedVectorBase::base_index_check @ 0x00499700
 144 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1159.3" y="891.7" width="5.5" height="10.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCOrderedVectorBase::base_find @ 0x004295a0
+<rect x="1059.4" y="913.4" width="7" height="8.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCOrderedVectorBase::base_find @ 0x004295a0
 96 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1151" y="902.1" width="13.8" height="3.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCOrderedVectorBase::base_find_from @ 0x00499da0
+<rect x="1066.5" y="913.4" width="5.9" height="8.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCOrderedVectorBase::base_find_from @ 0x00499da0
 80 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>CStaticFrame: 3 functions</title><rect x="1058.9" y="906.1" width="13.8" height="15.6" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1059.4" y="906.6" width="12.8" height="10.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CStaticFrame::Draw @ 0x0041d9e0
+<g><title>CStaticFrame: 3 functions</title><rect x="1058.9" y="922.1" width="13.9" height="15.5" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1059.4" y="922.6" width="12.9" height="10.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CStaticFrame::Draw @ 0x0041d9e0
 232 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1059.4" y="917.5" width="7.7" height="3.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CStaticFrame::CStaticFrame @ 0x0041d960
+<rect x="1059.4" y="933.4" width="7.8" height="3.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CStaticFrame::CStaticFrame @ 0x0041d960
 48 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1067.1" y="917.5" width="5.1" height="3.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CStaticFrame::SetFrame @ 0x0041d9c0
+<rect x="1067.2" y="933.4" width="5.2" height="3.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CStaticFrame::SetFrame @ 0x0041d9c0
 32 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>Credits::TextStyle: 3 functions</title><rect x="1058.9" y="921.8" width="13.8" height="15.2" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1059.4" y="922.3" width="12.8" height="9.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Credits::TextStyle::CreateFont @ 0x005a1aa0
+<g><title>Credits::TextStyle: 3 functions</title><rect x="1058.9" y="937.6" width="13.9" height="15.1" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1059.4" y="938.1" width="12.9" height="9.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Credits::TextStyle::CreateFont @ 0x005a1aa0
 208 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1059.4" y="932" width="6.4" height="4.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Credits::TextStyle::TextStyle @ 0x005a0960
+<rect x="1059.4" y="947.8" width="6.5" height="4.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Credits::TextStyle::TextStyle @ 0x005a0960
 48 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1065.8" y="932" width="6.4" height="4.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Credits::TextStyle::SameFont @ 0x005a1dc0
+<rect x="1065.9" y="947.8" width="6.5" height="4.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Credits::TextStyle::SameFont @ 0x005a1dc0
 48 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>Credits::FileData: 2 functions</title><rect x="1058.9" y="937" width="13.8" height="15.2" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1059.4" y="937.5" width="12.8" height="13.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Credits::FileData::FileData @ 0x0059fcd0
+<g><title>Credits::FileData: 2 functions</title><rect x="1058.9" y="952.7" width="13.9" height="15.1" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1059.4" y="953.2" width="12.9" height="13.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Credits::FileData::FileData @ 0x0059fcd0
 288 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1059.4" y="951" width="12.8" height="0.7" fill="#4f8fc0"><title>Credits::FileData::~FileData @ 0x005a2140
+<rect x="1059.4" y="966.6" width="12.9" height="0.7" fill="#4f8fc0"><title>Credits::FileData::~FileData @ 0x005a2140
 16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
-<g><title>Credits::Scanner: 3 functions</title><rect x="1058.9" y="952.3" width="13.8" height="15.2" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1059.4" y="952.8" width="12.8" height="10.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Credits::Scanner::NextToken @ 0x0059fe00
+<g><title>Credits::Scanner: 3 functions</title><rect x="1058.9" y="967.8" width="13.9" height="15.1" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1059.4" y="968.3" width="12.9" height="10.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Credits::Scanner::NextToken @ 0x0059fe00
 224 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1059.4" y="963.3" width="7.7" height="3.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Credits::Scanner::Scanner @ 0x0059fee0
+<rect x="1059.4" y="978.7" width="7.8" height="3.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Credits::Scanner::Scanner @ 0x0059fee0
 48 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1067.1" y="963.3" width="5.1" height="3.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Credits::Scanner::~Scanner @ 0x005a2150
+<rect x="1067.2" y="978.7" width="5.2" height="3.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Credits::Scanner::~Scanner @ 0x005a2150
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
-<g><title>HOUSE_GROUND_REQUEST_AGENT: 5 functions</title><rect x="1058.9" y="967.5" width="13.8" height="15.2" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1059.4" y="968" width="12.8" height="10.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>HOUSE_GROUND_REQUEST_AGENT::WorkOnNote @ 0x00576530
+<g><title>HOUSE_GROUND_REQUEST_AGENT: 5 functions</title><rect x="1058.9" y="982.9" width="13.9" height="15.1" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1059.4" y="983.4" width="12.9" height="10.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>HOUSE_GROUND_REQUEST_AGENT::WorkOnNote @ 0x00576530
 224 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1059.4" y="978.5" width="5.1" height="3.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>HOUSE_GROUND_REQUEST_AGENT::TakeNote @ 0x00576510
+<rect x="1059.4" y="993.8" width="5.2" height="3.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>HOUSE_GROUND_REQUEST_AGENT::TakeNote @ 0x00576510
 32 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1064.5" y="978.5" width="2.6" height="3.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>HOUSE_GROUND_REQUEST_AGENT::HOUSE_GROUND_REQUEST_AGENT @ 0x005764f0
+<rect x="1064.6" y="993.8" width="2.6" height="3.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>HOUSE_GROUND_REQUEST_AGENT::HOUSE_GROUND_REQUEST_AGENT @ 0x005764f0
 16 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1067.1" y="978.5" width="2.6" height="3.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>HOUSE_GROUND_REQUEST_AGENT::GetNoteTypes @ 0x00576500
+<rect x="1067.2" y="993.8" width="2.6" height="3.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>HOUSE_GROUND_REQUEST_AGENT::GetNoteTypes @ 0x00576500
 16 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1069.6" y="978.5" width="2.6" height="3.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>HOUSE_GROUND_REQUEST_AGENT::Execute @ 0x00576610
+<rect x="1069.7" y="993.8" width="2.6" height="3.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>HOUSE_GROUND_REQUEST_AGENT::Execute @ 0x00576610
 16 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>Lobby::CLMMessage36: 1 functions</title><rect x="1058.9" y="982.8" width="13.8" height="15.2" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1059.4" y="983.3" width="12.8" height="14.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage36::GetText @ 0x005e8250
+<g><title>Lobby::CLMMessage36: 1 functions</title><rect x="1072.8" y="906.2" width="14.6" height="14.4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1073.3" y="906.7" width="13.6" height="13.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage36::GetText @ 0x005e8250
 304 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>Lobby::CLMMessage21: 1 functions</title><rect x="1072.7" y="906.1" width="14.2" height="14.8" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1073.2" y="906.6" width="13.2" height="13.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage21::GetText @ 0x005e9fc0
+<g><title>Lobby::CLMMessage21: 1 functions</title><rect x="1072.8" y="920.7" width="14.6" height="14.4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1073.3" y="921.2" width="13.6" height="13.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage21::GetText @ 0x005e9fc0
 304 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>WCBareVectorBase_DirectX_CConnectionShortcut: 1 functions</title><rect x="1072.7" y="921" width="14.2" height="14" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1073.2" y="921.5" width="13.2" height="13" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCBareVectorBase_DirectX_CConnectionShortcut::resize @ 0x00463c10
+<g><title>WCBareVectorBase_DirectX_CConnectionShortcut: 1 functions</title><rect x="1072.8" y="935.1" width="14.6" height="13.6" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1073.3" y="935.6" width="13.6" height="12.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCBareVectorBase_DirectX_CConnectionShortcut::resize @ 0x00463c10
 288 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>LOCAL_WARE_REQUEST_AGENT: 4 functions</title><rect x="1072.7" y="935" width="14.2" height="13.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1073.2" y="935.5" width="7.8" height="12.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LOCAL_WARE_REQUEST_AGENT::CheckWorkerOrTool @ 0x0057abc0
+<g><title>LOCAL_WARE_REQUEST_AGENT: 4 functions</title><rect x="1072.8" y="948.7" width="14.6" height="12.9" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1073.3" y="949.2" width="8" height="11.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LOCAL_WARE_REQUEST_AGENT::CheckWorkerOrTool @ 0x0057abc0
 160 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1080.9" y="935.5" width="5.4" height="8.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LOCAL_WARE_REQUEST_AGENT::WorkOnNote @ 0x0057ab70
+<rect x="1081.3" y="949.2" width="5.6" height="8.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LOCAL_WARE_REQUEST_AGENT::WorkOnNote @ 0x0057ab70
 80 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1080.9" y="944.2" width="2.7" height="3.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LOCAL_WARE_REQUEST_AGENT::LOCAL_WARE_REQUEST_AGENT @ 0x0057ab50
+<rect x="1081.3" y="957.7" width="2.8" height="3.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LOCAL_WARE_REQUEST_AGENT::LOCAL_WARE_REQUEST_AGENT @ 0x0057ab50
 16 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1083.7" y="944.2" width="2.7" height="3.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LOCAL_WARE_REQUEST_AGENT::GetNoteTypes @ 0x0057ab60
+<rect x="1084.1" y="957.7" width="2.8" height="3.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LOCAL_WARE_REQUEST_AGENT::GetNoteTypes @ 0x0057ab60
 16 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>Win32::CWin32WaitableBag_DirectX_CGameThread: 2 functions</title><rect x="1072.7" y="948.2" width="14.2" height="12.5" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1073.2" y="948.7" width="11.5" height="11.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::CWin32WaitableBag_DirectX_CGameThread::~CWin32WaitableBag_DirectX_CGameThread @ 0x005b8460
+<g><title>Win32::CWin32WaitableBag_DirectX_CGameThread: 2 functions</title><rect x="1072.8" y="961.6" width="14.6" height="12.1" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1073.3" y="962.1" width="11.9" height="11.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::CWin32WaitableBag_DirectX_CGameThread::~CWin32WaitableBag_DirectX_CGameThread @ 0x005b8460
 224 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1084.7" y="948.7" width="1.6" height="11.5" fill="#4f8fc0"><title>Win32::CWin32WaitableBag_DirectX_CGameThread::scalar_deleting_destructor @ 0x005b8440
+<rect x="1085.2" y="962.1" width="1.7" height="11.1" fill="#4f8fc0"><title>Win32::CWin32WaitableBag_DirectX_CGameThread::scalar_deleting_destructor @ 0x005b8440
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
-<g><title>WCSortedVectorBase_unsigned_int: 1 functions</title><rect x="1072.7" y="960.7" width="14.2" height="12.5" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1073.2" y="961.2" width="13.2" height="11.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCSortedVectorBase_unsigned_int::base_find_with_index @ 0x004585f0
+<g><title>WCSortedVectorBase_unsigned_int: 1 functions</title><rect x="1072.8" y="973.7" width="14.6" height="12.1" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1073.3" y="974.2" width="13.6" height="11.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCSortedVectorBase_unsigned_int::base_find_with_index @ 0x004585f0
 256 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>DirectX::CPrimarySurface: 3 functions</title><rect x="1072.7" y="973.2" width="14.2" height="12.5" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1073.2" y="973.7" width="7.4" height="11.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CPrimarySurface::Create @ 0x005bf800
+<g><title>DirectX::CPrimarySurface: 3 functions</title><rect x="1072.8" y="985.9" width="14.6" height="12.1" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1073.3" y="986.4" width="7.6" height="11.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CPrimarySurface::Create @ 0x005bf800
 144 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1080.6" y="973.7" width="5.8" height="6.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CPrimarySurface::CPrimarySurface @ 0x005bf790
+<rect x="1081" y="986.4" width="5.9" height="6.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CPrimarySurface::CPrimarySurface @ 0x005bf790
 64 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1080.6" y="980.3" width="5.8" height="4.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CPrimarySurface::scalar_deleting_destructor @ 0x005bf7d0
+<rect x="1081" y="992.7" width="5.9" height="4.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CPrimarySurface::scalar_deleting_destructor @ 0x005bf7d0
 48 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>CStaticImage: 3 functions</title><rect x="1072.7" y="985.7" width="14.2" height="12.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1073.2" y="986.2" width="10.7" height="11.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CStaticImage::Draw @ 0x0041d7d0
+<g><title>CStaticImage: 3 functions</title><rect x="1087.4" y="906.2" width="14.3" height="12.2" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1087.9" y="906.7" width="10.8" height="11.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CStaticImage::Draw @ 0x0041d7d0
 205 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1083.9" y="986.2" width="2.5" height="7.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CStaticImage::CStaticImage @ 0x0041d7a0
+<rect x="1098.7" y="906.7" width="2.5" height="7.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CStaticImage::CStaticImage @ 0x0041d7a0
 32 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1083.9" y="993.7" width="2.5" height="3.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CStaticImage::SetImage @ 0x0041d7c0
+<rect x="1098.7" y="914.2" width="2.5" height="3.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CStaticImage::SetImage @ 0x0041d7c0
 16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
-<g><title>Win32::CWin32Handle: 5 functions</title><rect x="1086.9" y="906.1" width="14.2" height="11.7" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1087.4" y="906.6" width="7" height="6.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CWin32Handle::~CWin32Handle @ 0x0060beb0
+<g><title>Win32::CWin32Handle: 5 functions</title><rect x="1101.8" y="906.2" width="13.6" height="12.2" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1102.3" y="906.7" width="6.7" height="7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CWin32Handle::~CWin32Handle @ 0x0060beb0
 80 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1087.4" y="913.3" width="7" height="4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CWin32Handle::CWin32Handle @ 0x0060be60
+<rect x="1102.3" y="913.7" width="6.7" height="4.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CWin32Handle::CWin32Handle @ 0x0060be60
 48 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1094.4" y="906.6" width="6.1" height="4.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CWin32Handle::Close @ 0x0060bf20
+<rect x="1109" y="906.7" width="5.9" height="4.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CWin32Handle::Close @ 0x0060bf20
 48 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1094.4" y="911.2" width="3.1" height="6.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::CWin32Handle::scalar_deleting_destructor @ 0x0060be90
+<rect x="1109" y="911.5" width="5.9" height="3.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::CWin32Handle::scalar_deleting_destructor @ 0x0060be90
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1097.5" y="911.2" width="3.1" height="6.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CWin32Handle::Set @ 0x0060bf00
+<rect x="1109" y="914.7" width="5.9" height="3.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CWin32Handle::Set @ 0x0060bf00
 32 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>DirectX::COffscreenSurface: 4 functions</title><rect x="1101" y="906.1" width="14.2" height="11.7" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1101.5" y="906.6" width="7.9" height="10.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::COffscreenSurface::Create @ 0x005bfaf0
+<g><title>DirectX::COffscreenSurface: 4 functions</title><rect x="1115.4" y="906.2" width="13.6" height="12.2" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1115.9" y="906.7" width="7.6" height="11.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::COffscreenSurface::Create @ 0x005bfaf0
 144 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1109.4" y="906.6" width="5.3" height="3.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::COffscreenSurface::COffscreenSurface @ 0x005bfab0
+<rect x="1123.4" y="906.7" width="5" height="3.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::COffscreenSurface::COffscreenSurface @ 0x005bfab0
 32 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1109.4" y="910.2" width="5.3" height="3.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::COffscreenSurface::scalar_deleting_destructor @ 0x005bfad0
+<rect x="1123.4" y="910.5" width="5" height="3.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::COffscreenSurface::scalar_deleting_destructor @ 0x005bfad0
 32 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1109.4" y="913.8" width="5.3" height="3.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::COffscreenSurface::RestoreIfLost @ 0x005bfb80
+<rect x="1123.4" y="914.2" width="5" height="3.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::COffscreenSurface::RestoreIfLost @ 0x005bfb80
 32 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>Credits::FontCache: 3 functions</title><rect x="1115.2" y="906.1" width="13.2" height="11.7" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1115.7" y="906.6" width="7.9" height="10.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Credits::FontCache::Add @ 0x005a1df0
+<g><title>Credits::FontCache: 3 functions</title><rect x="1129" y="906.2" width="12.7" height="12.2" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1129.5" y="906.7" width="7.5" height="11.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Credits::FontCache::Add @ 0x005a1df0
 144 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1123.6" y="906.6" width="4.4" height="8.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Credits::FontCache::~FontCache @ 0x005a1a60
+<rect x="1137" y="906.7" width="4.2" height="8.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Credits::FontCache::~FontCache @ 0x005a1a60
 64 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1123.6" y="915.2" width="4.4" height="2.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Credits::FontCache::FontCache @ 0x005a0930
+<rect x="1137" y="915.7" width="4.2" height="2.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Credits::FontCache::FontCache @ 0x005a0930
 16 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>DirectX::CRemotePlayer: 4 functions</title><rect x="1128.4" y="906.1" width="12.3" height="11.7" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1128.9" y="906.6" width="5.2" height="10.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CRemotePlayer::CRemotePlayer @ 0x005c14d0
+<g><title>DirectX::CRemotePlayer: 4 functions</title><rect x="1141.7" y="906.2" width="11.8" height="12.2" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1142.2" y="906.7" width="10.8" height="5.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CRemotePlayer::CRemotePlayer @ 0x005c14d0
 96 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1134.1" y="906.6" width="6.1" height="4.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CRemotePlayer::Set @ 0x005c1530
+<rect x="1142.2" y="911.9" width="4.6" height="6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CRemotePlayer::Set @ 0x005c1530
 48 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1134.1" y="911.2" width="6.1" height="3.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CRemotePlayer::scalar_deleting_destructor @ 0x005c14b0
+<rect x="1146.8" y="911.9" width="3.1" height="6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CRemotePlayer::scalar_deleting_destructor @ 0x005c14b0
 32 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1134.1" y="914.3" width="6.1" height="3.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CRemotePlayer::DestroyPlayer @ 0x005c1560
+<rect x="1149.9" y="911.9" width="3.1" height="6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CRemotePlayer::DestroyPlayer @ 0x005c1560
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
-<g><title>UiGroup: 6 functions</title><rect x="1140.7" y="906.1" width="12.3" height="11.7" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1141.2" y="906.6" width="5.2" height="5.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>UiGroup::WantsMessage @ 0x00417100
+<g><title>UiGroup: 6 functions</title><rect x="1153.5" y="906.2" width="11.8" height="12.2" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1154" y="906.7" width="5.4" height="5.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>UiGroup::WantsMessage @ 0x00417100
 48 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1141.2" y="912" width="5.2" height="5.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>UiGroup::SetFocus @ 0x00417650
+<rect x="1159.4" y="906.7" width="5.4" height="5.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>UiGroup::SetFocus @ 0x00417650
 48 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1146.4" y="906.6" width="6.1" height="4.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>UiGroup::KillFocus @ 0x00417680
+<rect x="1154" y="911.9" width="4.6" height="6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>UiGroup::KillFocus @ 0x00417680
 48 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1146.4" y="911.2" width="6.1" height="3.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>UiGroup::OnParentChanged_429fd0 @ 0x00429fd0
+<rect x="1158.6" y="911.9" width="3.1" height="6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>UiGroup::OnParentChanged_429fd0 @ 0x00429fd0
 32 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1146.4" y="914.3" width="3" height="3.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>UiGroup::SetFocus_429d70 @ 0x00429d70
+<rect x="1161.7" y="911.9" width="3.1" height="3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>UiGroup::SetFocus_429d70 @ 0x00429d70
 16 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1149.4" y="914.3" width="3" height="3.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>UiGroup::WantsMessage_429df0 @ 0x00429df0
+<rect x="1161.7" y="914.9" width="3.1" height="3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>UiGroup::WantsMessage_429df0 @ 0x00429df0
 16 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>WCBareVectorBase_CListView_CColumn: 1 functions</title><rect x="1153" y="906.1" width="12.3" height="11.7" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1153.5" y="906.6" width="11.3" height="10.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCBareVectorBase_CListView_CColumn::resize @ 0x00429a80
+<g><title>WCBareVectorBase_CListView_CColumn: 1 functions</title><rect x="1087.4" y="918.4" width="11.6" height="12.4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1087.9" y="918.9" width="10.6" height="11.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCBareVectorBase_CListView_CColumn::resize @ 0x00429a80
 208 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
-<g><title>WCBareVectorBase_CListView_CLine: 1 functions</title><rect x="1086.9" y="917.8" width="11.7" height="12.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1087.4" y="918.3" width="10.7" height="11.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCBareVectorBase_CListView_CLine::resize @ 0x00429b50
+<g><title>WCBareVectorBase_CListView_CLine: 1 functions</title><rect x="1099" y="918.4" width="11.6" height="12.4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1099.5" y="918.9" width="10.6" height="11.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCBareVectorBase_CListView_CLine::resize @ 0x00429b50
 208 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>CNetThreadBase: 5 functions</title><rect x="1098.6" y="917.8" width="11.7" height="12.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1099.1" y="918.3" width="6.1" height="6.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CNetThreadBase::OnStart @ 0x0046a090
+<g><title>CNetThreadBase: 5 functions</title><rect x="1110.7" y="918.4" width="11.6" height="12.4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1111.2" y="918.9" width="6.1" height="6.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CNetThreadBase::OnStart @ 0x0046a090
 64 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1105.2" y="918.3" width="4.6" height="6.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CNetThreadBase::scalar_deleting_destructor @ 0x0046a020
+<rect x="1117.3" y="918.9" width="4.6" height="6.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CNetThreadBase::scalar_deleting_destructor @ 0x0046a020
 48 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1099.1" y="924.4" width="3.6" height="5.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CNetThreadBase::CNetThreadBase @ 0x0046a000
+<rect x="1111.2" y="925" width="3.5" height="5.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CNetThreadBase::CNetThreadBase @ 0x0046a000
 32 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1102.7" y="924.4" width="3.6" height="5.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CNetThreadBase::~CNetThreadBase @ 0x0046a050
+<rect x="1114.7" y="925" width="3.5" height="5.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CNetThreadBase::~CNetThreadBase @ 0x0046a050
 32 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1106.2" y="924.4" width="3.6" height="5.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CNetThreadBase::SetConnections @ 0x0046a070
+<rect x="1118.3" y="925" width="3.5" height="5.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CNetThreadBase::SetConnections @ 0x0046a070
 32 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>NetPendingPacket: 6 functions</title><rect x="1110.3" y="917.8" width="11.7" height="12.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1110.8" y="918.3" width="6.7" height="6.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>NetPendingPacket::NetPendingPacket @ 0x0049d820
-80 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1117.5" y="918.3" width="4" height="6.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>NetPendingPacket::Acknowledge @ 0x0049d890
-48 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1110.8" y="925.3" width="4.3" height="4.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>NetPendingPacket::FreeData @ 0x0049d870
-32 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1115.1" y="925.3" width="4.3" height="2.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>NetPendingPacket::IsAcknowledged @ 0x0049d8c0
-16 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1115.1" y="927.5" width="4.3" height="2.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>NetPendingPacket::CountResend @ 0x0049d8d0
-16 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1119.4" y="925.3" width="2.1" height="4.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>NetPendingPacket::Resends @ 0x0049d8e0
-16 bytes — Verified, and identical in a whole-game check</title></rect>
-</g>
-<g><title>WCValSkipListDictIter_int_DirectX_CSoundEffectBuffer: 1 functions</title><rect x="1122" y="917.8" width="10.8" height="12.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1122.5" y="918.3" width="9.8" height="11.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValSkipListDictIter_int_DirectX_CSoundEffectBuffer::value @ 0x005c3640
+<g><title>WCValSkipListDictIter_int_DirectX_CSoundEffectBuffer: 1 functions</title><rect x="1122.3" y="918.4" width="10.7" height="12.4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1122.8" y="918.9" width="9.7" height="11.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValSkipListDictIter_int_DirectX_CSoundEffectBuffer::value @ 0x005c3640
 192 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>CRequestType: 5 functions</title><rect x="1132.8" y="917.8" width="10.8" height="12.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1133.3" y="918.3" width="4.9" height="5.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CRequestType::CRequestType @ 0x0049d760
+<g><title>CRequestType: 5 functions</title><rect x="1133" y="918.4" width="10.7" height="12.4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1133.5" y="918.9" width="4.9" height="5.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CRequestType::CRequestType @ 0x0049d760
 48 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1138.2" y="918.3" width="4.9" height="5.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CRequestType::operator_eq @ 0x0049d7f0
+<rect x="1138.4" y="918.9" width="4.9" height="5.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CRequestType::operator_eq @ 0x0049d7f0
 48 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1133.3" y="924" width="3.3" height="5.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CRequestType::scalar_deleting_destructor @ 0x0049d790
+<rect x="1133.5" y="924.6" width="3.2" height="5.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CRequestType::scalar_deleting_destructor @ 0x0049d790
 32 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1136.6" y="924" width="3.3" height="5.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CRequestType::CRequestType_49d7b0 @ 0x0049d7b0
+<rect x="1136.8" y="924.6" width="3.2" height="5.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CRequestType::CRequestType_49d7b0 @ 0x0049d7b0
 32 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1139.9" y="924" width="3.3" height="5.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CRequestType::~CRequestType @ 0x0049d7d0
+<rect x="1140" y="924.6" width="3.2" height="5.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CRequestType::~CRequestType @ 0x0049d7d0
 32 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>DirectX::CSimpleSurface: 5 functions</title><rect x="1143.6" y="917.8" width="10.8" height="12.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1144.1" y="918.3" width="5.6" height="6.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CSimpleSurface::DDGetBltStatus @ 0x005bf1a0
+<g><title>DirectX::CSimpleSurface: 5 functions</title><rect x="1143.8" y="918.4" width="10.7" height="12.4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1144.3" y="918.9" width="5.6" height="6.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CSimpleSurface::DDGetBltStatus @ 0x005bf1a0
 64 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1149.7" y="918.3" width="4.2" height="6.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CSimpleSurface::CSimpleSurface_5befe0 @ 0x005befe0
+<rect x="1149.9" y="918.9" width="4.2" height="6.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CSimpleSurface::CSimpleSurface_5befe0 @ 0x005befe0
 48 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1144.1" y="924.9" width="3.9" height="4.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CSimpleSurface::CSimpleSurface @ 0x005befb0
+<rect x="1144.3" y="925.6" width="3.9" height="4.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CSimpleSurface::CSimpleSurface @ 0x005befb0
 32 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1148.1" y="924.9" width="3.9" height="4.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CSimpleSurface::GetInterface @ 0x005bf1e0
+<rect x="1148.2" y="925.6" width="3.9" height="4.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CSimpleSurface::GetInterface @ 0x005bf1e0
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1152" y="924.9" width="2" height="4.7" fill="#3d9a50"><title>DirectX::CSimpleSurface::SetDirectDraw @ 0x005bf2b0
+<rect x="1152.1" y="925.6" width="1.9" height="4.7" fill="#3d9a50"><title>DirectX::CSimpleSurface::SetDirectDraw @ 0x005bf2b0
 16 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>WCValSortedVector_CPrivateChat: 1 functions</title><rect x="1154.5" y="917.8" width="10.8" height="12.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1155" y="918.3" width="9.8" height="11.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValSortedVector_CPrivateChat::Find @ 0x005dfbe0
+<g><title>WCValSortedVector_CPrivateChat: 1 functions</title><rect x="1154.5" y="918.4" width="10.7" height="12.4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1155" y="918.9" width="9.7" height="11.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValSortedVector_CPrivateChat::Find @ 0x005dfbe0
 192 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>WCValOrderedVector_Dirk_CPlayer: 2 functions</title><rect x="1086.9" y="930.1" width="10.8" height="11.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1087.4" y="930.6" width="9.8" height="8.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValOrderedVector_Dirk_CPlayer::IndexCheck @ 0x00437950
+<g><title>WCValOrderedVector_Dirk_CPlayer: 2 functions</title><rect x="1087.4" y="930.8" width="10.9" height="11.2" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1087.9" y="931.3" width="9.9" height="8.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValOrderedVector_Dirk_CPlayer::IndexCheck @ 0x00437950
 144 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1087.4" y="939.1" width="9.8" height="1.9" fill="#4f8fc0"><title>WCValOrderedVector_Dirk_CPlayer::resize_clamp_length @ 0x00438070
+<rect x="1087.9" y="939.6" width="9.9" height="1.9" fill="#4f8fc0"><title>WCValOrderedVector_Dirk_CPlayer::resize_clamp_length @ 0x00438070
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
-<g><title>WCValSortedVector_Dirk_CTeam: 2 functions</title><rect x="1086.9" y="941.4" width="10.8" height="11.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1087.4" y="941.9" width="9.8" height="8.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValSortedVector_Dirk_CTeam::IndexCheck @ 0x00437e20
+<g><title>WCValSortedVector_Dirk_CTeam: 2 functions</title><rect x="1087.4" y="942" width="10.9" height="11.2" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1087.9" y="942.5" width="9.9" height="8.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValSortedVector_Dirk_CTeam::IndexCheck @ 0x00437e20
 144 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1087.4" y="950.4" width="9.8" height="1.9" fill="#4f8fc0"><title>WCValSortedVector_Dirk_CTeam::resize_clamp_length @ 0x004382a0
+<rect x="1087.9" y="950.8" width="9.9" height="1.9" fill="#4f8fc0"><title>WCValSortedVector_Dirk_CTeam::resize_clamp_length @ 0x004382a0
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
-<g><title>WCValOrderedVector_DirectX_CDisplayMode: 1 functions</title><rect x="1086.9" y="952.7" width="10.8" height="11.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1087.4" y="953.2" width="9.8" height="10.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCValOrderedVector_DirectX_CDisplayMode::resize @ 0x005b8330
+<g><title>WCValOrderedVector_DirectX_CDisplayMode: 1 functions</title><rect x="1087.4" y="953.2" width="10.9" height="11.2" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1087.9" y="953.7" width="9.9" height="10.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCValOrderedVector_DirectX_CDisplayMode::resize @ 0x005b8330
 176 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
-<g><title>WCValOrderedVector_CListView_CLine: 2 functions</title><rect x="1086.9" y="964.1" width="10.8" height="11.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1087.4" y="964.6" width="9.8" height="8.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValOrderedVector_CListView_CLine::IndexCheck @ 0x00429510
+<g><title>WCValOrderedVector_CListView_CLine: 2 functions</title><rect x="1087.4" y="964.4" width="10.9" height="11.2" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1087.9" y="964.9" width="9.9" height="8.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValOrderedVector_CListView_CLine::IndexCheck @ 0x00429510
 144 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1087.4" y="973" width="9.8" height="1.9" fill="#4f8fc0"><title>WCValOrderedVector_CListView_CLine::resize @ 0x00429960
+<rect x="1087.9" y="973.2" width="9.9" height="1.9" fill="#4f8fc0"><title>WCValOrderedVector_CListView_CLine::resize @ 0x00429960
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
-<g><title>WCBareVectorBase_GameChunkDescription: 1 functions</title><rect x="1086.9" y="975.4" width="10.8" height="11.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1087.4" y="975.9" width="9.8" height="10.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCBareVectorBase_GameChunkDescription::resize @ 0x00499790
+<g><title>WCBareVectorBase_GameChunkDescription: 1 functions</title><rect x="1087.4" y="975.6" width="10.9" height="11.2" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1087.9" y="976.1" width="9.9" height="10.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCBareVectorBase_GameChunkDescription::resize @ 0x00499790
 176 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>WCIsvSListIter: 1 functions</title><rect x="1086.9" y="986.7" width="10.8" height="11.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1087.4" y="987.2" width="9.8" height="10.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCIsvSListIter::operator_plus_assign @ 0x0060b5f0
+<g><title>WCIsvSListIter: 1 functions</title><rect x="1087.4" y="986.8" width="10.9" height="11.2" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1087.9" y="987.3" width="9.9" height="10.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCIsvSListIter::operator_plus_assign @ 0x0060b5f0
 176 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>T_DO_BUILD_HOUSE_NOTE: 2 functions</title><rect x="1097.6" y="930.1" width="11.5" height="9.6" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1098.1" y="930.6" width="6.3" height="8.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>T_DO_BUILD_HOUSE_NOTE::T_DO_BUILD_HOUSE_NOTE @ 0x005801c0
+<g><title>T_DO_BUILD_HOUSE_NOTE: 2 functions</title><rect x="1098.3" y="930.8" width="11.4" height="9.7" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1098.8" y="931.3" width="6.2" height="8.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>T_DO_BUILD_HOUSE_NOTE::T_DO_BUILD_HOUSE_NOTE @ 0x005801c0
 96 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1104.4" y="930.6" width="4.2" height="8.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>T_DO_BUILD_HOUSE_NOTE::Init @ 0x00565470
+<rect x="1105" y="931.3" width="4.1" height="8.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>T_DO_BUILD_HOUSE_NOTE::Init @ 0x00565470
 64 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>Lobby::CServerData: 1 functions</title><rect x="1109.1" y="930.1" width="11.5" height="9.6" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1109.6" y="930.6" width="10.5" height="8.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CServerData::operator_eq @ 0x005e1cb0
+<g><title>Lobby::CServerData: 1 functions</title><rect x="1109.6" y="930.8" width="11.4" height="9.7" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1110.1" y="931.3" width="10.4" height="8.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CServerData::operator_eq @ 0x005e1cb0
 160 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
-<g><title>Lobby::CGroupEntry: 2 functions</title><rect x="1120.6" y="930.1" width="11.5" height="9.6" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1121.1" y="930.6" width="5.2" height="8.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CGroupEntry::CGroupEntry @ 0x005e3aa0
+<g><title>Lobby::CGroupEntry: 2 functions</title><rect x="1121" y="930.8" width="11.4" height="9.7" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1121.5" y="931.3" width="5.2" height="8.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CGroupEntry::CGroupEntry @ 0x005e3aa0
 80 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1126.3" y="930.6" width="5.2" height="8.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CGroupEntry::CGroupEntry_copy @ 0x005e3af0
+<rect x="1126.7" y="931.3" width="5.2" height="8.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CGroupEntry::CGroupEntry_copy @ 0x005e3af0
 80 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>Win32::priv: 2 functions</title><rect x="1132" y="930.1" width="11.5" height="9.6" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1132.5" y="930.6" width="6.3" height="8.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::priv::GetSectionDetachFlag @ 0x0061b130
+<g><title>Win32::priv: 2 functions</title><rect x="1132.3" y="930.8" width="11.4" height="9.7" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1132.8" y="931.3" width="6.2" height="8.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::priv::GetSectionDetachFlag @ 0x0061b130
 96 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1138.8" y="930.6" width="4.2" height="8.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::priv::ChecksumBlock @ 0x0061b6a0
+<rect x="1139" y="931.3" width="4.1" height="8.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::priv::ChecksumBlock @ 0x0061b6a0
 64 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>cmy::impuls::Timer: 4 functions</title><rect x="1143.5" y="930.1" width="11.5" height="9.6" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1144" y="930.6" width="5.2" height="8.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>cmy::impuls::Timer::Update @ 0x0059f250
+<g><title>cmy::impuls::Timer: 4 functions</title><rect x="1143.7" y="930.8" width="11.4" height="9.7" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1144.2" y="931.3" width="5.2" height="8.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>cmy::impuls::Timer::Update @ 0x0059f250
 80 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1149.2" y="930.6" width="5.2" height="3.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>cmy::impuls::Timer::Timer @ 0x0059f210
+<rect x="1149.4" y="931.3" width="5.2" height="3.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>cmy::impuls::Timer::Timer @ 0x0059f210
 32 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1149.2" y="934.1" width="3.5" height="5.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>cmy::impuls::Timer::Fire @ 0x0059f230
+<rect x="1149.4" y="934.8" width="5.2" height="3.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>cmy::impuls::Timer::Fire @ 0x0059f230
 32 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1152.7" y="934.1" width="1.7" height="5.2" fill="#3d9a50"><title>cmy::impuls::Timer::Restart @ 0x0059f2a0
+<rect x="1149.4" y="938.3" width="5.2" height="1.7" fill="#3d9a50"><title>cmy::impuls::Timer::Restart @ 0x0059f2a0
 16 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>Win32::CMainWindow: 4 functions</title><rect x="1154.9" y="930.1" width="10.3" height="9.6" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1155.4" y="930.6" width="4.1" height="8.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CMainWindow::WindowProc @ 0x006100e0
+<g><title>Win32::CMainWindow: 4 functions</title><rect x="1155" y="930.8" width="10.2" height="9.7" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1155.5" y="931.3" width="6.1" height="5.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CMainWindow::WindowProc @ 0x006100e0
 64 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1159.6" y="930.6" width="5.2" height="3.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CMainWindow::CMainWindow @ 0x006100a0
+<rect x="1155.5" y="937.1" width="6.1" height="2.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CMainWindow::CMainWindow @ 0x006100a0
 32 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1159.6" y="934.1" width="5.2" height="3.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::CMainWindow::scalar_deleting_destructor @ 0x005b8fe0
+<rect x="1161.7" y="931.3" width="3.1" height="5.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::CMainWindow::scalar_deleting_destructor @ 0x005b8fe0
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1159.6" y="937.5" width="5.2" height="1.7" fill="#3d9a50"><title>Win32::CMainWindow::OnDestroy @ 0x006100d0
+<rect x="1161.7" y="937.1" width="3.1" height="2.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CMainWindow::OnDestroy @ 0x006100d0
 16 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>ios: 3 functions</title><rect x="1097.6" y="939.8" width="10.1" height="9.8" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1098.1" y="940.3" width="5.1" height="8.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>ios::setf @ 0x004114d0
+<g><title>ios: 3 functions</title><rect x="1098.3" y="940.5" width="10.2" height="9.7" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1098.8" y="941" width="5.1" height="8.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>ios::setf @ 0x004114d0
 80 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1103.2" y="940.3" width="4" height="4.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>ios::lock @ 0x00411490
+<rect x="1103.9" y="941" width="4.1" height="4.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>ios::lock @ 0x00411490
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1103.2" y="944.7" width="4" height="4.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>ios::unlock @ 0x004114b0
+<rect x="1103.9" y="945.4" width="4.1" height="4.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>ios::unlock @ 0x004114b0
 32 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>AI::ArmyState: 2 functions</title><rect x="1097.6" y="949.6" width="10.1" height="9.8" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1098.1" y="950.1" width="8.1" height="8.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>AI::ArmyState::TickAttackDelays @ 0x00594000
+<g><title>AI::ArmyState: 2 functions</title><rect x="1098.3" y="950.2" width="10.2" height="9.7" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1098.8" y="950.7" width="8.2" height="8.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>AI::ArmyState::TickAttackDelays @ 0x00594000
 128 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1106.2" y="950.1" width="1" height="8.8" fill="#3d9a50"><title>AI::ArmyState::ArmyState @ 0x00593f40
+<rect x="1107" y="950.7" width="1" height="8.7" fill="#3d9a50"><title>AI::ArmyState::ArmyState @ 0x00593f40
 16 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>Landscape: 1 functions</title><rect x="1097.6" y="959.4" width="10.1" height="9.8" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1098.1" y="959.9" width="9.1" height="8.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Landscape::FindOrAddColour @ 0x0054c940
+<g><title>Landscape: 1 functions</title><rect x="1098.3" y="960" width="10.2" height="9.7" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1098.8" y="960.5" width="9.2" height="8.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Landscape::FindOrAddColour @ 0x0054c940
 144 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>BLACK_BOARD_AGENT: 7 functions</title><rect x="1097.6" y="969.3" width="10.1" height="9.8" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1098.1" y="969.8" width="4" height="4.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>BLACK_BOARD_AGENT::scalar_deleting_destructor @ 0x0056faa0
+<g><title>BLACK_BOARD_AGENT: 7 functions</title><rect x="1098.3" y="969.7" width="10.2" height="9.7" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1098.8" y="970.2" width="4.1" height="4.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>BLACK_BOARD_AGENT::scalar_deleting_destructor @ 0x0056faa0
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1098.1" y="974.2" width="4" height="4.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>BLACK_BOARD_AGENT::subclass_scalar_deleting_destructor @ 0x0056fad0
+<rect x="1098.8" y="974.5" width="4.1" height="4.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>BLACK_BOARD_AGENT::subclass_scalar_deleting_destructor @ 0x0056fad0
 32 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1102.2" y="969.8" width="2.5" height="3.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>BLACK_BOARD_AGENT::IsBusy @ 0x0055ca80
+<rect x="1102.9" y="970.2" width="2.6" height="3.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>BLACK_BOARD_AGENT::IsBusy @ 0x0055ca80
 16 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1104.7" y="969.8" width="2.5" height="3.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>BLACK_BOARD_AGENT::NoteReported @ 0x0055ca90
+<rect x="1105.4" y="970.2" width="2.6" height="3.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>BLACK_BOARD_AGENT::NoteReported @ 0x0055ca90
 16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1102.2" y="973.3" width="2.5" height="3.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>BLACK_BOARD_AGENT::DefaultNoteSlot @ 0x0057cdc0
+<rect x="1102.9" y="973.7" width="2.6" height="3.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>BLACK_BOARD_AGENT::DefaultNoteSlot @ 0x0057cdc0
 16 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1104.7" y="973.3" width="2.5" height="3.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>BLACK_BOARD_AGENT::~BLACK_BOARD_AGENT @ 0x0056fac0
+<rect x="1105.4" y="973.7" width="2.6" height="3.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>BLACK_BOARD_AGENT::~BLACK_BOARD_AGENT @ 0x0056fac0
 16 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1102.2" y="976.9" width="5.1" height="1.8" fill="#4f8fc0"><title>BLACK_BOARD_AGENT::DeleteThis @ 0x0056faf0
+<rect x="1102.9" y="977.1" width="5.1" height="1.7" fill="#4f8fc0"><title>BLACK_BOARD_AGENT::DeleteThis @ 0x0056faf0
 16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
-<g><title>App: 1 functions</title><rect x="1097.6" y="979.1" width="10.1" height="9.8" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1098.1" y="979.6" width="9.1" height="8.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>App::WaitTime @ 0x0040d0e0
+<g><title>App: 1 functions</title><rect x="1098.3" y="979.4" width="10.2" height="9.7" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1098.8" y="979.9" width="9.2" height="8.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>App::WaitTime @ 0x0040d0e0
 144 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>T_ATTACK_AGENT: 2 functions</title><rect x="1097.6" y="989" width="10.1" height="9" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1098.1" y="989.5" width="6.9" height="8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>T_ATTACK_AGENT::Run @ 0x0055ec10
+<g><title>T_ATTACK_AGENT: 2 functions</title><rect x="1098.3" y="989.1" width="10.2" height="8.9" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1098.8" y="989.6" width="7" height="7.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>T_ATTACK_AGENT::Run @ 0x0055ec10
 100 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1105" y="989.5" width="2.2" height="8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>T_ATTACK_AGENT::T_ATTACK_AGENT @ 0x0055ebe0
+<rect x="1105.8" y="989.6" width="2.2" height="7.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>T_ATTACK_AGENT::T_ATTACK_AGENT @ 0x0055ebe0
 32 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>WCValOrderedVector_CGroup: 1 functions</title><rect x="1107.7" y="939.8" width="9.6" height="9.2" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1108.2" y="940.3" width="8.6" height="8.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValOrderedVector_CGroup::RemoveAt @ 0x005e0730
+<g><title>WCValOrderedVector_CGroup: 1 functions</title><rect x="1108.5" y="940.5" width="9.5" height="9.4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1109" y="941" width="8.5" height="8.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValOrderedVector_CGroup::RemoveAt @ 0x005e0730
 128 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>Lobby::CLMLogon: 1 functions</title><rect x="1117.3" y="939.8" width="9.6" height="9.2" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1117.8" y="940.3" width="8.6" height="8.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMLogon::CLMLogon @ 0x005e1d50
+<g><title>Lobby::CLMLogon: 1 functions</title><rect x="1118" y="940.5" width="9.5" height="9.4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1118.5" y="941" width="8.5" height="8.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMLogon::CLMLogon @ 0x005e1d50
 128 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>DirectX::CPrimaryBuffer: 3 functions</title><rect x="1126.9" y="939.8" width="9.6" height="9.2" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1127.4" y="940.3" width="4.3" height="8.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CPrimaryBuffer::Create @ 0x005c21c0
+<g><title>DirectX::CPrimaryBuffer: 3 functions</title><rect x="1127.4" y="940.5" width="9.5" height="9.4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1127.9" y="941" width="4.2" height="8.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CPrimaryBuffer::Create @ 0x005c21c0
 64 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1131.7" y="940.3" width="4.3" height="4.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CPrimaryBuffer::CPrimaryBuffer @ 0x005c2180
+<rect x="1132.2" y="941" width="4.2" height="4.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CPrimaryBuffer::CPrimaryBuffer @ 0x005c2180
 32 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1131.7" y="944.4" width="4.3" height="4.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CPrimaryBuffer::scalar_deleting_destructor @ 0x005c21a0
+<rect x="1132.2" y="945.2" width="4.2" height="4.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CPrimaryBuffer::scalar_deleting_destructor @ 0x005c21a0
 32 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>WCValSkipListDict_int_DirectX_CSoundEffectBuffer: 3 functions</title><rect x="1136.5" y="939.8" width="9.6" height="9.2" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1137" y="940.3" width="4.3" height="8.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValSkipListDict_int_DirectX_CSoundEffectBuffer::operator_index @ 0x005c3600
+<g><title>WCValSkipListDict_int_DirectX_CSoundEffectBuffer: 3 functions</title><rect x="1136.9" y="940.5" width="9.5" height="9.4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1137.4" y="941" width="4.2" height="8.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValSkipListDict_int_DirectX_CSoundEffectBuffer::operator_index @ 0x005c3600
 64 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1141.3" y="940.3" width="4.3" height="4.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValSkipListDict_int_DirectX_CSoundEffectBuffer::base_equivalent @ 0x005c33a0
+<rect x="1141.6" y="941" width="4.2" height="4.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValSkipListDict_int_DirectX_CSoundEffectBuffer::base_equivalent @ 0x005c33a0
 32 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1141.3" y="944.4" width="4.3" height="4.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValSkipListDict_int_DirectX_CSoundEffectBuffer::base_less_than @ 0x005c33c0
+<rect x="1141.6" y="945.2" width="4.2" height="4.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValSkipListDict_int_DirectX_CSoundEffectBuffer::base_less_than @ 0x005c33c0
 32 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>LogicRecord24: 2 functions</title><rect x="1146.1" y="939.8" width="9.6" height="9.2" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1146.6" y="940.3" width="5.4" height="8.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LogicRecord24::LogicRecord24_args @ 0x005437e0
+<g><title>LogicRecord24: 2 functions</title><rect x="1146.3" y="940.5" width="9.5" height="9.4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1146.8" y="941" width="5.3" height="8.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LogicRecord24::LogicRecord24_args @ 0x005437e0
 80 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1152" y="940.3" width="3.2" height="8.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LogicRecord24::LogicRecord24 @ 0x005437b0
+<rect x="1152.1" y="941" width="3.2" height="8.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LogicRecord24::LogicRecord24 @ 0x005437b0
 48 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>WCBareVectorBase_unsigned_short: 1 functions</title><rect x="1155.7" y="939.8" width="9.6" height="9.2" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1156.2" y="940.3" width="8.6" height="8.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCBareVectorBase_unsigned_short::resize @ 0x00463d30
+<g><title>WCBareVectorBase_unsigned_short: 1 functions</title><rect x="1155.8" y="940.5" width="9.5" height="9.4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1156.3" y="941" width="8.5" height="8.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCBareVectorBase_unsigned_short::resize @ 0x00463d30
 128 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>WCSkipListBase_unsigned_int: 2 functions</title><rect x="1107.7" y="949" width="9" height="9.8" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1108.2" y="949.5" width="8" height="4.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCSkipListBase_unsigned_int::base_new_node @ 0x004a6d40
+<g><title>WCSkipListBase_unsigned_int: 2 functions</title><rect x="1108.5" y="949.9" width="9" height="9.9" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1109" y="950.4" width="8" height="4.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCSkipListBase_unsigned_int::base_new_node @ 0x004a6d40
 64 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1108.2" y="953.9" width="8" height="4.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCSkipListBase_unsigned_int::base_destroy_node @ 0x004a8f10
+<rect x="1109" y="954.8" width="8" height="4.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCSkipListBase_unsigned_int::base_destroy_node @ 0x004a8f10
 64 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>DirectX::CDirectXMainWindow: 3 functions</title><rect x="1107.7" y="958.8" width="9" height="9.8" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1108.2" y="959.3" width="8" height="4.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CDirectXMainWindow::WindowProc @ 0x005b9020
+<g><title>DirectX::CDirectXMainWindow: 3 functions</title><rect x="1108.5" y="959.7" width="9" height="9.9" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1109" y="960.2" width="8" height="4.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CDirectXMainWindow::WindowProc @ 0x005b9020
 64 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1108.2" y="963.7" width="4" height="4.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CDirectXMainWindow::CDirectXMainWindow @ 0x005b8fc0
+<rect x="1109" y="964.7" width="4" height="4.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CDirectXMainWindow::CDirectXMainWindow @ 0x005b8fc0
 32 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1112.2" y="963.7" width="4" height="4.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CDirectXMainWindow::OnActivateApp @ 0x005b9000
+<rect x="1113" y="964.7" width="4" height="4.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CDirectXMainWindow::OnActivateApp @ 0x005b9000
 32 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>Lobby::CGamePlayerStatus: 2 functions</title><rect x="1107.7" y="968.6" width="9" height="9.8" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1108.2" y="969.1" width="8" height="5.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CGamePlayerStatus::operator_eq @ 0x005ec200
+<g><title>Lobby::CGamePlayerStatus: 2 functions</title><rect x="1108.5" y="969.6" width="9" height="9.9" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1109" y="970.1" width="8" height="5.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CGamePlayerStatus::operator_eq @ 0x005ec200
 80 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1108.2" y="974.6" width="8" height="3.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CGamePlayerStatus::operator_less @ 0x005ec250
+<rect x="1109" y="975.7" width="8" height="3.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CGamePlayerStatus::operator_less @ 0x005ec250
 48 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>CAnnounceType: 2 functions</title><rect x="1107.7" y="978.4" width="9" height="9.8" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1108.2" y="978.9" width="8" height="4.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CAnnounceType::operator_less @ 0x0049d900
-64 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1108.2" y="983.3" width="8" height="4.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CAnnounceType::operator_eq @ 0x0049d940
-64 bytes — Verified, and identical in a whole-game check</title></rect>
-</g>
-<g><title>Point16: 3 functions</title><rect x="1107.7" y="988.2" width="9" height="9.8" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1108.2" y="988.7" width="4" height="6.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Point16::Negate @ 0x005fdad0
+<g><title>Point16: 3 functions</title><rect x="1108.5" y="979.5" width="9" height="9.9" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1109" y="980" width="4" height="6.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Point16::Negate @ 0x005fdad0
 48 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1112.2" y="988.7" width="4" height="6.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Point16::Add @ 0x005fdb00
+<rect x="1113" y="980" width="4" height="6.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Point16::Add @ 0x005fdb00
 48 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1108.2" y="995.3" width="8" height="2.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Point16::Point16 @ 0x005fdab0
+<rect x="1109" y="986.6" width="8" height="2.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Point16::Point16 @ 0x005fdab0
 32 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>DirectX::CSecondaryBuffer: 2 functions</title><rect x="1116.8" y="949" width="8.5" height="9.1" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1117.3" y="949.5" width="7.5" height="5.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CSecondaryBuffer::Create @ 0x005c2220
+<g><title>DirectX::CSecondaryBuffer: 2 functions</title><rect x="1108.5" y="989.4" width="9" height="8.6" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1109" y="989.9" width="5.7" height="7.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CSecondaryBuffer::Create @ 0x005c2220
 80 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1117.3" y="955.3" width="7.5" height="2.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CSecondaryBuffer::CSecondaryBuffer @ 0x005c2200
+<rect x="1114.7" y="989.9" width="2.3" height="7.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CSecondaryBuffer::CSecondaryBuffer @ 0x005c2200
 32 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>Lobby::CLMChatCommand: 1 functions</title><rect x="1125.2" y="949" width="8.5" height="9.1" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1125.7" y="949.5" width="7.5" height="8.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMChatCommand::CLMChatCommand @ 0x005e2c80
+<g><title>Lobby::CLMChatCommand: 1 functions</title><rect x="1117.5" y="949.9" width="9.8" height="7.9" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1118" y="950.4" width="8.8" height="6.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMChatCommand::CLMChatCommand @ 0x005e2c80
 112 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>COMPUTER_PLAYER_AGENT: 2 functions</title><rect x="1133.7" y="949" width="8.5" height="9.1" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1134.2" y="949.5" width="7.5" height="5.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>COMPUTER_PLAYER_AGENT::Run @ 0x005846a0
+<g><title>COMPUTER_PLAYER_AGENT: 2 functions</title><rect x="1127.3" y="949.9" width="9.8" height="7.9" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1127.8" y="950.4" width="6.3" height="6.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>COMPUTER_PLAYER_AGENT::Run @ 0x005846a0
 80 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1134.2" y="955.3" width="7.5" height="2.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>COMPUTER_PLAYER_AGENT::COMPUTER_PLAYER_AGENT @ 0x00584680
+<rect x="1134.1" y="950.4" width="2.5" height="6.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>COMPUTER_PLAYER_AGENT::COMPUTER_PLAYER_AGENT @ 0x00584680
 32 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>Lobby::CLMCheckFileVersion: 1 functions</title><rect x="1142.2" y="949" width="8.5" height="9.1" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1142.7" y="949.5" width="7.5" height="8.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMCheckFileVersion::CLMCheckFileVersion @ 0x005e8380
+<g><title>Lobby::CLMCheckFileVersion: 1 functions</title><rect x="1137.2" y="949.9" width="9.8" height="7.9" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1137.7" y="950.4" width="8.8" height="6.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMCheckFileVersion::CLMCheckFileVersion @ 0x005e8380
 112 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>Lobby::CLMMinMissingAcknowledge: 1 functions</title><rect x="1150.7" y="949" width="7.3" height="9.1" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1151.2" y="949.5" width="6.3" height="8.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMinMissingAcknowledge::CLMMinMissingAcknowledge @ 0x00603880
-96 bytes — Verified, and identical in a whole-game check</title></rect>
-</g>
-<g><title>Lobby::CLMOpenConnection: 1 functions</title><rect x="1158" y="949" width="7.3" height="9.1" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1158.5" y="949.5" width="6.3" height="8.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMOpenConnection::CLMOpenConnection @ 0x00603b60
-96 bytes — Verified, and identical in a whole-game check</title></rect>
-</g>
-<g><title>Lobby::CLMAdjustConnectionTimeout: 1 functions</title><rect x="1116.8" y="958.1" width="8.3" height="8" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1117.3" y="958.6" width="7.3" height="7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMAdjustConnectionTimeout::CLMAdjustConnectionTimeout @ 0x00603bc0
-96 bytes — Verified, and identical in a whole-game check</title></rect>
-</g>
-<g><title>WCValSkipListDict_HWND___Win32_CCDAudio: 1 functions</title><rect x="1116.8" y="966.1" width="8.3" height="8" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1117.3" y="966.6" width="7.3" height="7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValSkipListDict_HWND___Win32_CCDAudio::insert @ 0x006160b0
-96 bytes — Verified, and identical in a whole-game check</title></rect>
-</g>
-<g><title>WCValSkipListDict_unsigned_int_int: 1 functions</title><rect x="1116.8" y="974.1" width="8.3" height="8" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1117.3" y="974.6" width="7.3" height="7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValSkipListDict_unsigned_int_int::insert @ 0x004a6aa0
-96 bytes — Verified, and identical in a whole-game check</title></rect>
-</g>
-<g><title>WCValSkipListDict_unsigned_int_void: 1 functions</title><rect x="1116.8" y="982" width="8.3" height="8" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1117.3" y="982.5" width="7.3" height="7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValSkipListDict_unsigned_int_void::insert @ 0x004a6ba0
-96 bytes — Verified, and identical in a whole-game check</title></rect>
-</g>
-<g><title>Lobby::CLMGetTextMessage: 1 functions</title><rect x="1116.8" y="990" width="8.3" height="8" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1117.3" y="990.5" width="7.3" height="7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMGetTextMessage::CLMGetTextMessage @ 0x005ea2c0
-96 bytes — Verified, and identical in a whole-game check</title></rect>
-</g>
-<g><title>Lobby::CLMGetImageList: 1 functions</title><rect x="1125.1" y="958.1" width="7.5" height="8.9" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1125.6" y="958.6" width="6.5" height="7.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMGetImageList::CLMGetImageList @ 0x005ebf50
-96 bytes — Verified, and identical in a whole-game check</title></rect>
-</g>
-<g><title>CExecuteType: 2 functions</title><rect x="1125.1" y="967" width="7.5" height="8.9" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1125.6" y="967.5" width="6.5" height="3.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CExecuteType::operator_eq @ 0x0049d990
+<g><title>CExecuteType: 3 functions</title><rect x="1147" y="949.9" width="9.8" height="7.9" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1147.5" y="950.4" width="3.8" height="6.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CExecuteType::operator_eq @ 0x0049d990
 48 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1125.6" y="971.4" width="6.5" height="3.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CExecuteType::operator_less @ 0x0049d9c0
+<rect x="1151.3" y="950.4" width="5.1" height="5.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CExecuteType::operator_less @ 0x0049d9c0
 48 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="1151.3" y="955.5" width="5.1" height="1.7" fill="#3d9a50"><title>CExecuteType::~CExecuteType @ 0x0049d980
+16 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>Win32::CObject: 4 functions</title><rect x="1125.1" y="975.8" width="7.5" height="7.4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1125.6" y="976.3" width="3.9" height="4.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::CObject::scalar_deleting_destructor @ 0x0060bfc0
+<g><title>Lobby::CLMMinMissingAcknowledge: 1 functions</title><rect x="1156.8" y="949.9" width="8.4" height="7.9" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1157.3" y="950.4" width="7.4" height="6.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMinMissingAcknowledge::CLMMinMissingAcknowledge @ 0x00603880
+96 bytes — Verified, and identical in a whole-game check</title></rect>
+</g>
+<g><title>Lobby::CLMOpenConnection: 1 functions</title><rect x="1117.5" y="957.7" width="8.2" height="8.1" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1118" y="958.2" width="7.2" height="7.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMOpenConnection::CLMOpenConnection @ 0x00603b60
+96 bytes — Verified, and identical in a whole-game check</title></rect>
+</g>
+<g><title>Lobby::CLMAdjustConnectionTimeout: 1 functions</title><rect x="1117.5" y="965.8" width="8.2" height="8.1" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1118" y="966.3" width="7.2" height="7.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMAdjustConnectionTimeout::CLMAdjustConnectionTimeout @ 0x00603bc0
+96 bytes — Verified, and identical in a whole-game check</title></rect>
+</g>
+<g><title>WCValSkipListDict_HWND___Win32_CCDAudio: 1 functions</title><rect x="1117.5" y="973.8" width="8.2" height="8.1" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1118" y="974.3" width="7.2" height="7.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValSkipListDict_HWND___Win32_CCDAudio::insert @ 0x006160b0
+96 bytes — Verified, and identical in a whole-game check</title></rect>
+</g>
+<g><title>WCValSkipListDict_unsigned_int_int: 1 functions</title><rect x="1117.5" y="981.9" width="8.2" height="8.1" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1118" y="982.4" width="7.2" height="7.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValSkipListDict_unsigned_int_int::insert @ 0x004a6aa0
+96 bytes — Verified, and identical in a whole-game check</title></rect>
+</g>
+<g><title>WCValSkipListDict_unsigned_int_void: 1 functions</title><rect x="1117.5" y="989.9" width="8.2" height="8.1" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1118" y="990.4" width="7.2" height="7.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValSkipListDict_unsigned_int_void::insert @ 0x004a6ba0
+96 bytes — Verified, and identical in a whole-game check</title></rect>
+</g>
+<g><title>Lobby::CLMGetTextMessage: 1 functions</title><rect x="1125.7" y="957.7" width="8.8" height="7.5" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1126.2" y="958.2" width="7.8" height="6.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMGetTextMessage::CLMGetTextMessage @ 0x005ea2c0
+96 bytes — Verified, and identical in a whole-game check</title></rect>
+</g>
+<g><title>Lobby::CLMGetImageList: 1 functions</title><rect x="1134.5" y="957.7" width="8.8" height="7.5" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1135" y="958.2" width="7.8" height="6.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMGetImageList::CLMGetImageList @ 0x005ebf50
+96 bytes — Verified, and identical in a whole-game check</title></rect>
+</g>
+<g><title>Win32::CObject: 4 functions</title><rect x="1143.3" y="957.7" width="7.3" height="7.5" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1143.8" y="958.2" width="4.2" height="3.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::CObject::scalar_deleting_destructor @ 0x0060bfc0
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1125.6" y="980.6" width="3.9" height="2.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CObject::CObject @ 0x00610320
+<rect x="1148" y="958.2" width="2.1" height="3.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CObject::CObject @ 0x00610320
 16 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1129.5" y="976.3" width="2.6" height="3.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CObject::~CObject @ 0x00610330
+<rect x="1143.8" y="962.2" width="3.2" height="2.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CObject::~CObject @ 0x00610330
 16 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1129.5" y="979.5" width="2.6" height="3.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::CObject::CObject_copy @ 0x00610800
+<rect x="1147" y="962.2" width="3.2" height="2.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::CObject::CObject_copy @ 0x00610800
 16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
-<g><title>WCSkipListIterBase: 1 functions</title><rect x="1125.1" y="983.2" width="7.5" height="7.4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1125.6" y="983.7" width="6.5" height="6.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCSkipListIterBase::operator_increment @ 0x00499df0
+<g><title>WCSkipListIterBase: 1 functions</title><rect x="1150.6" y="957.7" width="7.3" height="7.5" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1151.1" y="958.2" width="6.3" height="6.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCSkipListIterBase::operator_increment @ 0x00499df0
 80 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>LobbyClient::CStatusMessage: 2 functions</title><rect x="1125.1" y="990.6" width="7.5" height="7.4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1125.6" y="991.1" width="3.9" height="6.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CStatusMessage::operator_eq @ 0x005dc840
+<g><title>LobbyClient::CStatusMessage: 2 functions</title><rect x="1157.9" y="957.7" width="7.3" height="7.5" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1158.4" y="958.2" width="6.3" height="3.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CStatusMessage::operator_eq @ 0x005dc840
 48 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1129.5" y="991.1" width="2.6" height="6.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CStatusMessage::CStatusMessage @ 0x005dc820
+<rect x="1158.4" y="962.2" width="6.3" height="2.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CStatusMessage::CStatusMessage @ 0x005dc820
 32 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>DirectX::CGameNetSession::CPlayerIndex: 3 functions</title><rect x="1132.6" y="958.1" width="7.8" height="7.1" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1133.1" y="958.6" width="5.4" height="3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CGameNetSession::CPlayerIndex::CPlayerIndex @ 0x005bd220
+<g><title>DirectX::CGameNetSession::CPlayerIndex: 3 functions</title><rect x="1125.7" y="965.3" width="7.1" height="7.8" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1126.2" y="965.8" width="3" height="5.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CGameNetSession::CPlayerIndex::CPlayerIndex @ 0x005bd220
 32 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1133.1" y="961.7" width="5.4" height="3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CGameNetSession::CPlayerIndex::DeletePlayer @ 0x005bd240
+<rect x="1129.3" y="965.8" width="3" height="5.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CGameNetSession::CPlayerIndex::DeletePlayer @ 0x005bd240
 32 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1138.5" y="958.6" width="1.4" height="6.1" fill="#3d9a50"><title>DirectX::CGameNetSession::CPlayerIndex::operator_less @ 0x005bd260
+<rect x="1126.2" y="971.2" width="6.1" height="1.4" fill="#3d9a50"><title>DirectX::CGameNetSession::CPlayerIndex::operator_less @ 0x005bd260
 16 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>Lobby::CGroupInfo: 1 functions</title><rect x="1140.3" y="958.1" width="6.2" height="7.1" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1140.8" y="958.6" width="5.2" height="6.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CGroupInfo::CGroupInfo @ 0x005e2d20
+<g><title>Lobby::CGroupInfo: 1 functions</title><rect x="1125.7" y="973.1" width="7.1" height="6.2" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1126.2" y="973.6" width="6.1" height="5.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CGroupInfo::CGroupInfo @ 0x005e2d20
 64 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>WCValSkipListDict_unsigned_int: 2 functions</title><rect x="1146.6" y="958.1" width="6.2" height="7.1" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1147.1" y="958.6" width="5.2" height="3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValSkipListDict_unsigned_int::base_equivalent @ 0x004a6b00
+<g><title>WCValSkipListDict_unsigned_int: 2 functions</title><rect x="1125.7" y="979.3" width="7.1" height="6.2" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1126.2" y="979.8" width="3" height="5.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValSkipListDict_unsigned_int::base_equivalent @ 0x004a6b00
 32 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1147.1" y="961.7" width="5.2" height="3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValSkipListDict_unsigned_int::base_less_than @ 0x004a6b20
-32 bytes — Verified, and identical in a whole-game check</title></rect>
-</g>
-<g><title>WCValListBase: 1 functions</title><rect x="1152.8" y="958.1" width="6.2" height="7.1" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1153.3" y="958.6" width="5.2" height="6.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValListBase::base_destroy_link @ 0x005b7ff0
-64 bytes — Verified, and identical in a whole-game check</title></rect>
-</g>
-<g><title>HOUSE_REQUEST_NOTE: 1 functions</title><rect x="1159" y="958.1" width="6.2" height="7.1" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1159.5" y="958.6" width="5.2" height="6.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>HOUSE_REQUEST_NOTE::Init @ 0x00578760
-64 bytes — Verified, and identical in a whole-game check</title></rect>
-</g>
-<g><title>WCValSList_MsgConsole: 1 functions</title><rect x="1132.6" y="965.2" width="6.9" height="6.4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1133.1" y="965.7" width="5.9" height="5.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValSList_MsgConsole::NewLink @ 0x00429900
-64 bytes — Verified, and identical in a whole-game check</title></rect>
-</g>
-<g><title>Win32::CWaitable: 1 functions</title><rect x="1139.4" y="965.2" width="6.9" height="6.4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1139.9" y="965.7" width="5.9" height="5.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CWaitable::CWaitable @ 0x0060bf50
-64 bytes — Verified, and identical in a whole-game check</title></rect>
-</g>
-<g><title>CStaticControl: 2 functions</title><rect x="1146.3" y="965.2" width="6.9" height="6.4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1146.8" y="965.7" width="2.9" height="5.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CStaticControl::CStaticControl @ 0x0041c3c0
-32 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1149.8" y="965.7" width="2.9" height="5.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CStaticControl::scalar_deleting_destructor @ 0x0041d990
+<rect x="1129.3" y="979.8" width="3" height="5.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValSkipListDict_unsigned_int::base_less_than @ 0x004a6b20
 32 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>Win32::CCriticalSection: 4 functions</title><rect x="1153.2" y="965.2" width="6.9" height="6.4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1153.7" y="965.7" width="2.9" height="2.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CCriticalSection::CCriticalSection @ 0x0060d650
+<g><title>WCValListBase: 1 functions</title><rect x="1125.7" y="985.5" width="7.1" height="6.2" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1126.2" y="986" width="6.1" height="5.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValListBase::base_destroy_link @ 0x005b7ff0
+64 bytes — Verified, and identical in a whole-game check</title></rect>
+</g>
+<g><title>HOUSE_REQUEST_NOTE: 1 functions</title><rect x="1125.7" y="991.8" width="7.1" height="6.2" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1126.2" y="992.3" width="6.1" height="5.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>HOUSE_REQUEST_NOTE::Init @ 0x00578760
+64 bytes — Verified, and identical in a whole-game check</title></rect>
+</g>
+<g><title>WCValSList_MsgConsole: 1 functions</title><rect x="1132.8" y="965.3" width="6.8" height="6.5" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1133.3" y="965.8" width="5.8" height="5.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValSList_MsgConsole::NewLink @ 0x00429900
+64 bytes — Verified, and identical in a whole-game check</title></rect>
+</g>
+<g><title>Win32::CWaitable: 1 functions</title><rect x="1139.6" y="965.3" width="6.8" height="6.5" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1140.1" y="965.8" width="5.8" height="5.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CWaitable::CWaitable @ 0x0060bf50
+64 bytes — Verified, and identical in a whole-game check</title></rect>
+</g>
+<g><title>CStaticControl: 2 functions</title><rect x="1146.5" y="965.3" width="6.8" height="6.5" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1147" y="965.8" width="2.9" height="5.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CStaticControl::CStaticControl @ 0x0041c3c0
+32 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="1149.9" y="965.8" width="2.9" height="5.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CStaticControl::scalar_deleting_destructor @ 0x0041d990
+32 bytes — Verified, and identical in a whole-game check</title></rect>
+</g>
+<g><title>Win32::CCriticalSection: 4 functions</title><rect x="1153.3" y="965.3" width="6.8" height="6.5" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1153.8" y="965.8" width="2.9" height="2.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CCriticalSection::CCriticalSection @ 0x0060d650
 16 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1153.7" y="968.4" width="2.9" height="2.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CCriticalSection::~CCriticalSection @ 0x0060d660
+<rect x="1153.8" y="968.5" width="2.9" height="2.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CCriticalSection::~CCriticalSection @ 0x0060d660
 16 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1156.7" y="965.7" width="2.9" height="2.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CCriticalSection::Enter @ 0x0060d670
+<rect x="1156.7" y="965.8" width="2.9" height="2.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CCriticalSection::Enter @ 0x0060d670
 16 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1156.7" y="968.4" width="2.9" height="2.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CCriticalSection::Leave @ 0x0060d680
-16 bytes — Verified, and identical in a whole-game check</title></rect>
-</g>
-<g><title>Lobby::CLMMessage35: 1 functions</title><rect x="1160.1" y="965.2" width="5.2" height="6.4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1160.6" y="965.7" width="4.2" height="5.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage35::GetTexts @ 0x005e2cf0
-48 bytes — Verified, and identical in a whole-game check</title></rect>
-</g>
-<g><title>WCPtrListBase: 1 functions</title><rect x="1132.6" y="971.6" width="6.3" height="5.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1133.1" y="972.1" width="5.3" height="4.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCPtrListBase::base_new_link @ 0x00463b50
-48 bytes — Verified, and identical in a whole-game check</title></rect>
-</g>
-<g><title>Lobby::CTimeStamp: 3 functions</title><rect x="1132.6" y="976.9" width="6.3" height="5.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1133.1" y="977.4" width="3.5" height="2.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CTimeStamp::Now @ 0x00604410
-16 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1133.1" y="979.5" width="3.5" height="2.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CTimeStamp::Since @ 0x00609910
-16 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1136.6" y="977.4" width="1.8" height="4.3" fill="#3d9a50"><title>Lobby::CTimeStamp::Set @ 0x00609c30
+<rect x="1156.7" y="968.5" width="2.9" height="2.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CCriticalSection::Leave @ 0x0060d680
 16 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>DirectX::CDisplayMode: 1 functions</title><rect x="1132.6" y="982.2" width="6.3" height="5.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1133.1" y="982.7" width="5.3" height="4.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CDisplayMode::CDisplayMode @ 0x005b6c30
-48 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-</g>
-<g><title>CFunctor2: 1 functions</title><rect x="1132.6" y="987.5" width="6.3" height="5.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1133.1" y="988" width="5.3" height="4.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CFunctor2::Invoke @ 0x004281a0
+<g><title>Lobby::CLMMessage35: 1 functions</title><rect x="1160.1" y="965.3" width="5.1" height="6.5" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1160.6" y="965.8" width="4.1" height="5.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage35::GetTexts @ 0x005e2cf0
 48 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>CListViewFunctor: 1 functions</title><rect x="1132.6" y="992.7" width="6.3" height="5.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1133.1" y="993.2" width="5.3" height="4.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CListViewFunctor::Invoke @ 0x00499120
+<g><title>WCPtrListBase: 1 functions</title><rect x="1132.8" y="971.8" width="6.3" height="5.2" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1133.3" y="972.3" width="5.3" height="4.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCPtrListBase::base_new_link @ 0x00463b50
 48 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>WCValSList_bool: 1 functions</title><rect x="1138.8" y="971.6" width="6.3" height="5.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1139.3" y="972.1" width="5.3" height="4.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValSList_bool::NewLink @ 0x004298d0
-48 bytes — Verified, and identical in a whole-game check</title></rect>
+<g><title>Lobby::CTimeStamp: 3 functions</title><rect x="1132.8" y="977" width="6.3" height="5.2" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1133.3" y="977.5" width="3.5" height="2.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CTimeStamp::Now @ 0x00604410
+16 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="1133.3" y="979.6" width="3.5" height="2.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CTimeStamp::Since @ 0x00609910
+16 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="1136.9" y="977.5" width="1.8" height="4.2" fill="#3d9a50"><title>Lobby::CTimeStamp::Set @ 0x00609c30
+16 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>CDirectInputFormat: 1 functions</title><rect x="1138.8" y="976.9" width="6.3" height="5.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1139.3" y="977.4" width="5.3" height="4.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CDirectInputFormat::DISetDataFormat @ 0x005ba040
-48 bytes — Verified, and identical in a whole-game check</title></rect>
-</g>
-<g><title>LOCAL_WARE_REQUEST_NOTE: 1 functions</title><rect x="1138.8" y="982.2" width="6.3" height="5.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1139.3" y="982.7" width="5.3" height="4.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LOCAL_WARE_REQUEST_NOTE::Init @ 0x0057ab20
-48 bytes — Verified, and identical in a whole-game check</title></rect>
-</g>
-<g><title>CFunctor1: 1 functions</title><rect x="1138.8" y="987.5" width="6.3" height="5.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1139.3" y="988" width="5.3" height="4.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CFunctor1::Invoke @ 0x0044cd00
-48 bytes — Verified, and identical in a whole-game check</title></rect>
-</g>
-<g><title>CAcknowledgeType: 1 functions</title><rect x="1138.8" y="992.7" width="6.3" height="5.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1139.3" y="993.2" width="5.3" height="4.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CAcknowledgeType::operator_eq @ 0x0049d9f0
+<g><title>DirectX::CDisplayMode: 1 functions</title><rect x="1132.8" y="982.3" width="6.3" height="5.2" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1133.3" y="982.8" width="5.3" height="4.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CDisplayMode::CDisplayMode @ 0x005b6c30
 48 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
-<g><title>Win32::CLock: 2 functions</title><rect x="1145.1" y="971.6" width="6.7" height="4.9" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1145.6" y="972.1" width="3.8" height="3.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CLock::CLock @ 0x0060da00
+<g><title>CFunctor2: 1 functions</title><rect x="1132.8" y="987.5" width="6.3" height="5.2" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1133.3" y="988" width="5.3" height="4.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CFunctor2::Invoke @ 0x004281a0
+48 bytes — Verified, and identical in a whole-game check</title></rect>
+</g>
+<g><title>CListViewFunctor: 1 functions</title><rect x="1132.8" y="992.8" width="6.3" height="5.2" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1133.3" y="993.3" width="5.3" height="4.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CListViewFunctor::Invoke @ 0x00499120
+48 bytes — Verified, and identical in a whole-game check</title></rect>
+</g>
+<g><title>WCValSList_bool: 1 functions</title><rect x="1139.1" y="971.8" width="5.2" height="6.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1139.6" y="972.3" width="4.2" height="5.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValSList_bool::NewLink @ 0x004298d0
+48 bytes — Verified, and identical in a whole-game check</title></rect>
+</g>
+<g><title>CDirectInputFormat: 1 functions</title><rect x="1144.4" y="971.8" width="5.2" height="6.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1144.9" y="972.3" width="4.2" height="5.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CDirectInputFormat::DISetDataFormat @ 0x005ba040
+48 bytes — Verified, and identical in a whole-game check</title></rect>
+</g>
+<g><title>LOCAL_WARE_REQUEST_NOTE: 1 functions</title><rect x="1149.6" y="971.8" width="5.2" height="6.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1150.1" y="972.3" width="4.2" height="5.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LOCAL_WARE_REQUEST_NOTE::Init @ 0x0057ab20
+48 bytes — Verified, and identical in a whole-game check</title></rect>
+</g>
+<g><title>CFunctor1: 1 functions</title><rect x="1154.8" y="971.8" width="5.2" height="6.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1155.3" y="972.3" width="4.2" height="5.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CFunctor1::Invoke @ 0x0044cd00
+48 bytes — Verified, and identical in a whole-game check</title></rect>
+</g>
+<g><title>CAcknowledgeType: 1 functions</title><rect x="1160" y="971.8" width="5.2" height="6.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1160.5" y="972.3" width="4.2" height="5.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CAcknowledgeType::operator_eq @ 0x0049d9f0
+48 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+</g>
+<g><title>Win32::CLock: 2 functions</title><rect x="1139.1" y="978.1" width="5" height="6.6" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1139.6" y="978.6" width="4" height="3.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CLock::CLock @ 0x0060da00
 32 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1149.4" y="972.1" width="1.9" height="3.9" fill="#3d9a50"><title>Win32::CLock::~CLock @ 0x0060da20
+<rect x="1139.6" y="982.4" width="4" height="1.9" fill="#3d9a50"><title>Win32::CLock::~CLock @ 0x0060da20
 16 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>ifstream: 1 functions</title><rect x="1151.8" y="971.6" width="4.5" height="4.9" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1152.3" y="972.1" width="3.5" height="3.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>ifstream::vbase_destructor @ 0x00411520
+<g><title>ifstream: 1 functions</title><rect x="1139.1" y="984.7" width="5" height="4.4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1139.6" y="985.2" width="4" height="3.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>ifstream::vbase_destructor @ 0x00411520
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
-<g><title>Lobby::CLMGetLobbyServerList: 1 functions</title><rect x="1156.3" y="971.6" width="4.5" height="4.9" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1156.8" y="972.1" width="3.5" height="3.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMGetLobbyServerList::CLMGetLobbyServerList @ 0x005e16f0
+<g><title>Lobby::CLMGetLobbyServerList: 1 functions</title><rect x="1139.1" y="989.2" width="5" height="4.4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1139.6" y="989.7" width="4" height="3.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMGetLobbyServerList::CLMGetLobbyServerList @ 0x005e16f0
 32 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>Credits::FileDataOwner: 1 functions</title><rect x="1160.8" y="971.6" width="4.5" height="4.9" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1161.3" y="972.1" width="3.5" height="3.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Credits::FileDataOwner::~FileDataOwner @ 0x005a2120
+<g><title>Credits::FileDataOwner: 1 functions</title><rect x="1139.1" y="993.6" width="5" height="4.4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1139.6" y="994.1" width="4" height="3.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Credits::FileDataOwner::~FileDataOwner @ 0x005a2120
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
-<g><title>Lobby::CLMLogout: 1 functions</title><rect x="1145.1" y="976.6" width="5" height="4.4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1145.6" y="977.1" width="4" height="3.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMLogout::CLMLogout @ 0x005e22d0
+<g><title>Lobby::CLMLogout: 1 functions</title><rect x="1144.1" y="978.1" width="4.4" height="5" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1144.6" y="978.6" width="3.4" height="4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMLogout::CLMLogout @ 0x005e22d0
 32 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>Lobby::CLMAcknowledgeMessages: 1 functions</title><rect x="1150.2" y="976.6" width="5" height="4.4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1150.7" y="977.1" width="4" height="3.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMAcknowledgeMessages::CLMAcknowledgeMessages @ 0x00603560
+<g><title>Lobby::CLMAcknowledgeMessages: 1 functions</title><rect x="1144.1" y="983.1" width="4.4" height="5" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1144.6" y="983.6" width="3.4" height="4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMAcknowledgeMessages::CLMAcknowledgeMessages @ 0x00603560
 32 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>Lobby::CLMCloseConnection: 1 functions</title><rect x="1155.2" y="976.6" width="5" height="4.4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1155.7" y="977.1" width="4" height="3.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMCloseConnection::CLMCloseConnection @ 0x00603b40
+<g><title>Lobby::CLMCloseConnection: 1 functions</title><rect x="1144.1" y="988.1" width="4.4" height="5" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1144.6" y="988.6" width="3.4" height="4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMCloseConnection::CLMCloseConnection @ 0x00603b40
 32 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>WCPtrSList_Win32_CWin32Waitable: 1 functions</title><rect x="1160.2" y="976.6" width="5" height="4.4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1160.7" y="977.1" width="4" height="3.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCPtrSList_Win32_CWin32Waitable::find @ 0x00463db0
+<g><title>WCPtrSList_Win32_CWin32Waitable: 1 functions</title><rect x="1144.1" y="993" width="4.4" height="5" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1144.6" y="993.5" width="3.4" height="4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCPtrSList_Win32_CWin32Waitable::find @ 0x00463db0
 32 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>ostrstream: 1 functions</title><rect x="1145.1" y="981" width="5.2" height="4.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1145.6" y="981.5" width="4.2" height="3.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>ostrstream::CompleteDestructor @ 0x00614c40
+<g><title>ostrstream: 1 functions</title><rect x="1148.6" y="978.1" width="4.2" height="5.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1149.1" y="978.6" width="3.2" height="4.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>ostrstream::CompleteDestructor @ 0x00614c40
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
-<g><title>WCValSkipListDict_int: 1 functions</title><rect x="1145.1" y="985.2" width="5.2" height="4.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1145.6" y="985.7" width="4.2" height="3.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValSkipListDict_int::base_less_than @ 0x00428100
+<g><title>WCValSkipListDict_int: 1 functions</title><rect x="1152.8" y="978.1" width="4.2" height="5.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1153.3" y="978.6" width="3.2" height="4.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValSkipListDict_int::base_less_than @ 0x00428100
 32 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>WCSkipListBase: 1 functions</title><rect x="1145.1" y="989.5" width="5.2" height="4.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1145.6" y="990" width="4.2" height="3.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCSkipListBase::insert @ 0x00428180
+<g><title>WCSkipListBase: 1 functions</title><rect x="1156.9" y="978.1" width="4.2" height="5.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1157.4" y="978.6" width="3.2" height="4.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCSkipListBase::insert @ 0x00428180
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
-<g><title>WCBareVectorBase: 1 functions</title><rect x="1145.1" y="993.7" width="5.2" height="4.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1145.6" y="994.2" width="4.2" height="3.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCBareVectorBase::base_init_upto @ 0x00428e50
+<g><title>WCBareVectorBase: 1 functions</title><rect x="1161.1" y="978.1" width="4.2" height="5.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1161.6" y="978.6" width="3.2" height="4.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCBareVectorBase::base_init_upto @ 0x00428e50
 32 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>WCSkipListBase_WCSkipListDictKeyVal_int_String: 1 functions</title><rect x="1150.3" y="981" width="5" height="4.4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1150.8" y="981.5" width="4" height="3.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCSkipListBase_WCSkipListDictKeyVal_int_String::insert @ 0x00499270
+<g><title>WCSkipListBase_WCSkipListDictKeyVal_int_String: 1 functions</title><rect x="1148.6" y="983.4" width="4.5" height="4.9" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1149.1" y="983.9" width="3.5" height="3.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCSkipListBase_WCSkipListDictKeyVal_int_String::insert @ 0x00499270
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
-<g><title>WCIterExcept: 1 functions</title><rect x="1155.3" y="981" width="5" height="4.4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1155.8" y="981.5" width="4" height="3.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCIterExcept::scalar_deleting_destructor_4993d0 @ 0x004993d0
+<g><title>WCIterExcept: 1 functions</title><rect x="1148.6" y="988.3" width="4.5" height="4.9" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1149.1" y="988.8" width="3.5" height="3.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCIterExcept::scalar_deleting_destructor_4993d0 @ 0x004993d0
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
-<g><title>AI::PtrVector: 1 functions</title><rect x="1160.3" y="981" width="5" height="4.4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1160.8" y="981.5" width="4" height="3.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>AI::PtrVector::size @ 0x0055bfc0
+<g><title>AI::PtrVector: 1 functions</title><rect x="1148.6" y="993.1" width="4.5" height="4.9" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1149.1" y="993.6" width="3.5" height="3.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>AI::PtrVector::size @ 0x0055bfc0
 32 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>AI::Pair5: 1 functions</title><rect x="1150.3" y="985.4" width="5.3" height="4.2" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1150.8" y="985.9" width="4.3" height="3.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>AI::Pair5::Pair5 @ 0x0059c5a0
+<g><title>AI::Pair5: 1 functions</title><rect x="1153.1" y="983.4" width="4" height="5.5" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1153.6" y="983.9" width="3" height="4.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>AI::Pair5::Pair5 @ 0x0059c5a0
 32 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>NetSession: 1 functions</title><rect x="1150.3" y="989.6" width="5.3" height="4.2" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1150.8" y="990.1" width="4.3" height="3.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>NetSession::SetPair_5bd200 @ 0x005bd200
+<g><title>NetSession: 1 functions</title><rect x="1157.2" y="983.4" width="4" height="5.5" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1157.7" y="983.9" width="3" height="4.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>NetSession::SetPair_5bd200 @ 0x005bd200
 32 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>String: 1 functions</title><rect x="1150.3" y="993.8" width="5.3" height="4.2" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1150.8" y="994.3" width="4.3" height="3.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>String::scalar_deleting_destructor_44e300 @ 0x0044e300
+<g><title>String: 1 functions</title><rect x="1161.2" y="983.4" width="4" height="5.5" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1161.7" y="983.9" width="3" height="4.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>String::scalar_deleting_destructor_44e300 @ 0x0044e300
 32 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>RequestNote: 1 functions</title><rect x="1155.6" y="985.4" width="4.8" height="4.6" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1156.1" y="985.9" width="3.8" height="3.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>RequestNote::scalar_deleting_destructor @ 0x0056f6b0
+<g><title>RequestNote: 1 functions</title><rect x="1153.1" y="988.9" width="4.9" height="4.6" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1153.6" y="989.4" width="3.9" height="3.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>RequestNote::scalar_deleting_destructor @ 0x0056f6b0
 32 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>DirectX::CPalette: 1 functions</title><rect x="1160.4" y="985.4" width="4.8" height="4.6" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1160.9" y="985.9" width="3.8" height="3.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CPalette::Release @ 0x005bfd60
+<g><title>DirectX::CPalette: 1 functions</title><rect x="1153.1" y="993.4" width="4.9" height="4.6" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1153.6" y="993.9" width="3.9" height="3.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CPalette::Release @ 0x005bfd60
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
-<g><title>Win32::CTrace: 1 functions</title><rect x="1155.6" y="990" width="2.8" height="4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1156.1" y="990.5" width="1.8" height="3" fill="#4f8fc0"><title>Win32::CTrace::CTrace_copy @ 0x006103b0
+<g><title>Win32::CTrace: 1 functions</title><rect x="1158" y="988.9" width="3.6" height="3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1158.5" y="989.4" width="2.6" height="2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::CTrace::CTrace_copy @ 0x006103b0
 16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
-<g><title>Credits::CharOwner: 1 functions</title><rect x="1155.6" y="994" width="2.8" height="4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1156.1" y="994.5" width="1.8" height="3" fill="#4f8fc0"><title>Credits::CharOwner::~CharOwner @ 0x005a1a50
+<g><title>Credits::CharOwner: 1 functions</title><rect x="1161.6" y="988.9" width="3.6" height="3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1162.1" y="989.4" width="2.6" height="2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Credits::CharOwner::~CharOwner @ 0x005a1a50
 16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
-<g><title>std::allocator_char: 1 functions</title><rect x="1158.4" y="990" width="3.5" height="3.2" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1158.9" y="990.5" width="2.5" height="2.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>std::allocator_char::deallocate @ 0x00486920
+<g><title>std::allocator_char: 1 functions</title><rect x="1158" y="991.9" width="3.6" height="3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1158.5" y="992.4" width="2.6" height="2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>std::allocator_char::deallocate @ 0x00486920
 16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
-<g><title>Net: 1 functions</title><rect x="1161.8" y="990" width="3.5" height="3.2" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1162.3" y="990.5" width="2.5" height="2.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Net::DeletePointee_49d980 @ 0x0049d980
+<g><title>cmy::impuls: 1 functions</title><rect x="1158" y="995" width="3.6" height="3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1158.5" y="995.5" width="2.6" height="2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>cmy::impuls::Now @ 0x0059f2b0
 16 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>cmy::impuls: 1 functions</title><rect x="1158.4" y="993.2" width="4.6" height="2.4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1158.9" y="993.7" width="3.6" height="1.4" fill="#3d9a50"><title>cmy::impuls::Now @ 0x0059f2b0
+<g><title>WCValSkipListDictIter_unsigned_int_DirectX_CSoundEffect: 1 functions</title><rect x="1161.6" y="991.9" width="3.6" height="3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1162.1" y="992.4" width="2.6" height="2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValSkipListDictIter_unsigned_int_DirectX_CSoundEffect::key_value @ 0x005ffc80
 16 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>WCValSkipListDictIter_unsigned_int_DirectX_CSoundEffect: 1 functions</title><rect x="1158.4" y="995.6" width="4.6" height="2.4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1158.9" y="996.1" width="3.6" height="1.4" fill="#3d9a50"><title>WCValSkipListDictIter_unsigned_int_DirectX_CSoundEffect::key_value @ 0x005ffc80
-16 bytes — Verified, and identical in a whole-game check</title></rect>
-</g>
-<g><title>Credits::FileHandle: 1 functions</title><rect x="1163" y="993.2" width="2.3" height="4.8" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1163.5" y="993.7" width="1.3" height="3.8" fill="#4f8fc0"><title>Credits::FileHandle::Destroy @ 0x0059fdf0
+<g><title>Credits::FileHandle: 1 functions</title><rect x="1161.6" y="995" width="3.6" height="3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1162.1" y="995.5" width="2.6" height="2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Credits::FileHandle::Destroy @ 0x0059fdf0
 16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
 </g>

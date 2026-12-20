@@ -9,7 +9,7 @@
 //     0x0044e300 String (called directly by menu constructors)  ~string 0x401b60
 //     0x0044e320 a lobby class with a string at +8             0x441740
 //     0x004639c0 a menu class with a string at +0x50           0x45f060
-//     0x0046db20 CExecuteType / CAcknowledgeType (folded)      Net::DeletePointee 0x49d980
+//     0x0046db20 CExecuteType / CAcknowledgeType (folded)      ~CExecuteType 0x49d980   
 //     0x0041d990 CStaticControl                                0x41d9b0 (jmp ~CScreenElement)
 //     0x004993d0 Watcom iterators (copy of 0x4281d0's slot)    ~WCIterExcept 0x499620
 //     0x0049cb50 Lobby::CLM* messages (shared by 24 vtables)   0x434680 (jmp ~CLMGeneric)
@@ -336,7 +336,7 @@ s3re::game::framework::CRunningSession* __fastcall ScalarDeletingDestructor_4639
     return DeletingDestructor(S3RE_CALL(0x0045f060, game::DestroyStringMember50_45f060), self, flags);
 }
 s3re::game::net::OwnedBlock* __fastcall ScalarDeletingDestructor_46db20(s3re::game::net::OwnedBlock* self, void*, std::uint32_t flags) {
-    return DeletingDestructor(S3RE_CALL(0x0049d980, game::Net_DeletePointee_49d980), self, flags);
+    return DeletingDestructor(S3RE_CALL(0x0049d980, game::CExecuteType_Destroy), self, flags);
 }
 std::uintptr_t __fastcall ScalarDeletingDestructor_41d990(std::uintptr_t self, void*, std::uint32_t flags) {
     return DeletingDestructor(CallAddress(S3RE_CALL(0x0041d9b0, JmpThunk_41d9b0)), self, flags);
@@ -735,8 +735,8 @@ s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_4a8e90(s3re::
 
 // Purpose: The same for the DirectX and Win32 framework classes and their
 // containers (wip/app-r4); the "sub" ones are a second base at +4.
-std::uintptr_t __fastcall ScalarDeletingDestructor_5b5d10(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x005b5d30, game::DirectX_CGameMainWindow_Destructor)), self, flags);  // DirectX::CGameMainWindow
+s3re::game::framework::CWindowBase* __fastcall ScalarDeletingDestructor_5b5d10(s3re::game::framework::CWindowBase* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x005b5d30, game::DirectX_CGameMainWindow_Destructor), self, flags);  // DirectX::CGameMainWindow
 }
 s3re::game::framework::CGameDrawer* __fastcall ScalarDeletingDestructor_5b6d50(s3re::game::framework::CGameDrawer* self, void*, std::uint32_t flags) {
     return DeletingDestructor(S3RE_CALL(0x005b6d70, game::DirectX_CGameDrawer_Destroy_5b6d70), self, flags);  // DirectX::CGameDrawer
@@ -792,7 +792,7 @@ s3re::game::framework::CWindowBase* __fastcall ScalarDeletingDestructor_60f980(s
 s3re::game::framework::CWindowBase* __fastcall ScalarDeletingDestructor_60fe70(s3re::game::framework::CWindowBase* self, void*, std::uint32_t flags) {
     return DeletingDestructor(S3RE_CALL(0x0060fe90, game::Win32_CWindow_Destructor), self, flags);  // Win32::CWindow
 }
-s3re::game::framework::CObject* __fastcall ScalarDeletingDestructor_612040(s3re::game::framework::CObject* self, void*, std::uint32_t flags) {
+s3re::game::framework::CFileNotFound* __fastcall ScalarDeletingDestructor_612040(s3re::game::framework::CFileNotFound* self, void*, std::uint32_t flags) {
     return DeletingDestructor(S3RE_CALL(0x00612060, game::Win32_CFileNotFound_Destroy), self, flags);  // Win32::CFileNotFound
 }
 s3re::game::framework::CCDAudio* __fastcall ScalarDeletingDestructor_6154e0(s3re::game::framework::CCDAudio* self, void*, std::uint32_t flags) {

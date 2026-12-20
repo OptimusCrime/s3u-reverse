@@ -55,10 +55,6 @@ using msvc6::String;
 
 constexpr std::uint32_t kWholeString = 0xFFFFFFFFu;    // the literal -1 of assign(that, 0, -1)
 
-CException* AsException(framework::CException* self) {
-    return self;
-}
-
 }  // namespace
 
 using OverflowDestroyFn = std::uint32_t(__fastcall*)(s3re::game::framework::CException* self, void* edx);
@@ -216,7 +212,7 @@ Run RunOnce(const Functions& f, int op, const std::uint8_t* initial, const Messa
     std::memcpy(run.bytes, initial, sizeof(run.bytes));
     std::uint8_t* const object = run.bytes + kGuard;
     String argument = Build(spec);
-    String& member = AsException(reinterpret_cast<framework::CException*>(object))->message;
+    String& member = reinterpret_cast<framework::CException*>(object)->message;
     const char* source = argument.ptr;
     alignas(4) std::uint8_t resultArea[sizeof(String) + 8];
     std::memset(resultArea, 0xcc, sizeof(resultArea));

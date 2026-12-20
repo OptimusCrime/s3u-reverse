@@ -16,7 +16,7 @@
 //   call made again for the value), with debug logging DebugLog "NET:
 //   Announce %u, %u" (MinActivePlayerStep() + ping_steps22c, last_step + 1);
 //   bytes +0xc.. the message's from +8 (new size - 12 bytes; +0xa and +0xb
-//   are left as operator new gave them). A NetPendingPacket (new 0x30;
+//   are left as operator new gave them). A CAnnounceType (new 0x30;
 //   0x49d820(packet, now +0x378, player_active +0x23d); null when new
 //   fails) is inserted into the pending list (find, slot 3 with mode 3, on
 //   a non-empty list; insertAt 0x428d10), the announce handled locally
@@ -60,7 +60,7 @@ using net::NetThread;
 using watcom::VectorBase;
 
 constexpr std::uintptr_t kMinActivePlayerStep = 0x0046dc60;  // CNetThread::MinActivePlayerStep (ours)
-constexpr std::uintptr_t kPendingConstruct = 0x0049d820;     // NetPendingPacket::NetPendingPacket(data, now, active)
+constexpr std::uintptr_t kPendingConstruct = 0x0049d820;     // CAnnounceType::CAnnounceType(data, now, active)
 constexpr std::uintptr_t kInsertAt = 0x00428d10;             // insertAt(pos, value*)
 constexpr std::uintptr_t kOnNetAnnounce = 0x0046cbd0;        // CNetThread::OnNetAnnounce(packet)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;     // Win32::ThrowOutOfMemory(expression, file, line)
@@ -116,8 +116,8 @@ void Announce(NetThread* self, net::NetThread* view, const std::uint8_t* message
     }
     const std::int32_t payload = static_cast<std::int32_t>(bytes[2]) - static_cast<std::int32_t>(kAnnounceHeader);
     std::memcpy(bytes + kAnnounceHeader, message + kRequestPayload, static_cast<std::size_t>(payload));
-    net::NetPendingPacket* const block = framework::AllocateObject<net::NetPendingPacket>(kPendingBytes);
-    net::NetPendingPacket* pending = nullptr;
+    net::CAnnounceType* const block = framework::AllocateObject<net::CAnnounceType>(kPendingBytes);
+    net::CAnnounceType* pending = nullptr;
     if (block != nullptr) {
         pending = block->Construct(bytes, self->now, self->player_active);
     }

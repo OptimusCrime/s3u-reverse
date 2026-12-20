@@ -27,6 +27,7 @@
 #include "game/net/net_help_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
+#include "game/framework/virtuals.h"
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
 #include "game/ui/member_test_kit.h"
@@ -34,6 +35,7 @@
 #include "msvc6/game_heap.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "watcom/value_vectors.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
@@ -46,7 +48,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
 std::uint32_t __fastcall Net_PtrVectorRemoveAt(watcom::PtrVector* self, void*,
                                                std::int32_t index);    // game/net/net_small.cpp
-std::uint32_t __fastcall Net_DeletePointee_49d980(net::OwnedBlock* self, void*);  // game/framework/framework_helpers.cpp
+std::uint32_t __fastcall CExecuteType_Destroy(net::OwnedBlock* self, void*);  // game/framework/framework_helpers.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -57,7 +59,7 @@ using net::NetThread;
 using watcom::VectorBase;
 
 constexpr std::uintptr_t kRemoveAt = 0x004730c0;          // Net_PtrVectorRemoveAt(index)
-constexpr std::uintptr_t kFreeEntry = 0x0049d980;         // ~CAcknowledgeType (Net::DeletePointee_49d980)
+constexpr std::uintptr_t kFreeEntry = 0x0049d980;         // ~CAcknowledgeType
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory(expression, file, line)
 constexpr std::uint32_t kRequestBytes = 0x14;
 constexpr std::uint32_t kLineRequest = 1420;
@@ -65,48 +67,35 @@ constexpr std::uint32_t kFindSlot = 3;
 constexpr std::uint32_t kFindExact = 1;
 constexpr std::uint32_t kDeleting = 1;  // slot 0's flag
 
-using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
-
-std::uint32_t Word(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-std::uint32_t* Words(std::uint32_t address) { return reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(address)); }
-void DeleteObject(std::uint32_t object) {
-    reinterpret_cast<Member1>(Words(Words(object)[0])[0])(object, nullptr, kDeleting);
-}
-
 // 0x46d482..0x46d56c: the local player's request for this entry dropped.
 void DropRequest(net::NetThread* view, const net::CAcknowledgeType* entry) {
-    const std::uint32_t block = Word(msvc6::GameOperatorNew(kRequestBytes));
-    const std::uint32_t key = block == 0 ? 0
-                                         : reinterpret_cast<std::uintptr_t>(reinterpret_cast<s3re::game::net::CRequestType*>(block)->ConstructKey(
-                                               entry->block[4], entry->block[5]));
-    if (key == 0) {
+    auto* const block = static_cast<net::CRequestType*>(msvc6::GameOperatorNew(kRequestBytes));
+    net::CRequestType* const key = block == nullptr ? nullptr : block->ConstructKey(entry->block[4], entry->block[5]);
+    if (key == nullptr) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kReq.c_str(), texts::kNetCppFile.c_str(),
                                                              kLineRequest);
     }
     bool dropped = false;
-    VectorBase* const requests = &view->requests_sorted;
+    watcom::PointerVector<net::CRequestType>& requests = view->requests_sorted;
     std::int32_t pos = 0;
-    std::uint32_t value = key;
-    if (requests->length != 0 &&
-        requests->Find(&value, kFindExact, &pos) != 0) {
-        const std::uint32_t request = requests->Words()[pos];
-        for (; pos < static_cast<std::int32_t>(requests->length - 1); ++pos) {
-            requests->Words()[pos] = requests->Words()[pos + 1];
+    net::CRequestType* value = key;
+    if (requests.length != 0 && requests.Find(&value, kFindExact, &pos) != 0) {
+        net::CRequestType* const request = requests[pos];
+        for (; pos < static_cast<std::int32_t>(requests.length - 1); ++pos) {
+            requests[pos] = requests[pos + 1];
         }
-        --requests->length;
-        --requests->filled;
-        if (request != 0) {
-            DeleteObject(request);
+        --requests.length;
+        --requests.filled;
+        if (request != nullptr) {
+            framework::DestructorOf(request).DeletingDestructor(kDeleting);
             dropped = true;
         }
     }
     if (!dropped) {
         GameDebugLog(texts::kNetReq2Null);
     }
-    if (key != 0) {
-        DeleteObject(key);
+    if (key != nullptr) {
+        framework::DestructorOf(key).DeletingDestructor(kDeleting);
     }
 }
 
@@ -151,7 +140,7 @@ void __fastcall CNetThread_OnNetExecuteTo(NetThread* self, void*, const std::uin
             S3RE_CALL(kRemoveAt, Net_PtrVectorRemoveAt)(executes, nullptr, i);
         }
         if (entry != nullptr) {
-            S3RE_CALL(kFreeEntry, Net_DeletePointee_49d980)(entry, nullptr);
+            S3RE_CALL(kFreeEntry, CExecuteType_Destroy)(entry, nullptr);
             msvc6::GameOperatorDelete(entry);
         }
     }
@@ -173,6 +162,11 @@ namespace {
 
 namespace kit = ui::kit;
 using kit::kThis;
+
+std::uint32_t Word(const void* p) {
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
+}
+std::uint32_t* Words(std::uint32_t address) { return reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(address)); }
 
 constexpr std::uintptr_t kDebugLog = 0x00428720;
 constexpr std::size_t kMessage = 0x0100;
