@@ -5,8 +5,9 @@
 //   The vtables (0x657568 at +0, 0x65755c at +4). The execute-type
 //   dictionary (+0xc8): for each entry (a local iterator 0x4726e0, ++
 //   0x499df0) a copy of its WCPtrSortedVector<CExecuteType> (value 0x472ef0
-//   into a local): each non-null element destroyed (0x49d980) and freed
-//   (operator delete), the copy resized to 0 (0x429a00), its length 0, the
+//   into a local): each non-null element destroyed (~CExecuteType
+//   0x49d980) and freed (operator delete), the copy resized to 0 (0x429a00),
+//   its length 0, the
 //   copy destroyed (vtable 0x65763c, 0x472bb0); then the dictionary cleared
 //   (0x60bd80). The request vector +0x160: each non-null element's slot 0
 //   (1, the deleting destructor); resize(0), length 0. The announce vector
@@ -49,8 +50,8 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::msvc6 {
 std::uint32_t __cdecl Crt_OperatorDelete(void* block);  // msvc6/crt_heap.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_46db20(std::uintptr_t self, void*,
-                                                          std::uint32_t flags);  // msvc6/deleting_destructors.cpp
+s3re::game::net::OwnedBlock* __fastcall ScalarDeletingDestructor_46db20(s3re::game::net::OwnedBlock* self, void*,
+                                                                       std::uint32_t flags);  // msvc6/deleting_destructors.cpp
 }  // namespace s3re::msvc6
 namespace s3re::watcom {
 struct IsvSList;
@@ -71,7 +72,7 @@ std::uint32_t __fastcall VectorDestructor_4721c0(::s3re::watcom::VectorBase* sel
 std::uint32_t __fastcall SkipListDestructor_472120(s3re::watcom::SkipNonTempBase* self, void*);  // watcom/skiplist_dicts.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-std::uint32_t __fastcall Net_DeletePointee_49d980(void* self, void*);  // game/framework/framework_helpers.cpp
+std::uint32_t __fastcall Net_DeletePointee_49d980(net::OwnedBlock* self, void*);  // game/framework/framework_helpers.cpp
 void __fastcall Win32_CWin32WaitableBag_Waitable_Destructor(
     s3re::game::framework::CWaitableBag* self, void*);  // game/framework/win32_app_destructors.cpp
 void __fastcall CNetThreadBase_Destroy(s3re::game::framework::CWin32Handle* part, void*);  // game/net/net_thread_base.cpp
@@ -84,7 +85,7 @@ namespace {
 constexpr std::uintptr_t kIterConstruct = 0x004726e0;      // WCSkipListIterBase<..., CExecuteType>(dict) (ours)
 constexpr std::uintptr_t kIterIncrement = 0x00499df0;      // WCSkipListIterBase::operator++ (ours)
 constexpr std::uintptr_t kIterValue = 0x00472ef0;          // WCValSkipListDictIter<...>::value(result) (ours)
-constexpr std::uintptr_t kExecuteTypeDestroy = 0x0049d980; // Net::DeletePointee_49d980 (ours)
+constexpr std::uintptr_t kExecuteTypeDestroy = 0x0049d980; // ~CExecuteType (Net::DeletePointee_49d980, ours)
 constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;
 constexpr std::uintptr_t kBareVectorDestroy = 0x00472bb0;  // ~WCBareVectorBase<void*> (ours)
 constexpr std::uintptr_t kSkipListClear = 0x0060bd80;      // WCSkipNonTempBase::clear (ours)
@@ -123,10 +124,6 @@ const GameText* const kStatTexts[kStatCounters] = {
 
 using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
 
-// The element at `index` of a vector of pointers.
-std::uint32_t ElementAt(const VectorBase& vector, std::uint32_t index) {
-    return static_cast<const std::uint32_t*>(vector.data)[index];
-}
 // resize(0), then the length 0 (after every element loop).
 void Empty(VectorBase* vector) {
     vector->Resize(0);
@@ -143,7 +140,7 @@ void DeleteExecuteTypes(NetThread* thread) {
         VectorBase copy{};
         auto* const types = S3RE_CALL(kIterValue, watcom::SkipIterValue_472ef0)(&iterator, nullptr, &copy);
         for (std::uint32_t i = 0; i < types->length; ++i) {
-            void* const type = static_cast<void* const*>(types->data)[i];
+            net::CExecuteType* const type = static_cast<net::CExecuteType* const*>(types->data)[i];
             if (type != nullptr) {
                 S3RE_CALL(kExecuteTypeDestroy, Net_DeletePointee_49d980)(type, nullptr);
                 msvc6::GameOperatorDelete(type);
@@ -186,7 +183,7 @@ void __fastcall CNetThread_Destroy(s3re::game::framework::CWin32Handle* handle, 
     }
     Empty(&thread->pending);
     for (std::uint32_t i = 0; i < thread->acknowledge_vector.length; ++i) {
-        if (const std::uint32_t acknowledge = ElementAt(thread->acknowledge_vector, i); acknowledge != 0) {
+        if (net::CAcknowledgeType* const acknowledge = thread->acknowledge_vector[i]; acknowledge != nullptr) {
             S3RE_CALL(kAcknowledgeDelete, msvc6::ScalarDeletingDestructor_46db20)(acknowledge, nullptr,
                                                                                   kDeleteFlag);
         }

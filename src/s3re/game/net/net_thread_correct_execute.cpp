@@ -86,8 +86,8 @@ std::uint32_t __fastcall VectorDestructor_473000(::s3re::watcom::VectorBase* sel
 void __fastcall WCIterExcept_Destroy(std::uint32_t* self, void*);  // watcom/list_iterators.cpp
 }  // namespace s3re::watcom
 namespace s3re::msvc6 {
-std::uintptr_t __fastcall ScalarDeletingDestructor_46db20(std::uintptr_t self, void*,
-                                                          std::uint32_t flags);  // msvc6/deleting_destructors.cpp
+s3re::game::net::OwnedBlock* __fastcall ScalarDeletingDestructor_46db20(s3re::game::net::OwnedBlock* self, void*,
+                                                                       std::uint32_t flags);  // msvc6/deleting_destructors.cpp
 }  // namespace s3re::msvc6
 namespace s3re::tooling {
 std::uint32_t __fastcall OnNetRequestWithTooling(::s3re::game::net::NetThread* self, void* edx,
@@ -107,7 +107,7 @@ constexpr std::uintptr_t kOnNetExecuteTo = 0x0046d370;   // CNetThread::OnNetExe
 constexpr std::uintptr_t kIterIncrement = 0x00499df0;    // WCSkipListIterBase::operator++
 constexpr std::uintptr_t kIterKey = 0x00473100;          // Net_IsvListFirst20: the current node's key (pointer)
 constexpr std::uintptr_t kIterValue = 0x00472ef0;        // WCValSkipListDictIter<...>::value(result)
-constexpr std::uintptr_t kExecuteTypeDelete = 0x0046db20;  // the CExecuteType's scalar deleting destructor
+constexpr std::uintptr_t kExecuteTypeDelete = 0x0046db20;  // CExecuteType's scalar deleting destructor (folded)
 constexpr std::uintptr_t kTypesDestroy = 0x00472c10;     // ~WCBareVectorBase<void*> (the copied value)
 constexpr std::uintptr_t kDictRemove = 0x0060be20;       // WCSkipNonTempBase::base_remove(&key slot)
 constexpr std::uintptr_t kOnNetRequest = 0x0046c8d0;     // CNetThread::OnNetRequest(request, player)
@@ -166,8 +166,8 @@ void DeleteExecuteTypes(watcom::SkipListIterBase* iterator) {
     framework::UndoOnUnwind(  // state 2
         [&] {
             for (std::uint32_t i = 0; i < copy->length; ++i) {
-                const std::uint32_t type = copy->Words()[i];
-                if (type != 0) {
+                net::CExecuteType* const type = static_cast<net::CExecuteType* const*>(copy->data)[i];
+                if (type != nullptr) {
                     S3RE_CALL(kExecuteTypeDelete, msvc6::ScalarDeletingDestructor_46db20)(type, nullptr, 1);
                 }
             }

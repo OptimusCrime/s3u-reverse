@@ -24,44 +24,19 @@
 
 namespace s3re::thirdparty {
 
-namespace {
-
-#pragma pack(push, 1)
-}  // namespace
-
-// CPicDecoder's fields while it decodes (paintlib.cpp has the class).
-struct DecoderState {
-    const std::uintptr_t* vtable;  // +0x00
-    void* source;                  // +0x04 the CDataSource
-    CBmp* bitmap;                  // +0x08
-    void* palette;                 // +0x0c allocated by DoDecode
-    std::int32_t bppWanted;        // +0x10
-    std::int32_t busy;             // +0x14
-};
-
-namespace {
-#pragma pack(pop)
-static_assert(offsetof(DecoderState, busy) == 0x14);
-
-constexpr std::size_t kDoDecodeSlot = 0xc / 4;
-
-using DoDecodeFn = void(__fastcall*)(DecoderState* self, void* edx);
-
-}  // namespace
-
-void __fastcall CPicDecoder_MakeBmp(DecoderState* self, void* edx, void* source, CBmp* bitmap, std::int32_t bppWanted);
+void __fastcall CPicDecoder_MakeBmp(CPicDecoder* self, void* edx, CDataSource* source, CBmp* bitmap, std::int32_t bppWanted);
 
 using MakeBmpFn = decltype(&CPicDecoder_MakeBmp);
 S3RE_HOOK(0x005a4ba0, CPicDecoder_MakeBmp, MakeBmpFn, Original_CPicDecoder_MakeBmp, CPicDecoder_MakeBmp);
 
 // Purpose: Decodes a picture from a data source into a bitmap (PaintLib;
 // the lobby's banner PNG).
-void __fastcall CPicDecoder_MakeBmp(DecoderState* self, void* /*edx*/, void* source, CBmp* bitmap,
+void __fastcall CPicDecoder_MakeBmp(CPicDecoder* self, void* /*edx*/, CDataSource* source, CBmp* bitmap,
                                     std::int32_t bppWanted) {
     self->bitmap = bitmap;
     self->source = source;
     self->palette = nullptr;
-    self->bppWanted = bppWanted;
+    self->dest_bpp = bppWanted;
     self->busy = 1;
     __try {
         reinterpret_cast<PicDecoderVirtuals*>(self)->DoDecode();
@@ -88,12 +63,12 @@ void __fastcall CPicDecoder_MakeBmp(DecoderState* self, void* /*edx*/, void* sou
 namespace {
 
 struct FakeDecoder {
-    DecoderState state;
-    DecoderState seen;
+    CPicDecoder state;
+    CPicDecoder seen;
     bool allocate;
 };
 
-void __fastcall FakeDoDecode(DecoderState* self, void* /*edx*/) {
+void __fastcall FakeDoDecode(CPicDecoder* self, void* /*edx*/) {
     FakeDecoder* const decoder = reinterpret_cast<FakeDecoder*>(self);
     decoder->seen = *self;
     if (decoder->allocate) {
@@ -111,7 +86,7 @@ void CompareMakeBmp(test::Context& ctx, MakeBmpFn candidate, int cases) {
         a.state.vtable = kFakeVtable;
         a.allocate = rng.Chance(1, 2);
         FakeDecoder b = a;
-        void* const source = reinterpret_cast<void*>(static_cast<std::uintptr_t>(rng.Next32()));
+        auto* const source = reinterpret_cast<CDataSource*>(static_cast<std::uintptr_t>(rng.Next32()));
         auto* const bitmap = reinterpret_cast<CBmp*>(static_cast<std::uintptr_t>(rng.Next32()));
         const std::int32_t bpp = static_cast<std::int32_t>(rng.Next32());
         Original_CPicDecoder_MakeBmp(&a.state, nullptr, source, bitmap, bpp);
@@ -126,7 +101,7 @@ void CompareMakeBmp(test::Context& ctx, MakeBmpFn candidate, int cases) {
     }
 }
 
-void __fastcall WrongMakeBmp(DecoderState* self, void* edx, void* source, CBmp* bitmap, std::int32_t bppWanted) {
+void __fastcall WrongMakeBmp(CPicDecoder* self, void* edx, CDataSource* source, CBmp* bitmap, std::int32_t bppWanted) {
     CPicDecoder_MakeBmp(self, edx, source, bitmap, bppWanted);
     self->busy = 1;  // wrong: still busy
 }

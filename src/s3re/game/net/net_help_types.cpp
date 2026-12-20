@@ -321,15 +321,15 @@ std::uint32_t __fastcall CAnnounceType_Equal(std::uintptr_t self, void*, std::ui
 std::uint32_t __fastcall CExecuteType_Equal(s3re::game::net::CExecuteType* self, void*, s3re::game::net::CExecuteType* other) {
     const CExecuteType* const a = self;
     const CExecuteType* const b = other;
-    return a->first == b->first && a->second == b->second ? 1 : 0;
+    return a->sender == b->sender && a->sequence == b->sequence ? 1 : 0;
 }
 std::uint32_t __fastcall CExecuteType_Less(s3re::game::net::CExecuteType* self, void*, s3re::game::net::CExecuteType* other) {
     const CExecuteType* const a = self;
     const CExecuteType* const b = other;
-    if (a->first != b->first) {
-        return a->first < b->first ? 1 : 0;
+    if (a->sender != b->sender) {
+        return a->sender < b->sender ? 1 : 0;
     }
-    return a->second < b->second ? 1 : 0;
+    return a->sequence < b->sequence ? 1 : 0;
 }
 
 // Purpose: Equality of the acknowledgement list's entries (two bytes).
@@ -709,7 +709,7 @@ std::uint32_t __fastcall WrongAnnounceLess(std::uintptr_t self, void*, std::uint
 std::uint32_t __fastcall WrongExecuteLess(std::uintptr_t self, void*, std::uint32_t other) {
     const CExecuteType* const a = As<CExecuteType>(self);
     const CExecuteType* const b = As<CExecuteType>(other);
-    return a->first < b->first || (a->first == b->first && a->second <= b->second) ? 1 : 0;
+    return a->sender < b->sender || (a->sender == b->sender && a->sequence <= b->sequence) ? 1 : 0;
 }
 net::NetPendingPacket* __fastcall WrongPending(s3re::game::net::NetPendingPacket* self, void* edx, std::uint8_t* data, std::uint32_t time,
                                       const std::uint8_t* present) {

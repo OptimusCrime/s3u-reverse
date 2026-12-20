@@ -6,8 +6,8 @@
 //     due to TTP not accepted"; nothing else.
 //   Otherwise: last_step (+0x224) = max(it, message +4) (unsigned); with
 //     debug logging DebugLog "NET: ExecuteTo: %u" (message +4). Then the
-//     execute list (+0x1b4, CExecuteType pointers {data, step}; the length
-//     +0x1c8 re-read; inlined operator[]) is walked: an entry whose step is
+//     acknowledge list (+0x1b4, CAcknowledgeType pointers {packet, step};
+//     the length +0x1c8 re-read; inlined operator[]) is walked: an entry whose step is
 //     above last_step is kept (next index); otherwise, when its data's
 //     byte +4 is the local index (+0x9c), the matching request is dropped:
 //     a CRequestType key (new 0x14, 0x49d7b0(data +4, data +5); none:
@@ -46,7 +46,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
 std::uint32_t __fastcall Net_PtrVectorRemoveAt(watcom::PtrVector* self, void*,
                                                std::int32_t index);    // game/net/net_small.cpp
-std::uint32_t __fastcall Net_DeletePointee_49d980(void* self, void*);  // game/framework/framework_helpers.cpp
+std::uint32_t __fastcall Net_DeletePointee_49d980(net::OwnedBlock* self, void*);  // game/framework/framework_helpers.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -57,7 +57,7 @@ using net::NetThread;
 using watcom::VectorBase;
 
 constexpr std::uintptr_t kRemoveAt = 0x004730c0;          // Net_PtrVectorRemoveAt(index)
-constexpr std::uintptr_t kFreeEntry = 0x0049d980;         // Net::DeletePointee_49d980
+constexpr std::uintptr_t kFreeEntry = 0x0049d980;         // ~CAcknowledgeType (Net::DeletePointee_49d980)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory(expression, file, line)
 constexpr std::uint32_t kRequestBytes = 0x14;
 constexpr std::uint32_t kLineRequest = 1420;
@@ -65,33 +65,22 @@ constexpr std::uint32_t kFindSlot = 3;
 constexpr std::uint32_t kFindExact = 1;
 constexpr std::uint32_t kDeleting = 1;  // slot 0's flag
 
-#pragma pack(push, 1)
-// The members of CNetThread used here besides net_thread_layout.h's.
-struct ExecuteEntry {
-    std::uint32_t data;  // the packet data (+4 player index, +5 number)
-    std::uint32_t step;
-};
-#pragma pack(pop)
-
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
 
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
 std::uint32_t* Words(std::uint32_t address) { return reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(address)); }
-const std::uint8_t* Bytes(std::uint32_t address) {
-    return reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(address));
-}
 void DeleteObject(std::uint32_t object) {
     reinterpret_cast<Member1>(Words(Words(object)[0])[0])(object, nullptr, kDeleting);
 }
 
 // 0x46d482..0x46d56c: the local player's request for this entry dropped.
-void DropRequest(net::NetThread* view, const ExecuteEntry* entry) {
+void DropRequest(net::NetThread* view, const net::CAcknowledgeType* entry) {
     const std::uint32_t block = Word(msvc6::GameOperatorNew(kRequestBytes));
     const std::uint32_t key = block == 0 ? 0
                                          : reinterpret_cast<std::uintptr_t>(reinterpret_cast<s3re::game::net::CRequestType*>(block)->ConstructKey(
-                                               Bytes(entry->data)[4], Bytes(entry->data)[5]));
+                                               entry->block[4], entry->block[5]));
     if (key == 0) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kReq.c_str(), texts::kNetCppFile.c_str(),
                                                              kLineRequest);
@@ -147,25 +136,23 @@ void __fastcall CNetThread_OnNetExecuteTo(NetThread* self, void*, const std::uin
     if (self->debug_log != 0) {
         GameDebugLog(texts::kNetExecuteTo, *reinterpret_cast<const std::uint32_t*>(message + 4));
     }
-    VectorBase* const executes = &view->acknowledge_vector;
+    watcom::PointerVector<net::CAcknowledgeType>* const executes = &view->acknowledge_vector;
     std::uint32_t i = 0;
     while (i < executes->length) {
-        ExecuteEntry* const entryAddress = reinterpret_cast<ExecuteEntry*>(executes->Words()[i]);
-        const auto* const entry = entryAddress;
+        net::CAcknowledgeType* const entry = (*executes)[i];
         if (entry->step > self->last_step) {
             ++i;
             continue;
         }
-        if (Bytes(entry->data)[4] == self->local_index) {
+        if (entry->block[4] == self->local_index) {
             DropRequest(view, entry);
         }
         if (executes->length != 0) {
             S3RE_CALL(kRemoveAt, Net_PtrVectorRemoveAt)(executes, nullptr, i);
         }
-        if (entryAddress != 0) {
-            S3RE_CALL(kFreeEntry, Net_DeletePointee_49d980)(
-                entryAddress, nullptr);
-            msvc6::GameOperatorDelete(entryAddress);
+        if (entry != nullptr) {
+            S3RE_CALL(kFreeEntry, Net_DeletePointee_49d980)(entry, nullptr);
+            msvc6::GameOperatorDelete(entry);
         }
     }
 }

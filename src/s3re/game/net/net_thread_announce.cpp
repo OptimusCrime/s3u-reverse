@@ -25,13 +25,15 @@
 //      packet's byte +2; null: ThrowOutOfMemory("exe", 1250)) with the
 //      packet's first dword, then byte 0 = 1, byte 2 = size - 8 (a byte),
 //      byte 3 = 0, and the payload (packet +12, byte 2 - 4 bytes) at +4; a
-//      CStatusMessage(block, sender, sequence) (new 0xc, 0x5dc820; null:
+//      CExecuteType(block, sender, sequence) (new 0xc, 0x5dc820, folded with
+//      CStatusMessage's constructor; null:
 //      ThrowOutOfMemory("temp1", 1261)).
 //   3. The step's list: the skip list +0xc8 keyed by the ExecuteStep (the
 //      key stored in +0x140; base_find 0x60bab0, else base_insert 0x60bbe0;
-//      the entry is the node - 0x1c, a pointer vector). When it is not
-//      empty and its slot 3 find(&message, 0, &index) finds the message (a
-//      repeat): the message destroyed (0x49d980) and deleted; then for our
+//      the entry is the node - 0x1c, a WCPtrSortedVector<CExecuteType>).
+//      When it is not empty and its slot 3 find(&message, 0, &index) finds
+//      the message (a repeat): the message destroyed (~CExecuteType
+//      0x49d980) and deleted; then for our
 //      own packet DebugLog "NET: bMultiple == false" unless `missed`, for
 //      others the misses + 1; done.
 //   4. With recording (+0x89): DebugLog "NET: OnNetAnnounce: Event recorded
@@ -51,7 +53,7 @@
 //      ThrowOutOfMemory("temp2", 1304)) appended to the outgoing list
 //      +0x1b4 (inlined insert at its length; a negative one: the error hook
 //      and 0), and step_changed (+0x23c) = 1.
-//   EH states: the new blocks of CRequestType / CStatusMessage / the pair
+//   EH states: the new blocks of CRequestType / CExecuteType / the pair
 //   are deleted when their constructors throw (as ours).
 
 #include "watcom/ptr_vector.h"
@@ -85,7 +87,7 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 // The functions called here.
 namespace s3re::game {
-std::uint32_t __fastcall Net_DeletePointee_49d980(void* self, void*);  // 0x49d980
+std::uint32_t __fastcall Net_DeletePointee_49d980(net::OwnedBlock* self, void*);  // 0x49d980
 void __cdecl NoOp();  // 0x59f200
 }  // namespace s3re::game
 
@@ -109,10 +111,10 @@ S3RE_CODE_CONSTANT std::uintptr_t kRequestTypeConstruct = S3RE_CODE(0x0049d7b0, 
 S3RE_CODE_CONSTANT std::uintptr_t kSendTime = S3RE_CODE(0x0049f4d0, GetMemberDword10);                // GetMemberDword10: the request's send time
 S3RE_CODE_CONSTANT std::uintptr_t kPingReceived = S3RE_CODE(0x0046ec90, CNetThread_OnPingTimeReceived);            // CNetThread::OnPingTimeReceived(player, ms)
 S3RE_CODE_CONSTANT std::uintptr_t kPtrVectorInsertAt = S3RE_CODE(0x00428d10, WordVectorInsertAt);       // watcom::PtrVector::insertAt(index, &value)
-S3RE_CODE_CONSTANT std::uintptr_t kStatusMessageConstruct = S3RE_CODE(0x005dc820, LobbyClient_CStatusMessage_Construct);  // LobbyClient::CStatusMessage(block, sender, seq)
+S3RE_CODE_CONSTANT std::uintptr_t kExecuteTypeConstruct = S3RE_CODE(0x005dc820, LobbyClient_CStatusMessage_Construct);  // CExecuteType(block, sender, seq), folded with LobbyClient::CStatusMessage's
 S3RE_CODE_CONSTANT std::uintptr_t kSkipFind = S3RE_CODE(0x0060bab0, WCSkipNonTempBase_BaseFind);                // WCSkipNonTempBase::base_find(&key)
 S3RE_CODE_CONSTANT std::uintptr_t kSkipInsert = S3RE_CODE(0x0060bbe0, WCSkipNonTempBase_BaseInsert);              // WCSkipNonTempBase::base_insert(&key)
-S3RE_CODE_CONSTANT std::uintptr_t kDeleteMessage = S3RE_CODE(0x0049d980, Net_DeletePointee_49d980);           // Net::DeletePointee_49d980
+S3RE_CODE_CONSTANT std::uintptr_t kDeleteMessage = S3RE_CODE(0x0049d980, Net_DeletePointee_49d980);           // ~CExecuteType (Net::DeletePointee_49d980)
 S3RE_CODE_CONSTANT std::uintptr_t kWriteEvent = S3RE_CODE(0x0049ddf0, CEventFile_WriteEvent);              // CEventFile::WriteEvent(packet)
 S3RE_CODE_CONSTANT std::uintptr_t kPtrVectorResize = S3RE_CODE(0x00429a00, PtrVector_Resize);         // watcom::PtrVector::resize(capacity)
 S3RE_CODE_CONSTANT std::uintptr_t kOnNetAcknowledge = S3RE_CODE(0x0046d190, CNetThread_OnNetAcknowledge);        // CNetThread::OnNetAcknowledge(message, player)
@@ -121,7 +123,7 @@ S3RE_CODE_CONSTANT std::uintptr_t kErrorHook = S3RE_CODE(0x0059f200, NoOp);     
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;        // Win32::ThrowOutOfMemory (never returns)
 
 constexpr std::uint32_t kRequestTypeBytes = 0x14;
-constexpr std::uint32_t kStatusMessageBytes = 0xc;
+constexpr std::uint32_t kExecuteTypeBytes = 0xc;
 constexpr std::uint32_t kAcknowledgeBytes = 8;
 constexpr std::uint32_t kPairBytes = 8;
 constexpr std::uint32_t kAnnounceHeader = 12;    // the packet's payload starts here
@@ -146,9 +148,9 @@ constexpr std::size_t kPacketSender = 4;
 constexpr std::size_t kPacketSequence = 5;
 constexpr std::size_t kPacketStep = 6;  // unaligned dword
 
-// The commands for one ExecuteStep (the skip list's value): CStatusMessage
-// pointers (WCPtrSortedVector).
-using StepCommands = watcom::PointerVector<lobby::StatusMessage>;
+// The commands for one ExecuteStep (the skip list's value): a
+// WCPtrSortedVector<CExecuteType>.
+using StepCommands = watcom::PointerVector<net::CExecuteType>;
 
 [[noreturn]] void ThrowOutOfMemory(const GameText& what, std::uint32_t line) {
     S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(what.c_str(), texts::kNetCppFile.c_str(), line);
@@ -314,12 +316,15 @@ std::uint32_t __fastcall CNetThread_OnNetAnnounce(net::NetThread* self, void*, c
         missed = MatchSentRequest(self, view, packet);
     }
 
-    // (CStatusMessage's fields are dwords: the block's address is stored)
+    // CExecuteType(block, sender, sequence): its constructor is folded with
+    // CStatusMessage's, which takes three dwords (the block's address is
+    // stored) and returns the object.
     const auto command = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(NewCommandBlock(packet)));
-    lobby::StatusMessage* message = NewObject<lobby::StatusMessage>(kStatusMessageBytes, [command, packet](void* block) {
-        return S3RE_CALL(kStatusMessageConstruct, LobbyClient_CStatusMessage_Construct)(
+    net::CExecuteType* message = NewObject<net::CExecuteType>(kExecuteTypeBytes, [command, packet](void* block) {
+        S3RE_CALL(kExecuteTypeConstruct, LobbyClient_CStatusMessage_Construct)(
             static_cast<lobby::StatusMessage*>(block), nullptr, command, packet[kPacketSender],
             packet[kPacketSequence]);
+        return static_cast<net::CExecuteType*>(block);
     });
     if (message == nullptr) {
         ThrowOutOfMemory(texts::kNetTemp1, kLineMessage);
@@ -350,7 +355,7 @@ std::uint32_t __fastcall CNetThread_OnNetAnnounce(net::NetThread* self, void*, c
     }
 
     list = StepList(view, ExecuteStepOf(packet));
-    lobby::StatusMessage* value = message;
+    net::CExecuteType* value = message;
     index = 0;
     if (list->length > 0) {
         list->Find(&value, kFindInsertPosition, &index);
@@ -493,7 +498,7 @@ void InstallAnnounceStubs(test::CalleeStubs& stubs) {
     stubs.Install<0, kSendTime>(plain);
     stubs.Install<2, kPingReceived>(plain);
     stubs.Install<2, kPtrVectorInsertAt>(plain);
-    stubs.Install<3, kStatusMessageConstruct>(constructed);
+    stubs.Install<3, kExecuteTypeConstruct>(constructed);
     stubs.Install<1, kSkipFind>([](CGameData*, std::uint32_t, A) {
         MaybeThrow();
         return test::scene::Current().rng.Chance(1, 3) ? 0u
@@ -566,7 +571,7 @@ void CompareAnnounce(test::Context& ctx, OnNetAnnounceFn ours, int cases) {
         PutVector(rng, step, kStepBlock);
         test::scene::RunOptions options;
         options.seed = rng.Next32();
-        static constexpr std::uint32_t kSizes[] = {kRequestTypeBytes, kStatusMessageBytes, kAcknowledgeBytes, 0};
+        static constexpr std::uint32_t kSizes[] = {kRequestTypeBytes, kExecuteTypeBytes, kAcknowledgeBytes, 0};
         options.failSize = rng.Chance(1, 8) ? kSizes[rng.Below(4)] : 0;
         if (rng.Chance(1, 16)) {
             options.failSize = static_cast<std::uint32_t>(packet[kPacketSize]) - 6;

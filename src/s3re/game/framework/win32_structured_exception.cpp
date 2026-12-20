@@ -198,7 +198,6 @@ std::uint32_t Word(const void* pointer) {
 }
 
 
-CStructuredException* AsStructured(void* self) { return static_cast<CStructuredException*>(self); }
 
 // The ios virtual base of a stream (its vbtable's second entry); null for a
 // null stream (the compiler's check; the original then reads through null).
@@ -349,8 +348,8 @@ namespace {
 // strstreambuf after construction (only the emulator self-test's wrong
 // variants, which show that the bytes next to the spec's ignored
 // strstreambuf pointers are compared).
-String* DescribeStructured(void* self, String* result, int wrongStreambufByte) {
-    const CStructuredException* const exception = AsStructured(self);
+String* DescribeStructured(const CStructuredException* self, String* result, int wrongStreambufByte) {
+    const CStructuredException* const exception = self;
     DescribeFrame frame;
     std::uint8_t* const stream = frame.stream;
     void* const out = stream;  // (the ostream part is the stream's start)
@@ -419,10 +418,10 @@ String* __fastcall Win32_CStructuredException_Describe(s3re::game::framework::CS
 // Emulator self-test pairings (tools/emutest/specs/self_test.py): Describe
 // with a strstreambuf byte just below (+0x0f) or above (+0x30) the pointers
 // the spec ignores changed.
-String* __fastcall WrongStructuredDescribeStreambufLow(void* self, void* /*edx*/, String* result) {
+String* __fastcall WrongStructuredDescribeStreambufLow(CStructuredException* self, void* /*edx*/, String* result) {
     return DescribeStructured(self, result, 0x0f);
 }
-String* __fastcall WrongStructuredDescribeStreambufHigh(void* self, void* /*edx*/, String* result) {
+String* __fastcall WrongStructuredDescribeStreambufHigh(CStructuredException* self, void* /*edx*/, String* result) {
     return DescribeStructured(self, result, 0x30);
 }
 
@@ -604,7 +603,7 @@ int CompareConstruct(test::Context& ctx, StructuredCtorFn candidate, int cases) 
 framework::CStructuredException* __fastcall WrongStructuredConstruct(s3re::game::framework::CStructuredException* self, void* edx, std::uint32_t code, const EXCEPTION_POINTERS* pointers,
                                           std::uint32_t mostDerived) {
     Win32_CStructuredException_Construct(self, edx, code, pointers, mostDerived);
-    AsStructured(self)->message.allocator = static_cast<std::uint8_t>(code ^ 1);
+    self->message.allocator = static_cast<std::uint8_t>(code ^ 1);
     return self;
 }
 
@@ -667,9 +666,9 @@ int CompareCopy(test::Context& ctx, StructuredCopyFn candidate, int cases) {
 
 // Wrong: the record copied, the context not.
 framework::CStructuredException* __fastcall WrongStructuredCopy(s3re::game::framework::CStructuredException* self, void* edx, const s3re::game::framework::CStructuredException* other, std::uint32_t mostDerived) {
-    const std::uint8_t saved = AsStructured(self)->context.SegCs & 0xff;
+    const std::uint8_t saved = self->context.SegCs & 0xff;
     Win32_CStructuredException_CopyConstruct(self, edx, other, mostDerived);
-    AsStructured(self)->context.SegCs = (AsStructured(self)->context.SegCs & ~0xffu) | saved;
+    self->context.SegCs = (self->context.SegCs & ~0xffu) | saved;
     return self;
 }
 
@@ -681,11 +680,11 @@ struct DescribeState {
     bool operator==(const DescribeState&) const = default;
 };
 
-DescribeState RunDescribe(StructuredDescribeFn fn, const std::uint8_t* object) {
+DescribeState RunDescribe(StructuredDescribeFn fn, CStructuredException* object) {
     String result;
     std::memset(&result, 0xcd, sizeof(result));
     DescribeState state;
-    state.eax = Word(fn(reinterpret_cast<s3re::game::framework::CStructuredException*>(const_cast<std::uint8_t*>(object)), nullptr, &result)) - Word(&result);
+    state.eax = Word(fn(object, nullptr, &result)) - Word(&result);
     state.result = StateOf(result);
     state.result.allocator = 0;
     msvc6::String_Tidy(&result, nullptr, 1);
@@ -695,9 +694,9 @@ DescribeState RunDescribe(StructuredDescribeFn fn, const std::uint8_t* object) {
 int CompareDescribe(test::Context& ctx, StructuredDescribeFn candidate, int cases) {
     int failures = 0;
     for (int i = 0; i < cases; ++i) {
-        alignas(4) std::uint8_t object[sizeof(CStructuredException)];
-        ctx.rng().Fill(object, sizeof(object));
-        CStructuredException* const exception = AsStructured(object);
+        CStructuredException object;
+        ctx.rng().Fill(&object, sizeof(object));
+        CStructuredException* const exception = &object;
         exception->code = RandomCode(ctx.rng());
         if (ctx.rng().Chance(1, 2)) {
             exception->record.ExceptionInformation[0] = ctx.rng().Chance(1, 2) ? 0 : 1;
@@ -705,8 +704,8 @@ int CompareDescribe(test::Context& ctx, StructuredDescribeFn candidate, int case
         if (ctx.rng().Chance(1, 8)) {
             exception->record.ExceptionAddress = nullptr;
         }
-        const DescribeState expected = RunDescribe(Original_Win32_CStructuredException_Describe, object);
-        const DescribeState actual = RunDescribe(candidate, object);
+        const DescribeState expected = RunDescribe(Original_Win32_CStructuredException_Describe, &object);
+        const DescribeState actual = RunDescribe(candidate, &object);
         if (!S3RE_EXPECT(expected == actual)) {
             ctx.Fail(__FILE__, __LINE__, "  case %d: code 0x%08x", i, static_cast<unsigned>(exception->code));
             if (++failures > 3) {
@@ -719,7 +718,7 @@ int CompareDescribe(test::Context& ctx, StructuredDescribeFn candidate, int case
 
 // Wrong: "Read from " and "Write to " swapped (a different text).
 String* __fastcall WrongStructuredDescribe(s3re::game::framework::CStructuredException* self, void* edx, String* result) {
-    CStructuredException* const exception = AsStructured(self);
+    CStructuredException* const exception = self;
     exception->record.ExceptionInformation[0] = exception->record.ExceptionInformation[0] == 0 ? 1 : 0;
     String* const r = Win32_CStructuredException_Describe(self, edx, result);
     exception->record.ExceptionInformation[0] = exception->record.ExceptionInformation[0] == 0 ? 1 : 0;

@@ -9,7 +9,7 @@
 //     0x0044e300 String (called directly by menu constructors)  ~string 0x401b60
 //     0x0044e320 a lobby class with a string at +8             0x441740
 //     0x004639c0 a menu class with a string at +0x50           0x45f060
-//     0x0046db20 a network class                               Net::DeletePointee 0x49d980
+//     0x0046db20 CExecuteType / CAcknowledgeType (folded)      Net::DeletePointee 0x49d980
 //     0x0041d990 CStaticControl                                0x41d9b0 (jmp ~CScreenElement)
 //     0x004993d0 Watcom iterators (copy of 0x4281d0's slot)    ~WCIterExcept 0x499620
 //     0x0049cb50 Lobby::CLM* messages (shared by 24 vtables)   0x434680 (jmp ~CLMGeneric)
@@ -215,6 +215,7 @@
 
 #include "game/call.h"
 #include "game/class_types.h"
+#include "game/net/net_help_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/deleting_destructor_callees.h"
@@ -334,8 +335,8 @@ s3re::game::lobby::ImageDescription* __fastcall ScalarDeletingDestructor_44e320(
 s3re::game::framework::CRunningSession* __fastcall ScalarDeletingDestructor_4639c0(s3re::game::framework::CRunningSession* self, void*, std::uint32_t flags) {
     return DeletingDestructor(S3RE_CALL(0x0045f060, game::DestroyStringMember50_45f060), self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_46db20(std::uintptr_t self, void*, std::uint32_t flags) {
-    return DeletingDestructor(CallAddress(S3RE_CALL(0x0049d980, game::Net_DeletePointee_49d980)), self, flags);
+s3re::game::net::OwnedBlock* __fastcall ScalarDeletingDestructor_46db20(s3re::game::net::OwnedBlock* self, void*, std::uint32_t flags) {
+    return DeletingDestructor(S3RE_CALL(0x0049d980, game::Net_DeletePointee_49d980), self, flags);
 }
 std::uintptr_t __fastcall ScalarDeletingDestructor_41d990(std::uintptr_t self, void*, std::uint32_t flags) {
     return DeletingDestructor(CallAddress(S3RE_CALL(0x0041d9b0, JmpThunk_41d9b0)), self, flags);

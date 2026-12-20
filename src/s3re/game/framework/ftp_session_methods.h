@@ -10,7 +10,7 @@
 
 namespace s3re::game {
 
-void* __fastcall Win32_CFTPSession_Construct(s3re::game::framework::CFTPSession* self, void* edx, void* handle);
+s3re::game::framework::CFTPSession* __fastcall Win32_CFTPSession_Construct(s3re::game::framework::CFTPSession* self, void* edx, void* handle);
 std::uint32_t __fastcall Win32_CFTPSession_GetFile(s3re::game::framework::CFTPSession* self, void* edx, const char* remote, const char* local, std::uint32_t failIfExists, std::uint32_t attributes, std::uint32_t flags);
 std::uint32_t __fastcall Win32_CFTPSession_OnStatusCallback(s3re::game::framework::CFTPSession* self, void* edx, std::uint32_t status, std::uint32_t info, std::uint32_t length);
 
@@ -18,7 +18,7 @@ std::uint32_t __fastcall Win32_CFTPSession_OnStatusCallback(s3re::game::framewor
 
 namespace s3re::game::framework {
 
-__forceinline void* CFTPSession::Construct(void* handle) {
+__forceinline s3re::game::framework::CFTPSession* CFTPSession::Construct(void* handle) {
     return S3RE_CALL(0x00619110, s3re::game::Win32_CFTPSession_Construct)(this, nullptr, handle);
 }
 __forceinline std::uint32_t CFTPSession::GetFile(const char* remote, const char* local, std::uint32_t failIfExists, std::uint32_t attributes, std::uint32_t flags) {

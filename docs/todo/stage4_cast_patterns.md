@@ -382,8 +382,55 @@ Ranked by functions that become clean per unit of risk and work.
    net_help_layout.h; what `execute_types` holds needs reading the inserts
    in the original first. Also left: paintlib_make_bmp's `DecoderState`
    duplicates `CPicDecoder` (merge it: the hook's self type changes).
+   Third pass (2026-12-20): PaintLib's `DecoderState` merged into
+   `CPicDecoder` (CPicDecoder_MakeBmp takes `CPicDecoder*` and a
+   `CDataSource*`). What `execute_types` holds, read in build/s3.asm:
+   its WCPtrSortedVector<CExecuteType> values hold the objects
+   OnNetAnnounce 0x46cbd0 makes with 0x5dc820, a 12-byte {command block,
+   sender, sequence} that is `CExecuteType` (its operator== / < compare
+   +4 / +8) and has no vtable: 0x5dc820 is the CStatusMessage constructor,
+   folded. 0x49d980 (nethelp.cpp, right before CExecuteType::operator==)
+   is ~CExecuteType folded with ~CAcknowledgeType (both: operator delete
+   of the block at +0), and 0x46db20 their folded scalar deleting
+   destructor (CorrectExecuteTo's execute types, ~CNetThread's acknowledge
+   vector +0x1b4). Typed: `net::OwnedBlock` (the block both own) is the
+   base of `CExecuteType` {sender, sequence} and `CAcknowledgeType`
+   {step} (net_help_layout.h); Net_DeletePointee_49d980 and
+   ScalarDeletingDestructor_46db20 take it (no more `void*` /
+   `std::uintptr_t`, no `CallAddress`); the step list of OnNetAnnounce is
+   a `PointerVector<CExecuteType>` (was `lobby::StatusMessage`), the
+   object made in the raw block by the folded constructor;
+   OnLogicCurrentStep, ~CNetThread and CorrectExecuteTo read
+   `CExecuteType*` elements, OnNetExecuteTo `CAcknowledgeType*` entries
+   (its duplicate `ExecuteEntry` gone). Measure (with sweep 7's first
+   pass): 82.35 % -> 82.41 % (10149 -> 10145 functions, 8358 -> 8361
+   clean, casts 2308 -> 2303, untyped 272 -> 265). Left: the
+   inventory name `Net::DeletePointee_49d980` (rename to
+   `CExecuteType::~CExecuteType` with a note on the folding, also in
+   tests and specs); `NetPendingPacket` is the `CAnnounceType` of the
+   +0x198 vector (its ctor 0x49d820 and FreeData 0x49d870 sit with
+   CAnnounceType's operators in nethelp.cpp: rename and merge with
+   net_help_types.cpp's `AnnounceRecord`); OnNetExecuteTo's DropRequest
+   still handles the request key and list as numbers; bundle_client's
+   `RepeatRecord` duplicates CAcknowledgeType; paintlib_decode's
+   `DataSource` duplicates `CDataSource` (the virtual MakeBmp still takes
+   `void* source`). `tools/declare_callees.py` drops `NoOp_ret4` /
+   `NoOp_ret8` (naked functions) from vtable_callees.h when regenerated:
+   patch that file by hand until the tool knows them.
 7. **Self cast to a class / container_of**: retype self, real bases with
    `inherit.py`. About +0.5 %.
+   First pass (2026-12-20): win32_internet's `AsHandle` gone
+   (CInternetHandle::Assign takes a `CInternetHandle* other`, the
+   constructors of CInternetHandle / CFTPSession return their class, the
+   test variants take `CInternetHandle*`); win32_structured_exception's
+   `AsStructured` gone (DescribeStructured and the test variants take
+   `CStructuredException*`, the test object is one). Left: the exception
+   files' `AsException` / `AsFileNotFound` / `AsAssertment`
+   (win32_describe's `CFileNotFound` is file-local and its constructor /
+   Describe take `void*` in five files: move the struct to a header first;
+   the virtual base `vbase` makes it sweep 9/10 work), directx_surface's
+   `AsSurface` / `AsLandscape` (tests build objects in byte buffers),
+   then `inherit.py` for real bases.
 8. **Documented exceptions** for what the original's memory forces
    (allocator byte 54 functions, return address 7, API boundaries ~25):
    needs the user's decision on how `idiomatic.py` counts a named,

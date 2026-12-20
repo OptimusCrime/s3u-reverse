@@ -19,6 +19,7 @@
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/logic/message_queue.h"
+#include "game/net/net_help_layout.h"
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
 #include "game/ui/member_test_kit.h"
@@ -29,6 +30,7 @@
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 #include "watcom/skip_list.h"
+#include "watcom/value_vectors.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -38,7 +40,7 @@
 namespace s3re::watcom {
 }  // namespace s3re::watcom
 namespace s3re::game {
-std::uint32_t __fastcall Net_DeletePointee_49d980(void* self, void*);  // game/framework/framework_helpers.cpp
+std::uint32_t __fastcall Net_DeletePointee_49d980(net::OwnedBlock* self, void*);  // game/framework/framework_helpers.cpp
 }  // namespace s3re::game
 
 namespace s3re::replay {
@@ -54,9 +56,10 @@ constexpr std::uintptr_t kMapFind = 0x0060bab0;        // WCSkipNonTempBase::bas
 constexpr std::uintptr_t kMapInsert = 0x0060bbe0;      // WCSkipNonTempBase::base_insert
 constexpr std::uintptr_t kMapRemove = 0x0060be20;      // WCSkipNonTempBase::base_remove
 constexpr std::uintptr_t kQueuePush = 0x004309c0;      // MessageQueue::Push(data, dwords, flag)
-constexpr std::uintptr_t kDeletePointee = 0x0049d980;  // Net::DeletePointee_49d980
+constexpr std::uintptr_t kDeletePointee = 0x0049d980;  // ~CExecuteType (Net::DeletePointee_49d980)
 constexpr std::uint32_t kNodeValue = 0x1c;             // a map node's value lies 0x1c before the returned pointer
 constexpr std::uint32_t kHistory = 0x1d4;
+constexpr std::size_t kBlockSize = 2;  // a command block's size byte (bytes)
 
 #pragma pack(push, 1)
 #pragma pack(pop)
@@ -67,20 +70,21 @@ void Push(MessageQueue* queue, const void* data, std::uint32_t dwords, std::uint
         queue, nullptr, data, static_cast<int>(dwords), static_cast<int>(flag));
 }
 
+using ExecuteTypes = watcom::PointerVector<net::CExecuteType>;
+
 // The map entry of `key` (find, else insert); null when both fail.
-watcom::VectorBase* Entry(net::NetThread* thread, std::uint32_t key) {
+ExecuteTypes* Entry(net::NetThread* thread, std::uint32_t key) {
     thread->execute_key = key;
     const std::uint32_t* const node =
         watcom::SkipListOf(&thread->execute_types)->FindOrInsert(&thread->execute_key);
-    return node != nullptr ? reinterpret_cast<watcom::VectorBase*>(reinterpret_cast<std::uintptr_t>(node) - kNodeValue)
+    return node != nullptr ? reinterpret_cast<ExecuteTypes*>(reinterpret_cast<std::uintptr_t>(node) - kNodeValue)
                            : nullptr;
 }
 
-// &vector[index] through the bounds check.
-std::uint32_t* Element(watcom::VectorBase* v, std::uint32_t index) {
-    const std::uint32_t at =
-        v->Index(index);
-    return static_cast<std::uint32_t*>(v->data) + at;
+// vector[index] through the bounds check.
+net::CExecuteType* Element(ExecuteTypes* v, std::uint32_t index) {
+    const std::uint32_t at = v->Index(index);
+    return (*v)[at];
 }
 
 }  // namespace
@@ -110,21 +114,19 @@ void __fastcall CNetThread_OnLogicCurrentStep(net::NetThread* self, void*, const
         if (watcom::SkipListOf(&self->execute_types)->BaseFind(&self->execute_key) != nullptr) {
             // 0x46c21d: pass each stored message on.
             for (std::uint32_t j = 0;; ++j) {
-                watcom::VectorBase* const v = Entry(self, tick + 1);
+                ExecuteTypes* const v = Entry(self, tick + 1);
                 if (j >= v->length) {
                     break;
                 }
-                const std::uint32_t* const first = Element(Entry(self, tick + 1), j);
-                const std::uint32_t* const second = Element(Entry(self, tick + 1), j);
-                const net::TickMessage* const inner = reinterpret_cast<const game::net::TickMessage*>(*reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(*first)));
-                const std::uint32_t dwords = inner->size >> 2;
-                const void* const data = *reinterpret_cast<const void* const*>(static_cast<std::uintptr_t>(*second));
-                Push(self->from_net_queue, data, dwords, 0);
+                const net::CExecuteType* const first = Element(Entry(self, tick + 1), j);
+                const net::CExecuteType* const second = Element(Entry(self, tick + 1), j);
+                const std::uint32_t dwords = static_cast<std::uint32_t>(first->block[kBlockSize]) >> 2;
+                Push(self->from_net_queue, second->block, dwords, 0);
             }
             // 0x46c2e7: delete them and forget the tick.
-            watcom::VectorBase* const v = Entry(self, tick + 1);
+            ExecuteTypes* const v = Entry(self, tick + 1);
             for (std::uint32_t k = 0; k < v->length; ++k) {
-                void* const object = static_cast<void* const*>(v->data)[k];
+                net::CExecuteType* const object = (*v)[k];
                 if (object != nullptr) {
                     S3RE_CALL(kDeletePointee, Net_DeletePointee_49d980)(object, nullptr);
                     msvc6::GameOperatorDelete(object);

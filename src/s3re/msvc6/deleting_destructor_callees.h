@@ -94,6 +94,7 @@ struct BlockDict;
 
 namespace s3re::game::net {
 struct CEventFile;
+struct OwnedBlock;
 }  // namespace s3re::game::net
 
 namespace s3re::game::ui {
@@ -131,7 +132,7 @@ namespace s3re::game {
 void __fastcall CScreenElement_Destroy(s3re::game::ui::CScreenElement* self, void*);  // 0x4156b0 game/ui/screen_element.cpp
 void __fastcall DestroyStringMember08_441740(s3re::game::lobby::ImageDescription* self, void*);  // 0x441740 game/framework/string_members.cpp
 void __fastcall DestroyStringMember50_45f060(s3re::game::framework::CRunningSession* self, void*);  // 0x45f060 game/framework/string_members.cpp
-std::uint32_t __fastcall Net_DeletePointee_49d980(void* self, void*);  // 0x49d980 game/framework/framework_helpers.cpp
+std::uint32_t __fastcall Net_DeletePointee_49d980(s3re::game::net::OwnedBlock* self, void*);  // 0x49d980 game/framework/framework_helpers.cpp
 void __fastcall CMapFile_Destruct(s3re::game::fileformats::CMapFile* self, void*);  // 0x4a5b50 game/fileformats/map_file_io.cpp
 void __fastcall CTeam_Destroy(s3re::game::CTeam* self, void*);  // 0x4a04d0 game/ui/game_teams.cpp
 void __fastcall DirectX_CSoundFile_Destroy(s3re::game::framework::CSoundFile* file, void*);  // 0x5c23d0 game/framework/directx_sound_files.cpp

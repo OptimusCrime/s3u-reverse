@@ -129,7 +129,7 @@ std::uint32_t __fastcall Win32_CWininetLoader_InternetGetLastResponseInfoA(
 void* __fastcall Win32_CWininetLoader_Construct(void* self, void*);             // framework/win32_wininet_loader.cpp
 void __fastcall Win32_CInternetHandle_Destroy(s3re::game::framework::CInternetHandle* self, void*);      // framework/win32_internet.cpp
 std::uint32_t __fastcall Win32_CInternetHandle_Close(s3re::game::framework::CInternetHandle* self, void*);        // framework/win32_internet.cpp
-void* __fastcall Win32_CFTPSession_Construct(s3re::game::framework::CFTPSession* self, void*, void* handle);  // framework/win32_internet.cpp
+framework::CFTPSession* __fastcall Win32_CFTPSession_Construct(s3re::game::framework::CFTPSession* self, void*, void* handle);  // framework/win32_internet.cpp
 
 namespace framework {
 
@@ -184,7 +184,6 @@ using FtpGetFileFn = std::uint32_t(__fastcall*)(void* connection, const char* re
                                                 std::uint32_t failIfExists, std::uint32_t attributes,
                                                 std::uint32_t flags, void* context);
 
-CInternetHandle* AsHandle(void* self) { return static_cast<CInternetHandle*>(self); }
 
 #if S3RE_WITH_TESTS
 template <typename Fn>
@@ -340,7 +339,7 @@ S3RE_HOOK(0x006184d0, Win32_CWininetLoader_FtpGetFileA, LoaderFtpGetFileFn, Orig
 // ---------------------------------------------------------------------------
 
 // Purpose: makes the owner of a WinINet handle (loads wininet.dll first).
-void* __fastcall Win32_CInternetHandle_Construct(s3re::game::framework::CInternetHandle* self, void*, void* handle, std::uint32_t owns) {
+framework::CInternetHandle* __fastcall Win32_CInternetHandle_Construct(s3re::game::framework::CInternetHandle* self, void*, void* handle, std::uint32_t owns) {
     CInternetHandle* const object = self;
     S3RE_CALL(kLoaderConstruct, Win32_CWininetLoader_Construct)(
         reinterpret_cast<s3re::game::framework::CInternetHandle*>(&object->handle), nullptr);
@@ -385,10 +384,10 @@ std::uint32_t __fastcall Win32_CInternetHandle_Close(s3re::game::framework::CInt
 }
 
 // Purpose: hands a handle (and its ownership) over from another object.
-framework::CInternetHandle* __fastcall Win32_CInternetHandle_Assign(s3re::game::framework::CInternetHandle* self, void*, void* other) {
+framework::CInternetHandle* __fastcall Win32_CInternetHandle_Assign(s3re::game::framework::CInternetHandle* self, void*, CInternetHandle* other) {
     if (other != self) {
         CInternetHandle* const target = self;
-        CInternetHandle* const source = AsHandle(other);
+        CInternetHandle* const source = other;
         target->handle = source->handle;
         target->owns = source->owns;
         source->owns = 0;
@@ -453,7 +452,7 @@ S3RE_HOOK(0x00618a30, Win32_CInternetHandle_StatusCallbackThunk, StatusThunkFn,
 
 // Purpose: makes an (unopened) WinINet session object.
 framework::CInternetHandle* __fastcall Win32_CInternetConnection_Construct(s3re::game::framework::CInternetHandle* self, void*) {
-    static_cast<framework::CInternetHandle*>(self)->Construct(nullptr, 1);
+    self->Construct(nullptr, 1);
     self->vtable = vtables::kCInternetConnection;
     return self;
 }
@@ -495,12 +494,12 @@ framework::CFTPSession* __fastcall Win32_CInternetConnection_FTPConnect(s3re::ga
         }
         ThrowLastError(texts::kVerifyNotNull.c_str(), kLineConnect);
     }
-    static_cast<framework::CFTPSession*>(result)->Construct(connection);
+    result->Construct(connection);
     return result;
 }
 
 // Purpose: makes the object of one FTP connection (the handle is not owned).
-void* __fastcall Win32_CFTPSession_Construct(s3re::game::framework::CFTPSession* self, void*, void* handle) {
+framework::CFTPSession* __fastcall Win32_CFTPSession_Construct(s3re::game::framework::CFTPSession* self, void*, void* handle) {
     self->CInternetHandle::Construct(handle, 0);
     CFTPSession* const session = self;
     session->bytesReceived = 0;
@@ -988,21 +987,21 @@ const std::uintptr_t kOurs[kOps] = {Address(&Win32_CWininetLoader_InternetCloseH
 // Wrong: Close leaves the handle when it doesn't own it; Attach doesn't
 // check the old callback; OnStatusCallback keeps the info pointer.
 std::uint32_t __fastcall WrongClose(s3re::game::framework::CInternetHandle* self, void* edx) {
-    if (AsHandle(self)->owns == 0) {
+    if (self->owns == 0) {
         return 0;
     }
     return Win32_CInternetHandle_Close(self, edx);
 }
 
-std::uint32_t __fastcall WrongAttach(void* self, void*, void* handle, std::uint32_t owns) {
-    CInternetHandle* const object = AsHandle(self);
+std::uint32_t __fastcall WrongAttach(CInternetHandle* self, void*, void* handle, std::uint32_t owns) {
+    CInternetHandle* const object = self;
     object->owns = static_cast<std::uint8_t>(owns);
     object->handle = handle;
     return Code<SetStatusCallbackFn>(kSetStatusCallback)(handle, kStatusCallbackThunk);
 }
 
-std::uint32_t __fastcall WrongOnStatus(void* self, void*, std::uint32_t, std::uint32_t info, std::uint32_t) {
-    AsHandle(self)->lastStatus = info;
+std::uint32_t __fastcall WrongOnStatus(CInternetHandle* self, void*, std::uint32_t, std::uint32_t info, std::uint32_t) {
+    self->lastStatus = info;
     return info;
 }
 

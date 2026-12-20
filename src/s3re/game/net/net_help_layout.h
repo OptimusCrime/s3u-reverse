@@ -27,25 +27,40 @@ struct CRequestType {
 };
 static_assert(sizeof(CRequestType) == 0x14);
 
+// The first member of CAcknowledgeType and CExecuteType: the block each
+// one owns. Their destructors are the same code (operator delete on it),
+// which the linker folded into one function, 0x49d980 (nethelp.cpp, right
+// before CExecuteType::operator==); their scalar deleting destructors are
+// folded too (0x46db20: the acknowledge vector's elements in ~CNetThread,
+// the execute types in CorrectExecuteList).
+struct OwnedBlock {
+    std::uint8_t* block;  // +0x00 owned
+};
+
 // An acknowledge for the host, waiting to be sent (WCPtrOrderedVector<
 // CAcknowledgeType>; built by the folded pair constructor 0x5bd200).
-struct CAcknowledgeType {
-    std::uint8_t* packet;  // +0x00 the acknowledge packet (owned)
-    std::uint32_t step;    // +0x04 its ExecuteStep
+struct CAcknowledgeType : OwnedBlock {
+    // block: the acknowledge packet
+    std::uint32_t step;  // +0x04 its ExecuteStep
 };
 static_assert(sizeof(CAcknowledgeType) == 8);
 
-// A command to execute at a step.
-struct CExecuteType {
-    std::uint32_t vtable;   // +0x00
-    std::int32_t first;     // +0x04
-    std::int32_t second;    // +0x08
+// A command to execute at a step (the elements of the WCPtrSortedVector<
+// CExecuteType> values of NetThread::execute_types; made by OnNetAnnounce
+// 0x46cbd0 with the constructor 0x5dc820, which is folded with
+// LobbyClient::CStatusMessage's: it stores three dwords).
+struct CExecuteType : OwnedBlock {
+    // block: the command block for the logic (the announce packet without
+    // its network header: byte 2 its size)
+    std::int32_t sender;    // +0x04 the packet's byte 4
+    std::int32_t sequence;  // +0x08 the packet's byte 5
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Equal(s3re::game::net::CExecuteType* other);
     std::uint32_t Less(s3re::game::net::CExecuteType* other);
     // </generated methods>
 };
+static_assert(sizeof(CExecuteType) == 0xc);
 
 // A packet we sent, with a flag and a counter for each of the 20 players.
 struct NetPendingPacket {

@@ -3,7 +3,8 @@
 // unless noted; names are ours where the RTTI has none.
 //
 // Net_DeletePointee_49d980 (0x0049d980): () operator delete(*(this+0)).
-//   EAX = whatever delete leaves (callers don't use it). Dirk\nethelp.cpp.
+//   EAX = whatever delete leaves (callers don't use it). Dirk\nethelp.cpp:
+//   ~CExecuteType and ~CAcknowledgeType, folded (net_help_layout.h).
 // NetSession_SetPair_5bd200 (0x005bd200): (a, b) +0 = a, +4 = b; EAX =
 //   this. ret 8. DirectX\netsession.cpp (probably a pair/key constructor).
 // Lobby_ZeroThreeDwords_5dc810 (0x005dc810): () +0, +4, +8 = 0; EAX =
@@ -37,6 +38,7 @@
 //   +4 = 0x65d704; EAX = this. ret 8.
 
 #include "game/framework/framework_layout.h"
+#include "game/net/net_help_layout.h"
 #include "game/net/protocol_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -82,11 +84,6 @@ T* As(void* self) {
 }
 
 #pragma pack(push, 1)
-// An owning pointer (0x49d980 frees what +0 points to).
-struct OwningPointer {
-    void* pointee;  // +0x00
-};
-
 // A pair of dwords (0x5bd200).
 struct DwordPair {
     std::uint32_t first;   // +0x00
@@ -134,7 +131,7 @@ std::uint8_t TopByte(const void* self) {
 }  // namespace
 
 using ObjFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-std::uint32_t __fastcall Net_DeletePointee_49d980(void* self, void* edx);
+std::uint32_t __fastcall Net_DeletePointee_49d980(net::OwnedBlock* self, void* edx);
 std::uint32_t __fastcall NetSession_SetPair_5bd200(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 std::uint32_t __fastcall Lobby_ZeroThreeDwords_5dc810(void* self, void* edx);
 s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Construct(s3re::game::lobby_protocol::PlayerIndex* self, void* edx, s3re::game::lobby::SocketAddress* a);
@@ -151,10 +148,10 @@ s3re::game::framework::CThread* __fastcall Win32_CThread_Construct(s3re::game::f
 
 S3RE_HOOK(0x0049d980, Net_DeletePointee_49d980, decltype(&Net_DeletePointee_49d980), Original_Net_DeletePointee_49d980, Net_DeletePointee_49d980);
 
-// Purpose: Frees the block an object points to with its first field
-// (network helper code; probably the destructor of an owning pointer).
-std::uint32_t __fastcall Net_DeletePointee_49d980(void* self, void* /*edx*/) {
-    msvc6::GameOperatorDelete(As<OwningPointer>(self)->pointee);
+// Purpose: The destructor of CExecuteType and CAcknowledgeType (folded):
+// frees the command or acknowledge block the object owns.
+std::uint32_t __fastcall Net_DeletePointee_49d980(net::OwnedBlock* self, void* /*edx*/) {
+    msvc6::GameOperatorDelete(self->block);
     return 0;
 }
 
@@ -357,7 +354,7 @@ struct FrameworkFunctions {
 };
 
 FrameworkFunctions OriginalFramework() {
-    return {Original_Net_DeletePointee_49d980, Original_NetSession_SetPair_5bd200,
+    return {test::AnyFunction(Original_Net_DeletePointee_49d980), Original_NetSession_SetPair_5bd200,
             Original_Lobby_ZeroThreeDwords_5dc810, Original_Lobby_CPlayerIndex_Construct,
             test::AnyFunction(Original_Lobby_CMemoryBlock_Construct), Original_Lobby_ZeroSixDwords_5ec1e0,
             test::AnyFunction(Original_Credits_TextStyle_Construct), test::AnyFunction(Original_Win32_CFile_Construct),
@@ -367,7 +364,7 @@ FrameworkFunctions OriginalFramework() {
 }
 
 FrameworkFunctions OurFramework() {
-    return {&Net_DeletePointee_49d980, &NetSession_SetPair_5bd200, &Lobby_ZeroThreeDwords_5dc810,
+    return {test::AnyFunction(&Net_DeletePointee_49d980), &NetSession_SetPair_5bd200, &Lobby_ZeroThreeDwords_5dc810,
             &Lobby_CPlayerIndex_Construct, test::AnyFunction(&Lobby_CMemoryBlock_Construct), &Lobby_ZeroSixDwords_5ec1e0,
             test::AnyFunction(&Credits_TextStyle_Construct), test::AnyFunction(&Win32_CFile_Construct), test::AnyFunction(&DirectX_CRunningSession_ConstructEmpty), &Lobby_Init_5ebfb0,
             test::AnyFunction(&Lobby_FreeBlock_601250), reinterpret_cast<ObjFn>(&DirectX_CPlayer_Clear), reinterpret_cast<ObjFn>(&Win32_CWin32Handle_Close),
@@ -383,7 +380,8 @@ constexpr std::size_t kObject = 0x60;
 void Prepare(int op, std::uint8_t* object, test::Rng& rng, std::uint32_t mode) {
     switch (op) {
         case 0:
-            As<OwningPointer>(object)->pointee = (mode & 1) != 0 ? nullptr : msvc6::GameOperatorNew(8 + (mode & 0x30));
+            As<net::OwnedBlock>(object)->block =
+                (mode & 1) != 0 ? nullptr : static_cast<std::uint8_t*>(msvc6::GameOperatorNew(8 + (mode & 0x30)));
             break;
         case 10:
             As<CMemoryBlock>(object)->data =
@@ -488,7 +486,7 @@ void CompareFramework(test::Context& ctx, const FrameworkFunctions& candidate, i
         }
         if (op == 0) {
             // The freed pointer stays in the object; the blocks differ per side.
-            As<OwningPointer>(objectA)->pointee = As<OwningPointer>(objectB)->pointee = nullptr;
+            As<net::OwnedBlock>(objectA)->block = As<net::OwnedBlock>(objectB)->block = nullptr;
         }
         if (op == 0 || op == 10) {
             ra = rb = 0;
