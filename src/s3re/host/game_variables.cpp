@@ -256,7 +256,7 @@ constinit const GameVariable<std::uint32_t> g_aiUnk7e340c{0x7e340c};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_aiMilitaryResetRequest{0x7e3410};  // raw-ok
 constinit const GameVariable<std::uint16_t> g_aiMapSizeY{0x7e3412};  // raw-ok
 constinit const GameVariable<std::uint16_t> g_aiMapSizeX{0x7e3414};  // raw-ok
-constinit const GameVariable<ai::AiVector[20]> g_aiHunterVectors{0x7e3688};  // raw-ok
+constinit const GameVariable<ai::AiHunterVector[20]> g_aiHunterVectors{0x7e3688};  // raw-ok
 constinit const GameVariable<MessageQueue*> g_aiMilitaryQueue{0x7e37c8};  // raw-ok
 constinit const GameVariable<ai::AiGroupOrders> g_aiGroupOrders{0x7e37d0};  // raw-ok
 constinit const GameVariable<ai::AiArmyState> g_aiArmyState{0x7e58c8};  // raw-ok
@@ -264,7 +264,7 @@ constinit const GameVariable<std::uint32_t> g_aiEnemySearch{0x7e5de4};  // raw-o
 constinit const GameVariable<ai::AiCommandSender> g_aiCommandSender{0x7e5de8};  // raw-ok
 constinit const GameVariable<ai::AiAgentData> g_aiCensus{0x7e5ef8};  // raw-ok
 constinit const GameVariable<std::uint32_t[20]> g_aiCatapultHuntSteps{0x7e79d0};  // raw-ok
-constinit const GameVariable<ai::AiVector[20]> g_aiCatapultVectors{0x7e7a20};  // raw-ok
+constinit const GameVariable<ai::AiCatapultVector[20]> g_aiCatapultVectors{0x7e7a20};  // raw-ok
 constinit const GameVariable<CGameData*> g_aiMapWorld{0x7e7b60};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_aiRebuildSettlersPending{0x7e7cc8};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_aiSkipMilitaryReset{0x7e7cc9};  // raw-ok

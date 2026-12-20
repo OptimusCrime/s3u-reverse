@@ -811,15 +811,26 @@ static_assert(offsetof(AiLandEvaluation, height) == 0x144);
 static_assert(offsetof(AiLandEvaluation, cells) == 0x158);
 static_assert(sizeof(AiLandEvaluation) == 0x15c);
 
-// An MSVC 6 std::vector (the 20 each of g_aiHunterVectors and
-// g_aiCatapultVectors).
-struct AiVector {
-    std::uint32_t allocator;     // +0 the (empty) allocator object, never read
-    std::uint32_t begin;         // +4
-    std::uint32_t end;           // +8 (end = begin empties it)
-    std::uint32_t capacity_end;  // +c
+// An entry of a hunter vector (g_aiHunterVectors).
+struct HunterEntry {
+    std::uint32_t hunter;  // +0 the settler sent hunting
+    std::uint32_t target;  // +4 the settler it hunts, 0 = none
 };
-static_assert(sizeof(AiVector) == 0x10);
+static_assert(sizeof(HunterEntry) == 8);
+
+// An MSVC 6 std::vector<Element> (the 20 each of g_aiHunterVectors and
+// g_aiCatapultVectors): [begin, end) the elements, [end, capacity_end) room.
+template <typename Element>
+struct AiVector {
+    std::uint32_t allocator;  // +0 the (empty) allocator object, never read
+    Element* begin;           // +4 (null while nothing was ever allocated)
+    Element* end;             // +8 (end = begin empties it)
+    Element* capacity_end;    // +c
+};
+using AiHunterVector = AiVector<HunterEntry>;
+using AiCatapultVector = AiVector<std::uint32_t>;  // settler ids
+static_assert(sizeof(AiHunterVector) == 0x10);
+static_assert(sizeof(AiCatapultVector) == 0x10);
 
 // ---------------------------------------------------------------- command sender
 // g_aiCommandSender (0x7e5de8; our name, no RTTI): the thiscall `this` of

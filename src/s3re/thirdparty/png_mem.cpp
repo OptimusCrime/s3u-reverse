@@ -45,8 +45,8 @@ void __cdecl png_destroy_struct(void* block);
 void* __cdecl png_malloc(PngStruct* png, std::uint32_t size);
 void* __cdecl png_memcpy_check(PngStruct* png, void* dst, const void* src, std::uint32_t size);
 void* __cdecl png_memset_check(PngStruct* png, void* dst, std::int32_t value, std::uint32_t size);
-void* __cdecl png_zalloc(PngStruct* png, std::uint32_t items, std::uint32_t size);
-void __cdecl png_zfree(PngStruct* png, void* block);
+void* __cdecl png_zalloc(void* png, std::uint32_t items, std::uint32_t size);
+void __cdecl png_zfree(void* png, void* block);
 PngInfo* __cdecl png_create_info_struct(PngStruct* png);
 
 using CreateStructFn = decltype(&png_create_struct);
@@ -121,7 +121,9 @@ void* __cdecl png_memset_check(PngStruct* /*png*/, void* dst, std::int32_t value
 }
 
 // Purpose: The allocator libpng hands to zlib: zeroed memory from png_malloc.
-void* __cdecl png_zalloc(PngStruct* png, std::uint32_t items, std::uint32_t size) {
+// (zlib's alloc_func: the opaque pointer is the PngStruct.)
+void* __cdecl png_zalloc(void* opaque, std::uint32_t items, std::uint32_t size) {
+    auto* const png = static_cast<PngStruct*>(opaque);
     const std::uint32_t bytes = items * size;
     auto* const block = static_cast<std::uint8_t*>(S3RE_CALL(calls::kPngMalloc, png_malloc)(png, bytes));
     if (bytes > kZallocChunk) {  // two memsets in the original
@@ -134,8 +136,8 @@ void* __cdecl png_zalloc(PngStruct* png, std::uint32_t items, std::uint32_t size
 }
 
 // Purpose: The deallocator libpng hands to zlib.
-void __cdecl png_zfree(PngStruct* png, void* block) {
-    S3RE_CALL(calls::kPngFree, game::png_free)(png, block);
+void __cdecl png_zfree(void* opaque, void* block) {
+    S3RE_CALL(calls::kPngFree, game::png_free)(static_cast<PngStruct*>(opaque), block);
 }
 
 // Purpose: Allocates the info structure that receives a PNG's header data.

@@ -220,12 +220,6 @@ std::uint32_t& AttackDelay(std::uint32_t index) { return (&g_aiArmyState.get().a
 std::uint8_t& StealFlag(std::uint32_t index) { return (&g_aiGroupOrders.get().group_flags[0][0])[index]; }
 AiGroupTarget& GroupTarget(std::uint32_t index) { return (&g_aiGroupOrders.get().group_targets[0][0])[index]; }
 
-// An entry of a hunter vector (g_aiHunterVectors).
-struct HunterEntry {
-    std::uint32_t hunter;
-    std::uint32_t target;
-};
-
 // 0x590de7..0x59109c: events 1 and 5.
 void SettlerGone(std::uint32_t settler, std::int32_t type, std::uint32_t player) {
     AiGroupOrders& orders = g_aiGroupOrders.get();
@@ -234,17 +228,17 @@ void SettlerGone(std::uint32_t settler, std::int32_t type, std::uint32_t player)
     }
     reinterpret_cast<std::uint32_t*>(orders.settlers_with_orders)[settler >> 5] &= ~(1u << (settler & 31));
     // 0x590e42..0x590e90: its own hunter entry erased
-    AiVector& own = g_aiHunterVectors.get()[player];
-    const std::uint32_t end = own.end;
-    for (std::uint32_t at = own.begin; at < end; at += sizeof(HunterEntry)) {
-        if (reinterpret_cast<const HunterEntry*>(at)->hunter != settler) {
+    AiHunterVector& own = g_aiHunterVectors.get()[player];
+    const HunterEntry* const end = own.end;
+    for (HunterEntry* at = own.begin; at < end; ++at) {
+        if (at->hunter != settler) {
             continue;
         }
-        const std::uint32_t last = own.end;
-        for (std::uint32_t next = at + sizeof(HunterEntry); next != last; next += sizeof(HunterEntry)) {
-            *reinterpret_cast<HunterEntry*>(next - sizeof(HunterEntry)) = *reinterpret_cast<const HunterEntry*>(next);
+        const HunterEntry* const last = own.end;
+        for (HunterEntry* next = at + 1; next != last; ++next) {
+            next[-1] = *next;
         }
-        own.end -= sizeof(HunterEntry);
+        --own.end;
         break;
     }
     // 0x590e96..0x590ef1: hunters after it stop
@@ -252,9 +246,8 @@ void SettlerGone(std::uint32_t settler, std::int32_t type, std::uint32_t player)
         if (!IsComputer(p)) {
             continue;
         }
-        const AiVector& hunters = g_aiHunterVectors.get()[p];
-        for (std::uint32_t at = hunters.begin; at < hunters.end; at += sizeof(HunterEntry)) {
-            auto* entry = reinterpret_cast<HunterEntry*>(at);
+        const AiHunterVector& hunters = g_aiHunterVectors.get()[p];
+        for (HunterEntry* entry = hunters.begin; entry < hunters.end; ++entry) {
             if (entry->target == settler) {
                 entry->target = 0;
                 break;
@@ -263,32 +256,30 @@ void SettlerGone(std::uint32_t settler, std::int32_t type, std::uint32_t player)
     }
     if (type == Value(SettlerType::Catapult)) {
         // 0x590efe..0x591031: erased from the catapult vector
-        AiVector& catapults = g_aiCatapultVectors.get()[player];
-        for (std::uint32_t at = catapults.begin; at < catapults.end; at += 4) {
-            const std::uint32_t value = *reinterpret_cast<const std::uint32_t*>(at);
+        AiCatapultVector& catapults = g_aiCatapultVectors.get()[player];
+        for (std::uint32_t* at = catapults.begin; at < catapults.end; ++at) {
+            const std::uint32_t value = *at;
             if (value != settler) {
                 continue;
             }
             const std::uint32_t size =
-                catapults.begin == 0
-                    ? 0
-                    : static_cast<std::uint32_t>(static_cast<std::int32_t>(catapults.end - catapults.begin) >> 2);
+                catapults.begin == nullptr ? 0 : static_cast<std::uint32_t>(catapults.end - catapults.begin);
             LogDebugString(texts::kAiDeleteCatapult, value, at, catapults.begin, catapults.end, size);
             for (std::uint32_t p = 0; p < kPlayers; ++p) {
                 if (!IsComputer(p)) {
                     continue;
                 }
                 for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
-                    if (orders.group_targets[p][group].prey == *reinterpret_cast<const std::uint32_t*>(at)) {
+                    if (orders.group_targets[p][group].prey == *at) {
                         ResetUnitGroup(p, group);
                     }
                 }
             }
-            const std::uint32_t last = catapults.end;
-            for (std::uint32_t next = at + 4; next != last; next += 4) {
-                *reinterpret_cast<std::uint32_t*>(next - 4) = *reinterpret_cast<const std::uint32_t*>(next);
+            const std::uint32_t* const last = catapults.end;
+            for (std::uint32_t* next = at + 1; next != last; ++next) {
+                next[-1] = *next;
             }
-            catapults.end -= 4;  // (the walk goes on at at + 4: the moved-up entry is skipped)
+            --catapults.end;  // (the walk goes on at at + 1: the moved-up entry is skipped)
         }
         return;
     }
@@ -671,8 +662,13 @@ std::vector<std::uint8_t> Bytes(const void* start, std::size_t size) {
     return std::vector<std::uint8_t>(p, p + size);
 }
 
-std::uint32_t g_hunters[kPlayers][kVectorEntries][2];
+HunterEntry g_hunters[kPlayers][kVectorEntries];
 std::uint32_t g_catapults[kPlayers][kVectorEntries];
+
+// A random field of an entry (0: the hunter, 1: its target).
+std::uint32_t HunterOrTarget(const HunterEntry& entry, std::uint32_t field) {
+    return field == 0 ? entry.hunter : entry.target;
+}
 
 constexpr std::size_t kListsOffset = offsetof(CGameData, active_settlers);
 constexpr std::size_t kListsBytes =
@@ -690,8 +686,8 @@ struct EventState {
                      Bytes(&g_aiArmyState.get(), sizeof(AiArmyState)),
                      Bytes(&g_aiCensus.get(), sizeof(AiAgentData)),
                      Bytes(&g_aiCommandSender.get(), sizeof(AiCommandSender)),
-                     Bytes(&g_aiHunterVectors.get(), sizeof(AiVector) * kPlayers),
-                     Bytes(&g_aiCatapultVectors.get(), sizeof(AiVector) * kPlayers),
+                     Bytes(&g_aiHunterVectors.get(), sizeof(AiHunterVector) * kPlayers),
+                     Bytes(&g_aiCatapultVectors.get(), sizeof(AiCatapultVector) * kPlayers),
                      Bytes(g_hunters, sizeof(g_hunters)),
                      Bytes(g_catapults, sizeof(g_catapults)),
                      Bytes(&g_aiGarrisonedBuildings.get(), sizeof(g_aiGarrisonedBuildings.get())),
@@ -771,16 +767,16 @@ void SetUpEvents(test::Rng& rng, CGameData* world) {
         const std::uint32_t hunters = rng.Below(kVectorEntries + 1);
         const std::uint32_t catapults = rng.Below(kVectorEntries + 1);
         for (std::uint32_t k = 0; k < kVectorEntries; ++k) {
-            g_hunters[p][k][0] = SmallSettler(rng);
-            g_hunters[p][k][1] = rng.Chance(1, 2) ? 0 : SmallSettler(rng);
+            g_hunters[p][k].hunter = SmallSettler(rng);
+            g_hunters[p][k].target = rng.Chance(1, 2) ? 0 : SmallSettler(rng);
             g_catapults[p][k] = SmallSettler(rng);
         }
-        AiVector& h = g_aiHunterVectors.get()[p];
-        h.begin = reinterpret_cast<std::uint32_t>(&g_hunters[p][0][0]);
-        h.end = h.begin + hunters * 8;
-        AiVector& c = g_aiCatapultVectors.get()[p];
-        c.begin = rng.Chance(1, 8) ? 0 : reinterpret_cast<std::uint32_t>(&g_catapults[p][0]);
-        c.end = c.begin == 0 ? 0 : c.begin + catapults * 4;
+        AiHunterVector& h = g_aiHunterVectors.get()[p];
+        h.begin = &g_hunters[p][0];
+        h.end = h.begin + hunters;
+        AiCatapultVector& c = g_aiCatapultVectors.get()[p];
+        c.begin = rng.Chance(1, 8) ? nullptr : &g_catapults[p][0];
+        c.end = c.begin == nullptr ? nullptr : c.begin + catapults;
         for (std::uint32_t g = 0; g < kUnitGroups; ++g) {
             world->active_settler_counts[p][g] = rng.Chance(1, 3) ? 0 : static_cast<std::int32_t>(rng.Below(30));
             for (std::uint32_t k = 0; k < kGroupSlots; ++k) {
@@ -813,7 +809,7 @@ void SetUpEvents(test::Rng& rng, CGameData* world) {
             const bool catapult = rng.Chance(1, 3);
             event.a = static_cast<std::int32_t>(
                 rng.Chance(1, 2) ? (catapult ? g_catapults[player][rng.Below(kVectorEntries)]
-                                             : g_hunters[player][rng.Below(kVectorEntries)][rng.Below(2)])
+                                             : HunterOrTarget(g_hunters[player][rng.Below(kVectorEntries)], rng.Below(2)))
                                  : SmallSettler(rng));
             event.b = catapult ? Value(SettlerType::Catapult) : static_cast<std::int32_t>(rng.Below(48));
             event.c = static_cast<std::int32_t>(player);

@@ -33,7 +33,9 @@ namespace {
 struct EmptyVector {
     std::uint8_t allocator;
     std::uint8_t padding[3];
-    std::uint32_t begin, end, capacity;
+    void* begin;     // the elements (any type: the layout is the same)
+    void* end;
+    void* capacity;  // the end of the room
 };
 static_assert(sizeof(EmptyVector) == 16, "the MSVC 6.0 vector layout");
 
@@ -44,9 +46,9 @@ std::uint8_t AllocatorByteOf(const void* self) {
 
 void ConstructEmpty(EmptyVector* vector, std::uint8_t allocator) {
     vector->allocator = allocator;
-    vector->begin = 0;
-    vector->end = 0;
-    vector->capacity = 0;
+    vector->begin = nullptr;
+    vector->end = nullptr;
+    vector->capacity = nullptr;
 }
 
 constexpr std::uint32_t kScoreVectorOffset = 8;
@@ -86,10 +88,10 @@ std::uint32_t __fastcall AiPairVector_Construct(void* self, void* /*edx*/) {
 // (at program exit): frees its block and leaves it empty.
 std::uint32_t __fastcall AiPairVector_Destroy(void* self, void* /*edx*/) {
     auto* const vector = static_cast<EmptyVector*>(self);
-    GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(vector->begin)));
-    vector->begin = 0;
-    vector->end = 0;
-    vector->capacity = 0;
+    GameOperatorDelete(vector->begin);
+    vector->begin = nullptr;
+    vector->end = nullptr;
+    vector->capacity = nullptr;
     return 0;
 }
 
@@ -143,8 +145,8 @@ bool CompareElementDestructor(test::Context& ctx, AiPairVectorConstructFn destro
         const bool withBlock = ctx.rng().Chance(3, 4);
         EmptyVector a = initial;
         EmptyVector b = initial;
-        a.begin = withBlock ? reinterpret_cast<std::uint32_t>(GameOperatorNew(8 + ctx.rng().Below(64))) : 0;
-        b.begin = withBlock ? reinterpret_cast<std::uint32_t>(GameOperatorNew(8 + ctx.rng().Below(64))) : 0;
+        a.begin = withBlock ? GameOperatorNew(8 + ctx.rng().Below(64)) : nullptr;
+        b.begin = withBlock ? GameOperatorNew(8 + ctx.rng().Below(64)) : nullptr;
         const std::uint32_t eaxA = Original_AiPairVector_Destroy(&a, nullptr);
         const std::uint32_t eaxB = destroy(&b, nullptr);
         if (!S3RE_EXPECT_EQ(eaxA, eaxB) || !S3RE_EXPECT_MEM_EQ(&a, &b, sizeof(a))) {

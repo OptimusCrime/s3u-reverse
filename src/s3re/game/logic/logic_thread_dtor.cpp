@@ -91,11 +91,6 @@ void DestroyArray(void* first, std::uint32_t size, std::uint32_t count, std::uin
     S3RE_CALL_AS(kVectorDestructorIterator, msvc6::EhVector_Destroy, Fn)(first, size, count, destructor);
 }
 
-void GameDelete(std::uint32_t address) {
-    using Fn = void(__cdecl*)(std::uint32_t);
-    msvc6::GameOperatorDelete(address);
-}
-
 // The chat input's std::wstring, destroyed as the original inlines it.
 void DestroyChatText(msvc6::WString& text) {
     if (text.ptr != nullptr) {
@@ -103,7 +98,7 @@ void DestroyChatText(msvc6::WString& text) {
         if (references != 0 && references != 0xff) {
             --references;
         } else {
-            GameDelete(AddressOf(text.ptr - 1));
+            msvc6::GameOperatorDelete(text.Block());
         }
     }
     text.ptr = nullptr;

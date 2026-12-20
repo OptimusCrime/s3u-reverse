@@ -182,7 +182,7 @@ std::uint32_t __fastcall AI_LoadState(void* file, void* /*edx*/) {
         S3RE_CALL(kArmyStateReset, AI_ArmyState_Reset)(&g_aiArmyState.get(), nullptr);
         S3RE_CALL(kResetAgentData, AI_ResetAgentData)(&g_aiCensus.get(), nullptr);
         g_aiCommandSender->InitBattleSpellSlots();
-        eax = g_aiCatapultVectors[layout::kPlayers - 1].end & 0xffffff00u;
+        eax = reinterpret_cast<std::uintptr_t>(g_aiCatapultVectors[layout::kPlayers - 1].end) & 0xffffff00u;  // (the leftover pointer's bytes)
         EmptyMilitaryVectors();
     } else {
         LoadChunk(file, kChunkGroupOrders, chunk, &g_aiGroupOrders.get(), kGroupOrdersBytes);
@@ -335,8 +335,8 @@ struct AiStateGlobals {
     AiAgentData census;
     AiArmyState army;
     AiCommandSender sender;
-    AiVector hunters[20];
-    AiVector catapults[20];
+    AiHunterVector hunters[20];
+    AiCatapultVector catapults[20];
     std::uint32_t hunt_steps[20];
     std::uint8_t rebuild, skip;
 };

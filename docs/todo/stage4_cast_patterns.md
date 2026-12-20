@@ -303,6 +303,47 @@ Ranked by functions that become clean per unit of risk and work.
 6. **Typed fields** (field read as another type, function address as
    data, vector elements): `infer2.py --fields` with hints, typed
    function-pointer fields (blitters, CRT handlers). About +1 %.
+   First pass (2026-12-20): the AI's two vector globals are
+   `ai::AiVector<Element>` (ai_layout.h; MSVC 6 std::vector with
+   `Element*` begin / end / capacity_end): `AiHunterVector` (g_aiHunterVectors,
+   `HunterEntry` moved there from three .cpp files) and `AiCatapultVector`
+   (g_aiCatapultVectors, settler ids), so AppendHunter / AppendCatapult,
+   PruneHunters, SendHunter, AttackEnemyCatapults, RebuildAssignedSettlers,
+   ProcessWorldEvents and their tests walk them as pointers; the eh vector
+   helper's `EmptyVector` (AiPairVector_Construct / _Destroy, the score
+   vector) has `void*` begin / end / capacity. zlib's function-pointer
+   fields are typed (`ZAllocFunc zalloc`, `ZFreeFunc zfree`, `ZCheckFunc
+   checkfn`, png_struct.h): Allocate / Release / the check call need no
+   cast, inflateInit2_ stores `S3RE_CALL(kZcalloc, zlib_zcalloc)`,
+   png_zalloc / png_zfree take zlib's `void* opaque` (as libpng's do) so
+   png_create_read_struct stores them directly, inflate_blocks_new takes a
+   `ZCheckFunc`. `GameOperatorDelete` callers typed: ui_list_parts'
+   `NewObject` is a template over the object type with a lambda
+   constructor (no `ConstructFn` over numbers), the list cell's edit
+   control block, the download dialog block (lobby_dialog_members), the
+   team setup's local string vector (`msvc6::String* buffer`), the chat
+   text's `WString::Block()` (logic_thread_dtor), the menu destructors'
+   `GameDelete(void*)`, the net thread's execute types and tick message
+   objects (`void*` elements of their pointer vectors). Measure 82.06 % ->
+   82.27 % (10154 -> 10149 functions, 8332 -> 8350 clean, casts 2378 ->
+   2316). Left: the `std::uintptr_t` overload of `GameOperatorDelete`
+   still has 3 callers: net_session_small's SkipListUInt_DestroyNode (the
+   node is a number into the middle of a Watcom skip-list node, and its
+   folded `Member0` call takes it as a number) and connection_dialog's
+   two unwind slots (`slot6c` / `slot78` hold either a block or a text
+   pointer and their low byte is reused as the allocator byte: sweep 8);
+   the other casts at delete calls: the list cell constructors called by
+   address with a numeric argument list (`ConstructGuarded`), the map
+   file's chunk cache walk (`header_ptr`, a Watcom node link), the
+   deleting destructors by address (`DeletingDestructor(std::uintptr_t
+   ...)`, 0x46db20's pointee type is unclear: CExecuteType has a vtable
+   at +0 but Net_DeletePointee frees `*(this+0)`), the FTP thread's
+   deleting destructor (`part` a number), WCIsvSListBase_ListDelete (the
+   link a number), test stubs that record addresses (ai agents,
+   drawer_lifetime, draw_thread_steps, net_player_setup). zlib's `state` /
+   `blocks` / `codes` are still `void*` (only static_casts). Next picks of
+   `infer2.py --fields`: CSoundData::primary (CDirectSoundBuffer*),
+   DrawStateA::control, SurfaceDesc::surface, PngStruct::palette.
 7. **Self cast to a class / container_of**: retype self, real bases with
    `inherit.py`. About +0.5 %.
 8. **Documented exceptions** for what the original's memory forces

@@ -70,13 +70,6 @@ constexpr double kPercent = 100.0;
 
 constexpr std::uintptr_t kBitsetXran = 0x00596570;  // std::bitset::_Xran (throws)
 
-// An entry of a hunter vector (g_aiHunterVectors).
-struct HunterEntry {
-    std::uint32_t hunter;  // +0 the settler sent hunting
-    std::uint32_t target;  // +4 the settler it hunts, 0 = none
-};
-static_assert(sizeof(HunterEntry) == 8);
-
 // Where each group gathers relative to the gather position (0x591f13..
 // 0x591f9a): groups 1..9; group 0's entry is left as it is.
 constexpr AiGroupPosition kGatherOffsets[kUnitGroups] = {
@@ -106,7 +99,7 @@ AiGroupOrders* __fastcall AI_Army_Reset(AiGroupOrders* self, void* /*edx*/) {
     for (std::uint8_t& bits : self->settlers_with_orders) {
         bits = 0;
     }
-    AiVector* hunters = g_aiHunterVectors;
+    AiHunterVector* hunters = g_aiHunterVectors;
     for (std::size_t p = 0; p < kPlayers; ++p) {
         self->highest_group[p] = 0;
         hunters[p].end = hunters[p].begin;  // the vector's clear()
@@ -153,8 +146,8 @@ std::uint32_t __fastcall AI_Army_GroupFightingShareAbove(AiGroupOrders* /*self*/
 // Purpose: Drops the hunters of a computer player whose prey is gone or
 // has left the player's land, so that they can get new orders.
 void __fastcall AI_Army_PruneHunters(AiGroupOrders* self, void* /*edx*/, std::uint32_t player) {
-    AiVector& hunters = g_aiHunterVectors.get()[player];
-    auto* entry = reinterpret_cast<HunterEntry*>(hunters.begin);
+    AiHunterVector& hunters = g_aiHunterVectors.get()[player];
+    HunterEntry* entry = hunters.begin;
     if (hunters.begin >= hunters.end) {
         return;
     }
@@ -174,13 +167,13 @@ void __fastcall AI_Army_PruneHunters(AiGroupOrders* self, void* /*edx*/, std::ui
         }
         self->settlers_with_orders[hunter >> 3] &= static_cast<std::uint8_t>(~(1u << (hunter & 7)));
         // The vector's erase(entry): the rest moves down one place.
-        const auto* end = reinterpret_cast<const HunterEntry*>(hunters.end);
+        const HunterEntry* const end = hunters.end;
         for (HunterEntry* moved = entry + 1; moved != end; ++moved) {
             moved[-1] = *moved;
         }
-        hunters.end -= sizeof(HunterEntry);
+        --hunters.end;
         ++entry;  // original quirk: skips the entry that moved into this slot
-    } while (reinterpret_cast<std::uint32_t>(entry) < hunters.end);
+    } while (entry < hunters.end);
 }
 
 #if S3RE_WITH_TESTS
@@ -193,10 +186,10 @@ namespace {
 constexpr std::size_t kGuard = 32;
 
 void CompareArmyReset(test::Context& ctx, ArmyResetFn candidate, int cases) {
-    AiVector savedVectors[kAgentVectorCount];
+    AiHunterVector savedVectors[kAgentVectorCount];
     std::memcpy(savedVectors, &g_aiHunterVectors.get(), sizeof(savedVectors));
     std::vector<std::uint8_t> a(sizeof(AiGroupOrders) + kGuard), b(a.size());
-    AiVector vectorsA[kAgentVectorCount], vectorsB[kAgentVectorCount];
+    AiHunterVector vectorsA[kAgentVectorCount], vectorsB[kAgentVectorCount];
     for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
         ctx.rng().Fill(a.data(), a.size());
         b = a;
@@ -226,8 +219,8 @@ AiGroupOrders* __fastcall WrongArmyResetOffsets(AiGroupOrders* self, void* edx) 
 
 AiGroupOrders* __fastcall WrongArmyResetVectors(AiGroupOrders* self, void* edx) {
     // Wrong: leaves the last player's hunter vector alone.
-    AiVector& last = g_aiHunterVectors.get()[kPlayers - 1];
-    const AiVector kept = last;
+    AiHunterVector& last = g_aiHunterVectors.get()[kPlayers - 1];
+    const AiHunterVector kept = last;
     AI_Army_Reset(self, edx);
     last = kept;
     return self;
@@ -282,7 +275,7 @@ void SetUpPrey(test::Rng& rng, CGameData* world) {
 void CompareArmyQueries(test::Context& ctx, const ArmyQueries& candidate, int cases) {
     const ArmyQueries original = OriginalArmyQueries();
     CGameData* savedMapWorld = g_aiMapWorld;
-    AiVector savedVectors[kPlayers];
+    AiHunterVector savedVectors[kPlayers];
     std::memcpy(savedVectors, &g_aiHunterVectors.get(), sizeof(savedVectors));
     test::WorldBuffer buffer(sizeof(CGameData));
     CGameData* world = buffer.world();
@@ -316,15 +309,15 @@ void CompareArmyQueries(test::Context& ctx, const ArmyQueries& candidate, int ca
                 huntersA[k].target = rng.Chance(1, 5) ? 0 : 1 + rng.Below(199);
             }
             std::memcpy(huntersB, huntersA, sizeof(huntersA));
-            AiVector& vector = g_aiHunterVectors.get()[player];
-            vector.begin = reinterpret_cast<std::uint32_t>(&huntersA[0]);
-            vector.end = reinterpret_cast<std::uint32_t>(&huntersA[count]);
+            AiHunterVector& vector = g_aiHunterVectors.get()[player];
+            vector.begin = &huntersA[0];
+            vector.end = &huntersA[count];
             original.pruneHunters(selfA, nullptr, player);
-            const std::uint32_t endA = vector.end - reinterpret_cast<std::uint32_t>(&huntersA[0]);
-            vector.begin = reinterpret_cast<std::uint32_t>(&huntersB[0]);
-            vector.end = reinterpret_cast<std::uint32_t>(&huntersB[count]);
+            const std::ptrdiff_t endA = vector.end - &huntersA[0];
+            vector.begin = &huntersB[0];
+            vector.end = &huntersB[count];
             candidate.pruneHunters(selfB, nullptr, player);
-            const std::uint32_t endB = vector.end - reinterpret_cast<std::uint32_t>(&huntersB[0]);
+            const std::ptrdiff_t endB = vector.end - &huntersB[0];
             same &= S3RE_EXPECT_EQ(endA, endB);
             same &= S3RE_EXPECT_MEM_EQ(huntersA, huntersB, sizeof(huntersA));
             same &= S3RE_EXPECT_MEM_EQ(armyA.data(), armyB.data(), armyA.size());
@@ -356,9 +349,9 @@ std::uint32_t __fastcall WrongFightingShare(AiGroupOrders* /*self*/, void* /*edx
 
 std::uint32_t __fastcall WrongPruneHunters(AiGroupOrders* self, void* /*edx*/, std::uint32_t player) {
     // Wrong: doesn't skip the entry that moved into an erased slot.
-    AiVector& hunters = g_aiHunterVectors.get()[player];
-    auto* entry = reinterpret_cast<HunterEntry*>(hunters.begin);
-    while (reinterpret_cast<std::uint32_t>(entry) < hunters.end) {
+    AiHunterVector& hunters = g_aiHunterVectors.get()[player];
+    HunterEntry* entry = hunters.begin;
+    while (entry < hunters.end) {
         const CGameData* world = g_aiMapWorld;
         if (entry->target != 0) {
             const layout::Settler& prey = world->settlers[entry->target];
@@ -368,13 +361,13 @@ std::uint32_t __fastcall WrongPruneHunters(AiGroupOrders* self, void* /*edx*/, s
             }
         }
         self->settlers_with_orders[entry->hunter >> 3] &= static_cast<std::uint8_t>(~(1u << (entry->hunter & 7)));
-        const auto* end = reinterpret_cast<const HunterEntry*>(hunters.end);
+        const HunterEntry* const end = hunters.end;
         for (HunterEntry* moved = entry + 1; moved != end; ++moved) {
             moved[-1] = *moved;
         }
-        hunters.end -= sizeof(HunterEntry);
+        --hunters.end;
     }
-    return hunters.end;
+    return 0;  // (EAX: the tests don't compare it)
 }
 
 }  // namespace

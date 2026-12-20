@@ -87,54 +87,51 @@ void ClearCounts(AiAgentData* census) {
     std::memset(census->geologists, 0, sizeof(census->geologists));
     std::memset(census->thieves, 0, sizeof(census->thieves));
     std::memset(census->all_settlers, 0, sizeof(census->all_settlers));
-    for (AiVector& catapults : g_aiCatapultVectors.get()) {
+    for (AiCatapultVector& catapults : g_aiCatapultVectors.get()) {
         catapults.end = catapults.begin;  // erase(begin, end): nothing moves
     }
     census->settlers_counted = 0;
 }
 
 // 0x55bbac..0x55bd18: the vector's insert(end(), 1, settler).
-void AppendCatapult(AiVector& vector, std::uint32_t settler) {
-    const std::uint32_t end = vector.end;
-    const auto room = static_cast<std::uint32_t>(static_cast<std::int32_t>(vector.capacity_end - end) >> 2);
+void AppendCatapult(AiCatapultVector& vector, std::uint32_t settler) {
+    std::uint32_t* const end = vector.end;
+    const auto room = static_cast<std::uint32_t>(vector.capacity_end - end);
     if (room >= 1) {
-        if (end != 0) {
-            *reinterpret_cast<std::uint32_t*>(end) = settler;  // UninitializedFillPtrs 0x55c020
+        if (end != nullptr) {
+            *end = settler;  // UninitializedFillPtrs 0x55c020
         }
-        vector.end += 4;
+        ++vector.end;
         return;
     }
-    const std::uint32_t begin = vector.begin;
+    std::uint32_t* const begin = vector.begin;
     const auto size = [&]() {  // AI::PtrVector::size 0x55bfc0
-        return vector.begin == 0 ? 0u
-                                 : static_cast<std::uint32_t>(static_cast<std::int32_t>(vector.end - vector.begin) >> 2);
+        return vector.begin == nullptr ? 0u : static_cast<std::uint32_t>(vector.end - vector.begin);
     };
     std::uint32_t grow = 1;
-    if (begin != 0) {
-        const auto used = static_cast<std::uint32_t>(static_cast<std::int32_t>(end - begin) >> 2);
+    if (begin != nullptr) {
+        const auto used = static_cast<std::uint32_t>(end - begin);
         if (used > 1) {
             grow = used;
         }
     }
     const auto capacity = static_cast<std::int32_t>(size() + grow);
-    using NewFn = std::uint32_t*(__cdecl*)(std::uint32_t bytes);
-    std::uint32_t* block =
-        static_cast<std::uint32_t*>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(static_cast<std::uint32_t>(capacity < 0 ? 0 : capacity) * 4));
+    auto* const block = static_cast<std::uint32_t*>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(
+        static_cast<std::uint32_t>(capacity < 0 ? 0 : capacity) * sizeof(std::uint32_t)));
     std::uint32_t* out = block;
-    for (std::uint32_t in = begin; in != end; in += 4, ++out) {  // UninitializedCopyPtrs 0x55bff0
+    for (const std::uint32_t* in = begin; in != end; ++in, ++out) {  // UninitializedCopyPtrs 0x55bff0
         if (out != nullptr) {
-            *out = *reinterpret_cast<const std::uint32_t*>(in);
+            *out = *in;
         }
     }
     if (out != nullptr) {
         *out = settler;
     }
-    using DeleteFn = void(__cdecl*)(void* block);
-    msvc6::GameOperatorDelete(reinterpret_cast<void*>(begin));
-    vector.capacity_end = reinterpret_cast<std::uint32_t>(block) + static_cast<std::uint32_t>(capacity) * 4;
+    msvc6::GameOperatorDelete(begin);
+    vector.capacity_end = block + capacity;
     const std::uint32_t oldSize = size();
-    vector.begin = reinterpret_cast<std::uint32_t>(block);
-    vector.end = reinterpret_cast<std::uint32_t>(block) + oldSize * 4 + 4;
+    vector.begin = block;
+    vector.end = block + oldSize + 1;
 }
 
 void CountSettler(AiAgentData* census, std::uint32_t id) {
@@ -276,23 +273,22 @@ void* GameNew(std::uint32_t bytes) {
 }
 
 void GameDelete(void* block) {
-    using DeleteFn = void(__cdecl*)(void* block);
     msvc6::GameOperatorDelete(block);
 }
 
 void BuildVectors(const std::vector<VectorStart>& starts) {
     for (std::uint32_t p = 0; p < kPlayers; ++p) {
-        AiVector& vector = g_aiCatapultVectors.get()[p];
+        AiCatapultVector& vector = g_aiCatapultVectors.get()[p];
         const VectorStart& start = starts[p];
         if (start.none) {
-            vector.begin = vector.end = vector.capacity_end = 0;
+            vector.begin = vector.end = vector.capacity_end = nullptr;
             continue;
         }
         auto* block = static_cast<std::uint32_t*>(GameNew((start.capacity + 1) * 4));
         std::memcpy(block, start.entries.data(), start.entries.size() * 4);
-        vector.begin = reinterpret_cast<std::uint32_t>(block);
-        vector.end = vector.begin + static_cast<std::uint32_t>(start.entries.size() * 4);
-        vector.capacity_end = vector.begin + start.capacity * 4;
+        vector.begin = block;
+        vector.end = vector.begin + start.entries.size();
+        vector.capacity_end = vector.begin + start.capacity;
     }
 }
 
@@ -304,14 +300,14 @@ struct VectorEnd {
 
 std::vector<VectorEnd> TakeVectors() {
     std::vector<VectorEnd> ends;
-    for (AiVector& vector : g_aiCatapultVectors.get()) {
+    for (AiCatapultVector& vector : g_aiCatapultVectors.get()) {
         VectorEnd end{{}, 0};
-        if (vector.begin != 0) {
-            end.entries = Bytes(reinterpret_cast<const void*>(vector.begin), vector.end - vector.begin);
-            end.capacity = vector.capacity_end - vector.begin;
-            GameDelete(reinterpret_cast<void*>(vector.begin));
+        if (vector.begin != nullptr) {
+            end.entries = Bytes(vector.begin, (vector.end - vector.begin) * sizeof(std::uint32_t));
+            end.capacity = static_cast<std::uint32_t>((vector.capacity_end - vector.begin) * sizeof(std::uint32_t));
+            GameDelete(vector.begin);
         }
-        vector.begin = vector.end = vector.capacity_end = 0;
+        vector.begin = vector.end = vector.capacity_end = nullptr;
         ends.push_back(end);
     }
     return ends;
@@ -322,7 +318,7 @@ void CompareCountSettlers(test::Context& ctx, CountSettlersFn candidate, int cas
     CGameData* world = buffer.world();
     CGameData* savedMapWorld = g_aiMapWorld;
     const std::vector<std::uint8_t> savedCensus = Bytes(&g_aiCensus.get(), sizeof(AiAgentData));
-    const std::vector<std::uint8_t> savedVectors = Bytes(&g_aiCatapultVectors.get(), sizeof(AiVector) * kPlayers);
+    const std::vector<std::uint8_t> savedVectors = Bytes(&g_aiCatapultVectors.get(), sizeof(AiCatapultVector) * kPlayers);
     const std::uint32_t savedStep = g_aiCensusStep;
     const std::uint32_t savedCursor = g_aiCensusCursor;
     g_aiMapWorld = world;

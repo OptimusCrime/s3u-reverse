@@ -72,8 +72,8 @@ PngStruct* __cdecl SetUpReadStruct(PngStruct* png, const char* version, void* er
     }
     png->zbuf_size = kZbufSize;
     png->zbuf = static_cast<std::uint8_t*>(S3RE_CALL(calls::kPngMalloc, png_malloc)(png, kZbufSize));
-    png->zstream.zalloc = reinterpret_cast<void*>(calls::kPngZalloc);
-    png->zstream.zfree = reinterpret_cast<void*>(calls::kPngZfree);
+    png->zstream.zalloc = S3RE_CALL(calls::kPngZalloc, png_zalloc);
+    png->zstream.zfree = S3RE_CALL(calls::kPngZfree, png_zfree);
     png->zstream.opaque = png;
     switch (S3RE_CALL(calls::kInflateInit, zlib_inflateInit_)(&png->zstream, game::texts::kZlibVersion, kZStreamSize)) {
         case kZOk:

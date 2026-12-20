@@ -77,16 +77,12 @@ S3RE_HOOK(0x005b28e0, zlib_inflate_trees_dynamic, TreesDynamicFn, Original_zlib_
 
 namespace {
 
-using AllocFn = void*(__cdecl*)(void* opaque, std::uint32_t items, std::uint32_t size);
-using ReleaseFn = void(__cdecl*)(void* opaque, void* block);
-using CheckFn = std::uint32_t(__cdecl*)(std::uint32_t check, const std::uint8_t* buffer, std::uint32_t length);
-
 void* Allocate(ZStream* z, std::uint32_t items, std::uint32_t size) {
-    return reinterpret_cast<AllocFn>(z->zalloc)(z->opaque, items, size);
+    return z->zalloc(z->opaque, items, size);
 }
 
 void Release(ZStream* z, void* block) {
-    reinterpret_cast<ReleaseFn>(z->zfree)(z->opaque, block);
+    z->zfree(z->opaque, block);
 }
 
 std::int32_t Flush(InflateBlocks* s, ZStream* z, std::int32_t r) {
@@ -251,7 +247,7 @@ std::int32_t __cdecl zlib_inflate_flush(InflateBlocks* s, ZStream* z, std::int32
         z->avail_out -= n;
         z->total_out += n;
         if (s->checkfn != nullptr) {
-            z->adler = s->check = reinterpret_cast<CheckFn>(s->checkfn)(s->check, q, n);
+            z->adler = s->check = s->checkfn(s->check, q, n);
         }
         CopyBytes(p, q, n);
         p += n;

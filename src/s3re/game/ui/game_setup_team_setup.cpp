@@ -76,14 +76,13 @@ constexpr std::size_t kTeamMode = 0x31bc;
 constexpr std::size_t kLocked = 0x3250;
 
 constexpr std::uint32_t kCapacity = 10;
-constexpr std::uint32_t kStringBytes = 16;
 constexpr std::uint32_t kGrowBy = 5;
 
 // The inlined WCValOrderedVector<String> (Watcom, 28 bytes).
 struct LocalVector {
     std::uint32_t vtable;
     std::uint32_t field4;
-    std::uint32_t buffer;
+    msvc6::String* buffer;
     std::uint32_t capacity;
     std::uint32_t count;
     std::uint32_t field14;
@@ -120,8 +119,9 @@ std::uint32_t __fastcall CGameSetupDialog_OnTeamSetupSelected(CGameSetupDialog* 
         state = 0;
         vector.capacity = kCapacity;
         vector.count = 0;
-        vector.buffer = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kCapacity * kStringBytes)));
-        if (vector.buffer == 0) {
+        vector.buffer = static_cast<msvc6::String*>(
+            S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kCapacity * sizeof(msvc6::String)));
+        if (vector.buffer == nullptr) {
             vector.capacity = 0;
         }
         vector.field14 = 0;
@@ -144,10 +144,10 @@ std::uint32_t __fastcall CGameSetupDialog_OnTeamSetupSelected(CGameSetupDialog* 
         // 0x486f1b / 0x486fc1: the vector's inlined destructor.
         vector.vtable = vtables::kWCBareVectorBase_String;
         state = endState;
-        if (vector.buffer != 0) {
+        if (vector.buffer != nullptr) {
             watcom::ErrorHook(&vector);
             for (std::uint32_t i = 0; static_cast<std::int32_t>(i) < static_cast<std::int32_t>(vector.count); ++i) {
-                reinterpret_cast<msvc6::String*>(vector.buffer + i * kStringBytes)->Destroy();
+                vector.buffer[i].Destroy();
             }
             msvc6::GameOperatorDelete(vector.buffer);
         }

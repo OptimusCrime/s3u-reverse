@@ -123,9 +123,6 @@ const GameText* const kStatTexts[kStatCounters] = {
 
 using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
 
-void Delete(std::uint32_t block) {
-    msvc6::GameOperatorDelete(block);
-}
 // The element at `index` of a vector of pointers.
 std::uint32_t ElementAt(const VectorBase& vector, std::uint32_t index) {
     return static_cast<const std::uint32_t*>(vector.data)[index];
@@ -146,11 +143,10 @@ void DeleteExecuteTypes(NetThread* thread) {
         VectorBase copy{};
         auto* const types = S3RE_CALL(kIterValue, watcom::SkipIterValue_472ef0)(&iterator, nullptr, &copy);
         for (std::uint32_t i = 0; i < types->length; ++i) {
-            const std::uint32_t type = ElementAt(*types, i);
-            if (type != 0) {
-                S3RE_CALL(kExecuteTypeDestroy, Net_DeletePointee_49d980)(
-                    reinterpret_cast<void*>(static_cast<std::uintptr_t>(type)), nullptr);
-                Delete(type);
+            void* const type = static_cast<void* const*>(types->data)[i];
+            if (type != nullptr) {
+                S3RE_CALL(kExecuteTypeDestroy, Net_DeletePointee_49d980)(type, nullptr);
+                msvc6::GameOperatorDelete(type);
             }
         }
         Empty(types);

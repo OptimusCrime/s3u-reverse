@@ -63,7 +63,7 @@ using CodesNewFn = InflateCodes*(__cdecl*)(std::uint32_t bl, std::uint32_t bd, c
                                            ZStream* z);
 using CodesFreeFn = void(__cdecl*)(void* codes, ZStream* z);
 using BlocksResetFn = void(__cdecl*)(InflateBlocks* s, ZStream* z, std::uint32_t* check);
-using BlocksNewFn = InflateBlocks*(__cdecl*)(ZStream* z, void* check, std::uint32_t windowSize);
+using BlocksNewFn = InflateBlocks*(__cdecl*)(ZStream* z, ZCheckFunc check, std::uint32_t windowSize);
 using BlocksFreeFn = std::int32_t(__cdecl*)(InflateBlocks* s, ZStream* z);
 using StreamFn = std::int32_t(__cdecl*)(ZStream* z);
 using Init2Fn = std::int32_t(__cdecl*)(ZStream* z, std::int32_t windowBits, const char* version,
@@ -721,8 +721,8 @@ bool StartStream(Arena& arena, const StreamCase& c, test::Rng& garbage) {
     g_arena = &arena;
     auto* z = reinterpret_cast<ZStream*>(arena.bytes.data() + 0x100);
     std::memset(z, 0, sizeof(*z));
-    z->zalloc = reinterpret_cast<void*>(&TestAlloc);
-    z->zfree = reinterpret_cast<void*>(&TestFree);
+    z->zalloc = &TestAlloc;
+    z->zfree = &TestFree;
     z->next_in = arena.bytes.data() + kInputAt;
     z->next_out = arena.bytes.data() + kOutputAt;
     g_stream = z;
@@ -1075,8 +1075,8 @@ void CompareTrees(test::Context& ctx, const TreeFunctions& candidate, int cases)
         outs[4] = ctx.rng().Chance(1, 5) ? kHuftEntries - ctx.rng().Below(600) : ctx.rng().Below(40);  // *hn
         auto* z = reinterpret_cast<ZStream*>(arena->bytes.data() + kStream);
         std::memset(z, 0, sizeof(*z));
-        z->zalloc = reinterpret_cast<void*>(&TestAlloc);
-        z->zfree = reinterpret_cast<void*>(&TestFree);
+        z->zalloc = &TestAlloc;
+        z->zfree = &TestFree;
         const int failAt = ctx.rng().Chance(1, 8) ? 0 : -1;
         std::memcpy(initial.data(), arena->bytes.data(), kCompare);
 

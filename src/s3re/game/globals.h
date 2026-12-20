@@ -45,7 +45,11 @@ struct AiLandEvaluation;
 struct AiPlayerData;
 struct AiPlayerSetup;
 struct AiToolAndWorker;
+template <typename Element>
 struct AiVector;
+struct HunterEntry;
+using AiHunterVector = AiVector<HunterEntry>;
+using AiCatapultVector = AiVector<std::uint32_t>;
 struct ComputerPlayer;
 struct SiteTreeNode;
 }  // namespace ai
@@ -605,10 +609,10 @@ S3RE_GLOBAL(g_aiUnk7e340c, 0x7e340c, std::uint32_t);
 // Per player a std::vector<u32> of the settler ids of its catapults (filled
 // by AI::Census::CountSettlers 0x55b880, read by AI::Army::AttackEnemyCatapults
 // 0x593180; emptied by AI_ResetAgentData). Was g_aiAgentVectors.
-S3RE_GLOBAL(g_aiCatapultVectors, 0x7e7a20, ai::AiVector[20]);
+S3RE_GLOBAL(g_aiCatapultVectors, 0x7e7a20, ai::AiCatapultVector[20]);
 // Per player a std::vector of {hunter settler, target settler} pairs.
 // AI::Army::Reset (0x591e00) empties them.
-S3RE_GLOBAL(g_aiHunterVectors, 0x7e3688, ai::AiVector[20]);
+S3RE_GLOBAL(g_aiHunterVectors, 0x7e3688, ai::AiHunterVector[20]);
 // Per population stage, the extra buildings wanted per settler (floats
 // set by static initializers, 0x566xxx: (wanted[s + 1] - wanted[s]) /
 // (stages[s + 1] - stages[s])). Stored in reverse: stage s at [3 - s].

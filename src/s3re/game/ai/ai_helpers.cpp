@@ -569,7 +569,7 @@ std::uint32_t __fastcall AI_ResetAgentData(AiAgentData* data, void* /*edx*/) {
     for (std::int32_t* array : {data->other_settlers, data->pioneers, data->geologists, data->thieves, data->all_settlers}) {
         std::memset(array, 0, sizeof(data->other_settlers));
     }
-    AiVector* vectors = g_aiCatapultVectors;
+    AiCatapultVector* vectors = g_aiCatapultVectors;
     for (std::size_t k = 0; k < kAgentVectorCount; ++k) {
         vectors[k].end = vectors[k].begin;
     }
@@ -981,7 +981,7 @@ Ai25Functions OurAi25() {
 // S3.EXE memory the functions write: the two globals and the 20 vectors
 // (plus the two dwords after them).
 static_assert(g_aiEvaLand.original() == g_aiEvaLandRefCount.original() + 4);
-constexpr std::size_t kVectorsBytes = kAgentVectorCount * sizeof(AiVector) + 8;
+constexpr std::size_t kVectorsBytes = kAgentVectorCount * sizeof(AiCatapultVector) + 8;
 void* GlobalsLow() { return &g_aiEvaLandRefCount; }
 void* VectorsLow() { return &g_aiCatapultVectors; }
 

@@ -49,6 +49,10 @@
 
 namespace s3re::thirdparty {
 
+// zlib's default allocator and adler32 (thirdparty/zlib_checksums.cpp).
+void* __cdecl zlib_zcalloc(void* opaque, std::uint32_t items, std::uint32_t size);
+void __cdecl zlib_zcfree(void* opaque, void* block);
+std::uint32_t __cdecl zlib_adler32(std::uint32_t adler, const std::uint8_t* buffer, std::uint32_t length);
 
 namespace {
 
@@ -67,16 +71,12 @@ constexpr std::uintptr_t kInflateBlocksNew = 0x005b05a0;
 constexpr std::uintptr_t kInflateBlocksFree = 0x005b1360;
 constexpr std::uintptr_t kInflateInit2 = 0x005aa310;
 
-using AllocFn = void*(__cdecl*)(void* opaque, std::uint32_t items, std::uint32_t size);
-using FreeFn = void(__cdecl*)(void* opaque, void* block);
-using CheckFn = std::uint32_t(__cdecl*)(std::uint32_t check, const std::uint8_t* buffer, std::uint32_t length);
-
 void* Allocate(ZStream* z, std::uint32_t items, std::uint32_t size) {
-    return reinterpret_cast<AllocFn>(z->zalloc)(z->opaque, items, size);
+    return z->zalloc(z->opaque, items, size);
 }
 
 void Release(ZStream* z, void* block) {
-    reinterpret_cast<FreeFn>(z->zfree)(z->opaque, block);
+    z->zfree(z->opaque, block);
 }
 
 // The end of inflate_blocks_reset (also inlined into blocks_new and
@@ -87,7 +87,7 @@ void ResetWindow(InflateBlocks* s, ZStream* z) {
     s->bitb = 0;
     s->read = s->write = s->window;
     if (s->checkfn != nullptr) {
-        z->adler = s->check = reinterpret_cast<CheckFn>(s->checkfn)(0, nullptr, 0);
+        z->adler = s->check = s->checkfn(0, nullptr, 0);
     }
 }
 
@@ -138,7 +138,7 @@ InflateCodes* __cdecl zlib_inflate_codes_new(std::uint32_t bl, std::uint32_t bd,
                                              ZStream* z);
 void __cdecl zlib_inflate_codes_free(void* codes, ZStream* z);
 void __cdecl zlib_inflate_blocks_reset(InflateBlocks* s, ZStream* z, std::uint32_t* check);
-InflateBlocks* __cdecl zlib_inflate_blocks_new(ZStream* z, void* check, std::uint32_t windowSize);
+InflateBlocks* __cdecl zlib_inflate_blocks_new(ZStream* z, ZCheckFunc check, std::uint32_t windowSize);
 std::int32_t __cdecl zlib_inflate_blocks_free(InflateBlocks* s, ZStream* z);
 std::int32_t __cdecl zlib_inflateReset(ZStream* z);
 std::int32_t __cdecl zlib_inflateEnd(ZStream* z);
@@ -208,7 +208,7 @@ void __cdecl zlib_inflate_blocks_reset(InflateBlocks* s, ZStream* z, std::uint32
 
 // Purpose: Allocates the block decoder with its Huffman table space and
 // sliding window.
-InflateBlocks* __cdecl zlib_inflate_blocks_new(ZStream* z, void* check, std::uint32_t windowSize) {
+InflateBlocks* __cdecl zlib_inflate_blocks_new(ZStream* z, ZCheckFunc check, std::uint32_t windowSize) {
     auto* s = static_cast<InflateBlocks*>(Allocate(z, 1, sizeof(InflateBlocks)));
     if (s == nullptr) {
         return nullptr;
@@ -262,11 +262,11 @@ std::int32_t __cdecl zlib_inflateInit2_(ZStream* z, std::int32_t windowBits, con
     }
     z->msg = nullptr;
     if (z->zalloc == nullptr) {
-        z->zalloc = reinterpret_cast<void*>(kZcalloc);
+        z->zalloc = S3RE_CALL(kZcalloc, zlib_zcalloc);
         z->opaque = nullptr;
     }
     if (z->zfree == nullptr) {
-        z->zfree = reinterpret_cast<void*>(kZcfree);
+        z->zfree = S3RE_CALL(kZcfree, zlib_zcfree);
     }
     z->state = Allocate(z, 1, sizeof(InflateState));
     if (z->state == nullptr) {
@@ -284,7 +284,7 @@ std::int32_t __cdecl zlib_inflateInit2_(ZStream* z, std::int32_t windowBits, con
         return kZStreamError;
     }
     state->wbits = static_cast<std::uint32_t>(windowBits);
-    void* const check = state->nowrap != 0 ? nullptr : reinterpret_cast<void*>(kAdler32);
+    const ZCheckFunc check = state->nowrap != 0 ? nullptr : S3RE_CALL(kAdler32, zlib_adler32);
     state->blocks = S3RE_CALL(kInflateBlocksNew, zlib_inflate_blocks_new)(z, check, 1u << windowBits);
     if (static_cast<InflateState*>(z->state)->blocks == nullptr) {
         EndStream(z);
@@ -377,7 +377,7 @@ std::uint32_t RunSetup(const SetupFunctions& f, int op, Arena& arena, ZStream& z
         case 2: f.codesFree(arena.bytes.data() + 0x40, &z); break;
         case 3: f.blocksReset(blocks, &z, (v[0] & 1) != 0 ? outs : nullptr); break;
         case 4:
-            result = Offset(f.blocksNew(&z, (v[0] & 1) != 0 ? reinterpret_cast<void*>(&TestCheck) : nullptr,
+            result = Offset(f.blocksNew(&z, (v[0] & 1) != 0 ? &TestCheck : nullptr,
                                         v[1] % 0x8000 + 1));
             break;
         case 5: result = static_cast<std::uint32_t>(f.blocksFree(blocks, &z)); break;
@@ -420,7 +420,7 @@ void CompareSetup(test::Context& ctx, const SetupFunctions& candidate, int cases
         blocks->codes = arena->bytes.data() + 0x340;
         blocks->window = arena->bytes.data() + 0x380;
         blocks->hufts = arena->bytes.data() + 0x3c0;
-        blocks->checkfn = ctx.rng().Chance(1, 2) ? reinterpret_cast<void*>(&TestCheck) : nullptr;
+        blocks->checkfn = ctx.rng().Chance(1, 2) ? &TestCheck : nullptr;
         auto* state = reinterpret_cast<InflateState*>(arena->bytes.data() + 0x200);
         // (inflateReset needs the blocks state: both versions would crash without one.)
         state->blocks = op != 6 && ctx.rng().Chance(1, 4) ? nullptr : blocks;
@@ -429,8 +429,8 @@ void CompareSetup(test::Context& ctx, const SetupFunctions& candidate, int cases
         ctx.rng().Fill(&za, sizeof(za));
         // (A null zalloc / zfree makes inflateInit2_ use the game's zcalloc /
         // zcfree; the emulator spec covers that.)
-        za.zalloc = reinterpret_cast<void*>(&TestAlloc);
-        za.zfree = ctx.rng().Chance(1, 10) && op == 7 ? nullptr : reinterpret_cast<void*>(&TestFree);
+        za.zalloc = &TestAlloc;
+        za.zfree = ctx.rng().Chance(1, 10) && op == 7 ? nullptr : &TestFree;
         za.state = ctx.rng().Chance(1, 8) ? nullptr : state;
         const int failAt = ctx.rng().Chance(1, 3) ? static_cast<int>(ctx.rng().Below(4)) : -1;
         std::uint32_t v[4] = {ctx.rng().Next32(), ctx.rng().Next32(), ctx.rng().Next32(), ctx.rng().Next32()};

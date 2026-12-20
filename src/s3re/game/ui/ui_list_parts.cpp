@@ -51,49 +51,27 @@ constexpr LONG kHeaderSize = 10;  // the header's initial rect {0, 0, 10, 10}
 constexpr std::uint32_t kHeadingLine = 0x102d;  // dialog.cpp line of the out-of-memory checks
 constexpr std::uint32_t kGroupLine = 0x1079;
 
-std::uint32_t AddressOf(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-
 void ThrowOutOfMemory(const char* expression, std::uint32_t line) {
     S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(expression, texts::kDialogFile.c_str(), line);
 }
 
-// operator new(size) and a constructor run on the block (none: 0); the
+// operator new(size) and `construct` run on the block (none: null); the
 // block is freed if the constructor throws.
-using ConstructFn = std::uint32_t (*)(std::uint32_t block, const void* arguments);
-
-ui::CScreenElement* NewObject(std::uint32_t size, ConstructFn construct, const void* arguments) {
-    const std::uint32_t block = AddressOf(msvc6::GameOperatorNew(size));
-    if (block == 0) {
-        return 0;
+template <typename Object, typename Construct>
+Object* NewObject(std::uint32_t size, Construct construct) {
+    void* const block = msvc6::GameOperatorNew(size);
+    if (block == nullptr) {
+        return nullptr;
     }
-    ui::CScreenElement* object = 0;
+    Object* object = nullptr;
     __try {
-        object = reinterpret_cast<ui::CScreenElement*>(construct(block, arguments));
+        object = construct(static_cast<Object*>(block));
     } __finally {
         if (AbnormalTermination()) {
-            msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(block)));
+            msvc6::GameOperatorDelete(block);
         }
     }
     return object;
-}
-
-struct HeaderArguments {
-    RECT rect;
-    std::uint32_t text;
-};
-
-std::uint32_t ConstructHeader(std::uint32_t block, const void* arguments) {
-    const auto* a = static_cast<const HeaderArguments*>(arguments);
-    return reinterpret_cast<std::uint32_t>(reinterpret_cast<ui::CStaticText*>(block)->Construct(
-        &a->rect, reinterpret_cast<const msvc6::String*>(a->text),
-        kHeaderFont));
-}
-
-std::uint32_t ConstructGroup(std::uint32_t block, const void* arguments) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
-        reinterpret_cast<ui::CScreenGroup*>(block)->Construct(reinterpret_cast<const RECT*>(arguments), 1)));
 }
 
 }  // namespace
@@ -109,8 +87,11 @@ ListColumn* __fastcall CListView_CColumn_CColumn(ListColumn* self, void*, std::u
     self->x = 0;
     self->click_listener = nullptr;
     self->header = nullptr;
-    const HeaderArguments arguments{{0, 0, kHeaderSize, kHeaderSize}, text};
-    self->header = NewObject(kStaticTextBytes, &ConstructHeader, &arguments);
+    const RECT rect{0, 0, kHeaderSize, kHeaderSize};
+    self->header = NewObject<ui::CStaticText>(kStaticTextBytes, [&](ui::CStaticText* header) {
+        return static_cast<ui::CStaticText*>(
+            header->Construct(&rect, reinterpret_cast<const msvc6::String*>(text), kHeaderFont));
+    });
     if (self->header == nullptr) {
         ThrowOutOfMemory(texts::kLpHeading.c_str(), kHeadingLine);
     }
@@ -127,7 +108,8 @@ ListLine* __fastcall CListView_CLine_CLine(ListLine* self, void*, std::uint32_t 
     self->hidden = static_cast<std::uint8_t>(hidden);
     self->cells = nullptr;
     const RECT rect{0, 0, 0, 0};
-    self->cells = reinterpret_cast<ui::CScreenGroup*>(NewObject(kScreenGroupBytes, &ConstructGroup, &rect));
+    self->cells = NewObject<ui::CScreenGroup>(kScreenGroupBytes,
+                                              [&](ui::CScreenGroup* cells) { return cells->Construct(&rect, 1); });
     if (self->cells == nullptr) {
         ThrowOutOfMemory(texts::kLpGroup.c_str(), kGroupLine);
     }
@@ -156,6 +138,10 @@ namespace kit = ui::kit;
 using kit::kThis;
 
 constexpr std::size_t kBlock = 0x2800;  // what operator new returns
+
+std::uint32_t AddressOf(const void* p) {
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
+}
 
 std::uint32_t Effect(const kit::Call& call, const std::uint32_t* raw) {
     std::uint32_t hash = call.callee * 2654435761u;

@@ -17,6 +17,11 @@ namespace s3re::thirdparty {
 
 #pragma pack(push, 1)
 
+// zlib's alloc_func, free_func and check_func (zlib.h, infutil.h 1.1.3).
+using ZAllocFunc = void*(__cdecl*)(void* opaque, std::uint32_t items, std::uint32_t size);
+using ZFreeFunc = void(__cdecl*)(void* opaque, void* block);
+using ZCheckFunc = std::uint32_t(__cdecl*)(std::uint32_t check, const std::uint8_t* buffer, std::uint32_t length);
+
 // zlib's z_stream (zlib.h 1.1.3), 0x38 bytes.
 struct ZStream {
     const std::uint8_t* next_in;  // 0x00
@@ -27,8 +32,8 @@ struct ZStream {
     std::uint32_t total_out;      // 0x14
     const char* msg;              // 0x18
     void* state;                  // 0x1c struct internal_state (inflate.c)
-    void* zalloc;                 // 0x20 alloc_func
-    void* zfree;                  // 0x24 free_func
+    ZAllocFunc zalloc;            // 0x20
+    ZFreeFunc zfree;              // 0x24
     void* opaque;                 // 0x28
     std::int32_t data_type;       // 0x2c
     std::uint32_t adler;          // 0x30

@@ -654,9 +654,9 @@ void __fastcall AI_Army_RebuildAssignedSettlers(AiGroupOrders* self, void* /*edx
                 }
             }
         }
-        const AiVector& hunters = g_aiHunterVectors.get()[player];
-        for (std::uint32_t entry = hunters.begin; entry != hunters.end; entry += 8) {
-            const std::uint32_t hunter = *reinterpret_cast<const std::uint32_t*>(entry);
+        const AiHunterVector& hunters = g_aiHunterVectors.get()[player];
+        for (const HunterEntry* entry = hunters.begin; entry != hunters.end; ++entry) {
+            const std::uint32_t hunter = entry->hunter;
             OrderWord(self->settlers_with_orders, hunter) |= OrderMask(hunter);
         }
     }
@@ -750,7 +750,7 @@ struct ArmyBytes {
 
 struct SavedArmy {
     ArmyBytes bytes;
-    std::vector<std::uint8_t> vectors = Bytes(&g_aiHunterVectors.get(), sizeof(AiVector) * kPlayers);
+    std::vector<std::uint8_t> vectors = Bytes(&g_aiHunterVectors.get(), sizeof(AiHunterVector) * kPlayers);
     CGameData* mapWorld = g_aiMapWorld;
     SavedArmy(CGameData* world) : bytes(ArmyBytes::Capture(world)) {}
     ~SavedArmy() {
@@ -803,19 +803,19 @@ std::int32_t RandomLength(test::Rng& rng, std::int32_t size) {
 // pair up), small targets, flags and bitset words.
 // The hunter vectors' storage during the tests ({hunter, target} pairs).
 constexpr std::uint32_t kHuntersPerPlayer = 6;
-std::uint32_t g_testHunters[kPlayers][kHuntersPerPlayer][2];
+HunterEntry g_testHunters[kPlayers][kHuntersPerPlayer];
 
 void SetUpArmy(test::Rng& rng, CGameData* world) {
     AiGroupOrders& orders = g_aiGroupOrders.get();
-    AiVector* hunters = g_aiHunterVectors;
+    AiHunterVector* hunters = g_aiHunterVectors;
     for (std::uint32_t p = 0; p < kPlayers; ++p) {
         const std::uint32_t count = rng.Chance(1, 3) ? 0 : rng.Below(kHuntersPerPlayer + 1);
         for (std::uint32_t k = 0; k < kHuntersPerPlayer; ++k) {
-            g_testHunters[p][k][0] = 1 + rng.Below(kTestSettlers - 1);
-            g_testHunters[p][k][1] = rng.Below(kTestSettlers);
+            g_testHunters[p][k].hunter = 1 + rng.Below(kTestSettlers - 1);
+            g_testHunters[p][k].target = rng.Below(kTestSettlers);
         }
-        hunters[p].begin = reinterpret_cast<std::uint32_t>(&g_testHunters[p][0][0]);
-        hunters[p].end = hunters[p].begin + count * 8;
+        hunters[p].begin = &g_testHunters[p][0];
+        hunters[p].end = hunters[p].begin + count;
     }
     rng.Fill(&orders, sizeof(orders));
     rng.Fill(&g_aiArmyState.get(), sizeof(AiArmyState));
@@ -1066,8 +1066,8 @@ std::int32_t __fastcall WrongFindSpareGroup(AiGroupOrders* self, void* edx, std:
 
 void __fastcall WrongRebuild(AiGroupOrders* self, void* edx) {
     // Wrong: forgets the hunters.
-    AiVector* hunters = g_aiHunterVectors;
-    std::uint32_t ends[kPlayers];
+    AiHunterVector* hunters = g_aiHunterVectors;
+    HunterEntry* ends[kPlayers];
     for (std::uint32_t p = 0; p < kPlayers; ++p) {
         ends[p] = hunters[p].end;
         hunters[p].end = hunters[p].begin;
@@ -1119,7 +1119,7 @@ S3RE_TEST(AiArmyGroups_ComparisonDetectsWrongImplementation) {
 // The constructors: on scratch copies (the army's on a buffer, with the
 // hunter vectors its Reset clears saved; ArmyState's on a buffer).
 S3RE_TEST(AiArmyConstructors_MatchOriginal) {
-    std::vector<std::uint8_t> vectorsStart(sizeof(AiVector) * kPlayers);
+    std::vector<std::uint8_t> vectorsStart(sizeof(AiHunterVector) * kPlayers);
     const std::vector<std::uint8_t> savedVectors = Bytes(&g_aiHunterVectors.get(), vectorsStart.size());
     const std::vector<std::uint8_t> savedMarker = Bytes(&g_aiCatapultHuntSteps.get(), sizeof(std::uint32_t[20]));
     for (int i = 0; i < 40 && ctx.failures() == 0; ++i) {

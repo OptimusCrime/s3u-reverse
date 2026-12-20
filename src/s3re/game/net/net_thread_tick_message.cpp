@@ -124,11 +124,10 @@ void __fastcall CNetThread_OnLogicCurrentStep(net::NetThread* self, void*, const
             // 0x46c2e7: delete them and forget the tick.
             watcom::VectorBase* const v = Entry(self, tick + 1);
             for (std::uint32_t k = 0; k < v->length; ++k) {
-                const std::uint32_t object = static_cast<const std::uint32_t*>(v->data)[k];
-                if (object != 0) {
-                    S3RE_CALL(kDeletePointee, Net_DeletePointee_49d980)(
-                        reinterpret_cast<void*>(static_cast<std::uintptr_t>(object)), nullptr);
-                    msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(object)));
+                void* const object = static_cast<void* const*>(v->data)[k];
+                if (object != nullptr) {
+                    S3RE_CALL(kDeletePointee, Net_DeletePointee_49d980)(object, nullptr);
+                    msvc6::GameOperatorDelete(object);
                 }
             }
             v->Resize(0);

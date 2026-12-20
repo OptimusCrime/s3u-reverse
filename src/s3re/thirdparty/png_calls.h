@@ -42,6 +42,7 @@ struct ZStream;
 struct InflateBlocks;
 struct InflateCodes;
 struct InflateHuft;
+using ZCheckFunc = std::uint32_t(__cdecl*)(std::uint32_t check, const std::uint8_t* buffer, std::uint32_t length);  // as png_struct.h
 
 // Our libpng / zlib replacements, called through S3RE_CALL (game/call.h;
 // defined in thirdparty/png_*.cpp and zlib_*.cpp).
@@ -153,8 +154,8 @@ void __cdecl png_set_tRNS(PngStruct* png, PngInfo* info, std::uint8_t* trans, st
 void __cdecl png_set_text(PngStruct* png, PngInfo* info, PngText* text, std::int32_t count);
 std::int32_t __cdecl png_sig_cmp(const std::uint8_t* sig, std::uint32_t start, std::uint32_t count);
 void __cdecl png_warning(PngStruct* png, const char* message);
-void* __cdecl png_zalloc(PngStruct* png, std::uint32_t items, std::uint32_t size);
-void __cdecl png_zfree(PngStruct* png, void* block);
+void* __cdecl png_zalloc(void* png, std::uint32_t items, std::uint32_t size);
+void __cdecl png_zfree(void* png, void* block);
 std::uint32_t __cdecl zlib_crc32(std::uint32_t crc, const std::uint8_t* buffer, std::uint32_t length);
 std::int32_t __cdecl zlib_huft_build(const std::uint32_t* b, std::uint32_t n, std::uint32_t s, const std::uint32_t* d,
                                      const std::uint32_t* e, InflateHuft** t, std::uint32_t* m, InflateHuft* hp,
@@ -167,7 +168,7 @@ std::int32_t __cdecl zlib_inflateInit_(ZStream* z, const char* version, std::int
 std::int32_t __cdecl zlib_inflateReset(ZStream* z);
 std::int32_t __cdecl zlib_inflate_blocks(InflateBlocks* s, ZStream* z, std::int32_t r);
 std::int32_t __cdecl zlib_inflate_blocks_free(InflateBlocks* s, ZStream* z);
-InflateBlocks* __cdecl zlib_inflate_blocks_new(ZStream* z, void* check, std::uint32_t windowSize);
+InflateBlocks* __cdecl zlib_inflate_blocks_new(ZStream* z, ZCheckFunc check, std::uint32_t windowSize);
 void __cdecl zlib_inflate_blocks_reset(InflateBlocks* s, ZStream* z, std::uint32_t* check);
 std::int32_t __cdecl zlib_inflate_codes(InflateBlocks* s, ZStream* z, std::int32_t r);
 void __cdecl zlib_inflate_codes_free(void* codes, ZStream* z);

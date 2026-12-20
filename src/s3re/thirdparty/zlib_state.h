@@ -49,7 +49,7 @@ struct InflateBlocks {
     std::uint8_t* end;      // 0x2c one past the window
     std::uint8_t* read;     // 0x30 window read pointer
     std::uint8_t* write;    // 0x34 window write pointer
-    void* checkfn;          // 0x38 adler32 or null
+    ZCheckFunc checkfn;     // 0x38 adler32 or null
     std::uint32_t check;    // 0x3c check value of the output so far
 };
 static_assert(sizeof(InflateBlocks) == 0x40);

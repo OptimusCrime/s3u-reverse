@@ -338,13 +338,6 @@ void Recruit(std::uint32_t player, std::int32_t& count, std::uint32_t kind) {
     }
 }
 
-// An entry of a hunter vector (g_aiHunterVectors).
-struct HunterEntry {
-    std::uint32_t hunter;  // +0 the settler sent hunting
-    std::uint32_t target;  // +4 the settler it hunts, 0 = none
-};
-static_assert(sizeof(HunterEntry) == 8);
-
 std::uint32_t SendMoveSettler(std::uint32_t player, std::uint32_t settler, std::uint32_t x, std::uint32_t y) {
     return g_aiCommandSender->SendMoveSettler(player, settler, x, y);
 }
@@ -369,42 +362,40 @@ bool IsHunterType(std::uint8_t type) {
 
 // 0x5938cc..0x593abd: the vector's insert(end(), 1, entry) (MSVC 6), with
 // the original's capacity arithmetic and null checks.
-void AppendHunter(AiVector& hunters, const HunterEntry& entry) {
-    const std::uint32_t end = hunters.end;
-    const auto room = static_cast<std::uint32_t>(static_cast<std::int32_t>(hunters.capacity_end - end) >> 3);
+void AppendHunter(AiHunterVector& hunters, const HunterEntry& entry) {
+    HunterEntry* const end = hunters.end;
+    const auto room = static_cast<std::uint32_t>(hunters.capacity_end - end);
     if (room >= 1) {
-        if (end != 0) {
-            *reinterpret_cast<HunterEntry*>(end) = entry;  // std::_Construct 0x596650
+        if (end != nullptr) {
+            *end = entry;  // std::_Construct 0x596650
         }
-        hunters.end += sizeof(HunterEntry);
+        ++hunters.end;
         return;
     }
-    const std::uint32_t begin = hunters.begin;
-    const auto size = static_cast<std::uint32_t>(static_cast<std::int32_t>(end - begin) >> 3);
+    HunterEntry* const begin = hunters.begin;
+    const auto size = static_cast<std::uint32_t>(end - begin);
     std::uint32_t grow = 1;
-    if (begin != 0 && size > 1) {
+    if (begin != nullptr && size > 1) {
         grow = size;
     }
-    std::int32_t capacity = static_cast<std::int32_t>(grow + (begin == 0 ? 0 : size));
+    std::int32_t capacity = static_cast<std::int32_t>(grow + (begin == nullptr ? 0 : size));
     const std::int32_t allocated = capacity < 0 ? 0 : capacity;
-    auto* block = static_cast<std::uint8_t*>(
+    auto* const block = static_cast<HunterEntry*>(
         S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(static_cast<std::uint32_t>(allocated) * sizeof(HunterEntry)));
-    std::uint8_t* out = block;
-    for (std::uint32_t in = begin; in != end; in += sizeof(HunterEntry), out += sizeof(HunterEntry)) {
+    HunterEntry* out = block;
+    for (const HunterEntry* in = begin; in != end; ++in, ++out) {
         if (out != nullptr) {
-            *reinterpret_cast<HunterEntry*>(out) = *reinterpret_cast<const HunterEntry*>(in);
+            *out = *in;
         }
     }
     if (out != nullptr) {
-        *reinterpret_cast<HunterEntry*>(out) = entry;  // std::_Construct 0x596650
+        *out = entry;  // std::_Construct 0x596650
     }
-    using DeleteFn = void(__cdecl*)(void* block);
-    msvc6::GameOperatorDelete(reinterpret_cast<void*>(begin));
-    hunters.capacity_end = reinterpret_cast<std::uint32_t>(block) + static_cast<std::uint32_t>(capacity) * sizeof(HunterEntry);
-    const std::uint32_t oldSize =
-        hunters.begin == 0 ? 0 : static_cast<std::uint32_t>(static_cast<std::int32_t>(hunters.end - hunters.begin) >> 3);
-    hunters.begin = reinterpret_cast<std::uint32_t>(block);
-    hunters.end = reinterpret_cast<std::uint32_t>(block) + oldSize * sizeof(HunterEntry) + sizeof(HunterEntry);
+    msvc6::GameOperatorDelete(begin);
+    hunters.capacity_end = block + capacity;
+    const std::uint32_t oldSize = hunters.begin == nullptr ? 0 : static_cast<std::uint32_t>(hunters.end - hunters.begin);
+    hunters.begin = block;
+    hunters.end = block + oldSize + 1;
 }
 
 // 0x593ad0 / 0x593bd0: the enemies' settlers of one list in the player's land
@@ -698,9 +689,9 @@ void __fastcall AI_Army_AttackEnemyCatapults(AiGroupOrders* self, void* /*edx*/,
                 continue;
             }
         }
-        const AiVector& catapults = g_aiCatapultVectors.get()[other];
-        for (std::uint32_t entry = catapults.begin; entry != catapults.end; entry += 4) {
-            HandleEnemyCatapult(player, *reinterpret_cast<const std::uint32_t*>(entry));
+        const AiCatapultVector& catapults = g_aiCatapultVectors.get()[other];
+        for (const std::uint32_t* entry = catapults.begin; entry != catapults.end; ++entry) {
+            HandleEnemyCatapult(player, *entry);
         }
     }
 }
@@ -727,12 +718,11 @@ void __fastcall AI_RecruitGeologistsAndThieves(ai::AiGroupOrders* /*ecx*/, void*
 // Purpose: Sends a hunter (a free one, or a soldier taken from a unit
 // group) after an enemy thief or mage in a computer player's land.
 void __fastcall AI_Army_SendHunter(AiGroupOrders* /*self*/, void* /*edx*/, std::uint32_t player, std::uint32_t prey) {
-    AiVector& hunters = g_aiHunterVectors.get()[player];
+    AiHunterVector& hunters = g_aiHunterVectors.get()[player];
     std::int32_t nearest = kFarthest;
     std::uint32_t freeHunter = 0;
     HunterEntry* freeEntry = nullptr;
-    for (std::uint32_t at = hunters.begin; at < hunters.end; at += sizeof(HunterEntry)) {
-        auto* entry = reinterpret_cast<HunterEntry*>(at);
+    for (HunterEntry* entry = hunters.begin; entry < hunters.end; ++entry) {
         const layout::Settler& target = SettlerAt(g_aiMapWorld, prey);
         if (entry->target == prey) {
             SendMoveSettler(player, entry->hunter, target.x, target.y);
@@ -917,7 +907,7 @@ struct AttackState {
                       Bytes(&g_aiArmyState.get(), sizeof(AiArmyState)),
                       Bytes(&g_aiCensus.get(), sizeof(AiAgentData)),
                       Bytes(&g_aiCommandSender.get(), sizeof(AiCommandSender)),
-                      Bytes(&g_aiCatapultVectors.get(), sizeof(AiVector) * kPlayers),
+                      Bytes(&g_aiCatapultVectors.get(), sizeof(AiCatapultVector) * kPlayers),
                       {}};
         std::memcpy(s.random, world->random_state, sizeof(s.random));
         return s;
@@ -986,7 +976,7 @@ void SetUpAttack(test::Rng& rng, CGameData* world) {
     rng.Fill(&g_aiCensus.get(), sizeof(AiAgentData));
     AiAgentData& census = g_aiCensus.get();
     census.buildings_counted = static_cast<std::uint8_t>(rng.Chance(1, 5) ? 0 : 1 + rng.Below(255));
-    AiVector* catapults = g_aiCatapultVectors;
+    AiCatapultVector* catapults = g_aiCatapultVectors;
     for (std::uint32_t p = 0; p < kPlayers; ++p) {
         world->players[p].active = static_cast<std::int32_t>(rng.Below(3));
         world->players[p].team = static_cast<std::int32_t>(rng.Below(3));
@@ -997,8 +987,8 @@ void SetUpAttack(test::Rng& rng, CGameData* world) {
         for (std::uint32_t k = 0; k < kCatapultsPerPlayer; ++k) {
             g_testCatapults[p][k] = 1 + rng.Below(kTestSettlers - 1);
         }
-        catapults[p].begin = reinterpret_cast<std::uint32_t>(&g_testCatapults[p][0]);
-        catapults[p].end = catapults[p].begin + 4 * (rng.Chance(1, 3) ? 0 : rng.Below(kCatapultsPerPlayer + 1));
+        catapults[p].begin = &g_testCatapults[p][0];
+        catapults[p].end = catapults[p].begin + (rng.Chance(1, 3) ? 0 : rng.Below(kCatapultsPerPlayer + 1));
         for (BuildingType type : {BuildingType::SmallResidence, BuildingType::MediumResidence, BuildingType::LargeResidence}) {
             census.buildings[p][Value(type)] = rng.Chance(2, 3) ? 0 : rng.Chance(1, 4) ? rng.Next32() : rng.Below(3);
         }
@@ -1035,7 +1025,6 @@ void* GameNew(std::uint32_t bytes) {
 }
 
 void GameDelete(void* block) {
-    using DeleteFn = void(__cdecl*)(void* block);
     msvc6::GameOperatorDelete(block);
 }
 
@@ -1055,16 +1044,16 @@ HunterVectorStart RandomHunters(test::Rng& rng) {
 }
 
 void BuildHunters(std::uint32_t player, const HunterVectorStart& start) {
-    AiVector& vector = g_aiHunterVectors.get()[player];
+    AiHunterVector& vector = g_aiHunterVectors.get()[player];
     if (start.none) {
-        vector.begin = vector.end = vector.capacity_end = 0;
+        vector.begin = vector.end = vector.capacity_end = nullptr;
         return;
     }
     auto* block = static_cast<HunterEntry*>(GameNew((start.capacity + 1) * sizeof(HunterEntry)));
     std::memcpy(block, start.entries.data(), start.entries.size() * sizeof(HunterEntry));
-    vector.begin = reinterpret_cast<std::uint32_t>(block);
-    vector.end = vector.begin + static_cast<std::uint32_t>(start.entries.size() * sizeof(HunterEntry));
-    vector.capacity_end = vector.begin + start.capacity * sizeof(HunterEntry);
+    vector.begin = block;
+    vector.end = vector.begin + start.entries.size();
+    vector.capacity_end = vector.begin + start.capacity;
 }
 
 struct HunterVectorEnd {
@@ -1074,14 +1063,14 @@ struct HunterVectorEnd {
 };
 
 HunterVectorEnd TakeHunters(std::uint32_t player) {
-    AiVector& vector = g_aiHunterVectors.get()[player];
+    AiHunterVector& vector = g_aiHunterVectors.get()[player];
     HunterVectorEnd end;
-    if (vector.begin != 0) {
-        end.entries = Bytes(reinterpret_cast<const void*>(vector.begin), vector.end - vector.begin);
-        end.capacity = vector.capacity_end - vector.begin;
-        GameDelete(reinterpret_cast<void*>(vector.begin));
+    if (vector.begin != nullptr) {
+        end.entries = Bytes(vector.begin, (vector.end - vector.begin) * sizeof(HunterEntry));
+        end.capacity = static_cast<std::uint32_t>((vector.capacity_end - vector.begin) * sizeof(HunterEntry));
+        GameDelete(vector.begin);
     }
-    vector.begin = vector.end = vector.capacity_end = 0;
+    vector.begin = vector.end = vector.capacity_end = nullptr;
     return end;
 }
 
@@ -1152,7 +1141,7 @@ void CompareAttackFunctions(test::Context& ctx, const AttackFunctions& candidate
     test::WorldBuffer buffer(sizeof(CGameData));
     CGameData* world = buffer.world();
     const AttackState saved = AttackState::Capture(world);
-    const std::vector<std::uint8_t> savedHunters = Bytes(&g_aiHunterVectors.get(), sizeof(AiVector) * kPlayers);
+    const std::vector<std::uint8_t> savedHunters = Bytes(&g_aiHunterVectors.get(), sizeof(AiHunterVector) * kPlayers);
     CGameData* savedMapWorld = g_aiMapWorld;
     CGameData* savedWorld = g_aiWorld;
     const std::int32_t savedMission = g_campaignMission;

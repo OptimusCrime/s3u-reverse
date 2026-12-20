@@ -108,16 +108,15 @@ constexpr std::uint32_t kThrowOutOfMemory = 0x00610960;   // Win32::ThrowOutOfMe
 }  // namespace callee
 
 
-int FreeAndPass(std::uint32_t block) {
+int FreeAndPass(void* block) {
     msvc6::GameOperatorDelete(block);
     return EXCEPTION_CONTINUE_SEARCH;
 }
 
-CDownloadDialog* ConstructDownloadDialog(std::uint32_t block, CLogonStatusDialog* self) {
+CDownloadDialog* ConstructDownloadDialog(CDownloadDialog* block, CLogonStatusDialog* self) {
     CDownloadDialog* dialog = nullptr;
     __try {
-        dialog = reinterpret_cast<CDownloadDialog*>(block)->Construct(
-            self->graphics, self->draw_thread, self->shared, 1u);
+        dialog = block->Construct(self->graphics, self->draw_thread, self->shared, 1u);
     } __finally {
         if (AbnormalTermination()) {
             FreeAndPass(block);
@@ -159,9 +158,9 @@ std::uint32_t __fastcall CLogonStatusDialog_Close(CLogonStatusDialog* self, void
 // Purpose: Shows the download dialog (probably an update offered by the
 // lobby) modally, then ends the status dialog with its outcome.
 void __fastcall CLogonStatusDialog_RunDownloadDialog(CLogonStatusDialog* self, void*) {
-    const std::uint32_t block = reinterpret_cast<std::uint32_t>(
+    auto* const block = static_cast<CDownloadDialog*>(
         S3RE_CALL(callee::kOperatorNew, msvc6::Crt_OperatorNew)(logon_status::kDownloadDialogBytes));
-    CDownloadDialog* const dialog = block != 0 ? ConstructDownloadDialog(block, self) : nullptr;
+    CDownloadDialog* const dialog = block != nullptr ? ConstructDownloadDialog(block, self) : nullptr;
     if (dialog == nullptr) {
         S3RE_CALL(callee::kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpDialog, texts::kLobbyDialogsFile,
                                                                      logon_status::kOutOfMemoryLine);
@@ -407,10 +406,10 @@ std::uint32_t __fastcall WrongClose(CLogonStatusDialog* self, void* edx, std::ui
 
 // Wrong: the dialog not deleted.
 std::uint32_t __fastcall WrongRunDownload(std::uintptr_t self, void*) {
-    const std::uint32_t block =
-        reinterpret_cast<std::uint32_t(__cdecl*)(std::uint32_t)>(callee::kOperatorNew)(logon_status::kDownloadDialogBytes);
+    auto* const block = static_cast<CDownloadDialog*>(
+        reinterpret_cast<void*(__cdecl*)(std::uint32_t)>(callee::kOperatorNew)(logon_status::kDownloadDialogBytes));
     const std::uint32_t dialog =
-        block != 0 ? Address(ConstructDownloadDialog(block, reinterpret_cast<CLogonStatusDialog*>(self))) : 0;
+        block != nullptr ? Address(ConstructDownloadDialog(block, reinterpret_cast<CLogonStatusDialog*>(self))) : 0;
     const std::uint32_t result = CallThis(callee::kRunModal, Field<std::uintptr_t>(self, logon_status::kDrawThread), dialog);
     CallThis(callee::kClose, self, result == logon_status::kModalResult2 ? logon_status::kCommandAfterResult2 : logon_status::kCommandOtherwise);
     return 0;

@@ -250,9 +250,9 @@ void __fastcall CListView_CreateCell(ui::CListView* self, void*, std::uint32_t l
         cell = MakeStatic(kStaticImageBytes, {kStaticImageConstruct, 2, {r, kNone}}, kImageLine);
         break;
     case kEditColumn: {
-        const std::uint32_t block = NewBlock(kEditBytes);
-        ui::CEditControl* edit = 0;
-        if (block != 0) {
+        void* const block = msvc6::GameOperatorNew(kEditBytes);
+        ui::CEditControl* edit = nullptr;
+        if (block != nullptr) {
             struct EditArguments {
                 RECT rect;
             } arguments{rect};
@@ -260,14 +260,15 @@ void __fastcall CListView_CreateCell(ui::CListView* self, void*, std::uint32_t l
             __try {
                 String text{};
                 text.FromChars(texts::kEmpty.c_str(), kWhole);
-                edit = S3RE_CALL(kEditConstruct, CEditControl_Construct)(reinterpret_cast<s3re::game::ui::CEditControl*>(block), nullptr, arguments.rect, text, 1);
+                edit = S3RE_CALL(kEditConstruct, CEditControl_Construct)(static_cast<ui::CEditControl*>(block), nullptr,
+                                                                         arguments.rect, text, 1);
             } __finally {
                 if (AbnormalTermination()) {
-                    msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(block)));
+                    msvc6::GameOperatorDelete(block);
                 }
             }
         }
-        if (edit == 0) {
+        if (edit == nullptr) {
             ThrowOutOfMemory(texts::kLpEdit.c_str(), kEditLine);
         }
         auto* const control = edit;

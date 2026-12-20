@@ -146,19 +146,19 @@ std::uint32_t Call0(F function, std::uintptr_t self) {
     return reinterpret_cast<Member0>(function)(self, nullptr);
 }
 
-void GameDelete(std::uint32_t block) {
-    msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(block)));
+void GameDelete(void* block) {
+    msvc6::GameOperatorDelete(block);
 }
 
 // The view's destructor (0x492590) as the dialogs inline it.
 void DestroyCreditsView(credits::CreditsView* view) {
     if (credits::Scroller* const scroller = view->text.scroller; scroller != nullptr) {
         watcom::ErrorHook(&scroller->timer);
-        GameDelete(reinterpret_cast<std::uintptr_t>(scroller));
+        GameDelete(scroller);
     }
     if (credits::TextPiece* const piece = view->text.layout.head; piece != nullptr) {
         S3RE_CALL(kTextPieceDestroy, game::credits::Credits_TextStueck_Destroy)(piece, nullptr);
-        GameDelete(reinterpret_cast<std::uintptr_t>(piece));
+        GameDelete(piece);
     }
 }
 
@@ -260,13 +260,12 @@ void __fastcall CLoadGameDialog_Destroy(ui::ElementThis<CLoadGameDialog>* self, 
 std::uint32_t __fastcall CConnectionDialog_ScalarDeletingDestructor(ui::ElementThis<CConnectionDialog>* element, void*,
                                                                    std::uint32_t flags) {
     auto* const dialog = ObjectFromElement<CConnectionDialog>(element);
-    const auto object = reinterpret_cast<std::uintptr_t>(dialog);
     dialog->Destroy();
     reinterpret_cast<ui::CScreenElement*>(element)->Destroy();
     if ((flags & 1) != 0) {
-        GameDelete(static_cast<std::uint32_t>(object));
+        GameDelete(dialog);
     }
-    return static_cast<std::uint32_t>(object);
+    return reinterpret_cast<std::uintptr_t>(dialog);
 }
 
 S3RE_HOOK(0x00492c50, CMessageBox_Destroy, decltype(&CMessageBox_Destroy), Original_CMessageBox_Destroy, CMessageBox_Destroy);
