@@ -133,7 +133,7 @@ void __fastcall CLogicThread_UpdateLobby(CLogicThread* self, void* /*edx*/) {
 void __fastcall CLogicThread_OnExit(CLogicThread* self, void* /*edx*/) {
     S3RE_CALL(kClearAndDestroy, watcom::WCIsvSListBase_ClearAndDestroy)(&self->wait_set.waitables, nullptr);
     S3RE_CALL(kStopMusic, CLogicThread_StopMusic)(self, nullptr);
-    S3RE_CALL(kTimerStop, Win32_CTimer_Stop)(static_cast<framework::CTimer*>(self->timer), nullptr);
+    S3RE_CALL(kTimerStop, Win32_CTimer_Stop)(self->timer, nullptr);
     S3RE_CALL(kSemaphoreRelease, Win32_CSemaphore_Release)(g_graphicsDataLock.get(), nullptr, kReleaseOne);
     S3RE_CALL(kGameThreadOnExit, DirectX_CGameThread_OnExit)(self, nullptr);
     if (void* data = self->draw_data; data != nullptr) {
@@ -214,7 +214,7 @@ CallRun RunCall(Which which, const std::vector<std::uint8_t>& image, std::uint32
     thread->draw_request_event = reinterpret_cast<framework::CEvent*>(object(0x00, g_waitVtable));
     thread->lobby = rng.Chance(1, 4) ? nullptr : object(0x10, g_waitVtable);
     thread->lobby_client = reinterpret_cast<CLobbyManager*>(object(0x20, g_waitVtable));
-    thread->timer = object(0x30, g_waitVtable);
+    thread->timer = static_cast<framework::CTimer*>(object(0x30, g_waitVtable));
     thread->draw_data = rng.Chance(1, 4) ? nullptr : object(0x40, g_waitVtable);
     for (std::uint32_t p = 0; p < 20; ++p) {
         thread->computer_players[p] =
@@ -262,7 +262,7 @@ CallRun RunCall(Which which, const std::vector<std::uint8_t>& image, std::uint32
     // Pointers into the buffer as offsets.
     auto* t = reinterpret_cast<CLogicThread*>(run.thread.data());
     for (void** p : {reinterpret_cast<void**>(&t->draw_request_event), &t->lobby,
-                     reinterpret_cast<void**>(&t->lobby_client), &t->timer, &t->draw_data}) {
+                     reinterpret_cast<void**>(&t->lobby_client), reinterpret_cast<void**>(&t->timer), &t->draw_data}) {
         if (*p != nullptr) {
             *p = reinterpret_cast<void*>(Rel(*p));
         }

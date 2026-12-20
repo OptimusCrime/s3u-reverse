@@ -137,13 +137,18 @@ std::uint32_t AddressOf(const void* p) {
 
 // One Draw call's state: what the drawing inside the try block needs.
 struct DrawState {
-    void* control;  // the object drawn
     framework::CSurface* surface;
     const RECT* clip;
     SurfaceDesc desc;
     Point16 point;
     gfx::GfxDword sprite;      // the local DrawSprite runs on
     bool nothingDrawn;
+};
+
+// ... and the control drawn.
+template <class Control>
+struct ControlDrawState : DrawState {
+    Control* control;
 };
 
 void BeginDraw(DrawState& state, ui::CScreenElement* element) {
@@ -164,10 +169,9 @@ std::uint32_t Unlock(const DrawState& state) {
     return static_cast<std::uint32_t>(ddraw::UnlockChecked(state.surface, state.desc.surface));
 }
 
-using BodyFn = void (*)(DrawState& state);
-
 // The try block: the body, unlocking when an exception leaves it.
-void GuardedBody(DrawState& state, BodyFn body) {
+template <class Control>
+void GuardedBody(ControlDrawState<Control>& state, void (*body)(ControlDrawState<Control>& state)) {
     __try {
         body(state);
     } __finally {
@@ -195,14 +199,12 @@ void DrawAnimationFrame(DrawState& state, std::uint32_t file, std::int32_t frame
     state.sprite.DrawSprite(&state.desc, &state.point, reinterpret_cast<const gfx::ClipRect*>(state.clip), kOpaque, kSpriteScale);
 }
 
-std::uint32_t EndStatic(DrawState& state, std::uint32_t b) {
+std::uint32_t EndStatic(DrawState& state, ui::CScreenElement* element, const RECT* b) {
     const std::uint32_t result = Unlock(state);
     if (!state.nothingDrawn) {
         return result & 0xffffff00u;
     }
-    return static_cast<ui::CScreenElement*>(state.control)
-        ->DrawRect(state.surface, state.clip,
-                   reinterpret_cast<const RECT*>(b));
+    return element->DrawRect(state.surface, state.clip, b);
 }
 
 // The buttons' fallback is an empty function (`ret 0Ch`, called on
@@ -220,8 +222,8 @@ std::uint32_t EndButton(DrawState& state, CButton* button, std::uint32_t b) {
     return AddressOf(state.clip);
 }
 
-void StaticImageBody(DrawState& state) {
-    const auto image = static_cast<std::int32_t>(static_cast<const CStaticImage*>(state.control)->image);
+void StaticImageBody(ControlDrawState<CStaticImage>& state) {
+    const auto image = static_cast<std::int32_t>(state.control->image);
     if (image == kNone) {
         state.nothingDrawn = true;
         return;
@@ -232,8 +234,8 @@ void StaticImageBody(DrawState& state) {
     picture->DrawGuiImage(&state.desc, state.point, *reinterpret_cast<const gfx::ClipRect*>(state.clip), kOpaque);
 }
 
-void StaticFrameBody(DrawState& state) {
-    const auto& picture = *static_cast<const CStaticFrame*>(state.control);
+void StaticFrameBody(ControlDrawState<CStaticFrame>& state) {
+    const CStaticFrame& picture = *state.control;
     const auto file = static_cast<std::int32_t>(picture.file);
     const auto frame = static_cast<std::int32_t>(picture.frame);
     if (file == kNone || frame == kNone) {
@@ -243,16 +245,16 @@ void StaticFrameBody(DrawState& state) {
     DrawAnimationFrame(state, static_cast<std::uint32_t>(file), frame);
 }
 
-void ColorIndexedFrameBody(DrawState& state) {
-    const auto& picture = *static_cast<const CStaticColorIndexedFrame*>(state.control);
+void ColorIndexedFrameBody(ControlDrawState<CStaticColorIndexedFrame>& state) {
+    const CStaticColorIndexedFrame& picture = *state.control;
     GraphicsData().PalettePointer(picture.colour, kOpaque);
     if (picture.file == kNoPicture || picture.frame == kNoPicture) {
         state.nothingDrawn = true;
     }
 }
 
-void AnimatedButtonBody(DrawState& state) {
-    const auto& button = *static_cast<const CAnimatedButton*>(state.control);
+void AnimatedButtonBody(ControlDrawState<CAnimatedButton>& state) {
+    const CAnimatedButton& button = *state.control;
     const std::uint32_t sequence = button.sequences[static_cast<std::int32_t>(button.state)];
     const std::uint32_t frame = button.frame;
     if (sequence == kNoPicture || frame == kNoPicture) {
@@ -271,8 +273,8 @@ bool PressedOrChecked(CButton& button) {
     return static_cast<std::uint8_t>(button.IsPressed()) != 0 || static_cast<std::uint8_t>(button.IsChecked()) != 0;
 }
 
-void ImageButtonBody(DrawState& state) {
-    CImageButton& button = *static_cast<CImageButton*>(state.control);
+void ImageButtonBody(ControlDrawState<CImageButton>& state) {
+    CImageButton& button = *state.control;
     if (PressedOrChecked(button) && button.file != kNoPicture && button.pressed != kNoPicture) {
         DrawAnimationFrame(state, button.file, static_cast<std::int32_t>(button.pressed));
         return;
@@ -297,28 +299,28 @@ using DrawFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, framew
 // Purpose: Draws a static GUI image (a picture in a menu or dialog).
 std::uint32_t __fastcall CStaticImage_Draw(s3re::game::ui::CScreenElement* self, void*, framework::CSurface* surface, const RECT* clip,
                                            const RECT* b) {
-    DrawState state{self, surface, clip};
+    ControlDrawState<CStaticImage> state{{surface, clip}, static_cast<CStaticImage*>(self)};
     BeginDraw(state, self);
     LockSurface(state);
     GuardedBody(state, &StaticImageBody);
-    return EndStatic(state, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(b)));
+    return EndStatic(state, self, b);
 }
 
 // Purpose: Draws one frame of a GFX animation as a static picture.
 std::uint32_t __fastcall CStaticFrame_Draw(s3re::game::ui::CScreenElement* self, void*, framework::CSurface* surface, const RECT* clip,
                                            const RECT* b) {
-    DrawState state{self, surface, clip};
+    ControlDrawState<CStaticFrame> state{{surface, clip}, static_cast<CStaticFrame*>(self)};
     BeginDraw(state, self);
     LockSurface(state);
     GuardedBody(state, &StaticFrameBody);
-    return EndStatic(state, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(b)));
+    return EndStatic(state, self, b);
 }
 
 // Purpose: The colour-indexed (player-coloured) frame picture; in this
 // build it draws nothing but its fallback.
 std::uint32_t __fastcall CStaticColorIndexedFrame_Draw(s3re::game::ui::CScreenElement* self, void*, framework::CSurface* surface,
                                                        const RECT* clip, const RECT* b) {
-    DrawState state{self, surface, clip};
+    ControlDrawState<CStaticColorIndexedFrame> state{{surface, clip}, static_cast<CStaticColorIndexedFrame*>(self)};
     BeginDraw(state, self);
     state.nothingDrawn = false;
     gfx::GfxDword unused[2];  // two locals of the original, never drawn
@@ -326,14 +328,14 @@ std::uint32_t __fastcall CStaticColorIndexedFrame_Draw(s3re::game::ui::CScreenEl
     unused[1].Construct(0);
     LockSurface(state);
     GuardedBody(state, &ColorIndexedFrameBody);
-    return EndStatic(state, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(b)));
+    return EndStatic(state, self, b);
 }
 
 // Purpose: Draws an animated button's current animation frame.
 std::uint32_t __fastcall CAnimatedButton_Draw(ui::ElementThis<ui::CAnimatedButton>* self, void*, framework::CSurface* surface, const RECT* clip,
                                               const RECT* b) {
     auto* const button = ObjectFromElement<CAnimatedButton>(self);
-    DrawState state{button, surface, clip};
+    ControlDrawState<CAnimatedButton> state{{surface, clip}, button};
     BeginDraw(state, button->Element());
     LockSurface(state);
     GuardedBody(state, &AnimatedButtonBody);
@@ -344,7 +346,7 @@ std::uint32_t __fastcall CAnimatedButton_Draw(ui::ElementThis<ui::CAnimatedButto
 std::uint32_t __fastcall CImageButton_Draw(ui::ElementThis<ui::CImageButton>* self, void*, framework::CSurface* surface, const RECT* clip,
                                            const RECT* b) {
     auto* const button = ObjectFromElement<CImageButton>(self);
-    DrawState state{button, surface, clip};
+    ControlDrawState<CImageButton> state{{surface, clip}, button};
     BeginDraw(state, button->Element());
     LockSurface(state);
     GuardedBody(state, &ImageButtonBody);

@@ -119,17 +119,6 @@ using game::g_paintlibTraceLevel;
 // CPicDecoder / CPNGDecoder's fields (paintlib.cpp, paintlib_make_bmp.cpp).
 
 namespace {
-// CBmp's fields DoDecode reads (paintlib.cpp).
-struct Bitmap {
-    const std::uintptr_t* vtable;  // 0x00
-    std::uint32_t width;           // 0x04
-    std::uint32_t height;          // 0x08
-    std::uint32_t bpp;             // 0x0c (16 bits used)
-    std::uint8_t* palette;         // 0x10 256 entries of blue, green, red, alpha
-    void* bits;                    // 0x14
-    std::int32_t alpha;            // 0x18
-    std::uint8_t** lines;          // 0x1c
-};
 // A CDataSource / CFileSource as MakeBmpFromFile sees it: its vtable.
 struct DataSource {
     const std::uintptr_t* vtable;  // 0x00
@@ -140,8 +129,6 @@ struct TextExceptionObject {
     char* text;
 };
 #pragma pack(pop)
-static_assert(offsetof(Bitmap, palette) == 0x10);
-static_assert(offsetof(Bitmap, lines) == 0x1c);
 static_assert(sizeof(TextExceptionObject) == 12);
 
 // libpng's colour types (png.h 1.0.2).
@@ -196,12 +183,10 @@ S3RE_CODE_CONSTANT std::uintptr_t kCxxThrowException = S3RE_CODE(0x0061f027, Crt
 constexpr std::uintptr_t kFopen = 0x00621543;
 constexpr std::uintptr_t kFclose = 0x00621459;
 
-using BitmapCreateFn = void(__fastcall*)(Bitmap* self, void* edx, std::uint32_t width, std::uint32_t height,
-                                         std::uint16_t bpp, std::int32_t alpha);
 using SourceOpenFn = std::int32_t(__fastcall*)(DataSource* self, void* edx, const char* name);
 using SourceVoidFn = void(__fastcall*)(DataSource* self, void* edx);
 using SourceDeleteFn = void*(__fastcall*)(DataSource* self, void* edx, std::uint32_t flags);
-using DecoderMakeBmpFn = void(__fastcall*)(CPicDecoder* self, void* edx, DataSource* source, void* bitmap,
+using DecoderMakeBmpFn = void(__fastcall*)(CPicDecoder* self, void* edx, DataSource* source, CBmp* bitmap,
                                            std::int32_t bppWanted);
 using ExceptionConstructFn = void*(__fastcall*)(void* self, void* edx, std::int32_t code, const char* text);
 using ThrowFn = void(__stdcall*)(void* object, const void* throwInfo);
@@ -235,7 +220,7 @@ void FillGreyPalette(CPicDecoder* self, std::int32_t bitDepth) {
     for (std::int32_t i = 0; i < entries; ++i) {
         const std::int32_t grey = static_cast<std::int32_t>(static_cast<std::uint32_t>(i) * kMaxGrey) / (entries - 1);
         std::uint8_t* const entry =
-            static_cast<Bitmap*>(self->bitmap)->palette + (static_cast<std::uint32_t>(i) & kPaletteEntryMask) * 4;
+            self->bitmap->palette + (static_cast<std::uint32_t>(i) & kPaletteEntryMask) * 4;
         entry[3] = kOpaque;
         entry[2] = static_cast<std::uint8_t>(grey);
         entry[1] = static_cast<std::uint8_t>(grey);
@@ -247,11 +232,11 @@ void FillGreyPalette(CPicDecoder* self, std::int32_t bitDepth) {
 void CopyPalette(CPicDecoder* self, PngStruct* png, PngInfo* info) {
     PngColor* palette = nullptr;
     std::int32_t count = 0;
-    S3RE_CALL(kPngGetPlte, png_get_PLTE)(png, info, reinterpret_cast<void**>(&palette), &count);
+    S3RE_CALL(kPngGetPlte, png_get_PLTE)(png, info, &palette, &count);
     for (std::int32_t i = 0; i < count; ++i) {
         const PngColor color = palette[i];
         std::uint8_t* const entry =
-            static_cast<Bitmap*>(self->bitmap)->palette + (static_cast<std::uint32_t>(i) & kPaletteEntryMask) * 4;
+            self->bitmap->palette + (static_cast<std::uint32_t>(i) & kPaletteEntryMask) * 4;
         entry[2] = color.red;
         entry[1] = color.green;
         entry[0] = color.blue;
@@ -319,7 +304,7 @@ void DecodePng(CPicDecoder* self, PngStruct** png, PngInfo** info) {
             S3RE_CALL(kPngSetFiller, png_set_filler)(*png, kFillerOpaque, kFillerAfter);
         }
     }
-    Bitmap* const bitmap = static_cast<Bitmap*>(self->bitmap);
+    CBmp* const bitmap = self->bitmap;
     reinterpret_cast<BmpVirtuals*>(bitmap)->Create(
         static_cast<std::int32_t>(width), static_cast<std::int32_t>(height), static_cast<std::uint16_t>(self->dest_bpp), alpha ? 1 : 0);
 
@@ -335,7 +320,7 @@ void DecodePng(CPicDecoder* self, PngStruct** png, PngInfo** info) {
     if (bitDepth < kByteDepth) {
         S3RE_CALL(kPngSetPacking, png_set_packing)(*png);
     }
-    S3RE_CALL(kPngReadImage, png_read_image)(*png, static_cast<Bitmap*>(self->bitmap)->lines);
+    S3RE_CALL(kPngReadImage, png_read_image)(*png, self->bitmap->lines);
     S3RE_CALL(kPngReadEnd, png_read_end)(*png, *info);
     S3RE_CALL(kPngDestroyReadStruct, png_destroy_read_struct)(png, info, nullptr);
 }
@@ -602,7 +587,7 @@ struct DecodeCase {
 
 struct DecodeWorld {
     CPicDecoder decoder;
-    Bitmap bitmap;
+    CBmp bitmap;
     std::uint8_t palettes[2][kPaletteBytes];
     std::uint8_t lines[16];
 };
@@ -669,7 +654,7 @@ void __cdecl StubDestroy(PngStruct** png, PngInfo** info, PngInfo** endInfo) {
         *info = nullptr;
     }
 }
-void __fastcall StubBitmapCreate(Bitmap* self, void*, std::uint32_t width, std::uint32_t height, std::uint32_t bpp,
+void __fastcall StubBitmapCreate(CBmp* self, void*, std::uint32_t width, std::uint32_t height, std::uint32_t bpp,
                                  std::int32_t alpha) {
     // Only the low 16 bits of the depth are passed (a WORD; the original
     // pushes a register whose upper half is left over).
@@ -786,7 +771,7 @@ void CompareDecode(test::Context& ctx, DoDecodeFn ours, int cases) {
         a.world.decoder.vtable = reinterpret_cast<const std::uintptr_t*>(static_cast<std::uintptr_t>(rng.Next32()));
         a.world.decoder.bitmap = &a.world.bitmap;
         a.world.decoder.dest_bpp = kDestBpps[rng.Below(sizeof(kDestBpps) / sizeof(kDestBpps[0]))];
-        a.world.bitmap.vtable = kFakeBitmapVtable;
+        a.world.bitmap.vtable = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(kFakeBitmapVtable));
         a.world.bitmap.palette = a.world.palettes[0];
         a.world.bitmap.lines = reinterpret_cast<std::uint8_t**>(a.world.lines);
         a.log.count = 0;
@@ -840,7 +825,7 @@ void CompareDecode(test::Context& ctx, DoDecodeFn ours, int cases) {
 // Wrong: the first palette entry's alpha left at 0.
 void __fastcall WrongDoDecode(CPicDecoder* self, void* edx) {
     CPNGDecoder_DoDecode(self, edx);
-    Bitmap* const bitmap = static_cast<Bitmap*>(self->bitmap);
+    CBmp* const bitmap = self->bitmap;
     if (self->dest_bpp == kPaletteBpp) {
         bitmap->palette[3] = 0;
     }
@@ -909,7 +894,7 @@ DataSource* __fastcall StubSourceConstruct(void* self, void*) {
     return source;
 }
 
-void __fastcall StubDecoderMakeBmp(CPicDecoder* self, void*, DataSource* source, void* bitmap, std::int32_t bpp) {
+void __fastcall StubDecoderMakeBmp(CPicDecoder* self, void*, DataSource* source, CBmp* bitmap, std::int32_t bpp) {
     Record(kDecoderMakeBmp, U(self->vtable), BlockRelation(source), U(bitmap), static_cast<std::uint32_t>(bpp));
 }
 

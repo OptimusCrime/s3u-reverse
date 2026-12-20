@@ -70,7 +70,7 @@ struct CSoundData : framework::CDirectSound {
     std::uint32_t tables[kFiles];          // +0x038 view + header.table
     fileformats::SkipListDict effects;     // +0x040 key -> DirectX::CSoundEffect* (key: id << 24 | variant)
     fileformats::SkipListDict lastUse;     // +0x0c0 key -> timeGetTime of its last GetEffect
-    void* primary;                         // +0x140 DirectX::CPrimaryBuffer*
+    framework::CDirectSoundBuffer* primary;  // +0x140 a DirectX::CPrimaryBuffer
     std::uint32_t createdTime;             // +0x144 timeGetTime at construction
     std::int32_t unk148;                   // +0x148 header +0x14 of the first file where it isn't -1 (getter 0x5ff4e0)
 

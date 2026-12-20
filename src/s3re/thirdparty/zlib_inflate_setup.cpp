@@ -106,9 +106,9 @@ std::int32_t EndStream(ZStream* z) {
     if (z == nullptr || z->state == nullptr || z->zfree == nullptr) {
         return kZStreamError;
     }
-    auto* state = static_cast<InflateState*>(z->state);
+    InflateState* state = z->state;
     if (state->blocks != nullptr) {
-        S3RE_CALL(kInflateBlocksFree, zlib_inflate_blocks_free)(static_cast<InflateBlocks*>(state->blocks), z);
+        S3RE_CALL(kInflateBlocksFree, zlib_inflate_blocks_free)(state->blocks, z);
     }
     Release(z, z->state);
     z->state = nullptr;
@@ -122,9 +122,9 @@ std::int32_t ResetStream(ZStream* z) {
     }
     z->total_in = z->total_out = 0;
     z->msg = nullptr;
-    auto* state = static_cast<InflateState*>(z->state);
+    InflateState* state = z->state;
     state->mode = state->nowrap != 0 ? kInflateBlocks : kInflateMethod;
-    S3RE_CALL(kInflateBlocksReset, zlib_inflate_blocks_reset)(static_cast<InflateBlocks*>(state->blocks), z, nullptr);
+    S3RE_CALL(kInflateBlocksReset, zlib_inflate_blocks_reset)(state->blocks, z, nullptr);
     return kZOk;
 }
 
@@ -213,7 +213,7 @@ InflateBlocks* __cdecl zlib_inflate_blocks_new(ZStream* z, ZCheckFunc check, std
     if (s == nullptr) {
         return nullptr;
     }
-    s->hufts = Allocate(z, kHuftBytes, kHuftEntries);
+    s->hufts = static_cast<InflateHuft*>(Allocate(z, kHuftBytes, kHuftEntries));
     if (s->hufts == nullptr) {
         Release(z, s);
         return nullptr;
@@ -268,11 +268,11 @@ std::int32_t __cdecl zlib_inflateInit2_(ZStream* z, std::int32_t windowBits, con
     if (z->zfree == nullptr) {
         z->zfree = S3RE_CALL(kZcfree, zlib_zcfree);
     }
-    z->state = Allocate(z, 1, sizeof(InflateState));
+    z->state = static_cast<InflateState*>(Allocate(z, 1, sizeof(InflateState)));
     if (z->state == nullptr) {
         return kZMemError;
     }
-    auto* state = static_cast<InflateState*>(z->state);
+    InflateState* state = z->state;
     state->blocks = nullptr;
     state->nowrap = 0;
     if (windowBits < 0) {
@@ -286,7 +286,7 @@ std::int32_t __cdecl zlib_inflateInit2_(ZStream* z, std::int32_t windowBits, con
     state->wbits = static_cast<std::uint32_t>(windowBits);
     const ZCheckFunc check = state->nowrap != 0 ? nullptr : S3RE_CALL(kAdler32, zlib_adler32);
     state->blocks = S3RE_CALL(kInflateBlocksNew, zlib_inflate_blocks_new)(z, check, 1u << windowBits);
-    if (static_cast<InflateState*>(z->state)->blocks == nullptr) {
+    if (z->state->blocks == nullptr) {
         EndStream(z);
         return kZMemError;
     }
@@ -419,7 +419,7 @@ void CompareSetup(test::Context& ctx, const SetupFunctions& candidate, int cases
         blocks->blens = arena->bytes.data() + 0x300;
         blocks->codes = arena->bytes.data() + 0x340;
         blocks->window = arena->bytes.data() + 0x380;
-        blocks->hufts = arena->bytes.data() + 0x3c0;
+        blocks->hufts = reinterpret_cast<InflateHuft*>(arena->bytes.data() + 0x3c0);
         blocks->checkfn = ctx.rng().Chance(1, 2) ? &TestCheck : nullptr;
         auto* state = reinterpret_cast<InflateState*>(arena->bytes.data() + 0x200);
         // (inflateReset needs the blocks state: both versions would crash without one.)

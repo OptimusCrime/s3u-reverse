@@ -98,7 +98,7 @@ void __cdecl png_do_read_swap_alpha(PngRowInfo* info, std::uint8_t* row);
 void __cdecl png_do_read_invert_alpha(PngRowInfo* info, std::uint8_t* row);
 void __cdecl png_do_read_filler(PngRowInfo* info, std::uint8_t* row, std::uint32_t filler, std::uint32_t flags);
 void __cdecl png_do_gray_to_rgb(PngRowInfo* info, std::uint8_t* row);
-void __cdecl png_do_expand_palette(PngRowInfo* info, std::uint8_t* row, const void* palette,
+void __cdecl png_do_expand_palette(PngRowInfo* info, std::uint8_t* row, const PngColor* palette,
                                    const std::uint8_t* trans, std::int32_t numTrans);
 void __cdecl png_do_expand(PngRowInfo* info, std::uint8_t* row, const PngColor16* trans);
 void __cdecl png_do_dither(PngRowInfo* info, std::uint8_t* row, const std::uint8_t* paletteLookup,
@@ -599,7 +599,7 @@ void __cdecl png_do_gray_to_rgb(PngRowInfo* info, std::uint8_t* row) {
 }
 
 // Purpose: Expands palette indices to RGB or RGBA pixels (PNG_EXPAND).
-void __cdecl png_do_expand_palette(PngRowInfo* info, std::uint8_t* row, const void* palette,
+void __cdecl png_do_expand_palette(PngRowInfo* info, std::uint8_t* row, const PngColor* palette,
                                    const std::uint8_t* trans, std::int32_t numTrans) {
     if (info->color_type != kPalette) {
         return;
@@ -619,7 +619,7 @@ void __cdecl png_do_expand_palette(PngRowInfo* info, std::uint8_t* row, const vo
     if (info->bit_depth != 8) {
         return;
     }
-    const auto* colours = static_cast<const PngColor*>(palette);
+    const PngColor* colours = palette;
     const std::uint8_t* sp = row + width - 1;
     if (trans != nullptr) {
         std::uint8_t* dp = row + width * 4 - 1;
@@ -869,7 +869,7 @@ void RunRow(const RowFunctions& f, int op, RowCase& c, const std::uint8_t* extra
         case 9: f.readFiller(&c.info, row, x, y); break;
         case 10: f.grayToRgb(&c.info, row); break;
         case 11:
-            f.expandPalette(&c.info, row, extra, (x & 1) != 0 ? extra + 768 : nullptr,
+            f.expandPalette(&c.info, row, reinterpret_cast<const PngColor*>(extra), (x & 1) != 0 ? extra + 768 : nullptr,
                             static_cast<std::int32_t>(y % 300) - 20);
             break;
         case 12:

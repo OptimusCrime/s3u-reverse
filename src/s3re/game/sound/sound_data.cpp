@@ -275,7 +275,7 @@ std::uint32_t Npos() {
 
 // The primary buffer's IDirectSoundBuffer.
 void* PrimaryInterface(const CSoundData* sound) {
-    return static_cast<framework::CDirectSoundBuffer*>(sound->primary)->buffer;
+    return sound->primary->buffer;
 }
 
 // ---------------------------------------------------------------------------
@@ -422,7 +422,7 @@ void SetPrimaryFormat(CSoundData* sound) {
     void* const buffer = PrimaryInterface(sound);
     using SetFormatFn = std::int32_t(__stdcall*)(void* buffer, const void* format);
     const std::int32_t hr = ComMethod<SetFormatFn>(buffer, kBufferSetFormat)(buffer, format);
-    reinterpret_cast<framework::CDirectSoundBuffer*>(sound->primary)->CheckResult(hr, texts::kDSSetFormat);
+    sound->primary->CheckResult(hr, texts::kDSSetFormat);
 }
 
 // try { SetFormat } catch DSERR_BADFORMAT: the card's own format stays.
@@ -444,7 +444,7 @@ void OpenDirectSound(CSoundData* sound, std::uint32_t window) {
     }
     const bool setFormat = TryPriorityLevel(sound, window);
     void* const block = msvc6::GameOperatorNew(kPrimarySize);
-    void* primary = nullptr;
+    framework::CDirectSoundBuffer* primary = nullptr;
     if (block != nullptr) {
         primary = S3RE_CALL(kPrimaryConstruct, DirectX_CPrimaryBuffer_Construct)(static_cast<s3re::game::framework::CDirectSoundBuffer*>(block), nullptr);
     }
@@ -453,7 +453,7 @@ void OpenDirectSound(CSoundData* sound, std::uint32_t window) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpPrimary, texts::kSoundDataFile,
                                                                            kLineNewPrimary);
     }
-    S3RE_CALL(kPrimaryCreate, DirectX_CPrimaryBuffer_Create)(static_cast<framework::CDirectSoundBuffer*>(sound->primary), nullptr);
+    S3RE_CALL(kPrimaryCreate, DirectX_CPrimaryBuffer_Create)(sound->primary, nullptr);
     if (setFormat) {
         TrySetPrimaryFormat(sound);
     }
@@ -461,7 +461,7 @@ void OpenDirectSound(CSoundData* sound, std::uint32_t window) {
     using PlayFn = std::int32_t(__stdcall*)(void* buffer, std::uint32_t reserved, std::uint32_t priority,
                                            std::uint32_t flags);
     const std::int32_t hr = ComMethod<PlayFn>(buffer, kBufferPlay)(buffer, 0, 0, kPlayLooping);
-    reinterpret_cast<framework::CDirectSoundBuffer*>(sound->primary)->CheckResult(hr, texts::kDSPlay);
+    sound->primary->CheckResult(hr, texts::kDSPlay);
     sound->enabled = 1;
 }
 
@@ -649,7 +649,7 @@ void __fastcall CSoundData_ReleaseBuffers(sound::CSoundData* self, void* /*edx*/
     }
     watcom::SkipListOf(&sound->effects)->Clear();
     if (sound->primary != nullptr) {
-        static_cast<framework::SoundBufferVirtuals*>(sound->primary)->Release();
+        reinterpret_cast<framework::SoundBufferVirtuals*>(sound->primary)->Release();
     }
 }
 
@@ -693,7 +693,7 @@ void __fastcall CSoundData_SetVolume(sound::CSoundData* self, void* /*edx*/, std
     void* const buffer = PrimaryInterface(sound);
     using SetVolumeFn = std::int32_t(__stdcall*)(void* buffer, std::int32_t volume);
     const std::int32_t hr = ComMethod<SetVolumeFn>(buffer, kBufferSetVolume)(buffer, volume);
-    reinterpret_cast<framework::CDirectSoundBuffer*>(sound->primary)->CheckResult(hr, texts::kDSSetVolume);
+    sound->primary->CheckResult(hr, texts::kDSSetVolume);
 }
 
 S3RE_HOOK(0x005ffa30, CSoundData_GetVolume, SndGetVolumeFn, Original_CSoundData_GetVolume, CSoundData_GetVolume);
@@ -703,7 +703,7 @@ std::int32_t __fastcall CSoundData_GetVolume(sound::CSoundData* self, void* /*ed
     CSoundData* const sound = self;
     std::int32_t volume = 0;
     if (sound->enabled != 0 && sound->primary != nullptr) {
-        reinterpret_cast<framework::CDirectSoundBuffer*>(sound->primary)->DSGetVolume(&volume);
+        sound->primary->DSGetVolume(&volume);
     }
     return volume;
 }

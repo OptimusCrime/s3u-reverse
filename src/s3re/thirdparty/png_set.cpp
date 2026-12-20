@@ -74,7 +74,7 @@ void __cdecl png_set_IHDR(PngStruct* png, PngInfo* info, std::uint32_t width, st
                           std::int32_t compression, std::int32_t filter);
 void __cdecl png_set_oFFs(PngStruct* png, PngInfo* info, std::uint32_t x, std::uint32_t y, std::int32_t unit);
 void __cdecl png_set_pHYs(PngStruct* png, PngInfo* info, std::uint32_t x, std::uint32_t y, std::int32_t unit);
-void __cdecl png_set_PLTE(PngStruct* png, PngInfo* info, void* palette, std::int32_t count);
+void __cdecl png_set_PLTE(PngStruct* png, PngInfo* info, PngColor* palette, std::int32_t count);
 void __cdecl png_set_sBIT(PngStruct* png, PngInfo* info, const PngColor8* bits);
 void __cdecl png_set_sRGB_gAMA_and_cHRM(PngStruct* png, PngInfo* info, std::int32_t intent);
 void __cdecl png_set_tIME(PngStruct* png, PngInfo* info, const std::uint8_t* time);
@@ -248,7 +248,7 @@ void __cdecl png_set_pHYs(PngStruct* png, PngInfo* info, std::uint32_t x, std::u
 }
 
 // Purpose: Stores the palette of a PLTE chunk.
-void __cdecl png_set_PLTE(PngStruct* png, PngInfo* info, void* palette, std::int32_t count) {
+void __cdecl png_set_PLTE(PngStruct* png, PngInfo* info, PngColor* palette, std::int32_t count) {
     if (!Usable(png, info)) {
         return;
     }
@@ -371,7 +371,7 @@ int RunSet(const SetFunctions& f, int op, SetCase& c, bool nullPng, bool nullInf
             break;
         case 5: f.offs(png, info, v[0], v[1], static_cast<std::int32_t>(v[2])); break;
         case 6: f.phys(png, info, v[0], v[1], static_cast<std::int32_t>(v[2])); break;
-        case 7: f.plte(png, info, reinterpret_cast<void*>(static_cast<std::uintptr_t>(v[0])), static_cast<std::int32_t>(v[1])); break;
+        case 7: f.plte(png, info, reinterpret_cast<PngColor*>(static_cast<std::uintptr_t>(v[0])), static_cast<std::int32_t>(v[1])); break;
         case 8: f.sbit(png, info, reinterpret_cast<const PngColor8*>(c.source)); break;
         case 9: f.srgb(png, info, static_cast<std::int32_t>(v[0])); break;
         case 10: f.time(png, info, c.source); break;

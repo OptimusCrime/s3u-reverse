@@ -384,10 +384,10 @@ void __cdecl png_handle_bKGD(PngStruct* png, PngInfo* info, std::uint32_t length
     PngColor16& bg = png->background;
     if (png->color_type == kPngColorTypePalette) {
         bg.index = buf[0];
-        const std::uint8_t* entry = static_cast<const std::uint8_t*>(png->palette) + 3 * buf[0];  // (no range check)
-        bg.red = entry[0];
-        bg.green = entry[1];
-        bg.blue = entry[2];
+        const PngColor& entry = png->palette[buf[0]];  // (no range check)
+        bg.red = entry.red;
+        bg.green = entry.green;
+        bg.blue = entry.blue;
     } else if ((png->color_type & kPngColorMaskColor) == 0) {
         bg.red = bg.green = bg.blue = bg.gray = Uint16(buf);
     } else {
@@ -504,14 +504,14 @@ void __cdecl png_handle_PLTE(PngStruct* png, PngInfo* info, std::uint32_t length
     }
     const std::int32_t count = static_cast<std::int32_t>(length) / 3;
     auto* const palette =
-        static_cast<std::uint8_t*>(S3RE_CALL(kPngZalloc, png_zalloc)(png, static_cast<std::uint32_t>(count), 3));
+        static_cast<PngColor*>(S3RE_CALL(kPngZalloc, png_zalloc)(png, static_cast<std::uint32_t>(count), 3));
     png->flags |= kPngFlagFreePalette;
     for (std::int32_t i = 0; i < count; ++i) {
         std::uint8_t buf[3];
         CrcRead(png, buf, 3);
-        palette[3 * i] = buf[0];
-        palette[3 * i + 1] = buf[1];
-        palette[3 * i + 2] = buf[2];
+        palette[i].red = buf[0];
+        palette[i].green = buf[1];
+        palette[i].blue = buf[2];
     }
     CrcFinish(png, 0);  // (a CRC error that only warns still uses the palette)
     png->palette = palette;
@@ -649,7 +649,7 @@ constexpr std::size_t kChunkArena = 0x10000;
 struct ChunkWorld {
     PngStruct png;
     PngInfo info;
-    std::uint8_t palette[768];
+    PngColor palette[256];
     std::uint8_t zbuf[64];
     std::uint8_t arena[kChunkArena];
 };

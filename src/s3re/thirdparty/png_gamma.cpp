@@ -228,7 +228,7 @@ void ExpandBackground(PngStruct* png, std::uint8_t colorType) {
         background.gray = gray;
         background.red = background.green = background.blue = gray;
     } else if (colorType == kPngColorTypePalette) {
-        const PngColor& entry = static_cast<const PngColor*>(png->palette)[background.index];
+        const PngColor& entry = png->palette[background.index];
         background.red = entry.red;
         background.green = entry.green;
         background.blue = entry.blue;
@@ -294,7 +294,7 @@ void GammaBackgroundPalette(PngStruct* png) {
         back1.blue = static_cast<std::uint8_t>(PowScaledRounded(background.blue * kInv255, g, 255.0));
     }
 
-    auto* palette = static_cast<PngColor*>(png->palette);
+    PngColor* const palette = png->palette;
     const std::int32_t count = png->num_palette;
     for (std::int32_t i = 0; i < count; ++i) {
         PngColor& entry = palette[i];
@@ -349,7 +349,7 @@ void BackgroundPalette(PngStruct* png) {
     const PngColor back = {static_cast<std::uint8_t>(png->background.red),
                            static_cast<std::uint8_t>(png->background.green),
                            static_cast<std::uint8_t>(png->background.blue)};
-    auto* palette = static_cast<PngColor*>(png->palette);
+    PngColor* const palette = png->palette;
     const std::int32_t count = png->num_trans;
     for (std::int32_t i = 0; i < count; ++i) {
         PngColor& entry = palette[i];
@@ -374,7 +374,7 @@ void ShiftPalette(PngStruct* png) {
     const std::int32_t shiftRed = shiftFor(png->sig_bit.red);
     const std::int32_t shiftGreen = shiftFor(png->sig_bit.green);
     const std::int32_t shiftBlue = shiftFor(png->sig_bit.blue);
-    auto* palette = static_cast<PngColor*>(png->palette);
+    PngColor* const palette = png->palette;
     for (std::uint16_t i = 0; i < png->num_palette; ++i) {
         palette[i].red = static_cast<std::uint8_t>(palette[i].red >> shiftRed);
         palette[i].green = static_cast<std::uint8_t>(palette[i].green >> shiftGreen);
@@ -404,7 +404,7 @@ void __cdecl png_init_read_transformations(PngStruct* png) {
                 GammaBackgroundColor(png, colorType);
             }
         } else if (colorType == kPngColorTypePalette) {
-            auto* palette = static_cast<PngColor*>(png->palette);
+            PngColor* const palette = png->palette;
             for (std::int32_t i = 0; i < png->num_palette; ++i) {
                 palette[i].red = png->gamma_table[palette[i].red];
                 palette[i].green = png->gamma_table[palette[i].green];
@@ -765,7 +765,7 @@ void __cdecl WrongInitReadTransformations(PngStruct* png) {
     png_init_read_transformations(png);
     if ((transformations & (kPngGamma | kPngBackground)) == (kPngGamma | kPngBackground) &&
         png->color_type == kPngColorTypePalette && png->num_palette > 0) {
-        static_cast<PngColor*>(png->palette)[0].green ^= 0x40;
+        png->palette[0].green ^= 0x40;
     }
 }
 

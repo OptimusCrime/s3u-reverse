@@ -15,6 +15,8 @@
 
 namespace s3re::thirdparty {
 
+struct InflateState;
+
 #pragma pack(push, 1)
 
 // zlib's alloc_func, free_func and check_func (zlib.h, infutil.h 1.1.3).
@@ -31,7 +33,7 @@ struct ZStream {
     std::uint32_t avail_out;      // 0x10
     std::uint32_t total_out;      // 0x14
     const char* msg;              // 0x18
-    void* state;                  // 0x1c struct internal_state (inflate.c)
+    InflateState* state;          // 0x1c struct internal_state (inflate.c)
     ZAllocFunc zalloc;            // 0x20
     ZFreeFunc zfree;              // 0x24
     void* opaque;                 // 0x28
@@ -110,7 +112,7 @@ struct PngStruct {
     PngRowInfo row_info;                // 0x0f8
     std::uint32_t idat_size;            // 0x104 bytes left in the current IDAT chunk
     std::uint32_t crc;                  // 0x108 png_reset_crc 0x5a4ec0
-    void* palette;                      // 0x10c
+    PngColor* palette;                  // 0x10c
     std::uint16_t num_palette;          // 0x110
     std::uint16_t num_trans;            // 0x112 png_read_start_row 0x5b01c0
     std::uint8_t chunk_name[5];         // 0x114 png_format_buffer 0x5a9ef0
@@ -187,7 +189,7 @@ struct PngInfo {
     std::uint32_t height;              // 0x04
     std::uint32_t valid;               // 0x08 PNG_INFO_* (png_get_PLTE 0x5a9a80)
     std::uint32_t rowbytes;            // 0x0c
-    void* palette;                     // 0x10
+    PngColor* palette;                 // 0x10
     std::uint16_t num_palette;         // 0x14
     std::uint16_t num_trans;           // 0x16
     std::uint8_t bit_depth;            // 0x18

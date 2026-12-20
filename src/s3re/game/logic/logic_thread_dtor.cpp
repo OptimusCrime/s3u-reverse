@@ -118,7 +118,7 @@ void __fastcall CLogicThread_Destroy(s3re::game::framework::CWin32Handle* self, 
     thread->vtable = vtables::kCLogicThread;
     thread->handle.vtable = vtables::kCLogicThread_sub4;
     if (thread->timer != nullptr) {
-        static_cast<framework::CWaitable*>(thread->timer)->handle.Virtual().DeletingDestructor(1);
+        thread->timer->handle.Virtual().DeletingDestructor(1);
     }
     if (thread->world != nullptr) {
         framework::DestructorOf(thread->world).DeletingDestructor(1);

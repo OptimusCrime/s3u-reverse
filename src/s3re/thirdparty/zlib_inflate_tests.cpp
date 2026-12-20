@@ -733,7 +733,7 @@ bool StartStream(Arena& arena, const StreamCase& c, test::Rng& garbage) {
 }
 
 InflateBlocks* BlocksOf(ZStream* z) {
-    return static_cast<InflateBlocks*>(static_cast<InflateState*>(z->state)->blocks);
+    return z->state->blocks;
 }
 
 // Gives the next input and output chunks.
@@ -813,7 +813,7 @@ bool ProbeAllowed(int which, ZStream* z) {
     if (which == 0) {
         return true;
     }
-    const auto* state = static_cast<const InflateState*>(z->state);
+    const InflateState* state = z->state;
     if (state->mode != kInflateBlocks) {
         return false;
     }

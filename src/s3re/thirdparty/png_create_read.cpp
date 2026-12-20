@@ -329,7 +329,7 @@ void Snapshot(CreateRun* run, PngStruct* png) {
     copy.zbuf = reinterpret_cast<std::uint8_t*>(zbuf == 0 ? 0 : 1);
     copy.zstream.next_out = reinterpret_cast<std::uint8_t*>(png->zstream.next_out == png->zbuf ? 1 : 2);
     copy.zstream.opaque = reinterpret_cast<void*>(png->zstream.opaque == png ? 1 : 2);
-    copy.zstream.state = reinterpret_cast<void*>(png->zstream.state == nullptr ? 0 : 1);
+    copy.zstream.state = reinterpret_cast<InflateState*>(png->zstream.state == nullptr ? 0 : 1);
     std::memcpy(run->png, &copy, sizeof(copy));
     run->havePng = true;
 }

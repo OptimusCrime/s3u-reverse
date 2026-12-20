@@ -344,6 +344,44 @@ Ranked by functions that become clean per unit of risk and work.
    `blocks` / `codes` are still `void*` (only static_casts). Next picks of
    `infer2.py --fields`: CSoundData::primary (CDirectSoundBuffer*),
    DrawStateA::control, SurfaceDesc::surface, PngStruct::palette.
+   Second pass (2026-12-20): `CSoundData::primary` is a
+   `framework::CDirectSoundBuffer*` (the CPrimaryBuffer; CheckResult /
+   DSGetVolume / the interface without casts; its virtual Release still
+   goes through `SoundBufferVirtuals`, sweep 9). The UI image draws'
+   `DrawState` lost its `void* control`: `ControlDrawState<Control>` (the
+   control's class, a template over the five Draw members) with the body
+   functions typed (`StaticImageBody(ControlDrawState<CStaticImage>&)`, ...),
+   the static draws' hooks downcast their `CScreenElement* self` once, and
+   EndStatic takes the element and `const RECT* b` (no round trip through a
+   number). libpng's palettes are `PngColor*` (`PngStruct::palette`,
+   `PngInfo::palette`, png.h's png_colorp), with png_get_PLTE (`PngColor**`),
+   png_set_PLTE and png_do_expand_palette (`const PngColor*`) retyped;
+   png_handle_PLTE fills `palette[i].red/green/blue`, bKGD reads the entry.
+   zlib: `ZStream::state` is an `InflateState*`, `InflateState::blocks` an
+   `InflateBlocks*`, `InflateBlocks::hufts` an `InflateHuft*`.
+   `CLogicThread::timer` is a `framework::CTimer*`. PaintLib: the decoder's
+   bitmap is a `CBmp*` (CPicDecoder, DecoderState, the MakeBmp /
+   MakeBmpFromFile virtuals and CPicDecoder_MakeBmp); paintlib_decode's
+   duplicate `Bitmap` struct is gone. Measure 82.27 % -> 82.35 % (10149
+   functions, 8350 -> 8358 clean, casts 2316 -> 2308; most of the batch
+   removes `static_cast`s from `void*`, which the measure doesn't count).
+   Left, on purpose: `SurfaceDesc::surface` stays `void*` (DDSURFACEDESC's
+   lpSurface: 8-bit users read bytes, 16-bit ones words; the casts infer2
+   counts are the draws' pixel addresses kept as numbers, sweep 3/4);
+   `InflateBlocks::codes` is a union (sub.left / trees.table / codes);
+   `PngInfo::text` (png_set_text copies it as bytes with movsd, so typing it
+   trades static_casts for reinterpret_casts); `GfxDword::image` (an image
+   header or an image list); `CDrawer::primary_surface` and
+   `CMouseSurface::target` (virtual-base surfaces, sweep 9); vtable words
+   (`CWaitable::vtable`, `CBmp::vtable`, ..., sweep 9); HWND / HICON fields
+   (no windows.h in the layout headers). 0x46db20 / Net_DeletePointee
+   0x49d980 not settled: 0x49d980 is folded (the announce message, the tick
+   message objects, the execute-to entries and the elements of
+   `NetThread::execute_types` all reach it), and those elements free
+   `*(this+0)`, so they are not the vtable'd `CExecuteType` of
+   net_help_layout.h; what `execute_types` holds needs reading the inserts
+   in the original first. Also left: paintlib_make_bmp's `DecoderState`
+   duplicates `CPicDecoder` (merge it: the hook's self type changes).
 7. **Self cast to a class / container_of**: retype self, real bases with
    `inherit.py`. About +0.5 %.
 8. **Documented exceptions** for what the original's memory forces

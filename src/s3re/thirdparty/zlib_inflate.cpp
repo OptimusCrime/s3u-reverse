@@ -889,7 +889,7 @@ std::int32_t __cdecl zlib_inflate_blocks(InflateBlocks* s, ZStream* z, std::int3
                 }
                 bb = 7;
                 const std::int32_t t = S3RE_CALL(zcalls::kInflateTreesBits, zlib_inflate_trees_bits)(
-                    blens, &bb, &tb, static_cast<InflateHuft*>(s->hufts), z);
+                    blens, &bb, &tb, s->hufts, z);
                 if (t != kZOk) {
                     Release(z, blens);
                     if (t == kZDataError) {
@@ -945,7 +945,7 @@ std::int32_t __cdecl zlib_inflate_blocks(InflateBlocks* s, ZStream* z, std::int3
                 const std::uint32_t t = word();
                 const std::int32_t result = S3RE_CALL(zcalls::kInflateTreesDynamic, zlib_inflate_trees_dynamic)(
                     257 + (t & 0x1f), 1 + ((t >> 5) & 0x1f), blens, &bl, &bd, &tl, &td,
-                    static_cast<InflateHuft*>(s->hufts), z);
+                    s->hufts, z);
                 Release(z, blens);
                 if (result != kZOk) {
                     if (result == kZDataError) {
@@ -998,7 +998,7 @@ std::int32_t __cdecl zlib_inflate(ZStream* z, std::int32_t flush) {
     if (z == nullptr || z->state == nullptr || z->next_in == nullptr) {
         return kZStreamError;
     }
-    auto* const state = static_cast<InflateState*>(z->state);
+    InflateState* const state = z->state;
     std::uint32_t& method = state->sub[0];
     std::uint32_t& marker = state->sub[0];
     std::uint32_t& was = state->sub[0];
@@ -1092,7 +1092,7 @@ std::int32_t __cdecl zlib_inflate(ZStream* z, std::int32_t flush) {
                 marker = 0;  // can try inflateSync
                 return kZStreamError;
             case kInflateBlocks:
-                r = S3RE_CALL(zcalls::kInflateBlocks, zlib_inflate_blocks)(static_cast<InflateBlocks*>(state->blocks),
+                r = S3RE_CALL(zcalls::kInflateBlocks, zlib_inflate_blocks)(state->blocks,
                                                                            z, r);
                 if (r == kZDataError) {
                     state->mode = kInflateBad;
@@ -1107,7 +1107,7 @@ std::int32_t __cdecl zlib_inflate(ZStream* z, std::int32_t flush) {
                 }
                 r = f;
                 S3RE_CALL(zcalls::kInflateBlocksReset, zlib_inflate_blocks_reset)(
-                    static_cast<InflateBlocks*>(state->blocks), z, &was);
+                    state->blocks, z, &was);
                 if (state->nowrap != 0) {
                     state->mode = kInflateDone;
                     break;

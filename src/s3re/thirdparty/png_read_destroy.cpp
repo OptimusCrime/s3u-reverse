@@ -254,7 +254,7 @@ void CompareDestroy(test::Context& ctx, const DestroyFunctions& candidate, int c
                                 kTimeBuffer, kSaveBuffer}) {
             Field(&png, off) = static_cast<std::uint8_t*>(Block(rng, *a, next));
         }
-        png.palette = Block(rng, *a, next);
+        png.palette = static_cast<PngColor*>(Block(rng, *a, next));
         png.trans = static_cast<std::uint8_t*>(Block(rng, *a, next));
         png.hist = static_cast<std::uint16_t*>(Block(rng, *a, next));
         png.flags = rng.Next32();

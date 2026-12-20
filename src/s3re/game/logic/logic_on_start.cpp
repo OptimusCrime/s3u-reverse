@@ -632,10 +632,9 @@ void StartTimers(CLogicThread* self) {
     self->volume = static_cast<std::int32_t>(
         static_cast<std::uint32_t>(reinterpret_cast<sound::CSoundData*>(g_soundData.get())->GetVolume()));
     self->SetPriority(1);
-    S3RE_CALL(kTimerCreate, Win32_CTimer_Create)(static_cast<framework::CTimer*>(self->timer), nullptr, 0, 0, 0);
-    S3RE_CALL(kTimerStartPeriodic, Win32_CTimer_StartPeriodic)(static_cast<framework::CTimer*>(self->timer), nullptr,
-                                                               kTimerPeriodMs);
-    framework::AppendWaitable(&self->wait_set.waitables, static_cast<framework::CWaitable*>(self->timer));
+    S3RE_CALL(kTimerCreate, Win32_CTimer_Create)(self->timer, nullptr, 0, 0, 0);
+    S3RE_CALL(kTimerStartPeriodic, Win32_CTimer_StartPeriodic)(self->timer, nullptr, kTimerPeriodMs);
+    framework::AppendWaitable(&self->wait_set.waitables, self->timer);
     framework::AppendWaitable(&self->wait_set.waitables, self->draw_request_event);
     framework::AppMessagedThread()->Post(kAppMessageLogicStarted, self->setup_3a8, 0);
     self->caption_format = 0;

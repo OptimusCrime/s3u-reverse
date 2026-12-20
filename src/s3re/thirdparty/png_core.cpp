@@ -120,7 +120,7 @@ void __cdecl png_set_filler(PngStruct* png, std::uint32_t filler, std::int32_t l
 std::uint32_t __cdecl png_get_IHDR(PngStruct* png, const PngInfo* info, std::uint32_t* width, std::uint32_t* height,
                                    std::int32_t* bitDepth, std::int32_t* colorType, std::int32_t* interlace,
                                    std::int32_t* compression, std::int32_t* filter);
-std::uint32_t __cdecl png_get_PLTE(PngStruct* png, const PngInfo* info, void** palette, std::int32_t* count);
+std::uint32_t __cdecl png_get_PLTE(PngStruct* png, const PngInfo* info, PngColor** palette, std::int32_t* count);
 
 using SigCmpFn = decltype(&png_sig_cmp);
 S3RE_HOOK(0x005a4de0, png_sig_cmp, SigCmpFn, Original_png_sig_cmp, png_sig_cmp);
@@ -347,7 +347,7 @@ std::uint32_t __cdecl png_get_IHDR(PngStruct* png, const PngInfo* info, std::uin
 }
 
 // Purpose: Returns a PNG's palette, if it has one.
-std::uint32_t __cdecl png_get_PLTE(PngStruct* png, const PngInfo* info, void** palette, std::int32_t* count) {
+std::uint32_t __cdecl png_get_PLTE(PngStruct* png, const PngInfo* info, PngColor** palette, std::int32_t* count) {
     if (png == nullptr || info == nullptr || (info->valid & kPngInfoPlte) == 0 || palette == nullptr) {
         return 0;
     }
@@ -456,7 +456,7 @@ std::uint32_t RunCore(const CoreFunctions& f, int op, CoreState& s, ReadLog& log
             }
             default:
                 result = f.getPlte((mask & 0x200) ? nullptr : &s.png, (mask & 0x400) ? nullptr : &s.info,
-                                   (mask & 1) ? nullptr : reinterpret_cast<void**>(out), out + 1);
+                                   (mask & 1) ? nullptr : reinterpret_cast<PngColor**>(out), out + 1);
                 break;
         }
     } catch (const ErrorThrown&) {

@@ -253,7 +253,7 @@ void Normalize(CSoundData* s, const CSoundData* original) {
         }
         dict->top_level = 0;
     }
-    s->primary = reinterpret_cast<void*>(s->primary != nullptr ? 1 : 0);
+    s->primary = reinterpret_cast<framework::CDirectSoundBuffer*>(s->primary != nullptr ? 1 : 0);
 }
 
 bool SameObject(test::Context& ctx, const CSoundData* a, const CSoundData* b) {
@@ -317,12 +317,11 @@ void ApplyState(CSoundData* s, const State& st) {
     }
     s->sound = st.sound ? FakeDSound::Sound() : nullptr;
     if (st.primary) {
-        void* const primary = msvc6::GameOperatorNew(0xc);
-        S3RE_CALL(kPrimaryConstruct, DirectX_CPrimaryBuffer_Construct)(static_cast<s3re::game::framework::CDirectSoundBuffer*>(primary), nullptr);
-        auto* const buffer = static_cast<framework::CDirectSoundBuffer*>(primary);
+        auto* const buffer = static_cast<framework::CDirectSoundBuffer*>(msvc6::GameOperatorNew(0xc));
+        S3RE_CALL(kPrimaryConstruct, DirectX_CPrimaryBuffer_Construct)(buffer, nullptr);
         buffer->buffer = st.primaryBuffer;
         buffer->createFlags = st.createFlags;
-        s->primary = primary;
+        s->primary = buffer;
     }
     for (std::size_t i = 0; i < st.effects; ++i) {
         auto* const effect = static_cast<std::uint32_t*>(msvc6::GameOperatorNew(0x10));
@@ -434,8 +433,8 @@ bool CompareLifetime(test::Context& ctx, const Functions& ours) {
         a->enabled = b->enabled = 0;
         for (CSoundData* s : {a, b}) {
             // A released primary buffer would be released again (unchecked).
-            if (s->primary != nullptr && static_cast<framework::CDirectSoundBuffer*>(s->primary)->buffer == nullptr) {
-                static_cast<framework::CDirectSoundBuffer*>(s->primary)->buffer = FakeDSound::Buffer(0);
+            if (s->primary != nullptr && s->primary->buffer == nullptr) {
+                s->primary->buffer = FakeDSound::Buffer(0);
             }
         }
         Run(&originals, &cleanup);
@@ -686,8 +685,8 @@ int CompareOpenOnce(test::Context& ctx, const Functions& ours, std::uint32_t for
     FakeDSound quiet(1, {0});
     quiet.Install();
     for (CSoundData* s : {a, b}) {
-        if (s->primary != nullptr && static_cast<framework::CDirectSoundBuffer*>(s->primary)->buffer == nullptr) {
-            static_cast<framework::CDirectSoundBuffer*>(s->primary)->buffer = FakeDSound::Buffer(0);
+        if (s->primary != nullptr && s->primary->buffer == nullptr) {
+            s->primary->buffer = FakeDSound::Buffer(0);
         }
         s->vtable = vtables::kCSoundData;
         g_directSound = s;

@@ -358,7 +358,7 @@ Outcome RunOnStart(const Case& c, OnStartFn onStart, std::uint8_t* buffer) {
         }
     }
     thread->world = world;
-    thread->timer = objects + kTimer;
+    thread->timer = reinterpret_cast<framework::CTimer*>(objects + kTimer);
     thread->draw_request_event = reinterpret_cast<game::framework::CEvent*>(objects + kEvent);
     thread->toNet = reinterpret_cast<MessageQueue*>(objects + 0x700);
     thread->setup_3a8 = 0x3a8;

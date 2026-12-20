@@ -74,6 +74,7 @@
 #include "game/logic/message_queue.h"
 #include "game/debug_log.h"
 #include "game/framework/exception_strings.h"
+#include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/layout.h"
@@ -289,7 +290,7 @@ void WaitForTick(CLogicThread* self) {
     g_fastForwarding = 0;
     self->world->camera_drawn_x = kCameraNotDrawn;
     self->world->camera_drawn_y = kCameraNotDrawn;
-    WaitOn(static_cast<framework::CWaitable*>(self->timer), kWaitLogicTimer);
+    WaitOn(self->timer, kWaitLogicTimer);
 }
 
 // 6. While the world updates are off: paused, and the UI shows why.
@@ -733,7 +734,8 @@ StepOutcome RunStep(const StepCase& c, StepFn step, std::uint8_t* buffer) {
     *timer = const_cast<void**>(g_fakeWaitVtable);
     *lock = const_cast<void**>(g_fakeWaitVtable);
     *reinterpret_cast<void**>(&thread->wait_set) = const_cast<void**>(g_fakeWaitVtable);
-    thread->timer = c.timerIsWaitSet ? static_cast<void*>(&thread->wait_set) : static_cast<void*>(timer);
+    thread->timer = reinterpret_cast<framework::CTimer*>(c.timerIsWaitSet ? static_cast<void*>(&thread->wait_set)
+                                                                          : static_cast<void*>(timer));
     thread->draw_request_event = reinterpret_cast<game::framework::CEvent*>(
         c.requestIsWaitSet ? static_cast<void*>(&thread->wait_set) : static_cast<void*>(lock));
     thread->toNet = reinterpret_cast<MessageQueue*>(objects + 0x20);

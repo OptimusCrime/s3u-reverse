@@ -13,6 +13,8 @@
 
 namespace s3re::thirdparty {
 
+struct InflateBlocks;
+
 #pragma pack(push, 1)
 
 // inftrees.h's inflate_huft, 8 bytes: one Huffman table entry.
@@ -30,7 +32,7 @@ struct InflateState {
     std::uint32_t sub[2];  // 0x04 sub.method, sub.check.was / need, sub.marker
     std::int32_t nowrap;   // 0x0c no zlib header and check
     std::uint32_t wbits;   // 0x10
-    void* blocks;          // 0x14 inflate_blocks_state
+    InflateBlocks* blocks;  // 0x14 inflate_blocks_state
 };
 static_assert(sizeof(InflateState) == 0x18);
 
@@ -44,7 +46,7 @@ struct InflateBlocks {
     std::uint32_t last;     // 0x18 the current block is the last one
     std::uint32_t bitk;     // 0x1c bits in the bit buffer
     std::uint32_t bitb;     // 0x20 bit buffer
-    void* hufts;            // 0x24 space for the dynamic trees (1440 entries)
+    InflateHuft* hufts;     // 0x24 space for the dynamic trees (1440 entries)
     std::uint8_t* window;   // 0x28 sliding window
     std::uint8_t* end;      // 0x2c one past the window
     std::uint8_t* read;     // 0x30 window read pointer

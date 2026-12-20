@@ -35,6 +35,7 @@ namespace s3re::thirdparty {
 struct PngStruct;
 struct PngInfo;
 struct PngRowInfo;
+struct PngColor;
 struct PngColor8;
 struct PngColor16;
 struct PngText;
@@ -66,7 +67,7 @@ void __cdecl png_do_bgr(PngRowInfo* info, std::uint8_t* row);
 void __cdecl png_do_dither(PngRowInfo* info, std::uint8_t* row, const std::uint8_t* paletteLookup,
                            const std::uint8_t* ditherLookup);
 void __cdecl png_do_expand(PngRowInfo* info, std::uint8_t* row, const PngColor16* trans);
-void __cdecl png_do_expand_palette(PngRowInfo* info, std::uint8_t* row, const void* palette, const std::uint8_t* trans,
+void __cdecl png_do_expand_palette(PngRowInfo* info, std::uint8_t* row, const PngColor* palette, const std::uint8_t* trans,
                                    std::int32_t numTrans);
 void __cdecl png_do_gamma(PngRowInfo* info, std::uint8_t* row, std::uint8_t* gammaTable, std::uint16_t** gamma16Table,
                           std::int32_t gammaShift);
@@ -88,7 +89,7 @@ void __cdecl png_format_buffer(PngStruct* png, char* buffer, const char* message
 std::uint32_t __cdecl png_get_IHDR(PngStruct* png, const PngInfo* info, std::uint32_t* width, std::uint32_t* height,
                                    std::int32_t* bitDepth, std::int32_t* colorType, std::int32_t* interlace,
                                    std::int32_t* compression, std::int32_t* filter);
-std::uint32_t __cdecl png_get_PLTE(PngStruct* png, const PngInfo* info, void** palette, std::int32_t* count);
+std::uint32_t __cdecl png_get_PLTE(PngStruct* png, const PngInfo* info, PngColor** palette, std::int32_t* count);
 void* __cdecl png_get_io_ptr(PngStruct* png);
 std::uint32_t __cdecl png_get_uint_32(const std::uint8_t* bytes);
 void __cdecl png_handle_IEND(PngStruct* png, PngInfo* info, std::uint32_t length);
@@ -127,7 +128,7 @@ void __cdecl png_reset_crc(PngStruct* png);
 void __cdecl png_set_IHDR(PngStruct* png, PngInfo* info, std::uint32_t width, std::uint32_t height,
                           std::int32_t bitDepth, std::int32_t colorType, std::int32_t interlace,
                           std::int32_t compression, std::int32_t filter);
-void __cdecl png_set_PLTE(PngStruct* png, PngInfo* info, void* palette, std::int32_t count);
+void __cdecl png_set_PLTE(PngStruct* png, PngInfo* info, PngColor* palette, std::int32_t count);
 void __cdecl png_set_bKGD(PngStruct* png, PngInfo* info, const PngColor16* colour);
 void __cdecl png_set_bgr(PngStruct* png);
 void __cdecl png_set_cHRM(PngStruct* png, PngInfo* info, double whiteX, double whiteY, double redX, double redY,

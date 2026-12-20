@@ -11,6 +11,7 @@ namespace s3re::thirdparty {
 
 // The classes' virtual functions, in the order of their vtables.
 struct CDataSource;
+struct CBmp;
 struct BmpVirtuals {
     virtual std::uint32_t DeletingDestructor(std::uint32_t flags) = 0;  // +0x00
     virtual std::uint32_t Create(std::int32_t width, std::int32_t height, std::uint32_t bpp, std::uint32_t alpha) = 0;  // +0x04
@@ -29,8 +30,8 @@ struct FileSourceVirtuals {
 };
 struct PicDecoderVirtuals {
     virtual std::uint32_t DeletingDestructor(std::uint32_t flags) = 0;  // +0x00
-    virtual void MakeBmpFromFile(const char* name, void* bitmap, std::int32_t bppWanted) = 0;  // +0x04
-    virtual void MakeBmp(void* source, void* bitmap, std::int32_t bppWanted) = 0;              // +0x08
+    virtual void MakeBmpFromFile(const char* name, CBmp* bitmap, std::int32_t bppWanted) = 0;  // +0x04
+    virtual void MakeBmp(void* source, CBmp* bitmap, std::int32_t bppWanted) = 0;             // +0x08
     virtual void DoDecode() = 0;                                        // +0x0c
 };
 struct TextExceptionVirtuals {
@@ -42,7 +43,7 @@ struct TextExceptionVirtuals {
 struct CPicDecoder {
     const std::uintptr_t* vtable;  // 0x00
     CDataSource* source;                  // 0x04 the CDataSource
-    void* bitmap;                  // 0x08 the CBmp
+    CBmp* bitmap;                  // 0x08
     void* palette;                 // 0x0c
     std::int32_t dest_bpp;         // 0x10
     std::int32_t busy;             // 0x14

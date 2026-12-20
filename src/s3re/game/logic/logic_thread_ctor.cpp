@@ -163,7 +163,7 @@ void ConstructRest(CLogicThread* self) {
     self->vtable = vtables::kCLogicThread;
     self->handle.vtable = vtables::kCLogicThread_sub4;
     void* const block = msvc6::GameOperatorNew(kTimerBytes);
-    void* timer = nullptr;
+    framework::CTimer* timer = nullptr;
     if (block != nullptr) {
         __try {
             timer = S3RE_CALL(kTimerConstruct, Win32_CTimer_Construct)(static_cast<framework::CTimer*>(block), nullptr, 0);
@@ -412,13 +412,14 @@ Run RunConstructor(LogicThreadConstructFn fn, const std::vector<std::uint8_t>& s
         run.thrown = CallGuarded(fn, self, &result) ? 1 : 0;
     }
     run.eax = run.thrown != 0 ? 0 : Rel(result);
-    void* timer = self->timer;
+    framework::CTimer* timer = self->timer;
     run.timerOk = timer != nullptr;
     if (timer != nullptr && run.thrown == 0) {
         msvc6::GameOperatorDelete(timer);
-        self->timer = reinterpret_cast<void*>(static_cast<std::uintptr_t>(0x7f000000u));
+        self->timer = reinterpret_cast<framework::CTimer*>(static_cast<std::uintptr_t>(0x7f000000u));
     } else if (timer != nullptr) {
-        self->timer = reinterpret_cast<void*>(static_cast<std::uintptr_t>(0x7f000000u));  // (left allocated)
+        self->timer =
+            reinterpret_cast<framework::CTimer*>(static_cast<std::uintptr_t>(0x7f000000u));  // (left allocated)
     }
     g_recorder = nullptr;
     buffer[kChatAllocatorOffset] = 0;  // (uninitialized in the original)

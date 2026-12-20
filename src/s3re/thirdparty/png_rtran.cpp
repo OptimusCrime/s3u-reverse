@@ -218,7 +218,7 @@ void __cdecl png_do_read_transformations(PngStruct* png) {
     // changes them.)
     if ((t & kPngExpand) != 0) {
         if (info->color_type == kPngColorTypePalette) {
-            S3RE_CALL(kDoExpandPalette, png_do_expand_palette)(info, row(), static_cast<const void*>(png->palette),
+            S3RE_CALL(kDoExpandPalette, png_do_expand_palette)(info, row(), png->palette,
                                                                static_cast<const std::uint8_t*>(png->trans),
                                                                static_cast<std::uint32_t>(png->num_trans));
         } else {

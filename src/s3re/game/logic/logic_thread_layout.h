@@ -119,7 +119,7 @@ struct CLogicThread : framework::CGameThread {
     std::uint32_t granted_step;  // +0x3b4 the last step the network allowed (StepGrant message)
     std::uint8_t setup_3b8;    // +0x3b8 Setup argument 4 (a byte; meaning unknown)
     std::uint8_t unk3b9[3];
-    void* timer;               // +0x3bc the Win32::CTimer of the 64 ms ticks (vtable slot 0: Wait(timeout, throw))
+    framework::CTimer* timer;  // +0x3bc the Win32::CTimer of the 64 ms ticks (vtable slot 0: Wait(timeout, throw))
     MessageQueue* ui_events;   // +0x3c0 Setup argument 1: the input events from the draw thread (ProcessEvents pops them, 5 dwords each)
     MessageQueue* toNet;       // +0x3c4 logic -> network (0x20 step and 0x21 command messages)
     MessageQueue* fromNet;     // +0x3c8 network -> logic (the replies)
