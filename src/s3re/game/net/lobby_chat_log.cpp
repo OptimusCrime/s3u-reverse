@@ -330,10 +330,10 @@ enum class StampStart { Default, Tidy };
 // "<stamp> [<group>] <sender>: <text>" (or " [whispered]: ") with the time
 // `now` (0x5cc2f5..0x5cc770; ToggleChatLog 0x5c9740..0x5c9bd7).
 template <class Message>
-void WriteLine(Cleanups& c, std::uint32_t stream, Message message, const std::uint32_t* now, StampStart start,
+void WriteLine(Cleanups& c, std::uint32_t stream, Message message, const std::int32_t* now, StampStart start,
                const String* groupName, const String* sender, bool whispered) {
     const msvc6::Msvc6Tm* const calendar =
-        S3RE_CALL(kLocaltime, msvc6::HostCrt_Localtime)(reinterpret_cast<const std::int32_t*>(now));
+        S3RE_CALL(kLocaltime, msvc6::HostCrt_Localtime)(now);
     const char* const asctime = S3RE_CALL(kAsctime, msvc6::HostCrt_Asctime)(calendar);
     String stamp{};
     const std::uint8_t allocator = 0;
@@ -410,8 +410,8 @@ void __fastcall LobbyClient_CLobbySession_AddChatMessage(LobbySession* self, voi
         if (session->chatLogEnabled != 0) {
             const std::uint32_t stream = StreamOf(session);
             OpenIfClosed(stream);
-            std::uint32_t now = 0;
-            S3RE_CALL(kTime, msvc6::HostCrt_Time)(reinterpret_cast<std::int32_t*>(&now));
+            std::int32_t now = 0;  // a time_t
+            S3RE_CALL(kTime, msvc6::HostCrt_Time)(&now);
             const bool whispered =
                 (message->GetUnk1c() & 1) != 0;
             WriteLine(c, stream, theMessage, &now, StampStart::Default, &groupName, &sender, whispered);
@@ -468,8 +468,8 @@ lobby::ChatMessage* BacklogAt(LobbySession* session, std::uint32_t i) {
 // 0x5c91ab..0x5c9c0e: the backlog to the stream, then emptied.
 void FlushBacklog(Cleanups& c, LobbySession* session, String* groupName, String* sender) {
     const std::uint32_t stream = StreamOf(session);
-    std::uint32_t now = 0;
-    S3RE_CALL(kTime, msvc6::HostCrt_Time)(reinterpret_cast<std::int32_t*>(&now));
+    std::int32_t now = 0;  // a time_t
+    S3RE_CALL(kTime, msvc6::HostCrt_Time)(&now);
     EndLine(Put(stream, texts::kBacklogStart.c_str()));
     VectorBase* const backlog = BacklogOf(session);
     for (std::uint32_t i = 0; i < (backlog->length > kBacklogLines ? kBacklogLines : backlog->length); ++i) {

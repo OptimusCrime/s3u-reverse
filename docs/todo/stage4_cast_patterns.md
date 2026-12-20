@@ -248,6 +248,27 @@ Ranked by functions that become clean per unit of risk and work.
    call" (GameOperatorDelete 18, MakeEffect 13, Lobby_EqualField4 7,
    HostCrt_Localtime 6, Win32_CObject_Construct 6, ...). About +1.5 %,
    spread over many small `retype.py` specs.
+   First pass (2026-12-20): the 13 map effect builders
+   `MapEffect_Make_5439xx..543f70` take the start tick in EDX; their
+   EDX parameter is `std::uint32_t tick` now (retype.py, 30
+   declarations), so `MakeEffect(self, tick, ...)` needs no cast and the
+   callers' `Edx()` / `Tick()` helpers (map_effects, map_effect_spawns,
+   spell_goods) and the casts in spell_units / spell_effects /
+   spells_land are gone; the callers that passed `nullptr` pass 0. The
+   time_t locals of console_on_start (BuildTestRunText) and lobby_chat_log
+   (`now`, WriteLine's parameter) are `std::int32_t`, so `HostCrt_Time` /
+   `HostCrt_Localtime` take them without a cast. Measure 81.68 % ->
+   81.90 % (10155 -> 10152 functions, 8295 -> 8315 clean, casts 2446 ->
+   2421). Left, by callee: `GameOperatorDelete` (callers that hold the
+   block as a number: per file), `Lobby_EqualField4` (0x606ac0 is a
+   folded id getter on several classes: typed aliases per class, as in
+   sweep 4), `Win32_CObject_Construct` / `_Destroy` (the classes have no
+   `CObject` base yet: sweep 7), the save header's `save_time` (a time_t
+   kept as `std::uint32_t`; map_select_fill_list appends it to a
+   `std::uint32_t` vector, so retyping it needs that vector too) and the
+   `localtime` results kept as numbers, `Host_Ostream_Write` /
+   `Host_Istream_Read`, `Crt_wcslen`, `__movsd`/`memcpy` (byte copies of
+   typed records), and the long tail of one or two casts per callee.
 6. **Typed fields** (field read as another type, function address as
    data, vector elements): `infer2.py --fields` with hints, typed
    function-pointer fields (blitters, CRT handlers). About +1 %.

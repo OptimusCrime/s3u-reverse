@@ -85,7 +85,7 @@ namespace s3re::game {
 // map/map.cpp
 // map/map.cpp
 // environment/map_effects.cpp
-layout::MapEffect* __fastcall MapEffect_Make_543930(layout::MapEffect* self, void*, std::uint32_t a0, std::uint32_t a1,
+layout::MapEffect* __fastcall MapEffect_Make_543930(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
                                        std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
 // environment/map_effects.cpp
 
@@ -142,8 +142,7 @@ void SpawnEffect(CGameData* world, U kind, U x, U y, U graphics, U tick) {
     const U sy = world->TileScreenY(x, y);
     const U sx = world->TileScreenX(x, y);
     MapEffect effect;
-    S3RE_CALL(kMakeEffect, MapEffect_Make_543930)(&effect, reinterpret_cast<void*>(static_cast<std::uintptr_t>(tick)),
-                                                  kind, sx, sy, x, y, graphics);
+    S3RE_CALL(kMakeEffect, MapEffect_Make_543930)(&effect, tick, kind, sx, sy, x, y, graphics);
     world->map_effects.Add(&effect);
 }
 

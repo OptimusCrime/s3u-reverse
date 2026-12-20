@@ -66,29 +66,29 @@ std::uint32_t __fastcall MapEffects_Spawn_545860(MapEffectTable* self, void* edx
                                                  std::uint32_t a3, std::uint32_t a4, std::uint32_t a5,
                                                  std::uint32_t a6, std::uint32_t a7, std::uint32_t a8,
                                                  std::uint32_t a9);
-layout::MapEffect* __fastcall MapEffect_Make_543930(MapEffect* self, void* edx, std::uint32_t, std::uint32_t, std::uint32_t,
+layout::MapEffect* __fastcall MapEffect_Make_543930(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t, std::uint32_t,
                                        std::uint32_t, std::uint32_t, std::uint32_t);
-layout::MapEffect* __fastcall MapEffect_Make_543a10(MapEffect* self, void* edx, std::uint32_t, std::uint32_t, std::uint32_t,
+layout::MapEffect* __fastcall MapEffect_Make_543a10(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t, std::uint32_t,
                                        std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
                                        std::uint32_t, std::uint32_t);
-layout::MapEffect* __fastcall MapEffect_Make_543aa0(MapEffect* self, void* edx, std::uint32_t, std::uint32_t, std::uint32_t,
+layout::MapEffect* __fastcall MapEffect_Make_543aa0(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t, std::uint32_t,
                                        std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
                                        std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
-layout::MapEffect* __fastcall MapEffect_Make_543b40(MapEffect* self, void* edx, std::uint32_t, std::uint32_t, std::uint32_t,
+layout::MapEffect* __fastcall MapEffect_Make_543b40(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t, std::uint32_t,
                                        std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
-layout::MapEffect* __fastcall MapEffect_Make_543bc0(MapEffect* self, void* edx, std::uint32_t, std::uint32_t, std::uint32_t,
+layout::MapEffect* __fastcall MapEffect_Make_543bc0(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t, std::uint32_t,
                                        std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
                                        std::uint32_t, std::uint32_t);
-layout::MapEffect* __fastcall MapEffect_Make_543c40(MapEffect* self, void* edx, std::uint32_t, std::uint32_t, std::uint32_t,
+layout::MapEffect* __fastcall MapEffect_Make_543c40(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t, std::uint32_t,
                                        std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
                                        std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
-layout::MapEffect* __fastcall MapEffect_Make_543d60(MapEffect* self, void* edx, std::uint32_t, std::uint32_t, std::uint32_t,
+layout::MapEffect* __fastcall MapEffect_Make_543d60(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t, std::uint32_t,
                                        std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
                                        std::uint32_t, std::uint32_t);
-layout::MapEffect* __fastcall MapEffect_Make_543df0(MapEffect* self, void* edx, std::uint32_t, std::uint32_t, std::uint32_t,
+layout::MapEffect* __fastcall MapEffect_Make_543df0(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t, std::uint32_t,
                                        std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
                                        std::uint32_t, std::uint32_t, std::uint32_t);
-layout::MapEffect* __fastcall MapEffect_Make_543f70(MapEffect* self, void* edx, std::uint32_t, std::uint32_t, std::uint32_t);
+layout::MapEffect* __fastcall MapEffect_Make_543f70(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t, std::uint32_t);
 
 namespace {
 
@@ -120,10 +120,6 @@ static_assert(kArrowGraphics == 0x10064 && kProjectile1Graphics == 0x160008 && k
 // projectiles, a high one for 0x5458d0.
 constexpr std::int32_t kFlatArcDivisor = 12000;
 constexpr std::int32_t kHighArcDivisor = 1500;
-
-void* Edx(U value) {
-    return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value));
-}
 
 // Signed division by 256 rounding towards zero (cdq; and edx, 0xff; add;
 // sar 8) of a 32-bit product that wraps like the original's.
@@ -191,12 +187,12 @@ U ThreeStages(MapEffectTable* self, U tick, const Flight& f, U g, U a2, U a3, U 
     const U p1y = Div256(f.dy * 64) - lift + a3, p2y = Div256(f.dy * 192) - lift + a3;
     const U t1 = Div256(f.time * 64);
     MapEffect effect;
-    MapEffect_Make_543a10(&effect, Edx(tick), t1, a2, a3, p1x, p1y, a4, a5, g, 0, 1);
+    MapEffect_Make_543a10(&effect, tick, t1, a2, a3, p1x, p1y, a4, a5, g, 0, 1);
     MapEffects_Add(self, nullptr, &effect);
-    MapEffect_Make_543aa0(&effect, Edx(tick + t1), Div256(f.time * 128), p1x, p1y, p2x, p2y, Div256(f.arc * 196), a4,
+    MapEffect_Make_543aa0(&effect, tick + t1, Div256(f.time * 128), p1x, p1y, p2x, p2y, Div256(f.arc * 196), a4,
                           a5, a8, a9, g, 1, 1);
     MapEffects_Add(self, nullptr, &effect);
-    MapEffect_Make_543a10(&effect, Edx(tick + Div256(f.time * 192)), Div256(f.time * 50), p2x, p2y, a6, a7, a8, a9, g,
+    MapEffect_Make_543a10(&effect, tick + Div256(f.time * 192), Div256(f.time * 50), p2x, p2y, a6, a7, a8, a9, g,
                           2, 1);
     return MapEffects_Add(self, nullptr, &effect);
 }
@@ -204,11 +200,11 @@ U ThreeStages(MapEffectTable* self, U tick, const Flight& f, U g, U a2, U a3, U 
 // The start, end and impact effects after a flight.
 void EndEffects(MapEffectTable* self, U tick, U time, U startKind, U endKind, U a2, U a3, U a6, U a7, U a8, U a9) {
     MapEffect effect;
-    MapEffect_Make_543f70(&effect, Edx(tick), a2, a3, startKind);
+    MapEffect_Make_543f70(&effect, tick, a2, a3, startKind);
     MapEffects_Add(self, nullptr, &effect);
-    MapEffect_Make_543f70(&effect, Edx(tick + time), a6, a7, endKind);
+    MapEffect_Make_543f70(&effect, tick + time, a6, a7, endKind);
     MapEffects_Add(self, nullptr, &effect);
-    MapEffect_Make_543930(&effect, Edx(tick + time), 9, a6, a7, a8, a9 + 3, kImpactGraphics);
+    MapEffect_Make_543930(&effect, tick + time, 9, a6, a7, a8, a9 + 3, kImpactGraphics);
     MapEffects_Add(self, nullptr, &effect);
 }
 
@@ -328,12 +324,12 @@ std::uint32_t __fastcall MapEffects_SpawnProjectile0(MapEffectTable* self, void*
     const U p1y = Div256(f.dy * 64) - lift + a3, p2y = Div256(f.dy * 192) - lift + a3;
     const U t1 = Div256(f.time * 64);
     MapEffect effect;
-    MapEffect_Make_543a10(&effect, Edx(tick), t1, a2, a3, p1x, p1y, a4, a5, kProjectile0Graphics, 0, 12);
+    MapEffect_Make_543a10(&effect, tick, t1, a2, a3, p1x, p1y, a4, a5, kProjectile0Graphics, 0, 12);
     MapEffects_Add(self, nullptr, &effect);
-    MapEffect_Make_543c40(&effect, Edx(tick + t1), Div256(f.time * 128), p1x, p1y, p2x, p2y, Div256(f.arc * 80), a4,
+    MapEffect_Make_543c40(&effect, tick + t1, Div256(f.time * 128), p1x, p1y, p2x, p2y, Div256(f.arc * 80), a4,
                           a5, a8, a9, kProjectile0Graphics, 12);
     MapEffects_Add(self, nullptr, &effect);
-    MapEffect_Make_543a10(&effect, Edx(tick + Div256(f.time * 192)), t1, p2x, p2y, a6, a7, a8, a9,
+    MapEffect_Make_543a10(&effect, tick + Div256(f.time * 192), t1, p2x, p2y, a6, a7, a8, a9,
                           kProjectile0Graphics, 0, 12);
     MapEffects_Add(self, nullptr, &effect);
     EndEffects(self, tick, f.time, 84, 88, a2, a3, a6, a7, a8, a9);  // kinds 0x54, 0x58
@@ -347,7 +343,7 @@ std::uint32_t __fastcall MapEffects_SpawnProjectile2(MapEffectTable* self, void*
     const U tick = a1 + 8;
     const Flight f = MakeFlight(a2, a3, a6, a7, kFlatArcDivisor, g_flightFactor2);
     MapEffect effect;
-    MapEffect_Make_543c40(&effect, Edx(tick), f.time, a2, a3, a6, a7, f.arc, a4, a5, a8, a9, kProjectile2Graphics, 12);
+    MapEffect_Make_543c40(&effect, tick, f.time, a2, a3, a6, a7, f.arc, a4, a5, a8, a9, kProjectile2Graphics, 12);
     MapEffects_Add(self, nullptr, &effect);
     EndEffects(self, tick, f.time, 86, 90, a2, a3, a6, a7, a8, a9);  // kinds 0x56, 0x5a
     return f.time + 8;
@@ -409,20 +405,20 @@ void __fastcall MapEffects_Spawn_544630(MapEffectTable* self, void*, U a1, U a2,
     const U i = a3 + 2 * a2;
     const U frames = kWorkFrames[i], start = kWorkStart[i], graphics = kWorkGraphics[i];
     MapEffect effect;
-    MapEffect_Make_543b40(&effect, nullptr, a4, a1 + start, frames, a5, a6, a7, a8, graphics);
+    MapEffect_Make_543b40(&effect, 0, a4, a1 + start, frames, a5, a6, a7, a8, graphics);
     MapEffects_Add(self, nullptr, &effect);
     const U second = a1 + start + frames;
-    MapEffect_Make_543bc0(&effect, nullptr, a4, second, kWorkKinds[i], a5, a6, a7, a8, graphics, frames - 1, 1);
+    MapEffect_Make_543bc0(&effect, 0, a4, second, kWorkKinds[i], a5, a6, a7, a8, graphics, frames - 1, 1);
     MapEffects_Add(self, nullptr, &effect);
     const U x = AddOffset(a5, kWorkOffsets[i][0]), y = AddOffset(a6, kWorkOffsets[i][1]);
     const U delay = kWorkSparkDelay[i];
     const U spark = start - delay + a1;
-    MapEffect_Make_543bc0(&effect, nullptr, a4, spark, kSparkFadeTicks, x, y, a7, a8, kSparkGraphics, 0, 6);
+    MapEffect_Make_543bc0(&effect, 0, a4, spark, kSparkFadeTicks, x, y, a7, a8, kSparkGraphics, 0, 6);
     MapEffects_Add(self, nullptr, &effect);
-    MapEffect_Make_543df0(&effect, nullptr, a4, spark + kSparkFadeTicks, delay + frames - 2 * kSparkFadeTicks, 48, x,
+    MapEffect_Make_543df0(&effect, 0, a4, spark + kSparkFadeTicks, delay + frames - 2 * kSparkFadeTicks, 48, x,
                           y, a7, a8, kSparkGraphics, 6, 24);
     MapEffects_Add(self, nullptr, &effect);
-    MapEffect_Make_543bc0(&effect, nullptr, a4, second - kSparkFadeTicks, kSparkFadeTicks, x, y, a7, a8,
+    MapEffect_Make_543bc0(&effect, 0, a4, second - kSparkFadeTicks, kSparkFadeTicks, x, y, a7, a8,
                           kSparkGraphics, 30, 6);
     MapEffects_Add(self, nullptr, &effect);
 }
@@ -435,18 +431,18 @@ void __fastcall MapEffects_Spawn_5449f0(MapEffectTable* self, void*, U a1, U a2,
     const U x = AddOffset(a5, kToolOffsets[i][0]), y = AddOffset(a6, kToolOffsets[i][1]);
     MapEffect effect;
     if (static_cast<std::int32_t>(a3) < 2) {
-        MapEffect_Make_543d60(&effect, nullptr, a4, a1 + kToolStart[i], kToolDelay[i], 80, x, y, a7, a8, kToolGraphics,
+        MapEffect_Make_543d60(&effect, 0, a4, a1 + kToolStart[i], kToolDelay[i], 80, x, y, a7, a8, kToolGraphics,
                               40);
         MapEffects_Add(self, nullptr, &effect);
         return;
     }
     const U start = a1 + kToolStart[i];
-    MapEffect_Make_543bc0(&effect, nullptr, a4, start, kSparkFadeTicks, x, y, a7, a8, kSparkGraphics, 0, 6);
+    MapEffect_Make_543bc0(&effect, 0, a4, start, kSparkFadeTicks, x, y, a7, a8, kSparkGraphics, 0, 6);
     MapEffects_Add(self, nullptr, &effect);
-    MapEffect_Make_543df0(&effect, nullptr, a4, start + kSparkFadeTicks, kToolDelay[i] - 2 * kSparkFadeTicks, 72, x,
+    MapEffect_Make_543df0(&effect, 0, a4, start + kSparkFadeTicks, kToolDelay[i] - 2 * kSparkFadeTicks, 72, x,
                           y, a7, a8, kSparkGraphics, 6, 24);
     MapEffects_Add(self, nullptr, &effect);
-    MapEffect_Make_543bc0(&effect, nullptr, a4, kToolStart[i] + kToolDelay[i] + a1 - kSparkFadeTicks, kSparkFadeTicks,
+    MapEffect_Make_543bc0(&effect, 0, a4, kToolStart[i] + kToolDelay[i] + a1 - kSparkFadeTicks, kSparkFadeTicks,
                           x, y, a7, a8, kSparkGraphics, 30, 6);
     MapEffects_Add(self, nullptr, &effect);
 }

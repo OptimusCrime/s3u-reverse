@@ -97,9 +97,9 @@ namespace s3re::game {
 // map/map.cpp
 // map/map.cpp
 // environment/map_effects.cpp
-layout::MapEffect* __fastcall MapEffect_Make_543930(layout::MapEffect* self, void*, std::uint32_t a0, std::uint32_t a1,
+layout::MapEffect* __fastcall MapEffect_Make_543930(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
                                        std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
-layout::MapEffect* __fastcall MapEffect_Make_543f70(layout::MapEffect* self, void*, std::uint32_t a0, std::uint32_t a1,
+layout::MapEffect* __fastcall MapEffect_Make_543f70(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
                                        std::uint32_t a2);  // environment/map_effects.cpp
 // environment/map_effects.cpp
 void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file,
@@ -256,7 +256,7 @@ void AddMovingEffect(CGameData* world, U x, U y, U delay, U a0, U graphics) {
     const U sy = world->TileScreenY(x, y);
     const U sx = world->TileScreenX(x, y);
     MapEffect effect;
-    void* const tick = reinterpret_cast<void*>(static_cast<std::uintptr_t>(g_gameTick + delay));
+    const std::uint32_t tick = g_gameTick + delay;
     S3RE_CALL(kMakeMoving, MapEffect_Make_543930)(&effect, tick, a0, sx, sy, x, y, graphics);
     world->map_effects.Add(&effect);
 }
@@ -265,7 +265,7 @@ void AddStationaryEffect(CGameData* world, U x, U y, U delay, U kind) {
     const U sy = world->TileScreenY(x, y);
     const U sx = world->TileScreenX(x, y);
     MapEffect effect;
-    void* const tick = reinterpret_cast<void*>(static_cast<std::uintptr_t>(g_gameTick + delay));
+    const std::uint32_t tick = g_gameTick + delay;
     S3RE_CALL(kMakeStationary, MapEffect_Make_543f70)(&effect, tick, sx, sy, kind);
     world->map_effects.Add(&effect);
 }

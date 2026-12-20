@@ -43,12 +43,12 @@ std::uint32_t __fastcall CGameData_TileScreenX(CGameData* world, void*, std::uin
 // map/map.cpp
 std::uint32_t __fastcall CGameData_TileScreenY(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
 // environment/map_effects.cpp
-layout::MapEffect* __fastcall MapEffect_Make_543930(layout::MapEffect* self, void*, std::uint32_t a0, std::uint32_t a1,
+layout::MapEffect* __fastcall MapEffect_Make_543930(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
                                        std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
-layout::MapEffect* __fastcall MapEffect_Make_543e80(layout::MapEffect* self, void*, std::uint32_t a0, std::uint32_t a1,
+layout::MapEffect* __fastcall MapEffect_Make_543e80(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
                                        std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5,
                                        std::uint32_t a6);  // environment/map_effects.cpp
-layout::MapEffect* __fastcall MapEffect_Make_543f70(layout::MapEffect* self, void*, std::uint32_t a0, std::uint32_t a1,
+layout::MapEffect* __fastcall MapEffect_Make_543f70(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
                                        std::uint32_t a2);  // environment/map_effects.cpp
 // environment/map_effects.cpp
 std::uint32_t __fastcall MapEffects_Add(layout::MapEffectTable* self, void*, const layout::MapEffect* effect);
@@ -167,7 +167,7 @@ void __fastcall CGameData_SpawnSpellEffects(CGameData* world, void*, U, std::int
         const Step& s = steps.steps[i];
         const U sy = screenY(world, nullptr, static_cast<U>(x + s.sy_dx), static_cast<U>(y + s.sy_dy));
         const U sx = screenX(world, nullptr, static_cast<U>(x + s.sx_dx), static_cast<U>(y + s.sx_dy));
-        void* const tick = reinterpret_cast<void*>(static_cast<std::uintptr_t>(g_gameTick + s.delay));
+        const std::uint32_t tick = g_gameTick + s.delay;
         MapEffect effect;
         const U tx = static_cast<U>(x + s.dx);
         const U ty = static_cast<U>(y + s.dy);

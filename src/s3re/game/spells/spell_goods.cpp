@@ -81,9 +81,9 @@ namespace s3re::game {
 // map/map.cpp
 // map/map.cpp
 // environment/map_effects.cpp
-layout::MapEffect* __fastcall MapEffect_Make_543930(layout::MapEffect* self, void*, std::uint32_t a0, std::uint32_t a1,
+layout::MapEffect* __fastcall MapEffect_Make_543930(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
                                        std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
-layout::MapEffect* __fastcall MapEffect_Make_543f70(layout::MapEffect* self, void*, std::uint32_t a0, std::uint32_t a1,
+layout::MapEffect* __fastcall MapEffect_Make_543f70(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
                                        std::uint32_t a2);  // environment/map_effects.cpp
 // environment/map_effects.cpp
 void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file,
@@ -149,10 +149,6 @@ int CrtRand() {
     return static_cast<int>(S3RE_CALL(kCrtRand, msvc6::Crt_rand)());
 }
 
-void* Tick(U tick) {
-    return reinterpret_cast<void*>(static_cast<std::uintptr_t>(tick));
-}
-
 void AddEffect(CGameData* world, const MapEffect& effect) {
     world->map_effects.Add(&effect);
 }
@@ -163,7 +159,7 @@ void SpawnMovingEffect(CGameData* world, U kind, U x, U y, U graphics, U tick) {
     const U sy = world->TileScreenY(x, y);
     const U sx = world->TileScreenX(x, y);
     MapEffect effect;
-    S3RE_CALL(kMakeMoving, MapEffect_Make_543930)(&effect, Tick(tick), kind, sx, sy, x, y, graphics);
+    S3RE_CALL(kMakeMoving, MapEffect_Make_543930)(&effect, tick, kind, sx, sy, x, y, graphics);
     AddEffect(world, effect);
 }
 
@@ -171,7 +167,7 @@ void SpawnStationaryEffect(CGameData* world, U x, U y, U graphics, U tick) {
     const U sy = world->TileScreenY(x, y);
     const U sx = world->TileScreenX(x, y);
     MapEffect effect;
-    S3RE_CALL(kMakeStationary, MapEffect_Make_543f70)(&effect, Tick(tick), sx, sy, graphics);
+    S3RE_CALL(kMakeStationary, MapEffect_Make_543f70)(&effect, tick, sx, sy, graphics);
     AddEffect(world, effect);
 }
 
