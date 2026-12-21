@@ -276,7 +276,7 @@ void* __fastcall Win32_CWindow_GetWindowClass(s3re::game::framework::CWindowBase
     windowClass.procedure = kStaticWindowProc;
     windowClass.instance = g_app.get()->instance;
     windowClass.icon = g_importLoadIconA.get()(nullptr, kStandardResource);
-    windowClass.cursor = g_importLoadCursorA.get()(nullptr, reinterpret_cast<const char*>(kStandardResource));
+    windowClass.cursor = g_importLoadCursorA.get()(nullptr, MAKEINTRESOURCEA(kStandardResource));
     windowClass.background = kWindowBackground;
     windowClass.className = texts::kCWindowClassName.c_str();
     std::memcpy(out, &windowClass, sizeof(windowClass));

@@ -153,11 +153,11 @@ std::uint32_t __fastcall Win32_CEvent_Set(framework::CEvent* self, void* edx);
 std::uint32_t __fastcall Win32_CEvent_Reset(framework::CEvent* self, void* edx);
 void __fastcall Win32_CEvent_Pulse(framework::CEvent* self, void* edx);
 std::uint32_t __fastcall Win32_CSemaphore_Release(framework::CWaitable* self, void* edx, std::uint32_t count);
-void __fastcall Win32_CEvent_Create(framework::CEvent* self, void* edx, std::uint32_t security, std::uint32_t manualReset,
+void __fastcall Win32_CEvent_Create(framework::CEvent* self, void* edx, _SECURITY_ATTRIBUTES* security, std::uint32_t manualReset,
                                              std::uint32_t initialState, const char* name);
-std::uint32_t __fastcall Win32_CSemaphore_Create(framework::CWaitable* self, void* edx, std::uint32_t security, std::uint32_t initial,
+std::uint32_t __fastcall Win32_CSemaphore_Create(framework::CWaitable* self, void* edx, _SECURITY_ATTRIBUTES* security, std::uint32_t initial,
                                                  std::uint32_t maximum, const char* name);
-void __fastcall Win32_CMutex_Create(framework::CWaitable* self, void* edx, std::uint32_t security,
+void __fastcall Win32_CMutex_Create(framework::CWaitable* self, void* edx, _SECURITY_ATTRIBUTES* security,
                                              std::uint32_t initialOwner, const char* name);
 std::uint32_t __fastcall Win32_CWin32Waitable_Wait(framework::CWaitable* self, void* edx, std::uint32_t timeout,
                                                    std::uint32_t throwOnTimeout);
@@ -207,10 +207,10 @@ std::uint32_t __fastcall Win32_CSemaphore_Release(framework::CWaitable* self, vo
 S3RE_HOOK(0x0060c530, Win32_CEvent_Create,decltype(&Win32_CEvent_Create), Original_Win32_CEvent_Create, Win32_CEvent_Create);
 
 // Purpose: creates the Windows event of a CEvent.
-void __fastcall Win32_CEvent_Create(framework::CEvent* self, void* /*edx*/, std::uint32_t security,
+void __fastcall Win32_CEvent_Create(framework::CEvent* self, void* /*edx*/, _SECURITY_ATTRIBUTES* security,
                                              std::uint32_t manualReset, std::uint32_t initialState,
                                              const char* name) {
-    void* const handle = g_importCreateEventA.get()(reinterpret_cast<void*>(security), manualReset, initialState,
+    void* const handle = g_importCreateEventA.get()(security, manualReset, initialState,
                                                      name);
     KeepHandle(self, handle, texts::kVerifyEvent, kLineCreateEvent);
 }
@@ -220,9 +220,9 @@ S3RE_HOOK(0x0060c7a0, Win32_CSemaphore_Create, Member4Fn, Original_Win32_CSemaph
           Win32_CSemaphore_Create);
 
 // Purpose: creates the Windows semaphore of a CSemaphore.
-std::uint32_t __fastcall Win32_CSemaphore_Create(framework::CWaitable* self, void* /*edx*/, std::uint32_t security,
+std::uint32_t __fastcall Win32_CSemaphore_Create(framework::CWaitable* self, void* /*edx*/, _SECURITY_ATTRIBUTES* security,
                                                  std::uint32_t initial, std::uint32_t maximum, const char* name) {
-    void* const handle = g_importCreateSemaphoreA.get()(reinterpret_cast<void*>(security),
+    void* const handle = g_importCreateSemaphoreA.get()(security,
                                                          static_cast<std::int32_t>(initial),
                                                          static_cast<std::int32_t>(maximum),
                                                          name);
@@ -232,9 +232,9 @@ std::uint32_t __fastcall Win32_CSemaphore_Create(framework::CWaitable* self, voi
 S3RE_HOOK(0x0060ca30, Win32_CMutex_Create,decltype(&Win32_CMutex_Create), Original_Win32_CMutex_Create, Win32_CMutex_Create);
 
 // Purpose: creates the Windows mutex of a CMutex.
-void __fastcall Win32_CMutex_Create(framework::CWaitable* self, void* /*edx*/, std::uint32_t security,
+void __fastcall Win32_CMutex_Create(framework::CWaitable* self, void* /*edx*/, _SECURITY_ATTRIBUTES* security,
                                              std::uint32_t initialOwner, const char* name) {
-    void* const handle = g_importCreateMutexA.get()(reinterpret_cast<void*>(security), initialOwner,
+    void* const handle = g_importCreateMutexA.get()(security, initialOwner,
                                                      name);
     KeepHandle(self, handle, texts::kVerifyMutex, kLineCreateMutex);
 }

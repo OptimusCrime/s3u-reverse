@@ -81,6 +81,8 @@ EXCEPTION_HELPERS = {
     "AllocatedBufferArgument": "src/s3re/game/framework/win32_api_idioms.h",  # FormatMessage ALLOCATE_BUFFER's char**
     "WindowLongOf": "src/s3re/game/framework/win32_api_idioms.h",  # an object pointer stored as a window long
     "WindowLongObject": "src/s3re/game/framework/win32_api_idioms.h",  # the object pointer read back from a window long
+    "UntypedOutArgument": "src/s3re/game/framework/win32_api_idioms.h",  # a typed pointer given to an API's void** out parameter
+    "MessagePointer": "src/s3re/game/framework/win32_api_idioms.h",  # a pointer carried in a message's WPARAM/LPARAM
 }
 EXCEPTION_CALL = re.compile(r"(?<![\w.>])(?:\w+::)*(?:" + "|".join(EXCEPTION_HELPERS) + r")\s*(?:<[^;{}]*?>)?\s*\(")
 EXCEPTION_DEFINITION = re.compile(r"^[^;{}()]*\b(" + "|".join(EXCEPTION_HELPERS) + r")\s*\([^;{}]*\)\s*(?:noexcept\s*)?\{",

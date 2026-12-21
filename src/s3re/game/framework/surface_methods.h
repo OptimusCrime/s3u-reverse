@@ -11,7 +11,7 @@
 namespace s3re::game {
 
 s3re::game::framework::CSurface* __fastcall DirectX_CSurface_Construct(s3re::game::framework::CSurface* self, void* edx);
-std::int32_t __fastcall DirectX_CSurface_DDGetDC(s3re::game::framework::CSurface* self, void* edx, std::uint32_t dcOut);
+std::int32_t __fastcall DirectX_CSurface_DDGetDC(s3re::game::framework::CSurface* self, void* edx, s3re::game::ddraw::DeviceContext* dcOut);
 std::uint32_t __fastcall DirectX_CSurface_DDGetSurfaceDesc(s3re::game::framework::CSurface* self, void* edx);
 std::int32_t __fastcall DirectX_CSurface_DDRestore(s3re::game::framework::CSurface* self, void* edx);
 s3re::game::framework::CSurface* __fastcall DirectX_CSurface_DeletingDestroy(s3re::game::framework::CSurface* self, void* edx, std::uint32_t flags);
@@ -29,7 +29,7 @@ namespace s3re::game::framework {
 __forceinline s3re::game::framework::CSurface* CSurface::Construct() {
     return S3RE_CALL(0x005bf200, s3re::game::DirectX_CSurface_Construct)(this, nullptr);
 }
-__forceinline std::int32_t CSurface::DDGetDC(std::uint32_t dcOut) {
+__forceinline std::int32_t CSurface::DDGetDC(s3re::game::ddraw::DeviceContext* dcOut) {
     return S3RE_CALL(0x00419ae0, s3re::game::DirectX_CSurface_DDGetDC)(this, nullptr, dcOut);
 }
 __forceinline std::uint32_t CSurface::DDGetSurfaceDesc() {

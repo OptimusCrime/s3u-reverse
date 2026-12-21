@@ -236,7 +236,7 @@ using ddraw::SurfaceDesc;
 void CreateWithOwner(CSurface* surface, SurfaceDesc& desc) {
     CSimpleSurface& simple = static_cast<CSimpleSurface&>(*surface);
     simple.version = (simple.owner)
-                         ->DDCreateSurface(&desc, reinterpret_cast<void**>(&simple.createdInterface));
+                         ->DDCreateSurface(&desc, &simple.createdInterface);
 }
 
 // A non-zero pixel format goes into the description (DDSD_PIXELFORMAT).
@@ -327,7 +327,7 @@ S3RE_HOOK(0x005bec00, DirectX_CDirectDraw_Connect, decltype(&DirectX_CDirectDraw
 std::uint32_t __fastcall DirectX_CDirectDraw_Connect(framework::CDirectDraw* self, void* /*edx*/, const void* device) {
     CDirectDraw* const draw = self;
     std::int32_t hr = g_importCoCreateInstance.get()(&g_clsidDirectDraw, nullptr, kAllContexts, &g_iidDirectDraw2,
-                                                     reinterpret_cast<void**>(&draw->directDraw));
+                                                     framework::UntypedOutArgument(&draw->directDraw));
     ThrowIfDDFailed(hr, texts::kDDConnect1.c_str());
     auto* const directDraw = draw->directDraw;
     hr = directDraw->Initialize(device);
@@ -359,7 +359,7 @@ S3RE_HOOK(0x005bec80, DirectX_CDirectDraw_DDCreateSurface, decltype(&DirectX_CDi
 // Purpose: Creates a DirectDraw surface from a description and returns it
 // as an IDirectDrawSurface3 if the driver has that interface (version 3),
 // else as the plain IDirectDrawSurface (version 1).
-std::uint32_t __fastcall DirectX_CDirectDraw_DDCreateSurface(framework::CDirectDraw* self, void* /*edx*/, ddraw::SurfaceDesc* desc, void** out) {
+std::uint32_t __fastcall DirectX_CDirectDraw_DDCreateSurface(framework::CDirectDraw* self, void* /*edx*/, ddraw::SurfaceDesc* desc, ddraw::Surface** out) {
     auto* const directDraw = self->directDraw;
     // Out locals as the original's stack slots start (file comment).
     auto* created = reinterpret_cast<ddraw::Surface*>(desc);
@@ -376,7 +376,7 @@ std::uint32_t __fastcall DirectX_CDirectDraw_DDCreateSurface(framework::CDirectD
         ThrowIfDDFailed(hr, texts::kDDCreateSurface3.c_str());
         version = 3;
     }
-    *out = surface;
+    *out = static_cast<ddraw::Surface*>(surface);
     created->Release();
     return version;
 }

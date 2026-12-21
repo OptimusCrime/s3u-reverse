@@ -60,6 +60,7 @@
 //   EAX = the dictionary's pointer.
 
 #include "game/framework/thread_layout.h"
+#include "game/framework/win32_api_idioms.h"
 #include "game/call.h"
 #include "game/graphics/text_surface.h"
 
@@ -405,9 +406,8 @@ void __fastcall CTextSurface_Create(CTextSurface* self, void* /*edx*/, std::int3
     if (dc == nullptr) {
         ThrowVerify(texts::kDcNotNull, kLineGetDc, 0);
     }
-    surface->bitmap = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
-        g_importCreateDIBSection.get()(dc, &info, kDibRgbColours, reinterpret_cast<void**>(&surface->bits), nullptr,
-                                       0)));
+    surface->bitmap = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_importCreateDIBSection.get()(
+        dc, &info, kDibRgbColours, framework::UntypedOutArgument(&surface->bits), nullptr, 0)));
     if (surface->bitmap == 0) {
         ThrowVerify(texts::kBitmapNotNull, kLineCreateBitmap, 0);
     }

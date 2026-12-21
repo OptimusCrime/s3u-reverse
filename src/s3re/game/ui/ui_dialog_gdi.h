@@ -87,7 +87,7 @@ inline std::uint32_t Font(std::uint32_t index) { return S3RE_CALL(kDialogFont, D
 inline std::uint32_t Color(std::uint32_t index) { return S3RE_CALL(kDialogColor, Dialog_Color)(index); }
 
 // IDirectDrawSurface::GetDC until it works (ddraw::GetDCChecked).
-inline void SurfaceGetDC(CSurface* surface, HDC* dc) { ddraw::GetDCChecked(surface, reinterpret_cast<void**>(dc)); }
+inline void SurfaceGetDC(CSurface* surface, HDC* dc) { ddraw::GetDCChecked(surface, dc); }
 
 // ReleaseDC, checked (CScreenElement::ReleaseDC's code, inlined).
 inline std::int32_t SurfaceReleaseDC(CSurface* surface, HDC dc) { return ddraw::ReleaseDCChecked(surface, dc); }

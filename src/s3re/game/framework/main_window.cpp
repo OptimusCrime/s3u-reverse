@@ -92,6 +92,7 @@
 #include "game/framework/direct_input.h"
 #include "game/graphics/mouse_surface_layout.h"
 #include "game/framework/main_window_layout.h"
+#include "game/framework/win32_api_idioms.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/vtables.h"
@@ -312,7 +313,7 @@ std::uint32_t __fastcall CSiedlerMainWindow_OnMessage(CSiedlerMainWindowFields* 
     case wm::kRButtonUp: window.OnRButtonUp(hwnd, x, y, wParam); return 0;
     case wm::kMciNotify: window.OnMciNotify(hwnd, wParam, lParam); return 0;
     case wm::kGameCursor: window.SetGameCursor(hwnd, wParam); return 0;
-    case wm::kMessage803: window.SetSoftwareCursor(hwnd, reinterpret_cast<gfx::CMouseSurface*>(lParam)); return 0;
+    case wm::kMessage803: window.SetSoftwareCursor(hwnd, framework::MessagePointer<gfx::CMouseSurface>(lParam)); return 0;
     case wm::kDisplayMode:
         return self->console_thread->SetDisplayMode(wParam) & 0xff;
     default:

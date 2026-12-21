@@ -82,6 +82,26 @@ on 2026-11-24.
     parameter: win32_throwers), `framework::WindowLongOf(object)` and
     `framework::WindowLongObject<T>(value)` (the window's C++ object kept
     in its 32-bit window long, Set/GetWindowLongA: win32_windows).
+    Third pass (2026-12-21): `framework::UntypedOutArgument(&typed)` (a
+    typed pointer variable given to an API out parameter declared `void**`
+    for every type it can return, the cast the SDK's IID_PPV_ARGS makes:
+    CoCreateInstance in directx_draw, CreateDIBSection's bits in
+    text_surface) and `framework::MessagePointer<T>(lParam)` (a pointer
+    carried in a window message's WPARAM/LPARAM: main_window's message
+    0x803 with the CMouseSurface, win32_cdaudio_proc's WM_CREATE
+    CREATESTRUCT). Where a real type removes the cast, no helper: our
+    DirectDraw wrappers take typed out parameters
+    (`CDirectDraw::DDCreateSurface(desc, ddraw::Surface**)`,
+    `IDirectDrawSurface::GetDC(ddraw::DeviceContext*)` and
+    `CSurface::DDGetDC(ddraw::DeviceContext*)`, DeviceContext being the
+    SDK's `HDC__*`), the CEvent/CSemaphore/CMutex/CTimer Creates take a
+    `_SECURITY_ATTRIBUTES*`, and resource ids go through the SDK's own
+    `MAKEINTRESOURCEA`. Left: GDI handles kept as numbers in the game's
+    fields and tables (fonts `Dialog_Font`, pens, bitmaps, cursors:
+    retyping the fields and their hooked accessors is ordinary typing work,
+    not an idiom), win32_cdaudio_proc's window procedure with number
+    parameters, the HANDLEs of msvc6/host_crt_* (CRT `intptr_t` handles:
+    the CRT's own API).
 - **Uninitialized stack data in general** (user decision 2026-12-04,
   extends the allocator rule above to every case). When the original
   copies, stores, sends or branches on bytes of its own frame it never

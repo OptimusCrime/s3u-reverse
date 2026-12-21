@@ -139,7 +139,7 @@ S3RE_HOOK(0x005a3fc0, Credits_CreditsView_Init, decltype(&Credits_CreditsView_In
 // time and draws the visible text onto the dialog's surface.
 void __fastcall Credits_CreditsView_Draw(CreditsView* self, void* /*edx*/) {
     CSurface* surface = self->surface;
-    void* dc;
+    ddraw::DeviceContext dc;
     ddraw::GetDCChecked(surface, &dc);
     const std::int32_t now = S3RE_CALL_AS(kNow, msvc6::Impuls_Now, NowFn)();
     S3RE_CALL(kTimerUpdate, cmy_impuls_Timer_Update)(&self->text.scroller->timer, nullptr, now);
@@ -391,7 +391,7 @@ void __fastcall Credits_CreditsView_Init(CreditsView* self, void* /*edx*/, CSurf
     ddraw::GetSurfaceDescChecked(surface, &desc);
     self->width = static_cast<std::int32_t>(desc.width);
     self->height = static_cast<std::int32_t>(desc.height);
-    void* dc;
+    ddraw::DeviceContext dc;
     ddraw::GetDCChecked(self->surface, &dc);
     msvc6::String path;
     PathState state = PathState::None;

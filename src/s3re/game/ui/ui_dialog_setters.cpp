@@ -486,9 +486,9 @@ BoolLink* __fastcall WCValSList_bool_NewLink(const BoolList* self, void*, const 
 }
 
 // Purpose: Gets a GDI device context for a DirectDraw surface (text drawing).
-std::int32_t __fastcall DirectX_CSurface_DDGetDC(framework::CSurface* self, void*, std::uint32_t dcOut) {
+std::int32_t __fastcall DirectX_CSurface_DDGetDC(framework::CSurface* self, void*, ddraw::DeviceContext* dcOut) {
     const std::int32_t hr =
-        self->surface->GetDC(reinterpret_cast<void**>(static_cast<std::uintptr_t>(dcOut)));
+        self->surface->GetDC(dcOut);
     if (hr == 0 || hr == ddraw::kWasStillDrawing) {
         return hr;
     }
@@ -868,10 +868,10 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     kit::Compare(
         ctx, "DDGetDC", cases, surface,
         [&](std::uintptr_t base, test::Rng& r) {
-            return static_cast<std::uint32_t>(Original_DirectX_CSurface_DDGetDC(reinterpret_cast<framework::CSurface*>(base + kThis), nullptr, Arg(r)));
+            return static_cast<std::uint32_t>(Original_DirectX_CSurface_DDGetDC(reinterpret_cast<framework::CSurface*>(base + kThis), nullptr, reinterpret_cast<ddraw::DeviceContext*>(static_cast<std::uintptr_t>(Arg(r)))));
         },
         [&](std::uintptr_t base, test::Rng& r) {
-            return static_cast<std::uint32_t>(DirectX_CSurface_DDGetDC(reinterpret_cast<framework::CSurface*>(base + kThis), nullptr, Arg(r)));
+            return static_cast<std::uint32_t>(DirectX_CSurface_DDGetDC(reinterpret_cast<framework::CSurface*>(base + kThis), nullptr, reinterpret_cast<ddraw::DeviceContext*>(static_cast<std::uintptr_t>(Arg(r)))));
         },
         0xffffffffu, hresults);
     kit::Compare(

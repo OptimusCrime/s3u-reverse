@@ -256,7 +256,7 @@ struct CSurface : CSimpleSurface {
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::framework::CSurface* Construct();
-    std::int32_t DDGetDC(std::uint32_t dcOut);
+    std::int32_t DDGetDC(s3re::game::ddraw::DeviceContext* dcOut);
     std::uint32_t DDGetSurfaceDesc();
     std::int32_t DDRestore();
     s3re::game::framework::CSurface* DeletingDestroy(std::uint32_t flags);
@@ -332,7 +332,7 @@ struct CDirectDraw : CObject {
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Connect(const void* device);
     s3re::game::framework::CDirectDraw* Construct(const s3re::game::framework::CDirectDraw* other);
-    std::uint32_t DDCreateSurface(s3re::game::ddraw::SurfaceDesc* desc, void** out);
+    std::uint32_t DDCreateSurface(s3re::game::ddraw::SurfaceDesc* desc, s3re::game::ddraw::Surface** out);
     std::uint32_t DDDirectDrawEnumerate(void* callback, void* context);
     std::uint32_t DDEnumDisplayModes(std::uint32_t flags, s3re::game::ddraw::SurfaceDesc* desc, s3re::game::framework::CGameDrawer* context, void* callback);
     std::uint32_t DDGetCaps(void* driverCaps, void* helCaps);
@@ -714,7 +714,7 @@ static_assert(offsetof(WideString, ptr) == 0x04);
 // the timer handle at +8), +0x10 a list ~CWin32Waitable deletes (0: none).
 struct CTimer : CWaitable {
     // Kernel32's waitable timer functions (GetProcAddress by name).
-    using CreateWaitableTimerFn = void*(__stdcall*)(std::uint32_t security, std::uint32_t manualReset,
+    using CreateWaitableTimerFn = void*(__stdcall*)(_SECURITY_ATTRIBUTES* security, std::uint32_t manualReset,
                                                     const char* name);
     using OpenWaitableTimerFn = void*(__stdcall*)(std::uint32_t access, std::uint32_t inherit, const char* name);
     using SetWaitableTimerFn = std::uint32_t(__stdcall*)(void* timer, const std::int64_t* due, std::uint32_t period,

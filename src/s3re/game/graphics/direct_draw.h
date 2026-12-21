@@ -9,6 +9,11 @@
 
 namespace s3re::game::framework { struct CGameDrawer; }
 
+// HDC: windows.h (with STRICT, its default) declares it as `HDC__*`; the
+// same forward declaration here keeps this header free of windows.h and
+// still gives GetDC the SDK's own type.
+struct HDC__;
+
 namespace s3re::game::ddraw {
 
 #pragma pack(push, 1)
@@ -72,6 +77,9 @@ static_assert(offsetof(SurfaceDesc, surface) == 0x24);
 static_assert(offsetof(SurfaceDesc, pixel_format) == 0x48);
 static_assert(sizeof(SurfaceDesc) == 0x6c);
 
+// A GDI device context (HDC, see HDC__ above).
+using DeviceContext = ::HDC__*;
+
 constexpr std::int32_t kOk = 0;                                                   // DD_OK
 constexpr std::int32_t kWasStillDrawing = static_cast<std::int32_t>(0x8876021c);  // DDERR_WASSTILLDRAWING
 constexpr std::int32_t kSurfaceLost = static_cast<std::int32_t>(0x887601c2);      // DDERR_SURFACELOST
@@ -97,7 +105,7 @@ struct Surface {
     virtual std::int32_t __stdcall GetCaps(std::uint32_t* caps) = 0;
     virtual std::int32_t __stdcall GetClipper(void** clipper) = 0;
     virtual std::int32_t __stdcall GetColorKey(std::uint32_t flags, ColorKey* key) = 0;
-    virtual std::int32_t __stdcall GetDC(void** dc) = 0;
+    virtual std::int32_t __stdcall GetDC(DeviceContext* dc) = 0;
     virtual std::int32_t __stdcall GetFlipStatus(std::uint32_t flags) = 0;
     virtual std::int32_t __stdcall GetOverlayPosition(std::int32_t* x, std::int32_t* y) = 0;
     virtual std::int32_t __stdcall GetPalette(void** palette) = 0;

@@ -18,7 +18,7 @@ std::uint32_t __fastcall DirectX_CDirectDraw_DDDirectDrawEnumerate(void* self, v
                                                                    void* context);
 std::uint32_t __fastcall DirectX_CDirectDraw_Connect(framework::CDirectDraw* self, void* edx, const void* device);
 std::uint32_t __fastcall DirectX_CDirectDraw_Disconnect(framework::CDirectDraw* self, void* edx);
-std::uint32_t __fastcall DirectX_CDirectDraw_DDCreateSurface(framework::CDirectDraw* self, void* edx, ddraw::SurfaceDesc* desc, void** out);
+std::uint32_t __fastcall DirectX_CDirectDraw_DDCreateSurface(framework::CDirectDraw* self, void* edx, ddraw::SurfaceDesc* desc, ddraw::Surface** out);
 std::uint32_t __fastcall DirectX_CDirectDraw_DDEnumDisplayModes(framework::CDirectDraw* self, void* edx, std::uint32_t flags,
                                                                 ddraw::SurfaceDesc* desc, framework::CGameDrawer* context, void* callback);
 std::uint32_t __fastcall DirectX_CDirectDraw_DDRestoreDisplayMode(framework::CDirectDraw* self, void* edx);

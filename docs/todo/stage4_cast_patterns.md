@@ -649,6 +649,29 @@ Ranked by functions that become clean per unit of risk and work.
    allocator bytes now by value; CConsoleThread_EnterGame, BuildSurfaces,
    Lobby_MemoryBlock_Equal: the same word built in other registers),
    2 only renamed table symbols.
+   Third pass (2026-12-21): the API boundaries. Real types where they
+   remove the cast: `CDirectDraw::DDCreateSurface(desc, ddraw::Surface**)`,
+   `ddraw::Surface::GetDC(ddraw::DeviceContext*)` and the hooked
+   `CSurface::DDGetDC(ddraw::DeviceContext*)` (DeviceContext = the SDK's
+   `HDC__*`, forward-declared in class_types.h and direct_draw.h; the
+   DC locals of credits_view, drawer_init_surfaces, ui_gdi_members are
+   typed), the security argument of CEvent/CSemaphore/CMutex/CTimer::Create
+   and CTimer's CreateWaitableTimer field is `_SECURITY_ATTRIBUTES*`
+   (class_methods.py TYPES got DeviceContext and _SECURITY_ATTRIBUTES),
+   resource ids through the SDK's `MAKEINTRESOURCEA` (main_window_display,
+   win32_windows). New idioms in win32_api_idioms.h:
+   `UntypedOutArgument(&typed)` (CoCreateInstance, CreateDIBSection's
+   bits) and `MessagePointer<T>(lParam)` (main_window's 0x803,
+   win32_cdaudio_proc's WM_CREATE). Left: GDI handles kept as numbers in
+   fields and tables (Dialog_Font and its callers' SelectObject, pens,
+   bitmaps, the cursor field and cache; ordinary typing, not an idiom),
+   win32_cdaudio_proc's number-typed window procedure, msvc6/host_crt_*'s
+   CRT handles, the tooling's COM calls (not counted), lobby_player_records'
+   by-value argument slot (unchanged).
+   Measure 83.71 % -> 83.76 % ordinary C++ (10122 -> 10124 functions: the
+   2 helpers; clean 8473 -> 8480), documented exceptions 84 -> 88 (0.87 %), casts
+   2040 -> 2024; "Win32 / COM / CRT API argument" items 40 -> 32. Machine
+   code: 0 functions changed (code_diff), select_checks: none.
 9. **View casts and vtable words -> real virtual classes**: 57
    functions, structural, class by class with the class tables
    (`classes.json`), the actual end goal of stage 4.

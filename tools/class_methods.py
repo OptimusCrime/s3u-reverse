@@ -355,6 +355,8 @@ TYPES = {"menus::CNetThread": "s3re::game::menus::CNetThread", "CGameThread": "s
          "BlackBoardAgent": "s3re::game::ai::BlackBoardAgent",
          "BlackBoardNote": "s3re::game::ai::BlackBoardNote",
          "Surface": "s3re::game::ddraw::Surface",
+         "DeviceContext": "s3re::game::ddraw::DeviceContext",
+         "_SECURITY_ATTRIBUTES": "_SECURITY_ATTRIBUTES",
          "CDirectDraw": "s3re::game::framework::CDirectDraw",
          "CDirectPlay": "s3re::game::framework::CDirectPlay",
          "CDirectSoundBuffer": "s3re::game::framework::CDirectSoundBuffer",

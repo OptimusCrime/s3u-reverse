@@ -302,7 +302,7 @@ void __fastcall CControl_ShowTooltip(ui::CControl* self, void*) {
 
     // Measure the text on the screen surface's DC.
     framework::CSurface* surface = S3RE_CALL(kDialogSurface, Dialog_Surface)();
-    void* dc = nullptr;
+    ddraw::DeviceContext dc = nullptr;
     ddraw::GetDCChecked(surface, &dc);
     const std::uint32_t font = S3RE_CALL(kDialogFont, Dialog_Font)(kTooltipFont);
     g_importSelectObject.get()(dc, reinterpret_cast<void*>(font));

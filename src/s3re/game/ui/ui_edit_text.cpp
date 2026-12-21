@@ -328,7 +328,7 @@ void __fastcall CEditControl_ScrollToCursor(ui::CEditControl* self, void*) {
     using namespace ui::gdi;
     HDC dc = nullptr;
     framework::CSurface* surface = S3RE_CALL(kDialogSurface, Dialog_Surface)();
-    while (surface->DDGetDC(reinterpret_cast<std::uint32_t>(&dc)) != 0) {
+    while (surface->DDGetDC(&dc) != 0) {
     }
     if (g_importSelectObject.get()(dc, reinterpret_cast<void*>(Font(kEditFont))) == nullptr) {
         ThrowVerify(texts::kSelectEditFont, kLineEditFont, 1);

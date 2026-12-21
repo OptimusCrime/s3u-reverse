@@ -23,6 +23,7 @@
 //   console-r12).
 
 #include "game/framework/win32_cdaudio_layout.h"
+#include "game/framework/win32_api_idioms.h"
 #include "game/globals.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -86,7 +87,7 @@ std::uint32_t __stdcall Win32_CCDAudio_CallbackWindowProc(std::uint32_t hwnd, st
     switch (message) {
     case WM_CREATE: {
         const std::uint32_t key = hwnd;
-        const std::uint32_t audio = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(lParam));
+        const std::uint32_t audio = *framework::MessagePointer<const std::uint32_t>(lParam);
         S3RE_CALL(kDictInsert, watcom::SkipDictInsert_6160b0)(watcom::SkipListOf(kWindowDict), nullptr, &key, &audio);
         return 0;
     }

@@ -147,7 +147,7 @@ std::uint32_t __fastcall CSiedlerMainWindow_OnDisplayChange(Self* self, void*, H
     const auto allocator = static_cast<std::uint8_t>(bits);
     if (self->mouse_surface == nullptr) {
         self->cursor = reinterpret_cast<std::uintptr_t>(
-            g_importLoadCursorA.get()(nullptr, reinterpret_cast<const char*>(static_cast<std::uintptr_t>(kArrowCursor))));
+            g_importLoadCursorA.get()(nullptr, MAKEINTRESOURCEA(kArrowCursor)));
         if (self->cursor == 0) {
             String location;
             framework::MakeEmpty(&location, allocator);
@@ -158,7 +158,7 @@ std::uint32_t __fastcall CSiedlerMainWindow_OnDisplayChange(Self* self, void*, H
         g_importSetCursor.get()(CursorHandle(self));
         if (self->unk28 != kNoCursorResource) {
             void* const instance = g_app.get()->instance;
-            char* const resource = reinterpret_cast<char*>(static_cast<std::uint16_t>(self->unk28));
+            const char* const resource = MAKEINTRESOURCEA(self->unk28);
             self->cursor = reinterpret_cast<std::uintptr_t>(
                 g_importLoadCursorA.get()(instance, resource));
             if (self->cursor == 0) {
@@ -183,7 +183,7 @@ gfx::CMouseSurface* __fastcall CSiedlerMainWindow_SetGameCursor(Self* self, void
     }
     const auto allocator = static_cast<std::uint8_t>(id);
     self->cursor = reinterpret_cast<std::uintptr_t>(
-        g_importLoadCursorA.get()(nullptr, reinterpret_cast<const char*>(static_cast<std::uintptr_t>(kArrowCursor))));
+        g_importLoadCursorA.get()(nullptr, MAKEINTRESOURCEA(kArrowCursor)));
     if (self->cursor == 0) {
         String location;
         framework::MakeEmpty(&location, allocator);
@@ -205,7 +205,7 @@ gfx::CMouseSurface* __fastcall CSiedlerMainWindow_SetGameCursor(Self* self, void
     if (watcom::SkipListOf(&self->cursor_cache)->BaseFind(key) == nullptr) {
         // 0x45c521..0x45c693: load the cursor and cache it.
         void* const instance = g_app.get()->instance;
-        char* const resource = reinterpret_cast<char*>(static_cast<std::uint16_t>(id));
+        const char* const resource = MAKEINTRESOURCEA(id);
         const std::uint32_t pair[2] = {
             id, reinterpret_cast<std::uintptr_t>(g_importLoadCursorA.get()(instance, resource))};
         watcom::SkipListOf(&self->cursor_cache)->BaseInsert(pair);

@@ -5,6 +5,10 @@
 
 // A window handle (<windows.h> with STRICT: typedef HWND__* HWND).
 struct HWND__;
+// A GDI device context (STRICT: typedef HDC__* HDC; ddraw::DeviceContext).
+struct HDC__;
+// SECURITY_ATTRIBUTES (<windows.h>'s struct tag).
+struct _SECURITY_ATTRIBUTES;
 
 namespace s3re::msvc6 {
 struct String;
@@ -93,6 +97,7 @@ struct TextStyle;
 namespace ddraw {
 struct Surface;
 struct SurfaceDesc;
+using DeviceContext = ::HDC__*;  // as in game/graphics/direct_draw.h
 }  // namespace ddraw
 namespace fileformats {
 struct CMapFile;

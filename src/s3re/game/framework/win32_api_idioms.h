@@ -41,4 +41,21 @@ __forceinline T* WindowLongObject(std::int32_t value) noexcept {
     return reinterpret_cast<T*>(static_cast<std::uintptr_t>(static_cast<std::uint32_t>(value)));
 }
 
+// Purpose: a typed pointer variable given to an API out parameter that is
+// declared `void**` for every type it can return: COM's CoCreateInstance and
+// QueryInterface (the interface the IID names), CreateDIBSection (the
+// bitmap's bits). The SDK's own IID_PPV_ARGS makes the same cast.
+template <typename T>
+__forceinline void** UntypedOutArgument(T** slot) noexcept {
+    return reinterpret_cast<void**>(slot);
+}
+
+// Purpose: a pointer carried in a window message's WPARAM or LPARAM (an
+// object address the game posts with its own messages, WM_CREATE's
+// CREATESTRUCT): the message parameters are numbers.
+template <typename T>
+__forceinline T* MessagePointer(std::uintptr_t value) noexcept {
+    return reinterpret_cast<T*>(value);
+}
+
 }  // namespace s3re::game::framework

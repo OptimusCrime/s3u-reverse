@@ -90,7 +90,7 @@ S3RE_HOOK(0x0042dbb0, CDrawer_ShowTextScreen, decltype(&CDrawer_ShowTextScreen),
 // status messages) on a surface through GDI and flips it to the screen.
 void __fastcall CDrawer_ShowTextScreen(CDrawer* self, void* /*edx*/, s3re::game::framework::CSurface* surface, String text) {
     RECT rect{0, 0, g_displayWidth, g_displayHeight};
-    void* dc = nullptr;
+    ddraw::DeviceContext dc = nullptr;
     ddraw::GetDCChecked(surface, &dc);
     if (g_importSetBkMode.get()(dc, kTransparent) == 0) {
         String message{};

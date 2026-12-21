@@ -92,7 +92,7 @@ void __fastcall GameConfig_ReadSettings(GameConfig* self, void*);  // framework/
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __fastcall Win32_CMutex_Create(framework::CWaitable* self, void* /*edx*/, std::uint32_t security,
+void __fastcall Win32_CMutex_Create(framework::CWaitable* self, void* /*edx*/, _SECURITY_ATTRIBUTES* security,
                                              std::uint32_t initialOwner,
                                              const char* name);            // framework/win32_synchronize.cpp
 std::uint32_t __fastcall Win32_CThread_SetPriority(framework::CThread* self, void* /*edx*/,
@@ -224,7 +224,7 @@ void CreateSynchronization(ConsoleThreadStart* thread) {
         S3RE_CALL(kChecksumCode, Win32_CApplication_ChecksumCode)(thread, nullptr);
     g_buildInfo[0] = static_cast<std::uint32_t>(checksum);
     g_buildInfo[1] = static_cast<std::uint32_t>(checksum >> 32);
-    S3RE_CALL(kMutexCreate, Win32_CMutex_Create)(&thread->mutex, nullptr, 0u, 1u,
+    S3RE_CALL(kMutexCreate, Win32_CMutex_Create)(&thread->mutex, nullptr, nullptr, 1u,
                                                  msvc6::detail::CStr(&g_appMutexName.get()));
 
     void* block = S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kEventBytes);

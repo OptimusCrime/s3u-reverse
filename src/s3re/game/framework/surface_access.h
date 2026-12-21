@@ -41,7 +41,7 @@ __forceinline std::int32_t ReleaseDCChecked(framework::CSurface* surface, void* 
 // GetDC until it works: still drawing retries at once, other results go
 // through CheckResult and retry while it returns non-zero. GetDC may leave
 // *dc as it was.
-__forceinline void GetDCChecked(framework::CSurface* surface, void** dc) {
+__forceinline void GetDCChecked(framework::CSurface* surface, DeviceContext* dc) {
     for (;;) {
         std::int32_t hr = surface->surface->GetDC(dc);
         if (hr != kOk && hr != kWasStillDrawing) {

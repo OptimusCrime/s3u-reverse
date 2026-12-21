@@ -93,14 +93,14 @@ std::uint32_t __fastcall Win32_CMessageQueue_RunWithIdle(s3re::game::framework::
 
 // Purpose: Creates the timer's Windows object: through its creator callback
 // if it has one, else as its event.
-std::uint32_t __fastcall Win32_CTimer_Create(s3re::game::framework::CTimer* self, void*, std::uint32_t a, std::uint32_t b,
-                                             char* c) {
+std::uint32_t __fastcall Win32_CTimer_Create(s3re::game::framework::CTimer* self, void*, _SECURITY_ATTRIBUTES* security,
+                                             std::uint32_t manualReset, char* name) {
     framework::CWin32Handle* const handlePart = &self->handle;
     if (self->create_waitable_timer != nullptr) {
-        void* const handle = self->create_waitable_timer(a, b, c);
+        void* const handle = self->create_waitable_timer(security, manualReset, name);
         return handlePart->Set(handle, 1);
     }
-    self->event->Create(a, b, 0, c);
+    self->event->Create(security, manualReset, 0, name);
     return handlePart->Set(self->event->handle.GetHandle(), 0);
 }
 
@@ -243,7 +243,7 @@ TimerOutcome RunTimer(const std::vector<std::uint8_t>& start, std::uint32_t whic
             out.eax = runIdle(image, nullptr);
             break;
         case 2:
-            out.eax = create(timer, nullptr, args[0], args[1], test::AnyPointer(args[2]));
+            out.eax = create(timer, nullptr, test::AnyPointer(args[0]), args[1], test::AnyPointer(args[2]));
             break;
         default:
             out.eax = periodic(timer, nullptr, args[0]);
@@ -315,7 +315,7 @@ std::uint32_t __fastcall WrongStartPeriodic(framework::CTimer* self, void*, std:
 // Wrong: Set's last argument always 1.
 std::uint32_t __fastcall WrongCreate(framework::CTimer* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
     if (self->create_waitable_timer != nullptr) {
-        return Win32_CTimer_Create(self, edx, a, b, reinterpret_cast<char*>(c));
+        return Win32_CTimer_Create(self, edx, test::AnyPointer(a), b, test::AnyPointer(c));
     }
     CallThis(kEventCreate, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->event)), a, b, 0, c);
     return CallThis(

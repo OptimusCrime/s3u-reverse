@@ -95,7 +95,7 @@
 
 // The functions called here.
 namespace s3re::game {
-std::uint32_t __fastcall Win32_CTimer_Create(s3re::game::framework::CTimer* self, void*, std::uint32_t a, std::uint32_t b, char* c);  // 0x60d040
+std::uint32_t __fastcall Win32_CTimer_Create(s3re::game::framework::CTimer* self, void*, _SECURITY_ATTRIBUTES* security, std::uint32_t manualReset, char* name);  // 0x60d040
 std::uint32_t __fastcall Win32_CTimer_StartPeriodic(s3re::game::framework::CTimer* self, void*, std::uint32_t ms);  // 0x60d3a0
 }  // namespace s3re::game
 
