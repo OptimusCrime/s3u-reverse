@@ -46,6 +46,33 @@ CHECKS = ["faultmci", "faultsound", "faulttimer", "focusloss", "lobby", "lobbypa
           "ai", "save", "random", "spells", "saveduring", "menus", "lan"]
 
 
+# Rough minutes per check (2026-12-21 runs): the cover below prefers cheap ones.
+MINUTES = {"faultmci": 1, "faultsound": 1, "faulttimer": 1, "focusloss": 2, "lobby": 14, "lobbypatch": 3,
+           "lobbygame": 9, "ai": 4, "save": 2, "random": 3, "spells": 5, "saveduring": 3, "menus": 20,
+           "lan": 6}
+
+
+NARROW = {"faultmci", "faultsound", "faulttimer", "focusloss"}
+
+
+def cover(needed: dict[str, set[str]]) -> list[str]:
+    """A cheap set of checks that together call every changed function once
+    (greedy weighted set cover): one whole-game run per function is the
+    evidence standard; the full set every ~3 batches does the rest."""
+    left = set().union(*needed.values()) if needed else set()
+    chosen: list[str] = []
+    # The fault and focus-loss checks compare less (their own lines, short
+    # runs): only for functions that no other check calls.
+    for pool in ([c for c in needed if c not in NARROW], [c for c in needed if c in NARROW]):
+        while left and pool:
+            best = max(pool, key=lambda c: (len(needed[c] & left) / MINUTES.get(c, 10), -CHECKS.index(c)))
+            if not needed[best] & left:
+                break
+            chosen.append(best)
+            left -= needed[best]
+    return [c for c in CHECKS if c in chosen]
+
+
 def check_of(source: str) -> str:
     """The allchkm.sh check that comes closest to a whole_game_calls.csv source."""
     kind, _, detail = source.partition(":")
@@ -172,7 +199,7 @@ def main() -> int:
             uncalled.append(key)
         for source in sources:
             needed.setdefault(check_of(source), set()).add(short(key))
-    checks = [c for c in CHECKS if c in needed]
+    checks = cover(needed)
     if args.names:
         print(" ".join(checks))
         return 0
@@ -183,7 +210,8 @@ def main() -> int:
             print(f"  {title:8}{key}")
     for key in uncalled:
         print(f"  no whole-game source calls the hooks of {key.split(' ')[0]} ({short(key)})")
-    print("checks:", " ".join(checks) or "(none)")
+    print("checks:", " ".join(checks) or "(none)",
+          f"(~{sum(MINUTES.get(c, 10) for c in checks)} min; {len(needed)} checks call something changed)")
     for check in checks:
         names = sorted(needed[check])
         print(f"  {check}: {', '.join(names[:6])}{' ...' if len(names) > 6 else ''}")
