@@ -47,8 +47,8 @@
 //   Attach (0x005b04a0): (name, data, size): copies the name (strlen + 1
 //     bytes, no null check of the allocation), data = cursor = data, size;
 //     returns data.
-//   Release (0x005b0500): frees the name, clears name, data and cursor;
-//     returns 0.
+//   Close (0x005b0500; was Release): frees the name, clears name, data
+//     and cursor; returns 0. Vtable slot 2, overridden by CFileSource's.
 
 #include "game/globals.h"
 #include "game/vtables.h"
@@ -61,6 +61,7 @@
 #include <cstdint>
 #include <cstring>
 #include <memory>
+#include <new>
 #include <vector>
 
 namespace s3re::thirdparty {
@@ -133,7 +134,7 @@ CDataSource* __fastcall CDataSource_DeletingDestructor(s3re::thirdparty::CDataSo
 void __fastcall CDataSource_Destroy(s3re::thirdparty::CDataSource* self, void* edx);
 std::uint8_t* __fastcall CDataSource_Attach(s3re::thirdparty::CDataSource* self, void* edx, const char* name, std::uint8_t* data,
                                             std::uint32_t size);
-std::uint32_t __fastcall CDataSource_Release(s3re::thirdparty::CDataSource* self, void* edx);
+std::uint32_t __fastcall CDataSource_Close(s3re::thirdparty::CDataSource* self, void* edx);
 
 using ThisFn = decltype(&CPicDecoder_Construct);
 S3RE_HOOK(0x005a4980, CPicDecoder_Construct, ThisFn, Original_CPicDecoder_Construct, CPicDecoder_Construct);
@@ -165,7 +166,7 @@ S3RE_HOOK(0x005b0410, CDataSource_DeletingDestructor, decltype(&CDataSource_Dele
           CDataSource_DeletingDestructor);
 S3RE_HOOK(0x005b0460, CDataSource_Destroy, decltype(&CDataSource_Destroy), Original_CDataSource_Destroy, CDataSource_Destroy);
 S3RE_HOOK(0x005b04a0, CDataSource_Attach, decltype(&CDataSource_Attach), Original_CDataSource_Attach, CDataSource_Attach);
-S3RE_HOOK(0x005b0500, CDataSource_Release, decltype(&CDataSource_Release), Original_CDataSource_Release, CDataSource_Release);
+S3RE_HOOK(0x005b0500, CDataSource_Close, decltype(&CDataSource_Close), Original_CDataSource_Close, CDataSource_Close);
 
 // ---------------------------------------------------------------------------
 // CPicDecoder
@@ -377,30 +378,41 @@ CTextException* __fastcall CTextException_DeletingDestructor(s3re::thirdparty::C
 // ---------------------------------------------------------------------------
 
 // Purpose: Constructs the decoder's input source (base of CFileSource).
+CDataSource::CDataSource() {
+    S3RE_ORIGINAL_VTABLE(this, kCDataSource);
+    name = nullptr;
+    data = nullptr;
+    cursor = nullptr;
+}
+
+// The hooked constructor (also called by the original's CFileSource
+// constructor in the injected build).
 CDataSource* __fastcall CDataSource_Construct(s3re::thirdparty::CDataSource* self, void* /*edx*/) {
-    auto* source = self;
-    source->vtable = game::vtables::kCDataSource;
-    source->name = nullptr;
-    source->data = nullptr;
-    source->cursor = nullptr;
-    return self;
+    return ::new (self) CDataSource();
 }
 
 // Purpose: The input source's destructor: forgets the attached data.
-void __fastcall CDataSource_Destroy(CDataSource* source, void* /*edx*/) {
-    source->vtable = game::vtables::kCDataSource;
-    if (source->data == nullptr) {
+CDataSource::~CDataSource() noexcept(false) {
+    S3RE_ORIGINAL_VTABLE(this, kCDataSource);
+    if (data == nullptr) {
         return;
     }
-    GameOperatorDelete(source->name);
-    source->name = nullptr;
-    source->data = nullptr;
-    source->cursor = nullptr;
+    GameOperatorDelete(name);
+    name = nullptr;
+    data = nullptr;
+    cursor = nullptr;
 }
 
-// Purpose: Destroys an input source and frees it if asked to.
-CDataSource* __fastcall CDataSource_DeletingDestructor(s3re::thirdparty::CDataSource* self, void* edx, std::uint32_t flags) {
-    CDataSource_Destroy(self, edx);  // inlined in the original
+// The hooked destructor.
+void __fastcall CDataSource_Destroy(CDataSource* source, void* /*edx*/) {
+    source->CDataSource::~CDataSource();
+}
+
+// Purpose: Destroys an input source and frees it if asked to (vtable slot
+// 0; the compiler's own deleting destructor does the same with
+// S3RE_GAME_HEAP_OPERATORS).
+CDataSource* __fastcall CDataSource_DeletingDestructor(s3re::thirdparty::CDataSource* self, void* /*edx*/, std::uint32_t flags) {
+    self->CDataSource::~CDataSource();  // inlined in the original
     if ((flags & kDeleteSelf) != 0) {
         GameOperatorDelete(self);
     }
@@ -408,24 +420,30 @@ CDataSource* __fastcall CDataSource_DeletingDestructor(s3re::thirdparty::CDataSo
 }
 
 // Purpose: Attaches a block of file data (the mapped file) under its name.
+std::uint8_t* CDataSource::Attach(const char* sourceName, std::uint8_t* sourceData, std::uint32_t sourceSize) {
+    name = CopyString(sourceName);
+    cursor = sourceData;
+    data = sourceData;
+    size = sourceSize;
+    return sourceData;
+}
+
 std::uint8_t* __fastcall CDataSource_Attach(s3re::thirdparty::CDataSource* self, void* /*edx*/, const char* name, std::uint8_t* data,
                                             std::uint32_t size) {
-    auto* source = self;
-    source->name = CopyString(name);
-    source->cursor = data;
-    source->data = data;
-    source->size = size;
-    return data;
+    return self->CDataSource::Attach(name, data, size);
 }
 
 // Purpose: Detaches the data (CFileSource::Close calls it).
-std::uint32_t __fastcall CDataSource_Release(s3re::thirdparty::CDataSource* self, void* /*edx*/) {
-    auto* source = self;
-    GameOperatorDelete(source->name);
-    source->name = nullptr;
-    source->data = nullptr;
-    source->cursor = nullptr;
+std::uint32_t CDataSource::Close() {
+    GameOperatorDelete(name);
+    name = nullptr;
+    data = nullptr;
+    cursor = nullptr;
     return 0;
+}
+
+std::uint32_t __fastcall CDataSource_Close(s3re::thirdparty::CDataSource* self, void* /*edx*/) {
+    return self->CDataSource::Close();
 }
 
 #if S3RE_WITH_TESTS
@@ -722,11 +740,11 @@ S3RE_TEST(Paintlib_FreeingMatchOriginal) {
                                     test::AnyFunction(Original_CAnyBmp_DeletingDestructor), test::AnyFunction(Original_CTextException_Destroy),
                                     test::AnyFunction(Original_CTextException_DeletingDestructor), test::AnyFunction(Original_CDataSource_Destroy),
                                     test::AnyFunction(Original_CDataSource_DeletingDestructor), test::AnyFunction(Original_CDataSource_Attach),
-                                    test::AnyFunction(Original_CDataSource_Release),     test::AnyFunction(Original_CAnyBmp_Construct)};
+                                    test::AnyFunction(Original_CDataSource_Close),     test::AnyFunction(Original_CAnyBmp_Construct)};
     const FreeingFunctions ours{test::AnyFunction(&CPicDecoder_Destroy),     test::AnyFunction(&CPicDecoder_DeletingDestructor), test::AnyFunction(&CAnyBmp_Destroy),
                                 test::AnyFunction(&CAnyBmp_freeMembers),     test::AnyFunction(&CAnyBmp_DeletingDestructor),     test::AnyFunction(&CTextException_Destroy),
                                 test::AnyFunction(&CTextException_DeletingDestructor), test::AnyFunction(&CDataSource_Destroy), test::AnyFunction(&CDataSource_DeletingDestructor),
-                                test::AnyFunction(&CDataSource_Attach),      test::AnyFunction(&CDataSource_Release),            test::AnyFunction(&CAnyBmp_Construct)};
+                                test::AnyFunction(&CDataSource_Attach),      test::AnyFunction(&CDataSource_Close),            test::AnyFunction(&CAnyBmp_Construct)};
     char* const savedTrace = g_paintlibTraceFile;
     for (int i = 0; i < 2000; ++i) {
         const int op = static_cast<int>(ctx.rng().Below(12));

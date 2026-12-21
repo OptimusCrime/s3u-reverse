@@ -69,6 +69,8 @@ most casts and change its callers with it.
 - No runs that open the game window; the main session does those.
 - Long commands with `run_in_background`, no unbounded waiting loops. At the
   end stop what you started and run `python tools/leftover_processes.py`.
+- Making a class a real C++ virtual class (sweep 9): follow
+  `docs/virtual_classes_plan.md` (pattern, rules, test changes).
 - Keep output short (`| tail`, `cut -c1-200`), read parts of files, and stop
   after one batch.
 - Don't change `LOGBOOK.md`; report instead: commits, the measure before and

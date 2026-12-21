@@ -1476,8 +1476,8 @@ s3re::thirdparty::CFileSource* __fastcall CFileSource_DeletingDestructor(s3re::t
 std::uint8_t* __fastcall CDataSource_Attach(s3re::thirdparty::CDataSource* self, void*, const char* name, std::uint8_t* data, std::uint32_t size);  // 0x5b04a0 thirdparty/paintlib.cpp
 std::uint32_t __fastcall CFileSource_Close(s3re::thirdparty::CFileSource* self, void*);  // 0x5a9de0 thirdparty/paintlib2.cpp
 std::uint32_t __fastcall CFileSource_Open(s3re::thirdparty::CFileSource* self, void*, const char* path);  // 0x5a9c60 thirdparty/paintlib2.cpp
-s3re::thirdparty::CDataSource* __fastcall CDataSource_DeletingDestructor(s3re::thirdparty::CDataSource* self, void* edx, std::uint32_t flags);  // 0x5b0410 thirdparty/paintlib.cpp
-std::uint32_t __fastcall CDataSource_Release(s3re::thirdparty::CDataSource* self, void*);  // 0x5b0500 thirdparty/paintlib.cpp
+s3re::thirdparty::CDataSource* __fastcall CDataSource_DeletingDestructor(s3re::thirdparty::CDataSource* self, void*, std::uint32_t flags);  // 0x5b0410 thirdparty/paintlib.cpp
+std::uint32_t __fastcall CDataSource_Close(s3re::thirdparty::CDataSource* self, void*);  // 0x5b0500 thirdparty/paintlib.cpp
 }  // namespace s3re::thirdparty
 
 namespace s3re::watcom {

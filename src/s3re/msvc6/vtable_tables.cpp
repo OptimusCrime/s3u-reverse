@@ -4174,7 +4174,7 @@ extern const std::uintptr_t g_vtable_0x65c608[] = {
     S3RE_CLASS_DATA(0x665578),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005b0410, s3re::thirdparty::CDataSource_DeletingDestructor)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005b04a0, s3re::thirdparty::CDataSource_Attach)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005b0500, s3re::thirdparty::CDataSource_Release)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005b0500, s3re::thirdparty::CDataSource_Close)),
 };
 
 // DirectX::CGameApp (its part at +0x6c): kCGameApp_queue

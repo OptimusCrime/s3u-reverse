@@ -760,6 +760,10 @@ Ranked by functions that become clean per unit of risk and work.
    83.60 % (10127 -> 10125 functions, 8459 -> 8465 clean, casts 2184 ->
    2172, table 8 -> 7, untyped 217 -> 216). Left: the vbtable ones (sweep
    10), the `--show "view cast"` sites whose object is still a number.
+   Design and pilot (2026-12-21, batch vc1): `docs/virtual_classes_plan.md`
+   (real classes with `S3RE_ORIGINAL_VTABLE` in the injected build;
+   PaintLib's CDataSource / CFileSource converted). Next per its
+   "Migration order".
 10. **vbtable reads -> real virtual bases**: 22 functions; after 9.
 
 ## Ceiling

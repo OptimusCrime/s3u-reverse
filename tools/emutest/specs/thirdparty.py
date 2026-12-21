@@ -468,7 +468,7 @@ SPECS += [
     # The name: a C string in scratch (random bytes up to a terminator).
     pl_spec("CDataSource_Attach", 0x005b04a0, [one_of(WORLD_BASE + SCRATCH + 0x4000), anything, anything],
             presets=lambda rng, pool, args: [(SCRATCH + 0x4000 + rng.randrange(40), 0, 1)]),
-    pl_spec("CDataSource_Release", 0x005b0500, presets=pl_source),
+    pl_spec("CDataSource_Close", 0x005b0500, presets=pl_source),
 ]
 
 

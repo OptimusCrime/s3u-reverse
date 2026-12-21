@@ -637,7 +637,9 @@ classes derived from it change together; in the injected build the
 original's code calls through our vtables, so the RTTI data at vtable[-1]
 that its `dynamic_cast` reads must keep working (or the switch happens only
 in the direct build). Rejected: (b) storing the original's vtable as a
-documented exception.
+documented exception. The design (construction, layout, the injected
+build keeping the original's vtable word, RTTI, slot order, migration
+order) and the pilot: `docs/virtual_classes_plan.md`.
 
 ## Order and checks
 

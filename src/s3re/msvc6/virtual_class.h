@@ -1,0 +1,62 @@
+#pragma once
+
+// Real C++ virtual classes (standalone stage 4, docs/virtual_classes_plan.md):
+// the class declares its virtual functions in the original's slot order and
+// has a real constructor and destructor; the compiler makes the vtable.
+//
+// - The hooked constructor (X_Construct(self)) is `return ::new (self) X();`
+//   (the `::` because the class's own operator new hides placement new);
+//   the hooked destructor (X_Destroy) is `self->X::~X()` and the hooked
+//   deleting destructor calls it, then the game's operator delete for bit 0
+//   of the flags, as the original. Qualified calls, never virtual ones: in
+//   the injected build a virtual call reaches the original's slot, which is
+//   hooked back to the same function.
+// - S3RE_GAME_HEAP_OPERATORS inside the class: `new X` / `delete x` and the
+//   compiler's deleting destructor (vtable slot 0) use the game's operator
+//   new/delete (0x61efb9/0x61e4ef), as the original.
+// - S3RE_ORIGINAL_VTABLE(this, kX) first in every constructor and
+//   destructor: in the injected build the object then holds S3.EXE's vtable
+//   (game/vtables.h), whose slots are the original addresses (hooked to our
+//   functions), whose RTTI the original's dynamic_cast reads and which the
+//   tests and emulator specs compare. The compiler drops its own vptr store
+//   then. In the direct build it is nothing: the object holds the
+//   compiler's vtable. Machinery of the injected build like S3RE_CALL, not
+//   counted by tools/idiomatic.py.
+// - Destructors are noexcept(false): the original (MSVC 6) lets an
+//   exception through a destructor; a noexcept one would get a terminate
+//   frame (an SEH registration at fs:0) the original doesn't have.
+
+#include "msvc6/game_heap.h"
+
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+
+namespace s3re::msvc6 {
+
+// The vtable word at the start of an object (its vptr, or a subobject's):
+// what the original's memory holds there. For the injected build and tests
+// (a test's fake vtable); ordinary code never touches it.
+// Raw memory like game/raw.h's RawAt (any class, also a test's byte buffer).
+inline std::uint32_t VtableWord(const void* memory) {
+    std::uint32_t word;
+    std::memcpy(&word, memory, sizeof(word));
+    return word;
+}
+inline void StoreVtableWord(void* memory, std::uint32_t vtable) {
+    std::memcpy(memory, &vtable, sizeof(vtable));
+}
+
+}  // namespace s3re::msvc6
+
+#define S3RE_GAME_HEAP_OPERATORS                                                              \
+    static void* operator new(std::size_t size) noexcept {                                    \
+        return ::s3re::msvc6::GameOperatorNew(static_cast<std::uint32_t>(size));              \
+    }                                                                                         \
+    static void operator delete(void* block) noexcept { ::s3re::msvc6::GameOperatorDelete(block); }
+
+#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
+#define S3RE_ORIGINAL_VTABLE(object, constant) static_cast<void>(object)
+#else
+#define S3RE_ORIGINAL_VTABLE(object, constant) ::s3re::msvc6::StoreVtableWord(object, ::s3re::game::vtables::constant)
+#endif

@@ -374,19 +374,16 @@ CFileSource* NewFileSource() {
 void DecodeFile(CPicDecoder* self, const char* fileName, CBmp* bitmap, std::int32_t bppWanted, CFileSource** source) {
     CFileSource* const created = NewFileSource();
     *source = created;
-    const std::int32_t error =
-        created->Virtual().Open(fileName);
+    const std::uint32_t error = created->Open(fileName);
     if (error != 0) {
-        ThrowOpeningFailed(error, fileName);
+        ThrowOpeningFailed(static_cast<std::int32_t>(error), fileName);
     }
     self->Virtual().MakeBmp(created, bitmap, bppWanted);
-    created->Virtual().Close();
+    created->Close();
 }
 
 void DeleteSource(CFileSource* source) {
-    if (source != nullptr) {
-        source->Virtual().DeletingDestructor(1);
-    }
+    delete source;  // the deleting destructor (vtable slot 0) with flag 1
 }
 
 }  // namespace
@@ -885,7 +882,7 @@ const std::uintptr_t kFakeSourceVtable[4] = {
 
 CFileSource* __fastcall StubSourceConstruct(CFileSource* self, void*) {
     CFileSource* const source = self;
-    source->vtable = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(kFakeSourceVtable));
+    msvc6::StoreVtableWord(source, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(kFakeSourceVtable)));
     Record(kSourceConstruct, BlockRelation(self));
     return source;
 }

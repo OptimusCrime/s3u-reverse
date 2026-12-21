@@ -2,6 +2,8 @@
 // the bitmap, the picture decoder, the file source and the exception.
 #pragma once
 
+#include "msvc6/virtual_class.h"
+
 #include <cstddef>
 #include <cstdint>
 
@@ -21,12 +23,6 @@ struct BmpVirtuals {
                                          std::uint32_t alpha) = 0;  // +0x10
     virtual std::uint32_t FreeMembers() = 0;      // +0x14
     virtual std::uint32_t InitLineArray() = 0;    // +0x18
-};
-struct FileSourceVirtuals {
-    virtual std::uint32_t DeletingDestructor(std::uint32_t flags) = 0;  // +0x00
-    virtual std::uint32_t Attach(const char* name, std::uint8_t* data, std::uint32_t size) = 0;  // +0x04
-    virtual void Close() = 0;                       // +0x08
-    virtual std::int32_t Open(const char* name) = 0;  // +0x0c CFileSource
 };
 struct PicDecoderVirtuals {
     virtual std::uint32_t DeletingDestructor(std::uint32_t flags) = 0;  // +0x00
@@ -80,24 +76,41 @@ struct CTextException {
 };
 static_assert(sizeof(CTextException) == 0xc);
 
+// CDataSource (vtable 0x65c608) and CFileSource (0x65c1a4): real C++
+// virtual classes (msvc6/virtual_class.h, docs/virtual_classes_plan.md),
+// slots in the order of re/classes.json: 0 the deleting destructor, 1
+// Attach, 2 Close, 3 Open (CFileSource). Bodies: paintlib.cpp and
+// paintlib2.cpp, whose hooked functions (CDataSource_Construct, ...) call
+// these members.
 struct CDataSource {
-    std::uint32_t vtable;  // 0x00
+    S3RE_GAME_HEAP_OPERATORS
+
+    CDataSource();                                    // 0x5b03f0
+    virtual ~CDataSource() noexcept(false);           // 0x5b0460; slot 0: 0x5b0410
+    virtual std::uint8_t* Attach(const char* name, std::uint8_t* data, std::uint32_t size);  // slot 1: 0x5b04a0
+    virtual std::uint32_t Close();                    // slot 2: 0x5b0500
+
     std::uint8_t* data;    // 0x04
     std::uint8_t* cursor;  // 0x08
     char* name;            // 0x0c
     std::uint32_t size;    // 0x10
 };
 static_assert(sizeof(CDataSource) == 0x14);
+static_assert(offsetof(CDataSource, data) == 0x04);
+static_assert(offsetof(CDataSource, size) == 0x10);
 
 struct CFileSource : CDataSource {
+    CFileSource();                                    // 0x5a9b90
+    ~CFileSource() noexcept(false) override;          // 0x5a9bd0; slot 0: 0x5a9bb0
+    std::uint32_t Close() override;                   // slot 2: 0x5a9de0
+    virtual std::uint32_t Open(const char* name);     // slot 3: 0x5a9c60
+
     std::uint32_t unk14;   // 0x14
     void* file;            // 0x18
     void* mapping;         // 0x1c
-
-    // CFileSource (vtable 0x65c1a4); slots checked against re/classes.json.
-    FileSourceVirtuals& Virtual() { return *reinterpret_cast<FileSourceVirtuals*>(this); }
 };
 static_assert(sizeof(CFileSource) == 0x20);
+static_assert(offsetof(CFileSource, file) == 0x18);
 
 #pragma pack(pop)
 

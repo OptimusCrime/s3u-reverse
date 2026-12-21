@@ -34206,7 +34206,7 @@
 64 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1436.9" y="975.2" width="3.7" height="4.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CDataSource::CDataSource @ 0x005b03f0
 32 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1440.6" y="975.2" width="3.7" height="4.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CDataSource::Release @ 0x005b0500
+<rect x="1440.6" y="975.2" width="3.7" height="4.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CDataSource::Close @ 0x005b0500
 32 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>CTextException: 4 functions</title><rect x="1426.3" y="980.2" width="9.8" height="17.8" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>

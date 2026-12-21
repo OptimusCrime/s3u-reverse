@@ -1,0 +1,427 @@
+# Real C++ virtual classes (stage 4, sweeps 9 and 10)
+
+User decision 2026-12-21 (`docs/standalone_plan.md`, "virtual classes"):
+option (a), our constructors become real C++ constructors and the
+compiler makes the vtables, in the original's slot order. The
+`self->vtable = vtables::kX` stores and the `Virtual()` views go away
+class by class. This file is the design (2026-12-21, design batch vc1),
+backed by compile experiments with the project's compiler (VS 2026, x86,
+`/O2 /GR /EHsc /std:c++20`), our code and `build/s3.asm`, plus a pilot
+(PaintLib's `CDataSource` / `CFileSource`, section "Pilot").
+
+## The pattern, in short
+
+```cpp
+// layout header: the class itself, slots in the order of re/classes.json
+struct CDataSource {
+    S3RE_GAME_HEAP_OPERATORS                       // game's operator new/delete
+    CDataSource();                                 // 0x5b03f0
+    virtual ~CDataSource() noexcept(false);        // 0x5b0460; slot 0: 0x5b0410
+    virtual std::uint8_t* Attach(const char* name, std::uint8_t* data, std::uint32_t size);  // slot 1
+    virtual std::uint32_t Close();                 // slot 2
+    std::uint8_t* data;                            // 0x04 (packed, offsets asserted)
+    ...
+};
+
+// .cpp: the bodies are the members; the hooked functions call them
+CDataSource::CDataSource() {
+    S3RE_ORIGINAL_VTABLE(this, kCDataSource);      // injected build only
+    name = nullptr; ...
+}
+CDataSource* __fastcall CDataSource_Construct(CDataSource* self, void*) { return ::new (self) CDataSource(); }
+void __fastcall CDataSource_Destroy(CDataSource* self, void*) { self->CDataSource::~CDataSource(); }
+CDataSource* __fastcall CDataSource_DeletingDestructor(CDataSource* self, void*, std::uint32_t flags) {
+    self->CDataSource::~CDataSource();
+    if ((flags & kDeleteSelf) != 0) GameOperatorDelete(self);
+    return self;
+}
+std::uint32_t __fastcall CDataSource_Close(CDataSource* self, void*) { return self->CDataSource::Close(); }
+```
+
+The helpers are in `src/s3re/msvc6/virtual_class.h`. Callers use the
+class as C++: `source->Open(name)`, `delete source`, `new X(...)` (see
+"Tests and devirtualization" for when a caller keeps the hooked
+constructor).
+
+## 1. Construction and destruction
+
+**Placement new in the hooked constructor.** `X_Construct(self, ...)` gets
+memory the original or our code allocated and is `return ::new (self)
+X(args);`. Measured: MSVC emits no null check for placement new (C++17
+makes a null result undefined), no zeroing, no `/GS` cookie for a body
+without arrays, nothing else; the `::` is needed because the class's own
+`operator new` (below) hides the placement form (error C2660 otherwise).
+
+**Machine-visible stores.** MSVC 6 stores each level's vtable (base
+constructor, then the derived one). MSVC 2026 removes the base level's
+store when it inlines the base constructor (a dead store: the derived one
+overwrites it before anything can read it); in destructors it keeps one
+store per level. The only difference is an overwritten intermediate value
+that no code can observe (no virtual call happens between the two
+stores; a virtual call inside a constructor or destructor is a direct
+call to that level's function in both compilers, by the language rule).
+In the injected build `S3RE_ORIGINAL_VTABLE` makes the stores the
+original's own values (below) and the compiler then drops its own vptr
+store entirely (seen in the experiment: only `mov [esi], 0x65c1a4` is
+left).
+
+**Exception frames.** A constructor body that calls something that may
+throw gets an EH frame that destroys the already-built bases on unwind;
+MSVC 6 did the same (C++ semantics), so behaviour follows the original
+instead of our current free functions, which skip it. **Destructors are
+`noexcept(false)`**: measured, a (default) `noexcept` destructor that
+calls a possibly-throwing function gets a terminate frame (an `fs:0`
+registration and a `__security_check_cookie` in its handler), which
+MSVC 6's destructors don't have and which would turn an exception the
+original lets through into `std::terminate`. With `noexcept(false)` a
+derived destructor whose body may throw gets the frame that destroys the
+base on unwind, and so does MSVC 6's: the original ~CFileSource
+(0x5a9bd0, build/s3.asm) registers an `fs:0` frame, sets state 0 around
+Close's inlined body and calls ~CDataSource with state -1, exactly the
+structure of our pilot's `??1CFileSource` (our free function before had
+no frame). Declaring it on the root is
+enough (a derived destructor inherits "potentially throwing"), but we
+write it on every level for clarity.
+
+**Deleting destructors (slot 0).** `S3RE_GAME_HEAP_OPERATORS` declares a
+class-level `operator new` (noexcept, so `new X` keeps MSVC 6's null
+check) and `operator delete`, both calling the game's 0x61efb9 / 0x61e4ef
+through `msvc6::GameOperatorNew/Delete`. Measured in the pilot's direct
+build: slot 0 names the *vector* deleting destructor `??_E`, but with a
+class-level `operator delete` and no `operator delete[]` the linker map
+gives `??_E` and the scalar `??_G` the same address: the scalar deleting
+destructor, as the original: `~X()`, then the class's `operator
+delete(this)` (the game's) when bit 0 of the flags is set, EAX = `this`,
+`ret 4`. Without the class operator it would call the CRT's sized global
+delete: never leave it out. Two differences from MSVC 6's (0x5a9bb0
+for CFileSource): `??_G` also tests bit 2 (value 4) and then calls the
+CRT's `__global_delete` instead; and it has an EH frame that still frees
+the memory when the destructor throws (C++17), where MSVC 6's leaks it.
+Both only matter for flags with bit 2 set or a throwing destructor
+during `delete`, neither of which the game does. The game passes 0 or 1 (the
+`DeleteOwned` / `delete` sites; tests pass random flags only to the hooked
+function, which keeps the original's exact logic). The hooked
+`X_DeletingDestructor` stays a hand-written function with the original's
+flag logic (the injected build's hooks and tests call it), while the
+direct build's vtable holds the compiler's `??_G`.
+
+**Qualified calls in the hooked functions.** `self->X::~X()` and
+`self->X::Method()` call the member directly. A virtual call there would
+recurse in the injected build: the object holds the original's vtable,
+whose slot is the hooked address of this same function.
+
+## 2. Layout
+
+Measured: with `#pragma pack(push, 1)` a polymorphic class has its vptr
+at +0 and the fields follow at +4; `sizeof` and every `offsetof`
+`static_assert` hold unchanged (MSVC accepts `offsetof` on these
+non-standard-layout classes without a warning at `/W4`). The explicit
+`std::uint32_t vtable;` field goes away; what read it becomes C++
+(`typeid`, `dynamic_cast`, a virtual) or, in tests and the injected
+build only, `msvc6::VtableWord(object)` / `StoreVtableWord`.
+
+The kinds of classes (re/classes.json: 472 classes with vtables; 250
+game, 203 Watcom, 16 CRT, 3 STL; 29 game roots):
+
+- **Single-inheritance roots outside CObject** (PaintLib's CBmp /
+  CPicDecoder / CDataSource / CTextException, Dirk::CMapFile, the AI's
+  BLACK_BOARD_AGENT, Lobby::CLMGeneric (24 message classes), Lobby /
+  LobbyClient records, CRequestType, ...): each hierarchy converts on its
+  own, top-down (a derived class can only override slots its base
+  declares virtual). These go first.
+- **Win32::CObject's subtree** (85 classes): see "Migration order".
+- **Several vtables, non-virtual multiple inheritance** (68 classes; e.g.
+  CWin32Waitable with its CWin32Handle part at +4, the `_sub4` constants
+  in vtables.h): MSVC's layout rules for non-virtual bases (declaration
+  order, the first polymorphic base shares the vptr) are the same in
+  MSVC 6 and MSVC 2026, so declaring the bases in the original's order
+  gives the same offsets (assert them: `static_assert(offsetof-of-base)`
+  through a `static_cast` of a fake pointer, or a test). Each subobject
+  gets its own `S3RE_ORIGINAL_VTABLE(static_cast<Base*>(this), kX_sub4)`.
+  The compiler makes the adjustor thunks the original has
+  (msvc6/thunks_adjustor.cpp then serves only not-yet-converted classes).
+- **Virtual bases** (sweep 10: CScreenElement under the UI controls,
+  Win32::CApplication, the old iostreams, lobby sessions; 22 functions
+  read vbtables today): the same rules hold in principle (vbptr placement,
+  `vtordisp` under `/vd1`, both compilers' default), but constructors of
+  classes with virtual bases take MSVC's hidden "most derived" flag, and a
+  hooked base-only constructor call (flag 0) can't be written as
+  placement new. Convert them last, after a separate experiment;
+  until then their constructors stay free functions with
+  `StoreVtableWord` (see the intermediate step).
+- **Watcom containers** (203 classes, mostly template instances such as
+  WCValSkipList<...>): they are library classes we already model with
+  templates in `src/s3re/watcom/`; convert the template bases
+  (WCIsvSListBase, WCSkipListBase, WCExcept, ...) like any root, one
+  template at a time.
+- **CRT/STL classes** (exception, type_info, ios/streambuf): leave them as
+  they are (they are the runtime's; `platform` or already modelled in
+  msvc6/).
+
+## 3. The injected build: option (i), the original's vtable afterwards
+
+Decision: **(i)**. The class code is the same in both builds; in the
+injected build (`S3RE_DIRECT_CALLS` off) every constructor and destructor
+level begins with `S3RE_ORIGINAL_VTABLE(this, kX)`, which stores S3.EXE's
+vtable address (`vtables::kX`, as today) with `msvc6::StoreVtableWord`; in
+the direct build the macro is empty and the object keeps the compiler's
+vptr.
+
+Why, against the alternatives:
+
+- With the compiler's vtables in the injected build, the original code
+  would see our RTTI at vtable[-1]: same x86 format as MSVC 6 (checked
+  in the experiment's listing: complete object locator signature 0, base
+  class descriptors with attribute 0x40 and an extra trailing hierarchy
+  pointer, which moves nothing because the base class array holds
+  pointers to the descriptors), but other type descriptor names
+  (`.?AUCFileSource@thirdparty@s3re@@` against the original's
+  `.?AVCFileSource@@`: our namespaces and `struct`), so the original's
+  `dynamic_cast` (it compares descriptors by address, then by name)
+  would fail on our objects: a behaviour change. Every in-process test
+  and emulator spec that compares the object's bytes would also see
+  another vtable word (masking it is loosening a test: not allowed).
+- (ii) real classes only in the direct build means two versions of every
+  constructor, destructor and member: the injected build, where all our
+  evidence comes from, would not test the code the direct build runs.
+- With (i), the injected build behaves exactly as today: virtual calls
+  from our code go through the original's vtable to the original's slot
+  addresses, which are hooked to our functions (the same calls hooks,
+  callee stubs and the emulator see now), the original's `dynamic_cast`
+  reads the original's RTTI, and the vtable word in memory is the
+  original's. The macro is injected-build machinery like `S3RE_CALL`:
+  it disappears with the injected build and is not counted by
+  `tools/idiomatic.py`.
+
+What it costs:
+
+- **In-process tests** of a derived class's constructor or destructor:
+  C++ calls the base class's constructor/destructor directly, not through
+  its original address, so a callee stub there sees no call. Such tests
+  stop stubbing the base's constructor and destructor and let them run
+  for real (the original's run reaches them through their hooks, ours
+  directly); where the base destructor frees memory, the test gives it
+  valid memory (the pilot: a per-run block as the name). This compares
+  more, not less. Other callees (non-virtual members called through
+  `S3RE_CALL`) keep their stubs.
+- **Emulator specs:** none needed a change in the pilot. A spec runs the
+  original's bytes for callees in S3.EXE; our inlined base constructor
+  writes the same bytes. A spec that probes a base constructor or
+  destructor as a callee (`Spec.callees`) must drop that probe.
+- **Tests that plant a fake vtable** (`bmp->vtable = kFakeVtable`) use
+  `msvc6::StoreVtableWord(object, ...)`.
+- **Unverified hooks:** C++ calls the base constructor and destructor
+  directly, even where the base's hook is unverified (not installed by
+  default). Rule: a class converts only when its constructors,
+  destructors and slot functions are all verified (true for nearly all
+  of them today).
+
+## 4. The direct build
+
+- **Vtables:** the compiler's, for converted classes. The generated copies
+  (`msvc6/vtable_tables.cpp`, `g_vtable_0x...`) of converted classes are
+  then unused there; `tools/vtable_tables.py` should skip them once the
+  injected build's `S3RE_VTABLE` constants are their only users (they
+  are still needed in the injected build).
+- **RTTI and dynamic_cast:** our classes get the compiler's type
+  descriptors (their names are ours). To keep `msvc6::DynamicCast`
+  (the reimplemented `__RTDynamicCast`, msvc6/crt_rtti.cpp) correct while
+  a hierarchy is half converted, each class must have **one** type
+  descriptor: when a class converts, `tools/class_data.py` emits
+  `&typeid(OurClass)` instead of the copy of its original descriptor, so
+  `type_descriptor::kX`, the copied hierarchy descriptors of classes not
+  yet converted and the catchable types of thrown objects all point at
+  the compiler's. Then the 13 `msvc6::DynamicCast` sites keep working in
+  mixed hierarchies, and a site whose classes are all converted becomes
+  `dynamic_cast<T*>(p)` (in the injected build it stays
+  `msvc6::DynamicCast` with the original's descriptors as long as
+  objects carry the original's vtables; a small `S3RE_DYNAMIC_CAST`
+  helper can pick per build). The format is compatible (x86 RTTI has not
+  changed since MSVC 6), so the reimplemented runtime reads the
+  compiler's data.
+- **Type checks by vtable address:** a few game sites
+  (lobby_udp_session.cpp compares a vector's vtable) and the tooling
+  (lan_start.cpp, lobby_script.cpp, lobby_start.cpp: which dialog is
+  open) compare vtable words. When the class converts they use
+  `typeid(*p) == typeid(X)` or `dynamic_cast` (in the injected build the
+  original's `vtables::kX` comparison stays valid, because objects carry
+  the original's vtables).
+- **Data relocation and savegames:** the host's data relocation
+  (host/data_relocation.cpp) maps S3.EXE data, not objects' vptrs: all
+  objects are built at run time by constructors (MSVC 6 never
+  constant-initializes an object with a vtable). Savegames: the writer
+  (re/file_formats.md, "Verified savegame writer") builds each chunk in a
+  buffer field by field or writes record tables as tails; the world's own
+  vptr (+0) is not among them. Not checked one by one: objects embedded in
+  the world (e.g. the one at +0x14D2BC8 with its own vtable) and any
+  record table that might contain one; check that when such a class
+  converts (a vptr in a file would differ between the builds).
+
+## 5. Slot order and calling conventions
+
+- Virtual functions are declared in the original's slot order (from
+  re/classes.json; the comment on each declaration names its slot and
+  address). Both compilers group **overloads** of one name at the first
+  overload's position, in reverse declaration order (measured: `F(int)`,
+  `F(char*)`, `G()`, `F(double)` give slots `F(double)`, `F(char*)`,
+  `F(int)`, `G`); declare overloads accordingly, or better give them
+  distinct names unless the original's source had overloads.
+- The virtual destructor is slot 0 (the deleting destructor) wherever the
+  original has one there.
+- Calling convention: virtual members are `__thiscall`, as the original's
+  slots; a slot that is not thiscall in the original (none known) would
+  need a non-virtual helper.
+- **Automatic check (to build with the first CObject batch):** a script
+  `tools/vtable_order.py check` that reads the direct build's
+  `s3re.map` and `s3re.exe`: for each converted class it finds the
+  compiler's vtable (`??_7<class>@...@6B@`), reads its slots, maps each
+  slot address to its symbol (the member's name, or `??_G` for slot 0)
+  and compares count and order with re/classes.json's slots mapped
+  through re/functions.csv (`Class::Method` names). Part of `steps.sh`
+  then. Until it exists the slot comments and the in-process tests (a
+  wrong slot calls the wrong hooked function in the injected build)
+  catch errors. A throwaway prototype of that script on the pilot's
+  direct build printed `??_7CFileSource`: slot 0 `??_E`/`??_G`
+  CFileSource (one address), 1 `CDataSource::Attach`, 2
+  `CFileSource::Close`, 3 `CFileSource::Open`, and `??_7CDataSource`:
+  `??_G` CDataSource, `Attach`, `Close`: the order of re/classes.json
+  (0x65c1a4: 0x5a9bb0, 0x5b04a0, 0x5a9de0, 0x5a9c60; 0x65c608: 0x5b0410,
+  0x5b04a0, 0x5b0500). The script needs the slot count from
+  re/classes.json (the map can't tell where a vtable ends).
+
+## 6. 64-bit
+
+Helps: real classes remove the 32-bit `std::uint32_t vtable` words, the
+generated vtable and RTTI copies (msvc6/vtable_tables.cpp,
+class_data.cpp, 32-bit data by construction) and the slot views. Neutral:
+the packed layouts' `static_assert` offsets are 32-bit facts with or
+without virtual classes (pointers grow); they become conditional on a
+32-bit build when 64-bit starts. `S3RE_ORIGINAL_VTABLE`,
+`VtableWord`/`StoreVtableWord` are injected-build/test helpers and go
+with the injected build, which is 32-bit only. Nothing here blocks
+64-bit.
+
+## 7. Migration order, batches, counting
+
+Order:
+
+1. **Small roots outside CObject**, one hierarchy per batch or several
+   small ones together: PaintLib (pilot done: CDataSource/CFileSource;
+   next CBmp/CAnyBmp, CPicDecoder/CPNGDecoder, CTextException, which is
+   thrown: its throw info and catch match go through the type descriptor
+   rule of section 4), Dirk::CMapFile, CRequestType, the Lobby /
+   LobbyClient records, the AI's BLACK_BOARD_AGENT (11 subclasses), then
+   Lobby::CLMGeneric (24 message classes). About 8-10 batches.
+2. **CObject's subtree (85 classes), via an intermediate step** (one
+   batch, mechanical): CObject becomes polymorphic (`virtual ~CObject()
+   noexcept(false)`, its own slots), the `std::uint32_t vtable` fields of
+   its subtree go, and every `self->vtable = vtables::kX` of a class not
+   yet converted becomes `msvc6::StoreVtableWord(self, vtables::kX)`
+   (scripted; the `Virtual()` views keep working, they only depend on the
+   memory). These calls are the explicit "not yet converted" markers
+   (counted, see below). Then the classes convert top-down, one subtree
+   per batch: the Win32 handles and waitables (MI with `_sub4`), threads
+   and the message queue, DirectX surfaces / drawers / sound, CGameData
+   (one slot), the runtime errors (18), ... About 15-20 batches. All 85 at
+   once would be one unreviewable batch.
+3. **Watcom container templates** (by template base), about 5 batches.
+4. **Virtual bases** (sweep 10: the UI's CScreenElement family, about
+   60 classes; CApplication; iostreams; lobby sessions) after a design
+   experiment for the hidden "most derived" flag. About 10 batches.
+
+**Counting (needs the user's decision, see below).** Recommended: a
+separate measure in `tools/idiomatic.py` / `docs/progress.html`, "virtual
+classes": classes of re/classes.json whose vtable our code makes
+(compiler) against those whose vtable word our code stores
+(`self->vtable = vtables::kX`, `StoreVtableWord` outside tests) or reads
+through a `Virtual()` view; per function, the vtable store and the view
+cast stay uncounted as today. Alternative: count each vtable store and
+each `Virtual()` view as an unclean finding in the existing measure:
+honest, but the "clean" percentage drops by several points at once
+(706 stores in our code today), without any code change.
+
+## Tests and devirtualization
+
+- The compiler may call a virtual function directly when it knows the
+  object's dynamic type (a local object, `new X` followed by a call in the
+  same function, a `final` class; measured: `CFileSource s; s.Open()` is
+  a direct call). Behaviour is the same, but in the injected build such a
+  call skips the hook and a test's fake vtable. So: no `final` on these
+  classes while the injected build exists, and a caller whose test plants
+  a fake vtable keeps constructing through the hooked constructor
+  (`S3RE_CALL(kXConstruct, X_Construct)(block)`, as paintlib_decode.cpp's
+  `NewFileSource` does) instead of `new X`.
+- Local objects whose original constructs and destroys them explicitly
+  (our code calls `X_Construct` / `X_Destroy`) become C++ locals only
+  where the original's order matches C++'s scope rules (it does for
+  MSVC 6-compiled C++, but our functions using `__try` can't hold C++
+  objects with destructors: C2712).
+
+- **Tests that use the class as plain data** (a local or member of the
+  class type filled with `rng.Fill`, copied by assignment, compared with
+  `memcmp`) now run the real constructor and destructor on random bytes:
+  in the pilot Paintlib2Callbacks_MatchOriginal's `CFileSource` locals
+  ran ~CFileSource over random handles and names and the test process
+  died of a stack overflow (0xC00000FD). Such tests hold the object's
+  bytes instead (`SourceBytes` in paintlib2.cpp: an aligned byte array of
+  `sizeof(X)` with a `get()` that reinterprets it). Find them with `grep`
+  for `X name{}` / `X name;` / `X name = ` in the class's tests before a
+  batch's first test run.
+
+## Pilot: PaintLib's CDataSource and CFileSource
+
+See the commit of batch vc1 for the evidence. What changed:
+`paintlib_layout.h` declares both as real classes (slots checked against
+re/classes.json: CDataSource 0x65c608 = deleting destructor 0x5b0410,
+Attach 0x5b04a0, Close 0x5b0500; CFileSource 0x65c1a4 = 0x5a9bb0,
+0x5b04a0, Close 0x5a9de0, Open 0x5a9c60); their bodies are members in
+paintlib.cpp / paintlib2.cpp, the hooked functions call them; `FileSourceVirtuals`
+and the `Virtual()` view are gone; paintlib_decode.cpp calls
+`created->Open(...)`, `created->Close()` and `delete source`.
+`CDataSource::Release` was renamed `CDataSource::Close` (it is slot 2,
+which CFileSource::Close overrides; PaintLib's name). The CFileSource
+tests no longer stub CDataSource's constructor and destructor (section
+3). Results: see "Pilot evidence" below.
+
+## Pilot evidence (batch vc1, 2026-12-21)
+
+- Builds: debug and direct-release rc=0, no new warnings; `inventory.py
+  check` 0 errors.
+- `code_diff.py --list 500` against the clean tree: 8 hooked functions
+  with other machine code, all of the two classes (CDataSource_Construct
+  / _Destroy / _DeletingDestructor, CFileSource_Construct / _Destroy /
+  _DeletingDestructor / _Close / _Open: now calls of the members, or the
+  members inlined), new: the members, `??_E`/`??_G` (one address), the
+  rename CDataSource_Release -> CDataSource_Close. Nothing outside
+  paintlib.cpp / paintlib2.cpp. `select_checks.py`: lobbygame (2 checks
+  call something changed).
+- In the direct build CFileSource_Construct is `call ??0CDataSource`
+  (which stores CDataSource's vptr), then the CFileSource vptr store and
+  the two fields: the original's sequence. `??1CFileSource` has the
+  original's EH frame (section 1).
+- In-process (`ctp.sh`): first run, Paintlib2Callbacks_MatchOriginal died
+  with a stack overflow (a test using CFileSource as plain data, see
+  "Tests and devirtualization"); after the fix 17 tests run, 17 passed
+  (wanted 16: Paintlib, Paintlib2, Paintlib2Callbacks, PaintlibDoDecode,
+  PaintlibMakeBmpFromFile, PaintLibMakeBmp, LobbyLoadBanner,
+  VtableTables; each MatchOriginal and its wrong-implementation check).
+- Emulator: `--changed` 6 specs (CDataSource_Close, CTextException_Construct,
+  CFileSource_Construct / _Destroy / _DeletingDestructor / _Open), 0
+  mismatches, all blocks covered; by name, full 2000 cases:
+  CDataSource_Construct / _Destroy / _DeletingDestructor / _Attach /
+  _Close, CFileSource_Close, CPNGDecoder_ReadData and
+  CPicDecoder_MakeBmpFromFile (1803 valid cases; its `delete source` and
+  `created->Open()` calls), 0 mismatches, all blocks covered. No
+  spec needed a change (only CDataSource_Release's name).
+- Measure (`idiomatic.py`, hand-written): 83.76 % -> 83.79 % (10124 ->
+  10134 functions: the members; 8480 -> 8491 clean, casts 2024 -> 2022,
+  called 142 -> 141); thirdparty 256/281 -> 265/289.
+
+## Open questions for the user
+
+1. Counting: a separate "virtual classes" measure (recommended) or vtable
+   stores and views counted as unclean in the existing percentage?
+2. Tests of a derived constructor/destructor let the base's run for real
+   instead of stubbing it (section 3). This is forced by C++ (a base
+   constructor call can't be redirected) and compares more, not less;
+   listed here because it changes how those tests isolate a function.

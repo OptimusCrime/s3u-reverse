@@ -26,7 +26,8 @@
 //   scalar_deleting_destructor (0x005a45e0): ~CPNGDecoder, then operator
 //     delete if bit 0 of the flags is set. EAX = this.
 // CFileSource (vtable 0x65c1a4), derived from CDataSource: +0x18 the file
-//   handle, +0x1c the file mapping.
+//   handle, +0x1c the file mapping. A real C++ virtual class
+//   (paintlib_layout.h); the hooked functions below call its members.
 //   CFileSource (0x005a9b90): CDataSource's constructor, the vtable, both
 //     handles 0.
 //   ~CFileSource (0x005a9bd0): the vtable; with a file open, Close inlined;
@@ -34,7 +35,7 @@
 //   scalar_deleting_destructor (0x005a9bb0): as CPNGDecoder's.
 //   Close (0x005a9de0, vtable slot 2): UnmapViewOfFile(+8, the read
 //     cursor, not +4: after reading, the view is not unmapped; kept),
-//     CDataSource::Release, CloseHandle(mapping), CloseHandle(file), both
+//     CDataSource::Close, CloseHandle(mapping), CloseHandle(file), both
 //     handles 0. EAX = 0.
 //   Open (0x005a9c60, slot 3): (path) ret 4: CreateFileA(path, GENERIC_READ,
 //     FILE_SHARE_READ, 0, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL |
@@ -64,6 +65,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <new>
 #include <string>
 #include <vector>
 
@@ -76,11 +78,9 @@ namespace s3re::thirdparty {
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint8_t* __fastcall CDataSource_Attach(s3re::thirdparty::CDataSource* self, void*, const char* name, std::uint8_t* data,
                                             std::uint32_t size);  // paintlib.cpp
-void __fastcall CDataSource_Destroy(s3re::thirdparty::CDataSource* self, void*);           // paintlib.cpp
 void __fastcall CPicDecoder_Destroy(s3re::thirdparty::CPicDecoder* self, void*);           // paintlib.cpp
-std::uint32_t __fastcall CDataSource_Release(s3re::thirdparty::CDataSource* self, void*);  // paintlib.cpp
+std::uint32_t __fastcall CDataSource_Close(s3re::thirdparty::CDataSource* self, void*);    // paintlib.cpp
 CPicDecoder* __fastcall CPicDecoder_Construct(CPicDecoder* self, void*);        // paintlib.cpp
-CDataSource* __fastcall CDataSource_Construct(s3re::thirdparty::CDataSource* self, void*);        // paintlib.cpp
 
 namespace {
 
@@ -98,7 +98,7 @@ CPicDecoder* __fastcall CPNGDecoder_Construct(s3re::thirdparty::CPicDecoder* sel
 void __fastcall CPNGDecoder_Destroy(s3re::thirdparty::CPicDecoder* self, void* edx);
 CPicDecoder* __fastcall CPNGDecoder_DeletingDestructor(s3re::thirdparty::CPicDecoder* self, void* edx, std::uint32_t flags);
 s3re::thirdparty::CFileSource* __fastcall CFileSource_Construct(s3re::thirdparty::CFileSource* self, void* edx);
-std::uint32_t __fastcall CFileSource_Destroy(s3re::thirdparty::CFileSource* self, void* edx);
+void __fastcall CFileSource_Destroy(s3re::thirdparty::CFileSource* self, void* edx);
 CFileSource* __fastcall CFileSource_DeletingDestructor(s3re::thirdparty::CFileSource* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall CFileSource_Close(s3re::thirdparty::CFileSource* self, void* edx);
 std::uint32_t __fastcall CFileSource_Open(s3re::thirdparty::CFileSource* self, void* edx, const char* path);
@@ -130,11 +130,8 @@ namespace {
 constexpr std::uint32_t kDeleteSelf = 1;
 constexpr std::uintptr_t kPicDecoderConstruct = 0x005a4980;  // CPicDecoder::CPicDecoder (ours)
 constexpr std::uintptr_t kPicDecoderDestroy = 0x005a49d0;    // CPicDecoder::~CPicDecoder (ours)
-constexpr std::uintptr_t kDataSourceConstruct = 0x005b03f0;  // CDataSource::CDataSource (ours)
-constexpr std::uintptr_t kDataSourceDestroy = 0x005b0460;    // CDataSource::~CDataSource (ours)
 constexpr std::uintptr_t kDataSourceAttach = 0x005b04a0;     // CDataSource::Attach (ours)
-constexpr std::uintptr_t kDataSourceRelease = 0x005b0500;    // CDataSource::Release (ours)
-constexpr std::uintptr_t kFileSourceDestroy = 0x005a9bd0;
+constexpr std::uintptr_t kDataSourceClose = 0x005b0500;      // CDataSource::Close (ours)
 constexpr std::uintptr_t kPngDecoderDestroy = 0x005a4600;
 
 constexpr std::uint32_t kGenericRead = 0x80000000;
@@ -158,7 +155,7 @@ constexpr std::uint32_t kOpenNoAccess = 5;  // also a mapping failure
 // destructor).
 void ReleaseFile(CFileSource* source) {
     game::g_importUnmapViewOfFile.get()(source->cursor);
-    S3RE_CALL(kDataSourceRelease, CDataSource_Release)(source, nullptr);
+    S3RE_CALL(kDataSourceClose, CDataSource_Close)(source, nullptr);
     game::g_importCloseHandle.get()(source->mapping);
     game::g_importCloseHandle.get()(source->file);
     source->mapping = nullptr;
@@ -244,28 +241,34 @@ CPicDecoder* __fastcall CPNGDecoder_DeletingDestructor(s3re::thirdparty::CPicDec
 }
 
 // Purpose: Constructs the decoder's file source (no file open yet).
+CFileSource::CFileSource() {
+    S3RE_ORIGINAL_VTABLE(this, kCFileSource);
+    file = nullptr;
+    mapping = nullptr;
+}
+
+// The hooked constructor (PaintLib's MakeBmpFromFile calls it).
 s3re::thirdparty::CFileSource* __fastcall CFileSource_Construct(s3re::thirdparty::CFileSource* self, void*) {
-    S3RE_CALL(kDataSourceConstruct, CDataSource_Construct)(static_cast<s3re::thirdparty::CDataSource*>(self), nullptr);
-    auto* source = self;
-    source->vtable = game::vtables::kCFileSource;
-    source->file = nullptr;
-    source->mapping = nullptr;
-    return self;
+    return ::new (self) CFileSource();
 }
 
 // Purpose: The file source's destructor: closes an open file.
-std::uint32_t __fastcall CFileSource_Destroy(s3re::thirdparty::CFileSource* self, void*) {
-    auto* source = self;
-    source->vtable = game::vtables::kCFileSource;
-    if (source->file != nullptr) {
-        ReleaseFile(source);
+CFileSource::~CFileSource() noexcept(false) {
+    S3RE_ORIGINAL_VTABLE(this, kCFileSource);
+    if (file != nullptr) {
+        ReleaseFile(this);
     }
-    return S3RE_CALL_AS(kDataSourceDestroy, CDataSource_Destroy, ResultFn)(reinterpret_cast<s3re::thirdparty::CPicDecoder*>(self), nullptr);
 }
 
-// Purpose: Destroys the file source and frees it if asked to.
+// The hooked destructor.
+void __fastcall CFileSource_Destroy(s3re::thirdparty::CFileSource* self, void*) {
+    self->CFileSource::~CFileSource();
+}
+
+// Purpose: Destroys the file source and frees it if asked to (vtable slot
+// 0; the compiler's own deleting destructor does the same).
 CFileSource* __fastcall CFileSource_DeletingDestructor(s3re::thirdparty::CFileSource* self, void*, std::uint32_t flags) {
-    S3RE_CALL(kFileSourceDestroy, CFileSource_Destroy)(self, nullptr);
+    self->CFileSource::~CFileSource();
     if ((flags & kDeleteSelf) != 0) {
         msvc6::GameOperatorDelete(self);
     }
@@ -274,14 +277,18 @@ CFileSource* __fastcall CFileSource_DeletingDestructor(s3re::thirdparty::CFileSo
 
 // Purpose: Closes the mapped file (unmaps it, detaches the data, closes
 // the handles).
-std::uint32_t __fastcall CFileSource_Close(s3re::thirdparty::CFileSource* self, void*) {
-    ReleaseFile(self);
+std::uint32_t CFileSource::Close() {
+    ReleaseFile(this);
     return 0;
 }
 
+std::uint32_t __fastcall CFileSource_Close(s3re::thirdparty::CFileSource* self, void*) {
+    return self->CFileSource::Close();
+}
+
 // Purpose: Opens a file for the decoder by mapping all of it into memory.
-std::uint32_t __fastcall CFileSource_Open(s3re::thirdparty::CFileSource* self, void*, const char* path) {
-    auto* source = self;
+std::uint32_t CFileSource::Open(const char* path) {
+    CFileSource* const source = this;
     source->file = game::g_importCreateFileA.get()(path, kGenericRead, kFileShareRead, nullptr, kOpenExisting,
                                                    kNormalSequential, nullptr);
     if (source->file == kInvalidHandle) {
@@ -302,7 +309,7 @@ std::uint32_t __fastcall CFileSource_Open(s3re::thirdparty::CFileSource* self, v
         return kOpenNoAccess;
     }
     try {
-        S3RE_CALL(kDataSourceAttach, CDataSource_Attach)(static_cast<s3re::thirdparty::CDataSource*>(self), nullptr, path, static_cast<std::uint8_t*>(view), size);
+        S3RE_CALL(kDataSourceAttach, CDataSource_Attach)(source, nullptr, path, static_cast<std::uint8_t*>(view), size);
     } catch (...) {
         game::g_importUnmapViewOfFile.get()(view);
         if (source->mapping != nullptr) {
@@ -316,13 +323,20 @@ std::uint32_t __fastcall CFileSource_Open(s3re::thirdparty::CFileSource* self, v
     return kOpenOk;
 }
 
+std::uint32_t __fastcall CFileSource_Open(s3re::thirdparty::CFileSource* self, void*, const char* path) {
+    return self->CFileSource::Open(path);
+}
+
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
 //
 // Objects are random 0x40-byte buffers. The callees (CPicDecoder's and
-// CDataSource's members) are recording stubs; the file functions' imports
+// CDataSource's members) are recording stubs, except CDataSource's
+// constructor and destructor: CFileSource is a real C++ class
+// (msvc6/virtual_class.h), whose constructor and destructor run its base's
+// directly (the original's run calls them through their hooks); the file functions' imports
 // are test::FakeWin32 (the same scripted results for both runs), and
 // SetErrorMode's import slot points at a logger. Heap blocks (the
 // exception's text) are compared by contents and freed. Compared: the
@@ -380,6 +394,13 @@ Run RunOne(const Functions& f, int op, const std::uint8_t* initial, std::int32_t
            std::uint32_t flags, std::uint64_t seed) {
     Run run;
     std::memcpy(run.object, initial, sizeof(run.object));
+    // CFileSource's destructor runs ~CDataSource for real (a C++ base
+    // destructor, not a stubbed call), which frees the name when data is
+    // set: then the name is a block of this run's own.
+    auto* const fileSource = reinterpret_cast<CFileSource*>(run.object);
+    if ((op == 5 || op == 6) && fileSource->data != nullptr) {
+        fileSource->name = static_cast<char*>(msvc6::GameOperatorNew(8));
+    }
     test::FakeWin32Config config;
     test::FakeWin32 fake(seed, kAllFileImports, config);
     g_errorModeLog = &run.errorModes;
@@ -391,9 +412,7 @@ Run RunOne(const Functions& f, int op, const std::uint8_t* initial, std::int32_t
         const auto self = [](game::CGameData*, std::uint32_t self, const std::uint32_t*) { return self; };
         stubs.Install<0, kPicDecoderConstruct>(self);
         stubs.Install<0, kPicDecoderDestroy>(self);
-        stubs.Install<0, kDataSourceConstruct>(self);
-        stubs.Install<0, kDataSourceDestroy>(self);
-        stubs.Install<0, kDataSourceRelease>([](game::CGameData*, std::uint32_t, const std::uint32_t*) { return 0u; });
+        stubs.Install<0, kDataSourceClose>([](game::CGameData*, std::uint32_t, const std::uint32_t*) { return 0u; });
         stubs.Install<3, kDataSourceAttach>(
             [](game::CGameData*, std::uint32_t, const std::uint32_t* args) { return args[1]; });
         stubs.SetWorld(reinterpret_cast<game::CGameData*>(run.object));
@@ -471,13 +490,21 @@ struct PngRecord {
     void* io;  // +0x5c png_get_io_ptr's io_ptr
 };
 
+// A CFileSource's bytes, filled at random: a CFileSource local would run
+// the real class's constructor and destructor on them (paintlib_layout.h).
+struct SourceBytes {
+    alignas(4) std::uint8_t bytes[sizeof(CFileSource)];
+    CFileSource* get() { return reinterpret_cast<CFileSource*>(bytes); }
+    CFileSource* operator->() { return get(); }
+};
+
 struct ReadOutcome {
     std::uint32_t eax = 0;
     bool thrown = false;
     std::uint32_t throwInfo = 0;
     CTextException object{};
     std::string text;
-    CFileSource source{};
+    SourceBytes source{};
     std::uint8_t data[80] = {};
 };
 
@@ -528,11 +555,11 @@ bool CompareCallbacks(test::Context& ctx, CopyConstructFn copy, ReadDataFn read,
             continue;
         }
         rng.Fill(file, sizeof(file));
-        CFileSource initial{};
-        rng.Fill(&initial, sizeof(initial));
-        initial.cursor = file;
-        initial.data = file + rng.Below(257);
-        initial.size = rng.Chance(1, 8) ? rng.Next32() | 0x80000000u : rng.Below(257);
+        SourceBytes initial{};
+        rng.Fill(initial.bytes, sizeof(initial.bytes));
+        initial->cursor = file;
+        initial->data = file + rng.Below(257);
+        initial->size = rng.Chance(1, 8) ? rng.Next32() | 0x80000000u : rng.Below(257);
         const std::uint32_t length = rng.Below(65);
         std::uint8_t fill[80];
         rng.Fill(fill, sizeof(fill));
@@ -541,8 +568,8 @@ bool CompareCallbacks(test::Context& ctx, CopyConstructFn copy, ReadDataFn read,
         ReadOutcome b;
         std::memcpy(a.data, fill, sizeof(fill));
         std::memcpy(b.data, fill, sizeof(fill));
-        CFileSource source = initial;
-        png.io = &source;
+        SourceBytes source = initial;
+        png.io = source.get();
         ReadGuarded(Original_CPNGDecoder_ReadData, &png, &a, length);
         a.source = source;
         source = initial;
@@ -551,10 +578,10 @@ bool CompareCallbacks(test::Context& ctx, CopyConstructFn copy, ReadDataFn read,
         if (!S3RE_EXPECT_EQ(a.thrown, b.thrown) || !S3RE_EXPECT_EQ(a.eax, b.eax) ||
             !S3RE_EXPECT_EQ(a.throwInfo, b.throwInfo) || !S3RE_EXPECT_EQ(a.object.vtable, b.object.vtable) ||
             !S3RE_EXPECT_EQ(a.object.code, b.object.code) || !S3RE_EXPECT(a.text == b.text) ||
-            !S3RE_EXPECT_MEM_EQ(&a.source, &b.source, sizeof(a.source)) ||
+            !S3RE_EXPECT_MEM_EQ(a.source.bytes, b.source.bytes, sizeof(a.source.bytes)) ||
             !S3RE_EXPECT_MEM_EQ(a.data, b.data, sizeof(a.data))) {
             ctx.Fail(__FILE__, __LINE__, "  read case %d: offset %d, size %u, length %u", i,
-                     static_cast<int>(initial.data - file), initial.size, length);
+                     static_cast<int>(initial->data - file), initial->size, length);
             return false;
         }
     }
