@@ -92,7 +92,7 @@ static_assert(sizeof(Scanner) == 0x1c);
 // cpp::exo::text::_t_Scroller (RTTI): a cmy::impuls::Taktbar ("clockable")
 // that scrolls the layout; its timer calls Tick.
 struct Scroller {
-    const void* vtable;   // +0x00 0x65a8f8 (Taktbar's 0x65a900 while constructing)
+    std::uint32_t vtable;  // +0x00 0x65a8f8 (Taktbar's 0x65a900 while constructing)
     TextLayout* layout;   // +0x04
     double offset;        // +0x08 how far the text is scrolled (negative: up)
     double speed;         // +0x10 added per tick (-1.0)

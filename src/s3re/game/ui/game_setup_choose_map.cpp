@@ -97,7 +97,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 // ui/map_select_result.cpp
 std::uint32_t __fastcall CMapSelectDialog_GetSelectedMap(CMapSelectDialog* self, void*, msvc6::String* directory,
                                                         msvc6::String* name, std::uint8_t* isType1,
-                                                        std::uintptr_t* map);
+                                                        fileformats::CMapFile** map);
 // ui/map_select_set_current.cpp
 // ui/menu_thread_members.cpp
 // ui/ui_group_children.cpp
@@ -326,8 +326,7 @@ std::uint32_t __fastcall CGameSetupDialog_OnChooseMap(CGameSetupDialog* self, vo
         self->map_file);
     const std::uint32_t result =
         self->draw_thread->RunModalDialog(dialog);
-    dialog->GetSelectedMap(&self->map_folder, &self->map_name, &self->teams_locked,
-                           reinterpret_cast<std::uint32_t*>(&self->map_file));
+    dialog->GetSelectedMap(&self->map_folder, &self->map_name, &self->teams_locked, &self->map_file);
     if (result == kResultOk) {
         if (IsSavedMultiFolder(self)) {
             self->OnOk(self->Element());

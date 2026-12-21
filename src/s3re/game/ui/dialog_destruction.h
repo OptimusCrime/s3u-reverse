@@ -132,14 +132,13 @@ void DeleteControl(Control* control) {
         control->Element()->Virtual().DeletingDestructor(1);
     }
 }
-// The same for an object whose own vtable starts with it.
-struct OwnedVirtuals {
-    virtual std::uint32_t DeletingDestructor(std::uint32_t flags) = 0;
-};
+// The same for an object whose own vtable starts with it: its class's
+// deleting destructor, slot 0 of its view (CStaticText: ElementVirtuals,
+// Dirk::CMapFile: DestructorVirtuals).
 template <typename Object>
 void DeleteOwned(Object* object) {
     if (object != nullptr) {
-        reinterpret_cast<OwnedVirtuals*>(object)->DeletingDestructor(1);
+        object->Virtual().DeletingDestructor(1);
     }
 }
 

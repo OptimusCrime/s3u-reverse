@@ -145,7 +145,7 @@ void __fastcall CMapSelectDialog_SetCurrentMap(CMapSelectDialog* self, void*, co
     self->map_type = MapType(directory);
     msvc6::String_AssignSubstr(&self->directory, nullptr, directory, 0, msvc6::detail::Npos());
     msvc6::String_AssignSubstr(&self->map_name, nullptr, name, 0, msvc6::detail::Npos());
-    self->map2654 = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(map));
+    self->map2654 = map;
     const auto* const chunk = reinterpret_cast<const fileformats::RandomMapChunk*>(
         map->GetChunk(kChunkId, 0));
     if (chunk != nullptr) {

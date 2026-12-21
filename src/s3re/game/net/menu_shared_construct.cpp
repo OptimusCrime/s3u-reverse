@@ -102,15 +102,12 @@ constexpr std::int32_t kLineNetToEvent = 27;
 constexpr std::int32_t kLineNetFromEvent = 31;
 constexpr std::int32_t kNoRequestProcessed = -1;
 
-void SetVtable(watcom::VectorBase* v, std::uint32_t vtable) { *reinterpret_cast<std::uint32_t*>(v) = vtable; }
-
 // The one-argument base constructors, then length 0 and the step inline.
 void ConstructStepVector(watcom::VectorBase* v, std::uintptr_t construct, std::uint32_t vtable) {
     CallThis(construct, v, kInitialCapacity);
-    auto* words = reinterpret_cast<std::uint32_t*>(v);
-    words[0x14 / 4] = 0;
-    words[0x18 / 4] = kGrowStep;
-    SetVtable(v, vtable);
+    v->length = 0;
+    v->grow = kGrowStep;
+    v->vtable = vtable;
 }
 
 void ConstructString(msvc6::String* s, std::uint8_t allocator) {
@@ -153,9 +150,9 @@ MenuSharedData* __fastcall CMenuSharedData_Construct(MenuSharedData* self, void*
     self->busy = 0;
     ConstructStepVector(&self->shortcuts, kShortcutVectorConstruct, kShortcutVectorVtable);
     S3RE_CALL(kSessionVectorConstruct, watcom::VectorConstructor_462cf0)(&self->sessions, nullptr, kInitialCapacity, kGrowStep);
-    SetVtable(&self->sessions, kSessionVectorVtable);
+    self->sessions.vtable = kSessionVectorVtable;
     S3RE_CALL(kPlayerVectorConstruct, watcom::VectorConstructor_468330)(&self->players, nullptr, kInitialCapacity, kGrowStep);
-    SetVtable(&self->players, kPlayerVectorVtable);
+    self->players.vtable = kPlayerVectorVtable;
     self->last_error = 0;
     self->error_flag = 0;
     self->unk074 = 0;
@@ -176,7 +173,7 @@ MenuSharedData* __fastcall CMenuSharedData_Construct(MenuSharedData* self, void*
     ConstructStepVector(&self->patch_servers, kStringVectorConstruct, kStringVector284Vtable);
     ConstructStepVector(&self->patch_files, kStringVectorConstruct, kStringVector2a0Vtable);
     S3RE_CALL(kUintVectorConstruct, watcom::VectorConstructor_44ce10)(&self->patch_versions, nullptr, kInitialCapacity, kGrowStep);
-    SetVtable(&self->patch_versions, kUintVectorVtable);
+    self->patch_versions.vtable = kUintVectorVtable;
 
     self->net_to_event = NewEvent();
     CheckAndCreate(self->net_to_event, texts::kLpNetToEvent.c_str(), kLineNetToEvent);

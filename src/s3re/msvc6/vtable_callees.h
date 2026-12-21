@@ -103,6 +103,7 @@ struct CWindowBase;
 struct CreatePlayerMessage;
 struct DirectPlayName;
 struct EffectBufferDict;
+struct MessageHandlerVirtuals;
 struct PtrSList;
 }  // namespace s3re::game::framework
 
@@ -493,7 +494,7 @@ void __cdecl CHelperThread_DeletingDestructorThunk();  // 0x5e1680 game/framewor
 std::uint32_t __fastcall LobbyClient_CLobbySession_vf00_sub48(s3re::game::lobby::MessageHandler* self, void*, s3re::game::framework::CLMMessageBlock* message);  // 0x5cbad0 game/net/lobby_session_logout.cpp
 void __cdecl CLMMessageHandler_vf01();  // 0x5eec30 game/net/lobby_handler_constant_slots.cpp
 void __cdecl CLMMessageHandler_vf02();  // 0x5eec40 game/net/lobby_handler_constant_slots.cpp
-void __fastcall Lobby_CLMMessageHandler_Dispatch(void* self, void*, void* sender, s3re::game::framework::CLMGeneric* message);  // 0x5eec50 game/net/lobby_message_handler.cpp
+void __fastcall Lobby_CLMMessageHandler_Dispatch(s3re::game::framework::MessageHandlerVirtuals* self, void*, void* sender, s3re::game::framework::CLMGeneric* message);  // 0x5eec50 game/net/lobby_message_handler.cpp
 void __fastcall LobbyClient_CLobbySession_OnConnectionClosed(s3re::game::lobby::MessageHandler* self, void*, s3re::game::lobby::SocketAddress* address, std::uint32_t byLocal, std::uint32_t reason);  // 0x5cc840 game/net/lobby_connection_closed.cpp
 void __fastcall LobbyClient_CLobbySession_OnAddGroupToGroup(s3re::game::lobby::MessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d2790 game/net/lobby_add_group.cpp
 void __fastcall LobbyClient_CLobbySession_OnAddGroupToGroup2(s3re::game::lobby::MessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d3b50 game/net/lobby_add_group.cpp

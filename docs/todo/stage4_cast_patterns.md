@@ -640,6 +640,27 @@ Ranked by functions that become clean per unit of risk and work.
    lobby_session_lifetime: sweep 10), lobby_message_handler's handler
    table, menu_shared's SetVtable helpers, credits_layout's `const void*`
    vtables.
+   Third pass (2026-12-21): `CMapSelectDialog::map2654` is a `CMapFile*`
+   (SetCurrentMap stores it, Cancel hands it back), GetSelectedMap's out
+   parameter is `CMapFile**` (game_setup_choose_map passes
+   `&self->map_file`, the tests' function type is the hook's decltype);
+   `DeleteOwned` calls `object->Virtual().DeletingDestructor(1)` (no
+   OwnedVirtuals: CStaticText's ElementVirtuals, and Dirk::CMapFile got a
+   `Virtual()` on DestructorVirtuals, its vtable 0x658770 has the one
+   slot 0x4a5b20); MessageHandlerVirtuals lists slots 7..40 (OnMessageNN
+   by message id, checked against classes.json vtable 0x65d108) and
+   CLMMessageHandler::Dispatch is a switch over the ids calling
+   `self->OnMessageNN(key, message)` like the original's jump table
+   0x5eeed4 (kHandlerSlots and the slot-number call gone; its machine
+   code changed: a jump table of 35 virtual calls); menu_shared's
+   SetVtable helper is gone (`v->vtable = ...`, the step vector's length
+   and grow through VectorBase's fields); credits' Scroller::vtable is a
+   `std::uint32_t` like CObject's; the `VectorAt(std::uintptr_t)` overload
+   is gone (its two users call through the typed vector; the template
+   asserts that it gets a Watcom vector struct). Measure 83.53 % ->
+   83.60 % (10127 -> 10125 functions, 8459 -> 8465 clean, casts 2184 ->
+   2172, table 8 -> 7, untyped 217 -> 216). Left: the vbtable ones (sweep
+   10), the `--show "view cast"` sites whose object is still a number.
 10. **vbtable reads -> real virtual bases**: 22 functions; after 9.
 
 ## Ceiling

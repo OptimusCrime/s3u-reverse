@@ -37,9 +37,6 @@ struct VectorVirtuals {
     virtual std::uint32_t Find(const void* value, std::uint32_t occurrence, void* index) = 0; // +0x0c
 };
 
-// The vector at an address, for calls through its vtable.
-inline VectorVirtuals& VectorAt(std::uintptr_t vector) { return *reinterpret_cast<VectorVirtuals*>(vector); }
-
 inline void PtrVector::LengthChanged() { Virtual().LengthChanged(0); }
 
 struct VectorBase : PtrVector {
@@ -70,6 +67,7 @@ struct ValueVector : VectorBase {
 template <typename Vector>
 VectorVirtuals& VectorAt(const Vector& vector) {
     static_assert(!std::is_pointer_v<Vector>, "pass the vector, not a pointer to it");
+    static_assert(std::is_base_of_v<PtrVector, Vector>, "a Watcom vector struct, not an address");
     return *reinterpret_cast<VectorVirtuals*>(const_cast<Vector*>(&vector));
 }
 

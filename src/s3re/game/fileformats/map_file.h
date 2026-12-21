@@ -87,6 +87,10 @@ struct CMapFile {
     SkipListDict references;     // +0x0b0 key -> reference count
     std::uint32_t checksum;      // +0x130 stored checksum (read mode) or the one written
 
+    // Its vtable 0x658770 has one slot, the deleting destructor 0x4a5b20
+    // (re/classes.json).
+    framework::DestructorVirtuals& Virtual() { return *reinterpret_cast<framework::DestructorVirtuals*>(this); }
+
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t AddChunk(std::uint32_t type, std::uint32_t subIndex, const s3re::game::fileformats::ChunkHeader* data);
     void Close();

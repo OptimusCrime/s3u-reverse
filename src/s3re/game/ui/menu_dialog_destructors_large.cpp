@@ -343,7 +343,7 @@ void __fastcall CMapSelectDialog_Destroy(ui::ElementThis<CMapSelectDialog>* self
     auto* const dialog = ui::ObjectFromElement<CMapSelectDialog>(self);
     StoreOwnVtables(dialog, vtables::kCMapSelectDialog, vtables::kCMapSelectDialog_group, vtables::kCMapSelectDialog_element);
     DeleteOwned(dialog->map_file);
-    DeleteOwned(reinterpret_cast<game::ui::OwnedVirtuals*>(dialog->map2654));
+    DeleteOwned(dialog->map2654);
     EraseString(dialog->opened_name);
     EraseString(dialog->map_name);
     EraseString(dialog->directory);
@@ -718,7 +718,7 @@ std::uint32_t __fastcall WrongCampaign(ui::ElementThis<CCampaignDialog>* self, v
     return 0;
 }
 std::uint32_t __fastcall WrongMapSelect(ui::ElementThis<CMapSelectDialog>* self, void* edx) {
-    ObjectFromElement<CMapSelectDialog>(self)->map2654 = 0;  // the second object leaked
+    ObjectFromElement<CMapSelectDialog>(self)->map2654 = nullptr;  // the second object leaked
     CMapSelectDialog_Destroy(self, edx);
     return 0;
 }

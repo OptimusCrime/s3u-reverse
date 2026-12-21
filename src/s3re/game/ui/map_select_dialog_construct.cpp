@@ -297,7 +297,7 @@ void ConstructMembers(CMapSelectDialog* dialog, std::uint8_t allocator) {
     other.allocator = allocator;
     msvc6::String_Tidy(&other, nullptr, 0);
     dialog->map_file = nullptr;
-    dialog->map2654 = 0;
+    dialog->map2654 = nullptr;
     dialog->use_map2654 = 0;
     StoreOwnVtables(dialog, vtables::kCMapSelectDialog, vtables::kCMapSelectDialog_group,
                     vtables::kCMapSelectDialog_element);

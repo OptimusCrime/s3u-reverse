@@ -329,10 +329,11 @@ std::uint32_t __fastcall WrongSelectLine(std::uintptr_t self, void* edx, std::ui
 }
 std::uint32_t __fastcall WrongSelectString(std::uintptr_t self, void* edx, std::uint32_t text, std::uint32_t flag) {
     std::uint32_t index = 0;
-    const std::uintptr_t items = self + off::kListBoxItems;
-    const std::uint32_t found = watcom::VectorAt(items).Find(reinterpret_cast<const void*>(text), 1, &index);  // no count check
+    auto* const list = reinterpret_cast<ui::CListBox*>(self);
+    const std::uint32_t found =
+        watcom::VectorAt(list->items).Find(reinterpret_cast<const void*>(text), 1, &index);  // no count check
     (void)edx;
-    S3RE_CALL(kListBoxSetSelection, CListBox_SetSelection)(reinterpret_cast<ui::CListBox*>(self), nullptr, found != 0 ? index : 0xffffffffu, flag);
+    S3RE_CALL(kListBoxSetSelection, CListBox_SetSelection)(list, nullptr, found != 0 ? index : 0xffffffffu, flag);
     return 0;
 }
 

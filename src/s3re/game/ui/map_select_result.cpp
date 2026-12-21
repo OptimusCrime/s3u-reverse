@@ -86,11 +86,11 @@ std::int32_t Selection(CDropdown* combo) {
 // name, its type and the map file, with the random-map settings added for
 // a random map) back to the game setup dialog.
 std::uint32_t __fastcall CMapSelectDialog_GetSelectedMap(CMapSelectDialog* self, void*, String* directory, String* name,
-                                                        std::uint8_t* isType1, std::uintptr_t* map) {
+                                                        std::uint8_t* isType1, fileformats::CMapFile** map) {
     auto* dialog = self;
     if (dialog->use_map2654 != 0) {
         *map = dialog->map2654;
-        dialog->map2654 = 0;
+        dialog->map2654 = nullptr;
         return dialog->use_map2654;  // AL as the original's (header)
     }
     msvc6::String_AssignSubstr(directory, nullptr, &dialog->directory, 0, msvc6::detail::Npos());
@@ -115,13 +115,12 @@ std::uint32_t __fastcall CMapSelectDialog_GetSelectedMap(CMapSelectDialog* self,
             ->AddChunk(kSetupChunk, 0, &dialog->map_info.header);
     }
     *isType1 = dialog->map_info.kind == kMapTypeTyped1 ? 1 : 0;
-    *map = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(dialog->map_file));
-    dialog->map_file = 0;
+    *map = dialog->map_file;
+    dialog->map_file = nullptr;
     return reinterpret_cast<std::uintptr_t>(map);
 }
 
-using GetSelectedMapFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, String* directory, String* name,
-                                                    std::uint8_t* isType1, std::uintptr_t* map);
+using GetSelectedMapFn = decltype(&CMapSelectDialog_GetSelectedMap);
 S3RE_HOOK(0x00481e90, CMapSelectDialog_GetSelectedMap, decltype(&CMapSelectDialog_GetSelectedMap), Original_CMapSelectDialog_GetSelectedMap,
           CMapSelectDialog_GetSelectedMap);
 
@@ -200,18 +199,18 @@ void Compare(test::Context& ctx, GetSelectedMapFn ours, int cases) {
         s[kThis + 0x2690] = fill.Chance(1, 4) ? static_cast<std::uint8_t>(1 + fill.Below(255)) : 0;
         scene::Put32(kThis + 0x2660, fill.Chance(1, 8) ? fill.Next32() : fill.Below(4));
         std::memcpy(initial, s, sizeof(initial));
-        const std::uint32_t self = scene::SceneAt(kThis);
+        auto* self = reinterpret_cast<CMapSelectDialog*>(scene::SceneAt(kThis));
         auto* directory = reinterpret_cast<String*>(scene::SceneAt(kDirectory));
         auto* name = reinterpret_cast<String*>(fill.Chance(1, 8) ? scene::SceneAt(kThis + 0x262c) : scene::SceneAt(kName));
         auto* isType1 = reinterpret_cast<std::uint8_t*>(scene::SceneAt(kIsType1));
-        auto* map = reinterpret_cast<std::uintptr_t*>(scene::SceneAt(kMapOut));
+        auto* map = reinterpret_cast<fileformats::CMapFile**>(scene::SceneAt(kMapOut));
         scene::RunOptions options;
         options.seed = fill.Next64();
         // With +0x2690 set only AL is defined (header).
         const bool onlyAl = initial[kThis + 0x2690] != 0;
         auto Eax = [&](std::uint32_t eax) { return onlyAl ? eax & 0xffu : scene::Norm(eax); };
         const scene::Result a = scene::Run(initial, options, [&] {
-            return Eax(Original_CMapSelectDialog_GetSelectedMap(reinterpret_cast<CMapSelectDialog*>(self), nullptr, directory, name, isType1, map));
+            return Eax(Original_CMapSelectDialog_GetSelectedMap(self, nullptr, directory, name, isType1, map));
         });
         const scene::Result b = scene::Run(initial, options, [&] {
             return Eax(ours(self, nullptr, directory, name, isType1, map));
@@ -223,10 +222,10 @@ void Compare(test::Context& ctx, GetSelectedMapFn ours, int cases) {
 }
 
 // Wrong: the limit of +0x2664 at 19.
-std::uint32_t __fastcall WrongGetSelectedMap(std::uintptr_t self, void*, String* directory, String* name,
-                                             std::uint8_t* isType1, std::uintptr_t* map) {
-    const std::uint32_t eax = CMapSelectDialog_GetSelectedMap(reinterpret_cast<CMapSelectDialog*>(self), nullptr, directory, name, isType1, map);
-    auto* dialog = reinterpret_cast<CMapSelectDialog*>(self);
+std::uint32_t __fastcall WrongGetSelectedMap(CMapSelectDialog* self, void*, String* directory, String* name,
+                                             std::uint8_t* isType1, fileformats::CMapFile** map) {
+    const std::uint32_t eax = CMapSelectDialog_GetSelectedMap(self, nullptr, directory, name, isType1, map);
+    auto* dialog = self;
     if (dialog->map_info.slot_count == kMaxSlots) {
         dialog->map_info.slot_count = kMaxSlots - 1;
     }
@@ -236,7 +235,7 @@ std::uint32_t __fastcall WrongGetSelectedMap(std::uintptr_t self, void*, String*
 }  // namespace
 
 S3RE_TEST(MapSelectResult_MatchOriginal) {
-    Compare(ctx, reinterpret_cast<GetSelectedMapFn>(&CMapSelectDialog_GetSelectedMap), 1500);
+    Compare(ctx, &CMapSelectDialog_GetSelectedMap, 1500);
 }
 
 S3RE_TEST(MapSelectResult_ComparisonDetectsWrongImplementation) {

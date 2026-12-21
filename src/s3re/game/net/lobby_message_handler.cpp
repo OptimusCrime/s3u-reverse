@@ -5,8 +5,9 @@
 //
 // Dispatch (slot 4, 0x005eec50): thiscall (sender, message) ret 8. key =
 //   sender->+0x14 (GetMemberDword14 0x49f590); id = the message's first byte
-//   (0x6021a0, Dirk\protocol.cpp); ids 4..38 except 19 call the slot of
-//   kHandlerSlots (this->slot(key, message)); every other id goes to the
+//   (0x6021a0, Dirk\protocol.cpp); a switch (jump table 0x5eeed4): ids
+//   4..38 except 19 call their handler slot (MessageHandlerVirtuals,
+//   this->OnMessageNN(key, message)); every other id goes to the
 //   base class's dispatcher 0x603c20 (this, sender, message). EAX: the
 //   called function's.
 // The handlers (slots 5, 7..40; ret 8, the two arguments unused): the
@@ -54,15 +55,6 @@ constexpr std::uintptr_t kGetMemberDword14 = 0x0049f590;  // folded getter: EAX 
 constexpr std::uintptr_t kMessageId = 0x006021a0;         // AL = the message's first byte (protocol.cpp)
 constexpr std::uintptr_t kBaseDispatch = 0x00603c20;      // the base class's dispatcher (protocol.cpp)
 constexpr std::uint32_t kStringAll = 0xFFFFFFFF;           // the -1 the first copy passes as length
-
-constexpr std::uint32_t kFirstId = 4;
-constexpr std::uint32_t kLastId = 38;
-constexpr int kNoSlot = -1;
-// The handler slot of each message id kFirstId..kLastId (jump table 0x5eeed4).
-constexpr int kHandlerSlots[kLastId - kFirstId + 1] = {
-    26, 19, 22, 23, 24, 30, 25, 15, 9,  28, 32, 7,      27, 14, 29, kNoSlot, 35, 34,
-    20, 12, 13, 36, 21, 31, 39, 38, 16, 40, 8,  37, 17, 18, 33, 10, 11,
-};
 
 // The inlined string-from-C-string: a temporary with the text, a second
 // temporary copied from it, `target` copied from the second; both
@@ -183,22 +175,56 @@ S3RE_HOOK(0x005f3790, Lobby_CLMMessageHandler_OnMessage28, decltype(&Lobby_CLMMe
 S3RE_HOOK(0x005f39c0, Lobby_CLMMessageHandler_OnMessage31, decltype(&Lobby_CLMMessageHandler_OnMessage31), Original_Lobby_CLMMessageHandler_OnMessage31, Lobby_CLMMessageHandler_OnMessage31);
 // clang-format on
 
-using DispatchFn = void(__fastcall*)(void* self, void* edx, void* sender, s3re::game::framework::CLMGeneric* message);
-
 // Purpose: Hands a message from the lobby server to the handler for its
 // id (the lobby client's handler class overrides them); ids the class
 // doesn't know go to the base class's dispatcher.
-void __fastcall Lobby_CLMMessageHandler_Dispatch(void* self, void* /*edx*/, void* sender, s3re::game::framework::CLMGeneric* message) {
+void __fastcall Lobby_CLMMessageHandler_Dispatch(framework::MessageHandlerVirtuals* self, void* /*edx*/, void* sender,
+                                                 framework::CLMGeneric* message) {
     const auto key = S3RE_CALL(kGetMemberDword14, GetMemberDword14)(sender, nullptr);
-    const std::uint32_t id =
-        static_cast<std::uint8_t>(message->GetId());
-    if (id >= kFirstId && id <= kLastId && kHandlerSlots[id - kFirstId] != kNoSlot) {
-        const auto* vtable = *static_cast<HandlerFn* const*>(self);
-        vtable[kHandlerSlots[id - kFirstId]](self, nullptr, key, message);
-        return;
+    const std::uint32_t id = static_cast<std::uint8_t>(message->GetId());
+    // clang-format off
+    switch (id) {  // ids 4..38 except 19
+    case 4: self->OnMessage04(key, message); return;
+    case 5: self->OnMessage05(key, message); return;
+    case 6: self->OnMessage06(key, message); return;
+    case 7: self->OnMessage07(key, message); return;
+    case 8: self->OnMessage08(key, message); return;
+    case 9: self->OnMessage09(key, message); return;
+    case 10: self->OnMessage10(key, message); return;
+    case 11: self->OnMessage11(key, message); return;
+    case 12: self->OnMessage12(key, message); return;
+    case 13: self->OnMessage13(key, message); return;
+    case 14: self->OnMessage14(key, message); return;
+    case 15: self->OnMessage15(key, message); return;
+    case 16: self->OnMessage16(key, message); return;
+    case 17: self->OnMessage17(key, message); return;
+    case 18: self->OnMessage18(key, message); return;
+    case 20: self->OnMessage20(key, message); return;
+    case 21: self->OnMessage21(key, message); return;
+    case 22: self->OnMessage22(key, message); return;
+    case 23: self->OnMessage23(key, message); return;
+    case 24: self->OnMessage24(key, message); return;
+    case 25: self->OnMessage25(key, message); return;
+    case 26: self->OnMessage26(key, message); return;
+    case 27: self->OnMessage27(key, message); return;
+    case 28: self->OnMessage28(key, message); return;
+    case 29: self->OnMessage29(key, message); return;
+    case 30: self->OnMessage30(key, message); return;
+    case 31: self->OnMessage31(key, message); return;
+    case 32: self->OnMessage32(key, message); return;
+    case 33: self->OnMessage33(key, message); return;
+    case 34: self->OnMessage34(key, message); return;
+    case 35: self->OnMessage35(key, message); return;
+    case 36: self->OnMessage36(key, message); return;
+    case 37: self->OnMessage37(key, message); return;
+    case 38: self->OnMessage38(key, message); return;
+    default: break;
     }
+    // clang-format on
     S3RE_CALL(kBaseDispatch, Lobby_CLMMessageHandler_OnInvalidMessage)(self, nullptr, sender, message);
 }
+
+using DispatchFn = decltype(&Lobby_CLMMessageHandler_Dispatch);
 
 S3RE_HOOK(0x005eec50, Lobby_CLMMessageHandler_Dispatch, decltype(&Lobby_CLMMessageHandler_Dispatch), Original_Lobby_CLMMessageHandler_Dispatch,
           Lobby_CLMMessageHandler_Dispatch);
@@ -374,7 +400,8 @@ int CompareDispatch(test::Context& ctx, DispatchFn candidate, int cases) {
         const DispatchFn fns[2] = {Original_Lobby_CLMMessageHandler_Dispatch, candidate};
         for (int k = 0; k < 2; ++k) {
             g_slotLog = &runs[k].slots;
-            fns[k](&object, nullptr, sender, test::AnyPointer(messageBytes));
+            fns[k](reinterpret_cast<framework::MessageHandlerVirtuals*>(&object), nullptr, sender,
+                   test::AnyPointer(messageBytes));
             runs[k].stubs = stubs.Take();
             g_slotLog = nullptr;
         }
@@ -387,20 +414,15 @@ int CompareDispatch(test::Context& ctx, DispatchFn candidate, int cases) {
     return failures;
 }
 
-// Wrong: id 19 goes to slot 5 instead of the base dispatcher.
-void __fastcall WrongDispatch(void* self, void* /*edx*/, void* sender, framework::CLMGeneric* message) {
-    const auto key = S3RE_CALL(kGetMemberDword14, GetMemberDword14)(sender, nullptr);
-    const std::uint32_t id =
-        static_cast<std::uint8_t>(message->GetId());
-    const auto* vtable = *static_cast<HandlerFn* const*>(self);
-    if (id == 19) {
-        return vtable[5](self, nullptr, key, message);
+// Wrong: id 19 goes to id 20's handler (slot 35) instead of the base
+// dispatcher.
+void __fastcall WrongDispatch(framework::MessageHandlerVirtuals* self, void* edx, void* sender,
+                              framework::CLMGeneric* message) {
+    if (static_cast<std::uint8_t>(message->GetId()) == 19) {
+        self->OnMessage20(S3RE_CALL(kGetMemberDword14, GetMemberDword14)(sender, nullptr), message);
+        return;
     }
-    if (id >= kFirstId && id <= kLastId) {
-        return vtable[kHandlerSlots[id - kFirstId]](self, nullptr, key, message);
-    }
-    return S3RE_CALL_AS(kBaseDispatch, Lobby_CLMMessageHandler_OnInvalidMessage, DispatchFn)(self, nullptr, sender,
-                                                                                             message);
+    Lobby_CLMMessageHandler_Dispatch(self, edx, sender, message);
 }
 
 }  // namespace

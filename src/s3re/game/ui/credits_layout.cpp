@@ -746,11 +746,11 @@ Scroller* __fastcall Credits_Scroller_Construct(Scroller* self, void* /*edx*/, T
     std::uint32_t* const speed = reinterpret_cast<std::uint32_t*>(&self->speed);
     offset[0] = 0;
     speed[0] = 0;
-    self->vtable = reinterpret_cast<const void*>(vtables::kCmyTaktbar);
+    self->vtable = vtables::kCmyTaktbar;
     offset[1] = 0;
     speed[1] = kHighSpeedSign;  // speed = -1.0
     S3RE_CALL(kTimerConstruct, cmy_impuls_Timer_Construct)(&self->timer, nullptr, self);
-    self->vtable = reinterpret_cast<const void*>(vtables::kCreditsScroller);
+    self->vtable = vtables::kCreditsScroller;
     self->layout = layout;
     self->timer.interval = interval;
     return self;

@@ -199,7 +199,7 @@ void AssignVector(Vector& target, const Vector* source) {
 std::int32_t FindId(CLobbyManager* self, const void* key) {
     std::int32_t position = 0;
     if (self->entries.length != 0 &&
-        watcom::VectorAt(Addr(&self->entries)).Find(key, up::kFindPosition, &position) != 0) {
+        watcom::VectorAt(self->entries).Find(key, up::kFindPosition, &position) != 0) {
         return position;
     }
     return -1;

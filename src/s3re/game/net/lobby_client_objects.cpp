@@ -250,10 +250,10 @@ S3RE_HOOK(0x005db790, LobbyClient_CGroup_InsertVector9c, decltype(&LobbyClient_C
 // Purpose: inserts a value into the group's sorted vector at +0x9c at its
 // place (probably the group's member list).
 std::uint32_t __fastcall LobbyClient_CGroup_InsertVector9c(lobby::Group* self, void* /*edx*/, lobby::Player* value) {
-    watcom::VectorBase* const vector = reinterpret_cast<watcom::VectorBase*>(Bytes(self) + kGroupVector9c);
+    watcom::VectorBase* const vector = &self->players;
     std::int32_t index = 0;
-    if (At(self, kGroupVector9cCount) != 0) {
-        watcom::VectorAt(reinterpret_cast<std::uintptr_t>(vector)).Find(Pointer(reinterpret_cast<std::uintptr_t>(value)), kFindInsertPoint, &index);
+    if (self->players.length != 0) {
+        vector->Find(value, kFindInsertPoint, &index);
     }
     return S3RE_CALL(kVectorInsertAt, watcom::LobbyPlayerVector_InsertAt)(
         vector, nullptr, static_cast<std::uint32_t>(index), value);

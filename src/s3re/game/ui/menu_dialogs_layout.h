@@ -215,7 +215,7 @@ struct CMapSelectDialog : ui::CDialog {
     std::uint8_t unk263d[0x3];
     msvc6::String opened_name;  // 0x2640 the map_name map_file was opened for
     s3re::game::fileformats::CMapFile* map_file;  // 0x2650
-    std::uint32_t map2654;  // 0x2654
+    s3re::game::fileformats::CMapFile* map2654;  // 0x2654 the map the dialog was opened on (SetCurrentMap), handed back on Cancel
     fileformats::MapInfoChunk map_info;  // 0x2658 the map's chunk 1
     fileformats::RandomMapChunk random_chunk;  // 0x2678 the settings of the random-map page
     std::uint8_t use_map2654;  // 0x2690 set by Cancel: hand back map2654, the map before
@@ -226,7 +226,7 @@ struct CMapSelectDialog : ui::CDialog {
     void Destroy();
     std::uint32_t Draw(s3re::game::framework::CSurface* surface, const RECT* a, const RECT* b);
     void FillMapList();
-    std::uint32_t GetSelectedMap(s3re::msvc6::String* directory, s3re::msvc6::String* name, std::uint8_t* isType1, std::uintptr_t* map);
+    std::uint32_t GetSelectedMap(s3re::msvc6::String* directory, s3re::msvc6::String* name, std::uint8_t* isType1, s3re::game::fileformats::CMapFile** map);
     void OnCancel(std::uint32_t arg2);
     void OnMapSelected(std::uint32_t arg2, std::uint32_t index);
     void OnOk(std::uint32_t arg2);
