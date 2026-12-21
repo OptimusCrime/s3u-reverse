@@ -286,7 +286,7 @@ S3RE_HOOK(0x005dc760, LobbyClient_CPrivateChat_GetPartner, decltype(&LobbyClient
 
 // Purpose: the other player of a private chat.
 lobby::Player* __fastcall LobbyClient_CPrivateChat_GetPartner(lobby::PrivateChat* self, void* /*edx*/) {
-    return &self->partner;
+    return self->partner.get();
 }
 
 S3RE_HOOK(0x005dc770, LobbyClient_CPrivateChat_GetAddress, decltype(&LobbyClient_CPrivateChat_GetAddress),
@@ -309,8 +309,8 @@ S3RE_HOOK(0x005dc780, LobbyClient_CPrivateChat_Equal, decltype(&LobbyClient_CPri
 // Purpose: two private chats are the same when they are with the same
 // player.
 std::uint32_t __fastcall LobbyClient_CPrivateChat_Equal(lobby::PrivateChat* self, void* /*edx*/, std::uint32_t other) {
-    return S3RE_CALL(kEqualField4, LobbyClient_CPlayer_IsSame)(&self->partner, nullptr,
-                                                               &AsPointer<PrivateChat>(other)->partner);
+    return S3RE_CALL(kEqualField4, LobbyClient_CPlayer_IsSame)(self->partner.get(), nullptr,
+                                                               AsPointer<PrivateChat>(other)->partner.get());
 }
 
 // Lobby::EqualField4 (0x606ac0) under the record classes that compare by

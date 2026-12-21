@@ -293,20 +293,19 @@ void ResolveNames(Cleanups& c, LobbySession* session, std::uint32_t index, Messa
         AssignFromText(c, sender, texts::kServerName.c_str());
         return;
     }
-    lobby::Player player{};
-    player.ConstructWithId(
-        S3RE_CALL(kGetSender, game::ui::Folded_GetMember8)(message(), nullptr));
-    c.Push(S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy), &player);
+    msvc6::ObjectBytes<lobby::Player> player{};
+    player->ConstructWithId(S3RE_CALL(kGetSender, game::ui::Folded_GetMember8)(message(), nullptr));
+    c.Push(S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy), player.get());
     auto* const players = PlayersOf(session, index);
     std::uint32_t found = 0;
     std::uint32_t at = kNotFound;
     if (players->length != 0) {
-        if (players->Find(&player, kFindPlayerMode, &found) != 0) {
+        if (players->Find(player.get(), kFindPlayerMode, &found) != 0) {
             at = found;
         }
     }
     c.Pop();
-    player.Destroy();
+    player->Destroy();
     if (static_cast<std::int32_t>(at) >= 0) {
         auto* const list = PlayersOf(session, index);
         const std::uint32_t checked =

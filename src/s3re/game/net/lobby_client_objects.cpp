@@ -50,6 +50,7 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "msvc6/virtual_class.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "watcom/vector_base.h"
@@ -137,7 +138,9 @@ void EmptyString(msvc6::String& s, std::uint8_t allocator) {
 }
 
 // The constructors' body after the id: the strings, the address record
-// (strings destroyed when it throws), +0x50, the vtable.
+// (strings destroyed when it throws), +0x50. (The original stores the vtable
+// last; the real class's constructor stores it first, docs/
+// virtual_classes_plan.md.)
 std::uint32_t BuildPlayer(Player* player, std::uint32_t id, std::uint8_t allocator) {
     player->id = id;
     player->clan = 0;
@@ -152,7 +155,6 @@ std::uint32_t BuildPlayer(Player* player, std::uint32_t id, std::uint8_t allocat
         }
     }
     player->unk50 = 0;
-    player->vtable = vtables::kLobbyClientCPlayer;
     return Word(player);
 }
 
@@ -233,7 +235,13 @@ S3RE_HOOK(0x005d9e20, LobbyClient_CPlayer_Construct, decltype(&LobbyClient_CPlay
 
 // Purpose: constructor of an empty lobby player record.
 std::uint32_t __fastcall LobbyClient_CPlayer_Construct(s3re::game::lobby::Player* self, void* /*edx*/) {
-    return BuildPlayer(self, 0, 0);  // allocator bytes: see the header
+    msvc6::ConstructKeepingVtableWordOnThrow(self, [self] { ::new (self) Player(); });
+    return Word(self);
+}
+
+lobby::Player::Player() {
+    S3RE_ORIGINAL_VTABLE(this, kLobbyClientCPlayer);
+    BuildPlayer(this, 0, 0);  // allocator bytes: see the header
 }
 
 S3RE_HOOK(0x005d9ec0, LobbyClient_CPlayer_ConstructWithId, decltype(&LobbyClient_CPlayer_ConstructWithId), Original_LobbyClient_CPlayer_ConstructWithId,
@@ -241,7 +249,13 @@ S3RE_HOOK(0x005d9ec0, LobbyClient_CPlayer_ConstructWithId, decltype(&LobbyClient
 
 // Purpose: constructor of a lobby player record for a player id.
 lobby::Player* __fastcall LobbyClient_CPlayer_ConstructWithId(s3re::game::lobby::Player* self, void* /*edx*/, std::uint32_t id) {
-    return reinterpret_cast<lobby::Player*>(BuildPlayer(self, id, static_cast<std::uint8_t>(id)));  // the id's slot
+    msvc6::ConstructKeepingVtableWordOnThrow(self, [self, id] { ::new (self) Player(id); });
+    return self;
+}
+
+lobby::Player::Player(std::uint32_t id) {
+    S3RE_ORIGINAL_VTABLE(this, kLobbyClientCPlayer);
+    BuildPlayer(this, id, static_cast<std::uint8_t>(id));  // allocator bytes: the id's slot
 }
 
 S3RE_HOOK(0x005db790, LobbyClient_CGroup_InsertVector9c, decltype(&LobbyClient_CGroup_InsertVector9c), Original_LobbyClient_CGroup_InsertVector9c,

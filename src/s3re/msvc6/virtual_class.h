@@ -28,6 +28,8 @@
 
 #include "msvc6/game_heap.h"
 
+#include <excpt.h>
+
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -63,6 +65,29 @@ struct ObjectBytes {
     T* operator->() { return get(); }
     const T* operator->() const { return get(); }
 };
+
+// A hooked constructor whose original stores the vtable after its last call
+// that can throw: `construct` (the placement new) runs, and when it throws
+// the vtable word gets back the value it had before, as in the original's
+// memory (a C++ constructor stores the vptr first). Injected-build
+// machinery like S3RE_ORIGINAL_VTABLE (docs/virtual_classes_plan.md, batch
+// vc6); the direct build just constructs.
+template <typename Construct>
+void ConstructKeepingVtableWordOnThrow(void* memory, Construct construct) {
+#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
+    static_cast<void>(memory);
+    construct();
+#else
+    const std::uint32_t word = VtableWord(memory);
+    __try {
+        construct();
+    } __finally {
+        if (AbnormalTermination()) {
+            StoreVtableWord(memory, word);
+        }
+    }
+#endif
+}
 
 }  // namespace s3re::msvc6
 

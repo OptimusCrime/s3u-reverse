@@ -8,6 +8,7 @@
 #include "game/vtables.h"
 #include "msvc6/class_callees.h"
 #include "game/fileformats/map_file.h"
+#include "game/net/lobby_client_layout.h"
 #include "game/net/net_help_layout.h"
 #include "thirdparty/paintlib_layout.h"
 
@@ -5495,7 +5496,7 @@ extern const std::uintptr_t g_class_0x667770[] = {  // complete object locator
     0, 0x0, 0x0, S3RE_CLASS_DATA(0x7a20d8), S3RE_CLASS_DATA(0x667760),
 };
 extern const std::uintptr_t g_class_0x667788[] = {  // base class
-    S3RE_CLASS_DATA(0x7a2130), 0x0, 0x0, 0xffffffff, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::lobby::Player)), 0x0, 0x0, 0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x6677a0[] = {  // base classes
     S3RE_CLASS_DATA(0x667788),
@@ -5504,7 +5505,8 @@ extern const std::uintptr_t g_class_0x6677a8[] = {  // class hierarchy
     0, 0, 1, S3RE_CLASS_DATA(0x6677a0),
 };
 extern const std::uintptr_t g_class_0x6677b8[] = {  // complete object locator
-    0, 0x0, 0x0, S3RE_CLASS_DATA(0x7a2130), S3RE_CLASS_DATA(0x6677a8),
+    0, 0x0, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::lobby::Player)),
+    S3RE_CLASS_DATA(0x6677a8),
 };
 extern const std::uintptr_t g_class_0x6677d0[] = {  // base class
     S3RE_CLASS_DATA(0x7a2158), 0x0, 0x0, 0xffffffff, 0x0, 0x0,
@@ -9468,10 +9470,6 @@ std::uintptr_t g_class_0x7a1d00[] = {  // type descriptor .?AVCSocketAddress@Lob
 std::uintptr_t g_class_0x7a20d8[] = {  // type descriptor .?AVCLobbyClientError@LobbyClient@@
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x626f4c43, 0x6c437962,
     0x746e6569, 0x6f727245, 0x6f4c4072, 0x43796262, 0x6e65696c, 0x00404074,
-};
-std::uintptr_t g_class_0x7a2130[] = {  // type descriptor .?AVCPlayer@LobbyClient@@
-    reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x616c5043, 0x40726579,
-    0x62626f4c, 0x696c4379, 0x40746e65, 0x00000040,
 };
 std::uintptr_t g_class_0x7a2158[] = {  // type descriptor .?AVCGroup@LobbyClient@@
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x6f724743, 0x4c407075,

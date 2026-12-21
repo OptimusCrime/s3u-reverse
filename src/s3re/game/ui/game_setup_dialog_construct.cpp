@@ -322,7 +322,7 @@ struct Frame {
     String s38{};              // esp+0x38
     watcom::VectorBase list{};                // esp+0x48: WCValOrderedVector<String>
     String* element = nullptr;                // esp+0x78: the element being destroyed
-    lobby::Player player{};                   // esp+0x80
+    msvc6::ObjectBytes<lobby::Player> player{};                   // esp+0x80
 };
 
 enum class At : std::uint8_t { kNone, kSelf, kS18, kS28, kS38, kList, kSlotString, kSlot, kDeleteSlot, kPlayer, kElement };
@@ -466,7 +466,7 @@ void UnwindFrame(CGameSetupDialog* dialog, Frame& frame, int state, bool builtBa
             CallCdecl(entry.destroy, frame.slot14);
             break;
         case At::kPlayer:
-            CallThis(entry.destroy, &frame.player);
+            CallThis(entry.destroy, frame.player.get());
             break;
         case At::kElement:
             CallThis(entry.destroy, frame.element);
@@ -881,11 +881,11 @@ s3re::game::CGameSetupDialog* __fastcall CGameSetupDialog_Construct(CGameSetupDi
             if (dialog->shared->online != 0) {
                 add(dialog->fixed_setup_button.Element());
                 add(dialog->duel_button.Element());
-                lobby::Player* const player = dialog->shared->lobby_client->GetOwnPlayer(&frame.player);
+                lobby::Player* const player = dialog->shared->lobby_client->GetOwnPlayer(frame.player.get());
                 state = kPlayerState;
                 const bool hasId = player->GetClan() != 0;
                 state = kLockState;
-                frame.player.Destroy();
+                frame.player->Destroy();
                 if (hasId) {
                     add(dialog->clan_button.Element());
                 }

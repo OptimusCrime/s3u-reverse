@@ -118,7 +118,7 @@ std::uint32_t AddPlayer(Cleanups& c, LobbySession* session, s3re::game::framewor
     String textA{};
     String textB{};
     AddressByValue address{};
-    lobby::Player player{};
+    msvc6::ObjectBytes<lobby::Player> player{};
     std::uint32_t last = 0;
     const String* textARead = nullptr;
     const String* textBRead = nullptr;
@@ -148,11 +148,11 @@ std::uint32_t AddPlayer(Cleanups& c, LobbySession* session, s3re::game::framewor
     }
     const std::uint32_t id = h.readPlayerId(message, nullptr);
     lobby::Player* const made = S3RE_CALL(kPlayerFull, LobbyClient_CPlayer_ConstructFull)(
-        &player, nullptr, id, count, textARead, textBRead, address, last);
-    c.Push(S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy), &player);
+        player.get(), nullptr, id, count, textARead, textBRead, address, last);
+    c.Push(S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy), player.get());
     GroupAt(session, index)->InsertVector9c(made);
     c.Pop();
-    player.Destroy();
+    player->Destroy();
     if (h.shape == Shape::AddPlayer) {
         c.Pop();
         textA.Destroy();
@@ -172,10 +172,10 @@ std::uint32_t AddPlayer(Cleanups& c, LobbySession* session, s3re::game::framewor
 void HandlePlayerToGroup(s3re::game::lobby::MessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message, const PlayerHandler& h) {
     LobbySession* const session = self->Session();
     Cleanups c;
-    lobby::Player unused{};
+    msvc6::ObjectBytes<lobby::Player> unused{};
     Guarded(c, [&] {
-        unused.Construct();
-        c.Push(S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy), &unused);
+        unused->Construct();
+        c.Push(S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy), unused.get());
         if (sender != session->server) {
             AssertFromServer(h.conditionRecipe, h.fromServerLine);
         }
@@ -185,7 +185,7 @@ void HandlePlayerToGroup(s3re::game::lobby::MessageHandler* self, s3re::game::lo
         }
         AddPlayer(c, session, message, index, h);
         c.Pop();
-        unused.Destroy();
+        unused->Destroy();
     });
 }
 

@@ -65,21 +65,21 @@ std::int32_t CheckedIndex(CLobbyDialog* self, std::int32_t index) {
 
 // The selected player's position in the vector (-1: not found).
 std::int32_t FindSelected(CLobbyDialog* self) {
-    Player player;
-    player.ConstructWithId(self->selected);
+    msvc6::ObjectBytes<Player> player;
+    player->ConstructWithId(self->selected);
     std::int32_t position = -1;
     __try {
         PlayerVector& players = self->players;
         Dword found = 0;
-        if (players.length != 0 && players.Virtual().Find(&player, 1, &found) != 0) {
+        if (players.length != 0 && players.Virtual().Find(player.get(), 1, &found) != 0) {
             position = static_cast<std::int32_t>(found);
         }
     } __finally {
         if (AbnormalTermination()) {
-            player.Destroy();
+            player->Destroy();
         }
     }
-    player.Destroy();
+    player->Destroy();
     return position;
 }
 

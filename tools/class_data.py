@@ -64,6 +64,7 @@ CPP_CLASSES = {
     "CTextException": ("::s3re::thirdparty::CTextException", "thirdparty/paintlib_layout.h"),
     "CRequestType": ("::s3re::game::net::CRequestType", "game/net/net_help_layout.h"),
     "Dirk::CMapFile": ("::s3re::game::fileformats::CMapFile", "game/fileformats/map_file.h"),
+    "LobbyClient::CPlayer": ("::s3re::game::lobby::Player", "game/net/lobby_client_layout.h"),
 }
 
 

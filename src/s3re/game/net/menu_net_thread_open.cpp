@@ -257,16 +257,16 @@ std::int32_t OpenTheSession(menus::CNetThread* thread, const RunningSession* ses
 void AddLocalPlayerBody(menus::CNetThread* thread, const msvc6::String* playerName, std::uint32_t lobby, String* lobbyName) {
     std::uint32_t id = lobby;
     if ((lobby & 0xff) != 0) {
-        lobby::Player player{};
+        msvc6::ObjectBytes<lobby::Player> player{};
         lobby::LobbyClient* const client = thread->shared->lobby_client;
-        id = S3RE_CALL(kPlayerId, ui::Folded_GetMember8)(client->GetOwnPlayer(&player), nullptr);
-        player.Destroy();
+        id = S3RE_CALL(kPlayerId, ui::Folded_GetMember8)(client->GetOwnPlayer(player.get()), nullptr);
+        player->Destroy();
         String text{};
-        lobby::Player* const owner = thread->shared->lobby_client->GetOwnPlayer(&player);
+        lobby::Player* const owner = thread->shared->lobby_client->GetOwnPlayer(player.get());
         Assign(lobbyName,
                S3RE_CALL(kPlayerName, GetMemberString1c)(owner, nullptr, &text));
         DestroyString(&text);
-        player.Destroy();
+        player->Destroy();
         GameDebugLog(texts::kNetClanCreate, id, TextOrEmpty(lobbyName));
     }
     thread->local_player = thread->session->CreateLocalPlayer(playerName, id, lobbyName);
