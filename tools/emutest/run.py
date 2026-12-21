@@ -792,6 +792,7 @@ def main() -> int:
     over_budget: list[str] = []
     capped: list[str] = []  # quick runs: specs that ran all their Spec.quick_cases
     passes: dict[str, dict] = {}
+    budget_runs: dict[str, dict] = {}
     run_commit = None
 
     def report(spec, r, seconds):
@@ -817,6 +818,11 @@ def main() -> int:
             status = "budget" if not r["mismatch"] else status
             if r["uncovered"] and not r["mismatch"]:
                 over_budget.append(spec.ours)
+            budget_key = keys.get(spec_key(spec))
+            if budget_key and standard_inputs and not r["mismatch"]:
+                budget_runs[spec_key(spec)] = {
+                    **budget_key, "mode": "budget", "cases": r["cases"], "covered": r["covered"],
+                    "blocks": r["blocks"], "time": time.strftime("%Y-%m-%dT%H:%M:%S")}
         elif quick and spec.quick_cases is not None and r["ran_all"] and r["uncovered"]:
             # Capped on purpose (the spec names where its evidence is);
             # --full runs reach the coverage.
@@ -846,6 +852,9 @@ def main() -> int:
         if passes:
             import changed
             changed.record_passes(passes)
+        if budget_runs:
+            import changed
+            changed.record_passes(budget_runs, section="budget")
     print(f"{len(selected)} function(s): {mismatches} mismatch(es), "
           f"{incomplete} with incomplete coverage")
     if over_budget:

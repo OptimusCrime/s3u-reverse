@@ -241,7 +241,12 @@ recurses is a mismatch ("calls itself N time(s)").
   run, so a quick pass is "0 mismatches + full coverage" too); no new
   case starts after `--budget` seconds (default 60): reported as
   "budget", fine with full coverage, otherwise a warning listing the
-  specs and no recorded pass. Quick runs don't split specs into parts.
+  specs and no recorded pass. A budget run without a mismatch is kept in
+  the pass store's "budget" section, and `--changed` skips that spec
+  while its fingerprints are unchanged (user decision 2026-12-21: the
+  slow specs CGraphicsData_Open, CDrawer_DrawPanel, CLogicThread_SaveGame,
+  CLogicThread_PrepareDrawData no longer rerun in every batch; `--full`
+  runs them). Quick runs don't split specs into parts.
   `Spec.quick_cases` caps very slow specs whose main evidence is
   elsewhere (CGameData_GenerateRandomMap: 1 case of ~30 s in Release;
   CheckGameEnd, FollowRightWall, UpdateSoldier, UpdateSettlers,

@@ -628,7 +628,8 @@ def load_passes() -> dict:
         return {}
 
 
-def record_passes(entries: dict[str, dict], self_test_harness: str | None = None) -> None:
+def record_passes(entries: dict[str, dict], self_test_harness: str | None = None,
+                  section: str = "specs") -> None:
     """Adds passing results {spec key: {"key": pass key, ...details}} (and a
     passed self-test for a harness fingerprint) to the shared store. Merged
     with what is on disk right before the write, then replaced atomically,
@@ -639,7 +640,10 @@ def record_passes(entries: dict[str, dict], self_test_harness: str | None = None
     try:
         os.makedirs(os.path.dirname(path), exist_ok=True)
         data = load_passes()
-        specs_part = data.setdefault("specs", {})
+        # section "budget": quick runs that hit the time budget without a
+        # mismatch (not passes; select_by_code skips them while their
+        # fingerprints are unchanged, --full still runs them).
+        specs_part = data.setdefault(section, {})
         for spec_key, entry in entries.items():
             kept = [e for e in specs_part.get(spec_key, []) if e.get("key") != entry["key"]]
             specs_part[spec_key] = ([entry] + kept)[:PASSES_KEPT]
@@ -670,7 +674,8 @@ def select_by_code(specs_module, machine_symbols, bin_dir: str):
     passed = store.get("specs", {})
     keys: dict[str, dict] = {}
     names: set[str] = set()
-    why = {"never passed": 0, "code": 0, "spec": 0, "harness": 0}
+    why = {"never passed": 0, "code": 0, "spec": 0, "harness": 0, "skipped (hit the budget before, unchanged; --full runs them)": 0}
+    budget = store.get("budget", {})
     for spec in specs_module.SPECS:
         spec_key = f"{spec.ours}@{spec.original:#x}"
         code = fingerprints.fingerprint(machine_symbols(spec.ours))
@@ -678,6 +683,11 @@ def select_by_code(specs_module, machine_symbols, bin_dir: str):
         keys[spec_key] = {"key": key, "code": code, "spec": entries.get(spec_key), "harness": harness}
         history = passed.get(spec_key, [])
         if any(e.get("key") == key for e in history):
+            continue
+        if any(e.get("key") == key for e in budget.get(spec_key, [])):
+            # A slow spec that ran out of time with this very code before
+            # (user decision 2026-12-21: not rerun in every batch).
+            why["skipped (hit the budget before, unchanged; --full runs them)"] += 1
             continue
         names.add(spec.ours)
         if not history:

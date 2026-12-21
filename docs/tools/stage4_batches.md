@@ -35,12 +35,25 @@ most casts and change its callers with it.
    - in-process: `bash build/ctp.sh origin/main build/ct-<name>` (about 9 min;
      prints `wanted N` and failures; the `test(s) run` totals must reach N)
    - emulator: `bash build/emuwt.sh $(cat build/batch<name>.tree)
-     --require-coverage > build/emu-<name>.txt 2>&1`: 0 mismatches. Five
-     known slow specs end with a time-budget warning: name them as not
-     counted, never as passed.
+     --require-coverage > build/emu-<name>.txt 2>&1`: 0 mismatches. A spec
+     that ends with a time-budget warning is not counted, never "passed".
+     Since 2026-12-21 (user decision) `--changed` remembers such a run
+     (section "budget" of the pass store) and skips that spec while its
+     code, spec and harness are unchanged; `--full` runs them all.
    If code changed after that, run the affected tests again.
 8. `python tools/progress.py`, `python tools/inventory.py check`, commit with
    what was done and the evidence, `git push origin main`.
+9. Whole-game checks (main session, idle machine, after copying
+   `build/x86-direct/bin/Release/s3re.exe` and `s3re.map` to
+   `build/x86-directm/bin/Release/`): `python tools/select_checks.py`
+   (against the `code_diff.py save` reference) names the checks that call
+   the functions whose machine code really changed (moved variables and
+   renamed callees don't count); run only those with `bash
+   build/allchkm.sh <names>` (none: no run). **All 14 every ~3 batches and
+   at the end of a session** (`bash build/allchkm.sh`), and bisect on a
+   failure: side effects such as the heap bug of 2903e33c don't show in
+   the changed functions (user decision 2026-12-21). Never edit
+   `build/allchkm.sh` while it runs (bash reads it as it goes).
 
 ## Rules
 
