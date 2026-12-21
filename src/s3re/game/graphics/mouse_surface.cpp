@@ -48,7 +48,7 @@ constexpr std::uintptr_t kEnter = 0x0060d670;  // Win32::CCriticalSection::Enter
 constexpr std::uintptr_t kLeave = 0x0060d680;  // Win32::CCriticalSection::Leave
 constexpr std::uintptr_t kLockConstruct = 0x0060da00;  // Win32::CLock::CLock(section)
 constexpr std::uintptr_t kLockDestroy = 0x0060da20;    // Win32::CLock::~CLock
-S3RE_CODE_CONSTANT std::uintptr_t kCheckResult = S3RE_CODE(0x005bf2e0, DirectX_CSurface_CheckResult);    // DirectX::CSurface::CheckResult(hr, where)
+S3RE_CODE_CONSTANT std::uintptr_t kCheckResult = S3RE_CODE(0x005bf2e0, DirectX_CSimpleSurface_CheckResult);    // DirectX::CSurface::CheckResult(hr, where)
 constexpr std::uintptr_t kSurfaceLock = 0x005bf050;    // DirectX::CSurface::Lock(rect, desc, flags)
 constexpr std::uint32_t kOverlayFxSize = 0x38;         // sizeof(DDOVERLAYFX)
 

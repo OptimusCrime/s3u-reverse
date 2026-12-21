@@ -13,9 +13,11 @@
 
 namespace s3re::game::ddraw {
 
-// call() checked as `where`; once more when the surface was lost.
+// call() checked as `where`; once more when the surface was lost. (CheckResult
+// and the unlock are CSimpleSurface's: the game unlocks the flip chain's back
+// buffer, a bare CSimpleSurface, with them; InitSurfaces 0x42eae8.)
 template <typename Call>
-__forceinline std::int32_t CheckedTwice(framework::CSurface* surface, const char* where, Call call) {
+__forceinline std::int32_t CheckedTwice(framework::CSimpleSurface* surface, const char* where, Call call) {
     const auto result = static_cast<std::int32_t>(surface->CheckResult(call(), where));
     if (result != kSurfaceLost) {
         return result;
@@ -23,7 +25,7 @@ __forceinline std::int32_t CheckedTwice(framework::CSurface* surface, const char
     return static_cast<std::int32_t>(surface->CheckResult(call(), where));
 }
 
-__forceinline std::int32_t UnlockChecked(framework::CSurface* surface, void* pixels) {
+__forceinline std::int32_t UnlockChecked(framework::CSimpleSurface* surface, void* pixels) {
     return CheckedTwice(surface, texts::kDDUnlock.c_str(), [&] { return surface->surface->Unlock(pixels); });
 }
 

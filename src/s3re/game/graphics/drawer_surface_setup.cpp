@@ -142,7 +142,7 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 void __fastcall GfxDword_DrawGuiImage(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, s3re::game::gfx::Point16 pos, gfx::ClipRect clip, std::uint32_t brightness);  // graphics/gfx_draw.cpp
-std::uint32_t __fastcall SurfaceCopy_SelectFastest(void* src, void* dst);  // framework/directx_surface_copy.cpp
+std::uintptr_t __fastcall SurfaceCopy_SelectFastest(framework::CSimpleSurface* src, framework::CSimpleSurface* dst);  // framework/directx_surface_copy.cpp
 std::uint32_t __fastcall CLandscapeSurface_Create(framework::CLandscapeSurface* self, void*, std::int32_t width, std::int32_t height, std::uint32_t context, std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom);  // graphics/landscape_surface.cpp
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error, const msvc6::String* location);  // framework/win32_throwers.cpp
 std::uint32_t __fastcall GameConfig_Byte5D(const GameConfig* self, void*);  // framework/game_config_fields.cpp
@@ -271,22 +271,22 @@ void OutOfMemory(const GameText& name, std::uint32_t line) {
     S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(name.c_str(), texts::kDrawInitSurfacesFile.c_str(), line);
 }
 
-// The object at the surface's virtual base (vbtable entry 1).
-void* VirtualBase(void* surface) {
+// The surface's virtual CSurface base (vbtable entry 1).
+framework::CSurface* VirtualBase(void* surface) {
     const auto* const vbtable = *static_cast<const std::int32_t* const*>(surface);
-    return static_cast<std::uint8_t*>(surface) + vbtable[1];
+    return reinterpret_cast<framework::CSurface*>(static_cast<std::uint8_t*>(surface) + vbtable[1]);
 }
-void* VirtualBaseOrNull(void* surface) { return surface == nullptr ? nullptr : VirtualBase(surface); }
+framework::CSurface* VirtualBaseOrNull(void* surface) { return surface == nullptr ? nullptr : VirtualBase(surface); }
 
 // dynamic_cast<COffscreenSurface*>(CSimpleSurface*) through the CRT.
-framework::COffscreenSurface* AsOffscreen(void* surface) {
+framework::COffscreenSurface* AsOffscreen(framework::CSimpleSurface* surface) {
     return msvc6::DynamicCast<framework::COffscreenSurface>(surface, type_descriptor::kCSimpleSurface, type_descriptor::kCOffscreenSurface);
 }
 
 // Lock(0, desc, 0) and the unlock: reads the surface's description.
-void ReadDescription(void* surface, ddraw::SurfaceDesc* desc) {
-    reinterpret_cast<framework::CSurface*>(surface)->Lock(0, desc, 0);
-    ddraw::UnlockChecked(static_cast<framework::CSurface*>(surface), desc->surface);
+void ReadDescription(framework::CSimpleSurface* surface, ddraw::SurfaceDesc* desc) {
+    surface->Lock(0, desc, 0);
+    ddraw::UnlockChecked(surface, desc->surface);
 }
 
 void LogConfigFlags() {
@@ -325,7 +325,7 @@ void CreateMainSurfaces(Setup& s) {
             OutOfMemory(texts::kLpPrimary, withCaps ? kLinePrimary : kLinePrimaryNoCaps);
         }
         S3RE_CALL(kSetDirectDraw, DirectX_CSimpleSurface_SetDirectDraw)(
-            static_cast<framework::CSurface*>(VirtualBase(self->back_surface)), nullptr, self);
+            VirtualBase(self->back_surface), nullptr, self);
         S3RE_CALL(kPrimaryCreate, DirectX_CPrimarySurface_Create)(self->back_surface, nullptr);
         void* const backMemory = New(kOffscreenBytes);
         self->draw_surface = backMemory != nullptr ? static_cast<framework::COffscreenSurface*>(backMemory)->Construct() : nullptr;
@@ -351,12 +351,11 @@ void CreateMainSurfaces(Setup& s) {
         OutOfMemory(texts::kLpFlipPrimary, kLineFlipPrimary);
     }
     S3RE_CALL(kSetDirectDraw, DirectX_CSimpleSurface_SetDirectDraw)(
-        static_cast<framework::CSurface*>(VirtualBase(self->primary_surface)), nullptr, self);
-    S3RE_CALL(kFlipCreate, DirectX_CPrimaryFlipSurface_Create)(
-        static_cast<framework::CPrimaryFlipSurfaceObject*>(self->primary_surface), nullptr);
+        VirtualBase(self->primary_surface), nullptr, self);
+    S3RE_CALL(kFlipCreate, DirectX_CPrimaryFlipSurface_Create)(self->primary_surface, nullptr);
     self->back_surface = self->primary_surface;
-    self->draw_surface = S3RE_CALL(kGetBackBuffer, DirectX_CFlipSurface_GetBackBuffer)(
-        reinterpret_cast<framework::CFlipSurface*>(static_cast<std::uint8_t*>(self->primary_surface) + 4), nullptr);
+    self->draw_surface =
+        S3RE_CALL(kGetBackBuffer, DirectX_CFlipSurface_GetBackBuffer)(&self->primary_surface->flip, nullptr);
     s.maySetCaps = 0;
     self->flipping = 1;
 }
@@ -404,7 +403,7 @@ std::uint32_t LoadingImage(std::uint32_t image) {
 
 // One loading-screen draw into the back surface (0x42ea47..0x42eb09).
 void DrawLoadingImage(Setup& s, std::uint32_t image) {
-    framework::CSurface* const back = reinterpret_cast<framework::CSurface*>(s.self->draw_surface);
+    framework::CSimpleSurface* const back = s.self->draw_surface;
     back->Lock(0, &s.desc, 0);
     const gfx::Point16 point = gfx::MakePoint(static_cast<std::uint32_t>((g_displayWidth.get() - kLoadingImageWidth) / 2),
                                               static_cast<std::uint32_t>((g_displayHeight.get() - kLoadingImageHeight) / 2));

@@ -205,10 +205,9 @@ void ThrowIfDDFailed(std::int32_t hr, const char* where) {
     S3RE_CALL(kThrowIfDDFailed, DirectX_ThrowIfDDFailed)(hr, where);
 }
 
-// CSurface::CheckResult: restores lost surfaces, throws for failures;
+// CSimpleSurface::CheckResult: restores lost surfaces, throws for failures;
 // returns hr.
-std::int32_t CheckResult(framework::CSurface* surface, std::int32_t hr, const char* where) {
-    using Fn = std::int32_t(__fastcall*)(void* self, void* edx, std::int32_t hr, const char* where);
+std::int32_t CheckResult(framework::CSimpleSurface* surface, std::int32_t hr, const char* where) {
     return surface->CheckResult(hr, where);
 }
 
@@ -469,11 +468,11 @@ std::uint32_t __fastcall DirectX_CDirectDraw_RestoreSurfaces(framework::CDirectD
 // DirectX::CSimpleSurface / DirectX::CSurface
 // ---------------------------------------------------------------------------
 
-S3RE_HOOK(0x005bf010, DirectX_CSurface_DDLock, decltype(&DirectX_CSurface_DDLock), Original_DirectX_CSurface_DDLock,
-          DirectX_CSurface_DDLock);
+S3RE_HOOK(0x005bf010, DirectX_CSimpleSurface_DDLock, decltype(&DirectX_CSimpleSurface_DDLock), Original_DirectX_CSimpleSurface_DDLock,
+          DirectX_CSimpleSurface_DDLock);
 
 // Purpose: One attempt to lock the surface's memory for drawing.
-std::int32_t __fastcall DirectX_CSurface_DDLock(framework::CSurface* self, void* /*edx*/, void* rect, ddraw::SurfaceDesc* desc,
+std::int32_t __fastcall DirectX_CSimpleSurface_DDLock(framework::CSimpleSurface* self, void* /*edx*/, void* rect, ddraw::SurfaceDesc* desc,
                                                 std::uint32_t flags, void* event) {
     auto* const surface = self->surface;
     std::int32_t hr = surface->Lock(rect, desc, flags, event);
@@ -483,12 +482,12 @@ std::int32_t __fastcall DirectX_CSurface_DDLock(framework::CSurface* self, void*
     return hr;
 }
 
-S3RE_HOOK(0x005bf050, DirectX_CSurface_Lock, decltype(&DirectX_CSurface_Lock), Original_DirectX_CSurface_Lock,
-          DirectX_CSurface_Lock);
+S3RE_HOOK(0x005bf050, DirectX_CSimpleSurface_Lock, decltype(&DirectX_CSimpleSurface_Lock), Original_DirectX_CSimpleSurface_Lock,
+          DirectX_CSimpleSurface_Lock);
 
 // Purpose: Locks the surface's memory (or a rectangle of it) so the game can
 // draw into it directly, retrying until DirectDraw grants it.
-std::uint32_t __fastcall DirectX_CSurface_Lock(framework::CSurface* self, void* /*edx*/, void* rect, ddraw::SurfaceDesc* desc,
+std::uint32_t __fastcall DirectX_CSimpleSurface_Lock(framework::CSimpleSurface* self, void* /*edx*/, void* rect, ddraw::SurfaceDesc* desc,
                                                std::uint32_t flags) {
     std::memset(desc, 0, sizeof(SurfaceDesc));
     desc->size = sizeof(SurfaceDesc);
@@ -519,7 +518,7 @@ S3RE_HOOK(0x005bf1a0, DirectX_CSimpleSurface_DDGetBltStatus, decltype(&DirectX_C
 
 // Purpose: Asks whether a blit to or from the surface can be started or is
 // done (the surface-copy benchmark waits on it).
-std::int32_t __fastcall DirectX_CSimpleSurface_DDGetBltStatus(s3re::game::framework::CSurface* self, void* /*edx*/, std::uint32_t flags) {
+std::int32_t __fastcall DirectX_CSimpleSurface_DDGetBltStatus(s3re::game::framework::CSimpleSurface* self, void* /*edx*/, std::uint32_t flags) {
     auto* const surface = self->surface;
     std::int32_t hr = surface->GetBltStatus(flags);
     if (hr != kWasStillDrawing && hr != kOk && hr != kNoBltHardware) {
@@ -533,7 +532,7 @@ S3RE_HOOK(0x005bf1e0, DirectX_CSimpleSurface_GetInterface, decltype(&DirectX_CSi
 
 // Purpose: Hands out the surface's DirectDraw interface with a reference of
 // its own (the caller releases it).
-ddraw::Surface* __fastcall DirectX_CSimpleSurface_GetInterface(s3re::game::framework::CSurface* self, void* /*edx*/) {
+ddraw::Surface* __fastcall DirectX_CSimpleSurface_GetInterface(s3re::game::framework::CSimpleSurface* self, void* /*edx*/) {
     CSimpleSurface& simple = static_cast<CSimpleSurface&>(*self);
     if (simple.createdInterface != nullptr) {
         simple.createdInterface->AddRef();
@@ -557,7 +556,7 @@ S3RE_HOOK(0x005bf2b0, DirectX_CSimpleSurface_SetDirectDraw, decltype(&DirectX_CS
 
 // Purpose: Sets the DirectDraw wrapper that creates and restores the
 // surface.
-std::uint32_t __fastcall DirectX_CSimpleSurface_SetDirectDraw(s3re::game::framework::CSurface* self, void* /*edx*/, void* owner) {
+std::uint32_t __fastcall DirectX_CSimpleSurface_SetDirectDraw(s3re::game::framework::CSimpleSurface* self, void* /*edx*/, void* owner) {
     self->owner = reinterpret_cast<game::framework::CDirectDraw*>(owner);
     return Address(owner);
 }
@@ -695,18 +694,15 @@ S3RE_HOOK(0x005bf670, DirectX_CFlipSurface_GetBackBuffer, decltype(&DirectX_CFli
 // Purpose: The back buffer of a flip chain as a surface wrapper the game
 // draws into (made on first use: same owner, the attached back buffer as
 // both interfaces).
-void* __fastcall DirectX_CFlipSurface_GetBackBuffer(CFlipSurface* flip, void* /*edx*/) {
+CSimpleSurface* __fastcall DirectX_CFlipSurface_GetBackBuffer(CFlipSurface* flip, void* /*edx*/) {
     if (flip->backBuffer == nullptr) {
-        void* backBuffer = msvc6::GameOperatorNew(sizeof(CSimpleSurface));
+        auto* backBuffer = static_cast<CSimpleSurface*>(msvc6::GameOperatorNew(sizeof(CSimpleSurface)));
         if (backBuffer != nullptr) {
             const CSimpleSurface& base = static_cast<CSimpleSurface&>(*VirtualBase(flip));
-            using Construct4Fn = void*(__fastcall*)(void* flip, void* edx, std::uint32_t owner, std::uint32_t created,
-                                                   std::uint32_t surface, std::uint32_t version);
-            backBuffer = S3RE_CALL(kSimpleSurfaceConstruct4, DirectX_CSimpleSurface_Construct4)(static_cast<framework::CSimpleSurface*>(backBuffer), nullptr, base.owner, base.surface, base.surface, static_cast<std::uint32_t>(base.version));
+            backBuffer = S3RE_CALL(kSimpleSurfaceConstruct4, DirectX_CSimpleSurface_Construct4)(backBuffer, nullptr, base.owner, base.surface, base.surface, static_cast<std::uint32_t>(base.version));
         }
         flip->backBuffer = backBuffer;
         if (backBuffer == nullptr) {
-            using ThrowFn = void(__fastcall*)(const char* what, const char* file, std::uint32_t line);
             S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
                 texts::kLpBackBuffer.c_str(), texts::kDdrawCppFile.c_str(), kLineBackBuffer);
         }

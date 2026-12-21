@@ -42,7 +42,7 @@ SELF_TEST += [
     # next to the ignored padding byte +0x3b.
     make_effect("543e80", 7, original=0x005439a0),
     # COM probes: Blt (slot 0x14) against BltFast (slot 0x1c).
-    surface_spec("DirectX_CSurface_DDBlt", 0x005bf130,
+    surface_spec("DirectX_CSimpleSurface_DDBlt", 0x005bf130,
                  [anything, one_of(SOURCE_SURFACE), one_of(SOURCE_SURFACE), anything, anything]),
     # Callee probes and _CxxThrowException: the DirectPlay check throws for
     # success codes too, with another constructor and throw info.

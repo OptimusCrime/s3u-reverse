@@ -81,6 +81,7 @@
 #include "game/framework/directx_draw.h"
 #include "game/framework/directx_sound_layout.h"
 #include "game/framework/framework_layout.h"
+#include "game/framework/surface_access.h"
 #include "game/global_access.h"
 #include "game/globals.h"
 #include "game/graphics/draw_data_layout.h"
@@ -131,7 +132,7 @@ void __fastcall CDrawer_QueueLandscapeObject(CDrawer* self, void*, const DrawDat
 void __fastcall GfxDword_DrawShadow(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const gfx::ClipRect* clip, std::int32_t shift, std::uint32_t fraction);  // graphics/gfx_draw.cpp
 void __fastcall GfxDword_DrawColorIndexed(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const gfx::ClipRect* clip, std::uint32_t palette);  // graphics/gfx_draw.cpp
 void __fastcall GfxDword_DrawSprite(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const gfx::ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);  // graphics/gfx_draw.cpp
-std::int32_t __fastcall DirectX_CSurface_CheckResult(framework::CSurface* self, void*, std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
+std::int32_t __fastcall DirectX_CSimpleSurface_CheckResult(framework::CSimpleSurface* self, void*, std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
 void __fastcall CDrawer_RenderMessageTexts(CDrawer* self, void*, const DrawDataView* data);  // graphics/text_panels.cpp
 void __fastcall CDrawer_DrawPanel(CDrawer* self, void*, DrawDataView* data);  // graphics/panel_drawer.cpp
 std::uint32_t __fastcall CDrawer_PlayAmbientSounds(CDrawer* self, void*, const DrawDataSounds* data);  // graphics/screen_layout.cpp
@@ -158,7 +159,6 @@ constexpr std::uintptr_t kXlen = 0x0061e4fa;
 
 using Fn5 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                        std::uint32_t d, std::uint32_t e);
-using UnlockFn = std::int32_t(__stdcall*)(void* surface, void* rect);
 
 template <typename T>
 std::uint32_t U(T* p) {
@@ -861,19 +861,7 @@ void DrawOutcome(CDrawer* self, const DrawDataView* data) {
 // --- 15. unlock ------------------------------------------------------------------
 
 void UnlockDrawSurface(CDrawer* self) {
-    void* const surface = self->draw_surface;
-    void* const iface = *reinterpret_cast<void**>(static_cast<std::uint8_t*>(surface) + 8);
-    const auto unlock = reinterpret_cast<UnlockFn>((*static_cast<void***>(iface))[0x80 / 4]);
-    constexpr std::int32_t kSurfaceLost = static_cast<std::int32_t>(0x887601c2);
-    if (static_cast<std::int32_t>(static_cast<std::uint32_t>(static_cast<framework::CSurface*>(surface)->CheckResult(
-            unlock(iface, self->surface_descriptor.surface),
-            reinterpret_cast<const char*>(texts::kDDUnlock.address())))) == kSurfaceLost) {
-        void* const again = *reinterpret_cast<void**>(static_cast<std::uint8_t*>(surface) + 8);
-        const auto unlock2 = reinterpret_cast<UnlockFn>((*static_cast<void***>(again))[0x80 / 4]);
-        static_cast<framework::CSurface*>(surface)->CheckResult(
-            unlock2(again, self->surface_descriptor.surface),
-            reinterpret_cast<const char*>(texts::kDDUnlock.address()));
-    }
+    ddraw::UnlockChecked(self->draw_surface, self->surface_descriptor.surface);
 }
 
 // --- the locked part -----------------------------------------------------------------
@@ -970,7 +958,7 @@ std::uint32_t __fastcall CDrawer_DrawFrame(CDrawer* self, void* /*edx*/, DrawDat
     S3RE_CALL(kBlitVisibleArea, CLandscapeSurface_BlitVisibleArea)(self->surface_5f6cc, nullptr);
     std::memset(&self->surface_descriptor, 0, sizeof(self->surface_descriptor));
     self->surface_descriptor.size = sizeof(self->surface_descriptor);
-    static_cast<framework::CSurface*>(self->draw_surface)->Lock(nullptr, &self->surface_descriptor, 0);
+    self->draw_surface->Lock(nullptr, &self->surface_descriptor, 0);
     // The original's string temporaries take their allocator byte from the high byte of `data`.
     DrawLockedUnlockingOnException(self, data, static_cast<std::uint8_t>(U(data) >> 24));
     UnlockDrawSurface(self);

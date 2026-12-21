@@ -191,7 +191,7 @@ std::uint32_t __fastcall CGroupControl_OnShow(ui::ElementThis<ui::CGroupControl>
 std::uint32_t __fastcall CScreenElement_FillBackground(ui::CScreenElement* self, void* edx, framework::CSurface* surface, const RECT* rect);
 std::uint32_t __fastcall CScreenGroup_FillBackground(ui::ElementThis<ui::CScreenGroup>* self, void* edx, framework::CSurface* surface, const RECT* rect);
 std::uint32_t __fastcall CScreenGroup_FillBackground_429e50(ui::ElementThis<ui::CScreenGroup>* self, void* edx, framework::CSurface* surface, const RECT* rect);
-std::uint32_t __fastcall DirectX_CSurface_DDBlt(framework::CSurface* self, void* edx, const RECT* dst, s3re::game::framework::CSurface* src,
+std::uint32_t __fastcall DirectX_CSimpleSurface_DDBlt(framework::CSimpleSurface* self, void* edx, const RECT* dst, s3re::game::framework::CSimpleSurface* src,
                                                 const RECT* srcRect, std::uint32_t flags, void* fx);
 
 // ---------------------------------------------------------------------------
@@ -1096,7 +1096,7 @@ std::uint32_t __fastcall CScreenElement_FillBackground(ui::CScreenElement* self,
     DDBLTFX fx = {};  // the original leaves all but these two fields uninitialized
     fx.dwSize = sizeof(fx);
     fx.dwFillColor = AsElement(self)->background;
-    return DirectX_CSurface_DDBlt(surface, nullptr, rect, nullptr, nullptr, DDBLT_COLORFILL, &fx);
+    return DirectX_CSimpleSurface_DDBlt(surface, nullptr, rect, nullptr, nullptr, DDBLT_COLORFILL, &fx);
 }
 
 S3RE_HOOK(0x00417460, CScreenGroup_FillBackground, decltype(&CScreenGroup_FillBackground), Original_CScreenGroup_FillBackground,

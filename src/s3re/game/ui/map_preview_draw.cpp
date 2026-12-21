@@ -68,7 +68,7 @@ RECT* __stdcall Lobby_ScaleBy4_44c450(RECT* out, std::uint32_t a, std::uint32_t 
 // framework/game_config_fields.cpp
 std::uint32_t __fastcall GetMemberDword84(const void* self, void*);
 // graphics/directx_surface.cpp
-std::int32_t __fastcall DirectX_CSurface_CheckResult(framework::CSurface* self, void*, std::int32_t hr, const char* where);
+std::int32_t __fastcall DirectX_CSimpleSurface_CheckResult(framework::CSimpleSurface* self, void*, std::int32_t hr, const char* where);
 // ui/screen_element.cpp
 
 namespace {

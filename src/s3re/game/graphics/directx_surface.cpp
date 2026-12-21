@@ -95,19 +95,19 @@ using framework::CSimpleSurface;
 }  // namespace
 
 using ThrowIfFailedFn = std::uint32_t(__stdcall*)(std::int32_t hr, const char* where);
-using CheckResultFn = std::int32_t(__fastcall*)(framework::CSurface* self, void* edx, std::int32_t hr, const char* where);
-using DDBltFn = std::uint32_t(__fastcall*)(framework::CSurface* self, void* edx, const RECT* dst, framework::CSurface* src,
+using CheckResultFn = std::int32_t(__fastcall*)(framework::CSimpleSurface* self, void* edx, std::int32_t hr, const char* where);
+using DDBltFn = std::uint32_t(__fastcall*)(framework::CSimpleSurface* self, void* edx, const RECT* dst, framework::CSimpleSurface* src,
                                            const RECT* srcRect, std::uint32_t flags, void* fx);
 
-using DDBltFastFn = std::uint32_t(__fastcall*)(framework::CSurface* self, void* edx, std::uint32_t x, std::uint32_t y,
-                                               framework::CSurface* src, const RECT* srcRect, std::uint32_t flags);
+using DDBltFastFn = std::uint32_t(__fastcall*)(framework::CSimpleSurface* self, void* edx, std::uint32_t x, std::uint32_t y,
+                                               framework::CSimpleSurface* src, const RECT* srcRect, std::uint32_t flags);
 
 std::uint32_t __stdcall DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);
 std::uint32_t __stdcall DirectX_ThrowIfDPFailed(std::int32_t hr, const char* where);
-std::uint32_t __fastcall DirectX_CSurface_DDBltFast(framework::CSurface* self, void* edx, std::uint32_t x, std::uint32_t y, s3re::game::framework::CSurface* src,
+std::uint32_t __fastcall DirectX_CSimpleSurface_DDBltFast(framework::CSimpleSurface* self, void* edx, std::uint32_t x, std::uint32_t y, s3re::game::framework::CSimpleSurface* src,
                                                     const RECT* srcRect, std::uint32_t flags);
-std::int32_t __fastcall DirectX_CSurface_CheckResult(framework::CSurface* self, void* edx, std::int32_t hr, const char* where);
-std::uint32_t __fastcall DirectX_CSurface_DDBlt(framework::CSurface* self, void* edx, const RECT* dst, s3re::game::framework::CSurface* src,
+std::int32_t __fastcall DirectX_CSimpleSurface_CheckResult(framework::CSimpleSurface* self, void* edx, std::int32_t hr, const char* where);
+std::uint32_t __fastcall DirectX_CSimpleSurface_DDBlt(framework::CSimpleSurface* self, void* edx, const RECT* dst, s3re::game::framework::CSimpleSurface* src,
                                                 const RECT* srcRect, std::uint32_t flags, void* fx);
 
 namespace {
@@ -168,13 +168,13 @@ std::uint32_t __stdcall DirectX_ThrowIfDPFailed(std::int32_t hr, const char* whe
     return 0;
 }
 
-S3RE_HOOK(0x005bf2e0, DirectX_CSurface_CheckResult, decltype(&DirectX_CSurface_CheckResult), Original_DirectX_CSurface_CheckResult,
-          DirectX_CSurface_CheckResult);
+S3RE_HOOK(0x005bf2e0, DirectX_CSimpleSurface_CheckResult, decltype(&DirectX_CSimpleSurface_CheckResult), Original_DirectX_CSimpleSurface_CheckResult,
+          DirectX_CSimpleSurface_CheckResult);
 
 // Purpose: Checks the result of a DirectDraw call on a surface: a lost
 // surface is restored through its owner, other failures become the game's
 // DirectDraw exception.
-std::int32_t __fastcall DirectX_CSurface_CheckResult(framework::CSurface* self, void* /*edx*/, std::int32_t hr, const char* where) {
+std::int32_t __fastcall DirectX_CSimpleSurface_CheckResult(framework::CSimpleSurface* self, void* /*edx*/, std::int32_t hr, const char* where) {
     if (hr == kSurfaceLost) {
         void* owner = self->owner;
         using Fn = void(__fastcall*)(void* self, void* edx);
@@ -185,19 +185,19 @@ std::int32_t __fastcall DirectX_CSurface_CheckResult(framework::CSurface* self, 
     return hr;
 }
 
-S3RE_HOOK(0x005bf0c0, DirectX_CSurface_DDBlt, decltype(&DirectX_CSurface_DDBlt), Original_DirectX_CSurface_DDBlt, DirectX_CSurface_DDBlt);
+S3RE_HOOK(0x005bf0c0, DirectX_CSimpleSurface_DDBlt, decltype(&DirectX_CSimpleSurface_DDBlt), Original_DirectX_CSimpleSurface_DDBlt, DirectX_CSimpleSurface_DDBlt);
 
 // Purpose: Copies or fills a rectangle on a DirectDraw surface (the game's
 // basic drawing call for the menus and the map), waiting while the card is
 // busy and restoring lost surfaces.
-std::uint32_t __fastcall DirectX_CSurface_DDBlt(framework::CSurface* self, void* /*edx*/, const RECT* dst, s3re::game::framework::CSurface* src,
+std::uint32_t __fastcall DirectX_CSimpleSurface_DDBlt(framework::CSimpleSurface* self, void* /*edx*/, const RECT* dst, s3re::game::framework::CSimpleSurface* src,
                                                 const RECT* srcRect, std::uint32_t flags, void* fx) {
     std::int32_t hr;
     do {
         ddraw::Surface* source = src != nullptr ? src->surface : nullptr;
         hr = self->surface->Blt(dst, source, srcRect, flags | kDDBltWaitAsync, fx);
         if (hr != 0 && hr != kWasStillDrawing) {
-            hr = DirectX_CSurface_CheckResult(self, nullptr, hr, texts::kDDBltName.c_str());
+            hr = DirectX_CSimpleSurface_CheckResult(self, nullptr, hr, texts::kDDBltName.c_str());
         }
         if (hr == kWasStillDrawing) {
             g_importSleep.get()(0);
@@ -206,19 +206,19 @@ std::uint32_t __fastcall DirectX_CSurface_DDBlt(framework::CSurface* self, void*
     return 0;
 }
 
-S3RE_HOOK(0x005bf130, DirectX_CSurface_DDBltFast, decltype(&DirectX_CSurface_DDBltFast), Original_DirectX_CSurface_DDBltFast,
-          DirectX_CSurface_DDBltFast);
+S3RE_HOOK(0x005bf130, DirectX_CSimpleSurface_DDBltFast, decltype(&DirectX_CSimpleSurface_DDBltFast), Original_DirectX_CSimpleSurface_DDBltFast,
+          DirectX_CSimpleSurface_DDBltFast);
 
 // Purpose: Copies a rectangle of one surface to a position on another
 // without scaling (DirectDraw's fast blit), with the same waiting and error
 // handling as DDBlt.
-std::uint32_t __fastcall DirectX_CSurface_DDBltFast(framework::CSurface* self, void* /*edx*/, std::uint32_t x, std::uint32_t y,
-                                                    s3re::game::framework::CSurface* src, const RECT* srcRect, std::uint32_t flags) {
+std::uint32_t __fastcall DirectX_CSimpleSurface_DDBltFast(framework::CSimpleSurface* self, void* /*edx*/, std::uint32_t x, std::uint32_t y,
+                                                    s3re::game::framework::CSimpleSurface* src, const RECT* srcRect, std::uint32_t flags) {
     std::int32_t hr;
     do {
         hr = self->surface->BltFast(x, y, src->surface, srcRect, flags | kDDBltFastWait);
         if (hr != 0 && hr != kWasStillDrawing) {
-            hr = DirectX_CSurface_CheckResult(self, nullptr, hr, texts::kDDBltFastName.c_str());
+            hr = DirectX_CSimpleSurface_CheckResult(self, nullptr, hr, texts::kDDBltFastName.c_str());
         }
         if (hr == kWasStillDrawing) {
             g_importSleep.get()(0);
@@ -307,11 +307,11 @@ int Filter(EXCEPTION_POINTERS* info, Outcome* out) {
 // Calls through plain function pointers (no C++ objects in the __try frame).
 struct Args {
     int op;
-    framework::CSurface* self;
+    framework::CSimpleSurface* self;
     std::int32_t hr;
     const char* where;
     const RECT* dst;
-    framework::CSurface* src;
+    framework::CSimpleSurface* src;
     const RECT* srcRect;
     std::uint32_t flags;
     void* fx;
@@ -414,8 +414,8 @@ static_assert(offsetof(SurfaceScene, comVtable) == 0x100 && offsetof(SurfaceScen
               sizeof(SurfaceScene) == 0x400);
 
 void CompareSurface(test::Context& ctx, const Functions& candidate, int cases) {
-    const Functions original{Original_DirectX_ThrowIfDDFailed, Original_DirectX_CSurface_CheckResult,
-                             Original_DirectX_CSurface_DDBlt, Original_DirectX_CSurface_DDBltFast,
+    const Functions original{Original_DirectX_ThrowIfDDFailed, Original_DirectX_CSimpleSurface_CheckResult,
+                             Original_DirectX_CSimpleSurface_DDBlt, Original_DirectX_CSimpleSurface_DDBltFast,
                              Original_DirectX_ThrowIfDPFailed};
     for (int i = 0; i < 8; ++i) {
         g_comVtable[i] = i == 7 ? reinterpret_cast<void*>(&FakeBltFast) : reinterpret_cast<void*>(&FakeBlt);
@@ -475,25 +475,25 @@ void CompareSurface(test::Context& ctx, const Functions& candidate, int cases) {
 }
 
 // Wrong: a lost surface is not restored.
-std::int32_t __fastcall WrongCheckResult(framework::CSurface* self, void* edx, std::int32_t hr, const char* where) {
+std::int32_t __fastcall WrongCheckResult(framework::CSimpleSurface* self, void* edx, std::int32_t hr, const char* where) {
     if (hr == kSurfaceLost) {
         return hr;
     }
-    return DirectX_CSurface_CheckResult(self, edx, hr, where);
+    return DirectX_CSimpleSurface_CheckResult(self, edx, hr, where);
 }
 
 }  // namespace
 
 S3RE_TEST(DirectXSurface_MatchOriginal) {
-    CompareSurface(ctx, {&DirectX_ThrowIfDDFailed, &DirectX_CSurface_CheckResult, &DirectX_CSurface_DDBlt,
-                         &DirectX_CSurface_DDBltFast, &DirectX_ThrowIfDPFailed},
+    CompareSurface(ctx, {&DirectX_ThrowIfDDFailed, &DirectX_CSimpleSurface_CheckResult, &DirectX_CSimpleSurface_DDBlt,
+                         &DirectX_CSimpleSurface_DDBltFast, &DirectX_ThrowIfDPFailed},
                    20000);
 }
 
 S3RE_TEST(DirectXSurface_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareSurface(probe, {&DirectX_ThrowIfDDFailed, &WrongCheckResult, &DirectX_CSurface_DDBlt,
-                           &DirectX_CSurface_DDBltFast, &DirectX_ThrowIfDPFailed},
+    CompareSurface(probe, {&DirectX_ThrowIfDDFailed, &WrongCheckResult, &DirectX_CSimpleSurface_DDBlt,
+                           &DirectX_CSimpleSurface_DDBltFast, &DirectX_ThrowIfDPFailed},
                    2000);
     S3RE_EXPECT(probe.failures() > 0);
 }
@@ -640,7 +640,7 @@ void __fastcall DirectX_CSurface_Destroy(s3re::game::framework::CSurface* self, 
     if (self->createdInterface != nullptr) {
         DirectX_CSurface_Release(self, nullptr);
     }
-    Win32_CObject_Destroy(reinterpret_cast<s3re::game::framework::CObject*>(self), nullptr);
+    Win32_CObject_Destroy(self, nullptr);
 }
 
 using SurfaceDeletingFn = decltype(&DirectX_CSurface_DeletingDestroy);

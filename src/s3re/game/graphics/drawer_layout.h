@@ -120,9 +120,12 @@ struct CDrawer : framework::CGameDrawer {
                                                       //           (CDrawer::QueueCellObject 0x4d5a50)
     sound::CSoundData* sound;                                      // +0x05f6bc the CSoundData of the drawing's sound effects
                                                       //           (PlayAmbientSounds 0x4c7730, CDrawer::QueueLandscapeObject 0x4d3050)
-    void* primary_surface;                            // +0x05f6c0 the surfaces CDrawer::InitSurfaces 0x42e4xx creates
+    framework::CPrimaryFlipSurfaceObject* primary_surface;  // +0x05f6c0 the surfaces CDrawer::InitSurfaces 0x42e4xx creates
     void* back_surface;                               // +0x05f6c4  (primary = the flip surface, DoFlip 0x42cd70);
-    void* draw_surface;                               // +0x05f6c8  ReleaseSurfaces 0x42caa0 forgets all four
+    framework::CSimpleSurface* draw_surface;          // +0x05f6c8  ReleaseSurfaces 0x42caa0 forgets all four;
+                                                      //   flip mode: the back buffer (CFlipSurface::GetBackBuffer),
+                                                      //   else a COffscreenSurface (InitSurfaces dynamic_casts it
+                                                      //   from CSimpleSurface; re/structs.md "DirectX surfaces")
     framework::CLandscapeSurface* surface_5f6cc;                          // +0x05f6cc
     gfx::CDrawThread* draw_thread;                                // +0x05f6d0 the CDrawThread that created it (constructor 0x42c820)
     std::uint8_t lobby;                               // +0x05f6d4 the constructor's lobby flag (CDrawThread +0x70)

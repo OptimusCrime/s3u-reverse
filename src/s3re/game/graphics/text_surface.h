@@ -3,6 +3,7 @@
 // Dirk::CTextSurface (Dirk\Text.cpp, text_surface.cpp): the 1-bit GDI
 // surface the panel texts are drawn into, and its functions.
 
+#include "game/framework/thread_layout.h"
 #include "game/graphics/gfx_records.h"
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
@@ -17,8 +18,9 @@ namespace s3re::game {
 using TextRect = gfx::ClipRect;
 static_assert(sizeof(TextRect) == 16);
 
-struct CTextSurface {
-    void* const* vtable;            // +0x00 (0x6587f0)
+// RTTI base: Win32::CObject (re/classes.json).
+struct CTextSurface : framework::CObject {
+    // vtable +0x00 (CObject's; 0x6587f0)
     std::uint8_t fonts[0x78];       // +0x04 WCValSkipListDict<int, HFONT>: font id -> HFONT
     std::int32_t font_key;          // +0x7c the key/value pair looked up in `fonts`: the font id
     std::uint32_t font_value;       // +0x80 ... and its HFONT (insert's default)

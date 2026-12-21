@@ -102,9 +102,9 @@ using CriticalSectionDestroyFn = std::uint32_t(__fastcall*)(s3re::game::framewor
 // Purpose: Destroys a Windows handle wrapper: closes the handle if the
 // object owns it.
 void __fastcall Win32_CWin32Handle_Destroy(s3re::game::framework::CWin32Handle* self, void*) {
-    *reinterpret_cast<std::uint32_t*>(self) = vtables::kCWin32Handle;
+    self->vtable = vtables::kCWin32Handle;
     self->Close();
-    reinterpret_cast<framework::CObject*>(self)->Destroy();
+    self->CObject::Destroy();
 }
 
 // Purpose: Destroys a waitable object (event, thread...): frees the list

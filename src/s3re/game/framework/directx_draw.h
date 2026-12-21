@@ -29,13 +29,13 @@ std::uint32_t __fastcall DirectX_CDirectDraw_DDWaitForVerticalBlank(framework::C
 std::uint32_t __fastcall DirectX_CDirectDraw_RestoreSurfaces(framework::CDirectDraw* self, void* edx);
 
 // ---- DirectX::CSimpleSurface / CSurface
-std::int32_t __fastcall DirectX_CSurface_DDLock(framework::CSurface* self, void* edx, void* rect, ddraw::SurfaceDesc* desc, std::uint32_t flags,
+std::int32_t __fastcall DirectX_CSimpleSurface_DDLock(framework::CSimpleSurface* self, void* edx, void* rect, ddraw::SurfaceDesc* desc, std::uint32_t flags,
                                                 void* event);
-std::uint32_t __fastcall DirectX_CSurface_Lock(framework::CSurface* self, void* edx, void* rect, ddraw::SurfaceDesc* desc, std::uint32_t flags);
-std::int32_t __fastcall DirectX_CSimpleSurface_DDGetBltStatus(s3re::game::framework::CSurface* self, void* edx, std::uint32_t flags);
-ddraw::Surface* __fastcall DirectX_CSimpleSurface_GetInterface(s3re::game::framework::CSurface* self, void* edx);
+std::uint32_t __fastcall DirectX_CSimpleSurface_Lock(framework::CSimpleSurface* self, void* edx, void* rect, ddraw::SurfaceDesc* desc, std::uint32_t flags);
+std::int32_t __fastcall DirectX_CSimpleSurface_DDGetBltStatus(s3re::game::framework::CSimpleSurface* self, void* edx, std::uint32_t flags);
+ddraw::Surface* __fastcall DirectX_CSimpleSurface_GetInterface(s3re::game::framework::CSimpleSurface* self, void* edx);
 void __fastcall DirectX_CSurface_UseOwnInterfaceForDrawing(framework::CSurface* self, void* edx);
-std::uint32_t __fastcall DirectX_CSimpleSurface_SetDirectDraw(s3re::game::framework::CSurface* self, void* edx, void* owner);
+std::uint32_t __fastcall DirectX_CSimpleSurface_SetDirectDraw(s3re::game::framework::CSimpleSurface* self, void* edx, void* owner);
 std::uint32_t __fastcall DirectX_CSurface_DDGetSurfaceDesc(framework::CSurface* self, void* edx);
 std::uint32_t __fastcall DirectX_CSurface_RestoreIfLost(framework::CSurface* self, void* edx);
 void __fastcall DirectX_CSurface_SetCaps(framework::CSurface* self, void* edx, std::uint32_t caps);
@@ -47,7 +47,7 @@ framework::CFlipSurface* __fastcall DirectX_CFlipSurface_Construct(s3re::game::f
                                                 std::uint32_t mostDerived);
 void* __fastcall DirectX_CFlipSurface_DeletingDestroy(framework::CSurface* base, void* edx, std::uint32_t flags);
 void __fastcall DirectX_CFlipSurface_Destroy(void* base, void* edx);
-void* __fastcall DirectX_CFlipSurface_GetBackBuffer(s3re::game::framework::CFlipSurface* self, void* edx);
+framework::CSimpleSurface* __fastcall DirectX_CFlipSurface_GetBackBuffer(s3re::game::framework::CFlipSurface* self, void* edx);
 std::int32_t __fastcall DirectX_CFlipSurface_Flip(s3re::game::framework::CFlipSurface* self, void* edx, s3re::game::ddraw::Surface* target);
 std::int32_t __fastcall DirectX_CFlipSurface_DDFlip(s3re::game::framework::CFlipSurface* self, void* edx, s3re::game::ddraw::Surface* target, std::uint32_t flags);
 
@@ -89,8 +89,8 @@ extern decltype(&DirectX_CDirectDraw_DDGetDisplayMode) Original_DirectX_CDirectD
 extern decltype(&DirectX_CDirectDraw_DDGetCaps) Original_DirectX_CDirectDraw_DDGetCaps;
 extern decltype(&DirectX_CDirectDraw_DDWaitForVerticalBlank) Original_DirectX_CDirectDraw_DDWaitForVerticalBlank;
 extern decltype(&DirectX_CDirectDraw_RestoreSurfaces) Original_DirectX_CDirectDraw_RestoreSurfaces;
-extern decltype(&DirectX_CSurface_DDLock) Original_DirectX_CSurface_DDLock;
-extern decltype(&DirectX_CSurface_Lock) Original_DirectX_CSurface_Lock;
+extern decltype(&DirectX_CSimpleSurface_DDLock) Original_DirectX_CSimpleSurface_DDLock;
+extern decltype(&DirectX_CSimpleSurface_Lock) Original_DirectX_CSimpleSurface_Lock;
 extern decltype(&DirectX_CSimpleSurface_DDGetBltStatus) Original_DirectX_CSimpleSurface_DDGetBltStatus;
 extern decltype(&DirectX_CSimpleSurface_GetInterface) Original_DirectX_CSimpleSurface_GetInterface;
 extern decltype(&DirectX_CSurface_UseOwnInterfaceForDrawing) Original_DirectX_CSurface_UseOwnInterfaceForDrawing;

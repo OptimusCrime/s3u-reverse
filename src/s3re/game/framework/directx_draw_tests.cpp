@@ -115,8 +115,8 @@ std::vector<Op> Ops() {
         S3RE_OP(DirectX_CDirectDraw_DDGetCaps, 2, S::DirectDraw, {A::CapsA, A::CapsB}),
         S3RE_OP(DirectX_CDirectDraw_DDWaitForVerticalBlank, 2, S::DirectDraw, {A::Flags, A::Value}),
         S3RE_OP(DirectX_CDirectDraw_RestoreSurfaces, 0, S::DirectDraw, {}),
-        S3RE_OP(DirectX_CSurface_DDLock, 4, S::Surface, {A::Rect, A::Desc, A::Flags, A::Value}),
-        S3RE_OP(DirectX_CSurface_Lock, 3, S::Surface, {A::Rect, A::Desc, A::Flags}),
+        S3RE_OP(DirectX_CSimpleSurface_DDLock, 4, S::Surface, {A::Rect, A::Desc, A::Flags, A::Value}),
+        S3RE_OP(DirectX_CSimpleSurface_Lock, 3, S::Surface, {A::Rect, A::Desc, A::Flags}),
         S3RE_OP(DirectX_CSimpleSurface_DDGetBltStatus, 1, S::Surface, {A::Flags}),
         S3RE_OP(DirectX_CSimpleSurface_GetInterface, 0, S::Surface, {}),
         S3RE_OP(DirectX_CSurface_UseOwnInterfaceForDrawing, 0, S::Surface, {}),
@@ -280,7 +280,8 @@ std::uint32_t SetUp(test::Rng& rng, const Op& op, std::uint8_t* arena) {
             auto* const flip = reinterpret_cast<framework::CFlipSurfaceObject*>(object);
             flip->flip.vbtable = kFlipVbtable;
             flip->flip.unk08 = rng.Chance(1, 2) ? nullptr : FakeDDraw::Game(2);
-            flip->flip.backBuffer = rng.Chance(1, 2) ? nullptr : FakeDDraw::Game(3);
+            flip->flip.backBuffer =
+                rng.Chance(1, 2) ? nullptr : reinterpret_cast<framework::CSimpleSurface*>(FakeDDraw::Game(3));
             SetUpSurface(rng, object + 0x10, op.setup == Setup::FlipBase && rng.Chance(1, 4));
             return op.setup == Setup::FlipBase ? 0x10 : 0;
         }
@@ -297,7 +298,8 @@ std::uint32_t SetUp(test::Rng& rng, const Op& op, std::uint8_t* arena) {
             static const std::uint32_t kCounts[] = {1, 1, 2, 2, 0, 3};
             both->flip.backBufferCount = rng.Chance(1, 8) ? rng.Next32() : kCounts[rng.Below(6)];
             both->flip.unk08 = rng.Chance(1, 2) ? nullptr : FakeDDraw::Game(2);
-            both->flip.backBuffer = rng.Chance(1, 2) ? nullptr : FakeDDraw::Game(3);
+            both->flip.backBuffer =
+                rng.Chance(1, 2) ? nullptr : reinterpret_cast<framework::CSimpleSurface*>(FakeDDraw::Game(3));
             SetUpSurface(rng, object + 0x14, op.setup == Setup::PrimaryFlipBase && rng.Chance(1, 4));
             return op.setup == Setup::PrimaryFlipBase ? 0x14 : 0;
         }
@@ -386,9 +388,9 @@ bool CompareOnce(test::Context& ctx, const std::vector<Op>& ops, const std::vect
     if (backBuffer) {
         for (int side = 0; side < 2; ++side) {
             auto* const flip = reinterpret_cast<framework::CFlipSurface*>(arenas[side] + kObject);
-            if (flip->backBuffer != nullptr && flip->backBuffer != FakeDDraw::Game(3)) {
+            if (flip->backBuffer != nullptr && static_cast<void*>(flip->backBuffer) != FakeDDraw::Game(3)) {
                 made[side] = flip->backBuffer;
-                flip->backBuffer = reinterpret_cast<void*>(0xbb);
+                flip->backBuffer = reinterpret_cast<framework::CSimpleSurface*>(0xbb);
                 if (outcomes[side].eax == Address(made[side])) {
                     outcomes[side].eax = 0xbb;
                 }
@@ -439,7 +441,7 @@ void Compare(test::Context& ctx, const std::vector<Op>& candidates, int cases) {
 // Wrong: the lock flags are not masked by the interface version.
 std::uint32_t __fastcall WrongLock(framework::CSurface* self, void* edx, void* rect, ddraw::SurfaceDesc* desc, std::uint32_t flags) {
     self->version = 0;
-    return DirectX_CSurface_Lock(self, edx, rect, desc, flags);
+    return DirectX_CSimpleSurface_Lock(self, edx, rect, desc, flags);
 }
 
 // Wrong: the version is always 3.
@@ -464,7 +466,7 @@ S3RE_TEST(DirectXDraw_MatchOriginal) {
 
 S3RE_TEST(DirectXDraw_ComparisonDetectsWrongImplementation) {
     std::vector<Op> wrong = Ops();
-    Replace(wrong, Fn(Original_DirectX_CSurface_Lock), Fn(&WrongLock));
+    Replace(wrong, Fn(Original_DirectX_CSimpleSurface_Lock), Fn(&WrongLock));
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     Compare(probe, wrong, 3000);
     S3RE_EXPECT(probe.failures() > 0);

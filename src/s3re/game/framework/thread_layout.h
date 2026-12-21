@@ -35,8 +35,9 @@ static_assert(sizeof(CObject) == 4);
 using Win32Handle = void*;
 
 // Win32::CWin32Handle: a Windows handle and whether the object owns it.
-struct CWin32Handle {
-    std::uint32_t vtable;  // +0x00
+// RTTI base: Win32::CObject (re/classes.json).
+struct CWin32Handle : CObject {
+    // vtable +0x00 (CObject's)
     Win32Handle handle;    // +0x04
     std::uint32_t owned;   // +0x08 1: closed by Close (probably "close on destruction")
 

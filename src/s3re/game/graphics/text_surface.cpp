@@ -308,14 +308,14 @@ S3RE_HOOK(0x004a77c0, CTextSurface_Construct, TextThisFn, Original_CTextSurface_
 // dictionary).
 std::uint32_t __fastcall CTextSurface_Construct(s3re::game::CTextSurface* self, void* /*edx*/) {
     CTextSurface* const surface = Surface(self);
-    reinterpret_cast<framework::CObject*>(self)->Construct();
+    self->CObject::Construct();
     watcom::SkipListOf(surface->fonts)->Construct(kFontsProbability, kFontsLevels, 0);
     Fonts(surface)->vtable = vtables::kWCValSkipListDict_IntHFONT;
     surface->bitmap = 0;
     surface->bits = nullptr;
     surface->pitch = 0;
     surface->busy = 0;
-    *reinterpret_cast<std::uint32_t*>(self) = vtables::kCTextSurface;
+    self->vtable = vtables::kCTextSurface;
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
 }
 
@@ -324,7 +324,7 @@ S3RE_HOOK(0x004a7860, CTextSurface_Destroy, decltype(&CTextSurface_Destroy), Ori
 // Purpose: destructor of the text surface (frees the bitmap and the fonts).
 void __fastcall CTextSurface_Destroy(s3re::game::CTextSurface* self, void* /*edx*/) {
     CTextSurface* const surface = Surface(self);
-    *reinterpret_cast<std::uint32_t*>(self) = vtables::kCTextSurface;
+    self->vtable = vtables::kCTextSurface;
     if (surface->bitmap != 0) {
         self->DestroyBitmapAndFonts();
     }
@@ -335,7 +335,7 @@ void __fastcall CTextSurface_Destroy(s3re::game::CTextSurface* self, void* /*edx
     }
     watcom::SkipListOf(fonts)->Clear();
     fonts->vtable = vtables::kWCExcept;
-    reinterpret_cast<framework::CObject*>(self)->Destroy();
+    self->CObject::Destroy();
 }
 
 S3RE_HOOK(0x004a7d30, CTextSurface_DestroyBitmapAndFonts,decltype(&CTextSurface_DestroyBitmapAndFonts), Original_CTextSurface_DestroyBitmapAndFonts,

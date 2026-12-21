@@ -120,7 +120,7 @@ S3RE_HOOK(0x0060be60, Win32_CWin32Handle_Construct, decltype(&Win32_CWin32Handle
 // Purpose: Constructor of the wrapper around a Windows handle (events,
 // threads, files).
 s3re::game::framework::CWin32Handle* __fastcall Win32_CWin32Handle_Construct(CWin32Handle* object, void* /*edx*/, void* handle, std::uint32_t b) {
-    Win32_CObject_Construct(reinterpret_cast<s3re::game::framework::CObject*>(object), nullptr);
+    Win32_CObject_Construct(object, nullptr);
     object->handle = handle;
     object->owned = b;
     object->vtable = vtables::kCWin32Handle;
@@ -147,7 +147,7 @@ S3RE_HOOK(0x0060f960, Win32_CWindowBase_Construct, decltype(&Win32_CWindowBase_C
 // Purpose: Constructor of the base class of the game's windows (no window
 // handle yet).
 s3re::game::framework::CWindowBase* __fastcall Win32_CWindowBase_Construct(CWindowBase* self, void* /*edx*/) {
-    Win32_CObject_Construct(reinterpret_cast<s3re::game::framework::CObject*>(self), nullptr);
+    Win32_CObject_Construct(self, nullptr);
     self->window = 0;
     self->vtable = vtables::kCWindowBase;
     return self;
@@ -159,7 +159,7 @@ S3RE_HOOK(0x0060d690, Win32_CMessageQueue_Construct, Ctor1Fn, Original_Win32_CMe
 
 // Purpose: Constructor of a thread's Windows message queue wrapper.
 s3re::game::framework::CMessageQueue* __fastcall Win32_CMessageQueue_Construct(CMessageQueue* self, void* /*edx*/, std::uint32_t window) {
-    Win32_CObject_Construct(reinterpret_cast<s3re::game::framework::CObject*>(self), nullptr);
+    Win32_CObject_Construct(self, nullptr);
     self->vtable = vtables::kCMessageQueue;
     self->window = window;
     return self;
@@ -171,7 +171,7 @@ S3RE_HOOK(0x005befb0, DirectX_CSimpleSurface_Construct, decltype(&DirectX_CSimpl
 // Purpose: Default constructor of a DirectDraw surface wrapper (no surface
 // yet).
 s3re::game::framework::CSimpleSurface* __fastcall DirectX_CSimpleSurface_Construct(CSimpleSurface* object, void* /*edx*/) {
-    Win32_CObject_Construct(reinterpret_cast<s3re::game::framework::CObject*>(object), nullptr);
+    Win32_CObject_Construct(object, nullptr);
     object->vtable = vtables::kCSimpleSurface;
     object->createdInterface = nullptr;
     object->surface = nullptr;
@@ -187,7 +187,7 @@ S3RE_HOOK(0x005befe0, DirectX_CSimpleSurface_Construct4, Ctor4Fn, Original_Direc
 // (owner, created interface, drawing interface, interface version).
 s3re::game::framework::CSimpleSurface* __fastcall DirectX_CSimpleSurface_Construct4(CSimpleSurface* object, void* /*edx*/, framework::CDirectDraw* a, ddraw::Surface* b,
                                                    ddraw::Surface* c, std::uint32_t d) {
-    Win32_CObject_Construct(reinterpret_cast<s3re::game::framework::CObject*>(object), nullptr);
+    Win32_CObject_Construct(object, nullptr);
     object->createdInterface = AsPointer(b);
     object->surface = AsPointer(c);
     object->version = d;

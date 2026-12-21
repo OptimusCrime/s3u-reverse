@@ -1,5 +1,5 @@
 address,name,type,status,notes
-0x006550dc,g_importSleep,SleepImport,classified,S3.EXE's import address table slot of Sleep (DirectX_CSurface_DDBlt/DDBltFast call through it while the blit is still drawing). Declared in src/s3re/game/globals.h; used by directx_surface.cpp.
+0x006550dc,g_importSleep,SleepImport,classified,S3.EXE's import address table slot of Sleep (DirectX_CSimpleSurface_DDBlt/DDBltFast call through it while the blit is still drawing). Declared in src/s3re/game/globals.h; used by directx_surface.cpp.
 0x00655180,g_importCloseHandle,CloseHandleImport,classified,S3.EXE's import address table slot of CloseHandle (Win32::CWin32Handle::Close calls through it). Declared in src/s3re/game/globals.h; used by framework_helpers.cpp.
 0x00655358,g_importTimeGetTime,TimeGetTimeImport,classified,S3.EXE's import address table slot of timeGetTime (from _INMM.dll); CControl_OnMouseMove calls through it and the in-process tests point it at a fake clock. Declared in src/s3re/game/globals.h; used by screen_element.cpp.
 0x00655390,g_stringNpos,const volatile uint32_t,classified,"std::string::npos of S3.EXE's statically linked library (read at run time, like the original). Declared in src/s3re/game/tables.h; used by win32_exceptions.cpp, string.cpp."

@@ -41,6 +41,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <memory>
 #include <vector>
 
 namespace s3re::game {
@@ -54,7 +55,6 @@ namespace {
 constexpr std::uintptr_t kFlip = 0x005bf710;                   // DirectX::CFlipSurface::Flip(flags) ret 4
 constexpr std::uintptr_t kWaitForVerticalBlank = 0x005bee00;   // CDirectDraw::DDWaitForVerticalBlank(flags, event)
 constexpr char kDirectDrawExceptionName[] = ".PAVCDirectDrawException@DirectX@@";
-constexpr std::size_t kFlipSurfacePart = 4;  // the CFlipSurface part of the primary surface
 constexpr std::size_t kVsyncEnabled = 4;     // GameConfig::bytes58[4] (+0x5c): wait for the vertical blank
 constexpr std::size_t kUseFlipCallback = 2;  // bytes58[2] (+0x5a): copy with the flip callback (else flip)
 constexpr std::uint32_t kWaitBlankBegin = 1;  // DDWAITVB_BLOCKBEGIN
@@ -94,10 +94,7 @@ void* SurfaceBase(void* object) {
 
 std::uint32_t Flip(CDrawer* self) {
     if (g_config->bytes58[kUseFlipCallback] == 0) {
-        return S3RE_CALL(kFlip, DirectX_CFlipSurface_Flip)(
-            reinterpret_cast<s3re::game::framework::CFlipSurface*>(static_cast<std::uint8_t*>(self->primary_surface) +
-                                                                   kFlipSurfacePart),
-            nullptr, 0);
+        return S3RE_CALL(kFlip, DirectX_CFlipSurface_Flip)(&self->primary_surface->flip, nullptr, 0);
     }
     const RECT rect{0, 0, g_displayWidth, g_displayHeight};
     if (g_config->bytes58[kVsyncEnabled] != 0) {
@@ -157,8 +154,16 @@ std::uint32_t __fastcall RecordFlip(void* destination, void* source, std::uint32
     return 0x5eed0000u + count;
 }
 
+// The drawer and its surfaces in one block (filled with random bytes).
+struct FlipMemory {
+    CDrawer drawer;
+    framework::CPrimaryFlipSurfaceObject primary;
+    framework::CSimpleSurface draw;
+    std::int32_t back[16];  // a surface object with a virtual base: [0] its vbtable
+};
+
 struct FlipWorld {
-    std::vector<std::uint8_t> drawer = std::vector<std::uint8_t>(sizeof(CDrawer) + 0x100);
+    std::unique_ptr<FlipMemory> memory = std::make_unique<FlipMemory>();
     std::int32_t vbtable[2] = {0, 0x14};
 };
 
@@ -184,15 +189,16 @@ FlipResult RunFlip(DoFlipFn fn, test::Rng& rng, std::uint64_t seed, std::uint8_t
                    int waitMode, bool backSurface) {
     FlipWorld w;
     test::Rng local(seed);
-    local.Fill(w.drawer.data(), w.drawer.size());
-    auto* drawer = reinterpret_cast<CDrawer*>(w.drawer.data());
-    g_flipBase = reinterpret_cast<std::uint32_t>(w.drawer.data());
+    FlipMemory& memory = *w.memory;
+    local.Fill(&memory, sizeof(memory));
+    CDrawer* const drawer = &memory.drawer;
+    g_flipBase = reinterpret_cast<std::uint32_t>(&memory);
     drawer->flip_callback = reinterpret_cast<void*>(&RecordFlip);
-    drawer->primary_surface = w.drawer.data() + 0x40;
-    drawer->draw_surface = w.drawer.data() + 0x80;
-    drawer->back_surface = backSurface ? static_cast<void*>(w.drawer.data() + 0xc0) : nullptr;
+    drawer->primary_surface = &memory.primary;
+    drawer->draw_surface = &memory.draw;
+    drawer->back_surface = backSurface ? memory.back : nullptr;
     const std::int32_t* vbtable = w.vbtable;
-    std::memcpy(w.drawer.data() + 0xc0, &vbtable, 4);
+    std::memcpy(memory.back, &vbtable, 4);
     g_config->bytes58[kVsyncEnabled] = vsync;
     g_config->bytes58[kUseFlipCallback] = useCallback;
     FlipResult result;
@@ -201,7 +207,7 @@ FlipResult RunFlip(DoFlipFn fn, test::Rng& rng, std::uint64_t seed, std::uint8_t
     DebugLogRecorder logs;
     {
         test::CalleeStubs stubs;
-        stubs.SetWorld(reinterpret_cast<CGameData*>(w.drawer.data()));
+        stubs.SetWorld(reinterpret_cast<CGameData*>(&memory));
         stubs.Install<1, kFlip>([](CGameData*, std::uint32_t, const std::uint32_t* args) { return args[0] + 0x77; });
         stubs.Install<2, kWaitForVerticalBlank>([waitMode](CGameData*, std::uint32_t, const std::uint32_t*) {
             if (waitMode == 1) {

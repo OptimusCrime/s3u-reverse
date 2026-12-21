@@ -73,10 +73,10 @@ SPECS += [
          new_fails=0.2),
     Spec("DirectX_ThrowIfDPFailed", 0x005bb890, "stdcall", [hresult, anything], callees=EXCEPTION_CTORS,
          new_fails=0.2),
-    surface_spec("DirectX_CSurface_CheckResult", 0x005bf2e0, [hresult, anything]),
-    surface_spec("DirectX_CSurface_DDBlt", 0x005bf0c0,
+    surface_spec("DirectX_CSimpleSurface_CheckResult", 0x005bf2e0, [hresult, anything]),
+    surface_spec("DirectX_CSimpleSurface_DDBlt", 0x005bf0c0,
                  [anything, one_of(0, SOURCE_SURFACE), anything, anything, anything]),
-    surface_spec("DirectX_CSurface_DDBltFast", 0x005bf130,
+    surface_spec("DirectX_CSimpleSurface_DDBltFast", 0x005bf130,
                  [anything, anything, one_of(SOURCE_SURFACE), anything, anything]),
 ]
 

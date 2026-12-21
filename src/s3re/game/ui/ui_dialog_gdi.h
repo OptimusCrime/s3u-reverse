@@ -34,7 +34,7 @@ namespace s3re::game {
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);
 // graphics/directx_surface.cpp
-std::int32_t __fastcall DirectX_CSurface_CheckResult(framework::CSurface* self, void*, std::int32_t hr, const char* where);
+std::int32_t __fastcall DirectX_CSimpleSurface_CheckResult(framework::CSimpleSurface* self, void*, std::int32_t hr, const char* where);
 // ui/screen_element.cpp
 std::uint32_t __stdcall Dialog_Color(std::uint32_t index);
 std::uint32_t __stdcall Dialog_Font(std::uint32_t index);
@@ -48,7 +48,7 @@ HDC __fastcall CScreenElement_GetClippedDC(ui::CScreenElement*, void*, framework
 namespace s3re::game::ui::gdi {
 
 S3RE_CODE_CONSTANT std::uintptr_t kThrowWin32Error = S3RE_CODE(0x00610de0, Win32_ThrowWin32Error);  // Win32::ThrowWin32Error (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kSurfaceCheckResult = S3RE_CODE(0x005bf2e0, DirectX_CSurface_CheckResult);  // DirectX::CSurface::CheckResult (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kSurfaceCheckResult = S3RE_CODE(0x005bf2e0, DirectX_CSimpleSurface_CheckResult);  // DirectX::CSurface::CheckResult (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kDialogSurface = S3RE_CODE(0x00416870, Dialog_Surface);       // Dialog::Surface (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kDialogFont = S3RE_CODE(0x004168a0, Dialog_Font);          // Dialog::Font (ours)
 constexpr std::uintptr_t kDialogColor = 0x004168b0;         // Dialog::Color (ours)

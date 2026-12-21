@@ -60,7 +60,7 @@ using framework::CLandscapeSurface;
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall Landscape_FindOrAddColour(framework::CLandscapeSurface* self, void*, std::uint32_t colour);  // graphics/landscape_colours.cpp
-std::int32_t __fastcall DirectX_CSurface_CheckResult(framework::CSurface* self, void*, std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
+std::int32_t __fastcall DirectX_CSimpleSurface_CheckResult(framework::CSimpleSurface* self, void*, std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
 
 namespace {
 

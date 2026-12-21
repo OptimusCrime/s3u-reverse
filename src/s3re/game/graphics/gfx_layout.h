@@ -18,6 +18,7 @@
 #include "game/graphics/gfx_records.h"
 #include "game/graphics/direct_draw.h"
 #include "game/class_types.h"
+#include "game/framework/thread_layout.h"
 #include "msvc6/string.h"
 
 #include <cstddef>
@@ -86,8 +87,9 @@ static_assert(offsetof(SequenceTable, sequences) == 0x08);
 using ddraw::SurfaceDesc;
 
 // CGraphicsData (RTTI; base Win32::CObject), 0xc44 bytes.
-struct CGraphicsData {
-    std::uint32_t vtable;                        // +0x000 0x65d3e4 (slot 0: scalar deleting destructor 0x5f6890)
+// RTTI base: Win32::CObject (re/classes.json).
+struct CGraphicsData : framework::CObject {
+    // vtable +0x000 (CObject's) 0x65d3e4 (slot 0: scalar deleting destructor 0x5f6890)
     std::uint8_t pixelFormat[0x20];              // +0x004 the DDPIXELFORMAT the files were opened for (GetPixelFormat 0x5fa730)
     msvc6::String name;                          // +0x024 probably the GFX folder or file name
     std::uint32_t fileSizes[kGroups];            // +0x034 size of each group's file (CFile::GetSize); not cleared by Close

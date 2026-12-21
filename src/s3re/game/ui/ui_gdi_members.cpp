@@ -96,10 +96,10 @@ namespace s3re::game {
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // graphics/directx_surface.cpp
-std::int32_t __fastcall DirectX_CSurface_CheckResult(framework::CSurface* self, void*, std::int32_t hr, const char* where);
-std::uint32_t __fastcall DirectX_CSurface_DDBlt(framework::CSurface* self, void*, const RECT* dst, s3re::game::framework::CSurface* src, const RECT* srcRect,
+std::int32_t __fastcall DirectX_CSimpleSurface_CheckResult(framework::CSimpleSurface* self, void*, std::int32_t hr, const char* where);
+std::uint32_t __fastcall DirectX_CSimpleSurface_DDBlt(framework::CSimpleSurface* self, void*, const RECT* dst, s3re::game::framework::CSimpleSurface* src, const RECT* srcRect,
                                                 std::uint32_t flags, void* fx);
-std::uint32_t __fastcall DirectX_CSurface_DDBltFast(framework::CSurface* self, void*, std::uint32_t x, std::uint32_t y, s3re::game::framework::CSurface* src,
+std::uint32_t __fastcall DirectX_CSimpleSurface_DDBltFast(framework::CSimpleSurface* self, void*, std::uint32_t x, std::uint32_t y, s3re::game::framework::CSimpleSurface* src,
                                                     const RECT* srcRect, std::uint32_t flags);
 // ui/screen_element.cpp
 RECT* __fastcall CScreenElement_Rect(ui::CScreenElement* self, void*);
@@ -138,9 +138,9 @@ using ddraw::kWasStillDrawing;
 #pragma pack(pop)
 
 constexpr std::uintptr_t kElementRect = 0x004156d0;         // CScreenElement::Rect (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kSurfaceBlt = S3RE_CODE(0x005bf0c0, DirectX_CSurface_DDBlt);          // DirectX::CSurface::DDBlt (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kSurfaceBltFast = S3RE_CODE(0x005bf130, DirectX_CSurface_DDBltFast);      // DirectX::CSurface::DDBltFast (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kSurfaceCheckResult = S3RE_CODE(0x005bf2e0, DirectX_CSurface_CheckResult);  // DirectX::CSurface::CheckResult (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kSurfaceBlt = S3RE_CODE(0x005bf0c0, DirectX_CSimpleSurface_DDBlt);          // DirectX::CSurface::DDBlt (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kSurfaceBltFast = S3RE_CODE(0x005bf130, DirectX_CSimpleSurface_DDBltFast);      // DirectX::CSurface::DDBltFast (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kSurfaceCheckResult = S3RE_CODE(0x005bf2e0, DirectX_CSimpleSurface_CheckResult);  // DirectX::CSurface::CheckResult (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kGroupFillBackground = S3RE_CODE(0x00417460, CScreenGroup_FillBackground);  // CScreenGroup::FillBackground (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kGroupDraw = S3RE_CODE(0x00417480, CScreenGroup_Draw);           // CScreenGroup::Draw (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kPixelFormat = S3RE_CODE(0x00416880, Dialog_PixelFormat);         // Dialog::PixelFormat (ours)
@@ -758,8 +758,9 @@ std::uint32_t __fastcall WrongStaticSurfaceDraw(ui::CStaticSurface* self, void*,
                                                 std::uint32_t) {
     const RECT* r = S3RE_CALL(kElementRect, CScreenElement_Rect)(self, nullptr);
     S3RE_CALL(kElementRect, CScreenElement_Rect)(self, nullptr);
-    return S3RE_CALL(kSurfaceBltFast, DirectX_CSurface_DDBltFast)(surface, nullptr, static_cast<std::uint32_t>(r->top), static_cast<std::uint32_t>(r->left),
-        self->surface, nullptr, 0);
+    return S3RE_CALL(kSurfaceBltFast, DirectX_CSimpleSurface_DDBltFast)(
+        surface, nullptr, static_cast<std::uint32_t>(r->top), static_cast<std::uint32_t>(r->left), self->surface,
+        nullptr, 0);
 }
 std::uint32_t __fastcall WrongListBoxFill(ui::ElementThis<ui::CListBox>* self, void* edx, framework::CSurface* surface, const RECT* rect) {
     // Ignores the dropdown exception.

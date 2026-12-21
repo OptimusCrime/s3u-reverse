@@ -389,7 +389,7 @@ std::uint32_t __fastcall DirectX_CGameMainWindow_WindowProc(s3re::game::framewor
 // Purpose: destructor of the window base class.
 void __fastcall Win32_CWindowBase_Destructor(s3re::game::framework::CWindowBase* self, void* /*edx*/) {
     self->vtable = vtables::kCWindowBase;
-    reinterpret_cast<framework::CObject*>(self)->Destroy();
+    self->CObject::Destroy();
 }
 
 // Purpose: destructor of a framework window.

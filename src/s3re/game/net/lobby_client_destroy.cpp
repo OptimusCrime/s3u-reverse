@@ -38,23 +38,6 @@ using msvc6::String;
 
 namespace {
 
-#pragma pack(push, 1)
-struct LobbyClientParts {
-    std::uint32_t vtable;          // +0x00
-    lobby::LobbySession* session;         // +0x04 LobbyClient::priv::CLobbySession*
-    std::uint8_t addresses[0x1c];  // +0x08
-    std::uint8_t servers[0x1c];    // +0x24
-    std::uint8_t vector40[0x1c];   // +0x40
-    std::uint32_t guid[4];         // +0x5c
-    String text6c;                 // +0x6c
-    std::uint32_t unk7c;           // +0x7c
-    String text80;                 // +0x80
-    String text90;                 // +0x90
-    String textA0;                 // +0xa0
-};
-#pragma pack(pop)
-static_assert(offsetof(LobbyClientParts, textA0) == 0xa0);
-
 constexpr std::uintptr_t kLogout = 0x005dd380;               // CLobbyClient::Logout
 S3RE_CODE_CONSTANT std::uintptr_t kAddressVectorDestroy = S3RE_CODE(0x005deb60, ElementVectorDestructor_5deb60);  // ~WCBareVectorBase<CSocketAddress>
 S3RE_CODE_CONSTANT std::uintptr_t kServerVectorDestroy = S3RE_CODE(0x005dff70, ElementVectorDestructor_5dff70);   // ~WCBareVectorBase<CLobbyServer>
@@ -65,8 +48,8 @@ using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 
 std::uint32_t CallThis(std::uintptr_t address, void* self) { return reinterpret_cast<ThisFn>(address)(self, nullptr); }
 
-std::uint32_t DestroyVector(void* vector, std::uint32_t baseVtable, std::uintptr_t destructor) {
-    *static_cast<std::uint32_t*>(vector) = baseVtable;
+std::uint32_t DestroyVector(watcom::PtrVector* vector, std::uint32_t baseVtable, std::uintptr_t destructor) {
+    vector->vtable = baseVtable;
     return CallThis(destructor, vector);
 }
 
@@ -80,27 +63,26 @@ S3RE_HOOK(0x005dca40, LobbyClient_CLobbyClient_Destroy, decltype(&LobbyClient_CL
 // Purpose: tears the lobby client down: logs out and deletes the session,
 // then frees its texts and lists.
 void __fastcall LobbyClient_CLobbyClient_Destroy(s3re::game::lobby::LobbyClient* self, void* /*edx*/) {
-    auto* const c = reinterpret_cast<LobbyClientParts*>(self);
-    c->vtable = vtables::kCLobbyClient;
-    if (c->session != 0) {
+    self->vtable = vtables::kCLobbyClient;
+    if (self->session != nullptr) {
         self->Logout();
-        if (c->session != 0) {
-            reinterpret_cast<framework::UdpSessionVirtuals*>(c->session)
+        if (self->session != nullptr) {
+            reinterpret_cast<framework::UdpSessionVirtuals*>(self->session)
                 ->DeletingDestructor(kDeleteFlag);
         }
     }
-    for (String* text : {&c->textA0, &c->text90}) {
+    for (String* text : {&self->serverName, &self->logon90}) {
         msvc6::String_Erase(text, nullptr, 0, msvc6::detail::Npos());
         msvc6::String_Tidy(text, nullptr, 1);
     }
-    for (String* text : {&c->text80, &c->text6c}) {
+    for (String* text : {&self->logon80, &self->logon6c}) {
         msvc6::String_Erase(text, nullptr, 0, msvc6::detail::Npos());
         msvc6::detail::TidyFreeReturningEax(text);
     }
-    DestroyVector(c->vector40, vtables::kWCVectorBase_CSocketAddress, kAddressVectorDestroy);
-    DestroyVector(c->servers, vtables::kWCVectorBase_CLobbyServer, kServerVectorDestroy);
-    DestroyVector(c->addresses, vtables::kWCVectorBase_CSocketAddress, kAddressVectorDestroy);
-    reinterpret_cast<framework::CObject*>(self)->Destroy();
+    DestroyVector(&self->addresses, vtables::kWCVectorBase_CSocketAddress, kAddressVectorDestroy);
+    DestroyVector(&self->servers, vtables::kWCVectorBase_CLobbyServer, kServerVectorDestroy);
+    DestroyVector(&self->vector08, vtables::kWCVectorBase_CSocketAddress, kAddressVectorDestroy);
+    self->CObject::Destroy();
 }
 
 #if S3RE_WITH_TESTS
@@ -124,16 +106,16 @@ int CompareDestroy(test::Context& ctx, LobbyClientDestroyFn fn, int cases) {
     for (int n = 0; n < cases && failures < 3; ++n) {
         test::Rng& rng = ctx.rng();
         rng.Fill(state.scene, test::scene::kSceneBytes);
-        auto* const c = reinterpret_cast<LobbyClientParts*>(state.scene);
-        test::scene::PutRandomString(rng, offsetof(LobbyClientParts, text6c), 0x1000);
-        test::scene::PutRandomString(rng, offsetof(LobbyClientParts, text80), 0x1100);
-        test::scene::PutRandomString(rng, offsetof(LobbyClientParts, text90), 0x1200);
-        test::scene::PutRandomString(rng, offsetof(LobbyClientParts, textA0), 0x1300);
-        for (std::uint8_t* vector : {c->addresses, c->servers, c->vector40}) {
+        auto* const c = reinterpret_cast<lobby::LobbyClient*>(state.scene);
+        test::scene::PutRandomString(rng, offsetof(lobby::LobbyClient, logon6c), 0x1000);
+        test::scene::PutRandomString(rng, offsetof(lobby::LobbyClient, logon80), 0x1100);
+        test::scene::PutRandomString(rng, offsetof(lobby::LobbyClient, logon90), 0x1200);
+        test::scene::PutRandomString(rng, offsetof(lobby::LobbyClient, serverName), 0x1300);
+        watcom::PtrVector* const vectors[] = {&c->vector08, &c->servers, &c->addresses};
+        for (watcom::PtrVector* vector : vectors) {
             const std::uint32_t data = rng.Chance(1, 3) ? 0 : test::scene::SceneAt(0x1800 + rng.Below(8) * 0x40);
-            std::memcpy(vector + 8, &data, 4);
-            const std::uint32_t zero = 0;
-            std::memcpy(vector + 0x10, &zero, 4);  // filled
+            std::memcpy(&vector->data, &data, 4);
+            vector->filled = 0;
         }
         const bool session = rng.Chance(2, 3);
         c->session = reinterpret_cast<lobby::LobbySession*>(session ? test::scene::SceneAt(kSessionAt) : 0);
@@ -146,7 +128,7 @@ int CompareDestroy(test::Context& ctx, LobbyClientDestroyFn fn, int cases) {
             test::CalleeStubs stubs;
             stubs.Install<0, kLogout>([clears](CGameData*, std::uint32_t self, const std::uint32_t*) {
                 if (clears) {
-                    test::scene::Put32(self + offsetof(LobbyClientParts, session), 0);
+                    test::scene::Put32(self + offsetof(lobby::LobbyClient, session), 0);
                 }
                 return 0u;
             });
@@ -169,7 +151,7 @@ int CompareDestroy(test::Context& ctx, LobbyClientDestroyFn fn, int cases) {
 
 // Wrong: the session's destructor not called.
 std::uint32_t __fastcall WrongDestroy(s3re::game::lobby::LobbyClient* self, void* edx) {
-    reinterpret_cast<LobbyClientParts*>(self)->session = 0;
+    self->session = nullptr;
     LobbyClient_CLobbyClient_Destroy(self, edx);
     return 0;
 }

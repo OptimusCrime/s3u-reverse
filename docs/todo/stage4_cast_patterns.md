@@ -522,6 +522,38 @@ Ranked by functions that become clean per unit of risk and work.
    (which touch only +4..+0x10) are CSimpleSurface's, and type CDrawer's
    `void*` surfaces (back_surface goes through a vbtable: sweep 10).
    CTextSurface : CObject waits for its `void* const* vtable` field.
+   Fifth pass (2026-12-21): the surface classes decided (re/structs.md
+   "DirectX surfaces"): DDLock / Lock / DDBlt / DDBltFast / CheckResult
+   are CSimpleSurface's (they read only +4..+0x10; the game calls them on
+   GetBackBuffer's bare 0x14-byte CSimpleSurface; InitSurfaces
+   dynamic_casts `draw_surface` from the CSimpleSurface type descriptor;
+   the "CSurface::DDxxx" error texts are no class evidence: DDFlip of
+   CFlipSurface says "CSurface::DDFlip"). Renamed DirectX_CSurface_* ->
+   DirectX_CSimpleSurface_* (inventory rows with "Was", specs, hooks);
+   `CSimpleSurface : CObject` with its own generated methods
+   (simple_surface_methods.h); DDGetBltStatus / GetInterface /
+   SetDirectDraw take `CSimpleSurface*`; ddraw::UnlockChecked /
+   CheckedTwice take `CSimpleSurface*`. CDrawer: `draw_surface` is
+   `CSimpleSurface*`, `primary_surface` `CPrimaryFlipSurfaceObject*`
+   (DoFlip / InitSurfaces use `&primary_surface->flip`, no +4 casts);
+   CFlipSurface::backBuffer and GetBackBuffer's result `CSimpleSurface*`;
+   frame_drawer's UnlockDrawSurface is ddraw::UnlockChecked (no slot
+   0x80 casts). SurfaceCopy_* (LockedCopy, Movs, Fpu, Mmx, Blt, BltFast,
+   MeasureTime, SelectFastest) take `CSimpleSurface* src, dst`; their
+   tests keep typed fake surfaces. drawer_surface_setup's VirtualBase
+   returns `CSurface*` (the vbtable read keeps its one cast there).
+   More CObject bases (RTTI): CWin32Handle, CWindowBase, CMessageQueue,
+   CSimpleSurface (win32_classes' five casts gone), LobbyClient (its
+   destructor uses the struct's fields; file-local `LobbyClientParts`
+   gone), CGraphicsData (gfx_loader), CTextSurface (its `void* const*
+   vtable` field was never read as a pointer: CObject's `uint32_t` word
+   now, the two vtable stores and Construct / Destroy casts gone).
+   Measure 83.02 % -> 83.14 % (10128 functions, 8408 -> 8420 clean,
+   casts 2271 -> 2244, untyped 217). Left: `back_surface` (vbtable,
+   sweep 10); FlipCallbackFn / flip_callback (a function number);
+   CDirectDraw's slot-3 call in CheckResult (sweep 9); the other
+   reinterpret_casts to CObject (ai_computer_player_init,
+   game_data_ctor, world_object, protocol_lifetime: check RTTI first).
 8. **Documented exceptions** for what the original's memory forces
    (allocator byte 54 functions, return address 7, API boundaries ~25):
    needs the user's decision on how `idiomatic.py` counts a named,

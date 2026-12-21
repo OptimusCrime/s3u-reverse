@@ -521,6 +521,40 @@ checks the group, and tests use groups up to 0xAF. **V** (layout).
 Tests: `src/s3re/test/fake_graphics.h` (FakeGraphics) installs a fake
 object for the simulation tests that read animation lengths.
 
+## DirectX surfaces: CSimpleSurface and CSurface (2026-12-21)
+
+RTTI (re/classes.json): DirectX::CSimpleSurface (0x14 bytes, vtable
+0x65cda0 with one slot, the deleting destructor) derives from
+CDirectDrawErrorHandler (empty) and Win32::CObject; DirectX::CSurface
+(0x4c bytes, vtable 0x65cda8: deleting destructor, Release 0x5bf2c0,
+RestoreIfLost 0x5bf390) derives from CSimpleSurface. CSimpleSurface: +4
+the created interface, +8 the interface used for drawing, +0xc the
+CDirectDraw owner, +0x10 the interface version.
+
+**DDLock 0x5bf010, Lock 0x5bf050, DDBlt 0x5bf0c0, DDBltFast 0x5bf130 and
+CheckResult 0x5bf2e0 are CSimpleSurface's** (renamed from CSurface::):
+- they read only +4..+0x10 and call nothing virtual on `this`;
+- CFlipSurface::GetBackBuffer 0x5bf670 makes the flip chain's back buffer
+  as a bare 0x14-byte CSimpleSurface (operator new(0x14), constructor
+  0x5befe0), and CDrawer keeps it as `draw_surface` (+0x5f6c8). The game
+  calls Lock on it (InitSurfaces' loading screen, 0x42ea4e/0x42ea56; the
+  frame drawer), unlocks it through CheckResult (0x42eae8), and copies
+  into it with SurfaceCopy_Blt / BltFast (DDBlt / DDBltFast with it as the
+  destination: SurfaceCopy_SelectFastest(landscape surface, draw_surface))
+  and SurfaceCopy_LockedCopy (Lock 0x5c3b91 / 0x5c3bd4);
+- in windowed mode `draw_surface` is a COffscreenSurface, and InitSurfaces
+  turns it back with dynamic_cast from the CSimpleSurface type descriptor
+  (so the original's static type of the field is CSimpleSurface*).
+The error texts say "CSurface::DDLock" / "CSurface::DDBlt" /
+"CSurface::DDBltFast", but they are no class evidence: CFlipSurface::DDFlip
+0x5bf740 passes "CSurface::DDFlip" and CPrimaryFlipSurface::Create 0x5bf9b0
+"CSurface::DDGetAttachedSurface"; only DDGetBltStatus says
+"CSimpleSurface::". So CDrawer's `draw_surface` and the SurfaceCopy_*
+routines' source / destination are `CSimpleSurface*`; `primary_surface` is
+only set in flip mode, to a CPrimaryFlipSurface (`CPrimaryFlipSurfaceObject`);
+`back_surface` (a CPrimarySurface or the CPrimaryFlipSurface) is reached
+through its vbtable.
+
 ## CLandscapeSurface (0xA8 bytes)
 
 Volker\landscape.cpp; DirectX::COffscreenSurface -> CSurface ->

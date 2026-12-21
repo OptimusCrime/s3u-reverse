@@ -300,9 +300,10 @@ static_assert(offsetof(PrivateChat, partner) == 0x120);
 static_assert(offsetof(PrivateChat, flag174) == 0x174);
 static_assert(offsetof(PrivateChat, address) == 0x178);
 
-// LobbyClient::CLobbyClient (the part our code touches).
-struct LobbyClient {
-    std::uint32_t vtable;     // +0x00
+// LobbyClient::CLobbyClient (the part our code touches). RTTI base:
+// Win32::CObject (re/classes.json).
+struct LobbyClient : framework::CObject {
+    // vtable +0x00 (CObject's)
     LobbySession* session;    // +0x04 the LobbyClient::priv::CLobbySession (0 when none)
     watcom::VectorBase vector08;  // +0x08 handed to a new session (CLobbySession::SetVector60)
     watcom::ValueVector<framework::CLobbyServer> servers;    // +0x24 a Watcom vector of CLobbyServer (0x20 bytes; length at +0x38)

@@ -64,9 +64,9 @@ static_assert(offsetof(CFileMapping, file) == 0x0c);
 static_assert(offsetof(CFileMapping, views) == 0x10);
 static_assert(sizeof(CFileMapping) == 0x2c);
 
-// Win32::CWindowBase.
-struct CWindowBase {
-    std::uint32_t vtable;  // +0x00
+// Win32::CWindowBase. RTTI base: Win32::CObject (re/classes.json).
+struct CWindowBase : CObject {
+    // vtable +0x00 (CObject's)
     HWND window;           // +0x04 the window handle
 
     WindowVirtuals& Virtual() { return *reinterpret_cast<WindowVirtuals*>(this); }
@@ -82,9 +82,9 @@ struct CWindowBase {
 };
 
 // Win32::CMessageQueue (a thread's Windows message queue wrapper; not the
-// logic/net MessageQueue of logic_thread_layout.h).
-struct CMessageQueue {
-    std::uint32_t vtable;  // +0x00
+// logic/net MessageQueue of logic_thread_layout.h). RTTI base: Win32::CObject.
+struct CMessageQueue : CObject {
+    // vtable +0x00 (CObject's)
     std::uint32_t window;  // +0x04 the HWND filter passed to GetMessageA (0 = all windows)
 
     MessageQueueVirtuals& Virtual() { return *reinterpret_cast<MessageQueueVirtuals*>(this); }
@@ -210,9 +210,16 @@ struct ComObject {
 };
 static_assert(sizeof(ComObject) == 4);
 
-// DirectX::CSimpleSurface.
-struct CSimpleSurface {
-    std::uint32_t vtable;    // +0x00
+// DirectX::CSimpleSurface (vtable 0x65cda0, one slot: the deleting
+// destructor). RTTI bases: DirectX::CDirectDrawErrorHandler (empty, no
+// vtable: left out) and Win32::CObject (re/classes.json). The wrapper of
+// one IDirectDrawSurface: DDLock / Lock / DDBlt / DDBltFast / CheckResult /
+// DDGetBltStatus / GetInterface / SetDirectDraw are its methods (they touch
+// only +4..+0x10, and the game calls them on the flip chain's back buffer,
+// a bare 0x14-byte CSimpleSurface from CFlipSurface::GetBackBuffer
+// 0x5bf670; re/structs.md "DirectX surfaces").
+struct CSimpleSurface : CObject {
+    // vtable +0x00 (CObject's)
     ddraw::Surface* createdInterface;  // +0x04 the IDirectDrawSurface (QueryInterface'd to IDirectDrawSurface3 when
                              //       available) the surface was created with (released by Release)
     ddraw::Surface* surface;           // +0x08 the interface Blt/BltFast/Lock/GetSurfaceDesc use: = +0x04
@@ -220,6 +227,19 @@ struct CSimpleSurface {
     CDirectDraw* owner;             // +0x0c the DirectX::CDirectDraw (SetDirectDraw 0x5bf2b0); its slot 3
                              //       restores lost surfaces, its DDCreateSurface creates this one
     std::uint32_t version;   // +0x10 interface version (1 or 3, DDCreateSurface); masks the DDLOCK flags
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::int32_t CheckResult(std::int32_t hr, const char* where);
+    s3re::game::framework::CSimpleSurface* Construct();
+    s3re::game::framework::CSimpleSurface* Construct4(s3re::game::framework::CDirectDraw* a, s3re::game::ddraw::Surface* b, s3re::game::ddraw::Surface* c, std::uint32_t d);
+    std::uint32_t DDBlt(const RECT* dst, s3re::game::framework::CSimpleSurface* src, const RECT* srcRect, std::uint32_t flags, void* fx);
+    std::uint32_t DDBltFast(std::uint32_t x, std::uint32_t y, s3re::game::framework::CSimpleSurface* src, const RECT* srcRect, std::uint32_t flags);
+    std::int32_t DDGetBltStatus(std::uint32_t flags);
+    std::int32_t DDLock(void* rect, s3re::game::ddraw::SurfaceDesc* desc, std::uint32_t flags, void* event);
+    s3re::game::ddraw::Surface* GetInterface();
+    std::uint32_t Lock(void* rect, s3re::game::ddraw::SurfaceDesc* desc, std::uint32_t flags);
+    std::uint32_t SetDirectDraw(void* owner);
+    // </generated methods>
 };
 static_assert(sizeof(CSimpleSurface) == 0x14);
 static_assert(offsetof(CSimpleSurface, owner) == 0x0c);
@@ -235,17 +255,12 @@ struct CSurface : CSimpleSurface {
     SurfaceVirtuals& Virtual() { return *reinterpret_cast<SurfaceVirtuals*>(this); }
 
     // <generated methods: python tools/class_methods.py gen>
-    std::int32_t CheckResult(std::int32_t hr, const char* where);
     s3re::game::framework::CSurface* Construct();
-    std::uint32_t DDBlt(const RECT* dst, s3re::game::framework::CSurface* src, const RECT* srcRect, std::uint32_t flags, void* fx);
-    std::uint32_t DDBltFast(std::uint32_t x, std::uint32_t y, s3re::game::framework::CSurface* src, const RECT* srcRect, std::uint32_t flags);
     std::int32_t DDGetDC(std::uint32_t dcOut);
     std::uint32_t DDGetSurfaceDesc();
-    std::int32_t DDLock(void* rect, s3re::game::ddraw::SurfaceDesc* desc, std::uint32_t flags, void* event);
     std::int32_t DDRestore();
     s3re::game::framework::CSurface* DeletingDestroy(std::uint32_t flags);
     void Destroy();
-    std::uint32_t Lock(void* rect, s3re::game::ddraw::SurfaceDesc* desc, std::uint32_t flags);
     std::uint32_t Release();
     std::uint32_t RestoreIfLost();
     void SetCaps(std::uint32_t caps);
@@ -280,7 +295,7 @@ struct CFlipSurface {
     std::uint32_t vbtable;           // +0x00
     std::uint32_t backBufferCount;   // +0x04 1 or 2 (CPrimaryFlipSurface::Create)
     void* unk08;                     // +0x08 an object deleted (slot 0) by the destructor; never set here
-    void* backBuffer;                // +0x0c CSimpleSurface* made by GetBackBuffer 0x5bf670
+    CSimpleSurface* backBuffer;      // +0x0c made by GetBackBuffer 0x5bf670
 };
 static_assert(sizeof(CFlipSurface) == 0x10);
 // DirectX::CFlipSurface as a whole object: the CSurface follows at +0x10.
@@ -716,6 +731,7 @@ static_assert(offsetof(CTimer, cancel_waitable_timer) == 0x2c);
 
 }  // namespace s3re::game::framework
 
+#include "game/framework/simple_surface_methods.h"
 #include "game/framework/surface_methods.h"
 #include "game/net/lobby_generic_message_methods.h"
 #include "game/net/lobby_message_block_methods.h"

@@ -390,7 +390,7 @@ S3RE_CODE_CONSTANT std::uintptr_t kAnimationPointer = S3RE_CODE(0x005faaf0, CGra
 
 S3RE_CODE_CONSTANT std::uintptr_t kGuiImagePointer = S3RE_CODE(0x005fac70, CGraphicsData_GuiImagePointer);  // CGraphicsData::GuiImagePointer (ours)
 
-S3RE_CODE_CONSTANT std::uintptr_t kCheckResult = S3RE_CODE(0x005bf2e0, DirectX_CSurface_CheckResult);      // DirectX::CSurface::CheckResult (ours)
+S3RE_CODE_CONSTANT std::uintptr_t kCheckResult = S3RE_CODE(0x005bf2e0, DirectX_CSimpleSurface_CheckResult);      // DirectX::CSurface::CheckResult (ours)
 
 constexpr std::uintptr_t kSurfaceLock = 0x005bf050;      // DirectX::CSurface::Lock (ours)
 

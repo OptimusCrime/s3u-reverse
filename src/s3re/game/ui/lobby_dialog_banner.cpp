@@ -268,8 +268,8 @@ namespace {
 
 namespace fn {
 S3RE_CODE_CONSTANT std::uint32_t kGetSurface = S3RE_CODE(0x0041df30, CStaticSurface_GetSurface);         // CStaticSurface::GetSurface
-S3RE_CODE_CONSTANT std::uint32_t kSurfaceLock = S3RE_CODE(0x005bf050, DirectX_CSurface_Lock);        // DirectX::CSurface::Lock
-S3RE_CODE_CONSTANT std::uint32_t kCheckResult = S3RE_CODE(0x005bf2e0, DirectX_CSurface_CheckResult);        // DirectX::CSurface::CheckResult
+S3RE_CODE_CONSTANT std::uint32_t kSurfaceLock = S3RE_CODE(0x005bf050, DirectX_CSimpleSurface_Lock);        // DirectX::CSurface::Lock
+S3RE_CODE_CONSTANT std::uint32_t kCheckResult = S3RE_CODE(0x005bf2e0, DirectX_CSimpleSurface_CheckResult);        // DirectX::CSurface::CheckResult
 }  // namespace fn
 
 inline std::uintptr_t Addr(const void* p) { return reinterpret_cast<std::uintptr_t>(p); }

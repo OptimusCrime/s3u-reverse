@@ -267,7 +267,7 @@ void Relocate(std::uint8_t* w) {
     auto* drawer = reinterpret_cast<CDrawer*>(w + kDrawerAt);
     auto* data = reinterpret_cast<DrawDataView*>(w + kDataAt);
     drawer->surface_descriptor.surface = reinterpret_cast<void*>(w + kPixelsAt + 0x8000);
-    drawer->draw_surface = w + kSurfaceAt;
+    drawer->draw_surface = reinterpret_cast<framework::CSimpleSurface*>(w + kSurfaceAt);
     *reinterpret_cast<std::uint32_t*>(w + kSurfaceAt + 8) = base + kSurfaceAt + 0x40;
     *reinterpret_cast<void* const**>(w + kSurfaceAt + 0x40) = FakeIfaceVtable();
     drawer->text_surface = reinterpret_cast<CTextSurface*>(w + kSurfaceAt + 0x80);
