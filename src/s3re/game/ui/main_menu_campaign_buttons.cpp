@@ -35,6 +35,7 @@
 // states (~string 0x401b60 / _Tidy_free 0x401d20 while erasing).
 
 #include "game/call.h"
+#include "msvc6/leftover_register.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/tables.h"
@@ -229,7 +230,7 @@ std::uint32_t ReleaseCd(String* cd) {
         return msvc6::GameOperatorDelete(count);
     }
     *count = static_cast<std::uint8_t>(*count - 1);
-    return (static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(erased)) & 0xFFFFFF00u) | *count;
+    return msvc6::ByteOverLeftover(erased, *count);
 }
 
 }  // namespace

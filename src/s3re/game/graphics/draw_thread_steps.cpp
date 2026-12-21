@@ -47,6 +47,7 @@
 // unwinding, as the original's).
 
 #include "game/graphics/draw_thread_layout.h"
+#include "msvc6/leftover_register.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/thread_layout.h"
@@ -214,7 +215,7 @@ std::uint32_t __fastcall CDrawThread_Setup(gfx::CDrawThread* self, void* /*edx*/
     self->no_drawer = static_cast<std::uint8_t>(noDrawer);
     self->start_wparam = startWParam;
     self->lobby = static_cast<std::uint8_t>(lobby);
-    return (reinterpret_cast<std::uint32_t>(frameDone) & 0xffffff00u) | self->lobby;
+    return msvc6::ByteOverLeftover(frameDone, self->lobby);
 }
 
 // Purpose: the draw thread's shutdown: frees its draw data, then the

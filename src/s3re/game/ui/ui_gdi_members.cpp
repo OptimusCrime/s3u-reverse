@@ -52,6 +52,7 @@
 //   an empty text: 0.
 
 #include "game/framework/surface_access.h"
+#include "msvc6/leftover_register.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -207,8 +208,7 @@ std::uint32_t __fastcall CTextView_FillBackground(ui::ElementThis<ui::CTextView>
     auto* const view = ui::ObjectFromElement<ui::CTextView>(self);
     if (view->Element()->flag1f != 0) {
         // (EAX left over: mov eax, vbptr; mov al, flag)
-        return (static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(view->vbptr)) & 0xffffff00u) |
-               view->Element()->flag1f;
+        return msvc6::ByteOverLeftover(view->vbptr, view->Element()->flag1f);
     }
     RECT area;
     IntersectRect(&area, rect, &view->client);

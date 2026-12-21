@@ -28,6 +28,7 @@
 //   into CGameThread::SetActive, which keeps the low byte); ours are 0.
 
 #include "game/framework/thread_layout.h"
+#include "game/framework/win32_api_idioms.h"
 #include "game/framework/exception_strings.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -86,7 +87,7 @@ std::uint32_t InitializeCom(const char* file, std::uint32_t line) {
         framework::EraseAndFree(&location);  // not reached: ThrowWin32Error throws
     }
     const auto coInitializeEx =
-        reinterpret_cast<CoInitializeExFn>(g_importGetProcAddress.get()(ole32, texts::kCoInitializeEx.c_str()));
+        framework::ProcedureAs<CoInitializeExFn>(g_importGetProcAddress.get()(ole32, texts::kCoInitializeEx.c_str()));
     if (coInitializeEx != nullptr) {
         return static_cast<std::uint32_t>(coInitializeEx(nullptr, 0));
     }

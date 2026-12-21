@@ -33,6 +33,7 @@
 //   never leaves the function).
 
 #include "game/framework/exception_strings.h"
+#include "msvc6/allocator_byte.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -357,8 +358,7 @@ String* __fastcall GameConfig_GetCDVideoDirectory(const GameConfig* self, void*,
     // original's folder lies 0xc0 bytes below its return address slot, so
     // that byte is reproduced from ours (deterministic: the same caller
     // gives the same stack).
-    const auto copyAllocator = static_cast<std::uint8_t>(
-        reinterpret_cast<std::uintptr_t>(_AddressOfReturnAddress()) - kFolderBelowReturnAddress);
+    const auto copyAllocator = msvc6::AllocatorByteFrom(static_cast<const char*>(_AddressOfReturnAddress()) - kFolderBelowReturnAddress);
     msvc6::String_FromSubstr(result, nullptr, &folder, 0, kStringNposLiteral, &copyAllocator);
     msvc6::String_Destroy(&folder, nullptr);
     return result;

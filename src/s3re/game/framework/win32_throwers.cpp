@@ -87,6 +87,7 @@
 // way to a fatal error report.
 
 #include "game/framework/thread_layout.h"
+#include "game/framework/win32_api_idioms.h"
 #include "game/framework/exception_strings.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/directx_input_layout.h"
@@ -261,7 +262,7 @@ void TrimmedByAssign(String* described, const char* text, std::uint32_t trimmed)
 }
 
 std::uint32_t FormatSystemMessage(std::uint32_t id, char** text) {
-    return g_importFormatMessageA.get()(kFormatFlags, nullptr, id, kUserDefaultLanguage, reinterpret_cast<char*>(text),
+    return g_importFormatMessageA.get()(kFormatFlags, nullptr, id, kUserDefaultLanguage, framework::AllocatedBufferArgument(text),
                                         0, nullptr);
 }
 

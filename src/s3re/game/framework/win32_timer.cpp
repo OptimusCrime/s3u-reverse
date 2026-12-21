@@ -50,6 +50,7 @@
 // blocks).
 
 #include "game/framework/exception_strings.h"
+#include "game/framework/win32_api_idioms.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -161,7 +162,7 @@ void Assert(const GameText& expression, std::uint32_t line) {
 // A Kernel32 function by name, as its type (null when Windows has none).
 template <typename Fn>
 Fn Proc(void* module, const GameText& name) {
-    return reinterpret_cast<Fn>(g_importGetProcAddress.get()(module, name.c_str()));
+    return framework::ProcedureAs<Fn>(g_importGetProcAddress.get()(module, name.c_str()));
 }
 
 void ConstructBody(CTimer* self, std::uint32_t resolution);

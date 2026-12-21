@@ -12,6 +12,7 @@
 // can even increment.
 
 #include "msvc6/allocator_byte.h"
+#include "msvc6/leftover_register.h"
 #include "msvc6/string.h"
 
 #include "game/call.h"
@@ -154,7 +155,7 @@ std::uint32_t TidyFreeReturningEax(String* s) {
             eax = msvc6::GameOperatorDelete(ptr - 1);
         } else {
             RefCount(ptr) = static_cast<std::uint8_t>(count - 1);
-            eax = (reinterpret_cast<std::uintptr_t>(ptr) & 0xFFFFFF00u) | RefCount(ptr);
+            eax = ByteOverLeftover(ptr, RefCount(ptr));
         }
     }
     Clear(s);

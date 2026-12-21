@@ -111,6 +111,7 @@
 // the entry after the copy's).
 
 #include "game/framework/virtuals.h"
+#include "msvc6/leftover_register.h"
 #include "game/net/lobby_udp_session_layout.h"
 #include "game/net/socket_address.h"
 #include "game/call.h"
@@ -542,8 +543,7 @@ std::uint32_t DestroyStringInline(msvc6::String* string, SplitBy split, EraseEnd
             eax = msvc6::GameOperatorDelete(text - 1);
         } else {
             text[-1] = static_cast<char>(references - 1);
-            eax = (static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(text)) & 0xFFFFFF00u) |
-                  static_cast<std::uint8_t>(references - 1);
+            eax = msvc6::ByteOverLeftover(text, static_cast<std::uint8_t>(references - 1));
         }
     }
     string->ptr = nullptr;

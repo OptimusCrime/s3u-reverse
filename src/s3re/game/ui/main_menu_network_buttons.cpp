@@ -40,6 +40,7 @@
 // states (~string 0x401b60).
 
 #include "game/call.h"
+#include "msvc6/leftover_register.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/tables.h"
@@ -227,7 +228,7 @@ std::uint32_t ReleaseMessage(String* message) {
         return msvc6::GameOperatorDelete(count);
     }
     *count = static_cast<std::uint8_t>(*count - 1);
-    return (static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(message->ptr)) & 0xFFFFFF00u) | *count;
+    return msvc6::ByteOverLeftover(message->ptr, *count);
 }
 
 }  // namespace

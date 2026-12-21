@@ -289,8 +289,7 @@ std::uint32_t __stdcall DirectX_CGameDrawer_EnumDevicesCallback(const void* guid
                                                                 const char* name, void* drawer) {
     // The original copies from its local at entry ESP - 0x3c, and the copy
     // constructor takes the allocator bytes from that address.
-    const auto entry = reinterpret_cast<std::uintptr_t>(_AddressOfReturnAddress());
-    const auto allocator = static_cast<std::uint8_t>((entry - kLocalDeviceBelowEntry) & 0xFF);
+    const auto allocator = msvc6::AllocatorByteFrom(static_cast<const char*>(_AddressOfReturnAddress()) - kLocalDeviceBelowEntry);
     DirectDrawDevice device;
     S3RE_CALL(kDeviceGuidConstruct, CDirectDrawDevice_Construct)(&device, nullptr, guid,
                                                                                      description, name);

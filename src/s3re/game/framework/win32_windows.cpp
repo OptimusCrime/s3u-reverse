@@ -65,6 +65,7 @@
 //   0, then ~CWindow.
 
 #include "game/framework/thread_layout.h"
+#include "game/framework/win32_api_idioms.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/directx_game_app_layout.h"
 #include "game/framework/main_window_layout.h"
@@ -293,11 +294,11 @@ std::uint32_t __fastcall Win32_CWindow_WindowProc(s3re::game::framework::CWindow
 // message) and passes the message to its WindowProc.
 std::uint32_t __stdcall Win32_CWindow_StaticWindowProc(HWND__* window, std::uint32_t message, std::uint32_t wParam,
                                                        std::uint32_t lParam) {
-    auto* object = reinterpret_cast<framework::CWindowBase*>(
-        static_cast<std::uintptr_t>(g_importGetWindowLongA.get()(window, g_windowObjectOffset)));
+    auto* object = framework::WindowLongObject<framework::CWindowBase>(
+        g_importGetWindowLongA.get()(window, g_windowObjectOffset));
     if (object == nullptr) {
         object = g_windowBeingCreated.get();
-        g_importSetWindowLongA.get()(window, g_windowObjectOffset, static_cast<std::int32_t>(Pointer(object)));
+        g_importSetWindowLongA.get()(window, g_windowObjectOffset, framework::WindowLongOf(object));
         object->window = window;
         g_windowBeingCreated = nullptr;
     }

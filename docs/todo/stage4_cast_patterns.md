@@ -615,6 +615,40 @@ Ranked by functions that become clean per unit of risk and work.
    changed, CStaticText_Draw (its `allocator` dword now holds only the
    byte; ThrowVerify uses only the low byte) and CTextSurface_DrawText
    (instruction order only).
+   Second pass (2026-12-21): the allocator pointers made from numbers
+   are real types (ftp_thread_construct: AssignPiece/SetStatusText/
+   SplitUrl take the allocator byte by value, the callers give the low
+   byte of the argument they named; game_launch_team_cell: ShowText takes
+   the row's low byte; menu_dialog_destructors_large: the `self()` number
+   round trips are gone). The Watcom allocator function fields are typed
+   function pointers (`PtrSList::deallocator`, list_deleters'
+   `ValListObject::deallocate`, ui_dialog_setters' `BoolList::allocate`;
+   waitable_bag calls `IsvSList::allocator` and casts its `void*`). The
+   return-address numbers that give an allocator byte use
+   `AllocatorByteFrom(static_cast<const char*>(_AddressOfReturnAddress())
+   - k)` (directx_devices, game_config_cd, win32_registry,
+   lobby_client_construct, lobby_message_fields, lobby_message_readers:
+   the slot is passed as `const char*`), no new helper. New idioms:
+   `msvc6::ByteOverLeftover(leftover, low)` (`msvc6/leftover_register.h`,
+   13 uses in 12 files) and the Win32 API helpers of
+   `game/framework/win32_api_idioms.h` (`ProcedureAs<Fn>` 5 uses,
+   `AllocatedBufferArgument` 1, `WindowLongOf`/`WindowLongObject<T>` 1
+   each); idiomatic.py's call pattern now accepts template arguments and
+   any namespace prefix. Left: lobby_player_records' by-value argument
+   slot (`reinterpret_cast<SocketAddress*>(returnSlot + k)`: would be a
+   third idiom, "a by-value argument used in its caller's slot"),
+   msvc6/thunks' stack-pointer difference (test harness),
+   lobby_message_readers' element address (pointer arithmetic in a vector
+   of mixed records), the other API boundaries (COM `void**` out
+   parameters, message `LPARAM`s, `HANDLE`s as numbers).
+   Measure 83.67 % -> 83.71 % ordinary C++ (10117 -> 10122 functions:
+   the 5 helpers; clean 8465 -> 8473), documented exceptions 58 -> 84
+   (0.83 %, 111 helper calls), casts 2086 -> 2040. Machine code: 9
+   functions really changed (the FTP constructors and their helpers
+   SetStatusText/SplitUrl, CGameLaunchDialog_OnTeamCell/ShowText: the
+   allocator bytes now by value; CConsoleThread_EnterGame, BuildSurfaces,
+   Lobby_MemoryBlock_Equal: the same word built in other registers),
+   2 only renamed table symbols.
 9. **View casts and vtable words -> real virtual classes**: 57
    functions, structural, class by class with the class tables
    (`classes.json`), the actual end goal of stage 4.

@@ -464,7 +464,7 @@ std::uint32_t __fastcall WCValOrderedVector_CLine_resize(std::uintptr_t self, vo
 // A WCValSList<bool> and its links.
 struct BoolList {
     std::uint8_t unk00[0x10];
-    std::uint32_t allocate;  // 0x10 the link allocator (0: operator new)
+    void*(__fastcall* allocate)(std::uint32_t size);  // 0x10 the link allocator (0: operator new)
 };
 struct BoolLink {
     std::uint32_t next;
@@ -473,11 +473,10 @@ struct BoolLink {
 
 // Purpose: Allocates a link of a list of bools.
 BoolLink* __fastcall WCValSList_bool_NewLink(const BoolList* self, void*, const std::uint8_t* value) {
-    using AllocatorFn = BoolLink*(__fastcall*)(std::uint32_t size);
-    const auto allocator = reinterpret_cast<AllocatorFn>(self->allocate);
+    const auto allocator = self->allocate;
     auto* const link =
         allocator != nullptr
-            ? allocator(kLinkBytes)
+            ? static_cast<BoolLink*>(allocator(kLinkBytes))
             : static_cast<BoolLink*>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kLinkBytes));
     if (link != nullptr) {
         link->next = 0;

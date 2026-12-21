@@ -73,6 +73,7 @@
 // is dead.
 
 #include "game/net/socket_address.h"
+#include "msvc6/allocator_byte.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
@@ -184,14 +185,14 @@ using lobby::GroupRecord;
 using lobby::SocketAddress;
 
 lobby::SocketAddress* AddressField(framework::CLMGeneric* self, lobby::SocketAddress* result, const SizeCheck& check, std::uint32_t offset,
-                   std::uintptr_t returnAddressSlot) {
+                   const char* returnAddressSlot) {
     AssertSize(self, check);
     std::uint8_t sockaddr[16];
     std::memcpy(sockaddr, FieldAt(self, offset), sizeof(sockaddr));
     result->ConstructFromSockAddr(sockaddr);
     // The original passes its own local: the host name's allocator byte is
     // the low byte of that address.
-    result->host.allocator = static_cast<std::uint8_t>(returnAddressSlot - kAddressLocalBelowReturn);
+    result->host.allocator = msvc6::AllocatorByteFrom(returnAddressSlot - kAddressLocalBelowReturn);
     return result;
 }
 
@@ -274,7 +275,7 @@ using AddressGetterFn = void*(__fastcall*)(framework::CLMGeneric* self, void* ed
 #define S3RE_LOBBY_ADDRESS(name, check, offset)                                                         \
     lobby::SocketAddress* __fastcall name(framework::CLMGeneric* self, void* /*edx*/, lobby::SocketAddress* result) {  \
         return AddressField(self, result, check, offset,                                                \
-                            reinterpret_cast<std::uintptr_t>(_AddressOfReturnAddress()));               \
+                            static_cast<const char*>(_AddressOfReturnAddress()));               \
     }
 // Purpose (each): Reads a zero-terminated text of a message received from
 // the lobby server (the first one at a fixed place, the next ones after
@@ -484,7 +485,7 @@ enum class Record { kInfo, kEntry };
 enum class AddressFlag { kChecked, kAlways };
 
 GroupRecord* GroupRecordField(framework::CLMGeneric* self, GroupRecord* result, const TextGetters<3>& getters, Record record,
-                       AddressFlag addressFlag, std::uintptr_t returnAddressSlot) {
+                       AddressFlag addressFlag, const char* returnAddressSlot) {
     GroupRecord local{};
     if (record == Record::kInfo) {
         local.ConstructInfo();
@@ -511,7 +512,7 @@ GroupRecord* GroupRecordField(framework::CLMGeneric* self, GroupRecord* result, 
     }
     result->address.Copy(&local.address);
     result->address.host.allocator =
-        static_cast<std::uint8_t>(returnAddressSlot - (record == Record::kInfo ? kInfoBelowReturn : kEntryBelowReturn));
+        msvc6::AllocatorByteFrom(returnAddressSlot - (record == Record::kInfo ? kInfoBelowReturn : kEntryBelowReturn));
     std::memcpy(result->guid, local.guid, sizeof(result->guid));
     result->version = local.version;
     result->build[0] = local.build[0];
@@ -563,7 +564,7 @@ TextGetters<3> Message38Texts() {
 #define S3RE_LOBBY_GROUP(name, getters, record, flag)                                          \
     lobby::GroupRecord* __fastcall name(framework::CLMGeneric* self, void* /*edx*/, lobby::GroupRecord* result) { \
         return GroupRecordField(self, result, getters, record, flag,                         \
-                                reinterpret_cast<std::uintptr_t>(_AddressOfReturnAddress())); \
+                                static_cast<const char*>(_AddressOfReturnAddress())); \
     }
 
 // Purpose (each): Reads the group record (address, GUID, values) of a lobby
@@ -907,7 +908,7 @@ std::uint32_t __fastcall WrongDword(framework::CLMGeneric* self, void*) {
 // Wrong: CLMAddGroupToGroup's record read without looking at the flags.
 lobby::GroupRecord* __fastcall WrongGroup(framework::CLMGeneric* self, void*, lobby::GroupRecord* result) {
     return GroupRecordField(self, result, AddGroupTexts(), Record::kInfo, AddressFlag::kAlways,
-                            reinterpret_cast<std::uintptr_t>(_AddressOfReturnAddress()));
+                            static_cast<const char*>(_AddressOfReturnAddress()));
 }
 
 }  // namespace

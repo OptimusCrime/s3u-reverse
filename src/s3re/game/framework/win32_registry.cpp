@@ -94,6 +94,7 @@
 // original (an argument's or a local's); it is never copied, ours use 0.
 
 #include "game/framework/exception_strings.h"
+#include "msvc6/leftover_register.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/tables.h"
@@ -343,7 +344,7 @@ std::uint32_t __fastcall Win32_CRegistryKey_EnumKey(framework::CRegistryKey* sel
         std::memcpy(lastWrite, written, sizeof(written));
     }
     // AL is the flag; the rest of EAX is left from the lastWrite pointer.
-    return (Word(lastWrite) & 0xFFFFFF00u) | found;
+    return msvc6::ByteOverLeftover(lastWrite, static_cast<std::uint8_t>(found));
 }
 
 S3RE_HOOK(0x006175c0, Win32_CRegistryKey_EnumValue, decltype(&Win32_CRegistryKey_EnumValue), Original_Win32_CRegistryKey_EnumValue,
@@ -565,8 +566,9 @@ s3re::game::framework::CRegistryValueInfo* __fastcall Win32_CRegistryKey_GetValu
     // `index`, which the original has overwritten by then with the address
     // of the by-value temporary (its entry ESP - 0x64; the same for our
     // frame, since the caller's ESP is the same).
-    const auto entry = reinterpret_cast<std::uintptr_t>(_AddressOfReturnAddress());
-    out->name.allocator = static_cast<std::uint8_t>((entry - 0x64) & 0xFF);
+    constexpr std::ptrdiff_t kTemporaryBelowEntry = 0x64;
+    out->name.allocator =
+        msvc6::AllocatorByteFrom(static_cast<const char*>(_AddressOfReturnAddress()) - kTemporaryBelowEntry);
     msvc6::String_Tidy(&out->name, nullptr, 0);
     msvc6::String_AssignSubstr(&out->name, nullptr, &local.name, 0, 0xFFFFFFFFu);
     out->vtable = vtables::kCRegistryValueInfo;

@@ -92,6 +92,7 @@
 // Freed temporaries get 0.
 
 #include "game/framework/direct_input.h"
+#include "game/framework/win32_api_idioms.h"
 #include "game/framework/directx_input_layout.h"
 #include "game/framework/game_new.h"
 #include "game/framework/exception_strings.h"
@@ -541,8 +542,7 @@ std::uint32_t __fastcall DirectX_CDirectInputDevice_Create(s3re::game::framework
     }
     const framework::CApplication* const application = S3RE_CALL(kGetApplication, DirectX_GetApplication)();
     void* const instance = application->instance;
-    // GetProcAddress gives the function's address untyped.
-    const auto directInputCreate = reinterpret_cast<decltype(&DirectInputCreateA)>(create);
+    const auto directInputCreate = framework::ProcedureAs<decltype(&DirectInputCreateA)>(create);
     CheckResult(self,
                 directInputCreate(static_cast<HINSTANCE>(instance), DIRECTINPUT_VERSION, &device->directInput, nullptr),
                 texts::kDICreate3.c_str());

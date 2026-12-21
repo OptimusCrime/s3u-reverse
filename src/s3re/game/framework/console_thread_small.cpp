@@ -113,6 +113,7 @@
 //   with bit 0 of flags. Was App_sub_40a820.
 
 #include "game/framework/main_window_layout.h"
+#include "msvc6/leftover_register.h"
 #include "game/net/menu_net_thread_layout.h"
 #include "game/debug_log.h"
 #include "game/framework/console_thread_layout.h"
@@ -577,7 +578,7 @@ void __fastcall CConsoleThread_EnterGame(ConsoleThreadFields* self, void*) {
     // 0x40592d: the original passes the stack slot that held the second
     // queue's block address with the local player id written over its low
     // byte (CLogicThread::Setup keeps the byte).
-    const std::uint32_t localPlayerSlot = (static_cast<std::uint32_t>(AddressOf(fromQueueBlock)) & 0xffffff00u) | localPlayer;
+    const std::uint32_t localPlayerSlot = msvc6::ByteOverLeftover(fromQueueBlock, static_cast<std::uint8_t>(localPlayer));
     self->logic_90->Setup(self->console_queue, self->object4c, self->object50, localPlayerSlot, &self->object60,
                           &self->event64, &self->event78, self->step_key_b8, self->lobby, self->lobby_manager);
     StartAndAdd(self, self->logic_90);

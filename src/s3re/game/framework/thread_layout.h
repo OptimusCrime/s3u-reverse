@@ -99,7 +99,8 @@ Object* ObjectOfHandle(CWin32Handle* handle) {
 // first; vtable slot 1 destroys a link, slot 2 compares two elements;
 // watcom/isv_slist.cpp).
 struct PtrSList : watcom::IsvSList {
-    void* deallocator;  // +0x14 (probably)
+    // +0x14 the link deallocator (ECX = the link, EDX = its size), or 0: operator delete.
+    std::uint32_t(__fastcall* deallocator)(watcom::SLink* link, std::uint32_t size);
 };
 static_assert(sizeof(PtrSList) == 0x18);
 

@@ -86,9 +86,9 @@ void Tidy(String* s, std::uint32_t built) {
 }
 
 // The text in a message box (0x48da56..0x48db37 and its two copies).
-void ShowText(CGameLaunchDialog* self, std::uint32_t textId, const std::uint32_t* rowSlot) {
+void ShowText(CGameLaunchDialog* self, std::uint32_t textId, std::uint8_t rowByte) {
     const char* text = self->graphics->TextAddress(textId, kAnyRace);
-    const auto* allocator = reinterpret_cast<const std::uint8_t*>(rowSlot);
+    const std::uint8_t* const allocator = &rowByte;
     String message;
     message.allocator = *allocator;
     Tidy(&message, 0);
@@ -163,17 +163,17 @@ void __fastcall CGameLaunchDialog_OnTeamCell(CGameLaunchDialog* self, void* /*ed
     if (state != kStateSetup && state != kStateSetupToo) {
         return;
     }
-    const std::uint32_t rowSlot = row;
+    const auto rowByte = static_cast<std::uint8_t>(row);  // the allocator bytes: the low byte of `row`'s slot
     if ((Settings().IsHost() & 0xff) != 0) {
-        ShowText(self, kTextHost, &rowSlot);
+        ShowText(self, kTextHost, rowByte);
         return;
     }
     if (Settings().IsSavegame() != 0) {
-        ShowText(self, kTextSavegame, &rowSlot);
+        ShowText(self, kTextSavegame, rowByte);
         return;
     }
     if (Settings().Option2A() != 0) {
-        ShowText(self, kTextOption2A, &rowSlot);
+        ShowText(self, kTextOption2A, rowByte);
         return;
     }
     JoinTeamOfRow(self, row);

@@ -38,6 +38,7 @@
 // whose construction had begun; ours does the same in __finally blocks.
 
 #include "game/call.h"
+#include "msvc6/allocator_byte.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/vtables.h"
@@ -144,8 +145,8 @@ void CopyResult(VectorBase* result, const VectorBase* list, std::uintptr_t const
 constexpr std::uintptr_t kListBelowReturnSlot = 0x28;  // the original's local vector: return slot - 0x28
 
 // The copied strings' allocator byte as the original's base copy leaves it.
-void FixAllocators(VectorBase* result, std::uint32_t size, std::uint32_t textAt, std::uintptr_t returnSlot) {
-    const auto allocator = static_cast<std::uint8_t>(returnSlot - kListBelowReturnSlot);
+void FixAllocators(VectorBase* result, std::uint32_t size, std::uint32_t textAt, const char* returnSlot) {
+    const auto allocator = msvc6::AllocatorByteFrom(returnSlot - kListBelowReturnSlot);
     for (std::int32_t i = 0; result->data != 0 && i < result->filled; ++i) {
         reinterpret_cast<String*>(result->Bytes() + static_cast<std::uint32_t>(i) * size + textAt)->allocator =
             allocator;
@@ -194,7 +195,7 @@ VectorBase* __fastcall Lobby_CLMImageList_GetImageList(s3re::game::framework::CL
             CopyResult(result, &list, kImageVectorConstruct, vtables::kWCValOrderedVector_CImageDescription,
                        kImageVectorCopy);
             FixAllocators(result, sizeof(ImageDescription), 8,
-                          reinterpret_cast<std::uintptr_t>(_AddressOfReturnAddress()));
+                          static_cast<const char*>(_AddressOfReturnAddress()));
             done = true;
         } __finally {
             if (!done) {
@@ -246,7 +247,7 @@ VectorBase* __fastcall Lobby_CLMTextList_GetTextList(s3re::game::framework::CLMG
         }
         resultBegun = true;
         CopyResult(result, &list, kStringVectorConstruct, vtables::kWCValOrderedVector_String, kStringVectorCopy);
-        FixAllocators(result, sizeof(String), 0, reinterpret_cast<std::uintptr_t>(_AddressOfReturnAddress()));
+        FixAllocators(result, sizeof(String), 0, static_cast<const char*>(_AddressOfReturnAddress()));
         done = true;
     } __finally {
         if (!done) {

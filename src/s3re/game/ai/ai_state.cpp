@@ -36,6 +36,7 @@
 //   0x00551220 AI::SaveGlobals(CMapFile*) stdcall: SaveState; EAX its.
 
 #include "game/fileformats/map_file.h"
+#include "msvc6/leftover_register.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
 #include "game/globals.h"
@@ -182,7 +183,7 @@ std::uint32_t __fastcall AI_LoadState(void* file, void* /*edx*/) {
         S3RE_CALL(kArmyStateReset, AI_ArmyState_Reset)(&g_aiArmyState.get(), nullptr);
         S3RE_CALL(kResetAgentData, AI_ResetAgentData)(&g_aiCensus.get(), nullptr);
         g_aiCommandSender->InitBattleSpellSlots();
-        eax = reinterpret_cast<std::uintptr_t>(g_aiCatapultVectors[layout::kPlayers - 1].end) & 0xffffff00u;  // (the leftover pointer's bytes)
+        eax = msvc6::ByteOverLeftover(g_aiCatapultVectors[layout::kPlayers - 1].end, 0);  // (the leftover pointer's bytes)
         EmptyMilitaryVectors();
     } else {
         LoadChunk(file, kChunkGroupOrders, chunk, &g_aiGroupOrders.get(), kGroupOrdersBytes);

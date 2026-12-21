@@ -80,6 +80,7 @@
 // DirectX_ThrowIfDDFailed, directx_surface.cpp).
 
 #include "game/framework/directx_sound.h"
+#include "game/framework/win32_api_idioms.h"
 #include "game/framework/directx_sound_layout.h"
 
 #include "game/framework/framework_layout.h"
@@ -248,7 +249,7 @@ std::uint32_t __fastcall DirectX_CDirectSound_Connect(framework::CDirectSound* s
         DirectX_CheckDSResult(&self->sound, nullptr, kNotImplemented, texts::kDSConnect1);
     }
     using CreateFn = std::int32_t(__stdcall*)(const void* device, void** sound, void* outer);
-    const auto create = reinterpret_cast<CreateFn>(g_importGetProcAddress.get()(library, texts::kDirectSoundCreate));
+    const auto create = framework::ProcedureAs<CreateFn>(g_importGetProcAddress.get()(library, texts::kDirectSoundCreate));
     if (create == nullptr) {
         DirectX_CheckDSResult(&self->sound, nullptr, kNotImplemented, texts::kDSConnect2);
     }

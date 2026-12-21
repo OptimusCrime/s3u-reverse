@@ -76,8 +76,13 @@ TO_NUMBER = re.compile(r"^(?:(?:inline|static|constexpr)\s+)*std::uint(?:32|ptr)
 # helper name -> its home file (relative to the repository)
 EXCEPTION_HELPERS = {
     "AllocatorByteFrom": "src/s3re/msvc6/allocator_byte.h",  # MSVC 6 allocator byte from a leftover register
+    "ByteOverLeftover": "src/s3re/msvc6/leftover_register.h",  # a byte result in AL over a leftover pointer
+    "ProcedureAs": "src/s3re/game/framework/win32_api_idioms.h",  # GetProcAddress's result as its function type
+    "AllocatedBufferArgument": "src/s3re/game/framework/win32_api_idioms.h",  # FormatMessage ALLOCATE_BUFFER's char**
+    "WindowLongOf": "src/s3re/game/framework/win32_api_idioms.h",  # an object pointer stored as a window long
+    "WindowLongObject": "src/s3re/game/framework/win32_api_idioms.h",  # the object pointer read back from a window long
 }
-EXCEPTION_CALL = re.compile(r"(?<![\w.>])(?:msvc6::)?(?:" + "|".join(EXCEPTION_HELPERS) + r")\s*\(")
+EXCEPTION_CALL = re.compile(r"(?<![\w.>])(?:\w+::)*(?:" + "|".join(EXCEPTION_HELPERS) + r")\s*(?:<[^;{}]*?>)?\s*\(")
 EXCEPTION_DEFINITION = re.compile(r"^[^;{}()]*\b(" + "|".join(EXCEPTION_HELPERS) + r")\s*\([^;{}]*\)\s*(?:noexcept\s*)?\{",
                                   re.M)
 NOT_FUNCTION = re.compile(r"(?:#|namespace\b|struct\b|class\b|enum\b|union\b|extern\s+\"|using\b|typedef\b|\}|\)|S3RE_HOOK)")

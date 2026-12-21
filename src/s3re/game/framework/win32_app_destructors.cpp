@@ -365,8 +365,7 @@ std::uint32_t __fastcall WCValListBase_CGameThread_DestroyLink(s3re::game::frame
         return 0;  // the original leaves the caller's EAX (ignored)
     }
     S3RE_CALL(0x00428720, EmptyDestructor)(link, nullptr);
-    using DeallocatorFn = std::uint32_t(__fastcall*)(watcom::SLink* link, std::uint32_t size);
-    const auto deallocator = reinterpret_cast<DeallocatorFn>(self->deallocator);
+    const auto deallocator = self->deallocator;
     if (deallocator != nullptr) {
         return deallocator(link, kLinkBytes);
     }

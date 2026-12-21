@@ -88,6 +88,7 @@
 // CPalette::Release 0x005bfd60.
 
 #include "game/framework/thread_layout.h"
+#include "game/framework/win32_api_idioms.h"
 #include "game/framework/surface_access.h"
 #include "game/framework/directx_draw.h"
 
@@ -313,7 +314,7 @@ std::uint32_t __fastcall DirectX_CDirectDraw_DDDirectDrawEnumerate(void* /*self*
         ThrowIfDDFailed(kNotImplemented, texts::kDDEnumerate2.c_str());
     }
     using EnumerateFn = std::int32_t(__stdcall*)(void* callback, void* context);
-    const std::int32_t hr = reinterpret_cast<EnumerateFn>(procedure)(callback, context);
+    const std::int32_t hr = framework::ProcedureAs<EnumerateFn>(procedure)(callback, context);
     ThrowIfDDFailed(hr, texts::kDDEnumerate3.c_str());
     return 0;
 }

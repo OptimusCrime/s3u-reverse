@@ -50,8 +50,7 @@ inline void ConstructWaitableList(CWaitableBag* bag) {
 // Memory for a link, from the list's own allocator if it has one.
 inline watcom::SLink* AllocateLink(PtrSList* list) {
     if (list->allocator != nullptr) {
-        using AllocatorFn = watcom::SLink*(__fastcall*)(std::uint32_t size);
-        return reinterpret_cast<AllocatorFn>(list->allocator)(sizeof(watcom::SLink));
+        return static_cast<watcom::SLink*>(list->allocator(sizeof(watcom::SLink)));
     }
     return static_cast<watcom::SLink*>(msvc6::GameOperatorNew(sizeof(watcom::SLink)));
 }

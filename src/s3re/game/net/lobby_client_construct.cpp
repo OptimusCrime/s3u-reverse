@@ -132,7 +132,7 @@ S3RE_HOOK(0x005dc870, LobbyClient_CLobbyClient_Construct, LobbyClientConstructFn
 // GUID, and the lobby server addresses from "host:port" texts.
 lobby::LobbyClient* __fastcall LobbyClient_CLobbyClient_Construct(s3re::game::lobby::LobbyClient* self, void* /*edx*/, ClientArgs args) {
     auto* const c = reinterpret_cast<LobbyClientObject*>(self);
-    const auto entry = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(_AddressOfReturnAddress()));
+    const char* const entry = static_cast<const char*>(_AddressOfReturnAddress());
     GameFunction<void*(__fastcall*)(void*, void*)>(kObjectConstruct)(self, nullptr);
     c->unk04 = 0;
     BuildVector(c->addresses, kAddressVectorCtor, vtables::kWCValOrderedVector_CSocketAddress);
@@ -167,7 +167,7 @@ lobby::LobbyClient* __fastcall LobbyClient_CLobbyClient_Construct(s3re::game::lo
         std::memcpy(&newLength, c->addresses + kVectorLength, 4);
         if (newLength > length && data != 0) {
             auto* const copy = reinterpret_cast<LocalAddress*>(static_cast<std::uintptr_t>(data + length * kAddressBytes));
-            copy->host.allocator = static_cast<std::uint8_t>(entry - kLocalFromEntry);
+            copy->host.allocator = msvc6::AllocatorByteFrom(entry - kLocalFromEntry);
         }
         msvc6::String_Erase(&local.host, nullptr, 0, msvc6::detail::Npos());
         msvc6::String_Tidy(&local.host, nullptr, 1);

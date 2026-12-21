@@ -37,22 +37,20 @@ constexpr std::uintptr_t kLinkDestructor = 0x00428720;  // the empty destructor 
 struct ValListObject {
     std::uint32_t vtable;      // +0x00
     std::uint8_t unknown[16];  // +0x04 the intrusive list base's fields
-    std::uint32_t deallocate;  // +0x14 the link deallocator (0: operator delete)
+    void(__fastcall* deallocate)(void* link, std::uint32_t size);  // +0x14 the link deallocator (0: operator delete)
 };
 
 namespace {
 #pragma pack(pop)
 static_assert(sizeof(ValListObject) == 0x18);
 
-using DeallocatorFn = void(__fastcall*)(void* link, std::uint32_t size);
-
 void DeleteLink(const ValListObject* list, void* link, std::uint32_t linkSize) {
     if (link == nullptr) {
         return;
     }
     S3RE_CALL(kLinkDestructor, game::EmptyDestructor)(link, nullptr);
-    if (list->deallocate != 0) {
-        reinterpret_cast<DeallocatorFn>(list->deallocate)(link, linkSize);
+    if (list->deallocate != nullptr) {
+        list->deallocate(link, linkSize);
         return;
     }
     msvc6::GameOperatorDelete(link);
@@ -113,7 +111,7 @@ bool CompareListDelete(test::Context& ctx, const ListDeletePair& pair, int cases
             ValListObject list{};
             std::uint8_t fixedLink[0x20] = {};
             if (withDeallocator) {
-                list.deallocate = reinterpret_cast<std::uint32_t>(&RecordDeallocate);
+                list.deallocate = &RecordDeallocate;
             }
             void* link = withDeallocator ? static_cast<void*>(fixedLink) : msvc6::GameOperatorNew(0x20);
             g_linkBase = reinterpret_cast<std::uintptr_t>(link);

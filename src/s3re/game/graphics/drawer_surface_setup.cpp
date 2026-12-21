@@ -88,6 +88,7 @@
 //   (msvc6::MatchPointerCatch, as CDrawer::DoFlip's).
 
 #include "game/graphics/draw_thread_layout.h"
+#include "msvc6/leftover_register.h"
 #include "game/graphics/gfx_lookup.h"
 #include "game/graphics/gfx_records.h"
 #include "game/framework/surface_access.h"
@@ -440,7 +441,7 @@ void OpenSound(Setup& s) {
     if (s.reopen && g_config.get().GetDetachFlags() != kDetachNever) {
         // sete cl with ECX still the config's address: its upper bytes stay
         const std::uint32_t always = g_config.get().GetDetachFlags() == kDetachAlways ? 1 : 0;
-        self->graphics->DetachFromMedium((Word(Config()) & 0xffffff00u) | always);
+        self->graphics->DetachFromMedium(msvc6::ByteOverLeftover(Config(), static_cast<std::uint8_t>(always)));
     }
     if (s.keepGraphics) {
         return;

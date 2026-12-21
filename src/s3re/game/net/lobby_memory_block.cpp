@@ -46,6 +46,7 @@
 // rethrows; DebugLog is silent in the release build).
 
 #include "game/call.h"
+#include "msvc6/leftover_register.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
 #include "game/texts.h"
@@ -239,13 +240,12 @@ S3RE_HOOK(0x00600ea0, Lobby_MemoryBlock_Equal, decltype(&Lobby_MemoryBlock_Equal
 
 // Purpose: Compares two protocol buffers byte by byte (e.g. two messages).
 std::uint32_t __fastcall Lobby_MemoryBlock_Equal(framework::CMemoryBlock* self, void* /*edx*/, const framework::CMemoryBlock* other) {
-    const auto thisBits = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self)) & 0xFFFFFF00u;
     const std::uint32_t n = self->used;
     if (n != Block(other)->used) {
-        return thisBits;
+        return msvc6::ByteOverLeftover(self, 0);
     }
     if (n == 0) {
-        return thisBits | 1;
+        return msvc6::ByteOverLeftover(self, 1);
     }
     return std::memcmp(self->data, Block(other)->data, n) == 0 ? 1 : 0;
 }

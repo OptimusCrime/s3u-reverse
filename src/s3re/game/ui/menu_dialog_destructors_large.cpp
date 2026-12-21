@@ -405,22 +405,15 @@ namespace {
 void ThrowPulseEventError() {
     msvc6::String message;  // its allocator byte: uninitialized in the original
     message.allocator = 0;
-    const auto self = [](const void* p) { return reinterpret_cast<std::uintptr_t>(p); };
-    reinterpret_cast<msvc6::String*>(self(&message))->Tidy(0);
+    message.Tidy(0);
     std::uint8_t allocators[2] = {};
     msvc6::String fromText;
     msvc6::String copy;
-    const msvc6::String* const text =
-        (reinterpret_cast<msvc6::String*>(self(&fromText)))
-            ->FromText(texts::kEmpty.c_str(),
-                       reinterpret_cast<const std::uint8_t*>(static_cast<std::uint32_t>(self(&allocators[0]))));
-    const msvc6::String* const whole = (reinterpret_cast<msvc6::String*>(self(&copy)))
-            ->FromSubstr(text, 0, 0xffffffffu,
-                         reinterpret_cast<const std::uint8_t*>(static_cast<std::uint32_t>(self(&allocators[1]))));
-    (reinterpret_cast<msvc6::String*>(self(&message)))
-        ->AssignSubstr(whole, 0, msvc6::detail::Npos());
-    reinterpret_cast<msvc6::String*>(self(&copy))->Tidy(1);
-    reinterpret_cast<msvc6::String*>(self(&fromText))->Tidy(1);
+    const msvc6::String* const text = fromText.FromText(texts::kEmpty.c_str(), &allocators[0]);
+    const msvc6::String* const whole = copy.FromSubstr(text, 0, 0xffffffffu, &allocators[1]);
+    message.AssignSubstr(whole, 0, msvc6::detail::Npos());
+    copy.Tidy(1);
+    fromText.Tidy(1);
     const std::uint32_t error = g_importGetLastError.get()();
     S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(texts::kVerifyPulseEvent.c_str(), texts::kSynchronizeIpp.c_str(),
                                                        kLinePulseEvent, error,

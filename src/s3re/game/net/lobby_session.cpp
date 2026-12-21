@@ -23,6 +23,7 @@
 //   EAX = 0.
 
 #include "watcom/isv_slist.h"
+#include "msvc6/leftover_register.h"
 #include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "hooks.h"
@@ -146,7 +147,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_TakeStatusMessage(lobby::Lobb
         list->Virtual().DestroyLink(reinterpret_cast<watcom::SLink*>(link));
     }
     *out = value;
-    return (Word(message) & 0xFFFFFF00u) | 1;  // AL = 1; the upper bytes: the original's EAX held `message`
+    return msvc6::ByteOverLeftover(message, 1);  // AL = 1; the upper bytes: the original's EAX held `message`
 }
 
 #if S3RE_WITH_TESTS

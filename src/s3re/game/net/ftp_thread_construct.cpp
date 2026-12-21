@@ -121,10 +121,9 @@ std::uint32_t FindSlash(const String* s, std::uint32_t from) {
 }
 
 // target = substr; then the temporary emptied (erase) and released.
-void AssignPiece(String* target, const String* source, std::uint32_t pos, std::uint32_t n, const void* allocator) {
+void AssignPiece(String* target, const String* source, std::uint32_t pos, std::uint32_t n, std::uint8_t allocator) {
     String piece{};
-    piece.FromSubstr(source, pos, n,
-                     reinterpret_cast<const std::uint8_t*>(allocator));
+    piece.FromSubstr(source, pos, n, &allocator);
     msvc6::String_AssignSubstr(target, nullptr, &piece, 0, kNpos);
     piece.Erase(0, kNpos);
     msvc6::String_Tidy(&piece, nullptr, 1);
@@ -153,13 +152,11 @@ void ConstructBases(CFTPThread* ftp, std::uint32_t owner, std::uint32_t mostDeri
 }
 
 // The status text: built in a temporary, copied through a second one.
-void SetStatusText(CFTPThread* ftp, const void* allocator1, const void* allocator2) {
+void SetStatusText(CFTPThread* ftp, std::uint8_t allocator1, std::uint8_t allocator2) {
     String text{};
     String copy{};
-    text.FromText(texts::kFtpNoProblems.c_str(),
-                   reinterpret_cast<const std::uint8_t*>(allocator1));
-    copy.FromSubstr(&text, 0, kNpos,
-                     reinterpret_cast<const std::uint8_t*>(allocator2));
+    text.FromText(texts::kFtpNoProblems.c_str(), &allocator1);
+    copy.FromSubstr(&text, 0, kNpos, &allocator2);
     msvc6::String_AssignSubstr(&ftp->status, nullptr, &copy, 0, kNpos);
     msvc6::String_Tidy(&copy, nullptr, 1);
     msvc6::String_Tidy(&text, nullptr, 1);
@@ -178,7 +175,7 @@ void SetBaseVtables(CFTPThread* ftp) {
 }
 
 // host = url.substr(6, slash - 6), path = url.substr(slash).
-void SplitUrl(CFTPThread* ftp, const String* url, const void* allocator) {
+void SplitUrl(CFTPThread* ftp, const String* url, std::uint8_t allocator) {
     std::uint32_t slash = FindSlash(url, kSchemeLength);
     AssignPiece(&ftp->host, url, kSchemeLength, slash - kSchemeLength, allocator);
     slash = FindSlash(url, kSchemeLength);
@@ -213,12 +210,12 @@ CFTPThread* __fastcall CFTPThread_ConstructFiles(CFTPThread* ftp, void*, const S
     ftp->error = 0;
     ftp->status.allocator = allocator;
     msvc6::String_Tidy(&ftp->status, nullptr, 0);
-    SetStatusText(ftp, &mostDerived, &owner);
+    SetStatusText(ftp, static_cast<std::uint8_t>(mostDerived), static_cast<std::uint8_t>(owner));
     SetBaseVtables(ftp);
     String unused{};  // an unused local string
     unused.allocator = allocator;
     msvc6::String_Tidy(&unused, nullptr, 0);
-    SplitUrl(ftp, url, &url);
+    SplitUrl(ftp, url, allocator);
     for (std::uint32_t i = 0; i < files->length; ++i) {
         const std::uint32_t index = S3RE_CALL(kStringVectorIndex, WCValOrderedVector_String_IndexCheck)(
             const_cast<VectorBase*>(files), nullptr, i);
@@ -235,33 +232,35 @@ CFTPThread* __fastcall CFTPThread_ConstructFiles(CFTPThread* ftp, void*, const S
 // name are split off the address.
 CFTPThread* __fastcall CFTPThread_ConstructFile(CFTPThread* ftp, void*, const String* url, std::uint32_t value,
                                                 std::uint32_t owner, std::uint32_t mostDerived) {
-    ConstructBases(ftp, owner, mostDerived, msvc6::AllocatorByteFrom(url));
+    const auto allocator = msvc6::AllocatorByteFrom(url);
+    ConstructBases(ftp, owner, mostDerived, allocator);
     S3RE_CALL(kUIntVectorCtor, watcom::VectorConstructor_466110)(
         &ftp->versions, nullptr, kVectorCapacity, kVectorGrow);
     ftp->versions.vtable = vtables::kUIntVector;
     ftp->progress = 0;
     ftp->error = 0;
     ftp->done = 0;
-    ftp->status.Default(reinterpret_cast<const std::uint8_t*>(&mostDerived));
+    const auto statusAllocator = static_cast<std::uint8_t>(mostDerived);
+    ftp->status.Default(&statusAllocator);
     const std::uint8_t uninitialized[2] = {};  // the temporaries' allocators (uninitialized in the original)
-    SetStatusText(ftp, &owner, &uninitialized[0]);
+    SetStatusText(ftp, static_cast<std::uint8_t>(owner), uninitialized[0]);
     SetBaseVtables(ftp);
     String directory{};
     String file{};
     directory.Default(&uninitialized[0]);
     file.Default(&uninitialized[1]);
     ftp->versions.InsertAt(ftp->versions.length, &value);
-    SplitUrl(ftp, url, &url);
+    SplitUrl(ftp, url, allocator);
     // The file: what follows the path's last slash.
     msvc6::String_AssignSubstr(&file, nullptr, &ftp->path, 0, kNpos);
     while (file.Find(texts::kSlash.c_str(), 0,
                       static_cast<std::uint32_t>(std::strlen(texts::kSlash.c_str()))) != kNpos) {
         const std::uint32_t slash = file.Find(texts::kSlash.c_str(), 0,
                                                static_cast<std::uint32_t>(std::strlen(texts::kSlash.c_str())));
-        AssignPiece(&file, &file, slash + 1, kNpos, &url);
+        AssignPiece(&file, &file, slash + 1, kNpos, allocator);
     }
     // The path keeps the directory.
-    AssignPiece(&ftp->path, &ftp->path, 0, ftp->path.len - file.len, &url);
+    AssignPiece(&ftp->path, &ftp->path, 0, ftp->path.len - file.len, allocator);
     GameDebugLog(texts::kFtpStartDownloading, CStrOrNull(*url));
     S3RE_CALL(kStringVectorInsertAt, watcom::StringVector_InsertAt)(
         &ftp->files, nullptr, ftp->files.length,
