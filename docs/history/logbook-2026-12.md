@@ -3,6 +3,63 @@
 Session entries moved out of `LOGBOOK.md`, newest first. Nothing here is
 current: the plan is in `LOGBOOK.md`. Search it (`grep`), don't read it whole.
 
+### 2026-12-19 (83): stage 4 batches by subagents
+
+Lobby/multiplayer checks for 115b5bbe passed first thing. Then batches, one
+subagent at a time (user: "keep going with stage 4 batches").
+
+| Commit | Batch | Measure after |
+|---|---|---|
+| bcf93f36 | menu thread's element handlers `ElementThis<menus::CDrawThread>*` (own `ElementPlace` specialisation: element at +0x150), `CScreen_OnMessage` typed, `Crt_sprintf`/`sscanf`/`OperatorDelete` real signatures (44 declarations), `CRequestType::packet` a `std::uint8_t*`; generated CDrawThread methods passed `this` instead of the element (unused). 916/916 tests, emulator 0 mismatches; lobby, lobby game and the 11 menu scripts passed | 80.6% |
+| 0ecfcd61 | DirectInput typed: `direct_input.h` (DIRECTINPUT_VERSION 0x0300, struct sizes asserted), `CDirectInputDevice : CObject` with `IDirectInputA*`/`IDirectInputDeviceA*`, DI* wrappers with SDK types, folded getter 0x618250 typed per class (`TYPED_GETTERS`: HWND / Win32Handle). Finding: the cooperative level 6 is DISCL_NONEXCLUSIVE\|DISCL_FOREGROUND (old comment said EXCLUSIVE); a first wrong try was caught by ConsoleEnterState_MatchOriginal. Full ctp 1081 run with that 1 failure, after the fix the 14 tests of the touched files pass; emulator 0 mismatches; AI replay (6000 ticks) and the 11 menu scripts (incl. real input) passed | 80.73% |
+| fceb5051 | registry keys are `HKEY`s (SDK `HKEY_*` constants, ADVAPI32 imports take `HKEY__*`), `OnMouseData(const DIDEVICEOBJECTDATA*)`, typed getters for CRegistryKey / CInternetHandle / CMemoryBlock. 1447 tests 0 failed; emulator only the 4 slow specs (not counted); 19 of 25 code_diff changes are data-address shifts. `RedirectRegCreateKey` (tooling, `--ftp-dir`) changed register allocation only: tooling version not bumped. Lobby patch and the 11 menu scripts passed | 80.79% |
+
+**Gains per file-by-file batch are down to 0.06-0.2%** (estimate given to the user: ~50 batches to 90%, ~100 to near 100%, realistic ceiling ~95%). User agreed (2026-12-19) to one analysis batch: sort the remaining 2,514 casts by pattern and find mechanical sweeps like `deleting_destructors.py`.
+
+| Commit | Batch | Measure after |
+|---|---|---|
+| 54dca916 | analysis: `tools/typing/cast_patterns.py`, `docs/todo/stage4_cast_patterns.md` (3009 items in 1994 functions, 1432 functions with exactly one; no second sweep as big as deleting destructors; ranked sweeps; ceiling ~87% mechanical, ~88% with exceptions, 96-98% with real classes and the long tail) | 80.79% |
+| 9065ecbd | sweep 1: `tools/typing/forwarders.py`, 52 calls through local forwarding helpers -> `S3RE_CALL`, helpers removed (18 host_crt rewrites held back: the tool lacks a namespace check). 136/135 tests, 6 specs 0 mismatches; AI replay, savegame and random map passed | 80.92% |
+| 2903e33c | sweep 2, first pass: 9 hooked functions take their class as self (`CDirectXApplication*`, `CLocalPlayer*`, `CLMGeneric*`, `CGameNetSession*`, `RequestNote*`, ...), `DirectX_GetApplication` called as the argument-less cdecl it is, 4 `As*` helpers gone. Only 3 functions changed machine code (no ECX/EDX zeroing before that call), all with specs: 7 specs 0 mismatches, 51/49 tests. Most of the 73 "one-class" selfs are byte views or folded getters (sweep 4); the rest is listed in the todo | 81.07% |
+
+**User decisions 2026-12-19** (in `docs/standalone_plan.md`, stage 4):
+folded functions get one typed alias per signature; casts the original's
+memory forces go through one named helper per idiom and count in a
+separate "documented exception" column. **Next:** sweep 2 (untyped self
+always cast to one class, 75 functions), then 3 (`Address`/`Word`
+helpers), 4 (folded aliases), 8 (exception column in idiomatic.py).
+
+| Commit | Batch | Measure after |
+|---|---|---|
+| 1dbf1136 | sweep 3, first pass: pointer-to-number helpers -> real parameter/result types (`CMapFile_AddChunk(const ChunkHeader*)`, `Lobby_ScaleBy4_44c450 -> RECT*`, ImageDescription copy, DpName `char*`, ...); 19 of 204 items: the family is a long tail, not one root. 345/342 tests, 8 specs 0 mismatches (PrepareDrawData's spec hit its time budget at 527/620 blocks: not counted); AI replay and menus passed, **the lobby feature check failed** (below) | 81.28% |
+
+**Finding: the host's heap was not the original's (fixed in the next
+commit).** The lobby feature check failed on 1dbf1136 (twice): the lobby
+dialog's private chat slot flags +0x5e7c read 100,0,48 / 95,0,48 instead of
+0,0,0, the move mask +0x5e34 3407907 instead of 0, and one run stalled at
+the script's invite step. Neither the original's constructor nor ours
+writes those fields; the original gets zeros from its C runtime's private
+heap (`_heap_init` 0x628496: `HeapCreate(0, 0x1000, 0)` into `_crtheap`
+0x7e9740, used by `_heap_alloc`), ours took the blocks from the process
+heap shared with our DLL, logging, DirectX and Winsock (the garbage was
+ASCII text). Bisected in ../wt-checks (`build/bisect-lobby.sh`): 9065ecbd
+passes twice, 2903e33c fails twice, 2903e33c without its DirectX
+application part passes; that part changes no behaviour, it only shifted
+our process's allocations. Fix: `msvc6/host_crt_heap.cpp` allocates from a
+heap of its own made like the original's. With it, on 1dbf1136 + the fix:
+all 14 whole-game checks and the 11 menu scripts passed;
+HostCrtHeap/CrtHeap tests pass. `HostCrtFiles_MatchOriginal` fails with and
+without the fix (one file's times differ by 3600 s: backlog,
+`docs/todo/known-differences.md`).
+
+| Commit | Batch | Measure after |
+|---|---|---|
+| 0a1365f3 | sweep 4, first pass: typed aliases for folded functions (`S3RE_FOLDED` in `game/call.h`: one alias per caller signature for NoOp_retN, JmpThunk_*, AdjustorThunk_*; hook build still calls the original address); GameConfig +0x84 typed as the sound format (1, 2 or 4), not a map-file pointer. 1882/1868 tests, 0 failed; emulator: no covered function changed in the hook build (only the 4 slow specs ran, not counted); 173 functions changed in the direct build. All 14 whole-game checks and 11 menu scripts passed; `saveduring` hung once at startup (our run, right after the CD-music MCI open, launcher timeout) and passed on its rerun (backlog) | 81.44% |
+| a14710d1 | rest of sweep 4: `typecall.py` knows `...` (extra arguments one dword each, never an object); `Hooked_DebugLog`, `HostCrt_Fprintf`/`Execl`/`Spawnl` ordinary typed calls; FILE struct in `msvc6/crt_file.h`; `HostCrt_Free(void*)`; DebugLog's folded `ret` as `EmptyDestructor`/`EmptyCleanup` (fixes 3 direct-build deleters that called our DebugLog with the object as format); 11 per-class aliases for `SHARED_GETTERS`, no generated method casts `this` any more. 1533/1523 tests, 0 failed; no hook-build function changed; 56 functions changed in the direct build | 81.68% |
+| 43484f69 | sweep 5, first pass: the 13 `MapEffect_Make_*` builders take `std::uint32_t tick` (Edx()/Tick() helpers gone), time_t locals typed. 49/48 tests; 6 specs 0 mismatches (UpdateSoldier 290/294 blocks in quick mode). Whole-game on this commit: all 14 checks passed; menu scripts 10/11, `input-single-player` crashed once at game launch (ours, exit 0xC0000409, after game-setup, screens equal up to there) and passed on its rerun (backlog) | 81.90% |
+
+**Next time:** continue the sweeps of `docs/todo/stage4_cast_patterns.md` by subagents (`docs/tools/stage4_batches.md`): rest of sweep 5 (callee parameter types: `GameOperatorDelete` per file, `Lobby_EqualField4` aliases per class, save header `save_time`, localtime results, stream read/write), then 6 (typed fields), 7 (self casts, bases), 8 (the "documented exception" column, user decision 2026-12-19). After each batch: the whole-game checks picked from its direct-build code_diff (`build/allchkm.sh`, idle machine). Watch the two one-off host-mode failures (backlog, known-differences.md): keep the log of a failed run.
+
 ### 2026-12-18 (82): eight batches overnight by subagents
 
 Run as the user asked (evening of 2026-12-17): one subagent at a time, each
