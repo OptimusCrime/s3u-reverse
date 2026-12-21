@@ -45,6 +45,6 @@ void __cdecl HostExceptionDestroyThunk();  // 0x61f90c msvc6/host_crt_eh.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::thirdparty {
-void* __fastcall CTextException_CopyConstruct(s3re::thirdparty::CTextException* self, void*, const void* other);  // 0x5a42c0 thirdparty/paintlib2.cpp
+s3re::thirdparty::CTextException* __fastcall CTextException_CopyConstruct(s3re::thirdparty::CTextException* self, void*, const s3re::thirdparty::CTextException* other);  // 0x5a42c0 thirdparty/paintlib2.cpp
 void __fastcall CTextException_Destroy(s3re::thirdparty::CTextException* exception, void*);  // 0x5a4330 thirdparty/paintlib.cpp
 }  // namespace s3re::thirdparty

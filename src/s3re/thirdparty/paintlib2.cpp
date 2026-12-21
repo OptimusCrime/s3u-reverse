@@ -52,6 +52,7 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -67,6 +68,7 @@
 #include <cstring>
 #include <new>
 #include <string>
+#include <typeinfo>
 #include <vector>
 
 namespace s3re::msvc6 {
@@ -100,7 +102,8 @@ void __fastcall CFileSource_Destroy(s3re::thirdparty::CFileSource* self, void* e
 CFileSource* __fastcall CFileSource_DeletingDestructor(s3re::thirdparty::CFileSource* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall CFileSource_Close(s3re::thirdparty::CFileSource* self, void* edx);
 std::uint32_t __fastcall CFileSource_Open(s3re::thirdparty::CFileSource* self, void* edx, const char* path);
-void* __fastcall CTextException_CopyConstruct(s3re::thirdparty::CTextException* self, void* edx, const void* other);
+CTextException* __fastcall CTextException_CopyConstruct(s3re::thirdparty::CTextException* self, void* edx,
+                                                        const s3re::thirdparty::CTextException* other);
 void* __cdecl CPNGDecoder_ReadData(PngStruct* png, std::uint8_t* data, std::uint32_t length);
 
 S3RE_HOOK(0x005a4230, CTextException_Construct, decltype(&CTextException_Construct), Original_CTextException_Construct,
@@ -116,7 +119,7 @@ S3RE_HOOK(0x005a9bb0, CFileSource_DeletingDestructor, decltype(&CFileSource_Dele
 S3RE_HOOK(0x005a9de0, CFileSource_Close, decltype(&CFileSource_Close), Original_CFileSource_Close, CFileSource_Close);
 S3RE_HOOK(0x005a9c60, CFileSource_Open, decltype(&CFileSource_Open), Original_CFileSource_Open, CFileSource_Open);
 
-using CopyConstructFn = void*(__fastcall*)(s3re::thirdparty::CTextException* self, void* edx, const void* other);
+using CopyConstructFn = decltype(&CTextException_CopyConstruct);
 
 S3RE_HOOK(0x005a42c0, CTextException_CopyConstruct, decltype(&CTextException_CopyConstruct), Original_CTextException_CopyConstruct,
           CTextException_CopyConstruct);
@@ -161,15 +164,18 @@ void ReleaseFile(CFileSource* source) {
 
 // Purpose: Constructs PaintLib's exception (an error code and a copy of the
 // message).
-CTextException* __fastcall CTextException_Construct(s3re::thirdparty::CTextException* self, void*, std::int32_t code, const char* text) {
-    auto* exception = self;
-    exception->vtable = game::vtables::kCTextException;
+CTextException::CTextException(std::int32_t code, const char* text) {
+    S3RE_ORIGINAL_VTABLE(this, kCTextException);
     game::g_importSetErrorMode.get()(0);
     const std::size_t size = std::strlen(text) + 1;
-    exception->text = static_cast<char*>(msvc6::GameOperatorNew(size));
-    std::memcpy(exception->text, text, size);
-    exception->code = code;
-    return self;
+    this->text = static_cast<char*>(msvc6::GameOperatorNew(size));
+    std::memcpy(this->text, text, size);
+    this->code = code;
+}
+
+// The hooked constructor (PaintLib's throws).
+CTextException* __fastcall CTextException_Construct(s3re::thirdparty::CTextException* self, void*, std::int32_t code, const char* text) {
+    return ::new (self) CTextException(code, text);
 }
 
 namespace {
@@ -178,22 +184,33 @@ constexpr std::int32_t kEndOfFileCode = 11;
 constexpr std::uintptr_t kPngGetIoPtr = 0x005a5020;          // png_get_io_ptr (ours)
 constexpr std::uintptr_t kTextExceptionConstruct = 0x005a4230;  // CTextException(code, text) (ours)
 
-const char* TextOf(const void* exception) {
-    return static_cast<const TextExceptionVirtuals*>(exception)->GetText();
-}
-
 }  // namespace
 
 // Purpose: Copies PaintLib's exception (the runtime copies a thrown
-// CTextException into a catch by value, e.g. the lobby's banner).
-void* __fastcall CTextException_CopyConstruct(s3re::thirdparty::CTextException* self, void*, const void* other) {
-    auto* exception = self;
-    exception->vtable = game::vtables::kCTextException;
-    exception->code = static_cast<const TextExceptionVirtuals*>(other)->GetCode();
-    exception->text = static_cast<char*>(msvc6::GameOperatorNew(std::strlen(TextOf(other)) + 1));
-    const char* const text = TextOf(other);
-    std::memcpy(exception->text, text, std::strlen(text) + 1);
-    return self;
+// CTextException into a catch by value, e.g. the lobby's banner). The other's
+// code and text through its virtual functions, the text read twice.
+CTextException::CTextException(const CTextException& other) {
+    S3RE_ORIGINAL_VTABLE(this, kCTextException);
+    code = other.GetCode();
+    text = static_cast<char*>(msvc6::GameOperatorNew(std::strlen(other.GetText()) + 1));
+    const char* const from = other.GetText();
+    std::memcpy(text, from, std::strlen(from) + 1);
+}
+
+// The hooked copy constructor (the throw info's catchable type, the
+// lobby's banner).
+CTextException* __fastcall CTextException_CopyConstruct(s3re::thirdparty::CTextException* self, void*,
+                                                        const s3re::thirdparty::CTextException* other) {
+    return ::new (self) CTextException(*other);
+}
+
+// Slots 1 and 2 (in the original, functions shared with other classes).
+std::int32_t CTextException::GetCode() const {
+    return code;
+}
+
+const char* CTextException::GetText() const {
+    return text;
 }
 
 // Purpose: libpng's read function for the PNG decoder: hands libpng the
@@ -204,10 +221,10 @@ void* __cdecl CPNGDecoder_ReadData(PngStruct* png, std::uint8_t* data, std::uint
     const std::uint8_t* const from = source->data;
     source->data += length;
     if (static_cast<std::int32_t>(source->data - source->cursor) > static_cast<std::int32_t>(source->size)) {
-        CTextException exception;
-        S3RE_CALL(kTextExceptionConstruct, CTextException_Construct)(&exception, nullptr, kEndOfFileCode,
+        msvc6::ObjectBytes<CTextException> exception;  // destroyed through the throw info
+        S3RE_CALL(kTextExceptionConstruct, CTextException_Construct)(exception.get(), nullptr, kEndOfFileCode,
                                                                      game::texts::kPaintlibEndOfFile.c_str());
-        msvc6::ThrowObject(&exception, game::throw_info::kCTextException);
+        msvc6::ThrowObject(exception.get(), game::throw_info::kCTextException);
     }
     std::memcpy(data, from, length);
     return source;
@@ -511,7 +528,7 @@ struct ReadOutcome {
     std::uint32_t eax = 0;
     bool thrown = false;
     std::uint32_t throwInfo = 0;
-    CTextException object{};
+    msvc6::ObjectBytes<CTextException> object{};  // its bytes (the class would run its destructor)
     std::string text;
     SourceBytes source{};
     std::uint8_t data[80] = {};
@@ -523,8 +540,8 @@ int CaptureThrow(EXCEPTION_POINTERS* pointers, ReadOutcome* out) {
     if (record->ExceptionCode == 0xE06D7363 && record->NumberParameters >= 3) {
         out->throwInfo = static_cast<std::uint32_t>(record->ExceptionInformation[2]);
         const auto* object = reinterpret_cast<const CTextException*>(record->ExceptionInformation[1]);
-        out->object = *object;
-        out->object.text = nullptr;
+        std::memcpy(out->object.bytes, object, sizeof(out->object.bytes));
+        out->object->text = nullptr;
         out->text = object->text != nullptr ? object->text : "";
     }
     return EXCEPTION_EXECUTE_HANDLER;
@@ -543,20 +560,22 @@ bool CompareCallbacks(test::Context& ctx, CopyConstructFn copy, ReadDataFn read,
     for (int i = 0; i < cases; ++i) {
         test::Rng& rng = ctx.rng();
         if (rng.Chance(1, 2)) {
-            CTextException other{game::vtables::kCTextException, static_cast<std::int32_t>(rng.Next32()),
-                                const_cast<char*>(kTexts[rng.Below(4)])};
-            CTextException a{};
-            CTextException b{};
-            rng.Fill(&a, sizeof(a));
-            b = a;
-            const auto eaxA = reinterpret_cast<std::uintptr_t>(Original_CTextException_CopyConstruct(&a, nullptr, &other));
-            const auto eaxB = reinterpret_cast<std::uintptr_t>(copy(&b, nullptr, &other));
-            const std::string textA = a.text;
-            const std::string textB = b.text;
-            msvc6::GameOperatorDelete(a.text);
-            msvc6::GameOperatorDelete(b.text);
-            if (!S3RE_EXPECT_EQ(eaxA - reinterpret_cast<std::uintptr_t>(&a), eaxB - reinterpret_cast<std::uintptr_t>(&b)) ||
-                !S3RE_EXPECT_EQ(a.vtable, b.vtable) || !S3RE_EXPECT_EQ(a.code, b.code) ||
+            // Bytes, not the class: the class would run its destructor.
+            msvc6::ObjectBytes<CTextException> other{};
+            msvc6::StoreVtableWord(other.get(), game::vtables::kCTextException);
+            other->code = static_cast<std::int32_t>(rng.Next32());
+            other->text = const_cast<char*>(kTexts[rng.Below(4)]);
+            msvc6::ObjectBytes<CTextException> a{};
+            rng.Fill(a.bytes, sizeof(a.bytes));
+            msvc6::ObjectBytes<CTextException> b = a;
+            const auto eaxA = reinterpret_cast<std::uintptr_t>(Original_CTextException_CopyConstruct(a.get(), nullptr, other.get()));
+            const auto eaxB = reinterpret_cast<std::uintptr_t>(copy(b.get(), nullptr, other.get()));
+            const std::string textA = a->text;
+            const std::string textB = b->text;
+            msvc6::GameOperatorDelete(a->text);
+            msvc6::GameOperatorDelete(b->text);
+            if (!S3RE_EXPECT_EQ(eaxA - reinterpret_cast<std::uintptr_t>(a.get()), eaxB - reinterpret_cast<std::uintptr_t>(b.get())) ||
+                !S3RE_EXPECT_EQ(msvc6::VtableWord(a.get()), msvc6::VtableWord(b.get())) || !S3RE_EXPECT_EQ(a->code, b->code) ||
                 !S3RE_EXPECT(textA == textB)) {
                 ctx.Fail(__FILE__, __LINE__, "  copy case %d", i);
                 return false;
@@ -585,8 +604,8 @@ bool CompareCallbacks(test::Context& ctx, CopyConstructFn copy, ReadDataFn read,
         ReadGuarded(read, &png, &b, length);
         b.source = source;
         if (!S3RE_EXPECT_EQ(a.thrown, b.thrown) || !S3RE_EXPECT_EQ(a.eax, b.eax) ||
-            !S3RE_EXPECT_EQ(a.throwInfo, b.throwInfo) || !S3RE_EXPECT_EQ(a.object.vtable, b.object.vtable) ||
-            !S3RE_EXPECT_EQ(a.object.code, b.object.code) || !S3RE_EXPECT(a.text == b.text) ||
+            !S3RE_EXPECT_EQ(a.throwInfo, b.throwInfo) || !S3RE_EXPECT_EQ(msvc6::VtableWord(a.object.get()), msvc6::VtableWord(b.object.get())) ||
+            !S3RE_EXPECT_EQ(a.object->code, b.object->code) || !S3RE_EXPECT(a.text == b.text) ||
             !S3RE_EXPECT_MEM_EQ(a.source.bytes, b.source.bytes, sizeof(a.source.bytes)) ||
             !S3RE_EXPECT_MEM_EQ(a.data, b.data, sizeof(a.data))) {
             ctx.Fail(__FILE__, __LINE__, "  read case %d: offset %d, size %u, length %u", i,
@@ -619,6 +638,88 @@ S3RE_TEST(Paintlib2Callbacks_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     CompareCallbacks(probe, &CTextException_CopyConstruct, &WrongReadData, 3000);
     S3RE_EXPECT(probe.failures() > 0);
+}
+
+// The type descriptor rule (docs/virtual_classes_plan.md section 4,
+// tools/class_data.py): a CTextException thrown with MSVC 6 throw data whose
+// catchable type names the compiler's descriptor (&typeid, as the direct
+// build's class data does for a real class) is caught by a clause with that
+// descriptor (game::type_descriptor::kCTextException there) and copied by the
+// catchable type's copy constructor; a clause with a second descriptor of the
+// class (the injected build's type_descriptor::kCTextException, the
+// original's 0x69a4b0 with another decorated name) doesn't match.
+void __fastcall CTextException_Destroy(s3re::thirdparty::CTextException* self, void* edx);  // paintlib.cpp
+
+namespace {
+
+struct ThrownText {
+    bool compilerMatch = false;
+    bool originalMatch = false;
+    void* object = nullptr;
+};
+
+int CatchText(const EXCEPTION_POINTERS* pointers, ThrownText* out) {
+    const EXCEPTION_RECORD* const record = pointers->ExceptionRecord;
+    out->compilerMatch = msvc6::MatchPointerCatch(record, reinterpret_cast<std::uintptr_t>(&typeid(CTextException)),
+                                                  ".?AVCTextException@@").matched;
+    out->originalMatch = msvc6::MatchPointerCatch(record, game::type_descriptor::kCTextException, ".?AVCTextException@@").matched;
+    out->object = reinterpret_cast<void*>(record->ExceptionInformation[1]);
+    return EXCEPTION_EXECUTE_HANDLER;
+}
+
+void ThrowText(void* object, std::uintptr_t throwInfo, ThrownText* out) {
+    __try {
+        msvc6::ThrowObject(object, throwInfo);
+    } __except (CatchText(GetExceptionInformation(), out)) {
+    }
+}
+
+}  // namespace
+
+S3RE_TEST(TextException_ThrowWithCompilerDescriptor) {
+#pragma pack(push, 4)
+    struct CatchableType {
+        std::uint32_t properties;
+        std::uintptr_t type;
+        std::int32_t mdisp, pdisp, vdisp;
+        std::int32_t size;
+        std::uintptr_t copy;
+    };
+    struct CatchableTypes {
+        std::int32_t count;
+        const CatchableType* types[1];
+    };
+    struct ThrowInfo {
+        std::uint32_t attributes;
+        std::uintptr_t unwind;
+        std::uint32_t forward;
+        const CatchableTypes* catchable;
+    };
+#pragma pack(pop)
+    static const CatchableType type{0, reinterpret_cast<std::uintptr_t>(&typeid(CTextException)), 0, -1, 0,
+                                    static_cast<std::int32_t>(sizeof(CTextException)),
+                                    reinterpret_cast<std::uintptr_t>(&CTextException_CopyConstruct)};
+    static const CatchableTypes types{1, {&type}};
+    static const ThrowInfo info{0, reinterpret_cast<std::uintptr_t>(&CTextException_Destroy), 0, &types};
+    // A real CTextException (its copy constructor, from bytes).
+    msvc6::ObjectBytes<CTextException> other{};
+    msvc6::StoreVtableWord(other.get(), game::vtables::kCTextException);
+    other->code = 7;
+    other->text = const_cast<char*>("thrown");
+    msvc6::ObjectBytes<CTextException> thrown{};
+    ::new (thrown.bytes) CTextException(*other.get());
+    ThrownText caught;
+    ThrowText(thrown.get(), reinterpret_cast<std::uintptr_t>(&info), &caught);
+    S3RE_EXPECT(caught.compilerMatch);
+    S3RE_EXPECT(!caught.originalMatch);
+    S3RE_EXPECT_EQ(caught.object, static_cast<void*>(thrown.get()));
+    // The catch by value: the catchable type's copy constructor.
+    msvc6::ObjectBytes<CTextException> copy{};
+    reinterpret_cast<decltype(&CTextException_CopyConstruct)>(type.copy)(copy.get(), nullptr, thrown.get());
+    S3RE_EXPECT_EQ(copy->GetCode(), 7);
+    S3RE_EXPECT(std::strcmp(copy->GetText(), "thrown") == 0);
+    copy->CTextException::~CTextException();
+    reinterpret_cast<decltype(&CTextException_Destroy)>(info.unwind)(thrown.get(), nullptr);
 }
 
 S3RE_TEST(Paintlib2_MatchOriginal) {

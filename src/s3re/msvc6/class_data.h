@@ -5,12 +5,16 @@
 #pragma once
 
 #include <cstdint>
+#include <typeinfo>
 
-// The address of the class data at `address`: S3.EXE's, or in the direct build ours.
+// The address of the class data at `address`: S3.EXE's, or in the direct build ours
+// (for the type descriptor of a real C++ virtual class the compiler's: its
+// g_class_0x... is a pointer to the type_info, tools/class_data.py).
 #if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
 #define S3RE_CLASS_DATA(address) (reinterpret_cast<std::uintptr_t>(&::s3re::game::g_class_##address[0]))
 
 namespace s3re::game {
+extern const std::type_info* const g_class_0x69a4b0;  // .?AVCTextException@@: typeid(::s3re::thirdparty::CTextException)
 extern const std::uintptr_t g_class_0x65541c[];
 extern const std::uintptr_t g_class_0x655428[];
 extern const std::uintptr_t g_class_0x655bac[];
@@ -2553,7 +2557,6 @@ extern std::uintptr_t g_class_0x69a2f0[];
 extern std::uintptr_t g_class_0x69a330[];
 extern std::uintptr_t g_class_0x69a370[];
 extern std::uintptr_t g_class_0x69a3b0[];
-extern std::uintptr_t g_class_0x69a4b0[];
 extern std::uintptr_t g_class_0x69a5d0[];
 extern std::uintptr_t g_class_0x69a5f8[];
 extern std::uintptr_t g_class_0x69a618[];
@@ -2732,12 +2735,6 @@ extern std::uintptr_t g_class_0x732268[];
 extern std::uintptr_t g_class_0x733128[];
 extern std::uintptr_t g_class_0x733478[];
 extern std::uintptr_t g_class_0x7334a0[];
-extern std::uintptr_t g_class_0x7334f0[];
-extern std::uintptr_t g_class_0x733508[];
-extern std::uintptr_t g_class_0x733520[];
-extern std::uintptr_t g_class_0x733540[];
-extern std::uintptr_t g_class_0x733cc8[];
-extern std::uintptr_t g_class_0x733ce8[];
 extern std::uintptr_t g_class_0x79db78[];
 extern std::uintptr_t g_class_0x79dbc8[];
 extern std::uintptr_t g_class_0x79dc68[];

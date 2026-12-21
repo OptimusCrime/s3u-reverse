@@ -241,6 +241,9 @@ CLASSES = ROOT / "re" / "classes.json"
 VTABLE_DEFINITION = re.compile(r"\bS3RE_VTABLE\(\s*(k\w+)\s*,\s*(0x[0-9a-fA-F]+)\s*\)")
 CONSTANT = re.compile(r"\bk[A-Z]\w*\b")
 ORIGINAL_VTABLE = re.compile(r"\bS3RE_ORIGINAL_VTABLE\s*\([^,()]*,\s*(k\w+)\s*\)")
+# The other class data of game/vtables.h, whose constants may share a vtable's
+# name (throw_info::kCTextException): not a vtable.
+OTHER_CLASS_DATA = re.compile(r"\b(?:vbtables|throw_info|type_descriptor)::k\w+")
 VIEW_DEFINITION = re.compile(r"\b\w+Virtuals\s*(?:const\s*)?[&*]\s*(?:\w+::)*(\w+)\s*\(")
 VIEW_CALL = re.compile(r"\b(\w*Virtual\w*|\w+Of|\w+At)\s*\(")
 VTABLES_HEADER = SOURCE + "/game/vtables.h"
@@ -259,7 +262,7 @@ def vtable_names(text: str) -> dict:
         if re.match(r"\s*using\b", line):
             continue
         made.update(ORIGINAL_VTABLE.findall(line))
-        rest = ORIGINAL_VTABLE.sub("", line)
+        rest = OTHER_CLASS_DATA.sub("", ORIGINAL_VTABLE.sub("", line))
         tokens = CONSTANT.findall(rest)
         named.update(tokens)
         if re.search(r"\bvtable\s*=(?!=)", rest):

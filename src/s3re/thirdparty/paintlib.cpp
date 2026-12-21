@@ -37,7 +37,8 @@
 //     (virtual GetBytesPerLine +0xc apart; height, bits and lines re-read per
 //     row); returns the bytes per line.
 //   freeMembers (0x005a4570): deletes bits, palette (if set) and lines.
-// CTextException (vtable 0x65c0cc): +4 code, +8 heap copy of the text.
+// CTextException (vtable 0x65c0cc; a real C++ virtual class,
+//   paintlib_layout.h): +4 code, +8 heap copy of the text.
 //   ~CTextException (0x005a4330), scalar_deleting_destructor (0x005a4290).
 // CDataSource (vtable 0x65c608): +4 data, +8 read cursor, +0xc heap copy of
 //   the name, +0x10 size.
@@ -415,14 +416,19 @@ std::uint32_t __fastcall CAnyBmp_initLineArray(s3re::thirdparty::CAnyBmp* self, 
 // ---------------------------------------------------------------------------
 
 // Purpose: The PaintLib exception's destructor: frees its text.
+CTextException::~CTextException() noexcept(false) {
+    S3RE_ORIGINAL_VTABLE(this, kCTextException);
+    GameOperatorDelete(text);
+}
+
+// The hooked destructor (the thrown object's, through the throw info).
 void __fastcall CTextException_Destroy(CTextException* exception, void* /*edx*/) {
-    exception->vtable = game::vtables::kCTextException;
-    GameOperatorDelete(exception->text);
+    exception->CTextException::~CTextException();
 }
 
 // Purpose: Destroys a PaintLib exception and frees it if asked to.
-CTextException* __fastcall CTextException_DeletingDestructor(s3re::thirdparty::CTextException* self, void* edx, std::uint32_t flags) {
-    CTextException_Destroy(self, edx);  // inlined in the original
+CTextException* __fastcall CTextException_DeletingDestructor(s3re::thirdparty::CTextException* self, void* /*edx*/, std::uint32_t flags) {
+    self->CTextException::~CTextException();  // inlined in the original
     if ((flags & kDeleteSelf) != 0) {
         GameOperatorDelete(self);
     }

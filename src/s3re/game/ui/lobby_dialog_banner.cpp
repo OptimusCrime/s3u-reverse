@@ -65,7 +65,8 @@ namespace s3re::thirdparty {
 s3re::thirdparty::CAnyBmp* __fastcall CAnyBmp_Construct(s3re::thirdparty::CAnyBmp* self, void* edx);                            // thirdparty/paintlib.cpp
 void __fastcall CAnyBmp_Destroy(s3re::thirdparty::CAnyBmp* self, void* edx);                                  // thirdparty/paintlib.cpp
 void __fastcall CTextException_Destroy(s3re::thirdparty::CTextException* self, void* edx);                              // thirdparty/paintlib.cpp
-void* __fastcall CTextException_CopyConstruct(s3re::thirdparty::CTextException* self, void* edx, const void* other);  // thirdparty/paintlib2.cpp
+s3re::thirdparty::CTextException* __fastcall CTextException_CopyConstruct(s3re::thirdparty::CTextException* self, void* edx,
+                                                                         const s3re::thirdparty::CTextException* other);  // thirdparty/paintlib2.cpp
 CPNGDecoder* __fastcall CPNGDecoder_Construct(s3re::thirdparty::CPNGDecoder* self, void* edx);                          // thirdparty/paintlib2.cpp
 void __fastcall CPNGDecoder_Destroy(s3re::thirdparty::CPNGDecoder* self, void* edx);                        // thirdparty/paintlib2.cpp
 void __fastcall CPicDecoder_MakeBmpFromFile(CPicDecoder* self, void* edx, const char* fileName, CBmp* bitmap,
@@ -118,10 +119,11 @@ struct Frame {
 };
 
 // The copy of a thrown CTextException, made where the runtime builds the
-// catch object: in the first (search) pass, before the unwinding.
+// catch object: in the first (search) pass, before the unwinding. Its bytes:
+// built and destroyed through the hooked functions where the original does.
 struct CaughtText {
     bool matched = false;
-    thirdparty::CTextException copy;
+    msvc6::ObjectBytes<thirdparty::CTextException> copy;
 };
 
 int CopyTextException(const EXCEPTION_POINTERS* info, CaughtText* out) {
@@ -132,7 +134,8 @@ int CopyTextException(const EXCEPTION_POINTERS* info, CaughtText* out) {
     if (match.matched && !out->matched) {
         out->matched = true;
         S3RE_CALL(fn::kTextExceptionCopy, thirdparty::CTextException_CopyConstruct)(
-            &out->copy, nullptr, reinterpret_cast<const void*>(record->ExceptionInformation[1]));
+            out->copy.get(), nullptr,
+            reinterpret_cast<const thirdparty::CTextException*>(record->ExceptionInformation[1]));
     }
     return EXCEPTION_CONTINUE_SEARCH;
 }
@@ -214,7 +217,7 @@ void TryLoad(CLobbyDialog* self, Frame& f) {
             f.pathBuilt = false;
             msvc6::String_Destroy(&f.path, nullptr);
         }
-        OnTextException(self, &caught.copy);
+        OnTextException(self, caught.copy.get());
     }
 }
 

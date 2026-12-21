@@ -12,11 +12,6 @@ namespace s3re::thirdparty {
 #pragma pack(push, 1)
 
 struct CDataSource;
-struct TextExceptionVirtuals {
-    virtual std::uint32_t DeletingDestructor(std::uint32_t flags) = 0;  // +0x00
-    virtual std::int32_t GetCode() const = 0;                           // +0x04
-    virtual const char* GetText() const = 0;                            // +0x08
-};
 
 // CBmp (vtable 0x65c124) and CAnyBmp (0x65c0dc): real C++ virtual classes
 // (msvc6/virtual_class.h, docs/virtual_classes_plan.md), slots in the order
@@ -102,12 +97,30 @@ struct CPNGDecoder : CPicDecoder {
 };
 static_assert(sizeof(CPNGDecoder) == 0x18);
 
+// CTextException (vtable 0x65c0cc), PaintLib's exception, thrown by value
+// (throw info 0x680e88): a real C++ virtual class, slots in the order of
+// re/classes.json: 0 the deleting destructor, 1 GetCode, 2 GetText (the
+// original's slots 1-2 are functions shared with other classes,
+// Folded_GetMember4 0x618250 and 0x451100; ours are members). Bodies:
+// paintlib.cpp, paintlib2.cpp. Code that throws it or builds the catch
+// object holds msvc6::ObjectBytes<CTextException> and the hooked
+// constructors (the thrown object is destroyed through the throw info).
 struct CTextException {
-    std::uint32_t vtable;  // 0x00
+    S3RE_GAME_HEAP_OPERATORS
+
+    CTextException(std::int32_t code, const char* text);  // 0x5a4230
+    CTextException(const CTextException& other);          // 0x5a42c0
+    CTextException& operator=(const CTextException&) = delete;
+    virtual ~CTextException() noexcept(false);            // 0x5a4330; slot 0: 0x5a4290
+    virtual std::int32_t GetCode() const;                 // slot 1: 0x618250 (shared)
+    virtual const char* GetText() const;                  // slot 2: 0x451100 (shared)
+
     std::int32_t code;     // 0x04
-    char* text;            // 0x08
+    char* text;            // 0x08 a heap copy (the game's operator new)
 };
 static_assert(sizeof(CTextException) == 0xc);
+static_assert(offsetof(CTextException, code) == 0x04);
+static_assert(offsetof(CTextException, text) == 0x08);
 
 // CDataSource (vtable 0x65c608) and CFileSource (0x65c1a4): real C++
 // virtual classes (msvc6/virtual_class.h, docs/virtual_classes_plan.md),

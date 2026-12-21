@@ -251,6 +251,24 @@ What it costs:
   helper can pick per build). The format is compatible (x86 RTTI has not
   changed since MSVC 6), so the reimplemented runtime reads the
   compiler's data.
+  **Built 2026-12-21 (batch vc3):** `tools/class_data.py` takes the real
+  classes from `tools/idiomatic.py`'s rule and their C++ names from its
+  `CPP_CLASSES` table (a real class missing there is an error); a
+  descriptor of such a class (`.?AVX@@`, and `.PAVX@@` / `.PBVX@@` as
+  `typeid(X*)` / `typeid(const X*)`) is written as
+  `reinterpret_cast<std::uintptr_t>(&typeid(X))` in the class data, and a
+  `type_descriptor::kX` root's `g_class_0x...` becomes `extern const
+  std::type_info* const` (so `S3RE_CLASS_DATA`'s `&g_class_0x...[0]` is
+  the type_info's address; constant-initialized, checked in the
+  compiler's listing). Checked in the direct build's s3re.exe: throw info
+  0x680e88's catchable type, `g_class_0x69a4b0` and the compiler's
+  CTextException locator all hold `??_R0?AUCTextException@thirdparty@s3re@@@8`.
+  In-process tests: `CrtRtti_CompilerDescriptorsInMixedHierarchy` (the
+  original's `__RTDynamicCast` and ours, between a compiler-made base and
+  MSVC 6 data of a derived class, both ways, plus a second descriptor of
+  the base that matches nothing) and
+  `TextException_ThrowWithCompilerDescriptor` (a throw with such data is
+  matched by the compiler's descriptor, not by the original's).
 - **Type checks by vtable address:** a few game sites
   (lobby_udp_session.cpp compares a vector's vtable) and the tooling
   (lan_start.cpp, lobby_script.cpp, lobby_start.cpp: which dialog is
@@ -337,12 +355,8 @@ Order:
 
 1. **Small roots outside CObject**, one hierarchy per batch or several
    small ones together: PaintLib (pilot done: CDataSource/CFileSource;
-   batch vc2 done: CBmp/CAnyBmp, CPicDecoder/CPNGDecoder; next
-   CTextException, which is
-   thrown: its throw info and catch match go through the type descriptor
-   rule of section 4, so it waits for that `tools/class_data.py` change
-   (not built yet, 2026-12-21: `type_descriptor::kX` / the throw info's
-   catchable types are still copies of the original's)), Dirk::CMapFile, CRequestType, the Lobby /
+   batch vc2 done: CBmp/CAnyBmp, CPicDecoder/CPNGDecoder; batch vc3
+   done: the type descriptor rule of section 4 and CTextException), Dirk::CMapFile, CRequestType, the Lobby /
    LobbyClient records, the AI's BLACK_BOARD_AGENT (11 subclasses), then
    Lobby::CLMGeneric (24 message classes). About 8-10 batches.
 2. **CObject's subtree (85 classes), via an intermediate step** (one
@@ -482,6 +496,48 @@ tests no longer stub CDataSource's constructor and destructor (section
 - Emulator: `--changed` 9 specs, 0 mismatches, all covered; by name with
   `--full`, 14 specs of the touched hooks (CBmp_*, CPicDecoder_*,
   CAnyBmp_*), 0 mismatches, all covered. No spec needed a change.
+
+## Batch vc3 (2026-12-21): the type descriptor rule, CTextException
+
+- The rule of section 4 is built (see there).
+- **Thrown classes (added 2026-12-21).** The original throws CTextException
+  by value: `throw CTextException(code, text)` builds the object in the
+  throwing frame and `_CxxThrowException` (0x61f027) throws it with throw
+  info 0x680e88; the runtime destroys it through the throw info after the
+  catch block. Our throw sites keep `msvc6::ThrowObject` with the
+  original's throw info and hold the object as
+  `msvc6::ObjectBytes<CTextException>`, built by the hooked constructor: a
+  C++ local would also be destroyed by the unwinding (a double free), and
+  our compiler's `throw` would use its own throw info, whose descriptor
+  (`.?AUCTextException@thirdparty@s3re@@`) S3.EXE's catch clauses (by
+  address, then by name) don't match in the injected build. The lobby
+  banner's catch object (`CaughtText::copy`) is ObjectBytes too.
+- **Shared slot functions as members:** CTextException's slots 1-2
+  (Folded_GetMember4 0x618250 and 0x451100) are `GetCode` / `GetText`; the
+  copy constructor calls them virtually, as the original.
+- **Counting fix:** `tools/idiomatic.py --virtual` counted a
+  `throw_info::kX` or `type_descriptor::kX` constant as a site of the vtable
+  constant `vtables::kX` of the same name (CTextException had 5 such
+  "sites" and could never become real). These are now ignored: the sites
+  dropped from 1601 to 1434 without a code change in them.
+- Direct build: CPNGDecoder_ReadData now has a /GS cookie (the ObjectBytes
+  byte array; no behaviour change) and the compiler's CTextException
+  vtable in the inlined constructor; NoteTextException / the banner's
+  CopyTextException read `type_descriptor::kCTextException` from its
+  (constant-initialized) pointer instead of an immediate.
+- Evidence: builds rc=0, no new warnings; `inventory.py check` 0 errors;
+  `code_diff.py`: 10 changed (2 really: CPNGDecoder_ReadData,
+  NoteTextException; the rest moved), 4 new (`??_E`, GetCode, GetText, the
+  dynamic initializer of `type_descriptor::kCTextException`);
+  `select_checks.py`: lobby, lobbygame. In-process (`ctp.sh`): 20 run, 20
+  passed (wanted 19); by name PaintlibRaiseError, VtableTables,
+  FoldedGetters: 5/5. Emulator `--changed`: CTextException_CopyConstruct,
+  CPNGDecoder_ReadData, 0 mismatches, all covered; by name with `--full`:
+  CTextException_Construct / _Destroy / _DeletingDestructor,
+  CPicDecoder_raiseError, CPNGDecoder_DoDecode, CPicDecoder_MakeBmpFromFile
+  (1803 valid cases), 0 mismatches, all covered. No spec needed a change.
+- Measure: virtual classes 6 -> 7 of 470; ordinary C++ 83.82 % -> 83.83 % (unrounded 83.819 -> 83.826)
+  (8511 -> 8515 of 10154 -> 10158).
 
 ## Open questions for the user
 

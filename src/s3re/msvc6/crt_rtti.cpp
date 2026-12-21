@@ -54,6 +54,7 @@
 
 #include <cstdint>
 #include <cstring>
+#include <typeinfo>
 
 namespace s3re::msvc6 {
 
@@ -719,6 +720,76 @@ S3RE_TEST(CrtRtti_ComparisonDetectsWrongImplementation) {
     wrong.si = &WrongRttiFindSI;
     CompareRtti(probe, wrong, 20000);
     S3RE_EXPECT(probe.failures() > 0);
+}
+
+// Real C++ virtual classes in a half-converted hierarchy
+// (docs/virtual_classes_plan.md section 4): the converted base has the
+// compiler's RTTI and type descriptor; a derived class not yet converted has
+// MSVC 6 data as tools/class_data.py writes it, with the base's descriptor
+// the compiler's (&typeid). The original's __RTDynamicCast and ours cast
+// between them both ways, and a real derived object (the compiler's
+// locator, hierarchy and base class descriptors) too. A second descriptor
+// of the base (the original's name) matches nothing: why each class must
+// have one.
+struct ConvertedBase {
+    virtual ~ConvertedBase() = default;
+    std::uint32_t field = 1;
+};
+struct ConvertedDerived : ConvertedBase {
+    std::uint32_t more = 2;
+};
+struct ConvertedOther {
+    virtual ~ConvertedOther() = default;
+};
+
+S3RE_TEST(CrtRtti_CompilerDescriptorsInMixedHierarchy) {
+    const auto descriptor = [](const std::type_info& type) { return reinterpret_cast<const TypeDescriptor*>(&type); };
+    const TypeDescriptor* const base = descriptor(typeid(ConvertedBase));
+    struct NamedDescriptor {
+        std::uint32_t vtable;
+        std::uint32_t spare;
+        char name[28];
+    };
+    std::uint32_t typeInfoVtable;  // type_info's vtable (the descriptors' first word)
+    std::memcpy(&typeInfoVtable, &typeid(ConvertedBase), sizeof(typeInfoVtable));
+    static NamedDescriptor derivedName{0, 0, ".?AVUnconvertedDerived@@"};
+    static NamedDescriptor baseCopy{0, 0, ".?AVConvertedBase@@"};  // a second descriptor of the base
+    derivedName.vtable = typeInfoVtable;
+    baseCopy.vtable = typeInfoVtable;
+    const auto* const derived = reinterpret_cast<const TypeDescriptor*>(&derivedName);
+    const auto* const copy = reinterpret_cast<const TypeDescriptor*>(&baseCopy);
+    static BaseClassDescriptor derivedBase{};
+    static BaseClassDescriptor baseBase{};
+    derivedBase = BaseClassDescriptor{derived, 1, {0, -1, 0}, 0};
+    baseBase = BaseClassDescriptor{base, 0, {0, -1, 0}, 0};
+    static const BaseClassDescriptor* const bases[] = {&derivedBase, &baseBase};
+    static const rtti::ClassHierarchyDescriptor hierarchy{0, 0, 2, bases};
+    static CompleteObjectLocator locator{};
+    locator = CompleteObjectLocator{0, 0, 0, derived, &hierarchy};
+    static std::uint32_t vtable[2] = {};
+    vtable[0] = reinterpret_cast<std::uint32_t>(&locator);
+    std::uint32_t unconverted[3] = {reinterpret_cast<std::uint32_t>(&vtable[1]), 1, 2};
+    ConvertedDerived real;
+    struct Case {
+        void* object;
+        const TypeDescriptor* source;
+        const TypeDescriptor* target;
+        void* expected;
+    };
+    const Case cases[] = {
+        {unconverted, base, derived, unconverted},       // down from the converted base
+        {unconverted, derived, base, unconverted},       // up to it
+        {unconverted, base, descriptor(typeid(ConvertedOther)), nullptr},
+        {unconverted, derived, copy, nullptr},           // the base's second descriptor
+        {&real, base, descriptor(typeid(ConvertedDerived)), &real},
+        {&real, descriptor(typeid(ConvertedDerived)), base, &real},
+        {&real, base, derived, nullptr},
+        {&real, base, copy, nullptr},
+    };
+    for (const Case& c : cases) {
+        S3RE_EXPECT_EQ(Original_Rtti_DynamicCast(c.object, 0, c.source, c.target, 0), c.expected);
+        S3RE_EXPECT_EQ(Rtti_DynamicCast(c.object, 0, c.source, c.target, 0), c.expected);
+    }
 }
 
 S3RE_TEST(BadTypeid_MatchOriginal) {

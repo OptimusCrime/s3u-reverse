@@ -13,12 +13,24 @@ as that array's address, a function as ours (S3RE_CALL), a type
 descriptor's name as text. Only the direct build uses them
 (S3RE_DATA_CONSTANT there, and vtable_tables.cpp's locators).
 
+Real C++ virtual classes (stage 4, docs/virtual_classes_plan.md section 4):
+each class has one type descriptor. For a class that is real (the rule of
+`tools/idiomatic.py --virtual`), the direct build uses the compiler's,
+`&typeid(Class)` (and `&typeid(Class*)` for the original's pointer
+descriptor `.PAV...`), wherever the copy of the original's was: the
+hierarchy data of classes not yet converted, the catchable types of thrown
+objects and the type_descriptor constants of game/vtables.h (the generated
+`g_class_0x...` is then a pointer to that type_info, so S3RE_CLASS_DATA's
+`&g_class_0x...[0]` is its address). The C++ name and header of each such
+class are in CPP_CLASSES; a real class missing there is an error.
+
 Usage: python tools/class_data.py gen     write class_data.cpp, class_data.h, class_callees.h
        python tools/class_data.py check   exit 1 if class_data.cpp or class_data.h would change
 """
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import struct
@@ -27,6 +39,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import call_lint  # noqa: E402
 import declare_callees  # noqa: E402
+import idiomatic  # noqa: E402
 import vtable_tables  # noqa: E402
 from trivial import load_image  # noqa: E402
 
@@ -39,6 +52,30 @@ CODE = (0x401000, 0x655000)
 VBTABLE_MOST = 8          # entries; none of the original's has more
 SMALL_OFFSET = 0x100000   # no object is that large
 
+# Real C++ virtual classes (RTTI name -> our C++ class and its header): their
+# type descriptors are the compiler's (see the docstring).
+CPP_CLASSES = {
+    "CAnyBmp": ("::s3re::thirdparty::CAnyBmp", "thirdparty/paintlib_layout.h"),
+    "CBmp": ("::s3re::thirdparty::CBmp", "thirdparty/paintlib_layout.h"),
+    "CDataSource": ("::s3re::thirdparty::CDataSource", "thirdparty/paintlib_layout.h"),
+    "CFileSource": ("::s3re::thirdparty::CFileSource", "thirdparty/paintlib_layout.h"),
+    "CPNGDecoder": ("::s3re::thirdparty::CPNGDecoder", "thirdparty/paintlib_layout.h"),
+    "CPicDecoder": ("::s3re::thirdparty::CPicDecoder", "thirdparty/paintlib_layout.h"),
+    "CTextException": ("::s3re::thirdparty::CTextException", "thirdparty/paintlib_layout.h"),
+}
+
+
+def converted_classes():
+    """{decorated name of the original's type descriptor (".?AVX@@"): (C++ name,
+    header)} of the real C++ virtual classes."""
+    real = idiomatic.virtual_classes(idiomatic.working_tree(idiomatic.load_cache()))["realClasses"]
+    with open(idiomatic.CLASSES, encoding="utf-8") as f:
+        mangled = {c["name"]: c["mangled"] for c in json.load(f)["classes"]}
+    missing = sorted(set(real) - set(CPP_CLASSES))
+    if missing:
+        sys.exit(f"class_data: real C++ virtual classes without a CPP_CLASSES entry: {', '.join(missing)}")
+    return {mangled[name]: CPP_CLASSES[name] for name in real}
+
 
 class Builder:
     def __init__(self):
@@ -46,6 +83,8 @@ class Builder:
         self.registrations = call_lint.scan()[3]
         self.structures = {}  # address -> (comment, [text of each word], writable)
         self.not_ours = []
+        self.converted = converted_classes()
+        self.typeids = {}  # address -> (decorated name, C++ type): the compiler's descriptors
 
     def word(self, address):
         return struct.unpack_from("<I", self.image, address - self.base)[0]
@@ -60,10 +99,26 @@ class Builder:
     def add(self, address, comment, words, writable=False):
         self.structures[address] = (comment, words, writable)
 
+    def compiler_type(self, name):
+        """The C++ type whose compiler-made descriptor replaces the original's
+        `name` (a real class or a pointer to one), else None."""
+        if name in self.converted:
+            return self.converted[name][0]
+        for prefix, qualifier in ((".PAV", ""), (".PBV", "const ")):
+            if name.startswith(prefix) and ".?AV" + name[4:] in self.converted:
+                return f"{qualifier}{self.converted['.?AV' + name[4:]][0]}*"
+        return None
+
     def type_descriptor(self, address):
+        if address in self.typeids:
+            return f"reinterpret_cast<std::uintptr_t>(&typeid({self.typeids[address][1]}))"
         if address not in self.structures:
             start = address + 8 - self.base
             name = self.image[start:self.image.index(b"\0", start)]
+            cpp = self.compiler_type(name.decode("ascii"))
+            if cpp is not None:
+                self.typeids[address] = (name.decode("ascii"), cpp)
+                return self.type_descriptor(address)
             padded = name + b"\0" * (4 - len(name) % 4)
             text = name.decode("ascii")
             vtable = self.word(address)
@@ -168,16 +223,27 @@ def generate():
     header = title + [
         "// The direct build's copies of the class data the original's compiler made (RTTI,",
         "// virtual-base tables, throw infos; standalone stage 3, step 11), by original address.", "",
-        "#pragma once", "", "#include <cstdint>", "",
-        "// The address of the class data at `address`: S3.EXE's, or in the direct build ours.",
+        "#pragma once", "", "#include <cstdint>", "#include <typeinfo>", "",
+        "// The address of the class data at `address`: S3.EXE's, or in the direct build ours",
+        "// (for the type descriptor of a real C++ virtual class the compiler's: its",
+        "// g_class_0x... is a pointer to the type_info, tools/class_data.py).",
         "#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS",
         "#define S3RE_CLASS_DATA(address) (reinterpret_cast<std::uintptr_t>(&::s3re::game::g_class_##address[0]))",
         "", "namespace s3re::game {"]
     source = title + ["", '#include "msvc6/class_data.h"', "",
                       "#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS", "",
-                      '#include "game/call.h"', '#include "game/vtables.h"', '#include "msvc6/class_callees.h"', "",
-                      "namespace s3re::game {", "",
-                      "using vtables::g_vtable_0x65db8c;  // type_info's", ""]
+                      '#include "game/call.h"', '#include "game/vtables.h"', '#include "msvc6/class_callees.h"']
+    source += sorted({f'#include "{header}"' for _, (_, header) in build.converted.items()})
+    source += ["", "#include <typeinfo>", "", "namespace s3re::game {", "",
+               "using vtables::g_vtable_0x65db8c;  // type_info's", ""]
+    named = {address for namespace, _, address in entries if namespace == "type_descriptor"}
+    for address, (name, cpp) in sorted(build.typeids.items()):
+        if address not in named:  # only used inside the class data
+            continue
+        header.append(f"extern const std::type_info* const g_class_0x{address:x};  // {name}: typeid({cpp})")
+        source.append(f"extern const std::type_info* const g_class_0x{address:x} = &typeid({cpp});  // {name}")
+    if named & set(build.typeids):
+        source.append("")
     for address, (comment, words, writable) in sorted(build.structures.items()):
         kind = "std::uintptr_t" if writable else "const std::uintptr_t"
         header.append(f"extern {kind} g_class_0x{address:x}[];")
