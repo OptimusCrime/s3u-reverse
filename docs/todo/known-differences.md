@@ -27,6 +27,15 @@ needs a decision.
   keep it (and a crash dump). With the startup hang above, two one-off
   host-mode failures in two days: watch for a pattern.
 
+- **Lobby patch check's time limit (2026-12-21, f10cd278):** after the
+  registry error box (the patch key refused by `--ftp-dir`) the game waits
+  3 to 51 s before "Survived" and the logon dialog, in the original and in
+  ours alike; with check_lobby's default 75 s first the original, then ours
+  missed the last step (every other log identical). `build/allchkm.sh` now
+  runs it with `--seconds 120` (passed). What the game waits for there
+  (a thread join with a timeout?) is not looked at; if the patch check
+  fails again at that step, look there before suspecting the code.
+
 - **One lobby-script stall in host mode (seen once, 2026-12-20, 705a2a04):**
   `allchkm.sh`'s lobby feature check, our direct build stopped at the
   script's `/s3re invite` step (no 'lobby-script: done'; the server logs end
