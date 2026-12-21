@@ -48,7 +48,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
 std::uint32_t __fastcall Net_PtrVectorRemoveAt(watcom::PtrVector* self, void*,
                                                std::int32_t index);    // game/net/net_small.cpp
-std::uint32_t __fastcall CExecuteType_Destroy(net::OwnedBlock* self, void*);  // game/framework/framework_helpers.cpp
+std::uint32_t __fastcall CExecuteType_Destroy(net::OwnedBlock* self, void*);  // game/net/net_help_types.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {

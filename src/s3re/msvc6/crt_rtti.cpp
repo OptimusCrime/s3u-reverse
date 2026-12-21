@@ -47,6 +47,7 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/exception.h"
 #include "test/difftest.h"
 
 #include <windows.h>
@@ -129,7 +130,7 @@ const BaseClassDescriptor* __cdecl Rtti_FindVITargetTypeInstance(std::uintptr_t 
 void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const TypeDescriptor* srcType,
                                const TypeDescriptor* targetType, std::int32_t isReference);
 const TypeDescriptor* __cdecl Rtti_Typeid(const void* inptr);
-void* __fastcall BadTypeid_Construct(void* self, void* edx, const char* what);
+BadTypeid* __fastcall BadTypeid_Construct(BadTypeid* self, void* edx, const char* what);
 
 using FindCompleteObjectFn = decltype(&Rtti_FindCompleteObject);
 S3RE_HOOK(0x0061fb53, Rtti_FindCompleteObject, FindCompleteObjectFn, Original_Rtti_FindCompleteObject,
@@ -151,9 +152,10 @@ S3RE_HOOK(0x0061f9d7, BadTypeid_Construct, BadTypeidFn, Original_BadTypeid_Const
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 int __cdecl Crt_strcmp(const char* a, const char* b);                                 // msvc6/crt_strings.cpp
-void* __fastcall NonRttiObject_Construct(void* self, void* edx, const char* what);    // msvc6/exception_classes.cpp
-void* __fastcall BadCast_Construct(void* self, void* edx, const char* const* what);   // msvc6/exception_classes.cpp
-void* __fastcall Exception_FromText(void* self, void* edx, const char* const* what);  // msvc6/exception_classes.cpp
+NonRttiObject* __fastcall NonRttiObject_Construct(NonRttiObject* self, void* edx, const char* what);  // msvc6/exception_classes.cpp
+BadCast* __fastcall BadCast_Construct(BadCast* self, void* edx, const char* const* what);              // msvc6/exception_classes.cpp
+Exception* __fastcall Exception_FromText(Exception* self, void* edx, const char* const* what);          // msvc6/exception_classes.cpp
+void __fastcall Exception_Destroy(Exception* self, void* edx);                                          // msvc6/exception_classes.cpp
 void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);            // msvc6/crt_support.cpp
 
 namespace {
@@ -169,8 +171,6 @@ const auto BadCastConstruct = S3RE_CALL(0x0061fb07, BadCast_Construct);
 const auto BadTypeidConstruct = S3RE_CALL(0x0061f9d7, BadTypeid_Construct);
 const auto CxxThrowException = S3RE_CALL(0x0061f027, Crt_CxxThrowException);
 constexpr std::uintptr_t kExceptionFromText = 0x006215c3;
-
-constexpr std::size_t kExceptionBytes = 0xc;  // exception, bad_cast, bad_typeid, __non_rtti_object
 
 const CompleteObjectLocator* LocatorOf(const void* inptr) {
     const auto vtable = *static_cast<const CompleteObjectLocator* const* const*>(inptr);
@@ -209,24 +209,24 @@ bool ContainsSource(std::uintptr_t complete, const CompleteObjectLocator* locato
 }
 
 [[noreturn]] void ThrowNonRttiObject(const char* what) {
-    alignas(4) std::uint8_t error[kExceptionBytes];
-    NonRttiObjectConstruct(error, nullptr, what);
-    CxxThrowException(error, reinterpret_cast<const void*>(game::throw_info::kNonRttiObject));
+    NonRttiObject error;
+    NonRttiObjectConstruct(&error, nullptr, what);
+    CxxThrowException(&error, reinterpret_cast<const void*>(game::throw_info::kNonRttiObject));
     __assume(0);
 }
 
 [[noreturn]] void ThrowBadCast() {
-    alignas(4) std::uint8_t error[kExceptionBytes];
+    BadCast error;
     const char* what = game::texts::kBadDynamicCast.c_str();
-    BadCastConstruct(error, nullptr, &what);
-    CxxThrowException(error, reinterpret_cast<const void*>(game::throw_info::kBadCast));
+    BadCastConstruct(&error, nullptr, &what);
+    CxxThrowException(&error, reinterpret_cast<const void*>(game::throw_info::kBadCast));
     __assume(0);
 }
 
 [[noreturn]] void ThrowBadTypeid() {
-    alignas(4) std::uint8_t error[kExceptionBytes];
-    BadTypeidConstruct(error, nullptr, game::texts::kTypeidOfNull.c_str());
-    CxxThrowException(error, reinterpret_cast<const void*>(game::throw_info::kBadTypeid));
+    BadTypeid error;
+    BadTypeidConstruct(&error, nullptr, game::texts::kTypeidOfNull.c_str());
+    CxxThrowException(&error, reinterpret_cast<const void*>(game::throw_info::kBadTypeid));
     __assume(0);
 }
 
@@ -391,9 +391,9 @@ const TypeDescriptor* __cdecl Rtti_Typeid(const void* inptr) {
 
 // Purpose: Constructor of the error typeid of a null pointer throws
 // (bad_typeid).
-void* __fastcall BadTypeid_Construct(void* self, void* /*edx*/, const char* what) {
+BadTypeid* __fastcall BadTypeid_Construct(BadTypeid* self, void* /*edx*/, const char* what) {
     S3RE_CALL(kExceptionFromText, Exception_FromText)(self, nullptr, &what);
-    *static_cast<std::uint32_t*>(self) = game::vtables::kBadTypeid;
+    self->vtable = game::vtables::kBadTypeid;
     return self;
 }
 
@@ -425,13 +425,12 @@ int CaptureThrown(const EXCEPTION_POINTERS* pointers, Thrown* out) {
     if (record->ExceptionCode != 0xE06D7363 || record->NumberParameters < 3) {
         return EXCEPTION_CONTINUE_SEARCH;
     }
-    const auto* error = reinterpret_cast<const std::uint32_t*>(record->ExceptionInformation[1]);
+    const auto* error = reinterpret_cast<const Exception*>(record->ExceptionInformation[1]);
     out->thrown = true;
     out->info = record->ExceptionInformation[2];
-    out->vtable = error[0];
-    const char* what = reinterpret_cast<const char*>(error[1]);
-    if (what != nullptr) {
-        strncpy_s(out->what, what, sizeof(out->what) - 1);
+    out->vtable = error->vtable;
+    if (error->what != nullptr) {
+        strncpy_s(out->what, error->what, sizeof(out->what) - 1);
     }
     return EXCEPTION_EXECUTE_HANDLER;
 }
@@ -724,21 +723,28 @@ S3RE_TEST(CrtRtti_ComparisonDetectsWrongImplementation) {
 
 S3RE_TEST(BadTypeid_MatchOriginal) {
     const char* const texts[] = {"", "Attempted a typeid of NULL pointer!", "x"};
+    // The object and a guard dword after it.
+#pragma pack(push, 1)
+    struct Guarded {
+        BadTypeid error;
+        std::uint32_t after;
+    };
+#pragma pack(pop)
     for (int i = 0; i < 60; ++i) {
-        std::uint32_t a[4];
-        std::uint32_t b[4];
-        ctx.rng().Fill(a, sizeof(a));
-        std::memcpy(b, a, sizeof(a));
+        Guarded a;
+        Guarded b;
+        ctx.rng().Fill(&a, sizeof(a));
+        std::memcpy(&b, &a, sizeof(a));
         const char* text = texts[i % 3];
-        S3RE_EXPECT_EQ(Original_BadTypeid_Construct(a, nullptr, text), static_cast<void*>(a));
-        S3RE_EXPECT_EQ(BadTypeid_Construct(b, nullptr, text), static_cast<void*>(b));
-        S3RE_EXPECT_EQ(a[0], b[0]);
-        S3RE_EXPECT_EQ(a[2], b[2]);
-        S3RE_EXPECT_EQ(a[3], b[3]);
-        S3RE_EXPECT_EQ(std::strcmp(reinterpret_cast<const char*>(a[1]), reinterpret_cast<const char*>(b[1])), 0);
-        const auto destroy = reinterpret_cast<void(__fastcall*)(void*, void*)>(0x0062164a);  // ~exception
-        destroy(a, nullptr);
-        destroy(b, nullptr);
+        S3RE_EXPECT(Original_BadTypeid_Construct(&a.error, nullptr, text) == &a.error);
+        S3RE_EXPECT(BadTypeid_Construct(&b.error, nullptr, text) == &b.error);
+        S3RE_EXPECT_EQ(a.error.vtable, b.error.vtable);
+        S3RE_EXPECT_EQ(a.error.owned, b.error.owned);
+        S3RE_EXPECT_EQ(a.after, b.after);
+        S3RE_EXPECT_EQ(std::strcmp(a.error.what, b.error.what), 0);
+        const auto destroy = S3RE_CALL(0x0062164a, Exception_Destroy);  // ~exception
+        destroy(&a.error, nullptr);
+        destroy(&b.error, nullptr);
     }
 }
 #endif  // S3RE_WITH_TESTS

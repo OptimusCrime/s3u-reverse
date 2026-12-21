@@ -151,8 +151,6 @@ def net_destroy_world(rng, pool, args):
     return fields
 
 SPECS += [
-    Spec("CExecuteType_Destroy", 0x0049d980, "thiscall", [], eax_mask=0,
-         presets=pointer_or_null(0, SCRATCH)),
     Spec("NetSession_SetPair_5bd200", 0x005bd200, "thiscall", [anything, anything]),
     Spec("Lobby_ZeroThreeDwords_5dc810", 0x005dc810, "thiscall", []),
     Spec("Lobby_CPlayerIndex_Construct", 0x006065f0, "thiscall", [anything]),

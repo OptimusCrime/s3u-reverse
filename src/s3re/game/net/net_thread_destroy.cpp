@@ -72,7 +72,7 @@ std::uint32_t __fastcall VectorDestructor_4721c0(::s3re::watcom::VectorBase* sel
 std::uint32_t __fastcall SkipListDestructor_472120(s3re::watcom::SkipNonTempBase* self, void*);  // watcom/skiplist_dicts.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-std::uint32_t __fastcall CExecuteType_Destroy(net::OwnedBlock* self, void*);  // game/framework/framework_helpers.cpp
+std::uint32_t __fastcall CExecuteType_Destroy(net::OwnedBlock* self, void*);  // game/net/net_help_types.cpp
 void __fastcall Win32_CWin32WaitableBag_Waitable_Destructor(
     s3re::game::framework::CWaitableBag* self, void*);  // game/framework/win32_app_destructors.cpp
 void __fastcall CNetThreadBase_Destroy(s3re::game::framework::CWin32Handle* part, void*);  // game/net/net_thread_base.cpp

@@ -259,7 +259,7 @@ S3RE_HOOK(0x005bead0, DirectX_CDirectDraw_Construct, decltype(&DirectX_CDirectDr
 // Purpose: Constructor of the DirectDraw wrapper; constructed from another
 // one it shares (but does not own) that one's DirectDraw object.
 s3re::game::framework::CDirectDraw* __fastcall DirectX_CDirectDraw_Construct(s3re::game::framework::CDirectDraw* self, void* /*edx*/, const s3re::game::framework::CDirectDraw* other) {
-    reinterpret_cast<framework::CObject*>(self)->Construct();
+    self->CObject::Construct();
     CDirectDraw* const draw = self;
     draw->directDraw = nullptr;
     draw->owns = other == nullptr ? 1 : 0;
@@ -281,7 +281,7 @@ void __fastcall DirectX_CDirectDraw_Destroy(framework::CDirectDraw* self, void* 
     if (draw->directDraw != nullptr) {
         self->Disconnect();
     }
-    reinterpret_cast<framework::CObject*>(self)->Destroy();
+    self->CObject::Destroy();
 }
 
 S3RE_HOOK(0x005beb10, DirectX_CDirectDraw_DeletingDestroy, decltype(&DirectX_CDirectDraw_DeletingDestroy),

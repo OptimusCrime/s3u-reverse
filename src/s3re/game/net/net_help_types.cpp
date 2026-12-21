@@ -44,6 +44,10 @@
 //   equality / signed lexicographic.
 // CAcknowledgeType::operator== (0x0049d9f0): (other*) ret 4: the
 //   acknowledge packets (+0) of both: bytes +4 and +5 equal.
+// CExecuteType_Destroy (0x0049d980; was Net_DeletePointee_49d980):
+//   ~CExecuteType and ~CAcknowledgeType, folded (net_help_layout.h):
+//   operator delete of the owned block (+0). EAX = whatever delete leaves
+//   (callers don't use it; ours 0).
 //
 // CAnnounceType (an announce CNetThread sent and keeps until every player
 // acknowledged it; 0x30 bytes, built by CNetThread::PlayEventsFromFile and
@@ -337,6 +341,13 @@ std::uint32_t __fastcall CAcknowledgeType_Equal(s3re::game::net::CAcknowledgeTyp
     return a[kPacketSender] == b[kPacketSender] && a[kPacketSequence] == b[kPacketSequence] ? 1 : 0;
 }
 
+// Purpose: The destructor of CExecuteType and CAcknowledgeType (folded):
+// frees the command or acknowledge block the object owns.
+std::uint32_t __fastcall CExecuteType_Destroy(net::OwnedBlock* self, void* /*edx*/) {
+    msvc6::GameOperatorDelete(self->block);
+    return 0;
+}
+
 // ---------------------------------------------------------------------------
 // CAnnounceType
 // ---------------------------------------------------------------------------
@@ -401,7 +412,7 @@ std::uint32_t __fastcall GetMemberDword2C(void* self, void*) {
 
 // Purpose: Constructor of the `-record` / `-play` event file.
 s3re::game::net::CEventFile* __fastcall CEventFile_Construct(s3re::game::net::CEventFile* self, void*) {
-    reinterpret_cast<framework::CObject*>(self)->Construct();
+    self->CObject::Construct();
     S3RE_CALL(kFstreamConstruct, msvc6::old_ios::Host_Fstream_Ctor)(
         reinterpret_cast<std::uint8_t*>(self) + kFstreamPart, nullptr, kConstructVirtualBase);
     self->buffer = 0;
@@ -417,7 +428,7 @@ void __fastcall CEventFile_Destroy(s3re::game::net::CEventFile* self, void*) {
     std::uint8_t* const ios = reinterpret_cast<std::uint8_t*>(self) + kIosPart;
     S3RE_CALL(kFstreamDestroy, msvc6::old_ios::Host_Fstream_Dtor)(ios, nullptr);
     S3RE_CALL(kIosDestroy, msvc6::old_ios::Host_Ios_Dtor)(reinterpret_cast<msvc6::old_ios::Ios*>(ios), nullptr);
-    reinterpret_cast<framework::CObject*>(self)->Destroy();
+    self->CObject::Destroy();
 }
 
 S3RE_HOOK(0x0049ca80, CLMPlayerdata_Construct, decltype(&CLMPlayerdata_Construct), Original_CLMPlayerdata_Construct, CLMPlayerdata_Construct);
@@ -440,6 +451,7 @@ S3RE_HOOK(0x0049d940, CAnnounceType_Equal, decltype(&CAnnounceType_Equal), Origi
 S3RE_HOOK(0x0049d990, CExecuteType_Equal, decltype(&CExecuteType_Equal), Original_CExecuteType_Equal, CExecuteType_Equal);
 S3RE_HOOK(0x0049d9c0, CExecuteType_Less, decltype(&CExecuteType_Less), Original_CExecuteType_Less, CExecuteType_Less);
 S3RE_HOOK(0x0049d9f0, CAcknowledgeType_Equal, decltype(&CAcknowledgeType_Equal), Original_CAcknowledgeType_Equal, CAcknowledgeType_Equal);
+S3RE_HOOK(0x0049d980, CExecuteType_Destroy, decltype(&CExecuteType_Destroy), Original_CExecuteType_Destroy, CExecuteType_Destroy);
 S3RE_HOOK(0x0049d820, CAnnounceType_Construct, decltype(&CAnnounceType_Construct), Original_CAnnounceType_Construct,
           CAnnounceType_Construct);
 S3RE_HOOK(0x0049d870, CAnnounceType_FreeData,decltype(&CAnnounceType_FreeData), Original_CAnnounceType_FreeData,
@@ -644,6 +656,9 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
         Pair(ctx, "~CRequestType", cases, NoSetup, static_cast<Member0>(test::AnyFunction(Original_CRequestType_Destroy)), Member0{test::AnyFunction(&CRequestType_Destroy)}, m0);
         Pair(ctx, "CAnnounceType_FreeData", cases, NoSetup, static_cast<Member0>(test::AnyFunction(Original_CAnnounceType_FreeData)),
              Member0{test::AnyFunction(&CAnnounceType_FreeData)}, m0);
+        // EAX: operator delete's in the original (unused), 0 in ours.
+        Pair(ctx, "~CExecuteType", cases, NoSetup, static_cast<Member0>(test::AnyFunction(Original_CExecuteType_Destroy)),
+             Member0{test::AnyFunction(&CExecuteType_Destroy)}, m0, 0);
     }
     Pair(ctx, "CRequestType==", cases, KeySetup, static_cast<Member1>(test::AnyFunction(Original_CRequestType_Equal)), Member1{test::AnyFunction(&CRequestType_Equal)},
          withOther);

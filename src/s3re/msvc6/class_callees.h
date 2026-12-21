@@ -14,6 +14,13 @@ struct CObject;
 struct CStructuredException;
 }  // namespace s3re::game::framework
 
+namespace s3re::msvc6 {
+struct Exception;
+struct LengthError;
+struct LogicError;
+struct OutOfRange;
+}  // namespace s3re::msvc6
+
 namespace s3re::thirdparty {
 struct CTextException;
 }  // namespace s3re::thirdparty
@@ -28,12 +35,12 @@ void __fastcall Win32_CStructuredException_Destroy(s3re::game::framework::CStruc
 }  // namespace s3re::game
 
 namespace s3re::msvc6 {
-void* __fastcall Exception_Copy(void* self, void*, const void* x);  // 0x621600 msvc6/exception_classes.cpp
-void* __fastcall LogicError_Copy(void* self, void*, const void* x);  // 0x559640 msvc6/exceptions.cpp
-void* __fastcall OutOfRange_Copy(void* self, void*, const void* x);  // 0x559850 msvc6/exceptions.cpp
-void __fastcall LogicError_Destroy(void* self, void*);  // 0x5597e0 msvc6/exceptions.cpp
-void* __fastcall LengthError_Copy(void* self, void*, const void* x);  // 0x61e62e msvc6/exception_classes.cpp
-void __fastcall LengthError_Destroy(void* self, void*);  // 0x61e5b8 msvc6/exception_classes.cpp
+s3re::msvc6::Exception* __fastcall Exception_Copy(s3re::msvc6::Exception* self, void*, const s3re::msvc6::Exception* x);  // 0x621600 msvc6/exception_classes.cpp
+s3re::msvc6::LogicError* __fastcall LogicError_Copy(s3re::msvc6::LogicError* self, void*, const s3re::msvc6::LogicError* x);  // 0x559640 msvc6/exceptions.cpp
+s3re::msvc6::OutOfRange* __fastcall OutOfRange_Copy(s3re::msvc6::OutOfRange* self, void*, const s3re::msvc6::OutOfRange* x);  // 0x559850 msvc6/exceptions.cpp
+void __fastcall LogicError_Destroy(s3re::msvc6::LogicError* self, void*);  // 0x5597e0 msvc6/exceptions.cpp
+s3re::msvc6::LengthError* __fastcall LengthError_Copy(s3re::msvc6::LengthError* self, void*, const s3re::msvc6::LengthError* x);  // 0x61e62e msvc6/exception_classes.cpp
+void __fastcall LengthError_Destroy(s3re::msvc6::LengthError* self, void*);  // 0x61e5b8 msvc6/exception_classes.cpp
 void __cdecl HostExceptionDestroyThunk();  // 0x61f90c msvc6/host_crt_eh.cpp
 }  // namespace s3re::msvc6
 

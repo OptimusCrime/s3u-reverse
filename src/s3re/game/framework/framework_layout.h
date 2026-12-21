@@ -305,8 +305,10 @@ static_assert(sizeof(CPrimaryFlipSurfaceObject) == 0x60);
 
 // DirectX::CDirectDraw (vtable 0x65cd80): the IDirectDraw2 wrapper; the
 // base of DirectX::CGameDrawer and so of CDrawer.
-struct CDirectDraw {
-    std::uint32_t vtable;  // +0x00
+// RTTI bases: DirectX::CDirectDrawErrorHandler (empty, no vtable: left
+// out) and Win32::CObject (re/classes.json).
+struct CDirectDraw : CObject {
+    // vtable +0x00 (CObject's)
     ddraw::DirectDraw* directDraw;  // +0x04 IDirectDraw2* (Connect; another CDirectDraw's when constructed from one)
     std::uint8_t owns;     // +0x08 1 when it was not constructed from another one (Disconnect releases)
 

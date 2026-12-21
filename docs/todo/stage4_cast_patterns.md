@@ -495,6 +495,33 @@ Ranked by functions that become clean per unit of risk and work.
    and retype the ~15 functions' self); CExecuteType_Destroy still in
    framework_helpers.cpp (its test shares a table there); CDirectDraw's
    slot-3 call in CSurface::CheckResult (sweep 9).
+   Fourth pass (2026-12-21): new `msvc6/exception.h` with the MSVC 6
+   exception classes as their RTTI says (`Exception`; `BadCast`,
+   `BadTypeid`, `NonRttiObject : BadTypeid`; `LogicError` with the
+   message at +0xc; `LengthError`, `OutOfRange : LogicError`): the self
+   and results of the 18 functions of exception_classes.cpp,
+   exceptions.cpp, crt_rtti.cpp (BadTypeid_Construct) are those classes;
+   exceptions.cpp's `Message` / `SetVtable` offset helpers gone, the
+   throwers (std_xthrow, crt_rtti, _Xran / _Doraise) build typed locals
+   instead of byte arrays; the tests keep the objects in typed structs
+   (GuardedError, a union for the three classes of one case).
+   `CExecuteType_Destroy` moved to net_help_types.cpp (its case left the
+   framework helpers' table; the new "~CExecuteType" case there, its
+   emulator spec moved to specs/net.py). Further self casts:
+   Win32_CCDAudio_Init takes a `CCDAudio*` (its file-local copy
+   `CCDAudioInit` gone, 5 casts); `CEventFile : CObject` and
+   `CDirectDraw : CObject` (RTTI bases; CDirectDraw's empty
+   CDirectDrawErrorHandler base left out), their constructors / destructors
+   call `self->CObject::Construct()` / `Destroy()`. Measure 82.72 % ->
+   83.02 % (10131 -> 10128 functions, 8380 -> 8408 clean, casts 2283 ->
+   2271, untyped 243 -> 217). Not done: SurfaceCopy_* with `CSurface*`:
+   in flip mode CDrawer's `draw_surface` is the back buffer of
+   CFlipSurface::GetBackBuffer 0x5bf670, a 0x14-byte CSimpleSurface, and
+   SelectFastest's landscape call passes it as dst, so `CSurface*` is not
+   proven; first decide whether Lock / DDBlt / DDBltFast / CheckResult
+   (which touch only +4..+0x10) are CSimpleSurface's, and type CDrawer's
+   `void*` surfaces (back_surface goes through a vbtable: sweep 10).
+   CTextSurface : CObject waits for its `void* const* vtable` field.
 8. **Documented exceptions** for what the original's memory forces
    (allocator byte 54 functions, return address 7, API boundaries ~25):
    needs the user's decision on how `idiomatic.py` counts a named,

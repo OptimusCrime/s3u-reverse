@@ -130,7 +130,7 @@ CSiedlerMainWindowFields* __fastcall CSiedlerMainWindow_Construct(
     CSiedlerMainWindowFields* self, void*, s3re::game::ConsoleThreadFields* consoleThread,
     s3re::game::MessageQueue* consoleQueue);                                // framework/main_window_members.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // framework/folded_getters.cpp
-std::uint32_t __fastcall Win32_CCDAudio_Init(void* selfPtr, void*, void* instance,
+std::uint32_t __fastcall Win32_CCDAudio_Init(framework::CCDAudio* self, void*, void* instance,
                                              void* notifyWindow);            // framework/win32_cdaudio_init.cpp
 std::uint32_t __fastcall GetMemberDword90(const void* self, void*);          // framework/game_config_fields.cpp
 std::uint32_t __fastcall GetMemberDword8C(const void* self, void*);          // framework/game_config_fields.cpp

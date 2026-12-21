@@ -844,6 +844,9 @@ SPECS += [
     Spec("CAnnounceType_Construct", 0x0049d820, "thiscall", [anything, anything, ND_OTHER_ARG],
          presets=nd_pending_world),
     Spec("CAnnounceType_FreeData", 0x0049d870, "thiscall", [], eax_mask=0),
+    # ~CExecuteType / ~CAcknowledgeType (folded): the owned block, or null.
+    Spec("CExecuteType_Destroy", 0x0049d980, "thiscall", [], eax_mask=0,
+         presets=lambda rng, pool, args: [(0, rng.choice([0, WORLD_BASE + SCRATCH]), 4)]),
     # AL: the upper bytes of EAX are the caller's.
     Spec("CAnnounceType_Acknowledge", 0x0049d890, "thiscall", [nd_player], eax_mask=0xFF,
          presets=nd_pending_world),

@@ -165,6 +165,9 @@ struct Message;
 }  // namespace s3re::game::ui
 
 namespace s3re::msvc6 {
+struct LengthError;
+struct LogicError;
+struct OutOfRange;
 struct String;
 }  // namespace s3re::msvc6
 
@@ -1277,10 +1280,10 @@ s3re::game::CTextSurface* __fastcall ScalarDeletingDestructor_4a7840(s3re::game:
 s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_4a8e70(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags);  // 0x4a8e70 msvc6/deleting_destructors.cpp
 s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_4a8e90(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags);  // 0x4a8e90 msvc6/deleting_destructors.cpp
 s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_5416f0(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x5416f0 msvc6/deleting_destructors.cpp
-void* __fastcall LogicError_DeletingDestructor(void* self, void*, std::uint32_t flags);  // 0x5597c0 msvc6/exceptions.cpp
-const char* __fastcall LogicError_What(const void* self, void*);  // 0x559630 msvc6/exceptions.cpp
-void __fastcall OutOfRange_Doraise(const void* self, void*);  // 0x559830 msvc6/exceptions.cpp
-void __fastcall LogicError_Doraise(const void* self, void*);  // 0x5597a0 msvc6/exceptions.cpp
+s3re::msvc6::LogicError* __fastcall LogicError_DeletingDestructor(s3re::msvc6::LogicError* self, void*, std::uint32_t flags);  // 0x5597c0 msvc6/exceptions.cpp
+const char* __fastcall LogicError_What(const s3re::msvc6::LogicError* self, void*);  // 0x559630 msvc6/exceptions.cpp
+void __fastcall OutOfRange_Doraise(const s3re::msvc6::OutOfRange* self, void*);  // 0x559830 msvc6/exceptions.cpp
+void __fastcall LogicError_Doraise(const s3re::msvc6::LogicError* self, void*);  // 0x5597a0 msvc6/exceptions.cpp
 void __cdecl DirectX_CGameApp_vf00_sub6c_thunk();  // 0x5b87a0 msvc6/thunks_vtordisp.cpp
 void __cdecl DirectX_CGameApp_vf02_sub6c_thunk();  // 0x5b87b0 msvc6/thunks_vtordisp.cpp
 void __cdecl DirectX_CGameApp_vf03_sub40_thunk();  // 0x5b86e0 msvc6/thunks_vtordisp.cpp
@@ -1412,8 +1415,8 @@ s3re::game::framework::CRegistryValueInfo* __fastcall ScalarDeletingDestructor_6
 s3re::game::framework::CRegistryKey* __fastcall ScalarDeletingDestructor_616440(s3re::game::framework::CRegistryKey* self, void*, std::uint32_t flags);  // 0x616440 msvc6/deleting_destructors.cpp
 std::uintptr_t __fastcall ScalarDeletingDestructor_6195e0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x6195e0 msvc6/deleting_destructors.cpp
 s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_61ab10(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x61ab10 msvc6/deleting_destructors.cpp
-void* __fastcall LengthError_DeletingDestructor(void* self, void*, std::uint32_t flags);  // 0x61e612 msvc6/exception_classes.cpp
-void __fastcall LengthError_Doraise(void* self, void*);  // 0x61e5f5 msvc6/exception_classes.cpp
+s3re::msvc6::LengthError* __fastcall LengthError_DeletingDestructor(s3re::msvc6::LengthError* self, void*, std::uint32_t flags);  // 0x61e612 msvc6/exception_classes.cpp
+void __fastcall LengthError_Doraise(s3re::msvc6::LengthError* self, void*);  // 0x61e5f5 msvc6/exception_classes.cpp
 void __cdecl HostTypeInfoDeletingDestructor();  // 0x61eff0 msvc6/host_crt_eh.cpp
 void __cdecl HostRttiErrorDeletingDestructor();  // 0x61fb1f msvc6/host_crt_eh.cpp
 void __cdecl HostExceptionWhat();  // 0x621660 msvc6/host_crt_eh.cpp

@@ -21,6 +21,7 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/exception.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
@@ -36,54 +37,39 @@ namespace s3re::msvc6 {
 
 // Our replacements called here (S3RE_CALL, game/call.h; msvc6/exception_classes.cpp,
 // msvc6/crt_support.cpp).
-void* __fastcall Exception_FromText(void* self, void* edx, const char* const* what);
-void* __fastcall Exception_Copy(void* self, void* edx, const void* x);
-void __fastcall Exception_Destroy(void* self, void* edx);
+Exception* __fastcall Exception_FromText(Exception* self, void* edx, const char* const* what);
+Exception* __fastcall Exception_Copy(Exception* self, void* edx, const Exception* x);
+void __fastcall Exception_Destroy(Exception* self, void* edx);
 
 namespace {
 
-constexpr std::uint32_t kMessage = 0x0c;
-
-String* Message(void* self) {
-    return reinterpret_cast<String*>(static_cast<std::uint8_t*>(self) + kMessage);
-}
-
-const String* Message(const void* self) {
-    return reinterpret_cast<const String*>(static_cast<const std::uint8_t*>(self) + kMessage);
-}
-
-void SetVtable(void* self, std::uint32_t vtable) {
-    *static_cast<std::uint32_t*>(self) = vtable;
-}
-
-void ExceptionCopy(void* self, const void* x) {
+void ExceptionCopy(Exception* self, const Exception* x) {
     S3RE_CALL(0x00621600, Exception_Copy)(self, nullptr, x);
 }
 
-void ExceptionDestroy(void* self) {
+void ExceptionDestroy(Exception* self) {
     S3RE_CALL(0x0062164a, Exception_Destroy)(self, nullptr);
 }
 
 // The copy constructors: exception's copy, then the message (shared when
 // possible), then the class's own vtable.
-void* CopyError(void* self, const void* x, std::uint32_t vtable) {
+void CopyError(LogicError* self, const LogicError* x, std::uint32_t vtable) {
     ExceptionCopy(self, x);
-    String* message = Message(self);
-    message->allocator = Message(x)->allocator;
+    String* message = &self->message;
+    message->allocator = x->message.allocator;
     detail::Clear(message);
-    String_AssignSubstr(message, nullptr, Message(x), 0, detail::Npos());
-    SetVtable(self, vtable);
-    return self;
+    String_AssignSubstr(message, nullptr, &x->message, 0, detail::Npos());
+    self->vtable = vtable;
 }
 
 // exception::exception(const char* const& what) 0x6215c3: a heap copy of
 // the text, "free it" flag set.
-void ExceptionFromText(void* self, const char* const* what) {
+void ExceptionFromText(Exception* self, const char* const* what) {
     S3RE_CALL(0x006215c3, Exception_FromText)(self, nullptr, what);
 }
 
 
-[[noreturn]] void ThrowByValue(void* object, std::uintptr_t throwInfo) {
+[[noreturn]] void ThrowByValue(LogicError* object, std::uintptr_t throwInfo) {
     msvc6::ThrowObject(object, throwInfo);
     __assume(false);  // _CxxThrowException never returns
 }
@@ -109,28 +95,28 @@ struct TemporaryText {
     String_AssignChars(&temporary.text, nullptr, text, detail::Length(text));
     // out_of_range(const string&): logic_error(s) = exception(""), then the
     // message from s (sharing its buffer), then the class's vtable.
-    alignas(4) std::uint8_t error[0x1c];
+    OutOfRange error;
     const char* what = game::texts::kEmpty.c_str();
-    ExceptionFromText(error, &what);
-    String* message = Message(error);
-    message->allocator = temporary.text.allocator;
-    String_Tidy(message, nullptr, 0);
-    String_AssignSubstr(message, nullptr, &temporary.text, 0, detail::Npos());
-    SetVtable(error, game::vtables::kStdOutOfRange);
-    ThrowByValue(error, game::throw_info::kStdOutOfRange);
+    ExceptionFromText(&error, &what);
+    error.message.allocator = temporary.text.allocator;
+    String_Tidy(&error.message, nullptr, 0);
+    String_AssignSubstr(&error.message, nullptr, &temporary.text, 0, detail::Npos());
+    error.vtable = game::vtables::kStdOutOfRange;
+    ThrowByValue(&error, game::throw_info::kStdOutOfRange);
 }
 
 }  // namespace
 
-using ThrowerFn = void(__fastcall*)(const void* self, void* edx);
-
 void __fastcall Bitset_Xran(const void* self, void* edx);
 void __fastcall Bitset_Xran_58b520(const void* self, void* edx);
 void __fastcall Bitset_Xran_596570(const void* self, void* edx);
-void __fastcall LogicError_Doraise(const void* self, void* edx);
-void __fastcall OutOfRange_Doraise(const void* self, void* edx);
-void* __fastcall LogicError_Copy(void* self, void* edx, const void* x);
-void* __fastcall OutOfRange_Copy(void* self, void* edx, const void* x);
+void __fastcall LogicError_Doraise(const LogicError* self, void* edx);
+void __fastcall OutOfRange_Doraise(const OutOfRange* self, void* edx);
+using XranFn = decltype(&Bitset_Xran);
+using LogicDoraiseFn = decltype(&LogicError_Doraise);
+using RangeDoraiseFn = decltype(&OutOfRange_Doraise);
+LogicError* __fastcall LogicError_Copy(LogicError* self, void* edx, const LogicError* x);
+OutOfRange* __fastcall OutOfRange_Copy(OutOfRange* self, void* edx, const OutOfRange* x);
 
 S3RE_HOOK(0x00559550, Bitset_Xran, decltype(&Bitset_Xran), Original_Bitset_Xran, Bitset_Xran);
 S3RE_HOOK(0x0058b520, Bitset_Xran_58b520, decltype(&Bitset_Xran_58b520), Original_Bitset_Xran_58b520, Bitset_Xran_58b520);
@@ -158,31 +144,32 @@ S3RE_HOOK(0x00559830, OutOfRange_Doraise, decltype(&OutOfRange_Doraise), Origina
 
 // Purpose: logic_error's _Doraise virtual (what raise() calls): throws a
 // copy of the error (throw *this).
-void __fastcall LogicError_Doraise(const void* self, void* /*edx*/) {
-    alignas(4) std::uint8_t copy[0x1c];
-    LogicError_Copy(copy, nullptr, self);
-    ThrowByValue(copy, game::throw_info::kStdLogicError);
+void __fastcall LogicError_Doraise(const LogicError* self, void* /*edx*/) {
+    LogicError copy;
+    LogicError_Copy(&copy, nullptr, self);
+    ThrowByValue(&copy, game::throw_info::kStdLogicError);
 }
 
 // Purpose: out_of_range's _Doraise virtual: throws a copy of the error.
-void __fastcall OutOfRange_Doraise(const void* self, void* /*edx*/) {
-    alignas(4) std::uint8_t copy[0x1c];
-    OutOfRange_Copy(copy, nullptr, self);
-    ThrowByValue(copy, game::throw_info::kStdOutOfRange);
+void __fastcall OutOfRange_Doraise(const OutOfRange* self, void* /*edx*/) {
+    OutOfRange copy;
+    OutOfRange_Copy(&copy, nullptr, self);
+    ThrowByValue(&copy, game::throw_info::kStdOutOfRange);
 }
 
-using CopyFn = void*(__fastcall*)(void* self, void* edx, const void* x);
+using CopyFn = decltype(&LogicError_Copy);
+using RangeCopyFn = decltype(&OutOfRange_Copy);
 
-const char* __fastcall LogicError_What(const void* self, void* edx);
-void __fastcall LogicError_Destroy(void* self, void* edx);
-void* __fastcall LogicError_DeletingDestructor(void* self, void* edx, std::uint32_t flags);
+const char* __fastcall LogicError_What(const LogicError* self, void* edx);
+void __fastcall LogicError_Destroy(LogicError* self, void* edx);
+LogicError* __fastcall LogicError_DeletingDestructor(LogicError* self, void* edx, std::uint32_t flags);
 using WhatFn = decltype(&LogicError_What);
 S3RE_HOOK(0x00559630, LogicError_What, WhatFn, Original_LogicError_What, LogicError_What);
 
 // Purpose: The error message of a standard library error (what()), shown
 // when the game reports one.
-const char* __fastcall LogicError_What(const void* self, void* /*edx*/) {
-    return detail::CStr(Message(self));
+const char* __fastcall LogicError_What(const LogicError* self, void* /*edx*/) {
+    return detail::CStr(&self->message);
 }
 
 using DestroyFn = decltype(&LogicError_Destroy);
@@ -190,9 +177,9 @@ S3RE_HOOK(0x005597e0, LogicError_Destroy, DestroyFn, Original_LogicError_Destroy
 
 // Purpose: Destructor of std::logic_error (and the errors derived from it):
 // releases the message, then runs exception's destructor.
-void __fastcall LogicError_Destroy(void* self, void* /*edx*/) {
-    SetVtable(self, game::vtables::kStdLogicError);
-    String* message = Message(self);
+void __fastcall LogicError_Destroy(LogicError* self, void* /*edx*/) {
+    self->vtable = game::vtables::kStdLogicError;
+    String* message = &self->message;
     if (message->ptr != nullptr) {
         detail::Release(message->ptr);
     }
@@ -208,7 +195,7 @@ S3RE_HOOK(0x005597c0, LogicError_DeletingDestructor, DeletingDestructorFn,
 
 // Purpose: The compiler's deleting destructor of std::logic_error: destroys
 // the object and frees it when bit 0 of flags is set.
-void* __fastcall LogicError_DeletingDestructor(void* self, void* /*edx*/, std::uint32_t flags) {
+LogicError* __fastcall LogicError_DeletingDestructor(LogicError* self, void* /*edx*/, std::uint32_t flags) {
     LogicError_Destroy(self, nullptr);
     if ((flags & 1) != 0) {
         GameOperatorDelete(self);
@@ -220,16 +207,18 @@ S3RE_HOOK(0x00559640, LogicError_Copy, decltype(&LogicError_Copy), Original_Logi
 
 // Purpose: Copy constructor of std::logic_error (used when an error is
 // thrown or caught by value).
-void* __fastcall LogicError_Copy(void* self, void* /*edx*/, const void* x) {
-    return CopyError(self, x, game::vtables::kStdLogicError);
+LogicError* __fastcall LogicError_Copy(LogicError* self, void* /*edx*/, const LogicError* x) {
+    CopyError(self, x, game::vtables::kStdLogicError);
+    return self;
 }
 
 S3RE_HOOK(0x00559850, OutOfRange_Copy, decltype(&OutOfRange_Copy), Original_OutOfRange_Copy, OutOfRange_Copy);
 
 // Purpose: Copy constructor of std::out_of_range (the "invalid position"
 // error).
-void* __fastcall OutOfRange_Copy(void* self, void* /*edx*/, const void* x) {
-    return CopyError(self, x, game::vtables::kStdOutOfRange);
+OutOfRange* __fastcall OutOfRange_Copy(OutOfRange* self, void* /*edx*/, const OutOfRange* x) {
+    CopyError(self, x, game::vtables::kStdOutOfRange);
+    return self;
 }
 
 #if S3RE_WITH_TESTS
@@ -239,51 +228,69 @@ void* __fastcall OutOfRange_Copy(void* self, void* /*edx*/, const void* x) {
 
 namespace {
 
-constexpr std::uint32_t kErrorBytes = 0x1c;
 constexpr std::uint32_t kGuard = 8;
+
+// An error with guard bytes after it (an out_of_range: logic_error's
+// functions take it as their base).
+#pragma pack(push, 1)
+struct GuardedError {
+    OutOfRange error;
+    std::uint8_t after[kGuard];
+};
+#pragma pack(pop)
 
 struct ErrorOps {
     WhatFn what;
     DestroyFn destroy;
     DeletingDestructorFn deleting;
-    CopyFn copyLogic, copyRange;
+    CopyFn copyLogic;
+    RangeCopyFn copyRange;
 };
 
 // A deliberately wrong copy: copies the message instead of sharing it.
-void* __fastcall WrongCopy(void* self, void* /*edx*/, const void* x) {
+void WrongCopyError(LogicError* self, const LogicError* x) {
     ExceptionCopy(self, x);
-    String* message = Message(self);
-    message->allocator = Message(x)->allocator;
+    String* message = &self->message;
+    message->allocator = x->message.allocator;
     detail::Clear(message);
-    String_AssignChars(message, nullptr, detail::CStr(Message(x)), Message(x)->len);
-    SetVtable(self, game::vtables::kStdLogicError);
+    String_AssignChars(message, nullptr, detail::CStr(&x->message), x->message.len);
+    self->vtable = game::vtables::kStdLogicError;
+}
+
+LogicError* __fastcall WrongCopy(LogicError* self, void* /*edx*/, const LogicError* x) {
+    WrongCopyError(self, x);
+    return self;
+}
+
+OutOfRange* __fastcall WrongRangeCopy(OutOfRange* self, void* /*edx*/, const OutOfRange* x) {
+    WrongCopyError(self, x);
     return self;
 }
 
 // Builds the same error object (exception part with a static what text, so
 // nothing is allocated for it, and a message string) in two buffers.
-void MakeError(test::Context& ctx, std::uint8_t* a, std::uint8_t* b, const char* text) {
-    ctx.rng().Fill(a, kErrorBytes + kGuard);
-    std::memcpy(b, a, kErrorBytes + kGuard);
-    const char* what = "test";
-    std::uint32_t doFree = 0;
-    for (std::uint8_t* p : {a, b}) {
-        std::memcpy(p + 4, &what, 4);
-        std::memcpy(p + 8, &doFree, 4);
-        String* m = Message(p);
+void MakeError(test::Context& ctx, GuardedError* a, GuardedError* b, const char* text) {
+    ctx.rng().Fill(a, sizeof(*a));
+    std::memcpy(b, a, sizeof(*b));
+    static char what[] = "test";
+    for (GuardedError* p : {a, b}) {
+        p->error.what = what;
+        p->error.owned = 0;
+        String* m = &p->error.message;
+        const std::uint8_t allocator = a->error.message.allocator;
         *m = String{};
-        m->allocator = a[kMessage];
+        m->allocator = allocator;
         if (text != nullptr) {
             String_AssignChars(m, nullptr, text, detail::Length(text));
         }
     }
 }
 
-bool SameError(test::Context& ctx, const std::uint8_t* a, const std::uint8_t* b) {
-    bool same = S3RE_EXPECT_MEM_EQ(a, b, kMessage);
-    same &= S3RE_EXPECT_MEM_EQ(a + kErrorBytes, b + kErrorBytes, kGuard);
-    const String* x = Message(a);
-    const String* y = Message(b);
+bool SameError(test::Context& ctx, const GuardedError* a, const GuardedError* b) {
+    bool same = S3RE_EXPECT_MEM_EQ(&a->error, &b->error, sizeof(Exception));
+    same &= S3RE_EXPECT_MEM_EQ(a->after, b->after, kGuard);
+    const String* x = &a->error.message;
+    const String* y = &b->error.message;
     same &= S3RE_EXPECT_EQ(x->allocator, y->allocator);
     same &= S3RE_EXPECT_EQ(x->ptr == nullptr, y->ptr == nullptr);
     same &= S3RE_EXPECT_EQ(x->len, y->len);
@@ -302,55 +309,56 @@ void CompareErrors(test::Context& ctx, const ErrorOps& candidate, int iterations
     const char* texts[] = {nullptr, "", "invalid string position", "string too long",
                            "a somewhat longer message that needs more than 31 characters"};
     for (int i = 0; i < iterations; ++i) {
-        std::uint8_t a[kErrorBytes + kGuard], b[kErrorBytes + kGuard];
-        std::uint8_t a2[kErrorBytes + kGuard], b2[kErrorBytes + kGuard];
-        MakeError(ctx, a, b, texts[ctx.rng().Below(5)]);
+        GuardedError a, b, a2, b2;
+        MakeError(ctx, &a, &b, texts[ctx.rng().Below(5)]);
         const int op = static_cast<int>(ctx.rng().Below(4));
         bool same = true;
         if (op == 0) {
-            const char* wa = original.what(a, nullptr);
-            const char* wb = candidate.what(b, nullptr);
-            same &= S3RE_EXPECT(wa == (Message(a)->ptr ? Message(a)->ptr : static_cast<const char*>(game::g_stringNullBuffer)));
-            same &= S3RE_EXPECT(wb == (Message(b)->ptr ? Message(b)->ptr : static_cast<const char*>(game::g_stringNullBuffer)));
+            const char* wa = original.what(&a.error, nullptr);
+            const char* wb = candidate.what(&b.error, nullptr);
+            same &= S3RE_EXPECT(wa == (a.error.message.ptr ? a.error.message.ptr : static_cast<const char*>(game::g_stringNullBuffer)));
+            same &= S3RE_EXPECT(wb == (b.error.message.ptr ? b.error.message.ptr : static_cast<const char*>(game::g_stringNullBuffer)));
         } else if (op == 1) {
             // Give the message a second reference first, so that the
             // destructor only decrements and the result stays visible.
             String keepA{}, keepB{};
-            String_AssignSubstr(&keepA, nullptr, Message(a), 0, 0xFFFFFFFFu);
-            String_AssignSubstr(&keepB, nullptr, Message(b), 0, 0xFFFFFFFFu);
-            original.destroy(a, nullptr);
-            candidate.destroy(b, nullptr);
-            same &= SameError(ctx, a, b);
+            String_AssignSubstr(&keepA, nullptr, &a.error.message, 0, 0xFFFFFFFFu);
+            String_AssignSubstr(&keepB, nullptr, &b.error.message, 0, 0xFFFFFFFFu);
+            original.destroy(&a.error, nullptr);
+            candidate.destroy(&b.error, nullptr);
+            same &= SameError(ctx, &a, &b);
             same &= S3RE_EXPECT_EQ(keepA.ptr ? static_cast<std::uint8_t>(keepA.ptr[-1]) : 0,
                                    keepB.ptr ? static_cast<std::uint8_t>(keepB.ptr[-1]) : 0);
             String_TidyFree(&keepA, nullptr);
             String_TidyFree(&keepB, nullptr);
             continue;
         } else if (op == 2) {
-            void* ra = original.deleting(a, nullptr, 0);  // never 1: the buffers are on the stack
-            void* rb = candidate.deleting(b, nullptr, 0);
-            same &= S3RE_EXPECT(ra == a && rb == b);
-            same &= SameError(ctx, a, b);
+            const LogicError* ra = original.deleting(&a.error, nullptr, 0);  // never 1: the objects are on the stack
+            const LogicError* rb = candidate.deleting(&b.error, nullptr, 0);
+            same &= S3RE_EXPECT(ra == &a.error && rb == &b.error);
+            same &= SameError(ctx, &a, &b);
             continue;
         } else {
-            ctx.rng().Fill(a2, kErrorBytes + kGuard);
-            std::memcpy(b2, a2, kErrorBytes + kGuard);
+            ctx.rng().Fill(&a2, sizeof(a2));
+            std::memcpy(&b2, &a2, sizeof(b2));
             const bool range = ctx.rng().Chance(1, 2);
-            void* ra = (range ? original.copyRange : original.copyLogic)(a2, nullptr, a);
-            void* rb = (range ? candidate.copyRange : candidate.copyLogic)(b2, nullptr, b);
-            same &= S3RE_EXPECT(ra == a2 && rb == b2);
-            same &= SameError(ctx, a2, b2);
-            same &= SameError(ctx, a, b);
-            String_TidyFree(Message(a2), nullptr);
-            String_TidyFree(Message(b2), nullptr);
+            const LogicError* ra = range ? original.copyRange(&a2.error, nullptr, &a.error)
+                                         : original.copyLogic(&a2.error, nullptr, &a.error);
+            const LogicError* rb = range ? candidate.copyRange(&b2.error, nullptr, &b.error)
+                                         : candidate.copyLogic(&b2.error, nullptr, &b.error);
+            same &= S3RE_EXPECT(ra == &a2.error && rb == &b2.error);
+            same &= SameError(ctx, &a2, &b2);
+            same &= SameError(ctx, &a, &b);
+            String_TidyFree(&a2.error.message, nullptr);
+            String_TidyFree(&b2.error.message, nullptr);
         }
-        same &= SameError(ctx, a, b);
+        same &= SameError(ctx, &a, &b);
         if (!same) {
             ctx.Fail(__FILE__, __LINE__, "  iteration %d: op %d", i, op);
             return;
         }
-        String_TidyFree(Message(a), nullptr);
-        String_TidyFree(Message(b), nullptr);
+        String_TidyFree(&a.error.message, nullptr);
+        String_TidyFree(&b.error.message, nullptr);
     }
 }
 
@@ -359,7 +367,7 @@ void CompareErrors(test::Context& ctx, const ErrorOps& candidate, int iterations
 struct Thrown {
     bool threw = false;
     std::uint32_t info = 0;
-    std::uint8_t object[kErrorBytes] = {};
+    OutOfRange object = {};
     // What the object's pointers lead to, read in the filter: the unwinding
     // that follows (__except) destroys the thrown object too.
     char what[80] = {};
@@ -381,18 +389,17 @@ int CaptureThrow(EXCEPTION_POINTERS* pointers, Thrown* out) {
         return EXCEPTION_CONTINUE_SEARCH;
     }
     out->threw = true;
-    std::memcpy(out->object, reinterpret_cast<const void*>(record->ExceptionInformation[1]), kErrorBytes);
+    std::memcpy(&out->object, reinterpret_cast<const void*>(record->ExceptionInformation[1]), sizeof(out->object));
     out->info = static_cast<std::uint32_t>(record->ExceptionInformation[2]);
-    const char* what;
-    std::memcpy(&what, out->object + 4, 4);
-    CopyText(out->what, what);
-    const String* m = Message(out->object);
+    CopyText(out->what, out->object.what);
+    const String* m = &out->object.message;
     CopyText(out->message, m->ptr);
     out->count = m->ptr != nullptr ? static_cast<std::uint8_t>(m->ptr[-1]) : 0;
     return EXCEPTION_EXECUTE_HANDLER;
 }
 
-void CallThrower(ThrowerFn fn, const void* self, Thrown* out) {
+template <typename Fn, typename Self>
+void CallThrower(Fn fn, const Self* self, Thrown* out) {
     __try {
         fn(self, nullptr);
     } __except (CaptureThrow(GetExceptionInformation(), out)) {
@@ -410,16 +417,12 @@ bool SameThrown(test::Context& ctx, const Thrown& a, const Thrown& b) {
         return false;
     }
     same &= S3RE_EXPECT_EQ(a.info, b.info);
-    same &= S3RE_EXPECT_MEM_EQ(a.object, b.object, 4);
-    same &= S3RE_EXPECT_MEM_EQ(a.object + 8, b.object + 8, 4);
-    const char* whatA;
-    const char* whatB;
-    std::memcpy(&whatA, a.object + 4, 4);
-    std::memcpy(&whatB, b.object + 4, 4);
-    same &= S3RE_EXPECT_EQ(whatA == nullptr, whatB == nullptr);
+    same &= S3RE_EXPECT_EQ(a.object.vtable, b.object.vtable);
+    same &= S3RE_EXPECT_EQ(a.object.owned, b.object.owned);
+    same &= S3RE_EXPECT_EQ(a.object.what == nullptr, b.object.what == nullptr);
     same &= S3RE_EXPECT(std::strcmp(a.what, b.what) == 0);
-    const String* x = Message(a.object);
-    const String* y = Message(b.object);
+    const String* x = &a.object.message;
+    const String* y = &b.object.message;
     same &= S3RE_EXPECT_EQ(x->ptr == nullptr, y->ptr == nullptr);
     same &= S3RE_EXPECT_EQ(x->len, y->len);
     same &= S3RE_EXPECT_EQ(x->res, y->res);
@@ -429,8 +432,9 @@ bool SameThrown(test::Context& ctx, const Thrown& a, const Thrown& b) {
 }
 
 struct ThrowerOps {
-    ThrowerFn xran[3];
-    ThrowerFn doraiseLogic, doraiseRange;
+    XranFn xran[3];
+    LogicDoraiseFn doraiseLogic;
+    RangeDoraiseFn doraiseRange;
 };
 
 void CompareThrowers(test::Context& ctx, const ThrowerOps& candidate, int iterations) {
@@ -441,24 +445,30 @@ void CompareThrowers(test::Context& ctx, const ThrowerOps& candidate, int iterat
     for (int i = 0; i < iterations; ++i) {
         const int op = static_cast<int>(ctx.rng().Below(5));
         Thrown ta, tb;
-        std::uint8_t a[kErrorBytes + kGuard], b[kErrorBytes + kGuard];
+        GuardedError a, b;
         bool same = true;
         if (op < 3) {
-            CallThrower(original.xran[op], a, &ta);
-            CallThrower(candidate.xran[op], b, &tb);
+            // (The bitset itself is not read.)
+            CallThrower(original.xran[op], &a, &ta);
+            CallThrower(candidate.xran[op], &b, &tb);
             same &= SameThrown(ctx, ta, tb);
         } else {
-            MakeError(ctx, a, b, texts[ctx.rng().Below(5)]);
-            CallThrower(op == 3 ? original.doraiseLogic : original.doraiseRange, a, &ta);
-            CallThrower(op == 3 ? candidate.doraiseLogic : candidate.doraiseRange, b, &tb);
+            MakeError(ctx, &a, &b, texts[ctx.rng().Below(5)]);
+            if (op == 3) {
+                CallThrower(original.doraiseLogic, &a.error, &ta);
+                CallThrower(candidate.doraiseLogic, &b.error, &tb);
+            } else {
+                CallThrower(original.doraiseRange, &a.error, &ta);
+                CallThrower(candidate.doraiseRange, &b.error, &tb);
+            }
             same &= SameThrown(ctx, ta, tb);
             // The source after the unwinding (the copy's reference dropped).
-            same &= SameError(ctx, a, b);
+            same &= SameError(ctx, &a, &b);
         }
         // (The unwinding destroyed the thrown objects and the temporaries.)
         if (op >= 3) {
-            String_TidyFree(Message(a), nullptr);
-            String_TidyFree(Message(b), nullptr);
+            String_TidyFree(&a.error.message, nullptr);
+            String_TidyFree(&b.error.message, nullptr);
         }
         if (!same) {
             ctx.Fail(__FILE__, __LINE__, "  iteration %d: op %d", i, op);
@@ -468,10 +478,10 @@ void CompareThrowers(test::Context& ctx, const ThrowerOps& candidate, int iterat
 }
 
 // A deliberately wrong thrower: logic_error's throw info for out_of_range.
-void __fastcall WrongDoraise(const void* self, void* /*edx*/) {
-    alignas(4) std::uint8_t copy[kErrorBytes];
-    OutOfRange_Copy(copy, nullptr, self);
-    ThrowByValue(copy, game::throw_info::kStdLogicError);
+void __fastcall WrongDoraise(const OutOfRange* self, void* /*edx*/) {
+    OutOfRange copy;
+    OutOfRange_Copy(&copy, nullptr, self);
+    ThrowByValue(&copy, game::throw_info::kStdLogicError);
 }
 
 }  // namespace
@@ -499,7 +509,7 @@ S3RE_TEST(LogicError_MatchesOriginal) {
 S3RE_TEST(LogicError_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     CompareErrors(probe, {&LogicError_What, &LogicError_Destroy, &LogicError_DeletingDestructor,
-                          &WrongCopy, &WrongCopy},
+                          &WrongCopy, &WrongRangeCopy},
                   2000);
     S3RE_EXPECT(probe.failures() > 0);
 }

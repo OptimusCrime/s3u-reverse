@@ -64,16 +64,7 @@ namespace {
 
 using msvc6::String;
 
-#pragma pack(push, 1)
-struct CCDAudioInit {
-    std::uint32_t vtable;  // +0x00
-    void* instance;        // +0x04 HINSTANCE
-    std::uint32_t device;  // +0x08 MCI device id (0: closed)
-    void* window;          // +0x0c the hidden callback window
-    void* notifyWindow;    // +0x10 MM_MCINOTIFY is forwarded there
-};
-#pragma pack(pop)
-static_assert(offsetof(CCDAudioInit, notifyWindow) == 0x10);
+using framework::CCDAudio;
 
 S3RE_CODE_CONSTANT std::uintptr_t kCreateCallbackWindow = S3RE_CODE(0x006157c0, Win32_CCDAudio_CreateCallbackWindow);  // CCDAudio::CreateCallbackWindow (ours)
 constexpr std::uintptr_t kOpen = 0x00615740;                  // CCDAudio::Open (ours)
@@ -110,11 +101,11 @@ int OpenFilter(const EXCEPTION_RECORD* record, void** caught) {
 }
 
 // The try block of 0x615520 and its catch.
-void CreateAndOpen(CCDAudioInit* self) {
+void CreateAndOpen(CCDAudio* self) {
     void* caught = nullptr;
     __try {
         CallMember(kCreateCallbackWindow, self);
-        reinterpret_cast<framework::CCDAudio*>(self)->Open();
+        self->Open();
     } __except (OpenFilter(GetExceptionInformation()->ExceptionRecord, &caught)) {
         String described{};
         String message{};
@@ -131,7 +122,7 @@ void CreateAndOpen(CCDAudioInit* self) {
 // unwinding), then catch (...): saved, closed and rethrown after the
 // unwinding (`*caught` stays null). An exception that can't be saved (none
 // of the game's) is closed in the search phase and passed on.
-int SetTimeFormatFilter(const EXCEPTION_POINTERS* info, CCDAudioInit* self, void** caught,
+int SetTimeFormatFilter(const EXCEPTION_POINTERS* info, CCDAudio* self, void** caught,
                         msvc6::SavedException* saved) {
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(info->ExceptionRecord, type_descriptor::kCMCIExceptionPointer, kMCIExceptionName);
@@ -142,7 +133,7 @@ int SetTimeFormatFilter(const EXCEPTION_POINTERS* info, CCDAudioInit* self, void
     if (msvc6::SaveForRethrow(info, saved)) {
         return EXCEPTION_EXECUTE_HANDLER;
     }
-    reinterpret_cast<framework::CCDAudio*>(self)->Close();
+    self->Close();
     return EXCEPTION_CONTINUE_SEARCH;
 }
 
@@ -152,8 +143,7 @@ int SetTimeFormatFilter(const EXCEPTION_POINTERS* info, CCDAudioInit* self, void
 // the hidden window that receives the MCI notifications, opens the MCI
 // "cdaudio" device and sets its time format to tracks; an MCI error leaves
 // the CD music off (probably the normal case without a music CD).
-std::uint32_t __fastcall Win32_CCDAudio_Init(void* selfPtr, void*, void* instance, void* notifyWindow) {
-    auto* self = static_cast<CCDAudioInit*>(selfPtr);
+std::uint32_t __fastcall Win32_CCDAudio_Init(CCDAudio* self, void*, void* instance, void* notifyWindow) {
     self->notifyWindow = notifyWindow;
     self->instance = instance;
     CreateAndOpen(self);
@@ -165,10 +155,10 @@ std::uint32_t __fastcall Win32_CCDAudio_Init(void* selfPtr, void*, void* instanc
     saved.saved = false;
     std::uint32_t eax = 0;
     __try {
-        eax = reinterpret_cast<framework::CCDAudio*>(self)->SetTimeFormatTMSF();
+        eax = self->SetTimeFormatTMSF();
     } __except (SetTimeFormatFilter(GetExceptionInformation(), self, &caught, &saved)) {
         if (saved.saved) {  // catch (...)
-            reinterpret_cast<framework::CCDAudio*>(self)->Close();
+            self->Close();
             msvc6::Rethrow(&saved);
         }
         String described{};
@@ -178,7 +168,7 @@ std::uint32_t __fastcall Win32_CCDAudio_Init(void* selfPtr, void*, void* instanc
         msvc6::String_Tidy(&message, nullptr, 1);
         msvc6::detail::Erase(&described, 0, msvc6::detail::Npos());
         msvc6::String_Tidy(&described, nullptr, 1);
-        reinterpret_cast<framework::CCDAudio*>(self)->Close();
+        self->Close();
         return kAfterSecondCatch;
     }
     return eax;
@@ -269,7 +259,8 @@ void Compare(test::Context& ctx, InitFn ours, int cases) {
             return test::scene::Run(
                 initial.data(), options,
                 [&] {
-                    return f(test::scene::ScenePtr(0), nullptr, reinterpret_cast<void*>(instance),
+                    // (The scene's bytes at 0 are the CCDAudio.)
+                    return f(reinterpret_cast<CCDAudio*>(test::scene::ScenePtr(0)), nullptr, reinterpret_cast<void*>(instance),
                              reinterpret_cast<void*>(notify));
                 },
                 &stubs);
@@ -285,8 +276,7 @@ void Compare(test::Context& ctx, InitFn ours, int cases) {
 }
 
 // Wrong: the second catch deletes the exception too.
-std::uint32_t __fastcall WrongInit(void* selfPtr, void*, void* instance, void* notifyWindow) {
-    auto* self = static_cast<CCDAudioInit*>(selfPtr);
+std::uint32_t __fastcall WrongInit(CCDAudio* self, void*, void* instance, void* notifyWindow) {
     self->notifyWindow = notifyWindow;
     self->instance = instance;
     CreateAndOpen(self);

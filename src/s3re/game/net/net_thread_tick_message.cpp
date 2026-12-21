@@ -40,7 +40,7 @@
 namespace s3re::watcom {
 }  // namespace s3re::watcom
 namespace s3re::game {
-std::uint32_t __fastcall CExecuteType_Destroy(net::OwnedBlock* self, void*);  // game/framework/framework_helpers.cpp
+std::uint32_t __fastcall CExecuteType_Destroy(net::OwnedBlock* self, void*);  // game/net/net_help_types.cpp
 }  // namespace s3re::game
 
 namespace s3re::replay {

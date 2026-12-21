@@ -17,6 +17,7 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/exception.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
 
@@ -29,7 +30,7 @@ namespace s3re::msvc6 {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::size_t __cdecl Crt_strlen(const char* s);                                         // msvc6/crt_strings.cpp
-void* __fastcall LogicError_FromString(void* self, void* edx, const String* message);  // msvc6/exception_classes.cpp
+LogicError* __fastcall LogicError_FromString(LogicError* self, void* edx, const String* message);  // msvc6/exception_classes.cpp
 void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);             // msvc6/crt_support.cpp
 
 namespace {
@@ -40,8 +41,6 @@ const auto StringTidyFree = S3RE_CALL(0x00401d20, String_TidyFree);
 const auto StringAssignChars = S3RE_CALL(0x004021c0, String_AssignChars);
 const auto LogicErrorFromString = S3RE_CALL(0x0061e554, LogicError_FromString);
 const auto CxxThrowException = S3RE_CALL(0x0061f027, Crt_CxxThrowException);
-
-constexpr std::size_t kStdErrorBytes = 0x1c;  // logic_error and its derived classes
 
 // The message string; the unwinding of the throw destroys it.
 struct MessageString {
@@ -54,10 +53,10 @@ struct MessageString {
     message.s.allocator = 0;  // an uninitialized stack byte in the original (never read)
     StringTidy(&message.s, nullptr, 0);
     StringAssignChars(&message.s, nullptr, text, static_cast<std::uint32_t>(CrtStrlen(text)));
-    alignas(4) std::uint8_t error[kStdErrorBytes];
-    LogicErrorFromString(error, nullptr, &message.s);
-    *reinterpret_cast<std::uint32_t*>(error) = vtable;
-    CxxThrowException(error, reinterpret_cast<const void*>(info));
+    LogicError error;  // length_error or out_of_range: logic_error's constructor, then their vtable
+    LogicErrorFromString(&error, nullptr, &message.s);
+    error.vtable = vtable;
+    CxxThrowException(&error, reinterpret_cast<const void*>(info));
     __assume(0);
 }
 
@@ -95,16 +94,6 @@ void __cdecl Std_Xran() {
 
 namespace {
 
-#pragma pack(push, 1)
-struct StdError {
-    std::uint32_t vtable;  // +0x00
-    const char* what;      // +0x04
-    std::int32_t owned;    // +0x08
-    String message;        // +0x0c
-};
-#pragma pack(pop)
-static_assert(sizeof(StdError) == kStdErrorBytes);
-
 struct Caught {
     bool caught = false;
     std::uintptr_t info = 0;
@@ -121,7 +110,7 @@ int CaptureError(const EXCEPTION_POINTERS* pointers, Caught* out) {
     if (record->ExceptionCode != 0xE06D7363 || record->NumberParameters < 3) {
         return EXCEPTION_CONTINUE_SEARCH;
     }
-    const auto* error = reinterpret_cast<const StdError*>(record->ExceptionInformation[1]);
+    const auto* error = reinterpret_cast<const LogicError*>(record->ExceptionInformation[1]);
     out->caught = true;
     out->info = record->ExceptionInformation[2];
     out->vtable = error->vtable;

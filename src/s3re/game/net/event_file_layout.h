@@ -2,6 +2,7 @@
 
 // CEventFile (Dirk\nethelp.cpp): the file of -record and -play.
 
+#include "game/framework/thread_layout.h"
 #include "msvc6/host_crt_iostream.h"
 #include "msvc6/string.h"
 
@@ -13,8 +14,8 @@ namespace s3re::game::net {
 #pragma pack(push, 1)
 
 // CEventFile (Dirk\nethelp.cpp).
-struct CEventFile {
-    std::uint32_t vtable;              // +0x00
+struct CEventFile : framework::CObject {  // RTTI base Win32::CObject (re/classes.json)
+    // vtable +0x00 (CObject's)
     msvc6::old_ios::Istream istream;   // +0x04 the fstream's istream part (vbtable entry 1: the ios offset; gcount: bytes of the last read)
     msvc6::old_ios::Ostream ostream;   // +0x10 its ostream part
     std::uint8_t unk18[0x68 - 0x18];   // +0x18 the rest of the fstream, then the ios

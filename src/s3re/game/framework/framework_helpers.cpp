@@ -2,10 +2,6 @@
 // network and lobby classes (batch 26). All are thiscall (ECX = the object)
 // unless noted; names are ours where the RTTI has none.
 //
-// CExecuteType_Destroy (0x0049d980; was Net_DeletePointee_49d980): ()
-//   operator delete(*(this+0)).
-//   EAX = whatever delete leaves (callers don't use it). Dirk\nethelp.cpp:
-//   ~CExecuteType and ~CAcknowledgeType, folded (net_help_layout.h).
 // NetSession_SetPair_5bd200 (0x005bd200): (a, b) +0 = a, +4 = b; EAX =
 //   this. ret 8. DirectX\netsession.cpp (probably a pair/key constructor).
 // Lobby_ZeroThreeDwords_5dc810 (0x005dc810): () +0, +4, +8 = 0; EAX =
@@ -39,7 +35,6 @@
 //   +4 = 0x65d704; EAX = this. ret 8.
 
 #include "game/framework/framework_layout.h"
-#include "game/net/net_help_layout.h"
 #include "game/net/protocol_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -132,7 +127,6 @@ std::uint8_t TopByte(const void* self) {
 }  // namespace
 
 using ObjFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-std::uint32_t __fastcall CExecuteType_Destroy(net::OwnedBlock* self, void* edx);
 std::uint32_t __fastcall NetSession_SetPair_5bd200(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 std::uint32_t __fastcall Lobby_ZeroThreeDwords_5dc810(void* self, void* edx);
 s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Construct(s3re::game::lobby_protocol::PlayerIndex* self, void* edx, s3re::game::lobby::SocketAddress* a);
@@ -146,15 +140,6 @@ void __fastcall Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* self
 msvc6::String* __fastcall DirectX_CPlayer_Clear(framework::CPlayer* self, void* edx);
 std::uint32_t __fastcall Win32_CWin32Handle_Close(framework::CWin32Handle* self, void* edx);
 s3re::game::framework::CThread* __fastcall Win32_CThread_Construct(s3re::game::framework::CThread* self, void* edx, std::uint32_t a, std::uint32_t b);
-
-S3RE_HOOK(0x0049d980, CExecuteType_Destroy, decltype(&CExecuteType_Destroy), Original_CExecuteType_Destroy, CExecuteType_Destroy);
-
-// Purpose: The destructor of CExecuteType and CAcknowledgeType (folded):
-// frees the command or acknowledge block the object owns.
-std::uint32_t __fastcall CExecuteType_Destroy(net::OwnedBlock* self, void* /*edx*/) {
-    msvc6::GameOperatorDelete(self->block);
-    return 0;
-}
 
 using Obj2Fn = decltype(&NetSession_SetPair_5bd200);
 S3RE_HOOK(0x005bd200, NetSession_SetPair_5bd200, Obj2Fn, Original_NetSession_SetPair_5bd200,
@@ -338,7 +323,6 @@ s3re::game::framework::CThread* __fastcall Win32_CThread_Construct(CThread* thre
 namespace {
 
 struct FrameworkFunctions {
-    ObjFn deletePointee;
     Obj2Fn setPair;
     ObjFn zero3;
     decltype(&Lobby_CPlayerIndex_Construct) playerIndex;
@@ -355,7 +339,7 @@ struct FrameworkFunctions {
 };
 
 FrameworkFunctions OriginalFramework() {
-    return {test::AnyFunction(Original_CExecuteType_Destroy), Original_NetSession_SetPair_5bd200,
+    return {Original_NetSession_SetPair_5bd200,
             Original_Lobby_ZeroThreeDwords_5dc810, Original_Lobby_CPlayerIndex_Construct,
             test::AnyFunction(Original_Lobby_CMemoryBlock_Construct), Original_Lobby_ZeroSixDwords_5ec1e0,
             test::AnyFunction(Original_Credits_TextStyle_Construct), test::AnyFunction(Original_Win32_CFile_Construct),
@@ -365,7 +349,7 @@ FrameworkFunctions OriginalFramework() {
 }
 
 FrameworkFunctions OurFramework() {
-    return {test::AnyFunction(&CExecuteType_Destroy), &NetSession_SetPair_5bd200, &Lobby_ZeroThreeDwords_5dc810,
+    return {&NetSession_SetPair_5bd200, &Lobby_ZeroThreeDwords_5dc810,
             &Lobby_CPlayerIndex_Construct, test::AnyFunction(&Lobby_CMemoryBlock_Construct), &Lobby_ZeroSixDwords_5ec1e0,
             test::AnyFunction(&Credits_TextStyle_Construct), test::AnyFunction(&Win32_CFile_Construct), test::AnyFunction(&DirectX_CRunningSession_ConstructEmpty), &Lobby_Init_5ebfb0,
             test::AnyFunction(&Lobby_FreeBlock_601250), reinterpret_cast<ObjFn>(&DirectX_CPlayer_Clear), reinterpret_cast<ObjFn>(&Win32_CWin32Handle_Close),
@@ -380,10 +364,6 @@ constexpr std::size_t kObject = 0x60;
 // from the heap blocks, which are fresh per side).
 void Prepare(int op, std::uint8_t* object, test::Rng& rng, std::uint32_t mode) {
     switch (op) {
-        case 0:
-            As<net::OwnedBlock>(object)->block =
-                (mode & 1) != 0 ? nullptr : static_cast<std::uint8_t*>(msvc6::GameOperatorNew(8 + (mode & 0x30)));
-            break;
         case 10:
             As<CMemoryBlock>(object)->data =
                 (mode & 1) != 0 ? nullptr : static_cast<std::uint8_t*>(msvc6::GameOperatorNew(8 + (mode & 0x30)));
@@ -427,7 +407,6 @@ void Prepare(int op, std::uint8_t* object, test::Rng& rng, std::uint32_t mode) {
 
 std::uint32_t Run(const FrameworkFunctions& f, int op, std::uint8_t* object, const std::uint32_t* args) {
     switch (op) {
-        case 0: return f.deletePointee(object, nullptr);
         case 1: return f.setPair(object, nullptr, args[0], args[1]);
         case 2: return f.zero3(object, nullptr);
         case 3: return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
@@ -454,7 +433,8 @@ void CompareFramework(test::Context& ctx, const FrameworkFunctions& candidate, i
     const FrameworkFunctions original = OriginalFramework();
     std::vector<std::uint8_t> a(kGuard * 2 + kObject), b(a.size());
     for (int i = 0; i < cases; ++i) {
-        const int op = static_cast<int>(ctx.rng().Below(kOps));
+        // (Op 0, ~CExecuteType, moved to net/net_help_types.cpp.)
+        const int op = 1 + static_cast<int>(ctx.rng().Below(kOps - 1));
         const std::uint32_t mode = ctx.rng().Next32();
         std::uint32_t args[2] = {ctx.rng().Next32(), ctx.rng().Next32()};
         ctx.rng().Fill(a.data(), a.size());
@@ -485,11 +465,7 @@ void CompareFramework(test::Context& ctx, const FrameworkFunctions& candidate, i
                 rb = rb == reinterpret_cast<std::uint32_t>(handles[1]) ? 0x4a4a : rb;
             }
         }
-        if (op == 0) {
-            // The freed pointer stays in the object; the blocks differ per side.
-            As<net::OwnedBlock>(objectA)->block = As<net::OwnedBlock>(objectB)->block = nullptr;
-        }
-        if (op == 0 || op == 10) {
+        if (op == 10) {
             ra = rb = 0;
         }
         bool same = S3RE_EXPECT_EQ(Relative(ra, objectA), Relative(rb, objectB));
