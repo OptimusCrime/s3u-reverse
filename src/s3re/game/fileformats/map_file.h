@@ -14,6 +14,7 @@
 #include "game/class_types.h"
 #include "game/framework/framework_layout.h"
 #include "msvc6/string.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -74,9 +75,17 @@ static_assert(sizeof(CMapFileStream) == 0x14);
 
 struct ChunkHeader;  // below
 
-// Dirk::CMapFile (operator new 0x134 bytes; vtable 0x658770).
+// Dirk::CMapFile (operator new 0x134 bytes; vtable 0x658770): a real C++
+// virtual class (docs/virtual_classes_plan.md). Its vtable has one slot,
+// the deleting destructor 0x4a5b20 (re/classes.json). The two Watcom
+// dictionaries keep their own vtable words (SkipListDict, plain data until
+// the Watcom templates convert).
 struct CMapFile {
-    std::uint32_t vtable;        // +0x000
+    S3RE_GAME_HEAP_OPERATORS
+    explicit CMapFile(std::uint32_t rethrow);  // 0x4a5a70
+    virtual ~CMapFile() noexcept(false);       // 0x4a5b50; slot 0: 0x4a5b20
+
+    // vptr                      // +0x000
     std::uint8_t memory_only;    // +0x004 GetChunk never reads the file (SetMemoryOnly)
     std::uint8_t open;           // +0x005 set by Open, cleared by Close
     std::uint8_t pad06[2];       // +0x006
@@ -86,10 +95,6 @@ struct CMapFile {
     SkipListDict chunks;         // +0x030 key -> chunk buffer (header included)
     SkipListDict references;     // +0x0b0 key -> reference count
     std::uint32_t checksum;      // +0x130 stored checksum (read mode) or the one written
-
-    // Its vtable 0x658770 has one slot, the deleting destructor 0x4a5b20
-    // (re/classes.json).
-    framework::DestructorVirtuals& Virtual() { return *reinterpret_cast<framework::DestructorVirtuals*>(this); }
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t AddChunk(std::uint32_t type, std::uint32_t subIndex, const s3re::game::fileformats::ChunkHeader* data);

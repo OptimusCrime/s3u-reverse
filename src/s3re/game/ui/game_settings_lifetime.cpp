@@ -151,9 +151,7 @@ void __fastcall GameSettings_Reset(GameSettings* self, void*) {
     self->local_player_id = kNoPlayer;
     self->is_host = 0;
     self->slot_infos_requested = 0;
-    if (self->map_file != nullptr) {
-        framework::DestructorOf(self->map_file).DeletingDestructor(1);
-    }
+    delete self->map_file;  // slot 0, the deleting destructor, with flags 1
     self->map_file = nullptr;
     // 0x4339eb: the net-id vector emptied in place (its block freed, even
     // a null one; a negative fill count is kept).

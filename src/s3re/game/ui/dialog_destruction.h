@@ -13,6 +13,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <type_traits>
 
 namespace s3re::msvc6 {
 // msvc6/deleting_destructors.cpp
@@ -133,11 +134,14 @@ void DeleteControl(Control* control) {
     }
 }
 // The same for an object whose own vtable starts with it: its class's
-// deleting destructor, slot 0 of its view (CStaticText: ElementVirtuals,
-// Dirk::CMapFile: DestructorVirtuals).
+// deleting destructor, slot 0. A real C++ virtual class (Dirk::CMapFile)
+// with `delete`, which calls slot 0 with flags 1 as the original; one not
+// yet converted through slot 0 of its view (CStaticText: ElementVirtuals).
 template <typename Object>
 void DeleteOwned(Object* object) {
-    if (object != nullptr) {
+    if constexpr (std::is_polymorphic_v<Object>) {
+        delete object;
+    } else if (object != nullptr) {
         object->Virtual().DeletingDestructor(1);
     }
 }

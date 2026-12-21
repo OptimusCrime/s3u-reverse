@@ -173,9 +173,7 @@ void __fastcall GameSettings_RandomMapParams(const GameSettings* self, void*, st
 
 // Purpose: Frees the map or savegame file once the world has been built from it.
 void __fastcall GameSettings_DeleteMapFile(GameSettings* self, void*) {
-    if (self->map_file != nullptr) {
-        framework::DestructorOf(self->map_file).DeletingDestructor(1);
-    }
+    delete self->map_file;  // slot 0, the deleting destructor, with flags 1
     self->map_file = nullptr;
 }
 

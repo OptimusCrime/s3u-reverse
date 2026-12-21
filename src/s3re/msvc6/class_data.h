@@ -2696,7 +2696,6 @@ extern std::uintptr_t g_class_0x69f870[];
 extern std::uintptr_t g_class_0x69f8a8[];
 extern std::uintptr_t g_class_0x69f8e8[];
 extern std::uintptr_t g_class_0x69f908[];
-extern std::uintptr_t g_class_0x69fb48[];
 extern std::uintptr_t g_class_0x69fb68[];
 extern std::uintptr_t g_class_0x69fba8[];
 extern std::uintptr_t g_class_0x69fbd0[];

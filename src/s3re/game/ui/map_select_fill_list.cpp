@@ -156,7 +156,7 @@ static_assert(sizeof(FindData) == 0x118);
 struct Locals {
     String pattern;
     watcom::StringVector found;  // sorted
-    fileformats::CMapFile mapFile;
+    msvc6::ObjectBytes<fileformats::CMapFile> mapFile;  // built and destroyed explicitly, as the original
     watcom::IntVector times;
     FindData find;
     char date[kDateBytes];
@@ -339,23 +339,23 @@ void AddSaves(CMapSelectDialog* self, Locals& l) {
         Concat(&a, &g_gameFolder.get(), texts::kSaveMultiPath.c_str());
         UseThenFree(&a, [&] {
             Concat(&b, &a, entry);
-            UseThenFree(&b, [&] { l.mapFile.Open(&b, kOpenMode); });
+            UseThenFree(&b, [&] { l.mapFile->Open(&b, kOpenMode); });
         });
         const auto* const header =
-            reinterpret_cast<const fileformats::SaveHeaderChunk*>(l.mapFile.GetChunk(kChunkSaveMapName, 0u));
+            reinterpret_cast<const fileformats::SaveHeaderChunk*>(l.mapFile->GetChunk(kChunkSaveMapName, 0u));
         const auto* const setup =
-            reinterpret_cast<const fileformats::SaveSetup1AChunk*>(l.mapFile.GetChunk(kChunkSaveGuid, 0u));
+            reinterpret_cast<const fileformats::SaveSetup1AChunk*>(l.mapFile->GetChunk(kChunkSaveGuid, 0u));
         if (header != nullptr) {
             if (setup != nullptr && NamedAfterItsGame(l.found, i, setup) && header->version >= kMinSaveVersion &&
                 header->version <= g_versionNumber.get()) {
                 AddSave(self, l, i, header);
             }
-            l.mapFile.ReleaseChunk(kChunkSaveMapName, 0u);
+            l.mapFile->ReleaseChunk(kChunkSaveMapName, 0u);
         }
         if (setup != nullptr) {
-            l.mapFile.ReleaseChunk(kChunkSaveGuid, 0u);
+            l.mapFile->ReleaseChunk(kChunkSaveGuid, 0u);
         }
-        l.mapFile.Close();
+        l.mapFile->Close();
     }
 }
 
@@ -414,7 +414,7 @@ void __fastcall CMapSelectDialog_FillMapList(CMapSelectDialog* self, void*) {
         S3RE_CALL(kSortedConstruct, watcom::VectorConstructor_4993f0)(&l.found, nullptr, kVectorCapacity, kVectorGrow);
         l.found.vtable = vtables::kWCValSortedVector_String;
         constructed = 2;
-        l.mapFile.Construct(0u);
+        l.mapFile->Construct(0u);
         constructed = 3;
         S3RE_CALL(kLongConstruct, watcom::VectorConstructor_499580)(&l.times, nullptr, kVectorCapacity, kVectorGrow);
         l.times.vtable = vtables::kWCValOrderedVector_long;
@@ -423,7 +423,7 @@ void __fastcall CMapSelectDialog_FillMapList(CMapSelectDialog* self, void*) {
         constructed = 3;
         S3RE_CALL(kLongDestroy, watcom::VectorDestructor_4992f0)(&l.times, nullptr);
         constructed = 2;
-        l.mapFile.Destruct();
+        l.mapFile->Destruct();
         constructed = 1;
         S3RE_CALL(kSortedDestroy, watcom::StringVectorDestructor_44c980)(&l.found, nullptr);
         constructed = 0;
@@ -434,7 +434,7 @@ void __fastcall CMapSelectDialog_FillMapList(CMapSelectDialog* self, void*) {
                 S3RE_CALL(kLongDestroy, watcom::VectorDestructor_4992f0)(&l.times, nullptr);
             }
             if (constructed >= 3) {
-                l.mapFile.Destruct();
+                l.mapFile->Destruct();
             }
             if (constructed >= 2) {
                 S3RE_CALL(kSortedDestroy, watcom::StringVectorDestructor_44c980)(&l.found, nullptr);

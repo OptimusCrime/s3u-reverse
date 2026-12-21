@@ -410,8 +410,8 @@ void WriteVersionedChunks(CGameData* world, CMapFile* file) {
 // probably also by the automatic saves).
 bool __fastcall CLogicThread_SaveGame(CLogicThread* self, void* /*edx*/, const msvc6::String* name) {
     // The CMapFile lives on the original's stack (constructed with rethrow 0).
-    alignas(4) fileformats::CMapFile fileBytes;
-    auto* file = &fileBytes;
+    msvc6::ObjectBytes<fileformats::CMapFile> fileBytes;  // built and destroyed explicitly, as the original
+    auto* file = fileBytes.get();
     file->Construct(0);
 
     MakeFolder(texts::kSaveFolder);

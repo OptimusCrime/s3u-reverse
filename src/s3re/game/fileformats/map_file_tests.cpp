@@ -236,23 +236,24 @@ std::uint32_t __fastcall WrongReleaseChunk(CMapFile* self, void* edx, std::uint3
 // ---------------------------------------------------------------------------
 
 S3RE_TEST(MapFileSmall_MatchOriginal) {
+    // The objects as plain bytes (no constructor or destructor runs).
     for (int i = 0; i < 20000; ++i) {
-        CMapFile a;
-        ctx.rng().Fill(&a, sizeof(a));
+        msvc6::ObjectBytes<CMapFile> a;
+        ctx.rng().Fill(a.get(), sizeof(CMapFile));
         if (ctx.rng().Chance(1, 3)) {
-            a.memory_only = 0;
+            a->memory_only = 0;
         }
         if (ctx.rng().Chance(1, 3)) {
-            a.stream.error = 0;
+            a->stream.error = 0;
         }
-        CMapFile b = a;
-        S3RE_EXPECT_EQ(Original_CMapFileStream_HasError(&a.stream, nullptr),
-                       CMapFileStream_HasError(&b.stream, nullptr));
-        S3RE_EXPECT_EQ(Original_CMapFile_GetError(&a, nullptr), CMapFile_GetError(&b, nullptr));
-        S3RE_EXPECT_EQ(Original_CMapFile_GetChecksum(&a, nullptr), CMapFile_GetChecksum(&b, nullptr));
-        Original_CMapFile_SetMemoryOnly(&a, nullptr);
-        CMapFile_SetMemoryOnly(&b, nullptr);
-        S3RE_EXPECT_MEM_EQ(&a, &b, sizeof(a));
+        msvc6::ObjectBytes<CMapFile> b = a;
+        S3RE_EXPECT_EQ(Original_CMapFileStream_HasError(&a->stream, nullptr),
+                       CMapFileStream_HasError(&b->stream, nullptr));
+        S3RE_EXPECT_EQ(Original_CMapFile_GetError(a.get(), nullptr), CMapFile_GetError(b.get(), nullptr));
+        S3RE_EXPECT_EQ(Original_CMapFile_GetChecksum(a.get(), nullptr), CMapFile_GetChecksum(b.get(), nullptr));
+        Original_CMapFile_SetMemoryOnly(a.get(), nullptr);
+        CMapFile_SetMemoryOnly(b.get(), nullptr);
+        S3RE_EXPECT_MEM_EQ(a.get(), b.get(), sizeof(CMapFile));
         if (ctx.failures() != 0) {
             break;
         }
@@ -263,10 +264,10 @@ S3RE_TEST(MapFileSmall_ComparisonDetectsWrongImplementation) {
     // GetError without the memory-only check.
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     for (int i = 0; i < 200; ++i) {
-        CMapFile a;
-        probe.rng().Fill(&a, sizeof(a));
-        const std::uint32_t wrong = a.stream.error;
-        probe.ExpectEq(Original_CMapFile_GetError(&a, nullptr), wrong, "original", "wrong", __FILE__, __LINE__);
+        msvc6::ObjectBytes<CMapFile> a;
+        probe.rng().Fill(a.get(), sizeof(CMapFile));
+        const std::uint32_t wrong = a->stream.error;
+        probe.ExpectEq(Original_CMapFile_GetError(a.get(), nullptr), wrong, "original", "wrong", __FILE__, __LINE__);
     }
     S3RE_EXPECT(probe.failures() > 0);
 }

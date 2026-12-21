@@ -194,7 +194,7 @@ inline void CompareDict(test::Context& ctx, const SkipListDict& a, const SkipLis
 }
 
 inline void CompareFiles(test::Context& ctx, const CMapFile* a, const CMapFile* b) {
-    S3RE_EXPECT_EQ(a->vtable, b->vtable);
+    S3RE_EXPECT_EQ(msvc6::VtableWord(a), msvc6::VtableWord(b));
     S3RE_EXPECT_EQ(a->memory_only, b->memory_only);
     S3RE_EXPECT_EQ(a->open, b->open);
     S3RE_EXPECT_EQ(a->stream.rethrow, b->stream.rethrow);

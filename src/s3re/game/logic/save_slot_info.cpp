@@ -190,8 +190,8 @@ std::uint32_t __fastcall CLogicThread_ReadSaveSlotInfo(CLogicThread* /*self*/, v
         msvc6::String_AssignSubstr(&folder, nullptr, &withPrefix, 0, 0xffffffffu);
         CallEraseAndFree(&withPrefix);
     }
-    CMapFile file;
-    file.Construct(0);
+    msvc6::ObjectBytes<CMapFile> file;  // built and destroyed explicitly, as the original
+    file->Construct(0);
     std::uint8_t valid = 0;
 
     // 0x50b70a..0x50b8b7: the slot's file name; open it.
@@ -209,7 +209,7 @@ std::uint32_t __fastcall CLogicThread_ReadSaveSlotInfo(CLogicThread* /*self*/, v
     {
         String path;
         msvc6::String_ConcatString(&path, &folder, &name);
-        file.Open(&path, kOpenForReading);
+        file->Open(&path, kOpenForReading);
         CallEraseAndFree(&path);
     }
     {
@@ -223,7 +223,7 @@ std::uint32_t __fastcall CLogicThread_ReadSaveSlotInfo(CLogicThread* /*self*/, v
 
     // 0x50b8bc..0x50bf25: chunk 0.
     const auto* header =
-        reinterpret_cast<const SaveHeaderChunk*>(file.GetChunk(0, 0));
+        reinterpret_cast<const SaveHeaderChunk*>(file->GetChunk(0, 0));
     if (header != nullptr && header->version >= kOldestLoadableVersion && header->version <= g_versionNumber) {
         valid = 1;
         ReadDate(buffer, header, date);
@@ -231,9 +231,9 @@ std::uint32_t __fastcall CLogicThread_ReadSaveSlotInfo(CLogicThread* /*self*/, v
         ReadLabel(buffer, header, label);
     }
 
-    file.Close();
+    file->Close();
     CallEraseAndFree(&name);
-    file.Destruct();
+    file->Destruct();
     msvc6::String_Destroy(&folder, nullptr);
     return valid;
 }

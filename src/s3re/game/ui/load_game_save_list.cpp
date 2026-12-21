@@ -336,10 +336,10 @@ void __fastcall CLoadGameDialog_FillSaveGameList(CLoadGameDialog* self, void*) {
     String pattern{};
     String joinedFolder{};
     String joinedPattern{};
-    alignas(4) fileformats::CMapFile mapFile;
+    msvc6::ObjectBytes<fileformats::CMapFile> mapFile;  // built and destroyed explicitly, as the original
     alignas(4) std::uint8_t findData[kFindDataBytes];
     char buffer[kTextBytes];
-    fileformats::CMapFile* const mapFileAt = &mapFile;
+    fileformats::CMapFile* const mapFileAt = mapFile.get();
     // The EH map 0x6777c8 (handler 0x63c7f9) for the locals: the folder is
     // destroyed (~string) from its construction to its final erase (state
     // 2 and those above it), the pattern likewise (state 6), the map file

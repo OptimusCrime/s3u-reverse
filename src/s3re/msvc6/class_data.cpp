@@ -7,6 +7,7 @@
 #include "game/call.h"
 #include "game/vtables.h"
 #include "msvc6/class_callees.h"
+#include "game/fileformats/map_file.h"
 #include "thirdparty/paintlib_layout.h"
 
 #include <typeinfo>
@@ -3711,7 +3712,8 @@ extern const std::uintptr_t g_class_0x664710[] = {  // complete object locator
     0, 0x0, 0x0, S3RE_CLASS_DATA(0x69f8e8), S3RE_CLASS_DATA(0x664700),
 };
 extern const std::uintptr_t g_class_0x664728[] = {  // base class
-    S3RE_CLASS_DATA(0x69fb48), 0x0, 0x0, 0xffffffff, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::fileformats::CMapFile)), 0x0, 0x0, 0xffffffff, 0x0,
+    0x0,
 };
 extern const std::uintptr_t g_class_0x664740[] = {  // base classes
     S3RE_CLASS_DATA(0x664728),
@@ -3720,7 +3722,8 @@ extern const std::uintptr_t g_class_0x664748[] = {  // class hierarchy
     0, 0, 1, S3RE_CLASS_DATA(0x664740),
 };
 extern const std::uintptr_t g_class_0x664758[] = {  // complete object locator
-    0, 0x0, 0x0, S3RE_CLASS_DATA(0x69fb48), S3RE_CLASS_DATA(0x664748),
+    0, 0x0, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::fileformats::CMapFile)),
+    S3RE_CLASS_DATA(0x664748),
 };
 extern const std::uintptr_t g_class_0x664770[] = {  // base class
     S3RE_CLASS_DATA(0x69fb68), 0x2, 0x0, 0xffffffff, 0x0, 0x0,
@@ -8868,10 +8871,6 @@ std::uintptr_t g_class_0x69f8e8[] = {  // type descriptor .?AVCEventFile@@
 std::uintptr_t g_class_0x69f908[] = {  // type descriptor .PAVCFileNotFound@Win32@@
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x5641502e, 0x6c694643, 0x746f4e65,
     0x6e756f46, 0x69574064, 0x4032336e, 0x00000040,
-};
-std::uintptr_t g_class_0x69fb48[] = {  // type descriptor .?AVCMapFile@Dirk@@
-    reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x70614d43, 0x656c6946,
-    0x72694440, 0x0040406b,
 };
 std::uintptr_t g_class_0x69fb68[] = {  // type descriptor .?AV?$WCSkipListBase@V?$WCSkipListDictKeyVal@IH@@@@
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x4357243f, 0x70696b53,

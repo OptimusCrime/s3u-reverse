@@ -356,7 +356,7 @@ Order:
 1. **Small roots outside CObject**, one hierarchy per batch or several
    small ones together: PaintLib (pilot done: CDataSource/CFileSource;
    batch vc2 done: CBmp/CAnyBmp, CPicDecoder/CPNGDecoder; batch vc3
-   done: the type descriptor rule of section 4 and CTextException), Dirk::CMapFile, CRequestType, the Lobby /
+   done: the type descriptor rule of section 4 and CTextException), Dirk::CMapFile (batch vc4 done), CRequestType, the Lobby /
    LobbyClient records, the AI's BLACK_BOARD_AGENT (11 subclasses), then
    Lobby::CLMGeneric (24 message classes). About 8-10 batches.
 2. **CObject's subtree (85 classes), via an intermediate step** (one
@@ -538,6 +538,67 @@ tests no longer stub CDataSource's constructor and destructor (section
   (1803 valid cases), 0 mismatches, all covered. No spec needed a change.
 - Measure: virtual classes 6 -> 7 of 470; ordinary C++ 83.82 % -> 83.83 % (unrounded 83.819 -> 83.826)
   (8511 -> 8515 of 10154 -> 10158).
+
+## Batch vc4 (2026-12-21): Dirk::CMapFile
+
+- CMapFile (vtable 0x658770, one slot: the deleting destructor 0x4a5b20)
+  has `explicit CMapFile(std::uint32_t rethrow)` (0x4a5a70) and `virtual
+  ~CMapFile() noexcept(false)` (0x4a5b50) as members (map_file_io.cpp);
+  `CMapFile_Construct` is placement new, `CMapFile_Destruct` the qualified
+  destructor; its `Virtual()` view (`DestructorVirtuals`) is gone. The
+  hooked deleting destructor stays the generic one in
+  msvc6/deleting_destructors.cpp (it calls the hooked destructor through
+  `S3RE_CALL`, the original's flag logic), as section 1 says.
+- **Members with their own vtables stay plain data (added 2026-12-21).**
+  The two Watcom dictionaries (`SkipListDict`, vtable words for
+  WCValSkipListDict / WCSkipListBase / WCExcept) and the stream's
+  `Win32::CFile` (`CWin32Handle`, CObject's subtree) are members without
+  constructors or destructors: the CMapFile constructor and destructor
+  bodies keep storing those members' vtable words, which count as sites of
+  *their* classes, not of CMapFile. A member that is itself a real class
+  would be constructed and destroyed by C++ around the body, so such
+  members convert only together with (or after) their own class.
+- **Known difference, unchanged (added 2026-12-21).** The original's
+  constructor and destructor have EH frames (fs:0, states 3/4/...) that
+  destroy the already-built members (stream, path, dictionaries) when
+  something throws in between (e.g. Close in the destructor). Ours had no
+  such frame before and has none now, because the members are plain data;
+  the frames come by themselves once the members are real classes with
+  destructors. Only matters for a throwing Close / dictionary constructor.
+- **The constructor argument in a member's allocator byte** (the path's
+  `allocator` = the low byte of `rethrow`, the argument's stack slot,
+  docs/reimplementation_notes.md) is an ordinary assignment in the
+  constructor body: nothing special for real classes.
+- **Deleting through slot 0 (added 2026-12-21).** `DeleteOwned`
+  (ui/dialog_destruction.h) is `delete object` for a polymorphic class
+  (`if constexpr (std::is_polymorphic_v<Object>)`) and the view's slot 0
+  otherwise, so it follows each class's conversion without edits; the
+  `framework::DestructorOf(p).DeletingDestructor(1)` sites of a converted
+  class become `delete p;` (the null check included). Both compile to the
+  same machine code as before (code_diff: unchanged), and tests that plant
+  a fake vtable keep working (a virtual call through the object's word).
+- **Callers keep the hooked constructor and destructor** (`file->Construct(0)`,
+  `file->Destruct()`, `S3RE_CALL` members): the stack objects of
+  CLogicThread_SaveGame, ReadSaveSlotInfo, the save list and the map list
+  are built and destroyed explicitly inside hand-mirrored `__try` frames
+  and are now `msvc6::ObjectBytes<CMapFile>`; the heap ones are allocated
+  with the game's or the CRT's operator new through `S3RE_CALL` (test
+  stubs). Turning them into `new CMapFile(0)` / C++ locals is left for
+  stage 4's later sweeps (each needs its frame checked against the
+  original's EH states).
+- Evidence: builds rc=0, no new warnings (no C4717); `inventory.py check`
+  0 errors. `code_diff.py`: 2 changed (CMapFile_Construct / _Destruct, now
+  the members inlined), 2 new (`??1CMapFile`, `??_E`); nothing else
+  changed (DeleteOwned, GameSettings_DeleteMapFile / _Reset, the
+  ObjectBytes locals compile as before). `select_checks.py`: save.
+  In-process (`ctp.sh`): 154 run, 154 passed (wanted 153); by name
+  DeletingDestructors, CrtRtti, VtableTables: 7/7. Emulator `--changed`:
+  CMapFile_Construct, CMapFile_Destruct, 0 mismatches, all covered; by name
+  with `--full`: the same two, ScalarDeletingDestructor_4a5b20,
+  GameSettings_DeleteMapFile, 0 mismatches, all covered. No spec needed a
+  change.
+- Measure: virtual classes 7 -> 8 of 470; ordinary C++ 83.826 % -> 83.829 %
+  (8515/10158 -> 8517/10160); views 520 -> 518 calls of 40 -> 39 functions.
 
 ## Open questions for the user
 

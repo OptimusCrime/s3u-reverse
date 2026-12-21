@@ -78,6 +78,7 @@
 #include <windows.h>
 
 #include <cstring>
+#include <new>
 
 namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
@@ -199,25 +200,6 @@ std::uint8_t* NewTempBuffer(std::uint32_t size, std::int32_t line) {
 
 }  // namespace
 
-// Purpose: sets up an empty map or savegame file object (the menus and the
-// savegame code create one before opening a file).
-CMapFile* __fastcall CMapFile_Construct(CMapFile* self, void* /*edx*/, std::uint32_t rethrow) {
-    self->memory_only = 0;
-    self->open = 0;
-    S3RE_CALL(kStreamConstruct, CMapFileStream_Construct)(&self->stream, nullptr, rethrow);
-    self->path.allocator = static_cast<std::uint8_t>(rethrow);  // the argument's stack slot
-    self->path.ptr = nullptr;
-    self->path.len = 0;
-    self->path.res = 0;
-    watcom::SkipListOf(&self->chunks)->Construct(kDictMaxLevels, kDictProbability, 0);
-    self->chunks.vtable = vtables::kChunkDict;
-    watcom::SkipListOf(&self->references)->Construct(kDictMaxLevels, kDictProbability, 0);
-    self->references.vtable = vtables::kReferenceDict;
-    self->checksum = 0;
-    self->vtable = vtables::kCMapFile;
-    return self;
-}
-
 namespace {
 
 // The destruction of one dictionary (0x4a5b8d..0x4a5bb7, 0x4a5bbd..0x4a5be4).
@@ -231,18 +213,50 @@ void DestroyDict(SkipListDict* dict, std::uint32_t baseVtable) {
 
 }  // namespace
 
+namespace fileformats {
+
+// The constructor (0x4a5a70).
+CMapFile::CMapFile(std::uint32_t rethrow) {
+    S3RE_ORIGINAL_VTABLE(this, kCMapFile);
+    memory_only = 0;
+    open = 0;
+    S3RE_CALL(kStreamConstruct, CMapFileStream_Construct)(&stream, nullptr, rethrow);
+    path.allocator = static_cast<std::uint8_t>(rethrow);  // the argument's stack slot
+    path.ptr = nullptr;
+    path.len = 0;
+    path.res = 0;
+    watcom::SkipListOf(&chunks)->Construct(kDictMaxLevels, kDictProbability, 0);
+    chunks.vtable = vtables::kChunkDict;
+    watcom::SkipListOf(&references)->Construct(kDictMaxLevels, kDictProbability, 0);
+    references.vtable = vtables::kReferenceDict;
+    checksum = 0;
+}
+
+// The destructor (0x4a5b50).
+CMapFile::~CMapFile() noexcept(false) {
+    S3RE_ORIGINAL_VTABLE(this, kCMapFile);
+    if (open != 0) {
+        // Through its S3.EXE address (our Close, hooked there).
+        Close();
+    }
+    DestroyDict(&references, vtables::kReferenceSkipListBase);
+    DestroyDict(&chunks, vtables::kChunkSkipListBase);
+    msvc6::String_Destroy(&path, nullptr);
+    stream.file.Destroy();
+}
+
+}  // namespace fileformats
+
+// Purpose: sets up an empty map or savegame file object (the menus and the
+// savegame code create one before opening a file).
+CMapFile* __fastcall CMapFile_Construct(CMapFile* self, void* /*edx*/, std::uint32_t rethrow) {
+    return ::new (self) CMapFile(rethrow);
+}
+
 // Purpose: destroys a map or savegame file object (closing the file if it
 // is still open); every CMapFile ends here.
 void __fastcall CMapFile_Destruct(CMapFile* self, void* /*edx*/) {
-    self->vtable = vtables::kCMapFile;
-    if (self->open != 0) {
-        // Through its S3.EXE address (our Close, hooked there).
-        self->Close();
-    }
-    DestroyDict(&self->references, vtables::kReferenceSkipListBase);
-    DestroyDict(&self->chunks, vtables::kChunkSkipListBase);
-    msvc6::String_Destroy(&self->path, nullptr);
-    self->stream.file.Destroy();
+    self->CMapFile::~CMapFile();
 }
 
 // Purpose: opens a map or savegame for reading (checking its file type and
