@@ -1,6 +1,6 @@
 {
   "_comment": "The project's milestones, edited by hand. tools/progress.py copies them into docs/progress-data.js (the Roadmap section of docs/progress.html) and into README.md between the roadmap markers. status: done, current, next or planned. tab (optional): the tab of docs/progress.html that belongs to the milestone (overview, reversing, ordinary, history); the page opens on the current milestone's tab. Keep each summary to one or two sentences; details belong in LOGBOOK.md and docs/todo/.",
-  "updated": "2026-12-11",
+  "updated": "2026-12-21",
   "phases": [
     {
       "title": "Phase 1: Windows, inside the original game",
@@ -52,9 +52,19 @@
         },
         {
           "title": "Our own classes and calls",
+          "status": "done",
+          "summary": "Direct calls instead of original addresses, our own vtables and globals, the compiler stubs as ordinary C++: with S3.EXE's memory made inaccessible, replays, savegames, random maps and menus are identical to the original (December 2026)."
+        },
+        {
+          "title": "Ordinary C++",
           "status": "current",
           "tab": "ordinary",
-          "summary": "Direct calls instead of original addresses, our own vtables and globals, the compiler stubs as ordinary C++: no fixed addresses left, ready for Phase 2."
+          "summary": "No access by address left: typed fields, calls and classes instead of casts and numbers; real C++ virtual classes as a sub-goal (docs/virtual_classes_plan.md)."
+        },
+        {
+          "title": "64-bit build",
+          "status": "next",
+          "summary": "The standalone executable built and checked as a 64-bit program, after the ordinary C++ stage."
         }
       ]
     },
