@@ -163,7 +163,7 @@ void ResetPlayer(CGameData* world, std::uint32_t p) {
 // marked free, the player records set to their starting values, the
 // offset, reciprocal and statistics tables computed.
 CGameData* __fastcall CGameData_Construct(CGameData* self, void*) {
-    reinterpret_cast<framework::CObject*>(self)->Construct();
+    self->CObject::Construct();
     S3RE_CALL(kMapEffectsConstruct, MapEffects_Construct)(
         &self->map_effects, nullptr);
     self->vtable = vtables::kCGameData;

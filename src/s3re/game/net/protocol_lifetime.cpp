@@ -432,7 +432,7 @@ void __fastcall Lobby_CPlayerIndex_Answer(PlayerIndex* entry, void* edx, framewo
 s3re::game::lobby_protocol::LobbyProtocol* __fastcall Lobby_CLobbyProtocol_Construct(LobbyProtocol* p, void* edx, framework::MessageHandlerVirtuals* a, std::uint32_t b,
                                                         std::uint32_t c) {
     static_cast<void>(edx);
-    reinterpret_cast<framework::CObject*>(p)->Construct();
+    p->CObject::Construct();
     S3RE_CALL(kResetRecord, Lobby_ResetRecord_603ef0)(p->record, nullptr);
     watcom::VectorBase& index = p->players;
     index.unk04 = 0;
@@ -479,7 +479,7 @@ void __fastcall Lobby_CLobbyProtocol_Destroy(LobbyProtocol* p, void* edx) {
         DestroyEntries(&index);
     }
     index.vtable = vtables::kWCExcept;
-    reinterpret_cast<framework::CObject*>(p)->Destroy();
+    p->CObject::Destroy();
 }
 
 // Purpose: the size of a lobby message block's data, checked to fit the

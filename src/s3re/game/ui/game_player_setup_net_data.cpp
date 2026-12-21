@@ -92,7 +92,6 @@ constexpr std::size_t kMessageBytes = 0x18;                  // the CLMPlayerdat
 
 using Member0 = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
-using Member3 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c);
 
 std::uint32_t Ptr(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 
@@ -139,10 +138,7 @@ void CopyFields(DirkPlayer* setup, framework::CLMGeneric* message) {
 void ReadInto(DirkPlayer* setup) {
     std::uint32_t size = kDataBytes;
     std::uint8_t data[kDataBytes];
-    void* const player = setup->net_player;
-    const auto vtable = *static_cast<const std::uintptr_t*>(player);
-    reinterpret_cast<Member3>(*reinterpret_cast<const std::uintptr_t*>(vtable + kSlotGetPlayerData))(
-        player, nullptr, Ptr(data), Ptr(&size), 0);
+    setup->net_player->Virtual().GetPlayerData(data, &size, 0);  // slot 2 (kSlotGetPlayerData)
     if (size == 0) {
         return;
     }

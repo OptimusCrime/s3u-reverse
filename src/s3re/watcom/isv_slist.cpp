@@ -45,7 +45,6 @@ namespace s3re::watcom {
 
 constexpr std::uint32_t kPastEnd = 2;
 constexpr std::uint32_t kLinkBytes = 8;
-constexpr std::uint32_t kSlotDestroyLink = 0x04;
 
 using FindFn = SLink*(__fastcall*)(IsvSList* self, void* edx, std::int32_t index);
 using ClearFn = std::uint32_t(__fastcall*)(IsvSList* self, void* edx);
@@ -142,9 +141,7 @@ std::uint32_t __fastcall WCIsvSListBase_ClearAndDestroy(IsvSList* self, void* /*
     SLink* link = next(self, nullptr, nullptr, 1);
     while (link != nullptr) {
         SLink* const following = next(self, nullptr, link, 0);
-        using DestroyFn = void(__fastcall*)(IsvSList* self, void* edx, SLink* link);
-        const auto* const vtable = reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(self->vtable));
-        (*reinterpret_cast<DestroyFn const*>(vtable + kSlotDestroyLink))(self, nullptr, link);
+        self->Virtual().DestroyLink(link);  // slot 1 (+0x04)
         link = following;
     }
     return self->Clear();

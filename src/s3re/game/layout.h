@@ -25,6 +25,7 @@
 #pragma once
 
 #include "game/class_types.h"
+#include "game/framework/object.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -669,8 +670,11 @@ struct Ring1000Indices {
 };
 
 // ---------------------------------------------------------------- CGameData
-struct CGameDataFields {
-    std::uint32_t vtable;                                   // 0x0000000 0x658c18
+// RTTI base: Win32::CObject (re/classes.json; the constructor 0x4fc990
+// calls CObject's 0x610320 first, the destructor 0x4fce80 CObject's
+// 0x610330 last).
+struct CGameDataFields : framework::CObject {
+    // vtable                                               // 0x0000000 (CObject's) 0x658c18
     std::int32_t statistics_kernel[13];                     // 0x0000004
     std::uint8_t statistics[kPlayers][kGoodsTypes][256];    // 0x0000038 ProdStatArray
     std::uint16_t chart[256];                               // 0x002d038 (UI) the smoothed statistics curve (BuildStatisticsChart)

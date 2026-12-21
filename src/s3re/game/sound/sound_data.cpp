@@ -648,7 +648,7 @@ void __fastcall CSoundData_ReleaseBuffers(sound::CSoundData* self, void* /*edx*/
     }
     watcom::SkipListOf(&sound->effects)->Clear();
     if (sound->primary != nullptr) {
-        reinterpret_cast<framework::SoundBufferVirtuals*>(sound->primary)->Release();
+        sound->primary->Virtual().Release();
     }
 }
 

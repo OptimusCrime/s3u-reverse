@@ -137,9 +137,11 @@ static_assert(sizeof(PlayerIndex) == 12);
 
 constexpr std::size_t kMessageIds = 256;
 
-// Lobby::CLobbyProtocol (0x854 bytes; a Win32::CObject).
-struct LobbyProtocol {
-    std::uint32_t vtable;                  // +0x000
+// Lobby::CLobbyProtocol (0x854 bytes). RTTI base: Win32::CObject
+// (re/classes.json; the constructor 0x606e00 calls CObject's 0x610320
+// first).
+struct LobbyProtocol : framework::CObject {
+    // vtable                                 +0x000 (CObject's)
     std::uint8_t record[0x1c];             // +0x004 (reset by 0x603ef0)
     watcom::ValueVector<PlayerIndex> players;            // +0x020 WCValOrderedVector<CPlayerIndex>, sorted by key
     framework::MessageHandlerVirtuals* listener;                // +0x03c the message handler (Lobby::CLMMessageHandler)

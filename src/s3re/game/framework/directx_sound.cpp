@@ -207,7 +207,7 @@ S3RE_HOOK(0x005c1da0, DirectX_CDirectSound_Disconnect,decltype(&DirectX_CDirectS
 // Purpose: releases the DirectSound object (after the subclass released
 // its buffers).
 void __fastcall DirectX_CDirectSound_Disconnect(framework::CDirectSound* self, void* /*edx*/) {
-    reinterpret_cast<framework::DirectSoundVirtuals*>(self)->ReleaseBuffers();
+    self->Virtual().ReleaseBuffers();
     ComRelease(self->sound);
     self->sound = nullptr;
 }
@@ -372,7 +372,7 @@ S3RE_HOOK(0x005c2000, DirectX_CDirectSoundBuffer_CheckResult, decltype(&DirectX_
 std::int32_t __fastcall DirectX_CDirectSoundBuffer_CheckResult(framework::CDirectSoundBuffer* self, void* /*edx*/, std::int32_t hr,
                                                                const char* where) {
     if (hr == kBufferLost) {
-        reinterpret_cast<framework::SoundBufferVirtuals*>(self)->RestoreAll();
+        self->Virtual().RestoreAll();
         return hr;
     }
     return static_cast<std::int32_t>(DirectX_CheckDSResult(&self->buffer, nullptr, hr, where));

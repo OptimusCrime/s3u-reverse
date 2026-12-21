@@ -7,6 +7,7 @@
 // headers can include it. Every struct is packed and checked.
 
 #include "watcom/isv_slist.h"
+#include "game/framework/object.h"
 #include "game/class_types.h"
 #include "game/framework/virtuals.h"
 
@@ -17,18 +18,6 @@ namespace s3re::game::framework {
 
 #pragma pack(push, 1)
 
-// Win32::CObject: the root class (vtable only).
-struct CObject {
-    std::uint32_t vtable;  // +0x00
-
-    // <generated methods: python tools/class_methods.py gen>
-    s3re::game::framework::CObject* Construct();
-    void* CopyConstruct(const void* other);
-    s3re::game::framework::CObject* DeletingDestroy(std::uint32_t flags);
-    void Destroy();
-    // </generated methods>
-};
-static_assert(sizeof(CObject) == 4);
 
 // A Windows HANDLE (<windows.h>: typedef void* HANDLE; this header is free
 // of <windows.h>, win32_classes.cpp checks that the types agree).
@@ -369,6 +358,5 @@ inline std::int32_t& Vtordisp(const std::int32_t* const* vbptr, int entry) {
 #include "game/framework/thread_methods.h"
 #include "game/framework/game_thread_methods.h"
 #include "game/framework/game_draw_thread_methods.h"
-#include "game/framework/object_methods.h"
 #include "game/framework/messaged_thread_methods.h"
 #include "game/framework/waitable_bag_methods.h"

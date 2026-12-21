@@ -82,8 +82,6 @@ constexpr std::int32_t kWasStillDrawing = static_cast<std::int32_t>(0x8876021c);
 constexpr std::uint32_t kDDBltWaitAsync = 0x01000200;  // raw-ok: DDBLT flag bits, not an offset
 constexpr std::uintptr_t kDirectDrawExceptionCtor = 0x005be180;
 constexpr std::uint32_t kDDBltFastWait = 0x10;
-// CDirectDraw slot 3 (byte offset 0xc): restores the lost surfaces.
-constexpr std::uint32_t kOwnerRestoreSurfaces = 0x0c;
 // The game's DirectDraw/DirectPlay exception objects are 0x20 bytes.
 constexpr std::uint32_t kGameExceptionBytes = 0x20;
 constexpr std::uintptr_t kDirectPlayExceptionCtor = 0x005bfdb0;
@@ -176,9 +174,7 @@ S3RE_HOOK(0x005bf2e0, DirectX_CSimpleSurface_CheckResult, decltype(&DirectX_CSim
 // DirectDraw exception.
 std::int32_t __fastcall DirectX_CSimpleSurface_CheckResult(framework::CSimpleSurface* self, void* /*edx*/, std::int32_t hr, const char* where) {
     if (hr == kSurfaceLost) {
-        void* owner = self->owner;
-        using Fn = void(__fastcall*)(void* self, void* edx);
-        (*reinterpret_cast<Fn*>(*static_cast<std::uint8_t**>(owner) + kOwnerRestoreSurfaces))(owner, nullptr);
+        self->owner->Virtual().RestoreLostSurfaces();  // CDirectDraw's slot 3 (+0x0c)
         return hr;
     }
     DirectX_ThrowIfDDFailed(hr, where);

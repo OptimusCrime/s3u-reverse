@@ -442,6 +442,8 @@ struct CDirectSound {
     std::uint32_t vtable;  // +0x00
     void* sound;           // +0x04 IDirectSound* (0 until Connect)
 
+    DirectSoundVirtuals& Virtual() { return *reinterpret_cast<DirectSoundVirtuals*>(this); }
+
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Connect(const void* device);
     void* Construct();
@@ -461,6 +463,8 @@ struct CDirectSoundBuffer {
     std::uint32_t vtable;       // +0x00
     void* buffer;               // +0x04 IDirectSoundBuffer* (0 until created)
     std::uint32_t createFlags;  // +0x08 DSBCAPS flags or'ed into the buffer description
+
+    SoundBufferVirtuals& Virtual() { return *reinterpret_cast<SoundBufferVirtuals*>(this); }
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::framework::CDirectSoundBuffer* Assign(const s3re::game::framework::CDirectSoundBuffer* other);

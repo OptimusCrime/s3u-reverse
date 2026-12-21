@@ -143,7 +143,7 @@ S3RE_HOOK(0x00550a30, CComputerPlayer_Init, ComputerPlayerInitFn, Original_CComp
 // player drops out of a network game).
 ComputerPlayer* __fastcall CComputerPlayer_Construct(ComputerPlayer* self, void* /*edx*/, s3re::game::CGameData* world,
                                                      s3re::game::MessageQueue* queue, std::uint32_t player, std::uint32_t first) {
-    reinterpret_cast<framework::CObject*>(self)->Construct();
+    self->CObject::Construct();
     self->world = world;
     self->message_queue = queue;
     self->steps = 0;

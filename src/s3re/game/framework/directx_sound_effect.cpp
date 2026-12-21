@@ -483,7 +483,7 @@ S3RE_HOOK(0x005c2ce0, DirectX_CSoundEffect_Unload, decltype(&DirectX_CSoundEffec
 std::uint32_t __fastcall DirectX_CSoundEffect_Unload(framework::CSoundEffect* self, void* /*edx*/) {
     CSoundEffect* const effect = self;
     effect->duplicates.Clear();
-    std::uint32_t result = reinterpret_cast<framework::SoundBufferVirtuals&>(effect->master).Release();
+    std::uint32_t result = effect->master.Virtual().Release();
     if (effect->file != nullptr) {
         result = effect->file->Virtual().DeletingDestructor(1);
     }
@@ -525,7 +525,7 @@ std::uint32_t __fastcall DirectX_CSoundEffect_Restore(framework::CSoundEffect* s
     StartIterator(&iter, effect);
     effect->file->Virtual().Open();
     std::uint8_t* const block = ReadSample(effect, kLineRestoreBlock);
-    reinterpret_cast<framework::SoundBufferVirtuals&>(effect->master).Restore();
+    effect->master.Virtual().Restore();
     LockedParts parts{nullptr, 0, nullptr, 0};  // uninitialized in the original
     LockBuffer(&effect->master, effect->bytes, &parts);
     CopyIntoParts(parts, block);
@@ -533,7 +533,7 @@ std::uint32_t __fastcall DirectX_CSoundEffect_Restore(framework::CSoundEffect* s
     while (Next(&iter)) {
         {
             CurrentCopy copy(&iter);
-            reinterpret_cast<framework::SoundBufferVirtuals*>(copy.get())->Restore();
+            copy.get()->Virtual().Restore();
         }
         const std::uint32_t bytes = effect->bytes;
         {
@@ -652,7 +652,7 @@ std::uint32_t __fastcall DirectX_CDirectSound_RestoreIfActive(framework::CDirect
     if (!ApplicationActive()) {
         framework::ThrowAppNotActive();
     }
-    return reinterpret_cast<framework::DirectSoundVirtuals*>(self)->RestoreBuffers();
+    return self->Virtual().RestoreBuffers();
 }
 
 using EffectDuplicateFn = decltype(&DirectX_CSoundEffectBuffer_DuplicateInto);

@@ -305,7 +305,7 @@ CLASSES = [
           "watcom/isv_slist_methods.h"),
     Class("SkipNonTempBase", "WCSkipNonTempBase", "s3re::watcom", "watcom/skip_list.h",
           "watcom/skip_list_methods.h"),
-    Class("CObject", "Win32_CObject", "s3re::game::framework", "game/framework/thread_layout.h",
+    Class("CObject", "Win32_CObject", "s3re::game::framework", "game/framework/object.h",
           "game/framework/object_methods.h"),
     Class("CMessagedThread", "Win32_CMessagedThread", "s3re::game::framework", "game/framework/thread_layout.h",
           "game/framework/messaged_thread_methods.h"),

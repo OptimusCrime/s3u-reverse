@@ -33,7 +33,7 @@ S3RE_HOOK(0x004fce60, CGameData_DeletingDestroy, WorldDeletingDestructorFn, Orig
 // Purpose: Destructor of the world object (when a game ends).
 void __fastcall CGameData_Destroy(CGameData* self, void*) {
     self->vtable = vtables::kCGameData;
-    reinterpret_cast<framework::CObject*>(self)->Destroy();  // Win32::CObject::~CObject
+    self->CObject::Destroy();  // Win32::CObject::~CObject
 }
 
 // Purpose: The compiler-generated "delete this world" entry of its vtable.

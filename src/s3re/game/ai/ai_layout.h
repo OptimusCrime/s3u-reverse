@@ -252,8 +252,10 @@ constexpr std::size_t kActiveNoteSlots = 100;
 constexpr std::size_t kDoomedNoteSlots = 50;
 constexpr std::size_t kAgentKinds = 11;
 
-struct ComputerPlayer {
-    std::uint32_t vtable;                              // 0x000 0x65a530
+// RTTI base: Win32::CObject (re/classes.json; the constructor 0x550900
+// calls CObject's 0x610320 first).
+struct ComputerPlayer : framework::CObject {
+    // vtable                                          // 0x000 (CObject's) 0x65a530
     std::uint16_t root_notes[kRootNoteSlots];          // 0x004 notes without a parent
     std::uint16_t root_note_count;                     // 0x0cc
     std::uint16_t pending_notes[kPendingNoteSlots];    // 0x0ce new notes, handed to their handler by 0x5514c0

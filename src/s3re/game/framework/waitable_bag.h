@@ -93,19 +93,16 @@ void DestroyListBases(List* list, std::uint32_t valueVtable, std::uint32_t isvVt
 
 // ~CWin32WaitableBag: deletes the objects the thread waited for.
 inline void DestroyWaitableBag(CWaitableBag* bag) {
-    using Member1 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
-    constexpr int kSlotDestroyLink = 1;
     PtrSList* const list = &bag->waitables;
     bag->vtable = vtables::kCWin32WaitableBag;
     list->vtable = vtables::kWaitablePtrSList;
     while (list->last != nullptr) {
-        const watcom::SLink* const link = list->Get(0);
+        watcom::SLink* const link = list->Get(0);
         if (link == nullptr) {
             continue;
         }
         auto* const waitable = static_cast<CWaitable*>(link->element);
-        const auto* const listVtable = reinterpret_cast<const Member1*>(static_cast<std::uintptr_t>(list->vtable));
-        listVtable[kSlotDestroyLink](list, nullptr, reinterpret_cast<std::uint32_t>(link));
+        list->Virtual().DestroyLink(link);  // slot 1 (+0x04)
         if (waitable != nullptr) {
             waitable->handle.Virtual().DeletingDestructor(1);
         }

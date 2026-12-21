@@ -754,7 +754,7 @@ void __fastcall CComputerPlayer_Destroy(ai::ComputerPlayer* self, void* /*edx*/)
     player->world = nullptr;
     player->message_queue = nullptr;
     CComputerPlayer_Shutdown(self, nullptr);
-    Win32_CObject_Destroy(reinterpret_cast<s3re::game::framework::CObject*>(self), nullptr);
+    Win32_CObject_Destroy(self, nullptr);
 }
 
 S3RE_HOOK(0x005509b0, CComputerPlayer_DeletingDestroy, decltype(&CComputerPlayer_DeletingDestroy), Original_CComputerPlayer_DeletingDestroy,

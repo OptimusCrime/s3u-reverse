@@ -554,6 +554,20 @@ Ranked by functions that become clean per unit of risk and work.
    CDirectDraw's slot-3 call in CheckResult (sweep 9); the other
    reinterpret_casts to CObject (ai_computer_player_init,
    game_data_ctor, world_object, protocol_lifetime: check RTTI first).
+   Sixth pass (2026-12-21): the last "self cast to CObject" casts gone,
+   each base from the RTTI list in re/classes.json and the constructor's
+   first call to CObject's 0x610320 in build/s3.asm: `CGameData`
+   (CGameDataFields : CObject; 0x4fc990 / 0x4fce80), `ai::ComputerPlayer`
+   (0x550900), `lobby_protocol::LobbyProtocol` (Lobby::CLobbyProtocol,
+   0x606e00). CObject moved to its own header `game/framework/object.h`
+   (thread_layout.h includes it; class_methods.py's CObject entry points
+   there) so that game/layout.h can derive CGameData from it without the
+   thread classes. Pitfall seen again: CGameData, ComputerPlayer and
+   LobbyProtocol have their own generated Construct / Destroy, so the
+   base's call is `self->CObject::Construct()` / `CObject::Destroy()`
+   (a plain `self->Construct()` in CGameData_Construct recursed; only the
+   direct-release build's C4717 showed it). 4 sites, 6 casts. Machine
+   code unchanged. Left in this family: none of the CObject ones.
 8. **Documented exceptions** for what the original's memory forces
    (allocator byte 54 functions, return address 7, API boundaries ~25):
    needs the user's decision on how `idiomatic.py` counts a named,
@@ -562,6 +576,44 @@ Ranked by functions that become clean per unit of risk and work.
 9. **View casts and vtable words -> real virtual classes**: 57
    functions, structural, class by class with the class tables
    (`classes.json`), the actual end goal of stage 4.
+   First pass (2026-12-21), the pattern for now: **every virtual call
+   goes through the class's own interface**: the `...Virtuals` struct
+   (game/framework/virtuals.h, watcom/isv_slist.h, ...) lists every slot
+   in order (check the slots in re/classes.json / msvc6/vtable_tables.cpp),
+   the class's struct has the one `Virtual()` view, and the object at the
+   call site is typed as its class (field, parameter, local), so the call
+   is `obj->Virtual().Method()`: no per-site cast to a `...Virtuals`, no
+   slot number, no hand-written member function type. Done:
+   CSimpleSurface::CheckResult calls `owner->Virtual().
+   RestoreLostSurfaces()` (CDirectDraw slot 3; `kOwnerRestoreSurfaces`
+   gone); CDirectSound and CDirectSoundBuffer got their `Virtual()` view
+   (DirectSoundVirtuals / SoundBufferVirtuals) and the 7 per-site casts
+   in directx_sound.cpp, directx_sound_effect.cpp, sound_data.cpp are
+   gone; WCIsvSListBase::ClearAndDestroy and DestroyWaitableBag call
+   `Virtual().DestroyLink(link)` (ListVirtuals slot 1) instead of a
+   slot-1 read of the vtable word; DirkPlayer's ReadInto calls
+   `net_player->Virtual().GetPlayerData(...)` (CPlayer slot 2, the
+   field was already `CPlayer*`). Measure (with sweep 7's sixth pass)
+   83.14 % -> 83.27 % (10128 functions, 8420 -> 8434 clean, casts 2244
+   -> 2224, untyped 217). **Why not yet real virtual classes** (methods
+   declared `virtual` in the class itself, no view): our constructors
+   store the original's vtable (`self->vtable = vtables::kX`), and a
+   polymorphic C++ class has no nameable vptr; a polymorphic class
+   derived from a non-polymorphic CObject would also put its vptr at +0
+   and move CObject to +4 (MSVC), so CObject and all its derived classes
+   would have to change at once. That needs a decision first: either
+   our constructors become real C++ constructors (the compiler's vtables
+   with the same slot order; in the injected build the original code
+   would then call through our vtables, whose RTTI locator at [-1] must
+   satisfy the original's dynamic_cast), or one documented "store the
+   vtable" idiom (sweep 8 style). Left for the view pattern: the per-site
+   casts listed by `cast_patterns.py --show "view cast"` whose object is
+   still a number or `void*` (g_directSound is `void*`: typing the global
+   touches the host's game_variables and the tests' fakes; the menu net
+   thread's player vectors hold numbers; paintlib's decoders; UdpSession
+   on lobby clients; the screen element helpers), and the slot calls of
+   `--show "vtable word"` (menu_net_thread_*, lobby_message_handler's
+   handler table, win32_app_destructors' DestroyLink with its EDI value).
 10. **vbtable reads -> real virtual bases**: 22 functions; after 9.
 
 ## Ceiling
