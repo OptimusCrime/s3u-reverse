@@ -357,7 +357,8 @@ Order:
    small ones together: PaintLib (pilot done: CDataSource/CFileSource;
    batch vc2 done: CBmp/CAnyBmp, CPicDecoder/CPNGDecoder; batch vc3
    done: the type descriptor rule of section 4 and CTextException), Dirk::CMapFile (batch vc4 done), CRequestType (batch vc5 done), the Lobby /
-   LobbyClient records, the AI's BLACK_BOARD_AGENT (11 subclasses), then
+   LobbyClient records (batch vc6: CPlayer done; CGroup next, Lobby::CMemoryBlock
+   with Lobby::CLMGeneric, CPrivateChat after its members, see vc6), the AI's BLACK_BOARD_AGENT (11 subclasses), then
    Lobby::CLMGeneric (24 message classes). About 8-10 batches.
 2. **CObject's subtree (85 classes), via an intermediate step** (one
    batch, mechanical): CObject becomes polymorphic (`virtual ~CObject()
@@ -640,6 +641,102 @@ tests no longer stub CDataSource's constructor and destructor (section
   _ScalarDeletingDestructor, 0 mismatches, all covered. No spec changed.
 - Measure: virtual classes 8 -> 9 of 470; ordinary C++ 83.829 % -> 83.834 %
   (8517/10160 -> 8520/10163); views 518 -> 514 calls.
+
+## Batch vc6 (2026-12-21): LobbyClient::CPlayer
+
+- CPlayer (vtable 0x65d230, one slot: the deleting destructor 0x5d9ea0) has
+  its four constructors (0x5d9e20, 0x5d9ec0 with an id, 0x5d9f40 from its
+  fields, 0x5da0a0 the copy) and `virtual ~CPlayer() noexcept(false)`
+  (0x5da200) as members (lobby_client_objects.cpp,
+  lobby_player_records.cpp). The hooked deleting destructor stays the
+  generic one (msvc6/deleting_destructors.cpp: the destructor through its
+  S3.EXE address, as CMapFile's).
+- **Where the original stores the vtable matters when a constructor throws
+  (added 2026-12-21).** A C++ constructor stores the vptr before its body;
+  MSVC 6's CPlayer and CGroup constructors store it late (CPlayer: last;
+  CGroup(): before its final Clear, CGroup(full): before the data block,
+  CGroup(copy): last). The in-process tests throw from callees in the
+  middle (LobbyPlayerRecords: "CPlayer_ConstructFull case 11 (throw at 1)",
+  LobbyGroup: "CGroup_Construct case 4 (throw at 2)"): the original leaves
+  the old word at +0, ours had the vtable there (+0x40 in the test's
+  buffer: 0x30 / 0x38, the low bytes of 0x65d230 / 0x65d238). vc5's
+  CRequestType has the same order change, but nothing between its stores
+  can throw. Fix for constructors whose original stores the vtable after
+  its last call that can throw: the hooked constructor runs the placement
+  new through `msvc6::ConstructKeepingVtableWordOnThrow` (msvc6/
+  virtual_class.h; injected build only), which puts the old word back when
+  the constructor throws. A constructor whose original stores it earlier
+  (CGroup() and CGroup(full)) needs the word kept only for throws before
+  that point: not built yet (see CGroup below).
+- **The by-value argument of a hooked constructor (added 2026-12-21).**
+  CPlayer(id, clan, name, text, CSocketAddress address, unk50) copies from
+  its by-value address and destroys it afterwards in the argument's own
+  stack slot. The hooked function keeps the original's signature, finds the
+  slot (`_AddressOfReturnAddress`) and passes the member constructor a
+  pointer to it; it destroys the parameter after the placement new, as the
+  original after its body. The member constructor's signature is ours.
+- **A class that is a member of a class not yet converted (added
+  2026-12-21).** Such a member would give its container an implicit
+  constructor and destructor (C++ would build and destroy it), so it is
+  `msvc6::ObjectBytes<X>` until the container converts: CPrivateChat's
+  partner (+0x120). Its accesses become `->` and `.get()`; the bytes and the
+  container's layout are unchanged, and the container stays trivially
+  constructible (the `lobby::PrivateChat` locals of lobby_add_group.cpp and
+  lobby_chat_received.cpp are untouched). The original's CPlayer locals
+  built and destroyed through the hooked functions (20 locals and 3 frame
+  struct members) are ObjectBytes too, with the same `{}` (zeroed) or no
+  initializer as before. A small script did the renaming; every slip is a
+  compile error (ObjectBytes has no fields and doesn't convert to `X*`;
+  a `const X&` parameter needs `*object.get()`).
+- **Copy assignment is deleted (added 2026-12-21)** on classes whose
+  original operator= is a hooked function (CPlayer's 0x5da500): the
+  implicit one of a polymorphic class doesn't copy the vptr, so a struct
+  assignment that used to copy the vtable word would change silently; with
+  `= delete` the compiler lists such sites (there were none).
+- Evidence: builds rc=0, no new warnings (no C4717); `inventory.py check` 0
+  errors. `code_diff.py`: 13 changed, 8 really (CPlayer_Construct /
+  _ConstructWithId / _ConstructFull / _Copy / _Destroy and BuildPlayer: the
+  members; OnGroupMessage (lobby_chat_received.cpp) and AddPlayer
+  (lobby_group_players.cpp), whose CPlayer locals are ObjectBytes: other
+  inlining and frame layout, an EH frame in OnGroupMessage, a 16-byte
+  aligned frame in AddPlayer), 5 only moved, 5 new (the members, `??_E`).
+  `select_checks.py`: lobby, lobbypatch, lobbygame. In-process (`ctp.sh`):
+  229 run, 229 passed (wanted 226). Emulator: `--changed` CPlayer_Construct /
+  _ConstructWithId / _ConstructFull / _Copy, 0 mismatches, all covered; by
+  name with `--full`: those four, CPlayer_Destroy and
+  ScalarDeletingDestructor_5d9ea0, 0 mismatches, all covered. No spec
+  changed. OnGroupMessage and AddPlayer have no spec of their own (inner
+  helpers); their in-process tests passed.
+- Measure: virtual classes 9 -> 10 of 470; ordinary C++ 83.834 % -> 83.846 %
+  (8520/10163 -> 8528/10171).
+- **CGroup left out (2026-12-21), for the next batch.** Converted the same
+  way (41 locals and frame members, CLobbyManager's twelve groups,
+  MenuSharedData's lobby_group, CPrivateChat's group as ObjectBytes; a
+  pointer to member `&CLobbyManager::group13c` gets the ObjectBytes type;
+  `(local.Elements() + b)->Virtual().DeletingDestructor(0)` in
+  lobby_manager_members.cpp becomes `->~Group()`), it built and its
+  emulator specs passed (15 specs, `--changed`), but two in-process tests
+  failed: LobbyGroup_MatchOriginal (the vtable word after a throw in
+  CGroup(), above) and LobbyChatReceived_MatchOriginal ("chat handler case
+  10": the original throws, ours doesn't; the logs part after a CGroup()
+  that allocates 0x348/0xb18/0x28/0xf0, i.e. our run builds a group where
+  the original allocates 0x21 bytes and throws). The second is not
+  explained yet, so CGroup was taken out. Next: the conditional
+  keep-the-word for CGroup() / CGroup(full) (keep it only for throws before
+  the original's store: e.g. the constructor's own unwind state, which
+  already tells whether the throw came from BuildGroup or from Clear), then
+  rerun LobbyChatReceived and read case 10.
+- **Lobby::CMemoryBlock left out (2026-12-21).** It is a member of
+  Lobby::CLMGeneric (+4), CLMMessageBlock (+4) and CGroup (+0xf0): 133
+  value uses of those containers and about 150 accesses `x.block.field`
+  would become ObjectBytes accesses, only to be undone when CLMGeneric
+  converts. Convert it together with Lobby::CLMGeneric (the 24 message
+  classes), where its containers become real classes too.
+- **CPrivateChat not yet (2026-12-21).** Its constructors build CGroup and
+  CPlayer explicitly at +4 / +0x120 through their S3.EXE addresses, with
+  the original's EH states, and specs probe those constructors as callees;
+  as a real class C++ would construct the members itself (direct calls, the
+  probes see nothing). It needs CGroup first and its own batch.
 
 ## Open questions for the user
 

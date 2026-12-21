@@ -216,15 +216,15 @@ std::int32_t OpenGame(const menus::CNetThread* thread) {
 
 // 0x461433..0x4614e4: the own lobby player's id and name, logged.
 std::uint32_t OwnLobbyPlayer(MenuSharedData* shared, String* name) {
-    lobby::Player player{};
+    msvc6::ObjectBytes<lobby::Player> player{};
     const std::uint32_t id =
-        S3RE_CALL(kPlayerId, ui::Folded_GetMember8)(shared->lobby_client->GetOwnPlayer(&player), nullptr);
-    player.Destroy();
+        S3RE_CALL(kPlayerId, ui::Folded_GetMember8)(shared->lobby_client->GetOwnPlayer(player.get()), nullptr);
+    player->Destroy();
     String text{};
-    lobby::Player* const owner = shared->lobby_client->GetOwnPlayer(&player);
+    lobby::Player* const owner = shared->lobby_client->GetOwnPlayer(player.get());
     Assign(name, S3RE_CALL(kPlayerName, GetMemberString1c)(owner, nullptr, &text));
     DestroyString(&text);
-    player.Destroy();
+    player->Destroy();
     GameDebugLog(texts::kNetClanCreate, id, TextOrEmpty(name));
     return id;
 }

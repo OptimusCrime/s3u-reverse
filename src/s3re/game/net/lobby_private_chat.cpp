@@ -109,7 +109,7 @@ s3re::game::lobby::PrivateChat* __fastcall LobbyClient_CPrivateChat_Construct(s3
     PrivateChat* const chat = self;
     chat->group.Construct();
     BuildPartner(chat,
-                 [chat] { chat->partner.Construct(); });
+                 [chat] { chat->partner->Construct(); });
     return Finish(chat, 0, 0, 0);
 }
 
@@ -124,7 +124,7 @@ s3re::game::lobby::PrivateChat* __fastcall LobbyClient_CPrivateChat_ConstructFro
     PrivateChat* const chat = self;
     chat->group.Copy(group);
     BuildPartner(chat, [chat, partner] {
-        chat->partner.Copy(partner);
+        chat->partner->Copy(partner);
     });
     return Finish(chat, 0, static_cast<std::uint8_t>(flag175), address);
 }
@@ -137,7 +137,7 @@ s3re::game::lobby::PrivateChat* __fastcall LobbyClient_CPrivateChat_ConstructWit
     PrivateChat* const chat = self;
     chat->group.Construct();
     BuildPartner(chat, [chat, id] {
-        chat->partner.ConstructWithId(id);
+        chat->partner->ConstructWithId(id);
     });
     return Finish(chat, 0, 0, 0);
 }
@@ -151,7 +151,7 @@ s3re::game::lobby::PrivateChat* __fastcall LobbyClient_CPrivateChat_Copy(lobby::
     const PrivateChat* const source = other;
     chat->group.Copy(&source->group);
     BuildPartner(chat, [chat, source] {
-        chat->partner.Copy(&source->partner);
+        chat->partner->Copy(source->partner.get());
     });
     return Finish(chat, source->flag174, source->flag175, source->address);
 }
@@ -164,7 +164,7 @@ void __fastcall LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat*
     PrivateChat* const chat = self;
     chat->vtable = vtables::kCPrivateChat;
     BuildPartner(chat,
-                 [chat] { chat->partner.Destroy(); });
+                 [chat] { chat->partner->Destroy(); });
     chat->group.Destroy();
 }
 
@@ -177,7 +177,7 @@ s3re::game::lobby::PrivateChat* __fastcall LobbyClient_CPrivateChat_Assign(lobby
     const PrivateChat* const source = other;
     if (chat != source) {
         chat->group.Assign(&source->group);
-        chat->partner.Assign(&source->partner);
+        chat->partner->Assign(source->partner.get());
         chat->flag174 = source->flag174;
         chat->flag175 = source->flag175;
         chat->address = source->address;
@@ -308,7 +308,7 @@ void Compare(test::Context& ctx, const Functions& ours, int cases) {
 // Wrong: the copy constructor leaves +0x175 out.
 PrivateChat* __fastcall WrongCopy(PrivateChat* self, void* /*edx*/, const PrivateChat* other) {
     self->group.Copy(&other->group);
-    self->partner.Copy(&other->partner);
+    self->partner->Copy(other->partner.get());
     return Finish(self, other->flag174, 0, other->address);
 }
 

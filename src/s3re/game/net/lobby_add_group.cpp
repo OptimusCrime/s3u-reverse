@@ -332,11 +332,11 @@ void OpenPrivateChat(Cleanups& c, LobbySession* session, s3re::game::lobby::Sock
 void HandleAddGroup(s3re::game::lobby::MessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message, const AddGroupHandler& h) {
     LobbySession* const session = self->Session();
     Cleanups c;
-    lobby::Player player{};
+    msvc6::ObjectBytes<lobby::Player> player{};
     lobby::Group group{};
     Guarded(c, [&] {
-        player.Construct();
-        c.Push(S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy), &player);
+        player->Construct();
+        c.Push(S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy), player.get());
         group.Construct();
         c.Push(S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy), &group);
         if (sender == session->server) {
@@ -346,12 +346,12 @@ void HandleAddGroup(s3re::game::lobby::MessageHandler* self, s3re::game::lobby::
                 AddTopLevel(c, session, message, h);
             }
         } else {
-            OpenPrivateChat(c, session, sender, message, h, &group, &player);
+            OpenPrivateChat(c, session, sender, message, h, &group, player.get());
         }
         c.Pop();
         group.Destroy();
         c.Pop();
-        player.Destroy();
+        player->Destroy();
     });
 }
 

@@ -62,6 +62,7 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "msvc6/virtual_class.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "msvc6/throw.h"
@@ -265,6 +266,32 @@ void CopyPlayerRest(Player* player, const Player* other) {
 
 // CLobbyClientError's constructor after the base: the description built
 // and dropped.
+// The copy constructor's strings and address (the name destroyed when the
+// rest throws).
+void CopyPlayerStrings(Player* player, const Player* source) {
+    MakeEmpty(&player->name, static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(source)));
+    CallAssignSubstr(&player->name, &source->name);
+    __try {
+        CopyPlayerRest(player, source);
+    } __finally {
+        if (AbnormalTermination()) {
+            static_cast<msvc6::String*>(&player->name)->Destroy();
+        }
+    }
+}
+
+// The destructor's body after the vtable, with the original's unwind states.
+void DestroyPlayer(Player* player) {
+    volatile std::int32_t state = 0;
+    __try {
+        DestroyPlayerStrings(player, &state);
+    } __finally {
+        if (AbnormalTermination()) {
+            Unwind(player, state);
+        }
+    }
+}
+
 void DescribeAndDrop(lobby::CLobbyClientError* self) {
     String local;  // its fields are written by Describe
     S3RE_CALL(kDescribe, LobbyClient_CLobbyClientError_Describe)(self, nullptr, &local);
@@ -343,36 +370,35 @@ s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_ConstructFull(s3re::ga
     // on a copy of a by-value parameter): the fifth stack argument.
     auto* const address = reinterpret_cast<SocketAddress*>(
         reinterpret_cast<std::uintptr_t>(_AddressOfReturnAddress()) + kAddressArgumentAboveReturn);
-    Player* const player = self;
-    player->id = id;
-    player->clan = unk08;
-    BuildPlayerFromParameter(player, name, text, static_cast<std::uint8_t>(id), address);
-    player->unk50 = unk50;
-    player->vtable = vtables::kLobbyClientCPlayer;
+    msvc6::ConstructKeepingVtableWordOnThrow(
+        self, [&] { ::new (self) Player(id, unk08, name, text, address, unk50); });
     DestroyAddressParameter(address);
     return self;
+}
+
+lobby::Player::Player(std::uint32_t id_, std::uint32_t clan_, const msvc6::String* name_, const msvc6::String* text,
+                      SocketAddress* address_, std::uint32_t unk50_) {
+    S3RE_ORIGINAL_VTABLE(this, kLobbyClientCPlayer);  // the original stores it after unk50
+    id = id_;
+    clan = clan_;
+    BuildPlayerFromParameter(this, name_, text, static_cast<std::uint8_t>(id_), address_);
+    unk50 = unk50_;
 }
 
 S3RE_HOOK(0x005da0a0, LobbyClient_CPlayer_Copy, decltype(&LobbyClient_CPlayer_Copy), Original_LobbyClient_CPlayer_Copy, LobbyClient_CPlayer_Copy);
 
 // Purpose: copy constructor of a lobby player record.
 s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_Copy(lobby::Player* self, void* /*edx*/, const s3re::game::lobby::Player* other) {
-    Player* const player = self;
-    const Player* const source = other;
-    player->id = source->id;
-    player->clan = source->clan;
-    MakeEmpty(&player->name, reinterpret_cast<std::uintptr_t>(other));
-    CallAssignSubstr(&player->name, &source->name);
-    __try {
-        CopyPlayerRest(player, source);
-    } __finally {
-        if (AbnormalTermination()) {
-            static_cast<msvc6::String*>(&player->name)->Destroy();
-        }
-    }
-    player->unk50 = source->unk50;
-    player->vtable = vtables::kLobbyClientCPlayer;
+    msvc6::ConstructKeepingVtableWordOnThrow(self, [self, other] { ::new (self) Player(*other); });
     return self;
+}
+
+lobby::Player::Player(const Player& other) {
+    S3RE_ORIGINAL_VTABLE(this, kLobbyClientCPlayer);  // the original stores it after unk50
+    id = other.id;
+    clan = other.clan;
+    CopyPlayerStrings(this, &other);
+    unk50 = other.unk50;
 }
 
 S3RE_HOOK(0x005da200, LobbyClient_CPlayer_Destroy,decltype(&LobbyClient_CPlayer_Destroy), Original_LobbyClient_CPlayer_Destroy,
@@ -380,15 +406,12 @@ S3RE_HOOK(0x005da200, LobbyClient_CPlayer_Destroy,decltype(&LobbyClient_CPlayer_
 
 // Purpose: destructor of a lobby player record.
 void __fastcall LobbyClient_CPlayer_Destroy(s3re::game::lobby::Player* self, void* /*edx*/) {
-    self->vtable = vtables::kLobbyClientCPlayer;
-    volatile std::int32_t state = 0;
-    __try {
-        DestroyPlayerStrings(self, &state);
-    } __finally {
-        if (AbnormalTermination()) {
-            Unwind(self, state);
-        }
-    }
+    self->Player::~Player();
+}
+
+lobby::Player::~Player() noexcept(false) {
+    S3RE_ORIGINAL_VTABLE(this, kLobbyClientCPlayer);
+    DestroyPlayer(this);
 }
 
 S3RE_HOOK(0x005da3b0, LobbyClient_CPlayer_GetName, decltype(&LobbyClient_CPlayer_GetName), Original_LobbyClient_CPlayer_GetName,

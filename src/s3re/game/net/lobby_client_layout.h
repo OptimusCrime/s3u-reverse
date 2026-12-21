@@ -14,6 +14,7 @@
 #include "game/net/lobby_udp_session_layout.h"
 #include "game/net/socket_address.h"
 #include "msvc6/string.h"
+#include "msvc6/virtual_class.h"
 #include "watcom/value_vectors.h"
 #include "watcom/vector_base.h"
 
@@ -68,9 +69,24 @@ static_assert(sizeof(StatusMessageNode) == 0x10);
 // lobby message constructors read it (net/lobby_messages.cpp; in this
 // header so that callers can declare those constructors).
 
-// LobbyClient::CPlayer (0x54 bytes; vtable 0x65d230).
+// LobbyClient::CPlayer (0x54 bytes; vtable 0x65d230): a real C++ virtual
+// class (docs/virtual_classes_plan.md); its bodies are in
+// lobby_client_objects.cpp and lobby_player_records.cpp. Code that builds and
+// destroys one explicitly through the hooked functions (the original's
+// locals, CPrivateChat's member) holds msvc6::ObjectBytes<Player>.
 struct Player {
-    std::uint32_t vtable;        // +0x00
+    S3RE_GAME_HEAP_OPERATORS
+    Player();                          // 0x5d9e20
+    explicit Player(std::uint32_t id);  // 0x5d9ec0
+    // 0x5d9f40; `address` is the by-value argument's slot, which the
+    // original copies from and destroys (lobby_player_records.cpp).
+    Player(std::uint32_t id, std::uint32_t clan, const msvc6::String* name, const msvc6::String* text,
+           SocketAddress* address, std::uint32_t unk50);
+    Player(const Player& other);          // 0x5da0a0
+    Player& operator=(const Player&) = delete;  // the original's is Assign (0x5da500), a hooked function
+    virtual ~Player() noexcept(false);  // 0x5da200; slot 0: 0x5d9ea0
+
+    // vptr                      // +0x00
     std::uint32_t id;            // +0x04 (the comparisons use it)
     std::uint32_t clan;          // +0x08 probably the clan's id, 0 = none (the game setup shows the clan button)
     msvc6::String name;          // +0x0c
@@ -272,7 +288,7 @@ static_assert(sizeof(ChatMessage) == 0x20);
 struct PrivateChat {
     std::uint32_t vtable;  // +0x000
     Group group;           // +0x004
-    Player partner;        // +0x120
+    msvc6::ObjectBytes<Player> partner;  // +0x120 built and destroyed explicitly (lobby_private_chat.cpp)
     std::uint8_t flag174;  // +0x174 set by 0x5dc800, read by 0x5dc750
     std::uint8_t flag175;  // +0x175
     std::uint8_t pad176[2];

@@ -154,8 +154,8 @@ struct Frame {
     lobby::StatusMessageNode* mem = nullptr;  // [esp+10] / [esp+14]: the link block
     msvc6::String text;
     lobby::StatusMessage status;
-    lobby::Player player;
-    lobby::Player partner;
+    msvc6::ObjectBytes<lobby::Player> player;
+    msvc6::ObjectBytes<lobby::Player> partner;
     lobby::PrivateChat chat;
     volatile int stage = kNone;
 };
@@ -232,16 +232,16 @@ void RemoveChat(Frame& f, LobbySession* session) {
 
 void ChatClosed(Frame& f, LobbySession* session, lobby::SocketAddress* address, std::uint32_t byLocal,
                 std::uint32_t reason) {
-    const lobby::Player* const partner = session->GetPrivateChatPartner(&f.partner, address);
+    const lobby::Player* const partner = session->GetPrivateChatPartner(f.partner.get(), address);
     f.stage = kPartner;
-    f.player.Assign(partner);
+    f.player->Assign(partner);
     f.stage = kPlayer;
-    f.partner.Destroy();
-    if (static_cast<std::uint8_t>(S3RE_CALL(kPlayerIsSet, Lobby_HasField4_5da3a0)(reinterpret_cast<framework::LobbyIdObject*>(&f.player), nullptr)) == 0) {
+    f.partner->Destroy();
+    if (static_cast<std::uint8_t>(S3RE_CALL(kPlayerIsSet, Lobby_HasField4_5da3a0)(reinterpret_cast<framework::LobbyIdObject*>(f.player.get()), nullptr)) == 0) {
         return;
     }
     if (static_cast<std::uint8_t>(byLocal) == 0) {
-        f.chat.ConstructWithId(f.player.GetId());
+        f.chat.ConstructWithId(f.player->GetId());
         f.stage = kCloseLocalChat;
         session->ClosePrivateChat(&f.chat);
         f.stage = kPlayer;
@@ -251,9 +251,9 @@ void ChatClosed(Frame& f, LobbySession* session, lobby::SocketAddress* address, 
     framework::PtrSList* const list = &session->statusList;
     const lobby::StatusMessage* const message = S3RE_CALL(kStatusConstruct, LobbyClient_CStatusMessage_Construct)(
         &f.status, nullptr, kChatCategory, reason == 0 ? 0 : 2,
-        f.player.GetId());
+        f.player->GetId());
     AppendInline(f, list, message, reason == 0 ? kLinkChat : kLinkChatCoded);
-    f.chat.ConstructWithId(f.player.GetId());
+    f.chat.ConstructWithId(f.player->GetId());
     f.stage = kRemoveLocalChat;
     RemoveChat(f, session);
     f.stage = kPlayer;
@@ -274,7 +274,7 @@ void Unwind(Frame& f) {
             S3RE_CALL(0x00428720, EmptyCleanup)(f.mem, f.mem);
             break;
         case kPartner:
-            f.partner.Destroy();
+            f.partner->Destroy();
             break;
         case kCloseLocalChat:
         case kRemoveLocalChat:
@@ -284,14 +284,14 @@ void Unwind(Frame& f) {
             break;
     }
     if (f.stage != kNone) {
-        f.player.Destroy();
+        f.player->Destroy();
     }
 }
 
 void Body(Frame& f, LobbySession* session, lobby::SocketAddress* address, std::uint32_t byLocal,
           std::uint32_t reason) {
     __try {
-        f.player.Construct();
+        f.player->Construct();
         f.stage = kPlayer;
         lobby::SocketAddress* const socket = msvc6::DynamicCast<lobby::SocketAddress>(
             address, type_descriptor::kLobbyCAddress, type_descriptor::kLobbyCSocketAddress);
@@ -311,7 +311,7 @@ void Body(Frame& f, LobbySession* session, lobby::SocketAddress* address, std::u
             ChatClosed(f, session, address, byLocal, reason);
         }
         f.stage = kNone;
-        f.player.Destroy();
+        f.player->Destroy();
     } __finally {
         if (AbnormalTermination()) {
             Unwind(f);

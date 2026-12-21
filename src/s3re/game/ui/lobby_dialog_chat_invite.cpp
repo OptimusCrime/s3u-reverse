@@ -132,20 +132,20 @@ void TakeFirst(CLobbyDialog* self, lobby::StatusMessage* request) {
 
 // The requester's index in the player vector (-1: not there).
 std::uint32_t FindPlayer(CLobbyDialog* self, std::uint32_t id) {
-    lobby::Player player;
-    player.ConstructWithId(id);
+    msvc6::ObjectBytes<lobby::Player> player;
+    player->ConstructWithId(id);
     std::uint32_t index = 0xffffffffu;
     __try {
         std::uint32_t found = 0;
-        if (self->players.length != 0 && self->players.Virtual().Find(&player, 1, &found) != 0) {
+        if (self->players.length != 0 && self->players.Virtual().Find(player.get(), 1, &found) != 0) {
             index = found;
         }
     } __finally {
         if (AbnormalTermination()) {
-            player.Destroy();
+            player->Destroy();
         }
     }
-    player.Destroy();
+    player->Destroy();
     return index;
 }
 
