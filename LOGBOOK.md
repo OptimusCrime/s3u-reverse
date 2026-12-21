@@ -189,6 +189,19 @@ that run was stopped and restarted).
 | 77560cf9 | sweep 7, fourth pass: `msvc6/exception.h` (Exception, BadCast, BadTypeid, LogicError, ...; 18 functions typed), `CExecuteType_Destroy` moved to net_help_types, `CCDAudio::Init`, `CEventFile`/`CDirectDraw : CObject`. 623/618 tests (6 exception groups printed no line in ctp.sh, run by name: 11/11); 7 specs 0 mismatches | none needed (only error throwers changed, no game run calls them) | 83.02% |
 | 88d047cf | sweep 7, fifth pass: **DDLock/Lock/DDBlt/DDBltFast/CheckResult belong to `CSimpleSurface`** (renamed; re/structs.md "DirectX surfaces"), CDrawer's `draw_surface`/`primary_surface` and `SurfaceCopy_*` typed, `CWin32Handle`/`CWindowBase`/`CMessageQueue`/LobbyClient/`CGraphicsData`/`CTextSurface : CObject`. 881/872 tests; 8 + 46 specs 0 mismatches; `CDrawer_DrawFrame` (UnlockDrawSurface inlined, the one real change) `--full`: 600 cases, 303/303 blocks, 0 mismatches | all 14 + 11 menu scripts passed | 83.14% |
 
+| 20186ae1 | sweep 7 sixth pass / sweep 9 first pass: `CGameData`, `ai::ComputerPlayer`, `LobbyProtocol : CObject` (`framework/object.h`); **sweep 9 pattern** `obj->Virtual().Method()` (each class's `...Virtuals` struct in slot order, one cast inside its `Virtual()` view): CDirectDraw's RestoreLostSurfaces, `CDirectSound`/`CDirectSoundBuffer` views, Watcom `DestroyLink`, DirkPlayer's `GetPlayerData`. 892/889 tests + 14 by name; 7 + 12 specs 0 mismatches; `DirkPlayer_ReadNetPlayerData` without a spec. A `self->Construct()` base call recursed forever in CGameData_Construct (caught by the direct build's C4717, fixed before testing) | selected: save, lan, passed | 83.27% |
+
+**Open decision for the user (found 2026-12-21, sweep 9):** real C++
+virtual classes need our constructors to stop storing the original's
+vtable (`self->vtable = vtables::kX`): (a) real constructors with the
+compiler's vtables in the original's slot order (MSVC would put a vtable
+pointer at +0 of every class with virtual functions, so `CObject` and all
+derived classes change at once; in the injected build the original code
+calls through our vtables, so the RTTI locator at [-1] must still serve
+its dynamic_cast), or (b) one documented "store the vtable" idiom like the
+sweep 8 exceptions. Until decided, sweep 9 goes on with the `Virtual()`
+views.
+
 - **Lobby patch check:** after the registry error box both games wait 3 to
   51 s; the default 75 s cut first the original, then ours. `allchkm.sh`
   gives it 120 s (backlog, known-differences.md).
