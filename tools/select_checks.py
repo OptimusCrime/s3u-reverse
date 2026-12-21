@@ -114,6 +114,14 @@ def symbols_named(code: changed.CodeFingerprints, key: str) -> list[int]:
                   if o == obj and changed.base_name(changed.stable_name(n)) == name and code._in_text(a))
 
 
+def is_address(code: changed.CodeFingerprints, value: int) -> bool:
+    """Also constants the compiler derived from data addresses (`mov eax,
+    &array[n]; sub eax, p`: past the image's end, 0x10de3c00 on 88d047cf):
+    every 32-bit value up to 16 MB above the image base counts as one.
+    Real numbers that large are rare; the full runs catch the rest."""
+    return code_diff.is_address(code, value) or code.base <= value < code.base + 0x1000000
+
+
 def loose(code: changed.CodeFingerprints, symbol: int, cache: dict, depth: int = 0) -> str:
     """Digest of a function's instructions with data addresses blanked and
     call/jump targets outside it replaced by the callee's (shallow) digest."""
@@ -126,7 +134,7 @@ def loose(code: changed.CodeFingerprints, symbol: int, cache: dict, depth: int =
         text = ins.op_str
         for op in ins.operands:
             value = (op.imm if op.type == 2 else op.mem.disp if op.type == 3 else 0) & 0xFFFFFFFF
-            if not code_diff.is_address(code, value):
+            if not is_address(code, value):
                 continue
             if symbol <= value < end:
                 label = f"self+{value - symbol:#x}"
