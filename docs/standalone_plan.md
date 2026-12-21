@@ -627,6 +627,18 @@ function.
   helper in a separate column, "documented exception", shown separately
   on the progress page: neither unfinished work nor ordinary C++.
 
+**User decision 2026-12-21 (virtual classes):** stage 4 goes to **real C++
+virtual classes**, option (a): our constructors become real C++
+constructors and the compiler makes the vtables, in the original's slot
+order; the `self->vtable = vtables::kX` stores and the `Virtual()` views go
+away class by class. Known consequences to plan for: MSVC puts a vtable
+pointer at +0 of every class with virtual functions, so `CObject` and all
+classes derived from it change together; in the injected build the
+original's code calls through our vtables, so the RTTI data at vtable[-1]
+that its `dynamic_cast` reads must keep working (or the switch happens only
+in the direct build). Rejected: (b) storing the original's vtable as a
+documented exception.
+
 ## Order and checks
 
 Stage 1 first, because it gives a running standalone game early and

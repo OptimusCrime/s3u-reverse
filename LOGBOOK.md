@@ -20,7 +20,7 @@ replay, savegame, random map and menus are identical to the original
 are all our own; only the numbers of the tables come from the user's
 game, through `s3re_data.dat`.
 
-**Stage 4 (idiomatic C++) is under way:** 83.14% of the functions are
+**Stage 4 (idiomatic C++) is under way:** 83.76% of the functions are
 ordinary C++ (`tools/idiomatic.py`, `docs/progress.html`). Vectors know their
 elements' class, virtual calls go through interfaces, classes have real
 methods. Batches run as subagents by `docs/tools/stage4_batches.md`.
@@ -192,8 +192,13 @@ that run was stopped and restarted).
 | 20186ae1 | sweep 7 sixth pass / sweep 9 first pass: `CGameData`, `ai::ComputerPlayer`, `LobbyProtocol : CObject` (`framework/object.h`); **sweep 9 pattern** `obj->Virtual().Method()` (each class's `...Virtuals` struct in slot order, one cast inside its `Virtual()` view): CDirectDraw's RestoreLostSurfaces, `CDirectSound`/`CDirectSoundBuffer` views, Watcom `DestroyLink`, DirkPlayer's `GetPlayerData`. 892/889 tests + 14 by name; 7 + 12 specs 0 mismatches; `DirkPlayer_ReadNetPlayerData` without a spec. A `self->Construct()` base call recursed forever in CGameData_Construct (caught by the direct build's C4717, fixed before testing) | selected: save, lan, passed | 83.27% |
 | 2a3d3146 | sweep 9 second pass: `Virtual()` views for PaintLib `CBmp`/`CPicDecoder`/`CFileSource`, `Lobby::CUDPSession`; `g_directSound` a `CDirectSound*`; gfx/sound `mappings[]` `CFileMapping*`; menu net thread player vectors; screen element helpers. 1302/1290 tests; 11 + 53 specs 0 mismatches (`CGraphicsData_Construct` `--full`) | selected: lobbypatch, lan, passed | 83.53% |
 | 01073bb4 | sweep 9 third pass: `map2654` a `CMapFile*` (`GetSelectedMap(CMapFile**)`), `DeleteOwned` through each class's `Virtual()`, the lobby handler table as `OnMessageNN` slots (Dispatch a switch of 35 virtual calls like the original's jump table 0x5eeed4), vtable words `std::uint32_t` (menu_shared, credits), `watcom::VectorAt(uintptr)` gone. 619/618 tests; specs 0 mismatches | all 14 + 11 menu scripts passed | 83.60% |
+| 53ad081e | **sweep 8 first pass: the "documented exception" column** (user decision 2026-12-19): `tools/idiomatic.py` `EXCEPTION_HELPERS`, a column on `docs/progress.html` (yellow bar part); helper `msvc6::AllocatorByteFrom` (allocator byte from a leftover pointer, 77 uses in 56 files), documented in `docs/reimplementation_notes.md` "Documented exceptions". `__forceinline`: with plain `inline` an out-of-line copy appeared. 209/200 tests; 2 really changed functions, specs pass (`CTextSurface_DrawText` `--full`). 58 exceptions | selected: save, passed | 83.67% |
+| 05dba6de | sweep 8 second pass: allocator pointers and Watcom allocator function fields typed (no helper); `msvc6::ByteOverLeftover` (AL over a leftover pointer, 13 uses); return-slot sites as `const char*`; `framework/win32_api_idioms.h`: `ProcedureAs<Fn>` (GetProcAddress), `AllocatedBufferArgument` (FormatMessage), `WindowLongOf`/`WindowLongObject`. 227/220 tests; 9 really changed, all with specs (`CDrawer_InitSurfaces` `--full`). 84 exceptions | selected: lobby, lobbypatch, save, lan, passed | 83.71% |
+| ef170430 | sweep 8 third pass: real SDK types (`ddraw::DeviceContext` = `HDC__*`, `_SECURITY_ATTRIBUTES*`, `DDCreateSurface(..., ddraw::Surface**)`, `MAKEINTRESOURCEA`); helpers `UntypedOutArgument` (API `void**` out, as IID_PPV_ARGS) and `MessagePointer<T>` (pointer in WPARAM/LPARAM). 643/638 tests; 1 + 23 specs 0 mismatches; **no machine code changed** in the direct build. 88 exceptions | session-end full run: all 14 + 11 menu scripts passed (faultmci, faultsound, focusloss on a rerun: the first run hit DIERR_OTHERAPPHASPRIO in the original and ours alike while the user was answering a question at the machine) | 83.76% |
 
-**Open decision for the user (found 2026-12-21, sweep 9):** real C++
+**Decided by the user (2026-12-21, end of session): (a), real C++ virtual
+classes** (`docs/standalone_plan.md`, "User decision 2026-12-21"). The
+question was: real C++
 virtual classes need our constructors to stop storing the original's
 vtable (`self->vtable = vtables::kX`): (a) real constructors with the
 compiler's vtables in the original's slot order (MSVC would put a vtable
@@ -201,20 +206,32 @@ pointer at +0 of every class with virtual functions, so `CObject` and all
 derived classes change at once; in the injected build the original code
 calls through our vtables, so the RTTI locator at [-1] must still serve
 its dynamic_cast), or (b) one documented "store the vtable" idiom like the
-sweep 8 exceptions. Until decided, sweep 9 goes on with the `Virtual()`
-views.
+sweep 8 exceptions.
 
+- **Window-focus checks need the machine alone:** faultmci / faultsound /
+  focusloss fail in both games (DirectInput `DIERR_OTHERAPPHASPRIO`, the
+  focus-loss marker missing) when someone uses the desktop during them;
+  ask questions before or after a full run, not during it.
 - **Lobby patch check:** after the registry error box both games wait 3 to
   51 s; the default 75 s cut first the original, then ours. `allchkm.sh`
   gives it 120 s (backlog, known-differences.md).
 - `build/ctp.sh` dropped the result lines of some wanted tests (exception
   groups) while its totals still reached "wanted"; not looked into.
 
-**Next time:** the remaining "self to class pointer" `CObject` casts
-(ai_computer_player_init, game_data_ctor, world_object, protocol_lifetime)
-after checking their RTTI; then sweep 9 (view casts and vtable words ->
-virtual classes, starting with CSurface/CDirectDraw's `Virtual()` views);
-sweep 8 (documented-exception column) when it fits.
+**Next time:** plan the move to real virtual classes (decision above): a
+design batch first (how `CObject` and its derived classes switch together,
+the injected build's RTTI at vtable[-1], or direct build only; one small
+class hierarchy as the pilot), then class by class; sweep 10 (vbtables ->
+virtual bases) follows the same plan. Smaller work besides:
+sweep 9's remaining view-cast sites whose object is still a number, GDI
+handles kept as numbers (`Dialog_Font`, pens, bitmaps, the cursor cache:
+ordinary typing), the lobby_player_records by-value argument slot (a
+possible third exception idiom), then the long tail by file
+(`python tools/idiomatic.py --files`). Notes per sweep in
+`docs/todo/stage4_cast_patterns.md`.
+- `tools/emutest/run.py`'s filter is one substring (a `|` list matches
+  nothing); `build/ctp.sh` sometimes prints no result line for wanted tests
+  (agents run those by name).
 
 ### 2026-12-20 (84): sweeps 5 to 7 by subagents, user away
 
