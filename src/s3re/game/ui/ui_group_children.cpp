@@ -90,7 +90,7 @@ std::uint32_t AddressOf(const void* p) {
 }
 
 using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-std::uint32_t FindChild(const ui::CScreenGroup* group, std::uint32_t* child, std::uint32_t occurrence,
+std::uint32_t FindChild(const ui::CScreenGroup* group, ui::CScreenElement* const* child, std::uint32_t occurrence,
                         std::int32_t* index) {
     return watcom::VectorAt(group->children).Find(child, occurrence, index);
 }
@@ -159,14 +159,13 @@ std::uint32_t __fastcall CScreenGroup_AddChild(ui::CScreenGroup* self, void*, ui
 // Purpose: Takes a child element out of a UI group (dropping the focus if
 // it had it) and redraws the group.
 std::uint32_t __fastcall CScreenGroup_RemoveChild(ui::CScreenGroup* self, void*, ui::CScreenElement* child) {
-    std::uint32_t address = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(child));
-    if (self->focus == reinterpret_cast<game::ui::CScreenElement*>(address)) {
+    if (self->focus == child) {
         child->Virtual().KillFocus();
         self->Element()->Virtual().SetFocus(nullptr);
     }
     watcom::PtrVector& children = self->children;
     std::int32_t index = 0;
-    if (children.length != 0 && FindChild(self, &address, 1, &index) != 0) {
+    if (children.length != 0 && FindChild(self, &child, 1, &index) != 0) {
         // The inlined removeAt(index).
         for (std::int32_t i = index; i < static_cast<std::int32_t>(children.length - 1); ++i) {
             children.Words()[i] = children.Words()[i + 1];
@@ -181,22 +180,20 @@ std::uint32_t __fastcall CScreenGroup_RemoveChild(ui::CScreenGroup* self, void*,
 // Purpose: Makes a child (a dialog) modal: saves the focus and capture for
 // PopModal, adds the child if needed, gives it the focus and the input.
 void __fastcall CScreenGroup_PushModal(ui::CScreenGroup* self, void*, ui::CScreenElement* element) {
-    std::uint32_t child = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(element));
     Push(self->saved_focus, kPtrListNewLink, &self->focus);
     Push(self->saved_captured, kPtrListNewLink, &self->captured);
     const watcom::PtrVector& children = self->children;
     std::int32_t index = 0;
     std::uint8_t added;
-    if (children.length != 0 && FindChild(self, &child, 0, &index) != 0) {
+    if (children.length != 0 && FindChild(self, &element, 0, &index) != 0) {
         added = 0;
     } else {
         self->GroupVirtual().AddChild(element);
         added = 1;
     }
     Push(self->saved_added, kBoolListNewLink, &added);
-    const auto* const group = msvc6::DynamicCast<ui::CScreenGroup>(reinterpret_cast<void*>(child), type_descriptor::kCScreenElement, type_descriptor::kCScreenGroup);
-    reinterpret_cast<ui::CScreenElement*>(child)->Virtual().SetFocus(
-        group->focus);
+    const auto* const group = msvc6::DynamicCast<ui::CScreenGroup>(element, type_descriptor::kCScreenElement, type_descriptor::kCScreenGroup);
+    element->Virtual().SetFocus(group->focus);
     self->captured = element;
 }
 

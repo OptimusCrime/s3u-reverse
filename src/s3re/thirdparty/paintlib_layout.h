@@ -15,7 +15,7 @@ struct CBmp;
 struct BmpVirtuals {
     virtual std::uint32_t DeletingDestructor(std::uint32_t flags) = 0;  // +0x00
     virtual std::uint32_t Create(std::int32_t width, std::int32_t height, std::uint32_t bpp, std::uint32_t alpha) = 0;  // +0x04
-    virtual std::uint32_t Unknown2() = 0;        // +0x08
+    virtual std::uint32_t GetMemUsed() = 0;      // +0x08 CAnyBmp (pure in CBmp)
     virtual std::uint32_t GetBytesPerLine() = 0;  // +0x0c
     virtual std::uint32_t InternalCreate(std::int32_t width, std::int32_t height, std::uint32_t bpp,
                                          std::uint32_t alpha) = 0;  // +0x10
@@ -40,13 +40,17 @@ struct TextExceptionVirtuals {
     virtual const char* GetText() const = 0;                            // +0x08
 };
 
+// CPicDecoder (vtable 0x65c110) and CPNGDecoder (0x65c0fc); slots checked
+// against re/classes.json.
 struct CPicDecoder {
-    const std::uintptr_t* vtable;  // 0x00
-    CDataSource* source;                  // 0x04 the CDataSource
+    std::uint32_t vtable;          // 0x00
+    CDataSource* source;           // 0x04 the CDataSource
     CBmp* bitmap;                  // 0x08
     void* palette;                 // 0x0c
     std::int32_t dest_bpp;         // 0x10
     std::int32_t busy;             // 0x14
+
+    PicDecoderVirtuals& Virtual() { return *reinterpret_cast<PicDecoderVirtuals*>(this); }
 };
 static_assert(sizeof(CPicDecoder) == 0x18);
 static_assert(offsetof(CPicDecoder, dest_bpp) == 0x10);
@@ -61,6 +65,10 @@ struct CBmp {
     std::uint8_t* bits;        // 0x14 CAnyBmp
     std::uint32_t alpha;       // 0x18
     std::uint8_t** lines;      // 0x1c CAnyBmp
+
+    // CBmp (vtable 0x65c124) / CAnyBmp (0x65c0dc); slots checked against
+    // re/classes.json.
+    BmpVirtuals& Virtual() { return *reinterpret_cast<BmpVirtuals*>(this); }
 };
 static_assert(offsetof(CBmp, palette) == 0x10);
 static_assert(offsetof(CBmp, lines) == 0x1c);
@@ -85,6 +93,9 @@ struct CFileSource : CDataSource {
     std::uint32_t unk14;   // 0x14
     void* file;            // 0x18
     void* mapping;         // 0x1c
+
+    // CFileSource (vtable 0x65c1a4); slots checked against re/classes.json.
+    FileSourceVirtuals& Virtual() { return *reinterpret_cast<FileSourceVirtuals*>(this); }
 };
 static_assert(sizeof(CFileSource) == 0x20);
 

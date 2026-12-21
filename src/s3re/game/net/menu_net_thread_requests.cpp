@@ -131,13 +131,11 @@ void ClearSessions(MenuSharedData* shared, Destroy destroy) {
 
 // The pointer vector +0x50: each non-null pointer deleted (slot 0 with 1).
 void ClearPointers(MenuSharedData* shared) {
-    watcom::VectorBase& pointers = shared->players;
+    watcom::ValueVector<framework::CPlayer*>& pointers = shared->players;
     for (std::uint32_t i = 0; i < pointers.length; ++i) {
-        const std::uint32_t object = static_cast<const std::uint32_t*>(pointers.data)[i];
-        if (object != 0) {
-            const std::uint32_t vtable = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(object));
-            reinterpret_cast<Member1>(*reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(vtable)))(
-                object, nullptr, 1);
+        framework::CPlayer* const object = pointers[i];
+        if (object != nullptr) {
+            object->Virtual().DeletingDestructor(1);
         }
     }
     FreeVectorBlock(pointers);

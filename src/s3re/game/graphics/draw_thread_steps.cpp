@@ -244,7 +244,7 @@ void* __fastcall CDrawThread_CreateDrawer(gfx::CDrawThread* self, void* /*edx*/)
 // draws it (or, without a drawer, only takes it).
 std::uint32_t __fastcall CDrawThread_Draw(gfx::CDrawThread* self, void* /*edx*/, std::uint32_t fullRedraw) {
     if (self->initialized == 0) {
-        reinterpret_cast<framework::ThreadVirtuals*>(self)->OnStart();
+        self->Virtual().OnStart();
     }
     if (self->no_drawer != 0) {
         self->FetchDrawData();

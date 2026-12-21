@@ -79,24 +79,12 @@ constexpr std::uint16_t kDefaultBpp = 8;
 constexpr std::uint16_t kPalettedLimit = 16;        // a palette below 16 bits per pixel
 constexpr std::uint32_t kHeaderBytes = 0x20;        // GetMemUsed's two fixed parts
 
-// CBmp's virtual functions used here (slot offset / 4).
-constexpr int kSlotGetBytesPerLine = 3;   // +0x0c
-constexpr int kSlotInternalCreate = 4;    // +0x10
-constexpr int kSlotFreeMembers = 5;       // +0x14
-constexpr int kSlotInitLineArray = 6;     // +0x18
-
 constexpr std::uintptr_t kCBmpConstruct = 0x005a4ce0;
 constexpr std::uintptr_t kCBmpDestroy = 0x005a4d10;
 constexpr std::uintptr_t kCBmpInitLocals = 0x005a4d50;
 constexpr std::uintptr_t kCAnyBmpDestroy = 0x005a43e0;
 constexpr std::uintptr_t kCPicDecoderDestroy = 0x005a49d0;
 constexpr std::uintptr_t kCTextExceptionDestroy = 0x005a4330;
-
-using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-
-BmpVirtuals& VirtualOf(CBmp* bitmap) {
-    return *reinterpret_cast<BmpVirtuals*>(bitmap);
-}
 
 // The copy of a C string on the game's heap (strlen + 1 bytes; the
 // allocation is not checked, as in the original).
@@ -187,14 +175,14 @@ S3RE_HOOK(0x005b0500, CDataSource_Release, decltype(&CDataSource_Release), Origi
 // calls it).
 CPicDecoder* __fastcall CPicDecoder_Construct(CPicDecoder* self, void* /*edx*/) {
     auto* decoder = self;
-    decoder->vtable = reinterpret_cast<const std::uintptr_t*>(static_cast<std::uintptr_t>(game::vtables::kCPicDecoder));
+    decoder->vtable = game::vtables::kCPicDecoder;
     decoder->busy = 0;
     return self;
 }
 
 // Purpose: The decoder's destructor: frees PaintLib's trace file name.
 void __fastcall CPicDecoder_Destroy(CPicDecoder* self, void* /*edx*/) {
-    self->vtable = reinterpret_cast<const std::uintptr_t*>(static_cast<std::uintptr_t>(game::vtables::kCPicDecoder));
+    self->vtable = game::vtables::kCPicDecoder;
     if (g_paintlibTraceFile != nullptr) {
         GameOperatorDelete(g_paintlibTraceFile);
     }
@@ -248,8 +236,8 @@ CBmp* __fastcall CBmp_DeletingDestructor(s3re::thirdparty::CBmp* self, void* /*e
 // pixels, allocates new ones.
 std::uint32_t __fastcall CBmp_Create(s3re::thirdparty::CBmp* self, void* /*edx*/, std::int32_t width, std::int32_t height,
                                      std::uint32_t bpp, std::uint32_t alpha) {
-    VirtualOf(self).FreeMembers();
-    return VirtualOf(self).InternalCreate(width, height, bpp, alpha);
+    self->Virtual().FreeMembers();
+    return self->Virtual().InternalCreate(width, height, bpp, alpha);
 }
 
 // Purpose: Stores the bitmap's size and depth, sets up the row pointers and,
@@ -262,7 +250,7 @@ void __fastcall CBmp_initLocals(s3re::thirdparty::CBmp* self, void* /*edx*/, std
     bmp->height = height;
     bmp->bpp = depth;
     bmp->alpha = alpha;
-    VirtualOf(self).InitLineArray();
+    self->Virtual().InitLineArray();
     if (depth >= kPalettedLimit) {
         return;
     }
@@ -356,7 +344,7 @@ void __fastcall CAnyBmp_internalCreate(s3re::thirdparty::CBmp* self, void* /*edx
 std::uint32_t __fastcall CAnyBmp_initLineArray(s3re::thirdparty::CBmp* self, void* /*edx*/) {
     auto* bmp = self;
     bmp->lines = static_cast<std::uint8_t**>(GameOperatorNew(static_cast<std::uint32_t>(bmp->height) << 2));
-    const std::uint32_t bytesPerLine = VirtualOf(self).GetBytesPerLine();
+    const std::uint32_t bytesPerLine = self->Virtual().GetBytesPerLine();
     std::uint32_t offset = 0;
     for (std::int32_t row = 0; row < bmp->height; ++row) {  // height, bits and lines re-read per row
         bmp->lines[row] = bmp->bits + offset;

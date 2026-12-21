@@ -555,12 +555,12 @@ s3re::game::sound::CSoundData* __fastcall CSoundData_Construct(s3re::game::sound
     self->vtable = vtables::kCSoundData;
     for (std::size_t file = 0; file < sound::kFiles; ++file) {
         self->fileSizes[file] = 0;
-        void* const block = msvc6::GameOperatorNew(kMappingSize);
-        void* mapping = nullptr;
+        auto* const block = static_cast<framework::CFileMapping*>(msvc6::GameOperatorNew(kMappingSize));
+        framework::CFileMapping* mapping = nullptr;
         if (block != nullptr) {
-            mapping = reinterpret_cast<framework::CFileMapping*>(block)->Construct();
+            mapping = block->Construct();
         }
-        self->mappings[file] = reinterpret_cast<std::uint32_t>(mapping);
+        self->mappings[file] = mapping;
         if (mapping == nullptr) {
             S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpMapping, texts::kSoundDataFile,
                                                                                kLineNewMapping);
@@ -581,9 +581,9 @@ void __fastcall CSoundData_Destroy(s3re::game::sound::CSoundData* self, void* /*
         self->Close();
     }
     for (std::size_t file = 0; file < sound::kFiles; ++file) {
-        void* const mapping = reinterpret_cast<void*>(sound->mappings[file]);
+        framework::CFileMapping* const mapping = sound->mappings[file];
         if (mapping != nullptr) {
-            framework::DestructorOf(mapping).DeletingDestructor(1);
+            mapping->Virtual().DeletingDestructor(1);
         }
     }
     DestroyDict(&sound->lastUse, vtables::kSoundUseSkipListBase);
@@ -614,10 +614,9 @@ void __fastcall CSoundData_Close(sound::CSoundData* self, void* /*edx*/) {
     if (sound->views[0] != 0) {
         for (std::size_t file = 0; file < sound::kFiles; ++file) {
             if (sound->views[file] != 0) {
-                framework::CFileMapping* const mapping =
-                    reinterpret_cast<game::framework::CFileMapping*>(sound->mappings[file]);
+                framework::CFileMapping* const mapping = sound->mappings[file];
                 mapping->UnmapView(sound->views[file]);
-                reinterpret_cast<game::framework::HandleVirtuals*>(mapping)->Close();
+                mapping->Virtual().Close();
             }
             sound->views[file] = 0;
             sound->tables[file] = 0;
@@ -887,8 +886,7 @@ void __fastcall CSoundData_Open(sound::CSoundData* self, void* /*edx*/, std::uin
         msvc6::String_Destroy(&path, nullptr);
         sound->fileSizes[index] =
             S3RE_CALL(kCFileGetSize, Win32_CFile_GetSize)(static_cast<framework::CWin32Handle*>(fileObject), nullptr, nullptr);
-        framework::CFileMapping* const mapping =
-            reinterpret_cast<game::framework::CFileMapping*>(sound->mappings[index]);
+        framework::CFileMapping* const mapping = sound->mappings[index];
         mapping->Create(fileObject, nullptr, detach ? PAGE_WRITECOPY : PAGE_READONLY, 0, 0, nullptr);
         const std::uint32_t view = mapping->MapView(detach ? FILE_MAP_COPY : FILE_MAP_READ, 0, 0, 0);
         sound->views[index] = view;

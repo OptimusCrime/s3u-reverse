@@ -614,6 +614,32 @@ Ranked by functions that become clean per unit of risk and work.
    on lobby clients; the screen element helpers), and the slot calls of
    `--show "vtable word"` (menu_net_thread_*, lobby_message_handler's
    handler table, win32_app_destructors' DestroyLink with its EDI value).
+   Second pass (2026-12-21), same pattern, slots checked in
+   re/classes.json: PaintLib's CBmp / CPicDecoder / CFileSource got their
+   `Virtual()` (BmpVirtuals slot 2 is GetMemUsed, was Unknown2; the
+   decoder's vtable word is a number like the others), so VirtualOf, the
+   kSlot* constants and the 6 per-site casts in paintlib*.cpp are gone;
+   Lobby::CUDPSession has `Virtual()` (UdpSessionVirtuals: Wait, deleting
+   destructor; CLobbySession's UDP part 0x65d0c4 has the same two), the 3
+   session casts and NewSession's `void*` are gone; `g_directSound` is a
+   `framework::CDirectSound*` (globals.h, globals.csv, game_variables),
+   the test fake FakeGameObject is a CDirectSound; CGraphicsData and
+   CSoundData `mappings[]` are `CFileMapping*` (Close / DeletingDestructor
+   through CWin32Handle's view; the gfx constructor calls
+   CFileMapping::Construct instead of a CallAt); the menu net thread's
+   three player-vector clears use `ValueVector<CPlayer*>` and
+   `Virtual().DeletingDestructor(1)`; CScreenGroup's FindChild takes the
+   element pointer (PushModal / RemoveChild without their number
+   copies), CStaticText's Invalidate, CDrawThread's OnStart and
+   StopThreads' dangling-thread loop (a CGameThread*) call through the
+   class views. Measure 83.27 % -> 83.53 % (10127 functions, 8434 -> 8459
+   clean, casts 2224 -> 2184). Left: CMapSelectDialog::map2654 (a
+   CMapFile*, but GetSelectedMap's out parameter, its caller and tests
+   change with it), the `DeleteOwned` template's cast (dialog_destruction.h,
+   typed per owned class), the vbtable ones (ftp_thread_layout Stop/Delete,
+   lobby_session_lifetime: sweep 10), lobby_message_handler's handler
+   table, menu_shared's SetVtable helpers, credits_layout's `const void*`
+   vtables.
 10. **vbtable reads -> real virtual bases**: 22 functions; after 9.
 
 ## Ceiling

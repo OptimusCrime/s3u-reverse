@@ -224,13 +224,13 @@ void* __cdecl CPNGDecoder_ReadData(PngStruct* png, std::uint8_t* data, std::uint
 // Purpose: Constructs the PNG decoder object (the lobby's banner).
 CPicDecoder* __fastcall CPNGDecoder_Construct(s3re::thirdparty::CPicDecoder* self, void*) {
     S3RE_CALL(kPicDecoderConstruct, CPicDecoder_Construct)(self, nullptr);
-    *reinterpret_cast<std::uint32_t*>(self) = game::vtables::kCPNGDecoder;
+    self->vtable = game::vtables::kCPNGDecoder;
     return self;
 }
 
 // Purpose: The PNG decoder's destructor.
 void __fastcall CPNGDecoder_Destroy(s3re::thirdparty::CPicDecoder* self, void*) {
-    *reinterpret_cast<std::uint32_t*>(self) = game::vtables::kCPNGDecoder;
+    self->vtable = game::vtables::kCPNGDecoder;
     S3RE_CALL(kPicDecoderDestroy, CPicDecoder_Destroy)(self, nullptr);
 }
 

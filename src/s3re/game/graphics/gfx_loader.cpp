@@ -141,7 +141,6 @@ namespace {
 using gfx::CGraphicsData;
 using msvc6::String;
 
-S3RE_CODE_CONSTANT std::uintptr_t kMappingConstruct = S3RE_CODE(0x0061a3a0, Win32_CFileMapping_Construct);
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;
 constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;
@@ -405,12 +404,12 @@ s3re::game::gfx::CGraphicsData* __fastcall CGraphicsData_Construct(CGraphicsData
     gfx->language = 0;
     gfx->vtable = vtables::kCGraphicsData;
     for (std::size_t group = 0; group < gfx::kGroups; ++group) {
-        void* const block = msvc6::GameOperatorNew(kMappingSize);
-        void* mapping = nullptr;
+        auto* const block = static_cast<framework::CFileMapping*>(msvc6::GameOperatorNew(kMappingSize));
+        framework::CFileMapping* mapping = nullptr;
         if (block != nullptr) {
-            mapping = CallAt<void*(__fastcall*)(void*, void*)>(kMappingConstruct)(block, nullptr);
+            mapping = block->Construct();
         }
-        gfx->mappings[group] = reinterpret_cast<std::uint32_t>(mapping);
+        gfx->mappings[group] = mapping;
         if (mapping == nullptr) {
             S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpMapping, texts::kGraphicsDataFile, kLineNewMapping);
         }
@@ -430,9 +429,9 @@ void __fastcall CGraphicsData_Destroy(s3re::game::gfx::CGraphicsData* self, void
         self->Close();
     }
     for (std::size_t group = 0; group < gfx::kGroups; ++group) {
-        void* const mapping = reinterpret_cast<void*>(gfx->mappings[group]);
+        framework::CFileMapping* const mapping = gfx->mappings[group];
         if (mapping != nullptr) {
-            framework::DestructorOf(mapping).DeletingDestructor(1);
+            mapping->Virtual().DeletingDestructor(1);
         }
     }
     msvc6::String_Destroy(&gfx->name, nullptr);
@@ -665,11 +664,9 @@ void __fastcall CGraphicsData_Open(gfx::CGraphicsData* self, void* /*edx*/, cons
         msvc6::String_Destroy(&path, nullptr);
         gfx->fileSizes[group] = S3RE_CALL(kCFileGetSize, Win32_CFile_GetSize)(
             static_cast<framework::CWin32Handle*>(fileObject), nullptr, nullptr);
-        reinterpret_cast<framework::CFileMapping*>(gfx->mappings[group])
-            ->Create(fileObject, nullptr, detach ? PAGE_WRITECOPY : PAGE_READONLY, 0, 0, nullptr);
+        gfx->mappings[group]->Create(fileObject, nullptr, detach ? PAGE_WRITECOPY : PAGE_READONLY, 0, 0, nullptr);
         const std::uint32_t view =
-            reinterpret_cast<framework::CFileMapping*>(gfx->mappings[group])
-                ->MapView(static_cast<std::uint32_t>(detach ? FILE_MAP_COPY : FILE_MAP_READ), 0, 0, 0);
+            gfx->mappings[group]->MapView(static_cast<std::uint32_t>(detach ? FILE_MAP_COPY : FILE_MAP_READ), 0, 0, 0);
         gfx->views[group] = view;
         const auto* const header = reinterpret_cast<const GfxFileHeader*>(view);
         if (header->magic == kBadHeaderMagic) {

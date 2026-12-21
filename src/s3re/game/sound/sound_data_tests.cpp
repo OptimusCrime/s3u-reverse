@@ -239,8 +239,9 @@ void Normalize(CSoundData* s, const CSoundData* original) {
     const auto base = reinterpret_cast<std::uint32_t>(original);
     s->folder.ptr = reinterpret_cast<char*>(s->folder.ptr != nullptr ? 1 : 0);
     s->folder.allocator = 0;  // known difference (constructor)
+    static framework::CFileMapping set;  // stands for "a mapping object"
     for (std::size_t i = 0; i < sound::kFiles; ++i) {
-        s->mappings[i] = s->mappings[i] != 0;
+        s->mappings[i] = s->mappings[i] != nullptr ? &set : nullptr;
     }
     // The node levels are random (the skip list's level generator runs on
     // global state that the two objects' inserts consume differently):
@@ -342,11 +343,11 @@ bool CompareLifetime(test::Context& ctx, const Functions& ours) {
     auto* b = static_cast<CSoundData*>(msvc6::GameOperatorNew(sizeof(CSoundData)));
     rng.Fill(a, sizeof(*a));
     std::memcpy(b, a, sizeof(*a));
-    void* const savedSound = g_directSound.get();
+    framework::CDirectSound* const savedSound = g_directSound.get();
     Original_CSoundData_Construct(a, nullptr);
-    const std::uint32_t soundA = reinterpret_cast<std::uint32_t>(g_directSound.get()) == reinterpret_cast<std::uint32_t>(a);
+    const std::uint32_t soundA = g_directSound.get() == a;
     ours.construct(b, nullptr);
-    const std::uint32_t soundB = reinterpret_cast<std::uint32_t>(g_directSound.get()) == reinterpret_cast<std::uint32_t>(b);
+    const std::uint32_t soundB = g_directSound.get() == b;
     bool same = S3RE_EXPECT_EQ(soundA, soundB);
     // createdTime comes from the clock: copy a's (the call is compared by
     // the emulator spec).
@@ -612,7 +613,7 @@ OpenState RunOpen(const Functions& f, CSoundData* sound, std::uint64_t seed, con
     FakeDSound fake(seed, config);
     FakeDSound::ResetObjects();
     // The lost-buffer path calls g_directSound's slot 1: a logging fake.
-    sound->vtable = reinterpret_cast<std::uint32_t>(FakeDSound::Game(1)->vtable);
+    sound->vtable = FakeDSound::Game(1)->vtable;
     g_directSound = sound;
     Call call{Op::Open, sound, window, nullptr, nullptr, nullptr, basePath, detachMode, format};
     fake.Install();
@@ -657,7 +658,7 @@ int CompareOpenOnce(test::Context& ctx, const Functions& ours, std::uint32_t for
     auto* b = static_cast<CSoundData*>(msvc6::GameOperatorNew(sizeof(CSoundData)));
     ctx.rng().Fill(a, sizeof(*a));
     std::memcpy(b, a, sizeof(*a));
-    void* const savedSound = g_directSound.get();
+    framework::CDirectSound* const savedSound = g_directSound.get();
     Original_CSoundData_Construct(a, nullptr);
     Original_CSoundData_Construct(reinterpret_cast<s3re::game::sound::CSoundData*>(b), nullptr);
     String basePath{};

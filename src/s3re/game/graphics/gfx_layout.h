@@ -93,7 +93,7 @@ struct CGraphicsData : framework::CObject {
     std::uint8_t pixelFormat[0x20];              // +0x004 the DDPIXELFORMAT the files were opened for (GetPixelFormat 0x5fa730)
     msvc6::String name;                          // +0x024 probably the GFX folder or file name
     std::uint32_t fileSizes[kGroups];            // +0x034 size of each group's file (CFile::GetSize); not cleared by Close
-    std::uint32_t mappings[kGroups];             // +0x14c Win32::CFileMapping* per group (new 0x2c, ctor 0x61a3a0)
+    framework::CFileMapping* mappings[kGroups];  // +0x14c Win32::CFileMapping* per group (new 0x2c, ctor 0x61a3a0)
     std::uint32_t views[kGroups];                // +0x264 the group's mapped file view (0: not loaded); every
                                                  //        table offset is relative to it
     const TextTable* textTables[kGroups];        // +0x37c texts (8 languages)

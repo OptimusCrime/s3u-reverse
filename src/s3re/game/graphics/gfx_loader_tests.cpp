@@ -183,12 +183,12 @@ constexpr std::size_t kNameAllocator = offsetof(CGraphicsData, name);
 bool SameMappings(test::Context& ctx, const CGraphicsData* a, const CGraphicsData* b) {
     bool same = true;
     for (std::size_t g = 0; g < gfx::kGroups && same; ++g) {
-        same &= S3RE_EXPECT_EQ(a->mappings[g] != 0, b->mappings[g] != 0);
-        if (a->mappings[g] == 0 || b->mappings[g] == 0) {
+        same &= S3RE_EXPECT_EQ(a->mappings[g] != nullptr, b->mappings[g] != nullptr);
+        if (a->mappings[g] == nullptr || b->mappings[g] == nullptr) {
             continue;
         }
-        CFileMapping ma = *reinterpret_cast<const CFileMapping*>(a->mappings[g]);
-        CFileMapping mb = *reinterpret_cast<const CFileMapping*>(b->mappings[g]);
+        CFileMapping ma = *a->mappings[g];
+        CFileMapping mb = *b->mappings[g];
         same &= S3RE_EXPECT_EQ(ma.views.data != 0, mb.views.data != 0);
         ma.views.data = mb.views.data = 0;
         same &= S3RE_EXPECT_MEM_EQ(&ma, &mb, sizeof(ma));
@@ -203,11 +203,14 @@ bool SameObject(test::Context& ctx, const CGraphicsData* a, const CGraphicsData*
     std::memcpy(&cb, b, sizeof(cb));
     reinterpret_cast<std::uint8_t*>(&ca)[kNameAllocator] = 0;  // known difference
     reinterpret_cast<std::uint8_t*>(&cb)[kNameAllocator] = 0;
+    bool same = true;
     for (std::size_t g = 0; g < gfx::kGroups; ++g) {
-        ca.mappings[g] = ca.mappings[g] != 0;
-        cb.mappings[g] = cb.mappings[g] != 0;
+        // Compared as "set or not".
+        same &= S3RE_EXPECT_EQ(ca.mappings[g] != nullptr, cb.mappings[g] != nullptr);
+        ca.mappings[g] = nullptr;
+        cb.mappings[g] = nullptr;
     }
-    return S3RE_EXPECT_MEM_EQ(&ca, &cb, sizeof(ca));
+    return same && S3RE_EXPECT_MEM_EQ(&ca, &cb, sizeof(ca));
 }
 
 bool CompareLifetime(test::Context& ctx, const Functions& ours) {

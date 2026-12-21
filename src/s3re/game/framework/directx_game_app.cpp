@@ -395,15 +395,15 @@ std::uint32_t __fastcall DirectX_CGameApp_StopThreads(s3re::game::framework::CGa
         }
         while (app->threads.waitables.last != nullptr) {
             auto* const link = app->threads.waitables.Get(0);
-            std::uint8_t* thread = nullptr;  // (a missing link reads +0x18 of null, as the original)
+            framework::CGameThread* thread = nullptr;  // (a missing link reads +0x18 of null, as the original)
             if (link != nullptr) {
-                thread = static_cast<std::uint8_t*>(link->element);
+                thread = static_cast<framework::CGameThread*>(link->element);
                 app->threads.waitables.Virtual().DestroyLink(link);
             }
-            if ((thread[0x18] & kThreadRunning) != 0) {
+            if ((thread->state & kThreadRunning) != 0) {
                 GameDebugLog(texts::kLeavingDanglingThread);
             } else if (thread != nullptr) {
-                reinterpret_cast<framework::CGameThread*>(thread)->handle.Virtual().DeletingDestructor(1);
+                thread->handle.Virtual().DeletingDestructor(1);
             }
         }
         app->threads.waitables.ClearAndDestroy();

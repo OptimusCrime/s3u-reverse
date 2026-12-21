@@ -157,14 +157,14 @@ std::uint32_t BuildPlayer(Player* player, std::uint32_t id, std::uint8_t allocat
 }
 
 // new CLobbySession, freed when its constructor throws.
-void* NewSession() {
-    void* const block = msvc6::GameOperatorNew(kSessionBytes);
+lobby::LobbySession* NewSession() {
+    auto* const block = static_cast<lobby::LobbySession*>(msvc6::GameOperatorNew(kSessionBytes));
     if (block == nullptr) {
         return nullptr;
     }
-    void* session = nullptr;
+    lobby::LobbySession* session = nullptr;
     __try {
-        session = S3RE_CALL(kSessionConstruct, LobbyClient_CLobbySession_Construct)(static_cast<lobby::LobbySession*>(block), nullptr);
+        session = S3RE_CALL(kSessionConstruct, LobbyClient_CLobbySession_Construct)(block, nullptr);
     } __finally {
         if (AbnormalTermination()) {
             msvc6::GameOperatorDelete(block);
@@ -286,13 +286,12 @@ S3RE_HOOK(0x005dcbd0, LobbyClient_CLobbyClient_NewSession,decltype(&LobbyClient_
 void __fastcall LobbyClient_CLobbyClient_NewSession(lobby::LobbyClient* self, void* /*edx*/) {
     LobbyClient* const client = self;
     if (client->session != 0) {
-        reinterpret_cast<framework::UdpSessionVirtuals*>(client->session)
-            ->DeletingDestructor(kDeleteFlag);
+        client->session->Virtual().DeletingDestructor(kDeleteFlag);
     }
     client->session = 0;
     client->unkB1 = 0;
     client->loggedIn = 0;
-    client->session = reinterpret_cast<lobby::LobbySession *>(NewSession());
+    client->session = NewSession();
     if (client->session == 0) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
             texts::kLpSession.c_str(), texts::kLobbyClientSourceFile.c_str(), kNewSessionLine);

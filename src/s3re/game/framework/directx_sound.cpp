@@ -393,7 +393,7 @@ S3RE_HOOK(0x005c2060, DirectX_CDirectSoundBuffer_DSCreateSoundBuffer, decltype(&
 // through the game's DirectSound object.
 void* __fastcall DirectX_CDirectSoundBuffer_DSCreateSoundBuffer(framework::CDirectSoundBuffer* self, void* /*edx*/, void* desc) {
     static_cast<BufferDesc*>(desc)->flags |= self->createFlags;
-    CDirectSound* const owner = static_cast<CDirectSound*>(g_directSound.get());
+    CDirectSound* const owner = g_directSound.get();
     void* const sound = owner->sound;
     void* buffer = desc;  // the original's local is the desc argument's stack slot (deliberate)
     using CreateFn = std::int32_t(__stdcall*)(void* sound, void* desc, void** buffer, void* outer);
@@ -423,7 +423,7 @@ S3RE_HOOK(0x005c20f0, DirectX_CDirectSoundBuffer_RestoreAll, DSValueFn,
 // Purpose: a lost buffer restores every sound buffer through the
 // DirectSound object (if the game is the active application).
 std::uint32_t __fastcall DirectX_CDirectSoundBuffer_RestoreAll(void* /*self*/, void* /*edx*/) {
-    return reinterpret_cast<framework::DirectSoundVirtuals*>(g_directSound.get())->RestoreIfActive();
+    return g_directSound.get()->Virtual().RestoreIfActive();
 }
 
 S3RE_HOOK(0x005c2100, DirectX_CDirectSoundBuffer_DSRestore, decltype(&DirectX_CDirectSoundBuffer_DSRestore),

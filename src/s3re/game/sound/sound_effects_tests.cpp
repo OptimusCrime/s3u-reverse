@@ -230,7 +230,7 @@ CSoundData* OpenSound(std::uint64_t seed) {
     Original_CSoundData_Construct(reinterpret_cast<s3re::game::sound::CSoundData*>(sound), nullptr);
     FakeDSound fake(seed, {0});
     FakeDSound::ResetObjects();
-    sound->vtable = reinterpret_cast<std::uint32_t>(FakeDSound::Game(1)->vtable);
+    sound->vtable = FakeDSound::Game(1)->vtable;
     msvc6::String basePath{};
     fake.Install();
     Original_CSoundData_Open(reinterpret_cast<sound::CSoundData*>(sound), nullptr, 0x1234, &basePath, 0, 2);
@@ -354,7 +354,7 @@ Run RunSequence(const Functions& f, CSoundData* sound, const std::vector<Step>& 
 
 bool CompareOnce(test::Context& ctx, const Functions& ours, int length) {
     test::Rng& rng = ctx.rng();
-    void* const savedSound = g_directSound.get();
+    framework::CDirectSound* const savedSound = g_directSound.get();
     const std::uint32_t savedCounter = g_soundDuplicateCounter;
     const std::uint64_t openSeed = rng.Next64();
     CSoundData* const a = OpenSound(openSeed);

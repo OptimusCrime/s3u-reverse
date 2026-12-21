@@ -290,7 +290,7 @@ bool CompareOnce(test::Context& ctx, const Functions& ours) {
     config.failChance = rng.Below(5);
     FakeDSound fa(seed, config);
     FakeDSound fb(seed, config);
-    void* const savedSound = g_directSound.get();
+    framework::CDirectSound* const savedSound = g_directSound.get();
     const Functions originals = Originals();
 
     FakeDSound::ResetObjects();

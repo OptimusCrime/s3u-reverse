@@ -281,7 +281,7 @@ constinit const GameVariable<void*> g_drawThread{0x7e8bec};  // raw-ok
 constinit const GameVariable<void*> g_drawer{0x7e8bf0};  // raw-ok
 constinit const GameVariable<std::int32_t[4]> g_primarySurfaceRect{0x7e8bf8};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_stoppingThreads{0x7e8c08};  // raw-ok
-constinit const GameVariable<void*> g_directSound{0x7e8c0c};  // raw-ok
+constinit const GameVariable<framework::CDirectSound*> g_directSound{0x7e8c0c};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_cpuSignature{0x7e8c10};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_cpuIsPentium{0x7e8c14};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_cpuIsPentiumPro{0x7e8c18};  // raw-ok

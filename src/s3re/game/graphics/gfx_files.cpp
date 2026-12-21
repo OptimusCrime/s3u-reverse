@@ -67,11 +67,9 @@ void __fastcall CGraphicsData_Close(gfx::CGraphicsData* self, void* /*edx*/) {
     if (gfx->views[0] != 0) {
         for (std::size_t group = 0; group < gfx::kGroups; ++group) {
             if (gfx->views[group] != 0) {
-                framework::CFileMapping* const mapping =
-                    reinterpret_cast<framework::CFileMapping*>(gfx->mappings[group]);
-                (mapping)->UnmapView(gfx->views[group]);
+                gfx->mappings[group]->UnmapView(gfx->views[group]);
                 // Read again: the mapping pointer after the call, as the original.
-                reinterpret_cast<framework::HandleVirtuals*>(gfx->mappings[group])->Close();
+                gfx->mappings[group]->Virtual().Close();
             }
             gfx->views[group] = 0;
             gfx->textTables[group] = nullptr;
@@ -156,7 +154,7 @@ bool CompareOneClose(test::Context& ctx, CloseFn ours) {
     for (std::size_t g = 0; g < gfx::kGroups; ++g) {
         mappings[g] = FakeMapping{};
         mappings[g].vtable = kFakeMappingVtable;
-        a.mappings[g] = reinterpret_cast<std::uint32_t>(&mappings[g]);
+        a.mappings[g] = reinterpret_cast<framework::CFileMapping*>(&mappings[g]);
         const bool mapped = g == 0 ? rng.Chance(3, 4) : rng.Chance(1, 2);
         // Fake views inside private memory, which UnmapViewOfFile rejects
         // (an address inside a real view or image would unmap it).

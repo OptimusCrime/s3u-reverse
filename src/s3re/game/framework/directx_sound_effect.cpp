@@ -668,8 +668,7 @@ framework::CSoundEffect* __fastcall DirectX_CSoundEffectBuffer_DuplicateInto(CSo
     copy->effect = source->effect;
     void* const shared = copy->buffer;
     Method<std::uint32_t(__stdcall*)(void*)>(shared, kComRelease)(shared);
-    reinterpret_cast<framework::CDirectSound*>(g_directSound.get())
-        ->DSDuplicateSoundBuffer(source->buffer, &copy->buffer);
+    g_directSound.get()->DSDuplicateSoundBuffer(source->buffer, &copy->buffer);
     copy->effect = source->effect;
     return source->effect;
 }

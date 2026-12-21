@@ -218,7 +218,7 @@ void WaitForSession(HelperThread* thread) {
     const auto timeGetTime = g_importTimeGetTime.get();
     timeGetTime();
     const std::uint32_t start = timeGetTime();
-    reinterpret_cast<framework::UdpSessionVirtuals*>(thread->session)->Wait(kWaitMilliseconds, 0);
+    thread->session->Virtual().Wait(kWaitMilliseconds, 0);
     if (static_cast<std::int32_t>(timeGetTime() - start) >= kSlowWaitMilliseconds) {
         GameDebugLog(texts::kLobVeryLongWait, timeGetTime() - start);
     }

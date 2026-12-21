@@ -65,7 +65,7 @@ struct CSoundData : framework::CDirectSound {
     std::uint8_t pad0d[3];                 // +0x00d
     msvc6::String folder;                  // +0x010 the SND folder (with a trailing '\')
     std::uint32_t fileSizes[kFiles];       // +0x020
-    std::uint32_t mappings[kFiles];        // +0x028 Win32::CFileMapping*
+    framework::CFileMapping* mappings[kFiles];  // +0x028 Win32::CFileMapping*
     std::uint32_t views[kFiles];           // +0x030 the mapped files
     std::uint32_t tables[kFiles];          // +0x038 view + header.table
     fileformats::SkipListDict effects;     // +0x040 key -> DirectX::CSoundEffect* (key: id << 24 | variant)

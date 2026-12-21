@@ -67,8 +67,7 @@ void __fastcall LobbyClient_CLobbyClient_Destroy(s3re::game::lobby::LobbyClient*
     if (self->session != nullptr) {
         self->Logout();
         if (self->session != nullptr) {
-            reinterpret_cast<framework::UdpSessionVirtuals*>(self->session)
-                ->DeletingDestructor(kDeleteFlag);
+            self->session->Virtual().DeletingDestructor(kDeleteFlag);
         }
     }
     for (String* text : {&self->serverName, &self->logon90}) {

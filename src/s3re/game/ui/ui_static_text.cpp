@@ -124,7 +124,7 @@ S3RE_HOOK(0x0041c810, CStaticText_SetText,decltype(&CStaticText_SetText), Origin
 
 namespace {
 void Invalidate(ui::CStaticText* self) {
-    reinterpret_cast<ui::ElementVirtuals*>(TextOf(self))->Invalidate();
+    self->Virtual().Invalidate();
 }
 }  // namespace
 

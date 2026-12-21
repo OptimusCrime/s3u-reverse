@@ -39,7 +39,7 @@ void __fastcall CPicDecoder_MakeBmp(CPicDecoder* self, void* /*edx*/, CDataSourc
     self->dest_bpp = bppWanted;
     self->busy = 1;
     __try {
-        reinterpret_cast<PicDecoderVirtuals*>(self)->DoDecode();
+        self->Virtual().DoDecode();
     } __finally {
         if (_abnormal_termination()) {  // the catch (...) 0x5a4c14
             self->busy = 0;
@@ -83,7 +83,7 @@ void CompareMakeBmp(test::Context& ctx, MakeBmpFn candidate, int cases) {
         test::Rng& rng = ctx.rng();
         FakeDecoder a;
         rng.Fill(&a, sizeof(a));
-        a.state.vtable = kFakeVtable;
+        a.state.vtable = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(kFakeVtable));
         a.allocate = rng.Chance(1, 2);
         FakeDecoder b = a;
         auto* const source = reinterpret_cast<CDataSource*>(static_cast<std::uintptr_t>(rng.Next32()));

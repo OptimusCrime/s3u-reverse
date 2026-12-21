@@ -301,7 +301,7 @@ void DecodePng(CPicDecoder* self, PngStruct** png, PngInfo** info) {
         }
     }
     CBmp* const bitmap = self->bitmap;
-    reinterpret_cast<BmpVirtuals*>(bitmap)->Create(
+    bitmap->Virtual().Create(
         static_cast<std::int32_t>(width), static_cast<std::int32_t>(height), static_cast<std::uint16_t>(self->dest_bpp), alpha ? 1 : 0);
 
     if (colorType == kColorGray && self->dest_bpp != kTrueColorBpp) {
@@ -375,17 +375,17 @@ void DecodeFile(CPicDecoder* self, const char* fileName, CBmp* bitmap, std::int3
     CFileSource* const created = NewFileSource();
     *source = created;
     const std::int32_t error =
-        reinterpret_cast<FileSourceVirtuals*>(created)->Open(fileName);
+        created->Virtual().Open(fileName);
     if (error != 0) {
         ThrowOpeningFailed(error, fileName);
     }
-    reinterpret_cast<PicDecoderVirtuals*>(self)->MakeBmp(created, bitmap, bppWanted);
-    reinterpret_cast<FileSourceVirtuals*>(created)->Close();
+    self->Virtual().MakeBmp(created, bitmap, bppWanted);
+    created->Virtual().Close();
 }
 
 void DeleteSource(CFileSource* source) {
     if (source != nullptr) {
-        reinterpret_cast<FileSourceVirtuals*>(source)->DeletingDestructor(1);
+        source->Virtual().DeletingDestructor(1);
     }
 }
 
@@ -764,7 +764,7 @@ void CompareDecode(test::Context& ctx, DoDecodeFn ours, int cases) {
         auto runs = std::make_unique<DecodeRun[]>(2);
         DecodeRun& a = runs[0];
         rng.Fill(&a, sizeof(a));
-        a.world.decoder.vtable = reinterpret_cast<const std::uintptr_t*>(static_cast<std::uintptr_t>(rng.Next32()));
+        a.world.decoder.vtable = rng.Next32();
         a.world.decoder.bitmap = &a.world.bitmap;
         a.world.decoder.dest_bpp = kDestBpps[rng.Below(sizeof(kDestBpps) / sizeof(kDestBpps[0]))];
         a.world.bitmap.vtable = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(kFakeBitmapVtable));
@@ -891,7 +891,7 @@ CFileSource* __fastcall StubSourceConstruct(CFileSource* self, void*) {
 }
 
 void __fastcall StubDecoderMakeBmp(CPicDecoder* self, void*, CDataSource* source, CBmp* bitmap, std::int32_t bpp) {
-    Record(kDecoderMakeBmp, U(self->vtable), BlockRelation(source), U(bitmap), static_cast<std::uint32_t>(bpp));
+    Record(kDecoderMakeBmp, self->vtable, BlockRelation(source), U(bitmap), static_cast<std::uint32_t>(bpp));
 }
 
 const std::uintptr_t kFakeDecoderVtable[4] = {0, 0, reinterpret_cast<std::uintptr_t>(&StubDecoderMakeBmp), 0};
@@ -987,7 +987,7 @@ void CompareFile(test::Context& ctx, MakeBmpFromFileFn ours, int cases) {
 
         FileRun runs[2];
         for (FileRun& run : runs) {
-            run.decoder = CPicDecoder{kFakeDecoderVtable, nullptr, nullptr, nullptr, 0, 0};
+            run.decoder = CPicDecoder{static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(kFakeDecoderVtable)), nullptr, nullptr, nullptr, 0, 0};
             std::memset(&run.log, 0, sizeof(run.log));
             run.log.throwAt = throwAt;
             run.log.throwText = throwText;

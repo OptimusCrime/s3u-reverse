@@ -357,7 +357,7 @@ void FakeDSound::ResetObjects() {
     }
     for (std::size_t i = 0; i < kFakeGameObjects; ++i) {
         std::memset(&g_games[i], 0, sizeof(g_games[i]));
-        g_games[i].vtable = kGameVtable;
+        g_games[i].vtable = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(kGameVtable));
         g_games[i].sound = &g_sound;
         g_games[i].id = kGameIdBase + static_cast<std::uint32_t>(i);
     }

@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "game/framework/virtuals.h"
 #include "game/net/socket_address.h"
 #include "watcom/value_vectors.h"
 #include "watcom/vector_base.h"
@@ -18,6 +19,11 @@ struct CUDPSession {
     SocketAddress local;           // +0x04
     std::uint32_t socket;          // +0x28
     watcom::PointerVector<SocketAddress> senders;  // +0x2c WCPtrSortedVector<CSocketAddress>
+
+    // Lobby::CUDPSession (vtable 0x65d3a4) and LobbyClient::priv::CLobbySession's
+    // UDP part (0x65d0c4): slot 0 Wait, slot 1 the deleting destructor
+    // (re/classes.json).
+    framework::UdpSessionVirtuals& Virtual() { return *reinterpret_cast<framework::UdpSessionVirtuals*>(this); }
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::lobby::SocketAddress* AddSender(const s3re::game::lobby::SocketAddress* address);

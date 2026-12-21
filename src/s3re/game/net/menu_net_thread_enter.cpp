@@ -146,12 +146,11 @@ void __fastcall MenuCNetThread_EnterSession(menus::CNetThread* self, void*) {
         shared->requested_state = shared->net_state;
         S3RE_CALL(kSessionsResize, watcom::RunningSessionVector_BareResize)(&shared->sessions, nullptr, 0);
         shared->sessions.length = 0;
-        watcom::VectorBase& pointers = shared->players;
+        watcom::ValueVector<framework::CPlayer*>& pointers = shared->players;
         for (std::uint32_t i = 0; i < pointers.length; ++i) {
-            const std::uint32_t object = static_cast<const std::uint32_t*>(pointers.data)[i];
-            if (object != 0) {
-                const std::uint32_t vtable = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(object));
-                Call1(*reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(vtable)), object, 1);
+            framework::CPlayer* const object = pointers[i];
+            if (object != nullptr) {
+                object->Virtual().DeletingDestructor(1);
             }
         }
         const std::int32_t filled = pointers.filled >= 0 ? 0 : pointers.filled;

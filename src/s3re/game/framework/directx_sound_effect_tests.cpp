@@ -469,7 +469,7 @@ Run RunCase(const Functions& f, const Case& c, bool original) {
     config.lockAlwaysWrites = true;
     FakeDSound fake(c.seed ^ 0x5eed, config);
     FakeDSound::ResetObjects();
-    void* const savedSound = g_directSound.get();
+    framework::CDirectSound* const savedSound = g_directSound.get();
     framework::CApplication* const savedApp = g_app.get();
     g_directSound = FakeDSound::Game(0);
     g_app = test::AnyPointer(g_fakeApplication);

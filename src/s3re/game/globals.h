@@ -859,7 +859,7 @@ using LoadLibraryAImport = void*(__stdcall*)(const char* name);
 using GetProcAddressImport = void*(__stdcall*)(void* module, const char* name);
 S3RE_IMPORT(g_importLoadLibraryA, 0x65519c, LoadLibraryAImport);
 S3RE_IMPORT(g_importGetProcAddress, 0x6551b4, GetProcAddressImport);
-S3RE_GLOBAL(g_directSound, 0x7e8c0c, void*);
+S3RE_GLOBAL(g_directSound, 0x7e8c0c, framework::CDirectSound*);
 // Win32::priv::CWininetLoader (framework/win32_wininet_loader.cpp): loaded
 // once per process (first constructor), failed when a step was missing; the
 // six wininet.dll entry points the lobby's Internet code calls through.

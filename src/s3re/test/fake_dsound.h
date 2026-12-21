@@ -14,6 +14,7 @@
 // successful CreateSoundBuffer / DuplicateSoundBuffer hands out the next
 // fake buffer of the pool (the pool position is part of the script).
 
+#include "game/framework/framework_layout.h"
 #include "test/difftest.h"
 
 #include <cstdint>
@@ -30,12 +31,10 @@ struct FakeComObject {
     std::uint32_t id;
 };
 
-// A fake game object with a logging vtable; its layout starts like
-// DirectX::CDirectSound (+4 the interface), so it can stand in for
+// A fake game object with a logging vtable: a DirectX::CDirectSound
+// (+4 the interface, a FakeComObject), so it can stand in for
 // g_directSound.
-struct FakeGameObject {
-    void* const* vtable;
-    FakeComObject* sound;
+struct FakeGameObject : game::framework::CDirectSound {
     std::uint32_t id;
     std::uint8_t padding[0x40];
 };
