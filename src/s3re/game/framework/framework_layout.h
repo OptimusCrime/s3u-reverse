@@ -237,8 +237,8 @@ struct CSurface : CSimpleSurface {
     // <generated methods: python tools/class_methods.py gen>
     std::int32_t CheckResult(std::int32_t hr, const char* where);
     s3re::game::framework::CSurface* Construct();
-    std::uint32_t DDBlt(const RECT* dst, void* src, const RECT* srcRect, std::uint32_t flags, void* fx);
-    std::uint32_t DDBltFast(std::uint32_t x, std::uint32_t y, void* src, const RECT* srcRect, std::uint32_t flags);
+    std::uint32_t DDBlt(const RECT* dst, s3re::game::framework::CSurface* src, const RECT* srcRect, std::uint32_t flags, void* fx);
+    std::uint32_t DDBltFast(std::uint32_t x, std::uint32_t y, s3re::game::framework::CSurface* src, const RECT* srcRect, std::uint32_t flags);
     std::int32_t DDGetDC(std::uint32_t dcOut);
     std::uint32_t DDGetSurfaceDesc();
     std::int32_t DDLock(void* rect, s3re::game::ddraw::SurfaceDesc* desc, std::uint32_t flags, void* event);
@@ -385,8 +385,7 @@ struct CPalette {
 // from DirectX::COffscreenSurface -> CSurface; 0xa8 bytes (operator new at
 // 0x42efb0). Constructor 0x54bd30: +0x90 = its argument (CDrawer's
 // CGraphicsData), the four tables allocated (sizes below).
-struct CLandscapeSurface : CSurface {
-    std::uint8_t unk4c[0x50 - 0x4c];
+struct CLandscapeSurface : COffscreenSurface {
     std::int32_t width;        // +0x50 the surface's size in pixels (Create 0x54bec0; 0 after the constructor)
     std::int32_t height;       // +0x54 (rows wrap at height - 40, the band below is never shown)
     std::int32_t view_width;   // +0x58 right - left of Create's rect (+0x74)

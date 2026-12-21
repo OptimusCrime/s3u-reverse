@@ -97,9 +97,9 @@ namespace s3re::game {
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // graphics/directx_surface.cpp
 std::int32_t __fastcall DirectX_CSurface_CheckResult(framework::CSurface* self, void*, std::int32_t hr, const char* where);
-std::uint32_t __fastcall DirectX_CSurface_DDBlt(framework::CSurface* self, void*, const RECT* dst, void* src, const RECT* srcRect,
+std::uint32_t __fastcall DirectX_CSurface_DDBlt(framework::CSurface* self, void*, const RECT* dst, s3re::game::framework::CSurface* src, const RECT* srcRect,
                                                 std::uint32_t flags, void* fx);
-std::uint32_t __fastcall DirectX_CSurface_DDBltFast(framework::CSurface* self, void*, std::uint32_t x, std::uint32_t y, void* src,
+std::uint32_t __fastcall DirectX_CSurface_DDBltFast(framework::CSurface* self, void*, std::uint32_t x, std::uint32_t y, s3re::game::framework::CSurface* src,
                                                     const RECT* srcRect, std::uint32_t flags);
 // ui/screen_element.cpp
 RECT* __fastcall CScreenElement_Rect(ui::CScreenElement* self, void*);
@@ -258,7 +258,7 @@ std::uint32_t __fastcall CProgressBar_Draw(ui::ElementThis<ui::CProgressBar>* se
         fx.size = sizeof(BltFx);
         fx.fill_colour = background;
         surface
-            ->DDBlt(&box, reinterpret_cast<void*>(0), nullptr, kBltColourFill, &fx);
+            ->DDBlt(&box, nullptr, nullptr, kBltColourFill, &fx);
     }
     box.left += 1;
     box.top += 1;
@@ -276,7 +276,7 @@ std::uint32_t __fastcall CProgressBar_Draw(ui::ElementThis<ui::CProgressBar>* se
         fx.size = sizeof(BltFx);
         fx.fill_colour = bar;
         surface
-            ->DDBlt(&box, reinterpret_cast<void*>(0), nullptr, kBltColourFill, &fx);
+            ->DDBlt(&box, nullptr, nullptr, kBltColourFill, &fx);
     }
     return progress->CScreenGroup::Draw(surface, clip, b);
 }

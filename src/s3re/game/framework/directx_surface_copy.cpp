@@ -100,11 +100,11 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall DirectX_CSurface_DDBlt(framework::CSurface* self, void* /*edx*/, const RECT* dst, void* src,
+std::uint32_t __fastcall DirectX_CSurface_DDBlt(framework::CSurface* self, void* /*edx*/, const RECT* dst, s3re::game::framework::CSurface* src,
                                                 const RECT* srcRect, std::uint32_t flags,
                                                 void* fx);  // graphics/directx_surface.cpp
 std::uint32_t __fastcall DirectX_CSurface_DDBltFast(framework::CSurface* self, void* /*edx*/, std::uint32_t x, std::uint32_t y,
-                                                    void* src, const RECT* srcRect,
+                                                    s3re::game::framework::CSurface* src, const RECT* srcRect,
                                                     std::uint32_t flags);  // graphics/directx_surface.cpp
 
 // A RECT of the rectangle lists (shared with the tests).
@@ -547,9 +547,9 @@ std::uint32_t __fastcall SurfaceCopy_Blt(void* src, void* dst, std::uint32_t cou
         fx.size = sizeof(fx);
         fx.ddfx = kBltFxNoTearing;
         fx.rop = kRopSourceCopy;
-        result = static_cast<framework::CSurface*>(dst)->DDBlt(reinterpret_cast<const tagRECT*>(&dstRects[i]), src,
-                                                               reinterpret_cast<const tagRECT*>(&srcRects[i]),
-                                                               kBltFlags, &fx);
+        result = static_cast<framework::CSurface*>(dst)->DDBlt(
+            reinterpret_cast<const tagRECT*>(&dstRects[i]), static_cast<framework::CSurface*>(src),
+            reinterpret_cast<const tagRECT*>(&srcRects[i]), kBltFlags, &fx);
     }
     return result;
 }
@@ -564,7 +564,7 @@ std::uint32_t __fastcall SurfaceCopy_BltFast(void* src, void* dst, std::uint32_t
     std::uint32_t result = 0;
     for (std::uint32_t i = 0; i != count; ++i) {
         result = static_cast<framework::CSurface*>(dst)->DDBltFast(
-            static_cast<std::uint32_t>(dstRects[i].left), static_cast<std::uint32_t>(dstRects[i].top), src,
+            static_cast<std::uint32_t>(dstRects[i].left), static_cast<std::uint32_t>(dstRects[i].top), static_cast<framework::CSurface*>(src),
             reinterpret_cast<const tagRECT*>(&srcRects[i]), kBltFastWait);
     }
     return result;

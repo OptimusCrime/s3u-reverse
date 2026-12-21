@@ -58,8 +58,7 @@ struct Exception {
     char* what;            // +0x04
     std::int32_t owned;    // +0x08 the text is a heap copy
 };
-struct StdError {
-    Exception base;   // +0x00
+struct StdError : Exception {  // std::logic_error (and length_error)
     String message;   // +0x0c
 };
 #pragma pack(pop)
@@ -161,14 +160,14 @@ void* __fastcall LogicError_FromString(void* self, void* /*edx*/, const String* 
     error->message.allocator = message->allocator;
     String_Tidy(&error->message, nullptr, 0);
     String_AssignSubstr(&error->message, nullptr, message, 0, detail::Npos());
-    error->base.vtable = game::vtables::kStdLogicError;
+    error->vtable = game::vtables::kStdLogicError;
     return self;
 }
 
 // Purpose: Copy constructor of std::length_error.
 void* __fastcall LengthError_Copy(void* self, void* /*edx*/, const void* x) {
     S3RE_CALL(kLogicErrorCopy, LogicError_Copy)(self, nullptr, x);
-    static_cast<StdError*>(self)->base.vtable = game::vtables::kStdLengthError;
+    static_cast<StdError*>(self)->vtable = game::vtables::kStdLengthError;
     return self;
 }
 
@@ -176,7 +175,7 @@ void* __fastcall LengthError_Copy(void* self, void* /*edx*/, const void* x) {
 // then exception's destructor).
 void __fastcall LengthError_Destroy(void* self, void* /*edx*/) {
     StdError* const error = static_cast<StdError*>(self);
-    error->base.vtable = game::vtables::kStdLogicError;
+    error->vtable = game::vtables::kStdLogicError;
     String_Tidy(&error->message, nullptr, 1);
     S3RE_CALL(kExceptionDestroy, Exception_Destroy)(self, nullptr);
 }
@@ -227,8 +226,8 @@ const char* const kTexts[] = {"", "string too long", "invalid string position", 
 
 void FillError(test::Rng& rng, StdError& e) {
     rng.Fill(&e, sizeof(e));
-    e.base.what = const_cast<char*>(kTexts[rng.Below(4)]);
-    e.base.owned = 0;
+    e.what = const_cast<char*>(kTexts[rng.Below(4)]);
+    e.owned = 0;
     const char* text = kTexts[rng.Below(4)];
     e.message.ptr = nullptr;
     e.message.len = 0;
@@ -238,11 +237,11 @@ void FillError(test::Rng& rng, StdError& e) {
 
 // thrown: copies of thrown objects, whose owned text the unwinding freed.
 bool SameError(test::Context& ctx, const StdError& a, const StdError& b, bool withMessage, bool thrown) {
-    bool same = S3RE_EXPECT_EQ(a.base.vtable, b.base.vtable) && S3RE_EXPECT_EQ(a.base.owned, b.base.owned);
-    same &= S3RE_EXPECT_EQ(a.base.what == nullptr, b.base.what == nullptr);
-    if (same && a.base.what != nullptr && !(thrown && a.base.owned != 0)) {
-        same &= S3RE_EXPECT_EQ(std::strcmp(a.base.what, b.base.what), 0);
-        same &= S3RE_EXPECT_EQ(a.base.owned == 0 ? a.base.what == b.base.what : a.base.what != b.base.what, true);
+    bool same = S3RE_EXPECT_EQ(a.vtable, b.vtable) && S3RE_EXPECT_EQ(a.owned, b.owned);
+    same &= S3RE_EXPECT_EQ(a.what == nullptr, b.what == nullptr);
+    if (same && a.what != nullptr && !(thrown && a.owned != 0)) {
+        same &= S3RE_EXPECT_EQ(std::strcmp(a.what, b.what), 0);
+        same &= S3RE_EXPECT_EQ(a.owned == 0 ? a.what == b.what : a.what != b.what, true);
     }
     if (withMessage) {
         same &= S3RE_EXPECT_EQ(a.message.allocator, b.message.allocator) &&
@@ -296,11 +295,11 @@ void CompareErrors(test::Context& ctx, const ErrorOps& candidate, int cases) {
         const int op = static_cast<int>(rng.Below(7));
         StdError source;
         FillError(rng, source);
-        source.base.vtable = game::vtables::kStdLengthError;
+        source.vtable = game::vtables::kStdLengthError;
         if (rng.Chance(1, 2)) {
-            source.base.owned = 1;
-            source.base.what = static_cast<char*>(GameOperatorNew(8));
-            std::strcpy(source.base.what, "owned");
+            source.owned = 1;
+            source.what = static_cast<char*>(GameOperatorNew(8));
+            std::strcpy(source.what, "owned");
         }
         StdError results[2];
         bool same = true;
@@ -346,7 +345,7 @@ void CompareErrors(test::Context& ctx, const ErrorOps& candidate, int cases) {
             } else {
                 ops.exceptionDestroy(&results[k], nullptr);
             }
-            same &= S3RE_EXPECT_EQ(results[k].base.vtable,
+            same &= S3RE_EXPECT_EQ(results[k].vtable,
                                    op >= 2 ? game::vtables::kCrtException : game::vtables::kCrtException);
         }
         if (op == 2 || op == 3) {

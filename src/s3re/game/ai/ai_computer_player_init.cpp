@@ -268,9 +268,8 @@ std::vector<std::uint8_t> ObjectBytes(const ComputerPlayer& player) {
                                   reinterpret_cast<const std::uint8_t*>(&player) + sizeof(ComputerPlayer));
     std::memset(out.data() + offsetof(ComputerPlayer, agents), 0, sizeof(player.agents));
     for (const BlackBoardAgent* agent : player.agents) {
-        const auto* tagged = reinterpret_cast<const AiTaggedRecord*>(agent);
-        out.push_back(agent == nullptr ? 0xee : static_cast<std::uint8_t>(tagged->tag));
-        const std::uint32_t vtable = agent == nullptr ? 0 : tagged->unk00;
+        out.push_back(agent == nullptr ? 0xee : static_cast<std::uint8_t>(agent->kind));
+        const void* const* const vtable = agent == nullptr ? nullptr : agent->vtable;
         out.insert(out.end(), reinterpret_cast<const std::uint8_t*>(&vtable),
                    reinterpret_cast<const std::uint8_t*>(&vtable) + 4);
     }

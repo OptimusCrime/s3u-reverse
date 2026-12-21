@@ -383,8 +383,7 @@ std::uint32_t __fastcall CLandscapeSurface_Create(CLandscapeSurface* self, void*
     self->origin_y = kOriginY;
     self->rect[2] = right;
     self->rect[3] = bottom;
-    (reinterpret_cast<framework::COffscreenSurface*>(self))
-        ->Create(static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height));
+    self->COffscreenSurface::Create(static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height));
     ddraw::BltFx fx;  // only these two fields are set, as in the original
     fx.size = sizeof(ddraw::BltFx);
     fx.fill_colour = 0;

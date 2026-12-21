@@ -156,7 +156,7 @@ std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(s3re::game::fra
 // framework/win32_timer.cpp
 std::uint32_t __fastcall Win32_CTimer_Stop(game::framework::CTimer* self, void*);
 // graphics/directx_surface.cpp
-std::uint32_t __fastcall DirectX_CSurface_DDBltFast(framework::CSurface* self, void*, std::uint32_t x, std::uint32_t y, void* src,
+std::uint32_t __fastcall DirectX_CSurface_DDBltFast(framework::CSurface* self, void*, std::uint32_t x, std::uint32_t y, s3re::game::framework::CSurface* src,
                                                     const RECT* srcRect, std::uint32_t flags);
 // graphics/gfx_files.cpp
 void __fastcall CGraphicsData_Close(gfx::CGraphicsData* self, void*);

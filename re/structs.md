@@ -701,7 +701,8 @@ virtual find, slot 3, mode 3), +0x24 WCValOrderedVector<Dirk::CPlayer>
   protocol.cpp): +0x04 id (Lobby_EqualField4 0x606AC0, Lobby_HasField4
   0x5DA3A0), strings at +0x08 and +0x18, byte +0x28, dword +0x2C,
   container +0x9C (its assignment 0x5DB590). **S**.
-- **AiTaggedRecord** = the start of a **BLACK_BOARD_AGENT** (computer
+- **BlackBoardAgent** (was AiTaggedRecord; the agents derive from it in
+  ai_layout.h) = the start of a **BLACK_BOARD_AGENT** (computer
   players; AI_SetWord4 0x55CA60): vtable +0 (stored by the factory
   AI::CreateAgent 0x56F6D0), word +0x04 the agent kind 0..10 (the
   subclass constructors pass 3, 5..10). **V** (constructors), details in

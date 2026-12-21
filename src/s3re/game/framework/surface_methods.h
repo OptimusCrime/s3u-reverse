@@ -12,8 +12,8 @@ namespace s3re::game {
 
 std::int32_t __fastcall DirectX_CSurface_CheckResult(s3re::game::framework::CSurface* self, void* edx, std::int32_t hr, const char* where);
 s3re::game::framework::CSurface* __fastcall DirectX_CSurface_Construct(s3re::game::framework::CSurface* self, void* edx);
-std::uint32_t __fastcall DirectX_CSurface_DDBlt(s3re::game::framework::CSurface* self, void* edx, const RECT* dst, void* src, const RECT* srcRect, std::uint32_t flags, void* fx);
-std::uint32_t __fastcall DirectX_CSurface_DDBltFast(s3re::game::framework::CSurface* self, void* edx, std::uint32_t x, std::uint32_t y, void* src, const RECT* srcRect, std::uint32_t flags);
+std::uint32_t __fastcall DirectX_CSurface_DDBlt(s3re::game::framework::CSurface* self, void* edx, const RECT* dst, s3re::game::framework::CSurface* src, const RECT* srcRect, std::uint32_t flags, void* fx);
+std::uint32_t __fastcall DirectX_CSurface_DDBltFast(s3re::game::framework::CSurface* self, void* edx, std::uint32_t x, std::uint32_t y, s3re::game::framework::CSurface* src, const RECT* srcRect, std::uint32_t flags);
 std::int32_t __fastcall DirectX_CSurface_DDGetDC(s3re::game::framework::CSurface* self, void* edx, std::uint32_t dcOut);
 std::uint32_t __fastcall DirectX_CSurface_DDGetSurfaceDesc(s3re::game::framework::CSurface* self, void* edx);
 std::int32_t __fastcall DirectX_CSurface_DDLock(s3re::game::framework::CSurface* self, void* edx, void* rect, s3re::game::ddraw::SurfaceDesc* desc, std::uint32_t flags, void* event);
@@ -37,10 +37,10 @@ __forceinline std::int32_t CSurface::CheckResult(std::int32_t hr, const char* wh
 __forceinline s3re::game::framework::CSurface* CSurface::Construct() {
     return S3RE_CALL(0x005bf200, s3re::game::DirectX_CSurface_Construct)(this, nullptr);
 }
-__forceinline std::uint32_t CSurface::DDBlt(const RECT* dst, void* src, const RECT* srcRect, std::uint32_t flags, void* fx) {
+__forceinline std::uint32_t CSurface::DDBlt(const RECT* dst, s3re::game::framework::CSurface* src, const RECT* srcRect, std::uint32_t flags, void* fx) {
     return S3RE_CALL(0x005bf0c0, s3re::game::DirectX_CSurface_DDBlt)(this, nullptr, dst, src, srcRect, flags, fx);
 }
-__forceinline std::uint32_t CSurface::DDBltFast(std::uint32_t x, std::uint32_t y, void* src, const RECT* srcRect, std::uint32_t flags) {
+__forceinline std::uint32_t CSurface::DDBltFast(std::uint32_t x, std::uint32_t y, s3re::game::framework::CSurface* src, const RECT* srcRect, std::uint32_t flags) {
     return S3RE_CALL(0x005bf130, s3re::game::DirectX_CSurface_DDBltFast)(this, nullptr, x, y, src, srcRect, flags);
 }
 __forceinline std::int32_t CSurface::DDGetDC(std::uint32_t dcOut) {

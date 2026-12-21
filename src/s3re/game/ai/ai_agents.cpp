@@ -45,7 +45,7 @@
 namespace s3re::game {
 
 // ai_helpers.cpp
-void __fastcall AI_SetWord4(s3re::game::ai::AiTaggedRecord* self, void* edx, std::uint32_t value);
+void __fastcall AI_SetWord4(s3re::game::ai::BlackBoardAgent* self, void* edx, std::uint32_t value);
 
 using namespace ai;
 using layout::kPlayers;
@@ -56,22 +56,7 @@ namespace {
 
 constexpr std::uint16_t kCentrumCheckInitial = 140;  // 0x560dd0: word +8 after the clearing
 
-// The subclasses' fields these constructors clear (meanings unknown).
-// (ExpandEmpireAgent and MapWorkerAgent are in ai_layout.h.)
-struct AttackAgent {
-    AiTaggedRecord base;
-    std::uint16_t unk06;
-    std::uint32_t unk08;
-    std::uint32_t unk0c;
-};
-struct SafetyAgentDwords {  // ai::SafetyAgent names the fields (ai_safety_agent.cpp)
-    AiTaggedRecord base;
-    std::uint16_t unk06;
-    std::uint32_t unk08[5];
-};
-static_assert(sizeof(SafetyAgentDwords) == 0x1c);
-
-void SetKind(void* self, AgentKind kind) { AI_SetWord4(reinterpret_cast<s3re::game::ai::AiTaggedRecord*>(self), nullptr, static_cast<std::uint16_t>(kind)); }
+void SetKind(BlackBoardAgent* self, AgentKind kind) { AI_SetWord4(self, nullptr, static_cast<std::uint16_t>(kind)); }
 
 // An MSVC6 std::_Tree (map/multimap) object: the build-order tree.
 struct TreeHeader {
@@ -95,10 +80,10 @@ using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 std::uint32_t __fastcall GLOBAL_EXPAND_EMPIRE_AGENT_Construct(s3re::game::ai::ExpandEmpireAgent* self, void* edx);
 std::uint32_t __fastcall COMPUTER_PLAYER_AGENT_Construct(s3re::game::ai::ComputerPlayerAgent* self, void* edx);
 std::uint32_t __fastcall T_MAP_WORKER_AGENT_Construct(s3re::game::ai::MapWorkerAgent* self, void* edx);
-std::uint32_t __fastcall T_ATTACK_AGENT_Construct(void* self, void* edx);
+std::uint32_t __fastcall T_ATTACK_AGENT_Construct(s3re::game::ai::AttackAgent* self, void* edx);
 std::uint32_t __fastcall T_ECONOMY_AGENT_Construct(s3re::game::ai::EconomyAgent* self, void* edx);
 std::uint32_t __fastcall T_SAFETY_AGENT_Construct(s3re::game::ai::SafetyAgent* self, void* edx);
-std::uint32_t __fastcall CCentrumCheckAgent_Construct(void* self, void* edx);
+std::uint32_t __fastcall CCentrumCheckAgent_Construct(s3re::game::ai::CentrumCheckAgent* self, void* edx);
 std::uint32_t __fastcall std_multimap_end_580220(const TreeHeader* self, void* edx, std::uint32_t* out);
 std::uint32_t __fastcall std_multimap_empty_580230(const TreeHeader* self, void* edx);
 std::uint32_t __fastcall AI_Pair5_Construct(void* self, void* edx, const std::uint32_t* a, const std::uint8_t* b);
@@ -143,11 +128,10 @@ std::uint32_t __fastcall T_MAP_WORKER_AGENT_Construct(MapWorkerAgent* agent, voi
 S3RE_HOOK(0x0055ebe0, T_ATTACK_AGENT_Construct, decltype(&T_ATTACK_AGENT_Construct), Original_T_ATTACK_AGENT_Construct, T_ATTACK_AGENT_Construct);
 
 // Purpose: Constructor of the attack agent (kind 7).
-std::uint32_t __fastcall T_ATTACK_AGENT_Construct(void* self, void* /*edx*/) {
+std::uint32_t __fastcall T_ATTACK_AGENT_Construct(s3re::game::ai::AttackAgent* self, void* /*edx*/) {
     SetKind(self, AgentKind::Attack);
-    auto* agent = static_cast<AttackAgent*>(self);
-    agent->unk08 = 0;
-    agent->unk0c = 0;
+    self->unk08 = 0;
+    self->unk0c = 0;
     return 0;
 }
 
@@ -171,9 +155,11 @@ S3RE_HOOK(0x00586830, T_SAFETY_AGENT_Construct, decltype(&T_SAFETY_AGENT_Constru
 // Purpose: Constructor of the safety (defence) agent (kind 9).
 std::uint32_t __fastcall T_SAFETY_AGENT_Construct(s3re::game::ai::SafetyAgent* self, void* /*edx*/) {
     SetKind(self, AgentKind::Safety);
-    for (std::uint32_t& value : reinterpret_cast<SafetyAgentDwords*>(self)->unk08) {
-        value = 0;
-    }
+    // the original clears the five dwords +0x08..+0x1b
+    self->run_count = 0;
+    self->cell_x = 0;
+    self->cell_y = 0;
+    std::memset(self->unk0e, 0, sizeof(self->unk0e));
     return 0;
 }
 
@@ -182,19 +168,18 @@ S3RE_HOOK(0x00560dd0, CCentrumCheckAgent_Construct, decltype(&CCentrumCheckAgent
 
 // Purpose: Constructor of the agent that checks the computer player's
 // centre (kind 10; "Centrum", probably its castle).
-std::uint32_t __fastcall CCentrumCheckAgent_Construct(void* self, void* /*edx*/) {
+std::uint32_t __fastcall CCentrumCheckAgent_Construct(s3re::game::ai::CentrumCheckAgent* self, void* /*edx*/) {
     SetKind(self, AgentKind::CentrumCheck);
-    auto* agent = static_cast<ai::CentrumCheckAgent*>(self);
     // the original clears the eight dwords from +8 (rep stos), then sets +8
-    agent->unk0a = 0;
-    agent->waterworks_steps = 0;
-    agent->unk0e = 0;
-    agent->unk10 = 0;
-    agent->forester_steps = 0;
-    for (std::uint16_t& value : agent->unk14) {
+    self->unk0a = 0;
+    self->waterworks_steps = 0;
+    self->unk0e = 0;
+    self->unk10 = 0;
+    self->forester_steps = 0;
+    for (std::uint16_t& value : self->unk14) {
         value = 0;
     }
-    agent->run_count = kCentrumCheckInitial;
+    self->run_count = kCentrumCheckInitial;
     return 0;
 }
 
@@ -268,9 +253,9 @@ struct AgentFunctions {
 
 AgentFunctions OriginalAgents() {
     return {{test::AnyFunction(Original_GLOBAL_EXPAND_EMPIRE_AGENT_Construct), test::AnyFunction(Original_COMPUTER_PLAYER_AGENT_Construct),
-             test::AnyFunction(Original_T_MAP_WORKER_AGENT_Construct), Original_T_ATTACK_AGENT_Construct,
+             test::AnyFunction(Original_T_MAP_WORKER_AGENT_Construct), test::AnyFunction(Original_T_ATTACK_AGENT_Construct),
              test::AnyFunction(Original_T_ECONOMY_AGENT_Construct), test::AnyFunction(Original_T_SAFETY_AGENT_Construct),
-             Original_CCentrumCheckAgent_Construct},
+             test::AnyFunction(Original_CCentrumCheckAgent_Construct)},
             Original_std_multimap_end_580220,
             test::AnyFunction(Original_std_multimap_empty_580230),
             Original_AI_Pair5_Construct,
@@ -279,8 +264,8 @@ AgentFunctions OriginalAgents() {
 
 AgentFunctions OurAgents() {
     return {{test::AnyFunction(&GLOBAL_EXPAND_EMPIRE_AGENT_Construct), test::AnyFunction(&COMPUTER_PLAYER_AGENT_Construct), test::AnyFunction(&T_MAP_WORKER_AGENT_Construct),
-             &T_ATTACK_AGENT_Construct, test::AnyFunction(&T_ECONOMY_AGENT_Construct), test::AnyFunction(&T_SAFETY_AGENT_Construct),
-             &CCentrumCheckAgent_Construct},
+             test::AnyFunction(&T_ATTACK_AGENT_Construct), test::AnyFunction(&T_ECONOMY_AGENT_Construct), test::AnyFunction(&T_SAFETY_AGENT_Construct),
+             test::AnyFunction(&CCentrumCheckAgent_Construct)},
             &std_multimap_end_580220,
             test::AnyFunction(&std_multimap_empty_580230),
             &AI_Pair5_Construct,
@@ -340,19 +325,18 @@ void CompareAgents(test::Context& ctx, const AgentFunctions& candidate, int case
     g_aiWorld = savedWorld;
 }
 
-std::uint32_t __fastcall WrongCentrumCheck(void* self, void* /*edx*/) {
+std::uint32_t __fastcall WrongCentrumCheck(ai::CentrumCheckAgent* self, void* /*edx*/) {
     // Wrong: the initial value goes into the second word.
     CCentrumCheckAgent_Construct(self, nullptr);
-    auto* agent = static_cast<ai::CentrumCheckAgent*>(self);
-    agent->run_count = 0;
-    agent->unk0a = kCentrumCheckInitial;
+    self->run_count = 0;
+    self->unk0a = kCentrumCheckInitial;
     return 0;
 }
 
-std::uint32_t __fastcall WrongEconomy(void* self, void* /*edx*/) {
+std::uint32_t __fastcall WrongEconomy(EconomyAgent* self, void* /*edx*/) {
     // Wrong: clears from +8 like the other agents.
     SetKind(self, AgentKind::Economy);
-    std::memset(static_cast<std::uint8_t*>(self) + 8, 0, 7 * 4);
+    std::memset(&self->race, 0, 7 * 4);
     return 0;
 }
 
@@ -379,8 +363,8 @@ S3RE_TEST(AiAgents_ComparisonDetectsWrongImplementation) {
         CompareAgents(quiet, wrong, 5000);
         S3RE_EXPECT(quiet.failures() > 0);
     };
-    probe([](AgentFunctions& f) { f.constructors[6] = &WrongCentrumCheck; });
-    probe([](AgentFunctions& f) { f.constructors[4] = &WrongEconomy; });
+    probe([](AgentFunctions& f) { f.constructors[6] = test::AnyFunction(&WrongCentrumCheck); });
+    probe([](AgentFunctions& f) { f.constructors[4] = test::AnyFunction(&WrongEconomy); });
     probe([](AgentFunctions& f) { f.count = &WrongCount; });
     probe([](AgentFunctions& f) { f.constructors[3] = f.constructors[0]; });
 }

@@ -273,7 +273,7 @@ void Relocate(std::uint8_t* w) {
     drawer->text_surface = reinterpret_cast<CTextSurface*>(w + kSurfaceAt + 0x80);
     drawer->graphics = reinterpret_cast<gfx::CGraphicsData*>(w + kSurfaceAt + 0xc0);
     drawer->sound = reinterpret_cast<sound::CSoundData*>(w + kSurfaceAt + 0x100);
-    drawer->surface_5f6cc = w + kSurfaceAt + 0x140;
+    drawer->surface_5f6cc = reinterpret_cast<framework::CLandscapeSurface*>(w + kSurfaceAt + 0x140);
     drawer->draw_thread = reinterpret_cast<gfx::CDrawThread*>(w + kSurfaceAt + 0x180);
     data->minimap = reinterpret_cast<const std::uint16_t*>(w + kPixelsAt + 0xc0000);
 }

@@ -87,16 +87,7 @@ constexpr std::uint16_t kAnyType = 0xffff;
 constexpr std::uint16_t kGroundRequestNote = 2;  // probably HOUSE_GROUND_REQUEST_NOTE
 constexpr std::uint16_t kBuildHouseNote = 4;     // probably T_DO_BUILD_HOUSE_NOTE
 
-// The fields of those notes 0x571d00 reads.
-struct SiteNote {
-    BlackBoardNote base;
-    std::uint16_t unk1a;
-    std::uint16_t building_type;  // 0x1c
-    std::uint16_t x;              // 0x1e
-    std::uint16_t y;              // 0x20
-};
-static_assert(offsetof(SiteNote, building_type) == 0x1c);
-static_assert(offsetof(SiteNote, y) == 0x20);
+// The notes 0x571d00 reads are RequestNotes (building type, x, y; ai_layout.h).
 
 // AI_ArmyState_Reset's values.
 constexpr std::uint32_t kPlayerStep000 = 25;
@@ -153,13 +144,13 @@ S3RE_HOOK(0x00593f50, AI_ArmyState_Reset, ArmyResetFn, Original_AI_ArmyState_Res
 // probably so that it doesn't plan the same site twice.
 std::uint32_t __fastcall AI_HasSiteNoteInArea(const std::uint16_t* type, const std::uint16_t* area) {
     for (std::size_t id = 0; id < kMaxNotes; ++id) {
-        const auto* note = reinterpret_cast<const SiteNote*>(g_aiPlayer.get()->notes[id]);
+        const auto* note = static_cast<const RequestNote*>(g_aiPlayer.get()->notes[id]);
         if (note == nullptr) {
             continue;
         }
         const bool sameType = note->building_type == *type;
-        const bool candidate = (note->base.type == kBuildHouseNote && sameType) ||
-                               (note->base.type == kGroundRequestNote && !sameType);
+        const bool candidate =
+            (note->type == kBuildHouseNote && sameType) || (note->type == kGroundRequestNote && !sameType);
         if (candidate &&
             static_cast<std::uint16_t>(ai::AreaAlongRow(note->x, note->y)) == *area) {
             return 1;
@@ -378,7 +369,6 @@ SiteQueries OurSiteQueries() {
 }
 
 constexpr std::uint32_t kMap = 400;
-constexpr std::size_t kNoteBytes = sizeof(SiteNote) + 8;
 
 // The memory ResetUnitGroup writes, as two blocks: from g_aiArmyState up to
 // the end of the census's per-group fields (the army state, the objects at
@@ -441,7 +431,7 @@ void CompareSiteQueries(test::Context& ctx, const SiteQueries& candidate, int ca
     g_aiMapSizeY = static_cast<std::uint16_t>(kMap);
     test::WorldPair worlds(ctx, sizeof(CGameData));
     std::vector<std::uint8_t> player(sizeof(ComputerPlayer));
-    std::vector<std::uint8_t> notes(kMaxNotes * kNoteBytes);
+    std::vector<RequestNote> notes(kMaxNotes);
     std::vector<std::uint8_t> a(kArmyBlockBytes + 16), b(a.size());
     std::vector<std::uint8_t> ordersA(kOrdersBlockBytes), perA(4 * kPlayers);
     for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
@@ -454,12 +444,12 @@ void CompareSiteQueries(test::Context& ctx, const SiteQueries& candidate, int ca
         switch (op) {
         case 0: {
             ctx.rng().Fill(player.data(), player.size());
-            ctx.rng().Fill(notes.data(), notes.size());
+            ctx.rng().Fill(notes.data(), notes.size() * sizeof(RequestNote));
             auto* computer = reinterpret_cast<ComputerPlayer*>(player.data());
             for (std::size_t n = 0; n < kMaxNotes; ++n) {
-                auto* note = reinterpret_cast<SiteNote*>(notes.data() + n * kNoteBytes);
-                computer->notes[n] = ctx.rng().Chance(1, 3) ? nullptr : &note->base;
-                note->base.type = static_cast<std::uint16_t>(ctx.rng().Below(6));
+                RequestNote* const note = &notes[n];
+                computer->notes[n] = ctx.rng().Chance(1, 3) ? nullptr : note;
+                note->type = static_cast<std::uint16_t>(ctx.rng().Below(6));
                 note->building_type = static_cast<std::uint16_t>(ctx.rng().Below(4));
                 note->x = static_cast<std::uint16_t>(ctx.rng().Below(kMap + 10));
                 note->y = static_cast<std::uint16_t>(ctx.rng().Below(kMap));

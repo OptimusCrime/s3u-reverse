@@ -191,7 +191,7 @@ std::uint32_t __fastcall CGroupControl_OnShow(ui::ElementThis<ui::CGroupControl>
 std::uint32_t __fastcall CScreenElement_FillBackground(ui::CScreenElement* self, void* edx, framework::CSurface* surface, const RECT* rect);
 std::uint32_t __fastcall CScreenGroup_FillBackground(ui::ElementThis<ui::CScreenGroup>* self, void* edx, framework::CSurface* surface, const RECT* rect);
 std::uint32_t __fastcall CScreenGroup_FillBackground_429e50(ui::ElementThis<ui::CScreenGroup>* self, void* edx, framework::CSurface* surface, const RECT* rect);
-std::uint32_t __fastcall DirectX_CSurface_DDBlt(framework::CSurface* self, void* edx, const RECT* dst, void* src,
+std::uint32_t __fastcall DirectX_CSurface_DDBlt(framework::CSurface* self, void* edx, const RECT* dst, s3re::game::framework::CSurface* src,
                                                 const RECT* srcRect, std::uint32_t flags, void* fx);
 
 // ---------------------------------------------------------------------------

@@ -82,9 +82,6 @@ constexpr std::int32_t kWasStillDrawing = static_cast<std::int32_t>(0x8876021c);
 constexpr std::uint32_t kDDBltWaitAsync = 0x01000200;  // raw-ok: DDBLT flag bits, not an offset
 constexpr std::uintptr_t kDirectDrawExceptionCtor = 0x005be180;
 constexpr std::uint32_t kDDBltFastWait = 0x10;
-// IDirectDrawSurface methods (byte offsets into the COM vtable).
-constexpr std::uint32_t kSurfaceBlt = 0x14;      // slot 5
-constexpr std::uint32_t kSurfaceBltFast = 0x1c;  // slot 7
 // CDirectDraw slot 3 (byte offset 0xc): restores the lost surfaces.
 constexpr std::uint32_t kOwnerRestoreSurfaces = 0x0c;
 // The game's DirectDraw/DirectPlay exception objects are 0x20 bytes.
@@ -94,25 +91,23 @@ constexpr std::uintptr_t kDirectPlayExceptionCtor = 0x005bfdb0;
 using framework::CLandscapeSurface;
 using framework::CSimpleSurface;
 
-CSimpleSurface* AsSurface(void* object) { return static_cast<CSimpleSurface*>(object); }
-CLandscapeSurface* AsLandscape(void* object) { return static_cast<CLandscapeSurface*>(object); }
 
 }  // namespace
 
 using ThrowIfFailedFn = std::uint32_t(__stdcall*)(std::int32_t hr, const char* where);
 using CheckResultFn = std::int32_t(__fastcall*)(framework::CSurface* self, void* edx, std::int32_t hr, const char* where);
-using DDBltFn = std::uint32_t(__fastcall*)(framework::CSurface* self, void* edx, const RECT* dst, void* src, const RECT* srcRect,
-                                           std::uint32_t flags, void* fx);
+using DDBltFn = std::uint32_t(__fastcall*)(framework::CSurface* self, void* edx, const RECT* dst, framework::CSurface* src,
+                                           const RECT* srcRect, std::uint32_t flags, void* fx);
 
-using DDBltFastFn = std::uint32_t(__fastcall*)(framework::CSurface* self, void* edx, std::uint32_t x, std::uint32_t y, void* src,
-                                               const RECT* srcRect, std::uint32_t flags);
+using DDBltFastFn = std::uint32_t(__fastcall*)(framework::CSurface* self, void* edx, std::uint32_t x, std::uint32_t y,
+                                               framework::CSurface* src, const RECT* srcRect, std::uint32_t flags);
 
 std::uint32_t __stdcall DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);
 std::uint32_t __stdcall DirectX_ThrowIfDPFailed(std::int32_t hr, const char* where);
-std::uint32_t __fastcall DirectX_CSurface_DDBltFast(framework::CSurface* self, void* edx, std::uint32_t x, std::uint32_t y, void* src,
+std::uint32_t __fastcall DirectX_CSurface_DDBltFast(framework::CSurface* self, void* edx, std::uint32_t x, std::uint32_t y, s3re::game::framework::CSurface* src,
                                                     const RECT* srcRect, std::uint32_t flags);
 std::int32_t __fastcall DirectX_CSurface_CheckResult(framework::CSurface* self, void* edx, std::int32_t hr, const char* where);
-std::uint32_t __fastcall DirectX_CSurface_DDBlt(framework::CSurface* self, void* edx, const RECT* dst, void* src,
+std::uint32_t __fastcall DirectX_CSurface_DDBlt(framework::CSurface* self, void* edx, const RECT* dst, s3re::game::framework::CSurface* src,
                                                 const RECT* srcRect, std::uint32_t flags, void* fx);
 
 namespace {
@@ -181,7 +176,7 @@ S3RE_HOOK(0x005bf2e0, DirectX_CSurface_CheckResult, decltype(&DirectX_CSurface_C
 // DirectDraw exception.
 std::int32_t __fastcall DirectX_CSurface_CheckResult(framework::CSurface* self, void* /*edx*/, std::int32_t hr, const char* where) {
     if (hr == kSurfaceLost) {
-        void* owner = AsSurface(self)->owner;
+        void* owner = self->owner;
         using Fn = void(__fastcall*)(void* self, void* edx);
         (*reinterpret_cast<Fn*>(*static_cast<std::uint8_t**>(owner) + kOwnerRestoreSurfaces))(owner, nullptr);
         return hr;
@@ -195,16 +190,12 @@ S3RE_HOOK(0x005bf0c0, DirectX_CSurface_DDBlt, decltype(&DirectX_CSurface_DDBlt),
 // Purpose: Copies or fills a rectangle on a DirectDraw surface (the game's
 // basic drawing call for the menus and the map), waiting while the card is
 // busy and restoring lost surfaces.
-std::uint32_t __fastcall DirectX_CSurface_DDBlt(framework::CSurface* self, void* /*edx*/, const RECT* dst, void* src,
+std::uint32_t __fastcall DirectX_CSurface_DDBlt(framework::CSurface* self, void* /*edx*/, const RECT* dst, s3re::game::framework::CSurface* src,
                                                 const RECT* srcRect, std::uint32_t flags, void* fx) {
-    using BltFn = std::int32_t(__stdcall*)(void* surface, const RECT* dst, void* src, const RECT* srcRect,
-                                           std::uint32_t flags, void* fx);
     std::int32_t hr;
     do {
-        ddraw::Surface* source = src != nullptr ? AsSurface(src)->surface : nullptr;
-        void* surface = AsSurface(self)->surface;
-        hr = (*reinterpret_cast<BltFn*>(*static_cast<std::uint8_t**>(surface) + kSurfaceBlt))(
-            surface, dst, source, srcRect, flags | kDDBltWaitAsync, fx);
+        ddraw::Surface* source = src != nullptr ? src->surface : nullptr;
+        hr = self->surface->Blt(dst, source, srcRect, flags | kDDBltWaitAsync, fx);
         if (hr != 0 && hr != kWasStillDrawing) {
             hr = DirectX_CSurface_CheckResult(self, nullptr, hr, texts::kDDBltName.c_str());
         }
@@ -222,14 +213,10 @@ S3RE_HOOK(0x005bf130, DirectX_CSurface_DDBltFast, decltype(&DirectX_CSurface_DDB
 // without scaling (DirectDraw's fast blit), with the same waiting and error
 // handling as DDBlt.
 std::uint32_t __fastcall DirectX_CSurface_DDBltFast(framework::CSurface* self, void* /*edx*/, std::uint32_t x, std::uint32_t y,
-                                                    void* src, const RECT* srcRect, std::uint32_t flags) {
-    using BltFastFn = std::int32_t(__stdcall*)(void* surface, std::uint32_t x, std::uint32_t y, void* src,
-                                               const RECT* srcRect, std::uint32_t flags);
+                                                    s3re::game::framework::CSurface* src, const RECT* srcRect, std::uint32_t flags) {
     std::int32_t hr;
     do {
-        void* surface = AsSurface(self)->surface;
-        hr = (*reinterpret_cast<BltFastFn*>(*static_cast<std::uint8_t**>(surface) + kSurfaceBltFast))(
-            surface, x, y, AsSurface(src)->surface, srcRect, flags | kDDBltFastWait);
+        hr = self->surface->BltFast(x, y, src->surface, srcRect, flags | kDDBltFastWait);
         if (hr != 0 && hr != kWasStillDrawing) {
             hr = DirectX_CSurface_CheckResult(self, nullptr, hr, texts::kDDBltFastName.c_str());
         }
@@ -320,11 +307,11 @@ int Filter(EXCEPTION_POINTERS* info, Outcome* out) {
 // Calls through plain function pointers (no C++ objects in the __try frame).
 struct Args {
     int op;
-    void* self;
+    framework::CSurface* self;
     std::int32_t hr;
     const char* where;
     const RECT* dst;
-    void* src;
+    framework::CSurface* src;
     const RECT* srcRect;
     std::uint32_t flags;
     void* fx;
@@ -332,13 +319,13 @@ struct Args {
 
 std::uint32_t RunThrow(ThrowIfFailedFn fn, const Args* a) { return fn(a->hr, a->where); }
 std::uint32_t RunCheck(CheckResultFn fn, const Args* a) {
-    return static_cast<std::uint32_t>(fn(reinterpret_cast<framework::CSurface*>(a->self), nullptr, a->hr, a->where));
+    return static_cast<std::uint32_t>(fn(a->self, nullptr, a->hr, a->where));
 }
 std::uint32_t RunBlt(DDBltFn fn, const Args* a) {
-    return fn(reinterpret_cast<framework::CSurface*>(a->self), nullptr, a->dst, a->src, a->srcRect, a->flags, a->fx);
+    return fn(a->self, nullptr, a->dst, a->src, a->srcRect, a->flags, a->fx);
 }
 std::uint32_t RunBltFast(DDBltFastFn fn, const Args* a) {
-    return fn(reinterpret_cast<framework::CSurface*>(a->self), nullptr, a->flags >> 16, a->flags & 0xffff, a->src, a->srcRect, a->flags);
+    return fn(a->self, nullptr, a->flags >> 16, a->flags & 0xffff, a->src, a->srcRect, a->flags);
 }
 
 Outcome GuardedThrow(ThrowIfFailedFn fn, const Args* a) {
@@ -403,6 +390,29 @@ std::int32_t RandomResult(test::Rng& rng, bool allowFailure) {
     }
 }
 
+// The memory the calls see: the surface, a source surface, their fake COM
+// interfaces and owner, the rectangles and the DDBLTFX.
+#pragma pack(push, 1)
+struct SurfaceScene {
+    framework::CSurface self;            // +0x000
+    std::uint8_t unk04c[0x50 - 0x4c];
+    framework::CSurface source;          // +0x050
+    std::uint8_t unk09c[0x100 - 0x9c];
+    void* const* comVtable;              // +0x100 self's COM interface (vtable at +0)
+    std::uint8_t unk104[0x140 - 0x104];
+    void* const* ownerVtable;            // +0x140 self's owner
+    std::uint8_t unk144[0x180 - 0x144];
+    std::uint8_t sourceCom[0x200 - 0x180];  // +0x180 the source's interface (only passed on)
+    RECT dst;                            // +0x200
+    std::uint8_t unk210[0x220 - 0x210];
+    RECT srcRect;                        // +0x220
+    std::uint8_t unk230[0x280 - 0x230];
+    std::uint8_t fx[0x400 - 0x280];      // +0x280
+};
+#pragma pack(pop)
+static_assert(offsetof(SurfaceScene, comVtable) == 0x100 && offsetof(SurfaceScene, dst) == 0x200 &&
+              sizeof(SurfaceScene) == 0x400);
+
 void CompareSurface(test::Context& ctx, const Functions& candidate, int cases) {
     const Functions original{Original_DirectX_ThrowIfDDFailed, Original_DirectX_CSurface_CheckResult,
                              Original_DirectX_CSurface_DDBlt, Original_DirectX_CSurface_DDBltFast,
@@ -411,19 +421,19 @@ void CompareSurface(test::Context& ctx, const Functions& candidate, int cases) {
         g_comVtable[i] = i == 7 ? reinterpret_cast<void*>(&FakeBltFast) : reinterpret_cast<void*>(&FakeBlt);
         g_ownerVtable[i] = reinterpret_cast<void*>(&FakeRestore);
     }
-    std::vector<std::uint8_t> buffer(0x400);
+    std::vector<SurfaceScene> scenes(1);
+    SurfaceScene& scene = scenes[0];
     for (int i = 0; i < cases; ++i) {
         const int op = static_cast<int>(ctx.rng().Below(5));
-        ctx.rng().Fill(buffer.data(), buffer.size());
-        std::uint8_t* b = buffer.data();
-        AsSurface(b)->surface = reinterpret_cast<ddraw::Surface*>(b + 0x100);  // the surface's COM interface
-        AsSurface(b)->owner = reinterpret_cast<game::framework::CDirectDraw*>(b + 0x140);    // its owner
-        *reinterpret_cast<void**>(b + 0x100) = g_comVtable;   // fake objects: vtable at +0
-        *reinterpret_cast<void**>(b + 0x140) = g_ownerVtable;
-        AsSurface(b + 0x40)->surface = reinterpret_cast<ddraw::Surface*>(b + 0x180);  // a source surface's interface
+        ctx.rng().Fill(&scene, sizeof(scene));
+        scene.self.surface = reinterpret_cast<ddraw::Surface*>(&scene.comVtable);  // fake objects: vtable at +0
+        scene.self.owner = reinterpret_cast<game::framework::CDirectDraw*>(&scene.ownerVtable);
+        scene.comVtable = g_comVtable;
+        scene.ownerVtable = g_ownerVtable;
+        scene.source.surface = reinterpret_cast<ddraw::Surface*>(scene.sourceCom);
         const bool allowFailure = ctx.rng().Chance(1, 3);
         BltLog logA, logB;
-        logA.base = logB.base = b;
+        logA.base = logB.base = reinterpret_cast<std::uint8_t*>(&scene);
         const int results = static_cast<int>(ctx.rng().Below(6));
         for (int k = 0; k < results; ++k) {
             logA.results.push_back(RandomResult(ctx.rng(), allowFailure && k == results - 1));
@@ -431,19 +441,19 @@ void CompareSurface(test::Context& ctx, const Functions& candidate, int cases) {
         logB.results = logA.results;
         Args args{};
         args.op = op;
-        args.self = b;
+        args.self = &scene.self;
         args.hr = RandomResult(ctx.rng(), true);
         args.where = texts::kDDBltName.c_str();
-        args.dst = ctx.rng().Chance(1, 4) ? nullptr : reinterpret_cast<const RECT*>(b + 0x200);
-        args.src = ctx.rng().Chance(1, 3) && op != 3 ? nullptr : b + 0x40;
-        args.srcRect = ctx.rng().Chance(1, 4) ? nullptr : reinterpret_cast<const RECT*>(b + 0x220);
+        args.dst = ctx.rng().Chance(1, 4) ? nullptr : &scene.dst;
+        args.src = ctx.rng().Chance(1, 3) && op != 3 ? nullptr : &scene.source;
+        args.srcRect = ctx.rng().Chance(1, 4) ? nullptr : &scene.srcRect;
         args.flags = ctx.rng().Chance(1, 2) ? 0x400 : ctx.rng().Next32();
-        args.fx = ctx.rng().Chance(1, 3) ? nullptr : b + 0x280;
-        const std::vector<std::uint8_t> snapshot = buffer;
+        args.fx = ctx.rng().Chance(1, 3) ? nullptr : scene.fx;
+        const SurfaceScene snapshot = scene;
         g_bltLog = &logA;
         const Outcome a = Run(original, op, &args);
-        const std::vector<std::uint8_t> afterA = buffer;
-        buffer = snapshot;
+        const SurfaceScene afterA = scene;
+        scene = snapshot;
         g_bltLog = &logB;
         const Outcome o = Run(candidate, op, &args);
         g_bltLog = nullptr;
@@ -456,7 +466,7 @@ void CompareSurface(test::Context& ctx, const Functions& candidate, int cases) {
             same &= S3RE_EXPECT_EQ(a.throwInfo, o.throwInfo);
         }
         same &= S3RE_EXPECT(logA.words == logB.words);
-        same &= S3RE_EXPECT_MEM_EQ(afterA.data(), buffer.data(), buffer.size());
+        same &= S3RE_EXPECT_MEM_EQ(&afterA, &scene, sizeof(scene));
         if (!same) {
             ctx.Fail(__FILE__, __LINE__, "  case %d, op %d, hr 0x%x", i, op, static_cast<unsigned>(args.hr));
             return;
@@ -626,8 +636,8 @@ S3RE_HOOK(0x005bf240, DirectX_CSurface_Destroy, decltype(&DirectX_CSurface_Destr
 // Purpose: Destructor of a DirectDraw surface wrapper: releases the
 // interface if there is one.
 void __fastcall DirectX_CSurface_Destroy(s3re::game::framework::CSurface* self, void* /*edx*/) {
-    AsSurface(self)->vtable = vtables::kCSurface;
-    if (AsSurface(self)->createdInterface != nullptr) {
+    self->vtable = vtables::kCSurface;
+    if (self->createdInterface != nullptr) {
         DirectX_CSurface_Release(self, nullptr);
     }
     Win32_CObject_Destroy(reinterpret_cast<s3re::game::framework::CObject*>(self), nullptr);
@@ -702,14 +712,25 @@ struct DestroyFunctions {
 
 constexpr std::size_t kSurfaceObject = 0xb0;
 
+// A landscape surface with guard bytes after it.
+#pragma pack(push, 1)
+struct GuardedLandscape {
+    CLandscapeSurface surface;
+    std::uint8_t after[kSurfaceObject - sizeof(CLandscapeSurface)];
+};
+#pragma pack(pop)
+static_assert(sizeof(GuardedLandscape) == kSurfaceObject);
+
 // Runs op on a surface object at `object` (heap memory when it is deleted).
-std::uint32_t RunDestroy(const DestroyFunctions& f, int op, std::uint8_t* object, std::uint32_t flags) {
+// (The deleting destructors' results as their distance from the object.)
+std::uint32_t RunDestroy(const DestroyFunctions& f, int op, GuardedLandscape* object, std::uint32_t flags) {
+    framework::CSurface* const surface = &object->surface;
     switch (op) {
-        case 0: return f.release(reinterpret_cast<s3re::game::framework::CSurface*>(object), nullptr);
-        case 1: return f.destroy(reinterpret_cast<s3re::game::framework::CSurface*>(object), nullptr);
-        case 2: return static_cast<std::uint32_t>(reinterpret_cast<std::uint8_t*>(f.deleting(reinterpret_cast<s3re::game::framework::CSurface*>(object), nullptr, flags)) - object);
-        case 3: return f.landscape(reinterpret_cast<s3re::game::framework::CSurface*>(object), nullptr);
-        default: return static_cast<std::uint32_t>(reinterpret_cast<std::uint8_t*>(f.landscapeDeleting(reinterpret_cast<s3re::game::framework::CSurface*>(object), nullptr, flags)) - object);
+        case 0: return f.release(surface, nullptr);
+        case 1: return f.destroy(surface, nullptr);
+        case 2: return static_cast<std::uint32_t>(f.deleting(surface, nullptr, flags) - surface);
+        case 3: return f.landscape(surface, nullptr);
+        default: return static_cast<std::uint32_t>(f.landscapeDeleting(surface, nullptr, flags) - surface);
     }
 }
 
@@ -729,19 +750,18 @@ void CompareDestroy(test::Context& ctx, const DestroyFunctions& candidate, int c
         const bool noInterface = op != 0 && ctx.rng().Chance(1, 3);
         const bool nullBlocks = ctx.rng().Chance(1, 4);
         ctx.rng().Fill(pattern, sizeof(pattern));
-        std::uint8_t* objects[2];
-        std::vector<std::uint8_t> stackObjects[2];
+        GuardedLandscape* objects[2];
+        GuardedLandscape stackObjects[2];
         std::vector<std::uint32_t> logs[2];
         for (int side = 0; side < 2; ++side) {
             if (deletes) {
-                objects[side] = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(kSurfaceObject));
+                objects[side] = static_cast<GuardedLandscape*>(msvc6::GameOperatorNew(kSurfaceObject));
             } else {
-                stackObjects[side].resize(kSurfaceObject);
-                objects[side] = stackObjects[side].data();
+                objects[side] = &stackObjects[side];
             }
             std::memcpy(objects[side], pattern, kSurfaceObject);
             *reinterpret_cast<void**>(iface[side]) = g_releaseVtable;  // fake COM object: vtable at +0
-            CLandscapeSurface* const object = AsLandscape(objects[side]);
+            CLandscapeSurface* const object = &objects[side]->surface;
             object->createdInterface =
                 reinterpret_cast<ddraw::Surface*>(noInterface ? nullptr : iface[side]);
             for (void** table : {&object->table94, &object->table9c, &object->colours, &object->tableA4}) {
@@ -762,7 +782,7 @@ void CompareDestroy(test::Context& ctx, const DestroyFunctions& candidate, int c
         same &= S3RE_EXPECT(logs[0] == logs[1]);
         if (!deletes) {
             for (int side = 0; side < 2; ++side) {
-                CLandscapeSurface* const object = AsLandscape(objects[side]);
+                CLandscapeSurface* const object = &objects[side]->surface;
                 object->createdInterface = nullptr;  // interface pointers differ per side
                 for (void** table : {&object->table94, &object->table9c, &object->colours, &object->tableA4}) {
                     *table = nullptr;  // blocks differ per side
@@ -833,11 +853,11 @@ void* GameNew(std::uint32_t bytes) {
 
 // Destroys the base when the constructor is left by an exception.
 struct BaseGuard {
-    void* self;
+    framework::CSurface* self;
     bool done = false;
     ~BaseGuard() {
         if (!done) {
-            S3RE_CALL(kLandscapeBaseDestroy, DirectX_CSurface_Destroy)(static_cast<s3re::game::framework::CSurface*>(self), nullptr);
+            S3RE_CALL(kLandscapeBaseDestroy, DirectX_CSurface_Destroy)(self, nullptr);
         }
     }
 };
@@ -846,18 +866,17 @@ struct BaseGuard {
 
 // Purpose: Creates the landscape surface (the off-screen surface the map's
 // terrain is drawn into) and allocates its pattern and palette tables.
-s3re::game::framework::COffscreenSurface* __fastcall CLandscapeSurface_Construct(framework::COffscreenSurface* self, void* /*edx*/, s3re::game::gfx::CGraphicsData* graphics) {
-    self->Construct();
+s3re::game::framework::CLandscapeSurface* __fastcall CLandscapeSurface_Construct(s3re::game::framework::CLandscapeSurface* self, void* /*edx*/, s3re::game::gfx::CGraphicsData* graphics) {
+    self->COffscreenSurface::Construct();
     BaseGuard guard{self};
-    CLandscapeSurface* const landscape = AsLandscape(self);
-    landscape->width = 0;
-    landscape->height = 0;
-    landscape->blit = nullptr;
-    landscape->unk88 = 0;
-    landscape->unk8c = 0;
-    landscape->graphics = graphics;
-    landscape->table9c = nullptr;
-    landscape->vtable = vtables::kCLandscapeSurface;
+    self->width = 0;
+    self->height = 0;
+    self->blit = nullptr;
+    self->unk88 = 0;
+    self->unk8c = 0;
+    self->graphics = graphics;
+    self->table9c = nullptr;
+    self->vtable = vtables::kCLandscapeSurface;
     static constexpr LandscapeTable kTables[] = {
         {offsetof(CLandscapeSurface, table94), 0x364, texts::kPatternPointer.original(), 31},
         {offsetof(CLandscapeSurface, table9c), 1000000, texts::kPatternData.original(), 33},
@@ -866,7 +885,7 @@ s3re::game::framework::COffscreenSurface* __fastcall CLandscapeSurface_Construct
     };
     for (const LandscapeTable& table : kTables) {
         void* const block = GameNew(table.bytes);
-        RawAt<void*>(landscape, table.field) = block;
+        RawAt<void*>(self, table.field) = block;
         if (block == nullptr) {
             S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(GameText(table.name).c_str(), texts::kLandscapeFile.c_str(),
                                                                  static_cast<std::int32_t>(table.line));
@@ -913,27 +932,27 @@ void CompareLandscapeConstruct(test::Context& ctx, LandscapeConstructFn candidat
     for (int i = 0; i < cases; ++i) {
         ctx.rng().Fill(pattern, sizeof(pattern));
         const std::uint32_t failMask = ctx.rng().Chance(1, 2) ? 0 : ctx.rng().Below(16);
-        void* const graphics = reinterpret_cast<void*>(static_cast<std::uintptr_t>(ctx.rng().Next32()));
-        std::uint8_t objects[2][kSurfaceObject];
+        auto* const graphics = reinterpret_cast<gfx::CGraphicsData*>(static_cast<std::uintptr_t>(ctx.rng().Next32()));
+        GuardedLandscape objects[2];
         std::vector<std::uint32_t> logs[2];
         std::uint32_t results[2];
         test::PatchJump(kOperatorNewAddress, reinterpret_cast<const void*>(&FakeLandscapeNew));
         test::PatchJump(kThrowOutOfMemory, reinterpret_cast<const void*>(&FakeThrowOutOfMemory));
         for (int side = 0; side < 2; ++side) {
-            std::memcpy(objects[side], pattern, kSurfaceObject);
+            std::memcpy(&objects[side], pattern, kSurfaceObject);
             g_landscapeLog = &logs[side];
             g_failMask = failMask;
             g_newCalls = 0;
             const LandscapeConstructFn f = side == 0 ? Original_CLandscapeSurface_Construct : candidate;
-            results[side] = static_cast<std::uint32_t>(reinterpret_cast<std::uint8_t*>(f(reinterpret_cast<s3re::game::framework::COffscreenSurface*>(objects[side]), nullptr, static_cast<s3re::game::gfx::CGraphicsData*>(graphics))) -
-                                                       objects[side]);
+            CLandscapeSurface* const object = &objects[side].surface;
+            results[side] = static_cast<std::uint32_t>(f(object, nullptr, graphics) - object);
         }
         test::UnpatchJump(kThrowOutOfMemory);
         test::UnpatchJump(kOperatorNewAddress);
         g_landscapeLog = nullptr;
         bool same = S3RE_EXPECT_EQ(results[0], results[1]);
         same &= S3RE_EXPECT(logs[0] == logs[1]);
-        same &= S3RE_EXPECT_MEM_EQ(objects[0], objects[1], kSurfaceObject);
+        same &= S3RE_EXPECT_MEM_EQ(&objects[0], &objects[1], kSurfaceObject);
         if (!same) {
             ctx.Fail(__FILE__, __LINE__, "  case %d, fail mask %u", i, failMask);
             return;
@@ -942,9 +961,9 @@ void CompareLandscapeConstruct(test::Context& ctx, LandscapeConstructFn candidat
 }
 
 // Wrong: +0x9c is not cleared before the allocations (shows when they fail).
-void* __fastcall WrongLandscapeConstruct(framework::COffscreenSurface* self, void* edx, s3re::game::gfx::CGraphicsData* graphics) {
-    void* const result = CLandscapeSurface_Construct(self, edx, graphics);
-    AsLandscape(self)->unk8c = 1;
+framework::CLandscapeSurface* __fastcall WrongLandscapeConstruct(framework::CLandscapeSurface* self, void* edx, s3re::game::gfx::CGraphicsData* graphics) {
+    framework::CLandscapeSurface* const result = CLandscapeSurface_Construct(self, edx, graphics);
+    self->unk8c = 1;
     return result;
 }
 
@@ -956,7 +975,7 @@ S3RE_TEST(CLandscapeSurface_Construct_MatchesOriginal) {
 
 S3RE_TEST(CLandscapeSurface_Construct_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareLandscapeConstruct(probe, test::AnyFunction(&WrongLandscapeConstruct), 100);
+    CompareLandscapeConstruct(probe, &WrongLandscapeConstruct, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

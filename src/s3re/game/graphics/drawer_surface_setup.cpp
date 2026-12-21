@@ -155,7 +155,7 @@ std::uint32_t __fastcall GameConfig_GfxGroup61(const GameConfig* self, void*);  
 fileformats::CMapFile* __fastcall GetMemberDword84(const void* self, void*);  // framework/game_config_fields.cpp
 void __fastcall CSoundData_Open(sound::CSoundData* self, void*, std::uint32_t window, const msvc6::String* basePath, std::uint32_t detachMode, std::uint32_t format);  // sound/sound_data.cpp
 std::uint32_t __fastcall GameConfig_Byte59(const GameConfig* self, void*);  // framework/game_config_fields.cpp
-s3re::game::framework::COffscreenSurface* __fastcall CLandscapeSurface_Construct(s3re::game::framework::COffscreenSurface* self, void*, s3re::game::gfx::CGraphicsData* graphics);  // graphics/directx_surface.cpp
+s3re::game::framework::CLandscapeSurface* __fastcall CLandscapeSurface_Construct(s3re::game::framework::CLandscapeSurface* self, void*, s3re::game::gfx::CGraphicsData* graphics);  // graphics/directx_surface.cpp
 std::uint32_t __fastcall CLandscapeSurface_SetBlitFunction(framework::CLandscapeSurface* self, void*, std::uint32_t fn);  // graphics/landscape_surface.cpp
 
 namespace {
@@ -541,16 +541,16 @@ void CreateLandscapeSurface(Setup& s) {
     void* const memory = New(kLandscapeBytes);
     self->surface_5f6cc = memory != nullptr
                               ? S3RE_CALL(kLandscapeConstruct, CLandscapeSurface_Construct)(
-                                    static_cast<framework::COffscreenSurface*>(memory), nullptr, self->graphics)
+                                    static_cast<framework::CLandscapeSurface*>(memory), nullptr, self->graphics)
                               : nullptr;
     if (self->surface_5f6cc == nullptr) {
         OutOfMemory(texts::kLpLandscape, kLineLandscape);
     }
     if (s.maySetCaps != 0) {
-        reinterpret_cast<framework::CSurface*>(self->surface_5f6cc)->SetCaps(kSystemMemoryCaps);
+        self->surface_5f6cc->SetCaps(kSystemMemoryCaps);
     }
     S3RE_CALL(kSetDirectDraw, DirectX_CSimpleSurface_SetDirectDraw)(
-        static_cast<framework::CSurface*>(self->surface_5f6cc), nullptr, self);
+        self->surface_5f6cc, nullptr, self);
     const auto width = static_cast<std::uint32_t>(g_landscapeExtraWidth.get()) + g_screenWidth.get();
     const auto height = static_cast<std::uint32_t>(g_landscapeExtraHeight.get()) + g_screenHeight.get();
     CreateLandscape(self, width, height);
@@ -558,14 +558,14 @@ void CreateLandscapeSurface(Setup& s) {
     if (PitchMatchesWidth(s.desc)) {
         return;
     }
-    reinterpret_cast<framework::CSurface*>(self->surface_5f6cc)->Virtual().Release();
+    self->surface_5f6cc->Virtual().Release();
     CreateLandscape(self, s.desc.pitch >> 1, s.desc.height);
     ReadDescription(self->surface_5f6cc, &s.desc);
     if (PitchMatchesWidth(s.desc)) {
         return;
     }
-    reinterpret_cast<framework::CSurface*>(self->surface_5f6cc)->Virtual().Release();
-    reinterpret_cast<framework::CSurface*>(self->surface_5f6cc)->SetCaps(kSystemMemoryCaps);
+    self->surface_5f6cc->Virtual().Release();
+    self->surface_5f6cc->SetCaps(kSystemMemoryCaps);
     CreateLandscape(self, width, height);
     ReadDescription(self->surface_5f6cc, &s.desc);
 }
@@ -646,7 +646,7 @@ void BuildSurfaces(Setup& s) {
         self->draw_thread->SetPriority(kPriorityNormal);
     }
     S3RE_CALL(kLandscapeSetBlit, CLandscapeSurface_SetBlitFunction)(
-        static_cast<framework::CLandscapeSurface*>(self->surface_5f6cc), nullptr, self->landscape_blit);
+        self->surface_5f6cc, nullptr, self->landscape_blit);
     void* const textMemory = New(kTextBytes);
     self->text_surface = reinterpret_cast<CTextSurface*>(
         textMemory != nullptr ? Pointer(reinterpret_cast<CTextSurface*>(textMemory)->Construct()) : nullptr);

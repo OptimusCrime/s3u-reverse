@@ -82,7 +82,7 @@ static_assert(sizeof(AiPlayerSetup) == 0x180);
 //   T_ECONOMY_AGENT, 9 T_SAFETY_AGENT, 10 CCentrumCheckAgent; 0
 //   LOCAL_WARE_REQUEST_AGENT; 1, 2, 4 the house request / ground request /
 //   do-build-house agents (to confirm). Their word +4 is the kind
-//   (AiTaggedRecord below; AI_SetWord4).
+//   (BlackBoardAgent::kind; AI_SetWord4).
 // - BLACK_BOARD_NOTE (vtable 0x65a56c) and its subclasses HOUSE_REQUEST_NOTE,
 //   HOUSE_GROUND_REQUEST_NOTE, LOCAL_WARE_REQUEST_NOTE, T_DO_BUILD_HOUSE_NOTE
 //   are the notes (requests) on the blackboard: up to 300 per computer
@@ -235,9 +235,7 @@ struct HouseRequestNote : RequestNote {
 static_assert(offsetof(HouseRequestNote, site) == 0x28);
 
 // COMPUTER_PLAYER_AGENT: + its run counter (0x5846a0).
-struct ComputerPlayerAgent {
-    std::uint32_t vtable;  // 0x00
-    std::uint16_t kind;    // 0x04
+struct ComputerPlayerAgent : BlackBoardAgent {  // kind 5
     std::uint16_t unk06;
     std::uint16_t runs;    // 0x08 runs since the last small tower request
 };
@@ -346,9 +344,7 @@ static_assert(sizeof(ComputerPlayer) == 0x780);
 // ---------------------------------------------------------------- expand / map worker agents
 // GLOBAL_EXPAND_EMPIRE_AGENT (kind 3, 12 bytes; constructor 0x56cd00 clears
 // +8; ai_expand_empire_agent.cpp).
-struct ExpandEmpireAgent {
-    std::uint32_t vtable;           // 0x00
-    std::uint16_t kind;             // 0x04 3
+struct ExpandEmpireAgent : BlackBoardAgent {  // kind 3
     std::uint16_t unk06;
     std::uint32_t military_cursor;  // 0x08 the garrisoned military building it expanded from last (Run 0x56cd20)
 };
@@ -357,9 +353,7 @@ static_assert(sizeof(ExpandEmpireAgent) == 12);
 
 // T_MAP_WORKER_AGENT (kind 6, 20 bytes; constructor 0x57cda0 clears
 // +0x08..+0x11; ai_map_worker_agent.cpp).
-struct MapWorkerAgent {
-    std::uint32_t vtable;              // 0x00
-    std::uint16_t kind;                // 0x04 6
+struct MapWorkerAgent : BlackBoardAgent {  // kind 6
     std::uint16_t unk06;
     std::uint8_t run_count;            // 0x08 Run 0x57cde0 works every 14th run
     std::uint8_t unk09[5];
@@ -450,9 +444,7 @@ constexpr std::size_t kOrderedCandidates = kBuildingTypeCount;
 // Then 0x56a1a0 runs one condition per building type (0x568250..0x569d20,
 // ai_economy_conditions.cpp) that asks for the type with a priority
 // through AI::RecordBestCandidate (0x58ec50).
-struct EconomyAgent {
-    std::uint32_t vtable;               // 0x00
-    std::uint16_t kind;                 // 0x04 8 (AI_SetWord4)
+struct EconomyAgent : BlackBoardAgent {  // kind 8
     std::uint16_t unk06;
     std::int32_t race;                  // 0x08 Race of g_aiPlayerNumber (Player::race)
     std::uint16_t area;                 // 0x0c the node's key (ComputerPlayer::data_key): an economy area
@@ -548,9 +540,7 @@ static_assert(sizeof(EconomyAgent) == 0xa0);
 // ---------------------------------------------------------------- T_SAFETY_AGENT
 // The safety agent (kind 9; vtable 0x65a5f8, constructor 0x586830 clears the
 // five dwords from +8; ai_safety_agent.cpp).
-struct SafetyAgent {
-    std::uint32_t vtable;      // 0x00
-    std::uint16_t kind;        // 0x04 9
+struct SafetyAgent : BlackBoardAgent {  // kind 9
     std::uint16_t unk06;
     std::uint16_t run_count;   // 0x08 runs since the last check (Run 0x586850)
     std::uint16_t cell_x;      // 0x0a the grid cell checked last (CheckNextGridCell 0x5868a0)
@@ -923,16 +913,15 @@ struct AiToolAndWorker {
 };
 static_assert(sizeof(AiToolAndWorker) == 4);
 
-// ---------------------------------------------------------------- tagged record
-// A BLACK_BOARD_AGENT's start: AI_SetWord4 (0x55ca60) stores its kind at +4
-// (the base class adds no fields; its vtable is stored by the factory
-// 0x56f6d0 before the subclass constructor runs, e.g. 0x55ebe0 for
-// T_ATTACK_AGENT, kind 7).
-struct AiTaggedRecord {
-    std::uint32_t unk00;  // +0
-    std::uint16_t tag;    // +4
+// ---------------------------------------------------------------- T_ATTACK_AGENT
+// The attack agent (kind 7, 16 bytes; the constructor 0x55ebe0 clears +8 and
+// +0xc, meanings unknown).
+struct AttackAgent : BlackBoardAgent {  // kind 7
+    std::uint16_t unk06;
+    std::uint32_t unk08;
+    std::uint32_t unk0c;
 };
-static_assert(offsetof(AiTaggedRecord, tag) == 4);
+static_assert(sizeof(AttackAgent) == 16);
 
 // ---------------------------------------------------------------- site trees
 // AI::SiteTree (ai_site_tree.cpp): an MSVC6 std::_Tree instance
@@ -1067,9 +1056,7 @@ static_assert(sizeof(AiAreaNode) == 0x744);
 // CCentrumCheckAgent's counters (0x28 bytes; the constructor 0x560dd0 sets
 // +8 to 140 and clears the rest).
 #pragma pack(push, 1)
-struct CentrumCheckAgent {
-    std::uint32_t vtable;            // 0x00
-    std::uint16_t kind;              // 0x04 10
+struct CentrumCheckAgent : BlackBoardAgent {  // kind 10
     std::uint16_t unk06;
     std::uint16_t run_count;         // 0x08 checks every 42nd run
     std::uint16_t unk0a;             // 0x0a counts runs, not read here

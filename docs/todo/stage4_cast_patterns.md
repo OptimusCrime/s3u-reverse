@@ -471,6 +471,30 @@ Ranked by functions that become clean per unit of risk and work.
    `Net_ScalarDeletingDestructor_46db20` (CExecuteType's scalar deleting
    destructor, folded); CExecuteType_Destroy still lives in
    framework_helpers.cpp.
+   Third pass (2026-12-21): `inherit.py`'s list was already applied (all
+   its pairs are bases); new real bases found by hand: the computer
+   player agents (ExpandEmpire, ComputerPlayer, MapWorker, Economy,
+   Safety, CentrumCheck and the new `ai::AttackAgent`) derive from
+   `BlackBoardAgent` (all 11 callers of AI::SetWord4 0x55ca60 are agent
+   constructors, so `AiTaggedRecord` was BlackBoardAgent: gone, AI_SetWord4
+   and the agent constructors take their class, `SafetyAgentDwords` gone);
+   ai_site_queries' `SiteNote` was RequestNote; `CLandscapeSurface :
+   COffscreenSurface` (RTTI base list), `CDrawer::surface_5f6cc` is a
+   `CLandscapeSurface*`, CLandscapeSurface_Construct takes and returns it;
+   directx_surface's `AsSurface` / `AsLandscape` gone (DDBlt / DDBltFast
+   take a `CSurface* src` and call `ddraw::Surface::Blt` / `BltFast`; the
+   tests use a packed `SurfaceScene` and `GuardedLandscape`);
+   exception_classes' `StdError : Exception`. Inventory row 0x46db20
+   renamed `CExecuteType::scalar_deleting_destructor`. Measure 82.57 % ->
+   82.72 % (10133 -> 10131 functions, 8367 -> 8380 clean, casts 2296 ->
+   2283, untyped 251 -> 243). Left: SurfaceCopy_* take `void* src, dst`
+   (the copy functions' table; now a `static_cast<CSurface*>(src)` in
+   SurfaceCopy_Blt / BltFast next to the one for dst); the msvc6 exception
+   classes (`Exception` / `StdError` are file-local in exception_classes.cpp,
+   exceptions.cpp reads the message by offset: move them to an msvc6 header
+   and retype the ~15 functions' self); CExecuteType_Destroy still in
+   framework_helpers.cpp (its test shares a table there); CDirectDraw's
+   slot-3 call in CSurface::CheckResult (sweep 9).
 8. **Documented exceptions** for what the original's memory forces
    (allocator byte 54 functions, return address 7, API boundaries ~25):
    needs the user's decision on how `idiomatic.py` counts a named,

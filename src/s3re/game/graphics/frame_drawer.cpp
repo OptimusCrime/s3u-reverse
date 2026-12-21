@@ -966,7 +966,7 @@ std::uint32_t __fastcall CDrawer_DrawFrame(CDrawer* self, void* /*edx*/, DrawDat
         return changed;
     }
     MarkBuildSites(data);
-    S3RE_CALL(kRenderTerrain, CLandscapeSurface_RenderTerrain)(static_cast<framework::CLandscapeSurface*>(self->surface_5f6cc), nullptr, data);
+    S3RE_CALL(kRenderTerrain, CLandscapeSurface_RenderTerrain)(self->surface_5f6cc, nullptr, data);
     S3RE_CALL(kBlitVisibleArea, CLandscapeSurface_BlitVisibleArea)(self->surface_5f6cc, nullptr);
     std::memset(&self->surface_descriptor, 0, sizeof(self->surface_descriptor));
     self->surface_descriptor.size = sizeof(self->surface_descriptor);
