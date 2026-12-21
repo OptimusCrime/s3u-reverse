@@ -199,16 +199,19 @@ milestone's tab), more page iterations later, low priority. Roadmap: stage
 | b1e9dea6 | PaintLib `CBmp` (abstract), `CAnyBmp`, `CPicDecoder`, `CPNGDecoder` real; `ObjectBytes<T>`. 15/14 tests; 9 + 14 specs 0 mismatches; `CLobbyDialog_LoadBanner` + helper changed without a spec (in-process passed) | lobby, lobbygame passed | 6 of 470 | 83.82% |
 | 91c20226 | compiler type descriptors for converted classes in the direct build (`class_data.py` `CPP_CLASSES`; tests `CrtRtti_CompilerDescriptorsInMixedHierarchy`, `TextException_ThrowWithCompilerDescriptor`), `CTextException` real; counting fix (throw_info/type_descriptor constants no longer counted as vtable uses: 1,601 -> 1,434 places). 20/19 tests; specs 0 mismatches | all 14 + 11 menu scripts passed | 7 of 470 | 83.83% |
 | 1e037b24 | `Dirk::CMapFile` real (Watcom dictionary members stay plain data with their own vtable words; hand-built stack CMapFiles as `ObjectBytes`; `DeleteOwned` uses `delete` for polymorphic classes). 154/153 tests; specs 0 mismatches (`--full`) | selected: save, passed | 8 of 470 | 83.83% |
-| 25615f7e | `CRequestType` real; `DestructorOf(r).DeletingDestructor(1)` -> `delete r`. First test round failed (NetHelpTypes_MatchOriginal, spec ScalarDeletingDestructor): the qualified `~X()` call in the hooked deleting destructor was inlined, but the original calls ~CRequestType and test and spec watch that call; fixed by calling it through its S3.EXE address (plan section 1 corrected). 42/41 tests; specs 0 mismatches | selected: lan, passed; session-end full run below | 9 of 470 | 83.83% |
+| 25615f7e | `CRequestType` real; `DestructorOf(r).DeletingDestructor(1)` -> `delete r`. First test round failed (NetHelpTypes_MatchOriginal, spec ScalarDeletingDestructor): the qualified `~X()` call in the hooked deleting destructor was inlined, but the original calls ~CRequestType and test and spec watch that call; fixed by calling it through its S3.EXE address (plan section 1 corrected). 42/41 tests; specs 0 mismatches | selected: lan, passed; all 14 + 11 menu scripts passed (session-end run) | 9 of 470 | 83.83% |
+| f83ee971 | `LobbyClient::CPlayer` real (4 constructors, destructor; 24 hand-built objects as `ObjectBytes<Player>`); `msvc6::ConstructKeepingVtableWordOnThrow`: MSVC 6's CPlayer/CGroup constructors store the vtable late, so after a throw the original leaves the old word at +0 (caught by in-process throw cases). **CGroup taken out:** converted, 15 specs passed, but LobbyGroup_MatchOriginal (same vtable-word case; CGroup() stores earlier, needs a conditional helper) and LobbyChatReceived_MatchOriginal case 10 (the original allocates 0x21 bytes and throws, ours builds a whole CGroup) failed; unexplained, attempt saved in `build/vc6-cplayer-cgroup-attempt.patch` (gitignored). 229/226 tests; 4 + 6 specs 0 mismatches; OnGroupMessage, AddPlayer, BuildPlayer changed without own specs (in-process passed) | lobby, lobbypatch passed; lobbygame failed in both builds (focus: DIERR_OTHERAPPHASPRIO while the user typed), rerun passed | 10 of 470 | 83.85% |
 
 - Known difference (documented in the plan, vc4): the original's CMapFile
   constructor/destructor have EH frames that destroy members on unwind;
   ours have none (matters only if Close or a dictionary constructor throws).
 
-**Next time:** the plan's order: lobby records (`CGroup` in lobby_group.cpp or
-`CMemoryBlock` as single-file roots first; `LobbyClient::CPrivateChat` needs
-more: CGroup/CPlayer members with own vtables, `PrivateChat` locals, a
-destructor test comparing EAX), AI agents, the 24 lobby message classes;
+**Next time:** CGroup again from the saved patch: a conditional
+keep-the-old-word helper (keep it only for throws before the original's
+store), then explain LobbyChatReceived case 10 before committing; then
+`CPrivateChat` (needs CGroup; its constructors build members through S3.EXE
+addresses that specs watch), `CMemoryBlock` together with `Lobby::CLMGeneric`,
+AI agents, the 24 lobby message classes;
 callers of CMapFile/CRequestType still construct through the hooked
 functions (`new`/locals need each frame's EH states checked);
 `tools/vtable_order.py` with the first `CObject` batch. Progress page
@@ -255,6 +258,10 @@ calls through our vtables, so the RTTI locator at [-1] must still serve
 its dynamic_cast), or (b) one documented "store the vtable" idiom like the
 sweep 8 exceptions.
 
+- **The "Error! DirectInput Error DIERR_OTHERAPPHASPRIO" dialog** the user
+  sees during checks means a game window lost the input focus (someone used
+  the desktop); every windowed check can fail from it (2026-12-22: the lobby
+  game check, the original crashed too).
 - **Window-focus checks need the machine alone:** faultmci / faultsound /
   focusloss fail in both games (DirectInput `DIERR_OTHERAPPHASPRIO`, the
   focus-loss marker missing) when someone uses the desktop during them;
