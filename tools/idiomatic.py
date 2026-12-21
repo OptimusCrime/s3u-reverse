@@ -32,6 +32,31 @@ Not counted as unclean: S3RE_CALL (it names our function, and the compiler
 checks the arguments; the address in it goes away with the injected build),
 and generated files (compiler stubs, class data), listed apart.
 
+Virtual classes (user decision 2026-12-21: a separate figure, a sub-goal of
+stage 4; it doesn't change the percentage above; docs/virtual_classes_plan.md
+section 7). Each class of re/classes.json with a vtable is one of:
+
+  real       its vtable is made by the compiler: the class's S3RE_VTABLE
+             constant(s) (game/vtables.h, matched by address) appear in
+             hand-written game code only inside S3RE_ORIGINAL_VTABLE(this,
+             kX), the marker every constructor/destructor of a converted
+             class has (msvc6/virtual_class.h), and nowhere else
+  remaining  our code still names its original vtable: a constant appears
+             outside that marker (`self->vtable = vtables::kX`,
+             StoreVtableWord, a helper that stores or compares it, an
+             iterator or functor built with it)
+  unnamed    our code names none of its vtables (never built by our code)
+
+The figure is real / (real + remaining). Also counted, as the work left:
+"sites", every mention of a vtable constant outside the marker ("stores":
+the ones on a `vtable = ` line), and "views", the calls of a `Virtual()`
+view (a function returning a `...Virtuals&`/`*` that reinterprets the
+object as the original's vtable layout: `x->Virtual().Close()`), with the
+number of view functions. Not counted: tests, `using` declarations,
+generated files and game/vtables.h itself. Should the injected build (and
+with it the marker) go away, the rule has to look for the classes' own
+virtual declarations instead.
+
 Textual, so approximate: good for the trend and for finding the next place.
 
 Usage:
@@ -39,6 +64,7 @@ Usage:
   python tools/idiomatic.py --files [AREA]   # the files with the most left
   python tools/idiomatic.py --list PATH      # every place in matching files
   python tools/idiomatic.py --history        # per commit, since stage 4
+  python tools/idiomatic.py --virtual        # virtual classes: real, remaining, sites
 """
 
 from __future__ import annotations
@@ -210,6 +236,92 @@ def measure_text(text: str) -> dict:
             "documented": documented, "exception": counts["exception"]}
 
 
+# Virtual classes (see the docstring)
+CLASSES = ROOT / "re" / "classes.json"
+VTABLE_DEFINITION = re.compile(r"\bS3RE_VTABLE\(\s*(k\w+)\s*,\s*(0x[0-9a-fA-F]+)\s*\)")
+CONSTANT = re.compile(r"\bk[A-Z]\w*\b")
+ORIGINAL_VTABLE = re.compile(r"\bS3RE_ORIGINAL_VTABLE\s*\([^,()]*,\s*(k\w+)\s*\)")
+VIEW_DEFINITION = re.compile(r"\b\w+Virtuals\s*(?:const\s*)?[&*]\s*(?:\w+::)*(\w+)\s*\(")
+VIEW_CALL = re.compile(r"\b(\w*Virtual\w*|\w+Of|\w+At)\s*\(")
+VTABLES_HEADER = SOURCE + "/game/vtables.h"
+
+
+def vtable_names(text: str) -> dict:
+    """What a file says about vtables: "defs" {constant: address} (S3RE_VTABLE),
+    "named" / "stored" / "made" {k-token: count} (all, on `vtable = ` lines, in
+    S3RE_ORIGINAL_VTABLE), "views" (names of view functions defined) and
+    "calls" {name: count} (calls that may be of a view function). Filtered by
+    the constants and views of the whole tree in virtual_classes()."""
+    code = code_only(without_tests(text))
+    named, stored, made, calls = collections.Counter(), collections.Counter(), collections.Counter(), collections.Counter()
+    views = []
+    for line in code.split("\n"):
+        if re.match(r"\s*using\b", line):
+            continue
+        made.update(ORIGINAL_VTABLE.findall(line))
+        rest = ORIGINAL_VTABLE.sub("", line)
+        tokens = CONSTANT.findall(rest)
+        named.update(tokens)
+        if re.search(r"\bvtable\s*=(?!=)", rest):
+            stored.update(tokens)
+        defined = VIEW_DEFINITION.findall(line)
+        views += defined
+        if not defined:
+            calls.update(VIEW_CALL.findall(line))
+    defs = {m[1]: int(m[2], 16) for m in VTABLE_DEFINITION.finditer(text)}
+    return {"defs": defs, "named": dict(named), "stored": dict(stored), "made": dict(made),
+            "views": views, "calls": dict(calls)}
+
+
+_CLASS_OF_VTABLE = None
+
+
+def class_of_vtable() -> dict[int, str]:
+    """vtable address -> class name (re/classes.json)."""
+    global _CLASS_OF_VTABLE
+    if _CLASS_OF_VTABLE is None:
+        _CLASS_OF_VTABLE = {}
+        for cls in json.loads(CLASSES.read_text(encoding="utf-8"))["classes"]:
+            for vtable in cls["vtables"]:
+                _CLASS_OF_VTABLE[int(vtable["address"], 16)] = cls["name"]
+    return _CLASS_OF_VTABLE
+
+
+def virtual_classes(files: dict[str, dict]) -> dict:
+    """The virtual-classes figure over path -> entry (see the docstring)."""
+    owner = class_of_vtable()
+    defs = {}
+    for path, result in files.items():
+        if path == VTABLES_HEADER:
+            defs.update(result["vt"]["defs"])
+    named, stored, made, calls = (collections.Counter() for _ in range(4))
+    views = []
+    for path, result in files.items():
+        if path == VTABLES_HEADER or result["generated"]:
+            continue
+        vt = result["vt"]
+        for counter, key in ((named, "named"), (stored, "stored"), (made, "made"), (calls, "calls")):
+            counter.update(vt[key])
+        views += vt["views"]
+    classes = sorted(set(owner.values()))
+    status = dict.fromkeys(classes, "unnamed")
+    for constant in defs:
+        cls = owner.get(defs[constant])
+        if cls is None:
+            continue
+        if named[constant]:
+            status[cls] = "remaining"
+        elif made[constant] and status[cls] == "unnamed":
+            status[cls] = "real"
+    count = collections.Counter(status.values())
+    return {"classes": len(classes), "real": count["real"], "remaining": count["remaining"],
+            "unnamed": count["unnamed"],
+            "sites": sum(named[c] for c in defs), "stores": sum(stored[c] for c in defs),
+            "views": sum(calls[v] for v in set(views)), "viewFunctions": len(views),
+            "realClasses": sorted(c for c, s in status.items() if s == "real"),
+            "unnamedClasses": sorted(c for c, s in status.items() if s == "unnamed")}
+
+
 def check_exception_helpers(path: str, text: str) -> None:
     """A documented-exception helper may only be defined in its home file."""
     for match in EXCEPTION_DEFINITION.finditer(code_only(text)):
@@ -265,6 +377,7 @@ def save_cache(blobs: dict) -> None:
 def entry(text: str) -> dict:
     result = measure_text(text)
     result["generated"] = is_generated(text)
+    result["vt"] = vtable_names(text)
     return result
 
 
@@ -288,7 +401,7 @@ def per_area(files: dict[str, dict]) -> dict[str, dict]:
     areas = {}
     for path, result in files.items():
         area = "generated" if result["generated"] else area_of(path)
-        add(areas.setdefault(area, {}), {k: v for k, v in result.items() if k != "generated"})
+        add(areas.setdefault(area, {}), {k: v for k, v in result.items() if k not in ("generated", "vt")})
     return areas
 
 
@@ -304,9 +417,10 @@ def git(*arguments: str, data: bytes | None = None) -> bytes:
     return subprocess.run(["git", *arguments], cwd=ROOT, input=data, capture_output=True, check=True).stdout
 
 
-def history(cache: dict) -> list[list]:
+def history(cache: dict, virtual: list | None = None) -> list[list]:
     """[date, commit, functions, clean, one count per metric, documented] per commit that
-    changed the sources since stage 4 started."""
+    changed the sources since stage 4 started. `virtual` gets [date, commit, real,
+    remaining, sites, views] per such commit (virtual classes)."""
     log = git("log", "--reverse", "--format=%h %cs", f"{HISTORY_START}^..HEAD", "--", SOURCE).decode().split()
     points = []
     for commit, date in zip(log[::2], log[1::2]):
@@ -324,10 +438,14 @@ def history(cache: dict) -> list[list]:
                 size = int(out[at:end].split()[2])
                 cache[blob] = entry(out[end + 1:end + 1 + size].decode("utf-8", "replace"))
                 at = end + 1 + size + 1
-        total = hand_written(per_area({p: cache[b] for p, b in blobs.items()}))
+        measured = {p: cache[b] for p, b in blobs.items()}
+        total = hand_written(per_area(measured))
         if total:
             points.append([date, commit, total["functions"], total["clean"], *(total[m] for m in METRICS),
                            total.get("documented", 0)])
+            if virtual is not None:
+                v = virtual_classes(measured)
+                virtual.append([date, commit, v["real"], v["remaining"], v["sites"], v["views"]])
     return points
 
 
@@ -336,8 +454,11 @@ def page_data(with_history: bool = True) -> dict:
     cache = load_cache()
     files = working_tree(cache)
     areas = per_area(files)
-    points = history(cache) if with_history else []
+    virtual_points = []
+    points = history(cache, virtual_points) if with_history else []
     save_cache(cache)
+    virtual = virtual_classes(files)
+    virtual["history"] = virtual_points
     # [functions, clean, one count per metric, documented exceptions (functions)]
     row = lambda r: [r["functions"], r["clean"], *(r[m] for m in METRICS), r["documented"]]  # noqa: E731
     hand = {a: r for a, r in areas.items() if a != "generated"}
@@ -348,7 +469,9 @@ def page_data(with_history: bool = True) -> dict:
             "areas": [[a, *row(r)] for a, r in sorted(hand.items(), key=lambda kv: kv[1]["clean"] - kv[1]["functions"])],
             "generated": row(areas["generated"]) if "generated" in areas else None,
             "files": [[p[len(SOURCE) + 1:], n] for n, p in worst[:15]],
-            "history": points}
+            "history": points,
+            # virtual classes (sub-goal of stage 4), see virtual_classes()
+            "virtual": virtual}
 
 
 def print_table(rows) -> None:
@@ -364,9 +487,20 @@ def main() -> int:
     parser.add_argument("--files", nargs="?", const="", metavar="AREA")
     parser.add_argument("--list", metavar="PATH")
     parser.add_argument("--history", action="store_true")
+    parser.add_argument("--virtual", action="store_true")
     args = parser.parse_args()
     cache = load_cache()
-    if args.history:
+    if args.virtual:
+        v = virtual_classes(working_tree(cache))
+        done = v["real"] + v["remaining"]
+        print(f"virtual classes: {v['real']} of {done} real ({100 * v['real'] / done if done else 100:.2f}%), "
+              f"{v['remaining']} remaining, {v['unnamed']} never named by our code "
+              f"({v['classes']} classes with a vtable)")
+        print(f"  {v['sites']} places name an original vtable ({v['stores']} of them `vtable = ` stores), "
+              f"{v['views']} calls of {v['viewFunctions']} Virtual() view functions")
+        print("  real:", ", ".join(v["realClasses"]) or "-")
+        print("  never named:", ", ".join(v["unnamedClasses"]) or "-")
+    elif args.history:
         for point in history(cache):
             print(point[0], point[1], f"{100 * point[3] / point[2]:.2f}% clean", *point[2:])
     elif args.list:

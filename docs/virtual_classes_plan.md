@@ -329,7 +329,7 @@ Order:
    60 classes; CApplication; iostreams; lobby sessions) after a design
    experiment for the hidden "most derived" flag. About 10 batches.
 
-**Counting (needs the user's decision, see below).** Recommended: a
+**Counting: decided 2026-12-21 (user): a separate figure, a sub-goal of stage 4, which doesn't change the "ordinary C++" percentage; rule in `tools/idiomatic.py` (`--virtual`), shown on the "Ordinary C++" tab of `docs/progress.html`.** The proposal was: Recommended: a
 separate measure in `tools/idiomatic.py` / `docs/progress.html`, "virtual
 classes": classes of re/classes.json whose vtable our code makes
 (compiler) against those whose vtable word our code stores
@@ -419,8 +419,7 @@ tests no longer stub CDataSource's constructor and destructor (section
 
 ## Open questions for the user
 
-1. Counting: a separate "virtual classes" measure (recommended) or vtable
-   stores and views counted as unclean in the existing percentage?
+1. Counting: decided 2026-12-21, a separate "virtual classes" figure (see section 7).
 2. Tests of a derived constructor/destructor let the base's run for real
    instead of stubbing it (section 3). This is forced by C++ (a base
    constructor call can't be redirected) and compares more, not less;

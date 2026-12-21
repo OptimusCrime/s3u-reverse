@@ -472,7 +472,8 @@ def data_js(tree, points, evidence, rows, roadmap=None, not_functions=0, ordinar
     calls}, [seen replacements it may run uncounted inside]]. "notFunctions":
     the number of function-list starts that are not functions
     (re/not_functions.csv, all dead), not counted anywhere else.
-    "ordinary": the measure of tools/idiomatic.py (its page_data)."""
+    "ordinary": the measure of tools/idiomatic.py (its page_data; its
+    "virtual" part: the virtual-classes sub-goal)."""
     groups, functions = [], []
     for category, category_groups in sorted(tree.items()):
         for group, members in sorted(category_groups.items()):
@@ -542,6 +543,10 @@ def main() -> int:
           f"documented exceptions: {documented} ({100 * documented / functions:.2f}%, "
           f"{ordinary['exceptionUses']} helper calls); left: "
           + ", ".join(f"{n} {m.lower()}" for m, n in zip(ordinary["metrics"], left)))
+    v = ordinary["virtual"]
+    print(f"  virtual classes (sub-goal): {v['real']} of {v['real'] + v['remaining']} classes real C++ "
+          f"(compiler-made vtable); left: {v['sites']} places naming an original vtable "
+          f"({v['stores']} `vtable = ` stores), {v['views']} Virtual() view calls")
     update_readme(roadmap)
     print(f"wrote {OUT_DIR / 'progress.svg'} and {OUT_DIR / 'progress-data.js'}; README.md roadmap")
     return 0

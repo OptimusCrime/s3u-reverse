@@ -639,7 +639,10 @@ that its `dynamic_cast` reads must keep working (or the switch happens only
 in the direct build). Rejected: (b) storing the original's vtable as a
 documented exception. The design (construction, layout, the injected
 build keeping the original's vtable word, RTTI, slot order, migration
-order) and the pilot: `docs/virtual_classes_plan.md`.
+order) and the pilot: `docs/virtual_classes_plan.md`. Counting (user, 2026-12-21): a separate figure, a sub-goal of
+stage 4 that leaves the "ordinary C++" percentage alone: classes whose
+vtable the compiler makes against those our code still names
+(`tools/idiomatic.py --virtual`, "Ordinary C++" tab of `docs/progress.html`).
 
 ## Order and checks
 

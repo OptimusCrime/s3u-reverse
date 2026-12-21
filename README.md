@@ -157,7 +157,10 @@ not reimplemented yet, red = not understood yet, grey = C runtime code
 the game doesn't depend on, left to the platform's C library and never
 reimplemented (`re/crt_dependencies.md`). Under it, the treemap shows every function in `S3.EXE` as a box,
 sized by its code size, in the same colours. `docs/progress.html` is the interactive
-version (hover details, click to zoom, totals, history), published at
+version, in tabs: an overview (one figure per part, the roadmap), reverse
+engineering (totals, the treemap with hover details and zoom, whole-game
+evidence), ordinary C++ (stage 4, with the virtual classes sub-goal) and
+history (the charts); published at
 <https://optimuscrime.github.io/s3u-reverse/>; locally, open it in a
 browser (it reads `docs/progress-data.js`). Regenerate the data and the
 picture with `python tools/progress.py`. Deployment: every push to `main`

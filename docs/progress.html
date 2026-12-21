@@ -112,7 +112,7 @@
   #tip .t-hint { color: var(--muted); font-size: 12px; margin-top: 6px; }
 
   /* evidence list and history */
-  #history svg { width: 100%; max-width: 820px; height: auto; }
+  .chart svg { width: 100%; max-width: 820px; height: auto; }
   .grid { stroke: var(--rule); }
   .axis { fill: var(--muted); font-size: 11px; }
   .key { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin: 0 6px 0 14px; vertical-align: -1px; }
@@ -126,32 +126,55 @@
   #evidence td.l, #evidence th.l { text-align: left; }
   #evidence td.wrap { white-space: normal; max-width: 360px; color: var(--muted); }
   /* ordinary C++: share of clean functions, per area */
-  #ordinary { margin-top: 18px; }
-  #ordinary .headline b { font-size: 48px; }
-  #ordinary h3 { font: 600 17px/1.3 var(--serif); margin: 28px 0 6px; }
-  #ordinary dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 18px; margin: 16px 0 22px; }
-  #ordinary dt { font-weight: 600; }
-  #ordinary dt b { font-variant-numeric: tabular-nums; }
-  #ordinary dd { margin: 0; color: var(--muted); }
-  #ordinary .scroll { overflow-x: auto; }
-  #ordinary table { width: 100%; font-size: 14px; }
-  #ordinary th { color: var(--muted); font-size: 13px; font-weight: 600; vertical-align: bottom;
+  .ordinary { margin-top: 18px; }
+  .ordinary .headline b { font-size: 48px; }
+  .ordinary h3 { font: 600 17px/1.3 var(--serif); margin: 28px 0 6px; }
+  .ordinary dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 18px; margin: 16px 0 22px; }
+  .ordinary dt { font-weight: 600; }
+  .ordinary dt b { font-variant-numeric: tabular-nums; }
+  .ordinary dd { margin: 0; color: var(--muted); }
+  .ordinary .scroll { overflow-x: auto; }
+  .ordinary table { width: 100%; font-size: 14px; }
+  .ordinary th { color: var(--muted); font-size: 13px; font-weight: 600; vertical-align: bottom;
                  border-bottom: 1px solid var(--rule); }
-  #ordinary td { border-bottom: 1px solid var(--rule); }
-  #ordinary td.share { width: 34%; min-width: 130px; }
-  #ordinary td.zero { color: var(--muted); }
-  #ordinary .meter { display: flex; align-items: center; gap: 10px; }
-  #ordinary .meter i { flex: 1; height: 10px; border-radius: 2px; overflow: hidden; background: #e8a39b; }
-  #ordinary .meter i { display: flex; }
-  #ordinary .meter i b { display: block; height: 100%; background: #3d9a50; }
-  #ordinary .meter i em { display: block; height: 100%; background: #d9b44a; }
-  #ordinary .meter span { width: 4em; text-align: right; }
-  #ordinary svg { display: block; width: 100%; max-width: 820px; height: auto; }
-  #ordinary .files { columns: 2 320px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
-  #ordinary .files li { break-inside: avoid; display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; }
-  #ordinary .files code { overflow-wrap: anywhere; }
-  @media (max-width: 560px) { #ordinary dl { grid-template-columns: minmax(0, 1fr); gap: 0; }
-                              #ordinary dd { margin-bottom: 8px; } }
+  .ordinary td { border-bottom: 1px solid var(--rule); }
+  .ordinary td.share { width: 34%; min-width: 130px; }
+  .ordinary td.zero { color: var(--muted); }
+  .ordinary .meter { display: flex; align-items: center; gap: 10px; }
+  .ordinary .meter i { flex: 1; height: 10px; border-radius: 2px; overflow: hidden; background: #e8a39b; }
+  .ordinary .meter i { display: flex; }
+  .ordinary .meter i b { display: block; height: 100%; background: #3d9a50; }
+  .ordinary .meter i em { display: block; height: 100%; background: #d9b44a; }
+  .ordinary .meter span { width: 4em; text-align: right; }
+  .ordinary svg { display: block; width: 100%; max-width: 820px; height: auto; }
+  .ordinary .files { columns: 2 320px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
+  .ordinary .files li { break-inside: avoid; display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; }
+  .ordinary .files code { overflow-wrap: anywhere; }
+  @media (max-width: 560px) { .ordinary dl { grid-template-columns: minmax(0, 1fr); gap: 0; }
+                              .ordinary dd { margin-bottom: 8px; } }
+  /* tabs: one panel per part of the project; the URL hash names the shown one */
+  .tabs { display: flex; flex-wrap: wrap; gap: 0 4px; margin: 18px 0 0; border-bottom: 1px solid var(--rule); }
+  .tabs a { padding: 8px 14px 7px; color: var(--muted); text-decoration: none; font-weight: 600;
+            border: 1px solid transparent; border-bottom: 0; border-radius: 4px 4px 0 0; margin-bottom: -1px; }
+  .tabs a:hover { color: var(--ink); }
+  .tabs a[aria-selected="true"] { color: var(--ink); background: var(--paper); border-color: var(--rule);
+                                  border-bottom: 1px solid var(--paper); }
+  .tabs a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .panel > h2:first-child, .panel > .lede:first-child { margin-top: 28px; }
+  /* overview: one line per part with its headline figure */
+  .standing { list-style: none; margin: 18px 0 0; padding: 0; max-width: 980px; }
+  .standing li { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); gap: 0 18px; align-items: baseline;
+                 padding: 10px 0; border-bottom: 1px solid var(--rule); }
+  .standing b { font: 600 30px/1.1 var(--serif); font-variant-numeric: tabular-nums; text-align: right; }
+  .standing b.word { font-size: 19px; }
+  .standing .part { font-weight: 600; }
+  .standing a { color: inherit; text-underline-offset: 3px; }
+  @media (max-width: 560px) { .standing li { grid-template-columns: minmax(0, 1fr); } .standing b { text-align: left; } }
+  /* virtual classes, the sub-goal of ordinary C++ */
+  .ordinary a { color: inherit; text-underline-offset: 3px; }
+  .ordinary .bigbar { display: flex; height: 22px; border-radius: 3px; overflow: hidden; margin: 14px 0 6px;
+                      max-width: 820px; background: #e8a39b; box-shadow: inset 0 0 0 1px var(--rule); }
+  .ordinary .bigbar b { display: block; height: 100%; background: #3d9a50; min-width: 2px; }
   /* roadmap: the milestones from docs/roadmap.json, one row each */
   .roadmap { max-width: 980px; }
   .roadmap h3 { font: 600 17px/1.3 var(--serif); margin: 22px 0 6px; }
@@ -176,69 +199,103 @@
   <header class="masthead">
     <div>
       <h1>Settlers 3 reimplementation</h1>
-      <p class="lede">How much of S3.EXE we understand, and how much of it already runs as our own
-        verified code. Shares are measured in bytes of machine code.</p>
+      <p class="lede">Where the project stands: the original game reversed and reimplemented as verified code
+        of our own, then turned into a standalone program in ordinary C++.</p>
     </div>
     <div class="generated" id="generated"></div>
   </header>
+  <nav class="tabs" id="tabs" aria-label="Parts of the progress page">
+    <a href="#overview" data-tab="overview">Overview</a>
+    <a href="#reversing" data-tab="reversing">Reverse engineering</a>
+    <a href="#ordinary" data-tab="ordinary">Ordinary C++</a>
+    <a href="#history" data-tab="history">History</a>
+  </nav>
 
-  <section class="summary">
-    <p class="headline"><b id="headNumber"></b><span>of the game code is reimplemented and verified
-      against the original</span></p>
-    <p class="facts" id="facts"></p>
-    <div class="bars" id="bars"></div>
-    <table id="breakdown"></table>
-  </section>
-
-  <h2 id="ordinaryTitle">Ordinary C++</h2>
-  <p class="intro">Our functions were written against the original's memory, and some still reach it in
-    ways the compiler can't check. This counts what is left to turn into ordinary C++: typed objects,
-    methods and real virtual functions. The goal is 100%.</p>
-  <section class="summary" id="ordinary"></section>
-
-  <h2 id="roadmap">Roadmap</h2>
-  <p class="intro" id="roadmapIntro">Where the project stands and what comes next.</p>
-  <section class="roadmap" id="roadmapList"></section>
-
-  <h2>Map of S3.EXE</h2>
-  <p class="intro">Each box is one function, sized by its machine code. Hover a box to see what the
-    function does; click a group to zoom in.</p>
-  <div class="controls">
-    <label>Colour by <select id="colourMode">
-      <option value="status">status</option>
-      <option value="understood">understood or not</option>
-      <option value="verified">verified or not</option>
-    </select></label>
+  <div class="panel" id="panel-overview" data-tab="overview">
+    <h2>Where things stand</h2>
+    <ul class="standing" id="standing"></ul>
+    <h2>Roadmap</h2>
+    <p class="intro" id="roadmapIntro">Where the project stands and what comes next.</p>
+    <section class="roadmap" id="roadmapList"></section>
   </div>
-  <div class="controls" id="colourLegend"></div>
-  <div class="crumbs" id="crumbs"></div>
-  <div id="map"></div>
 
-  <h2>Whole-game evidence of verified functions</h2>
-  <p class="intro">Every verified function passed its differential tests, usually also an emulator spec.
-    Whole-game evidence means the game also called our replacement during a whole-game check (a recorded
-    game replayed, or a savegame run) whose trace matched the original's (<code>re/whole_game_calls.csv</code>).
-    "Tests only": installed and counted, but never called in any check. "May run inside": calls that come
-    straight from our own replacements of the listed functions skip the counter, so these may have run anyway.</p>
-  <div class="controls">
-    <label>Show <select id="evFilter">
-      <option value="all">all verified</option>
-      <option value="7">identical in a whole-game check</option>
-      <option value="6" selected>tests only</option>
-      <option value="via">tests only, may run inside our replacements</option>
-      <option value="5">no whole-game check yet</option>
-    </select></label>
-    <label>Name or address <input id="evSearch" type="search" placeholder="filter"></label>
-    <span class="muted" id="evCount"></span>
+  <div class="panel" id="panel-reversing" data-tab="reversing" hidden>
+    <p class="lede">How much of S3.EXE we understand, and how much of it already runs as our own
+      verified code. Shares are measured in bytes of machine code.</p>
+    <section class="summary">
+      <p class="headline"><b id="headNumber"></b><span>of the game code is reimplemented and verified
+        against the original</span></p>
+      <p class="facts" id="facts"></p>
+      <div class="bars" id="bars"></div>
+      <table id="breakdown"></table>
+    </section>
+
+    <h2>Map of S3.EXE</h2>
+    <p class="intro">Each box is one function, sized by its machine code. Hover a box to see what the
+      function does; click a group to zoom in.</p>
+    <div class="controls">
+      <label>Colour by <select id="colourMode">
+        <option value="status">status</option>
+        <option value="understood">understood or not</option>
+        <option value="verified">verified or not</option>
+      </select></label>
+    </div>
+    <div class="controls" id="colourLegend"></div>
+    <div class="crumbs" id="crumbs"></div>
+    <div id="map"></div>
+
+    <h2>Whole-game evidence of verified functions</h2>
+    <p class="intro">Every verified function passed its differential tests, usually also an emulator spec.
+      Whole-game evidence means the game also called our replacement during a whole-game check (a recorded
+      game replayed, or a savegame run) whose trace matched the original's (<code>re/whole_game_calls.csv</code>).
+      "Tests only": installed and counted, but never called in any check. "May run inside": calls that come
+      straight from our own replacements of the listed functions skip the counter, so these may have run anyway.</p>
+    <div class="controls">
+      <label>Show <select id="evFilter">
+        <option value="all">all verified</option>
+        <option value="7">identical in a whole-game check</option>
+        <option value="6" selected>tests only</option>
+        <option value="via">tests only, may run inside our replacements</option>
+        <option value="5">no whole-game check yet</option>
+      </select></label>
+      <label>Name or address <input id="evSearch" type="search" placeholder="filter"></label>
+      <span class="muted" id="evCount"></span>
+    </div>
+    <div class="listwrap"><table id="evidence"></table></div>
   </div>
-  <div class="listwrap"><table id="evidence"></table></div>
 
-  <h2>History</h2>
-  <p class="intro">Share of all code at each commit that changed the inventory.<br>
-    <span class="key" style="background:#d9a53a"></span>understood
-    <span class="key" style="background:#4f8fc0"></span>verified
-    <span class="key" style="background:#3d9a50"></span>verified and identical in a whole-game check</p>
-  <div id="history"></div>
+  <div class="panel" id="panel-ordinary" data-tab="ordinary" hidden>
+    <h2>Ordinary C++</h2>
+    <p class="intro">Our functions were written against the original's memory, and some still reach it in
+      ways the compiler can't check. This counts what is left to turn into ordinary C++: typed objects,
+      methods and real virtual functions. The goal is 100%.</p>
+    <section class="summary ordinary" id="ordinaryBody"></section>
+    <h2>Virtual classes, a sub-goal</h2>
+    <p class="intro">The original's classes with virtual functions become real C++ classes whose vtable the
+      compiler makes (<code>docs/virtual_classes_plan.md</code>). Until a class is converted, our code stores the
+      original's vtable address into its objects and calls its virtual functions through a hand-made view. Counted
+      apart: it doesn't change the percentage above.</p>
+    <section class="summary ordinary" id="virtualBody"></section>
+  </div>
+
+  <div class="panel" id="panel-history" data-tab="history" hidden>
+    <h2>Reimplementation</h2>
+    <p class="intro">Share of all code at each commit that changed the inventory.<br>
+      <span class="key" style="background:#d9a53a"></span>understood
+      <span class="key" style="background:#4f8fc0"></span>verified
+      <span class="key" style="background:#3d9a50"></span>verified and identical in a whole-game check</p>
+    <div class="chart" id="historyChart"></div>
+    <h2>Ordinary C++</h2>
+    <p class="intro">Share of clean hand-written functions at each commit that changed the sources, since stage 4
+      started.</p>
+    <div class="chart" id="ordinaryChart"></div>
+    <h2>Virtual classes</h2>
+    <p class="intro">What is left at each commit: places that name an original vtable, and calls through a
+      <code>Virtual()</code> view; the tooltips also give the number of real virtual classes.<br>
+      <span class="key" style="background:#c0504d"></span>places naming an original vtable
+      <span class="key" style="background:#8a6fb8"></span>calls through a view</p>
+    <div class="chart" id="virtualChart"></div>
+  </div>
 </main>
 <div id="tip"></div>
 
@@ -468,7 +525,15 @@ document.getElementById("colourMode").addEventListener("change", (event) => {
   draw();
 });
 let resizeTimer;
-window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(draw, 150); });
+// The treemap measures its box, so it is drawn only while its tab is shown:
+// on the first show, and after a resize while it was hidden.
+let mapStale = true;
+function drawIfShown() {
+  if (document.getElementById("panel-reversing").hidden) { mapStale = true; return; }
+  mapStale = false;
+  draw();
+}
+window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(drawIfShown, 150); });
 
 // The hover card: what a person wants to know about a box, without repeats.
 function splitName(name) {
@@ -518,6 +583,7 @@ function sourcesText(sources) {
 // Both bars and the table below them show the same buckets in the same
 // order and colours; every number is the bucket's own share (they add up
 // to 100%), never a running total.
+const figures = {};  // headline figures for the overview, filled in by summary()
 const BUCKETS = [
   { statuses: [7], color: STATUS[7].color, text: "#ffffff",
     label: "Verified, and identical in a whole-game check",
@@ -563,6 +629,7 @@ function summary() {
     `Generated ${esc(data.generated)} from <code>re/functions.csv</code>`;
   const game = scopes[0];
   document.getElementById("headNumber").textContent = pct(sum(game.bytes, verifiedStatuses), game.total, 1);
+  figures.verified = pct(sum(game.bytes, verifiedStatuses), game.total, 1);
   document.getElementById("facts").innerHTML =
     `${fmt(sum(game.count, verifiedStatuses))} of the game's ${fmt(game.count.reduce((a, b) => a + b, 0))} functions ` +
     `are verified (${fmt(sum(count, verifiedStatuses))} of ${fmt(data.functions.length)} counting libraries; ` +
@@ -609,7 +676,7 @@ function summary() {
 function history(totalBytes) {
   // [date, commit, verified functions, verified bytes, understood bytes, whole-game bytes, whole-game functions]
   const points = data.history;
-  const el = document.getElementById("history");
+  const el = document.getElementById("historyChart");
   if (points.length < 2) { el.innerHTML = "<p class='muted'>Not enough history yet.</p>"; return; }
   const W = 760, H = 220, L = 50, R = 10, T = 10, B = 30;
   const ymax = Math.max(...points.map((p) => p[4])) * 1.1 || 1;
@@ -646,7 +713,7 @@ const AREA_LABEL = { net: "network and lobby", ui: "user interface", framework: 
   thirdparty: "libpng, zlib, PaintLib", mapgen: "map generator", fileformats: "file formats", map: "map", world: "world basics" };
 function ordinary() {
   // rows: [functions, clean functions, one count per metric, documented exceptions (functions)]
-  const o = data.ordinary, el = document.getElementById("ordinary");
+  const o = data.ordinary, el = document.getElementById("ordinaryBody");
   if (!o) { el.innerHTML = '<p class="muted">Not in progress-data.js.</p>'; return; }
   const M = o.metrics.length;
   const [functions, clean, ...rest] = o.total;
@@ -676,9 +743,9 @@ function ordinary() {
         (p[4 + M] ? `; ${fmt(p[4 + M])} documented exceptions` : "") + "</title></circle>").join("") +
       `<text class="axis" x="${px(0)}" y="${H - 8}">${esc(points[0][0])}</text>` +
       `<text class="axis" x="${W - R}" y="${H - 8}" text-anchor="end">${esc(points[points.length - 1][0])}</text>`;
-    chart = `<h3>Share of clean functions, per commit</h3><svg viewBox="0 0 ${W} ${H}" role="img" ` +
-            `aria-label="Share of clean functions over time">${chart}</svg>`;
+    chart = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Share of clean functions over time">${chart}</svg>`;
   }
+  document.getElementById("ordinaryChart").innerHTML = chart || "<p class='muted'>Not enough history yet.</p>";
   el.innerHTML =
     `<p class="headline"><b>${pct(clean, functions, 1)}</b><span>of our hand-written functions are ordinary C++ ` +
     `(${fmt(clean)} of ${fmt(functions)})</span></p>` +
@@ -692,7 +759,8 @@ function ordinary() {
     o.metrics.map((m) => `<th>${esc(m)}</th>`).join("") + `</tr>${rows}</table></div>` +
     `<p class="facts">A clean function has none of the four, nor a documented exception. Tests and tooling aren't counted, nor are ` +
     `${o.generated ? fmt(o.generated[0]) : 0} generated compiler stubs. The numbers come from reading the source text ` +
-    `(<code>tools/idiomatic.py</code>), so they are close, not exact.</p>` + chart +
+    `(<code>tools/idiomatic.py</code>), so they are close, not exact. The trend is on the ` +
+    `<a href="#history">History</a> tab.</p>` +
     `<h3>Files with the most left</h3><ul class="files">` +
     o.files.map(([file, n]) => `<li><code>${esc(file)}</code><span>${fmt(n)}</span></li>`).join("") + "</ul>";
 }
@@ -751,14 +819,129 @@ function roadmap() {
       `<span class="what">${esc(m.summary)}</span></li>`).join("") + "</ol>").join("");
 }
 
+// ------------------------------------------------------------ virtual classes (tools/idiomatic.py, "virtual")
+function virtualClasses() {
+  const v = data.ordinary && data.ordinary.virtual, el = document.getElementById("virtualBody");
+  if (!v) { el.innerHTML = '<p class="muted">Not in progress-data.js.</p>'; return; }
+  const counted = v.real + v.remaining;
+  el.innerHTML =
+    `<p class="headline"><b>${pct(v.real, counted, 1)}</b><span>of the classes with virtual functions are real ` +
+    `C++ classes (${fmt(v.real)} of ${fmt(counted)})</span></p>` +
+    `<div class="bigbar" role="img" aria-label="${fmt(v.real)} of ${fmt(counted)} classes converted">` +
+    `<b style="width:${counted ? 100 * v.real / counted : 100}%"></b></div>` +
+    "<dl>" +
+    `<dt><b>${fmt(v.sites)}</b> places name an original vtable</dt><dd>${fmt(v.stores)} of them store it into an ` +
+    "object (<code>self-&gt;vtable = vtables::kX</code>); the others hand it to a helper that stores or compares it, " +
+    "or build an iterator or callback with it. They go when their class is converted.</dd>" +
+    `<dt><b>${fmt(v.views)}</b> calls through a view</dt><dd>a virtual call made through one of ` +
+    `${fmt(v.viewFunctions)} hand-made views of the original's vtable (<code>x-&gt;Virtual().Close()</code>); ` +
+    "becomes an ordinary virtual call (<code>x-&gt;Close()</code>).</dd>" +
+    "</dl>" +
+    `<p class="facts">A class counts as real when our code makes its vtable with the compiler and names the ` +
+    `original's only in the injected build's marker (<code>S3RE_ORIGINAL_VTABLE</code>). Real so far: ` +
+    (v.realClasses.length ? v.realClasses.map((c) => `<code>${esc(c)}</code>`).join(", ") : "none") + ". " +
+    (v.unnamed ? `Not counted: ${fmt(v.unnamed)} of the ${fmt(v.classes)} classes with a vtable, which our code ` +
+      `never builds (${v.unnamedClasses.map((c) => `<code>${esc(c)}</code>`).join(", ")}). ` : "") +
+    "The trend is on the <a href=\"#history\">History</a> tab.</p>";
+  figures.virtual = v;
+}
+
+function virtualChart() {
+  const v = data.ordinary && data.ordinary.virtual, el = document.getElementById("virtualChart");
+  const points = (v && v.history) || [];  // [date, commit, real, remaining, sites, views]
+  if (points.length < 2) { el.innerHTML = "<p class='muted'>Not enough history yet.</p>"; return; }
+  const W = 760, H = 200, L = 50, R = 10, T = 10, B = 30;
+  const ymax = Math.ceil(Math.max(1, ...points.map((p) => Math.max(p[4], p[5]))) * 1.05 / 400) * 400;  // grid lines on round numbers
+  const px = (i) => L + (W - L - R) * i / (points.length - 1), py = (n) => T + (H - T - B) * (1 - n / ymax);
+  let out = "";
+  for (let k = 0; k <= 4; k++) {
+    const n = ymax * k / 4;
+    out += `<line class="grid" x1="${L}" x2="${W - R}" y1="${py(n)}" y2="${py(n)}"/>` +
+           `<text class="axis" x="${L - 6}" y="${py(n) + 4}" text-anchor="end">${fmt(Math.round(n))}</text>`;
+  }
+  for (const [key, color] of [[4, "#c0504d"], [5, "#8a6fb8"]]) {
+    out += `<polyline fill="none" stroke="${color}" stroke-width="2" points="${points.map((p, i) => px(i) + "," + py(p[key])).join(" ")}"/>` +
+      points.map((p, i) => `<circle cx="${px(i)}" cy="${py(p[key])}" r="3" fill="${color}"><title>${esc(p[0])} ${esc(p[1])}: ` +
+        `${fmt(p[4])} places naming an original vtable, ${fmt(p[5])} view calls; ` +
+        `${fmt(p[2])} of ${fmt(p[2] + p[3])} classes real</title></circle>`).join("");
+  }
+  out += `<text class="axis" x="${px(0)}" y="${H - 8}">${esc(points[0][0])}</text>` +
+         `<text class="axis" x="${W - R}" y="${H - 8}" text-anchor="end">${esc(points[points.length - 1][0])}</text>`;
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Virtual classes: work left over time">${out}</svg>`;
+}
+
+// ------------------------------------------------------------ overview
+// One line per part of the project, with its headline figure and a link to its tab.
+function standing() {
+  const lines = [];
+  if (figures.verified) {
+    lines.push([figures.verified, "", "Reverse engineering", "of the game code is reimplemented and verified against " +
+                "the original (bytes of machine code)", "reversing"]);
+  }
+  const rm = data.roadmap;
+  const standalone = rm && rm.phases.find((phase) => /standalone/i.test(phase.title));
+  if (standalone) {
+    const done = standalone.milestones.filter((m) => m.status === "done").length;
+    const now = standalone.milestones.find((m) => m.status === "current");
+    lines.push([`${done} of ${standalone.milestones.length}`, "word", "Standalone executable",
+                `milestones done` + (now ? `; in progress: ${esc(now.title)}` : "") + " (see the roadmap below)", ""]);
+  }
+  const o = data.ordinary;
+  if (o) {
+    const [functions, clean] = o.total;
+    lines.push([pct(clean, functions, 1), "", "Ordinary C++",
+                `of our hand-written functions are ordinary C++ (${fmt(clean)} of ${fmt(functions)})`, "ordinary"]);
+  }
+  const v = o && o.virtual;
+  if (v) {
+    lines.push([`${fmt(v.real)} of ${fmt(v.real + v.remaining)}`, "word", "Virtual classes (part of ordinary C++)",
+                `classes are real C++ virtual classes; left: ${fmt(v.sites)} places naming an original vtable, ` +
+                `${fmt(v.views)} calls through a view`, "ordinary"]);
+  }
+  document.getElementById("standing").innerHTML = lines.map(([figure, cls, part, text, tab]) =>
+    `<li><b class="${cls}">${figure}</b><span><span class="part">${part}:</span> ${text}` +
+    (tab ? ` · <a href="#${tab}">details</a>` : "") + "</span></li>").join("");
+}
+
+// ------------------------------------------------------------ tabs
+// The URL hash names the shown tab (#overview, #reversing, #ordinary,
+// #history); without one, the tab of the current milestone in
+// docs/roadmap.json (its "tab"), else DEFAULT_TAB.
+const TABS = ["overview", "reversing", "ordinary", "history"];
+const DEFAULT_TAB = "ordinary";
+function defaultTab() {
+  const rm = data && data.roadmap;
+  for (const phase of (rm && rm.phases) || []) {
+    for (const m of phase.milestones) {
+      if (m.status === "current" && TABS.includes(m.tab)) return m.tab;
+    }
+  }
+  return DEFAULT_TAB;
+}
+function showTab() {
+  const wanted = location.hash.slice(1);
+  const tab = TABS.includes(wanted) ? wanted : defaultTab();
+  for (const panel of document.querySelectorAll(".panel")) panel.hidden = panel.dataset.tab !== tab;
+  for (const link of document.querySelectorAll("#tabs a")) {
+    link.setAttribute("aria-selected", String(link.dataset.tab === tab));
+    if (link.dataset.tab === tab) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current");
+  }
+  tip.style.display = "none";
+  if (tab === "reversing" && mapStale) drawIfShown();
+}
+window.addEventListener("hashchange", showTab);
+
 if (!data) {
   document.querySelector("main").innerHTML = "<h1>No data</h1><p>progress-data.js is missing. Run <code>python tools/progress.py</code>.</p>";
 } else {
   history(summary());
   ordinary();
+  virtualClasses();
+  virtualChart();
   roadmap();
-  draw();
+  standing();
   evidenceList();
+  showTab();  // draws the treemap if its tab is shown
 }
 </script>
 </body>
