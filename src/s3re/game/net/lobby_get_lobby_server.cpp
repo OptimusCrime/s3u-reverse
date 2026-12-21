@@ -39,6 +39,7 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
@@ -176,7 +177,7 @@ void ThrowNoServer(Cleanups& c, std::uint8_t* frame, const VectorBase* result, v
     lobby::CLobbyClientError* error = nullptr;
     if (block != nullptr) {
         // The original reads [ebp+0Bh]: the high byte of the result's address.
-        text->allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(result) >> 24);
+        text->allocator = msvc6::AllocatorByteFrom(result, msvc6::LeftoverByte::High);
         text->Tidy(0);
         c.Push(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), text);
         AssignThroughTemporaries(c, text, texts::kGetLobbyServer.c_str(), FirstTemp::FromText);

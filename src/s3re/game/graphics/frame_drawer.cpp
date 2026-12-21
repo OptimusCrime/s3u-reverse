@@ -93,6 +93,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 
@@ -960,7 +961,7 @@ std::uint32_t __fastcall CDrawer_DrawFrame(CDrawer* self, void* /*edx*/, DrawDat
     self->surface_descriptor.size = sizeof(self->surface_descriptor);
     self->draw_surface->Lock(nullptr, &self->surface_descriptor, 0);
     // The original's string temporaries take their allocator byte from the high byte of `data`.
-    DrawLockedUnlockingOnException(self, data, static_cast<std::uint8_t>(U(data) >> 24));
+    DrawLockedUnlockingOnException(self, data, msvc6::AllocatorByteFrom(data, msvc6::LeftoverByte::High));
     UnlockDrawSurface(self);
     return self->DoFlip();
 }

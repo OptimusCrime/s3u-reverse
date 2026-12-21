@@ -30,6 +30,7 @@
 #include "game/framework/exception_strings.h"
 #include "game/framework/framework_layout.h"
 #include "game/vtables.h"
+#include "msvc6/allocator_byte.h"
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
@@ -203,7 +204,7 @@ VectorBase* __fastcall LobbyClient_GetLobbyServerNames(void* selfPtr, void* /*ed
                 &list, nullptr);
         });
     const auto allocator =
-        static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(_AddressOfReturnAddress()) - kListBelowReturnSlot);
+        msvc6::AllocatorByteFrom(static_cast<const char*>(_AddressOfReturnAddress()) - kListBelowReturnSlot);
     for (std::int32_t k = 0; result->data != 0 && k < result->filled; ++k) {
         reinterpret_cast<String*>(result->Bytes() + static_cast<std::uint32_t>(k) * 16)
             ->allocator = allocator;

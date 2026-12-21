@@ -16,6 +16,41 @@ on 2026-11-24.
   inventory row, leave the byte out of the in-process comparison, and
   exclude exactly that byte with `Spec.ignore_bytes` plus a self-test
   pairing.
+- **Documented exceptions: casts the original's memory forces** (user
+  decision 2026-12-19, standalone stage 4, sweep 8). Some casts are not
+  unfinished typing: the original's memory holds a value that only exists
+  as a byte of a pointer (or a stack slot, or a Win32 API idiom), and our
+  code must store the same bytes. Each such idiom gets exactly **one**
+  named helper that does that one thing and nothing else, is described
+  here (what the original does, why the cast is forced, where it is used),
+  and is listed in `EXCEPTION_HELPERS` of `tools/idiomatic.py`.
+  idiomatic.py counts a call of one as "exception", not as a cast; a
+  function whose only findings are such calls is a **documented
+  exception** (its own column on `docs/progress.html`): neither ordinary
+  C++ nor unfinished work. A helper may only be defined in its home file
+  (idiomatic.py fails otherwise), and no other idiom may be routed through
+  it. The idioms:
+  - `msvc6::AllocatorByteFrom(leftover, byte)` (`msvc6/allocator_byte.h`,
+    first pass 2026-12-21): **the allocator byte of an MSVC 6.0 container
+    taken from a leftover pointer.** The empty allocator object at +0 of a
+    `std::string` (and of a `std::list`: the AI area list, 0x553e70) is filled
+    by the compiler from the register or stack slot where the allocator
+    argument happens to live (rule (a) of the allocator-byte item above);
+    that slot still holds a pointer: the low byte of an argument's slot
+    (`LeftoverByte::Low`, the default), or the top byte of `this` that a
+    `push ecx` left at [slot+3] (`LeftoverByte::High`), or the low byte of
+    a local of the original's frame at a fixed distance below the return
+    address (`static_cast<const char*>(_AddressOfReturnAddress()) - k`,
+    lobby_read_text_list, lobby_server_names, lobby_udp_receive). Taking
+    one byte of a pointer's value needs a pointer-to-integer cast; that is
+    the whole helper (`reinterpret_cast<std::uintptr_t>` and a shift).
+    Machine code: `__forceinline`d, the same as the cast it replaced (a
+    plain `inline` was left out of line in two cold paths). Used 77 times
+    in 56 files (57 functions have no other finding) (msvc6/string.cpp, wstring.cpp, the watcom
+    string vectors and skip lists, the framework's DirectX/registry/config
+    strings, the lobby and menu-net messages, UI texts;
+    `grep -rn AllocatorByteFrom src/s3re` lists them). In a 64-bit build
+    `High` is still byte 3, which is what the 32-bit original stored.
 - **Uninitialized stack data in general** (user decision 2026-12-04,
   extends the allocator rule above to every case). When the original
   copies, stores, sends or branches on bytes of its own frame it never

@@ -31,6 +31,7 @@
 
 #include "game/call.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "test/callee_stub.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -75,7 +76,7 @@ std::uint32_t NewStringNode(const SkipNonTempBase* self, const StringKeyVal* pai
     }
     node->pair.key = pair->key;
     msvc6::String& copy = node->pair.value;
-    copy.allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(node));  // deliberate: the original's reused stack slot
+    copy.allocator = msvc6::AllocatorByteFrom(node);  // deliberate: the original's reused stack slot
     copy.ptr = nullptr;
     copy.len = 0;
     copy.res = 0;

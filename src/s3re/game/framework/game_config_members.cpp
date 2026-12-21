@@ -40,6 +40,7 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
 #include "watcom/vector_base.h"
@@ -171,7 +172,7 @@ void __fastcall GameConfig_Destruct(GameConfig* self, void*) {
 
 // Purpose: Gives the dialogs the name of the font to draw texts with.
 msvc6::String* __fastcall GameConfig_FontName(const GameConfig* self, void*, msvc6::String* out) {
-    out->allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(out));
+    out->allocator = msvc6::AllocatorByteFrom(out);
     msvc6::detail::Clear(out);
     msvc6::String_AssignSubstr(out, nullptr, &self->font_name, 0, msvc6::detail::Npos());
     return out;

@@ -34,6 +34,7 @@
 #include "game/fileformats/map_file_test_support.h"
 #include "game/ui/game_settings_layout.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
@@ -71,7 +72,7 @@ std::uint32_t __fastcall DirkPlayer_Colour(const DirkPlayer* self, void*) {
 // Purpose: Gives the name of the map being played (written into savegames
 // and shown in the game launch dialog and the lobby; probably the map name).
 msvc6::String* __fastcall GameSettings_MapName(const GameSettings* self, void*, msvc6::String* result) {
-    result->allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(result));
+    result->allocator = msvc6::AllocatorByteFrom(result);
     msvc6::detail::Clear(result);
     // 0x436a7e: the inlined assign takes min(length, 0xffffffff) characters,
     // the whole name, as assign(x, 0, npos) does.

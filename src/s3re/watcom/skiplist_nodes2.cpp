@@ -49,6 +49,7 @@
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/protocol_layout.h"
+#include "msvc6/allocator_byte.h"
 #include "watcom/skip_list_nodes.h"
 #include "watcom/vector_base.h"
 
@@ -211,7 +212,7 @@ std::uint32_t __fastcall SkipNewNode_459030(s3re::watcom::SkipNonTempBase* self,
         return 0;
     }
     node->pair.key = source->key;
-    const auto allocatorByte = static_cast<std::uint8_t>(Word(node));  // deliberate: the original's reused stack slot
+    const auto allocatorByte = msvc6::AllocatorByteFrom(node);  // deliberate: the original's reused stack slot
     CopyVector(&node->pair.value, &source->value, vt::kWCValOrderedVector_String, sizeof(msvc6::String),
                [allocatorByte](std::int32_t, void* to, const void* from) {
                    auto* const copy = static_cast<msvc6::String*>(to);

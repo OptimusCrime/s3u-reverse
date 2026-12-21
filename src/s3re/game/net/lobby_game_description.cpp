@@ -21,6 +21,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
 
@@ -98,7 +99,7 @@ String* __fastcall CLMGameDescription_GetName(s3re::game::framework::CLMGeneric*
     String text;
     std::int32_t cursor = kNameCursor;
     self->ReadString(&text, &cursor);
-    result->allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(result));
+    result->allocator = msvc6::AllocatorByteFrom(result);
     msvc6::String_Tidy(result, nullptr, 0);
     msvc6::String_AssignSubstr(result, nullptr, &text, 0, kStringAll);
     msvc6::String_Destroy(&text, nullptr);

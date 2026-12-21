@@ -114,6 +114,7 @@
 //   Detours uses). Its one caller is the wstring code at 0x42855a, which
 //   throws std::_Xlen above it.
 
+#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
@@ -487,7 +488,7 @@ S3RE_HOOK(0x005418a0, WString_ConcatWcsLeft, WStringConcatWcsLeftFn, Original_WS
 WString* __cdecl WString_ConcatWcsLeft(WString* result, const std::uint16_t* text, const WString* right) {
     const auto copyWords = S3RE_CALL(0x00418fb0, game::UI_CopyWords_418fb0);
     WString local{};
-    local.allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(text));
+    local.allocator = msvc6::AllocatorByteFrom(text);
     const auto textLength =
         static_cast<std::uint32_t>(S3RE_CALL(0x0061fe1b, Crt_wcslen)(text));
     if (CallGrow(&local, textLength, 1)) {

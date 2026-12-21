@@ -89,6 +89,7 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -442,7 +443,7 @@ framework::CPlayer* __fastcall DirectX_CPlayer_ConstructDefault(s3re::game::fram
     CPlayer* const player = self;
     // The original's allocator object shares the stack slot of the saved
     // ECX; the byte it copies is the top byte of `this`.
-    const auto allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self) >> 24);
+    const auto allocator = msvc6::AllocatorByteFrom(self, msvc6::LeftoverByte::High);
     player->directPlay = nullptr;
     player->id = 0;
     for (String* name : {&player->name0c, &player->name1c}) {

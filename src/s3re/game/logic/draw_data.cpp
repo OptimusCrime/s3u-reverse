@@ -24,6 +24,7 @@
 
 #include "game/call.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
@@ -93,7 +94,7 @@ S3RE_HOOK(0x00523540, String_EmptyHighByteAllocator, StringEmptyFn, Original_Str
 // Purpose: Makes an empty std::string (the element constructor of string
 // arrays in several classes).
 msvc6::String* __fastcall String_EmptyHighByteAllocator(msvc6::String* self, void* /*edx*/) {
-    self->allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self) >> 24);
+    self->allocator = msvc6::AllocatorByteFrom(self, msvc6::LeftoverByte::High);
     self->ptr = nullptr;
     self->len = 0;
     self->res = 0;

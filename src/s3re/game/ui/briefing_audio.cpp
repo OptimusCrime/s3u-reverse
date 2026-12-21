@@ -26,6 +26,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -89,7 +90,7 @@ void DestroyInline(String* s) {
 // Purpose: Starts playing a mission's spoken briefing (an audio file opened
 // as an MCI device) when the briefing dialog opens.
 void __stdcall Menus_PlayBriefingAudio(const String* file) {
-    const auto allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(file));
+    const auto allocator = msvc6::AllocatorByteFrom(file);
     String open;
     Empty(&open, allocator);
     String play;

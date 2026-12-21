@@ -69,6 +69,7 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
@@ -176,7 +177,7 @@ void DeleteBlock(void* block) { msvc6::GameOperatorDelete(block); }
 const framework::CConnectionShortcut* __fastcall DirectX_CConnectionShortcut_ConstructEmpty(s3re::game::framework::CConnectionShortcut* self, void*) {
     CConnectionShortcut* const shortcut = self;
     // The allocator bytes: the compiler reads byte 3 of the pushed ECX.
-    const auto allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self) >> 24);
+    const auto allocator = msvc6::AllocatorByteFrom(self, msvc6::LeftoverByte::High);
     std::memcpy(&shortcut->serviceProvider, &g_guidNull, sizeof(Guid));
     shortcut->connection = nullptr;
     shortcut->connectionSize = 0;

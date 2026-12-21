@@ -40,6 +40,7 @@
 #include "game/tables.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
@@ -93,8 +94,6 @@ constexpr std::uintptr_t kQueryString = 0x00617a40;    // CRegistryKey::QueryStr
 constexpr std::uintptr_t kSetDword = 0x00618000;       // CRegistryKey::SetDword
 constexpr std::uintptr_t kDeleteSubKey = 0x006166e0;   // CRegistryKey::DeleteSubKey
 constexpr std::uintptr_t kAtoi = 0x0061f39d;           // atoi
-
-std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 
 // The value names (std::string globals built at startup; by address).
 const String* const kPatchDoneValue = &g_patchDoneValueName.get();
@@ -250,7 +249,7 @@ void WalkSubKeys(framework::CRegistryKey* key, framework::CRegistryKey* sub, Str
 // run (numbered sub keys whose "done" value is still 0) and the patches'
 // files, at startup.
 void __fastcall CConsoleThread_DeleteDonePatchKeys(void* /*self*/, void*, framework::CRegistryKey* key) {
-    const std::uint8_t allocator = static_cast<std::uint8_t>(Word(key) >> 24);
+    const std::uint8_t allocator = msvc6::AllocatorByteFrom(key, msvc6::LeftoverByte::High);
     framework::CRegistryKey sub{};
     sub.Construct();
     String file{};

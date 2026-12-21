@@ -76,6 +76,7 @@
 
 #include <cstdint>
 
+#include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 
 namespace s3re::game {
@@ -193,7 +194,7 @@ HDC __fastcall CScreenElement_GetClippedDC(ui::CScreenElement*, void*, framework
 std::int32_t __fastcall CStaticText_Draw(ui::CStaticText* self, void*, framework::CSurface* surface, const RECT* clip,
                                          std::uint32_t) {
     const auto element = reinterpret_cast<std::uintptr_t>(self);
-    const std::uint32_t allocator = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(surface));
+    const std::uint32_t allocator = msvc6::AllocatorByteFrom(surface);  // (ThrowVerify uses its low byte)
     const RECT& rect = self->rect;
     RECT box{rect.left + kTextInset, rect.top, rect.right - kTextInset, rect.bottom};
     IntersectRect(&box, &box, clip);

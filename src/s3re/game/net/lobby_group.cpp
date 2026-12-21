@@ -115,6 +115,7 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
@@ -609,7 +610,7 @@ namespace {
 
 msvc6::String* CopyString(const String* from, msvc6::String* result) {
     String* const out = result;
-    out->allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(result));
+    out->allocator = msvc6::AllocatorByteFrom(result);
     out->ptr = nullptr;
     out->len = 0;
     out->res = 0;
@@ -708,7 +709,7 @@ void CopyVectorMember(VectorBase* vector, const VectorBase* other, ConstructFn c
 }
 
 void CopyGroup(Group* group, const Group* other, volatile std::int32_t* state) {
-    const auto allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(other));
+    const auto allocator = msvc6::AllocatorByteFrom(other);
     group->id = other->id;
     MakeEmptyString(&group->name, allocator);
     AssignString(&group->name, &other->name);

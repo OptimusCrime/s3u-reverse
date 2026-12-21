@@ -40,6 +40,7 @@
 #include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
 #include "watcom/skip_list_nodes.h"
@@ -320,7 +321,7 @@ framework::DirectDrawDevice* __fastcall CDirectDrawDevice_Construct(s3re::game::
     DirectDrawDevice* const device = self;
     CopyDwords(device->guid, &g_guidNull, kGuidDwords);
     String* a = &device->description;
-    a->allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(description));
+    a->allocator = msvc6::AllocatorByteFrom(description);
     sd::Clear(a);
     if (description != nullptr) {
         AssignTextViaTemporaries(a, description);
@@ -328,7 +329,7 @@ framework::DirectDrawDevice* __fastcall CDirectDrawDevice_Construct(s3re::game::
     String* b = &device->name;
     // The compiler reused the stack slot of `description` for &b, and takes
     // the allocator byte from there.
-    b->allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(b));
+    b->allocator = msvc6::AllocatorByteFrom(b);
     sd::Clear(b);
     if (name != nullptr) {
         AssignTextViaTemporaries(b, name);

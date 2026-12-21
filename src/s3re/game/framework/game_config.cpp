@@ -40,6 +40,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
 #include "test/fake_win32.h"
@@ -145,7 +146,7 @@ msvc6::String* __fastcall GameConfig_StartMap(const GameConfig* self, void*, msv
     // The inlined copy constructor: the allocator byte comes from the
     // argument's stack slot (the low byte of `out`), then _Tidy(false) and
     // assign(x, 0, npos).
-    out->allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(out));
+    out->allocator = msvc6::AllocatorByteFrom(out);
     out->ptr = nullptr;
     out->len = 0;
     out->res = 0;
@@ -177,7 +178,7 @@ std::int32_t __fastcall GameConfig_PathIndexForFileKind(GameConfig*, void*, std:
 // CheckSerialNumber and the lobby read it).
 msvc6::String* __fastcall GameConfig_SerialNumber(const GameConfig* self, void*, msvc6::String* out) {
     // The same inlined copy constructor as StartMap's.
-    out->allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(out));
+    out->allocator = msvc6::AllocatorByteFrom(out);
     out->ptr = nullptr;
     out->len = 0;
     out->res = 0;
@@ -190,7 +191,7 @@ msvc6::String* __fastcall GameConfig_SerialNumber(const GameConfig* self, void*,
 // PathIndexForFileKind picks; 5 and anything else give the last one).
 msvc6::String* __fastcall GameConfig_PathString(const GameConfig* self, void*, msvc6::String* out,
                                                 std::uint32_t index) {
-    out->allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(out));
+    out->allocator = msvc6::AllocatorByteFrom(out);
     constexpr std::uint32_t kLastPath = 5;
     if (index < kLastPath) {
         out->Tidy(0);

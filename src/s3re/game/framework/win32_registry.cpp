@@ -100,6 +100,7 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "game/call.h"
@@ -484,7 +485,7 @@ S3RE_HOOK(0x00617a40, Win32_CRegistryKey_QueryString, decltype(&Win32_CRegistryK
 s3re::msvc6::String* __fastcall Win32_CRegistryKey_QueryString(framework::CRegistryKey* self, void* /*edx*/, s3re::msvc6::String* result,
                                                         const s3re::msvc6::String* name) {
     const auto* key = name;
-    const auto allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(name));  // the stack byte the original uses
+    const auto allocator = msvc6::AllocatorByteFrom(name);  // the stack byte the original uses
     String text;
     framework::MakeEmpty(&text, allocator);
     std::uint32_t size = 0;

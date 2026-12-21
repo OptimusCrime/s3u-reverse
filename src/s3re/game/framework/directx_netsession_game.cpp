@@ -221,6 +221,7 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -1618,7 +1619,7 @@ void RemoveFromIndex(CGameNetSession* session, std::uint32_t id);
 // only reach that temporary.
 void __fastcall DirectX_CGameNetSession_OnDestroyPlayer(framework::CGameNetSession* self, void*, const std::uint32_t* message) {
     using msvc6::String;
-    const auto allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(message));
+    const auto allocator = msvc6::AllocatorByteFrom(message);
     const std::uint32_t id = message[2];  // the DPSYS message's player id (+8)
 
     // The first by-value string: "" through two temporaries.

@@ -98,6 +98,7 @@
 //    new block).
 
 #include "game/call.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "game/debug_log.h"
 #include "game/fileformats/map_file.h"
@@ -347,7 +348,7 @@ DirkPlayer* __fastcall DirkPlayer_CopyConstruct(DirkPlayer* self, void* /*edx*/,
                                                           const DirkPlayer* from) {
     // The allocator bytes of the two std::strings: the low byte of `from`
     // (the compiler let the empty allocators share the argument's stack slot).
-    const auto allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(from));
+    const auto allocator = msvc6::AllocatorByteFrom(from);
     CopyPlainFields(self, from);
     EmptyString(&self->text18);
     self->text18.allocator = allocator;

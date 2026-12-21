@@ -25,6 +25,7 @@
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/vtables.h"
+#include "msvc6/allocator_byte.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -143,7 +144,7 @@ VectorBase* __fastcall Lobby_CLMGeneric_ReadTextList(framework::CLMGeneric* self
             &list);
         result->grow = list.grow;
         result->length = result->data != 0 ? list.length : 0;
-        const auto allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(_AddressOfReturnAddress()) -
+        const auto allocator = msvc6::AllocatorByteFrom(static_cast<const char*>(_AddressOfReturnAddress()) -
                                                          kListBelowReturnSlot);
         for (std::int32_t i = 0; result->data != 0 && i < result->filled; ++i) {
             reinterpret_cast<String*>(result->Bytes() + static_cast<std::uint32_t>(i) * 16)

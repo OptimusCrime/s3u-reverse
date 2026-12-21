@@ -142,7 +142,9 @@
   #ordinary td.zero { color: var(--muted); }
   #ordinary .meter { display: flex; align-items: center; gap: 10px; }
   #ordinary .meter i { flex: 1; height: 10px; border-radius: 2px; overflow: hidden; background: #e8a39b; }
+  #ordinary .meter i { display: flex; }
   #ordinary .meter i b { display: block; height: 100%; background: #3d9a50; }
+  #ordinary .meter i em { display: block; height: 100%; background: #d9b44a; }
   #ordinary .meter span { width: 4em; text-align: right; }
   #ordinary svg { display: block; width: 100%; max-width: 820px; height: auto; }
   #ordinary .files { columns: 2 320px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
@@ -643,15 +645,19 @@ const AREA_LABEL = { net: "network and lobby", ui: "user interface", framework: 
   msvc6: "C++ runtime of MSVC 6", watcom: "Watcom containers", ai: "computer players", logic: "logic thread, commands",
   thirdparty: "libpng, zlib, PaintLib", mapgen: "map generator", fileformats: "file formats", map: "map", world: "world basics" };
 function ordinary() {
-  // rows: [functions, clean functions, one count per metric]
+  // rows: [functions, clean functions, one count per metric, documented exceptions (functions)]
   const o = data.ordinary, el = document.getElementById("ordinary");
   if (!o) { el.innerHTML = '<p class="muted">Not in progress-data.js.</p>'; return; }
-  const [functions, clean, ...left] = o.total;
-  const rows = o.areas.map(([area, all, good, ...counts]) =>
+  const M = o.metrics.length;
+  const [functions, clean, ...rest] = o.total;
+  const left = rest.slice(0, M), documented = rest[M] || 0;
+  const cell = (n) => `<td${n ? "" : ' class="zero"'}>${fmt(n)}</td>`;
+  const rows = o.areas.map(([area, all, good, ...more]) =>
     `<tr><td>${esc(AREA_LABEL[area] || area)}</td><td>${fmt(all)}</td>` +
-    `<td class="share"><div class="meter"><i><b style="width:${all ? 100 * good / all : 100}%"></b></i>` +
-    `<span>${pct(good, all || 1, 1)}</span></div></td>` +
-    counts.map((n) => `<td${n ? "" : ' class="zero"'}>${fmt(n)}</td>`).join("") + "</tr>").join("");
+    `<td class="share"><div class="meter"><i><b style="width:${all ? 100 * good / all : 100}%"></b>` +
+    `<em style="width:${all ? 100 * (more[M] || 0) / all : 0}%"></em></i>` +
+    `<span>${pct(good, all || 1, 1)}</span></div></td>` + cell(more[M] || 0) +
+    more.slice(0, M).map(cell).join("") + "</tr>").join("");
   const points = o.history.filter((p) => p[2]);
   let chart = "";
   if (points.length > 1) {
@@ -666,7 +672,8 @@ function ordinary() {
     chart += `<polyline fill="none" stroke="#3d9a50" stroke-width="2" points="${shares.map((v, i) => px(i) + "," + py(v)).join(" ")}"/>` +
       points.map((p, i) => `<circle cx="${px(i)}" cy="${py(shares[i])}" r="3" fill="#3d9a50"><title>${esc(p[0])} ${esc(p[1])}: ` +
         `${shares[i].toFixed(1)}%, ${fmt(p[3])} of ${fmt(p[2])} functions; left: ` +
-        o.metrics.map((m, k) => `${fmt(p[4 + k])} ${m.toLowerCase()}`).join(", ") + "</title></circle>").join("") +
+        o.metrics.map((m, k) => `${fmt(p[4 + k])} ${m.toLowerCase()}`).join(", ") +
+        (p[4 + M] ? `; ${fmt(p[4 + M])} documented exceptions` : "") + "</title></circle>").join("") +
       `<text class="axis" x="${px(0)}" y="${H - 8}">${esc(points[0][0])}</text>` +
       `<text class="axis" x="${W - R}" y="${H - 8}" text-anchor="end">${esc(points[points.length - 1][0])}</text>`;
     chart = `<h3>Share of clean functions, per commit</h3><svg viewBox="0 0 ${W} ${H}" role="img" ` +
@@ -675,10 +682,15 @@ function ordinary() {
   el.innerHTML =
     `<p class="headline"><b>${pct(clean, functions, 1)}</b><span>of our hand-written functions are ordinary C++ ` +
     `(${fmt(clean)} of ${fmt(functions)})</span></p>` +
+    `<p class="facts"><b>${pct(documented, functions, 1)}</b> (${fmt(documented)} functions) are documented exceptions: ` +
+    `their only cast is one the original's memory forces (such as the MSVC 6 string allocator byte taken from a ` +
+    `leftover register), made through one named helper per idiom` +
+    (o.exceptionUses ? ` (${fmt(o.exceptionUses)} uses)` : "") + `, described in ` +
+    `<code>docs/reimplementation_notes.md</code>. They are neither ordinary C++ nor work left; yellow in the bars below.</p>` +
     "<dl>" + o.metrics.map((m, k) => `<dt><b>${fmt(left[k])}</b> ${esc(m.toLowerCase())}</dt><dd>${ORDINARY_ABOUT[k]}</dd>`).join("") + "</dl>" +
-    `<div class="scroll"><table><tr><th>Area</th><th>Functions</th><th>Clean</th>` +
+    `<div class="scroll"><table><tr><th>Area</th><th>Functions</th><th>Clean</th><th>Documented exception</th>` +
     o.metrics.map((m) => `<th>${esc(m)}</th>`).join("") + `</tr>${rows}</table></div>` +
-    `<p class="facts">A clean function has none of the four. Tests and tooling aren't counted, nor are ` +
+    `<p class="facts">A clean function has none of the four, nor a documented exception. Tests and tooling aren't counted, nor are ` +
     `${o.generated ? fmt(o.generated[0]) : 0} generated compiler stubs. The numbers come from reading the source text ` +
     `(<code>tools/idiomatic.py</code>), so they are close, not exact.</p>` + chart +
     `<h3>Files with the most left</h3><ul class="files">` +

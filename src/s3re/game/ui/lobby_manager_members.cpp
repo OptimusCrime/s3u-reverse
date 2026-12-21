@@ -95,6 +95,7 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/screen_element_layout.h"
+#include "msvc6/allocator_byte.h"
 #include "watcom/ptr_vector.h"
 #include "game/call.h"
 #include "game/net/ftp_thread_layout.h"
@@ -708,7 +709,7 @@ void __fastcall CLobbyManager_UnlinkGameGroups(CLobbyManager* self, void*, std::
 msvc6::String* __fastcall CLobbyManager_GetSelectedText(CLobbyManager* self, void*, msvc6::String* result) {
     constexpr std::int32_t kTextBeforeFound = 0x10;  // the found pointer - 0x10 is the record's text
     constexpr std::uint32_t kAll = 0xffffffffu;
-    const auto allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(result));
+    const auto allocator = msvc6::AllocatorByteFrom(result);
     msvc6::String text;
     text.allocator = allocator;
     msvc6::String_Tidy(&text, nullptr, 0);
@@ -762,7 +763,7 @@ void __fastcall CLobbyManager_JoinStateGroup(CLobbyManager* self, void*, std::ui
     // 0x4521bf..0x452276: the name, built from "" (two empty temporaries in
     // between: no allocations).
     msvc6::String name;
-    name.allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(group));
+    name.allocator = msvc6::AllocatorByteFrom(group);
     msvc6::detail::Clear(&name);
     self->SwitchGroup(group, &self->group_a5c, &name);
     msvc6::String_Destroy(&name, nullptr);
@@ -791,7 +792,7 @@ LobbyKeyedText* __fastcall LobbyKeyedText_Construct(LobbyKeyedText* self, void*,
                                                     const msvc6::String* text) {
     constexpr std::uint32_t kAll = 0xffffffffu;  // npos as a literal (the inlined copy)
     self->key = *key;
-    self->text.allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(key));
+    self->text.allocator = msvc6::AllocatorByteFrom(key);
     msvc6::detail::Clear(&self->text);
     msvc6::String_AssignSubstr(&self->text, nullptr, text, 0, kAll);
     return self;
@@ -2239,7 +2240,7 @@ msvc6::String* __fastcall Lobby_ToUpperCopy(const msvc6::String* self, void*, ms
         S3RE_CALL(kMbsUpr, msvc6::HostCrt_Mbsupr)(reinterpret_cast<unsigned char*>(text));
         *WritableAt(&local, i) = text[0];
     }
-    result->allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(result));
+    result->allocator = msvc6::AllocatorByteFrom(result);
     msvc6::detail::Clear(result);
     msvc6::String_AssignSubstr(result, nullptr, &local, 0, 0xffffffffu);
     msvc6::detail::Erase(&local, 0, msvc6::detail::Npos());
@@ -2346,7 +2347,7 @@ S3RE_CODE_CONSTANT std::uint32_t kItemIndexCheck = S3RE_CODE(0x00428c80, WCValOr
 void __fastcall CLobbyDialog_FillGroupList(std::uintptr_t /*self*/, void*, CListBox* listBox,
                                                     lobby::GroupVector* groups) {
     msvc6::String selected;
-    selected.allocator = static_cast<std::uint8_t>(Address(listBox));
+    selected.allocator = msvc6::AllocatorByteFrom(listBox);
     msvc6::String_Tidy(&selected, nullptr, 0);
     if (listBox->GetSelection() != kNone) {
         const std::uint32_t index = listBox->GetSelection();

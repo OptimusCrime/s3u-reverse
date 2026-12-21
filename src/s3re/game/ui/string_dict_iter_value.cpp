@@ -15,6 +15,7 @@
 #include "game/call.h"
 #include "game/tables.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -60,7 +61,7 @@ void Assign(String* to, const String* from, std::uint32_t n) {
 // Purpose: Returns a copy of the string the dictionary iterator stands on
 // (an empty string when it stands on nothing).
 String* __fastcall StringDictIter_Value(std::uintptr_t self, void*, String* result) {
-    const auto allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(result));
+    const auto allocator = msvc6::AllocatorByteFrom(result);
     const auto* iter = reinterpret_cast<const DictIter*>(self);
     if (iter->current != 0) {
         result->allocator = allocator;

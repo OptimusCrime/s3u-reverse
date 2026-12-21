@@ -13,6 +13,7 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/net/socket_address.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
@@ -42,7 +43,7 @@ constexpr std::uint32_t kLiteralNpos = 0xFFFFFFFFu;  // the copy passes a litera
 
 void CopyText(String* result, String* local) {
     __try {
-        result->allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(result));
+        result->allocator = msvc6::AllocatorByteFrom(result);
         result->ptr = nullptr;
         result->len = 0;
         result->res = 0;

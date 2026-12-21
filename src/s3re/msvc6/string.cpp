@@ -11,6 +11,7 @@
 // empty string at 0x6553a0, whose "count byte" (0x65539f) assign() reads and
 // can even increment.
 
+#include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 
 #include "game/call.h"
@@ -413,7 +414,7 @@ S3RE_HOOK(0x00401a10, String_FromChars, StringFromCharsFn, Original_String_FromC
 String* __fastcall String_FromChars(String* self, void* /*edx*/, const char* s, std::uint32_t n) {
     // The allocator byte is copied from the low byte of the first argument
     // (the original's allocator parameter shares that stack slot).
-    self->allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(s));
+    self->allocator = msvc6::AllocatorByteFrom(s);
     Clear(self);
     if (s != nullptr) {
         String text{};
@@ -574,7 +575,7 @@ S3RE_HOOK(0x00408cc0, String_FromSubstrDefault, StringFromSubstrDefaultFn, Origi
 // an assertion message).
 String* __fastcall String_FromSubstrDefault(String* self, void* /*edx*/, const String* x, std::uint32_t pos,
                                             std::uint32_t n) {
-    const auto allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(x));
+    const auto allocator = msvc6::AllocatorByteFrom(x);
     return String_FromSubstr(self, nullptr, x, pos, n, &allocator);
 }
 
@@ -642,7 +643,7 @@ S3RE_HOOK(0x00413d70, String_AssignTextOrEmpty, StringAssignTextOrEmptyFn,
 String* __fastcall String_AssignTextOrEmpty(String* self, void* /*edx*/, const char* s) {
     if (s != nullptr) {
         String text{};
-        text.allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(s));
+        text.allocator = msvc6::AllocatorByteFrom(s);
         String_AssignChars(&text, nullptr, s, Length(s));
         String_AssignSubstr(self, nullptr, &text, 0, Npos());
         if (text.ptr != nullptr) {
@@ -742,7 +743,7 @@ S3RE_HOOK(0x00409f90, String_CharsPlus, StringCharsPlusFn, Original_String_Chars
 String* __cdecl String_CharsPlus(String* result, const char* left, const String* right) {
     String sum{};
     // The allocator byte is the low byte of `left` (its stack slot).
-    sum.allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(left));
+    sum.allocator = msvc6::AllocatorByteFrom(left);
     String_AssignChars(&sum, nullptr, left, Length(left));
     AppendString(&sum, right);
     CopyAndDrop(result, &sum);
@@ -789,7 +790,7 @@ String* ConcatCharsLeft(String* self, const char* left, const String* right) {
         String_CharsPlus(&sum, left, right);
         CopyAndDrop(self, &sum);
     } else {
-        self->allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(right));
+        self->allocator = msvc6::AllocatorByteFrom(right);
         Clear(self);
         String_AssignSubstr(self, nullptr, right, 0, 0xFFFFFFFFu);
     }

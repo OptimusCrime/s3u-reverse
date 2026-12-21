@@ -40,6 +40,7 @@
 // in its low byte and register leftovers above (ours zeros); other
 // exceptions than CDirectPlayException* don't unwind.
 
+#include "msvc6/allocator_byte.h"
 #include "watcom/isv_slist.h"
 #include "game/framework/waitable_bag.h"
 #include "game/framework/running_session.h"
@@ -130,7 +131,9 @@ constexpr const char* kDirectPlayExceptionName = ".PAVCDirectPlayException@Direc
 
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
+#if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
+#endif  // S3RE_WITH_TESTS
 std::uint32_t Call0(std::uintptr_t fn, std::uint32_t self) { return reinterpret_cast<Member0>(fn)(self, nullptr); }
 std::uint32_t Settings0(std::uintptr_t fn) { return Call0(fn, static_cast<std::uint32_t>(g_gameSettings.address())); }
 bool SettingsFlag(std::uintptr_t fn) { return (Settings0(fn) & 0xff) != 0; }
@@ -331,7 +334,7 @@ S3RE_HOOK(0x004611e0, MenuCNetThread_CreateSession,decltype(&MenuCNetThread_Crea
 // and, when playing through the lobby, announces the game there.
 void __fastcall MenuCNetThread_CreateSession(menus::CNetThread* self, void*, const msvc6::String* playerName,
                                                       const String* sessionName, const String* password) {
-    const auto allocator = static_cast<std::uint8_t>(Word(sessionName) >> 24);
+    const auto allocator = msvc6::AllocatorByteFrom(sessionName, msvc6::LeftoverByte::High);
     String map;
     MakeString(&map, allocator);
     String lobbyName;

@@ -46,6 +46,7 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/dynamic_cast.h"
 #include "msvc6/string.h"
 #include "game/call.h"
@@ -265,7 +266,7 @@ void __fastcall Win32_CThread_HandleUnhandledException(framework::CThread* self,
 // shows its description in an error box and ends the process.
 void __fastcall Win32_CApplication_HandleUnhandledException(framework::CThread* /*self*/, void* /*edx*/, std::uint32_t kind,
                                                             void* exception) {
-    const auto allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(exception));
+    const auto allocator = msvc6::AllocatorByteFrom(exception);
     String message;
     framework::MakeEmpty(&message, allocator);
     GameDebugLog(texts::kApplicationTerminating);

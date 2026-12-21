@@ -33,6 +33,7 @@
 #include "game/framework/netsession_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/ui/lobby_manager_layout.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "game/call.h"
 #include "game/globals.h"
@@ -159,7 +160,7 @@ MenuSharedData* __fastcall CMenuSharedData_Construct(MenuSharedData* self, void*
     self->status_text = kStatusTextNone;
     self->shortcut.ConstructEmpty();
 
-    const auto allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(lobbyClient));  // the reused argument slot's low byte
+    const auto allocator = msvc6::AllocatorByteFrom(lobbyClient);  // the reused argument slot's low byte
     ConstructString(&self->text_bc, allocator);
     self->session.ConstructEmpty();
     ConstructString(&self->game_name, allocator);

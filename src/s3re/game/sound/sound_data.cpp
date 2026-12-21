@@ -113,6 +113,7 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -750,7 +751,7 @@ void __fastcall CSoundData_DetachFromMedium(sound::CSoundData* self, void* /*edx
             static_cast<std::int32_t>(S3RE_CALL(kDetachMemory, Win32_DetachMemory)(sound->views[file], sound->fileSizes[file]));
         if (result < 0) {
             String message{};
-            message.allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uint32_t>(&sound->views[file]));
+            message.allocator = msvc6::AllocatorByteFrom(&sound->views[file]);
             S3RE_CALL(kThrowHResult, Win32_ThrowHResult)(
                 texts::kErrorCheck, texts::kSoundDataFile, kLineDetach, static_cast<std::uint32_t>(result), &message);
         }

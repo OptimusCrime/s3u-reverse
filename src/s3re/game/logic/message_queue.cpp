@@ -35,6 +35,7 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
@@ -87,7 +88,7 @@ void MakeEmpty(String* s, std::uint8_t allocator) {
 [[noreturn]] void ThrowOverflow() {
     void* object = msvc6::GameOperatorNew(kOverflowBytes);
     if (object != nullptr) {
-        const auto allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(object));
+        const auto allocator = msvc6::AllocatorByteFrom(object);
         String text;
         MakeEmpty(&text, allocator);
         String fromText;

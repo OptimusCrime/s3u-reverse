@@ -19,6 +19,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/texts.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -64,7 +65,7 @@ void __fastcall Lobby_CLMMessageHandler_OnInvalidMessage(void* /*self*/, void* /
     const std::uint32_t id = (reinterpret_cast<framework::CLMGeneric*>(const_cast<void*>(message)))->GetId() & 0xFF;
     GameDebugLog(texts::kInvalidMessage, id);
     // The original reuses the argument's stack slot for the allocators.
-    std::uint8_t allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(message));
+    std::uint8_t allocator = msvc6::AllocatorByteFrom(message);
     String file{};
     file.allocator = allocator;
     msvc6::String_Tidy(&file, nullptr, 0);

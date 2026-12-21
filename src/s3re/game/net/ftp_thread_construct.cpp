@@ -42,6 +42,7 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
@@ -107,9 +108,11 @@ constexpr std::int32_t kThreadBaseOffset = 0xa8;  // the vtordisp: vbtable entry
 
 using menus::CFTPThread;
 
+#if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
+#endif  // S3RE_WITH_TESTS
 const char* CStrOrNull(const String& s) { return s.ptr != nullptr ? s.ptr : g_stringNullBuffer.get(); }
 
 // The slash after "ftp://host": find("/", from, 1).
@@ -199,7 +202,7 @@ CFTPThread* __fastcall CFTPThread_ConstructFiles(CFTPThread* ftp, void*, const S
                                                  const VectorBase* sizes, std::uint32_t owner,
                                                  std::uint32_t mostDerived) {
     // The members' allocator bytes: the low byte of `url` (the argument's slot).
-    const auto allocator = static_cast<std::uint8_t>(Word(url));
+    const auto allocator = msvc6::AllocatorByteFrom(url);
     ConstructBases(ftp, owner, mostDerived, allocator);
     S3RE_CALL(kUIntVectorCtor, watcom::VectorConstructor_466110)(
         &ftp->versions, nullptr, 0, 0);
@@ -232,7 +235,7 @@ CFTPThread* __fastcall CFTPThread_ConstructFiles(CFTPThread* ftp, void*, const S
 // name are split off the address.
 CFTPThread* __fastcall CFTPThread_ConstructFile(CFTPThread* ftp, void*, const String* url, std::uint32_t value,
                                                 std::uint32_t owner, std::uint32_t mostDerived) {
-    ConstructBases(ftp, owner, mostDerived, static_cast<std::uint8_t>(Word(url)));
+    ConstructBases(ftp, owner, mostDerived, msvc6::AllocatorByteFrom(url));
     S3RE_CALL(kUIntVectorCtor, watcom::VectorConstructor_466110)(
         &ftp->versions, nullptr, kVectorCapacity, kVectorGrow);
     ftp->versions.vtable = vtables::kUIntVector;

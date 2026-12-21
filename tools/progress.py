@@ -537,7 +537,10 @@ def main() -> int:
     print(f"not functions: {not_functions} rows, all dead inside verified "
           "parents (re/not_functions.csv; excluded from the totals, their bytes count with the parent)")
     functions, clean, *left = ordinary["total"]
-    print(f"ordinary C++: {clean} of {functions} hand-written functions ({100 * clean / functions:.2f}%); left: "
+    documented = left[len(ordinary["metrics"])]
+    print(f"ordinary C++: {clean} of {functions} hand-written functions ({100 * clean / functions:.2f}%); "
+          f"documented exceptions: {documented} ({100 * documented / functions:.2f}%, "
+          f"{ordinary['exceptionUses']} helper calls); left: "
           + ", ".join(f"{n} {m.lower()}" for m, n in zip(ordinary["metrics"], left)))
     update_readme(roadmap)
     print(f"wrote {OUT_DIR / 'progress.svg'} and {OUT_DIR / 'progress-data.js'}; README.md roadmap")

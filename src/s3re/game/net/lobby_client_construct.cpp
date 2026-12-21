@@ -29,6 +29,7 @@
 #include "game/call.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
@@ -138,7 +139,7 @@ lobby::LobbyClient* __fastcall LobbyClient_CLobbyClient_Construct(s3re::game::lo
     BuildVector(c->servers, kServerVectorCtor, vtables::kWCValSortedVector_CLobbyServer);
     BuildVector(c->vector40, kAddressVectorCtor, vtables::kWCValOrderedVector_CSocketAddress);
     std::memcpy(c->guid, args.application, sizeof(c->guid));
-    const auto allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(args.application));
+    const auto allocator = msvc6::AllocatorByteFrom(args.application);
     MakeEmpty(&c->text6c, allocator);
     MakeEmpty(&c->text80, allocator);
     MakeEmpty(&c->text90, allocator);

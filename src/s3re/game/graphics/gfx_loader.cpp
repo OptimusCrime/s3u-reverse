@@ -81,6 +81,7 @@
 
 #include "game/framework/virtuals.h"
 #include "game/call.h"
+#include "msvc6/allocator_byte.h"
 #include "watcom/vector_base.h"
 #include "watcom/ptr_vector.h"
 #include "game/debug_log.h"
@@ -460,7 +461,7 @@ String* __fastcall CGraphicsData_FindDirectoryContainingFile(void* /*self*/, voi
     StringVector* const list = static_cast<StringVector*>(folders);
     // The allocator byte of `found` and of the messages: the top byte of
     // the `folders` argument's stack slot.
-    const std::uint32_t allocator = reinterpret_cast<std::uint32_t>(folders) >> 24;
+    const std::uint32_t allocator = msvc6::AllocatorByteFrom(folders, msvc6::LeftoverByte::High);
     String found{};
     found.allocator = static_cast<std::uint8_t>(allocator);
     char saved[kPathBuffer];
@@ -525,7 +526,7 @@ void __fastcall CGraphicsData_DetachFromMedium(gfx::CGraphicsData* self, void* /
             S3RE_CALL(kDetachMemory, Win32_DetachMemory)(gfx->views[group], gfx->fileSizes[group]));
         if (result < 0) {
             String message{};
-            message.allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uint32_t>(&gfx->views[group]));
+            message.allocator = msvc6::AllocatorByteFrom(&gfx->views[group]);
             S3RE_CALL(kThrowHResult, Win32_ThrowHResult)(texts::kErrorCheck, texts::kGraphicsDataFile, kLineDetach, static_cast<std::uint32_t>(result), &message);
         }
     }

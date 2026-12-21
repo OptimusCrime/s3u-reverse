@@ -39,6 +39,7 @@
 // never-written frame byte (ours 0; no behaviour); other exceptions than
 // CDirectPlayException* don't unwind.
 
+#include "msvc6/allocator_byte.h"
 #include "watcom/isv_slist.h"
 #include "game/framework/waitable_bag.h"
 #include "game/net/menu_net_thread_layout.h"
@@ -135,7 +136,9 @@ using RunningSession = framework::CRunningSession;
 
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
 using Member2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
+#if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
+#endif  // S3RE_WITH_TESTS
 bool Superseded(const menus::CNetThread* thread) {
     return (thread->shared
                 ->IsRequestSuperseded() &
@@ -339,7 +342,7 @@ void __fastcall MenuCNetThread_OpenSession(menus::CNetThread* self, void*, Runni
                                                     const msvc6::String* playerName, const String* password,
                                                     std::uint32_t lobby) {
     const auto allocator = static_cast<std::uint8_t>(lobby >> 24);
-    const std::uint8_t passwordTopByte = static_cast<std::uint8_t>(Word(password) >> 24);
+    const std::uint8_t passwordTopByte = msvc6::AllocatorByteFrom(password, msvc6::LeftoverByte::High);
     const bool viaLobby = (lobby & 0xff) != 0;
 
     VectorBase list{};

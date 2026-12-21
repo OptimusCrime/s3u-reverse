@@ -31,6 +31,7 @@
 #include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
@@ -100,7 +101,7 @@ void* __fastcall CStaticText_Construct(s3re::game::ui::CStaticText* self, void* 
     CStaticControl_Construct(self, nullptr, rect);
     CStaticText* label = TextOf(self);
     label->unk20 = 0;
-    const auto allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(rect));
+    const auto allocator = msvc6::AllocatorByteFrom(rect);
     msvc6::String_FromSubstr(&label->text, nullptr, text, 0, msvc6::detail::Npos(), &allocator);
     label->unk38 = 0;
     label->format = font != 0 ? font : kDefaultFormat;

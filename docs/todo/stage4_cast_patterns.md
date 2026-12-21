@@ -573,6 +573,48 @@ Ranked by functions that become clean per unit of risk and work.
    needs the user's decision on how `idiomatic.py` counts a named,
    documented idiom (not hiding a cast: one function per idiom, listed
    in the reimplementation notes). About +0.8 %.
+   First pass (2026-12-21): decided by the user 2026-12-19, now counted.
+   `tools/idiomatic.py` has `EXCEPTION_HELPERS` (helper -> home file; a
+   definition anywhere else fails the tool): a call of one is metric
+   "exception", a function whose only findings are such calls is a
+   "documented exception" (column `doc.exc`; row and history entries got
+   it as their last element), not clean, so the ordinary C++ share keeps
+   its meaning; `docs/progress.html` shows it next to the headline, as a
+   column and as a yellow part of each area's bar; `cast_patterns.py`
+   skips the exception items. First idiom: `msvc6::AllocatorByteFrom(
+   leftover, LeftoverByte::Low|High)` (`msvc6/allocator_byte.h`, notes in
+   `docs/reimplementation_notes.md` "Documented exceptions"): every
+   `static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(p) [>> 24])`
+   and `static_cast<std::uint8_t>(Word|Address|U(p) [>> 24])` that sets an
+   allocator byte, plus the three return-address ones
+   (`static_cast<const char*>(_AddressOfReturnAddress()) - k`, no cast
+   left) and AI_AreaList_Construct_List's list allocator byte; the file
+   helpers `Word`/`Address` that were left only for tests went under
+   `S3RE_WITH_TESTS` (`unused_helpers.py`). Left in the allocator family
+   (`cast_patterns.py --show allocator`, 11): the Watcom allocator
+   *function* fields (waitable_bag, list_deleters, ui_dialog_setters,
+   win32_app_destructors: a typed function-pointer field, not this
+   idiom), the allocator *pointers* made from numbers (ftp_thread_construct,
+   game_launch_team_cell, menu_dialog_destructors_large: type the
+   parameter as `const std::uint8_t*`), lobby_message_readers' element
+   address. Next idioms: the return-address / stack slot numbers
+   (`reinterpret_cast<std::uintptr_t>(_AddressOfReturnAddress())`: 
+   directx_devices, game_config_cd, win32_registry,
+   lobby_client_construct, lobby_message_fields x3, lobby_message_readers
+   x2, lobby_player_records, msvc6/thunks: an intrinsic, so the helper
+   must be a macro or the sites keep a `const char*`), "AL over a leftover
+   pointer in EAX" results (`(Word(p) & 0xffffff00) | al`:
+   main_menu_campaign_buttons, main_menu_network_buttons, ui_gdi_members,
+   lobby_session, lobby_session_logout, draw_thread_steps, msvc6/string,
+   ai_state, win32_registry, console_thread_small, drawer_surface_setup,
+   lobby_memory_block), then the API boundaries.
+   Measure 83.60 % -> 83.67 % ordinary C++ (10125 -> 10117 functions:
+   8 file helpers went under tests; clean 8465 unchanged), documented
+   exceptions 0 -> 58 (0.57 %, 78 exception items: 77 calls and the
+   helper's own cast), casts 2172 -> 2086. Machine code: 2 functions
+   changed, CStaticText_Draw (its `allocator` dword now holds only the
+   byte; ThrowVerify uses only the low byte) and CTextSurface_DrawText
+   (instruction order only).
 9. **View casts and vtable words -> real virtual classes**: 57
    functions, structural, class by class with the class tables
    (`classes.json`), the actual end goal of stage 4.

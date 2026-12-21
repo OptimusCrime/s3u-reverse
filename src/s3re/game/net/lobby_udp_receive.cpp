@@ -30,6 +30,7 @@
 #include "game/net/lobby_udp_session_layout.h"
 #include "game/texts.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
@@ -148,9 +149,9 @@ std::uint32_t __fastcall Lobby_CUDPSession_Receive(s3re::game::lobby::CUDPSessio
     // stores it as the address string's allocator byte).
     alignas(4) std::uint8_t space[256 + kSockAddrBytes + 4];
     const auto wanted =
-        static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(_AddressOfReturnAddress()) - kFromBelowReturnSlot);
+        msvc6::AllocatorByteFrom(static_cast<const char*>(_AddressOfReturnAddress()) - kFromBelowReturnSlot);
     std::uint8_t* from = space;
-    while (static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(from)) != wanted) {
+    while (msvc6::AllocatorByteFrom(from) != wanted) {
         ++from;
     }
     std::uint32_t fromLength = kSockAddrBytes;

@@ -62,6 +62,7 @@
 // ours don't. Only on the way to a fatal error.
 
 #include "game/framework/win32_internet_layout.h"
+#include "msvc6/allocator_byte.h"
 #include "watcom/isv_slist.h"
 #include "game/framework/waitable_bag.h"
 #include "game/call.h"
@@ -170,9 +171,11 @@ menus::CNetThread* AsThread(std::uintptr_t self) {
     return reinterpret_cast<menus::CNetThread*>(self);
 }
 #endif  // S3RE_WITH_TESTS
+#if S3RE_WITH_TESTS
 std::uint32_t Address(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
+#endif  // S3RE_WITH_TESTS
 std::uint32_t Now() {
     return g_importTimeGetTime.get()();
 }
@@ -312,7 +315,7 @@ void __fastcall MenuCNetThread_PollSession(menus::CNetThread* self, void*) {
 s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_CopyConstruct(s3re::game::framework::CRunningSession* self, void*, const s3re::game::framework::CRunningSession* other) {
     self->desc = other->desc;
     String* const name = &self->name;
-    name->allocator = static_cast<std::uint8_t>(Address(other));  // the allocator argument's stack slot
+    name->allocator = msvc6::AllocatorByteFrom(other);  // the allocator argument's stack slot
     name->ptr = nullptr;
     name->len = 0;
     name->res = 0;

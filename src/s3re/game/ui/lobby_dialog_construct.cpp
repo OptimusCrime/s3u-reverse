@@ -74,6 +74,7 @@
 #include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -518,7 +519,7 @@ s3re::game::CLobbyDialog* __fastcall CLobbyDialog_Construct(CLobbyDialog* dialog
                   vtables::kWCValOrderedVector_CPrivateChat);
     auto* name = &dialog->group_name;  // inlined string(): see the header
     name->ptr = nullptr;
-    name->allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(&dialog->private_chats));
+    name->allocator = msvc6::AllocatorByteFrom(&dialog->private_chats);
     name->len = 0;
     name->res = 0;
     dialog->selected = kAll;

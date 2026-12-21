@@ -59,6 +59,7 @@
 //   (~string 0x401b60), length and filled shrink by one. EAX = the new
 //   filled.
 
+#include "msvc6/allocator_byte.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 
@@ -221,7 +222,7 @@ std::uint32_t __fastcall StringVector_InsertAt(PtrVector* self, void* /*edx*/, s
         String* const last = reinterpret_cast<String*>(reinterpret_cast<std::uintptr_t>(entries) + 16u * self->length);
         if (last != nullptr) {
             // (the allocator byte: the low byte of the slot's own address)
-            last->allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(last));
+            last->allocator = msvc6::AllocatorByteFrom(last);
             msvc6::detail::Clear(last);
             msvc6::String_AssignSubstr(last, nullptr, last - 1, 0, 0xFFFFFFFFu);
         }
@@ -281,7 +282,7 @@ void __fastcall StringVector_BaseCopy(VectorBase* self, void* /*edx*/, const s3r
         self->capacity = 0;  // (then the library's empty error hook 0x59f200)
         return;
     }
-    const auto allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(from));
+    const auto allocator = msvc6::AllocatorByteFrom(from);
     for (std::int32_t i = 0; i < self->filled; ++i) {
         auto* to = reinterpret_cast<String*>(self->Bytes() + static_cast<std::uint32_t>(i) * sizeof(String));
         if (to == nullptr) {

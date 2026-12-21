@@ -65,6 +65,7 @@
 #include "game/layout.h"
 #include "game/texts.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "test/difftest.h"
 #include "test/world_buffer.h"
@@ -190,7 +191,7 @@ S3RE_HOOK(0x00559240, BuildingTypeBits_Construct, BitsetConstructFn, Original_Bu
 AiAreaNode* __fastcall AI_AreaList_Construct_List(AiList* self, void* /*edx*/) {
     // The empty allocator object is a byte the original takes from its own
     // saved ECX: the high byte of the list's address.
-    self->unk0 = (self->unk0 & 0xffffff00u) | static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self) >> 24);
+    self->unk0 = (self->unk0 & 0xffffff00u) | msvc6::AllocatorByteFrom(self, msvc6::LeftoverByte::High);
     auto* head = static_cast<AiAreaNode*>(msvc6::GameOperatorNew(sizeof(AiAreaNode)));
     head->next = head;
     head->prev = head;

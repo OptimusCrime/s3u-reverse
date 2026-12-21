@@ -43,6 +43,7 @@
 #include "game/net/protocol_layout.h"
 #include "game/texts.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -170,7 +171,7 @@ void SendOpenMessage(Cleanups& c, std::uint8_t* frame, LobbySession* session, lo
     auto* const info = FrameAt<lobby::GroupRecord>(frame, kInfoAt);
     auto* const message = FrameAt<framework::CLMGeneric>(frame, kMessageAt);
     // The original reads [ebp+0Bh]: the high byte of the group's address.
-    const auto allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(group) >> 24);
+    const auto allocator = msvc6::AllocatorByteFrom(group, msvc6::LeftoverByte::High);
     const char* const empty = texts::kEmpty.c_str();
     BuildString(c, first, empty, kTidyTemps, allocator);
     BuildString(c, second, empty, kTidyTemps, allocator);

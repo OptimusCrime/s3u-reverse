@@ -25,6 +25,7 @@
 #include "game/graphics/drawer_layout.h"
 #include "game/texts.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
@@ -93,7 +94,7 @@ void __fastcall CDrawer_ShowTextScreen(CDrawer* self, void* /*edx*/, s3re::game:
     ddraw::GetDCChecked(surface, &dc);
     if (g_importSetBkMode.get()(dc, kTransparent) == 0) {
         String message{};
-        message.allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(surface));
+        message.allocator = msvc6::AllocatorByteFrom(surface);
         const std::uint32_t error = g_importGetLastError.get()();
         S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(texts::kSetBkModeTransparent, texts::kDrawInitSurfacesFile,
                                                               kLineSetBkMode, error, &message);

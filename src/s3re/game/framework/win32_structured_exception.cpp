@@ -61,6 +61,7 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -193,9 +194,11 @@ std::uint32_t CallCdecl(Target address, Args... args) {
     return reinterpret_cast<Fn>(address)(ArgWord(args)...);
 }
 
+#if S3RE_WITH_TESTS
 std::uint32_t Word(const void* pointer) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(pointer));
 }
+#endif  // S3RE_WITH_TESTS
 
 
 
@@ -331,7 +334,7 @@ framework::CStructuredException* __fastcall Win32_CStructuredException_CopyConst
     }
     exception->vtable = vtables::kCObject;
     String* const message = &exception->message;
-    message->allocator = static_cast<std::uint8_t>(Word(other));  // (the original reads the argument's slot)
+    message->allocator = msvc6::AllocatorByteFrom(other);  // (the original reads the argument's slot)
     msvc6::detail::Clear(message);
     msvc6::String_AssignSubstr(message, nullptr, &source->message, 0, msvc6::detail::Npos());
     exception->vtable = vtables::kCRunTimeError;

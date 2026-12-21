@@ -68,6 +68,7 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
 #include "watcom/skip_list.h"
@@ -371,7 +372,7 @@ TextRect* __fastcall CTextSurface_DrawWideText(CTextSurface* self, void* /*edx*/
     String converted;
     S3RE_CALL(kWideToNarrow, WideToNarrowString)(&converted, text);
     String narrow{};
-    narrow.allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(result));
+    narrow.allocator = msvc6::AllocatorByteFrom(result);
     msvc6::String_AssignSubstr(&narrow, nullptr, &converted, 0, 0xFFFFFFFFu);
     // The temporary's inlined destructor: erase(0, npos) (with the split), free.
     msvc6::detail::Erase(&converted, 0, msvc6::detail::Npos());
@@ -485,7 +486,7 @@ TextRect* __fastcall CTextSurface_DrawText(CTextSurface* self, void* /*edx*/, Te
     TextRect area = *rect;
     surface->busy = 1;
     const std::uint32_t format = DrawTextFormat(flags);
-    const auto allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(rect));
+    const auto allocator = msvc6::AllocatorByteFrom(rect);
 
     void* const dc = g_importCreateCompatibleDC.get()(nullptr);
     if (dc == nullptr) {

@@ -268,7 +268,8 @@ def items():
                 starts.append(starts[-1] + len(line) + 1)
             per_line = collections.Counter()
             for metric, number in found:
-                per_line[(metric, number)] += 1
+                if metric != "exception":  # documented exceptions (idiomatic.EXCEPTION_HELPERS) are not work left
+                    per_line[(metric, number)] += 1
             func_of = {}
             for index, (a, b) in enumerate(ranges):
                 for n in range(a + 1, b + 2):

@@ -73,6 +73,7 @@
 #include "game/vtables.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
@@ -151,9 +152,11 @@ framework::CCriticalSection* Call0(std::uintptr_t fn, MenuSharedData* self) {
     return reinterpret_cast<game::framework::CCriticalSection*>(reinterpret_cast<Member0>(fn)(reinterpret_cast<std::uintptr_t>(self), nullptr));
 }
 #endif  // S3RE_WITH_TESTS
+#if S3RE_WITH_TESTS
 std::uint32_t Call1(std::uintptr_t fn, std::uint32_t self, std::uint32_t a) {
     return reinterpret_cast<Member1>(fn)(self, nullptr, a);
 }
+#endif  // S3RE_WITH_TESTS
 // The inlined WCValOrderedVector<CConnectionShortcut>::operator= into the
 // shared list (0x460180..0x46023d).
 void AssignShortcuts(VectorBase* to, const VectorBase* from) {
@@ -343,7 +346,7 @@ void __fastcall MenuCNetThread_ResetSessions(menus::CNetThread* self, void*, std
 // Purpose: A copy of the FTP transfer's text, probably the server's last
 // response (read when the transfer failed with an extended error).
 String* __fastcall Menu_FtpResponseText(s3re::game::menus::CFTPThread* self, void*, String* result) {
-    result->allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(result));
+    result->allocator = msvc6::AllocatorByteFrom(result);
     result->ptr = nullptr;
     result->len = 0;
     result->res = 0;

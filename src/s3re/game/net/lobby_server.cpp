@@ -28,6 +28,7 @@
 
 #include "game/framework/framework_layout.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
@@ -89,7 +90,7 @@ S3RE_HOOK(0x005c46b0, LobbyClient_CLobbyServer_Construct, LobbyServerCtorFn,
 
 // Purpose: constructor of an empty lobby server record.
 void* __fastcall LobbyClient_CLobbyServer_Construct(s3re::game::framework::CLobbyServer* self, void* /*edx*/) {
-    const auto allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self) >> 24);
+    const auto allocator = msvc6::AllocatorByteFrom(self, msvc6::LeftoverByte::High);
     MakeEmpty(&self->first, allocator);
     MakeEmpty(&self->second, allocator);
     return self;
@@ -103,7 +104,7 @@ S3RE_HOOK(0x005c46e0, LobbyClient_CLobbyServer_ConstructFrom, LobbyServerCtor2Fn
 framework::CLobbyServer* __fastcall LobbyClient_CLobbyServer_ConstructFrom(s3re::game::framework::CLobbyServer* self, void* /*edx*/, const String* first,
                                                         const String* second) {
     CLobbyServer* const server = self;
-    const auto allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(first));
+    const auto allocator = msvc6::AllocatorByteFrom(first);
     MakeEmpty(&server->first, allocator);
     msvc6::String_AssignSubstr(&server->first, nullptr, first, 0, kWhole);
     MakeEmpty(&server->second, allocator);

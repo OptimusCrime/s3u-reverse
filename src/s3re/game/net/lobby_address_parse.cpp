@@ -28,6 +28,7 @@
 #include "game/framework/exception_strings.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
@@ -74,7 +75,9 @@ constexpr std::uint32_t kLiteralNpos = 0xFFFFFFFFu;
 constexpr char kSeparator = ':';
 constexpr std::uintptr_t kAtoi = 0x0061f39d;  // atoi
 
+#if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
+#endif  // S3RE_WITH_TESTS
 
 void MakeEmpty(String* s, std::uint8_t allocator) {
     s->allocator = allocator;
@@ -111,7 +114,7 @@ void AssignPart(String* to, const String* text, std::uint32_t pos, std::uint32_t
 // either a dotted IPv4 address or a name resolved later).
 lobby::SocketAddress* __fastcall Lobby_CSocketAddress_ConstructFromText(s3re::game::lobby::SocketAddress* self, void* /*edx*/, const String* text) {
     auto* const a = reinterpret_cast<TextAddress*>(self);
-    const auto textByte = static_cast<std::uint8_t>(Word(text));  // (the argument's stack slot)
+    const auto textByte = msvc6::AllocatorByteFrom(text);  // (the argument's stack slot)
     a->vtable = vtables::kCAddress;
     Lobby_CWinsockLoader_Construct(&a->family, nullptr);
     MakeEmpty(&a->host, textByte);

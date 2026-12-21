@@ -21,6 +21,7 @@
 #include "game/tables.h"
 #include "game/ui/controls_layout.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
 #include "test/difftest.h"
@@ -54,7 +55,7 @@ S3RE_HOOK(0x00418a10, CEditControl_GetText, decltype(&CEditControl_GetText), Ori
 
 // Purpose: Returns a copy of a multi-line text view's text.
 msvc6::String* __fastcall CTextView_GetText(ui::CTextView* self, void* /*edx*/, msvc6::String* result) {
-    result->allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(result));
+    result->allocator = msvc6::AllocatorByteFrom(result);
     msvc6::detail::Clear(result);
     return msvc6::String_AssignSubstr(result, nullptr, &self->text, 0, kAll);
 }
@@ -74,7 +75,7 @@ msvc6::WString* __fastcall CEditControl_GetTextW(ui::CEditControl* self, void* /
 msvc6::String* __fastcall CEditControl_GetText(ui::CEditControl* self, void* /*edx*/, msvc6::String* result) {
     msvc6::String text;
     S3RE_CALL(0x0060b6a0, WideToNarrowString)(&text, &self->text);  // WideToNarrowString (ours)
-    result->allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(result));
+    result->allocator = msvc6::AllocatorByteFrom(result);
     msvc6::detail::Clear(result);
     msvc6::String_AssignSubstr(result, nullptr, &text, 0, kAll);
     msvc6::String_Destroy(&text, nullptr);

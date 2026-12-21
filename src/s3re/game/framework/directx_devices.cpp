@@ -50,6 +50,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/tables.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "game/call.h"
@@ -163,7 +164,7 @@ framework::DirectDrawDevice* __fastcall DirectX_CDirectDrawDevice_DefaultConstru
     std::memcpy(device->guid, &g_guidNull.get(), sizeof(device->guid));
     // The allocator bytes are read from the byte the prologue's push ecx
     // filled with the high byte of `this`.
-    const auto allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self) >> 24);
+    const auto allocator = msvc6::AllocatorByteFrom(self, msvc6::LeftoverByte::High);
     EmptyString(&device->description, allocator);
     EmptyString(&device->name, allocator);
     return self;
@@ -204,7 +205,7 @@ framework::DirectDrawDevice* __fastcall DirectX_CDirectDrawDevice_CopyConstruct(
     DirectDrawDevice* const device = self;
     const auto* const other = x;
     std::memcpy(device->guid, other->guid, sizeof(device->guid));
-    const auto allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(x));
+    const auto allocator = msvc6::AllocatorByteFrom(x);
     EmptyString(&device->description, allocator);
     msvc6::String_AssignSubstr(&device->description, nullptr, &other->description, 0, 0xFFFFFFFFu);
     EmptyString(&device->name, allocator);

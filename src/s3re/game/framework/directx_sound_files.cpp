@@ -68,6 +68,7 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "game/call.h"
@@ -206,7 +207,7 @@ S3RE_HOOK(0x005c2270, DirectX_CSoundFile_Construct, SoundFileConstructFn, Origin
 s3re::game::framework::CSoundFile* __fastcall DirectX_CSoundFile_Construct(CSoundFile* file, void* /*edx*/, const String* name) {
     // The copy constructor's allocator byte: the low byte of the argument
     // (deliberate, see the header).
-    const auto allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(name));
+    const auto allocator = msvc6::AllocatorByteFrom(name);
     msvc6::String_FromSubstr(&file->name, nullptr, name, 0, 0xFFFFFFFFu, &allocator);
     file->vtable = vtables::kCSoundFile;
     return file;
@@ -232,7 +233,7 @@ void* __fastcall DirectX_CMemorySoundFile_Construct(s3re::game::framework::CMemo
                                                     std::uint32_t bytes, std::uint32_t mode) {
     // All three temporaries take the low byte of `format` (its stack slot
     // holds their empty allocator arguments; deliberate).
-    const auto allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(format));
+    const auto allocator = msvc6::AllocatorByteFrom(format);
     String name;
     name.allocator = allocator;
     msvc6::String_Tidy(&name, nullptr, 0);

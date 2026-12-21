@@ -47,6 +47,7 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "test/difftest.h"
 
 #include <cstdint>
@@ -70,7 +71,9 @@ namespace {
 
 constexpr std::uintptr_t kEqualField4 = 0x00606ac0;  // Lobby::EqualField4 (other) thiscall
 
+#if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
+#endif  // S3RE_WITH_TESTS
 
 template <typename T>
 T* As(void* self) {
@@ -249,7 +252,7 @@ s3re::game::lobby::ChatMessage* __fastcall LobbyClient_CChatMessage_Construct(Ch
     message->unk04 = 0;
     message->unk08 = 0;
     // The allocator byte: the top byte of ECX (read back from the pushed ECX).
-    message->text.allocator = static_cast<std::uint8_t>(Word(message) >> 24);
+    message->text.allocator = msvc6::AllocatorByteFrom(message, msvc6::LeftoverByte::High);
     message->text.ptr = nullptr;
     message->text.len = 0;
     message->text.res = 0;

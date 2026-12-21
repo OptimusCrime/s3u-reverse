@@ -80,6 +80,7 @@
 #include "game/ui/ui_message.h"
 #include "game/tables.h"
 #include "game/ui/ui_dialog_gdi.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "game/ui/screen_element_layout.h"
 #include "hooks.h"
@@ -387,7 +388,7 @@ void __fastcall CEditControl_Draw(ui::ElementThis<ui::CEditControl>* self, void*
     UnwindDestroy<WString> visibleGuard{&visible, &DestroyWide};
     AssignSubstr(&visible, &edit->text, edit->first_visible, 0xffffffffu);
     msvc6::String shown;
-    shown.allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(surface));
+    shown.allocator = msvc6::AllocatorByteFrom(surface);
     shown.Tidy(0);
     UnwindDestroy<msvc6::String> shownGuard{&shown, &DestroyNarrow};
     msvc6::String source;
