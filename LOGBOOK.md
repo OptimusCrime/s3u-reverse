@@ -198,10 +198,19 @@ milestone's tab), more page iterations later, low priority. Roadmap: stage
 | 0450dcf8 | `idiomatic.py --virtual` (rule in its docstring: a class is real when its vtable constants appear only in `S3RE_ORIGINAL_VTABLE`), tabs on `docs/progress.html` (checked under node with a DOM shim and headless Edge screenshots) | (no game code) | 2 of 470; 1,610 places, 678 stores, 527 view calls | 83.79% |
 | b1e9dea6 | PaintLib `CBmp` (abstract), `CAnyBmp`, `CPicDecoder`, `CPNGDecoder` real; `ObjectBytes<T>`. 15/14 tests; 9 + 14 specs 0 mismatches; `CLobbyDialog_LoadBanner` + helper changed without a spec (in-process passed) | lobby, lobbygame passed | 6 of 470 | 83.82% |
 | 91c20226 | compiler type descriptors for converted classes in the direct build (`class_data.py` `CPP_CLASSES`; tests `CrtRtti_CompilerDescriptorsInMixedHierarchy`, `TextException_ThrowWithCompilerDescriptor`), `CTextException` real; counting fix (throw_info/type_descriptor constants no longer counted as vtable uses: 1,601 -> 1,434 places). 20/19 tests; specs 0 mismatches | all 14 + 11 menu scripts passed | 7 of 470 | 83.83% |
+| 1e037b24 | `Dirk::CMapFile` real (Watcom dictionary members stay plain data with their own vtable words; hand-built stack CMapFiles as `ObjectBytes`; `DeleteOwned` uses `delete` for polymorphic classes). 154/153 tests; specs 0 mismatches (`--full`) | selected: save, passed | 8 of 470 | 83.83% |
+| 25615f7e | `CRequestType` real; `DestructorOf(r).DeletingDestructor(1)` -> `delete r`. First test round failed (NetHelpTypes_MatchOriginal, spec ScalarDeletingDestructor): the qualified `~X()` call in the hooked deleting destructor was inlined, but the original calls ~CRequestType and test and spec watch that call; fixed by calling it through its S3.EXE address (plan section 1 corrected). 42/41 tests; specs 0 mismatches | selected: lan, passed; session-end full run below | 9 of 470 | 83.83% |
 
-**Next time:** Dirk::CMapFile (its Watcom dictionary members have their own
-vtables; the `rethrow` value also lands in the path's allocator byte), then
-the plan's order: lobby records, AI agents, the 24 lobby message classes;
+- Known difference (documented in the plan, vc4): the original's CMapFile
+  constructor/destructor have EH frames that destroy members on unwind;
+  ours have none (matters only if Close or a dictionary constructor throws).
+
+**Next time:** the plan's order: lobby records (`CGroup` in lobby_group.cpp or
+`CMemoryBlock` as single-file roots first; `LobbyClient::CPrivateChat` needs
+more: CGroup/CPlayer members with own vtables, `PrivateChat` locals, a
+destructor test comparing EAX), AI agents, the 24 lobby message classes;
+callers of CMapFile/CRequestType still construct through the hooked
+functions (`new`/locals need each frame's EH states checked);
 `tools/vtable_order.py` with the first `CObject` batch. Progress page
 iterations (low priority): tables behind toggles, the virtual figure per
 hierarchy, a measured standalone figure on the overview.
