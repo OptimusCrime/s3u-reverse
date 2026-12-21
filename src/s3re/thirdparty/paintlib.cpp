@@ -80,12 +80,7 @@ constexpr std::uint16_t kDefaultBpp = 8;
 constexpr std::uint16_t kPalettedLimit = 16;        // a palette below 16 bits per pixel
 constexpr std::uint32_t kHeaderBytes = 0x20;        // GetMemUsed's two fixed parts
 
-constexpr std::uintptr_t kCBmpConstruct = 0x005a4ce0;
-constexpr std::uintptr_t kCBmpDestroy = 0x005a4d10;
 constexpr std::uintptr_t kCBmpInitLocals = 0x005a4d50;
-constexpr std::uintptr_t kCAnyBmpDestroy = 0x005a43e0;
-constexpr std::uintptr_t kCPicDecoderDestroy = 0x005a49d0;
-constexpr std::uintptr_t kCTextExceptionDestroy = 0x005a4330;
 
 // The copy of a C string on the game's heap (strlen + 1 bytes; the
 // allocation is not checked, as in the original).
@@ -118,15 +113,15 @@ std::uint32_t __fastcall CBmp_Create(s3re::thirdparty::CBmp* self, void* edx, st
                                      std::uint32_t bpp, std::uint32_t alpha);
 void __fastcall CBmp_initLocals(s3re::thirdparty::CBmp* self, void* edx, std::int32_t width, std::int32_t height, std::uint32_t bpp,
                                 std::uint32_t alpha);
-s3re::thirdparty::CBmp* __fastcall CAnyBmp_Construct(s3re::thirdparty::CBmp* self, void* edx);
-CBmp* __fastcall CAnyBmp_DeletingDestructor(s3re::thirdparty::CBmp* self, void* edx, std::uint32_t flags);
-void __fastcall CAnyBmp_Destroy(s3re::thirdparty::CBmp* self, void* edx);
-std::uint32_t __fastcall CAnyBmp_GetMemUsed(s3re::thirdparty::CBmp* self, void* edx);
-std::uint32_t __fastcall CAnyBmp_GetBytesPerLine(s3re::thirdparty::CBmp* self, void* edx);
-void __fastcall CAnyBmp_internalCreate(s3re::thirdparty::CBmp* self, void* edx, std::int32_t width, std::int32_t height,
+s3re::thirdparty::CAnyBmp* __fastcall CAnyBmp_Construct(s3re::thirdparty::CAnyBmp* self, void* edx);
+CAnyBmp* __fastcall CAnyBmp_DeletingDestructor(s3re::thirdparty::CAnyBmp* self, void* edx, std::uint32_t flags);
+void __fastcall CAnyBmp_Destroy(s3re::thirdparty::CAnyBmp* self, void* edx);
+std::uint32_t __fastcall CAnyBmp_GetMemUsed(s3re::thirdparty::CAnyBmp* self, void* edx);
+std::uint32_t __fastcall CAnyBmp_GetBytesPerLine(s3re::thirdparty::CAnyBmp* self, void* edx);
+void __fastcall CAnyBmp_internalCreate(s3re::thirdparty::CAnyBmp* self, void* edx, std::int32_t width, std::int32_t height,
                                        std::uint32_t bpp, std::uint32_t alpha);
-std::uint32_t __fastcall CAnyBmp_initLineArray(s3re::thirdparty::CBmp* self, void* edx);
-void __fastcall CAnyBmp_freeMembers(s3re::thirdparty::CBmp* self, void* edx);
+std::uint32_t __fastcall CAnyBmp_initLineArray(s3re::thirdparty::CAnyBmp* self, void* edx);
+void __fastcall CAnyBmp_freeMembers(s3re::thirdparty::CAnyBmp* self, void* edx);
 CTextException* __fastcall CTextException_DeletingDestructor(s3re::thirdparty::CTextException* self, void* edx, std::uint32_t flags);
 void __fastcall CTextException_Destroy(s3re::thirdparty::CTextException* self, void* edx);
 CDataSource* __fastcall CDataSource_Construct(s3re::thirdparty::CDataSource* self, void* edx);
@@ -173,60 +168,88 @@ S3RE_HOOK(0x005b0500, CDataSource_Close, decltype(&CDataSource_Close), Original_
 // ---------------------------------------------------------------------------
 
 // Purpose: Constructs the decoder base class (CPNGDecoder's constructor
-// calls it).
+// runs it).
+CPicDecoder::CPicDecoder() {
+    S3RE_ORIGINAL_VTABLE(this, kCPicDecoder);
+    busy = 0;
+}
+
+// The hooked constructor.
 CPicDecoder* __fastcall CPicDecoder_Construct(CPicDecoder* self, void* /*edx*/) {
-    auto* decoder = self;
-    decoder->vtable = game::vtables::kCPicDecoder;
-    decoder->busy = 0;
-    return self;
+    return ::new (self) CPicDecoder();
 }
 
 // Purpose: The decoder's destructor: frees PaintLib's trace file name.
-void __fastcall CPicDecoder_Destroy(CPicDecoder* self, void* /*edx*/) {
-    self->vtable = game::vtables::kCPicDecoder;
+CPicDecoder::~CPicDecoder() noexcept(false) {
+    S3RE_ORIGINAL_VTABLE(this, kCPicDecoder);
     if (g_paintlibTraceFile != nullptr) {
         GameOperatorDelete(g_paintlibTraceFile);
     }
     g_paintlibTraceFile = nullptr;
 }
 
+// The hooked destructor.
+void __fastcall CPicDecoder_Destroy(CPicDecoder* self, void* /*edx*/) {
+    self->CPicDecoder::~CPicDecoder();
+}
+
 // Purpose: Destroys a decoder and frees it if asked to (delete).
-CPicDecoder* __fastcall CPicDecoder_DeletingDestructor(s3re::thirdparty::CPicDecoder* self, void* edx, std::uint32_t flags) {
-    CPicDecoder_Destroy(self, edx);  // inlined in the original
+CPicDecoder* __fastcall CPicDecoder_DeletingDestructor(s3re::thirdparty::CPicDecoder* self, void* /*edx*/, std::uint32_t flags) {
+    self->CPicDecoder::~CPicDecoder();  // inlined in the original
     if ((flags & kDeleteSelf) != 0) {
         GameOperatorDelete(self);
     }
     return self;
 }
 
+// Purpose: The base decoder decodes nothing (vtable slot 3, the shared NoOp
+// 0x59f200 in the original's vtable; CPNGDecoder overrides it).
+void CPicDecoder::DoDecode() {}
+
 // Purpose: Picks the output bits per pixel unless the caller asked for one:
 // 8 for paletted sources, 32 for the others.
-std::int32_t __fastcall CPicDecoder_CalcDestBPP(s3re::thirdparty::CPicDecoder* self, void* /*edx*/, std::int32_t srcBpp) {
-    auto* decoder = self;
-    if (decoder->dest_bpp == 0) {
-        decoder->dest_bpp = srcBpp > 8 ? 32 : 8;
+std::int32_t CPicDecoder::CalcDestBPP(std::int32_t srcBpp) {
+    if (dest_bpp == 0) {
+        dest_bpp = srcBpp > 8 ? 32 : 8;
     }
-    return decoder->dest_bpp;
+    return dest_bpp;
+}
+
+std::int32_t __fastcall CPicDecoder_CalcDestBPP(s3re::thirdparty::CPicDecoder* self, void* /*edx*/, std::int32_t srcBpp) {
+    return self->CalcDestBPP(srcBpp);
 }
 
 // ---------------------------------------------------------------------------
 // CBmp
 // ---------------------------------------------------------------------------
 
-// Purpose: Constructs the bitmap base class.
+// Purpose: Constructs the bitmap base class (CAnyBmp's constructor runs it).
+CBmp::CBmp() {
+    S3RE_ORIGINAL_VTABLE(this, kCBmp);
+}
+
+// The hooked constructor. CBmp is abstract (C++ can't build one on its
+// own): this stores the original's vtable as the constructor does in the
+// injected build; no code of ours calls it (CAnyBmp's constructor runs
+// CBmp's directly).
 CBmp* __fastcall CBmp_Construct(s3re::thirdparty::CBmp* self, void* /*edx*/) {
-    self->vtable = game::vtables::kCBmp;
+    S3RE_ORIGINAL_VTABLE(self, kCBmp);
     return self;
 }
 
 // Purpose: The bitmap base class's destructor (nothing to free).
+CBmp::~CBmp() noexcept(false) {
+    S3RE_ORIGINAL_VTABLE(this, kCBmp);
+}
+
+// The hooked destructor.
 void __fastcall CBmp_Destroy(s3re::thirdparty::CBmp* self, void* /*edx*/) {
-    self->vtable = game::vtables::kCBmp;
+    self->CBmp::~CBmp();
 }
 
 // Purpose: Destroys a bitmap base object and frees it if asked to.
 CBmp* __fastcall CBmp_DeletingDestructor(s3re::thirdparty::CBmp* self, void* /*edx*/, std::uint32_t flags) {
-    self->vtable = game::vtables::kCBmp;
+    self->CBmp::~CBmp();
     if ((flags & kDeleteSelf) != 0) {
         GameOperatorDelete(self);
     }
@@ -235,32 +258,34 @@ CBmp* __fastcall CBmp_DeletingDestructor(s3re::thirdparty::CBmp* self, void* /*e
 
 // Purpose: (Re)creates the bitmap with a new size and depth: frees the old
 // pixels, allocates new ones.
+std::uint32_t CBmp::Create(std::int32_t newWidth, std::int32_t newHeight, std::uint32_t newBpp, std::uint32_t newAlpha) {
+    FreeMembers();
+    return InternalCreate(newWidth, newHeight, newBpp, newAlpha);
+}
+
 std::uint32_t __fastcall CBmp_Create(s3re::thirdparty::CBmp* self, void* /*edx*/, std::int32_t width, std::int32_t height,
                                      std::uint32_t bpp, std::uint32_t alpha) {
-    self->Virtual().FreeMembers();
-    return self->Virtual().InternalCreate(width, height, bpp, alpha);
+    return self->CBmp::Create(width, height, bpp, alpha);
 }
 
 // Purpose: Stores the bitmap's size and depth, sets up the row pointers and,
 // for paletted depths, a grey palette.
-void __fastcall CBmp_initLocals(s3re::thirdparty::CBmp* self, void* /*edx*/, std::int32_t width, std::int32_t height, std::uint32_t bpp,
-                                std::uint32_t alpha) {
-    auto* bmp = self;
-    const std::uint16_t depth = static_cast<std::uint16_t>(bpp);
-    bmp->width = width;
-    bmp->height = height;
-    bmp->bpp = depth;
-    bmp->alpha = alpha;
-    self->Virtual().InitLineArray();
+void CBmp::InitLocals(std::int32_t newWidth, std::int32_t newHeight, std::uint32_t newBpp, std::uint32_t newAlpha) {
+    const std::uint16_t depth = static_cast<std::uint16_t>(newBpp);
+    width = newWidth;
+    height = newHeight;
+    bpp = depth;
+    alpha = newAlpha;
+    InitLineArray();
     if (depth >= kPalettedLimit) {
         return;
     }
     // bpp is read again: initLineArray could have changed it.
-    const std::uint16_t current = bmp->bpp;
+    const std::uint16_t current = bpp;
     const std::int32_t colours = current == 32 ? 0x1000000 : static_cast<std::int32_t>(1u << (current & 31));
     const std::uint8_t step = static_cast<std::uint8_t>(256 / colours);
     for (std::int32_t i = 0; i < colours; ++i) {
-        std::uint8_t* entry = bmp->palette + (i & 0xff) * 4;  // the palette pointer is re-read per entry
+        std::uint8_t* entry = palette + (i & 0xff) * 4;  // the palette pointer is re-read per entry
         const std::uint8_t grey = static_cast<std::uint8_t>(static_cast<std::uint8_t>(i) * step);
         entry[2] = grey;
         entry[1] = grey;
@@ -269,43 +294,58 @@ void __fastcall CBmp_initLocals(s3re::thirdparty::CBmp* self, void* /*edx*/, std
     }
 }
 
+void __fastcall CBmp_initLocals(s3re::thirdparty::CBmp* self, void* /*edx*/, std::int32_t width, std::int32_t height, std::uint32_t bpp,
+                                std::uint32_t alpha) {
+    self->InitLocals(width, height, bpp, alpha);
+}
+
 // ---------------------------------------------------------------------------
 // CAnyBmp
 // ---------------------------------------------------------------------------
 
 // Purpose: Constructs an in-memory bitmap: a 16 x 16, 8-bit default.
-s3re::thirdparty::CBmp* __fastcall CAnyBmp_Construct(CBmp* bmp, void* /*edx*/) {
-    S3RE_CALL(kCBmpConstruct, CBmp_Construct)(bmp, nullptr);
-    bmp->vtable = game::vtables::kCAnyBmp;
-    bmp->bits = static_cast<std::uint8_t*>(GameOperatorNew(kDefaultBitsBytes));
-    bmp->palette = static_cast<std::uint8_t*>(GameOperatorNew(kPaletteBytes));
-    S3RE_CALL(kCBmpInitLocals, CBmp_initLocals)(bmp, nullptr, kDefaultSize, kDefaultSize, kDefaultBpp, 0);
-    return bmp;
+CAnyBmp::CAnyBmp() {
+    S3RE_ORIGINAL_VTABLE(this, kCAnyBmp);
+    bits = static_cast<std::uint8_t*>(GameOperatorNew(kDefaultBitsBytes));
+    palette = static_cast<std::uint8_t*>(GameOperatorNew(kPaletteBytes));
+    S3RE_CALL(kCBmpInitLocals, CBmp_initLocals)(this, nullptr, kDefaultSize, kDefaultSize, kDefaultBpp, 0);
+}
+
+// The hooked constructor (the lobby's banner calls it).
+s3re::thirdparty::CAnyBmp* __fastcall CAnyBmp_Construct(CAnyBmp* self, void* /*edx*/) {
+    return ::new (self) CAnyBmp();
 }
 
 // Purpose: Frees an in-memory bitmap's pixels, palette and row pointers.
-void __fastcall CAnyBmp_freeMembers(s3re::thirdparty::CBmp* self, void* /*edx*/) {
-    auto* bmp = self;
-    GameOperatorDelete(bmp->bits);
-    bmp->bits = nullptr;
-    if (bmp->palette != nullptr) {
-        GameOperatorDelete(bmp->palette);
-        bmp->palette = nullptr;
+void CAnyBmp::FreeMembers() {
+    GameOperatorDelete(bits);
+    bits = nullptr;
+    if (palette != nullptr) {
+        GameOperatorDelete(palette);
+        palette = nullptr;
     }
-    GameOperatorDelete(bmp->lines);
-    bmp->lines = nullptr;
+    GameOperatorDelete(lines);
+    lines = nullptr;
+}
+
+void __fastcall CAnyBmp_freeMembers(s3re::thirdparty::CAnyBmp* self, void* /*edx*/) {
+    self->CAnyBmp::FreeMembers();
 }
 
 // Purpose: The in-memory bitmap's destructor.
-void __fastcall CAnyBmp_Destroy(CBmp* self, void* edx) {
-    self->vtable = game::vtables::kCAnyBmp;
-    CAnyBmp_freeMembers(self, edx);  // inlined in the original
-    S3RE_CALL(kCBmpDestroy, CBmp_Destroy)(self, nullptr);
+CAnyBmp::~CAnyBmp() noexcept(false) {
+    S3RE_ORIGINAL_VTABLE(this, kCAnyBmp);
+    CAnyBmp::FreeMembers();  // inlined in the original
+}
+
+// The hooked destructor.
+void __fastcall CAnyBmp_Destroy(CAnyBmp* self, void* /*edx*/) {
+    self->CAnyBmp::~CAnyBmp();
 }
 
 // Purpose: Destroys an in-memory bitmap and frees it if asked to.
-CBmp* __fastcall CAnyBmp_DeletingDestructor(s3re::thirdparty::CBmp* self, void* /*edx*/, std::uint32_t flags) {
-    S3RE_CALL(kCAnyBmpDestroy, CAnyBmp_Destroy)(self, nullptr);
+CAnyBmp* __fastcall CAnyBmp_DeletingDestructor(s3re::thirdparty::CAnyBmp* self, void* /*edx*/, std::uint32_t flags) {
+    self->CAnyBmp::~CAnyBmp();
     if ((flags & kDeleteSelf) != 0) {
         GameOperatorDelete(self);
     }
@@ -313,45 +353,61 @@ CBmp* __fastcall CAnyBmp_DeletingDestructor(s3re::thirdparty::CBmp* self, void* 
 }
 
 // Purpose: How many bytes the bitmap uses (pixels, palette, headers).
-std::uint32_t __fastcall CAnyBmp_GetMemUsed(s3re::thirdparty::CBmp* self, void* /*edx*/) {
-    const auto* bmp = self;
+std::uint32_t CAnyBmp::GetMemUsed() {
     std::uint32_t extra = kHeaderBytes;
-    if (bmp->bpp < kPalettedLimit) {
-        extra = (1u << (bmp->bpp & 31)) * 4 + kHeaderBytes;
+    if (bpp < kPalettedLimit) {
+        extra = (1u << (bpp & 31)) * 4 + kHeaderBytes;
     }
-    const std::uint32_t pixels = (static_cast<std::uint32_t>(bmp->bpp) >> 3) * static_cast<std::uint32_t>(bmp->width) *
-                                 static_cast<std::uint32_t>(bmp->height);
+    const std::uint32_t pixels = (static_cast<std::uint32_t>(bpp) >> 3) * static_cast<std::uint32_t>(width) *
+                                 static_cast<std::uint32_t>(height);
     return pixels + extra + kHeaderBytes;
 }
 
+std::uint32_t __fastcall CAnyBmp_GetMemUsed(s3re::thirdparty::CAnyBmp* self, void* /*edx*/) {
+    return self->CAnyBmp::GetMemUsed();
+}
+
 // Purpose: The bytes of one pixel row.
-std::uint32_t __fastcall CAnyBmp_GetBytesPerLine(s3re::thirdparty::CBmp* self, void* /*edx*/) {
-    const auto* bmp = self;
-    return (static_cast<std::uint32_t>(bmp->bpp) >> 3) * static_cast<std::uint32_t>(bmp->width);
+std::uint32_t CAnyBmp::GetBytesPerLine() {
+    return (static_cast<std::uint32_t>(bpp) >> 3) * static_cast<std::uint32_t>(width);
+}
+
+std::uint32_t __fastcall CAnyBmp_GetBytesPerLine(s3re::thirdparty::CAnyBmp* self, void* /*edx*/) {
+    return self->CAnyBmp::GetBytesPerLine();
 }
 
 // Purpose: Allocates the pixels (and the palette for 8 bits) of a new size.
-void __fastcall CAnyBmp_internalCreate(s3re::thirdparty::CBmp* self, void* /*edx*/, std::int32_t width, std::int32_t height,
+// Returns 0 (the original returns nothing: EAX is what initLocals left,
+// and CBmp::Create's callers ignore it).
+std::uint32_t CAnyBmp::InternalCreate(std::int32_t newWidth, std::int32_t newHeight, std::uint32_t newBpp,
+                                      std::uint32_t newAlpha) {
+    const std::uint16_t depth = static_cast<std::uint16_t>(newBpp);
+    bits = static_cast<std::uint8_t*>(GameOperatorNew(
+        (static_cast<std::uint32_t>(depth) >> 3) * static_cast<std::uint32_t>(newWidth) * static_cast<std::uint32_t>(newHeight)));
+    palette = depth == 8 ? static_cast<std::uint8_t*>(GameOperatorNew(kPaletteBytes)) : nullptr;
+    S3RE_CALL(kCBmpInitLocals, CBmp_initLocals)(this, nullptr, newWidth, newHeight, newBpp, newAlpha);
+    return 0;
+}
+
+void __fastcall CAnyBmp_internalCreate(s3re::thirdparty::CAnyBmp* self, void* /*edx*/, std::int32_t width, std::int32_t height,
                                        std::uint32_t bpp, std::uint32_t alpha) {
-    auto* bmp = self;
-    const std::uint16_t depth = static_cast<std::uint16_t>(bpp);
-    bmp->bits = static_cast<std::uint8_t*>(GameOperatorNew(
-        (static_cast<std::uint32_t>(depth) >> 3) * static_cast<std::uint32_t>(width) * static_cast<std::uint32_t>(height)));
-    bmp->palette = depth == 8 ? static_cast<std::uint8_t*>(GameOperatorNew(kPaletteBytes)) : nullptr;
-    S3RE_CALL(kCBmpInitLocals, CBmp_initLocals)(self, nullptr, width, height, bpp, alpha);
+    self->CAnyBmp::InternalCreate(width, height, bpp, alpha);
 }
 
 // Purpose: Builds the array of row pointers into the pixels.
-std::uint32_t __fastcall CAnyBmp_initLineArray(s3re::thirdparty::CBmp* self, void* /*edx*/) {
-    auto* bmp = self;
-    bmp->lines = static_cast<std::uint8_t**>(GameOperatorNew(static_cast<std::uint32_t>(bmp->height) << 2));
-    const std::uint32_t bytesPerLine = self->Virtual().GetBytesPerLine();
+std::uint32_t CAnyBmp::InitLineArray() {
+    lines = static_cast<std::uint8_t**>(GameOperatorNew(static_cast<std::uint32_t>(height) << 2));
+    const std::uint32_t bytesPerLine = GetBytesPerLine();
     std::uint32_t offset = 0;
-    for (std::int32_t row = 0; row < bmp->height; ++row) {  // height, bits and lines re-read per row
-        bmp->lines[row] = bmp->bits + offset;
+    for (std::int32_t row = 0; row < height; ++row) {  // height, bits and lines re-read per row
+        lines[row] = bits + offset;
         offset += bytesPerLine;
     }
     return bytesPerLine;
+}
+
+std::uint32_t __fastcall CAnyBmp_initLineArray(s3re::thirdparty::CAnyBmp* self, void* /*edx*/) {
+    return self->CAnyBmp::InitLineArray();
 }
 
 // ---------------------------------------------------------------------------
@@ -523,11 +579,11 @@ std::uint32_t RunPaintlib(const PaintlibFunctions& f, int op, Object& o, std::ui
         case 4: f.bmpDestroy(&o, nullptr); break;
         case 5: result = f.bmpDeleting(&o, nullptr, 0) == &o; break;
         case 6:
-            bmp->vtable = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(kFakeVtable));
+            msvc6::StoreVtableWord(bmp, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(kFakeVtable)));
             result = f.create(reinterpret_cast<s3re::thirdparty::CBmp*>(&o), nullptr, static_cast<std::int32_t>(v[0]), static_cast<std::int32_t>(v[1]), v[2], v[3]);
             break;
         case 7:
-            bmp->vtable = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(kFakeVtable));
+            msvc6::StoreVtableWord(bmp, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(kFakeVtable)));
             bmp->palette = palette;
             f.initLocals(&o, nullptr, static_cast<std::int32_t>(v[0]), static_cast<std::int32_t>(v[1]), v[2], v[3]);
             bmp->palette = nullptr;
@@ -535,7 +591,7 @@ std::uint32_t RunPaintlib(const PaintlibFunctions& f, int op, Object& o, std::ui
         case 8: result = f.memUsed(&o, nullptr); break;
         case 9: result = f.bytesPerLine(&o, nullptr); break;
         case 10: {
-            bmp->vtable = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(kFakeVtable));
+            msvc6::StoreVtableWord(bmp, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(kFakeVtable)));
             bmp->bits = reinterpret_cast<std::uint8_t*>(static_cast<std::uintptr_t>(v[4] & ~3u));
             bmp->height = static_cast<std::int32_t>(v[1] % 300);
             result = f.initLineArray(&o, nullptr);
@@ -548,7 +604,7 @@ std::uint32_t RunPaintlib(const PaintlibFunctions& f, int op, Object& o, std::ui
             break;
         }
         default: {
-            bmp->vtable = game::vtables::kCAnyBmp;  // initLocals' virtual call: the real initLineArray
+            msvc6::StoreVtableWord(bmp, game::vtables::kCAnyBmp);  // initLocals' virtual call: the real initLineArray
             const std::uint32_t depth = v[2] % 3 == 0 ? 8 : (v[2] % 3 == 1 ? 24 : 32);
             f.internalCreate(&o, nullptr, static_cast<std::int32_t>(v[0] % 64 + 1), static_cast<std::int32_t>(v[1] % 64 + 1),
                              depth, v[3]);
@@ -618,7 +674,7 @@ void ComparePaintlib(test::Context& ctx, const PaintlibFunctions& candidate, int
 }
 
 // Wrong: GetMemUsed without the second header.
-std::uint32_t __fastcall WrongMemUsed(s3re::thirdparty::CBmp* self, void* edx) {
+std::uint32_t __fastcall WrongMemUsed(s3re::thirdparty::CAnyBmp* self, void* edx) {
     return CAnyBmp_GetMemUsed(self, edx) - kHeaderBytes;
 }
 

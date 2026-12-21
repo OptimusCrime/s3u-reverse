@@ -105,6 +105,18 @@ function, which keeps the original's exact logic). The hooked
 flag logic (the injected build's hooks and tests call it), while the
 direct build's vtable holds the compiler's `??_G`.
 
+**Abstract classes (added 2026-12-21, batch vc2).** A class with pure
+virtual slots (`_purecall` 0x61f061 in the original's vtable, e.g. CBmp's
+slots 2-6) is declared with `= 0` there, so the compiler's vtable has
+`_purecall` in the same slots. C++ can't build such a class on its own,
+so its hooked constructor can't be placement new: it does what the
+constructor does to memory in the injected build
+(`S3RE_ORIGINAL_VTABLE(self, kX)` and the fields, if any) and returns
+`self`. No code of ours calls it (the derived constructors run the base
+constructor directly; the original's only caller is a derived
+constructor, which is hooked), so in the direct build it is unreachable;
+its tests and spec keep checking the injected build's bytes.
+
 **Qualified calls in the hooked functions.** `self->X::~X()` and
 `self->X::Method()` call the member directly. A virtual call there would
 recurse in the injected build: the object holds the original's vtable,
@@ -268,6 +280,24 @@ What it costs:
   distinct names unless the original's source had overloads.
 - The virtual destructor is slot 0 (the deleting destructor) wherever the
   original has one there.
+- **Slots whose original returns nothing but passes EAX on** (added
+  2026-12-21, batch vc2): PaintLib's `CBmp::Create` is void and ends with
+  a call of slot 4 (`InternalCreate`), so its EAX is the slot's; the
+  hooked `CBmp_Create` and its tests (fake vtables) compare that value.
+  Such a slot is declared returning `std::uint32_t`, `Create` returns its
+  result, and an override whose original leaves an unused value in EAX
+  returns 0 (CAnyBmp::InternalCreate; its spec masks EAX). Its hooked
+  free function stays `void`.
+- **Shared slot functions** (added 2026-12-21): where the original's
+  vtable holds a function shared by several classes (CPicDecoder's slot 3
+  is the shared `NoOp` 0x59f200; CTextException's slots 1-2 are
+  `Folded_GetMember4/8`), the class gets its own member (an empty
+  `CPicDecoder::DoDecode`); the injected build keeps the shared original.
+- **Hooked functions take the class they belong to** (CAnyBmp_*,
+  CPNGDecoder_* take `CAnyBmp*`, `CPNGDecoder*`): their duplicate
+  declarations change with them, and the generated callee headers are
+  regenerated with the command in their first lines
+  (`msvc6/vtable_callees.h`, `msvc6/class_callees.h`; `steps.sh` doesn't).
 - Calling convention: virtual members are `__thiscall`, as the original's
   slots; a slot that is not thiscall in the original (none known) would
   need a non-virtual helper.
@@ -307,9 +337,12 @@ Order:
 
 1. **Small roots outside CObject**, one hierarchy per batch or several
    small ones together: PaintLib (pilot done: CDataSource/CFileSource;
-   next CBmp/CAnyBmp, CPicDecoder/CPNGDecoder, CTextException, which is
+   batch vc2 done: CBmp/CAnyBmp, CPicDecoder/CPNGDecoder; next
+   CTextException, which is
    thrown: its throw info and catch match go through the type descriptor
-   rule of section 4), Dirk::CMapFile, CRequestType, the Lobby /
+   rule of section 4, so it waits for that `tools/class_data.py` change
+   (not built yet, 2026-12-21: `type_descriptor::kX` / the throw info's
+   catchable types are still copies of the original's)), Dirk::CMapFile, CRequestType, the Lobby /
    LobbyClient records, the AI's BLACK_BOARD_AGENT (11 subclasses), then
    Lobby::CLMGeneric (24 message classes). About 8-10 batches.
 2. **CObject's subtree (85 classes), via an intermediate step** (one
@@ -363,10 +396,24 @@ honest, but the "clean" percentage drops by several points at once
   in the pilot Paintlib2Callbacks_MatchOriginal's `CFileSource` locals
   ran ~CFileSource over random handles and names and the test process
   died of a stack overflow (0xC00000FD). Such tests hold the object's
-  bytes instead (`SourceBytes` in paintlib2.cpp: an aligned byte array of
-  `sizeof(X)` with a `get()` that reinterprets it). Find them with `grep`
-  for `X name{}` / `X name;` / `X name = ` in the class's tests before a
-  batch's first test run.
+  bytes instead: `msvc6::ObjectBytes<X>` (msvc6/virtual_class.h, since
+  batch vc2; it was `SourceBytes` in paintlib2.cpp), an aligned byte
+  array of `sizeof(X)` with `get()` / `->`; a fake vtable goes in with
+  `msvc6::StoreVtableWord(object.get(), ...)`, a copy with `memcpy`. Find
+  them with `grep` for `X name{}` / `X name;` / `X name = ` and for
+  struct members of type `X` in the class's tests before a batch's first
+  test run. An abstract class can't be such a member at all (compile
+  error), which finds the rest.
+- **Game code that builds and destroys an object explicitly** with
+  hand-mirrored unwinding (the lobby banner's `Frame`: the original's
+  CAnyBmp / CPNGDecoder locals, constructed and destroyed through their
+  hooked functions in `__try` / `__finally`) holds `msvc6::ObjectBytes<X>`
+  too, until that function's frame can be written with C++ locals.
+- **A base destructor with side effects outside the object** now runs for
+  real in a derived destructor's test (~CPicDecoder frees PaintLib's
+  trace file name, a global): the test gives each run its own block there
+  and compares whether it was cleared (paintlib2.cpp), instead of freeing
+  whatever the global held.
 
 ## Pilot: PaintLib's CDataSource and CFileSource
 
@@ -416,6 +463,25 @@ tests no longer stub CDataSource's constructor and destructor (section
 - Measure (`idiomatic.py`, hand-written): 83.76 % -> 83.79 % (10124 ->
   10134 functions: the members; 8480 -> 8491 clean, casts 2024 -> 2022,
   called 142 -> 141); thirdparty 256/281 -> 265/289.
+
+## Batch vc2 evidence (2026-12-21): CBmp / CAnyBmp, CPicDecoder / CPNGDecoder
+
+- Builds rc=0, no warnings; `inventory.py check` 0 errors. Slots from
+  re/classes.json (CBmp 0x65c124: 0x5a4cf0, Create 0x5a4d20, 5 x
+  `_purecall`; CAnyBmp 0x65c0dc: 0x5a43c0, Create, 0x5a4460, 0x5a44a0,
+  0x5a44b0, 0x5a4570, 0x5a4520; CPicDecoder 0x65c110: 0x5a4990, 0x5a4a00,
+  0x5a4ba0, NoOp 0x59f200; CPNGDecoder 0x65c0fc: 0x5a45e0, 0x5a4a00,
+  0x5a4ba0, 0x5a4680).
+- `select_checks.py`: 12 functions really changed (the hooked
+  constructors/destructors of CAnyBmp, CBmp, CPNGDecoder, DoDecode,
+  MakeBmpFromFile, MakeBmp: now calls of the members; the lobby banner's
+  frame), 23 only moved, 17 new (the members, `??_E`); checks lobby,
+  lobbygame. CAnyBmp_Construct in the direct build now has an EH frame
+  that runs ~CBmp when initLocals throws, as the original's SEH frame.
+- In-process (`ctp.sh`): 15 run, 15 passed (wanted 14); VtableTables 2/2.
+- Emulator: `--changed` 9 specs, 0 mismatches, all covered; by name with
+  `--full`, 14 specs of the touched hooks (CBmp_*, CPicDecoder_*,
+  CAnyBmp_*), 0 mismatches, all covered. No spec needed a change.
 
 ## Open questions for the user
 

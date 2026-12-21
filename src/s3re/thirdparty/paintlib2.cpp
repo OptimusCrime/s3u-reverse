@@ -78,9 +78,7 @@ namespace s3re::thirdparty {
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint8_t* __fastcall CDataSource_Attach(s3re::thirdparty::CDataSource* self, void*, const char* name, std::uint8_t* data,
                                             std::uint32_t size);  // paintlib.cpp
-void __fastcall CPicDecoder_Destroy(s3re::thirdparty::CPicDecoder* self, void*);           // paintlib.cpp
 std::uint32_t __fastcall CDataSource_Close(s3re::thirdparty::CDataSource* self, void*);    // paintlib.cpp
-CPicDecoder* __fastcall CPicDecoder_Construct(CPicDecoder* self, void*);        // paintlib.cpp
 
 namespace {
 
@@ -94,9 +92,9 @@ using ExceptionConstructFn = void*(__fastcall*)(s3re::thirdparty::CTextException
 using OpenFn = std::uint32_t(__fastcall*)(s3re::thirdparty::CFileSource* self, void* edx, const char* path);
 
 CTextException* __fastcall CTextException_Construct(s3re::thirdparty::CTextException* self, void* edx, std::int32_t code, const char* text);
-CPicDecoder* __fastcall CPNGDecoder_Construct(s3re::thirdparty::CPicDecoder* self, void* edx);
-void __fastcall CPNGDecoder_Destroy(s3re::thirdparty::CPicDecoder* self, void* edx);
-CPicDecoder* __fastcall CPNGDecoder_DeletingDestructor(s3re::thirdparty::CPicDecoder* self, void* edx, std::uint32_t flags);
+CPNGDecoder* __fastcall CPNGDecoder_Construct(s3re::thirdparty::CPNGDecoder* self, void* edx);
+void __fastcall CPNGDecoder_Destroy(s3re::thirdparty::CPNGDecoder* self, void* edx);
+CPNGDecoder* __fastcall CPNGDecoder_DeletingDestructor(s3re::thirdparty::CPNGDecoder* self, void* edx, std::uint32_t flags);
 s3re::thirdparty::CFileSource* __fastcall CFileSource_Construct(s3re::thirdparty::CFileSource* self, void* edx);
 void __fastcall CFileSource_Destroy(s3re::thirdparty::CFileSource* self, void* edx);
 CFileSource* __fastcall CFileSource_DeletingDestructor(s3re::thirdparty::CFileSource* self, void* edx, std::uint32_t flags);
@@ -128,11 +126,8 @@ S3RE_HOOK(0x005a4610, CPNGDecoder_ReadData, ReadDataFn, Original_CPNGDecoder_Rea
 namespace {
 
 constexpr std::uint32_t kDeleteSelf = 1;
-constexpr std::uintptr_t kPicDecoderConstruct = 0x005a4980;  // CPicDecoder::CPicDecoder (ours)
-constexpr std::uintptr_t kPicDecoderDestroy = 0x005a49d0;    // CPicDecoder::~CPicDecoder (ours)
 constexpr std::uintptr_t kDataSourceAttach = 0x005b04a0;     // CDataSource::Attach (ours)
 constexpr std::uintptr_t kDataSourceClose = 0x005b0500;      // CDataSource::Close (ours)
-constexpr std::uintptr_t kPngDecoderDestroy = 0x005a4600;
 
 constexpr std::uint32_t kGenericRead = 0x80000000;
 constexpr std::uint32_t kFileShareRead = 1;
@@ -219,21 +214,28 @@ void* __cdecl CPNGDecoder_ReadData(PngStruct* png, std::uint8_t* data, std::uint
 }
 
 // Purpose: Constructs the PNG decoder object (the lobby's banner).
-CPicDecoder* __fastcall CPNGDecoder_Construct(s3re::thirdparty::CPicDecoder* self, void*) {
-    S3RE_CALL(kPicDecoderConstruct, CPicDecoder_Construct)(self, nullptr);
-    self->vtable = game::vtables::kCPNGDecoder;
-    return self;
+CPNGDecoder::CPNGDecoder() {
+    S3RE_ORIGINAL_VTABLE(this, kCPNGDecoder);
+}
+
+// The hooked constructor (the lobby's banner calls it).
+CPNGDecoder* __fastcall CPNGDecoder_Construct(s3re::thirdparty::CPNGDecoder* self, void*) {
+    return ::new (self) CPNGDecoder();
 }
 
 // Purpose: The PNG decoder's destructor.
-void __fastcall CPNGDecoder_Destroy(s3re::thirdparty::CPicDecoder* self, void*) {
-    self->vtable = game::vtables::kCPNGDecoder;
-    S3RE_CALL(kPicDecoderDestroy, CPicDecoder_Destroy)(self, nullptr);
+CPNGDecoder::~CPNGDecoder() noexcept(false) {
+    S3RE_ORIGINAL_VTABLE(this, kCPNGDecoder);
+}
+
+// The hooked destructor.
+void __fastcall CPNGDecoder_Destroy(s3re::thirdparty::CPNGDecoder* self, void*) {
+    self->CPNGDecoder::~CPNGDecoder();
 }
 
 // Purpose: Destroys the PNG decoder and frees it if asked to.
-CPicDecoder* __fastcall CPNGDecoder_DeletingDestructor(s3re::thirdparty::CPicDecoder* self, void*, std::uint32_t flags) {
-    S3RE_CALL(kPngDecoderDestroy, CPNGDecoder_Destroy)(self, nullptr);
+CPNGDecoder* __fastcall CPNGDecoder_DeletingDestructor(s3re::thirdparty::CPNGDecoder* self, void*, std::uint32_t flags) {
+    self->CPNGDecoder::~CPNGDecoder();
     if ((flags & kDeleteSelf) != 0) {
         msvc6::GameOperatorDelete(self);
     }
@@ -332,11 +334,13 @@ std::uint32_t __fastcall CFileSource_Open(s3re::thirdparty::CFileSource* self, v
 // Tests
 // ---------------------------------------------------------------------------
 //
-// Objects are random 0x40-byte buffers. The callees (CPicDecoder's and
-// CDataSource's members) are recording stubs, except CDataSource's
-// constructor and destructor: CFileSource is a real C++ class
-// (msvc6/virtual_class.h), whose constructor and destructor run its base's
-// directly (the original's run calls them through their hooks); the file functions' imports
+// Objects are random 0x40-byte buffers. The callees (CDataSource's
+// members) are recording stubs, except the base classes' constructors and
+// destructors: CPNGDecoder and CFileSource are real C++ classes
+// (msvc6/virtual_class.h), whose constructors and destructors run their
+// bases' directly (the original's run calls them through their hooks;
+// ~CPicDecoder frees PaintLib's trace file name, a block of each run's own,
+// and whether it was cleared is compared); the file functions' imports
 // are test::FakeWin32 (the same scripted results for both runs), and
 // SetErrorMode's import slot points at a logger. Heap blocks (the
 // exception's text) are compared by contents and freed. Compared: the
@@ -388,6 +392,7 @@ struct Run {
     std::vector<test::StubCall> calls;
     std::vector<std::uint32_t> imports;
     std::vector<std::uint32_t> errorModes;
+    bool traceCleared = false;  // ~CPicDecoder (ops 2 and 3)
 };
 
 Run RunOne(const Functions& f, int op, const std::uint8_t* initial, std::int32_t code, const char* text,
@@ -401,6 +406,12 @@ Run RunOne(const Functions& f, int op, const std::uint8_t* initial, std::int32_t
     if ((op == 5 || op == 6) && fileSource->data != nullptr) {
         fileSource->name = static_cast<char*>(msvc6::GameOperatorNew(8));
     }
+    // ~CPicDecoder frees PaintLib's trace file name: a block of this run's own.
+    char* const savedTrace = game::g_paintlibTraceFile;
+    const bool decoderDestroy = op == 2 || op == 3;
+    if (decoderDestroy) {
+        game::g_paintlibTraceFile = static_cast<char*>(msvc6::GameOperatorNew(8));
+    }
     test::FakeWin32Config config;
     test::FakeWin32 fake(seed, kAllFileImports, config);
     g_errorModeLog = &run.errorModes;
@@ -409,9 +420,6 @@ Run RunOne(const Functions& f, int op, const std::uint8_t* initial, std::int32_t
     fake.Install();
     {
         test::CalleeStubs stubs;
-        const auto self = [](game::CGameData*, std::uint32_t self, const std::uint32_t*) { return self; };
-        stubs.Install<0, kPicDecoderConstruct>(self);
-        stubs.Install<0, kPicDecoderDestroy>(self);
         stubs.Install<0, kDataSourceClose>([](game::CGameData*, std::uint32_t, const std::uint32_t*) { return 0u; });
         stubs.Install<3, kDataSourceAttach>(
             [](game::CGameData*, std::uint32_t, const std::uint32_t* args) { return args[1]; });
@@ -435,6 +443,11 @@ Run RunOne(const Functions& f, int op, const std::uint8_t* initial, std::int32_t
     test::UnpatchBytes(game::g_importSetErrorMode.address());
     g_errorModeLog = nullptr;
     run.imports = fake.log();
+    if (decoderDestroy) {
+        run.traceCleared = game::g_paintlibTraceFile == nullptr;
+        msvc6::GameOperatorDelete(game::g_paintlibTraceFile);
+        game::g_paintlibTraceFile = savedTrace;
+    }
     if (op == 0) {  // the heap copy of the text, compared by contents
         auto* exception = reinterpret_cast<CTextException*>(run.object);
         run.text = exception->text;
@@ -462,7 +475,7 @@ bool Compare(test::Context& ctx, const Functions& candidate, int cases) {
         const Run b = RunOne(candidate, op, initial, code, text, flags, seed);
         if (!S3RE_EXPECT_EQ(a.eax, b.eax) || !S3RE_EXPECT_MEM_EQ(a.object, b.object, sizeof(a.object)) ||
             !S3RE_EXPECT(a.text == b.text) || !S3RE_EXPECT(a.calls == b.calls) || !S3RE_EXPECT(a.imports == b.imports) ||
-            !S3RE_EXPECT(a.errorModes == b.errorModes)) {
+            !S3RE_EXPECT(a.errorModes == b.errorModes) || !S3RE_EXPECT_EQ(a.traceCleared, b.traceCleared)) {
             ctx.Fail(__FILE__, __LINE__, "  case %d, op %d", i, op);
             return false;
         }
@@ -492,11 +505,7 @@ struct PngRecord {
 
 // A CFileSource's bytes, filled at random: a CFileSource local would run
 // the real class's constructor and destructor on them (paintlib_layout.h).
-struct SourceBytes {
-    alignas(4) std::uint8_t bytes[sizeof(CFileSource)];
-    CFileSource* get() { return reinterpret_cast<CFileSource*>(bytes); }
-    CFileSource* operator->() { return get(); }
-};
+using SourceBytes = msvc6::ObjectBytes<CFileSource>;
 
 struct ReadOutcome {
     std::uint32_t eax = 0;

@@ -62,12 +62,12 @@
 
 namespace s3re::thirdparty {
 // Our replacements called here (S3RE_CALL, game/call.h).
-s3re::thirdparty::CBmp* __fastcall CAnyBmp_Construct(s3re::thirdparty::CBmp* self, void* edx);                                  // thirdparty/paintlib.cpp
-void __fastcall CAnyBmp_Destroy(s3re::thirdparty::CBmp* self, void* edx);                                     // thirdparty/paintlib.cpp
+s3re::thirdparty::CAnyBmp* __fastcall CAnyBmp_Construct(s3re::thirdparty::CAnyBmp* self, void* edx);                            // thirdparty/paintlib.cpp
+void __fastcall CAnyBmp_Destroy(s3re::thirdparty::CAnyBmp* self, void* edx);                                  // thirdparty/paintlib.cpp
 void __fastcall CTextException_Destroy(s3re::thirdparty::CTextException* self, void* edx);                              // thirdparty/paintlib.cpp
 void* __fastcall CTextException_CopyConstruct(s3re::thirdparty::CTextException* self, void* edx, const void* other);  // thirdparty/paintlib2.cpp
-CPicDecoder* __fastcall CPNGDecoder_Construct(s3re::thirdparty::CPicDecoder* self, void* edx);                              // thirdparty/paintlib2.cpp
-void __fastcall CPNGDecoder_Destroy(s3re::thirdparty::CPicDecoder* self, void* edx);                        // thirdparty/paintlib2.cpp
+CPNGDecoder* __fastcall CPNGDecoder_Construct(s3re::thirdparty::CPNGDecoder* self, void* edx);                          // thirdparty/paintlib2.cpp
+void __fastcall CPNGDecoder_Destroy(s3re::thirdparty::CPNGDecoder* self, void* edx);                        // thirdparty/paintlib2.cpp
 void __fastcall CPicDecoder_MakeBmpFromFile(CPicDecoder* self, void* edx, const char* fileName, CBmp* bitmap,
                                             std::int32_t bpp);  // thirdparty/paintlib_decode.cpp
 void __cdecl CPicDecoder_raiseError(std::int32_t code, const char* text);  // thirdparty/paintlib_errors.cpp
@@ -105,9 +105,12 @@ constexpr char kTextExceptionName[] = ".?AVCTextException@@";
 constexpr int kCodeResetsPair[] = {4, 3, 5};
 
 // The state of the original's unwind map that matters here.
+// The bitmap and the decoder are built and destroyed explicitly where the
+// original's unwind map does (their bytes: members of the classes would run
+// their constructors and destructors themselves).
 struct Frame {
-    thirdparty::CBmp bmp;
-    thirdparty::CPicDecoder decoder;
+    msvc6::ObjectBytes<thirdparty::CAnyBmp> bmp;
+    msvc6::ObjectBytes<thirdparty::CPNGDecoder> decoder;
     String path;
     bool bmpBuilt = false;
     bool decoderBuilt = false;
@@ -160,7 +163,7 @@ void LoadIntoSurface(CLobbyDialog* self, Frame& f) {
     msvc6::String_ConcatChars(&f.path, &g_gameFolder.get(), texts::kBannerFile.c_str());
     f.pathBuilt = true;
     S3RE_CALL(fn::kMakeBmpFromFile, thirdparty::CPicDecoder_MakeBmpFromFile)(
-        &f.decoder, nullptr, msvc6::detail::CStr(&f.path), &f.bmp, kBannerBpp);
+        f.decoder.get(), nullptr, msvc6::detail::CStr(&f.path), f.bmp.get(), kBannerBpp);
     f.pathBuilt = false;
     msvc6::String_Erase(&f.path, nullptr, 0, msvc6::detail::Npos());
     msvc6::String_Tidy(&f.path, nullptr, 1);
@@ -169,7 +172,7 @@ void LoadIntoSurface(CLobbyDialog* self, Frame& f) {
         self->banner.GetSurface();
     ddraw::SurfaceDesc desc;  // Lock fills it
     surface->Lock(nullptr, &desc, 0);
-    CopyPixels(f.bmp, desc);
+    CopyPixels(*f.bmp.get(), desc);
     ddraw::UnlockChecked(surface, desc.surface);
 }
 
@@ -217,9 +220,9 @@ void TryLoad(CLobbyDialog* self, Frame& f) {
 
 void LoadBanner(CLobbyDialog* self, Frame& f) {
     __try {
-        S3RE_CALL(fn::kAnyBmpConstruct, thirdparty::CAnyBmp_Construct)(&f.bmp, nullptr);
+        S3RE_CALL(fn::kAnyBmpConstruct, thirdparty::CAnyBmp_Construct)(f.bmp.get(), nullptr);
         f.bmpBuilt = true;
-        S3RE_CALL(fn::kPngDecoderConstruct, thirdparty::CPNGDecoder_Construct)(&f.decoder, nullptr);
+        S3RE_CALL(fn::kPngDecoderConstruct, thirdparty::CPNGDecoder_Construct)(f.decoder.get(), nullptr);
         f.decoderBuilt = true;
         TryLoad(self, f);
     } __finally {
@@ -227,10 +230,10 @@ void LoadBanner(CLobbyDialog* self, Frame& f) {
             msvc6::String_Destroy(&f.path, nullptr);
         }
         if (f.decoderBuilt) {
-            S3RE_CALL(fn::kPngDecoderDestroy, thirdparty::CPNGDecoder_Destroy)(&f.decoder, nullptr);
+            S3RE_CALL(fn::kPngDecoderDestroy, thirdparty::CPNGDecoder_Destroy)(f.decoder.get(), nullptr);
         }
         if (f.bmpBuilt) {
-            S3RE_CALL(fn::kAnyBmpDestroy, thirdparty::CAnyBmp_Destroy)(&f.bmp, nullptr);
+            S3RE_CALL(fn::kAnyBmpDestroy, thirdparty::CAnyBmp_Destroy)(f.bmp.get(), nullptr);
         }
     }
 }

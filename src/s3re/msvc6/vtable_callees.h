@@ -180,9 +180,11 @@ struct Strstreambuf;
 }  // namespace s3re::msvc6::old_ios
 
 namespace s3re::thirdparty {
+struct CAnyBmp;
 struct CBmp;
 struct CDataSource;
 struct CFileSource;
+struct CPNGDecoder;
 struct CPicDecoder;
 struct CTextException;
 }  // namespace s3re::thirdparty
@@ -1459,18 +1461,18 @@ char* __fastcall Host_Istream_DeletingDtor(void* self, void*, std::uint32_t flag
 
 namespace s3re::thirdparty {
 s3re::thirdparty::CTextException* __fastcall CTextException_DeletingDestructor(s3re::thirdparty::CTextException* self, void* edx, std::uint32_t flags);  // 0x5a4290 thirdparty/paintlib.cpp
-s3re::thirdparty::CBmp* __fastcall CAnyBmp_DeletingDestructor(s3re::thirdparty::CBmp* self, void*, std::uint32_t flags);  // 0x5a43c0 thirdparty/paintlib.cpp
+s3re::thirdparty::CAnyBmp* __fastcall CAnyBmp_DeletingDestructor(s3re::thirdparty::CAnyBmp* self, void*, std::uint32_t flags);  // 0x5a43c0 thirdparty/paintlib.cpp
 std::uint32_t __fastcall CBmp_Create(s3re::thirdparty::CBmp* self, void*, std::int32_t width, std::int32_t height, std::uint32_t bpp, std::uint32_t alpha);  // 0x5a4d20 thirdparty/paintlib.cpp
-std::uint32_t __fastcall CAnyBmp_GetMemUsed(s3re::thirdparty::CBmp* self, void*);  // 0x5a4460 thirdparty/paintlib.cpp
-std::uint32_t __fastcall CAnyBmp_GetBytesPerLine(s3re::thirdparty::CBmp* self, void*);  // 0x5a44a0 thirdparty/paintlib.cpp
-void __fastcall CAnyBmp_internalCreate(s3re::thirdparty::CBmp* self, void*, std::int32_t width, std::int32_t height, std::uint32_t bpp, std::uint32_t alpha);  // 0x5a44b0 thirdparty/paintlib.cpp
-void __fastcall CAnyBmp_freeMembers(s3re::thirdparty::CBmp* self, void*);  // 0x5a4570 thirdparty/paintlib.cpp
-std::uint32_t __fastcall CAnyBmp_initLineArray(s3re::thirdparty::CBmp* self, void*);  // 0x5a4520 thirdparty/paintlib.cpp
-s3re::thirdparty::CPicDecoder* __fastcall CPNGDecoder_DeletingDestructor(s3re::thirdparty::CPicDecoder* self, void*, std::uint32_t flags);  // 0x5a45e0 thirdparty/paintlib2.cpp
+std::uint32_t __fastcall CAnyBmp_GetMemUsed(s3re::thirdparty::CAnyBmp* self, void*);  // 0x5a4460 thirdparty/paintlib.cpp
+std::uint32_t __fastcall CAnyBmp_GetBytesPerLine(s3re::thirdparty::CAnyBmp* self, void*);  // 0x5a44a0 thirdparty/paintlib.cpp
+void __fastcall CAnyBmp_internalCreate(s3re::thirdparty::CAnyBmp* self, void*, std::int32_t width, std::int32_t height, std::uint32_t bpp, std::uint32_t alpha);  // 0x5a44b0 thirdparty/paintlib.cpp
+void __fastcall CAnyBmp_freeMembers(s3re::thirdparty::CAnyBmp* self, void*);  // 0x5a4570 thirdparty/paintlib.cpp
+std::uint32_t __fastcall CAnyBmp_initLineArray(s3re::thirdparty::CAnyBmp* self, void*);  // 0x5a4520 thirdparty/paintlib.cpp
+s3re::thirdparty::CPNGDecoder* __fastcall CPNGDecoder_DeletingDestructor(s3re::thirdparty::CPNGDecoder* self, void*, std::uint32_t flags);  // 0x5a45e0 thirdparty/paintlib2.cpp
 void __fastcall CPicDecoder_MakeBmpFromFile(s3re::thirdparty::CPicDecoder* self, void*, const char* fileName, s3re::thirdparty::CBmp* bitmap, std::int32_t bppWanted);  // 0x5a4a00 thirdparty/paintlib_decode.cpp
 void __fastcall CPicDecoder_MakeBmp(s3re::thirdparty::CPicDecoder* self, void*, s3re::thirdparty::CDataSource* source, s3re::thirdparty::CBmp* bitmap, std::int32_t bppWanted);  // 0x5a4ba0 thirdparty/paintlib_make_bmp.cpp
-void __fastcall CPNGDecoder_DoDecode(s3re::thirdparty::CPicDecoder* self, void*);  // 0x5a4680 thirdparty/paintlib_decode.cpp
-s3re::thirdparty::CPicDecoder* __fastcall CPicDecoder_DeletingDestructor(s3re::thirdparty::CPicDecoder* self, void* edx, std::uint32_t flags);  // 0x5a4990 thirdparty/paintlib.cpp
+void __fastcall CPNGDecoder_DoDecode(s3re::thirdparty::CPNGDecoder* self, void*);  // 0x5a4680 thirdparty/paintlib_decode.cpp
+s3re::thirdparty::CPicDecoder* __fastcall CPicDecoder_DeletingDestructor(s3re::thirdparty::CPicDecoder* self, void*, std::uint32_t flags);  // 0x5a4990 thirdparty/paintlib.cpp
 s3re::thirdparty::CBmp* __fastcall CBmp_DeletingDestructor(s3re::thirdparty::CBmp* self, void*, std::uint32_t flags);  // 0x5a4cf0 thirdparty/paintlib.cpp
 s3re::thirdparty::CFileSource* __fastcall CFileSource_DeletingDestructor(s3re::thirdparty::CFileSource* self, void*, std::uint32_t flags);  // 0x5a9bb0 thirdparty/paintlib2.cpp
 std::uint8_t* __fastcall CDataSource_Attach(s3re::thirdparty::CDataSource* self, void*, const char* name, std::uint8_t* data, std::uint32_t size);  // 0x5b04a0 thirdparty/paintlib.cpp

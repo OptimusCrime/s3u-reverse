@@ -20,6 +20,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <excpt.h>
 
 namespace s3re::thirdparty {
@@ -31,27 +32,31 @@ S3RE_HOOK(0x005a4ba0, CPicDecoder_MakeBmp, MakeBmpFn, Original_CPicDecoder_MakeB
 
 // Purpose: Decodes a picture from a data source into a bitmap (PaintLib;
 // the lobby's banner PNG).
-void __fastcall CPicDecoder_MakeBmp(CPicDecoder* self, void* /*edx*/, CDataSource* source, CBmp* bitmap,
-                                    std::int32_t bppWanted) {
-    self->bitmap = bitmap;
-    self->source = source;
-    self->palette = nullptr;
-    self->dest_bpp = bppWanted;
-    self->busy = 1;
+void CPicDecoder::MakeBmp(CDataSource* dataSource, CBmp* target, std::int32_t bppWanted) {
+    bitmap = target;
+    source = dataSource;
+    palette = nullptr;
+    dest_bpp = bppWanted;
+    busy = 1;
     __try {
-        self->Virtual().DoDecode();
+        DoDecode();
     } __finally {
         if (_abnormal_termination()) {  // the catch (...) 0x5a4c14
-            self->busy = 0;
-            if (self->palette != nullptr) {
-                msvc6::GameOperatorDelete(self->palette);
+            busy = 0;
+            if (palette != nullptr) {
+                msvc6::GameOperatorDelete(palette);
             }
         }
     }
-    if (self->palette != nullptr) {
-        msvc6::GameOperatorDelete(self->palette);
+    if (palette != nullptr) {
+        msvc6::GameOperatorDelete(palette);
     }
-    self->busy = 0;
+    busy = 0;
+}
+
+void __fastcall CPicDecoder_MakeBmp(CPicDecoder* self, void* /*edx*/, CDataSource* source, CBmp* bitmap,
+                                    std::int32_t bppWanted) {
+    self->CPicDecoder::MakeBmp(source, bitmap, bppWanted);
 }
 
 #if S3RE_WITH_TESTS
@@ -62,15 +67,17 @@ void __fastcall CPicDecoder_MakeBmp(CPicDecoder* self, void* /*edx*/, CDataSourc
 
 namespace {
 
+// The decoders' bytes: CPicDecoder members would run the real class's
+// constructor and destructor (paintlib_layout.h).
 struct FakeDecoder {
-    CPicDecoder state;
-    CPicDecoder seen;
+    msvc6::ObjectBytes<CPicDecoder> state;
+    msvc6::ObjectBytes<CPicDecoder> seen;
     bool allocate;
 };
 
 void __fastcall FakeDoDecode(CPicDecoder* self, void* /*edx*/) {
     FakeDecoder* const decoder = reinterpret_cast<FakeDecoder*>(self);
-    decoder->seen = *self;
+    std::memcpy(decoder->seen.bytes, self, sizeof(decoder->seen.bytes));
     if (decoder->allocate) {
         self->palette = msvc6::GameOperatorNew(0x400);
     }
@@ -83,17 +90,17 @@ void CompareMakeBmp(test::Context& ctx, MakeBmpFn candidate, int cases) {
         test::Rng& rng = ctx.rng();
         FakeDecoder a;
         rng.Fill(&a, sizeof(a));
-        a.state.vtable = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(kFakeVtable));
+        msvc6::StoreVtableWord(a.state.get(), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(kFakeVtable)));
         a.allocate = rng.Chance(1, 2);
         FakeDecoder b = a;
         auto* const source = reinterpret_cast<CDataSource*>(static_cast<std::uintptr_t>(rng.Next32()));
         auto* const bitmap = reinterpret_cast<CBmp*>(static_cast<std::uintptr_t>(rng.Next32()));
         const std::int32_t bpp = static_cast<std::int32_t>(rng.Next32());
-        Original_CPicDecoder_MakeBmp(&a.state, nullptr, source, bitmap, bpp);
-        candidate(&b.state, nullptr, source, bitmap, bpp);
+        Original_CPicDecoder_MakeBmp(a.state.get(), nullptr, source, bitmap, bpp);
+        candidate(b.state.get(), nullptr, source, bitmap, bpp);
         // The freed palette pointers differ (each run's own block): compare whether set.
-        const bool palettesSet[2] = {a.state.palette != nullptr, b.state.palette != nullptr};
-        a.state.palette = b.state.palette = nullptr;
+        const bool palettesSet[2] = {a.state->palette != nullptr, b.state->palette != nullptr};
+        a.state->palette = b.state->palette = nullptr;
         if (!S3RE_EXPECT_EQ(palettesSet[0], palettesSet[1]) || !S3RE_EXPECT_MEM_EQ(&a, &b, sizeof(a))) {
             ctx.Fail(__FILE__, __LINE__, "  case %d", i);
             return;
