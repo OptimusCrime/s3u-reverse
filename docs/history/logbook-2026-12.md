@@ -3,6 +3,115 @@
 Session entries moved out of `LOGBOOK.md`, newest first. Nothing here is
 current: the plan is in `LOGBOOK.md`. Search it (`grep`), don't read it whole.
 
+### 2026-12-18 (82): eight batches overnight by subagents
+
+Run as the user asked (evening of 2026-12-17): one subagent at a time, each
+doing one batch by `docs/tools/stage4_batches.md`, the main session checking
+the report and the pushed state between them. "Ordinary C++" went from 68.5%
+to 72.9% (unchecked casts 4,350 -> 3,458, untyped objects 809 -> 597).
+
+| Commit | Batch | Measure after |
+|---|---|---|
+| 14129b9c | lobby: the sender is a `lobby::SocketAddress*`, message fields `CLMGeneric*`; `tools/typing/retype.py` | 69.6% |
+| 3260ec85 | lobby: status list, player address, `CLobbyClientError : CException`, typed vectors | 70.0% |
+| 9fb824d2 | console thread is a `CGameAppDraw`, drawers `CGameDrawer`s, `framework::AllocateObject<T>` | 70.3% |
+| 925eeb0c | `CNetBounceThread : NetThreadBase`, `CWaitableBag : CObject`, `CTimer : CWaitable`, FTP and menus net thread | 70.7% |
+| 24a70612 | UI overrides take `ui::ElementThis<Class>*` (the virtual base's place; untyped in ui 166 -> 53) | 71.5% |
+| 1c07fbe8 | list box items, list view columns/lines, game setup vectors | 71.8% |
+| 866b57ff | Watcom skip lists, iterators, intrusive list insert | 72.4% |
+| 275d63f3 | net messages and event packets typed (`std::uint8_t*`, `CurrentStepMessage`) | 72.5% |
+| 7def1900 | net pending packets (`watcom::PointerVector<T>`), protocol message vectors `ValueVector<CLMGeneric>`, sync list | 72.9% |
+| 58fcc853 | (morning, user awake) `watcom::PtrVector::data` is a `void*`; `tools/typing/vector_data.py` | 73.3% |
+| 439e56a1 | ten files' vector helpers take element pointers/structs (`ImageDescription`, `ServerData`) | 73.7% |
+| adff8e1c | lobby vector members, vector_init, protocol and menu net helpers per element type | 74.3% |
+| d4f1e956 | lobby vector elements by type, Assign helpers return `void*`, finds take `const void*` (vector-data numbers 50 -> 34) | 74.4% |
+| 50ae2d54 | 193 deleting destructors take their object typed (`tools/typing/deleting_destructors.py`; untyped 591 -> 398; message's 147/34 split should read 139/35) | 76.3% |
+| 76b30ff8 | string members and thread destructors typed (`CWin32Handle*` part at +4, `CEventFile*`) | 76.6% |
+| 52405007 | `tools/declare_callees.py` handles template parameter types and forward-declared types again (regen.sh works) | 76.6% |
+| 40869b9e | the application classes typed (CApplication chain, `framework::ThreadThis<X>`); the message's counts should read 13 functions in win32_app_destructors.cpp and 17 changed constructors/destructors | 76.7% |
+| 8ce8725a | `g_app` is a `framework::CApplication*`, window classes (`CWindowBase*`) and net/menu thread destructors typed (message's "5 WindowProcs" should read 4) | 76.8% |
+| 73ee383b | lobby_frames.h: `Cleanups` take typed destructors (`tools/typing/cleanups.py`, ~230 sites), throwers, string/message calls; 22 lobby functions changed without emulator specs, so the 4 lobby/multiplayer whole-game checks were run: all passed | 77.0% |
+| 2528b0c8 | lobby readers in handler tables (`lobby_message_fields.h`), 12 frame thunks with typed self/args, session constructor's member table gone; non-test `Call`/`Address`/`Pointer` 103 -> 17; 19 functions without specs, the 4 lobby/multiplayer whole-game checks passed | 77.1% |
+| 04a46912 | ui: dialog buttons `CButton*`, `RunModalDialog(CDialog*)`, logon dialog, menus drawer `primary`; globals `.get()`; 28 unused helpers removed and 21 test-only ones moved to test sections (part of the gain); ui casts 887 -> 762; the 4 lobby/multiplayer whole-game checks passed | 77.75% |
+| 02d1cdb0 | (user: keep going with stage 4) `CWin32Handle::handle` is a `Win32Handle` (void*), `MessageQueue_Push(const void*)`; `tools/typing/unused_helpers.py`: 45 dead helpers deleted, 77 test-only ones under `S3RE_WITH_TESTS` (139 of the 162 casts removed, and 122 functions left the count: most of the gain); 1 function's machine code changed (symbol name only) | 78.8% |
+| 0595c8c2 | `MessageQueue : CWaitable` with `CEvent*` event, `CWindowBase::window` an `HWND` (`struct HWND__;` forward-declared), CTimer's timer fields function pointers (message's "5 by names only" lists 4) | 79.1% |
+| c22afc3b | computer players and their queue `MessageQueue*` (AI code identical), winsock wrappers take pointers, net callees typed; net casts 655 -> 548 | 79.6% |
+| 7162cb15 | ui: `CScreenGroup::captured`, `CStaticSurface::surface`, 8 handlers' senders typed, dialog views replaced by their classes; ui casts 743 -> 672; 3 main-menu handlers changed without specs: the menu check (11 scripts) passed | 79.95% |
+| d4c32a86 | `declare_callees.py` keeps global types global (regen.sh builds without hand edits); `CFunctor::owner` a `CControl*` (only ~8 casts: owner/handler are not read at Bind sites), functor invokers, base-slot stubs, NewGame calls typed; menu check passed | 80.0% |
+| 115b5bbe | `CLobbyManager_HostGame`'s pointer parameters typed, `HostGameArgs` struct, `CLobbyManager::GetState` (0x601270); net_thread_announce typed calls and `PointerVector<CRequestType>`/`<CAcknowledgeType>`; `CUDPSession::senders` typed; `CException : CObject`, MM/MCI/DirectPlay/DirectDraw exceptions as subclasses (61 declarations). Commit message says GetState replaces 4 casts: 5 casts at 4 places. HostGame and OnNetAnnounce changed without emulator specs: the 4 lobby/multiplayer whole-game checks passed on an idle machine (2026-12-19; host 324 variables checked, 0 written past their end, no faults) | 80.4% |
+
+- **Evidence per batch:** debug and direct-release builds, inventory check,
+  `code_diff` read function by function, in-process tests of everything
+  changed (all passed in the end), emulator specs of the changed functions
+  (0 mismatches; specs that `--changed` missed run by name). Functions whose
+  machine code changed without an emulator spec are named in each commit.
+  The five slow specs were never counted as passed.
+- **Whole-game checks:** all 14 with the 11 menu scripts passed after batch 4
+  (925eeb0c). After batch 8 (275d63f3), the
+  night's code up to batch 8: all 14 and the 11 menu scripts passed again.
+  Batch 9 (7def1900) has its in-process tests (674 passed) and 84 emulator
+  specs (0 mismatches) but no whole-game run yet; its only changed function
+  without a spec is `Lobby_CLMMessageBlock_GetMessages`.
+- **Whole-game checks on 439e56a1** (covers batch 9 and the `void*` change):
+  13 of 14 and the 11 menu scripts passed. The lobby feature check failed
+  once because the *original's* run stalled (its script never finished:
+  "Whisper: Player not found") while an agent ran tests on the machine; run
+  alone it passed with every log identical. Run the lobby check on an idle
+  machine.
+- **Whole-game checks on 40869b9e** (covers everything since 439e56a1), on an
+  idle machine: all 14 and the 11 menu scripts passed.
+- **Vector data as numbers:** `grep -rE "reinterpret_cast<std::uintptr_t>\([^()]*(\.|->)data\)" src/s3re`
+  168 after 58fcc853, 86 after 439e56a1, 50 after adff8e1c (23 in tests).
+- **Findings on the way:** our CGroup::Clear read 8 bytes past a 0x40-byte
+  local (a 0x48-byte record); ours now zeroes the bytes the original's
+  CGroupInfo constructor never writes (documented, masked exactly). A first
+  try at calling Net_IsLocalPlayerId without ECX was taken back after
+  emulator and test mismatches.
+- **Process slips:** batch 5's agent edited sources during a build (everything
+  was rebuilt and tested afterwards); batch 2 moved some casts into
+  `FrameAt<T>` in lobby_chat_command.cpp (counted, but not real progress).
+  Batch 8's commit message says 20 emulator specs; it was 19.
+- Batches typically took 35-65 minutes and 240-300k tokens each. Gains per
+  batch fell from 0.4-1.9% (morning) to 0.1-0.2% (afternoon); 04a46912 got 0.7%.
+  Asked the user (evening) whether to keep going, switch to 64-bit or pause:
+  "keep going with stage 4 batches".
+
+**Next time:** (0000) ui: MenuDrawThread handlers' `self` as `ui::ElementThis<menus::CDrawThread>*`,
+CControl_AcceptsFocus / NoOp stubs untyped;
+(000) `CRequestType::packet` as `std::uint8_t*`; net_thread_announce's 4 casts at
+folded-function boundaries (0x5dc820, 0x5bd200); directx_input's `Method`/`Value`/`CreateFn`,
+win32_throwers' sprintf/FormatMessage casts; `kBagWaitFor`; the folded `GetHandle`
+0x618250 returns a number (~6 casts: per-class getters or direct reads);
+command handlers' `sender` as a number (~155 declarations for ~12 casts);
+(00) the last 11 non-test `Call`/`Address`/`Pointer` uses: GamePlayerStatusInsertAt's
+value, GetPatchInfos' result vectors, the chat log as an `old_ios` stream,
+`CLobbyServer::GetSecond`; then move the helpers into a test header;
+(0) framework untyped (113): win32_throwers.cpp and directx_input.cpp (the
+throwers and DirectX exceptions as CException subclasses, ~16),
+framework_helpers.cpp, win32_app_start.cpp (needs a place type for the
+CMessageQueue part, like ThreadThis), folded_getters.cpp (shared between
+classes: per-class views or direct field reads); CFTPThread_Destroy;
+`MessageQueue : CWaitable`;
+(1) the last 34 vector-data conversions (4 kept on purpose, null-slot tests): number-based `Call(...)`
+helpers in lobby_chat_log (`BacklogAt`/`AssignFromTemporary`),
+lobby_get_lobby_server, lobby_logon_to_server::ServerAt, lobby_chat_received
+(`AssignOrDefault`); the "EAX = data" `Assign` helpers in lobby_containers,
+lobby_record_vectors, net_small could return `void*`; `EqualElements(uint32)`
+(sorted_find, lobby_containers) as `const void*`; build/ctp.sh runs groups 5-6
+unfiltered with fewer than 81 test names (fix it);
+(2) net (batch 9 did the pending vector and protocol message vectors): the
+net thread's `outgoing` vector as `PointerVector<CRequestType>` (shares
+`InsertAt`/`RemoveAt` helpers with net_thread_announce.cpp), skip-list
+iterator casts in protocol_player_state.cpp, then lobby_frames.h,
+menu_net_thread_lists.cpp, menu_net_thread_leave.cpp, net_thread_tick_message.cpp; (3) ui: lobby_logon.cpp, menu_drawer_surfaces.cpp,
+controls.cpp (virtual-base pointer work), the menus drawer's `primary` as
+`CPrimarySurfaceObject*`; (4) a common Watcom base (WCExcept) for the folded
+WCSkipNonTempBase_Destroy 0x423a10; `fileformats::SkipListDict` deriving from
+`SkipNonTempBase`; `SLink` without payload; (5) `CLandscapeSurface :
+COffscreenSurface`; `CConsoleThread`'s virtual bases; (6) the older list in
+the session 81 entry (262 -> 250 calls with hand-written types, slot calls
+through helpers, drawer surface slots, slow emulator specs with `--full`).
+
 ### 2026-12-17 (81): vectors, interfaces, DirectPlay and the lobby typed
 
 "Ordinary C++" went from 65.6% to 68.5% of the functions (unchecked casts
