@@ -8,6 +8,7 @@
 #include "game/vtables.h"
 #include "msvc6/class_callees.h"
 #include "game/fileformats/map_file.h"
+#include "game/net/net_help_layout.h"
 #include "thirdparty/paintlib_layout.h"
 
 #include <typeinfo>
@@ -3688,7 +3689,8 @@ extern const std::uintptr_t g_class_0x664678[] = {  // complete object locator
     0, 0x0, 0x0, S3RE_CLASS_DATA(0x69f870), S3RE_CLASS_DATA(0x664668),
 };
 extern const std::uintptr_t g_class_0x664690[] = {  // base class
-    S3RE_CLASS_DATA(0x69f8a8), 0x0, 0x0, 0xffffffff, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::net::CRequestType)), 0x0, 0x0, 0xffffffff, 0x0,
+    0x0,
 };
 extern const std::uintptr_t g_class_0x6646a8[] = {  // base classes
     S3RE_CLASS_DATA(0x664690),
@@ -3697,7 +3699,8 @@ extern const std::uintptr_t g_class_0x6646b0[] = {  // class hierarchy
     0, 0, 1, S3RE_CLASS_DATA(0x6646a8),
 };
 extern const std::uintptr_t g_class_0x6646c0[] = {  // complete object locator
-    0, 0x0, 0x0, S3RE_CLASS_DATA(0x69f8a8), S3RE_CLASS_DATA(0x6646b0),
+    0, 0x0, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::net::CRequestType)),
+    S3RE_CLASS_DATA(0x6646b0),
 };
 extern const std::uintptr_t g_class_0x6646d8[] = {  // base class
     S3RE_CLASS_DATA(0x69f8e8), 0x1, 0x0, 0xffffffff, 0x0, 0x0,
@@ -8859,10 +8862,6 @@ std::uintptr_t g_class_0x69f640[] = {  // type descriptor .?AVCDrawer@priv@Menus
 std::uintptr_t g_class_0x69f870[] = {  // type descriptor .?AVCLMPlayerdata@priv@Dirk@@
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x504d4c43, 0x6579616c,
     0x74616472, 0x72704061, 0x44407669, 0x406b7269, 0x00000040,
-};
-std::uintptr_t g_class_0x69f8a8[] = {  // type descriptor .?AVCRequestType@@
-    reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x71655243, 0x74736575,
-    0x65707954, 0x00004040,
 };
 std::uintptr_t g_class_0x69f8e8[] = {  // type descriptor .?AVCEventFile@@
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x65764543, 0x6946746e,

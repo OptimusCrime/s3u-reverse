@@ -2,6 +2,8 @@
 
 // The records of the game's network protocol (Dirk\nethelp.cpp).
 
+#include "msvc6/virtual_class.h"
+
 #include <cstddef>
 #include <cstdint>
 
@@ -9,9 +11,16 @@ namespace s3re::game::net {
 
 #pragma pack(push, 1)
 
-// A request to send (or our announce that has not come back yet).
+// A request to send (or our announce that has not come back yet). A real
+// C++ virtual class (docs/virtual_classes_plan.md): its vtable 0x658570
+// has one slot, the deleting destructor 0x49d790 (re/classes.json).
 struct CRequestType {
-    std::uint32_t vtable;   // +0x00
+    S3RE_GAME_HEAP_OPERATORS
+    CRequestType(std::uint8_t* packet, std::uint32_t value);  // 0x49d760
+    CRequestType(std::uint32_t a, std::uint32_t b);           // 0x49d7b0, a key without a packet
+    virtual ~CRequestType() noexcept(false);                  // 0x49d7d0; slot 0: 0x49d790
+
+    // vptr                 // +0x00
     std::uint8_t* packet;   // +0x04 owned (operator delete in the destructor); bytes 4 and 5 are the key
     std::uint32_t byte4;    // +0x08 the packet's byte 4
     std::uint32_t byte5;    // +0x0c the packet's byte 5

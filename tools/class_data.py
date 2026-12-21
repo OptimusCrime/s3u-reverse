@@ -62,6 +62,7 @@ CPP_CLASSES = {
     "CPNGDecoder": ("::s3re::thirdparty::CPNGDecoder", "thirdparty/paintlib_layout.h"),
     "CPicDecoder": ("::s3re::thirdparty::CPicDecoder", "thirdparty/paintlib_layout.h"),
     "CTextException": ("::s3re::thirdparty::CTextException", "thirdparty/paintlib_layout.h"),
+    "CRequestType": ("::s3re::game::net::CRequestType", "game/net/net_help_layout.h"),
     "Dirk::CMapFile": ("::s3re::game::fileformats::CMapFile", "game/fileformats/map_file.h"),
 }
 

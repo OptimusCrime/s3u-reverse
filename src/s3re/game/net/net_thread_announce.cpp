@@ -273,7 +273,7 @@ bool MatchSentRequest(net::NetThread* self, net::NetThread* view, const std::uin
         missed = true;
         ++view->misses;
     }
-    framework::DestructorOf(request).DeletingDestructor(1);  // its scalar deleting destructor
+    delete request;  // slot 0, its scalar deleting destructor, with flags 1
     return missed;
 }
 

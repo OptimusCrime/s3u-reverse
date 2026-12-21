@@ -101,6 +101,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <new>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
@@ -249,39 +250,53 @@ std::uint32_t __fastcall CLMPlayerdata_Text(s3re::game::framework::CLMGeneric* s
 // The queue keys
 // ---------------------------------------------------------------------------
 
+namespace net {
+
+// The constructors (0x49d760, 0x49d7b0) and the destructor (0x49d7d0).
+CRequestType::CRequestType(std::uint8_t* packet, std::uint32_t value) {
+    S3RE_ORIGINAL_VTABLE(this, kCRequestType);
+    this->packet = packet;
+    byte4 = packet[4];
+    byte5 = packet[5];
+    this->value = value;
+}
+
+CRequestType::CRequestType(std::uint32_t a, std::uint32_t b) {
+    S3RE_ORIGINAL_VTABLE(this, kCRequestType);
+    packet = nullptr;
+    byte4 = a;
+    byte5 = b;
+}
+
+CRequestType::~CRequestType() noexcept(false) {
+    S3RE_ORIGINAL_VTABLE(this, kCRequestType);
+    byte4 = 0xffffffffu;
+    byte5 = 0xffffffffu;
+    msvc6::GameOperatorDelete(packet);
+}
+
+}  // namespace net
+
 // Purpose: Key of a received request packet (its bytes 4 and 5) with a value.
 net::CRequestType* __fastcall CRequestType_Construct(s3re::game::net::CRequestType* self, void*, std::uint8_t* packet,
                                                      std::uint32_t value) {
-    CRequestType* const key = self;
-    key->packet = packet;
-    key->byte4 = packet[4];
-    key->byte5 = packet[5];
-    key->value = value;
-    key->vtable = vtables::kCRequestType;
-    return self;
+    return ::new (self) CRequestType(packet, value);
 }
 
 // Purpose: Key without a packet, for looking a request up.
 net::CRequestType* __fastcall CRequestType_ConstructKey(s3re::game::net::CRequestType* self, void*, std::uint32_t a, std::uint32_t b) {
-    CRequestType* const key = self;
-    key->packet = nullptr;
-    key->byte4 = a;
-    key->byte5 = b;
-    key->vtable = vtables::kCRequestType;
-    return self;
+    return ::new (self) CRequestType(a, b);
 }
 
 // Purpose: Destructor: frees the packet.
 void __fastcall CRequestType_Destroy(s3re::game::net::CRequestType* self, void*) {
-    CRequestType* const key = self;
-    key->vtable = vtables::kCRequestType;
-    key->byte4 = 0xffffffffu;
-    key->byte5 = 0xffffffffu;
-    msvc6::GameOperatorDelete(key->packet);
+    self->CRequestType::~CRequestType();
 }
 
 net::CRequestType* __fastcall CRequestType_ScalarDeletingDestructor(s3re::game::net::CRequestType* self, void*, std::uint32_t flags) {
-    static_cast<net::CRequestType*>(self)->Destroy();  // ~CRequestType
+    // ~CRequestType through its S3.EXE address (hooked to CRequestType_Destroy),
+    // a call as in the original; its emulator spec probes that call.
+    self->Destroy();
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
     }

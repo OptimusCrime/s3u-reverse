@@ -356,7 +356,7 @@ Order:
 1. **Small roots outside CObject**, one hierarchy per batch or several
    small ones together: PaintLib (pilot done: CDataSource/CFileSource;
    batch vc2 done: CBmp/CAnyBmp, CPicDecoder/CPNGDecoder; batch vc3
-   done: the type descriptor rule of section 4 and CTextException), Dirk::CMapFile (batch vc4 done), CRequestType, the Lobby /
+   done: the type descriptor rule of section 4 and CTextException), Dirk::CMapFile (batch vc4 done), CRequestType (batch vc5 done), the Lobby /
    LobbyClient records, the AI's BLACK_BOARD_AGENT (11 subclasses), then
    Lobby::CLMGeneric (24 message classes). About 8-10 batches.
 2. **CObject's subtree (85 classes), via an intermediate step** (one
@@ -599,6 +599,47 @@ tests no longer stub CDataSource's constructor and destructor (section
   change.
 - Measure: virtual classes 7 -> 8 of 470; ordinary C++ 83.826 % -> 83.829 %
   (8515/10158 -> 8517/10160); views 520 -> 518 calls of 40 -> 39 functions.
+
+## Batch vc5 (2026-12-21): CRequestType
+
+- CRequestType (Dirk\nethelp.cpp; vtable 0x658570, one slot: the deleting
+  destructor 0x49d790) has its two constructors (0x49d760 with a packet,
+  0x49d7b0 a key without one) and `virtual ~CRequestType() noexcept(false)`
+  (0x49d7d0) as members (net_help_types.cpp); the hooked constructors are
+  placement new, the hooked destructor the qualified one. The three
+  `framework::DestructorOf(request).DeletingDestructor(1)` sites of the
+  network thread (announce, destroy, execute-to) are `delete request` (same
+  machine code: code_diff shows no change there).
+- **A hooked deleting destructor whose tests watch the destructor call
+  (added 2026-12-21).** First try: `CRequestType_ScalarDeletingDestructor`
+  with the qualified `self->CRequestType::~CRequestType()`, as the plan's
+  pattern says. The compiler inlines it, so the destructor is no longer a
+  call: the emulator spec (`callees={0x49d7d0: net_probe()}`) saw the
+  packet's operator delete that the original makes inside the probed
+  callee, and the in-process test NetHelpTypes_MatchOriginal failed
+  (`a.calls == b.calls`, "CRequestType deleting"). Both are right: the
+  original's deleting destructor *calls* ~CRequestType. Fix: the hooked
+  deleting destructor calls the destructor through its S3.EXE address
+  (`self->Destroy()`, the generated `S3RE_CALL` member, hooked to
+  CRequestType_Destroy), as msvc6/deleting_destructors.cpp does for
+  CMapFile; no recursion (the destructor hook is the qualified destructor).
+  Rule: where a spec or test probes the class's own destructor as a callee
+  of the deleting destructor, keep that call (dropping the probe would
+  compare less); section 1's qualified call is for the other cases.
+- Evidence: builds rc=0, no new warnings (no C4717); `inventory.py check` 0
+  errors. `code_diff.py` (against the reference before vc4): CRequestType_
+  Construct / _ConstructKey really changed (the vtable word is now stored
+  first, then the fields; same final bytes), _Destroy / _ScalarDeleting
+  Destructor only moved, new `??_E`. `select_checks.py`: lan (and save
+  from vc4). In-process (`ctp.sh` since vc4): 42 run, 42 passed (wanted
+  41; the first run had the failure above); by name DeletingDestructors,
+  CrtRtti, VtableTables, NetThreadDestroy 9/9. Emulator: `--changed`
+  first run CRequestType_Construct / _ConstructKey ok and the
+  ScalarDeletingDestructor mismatch above; after the fix by name with
+  `--full`: CRequestType_Construct, _ConstructKey, _Destroy,
+  _ScalarDeletingDestructor, 0 mismatches, all covered. No spec changed.
+- Measure: virtual classes 8 -> 9 of 470; ordinary C++ 83.829 % -> 83.834 %
+  (8517/10160 -> 8520/10163); views 518 -> 514 calls.
 
 ## Open questions for the user
 

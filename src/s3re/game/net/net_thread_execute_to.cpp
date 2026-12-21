@@ -65,7 +65,6 @@ constexpr std::uint32_t kRequestBytes = 0x14;
 constexpr std::uint32_t kLineRequest = 1420;
 constexpr std::uint32_t kFindSlot = 3;
 constexpr std::uint32_t kFindExact = 1;
-constexpr std::uint32_t kDeleting = 1;  // slot 0's flag
 
 // 0x46d482..0x46d56c: the local player's request for this entry dropped.
 void DropRequest(net::NetThread* view, const net::CAcknowledgeType* entry) {
@@ -87,16 +86,14 @@ void DropRequest(net::NetThread* view, const net::CAcknowledgeType* entry) {
         --requests.length;
         --requests.filled;
         if (request != nullptr) {
-            framework::DestructorOf(request).DeletingDestructor(kDeleting);
+            delete request;  // slot 0, the deleting destructor, with flags 1
             dropped = true;
         }
     }
     if (!dropped) {
         GameDebugLog(texts::kNetReq2Null);
     }
-    if (key != nullptr) {
-        framework::DestructorOf(key).DeletingDestructor(kDeleting);
-    }
+    delete key;  // slot 0, the deleting destructor, with flags 1
 }
 
 }  // namespace
