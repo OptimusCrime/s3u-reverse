@@ -105,7 +105,7 @@ void __fastcall CUpDown_SetValue(CUpDown* self, void* /*edx*/, std::int32_t valu
     }
     self->value = value;
     self->UpdateText();
-    ui::CFunctor* listener = self->listener;
+    ui::SenderCallback* listener = self->listener;
     if (listener != nullptr) {
         // The original passes 0 for a null up-down (dead: this is never null).
         listener->Invoke(self->Element());
@@ -259,7 +259,7 @@ void Prepare(test::Rng& rng) {
     g_setup.fakeVtable[0] = reinterpret_cast<std::uintptr_t>(&ListenerSlot0);
     g_setup.fakeListener[0] = reinterpret_cast<std::uintptr_t>(g_setup.fakeVtable);
     self->listener =
-        rng.Chance(1, 3) ? nullptr : reinterpret_cast<ui::CFunctor*>(g_setup.fakeListener);
+        rng.Chance(1, 3) ? nullptr : reinterpret_cast<ui::SenderCallback*>(g_setup.fakeListener);
     self->min = PickValue(rng);
     self->max = rng.Chance(1, 2) ? self->min + static_cast<std::int32_t>(rng.Below(20)) : PickValue(rng);
     self->value = rng.Chance(1, 2) ? self->min + static_cast<std::int32_t>(rng.Below(20)) - 2 : PickValue(rng);

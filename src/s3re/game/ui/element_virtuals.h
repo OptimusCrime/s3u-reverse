@@ -64,49 +64,4 @@ struct ControlVirtuals {
     virtual std::uint32_t SetEnabled(std::uint32_t enabled) = 0;  // +0x00
 };
 
-// What the controls notify: a functor {vtable, owner, member function}.
-struct FunctorVirtuals {
-    virtual std::uint32_t Invoke(CScreenElement* sender) = 0;  // +0x00
-};
-struct Functor2Virtuals {
-    virtual std::uint32_t Invoke(CScreenElement* sender, std::uint32_t value) = 0;  // +0x00
-};
-struct Functor3Virtuals {
-    virtual std::uint32_t Invoke(CScreenElement* sender, std::uint32_t line, std::uint32_t column) = 0;  // +0x00
-};
-
-// A member function bound to its dialog, as the controls notify it: the
-// original's CFunctor1/CFunctor2 templates (their slot 0 calls the member).
-#pragma pack(push, 1)
-// The owner is always a CControl (a dialog or a control: every class that
-// binds one derives from CGroupControl, whose CControl part is at +0); the
-// pointer to member counts from its vbptr (+4). The member function differs
-// in its parameters per functor class (CFunctor1/2, CListViewFunctor), so it
-// is kept as its code address, as S3RE_CODE gives it.
-struct CFunctor {
-    std::uint32_t vtable;      // 0x00
-    CControl* owner;           // 0x04 the dialog (or control)
-    std::uintptr_t handler;    // 0x08 its member function (code address)
-    std::int32_t this_delta;   // 0x0c the rest of the pointer to member: added to `this`
-    std::int32_t base_index;   // 0x10 and the offset into the vbtable
-    std::uint32_t unk14;       // 0x14 probably padding
-
-    void Bind(std::uint32_t functorVtable, CControl* dialog, std::uintptr_t member) {
-        vtable = functorVtable;
-        owner = dialog;
-        handler = member;
-        this_delta = 0;
-        base_index = 0;
-    }
-    std::uint32_t Invoke(CScreenElement* sender) { return reinterpret_cast<FunctorVirtuals*>(this)->Invoke(sender); }
-    std::uint32_t Invoke(CScreenElement* sender, std::uint32_t value) {
-        return reinterpret_cast<Functor2Virtuals*>(this)->Invoke(sender, value);
-    }
-    std::uint32_t Invoke(CScreenElement* sender, std::uint32_t line, std::uint32_t column) {
-        return reinterpret_cast<Functor3Virtuals*>(this)->Invoke(sender, line, column);
-    }
-};
-#pragma pack(pop)
-static_assert(sizeof(CFunctor) == 0x18);
-
 }  // namespace s3re::game::ui

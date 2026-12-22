@@ -54,6 +54,7 @@
 // mirrored (the members built so far stay undestroyed; the callees throw
 // only on fatal errors).
 
+#include "game/ui/logon_dialog_methods.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/graphics/gfx_layout.h"
@@ -81,6 +82,7 @@
 namespace s3re::game {
 msvc6::String* __fastcall Lobby_AskSerial(s3re::game::CLogonDialog* self, void*, msvc6::String* result);  // ui/lobby_serial_prompt.cpp
 void __fastcall Lobby_ForgetLogin(CLogonDialog* self, void*, std::uint32_t close);   // ui/lobby_serial_prompt.cpp
+void __fastcall Lobby_ShowMessage90159(CLogonDialog* self, void*, ui::CScreenElement* sender);  // ui/lobby_message_functor.cpp
 }  // namespace s3re::game
 
 namespace s3re::game::ui {
@@ -93,10 +95,6 @@ namespace lgd {
 S3RE_CODE_CONSTANT std::uint32_t kStringFromSubstr = S3RE_CODE(0x00408cc0, String_FromSubstrDefault);  // std::string(x, pos, n)
 S3RE_CODE_CONSTANT std::uint32_t kAskSerial = S3RE_CODE(0x00439540, Lobby_AskSerial);         // Lobby_AskSerial (string by value)
 S3RE_CODE_CONSTANT std::uint32_t kForgetLogin = S3RE_CODE(0x004399d0, Lobby_ForgetLogin);       // Lobby_ForgetLogin
-S3RE_CODE_CONSTANT std::uint32_t kLogOn = S3RE_CODE(0x0043a130, CLogonDialog_LogOn);             // CLogonDialog::LogOn (functor member)
-S3RE_CODE_CONSTANT std::uint32_t kMember439f30 = S3RE_CODE(0x00439f30, CLogonDialog_OnCancel);      // functor member (+0x548)
-S3RE_CODE_CONSTANT std::uint32_t kShowMessage90159 = S3RE_CODE(0x00439f40, Lobby_ShowMessage90159);  // Lobby_ShowMessage90159 (functor member, +0x560)
-S3RE_CODE_CONSTANT std::uint32_t kMember439c20 = S3RE_CODE(0x00439c20, CLogonDialog_OnPoll);      // functor member (+0x578)
 constexpr std::uint32_t kBackground = 0x20013;
 constexpr std::uint32_t kTextFlags = 0x24;
 constexpr std::uint32_t kButtonStyle = 0x20001;
@@ -174,10 +172,13 @@ s3re::game::CLogonDialog* __fastcall CLogonDialog_Construct(CLogonDialog* dialog
     dialog->remember_box.ConstructTextId(&rect, 0x9013cu, 1u, lgd::kButtonStyle, 1u);
 
     // 0x4390c6..0x439181: the functors and the vtables.
-    dialog->log_on_functor.Bind(vtables::kCLogonDialog_functor, dialog, lgd::kLogOn);
-    dialog->cancel_functor.Bind(vtables::kCLogonDialog_functor, dialog, lgd::kMember439f30);
-    dialog->edit_functor.Bind(vtables::kCLogonDialog_functor, dialog, lgd::kShowMessage90159);
-    dialog->poll_functor.Bind(vtables::kCLogonDialog_functor578, dialog, lgd::kMember439c20);
+    ::new (&dialog->log_on_functor)
+        ui::CFunctor1<ui::CScreenElement*, CLogonDialog>(dialog, S3RE_CALL(0x0043a130, CLogonDialog_LogOn));
+    ::new (&dialog->cancel_functor)
+        ui::CFunctor1<ui::CScreenElement*, CLogonDialog>(dialog, S3RE_CALL(0x00439f30, CLogonDialog_OnCancel));
+    ::new (&dialog->edit_functor)
+        ui::CFunctor1<ui::CScreenElement*, CLogonDialog>(dialog, S3RE_CALL(0x00439f40, Lobby_ShowMessage90159));
+    ::new (&dialog->poll_functor) ui::CDefaultFunctor<CLogonDialog>(dialog, S3RE_CALL(0x00439c20, CLogonDialog_OnPoll));
     StoreOwnVtables(dialog, vtables::kCLogonDialog, vtables::kCLogonDialog_group, vtables::kCLogonDialog_element);
 
     // 0x439184..0x4391e6: the edits' flags and lengths.

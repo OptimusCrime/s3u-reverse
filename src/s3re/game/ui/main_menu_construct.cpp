@@ -62,6 +62,7 @@
 // ~CStaticText 0x41c580) and the local strings (~string 0x401b60 or
 // _Tidy_free 0x401d20) as the map gives them. Ours the same in a __finally.
 
+#include "game/ui/main_menu_methods.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "game/ui/controls_layout.h"
@@ -116,6 +117,14 @@ void __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String 
 ui::CStaticText* __fastcall CStaticText_Construct(s3re::game::ui::CStaticText* self, void*, const RECT* rect, const msvc6::String* text,
                                        std::uint32_t font);
 // ui/ui_text_button_text.cpp
+// ai/ai_constant_slots.cpp
+void __cdecl NoOp_ret4();
+
+// Purpose: The handler of the main menu's quit button: nothing (the button's
+// result ends the menu): NoOp_ret4 (0x582530) under this type (S3RE_FOLDED,
+// game/call.h).
+void __fastcall CMainMenu_OnQuitButton(CMainMenu* /*self*/, void* /*edx*/, ui::CScreenElement* /*sender*/) {}
+S3RE_FOLDED(0x00582530, NoOp_ret4, CMainMenu_OnQuitButton);
 
 namespace {
 
@@ -156,17 +165,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kGfxGroup61 = S3RE_CODE(0x00413be0, GameConfig
 S3RE_CODE_CONSTANT std::uintptr_t kConfigByte15A = S3RE_CODE(0x00414020, GameConfig_Byte15A);        // GameConfig::Byte15A
 S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);        // std::string::~string
 S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);       // std::string::_Tidy(true)
-
-// The handlers of the member functors.
-S3RE_CODE_CONSTANT std::uint32_t kOnTutorial = S3RE_CODE(0x004753c0, CMainMenu_OnTutorialButton);
-S3RE_CODE_CONSTANT std::uint32_t kOnCampaign = S3RE_CODE(0x00475a20, CMainMenu_OnCampaignButton);
-S3RE_CODE_CONSTANT std::uint32_t kOnOption = S3RE_CODE(0x00475640, CMainMenu_OnOptionButton);
-S3RE_CODE_CONSTANT std::uint32_t kOnHelp = S3RE_CODE(0x004763c0, CMainMenu_OnHelpButton);
-S3RE_CODE_CONSTANT std::uint32_t kOnCredits = S3RE_CODE(0x00476770, CMainMenu_OnCredits);
-S3RE_CODE_CONSTANT std::uint32_t kOnSinglePlayer = S3RE_CODE(0x00475e40, CMainMenu_OnSinglePlayerButton);
-S3RE_CODE_CONSTANT std::uint32_t kOnLan = S3RE_CODE(0x00475e70, CMainMenu_OnLanButton);
-S3RE_CODE_CONSTANT std::uint32_t kOn4760b0 = S3RE_CODE(0x004760b0, CMainMenu_OnInternetButton);
-S3RE_CODE_CONSTANT std::uint32_t kNoOp = S3RE_CODE(0x00582530, NoOp_ret4);  // NoOp_ret4
 
 constexpr std::size_t kElementVbPtr = 0x04;
 constexpr std::size_t kDialogEnd = offsetof(CMainMenu, graphics);
@@ -432,15 +430,24 @@ s3re::game::CMainMenu* __fastcall CMainMenu_Construct(CMainMenu* dialog, void*, 
         state = 27;
         DestroyInline(&frame.text2, state, 26);
 
-        dialog->tutorial_functor.Bind(vtables::kCMainMenuFunctor, dialog, kOnTutorial);
-        dialog->campaign_functor.Bind(vtables::kCMainMenuFunctor, dialog, kOnCampaign);
-        dialog->option_functor.Bind(vtables::kCMainMenuFunctor, dialog, kOnOption);
-        dialog->help_functor.Bind(vtables::kCMainMenuFunctor, dialog, kOnHelp);
-        dialog->credits_functor.Bind(vtables::kCMainMenuFunctor, dialog, kOnCredits);
-        dialog->single_player_functor.Bind(vtables::kCMainMenuFunctor, dialog, kOnSinglePlayer);
-        dialog->lan_functor.Bind(vtables::kCMainMenuFunctor, dialog, kOnLan);
-        dialog->internet_functor.Bind(vtables::kCMainMenuFunctor, dialog, kOn4760b0);
-        dialog->quit_functor.Bind(vtables::kCMainMenuFunctor, dialog, kNoOp);
+        ::new (&dialog->tutorial_functor)
+            ui::CDefaultFunctor<CMainMenu>(dialog, S3RE_CALL(0x004753c0, CMainMenu_OnTutorialButton));
+        ::new (&dialog->campaign_functor)
+            ui::CDefaultFunctor<CMainMenu>(dialog, S3RE_CALL(0x00475a20, CMainMenu_OnCampaignButton));
+        ::new (&dialog->option_functor)
+            ui::CDefaultFunctor<CMainMenu>(dialog, S3RE_CALL(0x00475640, CMainMenu_OnOptionButton));
+        ::new (&dialog->help_functor)
+            ui::CDefaultFunctor<CMainMenu>(dialog, S3RE_CALL(0x004763c0, CMainMenu_OnHelpButton));
+        ::new (&dialog->credits_functor)
+            ui::CDefaultFunctor<CMainMenu>(dialog, S3RE_CALL(0x00476770, CMainMenu_OnCredits));
+        ::new (&dialog->single_player_functor)
+            ui::CDefaultFunctor<CMainMenu>(dialog, S3RE_CALL(0x00475e40, CMainMenu_OnSinglePlayerButton));
+        ::new (&dialog->lan_functor)
+            ui::CDefaultFunctor<CMainMenu>(dialog, S3RE_CALL(0x00475e70, CMainMenu_OnLanButton));
+        ::new (&dialog->internet_functor)
+            ui::CDefaultFunctor<CMainMenu>(dialog, S3RE_CALL(0x004760b0, CMainMenu_OnInternetButton));
+        ::new (&dialog->quit_functor)
+            ui::CDefaultFunctor<CMainMenu>(dialog, S3RE_CALL(0x00582530, CMainMenu_OnQuitButton));
         StoreOwnVtables(dialog, vtables::kCMainMenu, vtables::kCMainMenu_group,
                         vtables::kCMainMenu_element);
 

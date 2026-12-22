@@ -17,6 +17,8 @@ namespace s3re::game {
 struct CDrawer;
 struct CDropdown;
 struct CGameData;
+struct CGameSetupDialog;
+struct CLobbyDialog;
 struct CLobbyManager;
 struct CLogicThread;
 struct CSiedlerMainWindowFields;
@@ -175,8 +177,14 @@ struct CSoundData;
 
 namespace s3re::game::ui {
 struct CControl;
-struct CFunctor;
+template <typename Sender, typename Owner>
+struct CFunctor1;
+template <typename Sender, typename Value, typename Owner>
+struct CFunctor2;
 struct CGroupControl;
+struct CListView;
+template <typename Owner>
+struct CListViewFunctor;
 struct CScreenElement;
 struct CScreenGroup;
 struct CStaticSurface;
@@ -264,7 +272,7 @@ std::uint32_t __fastcall CScreenElement_PostMessage(s3re::game::ui::CScreenEleme
 std::uint32_t __fastcall CScreenGroup_AddChild(s3re::game::ui::CScreenGroup* self, void*, s3re::game::ui::CScreenElement* child);  // 0x416f10 game/ui/ui_group_children.cpp
 std::uint32_t __fastcall CScreenGroup_RemoveChild(s3re::game::ui::CScreenGroup* self, void*, s3re::game::ui::CScreenElement* child);  // 0x416fe0 game/ui/ui_group_children.cpp
 std::uint32_t __fastcall WCValListBase_CGameThread_DestroyLink(s3re::watcom::IsvSList* self, void*, s3re::watcom::SLink* link);  // 0x5b7ff0 game/framework/win32_app_destructors.cpp
-void __stdcall WCIsvSListBase_ListDelete(std::uint32_t link);  // 0x428300 game/ui/ui_control_members.cpp
+void __stdcall WCIsvSListBase_ListDelete(s3re::watcom::SLink* link);  // 0x428300 game/ui/ui_control_members.cpp
 std::uint32_t __fastcall CControl_SetEnabled(s3re::game::ui::CControl* self, void*, std::uint32_t enabled);  // 0x418810 game/ui/ui_control_members.cpp
 void __fastcall CGroupControl_SetEnabled(s3re::game::ui::CGroupControl* self, void*, std::uint32_t enabled);  // 0x41a680 game/ui/ui_dialog_focus.cpp
 std::int32_t __fastcall CStaticText_Draw(s3re::game::ui::CStaticText* self, void*, s3re::game::framework::CSurface* surface, const RECT* clip, std::uint32_t);  // 0x41ca70 game/ui/ui_text_draws.cpp
@@ -272,7 +280,7 @@ std::uint32_t __fastcall CStaticImage_Draw(s3re::game::ui::CScreenElement* self,
 std::uint32_t __fastcall CStaticFrame_Draw(s3re::game::ui::CScreenElement* self, void*, s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);  // 0x41d9e0 game/ui/ui_image_draws.cpp
 std::uint32_t __fastcall CStaticColorIndexedFrame_Draw(s3re::game::ui::CScreenElement* self, void*, s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);  // 0x41dbe0 game/ui/ui_image_draws.cpp
 std::uint32_t __fastcall CStaticSurface_Draw(s3re::game::ui::CStaticSurface* self, void*, s3re::game::framework::CSurface* surface, const RECT*, std::uint32_t);  // 0x41df40 game/ui/ui_gdi_members.cpp
-std::uint32_t __fastcall CFunctor2_Invoke(const s3re::game::ui::CFunctor* self, void*, std::uint32_t a, std::uint32_t b);  // 0x4281a0 game/ui/ui_dialog_setters.cpp
+std::uint32_t __fastcall CFunctor2_Invoke(s3re::game::ui::CFunctor2<s3re::game::ui::CScreenElement*, std::int32_t, s3re::game::ui::CListView>* self, void*, s3re::game::ui::CScreenElement* sender, std::int32_t value);  // 0x4281a0 game/ui/ui_dialog_setters.cpp
 std::uint32_t __fastcall CDropdown_SetEnabled(s3re::game::CDropdown* self, void*, std::uint32_t enabled);  // 0x422460 game/ui/ui_dialog_setters.cpp
 std::uint32_t __fastcall SkipListUInt_DestroyNode(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t node, std::uint32_t level);  // 0x4a8f10 game/net/net_session_small.cpp
 std::uint32_t __fastcall WCSkipListBase_insert(s3re::watcom::SkipNonTempBase* self, void*, const std::uint32_t* item);  // 0x428180 game/ui/ui_dialog_setters.cpp
@@ -367,7 +375,7 @@ std::uint32_t __fastcall CNetSession_OnDeletePlayer(s3re::game::net::NetSession*
 void __fastcall CNetSession_BecomeHost(s3re::game::net::NetSession* self, void*, std::uint32_t);  // 0x470b40 game/net/net_session_become_host.cpp
 std::uint32_t __fastcall CNetSession_SetPlayerData(s3re::game::net::NetSession* self, void*, const s3re::game::framework::CPlayer* player);  // 0x470aa0 game/net/net_session_small.cpp
 std::uint32_t __fastcall CNetSession_vf11(s3re::game::net::NetSession* self, void*, std::uint32_t);  // 0x470b10 game/net/net_small.cpp
-std::uint32_t __fastcall CListViewFunctor_Invoke(const s3re::game::ui::CFunctor* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // 0x499120 game/ui/list_view_functor.cpp
+std::uint32_t __fastcall CListViewFunctor_Invoke(s3re::game::ui::CListViewFunctor<s3re::game::CGameSetupDialog>* self, void*, s3re::game::ui::CScreenElement* sender, std::int32_t line, std::int32_t column);  // 0x499120 game/ui/list_view_functor.cpp
 s3re::game::menus::CDrawThread* __fastcall MenuDrawThread_ScalarDeletingDestructor(s3re::game::framework::CWin32Handle* part, void*, std::uint32_t flags);  // 0x493110 game/ui/menu_thread_members.cpp
 void __fastcall MenuDrawThread_OnStart(s3re::game::menus::CDrawThread* self, void*);  // 0x4932e0 game/ui/menu_thread_start.cpp
 void __fastcall MenuDrawThread_OnExit(s3re::game::menus::CDrawThread* self, void*);  // 0x493750 game/ui/menu_thread_members.cpp
@@ -1520,7 +1528,7 @@ std::uint32_t __stdcall BoolListEquivalent(const std::uint8_t* a, const std::uin
 std::uint32_t __fastcall OrderedFind_499da0(s3re::watcom::VectorBase* self, void*, const void* element, std::int32_t, std::int32_t* index);  // 0x499da0 watcom/sorted_find.cpp
 std::uint32_t __fastcall ValListDelete_429000(s3re::watcom::IsvSList* self, void*, s3re::watcom::SLink* link);  // 0x429000 watcom/list_deleters.cpp
 std::uint32_t __stdcall MessageListEquivalent(const void* a, const void* b);  // 0x427fa0 watcom/vector_callbacks.cpp
-std::uint32_t __fastcall LobbyCFunctor1_Invoke(const s3re::game::ui::CFunctor* self, void*, std::uint32_t argument);  // 0x44cd00 watcom/lobby_record_vectors.cpp
+std::uint32_t __fastcall LobbyCFunctor1_Invoke(s3re::game::ui::CFunctor1<s3re::game::ui::CScreenElement*, s3re::game::CLobbyDialog>* self, void*, s3re::game::ui::CScreenElement* sender);  // 0x44cd00 watcom/lobby_record_vectors.cpp
 std::uint32_t __stdcall SkipDictKeyEqual_4a6b00(const s3re::watcom::SkipLinks* node, const std::uint32_t* key);  // 0x4a6b00 watcom/vector_callbacks.cpp
 std::uint32_t __stdcall SkipDictKeyLess_428100(const s3re::watcom::SkipLinks* node, const std::int32_t* key);  // 0x428100 watcom/vector_callbacks.cpp
 s3re::watcom::SkipLinks* __fastcall SkipNewNode_4a6d40(s3re::watcom::SkipNonTempBase* self, void* edx, const s3re::watcom::KeyValue<std::uint32_t>* pair, std::int32_t level);  // 0x4a6d40 watcom/skiplist_nodes2.cpp

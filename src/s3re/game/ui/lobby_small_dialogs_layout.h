@@ -50,10 +50,10 @@ struct CLogonDialog : ui::CDialog {
     ui::WithElement<ui::CTextButton> cancel_button;  // 0x0404
     ui::WithElement<ui::CTextButton> remember_box;  // 0x0498
     std::uint8_t unk052c[0x4];
-    ui::CFunctor log_on_functor;  // 0x0530
-    ui::CFunctor cancel_functor;  // 0x0548
-    ui::CFunctor edit_functor;  // 0x0560
-    ui::CFunctor poll_functor;  // 0x0578
+    ui::CFunctor1<ui::CScreenElement*, CLogonDialog> log_on_functor;  // 0x0530
+    ui::CFunctor1<ui::CScreenElement*, CLogonDialog> cancel_functor;  // 0x0548
+    ui::CFunctor1<ui::CScreenElement*, CLogonDialog> edit_functor;  // 0x0560
+    ui::CDefaultFunctor<CLogonDialog> poll_functor;  // 0x0578
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::CLogonDialog* Construct(s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, std::uint32_t unkCC, std::uint32_t prefill, const s3re::msvc6::String* name, const s3re::msvc6::String* password, std::uint32_t remember, std::uint32_t mostDerived);
@@ -89,8 +89,8 @@ struct CLogonStatusDialog : ui::CDialog {
     ui::CStaticText status_text;  // 0x0114
     ui::WithElement<ui::CTextButton> cancel_button;  // 0x0158
     std::uint8_t unk01ec[0x4];
-    ui::CFunctor poll_functor;  // 0x01f0
-    ui::CFunctor cancel_functor;  // 0x0208
+    ui::CDefaultFunctor<CLogonStatusDialog> poll_functor;  // 0x01f0
+    ui::CDefaultFunctor<CLogonStatusDialog> cancel_functor;  // 0x0208
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Close(std::uint32_t command);
@@ -113,8 +113,8 @@ struct CDownloadDialog : ui::CDialog {
     s3re::game::menus::CFTPThread* thread;  // 0x00cc
     s3re::game::ui::CStaticText* text;  // 0x00d0
     s3re::game::ui::CTextButton* button;  // 0x00d4
-    ui::CFunctor poll_functor;  // 0x00d8
-    ui::CFunctor cancel_functor;  // 0x00f0
+    ui::CFunctor1<ui::CScreenElement*, CDownloadDialog> poll_functor;  // 0x00d8
+    ui::CFunctor1<ui::CScreenElement*, CDownloadDialog> cancel_functor;  // 0x00f0
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Cancel(std::uint32_t arg2);
@@ -138,7 +138,7 @@ struct CCreatePlayerDialog : ui::CDialog {
     ui::WithElement<ui::CTextButton> ok_button;  // 0x0344
     ui::WithElement<ui::CTextButton> cancel_button;  // 0x03d8
     std::uint8_t unk046c[0x4];
-    ui::CFunctor ok_functor;  // 0x0470
+    ui::CDefaultFunctor<CCreatePlayerDialog> ok_functor;  // 0x0470
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::CCreatePlayerDialog* Construct(s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* owner, std::uint32_t mostDerived);
@@ -168,8 +168,8 @@ struct CCreateGroupDialog : ui::CDialog {
     ui::WithElement<ui::CTextButton> ok_button;  // 0x0344
     ui::WithElement<ui::CTextButton> cancel_button;  // 0x03d8
     ui::WithElement<ui::CTextButton> third_button;  // 0x046c
-    ui::CFunctor ok_functor;  // 0x0500
-    ui::CFunctor third_functor;  // 0x0518
+    ui::CDefaultFunctor<CCreateGroupDialog> ok_functor;  // 0x0500
+    ui::CDefaultFunctor<CCreateGroupDialog> third_functor;  // 0x0518
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::CCreateGroupDialog* Construct(s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* owner, std::uint32_t mostDerived);

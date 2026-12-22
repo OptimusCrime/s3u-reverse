@@ -286,7 +286,7 @@ void __fastcall CListView_SetSelection(ui::CListView* self, void*, std::uint32_t
             }
         }
     }
-    ui::CFunctor* const listener = self->selection_listener;
+    ui::IndexCallback* const listener = self->selection_listener;
     if (listener != nullptr) {
         listener->Invoke(self->Element(), static_cast<std::uint32_t>(self->selection));
     }
@@ -308,7 +308,7 @@ void __fastcall CListView_OnCellClicked(ui::CListView* self, void*, ui::CScreenE
             break;
         }
     }
-    ui::CFunctor* const listener = self->cell_listener;
+    ui::CellCallback* const listener = self->cell_listener;
     if (listener != nullptr) {
         listener->Invoke(self->Element(), line, column);
     }
@@ -385,7 +385,7 @@ std::uint32_t __fastcall CListView_OnMessage13(ui::ElementThis<ui::CListView>* e
     }
     const std::uint32_t line = LineAt(self, y);
     if (line >= self->lines.length) {
-        ui::CFunctor* const listener = self->activate_listener;
+        ui::IndexCallback* const listener = self->activate_listener;
         if (listener != nullptr) {
             listener->Invoke(self->Element(), kNoLine);
         }
@@ -408,7 +408,7 @@ std::uint32_t __fastcall CListView_OnMessage13(ui::ElementThis<ui::CListView>* e
     if (column < self->columns.length) {
         result = IsStaticColumn(self, column);
     }
-    ui::CFunctor* const listener = self->activate_listener;
+    ui::IndexCallback* const listener = self->activate_listener;
     if (listener != nullptr) {
         listener->Invoke(self->Element(), line);
     }

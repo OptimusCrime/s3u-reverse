@@ -46,15 +46,15 @@ struct CMainMenu : ui::CDialog {
     ui::WithElement<ui::CTextButton> quit_button;  // 0x0724 result 1
     ui::WithElement<ui::CTextButton> load_game_button;  // 0x07b8 result 22
     ui::CStaticText version_text;  // 0x084c
-    ui::CFunctor tutorial_functor;  // 0x0890
-    ui::CFunctor campaign_functor;  // 0x08a8
-    ui::CFunctor option_functor;  // 0x08c0
-    ui::CFunctor help_functor;  // 0x08d8
-    ui::CFunctor credits_functor;  // 0x08f0
-    ui::CFunctor single_player_functor;  // 0x0908
-    ui::CFunctor lan_functor;  // 0x0920
-    ui::CFunctor internet_functor;  // 0x0938
-    ui::CFunctor quit_functor;  // 0x0950
+    ui::CDefaultFunctor<CMainMenu> tutorial_functor;  // 0x0890
+    ui::CDefaultFunctor<CMainMenu> campaign_functor;  // 0x08a8
+    ui::CDefaultFunctor<CMainMenu> option_functor;  // 0x08c0
+    ui::CDefaultFunctor<CMainMenu> help_functor;  // 0x08d8
+    ui::CDefaultFunctor<CMainMenu> credits_functor;  // 0x08f0
+    ui::CDefaultFunctor<CMainMenu> single_player_functor;  // 0x0908
+    ui::CDefaultFunctor<CMainMenu> lan_functor;  // 0x0920
+    ui::CDefaultFunctor<CMainMenu> internet_functor;  // 0x0938
+    ui::CDefaultFunctor<CMainMenu> quit_functor;  // 0x0950
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t CheckSerialNumber();
@@ -153,7 +153,7 @@ struct CCampaignDialog : ui::CDialog {
     ui::WithElement<ui::CTextButton> start_button;  // 0x09a4
     ui::WithElement<ui::CTextButton> back_button;  // 0x0a38 result 1
     std::uint8_t unk0acc[0x4];
-    ui::CFunctor start_functor;  // 0x0ad0
+    ui::CDefaultFunctor<CCampaignDialog> start_functor;  // 0x0ad0
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::CCampaignDialog* Construct(s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, std::int32_t mission, std::uint32_t mostDerived);
@@ -240,7 +240,7 @@ struct CMessageBox : ui::CDialog {
     s3re::game::ui::CTextButton* cancel_button;  // 0x00cc
     s3re::game::ui::CEditControl* input_field;  // 0x00d0 null: no input field
     std::uint8_t unk00d4[0x4];
-    ui::CFunctor ok_functor;  // 0x00d8
+    ui::CFunctor1<ui::CScreenElement*, CMessageBox> ok_functor;  // 0x00d8
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::CMessageBox* Construct(s3re::game::gfx::CGraphicsData* graphics, const s3re::msvc6::String* title, s3re::msvc6::String* text, std::uint32_t flags, std::uint32_t mostDerived);

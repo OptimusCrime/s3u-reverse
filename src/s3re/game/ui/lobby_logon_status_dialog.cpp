@@ -47,6 +47,7 @@
 // the shared data's lock (~CLock, EH state 7): the members built so far
 // stay undestroyed (the callees throw only on fatal errors).
 
+#include "game/ui/logon_status_dialog_methods.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/framework/framework_layout.h"
@@ -95,8 +96,6 @@ using msvc6::String;
 namespace lsd {
 S3RE_CODE_CONSTANT std::uint32_t kBareVector = S3RE_CODE(0x00428c10, BareVectorConstructor_428c10);        // WCBareVectorBase<String>(capacity)
 constexpr std::uint32_t kStaticSetText = 0x0041c810;     // CStaticText::SetText(string by value)
-S3RE_CODE_CONSTANT std::uint32_t kOnPoll = S3RE_CODE(0x0043adb0, CLogonStatusDialog_OnPoll);            // CLogonStatusDialog::OnPoll (the poll functor's member)
-S3RE_CODE_CONSTANT std::uint32_t kCloseOne = S3RE_CODE(0x0043ada0, CLogonStatusDialog_OnCancel);          // Close(1) (the Cancel functor's member)
 constexpr std::uint32_t kBackground = 0x20010;
 constexpr std::uint32_t kVectorCapacity = 10;
 constexpr std::uint32_t kVectorGrow = 5;
@@ -177,8 +176,10 @@ s3re::game::CLogonStatusDialog* __fastcall CLogonStatusDialog_Construct(CLogonSt
                                           lsd::kButtonStyle, 1);
 
     // 0x43a765..0x43a7f3: the two functors, the vtables, the actions.
-    dialog->poll_functor.Bind(vtables::kCLogonStatusDialog_functor, dialog, lsd::kOnPoll);
-    dialog->cancel_functor.Bind(vtables::kCLogonStatusDialog_functor, dialog, lsd::kCloseOne);
+    ::new (&dialog->poll_functor)
+        ui::CDefaultFunctor<CLogonStatusDialog>(dialog, S3RE_CALL(0x0043adb0, CLogonStatusDialog_OnPoll));
+    ::new (&dialog->cancel_functor)
+        ui::CDefaultFunctor<CLogonStatusDialog>(dialog, S3RE_CALL(0x0043ada0, CLogonStatusDialog_OnCancel));
     StoreOwnVtables(dialog, vtables::kCLogonStatusDialog, vtables::kCLogonStatusDialog_group, vtables::kCLogonStatusDialog_element);
     dialog->cancel_button.click_functor = &dialog->cancel_functor;
     dialog->cancel_button.timer_functor = &dialog->poll_functor;

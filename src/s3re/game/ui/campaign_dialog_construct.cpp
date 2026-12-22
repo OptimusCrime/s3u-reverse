@@ -51,6 +51,7 @@
 // or _Tidy_free 0x401d20 as the map gives them. Ours the same in a
 // __finally.
 
+#include "game/ui/campaign_dialog_methods.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/dialog_builder.h"
@@ -146,7 +147,6 @@ constexpr std::uintptr_t kPlayBriefingAudio = 0x004977c0;  // Menus::PlayBriefin
 constexpr std::uintptr_t kSetCampaignId = 0x00413f20;      // GameConfig::SetCampaignId
 S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);      // std::string::~string
 S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);     // std::string::_Tidy(true)
-S3RE_CODE_CONSTANT std::uint32_t kOnStartMission = S3RE_CODE(0x00479a30, CCampaignDialog_OnStartMission);      // CCampaignDialog::OnStartMission (functor target)
 
 constexpr std::size_t kElementVbPtr = 0x04;
 constexpr std::size_t kDialogEnd = offsetof(CCampaignDialog, graphics);
@@ -375,7 +375,8 @@ s3re::game::CCampaignDialog* __fastcall CCampaignDialog_Construct(CCampaignDialo
         state = 5;
         dialog->back_button.ConstructTextId(layout.At(140, 139, 165, 145), kBackText, 0, kButtonStyle, 1);
         state = 6;
-        dialog->start_functor.Bind(vtables::kCampaignDefaultFunctor, dialog, kOnStartMission);
+        ::new (&dialog->start_functor)
+            ui::CDefaultFunctor<CCampaignDialog>(dialog, S3RE_CALL(0x00479a30, CCampaignDialog_OnStartMission));
         StoreOwnVtables(dialog, vtables::kCCampaignDialog, vtables::kCCampaignDialog_group,
                         vtables::kCCampaignDialog_element);
 

@@ -339,7 +339,7 @@ TYPES = {"menus::CNetThread": "s3re::game::menus::CNetThread", "CGameThread": "s
          "WrappedPos": "s3re::game::ai::WrappedPos", "DirkPlayer": "s3re::game::DirkPlayer", "CSiedlerMainWindowFields": "s3re::game::CSiedlerMainWindowFields",
          "framework::Win32Handle": "s3re::game::framework::Win32Handle", "GameSettings": "s3re::game::GameSettings",
          "ListColumn": "s3re::game::ListColumn", "ListLine": "s3re::game::ListLine",
-         "CEditControl": "s3re::game::ui::CEditControl", "CFunctor": "s3re::game::ui::CFunctor", "CStaticText": "s3re::game::ui::CStaticText",
+         "CEditControl": "s3re::game::ui::CEditControl", "CellCallback": "s3re::game::ui::CellCallback", "CStaticText": "s3re::game::ui::CStaticText",
          "CImageButton": "s3re::game::ui::CImageButton", "CUpDown": "s3re::game::CUpDown",
          "CStaticImage": "s3re::game::ui::CStaticImage", "CStaticFrame": "s3re::game::ui::CStaticFrame",
          "CStaticColorIndexedFrame": "s3re::game::ui::CStaticColorIndexedFrame",
