@@ -20,6 +20,7 @@
 #include "test/difftest.h"
 #include "msvc6/throw.h"
 #include "msvc6/format.h"
+#include "thirdparty/png_struct.h"
 
 #include <windows.h>
 
@@ -45,14 +46,6 @@ namespace {
 
 using game::g_paintlibTraceFile;
 using game::g_paintlibTraceLevel;
-
-using SprintfFn = int(__cdecl*)(char* buffer, const char* format, ...);
-using ExceptionConstructFn = void*(__fastcall*)(void* self, void* edx, std::int32_t code, const char* text);
-using ThrowFn = void(__stdcall*)(void* object, const void* throwInfo);
-
-const auto CrtSprintf = reinterpret_cast<SprintfFn>(0x0061f27e);
-const auto CTextExceptionConstruct = reinterpret_cast<ExceptionConstructFn>(0x005a4230);
-const auto CxxThrowException = reinterpret_cast<ThrowFn>(0x0061f027);
 
 struct CTextExceptionObject {
     std::uint32_t vtable;
@@ -99,7 +92,7 @@ constexpr std::uintptr_t kRaiseError = 0x005a4c40;  // CPicDecoder::raiseError (
 
 // Purpose: libpng's error function for the PNG decoder: reports a broken
 // PNG (e.g. the lobby's banner) as a PaintLib exception.
-void __cdecl CPNGDecoder_PngError(void*, const char* message) {
+void __cdecl CPNGDecoder_PngError(PngStruct*, const char* message) {
     S3RE_CALL(kRaiseError, CPicDecoder_raiseError)(kPngErrorCode, message);
 }
 
@@ -222,6 +215,14 @@ bool CompareRaise(test::Context& ctx, RaiseErrorFn original, RaiseErrorFn ours, 
     g_paintlibTraceLevel = savedLevel;
     return same;
 }
+
+using SprintfFn = int(__cdecl*)(char* buffer, const char* format, ...);
+using ExceptionConstructFn = void*(__fastcall*)(void* self, void* edx, std::int32_t code, const char* text);
+using ThrowFn = void(__stdcall*)(void* object, const void* throwInfo);
+
+const auto CrtSprintf = reinterpret_cast<SprintfFn>(0x0061f27e);
+const auto CTextExceptionConstruct = reinterpret_cast<ExceptionConstructFn>(0x005a4230);
+const auto CxxThrowException = reinterpret_cast<ThrowFn>(0x0061f027);
 
 // Wrong: traces only above level 0.
 void __cdecl WrongRaiseError(std::int32_t code, const char* text) {

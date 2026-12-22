@@ -493,6 +493,7 @@ TYPES = {"menus::CNetThread": "s3re::game::menus::CNetThread", "CGameThread": "s
          "DirectPlayName": "s3re::game::framework::DirectPlayName",
          "ClipRect": "s3re::game::gfx::ClipRect",
          "SkipNonTempBase": "s3re::watcom::SkipNonTempBase",
+         "SkipLinks": "s3re::watcom::SkipLinks",
          "CMessagedThread": "s3re::game::framework::CMessagedThread",
          "IsvSList": "s3re::watcom::IsvSList",
          "IsvSListIter": "s3re::watcom::IsvSListIter",

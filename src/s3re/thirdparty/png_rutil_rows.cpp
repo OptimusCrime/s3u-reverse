@@ -25,10 +25,10 @@
 #include "game/texts.h"
 #include "hooks.h"
 #include "test/difftest.h"
+#include "thirdparty/inlined_memcpy.h"
 #include "thirdparty/png_calls.h"
 #include "thirdparty/png_struct.h"
 
-#include <intrin.h>
 
 #include <algorithm>
 #include <cstdint>
@@ -81,12 +81,6 @@ constexpr std::int32_t kZStreamEnd = 1;
 
 void Error(PngStruct* png, const char* message) {
     S3RE_CALL(calls::kPngError, png_error)(png, message);
-}
-
-// memcpy as MSVC 6 inlines it: rep movsd, then rep movsb.
-void CopyBytes(std::uint8_t* dst, const std::uint8_t* src, std::uint32_t count) {
-    __movsd(reinterpret_cast<unsigned long*>(dst), reinterpret_cast<const unsigned long*>(src), count / 4);
-    __movsb(dst + (count & ~3u), src + (count & ~3u), count % 4);
 }
 
 std::uint32_t BytesPerPixel(std::uint8_t pixelDepth) {
@@ -518,7 +512,7 @@ void CompareRowHelpers(test::Context& ctx, const RowsFunctions& candidate, int c
         if (ctx.rng().Chance(1, 2)) {
             transformations |= kPngPackswap;
         }
-        a->png.error_fn = reinterpret_cast<void*>(&RowsTestError);
+        a->png.error_fn = &RowsTestError;
         a->png.transformations = transformations;
         a->info.pixel_depth = depth;
         if (op == 0) {

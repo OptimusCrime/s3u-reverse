@@ -61,6 +61,7 @@
 
 #include "msvc6/allocator_byte.h"
 #include "watcom/ptr_vector.h"
+#include "watcom/skip_list.h"
 #include "watcom/vector_base.h"
 
 #include "game/call.h"
@@ -88,7 +89,7 @@ void GameDelete(void* block) {
 }
 
 String* Entries(PtrVector* self) {
-    return reinterpret_cast<String*>(self->data);
+    return static_cast<String*>(self->data);
 }
 
 }  // namespace
@@ -109,7 +110,7 @@ std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void* /*edx*/, std
             return 0;  // (the original calls the empty error hook 0x59f200 here)
         }
         for (std::int32_t i = 0; i < keep; ++i) {
-            auto* to = reinterpret_cast<String*>(reinterpret_cast<std::uintptr_t>(block) + 16u * i);
+            String* const to = block + i;
             if (to != nullptr) {
                 to->allocator = static_cast<std::uint8_t>(n);
                 msvc6::detail::Clear(to);
@@ -160,26 +161,19 @@ std::uint32_t __fastcall StringVectorDestructor_414770(VectorBase* self, void*) 
 }
 // (0x4583d0 destroys the vector at +4 of its object: an object's member
 // destructor that is only this.)
-std::uint32_t __fastcall StringVectorDestructor_4583d0(VectorBase* self, void*) {
-    return DestroyStringVector(reinterpret_cast<VectorBase*>(reinterpret_cast<std::uintptr_t>(self) + 4));
+std::uint32_t __fastcall StringVectorDestructor_4583d0(s3re::watcom::KeyValue<s3re::watcom::VectorBase>* self, void*) {
+    return DestroyStringVector(&self->value);
 }
 // (0x459550 is the same for the menus' dictionary pairs <key, vector of
 // strings>: the pair's destructor, the value at +4.)
-std::uint32_t __fastcall StringVectorDestructor_459550(VectorBase* self, void*) {
-    return DestroyStringVector(reinterpret_cast<VectorBase*>(reinterpret_cast<std::uintptr_t>(self) + 4));
+std::uint32_t __fastcall StringVectorDestructor_459550(s3re::watcom::KeyValue<s3re::watcom::VectorBase>* self, void*) {
+    return DestroyStringVector(&self->value);
 }
 
 namespace {
 
 constexpr std::uintptr_t kStringVectorResize = 0x0040a580;  // StringVector_Resize (ours)
 constexpr std::uintptr_t kStringDestroy = 0x00401b60;       // ~string (ours)
-
-#pragma pack(push, 1)
-struct StringVectorGrow {  // the growth step after the PtrVector fields
-    PtrVector vector;
-    std::uint32_t grow;  // +0x18
-};
-#pragma pack(pop)
 
 // The copy constructor as the vector code inlines it.
 void CopyConstruct(String* to, std::uint8_t allocator, const String* from) {
@@ -199,7 +193,7 @@ std::uint32_t __fastcall StringVector_InsertAt(PtrVector* self, void* /*edx*/, s
         index = 0;
     }
     if (self->length == self->capacity) {
-        const std::uint32_t grow = reinterpret_cast<StringVectorGrow*>(self)->grow;
+        const std::uint32_t grow = static_cast<VectorBase*>(self)->grow;
         if (grow == 0) {
             return 0;
         }
@@ -214,12 +208,12 @@ std::uint32_t __fastcall StringVector_InsertAt(PtrVector* self, void* /*edx*/, s
     const auto at = static_cast<std::uint32_t>(index);
     String* const entries = Entries(self);
     if (at == self->length) {
-        String* const slot = reinterpret_cast<String*>(reinterpret_cast<std::uintptr_t>(entries) + 16u * at);
+        String* const slot = entries + at;
         if (slot != nullptr) {
             CopyConstruct(slot, static_cast<std::uint8_t>(index), value);  // (index's stack slot)
         }
     } else {
-        String* const last = reinterpret_cast<String*>(reinterpret_cast<std::uintptr_t>(entries) + 16u * self->length);
+        String* const last = entries + self->length;
         if (last != nullptr) {
             // (the allocator byte: the low byte of the slot's own address)
             last->allocator = msvc6::AllocatorByteFrom(last);
@@ -284,15 +278,14 @@ void __fastcall StringVector_BaseCopy(VectorBase* self, void* /*edx*/, const s3r
     }
     const auto allocator = msvc6::AllocatorByteFrom(from);
     for (std::int32_t i = 0; i < self->filled; ++i) {
-        auto* to = reinterpret_cast<String*>(self->Bytes() + static_cast<std::uint32_t>(i) * sizeof(String));
+        String* const to = static_cast<String*>(self->data) + i;
         if (to == nullptr) {
             continue;
         }
         to->allocator = allocator;
         msvc6::detail::Clear(to);
         msvc6::String_AssignSubstr(to, nullptr,
-                                   reinterpret_cast<const String*>(from->Bytes() + static_cast<std::uint32_t>(i) *
-                                                                                    sizeof(String)),
+                                   static_cast<const String*>(from->data) + i,
                                    0, msvc6::detail::Npos());
     }
 }
@@ -301,12 +294,8 @@ using StringVectorBaseCopyFn = decltype(&StringVector_BaseCopy);
 S3RE_HOOK(0x0040a380, StringVector_BaseCopy, StringVectorBaseCopyFn, Original_StringVector_BaseCopy,
           StringVector_BaseCopy);
 
-#pragma pack(push, 1)
-struct KeyedStringVector {  // WCSkipListDictKeyVal<unsigned int, WCValOrderedVector<String>>
-    std::uint32_t key;
-    VectorBase value;
-};
-#pragma pack(pop)
+// WCSkipListDictKeyVal<unsigned int, WCValOrderedVector<String>>
+struct KeyedStringVector : KeyValue<VectorBase> {};
 static_assert(sizeof(KeyedStringVector) == 0x20);
 
 // Purpose: Constructor of the menus' dictionary pairs of a key and a vector
@@ -361,6 +350,13 @@ S3RE_HOOK(0x00459550, StringVectorDestructor_459550, decltype(&StringVectorDestr
 // strings share a buffer).
 
 namespace {
+
+#pragma pack(push, 1)
+struct StringVectorGrow {  // the growth step after the PtrVector fields
+    PtrVector vector;
+    std::uint32_t grow;  // +0x18
+};
+#pragma pack(pop)
 
 void Build(PtrVector& vector, std::uint32_t count, const std::uint32_t* lengths, const std::uint8_t* counts,
            const int* shareWith, const char* text, std::int32_t filled) {
@@ -763,8 +759,8 @@ S3RE_TEST(StringVector_CopyConstruct_ComparisonDetectsWrongImplementation) {
 
 namespace {
 // 0x4583d0 gets the object whose +4 is the vector.
-VectorBase* OwnerOf(VectorBase* vector) {
-    return reinterpret_cast<VectorBase*>(reinterpret_cast<std::uintptr_t>(vector) - 4);
+KeyValue<VectorBase>* OwnerOf(VectorBase* vector) {
+    return reinterpret_cast<KeyValue<VectorBase>*>(reinterpret_cast<std::uintptr_t>(vector) - 4);
 }
 std::uint32_t __fastcall Original4583d0OnVector(VectorBase* vector, void*) {
     return Original_StringVectorDestructor_4583d0(OwnerOf(vector), nullptr);

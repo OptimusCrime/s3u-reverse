@@ -61,7 +61,7 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
 void NoOp();                                                              // game/ai/ai_constant_slots.cpp
-std::uint32_t __fastcall Net_IsvListFirst20(const s3re::watcom::SkipListIterBase* self, void*);  // game/net/net_small.cpp
+s3re::watcom::KeyValue<s3re::watcom::VectorBase>* __fastcall Net_IsvListFirst20(const s3re::watcom::SkipListIterBase* self, void*);  // game/net/net_small.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 struct SkipListIterBase;
@@ -140,11 +140,11 @@ std::uint32_t* Words(std::uint32_t address) {
 
 // The current entry's key: 0 (after the empty error hook) without a node.
 std::uint32_t CurrentKey(watcom::SkipListIterBase* iterator) {
-    if (iterator->current == 0) {
+    if (iterator->current == nullptr) {
         watcom::ErrorHook(iterator);
         return 0;
     }
-    return *Words(S3RE_CALL(kIterKey, Net_IsvListFirst20)(iterator, nullptr));
+    return S3RE_CALL(kIterKey, Net_IsvListFirst20)(iterator, nullptr)->key;
 }
 
 // The element `i` of a pointer vector through the checked operator[].
@@ -325,11 +325,13 @@ void InstallStubs(test::CalleeStubs& stubs) {
     stubs.Install<0, kIterIncrement>([](game::CGameData* world, std::uint32_t self, const std::uint32_t*) {
         auto* const it = reinterpret_cast<watcom::SkipListIterBase*>(static_cast<std::uintptr_t>(Raw(world, self)));
         if (g_plan.position >= g_plan.count) {
-            it->current = 0;
+            it->current = nullptr;
             return 0u;
         }
         const std::uint32_t entry = g_plan.position++;
-        it->current = (g_plan.nodes >> entry) & 1 ? SceneAt(kKeys + 0x40 + 4 * entry) : 0;
+        it->current = (g_plan.nodes >> entry) & 1
+                          ? reinterpret_cast<watcom::SkipLinks*>(SceneAt(kKeys + 0x40 + 4 * entry))
+                          : nullptr;
         return 1u + entry;
     });
     stubs.Install<0, kIterKey>([](game::CGameData*, std::uint32_t, const std::uint32_t*) {

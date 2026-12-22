@@ -14,6 +14,7 @@
 namespace s3re::thirdparty {
 
 struct InflateBlocks;
+struct InflateCodes;
 
 #pragma pack(push, 1)
 
@@ -39,10 +40,15 @@ static_assert(sizeof(InflateState) == 0x18);
 // infblock.h's inflate_blocks_state, 0x40 bytes.
 struct InflateBlocks {
     std::int32_t mode;      // 0x00 kBlocks* below
-    void* codes;            // 0x04 sub.left (STORED), sub.trees.table (TABLE..DTREE), sub.decode.codes (CODES)
-    std::uint32_t sub08;    // 0x08 sub.trees.index
-    void* blens;            // 0x0c sub.trees.blens (modes BTREE, DTREE)
-    std::uint32_t sub10[2]; // 0x10 sub.trees.bb, sub.trees.tb
+    union {                 // 0x04
+        std::uint32_t left;   // sub.left (LENS, STORED): bytes left to copy
+        std::uint32_t table;  // sub.trees.table (TABLE..DTREE): the numbers of codes
+        InflateCodes* codes;  // sub.decode.codes (CODES)
+    };
+    std::uint32_t index;    // 0x08 sub.trees.index
+    std::uint32_t* blens;   // 0x0c sub.trees.blens (modes BTREE, DTREE)
+    std::uint32_t bb;       // 0x10 sub.trees.bb
+    InflateHuft* tb;        // 0x14 sub.trees.tb
     std::uint32_t last;     // 0x18 the current block is the last one
     std::uint32_t bitk;     // 0x1c bits in the bit buffer
     std::uint32_t bitb;     // 0x20 bit buffer
@@ -60,8 +66,15 @@ static_assert(sizeof(InflateBlocks) == 0x40);
 struct InflateCodes {
     std::int32_t mode;          // 0x00 kCodes* below
     std::uint32_t len;          // 0x04 length of the string to copy
-    std::uint32_t sub08;        // 0x08 sub.code.tree, sub.lit, sub.copy.get
-    std::uint32_t sub0c;        // 0x0c sub.code.need, sub.copy.dist
+    union {                     // 0x08
+        const InflateHuft* tree;  // sub.code.tree (LEN, DIST)
+        std::uint32_t lit;        // sub.lit (LIT)
+        std::uint32_t get;        // sub.copy.get (LENEXT, DISTEXT): extra bits
+    };
+    union {                     // 0x0c
+        std::uint32_t need;       // sub.code.need (LEN, DIST): bits
+        std::uint32_t dist;       // sub.copy.dist (DISTEXT, COPY)
+    };
     std::uint8_t lbits;         // 0x10
     std::uint8_t dbits;         // 0x11
     std::uint8_t pad[2];        // 0x12

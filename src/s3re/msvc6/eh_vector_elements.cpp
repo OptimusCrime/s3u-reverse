@@ -20,6 +20,7 @@
 // byte written is the top byte of `this` (kept).
 
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "test/difftest.h"
 
@@ -39,11 +40,6 @@ struct EmptyVector {
 };
 static_assert(sizeof(EmptyVector) == 16, "the MSVC 6.0 vector layout");
 
-// The byte the original copies from the stack slot holding ECX (this).
-std::uint8_t AllocatorByteOf(const void* self) {
-    return static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self) >> 24);
-}
-
 void ConstructEmpty(EmptyVector* vector, std::uint8_t allocator) {
     vector->allocator = allocator;
     vector->begin = nullptr;
@@ -51,7 +47,11 @@ void ConstructEmpty(EmptyVector* vector, std::uint8_t allocator) {
     vector->capacity = nullptr;
 }
 
-constexpr std::uint32_t kScoreVectorOffset = 8;
+// A per-player score record's start (0x7acfa8, 0x44 bytes each).
+struct PlayerScoreStart {
+    std::uint8_t unk00[8];
+    EmptyVector vector;  // +0x08
+};
 
 }  // namespace
 
@@ -72,15 +72,14 @@ S3RE_HOOK(0x00596540, AiPairVector_Destroy, decltype(&AiPairVector_Destroy), Ori
 // Purpose: Constructor of one per-player score record of the table at
 // 0x7acfa8 (FinishGame, the savegame): its vector at +8 starts empty.
 void* __fastcall PlayerScore_ConstructVector(void* self, void* /*edx*/) {
-    auto* vector = reinterpret_cast<EmptyVector*>(static_cast<std::uint8_t*>(self) + kScoreVectorOffset);
-    ConstructEmpty(vector, AllocatorByteOf(self));
+    ConstructEmpty(&static_cast<PlayerScoreStart*>(self)->vector, AllocatorByteFrom(self, LeftoverByte::High));
     return self;
 }
 
 // Purpose: Constructor of one of the computer players' per-player vectors
 // (0x7e3688 {hunter, target} pairs, 0x7e7a20 catapult ids): empty.
 std::uint32_t __fastcall AiPairVector_Construct(void* self, void* /*edx*/) {
-    ConstructEmpty(static_cast<EmptyVector*>(self), AllocatorByteOf(self));
+    ConstructEmpty(static_cast<EmptyVector*>(self), AllocatorByteFrom(self, LeftoverByte::High));
     return 0;
 }
 

@@ -75,10 +75,8 @@ using ExecuteTypes = watcom::PointerVector<net::CExecuteType>;
 // The map entry of `key` (find, else insert); null when both fail.
 ExecuteTypes* Entry(net::NetThread* thread, std::uint32_t key) {
     thread->execute_key = key;
-    const std::uint32_t* const node =
-        watcom::SkipListOf(&thread->execute_types)->FindOrInsert(&thread->execute_key);
-    return node != nullptr ? reinterpret_cast<ExecuteTypes*>(reinterpret_cast<std::uintptr_t>(node) - kNodeValue)
-                           : nullptr;
+    return watcom::ValueOfNode<ExecuteTypes>(
+        watcom::SkipListOf(&thread->execute_types)->FindOrInsert(&thread->execute_key));
 }
 
 // vector[index] through the bounds check.

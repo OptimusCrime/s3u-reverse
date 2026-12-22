@@ -69,8 +69,7 @@ constexpr std::uint32_t kTrackCountMessage = 0x602;
 // find nor insert gives one).
 std::uint32_t* EntryOf(std::uint32_t hwnd) {
     g_cdAudioWindowKey = hwnd;
-    std::uint32_t* const node = watcom::SkipListOf(kWindowDict)->FindOrInsert(&g_cdAudioWindowKey);
-    return node != nullptr ? node - 1 : nullptr;
+    return watcom::ValueOfNode<std::uint32_t>(watcom::SkipListOf(kWindowDict)->FindOrInsert(&g_cdAudioWindowKey));
 }
 
 framework::CCDAudio* AudioOf(std::uint32_t hwnd) {

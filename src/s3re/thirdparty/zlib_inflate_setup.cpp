@@ -416,8 +416,8 @@ void CompareSetup(test::Context& ctx, const SetupFunctions& candidate, int cases
         auto* blocks = reinterpret_cast<InflateBlocks*>(arena->bytes.data() + 0x100);
         static const std::int32_t kModes[] = {0, 1, 4, 5, 6, 7, 9};
         blocks->mode = kModes[ctx.rng().Below(7)];
-        blocks->blens = arena->bytes.data() + 0x300;
-        blocks->codes = arena->bytes.data() + 0x340;
+        blocks->blens = reinterpret_cast<std::uint32_t*>(arena->bytes.data() + 0x300);
+        blocks->codes = reinterpret_cast<InflateCodes*>(arena->bytes.data() + 0x340);
         blocks->window = arena->bytes.data() + 0x380;
         blocks->hufts = reinterpret_cast<InflateHuft*>(arena->bytes.data() + 0x3c0);
         blocks->checkfn = ctx.rng().Chance(1, 2) ? &TestCheck : nullptr;

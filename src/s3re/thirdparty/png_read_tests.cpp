@@ -491,7 +491,7 @@ DWORD DecodeGuarded(DecodeJob* job, PngStruct** png, PngInfo** info) {
             (*png)->zbuf_size = job->zbufSize;  // the 8192-byte buffer, used in smaller parts
         }
         if (job->rowCallback) {
-            (*png)->read_row_fn = reinterpret_cast<void*>(&TestRowCallback);
+            (*png)->read_row_fn = &TestRowCallback;
         }
         job->stage = 1;
         calls::At<PngInfoFn>(kPngReadInfo)(*png, *info);

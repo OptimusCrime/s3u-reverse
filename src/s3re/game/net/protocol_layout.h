@@ -189,7 +189,7 @@ struct BlockIterator {
     std::uint32_t vtable;  // 0x65d5d8
     std::uint32_t unk04;   // 0
     std::uint32_t dict;    // the dictionary
-    std::uint32_t node;    // the current node (0: none)
+    watcom::SkipLinks* node;  // the current node (null: none)
     std::uint32_t atEnd;   // 1 after running past the end
 };
 #pragma pack(pop)

@@ -463,8 +463,10 @@ std::uint32_t __fastcall Net_CallSession5bb910(s3re::game::framework::CGameNetSe
 }
 
 // Purpose: The record of a list's link (its link at +0x20), or none.
-std::uint32_t __fastcall Net_IsvListFirst20(const s3re::watcom::SkipListIterBase* self, void*) {
-    return self->current != 0 ? self->current - 0x20 : 0;  // the record holds its link at +0x20
+s3re::watcom::KeyValue<s3re::watcom::VectorBase>* __fastcall Net_IsvListFirst20(const s3re::watcom::SkipListIterBase* self, void*) {
+    // (the network's request tables: the pair is 0x20 bytes)
+    return self->current != nullptr ? &watcom::SkipNode<watcom::KeyValue<watcom::VectorBase>>::Of(self->current)->pair
+                                    : nullptr;
 }
 
 // Purpose: The record of a list's link (its link at +0xc), or none.

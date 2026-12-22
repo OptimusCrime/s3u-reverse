@@ -93,7 +93,6 @@ static_assert(offsetof(RemovalVector, count) == 0x14);
 #pragma pack(pop)
 
 constexpr std::uint32_t kPlayerIndexBytes = 12;  // sizeof (Lobby::priv::CPlayerIndex)
-constexpr std::uint32_t kValueOffset = 4;        // a node's value lies 4 bytes before what base_find returns
 
 constexpr std::uintptr_t kMessageVectorResize_60a1d0 = 0x0060a1d0;
 constexpr std::uintptr_t kMessageVectorCopy_60b0c0 = 0x0060b0c0;
@@ -169,8 +168,7 @@ S3RE_HOOK(0x0060a7a0, Lobby_DictFindOrInsert_60a7a0, decltype(&Lobby_DictFindOrI
 std::uint32_t* __fastcall Lobby_DictFindOrInsert_60a7a0(void* self, void* /*edx*/, const std::uint32_t* key) {
     ProtocolDict* const dict = static_cast<ProtocolDict*>(self);
     dict->lookupKey = *key;
-    std::uint32_t* const node = watcom::SkipListOf(self)->FindOrInsert(&dict->lookupKey);
-    return node != nullptr ? node - kValueOffset / sizeof(std::uint32_t) : nullptr;
+    return watcom::ValueOfNode<std::uint32_t>(watcom::SkipListOf(self)->FindOrInsert(&dict->lookupKey));
 }
 
 S3RE_HOOK(0x0060b1e0, Lobby_DwordVector_RemoveAt_60b1e0, decltype(&Lobby_DwordVector_RemoveAt_60b1e0), Original_Lobby_DwordVector_RemoveAt_60b1e0,

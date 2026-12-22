@@ -467,20 +467,14 @@ void __cdecl png_handle_tIME(PngStruct* png, PngInfo* info, std::uint32_t length
     if (CrcFinish(png, 0)) {
         return;
     }
-#pragma pack(push, 1)
-    struct PngTime {
-        std::uint16_t year;
-        std::uint8_t month, day, hour, minute, second;
-        std::uint8_t pad;  // garbage in the original
-    } modTime{};
-#pragma pack(pop)
+    PngTime modTime{};  // (the padding byte: garbage in the original)
     modTime.second = buf[6];
     modTime.minute = buf[5];
     modTime.hour = buf[4];
     modTime.day = buf[3];
     modTime.month = buf[2];
     modTime.year = Uint16(buf);
-    S3RE_CALL(kPngSetTime, png_set_tIME)(png, info, reinterpret_cast<const std::uint8_t*>(&modTime));
+    S3RE_CALL(kPngSetTime, png_set_tIME)(png, info, &modTime);
 }
 
 // Purpose: The palette.
@@ -570,7 +564,7 @@ void __cdecl png_handle_tEXt(PngStruct* png, PngInfo* info, std::uint32_t length
         png->mode |= kPngAfterIdat;
     }
     const auto malloc = S3RE_CALL(calls::kPngMalloc, png_malloc);
-    const auto free = S3RE_CALL_AS(calls::kPngFree, game::png_free, calls::PngFreeFn);
+    const auto free = S3RE_CALL(calls::kPngFree, game::png_free);
     auto* const key = static_cast<char*>(malloc(png, length + 1));
     CrcRead(png, reinterpret_cast<std::uint8_t*>(key), length);
     if (CrcFinish(png, 0)) {
@@ -856,9 +850,9 @@ void CompareHandlers(test::Context& ctx, const ChunkHandlerFn* candidates, SetTe
         png.zbuf = a->zbuf;
         png.zbuf_size = 1 + rng.Below(64);
         png.flags = (png.flags & ~0xf00u) | kFlags[rng.Below(8)];
-        png.error_fn = reinterpret_cast<void*>(&ChunkError);
-        png.warning_fn = reinterpret_cast<void*>(&ChunkWarning);
-        png.read_data_fn = reinterpret_cast<void*>(&ChunkRead);
+        png.error_fn = &ChunkError;
+        png.warning_fn = &ChunkWarning;
+        png.read_data_fn = &ChunkRead;
         std::memcpy(png.chunk_name, kNames[handler], 4);
         if (handler == 10) {  // unknown: letters mostly, the ancillary bit either way
             for (int k = 0; k < 4; ++k) {

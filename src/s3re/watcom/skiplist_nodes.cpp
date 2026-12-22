@@ -35,8 +35,7 @@
 #include "test/callee_stub.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
-#include "game/framework/framework_layout.h"
-#include "watcom/skip_list_nodes.h"
+#include "watcom/skip_list_pairs.h"
 #include "watcom/vector_base.h"
 #include "test/difftest.h"
 
@@ -46,33 +45,32 @@
 
 namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h). The string pairs'
-// destructors take the pair; the others are called as PairDestructorFn
-// (S3RE_CALL_AS).
+// destructors take the pair.
 void __fastcall DestroyStringMember04_459440(s3re::watcom::StringKeyVal* self, void* edx);  // framework/string_members.cpp
 void __fastcall DestroyStringMember04_49a070(s3re::watcom::StringKeyVal* self, void* edx);  // framework/string_members.cpp
 void __fastcall EmptyDestructor(const void* object, void* edx);      // debug_log.cpp: the folded empty destructor 0x428720
-void __cdecl Lobby_DestroyMessageBlockAt4();                          // framework/forwarding_thunks.cpp (naked thunk)
+void __cdecl Lobby_DestroyMessageBlockAt4();  // framework/forwarding_thunks.cpp (naked thunk; called as DestroyMessageBlockPair)
 }  // namespace s3re::game
 
 namespace s3re::watcom {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall StringVectorDestructor_459550(VectorBase* self, void* edx);  // string_vector.cpp
-std::uint32_t __fastcall VectorDestructor_473290(VectorBase* self, void* edx);        // bare_vectors.cpp
+std::uint32_t __fastcall StringVectorDestructor_459550(VectorKeyVal* self, void* edx);  // string_vector.cpp
+std::uint32_t __fastcall VectorDestructor_473290(VectorKeyVal* self, void* edx);        // bare_vectors.cpp
 
-using SkipNewNodeFn = std::uint32_t(__fastcall*)(SkipNonTempBase* self, void* edx, const StringKeyVal* pair,
+using SkipNewNodeFn = SkipLinks*(__fastcall*)(SkipNonTempBase* self, void* edx, const StringKeyVal* pair,
                                                  std::int32_t level);
 
 namespace {
 
 constexpr std::uint32_t kWholeString = 0xFFFFFFFF;  // npos as the inlined copy has it (a constant)
 
-std::uint32_t NewStringNode(const SkipNonTempBase* self, const StringKeyVal* pair, std::int32_t level) {
+SkipLinks* NewStringNode(const SkipNonTempBase* self, const StringKeyVal* pair, std::int32_t level) {
     // The original leaves the size in EDX too.
     const std::uint32_t size = SkipNode<StringKeyVal>::Bytes(static_cast<std::uint32_t>(level));
     auto* const node = AllocateNode<StringKeyVal>(self, level, size);
     if (node == nullptr) {
-        return 0;
+        return nullptr;
     }
     node->pair.key = pair->key;
     msvc6::String& copy = node->pair.value;
@@ -81,17 +79,17 @@ std::uint32_t NewStringNode(const SkipNonTempBase* self, const StringKeyVal* pai
     copy.len = 0;
     copy.res = 0;
     msvc6::String_AssignSubstr(&copy, nullptr, &pair->value, 0, kWholeString);
-    return node->Links();
+    return &node->links;
 }
 
 }  // namespace
 
 // Purpose: Creates a node of the menus' string dictionaries (a copy of the
 // key and the string, room for `level` forward pointers).
-std::uint32_t __fastcall SkipNewNode_458e20(s3re::watcom::SkipNonTempBase* self, void*, const StringKeyVal* pair, std::int32_t level) {
+s3re::watcom::SkipLinks* __fastcall SkipNewNode_458e20(s3re::watcom::SkipNonTempBase* self, void*, const s3re::watcom::StringKeyVal* pair, std::int32_t level) {
     return NewStringNode(self, pair, level);
 }
-std::uint32_t __fastcall SkipNewNode_499b90(s3re::watcom::SkipNonTempBase* self, void*, const StringKeyVal* pair, std::int32_t level) {
+s3re::watcom::SkipLinks* __fastcall SkipNewNode_499b90(s3re::watcom::SkipNonTempBase* self, void*, const s3re::watcom::StringKeyVal* pair, std::int32_t level) {
     return NewStringNode(self, pair, level);
 }
 
@@ -142,10 +140,10 @@ bool CompareNewNode(test::Context& ctx, SkipNewNodeFn candidate, int cases) {
             pair.value.ptr = buffer ? reinterpret_cast<char*>(source + 1) : nullptr;
             pair.value.len = buffer ? len : 0;
             pair.value.res = buffer ? len : 0;
-            const std::uint32_t eax = fn(reinterpret_cast<SkipNonTempBase*>(dictionary), nullptr, &pair, level);
-            r.null = eax == 0;
-            if (eax != 0) {
-                auto* node = &SkipNode<StringKeyVal>::FromLinks(eax)->pair;
+            SkipLinks* const links = fn(reinterpret_cast<SkipNonTempBase*>(dictionary), nullptr, &pair, level);
+            r.null = links == nullptr;
+            if (links != nullptr) {
+                auto* node = &SkipNode<StringKeyVal>::Of(links)->pair;
                 r.key = node->key;
                 // relative to the node's low byte (the blocks differ between the runs)
                 r.allocator = static_cast<std::uint8_t>(node->value.allocator - reinterpret_cast<std::uintptr_t>(node));
@@ -177,10 +175,10 @@ bool CompareNewNode(test::Context& ctx, SkipNewNodeFn candidate, int cases) {
 }
 
 // Wrong: the allocator byte from the level.
-std::uint32_t __fastcall WrongNewNode(SkipNonTempBase* self, void* edx, const StringKeyVal* pair, std::int32_t level) {
-    const std::uint32_t result = NewStringNode(self, pair, level);
-    if (result != 0) {
-        SkipNode<StringKeyVal>::FromLinks(result)->pair.value.allocator = static_cast<std::uint8_t>(level);
+SkipLinks* __fastcall WrongNewNode(SkipNonTempBase* self, void* edx, const StringKeyVal* pair, std::int32_t level) {
+    SkipLinks* const result = NewStringNode(self, pair, level);
+    if (result != nullptr) {
+        SkipNode<StringKeyVal>::Of(result)->pair.value.allocator = static_cast<std::uint8_t>(level);
     }
     return result;
 }
@@ -198,56 +196,66 @@ S3RE_TEST(WatcomSkipNewNode_ComparisonDetectsWrongImplementation) {
 }
 #endif  // S3RE_WITH_TESTS
 
-using SkipDestroyNodeFn = std::uint32_t(__fastcall*)(SkipNonTempBase* self, void* edx, std::uint32_t node,
+using SkipDestroyNodeFn = std::uint32_t(__fastcall*)(SkipNonTempBase* self, void* edx, SkipLinks* node,
                                                      std::uint32_t level);
 
 namespace {
 
-using PairDestructorFn = void(__fastcall*)(void* pair, void* edx);
-
-template <typename Pair, typename Destructor = PairDestructorFn>
-std::uint32_t DestroyNode(const SkipNonTempBase* self, std::uint32_t links, std::uint32_t level,
-                          Destructor pairDestructor) {
-    if (links == 0) {
+// destroyPair(Pair&): the pair's destructor.
+template <typename Pair, typename DestroyPair>
+std::uint32_t DestroyNode(const SkipNonTempBase* self, SkipLinks* links, std::uint32_t level,
+                          DestroyPair destroyPair) {
+    if (links == nullptr) {
         return 0;
     }
-    auto* const node = SkipNode<Pair>::FromLinks(links);
-    pairDestructor(&node->pair, nullptr);
+    auto* const node = SkipNode<Pair>::Of(links);
+    destroyPair(node->pair);
     if (self->deallocate != nullptr) {
         return self->deallocate(node, SkipNode<Pair>::Bytes(level));
     }
     return msvc6::GameOperatorDelete(node);
 }
 
-// The pairs of the other dictionaries.
-using VectorKeyVal = KeyValue<VectorBase>;  // strings or request types
-struct SyncInfoValue {
-    std::uint32_t dwords[2];  // game::net::SyncInfo
-};
-using SyncInfoKeyVal = KeyValue<SyncInfoValue>;
-using MessageBlockKeyVal = KeyValue<game::framework::CLMMessageBlock>;
+// The adjustor thunk 0x60b2d0 (the destructor of a member at +4) under the
+// pair's type (S3RE_FOLDED, game/call.h).
+void __fastcall DestroyMessageBlockPair(MessageBlockKeyVal* self, void*) {
+    self->value.Destroy();
+}
+S3RE_FOLDED(0x0060b2d0, game::Lobby_DestroyMessageBlockAt4, DestroyMessageBlockPair);
 
 }  // namespace
 
 // Purpose: Frees a node of the menus' string dictionaries, the network's
 // request and sync tables and the lobby's message blocks.
-std::uint32_t __fastcall SkipDestroyNode_499d60(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t node, std::uint32_t level) {
-    return DestroyNode<StringKeyVal>(self, node, level, S3RE_CALL(0x0049a070, game::DestroyStringMember04_49a070));
+std::uint32_t __fastcall SkipDestroyNode_499d60(s3re::watcom::SkipNonTempBase* self, void*, s3re::watcom::SkipLinks* node, std::uint32_t level) {
+    return DestroyNode<StringKeyVal>(self, node, level, [](StringKeyVal& pair) {
+        S3RE_CALL(0x0049a070, game::DestroyStringMember04_49a070)(&pair, nullptr);
+    });
 }
-std::uint32_t __fastcall SkipDestroyNode_458ff0(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t node, std::uint32_t level) {
-    return DestroyNode<StringKeyVal>(self, node, level, S3RE_CALL(0x00459440, game::DestroyStringMember04_459440));
+std::uint32_t __fastcall SkipDestroyNode_458ff0(s3re::watcom::SkipNonTempBase* self, void*, s3re::watcom::SkipLinks* node, std::uint32_t level) {
+    return DestroyNode<StringKeyVal>(self, node, level, [](StringKeyVal& pair) {
+        S3RE_CALL(0x00459440, game::DestroyStringMember04_459440)(&pair, nullptr);
+    });
 }
-std::uint32_t __fastcall SkipDestroyNode_4591b0(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t node, std::uint32_t level) {
-    return DestroyNode<VectorKeyVal>(self, node, level, S3RE_CALL_AS(0x00459550, StringVectorDestructor_459550, PairDestructorFn));
+std::uint32_t __fastcall SkipDestroyNode_4591b0(s3re::watcom::SkipNonTempBase* self, void*, s3re::watcom::SkipLinks* node, std::uint32_t level) {
+    return DestroyNode<VectorKeyVal>(self, node, level, [](VectorKeyVal& pair) {
+        S3RE_CALL(0x00459550, StringVectorDestructor_459550)(&pair, nullptr);
+    });
 }
-std::uint32_t __fastcall SkipDestroyNode_472dc0(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t node, std::uint32_t level) {
-    return DestroyNode<VectorKeyVal>(self, node, level, S3RE_CALL_AS(0x00473290, VectorDestructor_473290, PairDestructorFn));
+std::uint32_t __fastcall SkipDestroyNode_472dc0(s3re::watcom::SkipNonTempBase* self, void*, s3re::watcom::SkipLinks* node, std::uint32_t level) {
+    return DestroyNode<VectorKeyVal>(self, node, level, [](VectorKeyVal& pair) {
+        S3RE_CALL(0x00473290, VectorDestructor_473290)(&pair, nullptr);
+    });
 }
-std::uint32_t __fastcall SkipDestroyNode_472eb0(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t node, std::uint32_t level) {
-    return DestroyNode<SyncInfoKeyVal>(self, node, level, S3RE_CALL(0x00428720, game::EmptyDestructor));
+std::uint32_t __fastcall SkipDestroyNode_472eb0(s3re::watcom::SkipNonTempBase* self, void*, s3re::watcom::SkipLinks* node, std::uint32_t level) {
+    return DestroyNode<SyncInfoKeyVal>(self, node, level, [](SyncInfoKeyVal& pair) {
+        S3RE_CALL(0x00428720, game::EmptyDestructor)(&pair, nullptr);
+    });
 }
-std::uint32_t __fastcall SkipDestroyNode_60a760(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t node, std::uint32_t level) {
-    return DestroyNode<MessageBlockKeyVal>(self, node, level, S3RE_CALL_AS(0x0060b2d0, game::Lobby_DestroyMessageBlockAt4, PairDestructorFn));
+std::uint32_t __fastcall SkipDestroyNode_60a760(s3re::watcom::SkipNonTempBase* self, void*, s3re::watcom::SkipLinks* node, std::uint32_t level) {
+    return DestroyNode<MessageBlockKeyVal>(self, node, level, [](MessageBlockKeyVal& pair) {
+        S3RE_CALL(0x0060b2d0, DestroyMessageBlockPair)(&pair, nullptr);
+    });
 }
 
 S3RE_HOOK(0x00499d60, SkipDestroyNode_499d60, decltype(&SkipDestroyNode_499d60), Original_SkipDestroyNode_499d60,
@@ -320,7 +328,7 @@ bool CompareDestroyNode(test::Context& ctx, const DestroyNodePair& pair, int cas
             auto* block = withDeallocator ? fixedBlock : static_cast<std::uint8_t*>(msvc6::GameOperatorNew(0x100));
             g_deallocBlock = reinterpret_cast<std::uint32_t>(block);
             g_deallocations.clear();
-            const std::uint32_t node = null ? 0 : g_deallocBlock + pair.pairSize;
+            auto* const node = null ? nullptr : reinterpret_cast<SkipLinks*>(block + pair.pairSize);
             Result r{};
             test::CalleeStubs stubs;
             stubs.Install<0, 0x0049a070>();
@@ -353,8 +361,8 @@ bool CompareDestroyNode(test::Context& ctx, const DestroyNodePair& pair, int cas
 }
 
 // Wrong: the other string dictionary's pair destructor.
-std::uint32_t __fastcall WrongDestroyNode(SkipNonTempBase* self, void*, std::uint32_t node, std::uint32_t level) {
-    return DestroyNode<StringKeyVal>(self, node, level, reinterpret_cast<PairDestructorFn>(0x00459440));
+std::uint32_t __fastcall WrongDestroyNode(SkipNonTempBase* self, void*, SkipLinks* node, std::uint32_t level) {
+    return SkipDestroyNode_458ff0(self, nullptr, node, level);
 }
 
 }  // namespace

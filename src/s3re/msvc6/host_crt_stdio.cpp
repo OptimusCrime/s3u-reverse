@@ -67,8 +67,7 @@ constexpr std::int32_t kCommit = 0x4000;       // _IOCOMMIT
 constexpr std::int32_t kEndOfFile = -1;        // EOF
 constexpr std::int32_t kBufferSize = 0x1000;   // _INTERNAL_BUFSIZ
 
-struct HostFile {
-    Msvc6File header;
+struct HostFile : Msvc6File {
     std::FILE* stream;
 };
 
@@ -91,7 +90,7 @@ std::FILE* StreamOf(Msvc6File* file) {
     if (OpenFiles().count(file) == 0) {
         return nullptr;
     }
-    return reinterpret_cast<HostFile*>(file)->stream;
+    return static_cast<HostFile*>(file)->stream;
 }
 
 // _IOEOF / _IOERR of the header from today's stream.
@@ -198,12 +197,12 @@ Msvc6File* __cdecl HostCrt_Fopen(const char* name, const char* mode) {
         return nullptr;
     }
     auto* file = new HostFile{};
-    file->header.flag = streamFlag;
-    file->header.file = _fileno(stream);
+    file->flag = streamFlag;
+    file->file = _fileno(stream);
     file->stream = stream;
     std::lock_guard<std::mutex> guard(g_filesLock);
-    OpenFiles().insert(&file->header);
-    return &file->header;
+    OpenFiles().insert(file);
+    return file;
 }
 
 // Purpose: fclose: closes a stream.
@@ -216,7 +215,7 @@ std::int32_t __cdecl HostCrt_Fclose(Msvc6File* file) {
     {
         std::lock_guard<std::mutex> guard(g_filesLock);
         if (OpenFiles().erase(file) != 0) {
-            stream = reinterpret_cast<HostFile*>(file)->stream;
+            stream = static_cast<HostFile*>(file)->stream;
         }
     }
     if (stream == nullptr) {
@@ -224,7 +223,7 @@ std::int32_t __cdecl HostCrt_Fclose(Msvc6File* file) {
         return kEndOfFile;
     }
     const std::int32_t result = std::fclose(stream) == 0 ? 0 : kEndOfFile;
-    delete reinterpret_cast<HostFile*>(file);
+    delete static_cast<HostFile*>(file);
     return result;
 }
 
@@ -276,15 +275,11 @@ std::int32_t __cdecl HostCrt_Ftell(Msvc6File* file) {
 }
 
 // Our replacement called here (S3RE_CALL, game/call.h; msvc6/crt_output.cpp).
-// Its FILE struct is this file's Msvc6File, so it is called with this
-// file's function type.
-struct OutputFile;
-std::int32_t __cdecl Crt_Output(OutputFile* stream, const char* format, char* argptr);
+std::int32_t __cdecl Crt_Output(Msvc6File* stream, const char* format, char* argptr);
 
 namespace {
 
-using OutputFn = std::int32_t(__cdecl*)(Msvc6File* stream, const char* format, va_list arguments);
-const auto CrtOutput = S3RE_CALL_AS(0x00624cb0, Crt_Output, OutputFn);  // _output (verified, crt_output.cpp)
+const auto CrtOutput = S3RE_CALL(0x00624cb0, Crt_Output);  // _output (verified, crt_output.cpp)
 
 constexpr std::int32_t kStringWrite = kWrite | kString;
 constexpr std::uint32_t kFirstFormatSize = 512;

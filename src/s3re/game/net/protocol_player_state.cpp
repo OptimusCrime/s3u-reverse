@@ -616,18 +616,18 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceiveBlock(lobby_protocol::Play
 // in sequence (and forgets the held-back state when none is left).
 std::uint32_t __fastcall Lobby_CPlayerProtocol_TakeNextBlock(lobby_protocol::PlayerProtocol* self, void* /*edx*/, s3re::game::framework::CLMMessageBlock* out) {
     PlayerProtocol* const p = self;
-    BlockIterator it{vtables::kWCValSkipListDictIter_MessageBlock, 0, Address(&p->blocks), 0, 0};
+    BlockIterator it{vtables::kWCValSkipListDictIter_MessageBlock, 0, Address(&p->blocks), nullptr, 0};
     std::uint8_t taken = 0;
     if (p->pendingBlocks == 0) {
         return taken;
     }
     // ++it from the start (the dictionary is never null here).
-    it.node = p->blocks.header[0];
+    it.node = p->blocks.header->next[0];
     std::uint32_t key = 0;
-    if (it.node == 0) {
+    if (it.node == nullptr) {
         it.atEnd = 1;
     } else {
-        key = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(it.node - kNodeKeyOffset));
+        key = watcom::SkipNode<watcom::KeyValue<framework::CLMMessageBlock>>::Of(it.node)->pair.key;
     }
     if (p->nextReceived >= key) {
         framework::CLMMessageBlock value;
@@ -756,7 +756,7 @@ void Setup(test::Rng& rng, const Op& op) {
     if (rng.Chance(1, 2)) {
         p->blocks.count = 0;
     }
-    p->blocks.header = reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(SceneAt(kHead)));
+    p->blocks.header = reinterpret_cast<watcom::SkipLinks*>(test::scene::ScenePtr(kHead));
     Put32(kHead, rng.Chance(1, 4) ? 0 : SceneAt(kNode + kNodeKeyOffset));
     Put32(kNode, rng.Chance(1, 8) ? rng.Next32() : rng.Below(10));  // the first node's key
     g_args[0] = op.args == 2 ? SceneAt(0x900) : SceneAt(0x980);

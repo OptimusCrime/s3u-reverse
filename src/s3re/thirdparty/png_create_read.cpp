@@ -62,8 +62,8 @@ constexpr std::int32_t kZMemError = -4;
 constexpr std::int32_t kZVersionError = -6;
 
 // After the setjmp returned 0 (0x5a507a..0x5a5150): everything else.
-PngStruct* __cdecl SetUpReadStruct(PngStruct* png, const char* version, void* errorPtr, void* errorFn,
-                                   void* warnFn) {
+PngStruct* __cdecl SetUpReadStruct(PngStruct* png, const char* version, void* errorPtr, PngMessageFn errorFn,
+                                   PngMessageFn warnFn) {
     S3RE_CALL(calls::kPngSetErrorFn, png_set_error_fn)(png, errorPtr, errorFn, warnFn);
     const char* const libraryVersion = game::texts::kPngLibpngVersion;
     if (version == nullptr || version[0] != libraryVersion[0] ||
@@ -103,7 +103,7 @@ void __cdecl FreeAfterError(PngStruct* png) {
 
 }  // namespace
 
-PngStruct* __cdecl png_create_read_struct(const char* version, void* errorPtr, void* errorFn, void* warnFn);
+PngStruct* __cdecl png_create_read_struct(const char* version, void* errorPtr, PngMessageFn errorFn, PngMessageFn warnFn);
 
 using CreateReadStructFn = decltype(&png_create_read_struct);
 S3RE_HOOK(0x005a5030, png_create_read_struct, CreateReadStructFn, Original_png_create_read_struct,
@@ -116,7 +116,7 @@ static S3RE_CODE_CONSTANT std::uintptr_t kSetjmp3 = S3RE_CODE(0x00621d18, Crt_se
 // decoder, the lobby's banner), with the recovery point png_error jumps
 // back to.
 __declspec(naked) PngStruct* __cdecl png_create_read_struct(const char* /*version*/, void* /*errorPtr*/,
-                                                            void* /*errorFn*/, void* /*warnFn*/) {
+                                                            PngMessageFn /*errorFn*/, PngMessageFn /*warnFn*/) {
     __asm {
         push ebp
         mov ebp, esp
@@ -286,7 +286,7 @@ void __cdecl RaisingErrorFn(PngStruct* png, const char* message) {
 
 // One call with fixed EBX, ESI, EDI; the caller's stack is the same for
 // both functions (CompareCreate calls this from one place).
-PngStruct* CallCreate(CreateReadStructFn fn, const char* version, void* errorPtr, void* errorFn, void* warnFn) {
+PngStruct* CallCreate(CreateReadStructFn fn, const char* version, void* errorPtr, PngMessageFn errorFn, PngMessageFn warnFn) {
     PngStruct* result;
     __asm {
         push ebx
@@ -310,7 +310,7 @@ PngStruct* CallCreate(CreateReadStructFn fn, const char* version, void* errorPtr
     return result;
 }
 
-bool CallGuarded(CreateReadStructFn fn, const char* version, void* errorPtr, void* errorFn, void* warnFn,
+bool CallGuarded(CreateReadStructFn fn, const char* version, void* errorPtr, PngMessageFn errorFn, PngMessageFn warnFn,
                  PngStruct** result) {
     __try {
         *result = CallCreate(fn, version, errorPtr, errorFn, warnFn);
@@ -337,8 +337,8 @@ void Snapshot(CreateRun* run, PngStruct* png) {
 using DestroyReadStructFn = void(__cdecl*)(PngStruct** png, PngInfo** info, PngInfo** endInfo);
 constexpr std::uintptr_t kPngDestroyReadStruct = 0x005a5b00;
 
-void RunCreate(CreateRun* run, CreateReadStructFn fn, const char* version, void* errorPtr, void* errorFn,
-               void* warnFn) {
+void RunCreate(CreateRun* run, CreateReadStructFn fn, const char* version, void* errorPtr, PngMessageFn errorFn,
+               PngMessageFn warnFn) {
     g_run = run;
     PngStruct* result = nullptr;
     {
@@ -396,12 +396,12 @@ void CompareCreate(test::Context& ctx, CreateReadStructFn ours, int cases) {
     for (int i = 0; i < cases; ++i) {
         const char* const version = kVersions[rng.Below(sizeof(kVersions) / sizeof(kVersions[0]))];
         void* const errorPtr = reinterpret_cast<void*>(static_cast<std::uintptr_t>(rng.Next32()));
-        void* const warnFn = reinterpret_cast<void*>(static_cast<std::uintptr_t>(rng.Next32()));
-        void* errorFn = nullptr;
+        const auto warnFn = reinterpret_cast<PngMessageFn>(static_cast<std::uintptr_t>(rng.Next32()));
+        PngMessageFn errorFn = nullptr;
         switch (rng.Below(3)) {
             case 0: errorFn = nullptr; break;
-            case 1: errorFn = reinterpret_cast<void*>(&ReturningErrorFn); break;
-            default: errorFn = reinterpret_cast<void*>(&RaisingErrorFn); break;
+            case 1: errorFn = &ReturningErrorFn; break;
+            default: errorFn = &RaisingErrorFn; break;
         }
         const bool oldLibrary = rng.Chance(1, 4);
         CreateRun runs[2];
@@ -452,7 +452,7 @@ void CompareCreate(test::Context& ctx, CreateReadStructFn ours, int cases) {
 // Deliberately wrong: a null version is taken for "1.0.2" (the stack is
 // left as it is, so the jump buffer still matches).
 const char kWrongVersion[] = "1.0.2";
-__declspec(naked) PngStruct* __cdecl WrongCreateReadStruct(const char*, void*, void*, void*) {
+__declspec(naked) PngStruct* __cdecl WrongCreateReadStruct(const char*, void*, PngMessageFn, PngMessageFn) {
     __asm {
         mov eax, dword ptr [esp + 4]
         test eax, eax

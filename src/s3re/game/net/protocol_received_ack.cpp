@@ -87,8 +87,6 @@ constexpr std::int32_t kStateAnswered = 2;  // an incoming open answered (protoc
 constexpr std::int32_t kStateOpen = 3;
 constexpr std::uint32_t kOpeningMessageId = 1;
 constexpr std::int32_t kLineContains = 1291;
-constexpr std::uint32_t kBlockBeforeNode = 0x24;      // the CLMMessageBlock value before a +0x20 node
-constexpr std::uint32_t kCountBeforeNode = 4;         // the dword value before a +0xc0 node
 
 
 std::uint32_t Word(const void* p) {
@@ -99,20 +97,16 @@ void* Ptr(std::uint32_t p) {
     return reinterpret_cast<void*>(static_cast<std::uintptr_t>(p));
 }
 
-std::uint32_t* Find(SkipDict* dict, std::uint32_t key) {
+watcom::SkipLinks* Find(SkipDict* dict, std::uint32_t key) {
     dict->key = key;
     return watcom::SkipListOf(dict)->BaseFind(&dict->key);
 }
 
 // The dictionary's operator[]: the node of key (inserted when missing; 0
 // when that fails).
-std::uint32_t* FindOrInsertNode(SkipDict* dict, std::uint32_t key) {
+watcom::SkipLinks* FindOrInsertNode(SkipDict* dict, std::uint32_t key) {
     dict->key = key;
     return watcom::SkipListOf(dict)->FindOrInsert(&dict->key);
-}
-
-std::uint32_t ValueBefore(const std::uint32_t* node, std::uint32_t offset) {
-    return node != nullptr ? Word(node) - offset : 0;
 }
 
 std::uint32_t FindInVector(VectorBase* v, std::uint32_t* value, std::uint32_t mode, std::uint32_t* index) {
@@ -169,12 +163,10 @@ void __fastcall Lobby_CPlayerProtocol_ReceivedAcknowledge(lobby_protocol::Player
     if (Find(&p->sentBlocks, msgid) == nullptr) {
         protocol::CheckFailedFormatted(texts::kNonAckContainsMsgid, kLineContains, texts::kInvalidId, msgid);
     }
-    const std::uint32_t* const sends =
-        static_cast<const std::uint32_t*>(Ptr(ValueBefore(FindOrInsertNode(&p->sends, msgid), kCountBeforeNode)));
-    void* const block = Ptr(ValueBefore(FindOrInsertNode(&p->sentBlocks, msgid), kBlockBeforeNode));
-    p->ackedBytes += S3RE_CALL(kBlockSize, Lobby_CLMMessageBlock_GetSize)(reinterpret_cast<framework::CLMMessageBlock*>(block), nullptr) * *sends;
-    p->ackedSends += *static_cast<const std::uint32_t*>(
-        Ptr(ValueBefore(FindOrInsertNode(&p->sends, msgid), kCountBeforeNode)));
+    const std::uint32_t* const sends = watcom::ValueOfNode<std::uint32_t>(FindOrInsertNode(&p->sends, msgid));
+    auto* const block = watcom::ValueOfNode<framework::CLMMessageBlock>(FindOrInsertNode(&p->sentBlocks, msgid));
+    p->ackedBytes += S3RE_CALL(kBlockSize, Lobby_CLMMessageBlock_GetSize)(block, nullptr) * *sends;
+    p->ackedSends += *watcom::ValueOfNode<std::uint32_t>(FindOrInsertNode(&p->sends, msgid));
     p->ackedBlocks += 1;
     const std::uint32_t* most = S3RE_CALL(kFindOrInsert, Lobby_DictFindOrInsert_60a7a0)(&p->sends, nullptr, &msgid);
     if (p->maxSends < static_cast<std::int32_t>(*most)) {
@@ -209,6 +201,8 @@ constexpr std::size_t kBlock = 0x2000;
 constexpr std::size_t kCount = 0x2100;
 constexpr std::size_t kInsertedCount = 0x2200;
 constexpr std::size_t kBlockBytes = 0x2400;
+constexpr std::uint32_t kBlockBeforeNode = 0x24;      // the CLMMessageBlock value before a +0x20 node
+constexpr std::uint32_t kCountBeforeNode = 4;         // the dword value before a +0xc0 node
 
 bool g_sendsFound = true;
 

@@ -800,7 +800,7 @@ std::int32_t RunProbe(const DecoderFunctions& f, int which, ZStream* z, std::int
         case 1: return f.blocks(s, z, r);
         case 2: return f.codes(s, z, r);
         case 3: {
-            const auto* c = static_cast<const InflateCodes*>(s->codes);
+            const InflateCodes* const c = s->codes;
             return f.fast(c->lbits, c->dbits, c->ltree, c->dtree, s, z);
         }
         default: return f.flush(s, z, r);
@@ -827,7 +827,7 @@ bool ProbeAllowed(int which, ZStream* z) {
     if (which == 2) {
         return true;
     }
-    const auto* c = static_cast<const InflateCodes*>(s->codes);
+    const InflateCodes* const c = s->codes;
     const std::uint32_t room = s->write < s->read ? static_cast<std::uint32_t>(s->read - s->write) - 1
                                                   : static_cast<std::uint32_t>(s->end - s->write);
     return c->mode == kCodesStart && room >= 258 && z->avail_in >= 10;
