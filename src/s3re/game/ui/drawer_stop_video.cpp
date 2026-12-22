@@ -113,7 +113,7 @@ void __fastcall MenuDrawer_StopVideo(menus::CDrawer* self, void*) {
         0) {
         framework::ThrowAppNotActive();
     }
-    self->Virtual().CreateSurfaces(1);
+    self->CreateSurfaces(1);
     GameDebugLog(texts::kStopAviEnd2);
     self->SetCursor(kDefaultCursor);
     GameDebugLog(texts::kStopAviEnd3);
@@ -228,7 +228,7 @@ void __fastcall WrongStopVideo(menus::CDrawer* self, void*) {
         0) {
         framework::ThrowAppNotActive();
     }
-    self->Virtual().CreateSurfaces(1);
+    self->CreateSurfaces(1);
     S3RE_CALL(kSetCursor, MenuDrawer_SetCursor)(self, nullptr, kDefaultCursor);
     GameDebugLog(texts::kStopAviEnd3);
 }

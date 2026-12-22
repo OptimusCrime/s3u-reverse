@@ -160,7 +160,7 @@ void PlaceVideoWindow(CDrawer* self, const char* answer) {
 std::uint32_t __fastcall MenuDrawer_PlayVideo(CDrawer* self, void* /*edx*/, const String* file) {
     AliasString alias;
     framework::AssignThroughConstructors(&alias.text, texts::kVideoAlias.c_str(), &kAllocator);
-    self->Virtual().ReleaseSurfaces(kKeepGraphics);
+    self->ReleaseSurfaces(kKeepGraphics);
     g_importSendMessageA.get()(WindowOf(self), kMessageVideoStarts, 0, 0);
     self->SetCursor(kHiddenCursor);
 

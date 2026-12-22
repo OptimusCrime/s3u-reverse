@@ -1472,8 +1472,8 @@ extern const std::uintptr_t g_vtable_0x656ab0[] = {
 extern const std::uintptr_t g_vtable_0x656aec[] = {
     S3RE_CLASS_DATA(0x660ab0),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0042c9b0, s3re::msvc6::ScalarDeletingDestructor_42c9b0)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005b6f90, s3re::game::DirectX_CGameDrawer_Create)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005b6fc0, s3re::game::DirectX_CGameDrawer_Destroy)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005b6f90, s3re::game::DirectX_CGameDrawer_Connect)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005b6fc0, s3re::game::DirectX_CGameDrawer_Disconnect)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005bee30, s3re::game::DirectX_CDirectDraw_RestoreLostSurfaces)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0042cb30, s3re::game::CDrawer_RestoreSurfaces)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0042caa0, s3re::game::CDrawer_ReleaseSurfaces)),
@@ -3621,8 +3621,8 @@ extern const std::uintptr_t g_vtable_0x658474[] = {
 extern const std::uintptr_t g_vtable_0x6584f8[] = {
     S3RE_CLASS_DATA(0x664528),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00497e20, s3re::msvc6::ScalarDeletingDestructor_497e20)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005b6f90, s3re::game::DirectX_CGameDrawer_Create)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005b6fc0, s3re::game::DirectX_CGameDrawer_Destroy)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005b6f90, s3re::game::DirectX_CGameDrawer_Connect)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005b6fc0, s3re::game::DirectX_CGameDrawer_Disconnect)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005bee30, s3re::game::DirectX_CDirectDraw_RestoreLostSurfaces)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00498690, s3re::game::MenuDrawer_RestoreSurfaces)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00498640, s3re::game::MenuDrawer_ReleaseSurfaces)),
@@ -4377,8 +4377,8 @@ extern const std::uintptr_t g_vtable_0x65ca40[] = {
 extern const std::uintptr_t g_vtable_0x65ca7c[] = {
     S3RE_CLASS_DATA(0x665c90),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005b6d50, s3re::msvc6::ScalarDeletingDestructor_5b6d50)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005b6f90, s3re::game::DirectX_CGameDrawer_Create)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005b6fc0, s3re::game::DirectX_CGameDrawer_Destroy)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005b6f90, s3re::game::DirectX_CGameDrawer_Connect)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005b6fc0, s3re::game::DirectX_CGameDrawer_Disconnect)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005bee30, s3re::game::DirectX_CDirectDraw_RestoreLostSurfaces)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005b72e0, s3re::game::DirectX_CGameDrawer_RestoreSurfaces)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005b7170, s3re::game::DirectX_CGameDrawer_ReleaseSurfaces)),

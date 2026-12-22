@@ -15,9 +15,11 @@
 
 namespace s3re::game {
 extern const std::type_info* const g_class_0x698298;  // .?AVCDirectDraw@DirectX@@: typeid(::s3re::game::framework::CDirectDraw)
+extern const std::type_info* const g_class_0x6982c0;  // .?AVCGameDrawer@DirectX@@: typeid(::s3re::game::framework::CGameDrawer)
 extern const std::type_info* const g_class_0x699168;  // .?AVCSimpleSurface@DirectX@@: typeid(::s3re::game::framework::CSimpleSurface)
 extern const std::type_info* const g_class_0x699190;  // .?AVCOffscreenSurface@DirectX@@: typeid(::s3re::game::framework::COffscreenSurface)
 extern const std::type_info* const g_class_0x69a4b0;  // .?AVCTextException@@: typeid(::s3re::thirdparty::CTextException)
+extern const std::type_info* const g_class_0x69f640;  // .?AVCDrawer@priv@Menus@@: typeid(::s3re::game::menus::CDrawer)
 extern const std::uintptr_t g_class_0x65541c[];
 extern const std::uintptr_t g_class_0x655428[];
 extern const std::uintptr_t g_class_0x655bac[];
@@ -2433,7 +2435,6 @@ extern std::uintptr_t g_class_0x698210[];
 extern std::uintptr_t g_class_0x698230[];
 extern std::uintptr_t g_class_0x698250[];
 extern std::uintptr_t g_class_0x698278[];
-extern std::uintptr_t g_class_0x6982c0[];
 extern std::uintptr_t g_class_0x6982f0[];
 extern std::uintptr_t g_class_0x698328[];
 extern std::uintptr_t g_class_0x6983a8[];
@@ -2476,7 +2477,6 @@ extern std::uintptr_t g_class_0x698db0[];
 extern std::uintptr_t g_class_0x698dd0[];
 extern std::uintptr_t g_class_0x698e98[];
 extern std::uintptr_t g_class_0x698eb8[];
-extern std::uintptr_t g_class_0x698ee8[];
 extern std::uintptr_t g_class_0x6991e8[];
 extern std::uintptr_t g_class_0x699200[];
 extern std::uintptr_t g_class_0x699220[];
@@ -2633,7 +2633,6 @@ extern std::uintptr_t g_class_0x69f508[];
 extern std::uintptr_t g_class_0x69f538[];
 extern std::uintptr_t g_class_0x69f5b8[];
 extern std::uintptr_t g_class_0x69f5e8[];
-extern std::uintptr_t g_class_0x69f640[];
 extern std::uintptr_t g_class_0x69f8e8[];
 extern std::uintptr_t g_class_0x69f908[];
 extern std::uintptr_t g_class_0x69fb68[];

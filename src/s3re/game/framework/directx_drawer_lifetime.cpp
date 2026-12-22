@@ -62,7 +62,6 @@ namespace {
 
 using framework::CGameDrawer;
 
-constexpr std::uintptr_t kDirectDrawConstruct = 0x005bead0;   // DirectX::CDirectDraw::CDirectDraw(other) ret 4
 constexpr std::uintptr_t kDeviceVectorConstruct = 0x005b7ec0; // WCVectorBase<CDirectDrawDevice>(capacity, grow) ret 8
 constexpr std::uintptr_t kModeVectorConstruct = 0x005b7f40;   // WCVectorBase<CDisplayMode>(capacity, grow) ret 8
 constexpr std::uintptr_t kListGet = 0x0060b500;               // WCIsvSListBase::get(index) ret 4
@@ -73,10 +72,22 @@ constexpr std::uint32_t kVectorCapacity = 10;
 constexpr std::uint32_t kVectorGrow = 5;
 constexpr std::uint32_t kAllExceptions = 0x7f;   // the Watcom containers' exception flags (+4)
 constexpr std::uint32_t kListSlotDestroyLink = 1;
-constexpr std::uint32_t kSlotDestroy = 2;        // CGameDrawer::Destroy (disconnect, free the modes)
+constexpr std::uint32_t kSlotDestroy = 2;        // CGameDrawer::Disconnect (and free the modes)
 
 // A WCPtrSList link: next, then the element.
 using Link = watcom::SLink;
+
+// CGameDrawer is abstract (slots 10 and 11 are the game's and the menus'
+// drawers'); this class only lets the hooked constructor, which nothing of
+// ours calls, build one.
+struct BareGameDrawer : CGameDrawer {
+    explicit BareGameDrawer(const framework::CDirectDraw* other) : CGameDrawer(other) {
+        S3RE_ORIGINAL_VTABLE(this, kCGameDrawer);
+    }
+    std::uint32_t SetConfiguredDisplayMode() override { return 0; }
+    std::uint32_t CreateSurfaces(std::uint32_t /*keepGraphics*/) override { return 0; }
+};
+static_assert(sizeof(BareGameDrawer) == sizeof(CGameDrawer));
 
 }  // namespace
 
@@ -103,30 +114,33 @@ std::uint32_t __fastcall DirectX_CDirectDrawDevice_IsEqual(const void* self, voi
 // Purpose: constructor of the framework drawer: its surface and palette
 // lists, the device and display-mode lists, and registration as g_drawer.
 void* __fastcall DirectX_CGameDrawer_Construct(s3re::game::framework::CGameDrawer* self, void* /*edx*/, const s3re::game::framework::CDirectDraw* directDraw) {
-    auto* const drawer = self;
-    self->CDirectDraw::Construct(directDraw);
-    drawer->window = nullptr;
-    ::new (drawer->surfaces.get()) watcom::WCPtrSList<framework::CSurface>();
-    ::new (drawer->palettes.get()) watcom::WCPtrSList<framework::CPalette>();
-    S3RE_CALL(kDeviceVectorConstruct, watcom::VectorConstructor_5b7ec0)(reinterpret_cast<s3re::watcom::VectorBase*>(&drawer->devices), nullptr, kVectorCapacity, kVectorGrow);
-    drawer->devices.vtable = vtables::kWCValOrderedVector_CDirectDrawDevice;
-    S3RE_CALL(kModeVectorConstruct, watcom::VectorConstructor_5b7f40)(reinterpret_cast<s3re::watcom::VectorBase*>(&drawer->modes), nullptr, kVectorCapacity, kVectorGrow);
-    drawer->modes.vtable = vtables::kWCValOrderedVector_CDisplayMode;
-    drawer->primary = nullptr;
-    drawer->surfacesMade = 0;
-    msvc6::StoreVtableWord(drawer, vtables::kCGameDrawer);
-    drawer->surfaces->exceptions = kAllExceptions;
-    drawer->palettes->exceptions = kAllExceptions;
-    drawer->devices.unk04 = kAllExceptions;
-    g_drawer = self;
+    ::new (self) BareGameDrawer(directDraw);
     return self;
+}
+
+framework::CGameDrawer::CGameDrawer(const CDirectDraw* other) : CDirectDraw(other), window(nullptr) {
+    S3RE_CALL(kDeviceVectorConstruct, watcom::VectorConstructor_5b7ec0)(reinterpret_cast<s3re::watcom::VectorBase*>(&devices), nullptr, kVectorCapacity, kVectorGrow);
+    devices.vtable = vtables::kWCValOrderedVector_CDirectDrawDevice;
+    S3RE_CALL(kModeVectorConstruct, watcom::VectorConstructor_5b7f40)(reinterpret_cast<s3re::watcom::VectorBase*>(&modes), nullptr, kVectorCapacity, kVectorGrow);
+    modes.vtable = vtables::kWCValOrderedVector_CDisplayMode;
+    primary = nullptr;
+    surfacesMade = 0;
+    S3RE_ORIGINAL_VTABLE(this, kCGameDrawer);
+    surfaces.exceptions = kAllExceptions;
+    palettes.exceptions = kAllExceptions;
+    devices.unk04 = kAllExceptions;
+    g_drawer = this;
 }
 
 // Purpose: shuts the framework drawer down: disconnects from DirectDraw
 // and deletes its palettes and the device list.
 std::uint32_t __fastcall DirectX_CGameDrawer_Shutdown(framework::CGameDrawer* self, void* /*edx*/) {
-    self->Virtual().Disconnect();
-    watcom::WCPtrSList<framework::CPalette>* const list = self->palettes.get();
+    return self->CGameDrawer::Shutdown();
+}
+
+std::uint32_t framework::CGameDrawer::Shutdown() {
+    Disconnect();
+    watcom::WCPtrSList<framework::CPalette>* const list = &palettes;
     while (list->last != nullptr) {
         auto* const link = list->Get(0);
         if (link == nullptr) {
@@ -140,15 +154,15 @@ std::uint32_t __fastcall DirectX_CGameDrawer_Shutdown(framework::CGameDrawer* se
     }
     list->ClearAndDestroy();
     const std::uint32_t result =
-        S3RE_CALL(kDeviceVectorResize, WCValOrderedVector_CDirectDrawDevice_Resize)(&self->devices, nullptr, 0);
-    self->devices.length = 0;
+        S3RE_CALL(kDeviceVectorResize, WCValOrderedVector_CDirectDrawDevice_Resize)(&devices, nullptr, 0);
+    devices.length = 0;
     return result;
 }
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: IsEqual on random GUID pairs (equal, one byte apart, random). The
-// constructor on a random image with the member constructors as recording
+// constructor on a random image with the vectors' constructors as recording
 // stubs (g_drawer compared). Shutdown on a drawer whose vtable slot 2,
 // palette list slot 1 and palettes' slot 0 are recording fakes; get(0) is a
 // stub that hands out the fake links in order (sometimes none) and empties
@@ -218,7 +232,7 @@ Outcome Run(const Fixture& start, std::uint64_t seed, std::uint32_t links, std::
     if (target == Target::Shutdown) {
         msvc6::StoreVtableWord(fx.drawer.get(), reinterpret_cast<std::uint32_t>(drawerVtable));
         msvc6::StoreVtableWord(&fx.drawer->palettes, reinterpret_cast<std::uint32_t>(listVtable));
-        fx.drawer->palettes->last = links != 0 ? &fx.links[0] : nullptr;
+        fx.drawer->palettes.last = links != 0 ? &fx.links[0] : nullptr;
         for (int i = 0; i < kFakeLinks; ++i) {
             fx.palettes[i] = paletteVtable;
             fx.links[i].element = script.rng.Chance(1, 5) ? nullptr : &fx.palettes[i];
@@ -230,7 +244,6 @@ Outcome Run(const Fixture& start, std::uint64_t seed, std::uint32_t links, std::
         test::CalleeStubs stubs;
         stubs.SetWorld(reinterpret_cast<CGameData*>(&fx));
         auto value = [&](CGameData*, std::uint32_t, const std::uint32_t*) { return script.rng.Next32(); };
-        stubs.Install<1, kDirectDrawConstruct>(value);
         stubs.Install<2, kDeviceVectorConstruct>(value);
         stubs.Install<2, kModeVectorConstruct>(value);
         stubs.Install<0, kListClearAndDestroy>(value);
@@ -241,7 +254,7 @@ Outcome Run(const Fixture& start, std::uint64_t seed, std::uint32_t links, std::
             }
             --script.links;
             if (script.links == 0) {
-                fx.drawer->palettes->last = nullptr;
+                fx.drawer->palettes.last = nullptr;
             }
             if (script.rng.Chance(1, 8)) {
                 return 0;  // (no link this time)
@@ -249,7 +262,10 @@ Outcome Run(const Fixture& start, std::uint64_t seed, std::uint32_t links, std::
             return reinterpret_cast<std::uint32_t>(&fx.links[script.handed++ % kFakeLinks]);
         });
         if (target == Target::Construct) {
-            out.eax = Rel(construct(fx.drawer.get(), nullptr, test::AnyPointer(arg)));
+            // (another drawer to share the DirectDraw object of, or none)
+            msvc6::ObjectBytes<framework::CDirectDraw> other;
+            other->directDraw = reinterpret_cast<ddraw::DirectDraw*>(static_cast<std::uintptr_t>(arg));
+            out.eax = Rel(construct(fx.drawer.get(), nullptr, arg % 3 == 0 ? nullptr : other.get()));
         } else {
             out.eax = shutdown(fx.drawer.get(), nullptr);
         }
@@ -260,7 +276,7 @@ Outcome Run(const Fixture& start, std::uint64_t seed, std::uint32_t links, std::
     if (target == Target::Shutdown) {
         msvc6::StoreVtableWord(fx.drawer.get(), 0);
         msvc6::StoreVtableWord(&fx.drawer->palettes, 0);
-        fx.drawer->palettes->last = fx.drawer->palettes->last == nullptr ? nullptr : reinterpret_cast<Link*>(1);
+        fx.drawer->palettes.last = fx.drawer->palettes.last == nullptr ? nullptr : reinterpret_cast<Link*>(1);
         for (int i = 0; i < kFakeLinks; ++i) {
             fx.palettes[i] = nullptr;
             fx.links[i].element = fx.links[i].element == nullptr ? nullptr : reinterpret_cast<void*>(2);
@@ -295,8 +311,8 @@ void Compare(test::Context& ctx, Target target, ConstructFn construct, ShutdownF
 
 // Wrong: the palette is deleted before its link is destroyed.
 std::uint32_t __fastcall WrongShutdown(CGameDrawer* drawer, void* /*edx*/) {
-    drawer->Virtual().Disconnect();
-    watcom::IsvSList* const list = drawer->palettes.get();
+    drawer->Disconnect();
+    watcom::IsvSList* const list = &drawer->palettes;
     while (list->last != nullptr) {
         auto* const link = list->Get(0);
         if (link == nullptr) {

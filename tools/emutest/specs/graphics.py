@@ -2368,27 +2368,31 @@ SPECS += [
 
 
 # -- wip/cursor-r7: CDrawer's constructor and destructor (drawer_lifetime.cpp)
-# The constructor: CGameDrawer's, CGraphicsData's and CSoundData's
-# constructors probed (returning this), ApplyScreenLayout probed,
+# The constructor: CGameDrawer's runs, CGraphicsData's and CSoundData's
+# constructors are probed (returning this), ApplyScreenLayout probed,
 # GfxDword::Construct runs (8000 times); operator new fails for one of the
 # two data objects in some cases (ThrowOutOfMemory ends the run as a throw).
 # The unwind actions (0x633070.., not blocks of the function) run only for
 # exceptions (in-process: CDrawer_Construct_MatchesOriginal throws from the
 # stubs). The destructor: the sound / graphics data null or objects with
-# FAKE_VTABLE (slot 0 probed); ~CGameDrawer probed.
+# FAKE_VTABLE (slot 0 probed); ~CGameDrawer runs, its Shutdown probed.
 def drawer_data_objects(rng, pool, args):
+    # CGameDrawer's part: DirectDraw or none (its Release slot 2), empty lists and vectors.
     return [(0x5f6bc, rng.choice([0, WORLD_BASE + SCRATCH]), 4), (0x5f6b8, rng.choice([0, WORLD_BASE + SCRATCH + 0x10]), 4),
-            (SCRATCH, FAKE_VTABLE, 4), (SCRATCH + 0x10, FAKE_VTABLE, 4)]
+            (SCRATCH, FAKE_VTABLE, 4), (SCRATCH + 0x10, FAKE_VTABLE, 4),
+            (0x04, rng.choice([0, WORLD_BASE + SCRATCH + 0x20]), 4), (SCRATCH + 0x20, FAKE_VTABLE + 0x100, 4),
+            (0x18, 0, 4), (0x30, 0, 4), (0x48, 0, 4), (0x64, 0, 4)]
 
 
 SPECS += [
-    Spec("CDrawer_Construct", 0x0042c820, "thiscall", [anything, anything, anything], max_cases=300,
+    Spec("CDrawer_Construct", 0x0042c820, "thiscall",
+         [anything, one_of(0, WORLD_BASE + SCRATCH), anything], max_cases=300,
          new_fails=0.4, new_fails_size=(0xc44, 0x14c),
-         callees={0x005b6c80: (1, "thiscall", "this"), 0x005f67c0: (0, "thiscall", "this"),
+         callees={0x005f67c0: (0, "thiscall", "this"),
                   0x005fdb60: (0, "thiscall", "this"), 0x004c6d40: (0, "thiscall", "probe"),
                   0x00610960: (1, "thiscall", "throw")}),
-    Spec("CDrawer_Destroy", 0x0042ca00, "thiscall", [], presets=drawer_data_objects, virtuals={0x0: 1},
-         callees={0x005b6d70: (0, "thiscall", "probe")}, eax_mask=0),
+    Spec("CDrawer_Destroy", 0x0042ca00, "thiscall", [], presets=drawer_data_objects,
+         virtuals={0x0: 1, 0x108: (1, {}, {"com": True})}, callees={0x005b6f00: (0, "thiscall", "probe")}, eax_mask=0),
 ]
 
 

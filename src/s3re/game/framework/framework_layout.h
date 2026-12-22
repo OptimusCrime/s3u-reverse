@@ -424,30 +424,33 @@ using ModeVector = watcom::ValueVector<ddraw::SurfaceDesc>;
 // DirectX::CGameDrawer (vtable 0x65ca7c): the CDirectDraw the game draws
 // with (CDrawer derives from it); registered in g_drawer.
 struct CGameDrawer : CDirectDraw {
+    explicit CGameDrawer(const CDirectDraw* other);  // 0x5b6c80; registers itself as g_drawer
+    virtual ~CGameDrawer() noexcept(false);          // 0x5b6d70; slot 0: 0x5b6d50
+    std::uint32_t Connect(const void* device) override;                      // slot 1: 0x5b6f90
+    std::uint32_t Disconnect() override;                                     // slot 2: 0x5b6fc0
+    std::uint32_t RestoreSurfaces() override;                                // slot 4: 0x5b72e0
+    std::uint32_t ReleaseSurfaces(std::uint32_t keepGraphics) override;      // slot 5: 0x5b7170
+    std::uint32_t ReleasePalettes(std::uint32_t unused) override;            // slot 6: 0x5b7390
+    virtual std::uint32_t Initialize(void* gameWindow);                      // slot 7: 0x5b6ed0
+    virtual std::uint32_t Shutdown();                                        // slot 8: 0x5b6f00
+    virtual std::uint32_t CreateOnDevice(void* device);                      // slot 9: 0x5b6f60
+    virtual std::uint32_t SetConfiguredDisplayMode() = 0;                    // slot 10
+    virtual std::uint32_t CreateSurfaces(std::uint32_t keepGraphics) = 0;    // slot 11
+
     void* window;                // +0x0c HWND (Initialize)
-    msvc6::ObjectBytes<watcom::WCPtrSList<CSurface>> surfaces;  // +0x10 every surface (restored / released together)
-    msvc6::ObjectBytes<watcom::WCPtrSList<CPalette>> palettes;  // +0x28
+    watcom::WCPtrSList<CSurface> surfaces;  // +0x10 every surface (restored / released together)
+    watcom::WCPtrSList<CPalette> palettes;  // +0x28
     DeviceVector devices;    // +0x40 WCValOrderedVector<CDirectDrawDevice> (0x30-byte records)
     ModeVector modes;      // +0x5c WCValOrderedVector<CDisplayMode> (DDSURFACEDESC records)
     void* primary;               // +0x78 the primary surface (a CPrimarySurface; its CSurface via the vbptr)
     std::uint8_t surfacesMade;   // +0x7c 1 while the surfaces exist (cleared by ReleaseSurfaces)
 
-    GameDrawerVirtuals& Virtual() { return *reinterpret_cast<GameDrawerVirtuals*>(this); }
-
     // <generated methods: python tools/class_methods.py gen>
     void AddSurface(void* surface);
     void* Construct(const s3re::game::framework::CDirectDraw* directDraw);
-    std::uint32_t Create(const void* guid);
-    std::uint32_t CreateOnDevice(void* device);
     void Destroy();
-    void Destroy_5b6d70();
-    std::uint32_t Initialize(void* window);
-    std::uint32_t ReleasePalettes(std::uint32_t unused);
-    std::uint32_t ReleaseSurfaces(std::uint32_t unused);
     std::uint32_t RemoveSurface(void* surface);
-    std::uint32_t RestoreSurfaces();
     void SetPrimarySurface(void* primary);
-    std::uint32_t Shutdown();
     // </generated methods>
 };
 static_assert(offsetof(CGameDrawer, surfaces) == 0x10);

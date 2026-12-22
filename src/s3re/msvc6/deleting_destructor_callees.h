@@ -204,7 +204,7 @@ void __fastcall CGameLaunchDialog_Destroy(s3re::game::ui::ElementThis<s3re::game
 void __fastcall CEventFile_Destroy(s3re::game::net::CEventFile* self, void*);  // 0x49dab0 game/net/net_help_types.cpp
 void __fastcall CTextSurface_Destroy(s3re::game::CTextSurface* self, void*);  // 0x4a7860 game/graphics/text_surface.cpp
 void __fastcall DirectX_CGameMainWindow_Destructor(s3re::game::framework::CWindowBase* self, void*);  // 0x5b5d30 game/framework/win32_windows.cpp
-void __fastcall DirectX_CGameDrawer_Destroy_5b6d70(s3re::game::framework::CGameDrawer* self, void*);  // 0x5b6d70 game/framework/directx_drawer_destroy.cpp
+void __fastcall DirectX_CGameDrawer_Destroy(s3re::game::framework::CGameDrawer* self, void*);  // 0x5b6d70 game/framework/directx_drawer_destroy.cpp
 void __fastcall Win32_CWin32WaitableBag_CGameThread_Destructor(s3re::game::framework::CGameThreadBag* self, void*);  // 0x5b8460 game/framework/win32_app_destructors.cpp
 void __fastcall DirectX_CDirectDrawDevice_Destroy(s3re::game::framework::DirectDrawDevice* self, void*);  // 0x5b7670 game/framework/directx_devices.cpp
 void __fastcall DirectX_CDirectInputDevice_Destroy(s3re::game::framework::CDirectInputDevice* self, void*);  // 0x5b9e40 game/framework/directx_input.cpp

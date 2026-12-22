@@ -5396,7 +5396,7 @@ MT_CALLEES = {
     0x0061f9f0: net_probe(5, "cdecl", lambda h: WORLD_BASE + 0x3a00), 0x00498d60: net_probe(),
     0x004986b0: net_probe(1), 0x00412360: net_probe(), 0x00412350: net_probe(), 0x00412370: net_probe(),
     0x00412290: net_probe(0, "thiscall", lambda h: h & 0xFFFF0101), 0x00417f30: net_probe(2),
-    0x005b6c80: net_probe(1), 0x00415aa0: net_probe(2), 0x005bf130: net_probe(5), 0x005fa690: net_probe(),
+    0x00415aa0: net_probe(2), 0x005bf130: net_probe(5), 0x005fa690: net_probe(),
     0x005b7170: net_probe(1), 0x005b72e0: net_probe(),
 }
 MT_VIRTUALS = {0x00: 1, 0x04: 1, 0x14: 0, 0x1c: 0}
@@ -5471,7 +5471,7 @@ SPECS += [
     mt_spec("MenuDrawThread_IsCDPresent", 0x00497020, [anything]),
     mt_spec("MenuDrawThread_OnVideoFinished", 0x00497c40, [], new_fails=0.2),
     mt_spec("MenuDrawThread_SetCursor", 0x00497d20, [anything]),
-    mt_spec("MenuDrawer_Construct", 0x00497d50, [anything] * 3),
+    mt_spec("MenuDrawer_Construct", 0x00497d50, [one_of(0, WORLD_BASE + 0x3c00), anything, anything]),
     mt_spec("MenuDrawer_DrawAndFlip", 0x00497e50, [one_of(WORLD_BASE + 0x3c00)]),
     mt_spec("MenuDrawer_SetDisplayMode", 0x00497ed0, []),
     mt_spec("MenuDrawer_ReleaseSurfaces", 0x00498640, [anything]),

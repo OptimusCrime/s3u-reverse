@@ -20,8 +20,8 @@
 //   - CDirectDraw's destructor 0x5beb30. EAX = its.
 //   If Shutdown throws, the original's unwind actions destroy the members
 //   with their own destructors (0x5b7c10, 0x5b7ac0, 0x5b7a30, 0x5b79c0) and
-//   the CDirectDraw base; ours does the same in a __finally (during the
-//   unwinding, as the original). The member steps themselves have unwind
+//   the CDirectDraw base; in ours the compiler does that for the lists and
+//   the base, a __finally for the two vectors. The member steps themselves have unwind
 //   actions in the original too (for throws from the element destructors);
 //   ours has none for them (those destructors don't throw).
 
@@ -48,7 +48,6 @@
 #include <vector>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-// Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::watcom {
 struct IsvSList;
 std::uint32_t __fastcall VectorDestructor_5b7c10(VectorBase* self, void*);         // ../watcom/bare_vectors.cpp
@@ -66,6 +65,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void* /*edx*/);  // framework/framework_small.cpp
+std::uint32_t __fastcall DirectX_CGameDrawer_Shutdown(framework::CGameDrawer* self, void* edx);  // directx_drawer_lifetime.cpp
 std::uint32_t __stdcall DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
 
 namespace {
@@ -76,47 +76,12 @@ constexpr std::uintptr_t kShutdown = 0x005b6f00;              // DirectX::CGameD
 constexpr std::uintptr_t kDeviceDeletingDestroy = 0x005b8540; // CDirectDrawDevice scalar deleting destructor(flags)
 constexpr std::uintptr_t kListClearAndDestroy = 0x0060b560;   // WCIsvSListBase::clearAndDestroy()
 constexpr std::uintptr_t kIsvListDestroy = 0x0060b5a0;        // WCIsvListBase::~WCIsvListBase()
-constexpr std::uintptr_t kDirectDrawDestroy = 0x005beb30;     // DirectX::CDirectDraw::~CDirectDraw()
-// The members' own destructors (the original's unwind actions).
+
+// The vectors' own destructors (the original's unwind actions).
 constexpr std::uintptr_t kModeVectorDestroy = 0x005b7c10;
 constexpr std::uintptr_t kDeviceVectorDestroy = 0x005b7ac0;
-constexpr std::uintptr_t kPaletteListDestroy = 0x005b7a30;
-constexpr std::uintptr_t kSurfaceListDestroy = 0x005b79c0;
 
 constexpr std::size_t kDeviceBytes = 0x30;
-
-using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using Member1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
-
-#if S3RE_WITH_TESTS
-template <typename Target>
-std::uint32_t Call(Target fn, void* self) {
-    return reinterpret_cast<MemberFn>(fn)(self, nullptr);
-}
-#endif  // S3RE_WITH_TESTS
-
-// The unwind actions of state 4 (Shutdown threw).
-void DestroyMembersAfterThrow(CGameDrawer* drawer) {
-    S3RE_CALL(kModeVectorDestroy, watcom::VectorDestructor_5b7c10)(
-        reinterpret_cast<s3re::watcom::VectorBase*>(&drawer->modes), nullptr);
-    S3RE_CALL(kDeviceVectorDestroy, watcom::ElementVectorDestructor_5b7ac0)(
-        reinterpret_cast<s3re::watcom::VectorBase*>(&drawer->devices), nullptr);
-    S3RE_CALL(kPaletteListDestroy, watcom::SListDestructor_5b7a30)(drawer->palettes.get(), nullptr);
-    S3RE_CALL(kSurfaceListDestroy, watcom::SListDestructor_5b79c0)(drawer->surfaces.get(), nullptr);
-    drawer->CDirectDraw::Destroy();
-}
-
-void ShutdownIfConnected(CGameDrawer* drawer) {
-    __try {
-        if (drawer->directDraw != nullptr) {
-            drawer->Shutdown();
-        }
-    } __finally {
-        if (AbnormalTermination()) {
-            DestroyMembersAfterThrow(drawer);
-        }
-    }
-}
 
 void DestroyModes(framework::ModeVector& modes) {
     modes.vtable = vtables::kWCBareVectorBase_CDisplayMode;
@@ -137,36 +102,53 @@ void DestroyDevices(framework::DeviceVector& devices) {
     devices.vtable = vtables::kWCExcept;
 }
 
+void ShutdownIfConnected(CGameDrawer* drawer) {
+    __try {
+        if (drawer->directDraw != nullptr) {
+            S3RE_CALL(kShutdown, DirectX_CGameDrawer_Shutdown)(drawer, nullptr);
+        }
+    } __finally {
+        if (AbnormalTermination()) {  // the original's unwind actions of the vectors
+            S3RE_CALL(kModeVectorDestroy, watcom::VectorDestructor_5b7c10)(
+                reinterpret_cast<s3re::watcom::VectorBase*>(&drawer->modes), nullptr);
+            S3RE_CALL(kDeviceVectorDestroy, watcom::ElementVectorDestructor_5b7ac0)(
+                reinterpret_cast<s3re::watcom::VectorBase*>(&drawer->devices), nullptr);
+        }
+    }
+}
+
 }  // namespace
 
-void __fastcall DirectX_CGameDrawer_Destroy_5b6d70(framework::CGameDrawer* self, void* edx);
-using DestroyFn = decltype(&DirectX_CGameDrawer_Destroy_5b6d70);
+void __fastcall DirectX_CGameDrawer_Destroy(framework::CGameDrawer* self, void* edx);
+using DestroyFn = decltype(&DirectX_CGameDrawer_Destroy);
 
-S3RE_HOOK(0x005b6d70, DirectX_CGameDrawer_Destroy_5b6d70, decltype(&DirectX_CGameDrawer_Destroy_5b6d70), Original_DirectX_CGameDrawer_Destroy_5b6d70,
-          DirectX_CGameDrawer_Destroy_5b6d70);
+S3RE_HOOK(0x005b6d70, DirectX_CGameDrawer_Destroy, decltype(&DirectX_CGameDrawer_Destroy), Original_DirectX_CGameDrawer_Destroy,
+          DirectX_CGameDrawer_Destroy);
 
 // Purpose: destructor of the framework drawer: shuts DirectDraw down if it
 // is still connected, unregisters the drawer and frees its surface and
 // palette lists and its device and display-mode lists.
-void __fastcall DirectX_CGameDrawer_Destroy_5b6d70(framework::CGameDrawer* self, void* /*edx*/) {
-    auto* const drawer = self;
-    msvc6::StoreVtableWord(drawer, vtables::kCGameDrawer);
-    ShutdownIfConnected(drawer);
+void __fastcall DirectX_CGameDrawer_Destroy(framework::CGameDrawer* self, void* /*edx*/) {
+    self->CGameDrawer::~CGameDrawer();
+}
+
+framework::CGameDrawer::~CGameDrawer() noexcept(false) {
+    S3RE_ORIGINAL_VTABLE(this, kCGameDrawer);
+    ShutdownIfConnected(this);
     g_drawer = nullptr;
-    DestroyModes(drawer->modes);
-    DestroyDevices(drawer->devices);
-    watcom::DestroyInPlace(drawer->palettes.get());
-    watcom::DestroyInPlace(drawer->surfaces.get());
-    drawer->CDirectDraw::Destroy();
+    DestroyModes(modes);
+    DestroyDevices(devices);
 }
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: a drawer with random contents (interface set or not, blocks or
-// none, 0..4 devices, links or none); all callees recording stubs (EAX from
-// the script), the vector blocks from the game's operator new (freed by
+// none, 0..4 devices, links or none); the lists' and CDirectDraw's
+// destructors run (its Release counted), their callees, the vectors'
+// destructors of the unwinding and Shutdown are
+// recording stubs (EAX from the script), the vector blocks from the game's operator new (freed by
 // both). Shutdown throws (a CDirectDrawException from ThrowIfDDFailed) in
-// some cases: the unwind destructors must follow. Compared: the stub calls,
+// some cases: the members and the base must be destroyed all the same. Compared: the stub calls,
 // the drawer's bytes (block pointers by presence), g_drawer and EAX.
 // ---------------------------------------------------------------------------
 
@@ -174,12 +156,20 @@ namespace {
 
 constexpr std::uintptr_t kThrowIfDDFailed = 0x00405d10;
 
+std::uint32_t g_directDrawReleases = 0;
+
+std::uint32_t __stdcall CountedRelease(void*) {
+    ++g_directDrawReleases;
+    return 0;
+}
+
 struct DestroyOutcome {
     std::uint32_t eax = 0;
     bool threw = false;
     std::vector<test::StubCall> calls;
     std::uint8_t bytes[sizeof(CGameDrawer)] = {};
     std::uint32_t drawerGlobal = 0;
+    std::uint32_t releases = 0;
 };
 
 bool RunDestroyGuarded(DestroyFn fn, framework::CGameDrawer* drawer, std::uint32_t* eax) {
@@ -200,6 +190,12 @@ DestroyOutcome RunDestroy(DestroyFn fn, const std::uint8_t* start, std::uint64_t
     drawer->modes.SetElements(modesBlock ? static_cast<ddraw::SurfaceDesc*>(msvc6::GameOperatorNew(0x40)) : nullptr);
     drawer->devices.SetElements(
                 devicesBlock ? static_cast<framework::DirectDrawDevice*>(msvc6::GameOperatorNew(kDeviceBytes * 4)) : nullptr);
+    static const void* directDrawVtable[] = {nullptr, nullptr, reinterpret_cast<const void*>(&CountedRelease)};
+    static const void* directDrawObject = directDrawVtable;
+    if (drawer->directDraw != nullptr) {
+        drawer->directDraw = reinterpret_cast<ddraw::DirectDraw*>(&directDrawObject);
+    }
+    g_directDrawReleases = 0;
     void* const modesData = drawer->modes.Elements();
     void* const devicesData = drawer->devices.Elements();
     void* const savedDrawer = g_drawer;
@@ -221,11 +217,8 @@ DestroyOutcome RunDestroy(DestroyFn fn, const std::uint8_t* start, std::uint64_t
             watcom::LeaveDestroyedListBase(world, self);
             return rng.Next32();
         });
-        stubs.Install<0, kDirectDrawDestroy>(value);
         stubs.Install<0, kModeVectorDestroy>(value);
         stubs.Install<0, kDeviceVectorDestroy>(value);
-        stubs.Install<0, kPaletteListDestroy>(value);
-        stubs.Install<0, kSurfaceListDestroy>(value);
         out.threw = RunDestroyGuarded(fn, drawer.get(), &out.eax);
         out.calls = stubs.Take();
     }
@@ -234,7 +227,7 @@ DestroyOutcome RunDestroy(DestroyFn fn, const std::uint8_t* start, std::uint64_t
             call.self = call.self + reinterpret_cast<std::uint32_t>(drawer.get()) - reinterpret_cast<std::uint32_t>(devicesData);
         }
     }
-    if (out.threw) {  // the unwind destructors are stubs: free the blocks here
+    if (out.threw) {  // the vectors' unwind destructors are stubs: free the blocks here
         if (modesData != nullptr) {
             msvc6::GameOperatorDelete(modesData);
         }
@@ -246,6 +239,7 @@ DestroyOutcome RunDestroy(DestroyFn fn, const std::uint8_t* start, std::uint64_t
     drawer->devices.data = reinterpret_cast<void*>(drawer->devices.data == nullptr ? 0 : 1);
     std::memcpy(out.bytes, drawer.get(), sizeof(drawer));
     out.drawerGlobal = reinterpret_cast<std::uint32_t>(g_drawer.get());
+    out.releases = g_directDrawReleases;
     g_drawer = savedDrawer;
     return out;
 }
@@ -260,17 +254,17 @@ void CompareDestroy(test::Context& ctx, DestroyFn candidate, int cases) {
         }
         view->devices.filled = static_cast<std::int32_t>(ctx.rng().Below(5)) - (ctx.rng().Chance(1, 8) ? 3 : 0);
         if (ctx.rng().Chance(1, 3)) {
-            view->palettes->last = nullptr;
+            view->palettes.last = nullptr;
         }
         if (ctx.rng().Chance(1, 3)) {
-            view->surfaces->last = nullptr;
+            view->surfaces.last = nullptr;
         }
         const bool modesBlock = ctx.rng().Chance(2, 3);
         const bool devicesBlock = ctx.rng().Chance(2, 3);
         const bool shutdownThrows = view->directDraw != nullptr && ctx.rng().Chance(1, 5);
         const std::uint64_t seed = ctx.rng().Next64();
         const DestroyOutcome a =
-            RunDestroy(Original_DirectX_CGameDrawer_Destroy_5b6d70, start, seed, modesBlock, devicesBlock,
+            RunDestroy(Original_DirectX_CGameDrawer_Destroy, start, seed, modesBlock, devicesBlock,
                        shutdownThrows);
         const DestroyOutcome b = RunDestroy(candidate, start, seed, modesBlock, devicesBlock, shutdownThrows);
         bool same = S3RE_EXPECT_EQ(a.threw, b.threw);
@@ -280,6 +274,7 @@ void CompareDestroy(test::Context& ctx, DestroyFn candidate, int cases) {
         same &= S3RE_EXPECT(a.calls == b.calls);
         same &= S3RE_EXPECT_MEM_EQ(a.bytes, b.bytes, sizeof(a.bytes));
         same &= S3RE_EXPECT_EQ(a.drawerGlobal, b.drawerGlobal);
+        same &= S3RE_EXPECT_EQ(a.releases, b.releases);
         if (!same) {
             ctx.Fail(__FILE__, __LINE__, "  case %d (throws %d)", i, shutdownThrows);
             return;
@@ -287,31 +282,18 @@ void CompareDestroy(test::Context& ctx, DestroyFn candidate, int cases) {
     }
 }
 
-// Wrong: the devices' entries are destroyed with flag 1.
-std::uint32_t __fastcall WrongDestroy(void* self, void* /*edx*/) {
-    auto* const drawer = static_cast<CGameDrawer*>(self);
-    msvc6::StoreVtableWord(drawer, vtables::kCGameDrawer);
-    ShutdownIfConnected(drawer);
-    g_drawer = nullptr;
-    DestroyModes(drawer->modes);
-    drawer->devices.vtable = vtables::kWCBareVectorBase_CDirectDrawDevice;
-    if (drawer->devices.data != 0) {
-        for (std::int32_t i = 0; i < drawer->devices.filled; ++i) {
-            S3RE_CALL_AS(kDeviceDeletingDestroy, msvc6::ScalarDeletingDestructor_5b8540, Member1Fn)(
-                &drawer->devices[i], nullptr, 1);
-        }
-        msvc6::GameOperatorDelete(drawer->devices.data);
-    }
-    drawer->devices.vtable = vtables::kWCExcept;
-    watcom::DestroyInPlace(drawer->palettes.get());
-    watcom::DestroyInPlace(drawer->surfaces.get());
-    return Call(kDirectDrawDestroy, drawer);
+// Wrong: the drawer stays registered.
+std::uint32_t __fastcall WrongDestroy(void* self, void* edx) {
+    void* const registered = g_drawer;
+    DirectX_CGameDrawer_Destroy(static_cast<CGameDrawer*>(self), edx);
+    g_drawer = registered;
+    return 0;
 }
 
 }  // namespace
 
 S3RE_TEST(DirectX_CGameDrawer_Destroy_MatchesOriginal) {
-    CompareDestroy(ctx, test::AnyFunction(&DirectX_CGameDrawer_Destroy_5b6d70), 1000);
+    CompareDestroy(ctx, test::AnyFunction(&DirectX_CGameDrawer_Destroy), 1000);
 }
 S3RE_TEST(DirectX_CGameDrawer_Destroy_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);

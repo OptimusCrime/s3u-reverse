@@ -297,12 +297,12 @@ std::uint32_t __fastcall DirectX_CGameDrawThread_OnActivate(s3re::game::framewor
 std::uint32_t __fastcall DirectX_CGameDrawThread_StartWithWindow(s3re::game::framework::CGameDrawThread* self, void*, void* window);  // 0x5b65c0 game/framework/directx_draw_thread.cpp
 void* __fastcall CDrawThread_CreateDrawer(s3re::game::gfx::CDrawThread* self, void*);  // 0x42c6a0 game/graphics/draw_thread_steps.cpp
 std::uint32_t __fastcall CDrawThread_Draw(s3re::game::gfx::CDrawThread* self, void*, std::uint32_t fullRedraw);  // 0x42c710 game/graphics/draw_thread_steps.cpp
-std::uint32_t __fastcall DirectX_CGameDrawer_Create(s3re::game::framework::CGameDrawer* self, void*, const void* guid);  // 0x5b6f90 game/framework/directx_drawer.cpp
-void __fastcall DirectX_CGameDrawer_Destroy(s3re::game::framework::CGameDrawer* self, void*);  // 0x5b6fc0 game/framework/directx_drawer.cpp
+std::uint32_t __fastcall DirectX_CGameDrawer_Connect(s3re::game::framework::CGameDrawer* self, void*, const void* guid);  // 0x5b6f90 game/framework/directx_drawer.cpp
+void __fastcall DirectX_CGameDrawer_Disconnect(s3re::game::framework::CGameDrawer* self, void*);  // 0x5b6fc0 game/framework/directx_drawer.cpp
 std::uint32_t __fastcall DirectX_CDirectDraw_RestoreLostSurfaces(s3re::game::framework::CDirectDraw* self, void*);  // 0x5bee30 game/framework/directx_draw.cpp
 std::uint32_t __fastcall CDrawer_RestoreSurfaces(s3re::game::CDrawer* self, void*);  // 0x42cb30 game/graphics/drawer_surfaces.cpp
 std::uint32_t __fastcall CDrawer_ReleaseSurfaces(s3re::game::CDrawer* self, void*, std::uint32_t keepGraphics);  // 0x42caa0 game/graphics/drawer_surfaces.cpp
-std::uint32_t __fastcall DirectX_CGameDrawer_ReleasePalettes(s3re::game::framework::CGameDrawer* self, void*, std::uint32_t);  // 0x5b7390 game/framework/directx_drawer.cpp
+std::uint32_t __fastcall DirectX_CGameDrawer_ReleasePalettes(s3re::game::framework::CGameDrawer* self, void*, std::uint32_t unused);  // 0x5b7390 game/framework/directx_drawer.cpp
 std::uint32_t __fastcall DirectX_CGameDrawer_Initialize(s3re::game::framework::CGameDrawer* self, void*, void* window);  // 0x5b6ed0 game/framework/directx_drawer.cpp
 std::uint32_t __fastcall DirectX_CGameDrawer_Shutdown(s3re::game::framework::CGameDrawer* self, void*);  // 0x5b6f00 game/framework/directx_drawer_lifetime.cpp
 std::uint32_t __fastcall DirectX_CGameDrawer_CreateOnDevice(s3re::game::framework::CGameDrawer* self, void*, void* device);  // 0x5b6f60 game/framework/directx_drawer.cpp
@@ -462,7 +462,7 @@ void __fastcall DirectX_CGameThread_OnStart(s3re::game::framework::CGameThread* 
 void __fastcall DirectX_CGameDrawThread_OnStart(s3re::game::framework::CGameDrawThread* self, void*);  // 0x5b65d0 game/framework/directx_draw_thread.cpp
 void __fastcall DirectX_CGameDrawThread_OnExit(s3re::game::framework::CGameDrawThread* self, void*);  // 0x5b6670 game/framework/directx_draw_thread.cpp
 std::uint32_t __fastcall DirectX_CGameDrawer_RestoreSurfaces(s3re::game::framework::CGameDrawer* self, void*);  // 0x5b72e0 game/framework/directx_drawer.cpp
-std::uint32_t __fastcall DirectX_CGameDrawer_ReleaseSurfaces(s3re::game::framework::CGameDrawer* self, void*, std::uint32_t);  // 0x5b7170 game/framework/directx_drawer.cpp
+std::uint32_t __fastcall DirectX_CGameDrawer_ReleaseSurfaces(s3re::game::framework::CGameDrawer* self, void*, std::uint32_t unused);  // 0x5b7170 game/framework/directx_drawer.cpp
 s3re::msvc6::String* __fastcall DirectX_CAppNotActiveException_GetDescription(s3re::game::framework::CException* self, void*, s3re::msvc6::String* result);  // 0x5b89e0 game/framework/win32_describe.cpp
 void __cdecl DirectXApplication_DeletingDestructorThunk();  // 0x5b90f0 game/framework/forwarding_thunks.cpp
 std::uint32_t __fastcall DirectX_CApplication_SetActive(s3re::game::framework::CDirectXApplication* self, void*, std::uint32_t active);  // 0x5b8c30 game/framework/directx_com_start.cpp

@@ -670,28 +670,32 @@ S3RE_HOOK(0x0042e430, CDrawer_InitSurfaces, InitSurfacesFn, Original_CDrawer_Ini
 // files when needed, the loading screen, the cursor, landscape and text
 // surfaces, and picks the fastest copy routines.
 std::uint32_t __fastcall CDrawer_InitSurfaces(CDrawer* self, void* /*edx*/, std::uint32_t keepGraphics) {
+    return self->CDrawer::InitSurfaces(keepGraphics);
+}
+
+std::uint32_t CDrawer::InitSurfaces(std::uint32_t keepGraphics) {
     Setup s{};
-    s.self = self;
+    s.self = this;
     s.argument = keepGraphics;
     s.keepGraphics = (keepGraphics & 0xff) != 0;
     s.loadingImage = kLoadingDefault;
     s.displayWidth = g_displayWidth.get();
     s.displayHeight = g_displayHeight.get();
     LogConfigFlags();
-    S3RE_CALL(kSetByte7C, SetMemberByte7CToOne)(self, nullptr, keepGraphics);
+    S3RE_CALL(kSetByte7C, SetMemberByte7CToOne)(this, nullptr, keepGraphics);
     LogConfigFlags();
     BuildSurfacesProtected(s);
-    if (self->flipping != 0) {
-        self->CGameDrawer::SetPrimarySurface(self->primary_surface);
+    if (flipping != 0) {
+        SetPrimarySurface(primary_surface);
     } else {
-        self->CGameDrawer::SetPrimarySurface(self->back_surface);
-        self->CGameDrawer::AddSurface(AsOffscreen(self->draw_surface));
+        SetPrimarySurface(back_surface);
+        AddSurface(AsOffscreen(draw_surface));
     }
-    self->CGameDrawer::AddSurface(self->surface_5f6cc);
-    if (self->software_cursor != 0) {
-        self->CGameDrawer::AddSurface(self->mouse_surface);
+    AddSurface(surface_5f6cc);
+    if (software_cursor != 0) {
+        AddSurface(mouse_surface);
     }
-    self->InitPanelFonts();
+    InitPanelFonts();
     // The seven dwords 0x730eec..0x730f04 (declared under other names by
     // their other readers), read as dwords like the original's pushes.
     const auto* const protection = reinterpret_cast<const std::uint32_t*>(g_damageDivisor.address());  // raw-ok
