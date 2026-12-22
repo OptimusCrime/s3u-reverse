@@ -237,7 +237,7 @@ void ReportError(CConnectionDialog* self, Frame& f, volatile int& state, std::ui
     state = 6;
     self->shared->error_flag = 0;
     self->shared->requested_state = self->shared->net_state;
-    void* const handle = self->shared->net_to_event->handle.handle;
+    void* const handle = self->shared->net_to_event->handle;
     if (g_importPulseEvent.get()(handle) == 0) {
         f.cat.FromChars(texts::kEmpty.c_str(), kAll);
         f.flag = 1;

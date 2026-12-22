@@ -95,13 +95,13 @@ std::uint32_t __fastcall Win32_CMessageQueue_RunWithIdle(s3re::game::framework::
 // if it has one, else as its event.
 std::uint32_t __fastcall Win32_CTimer_Create(s3re::game::framework::CTimer* self, void*, _SECURITY_ATTRIBUTES* security,
                                              std::uint32_t manualReset, char* name) {
-    framework::CWin32Handle* const handlePart = &self->handle;
+    framework::CWin32Handle* const handlePart = self;
     if (self->create_waitable_timer != nullptr) {
         void* const handle = self->create_waitable_timer(security, manualReset, name);
         return handlePart->Set(handle, 1);
     }
     self->event->Create(security, manualReset, 0, name);
-    return handlePart->Set(self->event->handle.GetHandle(), 0);
+    return handlePart->Set(self->event->GetHandle(), 0);
 }
 
 // Purpose: Starts the timer to fire every `ms` milliseconds (the first time
@@ -199,7 +199,7 @@ TimerOutcome RunTimer(const std::vector<std::uint8_t>& start, std::uint32_t whic
     g_peekCount = 0;
     g_processLeft = processCalls;
     auto* timer = reinterpret_cast<framework::CTimer*>(image);
-    timer->vtable = AddressOf(kFakeQueueVtable);
+    msvc6::StoreVtableWord(timer, AddressOf(kFakeQueueVtable));
     if (timer->create_waitable_timer != nullptr) {
         timer->create_waitable_timer = reinterpret_cast<framework::CTimer::CreateWaitableTimerFn>(&FakeCreator);
     }
@@ -319,7 +319,7 @@ std::uint32_t __fastcall WrongCreate(framework::CTimer* self, void* edx, std::ui
     }
     CallThis(kEventCreate, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->event)), a, b, 0, c);
     return CallThis(
-        kHandleSet, AddressOf(&self->handle),
+        kHandleSet, AddressOf(static_cast<framework::CWin32Handle*>(self)),
         CallThis(kGetMember4, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->event)) + 4), 1);
 }
 

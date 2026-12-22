@@ -29,7 +29,6 @@ struct ConsoleThreadFields;
 struct DirkPlayer;
 struct ListColumn;
 struct MessageQueue;
-struct Waitable;
 }  // namespace s3re::game
 
 namespace s3re::game::ai {
@@ -257,8 +256,8 @@ void __fastcall Win32_CMessageQueue_OnIdle(void*, void*);  // 0x60d720 game/fram
 void __cdecl CConsoleThread_DeletingDestructorThunk();  // 0x40a810 game/framework/forwarding_thunks.cpp
 std::uint32_t __fastcall Win32_CWin32Handle_Close(s3re::game::framework::CWin32Handle* self, void*);  // 0x60bf20 game/framework/framework_helpers.cpp
 std::uint32_t __fastcall Win32_CWin32Waitable_Wait(s3re::game::framework::CWaitable* self, void*, std::uint32_t timeout, std::uint32_t throwOnTimeout);  // 0x60c060 game/framework/win32_synchronize.cpp
-std::uint32_t __fastcall Win32_CWin32Waitable_WaitForDispatchingMessages(s3re::game::Waitable* self, void*, std::uint32_t queue, std::uint32_t timeout, std::uint32_t wakeMask);  // 0x60c2c0 game/framework/win32_waitable_wait.cpp
-std::uint32_t __fastcall Win32_CWin32Waitable_MsgWaitFor(s3re::game::Waitable* self, void*, std::uint32_t timeout, std::uint32_t wakeMask);  // 0x60c3e0 game/framework/win32_waitable_wait.cpp
+std::uint32_t __fastcall Win32_CWin32Waitable_WaitForDispatchingMessages(s3re::game::framework::CWaitable* self, void*, std::uint32_t queue, std::uint32_t timeout, std::uint32_t wakeMask);  // 0x60c2c0 game/framework/win32_waitable_wait.cpp
+std::uint32_t __fastcall Win32_CWin32Waitable_MsgWaitFor(s3re::game::framework::CWaitable* self, void*, std::uint32_t timeout, std::uint32_t wakeMask);  // 0x60c3e0 game/framework/win32_waitable_wait.cpp
 void __fastcall Win32_CWindowedApp_Start(void*, void*);  // 0x60f860 game/framework/win32_app_members.cpp
 std::uint32_t __fastcall Win32_CWindowedApp_OnException(s3re::game::framework::CThread*, void*, std::uint32_t kind, std::uint32_t exception);  // 0x60f8b0 game/framework/win32_app_start.cpp
 std::uint32_t __fastcall DirectX_CGameApp_SetActive(s3re::game::framework::CGameAppDraw* self, void*, std::uint32_t active);  // 0x5b5620 game/framework/directx_game_app.cpp
@@ -313,7 +312,7 @@ void __fastcall Win32_CThread_HandleUnhandledException(s3re::game::framework::CT
 std::uint32_t __fastcall DirectX_CGameDrawThread_Step(s3re::game::framework::CGameDrawThread* self, void*);  // 0x5b66a0 game/framework/directx_draw_thread.cpp
 std::uint32_t __fastcall DirectX_CGameDrawThread_OnActivate(s3re::game::framework::CGameDrawThread* self, void*, std::uint32_t active);  // 0x5b6710 game/framework/directx_draw_thread.cpp
 std::uint32_t __fastcall DirectX_CGameDrawThread_StartWithWindow(s3re::game::framework::CGameDrawThread* self, void*, void* window);  // 0x5b65c0 game/framework/directx_draw_thread.cpp
-void* __fastcall CDrawThread_CreateDrawer(s3re::game::gfx::CDrawThread* self, void*);  // 0x42c6a0 game/graphics/draw_thread_steps.cpp
+s3re::game::framework::CGameDrawer* __fastcall CDrawThread_CreateDrawer(s3re::game::gfx::CDrawThread* self, void*);  // 0x42c6a0 game/graphics/draw_thread_steps.cpp
 std::uint32_t __fastcall CDrawThread_Draw(s3re::game::gfx::CDrawThread* self, void*, std::uint32_t fullRedraw);  // 0x42c710 game/graphics/draw_thread_steps.cpp
 std::uint32_t __fastcall DirectX_CGameDrawer_Connect(s3re::game::framework::CGameDrawer* self, void*, const void* guid);  // 0x5b6f90 game/framework/directx_drawer.cpp
 void __fastcall DirectX_CGameDrawer_Disconnect(s3re::game::framework::CGameDrawer* self, void*);  // 0x5b6fc0 game/framework/directx_drawer.cpp
@@ -365,7 +364,7 @@ std::uint32_t __fastcall CSiedlerMainWindow_OnMessage(s3re::game::CSiedlerMainWi
 s3re::game::menus::CNetThread* __fastcall MenuCNetThread_ScalarDeletingDestructor(s3re::game::framework::CWin32Handle* part, void*, std::uint32_t flags);  // 0x45f030 game/net/net_small.cpp
 void __fastcall MenuCNetThread_OnStart(s3re::game::menus::CNetThread* self, void*);  // 0x45f380 game/net/menu_net_thread.cpp
 void __fastcall MenuCNetThread_OnExit(s3re::game::menus::CNetThread* self, void*);  // 0x45f4a0 game/net/net_small.cpp
-void __fastcall MenuCNetThread_Step(s3re::game::menus::CNetThread* self, void*);  // 0x45f4c0 game/net/menu_net_thread_step.cpp
+std::uint32_t __fastcall MenuCNetThread_Step(s3re::game::menus::CNetThread* self, void*);  // 0x45f4c0 game/net/menu_net_thread_step.cpp
 std::uint32_t __fastcall DirectX_CGameThread_OnActivate(s3re::game::framework::CGameThread* self, void*, std::uint32_t active);  // 0x5b6520 game/framework/directx_draw_thread.cpp
 std::uint32_t __stdcall Menu_SameWaitable(s3re::game::framework::CWaitable* const* a, s3re::game::framework::CWaitable* const* b);  // 0x4628d0 game/net/net_small.cpp
 std::uint32_t __fastcall Menu_VectorGrowZeroed(s3re::watcom::PtrVector* vector, void*, std::int32_t n);  // 0x463960 game/net/net_small.cpp
@@ -397,7 +396,7 @@ std::uint32_t __fastcall CListViewFunctor_Invoke(s3re::game::ui::CListViewFuncto
 s3re::game::menus::CDrawThread* __fastcall MenuDrawThread_ScalarDeletingDestructor(s3re::game::framework::CWin32Handle* part, void*, std::uint32_t flags);  // 0x493110 game/ui/menu_thread_members.cpp
 void __fastcall MenuDrawThread_OnStart(s3re::game::menus::CDrawThread* self, void*);  // 0x4932e0 game/ui/menu_thread_start.cpp
 void __fastcall MenuDrawThread_OnExit(s3re::game::menus::CDrawThread* self, void*);  // 0x493750 game/ui/menu_thread_members.cpp
-s3re::game::menus::CDrawer* __fastcall MenuDrawThread_CreateDrawer(s3re::game::menus::CDrawThread* self, void*);  // 0x493800 game/ui/menu_thread_members.cpp
+s3re::game::framework::CGameDrawer* __fastcall MenuDrawThread_CreateDrawer(s3re::game::menus::CDrawThread* self, void*);  // 0x493800 game/ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawThread_UpdateWithTooling(s3re::game::menus::CDrawThread* self, void* edx, std::uint32_t redraw);  // 0x493880 tooling/savegame_start.cpp
 std::uint32_t __fastcall MenuDrawThread_OnMainMenuResult(s3re::game::menus::CDrawThread* self, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code, std::uint32_t);  // 0x494990 game/ui/menu_thread_screens.cpp
 std::uint32_t __fastcall MenuDrawThread_OnCampaignSelectResult(s3re::game::menus::CDrawThread* self, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code, std::uint32_t);  // 0x495130 game/ui/menu_thread_members.cpp

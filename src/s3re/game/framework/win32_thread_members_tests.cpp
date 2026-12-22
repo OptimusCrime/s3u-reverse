@@ -48,7 +48,6 @@ extern decltype(&Win32_CApplication_DetachFromMedium) Original_Win32_CApplicatio
 namespace {
 
 constexpr std::uintptr_t kOperatorNew = 0x0061efb9;
-constexpr std::uintptr_t kThreadConstruct = 0x0060df70;
 constexpr std::uintptr_t kThreadStart = 0x0060e060;
 constexpr std::uintptr_t kEventConstruct = 0x0060c510;
 constexpr std::uintptr_t kEventCreate = 0x0060c530;
@@ -59,6 +58,7 @@ constexpr std::uintptr_t kDetachModule = 0x0061b190;
 constexpr std::uintptr_t kThrowHResult = 0x00611050;
 constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;
 constexpr std::uintptr_t kThreadPartDestruct = 0x0060dff0;
+constexpr std::uintptr_t kHandleClose = 0x0060bf20;  // CWin32Handle::Close
 
 // The callee that throws (ThrowFailed) in a case of the constructor's
 // exception test; 0: none (ThrowOutOfMemory then just records and returns).
@@ -166,8 +166,6 @@ Outcome RunStubbed(const std::uint8_t (&start)[0x100], std::uint32_t failMask, C
     {
         test::CalleeStubs stubs;
         stubs.SetWorld(nullptr);
-        const auto returnsThis = [](CGameData*, std::uint32_t self, const std::uint32_t*) { return self; };
-        stubs.Install<2, kThreadConstruct>(returnsThis);
         stubs.Install<0, kEventConstruct>([](CGameData*, std::uint32_t self, const std::uint32_t*) {
             ThrowIfChosen(kEventConstruct);
             if (g_throwAt != 0) {  // the exception test: the event's handle part gets its vtable
@@ -190,7 +188,7 @@ Outcome RunStubbed(const std::uint8_t (&start)[0x100], std::uint32_t failMask, C
             ThrowIfChosen(kThrowOutOfMemory);
             return 0u;
         });
-        stubs.Install<0, kThreadPartDestruct>();
+        stubs.Install<0, kHandleClose>();  // (the CThread part's destructor runs: it closes the handle)
         test::ScopedJump deleteJump(kOperatorDelete, reinterpret_cast<const void*>(&FakeDelete));
         test::ScopedJump timeout(kGetTimeout, reinterpret_cast<const void*>(&FakeGetTimeout));
         test::ScopedJump newJump(kOperatorNew, reinterpret_cast<const void*>(&FakeNew));
@@ -343,7 +341,7 @@ int CompareConstructorThrows(test::Context& ctx, GameThreadCtorFn construct, int
         for (std::uint32_t v : expected.log) {
             sawEventDelete |= v == 0xEDE1E7E0u;
             sawFree |= v == 0xDE1E7E00u;
-            sawThreadPart |= v == kThreadPartDestruct;
+            sawThreadPart |= v == kHandleClose;
         }
         if (!S3RE_EXPECT(expected == actual) || expected.eax != 0x7E1E0000u) {
             ctx.Fail(__FILE__, __LINE__, "  case %d: thrower 0x%x, fail mask %u, eax %08x / %08x, log %u / %u", i,

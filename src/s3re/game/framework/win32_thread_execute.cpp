@@ -159,8 +159,8 @@ struct FuncInfo {
 constexpr std::uint32_t kFuncInfoMagic = 0x19930520;
 constexpr std::uint32_t kByReference = 8;
 
-void ReportUnhandled(CThread* self, ExceptionKind kind, const void* exception) {
-    self->Virtual().HandleUnhandledException(kind, exception);
+void ReportUnhandled(CThread* self, ExceptionKind kind, void* exception) {
+    self->HandleUnhandledException(kind, exception);
 }
 
 }  // namespace
@@ -170,10 +170,10 @@ void ReportUnhandled(CThread* self, ExceptionKind kind, const void* exception) {
 // The try block: the thread's start, main loop and end (0x60e2f6..0x60e325).
 std::uint32_t __cdecl ThreadExecute_Body(CThread* self) {
     self->state = kStateStarting;
-    self->Virtual().OnStart();
+    self->OnStart();
     self->state = (self->state & ~kStateNotStartedBit) | kStateRunningBit;
-    const std::uint32_t result = self->Virtual().Main();
-    self->Virtual().OnExit();
+    const std::uint32_t result = self->Main();
+    self->OnExit();
     self->state = kStateEnded;
     return result;
 }
@@ -261,6 +261,8 @@ constinit const TryBlockMapEntry kTryBlocks[] = {
 constinit const FuncInfo g_threadExecuteFuncInfo = {kFuncInfoMagic, 3, kUnwindMap, 1, kTryBlocks, 0, nullptr};
 
 using ThreadExecuteFn = decltype(&Win32_CThread_Execute);
+std::uint32_t framework::CThread::Execute() { return S3RE_CALL(0x0060e2d0, Win32_CThread_Execute)(this, nullptr); }
+
 S3RE_HOOK(0x0060e2d0, Win32_CThread_Execute, ThreadExecuteFn, Original_Win32_CThread_Execute,
           Win32_CThread_Execute);
 

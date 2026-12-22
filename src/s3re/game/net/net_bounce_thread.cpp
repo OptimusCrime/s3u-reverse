@@ -62,6 +62,7 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
+#include "game/framework/thread_test_parts.h"
 #include "test/difftest.h"
 
 #include <cstddef>
@@ -84,7 +85,6 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uintptr_t kNetThreadBaseConstruct = 0x0046a000;  // CNetThreadBase::CNetThreadBase (ours)
 constexpr std::uintptr_t kEventFileConstruct = 0x0049da20;      // CEventFile::CEventFile (ours)
 constexpr std::uintptr_t kEventFileOpen = 0x0049db10;           // CEventFile::Open(path, mode)
 constexpr std::uintptr_t kEventFileHeaderValue = 0x0049dec0;    // GetMemberDword70 (the header's last step)
@@ -241,56 +241,63 @@ S3RE_HOOK(0x0046f6f0, CNetBounceThread_Step, StepFn, Original_CNetBounceThread_S
 // Purpose: Builds the single-player network thread and opens the event file
 // of the -record / -play options.
 s3re::game::net::BounceThread* __fastcall CNetBounceThread_Construct(BounceThread* thread, void*) {
-    S3RE_CALL(kNetThreadBaseConstruct, CNetThreadBase_Construct)(thread, nullptr);
-    thread->event_file = 0;
-    thread->netmon = g_optionNetMon.get();
-    thread->recording = 0;
-    thread->playing = 0;
-    thread->event = nullptr;
-    thread->last_step = 0;
-    thread->event_serial = 0;
-    thread->execute_step = 0;
-    thread->count = 0;
-    thread->vtable = vtables::kCNetBounceThread;
-    msvc6::StoreVtableWord(&thread->handle, vtables::kCNetBounceThread_sub4);
-    thread->recording = g_optionRecord.get();
-    thread->playing = g_optionPlay.get();
-    if (thread->recording != 0 || thread->playing != 0) {
+    return ::new (thread) BounceThread;
+}
+
+net::BounceThread::BounceThread() {
+    event_file = 0;
+    netmon = g_optionNetMon.get();
+    recording = 0;
+    playing = 0;
+    event = nullptr;
+    last_step = 0;
+    event_serial = 0;
+    execute_step = 0;
+    count = 0;
+    framework::CWin32Handle* const handlePart = this;
+    S3RE_ORIGINAL_VTABLE(this, kCNetBounceThread);
+    S3RE_ORIGINAL_VTABLE(handlePart, kCNetBounceThread_sub4);
+    recording = g_optionRecord.get();
+    playing = g_optionPlay.get();
+    if (recording != 0 || playing != 0) {
         net::CEventFile* const block = static_cast<net::CEventFile*>(msvc6::GameOperatorNew(kEventFileBytes));
-        thread->event_file = block != 0 ? block->Construct() : 0;
-        if (thread->event_file == 0) {
+        event_file = block != 0 ? block->Construct() : 0;
+        if (event_file == 0) {
             S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpEventFile.c_str(),
                                                                  texts::kNetCppFile.c_str(), kEventFileLine);
         }
     }
-    if (thread->recording != 0) {
-        thread->event_file
+    if (recording != 0) {
+        event_file
             ->Open(g_gameSettings->String18(), kOpenWrite);
-    } else if (thread->playing != 0) {
-        thread->event_file
+    } else if (playing != 0) {
+        event_file
             ->Open(g_gameSettings->String18(), kOpenRead);
-        thread->last_step = thread->event_file->GetLastStep();
-        thread->event = thread->event_file->ReadEvent();
+        last_step = event_file->GetLastStep();
+        event = event_file->ReadEvent();
     }
-    return thread;
 }
 
 // Purpose: One step of the single-player network thread: echoes the logic
 // thread's commands back with the acknowledgement of each step, recording
 // them or adding the replayed ones for -record / -play.
 std::uint32_t __fastcall CNetBounceThread_Step(BounceThread* thread, void*) {
+    return thread->BounceThread::Step();
+}
+
+std::uint32_t net::BounceThread::Step() {
     // The two messages are built in the original's frame first.
     const std::uint32_t acknowledge = kAcknowledge;
     const std::uint32_t replayEnd = kReplayEnd;
-    thread->to_net_queue->Virtual().Wait(S3RE_CALL(kWaitTime, App_WaitTime)(kWaitKindNet), 0);
-    while (QueueCount(thread) != 0) {
-        const std::uint32_t at = thread->count;
-        Append(thread, PopDword(thread));
-        const std::uint8_t type = static_cast<std::uint8_t>(thread->messages[at]);
+    to_net_queue->Wait(S3RE_CALL(kWaitTime, App_WaitTime)(kWaitKindNet), 0);
+    while (QueueCount(this) != 0) {
+        const std::uint32_t at = count;
+        Append(this, PopDword(this));
+        const std::uint8_t type = static_cast<std::uint8_t>(this->messages[at]);
         if (type == kMessageStep) {
-            BounceStep(thread, acknowledge, replayEnd);
+            BounceStep(this, acknowledge, replayEnd);
         } else if (type == kMessageCommand) {
-            BounceCommand(thread, at);
+            BounceCommand(this, at);
         }
     }
     return 0;
@@ -453,7 +460,9 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
         const std::uint8_t savedRecord = g_optionRecord.get();
         const std::uint8_t savedPlay = g_optionPlay.get();
         kit::Stubs stubs;
-        stubs.This<kNetThreadBaseConstruct, 0>()
+        stubs.This<framework::thread_parts::kEventConstruct, 0>()
+            .This<framework::thread_parts::kEventCreate, 4>()
+            .This<framework::thread_parts::kSectionConstruct, 0>()
             .Cdecl<msvc6::kOperatorNew, 1>()
             .This<kEventFileConstruct, 0>()
             .Fast<kThrowOutOfMemory, 1>()

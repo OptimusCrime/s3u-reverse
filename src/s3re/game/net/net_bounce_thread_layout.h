@@ -15,6 +15,11 @@ namespace s3re::game::net {
 // CNetThreadBase (+0x44 session, +0x48 logic -> net queue, +0x4c net ->
 // logic queue, +0x50 game counter), then its own fields.
 struct BounceThread : NetThreadBase {
+    BounceThread();                             // 0x46f4e0
+    ~BounceThread() noexcept(false) override;   // 0x46f640; the handle part's slot 0: 0x46f610
+    void OnExit() override;                     // slot 6: 0x46f6b0
+    std::uint32_t Step() override;              // slot 9: 0x46f6f0
+
     CEventFile* event_file;      // +0x54 the CEventFile of -record / -play (0: none)
     std::uint8_t netmon;           // +0x58 -netmon: log the events
     std::uint8_t recording;        // +0x59 -record

@@ -10,7 +10,7 @@
 
 namespace s3re::game {
 
-s3re::game::menus::CDrawer* __fastcall MenuDrawThread_CreateDrawer(s3re::game::menus::CDrawThread* self, void* edx);
+s3re::game::framework::CGameDrawer* __fastcall MenuDrawThread_CreateDrawer(s3re::game::menus::CDrawThread* self, void* edx);
 void __fastcall MenuDrawThread_ExitMenus(s3re::game::menus::CDrawThread* self, void* edx, std::uint32_t code);
 std::uint32_t __fastcall MenuDrawThread_IsCDPresent(s3re::game::menus::CDrawThread* self, void* edx, std::uint32_t value);
 std::uint32_t __fastcall MenuDrawThread_OnBriefingResult(s3re::game::menus::CDrawThread* self, void* edx, std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t code, std::uint32_t arg6);
@@ -45,7 +45,7 @@ std::uint32_t __fastcall MenuDrawThread_ShowMessageBox3(s3re::game::menus::CDraw
 
 namespace s3re::game::menus {
 
-__forceinline s3re::game::menus::CDrawer* CDrawThread::CreateDrawer() {
+__forceinline s3re::game::framework::CGameDrawer* CDrawThread::CreateDrawer() {
     return S3RE_CALL(0x00493800, s3re::game::MenuDrawThread_CreateDrawer)(this, nullptr);
 }
 __forceinline void CDrawThread::ExitMenus(std::uint32_t code) {

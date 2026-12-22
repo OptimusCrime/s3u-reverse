@@ -69,12 +69,10 @@ const std::uint32_t kPlayerVectorVtable = vtables::kWCVectorBase_voidp;
 const std::uint32_t kSessionVectorVtable = vtables::kWCVectorBase_CRunningSession;
 const std::uint32_t kShortcutVectorVtable = vtables::kWCVectorBase_CConnectionShortcut;
 
-constexpr std::uint32_t kDeleteFlag = 1;
-
 // An event object: deleted through the vtable of its base at +4.
 void DeleteEvent(framework::CEvent* event) {
     if (event != 0) {
-        event->handle.Virtual().DeletingDestructor(kDeleteFlag);
+        delete event;
     }
 }
 

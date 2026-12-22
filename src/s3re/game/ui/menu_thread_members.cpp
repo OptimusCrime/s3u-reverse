@@ -141,6 +141,7 @@ struct IsvSList;
 }  // namespace s3re::watcom
 
 namespace s3re::game {
+void __fastcall DirectX_CGameDrawThread_OnExit(framework::CGameDrawThread* self, void* edx);  // framework/directx_draw_thread.cpp
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/directx_draw_thread.cpp
@@ -327,7 +328,7 @@ void StartGameIfCD(CDrawThread* self, std::uint32_t cd) {
 // Purpose: Deletes the menu thread (called through its handle part).
 s3re::game::menus::CDrawThread* __fastcall MenuDrawThread_ScalarDeletingDestructor(s3re::game::framework::CWin32Handle* part, void*, std::uint32_t flags) {
     CDrawThread* const thread = framework::ObjectOfHandle<CDrawThread>(part);
-    S3RE_CALL(kDrawThreadDestroy, MenusDrawThread_Destroy)(&thread->handle, nullptr);
+    S3RE_CALL(kDrawThreadDestroy, MenusDrawThread_Destroy)(thread, nullptr);
     thread->element.Destroy();
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(thread);
@@ -345,7 +346,7 @@ void __fastcall MenuDrawThread_OnExit(menus::CDrawThread* self, void*) {
         DeleteDialog(self->current_screen);
     }
     S3RE_CALL(kDialogShutdown, Dialog_Shutdown)(self->screen->Element(), nullptr);
-    static_cast<framework::CGameDrawThread*>(self)->OnExit();
+    S3RE_CALL(0x005b6670, DirectX_CGameDrawThread_OnExit)(self, nullptr);
     if (self->sound != nullptr) {
         framework::DestructorOf(self->sound).DeletingDestructor(1);
     }
@@ -360,7 +361,7 @@ void __fastcall MenuDrawThread_OnExit(menus::CDrawThread* self, void*) {
 }
 
 // Purpose: Creates the menus' drawer.
-menus::CDrawer* __fastcall MenuDrawThread_CreateDrawer(menus::CDrawThread* self, void*) {
+framework::CGameDrawer* __fastcall MenuDrawThread_CreateDrawer(menus::CDrawThread* self, void*) {
     menus::CDrawer* const block = framework::AllocateObject<menus::CDrawer>(kDrawerBytes);
     menus::CDrawer* drawer = nullptr;
     if (block != nullptr) {

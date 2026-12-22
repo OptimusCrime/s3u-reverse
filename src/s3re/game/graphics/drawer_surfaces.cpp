@@ -230,7 +230,7 @@ std::uint32_t CDrawer::ReleaseSurfaces(std::uint32_t keepGraphics) {
     if (keep != 0) {
         return (result & 0xffffff00u) | keep;
     }
-    g_graphicsDataLock.get()->Virtual().Wait(kGraphicsLockTimeout, 1);
+    g_graphicsDataLock.get()->Wait(kGraphicsLockTimeout, 1);
     result = S3RE_CALL_AS(kGraphicsClose, CGraphicsData_Close, MemberFn)(graphics, nullptr);
     g_gfxData = nullptr;
     return result;

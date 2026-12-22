@@ -122,17 +122,27 @@ framework::CObject* __fastcall Win32_CObject_DeletingDestroy(s3re::game::framewo
     return self;
 }
 
+framework::CWin32Handle::CWin32Handle(Win32Handle handle_, std::uint32_t owned_) : handle(handle_), owned(owned_) {
+    S3RE_ORIGINAL_VTABLE(this, kCWin32Handle);
+}
+
+framework::CWaitableRoot::CWaitableRoot() {
+    S3RE_ORIGINAL_VTABLE(this, kCWaitable);
+}
+
+framework::CWaitable::CWaitable(Win32Handle handle_, std::uint32_t owned_) : CWin32Handle(handle_, owned_), bag(nullptr) {
+    CWin32Handle* const handlePart = this;
+    S3RE_ORIGINAL_VTABLE(handlePart, kCWin32Waitable_sub4);
+    S3RE_ORIGINAL_VTABLE(this, kCWin32Waitable);
+}
+
 S3RE_HOOK(0x0060be60, Win32_CWin32Handle_Construct, decltype(&Win32_CWin32Handle_Construct), Original_Win32_CWin32Handle_Construct,
           Win32_CWin32Handle_Construct);
 
 // Purpose: Constructor of the wrapper around a Windows handle (events,
 // threads, files).
 s3re::game::framework::CWin32Handle* __fastcall Win32_CWin32Handle_Construct(CWin32Handle* object, void* /*edx*/, void* handle, std::uint32_t b) {
-    Win32_CObject_Construct(object, nullptr);
-    object->handle = handle;
-    object->owned = b;
-    msvc6::StoreVtableWord(object, vtables::kCWin32Handle);
-    return object;
+    return ::new (object) CWin32Handle(handle, b);
 }
 
 S3RE_HOOK(0x0060bf50, Win32_CWaitable_Construct, decltype(&Win32_CWaitable_Construct), Original_Win32_CWaitable_Construct,
@@ -141,12 +151,7 @@ S3RE_HOOK(0x0060bf50, Win32_CWaitable_Construct, decltype(&Win32_CWaitable_Const
 // Purpose: Constructor of a waitable object (something a thread can wait
 // on, built around a Windows handle).
 s3re::game::framework::CWaitable* __fastcall Win32_CWaitable_Construct(CWaitable* object, void* /*edx*/, void* handle, std::uint32_t b) {
-    object->vtable = vtables::kCWaitable;
-    Win32_CWin32Handle_Construct(&object->handle, nullptr, handle, b);
-    msvc6::StoreVtableWord(&object->handle, vtables::kCWin32Waitable_sub4);
-    object->bag = nullptr;
-    object->vtable = vtables::kCWin32Waitable;
-    return object;
+    return ::new (object) CWaitable(handle, b);
 }
 
 S3RE_HOOK(0x0060f960, Win32_CWindowBase_Construct, decltype(&Win32_CWindowBase_Construct), Original_Win32_CWindowBase_Construct,
@@ -328,8 +333,7 @@ void CompareWin32(test::Context& ctx, const Win32Functions& candidate, int cases
 
 framework::CWaitable* __fastcall WrongWaitable(CWaitable* self, void* /*edx*/, void* handle, std::uint32_t b) {
     Win32_CWaitable_Construct(self, nullptr, handle, b);
-    self->handle.owned =
-        reinterpret_cast<std::uint32_t>(handle);  // wrong: the handle object's second field gets the handle
+    self->owned = reinterpret_cast<std::uint32_t>(handle);  // wrong: the handle object's second field gets the handle
     return self;
 }
 

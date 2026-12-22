@@ -135,7 +135,7 @@ void BuildUnusedLogLine(void* exception) {
 // messaged thread, else the application's messaged-thread part, else none.
 framework::CMessagedThread* FindMessagedThread(const framework::CThread* thread) {
     auto* const parent = thread->unk24;
-    if (parent != nullptr && parent->Virtual().IsMessagedThread() != 0) {
+    if (parent != nullptr && parent->IsMessagedThread() != 0) {
         auto* const messaged = msvc6::DynamicCast<framework::CMessagedThread>(parent, type_descriptor::kCThread, type_descriptor::kCMessagedThread);
         if (messaged != nullptr) {
             return messaged;
@@ -144,7 +144,7 @@ framework::CMessagedThread* FindMessagedThread(const framework::CThread* thread)
     // The application's CThread part: its virtual base (vbtable at +4).
     framework::CApplication* const app = g_app;
     auto* const appThread = framework::VirtualBase<framework::CThread>(&app->vbtable, 1);
-    if (appThread->Virtual().IsMessagedThread() == 0) {
+    if (appThread->IsMessagedThread() == 0) {
         return nullptr;
     }
     // (The conversion to the part at +0xc keeps a null application null.)
@@ -202,7 +202,10 @@ S3RE_HOOK(0x0060f010, Win32_CApplication_HandleUnhandledException, decltype(&Win
 // game.
 void __fastcall Win32_CThread_HandleUnhandledException(framework::CThread* self, void* /*edx*/, std::uint32_t kind,
                                                        void* exception) {
-    const auto* const thread = self;
+    self->CThread::HandleUnhandledException(kind, exception);
+}
+
+void framework::CThread::HandleUnhandledException(std::uint32_t kind, void* exception) {
     String message;
     framework::MakeEmpty(&message, static_cast<std::uint8_t>(kind));
     if (kind == kKindException || kind == kKindStructured) {
@@ -211,7 +214,7 @@ void __fastcall Win32_CThread_HandleUnhandledException(framework::CThread* self,
         GameDebugLog(texts::kThreadUnknownException);
     }
 
-    if (framework::CMessagedThread* const target = FindMessagedThread(thread); target != nullptr) {
+    if (framework::CMessagedThread* const target = FindMessagedThread(this); target != nullptr) {
         if (kind != kKindStructured) {
             target->Post(kMessageUnhandledException, kind,
                          static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(exception)));

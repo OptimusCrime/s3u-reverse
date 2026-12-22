@@ -179,7 +179,7 @@ void ShowBusyMessage(CConnectionDialog* self, Frame& frame, volatile int& state,
 
 // The shared data's event pulsed; when that fails the Win32 error thrown.
 void PulseOrThrow(const MenuSharedData& shared, Frame& frame, volatile int& state, std::uint32_t index) {
-    void* const handle = shared.net_to_event->handle.handle;
+    void* const handle = shared.net_to_event->handle;
     if (g_importPulseEvent.get()(handle) != 0) {
         return;
     }

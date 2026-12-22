@@ -82,21 +82,23 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // framework/win32_errors.cpp
-void __fastcall DirectX_CGameThread_Destroy(s3re::game::framework::CWin32Handle* self, void*);    // framework/win32_thread_destructors.cpp
+void __fastcall DirectX_CGameThread_OnStart(framework::CGameThread* self, void* edx);  // framework/directx_com_start.cpp
+void __fastcall DirectX_CGameThread_OnExit(framework::CGameThread* self, void* edx);  // framework/win32_synchronize.cpp
+std::uint32_t __fastcall DirectX_CGameThread_OnActivate(framework::CGameThread* self, void* edx, std::uint32_t active);
 
 namespace {
 
 constexpr std::uintptr_t kThreadStart = 0x0060e060;          // Win32::CThread::Start(parameter) ret 4
-constexpr std::uintptr_t kGameThreadConstruct = 0x005b5f60;  // DirectX::CGameThread::CGameThread() ret
-constexpr std::uintptr_t kGameThreadDestroy = 0x005b60a0;    // DirectX::CGameThread::~CGameThread (ECX = +4 part)
+constexpr std::uintptr_t kEventConstruct = 0x0060c510;       // Win32::CEvent::CEvent (called by CGameThread's constructor)
+constexpr std::uintptr_t kEventCreate = 0x0060c530;          // Win32::CEvent::Create (the same)
+constexpr std::uintptr_t kSectionConstruct = 0x0060d650;     // Win32::CCriticalSection::CCriticalSection (the same)
+constexpr std::uintptr_t kHandleClose = 0x0060bf20;          // Win32::CWin32Handle::Close (called by ~CWin32Handle)
 constexpr std::uintptr_t kGameThreadOnStart = 0x005b6160;    // DirectX::CGameThread::OnStart() ret
 constexpr std::uintptr_t kGameThreadOnExit = 0x005b6470;     // DirectX::CGameThread::OnExit() ret
 constexpr std::uintptr_t kGameThreadStart = 0x005b6130;
 constexpr std::uintptr_t kGameThreadOnActivate = 0x005b6520;
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;     // Win32::ThrowOutOfMemory(name, file; line)
 
-const std::uint32_t kGameDrawThreadVtable = vtables::kCGameDrawThread;
-const std::uint32_t kGameDrawThreadHandleVtable = vtables::kCGameDrawThread_sub4;  // its CWin32Handle part (+4)
 constexpr std::uint32_t kStepContinuation = 0x5b66dd;            // EAX after Step's catch
 constexpr std::uint32_t kDrawerCheckLine = 506;                  // Gamebase.cpp, the lpDrawer check
 
@@ -117,10 +119,17 @@ using Member1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_
 
 CGameDrawThread* AsThread(framework::CGameDrawThread* self) { return self; }
 
+// CGameDrawThread as its hooked constructor builds it: with the class's own
+// vtable (CreateDrawer and Draw are pure), so this class's isn't stored.
+struct __declspec(novtable) GameDrawThreadPart : CGameDrawThread {
+    framework::CGameDrawer* CreateDrawer() override { return nullptr; }
+    std::uint32_t Draw(std::uint32_t) override { return 0; }
+};
+
 // 0x5b6641: catch (...) { delete drawer; CGameThread::OnExit; throw; }.
 void CleanUpFailedStart(CGameDrawThread* thread) {
     delete thread->drawer;
-    static_cast<framework::CGameThread*>(thread)->OnExit();
+    S3RE_CALL(kGameThreadOnExit, DirectX_CGameThread_OnExit)(thread, nullptr);
 }
 
 // 0x5b6606..0x5b662d, OnStart's try block.
@@ -128,7 +137,7 @@ std::uint32_t CreateAndInitializeDrawer(CGameDrawThread* thread) {
     std::uint32_t result = 0;
     msvc6::CatchAllCleanUpRethrow(
         [&] {
-            thread->Virtual().CreateDrawer();
+            thread->CreateDrawer();
             if (thread->drawer == nullptr) {
                 S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
                     texts::kDrawerNotNull, texts::kGamebaseFile, kDrawerCheckLine);
@@ -151,7 +160,7 @@ int AppNotActiveFilter(const EXCEPTION_RECORD* record, void** caught) {
 // 0x5b66d7..0x5b66da, Step's try block: true when it ended normally.
 bool DrawFrameGuarded(CGameDrawThread* thread, std::uint32_t* result, void** caught) {
     __try {
-        *result = thread->Virtual().Draw(thread->full_redraw);
+        *result = thread->Draw(thread->full_redraw);
         thread->full_redraw = 0;
         return true;
     } __except (AppNotActiveFilter(GetExceptionInformation()->ExceptionRecord, caught)) {
@@ -210,67 +219,89 @@ std::uint32_t __fastcall DirectX_CGameThread_Start(framework::CGameThread* self,
 // Purpose: records whether the application is active (the game threads
 // pause while it is not).
 std::uint32_t __fastcall DirectX_CGameThread_OnActivate(framework::CGameThread* self, void* /*edx*/, std::uint32_t active) {
-    const auto value = static_cast<std::uint8_t>(active);
-    self->active = value;
+    return self->CGameThread::OnActivate(active);
+}
+
+std::uint32_t framework::CGameThread::OnActivate(std::uint32_t active_) {
+    const auto value = static_cast<std::uint8_t>(active_);
+    active = value;
     return value;
 }
 
 // Purpose: constructor of the draw thread's framework part; registers it
 // as the game's draw thread.
 s3re::game::framework::CGameDrawThread* __fastcall DirectX_CGameDrawThread_Construct(s3re::game::framework::CGameDrawThread* self, void* /*edx*/) {
-    self->CGameThread::Construct();
-    self->full_redraw = 1;
-    self->drawer = nullptr;
-    self->window = nullptr;
-    self->frames = 0;
-    self->vtable = kGameDrawThreadVtable;
-    msvc6::StoreVtableWord(&self->handle, kGameDrawThreadHandleVtable);
-    g_drawThread = self;
-    return self;
+    return ::new (self) GameDrawThreadPart;
+}
+
+framework::CGameDrawThread::CGameDrawThread() : drawer(nullptr), window(nullptr), frames(0), full_redraw(1) {
+    CWin32Handle* const handlePart = this;
+    S3RE_ORIGINAL_VTABLE(this, kCGameDrawThread);
+    S3RE_ORIGINAL_VTABLE(handlePart, kCGameDrawThread_sub4);
+    g_drawThread = this;
 }
 
 // Purpose: destructor of the draw thread's framework part (ECX is its
 // CWin32Handle part, 4 bytes in).
 void __fastcall DirectX_CGameDrawThread_Destroy(s3re::game::framework::CWin32Handle* handle, void* /*edx*/) {
-    auto* const thread = reinterpret_cast<CGameDrawThread*>(reinterpret_cast<std::uint8_t*>(handle) - offsetof(CGameDrawThread, handle));
-    thread->vtable = kGameDrawThreadVtable;
-    msvc6::StoreVtableWord(&thread->handle, kGameDrawThreadHandleVtable);
+    framework::ObjectOfHandle<CGameDrawThread>(handle)->CGameDrawThread::~CGameDrawThread();
+}
+
+framework::CGameDrawThread::~CGameDrawThread() noexcept(false) {
+    CWin32Handle* const handlePart = this;
+    S3RE_ORIGINAL_VTABLE(this, kCGameDrawThread);
+    S3RE_ORIGINAL_VTABLE(handlePart, kCGameDrawThread_sub4);
     g_drawThread = nullptr;
-    S3RE_CALL(kGameThreadDestroy, DirectX_CGameThread_Destroy)(handle, nullptr);
 }
 
 // Purpose: starts the draw thread for the game window.
 std::uint32_t __fastcall DirectX_CGameDrawThread_StartWithWindow(framework::CGameDrawThread* self, void* /*edx*/, void* window) {
-    self->window = window;
-    return static_cast<framework::CGameThread*>(self)->Start();
+    return self->CGameDrawThread::StartWithWindow(window);
+}
+
+std::uint32_t framework::CGameDrawThread::StartWithWindow(void* window_) {
+    window = window_;
+    return Start();
 }
 
 // Purpose: the draw thread's start-up: creates its drawer and initializes
 // it for the game window (on failure, cleans up and passes the error on).
 void __fastcall DirectX_CGameDrawThread_OnStart(framework::CGameDrawThread* self, void* /*edx*/) {
-    static_cast<framework::CGameThread*>(self)->OnStart();
-    CreateAndInitializeDrawer(self);
+    self->CGameDrawThread::OnStart();
+}
+
+void framework::CGameDrawThread::OnStart() {
+    S3RE_CALL(kGameThreadOnStart, DirectX_CGameThread_OnStart)(this, nullptr);
+    CreateAndInitializeDrawer(this);
 }
 
 // Purpose: the draw thread's shutdown: shuts the drawer down and deletes it.
 void __fastcall DirectX_CGameDrawThread_OnExit(framework::CGameDrawThread* self, void* /*edx*/) {
-    if (self->drawer == nullptr) {
+    self->CGameDrawThread::OnExit();
+}
+
+void framework::CGameDrawThread::OnExit() {
+    if (drawer == nullptr) {
         return;
     }
-    self->drawer->Shutdown();
-    delete self->drawer;
-    self->drawer = nullptr;
-    static_cast<framework::CGameThread*>(self)->OnExit();
+    drawer->Shutdown();
+    delete drawer;
+    drawer = nullptr;
+    S3RE_CALL(kGameThreadOnExit, DirectX_CGameThread_OnExit)(this, nullptr);
 }
 
 // Purpose: one step of the draw thread: draws a frame (completely when a
 // full redraw was asked for); a frame interrupted because the game lost
 // the screen is dropped.
 std::uint32_t __fastcall DirectX_CGameDrawThread_Step(framework::CGameDrawThread* self, void* /*edx*/) {
-    ++self->frames;
+    return self->CGameDrawThread::Step();
+}
+
+std::uint32_t framework::CGameDrawThread::Step() {
+    ++frames;
     std::uint32_t result = 0;
     void* caught = nullptr;
-    if (DrawFrameGuarded(self, &result, &caught)) {
+    if (DrawFrameGuarded(this, &result, &caught)) {
         return result;
     }
     if (caught != nullptr) {
@@ -282,8 +313,12 @@ std::uint32_t __fastcall DirectX_CGameDrawThread_Step(framework::CGameDrawThread
 // Purpose: when the application is activated or deactivated: the next
 // frame is drawn completely.
 std::uint32_t __fastcall DirectX_CGameDrawThread_OnActivate(framework::CGameDrawThread* self, void* /*edx*/, std::uint32_t active) {
-    self->full_redraw = 1;
-    return static_cast<framework::CGameThread*>(self)->OnActivate(active);
+    return self->CGameDrawThread::OnActivate(active);
+}
+
+std::uint32_t framework::CGameDrawThread::OnActivate(std::uint32_t active_) {
+    full_redraw = 1;
+    return S3RE_CALL(kGameThreadOnActivate, DirectX_CGameThread_OnActivate)(this, nullptr, active_);
 }
 
 #if S3RE_WITH_TESTS
@@ -405,7 +440,7 @@ std::uint32_t CallTarget(const Guarded* g) {
         case Target::Start: return g->f->start(self, nullptr);
         case Target::GameOnActivate: return g->f->gameOnActivate(self, nullptr, g->argument) & 0xff;
         case Target::Construct: return Rel(g->f->construct(self, nullptr));
-        case Target::Destroy: g->f->destroy(&self->handle, nullptr); return 0u;
+        case Target::Destroy: g->f->destroy(self, nullptr); return 0u;
         case Target::StartWithWindow:
             return g->f->startWithWindow(self, nullptr, reinterpret_cast<void*>(g->argument));
         case Target::OnStart: return (g->f->onStart(self, nullptr), 0u);
@@ -452,7 +487,7 @@ Outcome Run(const Case& c, Target target, const Functions& f) {
     drawerVtable[kDrawerSlotShutdown] = reinterpret_cast<void*>(&FakeSlot0<0x100 + kDrawerSlotShutdown>);
     static void* exceptionVtable[1] = {reinterpret_cast<void*>(&FakeExceptionDelete)};
     if (target != Target::Construct && target != Target::Destroy) {
-        fx.thread->vtable = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(threadVtable));
+        msvc6::StoreVtableWord(fx.thread.get(), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(threadVtable)));
     }
     fx.drawerVtable = drawerVtable;
     fx.exceptionVtable = exceptionVtable;
@@ -469,8 +504,11 @@ Outcome Run(const Case& c, Target target, const Functions& f) {
         stubs.SetWorld(reinterpret_cast<CGameData*>(&fx));
         auto value = [&](CGameData*, std::uint32_t, const std::uint32_t*) { return script.rng.Next32(); };
         stubs.Install<1, kThreadStart>(value);
-        stubs.Install<0, kGameThreadConstruct>(value);
-        stubs.Install<0, kGameThreadDestroy>(value);
+        auto self = [&](CGameData*, std::uint32_t object, const std::uint32_t*) { return object + script.base; };
+        stubs.Install<0, kEventConstruct>(self);
+        stubs.Install<4, kEventCreate>(value);
+        stubs.Install<0, kSectionConstruct>(self);
+        stubs.Install<0, kHandleClose>(value);
         stubs.Install<0, kGameThreadOnStart>(value);
         stubs.Install<0, kGameThreadOnExit>(value);
         if (target == Target::StartWithWindow) {
@@ -491,6 +529,18 @@ Outcome Run(const Case& c, Target target, const Functions& f) {
     out.drawThread = g_drawThread.get() == fx.thread.get() ? 1 : reinterpret_cast<std::uint32_t>(g_drawThread.get());
     g_app = savedApp;
     g_drawThread = savedDrawThread;
+    if (target == Target::Construct) {  // CGameThread's event and section: heap blocks, other ones each run
+        for (test::StubCall& call : out.calls) {
+            const std::uint32_t object = call.self + script.base;
+            call.self = object == reinterpret_cast<std::uint32_t>(fx.thread->event)     ? 0xe0e0
+                        : object == reinterpret_cast<std::uint32_t>(fx.thread->section) ? 0xc5c5
+                                                                                        : call.self;
+        }
+        msvc6::GameOperatorDelete(fx.thread->event);
+        msvc6::GameOperatorDelete(fx.thread->section);
+        fx.thread->event = nullptr;
+        fx.thread->section = nullptr;
+    }
     // Pointers back to fixture-independent values.
     auto unpoint = [&](auto*& p) {
         const auto value = reinterpret_cast<std::uint32_t>(p);
@@ -499,8 +549,8 @@ Outcome Run(const Case& c, Target target, const Functions& f) {
         }
     };
     unpoint(fx.thread->drawer);
-    if (fx.thread->vtable == static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(threadVtable))) {
-        fx.thread->vtable = 0;
+    if (msvc6::VtableWord(fx.thread.get()) == static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(threadVtable))) {
+        msvc6::StoreVtableWord(fx.thread.get(), 0);
     }
     fx.drawerVtable = nullptr;
     fx.exceptionVtable = nullptr;
@@ -518,6 +568,12 @@ Case MakeCase(test::Rng& rng, Target target) {
     c.hasApp = rng.Chance(3, 4);
     c.hasDrawer = rng.Chance(2, 3);
     c.fixture.appVbtable[1] = rng.Range(-8, 64);
+    if (target == Target::Destroy) {  // what ~CGameThread's bases look at (their own tests: win32_thread_destructors.cpp)
+        c.fixture.thread->state = 0;
+        c.fixture.thread->bag = nullptr;
+        c.fixture.thread->event = nullptr;
+        c.fixture.thread->section = nullptr;
+    }
     c.plan.createSetsDrawer = rng.Chance(3, 4);
     c.plan.shutdownClearsDrawer = rng.Chance(1, 4);
     if (rng.Chance(1, 3)) {

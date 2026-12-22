@@ -359,7 +359,7 @@ bool CreateMouseSurface(CDrawer* self, ddraw::SurfaceDesc* desc) {
 }
 
 void WaitForMouseType() {
-    g_mouseTypeChanged.get()->Virtual().Wait(kLockTimeout, 1);
+    g_mouseTypeChanged.get()->Wait(kLockTimeout, 1);
 }
 
 }  // namespace

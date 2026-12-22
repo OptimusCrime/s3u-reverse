@@ -99,6 +99,9 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __stdcall DirectX_ThrowIfDPFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);                        // framework/folded_getters.cpp
+std::uint32_t __fastcall Win32_CWin32Handle_Close(framework::CWin32Handle* self, void* edx);  // framework/framework_helpers.cpp
+std::uint32_t __fastcall Win32_CWin32Waitable_Wait(framework::CWaitable* self, void* edx, std::uint32_t timeout,
+                                                   std::uint32_t throwOnTimeout);  // framework/win32_synchronize.cpp
 void __fastcall Win32_CWin32Waitable_Destroy(s3re::game::framework::CWin32Handle* self, void*);     // framework/win32_thread_destructors.cpp
 s3re::game::framework::CEvent* __fastcall Win32_CEvent_Construct(s3re::game::framework::CEvent* self, void* /*edx*/);   // framework/framework_small.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
@@ -123,6 +126,8 @@ using framework::DirectPlayName;
 
 constexpr std::uintptr_t kThrowIfDPFailed = 0x005bb890;   // DirectX::ThrowIfDPFailed (hr, where) stdcall
 constexpr std::uintptr_t kPlayerDestroyThunk = 0x005bd9e0;  // jmp ~CPlayer
+constexpr std::uintptr_t kHandleClose = 0x0060bf20;       // Win32::CWin32Handle::Close
+constexpr std::uintptr_t kWaitableWait = 0x0060c060;      // Win32::CWin32Waitable::Wait
 constexpr std::uintptr_t kLocalClear = 0x005c1350;        // CLocalPlayer::Clear
 constexpr std::uintptr_t kLocalDestroy = 0x005c1220;      // ~CLocalPlayer
 constexpr std::uintptr_t kLocalHasMessages = 0x005c1440;  // CLocalPlayer::HasMessages
@@ -170,7 +175,7 @@ std::uint32_t ThrowIfFailed(std::int32_t hr, const GameText& where) {
 // The message event's handle (Folded_GetMember4 on its CWin32Handle part).
 // (Folded_GetMember4 0x618250, shared by many classes, returns a number.)
 void* EventHandle(const CLocalPlayer* local) {
-    return local->messageEvent->handle.GetHandle();
+    return local->messageEvent->GetHandle();
 }
 
 // The player's two names from a DPNAME (assign_cstr_or_empty: null -> "").
@@ -187,8 +192,8 @@ void DestroyIfExists(CPlayer* player) {
 
 void SetLocalVtables(CLocalPlayer* local) {
     local->vtable = vtables::kCLocalPlayer;
-    local->waitable.vtable = vtables::kCLocalPlayer_waitable;
-    msvc6::StoreVtableWord(&local->waitable.handle, vtables::kCLocalPlayer_handle);
+    msvc6::StoreVtableWord(&local->waitable, vtables::kCLocalPlayer_waitable);
+    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(&local->waitable), vtables::kCLocalPlayer_handle);
 }
 
 // The unwinding of the original's exception frame (constructor 0x646e9e,
@@ -198,8 +203,7 @@ void SetLocalVtables(CLocalPlayer* local) {
 // original's unwind actions).
 int UnwindPlayer(framework::CPlayer* self, bool waitable) {
     if (waitable) {
-        S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)(&static_cast<CLocalPlayer*>(self)->waitable.handle,
-                                                                  nullptr);
+        S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)(&static_cast<CLocalPlayer*>(self)->waitable, nullptr);
     }
     self->Destroy();
     return EXCEPTION_CONTINUE_SEARCH;
@@ -284,7 +288,7 @@ void __fastcall DirectX_CLocalPlayer_Destroy(framework::CPlayer* self, void*) {
         }
     }
     __try {
-        S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)(&local->waitable.handle, nullptr);
+        S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)(&local->waitable, nullptr);
     } __finally {
         if (AbnormalTermination()) {
             UnwindPlayer(self, false);
@@ -308,7 +312,7 @@ std::uint32_t __fastcall DirectX_CLocalPlayer_Create(s3re::game::framework::CLoc
     const std::int32_t hr = Play(local)->CreatePlayer(&local->id, name, event, data, size, flags);
     ThrowIfFailed(hr, texts::kDPCreatePlayer);
     AssignNames(local, name);
-    return local->waitable.handle.Set(EventHandle(local), 0);
+    return local->waitable.Set(EventHandle(local), 0);
 }
 
 // Purpose: removes the local player from the session and clears the record.
@@ -316,7 +320,7 @@ std::uint32_t __fastcall DirectX_CLocalPlayer_Clear(framework::CPlayer* self, vo
     CLocalPlayer* const local = static_cast<CLocalPlayer*>(self);
     DestroyIfExists(local);
     self->Clear();
-    return local->waitable.handle.Close();
+    return S3RE_CALL(kHandleClose, Win32_CWin32Handle_Close)(&local->waitable, nullptr);
 }
 
 // Purpose: takes the next message for the local player out of DirectPlay's
@@ -365,7 +369,7 @@ std::uint32_t __fastcall DirectX_CLocalPlayer_Wait(framework::CWaitable* waitabl
     if ((S3RE_CALL(kLocalHasMessages, DirectX_CLocalPlayer_HasMessages)(self, nullptr) & 0xFF) != 0) {
         return 1;
     }
-    return waitable->Wait(timeout, throwOnTimeout);
+    return S3RE_CALL(kWaitableWait, Win32_CWin32Waitable_Wait)(waitable, nullptr, timeout, throwOnTimeout);
 }
 
 S3RE_HOOK(0x005c1140, DirectX_CLocalPlayer_Construct, decltype(&DirectX_CLocalPlayer_Construct), Original_DirectX_CLocalPlayer_Construct,

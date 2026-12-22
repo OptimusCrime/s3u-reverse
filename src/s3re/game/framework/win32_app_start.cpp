@@ -170,7 +170,11 @@ S3RE_HOOK(0x0060ec20, Win32_CThread_ThreadProcedure, ThreadProcedureFn, Original
 // Purpose: start-up of every framework thread: Windows exceptions (access
 // violations...) in the thread are turned into the framework's C++
 // exception, so the thread's error handling sees them.
-void __fastcall Win32_CThread_OnStart(framework::CThread* /*self*/, void* /*edx*/) {
+void __fastcall Win32_CThread_OnStart(framework::CThread* self, void* /*edx*/) {
+    self->CThread::OnStart();
+}
+
+void framework::CThread::OnStart() {
     using SetTranslatorFn = std::uint32_t(__cdecl*)(std::uintptr_t translator);
     S3RE_CALL(kSetSeTranslator, msvc6::Crt_set_se_translator)(reinterpret_cast<void*>(kSeTranslator));
 }
@@ -249,7 +253,7 @@ std::uint32_t __fastcall Win32_CThread_Equal(framework::CThread* self, void* /*e
 // Execute (start-up, body, end) and returns its exit code.
 std::uint32_t __stdcall Win32_CThread_ThreadProcedure(framework::CThread* thread) {
     GameDebugLog(texts::kThreadStarted);
-    const std::uint32_t result = thread->Virtual().Execute();
+    const std::uint32_t result = thread->Execute();
     GameDebugLog(texts::kThreadEnded);
     return result;
 }

@@ -230,8 +230,8 @@ void WaitForWork(NetThread* thread) {
         static_cast<std::uint8_t>(
             S3RE_CALL(kLocalPlayerHasMessages, DirectX_CLocalPlayer_HasMessages)(thread->local_player, nullptr)) != 1) {
         const std::uint32_t timeout = S3RE_CALL(kWaitTime, App_WaitTime)(kWaitKindNet);
-        S3RE_CALL_TOOLED(0x00463100, Hooked_CWin32WaitableBag_WaitFor, BagWaitForFn)(&thread->waits, nullptr, timeout,
-                                                                                     0);
+        S3RE_CALL_TOOLED(0x00463100, Hooked_CWin32WaitableBag_WaitFor, BagWaitForFn)(thread->waits.get(), nullptr,
+                                                                                     timeout, 0);
     }
 }
 
@@ -243,9 +243,13 @@ void StepBody(NetThread* thread);
 // then receives the other players' packets, passes on the logic thread's
 // messages and sends this player's commands when it is time to.
 std::uint32_t __fastcall CNetThread_Step(net::NetThread* self, void*) {
+    return self->NetThread::Step();
+}
+
+std::uint32_t net::NetThread::Step() {
     void* caught = nullptr;
     __try {
-        StepBody(self);
+        StepBody(this);
     } __except (TimeoutFilter(GetExceptionInformation()->ExceptionRecord, &caught)) {
         msvc6::DeleteCaughtException(caught);
     }
