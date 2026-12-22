@@ -122,6 +122,7 @@
 //   0x005f3cc0 WCValSortedVector<unsigned int>   0x6571b8
 //   0x005f3e40 WCValOrderedVector<unsigned int>  0x656d44
 
+#include "watcom/skip_list.h"
 #include "watcom/vector_base.h"
 
 #include "game/call.h"
@@ -298,9 +299,8 @@ std::uint32_t __fastcall VectorDestructor_5bdbd0(VectorBase* self, void*) {
 }
 // The network's request-table pairs <key, WCPtrSortedVector<CExecuteType>>:
 // the pair's destructor destroys the vector at +4.
-std::uint32_t __fastcall VectorDestructor_473290(VectorBase* self, void*) {
-    return DestroyTrivialVector(reinterpret_cast<VectorBase*>(reinterpret_cast<std::uintptr_t>(self) + 4),
-                                vt::kWCBareVectorBase_voidp);
+std::uint32_t __fastcall VectorDestructor_473290(s3re::watcom::KeyValue<s3re::watcom::VectorBase>* self, void*) {
+    return DestroyTrivialVector(&self->value, vt::kWCBareVectorBase_voidp);
 }
 
 // Purpose: Destructors of the vectors of player setups (Dirk::CPlayer):
@@ -716,11 +716,11 @@ struct BareConstructorPair {
 
 // 0x473290 on the destructor test's vectors: the pair around them.
 std::uint32_t __fastcall Original473290OnVector(VectorBase* vector, void*) {
-    return Original_VectorDestructor_473290(reinterpret_cast<VectorBase*>(reinterpret_cast<std::uintptr_t>(vector) - 4),
+    return Original_VectorDestructor_473290(reinterpret_cast<KeyValue<VectorBase>*>(reinterpret_cast<std::uintptr_t>(vector) - 4),
                                             nullptr);
 }
 std::uint32_t __fastcall Ours473290OnVector(VectorBase* vector, void*) {
-    return VectorDestructor_473290(reinterpret_cast<VectorBase*>(reinterpret_cast<std::uintptr_t>(vector) - 4), nullptr);
+    return VectorDestructor_473290(reinterpret_cast<KeyValue<VectorBase>*>(reinterpret_cast<std::uintptr_t>(vector) - 4), nullptr);
 }
 
 // A function-local table (built on the first call, when the test runs): at

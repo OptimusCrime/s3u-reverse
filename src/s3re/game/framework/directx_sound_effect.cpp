@@ -324,9 +324,7 @@ bool CurrentStopped(SkipListIter* iter) {
 // null if the insert failed.
 CSoundEffectBuffer* Lookup(EffectBufferDict* dict, std::int32_t key) {
     dict->keySlot = key;
-    std::uint32_t* const node = dict->FindOrInsert(&dict->keySlot);
-    return node != nullptr ? reinterpret_cast<CSoundEffectBuffer*>(reinterpret_cast<std::uintptr_t>(node) - kNodeValue)
-                           : nullptr;
+    return watcom::ValueOfNode<CSoundEffectBuffer>(dict->FindOrInsert(&dict->keySlot));
 }
 
 using BufferValueFn = std::int32_t(__stdcall*)(void* sound, std::int32_t value);

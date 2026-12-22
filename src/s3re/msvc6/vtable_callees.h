@@ -148,6 +148,7 @@ struct CRequestType;
 struct NetSession;
 struct NetThread;
 struct NetThreadBase;
+struct SyncInfo;
 }  // namespace s3re::game::net
 
 namespace s3re::game::sound {
@@ -190,9 +191,12 @@ struct CTextException;
 }  // namespace s3re::thirdparty
 
 namespace s3re::watcom {
+template <typename Value>
+struct KeyValue;
 struct PtrVector;
 struct SLink;
 struct SListObject;
+struct SkipLinks;
 template <typename Value>
 struct SkipListDict;
 struct SkipNonTempBase;
@@ -1460,7 +1464,7 @@ char* __fastcall Host_Istream_DeletingDtor(void* self, void*, std::uint32_t flag
 }  // namespace s3re::msvc6::old_ios
 
 namespace s3re::thirdparty {
-s3re::thirdparty::CTextException* __fastcall CTextException_DeletingDestructor(s3re::thirdparty::CTextException* self, void* edx, std::uint32_t flags);  // 0x5a4290 thirdparty/paintlib.cpp
+s3re::thirdparty::CTextException* __fastcall CTextException_DeletingDestructor(s3re::thirdparty::CTextException* self, void*, std::uint32_t flags);  // 0x5a4290 thirdparty/paintlib.cpp
 s3re::thirdparty::CAnyBmp* __fastcall CAnyBmp_DeletingDestructor(s3re::thirdparty::CAnyBmp* self, void*, std::uint32_t flags);  // 0x5a43c0 thirdparty/paintlib.cpp
 std::uint32_t __fastcall CBmp_Create(s3re::thirdparty::CBmp* self, void*, std::int32_t width, std::int32_t height, std::uint32_t bpp, std::uint32_t alpha);  // 0x5a4d20 thirdparty/paintlib.cpp
 std::uint32_t __fastcall CAnyBmp_GetMemUsed(s3re::thirdparty::CAnyBmp* self, void*);  // 0x5a4460 thirdparty/paintlib.cpp
@@ -1496,9 +1500,9 @@ std::uint32_t __fastcall OrderedFind_499da0(s3re::watcom::VectorBase* self, void
 void __fastcall ValListDelete_429000(const s3re::watcom::ValListObject* self, void*, void* link);  // 0x429000 watcom/list_deleters.cpp
 std::uint32_t __stdcall MessageListEquivalent(std::uint32_t a, std::uint32_t b);  // 0x427fa0 watcom/vector_callbacks.cpp
 std::uint32_t __fastcall LobbyCFunctor1_Invoke(const s3re::game::ui::CFunctor* self, void*, std::uint32_t argument);  // 0x44cd00 watcom/lobby_record_vectors.cpp
-std::uint32_t __stdcall SkipDictKeyEqual_4a6b00(std::uint32_t node, std::uint32_t key);  // 0x4a6b00 watcom/vector_callbacks.cpp
-std::uint32_t __stdcall SkipDictKeyLess_428100(std::uint32_t node, std::uint32_t key);  // 0x428100 watcom/vector_callbacks.cpp
-std::uint32_t __fastcall SkipNewNode_4a6d40(s3re::watcom::SkipNonTempBase* self, void* edx, std::uint32_t pair, std::int32_t level);  // 0x4a6d40 watcom/skiplist_nodes2.cpp
+std::uint32_t __stdcall SkipDictKeyEqual_4a6b00(const s3re::watcom::SkipLinks* node, const std::uint32_t* key);  // 0x4a6b00 watcom/vector_callbacks.cpp
+std::uint32_t __stdcall SkipDictKeyLess_428100(const s3re::watcom::SkipLinks* node, const std::int32_t* key);  // 0x428100 watcom/vector_callbacks.cpp
+s3re::watcom::SkipLinks* __fastcall SkipNewNode_4a6d40(s3re::watcom::SkipNonTempBase* self, void* edx, const s3re::watcom::KeyValue<std::uint32_t>* pair, std::int32_t level);  // 0x4a6d40 watcom/skiplist_nodes2.cpp
 void __fastcall InitUpTo_4293d0(s3re::watcom::VectorBase* self, void*, std::int32_t n);  // 0x4293d0 watcom/vector_init.cpp
 void __fastcall InitUpTo_429040(s3re::watcom::VectorBase* self, void*, std::int32_t n);  // 0x429040 watcom/vector_init.cpp
 std::uint32_t __fastcall VectorFind_5df740(s3re::watcom::VectorBase* self, void*, const void* value, std::uint32_t, std::int32_t* index);  // 0x5df740 watcom/lobby_containers.cpp
@@ -1522,13 +1526,13 @@ void __fastcall InitUpTo_44d460(s3re::watcom::VectorBase* self, void*, std::int3
 std::uint32_t __fastcall SortedFind_44d730(s3re::watcom::VectorBase* self, void*, const void* element, std::int32_t mode, std::int32_t* index);  // 0x44d730 watcom/sorted_find.cpp
 void __fastcall InitUpTo_44dc90(s3re::watcom::VectorBase* self, void*, std::int32_t n);  // 0x44dc90 watcom/vector_init.cpp
 std::uint32_t __stdcall VectorCallback_44cbc0(std::uint32_t a, std::uint32_t b);  // 0x44cbc0 watcom/vector_callbacks.cpp
-std::uint32_t __stdcall SkipDictKeyEqual_5c33a0(std::uint32_t node, std::uint32_t key);  // 0x5c33a0 watcom/vector_callbacks.cpp
-std::uint32_t __stdcall SkipDictKeyLess_457a70(std::uint32_t node, std::uint32_t key);  // 0x457a70 watcom/vector_callbacks.cpp
-std::uint32_t __fastcall SkipNewNode_458e20(s3re::watcom::SkipNonTempBase* self, void*, const s3re::watcom::StringKeyVal* pair, std::int32_t level);  // 0x458e20 watcom/skiplist_nodes.cpp
-std::uint32_t __fastcall SkipDestroyNode_458ff0(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t node, std::uint32_t level);  // 0x458ff0 watcom/skiplist_nodes.cpp
-std::uint32_t __fastcall SkipInsert_499270(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t value);  // 0x499270 watcom/skiplist_base.cpp
-std::uint32_t __fastcall SkipNewNode_459030(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t pair, std::int32_t level);  // 0x459030 watcom/skiplist_nodes2.cpp
-std::uint32_t __fastcall SkipDestroyNode_4591b0(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t node, std::uint32_t level);  // 0x4591b0 watcom/skiplist_nodes.cpp
+std::uint32_t __stdcall SkipDictKeyEqual_5c33a0(const s3re::watcom::SkipLinks* node, const std::int32_t* key);  // 0x5c33a0 watcom/vector_callbacks.cpp
+std::uint32_t __stdcall SkipDictKeyLess_457a70(const s3re::watcom::SkipLinks* node, const std::uint32_t* key);  // 0x457a70 watcom/vector_callbacks.cpp
+s3re::watcom::SkipLinks* __fastcall SkipNewNode_458e20(s3re::watcom::SkipNonTempBase* self, void*, const s3re::watcom::StringKeyVal* pair, std::int32_t level);  // 0x458e20 watcom/skiplist_nodes.cpp
+std::uint32_t __fastcall SkipDestroyNode_458ff0(s3re::watcom::SkipNonTempBase* self, void*, s3re::watcom::SkipLinks* node, std::uint32_t level);  // 0x458ff0 watcom/skiplist_nodes.cpp
+std::uint32_t __fastcall SkipInsert_499270(s3re::watcom::SkipNonTempBase* self, void*, const s3re::watcom::SkipLinks* node);  // 0x499270 watcom/skiplist_base.cpp
+s3re::watcom::SkipLinks* __fastcall SkipNewNode_459030(s3re::watcom::SkipNonTempBase* self, void*, const s3re::watcom::KeyValue<s3re::watcom::VectorBase>* pair, std::int32_t level);  // 0x459030 watcom/skiplist_nodes2.cpp
+std::uint32_t __fastcall SkipDestroyNode_4591b0(s3re::watcom::SkipNonTempBase* self, void*, s3re::watcom::SkipLinks* node, std::uint32_t level);  // 0x4591b0 watcom/skiplist_nodes.cpp
 void __fastcall InitUpTo_462d70(s3re::watcom::VectorBase* self, void*, std::int32_t n);  // 0x462d70 watcom/vector_init.cpp
 void __fastcall InitUpTo_463350(s3re::watcom::VectorBase* self, void*, std::int32_t n);  // 0x463350 watcom/vector_init.cpp
 std::uint32_t __stdcall VectorCallback_462960(std::uint32_t a, std::uint32_t b);  // 0x462960 watcom/vector_callbacks.cpp
@@ -1544,21 +1548,21 @@ std::uint32_t __stdcall VectorCallback_472340(std::uint32_t a, std::uint32_t b);
 std::uint32_t __stdcall VectorCallback_4722a0(std::uint32_t a, std::uint32_t b);  // 0x4722a0 watcom/vector_callbacks.cpp
 std::uint32_t __stdcall VectorCallback_4722c0(std::uint32_t a, std::uint32_t b);  // 0x4722c0 watcom/vector_callbacks.cpp
 std::uint32_t __stdcall VectorCallback_472220(std::uint32_t a, std::uint32_t b);  // 0x472220 watcom/vector_callbacks.cpp
-std::uint32_t __fastcall SkipNewNode_472c70(s3re::watcom::SkipNonTempBase* self, void* edx, std::uint32_t pair, std::int32_t level);  // 0x472c70 watcom/skiplist_nodes2.cpp
-std::uint32_t __fastcall SkipDestroyNode_472dc0(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t node, std::uint32_t level);  // 0x472dc0 watcom/skiplist_nodes.cpp
+s3re::watcom::SkipLinks* __fastcall SkipNewNode_472c70(s3re::watcom::SkipNonTempBase* self, void* edx, const s3re::watcom::KeyValue<s3re::watcom::VectorBase>* pair, std::int32_t level);  // 0x472c70 watcom/skiplist_nodes2.cpp
+std::uint32_t __fastcall SkipDestroyNode_472dc0(s3re::watcom::SkipNonTempBase* self, void*, s3re::watcom::SkipLinks* node, std::uint32_t level);  // 0x472dc0 watcom/skiplist_nodes.cpp
 std::uint32_t __stdcall VectorCallback_472180(std::uint32_t a, std::uint32_t b);  // 0x472180 watcom/vector_callbacks.cpp
 std::uint32_t __stdcall VectorCallback_4721a0(std::uint32_t a, std::uint32_t b);  // 0x4721a0 watcom/vector_callbacks.cpp
-std::uint32_t __stdcall SkipDictKeyEqual_4723c0(std::uint32_t node, std::uint32_t key);  // 0x4723c0 watcom/vector_callbacks.cpp
-std::uint32_t __stdcall SkipDictKeyLess_4723e0(std::uint32_t node, std::uint32_t key);  // 0x4723e0 watcom/vector_callbacks.cpp
-std::uint32_t __fastcall SkipNewNode_472e60(s3re::watcom::SkipNonTempBase* self, void* edx, std::uint32_t pair, std::int32_t level);  // 0x472e60 watcom/skiplist_nodes2.cpp
-std::uint32_t __fastcall SkipDestroyNode_472eb0(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t node, std::uint32_t level);  // 0x472eb0 watcom/skiplist_nodes.cpp
-std::uint32_t __fastcall SkipInsert_472400(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t value);  // 0x472400 watcom/skiplist_base.cpp
+std::uint32_t __stdcall SkipDictKeyEqual_4723c0(const s3re::watcom::SkipLinks* node, const std::uint32_t* key);  // 0x4723c0 watcom/vector_callbacks.cpp
+std::uint32_t __stdcall SkipDictKeyLess_4723e0(const s3re::watcom::SkipLinks* node, const std::uint32_t* key);  // 0x4723e0 watcom/vector_callbacks.cpp
+s3re::watcom::SkipLinks* __fastcall SkipNewNode_472e60(s3re::watcom::SkipNonTempBase* self, void* edx, const s3re::watcom::KeyValue<s3re::game::net::SyncInfo>* pair, std::int32_t level);  // 0x472e60 watcom/skiplist_nodes2.cpp
+std::uint32_t __fastcall SkipDestroyNode_472eb0(s3re::watcom::SkipNonTempBase* self, void*, s3re::watcom::SkipLinks* node, std::uint32_t level);  // 0x472eb0 watcom/skiplist_nodes.cpp
+std::uint32_t __fastcall SkipInsert_472400(s3re::watcom::SkipNonTempBase* self, void*, const s3re::watcom::SkipLinks* node);  // 0x472400 watcom/skiplist_base.cpp
 std::uint32_t __stdcall ChunkDescriptionEquivalent(std::uint32_t a, std::uint32_t b);  // 0x499050 watcom/vector_callbacks.cpp
 std::uint32_t __fastcall OrderedFind_499b30(s3re::watcom::VectorBase* self, void*, const void* element, std::int32_t, std::int32_t* index);  // 0x499b30 watcom/sorted_find.cpp
-std::uint32_t __stdcall SkipDictKeyLess_5c33c0(std::uint32_t node, std::uint32_t key);  // 0x5c33c0 watcom/vector_callbacks.cpp
-std::uint32_t __fastcall SkipNewNode_499b90(s3re::watcom::SkipNonTempBase* self, void*, const s3re::watcom::StringKeyVal* pair, std::int32_t level);  // 0x499b90 watcom/skiplist_nodes.cpp
-std::uint32_t __fastcall SkipDestroyNode_499d60(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t node, std::uint32_t level);  // 0x499d60 watcom/skiplist_nodes.cpp
-std::uint32_t __stdcall SkipDictKeyLess_4a6b20(std::uint32_t node, std::uint32_t key);  // 0x4a6b20 watcom/vector_callbacks.cpp
+std::uint32_t __stdcall SkipDictKeyLess_5c33c0(const s3re::watcom::SkipLinks* node, const std::int32_t* key);  // 0x5c33c0 watcom/vector_callbacks.cpp
+s3re::watcom::SkipLinks* __fastcall SkipNewNode_499b90(s3re::watcom::SkipNonTempBase* self, void*, const s3re::watcom::StringKeyVal* pair, std::int32_t level);  // 0x499b90 watcom/skiplist_nodes.cpp
+std::uint32_t __fastcall SkipDestroyNode_499d60(s3re::watcom::SkipNonTempBase* self, void*, s3re::watcom::SkipLinks* node, std::uint32_t level);  // 0x499d60 watcom/skiplist_nodes.cpp
+std::uint32_t __stdcall SkipDictKeyLess_4a6b20(const s3re::watcom::SkipLinks* node, const std::uint32_t* key);  // 0x4a6b20 watcom/vector_callbacks.cpp
 void __fastcall InitUpTo_541710(s3re::watcom::VectorBase* self, void*, std::int32_t n);  // 0x541710 watcom/vector_init.cpp
 std::uint32_t __stdcall VectorCallback_541650(std::uint32_t a, std::uint32_t b);  // 0x541650 watcom/vector_callbacks.cpp
 std::uint32_t __fastcall SortedFind_541790(s3re::watcom::VectorBase* self, void*, const void* element, std::int32_t mode, std::int32_t* index);  // 0x541790 watcom/sorted_find.cpp
@@ -1588,11 +1592,11 @@ std::uint32_t __stdcall VectorCallback_5f3da0(std::uint32_t a, std::uint32_t b);
 std::uint32_t __stdcall VectorCallback_5f3dc0(std::uint32_t a, std::uint32_t b);  // 0x5f3dc0 watcom/vector_callbacks.cpp
 void __fastcall InitUpTo_60a0f0(s3re::watcom::VectorBase* self, void*, std::int32_t n);  // 0x60a0f0 watcom/vector_init.cpp
 std::uint32_t __stdcall VectorCallback_609920(std::uint32_t a, std::uint32_t b);  // 0x609920 watcom/vector_callbacks.cpp
-std::uint32_t __stdcall SkipDictKeyEqual_6099e0(std::uint32_t node, std::uint32_t key);  // 0x6099e0 watcom/vector_callbacks.cpp
-std::uint32_t __stdcall SkipDictKeyLess_609a00(std::uint32_t node, std::uint32_t key);  // 0x609a00 watcom/vector_callbacks.cpp
-std::uint32_t __fastcall SkipNewNode_60a6d0(s3re::watcom::SkipNonTempBase* self, void* edx, std::uint32_t pair, std::int32_t level);  // 0x60a6d0 watcom/skiplist_nodes2.cpp
-std::uint32_t __fastcall SkipDestroyNode_60a760(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t node, std::uint32_t level);  // 0x60a760 watcom/skiplist_nodes.cpp
-std::uint32_t __fastcall SkipInsert_609b90(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t value);  // 0x609b90 watcom/skiplist_base.cpp
+std::uint32_t __stdcall SkipDictKeyEqual_6099e0(const s3re::watcom::SkipLinks* node, const std::uint32_t* key);  // 0x6099e0 watcom/vector_callbacks.cpp
+std::uint32_t __stdcall SkipDictKeyLess_609a00(const s3re::watcom::SkipLinks* node, const std::uint32_t* key);  // 0x609a00 watcom/vector_callbacks.cpp
+s3re::watcom::SkipLinks* __fastcall SkipNewNode_60a6d0(s3re::watcom::SkipNonTempBase* self, void* edx, const s3re::watcom::KeyValue<s3re::game::framework::CLMMessageBlock>* pair, std::int32_t level);  // 0x60a6d0 watcom/skiplist_nodes2.cpp
+std::uint32_t __fastcall SkipDestroyNode_60a760(s3re::watcom::SkipNonTempBase* self, void*, s3re::watcom::SkipLinks* node, std::uint32_t level);  // 0x60a760 watcom/skiplist_nodes.cpp
+std::uint32_t __fastcall SkipInsert_609b90(s3re::watcom::SkipNonTempBase* self, void*, const s3re::watcom::SkipLinks* node);  // 0x609b90 watcom/skiplist_base.cpp
 void __fastcall InitUpTo_60ad90(s3re::watcom::VectorBase* self, void*, std::int32_t n);  // 0x60ad90 watcom/vector_init.cpp
 std::uint32_t __stdcall MessageBlockVectorEquivalent(std::uint32_t a, std::uint32_t b);  // 0x609ce0 watcom/vector_callbacks.cpp
 void __fastcall InitUpTo_60a7e0(s3re::watcom::VectorBase* self, void*, std::int32_t n);  // 0x60a7e0 watcom/vector_init.cpp

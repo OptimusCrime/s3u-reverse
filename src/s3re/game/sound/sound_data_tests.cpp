@@ -308,7 +308,7 @@ State RandomState(test::Rng& rng) {
 // dict[key] = value, as GetEffect's inlined operator[] does it.
 void DictSet(fileformats::SkipListDict* dict, std::uint32_t key, std::uint32_t value) {
     dict->key_slot = key;
-    watcom::SkipListOf(dict)->FindOrInsert(&dict->key_slot)[-1] = value;
+    *watcom::ValueOfNode<std::uint32_t>(watcom::SkipListOf(dict)->FindOrInsert(&dict->key_slot)) = value;
 }
 
 void ApplyState(CSoundData* s, const State& st) {
@@ -660,7 +660,7 @@ int CompareOpenOnce(test::Context& ctx, const Functions& ours, std::uint32_t for
     std::memcpy(b, a, sizeof(*a));
     framework::CDirectSound* const savedSound = g_directSound.get();
     Original_CSoundData_Construct(a, nullptr);
-    Original_CSoundData_Construct(reinterpret_cast<s3re::game::sound::CSoundData*>(b), nullptr);
+    Original_CSoundData_Construct(b, nullptr);
     String basePath{};
     const std::uint64_t seed = ctx.rng().Next64();
     const std::uint32_t window = ctx.rng().Next32();
@@ -801,7 +801,7 @@ namespace s3re::game {
 // constructor with a wrong folder length (+0x18, near the ignored
 // allocator byte +0x10).
 sound::CSoundData* __fastcall WrongSoundConstruct(sound::CSoundData* self, void* edx) {
-    CSoundData_Construct(reinterpret_cast<s3re::game::sound::CSoundData*>(self), edx);
+    CSoundData_Construct(self, edx);
     self->folder.len = 1;
     return self;
 }

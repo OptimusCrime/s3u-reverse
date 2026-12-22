@@ -231,12 +231,7 @@ void InsertAt(watcom::PointerVector<T>* v, std::int32_t index, T* value) {
 // right before its node; found or inserted).
 StepCommands* StepList(net::NetThread* view, std::uint32_t step) {
     view->execute_key = step;
-    std::uint32_t* node = view->execute_types.BaseFind(&view->execute_key);
-    if (node == nullptr) {
-        node = view->execute_types.BaseInsert(&view->execute_key);
-    }
-    return node != nullptr ? reinterpret_cast<StepCommands*>(reinterpret_cast<std::uint8_t*>(node) - kSkipNodeToEntry)
-                           : nullptr;
+    return watcom::ValueOfNode<StepCommands>(view->execute_types.FindOrInsert(&view->execute_key));
 }
 
 std::uint32_t ExecuteStepOf(const std::uint8_t* packet) {

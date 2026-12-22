@@ -300,7 +300,7 @@ framework::CPlayer* __fastcall CNetSession_CreateRemotePlayer(net::NetSession* s
 // line per entry).
 std::uint32_t __fastcall CNetSession_CombinedSyncFlags(net::NetSession* self, void*) {
     std::uint32_t flags = 0;
-    const std::uint32_t first = self->sync_list.header[0];
+    const watcom::SkipLinks* const first = self->sync_list.header->next[0];
     for (const net::SyncInfoNode* node = net::SyncInfoNode::FromLink(first); node != nullptr; node = node->Next()) {
         GameDebugLog(texts::kNetSyncEntry, node->key, node->info.flags);
         flags |= node->info.flags;

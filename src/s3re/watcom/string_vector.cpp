@@ -61,6 +61,7 @@
 
 #include "msvc6/allocator_byte.h"
 #include "watcom/ptr_vector.h"
+#include "watcom/skip_list.h"
 #include "watcom/vector_base.h"
 
 #include "game/call.h"
@@ -160,13 +161,13 @@ std::uint32_t __fastcall StringVectorDestructor_414770(VectorBase* self, void*) 
 }
 // (0x4583d0 destroys the vector at +4 of its object: an object's member
 // destructor that is only this.)
-std::uint32_t __fastcall StringVectorDestructor_4583d0(VectorBase* self, void*) {
-    return DestroyStringVector(reinterpret_cast<VectorBase*>(reinterpret_cast<std::uintptr_t>(self) + 4));
+std::uint32_t __fastcall StringVectorDestructor_4583d0(s3re::watcom::KeyValue<s3re::watcom::VectorBase>* self, void*) {
+    return DestroyStringVector(&self->value);
 }
 // (0x459550 is the same for the menus' dictionary pairs <key, vector of
 // strings>: the pair's destructor, the value at +4.)
-std::uint32_t __fastcall StringVectorDestructor_459550(VectorBase* self, void*) {
-    return DestroyStringVector(reinterpret_cast<VectorBase*>(reinterpret_cast<std::uintptr_t>(self) + 4));
+std::uint32_t __fastcall StringVectorDestructor_459550(s3re::watcom::KeyValue<s3re::watcom::VectorBase>* self, void*) {
+    return DestroyStringVector(&self->value);
 }
 
 namespace {
@@ -301,12 +302,8 @@ using StringVectorBaseCopyFn = decltype(&StringVector_BaseCopy);
 S3RE_HOOK(0x0040a380, StringVector_BaseCopy, StringVectorBaseCopyFn, Original_StringVector_BaseCopy,
           StringVector_BaseCopy);
 
-#pragma pack(push, 1)
-struct KeyedStringVector {  // WCSkipListDictKeyVal<unsigned int, WCValOrderedVector<String>>
-    std::uint32_t key;
-    VectorBase value;
-};
-#pragma pack(pop)
+// WCSkipListDictKeyVal<unsigned int, WCValOrderedVector<String>>
+struct KeyedStringVector : KeyValue<VectorBase> {};
 static_assert(sizeof(KeyedStringVector) == 0x20);
 
 // Purpose: Constructor of the menus' dictionary pairs of a key and a vector
@@ -763,8 +760,8 @@ S3RE_TEST(StringVector_CopyConstruct_ComparisonDetectsWrongImplementation) {
 
 namespace {
 // 0x4583d0 gets the object whose +4 is the vector.
-VectorBase* OwnerOf(VectorBase* vector) {
-    return reinterpret_cast<VectorBase*>(reinterpret_cast<std::uintptr_t>(vector) - 4);
+KeyValue<VectorBase>* OwnerOf(VectorBase* vector) {
+    return reinterpret_cast<KeyValue<VectorBase>*>(reinterpret_cast<std::uintptr_t>(vector) - 4);
 }
 std::uint32_t __fastcall Original4583d0OnVector(VectorBase* vector, void*) {
     return Original_StringVectorDestructor_4583d0(OwnerOf(vector), nullptr);

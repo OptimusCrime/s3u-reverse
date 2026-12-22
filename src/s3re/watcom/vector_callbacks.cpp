@@ -74,6 +74,7 @@
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "watcom/skip_list_pairs.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -328,39 +329,49 @@ std::uint32_t __stdcall ChunkDescriptionEquivalent(std::uint32_t a, std::uint32_
     return same ? 1 : 0;
 }
 
+namespace {
+
+// The key of a dictionary's node.
+template <typename Pair>
+std::uint32_t KeyOf(const SkipLinks* node) {
+    return SkipNode<Pair>::Of(node)->pair.key;
+}
+
+}  // namespace
+
 // Purpose: Key comparisons of the skip-list dictionaries (the menus'
 // string tables, the map file's chunk cache): the node's key against a key.
-std::uint32_t __stdcall SkipDictKeyLess_457a70(std::uint32_t node, std::uint32_t key) {
-    return ReadAt<std::uint32_t>(node - 0x14) < ReadAt<std::uint32_t>(key) ? 1 : 0;
+std::uint32_t __stdcall SkipDictKeyLess_457a70(const s3re::watcom::SkipLinks* node, const std::uint32_t* key) {
+    return KeyOf<StringKeyVal>(node) < *key ? 1 : 0;
 }
-std::uint32_t __stdcall SkipDictKeyLess_4a6b20(std::uint32_t node, std::uint32_t key) {
-    return ReadAt<std::uint32_t>(node - 8) < ReadAt<std::uint32_t>(key) ? 1 : 0;
+std::uint32_t __stdcall SkipDictKeyLess_4a6b20(const s3re::watcom::SkipLinks* node, const std::uint32_t* key) {
+    return KeyOf<DwordKeyVal>(node) < *key ? 1 : 0;
 }
-std::uint32_t __stdcall SkipDictKeyLess_428100(std::uint32_t node, std::uint32_t key) {
-    return ReadAt<std::int32_t>(node - 8) < ReadAt<std::int32_t>(key) ? 1 : 0;
+std::uint32_t __stdcall SkipDictKeyLess_428100(const s3re::watcom::SkipLinks* node, const std::int32_t* key) {
+    return static_cast<std::int32_t>(KeyOf<DwordKeyVal>(node)) < *key ? 1 : 0;
 }
-std::uint32_t __stdcall SkipDictKeyEqual_4a6b00(std::uint32_t node, std::uint32_t key) {
-    return ReadAt<std::uint32_t>(node - 8) == ReadAt<std::uint32_t>(key) ? 1 : 0;
+std::uint32_t __stdcall SkipDictKeyEqual_4a6b00(const s3re::watcom::SkipLinks* node, const std::uint32_t* key) {
+    return KeyOf<DwordKeyVal>(node) == *key ? 1 : 0;
 }
 // The sound effects' dictionaries of duplicate buffers.
-std::uint32_t __stdcall SkipDictKeyEqual_5c33a0(std::uint32_t node, std::uint32_t key) {
-    return ReadAt<std::int32_t>(node - 0x14) == ReadAt<std::int32_t>(key) ? 1 : 0;
+std::uint32_t __stdcall SkipDictKeyEqual_5c33a0(const s3re::watcom::SkipLinks* node, const std::int32_t* key) {
+    return static_cast<std::int32_t>(KeyOf<SoundBufferKeyVal>(node)) == *key ? 1 : 0;
 }
-std::uint32_t __stdcall SkipDictKeyLess_5c33c0(std::uint32_t node, std::uint32_t key) {
-    return ReadAt<std::int32_t>(node - 0x14) < ReadAt<std::int32_t>(key) ? 1 : 0;
+std::uint32_t __stdcall SkipDictKeyLess_5c33c0(const s3re::watcom::SkipLinks* node, const std::int32_t* key) {
+    return static_cast<std::int32_t>(KeyOf<SoundBufferKeyVal>(node)) < *key ? 1 : 0;
 }
 // The lobby's message blocks and the network's sync records.
-std::uint32_t __stdcall SkipDictKeyEqual_6099e0(std::uint32_t node, std::uint32_t key) {
-    return ReadAt<std::uint32_t>(node - 0x28) == ReadAt<std::uint32_t>(key) ? 1 : 0;
+std::uint32_t __stdcall SkipDictKeyEqual_6099e0(const s3re::watcom::SkipLinks* node, const std::uint32_t* key) {
+    return KeyOf<MessageBlockKeyVal>(node) == *key ? 1 : 0;
 }
-std::uint32_t __stdcall SkipDictKeyLess_609a00(std::uint32_t node, std::uint32_t key) {
-    return ReadAt<std::uint32_t>(node - 0x28) < ReadAt<std::uint32_t>(key) ? 1 : 0;
+std::uint32_t __stdcall SkipDictKeyLess_609a00(const s3re::watcom::SkipLinks* node, const std::uint32_t* key) {
+    return KeyOf<MessageBlockKeyVal>(node) < *key ? 1 : 0;
 }
-std::uint32_t __stdcall SkipDictKeyEqual_4723c0(std::uint32_t node, std::uint32_t key) {
-    return ReadAt<std::uint32_t>(node - 0xc) == ReadAt<std::uint32_t>(key) ? 1 : 0;
+std::uint32_t __stdcall SkipDictKeyEqual_4723c0(const s3re::watcom::SkipLinks* node, const std::uint32_t* key) {
+    return KeyOf<SyncInfoKeyVal>(node) == *key ? 1 : 0;
 }
-std::uint32_t __stdcall SkipDictKeyLess_4723e0(std::uint32_t node, std::uint32_t key) {
-    return ReadAt<std::uint32_t>(node - 0xc) < ReadAt<std::uint32_t>(key) ? 1 : 0;
+std::uint32_t __stdcall SkipDictKeyLess_4723e0(const s3re::watcom::SkipLinks* node, const std::uint32_t* key) {
+    return KeyOf<SyncInfoKeyVal>(node) < *key ? 1 : 0;
 }
 
 // Purpose: Equality callbacks of the screens' bool stack and message
@@ -523,16 +534,26 @@ const std::vector<InlineCase>& InlineCases() {
         {Original_UShortVectorEquivalent, &UShortVectorEquivalent},
         {Original_StringVectorLessThan, &StringVectorLessThan},
         {Original_ChunkDescriptionEquivalent, &ChunkDescriptionEquivalent},
-        {Original_SkipDictKeyLess_457a70, &SkipDictKeyLess_457a70},
-        {Original_SkipDictKeyLess_4a6b20, &SkipDictKeyLess_4a6b20},
-        {Original_SkipDictKeyLess_428100, &SkipDictKeyLess_428100},
-        {Original_SkipDictKeyEqual_4a6b00, &SkipDictKeyEqual_4a6b00},
-        {Original_SkipDictKeyEqual_5c33a0, &SkipDictKeyEqual_5c33a0},
-        {Original_SkipDictKeyLess_5c33c0, &SkipDictKeyLess_5c33c0},
-        {Original_SkipDictKeyEqual_6099e0, &SkipDictKeyEqual_6099e0},
-        {Original_SkipDictKeyLess_609a00, &SkipDictKeyLess_609a00},
-        {Original_SkipDictKeyEqual_4723c0, &SkipDictKeyEqual_4723c0},
-        {Original_SkipDictKeyLess_4723e0, &SkipDictKeyLess_4723e0},
+        {static_cast<VectorCallbackFn>(test::AnyFunction(Original_SkipDictKeyLess_457a70)),
+         static_cast<VectorCallbackFn>(test::AnyFunction(&SkipDictKeyLess_457a70))},
+        {static_cast<VectorCallbackFn>(test::AnyFunction(Original_SkipDictKeyLess_4a6b20)),
+         static_cast<VectorCallbackFn>(test::AnyFunction(&SkipDictKeyLess_4a6b20))},
+        {static_cast<VectorCallbackFn>(test::AnyFunction(Original_SkipDictKeyLess_428100)),
+         static_cast<VectorCallbackFn>(test::AnyFunction(&SkipDictKeyLess_428100))},
+        {static_cast<VectorCallbackFn>(test::AnyFunction(Original_SkipDictKeyEqual_4a6b00)),
+         static_cast<VectorCallbackFn>(test::AnyFunction(&SkipDictKeyEqual_4a6b00))},
+        {static_cast<VectorCallbackFn>(test::AnyFunction(Original_SkipDictKeyEqual_5c33a0)),
+         static_cast<VectorCallbackFn>(test::AnyFunction(&SkipDictKeyEqual_5c33a0))},
+        {static_cast<VectorCallbackFn>(test::AnyFunction(Original_SkipDictKeyLess_5c33c0)),
+         static_cast<VectorCallbackFn>(test::AnyFunction(&SkipDictKeyLess_5c33c0))},
+        {static_cast<VectorCallbackFn>(test::AnyFunction(Original_SkipDictKeyEqual_6099e0)),
+         static_cast<VectorCallbackFn>(test::AnyFunction(&SkipDictKeyEqual_6099e0))},
+        {static_cast<VectorCallbackFn>(test::AnyFunction(Original_SkipDictKeyLess_609a00)),
+         static_cast<VectorCallbackFn>(test::AnyFunction(&SkipDictKeyLess_609a00))},
+        {static_cast<VectorCallbackFn>(test::AnyFunction(Original_SkipDictKeyEqual_4723c0)),
+         static_cast<VectorCallbackFn>(test::AnyFunction(&SkipDictKeyEqual_4723c0))},
+        {static_cast<VectorCallbackFn>(test::AnyFunction(Original_SkipDictKeyLess_4723e0)),
+         static_cast<VectorCallbackFn>(test::AnyFunction(&SkipDictKeyLess_4723e0))},
         {Original_BoolListEquivalent, &BoolListEquivalent},
         {Original_MessageListEquivalent, &MessageListEquivalent},
         {Original_IntVectorLessThan, &IntVectorLessThan},
@@ -756,7 +777,7 @@ S3RE_TEST(WatcomInlineCallbacks_MatchOriginal) {
 
 S3RE_TEST(WatcomInlineCallbacks_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareInline(probe, {Original_SkipDictKeyLess_4a6b20, &WrongKeyLess}, 200);
+    CompareInline(probe, {static_cast<VectorCallbackFn>(test::AnyFunction(Original_SkipDictKeyLess_4a6b20)), &WrongKeyLess}, 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
 

@@ -41,14 +41,14 @@ static_assert(sizeof(SyncInfoDictionary) == 0x84);
 struct SyncInfoNode {
     std::uint32_t key;
     SyncInfo info;
-    std::uint32_t next;  // the address of the next node's `next` (0: the last)
+    watcom::SkipLinks links;  // to the next node's links (null: the last)
 
-    static const SyncInfoNode* FromLink(std::uint32_t link) {
-        return link == 0 ? nullptr
-                         : reinterpret_cast<const SyncInfoNode*>(static_cast<std::uintptr_t>(link) -
-                                                                 offsetof(SyncInfoNode, next));
+    static const SyncInfoNode* FromLink(const watcom::SkipLinks* link) {
+        return link == nullptr ? nullptr
+                               : reinterpret_cast<const SyncInfoNode*>(reinterpret_cast<const std::uint8_t*>(link) -
+                                                                       offsetof(SyncInfoNode, links));
     }
-    const SyncInfoNode* Next() const { return FromLink(next); }
+    const SyncInfoNode* Next() const { return FromLink(links.next[0]); }
 };
 struct NetSession : framework::CGameNetSession {
     std::uint8_t unk0f5[0xf8 - sizeof(framework::CGameNetSession)];

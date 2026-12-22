@@ -148,7 +148,6 @@ constexpr std::uint32_t kAnswerArg4 = 0;
 constexpr std::uint32_t kAnswerArg5 = 0xFFFFFFFFu;  // -1
 
 constexpr std::uint32_t kDeleteFlag = 1;
-constexpr std::uint32_t kNodeValueOffset = 0x24;     // a dictionary node's value lies before it
 
 using Fn0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 using Fn1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
@@ -377,7 +376,7 @@ std::uint32_t __fastcall Lobby_MessageBlockDict_Insert(lobby_protocol::BlockDict
     element.key = *key;
     (&element.block)
         ->Copy(value);
-    const std::uint32_t* const inserted = watcom::SkipListOf(self)->BaseInsert(&element);
+    const watcom::SkipLinks* const inserted = watcom::SkipListOf(self)->BaseInsert(&element);
     element.block.Destroy();
     return inserted != nullptr ? 1 : 0;
 }
@@ -385,14 +384,14 @@ std::uint32_t __fastcall Lobby_MessageBlockDict_Insert(lobby_protocol::BlockDict
 // Purpose: The current value of a message-block dictionary iterator (an
 // empty block when there is none), copied into `result`.
 s3re::game::framework::CLMMessageBlock* __fastcall Lobby_MessageBlockIterator_Value(const s3re::game::lobby_protocol::BlockIterator* self, void* /*edx*/, s3re::game::framework::CLMMessageBlock* result) {
-    const std::uint32_t node = self->node;  // +0xc the current node
-    if (node == 0) {
+    watcom::SkipLinks* const node = self->node;
+    if (node == nullptr) {
         framework::CLMMessageBlock empty;
         empty.Construct(0, 0);
         result->Copy(&empty);
         empty.Destroy();
     } else {
-        result->Copy(reinterpret_cast<s3re::game::framework::CLMMessageBlock*>(node - kNodeValueOffset));
+        result->Copy(&watcom::SkipNode<watcom::KeyValue<framework::CLMMessageBlock>>::Of(node)->pair.value);
     }
     return result;
 }

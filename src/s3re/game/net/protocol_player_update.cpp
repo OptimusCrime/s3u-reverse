@@ -168,8 +168,7 @@ constexpr std::int32_t kIdleAcknowledgeDelay = 5000;
 void CountResend(PlayerProtocol* p, framework::CLMMessageBlock* block) {
     std::uint32_t* const key = &p->sends.key;
     *key = block->FirstMessageId();
-    std::uint32_t* const entry = watcom::SkipListOf(&p->sends)->FindOrInsert(key);
-    std::uint32_t* const count = entry != nullptr ? entry - 1 : nullptr;  // the value before the node
+    std::uint32_t* const count = watcom::ValueOfNode<std::uint32_t>(watcom::SkipListOf(&p->sends)->FindOrInsert(key));
     *count = *count + 1;
 }
 
@@ -241,11 +240,12 @@ void __fastcall Lobby_CPlayerProtocol_Update(PlayerProtocol* p, void* /*edx*/, s
                 const TimeGetTimeImport clock = g_importTimeGetTime.get();
                 while (S3RE_CALL(kIteratorNext, watcom::SkipListIter_Increment)(reinterpret_cast<s3re::watcom::SkipListIterBase*>(&it), nullptr) != 0) {
                     if (p->state == kStateOpening || p->state == kStateAnswered) {
-                        if (it.node == 0) {
+                        if (it.node == nullptr) {
                             watcom::ErrorHook(&it);
                             continue;
                         }
-                        if (*static_cast<const std::uint32_t*>(Pointer(it.node - kNodeKeyOffset)) != kFirstBlockKey) {
+                        if (watcom::SkipNode<watcom::KeyValue<framework::CLMMessageBlock>>::Of(it.node)->pair.key !=
+                            kFirstBlockKey) {
                             continue;
                         }
                     }
@@ -385,11 +385,13 @@ void InstallStubs(test::CalleeStubs& stubs) {
         test::Rng& rng = test::scene::Current().rng;
         auto* const it = static_cast<BlockIterator*>(Pointer(Address(w) + s));
         if (g_iterations == 0) {
-            it->node = 0;
+            it->node = nullptr;
             return 0u;
         }
         g_iterations = g_iterations - 1;
-        it->node = rng.Chance(1, 6) ? 0 : test::scene::SceneAt(kNodeAt + 0x40 * rng.Below(3));
+        it->node = rng.Chance(1, 6)
+                       ? nullptr
+                       : reinterpret_cast<watcom::SkipLinks*>(test::scene::ScenePtr(kNodeAt + 0x40 * rng.Below(3)));
         return rng.Next32() | 1;
     });
     stubs.Install<0, kIteratorNoNode>(plain);
