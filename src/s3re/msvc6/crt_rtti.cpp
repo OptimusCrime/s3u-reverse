@@ -48,6 +48,8 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/exception.h"
+#include "msvc6/rtti.h"
+#include "msvc6/throw.h"
 #include "test/difftest.h"
 
 #include <windows.h>
@@ -58,73 +60,26 @@
 
 namespace s3re::msvc6 {
 
-namespace rtti {
-
-#pragma pack(push, 1)
-struct TypeDescriptor {
-    std::uint32_t vtable;  // +0x00 type_info's
-    std::uint32_t spare;   // +0x04
-    char name[1];          // +0x08 decorated name, null-terminated
-};
-struct Pmd {
-    std::int32_t mdisp;  // +0x00 member displacement
-    std::int32_t pdisp;  // +0x04 vbtable pointer's displacement (-1: no virtual base)
-    std::int32_t vdisp;  // +0x08 displacement inside the vbtable
-};
-struct BaseClassDescriptor {
-    const TypeDescriptor* type;      // +0x00
-    std::uint32_t numContainedBases;  // +0x04
-    Pmd where;                        // +0x08
-    std::uint32_t attributes;         // +0x14
-};
-struct ClassHierarchyDescriptor {
-    std::uint32_t signature;                  // +0x00
-    std::uint32_t attributes;                 // +0x04
-    std::uint32_t numBaseClasses;             // +0x08
-    const BaseClassDescriptor* const* bases;  // +0x0c
-};
-struct CompleteObjectLocator {
-    std::uint32_t signature;                    // +0x00
-    std::int32_t offset;                        // +0x04
-    std::int32_t cdOffset;                      // +0x08
-    const TypeDescriptor* type;                 // +0x0c
-    const ClassHierarchyDescriptor* hierarchy;  // +0x10
-};
-#pragma pack(pop)
-static_assert(sizeof(Pmd) == 0xc);
-static_assert(sizeof(BaseClassDescriptor) == 0x18);
-static_assert(sizeof(ClassHierarchyDescriptor) == 0x10);
-static_assert(sizeof(CompleteObjectLocator) == 0x14);
-
-// ClassHierarchyDescriptor::attributes
-inline constexpr std::uint32_t kMultipleInheritance = 1;
-inline constexpr std::uint32_t kVirtualInheritance = 2;
-// BaseClassDescriptor::attributes
-inline constexpr std::uint32_t kBaseNotVisible = 1;
-inline constexpr std::uint32_t kBaseAmbiguous = 2;
-
-}  // namespace rtti
-
 using rtti::BaseClassDescriptor;
 using rtti::CompleteObjectLocator;
 using rtti::Pmd;
 using rtti::TypeDescriptor;
 
-using FindTargetFn = const BaseClassDescriptor*(__cdecl*)(std::uintptr_t complete, const CompleteObjectLocator* locator,
+using FindTargetFn = const BaseClassDescriptor*(__cdecl*)(const std::uint8_t* complete, const CompleteObjectLocator* locator,
                                                            const TypeDescriptor* srcType, std::int32_t srcOffset,
                                                            const TypeDescriptor* targetType);
 
-std::uintptr_t __cdecl Rtti_FindCompleteObject(const void* inptr);
-std::int32_t __cdecl Rtti_PmdToOffset(std::uintptr_t complete, const Pmd* where);
-const BaseClassDescriptor* __cdecl Rtti_FindSITargetTypeInstance(std::uintptr_t complete,
+const std::uint8_t* __cdecl Rtti_FindCompleteObject(const void* inptr);
+std::int32_t __cdecl Rtti_PmdToOffset(const std::uint8_t* complete, const Pmd* where);
+const BaseClassDescriptor* __cdecl Rtti_FindSITargetTypeInstance(const std::uint8_t* complete,
                                                                   const CompleteObjectLocator* locator,
                                                                   const TypeDescriptor* srcType, std::int32_t srcOffset,
                                                                   const TypeDescriptor* targetType);
-const BaseClassDescriptor* __cdecl Rtti_FindMITargetTypeInstance(std::uintptr_t complete,
+const BaseClassDescriptor* __cdecl Rtti_FindMITargetTypeInstance(const std::uint8_t* complete,
                                                                   const CompleteObjectLocator* locator,
                                                                   const TypeDescriptor* srcType, std::int32_t srcOffset,
                                                                   const TypeDescriptor* targetType);
-const BaseClassDescriptor* __cdecl Rtti_FindVITargetTypeInstance(std::uintptr_t complete,
+const BaseClassDescriptor* __cdecl Rtti_FindVITargetTypeInstance(const std::uint8_t* complete,
                                                                   const CompleteObjectLocator* locator,
                                                                   const TypeDescriptor* srcType, std::int32_t srcOffset,
                                                                   const TypeDescriptor* targetType);
@@ -157,7 +112,6 @@ NonRttiObject* __fastcall NonRttiObject_Construct(NonRttiObject* self, void* edx
 BadCast* __fastcall BadCast_Construct(BadCast* self, void* edx, const char* const* what);              // msvc6/exception_classes.cpp
 Exception* __fastcall Exception_FromText(Exception* self, void* edx, const char* const* what);          // msvc6/exception_classes.cpp
 void __fastcall Exception_Destroy(Exception* self, void* edx);                                          // msvc6/exception_classes.cpp
-void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);            // msvc6/crt_support.cpp
 
 namespace {
 
@@ -170,7 +124,6 @@ const auto FindVITargetTypeInstance = S3RE_CALL(0x0061fcc0, Rtti_FindVITargetTyp
 const auto NonRttiObjectConstruct = S3RE_CALL(0x0061f8ba, NonRttiObject_Construct);
 const auto BadCastConstruct = S3RE_CALL(0x0061fb07, BadCast_Construct);
 const auto BadTypeidConstruct = S3RE_CALL(0x0061f9d7, BadTypeid_Construct);
-const auto CxxThrowException = S3RE_CALL(0x0061f027, Crt_CxxThrowException);
 constexpr std::uintptr_t kExceptionFromText = 0x006215c3;
 
 const CompleteObjectLocator* LocatorOf(const void* inptr) {
@@ -203,7 +156,7 @@ const BaseClassDescriptor* FirstPlainTarget(const CompleteObjectLocator* locator
 
 // Whether the source subobject (type and offset) lies inside the target
 // base at entry `index` (the entries after it are the bases it contains).
-bool ContainsSource(std::uintptr_t complete, const CompleteObjectLocator* locator, std::uint32_t index,
+bool ContainsSource(const std::uint8_t* complete, const CompleteObjectLocator* locator, std::uint32_t index,
                     const TypeDescriptor* srcType, std::int32_t srcOffset, std::uint32_t j) {
     const BaseClassDescriptor* contained = BaseAt(locator, index + 1 + j);
     return SameType(contained->type, srcType) && PmdToOffset(complete, &contained->where) == srcOffset;
@@ -212,7 +165,7 @@ bool ContainsSource(std::uintptr_t complete, const CompleteObjectLocator* locato
 [[noreturn]] void ThrowNonRttiObject(const char* what) {
     NonRttiObject error;
     NonRttiObjectConstruct(&error, nullptr, what);
-    CxxThrowException(&error, reinterpret_cast<const void*>(game::throw_info::kNonRttiObject));
+    ThrowObject(&error, game::throw_info::kNonRttiObject);
     __assume(0);
 }
 
@@ -220,14 +173,14 @@ bool ContainsSource(std::uintptr_t complete, const CompleteObjectLocator* locato
     BadCast error;
     const char* what = game::texts::kBadDynamicCast.c_str();
     BadCastConstruct(&error, nullptr, &what);
-    CxxThrowException(&error, reinterpret_cast<const void*>(game::throw_info::kBadCast));
+    ThrowObject(&error, game::throw_info::kBadCast);
     __assume(0);
 }
 
 [[noreturn]] void ThrowBadTypeid() {
     BadTypeid error;
     BadTypeidConstruct(&error, nullptr, game::texts::kTypeidOfNull.c_str());
-    CxxThrowException(&error, reinterpret_cast<const void*>(game::throw_info::kBadTypeid));
+    ThrowObject(&error, game::throw_info::kBadTypeid);
     __assume(0);
 }
 
@@ -238,10 +191,10 @@ int IsAccessViolation(unsigned long code) {
 // 0x61fa2e..0x61fad4: the body of __RTDynamicCast's __try.
 void* DynamicCastBody(void* inptr, std::int32_t vfDelta, const TypeDescriptor* srcType,
                       const TypeDescriptor* targetType, std::int32_t isReference) {
-    const std::uintptr_t complete = FindCompleteObject(inptr);
+    const std::uint8_t* const complete = FindCompleteObject(inptr);
     const CompleteObjectLocator* locator = LocatorOf(inptr);
     const std::int32_t srcOffset =
-        static_cast<std::int32_t>(reinterpret_cast<std::uintptr_t>(inptr) - static_cast<std::uint32_t>(vfDelta) - complete);
+        static_cast<const std::uint8_t*>(inptr) - vfDelta - complete;
     const std::uint32_t attributes = locator->hierarchy->attributes;
     const BaseClassDescriptor* target;
     if ((attributes & rtti::kMultipleInheritance) == 0) {
@@ -252,7 +205,7 @@ void* DynamicCastBody(void* inptr, std::int32_t vfDelta, const TypeDescriptor* s
         target = FindVITargetTypeInstance(complete, locator, srcType, srcOffset, targetType);
     }
     if (target != nullptr) {
-        return reinterpret_cast<void*>(complete + PmdToOffset(complete, &target->where));
+        return const_cast<std::uint8_t*>(complete + PmdToOffset(complete, &target->where));
     }
     if (isReference != 0) {
         ThrowBadCast();
@@ -273,31 +226,31 @@ const TypeDescriptor* TypeidBody(const void* inptr) {
 
 // Purpose: Finds the complete object a pointer to a polymorphic subobject
 // belongs to (dynamic_cast's start).
-std::uintptr_t __cdecl Rtti_FindCompleteObject(const void* inptr) {
+const std::uint8_t* __cdecl Rtti_FindCompleteObject(const void* inptr) {
     const CompleteObjectLocator* locator = LocatorOf(inptr);
-    const auto object = reinterpret_cast<std::uintptr_t>(inptr);
-    std::uintptr_t complete = object - static_cast<std::uint32_t>(locator->offset);
+    const auto* const object = static_cast<const std::uint8_t*>(inptr);
+    const std::uint8_t* complete = object - locator->offset;
     if (locator->cdOffset != 0) {
-        complete += *reinterpret_cast<const std::uint32_t*>(object - static_cast<std::uint32_t>(locator->cdOffset));
+        complete += *reinterpret_cast<const std::int32_t*>(object - locator->cdOffset);
     }
     return complete;
 }
 
 // Purpose: The offset of a base class inside the complete object (through
 // the vbtable for a virtual base).
-std::int32_t __cdecl Rtti_PmdToOffset(std::uintptr_t complete, const Pmd* where) {
+std::int32_t __cdecl Rtti_PmdToOffset(const std::uint8_t* complete, const Pmd* where) {
     std::int32_t offset = 0;
     if (where->pdisp >= 0) {
         offset = where->pdisp;
-        const auto vbtable = *reinterpret_cast<const std::uintptr_t*>(complete + static_cast<std::uint32_t>(where->pdisp));
-        offset += *reinterpret_cast<const std::int32_t*>(vbtable + static_cast<std::uint32_t>(where->vdisp));
+        const std::uint8_t* const vbtable = *reinterpret_cast<const std::uint8_t* const*>(complete + where->pdisp);
+        offset += *reinterpret_cast<const std::int32_t*>(vbtable + where->vdisp);
     }
     return where->mdisp + offset;
 }
 
 // Purpose: dynamic_cast's search in a single-inheritance hierarchy: the
 // first visible base of the target type.
-const BaseClassDescriptor* __cdecl Rtti_FindSITargetTypeInstance(std::uintptr_t /*complete*/,
+const BaseClassDescriptor* __cdecl Rtti_FindSITargetTypeInstance(const std::uint8_t* /*complete*/,
                                                                   const CompleteObjectLocator* locator,
                                                                   const TypeDescriptor* /*srcType*/,
                                                                   std::int32_t /*srcOffset*/,
@@ -308,7 +261,7 @@ const BaseClassDescriptor* __cdecl Rtti_FindSITargetTypeInstance(std::uintptr_t 
 // Purpose: dynamic_cast's search with multiple inheritance: the target
 // base that contains the source subobject, else the first unambiguous
 // visible one.
-const BaseClassDescriptor* __cdecl Rtti_FindMITargetTypeInstance(std::uintptr_t complete,
+const BaseClassDescriptor* __cdecl Rtti_FindMITargetTypeInstance(const std::uint8_t* complete,
                                                                   const CompleteObjectLocator* locator,
                                                                   const TypeDescriptor* srcType, std::int32_t srcOffset,
                                                                   const TypeDescriptor* targetType) {
@@ -329,7 +282,7 @@ const BaseClassDescriptor* __cdecl Rtti_FindMITargetTypeInstance(std::uintptr_t 
 // Purpose: dynamic_cast's search with virtual inheritance: like the MI
 // search, but every target base containing the source must be the same
 // subobject (otherwise the cast is ambiguous: null).
-const BaseClassDescriptor* __cdecl Rtti_FindVITargetTypeInstance(std::uintptr_t complete,
+const BaseClassDescriptor* __cdecl Rtti_FindVITargetTypeInstance(const std::uint8_t* complete,
                                                                   const CompleteObjectLocator* locator,
                                                                   const TypeDescriptor* srcType, std::int32_t srcOffset,
                                                                   const TypeDescriptor* targetType) {
@@ -502,11 +455,11 @@ bool CompareCast(test::Context& ctx, const RttiOps& ours, void* inptr, std::int3
     const RttiOps original = OriginalRtti();
     bool same = true;
     if (searches) {
-        const std::uintptr_t complete = original.findComplete(inptr);
+        const std::uint8_t* const complete = original.findComplete(inptr);
         same &= S3RE_EXPECT_EQ(complete, ours.findComplete(inptr));
         const CompleteObjectLocator* locator = LocatorOf(inptr);
-        const auto srcOffset =
-            static_cast<std::int32_t>(reinterpret_cast<std::uintptr_t>(inptr) - static_cast<std::uint32_t>(vfDelta) - complete);
+        const std::int32_t srcOffset =
+            static_cast<const std::uint8_t*>(inptr) - vfDelta - complete;
         same &= S3RE_EXPECT_EQ(original.si(complete, locator, src, srcOffset, target),
                                ours.si(complete, locator, src, srcOffset, target));
         same &= S3RE_EXPECT_EQ(original.mi(complete, locator, src, srcOffset, target),
@@ -632,8 +585,8 @@ void BuildFake(test::Rng& rng, FakeHierarchy& h, void** inptr, std::int32_t* vfD
     }
     *inptr = bytes + offset;
     // The complete object as the original finds it, and the base offsets.
-    const std::uintptr_t complete =
-        reinterpret_cast<std::uintptr_t>(bytes) + (cdOffset != 0 ? displacement : 0);
+    const std::uint8_t* const complete =
+        bytes + (cdOffset != 0 ? displacement : 0);
     std::int32_t srcOffset = static_cast<std::int32_t>(rng.Below(16) * 4);
     *src = h.Type(rng.Below(8));
     if (count > 0 && rng.Chance(3, 4)) {
@@ -641,7 +594,7 @@ void BuildFake(test::Rng& rng, FakeHierarchy& h, void** inptr, std::int32_t* vfD
         srcOffset = Original_Rtti_PmdToOffset(complete, &base.where);
         *src = rng.Chance(3, 4) ? base.type : *src;
     }
-    *vfDelta = static_cast<std::int32_t>(reinterpret_cast<std::uintptr_t>(*inptr) - complete) - srcOffset;
+    *vfDelta = static_cast<const std::uint8_t*>(*inptr) - complete - srcOffset;
     *target = rng.Chance(1, 8) ? h.Type(rng.Below(8)) : (count > 0 ? h.bases[rng.Below(count)].type : h.Type(0));
 }
 
@@ -702,7 +655,7 @@ void CompareRtti(test::Context& ctx, const RttiOps& ours, int fakeCases) {
 }
 
 // A deliberately wrong SI search: ignores the "not visible" attribute.
-const BaseClassDescriptor* __cdecl WrongRttiFindSI(std::uintptr_t /*complete*/, const CompleteObjectLocator* locator,
+const BaseClassDescriptor* __cdecl WrongRttiFindSI(const std::uint8_t* /*complete*/, const CompleteObjectLocator* locator,
                                                    const TypeDescriptor* /*srcType*/, std::int32_t /*srcOffset*/,
                                                    const TypeDescriptor* targetType) {
     return FirstPlainTarget(locator, targetType, 0);

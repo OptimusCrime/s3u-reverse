@@ -681,7 +681,7 @@ char* __fastcall String_At(String* self, void* /*edx*/, std::uint32_t pos) {
     String_Freeze(self, nullptr);
     // A shared empty string loses its buffer in _Freeze; the original then
     // returns null + pos as well.
-    return reinterpret_cast<char*>(reinterpret_cast<std::uintptr_t>(self->ptr) + pos);
+    return self->ptr + pos;
 }
 
 S3RE_HOOK(0x00414370, String_IndexConst, StringIndexConstFn, Original_String_IndexConst, String_IndexConst);
@@ -692,7 +692,7 @@ const char* __fastcall String_IndexConst(const String* self, void* /*edx*/, std:
     if (self->ptr == nullptr) {
         return NullString();
     }
-    return reinterpret_cast<const char*>(reinterpret_cast<std::uintptr_t>(self->ptr) + pos);
+    return self->ptr + pos;
 }
 
 S3RE_HOOK(0x0042f920, String_AppendSubstr, StringAppendSubstrFn, Original_String_AppendSubstr,

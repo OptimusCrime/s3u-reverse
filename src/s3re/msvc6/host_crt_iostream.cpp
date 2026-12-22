@@ -453,7 +453,7 @@ Ostream* __fastcall Host_Ostream_SeekpOff(Ostream* self, void*, std::int32_t off
 Ostream* __fastcall Host_Ostream_Ctor(Ostream* self, void*, Streambuf* buffer, std::int32_t mostDerived) {
     if (mostDerived != 0) {
         self->vbtable = reinterpret_cast<const std::int32_t*>(game::vbtables::kOldOstream);
-        CallThis<Ios*>(addr::kIosCtor, reinterpret_cast<char*>(self) + kOstreamIos);
+        CallThis<Ios*>(addr::kIosCtor, &static_cast<OstreamObject*>(self)->ios);
     }
     IosOf(self)->vtable = game::vtables::kOldOstream;
     S3RE_CALL(addr::kIosInit, Host_Ios_Init)(IosOf(self), nullptr, buffer);
@@ -610,7 +610,7 @@ std::int32_t __fastcall Host_Istream_Tellg(Istream* self, void*) {
 Istream* __fastcall Host_Istream_Ctor(Istream* self, void*, Streambuf* buffer, std::int32_t mostDerived) {
     if (mostDerived != 0) {
         self->vbtable = reinterpret_cast<const std::int32_t*>(game::vbtables::kOldIstream);
-        CallThis<Ios*>(addr::kIosCtor, reinterpret_cast<char*>(self) + kIstreamIos);
+        CallThis<Ios*>(addr::kIosCtor, &static_cast<IstreamObject*>(self)->ios);
     }
     IosOf(self)->vtable = game::vtables::kOldIstream;
     S3RE_CALL(addr::kIosInit, Host_Ios_Init)(IosOf(self), nullptr, buffer);
@@ -654,15 +654,15 @@ S3RE_HOST_IOS(0x0061e2e5, istream_deleting_dtor, Host_Istream_DeletingDtor);
 // Purpose: Old iostream: constructs an iostream (istream and ostream parts
 // over one buffer).
 void* __fastcall Host_Iostream_Ctor(void* self, void*, Streambuf* buffer, std::int32_t mostDerived) {
-    auto* bytes = static_cast<char*>(self);
+    auto* const stream = static_cast<IostreamObject*>(self);
     if (mostDerived != 0) {
-        static_cast<Istream*>(self)->vbtable = reinterpret_cast<const std::int32_t*>(game::vbtables::kOldIostream);
-        reinterpret_cast<Ostream*>(bytes + kIostreamOstreamPart)->vbtable =
+        stream->vbtable = reinterpret_cast<const std::int32_t*>(game::vbtables::kOldIostream);
+        stream->ostream.vbtable =
             reinterpret_cast<const std::int32_t*>(game::vbtables::kOldIostream_ostream);
-        CallThis<Ios*>(addr::kIosCtor, bytes + kIostreamIos);
+        CallThis<Ios*>(addr::kIosCtor, &stream->ios);
     }
     CallThis<Istream*>(addr::kIstreamCtor, self, buffer, 0);
-    CallThis<Ostream*>(addr::kOstreamCtor, bytes + kIostreamOstreamPart, buffer, 0);
+    CallThis<Ostream*>(addr::kOstreamCtor, &stream->ostream, buffer, 0);
     IosOf(self)->vtable = game::vtables::kOldIostream;
     return self;
 }
@@ -688,12 +688,12 @@ char* __fastcall Host_Iostream_DeletingDtor(void* self, void*, std::uint32_t fla
 // Purpose: Old iostream: constructs a closed fstream (CEventFile's
 // -record / -play file) with its own filebuf.
 void* __fastcall Host_Fstream_Ctor(void* self, void*, std::int32_t mostDerived) {
-    auto* bytes = static_cast<char*>(self);
+    auto* const stream = static_cast<IostreamObject*>(self);
     if (mostDerived != 0) {
-        static_cast<Istream*>(self)->vbtable = reinterpret_cast<const std::int32_t*>(game::vbtables::kOldFstream);
-        reinterpret_cast<Ostream*>(bytes + kIostreamOstreamPart)->vbtable =
+        stream->vbtable = reinterpret_cast<const std::int32_t*>(game::vbtables::kOldFstream);
+        stream->ostream.vbtable =
             reinterpret_cast<const std::int32_t*>(game::vbtables::kOldFstream_ostream);
-        CallThis<Ios*>(addr::kIosCtor, bytes + kIostreamIos);
+        CallThis<Ios*>(addr::kIosCtor, &stream->ios);
     }
     void* memory = GameOperatorNew(sizeof(Filebuf));
     Streambuf* buffer = memory != nullptr ? CallThis<Streambuf*>(addr::kFilebufCtor, memory) : nullptr;
@@ -775,7 +775,7 @@ S3RE_HOST_IOS(0x0061d2f2, fstream_close, Host_Fstream_Close);
 Ostream* __fastcall Host_Ofstream_Ctor(Ostream* self, void*, std::int32_t mostDerived) {
     if (mostDerived != 0) {
         self->vbtable = reinterpret_cast<const std::int32_t*>(game::vbtables::kOldOfstream);
-        CallThis<Ios*>(addr::kIosCtor, reinterpret_cast<char*>(self) + kOstreamIos);
+        CallThis<Ios*>(addr::kIosCtor, &static_cast<OstreamObject*>(self)->ios);
     }
     void* memory = GameOperatorNew(sizeof(Filebuf));
     Streambuf* buffer = memory != nullptr ? CallThis<Streambuf*>(addr::kFilebufCtor, memory) : nullptr;
@@ -820,7 +820,7 @@ Ostream* __fastcall Host_Ostrstream_Ctor(Ostream* self, void*, char* text, std::
                                          std::int32_t mostDerived) {
     if (mostDerived != 0) {
         self->vbtable = reinterpret_cast<const std::int32_t*>(game::vbtables::kOldOstrstream);
-        CallThis<Ios*>(addr::kIosCtor, reinterpret_cast<char*>(self) + kOstreamIos);
+        CallThis<Ios*>(addr::kIosCtor, &static_cast<OstreamObject*>(self)->ios);
     }
     void* memory = GameOperatorNew(sizeof(Strstreambuf));
     Streambuf* buffer =
@@ -859,7 +859,7 @@ Ostream* __fastcall Host_OstreamWithassign_Ctor(Ostream* self, void*, Streambuf*
                                                 std::int32_t mostDerived) {
     if (mostDerived != 0) {
         self->vbtable = reinterpret_cast<const std::int32_t*>(game::vbtables::kOldOstreamWithassign);
-        CallThis<Ios*>(addr::kIosCtor, reinterpret_cast<char*>(self) + kOstreamIos);
+        CallThis<Ios*>(addr::kIosCtor, &static_cast<OstreamObject*>(self)->ios);
     }
     S3RE_CALL(addr::kOstreamCtor, Host_Ostream_Ctor)(self, nullptr, buffer, 0);
     IosOf(self)->vtable = game::vtables::kOldOstreamWithassign;
