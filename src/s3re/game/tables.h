@@ -231,7 +231,7 @@ S3RE_CONSTANT(g_aiAgentKinds, 0x7312b0, const std::uint16_t[]);
 S3RE_CONSTANT(g_aiSameTypeDistance, 0x731a88, const std::uint16_t[]);
 // Per building type (58 words, 0 for type 0 and past the last): the cap
 // and the step by which CComputerPlayer::RaiseBuildPriorities (0x551b10)
-// raises a non-zero build priority (AiPlayerData::best[type].score).
+// raises a non-zero build priority (AiArea::best[type].score).
 S3RE_CONSTANT(g_aiBuildPriorityCaps, 0x7328e8, const std::uint16_t[58]);
 S3RE_CONSTANT(g_aiBuildPrioritySteps, 0x73295c, const std::uint16_t[58]);
 // The T_ECONOMY_AGENT's population stages (EconomyAgent::population):

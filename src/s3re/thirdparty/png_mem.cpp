@@ -22,12 +22,12 @@
 #include "game/texts.h"
 #include "hooks.h"
 #include "test/difftest.h"
+#include "thirdparty/inlined_memcpy.h"
 #include "thirdparty/png_calls.h"
 #include "thirdparty/png_struct.h"
 
 #include <cstdint>
 #include <cstring>
-#include <intrin.h>
 #include <vector>
 
 namespace s3re::thirdparty {
@@ -104,13 +104,7 @@ void* __cdecl png_malloc(PngStruct* png, std::uint32_t size) {
 
 // Purpose: libpng's memcpy (copies decoded rows).
 void* __cdecl png_memcpy_check(PngStruct* /*png*/, void* dst, const void* src, std::uint32_t size) {
-    // rep movsd, then rep movsb, as the original: a forward copy, which
-    // gives the same result for overlapping blocks too (the compiler would
-    // turn a plain loop into memcpy).
-    auto* out = static_cast<unsigned char*>(dst);
-    const auto* in = static_cast<const unsigned char*>(src);
-    __movsd(reinterpret_cast<unsigned long*>(out), reinterpret_cast<const unsigned long*>(in), size / 4);
-    __movsb(out + (size & ~3u), in + (size & ~3u), size % 4);
+    CopyBytes(dst, src, size);
     return dst;
 }
 

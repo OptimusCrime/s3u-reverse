@@ -333,7 +333,7 @@ void RequestSiteWorkers(CGameData* world, std::uint32_t n, std::uint8_t Building
     }
 }
 
-// The levelling list of a site: int32 (dx, dy) lists in S3.EXE 0x6aa170
+// The levelling list of a site: dword (dx, dy) lists in S3.EXE 0x6aa170
 // per race and type, after a first list ended by 0x80000000: the tiles to
 // block (ended by 0x80000001), then tiles whose object is cleared (ended by
 // 0x80000003; a 0x80000002 at a pair start is skipped). The original reads
@@ -342,17 +342,17 @@ void RequestSiteWorkers(CGameData* world, std::uint32_t n, std::uint8_t Building
 // and 2 through the 32-bit wrap of the tile offset (0x80000000 * 0x4800 and
 // * 0x18 are multiples of 2^32), and no 0x80000002 of the game's table lands
 // on a pair start. Reproduced as is.
-constexpr std::int32_t kEndFirstList = static_cast<std::int32_t>(0x80000000u);
-constexpr std::int32_t kEndBlockList = static_cast<std::int32_t>(0x80000001u);
-constexpr std::int32_t kSkipEntry = static_cast<std::int32_t>(0x80000002u);
-constexpr std::int32_t kEndClearList = static_cast<std::int32_t>(0x80000003u);
+constexpr std::uint32_t kEndFirstList = 0x80000000u;
+constexpr std::uint32_t kEndBlockList = 0x80000001u;
+constexpr std::uint32_t kSkipEntry = 0x80000002u;
+constexpr std::uint32_t kEndClearList = 0x80000003u;
 
-const std::int32_t* SiteTileList(const Building& site) {
-    const auto* entry = reinterpret_cast<const std::int32_t*>(
-        g_buildingLayouts[std::uint32_t{site.race} * kBuildingTypeCount + std::uint32_t{site.art}]);
-    const std::int32_t* p = entry + 1;
+const std::uint32_t* SiteTileList(const Building& site) {
+    const std::uint32_t* entry =
+        g_buildingLayouts[std::uint32_t{site.race} * kBuildingTypeCount + std::uint32_t{site.art}];
+    const std::uint32_t* p = entry + 1;
     if (entry[0] != kEndFirstList) {
-        std::int32_t value;
+        std::uint32_t value;
         do {
             value = *p++;
         } while (value != kEndFirstList);
@@ -364,10 +364,10 @@ const std::int32_t* SiteTileList(const Building& site) {
 // the site's tiles are blocked and their objects cleared. (The site's
 // position is read again for every tile, as in the original.)
 void FinishLevelling(CGameData* world, Building& site) {
-    const auto tileX = [&](const std::int32_t* p) { return std::uint32_t{site.x} + p[0]; };
-    const auto tileY = [&](const std::int32_t* p) { return std::uint32_t{site.y} + p[1]; };
+    const auto tileX = [&](const std::uint32_t* p) { return std::uint32_t{site.x} + p[0]; };
+    const auto tileY = [&](const std::uint32_t* p) { return std::uint32_t{site.y} + p[1]; };
     bool blocked = false;
-    for (const std::int32_t* p = SiteTileList(site); *p != kEndBlockList; p += 2) {
+    for (const std::uint32_t* p = SiteTileList(site); *p != kEndBlockList; p += 2) {
         if (world->IsFreeOfCatapultsNearby(tileX(p), tileY(p)) == 0) {
             blocked = true;  // the original tests every tile
         }
@@ -376,7 +376,7 @@ void FinishLevelling(CGameData* world, Building& site) {
         return;
     }
     site.buildup = kSiteBuilding;
-    const std::int32_t* p = SiteTileList(site);
+    const std::uint32_t* p = SiteTileList(site);
     for (; *p != kEndBlockList; p += 2) {
         world->BlockTile(tileX(p), tileY(p));
         TileAt(world, tileX(p), tileY(p)).object = 0;

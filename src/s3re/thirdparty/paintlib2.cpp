@@ -53,6 +53,7 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/catch_match.h"
+#include "msvc6/exception_data.h"
 #include "msvc6/game_heap.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -656,14 +657,21 @@ struct ThrownText {
     bool compilerMatch = false;
     bool originalMatch = false;
     void* object = nullptr;
+    msvc6::ObjectBytes<CTextException> copy{};
 };
 
+// The copy (the catch by value) is made here, while the thrown object lives:
+// the runtime destroys a C++ exception's object before it runs the body of
+// an `__except`.
 int CatchText(const EXCEPTION_POINTERS* pointers, ThrownText* out) {
     const EXCEPTION_RECORD* const record = pointers->ExceptionRecord;
     out->compilerMatch = msvc6::MatchPointerCatch(record, reinterpret_cast<std::uintptr_t>(&typeid(CTextException)),
                                                   ".?AVCTextException@@").matched;
     out->originalMatch = msvc6::MatchPointerCatch(record, game::type_descriptor::kCTextException, ".?AVCTextException@@").matched;
     out->object = reinterpret_cast<void*>(record->ExceptionInformation[1]);
+    const auto* const info = reinterpret_cast<const msvc6::ThrowInfo*>(record->ExceptionInformation[2]);
+    reinterpret_cast<CopyConstructFn>(info->catchable->types[0]->copy)(out->copy.get(), nullptr,
+                                                                       static_cast<const CTextException*>(out->object));
     return EXCEPTION_EXECUTE_HANDLER;
 }
 
@@ -713,13 +721,11 @@ S3RE_TEST(TextException_ThrowWithCompilerDescriptor) {
     S3RE_EXPECT(caught.compilerMatch);
     S3RE_EXPECT(!caught.originalMatch);
     S3RE_EXPECT_EQ(caught.object, static_cast<void*>(thrown.get()));
-    // The catch by value: the catchable type's copy constructor.
-    msvc6::ObjectBytes<CTextException> copy{};
-    reinterpret_cast<decltype(&CTextException_CopyConstruct)>(type.copy)(copy.get(), nullptr, thrown.get());
-    S3RE_EXPECT_EQ(copy->GetCode(), 7);
-    S3RE_EXPECT(std::strcmp(copy->GetText(), "thrown") == 0);
-    copy->CTextException::~CTextException();
-    reinterpret_cast<decltype(&CTextException_Destroy)>(info.unwind)(thrown.get(), nullptr);
+    // The catch by value: the catchable type's copy constructor. (`thrown`
+    // itself is gone: the runtime ran the throw info's destructor.)
+    S3RE_EXPECT_EQ(caught.copy->GetCode(), 7);
+    S3RE_EXPECT(std::strcmp(caught.copy->GetText(), "thrown") == 0);
+    caught.copy->CTextException::~CTextException();
 }
 
 S3RE_TEST(Paintlib2_MatchOriginal) {

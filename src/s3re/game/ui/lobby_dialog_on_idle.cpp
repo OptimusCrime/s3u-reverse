@@ -251,8 +251,8 @@ static_assert(sizeof(ServerInfoArgs) == 0x58);
 // OnIdle's locals that live across the two switches.
 struct Locals {
     ChatMessageVector messages;                               // frame +0xc8
-    Group zoneToSelect;                                       // frame +0x1a0
-    Group channelToSelect;                                    // frame +0x2bc (never assigned)
+    msvc6::ObjectBytes<Group> zoneToSelect;                                       // frame +0x1a0
+    msvc6::ObjectBytes<Group> channelToSelect;                                    // frame +0x2bc (never assigned)
     String text;                                              // frame +0x30
     StringVector strings;                                     // frame +0x58
     Dword stats[6];                                           // frame +0x150
@@ -293,9 +293,9 @@ void DestroyTemp(watcom::VectorBase& temp, std::uint32_t vtable, std::uint32_t d
 // A copy of the manager's state group `which` handed to `use`, then destroyed.
 template <typename Use>
 void WithStateGroup(CLobbyDialog* self, Dword which, Use use) {
-    Group group;
-    use(Manager(self)->GetStateGroup(&group, which));
-    group.Destroy();
+    msvc6::ObjectBytes<Group> group;
+    use(Manager(self)->GetStateGroup(group.get(), which));
+    group->Destroy();
 }
 
 // The groups inside state group `which` into one of the dialog's lists.
@@ -350,7 +350,7 @@ void TakeServerState(CLobbyDialog* self, Locals& l) {  // 0x446744
 }
 
 void TakeZonesState(CLobbyDialog* self, Locals& l) {  // 0x446935
-    WithStateGroup(self, oi::kGroupSecond, [&](Group* group) { l.zoneToSelect.Assign(group); });
+    WithStateGroup(self, oi::kGroupSecond, [&](Group* group) { l.zoneToSelect->Assign(group); });
     CopyGroupVector(self, oi::kGroupFirst, self->zones);
     CopyGroupVector(self, oi::kGroupSecond, self->channels);
 }
@@ -489,7 +489,7 @@ void FillZoneList(CLobbyDialog* self, Locals& l) {  // 0x4470d1
         SetGroupCell(list, self->zones, i, 0, &Group::GetName);
         SetGroupCell(list, self->zones, i, 1, &Group::GetText);
     }
-    SelectGroup(list, self->zones, &l.zoneToSelect);
+    SelectGroup(list, self->zones, l.zoneToSelect.get());
 }
 
 void FillChannelList(CLobbyDialog* self, Locals& l) {  // 0x447220
@@ -515,7 +515,7 @@ void FillChannelList(CLobbyDialog* self, Locals& l) {  // 0x447220
             }
         }
     }
-    SelectGroup(list, channels, &l.channelToSelect);
+    SelectGroup(list, channels, l.channelToSelect.get());
 }
 
 // The caption +0x5d48 = text (a string by value built in the argument area).
@@ -623,8 +623,8 @@ std::uint32_t __fastcall CLobbyDialog_OnIdle(CLobbyDialog* self, void*, std::uin
     Locals l;
     S3RE_CALL(oi::kChatVectorConstruct, watcom::VectorConstructor_44ce90)(&l.messages, nullptr, static_cast<std::uint32_t>(oi::kInitialCapacity), static_cast<std::uint32_t>(oi::kGrowBy));
     l.messages.vtable = vtables::kWCValOrderedVector_CChatMessage;
-    l.zoneToSelect.Construct();
-    l.channelToSelect.Construct();
+    l.zoneToSelect->Construct();
+    l.channelToSelect->Construct();
     l.text.allocator = 0;
     msvc6::String_Tidy(&l.text, nullptr, 0);
     S3RE_CALL(oi::kStringVectorConstruct, watcom::VectorConstructor_414510)(&l.strings, nullptr, static_cast<std::uint32_t>(oi::kInitialCapacity), static_cast<std::uint32_t>(oi::kGrowBy));
@@ -661,8 +661,8 @@ std::uint32_t __fastcall CLobbyDialog_OnIdle(CLobbyDialog* self, void*, std::uin
         DestroyStringsInline(l.strings);
     }
     EraseAndTidy(&l.text);
-    l.channelToSelect.Destroy();
-    l.zoneToSelect.Destroy();
+    l.channelToSelect->Destroy();
+    l.zoneToSelect->Destroy();
     l.messages.vtable = vtables::kWCVectorBase_CChatMessage;
     return S3RE_CALL(oi::kChatVectorDestroy, watcom::ElementVectorDestructor_44dd10)(&l.messages, nullptr);
 }

@@ -93,10 +93,6 @@ constexpr std::uint32_t kMinMeasured = 2;
 // The ping members of CNetThread (besides net_thread_layout.h's).
 #pragma pack(pop)
 
-using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c);
-
-std::uint32_t* Words(std::uint32_t address) { return reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(address)); }
 std::uint32_t At(VectorBase* vector, std::uint32_t i) {
     const std::uint32_t at =
         vector->Index(i);

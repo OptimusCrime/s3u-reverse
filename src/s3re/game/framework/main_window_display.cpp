@@ -118,8 +118,9 @@ void* CursorHandle(const Self* self) {
 std::uint32_t* CachedCursorSlot(Self* self, std::uint32_t id) {
     std::uint32_t* const key = &self->cached_cursor_id;
     *key = id;
-    std::uint32_t* const node = watcom::SkipListOf(&self->cursor_cache)->FindOrInsert(key);
-    return node != nullptr ? node - 1 : nullptr;  // (null dereferenced by the caller, as the original)
+    return watcom::ValueOfNode<std::uint32_t>(
+        watcom::SkipListOf(&self->cursor_cache)
+            ->FindOrInsert(key));  // (null dereferenced by the caller, as the original)
 }
 
 }  // namespace

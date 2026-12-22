@@ -87,6 +87,7 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "msvc6/virtual_class.h"
 #include "msvc6/wstring.h"
 #include "watcom/error_hook.h"
 
@@ -460,13 +461,13 @@ void ReadLobbyId(CLogicThread* self, std::uint32_t i) {
         PlayerOf(self->world, i).active != kActiveHuman) {
         return;
     }
-    lobby::Group group;  // (built by GetStateGroup)
-    self->lobby_client->GetStateGroup(&group, 0);
+    msvc6::ObjectBytes<lobby::Group> group;  // (built by GetStateGroup)
+    self->lobby_client->GetStateGroup(group.get(), 0);
     framework::UndoOnUnwind(  // state 3
         [&] {
             self->player_flags[i] = 1;
             std::int32_t found = 0;
-            auto members = [&group]() { return group.GetPlayers(); };
+            auto members = [&group]() { return group->GetPlayers(); };
             if (members()->length > 0) {
                 for (;;) {
                     String name;
@@ -497,8 +498,8 @@ void ReadLobbyId(CLogicThread* self, std::uint32_t i) {
             }
             Settings()->Option2A();
         },
-        [&] { group.Destroy(); });
-    group.Destroy();
+        [&] { group->Destroy(); });
+    group->Destroy();
 }
 
 // 3b, 0x53d0af..0x53d5a3: per player slot of a map.

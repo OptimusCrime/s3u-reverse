@@ -43,7 +43,7 @@
 //              2 storehouse, 3 military, 4 mine, 5 field (vineyard, farm,
 //              rice farm), else 1.
 //   0x0058ecb0 AI_TakeBestCandidate(type) fastcall (CX): moves
-//              g_aiPlayerData->best[type] to best[57 + type] (the candidate
+//              g_aiPlayerData->value.best[type] to best[57 + type] (the candidate
 //              taken for building) and clears it. EAX = g_aiPlayerData.
 //   0x0059dbb0 AI_CountSitesInArea(player, area) fastcall (const u8*,
 //              const u16*): construction sites (Building::buildup != 0) of
@@ -306,10 +306,10 @@ std::uint32_t __fastcall AI_SiteKindOf(std::uint32_t typeArg) {
 // it: moves it to the "taken" candidates and clears it.
 void __fastcall AI_TakeBestCandidate(std::uint32_t typeArg) {
     const std::uint32_t type = typeArg & 0xffff;
-    AiPlayerData* data = g_aiPlayerData;
+    AiAreaNode* data = g_aiPlayerData;
     // (Not range-checked, like the original's address arithmetic.)
-    AiCandidate& best = data->best[type];
-    AiCandidate& taken = data->best[kOrderedCandidates + type];
+    AiCandidate& best = data->value.best[type];
+    AiCandidate& taken = data->value.best[kOrderedCandidates + type];
     taken.score = best.score;
     taken.a = best.a;
     taken.b = best.b;
@@ -409,7 +409,7 @@ constexpr std::size_t kDataBytes = 0x1000;
 struct SavedState {
     CGameData* world = g_aiWorld;
     CGameData* mapWorld = g_aiMapWorld;
-    AiPlayerData* data = g_aiPlayerData;
+    AiAreaNode* data = g_aiPlayerData;
     std::uint16_t sizeX = g_aiMapSizeX, sizeY = g_aiMapSizeY;
     ~SavedState() {
         g_aiWorld = world;
@@ -444,7 +444,7 @@ void CompareQueries(test::Context& ctx, const MapQueries& candidate, int cases) 
         CGameData* world = ours ? worlds.ours() : worlds.original();
         g_aiWorld = world;
         g_aiMapWorld = world;
-        g_aiPlayerData = reinterpret_cast<AiPlayerData*>(ours ? dataB.data() : dataA.data());
+        g_aiPlayerData = reinterpret_cast<AiAreaNode*>(ours ? dataB.data() : dataA.data());
     };
     for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
         const int op = static_cast<int>(ctx.rng().Below(kOps));

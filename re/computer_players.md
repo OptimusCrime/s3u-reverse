@@ -45,7 +45,7 @@ Two hierarchies, both without data in the base class (R; layouts in
 `ComputerPlayer::agents[11]` (+0x730), made by the factory
 `AI::CreateAgent` 0x56f6d0 (fastcall kind; allocates, stores the vtable,
 calls the constructor; V for the constructors). The word at +4 is the
-kind (`AI::SetWord4`). Slot 8 (+0x20) is each agent's "run" (R):
+kind (`BLACK_BOARD_AGENT::Init`). Slot 8 (+0x20) is each agent's "run" (R):
 
 | Kind | Class | vtable | Constructor | Slot 8 (run) | Subtree |
 |---|---|---|---|---|---|
@@ -137,7 +137,7 @@ deleted by 0x551790 after each active note's turn).
 (node key) has fewer than 4 of the player's construction sites (0x59dbb0),
 the building type with the highest priority (`best[type].score`, first
 of equals, the search stops at 65000) is handed on with 0x58ecb0 (moves
-`best[type]` to `best[57 + type]`); when AiPlayerData +0x14 is set only a
+`best[type]` to `best[57 + type]`); when AiAreaNode +0x14 is set only a
 stonecutter or small tower, when +0x10 is set only a woodcutter, sawmill,
 forester or small tower (G: short of stone / wood).
 
@@ -149,7 +149,7 @@ by `p` so that the computer players don't all do the heavy work in the
 same step:
 
 1. `++steps` (+0x764). Every 15 steps (`timer274`): lower the 57 per-type
-   countdowns (`AiPlayerData::candidate_values`, +0x2d2) of every node of
+   countdowns (`AiArea::candidate_values`, +0x2d2) of every node of
    the player's node list by one (stops at 0).
 2. `0x5547a0` (land evaluation update, Cevaland) and `0x554980` (696
    instructions, subtree 12k: a large Cevaland step); if 0x554980 returns
@@ -163,7 +163,7 @@ same step:
    changed" flag at CEvaLand +0xf0 + 4 * p, set by RemoveArea 0x558e80,
    which it clears; corrected in the session 50 naming pass, the
    `lea edx,[eax+eax*2]` there is only for the list). The nodes
-   (`AiPlayerData`) are one per economy area of the player (R: word +8 is
+   (`AiAreaNode`) are one per economy area of the player (R: word +8 is
    the area id; StartBestBuilding passes it to 0x59dbb0, which compares
    it with the tile area (`Tile::area`, +0x14) of the player's buildings'
    door tiles through AI::BuildingArea 0x599610).
@@ -206,7 +206,7 @@ kept), (cannon workshop); Amazons sulfur mine 56, meadery, (laboratory),
 apiary, small / large temple 54 / 55, (large gong). A type is skipped
 while its countdown runs or it is blocked.
 
-**Build priorities** (V): `AiPlayerData::best[type]` (+0x26, 6 bytes per
+**Build priorities** (V): `AiArea::best[type]` (+0x26, 6 bytes per
 building type: priority, x, y) is filled by `AI::RecordBestCandidate`
 0x58ec50 (type, priority, x, y): it keeps the best place per type and
 resets the type's countdown to `g_aiCandidateDefaults[type]` (0x7329d0).
@@ -228,7 +228,7 @@ double, 16 per small/large tower, 32 per castle; summed over the team).
 (0x567910: population = settlers of class 0 or a per-player global when
 the byte 0x7e5ef8 is set; carriers; logs, boards, stones, coal, iron,
 sulfur in stock; the node's buildings per type from
-`AiPlayerData::building_counts`), then 0x56a1a0 runs one condition per
+`AiArea::building_counts`), then 0x56a1a0 runs one condition per
 building type, skipping a type while its countdown runs or its
 `type_blocked` byte is set; every player + 14 runs it also runs 0x56a000,
 0x56a0f0, 0x56a840, 0x56aa60 (V for the conditions, R for the rest).
@@ -303,7 +303,7 @@ directions, torus Distance, WrapCoords; Advance moves without wrapping and
 reports leaving the grid), the cursor of the AI's site searches.
 `AI::CountNodeBuildingsByType` 0x572420 refills a node's
 `building_counts` (the node: the player's CEvaLand list node whose word +8,
-`AiPlayerData::area`, is the area). `AI::Army::Reset` 0x591e00
+`AiArea::area`, is the area). `AI::Army::Reset` 0x591e00
 (`ai_army.cpp`) resets g_aiGroupOrders (also 20 x 10 bytes at +0x1c48,
 meaning open) and empties the per-player hunter vectors
 (`g_aiHunterVectors` 0x7e368c); the gather offsets of groups 1..9 are
@@ -329,7 +329,7 @@ order of this type or a ground request of another type already planned
 in the area; note subclass fields +0x1c type, +0x1e/+0x20 position),
 `AI::HasBuildingNear` / `CountBuildingsNear` (TileDistance),
 `AI::NextGarrisonedMilitaryBuilding` (round robin), `AI::CheckBasicEconomy`
-(AiPlayerData +0xc: sawmill, woodcutter, small tower plus the race's
+(AiAreaNode +0xc: sawmill, woodcutter, small tower plus the race's
 stonecutter / forester), and two CompMapWorkerAgent globals:
 `g_aiArmyState` 0x7e58c8 (reset by 0x593f50) and `g_aiGroupOrders`
 0x7e37d0 (set up by 0x591e00), with per player and unit group arrays
@@ -714,10 +714,10 @@ g_aiSameTypeDistance 0x731a88). CheckAndImproveSite 0x575df0 then moves a
 mine to the richest spot among the first 100 offsets and other buildings
 (not the small tower) to the best-rated of the first 150 offsets.
 SetForestersWorking 0x59c0f0: foresters work while the area's logs / 5 <
-its woodcutters (AiPlayerData::building_counts[2]).
+its woodcutters (AiArea::building_counts[2]).
 
 Open questions: who makes the
-AiPlayerData nodes (one per economy area, see step 4 of 0x550f80) and
+AiAreaNodes (one per economy area, see step 4 of 0x550f80) and
 when; what
 0x4318a0's flag is in multiplayer (G: only the host runs the AI).
 
@@ -813,7 +813,7 @@ ignore_bytes with the self-test WrongFarmKeys).
 
 `ai_area_records.cpp`; layouts `AiArea` (0x73c bytes, value offsets) and
 `AiAreaNode` (0x744) in ai_layout.h. Findings:
-- The record has 39 site trees at +0x4cc (not 38); `AiPlayerData::unk550`
+- The record has 39 site trees at +0x4cc (not 38); `AiAreaNode +0x550`
   (the fishery condition 0x5693c0) is `site_trees[7].size`.
 - The copy constructor 0x55a440 skips the padding bytes and copies the
   per-type tree pointers (+0x3e8, 57) verbatim: in a copy they still point
@@ -1002,7 +1002,7 @@ instead of rings; kept).
 `T_ECONOMY_AGENT::AdjustSoldierShares` 0x56A840 (ai_soldier_shares.cpp):
 the area's population picks a stage (> 250, > 100, > 40, else 0; the 250
 is g_aiPopulationStages[3] / 2); when it differs from
-`AiPlayerData::share_stage` (+0x1C, 0xFF at first) the three weapon shares
+`AiArea::share_stage` (+0x1C, 0xFF at first) the three weapon shares
 of the area (Area +0x23E..+0x240, G sword / bow / spear) are moved towards
 g_aiWeaponShares[stage] ({10,35,30}, {25,30,25}, {35,25,20}, {45,20,15})
 with one ChangeToolSettings command per 5. Quirk kept: a population of
@@ -1013,7 +1013,7 @@ exactly 40 keeps a stage that was set before.
 `AI::OnBuildingFinished` 0x573890 (ai_building_finished.cpp; from the land
 evaluation's event processing 0x554980), only for computer players
 (Player::active 2): the owner's area nodes of the building's area count
-one construction site less (AiPlayerData::sites +0x24) and unblock the
+one construction site less (AiArea::sites +0x24) and unblock the
 type; then a follow-up order by type: the work area of a farm, waterworks,
 fishery, rice farm or vineyard (its finder, then SendSetWorkArea), the
 toolsmith's tool settings cleared, goods 13 (and 12 for the large one)

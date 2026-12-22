@@ -26,7 +26,7 @@
 //              timer27c = p + 4, OrderMissingTools 0x59bf70 (&p, &area),
 //              COMP_FoodForMines 0x5724e0 (&p, &area), CheckBasicEconomy
 //              0x5720c0 (&p, data). Last RaiseBuildPriorities 0x551b10 and
-//              ++data->steps_since_expansion (data re-read). EAX: the last
+//              ++data->value.steps_since_expansion (data re-read). EAX: the last
 //              callee's or ProcessPendingEvents' result; CLogicThread::Step
 //              doesn't use it (void here).
 
@@ -56,7 +56,7 @@ void __fastcall AI_DiscountExploitedResources(std::uint32_t player);  // ai/ai_e
 void __fastcall AI_SetForestersWorking(const std::uint16_t* area, const std::uint16_t* player);  // ai/ai_building_orders.cpp
 void __fastcall AI_OrderMissingTools(const std::uint16_t* player, const std::uint16_t* area);  // ai/ai_force_production.cpp
 void __fastcall COMP_FoodForMines(const std::uint16_t* player, const std::uint16_t* area);  // ai/ai_area_events.cpp
-std::uint32_t __fastcall AI_CheckBasicEconomy(const std::uint16_t* player, void*, ai::AiPlayerData* data);  // ai/ai_site_queries.cpp
+std::uint32_t __fastcall AI_CheckBasicEconomy(const std::uint16_t* player, void*, ai::AiAreaNode* data);  // ai/ai_site_queries.cpp
 
 namespace {
 
@@ -81,22 +81,22 @@ constexpr std::uint32_t kResourceStart = 1;
 constexpr std::uint32_t kEconomyPeriod = 844;    // timer27c: tools, mine food, basic economy
 constexpr std::uint32_t kEconomyStart = 4;
 constexpr std::uint32_t kNoArea = 0xffffffff;    // area before the first step (Init)
-constexpr std::size_t kRunSlot = 8;              // BlackBoardAgent vtable slot 8 (+0x20): run
+constexpr std::size_t kRunSlot = 8;              // BlackBoardAgent vtable slot 8 (+0x20): Run
 
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 AiLandEvaluation* LandOf(const ComputerPlayer* self) {
     return self->land_evaluation;
 }
 
-AiPlayerData* FirstNode(const AiList& list) {
-    return reinterpret_cast<AiPlayerData*>(list.head->next);
+AiAreaNode* FirstNode(const AiList& list) {
+    return list.head->next;
 }
 
 // 0x550fb4: every node's countdowns one lower.
 void CountDownCandidates(const ComputerPlayer* self) {
     auto* node = FirstNode(LandOf(self)->lists[self->player]);
-    while (reinterpret_cast<AiListNode*>(node) != LandOf(self)->lists[self->player].head) {
-        for (std::uint16_t& value : node->candidate_values) {
+    while (node != LandOf(self)->lists[self->player].head) {
+        for (std::uint16_t& value : node->value.candidate_values) {
             if (value != 0) {
                 --value;
             }
@@ -112,16 +112,16 @@ void MoveToNextNode(ComputerPlayer* self) {
     const std::uint32_t p = self->player;
     if (self->area != kNoArea && land->areas_changed[p] == 0) {
         self->data = self->data->next;
-        const auto* head = LandOf(self)->lists[self->player].head;
-        if (static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->data)) == reinterpret_cast<std::uint32_t>(head)) {
-            self->data = reinterpret_cast<ai::AiPlayerData*>(static_cast<std::uintptr_t>(head->next));
+        const AiAreaNode* head = LandOf(self)->lists[self->player].head;
+        if (self->data == head) {
+            self->data = head->next;
         }
-        self->area = self->data->area;
+        self->area = self->data->value.area;
     } else {
         land->areas_changed[p] = 0;
         AiList& list = LandOf(self)->lists[self->player];
-        self->area = FirstNode(list)->area;
-        self->data = reinterpret_cast<ai::AiPlayerData*>(static_cast<std::uintptr_t>(list.head->next));
+        self->area = FirstNode(list)->value.area;
+        self->data = FirstNode(list);
     }
 }
 
@@ -156,7 +156,7 @@ void __fastcall CComputerPlayer_Step(ComputerPlayer* self, void* /*edx*/) {
         // 0x55103a: without land a computer player can only fight.
         S3RE_CALL(kSetCurrentPlayer, AI_SetCurrentPlayer)(self);
         BlackBoardAgent* attack = self->agents[Value(AgentKind::Attack)];
-        attack->Virtual().Run();
+        attack->Run();
         return;
     }
     MoveToNextNode(self);
@@ -186,7 +186,7 @@ void __fastcall CComputerPlayer_Step(ComputerPlayer* self, void* /*edx*/) {
         S3RE_CALL(kCheckBasicEconomy, AI_CheckBasicEconomy)(ai::LowWord(&player), nullptr, self->data);
     }
     self->RaiseBuildPriorities();
-    ++self->data->steps_since_expansion;
+    ++self->data->value.steps_since_expansion;
 }
 
 #if S3RE_WITH_TESTS
@@ -207,10 +207,6 @@ namespace {
 
 using namespace ai_test;
 
-const AiListNode* NextNode(const AiListNode* node) {
-    return reinterpret_cast<const AiListNode*>(node->next);
-}
-
 struct Call {
     std::uintptr_t callee;
     std::uint32_t a;
@@ -222,10 +218,10 @@ struct StepRecorder {
     std::vector<Call>* calls = nullptr;
     const ComputerPlayer* self = nullptr;
     std::uint32_t pendingResult = 0;
-    std::uint32_t NodeIndex(const ai::AiListNode* node) const {
+    std::uint32_t NodeIndex(const ai::AiAreaNode* node) const {
         const AiList& list = LandOf(self)->lists[self->player];
         std::uint32_t index = 0;
-        for (auto* n = NextNode(list.head); n != list.head; n = NextNode(n), ++index) {
+        for (const AiAreaNode* n = list.head->next; n != list.head; n = n->next, ++index) {
             if (n == node) {
                 return index;
             }
@@ -257,7 +253,7 @@ std::uint32_t __fastcall RecordDiscount(std::uint32_t ecx) {
     return 0;
 }
 
-std::uint32_t __fastcall RecordBasicEconomy(const std::uint16_t* player, void*, const ai::AiListNode* data) {
+std::uint32_t __fastcall RecordBasicEconomy(const std::uint16_t* player, void*, const ai::AiAreaNode* data) {
     g_recorder.Add(kCheckBasicEconomy, *player, g_recorder.NodeIndex(data));
     return 0;
 }
@@ -282,11 +278,10 @@ struct Outcome {
 
 std::vector<std::uint8_t> NodeFields(const AiList& list) {
     std::vector<std::uint8_t> out;
-    for (auto* n = NextNode(list.head); n != list.head; n = NextNode(n)) {
-        const auto* data = reinterpret_cast<const AiPlayerData*>(n);
-        const auto* bytes = reinterpret_cast<const std::uint8_t*>(&data->candidate_values);
-        out.insert(out.end(), bytes, bytes + sizeof(data->candidate_values));
-        const auto* steps = reinterpret_cast<const std::uint8_t*>(&data->steps_since_expansion);
+    for (const AiAreaNode* data = list.head->next; data != list.head; data = data->next) {
+        const auto* bytes = reinterpret_cast<const std::uint8_t*>(&data->value.candidate_values);
+        out.insert(out.end(), bytes, bytes + sizeof(data->value.candidate_values));
+        const auto* steps = reinterpret_cast<const std::uint8_t*>(&data->value.steps_since_expansion);
         out.insert(out.end(), steps, steps + 4);
     }
     return out;
@@ -295,7 +290,7 @@ std::vector<std::uint8_t> NodeFields(const AiList& list) {
 void CompareStep(test::Context& ctx, StepFn ours, int cases) {
     SavedGlobals saved;
     ComputerPlayer* const savedPlayer = g_aiPlayer;
-    AiPlayerData* const savedData = g_aiPlayerData;
+    AiAreaNode* const savedData = g_aiPlayerData;
     AiPlayerSetup* const savedSetup = g_aiPlayerSetup;
     const std::uint8_t savedNumber = g_aiPlayerNumber;
     std::vector<AiGridCell> cells(kGridSide * kGridSide);
@@ -311,7 +306,9 @@ void CompareStep(test::Context& ctx, StepFn ours, int cases) {
     test::ScopedJump j10(kCheckBasicEconomy, reinterpret_cast<void*>(&RecordBasicEconomy));
     const void* fakeVtable[16] = {};
     fakeVtable[kRunSlot] = reinterpret_cast<const void*>(&RecordAttackRun);
-    BlackBoardAgent attack{fakeVtable, Value(AgentKind::Attack)};
+    msvc6::ObjectBytes<AttackAgent> attack{};
+    msvc6::StoreVtableWord(attack.get(), reinterpret_cast<std::uint32_t>(fakeVtable));
+    attack->kind = Value(AgentKind::Attack);
     int paths[5] = {};  // pending, no land, resources, economy, plain
     for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
         test::Rng& rng = ctx.rng();
@@ -358,12 +355,12 @@ void CompareStep(test::Context& ctx, StepFn ours, int cases) {
             object->timer274 = t274;
             object->timer278 = t278;
             object->timer27c = t27c;
-            object->agents[Value(AgentKind::Attack)] = &attack;
-            auto* node = reinterpret_cast<AiListNode*>(land.lists[index].head->next);
+            object->agents[Value(AgentKind::Attack)] = attack.get();
+            AiAreaNode* node = land.lists[index].head->next;
             for (std::uint32_t k = 0; k < current; ++k) {
-                node = reinterpret_cast<AiListNode*>(node->next);
+                node = node->next;
             }
-            object->data = reinterpret_cast<ai::AiPlayerData*>(node);
+            object->data = node;
             if (noArea) {
                 object->area = kNoArea;
             }
@@ -377,9 +374,9 @@ void CompareStep(test::Context& ctx, StepFn ours, int cases) {
             fns[side](object, nullptr);
             out.globals = {g_aiPlayer.get() == object ? 1u : 0u, g_aiPlayerNumber,
                            static_cast<std::uint32_t>(g_aiPlayerSetup.get() - &g_aiPlayerSetups[0]),
-                           g_recorder.NodeIndex(reinterpret_cast<const ai::AiListNode*>(g_aiPlayerData.get()))};
-            const std::uint32_t dataIndex = g_recorder.NodeIndex(reinterpret_cast<const ai::AiListNode*>(object->data));
-            object->data = reinterpret_cast<ai::AiPlayerData*>(static_cast<std::uintptr_t>(dataIndex));
+                           g_recorder.NodeIndex(g_aiPlayerData)};
+            const std::uint32_t dataIndex = g_recorder.NodeIndex(object->data);
+            object->data = reinterpret_cast<ai::AiAreaNode*>(static_cast<std::uintptr_t>(dataIndex));
             object->land_evaluation = reinterpret_cast<ai::AiLandEvaluation*>(
                 static_cast<std::uintptr_t>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(object->land_evaluation)) == reinterpret_cast<std::uint32_t>(&land) ? 1 : 0));
             object->agents[Value(AgentKind::Attack)] = nullptr;

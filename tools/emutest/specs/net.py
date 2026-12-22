@@ -1155,8 +1155,8 @@ def lc_send_locked(rng, pool, args):
 
 
 SPECS += [
-    Spec("Lobby_CLMGetLobbyServerList_Construct", 0x005e16f0, "thiscall", [],
-         callees={0x00601e80: (1, "thiscall", "this")}),
+    # CLMGeneric(id) 0x601e80 runs (a real C++ base constructor in ours).
+    Spec("Lobby_CLMGetLobbyServerList_Construct", 0x005e16f0, "thiscall", [], new_fails=0.05),
     Spec("LobbyClient_CHelperThread_DeletingDestructor", 0x005e1690, "thiscall", [anything],
          callees={0x005c44a0: (0, "thiscall", "probe"), 0x005befd0: (0, "thiscall", "probe"),
                   0x0060dff0: (0, "thiscall", "probe")}),

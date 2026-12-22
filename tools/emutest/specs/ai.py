@@ -94,7 +94,7 @@ SPECS += [
          presets=lambda rng, pool, args: [(0x158, 0, 4)] if rng.random() < 0.3 else []),
     Spec("AI_CopySixBytes", 0x0055a420, "fastcall", [one_of(0, WORLD_BASE + SCRATCH), scratch(1)],
          eax_mask=0),
-    Spec("AI_SetWord4", 0x0055ca60, "thiscall", [anything], eax_mask=0),
+    Spec("BLACK_BOARD_AGENT_Init", 0x0055ca60, "thiscall", [anything], eax_mask=0),
 ]
 
 # -- final round s3: computer-player and shared empty virtual functions
@@ -106,7 +106,7 @@ AI_CONSTANT_SLOTS = (
     ("BLACK_BOARD_AGENT_IsBusy", 0x0055ca80, 0),
     ("BLACK_BOARD_AGENT_NoteReported", 0x0055ca90, 4),
     ("BLACK_BOARD_AGENT_DefaultNoteSlot", 0x0057cdc0, 1),
-    ("AI_sub_57cdd0", 0x0057cdd0, 0),
+    ("BLACK_BOARD_AGENT_AlwaysWantsToRun", 0x0057cdd0, 0),
     ("NoOp_ret4", 0x00582530, 1),
     ("NoOp", 0x0059f200, 0),
 )
@@ -277,7 +277,7 @@ SPECS += [
 AI_PLAYER = 0x007E3130  # g_aiPlayer
 AGENT_POOL = SCRATCH  # ten agents of 0x20 bytes (ids 0..9)
 AGENT_POOL_SIZE = 10
-AI_DATA_NODE = SCRATCH + SCRATCH_SLOT_BYTES  # an AiPlayerData node
+AI_DATA_NODE = SCRATCH + SCRATCH_SLOT_BYTES  # an AiAreaNode
 AI_SECOND_PLAYER = SCRATCH + 2 * SCRATCH_SLOT_BYTES  # g_aiPlayer for FindChildOfType
 
 
@@ -300,7 +300,7 @@ def agent_pool(rng, table):
 
 def computer_player(rng, pool, args):
     """A CComputerPlayer at the world base: its four id lists (small ids,
-    a free tail, sometimes full), agents 0..9, an AiPlayerData node."""
+    a free tail, sometimes full), agents 0..9, an AiAreaNode."""
     fields = []
     for offset, slots in ((0x4, 100), (0xCE, 50), (0x134, 100), (0x200, 50)):
         used = slots if rng.random() < 0.15 else rng.randrange(slots)
@@ -460,13 +460,13 @@ SPECS += [
     Spec("AI_UninitializedCopyPtrs", 0x0055bff0, "stdcall", [COPY_RANGE.first, COPY_RANGE.last, COPY_RANGE.dest]),
     Spec("AI_CEvaLand_SumAllCells", 0x005546c0, "thiscall", [], presets=grid_world_or_empty, max_cases=500, eax_mask=0),
     # The agent constructors: EAX is not used (the factory 0x56f6d0 returns the object).
-    Spec("GLOBAL_EXPAND_EMPIRE_AGENT_Construct", 0x0056cd00, "thiscall", [], eax_mask=0),
-    Spec("COMPUTER_PLAYER_AGENT_Construct", 0x00584680, "thiscall", [], eax_mask=0),
-    Spec("T_MAP_WORKER_AGENT_Construct", 0x0057cda0, "thiscall", [], eax_mask=0),
-    Spec("T_ATTACK_AGENT_Construct", 0x0055ebe0, "thiscall", [], eax_mask=0),
-    Spec("T_ECONOMY_AGENT_Construct", 0x00567850, "thiscall", [], eax_mask=0),
-    Spec("T_SAFETY_AGENT_Construct", 0x00586830, "thiscall", [], eax_mask=0),
-    Spec("CCentrumCheckAgent_Construct", 0x00560dd0, "thiscall", [], eax_mask=0),
+    Spec("GLOBAL_EXPAND_EMPIRE_AGENT_Init", 0x0056cd00, "thiscall", [], eax_mask=0),
+    Spec("COMPUTER_PLAYER_AGENT_Init", 0x00584680, "thiscall", [], eax_mask=0),
+    Spec("T_MAP_WORKER_AGENT_Init", 0x0057cda0, "thiscall", [], eax_mask=0),
+    Spec("T_ATTACK_AGENT_Init", 0x0055ebe0, "thiscall", [], eax_mask=0),
+    Spec("T_ECONOMY_AGENT_Init", 0x00567850, "thiscall", [], eax_mask=0),
+    Spec("T_SAFETY_AGENT_Init", 0x00586830, "thiscall", [], eax_mask=0),
+    Spec("CCentrumCheckAgent_Init", 0x00560dd0, "thiscall", [], eax_mask=0),
     Spec("std_multimap_end_580220", 0x00580220, "thiscall", [scratch(0)]),
     Spec("std_multimap_empty_580230", 0x00580230, "thiscall", [],
          presets=lambda rng, pool, args: [(0xC, 0, 4)] if rng.random() < 0.4 else []),
@@ -483,7 +483,7 @@ SPECS += [
 # ids, some free; parents, children and root list agree, as DeleteNote
 # needs to end), its four id lists, the 11 agent objects (vtable =
 # emu.FAKE_VTABLE, kind mostly its index; most in agents[]), the handlers
-# per note type, an AiPlayerData node, the note AddNote adds and a filler
+# per note type, an AiAreaNode, the note AddNote adds and a filler
 # note for a player whose 300 ids are all taken. Notes have the fake vtable
 # too: their slot 0 (scalar deleting destructor) is probed. Agent slot 2
 # writes the note types into the caller's stack buffer (an effect; the
@@ -493,7 +493,7 @@ SPECS += [
 
 TREE_NOTES = SCRATCH                              # notes 0..23, 0x20 apart
 TREE_AGENTS = SCRATCH + SCRATCH_SLOT_BYTES        # agents 0..10, 0x20 apart
-TREE_DATA = SCRATCH + 2 * SCRATCH_SLOT_BYTES      # the AiPlayerData node
+TREE_DATA = SCRATCH + 2 * SCRATCH_SLOT_BYTES      # the AiAreaNode
 TREE_NEW_NOTE = SCRATCH + 3 * SCRATCH_SLOT_BYTES  # the note AddNote adds
 TREE_FILLER = TREE_NEW_NOTE + 0x20
 TREE_NOTE_COUNT = 24
@@ -766,10 +766,10 @@ SPECS += [
 # object; its upper half is the caller's). Bit 0 of a deleting destructor's
 # flags frees the object (the emulator's operator delete, compared).
 SPECS += [
-    Spec("LOCAL_WARE_REQUEST_AGENT_Construct", 0x0057ab50, "thiscall", [], eax_mask=0),
-    Spec("HOUSE_GROUND_REQUEST_AGENT_Construct", 0x005764f0, "thiscall", [], eax_mask=0),
-    Spec("HOUSE_REQUEST_AGENT_Construct", 0x005787a0, "thiscall", [], eax_mask=0),
-    Spec("T_DO_BUILD_HOUSE_AGENT_Construct", 0x005654b0, "thiscall", [], eax_mask=0),
+    Spec("LOCAL_WARE_REQUEST_AGENT_Init", 0x0057ab50, "thiscall", [], eax_mask=0),
+    Spec("HOUSE_GROUND_REQUEST_AGENT_Init", 0x005764f0, "thiscall", [], eax_mask=0),
+    Spec("HOUSE_REQUEST_AGENT_Init", 0x005787a0, "thiscall", [], eax_mask=0),
+    Spec("T_DO_BUILD_HOUSE_AGENT_Init", 0x005654b0, "thiscall", [], eax_mask=0),
     Spec("LOCAL_WARE_REQUEST_NOTE_Init", 0x0057ab20, "thiscall", [anything, anything, anything], eax_mask=0),
     Spec("HOUSE_REQUEST_NOTE_Init", 0x00578760, "thiscall", [anything, anything, anything, anything], eax_mask=0),
     Spec("T_DO_BUILD_HOUSE_NOTE_Init", 0x00565470, "thiscall", [anything, anything, anything, anything], eax_mask=0),
@@ -860,7 +860,7 @@ def economy_agent(rng, pool, args):
     # The population: every stage and crowd limit about equally often.
     low, high = rng.choice(((0, 40), (40, 101), (101, 251), (251, 501), (501, 2000), (2000, 2500), (0, 0x10000)))
     fields.append((0x3E, rng.randrange(low, high), 2))
-    # AiPlayerData: the toolsmith order, unk550, the storehouse count.
+    # AiAreaNode: the toolsmith order, unk550, the storehouse count.
     if rng.random() < 0.5:
         fields.append((SCRATCH + 0x26 + 6 * (57 + 12), 0, 2))
     if rng.random() < 0.25:
@@ -1149,7 +1149,7 @@ def army_hunter_vectors(rng, pool, args):
 
 NODE_LAND = SCRATCH + 2 * SCRATCH_SLOT_BYTES    # the CEvaLand (lists at +0, 12 bytes each)
 NODE_HEADS = SCRATCH + 3 * SCRATCH_SLOT_BYTES   # 20 list heads of 8 bytes
-NODE_SLOTS = 6                                  # AiPlayerData nodes in scratch slots 4..9
+NODE_SLOTS = 6                                  # AiAreaNodes in scratch slots 4..9
 
 
 def node_buildings(rng, pool, args):
@@ -2328,7 +2328,7 @@ SPECS += [
 # -- session 54 (ai-land): building orders (ai_building_orders.cpp) -----------
 # The senders run (verified); MessageQueue::Push and IsHost are probed as for
 # the senders' own specs (command_callees, the unwritten bytes left out).
-ORDER_NODES = SCRATCH + 11 * SCRATCH_SLOT_BYTES  # AiPlayerData nodes, 0x400 apart
+ORDER_NODES = SCRATCH + 11 * SCRATCH_SLOT_BYTES  # AiAreaNodes, 0x400 apart
 PLAYER_RECORDS = 0x11943dc
 PLAYER_BYTES = 0x148
 
@@ -4001,7 +4001,7 @@ SPECS += [
 # T_SAFETY_AGENT (ai_safety_agent.cpp): the agent at the world base (run
 # count +8, cell cursor +0xa / +0xc); a CEvaLand with a grid of up to 9 x 9
 # cells, the player setup, a ComputerPlayer with a few site notes and an
-# AiPlayerData node in scratch. All callees run as original code.
+# AiAreaNode in scratch. All callees run as original code.
 SAFETY_LAND = SCRATCH + 6 * SCRATCH_SLOT_BYTES
 SAFETY_SETUP = SCRATCH + 7 * SCRATCH_SLOT_BYTES
 SAFETY_DATA = SCRATCH + 8 * SCRATCH_SLOT_BYTES

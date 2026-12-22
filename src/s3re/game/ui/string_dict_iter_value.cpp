@@ -17,6 +17,7 @@
 #include "hooks.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
+#include "msvc6/virtual_class.h"
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "watcom/error_hook.h"
@@ -42,7 +43,10 @@ namespace {
 using msvc6::String;
 
 constexpr std::uint32_t kAll = 0xffffffffu;           // the literal -1 the original pushes as n
-constexpr std::uint32_t kValueBeforeLink = 0x10;      // the node's value lies 0x10 bytes before +0xc's target
+
+// The dictionary's nodes: the key, the string, the links.
+using StringNode = watcom::SkipNode<watcom::KeyValue<msvc6::ObjectBytes<String>>>;
+constexpr std::uint32_t kValueBeforeLink = sizeof(String);  // (the node's value lies right before +0xc's target)
 
 void Tidy(String* s, bool built) { s->Tidy(built ? 1 : 0); }
 
@@ -56,12 +60,12 @@ void Assign(String* to, const String* from, std::uint32_t n) {
 // (an empty string when it stands on nothing).
 String* __fastcall StringDictIter_Value(const watcom::SkipListIterBase* self, void*, String* result) {
     const auto allocator = msvc6::AllocatorByteFrom(result);
-    if (self->current != 0) {
+    if (self->current != nullptr) {
         result->allocator = allocator;
         result->ptr = nullptr;
         result->len = 0;
         result->res = 0;
-        Assign(result, reinterpret_cast<const String*>(self->current - kValueBeforeLink), kAll);
+        Assign(result, StringNode::Of(self->current)->pair.value.get(), kAll);
         return result;
     }
     watcom::ErrorHook(self);

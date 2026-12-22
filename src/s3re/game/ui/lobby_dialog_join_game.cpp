@@ -128,32 +128,32 @@ S3RE_HOOK(0x004435f0, CLobbyDialog_OnJoinGame, decltype(&CLobbyDialog_OnJoinGame
 // checking the version, the Amazons add-on, the game's state and the CD;
 // otherwise explains in a message box why it cannot be joined.
 void __fastcall CLobbyDialog_OnJoinGame(CLobbyDialog* self, void*, Dword, Dword index) {
-    Group game;
-    game.Construct();
+    msvc6::ObjectBytes<Group> game;
+    game->Construct();
     if (index != jg::kNoIndex && self->games.length != 0) {
         bool busy = false;
         WithSharedLock(self->shared, [&] {
             const Dword at = self->games.FixIndex(index);
-            game.Assign(self->games.Elements() + at);
+            game->Assign(self->games.Elements() + at);
             busy = self->shared->busy != 0;
         });
-        if (game.entry.build[0] == g_buildInfo.get()[0] && game.entry.build[1] == g_buildInfo.get()[1]) {
-            if ((game.entry.flags & kAmazonsGame) != 0 && (g_config.get().HasAmazons() & 0xff) == 0) {
+        if (game->entry.build[0] == g_buildInfo.get()[0] && game->entry.build[1] == g_buildInfo.get()[1]) {
+            if ((game->entry.flags & kAmazonsGame) != 0 && (g_config.get().HasAmazons() & 0xff) == 0) {
                 ShowTextMessage(self, kTextNeedsAmazons);
-            } else if ((game.GetFlag80() & 0xff) != 0) {
+            } else if ((game->GetFlag80() & 0xff) != 0) {
                 ShowTextMessage(self, kTextGameFull);
-            } else if (game.entry.league == kLeagueNeedingId && OwnPlayerHasNoId(self)) {
+            } else if (game->entry.league == kLeagueNeedingId && OwnPlayerHasNoId(self)) {
                 ShowTextMessage(self, kTextNeedsPlayerId);
             } else if (busy) {
                 ShowTextMessage(self, kTextBusy);
             } else {
-                Join(self, game);
+                Join(self, *game.get());
             }
         } else {
             ShowTextMessage(self, kTextWrongVersion);
         }
     }
-    game.Destroy();
+    game->Destroy();
 }
 
 #if S3RE_WITH_TESTS

@@ -131,8 +131,17 @@ struct ConnectionSettings {
     framework::SessionDescription* session_desc;  // +0x08 a framework::SessionDescription
     const framework::DirectPlayName* player_name;  // +0x0c
 };
-// The members of CNetSession used here.
 #pragma pack(pop)
+
+// DirectPlay writes the record and the texts it points to into one buffer.
+union SessionDescBuffer {
+    std::uint8_t bytes[kSessionDescBytes];
+    framework::SessionDescription desc;
+};
+union ConnectionBuffer {
+    std::uint8_t bytes[kConnectionBytes];
+    ConnectionSettings settings;
+};
 
 // A skip list node's fields before its level-0 link.
 constexpr std::uint32_t kNodeElement = 8;   // the block starts 8 bytes before the link
@@ -164,28 +173,24 @@ void __fastcall CNetThread_OnMaxExecuteTo(net::NetThread* self, void*, const s3r
 
 // Purpose: Reacts to a new session host: the local player tells the host
 // (or, being the host, itself) how far it may execute.
-void __fastcall CNetThread_OnNetNewHost(net::NetThread* self, void*, const std::uint8_t*, std::uint32_t player) {
-    std::uint32_t message[kMaxExecuteToDwords] = {};
-    auto* const header = reinterpret_cast<std::uint8_t*>(message);
-    header[0] = kMessageMaxExecuteTo;
-    header[1] = 0;
-    header[2] = static_cast<std::uint8_t>(kMaxExecuteToBytes);
-    header[3] = 0;
+void __fastcall CNetThread_OnNetNewHost(net::NetThread* self, void*, const net::NewHostMessage*, std::uint32_t player) {
+    net::MaxExecuteToMessage message{{kMessageMaxExecuteTo, 0, static_cast<std::uint8_t>(kMaxExecuteToBytes), 0}, 0, 0};
     self->host_player = nullptr;
     self->ttp_refused = 1;
     self->new_host_time = self->now;
     self->host_index = 0xFFFFFFFFu;
     GameDebugLog(texts::kNetOnNetNewHost, player, static_cast<std::uint32_t>(self->is_host));
-    message[1] = self->last_step;
-    message[2] = self->player_steps[self->local_index];
+    message.execute_to = self->last_step;
+    message.step = self->player_steps[self->local_index];
     if (self->is_host != 0) {
         self->host_index = self->local_index;
-        self->OnMaxExecuteTo(reinterpret_cast<const net::MaxExecuteToMessage*>(message), self->local_index);
+        self->OnMaxExecuteTo(&message, self->local_index);
         return;
     }
     self->host_player = self->session->PlayerOfId(player);
     self->host_index = g_gameSettings->NetIdOfPlayer(self->host_player->id);
-    std::uint32_t packet[1 + kMaxExecuteToDwords] = {0, message[0], message[1], message[2]};
+    std::uint32_t packet[1 + kMaxExecuteToDwords];
+    std::memcpy(&packet[1], &message, sizeof(message));
     packet[0] = self->Crc32(&packet[1], kMaxExecuteToDwords);
     self->local_player->Send(self->host_player, kSendGuaranteed, packet, kPacketBytes);
 }
@@ -205,26 +210,26 @@ void __fastcall CNetBounceThread_Destroy(s3re::game::framework::CWin32Handle* pa
 
 // Purpose: Sets the session's player limit (never below its minimum).
 void __fastcall CNetSession_SetMaxPlayers(net::NetSession* self, void*, std::uint32_t count) {
-    std::uint8_t buffer[kSessionDescBytes];
+    SessionDescBuffer buffer;
     std::uint32_t size = kSessionDescBytes;
-    self->DPGetSessionDesc(buffer, &size);
-    auto* const desc = reinterpret_cast<framework::SessionDescription*>(buffer);
+    self->DPGetSessionDesc(buffer.bytes, &size);
+    auto* const desc = &buffer.desc;
     if (desc->max_players == count) {
         return;
     }
     const std::uint32_t floor = self->playerIndex.length;
     desc->max_players = floor > count ? floor : count;
-    self->DPSetSessionDesc(buffer, 0);
+    self->DPSetSessionDesc(buffer.bytes, 0);
 }
 
 // Purpose: Takes the lobby's connection settings (a game launched from a
 // lobby, probably): the player's names, then the session made a 20-player
 // session that keeps alive and migrates its host.
 std::uint32_t __fastcall CNetSession_ReadConnectionSettings(net::NetSession* self, void*) {
-    std::uint8_t buffer[kConnectionBytes];
+    ConnectionBuffer buffer;
     std::uint32_t size = kConnectionBytes;
-    self->DPLGetConnectionSettings(0, buffer, &size);
-    const auto* const settings = reinterpret_cast<const ConnectionSettings*>(buffer);
+    self->DPLGetConnectionSettings(0, buffer.bytes, &size);
+    const auto* const settings = &buffer.settings;
     net::NetSession* const session = self;
     (&session->short_name)
         ->AssignTextOrEmpty(
@@ -236,19 +241,19 @@ std::uint32_t __fastcall CNetSession_ReadConnectionSettings(net::NetSession* sel
         settings->session_desc;
     desc->flags = kSessionFlagsLobby;
     desc->max_players = kLobbyMaxPlayers;
-    return self->DPLSetConnectionSettings(0, 0, buffer);
+    return self->DPLSetConnectionSettings(0, 0, buffer.bytes);
 }
 
 // Purpose: Closes the session to new players (the game is starting,
 // probably).
 void __fastcall CNetSession_CloseJoining(net::NetSession* self, void*) {
-    std::uint8_t buffer[kSessionDescBytes];
+    SessionDescBuffer buffer;
     std::uint32_t size = kSessionDescBytes;
-    self->DPGetSessionDesc(buffer, &size);
-    auto* const desc = reinterpret_cast<framework::SessionDescription*>(buffer);
+    self->DPGetSessionDesc(buffer.bytes, &size);
+    auto* const desc = &buffer.desc;
     GameDebugLog(texts::kNetSessionDescFlags, desc->flags);
     desc->flags |= kSessionFlagsClosed;
-    self->DPSetSessionDesc(buffer, 0);
+    self->DPSetSessionDesc(buffer.bytes, 0);
     self->SendPlayerSetups(1);
     watcom::ErrorHook(&g_gameSettings.get());
     self->closed = 1;
@@ -300,7 +305,7 @@ framework::CPlayer* __fastcall CNetSession_CreateRemotePlayer(net::NetSession* s
 // line per entry).
 std::uint32_t __fastcall CNetSession_CombinedSyncFlags(net::NetSession* self, void*) {
     std::uint32_t flags = 0;
-    const std::uint32_t first = self->sync_list.header[0];
+    const watcom::SkipLinks* const first = self->sync_list.header->next[0];
     for (const net::SyncInfoNode* node = net::SyncInfoNode::FromLink(first); node != nullptr; node = node->Next()) {
         GameDebugLog(texts::kNetSyncEntry, node->key, node->info.flags);
         flags |= node->info.flags;
@@ -725,7 +730,7 @@ std::uint32_t __fastcall WrongSync(net::NetSession* self, void* edx) {
 // Wrong: the host's record kept when the local player is the host.
 std::uint32_t __fastcall WrongNewHost(net::NetThread* self, void* edx, std::uint32_t message, std::uint32_t player) {
     framework::CPlayer* const before = self->host_player;
-    CNetThread_OnNetNewHost(self, edx, reinterpret_cast<const std::uint8_t*>(message), player);
+    CNetThread_OnNetNewHost(self, edx, reinterpret_cast<const net::NewHostMessage*>(message), player);
     if (self->is_host != 0) {
         self->host_player = before;
     }

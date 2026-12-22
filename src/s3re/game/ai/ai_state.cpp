@@ -72,7 +72,7 @@ namespace {
 
 constexpr std::uintptr_t kResetEvaLandGlobals = 0x00553e00;    // AI::CEvaLand::ResetGlobals (cdecl)
 constexpr std::uintptr_t kCountPlayersTakingPart = 0x00572370;  // AI::CountPlayersTakingPart (cdecl)
-S3RE_CODE_CONSTANT std::uintptr_t kWriteChunkData = S3RE_CODE(0x004a66d0, CMapFile_WriteChunkData);          // Dirk::CMapFile::WriteChunkData (thiscall)
+constexpr std::uintptr_t kWriteChunkData = 0x004a66d0;          // Dirk::CMapFile::WriteChunkData (thiscall)
 constexpr std::uintptr_t kGetChunk = 0x004a60f0;                // Dirk::CMapFile::GetChunk (thiscall)
 constexpr std::uintptr_t kReleaseChunk = 0x004a6310;            // Dirk::CMapFile::ReleaseChunk (thiscall)
 constexpr std::uintptr_t kArmyReset = 0x00591e00;               // AI::Army::Reset (thiscall)
@@ -81,8 +81,11 @@ constexpr std::uintptr_t kResetAgentData = 0x0055b770;          // AI::ResetAgen
 constexpr std::uintptr_t kLoadState = 0x00596380;
 constexpr std::uintptr_t kSaveState = 0x00596330;
 
-using WriteChunkFn = void(__fastcall*)(void* file, void* edx, std::uint32_t type, std::uint32_t subIndex,
-                                       std::uint32_t size, const void* data);
+using fileformats::CMapFile;
+
+void WriteChunk(CMapFile* file, std::uint32_t type, std::uint32_t size, const void* data) {
+    file->WriteChunkData(type, 0, size, static_cast<const std::uint8_t*>(data));
+}
 
 // The savegame chunks of the computer players' state.
 constexpr std::uint32_t kChunkGroupOrders = 0x15;
@@ -98,7 +101,7 @@ constexpr std::uint32_t kArmyStateBytes = 0x51c;
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 
 void __fastcall CComputerPlayer_InitAiGlobals(ai::ComputerPlayer* self, void* edx);
-std::uint32_t __fastcall AI_SaveState(void* file, void* edx);
+std::uint32_t __fastcall AI_SaveState(CMapFile* file, void* edx);
 
 S3RE_HOOK(0x00551b80, CComputerPlayer_InitAiGlobals,decltype(&CComputerPlayer_InitAiGlobals), Original_CComputerPlayer_InitAiGlobals,
           CComputerPlayer_InitAiGlobals);
@@ -124,31 +127,21 @@ void __fastcall CComputerPlayer_InitAiGlobals(ai::ComputerPlayer* self, void* /*
 
 // Purpose: Writes the computer players' military orders, census and army
 // state into a savegame.
-std::uint32_t __fastcall AI_SaveState(void* file, void* /*edx*/) {
-    const auto write = reinterpret_cast<WriteChunkFn>(kWriteChunkData);
+std::uint32_t __fastcall AI_SaveState(CMapFile* file, void* /*edx*/) {
     static_assert(sizeof(AiGroupOrders) == kGroupOrdersBytes && sizeof(AiAgentData) == kCensusBytes &&
                   sizeof(AiArmyState) == kArmyStateBytes);
-    write(file, nullptr, kChunkGroupOrders, 0, kGroupOrdersBytes, &g_aiGroupOrders.get());
-    write(file, nullptr, kChunkCensus, 0, kCensusBytes, &g_aiCensus.get());
-    write(file, nullptr, kChunkArmyState, 0, kArmyStateBytes, &g_aiArmyState.get());
+    WriteChunk(file, kChunkGroupOrders, kGroupOrdersBytes, &g_aiGroupOrders.get());
+    WriteChunk(file, kChunkCensus, kCensusBytes, &g_aiCensus.get());
+    WriteChunk(file, kChunkArmyState, kArmyStateBytes, &g_aiArmyState.get());
     return 0;  // EAX is left over in the original; the caller doesn't use it
 }
 
 namespace {
 
-const fileformats::SaveDataChunk* GetChunk(void* file, std::uint32_t type) {
-    return static_cast<const fileformats::SaveDataChunk*>(static_cast<fileformats::CMapFile*>(file)->GetChunk(type, 0));
-}
-
-void ReleaseChunk(void* file, std::uint32_t type) {
-    using Fn = std::uint32_t(__fastcall*)(void* file, void* edx, std::uint32_t type, std::uint32_t subIndex);
-    reinterpret_cast<fileformats::CMapFile*>(file)->ReleaseChunk(type, 0);
-}
-
 // Copies a chunk's data into a global and releases the chunk.
-void LoadChunk(void* file, std::uint32_t type, const fileformats::SaveDataChunk* chunk, void* to, std::uint32_t size) {
-    std::memcpy(to, chunk->data, size);
-    ReleaseChunk(file, type);
+void LoadChunk(CMapFile* file, std::uint32_t type, const fileformats::ChunkHeader* chunk, void* to, std::uint32_t size) {
+    std::memcpy(to, static_cast<const fileformats::SaveDataChunk*>(chunk)->data, size);
+    file->ReleaseChunk(type, 0);
 }
 
 // 0x5963c7 / 0x5964ab: the inlined vector::erase(begin, end) of the 20
@@ -162,7 +155,7 @@ void EmptyMilitaryVectors() {
 
 }  // namespace
 
-std::uint32_t __fastcall AI_LoadState(void* file, void* edx);
+std::uint32_t __fastcall AI_LoadState(CMapFile* file, void* edx);
 std::uint32_t __stdcall AI_LoadGlobals(void* file);
 std::uint32_t __stdcall AI_SaveGlobals(void* file);
 using GlobalsFn = std::uint32_t(__stdcall*)(void* file);
@@ -173,8 +166,8 @@ S3RE_HOOK(0x00551220, AI_SaveGlobals, decltype(&AI_SaveGlobals), Original_AI_Sav
 
 // Purpose: Restores the computer players' military orders, census and
 // army state from a savegame, or resets them for a new game.
-std::uint32_t __fastcall AI_LoadState(void* file, void* /*edx*/) {
-    const auto* const chunk = GetChunk(file, kChunkGroupOrders);
+std::uint32_t __fastcall AI_LoadState(CMapFile* file, void* /*edx*/) {
+    const fileformats::ChunkHeader* const chunk = file->GetChunk(kChunkGroupOrders, 0);
     std::uint32_t eax = 0x100;  // (the loop counter's leftover, see the header)
     if (chunk == nullptr) {
         g_aiSkipMilitaryReset = 0;
@@ -186,8 +179,8 @@ std::uint32_t __fastcall AI_LoadState(void* file, void* /*edx*/) {
         EmptyMilitaryVectors();
     } else {
         LoadChunk(file, kChunkGroupOrders, chunk, &g_aiGroupOrders.get(), kGroupOrdersBytes);
-        LoadChunk(file, kChunkCensus, GetChunk(file, kChunkCensus), &g_aiCensus.get(), kCensusBytes);
-        LoadChunk(file, kChunkArmyState, GetChunk(file, kChunkArmyState), &g_aiArmyState.get(), kArmyStateBytes);
+        LoadChunk(file, kChunkCensus, file->GetChunk(kChunkCensus, 0), &g_aiCensus.get(), kCensusBytes);
+        LoadChunk(file, kChunkArmyState, file->GetChunk(kChunkArmyState, 0), &g_aiArmyState.get(), kArmyStateBytes);
         EmptyMilitaryVectors();
         for (std::size_t p = 0; p < layout::kPlayers; ++p) {
             g_aiCatapultHuntSteps[p] = 0;
@@ -202,13 +195,13 @@ std::uint32_t __fastcall AI_LoadState(void* file, void* /*edx*/) {
 // Purpose: Loads the computer players' global state at a game's start
 // (wrapper).
 std::uint32_t __stdcall AI_LoadGlobals(void* file) {
-    return S3RE_CALL(kLoadState, AI_LoadState)(file, nullptr);
+    return S3RE_CALL(kLoadState, AI_LoadState)(static_cast<CMapFile*>(file), nullptr);
 }
 
 // Purpose: Saves the computer players' global state into a savegame
 // (wrapper).
 std::uint32_t __stdcall AI_SaveGlobals(void* file) {
-    return S3RE_CALL(kSaveState, AI_SaveState)(file, nullptr);
+    return S3RE_CALL(kSaveState, AI_SaveState)(static_cast<CMapFile*>(file), nullptr);
 }
 
 #if S3RE_WITH_TESTS
@@ -264,7 +257,7 @@ bool SameInitGlobals(test::Context& ctx, const InitGlobals& a, const InitGlobals
     return same;
 }
 
-void CompareState(test::Context& ctx, ThisFn init, ThisFn save, int cases) {
+void CompareState(test::Context& ctx, ThisFn init, decltype(&AI_SaveState) save, int cases) {
     const InitGlobals saved = ReadInitGlobals();
     test::WorldBuffer buffer(sizeof(CGameData));
     CGameData* world = buffer.world();
@@ -294,7 +287,7 @@ void CompareState(test::Context& ctx, ThisFn init, ThisFn save, int cases) {
             test::CalleeStubs stubs;
             stubs.SetWorld(nullptr);
             stubs.Install<4, kWriteChunkData>();
-            void* file = reinterpret_cast<void*>(static_cast<std::uintptr_t>(0x10000 + rng.Below(0x10000)) * 16);
+            CMapFile* file = test::AnyPointer((0x10000 + rng.Below(0x10000)) * 16);
             const bool wrapper = rng.Chance(1, 4);  // AI::SaveGlobals 0x551220
             wrapper ? Original_AI_SaveGlobals(file) : Original_AI_SaveState(file, nullptr);
             const std::vector<test::StubCall> callsA = stubs.Take();
@@ -317,11 +310,10 @@ std::uint32_t __fastcall WrongInit(void* self, void* edx) {
     return result;
 }
 
-std::uint32_t __fastcall WrongSave(void* file, void* /*edx*/) {
+std::uint32_t __fastcall WrongSave(CMapFile* file, void* /*edx*/) {
     // wrong: the army state chunk left out
-    const auto write = reinterpret_cast<WriteChunkFn>(kWriteChunkData);
-    write(file, nullptr, kChunkGroupOrders, 0, kGroupOrdersBytes, &g_aiGroupOrders.get());
-    write(file, nullptr, kChunkCensus, 0, kCensusBytes, &g_aiCensus.get());
+    WriteChunk(file, kChunkGroupOrders, kGroupOrdersBytes, &g_aiGroupOrders.get());
+    WriteChunk(file, kChunkCensus, kCensusBytes, &g_aiCensus.get());
     return 0;
 }
 
@@ -365,7 +357,7 @@ void WriteStateGlobals(const AiStateGlobals& g) {
     g_aiSkipMilitaryReset = g.skip;
 }
 
-void CompareLoadState(test::Context& ctx, ThisFn load, GlobalsFn loadWrapper, int cases) {
+void CompareLoadState(test::Context& ctx, decltype(&AI_LoadState) load, GlobalsFn loadWrapper, int cases) {
     auto saved = std::make_unique<AiStateGlobals>();
     ReadStateGlobals(*saved);
     auto start = std::make_unique<AiStateGlobals>();
@@ -392,7 +384,7 @@ void CompareLoadState(test::Context& ctx, ThisFn load, GlobalsFn loadWrapper, in
             return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(chunks[(type - kChunkGroupOrders) % 3].data()));
         });
         stubs.Install<2, kReleaseChunk>();
-        void* file = reinterpret_cast<void*>(static_cast<std::uintptr_t>(0x10000 + rng.Below(0x10000)) * 16);
+        CMapFile* file = test::AnyPointer((0x10000 + rng.Below(0x10000)) * 16);
         const bool wrapper = rng.Chance(1, 4);
         WriteStateGlobals(*start);
         const std::uint32_t ra = wrapper ? Original_AI_LoadGlobals(file) : Original_AI_LoadState(file, nullptr);
@@ -412,7 +404,7 @@ void CompareLoadState(test::Context& ctx, ThisFn load, GlobalsFn loadWrapper, in
     WriteStateGlobals(*saved);
 }
 
-std::uint32_t __fastcall WrongLoadState(void* file, void* edx) {
+std::uint32_t __fastcall WrongLoadState(CMapFile* file, void* edx) {
     // Wrong: the thief cursors are kept.
     std::uint32_t cursors[20];
     std::memcpy(cursors, g_aiGroupOrders.get().thief_cursors, sizeof(cursors));

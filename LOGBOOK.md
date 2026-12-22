@@ -168,6 +168,41 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 
 ## Session log (recent sessions; older ones in docs/history/)
 
+### 2026-12-22 (87): parallel rounds, six agents in worktrees
+
+User decision (2026-12-22): progress was too slow, work in parallel; the main
+session merges, tests and pushes, then goes on with the next tasks.
+Procedure: `docs/tools/stage4_batches.md` "Parallel batches"; worktrees
+`wt-c1`..`wt-c6`, set up by `tools/stage4_worktree.sh`; helpers in
+`build/setup/` (not in git): `brief.md` (common brief), `round.sh NAME BASE`
+(builds, changed in-process tests and specs of the main checkout).
+
+**Round 1, merged and pushed** (measure 83.85% -> 87.0% ordinary C++,
+virtual classes 10 -> 59 of 470):
+
+| Branch | Content | Tests |
+|---|---|---|
+| s4/ai (c96ed726) | BLACK_BOARD_AGENT/NOTE hierarchies real; ai 88.6 -> 96.4%, other simulation folders | per batch; fast-forward |
+| s4/watcom (6e0732c1) | typed skip-list nodes, vector callbacks, msvc6 RTTI/exception structs, libpng/zlib; test fix (use after free in TextException_ThrowWithCompilerDescriptor) | with net |
+| s4/net (5b054b5c) | net outside the lobby: 74.7 -> 94.4% of its files | merged tree: 529/529 in-process (wanted 518), 2 specs, 0 mismatches; CDrawer_DrawPanel, PrepareDrawData, SaveGame `--full` 0 mismatches |
+| s4/lobby (ae7c4d33) | CGroup, CPrivateChat, CMemoryBlock, CLMGeneric and 24 message classes, CPlayerProtocol, CLobbyManager real; fixes the double construction of CPlayer in AssignOrDefault from f83ee971 | merged tree: 771/771 in-process, 6 specs, 0 mismatches |
+
+**Whole-game checks: not run yet for any of round 1** (they need an idle
+machine; all 14 after framework and ui are merged). Without a spec, so they
+depend on those checks: CNetThread_OnNetAnnounce, Lobby_CPlayerProtocol_Update,
+CFTPThread::Main, MenuCNetThread::Step, CLobbyManager_Construct, OnGroupMessage.
+
+**Running:** s4/framework (wt-c4) and s4/ui (wt-c5), last part of round 1;
+s4/cobject (wt-c2: script that makes CObject polymorphic, `vtable_order.py`);
+s4/wclists (wt-c3: Watcom lists real); s4/vbase (wt-c6: design for virtual
+bases); s4/roots (wt-c1: UI functors, DirectPlay, socket addresses).
+
+**Pitfalls:** Git Bash rewrites `/MPn` in environment variables to a path (use
+`-p:CL_MPCount`); stopping a build can leave its Tracker/cl tree running, which
+locks headers (check by worktree path and start time, stop by id); a real class
+as a template value, local or by-value argument runs hidden constructors
+(`tools/ctor_refs.py`).
+
 ### 2026-12-21 (86): real virtual classes, design and first conversions
 
 The user chose real C++ virtual classes (option (a)) and asked for the

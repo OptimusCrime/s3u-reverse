@@ -43,6 +43,7 @@
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
+#include "game/net/lobby_message_classes.h"
 #include "game/net/protocol_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -100,7 +101,6 @@ void __fastcall LobbyClient_CLobbyClient_NewSession(lobby::LobbyClient* self, vo
 
 namespace {
 
-constexpr std::uintptr_t kCLMGenericConstruct = 0x00601e80;  // Lobby::CLMGeneric::CLMGeneric(id)
 constexpr std::uint32_t kGetLobbyServerListId = 5;
 constexpr std::uintptr_t kHelperThreadDestroy = 0x005c44a0;  // CHelperThread::~CHelperThread
 constexpr std::uintptr_t kMember44Destroy = 0x005befd0;      // destructor of the member at +0x44
@@ -183,9 +183,11 @@ S3RE_HOOK(0x005e16f0, Lobby_CLMGetLobbyServerList_Construct, decltype(&Lobby_CLM
 // Purpose: constructor of the lobby message that asks for the list of
 // lobby servers.
 s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMGetLobbyServerList_Construct(framework::CLMGeneric* self, void* /*edx*/) {
-    self->Construct(kGetLobbyServerListId);
-    At(self, 0) = vtables::kCLMGetLobbyServerList;
-    return self;
+    return ::new (self) lobby::CLMGetLobbyServerList();
+}
+
+lobby::CLMGetLobbyServerList::CLMGetLobbyServerList() : CLMGeneric(kGetLobbyServerListId) {
+    S3RE_ORIGINAL_VTABLE(this, kCLMGetLobbyServerList);
 }
 
 using Obj1Fn = decltype(&LobbyClient_CHelperThread_DeletingDestructor);
@@ -429,7 +431,6 @@ Run RunOne(void* fn, int op, const std::vector<std::uint8_t>& start, const Input
         test::CalleeStubs stubs;
         stubs.SetWorld(reinterpret_cast<CGameData*>(block != nullptr ? block : base));
         const auto r0 = [](CGameData*, std::uint32_t, const std::uint32_t*) { return g_results[0]; };
-        stubs.Install<1, kCLMGenericConstruct>(r0);
         stubs.Install<0, kHelperThreadDestroy>(r0);
         stubs.Install<0, kMember44Destroy>(r0);
         stubs.Install<0, kThreadDestroy>(r0);
@@ -498,6 +499,12 @@ Run RunOne(void* fn, int op, const std::vector<std::uint8_t>& start, const Input
     if (op == kChatEqual) {
         reinterpret_cast<lobby::ChatMessage*>(object)->text.ptr = nullptr;  // absolute (set above)
         reinterpret_cast<lobby::ChatMessage*>(base + kOtherAt)->text.ptr = nullptr;
+    }
+    if (op == kServerList) {  // the base constructor runs: its bytes, then no pointer
+        auto* const bytes = reinterpret_cast<framework::CLMGeneric*>(object)->block.get();
+        run.block.assign(bytes->data, bytes->data + bytes->used);
+        msvc6::GameOperatorDelete(bytes->data);
+        bytes->data = nullptr;
     }
     if (op == kPlayer) {
         object[0xc] = 0;  // the allocator bytes (see the header)

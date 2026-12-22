@@ -43,6 +43,7 @@
 #include "game/debug_log.h"
 #include "game/net/lobby_client_layout.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
@@ -166,7 +167,7 @@ std::uint32_t __fastcall LobbyImageVector_CopyPart(VectorBase* self, void* /*edx
         if (to != nullptr) {
             // (The allocator byte: the low byte of `from`'s address, in the same stack slot.)
             CopyImage(to, ImageAt(from, static_cast<std::uint32_t>(i)),
-                      static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(from)), from);
+                      msvc6::AllocatorByteFrom(from), from);
         }
     }
     return static_cast<std::uint32_t>(self->filled);
@@ -234,7 +235,7 @@ std::uint32_t __fastcall LobbyImageVector_InsertAt(VectorBase* self, void* /*edx
         ImageDescription* const last = ImageAt(self, self->length);
         if (last != nullptr) {
             // (The allocator byte: the low byte of the slot's own address, in the same stack slot.)
-            ConstructImage(last, last - 1, static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(last)));
+            ConstructImage(last, last - 1, msvc6::AllocatorByteFrom(last));
         }
         for (std::int32_t k = static_cast<std::int32_t>(self->length) - 2; k >= index; --k) {
             ImageDescription* const from = ImageAt(self, static_cast<std::uint32_t>(k));

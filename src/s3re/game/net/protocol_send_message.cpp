@@ -33,6 +33,7 @@
 #include "game/net/protocol.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/virtual_class.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -74,56 +75,38 @@ constexpr std::uintptr_t kPlayerSend = 0x006051a0;             // CPlayerProtoco
 constexpr std::uint32_t kFindMode = 1;
 constexpr std::uint32_t kSlotListenerSend = 0;                 // the listener's +0: (CLMMessageBlock*)
 
-using Fn0 = std::uint32_t(__fastcall*)(void* self, void* edx);
-using Fn1 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
-using Fn3 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c);
-
-
-const lobby_protocol::PlayerIndex* Ptr(const lobby_protocol::PlayerIndex* p) {
-    return p;
-}
-
-std::uint32_t MessageId(void* message) {
-    return reinterpret_cast<Fn0>(protocol::kGetId)(message, nullptr) & 0xff;
-}
-
-std::uint32_t MessageSize(void* message) {
-    return reinterpret_cast<Fn0>(protocol::kGetSize)(message, nullptr);
-}
-
 // The per-id statistics of one message sent. The original calls GetId
 // before GetSize (0x607031, 0x607041); the order is spelled out, as the
 // compiler may evaluate `bytes[GetId()] += GetSize()` either way.
-void CountMessage(LobbyProtocol* self, void* message) {
-    const std::uint32_t id = MessageId(message);
-    self->bytesById[id] += MessageSize(message);
-    self->countById[MessageId(message)] += 1;
+void CountMessage(LobbyProtocol* self, framework::CLMGeneric* message) {
+    const std::uint32_t id = message->GetId() & 0xff;
+    self->bytesById[id] += message->GetSize();
+    self->countById[message->GetId() & 0xff] += 1;
 }
 
-void SendToEntry(LobbyProtocol* self, std::uint32_t index, void* message) {
-    const auto* entry = Ptr(&self->players[index]);
-    entry->protocol->Send(static_cast<const framework::CLMGeneric*>(message));
+void SendToEntry(LobbyProtocol* self, std::uint32_t index, const framework::CLMGeneric* message) {
+    self->players[index].protocol->Send(message);
 }
 
 // The index of the player `key` in the index (-1: none).
 std::int32_t FindPlayer(LobbyProtocol* self, lobby::SocketAddress* key) {
-    PlayerIndex probe;
+    msvc6::ObjectBytes<PlayerIndex> probe;
     std::int32_t found = -1;
-    probe.Construct(key);
+    probe->Construct(key);
     __try {
         std::uint32_t index = 0;
         if (self->players.length != 0) {
-            if (self->players.Find(&probe, kFindMode, &index) != 0) {
+            if (self->players.Find(probe.get(), kFindMode, &index) != 0) {
                 found = static_cast<std::int32_t>(index);
             }
         }
     } __finally {
-        probe.Destroy();
+        probe->Destroy();
     }
     return found;
 }
 
-void SendMessage(LobbyProtocol* self, lobby::SocketAddress* key, void* message, bool direct,
+void SendMessage(LobbyProtocol* self, lobby::SocketAddress* key, framework::CLMGeneric* message, bool direct,
                  framework::CLMMessageBlock* block) {
     if (key != nullptr) {
         CountMessage(self, message);
@@ -136,7 +119,7 @@ void SendMessage(LobbyProtocol* self, lobby::SocketAddress* key, void* message, 
                 ->Send(block);
             return;
         }
-        self->bytesSent += MessageSize(message);
+        self->bytesSent += message->GetSize();
         const std::int32_t found = FindPlayer(self, key);
         VectorBase* const players = &self->players;
         const std::uint32_t index = watcom::CheckedIndex(players, found, [players] {
@@ -148,7 +131,7 @@ void SendMessage(LobbyProtocol* self, lobby::SocketAddress* key, void* message, 
     }
     for (std::uint32_t i = 0; i < self->players.length; ++i) {
         CountMessage(self, message);
-        self->bytesSent += MessageSize(message);
+        self->bytesSent += message->GetSize();
         SendToEntry(self, i, message);
     }
 }
@@ -163,13 +146,13 @@ using SendMessageFn = std::uint32_t(__fastcall*)(lobby_protocol::LobbyProtocol* 
 // player (key 0), counting the bytes and messages sent per message id.
 std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message,
                                                           std::uint32_t direct) {
-    framework::CLMMessageBlock block;
-    block.Construct(key, 0);
+    msvc6::ObjectBytes<framework::CLMMessageBlock> block;
+    block->Construct(key, 0);
     __try {
         SendMessage(self, key, message, static_cast<std::uint8_t>(direct) != 0,
-                    &block);
+                    block.get());
     } __finally {
-        block.Destroy();
+        block->Destroy();
     }
     return 0;
 }
@@ -235,7 +218,7 @@ void Compare(test::Context& ctx, SendMessageFn ours, int cases) {
                     p->players.grow = 5;
                     for (std::uint32_t i = 0; i < count; ++i) {
                         auto* e = reinterpret_cast<PlayerIndex*>(test::scene::ScenePtr(kEntries + i * 12));
-                        e->vtable = vtables::kCPlayerIndex;
+                        msvc6::StoreVtableWord(e, vtables::kCPlayerIndex);
                         e->key = keys[i];
                         e->protocol = reinterpret_cast<lobby_protocol::PlayerProtocol*>(0x7000 + i);
                     }

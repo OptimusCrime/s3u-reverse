@@ -135,7 +135,7 @@ void ConstructBases(CFTPThread* ftp, std::uint32_t owner, std::uint32_t mostDeri
         auto* const object = static_cast<menus::CFTPThreadObject*>(ftp);
         ftp->vbtable = reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(vbtables::kCFTPThread));
         object->thread.Construct(0, 0);
-        reinterpret_cast<s3re::game::framework::CMessageQueue*>(&object->message_queue)->Construct(0);
+        object->message_queue.Construct(0);
     }
     ftp->Construct(0, 0, 0);
     S3RE_CALL(kInternetCtor, Win32_CInternetConnection_Construct)(
@@ -164,14 +164,11 @@ void SetStatusText(CFTPThread* ftp, std::uint8_t allocator1, std::uint8_t alloca
 
 // The vtables of the virtual bases, through the vbtable.
 void SetBaseVtables(CFTPThread* ftp) {
-    const std::int32_t* const vbtable = ftp->vbtable;
-    const auto at = [ftp](std::int32_t offset) {
-        return reinterpret_cast<std::uint32_t*>(reinterpret_cast<std::uint8_t*>(ftp) + offset);
-    };
-    *at(vbtable[1]) = vtables::kCFTPThread_thread;
-    *at(vbtable[1] + 4) = vtables::kCFTPThread_waitable;
-    *at(vbtable[2]) = vtables::kCFTPThread_queue;
-    *at(vbtable[1] - 4) = static_cast<std::uint32_t>(vbtable[1] - kThreadBaseOffset);
+    framework::CThread* const thread = ftp->ThreadPart();
+    thread->vtable = vtables::kCFTPThread_thread;
+    thread->handle.vtable = vtables::kCFTPThread_waitable;
+    ftp->QueuePart()->vtable = vtables::kCFTPThread_queue;
+    framework::Vtordisp(&ftp->vbtable, 1) = ftp->vbtable[1] - kThreadBaseOffset;
 }
 
 // host = url.substr(6, slash - 6), path = url.substr(slash).
@@ -221,7 +218,7 @@ CFTPThread* __fastcall CFTPThread_ConstructFiles(CFTPThread* ftp, void*, const S
             const_cast<VectorBase*>(files), nullptr, i);
         S3RE_CALL(kStringVectorInsertAt, watcom::StringVector_InsertAt)(
             &ftp->files, nullptr, ftp->files.length,
-            reinterpret_cast<const msvc6::String*>(files->Bytes() + index * sizeof(String)));
+            static_cast<const String*>(files->data) + index);
     }
     msvc6::String_Destroy(&unused, nullptr);
     return ftp;
@@ -265,19 +262,14 @@ CFTPThread* __fastcall CFTPThread_ConstructFile(CFTPThread* ftp, void*, const St
     S3RE_CALL(kStringVectorInsertAt, watcom::StringVector_InsertAt)(
         &ftp->files, nullptr, ftp->files.length,
         &file);
-    const auto* const first = reinterpret_cast<const String*>(
-        ftp->files.Bytes() +
-        S3RE_CALL(kStringVectorIndex, WCValOrderedVector_String_IndexCheck)(&ftp->files, nullptr, 0) * sizeof(String));
+    const auto* const first =
+        static_cast<const String*>(ftp->files.data) +
+        S3RE_CALL(kStringVectorIndex, WCValOrderedVector_String_IndexCheck)(&ftp->files, nullptr, 0);
     GameDebugLog(texts::kFtpThreeStrings, CStrOrNull(ftp->host), CStrOrNull(ftp->path), CStrOrNull(*first));
     // `file` destroyed: erase, then _Tidy(true) inlined.
     file.Erase(0, kNpos);
     if (file.ptr != nullptr) {
-        auto* const count = reinterpret_cast<std::uint8_t*>(file.ptr - 1);
-        if (*count == 0 || *count == 0xff) {
-            msvc6::GameOperatorDelete(count);
-        } else {
-            --*count;
-        }
+        msvc6::detail::Release(file.ptr);
     }
     file.ptr = nullptr;
     file.len = 0;

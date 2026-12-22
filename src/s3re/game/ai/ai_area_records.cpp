@@ -195,14 +195,14 @@ AiAreaNode* __fastcall AI_AreaList_Construct_List(AiList* self, void* /*edx*/) {
     auto* head = static_cast<AiAreaNode*>(msvc6::GameOperatorNew(sizeof(AiAreaNode)));
     head->next = head;
     head->prev = head;
-    self->head = reinterpret_cast<AiListNode*>(head);
+    self->head = head;
     self->count = 0;
     return head;
 }
 
 // Purpose: Destroys a list of area records (with the land evaluation object).
 void __fastcall AI_AreaList_Destruct(AiList* self, void* /*edx*/) {
-    auto* const head = reinterpret_cast<AiAreaNode*>(self->head);
+    auto* const head = self->head;
     for (AiAreaNode* node = head->next; node != head;) {
         AiAreaNode* const next = node->next;
         node->prev->next = node->next;
@@ -271,7 +271,7 @@ void __fastcall AI_CEvaLand_RemoveArea(AiLandEvaluation* self, void* /*edx*/, st
                                                 std::uint32_t player) {
     const std::uint32_t index = player & 0xffff;
     AiList& list = self->lists[index];
-    auto* const head = reinterpret_cast<AiAreaNode*>(list.head);
+    auto* const head = list.head;
     for (AiAreaNode* node = head->next; node != head; node = node->next) {
         if (node->value.area != static_cast<std::uint16_t>(area)) {
             continue;
@@ -478,7 +478,7 @@ AiAreaNode* NewListHead() {
 // The list's records' area ids and first fields, in order, and its size.
 std::vector<std::uint32_t> ListContents(const AiList& list) {
     std::vector<std::uint32_t> out{list.count};
-    const auto* head = reinterpret_cast<const AiAreaNode*>(list.head);
+    const auto* head = list.head;
     for (const AiAreaNode* node = head->next; node != head; node = node->next) {
         out.push_back(node->value.area);
         out.push_back(node->value.basic_economy);
@@ -489,7 +489,7 @@ std::vector<std::uint32_t> ListContents(const AiList& list) {
 }
 
 int PositionOf(const AiList& list, const ai::AiAreaNode* node) {
-    const auto* head = reinterpret_cast<const AiAreaNode*>(list.head);
+    const auto* head = list.head;
     int k = 0;
     for (const AiAreaNode* n = head->next; n != head; n = n->next, ++k) {
         if (n == node) {
@@ -500,7 +500,7 @@ int PositionOf(const AiList& list, const ai::AiAreaNode* node) {
 }
 
 void FreeList(AiList& list) {
-    auto* head = reinterpret_cast<AiAreaNode*>(list.head);
+    auto* head = list.head;
     for (AiAreaNode* node = head->next; node != head;) {
         AiAreaNode* next = node->next;
         DestroyArea(&node->value);
@@ -559,8 +559,8 @@ void CompareAreas(test::Context& ctx, const AreaFns& ours, int cases) {
             const std::uint32_t player = rng.Below(20);
             AiList& listA = landA->lists[player];
             AiList& listB = landB->lists[player];
-            listA.head = reinterpret_cast<AiListNode*>(NewListHead());
-            listB.head = reinterpret_cast<AiListNode*>(NewListHead());
+            listA.head = NewListHead();
+            listB.head = NewListHead();
             listA.count = listB.count = 0;
             const std::uint32_t count = rng.Below(6);
             auto* record = static_cast<AiArea*>(msvc6::GameOperatorNew(sizeof(AiArea)));
@@ -568,15 +568,15 @@ void CompareAreas(test::Context& ctx, const AreaFns& ours, int cases) {
                 MakeArea(rng, record);
                 record->area = static_cast<std::uint16_t>(rng.Below(5));
                 AiAreaNode* out;
-                Original_AI_AreaList_insert(&listA, nullptr, &out, reinterpret_cast<AiAreaNode*>(listA.head), record);
-                Original_AI_AreaList_insert(&listB, nullptr, &out, reinterpret_cast<AiAreaNode*>(listB.head), record);
+                Original_AI_AreaList_insert(&listA, nullptr, &out, listA.head, record);
+                Original_AI_AreaList_insert(&listB, nullptr, &out, listB.head, record);
                 DestroyArea(record);
             }
             if (what == 1) {
                 MakeArea(rng, record);
                 const int position = static_cast<int>(rng.Below(count + 1));
                 auto at = [&](AiList& list) {
-                    auto* node = reinterpret_cast<AiAreaNode*>(list.head)->next;
+                    auto* node = list.head->next;
                     for (int k = 0; k < position; ++k) {
                         node = node->next;
                     }
@@ -673,8 +673,7 @@ EvaLandOutcome RunAcquire(AcquireFn acquire, std::uint32_t refs, AiLandEvaluatio
         out.lists_ok = true;
         for (const AiList& list : land->lists) {
             const auto* head = list.head;
-            out.lists_ok &= list.count == 0 && head->next == reinterpret_cast<std::uintptr_t>(head) &&
-                            head->prev == reinterpret_cast<std::uintptr_t>(head) &&
+            out.lists_ok &= list.count == 0 && head->next == head && head->prev == head &&
                             (list.unk0 & 0xff) == (reinterpret_cast<std::uintptr_t>(&list) >> 24);
         }
         const auto* bytes = reinterpret_cast<const std::uint8_t*>(land);
@@ -803,7 +802,7 @@ void CompareListObjects(test::Context& ctx, const ListFns& ours, int cases) {
         for (int side = 0; side < 2; ++side) {
             AiList& list = lists[side];
             AiAreaNode* head = fns[side]->construct(&list, nullptr);
-            same &= S3RE_EXPECT_EQ(head, reinterpret_cast<AiAreaNode*>(list.head));
+            same &= S3RE_EXPECT_EQ(head, list.head);
             same &= S3RE_EXPECT(head->next == head && head->prev == head && list.count == 0);
             same &= S3RE_EXPECT_EQ(list.unk0, (start & 0xffffff00u) |
                                                   static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&list) >> 24));

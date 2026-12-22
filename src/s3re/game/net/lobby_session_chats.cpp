@@ -72,6 +72,7 @@
 #include "game/net/lobby_group_access.h"
 #include "watcom/error_hook.h"
 #include "msvc6/throw.h"
+#include "msvc6/virtual_class.h"
 
 #include <windows.h>
 
@@ -184,12 +185,12 @@ std::uint32_t Call3(std::uintptr_t fn, void* self, std::uint32_t a, std::uint32_
 #endif  // S3RE_WITH_TESTS
 
 void AssignDefaultChat(lobby::PrivateChat* chat) {
-    lobby::PrivateChat local;
-    local.Construct();
+    msvc6::ObjectBytes<lobby::PrivateChat> local;
+    local->Construct();
     __try {
-        (chat)->Assign(&local);
+        (chat)->Assign(local.get());
     } __finally {
-        local.Destroy();
+        local->Destroy();
     }
 }
 
@@ -221,48 +222,47 @@ S3RE_HOOK(0x005ca100, LobbyClient_CLobbySession_ClosePrivateChat,decltype(&Lobby
 // Purpose: closes a private chat with another lobby player (tells the
 // server through the protocol).
 void __fastcall LobbyClient_CLobbySession_ClosePrivateChat(lobby::LobbySession* self, void* /*edx*/, const s3re::game::lobby::PrivateChat* key) {
-    lobby::PrivateChat chat;
-    chat.Construct();
+    msvc6::ObjectBytes<lobby::PrivateChat> chat;
+    chat->Construct();
     __try {
-        CloseUnderSection(self, key, &chat);
+        CloseUnderSection(self, key, chat.get());
     } __finally {
         if (AbnormalTermination()) {
-            chat.Destroy();
+            chat->Destroy();
         }
     }
-    chat.Destroy();
+    chat->Destroy();
 }
 
 namespace {
 
 // The lobby message to the server, sent to the chat's id.
 void SendToServer(LobbySession* session, lobby::PrivateChat* chat, const msvc6::String* text) {
-    framework::CLMGeneric message;
+    msvc6::ObjectBytes<framework::CLMGeneric> message;
     framework::CLMGeneric* const built = S3RE_CALL(kChatMessage2Construct, Lobby_CLMChatMessage2_Construct)(
-        &message, nullptr, kChatMessage2First,
+        message.get(), nullptr, kChatMessage2First,
         session->ownPlayer->GetId(),
         text, kChatMessage2Last);
     __try {
         session->connection->SendMessage(*chat->GetAddress(), built, kSendLast);
     } __finally {
         if (AbnormalTermination()) {
-            message.Destroy();
+            message->Destroy();
         }
     }
-    message.Destroy();
+    message->Destroy();
 }
 
 // The session's own copy of the message (from the own player to the partner).
 void AddOwnCopy(LobbySession* session, lobby::PrivateChat* chat, const msvc6::String* text) {
     const std::uint32_t own = session->ownPlayer->GetId();
     const std::uint32_t partner = (chat)->GetPartner()->GetId();
-    lobby::ChatMessage message;
-    lobby::ChatMessage* const built = message.ConstructFull(
-        partner, own, text, kPrivateMessage);
+    msvc6::ObjectBytes<lobby::ChatMessage> message;
+    lobby::ChatMessage* const built = message->ConstructFull(partner, own, text, kPrivateMessage);
     __try {
         session->AddChatMessage(built);
     } __finally {
-        message.Destroy();
+        message->Destroy();
     }
 }
 
@@ -290,18 +290,18 @@ S3RE_HOOK(0x005c9f60, LobbyClient_CLobbySession_SendPrivateChatMessage,decltype(
 void __fastcall LobbyClient_CLobbySession_SendPrivateChatMessage(lobby::LobbySession* self, void* /*edx*/, const s3re::game::lobby::PrivateChat* key,
                                                                          const msvc6::String* text) {
     auto* const session = self;
-    lobby::PrivateChat chat;
-    chat.Construct();
+    msvc6::ObjectBytes<lobby::PrivateChat> chat;
+    chat->Construct();
     __try {
         if ((session->IsConnectionLost() & 0xFF) == 0) {
-            SendUnderSection(session, key, text, &chat);
+            SendUnderSection(session, key, text, chat.get());
         }
     } __finally {
         if (AbnormalTermination()) {
-            chat.Destroy();
+            chat->Destroy();
         }
     }
-    chat.Destroy();
+    chat->Destroy();
 }
 
 namespace {
@@ -341,19 +341,19 @@ lobby::PrivateChat* ChatAt(const lobby::PrivateChatVector* chats, std::int32_t i
 // A CLMResult built, sent to the id of the chat `pick` chooses, destroyed.
 template <typename Pick>
 void SendResult(LobbySession* session, std::uint32_t code, Pick pick) {
-    framework::CLMGeneric message;
+    msvc6::ObjectBytes<framework::CLMGeneric> message;
     framework::CLMGeneric* const built = S3RE_CALL(kResultConstruct, Lobby_CLMResult_Construct)(
-        &message, nullptr, code,
+        message.get(), nullptr, code,
         session->ownPlayer->GetId());
     __try {
         lobby::PrivateChat* const chat = pick();
         session->connection->SendMessage(*chat->GetAddress(), built, kSendLast);
     } __finally {
         if (AbnormalTermination()) {
-            message.Destroy();
+            message->Destroy();
         }
     }
-    message.Destroy();
+    message->Destroy();
 }
 
 }  // namespace
@@ -408,7 +408,7 @@ void RemoveChatAt(lobby::PrivateChatVector* chats, std::int32_t index) {
             ->Assign(ChatAt(chats, at + 1));
     }
     lobby::PrivateChat* const lastChat = ChatAt(chats, static_cast<std::int32_t>(chats->length - 1));
-    framework::DestructorOf(lastChat).DeletingDestructor(0);
+    lastChat->~PrivateChat();
     --chats->length;
     --chats->filled;
 }
@@ -418,17 +418,17 @@ void LeaveUnderSection(LobbySession* session, const lobby::Group* group) {
     __try {
         const std::uint32_t own = session->ownPlayer->GetId();
         const std::uint32_t groupId = group->GetId();
-        framework::CLMGeneric message;
+        msvc6::ObjectBytes<framework::CLMGeneric> message;
         framework::CLMGeneric* const built = S3RE_CALL(
-            kRemovePlayerConstruct, Lobby_CLMRemovePlayerFromGroup_Construct)(&message, nullptr, groupId, own);
+            kRemovePlayerConstruct, Lobby_CLMRemovePlayerFromGroup_Construct)(message.get(), nullptr, groupId, own);
         __try {
             session->connection->SendMessage(session->server, built, kSendLast);
         } __finally {
             if (AbnormalTermination()) {
-                message.Destroy();
+                message->Destroy();
             }
         }
-        message.Destroy();
+        message->Destroy();
         auto* const chats = &session->privateChats;
         std::int32_t i = 0;
         while (static_cast<std::uint32_t>(i) < chats->length) {
@@ -692,11 +692,11 @@ std::uint32_t __fastcall WrongLeave(void* self, void* /*edx*/, std::uint32_t gro
     Call0(kSectionEnter, AsPointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->lock))));
     const std::uint32_t own = Call0(kGetId, AsPointer(reinterpret_cast<std::uintptr_t>(session->ownPlayer)));
     const std::uint32_t groupId = Call0(kGetId, AsPointer(group));
-    framework::CLMGeneric message;
-    const std::uint32_t built = Call2(kRemovePlayerConstruct, &message, groupId, own);
+    msvc6::ObjectBytes<framework::CLMGeneric> message;
+    const std::uint32_t built = Call2(kRemovePlayerConstruct, message.get(), groupId, own);
     Call3(kConnectionSend, AsPointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->connection))),
           Word(session->server), built, kSendLast);
-    Call0(kGenericDestroy, &message);
+    Call0(kGenericDestroy, message.get());
     auto* const chats = &session->privateChats;
     for (std::int32_t i = 0; static_cast<std::uint32_t>(i) < chats->length; ++i) {
         void* const chat = ChatAt(chats, CheckedIndexInline(chats, i));

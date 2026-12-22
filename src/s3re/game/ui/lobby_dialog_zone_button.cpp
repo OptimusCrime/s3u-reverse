@@ -86,10 +86,10 @@ void ChangeStateWithEmptyText(CLobbyDialog* self, std::uint32_t state) {
     msvc6::String text;
     text.allocator = 0;  // an uninitialized frame byte in the original (see the header)
     msvc6::String_Tidy(&text, nullptr, 0);
-    game::lobby::Group group;
-    const game::lobby::Group* const made = group.ConstructDefault();
+    msvc6::ObjectBytes<game::lobby::Group> group;
+    const game::lobby::Group* const made = group->ConstructDefault();
     self->shared->lobby_manager->ChangeState(state, made, &text);
-    group.Destroy();
+    group->Destroy();
     // 0x4426a1..0x4426eb: the inlined split of a shared buffer.
     const std::uint32_t npos = g_stringNpos.get();
     if (text.ptr != nullptr) {

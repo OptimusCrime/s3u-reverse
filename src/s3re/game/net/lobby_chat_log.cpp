@@ -227,25 +227,25 @@ std::uint32_t FindMessageGroup(Cleanups& c, LobbySession* session, ReadId readId
     String first{};
     String second{};
     lobby::GroupRecord entry{};
-    lobby::Group group{};
+    msvc6::ObjectBytes<lobby::Group> group{};
     const char* const empty = texts::kEmpty.c_str();
     BuildString(c, &first, empty, kDefaultTemps);
     BuildString(c, &second, empty, kDefaultTemps);
     const lobby::GroupRecord* const entryAddress = entry.ConstructEntry();
     c.Push(S3RE_CALL(kEntryDestroy, DestroyStringMember14_450ae0), &entry);
     const std::uint32_t id = reinterpret_cast<framework::LobbyIdObject*>(readId())->GetId();
-    group.ConstructFull(id, 0, &second, &first, 0, entryAddress, 0, 0);
-    c.Push(S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy), &group);
+    group->ConstructFull(id, 0, &second, &first, 0, entryAddress, 0, 0);
+    c.Push(S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy), group.get());
     VectorBase* const groups = GroupsOf(session);
     std::uint32_t found = 0;
     std::uint32_t index = kNotFound;
     if (groups->length != 0) {
-        if (groups->Find(&group, kFindGroupMode, &found) != 0) {
+        if (groups->Find(group.get(), kFindGroupMode, &found) != 0) {
             index = found;
         }
     }
     c.Pop();
-    group.Destroy();
+    group->Destroy();
     c.Pop();
     entry.address.host.Destroy();
     EraseAndFree(c, &second);
@@ -448,14 +448,13 @@ constexpr std::size_t kOnLineAllocatorAt = 0x12;   // "Chat log activated"
 
 // A chat line of `group` from the own player (0x5c905b..0x5c90ab).
 void AddStatusLine(Cleanups& c, LobbySession* session, const lobby::Group* group, const String* text) {
-    lobby::ChatMessage chat{};
+    msvc6::ObjectBytes<lobby::ChatMessage> chat{};
     const std::uint32_t own = session->ownPlayer->GetId();
-    lobby::ChatMessage* const made = chat.ConstructFull(
-        group->GetId(), own, text, 0);
-    c.Push(S3RE_CALL(kChatDestroy, LobbyClient_CChatMessage_Destroy), &chat);
+    lobby::ChatMessage* const made = chat->ConstructFull(group->GetId(), own, text, 0);
+    c.Push(S3RE_CALL(kChatDestroy, LobbyClient_CChatMessage_Destroy), chat.get());
     session->AddChatMessage(made);
     c.Pop();
-    chat.Destroy();
+    chat->Destroy();
 }
 
 lobby::ChatMessage* BacklogAt(LobbySession* session, std::uint32_t i) {

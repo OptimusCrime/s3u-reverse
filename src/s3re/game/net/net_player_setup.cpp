@@ -118,24 +118,11 @@ constexpr std::int32_t kPingSlots = 10;
 constexpr std::int32_t kPingLimits[7] = {1600, 1200, 950, 750, 600, 450, 300};  // ms, worst first
 
 using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-template <typename T>
-T* As(std::uintptr_t self) {
-    return reinterpret_cast<T*>(self);
-}
-
 #if S3RE_WITH_TESTS
 std::uint32_t Call0(std::uintptr_t function, std::uintptr_t self) {
     return reinterpret_cast<Member0>(function)(self, nullptr);
 }
 #endif  // S3RE_WITH_TESTS
-
-std::uint32_t Address(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-
-GameSettings* Settings() {
-    return reinterpret_cast<game::GameSettings*>(g_gameSettings.address());
-}
 
 DirkPlayer* Setup(DirkPlayer* self) {
     return self;
@@ -161,8 +148,8 @@ std::uint32_t __fastcall CEventFile_Close(s3re::game::net::CEventFile* self, voi
         S3RE_CALL(kStreamSeekp, msvc6::old_ios::Host_Ostream_SeekpPos)(stream, nullptr, 0);
         S3RE_CALL(kStreamWrite, msvc6::old_ios::Host_Ostream_Write)(
             stream, nullptr, reinterpret_cast<const char*>(file->header), kHeaderBytes);
-        return S3RE_CALL_AS(kFileClose, msvc6::old_ios::Host_Fstream_Close, Member0)(
-            reinterpret_cast<std::uintptr_t>(&file->istream), nullptr);
+        using CloseFn = std::uint32_t(__fastcall*)(msvc6::old_ios::Istream*, void*);  // the result: its EAX
+        return S3RE_CALL_AS(kFileClose, msvc6::old_ios::Host_Fstream_Close, CloseFn)(&file->istream, nullptr);
     }
     const std::uint32_t result = msvc6::GameOperatorDelete(file->buffer);
     file->buffer = nullptr;
@@ -170,10 +157,10 @@ std::uint32_t __fastcall CEventFile_Close(s3re::game::net::CEventFile* self, voi
 }
 
 // Purpose: Appends one packet to the recording.
-std::uint32_t __fastcall CEventFile_WriteEvent(s3re::game::net::CEventFile* self, void*, const std::uint8_t* packet) {
+msvc6::old_ios::Ostream* __fastcall CEventFile_WriteEvent(s3re::game::net::CEventFile* self, void*, const std::uint8_t* packet) {
     const std::uint32_t size = packet[2];
-    return Address(S3RE_CALL(kStreamWrite, msvc6::old_ios::Host_Ostream_Write)(
-        &self->ostream, nullptr, reinterpret_cast<const char*>(packet), size));
+    return S3RE_CALL(kStreamWrite, msvc6::old_ios::Host_Ostream_Write)(
+        &self->ostream, nullptr, reinterpret_cast<const char*>(packet), size);
 }
 
 // Purpose: Takes the next packet of a replay (a new block the caller
@@ -273,7 +260,7 @@ void __fastcall DirkPlayer_RefreshSlots(DirkPlayer*, void*) {
     if ((multiplayer & 0xff) == 0) {
         return;
     }
-    Settings()->RequestSlotInfos();
+    g_gameSettings->RequestSlotInfos();
 }
 
 // Purpose: Records the race the player asks for; the host applies it at
@@ -322,9 +309,10 @@ std::uint32_t __fastcall DirkPlayer_PingBars(DirkPlayer* self, void*) {
     if (count <= 0) {
         return 0;
     }
+    const std::int32_t* const times = setup->ping_times;
     std::int32_t sum = 0;
     for (std::int32_t i = 0; i < count; ++i) {  // count <= 10 in the game; the original reads on past the ring
-        sum += As<std::int32_t>(reinterpret_cast<std::uintptr_t>(setup->ping_times))[i];
+        sum += times[i];
     }
     const std::int32_t average = sum / count;
     std::uint32_t above = 0;

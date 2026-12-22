@@ -36,6 +36,7 @@
 #include "test/scene.h"
 #include "test/stack_fill.h"
 #include "game/net/lobby_group_access.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -125,7 +126,7 @@ void __fastcall LobbyClient_CLobbySession_CreateGroup(LobbySession* self, void* 
     String second{};
     String third{};
     lobby::GroupRecord info{};
-    framework::CLMGeneric message{};
+    msvc6::ObjectBytes<framework::CLMGeneric> message{};
     Guarded(c, [&] {
         lock.Lock(self->lock);
         c.Push(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), &lock);
@@ -144,11 +145,11 @@ void __fastcall LobbyClient_CLobbySession_CreateGroup(LobbySession* self, void* 
         const std::uint32_t parentId = parent->GetId();
         const std::uint32_t groupId = group->GetId();
         framework::CLMGeneric* const made = S3RE_CALL(0x005e2d60, Lobby_CLMAddGroupToGroup_Construct)(
-            &message, nullptr, groupId, parentId, &third, &second, &first, 0, 0, madeInfo);
-        c.Push(MessageUnwind(), &message);
+            message.get(), nullptr, groupId, parentId, &third, &second, &first, 0, 0, madeInfo);
+        c.Push(MessageUnwind(), message.get());
         self->connection->SendMessage(self->server, made, 0);
         c.Pop();
-        message.Destroy();
+        message->Destroy();
         c.Pop();
         String* const host = &info.address.host;
         c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), host);

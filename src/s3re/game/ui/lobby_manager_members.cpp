@@ -316,16 +316,16 @@ void __fastcall CLobbyManager_LeaveState(CLobbyManager* self, void*, std::uint32
     switch (state) {
     case kStateLobby:
         ResetSelection(self);
-        self->ReleaseGroup(&self->lobby_group);
+        self->ReleaseGroup(self->lobby_group.get());
         return;
     case kStateGroups:
-        self->saved_group_b7c.Assign(&self->group258);
-        self->ReleaseGroup(&self->group258);
-        self->ReleaseGroup(&self->group13c);
+        self->saved_group_b7c->Assign(self->group258.get());
+        self->ReleaseGroup(self->group258.get());
+        self->ReleaseGroup(self->group13c.get());
         return;
     case kStateChat: {
-        self->last_chat_group.Assign(&self->chat_group);
-        self->ReleaseGroup(&self->chat_group);
+        self->last_chat_group->Assign(self->chat_group.get());
+        self->ReleaseGroup(self->chat_group.get());
         self->start_mode = state;
         return;
     }
@@ -335,12 +335,12 @@ void __fastcall CLobbyManager_LeaveState(CLobbyManager* self, void*, std::uint32
         }
         self->zone_groups.BareResize(0);
         self->zone_groups.length = 0;
-        self->ReleaseGroup(&self->group5ac);
+        self->ReleaseGroup(self->group5ac.get());
         self->start_mode = state;
         return;
     }
     case kStateGame: {
-        self->ReleaseGroup(&self->game_group);
+        self->ReleaseGroup(self->game_group.get());
         self->game_groups.BareResize(0);
         self->game_groups.length = 0;
         constexpr std::uint32_t kStatusDelay = 60000;
@@ -349,9 +349,9 @@ void __fastcall CLobbyManager_LeaveState(CLobbyManager* self, void*, std::uint32
     }
     case kStateGameSetup:
         ResetSelection(self);
-        self->ReleaseGroup(&self->group_a5c);
-        self->ReleaseGroup(&self->group940);
-        self->ReleaseGroup(&self->group824);
+        self->ReleaseGroup(self->group_a5c.get());
+        self->ReleaseGroup(self->group940.get());
+        self->ReleaseGroup(self->group824.get());
         return;
     default:
         return;
@@ -391,12 +391,16 @@ lobby::Group* __fastcall CLobbyManager_GetStateGroup(CLobbyManager* self, void*,
                                                      std::uint32_t which) {
     const lobby::Group* group = nullptr;
     switch (self->state) {
-    case kStateLobby: group = &self->lobby_group; break;
-    case kStateGroups: group = which == 1 ? &self->group13c : which == 2 ? &self->group258 : &self->chat_group; break;
-    case kStateChat: group = &self->chat_group; break;
-    case kStateGroupList: group = &self->group5ac; break;
-    case kStateGame: group = &self->game_group; break;
-    case kStateGameSetup: group = which == 1 ? &self->group940 : which == 2 ? &self->group_a5c : &self->group5ac; break;
+    case kStateLobby: group = self->lobby_group.get(); break;
+    case kStateGroups:
+        group = which == 1 ? self->group13c.get() : which == 2 ? self->group258.get() : self->chat_group.get();
+        break;
+    case kStateChat: group = self->chat_group.get(); break;
+    case kStateGroupList: group = self->group5ac.get(); break;
+    case kStateGame: group = self->game_group.get(); break;
+    case kStateGameSetup:
+        group = which == 1 ? self->group940.get() : which == 2 ? self->group_a5c.get() : self->group5ac.get();
+        break;
     default: break;
     }
     if (group == nullptr) {
@@ -412,8 +416,8 @@ void __fastcall CLobbyManager_SendGroupChat(CLobbyManager* self, void*, const ms
     if (self->suspended != 0) {
         return;
     }
-    if (self->chat_group.IsJoined()) {
-        self->client->SendChatMessage(&self->chat_group, text);
+    if (self->chat_group->IsJoined()) {
+        self->client->SendChatMessage(self->chat_group.get(), text);
     }
 }
 
@@ -442,7 +446,7 @@ lobby::ChatMessageVector* __fastcall CLobbyManager_TakeChatMessages(CLobbyManage
     if (temporary.data != 0) {
         lobby::ChatMessage* const elements = temporary.Elements();
         for (std::int32_t i = 0; i < static_cast<std::int32_t>(temporary.length); ++i) {
-            elements[i].Virtual().DeletingDestructor(0);
+            elements[i].~ChatMessage();
         }
         using DeleteFn = void(__cdecl*)(void*);
         msvc6::GameOperatorDelete(elements);
@@ -454,7 +458,7 @@ lobby::ChatMessageVector* __fastcall CLobbyManager_TakeChatMessages(CLobbyManage
 // for the game group.
 void __fastcall CLobbyManager_SendGameStatus(CLobbyManager* self, void*, const msvc6::String* a, s3re::watcom::VectorBase* b,
                                                       std::uint32_t c, std::uint32_t d, std::uint32_t e) {
-    self->client->SendGameStatus(&self->game_group, a, b, c, d, e);
+    self->client->SendGameStatus(self->game_group.get(), a, b, c, d, e);
 }
 
 // Purpose: Whether the game flag 0x400 of the game group can be toggled
@@ -468,11 +472,11 @@ std::uint32_t __fastcall CLobbyManager_CanToggleGameFlag(CLobbyManager* self, vo
     if (static_cast<std::uint8_t>(eax) == 0) {
         return eax;
     }
-    eax = self->game_group.GetFlags();
+    eax = self->game_group->GetFlags();
     if ((eax & kGroupFlagToggle) == 0) {
         return eax & 0xffffff00u;
     }
-    eax = self->game_group.IsValidEax();
+    eax = self->game_group->IsValidEax();
     return (eax & 0xffffff00u) | (static_cast<std::uint8_t>(eax) != 0 ? 1u : 0u);
 }
 
@@ -492,15 +496,15 @@ std::uint32_t __fastcall CLobbyManager_CanStartGame(CLobbyManager* self, void*) 
     if (static_cast<std::uint8_t>(eax) != 0) {
         return eax & 0xffffff00u;
     }
-    eax = self->game_group.IsValidEax();
+    eax = self->game_group->IsValidEax();
     if (static_cast<std::uint8_t>(eax) == 0) {
         return eax;
     }
-    eax = self->game_group.GetFlags();
+    eax = self->game_group->GetFlags();
     if ((eax & kGroupFlagToggle) == 0) {
         return eax & 0xffffff00u;
     }
-    eax = self->game_group.GetFlags();
+    eax = self->game_group->GetFlags();
     if ((eax & kGroupFlagReady) != 0) {
         return (eax & 0xffffff00u) | 1u;
     }
@@ -696,10 +700,10 @@ void __fastcall CLobbyManager_UnlinkGameGroups(CLobbyManager* self, void*, std::
     // 0x454c45..0x454d61; the length is read again after every group.
     for (std::uint32_t i = 0; i < self->game_groups.length; ++i) {
         const lobby::Group* const logged = GroupAt(self->game_groups, i);
-        const std::uint32_t gameId = self->game_group.GetId();
+        const std::uint32_t gameId = self->game_group->GetId();
         const std::uint32_t groupId = logged->GetId();
         GameDebugLog(texts::kLobUnlink, groupId, gameId);
-        self->client->RemoveGroup(GroupAt(self->game_groups, i), &self->game_group);
+        self->client->RemoveGroup(GroupAt(self->game_groups, i), self->game_group.get());
     }
     self->client->Forward_5cba60(kStatusDelay);
 }
@@ -750,7 +754,7 @@ void __fastcall CLobbyManager_JoinStateGroup(CLobbyManager* self, void*, std::ui
     }
     switch (self->state) {
     case kStateGroups:
-        self->SwitchGroup(group, &self->group258, password);
+        self->SwitchGroup(group, self->group258.get(), password);
         return;
     case kStateGameSetup:
         break;
@@ -765,7 +769,7 @@ void __fastcall CLobbyManager_JoinStateGroup(CLobbyManager* self, void*, std::ui
     msvc6::String name;
     name.allocator = msvc6::AllocatorByteFrom(group);
     msvc6::detail::Clear(&name);
-    self->SwitchGroup(group, &self->group_a5c, &name);
+    self->SwitchGroup(group, self->group_a5c.get(), &name);
     msvc6::String_Destroy(&name, nullptr);
     // 0x452301..0x452347: the entry vector emptied, the selection reset.
     watcom::PtrVector& entries = self->entries;
@@ -2069,7 +2073,7 @@ lobby::GroupVector* __fastcall CLobbyManager_MergeGroupLists(CLobbyManager* self
                     if (local.data != 0) {
                         watcom::ErrorHook(&local);
                         for (std::int32_t b = 0; b < local.filled; ++b) {
-                            (local.Elements() + b)->Virtual().DeletingDestructor(0);
+                            (local.Elements() + b)->~Group();  // virtual: slot 0 with flags 0
                         }
                         msvc6::GameOperatorDelete(local.data);
                     }

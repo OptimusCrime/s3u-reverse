@@ -230,7 +230,7 @@ bool FetchText(CLobbyManager* self, Dword key, String* text, StringVector& lines
 
 // 0x4534f1..0x4536c1.
 void UpdateSavegameTexts(CLobbyManager* self, GroupVector& groups, String* text, StringVector& lines) {
-    Group* const group = &self->lobby_group;
+    Group* const group = self->lobby_group.get();
     Refresh(self, groups, group);
     if ((reinterpret_cast<const GameSettings*>(group)->IsSavegame() & 0xff) == 0) {
         return;
@@ -273,15 +273,15 @@ template <typename Theme>
 void SwitchToTheme(CLobbyManager* self, Theme theme) {
     String empty;
     BuildEmpty(&empty, EmptyStart::kTidy);
-    self->SwitchGroup(theme(), &self->group940, &empty);
+    self->SwitchGroup(theme(), self->group940.get(), &empty);
     EraseAndTidy(&empty);
 }
 
 // 0x453770..0x453d63.
 void UpdateMessageThemes(CLobbyManager* self, GroupVector& groups, GroupVector& themeGroups, Group* english,
                          const char* const* themes, String* text, StringVector& lines) {
-    Group* const parent = &self->group824;
-    Group* const themeGroup = &self->group940;
+    Group* const parent = self->group824.get();
+    Group* const themeGroup = self->group940.get();
     Refresh(self, groups, parent);
     Refresh(self, groups, themeGroup);
     if (parent->IsValid() && !themeGroup->IsValid()) {
@@ -311,7 +311,7 @@ void UpdateMessageThemes(CLobbyManager* self, GroupVector& groups, GroupVector& 
     if (self->selected_index != -1) {
         key = IdAt(self, self->selected_index);
     }
-    Group* const topics = &self->group_a5c;
+    Group* const topics = self->group_a5c.get();
     Refresh(self, groups, topics);
     TakeIds(self, topics);
     if (self->selected_index != -1) {
@@ -351,13 +351,13 @@ void CollectChatMessages(CLobbyManager* self, ChatMessageVector& messages) {
         GroupRecord entry{};  // what CGroupEntry() leaves unset is a frame leftover in the original
         const GroupRecord* const builtEntry = entry.ConstructEntry();
         const Dword id = MessageAt(messages, i)->GetMember4();
-        Group group;
-        group.ConstructFull(id, 0, &second, &first, 0, builtEntry, 0, 0);
-        bool take = self->chat_group.IsSame(&group);
+        msvc6::ObjectBytes<Group> group;
+        group->ConstructFull(id, 0, &second, &first, 0, builtEntry, 0, 0);
+        bool take = self->chat_group->IsSame(group.get());
         if (!take) {
             take = MessageAt(messages, i)->GetMember8() == 0;
         }
-        group.Destroy();
+        group->Destroy();
         EraseAndTidy(&entry.address.host);
         EraseAndTidy(&second);
         EraseAndTidy(&first);
@@ -397,8 +397,8 @@ std::uint32_t __fastcall CLobbyManager_Update(CLobbyManager* self, void*, Dword)
     lines.vtable = up::kStringVectorVtable;
     StatusMessage unused;
     S3RE_CALL(up::kZeroThreeDwords, Lobby_ZeroThreeDwords_5dc810)(&unused, nullptr);
-    Group english{};  // CGroup() leaves bytes unset: frame leftovers in the original
-    english.Construct();
+    msvc6::ObjectBytes<Group> english{};  // CGroup() leaves bytes unset: frame leftovers in the original
+    english->Construct();
     const char* const themes[up::kLanguages] = {
         texts::kMessageThemesGerman,  texts::kMessageThemesEnglish, texts::kMessageThemesItalian,
         texts::kMessageThemesFrench,  texts::kMessageThemesPolish,  texts::kMessageThemesSpanish,
@@ -418,36 +418,36 @@ std::uint32_t __fastcall CLobbyManager_Update(CLobbyManager* self, void*, Dword)
         temporary.vtable = up::kMessageVectorBaseVtable;
         S3RE_CALL(up::kMessagesBareDestroy, watcom::ElementVectorDestructor_44de40)(&temporary, nullptr);
     }
-    Refresh(self, groups, &self->lobby_group);
+    Refresh(self, groups, self->lobby_group.get());
     switch (self->state) {
     case 1:
         UpdateSavegameTexts(self, groups, &text, lines);
         break;
     case 2:
-        Refresh(self, groups, &self->group13c);
-        Refresh(self, groups, &self->group258);
+        Refresh(self, groups, self->group13c.get());
+        Refresh(self, groups, self->group258.get());
         break;
     case 3:
-        Refresh(self, groups, &self->chat_group);
+        Refresh(self, groups, self->chat_group.get());
         break;
     case 4:
-        Refresh(self, groups, &self->group5ac);
+        Refresh(self, groups, self->group5ac.get());
         for (Dword i = 0; i < self->zone_groups.length; ++i) {
             Refresh(self, groups, GroupAt(self->zone_groups, i));
         }
         break;
     case 5:
-        Refresh(self, groups, &self->game_group);
+        Refresh(self, groups, self->game_group.get());
         break;
     case 6:
-        UpdateMessageThemes(self, groups, themeGroups, &english, themes, &text, lines);
+        UpdateMessageThemes(self, groups, themeGroups, english.get(), themes, &text, lines);
         break;
     default:
         break;
     }
     CollectChatMessages(self, messages);
 
-    english.Destroy();
+    english->Destroy();
     lines.vtable = up::kStringVectorBareVtable;
     S3RE_CALL(up::kStringsBareDestroy, watcom::StringVectorDestructor_414770)(&lines, nullptr);
     EraseAndTidy(&text);

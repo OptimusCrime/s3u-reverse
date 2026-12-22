@@ -66,7 +66,7 @@ struct GroupFrame {
     String first;
     String second;
     GroupRecord entry;
-    Group group;
+    msvc6::ObjectBytes<Group> group;
 };
 
 enum class SecondString { kEmpty, kFromChars };
@@ -81,13 +81,13 @@ void BuildFrame(GroupFrame& f, const StatusMessage* message, EmptyStart start, S
     std::memset(&f.entry, 0, sizeof(f.entry));  // frame leftovers in the original (see the header)
     const GroupRecord* const entry = f.entry.ConstructEntry();
     const Dword id = message->GetId();
-    f.group.ConstructFull(id, 0, &f.second, &f.first, 0, entry, 0, 0);
+    f.group->ConstructFull(id, 0, &f.second, &f.first, 0, entry, 0, 0);
 }
 
 enum class EntryEnd { kErase, kDestructor };
 
 void DestroyGroup(GroupFrame& f, EntryEnd entryEnd, bool stringsByDestructor) {
-    f.group.Destroy();
+    f.group->Destroy();
     String* const host = &f.entry.address.host;
     if (entryEnd == EntryEnd::kErase) {
         EraseAndTidy(host);
@@ -109,22 +109,22 @@ void OnGroupFailed(CLobbyManager* self, const StatusMessage* message) {
     LobbyClient* const client = self->client;
     GroupFrame f;
     if (state == kStateChat || state == kStateGame) {
-        Group* const current = state == kStateChat ? &self->chat_group : &self->game_group;
+        Group* const current = state == kStateChat ? self->chat_group.get() : self->game_group.get();
         const bool valid = current->IsValid();
         // State 5 builds its strings with string(allocator) when the group
         // is valid; state 3 always with _Tidy(false).
         const EmptyStart start = state == kStateGame && valid ? EmptyStart::kDefault : EmptyStart::kTidy;
         BuildFrame(f, message, start, SecondString::kEmpty);
         if (valid) {
-            client->LeaveGroup(&f.group);
+            client->LeaveGroup(f.group.get());
         } else {
-            current->Assign(&f.group);
+            current->Assign(f.group.get());
         }
         DestroyGroup(f, state == kStateChat ? EntryEnd::kErase : EntryEnd::kDestructor, false);
         return;
     }
     BuildFrame(f, message, EmptyStart::kDefault, SecondString::kEmpty);
-    client->LeaveGroup(&f.group);
+    client->LeaveGroup(f.group.get());
     DestroyGroup(f, EntryEnd::kDestructor, false);
 }
 
@@ -132,10 +132,10 @@ void OnGroupFailed(CLobbyManager* self, const StatusMessage* message) {
 void ChangeStateEmpty(CLobbyManager* self, Dword state) {
     String text;
     FromEmptyText(&text);
-    Group group{};  // +0x78..+0x80 stay frame leftovers in the original
-    const game::lobby::Group* const made = group.ConstructDefault();
+    msvc6::ObjectBytes<Group> group{};  // +0x78..+0x80 stay frame leftovers in the original
+    const game::lobby::Group* const made = group->ConstructDefault();
     self->ChangeState(state, made, &text);
-    group.Destroy();
+    group->Destroy();
     Destroy(&text);
 }
 
@@ -146,13 +146,13 @@ void OnGroupGone(CLobbyManager* self, const StatusMessage* message) {
     }
     GroupFrame f;
     BuildFrame(f, message, EmptyStart::kDefault, SecondString::kFromChars);
-    const bool same = self->chat_group.IsSame(&f.group);
-    f.group.Destroy();
+    const bool same = self->chat_group->IsSame(f.group.get());
+    f.group->Destroy();
     Destroy(&f.entry.address.host);
     Destroy(&f.second);
     Destroy(&f.first);
     if (same) {
-        self->chat_group.Clear();
+        self->chat_group->Clear();
         ChangeStateEmpty(self, kStateZone);
     }
 }

@@ -84,7 +84,7 @@ void DestroyString(msvc6::String* s) {
 }
 
 std::uint32_t DestroyVector(watcom::VectorBase* v, std::uint32_t vtable, std::uintptr_t destructor) {
-    *reinterpret_cast<std::uint32_t*>(v) = vtable;
+    v->vtable = vtable;
     return CallThis(destructor, v);
 }
 
@@ -100,9 +100,8 @@ S3RE_HOOK(0x00467070, CMenuSharedData_Destroy, decltype(&CMenuSharedData_Destroy
 // when the menus close: leaves the lobby if still logged in, deletes the
 // two thread events and destroys every member.
 void __fastcall CMenuSharedData_Destroy(MenuSharedData* self, void*) {
-    std::uint32_t lock = 0;
-    reinterpret_cast<framework::CLock*>(&lock)->Lock(
-        reinterpret_cast<framework::CCriticalSection*>(CallThis(kReturnThis, g_gameSettings.address())));
+    framework::CLock lock{};
+    lock.Lock(static_cast<framework::CCriticalSection*>(S3RE_CALL(0x005b6c20, ReturnThis)(&g_gameSettings, nullptr)));
     __try {
         if (self->online != 0 && self->unlinked == 0) {
             self->DisconnectFromLobby();
@@ -111,15 +110,15 @@ void __fastcall CMenuSharedData_Destroy(MenuSharedData* self, void*) {
         DeleteEvent(self->net_from_event);
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 13
-            reinterpret_cast<framework::CLock*>(&lock)->Unlock();
+            lock.Unlock();
         }
     }
-    reinterpret_cast<framework::CLock*>(&lock)->Unlock();
+    lock.Unlock();
 
     DestroyVector(&self->patch_versions, kUintVectorVtable, kUintVectorDestroy);
     DestroyVector(&self->patch_files, kStringVector2a0Vtable, kStringVectorDestroy);
     DestroyVector(&self->patch_servers, kStringVector284Vtable, kStringVectorDestroy);
-    self->lobby_group.Destroy();
+    self->lobby_group->Destroy();
     DestroyString(&self->password);
     DestroyString(&self->player_name);
     DestroyString(&self->game_name);

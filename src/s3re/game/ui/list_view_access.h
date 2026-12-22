@@ -212,15 +212,7 @@ inline std::uint32_t CellKey(std::uint32_t line, std::uint32_t column) { return 
 // original's).
 inline CScreenElement** CellSlot(CListView* view, std::uint32_t key) {
     view->cell_key = key;
-    std::uint32_t* found = view->cells.BaseFind(&view->cell_key);
-    if (found == nullptr) {
-        found = view->cells.BaseInsert(&view->cell_key);
-        if (found == nullptr) {
-            return nullptr;
-        }
-    }
-    // The node's value (the element) is stored right before its key.
-    return reinterpret_cast<CScreenElement**>(found - 1);
+    return watcom::ValueOfNode<CScreenElement*>(view->cells.FindOrInsert(&view->cell_key));
 }
 
 inline CScreenElement* LookUpCell(CListView* view, std::uint32_t key) {

@@ -32,30 +32,35 @@ using TextListDictionary = watcom::SkipListDict<watcom::VectorBase>;
 static_assert(sizeof(TextListDictionary) == 0x98);
 
 struct CLobbyManager {
-    std::uint32_t vtable;               // 0x000
+    explicit CLobbyManager(lobby::LobbyClient* client);  // 0x4506c0
+    CLobbyManager(const CLobbyManager&) = delete;
+    CLobbyManager& operator=(const CLobbyManager&) = delete;
+    virtual ~CLobbyManager() noexcept(false);            // slot 0 (0x450bf0); 0x450c10
+    S3RE_GAME_HEAP_OPERATORS
+    // (the vptr)                       // 0x000
     lobby::LobbyClient* client;         // 0x004
     std::uint32_t suspended;            // 0x008 nonzero: no state changes
     std::uint32_t state;                // 0x00c 1..6
     msvc6::String player_name;          // 0x010
-    lobby::Group lobby_group;           // 0x020 state 1
-    lobby::Group group13c;              // 0x13c state 2
-    lobby::Group group258;              // 0x258 state 2
-    lobby::Group group374;              // 0x374
-    lobby::Group chat_group;            // 0x490 states 2 and 3
-    lobby::Group group5ac;              // 0x5ac states 4 and 6
+    msvc6::ObjectBytes<lobby::Group> lobby_group;           // 0x020 state 1
+    msvc6::ObjectBytes<lobby::Group> group13c;              // 0x13c state 2
+    msvc6::ObjectBytes<lobby::Group> group258;              // 0x258 state 2
+    msvc6::ObjectBytes<lobby::Group> group374;              // 0x374
+    msvc6::ObjectBytes<lobby::Group> chat_group;            // 0x490 states 2 and 3
+    msvc6::ObjectBytes<lobby::Group> group5ac;              // 0x5ac states 4 and 6
     lobby::GroupVector zone_groups;     // 0x6c8 the chosen options' groups, state 4
     std::uint32_t option_mask;          // 0x6e4
-    lobby::Group game_group;            // 0x6e8 the game, state 5
+    msvc6::ObjectBytes<lobby::Group> game_group;            // 0x6e8 the game, state 5
     lobby::GroupVector game_groups;     // 0x804
     std::uint8_t game_flag820;          // 0x820
     std::uint8_t game_flag821;          // 0x821
     std::uint8_t pad822[2];
-    lobby::Group group824;              // 0x824 state 6
-    lobby::Group group940;              // 0x940 state 6
-    lobby::Group group_a5c;             // 0xa5c state 6
+    msvc6::ObjectBytes<lobby::Group> group824;              // 0x824 state 6
+    msvc6::ObjectBytes<lobby::Group> group940;              // 0x940 state 6
+    msvc6::ObjectBytes<lobby::Group> group_a5c;             // 0xa5c state 6
     std::uint32_t start_mode;           // 0xb78
-    lobby::Group saved_group_b7c;       // 0xb7c
-    lobby::Group last_chat_group;       // 0xc98
+    msvc6::ObjectBytes<lobby::Group> saved_group_b7c;       // 0xb7c
+    msvc6::ObjectBytes<lobby::Group> last_chat_group;       // 0xc98
     msvc6::String last_chat_password;   // 0xdb4 the password last_chat_group was joined with
     lobby::ChatMessageVector chat_messages;  // 0xdc4
     std::uint32_t language;             // 0xde0 0..6: picks the message themes' names (Update)
@@ -121,3 +126,4 @@ static_assert(offsetof(CLobbyManager, selected_key) == 0xf28);
 }  // namespace s3re::game
 
 #include "game/ui/lobby_manager_methods.h"
+#include "msvc6/virtual_class.h"

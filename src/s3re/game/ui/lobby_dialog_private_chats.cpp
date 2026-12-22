@@ -53,14 +53,15 @@ ui::CTextView& View(CLobbyDialog* self, int k) {
 
 // The chat's index in the vector, or -1.
 std::int32_t FindChat(CLobbyDialog* self, Dword id) {
-    PrivateChat key;
-    key.ConstructWithId(id);
+    msvc6::ObjectBytes<PrivateChat> key;
+    key->ConstructWithId(id);
     std::int32_t index = 0;
     std::int32_t found = -1;
-    if (self->private_chats.length != 0 && self->private_chats.Virtual().Find(&key, chats::kFindMode, &index) != 0) {
+    if (self->private_chats.length != 0 &&
+        self->private_chats.Virtual().Find(key.get(), chats::kFindMode, &index) != 0) {
         found = index;
     }
-    key.Destroy();
+    key->Destroy();
     return found;
 }
 

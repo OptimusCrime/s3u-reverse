@@ -84,6 +84,7 @@
 
 #include <cstdint>
 #include <cstring>
+#include <type_traits>
 #include <vector>
 
 namespace s3re::msvc6 {
@@ -151,7 +152,11 @@ void AssignElement(SocketAddress* to, const SocketAddress* from) { to->Assign(fr
 // destructor with 0)...
 template <typename T>
 void DestroyElement(T* element) {
-    game::framework::DestructorOf(element).DeletingDestructor(0);
+    if constexpr (std::is_polymorphic_v<T>) {
+        element->~T();
+    } else {
+        game::framework::DestructorOf(element).DeletingDestructor(0);
+    }
 }
 // ... except a CSocketAddress: a direct call of its deleting destructor.
 void DestroyElement(SocketAddress* address) {
@@ -295,12 +300,12 @@ std::uint32_t InsertAt(VectorBase* self, std::int32_t index, const T* value) {
 
 // The default result: a local CPrivateChat assigned to the result.
 void AssignDefaultChat(PrivateChat* result) {
-    PrivateChat local;
-    local.Construct();
+    msvc6::ObjectBytes<PrivateChat> local;
+    local->Construct();
     __try {
-        result->Assign(&local);
+        result->Assign(local.get());
     } __finally {
-        local.Destroy();
+        local->Destroy();
     }
 }
 

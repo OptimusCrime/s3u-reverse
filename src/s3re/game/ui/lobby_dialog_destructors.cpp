@@ -54,6 +54,7 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "msvc6/virtual_class.h"
 #include "test/difftest.h"
 
 #include <cstddef>
@@ -241,33 +242,46 @@ void __fastcall CDownloadDialog_Destroy(ui::ElementThis<CDownloadDialog>* self, 
 // Purpose: Destructor of the lobby manager (the lobby screens' state:
 // groups, chat messages, lists).
 void __fastcall CLobbyManager_Destroy(CLobbyManager* manager, void*) {
-    manager->vtable = vtables::kCLobbyManager;
-    manager->client = nullptr;
-    manager->text_lists.vtable = vtables::kWCValSkipListDict_UIntStringVector;
-    manager->text_lists.last.value.vtable = vtables::kWCValOrderedVector_String;
-    S3RE_CALL(callee::kStringVectorDestroy2, watcom::StringVectorDestructor_40a280)(&manager->text_lists.last.value,
-                                                                                    nullptr);
-    S3RE_CALL(callee::kSkipListDestroyVector, watcom::SkipListDestructor_457cb0)(&manager->text_lists, nullptr);
-    manager->texts.vtable = vtables::kWCValSkipListDict_UIntString;
-    EraseString(manager->texts.lookup_value);
-    S3RE_CALL(callee::kSkipListDestroyString, watcom::SkipListDestructor_457bb0)(&manager->texts, nullptr);
-    manager->entries.vtable = vtables::kWCVectorBase_uint;
-    S3RE_CALL(callee::kUIntVectorDestroy, WCUIntVector_Destroy)(&manager->entries, nullptr);
-    manager->chat_messages.vtable = vtables::kWCVectorBase_CChatMessage;
-    S3RE_CALL(callee::kChatVectorDestroy, watcom::ElementVectorDestructor_44dd10)(&manager->chat_messages, nullptr);
-    EraseString(manager->last_chat_password);
-    DestroyGroups({&manager->last_chat_group, &manager->saved_group_b7c, &manager->group_a5c, &manager->group940,
-                   &manager->group824});
-    manager->game_groups.vtable = vtables::kWCVectorBase_CGroup;
-    S3RE_CALL(callee::kGroupVectorDestroy, watcom::ElementVectorDestructor_458770)(&manager->game_groups, nullptr);
-    manager->game_group.Destroy();
-    manager->zone_groups.vtable = vtables::kWCVectorBase_CGroup;
-    S3RE_CALL(callee::kGroupVectorDestroy, watcom::ElementVectorDestructor_458770)(&manager->zone_groups, nullptr);
-    DestroyGroups({&manager->group5ac, &manager->chat_group, &manager->group374, &manager->group258, &manager->group13c,
-                   &manager->lobby_group});
-    manager->player_name.Erase(0u, msvc6::detail::Npos());
-    InlineTidy(manager->player_name);
+    manager->CLobbyManager::~CLobbyManager();
 }
+
+}  // namespace s3re::game::ui
+
+namespace s3re::game {
+using namespace ui;  // (the helpers above)
+
+CLobbyManager::~CLobbyManager() noexcept(false) {
+    S3RE_ORIGINAL_VTABLE(this, kCLobbyManager);
+    client = nullptr;
+    text_lists.vtable = vtables::kWCValSkipListDict_UIntStringVector;
+    text_lists.last.value.vtable = vtables::kWCValOrderedVector_String;
+    S3RE_CALL(callee::kStringVectorDestroy2, watcom::StringVectorDestructor_40a280)(&text_lists.last.value,
+                                                                                    nullptr);
+    S3RE_CALL(callee::kSkipListDestroyVector, watcom::SkipListDestructor_457cb0)(&text_lists, nullptr);
+    texts.vtable = vtables::kWCValSkipListDict_UIntString;
+    EraseString(texts.lookup_value);
+    S3RE_CALL(callee::kSkipListDestroyString, watcom::SkipListDestructor_457bb0)(&texts, nullptr);
+    entries.vtable = vtables::kWCVectorBase_uint;
+    S3RE_CALL(callee::kUIntVectorDestroy, WCUIntVector_Destroy)(&entries, nullptr);
+    chat_messages.vtable = vtables::kWCVectorBase_CChatMessage;
+    S3RE_CALL(callee::kChatVectorDestroy, watcom::ElementVectorDestructor_44dd10)(&chat_messages, nullptr);
+    EraseString(last_chat_password);
+    DestroyGroups({last_chat_group.get(), saved_group_b7c.get(), group_a5c.get(),
+                   group940.get(), group824.get()});
+    game_groups.vtable = vtables::kWCVectorBase_CGroup;
+    S3RE_CALL(callee::kGroupVectorDestroy, watcom::ElementVectorDestructor_458770)(&game_groups, nullptr);
+    game_group->Destroy();
+    zone_groups.vtable = vtables::kWCVectorBase_CGroup;
+    S3RE_CALL(callee::kGroupVectorDestroy, watcom::ElementVectorDestructor_458770)(&zone_groups, nullptr);
+    DestroyGroups({group5ac.get(), chat_group.get(), group374.get(), group258.get(),
+                   group13c.get(), lobby_group.get()});
+    player_name.Erase(0u, msvc6::detail::Npos());
+    InlineTidy(player_name);
+}
+
+}  // namespace s3re::game
+
+namespace s3re::game::ui {
 
 using DestroyFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 

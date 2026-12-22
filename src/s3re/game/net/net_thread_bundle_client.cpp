@@ -46,7 +46,6 @@ namespace s3re::game {
 namespace {
 
 constexpr std::uintptr_t kDebugLog = 0x00428720;    // DebugLog (cdecl)
-constexpr std::uint32_t kPacketDwords = 0x9c40 / 4;
 constexpr std::uint32_t kFirstPacketsAlways = 3;
 constexpr std::uint32_t kBundleDwords = 125;
 constexpr std::uint8_t kClientMessageType = 0x20;
@@ -77,25 +76,24 @@ std::uint8_t* OutgoingPacket(net::NetThread* thread, std::uint32_t index) {
 }  // namespace
 
 using BundleNetDataClientFn = std::uint32_t(__fastcall*)(net::NetThread* self, void* edx, std::uint32_t unused1,
-                                                         const std::uint8_t* unused2);
+                                                         const net::PingInfoMessage* unused2);
 
 void __fastcall CNetThread_BundleNetDataClient(net::NetThread* self, void* edx, std::uint32_t unused1,
-                                                        const std::uint8_t* unused2);
+                                                        const net::PingInfoMessage* unused2);
 
 S3RE_HOOK(0x0046b940, CNetThread_BundleNetDataClient,decltype(&CNetThread_BundleNetDataClient), Original_CNetThread_BundleNetDataClient,
           CNetThread_BundleNetDataClient);
 
 // Purpose: A client's packet to the host: its current step and the packets
 // it still has to deliver or repeat, checksummed and sent twice.
-void __fastcall CNetThread_BundleNetDataClient(net::NetThread* self, void*, std::uint32_t, const std::uint8_t*) {
+void __fastcall CNetThread_BundleNetDataClient(net::NetThread* self, void*, std::uint32_t, const net::PingInfoMessage*) {
     if (self->ttp_refused != 0) {
         return;
     }
-    std::uint32_t packet[kPacketDwords];
-    auto* const bytes = reinterpret_cast<std::uint8_t*>(packet);
+    net::BundlePacket packet;
     const std::uint8_t header[4] = {kClientMessageType, 0, 8, 1};
-    std::memcpy(bytes + 4, header, 4);
-    packet[2] = self->player_steps[self->local_index];
+    std::memcpy(packet.bytes + 4, header, 4);
+    packet.dwords[2] = self->player_steps[self->local_index];
     ++self->bundles_sent;
     std::uint32_t count = (header[2] >> 2) + 1;
     const std::uint32_t start = count;
@@ -109,7 +107,7 @@ void __fastcall CNetThread_BundleNetDataClient(net::NetThread* self, void*, std:
         ++OutgoingPacket(self, index)[3];
         const std::uint8_t* const sizePacket = OutgoingPacket(self, index);
         const std::uint8_t* const source = OutgoingPacket(self, index);
-        std::memcpy(bytes + 4 * count, source, sizePacket[2]);
+        std::memcpy(packet.bytes + 4 * count, source, sizePacket[2]);
         count += OutgoingPacket(self, index)[2] >> 2;
     }
     if (self->debug_log != 0 && index < self->outgoing.length) {
@@ -120,15 +118,15 @@ void __fastcall CNetThread_BundleNetDataClient(net::NetThread* self, void*, std:
     for (std::uint32_t i = 0; i < self->acknowledge_vector.length; ++i) {
         ++RepeatedPacket(self, i)[3];
         const std::uint8_t* const repeated = RepeatedPacket(self, i);
-        std::memcpy(bytes + 4 * count, repeated, repeated[2]);
+        std::memcpy(packet.bytes + 4 * count, repeated, repeated[2]);
         count += RepeatedPacket(self, i)[2] >> 2;
     }
     // 0x46bcc0: checksum and send.
-    packet[0] = self->Crc32(bytes + 4, count - 1);
+    packet.dwords[0] = self->Crc32(packet.bytes + 4, count - 1);
     const std::uint32_t size = count * 4;
     self->bytes_sent += size;
     for (int i = 0; i < kSendTimes; ++i) {
-        self->local_player->Send(self->host_player, 0, packet, size);
+        self->local_player->Send(self->host_player, 0, packet.dwords, size);
     }
     if (self->debug_log != 0) {
         GameDebugLog(texts::kNetBundleClientLog,
@@ -221,12 +219,12 @@ int CompareAll(test::Context& ctx, BundleNetDataClientFn ours, int cases) {
         ctx, "BundleNetDataClient", cases, Setup,
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t a = r.Next32();
-            const auto* const b = reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(r.Next32()));
+            const auto* const b = reinterpret_cast<const net::PingInfoMessage*>(static_cast<std::uintptr_t>(r.Next32()));
             return Original_CNetThread_BundleNetDataClient(reinterpret_cast<net::NetThread*>(base + kThis), nullptr, a, b);
         },
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t a = r.Next32();
-            const auto* const b = reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(r.Next32()));
+            const auto* const b = reinterpret_cast<const net::PingInfoMessage*>(static_cast<std::uintptr_t>(r.Next32()));
             return ours(reinterpret_cast<net::NetThread*>(base + kThis), nullptr, a, b);
         },
         /*eaxMask=*/0);
@@ -234,7 +232,7 @@ int CompareAll(test::Context& ctx, BundleNetDataClientFn ours, int cases) {
 }
 
 // Wrong: the repeated packets' counters are not raised.
-std::uint32_t __fastcall WrongCounter(net::NetThread* self, void* edx, std::uint32_t a, const std::uint8_t* b) {
+std::uint32_t __fastcall WrongCounter(net::NetThread* self, void* edx, std::uint32_t a, const net::PingInfoMessage* b) {
     auto* const thread = self;
     const std::uint32_t length = thread->acknowledge_vector.length;
     CNetThread_BundleNetDataClient(self, edx, a, b);

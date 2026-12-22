@@ -190,11 +190,11 @@ std::uint16_t* ListMembers(CGameData* world, std::uint32_t index) {
 // The bitset's dword holding `settler`'s bit, checked like std::bitset's
 // test/set/reset: an index >= 32000 calls _Xran first (it throws; in the
 // emulator it is probed and returns).
-std::uint32_t& OrderWord(std::uint8_t* bits, std::uint32_t settler) {
+std::uint32_t& OrderWord(std::uint32_t* bits, std::uint32_t settler) {
     if (settler >= kOrderBits) {
         S3RE_CALL(kBitsetXran, msvc6::Bitset_Xran_596570)(bits, nullptr);
     }
-    return reinterpret_cast<std::uint32_t*>(bits)[settler >> 5];
+    return bits[settler >> 5];
 }
 
 std::uint32_t OrderMask(std::uint32_t settler) { return 1u << (settler & 31); }
@@ -329,7 +329,7 @@ S3RE_HOOK(0x00592620, AI_Army_ReturnGroupHome, decltype(&AI_Army_ReturnGroupHome
 
 // Purpose: Builds the computer players' army object at program start.
 AiGroupOrders* __fastcall AI_Army_Army(AiGroupOrders* self, void* /*edx*/) {
-    for (std::uint8_t& bits : self->settlers_with_orders) {  // the bitset's constructor
+    for (std::uint32_t& bits : self->settlers_with_orders) {  // the bitset's constructor
         bits = 0;
     }
     S3RE_CALL(kArmyReset, AI_Army_Reset)(self, nullptr);
@@ -427,7 +427,7 @@ void __fastcall AI_Army_MoveLastGroupInto(AiGroupOrders* self, void* /*edx*/, st
 // fewest mages, so that every group gets magic support.
 std::uint32_t __fastcall AI_Army_AssignMage(AiGroupOrders* self, void* /*edx*/, std::uint32_t player,
                                             std::uint32_t mage) {
-    std::uint8_t* bits = self->settlers_with_orders;
+    std::uint32_t* bits = self->settlers_with_orders;
     const std::uint32_t mask = OrderMask(mage);
     if (OrderWord(bits, mage) & mask) {
         return mask & 0xffffff00u;  // AL = 0 (EAX: the mask's upper bytes)
@@ -461,7 +461,7 @@ std::uint32_t __fastcall AI_Army_AssignMage(AiGroupOrders* self, void* /*edx*/, 
 // point is set next to the player's nearest building.
 std::uint32_t __fastcall AI_Army_AssignSoldier(AiGroupOrders* self, void* /*edx*/, std::uint32_t player,
                                                std::uint32_t soldier) {
-    std::uint8_t* bits = self->settlers_with_orders;
+    std::uint32_t* bits = self->settlers_with_orders;
     const std::uint32_t mask = OrderMask(soldier);
     const std::uint32_t wordOffset = (soldier >> 5) * 4;
     if (OrderWord(bits, soldier) & mask) {
@@ -634,8 +634,8 @@ std::int32_t __fastcall AI_Army_FindSpareGroup(AiGroupOrders* self, void* /*edx*
 // the computer players' unit groups and hunters (and recounts the mages per
 // group), every so often.
 void __fastcall AI_Army_RebuildAssignedSettlers(AiGroupOrders* self, void* /*edx*/) {
-    for (std::size_t word = sizeof(self->settlers_with_orders) / 4; word-- > 0;) {
-        reinterpret_cast<std::uint32_t*>(self->settlers_with_orders)[word] = 0;
+    for (std::uint32_t& bits : self->settlers_with_orders) {
+        bits = 0;
     }
     for (std::uint32_t player = 0; player < kPlayers; ++player) {
         if (g_aiMapWorld.get()->players[player].active != kComputerControlled) {

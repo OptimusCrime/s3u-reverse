@@ -25,7 +25,7 @@ void __fastcall Lobby_CPlayerProtocol_ReceivedAcknowledge(s3re::game::lobby_prot
 void __fastcall Lobby_CPlayerProtocol_ReceivedCloseConnection(s3re::game::lobby_protocol::PlayerProtocol* self, void* edx);
 void __fastcall Lobby_CPlayerProtocol_ReceivedOpenConnection(s3re::game::lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t value, std::uint32_t flag);
 void __fastcall Lobby_CPlayerProtocol_Reset(s3re::game::lobby_protocol::PlayerProtocol* self, void* edx);
-std::uint32_t __fastcall Lobby_CPlayerProtocol_ScalarDeletingDestructor(s3re::game::lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t flags);
+s3re::game::lobby_protocol::PlayerProtocol* __fastcall Lobby_CPlayerProtocol_ScalarDeletingDestructor(s3re::game::lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall Lobby_CPlayerProtocol_Send(s3re::game::lobby_protocol::PlayerProtocol* self, void* edx, const s3re::game::framework::CLMGeneric* message);
 void __fastcall Lobby_CPlayerProtocol_SendAcknowledgements(s3re::game::lobby_protocol::PlayerProtocol* self, void* edx);
 void __fastcall Lobby_CPlayerProtocol_SendQueuedMessages(s3re::game::lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t value);
@@ -84,7 +84,7 @@ __forceinline void PlayerProtocol::ReceivedOpenConnection(std::uint32_t value, s
 __forceinline void PlayerProtocol::Reset() {
     return S3RE_CALL(0x006042e0, s3re::game::Lobby_CPlayerProtocol_Reset)(this, nullptr);
 }
-__forceinline std::uint32_t PlayerProtocol::ScalarDeletingDestructor(std::uint32_t flags) {
+__forceinline s3re::game::lobby_protocol::PlayerProtocol* PlayerProtocol::ScalarDeletingDestructor(std::uint32_t flags) {
     return S3RE_CALL(0x00603f00, s3re::game::Lobby_CPlayerProtocol_ScalarDeletingDestructor)(this, nullptr, flags);
 }
 __forceinline std::uint32_t PlayerProtocol::Send(const s3re::game::framework::CLMGeneric* message) {

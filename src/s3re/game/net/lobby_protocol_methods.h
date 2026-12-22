@@ -22,7 +22,7 @@ void __fastcall Lobby_CLobbyProtocol_OnMinMissingAcknowledge(s3re::game::lobby_p
 void __fastcall Lobby_CLobbyProtocol_OnOpenConnection(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message, std::uint32_t accept);
 void __fastcall Lobby_CLobbyProtocol_OpenPlayer(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key);
 void __fastcall Lobby_CLobbyProtocol_ReceiveData(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, const void* data, std::uint32_t size);
-std::uint32_t __fastcall Lobby_CLobbyProtocol_ScalarDeletingDestructor(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t flags);
+s3re::game::lobby_protocol::LobbyProtocol* __fastcall Lobby_CLobbyProtocol_ScalarDeletingDestructor(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message, std::uint32_t direct);
 void __fastcall Lobby_CLobbyProtocol_UpdatePlayers(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx);
 void __fastcall Lobby_CLobbyProtocol_Update_608ea0(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key);
@@ -68,7 +68,7 @@ __forceinline void LobbyProtocol::OpenPlayer(s3re::game::lobby::SocketAddress* k
 __forceinline void LobbyProtocol::ReceiveData(s3re::game::lobby::SocketAddress* key, const void* data, std::uint32_t size) {
     return S3RE_CALL(0x006075b0, s3re::game::Lobby_CLobbyProtocol_ReceiveData)(this, nullptr, key, data, size);
 }
-__forceinline std::uint32_t LobbyProtocol::ScalarDeletingDestructor(std::uint32_t flags) {
+__forceinline s3re::game::lobby_protocol::LobbyProtocol* LobbyProtocol::ScalarDeletingDestructor(std::uint32_t flags) {
     return S3RE_CALL(0x00606ed0, s3re::game::Lobby_CLobbyProtocol_ScalarDeletingDestructor)(this, nullptr, flags);
 }
 __forceinline std::uint32_t LobbyProtocol::SendMessage(s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message, std::uint32_t direct) {

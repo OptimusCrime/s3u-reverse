@@ -78,10 +78,10 @@ constexpr std::uint32_t kLocalGrow = 5;
 constexpr std::uint32_t kStringBytes = 16;
 
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
+#if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
-#if S3RE_WITH_TESTS
 std::uint32_t Call0(std::uintptr_t fn, std::uint32_t self) {
     return reinterpret_cast<Member0>(fn)(self, nullptr);
 }
@@ -102,8 +102,8 @@ void ConstructLocal(watcom::VectorBase& v) {
 }
 
 // 0x467761..0x4677b4: the inlined operator=.
-void AssignLocal(watcom::VectorBase& v, std::uint32_t from) {
-    if (Word(&v) == from) {
+void AssignLocal(watcom::VectorBase& v, const watcom::VectorBase* from) {
+    if (&v == from) {
         return;
     }
     if (S3RE_CALL(kVectorResize, watcom::StringVector_Resize)(&v, nullptr,
@@ -111,12 +111,14 @@ void AssignLocal(watcom::VectorBase& v, std::uint32_t from) {
         v.length > 0) {
         v.length = 0;
     }
-    S3RE_CALL(kVectorBaseCopy, watcom::StringVector_BaseCopy)(
-        &v, nullptr,
-        reinterpret_cast<const watcom::VectorBase*>(static_cast<std::uintptr_t>(from)));
-    const auto& source = *reinterpret_cast<const watcom::VectorBase*>(static_cast<std::uintptr_t>(from));
-    v.grow = source.grow;
-    v.length = v.data != 0 ? source.length : 0;
+    S3RE_CALL(kVectorBaseCopy, watcom::StringVector_BaseCopy)(&v, nullptr, from);
+    v.grow = from->grow;
+    v.length = v.data != 0 ? from->length : 0;
+}
+
+// The configuration's list of lobby servers.
+const watcom::VectorBase* ConfigServers() {
+    return reinterpret_cast<const watcom::VectorBase*>(static_cast<std::uintptr_t>(g_config.get().Object3C()));
 }
 
 // 0x467802..0x467872: the inlined destructor.
@@ -127,7 +129,7 @@ std::uint32_t DestroyLocal(watcom::VectorBase& v) {
     }
     watcom::ErrorHook(&v);
     for (std::int32_t i = 0; i < v.filled; ++i) {
-        msvc6::String* const element = reinterpret_cast<msvc6::String*>(v.Bytes() + static_cast<std::uint32_t>(i) * kStringBytes);
+        msvc6::String* const element = static_cast<msvc6::String*>(v.data) + i;
         element->Erase(0, g_stringNpos.get());
         element->Tidy(1);
     }
@@ -151,16 +153,13 @@ void __fastcall CMenuSharedData_ConnectToLobby(MenuSharedData* self, void*) {
     framework::CLock lock{};  // Win32::CLock (one dword)
     lock.Lock(self->GetLock());
     __try {
-        AssignLocal(
-            servers,
-            (reinterpret_cast<const GameConfig*>(static_cast<std::uintptr_t>(g_config.address())))->Object3C());
+        AssignLocal(servers, ConfigServers());
         self->lobby_client->NewSession();
-        const std::uint32_t value =
-            (reinterpret_cast<const GameConfig*>(static_cast<std::uintptr_t>(g_config.address())))->Dword28();
+        const std::uint32_t value = g_config.get().Dword28();
         self->lobby_manager
             ->Start(&self->player_name, value, 1);
         self->online = 1;
-        self->lobby_group.Clear();
+        self->lobby_group->Clear();
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 2
             lock.Unlock();
@@ -252,12 +251,12 @@ std::uint32_t __fastcall WrongSkipsSession(std::uint32_t self, void*) {
     ConstructLocal(servers);
     framework::CLock lock{};
     lock.Lock(reinterpret_cast<framework::CCriticalSection*>(static_cast<std::uintptr_t>(Call0(kGetLock, self))));
-    AssignLocal(servers, Call0(kConfigServers, g_config.address()));
+    AssignLocal(servers, ConfigServers());
     const std::uint32_t value = Call0(kConfigDword28, g_config.address());
     S3RE_CALL(kManagerLogon, game::ui::CLobbyManager_Start)(reinterpret_cast<CLobbyManager*>(shared->lobby_manager), nullptr, &shared->player_name,
                                                             value, 1);
     shared->online = 1;
-    Call0(kGroupClear, Word(&shared->lobby_group));
+    Call0(kGroupClear, Word(shared->lobby_group.get()));
     lock.Unlock();
     return DestroyLocal(servers);
 }
@@ -269,13 +268,13 @@ std::uint32_t __fastcall WrongLeaks(std::uint32_t self, void* edx) {
     ConstructLocal(servers);
     framework::CLock lock{};
     lock.Lock(reinterpret_cast<framework::CCriticalSection*>(static_cast<std::uintptr_t>(Call0(kGetLock, self))));
-    AssignLocal(servers, Call0(kConfigServers, g_config.address()));
+    AssignLocal(servers, ConfigServers());
     Call0(kNewSession, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(shared->lobby_client)));
     const std::uint32_t value = Call0(kConfigDword28, g_config.address());
     S3RE_CALL(kManagerLogon, game::ui::CLobbyManager_Start)(reinterpret_cast<CLobbyManager*>(shared->lobby_manager), nullptr, &shared->player_name,
                                                             value, 1);
     shared->online = 1;
-    Call0(kGroupClear, Word(&shared->lobby_group));
+    Call0(kGroupClear, Word(shared->lobby_group.get()));
     lock.Unlock();
     (void)edx;
     servers.filled = 0;

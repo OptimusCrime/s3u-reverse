@@ -139,10 +139,10 @@ void ReadInto(DirkPlayer* setup) {
     if (size == 0) {
         return;
     }
-    framework::CLMGeneric message;  // Dirk::priv::CLMPlayerdata (a Lobby::CLMGeneric)
-    S3RE_CALL(kPlayerdataConstruct, CLMPlayerdata_ConstructFromData)(&message, nullptr, data, size);
-    CopyFields(setup, &message);
-    message.Destroy();
+    msvc6::ObjectBytes<framework::CLMGeneric> message;  // Dirk::priv::CLMPlayerdata (a Lobby::CLMGeneric)
+    S3RE_CALL(kPlayerdataConstruct, CLMPlayerdata_ConstructFromData)(message.get(), nullptr, data, size);
+    CopyFields(setup, message.get());
+    message->Destroy();
 }
 
 }  // namespace

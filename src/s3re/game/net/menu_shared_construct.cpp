@@ -118,8 +118,8 @@ void ConstructString(msvc6::String* s, std::uint8_t allocator) {
 
 // new(0x14) and the constructor; null when new fails.
 framework::CEvent* NewEvent() {
-    framework::CEvent* const block = reinterpret_cast<framework::CEvent *>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kEventBytes));
-    return block != 0 ? block->Construct() : 0;
+    auto* const block = static_cast<framework::CEvent*>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kEventBytes));
+    return block != nullptr ? block->Construct() : nullptr;
 }
 
 void CheckAndCreate(framework::CEvent* event, const char* name, std::int32_t line) {
@@ -170,7 +170,7 @@ MenuSharedData* __fastcall CMenuSharedData_Construct(MenuSharedData* self, void*
     self->unlinked = 0;
     self->lobby_manager = lobbyManager;
     self->lobby_client = lobbyClient;
-    self->lobby_group.Construct();
+    self->lobby_group->Construct();
     ConstructStepVector(&self->patch_servers, kStringVectorConstruct, kStringVector284Vtable);
     ConstructStepVector(&self->patch_files, kStringVectorConstruct, kStringVector2a0Vtable);
     S3RE_CALL(kUintVectorConstruct, watcom::VectorConstructor_44ce10)(&self->patch_versions, nullptr, kInitialCapacity, kGrowStep);
@@ -186,7 +186,7 @@ MenuSharedData* __fastcall CMenuSharedData_Construct(MenuSharedData* self, void*
         const std::uint32_t value = g_config.get().Dword28();
         self->lobby_manager->Start(&self->player_name, value, 0u);
         self->online = 1;
-        self->lobby_group.Clear();
+        self->lobby_group->Clear();
     }
     return self;
 }

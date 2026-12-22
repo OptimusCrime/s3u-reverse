@@ -190,16 +190,16 @@ void BuildQuestion(CLobbyDialog* self, String* message, std::uint32_t index) {
 // The answer to the lobby client, under the lock (0x4455e5..0x445661).
 void Answer(CLobbyDialog* self, std::uint32_t id, bool yes) {
     WithSharedLock(self->shared, [&] {
-        lobby::PrivateChat chat;
-        chat.ConstructWithId(id);
+        msvc6::ObjectBytes<lobby::PrivateChat> chat;
+        chat->ConstructWithId(id);
         __try {
-            self->shared->lobby_client->AnswerPrivateChat(&chat, yes ? 1u : 0u);
+            self->shared->lobby_client->AnswerPrivateChat(chat.get(), yes ? 1u : 0u);
         } __finally {
             if (AbnormalTermination()) {
-                chat.Destroy();
+                chat->Destroy();
             }
         }
-        chat.Destroy();
+        chat->Destroy();
     });
 }
 

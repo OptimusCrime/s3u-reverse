@@ -45,6 +45,16 @@ namespace {
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 #endif  // S3RE_WITH_TESTS
 
+// The inlined string copy constructor (the 3 bytes after the allocator byte
+// stay untouched).
+void CopyText(String* to, const String* from, std::uint8_t allocator) {
+    to->allocator = allocator;
+    to->ptr = nullptr;
+    to->len = 0;
+    to->res = 0;
+    msvc6::String_AssignSubstr(to, nullptr, from, 0, msvc6::detail::Npos());
+}
+
 void DestroyText(String* text) {
     msvc6::detail::Erase(text, 0, msvc6::detail::Npos());
     msvc6::detail::TidyFreeReturningEax(text);
@@ -63,28 +73,50 @@ S3RE_HOOK(0x005dc350, LobbyClient_CChatMessage_Destroy, decltype(&LobbyClient_CC
 lobby::ChatMessage* __fastcall LobbyClient_CChatMessage_ConstructFull(s3re::game::lobby::ChatMessage* self, void* /*edx*/, std::uint32_t unk04,
                                                             std::uint32_t unk08, const String* text,
                                                             std::uint32_t unk1c) {
-    auto* const message = self;
-    message->unk08 = unk08;
-    message->unk04 = unk04;
-    message->text.allocator = static_cast<std::uint8_t>(unk04);
-    message->text.ptr = nullptr;
-    message->text.len = 0;
-    message->text.res = 0;
-    msvc6::String_AssignSubstr(&message->text, nullptr, text, 0, msvc6::detail::Npos());
-    message->vtable = vtables::kCChatMessage;
-    message->unk1c = unk1c;
+    msvc6::ConstructKeepingVtableWordOnThrow(
+        self, [&] { ::new (self) lobby::ChatMessage(unk04, unk08, text, unk1c); });
     return self;
+}
+
+lobby::ChatMessage::ChatMessage(std::uint32_t unk04_, std::uint32_t unk08_, const String* text_,
+                                std::uint32_t unk1c_) {
+    S3RE_ORIGINAL_VTABLE(this, kCChatMessage);  // the original stores it after the text
+    unk08 = unk08_;
+    unk04 = unk04_;
+    CopyText(&text, text_, static_cast<std::uint8_t>(unk04_));
+    unk1c = unk1c_;
+}
+
+lobby::ChatMessage::ChatMessage(const ChatMessage& other, std::uint8_t allocator) {
+    S3RE_ORIGINAL_VTABLE(this, kCChatMessage);  // the original stores it after the text
+    unk04 = other.unk04;
+    unk08 = other.unk08;
+    CopyText(&text, &other.text, allocator);
+    unk1c = other.unk1c;
+}
+
+lobby::ChatMessage::ChatMessage(std::uint8_t allocator) {
+    S3RE_ORIGINAL_VTABLE(this, kCChatMessage);
+    unk04 = 0;
+    unk08 = 0;
+    text.allocator = allocator;
+    text.ptr = nullptr;
+    text.len = 0;
+    text.res = 0;
 }
 
 // Purpose: destroys a lobby chat message record.
 void __fastcall LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self, void* /*edx*/) {
-    auto* const message = self;
-    message->vtable = vtables::kCChatMessage;
+    self->ChatMessage::~ChatMessage();
+}
+
+lobby::ChatMessage::~ChatMessage() noexcept(false) {
+    S3RE_ORIGINAL_VTABLE(this, kCChatMessage);
     __try {
-        DestroyText(&message->text);
+        DestroyText(&text);
     } __finally {
         if (AbnormalTermination()) {
-            (&message->text)->TidyFree();
+            text.TidyFree();
         }
     }
 }

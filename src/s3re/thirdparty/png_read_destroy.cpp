@@ -51,17 +51,6 @@ void Free(PngStruct* png, void* block) {
     S3RE_CALL(calls::kPngFree, game::png_free)(png, block);
 }
 
-// The fields png_read_destroy frees that png_struct.h doesn't name yet.
-std::uint8_t*& Field(PngStruct* png, std::size_t offset) {
-    return *reinterpret_cast<std::uint8_t**>(reinterpret_cast<std::uint8_t*>(png) + offset);  // raw-ok: pngread.c fields
-}
-
-constexpr std::size_t kGammaTable = 0x15c;      // gamma_table, gamma_from_1, gamma_to_1 (test)
-constexpr std::size_t kGamma16Tables = 0x168;   // gamma_16_table, gamma_16_from_1, gamma_16_to_1 (test)
-constexpr std::size_t kPaletteLookup = 0x1e4;   // palette_lookup, dither_index
-constexpr std::size_t kSaveBuffer = 0x1a8;      // the progressive reader's save_buffer
-constexpr std::size_t kTimeBuffer = 0x208;      // time_buffer (RFC 1123 text)
-
 }  // namespace
 
 // Purpose: Frees what an info structure owns (texts, pCAL) and clears it.
@@ -97,8 +86,8 @@ void __cdecl png_read_destroy(PngStruct* png, PngInfo* info, PngInfo* endInfo) {
     Free(png, png->zbuf);
     Free(png, png->row_buf);
     Free(png, png->prev_row);
-    Free(png, Field(png, kPaletteLookup));
-    Free(png, Field(png, kPaletteLookup + 4));
+    Free(png, png->palette_lookup);
+    Free(png, png->dither_index);
     Free(png, png->gamma_table);
     Free(png, png->gamma_from_1);
     Free(png, png->gamma_to_1);
@@ -121,15 +110,15 @@ void __cdecl png_read_destroy(PngStruct* png, PngInfo* info, PngInfo* endInfo) {
         }
         Free(png, table);
     }
-    Free(png, Field(png, kTimeBuffer));
+    Free(png, png->time_buffer);
     S3RE_CALL(kInflateEnd, zlib_inflateEnd)(&png->zstream);
-    Free(png, Field(png, kSaveBuffer));
+    Free(png, png->save_buffer);
 
     // Clear the struct but its jmp_buf, callbacks and error pointer.
     std::uint8_t jmpbuf[sizeof(png->jmpbuf)];
     std::memcpy(jmpbuf, png->jmpbuf, sizeof(jmpbuf));
-    void* const errorFn = png->error_fn;
-    void* const warningFn = png->warning_fn;
+    const PngMessageFn errorFn = png->error_fn;
+    const PngMessageFn warningFn = png->warning_fn;
     void* const errorPtr = png->error_ptr;
     std::memset(png, 0, sizeof(PngStruct));
     png->error_fn = errorFn;
@@ -250,9 +239,9 @@ void CompareDestroy(test::Context& ctx, const DestroyFunctions& candidate, int c
         png.zbuf = static_cast<std::uint8_t*>(Block(rng, *a, next));
         png.row_buf = static_cast<std::uint8_t*>(Block(rng, *a, next));
         png.prev_row = static_cast<std::uint8_t*>(Block(rng, *a, next));
-        for (std::size_t off : {kPaletteLookup, kPaletteLookup + 4, kGammaTable, kGammaTable + 4, kGammaTable + 8,
-                                kTimeBuffer, kSaveBuffer}) {
-            Field(&png, off) = static_cast<std::uint8_t*>(Block(rng, *a, next));
+        for (std::uint8_t** const field : {&png.palette_lookup, &png.dither_index, &png.gamma_table, &png.gamma_from_1,
+                                           &png.gamma_to_1, &png.time_buffer, &png.save_buffer}) {
+            *field = static_cast<std::uint8_t*>(Block(rng, *a, next));
         }
         png.palette = static_cast<PngColor*>(Block(rng, *a, next));
         png.trans = static_cast<std::uint8_t*>(Block(rng, *a, next));
@@ -260,16 +249,17 @@ void CompareDestroy(test::Context& ctx, const DestroyFunctions& candidate, int c
         png.flags = rng.Next32();
         const std::int32_t shift = static_cast<std::int32_t>(rng.Below(9));
         png.gamma_shift = shift;
+        std::uint16_t*** const gamma16Tables[3] = {&png.gamma_16_table, &png.gamma_16_from_1, &png.gamma_16_to_1};
         for (std::size_t k = 0; k < 3; ++k) {
             if (rng.Chance(1, 3)) {
-                Field(&png, kGamma16Tables + 4 * k) = nullptr;
+                *gamma16Tables[k] = nullptr;
                 continue;
             }
-            auto** table = reinterpret_cast<std::uint8_t**>(a->area + 0x2000 + 0x400 * k);
+            auto** table = reinterpret_cast<std::uint16_t**>(a->area + 0x2000 + 0x400 * k);
             for (std::int32_t r = 0; r < (1 << (8 - shift)); ++r) {
-                table[r] = static_cast<std::uint8_t*>(Block(rng, *a, next));
+                table[r] = static_cast<std::uint16_t*>(Block(rng, *a, next));
             }
-            Field(&png, kGamma16Tables + 4 * k) = reinterpret_cast<std::uint8_t*>(table);
+            *gamma16Tables[k] = table;
         }
         png.zstream.state = nullptr;
         FillInfo(rng, *a, a->info[0], next, 0x1000);

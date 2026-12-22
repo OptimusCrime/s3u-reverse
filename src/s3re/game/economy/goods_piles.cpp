@@ -134,7 +134,7 @@ std::uint32_t __fastcall CGameData_PileNeighbourBuildingByteE(CGameData* world, 
         return kNoBuilding;  // the original: loop counter 19 (0x13) | 0xff
     }
     // The original reads only the low byte of the word +0xe (pile_ring).
-    const std::uint8_t byteE = *reinterpret_cast<const std::uint8_t*>(&world->buildings[building].pile_ring);
+    const std::uint8_t byteE = static_cast<std::uint8_t>(world->buildings[building].pile_ring);
     return ((building * 7) & 0xffffff00u) | byteE;  // upper bytes: the original's index arithmetic
 }
 

@@ -171,10 +171,10 @@ void __fastcall MenuCNetThread_LeaveSession(menus::CNetThread* self, void*, std:
             copy.Tidy(1);
             chars.Tidy(1);
 
-            lobby::Group group;
-            const game::lobby::Group* const made = group.ConstructDefault();
+            msvc6::ObjectBytes<lobby::Group> group;
+            const game::lobby::Group* const made = group->ConstructDefault();
             shared->lobby_manager->ChangeState(kNoState, made, &text);
-            group.Destroy();
+            group->Destroy();
 
             // 0x461ea2: the string's inlined destructor.
             text.Split();

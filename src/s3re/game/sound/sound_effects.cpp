@@ -122,8 +122,7 @@ using IterConstructFn = void*(__fastcall*)(void* self, void* edx, void* dict);
 // inserted if missing; 0 (the original's null slot) if the insert failed.
 std::uint32_t* ValueSlot(SkipListDict* dict, std::uint32_t key) {
     dict->key_slot = key;
-    std::uint32_t* const node = watcom::SkipListOf(dict)->FindOrInsert(&dict->key_slot);
-    return node != nullptr ? node - 1 : nullptr;
+    return watcom::ValueOfNode<std::uint32_t>(watcom::SkipListOf(dict)->FindOrInsert(&dict->key_slot));
 }
 
 const SndSound* SoundOf(const CSoundData* sound, std::uint32_t file, std::uint32_t index) {
@@ -150,7 +149,7 @@ static_assert(sizeof(KeyVector) == 0x1c);
 
 // The current node's key/value pair (null and the error hook past the end).
 const watcom::KeyValue<std::uint32_t>* CurrentPair(watcom::SkipListIterBase* iter) {
-    if (iter->current == 0) {
+    if (iter->current == nullptr) {
         watcom::ErrorHook(iter);
         return nullptr;
     }

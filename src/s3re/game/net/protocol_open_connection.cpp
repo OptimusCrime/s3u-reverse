@@ -33,6 +33,7 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/virtual_class.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -89,18 +90,18 @@ using Fn3 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, s
 
 // The index of the player `key` (-1: none), through a probe CPlayerIndex.
 std::int32_t FindPlayer(VectorBase* players, lobby::SocketAddress* key) {
-    PlayerIndex probe;
+    msvc6::ObjectBytes<PlayerIndex> probe;
     std::int32_t found = -1;
-    probe.Construct(key);
+    probe->Construct(key);
     __try {
         std::uint32_t index = 0;
         if (players->length != 0) {
-            if (players->Find(&probe, kFindMode, &index) != 0) {
+            if (players->Find(probe.get(), kFindMode, &index) != 0) {
                 found = static_cast<std::int32_t>(index);
             }
         }
     } __finally {
-        probe.Destroy();
+        probe->Destroy();
     }
     return found;
 }
@@ -129,7 +130,7 @@ std::uint32_t CheckedIndexInlineResize(VectorBase* players, std::int32_t index) 
             (static_cast<PlayerIndex*>(block) + i)->Copy(static_cast<const PlayerIndex*>(players->data) + i);
         }
         for (std::int32_t i = 0; i < players->filled; ++i) {
-            framework::DestructorOf(static_cast<PlayerIndex*>(players->data) + i).DeletingDestructor(0);
+            static_cast<PlayerIndex*>(players->data)[i].~PlayerIndex();
         }
         msvc6::GameOperatorDelete(players->data);
         players->filled = keep;
@@ -163,13 +164,13 @@ void __fastcall Lobby_CLobbyProtocol_OnOpenConnection(lobby_protocol::LobbyProto
     const bool known =
         static_cast<std::uint8_t>(self->HasPlayer(key)) != 0;
     if (!known && static_cast<std::uint8_t>(accept) != 0) {
-        PlayerIndex probe;
-        probe.Construct(key);
+        msvc6::ObjectBytes<PlayerIndex> probe;
+        probe->Construct(key);
         __try {
             S3RE_CALL(kPlayerIndexInsertAt, watcom::LobbyPlayerIndexVector_InsertAt)(
-                players, nullptr, players->length, &probe);
+                players, nullptr, players->length, probe.get());
         } __finally {
-            probe.Destroy();
+            probe->Destroy();
         }
         const std::int32_t found = FindPlayer(players, key);
         const std::uint32_t index = watcom::CheckedIndex(players, found, [players] {
@@ -254,7 +255,7 @@ void Compare(test::Context& ctx, OnOpenConnectionFn ours, int cases) {
                     p->players.grow = 5;
                     for (std::int32_t i = 0; i < filled; ++i) {
                         auto* e = reinterpret_cast<PlayerIndex*>(test::scene::ScenePtr(kEntries + i * 12));
-                        e->vtable = vtables::kCPlayerIndex;
+                        msvc6::StoreVtableWord(e, vtables::kCPlayerIndex);
                         e->key = static_cast<std::uint32_t>(i) < count
                                      ? keys[i]
                                      : static_cast<lobby::SocketAddress*>(test::AnyPointer(99));

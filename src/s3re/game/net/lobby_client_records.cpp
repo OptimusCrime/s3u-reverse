@@ -249,15 +249,8 @@ S3RE_HOOK(0x005dc1e0, LobbyClient_CChatMessage_Construct, decltype(&LobbyClient_
 
 // Purpose: constructor of an empty chat message.
 s3re::game::lobby::ChatMessage* __fastcall LobbyClient_CChatMessage_Construct(ChatMessage* message, void* /*edx*/) {
-    message->unk04 = 0;
-    message->unk08 = 0;
     // The allocator byte: the top byte of ECX (read back from the pushed ECX).
-    message->text.allocator = msvc6::AllocatorByteFrom(message, msvc6::LeftoverByte::High);
-    message->text.ptr = nullptr;
-    message->text.len = 0;
-    message->text.res = 0;
-    message->vtable = vtables::kCChatMessage;
-    return message;
+    return ::new (message) ChatMessage(msvc6::AllocatorByteFrom(message, msvc6::LeftoverByte::High));
 }
 
 S3RE_HOOK(0x005dc4d0, LobbyClient_CChatMessage_GetUnk1c, decltype(&LobbyClient_CChatMessage_GetUnk1c), Original_LobbyClient_CChatMessage_GetUnk1c,

@@ -220,8 +220,8 @@ void __fastcall CLobbyDialog_OnClosePrivateChat(CLobbyDialog* self, void*, s3re:
     framework::CLock lock{};  // the local Win32::CLock (one pointer)
     lock.Lock(self->shared->GetLock());
     __try {
-        alignas(4) lobby::PrivateChat chat;
-        lobby::PrivateChat* const chatAddress = &chat;
+        msvc6::ObjectBytes<lobby::PrivateChat> chat;
+        lobby::PrivateChat* const chatAddress = chat.get();
         chatAddress->ConstructWithId(partner);
         __try {
             self->shared->lobby_client->ClosePrivateChat(chatAddress);

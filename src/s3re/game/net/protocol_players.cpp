@@ -53,6 +53,8 @@
 
 #include "watcom/isv_slist.h"
 #include "game/net/protocol_layout.h"
+#include "game/framework/virtuals.h"
+#include "game/graphics/gfx_records.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
@@ -60,6 +62,7 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/virtual_class.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "watcom/vector_base.h"
@@ -76,6 +79,8 @@
 namespace s3re::game {
 s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMAdjustConnectionTimeout_Construct(
     s3re::game::framework::CLMGeneric* self, void*, std::uint32_t value);                           // game/net/protocol_messages.cpp
+s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMOpenConnection_Construct(
+    s3re::game::framework::CLMGeneric* self, void*, std::uint32_t value);                           // game/net/protocol_messages.cpp
 void __fastcall Lobby_CPlayerProtocol_CheckIdle(lobby_protocol::PlayerProtocol* self, void* edx);  // game/net/protocol_lifetime.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
@@ -83,6 +88,10 @@ struct IsvSList;
 struct SLink;
 std::uint32_t __fastcall LobbyMessageVector_InsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
                                                      const ::s3re::game::framework::CLMGeneric* value);  // watcom/protocol_vectors.cpp
+std::uint32_t __fastcall LobbyMessageVector_BareResize(::s3re::watcom::VectorBase* self, void*,
+                                                       std::uint32_t n);  // watcom/protocol_vectors.cpp
+std::uint32_t __fastcall LobbyPlayerIndexVector_BareResize(::s3re::watcom::VectorBase* self, void*,
+                                                           std::uint32_t n);  // watcom/protocol_vectors.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -97,20 +106,6 @@ using lobby_protocol::PlayerProtocol;
 
 using lobby_protocol::LobbyProtocol;
 
-// The vector of 0x60b1c0 / 0x60b280 (+8 elements, +0xc allocated, +0x10
-// constructed).
-struct ResizableVector {
-    std::uint8_t unknown00[0x14];  // +0x00
-    std::uint32_t length;          // +0x14
-};
-static_assert(offsetof(ResizableVector, length) == 0x14);
-
-// The object of 0x609c10 (a skip list; +0x78 holds the key to remove).
-struct KeyedList {
-    std::uint8_t unknown00[0x78];  // +0x00
-    std::uint32_t removeKey;       // +0x78
-};
-static_assert(offsetof(KeyedList, removeKey) == 0x78);
 #pragma pack(pop)
 
 // The connection states (+0x278) the members here test (names from what
@@ -125,7 +120,6 @@ enum class ConnectionState : std::int32_t {
 
 constexpr std::uint32_t kDeleteFlag = 1;
 
-constexpr std::uintptr_t kGenericDestroy = 0x00602190;
 constexpr std::uintptr_t kAdjustTimeoutConstruct = 0x00603bc0;
 constexpr std::uintptr_t kSendQueueSend = 0x0060a420;
 constexpr std::uintptr_t kGetPlayer = 0x00609010;
@@ -135,33 +129,9 @@ constexpr std::uintptr_t kPlayerUpdate_606050 = 0x00606050;
 constexpr std::uintptr_t kPlayerReceive_605d90 = 0x00605d90;
 constexpr std::uintptr_t kHasPlayer = 0x00608ee0;
 constexpr std::uintptr_t kSkipListRemove = 0x0060be20;
-S3RE_CODE_CONSTANT std::uintptr_t kReallocate_60a1d0 = S3RE_CODE(0x0060a1d0, LobbyMessageVector_BareResize);
-S3RE_CODE_CONSTANT std::uintptr_t kReallocate_60a820 = S3RE_CODE(0x0060a820, LobbyPlayerIndexVector_BareResize);
+constexpr std::uintptr_t kReallocate_60a1d0 = 0x0060a1d0;
+constexpr std::uintptr_t kReallocate_60a820 = 0x0060a820;
 constexpr std::uintptr_t kIsvListBaseBfind = 0x0060b4b0;
-
-using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using This1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
-using This2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
-
-std::uint32_t Call(std::uintptr_t address, framework::CLMGeneric* self) {
-    return reinterpret_cast<ThisFn>(address)(self, nullptr);
-}
-
-std::uint32_t Call(std::uintptr_t address, void* self, std::uint32_t a) {
-    return reinterpret_cast<This1Fn>(address)(self, nullptr, a);
-}
-
-std::uint32_t Call(std::uintptr_t address, void* self, std::uint32_t a, std::uint32_t b) {
-    return reinterpret_cast<This2Fn>(address)(self, nullptr, a, b);
-}
-
-std::uint32_t Address(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-
-void* Pointer(std::uint32_t address) {
-    return reinterpret_cast<void*>(static_cast<std::uintptr_t>(address));
-}
 
 PlayerProtocol* Player(lobby_protocol::PlayerProtocol* self) {
     return self;
@@ -173,9 +143,9 @@ std::int32_t State(lobby_protocol::PlayerProtocol* self) {
 
 }  // namespace
 
-void* __fastcall Lobby_CTimeStamp_Now(void* self, void* edx);
-std::uint32_t __fastcall Lobby_CTimeStamp_Since(void* self, void* edx, std::uint32_t t);
-std::uint32_t __fastcall Lobby_CTimeStamp_Set(void* self, void* edx, std::uint32_t t);
+lobby_protocol::TimeStamp* __fastcall Lobby_CTimeStamp_Now(lobby_protocol::TimeStamp* self, void* edx);
+std::uint32_t __fastcall Lobby_CTimeStamp_Since(const lobby_protocol::TimeStamp* self, void* edx, std::uint32_t t);
+std::uint32_t __fastcall Lobby_CTimeStamp_Set(lobby_protocol::TimeStamp* self, void* edx, std::uint32_t t);
 s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMGeneric_CopyConstruct(s3re::game::framework::CLMGeneric* self, void* edx, const s3re::game::framework::CLMGeneric* other);
 void __fastcall Lobby_CPlayerProtocol_SetClosed(lobby_protocol::PlayerProtocol* self, void* edx);
 std::uint32_t __fastcall Lobby_CPlayerProtocol_IsClosedOrIdle(lobby_protocol::PlayerProtocol* self, void* edx);
@@ -194,35 +164,44 @@ void __fastcall Lobby_CLobbyProtocol_OnCloseConnection(lobby_protocol::LobbyProt
 void __fastcall Lobby_CLobbyProtocol_OnMinMissingAcknowledge(lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key,
                                                             s3re::game::framework::CLMGeneric* message);
 std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayerCount(lobby_protocol::LobbyProtocol* self, void* edx);
-void __fastcall Lobby_RemoveKey_609c10(void* self, void* edx, const std::uint32_t* key);
-void* __fastcall Lobby_MessageBlockNode_Construct(void* self, void* edx);
+void __fastcall Lobby_RemoveKey_609c10(lobby_protocol::CountDict* self, void* edx, const std::uint32_t* key);
+lobby_protocol::MessageBlockPair* __fastcall Lobby_MessageBlockNode_Construct(lobby_protocol::MessageBlockPair* self, void* edx);
 std::uint32_t __fastcall Lobby_MessageVector_Resize_60b1c0(s3re::watcom::VectorBase* self, void* edx, std::uint32_t x);
-std::uint32_t __fastcall Lobby_PlayerIndexVector_Resize_60b280(void* self, void* edx, std::uint32_t x);
+std::uint32_t __fastcall Lobby_PlayerIndexVector_Resize_60b280(s3re::watcom::VectorBase* self, void* edx, std::uint32_t x);
 std::uint32_t __fastcall WCIsvSListBase_Find(s3re::watcom::IsvSList* self, void* edx, std::uint32_t index);
 
 // --- a time stamp -------------------------------------------------------------
 
+// Purpose: Constructor of a time stamp with a given time (0x609900, shared
+// with other one-dword classes: GfxDword's under this type).
+lobby_protocol::TimeStamp* __fastcall Lobby_CTimeStamp_Construct(lobby_protocol::TimeStamp* self, void* /*edx*/,
+                                                                 std::uint32_t t) {
+    self->ms = t;
+    return self;
+}
+S3RE_FOLDED(0x00609900, GfxDword_Construct_609900, Lobby_CTimeStamp_Construct);
+
 S3RE_HOOK(0x00604410, Lobby_CTimeStamp_Now, decltype(&Lobby_CTimeStamp_Now), Original_Lobby_CTimeStamp_Now, Lobby_CTimeStamp_Now);
 
 // Purpose: Stamps an object with the current time (ms).
-void* __fastcall Lobby_CTimeStamp_Now(void* self, void* /*edx*/) {
+lobby_protocol::TimeStamp* __fastcall Lobby_CTimeStamp_Now(lobby_protocol::TimeStamp* self, void* /*edx*/) {
     const TimeGetTimeImport timeGetTimeImport = g_importTimeGetTime;
-    *static_cast<std::uint32_t*>(self) = timeGetTimeImport();
+    self->ms = timeGetTimeImport();
     return self;
 }
 
 S3RE_HOOK(0x00609910, Lobby_CTimeStamp_Since, decltype(&Lobby_CTimeStamp_Since), Original_Lobby_CTimeStamp_Since, Lobby_CTimeStamp_Since);
 
 // Purpose: The time between a stamp and an earlier time (ms).
-std::uint32_t __fastcall Lobby_CTimeStamp_Since(void* self, void* /*edx*/, std::uint32_t t) {
-    return *static_cast<const std::uint32_t*>(self) - t;
+std::uint32_t __fastcall Lobby_CTimeStamp_Since(const lobby_protocol::TimeStamp* self, void* /*edx*/, std::uint32_t t) {
+    return self->ms - t;
 }
 
 S3RE_HOOK(0x00609c30, Lobby_CTimeStamp_Set, decltype(&Lobby_CTimeStamp_Set), Original_Lobby_CTimeStamp_Set, Lobby_CTimeStamp_Set);
 
 // Purpose: Sets a time stamp.
-std::uint32_t __fastcall Lobby_CTimeStamp_Set(void* self, void* /*edx*/, std::uint32_t t) {
-    *static_cast<std::uint32_t*>(self) = t;
+std::uint32_t __fastcall Lobby_CTimeStamp_Set(lobby_protocol::TimeStamp* self, void* /*edx*/, std::uint32_t t) {
+    self->ms = t;
     return t;
 }
 
@@ -233,9 +212,17 @@ S3RE_HOOK(0x006045a0, Lobby_CLMGeneric_CopyConstruct, decltype(&Lobby_CLMGeneric
 
 // Purpose: Copy constructor of a protocol message.
 s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMGeneric_CopyConstruct(CLMGeneric* message, void* /*edx*/, const s3re::game::framework::CLMGeneric* other) {
-    message->block.Copy(&other->block);
-    message->vtable = vtables::kCLMGeneric;
+    msvc6::ConstructKeepingVtableWordOnThrow(message, [&] { ::new (message) CLMGeneric(*other); });
     return message;
+}
+
+framework::CLMGeneric::CLMGeneric(const CLMGeneric& other) {
+    S3RE_ORIGINAL_VTABLE(this, kCLMGeneric);  // the original stores it after the copy
+    block->Copy(other.block.get());
+}
+
+framework::CLMGeneric::CLMGeneric(BlockIsBuilt) {
+    S3RE_ORIGINAL_VTABLE(this, kCLMGeneric);
 }
 
 // --- CPlayerProtocol ----------------------------------------------------------
@@ -323,10 +310,10 @@ S3RE_HOOK(0x00606580, Lobby_CPlayerProtocol_AdjustConnectionTimeout,decltype(&Lo
 void __fastcall Lobby_CPlayerProtocol_AdjustConnectionTimeout(lobby_protocol::PlayerProtocol* self, void* /*edx*/,
                                                                       std::uint32_t value) {
     self->timeout = value;
-    CLMGeneric message;
-    S3RE_CALL(kAdjustTimeoutConstruct, Lobby_CLMAdjustConnectionTimeout_Construct)(&message, nullptr, value);
-    self->Send(&message);
-    message.Destroy();
+    msvc6::ObjectBytes<CLMGeneric> message;
+    S3RE_CALL(kAdjustTimeoutConstruct, Lobby_CLMAdjustConnectionTimeout_Construct)(message.get(), nullptr, value);
+    self->Send(message.get());
+    message->Destroy();
 }
 
 // --- CPlayerIndex -------------------------------------------------------------
@@ -336,14 +323,12 @@ S3RE_HOOK(0x00606950, Lobby_CPlayerIndex_Destroy, decltype(&Lobby_CPlayerIndex_D
 
 // Purpose: Destructor of a player index entry (deletes the object it owns).
 void __fastcall Lobby_CPlayerIndex_Destroy(lobby_protocol::PlayerIndex* self, void* /*edx*/) {
-    PlayerIndex* const entry = self;
-    entry->vtable = vtables::kCPlayerIndex;
-    if (entry->protocol == 0) {
-        return;
-    }
-    void* owned = entry->protocol;
-    const std::uint32_t deleter = **static_cast<std::uint32_t**>(owned);
-    reinterpret_cast<This1Fn>(static_cast<std::uintptr_t>(deleter))(owned, nullptr, kDeleteFlag);
+    self->PlayerIndex::~PlayerIndex();
+}
+
+lobby_protocol::PlayerIndex::~PlayerIndex() noexcept(false) {
+    S3RE_ORIGINAL_VTABLE(this, kCPlayerIndex);
+    delete protocol;
 }
 
 S3RE_HOOK(0x00606610, Lobby_CPlayerIndex_ScalarDeletingDestructor, decltype(&Lobby_CPlayerIndex_ScalarDeletingDestructor),
@@ -425,29 +410,38 @@ S3RE_HOOK(0x00609c10, Lobby_RemoveKey_609c10, decltype(&Lobby_RemoveKey_609c10),
 
 // Purpose: Removes a key from one of the protocol's skip lists (the key is
 // kept in the list object for the call).
-void __fastcall Lobby_RemoveKey_609c10(void* self, void* /*edx*/, const std::uint32_t* key) {
-    KeyedList* const list = static_cast<KeyedList*>(self);
-    list->removeKey = *key;
-    watcom::SkipListOf(self)->BaseRemove(&list->removeKey);
+void __fastcall Lobby_RemoveKey_609c10(lobby_protocol::CountDict* self, void* /*edx*/, const std::uint32_t* key) {
+    self->last.key = *key;
+    self->BaseRemove(&self->last.key);
 }
+
+// Purpose: The same for a dictionary of message blocks (the linker merged
+// the two).
+void __fastcall Lobby_MessageBlockDict_RemoveKey(lobby_protocol::BlockDict* self, void* /*edx*/, const std::uint32_t* key) {
+    self->last.key = *key;
+    self->BaseRemove(&self->last.key);
+}
+S3RE_FOLDED(0x00609c10, Lobby_RemoveKey_609c10, Lobby_MessageBlockDict_RemoveKey);
 
 S3RE_HOOK(0x00609f00, Lobby_MessageBlockNode_Construct, decltype(&Lobby_MessageBlockNode_Construct), Original_Lobby_MessageBlockNode_Construct,
           Lobby_MessageBlockNode_Construct);
 
 // Purpose: Constructor of a skip-list node holding a message block (the
 // key at +0 is left as it is).
-void* __fastcall Lobby_MessageBlockNode_Construct(void* self, void* /*edx*/) {
-    reinterpret_cast<framework::CLMMessageBlock*>(static_cast<std::uint8_t*>(self) + 4)->Construct(0, 0);
+lobby_protocol::MessageBlockPair* __fastcall Lobby_MessageBlockNode_Construct(lobby_protocol::MessageBlockPair* self, void* /*edx*/) {
+    self->value->Construct(0, 0);
     return self;
 }
 
 namespace {
 
-std::uint32_t ResizeVector(void* self, std::uintptr_t reallocate, std::uint32_t n) {
-    const std::uint32_t result = Call(reallocate, self, n);
-    ResizableVector* const vector = static_cast<ResizableVector*>(self);
-    if (result != 0 && vector->length > n) {
-        vector->length = n;
+// The library's resize: the reallocation, then the length cut to the new
+// size.
+std::uint32_t ResizeVector(watcom::VectorBase* self, decltype(&watcom::LobbyMessageVector_BareResize) reallocate,
+                           std::uint32_t n) {
+    const std::uint32_t result = reallocate(self, nullptr, n);
+    if (result != 0 && self->length > n) {
+        self->length = n;
     }
     return result;
 }
@@ -460,7 +454,7 @@ S3RE_HOOK(0x0060b1c0, Lobby_MessageVector_Resize_60b1c0, decltype(&Lobby_Message
 // Purpose: Resizes a vector of protocol messages (the length is cut to
 // the new size).
 std::uint32_t __fastcall Lobby_MessageVector_Resize_60b1c0(s3re::watcom::VectorBase* self, void* /*edx*/, std::uint32_t x) {
-    return ResizeVector(self, kReallocate_60a1d0, x);
+    return ResizeVector(self, S3RE_CALL(kReallocate_60a1d0, watcom::LobbyMessageVector_BareResize), x);
 }
 
 S3RE_HOOK(0x0060b280, Lobby_PlayerIndexVector_Resize_60b280, decltype(&Lobby_PlayerIndexVector_Resize_60b280), Original_Lobby_PlayerIndexVector_Resize_60b280,
@@ -468,19 +462,16 @@ S3RE_HOOK(0x0060b280, Lobby_PlayerIndexVector_Resize_60b280, decltype(&Lobby_Pla
 
 // Purpose: Resizes a vector of player index entries (the length is cut to
 // the new size).
-std::uint32_t __fastcall Lobby_PlayerIndexVector_Resize_60b280(void* self, void* /*edx*/, std::uint32_t x) {
-    return ResizeVector(self, kReallocate_60a820, x);
+std::uint32_t __fastcall Lobby_PlayerIndexVector_Resize_60b280(s3re::watcom::VectorBase* self, void* /*edx*/, std::uint32_t x) {
+    return ResizeVector(self, S3RE_CALL(kReallocate_60a820, watcom::LobbyPlayerIndexVector_BareResize), x);
 }
 
 S3RE_HOOK(0x0060b4e0, WCIsvSListBase_Find, decltype(&WCIsvSListBase_Find), Original_WCIsvSListBase_Find, WCIsvSListBase_Find);
 
 // Purpose: The element at an index of a Watcom intrusive list (0 if none).
 std::uint32_t __fastcall WCIsvSListBase_Find(watcom::IsvSList* self, void* /*edx*/, std::uint32_t index) {
-    const std::uint32_t node = Address(self->BeforeFind(index));
-    if (node == 0) {
-        return 0;
-    }
-    return *static_cast<const std::uint32_t*>(Pointer(node));
+    const watcom::SLink* const before = self->BeforeFind(index);
+    return before != nullptr ? static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(before->next)) : 0;
 }
 
 #if S3RE_WITH_TESTS
@@ -496,6 +487,18 @@ std::uint32_t __fastcall WCIsvSListBase_Find(watcom::IsvSList* self, void* /*edx
 // message (their address is a stack temporary).
 
 namespace {
+
+using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
+using This1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
+using This2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
+
+std::uint32_t Address(const void* p) {
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
+}
+
+void* Pointer(std::uint32_t address) {
+    return reinterpret_cast<void*>(static_cast<std::uintptr_t>(address));
+}
 
 struct Ops {
     ThisFn now;
@@ -526,8 +529,8 @@ struct Ops {
 
 Ops OriginalOps() {
     return {static_cast<ThisFn>(test::AnyFunction(Original_Lobby_CTimeStamp_Now)),
-            Original_Lobby_CTimeStamp_Since,
-            Original_Lobby_CTimeStamp_Set,
+            test::AnyFunction(Original_Lobby_CTimeStamp_Since),
+            test::AnyFunction(Original_Lobby_CTimeStamp_Set),
             test::AnyFunction(Original_Lobby_CLMGeneric_CopyConstruct),
             static_cast<ThisFn>(test::AnyFunction(Original_Lobby_CPlayerProtocol_SetClosed)),
             reinterpret_cast<ThisFn>(Original_Lobby_CPlayerProtocol_IsClosedOrIdle),
@@ -547,14 +550,14 @@ Ops OriginalOps() {
             test::AnyFunction(Original_Lobby_RemoveKey_609c10),
             static_cast<ThisFn>(test::AnyFunction(Original_Lobby_MessageBlockNode_Construct)),
             test::AnyFunction(Original_Lobby_MessageVector_Resize_60b1c0),
-            Original_Lobby_PlayerIndexVector_Resize_60b280,
+            test::AnyFunction(Original_Lobby_PlayerIndexVector_Resize_60b280),
             test::AnyFunction(Original_WCIsvSListBase_Find)};
 }
 
 Ops OurOps() {
     return {static_cast<ThisFn>(test::AnyFunction(&Lobby_CTimeStamp_Now)),
-            &Lobby_CTimeStamp_Since,
-            &Lobby_CTimeStamp_Set,
+            test::AnyFunction(&Lobby_CTimeStamp_Since),
+            test::AnyFunction(&Lobby_CTimeStamp_Set),
             test::AnyFunction(&Lobby_CLMGeneric_CopyConstruct),
             static_cast<ThisFn>(test::AnyFunction(&Lobby_CPlayerProtocol_SetClosed)),
             reinterpret_cast<ThisFn>(&Lobby_CPlayerProtocol_IsClosedOrIdle),
@@ -574,7 +577,7 @@ Ops OurOps() {
             test::AnyFunction(&Lobby_RemoveKey_609c10),
             static_cast<ThisFn>(test::AnyFunction(&Lobby_MessageBlockNode_Construct)),
             test::AnyFunction(&Lobby_MessageVector_Resize_60b1c0),
-            &Lobby_PlayerIndexVector_Resize_60b280,
+            test::AnyFunction(&Lobby_PlayerIndexVector_Resize_60b280),
             test::AnyFunction(&WCIsvSListBase_Find)};
 }
 
@@ -631,12 +634,12 @@ std::uint32_t RunOperation(const Ops& ops, int op, std::uint8_t* buffer, std::ui
             CLMGeneric* copy = reinterpret_cast<CLMGeneric*>(buffer);
             // Make the copy's buffer comparable: move its bytes into the
             // object buffer and free it.
-            const std::uint32_t used = copy->block.used;
-            std::uint8_t* data = copy->block.data;
+            const std::uint32_t used = copy->block->used;
+            std::uint8_t* data = copy->block->data;
             if (data != nullptr) {
                 std::memcpy(buffer + 0x40, data, used < 0x40 ? used : 0x40);  // noqa-style: buffer offsets and sizes
                 msvc6::GameOperatorDelete(data);
-                copy->block.data = nullptr;
+                copy->block->data = nullptr;
             }
             return r;
         }
@@ -664,10 +667,12 @@ std::uint32_t RunOperation(const Ops& ops, int op, std::uint8_t* buffer, std::ui
             const std::uint32_t r = Rel(ops.nodeConstruct(self, nullptr), buffer);
             // The node's message block: free its bytes (pointers differ).
             framework::CLMMessageBlock* block = reinterpret_cast<framework::CLMMessageBlock*>(buffer + 4);
-            if (block->block.data != nullptr) {
-                std::memcpy(buffer + 0x40, block->block.data, block->block.used < 0x40 ? block->block.used : 0x40);  // noqa-style: buffer offsets and sizes
-                msvc6::GameOperatorDelete(block->block.data);
-                block->block.data = nullptr;
+            if (block->block->data != nullptr) {
+                std::memcpy(
+                    buffer + 0x40, block->block->data,
+                    block->block->used < 0x40 ? block->block->used : 0x40);  // noqa-style: buffer offsets and sizes
+                msvc6::GameOperatorDelete(block->block->data);
+                block->block->data = nullptr;
             }
             return r;
         }
@@ -716,8 +721,8 @@ void CompareProtocolPlayers(test::Context& ctx, const Ops& candidate, int cases)
     };
     stubs.Install<2, kSendQueueSend>([&](game::CGameData*, std::uint32_t, const std::uint32_t* args) {
         const CLMGeneric* sent = static_cast<const CLMGeneric*>(Pointer(args[1]));
-        if (sent->block.data != nullptr && sent->block.used < 0x100) {  // noqa-style: buffer offsets and sizes
-            g_sentBytes->insert(g_sentBytes->end(), sent->block.data, sent->block.data + sent->block.used);
+        if (sent->block->data != nullptr && sent->block->used < 0x100) {  // noqa-style: buffer offsets and sizes
+            g_sentBytes->insert(g_sentBytes->end(), sent->block->data, sent->block->data + sent->block->used);
         } else {
             g_sentBytes->push_back(0xEE);
         }
@@ -773,8 +778,8 @@ void CompareProtocolPlayers(test::Context& ctx, const Ops& candidate, int cases)
         stubSeed = ctx.rng().Next32();
         // A real message: a CLMOpenConnection with a value (8 bytes, so its
         // dword payload can be read).
-        CLMGeneric message{};
-        Call(0x00603b60, &message, ctx.rng().Next32());
+        msvc6::ObjectBytes<CLMGeneric> message{};
+        S3RE_CALL(0x00603b60, Lobby_CLMOpenConnection_Construct)(message.get(), nullptr, ctx.rng().Next32());
         fakeTime = ctx.rng().Next32();
         OwnedLog ownedA, ownedB;
         ownedA.base = Address(bufferA.data());
@@ -790,11 +795,11 @@ void CompareProtocolPlayers(test::Context& ctx, const Ops& candidate, int cases)
         DWORD timeA = 0, timeB = 0;
         if (op == 0) {
             const DWORD before = static_cast<TimeGetTimeImport>(g_importTimeGetTime)();
-            ra = RunOperation(original, op, bufferA.data(), a, b, &message);
+            ra = RunOperation(original, op, bufferA.data(), a, b, message.get());
             timeA = *reinterpret_cast<DWORD*>(bufferA.data()) - before;
             std::memset(bufferA.data(), 0, 4);
         } else {
-            ra = RunOperation(original, op, bufferA.data(), a, b, &message);
+            ra = RunOperation(original, op, bufferA.data(), a, b, message.get());
         }
         std::vector<test::StubCall> callsA = stubs.Take();
 
@@ -804,16 +809,16 @@ void CompareProtocolPlayers(test::Context& ctx, const Ops& candidate, int cases)
         g_sentBytes = &sentB;
         if (op == 0) {
             const DWORD before = static_cast<TimeGetTimeImport>(g_importTimeGetTime)();
-            rb = RunOperation(candidate, op, bufferB.data(), a, b, &message);
+            rb = RunOperation(candidate, op, bufferB.data(), a, b, message.get());
             timeB = *reinterpret_cast<DWORD*>(bufferB.data()) - before;
             std::memset(bufferB.data(), 0, 4);
         } else {
-            rb = RunOperation(candidate, op, bufferB.data(), a, b, &message);
+            rb = RunOperation(candidate, op, bufferB.data(), a, b, message.get());
         }
         std::vector<test::StubCall> callsB = stubs.Take();
         g_ownedLog = nullptr;
         g_sentBytes = nullptr;
-        Call(kGenericDestroy, &message);
+        message->Destroy();
 
         // The stub calls of 0x60a420 carry a stack address (the message);
         // arguments that point into the buffer are compared relative to it.

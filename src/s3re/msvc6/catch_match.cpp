@@ -1,5 +1,6 @@
 #include "game/framework/virtuals.h"
 #include "msvc6/catch_match.h"
+#include "msvc6/exception_data.h"
 
 #include <cstring>
 
@@ -10,42 +11,30 @@ namespace {
 constexpr DWORD kCxxExceptionCode = 0xe06d7363;
 constexpr ULONG_PTR kCxxMagic = 0x19930520;
 
-#pragma pack(push, 4)
-struct CatchableType {
-    std::uint32_t properties;
-    const std::uint8_t* type;  // TypeDescriptor: vtable, spare, then the decorated name
-    std::int32_t mdisp, pdisp, vdisp;
-    std::int32_t size;
-    void* copy;
-};
-struct CatchableTypeArray {
-    std::int32_t count;
-    const CatchableType* types[1];
-};
-struct ThrowInfo {
-    std::uint32_t attributes;
-    void* unwind;
-    void* forward_compat;
-    const CatchableTypeArray* catchable;
-};
-#pragma pack(pop)
+// A game C++ exception's parameters: the thrown object and its throw info.
+void* ThrownObject(const EXCEPTION_RECORD* record) {
+    return reinterpret_cast<void*>(record->ExceptionInformation[1]);
+}
+const ThrowInfo* ThrowInfoOf(const EXCEPTION_RECORD* record) {
+    return reinterpret_cast<const ThrowInfo*>(record->ExceptionInformation[2]);
+}
 
 bool IsType(const CatchableType* type, std::uintptr_t descriptor, const char* name) {
     if (reinterpret_cast<std::uintptr_t>(type->type) == descriptor) {
         return true;
     }
-    return std::strcmp(reinterpret_cast<const char*>(type->type + 8), name) == 0;
+    return std::strcmp(type->type->name, name) == 0;
 }
 
 void* AdjustedPointer(const EXCEPTION_RECORD* record, const CatchableType* type) {
-    auto* thrown = *reinterpret_cast<std::uint8_t**>(record->ExceptionInformation[1]);
+    auto* thrown = *static_cast<std::uint8_t**>(ThrownObject(record));
     if (thrown == nullptr) {
         return nullptr;
     }
-    std::uint8_t* adjusted = thrown + type->mdisp;
-    if (type->pdisp >= 0) {
-        const auto* vbtable = *reinterpret_cast<std::uint8_t* const*>(thrown + type->pdisp);
-        adjusted += *reinterpret_cast<const std::int32_t*>(vbtable + type->vdisp) + type->pdisp;
+    std::uint8_t* adjusted = thrown + type->where.mdisp;
+    if (type->where.pdisp >= 0) {
+        const auto* vbtable = *reinterpret_cast<std::uint8_t* const*>(thrown + type->where.pdisp);
+        adjusted += *reinterpret_cast<const std::int32_t*>(vbtable + type->where.vdisp) + type->where.pdisp;
     }
     return adjusted;
 }
@@ -57,8 +46,7 @@ CatchMatch MatchPointerCatch(const EXCEPTION_RECORD* record, std::uintptr_t desc
         record->ExceptionInformation[0] != kCxxMagic || record->ExceptionInformation[2] == 0) {
         return {};
     }
-    const auto* info = reinterpret_cast<const ThrowInfo*>(record->ExceptionInformation[2]);
-    const CatchableTypeArray* types = info->catchable;
+    const CatchableTypeArray* types = ThrowInfoOf(record)->catchable;
     for (std::int32_t i = 0; i < types->count; ++i) {
         if (IsType(types->types[i], descriptor, decoratedName)) {
             return {true, AdjustedPointer(record, types->types[i])};
@@ -80,8 +68,7 @@ bool SaveForRethrow(const EXCEPTION_POINTERS* info, SavedException* out) {
     out->saved = false;
     if (record->ExceptionCode == kCxxExceptionCode && record->NumberParameters >= 3 &&
         record->ExceptionInformation[0] == kCxxMagic && record->ExceptionInformation[2] != 0) {
-        const auto* info2 = reinterpret_cast<const ThrowInfo*>(record->ExceptionInformation[2]);
-        const CatchableTypeArray* types = info2->catchable;
+        const CatchableTypeArray* types = ThrowInfoOf(record)->catchable;
         if (types == nullptr || types->count < 1) {
             return false;
         }
@@ -89,7 +76,7 @@ bool SaveForRethrow(const EXCEPTION_POINTERS* info, SavedException* out) {
         if (size < 0 || static_cast<std::size_t>(size) > kRethrowObjectBytes) {
             return false;
         }
-        std::memcpy(out->object, reinterpret_cast<const void*>(record->ExceptionInformation[1]),
+        std::memcpy(out->object, ThrownObject(record),
                     static_cast<std::size_t>(size));
         out->record.ExceptionInformation[1] = reinterpret_cast<ULONG_PTR>(out->object);
     }

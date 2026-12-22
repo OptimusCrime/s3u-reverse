@@ -236,14 +236,17 @@ S3RE_HOOK(0x00601470, Lobby_CLMMessageBlock_Copy, decltype(&Lobby_CLMMessageBloc
 // Purpose: Copy constructor of a protocol message block (its bytes and
 // four fields).
 s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_Copy(framework::CLMMessageBlock* self, void* /*edx*/, const s3re::game::framework::CLMMessageBlock* other) {
-    const CLMMessageBlock* const from = other;
-    Lobby_MemoryBlock_Copy(&self->block, nullptr, &from->block);
-    self->key = from->key;
-    self->firstSent = from->firstSent;
-    self->resendAt = from->resendAt;
-    self->resends = from->resends;
-    self->vtable = vtables::kCLMMessageBlock;
+    msvc6::ConstructKeepingVtableWordOnThrow(self, [&] { ::new (self) CLMMessageBlock(*other); });
     return self;
+}
+
+framework::CLMMessageBlock::CLMMessageBlock(const CLMMessageBlock& other) {
+    S3RE_ORIGINAL_VTABLE(this, kCLMMessageBlock);  // the original stores it last
+    Lobby_MemoryBlock_Copy(block.get(), nullptr, other.block.get());
+    key = other.key;
+    firstSent = other.firstSent;
+    resendAt = other.resendAt;
+    resends = other.resends;
 }
 
 using ScaleFn = decltype(&Lobby_ScaleBy4_44c450);
@@ -584,13 +587,13 @@ void CompareSmall(test::Context& ctx, const Functions& candidate, int cases) {
                     auto* data = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(used + 1));
                     ctx.rng().Fill(data, used + 1);
                     static_assert(sizeof(source) >= sizeof(CLMMessageBlock));
-                    As<CLMMessageBlock>(source)->block.data = data;
-                    As<CLMMessageBlock>(source)->block.used = used;
+                    As<CLMMessageBlock>(source)->block->data = data;
+                    As<CLMMessageBlock>(source)->block->used = used;
                     ra = original.messageBlockCopy(p.a, nullptr, Address(source)) == Address(p.a);
                     rb = candidate.messageBlockCopy(p.b, nullptr, Address(source)) == Address(p.b);
-                    blockA = Address(As<CLMMessageBlock>(p.a)->block.data);
-                    blockB = Address(As<CLMMessageBlock>(p.b)->block.data);
-                    As<CLMMessageBlock>(p.a)->block.data = As<CLMMessageBlock>(p.b)->block.data = nullptr;
+                    blockA = Address(As<CLMMessageBlock>(p.a)->block->data);
+                    blockB = Address(As<CLMMessageBlock>(p.b)->block->data);
+                    As<CLMMessageBlock>(p.a)->block->data = As<CLMMessageBlock>(p.b)->block->data = nullptr;
                     if (blockA != 0 && blockB != 0) {
                         compareResult &= S3RE_EXPECT_MEM_EQ(reinterpret_cast<void*>(blockA),
                                                             reinterpret_cast<void*>(blockB), used);

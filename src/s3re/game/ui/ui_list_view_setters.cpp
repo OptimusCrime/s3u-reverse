@@ -524,14 +524,14 @@ std::uint32_t Effect(const kit::Call& call, const std::uint32_t*) {
 std::uint32_t __fastcall IterStub(watcom::SkipListIterBase* iter, void*) {
     auto* it = iter;
     const auto base = static_cast<std::uint32_t>(kit::Current().base);
-    const std::uint32_t values[3] = {it->vtable, Address(it->dictionary), it->current};
+    const std::uint32_t values[3] = {it->vtable, Address(it->dictionary), Address(it->current)};
     kit::Record(kIterIncrement, 0, values, 3);
     const std::uint32_t step = it->unk04++;
     if (step >= *reinterpret_cast<const std::uint32_t*>(base + kNodeCount)) {
-        it->current = 0;
+        it->current = nullptr;
         return 0;
     }
-    it->current = base + static_cast<std::uint32_t>(kNodes + 0x10 * step + 8);
+    it->current = reinterpret_cast<watcom::SkipLinks*>(kit::Current().base + kNodes + 0x10 * step + 8);
     return 1;
 }
 

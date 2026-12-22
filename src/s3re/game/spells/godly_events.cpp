@@ -82,9 +82,10 @@ void __fastcall CGameData_PayForSpell(CGameData* world, void*, std::uint32_t pla
         ++slot;
     }
     // Slot 8 is the dword after spell_mana (Player::promotion_cost), as in the original.
-    auto& needed = reinterpret_cast<std::uint32_t*>(record.spell_mana)[slot];
+    std::int32_t& cost = slot < kSpellSlots ? record.spell_mana[slot] : record.promotion_cost;
+    const auto needed = static_cast<std::uint32_t>(cost);
     record.mana = static_cast<std::int32_t>(static_cast<std::uint32_t>(record.mana) - needed);
-    needed = ((needed - 1) >> 2) + 1 + needed;
+    cost = static_cast<std::int32_t>(((needed - 1) >> 2) + 1 + needed);
 }
 
 using PayFn = decltype(&CGameData_PayForSpell);

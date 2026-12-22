@@ -36,8 +36,6 @@
 
 namespace s3re::game {
 
-struct CNetThread;  // opaque
-
 namespace net {
 struct NetThread;
 }  // namespace net
@@ -46,9 +44,9 @@ std::uint32_t __fastcall CNetThread_OnNetAnnounce(net::NetThread* self, void* ed
 
 namespace {
 
-using OnNetAnnounceFn = std::uint32_t(__fastcall*)(CNetThread* self, void* edx, const std::uint8_t* packet);
+using OnNetAnnounceFn = std::uint32_t(__fastcall*)(net::NetThread* self, void* edx, const std::uint8_t* packet);
 
-std::uint32_t __fastcall Hooked_CNetThread_OnNetAnnounce(CNetThread* self, void* edx,
+std::uint32_t __fastcall Hooked_CNetThread_OnNetAnnounce(net::NetThread* self, void* edx,
                                                          const std::uint8_t* packet);
 
 S3RE_HOOK_ALWAYS(0x0046cbd0, CNetThread_OnNetAnnounce, OnNetAnnounceFn,
@@ -77,25 +75,26 @@ bool LogCommands() {
     return value;
 }
 
-std::uint32_t __fastcall Hooked_CNetThread_OnNetAnnounce(CNetThread* self, void* edx,
+std::uint32_t __fastcall Hooked_CNetThread_OnNetAnnounce(net::NetThread* self, void* edx,
                                                          const std::uint8_t* packet) {
     if (LogCommands()) {
-        const auto* header = reinterpret_cast<const AnnounceHeader*>(packet);
-        const unsigned size = header->size;
+        AnnounceHeader header;
+        std::memcpy(&header, packet, sizeof(header));
+        const unsigned size = header.size;
         char payload[3 * 256 + 1] = {};
         for (unsigned i = sizeof(AnnounceHeader); i < size; ++i) {
             std::snprintf(payload + (i - sizeof(AnnounceHeader)) * 2, 3, "%02x", packet[i]);
         }
-        const std::uint32_t step = header->executeStep;
+        const std::uint32_t step = header.executeStep;
         S3RE_LOG("announce tick=%u from=%p cmd=%02x size=%u b3=%u player=%u seq=%u step=%u payload=%s",
                  static_cast<std::uint32_t>(game::g_gameTick),
-                 _ReturnAddress(), header->command, size, header->unk03, header->player,
-                 header->sequence, step, payload);
+                 _ReturnAddress(), header.command, size, header.unk03, header.player,
+                 header.sequence, step, payload);
     }
     if (hooks::OriginalMode()) {
         return Original_CNetThread_OnNetAnnounce(self, edx, packet);
     }
-    return CNetThread_OnNetAnnounce(reinterpret_cast<net::NetThread*>(self), edx, packet);
+    return CNetThread_OnNetAnnounce(self, edx, packet);
 }
 
 }  // namespace

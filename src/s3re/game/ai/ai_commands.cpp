@@ -522,10 +522,8 @@ std::uint32_t __fastcall AI_SendMoveGroup(AiCommandSender* self, void* /*edx*/, 
     }
     if ((&census.group_defending[0][0])[index] != 0) {
         const layout::Settler& first = world->settlers[(&world->active_settlers[0][0][0])[index * 100]];
-        using CountFn = std::int32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t x, std::uint32_t y,
-                                                  std::uint32_t distance, std::uint32_t player);
-        const auto search = reinterpret_cast<std::uintptr_t>(&g_aiEnemySearch.get());
-        const std::int32_t bowmen = S3RE_CALL(kCountEnemyBowmen, AI_CountEnemyBowmenOnTerritoryNear)(reinterpret_cast<void*>(search), nullptr, first.x, first.y, kGuardDistance, player);
+        const std::int32_t bowmen = S3RE_CALL(kCountEnemyBowmen, AI_CountEnemyBowmenOnTerritoryNear)(
+            &g_aiEnemySearch.get(), nullptr, first.x, first.y, kGuardDistance, player);
         if (bowmen > 0) {
             return static_cast<std::uint32_t>(bowmen);
         }

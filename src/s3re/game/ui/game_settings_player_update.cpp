@@ -78,6 +78,7 @@
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/virtual_class.h"
 #include "test/difftest.h"
 #include "watcom/vector_base.h"
 
@@ -270,8 +271,8 @@ std::uint8_t __fastcall GameSettings_AddNetPlayer(GameSettings* self, void*, s3r
         std::uint32_t size = kPlayerDataBytes;
         alignas(4) std::uint8_t data[kPlayerDataBytes];
         player->Virtual().GetPlayerData(data, &size, 0);
-        framework::CLMGeneric message;  // Dirk::priv::CLMPlayerdata (a Lobby::CLMGeneric)
-        S3RE_CALL(kPlayerdataConstruct, CLMPlayerdata_ConstructFromData)(&message, nullptr, data, size);
+        msvc6::ObjectBytes<framework::CLMGeneric> message;  // Dirk::priv::CLMPlayerdata (a Lobby::CLMGeneric)
+        S3RE_CALL(kPlayerdataConstruct, CLMPlayerdata_ConstructFromData)(message.get(), nullptr, data, size);
         const std::uint32_t freeId = self->LowestFreeNetId();
         auto setupField = [self](auto getter, std::uint32_t i) {
             const std::int32_t checked = S3RE_CALL(kIndexCheck, PlayerVector_Index)(
@@ -293,7 +294,7 @@ std::uint8_t __fastcall GameSettings_AddNetPlayer(GameSettings* self, void*, s3r
         } else if (self->by_clan != 0) {
             const std::uint32_t team = self
                                            ->FindTeamForClan(S3RE_CALL(kClanPack, CLMPlayerdata_ClanPack)(
-                                               &message, nullptr));
+                                               message.get(), nullptr));
             for (; i < self->player_setups.length; ++i) {
                 if (setupField(typeOf, i) == kTypeOpen && setupField(partyOf, i) == team) {
                     break;
@@ -304,7 +305,7 @@ std::uint8_t __fastcall GameSettings_AddNetPlayer(GameSettings* self, void*, s3r
                 const std::int32_t checked = S3RE_CALL(kTeamIndexCheck, TeamVector_Index)(
                     &self->teams, nullptr, static_cast<std::int32_t>(party));
                 CTeam* const teamAddress = self->teams.Elements() + checked;
-                teamAddress->CheckClans(S3RE_CALL(kClanPack, CLMPlayerdata_ClanPack)(&message, nullptr));
+                teamAddress->CheckClans(S3RE_CALL(kClanPack, CLMPlayerdata_ClanPack)(message.get(), nullptr));
             }
         } else {
             for (; i < self->player_setups.length; ++i) {
@@ -327,7 +328,7 @@ std::uint8_t __fastcall GameSettings_AddNetPlayer(GameSettings* self, void*, s3r
             S3RE_CALL(kLogSlot, DirkPlayer_LogSlot)(
                 InlinedVectorAtResize<true>(Setups(self), static_cast<std::int32_t>(j), S3RE_CALL(kPlayerResize, PlayerVector_Resize)), nullptr);
         }
-        message.Destroy();
+        message->Destroy();
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
             lock.Unlock();

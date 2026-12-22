@@ -73,10 +73,10 @@ void StartChat(CLobbyDialog* self) {
     WithSharedLock(self->shared, [&] {
         msvc6::ObjectBytes<Player> player;
         player->ConstructWithId(self->selected);
-        Group group;
-        const Group* const got = self->shared->lobby_manager->GetStateGroup(&group, 0);
+        msvc6::ObjectBytes<Group> group;
+        const Group* const got = self->shared->lobby_manager->GetStateGroup(group.get(), 0);
         self->shared->lobby_client->OpenPrivateChat(got, player.get(), 0);
-        group.Destroy();
+        group->Destroy();
         player->Destroy();
         self->OpenPrivateChat(self->selected, 0);
     });

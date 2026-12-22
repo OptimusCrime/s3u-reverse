@@ -57,21 +57,21 @@ using Generic = framework::CLMGeneric;
 using Block = framework::CLMMessageBlock;
 
 struct Message {
-    Generic object{};
-    ~Message() { object.Destroy(); }
+    msvc6::ObjectBytes<Generic> object{};
+    ~Message() { object->Destroy(); }
 };
 
 struct BlockObject {
-    Block object{};
+    msvc6::ObjectBytes<Block> object{};
     explicit BlockObject(std::uint32_t messageId) {
-        object.Construct(0, messageId);
+        object->Construct(0, messageId);
     }
-    ~BlockObject() { object.Destroy(); }
+    ~BlockObject() { object->Destroy(); }
     void Append(Message& m) {
-        object.AppendMessage(&m.object);
+        object->AppendMessage(m.object.get());
     }
     void AppendId(std::uint32_t id) {
-        object.AppendMessageId(id);
+        object->AppendMessageId(id);
     }
     static std::uintptr_t Addr(const void* p) { return reinterpret_cast<std::uintptr_t>(p); }
 };
@@ -85,10 +85,10 @@ msvc6::String Text(const char* s) {
 }
 
 bool SameBytes(test::Context& ctx, const char* what, const Block& block, const std::uint8_t* want, std::uint32_t size) {
-    const std::uint32_t used = block.block.used;
+    const std::uint32_t used = block.block->used;
     bool same = S3RE_EXPECT_EQ(used, size);
     if (same) {
-        same = S3RE_EXPECT_MEM_EQ(reinterpret_cast<const std::uint8_t*>(block.block.data), want, size);
+        same = S3RE_EXPECT_MEM_EQ(reinterpret_cast<const std::uint8_t*>(block.block->data), want, size);
     }
     if (!same) {
         ctx.Fail(__FILE__, __LINE__, "  %s", what);
@@ -141,38 +141,38 @@ S3RE_TEST(LobbyServer_ReferenceBytes) {
     {
         BlockObject block(1);
         Message open, check;
-        S3RE_CALL(kOpenConnection, Lobby_CLMOpenConnection_Construct)(&open.object, nullptr, 42);
-        S3RE_CALL(kCheckFileVersion, Lobby_CLMCheckFileVersion_Construct)(&check.object, nullptr, 271, 1, 2);
+        S3RE_CALL(kOpenConnection, Lobby_CLMOpenConnection_Construct)(open.object.get(), nullptr, 42);
+        S3RE_CALL(kCheckFileVersion, Lobby_CLMCheckFileVersion_Construct)(check.object.get(), nullptr, 271, 1, 2);
         block.Append(open);
         block.Append(check);
-        SameBytes(ctx, "index block 1", block.object, kIndexOpen, sizeof(kIndexOpen));
+        SameBytes(ctx, "index block 1", *block.object, kIndexOpen, sizeof(kIndexOpen));
     }
     {
         BlockObject block(2);
         Message request;
-        S3RE_CALL(kGetLobbyServerList, Lobby_CLMGetLobbyServerList_Construct)(&request.object, nullptr);
+        S3RE_CALL(kGetLobbyServerList, Lobby_CLMGetLobbyServerList_Construct)(request.object.get(), nullptr);
         block.Append(request);
-        SameBytes(ctx, "server list request", block.object, kGetServers, sizeof(kGetServers));
+        SameBytes(ctx, "server list request", *block.object, kGetServers, sizeof(kGetServers));
     }
     {
         BlockObject block(3);
         Message close;
-        S3RE_CALL(kCloseConnection, Lobby_CLMCloseConnection_Construct)(&close.object, nullptr);
+        S3RE_CALL(kCloseConnection, Lobby_CLMCloseConnection_Construct)(close.object.get(), nullptr);
         block.Append(close);
-        SameBytes(ctx, "close", block.object, kClose, sizeof(kClose));
+        SameBytes(ctx, "close", *block.object, kClose, sizeof(kClose));
     }
     {
         BlockObject block(0);
         block.AppendId(3);
         Message acks, minMissing;
-        S3RE_CALL(kAcknowledge, Lobby_CLMAcknowledgeMessages_Construct)(&acks.object, nullptr);
-        acks.object.WriteDword(1);
-        acks.object.WriteDword(2);
-        S3RE_CALL(kMinMissing, Lobby_CLMMinMissingAcknowledge_Construct)(&minMissing.object, nullptr, 0);
-        minMissing.object.WriteDword(4);
+        S3RE_CALL(kAcknowledge, Lobby_CLMAcknowledgeMessages_Construct)(acks.object.get(), nullptr);
+        acks.object->WriteDword(1);
+        acks.object->WriteDword(2);
+        S3RE_CALL(kMinMissing, Lobby_CLMMinMissingAcknowledge_Construct)(minMissing.object.get(), nullptr, 0);
+        minMissing.object->WriteDword(4);
         block.Append(acks);
         block.Append(minMissing);
-        SameBytes(ctx, "acknowledgements", block.object, kAcks, sizeof(kAcks));
+        SameBytes(ctx, "acknowledgements", *block.object, kAcks, sizeof(kAcks));
     }
     {
         BlockObject block(1);
@@ -180,18 +180,18 @@ S3RE_TEST(LobbyServer_ReferenceBytes) {
         msvc6::String name = Text("Tester");
         msvc6::String password = Text("pw");
         msvc6::String serial = Text("0000");
-        S3RE_CALL(kOpenConnection, Lobby_CLMOpenConnection_Construct)(&open.object, nullptr, 43);
-        S3RE_CALL(kLogonConstruct, Lobby_CLMLogon_Construct)(&logon.object, nullptr, &name, &password, 5, &serial);
+        S3RE_CALL(kOpenConnection, Lobby_CLMOpenConnection_Construct)(open.object.get(), nullptr, 43);
+        S3RE_CALL(kLogonConstruct, Lobby_CLMLogon_Construct)(logon.object.get(), nullptr, &name, &password, 5, &serial);
         block.Append(open);
         block.Append(logon);
-        SameBytes(ctx, "lobby block 1", block.object, kLogonBlock, sizeof(kLogonBlock));
+        SameBytes(ctx, "lobby block 1", *block.object, kLogonBlock, sizeof(kLogonBlock));
     }
     {
         BlockObject block(0);
         Message result;
-        S3RE_CALL(kResult, Lobby_CLMResult_Construct)(&result.object, nullptr, 9, 0);
+        S3RE_CALL(kResult, Lobby_CLMResult_Construct)(result.object.get(), nullptr, 9, 0);
         block.Append(result);
-        SameBytes(ctx, "result", block.object, kResult9, sizeof(kResult9));
+        SameBytes(ctx, "result", *block.object, kResult9, sizeof(kResult9));
     }
 }
 #endif  // S3RE_WITH_TESTS

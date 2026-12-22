@@ -88,10 +88,6 @@ const CMemoryBlock* Block(const void* self) {
     return static_cast<const CMemoryBlock*>(self);
 }
 
-CLMGeneric* Generic(framework::CLMGeneric* self) {
-    return self;
-}
-
 const CLMGeneric* Generic(const void* self) {
     return static_cast<const CLMGeneric*>(self);
 }
@@ -254,12 +250,15 @@ S3RE_HOOK(0x00600e40, Lobby_MemoryBlock_Copy, decltype(&Lobby_MemoryBlock_Copy),
 
 // Purpose: Copy constructor of a protocol buffer.
 s3re::game::framework::CMemoryBlock* __fastcall Lobby_MemoryBlock_Copy(framework::CMemoryBlock* self, void* /*edx*/, const s3re::game::framework::CMemoryBlock* other) {
-    self->data = nullptr;
-    self->reserved = 0;
-    self->used = 0;
-    self->vtable = vtables::kCMemoryBlock;
-    Lobby_MemoryBlock_Append(self, nullptr, other);
-    return self;
+    return ::new (self) CMemoryBlock(*other);
+}
+
+framework::CMemoryBlock::CMemoryBlock(const CMemoryBlock& other) {
+    S3RE_ORIGINAL_VTABLE(this, kCMemoryBlock);
+    data = nullptr;
+    reserved = 0;
+    used = 0;
+    Lobby_MemoryBlock_Append(this, nullptr, &other);
 }
 
 S3RE_HOOK(0x00600e70, Lobby_MemoryBlock_Destroy,decltype(&Lobby_MemoryBlock_Destroy), Original_Lobby_MemoryBlock_Destroy,
@@ -267,8 +266,12 @@ S3RE_HOOK(0x00600e70, Lobby_MemoryBlock_Destroy,decltype(&Lobby_MemoryBlock_Dest
 
 // Purpose: Destructor of a protocol buffer (frees its data).
 void __fastcall Lobby_MemoryBlock_Destroy(s3re::game::framework::CMemoryBlock* self, void* /*edx*/) {
-    Block(self)->vtable = vtables::kCMemoryBlock;
-    Lobby_FreeBlock_601250(self, nullptr);
+    self->CMemoryBlock::~CMemoryBlock();
+}
+
+framework::CMemoryBlock::~CMemoryBlock() noexcept(false) {
+    S3RE_ORIGINAL_VTABLE(this, kCMemoryBlock);
+    Lobby_FreeBlock_601250(this, nullptr);
 }
 
 S3RE_HOOK(0x00603270, Lobby_CLMGeneric_SetHeader,decltype(&Lobby_CLMGeneric_SetHeader), Original_Lobby_CLMGeneric_SetHeader,
@@ -277,7 +280,7 @@ S3RE_HOOK(0x00603270, Lobby_CLMGeneric_SetHeader,decltype(&Lobby_CLMGeneric_SetH
 // Purpose: Writes a protocol message's header dword (message id and size)
 // at the start of its bytes.
 void __fastcall Lobby_CLMGeneric_SetHeader(framework::CLMGeneric* self, void* /*edx*/, std::uint32_t header) {
-    framework::CMemoryBlock* block = &self->block;
+    framework::CMemoryBlock* block = self->block.get();
     if (Lobby_MemoryBlock_Size(block, nullptr) == 0) {
         Lobby_MemoryBlock_AppendBytes(block, nullptr, &header, 4);
         return;
@@ -294,26 +297,33 @@ S3RE_HOOK(0x00601e80, Lobby_CLMGeneric_Construct, OneArgFn, Original_Lobby_CLMGe
 // Purpose: Constructor of a protocol message with the given message id and
 // an empty body (header only).
 std::uint32_t __fastcall Lobby_CLMGeneric_Construct(s3re::game::framework::CLMGeneric* self, void* /*edx*/, std::uint32_t id) {
-    Lobby_CMemoryBlock_Construct(&Generic(self)->block, nullptr);
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(::new (self) CLMGeneric(id)));
+}
+
+framework::CLMGeneric::CLMGeneric(std::uint32_t id) {
+    S3RE_ORIGINAL_VTABLE(this, kCLMGeneric);
+    Lobby_CMemoryBlock_Construct(block.get(), nullptr);
     const std::uint32_t header = (id & 0xFFu) | (4u << 16);
-    Generic(self)->vtable = vtables::kCLMGeneric;
-    Lobby_CLMGeneric_SetHeader(self, nullptr, header);
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
+    Lobby_CLMGeneric_SetHeader(this, nullptr, header);
 }
 
 S3RE_HOOK(0x006027d0, Lobby_CLMGeneric_Equal, decltype(&Lobby_CLMGeneric_Equal), Original_Lobby_CLMGeneric_Equal, Lobby_CLMGeneric_Equal);
 
 // Purpose: Compares two protocol messages byte by byte.
 std::uint32_t __fastcall Lobby_CLMGeneric_Equal(framework::CLMGeneric* self, void* /*edx*/, const void* other) {
-    return Lobby_MemoryBlock_Equal(&self->block, nullptr, &Generic(other)->block);
+    return Lobby_MemoryBlock_Equal(self->block.get(), nullptr, Generic(other)->block.get());
 }
 
 S3RE_HOOK(0x00602190, Lobby_CLMGeneric_Destroy, decltype(&Lobby_CLMGeneric_Destroy), Original_Lobby_CLMGeneric_Destroy, Lobby_CLMGeneric_Destroy);
 
 // Purpose: Destructor of a protocol message.
 void __fastcall Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
-    Generic(self)->vtable = vtables::kCLMGeneric;
-    Lobby_MemoryBlock_Destroy(&Generic(self)->block, nullptr);
+    self->CLMGeneric::~CLMGeneric();
+}
+
+framework::CLMGeneric::~CLMGeneric() noexcept(false) {
+    S3RE_ORIGINAL_VTABLE(this, kCLMGeneric);
+    Lobby_MemoryBlock_Destroy(block.get(), nullptr);
 }
 
 #if S3RE_WITH_TESTS

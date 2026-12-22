@@ -84,7 +84,7 @@ std::uint32_t __fastcall GameSettings_ApplySlotInfo(GameSettings* self, void*, S
 const s3re::game::net::SyncInfoNode* __fastcall Net_IsvListFirst0c(const s3re::watcom::SkipListIterBase* self, void*);        // game/net/net_small.cpp
 std::uint32_t __fastcall NetSession_SetPair_5bd200(void* self, void*, std::uint32_t a,
                                                    std::uint32_t b);  // game/framework/framework_helpers.cpp
-std::uint32_t __fastcall Lobby_DwordVector_RemoveAt_60b1e0(void* self, void*,
+std::uint32_t __fastcall Lobby_DwordVector_RemoveAt_60b1e0(s3re::watcom::VectorBase* self, void*,
                                                            std::uint32_t index);  // game/net/protocol_lists.cpp
 }  // namespace s3re::game
 
@@ -129,20 +129,14 @@ struct SyncInfo {
     std::uint32_t flags;
     std::uint32_t time;
 };
-struct SettingsRecord {  // the 24 bytes passed by value
-    std::uint32_t words[6];
-};
 #pragma pack(pop)
 
 using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c);
-using SetPlayerFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, SettingsRecord record,
-                                               framework::CPlayer* player, std::uint32_t local);
 
 std::uint32_t Find(VectorBase* vector, const void* value, std::uint32_t mode, std::uint32_t* pos) {
     return vector->Find(value, mode, pos);
 }
-std::uint32_t Settings() { return static_cast<std::uint32_t>(g_gameSettings.address()); }
 
 // find (mode 3) on a non-empty vector, then insertAt.
 void InsertSorted(VectorBase* vector, const std::uint32_t* value) {
@@ -212,7 +206,7 @@ void __fastcall CNetSession_SyncPlayerList(net::NetSession* self, void*, const s
     std::uint32_t id = 0;  // the stale local (see the header)
     // The count is read again before each record.
     for (std::int32_t n = 0;
-         n < static_cast<std::int32_t>((reinterpret_cast<DirkPlayer*>(Settings()))->RequestedRace());
+         n < static_cast<std::int32_t>(g_gameSettings->PlayerCount());
          ++n) {
         const std::uint8_t* const entry = records + static_cast<std::uint32_t>(n) * kRecordBytes + 4;
         std::memcpy(&id, entry, sizeof(id));
@@ -234,10 +228,10 @@ void __fastcall CNetSession_SyncPlayerList(net::NetSession* self, void*, const s
                 AddSync(self, id, kSyncAdd, g_importTimeGetTime.get()());
             }
         }
-        SettingsRecord record;
+        SlotInfo record;
         std::memcpy(&record, entry, sizeof(record));
-        S3RE_CALL_AS(kSettingsSetPlayer, GameSettings_ApplySlotInfo, SetPlayerFn)(
-            Settings(), nullptr, record, player, player == self->local_player ? 1 : 0);
+        S3RE_CALL(kSettingsSetPlayer, GameSettings_ApplySlotInfo)(
+            &g_gameSettings.get(), nullptr, record, player, player == self->local_player ? 1 : 0);
     }
     for (std::uint32_t i = 0; i < gone.length; ++i) {
         if (SyncHas(self, id)) {
@@ -340,10 +334,12 @@ std::uint32_t __fastcall InsertStub(std::uint32_t self, void*, std::uint32_t inf
     const std::uint32_t args[3] = {sync->id, sync->flags, sync->time};
     return kit::Record(kListInsert, self, args, 3, false);
 }
-std::uint32_t __fastcall SetPlayerStub(std::uint32_t self, void*, SettingsRecord record, std::uint32_t player,
+std::uint32_t __fastcall SetPlayerStub(std::uint32_t self, void*, SlotInfo record, std::uint32_t player,
                                        std::uint32_t local) {
-    const std::uint32_t args[8] = {record.words[0], record.words[1], record.words[2], record.words[3],
-                                   record.words[4], record.words[5], player, local & 0xff};
+    std::uint32_t args[8] = {};
+    std::memcpy(args, &record, sizeof(record));
+    args[6] = player;
+    args[7] = local & 0xff;
     return kit::Record(kSettingsSetPlayer, self, args, 8, false);
 }
 

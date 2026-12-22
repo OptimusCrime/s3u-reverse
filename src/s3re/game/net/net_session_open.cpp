@@ -69,32 +69,15 @@ struct DpCaps {  // DPCAPS
     std::uint32_t flags;
     std::uint32_t rest[8];
 };
-struct DpSessionDesc2 {  // DPSESSIONDESC2
-    std::uint32_t size;
-    std::uint32_t flags;
-    std::uint32_t instance[4];     // +0x08 guidInstance
-    std::uint32_t application[4];  // +0x18 guidApplication
-    std::uint32_t max_players;     // +0x28
-    std::uint32_t current_players;
-    std::uint32_t name;            // +0x30 lpszSessionNameA
-    std::uint32_t password;        // +0x34 lpszPasswordA
-    std::uint32_t reserved[2];
-    std::uint32_t user[4];         // +0x40 dwUser1..4
-};
 #pragma pack(pop)
 static_assert(sizeof(DpCaps) == kCapsBytes);
-static_assert(sizeof(DpSessionDesc2) == kDescBytes);
-static_assert(offsetof(DpSessionDesc2, max_players) == 0x28);
-static_assert(offsetof(DpSessionDesc2, user) == 0x40);
+static_assert(sizeof(framework::SessionDescription) == kDescBytes);
 
 
-std::uint32_t Word(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
 
 // c_str() of a std::string: its buffer, or the static empty string.
-std::uint32_t TextOf(const msvc6::String* text) {
-    return text->ptr != nullptr ? Word(text->ptr) : g_stringNullBuffer.address();
+const char* TextOf(const msvc6::String* text) {
+    return text->ptr != nullptr ? text->ptr : g_stringNullBuffer.get();
 }
 
 }  // namespace
@@ -116,18 +99,18 @@ std::uint32_t __fastcall CNetSession_OpenGame(net::NetSession* self, void*, s3re
     DpCaps caps{};
     caps.size = kCapsBytes;
     self->DPGetCaps(&caps, kGetCapsFlags);
-    DpSessionDesc2 desc{};
+    framework::SessionDescription desc{};
     desc.size = kDescBytes;
     desc.flags = kSessionMigrateHost | kSessionKeepAlive;
-    std::memcpy(desc.application, &g_applicationGuid.get(), sizeof(desc.application));
+    std::memcpy(&desc.application, &g_applicationGuid.get(), sizeof(desc.application));
     desc.max_players =
         g_gameSettings->HumanPlayerCount();
     desc.name = TextOf(name);
     desc.password = TextOf(password);
-    desc.user[0] = g_buildInfo.get()[0];
-    desc.user[1] = g_buildInfo.get()[1];
-    desc.user[2] = static_cast<std::uint32_t>(g_versionNumber.get());
-    desc.user[3] = (static_cast<std::uint32_t>(g_gameSettings->RandomRaceAmazons()) & 0xff) != 0 ? 1 : 0;
+    desc.build[0] = g_buildInfo.get()[0];
+    desc.build[1] = g_buildInfo.get()[1];
+    desc.version = static_cast<std::uint32_t>(g_versionNumber.get());
+    desc.options = (static_cast<std::uint32_t>(g_gameSettings->RandomRaceAmazons()) & 0xff) != 0 ? 1 : 0;
     const auto* const netSession = self;
     if (static_cast<std::int32_t>(netSession->version) >= kProtocolVersion && (caps.flags & kCapsGuaranteedSupported) == 0) {
         desc.flags |= kSessionDirectPlayProtocol;
@@ -136,13 +119,10 @@ std::uint32_t __fastcall CNetSession_OpenGame(net::NetSession* self, void*, s3re
         desc.flags |= kSessionPrivate;
     }
     if (session == 0) {
-        return self
-            ->Open(reinterpret_cast<s3re::game::framework::SessionDescription*>(&desc), kOpenCreate);
+        return self->Open(&desc, kOpenCreate);
     }
-    const auto* const instance = reinterpret_cast<const std::uint32_t*>(session->GetInstance());
-    std::memcpy(desc.instance, instance, sizeof(desc.instance));
-    return self
-        ->Open(reinterpret_cast<s3re::game::framework::SessionDescription*>(&desc), kOpenJoin);
+    std::memcpy(&desc.instance, session->GetInstance(), sizeof(desc.instance));
+    return self->Open(&desc, kOpenJoin);
 }
 
 #if S3RE_WITH_TESTS

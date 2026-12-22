@@ -187,9 +187,24 @@ struct ServerData {
 };
 static_assert(sizeof(ServerData) == 0x20);
 
-// LobbyClient::CGroup (0x11c bytes; vtable 0x65d238).
+// LobbyClient::CGroup (0x11c bytes; vtable 0x65d238): a real C++ virtual
+// class (docs/virtual_classes_plan.md); its bodies are in lobby_group.cpp.
+// Code that builds and destroys one explicitly through the hooked functions
+// (the original's locals, the lobby manager's and CPrivateChat's members)
+// holds msvc6::ObjectBytes<Group>. The members with their own vtables (the
+// Watcom vectors, the memory block) stay plain data until their classes
+// convert.
 struct Group {
-    std::uint32_t vtable;             // +0x00
+    S3RE_GAME_HEAP_OPERATORS
+    Group();  // 0x5da750
+    // 0x5da8a0: from the server's data
+    Group(std::uint32_t id, std::uint32_t unk28, const msvc6::String* name, const msvc6::String* text,
+          std::uint32_t unk2c, const GroupRecord* entry, const void* data, std::uint32_t size);
+    Group(const Group& other);                // 0x5daa50
+    Group& operator=(const Group&) = delete;  // the original's is Assign (0x5db590), a hooked function
+    virtual ~Group() noexcept(false);         // 0x5dac50; slot 0: 0x5da880
+
+    // vptr                           // +0x00
     std::uint32_t id;                 // +0x04 (operator< 0x5db570 orders by it)
     msvc6::String name;               // +0x08
     msvc6::String description;        // +0x18 one with a password starts with "(user) "
@@ -204,11 +219,8 @@ struct Group {
     PlayerVector players;             // +0x9c (vtable 0x657058)
     GroupVector groups;               // +0xb8 the groups inside this one (vtable 0x65707c)
     watcom::IntVector text_ids;      // +0xd4 WCValSortedVector<unsigned>, the ids of its texts
-    framework::CMemoryBlock user_data;  // +0xf0 the bytes the group's owner gave it (the "user description" data)
+    msvc6::ObjectBytes<framework::CMemoryBlock> user_data;  // +0xf0 the bytes the group's owner gave it (the "user description" data)
     watcom::ValueVector<ImageDescription> images;        // +0x100 WCValOrderedVector<CImageDescription> (vtable 0x65d240)
-
-    // Slot 0 of its vtable is the deleting destructor.
-    framework::DestructorVirtuals& Virtual() { return *reinterpret_cast<framework::DestructorVirtuals*>(this); }
 
     // Shared members (game/net/lobby_group_access.h).
     const Group* ConstructDefault();  // Construct; the original passes its result on
@@ -258,16 +270,25 @@ static_assert(offsetof(Group, groups) == 0xb8);
 static_assert(offsetof(Group, text_ids) == 0xd4);
 static_assert(offsetof(Group, images) == 0x100);
 
-// LobbyClient::CChatMessage (0x20 bytes; vtable 0x657184).
+// LobbyClient::CChatMessage (0x20 bytes; vtable 0x657184): a real C++
+// virtual class (docs/virtual_classes_plan.md); its bodies are in
+// lobby_chat_message.cpp. Code that builds and destroys one explicitly
+// holds msvc6::ObjectBytes<ChatMessage>.
 struct ChatMessage {
-    std::uint32_t vtable;  // +0x00
+    S3RE_GAME_HEAP_OPERATORS
+    explicit ChatMessage(std::uint8_t allocator);  // 0x5dc1e0
+    ChatMessage(std::uint32_t unk04, std::uint32_t unk08, const msvc6::String* text, std::uint32_t unk1c);  // 0x5dc210
+    // The copy constructor, only inlined in the original (in the vectors);
+    // `allocator` is the leftover byte its text's allocator gets there.
+    ChatMessage(const ChatMessage& other, std::uint8_t allocator);
+    ChatMessage& operator=(const ChatMessage&) = delete;
+    virtual ~ChatMessage() noexcept(false);  // 0x5dc350; slot 0: 0x44ebe0
+
+    // vptr                // +0x00
     std::uint32_t unk04;   // +0x04
     std::uint32_t unk08;   // +0x08
     msvc6::String text;    // +0x0c
     std::uint32_t unk1c;   // +0x1c
-
-    // Slot 0 of its vtable is the deleting destructor.
-    framework::DestructorVirtuals& Virtual() { return *reinterpret_cast<framework::DestructorVirtuals*>(this); }
 
     // Shared members (game/net/lobby_group_access.h).
     std::uint32_t GetMember4() const;
@@ -284,10 +305,23 @@ struct ChatMessage {
 static_assert(sizeof(ChatMessage) == 0x20);
 
 // LobbyClient::CPrivateChat (0x17c bytes; vtable 0x65d27c): a group, the
-// partner and three fields.
+// partner and three fields. A real C++ virtual class
+// (docs/virtual_classes_plan.md); its bodies are in lobby_private_chat.cpp.
+// Code that builds and destroys one explicitly holds
+// msvc6::ObjectBytes<PrivateChat>. The group and the partner are built and
+// destroyed by calls of their own constructors and destructors in the
+// bodies, as the original's code does.
 struct PrivateChat {
-    std::uint32_t vtable;  // +0x000
-    Group group;           // +0x004
+    S3RE_GAME_HEAP_OPERATORS
+    PrivateChat();                          // 0x5dc4e0
+    PrivateChat(const Group* group, const Player* partner, SocketAddress* address, std::uint8_t flag175);  // 0x5dc570
+    explicit PrivateChat(std::uint32_t id);  // 0x5dc5f0
+    PrivateChat(const PrivateChat& other);   // 0x5dc660
+    PrivateChat& operator=(const PrivateChat&) = delete;  // the original's is Assign (0x5dc7a0), a hooked function
+    virtual ~PrivateChat() noexcept(false);  // 0x5dc6f0; slot 0: 0x5dc550
+
+    // vptr                // +0x000
+    msvc6::ObjectBytes<Group> group;  // +0x004 built and destroyed explicitly (lobby_private_chat.cpp)
     msvc6::ObjectBytes<Player> partner;  // +0x120 built and destroyed explicitly (lobby_private_chat.cpp)
     std::uint8_t flag174;  // +0x174 set by 0x5dc800, read by 0x5dc750
     std::uint8_t flag175;  // +0x175

@@ -72,10 +72,10 @@ public:
             FromEmptyText(&first_);
             FromEmptyText(&second_);
         }
-        BuildGroup(&group_, &entry_, type, &second_, &first_);
+        BuildGroup(group_.get(), &entry_, type, &second_, &first_);
     }
     ~TypeGroup() {
-        group_.Destroy();
+        group_->Destroy();
         Destroy(&entry_.address.host);
         if (how_ == Strings::kBuilt) {
             EraseAndTidy(&second_);
@@ -88,14 +88,14 @@ public:
     TypeGroup(const TypeGroup&) = delete;
     TypeGroup& operator=(const TypeGroup&) = delete;
 
-    const Group* get() const { return &group_; }
+    const Group* get() const { return group_.get(); }
 
 private:
     Strings how_;
     String first_;
     String second_;
     GroupRecord entry_;
-    Group group_;
+    msvc6::ObjectBytes<Group> group_;
 };
 
 Group* Element(CLobbyManager* self, Dword index) {

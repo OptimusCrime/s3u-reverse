@@ -16,12 +16,11 @@ cp "$MAIN"/build/*.py "$MAIN/build/r.sh" "$MAIN/build/steps.sh" "$MAIN/build/ctp
 for f in s3.asm emutest_times.json idiomatic-cache.json; do cp "$MAIN/build/$f" "$W/build/"; done
 cat > "$W/build/b.sh" <<'B'
 #!/bin/bash
-# usage: b.sh <preset> (this checkout; _CL_ caps the compiler processes)
+# usage: b.sh <preset> (this checkout; S3RE_MP caps the compiler processes)
 CM="/c/Program Files/Microsoft Visual Studio/18/Community/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe"
 cd "$(dirname "$0")/.."
-export _CL_="/MP${S3RE_MP:-4}"
 S=$SECONDS
-"$CM" --build --preset $1 > build/log-$1.txt 2>&1; rc=$?
+"$CM" --build --preset $1 -- -p:CL_MPCount=${S3RE_MP:-4} > build/log-$1.txt 2>&1; rc=$?
 grep -E "(error C|error LNK|fatal|error MSB)" build/log-$1.txt | sort -u | head -${2:-40}
 echo "rc=$rc in $((SECONDS-S))s"; exit $rc
 B

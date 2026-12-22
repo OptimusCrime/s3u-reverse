@@ -64,7 +64,7 @@ void __fastcall AI_SendChangeTransportOrder(const void* player, const void* area
 void __fastcall AI_SendSetAreaCondition(const void* player, const void* area, const void* kind, const void* value);  // ai/ai_commands.cpp
 s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::framework::CObject* self, void*);  // framework/win32_classes.cpp
 void __fastcall AI_SetCurrentPlayer(ai::ComputerPlayer* player);  // ai/ai_helpers.cpp
-void* __fastcall AI_CreateAgent(std::uint32_t kind);  // ai/ai_agent_factory.cpp
+ai::BlackBoardAgent* __fastcall AI_CreateAgent(std::uint32_t kind);  // ai/ai_agent_factory.cpp
 ai::AiLandEvaluation* __cdecl AI_CEvaLand_Acquire();  // ai/ai_area_records.cpp
 std::uint32_t __cdecl AI_MarkBuildingTypesInLandGrid();  // ai/ai_evaland_cells.cpp
 
@@ -196,8 +196,7 @@ void __fastcall CComputerPlayer_Init(ComputerPlayer* self, void* /*edx*/) {
     // (ECX was reloaded with it for AddAgent).
     std::uint32_t upper = static_cast<std::uint32_t>(g_aiAgentKinds[1]) << 16;
     for (std::uint32_t k = 0; g_aiAgentKinds[k] != kEndOfKinds; k = (k + 1) & 0xffff) {
-        using CreateFn = std::uint32_t(__fastcall*)(std::uint32_t kind);
-        ai::BlackBoardAgent* const agent = reinterpret_cast<ai::BlackBoardAgent *>(S3RE_CALL(kCreateAgent, AI_CreateAgent)(upper | g_aiAgentKinds[k]));
+        ai::BlackBoardAgent* const agent = S3RE_CALL(kCreateAgent, AI_CreateAgent)(upper | g_aiAgentKinds[k]);
         upper = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self)) & 0xffff0000u;
         self->AddAgent(agent);
     }
@@ -269,7 +268,7 @@ std::vector<std::uint8_t> ObjectBytes(const ComputerPlayer& player) {
     std::memset(out.data() + offsetof(ComputerPlayer, agents), 0, sizeof(player.agents));
     for (const BlackBoardAgent* agent : player.agents) {
         out.push_back(agent == nullptr ? 0xee : static_cast<std::uint8_t>(agent->kind));
-        const void* const* const vtable = agent == nullptr ? nullptr : agent->vtable;
+        const std::uint32_t vtable = agent == nullptr ? 0 : msvc6::VtableWord(agent);
         out.insert(out.end(), reinterpret_cast<const std::uint8_t*>(&vtable),
                    reinterpret_cast<const std::uint8_t*>(&vtable) + 4);
     }
@@ -280,7 +279,7 @@ std::vector<std::uint32_t> ListSummary(const AiLandEvaluation& land) {
     std::vector<std::uint32_t> out;
     for (const AiList& list : land.lists) {
         out.push_back(list.count);
-        const auto* head = reinterpret_cast<const AiAreaNode*>(list.head);
+        const auto* head = list.head;
         for (const AiAreaNode* node = head->next; node != head; node = node->next) {
             out.push_back(node->value.area);
             out.push_back(node->value.sites);
@@ -306,7 +305,7 @@ void CompareInit(test::Context& ctx, const InitFns& ours, int cases) {
     const InitFns original{Original_CComputerPlayer_Construct, Original_CComputerPlayer_Init};
     SavedGlobals saved;
     ComputerPlayer* const savedPlayer = g_aiPlayer;
-    AiPlayerData* const savedData = g_aiPlayerData;
+    AiAreaNode* const savedData = g_aiPlayerData;
     AiPlayerSetup* const savedSetup = g_aiPlayerSetup;
     const std::uint8_t savedNumber = g_aiPlayerNumber;
     const std::uint32_t savedRefs = g_aiEvaLandRefCount;

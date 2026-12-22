@@ -56,9 +56,9 @@ void __fastcall CLobbyDialog_OnSendChat(CLobbyDialog* self, void*, Dword) {
     String text;
     StartEmpty(&text);
     WithSharedLock(self->shared, [&] {
-        Group group;
-        const bool inGroup = self->shared->lobby_manager->GetStateGroup(&group, 0)->joined != 0;
-        group.Destroy();
+        msvc6::ObjectBytes<Group> group;
+        const bool inGroup = self->shared->lobby_manager->GetStateGroup(group.get(), 0)->joined != 0;
+        group->Destroy();
         if (!inGroup) {
             return;
         }

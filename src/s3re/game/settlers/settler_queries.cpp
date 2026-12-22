@@ -392,14 +392,8 @@ void RemoveFromList(std::uint16_t* words, Count& count, std::uint32_t value) {
         for (std::uint32_t j = i; j < last; ++j) {
             words[j] = words[j + 1];
         }
-        count = static_cast<Count>(count - 1);
+        count = static_cast<Count>(last);  // (unsigned: no overflow on the decrement)
     }
-}
-
-// The int32 length of a player's list, read and written as uint32 like the
-// original (no signed overflow on the decrement).
-std::uint32_t& PlayerListLength(CGameData* world, std::uint32_t player, std::uint32_t list) {
-    return reinterpret_cast<std::uint32_t&>(world->active_settler_counts[player][list]);
 }
 
 }  // namespace
@@ -417,7 +411,7 @@ void __fastcall CGameData_RemoveSettlerFromLists(CGameData* world, void*, std::u
         RemoveFromList(groups.lists[list], groups.counts[list], settler);
     }
     for (std::uint32_t list = 0; list < kListCount; ++list) {
-        RemoveFromList(world->active_settlers[player][list], PlayerListLength(world, player, list), settler);
+        RemoveFromList(world->active_settlers[player][list], world->active_settler_counts[player][list], settler);
     }
 }
 

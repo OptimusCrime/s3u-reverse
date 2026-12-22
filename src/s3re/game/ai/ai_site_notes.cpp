@@ -86,7 +86,7 @@ std::uint32_t __fastcall AI_HasSiteNoteNear(std::uint32_t type, std::uint32_t x,
 namespace {
 
 struct TestNote {
-    RequestNote note;
+    msvc6::ObjectBytes<DoBuildHouseNote> note;
     std::uint8_t rest[0x30];
 };
 
@@ -109,7 +109,7 @@ void CompareHasSiteNoteNear(test::Context& ctx, HasNoteNearFn candidate, int cas
                 player->notes[id] = nullptr;
                 continue;
             }
-            RequestNote& note = notes[id].note;
+            RequestNote& note = *notes[id].note.get();
             note.type = static_cast<std::uint16_t>(rng.Below(6));
             note.building_type = static_cast<std::uint16_t>(rng.Below(4));
             note.x = static_cast<std::uint16_t>(rng.Below(size));

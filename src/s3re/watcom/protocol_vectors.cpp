@@ -52,6 +52,7 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/virtual_class.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -107,8 +108,8 @@ T* ElementAt(const VectorBase* self, std::uint32_t index) {
 
 // The inlined CLMGeneric copy constructor.
 void CopyGeneric(CLMGeneric* to, const CLMGeneric* from) {
-    S3RE_CALL(kMemoryBlockCopy, game::Lobby_MemoryBlock_Copy)(&to->block, nullptr, &from->block);
-    to->vtable = game::vtables::kCLMGeneric;
+    S3RE_CALL(kMemoryBlockCopy, game::Lobby_MemoryBlock_Copy)(to->block.get(), nullptr, from->block.get());
+    ::new (to) CLMGeneric(CLMGeneric::BlockIsBuilt{});
 }
 
 void CopyPlayerIndex(PlayerIndex* to, const PlayerIndex* from) {
@@ -135,7 +136,7 @@ std::uint32_t BareResize(VectorBase* self, std::uint32_t n, void (*copyElement)(
         }
     }
     for (std::int32_t i = 0; i < self->filled; ++i) {
-        game::framework::DestructorOf(ElementAt<T>(self, static_cast<std::uint32_t>(i))).DeletingDestructor(0);
+        ElementAt<T>(self, static_cast<std::uint32_t>(i))->~T();
     }
     msvc6::GameOperatorDelete(self->data);
     self->filled = keep;
@@ -171,19 +172,19 @@ std::uint32_t __fastcall LobbyMessageBlockVector_BareResize(VectorBase* self, vo
 // Purpose: The valid index nearest to `index` in a vector of lobby messages
 // (an empty vector first gets one entry).
 std::uint32_t __fastcall LobbyMessageVector_IndexCheck(VectorBase* self, void* /*edx*/, std::int32_t index) {
-    return IndexCheck(self, index, S3RE_CALL_AS(kGenericResize, LobbyMessageVector_BareResize, IndexResizeFn));
+    return IndexCheck(self, index, S3RE_CALL(kGenericResize, LobbyMessageVector_BareResize));
 }
 
 // Purpose: The valid index nearest to `index` in the player index vector.
 std::uint32_t __fastcall LobbyPlayerIndexVector_IndexCheck(VectorBase* self, void* /*edx*/, std::int32_t index) {
-    return IndexCheck(self, index, S3RE_CALL_AS(kPlayerIndexResize, LobbyPlayerIndexVector_BareResize, IndexResizeFn));
+    return IndexCheck(self, index, S3RE_CALL(kPlayerIndexResize, LobbyPlayerIndexVector_BareResize));
 }
 
 // Purpose: The valid index nearest to `index` in a vector of message
 // blocks.
 std::uint32_t __fastcall LobbyMessageBlockVector_IndexCheck(VectorBase* self, void* /*edx*/, std::int32_t index) {
     return IndexCheck(self, index,
-                      S3RE_CALL_AS(kMessageBlockResize, LobbyMessageBlockVector_BareResize, IndexResizeFn));
+                      S3RE_CALL(kMessageBlockResize, LobbyMessageBlockVector_BareResize));
 }
 
 // Purpose: Copies a vector of lobby messages (the copy constructor's part
@@ -257,7 +258,7 @@ std::uint32_t InsertAt(VectorBase* self, std::int32_t index, const T* value, voi
 
 // The inlined CLMGeneric operator= (its CMemoryBlock).
 void AssignGeneric(CLMGeneric* to, const CLMGeneric* from) {
-    S3RE_CALL(kMemoryBlockAssign, game::Lobby_MemoryBlock_Assign)(&to->block, nullptr, &from->block);
+    S3RE_CALL(kMemoryBlockAssign, game::Lobby_MemoryBlock_Assign)(to->block.get(), nullptr, from->block.get());
 }
 void AssignPlayerIndex(PlayerIndex* to, const PlayerIndex* from) {
     S3RE_CALL(kPlayerIndexAssign, game::Lobby_CPlayerIndex_Assign)(to, nullptr, from);

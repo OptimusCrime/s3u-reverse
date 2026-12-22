@@ -71,6 +71,7 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/virtual_class.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -193,7 +194,7 @@ template <class Use>
 void MakeGroup(Cleanups& c, s3re::game::framework::CLMGeneric* message, const AddGroupHandler& h, std::uint32_t topLevel, Use&& use) {
     lobby::GroupRecord received{};
     lobby::GroupRecord entry{};
-    lobby::Group group{};
+    msvc6::ObjectBytes<lobby::Group> group{};
     String text1{};
     String text2{};
     lobby::GroupRecord* entryRead = h.readEntry(message, nullptr, &received);
@@ -213,12 +214,11 @@ void MakeGroup(Cleanups& c, s3re::game::framework::CLMGeneric* message, const Ad
     const void* const data = h.readData(message, nullptr);
     const std::uint32_t flags = message->DwordAt8();
     const std::uint32_t id = message->DwordAt4();
-    lobby::Group* const made = group.ConstructFull(
-        id, topLevel, text1Read, text2Read, flags, entryRead, data, value);
-    c.Push(S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy), &group);
+    lobby::Group* const made = group->ConstructFull(id, topLevel, text1Read, text2Read, flags, entryRead, data, value);
+    c.Push(S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy), group.get());
     use(made);
     c.Pop();
-    group.Destroy();
+    group->Destroy();
     c.Retarget(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree));
     text1.Erase(0, Npos());
     c.Pop();
@@ -262,13 +262,13 @@ void AddTopLevel(Cleanups& c, LobbySession* session, s3re::game::framework::CLMG
         S3RE_CALL(kGroupInsertAt, watcom::LobbyGroupVector_InsertAt)(groups, nullptr, at, made);
     });
     if ((message->DwordAt8() & kWantsImages) != 0) {
-        framework::CLMGeneric request{};
+        msvc6::ObjectBytes<framework::CLMGeneric> request{};
         framework::CLMGeneric* const made = S3RE_CALL(kImageListConstruct, Lobby_CLMGetImageList_Construct)(
-            &request, nullptr, message->DwordAt4());
-        c.Push(MessageUnwind(), &request);
+            request.get(), nullptr, message->DwordAt4());
+        c.Push(MessageUnwind(), request.get());
         session->connection->SendMessage(session->server, made, 0);
         c.Pop();
-        request.Destroy();
+        request->Destroy();
     }
     AppendStatus(session, kStatusGroupAdded, message->DwordAt4());
 }
@@ -310,22 +310,22 @@ void OpenPrivateChat(Cleanups& c, LobbySession* session, s3re::game::lobby::Sock
     player->Assign(&(*players)[at]);
 
     VectorBase* const chats = &session->privateChats;
-    lobby::PrivateChat key{};
-    key.ConstructWithId(player->GetId());
-    c.Push(S3RE_CALL(kChatDestroy, LobbyClient_CPrivateChat_Destroy), &key);
-    const bool known = S3RE_CALL(kChatsContain, watcom::SortedVector_Contains_5dfba0)(chats, nullptr, &key) != 0;
+    msvc6::ObjectBytes<lobby::PrivateChat> key{};
+    key->ConstructWithId(player->GetId());
+    c.Push(S3RE_CALL(kChatDestroy, LobbyClient_CPrivateChat_Destroy), key.get());
+    const bool known = S3RE_CALL(kChatsContain, watcom::SortedVector_Contains_5dfba0)(chats, nullptr, key.get()) != 0;
     c.Pop();
-    key.Destroy();
+    key->Destroy();
     if (known) {
         Assert(kFromChars, texts::kNotPrivateChatsContain, kFromChars, S3RE_CALL(kThrowSyncError, Lobby_ThrowSyncError), h.firstLine + 41);
     }
     session->connection->AnswerPlayer(sender);
-    lobby::PrivateChat chat{};
-    const lobby::PrivateChat* const made = chat.ConstructFrom(group, player, sender, 0);
-    c.Push(S3RE_CALL(kChatDestroy, LobbyClient_CPrivateChat_Destroy), &chat);
+    msvc6::ObjectBytes<lobby::PrivateChat> chat{};
+    const lobby::PrivateChat* const made = chat->ConstructFrom(group, player, sender, 0);
+    c.Push(S3RE_CALL(kChatDestroy, LobbyClient_CPrivateChat_Destroy), chat.get());
     S3RE_CALL(kChatInsertAt, watcom::PrivateChatVector_InsertAt)(chats, nullptr, chats->length, made);
     c.Pop();
-    chat.Destroy();
+    chat->Destroy();
     AppendStatus(session, kStatusPrivateChat, player->GetId());
 }
 
@@ -333,12 +333,12 @@ void HandleAddGroup(s3re::game::lobby::MessageHandler* self, s3re::game::lobby::
     LobbySession* const session = self->Session();
     Cleanups c;
     msvc6::ObjectBytes<lobby::Player> player{};
-    lobby::Group group{};
+    msvc6::ObjectBytes<lobby::Group> group{};
     Guarded(c, [&] {
         player->Construct();
         c.Push(S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy), player.get());
-        group.Construct();
-        c.Push(S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy), &group);
+        group->Construct();
+        c.Push(S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy), group.get());
         if (sender == session->server) {
             if (message->FirstDword() != 0) {
                 AddToParent(c, session, message, h);
@@ -346,10 +346,10 @@ void HandleAddGroup(s3re::game::lobby::MessageHandler* self, s3re::game::lobby::
                 AddTopLevel(c, session, message, h);
             }
         } else {
-            OpenPrivateChat(c, session, sender, message, h, &group, player.get());
+            OpenPrivateChat(c, session, sender, message, h, group.get(), player.get());
         }
         c.Pop();
-        group.Destroy();
+        group->Destroy();
         c.Pop();
         player->Destroy();
     });

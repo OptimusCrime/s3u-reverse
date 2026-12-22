@@ -3,8 +3,8 @@
 //
 //   0x0056f6d0 AI::CreateAgent(kind) fastcall (ECX, low word; jump table
 //              0x56fa68): operator new of the agent's size, the vtable
-//              stored, the constructor called (thiscall; it stores the
-//              kind and the fields); null: Win32::ThrowOutOfMemory
+//              stored (the inlined constructor), the agent's Init called
+//              (thiscall; it stores the kind and the fields); null: Win32::ThrowOutOfMemory
 //              ("agentPtr", "E:\Siedler3\Rainer\compGlobs.cpp", the line of
 //              the kind). EAX = the agent; 0 for a kind above 10.
 
@@ -12,16 +12,16 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "test/difftest.h"
 
 #include <cstdint>
-#include <iterator>
 #include <cstring>
 
 namespace s3re::game {
+
+using namespace ai;
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
@@ -30,52 +30,41 @@ namespace {
 
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory (never returns)
 
-struct AgentClass {
-    std::uint32_t size;
-    std::uint32_t vtable;
-    std::uintptr_t constructor;
-    std::uint32_t line;  // of the out-of-memory check in compGlobs.cpp
-};
-
-// By kind (ai::AgentKind), from the jump table 0x56fa68.
-const AgentClass kAgentClasses[] = {
-    {8, vtables::kLocalWareRequestAgent, S3RE_CODE(0x0057ab50, LOCAL_WARE_REQUEST_AGENT_Construct), 169},
-    {8, vtables::kHouseGroundRequestAgent, S3RE_CODE(0x005764f0, HOUSE_GROUND_REQUEST_AGENT_Construct), 177},
-    {8, vtables::kHouseRequestAgent, S3RE_CODE(0x005787a0, HOUSE_REQUEST_AGENT_Construct), 185},
-    {12, vtables::kGlobalExpandEmpireAgent, S3RE_CODE(0x0056cd00, GLOBAL_EXPAND_EMPIRE_AGENT_Construct), 193},
-    {8, vtables::kDoBuildHouseAgent, S3RE_CODE(0x005654b0, T_DO_BUILD_HOUSE_AGENT_Construct), 201},
-    {16, vtables::kComputerPlayerAgent, S3RE_CODE(0x00584680, COMPUTER_PLAYER_AGENT_Construct), 209},
-    {20, vtables::kMapWorkerAgent, S3RE_CODE(0x0057cda0, T_MAP_WORKER_AGENT_Construct), 217},
-    {16, vtables::kAttackAgent, S3RE_CODE(0x0055ebe0, T_ATTACK_AGENT_Construct), 225},
-    {160, vtables::kEconomyAgent, S3RE_CODE(0x00567850, T_ECONOMY_AGENT_Construct), 233},
-    {28, vtables::kSafetyAgent, S3RE_CODE(0x00586830, T_SAFETY_AGENT_Construct), 240},
-    {40, vtables::kCentrumCheckAgent, S3RE_CODE(0x00560dd0, CCentrumCheckAgent_Construct), 248},
-};
+// One case of the factory: the agent, or the out-of-memory error with the
+// line of the check in compGlobs.cpp.
+template <typename Agent>
+BlackBoardAgent* NewAgent(std::int32_t line) {
+    auto* const agent = new Agent;
+    if (agent == nullptr) {
+        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kAgentPtr.c_str(), texts::kCompGlobsSourceFile.c_str(), line);
+    }
+    return agent;
+}
 
 }  // namespace
 
-void* __fastcall AI_CreateAgent(std::uint32_t kind);
+ai::BlackBoardAgent* __fastcall AI_CreateAgent(std::uint32_t kind);
 
 using CreateAgentFn = decltype(&AI_CreateAgent);
 S3RE_HOOK(0x0056f6d0, AI_CreateAgent, CreateAgentFn, Original_AI_CreateAgent, AI_CreateAgent);
 
 // Purpose: Makes a computer player's agent of a kind (economy, attack,
 // safety, map worker, the request handlers, ...).
-void* __fastcall AI_CreateAgent(std::uint32_t kind) {
-    const std::uint32_t index = kind & 0xffff;
-    if (index >= std::size(kAgentClasses)) {
-        return nullptr;
+ai::BlackBoardAgent* __fastcall AI_CreateAgent(std::uint32_t kind) {
+    switch (static_cast<AgentKind>(static_cast<std::uint16_t>(kind))) {  // jump table 0x56fa68
+    case AgentKind::LocalWareRequest: return NewAgent<LocalWareRequestAgent>(169);
+    case AgentKind::HouseGroundRequest: return NewAgent<HouseGroundRequestAgent>(177);
+    case AgentKind::HouseRequest: return NewAgent<HouseRequestAgent>(185);
+    case AgentKind::GlobalExpandEmpire: return NewAgent<ExpandEmpireAgent>(193);
+    case AgentKind::DoBuildHouse: return NewAgent<DoBuildHouseAgent>(201);
+    case AgentKind::ComputerPlayer: return NewAgent<ComputerPlayerAgent>(209);
+    case AgentKind::MapWorker: return NewAgent<MapWorkerAgent>(217);
+    case AgentKind::Attack: return NewAgent<AttackAgent>(225);
+    case AgentKind::Economy: return NewAgent<EconomyAgent>(233);
+    case AgentKind::Safety: return NewAgent<SafetyAgent>(240);
+    case AgentKind::CentrumCheck: return NewAgent<CentrumCheckAgent>(248);
     }
-    const AgentClass& agentClass = kAgentClasses[index];
-    void* agent = msvc6::GameOperatorNew(agentClass.size);
-    if (agent != nullptr) {
-        *static_cast<std::uint32_t*>(agent) = agentClass.vtable;
-        reinterpret_cast<void(__fastcall*)(void*, void*)>(agentClass.constructor)(agent, nullptr);
-    } else {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kAgentPtr.c_str(), texts::kCompGlobsSourceFile.c_str(),
-                                               agentClass.line);
-    }
-    return agent;
+    return nullptr;
 }
 
 #if S3RE_WITH_TESTS
@@ -95,8 +84,8 @@ void CompareCreateAgent(test::Context& ctx, CreateAgentFn create, int cases) {
     for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
         test::Rng& rng = ctx.rng();
         const std::uint32_t kind = rng.Below(14) | (rng.Chance(1, 4) ? rng.Next32() << 16 : 0);
-        auto* a = static_cast<std::uint8_t*>(Original_AI_CreateAgent(kind));
-        auto* b = static_cast<std::uint8_t*>(create(kind));
+        BlackBoardAgent* const a = Original_AI_CreateAgent(kind);
+        BlackBoardAgent* const b = create(kind);
         bool same = S3RE_EXPECT_EQ(a == nullptr, b == nullptr);
         if (a != nullptr && b != nullptr) {
             same &= S3RE_EXPECT_MEM_EQ(a, b, 6);
@@ -109,7 +98,7 @@ void CompareCreateAgent(test::Context& ctx, CreateAgentFn create, int cases) {
     }
 }
 
-void* __fastcall WrongCreateAgent(std::uint32_t kind) {
+BlackBoardAgent* __fastcall WrongCreateAgent(std::uint32_t kind) {
     // Wrong: the safety and economy kinds swapped.
     const std::uint32_t index = kind & 0xffff;
     return AI_CreateAgent(index == 8 ? 9 : index == 9 ? 8 : kind);

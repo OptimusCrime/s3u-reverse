@@ -64,6 +64,8 @@ struct ObjectBytes {
     const T* get() const { return reinterpret_cast<const T*>(bytes); }
     T* operator->() { return get(); }
     const T* operator->() const { return get(); }
+    T& operator*() { return *get(); }
+    const T& operator*() const { return *get(); }
 };
 
 // A hooked constructor whose original stores the vtable after its last call
@@ -89,6 +91,24 @@ void ConstructKeepingVtableWordOnThrow(void* memory, Construct construct) {
 #endif
 }
 
+// The same for a constructor whose original stores the vtable in the middle
+// of its body and calls something that can throw after that too. The body has
+// S3RE_ORIGINAL_VTABLE at the original's place, not first; a throw before it
+// finds another word than `original` there (the compiler's vptr, or the old
+// word) and puts the old one back, a throw after it leaves the original's.
+// Used through S3RE_CONSTRUCT_UNTIL_VTABLE_STORED.
+template <typename Construct>
+void ConstructKeepingVtableWordUntilStored(void* memory, std::uint32_t original, Construct construct) {
+    const std::uint32_t word = VtableWord(memory);
+    __try {
+        construct();
+    } __finally {
+        if (AbnormalTermination() && VtableWord(memory) != original) {
+            StoreVtableWord(memory, word);
+        }
+    }
+}
+
 }  // namespace s3re::msvc6
 
 #define S3RE_GAME_HEAP_OPERATORS                                                              \
@@ -99,6 +119,12 @@ void ConstructKeepingVtableWordOnThrow(void* memory, Construct construct) {
 
 #if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
 #define S3RE_ORIGINAL_VTABLE(object, constant) static_cast<void>(object)
+#define S3RE_CONSTRUCT_UNTIL_VTABLE_STORED(object, constant, construct) static_cast<void>(construct)
 #else
 #define S3RE_ORIGINAL_VTABLE(object, constant) ::s3re::msvc6::StoreVtableWord(object, ::s3re::game::vtables::constant)
+// `construct`: the placement new of `object`, whose constructor stores
+// S3RE_ORIGINAL_VTABLE(this, constant) where the original does.
+#define S3RE_CONSTRUCT_UNTIL_VTABLE_STORED(object, constant, construct)                                   \
+    ::s3re::msvc6::ConstructKeepingVtableWordUntilStored(object, ::s3re::game::vtables::constant, \
+                                                         [&] { static_cast<void>(construct); })
 #endif

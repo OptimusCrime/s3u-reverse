@@ -232,8 +232,7 @@ std::uint32_t DrawTextFormat(std::uint32_t flags) {
 std::uint32_t FontHandle(CTextSurface* surface, std::int32_t font) {
     void* const dictionary = surface->fonts;
     surface->font_key = font;
-    const std::uint32_t* const entry = watcom::SkipListOf(dictionary)->FindOrInsert(&surface->font_key);
-    return *(entry != nullptr ? entry - 1 : nullptr);
+    return *watcom::ValueOfNode<std::uint32_t>(watcom::SkipListOf(dictionary)->FindOrInsert(&surface->font_key));
 }
 
 // `target` = string(string(text)) as the original inlines it into an empty
@@ -251,12 +250,12 @@ void AssignThroughTemporaries(String* target, const char* text) {
     msvc6::String_Tidy(&fromText, nullptr, 1);
 }
 
-// The dictionary entry of a font id (find, else insert, through the key
-// slot), as AddFont inlines it.
-std::uint32_t* FontEntry(CTextSurface* surface, std::int32_t font) {
+// The dictionary's value of a font id (find, else insert, through the key
+// slot; null when that fails), as AddFont inlines it.
+std::uint32_t* FontSlot(CTextSurface* surface, std::int32_t font) {
     void* const dictionary = surface->fonts;
     surface->font_key = font;
-    return watcom::SkipListOf(dictionary)->FindOrInsert(&surface->font_key);
+    return watcom::ValueOfNode<std::uint32_t>(watcom::SkipListOf(dictionary)->FindOrInsert(&surface->font_key));
 }
 
 }  // namespace
@@ -443,11 +442,8 @@ void __fastcall CTextSurface_AddFont(CTextSurface* self, void* /*edx*/, std::int
     if (created == nullptr) {
         created = defaultFont;
     }
-    std::uint32_t* const entry = FontEntry(self, font);
-    // The HFONT is the dword before the entry pointer; a failed insert (0)
-    // makes the original write to address 0.
-    std::uint32_t* const slot = entry != nullptr ? entry - 1 : nullptr;
-    *slot = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(created));
+    // (A failed insert makes the original write to address 0.)
+    *FontSlot(self, font) = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(created));
 }
 
 using LockFn = decltype(&CTextSurface_Lock);

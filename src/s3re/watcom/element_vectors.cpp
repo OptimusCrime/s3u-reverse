@@ -66,6 +66,13 @@
 #include "game/call.h"
 #include "watcom/vector_base.h"
 
+#include "game/framework/directdraw_device_layout.h"
+#include "game/framework/framework_layout.h"
+#include "game/framework/running_session.h"
+#include "game/framework/virtuals.h"
+#include "game/net/lobby_client_layout.h"
+#include "game/net/socket_address.h"
+#include "game/ui/ui_control_fields.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -84,28 +91,20 @@ using ElementVectorDestructorFn = std::uint32_t(__fastcall*)(VectorBase* self, v
 
 namespace {
 
-using ElementDeletingDestructorFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t flags);
-
 // Each element through its own vtable's slot 0 (the scalar deleting
 // destructor), flags 0: destroy, don't free.
 std::uint32_t DestroyVirtualElementVector(VectorBase* self, std::uint32_t vtable, std::uint32_t elementSize) {
     return DestroyVector(self, vtable, vt::kWCExcept, elementSize, [](void* element) {
-        const std::uint32_t elementVtable = *static_cast<const std::uint32_t*>(element);
-        const auto destroy = *reinterpret_cast<const ElementDeletingDestructorFn*>(elementVtable);
-        destroy(element, nullptr, 0);
+        game::framework::DestructorOf(element).DeletingDestructor(0);
     });
 }
 
-S3RE_CODE_CONSTANT std::uintptr_t kDestroyColumn = S3RE_CODE(0x004275e0, CColumn_Destroy);  // CListView::CColumn::~CColumn
-S3RE_CODE_CONSTANT std::uintptr_t kDestroyLine = S3RE_CODE(0x004277d0, CLine_Destroy);    // CListView::CLine::~CLine
-constexpr std::uint32_t kColumnSize = 0x20;
-constexpr std::uint32_t kLineSize = 0x14;
-
-template <S3RE_CODE_PARAM Destroy>
-std::uint32_t DestroyDirectElementVector(VectorBase* self, std::uint32_t vtable, std::uint32_t elementSize) {
-    return DestroyVector(self, vtable, vt::kWCExcept, elementSize, [](void* element) {
-        reinterpret_cast<void(__fastcall*)(void*, void*)>(Destroy)(element, nullptr);
-    });
+// Each element destroyed by its own class's destructor: CListView's
+// columns (~CColumn 0x4275e0) and lines (~CLine 0x4277d0).
+template <typename Element>
+std::uint32_t DestroyDirectElementVector(VectorBase* self, std::uint32_t vtable) {
+    return DestroyVector(self, vtable, vt::kWCExcept, sizeof(Element),
+                         [](void* element) { static_cast<Element*>(element)->Destroy(); });
 }
 
 constexpr std::uint32_t kLobbyPlayerSize = 0x54;
@@ -117,18 +116,18 @@ constexpr std::uint32_t kConnectionShortcutSize = 0x40;
 constexpr std::uint32_t kPlayerIndexSize = 0x0c;
 constexpr std::uint32_t kMessageBlockSize = 0x24;
 
-constexpr std::uint32_t kRunningSessionSize = 0x60;
-constexpr std::uint32_t kImageDescriptionSize = 0x18;
-constexpr std::uint32_t kSocketAddressSize = 0x24;
-constexpr std::uint32_t kServerDataSize = 0x20;
-constexpr std::uint32_t kLobbyServerSize = 0x20;
-constexpr std::uint32_t kDirectDrawDeviceSize = 0x30;
+using game::framework::CLobbyServer;
+using game::framework::CRunningSession;
+using game::framework::DirectDrawDevice;
+using game::lobby::ImageDescription;
+using game::lobby::ServerData;
+using game::lobby::SocketAddress;
 
 // Each element's string members destroyed in the given order.
-template <std::uint32_t... StringOffsets>
-std::uint32_t DestroyStringElementVector(VectorBase* self, std::uint32_t vtable, std::uint32_t elementSize) {
-    return DestroyVector(self, vtable, vt::kWCExcept, elementSize, [](void* element) {
-        (msvc6::String_Destroy(reinterpret_cast<msvc6::String*>(static_cast<std::uint8_t*>(element) + StringOffsets), nullptr), ...);
+template <typename Element, msvc6::String Element::*... Strings>
+std::uint32_t DestroyStringElementVector(VectorBase* self, std::uint32_t vtable) {
+    return DestroyVector(self, vtable, vt::kWCExcept, sizeof(Element), [](void* element) {
+        (msvc6::String_Destroy(&(static_cast<Element*>(element)->*Strings), nullptr), ...);
     });
 }
 
@@ -212,71 +211,71 @@ std::uint32_t __fastcall ElementVectorDestructor_609d10(VectorBase* self, void*)
 
 // Purpose: Destructors of the list views' vectors of columns and lines.
 std::uint32_t __fastcall ElementVectorDestructor_427fe0(VectorBase* self, void*) {
-    return DestroyDirectElementVector<kDestroyColumn>(self, vt::kWCBareVectorBase_CColumn, kColumnSize);
+    return DestroyDirectElementVector<game::ListColumn>(self, vt::kWCBareVectorBase_CColumn);
 }
 std::uint32_t __fastcall ElementVectorDestructor_4290f0(VectorBase* self, void*) {
-    return DestroyDirectElementVector<kDestroyColumn>(self, vt::kWCBareVectorBase_CColumn, kColumnSize);
+    return DestroyDirectElementVector<game::ListColumn>(self, vt::kWCBareVectorBase_CColumn);
 }
 std::uint32_t __fastcall ElementVectorDestructor_428070(VectorBase* self, void*) {
-    return DestroyDirectElementVector<kDestroyLine>(self, vt::kWCBareVectorBase_CLine, kLineSize);
+    return DestroyDirectElementVector<game::ListLine>(self, vt::kWCBareVectorBase_CLine);
 }
 std::uint32_t __fastcall ElementVectorDestructor_429480(VectorBase* self, void*) {
-    return DestroyDirectElementVector<kDestroyLine>(self, vt::kWCBareVectorBase_CLine, kLineSize);
+    return DestroyDirectElementVector<game::ListLine>(self, vt::kWCBareVectorBase_CLine);
 }
 
 // Purpose: Destructors of the network's running sessions, the lobby's image
 // descriptions, socket addresses and server lists and the display devices:
 // destroy each element's strings, then free the block.
 std::uint32_t __fastcall ElementVectorDestructor_4629a0(VectorBase* self, void*) {
-    return DestroyStringElementVector<0x50>(self, vt::kWCBareVectorBase_CRunningSession, kRunningSessionSize);
+    return DestroyStringElementVector<CRunningSession, &CRunningSession::name>(self, vt::kWCBareVectorBase_CRunningSession);
 }
 std::uint32_t __fastcall ElementVectorDestructor_463730(VectorBase* self, void*) {
-    return DestroyStringElementVector<0x50>(self, vt::kWCBareVectorBase_CRunningSession, kRunningSessionSize);
+    return DestroyStringElementVector<CRunningSession, &CRunningSession::name>(self, vt::kWCBareVectorBase_CRunningSession);
 }
 std::uint32_t __fastcall ElementVectorDestructor_5bde60(VectorBase* self, void*) {
-    return DestroyStringElementVector<0x50>(self, vt::kWCBareVectorBase_CRunningSession, kRunningSessionSize);
+    return DestroyStringElementVector<CRunningSession, &CRunningSession::name>(self, vt::kWCBareVectorBase_CRunningSession);
 }
 std::uint32_t __fastcall ElementVectorDestructor_5dd760(VectorBase* self, void*) {
-    return DestroyStringElementVector<0x8>(self, vt::kWCBareVectorBase_CImageDescription, kImageDescriptionSize);
+    return DestroyStringElementVector<ImageDescription, &ImageDescription::name>(self, vt::kWCBareVectorBase_CImageDescription);
 }
 std::uint32_t __fastcall ElementVectorDestructor_5dd8a0(VectorBase* self, void*) {
-    return DestroyStringElementVector<0x14>(self, vt::kWCBareVectorBase_CSocketAddress, kSocketAddressSize);
+    return DestroyStringElementVector<SocketAddress, &SocketAddress::host>(self, vt::kWCBareVectorBase_CSocketAddress);
 }
 std::uint32_t __fastcall ElementVectorDestructor_5dd9c0(VectorBase* self, void*) {
-    return DestroyStringElementVector<0x10, 0x0>(self, vt::kWCBareVectorBase_CServerData, kServerDataSize);
+    return DestroyStringElementVector<ServerData, &ServerData::address, &ServerData::name>(self, vt::kWCBareVectorBase_CServerData);
 }
 std::uint32_t __fastcall ElementVectorDestructor_5df7a0(VectorBase* self, void*) {
-    return DestroyStringElementVector<0x10, 0x0>(self, vt::kWCBareVectorBase_CServerData, kServerDataSize);
+    return DestroyStringElementVector<ServerData, &ServerData::address, &ServerData::name>(self, vt::kWCBareVectorBase_CServerData);
 }
 std::uint32_t __fastcall ElementVectorDestructor_5ddba0(VectorBase* self, void*) {
-    return DestroyStringElementVector<0x10, 0x0>(self, vt::kWCBareVectorBase_CLobbyServer, kLobbyServerSize);
+    return DestroyStringElementVector<CLobbyServer, &CLobbyServer::second, &CLobbyServer::first>(self, vt::kWCBareVectorBase_CLobbyServer);
 }
 std::uint32_t __fastcall ElementVectorDestructor_5e0390(VectorBase* self, void*) {
-    return DestroyStringElementVector<0x10, 0x0>(self, vt::kWCBareVectorBase_CLobbyServer, kLobbyServerSize);
+    return DestroyStringElementVector<CLobbyServer, &CLobbyServer::second, &CLobbyServer::first>(self, vt::kWCBareVectorBase_CLobbyServer);
 }
 std::uint32_t __fastcall ElementVectorDestructor_4633d0(VectorBase* self, void*) {
-    return DestroyStringElementVector<0x50>(self, vt::kWCBareVectorBase_CRunningSession, kRunningSessionSize);
+    return DestroyStringElementVector<CRunningSession, &CRunningSession::name>(self, vt::kWCBareVectorBase_CRunningSession);
 }
 std::uint32_t __fastcall ElementVectorDestructor_5de5e0(VectorBase* self, void*) {
-    return DestroyStringElementVector<0x8>(self, vt::kWCBareVectorBase_CImageDescription, kImageDescriptionSize);
+    return DestroyStringElementVector<ImageDescription, &ImageDescription::name>(self, vt::kWCBareVectorBase_CImageDescription);
 }
 std::uint32_t __fastcall ElementVectorDestructor_5deb60(VectorBase* self, void*) {
-    return DestroyStringElementVector<0x14>(self, vt::kWCBareVectorBase_CSocketAddress, kSocketAddressSize);
+    return DestroyStringElementVector<SocketAddress, &SocketAddress::host>(self, vt::kWCBareVectorBase_CSocketAddress);
 }
 std::uint32_t __fastcall ElementVectorDestructor_5dff70(VectorBase* self, void*) {
-    return DestroyStringElementVector<0x10, 0x0>(self, vt::kWCBareVectorBase_CLobbyServer, kLobbyServerSize);
+    return DestroyStringElementVector<CLobbyServer, &CLobbyServer::second, &CLobbyServer::first>(self, vt::kWCBareVectorBase_CLobbyServer);
 }
 std::uint32_t __fastcall ElementVectorDestructor_5de9d0(VectorBase* self, void*) {  // (libs-r7: ~string's erase called, not inlined)
-    return DestroyStringElementVector<0x8>(self, vt::kWCBareVectorBase_CImageDescription, kImageDescriptionSize);
+    return DestroyStringElementVector<ImageDescription, &ImageDescription::name>(self, vt::kWCBareVectorBase_CImageDescription);
 }
 std::uint32_t __fastcall ElementVectorDestructor_5df1a0(VectorBase* self, void*) {  // (libs-r7: ~string's erase called, not inlined)
-    return DestroyStringElementVector<0x14>(self, vt::kWCBareVectorBase_CSocketAddress, kSocketAddressSize);
+    return DestroyStringElementVector<SocketAddress, &SocketAddress::host>(self, vt::kWCBareVectorBase_CSocketAddress);
 }
 std::uint32_t __fastcall ElementVectorDestructor_5e0170(VectorBase* self, void*) {  // (libs-r7: ~string's erase called, not inlined)
-    return DestroyStringElementVector<0x10, 0x0>(self, vt::kWCBareVectorBase_CLobbyServer, kLobbyServerSize);
+    return DestroyStringElementVector<CLobbyServer, &CLobbyServer::second, &CLobbyServer::first>(self, vt::kWCBareVectorBase_CLobbyServer);
 }
 std::uint32_t __fastcall ElementVectorDestructor_5b7ac0(VectorBase* self, void*) {
-    return DestroyStringElementVector<0x20, 0x10>(self, vt::kWCBareVectorBase_CDirectDrawDevice, kDirectDrawDeviceSize);
+    return DestroyStringElementVector<DirectDrawDevice, &DirectDrawDevice::name, &DirectDrawDevice::description>(self, vt::kWCBareVectorBase_CDirectDrawDevice);
 }
 
 S3RE_HOOK(0x0044c4e0, ElementVectorDestructor_44c4e0, decltype(&ElementVectorDestructor_44c4e0),
@@ -417,10 +416,10 @@ const std::vector<ElementPair>& ElementPairs() {
         {Original_ElementVectorDestructor_472b10, &ElementVectorDestructor_472b10, 0x472b10, kConnectionShortcutSize},
         {Original_ElementVectorDestructor_609c40, &ElementVectorDestructor_609c40, 0x609c40, kPlayerIndexSize},
         {Original_ElementVectorDestructor_609d10, &ElementVectorDestructor_609d10, 0x609d10, kMessageBlockSize},
-        {Original_ElementVectorDestructor_427fe0, &ElementVectorDestructor_427fe0, 0x427fe0, kColumnSize},
-        {Original_ElementVectorDestructor_4290f0, &ElementVectorDestructor_4290f0, 0x4290f0, kColumnSize},
-        {Original_ElementVectorDestructor_428070, &ElementVectorDestructor_428070, 0x428070, kLineSize},
-        {Original_ElementVectorDestructor_429480, &ElementVectorDestructor_429480, 0x429480, kLineSize},
+        {Original_ElementVectorDestructor_427fe0, &ElementVectorDestructor_427fe0, 0x427fe0, sizeof(game::ListColumn)},
+        {Original_ElementVectorDestructor_4290f0, &ElementVectorDestructor_4290f0, 0x4290f0, sizeof(game::ListColumn)},
+        {Original_ElementVectorDestructor_428070, &ElementVectorDestructor_428070, 0x428070, sizeof(game::ListLine)},
+        {Original_ElementVectorDestructor_429480, &ElementVectorDestructor_429480, 0x429480, sizeof(game::ListLine)},
     };
     return table;
 }
@@ -455,8 +454,8 @@ Run RunDestructor(ElementVectorDestructorFn fn, VectorBase& vector, std::uint32_
         }
     }
     test::CalleeStubs stubs;
-    stubs.Install<0, kDestroyColumn>();
-    stubs.Install<0, kDestroyLine>();
+    stubs.Install<0, 0x004275e0>();
+    stubs.Install<0, 0x004277d0>();
     stubs.SetWorld(reinterpret_cast<game::CGameData*>(vector.data));
     run.eax = fn(&vector, nullptr);
     run.stubCalls = stubs.Take();
@@ -493,13 +492,13 @@ bool CompareElementDestructor(test::Context& ctx, const ElementPair& pair, int c
 // Wrong: the elements destroyed with flags 1 (as if deleted).
 std::uint32_t __fastcall WrongElementDestructor(VectorBase* self, void*) {
     return DestroyVector(self, vt::kWCBareVectorBase_CGroup, vt::kWCExcept, kGroupSize, [](void* element) {
-        const std::uint32_t elementVtable = *static_cast<const std::uint32_t*>(element);
-        (*reinterpret_cast<const ElementDeletingDestructorFn*>(elementVtable))(element, nullptr, 1);
+        game::framework::DestructorOf(element).DeletingDestructor(1);
     });
 }
 // Wrong: the line vector with the column size.
 std::uint32_t __fastcall WrongLineDestructor(VectorBase* self, void*) {
-    return DestroyDirectElementVector<kDestroyLine>(self, vt::kWCBareVectorBase_CLine, kColumnSize);
+    return DestroyVector(self, vt::kWCBareVectorBase_CLine, vt::kWCExcept, sizeof(game::ListColumn),
+                         [](void* element) { static_cast<game::ListLine*>(element)->Destroy(); });
 }
 
 
@@ -522,23 +521,23 @@ struct StringElementPair {
 // before the hooks are installed, i.e. the hooked addresses (ours).
 const std::vector<StringElementPair>& StringElementPairs() {
     static const std::vector<StringElementPair> table = {
-        {Original_ElementVectorDestructor_4629a0, &ElementVectorDestructor_4629a0, 0x4629a0, kRunningSessionSize, {0x50}, 1},
-        {Original_ElementVectorDestructor_463730, &ElementVectorDestructor_463730, 0x463730, kRunningSessionSize, {0x50}, 1},
-        {Original_ElementVectorDestructor_5bde60, &ElementVectorDestructor_5bde60, 0x5bde60, kRunningSessionSize, {0x50}, 1},
-        {Original_ElementVectorDestructor_5dd760, &ElementVectorDestructor_5dd760, 0x5dd760, kImageDescriptionSize, {0x8}, 1},
-        {Original_ElementVectorDestructor_5dd8a0, &ElementVectorDestructor_5dd8a0, 0x5dd8a0, kSocketAddressSize, {0x14}, 1},
-        {Original_ElementVectorDestructor_5dd9c0, &ElementVectorDestructor_5dd9c0, 0x5dd9c0, kServerDataSize, {0x10, 0x0}, 2},
-        {Original_ElementVectorDestructor_5df7a0, &ElementVectorDestructor_5df7a0, 0x5df7a0, kServerDataSize, {0x10, 0x0}, 2},
-        {Original_ElementVectorDestructor_5ddba0, &ElementVectorDestructor_5ddba0, 0x5ddba0, kLobbyServerSize, {0x10, 0x0}, 2},
-        {Original_ElementVectorDestructor_5e0390, &ElementVectorDestructor_5e0390, 0x5e0390, kLobbyServerSize, {0x10, 0x0}, 2},
-        {Original_ElementVectorDestructor_4633d0, &ElementVectorDestructor_4633d0, 0x4633d0, kRunningSessionSize, {0x50}, 1},
-        {Original_ElementVectorDestructor_5de5e0, &ElementVectorDestructor_5de5e0, 0x5de5e0, kImageDescriptionSize, {0x8}, 1},
-        {Original_ElementVectorDestructor_5deb60, &ElementVectorDestructor_5deb60, 0x5deb60, kSocketAddressSize, {0x14}, 1},
-        {Original_ElementVectorDestructor_5dff70, &ElementVectorDestructor_5dff70, 0x5dff70, kLobbyServerSize, {0x10, 0x0}, 2},
-        {Original_ElementVectorDestructor_5de9d0, &ElementVectorDestructor_5de9d0, 0x5de9d0, kImageDescriptionSize, {0x8}, 1},
-        {Original_ElementVectorDestructor_5df1a0, &ElementVectorDestructor_5df1a0, 0x5df1a0, kSocketAddressSize, {0x14}, 1},
-        {Original_ElementVectorDestructor_5e0170, &ElementVectorDestructor_5e0170, 0x5e0170, kLobbyServerSize, {0x10, 0x0}, 2},
-        {Original_ElementVectorDestructor_5b7ac0, &ElementVectorDestructor_5b7ac0, 0x5b7ac0, kDirectDrawDeviceSize, {0x20, 0x10}, 2},
+        {Original_ElementVectorDestructor_4629a0, &ElementVectorDestructor_4629a0, 0x4629a0, sizeof(CRunningSession), {0x50}, 1},
+        {Original_ElementVectorDestructor_463730, &ElementVectorDestructor_463730, 0x463730, sizeof(CRunningSession), {0x50}, 1},
+        {Original_ElementVectorDestructor_5bde60, &ElementVectorDestructor_5bde60, 0x5bde60, sizeof(CRunningSession), {0x50}, 1},
+        {Original_ElementVectorDestructor_5dd760, &ElementVectorDestructor_5dd760, 0x5dd760, sizeof(ImageDescription), {0x8}, 1},
+        {Original_ElementVectorDestructor_5dd8a0, &ElementVectorDestructor_5dd8a0, 0x5dd8a0, sizeof(SocketAddress), {0x14}, 1},
+        {Original_ElementVectorDestructor_5dd9c0, &ElementVectorDestructor_5dd9c0, 0x5dd9c0, sizeof(ServerData), {0x10, 0x0}, 2},
+        {Original_ElementVectorDestructor_5df7a0, &ElementVectorDestructor_5df7a0, 0x5df7a0, sizeof(ServerData), {0x10, 0x0}, 2},
+        {Original_ElementVectorDestructor_5ddba0, &ElementVectorDestructor_5ddba0, 0x5ddba0, sizeof(CLobbyServer), {0x10, 0x0}, 2},
+        {Original_ElementVectorDestructor_5e0390, &ElementVectorDestructor_5e0390, 0x5e0390, sizeof(CLobbyServer), {0x10, 0x0}, 2},
+        {Original_ElementVectorDestructor_4633d0, &ElementVectorDestructor_4633d0, 0x4633d0, sizeof(CRunningSession), {0x50}, 1},
+        {Original_ElementVectorDestructor_5de5e0, &ElementVectorDestructor_5de5e0, 0x5de5e0, sizeof(ImageDescription), {0x8}, 1},
+        {Original_ElementVectorDestructor_5deb60, &ElementVectorDestructor_5deb60, 0x5deb60, sizeof(SocketAddress), {0x14}, 1},
+        {Original_ElementVectorDestructor_5dff70, &ElementVectorDestructor_5dff70, 0x5dff70, sizeof(CLobbyServer), {0x10, 0x0}, 2},
+        {Original_ElementVectorDestructor_5de9d0, &ElementVectorDestructor_5de9d0, 0x5de9d0, sizeof(ImageDescription), {0x8}, 1},
+        {Original_ElementVectorDestructor_5df1a0, &ElementVectorDestructor_5df1a0, 0x5df1a0, sizeof(SocketAddress), {0x14}, 1},
+        {Original_ElementVectorDestructor_5e0170, &ElementVectorDestructor_5e0170, 0x5e0170, sizeof(CLobbyServer), {0x10, 0x0}, 2},
+        {Original_ElementVectorDestructor_5b7ac0, &ElementVectorDestructor_5b7ac0, 0x5b7ac0, sizeof(DirectDrawDevice), {0x20, 0x10}, 2},
     };
     return table;
 }
@@ -617,7 +616,7 @@ bool CompareStringElements(test::Context& ctx, const StringElementPair& pair, in
 
 // Wrong: only the first string of each element.
 std::uint32_t __fastcall WrongStringElements(VectorBase* self, void*) {
-    return DestroyStringElementVector<0x10>(self, vt::kWCBareVectorBase_CServerData, kServerDataSize);
+    return DestroyStringElementVector<ServerData, &ServerData::address>(self, vt::kWCBareVectorBase_CServerData);
 }
 }  // namespace
 
@@ -644,13 +643,13 @@ S3RE_TEST(WatcomElementVectorDestructors_ComparisonDetectsWrongImplementation) {
     {
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
         CompareElementDestructor(probe, {Original_ElementVectorDestructor_428070, &WrongLineDestructor, 0x428070,
-                                         kLineSize}, 50);
+                                         sizeof(game::ListLine)}, 50);
         S3RE_EXPECT(probe.failures() > 0);
     }
     {
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
         CompareStringElements(probe, {Original_ElementVectorDestructor_5dd9c0, &WrongStringElements, 0x5dd9c0,
-                                      kServerDataSize, {0x10, 0}, 2}, 50);
+                                      sizeof(ServerData), {0x10, 0}, 2}, 50);
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
