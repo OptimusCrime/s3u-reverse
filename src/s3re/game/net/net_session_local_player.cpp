@@ -39,7 +39,7 @@ namespace s3re::game {
 framework::CLMGeneric* __fastcall CLMPlayerdata_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t flag, std::uint32_t v1,
                                                  std::uint32_t v2, std::uint32_t v3, std::uint32_t v4,
                                                  std::uint32_t v5, std::uint32_t clanPack,
-                                                 std::uint32_t text);  // game/net/net_help_types.cpp
+                                                 const msvc6::String* text);  // game/net/net_help_types.cpp
 framework::CPlayer* __fastcall DirectX_CGameLocalPlayer_Construct(s3re::game::framework::CPlayer* self,
                                                     void*);  // game/framework/directx_netsession_game.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
@@ -110,8 +110,7 @@ framework::CLocalPlayer* __fastcall CNetSession_CreateLocalPlayer(net::NetSessio
                                                        std::uint32_t clan, msvc6::String* text) {
     PlayerdataLocal playerdata;
     const std::uintptr_t data = reinterpret_cast<std::uintptr_t>(&playerdata);
-    S3RE_CALL(kPlayerdataConstruct, CLMPlayerdata_Construct)(reinterpret_cast<s3re::game::framework::CLMGeneric*>(data), nullptr, 0, 0, kNoParty, kNoParty, 0, 0, clan,
-                                                             reinterpret_cast<std::uintptr_t>(text));
+    S3RE_CALL(kPlayerdataConstruct, CLMPlayerdata_Construct)(reinterpret_cast<s3re::game::framework::CLMGeneric*>(data), nullptr, 0, 0, kNoParty, kNoParty, 0, 0, clan, text);
     DpName dpname{};
     dpname.size = kDpNameBytes;
     const char* longText = nullptr;

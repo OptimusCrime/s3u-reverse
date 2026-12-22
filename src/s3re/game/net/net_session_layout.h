@@ -120,6 +120,12 @@ namespace s3re::game {
 s3re::game::framework::CPlayer* __stdcall NetPlayerOfId(std::uint32_t id);                  // game/net/net_small.cpp
 std::uint32_t __fastcall CListView_GetLineCount(ui::CListView* self, void*);  // game/ui (folded)
 
+// Two queries of the game settings (the game calls them with the session in
+// ECX, which they don't read): are we the host, is a player in the game.
+// Typed aliases (S3RE_FOLDED; net_small.cpp). Only AL is defined.
+std::uint32_t __fastcall CNetSession_IsTimeServer(net::NetSession* self, void*);                    // 0x470e00
+std::uint32_t __fastcall CNetSession_IsNetPlayer(net::NetSession* self, void*, std::uint32_t id);  // 0x470440
+
 inline framework::CPlayer* net::NetSession::PlayerOfId(std::uint32_t id) {
     using Fn = framework::CPlayer*(__fastcall*)(NetSession*, void*, std::uint32_t);
     return S3RE_CALL_AS(0x00471590, NetPlayerOfId, Fn)(this, nullptr, id);

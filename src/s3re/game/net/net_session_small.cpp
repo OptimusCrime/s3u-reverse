@@ -164,7 +164,7 @@ void __fastcall CNetThread_OnMaxExecuteTo(net::NetThread* self, void*, const s3r
 
 // Purpose: Reacts to a new session host: the local player tells the host
 // (or, being the host, itself) how far it may execute.
-void __fastcall CNetThread_OnNetNewHost(net::NetThread* self, void*, const std::uint8_t*, std::uint32_t player) {
+void __fastcall CNetThread_OnNetNewHost(net::NetThread* self, void*, const net::NewHostMessage*, std::uint32_t player) {
     std::uint32_t message[kMaxExecuteToDwords] = {};
     auto* const header = reinterpret_cast<std::uint8_t*>(message);
     header[0] = kMessageMaxExecuteTo;
@@ -725,7 +725,7 @@ std::uint32_t __fastcall WrongSync(net::NetSession* self, void* edx) {
 // Wrong: the host's record kept when the local player is the host.
 std::uint32_t __fastcall WrongNewHost(net::NetThread* self, void* edx, std::uint32_t message, std::uint32_t player) {
     framework::CPlayer* const before = self->host_player;
-    CNetThread_OnNetNewHost(self, edx, reinterpret_cast<const std::uint8_t*>(message), player);
+    CNetThread_OnNetNewHost(self, edx, reinterpret_cast<const net::NewHostMessage*>(message), player);
     if (self->is_host != 0) {
         self->host_player = before;
     }

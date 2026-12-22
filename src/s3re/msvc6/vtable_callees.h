@@ -145,6 +145,7 @@ namespace s3re::game::net {
 struct BounceThread;
 struct CEventFile;
 struct CRequestType;
+struct ExecuteTypesDict;
 struct NetSession;
 struct NetThread;
 struct NetThreadBase;
@@ -278,10 +279,10 @@ std::uint32_t __fastcall CDrawer_CreateSurfaces(s3re::game::CDrawer* self, void*
 std::uint32_t __fastcall CDrawer_InitSurfaces(s3re::game::CDrawer* self, void*, std::uint32_t keepGraphics);  // 0x42e430 game/graphics/drawer_surface_setup.cpp
 s3re::msvc6::String* __fastcall CEventQueueOverflow_Describe(s3re::game::framework::CException* self, void*, s3re::msvc6::String* result);  // 0x430560 game/logic/event_queue_overflow.cpp
 std::int32_t __fastcall CEventQueue_Wait(s3re::game::MessageQueue* self, void*, std::uint32_t timeout, std::uint32_t flag);  // 0x430ca0 game/logic/message_queue.cpp
-std::uint32_t __stdcall Net_LessKey(std::uint32_t a, std::uint32_t b);  // 0x472420 game/net/net_small.cpp
-std::uint32_t __stdcall Net_EqualsKey20(std::uint32_t link, std::uint32_t key);  // 0x472020 game/net/net_small.cpp
-std::uint32_t __stdcall Net_LessKey20(std::uint32_t link, std::uint32_t key);  // 0x472040 game/net/net_small.cpp
-std::uint32_t __fastcall Net_InsertRecord20(std::uintptr_t self, void*, std::uint32_t link);  // 0x472100 game/net/net_small.cpp
+std::uint32_t __stdcall Net_LessKey(const std::uint32_t* a, const std::uint32_t* b);  // 0x472420 game/net/net_small.cpp
+std::uint32_t __stdcall Net_EqualsKey20(std::uint32_t* links, const std::uint32_t* key);  // 0x472020 game/net/net_small.cpp
+std::uint32_t __stdcall Net_LessKey20(std::uint32_t* links, const std::uint32_t* key);  // 0x472040 game/net/net_small.cpp
+std::uint32_t __fastcall Net_InsertRecord20(s3re::game::net::ExecuteTypesDict* self, void*, std::uint32_t* links);  // 0x472100 game/net/net_small.cpp
 std::uint32_t __fastcall CSiedlerMainWindow_Create(s3re::game::CSiedlerMainWindowFields* self, void*, const s3re::msvc6::String* title);  // 0x45ade0 game/framework/main_window_members.cpp
 WNDCLASSA* __fastcall CSiedlerMainWindow_GetWindowClass(s3re::game::CSiedlerMainWindowFields* self, void*, WNDCLASSA* result);  // 0x45aeb0 game/framework/main_window_members.cpp
 std::uint32_t __fastcall CSiedlerMainWindow_WindowProc(s3re::game::CSiedlerMainWindowFields* self, void*, HWND__* hwnd, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);  // 0x45c820 game/framework/main_window.cpp
@@ -316,7 +317,7 @@ void __fastcall MenuCNetThread_OnStart(s3re::game::menus::CNetThread* self, void
 void __fastcall MenuCNetThread_OnExit(s3re::game::menus::CNetThread* self, void*);  // 0x45f4a0 game/net/net_small.cpp
 void __fastcall MenuCNetThread_Step(s3re::game::menus::CNetThread* self, void*);  // 0x45f4c0 game/net/menu_net_thread_step.cpp
 std::uint32_t __fastcall DirectX_CGameThread_OnActivate(s3re::game::framework::CGameThread* self, void*, std::uint32_t active);  // 0x5b6520 game/framework/directx_draw_thread.cpp
-std::uint32_t __stdcall Menu_SameWaitable(std::uint32_t a, std::uint32_t b);  // 0x4628d0 game/net/net_small.cpp
+std::uint32_t __stdcall Menu_SameWaitable(s3re::game::framework::CWaitable* const* a, s3re::game::framework::CWaitable* const* b);  // 0x4628d0 game/net/net_small.cpp
 std::uint32_t __fastcall Menu_VectorGrowZeroed(s3re::watcom::PtrVector* vector, void*, std::int32_t n);  // 0x463960 game/net/net_small.cpp
 void __cdecl CMessageQueue_vf02();  // 0x41abd0 game/framework/framework_constant_slots.cpp
 void __cdecl CFTPThread_DeletingDestructorThunk();  // 0x466230 game/framework/forwarding_thunks.cpp

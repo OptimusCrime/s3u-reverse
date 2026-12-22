@@ -61,7 +61,7 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
 void NoOp();                                                              // game/ai/ai_constant_slots.cpp
-std::uint32_t __fastcall Net_IsvListFirst20(const s3re::watcom::SkipListIterBase* self, void*);  // game/net/net_small.cpp
+net::ExecuteTypesPair* __fastcall Net_IsvListFirst20(const s3re::watcom::SkipListIterBase* self, void*);  // game/net/net_small.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 struct SkipListIterBase;
@@ -131,12 +131,11 @@ constexpr std::uint8_t kMessageBytes = 8;
 #pragma pack(pop)
 using net::ExecuteToMessage;
 
-using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c);
-
+#if S3RE_WITH_TESTS
 std::uint32_t* Words(std::uint32_t address) {
     return reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(address));
 }
+#endif  // S3RE_WITH_TESTS
 
 // The current entry's key: 0 (after the empty error hook) without a node.
 std::uint32_t CurrentKey(watcom::SkipListIterBase* iterator) {
@@ -144,7 +143,7 @@ std::uint32_t CurrentKey(watcom::SkipListIterBase* iterator) {
         watcom::ErrorHook(iterator);
         return 0;
     }
-    return *Words(S3RE_CALL(kIterKey, Net_IsvListFirst20)(iterator, nullptr));
+    return S3RE_CALL(kIterKey, Net_IsvListFirst20)(iterator, nullptr)->key;
 }
 
 // The element `i` of a pointer vector through the checked operator[].
@@ -217,8 +216,7 @@ std::uint32_t __fastcall CNetThread_CorrectExecuteTo(net::NetThread* self, void*
                     self->ttp_refused = 0;
                     GameDebugLog(texts::kNetTtpDeactivated);
                     executeTo.step = message->step;
-                    self
-                        ->OnNetExecuteTo(reinterpret_cast<const std::uint8_t*>(&executeTo));
+                    self->OnNetExecuteTo(&executeTo);
                     self->pending.Resize(0);
                     self->pending.length = 0;
                     self->acknowledge_vector.Resize(0);
@@ -239,8 +237,8 @@ std::uint32_t __fastcall CNetThread_CorrectExecuteTo(net::NetThread* self, void*
                     }
                     // 0x46d9f8: their dictionary entries removed.
                     for (std::uint32_t i = 0; i < steps.length; ++i) {
-                        self->execute_key = At(&steps, i);
-                        watcom::SkipListOf(&self->execute_types)->BaseRemove(&self->execute_key);
+                        self->execute_types.last.key = At(&steps, i);
+                        self->execute_types.BaseRemove(&self->execute_types.last.key);
                     }
                     GameDebugLog(texts::kNetRequestsRetransmitted, self->requests_sorted.length);
                     // 0x46da44: the queued requests handled here or sent again.
@@ -270,8 +268,7 @@ std::uint32_t __fastcall CNetThread_CorrectExecuteTo(net::NetThread* self, void*
                 &steps, nullptr);
         },
         [&] {
-            S3RE_CALL(kIterDestroy, watcom::WCIterExcept_Destroy)(reinterpret_cast<std::uint32_t*>(&iterator),
-                                                                  nullptr);
+            S3RE_CALL(kIterDestroy, watcom::WCIterExcept_Destroy)(&iterator.vtable, nullptr);
         });
     return eax;
 }

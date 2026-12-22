@@ -168,6 +168,7 @@ struct CTimer;
 }  // namespace s3re::game::framework
 namespace s3re::msvc6 {
 void __cdecl JmpThunk_5befd0();  // 0x5befd0
+std::uint32_t __cdecl StaticInit_7a7a18_470e00();  // 0x470e00 msvc6/static_stub_others.cpp
 }  // namespace s3re::msvc6
 namespace s3re::replay {
 void __fastcall Hooked_MessageQueue_Push(s3re::game::MessageQueue* self, void* edx, const void* dwords, int count, int signal);  // 0x4309c0
@@ -457,14 +458,28 @@ std::uint32_t __stdcall Net_IsLocalPlayerId(std::uint32_t id) {
                : 0;
 }
 
+// Purpose: Net_IsLocalPlayerId (0x470440) as the net thread calls it, with
+// the session in ECX.
+std::uint32_t __fastcall CNetSession_IsNetPlayer(net::NetSession*, void*, std::uint32_t id) {
+    return Net_IsLocalPlayerId(id);
+}
+S3RE_FOLDED(0x00470440, Net_IsLocalPlayerId, CNetSession_IsNetPlayer);
+
+// Purpose: The jump to GameSettings::IsHost (0x470e00) as the net thread
+// calls it, with the session in ECX.
+std::uint32_t __fastcall CNetSession_IsTimeServer(net::NetSession*, void*) {
+    return msvc6::StaticInit_7a7a18_470e00();
+}
+S3RE_FOLDED(0x00470e00, msvc6::StaticInit_7a7a18_470e00, CNetSession_IsTimeServer);
+
 // Purpose: Net_sub_5bb910 with 0 (probably a session query or close).
 std::uint32_t __fastcall Net_CallSession5bb910(s3re::game::framework::CGameNetSession* self, void*) {
     return self->OpenFromLobby(0);
 }
 
 // Purpose: The record of a list's link (its link at +0x20), or none.
-std::uint32_t __fastcall Net_IsvListFirst20(const s3re::watcom::SkipListIterBase* self, void*) {
-    return self->current != 0 ? self->current - 0x20 : 0;  // the record holds its link at +0x20
+net::ExecuteTypesPair* __fastcall Net_IsvListFirst20(const s3re::watcom::SkipListIterBase* self, void*) {
+    return self->current != 0 ? &watcom::SkipNode<net::ExecuteTypesPair>::FromLinks(self->current)->pair : nullptr;
 }
 
 // Purpose: The record of a list's link (its link at +0xc), or none.
@@ -481,23 +496,23 @@ s3re::watcom::SLink* __fastcall Net_LinkInit(s3re::watcom::SLink* self, void*, v
 }
 
 // Purpose: Skip-list key comparison (key 0x20 before the link) for ==.
-std::uint32_t __stdcall Net_EqualsKey20(std::uint32_t link, std::uint32_t key) {
-    return *As<std::uint32_t>(link - 0x20) == *As<std::uint32_t>(key) ? 1 : 0;
+std::uint32_t __stdcall Net_EqualsKey20(std::uint32_t* links, const std::uint32_t* key) {
+    return net::PairOf<net::ExecuteTypes>(links)->key == *key ? 1 : 0;
 }
 
 // Purpose: Skip-list key comparison (key 0x20 before the link) for <.
-std::uint32_t __stdcall Net_LessKey20(std::uint32_t link, std::uint32_t key) {
-    return *As<std::uint32_t>(link - 0x20) < *As<std::uint32_t>(key) ? 1 : 0;
+std::uint32_t __stdcall Net_LessKey20(std::uint32_t* links, const std::uint32_t* key) {
+    return net::PairOf<net::ExecuteTypes>(links)->key < *key ? 1 : 0;
 }
 
 // Purpose: Key comparison of two unsigned keys for <.
-std::uint32_t __stdcall Net_LessKey(std::uint32_t a, std::uint32_t b) {
-    return *As<std::uint32_t>(a) < *As<std::uint32_t>(b) ? 1 : 0;
+std::uint32_t __stdcall Net_LessKey(const std::uint32_t* a, const std::uint32_t* b) {
+    return *a < *b ? 1 : 0;
 }
 
 // Purpose: Inserts the record of a link (0x20 before it); 1 on success.
-std::uint32_t __fastcall Net_InsertRecord20(std::uintptr_t self, void*, std::uint32_t link) {
-    return watcom::SkipListOf(self)->BaseInsert(As<void>(link - 0x20)) != nullptr ? 1 : 0;
+std::uint32_t __fastcall Net_InsertRecord20(net::ExecuteTypesDict* self, void*, std::uint32_t* links) {
+    return self->BaseInsert(net::PairOf<net::ExecuteTypes>(links)) != nullptr ? 1 : 0;
 }
 
 // Purpose: Assignment of a WCValOrderedVector<DirectX::CConnectionShortcut> (0x40-byte elements).
@@ -563,9 +578,8 @@ s3re::game::framework::CWaitable* __fastcall Menu_RemoveWaitable(s3re::watcom::I
 }
 
 // Purpose: Compares two waitables by handle (a list predicate).
-std::uint32_t __stdcall Menu_SameWaitable(std::uint32_t a, std::uint32_t b) {
-    return reinterpret_cast<framework::CWaitable*>(*As<std::uint32_t>(a))
-        ->IsSame(reinterpret_cast<void*>(*As<std::uint32_t>(b)));
+std::uint32_t __stdcall Menu_SameWaitable(framework::CWaitable* const* a, framework::CWaitable* const* b) {
+    return (*a)->IsSame(*b);
 }
 
 // Purpose: Extends a Watcom vector's filled part with zeroed entries up to
@@ -649,22 +663,20 @@ void __fastcall CNetThread_OnNetCurrentStep(net::NetThread* self, void*, const s
 
 // Purpose: Passes a network status message on to the logic thread, at most
 // every 2.5 seconds, with the reported player's step and delay filled in.
-void __fastcall CNetThread_PostStatus(net::NetThread* self, void*, const std::uint8_t* message) {
-    std::uint32_t copy[kStatusDwords];
-    std::memcpy(copy, message, sizeof(copy));
+void __fastcall CNetThread_PostStatus(net::NetThread* self, void*, const net::PingInfoMessage* message) {
+    alignas(4) net::PingInfoMessage copy = *message;
     if (static_cast<std::int32_t>(self->now - self->last_status - kStatusIntervalMs) < 0) {
         return;
     }
-    auto* const words = reinterpret_cast<std::uint16_t*>(copy);
     if (self->is_host != 0) {
-        words[2] = 0;
-        words[3] = 0;
+        copy.host = {0, 0};
     } else {
         const std::uint32_t player = self->host_index;
-        words[2] = static_cast<std::uint16_t>(self->average_ping[player]);
-        words[3] = static_cast<std::uint16_t>(self->now - self->player_times[player]);
+        copy.host.average_ping = static_cast<std::uint16_t>(self->average_ping[player]);
+        copy.host.silence = static_cast<std::uint16_t>(self->now - self->player_times[player]);
     }
-    S3RE_CALL(kMessageQueuePush, replay::Hooked_MessageQueue_Push)(self->from_net_queue, nullptr, copy, kStatusDwords, 0);
+    S3RE_CALL(kMessageQueuePush, replay::Hooked_MessageQueue_Push)(self->from_net_queue, nullptr, &copy, kStatusDwords,
+                                                                   0);
     self->last_status = self->now;
 }
 
@@ -1026,7 +1038,8 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
         const kit::Effect sometimesZero = [](const kit::Call& call, const std::uint32_t*) -> std::uint32_t {
             return (call.args[0] & 3) == 0 ? 0 : call.args[0];
         };
-        Pair(ctx, "InsertRecord20", cases, NoSetup, Original_Net_InsertRecord20, Member1{&Net_InsertRecord20},
+        Pair(ctx, "InsertRecord20", cases, NoSetup, test::AnyFunction(Original_Net_InsertRecord20),
+             Member1{test::AnyFunction(&Net_InsertRecord20)},
              [](Member1 fn, std::uintptr_t base, test::Rng& r) {
                  return fn(base + kThis, nullptr, Ptr(base, kOther) + r.Below(64));
              },
@@ -1061,9 +1074,12 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
                 kit::Put(b, kOther - 0x20 + i, r.Below(3));
             }
         };
-        Pair(ctx, "EqualsKey20", cases, smallKeys, Original_Net_EqualsKey20, Std2{&Net_EqualsKey20}, keyCall);
-        Pair(ctx, "LessKey20", cases, smallKeys, Original_Net_LessKey20, Std2{&Net_LessKey20}, keyCall);
-        Pair(ctx, "LessKey", cases, smallKeys, Original_Net_LessKey, Std2{&Net_LessKey}, keyCall);
+        Pair(ctx, "EqualsKey20", cases, smallKeys, test::AnyFunction(Original_Net_EqualsKey20), Std2{test::AnyFunction(&Net_EqualsKey20)},
+             keyCall);
+        Pair(ctx, "LessKey20", cases, smallKeys, test::AnyFunction(Original_Net_LessKey20), Std2{test::AnyFunction(&Net_LessKey20)},
+             keyCall);
+        Pair(ctx, "LessKey", cases, smallKeys, test::AnyFunction(Original_Net_LessKey), Std2{test::AnyFunction(&Net_LessKey)},
+             keyCall);
     }
     {
         kit::Stubs stubs;
@@ -1119,7 +1135,8 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
              Member1{test::AnyFunction(Original_Menu_RemoveWaitable)}, Member1{test::AnyFunction(&Menu_RemoveWaitable)},
              [](Member1 fn, std::uintptr_t base, test::Rng& r) { return fn(base + kThis, nullptr, r.Next32()); },
              0xffffffffu, node);
-        Pair(ctx, "SameWaitable", cases, NoSetup, Original_Menu_SameWaitable, Std2{&Menu_SameWaitable},
+        Pair(ctx, "SameWaitable", cases, NoSetup, test::AnyFunction(Original_Menu_SameWaitable),
+             Std2{test::AnyFunction(&Menu_SameWaitable)},
              [](Std2 fn, std::uintptr_t base, test::Rng&) { return fn(Ptr(base, kThis), Ptr(base, kOther)); });
         Pair(ctx, "FtpPosition", cases, NoSetup, Member0{test::AnyFunction(Original_Menu_FtpPosition)}, Member0{test::AnyFunction(&Menu_FtpPosition)}, m0);
         Pair(ctx, "FtpByte8C", cases, NoSetup, Member0{test::AnyFunction(Original_Menu_FtpByte8C)}, Member0{test::AnyFunction(reinterpret_cast<menus::CFTPThread*>(&Menu_FtpByte8C))}, m0, 0xff);
@@ -1178,7 +1195,7 @@ std::uint32_t __fastcall WrongPostStatus(std::uintptr_t self, void* edx, std::ui
     }
     const std::uint32_t last = thread->last_status;
     thread->last_status = thread->now - kStatusIntervalMs;
-    CNetThread_PostStatus(thread, edx, reinterpret_cast<const std::uint8_t*>(message));
+    CNetThread_PostStatus(thread, edx, reinterpret_cast<const net::PingInfoMessage*>(message));
     if (thread->last_status != thread->now) {
         thread->last_status = last;
     }

@@ -168,7 +168,7 @@ void __fastcall CNetThread_Destroy(s3re::game::framework::CWin32Handle* handle, 
     thread->vtable = vtables::kCNetThread;
     thread->handle.vtable = vtables::kCNetThread_sub4;
     DeleteExecuteTypes(thread);
-    watcom::SkipListOf(&thread->execute_types)->Clear();
+    thread->execute_types.Clear();
     for (std::uint32_t i = 0; i < thread->outgoing.length; ++i) {
         delete thread->outgoing[i];  // slot 0, the deleting destructor, with flags 1
     }
@@ -211,7 +211,7 @@ void __fastcall CNetThread_Destroy(s3re::game::framework::CWin32Handle* handle, 
         &thread->outgoing, nullptr);
     thread->execute_types.vtable = vtables::kWCValSkipListDict_ULongExecuteTypes;
     S3RE_CALL(kExecuteVectorDestroy, watcom::VectorDestructor_4721c0)(
-        &thread->execute_types_vector,
+        &thread->execute_types.last.value,
         nullptr);
     S3RE_CALL(kDictBaseDestroy, watcom::SkipListDestructor_472120)(
         &thread->execute_types, nullptr);

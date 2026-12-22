@@ -253,14 +253,17 @@ void Point(std::uint8_t* buffer, int op, std::uint32_t count) {
     }
 }
 
-void Normalize(std::uint8_t* buffer, int op) {
+// Only what Point stored: a random dword behind the elements that happens to
+// lie in one of the two buffers must stay (a false difference, seen once).
+void Normalize(std::uint8_t* buffer, int op, std::uint32_t count) {
     if (op >= 3) {
         auto* vector = reinterpret_cast<watcom::VectorBase*>(buffer);
         std::uint32_t data = Address(vector->data);
         Relativize(buffer, data);
         std::memcpy(buffer + 8, &data, 4);
         if (op == 4) {
-            for (std::size_t at = kData; at + 4 <= kVtable; at += kPlayerIndexBytes) {
+            for (std::uint32_t i = 0; i < count; ++i) {
+                const std::size_t at = kData + i * kPlayerIndexBytes;
                 std::uint32_t value;
                 std::memcpy(&value, buffer + at, 4);
                 Relativize(buffer, value);
@@ -368,8 +371,8 @@ void CompareProtocolLists(test::Context& ctx, const Ops& candidate, int cases) {
                 }
             }
         }
-        Normalize(bufferA.data(), op);
-        Normalize(bufferB.data(), op);
+        Normalize(bufferA.data(), op, count);
+        Normalize(bufferB.data(), op, count);
         bool same = S3RE_EXPECT_EQ(ra, rb);
         same &= S3RE_EXPECT_MEM_EQ(bufferA.data(), bufferB.data(), kBuffer);
         same &= S3RE_EXPECT_EQ(callsA.size(), callsB.size());
