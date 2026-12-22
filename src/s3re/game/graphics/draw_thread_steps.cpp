@@ -73,6 +73,7 @@
 #include <vector>
 
 namespace s3re::game {
+void __fastcall DirectX_CGameDrawThread_OnExit(framework::CGameDrawThread* self, void* edx);  // framework/directx_draw_thread.cpp
 // Types of the declarations below.
 struct DrawDataView;
 }  // namespace s3re::game
@@ -169,7 +170,7 @@ std::uint32_t __fastcall CDrawThread_Setup(gfx::CDrawThread* self, void* edx, vo
                                            s3re::game::framework::CDirectDraw* drawerArg, std::uint32_t noDrawer,
                                            std::uint32_t startWParam, std::uint32_t lobby);
 void __fastcall CDrawThread_OnExit(gfx::CDrawThread* self, void* edx);
-void* __fastcall CDrawThread_CreateDrawer(gfx::CDrawThread* self, void* edx);
+framework::CGameDrawer* __fastcall CDrawThread_CreateDrawer(gfx::CDrawThread* self, void* edx);
 std::uint32_t __fastcall CDrawThread_Draw(gfx::CDrawThread* self, void* edx, std::uint32_t fullRedraw);
 void __fastcall CDrawThread_FetchDrawData(gfx::CDrawThread* self, void* edx);
 
@@ -228,11 +229,11 @@ void __fastcall CDrawThread_OnExit(gfx::CDrawThread* self, void* /*edx*/) {
         msvc6::GameOperatorDelete(data);
     }
     self->draw_data = nullptr;
-    self->CGameDrawThread::OnExit();
+    S3RE_CALL(0x005b6670, DirectX_CGameDrawThread_OnExit)(self, nullptr);
 }
 
 // Purpose: creates the thread's drawer (the in-game CDrawer).
-void* __fastcall CDrawThread_CreateDrawer(gfx::CDrawThread* self, void* /*edx*/) {
+framework::CGameDrawer* __fastcall CDrawThread_CreateDrawer(gfx::CDrawThread* self, void* /*edx*/) {
     void* const block = msvc6::GameOperatorNew(kDrawerSize);
     if (block == nullptr) {
         self->drawer = nullptr;
@@ -246,7 +247,7 @@ void* __fastcall CDrawThread_CreateDrawer(gfx::CDrawThread* self, void* /*edx*/)
 // draws it (or, without a drawer, only takes it).
 std::uint32_t __fastcall CDrawThread_Draw(gfx::CDrawThread* self, void* /*edx*/, std::uint32_t fullRedraw) {
     if (self->initialized == 0) {
-        self->Virtual().OnStart();
+        self->OnStart();
     }
     if (self->no_drawer != 0) {
         self->FetchDrawData();
@@ -580,7 +581,7 @@ std::uint32_t __fastcall WrongFetchDrawData(void* self, void* /*edx*/) {
 std::uint32_t __fastcall WrongDraw(gfx::CDrawThread* self, void* edx, std::uint32_t fullRedraw) {
     CDrawThread* const thread = AsThread(self);
     if (thread->initialized != 0) {
-        thread->Virtual().OnStart();
+        thread->OnStart();
     }
     return CDrawThread_Draw(self, edx, fullRedraw);
 }

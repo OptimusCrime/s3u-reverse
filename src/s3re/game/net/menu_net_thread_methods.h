@@ -21,7 +21,7 @@ void __fastcall MenuCNetThread_RefreshConnectionShortcuts(s3re::game::menus::CNe
 void __fastcall MenuCNetThread_RefreshSessionLists(s3re::game::menus::CNetThread* self, void* edx);
 void __fastcall MenuCNetThread_ResetSessions(s3re::game::menus::CNetThread* self, void* edx, std::uint32_t state);
 void __fastcall MenuCNetThread_SendTypedKeys(s3re::game::menus::CNetThread* self, void* edx);
-void __fastcall MenuCNetThread_Step(s3re::game::menus::CNetThread* self, void* edx);
+std::uint32_t __fastcall MenuCNetThread_Step(s3re::game::menus::CNetThread* self, void* edx);
 
 }  // namespace s3re::game
 
@@ -60,7 +60,7 @@ __forceinline void CNetThread::ResetSessions(std::uint32_t state) {
 __forceinline void CNetThread::SendTypedKeys() {
     return S3RE_CALL(0x00462650, s3re::game::MenuCNetThread_SendTypedKeys)(this, nullptr);
 }
-__forceinline void CNetThread::Step() {
+__forceinline std::uint32_t CNetThread::Step() {
     return S3RE_CALL(0x0045f4c0, s3re::game::MenuCNetThread_Step)(this, nullptr);
 }
 

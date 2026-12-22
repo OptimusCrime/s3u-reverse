@@ -61,7 +61,7 @@ struct CNetThread : framework::CGameThread {
     void RefreshSessionLists();
     void ResetSessions(std::uint32_t state);
     void SendTypedKeys();
-    void Step();
+    std::uint32_t Step();
     // </generated methods>
 };
 static_assert(offsetof(CNetThread, shared) == 0x44);

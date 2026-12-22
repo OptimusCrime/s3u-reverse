@@ -1909,7 +1909,8 @@ SPECS += [
                   0x006119b0: (1, "thiscall", "throw")}),
     Spec("Win32_CCriticalSection_Destroy", 0x0060d660, "fastcall", [thread_self, anything], eax_mask=0),
     Spec("DirectX_CGameThread_Destroy", 0x005b60a0, "fastcall", [thread_self, anything], presets=thread_parts,
-         eax_mask=0, callees={0x0060d660: (0, "thiscall", "probe"), 0x0060dff0: (0, "thiscall", "probe")},
+         eax_mask=0, callees={0x0060d660: (0, "thiscall", "probe"), 0x0060b560: (0, "thiscall", "probe"),
+                                0x0060bf20: (0, "thiscall", "probe"), 0x006119b0: (1, "thiscall", "throw")},
          virtuals={0: 1}),
 ]
 
@@ -2155,11 +2156,14 @@ SPECS += [
          callees={0x0060e060: (1, "thiscall", "probe")}),
     # EAX: AL only (the upper bytes are the caller's in the original).
     Spec("DirectX_CGameThread_OnActivate", 0x005b6520, "thiscall", [anything], eax_mask=0xFF),
-    Spec("DirectX_CGameDrawThread_Construct", 0x005b6530, "thiscall", [],
-         callees={0x005b5f60: (0, "thiscall", "this")}),
+    # (with CGameThread's constructor, as DirectX_CGameThread_Construct below)
+    Spec("DirectX_CGameDrawThread_Construct", 0x005b6530, "thiscall", [], new_fails=0.3,
+         new_fails_size=(0x14, 0x18), callees={0x00610960: (1, "thiscall", "throw")}),
     # ECX = the CWin32Handle part, 4 bytes into the object.
-    Spec("DirectX_CGameDrawThread_Destroy", 0x005b65a0, "fastcall", [one_of(WORLD_BASE + 4), anything],
-         callees={0x005b60a0: (0, "thiscall", "probe")}, eax_mask=0),
+    Spec("DirectX_CGameDrawThread_Destroy", 0x005b65a0, "fastcall", [thread_self, anything], presets=thread_parts,
+         callees={0x0060d660: (0, "thiscall", "probe"), 0x0060b560: (0, "thiscall", "probe"),
+                  0x0060bf20: (0, "thiscall", "probe"), 0x006119b0: (1, "thiscall", "throw")},
+         virtuals={0: 1}, eax_mask=0),
     Spec("DirectX_CGameDrawThread_StartWithWindow", 0x005b65c0, "thiscall", [anything],
          callees={0x005b6130: (0, "thiscall", "probe")}),
     Spec("DirectX_CGameDrawThread_OnStart", 0x005b65d0, "thiscall", [], presets=gdt_thread,

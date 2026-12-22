@@ -62,7 +62,7 @@ namespace s3re::game {
 s3re::game::framework::CGameAppDraw* __fastcall DirectX_CGameAppDraw_Construct(s3re::game::framework::CGameAppDraw* self, void* /*edx*/, std::uint32_t instance, const char* b,
                                                 std::uint32_t c,
                                                 std::uint32_t mostDerived);  // framework/win32_app_constructors.cpp
-s3re::game::framework::CWaitable* __fastcall Win32_CMutex_Construct(s3re::game::framework::CWaitable* self, void* /*edx*/);          // framework/win32_app_members.cpp
+s3re::game::framework::CMutex* __fastcall Win32_CMutex_Construct(s3re::game::framework::CMutex* self, void* /*edx*/);          // framework/win32_app_members.cpp
 
 namespace {
 

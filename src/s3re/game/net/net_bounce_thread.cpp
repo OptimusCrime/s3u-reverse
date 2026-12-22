@@ -282,7 +282,7 @@ std::uint32_t __fastcall CNetBounceThread_Step(BounceThread* thread, void*) {
     // The two messages are built in the original's frame first.
     const std::uint32_t acknowledge = kAcknowledge;
     const std::uint32_t replayEnd = kReplayEnd;
-    thread->to_net_queue->Virtual().Wait(S3RE_CALL(kWaitTime, App_WaitTime)(kWaitKindNet), 0);
+    thread->to_net_queue->Wait(S3RE_CALL(kWaitTime, App_WaitTime)(kWaitKindNet), 0);
     while (QueueCount(thread) != 0) {
         const std::uint32_t at = thread->count;
         Append(thread, PopDword(thread));

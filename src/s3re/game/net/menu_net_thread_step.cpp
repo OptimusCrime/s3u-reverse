@@ -404,7 +404,7 @@ void UpdateSession(menus::CNetThread& thread) {
 
 }  // namespace
 
-void __fastcall MenuCNetThread_Step(menus::CNetThread* self, void* edx);
+std::uint32_t __fastcall MenuCNetThread_Step(menus::CNetThread* self, void* edx);
 using StepFn = std::uint32_t(__fastcall*)(menus::CNetThread* self, void* edx);
 S3RE_HOOK(0x0045f4c0, MenuCNetThread_Step,decltype(&MenuCNetThread_Step), Original_MenuCNetThread_Step, MenuCNetThread_Step);
 
@@ -413,7 +413,7 @@ S3RE_HOOK(0x0045f4c0, MenuCNetThread_Step,decltype(&MenuCNetThread_Step), Origin
 // the menu dialogs request (refresh the connections, open one, select,
 // join or create a session, or leave), wakes the dialogs, refreshes the
 // session lists and keeps the lobby and the joined session alive.
-void __fastcall MenuCNetThread_Step(menus::CNetThread* self, void*) {
+std::uint32_t __fastcall MenuCNetThread_Step(menus::CNetThread* self, void*) {
     auto& thread = *self;
     Locals l;
     l.shortcut.ConstructEmpty();
@@ -443,6 +443,7 @@ void __fastcall MenuCNetThread_Step(menus::CNetThread* self, void*) {
     framework::EraseAndFree(&l.game_name);
     framework::EraseAndFree(&l.session.name);
     l.shortcut.Destroy();
+    return 0;  // (EAX: not used, CGameThread::Main ignores it)
 }
 
 #if S3RE_WITH_TESTS
@@ -699,7 +700,9 @@ int Compare(test::Context& ctx, StepFn ours, int cases) {
         };
         const scene::Result a = run(test::AnyFunction(Original_MenuCNetThread_Step));
         const scene::Result b = run(ours);
-        if (!scene::Same(ctx, a, b, 0xffffffffu, "MenuCNetThread_Step", i)) {
+        // EAX: what the last call leaves; CGameThread::Main ignores it
+        // (0x5b643e: back to the loop's start, where EAX is overwritten).
+        if (!scene::Same(ctx, a, b, 0, "MenuCNetThread_Step", i)) {
             break;
         }
     }

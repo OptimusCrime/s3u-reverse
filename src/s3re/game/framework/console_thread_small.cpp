@@ -196,7 +196,7 @@ std::uint32_t __fastcall DirectX_CGameApp_AddThread(s3re::game::framework::CGame
 watcom::SLink* __fastcall DirectX_CGameAppDraw_Initialize(s3re::game::framework::CGameAppDraw* self, void* /*edx*/);  // framework/directx_game_app.cpp
 MessageQueue* __fastcall CEventQueue_Construct(MessageQueue* self, void*,
                                                std::uint32_t capacity);  // logic/message_queue_lifetime.cpp
-s3re::game::framework::CWaitable* __fastcall Win32_CSemaphore_Construct(s3re::game::framework::CWaitable* self, void* /*edx*/);          // framework/win32_app_members.cpp
+s3re::game::framework::CSemaphore* __fastcall Win32_CSemaphore_Construct(s3re::game::framework::CSemaphore* self, void* /*edx*/);          // framework/win32_app_members.cpp
 std::uint32_t __fastcall Win32_CSemaphore_Create(framework::CWaitable* self, void* /*edx*/, _SECURITY_ATTRIBUTES* security,
                                                  std::uint32_t initial, std::uint32_t maximum,
                                                  const char* name);            // framework/win32_synchronize.cpp
@@ -533,7 +533,7 @@ void __fastcall CConsoleThread_EnterGame(ConsoleThreadFields* self, void*) {
     const std::uint32_t localPlayer =
         g_gameSettings.get().LocalPlayerId() & 0xff;
     framework::CWaitable*& graphicsLock = g_graphicsDataLock.get();
-    graphicsLock = NewObject<framework::CWaitable>(kSemaphoreBytes, [](framework::CWaitable* block) {
+    graphicsLock = NewObject<framework::CSemaphore>(kSemaphoreBytes, [](framework::CSemaphore* block) {
         return S3RE_CALL(kSemaphoreConstruct, Win32_CSemaphore_Construct)(block, nullptr);
     });
     if (graphicsLock == nullptr) {

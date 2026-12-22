@@ -137,30 +137,33 @@ S3RE_HOOK(0x005b63d0, DirectX_CGameThread_Main, decltype(&DirectX_CGameThread_Ma
 // the quit / stop / activation requests and otherwise runs one Step (or
 // waits while the application is inactive).
 std::uint32_t __fastcall DirectX_CGameThread_Main(framework::CGameThread* self, void* /*edx*/) {
+    return self->CGameThread::Main();
+}
+
+std::uint32_t framework::CGameThread::Main() {
     for (;;) {
-        Enter(self);
-        if ((self->requests & kRequestQuit) != 0) {
-            Leave(self);
+        Enter(this);
+        if ((requests & kRequestQuit) != 0) {
+            Leave(this);
             return 0;
         }
-        if ((self->requests & kRequestStop) != 0) {
-            self->requests &= ~kRequestStop;
-            Leave(self);
-            return self->stop_result;
+        if ((requests & kRequestStop) != 0) {
+            requests &= ~kRequestStop;
+            Leave(this);
+            return stop_result;
         }
-        if ((self->requests & kRequestActivation) != 0) {
-            self->requests &= ~kRequestActivation;
+        if ((requests & kRequestActivation) != 0) {
+            requests &= ~kRequestActivation;
             // (the pushed dword: the flags' upper bytes, the requested state in AL)
-            self->Virtual().OnActivate((self->requests & 0xFFFFFF00u) | self->requested_active);
-            Leave(self);
+            OnActivate((requests & 0xFFFFFF00u) | requested_active);
+            Leave(this);
             continue;
         }
-        Leave(self);
-        if (self->active == 0 && self->wait_inactive != 0) {
-            framework::CEvent* const event = self->event;
+        Leave(this);
+        if (active == 0 && wait_inactive != 0) {
             event->Wait(S3RE_CALL(kGetTimeout, DirectX_GetTimeout)(kTimeoutKind), 0);
         } else {
-            self->Virtual().Step();
+            Step();
         }
     }
 }

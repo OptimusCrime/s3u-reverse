@@ -289,10 +289,13 @@ S3RE_HOOK(0x0060c510, Win32_CEvent_Construct, decltype(&Win32_CEvent_Construct),
 
 // Purpose: Constructor of the Windows event wrapper (no event yet).
 s3re::game::framework::CEvent* __fastcall Win32_CEvent_Construct(s3re::game::framework::CEvent* self, void* /*edx*/) {
-    Win32_CWaitable_Construct(self, nullptr, 0, 0);
-    msvc6::StoreVtableWord(self, vtables::kCEvent);
-    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(self), vtables::kCEvent_sub4);
-    return self;
+    return ::new (self) framework::CEvent();
+}
+
+framework::CEvent::CEvent() : CWaitable(nullptr, 0) {
+    CWin32Handle* const handlePart = this;
+    S3RE_ORIGINAL_VTABLE(this, kCEvent);
+    S3RE_ORIGINAL_VTABLE(handlePart, kCEvent_sub4);
 }
 
 S3RE_HOOK(0x005da3a0, Lobby_HasField4_5da3a0, decltype(&Lobby_HasField4_5da3a0), Original_Lobby_HasField4_5da3a0, Lobby_HasField4_5da3a0);

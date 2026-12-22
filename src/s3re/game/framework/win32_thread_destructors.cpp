@@ -64,7 +64,6 @@ namespace {
 
 constexpr std::uintptr_t kHandleClose = 0x0060bf20;      // Win32::CWin32Handle::Close
 constexpr std::uintptr_t kListClearAndDestroy = 0x0060b560;
-S3RE_CODE_CONSTANT std::uintptr_t kThreadDestroy = S3RE_CODE(0x0060dff0, Win32_CThread_Destroy);
 constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;  // fastcall (expression, file; line)
 constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;
 
@@ -78,21 +77,7 @@ Object* ObjectOf(framework::CWin32Handle* self) {
     return framework::ObjectOfHandle<Object>(self);
 }
 
-template <typename R = std::uint32_t, typename Target, typename... Args>
-R CallThis(Target address, const void* self, Args... args) {
-    using Fn = R(__fastcall*)(const void*, void*, decltype(static_cast<std::uint32_t>(args))...);
-    return reinterpret_cast<Fn>(address)(self, nullptr, static_cast<std::uint32_t>(args)...);
-}
-
 constexpr std::uint32_t kDeleteFlag = 1;  // the deleting destructors' "free the memory too"
-
-// Runs a base destructor when it goes out of scope, also during unwinding
-// (as the original's exception state does).
-struct BaseDestructor {
-    std::uintptr_t address;
-    framework::CWin32Handle* self;
-    ~BaseDestructor() { CallThis(address, self); }
-};
 
 }  // namespace
 
@@ -153,17 +138,17 @@ void __fastcall Win32_CCriticalSection_Destroy(s3re::game::framework::CCriticalS
 // Purpose: Destroys one of the game's threads (logic, draw, network): its
 // helper objects and critical section, then the thread.
 void __fastcall DirectX_CGameThread_Destroy(s3re::game::framework::CWin32Handle* self, void*) {
-    framework::CGameThread* const thread = ObjectOf<framework::CGameThread>(self);
-    msvc6::StoreVtableWord(thread, vtables::kCGameThread);
-    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(thread), vtables::kCGameThread_sub4);
-    const BaseDestructor base{kThreadDestroy, self};
-    if (thread->com_count != 0) {
+    ObjectOf<framework::CGameThread>(self)->CGameThread::~CGameThread();
+}
+
+framework::CGameThread::~CGameThread() noexcept(false) {
+    CWin32Handle* const handlePart = this;
+    S3RE_ORIGINAL_VTABLE(this, kCGameThread);
+    S3RE_ORIGINAL_VTABLE(handlePart, kCGameThread_sub4);
+    if (com_count != 0) {
         GameDebugLog(texts::kGameThreadCoInitOpen);
     }
-    if (thread->event != nullptr) {
-        delete thread->event;
-    }
-    framework::CCriticalSection* const section = thread->section;
+    delete event;
     if (section != nullptr) {
         section->Destroy();
         msvc6::GameOperatorDelete(section);
@@ -359,7 +344,7 @@ S3RE_TEST(ThreadDestructors_MatchOriginal) {
     CompareDestructor(ctx, &CallWaitable, 0, 300);
     CompareDestructor(ctx, &CallThread, 0, 300);
     CompareDestructor(ctx, &CallCriticalSection, 0, 100);
-    CompareDestructor(ctx, &CallGameThread, kThreadDestroy, 300);
+    CompareDestructor(ctx, &CallGameThread, 0, 300);
 }
 
 S3RE_TEST(ThreadDestructors_ComparisonDetectsWrongImplementation) {

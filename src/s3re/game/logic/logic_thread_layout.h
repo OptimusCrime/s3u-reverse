@@ -23,15 +23,16 @@ struct CGameData;  // layout.h
 // (Push 0x4309c0, Pop 0x430980). Only the fields those two functions and
 // ExecuteCommands use; the object is a Win32 waitable (vtable slot 3 waits
 // for a message).
-struct MessageQueueWaitVirtuals : framework::WaitableVirtuals {
-    // Until something is in the queue: the number of dwords in it.
-    virtual std::int32_t WaitForMessage(std::uint32_t timeout, std::uint32_t throwOnTimeout) = 0;  // +0x0c
-};
-
 // A Win32::CWin32Waitable (RTTI CEventQueue; vtable +0x00, its
 // CWin32Handle part at +0x04 holding the event's handle, the bag at +0x10;
 // the constructor 0x430780 runs CWaitable::CWaitable 0x60bf50 on it).
 struct MessageQueue : framework::CWaitable {
+    explicit MessageQueue(std::uint32_t capacity);  // 0x430780
+    ~MessageQueue() noexcept(false) override;       // 0x4308e0; the handle part's slot 0: 0x4308b0
+    // Until something is in the queue: the number of dwords in it. (Slot 0,
+    // Wait, waits for the event and throws Win32::CTimeout* when nothing came.)
+    virtual std::int32_t WaitForMessage(std::uint32_t timeout, std::uint32_t throwOnTimeout);  // slot 3: 0x430ca0
+
     std::uint32_t* buffer;     // +0x14 the ring of dwords
     std::uint32_t capacity;    // +0x18 a power of two (indexes wrap with capacity - 1)
     std::uint32_t read;        // +0x1c index of the next dword Pop returns
@@ -40,10 +41,6 @@ struct MessageQueue : framework::CWaitable {
     framework::CEvent* event;  // +0x28 the event Push signals (SetEvent on its handle, +8)
     framework::CCriticalSection* lock;                // +0x2c the CRITICAL_SECTION of both ends
     std::int32_t peak;         // +0x30 largest count so far (Push)
-
-    // vtable slot 3 (+0x0c): CEventQueue::Wait 0x430ca0; slot 0 waits for
-    // the event and throws Win32::CTimeout* when nothing came.
-    MessageQueueWaitVirtuals& Virtual() { return *reinterpret_cast<MessageQueueWaitVirtuals*>(this); }
 };
 static_assert(offsetof(MessageQueue, event) == 0x28);
 static_assert(offsetof(MessageQueue, peak) == 0x30);

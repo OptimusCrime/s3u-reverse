@@ -358,13 +358,17 @@ S3RE_HOOK(0x00430ca0, CEventQueue_Wait, WaitFn, Original_CEventQueue_Wait, CEven
 // network threads wait on their queues this way).
 std::int32_t __fastcall CEventQueue_Wait(MessageQueue* self, void* /*edx*/, std::uint32_t timeout,
                                          std::uint32_t flag) {
-    if (self->count != 0 || static_cast<std::uint8_t>(flag) == 0) {
-        return self->count;
+    return self->MessageQueue::WaitForMessage(timeout, flag);
+}
+
+std::int32_t MessageQueue::WaitForMessage(std::uint32_t timeout, std::uint32_t throwOnTimeout) {
+    if (count != 0 || static_cast<std::uint8_t>(throwOnTimeout) == 0) {
+        return count;
     }
-    while (self->count == 0) {
-        self->Virtual().Wait(timeout, flag);
+    while (count == 0) {
+        Wait(timeout, throwOnTimeout);
     }
-    return self->count;
+    return count;
 }
 
 #if S3RE_WITH_TESTS

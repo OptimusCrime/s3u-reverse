@@ -11,7 +11,7 @@
 namespace s3re::game {
 
 s3re::game::gfx::CDrawThread* __fastcall CDrawThread_Construct(s3re::game::gfx::CDrawThread* self, void* edx);
-void* __fastcall CDrawThread_CreateDrawer(s3re::game::gfx::CDrawThread* self, void* edx);
+s3re::game::framework::CGameDrawer* __fastcall CDrawThread_CreateDrawer(s3re::game::gfx::CDrawThread* self, void* edx);
 std::uint32_t __fastcall CDrawThread_Draw(s3re::game::gfx::CDrawThread* self, void* edx, std::uint32_t fullRedraw);
 void __fastcall CDrawThread_FetchDrawData(s3re::game::gfx::CDrawThread* self, void* edx);
 void __fastcall CDrawThread_OnExit(s3re::game::gfx::CDrawThread* self, void* edx);
@@ -26,7 +26,7 @@ namespace s3re::game::gfx {
 __forceinline s3re::game::gfx::CDrawThread* CDrawThread::Construct() {
     return S3RE_CALL(0x0042c2d0, s3re::game::CDrawThread_Construct)(this, nullptr);
 }
-__forceinline void* CDrawThread::CreateDrawer() {
+__forceinline s3re::game::framework::CGameDrawer* CDrawThread::CreateDrawer() {
     return S3RE_CALL(0x0042c6a0, s3re::game::CDrawThread_CreateDrawer)(this, nullptr);
 }
 __forceinline std::uint32_t CDrawThread::Draw(std::uint32_t fullRedraw) {

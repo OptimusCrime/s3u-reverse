@@ -50,7 +50,7 @@ void __fastcall Win32_CWin32Waitable_Destroy(s3re::game::framework::CWin32Handle
 
 namespace {
 
-constexpr std::uintptr_t kWaitableConstruct = 0x0060bf50;  // Win32::CWaitable::CWaitable (ours)
+constexpr std::uintptr_t kHandleClose = 0x0060bf20;        // Win32::CWin32Handle::Close (ours)
 constexpr std::uintptr_t kWaitableDestroy = 0x0060bfe0;    // Win32::CWin32Waitable::~CWin32Waitable (ours)
 constexpr std::uintptr_t kEventConstruct = 0x0060c510;     // Win32::CEvent::CEvent (ours)
 constexpr std::uintptr_t kEventCreate = 0x0060c530;        // Win32::CEvent::Create (ours)
@@ -98,57 +98,51 @@ Object* NewObject(std::uint32_t bytes, Result* (__fastcall* constructor)(Object*
 // Purpose: Builds a message queue (the ring of command dwords between the
 // logic and network threads) with its event and lock.
 MessageQueue* __fastcall CEventQueue_Construct(MessageQueue* self, void*, std::uint32_t capacity) {
-    S3RE_CALL(kWaitableConstruct, Win32_CWaitable_Construct)(self, nullptr, nullptr, 0);
-    __try {
-        self->capacity = capacity;
-        self->buffer = nullptr;
-        self->read = 0;
-        self->write = 0;
-        self->count = 0;
-        self->event = nullptr;
-        self->lock = nullptr;
-        self->peak = 0;
-        msvc6::StoreVtableWord(self, vtables::kCEventQueue);
-        msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(self), vtables::kCEventQueue_handle);
-        self->buffer = static_cast<std::uint32_t*>(msvc6::GameOperatorNew(capacity * 4));
-        ThrowIfNull(self->buffer, texts::kLpaQueue, kLineBuffer);
-        self->event = NewObject(kEventBytes, S3RE_CALL(kEventConstruct, Win32_CEvent_Construct));
-        ThrowIfNull(self->event, texts::kLpEvent, kLineEvent);
-        self->event->Create(0, 0, 0, 0);
-        self->Set(self->event->GetHandle(), 0);
-        self->lock = NewObject(kLockBytes, S3RE_CALL(kLockConstruct, Win32_CCriticalSection_Construct));
-        ThrowIfNull(self->lock, texts::kLpCriticalSection, kLineLock);
-    } __finally {
-        if (AbnormalTermination()) {
-            S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)(self, nullptr);
-        }
-    }
-    return self;
+    return ::new (self) MessageQueue(capacity);
+}
+
+MessageQueue::MessageQueue(std::uint32_t capacity_)
+    : CWaitable(nullptr, 0),
+      buffer(nullptr),
+      capacity(capacity_),
+      read(0),
+      write(0),
+      count(0),
+      event(nullptr),
+      lock(nullptr),
+      peak(0) {
+    CWin32Handle* const handlePart = this;
+    S3RE_ORIGINAL_VTABLE(this, kCEventQueue);
+    S3RE_ORIGINAL_VTABLE(handlePart, kCEventQueue_handle);
+    buffer = static_cast<std::uint32_t*>(msvc6::GameOperatorNew(capacity_ * 4));
+    ThrowIfNull(buffer, texts::kLpaQueue, kLineBuffer);
+    event = NewObject(kEventBytes, S3RE_CALL(kEventConstruct, Win32_CEvent_Construct));
+    ThrowIfNull(event, texts::kLpEvent, kLineEvent);
+    event->Create(0, 0, 0, 0);
+    Set(event->GetHandle(), 0);
+    lock = NewObject(kLockBytes, S3RE_CALL(kLockConstruct, Win32_CCriticalSection_Construct));
+    ThrowIfNull(lock, texts::kLpCriticalSection, kLineLock);
 }
 
 // Purpose: Destroys a message queue: logs its peak fill, frees the lock,
 // the event and the ring.
 void __fastcall CEventQueue_Destroy(s3re::game::framework::CWin32Handle* part, void*) {
-    MessageQueue* const self = framework::ObjectOfHandle<MessageQueue>(part);
-    __try {
-        msvc6::StoreVtableWord(self, vtables::kCEventQueue);
-        msvc6::StoreVtableWord(part, vtables::kCEventQueue_handle);
-        GameDebugLog(texts::kQueueMaxQueued, self->peak);
-        framework::CCriticalSection* lock = self->lock;
-        if (lock != nullptr) {
-            lock->Destroy();
-            msvc6::GameOperatorDelete(lock);
-        }
-        if (self->event != nullptr) {
-            delete self->event;
-        }
-        msvc6::GameOperatorDelete(self->buffer);
-    } __finally {
-        if (AbnormalTermination()) {
-            S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)(part, nullptr);
-        }
+    framework::ObjectOfHandle<MessageQueue>(part)->MessageQueue::~MessageQueue();
+}
+
+MessageQueue::~MessageQueue() noexcept(false) {
+    CWin32Handle* const handlePart = this;
+    S3RE_ORIGINAL_VTABLE(this, kCEventQueue);
+    S3RE_ORIGINAL_VTABLE(handlePart, kCEventQueue_handle);
+    GameDebugLog(texts::kQueueMaxQueued, peak);
+    if (lock != nullptr) {
+        lock->Destroy();
+        msvc6::GameOperatorDelete(lock);
     }
-    S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)(part, nullptr);
+    if (event != nullptr) {
+        delete event;
+    }
+    msvc6::GameOperatorDelete(buffer);
 }
 
 using DestroyFn = std::uint32_t(__fastcall*)(std::uintptr_t part, void* edx);
@@ -219,6 +213,7 @@ std::uint32_t Catching(test::Rng& r, int calls, Fn fn) {
 }
 
 void SetUpQueue(test::Rng& r, std::uint8_t* b) {
+    kit::Put(b, kThis + offsetof(MessageQueue, bag), 0);
     for (const std::size_t at : {std::size_t{0x28}, std::size_t{0x2c}}) {  // the event and the lock
         if (r.Chance(1, 4)) {
             kit::Put(b, kThis + at, 0);
@@ -230,8 +225,7 @@ void SetUpQueue(test::Rng& r, std::uint8_t* b) {
 }
 
 void Stub(kit::Stubs& stubs) {
-    stubs.This<kWaitableConstruct, 2>()
-        .This<kWaitableDestroy, 0>()
+    stubs.This<kHandleClose, 0>()  // (by ~CWin32Handle)
         .This<kEventConstruct, 0>()
         .This<kEventCreate, 4>()
         .This<kGetMember4, 0>()
@@ -263,7 +257,7 @@ void CompareAll(test::Context& ctx, ConstructFn construct, DestroyFn destroy, in
         };
     };
     kit::Compare(ctx, "CEventQueue::~CEventQueue", cases, &SetUpQueue, tear(test::AnyFunction(Original_CEventQueue_Destroy)),
-                 tear(destroy), 0xffffffffu, &Effect);
+                 tear(destroy), 0, &Effect);  // (EAX: not used by the callers)
 }
 
 MessageQueue* __fastcall WrongConstruct(MessageQueue* self, void* edx, std::uint32_t capacity) {

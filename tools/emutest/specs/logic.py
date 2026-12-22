@@ -3500,13 +3500,13 @@ SPECS += [
 
 # -- wip/dialog-r11: CEventQueue's constructor and destructor
 # (message_queue_lifetime.cpp). The queue at world offset 0 (ECX; the
-# destructor gets its +4 part); its base and member constructors and
-# destructors probed (the event constructor returns this), operator new
+# destructor gets its +4 part); its member constructors and
+# destructors and the handle's Close probed (the event constructor returns this), operator new
 # the bump allocator failing now and then (the out-of-memory throws end the
 # run), the event's +4 part an object with the fake vtable (its deleting
 # destructor slot 0 probed) or none.
 EQ_CALLEES = {
-    0x60bf50: (2, "thiscall", "this"), 0x60bfe0: (0, "thiscall", "probe"), 0x60c510: (0, "thiscall", "this"),
+    0x60bf20: (0, "thiscall", "probe"), 0x60c510: (0, "thiscall", "this"),
     0x60c530: (4, "thiscall", "probe"), 0x618250: (0, "thiscall", "probe"), 0x60bf00: (2, "thiscall", "probe"),
     0x60d650: (0, "thiscall", "this"), 0x60d660: (0, "thiscall", "probe"), 0x610960: (1, "thiscall", "throw"),
 }
@@ -3515,7 +3515,7 @@ EQ_CALLEES = {
 def event_queue_fields(rng, pool, args):
     out = [(0x30, rng.getrandbits(32), 4), (0x14, rng.choice([0, WORLD_BASE + MQ_RING]), 4),
            (0x2c, rng.choice([0, WORLD_BASE + MQ_DWORDS]), 4), (0x28, rng.choice([0, WORLD_BASE + MQ_EVENT]), 4),
-           (MQ_EVENT + 4, FAKE_VTABLE, 4)]
+           (MQ_EVENT + 4, FAKE_VTABLE, 4), (0x10, 0, 4)]  # (no waitable bag: ~CWin32Waitable)
     return out
 
 

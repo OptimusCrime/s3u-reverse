@@ -56,6 +56,15 @@ SMALL_OFFSET = 0x100000   # no object is that large
 # type descriptors are the compiler's (see the docstring).
 CPP_CLASSES = {
     "Win32::CObject": ("::s3re::game::framework::CObject", "game/framework/object.h"),
+    "CEventQueue": ("::s3re::game::MessageQueue", "game/logic/logic_thread_layout.h"),
+    "Win32::CEvent": ("::s3re::game::framework::CEvent", "game/framework/thread_layout.h"),
+    "Win32::CFile": ("::s3re::game::framework::CFile", "game/framework/thread_layout.h"),
+    "Win32::CFileMapping": ("::s3re::game::framework::CFileMapping", "game/framework/framework_layout.h"),
+    "Win32::CMutex": ("::s3re::game::framework::CMutex", "game/framework/thread_layout.h"),
+    "Win32::CSemaphore": ("::s3re::game::framework::CSemaphore", "game/framework/thread_layout.h"),
+    "Win32::CTimer": ("::s3re::game::framework::CTimer", "game/framework/framework_layout.h"),
+    "DirectX::CGameThread": ("::s3re::game::framework::CGameThread", "game/framework/thread_layout.h"),
+    "DirectX::CGameDrawThread": ("::s3re::game::framework::CGameDrawThread", "game/framework/thread_layout.h"),
     "Win32::CThread": ("::s3re::game::framework::CThread", "game/framework/thread_layout.h"),
     "Win32::CWaitable": ("::s3re::game::framework::CWaitableRoot", "game/framework/thread_layout.h"),
     "Win32::CWin32Handle": ("::s3re::game::framework::CWin32Handle", "game/framework/thread_layout.h"),

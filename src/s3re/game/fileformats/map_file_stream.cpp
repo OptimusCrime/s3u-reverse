@@ -57,12 +57,12 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall GetMemberDword18(void* self, void*);       // framework/win32_exception_copies.cpp
-s3re::game::framework::CWin32Handle* __fastcall Win32_CFile_Construct(s3re::game::framework::CWin32Handle* self, void*);  // framework/framework_helpers.cpp
-std::uint32_t __fastcall Win32_CFile_GetSize(s3re::game::framework::CWin32Handle* self, void*, std::uint32_t* high);  // framework/win32_mapping.cpp
-std::uint32_t __fastcall Win32_CFile_Open(s3re::game::framework::CWin32Handle* self, void*, const char* name, std::uint32_t access,
+s3re::game::framework::CFile* __fastcall Win32_CFile_Construct(s3re::game::framework::CFile* self, void*);  // framework/framework_helpers.cpp
+std::uint32_t __fastcall Win32_CFile_GetSize(s3re::game::framework::CFile* self, void*, std::uint32_t* high);  // framework/win32_mapping.cpp
+std::uint32_t __fastcall Win32_CFile_Open(s3re::game::framework::CFile* self, void*, const char* name, std::uint32_t access,
                                           std::uint32_t share, void* security, std::uint32_t disposition,
                                           std::uint32_t flags, void* templateFile);  // framework/win32_mapping.cpp
-std::uint32_t __fastcall Win32_CFile_Seek(s3re::game::framework::CWin32Handle* self, void*, std::int32_t low, std::int32_t* high,
+std::uint32_t __fastcall Win32_CFile_Seek(s3re::game::framework::CFile* self, void*, std::int32_t low, std::int32_t* high,
                                           std::uint32_t method);  // framework/win32_mapping.cpp
 
 using fileformats::CMapFileStream;
@@ -145,7 +145,7 @@ void FinishCatch(CMapFileStream* stream, const Caught& caught) {
 // The CFile calls (Win32\Mapping.cpp, at their S3.EXE addresses).
 // ---------------------------------------------------------------------------
 
-using FileTransferFn = void(__fastcall*)(framework::CWin32Handle* self, void* edx, void* buffer, std::uint32_t size,
+using FileTransferFn = void(__fastcall*)(framework::CFile* self, void* edx, void* buffer, std::uint32_t size,
                                          std::uint32_t* transferred, void* overlapped);
 using FileCloseFn = void(__fastcall*)(framework::CWin32Handle* self, void* edx);
 constexpr std::uintptr_t kFileOpen = 0x00619610;

@@ -134,7 +134,7 @@ s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Construct
 s3re::game::framework::CMemoryBlock* __fastcall Lobby_CMemoryBlock_Construct(s3re::game::framework::CMemoryBlock* self, void* edx);
 std::uint32_t __fastcall Lobby_ZeroSixDwords_5ec1e0(void* self, void* edx);
 credits::TextStyle* __fastcall Credits_TextStyle_Construct(s3re::game::credits::TextStyle* self, void* edx);
-s3re::game::framework::CWin32Handle* __fastcall Win32_CFile_Construct(s3re::game::framework::CWin32Handle* self, void* edx);
+s3re::game::framework::CFile* __fastcall Win32_CFile_Construct(s3re::game::framework::CFile* self, void* edx);
 s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_ConstructEmpty(s3re::game::framework::CRunningSession* self, void* edx);
 std::uint32_t __fastcall Lobby_Init_5ebfb0(void* self, void* edx);
 void __fastcall Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* self, void* edx);
@@ -228,10 +228,12 @@ S3RE_HOOK(0x006195c0, Win32_CFile_Construct, decltype(&Win32_CFile_Construct), O
 
 // Purpose: Constructor of the framework's file object (a Windows handle
 // wrapper without a file yet).
-s3re::game::framework::CWin32Handle* __fastcall Win32_CFile_Construct(CWin32Handle* self, void* /*edx*/) {
-    Win32_CWin32Handle_Construct(self, nullptr, 0, 0);
-    msvc6::StoreVtableWord(self, vtables::kCFile);
-    return self;
+s3re::game::framework::CFile* __fastcall Win32_CFile_Construct(framework::CFile* self, void* /*edx*/) {
+    return ::new (self) framework::CFile();
+}
+
+framework::CFile::CFile() : CWin32Handle(nullptr, 0) {
+    S3RE_ORIGINAL_VTABLE(this, kCFile);
 }
 
 S3RE_HOOK(0x005bb040, DirectX_CRunningSession_ConstructEmpty, decltype(&DirectX_CRunningSession_ConstructEmpty), Original_DirectX_CRunningSession_ConstructEmpty, DirectX_CRunningSession_ConstructEmpty);

@@ -169,11 +169,11 @@ std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(watcom::VectorBase
                                                               std::int32_t index);  // ui/ui_list_vectors.cpp
 s3re::game::framework::CFileNotFound* __fastcall Win32_CFileNotFound_Construct(s3re::game::framework::CFileNotFound* self, void* /*edx*/, const char* name,
                                                std::uint32_t mostDerived);  // framework/win32_describe.cpp
-s3re::game::framework::CWin32Handle* __fastcall Win32_CFile_Construct(s3re::game::framework::CWin32Handle* self, void* /*edx*/);  // framework/framework_helpers.cpp
-std::uint32_t __fastcall Win32_CFile_Open(s3re::game::framework::CWin32Handle* self, void* /*edx*/, const char* name, std::uint32_t access,
+s3re::game::framework::CFile* __fastcall Win32_CFile_Construct(s3re::game::framework::CFile* self, void* /*edx*/);  // framework/framework_helpers.cpp
+std::uint32_t __fastcall Win32_CFile_Open(s3re::game::framework::CFile* self, void* /*edx*/, const char* name, std::uint32_t access,
                                           std::uint32_t share, void* security, std::uint32_t disposition,
                                           std::uint32_t flags, void* templateFile);  // framework/win32_mapping.cpp
-std::uint32_t __fastcall Win32_CFile_GetSize(s3re::game::framework::CWin32Handle* self, void* /*edx*/,
+std::uint32_t __fastcall Win32_CFile_GetSize(s3re::game::framework::CFile* self, void* /*edx*/,
                                              std::uint32_t* high);  // framework/win32_mapping.cpp
 
 namespace {
@@ -833,8 +833,8 @@ void __fastcall CSoundData_Open(sound::CSoundData* self, void* /*edx*/, std::uin
         if (names[index].CompareText(texts::kEmpty) == 0) {
             continue;  // (never: both names are set)
         }
-        auto* const block = static_cast<framework::CWin32Handle*>(msvc6::GameOperatorNew(kCFileSize));
-        framework::CWin32Handle* fileObject = nullptr;
+        auto* const block = static_cast<framework::CFile*>(msvc6::GameOperatorNew(kCFileSize));
+        framework::CFile* fileObject = nullptr;
         if (block != nullptr) {
             fileObject = S3RE_CALL(kCFileConstruct, Win32_CFile_Construct)(block, nullptr);
         }

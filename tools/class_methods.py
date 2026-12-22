@@ -427,6 +427,7 @@ TYPES = {"menus::CNetThread": "s3re::game::menus::CNetThread", "CGameThread": "s
          "CThread": "s3re::game::framework::CThread",
          "CWaitable": "s3re::game::framework::CWaitable",
          "CWin32Handle": "s3re::game::framework::CWin32Handle",
+         "CFile": "s3re::game::framework::CFile",
          "CWindowBase": "s3re::game::framework::CWindowBase",
          "PtrSListIter": "s3re::game::framework::PtrSListIter",
          "CDrawThread": "s3re::game::gfx::CDrawThread",
@@ -535,6 +536,11 @@ NOT_METHODS = {"AI_Army_CheckGroupTargets", "CLogicThread_Destroy", "CNetThread_
                "Win32_CWin32Handle_Close", "Win32_CWin32Waitable_Wait",
                "Win32_CWin32Waitable_WaitForDispatchingMessages", "Win32_CWin32Waitable_MsgWaitFor",
                "Win32_CThread_OnStart", "Win32_CThread_Execute", "Win32_CThread_HandleUnhandledException",
+               "Win32_CFileMapping_Close",
+               "DirectX_CGameThread_OnStart", "DirectX_CGameThread_Main", "DirectX_CGameThread_OnExit",
+               "DirectX_CGameThread_OnActivate", "DirectX_CGameDrawThread_OnStart", "DirectX_CGameDrawThread_OnExit",
+               "DirectX_CGameDrawThread_Step", "DirectX_CGameDrawThread_OnActivate",
+               "DirectX_CGameDrawThread_StartWithWindow",
                # and constructors and destructors
                "BLACK_BOARD_NOTE_Construct", "BLACK_BOARD_NOTE_Destroy", "BLACK_BOARD_NOTE_DeletingDestroy"}
 # The controls' and dialogs' functions whose `self` is the place of their

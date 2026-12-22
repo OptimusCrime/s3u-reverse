@@ -80,7 +80,7 @@ struct CDrawThread : framework::CGameDrawThread {
     ui::CScreenElement element;  // +0x150 the CScreen's virtual base
 
     // <generated methods: python tools/class_methods.py gen>
-    s3re::game::menus::CDrawer* CreateDrawer();
+    s3re::game::framework::CGameDrawer* CreateDrawer();
     void ExitMenus(std::uint32_t code);
     std::uint32_t IsCDPresent(std::uint32_t value);
     std::uint32_t OnBriefingResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t code, std::uint32_t arg6);

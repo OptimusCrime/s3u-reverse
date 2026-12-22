@@ -60,7 +60,6 @@ s3re::game::framework::CWaitable* __fastcall Win32_CWaitable_Construct(s3re::gam
 namespace {
 
 constexpr std::uintptr_t kWindowBaseConstruct = 0x0060f960;  // Win32::CWindowBase::CWindowBase (ours)
-constexpr std::uintptr_t kWaitableConstruct = 0x0060bf50;    // Win32::CWaitable::CWaitable (ours)
 constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;  // Win32::ThrowAssertmentFailed (ours)
 
 constexpr std::uint32_t kLineMessageQueueOnIdle = 550;  // Win32\synchronize.ipp
@@ -98,8 +97,8 @@ void* __fastcall Win32_CWindow_Construct(void* self, void* edx);
 void* __fastcall Win32_CMainWindow_Construct(void* self, void* edx);
 void* __fastcall DirectX_CDirectXMainWindow_Construct(void* self, void* edx);
 void* __fastcall DirectX_CGameMainWindow_Construct(void* self, void* edx);
-s3re::game::framework::CWaitable* __fastcall Win32_CSemaphore_Construct(s3re::game::framework::CWaitable* self, void* edx);
-s3re::game::framework::CWaitable* __fastcall Win32_CMutex_Construct(s3re::game::framework::CWaitable* self, void* edx);
+s3re::game::framework::CSemaphore* __fastcall Win32_CSemaphore_Construct(s3re::game::framework::CSemaphore* self, void* edx);
+s3re::game::framework::CMutex* __fastcall Win32_CMutex_Construct(s3re::game::framework::CMutex* self, void* edx);
 std::uint32_t __fastcall Win32_CWin32Waitable_IsSame(framework::CWaitable* self, void* edx, void* other);
 std::uint32_t __fastcall Win32_GetTimeout(std::uint32_t kind);
 std::uint32_t __fastcall DirectX_GetTimeout(std::uint32_t kind);
@@ -154,19 +153,25 @@ void* __fastcall DirectX_CGameMainWindow_Construct(void* self, void* /*edx*/) {
 }
 
 // Purpose: Constructor of a semaphore wrapper (no Windows object yet).
-s3re::game::framework::CWaitable* __fastcall Win32_CSemaphore_Construct(framework::CWaitable* waitable, void* /*edx*/) {
-    S3RE_CALL(kWaitableConstruct, Win32_CWaitable_Construct)(waitable, nullptr, 0, 0);
-    msvc6::StoreVtableWord(waitable, vtables::kCSemaphore);
-    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(waitable), vtables::kCSemaphore_sub4);
-    return waitable;
+s3re::game::framework::CSemaphore* __fastcall Win32_CSemaphore_Construct(s3re::game::framework::CSemaphore* waitable, void* /*edx*/) {
+    return ::new (waitable) framework::CSemaphore();
+}
+
+framework::CSemaphore::CSemaphore() : CWaitable(nullptr, 0) {
+    CWin32Handle* const handlePart = this;
+    S3RE_ORIGINAL_VTABLE(this, kCSemaphore);
+    S3RE_ORIGINAL_VTABLE(handlePart, kCSemaphore_sub4);
 }
 
 // Purpose: Constructor of a mutex wrapper (no Windows object yet).
-s3re::game::framework::CWaitable* __fastcall Win32_CMutex_Construct(framework::CWaitable* waitable, void* /*edx*/) {
-    S3RE_CALL(kWaitableConstruct, Win32_CWaitable_Construct)(waitable, nullptr, 0, 0);
-    msvc6::StoreVtableWord(waitable, vtables::kCMutex);
-    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(waitable), vtables::kCMutex_sub4);
-    return waitable;
+s3re::game::framework::CMutex* __fastcall Win32_CMutex_Construct(s3re::game::framework::CMutex* waitable, void* /*edx*/) {
+    return ::new (waitable) framework::CMutex();
+}
+
+framework::CMutex::CMutex() : CWaitable(nullptr, 0) {
+    CWin32Handle* const handlePart = this;
+    S3RE_ORIGINAL_VTABLE(this, kCMutex);
+    S3RE_ORIGINAL_VTABLE(handlePart, kCMutex_sub4);
 }
 
 // Purpose: Whether two waitable objects are the same object (used when

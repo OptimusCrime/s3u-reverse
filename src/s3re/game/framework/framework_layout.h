@@ -49,13 +49,16 @@ static_assert(sizeof(WCPtrOrderedVector) == 0x1c);
 // operator new): a CWin32Handle holding the mapping object, the CFile it
 // maps (owned: Close deletes it) and the list of views mapped from it.
 struct CFileMapping : CWin32Handle {
-    CWin32Handle* file;         // +0x0c the Win32::CFile or null (a mapping of the paging file)
+    CFileMapping();                            // 0x61a3a0
+    ~CFileMapping() noexcept(false) override;  // 0x61a460; slot 0: 0x61a440
+    std::uint32_t Close() override;            // slot 1: 0x61a7a0 (deletes the file too; EAX: not used)
+
+    CFile* file;                // +0x0c the file or null (a mapping of the paging file)
     WCPtrOrderedVector views;   // +0x10 addresses returned by MapView
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t Close();
     s3re::game::framework::CFileMapping* Construct();
-    std::uint32_t Create(s3re::game::framework::CWin32Handle* file, void* security, std::uint32_t protect, std::uint32_t sizeHigh, std::uint32_t sizeLow, const char* name);
+    std::uint32_t Create(s3re::game::framework::CFile* file, void* security, std::uint32_t protect, std::uint32_t sizeHigh, std::uint32_t sizeLow, const char* name);
     s3re::game::framework::CFileMapping* DeletingDestroy(std::uint32_t flags);
     void Destroy();
     std::uint8_t* MapView(std::uint32_t access, std::uint32_t offsetHigh, std::uint32_t offsetLow, std::uint32_t size);
@@ -781,6 +784,9 @@ static_assert(offsetof(WideString, ptr) == 0x04);
 // CWaitable: +0x00 vtable 0x65d6e4, +0x04 the handle part (vtable 0x65d6d8,
 // the timer handle at +8), +0x10 a list ~CWin32Waitable deletes (0: none).
 struct CTimer : CWaitable {
+    explicit CTimer(std::uint32_t resolution);  // 0x60cc70
+    ~CTimer() noexcept(false) override;         // 0x60cfa0; the handle part's slot 0: 0x60cf70
+
     // Kernel32's waitable timer functions (GetProcAddress by name).
     using CreateWaitableTimerFn = void*(__stdcall*)(_SECURITY_ATTRIBUTES* security, std::uint32_t manualReset,
                                                     const char* name);

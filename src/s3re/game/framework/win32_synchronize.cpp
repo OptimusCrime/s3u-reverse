@@ -403,9 +403,12 @@ void* __fastcall Win32_CCriticalSection_Construct(s3re::game::framework::CCritic
 
 // Purpose: end of a DirectX game thread: undoes its COM initialization.
 void __fastcall DirectX_CGameThread_OnExit(framework::CGameThread* self, void* /*edx*/) {
+    self->CGameThread::OnExit();
+}
+
+void framework::CGameThread::OnExit() {
     g_importCoUninitialize.get()();
-    auto* thread = self;
-    --thread->com_count;
+    --com_count;
 }
 
 }  // namespace s3re::game

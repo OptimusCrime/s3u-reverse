@@ -43,6 +43,12 @@ struct CWin32Handle : CObject {
 };
 static_assert(sizeof(CWin32Handle) == 0xc);
 
+// Win32::CFile: a file's handle (CreateFileA, win32_mapping.cpp).
+struct CFile : CWin32Handle {
+    CFile();  // 0x6195c0; slot 0: 0x6195e0
+};
+static_assert(sizeof(CFile) == 0xc);
+
 // Win32::CCriticalSection: a Windows CRITICAL_SECTION.
 struct CCriticalSection {
     std::uint8_t section[0x18];  // +0x00
@@ -146,6 +152,7 @@ static_assert(sizeof(CGameThreadBag) == sizeof(CWaitableBag));
 
 // Win32::CEvent: a CWaitable whose handle is a Windows event.
 struct CEvent : CWaitable {
+    CEvent();  // 0x60c510; the handle part's slot 0: 0x60ca00 (CMutex's and CSemaphore's too)
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::framework::CEvent* Construct();
@@ -156,6 +163,18 @@ struct CEvent : CWaitable {
     // </generated methods>
 };
 static_assert(sizeof(CEvent) == 0x14);
+
+// Win32::CSemaphore: a CWaitable whose handle is a Windows semaphore.
+struct CSemaphore : CWaitable {
+    CSemaphore();  // 0x60c770
+};
+static_assert(sizeof(CSemaphore) == 0x14);
+
+// Win32::CMutex: a CWaitable whose handle is a Windows mutex.
+struct CMutex : CWaitable {
+    CMutex();  // 0x60c9e0
+};
+static_assert(sizeof(CMutex) == 0x14);
 
 // Win32::CThread: a CWaitable plus the thread's start parameters.
 struct CThread : CWaitable {
@@ -204,6 +223,14 @@ static_assert(sizeof(CMessagedThread) == 8);
 // DirectX::CGameThread (0x44 bytes): a thread whose Main calls Step until it
 // is told to quit; stepping stops while the game's window is inactive.
 struct CGameThread : CThread {
+    CGameThread();                             // 0x5b5f60
+    ~CGameThread() noexcept(false) override;   // 0x5b60a0; the handle part's slot 0: 0x5b6070
+    void OnStart() override;                   // slot 4: 0x5b6160
+    std::uint32_t Main() override;             // slot 5: 0x5b63d0
+    void OnExit() override;                    // slot 6: 0x5b6470
+    virtual std::uint32_t Step() = 0;          // slot 9: one round of the thread's work (EAX: not used)
+    virtual std::uint32_t OnActivate(std::uint32_t active);  // slot 10: 0x5b6520 (EAX: not used)
+
     std::uint8_t active;           // +0x28 the application is active
     std::uint8_t wait_inactive;    // +0x29 an inactive thread waits on its event instead of stepping
     std::uint8_t unk2a[2];
@@ -215,14 +242,8 @@ struct CGameThread : CThread {
     std::uint32_t stop_result;     // +0x3c what Main returns after a stop request
     std::int32_t com_count;        // +0x40 iCoInitOpen: COM initializations not undone yet
 
-    GameThreadVirtuals& Virtual() { return *reinterpret_cast<GameThreadVirtuals*>(this); }
-
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::framework::CGameThread* Construct();
-    std::uint32_t Main();
-    std::uint32_t OnActivate(std::uint32_t active);
-    void OnExit();
-    void OnStart();
     void RequestQuit();
     void RequestStop(std::uint32_t result);
     std::uint32_t SetActive(std::uint32_t active);
@@ -240,21 +261,24 @@ struct CGameDrawer;
 // DirectX::CGameDrawThread (0x54 bytes): a game thread that draws a frame
 // per step through its CGameDrawer.
 struct CGameDrawThread : CGameThread {
+    CGameDrawThread();                             // 0x5b6530
+    ~CGameDrawThread() noexcept(false) override;   // 0x5b65a0; the handle part's slot 0: 0x5b6570
+    void OnStart() override;                       // slot 4: 0x5b65d0
+    void OnExit() override;                        // slot 6: 0x5b6670
+    std::uint32_t Step() override;                 // slot 9: 0x5b66a0
+    std::uint32_t OnActivate(std::uint32_t active) override;  // slot 10: 0x5b6710
+    virtual std::uint32_t StartWithWindow(void* window);      // slot 11: 0x5b65c0
+    virtual CGameDrawer* CreateDrawer() = 0;                  // slot 12: makes `drawer`
+    virtual std::uint32_t Draw(std::uint32_t fullRedraw) = 0;  // slot 13: one frame
+
     CGameDrawer* drawer;        // +0x44 (made by slot 12, CreateDrawer)
     void* window;               // +0x48
     std::uint32_t frames;       // +0x4c Step count
     std::uint32_t full_redraw;  // +0x50 the next frame is drawn completely
 
-    GameDrawThreadVirtuals& Virtual() { return *reinterpret_cast<GameDrawThreadVirtuals*>(this); }
-
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::framework::CGameDrawThread* Construct();
-    std::uint32_t OnActivate(std::uint32_t active);
-    void OnExit();
-    void OnStart();
     std::uint32_t RequestFullRedraw();
-    std::uint32_t StartWithWindow(void* window);
-    std::uint32_t Step();
     // </generated methods>
 };
 static_assert(offsetof(CGameDrawThread, drawer) == 0x44);

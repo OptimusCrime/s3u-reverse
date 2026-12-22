@@ -42,6 +42,7 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
+void __fastcall DirectX_CGameThread_OnStart(framework::CGameThread* self, void* edx);  // framework/directx_com_start.cpp
 void __fastcall DirectX_CGameThread_Destroy(s3re::game::framework::CWin32Handle* self,
                                                      void*);  // game/framework/win32_thread_destructors.cpp
 std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(
@@ -116,7 +117,7 @@ void __fastcall CNetThreadBase_SetConnections(NetThreadBase* self, void*, net::N
 // Purpose: The network thread's start-up: raises its priority and tells the
 // application's message thread that it runs.
 void __fastcall CNetThreadBase_OnStart(NetThreadBase* self, void*) {
-    self->CGameThread::OnStart();
+    S3RE_CALL(0x005b6160, DirectX_CGameThread_OnStart)(self, nullptr);
     self->SetPriority(kNetThreadPriority);
     framework::AppMessagedThread()->Post(kMessageThreadStarted, self->game_counter, 0);
     GameDebugLog(texts::kNetThreadInitDone);

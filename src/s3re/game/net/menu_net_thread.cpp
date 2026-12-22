@@ -94,6 +94,7 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 // The functions called here.
 namespace s3re::game {
+void __fastcall DirectX_CGameThread_OnStart(framework::CGameThread* self, void* edx);  // framework/directx_com_start.cpp
 std::uint32_t __fastcall WCUIntVector_Destroy(void* self, void*);  // 0x458590
 }  // namespace s3re::game
 namespace s3re::watcom {
@@ -264,7 +265,7 @@ void __fastcall MenuCNetThread_Destroy(s3re::game::framework::CWin32Handle* self
 // Purpose: Starts the menu's network thread: a 500 ms timer and the objects
 // it waits for (the shared data's event and the timer).
 void __fastcall MenuCNetThread_OnStart(menus::CNetThread* self, void*) {
-    self->CGameThread::OnStart();
+    S3RE_CALL(0x005b6160, DirectX_CGameThread_OnStart)(self, nullptr);
     S3RE_CALL(kTimerCreate, Win32_CTimer_Create)(self->timer, nullptr, 0, 0, 0);
     S3RE_CALL(kTimerStartPeriodic, Win32_CTimer_StartPeriodic)(self->timer, nullptr, kTimerPeriodMs);
     framework::CLock lock{};  // a Win32::CLock on the stack

@@ -64,7 +64,6 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kThreadPartDestruct = 0x0060dff0;  // the CThread part's destructor (on this + 4)
 constexpr std::uintptr_t kGetTimeout = 0x0060df50;        // Win32::GetTimeout (fastcall kind)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory (never returns)
 constexpr std::uintptr_t kDetachModule = 0x0061b190;      // Win32::DetachModule (stdcall)
@@ -136,30 +135,16 @@ void CreateEventAndSection(framework::CGameThread* thread) {
     }
 }
 
-// 0x5b5f8f..: everything after the CThread part.
-void ConstructGameThreadParts(framework::CGameThread* thread) {
-    thread->active = 0;
-    thread->wait_inactive = 0;
-    thread->requests = 0;
-    thread->section = nullptr;
-    thread->stop_result = 0;
-    thread->com_count = 0;
-    msvc6::StoreVtableWord(thread, vtables::kCGameThread);
-    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(thread), vtables::kCGameThread_sub4);
-
-    thread->event = NewObjectFreedOnUnwind<framework::CEvent>(kEventBytes, &ConstructEvent);
-    if (thread->event == nullptr) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
-            texts::kLpSigActive.c_str(), texts::kGamebaseFile.c_str(), kLineSigActive);
-    }
-    msvc6::CatchAllCleanUpRethrow([&] { CreateEventAndSection(thread); },
-                                  [&] {
-                                      // catch (...) 0x5b6053: delete the event, throw;
-                                      if (thread->event != nullptr) {
-                                          delete thread->event;
-                                      }
-                                  });
+// The thread's event, or null.
+framework::CEvent* NewSignalEvent() {
+    return NewObjectFreedOnUnwind<framework::CEvent>(kEventBytes, &ConstructEvent);
 }
+
+// CGameThread as its hooked constructor builds it: with the class's own
+// vtable (Step is pure), so this class's isn't stored.
+struct __declspec(novtable) GameThreadPart : framework::CGameThread {
+    std::uint32_t Step() override { return 0; }
+};
 
 }  // namespace
 
@@ -167,16 +152,27 @@ void ConstructGameThreadParts(framework::CGameThread* thread) {
 // network): not active, no requests, the event it waits on while inactive
 // and the critical section that guards the requests.
 framework::CGameThread* __fastcall DirectX_CGameThread_Construct(framework::CGameThread* self, void* /*edx*/) {
-    framework::CGameThread* const thread = self;
-    thread->CThread::Construct(0, 0);
-    __try {
-        ConstructGameThreadParts(thread);
-    } __finally {
-        if (AbnormalTermination()) {  // EH state 0
-            S3RE_CALL(kThreadPartDestruct, Win32_CThread_Destroy)(thread, nullptr);
-        }
+    return ::new (self) GameThreadPart;
+}
+
+framework::CGameThread::CGameThread()
+    : CThread(0, 0),
+      active(0),
+      wait_inactive(0),
+      requests(0),
+      section(nullptr),
+      stop_result(0),
+      com_count(0) {
+    CWin32Handle* const handlePart = this;
+    S3RE_ORIGINAL_VTABLE(this, kCGameThread);
+    S3RE_ORIGINAL_VTABLE(handlePart, kCGameThread_sub4);
+    event = NewSignalEvent();
+    if (event == nullptr) {
+        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
+            texts::kLpSigActive.c_str(), texts::kGamebaseFile.c_str(), kLineSigActive);
     }
-    return self;
+    // catch (...) 0x5b6053: delete the event, throw;
+    msvc6::CatchAllCleanUpRethrow([this] { CreateEventAndSection(this); }, [this] { delete event; });
 }
 
 // Purpose: starts a thread that has a message queue and waits until the

@@ -96,15 +96,12 @@ constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;
 constexpr std::uintptr_t kThrowMMError = 0x006112a0;
 constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;
-constexpr std::uintptr_t kWaitableConstruct = 0x0060bf50;  // Win32::CWaitable::CWaitable(handle, b)
-constexpr std::uintptr_t kWin32WaitableDestroy = 0x0060bfe0;  // Win32::CWin32Waitable::~CWin32Waitable
+constexpr std::uintptr_t kHandleClose = 0x0060bf20;  // Win32::CWin32Handle::Close
 constexpr std::uintptr_t kEventConstruct = 0x0060c510;  // Win32::CEvent::CEvent
 constexpr std::uintptr_t kTimerStop = 0x0060d3e0;  // Win32::CTimer::Stop (called through its address)
 S3RE_CODE_CONSTANT std::uintptr_t kTimeProc = S3RE_CODE(0x0060d640, Win32_CTimer_TimeProc);   // the multimedia timer's callback (sets the event)
 constexpr std::uintptr_t kOperatorNew = 0x0061efb9;
 
-const std::uint32_t kTimerVtable = vtables::kCTimer;
-const std::uint32_t kHandleVtable = vtables::kCTimer_handle;
 constexpr std::uint32_t kEventSize = 0x14;
 constexpr std::int64_t kHundredNsPerMs = 10000;
 constexpr std::int64_t kMaxDelay = 0x7fffffff;
@@ -166,8 +163,6 @@ Fn Proc(void* module, const GameText& name) {
     return framework::ProcedureAs<Fn>(g_importGetProcAddress.get()(module, name.c_str()));
 }
 
-void ConstructBody(CTimer* self, std::uint32_t resolution);
-void DestroyBody(framework::CWin32Handle* handlePart);
 
 }  // namespace
 
@@ -195,103 +190,93 @@ S3RE_HOOK(0x0060d740, Win32_CMessageQueue_ProcessMessage, ProcessMessageFn,
 // and network threads each have one): a waitable timer where Windows has
 // them, else a multimedia timer that sets an event.
 CTimer* __fastcall Win32_CTimer_Construct(CTimer* self, void*, std::uint32_t resolution) {
-    S3RE_CALL(kWaitableConstruct, Win32_CWaitable_Construct)(self, nullptr, 0, 0);
-    // As the original's unwind map: when a check throws, the CWaitable base
-    // built so far is destroyed (~CWin32Waitable on the +4 part).
-    __try {
-        ConstructBody(self, resolution);
-    } __finally {
-        if (AbnormalTermination()) {
-            S3RE_CALL(kWin32WaitableDestroy, Win32_CWin32Waitable_Destroy)(self, nullptr);
-        }
-    }
-    return self;
+    return ::new (self) CTimer(resolution);
 }
 
 namespace {
 
-void ConstructBody(CTimer* self, std::uint32_t resolution) {
-    self->resolution = resolution;
-    self->timer_id = 0;
-    self->event = 0;
-    self->create_waitable_timer = nullptr;
-    self->open_waitable_timer = nullptr;
-    self->set_waitable_timer = nullptr;
-    self->cancel_waitable_timer = nullptr;
-    msvc6::StoreVtableWord(self, kTimerVtable);
-    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(self), kHandleVtable);
-    void* const kernel = g_importGetModuleHandleA.get()(texts::kKernel32.c_str());
-    if (kernel == nullptr) {
-        ThrowLastError(texts::kVerifyKernelNotNull, kLineKernel);
-    }
-    self->create_waitable_timer = Proc<CTimer::CreateWaitableTimerFn>(kernel, texts::kCreateWaitableTimerA);
-    if (self->create_waitable_timer != nullptr) {
-        self->open_waitable_timer = Proc<CTimer::OpenWaitableTimerFn>(kernel, texts::kOpenWaitableTimerA);
-        self->set_waitable_timer = Proc<CTimer::SetWaitableTimerFn>(kernel, texts::kSetWaitableTimer);
-        self->cancel_waitable_timer = Proc<CTimer::CancelWaitableTimerFn>(kernel, texts::kCancelWaitableTimer);
-        return;
-    }
-    if (self->resolution != 0) {
-        const std::uint32_t result = g_importTimeBeginPeriod.get()(self->resolution);
-        if (result != 0) {
-            ThrowMMError(texts::kErrorCheck, kLineBeginPeriod, result);
-        }
-    }
+// The event a multimedia timer sets, built with the game's operator new (the
+// block freed if CEvent's constructor throws, EH state 6), or null.
+framework::CEvent* NewEvent() {
     void* const block = S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kEventSize);
-    framework::CEvent* event = 0;
+    framework::CEvent* event = nullptr;
     if (block != nullptr) {
-        __try {  // the block freed if CEvent's constructor throws (EH state 6)
-            event = reinterpret_cast<framework::CEvent*>(block)->Construct();
+        __try {
+            event = static_cast<framework::CEvent*>(block)->Construct();
         } __finally {
             if (AbnormalTermination()) {
                 msvc6::GameOperatorDelete(block);
             }
         }
     }
-    self->event = event;
-    if (self->event == 0) {
+    return event;
+}
+
+}  // namespace
+
+// (When a check throws, the CWaitable built so far is destroyed, as in the
+// original's unwind map.)
+framework::CTimer::CTimer(std::uint32_t resolution_)
+    : CWaitable(nullptr, 0),
+      resolution(resolution_),
+      timer_id(0),
+      event(nullptr),
+      create_waitable_timer(nullptr),
+      open_waitable_timer(nullptr),
+      set_waitable_timer(nullptr),
+      cancel_waitable_timer(nullptr) {
+    CWin32Handle* const handlePart = this;
+    S3RE_ORIGINAL_VTABLE(this, kCTimer);
+    S3RE_ORIGINAL_VTABLE(handlePart, kCTimer_handle);
+    void* const kernel = g_importGetModuleHandleA.get()(texts::kKernel32.c_str());
+    if (kernel == nullptr) {
+        ThrowLastError(texts::kVerifyKernelNotNull, kLineKernel);
+    }
+    create_waitable_timer = Proc<CTimer::CreateWaitableTimerFn>(kernel, texts::kCreateWaitableTimerA);
+    if (create_waitable_timer != nullptr) {
+        open_waitable_timer = Proc<CTimer::OpenWaitableTimerFn>(kernel, texts::kOpenWaitableTimerA);
+        set_waitable_timer = Proc<CTimer::SetWaitableTimerFn>(kernel, texts::kSetWaitableTimer);
+        cancel_waitable_timer = Proc<CTimer::CancelWaitableTimerFn>(kernel, texts::kCancelWaitableTimer);
+        return;
+    }
+    if (resolution != 0) {
+        const std::uint32_t result = g_importTimeBeginPeriod.get()(resolution);
+        if (result != 0) {
+            ThrowMMError(texts::kErrorCheck, kLineBeginPeriod, result);
+        }
+    }
+    event = NewEvent();
+    if (event == nullptr) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
             texts::kLpEvent.c_str(), texts::kSynchronizeFile.c_str(), kLineEvent);
     }
 }
 
-}  // namespace
-
 // Purpose: destroys a timer: stops a running multimedia timer, deletes its
 // event and gives the timer resolution back.
 void __fastcall Win32_CTimer_Destroy(s3re::game::framework::CWin32Handle* handlePart, void*) {
-    // The base is destroyed also when a check throws (the original's unwind
-    // map, state 0).
-    __try {
-        DestroyBody(handlePart);
-    } __finally {
-        S3RE_CALL(kWin32WaitableDestroy, Win32_CWin32Waitable_Destroy)(handlePart, nullptr);
-    }
+    framework::ObjectOfHandle<CTimer>(handlePart)->CTimer::~CTimer();
 }
 
-namespace {
-
-void DestroyBody(framework::CWin32Handle* handlePart) {
-    auto* self = framework::ObjectOfHandle<CTimer>(handlePart);
-    msvc6::StoreVtableWord(self, kTimerVtable);
-    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(self), kHandleVtable);
-    if (self->create_waitable_timer == nullptr) {
-        if (self->timer_id != 0) {
-            S3RE_CALL(kTimerStop, Win32_CTimer_Stop)(self, nullptr);
+framework::CTimer::~CTimer() noexcept(false) {
+    CWin32Handle* const handlePart = this;
+    S3RE_ORIGINAL_VTABLE(this, kCTimer);
+    S3RE_ORIGINAL_VTABLE(handlePart, kCTimer_handle);
+    if (create_waitable_timer == nullptr) {
+        if (timer_id != 0) {
+            S3RE_CALL(kTimerStop, Win32_CTimer_Stop)(this, nullptr);
         }
-        if (self->event != 0) {
-            delete self->event;
+        if (event != nullptr) {
+            delete event;
         }
-        if (self->resolution != 0) {
-            const std::uint32_t result = g_importTimeEndPeriod.get()(self->resolution);
+        if (resolution != 0) {
+            const std::uint32_t result = g_importTimeEndPeriod.get()(resolution);
             if (result != 0) {
                 ThrowMMError(texts::kErrorCheck, kLineEndPeriod, result);
             }
         }
     }
 }
-
-}  // namespace
 
 // Purpose: starts the timer: first after `due` (100 ns units), then every
 // `period` milliseconds (0: once).
@@ -548,6 +533,7 @@ Outcome Run(const std::vector<std::uint8_t>& start, const Case& c, const Functio
             timer->set_waitable_timer = reinterpret_cast<CTimer::SetWaitableTimerFn>(&FakeSetWaitable);
             timer->cancel_waitable_timer = reinterpret_cast<CTimer::CancelWaitableTimerFn>(&FakeCancelWaitable);
         }
+        timer->bag = nullptr;
         if (timer->event != 0) {
             timer->event = reinterpret_cast<framework::CEvent*>(AddressOf(eventObject));
         }
@@ -565,8 +551,7 @@ Outcome Run(const std::vector<std::uint8_t>& start, const Case& c, const Functio
     {
         test::CalleeStubs stubs;
         stubs.SetWorld(reinterpret_cast<CGameData*>(image));
-        stubs.Install<2, kWaitableConstruct>();
-        stubs.Install<0, kWin32WaitableDestroy>();
+        stubs.Install<0, kHandleClose>();  // (by ~CWin32Handle)
         stubs.Install<0, kEventConstruct>([](CGameData*, std::uint32_t self, const std::uint32_t*) {
             return g_script->rng.Chance(1, 8) ? 0u : (self | 0x10000000u);
         });

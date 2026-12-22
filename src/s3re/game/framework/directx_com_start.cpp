@@ -110,9 +110,13 @@ S3RE_HOOK(0x005b6160, DirectX_CGameThread_OnStart,decltype(&DirectX_CGameThread_
 // thread's start-up, then COM for this thread (counted, so that the
 // destructor can check it was undone).
 void __fastcall DirectX_CGameThread_OnStart(framework::CGameThread* self, void* /*edx*/) {
-    S3RE_CALL(kThreadOnStart, Win32_CThread_OnStart)(self, nullptr);
+    self->CGameThread::OnStart();
+}
+
+void framework::CGameThread::OnStart() {
+    S3RE_CALL(kThreadOnStart, Win32_CThread_OnStart)(this, nullptr);
     InitializeCom(texts::kGamebaseFile.c_str(), kLineGamebase);
-    ++self->com_count;
+    ++com_count;
 }
 
 S3RE_HOOK(0x005b8d40, DirectX_CApplication_OnStart, decltype(&DirectX_CApplication_OnStart), Original_DirectX_CApplication_OnStart,
