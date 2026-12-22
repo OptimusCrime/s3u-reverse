@@ -61,7 +61,7 @@ namespace s3re::game {
 using namespace ai;
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-void* __fastcall AI_SiteTree_begin(ai::SiteTree* self, void*, std::uint32_t* out);  // ai/ai_helpers.cpp
+ai::SiteTreeNode** __fastcall AI_SiteTree_begin(ai::SiteTree* self, void*, ai::SiteTreeNode** out);  // ai/ai_helpers.cpp
 ai::SiteTreeInsertResult* __fastcall AI_SiteTree_insert(ai::SiteTree* self, void*, ai::SiteTreeInsertResult* out, const ai::SiteValue* value);  // ai/ai_site_tree.cpp
 std::uint32_t __fastcall AI_CountResourceInOwnersLand(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player, std::uint32_t goods);  // ai/ai_cell_resources.cpp
 std::uint32_t __fastcall AI_CountPlayersResourcesAround(const std::uint16_t* cellX, const std::uint16_t* cellY, const std::uint16_t* player, const std::uint16_t* goods);  // ai/ai_cell_resources.cpp
@@ -93,7 +93,7 @@ void EraseAll(SiteTree& tree) {
     SiteTreeNode* const end = tree.head;
     SiteTreeNode* first;
     SiteTreeNode* next;
-    tree.begin(reinterpret_cast<std::uint32_t*>(&first));
+    tree.begin(&first);
     tree.erase_range(&next, first, end);
 }
 
@@ -554,7 +554,7 @@ void __fastcall AI_CEvaLand_FillAreaSiteLists(AiLandEvaluation* self, void* /*ed
 // change).
 void __fastcall AI_CEvaLand_RefillAreaSiteList(AiLandEvaluation* self, void* /*edx*/, std::uint32_t player,
                                                std::uint32_t area, std::uint32_t type) {
-    auto* const head = reinterpret_cast<AiAreaNode*>(self->lists[player & 0xffff].head);
+    auto* const head = self->lists[player & 0xffff].head;
     AiAreaNode* node = head->next;
     while (node != head && node->value.area != static_cast<std::uint16_t>(area)) {
         node = node->next;
@@ -603,7 +603,7 @@ using namespace ai_test;
 // The records of a list: their bytes before the trees and every tree.
 std::vector<std::uint8_t> ListContents(const AiList& list) {
     std::vector<std::uint8_t> out;
-    const auto* head = reinterpret_cast<const AiAreaNode*>(list.head);
+    const auto* head = list.head;
     for (const AiAreaNode* node = head->next; node != head; node = node->next) {
         const auto* bytes = reinterpret_cast<const std::uint8_t*>(&node->value);
         const std::size_t start = out.size();
@@ -670,7 +670,7 @@ void CompareSiteLists(test::Context& ctx, const SiteListFns& ours, int cases, in
         const std::uint32_t type = RandomType(rng);
         const std::uint32_t which = rng.Below(records);
         auto nth = [&](TestLand& land) {
-            auto* node = reinterpret_cast<AiAreaNode*>(land.land.lists[index].head)->next;
+            auto* node = land.land.lists[index].head->next;
             for (std::uint32_t k = 0; k < which; ++k) {
                 node = node->next;
             }
@@ -692,7 +692,7 @@ void CompareSiteLists(test::Context& ctx, const SiteListFns& ours, int cases, in
         const std::vector<DebugLogCall> logsB = logs.Take();
         const std::vector<std::uint8_t> contentsA = ListContents(a.land.lists[index]);
         const std::vector<std::uint8_t> contentsB = ListContents(b.land.lists[index]);
-        const auto* headA = reinterpret_cast<const AiAreaNode*>(a.land.lists[index].head);
+        const auto* headA = a.land.lists[index].head;
         for (const AiAreaNode* node = headA->next; node != headA; node = node->next) {
             for (const SiteTree& tree : node->value.site_trees) {
                 inserted += static_cast<int>(tree.size);
@@ -744,7 +744,7 @@ void __fastcall WrongRefillSiteList(AiLandEvaluation* self, void* edx, std::uint
     if (t != Value(B::CatapultWorkshop)) {
         return;
     }
-    auto* const head = reinterpret_cast<AiAreaNode*>(self->lists[player & 0xffff].head);
+    auto* const head = self->lists[player & 0xffff].head;
     for (AiAreaNode* node = head->next; node != head; node = node->next) {
         if (node->value.area == static_cast<std::uint16_t>(area)) {
             EraseAll(node->value.site_trees[35]);

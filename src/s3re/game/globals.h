@@ -45,7 +45,7 @@ struct AiArmyState;
 struct AiCommandSender;
 struct AiGroupOrders;
 struct AiLandEvaluation;
-struct AiPlayerData;
+struct AiAreaNode;
 struct AiPlayerSetup;
 struct AiToolAndWorker;
 template <typename Element>
@@ -579,7 +579,7 @@ S3RE_GLOBAL(g_aiWorld, 0x7e3408, CGameData*);
 S3RE_GLOBAL(g_aiPlayer, 0x7e3130, ai::ComputerPlayer*);
 S3RE_GLOBAL(g_aiPlayerNumber, 0x7e2eb8, std::uint8_t);
 S3RE_GLOBAL(g_aiPlayerSetup, 0x7e2eb4, ai::AiPlayerSetup*);
-S3RE_GLOBAL(g_aiPlayerData, 0x7e2eb0, ai::AiPlayerData*);
+S3RE_GLOBAL(g_aiPlayerData, 0x7e2eb0, ai::AiAreaNode*);
 // The settings table g_aiPlayerSetup points into (0x180-byte entries).
 S3RE_GLOBAL(g_aiPlayerSetups, 0x731488, ai::AiPlayerSetup[4]);
 // The map size as the AI sees it (copied from the world by 0x551b80).
@@ -649,7 +649,7 @@ S3RE_GLOBAL(g_aiMilitaryQueue, 0x7e37c8, MessageQueue*);
 // The thiscall `this` of the military AI's enemy counts near a tile (0x58a2c0,
 // 0x58a610, ...); dword +0 is a MapOffset search limit (0x595050 sets 5000
 // or 500).
-S3RE_GLOBAL(g_aiEnemySearch, 0x7e5de4, std::uint32_t);
+S3RE_GLOBAL(g_aiEnemySearch, 0x7e5de4, std::int32_t);
 // The military AI's command sender (the thiscall `this` of 0x590990..
 // 0x590c80): battle-spell slots and the command buffer (ai_layout.h).
 S3RE_GLOBAL(g_aiCommandSender, 0x7e5de8, ai::AiCommandSender);

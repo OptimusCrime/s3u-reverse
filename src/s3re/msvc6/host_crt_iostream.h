@@ -147,6 +147,18 @@ struct Istream {
     std::int32_t getLine;         // 0x04 _fGline
     std::int32_t gcount;          // 0x08 x_gcount
 };
+// Whole streams: the parts, then the virtual base. OstreamObject: ostream,
+// ofstream, ostrstream and ostream_withassign (cout, cerr).
+struct OstreamObject : Ostream {
+    Ios ios;  // 0x08
+};
+struct IstreamObject : Istream {
+    Ios ios;  // 0x0c
+};
+struct IostreamObject : Istream {
+    Ostream ostream;  // 0x0c
+    Ios ios;          // 0x14
+};
 #pragma pack(pop)
 
 inline constexpr std::size_t kOstreamIos = 8;    // ostream and the classes built on it
@@ -156,15 +168,9 @@ inline constexpr std::size_t kIostreamIos = 0x14;  // iostream, fstream
 inline constexpr std::size_t kOstreamSize = kOstreamIos + sizeof(Ios);     // 0x58
 inline constexpr std::size_t kIstreamSize = kIstreamIos + sizeof(Ios);     // 0x5c
 inline constexpr std::size_t kIostreamSize = kIostreamIos + sizeof(Ios);   // 0x64
-
-// ostream, ofstream, ostrstream and ostream_withassign (cout, cerr) as whole
-// objects: the ostream part and its virtual base ios.
-struct OstreamObject {
-    Ostream stream;
-    Ios ios;
-};
-static_assert(offsetof(OstreamObject, ios) == kOstreamIos);
 static_assert(sizeof(OstreamObject) == kOstreamSize);
+static_assert(sizeof(IstreamObject) == kIstreamSize);
+static_assert(sizeof(IostreamObject) == kIostreamSize);
 
 // The ios of a stream (through its vbptr at +0).
 inline Ios* IosOf(void* stream) {

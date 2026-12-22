@@ -149,7 +149,7 @@ void SetHex(Ostream* stream) {
 // 0x411250..0x4113e0: the version file, then exit(0).
 void WriteVersionFile(const String* fileName) {
     msvc6::old_ios::OstreamObject object;  // the ofstream (its constructor builds it)
-    Ostream* const file = &object.stream;
+    Ostream* const file = &object;
     S3RE_CALL(kOfstreamConstruct, msvc6::old_ios::Host_Ofstream_Ctor)(file, nullptr, 1u);
     S3RE_CALL(kOfstreamOpen, msvc6::old_ios::Host_Ofstream_Open)(file, nullptr, msvc6::detail::CStr(fileName), kModeOut, g_filebufOpenprot.get());
     EndLine(PutText(file, texts::kVersionInfosTitle));

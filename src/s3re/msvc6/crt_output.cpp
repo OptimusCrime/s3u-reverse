@@ -39,6 +39,7 @@
 #include "game/globals.h"
 #include "game/tables.h"
 #include "hooks.h"
+#include "msvc6/crt_file.h"
 #include "test/difftest.h"
 
 #include <cstddef>
@@ -50,23 +51,12 @@ namespace s3re::msvc6 {
 
 // Our replacements called here (S3RE_CALL, game/call.h; msvc6/host_crt_stdio.cpp
 // and msvc6/host_crt_locale.cpp, the host's _flsbuf and wctomb).
-struct Msvc6File;
 std::int32_t __cdecl HostCrt_Flsbuf(std::uint32_t character, Msvc6File* file);
 std::int32_t __cdecl HostCrt_Wctomb(char* text, std::uint32_t wide);
 
 // Outside the anonymous namespace: other files call Crt_Output (S3RE_CALL).
 // The CRT's FILE (_iobuf).
 #pragma pack(push, 1)
-struct OutputFile {
-    char* ptr;            // +0x00
-    std::int32_t cnt;     // +0x04
-    char* base;           // +0x08
-    std::int32_t flag;    // +0x0c
-    std::int32_t file;    // +0x10
-    std::int32_t charbuf; // +0x14
-    std::int32_t bufsiz;  // +0x18
-    char* tmpfname;       // +0x1c
-};
 // The counted string of %Z (ANSI_STRING / UNICODE_STRING).
 struct CountedString {
     std::uint16_t length;         // +0x00 in bytes
@@ -74,7 +64,6 @@ struct CountedString {
     char* buffer;                 // +0x04
 };
 #pragma pack(pop)
-static_assert(sizeof(OutputFile) == 0x20);
 static_assert(sizeof(CountedString) == 8);
 
 namespace {
@@ -111,21 +100,20 @@ constexpr std::int32_t kEof = -1;
 constexpr std::int32_t kIntMax = 0x7FFFFFFF;
 constexpr std::int32_t kHexPrefixBase = 'X' - 7;  // + hexAdd: 'X' for 7, 'x' for 39
 
-using FlsbufFn = std::int32_t(__cdecl*)(std::int32_t ch, OutputFile* stream);
-const auto CrtFlsbuf = S3RE_CALL_AS(0x00624b98, HostCrt_Flsbuf, FlsbufFn);  // _flsbuf
+const auto CrtFlsbuf = S3RE_CALL(0x00624b98, HostCrt_Flsbuf);  // _flsbuf
 const auto CrtWctomb = S3RE_CALL(0x0062b832, HostCrt_Wctomb);               // wctomb (wchar_t in the low half)
 
 }  // namespace
 
 using GetIntArgFn = std::uint32_t(__cdecl*)(char** argptr);
 
-std::int32_t* __cdecl Crt_OutputWriteChar(std::int32_t ch, OutputFile* stream, std::int32_t* written);
-void __cdecl Crt_OutputWriteMultiChar(std::int32_t ch, std::int32_t num, OutputFile* stream, std::int32_t* written);
-void __cdecl Crt_OutputWriteString(const char* string, std::int32_t len, OutputFile* stream, std::int32_t* written);
+std::int32_t* __cdecl Crt_OutputWriteChar(std::int32_t ch, Msvc6File* stream, std::int32_t* written);
+void __cdecl Crt_OutputWriteMultiChar(std::int32_t ch, std::int32_t num, Msvc6File* stream, std::int32_t* written);
+void __cdecl Crt_OutputWriteString(const char* string, std::int32_t len, Msvc6File* stream, std::int32_t* written);
 std::uint32_t __cdecl Crt_OutputGetIntArg(char** argptr);
 std::uint64_t __cdecl Crt_OutputGetInt64Arg(char** argptr);
 std::uint32_t __cdecl Crt_OutputGetShortArg(char** argptr);
-std::int32_t __cdecl Crt_Output(OutputFile* stream, const char* format, char* argptr);
+std::int32_t __cdecl Crt_Output(Msvc6File* stream, const char* format, char* argptr);
 
 using WriteCharFn = decltype(&Crt_OutputWriteChar);
 S3RE_HOOK(0x006253f1, Crt_OutputWriteChar, WriteCharFn, Original_Crt_OutputWriteChar, Crt_OutputWriteChar);
@@ -143,7 +131,7 @@ S3RE_HOOK(0x00624cb0, Crt_Output, OutputFn, Original_Crt_Output, Crt_Output);
 
 // Purpose: printf's output of one character into the stream, counting it
 // (or -1 once a write failed).
-std::int32_t* __cdecl Crt_OutputWriteChar(std::int32_t ch, OutputFile* stream, std::int32_t* written) {
+std::int32_t* __cdecl Crt_OutputWriteChar(std::int32_t ch, Msvc6File* stream, std::int32_t* written) {
     std::int32_t result;
     if (--stream->cnt >= 0) {
         *stream->ptr = static_cast<char>(ch);
@@ -161,7 +149,7 @@ std::int32_t* __cdecl Crt_OutputWriteChar(std::int32_t ch, OutputFile* stream, s
 }
 
 // Purpose: printf's padding: a character `num` times.
-void __cdecl Crt_OutputWriteMultiChar(std::int32_t ch, std::int32_t num, OutputFile* stream, std::int32_t* written) {
+void __cdecl Crt_OutputWriteMultiChar(std::int32_t ch, std::int32_t num, Msvc6File* stream, std::int32_t* written) {
     while (num-- > 0) {
         Crt_OutputWriteChar(ch, stream, written);
         if (*written == -1) {
@@ -171,7 +159,7 @@ void __cdecl Crt_OutputWriteMultiChar(std::int32_t ch, std::int32_t num, OutputF
 }
 
 // Purpose: printf's output of `len` characters of a text.
-void __cdecl Crt_OutputWriteString(const char* string, std::int32_t len, OutputFile* stream, std::int32_t* written) {
+void __cdecl Crt_OutputWriteString(const char* string, std::int32_t len, Msvc6File* stream, std::int32_t* written) {
     while (len-- > 0) {
         Crt_OutputWriteChar(static_cast<signed char>(*string++), stream, written);
         if (*written == -1) {
@@ -376,7 +364,7 @@ void ConvertInteger(Conversion& c, std::int32_t radix, char*& argptr, char* buff
 
 // 0x624e4f..0x624e8e: a character of plain text (a DBCS lead byte by
 // _pctype takes the next byte along, even the terminator).
-void WriteNormalChar(Conversion& c, char& ch, const char*& format, OutputFile* stream, std::int32_t* written) {
+void WriteNormalChar(Conversion& c, char& ch, const char*& format, Msvc6File* stream, std::int32_t* written) {
     c.bufferIsWide = false;
     if ((game::g_pctype[static_cast<std::uint8_t>(ch)] & kLeadByte) != 0) {
         Crt_OutputWriteChar(static_cast<signed char>(ch), stream, written);
@@ -386,7 +374,7 @@ void WriteNormalChar(Conversion& c, char& ch, const char*& format, OutputFile* s
 }
 
 // 0x6252ba..0x6253b5: sign or prefix, padding, the text.
-void WriteConversion(Conversion& c, OutputFile* stream, std::int32_t* written) {
+void WriteConversion(Conversion& c, Msvc6File* stream, std::int32_t* written) {
     if ((c.flags & kSigned) != 0) {
         char sign = 0;
         if ((c.flags & kNegative) != 0) {
@@ -439,7 +427,7 @@ void WriteConversion(Conversion& c, OutputFile* stream, std::int32_t* written) {
 
 // Purpose: The C runtime's printf engine: writes the formatted text into
 // the stream (sprintf: the game's names, numbers and paths).
-std::int32_t __cdecl Crt_Output(OutputFile* stream, const char* format, char* argptr) {
+std::int32_t __cdecl Crt_Output(Msvc6File* stream, const char* format, char* argptr) {
     std::int32_t written = 0;
     std::int32_t state = kStateNormal;
     Conversion c;
@@ -787,12 +775,12 @@ bool CompareOutputCase(test::Context& ctx, const OutputOps& ours, const OutputCa
     std::memset(bufferA, 0x5a, sizeof(bufferA));
     std::memset(bufferB, 0x5a, sizeof(bufferB));
     std::memset(data.nTargets, 0x77, sizeof(data.nTargets));
-    OutputFile a{};
+    Msvc6File a{};
     a.ptr = bufferA;
     a.base = bufferA;
     a.cnt = c.room;
     a.flag = kStringStream;
-    OutputFile b = a;
+    Msvc6File b = a;
     b.ptr = bufferB;
     b.base = bufferB;
     // Ours writes its %n values into the second target set.
@@ -837,12 +825,12 @@ bool CompareHelpers(test::Context& ctx, const OutputOps& ours) {
     char bufferB[64];
     std::memset(bufferA, 0x33, sizeof(bufferA));
     std::memset(bufferB, 0x33, sizeof(bufferB));
-    OutputFile a{};
+    Msvc6File a{};
     a.ptr = bufferA;
     a.base = bufferA;
     a.cnt = static_cast<std::int32_t>(rng.Below(24));
     a.flag = kStringStream;
-    OutputFile b = a;
+    Msvc6File b = a;
     b.ptr = bufferB;
     b.base = bufferB;
     std::int32_t writtenA = rng.Chance(1, 4) ? -1 : static_cast<std::int32_t>(rng.Below(50));
@@ -888,7 +876,7 @@ void CompareOutput(test::Context& ctx, const OutputOps& ours, int cases) {
 }
 
 // Deliberately wrong: ignores the '+' flag.
-std::int32_t __cdecl WrongCrtOutput(OutputFile* stream, const char* format, char* argptr) {
+std::int32_t __cdecl WrongCrtOutput(Msvc6File* stream, const char* format, char* argptr) {
     char copy[256];
     std::size_t n = 0;
     for (const char* p = format; *p != 0 && n + 1 < sizeof(copy); ++p) {

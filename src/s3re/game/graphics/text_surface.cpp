@@ -330,10 +330,9 @@ void __fastcall CTextSurface_DestroyBitmapAndFonts(CTextSurface* self, void* /*e
     deleteObject(surface->bitmap);
     surface->bitmap = nullptr;
     using FontNode = watcom::SkipNode<watcom::KeyValue<void*>>;
-    for (std::uint32_t links = surface->fonts.header[0]; links != 0;) {
-        const FontNode* const node = FontNode::FromLinks(links);
-        deleteObject(node->pair.value);
-        links = node->links[0];
+    for (const watcom::SkipLinks* links = surface->fonts.header->next[0]; links != nullptr;) {
+        deleteObject(FontNode::Of(links)->pair.value);
+        links = links->next[0];
     }
     surface->fonts.Clear();
 }

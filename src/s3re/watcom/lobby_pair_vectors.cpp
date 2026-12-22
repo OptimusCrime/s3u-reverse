@@ -46,6 +46,7 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/net/socket_address.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
@@ -271,7 +272,7 @@ std::uint32_t __fastcall LobbyPairVector_CopyPart(VectorBase* self, void* /*edx*
         if (to != nullptr) {
             // (The allocator byte: the low byte of `from`'s address, in the same stack slot.)
             BaseCopyPair(to, ElementAt<const ServerData>(from, static_cast<std::uint32_t>(i)),
-                         static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(from)), from);
+                         msvc6::AllocatorByteFrom(from), from);
         }
     }
     return static_cast<std::uint32_t>(i);

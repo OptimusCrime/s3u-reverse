@@ -77,12 +77,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kSessionsResize = S3RE_CODE(0x00463510, Runnin
 constexpr std::uint32_t kStatusEntering = 0x90012;  // status text id  // raw-ok: text id
 constexpr std::uint32_t kEnterCountdown = 5;
 
-using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
-
-watcom::SLink* Call1(std::uintptr_t fn, std::uint32_t self, std::uint32_t a) {
-    return reinterpret_cast<watcom::SLink*>(reinterpret_cast<Member1>(fn)(self, nullptr, a));
-}
-
 // string("") as the compiler inlined it (0x460eb8..0x460f66).
 void MakeEmptyString(msvc6::String& result) {
     std::uint8_t allocator = 0;  // the original's is a never-written frame byte

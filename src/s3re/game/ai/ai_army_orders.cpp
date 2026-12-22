@@ -181,8 +181,8 @@ constexpr int kThievesPerCall = 6;
 constexpr std::int32_t kGeologistCallInterval = 6;    // SendGeologists works every 7th call
 constexpr std::uint16_t kStayBusyDraw = 1000;         // a busy geologist is freed when a draw is below this
 constexpr std::uint16_t kShortSearchDraw = 0x1000;
-constexpr std::uint32_t kLongSearch = 5000;           // the first map offset searched
-constexpr std::uint32_t kShortSearch = 500;
+constexpr std::int32_t kLongSearch = 5000;            // the first map offset searched
+constexpr std::int32_t kShortSearch = 500;
 constexpr std::uint32_t kNearMask = 63;               // RandomPointNearSettler: offsets 0..63
 constexpr std::uint32_t kFarMask = 127;
 constexpr std::size_t kTextBytes = 256;               // the original's stack buffers
@@ -231,14 +231,6 @@ void ResetUnitGroup(std::uint32_t player, std::uint32_t group) {
     S3RE_CALL(kResetUnitGroup, AI_ResetUnitGroup)(player, group);
 }
 
-using Sender4Fn = std::uint32_t(__fastcall*)(AiCommandSender* self, void* edx, std::uint32_t, std::uint32_t,
-                                             std::uint32_t, std::uint32_t);
-
-std::uint32_t Send(std::uintptr_t sender, std::uint32_t player, std::uint32_t who, std::uint32_t x,
-                   std::uint32_t y) {
-    return reinterpret_cast<Sender4Fn>(sender)(&g_aiCommandSender.get(), nullptr, player, who, x, y);
-}
-
 template <typename... Args>
 void Format(char* text, const GameText& format, Args... args) {
     msvc6::Sprintf(text, format.c_str(), args...);
@@ -267,11 +259,11 @@ std::uint16_t& TargetBuilding(std::uint32_t index) {
 
 // The bitset dword of a settler, checked like std::bitset (>= 32000: _Xran).
 std::uint32_t& OrderWord(std::uint32_t settler) {
-    std::uint8_t* bits = g_aiGroupOrders.get().settlers_with_orders;
+    std::uint32_t* bits = g_aiGroupOrders.get().settlers_with_orders;
     if (settler >= kOrderBits) {
         S3RE_CALL(0x00596570, msvc6::Bitset_Xran_596570)(bits, nullptr);  // std::bitset::_Xran (throws)
     }
-    return reinterpret_cast<std::uint32_t*>(bits)[settler >> 5];
+    return bits[settler >> 5];
 }
 
 // A group of the player names the building in its target words.
@@ -407,9 +399,8 @@ using PointFn = std::uint32_t(__fastcall*)(std::uint32_t settler, std::int32_t* 
 // 0x594ec0..0x594f37 / 0x595226..0x59529d: a random point without enemy
 // soldiers near it, and the settler sent there. After the first point up
 // to five more are drawn; one found by the fifth is not used.
-void SendToSafePoint(std::uintptr_t randomPoint, std::uint32_t player, std::uint32_t settler, std::int32_t& x,
+void SendToSafePoint(PointFn point, std::uint32_t player, std::uint32_t settler, std::int32_t& x,
                      std::int32_t& y) {
-    const auto point = reinterpret_cast<PointFn>(randomPoint);
     point(settler, &x, &y);
     int tries = kPointTries;
     if (CountEnemySoldiersNear(x, y, kSafeDistance, player) != 0) {
@@ -427,7 +418,7 @@ void SendToSafePoint(std::uintptr_t randomPoint, std::uint32_t player, std::uint
             return;
         }
     }
-    Send(CallAddress(S3RE_CALL(kSendMoveSettler, AI_SendMoveSettler)), player, settler, x, y);
+    g_aiCommandSender->SendMoveSettler(player, settler, x, y);
 }
 
 }  // namespace
@@ -608,7 +599,7 @@ void __fastcall AI_Mission56FinalAssault(void* /*ecx*/, void* /*edx*/) {
         std::uint32_t& delay = g_aiArmyState.get().attack_delays[kAttacker][group];
         delay += kAssaultDelay - draw % kAssaultDelaySpread;
         const layout::Building& building = BuildingAt(g_aiMapWorld, target);
-        Send(CallAddress(S3RE_CALL(kSendMoveGroup, AI_SendMoveGroup)), kAttacker, group, building.x, building.y);
+        g_aiCommandSender->SendMoveGroup(kAttacker, group, building.x, building.y);
     }
 }
 
@@ -713,7 +704,7 @@ void __fastcall AI_SendThieves(std::uint32_t player, void* /*edx*/) {
     std::int32_t x = 0;
     std::int32_t y = 0;
     for (int sent = 1;; ++sent) {
-        SendToSafePoint(CallAddress(S3RE_CALL(kRandomPointNear, AI_RandomPointNearSettler)), player, thief, x, y);
+        SendToSafePoint(S3RE_CALL(kRandomPointNear, AI_RandomPointNearSettler), player, thief, x, y);
         thief = SettlerAt(g_aiMapWorld, thief).next;
         if (sent >= kThievesPerCall) {
             cursor = thief;
@@ -758,9 +749,7 @@ void __fastcall AI_SendGeologists(std::uint32_t player, void* /*edx*/) {
         for (;;) {
             std::int32_t dx = 0;
             std::int32_t dy = 0;
-            using NextFn = std::uint32_t(__fastcall*)(std::uint32_t* index, void* edx, std::int32_t* dx,
-                                                      std::int32_t* dy);
-            S3RE_CALL(kNextSparseMapOffset, AI_NextSparseMapOffset)(reinterpret_cast<std::int32_t*>(&g_aiEnemySearch.get()), &dx, &dx, &dy);
+            S3RE_CALL(kNextSparseMapOffset, AI_NextSparseMapOffset)(&g_aiEnemySearch.get(), &dx, &dx, &dy);
             if (dx == 0 && dy == 0) {
                 break;  // offsets used up: the last point stays
             }
@@ -772,10 +761,10 @@ void __fastcall AI_SendGeologists(std::uint32_t player, void* /*edx*/) {
             }
         }
         if (TileAt(g_aiMapWorld, x, y).terrain == kTerrainClassMountain) {
-            Send(CallAddress(S3RE_CALL(kSendPatrolSettler, AI_SendPatrolSettler)), player, geologist, x, y);
+            g_aiCommandSender->SendPatrolSettler(player, geologist, x, y);
             OrderWord(geologist) |= bit;
         } else {
-            SendToSafePoint(CallAddress(S3RE_CALL(kRandomPointFar, AI_RandomPointNearSettlerFar)), player, geologist, x, y);
+            SendToSafePoint(S3RE_CALL(kRandomPointFar, AI_RandomPointNearSettlerFar), player, geologist, x, y);
         }
         geologist = SettlerAt(g_aiMapWorld, geologist).next;
     } while (geologist != 0);
@@ -818,7 +807,7 @@ constexpr std::size_t kListsBytes =
 struct OrderState {
     std::vector<std::uint8_t> lists, orders, armyState, census, sender;
     std::uint16_t random[3];
-    std::uint32_t search;
+    std::int32_t search;
 
     static OrderState Capture(CGameData* world) {
         OrderState s{Bytes(reinterpret_cast<std::uint8_t*>(world) + kListsOffset, kListsBytes),  // raw-ok: test snapshot
@@ -960,7 +949,7 @@ void SetUpOrders(test::Rng& rng, CGameData* world) {
         word = rng.Chance(1, 2) ? 0 : rng.Next32() & rng.Next32();
     }
     for (std::uint32_t word = 0; word < kTestSettlers / 32 + 1; ++word) {
-        reinterpret_cast<std::uint32_t*>(orders.settlers_with_orders)[word] = rng.Chance(1, 2) ? 0 : rng.Next32();
+        orders.settlers_with_orders[word] = rng.Chance(1, 2) ? 0 : rng.Next32();
     }
 }
 

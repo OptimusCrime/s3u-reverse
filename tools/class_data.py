@@ -65,6 +65,25 @@ CPP_CLASSES = {
     "CRequestType": ("::s3re::game::net::CRequestType", "game/net/net_help_layout.h"),
     "Dirk::CMapFile": ("::s3re::game::fileformats::CMapFile", "game/fileformats/map_file.h"),
     "LobbyClient::CPlayer": ("::s3re::game::lobby::Player", "game/net/lobby_client_layout.h"),
+    # the computer players' agents
+    "BLACK_BOARD_AGENT": ("::s3re::game::ai::BlackBoardAgent", "game/ai/ai_layout.h"),
+    "LOCAL_WARE_REQUEST_AGENT": ("::s3re::game::ai::LocalWareRequestAgent", "game/ai/ai_layout.h"),
+    "HOUSE_GROUND_REQUEST_AGENT": ("::s3re::game::ai::HouseGroundRequestAgent", "game/ai/ai_layout.h"),
+    "HOUSE_REQUEST_AGENT": ("::s3re::game::ai::HouseRequestAgent", "game/ai/ai_layout.h"),
+    "T_DO_BUILD_HOUSE_AGENT": ("::s3re::game::ai::DoBuildHouseAgent", "game/ai/ai_layout.h"),
+    "GLOBAL_EXPAND_EMPIRE_AGENT": ("::s3re::game::ai::ExpandEmpireAgent", "game/ai/ai_layout.h"),
+    "COMPUTER_PLAYER_AGENT": ("::s3re::game::ai::ComputerPlayerAgent", "game/ai/ai_layout.h"),
+    "T_MAP_WORKER_AGENT": ("::s3re::game::ai::MapWorkerAgent", "game/ai/ai_layout.h"),
+    "T_ATTACK_AGENT": ("::s3re::game::ai::AttackAgent", "game/ai/ai_layout.h"),
+    "T_ECONOMY_AGENT": ("::s3re::game::ai::EconomyAgent", "game/ai/ai_layout.h"),
+    "T_SAFETY_AGENT": ("::s3re::game::ai::SafetyAgent", "game/ai/ai_layout.h"),
+    "CCentrumCheckAgent": ("::s3re::game::ai::CentrumCheckAgent", "game/ai/ai_layout.h"),
+    # and their notes
+    "BLACK_BOARD_NOTE": ("::s3re::game::ai::BlackBoardNote", "game/ai/ai_layout.h"),
+    "LOCAL_WARE_REQUEST_NOTE": ("::s3re::game::ai::LocalWareRequestNote", "game/ai/ai_layout.h"),
+    "HOUSE_GROUND_REQUEST_NOTE": ("::s3re::game::ai::HouseGroundRequestNote", "game/ai/ai_layout.h"),
+    "HOUSE_REQUEST_NOTE": ("::s3re::game::ai::HouseRequestNote", "game/ai/ai_layout.h"),
+    "T_DO_BUILD_HOUSE_NOTE": ("::s3re::game::ai::DoBuildHouseNote", "game/ai/ai_layout.h"),
 }
 
 

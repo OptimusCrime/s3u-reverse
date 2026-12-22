@@ -96,7 +96,7 @@ S3RE_HOOK(0x005934a0, AI_Army_PruneHunters, decltype(&AI_Army_PruneHunters), Ori
 // targets, gather points, hunters) at game start, when the AI state is
 // loaded and when the military AI asks for a fresh start.
 AiGroupOrders* __fastcall AI_Army_Reset(AiGroupOrders* self, void* /*edx*/) {
-    for (std::uint8_t& bits : self->settlers_with_orders) {
+    for (std::uint32_t& bits : self->settlers_with_orders) {
         bits = 0;
     }
     AiHunterVector* hunters = g_aiHunterVectors;
@@ -165,7 +165,7 @@ void __fastcall AI_Army_PruneHunters(AiGroupOrders* self, void* /*edx*/, std::ui
         if (hunter >= kOrderBits) {
             S3RE_CALL(kBitsetXran, msvc6::Bitset_Xran_596570)(self->settlers_with_orders, nullptr);
         }
-        self->settlers_with_orders[hunter >> 3] &= static_cast<std::uint8_t>(~(1u << (hunter & 7)));
+        self->settlers_with_orders[hunter >> 5] &= ~(1u << (hunter & 31));
         // The vector's erase(entry): the rest moves down one place.
         const HunterEntry* const end = hunters.end;
         for (HunterEntry* moved = entry + 1; moved != end; ++moved) {
@@ -360,7 +360,7 @@ std::uint32_t __fastcall WrongPruneHunters(AiGroupOrders* self, void* /*edx*/, s
                 continue;
             }
         }
-        self->settlers_with_orders[entry->hunter >> 3] &= static_cast<std::uint8_t>(~(1u << (entry->hunter & 7)));
+        self->settlers_with_orders[entry->hunter >> 5] &= ~(1u << (entry->hunter & 31));
         const HunterEntry* const end = hunters.end;
         for (HunterEntry* moved = entry + 1; moved != end; ++moved) {
             moved[-1] = *moved;

@@ -150,15 +150,12 @@ constexpr std::uintptr_t kOpen = 0x00618a90;           // Win32::CInternetConnec
 constexpr std::uintptr_t kFtpConnect = 0x00618cf0;     // Win32::CInternetConnection::FTPConnect (by value)
 constexpr std::uintptr_t kHandleAssign = 0x006187c0;   // Win32::CInternetHandle::operator=
 constexpr std::uintptr_t kHandleDestroy = 0x00618560;  // Win32::CInternetHandle::~CInternetHandle
-S3RE_CODE_CONSTANT std::uintptr_t kHandleDestroyThunk = S3RE_CODE(0x00464de0, JmpThunk_464de0);  // JmpThunk_464de0 (the unwind action)
 constexpr std::uintptr_t kHandleClose = 0x00618580;    // Win32::CInternetHandle::Close
 constexpr std::uintptr_t kGetFile = 0x00619140;        // Win32::CFTPSession::GetFile
 constexpr std::uintptr_t kSessionDword10 = 0x0049f4d0;  // GetMemberDword10 (the session's +0x10)
 constexpr std::uintptr_t kExceptionMessage = 0x00613910;  // GetMemberString1c (CHResult's +0x1c, by value)
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;  // Win32::ThrowWin32Error (fastcall)
 constexpr std::uintptr_t kCStr = 0x00411fc0;           // std::string::c_str
-S3RE_CODE_CONSTANT std::uintptr_t kTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);       // std::string::_Tidy_free (unwind actions)
-S3RE_CODE_CONSTANT std::uintptr_t kDestroy = S3RE_CODE(0x00401b60, String_Destroy);        // std::string::~string
 
 constexpr std::uint32_t kKeyAllAccess = KEY_ALL_ACCESS;
 constexpr std::uint32_t kThreadPriorityAboveNormal = 1;
@@ -184,13 +181,6 @@ using menus::CFTPThread;
 #if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 #endif  // S3RE_WITH_TESTS
-
-template <typename... Args>
-std::uint32_t CallThis(std::uintptr_t address, const void* self, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(const void*, void*, decltype(static_cast<std::uint32_t>(args))...);
-    return reinterpret_cast<Fn>(address)(self, nullptr, static_cast<std::uint32_t>(args)...);
-}
-
 
 const char* CStr(const String* s) { return msvc6::detail::CStr(s); }
 std::uint32_t Npos() { return msvc6::detail::Npos(); }
@@ -305,7 +295,7 @@ void UnwindBody(Frame& f) {
                 }
                 break;
             case kDestroyHandle:
-                CallThis(kHandleDestroyThunk, &f.connected);
+                S3RE_CALL(0x00464de0, Win32_CInternetHandle_Destroy)(&f.connected, nullptr);  // through a jump
                 break;
             case kNone:
                 break;
@@ -568,7 +558,11 @@ void OnError(Frame& f, framework::CException* caught) {
         Tidy(message);
     } __finally {
         if (AbnormalTermination() && state > 48) {
-            CallThis(state % 2 == 1 ? kDestroy : kTidyFree, message);  // 49, 51, 53: ~string; 50, 52, 54: _Tidy_free
+            if (state % 2 == 1) {  // 49, 51, 53: ~string; 50, 52, 54: _Tidy_free
+                message->Destroy();
+            } else {
+                message->TidyFree();
+            }
         }
     }
     msvc6::DeleteCaughtException(caught);
@@ -576,7 +570,7 @@ void OnError(Frame& f, framework::CException* caught) {
 
 // The try block with its catch (states 4..54).
 void TryBody(Frame& f) {
-    void* caught = nullptr;
+    void* caught = nullptr;  // a Win32::CHResult*
     __try {
         __try {
             Body(f);
@@ -586,17 +580,14 @@ void TryBody(Frame& f) {
             }
         }
     } __except (CatchCHResult(GetExceptionInformation()->ExceptionRecord, &caught)) {
-        OnError(f, reinterpret_cast<framework::CException*>(caught));
+        OnError(f, static_cast<framework::CException*>(caught));
     }
 }
 
 // With the locals made (state 3).
 void RunWithLocals(Frame& f) {
     CFTPThread* const t = f.thread;
-    const std::uintptr_t base = reinterpret_cast<std::uintptr_t>(t);
-    const std::int32_t displacement = t->vbtable[1];
-    reinterpret_cast<framework::CThread*>(base + static_cast<std::uintptr_t>(displacement))
-        ->SetPriority(kThreadPriorityAboveNormal);
+    t->ThreadPart()->SetPriority(kThreadPriorityAboveNormal);
     TryBody(f);
     t->done = 1;
     // file: erase (out of line), then free (state 55: _Tidy_free).

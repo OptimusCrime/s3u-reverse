@@ -9,7 +9,7 @@
 //
 //   0x005721a0 AI::IsAllowedBeforeBasicEconomy(type) fastcall (CX; EDX is
 //              passed on unchanged to CheckBasicEconomy, which ignores it):
-//              1 when g_aiPlayerData->basic_economy is set or
+//              1 when g_aiPlayerData->value.basic_economy is set or
 //              AI::CheckBasicEconomy 0x5720c0 (player g_aiPlayerNumber as a
 //              word, the data) says so; else only the first woodcutter or
 //              stonecutter (building_counts[type] == 0; for races 0..3,
@@ -65,7 +65,7 @@ using namespace ai;
 using B = BuildingType;
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall AI_CheckBasicEconomy(const std::uint16_t* player, void*, ai::AiPlayerData* data);  // ai/ai_site_queries.cpp
+std::uint32_t __fastcall AI_CheckBasicEconomy(const std::uint16_t* player, void*, ai::AiAreaNode* data);  // ai/ai_site_queries.cpp
 std::uint32_t __fastcall AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_small_helpers.cpp
 std::uint32_t __fastcall AI_NoSmallTowerNear(std::uint32_t x, std::uint32_t y, std::uint32_t player);  // ai/ai_building_orders.cpp
 std::uint32_t __fastcall AI_OrderPlaceBuilding(const void* x, const void* y, const void* type, const void* player);  // ai/ai_building_orders.cpp
@@ -92,9 +92,9 @@ using ExecuteFn = std::uint32_t(__fastcall*)(void* self, void* edx, BlackBoardNo
 
 std::uint32_t __fastcall AI_IsAllowedBeforeBasicEconomy(std::uint32_t type, std::uint32_t edx);
 std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding(HouseGroundRequestNote* self, void* edx);
-std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_Execute(void* self, void* edx, BlackBoardNote* note);
-std::uint32_t __fastcall HOUSE_REQUEST_AGENT_Execute(void* self, void* edx, BlackBoardNote* note);
-std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_Execute(void* self, void* edx, BlackBoardNote* note);
+std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_Execute(ai::HouseGroundRequestAgent* self, void* edx, BlackBoardNote* note);
+std::uint32_t __fastcall HOUSE_REQUEST_AGENT_Execute(ai::HouseRequestAgent* self, void* edx, BlackBoardNote* note);
+std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_Execute(ai::DoBuildHouseAgent* self, void* edx, BlackBoardNote* note);
 
 using IsAllowedFn = decltype(&AI_IsAllowedBeforeBasicEconomy);
 S3RE_HOOK(0x005721a0, AI_IsAllowedBeforeBasicEconomy, IsAllowedFn, Original_AI_IsAllowedBeforeBasicEconomy,
@@ -113,18 +113,18 @@ S3RE_HOOK(0x005656e0, T_DO_BUILD_HOUSE_AGENT_Execute, decltype(&T_DO_BUILD_HOUSE
 // type: anything once its basic economy stands; before that only its first
 // woodcutter, stonecutter, sawmill and forester and up to four small
 // towers.
-std::uint32_t __fastcall AI_IsAllowedBeforeBasicEconomy(std::uint32_t type, std::uint32_t edx) {
-    AiPlayerData* data = g_aiPlayerData;
-    if (data->basic_economy != 0) {
+std::uint32_t __fastcall AI_IsAllowedBeforeBasicEconomy(std::uint32_t type, std::uint32_t /*edx*/) {
+    AiAreaNode* data = g_aiPlayerData;
+    if (data->value.basic_economy != 0) {
         return 1;
     }
     const std::uint32_t player = g_aiPlayerNumber;  // a word (dword) copy, passed by address
-    if (S3RE_CALL(kCheckBasicEconomy, AI_CheckBasicEconomy)(ai::LowWord(&player), reinterpret_cast<void*>(edx), data) != 0) {
+    if (S3RE_CALL(kCheckBasicEconomy, AI_CheckBasicEconomy)(ai::LowWord(&player), nullptr, data) != 0) {
         return 1;
     }
     const CGameData* world = g_aiWorld;
     const auto race = static_cast<std::uint16_t>(world->players[g_aiPlayerNumber].race);
-    const auto& counts = data->building_counts;
+    const auto& counts = data->value.building_counts;
     switch (static_cast<std::uint16_t>(type)) {
     case Value(B::Woodcutter):
     case Value(B::Stonecutter):
@@ -164,10 +164,14 @@ std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding(HouseGroundRequ
     return S3RE_CALL(kOrderPlaceBuilding, AI_OrderPlaceBuilding)(&x, &y, &typeByte, &g_aiPlayerNumber.get());
 }
 
+std::uint32_t HouseGroundRequestAgent::Execute(BlackBoardNote* note) {
+    return static_cast<HouseGroundRequestNote *>(note)->PlaceBuilding();
+}
+
 // Purpose: The ground request agent's part of carrying out a request:
 // place the building.
-std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_Execute(void* /*self*/, void* /*edx*/, BlackBoardNote* note) {
-    return static_cast<HouseGroundRequestNote *>(note)->PlaceBuilding();
+std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_Execute(ai::HouseGroundRequestAgent* self, void* /*edx*/, BlackBoardNote* note) {
+    return self->HouseGroundRequestAgent::Execute(note);
 }
 
 namespace {
@@ -186,9 +190,7 @@ constexpr std::uint32_t kHouseRequestNote = 2;
 
 }  // namespace
 
-// Purpose: The house request agent's part: passes the request on to its
-// ground request; 100 if the building was placed.
-std::uint32_t __fastcall HOUSE_REQUEST_AGENT_Execute(void* /*self*/, void* /*edx*/, BlackBoardNote* note) {
+std::uint32_t HouseRequestAgent::Execute(BlackBoardNote* note) {
     BlackBoardNote* child = ChildOfType(note, kGroundRequestNote);
     if (child == nullptr) {
         return 0;
@@ -196,15 +198,25 @@ std::uint32_t __fastcall HOUSE_REQUEST_AGENT_Execute(void* /*self*/, void* /*edx
     return static_cast<std::uint16_t>(ExecuteAtHandler(child)) != 0 ? kPlaced : 0;
 }
 
-// Purpose: The build agent's part: passes the request on to its house
-// request (logs "no child note found" if there is none).
-std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_Execute(void* /*self*/, void* /*edx*/, BlackBoardNote* note) {
+// Purpose: The house request agent's part: passes the request on to its
+// ground request; 100 if the building was placed.
+std::uint32_t __fastcall HOUSE_REQUEST_AGENT_Execute(ai::HouseRequestAgent* self, void* /*edx*/, BlackBoardNote* note) {
+    return self->HouseRequestAgent::Execute(note);
+}
+
+std::uint32_t DoBuildHouseAgent::Execute(BlackBoardNote* note) {
     BlackBoardNote* child = ChildOfType(note, kHouseRequestNote);
     if (child == nullptr) {
         g_importOutputDebugStringA.get()(texts::kAiNoChildNote.c_str());
         return 0;  // AX (the upper half is the API's EAX; the caller tests AX)
     }
     return ExecuteAtHandler(child);
+}
+
+// Purpose: The build agent's part: passes the request on to its house
+// request (logs "no child note found" if there is none).
+std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_Execute(ai::DoBuildHouseAgent* self, void* /*edx*/, BlackBoardNote* note) {
+    return self->DoBuildHouseAgent::Execute(note);
 }
 
 #if S3RE_WITH_TESTS
@@ -224,14 +236,14 @@ constexpr std::uintptr_t kIsHost = 0x004318a0;
 constexpr std::uintptr_t kPush = 0x004309c0;
 constexpr std::uint32_t kQueue = 0x5152a000;
 constexpr std::uint32_t kTestMap = 64;
-constexpr std::size_t kDataBytes = sizeof(AiPlayerData) + 16;
+constexpr std::size_t kDataBytes = sizeof(AiAreaNode) + 16;
 
 using Message = std::array<std::uint8_t, 12>;
 
 struct SavedGlobals {
     CGameData* world = g_aiWorld;
     ComputerPlayer* player = g_aiPlayer;
-    AiPlayerData* data = g_aiPlayerData;
+    AiAreaNode* data = g_aiPlayerData;
     std::uint8_t number = g_aiPlayerNumber;
     std::uint16_t sizeX = g_aiMapSizeX, sizeY = g_aiMapSizeY;
     ~SavedGlobals() {
@@ -275,10 +287,10 @@ void SetUpMap(test::Rng& rng, CGameData* world) {
 
 void RandomData(test::Rng& rng, std::uint8_t* bytes) {
     rng.Fill(bytes, kDataBytes);
-    auto* data = reinterpret_cast<AiPlayerData*>(bytes);
-    data->basic_economy = rng.Chance(1, 6) ? rng.Next32() : 0;
+    auto* data = reinterpret_cast<AiAreaNode*>(bytes);
+    data->value.basic_economy = rng.Chance(1, 6) ? rng.Next32() : 0;
     for (std::size_t type = 0; type < kBuildingTypeCount; ++type) {
-        data->building_counts[type] = static_cast<std::uint16_t>(rng.Chance(1, 2) ? 0 : rng.Below(6));
+        data->value.building_counts[type] = static_cast<std::uint16_t>(rng.Chance(1, 2) ? 0 : rng.Below(6));
     }
 }
 
@@ -300,9 +312,9 @@ void CompareIsAllowed(test::Context& ctx, IsAllowedFn candidate, int cases) {
         const std::uint32_t type = (rng.Chance(1, 10) ? rng.Below(60) : kTypes[rng.Below(12)]) |
                                    (rng.Chance(1, 4) ? rng.Next32() & 0xffff0000u : 0);
         const std::uint32_t edx = rng.Next32();
-        g_aiPlayerData = reinterpret_cast<AiPlayerData*>(dataA.data());
+        g_aiPlayerData = reinterpret_cast<AiAreaNode*>(dataA.data());
         const std::uint32_t ra = Original_AI_IsAllowedBeforeBasicEconomy(type, edx);
-        g_aiPlayerData = reinterpret_cast<AiPlayerData*>(dataB.data());
+        g_aiPlayerData = reinterpret_cast<AiAreaNode*>(dataB.data());
         const std::uint32_t rb = candidate(type, edx);
         allowed += ra != 0 ? 1 : 0;
         bool same = S3RE_EXPECT_EQ(ra, rb);
@@ -319,10 +331,10 @@ void CompareIsAllowed(test::Context& ctx, IsAllowedFn candidate, int cases) {
 std::uint32_t __fastcall WrongIsAllowed(std::uint32_t type, std::uint32_t edx) {
     // Wrong: up to 4 small towers inclusive.
     if (static_cast<std::uint16_t>(type) == Value(B::SmallTower) &&
-        g_aiPlayerData.get()->building_counts[Value(B::SmallTower)] == kMaxEarlySmallTowers &&
-        g_aiPlayerData.get()->basic_economy == 0) {
+        g_aiPlayerData.get()->value.building_counts[Value(B::SmallTower)] == kMaxEarlySmallTowers &&
+        g_aiPlayerData.get()->value.basic_economy == 0) {
         const std::uint32_t result = AI_IsAllowedBeforeBasicEconomy(type, edx);
-        return g_aiPlayerData.get()->basic_economy != 0 ? result : 1;
+        return g_aiPlayerData.get()->value.basic_economy != 0 ? result : 1;
     }
     return AI_IsAllowedBeforeBasicEconomy(type, edx);
 }
@@ -359,27 +371,27 @@ void ComparePlaceBuilding(test::Context& ctx, PlaceFn candidate, int cases) {
         g_aiPlayerNumber = static_cast<std::uint8_t>(rng.Below(3));
         RandomData(rng, dataA.data());
         dataB = dataA;
-        HouseGroundRequestNote noteA{};
+        msvc6::ObjectBytes<HouseGroundRequestNote> noteA{};
         rng.Fill(&noteA, sizeof(noteA));
-        noteA.building_type = kTypes[rng.Below(12)];
-        noteA.spiral.x = static_cast<std::int16_t>(rng.Below(kTestMap));
-        noteA.spiral.y = static_cast<std::int16_t>(rng.Below(kTestMap));
-        HouseGroundRequestNote noteB = noteA;
+        noteA->building_type = kTypes[rng.Below(12)];
+        noteA->spiral.x = static_cast<std::int16_t>(rng.Below(kTestMap));
+        noteA->spiral.y = static_cast<std::int16_t>(rng.Below(kTestMap));
+        msvc6::ObjectBytes<HouseGroundRequestNote> noteB = noteA;
         std::vector<Message> logA, logB;
         log = &logA;
-        g_aiPlayerData = reinterpret_cast<AiPlayerData*>(dataA.data());
-        const std::uint32_t ra = Original_HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding(&noteA, nullptr);
+        g_aiPlayerData = reinterpret_cast<AiAreaNode*>(dataA.data());
+        const std::uint32_t ra = Original_HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding(noteA.get(), nullptr);
         log = &logB;
-        g_aiPlayerData = reinterpret_cast<AiPlayerData*>(dataB.data());
-        const std::uint32_t rb = candidate(&noteB, nullptr);
+        g_aiPlayerData = reinterpret_cast<AiAreaNode*>(dataB.data());
+        const std::uint32_t rb = candidate(noteB.get(), nullptr);
         placed += (ra & 0xffff) != 0 ? 1 : 0;
         bool same = S3RE_EXPECT_EQ(ra & 0xffff, rb & 0xffff);  // callers use AX
         same &= S3RE_EXPECT(logA == logB);
         same &= S3RE_EXPECT_MEM_EQ(&noteA, &noteB, sizeof(noteA));
         same &= S3RE_EXPECT_MEM_EQ(dataA.data(), dataB.data(), dataA.size());
         if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d, type %u at (%d, %d)", i, noteA.building_type,
-                     noteA.spiral.x, noteA.spiral.y);
+            ctx.Fail(__FILE__, __LINE__, "  case %d, type %u at (%d, %d)", i, noteA->building_type, noteA->spiral.x,
+                     noteA->spiral.y);
         }
         stubs.Take();
     }
@@ -444,12 +456,13 @@ struct ExecuteCall {
 };
 
 struct Executes {
-    ExecuteFn ground, house, build;
+    test::AnyFunction ground, house, build;
 };
 
 void CompareExecutes(test::Context& ctx, const Executes& candidate, int cases) {
-    const Executes original{Original_HOUSE_GROUND_REQUEST_AGENT_Execute, Original_HOUSE_REQUEST_AGENT_Execute,
-                            Original_T_DO_BUILD_HOUSE_AGENT_Execute};
+    const Executes original{test::AnyFunction(Original_HOUSE_GROUND_REQUEST_AGENT_Execute),
+                            test::AnyFunction(Original_HOUSE_REQUEST_AGENT_Execute),
+                            test::AnyFunction(Original_T_DO_BUILD_HOUSE_AGENT_Execute)};
     std::vector<ExecuteCall>* log = nullptr;
     std::uint32_t placeResult = 0, childResult = 0, handlerResult = 0;
     test::CalleeStubs stubs;
@@ -506,14 +519,16 @@ std::uint32_t __fastcall WrongHouseExecute(void* self, void* edx, BlackBoardNote
 }  // namespace
 
 S3RE_TEST(AiRequestExecute_MatchOriginal) {
-    CompareExecutes(ctx, {&HOUSE_GROUND_REQUEST_AGENT_Execute, &HOUSE_REQUEST_AGENT_Execute,
-                          &T_DO_BUILD_HOUSE_AGENT_Execute},
+    CompareExecutes(ctx, {test::AnyFunction(&HOUSE_GROUND_REQUEST_AGENT_Execute),
+                          test::AnyFunction(&HOUSE_REQUEST_AGENT_Execute),
+                          test::AnyFunction(&T_DO_BUILD_HOUSE_AGENT_Execute)},
                     600);
 }
 
 S3RE_TEST(AiRequestExecute_ComparisonDetectsWrongImplementation) {
     test::Context quiet(ctx.name(), 1, /*quiet=*/true);
-    CompareExecutes(quiet, {&HOUSE_GROUND_REQUEST_AGENT_Execute, &WrongHouseExecute, &T_DO_BUILD_HOUSE_AGENT_Execute},
+    CompareExecutes(quiet, {test::AnyFunction(&HOUSE_GROUND_REQUEST_AGENT_Execute), test::AnyFunction(&WrongHouseExecute),
+                            test::AnyFunction(&T_DO_BUILD_HOUSE_AGENT_Execute)},
                     600);
     S3RE_EXPECT(quiet.failures() > 0);
 }

@@ -31,10 +31,10 @@
 #include "game/texts.h"
 #include "hooks.h"
 #include "test/difftest.h"
+#include "thirdparty/inlined_memcpy.h"
 #include "thirdparty/png_calls.h"
 #include "thirdparty/png_struct.h"
 
-#include <intrin.h>
 
 #include <cstdint>
 #include <cstring>
@@ -77,7 +77,7 @@ void __cdecl png_set_pHYs(PngStruct* png, PngInfo* info, std::uint32_t x, std::u
 void __cdecl png_set_PLTE(PngStruct* png, PngInfo* info, PngColor* palette, std::int32_t count);
 void __cdecl png_set_sBIT(PngStruct* png, PngInfo* info, const PngColor8* bits);
 void __cdecl png_set_sRGB_gAMA_and_cHRM(PngStruct* png, PngInfo* info, std::int32_t intent);
-void __cdecl png_set_tIME(PngStruct* png, PngInfo* info, const std::uint8_t* time);
+void __cdecl png_set_tIME(PngStruct* png, PngInfo* info, const PngTime* time);
 void __cdecl png_set_tRNS(PngStruct* png, PngInfo* info, std::uint8_t* trans, std::int32_t count,
                           const PngColor16* values);
 
@@ -121,12 +121,7 @@ void __cdecl png_set_text(PngStruct* png, PngInfo* info, PngText* text, std::int
             void* const oldText = info->text;
             info->max_text = info->num_text + count + 8;
             info->text = malloc(png, static_cast<std::uint32_t>(info->max_text) * sizeof(PngText));
-            // rep movsd / rep movsb, as MSVC 6 inlines memcpy
-            const std::uint32_t bytes = static_cast<std::uint32_t>(oldMax) * sizeof(PngText);
-            auto* dst = static_cast<unsigned char*>(info->text);
-            const auto* src = static_cast<const unsigned char*>(oldText);
-            __movsd(reinterpret_cast<unsigned long*>(dst), reinterpret_cast<const unsigned long*>(src), bytes / 4);
-            __movsb(dst + (bytes & ~3u), src + (bytes & ~3u), bytes % 4);
+            CopyBytes(info->text, oldText, static_cast<std::uint32_t>(oldMax) * sizeof(PngText));
             S3RE_CALL(calls::kPngFree, game::png_free)(png, oldText);
         } else {
             info->max_text = count + 8;
@@ -284,7 +279,7 @@ void __cdecl png_set_sRGB_gAMA_and_cHRM(PngStruct* png, PngInfo* info, std::int3
 }
 
 // Purpose: Stores the modification time of a tIME chunk.
-void __cdecl png_set_tIME(PngStruct* png, PngInfo* info, const std::uint8_t* time) {
+void __cdecl png_set_tIME(PngStruct* png, PngInfo* info, const PngTime* time) {
     if (!Usable(png, info)) {
         return;
     }
@@ -374,7 +369,7 @@ int RunSet(const SetFunctions& f, int op, SetCase& c, bool nullPng, bool nullInf
         case 7: f.plte(png, info, reinterpret_cast<PngColor*>(static_cast<std::uintptr_t>(v[0])), static_cast<std::int32_t>(v[1])); break;
         case 8: f.sbit(png, info, reinterpret_cast<const PngColor8*>(c.source)); break;
         case 9: f.srgb(png, info, static_cast<std::int32_t>(v[0])); break;
-        case 10: f.time(png, info, c.source); break;
+        case 10: f.time(png, info, reinterpret_cast<const PngTime*>(c.source)); break;
         default:
             f.trns(png, info, (v[3] & 1) != 0 ? reinterpret_cast<std::uint8_t*>(static_cast<std::uintptr_t>(v[0])) : nullptr,
                    (v[3] & 4) != 0 ? 0 : static_cast<std::int32_t>(v[1]), (v[3] & 2) != 0 ? colour : nullptr);
@@ -393,7 +388,7 @@ void CompareSetters(test::Context& ctx, const SetFunctions& candidate, int cases
     for (int i = 0; i < cases; ++i) {
         const int op = static_cast<int>(ctx.rng().Below(12));
         ctx.rng().Fill(a.get(), sizeof(SetCase));
-        a->png.warning_fn = reinterpret_cast<void*>(&CountWarning);
+        a->png.warning_fn = &CountWarning;
         const bool nullPng = ctx.rng().Chance(1, 16);
         const bool nullInfo = ctx.rng().Chance(1, 16);
         std::uint32_t v[7];

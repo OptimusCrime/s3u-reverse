@@ -20,7 +20,7 @@
 //   the base class and of the agents that don't handle notes): xor ax, ax;
 //   ret 4: AX = 0 (no note types, nothing done), the upper half of EAX left
 //   as it was; the callers use AX (kNoteTypes returns the count in AX).
-// AI_sub_57cdd0 (0x0057cdd0): mov eax, 1; ret (no direct callers: a vtable
+// BLACK_BOARD_AGENT_AlwaysWantsToRun (0x0057cdd0): mov eax, 1; ret (no direct callers: a vtable
 //   slot).
 // NoOp_ret4 (0x00582530): ret 4: the empty virtual function with one
 //   argument, shared by 32 vtable slots (agents, settler job handlers
@@ -68,7 +68,7 @@ __declspec(naked) void BLACK_BOARD_AGENT_DefaultNoteSlot() {
 
 // Purpose: A computer-player virtual function that always answers 1
 // (meaning not known yet).
-__declspec(naked) void AI_sub_57cdd0() {
+__declspec(naked) void BLACK_BOARD_AGENT_AlwaysWantsToRun() {
     __asm {
         mov eax, 1
         ret
@@ -96,7 +96,7 @@ S3RE_HOOK_NAKED(0x0055ca90, BLACK_BOARD_AGENT_NoteReported, NakedFn, Original_BL
                 BLACK_BOARD_AGENT_NoteReported);
 S3RE_HOOK_NAKED(0x0057cdc0, BLACK_BOARD_AGENT_DefaultNoteSlot, NakedFn, Original_BLACK_BOARD_AGENT_DefaultNoteSlot,
                 BLACK_BOARD_AGENT_DefaultNoteSlot);
-S3RE_HOOK_NAKED(0x0057cdd0, AI_sub_57cdd0, NakedFn, Original_AI_sub_57cdd0, AI_sub_57cdd0);
+S3RE_HOOK_NAKED(0x0057cdd0, BLACK_BOARD_AGENT_AlwaysWantsToRun, NakedFn, Original_BLACK_BOARD_AGENT_AlwaysWantsToRun, BLACK_BOARD_AGENT_AlwaysWantsToRun);
 S3RE_HOOK_NAKED(0x00582530, NoOp_ret4, NakedFn, Original_NoOp_ret4, NoOp_ret4);
 S3RE_HOOK_NAKED(0x0059f200, NoOp, NakedFn, Original_NoOp, NoOp);
 
@@ -136,7 +136,7 @@ S3RE_TEST(AiConstantSlots_MatchOriginal) {
          Ours(&BLACK_BOARD_AGENT_NoteReported), 4},
         {"BLACK_BOARD_AGENT_DefaultNoteSlot", OriginalOf(&Original_BLACK_BOARD_AGENT_DefaultNoteSlot),
          Ours(&BLACK_BOARD_AGENT_DefaultNoteSlot), 1},
-        {"AI_sub_57cdd0", OriginalOf(&Original_AI_sub_57cdd0), Ours(&AI_sub_57cdd0), 0},
+        {"BLACK_BOARD_AGENT_AlwaysWantsToRun", OriginalOf(&Original_BLACK_BOARD_AGENT_AlwaysWantsToRun), Ours(&BLACK_BOARD_AGENT_AlwaysWantsToRun), 0},
         {"NoOp_ret4", OriginalOf(&Original_NoOp_ret4), Ours(&NoOp_ret4), 1},
         {"NoOp", OriginalOf(&Original_NoOp), Ours(&NoOp), 0},
     };
@@ -148,7 +148,7 @@ S3RE_TEST(AiConstantSlots_ComparisonDetectsWrongImplementation) {
     // EAX cleared for `xor ax, ax` (the round s3 bug).
     const test::TinyFunction wrongs[][1] = {
         {{"eax", OriginalOf(&Original_BLACK_BOARD_AGENT_DefaultNoteSlot), Ours(&WrongDefaultNoteSlot), 1}},
-        {{"constant", OriginalOf(&Original_BLACK_BOARD_AGENT_IsBusy), Ours(&AI_sub_57cdd0), 0}},
+        {{"constant", OriginalOf(&Original_BLACK_BOARD_AGENT_IsBusy), Ours(&BLACK_BOARD_AGENT_AlwaysWantsToRun), 0}},
         {{"ret N", OriginalOf(&Original_AI_sub_55bfe0), Ours(&NoOp_ret4), 2}},
     };
     for (const auto& wrong : wrongs) {

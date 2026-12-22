@@ -145,8 +145,8 @@ framework::CConnectionShortcut* ElementAt(VectorBase* list, std::uint32_t i) {
     return static_cast<framework::CConnectionShortcut*>(list->data) + index;
 }
 
-bool IsProvider(framework::CConnectionShortcut* element, std::uintptr_t guid) {
-    return std::memcmp(element->GetServiceProvider(), reinterpret_cast<const void*>(guid), 16) == 0;
+bool IsProvider(framework::CConnectionShortcut* element, const void* guid) {
+    return std::memcmp(element->GetServiceProvider(), guid, sizeof(framework::Guid)) == 0;
 }
 
 // The inlined WCValOrderedVector::removeAt (0x46fd74..0x46fde4).
@@ -197,7 +197,7 @@ VectorBase* __fastcall CNetSession_GetUsableConnections(net::NetSession* self, v
             }
             // 0x46fd0f: no modem or serial connections.
             for (std::uint32_t i = 0; i < list.length;) {
-                if (IsProvider(ElementAt(&list, i), kGuidModem) || IsProvider(ElementAt(&list, i), kGuidSerial)) {
+                if (IsProvider(ElementAt(&list, i), &g_dpspGuidModem) || IsProvider(ElementAt(&list, i), &g_dpspGuidSerial)) {
                     RemoveAt(&list, i);
                 } else {
                     ++i;

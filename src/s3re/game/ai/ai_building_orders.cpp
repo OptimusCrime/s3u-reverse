@@ -23,7 +23,7 @@
 //              player's node of the area (AI::FindNode 0x573be0); none ->
 //              EAX = 0. Else working = the area's logs (AI::AreaGoodsAmount
 //              0x59dc10, asked first) / 5 < the node's woodcutter count
-//              (AiPlayerData::building_counts[2]); every finished forester
+//              (AiArea::building_counts[2]); every finished forester
 //              (type 5) whose area (BuildingArea) is the area gets
 //              AI::SendSetBuildingWorking 0x58eac0(player, id, working),
 //              except, for an Amazon player (race word 3), a forester with
@@ -60,7 +60,7 @@ std::uint32_t __fastcall AI_HasBuildingNear(std::uint32_t type, std::uint32_t x,
 std::uint32_t __fastcall AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
 void __fastcall AI_SendClearGoodsSetting(const void* good, const void* player, const void* area);  // ai/ai_commands.cpp
 std::uint32_t __fastcall AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);  // ai/ai_helpers.cpp
-ai::AiPlayerData** __fastcall AI_FindNode(ai::AiPlayerData** out, std::uint32_t player, std::uint32_t area);  // ai/ai_player_nodes.cpp
+ai::AiAreaNode** __fastcall AI_FindNode(ai::AiAreaNode** out, std::uint32_t player, std::uint32_t area);  // ai/ai_player_nodes.cpp
 void __fastcall AI_SendSetBuildingWorking(const void* player, const void* building, const void* working);  // ai/ai_commands.cpp
 
 namespace {
@@ -136,13 +136,13 @@ void __fastcall AI_SetForestersWorking(const std::uint16_t* area, const std::uin
     const auto race = static_cast<std::uint16_t>(world->players[*player].race);
     const std::uint8_t logs = Value(Good::Log);
     const std::uint32_t amount = S3RE_CALL(kAreaGoodsAmount, AI_AreaGoodsAmount)(&logs, area);
-    AiPlayerData* node = nullptr;
-    const AiPlayerData* found = *S3RE_CALL(kFindNode, AI_FindNode)(&node, *player, *area);
+    AiAreaNode* node = nullptr;
+    const AiAreaNode* found = *S3RE_CALL(kFindNode, AI_FindNode)(&node, *player, *area);
     if (found == nullptr) {
         return;
     }
     const std::uint8_t working =
-        amount / kLogsPerWoodcutter < found->building_counts[Value(BuildingType::Woodcutter)] ? 1 : 0;
+        amount / kLogsPerWoodcutter < found->value.building_counts[Value(BuildingType::Woodcutter)] ? 1 : 0;
     std::uint32_t end = 0;
     for (std::uint32_t id = 1; end == 0;) {
         const layout::Building* building = ai::BuildingOf(id, &end);
@@ -230,8 +230,8 @@ struct SavedOrderGlobals {
 // The node lists the AI's land evaluation keeps per player.
 struct NodeLists {
     AiLandEvaluation land{};
-    AiListNode heads[20]{};
-    std::vector<AiPlayerData> nodes = std::vector<AiPlayerData>(3 * 4);
+    AiAreaNode heads[20]{};
+    std::vector<AiAreaNode> nodes = std::vector<AiAreaNode>(3 * 4);
 };
 
 void SetUpOrderWorld(test::Rng& rng, CGameData* world, NodeLists& lists) {
@@ -260,25 +260,25 @@ void SetUpOrderWorld(test::Rng& rng, CGameData* world, NodeLists& lists) {
     }
     // Node lists: per player 0..2 a node for some of the areas 0..3.
     for (std::uint32_t p = 0; p < 20; ++p) {
-        AiListNode& head = lists.heads[p];
-        head.next = head.prev = reinterpret_cast<std::uintptr_t>(&head);
+        AiAreaNode& head = lists.heads[p];
+        head.next = head.prev = &head;
         lists.land.lists[p].head = &head;
         if (p >= 3) {
             continue;
         }
-        std::uintptr_t last = reinterpret_cast<std::uintptr_t>(&head);
+        AiAreaNode* last = &head;
         for (std::uint16_t area = 0; area < 4; ++area) {
             if (rng.Chance(1, 4)) {
                 continue;
             }
-            AiPlayerData& node = lists.nodes[p * 4 + area];
+            AiAreaNode& node = lists.nodes[p * 4 + area];
             rng.Fill(&node, sizeof(node));
-            node.area = area;
-            node.building_counts[Value(B::Woodcutter)] = static_cast<std::uint16_t>(rng.Below(6));
-            reinterpret_cast<AiListNode*>(last)->next = reinterpret_cast<std::uintptr_t>(&node);
-            last = reinterpret_cast<std::uintptr_t>(&node);
+            node.value.area = area;
+            node.value.building_counts[Value(B::Woodcutter)] = static_cast<std::uint16_t>(rng.Below(6));
+            last->next = &node;
+            last = &node;
         }
-        reinterpret_cast<AiListNode*>(last)->next = reinterpret_cast<std::uintptr_t>(&head);
+        last->next = &head;
     }
 }
 

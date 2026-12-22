@@ -126,6 +126,27 @@ constexpr std::uint32_t kRequestTypeBytes = 0x14;
 constexpr std::uint32_t kExecuteTypeBytes = 0xc;
 constexpr std::uint32_t kAcknowledgeBytes = 8;
 constexpr std::uint32_t kPairBytes = 8;
+
+// CExecuteType's constructor, folded with LobbyClient::CStatusMessage's
+// (three dwords stored).
+net::CExecuteType* __fastcall CExecuteType_Construct(net::CExecuteType* self, void*, std::uint8_t* block, std::int32_t sender,
+                                                     std::int32_t sequence) {
+    self->block = block;
+    self->sender = sender;
+    self->sequence = sequence;
+    return self;
+}
+S3RE_FOLDED(0x005dc820, LobbyClient_CStatusMessage_Construct, CExecuteType_Construct);
+
+// CAcknowledgeType's constructor, folded with the other pairs of dwords.
+net::CAcknowledgeType* __fastcall CAcknowledgeType_Construct(net::CAcknowledgeType* self, void*, std::uint8_t* block,
+                                                             std::uint32_t step) {
+    self->block = block;
+    self->step = step;
+    return self;
+}
+S3RE_FOLDED(0x005bd200, NetSession_SetPair_5bd200, CAcknowledgeType_Construct);
+
 constexpr std::uint32_t kAnnounceHeader = 12;    // the packet's payload starts here
 constexpr std::uint32_t kCommandHeader = 4;      // the logic's command block's payload starts here
 constexpr std::uint8_t kCommandMessage = 1;      // the command block's type byte
@@ -230,13 +251,8 @@ void InsertAt(watcom::PointerVector<T>* v, std::int32_t index, T* value) {
 // The list of the commands for `step` (the skip list's entry, which lies
 // right before its node; found or inserted).
 StepCommands* StepList(net::NetThread* view, std::uint32_t step) {
-    view->execute_key = step;
-    std::uint32_t* node = view->execute_types.BaseFind(&view->execute_key);
-    if (node == nullptr) {
-        node = view->execute_types.BaseInsert(&view->execute_key);
-    }
-    return node != nullptr ? reinterpret_cast<StepCommands*>(reinterpret_cast<std::uint8_t*>(node) - kSkipNodeToEntry)
-                           : nullptr;
+    view->execute_types.last.key = step;
+    return watcom::ValueOfNode<StepCommands>(view->execute_types.FindOrInsert(&view->execute_types.last.key));
 }
 
 std::uint32_t ExecuteStepOf(const std::uint8_t* packet) {
@@ -316,15 +332,10 @@ std::uint32_t __fastcall CNetThread_OnNetAnnounce(net::NetThread* self, void*, c
         missed = MatchSentRequest(self, view, packet);
     }
 
-    // CExecuteType(block, sender, sequence): its constructor is folded with
-    // CStatusMessage's, which takes three dwords (the block's address is
-    // stored) and returns the object.
-    const auto command = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(NewCommandBlock(packet)));
+    std::uint8_t* const command = NewCommandBlock(packet);
     net::CExecuteType* message = NewObject<net::CExecuteType>(kExecuteTypeBytes, [command, packet](void* block) {
-        S3RE_CALL(kExecuteTypeConstruct, LobbyClient_CStatusMessage_Construct)(
-            static_cast<lobby::StatusMessage*>(block), nullptr, command, packet[kPacketSender],
-            packet[kPacketSequence]);
-        return static_cast<net::CExecuteType*>(block);
+        return S3RE_CALL(0x005dc820, CExecuteType_Construct)(static_cast<net::CExecuteType*>(block), nullptr, command,
+                                                             packet[kPacketSender], packet[kPacketSequence]);
     });
     if (message == nullptr) {
         ThrowOutOfMemory(texts::kNetTemp1, kLineMessage);
@@ -382,12 +393,10 @@ std::uint32_t __fastcall CNetThread_OnNetAnnounce(net::NetThread* self, void*, c
         self->OnNetAcknowledge(acknowledge, self->local_index);
         return msvc6::GameOperatorDelete(acknowledge);
     }
-    // (the pair constructor is folded: it stores two dwords, EAX = the block)
     const std::uint32_t step = ExecuteStepOf(packet);
     net::CAcknowledgeType* const pair = NewObject<net::CAcknowledgeType>(kPairBytes, [acknowledge, step](void* block) {
-        return reinterpret_cast<net::CAcknowledgeType*>(static_cast<std::uintptr_t>(
-            S3RE_CALL(kSetPair, NetSession_SetPair_5bd200)(
-                block, nullptr, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(acknowledge)), step)));
+        return S3RE_CALL(0x005bd200, CAcknowledgeType_Construct)(static_cast<net::CAcknowledgeType*>(block), nullptr,
+                                                                 acknowledge, step);
     });
     if (pair == nullptr) {
         ThrowOutOfMemory(texts::kNetTemp2, kLinePair);

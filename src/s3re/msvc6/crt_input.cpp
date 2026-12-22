@@ -34,6 +34,7 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "hooks.h"
+#include "msvc6/crt_file.h"
 #include "test/difftest.h"
 
 #include <cstddef>
@@ -44,28 +45,11 @@ namespace s3re::msvc6 {
 
 // Our replacements called here (S3RE_CALL, game/call.h; the host's C
 // runtime functions in msvc6/host_crt_*.cpp, isspace in msvc6/crt_misc.cpp).
-struct Msvc6File;
 std::int32_t __cdecl HostCrt_Isctype(std::int32_t c, std::int32_t mask);
 std::int32_t __cdecl Crt_isspace(std::int32_t c);
 std::int32_t __cdecl HostCrt_Filbuf(Msvc6File* file);
 std::int32_t __cdecl HostCrt_UngetcLocked(std::int32_t character, Msvc6File* file);
 std::int32_t __cdecl HostCrt_Mbtowc(wchar_t* wide, const char* text, std::uint32_t count);
-
-// Outside the anonymous namespace: other files call Crt_Input (S3RE_CALL).
-// The CRT's FILE (_iobuf).
-#pragma pack(push, 1)
-struct InputFile {
-    char* ptr;            // +0x00
-    std::int32_t cnt;     // +0x04
-    char* base;           // +0x08
-    std::int32_t flag;    // +0x0c
-    std::int32_t file;    // +0x10
-    std::int32_t charbuf; // +0x14
-    std::int32_t bufsiz;  // +0x18
-    char* tmpfname;       // +0x1c
-};
-#pragma pack(pop)
-static_assert(sizeof(InputFile) == 0x20);
 
 namespace {
 
@@ -85,22 +69,16 @@ constexpr std::uint8_t kCharSet[] = "]";
 
 const auto CrtIsCtype = S3RE_CALL(0x006256cf, HostCrt_Isctype);  // _isctype
 const auto CrtIsSpace = S3RE_CALL(0x0061f84c, Crt_isspace);      // isspace
-// The host's FILE struct is this file's InputFile, its wchar_t our uint16_t:
-// called with this file's function types.
-using FilbufFn = std::int32_t(__cdecl*)(InputFile* stream);
-const auto CrtFilbuf = S3RE_CALL_AS(0x0062839f, HostCrt_Filbuf, FilbufFn);  // _filbuf
-using UngetcFn = std::int32_t(__cdecl*)(std::int32_t c, InputFile* stream);
-const auto CrtUngetcLocked = S3RE_CALL_AS(0x0062c1af, HostCrt_UngetcLocked, UngetcFn);  // _ungetc_lk
-using MbtowcFn = std::int32_t(__cdecl*)(std::uint16_t* wide, const char* text, std::uint32_t size);
-const auto CrtMbtowc = S3RE_CALL_AS(0x00620677, HostCrt_Mbtowc, MbtowcFn);  // mbtowc
+const auto CrtFilbuf = S3RE_CALL(0x0062839f, HostCrt_Filbuf);              // _filbuf
+const auto CrtUngetcLocked = S3RE_CALL(0x0062c1af, HostCrt_UngetcLocked);  // _ungetc_lk
+const auto CrtMbtowc = S3RE_CALL(0x00620677, HostCrt_Mbtowc);              // mbtowc
 
 // The class test the CRT's ctype macros expand to.
 std::int32_t CharIs(std::int32_t c, std::int32_t mask) {
     if (game::g_mbCurMax > 1) {
         return CrtIsCtype(c, mask);
     }
-    const auto* table = reinterpret_cast<const std::uint8_t*>(game::g_pctype.get());
-    return table[static_cast<std::uint32_t>(c) * 2] & mask;  // the low byte of the entry
+    return game::g_pctype.get()[c] & mask;
 }
 
 bool IsLeadByte(std::int32_t c) {
@@ -110,10 +88,10 @@ bool IsLeadByte(std::int32_t c) {
 }  // namespace
 
 std::int32_t __cdecl Crt_InputHexToDec(std::int32_t c);
-std::int32_t __cdecl Crt_InputInc(InputFile* stream);
-void __cdecl Crt_InputUnInc(std::int32_t c, InputFile* stream);
-std::int32_t __cdecl Crt_InputWhiteOut(std::int32_t* counter, InputFile* stream);
-std::int32_t __cdecl Crt_Input(InputFile* stream, const std::uint8_t* format, char* arglist);
+std::int32_t __cdecl Crt_InputInc(Msvc6File* stream);
+void __cdecl Crt_InputUnInc(std::int32_t c, Msvc6File* stream);
+std::int32_t __cdecl Crt_InputWhiteOut(std::int32_t* counter, Msvc6File* stream);
+std::int32_t __cdecl Crt_Input(Msvc6File* stream, const std::uint8_t* format, char* arglist);
 
 using HexToDecFn = decltype(&Crt_InputHexToDec);
 S3RE_HOOK(0x00629a36, Crt_InputHexToDec, HexToDecFn, Original_Crt_InputHexToDec, Crt_InputHexToDec);
@@ -146,7 +124,7 @@ std::int32_t __cdecl Crt_InputHexToDec(std::int32_t c) {
 }
 
 // Purpose: Reads the next character of scanf's input (getc).
-std::int32_t __cdecl Crt_InputInc(InputFile* stream) {
+std::int32_t __cdecl Crt_InputInc(Msvc6File* stream) {
     if (--stream->cnt >= 0) {
         return *reinterpret_cast<std::uint8_t*>(stream->ptr++);
     }
@@ -154,7 +132,7 @@ std::int32_t __cdecl Crt_InputInc(InputFile* stream) {
 }
 
 // Purpose: Puts a character scanf read too far back into its input.
-void __cdecl Crt_InputUnInc(std::int32_t c, InputFile* stream) {
+void __cdecl Crt_InputUnInc(std::int32_t c, Msvc6File* stream) {
     if (c != kEof) {
         CrtUngetcLocked(c, stream);
     }
@@ -162,7 +140,7 @@ void __cdecl Crt_InputUnInc(std::int32_t c, InputFile* stream) {
 
 // Purpose: Skips white space in scanf's input, counting the characters
 // read; returns the first other character.
-std::int32_t __cdecl Crt_InputWhiteOut(std::int32_t* counter, InputFile* stream) {
+std::int32_t __cdecl Crt_InputWhiteOut(std::int32_t* counter, Msvc6File* stream) {
     std::int32_t c;
     do {
         ++*counter;
@@ -173,7 +151,7 @@ std::int32_t __cdecl Crt_InputWhiteOut(std::int32_t* counter, InputFile* stream)
 
 // Purpose: The scanf engine: reads fields from a stream by a format and
 // stores them through the argument list (sscanf; the credits text's tags).
-std::int32_t __cdecl Crt_Input(InputFile* stream, const std::uint8_t* format, char* arglist) {
+std::int32_t __cdecl Crt_Input(Msvc6File* stream, const std::uint8_t* format, char* arglist) {
     std::int32_t charCount = 0;  // characters read so far (%n)
     std::int32_t count = 0;      // fields stored
     std::int8_t match = 0;       // conversions and literals matched (a byte, as in the original)
@@ -443,7 +421,7 @@ std::int32_t __cdecl Crt_Input(InputFile* stream, const std::uint8_t* format, ch
                             ++charCount;
                             bytes[1] = static_cast<char>(Inc(stream));
                         }
-                        std::uint16_t wide = 0;  // uninitialized in the original if mbtowc fails
+                        wchar_t wide = 0;  // uninitialized in the original if mbtowc fails
                         CrtMbtowc(&wide, bytes, static_cast<std::uint32_t>(game::g_mbCurMax.get()));
                         std::memcpy(pointer, &wide, 2);
                         pointer += 2;
@@ -783,12 +761,12 @@ bool CompareInputCase(test::Context& ctx, const InputOps& ours, const InputCase&
     char textB[sizeof(c.text)];
     std::memcpy(textA, c.text, sizeof(textA));
     std::memcpy(textB, c.text, sizeof(textB));
-    InputFile a{};
+    Msvc6File a{};
     a.ptr = textA;
     a.base = textA;
     a.cnt = c.length;
     a.flag = kStringStream;
-    InputFile b = a;
+    Msvc6File b = a;
     b.ptr = textB;
     b.base = textB;
     const auto* format = reinterpret_cast<const std::uint8_t*>(c.format);
@@ -818,12 +796,12 @@ bool CompareHelpers(test::Context& ctx, const InputOps& ours) {
         ch = alphabet[rng.Below(sizeof(alphabet) - 1)];
     }
     std::memcpy(textB, textA, sizeof(textA));
-    InputFile a{};
+    Msvc6File a{};
     a.base = textA;
     a.ptr = textA + rng.Below(8);
     a.cnt = static_cast<std::int32_t>(rng.Below(20)) - 2;
     a.flag = kStringStream;
-    InputFile b = a;
+    Msvc6File b = a;
     b.base = textB;
     b.ptr = textB + (a.ptr - textA);
     std::int32_t counterA = static_cast<std::int32_t>(rng.Below(50));
@@ -864,7 +842,7 @@ void CompareInput(test::Context& ctx, const InputOps& ours, int cases) {
 }
 
 // Deliberately wrong: a width digit counts one less.
-std::int32_t __cdecl WrongCrtInput(InputFile* stream, const std::uint8_t* format, char* arglist) {
+std::int32_t __cdecl WrongCrtInput(Msvc6File* stream, const std::uint8_t* format, char* arglist) {
     std::uint8_t copy[256];
     std::size_t n = 0;
     for (const std::uint8_t* p = format; *p != 0 && n + 1 < sizeof(copy); ++p) {

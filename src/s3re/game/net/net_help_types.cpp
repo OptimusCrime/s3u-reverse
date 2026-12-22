@@ -145,8 +145,6 @@ constexpr std::int32_t kOffsetText = 0x1c;
 constexpr int kPlayers = 20;                    // CAnnounceType's flag and counter arrays
 constexpr std::uint32_t kEventFileMagic = 0x47832443u;
 constexpr std::uint32_t kConstructVirtualBase = 1;  // fstream()'s "most derived" flag
-constexpr std::uint32_t kFstreamPart = 4;           // CEventFile's fstream
-constexpr std::uint32_t kIosPart = 0x18;            // its ios virtual base
 
 // The fields of the announce and acknowledge packets that their keys
 // compare (net_thread_announce.cpp).
@@ -187,15 +185,14 @@ std::uint32_t ReadDwordAt(framework::CLMGeneric* message, std::int32_t offset) {
 // text; logged as the clan pack).
 framework::CLMGeneric* __fastcall CLMPlayerdata_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t flag, std::uint32_t v1,
                                                  std::uint32_t v2, std::uint32_t v3, std::uint32_t v4,
-                                                 std::uint32_t v5, std::uint32_t clanPack, std::uint32_t text) {
+                                                 std::uint32_t v5, std::uint32_t clanPack, const String* text) {
     self->Construct(kPlayerdataMessageId);
     self->vtable = vtables::kCLMPlayerdata;
     for (const std::uint32_t value : {flag & 0xff, v1, v2, v3, v4, v5, clanPack}) {
         self->WriteDword(value);
     }
-    (self)
-        ->WriteString(reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(text)));
-    const char* chars = As<String>(text)->ptr;
+    self->WriteString(text);
+    const char* chars = text->ptr;
     GameDebugLog(texts::kClanPackLog, clanPack, chars != nullptr ? chars : g_stringNullBuffer.get());
     return self;
 }
@@ -236,8 +233,7 @@ std::uint32_t __fastcall CLMPlayerdata_Text(s3re::game::framework::CLMGeneric* s
     result->ptr = nullptr;
     result->len = 0;
     result->res = 0;
-    (reinterpret_cast<msvc6::String*>(static_cast<std::uintptr_t>(resultAddress)))
-        ->AssignSubstr(&text, 0, 0xffffffffu);
+    result->AssignSubstr(&text, 0, 0xffffffffu);
     // The local's destructor, inlined: erase(0, npos), then drop its buffer.
     msvc6::detail::Erase(&text, 0, msvc6::detail::Npos());
     if (text.ptr != nullptr) {
@@ -429,7 +425,7 @@ std::uint32_t __fastcall GetMemberDword2C(void* self, void*) {
 s3re::game::net::CEventFile* __fastcall CEventFile_Construct(s3re::game::net::CEventFile* self, void*) {
     self->CObject::Construct();
     S3RE_CALL(kFstreamConstruct, msvc6::old_ios::Host_Fstream_Ctor)(
-        reinterpret_cast<std::uint8_t*>(self) + kFstreamPart, nullptr, kConstructVirtualBase);
+        &self->istream, nullptr, kConstructVirtualBase);
     self->buffer = 0;
     self->vtable = vtables::kCEventFile;
     self->header[0] = kEventFileMagic;
@@ -440,9 +436,8 @@ s3re::game::net::CEventFile* __fastcall CEventFile_Construct(s3re::game::net::CE
 // Purpose: Destructor of the event file (closes the stream).
 void __fastcall CEventFile_Destroy(s3re::game::net::CEventFile* self, void*) {
     self->vtable = vtables::kCEventFile;
-    std::uint8_t* const ios = reinterpret_cast<std::uint8_t*>(self) + kIosPart;
-    S3RE_CALL(kFstreamDestroy, msvc6::old_ios::Host_Fstream_Dtor)(ios, nullptr);
-    S3RE_CALL(kIosDestroy, msvc6::old_ios::Host_Ios_Dtor)(reinterpret_cast<msvc6::old_ios::Ios*>(ios), nullptr);
+    S3RE_CALL(kFstreamDestroy, msvc6::old_ios::Host_Fstream_Dtor)(&self->ios, nullptr);
+    S3RE_CALL(kIosDestroy, msvc6::old_ios::Host_Ios_Dtor)(&self->ios, nullptr);
     self->CObject::Destroy();
 }
 
@@ -712,7 +707,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
 // Deliberately wrong versions for the self-check.
 framework::CLMGeneric* __fastcall WrongPlayerdata(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t flag, std::uint32_t v1,
                                          std::uint32_t v2, std::uint32_t v3, std::uint32_t v4, std::uint32_t v5,
-                                         std::uint32_t clanPack, std::uint32_t text) {
+                                         std::uint32_t clanPack, const String* text) {
     return CLMPlayerdata_Construct(self, edx, flag, v1, v2, v3, v4, v5, v4, text);  // logs the wrong value
 }
 std::uint32_t __fastcall WrongText(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t result) {

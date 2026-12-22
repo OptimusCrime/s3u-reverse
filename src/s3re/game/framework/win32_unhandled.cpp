@@ -226,7 +226,7 @@ void __fastcall Win32_CThread_HandleUnhandledException(framework::CThread* self,
     }
 
     DescribeForReport(&message, kind, exception, static_cast<std::uint8_t>(kind));
-    msvc6::old_ios::Ostream* const stream = &g_cerr.get().stream;
+    msvc6::old_ios::Ostream* const stream = &g_cerr.get();
     msvc6::old_ios::PutText(stream, TextOf(&message));
     EndLine(stream);
     framework::EraseAndFree(&message);

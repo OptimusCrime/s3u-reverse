@@ -26,6 +26,7 @@
 #include "game/enums/settler_types.h"
 #include "game/globals.h"
 #include "game/layout.h"
+#include "game/replacements.h"
 #include "hooks.h"
 #include "test/difftest.h"
 #include "test/world_buffer.h"
@@ -42,10 +43,7 @@ using layout::kPlayers;
 
 namespace {
 
-S3RE_CODE_CONSTANT std::uintptr_t kTileDistance = S3RE_CODE(0x004ff320, TileDistance);  // TileDistance (stdcall)
-
-using TileDistanceFn = std::uint32_t(__stdcall*)(std::uint32_t x0, std::uint32_t y0, std::uint32_t x1,
-                                                 std::uint32_t y1);
+constexpr std::uintptr_t kTileDistance = 0x004ff320;  // TileDistance (stdcall)
 
 // The lists 0x58a2c0 walks, in its order.
 constexpr SettlerType kSoldierTypes[] = {
@@ -83,7 +81,6 @@ S3RE_HOOK(0x0058a610, AI_CountEnemyBowmenOnTerritoryNear, decltype(&AI_CountEnem
 // to decide whether a mage should cast a battle spell.
 std::int32_t __fastcall AI_CountEnemySoldiersNear(void* /*self*/, void* /*edx*/, std::uint32_t x, std::uint32_t y,
                                                   std::uint32_t distance, std::uint32_t player) {
-    const auto tileDistance = reinterpret_cast<TileDistanceFn>(kTileDistance);
     std::int32_t count = 0;
     for (std::uint32_t other = 0; other < kPlayers; ++other) {
         const CGameData* world = g_aiMapWorld;
@@ -94,7 +91,7 @@ std::int32_t __fastcall AI_CountEnemySoldiersNear(void* /*self*/, void* /*edx*/,
             world = g_aiMapWorld;
             for (std::uint32_t id = world->players[other].settler_lists[Value(type)]; id != 0;) {
                 const layout::Settler& settler = world->settlers[id];
-                if (tileDistance(x, y, settler.x, settler.y) < distance) {
+                if (S3RE_CALL(kTileDistance, TileDistance)(x, y, settler.x, settler.y) < distance) {
                     ++count;
                 }
                 world = g_aiMapWorld;
@@ -110,7 +107,6 @@ std::int32_t __fastcall AI_CountEnemySoldiersNear(void* /*self*/, void* /*edx*/,
 std::int32_t __fastcall AI_CountEnemyBowmenOnTerritoryNear(void* /*self*/, void* /*edx*/, std::uint32_t x,
                                                            std::uint32_t y, std::uint32_t distance,
                                                            std::uint32_t player) {
-    const auto tileDistance = reinterpret_cast<TileDistanceFn>(kTileDistance);
     std::int32_t count = 0;
     for (std::uint32_t other = 0; other < kPlayers; ++other) {
         const CGameData* world = g_aiMapWorld;
@@ -124,7 +120,7 @@ std::int32_t __fastcall AI_CountEnemyBowmenOnTerritoryNear(void* /*self*/, void*
                 const std::uint32_t settlerX = settler.x, settlerY = settler.y;
                 // (the position is not range-checked)
                 if ((&world->tiles[0][0])[settlerX * kMapRowTiles + settlerY].owner == player &&
-                    tileDistance(x, y, settlerX, settlerY) < distance) {
+                    S3RE_CALL(kTileDistance, TileDistance)(x, y, settlerX, settlerY) < distance) {
                     ++count;
                 }
                 world = g_aiMapWorld;
@@ -214,7 +210,6 @@ std::int32_t __fastcall WrongCountSoldiers(void* /*self*/, void* /*edx*/, std::u
                                            std::uint32_t distance, std::uint32_t player) {
     // Wrong: counts allies too (only skips the player itself).
     const CGameData* world = g_aiMapWorld;
-    const auto tileDistance = reinterpret_cast<TileDistanceFn>(kTileDistance);
     std::int32_t count = 0;
     for (std::uint32_t other = 0; other < kPlayers; ++other) {
         if (other == player) {
@@ -223,7 +218,10 @@ std::int32_t __fastcall WrongCountSoldiers(void* /*self*/, void* /*edx*/, std::u
         for (const SettlerType type : kSoldierTypes) {
             for (std::uint32_t id = world->players[other].settler_lists[Value(type)]; id != 0;
                  id = world->settlers[id].next) {
-                count += tileDistance(x, y, world->settlers[id].x, world->settlers[id].y) < distance ? 1 : 0;
+                count += S3RE_CALL(kTileDistance, TileDistance)(x, y, world->settlers[id].x, world->settlers[id].y) <
+                                 distance
+                             ? 1
+                             : 0;
             }
         }
     }

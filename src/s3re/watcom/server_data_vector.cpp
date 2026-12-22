@@ -32,6 +32,7 @@
 #include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
@@ -122,7 +123,7 @@ std::uint32_t InsertPair(VectorBase* self, std::int32_t index, const ServerData*
         ServerData* const slot = ServerAt(self, at);
         if (slot != nullptr) {
             // (The allocator byte: the low byte of the value argument's stack slot, the address.)
-            const auto valueByte = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(value));
+            const auto valueByte = msvc6::AllocatorByteFrom(value);
             msvc6::String_FromSubstr(&slot->name, nullptr, &value->name, 0, kLiteralNpos, &valueByte);
             const std::uint8_t uninitialized = 0;  // (an uninitialized byte of the original's frame)
             ConstructSecond(slot, value, &uninitialized);
@@ -153,13 +154,13 @@ std::uint32_t InsertPair(VectorBase* self, std::int32_t index, const ServerData*
 // server list's vector at a position, growing it when full.
 std::uint32_t __fastcall ServerDataVector_InsertAt(VectorBase* self, void* /*edx*/, std::int32_t index,
                                                    const ServerData* value) {
-    return InsertPair(self, index, value, S3RE_CALL_AS(kServerDataBareResize, LobbyPairVector_BareResize, ResizeFn));
+    return InsertPair(self, index, value, S3RE_CALL(kServerDataBareResize, LobbyPairVector_BareResize));
 }
 
 // Purpose: the same for the second vector of string pairs (0x5e0ea0).
 std::uint32_t __fastcall LobbyPairVector_InsertAt2(VectorBase* self, void* /*edx*/, std::int32_t index,
                                                    const ServerData* value) {
-    return InsertPair(self, index, value, S3RE_CALL_AS(kPairBareResize2, LobbyPairVector_BareResize, ResizeFn));
+    return InsertPair(self, index, value, S3RE_CALL(kPairBareResize2, LobbyPairVector_BareResize));
 }
 
 #if S3RE_WITH_TESTS
@@ -271,7 +272,7 @@ Run RunOne(ServerInsertFn fn, const Case& c) {
         // The appended element's first allocator byte is the low byte of
         // `value` (its stack slot): compared relative to it.
         ServerAt(&v, static_cast<std::uint32_t>(appended))->name.allocator -=
-            static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(value));
+            msvc6::AllocatorByteFrom(value);
     }
     for (std::uint32_t i = 0; v.data != nullptr && i < v.length && i < kElements + 4; ++i) {
         for (std::uint32_t t = 0; t < 2; ++t) {

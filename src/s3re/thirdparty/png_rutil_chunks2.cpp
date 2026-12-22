@@ -306,7 +306,7 @@ void __cdecl png_handle_zTXt(PngStruct* png, PngInfo* info, std::uint32_t length
         png->mode |= kPngAfterIdat;
     }
     const auto malloc = S3RE_CALL(calls::kPngMalloc, png_malloc);
-    const auto free = S3RE_CALL_AS(calls::kPngFree, game::png_free, calls::PngFreeFn);
+    const auto free = S3RE_CALL(calls::kPngFree, game::png_free);
     char* key = static_cast<char*>(malloc(png, length + 1));
     CrcRead(png, reinterpret_cast<std::uint8_t*>(key), length);
     if (CrcFinish(png, 0)) {
@@ -416,7 +416,7 @@ void __cdecl png_handle_pCAL(PngStruct* png, PngInfo* info, std::uint32_t length
         return;
     }
     const auto malloc = S3RE_CALL(calls::kPngMalloc, png_malloc);
-    const auto free = S3RE_CALL_AS(calls::kPngFree, game::png_free, calls::PngFreeFn);
+    const auto free = S3RE_CALL(calls::kPngFree, game::png_free);
     char* const purpose = static_cast<char*>(malloc(png, length + 1));
     CrcRead(png, reinterpret_cast<std::uint8_t*>(purpose), length);
     if (CrcFinish(png, 0)) {
@@ -836,9 +836,9 @@ void CompareHandlers(test::Context& ctx, const Functions& candidate, int cases) 
         png.zbuf = a->zbuf;
         png.zbuf_size = 1 + rng.Below(64);
         png.flags = (png.flags & ~0xf00u) | kFlags[rng.Below(8)];
-        png.error_fn = reinterpret_cast<void*>(&TestError);
-        png.warning_fn = reinterpret_cast<void*>(&TestWarning);
-        png.read_data_fn = reinterpret_cast<void*>(&TestRead);
+        png.error_fn = &TestError;
+        png.warning_fn = &TestWarning;
+        png.read_data_fn = &TestRead;
         std::memset(&png.zstream, 0, sizeof(png.zstream));
         std::memcpy(png.chunk_name, kNames[handler], 4);
         if (rng.Chance(1, 3)) {

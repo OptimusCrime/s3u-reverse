@@ -60,13 +60,7 @@ constexpr std::uintptr_t kSkipListFind = 0x0060bab0;         // WCSkipNonTempBas
 constexpr std::uintptr_t kSkipListRemove = 0x0060be20;       // WCSkipNonTempBase::base_remove (ours)
 
 constexpr std::uint32_t kNoIndex = 0xffffffffu;
-
-#pragma pack(push, 1)
-struct DirectPlayPlayerView {
-    std::uint8_t unk000[8];
-    std::uint32_t id;  // +8 the DirectPlay id
-};
-#pragma pack(pop)
+constexpr std::size_t kMessageId = 2;  // DPMSG_DESTROYPLAYERORGROUP: the DirectPlay id (+8)
 
 void Log(const GameText& format, std::uint32_t value) {
     S3RE_CALL(kDebugLog, Hooked_DebugLog)(format.c_str(), value);
@@ -85,20 +79,20 @@ framework::CPlayer* GetPlayerGuarded(framework::CGameNetSession* self, std::uint
 
 }  // namespace
 
-using OnDeletePlayerFn = std::uint32_t(__fastcall*)(net::NetSession* self, void* edx, std::uintptr_t player);
-std::uint32_t __fastcall CNetSession_OnDeletePlayer(net::NetSession* self, void* edx, std::uintptr_t player);
+using OnDeletePlayerFn = decltype(&CNetSession_OnDeletePlayer);
+std::uint32_t __fastcall CNetSession_OnDeletePlayer(net::NetSession* self, void* edx, const std::uint32_t* message);
 
 S3RE_HOOK(0x00470980, CNetSession_OnDeletePlayer, decltype(&CNetSession_OnDeletePlayer), Original_CNetSession_OnDeletePlayer,
           CNetSession_OnDeletePlayer);
 
 // Purpose: handles a player leaving the network session: notes it, updates
 // the game settings' player slot and drops the player's sync entry.
-std::uint32_t __fastcall CNetSession_OnDeletePlayer(net::NetSession* self, void*, std::uintptr_t player) {
-    const auto* const leaving = reinterpret_cast<const DirectPlayPlayerView*>(player);
-    Log(texts::kNetOnDeletePlayer, leaving->id);
+std::uint32_t __fastcall CNetSession_OnDeletePlayer(net::NetSession* self, void*, const std::uint32_t* message) {
+    const std::uint32_t* const leaving = &message[kMessageId];
+    Log(texts::kNetOnDeletePlayer, *leaving);
     const std::uint32_t index =
-        g_gameSettings->NetIdOfPlayer(leaving->id);
-    if (GetPlayerGuarded(self, leaving->id) == self->remote_player) {
+        g_gameSettings->NetIdOfPlayer(*leaving);
+    if (GetPlayerGuarded(self, *leaving) == self->remote_player) {
         self->remote_player = nullptr;
         if (self->closed == 0) {
             self->became_host = 1;
@@ -111,17 +105,15 @@ std::uint32_t __fastcall CNetSession_OnDeletePlayer(net::NetSession* self, void*
             g_gameSettings->DestroyPlayer(index, (has & 0xffffff00u) | self->closed);
         }
     }
-    self
-        ->OnDestroyPlayer(
-            reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(static_cast<std::uint32_t>(player))));
-    self->sync_list.key = leaving->id;
+    self->OnDestroyPlayer(message);
+    self->sync_list.key = *leaving;
     if (watcom::SkipListOf(&self->sync_list)->BaseFind(&self->sync_list.key) == nullptr) {
         return 0;
     }
-    self->sync_list.key = leaving->id;
+    self->sync_list.key = *leaving;
     watcom::SkipListOf(&self->sync_list)->BaseRemove(&self->sync_list.key);
-    Log(texts::kNetDeletingDelSyncEntry, leaving->id);
-    return leaving->id;  // DebugLog is a bare `ret`: EAX keeps the id the original pushed from it
+    Log(texts::kNetDeletingDelSyncEntry, *leaving);
+    return *leaving;  // DebugLog is a bare `ret`: EAX keeps the id the original pushed from it
 }
 
 #if S3RE_WITH_TESTS
@@ -176,14 +168,14 @@ int Compare(test::Context& ctx, OnDeletePlayerFn ours, int cases) {
     };
     kit::Compare(
         ctx, "OnDeletePlayer", cases, setup,
-        [&](std::uintptr_t base, test::Rng&) { return Original_CNetSession_OnDeletePlayer(test::AnyPointer(reinterpret_cast<net::NetSession*>(base + kThis)), nullptr, base + kPlayer); },
-        [&](std::uintptr_t base, test::Rng&) { return ours(test::AnyPointer(base + kThis), nullptr, base + kPlayer); }, 0xffffffffu,
+        [&](std::uintptr_t base, test::Rng&) { return Original_CNetSession_OnDeletePlayer(test::AnyPointer(reinterpret_cast<net::NetSession*>(base + kThis)), nullptr, test::AnyPointer(base + kPlayer)); },
+        [&](std::uintptr_t base, test::Rng&) { return ours(test::AnyPointer(base + kThis), nullptr, test::AnyPointer(base + kPlayer)); }, 0xffffffffu,
         &Effects);
     return ctx.failures() - before;
 }
 
 // Wrong: the settings call gets the byte alone.
-std::uint32_t __fastcall WrongOnDeletePlayer(net::NetSession* self, void* edx, std::uintptr_t player) {
+std::uint32_t __fastcall WrongOnDeletePlayer(net::NetSession* self, void* edx, const std::uint32_t* player) {
     auto* const session = self;
     const std::uint8_t closed = session->closed;
     session->closed = closed != 0 ? 0 : 1;

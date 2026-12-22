@@ -109,10 +109,6 @@ constexpr std::uint32_t kPendingGraceMs = 10000;  // an unacknowledged packet ma
 #pragma pack(pop)
 
 
-std::uint32_t* Words(std::uint32_t address) {
-    return reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(address));
-}
-
 // The element's address through the checked operator[].
 std::uint32_t* At(VectorBase* vector, std::uint32_t i) {
     return vector->Words() + vector->Index(i);
@@ -209,7 +205,7 @@ void __fastcall CNetThread_ReportSilentPlayers(net::NetThread* self, void*) {
         },
         [&] {
             S3RE_CALL(kVectorBaseDestroy, watcom::WCSkipNonTempBase_Destroy)(
-                reinterpret_cast<std::uint32_t*>(&players), nullptr);
+                &players.vtable, nullptr);
         });
 }
 

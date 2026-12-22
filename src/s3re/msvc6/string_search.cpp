@@ -84,7 +84,7 @@ std::uint32_t __fastcall String_Find(const String* self, void*, const char* s, s
 // lobby client.
 std::uint32_t __fastcall String_FindText(const String* self, void* edx, const char* s, std::uint32_t pos) {
     if (s == nullptr) {
-        s = reinterpret_cast<const char*>(game::texts::kEmpty.address());  // "" (0x7a7868)
+        s = game::texts::kEmpty.c_str();  // "" (0x7a7868)
     }
     return String_Find(self, edx, s, pos, detail::Length(s));
 }
@@ -93,7 +93,7 @@ std::uint32_t __fastcall String_FindText(const String* self, void* edx, const ch
 // whether they differ.
 std::uint32_t __fastcall String_NotEqualText(const String* self, const char* text) {
     if (text == nullptr) {
-        text = reinterpret_cast<const char*>(game::texts::kEmpty.address());  // "" (0x7a7868)
+        text = game::texts::kEmpty.c_str();  // "" (0x7a7868)
     }
     const std::uint32_t textLength = detail::Length(text);
     const std::uint32_t common = self->len < textLength ? self->len : textLength;

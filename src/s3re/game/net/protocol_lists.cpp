@@ -31,6 +31,7 @@
 //   through its vtable slot 0 (flag 0). EAX = the new +0x10.
 
 #include "game/call.h"
+#include "game/framework/virtuals.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -60,40 +61,8 @@ namespace s3re::game {
 
 namespace {
 
-#pragma pack(push, 1)
-// The vector of messages of 0x60a2f0 / 0x60a350.
-struct MessageVector {
-    std::uint32_t vtable;       // +0x00
-    std::uint32_t unk04;        // +0x04
-    std::uint32_t elements;     // +0x08
-    std::uint32_t allocated;    // +0x0c
-    std::uint32_t constructed;  // +0x10
-    std::uint32_t length;       // +0x14
-    std::uint32_t unk18;        // +0x18 copied by the assignments
-};
-static_assert(offsetof(MessageVector, length) == 0x14);
+using lobby_protocol::PlayerIndex;
 
-// The skip-list dictionary of 0x60a7a0 (a WCSkipNonTempBase and a key slot).
-struct ProtocolDict {
-    std::uint8_t unknown00[0x78];  // +0x00 the WCSkipNonTempBase
-    std::uint32_t lookupKey;       // +0x78 the key of the last lookup
-};
-static_assert(offsetof(ProtocolDict, lookupKey) == 0x78);
-
-// A Watcom vector as these removals use it.
-struct RemovalVector {
-    std::uint32_t vtable;        // +0x00
-    std::uint32_t unk04;         // +0x04
-    std::uint8_t* data;          // +0x08
-    std::uint32_t unk0c;         // +0x0c
-    std::int32_t count10;        // +0x10 decremented with +0x14
-    std::int32_t count;          // +0x14 the element count
-};
-static_assert(offsetof(RemovalVector, count) == 0x14);
-#pragma pack(pop)
-
-constexpr std::uint32_t kPlayerIndexBytes = 12;  // sizeof (Lobby::priv::CPlayerIndex)
-constexpr std::uint32_t kValueOffset = 4;        // a node's value lies 4 bytes before what base_find returns
 
 constexpr std::uintptr_t kMessageVectorResize_60a1d0 = 0x0060a1d0;
 constexpr std::uintptr_t kMessageVectorCopy_60b0c0 = 0x0060b0c0;
@@ -101,41 +70,36 @@ constexpr std::uintptr_t kBaseFind = 0x0060bab0;
 constexpr std::uintptr_t kBaseInsert = 0x0060bbe0;
 constexpr std::uintptr_t kPlayerIndexAssign = 0x00606ae0;
 
-using This1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
-
-
 #if S3RE_WITH_TESTS
+using This1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
+constexpr std::uint32_t kPlayerIndexBytes = sizeof(PlayerIndex);
+
 std::uint32_t Address(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
 #endif  // S3RE_WITH_TESTS
 
-MessageVector* Messages(void* self) {
-    return static_cast<MessageVector*>(self);
-}
-
-RemovalVector* Vector(void* self) {
-    return static_cast<RemovalVector*>(self);
+// The length after a removal, as the signed count the original's loops
+// compare with.
+std::int32_t SignedLength(const watcom::VectorBase* vector) {
+    return static_cast<std::int32_t>(vector->length);
 }
 
 // 0x60a350's body (also the end of 0x60a2f0).
-std::uint32_t CopyMessages(watcom::VectorBase* self, const void* other) {
-    S3RE_CALL(kMessageVectorCopy_60b0c0, watcom::LobbyMessageVector_CopyPart)(
-        self, nullptr, reinterpret_cast<const watcom::VectorBase*>(other));
-    const MessageVector* const from = static_cast<const MessageVector*>(other);
-    Messages(self)->unk18 = from->unk18;
-    const std::uint32_t elements = Messages(self)->elements;
-    Messages(self)->length = elements != 0 ? from->length : 0;
-    return elements;
+std::uint32_t CopyMessages(watcom::VectorBase* self, const watcom::VectorBase* other) {
+    S3RE_CALL(kMessageVectorCopy_60b0c0, watcom::LobbyMessageVector_CopyPart)(self, nullptr, other);
+    self->grow = other->grow;
+    self->length = self->data != nullptr ? other->length : 0;
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->data));
 }
 
 }  // namespace
 
 std::uint32_t __fastcall Lobby_MessageVector_Assign_60a2f0(s3re::watcom::VectorBase* self, void* edx, const s3re::watcom::VectorBase* other);
 std::uint32_t __fastcall Lobby_MessageVector_CopyContents_60a350(s3re::watcom::VectorBase* self, void* edx, const s3re::watcom::VectorBase* other);
-std::uint32_t* __fastcall Lobby_DictFindOrInsert_60a7a0(void* self, void* edx, const std::uint32_t* key);
-std::uint32_t __fastcall Lobby_DwordVector_RemoveAt_60b1e0(void* self, void* edx, std::uint32_t index);
-std::uint32_t __fastcall Lobby_PlayerIndexVector_RemoveAt_60b220(void* self, void* edx, std::uint32_t index);
+std::uint32_t* __fastcall Lobby_DictFindOrInsert_60a7a0(lobby_protocol::CountDict* self, void* edx, const std::uint32_t* key);
+std::uint32_t __fastcall Lobby_DwordVector_RemoveAt_60b1e0(s3re::watcom::VectorBase* self, void* edx, std::uint32_t index);
+std::uint32_t __fastcall Lobby_PlayerIndexVector_RemoveAt_60b220(s3re::watcom::VectorBase* self, void* edx, std::uint32_t index);
 
 S3RE_HOOK(0x0060a2f0, Lobby_MessageVector_Assign_60a2f0, decltype(&Lobby_MessageVector_Assign_60a2f0), Original_Lobby_MessageVector_Assign_60a2f0, Lobby_MessageVector_Assign_60a2f0);
 
@@ -147,8 +111,8 @@ std::uint32_t __fastcall Lobby_MessageVector_Assign_60a2f0(watcom::VectorBase* s
     }
     if (S3RE_CALL(kMessageVectorResize_60a1d0, watcom::LobbyMessageVector_BareResize)(
             self, nullptr, 0) != 0 &&
-        Messages(self)->length > 0) {
-        Messages(self)->length = 0;
+        self->length > 0) {
+        self->length = 0;
     }
     return CopyMessages(self, other);
 }
@@ -166,26 +130,23 @@ S3RE_HOOK(0x0060a7a0, Lobby_DictFindOrInsert_60a7a0, decltype(&Lobby_DictFindOrI
 
 // Purpose: The value stored under a key in a protocol dictionary, adding an
 // entry for the key when there is none (operator[]).
-std::uint32_t* __fastcall Lobby_DictFindOrInsert_60a7a0(void* self, void* /*edx*/, const std::uint32_t* key) {
-    ProtocolDict* const dict = static_cast<ProtocolDict*>(self);
-    dict->lookupKey = *key;
-    std::uint32_t* const node = watcom::SkipListOf(self)->FindOrInsert(&dict->lookupKey);
-    return node != nullptr ? node - kValueOffset / sizeof(std::uint32_t) : nullptr;
+std::uint32_t* __fastcall Lobby_DictFindOrInsert_60a7a0(lobby_protocol::CountDict* self, void* /*edx*/, const std::uint32_t* key) {
+    self->last.key = *key;
+    return watcom::ValueOfNode<std::uint32_t>(self->FindOrInsert(&self->last.key));
 }
 
 S3RE_HOOK(0x0060b1e0, Lobby_DwordVector_RemoveAt_60b1e0, decltype(&Lobby_DwordVector_RemoveAt_60b1e0), Original_Lobby_DwordVector_RemoveAt_60b1e0,
           Lobby_DwordVector_RemoveAt_60b1e0);
 
 // Purpose: Removes the element at an index from a vector of dwords.
-std::uint32_t __fastcall Lobby_DwordVector_RemoveAt_60b1e0(void* self, void* /*edx*/, std::uint32_t index) {
-    RemovalVector* const vector = Vector(self);
-    auto* const elements = reinterpret_cast<std::uint32_t*>(vector->data);
-    for (auto i = static_cast<std::int32_t>(index); i < vector->count - 1; ++i) {
+std::uint32_t __fastcall Lobby_DwordVector_RemoveAt_60b1e0(watcom::VectorBase* self, void* /*edx*/, std::uint32_t index) {
+    std::uint32_t* const elements = self->Words();
+    for (auto i = static_cast<std::int32_t>(index); i < SignedLength(self) - 1; ++i) {
         elements[i] = elements[i + 1];
     }
-    vector->count -= 1;
-    vector->count10 -= 1;
-    return static_cast<std::uint32_t>(vector->count10);
+    self->length -= 1;
+    self->filled -= 1;
+    return static_cast<std::uint32_t>(self->filled);
 }
 
 S3RE_HOOK(0x0060b220, Lobby_PlayerIndexVector_RemoveAt_60b220, decltype(&Lobby_PlayerIndexVector_RemoveAt_60b220),
@@ -193,19 +154,15 @@ S3RE_HOOK(0x0060b220, Lobby_PlayerIndexVector_RemoveAt_60b220, decltype(&Lobby_P
 
 // Purpose: Removes the element at an index from a vector of player index
 // entries (CPlayerIndex).
-std::uint32_t __fastcall Lobby_PlayerIndexVector_RemoveAt_60b220(void* self, void* /*edx*/, std::uint32_t index) {
-    RemovalVector* const vector = Vector(self);
-    for (auto i = static_cast<std::int32_t>(index); i < vector->count - 1; ++i) {
-        std::uint8_t* const element = vector->data + static_cast<std::uint32_t>(i) * kPlayerIndexBytes;
-        reinterpret_cast<s3re::game::lobby_protocol::PlayerIndex*>(element)->Assign(
-            reinterpret_cast<const s3re::game::lobby_protocol::PlayerIndex*>(element + kPlayerIndexBytes));
+std::uint32_t __fastcall Lobby_PlayerIndexVector_RemoveAt_60b220(watcom::VectorBase* self, void* /*edx*/, std::uint32_t index) {
+    for (auto i = static_cast<std::int32_t>(index); i < SignedLength(self) - 1; ++i) {
+        PlayerIndex* const entry = static_cast<PlayerIndex*>(self->data) + i;
+        entry->Assign(entry + 1);
     }
-    void* last = vector->data + static_cast<std::uint32_t>(vector->count - 1) * kPlayerIndexBytes;
-    const std::uint32_t destroy = **static_cast<std::uint32_t**>(last);
-    reinterpret_cast<This1Fn>(static_cast<std::uintptr_t>(destroy))(last, nullptr, 0);
-    vector->count -= 1;
-    vector->count10 -= 1;
-    return static_cast<std::uint32_t>(vector->count10);
+    framework::DestructorOf(static_cast<PlayerIndex*>(self->data) + (SignedLength(self) - 1)).DeletingDestructor(0);
+    self->length -= 1;
+    self->filled -= 1;
+    return static_cast<std::uint32_t>(self->filled);
 }
 
 #if S3RE_WITH_TESTS
@@ -232,12 +189,12 @@ struct Ops {
 
 Ops OriginalOps() {
     return {test::AnyFunction(Original_Lobby_MessageVector_Assign_60a2f0), test::AnyFunction(Original_Lobby_MessageVector_CopyContents_60a350), static_cast<This1Fn>(test::AnyFunction(Original_Lobby_DictFindOrInsert_60a7a0)),
-            Original_Lobby_DwordVector_RemoveAt_60b1e0, Original_Lobby_PlayerIndexVector_RemoveAt_60b220};
+            test::AnyFunction(Original_Lobby_DwordVector_RemoveAt_60b1e0), test::AnyFunction(Original_Lobby_PlayerIndexVector_RemoveAt_60b220)};
 }
 
 Ops OurOps() {
     return {test::AnyFunction(&Lobby_MessageVector_Assign_60a2f0), test::AnyFunction(&Lobby_MessageVector_CopyContents_60a350), static_cast<This1Fn>(test::AnyFunction(&Lobby_DictFindOrInsert_60a7a0)),
-            &Lobby_DwordVector_RemoveAt_60b1e0, &Lobby_PlayerIndexVector_RemoveAt_60b220};
+            test::AnyFunction(&Lobby_DwordVector_RemoveAt_60b1e0), test::AnyFunction(&Lobby_PlayerIndexVector_RemoveAt_60b220)};
 }
 
 constexpr std::size_t kBuffer = 0x400;
@@ -281,9 +238,9 @@ void SetUp(test::Context& ctx, std::uint8_t* buffer, int op, std::uint32_t& coun
 
 void Point(std::uint8_t* buffer, int op, std::uint32_t count) {
     if (op >= 3) {
-        RemovalVector* vector = reinterpret_cast<RemovalVector*>(buffer);
+        auto* vector = reinterpret_cast<watcom::VectorBase*>(buffer);
         vector->data = buffer + kData;
-        vector->count = static_cast<std::int32_t>(count);
+        vector->length = count;
         if (op == 4) {
             const std::uint32_t vtable = Address(buffer + kVtable);
             for (std::uint32_t i = 0; i < count && i < 0x1c0 / kPlayerIndexBytes; ++i) {  // noqa-style: offsets
@@ -295,14 +252,17 @@ void Point(std::uint8_t* buffer, int op, std::uint32_t count) {
     }
 }
 
-void Normalize(std::uint8_t* buffer, int op) {
+// Only what Point stored: a random dword behind the elements that happens to
+// lie in one of the two buffers must stay (a false difference, seen once).
+void Normalize(std::uint8_t* buffer, int op, std::uint32_t count) {
     if (op >= 3) {
-        RemovalVector* vector = reinterpret_cast<RemovalVector*>(buffer);
+        auto* vector = reinterpret_cast<watcom::VectorBase*>(buffer);
         std::uint32_t data = Address(vector->data);
         Relativize(buffer, data);
         std::memcpy(buffer + 8, &data, 4);
         if (op == 4) {
-            for (std::size_t at = kData; at + 4 <= kVtable; at += kPlayerIndexBytes) {
+            for (std::uint32_t i = 0; i < count; ++i) {
+                const std::size_t at = kData + i * kPlayerIndexBytes;
                 std::uint32_t value;
                 std::memcpy(&value, buffer + at, 4);
                 Relativize(buffer, value);
@@ -410,8 +370,8 @@ void CompareProtocolLists(test::Context& ctx, const Ops& candidate, int cases) {
                 }
             }
         }
-        Normalize(bufferA.data(), op);
-        Normalize(bufferB.data(), op);
+        Normalize(bufferA.data(), op, count);
+        Normalize(bufferB.data(), op, count);
         bool same = S3RE_EXPECT_EQ(ra, rb);
         same &= S3RE_EXPECT_MEM_EQ(bufferA.data(), bufferB.data(), kBuffer);
         same &= S3RE_EXPECT_EQ(callsA.size(), callsB.size());
@@ -426,10 +386,10 @@ void CompareProtocolLists(test::Context& ctx, const Ops& candidate, int cases) {
     }
 }
 
-std::uint32_t __fastcall WrongRemoveDword(void* self, void* edx, std::uint32_t index) {
+std::uint32_t __fastcall WrongRemoveDword(watcom::VectorBase* self, void* edx, std::uint32_t index) {
     // Wrong: removing the only element decrements the count twice.
-    if (Vector(self)->count == 1 && index == 0) {
-        Vector(self)->count -= 1;
+    if (self->length == 1 && index == 0) {
+        self->length -= 1;
     }
     return Lobby_DwordVector_RemoveAt_60b1e0(self, edx, index);
 }
@@ -443,7 +403,7 @@ S3RE_TEST(LobbyProtocolLists_MatchOriginal) {
 S3RE_TEST(LobbyProtocolLists_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     Ops wrong = OurOps();
-    wrong.removeDword = &WrongRemoveDword;
+    wrong.removeDword = test::AnyFunction(&WrongRemoveDword);
     CompareProtocolLists(probe, wrong, 3000);
     S3RE_EXPECT(probe.failures() > 0);
 }

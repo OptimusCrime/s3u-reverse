@@ -98,7 +98,7 @@ void DropRequest(net::NetThread* view, const net::CAcknowledgeType* entry) {
 
 }  // namespace
 
-void __fastcall CNetThread_OnNetExecuteTo(NetThread* self, void* edx, const std::uint8_t* message);
+void __fastcall CNetThread_OnNetExecuteTo(NetThread* self, void* edx, const net::ExecuteToMessage* message);
 using OnNetExecuteToFn = decltype(&CNetThread_OnNetExecuteTo);
 
 S3RE_HOOK(0x0046d370, CNetThread_OnNetExecuteTo, decltype(&CNetThread_OnNetExecuteTo), Original_CNetThread_OnNetExecuteTo,
@@ -107,7 +107,7 @@ S3RE_HOOK(0x0046d370, CNetThread_OnNetExecuteTo, decltype(&CNetThread_OnNetExecu
 // Purpose: Another player announced how far the game may execute: raises
 // the step the simulation may run to and drops the queued execute entries
 // (and the local player's matching requests) that step covers.
-void __fastcall CNetThread_OnNetExecuteTo(NetThread* self, void*, const std::uint8_t* message) {
+void __fastcall CNetThread_OnNetExecuteTo(NetThread* self, void*, const net::ExecuteToMessage* message) {
     net::NetThread* const view = self;
     if (self->ttp_refused != 0) {
         if (self->debug_log != 0) {
@@ -115,12 +115,12 @@ void __fastcall CNetThread_OnNetExecuteTo(NetThread* self, void*, const std::uin
         }
         return;
     }
-    const std::uint32_t step = *reinterpret_cast<const std::uint32_t*>(message + 4);
+    const std::uint32_t step = message->step;
     if (self->last_step <= step) {
         self->last_step = step;
     }
     if (self->debug_log != 0) {
-        GameDebugLog(texts::kNetExecuteTo, *reinterpret_cast<const std::uint32_t*>(message + 4));
+        GameDebugLog(texts::kNetExecuteTo, message->step);
     }
     watcom::PointerVector<net::CAcknowledgeType>* const executes = &view->acknowledge_vector;
     std::uint32_t i = 0;
@@ -258,22 +258,20 @@ void CompareAll(test::Context& ctx, OnNetExecuteToFn ours, int cases) {
         ctx, "CNetThread::OnNetExecuteTo", cases, Setup,
         [](std::uintptr_t base, test::Rng&) {
             return Original_CNetThread_OnNetExecuteTo(reinterpret_cast<NetThread*>(base + kThis), nullptr,
-                                                      reinterpret_cast<const std::uint8_t*>(base + kMessage));
+                                                      reinterpret_cast<const net::ExecuteToMessage*>(base + kMessage));
         },
         [&](std::uintptr_t base, test::Rng&) {
             return ours(reinterpret_cast<NetThread*>(base + kThis), nullptr,
-                        reinterpret_cast<const std::uint8_t*>(base + kMessage));
+                        reinterpret_cast<const net::ExecuteToMessage*>(base + kMessage));
         },
         0, Effect);
 }
 
 // Wrong: last_step not raised by the message.
-std::uint32_t __fastcall WrongExecuteTo(NetThread* self, void* edx, const std::uint8_t* message) {
-    std::uint8_t copy[8];
-    std::memcpy(copy, message, sizeof(copy));
-    const std::uint32_t lower = self->last_step > 0 ? self->last_step - 1 : 0;
-    std::memcpy(copy + 4, &lower, 4);
-    CNetThread_OnNetExecuteTo(self, edx, copy);
+std::uint32_t __fastcall WrongExecuteTo(NetThread* self, void* edx, const net::ExecuteToMessage* message) {
+    net::ExecuteToMessage copy = *message;
+    copy.step = self->last_step > 0 ? self->last_step - 1 : 0;
+    CNetThread_OnNetExecuteTo(self, edx, &copy);
     return 0;
 }
 

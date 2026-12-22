@@ -244,9 +244,9 @@ void Normalize(CSoundData* s, const CSoundData* original) {
     for (watcom::SkipNonTempBase* dict :
          {static_cast<watcom::SkipNonTempBase*>(&s->effects), static_cast<watcom::SkipNonTempBase*>(&s->lastUse)}) {
         dict->header = test::AnyPointer(reinterpret_cast<std::uint32_t>(dict->header) - base);
-        dict->headerNext[0] = dict->headerNext[0] != 0;
-        for (std::size_t level = 1; level < 20; ++level) {
-            dict->headerNext[level] = 0;
+        dict->headerNode.next[0] = test::AnyPointer(static_cast<std::uintptr_t>(dict->headerNode.next[0] != nullptr ? 1 : 0));
+        for (watcom::SkipLinks*& next : dict->headerNodeMore) {
+            next = nullptr;
         }
         dict->level = 0;
     }
@@ -650,7 +650,7 @@ int CompareOpenOnce(test::Context& ctx, const Functions& ours, std::uint32_t for
     std::memcpy(b, a, sizeof(*a));
     framework::CDirectSound* const savedSound = g_directSound.get();
     Original_CSoundData_Construct(a, nullptr);
-    Original_CSoundData_Construct(reinterpret_cast<s3re::game::sound::CSoundData*>(b), nullptr);
+    Original_CSoundData_Construct(b, nullptr);
     String basePath{};
     const std::uint64_t seed = ctx.rng().Next64();
     const std::uint32_t window = ctx.rng().Next32();
@@ -791,7 +791,7 @@ namespace s3re::game {
 // constructor with a wrong folder length (+0x18, near the ignored
 // allocator byte +0x10).
 sound::CSoundData* __fastcall WrongSoundConstruct(sound::CSoundData* self, void* edx) {
-    CSoundData_Construct(reinterpret_cast<s3re::game::sound::CSoundData*>(self), edx);
+    CSoundData_Construct(self, edx);
     self->folder.len = 1;
     return self;
 }

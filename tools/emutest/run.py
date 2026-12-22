@@ -751,7 +751,10 @@ def main() -> int:
         return 0 if self_test() else 1
 
     selected = [(i, s) for i, s in enumerate(specs.SPECS)
-                if args.filter.lower() in s.ours.lower()]
+                if any(part in s.ours.lower() for part in args.filter.lower().split("|"))]
+    if not selected:  # never report "0 mismatches" for a filter that matches nothing
+        print(f"no spec matches '{args.filter}'")
+        return 1
     harness_changed = False
     keys: dict[str, dict] = {}
     if by_code:

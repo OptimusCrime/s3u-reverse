@@ -131,7 +131,7 @@ bool PurgeStoppedDuplicates(CSoundEffect* effect) {
 
 // The current node's key/value pair (null and the error hook past the end).
 const watcom::KeyValue<std::uint32_t>* CurrentPair(watcom::SkipListIterBase* iter) {
-    if (iter->current == 0) {
+    if (iter->current == nullptr) {
         watcom::ErrorHook(iter);
         return nullptr;
     }

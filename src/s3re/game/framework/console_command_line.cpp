@@ -85,7 +85,7 @@ void PrintHelp() {
                                              &texts::kHelpDemo,    &texts::kHelpPlay,     &texts::kHelpRecord,
                                              &texts::kHelpNetMon,  &texts::kHelpDebug,    &texts::kHelpCdAudio};
     for (const GameText* line : kLines) {
-        EndLine(msvc6::old_ios::PutText(&g_cout.get().stream, line->c_str()));
+        EndLine(msvc6::old_ios::PutText(&g_cout.get(), line->c_str()));
     }
     S3RE_CALL(kExit, host::HostExit)(0);
 }

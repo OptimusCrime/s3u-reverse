@@ -300,7 +300,7 @@ namespace {
 String* DescribeStructured(const CStructuredException* self, String* result, int wrongStreambufByte) {
     const CStructuredException* const exception = self;
     DescribeFrame frame;
-    Ostream* const out = &frame.stream.stream;
+    Ostream* const out = &frame.stream;
     S3RE_CALL(kOstrstreamConstruct, msvc6::old_ios::Host_Ostrstream_Ctor)(out, nullptr, frame.buffer, kBufferSize, kModeOut, 1);
     if (wrongStreambufByte >= 0) {
         reinterpret_cast<std::uint8_t*>(NullableIosOf(out)->bp)[wrongStreambufByte] ^= 1;

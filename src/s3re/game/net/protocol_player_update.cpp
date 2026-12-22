@@ -153,7 +153,6 @@ constexpr std::uintptr_t kSendAcknowledgements = 0x00604e70;  // CPlayerProtocol
 constexpr std::uint32_t kResendCapacity = 10;
 constexpr std::uint32_t kResendGrow = 5;
 constexpr std::uint32_t kBlockBytes = 0x24;        // CLMMessageBlock
-constexpr std::uint32_t kNodeKeyOffset = 0x28;     // a sent block's key, before its node
 constexpr std::uint32_t kFirstBlockKey = 1;
 constexpr std::int32_t kStateOpening = 1;
 constexpr std::int32_t kStateAnswered = 2;   // an incoming open answered (protocol_player_state.cpp lists the states)
@@ -166,10 +165,9 @@ constexpr std::int32_t kIdleAcknowledgeDelay = 5000;
 // The counting skip list's entry for the block's first message id (found
 // or inserted), counted up.
 void CountResend(PlayerProtocol* p, framework::CLMMessageBlock* block) {
-    std::uint32_t* const key = &p->sends.key;
+    std::uint32_t* const key = &p->sends.last.key;
     *key = block->FirstMessageId();
-    std::uint32_t* const entry = watcom::SkipListOf(&p->sends)->FindOrInsert(key);
-    std::uint32_t* const count = entry != nullptr ? entry - 1 : nullptr;  // the value before the node
+    std::uint32_t* const count = watcom::ValueOfNode<std::uint32_t>(watcom::SkipListOf(&p->sends)->FindOrInsert(key));
     *count = *count + 1;
 }
 
@@ -199,7 +197,7 @@ void __fastcall Lobby_CPlayerProtocol_Update(PlayerProtocol* p, void* /*edx*/, s
     Cleanups c;
     Guarded(c, [&] {
         S3RE_CALL(kIteratorConstruct, watcom::SkipListIterConstructor_609fd0)(
-            reinterpret_cast<s3re::watcom::SkipListIterBase*>(&it), nullptr,
+            &it, nullptr,
             &p->sentBlocks);
         it.vtable = vtables::kWCValSkipListDictIter_MessageBlock;
         c.Push(S3RE_CALL(kIteratorUnwind, watcom::WCIterExcept_Destroy), &it.vtable);
@@ -234,18 +232,18 @@ void __fastcall Lobby_CPlayerProtocol_Update(PlayerProtocol* p, void* /*edx*/, s
         }
 
         bool stamp = false;
-        if (static_cast<std::int32_t>(now - p->sinceStamp) >= static_cast<std::int32_t>(p->stamp250) &&
+        if (static_cast<std::int32_t>(now - p->sinceStamp.ms) >= static_cast<std::int32_t>(p->stamp250) &&
             static_cast<std::uint8_t>(p->IsClosedOrIdle()) == 0) {
             bool resent = false;
             if (static_cast<std::int32_t>(p->unk24c) < kResendSteps) {
                 const TimeGetTimeImport clock = g_importTimeGetTime.get();
-                while (S3RE_CALL(kIteratorNext, watcom::SkipListIter_Increment)(reinterpret_cast<s3re::watcom::SkipListIterBase*>(&it), nullptr) != 0) {
+                while (S3RE_CALL(kIteratorNext, watcom::SkipListIter_Increment)(&it, nullptr) != 0) {
                     if (p->state == kStateOpening || p->state == kStateAnswered) {
-                        if (it.node == 0) {
+                        if (it.current == nullptr) {
                             watcom::ErrorHook(&it);
                             continue;
                         }
-                        if (*static_cast<const std::uint32_t*>(Pointer(it.node - kNodeKeyOffset)) != kFirstBlockKey) {
+                        if (it.Current().key != kFirstBlockKey) {
                             continue;
                         }
                     }
@@ -302,7 +300,7 @@ void __fastcall Lobby_CPlayerProtocol_Update(PlayerProtocol* p, void* /*edx*/, s
                     done = true;
                 }
                 if (!done) {
-                    const std::int32_t since = static_cast<std::int32_t>(now - p->sinceStamp);
+                    const std::int32_t since = static_cast<std::int32_t>(now - p->sinceStamp.ms);
                     // Steps 5 and 6 read past the five delays, as the original.
                     const std::int32_t* const delays = g_messageResendDelays.get();
                     sendAcknowledgements = idle ? since >= kIdleAcknowledgeDelay : since >= delays[p->unk24c];
@@ -314,7 +312,7 @@ void __fastcall Lobby_CPlayerProtocol_Update(PlayerProtocol* p, void* /*edx*/, s
             }
         }
         if (stamp) {
-            p->sinceStamp = now;
+            p->sinceStamp.ms = now;
         }
 
         c.Pop();
@@ -354,6 +352,8 @@ void __fastcall Lobby_CPlayerProtocol_Update(PlayerProtocol* p, void* /*edx*/, s
 
 namespace {
 
+constexpr std::size_t kNodeKeyOffset = 0x28;  // a dictionary node's key lies before it
+
 using namespace lobby_handlers::testing;
 
 constexpr std::uint32_t kNodeAt = 0x2000;  // a sent block's node (its key 0x28 bytes before)
@@ -385,11 +385,13 @@ void InstallStubs(test::CalleeStubs& stubs) {
         test::Rng& rng = test::scene::Current().rng;
         auto* const it = static_cast<BlockIterator*>(Pointer(Address(w) + s));
         if (g_iterations == 0) {
-            it->node = 0;
+            it->current = nullptr;
             return 0u;
         }
         g_iterations = g_iterations - 1;
-        it->node = rng.Chance(1, 6) ? 0 : test::scene::SceneAt(kNodeAt + 0x40 * rng.Below(3));
+        it->current = rng.Chance(1, 6)
+                          ? nullptr
+                          : reinterpret_cast<watcom::SkipLinks*>(test::scene::ScenePtr(kNodeAt + 0x40 * rng.Below(3)));
         return rng.Next32() | 1;
     });
     stubs.Install<0, kIteratorNoNode>(plain);
@@ -497,9 +499,10 @@ void Compare(test::Context& ctx, UpdateFn original, UpdateFn ours, int cases) {
         p->state = static_cast<std::int32_t>(rng.Below(8));
         p->closeRequested = rng.Chance(1, 2) ? 0 : static_cast<std::uint8_t>(rng.Next32());
         p->stamp250 = rng.Below(2000);
-        p->sinceStamp = now - (rng.Chance(1, 2) ? Near(rng, p->stamp250)
-                                                : Near(rng, rng.Chance(1, 2) ? 5000u : static_cast<std::uint32_t>(
-                                                                                           delays[p->unk24c])));
+        p->sinceStamp.ms =
+            now - (rng.Chance(1, 2)
+                       ? Near(rng, p->stamp250)
+                       : Near(rng, rng.Chance(1, 2) ? 5000u : static_cast<std::uint32_t>(delays[p->unk24c])));
         p->connection = reinterpret_cast<framework::MessageHandlerVirtuals*>(test::scene::SceneAt(kConnectionAt));
         const std::uint32_t vtable = test::scene::ThisVtableAddress();
         std::memcpy(initial.data() + kConnectionAt, &vtable, 4);

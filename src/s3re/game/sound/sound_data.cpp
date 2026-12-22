@@ -276,13 +276,13 @@ void DestroyDict(watcom::SkipNonTempBase* dict, std::uint32_t baseVtable) {
 using EffectNode = watcom::SkipNode<watcom::KeyValue<framework::CSoundEffect*>>;
 
 // The value of the node with these links.
-framework::CSoundEffect* NodeValue(std::uint32_t node) {
-    return EffectNode::FromLinks(node)->pair.value;
+framework::CSoundEffect* NodeValue(const watcom::SkipLinks* node) {
+    return EffectNode::Of(node)->pair.value;
 }
 
-// The next node on level 0 (0 at the end); `node` 0 starts at the header.
-std::uint32_t NextNode(const watcom::SkipNonTempBase* dict, std::uint32_t node) {
-    return node != 0 ? EffectNode::FromLinks(node)->links[0] : dict->header[0];
+// The next node on level 0 (null at the end); a null `node` starts at the header.
+const watcom::SkipLinks* NextNode(const watcom::SkipNonTempBase* dict, const watcom::SkipLinks* node) {
+    return node != nullptr ? node->next[0] : dict->header->next[0];
 }
 
 // ---------------------------------------------------------------------------
@@ -607,7 +607,7 @@ S3RE_HOOK(0x005fde20, CSoundData_ReleaseBuffers, decltype(&CSoundData_ReleaseBuf
 // (before the DirectSound object goes away).
 void __fastcall CSoundData_ReleaseBuffers(sound::CSoundData* self, void* /*edx*/) {
     CSoundData* const sound = self;
-    for (std::uint32_t node = NextNode(&sound->effects, 0); node != 0; node = NextNode(&sound->effects, node)) {
+    for (const watcom::SkipLinks* node = NextNode(&sound->effects, nullptr); node != nullptr; node = NextNode(&sound->effects, node)) {
         framework::CSoundEffect* const effect = NodeValue(node);
         if (effect != nullptr) {
             effect->Destroy();
@@ -623,7 +623,7 @@ void __fastcall CSoundData_ReleaseBuffers(sound::CSoundData* self, void* /*edx*/
 namespace {
 
 void RestoreEffects(CSoundData* sound) {
-    for (std::uint32_t node = NextNode(&sound->effects, 0); node != 0; node = NextNode(&sound->effects, node)) {
+    for (const watcom::SkipLinks* node = NextNode(&sound->effects, nullptr); node != nullptr; node = NextNode(&sound->effects, node)) {
         NodeValue(node)->Restore();
     }
 }

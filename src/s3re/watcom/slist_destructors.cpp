@@ -57,16 +57,6 @@ std::uint32_t __fastcall WCIsvSListBase_ClearAndDestroy(IsvSList* self, void* ed
 
 namespace vt = game::vtables;
 
-#pragma pack(push, 1)
-struct SListObject {
-    std::uint32_t vtable;
-    std::uint32_t unk04;
-    std::uint32_t last;  // +0x08 the last link (0: empty)
-    std::uint32_t count;  // +0x0c
-};
-#pragma pack(pop)
-static_assert(sizeof(SListObject) == 0x10);
-
 using SListDestructorFn = std::uint32_t(__fastcall*)(SListObject* self, void* edx);
 
 namespace {
@@ -78,14 +68,14 @@ using ThisFn = std::uint32_t(__fastcall*)(SListObject* self, void* edx);
 
 std::uint32_t DestroyIsvSList(SListObject* self, std::uint32_t isvVtable) {
     self->vtable = isvVtable;
-    return reinterpret_cast<IsvSList*>(self)->Destroy();
+    return static_cast<IsvSList*>(self)->Destroy();
 }
 
 std::uint32_t DestroyValList(SListObject* self, std::uint32_t valueListVtable, std::uint32_t isvVtable) {
     self->vtable = valueListVtable;
-    if (self->last != 0) {
+    if (self->last != nullptr) {
         // (the library's empty error hook 0x59f200: "not empty")
-        reinterpret_cast<IsvSList*>(self)->ClearAndDestroy();
+        static_cast<IsvSList*>(self)->ClearAndDestroy();
     }
     return DestroyIsvSList(self, isvVtable);
 }
@@ -289,7 +279,7 @@ bool CompareSList(test::Context& ctx, const SListPair& pair, int cases) {
         SListObject a, b;
         ctx.rng().Fill(&a, sizeof(a));
         if (ctx.rng().Chance(1, 3)) {
-            a.last = 0;
+            a.last = nullptr;
         }
         std::memcpy(&b, &a, sizeof(a));
         g_stubResult = ctx.rng().Next32();
@@ -297,7 +287,7 @@ bool CompareSList(test::Context& ctx, const SListPair& pair, int cases) {
         const Run rb = RunDestructor(pair.ours, b);
         if (!S3RE_EXPECT_EQ(ra.eax, rb.eax) || !S3RE_EXPECT(ra.calls == rb.calls) ||
             !S3RE_EXPECT(ra.vtables == rb.vtables) || !S3RE_EXPECT_MEM_EQ(&a, &b, sizeof(a))) {
-            ctx.Fail(__FILE__, __LINE__, "  0x%x case %d: last 0x%x", pair.address, i, a.last);
+            ctx.Fail(__FILE__, __LINE__, "  0x%x case %d: last %p", pair.address, i, static_cast<void*>(a.last));
             return false;
         }
     }

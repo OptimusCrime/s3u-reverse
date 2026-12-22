@@ -8,6 +8,7 @@
 #include "game/class_types.h"
 #include "game/enums/buildings.h"
 #include "game/layout.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -17,7 +18,7 @@ struct CGameData;
 }
 namespace s3re::game::ai {
 struct AiLandEvaluation;
-struct AiPlayerData;
+struct AiAreaNode;
 }
 
 namespace s3re::game::ai {
@@ -82,7 +83,7 @@ static_assert(sizeof(AiPlayerSetup) == 0x180);
 //   T_ECONOMY_AGENT, 9 T_SAFETY_AGENT, 10 CCentrumCheckAgent; 0
 //   LOCAL_WARE_REQUEST_AGENT; 1, 2, 4 the house request / ground request /
 //   do-build-house agents (to confirm). Their word +4 is the kind
-//   (BlackBoardAgent::kind; AI_SetWord4).
+//   (BlackBoardAgent::kind; BLACK_BOARD_AGENT_Init).
 // - BLACK_BOARD_NOTE (vtable 0x65a56c) and its subclasses HOUSE_REQUEST_NOTE,
 //   HOUSE_GROUND_REQUEST_NOTE, LOCAL_WARE_REQUEST_NOTE, T_DO_BUILD_HOUSE_NOTE
 //   are the notes (requests) on the blackboard: up to 300 per computer
@@ -98,7 +99,13 @@ constexpr std::uint16_t kNoteTaken = 0x0002;       // set by the agent that take
 constexpr std::uint16_t kNoteActive = 0x0004;      // in ComputerPlayer::active_notes (0x5515e0 / 0x551630)
 
 struct BlackBoardNote {
-    std::uint32_t vtable;         // 0x00
+    S3RE_GAME_HEAP_OPERATORS
+    BlackBoardNote();                             // 0x5801b0
+    virtual ~BlackBoardNote() noexcept(false);    // 0x565590; slot 0: 0x5655a0, the derived classes' 0x56f6b0
+    virtual void DeleteThis();                    // slot 1: 0x56faf0
+    virtual void Unknown2(std::uint32_t value);   // slot 2: 0x582530, empty (the derived classes: 0x55ec00, which only calls it)
+    virtual void Unknown3(std::uint32_t value);   // slot 3: the same
+
     std::uint16_t flags;          // 0x04 kNote* bits
     std::uint16_t type;           // 0x06 indexes ComputerPlayer::handlers; FindChildOfType compares it
     std::uint16_t id;             // 0x08 own index in ComputerPlayer::notes (0xffff after the reset)
@@ -112,9 +119,6 @@ struct BlackBoardNote {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t ClearFlags(std::uint32_t bits);
-    s3re::game::ai::BlackBoardNote* Construct();
-    s3re::game::ai::BlackBoardNote* DeletingDestroy(std::uint32_t flags);
-    void Destroy();
     std::uint32_t ExecuteAtHandler();
     s3re::game::ai::BlackBoardNote* FindChildOfType(std::uint32_t type);
     std::uint32_t HasFlags(std::uint32_t bits);
@@ -135,7 +139,7 @@ static_assert(sizeof(BlackBoardNote) == 0x1a);
 
 // ---------------------------------------------------------------- BLACK_BOARD_AGENT
 // An agent as the CComputerPlayer sees it: a vtable and its kind (+4, set
-// by AI_SetWord4; the index in ComputerPlayer::agents). The virtual slots
+// by BLACK_BOARD_AGENT_Init; the index in ComputerPlayer::agents). The virtual slots
 // the CComputerPlayer calls (package A3, ai_computer_player.cpp; all
 // thiscall, callee pops) and what they are for (R from the callers, G where
 // marked):
@@ -155,7 +159,7 @@ constexpr std::size_t kExecute = 10;      // (note) carry out a note it took (0x
 }  // namespace agent_slot
 // The agent kinds (ComputerPlayer::agents index, word +4), from the
 // factory AI::CreateAgent 0x56f6d0 (jump table 0x56fa68; each constructor
-// passes its kind to AI_SetWord4).
+// passes its kind to BLACK_BOARD_AGENT_Init).
 enum class AgentKind : std::uint16_t {
     LocalWareRequest = 0,     // LOCAL_WARE_REQUEST_AGENT, 0x57ab50
     HouseGroundRequest = 1,   // HOUSE_GROUND_REQUEST_AGENT, 0x5764f0
@@ -183,63 +187,147 @@ enum class NoteType : std::uint16_t {
 constexpr std::uint16_t kAgentDone = 100;  // AX of kTakeNote / kWorkOnNote that ends the handler loop (one handler per type anyway)
 constexpr std::uint16_t kNoAgent = 0xffff;
 
-struct AgentVirtuals {
-    virtual std::uint32_t DeletingDestructor(std::uint32_t flags) = 0;     // +0x00
-    virtual std::uint32_t DeleteThis() = 0;                                // +0x04
-    virtual std::uint32_t GetNoteTypes(std::uint16_t* types) = 0;          // +0x08 AX: how many it wrote
-    virtual std::uint32_t TakeNote(BlackBoardNote* note) = 0;              // +0x0c
-    virtual std::uint32_t WorkOnNote(BlackBoardNote* note) = 0;            // +0x10
-    virtual std::uint32_t IsBusy() = 0;                                    // +0x14
-    virtual void Unknown6(std::uint32_t a, std::uint32_t b) = 0;           // +0x18 empty in every class
-    virtual std::uint32_t WantsToRun() = 0;                                // +0x1c
-    virtual void Run() = 0;                                                // +0x20
-    virtual std::uint32_t NoteReported(BlackBoardNote* parent, BlackBoardNote* note, std::uint32_t result,
-                                       std::uint32_t value) = 0;           // +0x24
-    virtual std::uint32_t Execute(BlackBoardNote* note) = 0;               // +0x28 AX: whether it succeeded
-};
+// BLACK_BOARD_AGENT: a real C++ virtual class (docs/virtual_classes_plan.md),
+// slots in the original's order (re/classes.json, vtable 0x65a828). It is
+// abstract: slot 2 is `_purecall`. The derived classes have no destructor of
+// their own in the original (all share the deleting destructor 0x56fad0,
+// which calls this one's). Slots whose original leaves something in the
+// upper half of EAX return it as a dword; the callers use AX.
 struct BlackBoardAgent {
-    const void* const* vtable;  // 0x00
-    std::uint16_t kind;         // 0x04
+    S3RE_GAME_HEAP_OPERATORS
+    BlackBoardAgent();                                              // inlined in AI::CreateAgent 0x56f6d0
+    virtual ~BlackBoardAgent() noexcept(false);                     // 0x56fac0; slot 0: 0x56faa0, the derived classes' 0x56fad0
+    virtual void DeleteThis();                                      // slot 1: 0x56faf0
+    virtual std::uint32_t GetNoteTypes(std::uint16_t* types) = 0;   // slot 2: writes the note types it handles; AX: how many
+    virtual std::uint32_t TakeNote(BlackBoardNote* note);           // slot 3: 0x57cdc0
+    virtual std::uint32_t WorkOnNote(BlackBoardNote* note);         // slot 4: 0x57cdc0
+    virtual std::uint32_t IsBusy();                                 // slot 5: 0x55ca80
+    virtual void Unknown6(std::uint32_t a, std::uint32_t b);        // slot 6: 0x45c380, empty in every class
+    virtual std::uint32_t WantsToRun();                             // slot 7: 0x55ca80 (no)
+    virtual void Run();                                             // slot 8: 0x59f200, empty
+    virtual void NoteReported(BlackBoardNote* parent, BlackBoardNote* note, std::uint32_t result,
+                              std::uint32_t value);                 // slot 9: 0x55ca90, empty
+    virtual std::uint32_t Execute(BlackBoardNote* note);            // slot 10: 0x57cdc0; AX: whether it succeeded
+    virtual void Unknown11(std::uint32_t value);                    // slot 11: 0x582530, empty (some classes: 0x55ec00, which only calls it)
+    virtual void Unknown12(std::uint32_t value);                    // slot 12: the same
 
-    AgentVirtuals& Virtual() { return *reinterpret_cast<AgentVirtuals*>(this); }
+    std::uint16_t kind;                                             // 0x04
 };
 static_assert(offsetof(BlackBoardAgent, kind) == 4);
+static_assert(sizeof(BlackBoardAgent) == 6);
 
 // The request notes' own fields, from their init functions (0x57ab20,
 // 0x578760, 0x565470); meanings G: a T_DO_BUILD_HOUSE_NOTE is made with
 // (building type, x, y, value) (0x56d510: type 15, small tower, value 32),
 // its HOUSE_REQUEST_NOTE gets the same four (0x56551c), a
 // LOCAL_WARE_REQUEST_NOTE the first three (0x5788aa).
-struct RequestNote : BlackBoardNote {
+struct RequestNote : BlackBoardNote {  // (ours: what the four have in common)
     std::uint16_t unk1a;
     std::uint16_t building_type;  // 0x1c (G)
     std::uint16_t x;              // 0x1e (G)
     std::uint16_t y;              // 0x20 (G)
     std::uint16_t value22;        // 0x22 not in LOCAL_WARE_REQUEST_NOTE's init
-    // 0x24 0 after the init (not LOCAL_WARE_REQUEST_NOTE's). T_DO_BUILD_HOUSE_NOTE:
-    // the request's state (NoteReported 0x5656a0: 2 placed, 8 site found
-    // but not placed, 4 no site); HOUSE_REQUEST_NOTE: bit 0 the ground
-    // request succeeded, bit 1 the ware request (0x578920).
-    std::uint16_t state;
-    std::uint16_t reports;        // 0x26 0 after the init; HOUSE_REQUEST_NOTE: its children's reports (0x578920)
 };
 static_assert(offsetof(RequestNote, building_type) == 0x1c);
 static_assert(offsetof(RequestNote, value22) == 0x22);
-static_assert(offsetof(RequestNote, reports) == 0x26);
+static_assert(sizeof(RequestNote) == 0x24);
+
+struct LocalWareRequestNote : RequestNote {  // type 0, LOCAL_WARE_REQUEST_NOTE 0x65a5ac
+    LocalWareRequestNote(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y);
+};
+static_assert(sizeof(LocalWareRequestNote) == 0x24);
+
+// The three requests that keep track of an answer (ours too).
+struct TrackedRequestNote : RequestNote {
+    // 0x24 0 after the init. T_DO_BUILD_HOUSE_NOTE: the request's state
+    // (NoteReported 0x5656a0: 2 placed, 8 site found but not placed, 4 no
+    // site); HOUSE_REQUEST_NOTE: bit 0 the ground request succeeded, bit 1
+    // the ware request (0x578920).
+    std::uint16_t state;
+    std::uint16_t reports;        // 0x26 0 after the init; HOUSE_REQUEST_NOTE: its children's reports (0x578920)
+};
+static_assert(offsetof(TrackedRequestNote, state) == 0x24);
+static_assert(offsetof(TrackedRequestNote, reports) == 0x26);
+
+struct DoBuildHouseNote : TrackedRequestNote {  // type 4, T_DO_BUILD_HOUSE_NOTE 0x65a584
+    DoBuildHouseNote(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t value);  // 0x5801c0
+};
+static_assert(sizeof(DoBuildHouseNote) == 0x28);
 
 // HOUSE_REQUEST_NOTE: + the site its ground request found (x | y << 16,
 // HOUSE_REQUEST_AGENT::NoteReported 0x578920).
-struct HouseRequestNote : RequestNote {
+struct HouseRequestNote : TrackedRequestNote {  // type 2, HOUSE_REQUEST_NOTE 0x65a558
+    HouseRequestNote(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t value);
+
     std::uint32_t site;   // 0x28
 };
 static_assert(offsetof(HouseRequestNote, site) == 0x28);
+static_assert(sizeof(HouseRequestNote) == 0x2c);
+
+// The agents that answer notes (kinds 0, 1, 2, 4; 8 bytes, no fields of
+// their own).
+struct LocalWareRequestAgent : BlackBoardAgent {  // kind 0, LOCAL_WARE_REQUEST_AGENT 0x65a7f0
+    LocalWareRequestAgent();
+    std::uint32_t GetNoteTypes(std::uint16_t* types) override;  // 0x57ab60
+    std::uint32_t TakeNote(BlackBoardNote* note) override;      // 0x576510
+    std::uint32_t WorkOnNote(BlackBoardNote* note) override;    // 0x57ab70
+
+    std::uint16_t unk06;
+};
+static_assert(sizeof(LocalWareRequestAgent) == 8);
+
+struct HouseGroundRequestAgent : BlackBoardAgent {  // kind 1, HOUSE_GROUND_REQUEST_AGENT 0x65a7b8
+    HouseGroundRequestAgent();
+    std::uint32_t GetNoteTypes(std::uint16_t* types) override;  // 0x576500
+    std::uint32_t TakeNote(BlackBoardNote* note) override;      // 0x576510
+    std::uint32_t WorkOnNote(BlackBoardNote* note) override;    // 0x576530
+    std::uint32_t Execute(BlackBoardNote* note) override;       // 0x576610
+
+    std::uint16_t unk06;
+};
+static_assert(sizeof(HouseGroundRequestAgent) == 8);
+
+struct HouseRequestAgent : BlackBoardAgent {  // kind 2, HOUSE_REQUEST_AGENT 0x65a780
+    HouseRequestAgent();
+    std::uint32_t GetNoteTypes(std::uint16_t* types) override;  // 0x5787b0
+    std::uint32_t TakeNote(BlackBoardNote* note) override;      // 0x5787c0
+    void NoteReported(BlackBoardNote* parent, BlackBoardNote* note, std::uint32_t result,
+                      std::uint32_t value) override;            // 0x578920
+    std::uint32_t Execute(BlackBoardNote* note) override;       // 0x5789b0
+
+    std::uint16_t unk06;
+};
+static_assert(sizeof(HouseRequestAgent) == 8);
+
+struct DoBuildHouseAgent : BlackBoardAgent {  // kind 4, T_DO_BUILD_HOUSE_AGENT 0x65a710
+    DoBuildHouseAgent();
+    std::uint32_t GetNoteTypes(std::uint16_t* types) override;  // 0x5654c0
+    std::uint32_t TakeNote(BlackBoardNote* note) override;      // 0x5654d0
+    std::uint32_t WorkOnNote(BlackBoardNote* note) override;    // 0x5655c0
+    void NoteReported(BlackBoardNote* parent, BlackBoardNote* note, std::uint32_t result,
+                      std::uint32_t value) override;            // 0x5656a0
+    std::uint32_t Execute(BlackBoardNote* note) override;       // 0x5656e0
+
+    std::uint16_t unk06;
+};
+static_assert(sizeof(DoBuildHouseAgent) == 8);
+
+// The seven agents that run by themselves handle no note types (slot 2:
+// 0x57cdc0) and always want to run (slot 7: 0x57cdd0).
 
 // COMPUTER_PLAYER_AGENT: + its run counter (0x5846a0).
-struct ComputerPlayerAgent : BlackBoardAgent {  // kind 5
+struct ComputerPlayerAgent : BlackBoardAgent {  // kind 5, vtable 0x65a6d8
+    ComputerPlayerAgent();
+    std::uint32_t GetNoteTypes(std::uint16_t* /*types*/) override { return 0; }
+    std::uint32_t WantsToRun() override { return 1; }
+    void Run() override;   // 0x5846a0
+
     std::uint16_t unk06;
     std::uint16_t runs;    // 0x08 runs since the last small tower request
+    std::uint8_t unk0a[6];
 };
 static_assert(offsetof(ComputerPlayerAgent, runs) == 8);
+static_assert(sizeof(ComputerPlayerAgent) == 16);
 
 // ---------------------------------------------------------------- CComputerPlayer
 // One per computer player (20 pointers at CLogicThread+0x350; constructor
@@ -284,7 +372,7 @@ struct ComputerPlayer : framework::CObject {
     std::uint32_t player;                              // 0x76c the player index (constructor argument)
     std::uint32_t setup_index;                         // 0x770 index into g_aiPlayerSetups
     s3re::game::ai::AiLandEvaluation* land_evaluation;                     // 0x774 (CEvaLand::Acquire 0x553d30, stored by CComputerPlayer::Init 0x550a30; ECX of 0x5547a0 / 0x554980)
-    s3re::game::ai::AiPlayerData* data;                                // 0x778 (the current node of that list)
+    s3re::game::ai::AiAreaNode* data;                                // 0x778 (the current node of that list)
     std::uint32_t area;                                // 0x77c the current node's economy area (node word +8; a tile area id, 0x551a70)
 
     // <generated methods: python tools/class_methods.py gen>
@@ -346,7 +434,12 @@ static_assert(sizeof(ComputerPlayer) == 0x780);
 // ---------------------------------------------------------------- expand / map worker agents
 // GLOBAL_EXPAND_EMPIRE_AGENT (kind 3, 12 bytes; constructor 0x56cd00 clears
 // +8; ai_expand_empire_agent.cpp).
-struct ExpandEmpireAgent : BlackBoardAgent {  // kind 3
+struct ExpandEmpireAgent : BlackBoardAgent {  // kind 3, vtable 0x65a748
+    ExpandEmpireAgent();
+    std::uint32_t GetNoteTypes(std::uint16_t* /*types*/) override { return 0; }
+    std::uint32_t WantsToRun() override { return 1; }
+    void Run() override;  // 0x56cd20
+
     std::uint16_t unk06;
     std::uint32_t military_cursor;  // 0x08 the garrisoned military building it expanded from last (Run 0x56cd20)
 };
@@ -355,7 +448,12 @@ static_assert(sizeof(ExpandEmpireAgent) == 12);
 
 // T_MAP_WORKER_AGENT (kind 6, 20 bytes; constructor 0x57cda0 clears
 // +0x08..+0x11; ai_map_worker_agent.cpp).
-struct MapWorkerAgent : BlackBoardAgent {  // kind 6
+struct MapWorkerAgent : BlackBoardAgent {  // kind 6, vtable 0x65a6a0
+    MapWorkerAgent();
+    std::uint32_t GetNoteTypes(std::uint16_t* /*types*/) override { return 0; }
+    std::uint32_t WantsToRun() override { return 1; }
+    void Run() override;  // 0x57cde0
+
     std::uint16_t unk06;
     std::uint8_t run_count;            // 0x08 Run 0x57cde0 works every 14th run
     std::uint8_t unk09[5];
@@ -367,73 +465,6 @@ static_assert(offsetof(MapWorkerAgent, run_count) == 8);
 static_assert(offsetof(MapWorkerAgent, residence_cursor) == 0xe);
 static_assert(sizeof(MapWorkerAgent) == 0x14);
 
-// ---------------------------------------------------------------- AI player data
-// g_aiPlayerData: the best place found per candidate index (probably per
-// building type, AI_RecordBestCandidate) and a per-index value reset to
-// its default from g_aiCandidateDefaults. Indexes are not range-checked by the
-// original (callers pass up to 0xffff), so the arrays are indexed past their
-// declared ends like the original's address arithmetic.
-// An AiPlayerData is a node of the player's std::list in CEvaLand::lists
-// (one per economy area of the player, created by CEvaLand::AddArea
-// 0x555260): +0 next, +4 previous, the value (the area record, starting
-// with the area id word at +8) after it. Its offsets below are node offsets.
-struct AiCandidate {
-    std::uint16_t score;  // +0
-    std::uint16_t a;      // +2 (probably x)
-    std::uint16_t b;      // +4 (probably y)
-};
-static_assert(sizeof(AiCandidate) == 6);
-
-struct AiPlayerData {
-    s3re::game::ai::AiPlayerData* next;                   // 0x000 list node: the next node (the list head is the sentinel)
-    AiPlayerData* prev;                   // 0x004 the previous node
-    std::uint16_t area;                   // 0x008 the node's key: the economy area (AI::FindNode 0x573be0, 0x572420)
-    std::uint16_t unk00a;
-    std::uint32_t basic_economy;          // 0x00c 1 once a sawmill, woodcutter, small tower and the race's basics (stonecutter, forester) stand (AI::CheckBasicEconomy 0x5720c0)
-    // G: the economy lacks wood / stone; 0x551a70 then only starts a
-    // woodcutter, sawmill, forester (wood) / a stonecutter (stone) or a
-    // small tower.
-    std::uint32_t short_of_wood;          // 0x010
-    std::uint32_t short_of_stone;         // 0x014
-    std::uint32_t force_production;       // 0x018 set by COMP_ForceProduction 0x572fc0, read by AI::IsForceProduction 0x572fa0
-    // 0x01c the population stage the weapon shares were last set for
-    // (T_ECONOMY_AGENT::AdjustSoldierShares 0x56a840; 0xff = not yet).
-    std::uint8_t share_stage;
-    std::uint8_t unk01d[3];
-    // 0x020 +1 per computer-player step (0x550f80 step 9); above 4200 the
-    // expand agent's MakeBuildOrders 0x56cd90 looks around in all six
-    // directions ("LANGE NICHT MEHR AUSGEDEHNT", G: steps since the last
-    // expansion; AiArea::steps_since_expansion; reset to 0 by
-    // ProcessPendingEvents 0x554980 when a small tower site is placed).
-    std::uint32_t steps_since_expansion;
-    std::uint16_t sites;                  // 0x024 AiArea::sites
-    // Indexes 0..56 are building types: best[type].score is the build
-    // priority that 0x551b10 raises by g_aiBuildPrioritySteps[type] up to
-    // g_aiBuildPriorityCaps[type] (only while non-zero); candidate_values
-    // are per-type countdowns (0x550f80 lowers 57 of them by one per step
-    // in every node of the list). best[57 + type] is the candidate taken
-    // for building (0x58ecb0 moves best[type] there and clears it; the
-    // T_ECONOMY_AGENT's toolsmith condition 0x569160 waits while one is
-    // there).
-    AiCandidate best[114];                // 0x026
-    std::uint16_t candidate_values[kBuildingTypeCount];  // 0x2d2 (0x56a1a0 skips a type while non-zero)
-    // Computer players A2 (session 48), read by the T_ECONOMY_AGENT:
-    std::uint16_t building_counts[kBuildingTypeCount];   // 0x344 per type; filled by 0x572420, copied by 0x567910
-    std::uint8_t type_blocked[kBuildingTypeCount];       // 0x3b6 per type; non-zero: 0x56a1a0 skips the type (cleared by 0x565630, 0x573890)
-    std::uint8_t unk3ef[0x550 - 0x3ef];
-    std::uint32_t unk550;                                 // 0x550 the fishery condition 0x5693c0 needs it non-zero (probably "has fishing water")
-};
-static_assert(offsetof(AiPlayerData, area) == 0x8);
-static_assert(offsetof(AiPlayerData, basic_economy) == 0xc);
-static_assert(offsetof(AiPlayerData, force_production) == 0x18);
-static_assert(offsetof(AiPlayerData, short_of_wood) == 0x10);
-static_assert(offsetof(AiPlayerData, short_of_stone) == 0x14);
-static_assert(offsetof(AiPlayerData, steps_since_expansion) == 0x20);
-static_assert(offsetof(AiPlayerData, best) == 0x26);
-static_assert(offsetof(AiPlayerData, candidate_values) == 0x2d2);
-static_assert(offsetof(AiPlayerData, building_counts) == 0x344);
-static_assert(offsetof(AiPlayerData, type_blocked) == 0x3b6);
-static_assert(offsetof(AiPlayerData, unk550) == 0x550);
 // best[kOrderedCandidates + type]: the candidate taken for building.
 constexpr std::size_t kOrderedCandidates = kBuildingTypeCount;
 
@@ -441,12 +472,18 @@ constexpr std::size_t kOrderedCandidates = kBuildingTypeCount;
 // The economy agent (kind 8; vtable 0x65a630, constructor 0x567850, run
 // 0x567890). Each run, 0x567910 takes a snapshot of the current node's
 // area: its population, goods in stock (AI_AreaGoodsAmount 0x59dc10) and
-// the node's buildings per type (AiPlayerData::building_counts; the
+// the node's buildings per type (AiArea::building_counts; the
 // race-specific fields hold the race's own building, 0 for other races).
 // Then 0x56a1a0 runs one condition per building type (0x568250..0x569d20,
 // ai_economy_conditions.cpp) that asks for the type with a priority
 // through AI::RecordBestCandidate (0x58ec50).
 struct EconomyAgent : BlackBoardAgent {  // kind 8
+    EconomyAgent();
+    std::uint32_t GetNoteTypes(std::uint16_t* /*types*/) override { return 0; }
+    std::uint32_t WantsToRun() override { return 1; }
+    void Run() override;  // 0x567890
+    void Unknown11(std::uint32_t value) override;  // 0x567870
+
     std::uint16_t unk06;
     std::int32_t race;                  // 0x08 Race of g_aiPlayerNumber (Player::race)
     std::uint16_t area;                 // 0x0c the node's key (ComputerPlayer::data_key): an economy area
@@ -513,12 +550,9 @@ struct EconomyAgent : BlackBoardAgent {  // kind 8
     // <generated methods: python tools/class_methods.py gen>
     void AdjustSoldierShares();
     void ConsiderBuildings();
-    std::uint32_t Construct();
     void DemolishSurplusResidence();
     void PromoteSoldiers();
-    void Run();
     void UpdateMaterialShortages();
-    std::uint32_t vf11(std::uint32_t arg);
     // </generated methods>
 };
 static_assert(offsetof(EconomyAgent, race) == 0x08);
@@ -543,6 +577,11 @@ static_assert(sizeof(EconomyAgent) == 0xa0);
 // The safety agent (kind 9; vtable 0x65a5f8, constructor 0x586830 clears the
 // five dwords from +8; ai_safety_agent.cpp).
 struct SafetyAgent : BlackBoardAgent {  // kind 9
+    SafetyAgent();
+    std::uint32_t GetNoteTypes(std::uint16_t* /*types*/) override { return 0; }
+    std::uint32_t WantsToRun() override { return 1; }
+    void Run() override;  // 0x586850
+
     std::uint16_t unk06;
     std::uint16_t run_count;   // 0x08 runs since the last check (Run 0x586850)
     std::uint16_t cell_x;      // 0x0a the grid cell checked last (CheckNextGridCell 0x5868a0)
@@ -592,7 +631,7 @@ struct AiGroupOrders {
     std::uint32_t thief_cursors[layout::kPlayers];               // 0x8e8 per player the next thief SendThieves 0x594e70 moves (stored after six)
     std::uint8_t unk938[0x988 - 0x938];
     std::int32_t group_mages[layout::kPlayers][kUnitGroups];     // 0x988 mages per group (0x591c40, 0x5926e0)
-    std::uint8_t settlers_with_orders[32000 / 8];                // 0xca8 std::bitset<32000>: group members, hunters, busy geologists
+    std::uint32_t settlers_with_orders[32000 / 32];              // 0xca8 std::bitset<32000>: group members, hunters, busy geologists
     std::uint8_t patrol_steps[layout::kPlayers][kUnitGroups];    // 0x1c48 per group the patrol steps left (AI::RunMilitary: 5..8, the low two bits choose the patrol point); was group_flags1c48
     std::int32_t highest_group[layout::kPlayers];                // 0x1d10 highest group in use
     std::int32_t group_size[layout::kPlayers];                   // 0x1d60 7 after the reset, up to 100
@@ -699,16 +738,11 @@ static_assert(offsetof(AiAgentData, dwords18e4) == 0x18e4);
 static_assert(sizeof(AiAgentData) == 0x1ad8);
 
 // ---------------------------------------------------------------- linked list
-// A 12-byte list object (element destructor 0x5591e0 frees its nodes); the
-// head node's first dword points at the first node.
-struct AiListNode {
-    std::uint32_t next;  // +0 probably the next node
-    std::uint32_t prev;  // +4
-};
-
+// A 12-byte list object (MSVC6 std::list of AiArea; the element destructor
+// 0x5591e0 frees its nodes).
 struct AiList {
     std::uint32_t unk0;
-    AiListNode* head;     // +4
+    s3re::game::ai::AiAreaNode* head;  // +4 the sentinel node (its value is never made)
     std::uint32_t count;  // +8 probably the node count
 };
 static_assert(sizeof(AiList) == 12);
@@ -876,7 +910,9 @@ static_assert(sizeof(WrappedPos) == 16);
 // ground for a building; its agent searches a spiral around (x, y)
 // (NextSpiralPosition 0x5763a0, CheckSite 0x5760d0). Set up by Init
 // 0x575d60.
-struct HouseGroundRequestNote : RequestNote {
+struct HouseGroundRequestNote : TrackedRequestNote {  // type 1
+    HouseGroundRequestNote(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t radius);
+
     std::uint16_t found;          // 0x28 0 after Init; 1 once WorkOnNote 0x576530 found a site
     std::uint16_t unk2a;
     WrappedPos spiral;            // 0x2c the search position: map-sized, starting at (x, y)
@@ -918,7 +954,12 @@ static_assert(sizeof(AiToolAndWorker) == 4);
 // ---------------------------------------------------------------- T_ATTACK_AGENT
 // The attack agent (kind 7, 16 bytes; the constructor 0x55ebe0 clears +8 and
 // +0xc, meanings unknown).
-struct AttackAgent : BlackBoardAgent {  // kind 7
+struct AttackAgent : BlackBoardAgent {  // kind 7, vtable 0x65a668
+    AttackAgent();
+    std::uint32_t GetNoteTypes(std::uint16_t* /*types*/) override { return 0; }
+    std::uint32_t WantsToRun() override { return 1; }
+    void Run() override;  // 0x55ec10
+
     std::uint16_t unk06;
     std::uint32_t unk08;
     std::uint32_t unk0c;
@@ -974,7 +1015,7 @@ struct SiteTree {
     s3re::game::ai::SiteTreeNode** EraseIterator(s3re::game::ai::SiteTreeNode** out, s3re::game::ai::SiteTreeNode* where);
     void EraseSubtree(s3re::game::ai::SiteTreeNode* node);
     void Init();
-    void* begin(std::uint32_t* out);
+    s3re::game::ai::SiteTreeNode** begin(s3re::game::ai::SiteTreeNode** out);
     s3re::game::ai::SiteTreeNode** clear();
     s3re::game::ai::SiteTreeNode** erase(s3re::game::ai::SiteTreeNode** out, s3re::game::ai::SiteTreeNode* where);
     s3re::game::ai::SiteTreeNode** erase_range(s3re::game::ai::SiteTreeNode** out, s3re::game::ai::SiteTreeNode* first, s3re::game::ai::SiteTreeNode* last);
@@ -994,45 +1035,68 @@ struct SiteTreeInsertResult {
 static_assert(sizeof(SiteTreeInsertResult) == 8);
 
 // ---------------------------------------------------------------- area records
+struct AiCandidate {
+    std::uint16_t score;  // +0
+    std::uint16_t a;      // +2 (probably x)
+    std::uint16_t b;      // +4 (probably y)
+};
+static_assert(sizeof(AiCandidate) == 6);
+
 // CEvaLand::Area (ai_area_records.cpp): the 0x73c-byte value of a node of
 // CEvaLand::lists[player], one per economy area the computer player owns
-// (AddArea 0x555260 / RemoveArea 0x558e80). AiPlayerData is the same record
-// seen as the list node (offsets + 8); its field names are used here too.
+// (AddArea 0x555260 / RemoveArea 0x558e80); the node is AiAreaNode below.
 // The copy constructor 0x55a440 copies the fields below (the padding bytes
 // +0x02, +0x15..+0x17, +0x3e7 are not copied) and copy-constructs the 39
 // site trees; the type -> tree pointers are copied as they are (they still
 // point at the source record's trees; AddArea 0x555260 resets them in the
 // new node at once, see kSiteTreeOfType).
 struct AiArea {
-    std::uint16_t area;                                  // 0x000 the economy area
+    std::uint16_t area;                                  // 0x000 the node's key: the economy area (AI::FindNode 0x573be0, 0x572420)
     std::uint16_t unk002;
-    std::uint32_t basic_economy;                         // 0x004
+    std::uint32_t basic_economy;                         // 0x004 1 once a sawmill, woodcutter, small tower and the race's basics (stonecutter, forester) stand (AI::CheckBasicEconomy 0x5720c0)
+    // G: the economy lacks wood / stone; 0x551a70 then only starts a
+    // woodcutter, sawmill, forester (wood) / a stonecutter (stone) or a
+    // small tower.
     std::uint32_t short_of_wood;                         // 0x008
     std::uint32_t short_of_stone;                        // 0x00c
-    std::uint32_t force_production;                      // 0x010
-    std::uint8_t share_stage;                            // 0x014 AiPlayerData::share_stage (0xff from AddArea)
+    std::uint32_t force_production;                      // 0x010 set by COMP_ForceProduction 0x572fc0, read by AI::IsForceProduction 0x572fa0
+    // 0x014 the population stage the weapon shares were last set for
+    // (T_ECONOMY_AGENT::AdjustSoldierShares 0x56a840; 0xff = not yet, from
+    // AddArea).
+    std::uint8_t share_stage;
     std::uint8_t unk015[3];
-    std::uint32_t steps_since_expansion;                 // 0x018 AiPlayerData::steps_since_expansion (0 when a small tower site is placed)
+    // 0x018 +1 per computer-player step (0x550f80 step 9); above 4200 the
+    // expand agent's MakeBuildOrders 0x56cd90 looks around in all six
+    // directions ("LANGE NICHT MEHR AUSGEDEHNT", G: steps since the last
+    // expansion; reset to 0 by ProcessPendingEvents 0x554980 when a small
+    // tower site is placed).
+    std::uint32_t steps_since_expansion;
     std::uint16_t sites;                                 // 0x01c construction sites in the area (AddArea; +1 on a new site)
+    // Indexes 0..56 are building types: best[type].score is the build
+    // priority that 0x551b10 raises by g_aiBuildPrioritySteps[type] up to
+    // g_aiBuildPriorityCaps[type] (only while non-zero); candidate_values
+    // are per-type countdowns (0x550f80 lowers 57 of them by one per step
+    // in every node of the list). best[57 + type] is the candidate taken
+    // for building (0x58ecb0 moves best[type] there and clears it; the
+    // T_ECONOMY_AGENT's toolsmith condition 0x569160 waits while one is
+    // there).
     AiCandidate best[114];                               // 0x01e
-    std::uint16_t candidate_values[kBuildingTypeCount];  // 0x2ca
-    std::uint16_t building_counts[kBuildingTypeCount];   // 0x33c
-    std::uint8_t type_blocked[kBuildingTypeCount];       // 0x3ae
+    std::uint16_t candidate_values[kBuildingTypeCount];  // 0x2ca (0x56a1a0 skips a type while non-zero)
+    std::uint16_t building_counts[kBuildingTypeCount];   // 0x33c per type; filled by 0x572420, copied by 0x567910
+    std::uint8_t type_blocked[kBuildingTypeCount];       // 0x3ae per type; non-zero: 0x56a1a0 skips the type (cleared by 0x565630, 0x573890)
     std::uint8_t unk3e7;
     SiteTree* site_tree_of_type[kBuildingTypeCount];     // 0x3e8 per building type: one of site_trees (shared by types)
     SiteTree site_trees[39];                             // 0x4cc
 };
-static_assert(offsetof(AiArea, basic_economy) + 8 == offsetof(AiPlayerData, basic_economy));
-static_assert(offsetof(AiArea, force_production) + 8 == offsetof(AiPlayerData, force_production));
-static_assert(offsetof(AiArea, best) + 8 == offsetof(AiPlayerData, best));
-static_assert(offsetof(AiArea, candidate_values) + 8 == offsetof(AiPlayerData, candidate_values));
-static_assert(offsetof(AiArea, building_counts) + 8 == offsetof(AiPlayerData, building_counts));
-static_assert(offsetof(AiArea, type_blocked) + 8 == offsetof(AiPlayerData, type_blocked));
+static_assert(offsetof(AiArea, basic_economy) == 0x4);
+static_assert(offsetof(AiArea, force_production) == 0x10);
+static_assert(offsetof(AiArea, steps_since_expansion) == 0x18);
+static_assert(offsetof(AiArea, best) == 0x1e);
+static_assert(offsetof(AiArea, candidate_values) == 0x2ca);
+static_assert(offsetof(AiArea, building_counts) == 0x33c);
+static_assert(offsetof(AiArea, type_blocked) == 0x3ae);
 static_assert(offsetof(AiArea, site_tree_of_type) == 0x3e8);
 static_assert(offsetof(AiArea, site_trees) == 0x4cc);
-// AiPlayerData::unk550 (the fishery condition 0x5693c0) is site_trees[7].size.
-static_assert(offsetof(AiArea, site_trees) + 7 * sizeof(SiteTree) + offsetof(SiteTree, size) + 8 ==
-              offsetof(AiPlayerData, unk550));
 static_assert(sizeof(AiArea) == 0x73c);
 
 // The site tree of each building type (AiArea::site_trees index; AddArea
@@ -1044,6 +1108,10 @@ inline constexpr std::int8_t kSiteTreeOfType[kBuildingTypeCount] = {
     -1, 23, 0,  1,  13, 14, 21, 3,  4,  2,  12, 9,  10, 11, 24, -1, -1, 16, -1, 22,
     17, 19, 31, 18, 15, 7,  36, 36, 36, 5,  8,  35, 25, 26, 27, 28, 29, 6,  31, 30,
     32, 34, 33, 34, 33, 34, 33, 35, 35, 20, 35, 37, 31, 38, 33, 34, 5};
+
+// The fishery's tree: the fishery condition 0x5693c0 asks whether it is empty.
+constexpr std::size_t kFishSiteTree = kSiteTreeOfType[Value(BuildingType::Fishery)];
+static_assert(kFishSiteTree == 7);
 
 // A node of CEvaLand::lists[player] (0x744 bytes; MSVC6 std::list node).
 struct AiAreaNode {
@@ -1058,7 +1126,12 @@ static_assert(sizeof(AiAreaNode) == 0x744);
 // CCentrumCheckAgent's counters (0x28 bytes; the constructor 0x560dd0 sets
 // +8 to 140 and clears the rest).
 #pragma pack(push, 1)
-struct CentrumCheckAgent : BlackBoardAgent {  // kind 10
+struct CentrumCheckAgent : BlackBoardAgent {  // kind 10, vtable 0x65a5c0
+    CentrumCheckAgent();
+    std::uint32_t GetNoteTypes(std::uint16_t* /*types*/) override { return 0; }
+    std::uint32_t WantsToRun() override { return 1; }
+    void Run() override;  // 0x560e00
+
     std::uint16_t unk06;
     std::uint16_t run_count;         // 0x08 checks every 42nd run
     std::uint16_t unk0a;             // 0x0a counts runs, not read here

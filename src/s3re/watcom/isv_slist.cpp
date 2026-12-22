@@ -136,11 +136,9 @@ S3RE_HOOK(0x0060b560, WCIsvSListBase_ClearAndDestroy, decltype(&WCIsvSListBase_C
 // Purpose: Destroys every link of a list (through the list's own virtual
 // "destroy link") and empties it; used by the list destructors.
 std::uint32_t __fastcall WCIsvSListBase_ClearAndDestroy(IsvSList* self, void* /*edx*/) {
-    using Next = SLink*(__fastcall*)(IsvSList* self, void* edx, SLink* link, std::uint32_t reset);
-    const auto next = reinterpret_cast<Next>(S3RE_CODE(0x0060b400, WCIsvSListBase_Next));
-    SLink* link = next(self, nullptr, nullptr, 1);
+    SLink* link = self->Next(nullptr, 1);
     while (link != nullptr) {
-        SLink* const following = next(self, nullptr, link, 0);
+        SLink* const following = self->Next(link, 0);
         self->Virtual().DestroyLink(link);  // slot 1 (+0x04)
         link = following;
     }

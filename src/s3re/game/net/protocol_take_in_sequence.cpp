@@ -48,7 +48,7 @@ std::uint32_t __fastcall WordVectorInsertAt(::s3re::watcom::VectorBase* self, vo
 }  // namespace s3re::watcom
 namespace s3re::game {
 void NoOp();  // game/ai/ai_constant_slots.cpp
-std::uint32_t __fastcall Lobby_DwordVector_RemoveAt_60b1e0(void* self, void*,
+std::uint32_t __fastcall Lobby_DwordVector_RemoveAt_60b1e0(s3re::watcom::VectorBase* self, void*,
                                                            std::uint32_t index);  // game/net/protocol_lists.cpp
 }  // namespace s3re::game
 
@@ -121,8 +121,8 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_TakeInSequence(lobby_protocol::Pl
             taken = true;
         }
     }
-    if (self->maxReceivedAhead <= early->length) {
-        self->maxReceivedAhead = early->length;
+    if (self->record258.maxReceivedAhead <= early->length) {
+        self->record258.maxReceivedAhead = early->length;
     }
     if (taken) {
         InsertSorted(&self->pending, &id);
@@ -211,9 +211,9 @@ void Compare(test::Context& ctx, TakeInSequenceFn ours, int cases) {
 
 // Wrong: +0x270 is not updated.
 std::uint32_t __fastcall WrongTake(lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t msgid) {
-    const std::uint32_t saved = self->maxReceivedAhead;
+    const std::uint32_t saved = self->record258.maxReceivedAhead;
     const std::uint32_t result = Lobby_CPlayerProtocol_TakeInSequence(self, edx, msgid);
-    self->maxReceivedAhead = saved;
+    self->record258.maxReceivedAhead = saved;
     return result;
 }
 
