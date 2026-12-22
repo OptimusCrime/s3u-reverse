@@ -215,17 +215,10 @@ U Random(CGameData* world) {
     return world->Random();
 }
 
-// NeighbourX/Y are stdcall; the original calls them with the world in ECX
-// (unused), so they are called with that type (S3RE_CALL_AS).
-using NeighbourThisFn = U(__fastcall*)(CGameData* world, void* edx, U coordinate, U direction);
+// (The original also passes the world in ECX; NeighbourX/Y don't use it.)
+U NeighbourXOf(U x, U direction) { return S3RE_CALL(kNeighbourX, NeighbourX)(x, direction); }
 
-U NeighbourXOf(CGameData* world, U x, U direction) {
-    return S3RE_CALL_AS(kNeighbourX, NeighbourX, NeighbourThisFn)(world, nullptr, x, direction);
-}
-
-U NeighbourYOf(CGameData* world, U y, U direction) {
-    return S3RE_CALL_AS(kNeighbourY, NeighbourY, NeighbourThisFn)(world, nullptr, y, direction);
-}
+U NeighbourYOf(U y, U direction) { return S3RE_CALL(kNeighbourY, NeighbourY)(y, direction); }
 
 bool OnMap(const CGameData* world, std::int32_t x, std::int32_t y) {
     const auto size = static_cast<std::int32_t>(world->map_size);
@@ -406,8 +399,8 @@ void __fastcall CGameData_SpreadTerrainTransform(CGameData* world, void*, Terrai
         const U cy = ring[index.read].y;
         const U current = cx * kGridStride + cy;
         for (std::int32_t direction = 0; direction < kDirections; ++direction) {
-            const U nx = NeighbourXOf(world, cx, static_cast<U>(direction));
-            const U ny = NeighbourYOf(world, cy, static_cast<U>(direction));
+            const U nx = NeighbourXOf(cx, static_cast<U>(direction));
+            const U ny = NeighbourYOf(cy, static_cast<U>(direction));
             const U next = nx * kGridStride + ny;
             std::uint8_t& mark = marks[next];
             // A done neighbour that can't border this cell spoils the fill
@@ -564,9 +557,9 @@ void __fastcall CGameData_SpellCreateStones(CGameData* world, void*, U player, s
         bool blocked = !IsTransformable(world, kKindStones, tile.terrain);
         for (std::int32_t direction = 0; direction < kDirections; ++direction) {
             const auto nx =
-                static_cast<std::int32_t>(NeighbourXOf(world, static_cast<U>(tx), static_cast<U>(direction)));
+                static_cast<std::int32_t>(NeighbourXOf(static_cast<U>(tx), static_cast<U>(direction)));
             const auto ny =
-                static_cast<std::int32_t>(NeighbourYOf(world, static_cast<U>(ty), static_cast<U>(direction)));
+                static_cast<std::int32_t>(NeighbourYOf(static_cast<U>(ty), static_cast<U>(direction)));
             if (OnMap(world, nx, ny) && !IsTransformable(world, kKindStones, world->tiles[nx][ny].terrain)) {
                 blocked = true;
             }
@@ -596,8 +589,8 @@ void __fastcall CGameData_SpellCreateStones(CGameData* world, void*, U player, s
         tile.object = static_cast<std::uint8_t>(kObjectFirstStone + ((r * kStoneVariants) >> 16));
         world->BlockTile(static_cast<U>(tx), static_cast<U>(ty));
         for (std::int32_t direction = 0; direction < kDirections; ++direction) {
-            const U nx = NeighbourXOf(world, static_cast<U>(tx), static_cast<U>(direction));
-            const U ny = NeighbourYOf(world, static_cast<U>(ty), static_cast<U>(direction));
+            const U nx = NeighbourXOf(static_cast<U>(tx), static_cast<U>(direction));
+            const U ny = NeighbourYOf(static_cast<U>(ty), static_cast<U>(direction));
             world->BlockTile(nx, ny);
         }
         const U delay = EffectDelay();

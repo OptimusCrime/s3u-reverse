@@ -74,20 +74,14 @@ void Zero(T& field) {
     std::memset(&field, 0, sizeof(field));
 }
 
-// Byte 0 of every record: the "free" marker.
-template <typename Record>
-void MarkRecords(Record* records, std::size_t count, std::uint8_t marker) {
-    for (std::size_t r = 0; r < count; ++r) {
-        *reinterpret_cast<std::uint8_t*>(&records[r]) = marker;
-    }
-}
-
 // A table: its high-water mark cleared, zeroed, its records marked free.
 template <typename Mark, typename Record, std::size_t Count>
-void ResetTable(Mark& highWater, Record (&records)[Count], std::uint8_t marker) {
+void ResetTable(Mark& highWater, Record (&records)[Count], std::uint8_t Record::*mark, std::uint8_t marker) {
     highWater = 0;
     Zero(records);
-    MarkRecords(records, Count, marker);
+    for (Record& record : records) {
+        record.*mark = marker;
+    }
 }
 
 constexpr std::uint8_t kFreeRecord = 0xff;
@@ -101,19 +95,19 @@ void ResetRecordTables(CGameData* world) {
     for (layout::Timer& timer : world->timers) {
         timer.type = 0;
     }
-    ResetTable(world->settler_high_water, world->settlers, kFreeRecord);
-    ResetTable(world->building_high_water, world->buildings, kFreeRecord);
+    ResetTable(world->settler_high_water, world->settlers, &layout::Settler::owner, kFreeRecord);
+    ResetTable(world->building_high_water, world->buildings, &layout::Building::owner, kFreeRecord);
     Zero(world->walk_region_used);
-    ResetTable(world->walk_region_high_water, world->areas, kFreeRecord);
+    ResetTable(world->walk_region_high_water, world->areas, &layout::Area::player, kFreeRecord);
     world->area_high_water = 0;
     Zero(world->ids4096_used);
     world->ids4096_high_water = 0;
     Zero(world->wide_region_used);
-    ResetTable(world->wide_region_high_water, world->trades, kFreeRecord);
+    ResetTable(world->wide_region_high_water, world->trades, &layout::Trade::kind, kFreeRecord);
     world->trade_high_water = 0;
-    ResetTable(world->pile_high_water, world->piles, 0);
+    ResetTable(world->pile_high_water, world->piles, &layout::Pile::good, 0);
     Zero(world->site_cache);
-    ResetTable(world->reveal_point_high_water, world->reveal_points, 0);
+    ResetTable(world->reveal_point_high_water, world->reveal_points, &layout::RevealPoint::active, 0);
     Zero(world->warmap_a);
     Zero(world->warmap_b);
 }
