@@ -36,6 +36,7 @@
 #include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "game/framework/thread_test_parts.h"
 #include "test/difftest.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
@@ -99,7 +100,6 @@ constexpr std::uintptr_t kVectorDestroyE00 = 0x00472e00;   // ~WCBareVectorBase<
 constexpr std::uintptr_t kExecuteVectorDestroy = 0x004721c0;  // ~WCPtrSortedVector<CExecuteType> (ours)
 constexpr std::uintptr_t kDictBaseDestroy = 0x00472120;   // ~WCSkipListBase<..., CExecuteType> (ours)
 constexpr std::uintptr_t kBagDestroy = 0x00463020;        // ~CWin32WaitableBag<CWin32Waitable> (ours)
-constexpr std::uintptr_t kNetThreadBaseDestroy = 0x0046a050;  // CNetThreadBase::~CNetThreadBase (ours)
 
 constexpr std::uint32_t kHandlePart = 4;
 constexpr std::uint32_t kDeleteFlag = 1;
@@ -165,59 +165,62 @@ S3RE_HOOK(0x0046a3c0, CNetThread_Destroy, decltype(&CNetThread_Destroy), Origina
 // Purpose: destroys the network thread object: frees the queued commands
 // and records, closes the event file and logs the network statistics.
 void __fastcall CNetThread_Destroy(s3re::game::framework::CWin32Handle* handle, void*) {
-    auto* const thread = framework::ObjectOfHandle<NetThread>(handle);
-    msvc6::StoreVtableWord(thread, vtables::kCNetThread);
-    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(thread), vtables::kCNetThread_sub4);
-    DeleteExecuteTypes(thread);
-    thread->execute_types.Clear();
-    for (std::uint32_t i = 0; i < thread->outgoing.length; ++i) {
-        delete thread->outgoing[i];  // slot 0, the deleting destructor, with flags 1
+    framework::ObjectOfHandle<NetThread>(handle)->NetThread::~NetThread();
+}
+
+net::NetThread::~NetThread() noexcept(false) {
+    framework::CWin32Handle* const handlePart = this;
+    S3RE_ORIGINAL_VTABLE(this, kCNetThread);
+    S3RE_ORIGINAL_VTABLE(handlePart, kCNetThread_sub4);
+    DeleteExecuteTypes(this);
+    execute_types.Clear();
+    for (std::uint32_t i = 0; i < outgoing.length; ++i) {
+        delete outgoing[i];  // slot 0, the deleting destructor, with flags 1
     }
-    Empty(&thread->outgoing);
-    for (std::uint32_t i = 0; i < thread->pending.length; ++i) {
-        if (net::CAnnounceType* const announce = thread->pending[i]; announce != nullptr) {
+    Empty(&outgoing);
+    for (std::uint32_t i = 0; i < pending.length; ++i) {
+        if (net::CAnnounceType* const announce = pending[i]; announce != nullptr) {
             announce->FreeData();
             msvc6::GameOperatorDelete(announce);
         }
     }
-    Empty(&thread->pending);
-    for (std::uint32_t i = 0; i < thread->acknowledge_vector.length; ++i) {
-        if (net::CAcknowledgeType* const acknowledge = thread->acknowledge_vector[i]; acknowledge != nullptr) {
+    Empty(&pending);
+    for (std::uint32_t i = 0; i < acknowledge_vector.length; ++i) {
+        if (net::CAcknowledgeType* const acknowledge = acknowledge_vector[i]; acknowledge != nullptr) {
             S3RE_CALL(kAcknowledgeDelete, msvc6::ScalarDeletingDestructor_46db20)(acknowledge, nullptr,
                                                                                   kDeleteFlag);
         }
     }
-    Empty(&thread->acknowledge_vector);
-    thread->waits.waitables->ClearAndDestroy();
-    if (thread->event_file != 0) {
-        framework::DestructorOf(thread->event_file).DeletingDestructor(kDeleteFlag);
+    Empty(&acknowledge_vector);
+    waits->waitables->ClearAndDestroy();
+    if (event_file != 0) {
+        framework::DestructorOf(event_file).DeletingDestructor(kDeleteFlag);
     }
-    thread->event_file = 0;
+    event_file = 0;
     // (the counters follow each other in the order of the texts)
     GameDebugLog(texts::kNetStatistics);
     for (std::uint32_t i = 0; i < kStatCounters; ++i) {
-        S3RE_CALL(kDebugLog, Hooked_DebugLog)(kStatTexts[i]->c_str(), (&thread->packets_received)[i]);
+        S3RE_CALL(kDebugLog, Hooked_DebugLog)(kStatTexts[i]->c_str(), (&packets_received)[i]);
     }
-    thread->acknowledge_vector.vtable = kAcknowledgesVtable;
+    acknowledge_vector.vtable = kAcknowledgesVtable;
     S3RE_CALL(kVectorDestroy660, watcom::VectorDestructor_472660)(
-        &thread->acknowledge_vector, nullptr);
-    thread->pending.vtable = kAnnouncesVtable;
+        &acknowledge_vector, nullptr);
+    pending.vtable = kAnnouncesVtable;
     S3RE_CALL(kBareVectorDestroy, watcom::VectorDestructor_472bb0)(
-        &thread->pending, nullptr);
-    thread->requests_sorted.vtable = vtables::kWCPtrOrderedVector_CRequestType;
+        &pending, nullptr);
+    requests_sorted.vtable = vtables::kWCPtrOrderedVector_CRequestType;
     S3RE_CALL(kVectorDestroyE00, watcom::VectorDestructor_472e00)(
-        &thread->requests_sorted, nullptr);
-    thread->outgoing.vtable = vtables::kWCPtrOrderedVector_CRequestType;
+        &requests_sorted, nullptr);
+    outgoing.vtable = vtables::kWCPtrOrderedVector_CRequestType;
     S3RE_CALL(kVectorDestroyE00, watcom::VectorDestructor_472e00)(
-        &thread->outgoing, nullptr);
-    thread->execute_types.vtable = vtables::kWCValSkipListDict_ULongExecuteTypes;
+        &outgoing, nullptr);
+    execute_types.vtable = vtables::kWCValSkipListDict_ULongExecuteTypes;
     S3RE_CALL(kExecuteVectorDestroy, watcom::VectorDestructor_4721c0)(
-        &thread->execute_types.last.value,
+        &execute_types.last.value,
         nullptr);
     S3RE_CALL(kDictBaseDestroy, watcom::SkipListDestructor_472120)(
-        &thread->execute_types, nullptr);
-    thread->waits.Waitable_Destructor();
-    S3RE_CALL(kNetThreadBaseDestroy, CNetThreadBase_Destroy)(handle, nullptr);
+        &execute_types, nullptr);
+    waits->Waitable_Destructor();
 }
 
 #if S3RE_WITH_TESTS
@@ -297,6 +300,7 @@ void Setup(test::Rng& r, std::uint8_t* b) {
         kit::Link(b, thread + 0x94, 0x3b00);
         kit::FakeObject(b, 0x3b00);
     }
+    framework::thread_parts::MakeEmpty(reinterpret_cast<NetThread*>(b + thread));
 }
 
 int Compare(test::Context& ctx, NetThreadDestroyFn ours, int cases) {
@@ -318,7 +322,7 @@ int Compare(test::Context& ctx, NetThreadDestroyFn ours, int cases) {
         .This<kExecuteVectorDestroy, 0>()
         .This<kDictBaseDestroy, 0>()
         .This<kBagDestroy, 0>()
-        .This<kNetThreadBaseDestroy, 0>();
+        .This<framework::thread_parts::kHandleClose, 0>();
     // DebugLog runs (its pass-through); its calls are captured per run and
     // a difference is written into the buffer (compared with it).
     static std::vector<DebugLogCall> logOriginal;
@@ -343,7 +347,7 @@ int Compare(test::Context& ctx, NetThreadDestroyFn ours, int cases) {
             }
             return eax;
         },
-        0xffffffffu, &Effects);
+        0, &Effects);  // (a destructor has no result)
     return ctx.failures() - before;
 }
 

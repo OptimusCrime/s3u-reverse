@@ -2350,7 +2350,8 @@ def lt_get_link(machine, ecx, args, h):
 
 def lt_parts(rng, pool, args):
     full = THREAD_SELF_OFFSET - 4
-    fields = [(full + 0x3bc, rng.choice([0, WORLD_BASE + LT_OBJECTS]), 4), (LT_OBJECTS + 4, FAKE_VTABLE, 4),
+    fields = no_thread_parts(rng, pool, args, full) + [
+              (full + 0x3bc, rng.choice([0, WORLD_BASE + LT_OBJECTS]), 4), (LT_OBJECTS + 4, FAKE_VTABLE, 4),
               (full + 0x3a0, rng.choice([0, WORLD_BASE + LT_OBJECTS + 0x100]), 4), (LT_OBJECTS + 0x100, FAKE_VTABLE, 4),
               (LT_OBJECTS + 0x404, FAKE_VTABLE, 4),
               (full + 0x3e0 + 8, rng.choice([0, 1, rng.getrandbits(32)]), 4)]
@@ -2370,7 +2371,9 @@ SPECS += [
          callees={0x0061f18a: (4, "stdcall", "probe"), 0x0060b500: (1, "thiscall", "probe", lt_get_link),
                   0x005b7ff0: (1, "thiscall", "probe"), 0x0060b560: (0, "thiscall", "probe"),
                   0x0059f200: (0, "thiscall", "probe"), 0x0060b5a0: LIST_BASE_DESTROY,
-                  0x00610330: (0, "thiscall", "probe"), 0x005b60a0: (0, "thiscall", "probe")},
+                  # (~CObject 0x610330 runs: the original calls it for the bases too)
+                  0x0060d660: (0, "thiscall", "probe"),
+                  0x0060bf20: (0, "thiscall", "probe"), 0x006119b0: (1, "thiscall", "throw")},
          virtuals={0: 1}, exempt_blocks=(0x0053c905,), eax_mask=0),
     Spec("CLogicThread_DeletingDestroy", 0x0053c7a0, "fastcall", [thread_self, anything, below(4)],
          callees={0x0053c7d0: (0, "thiscall", "probe")}),
@@ -2885,8 +2888,8 @@ SPECS += [
 # stack byte in the original (ours: 0), left out.
 SPECS += [
     Spec("CLogicThread_Construct", 0x0053c5e0, "logicthread", [],
-         callees={0x005b5f60: (0, "thiscall", "this"), 0x0060cc70: (1, "thiscall", "this")},
-         new_fails=0.2, new_fails_size=0x30, ignore_bytes=(LOGIC_THREAD + 0x3f8,)),
+         callees={0x0060cc70: (1, "thiscall", "this")},
+         new_fails=0.2, new_fails_size=(0x14, 0x18, 0x30), ignore_bytes=(LOGIC_THREAD + 0x3f8,)),
 ]
 
 

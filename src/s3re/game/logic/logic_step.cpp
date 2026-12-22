@@ -277,7 +277,7 @@ void WaitForTick(CLogicThread* self) {
     if (g_stepCountdown == 0) {
         g_fastForwarding = 0;
         const std::uint32_t timeout = WaitTime(kWaitLogicTimer);
-        g_lastSignalled = tooling::WaitForLogicTick(reinterpret_cast<tooling::CWin32WaitableBag*>(&self->wait_set),
+        g_lastSignalled = tooling::WaitForLogicTick(reinterpret_cast<tooling::CWin32WaitableBag*>(self->wait_set.get()),
                                                     timeout, kThrowOnTimeout);
         return;
     }
@@ -733,11 +733,11 @@ StepOutcome RunStep(const StepCase& c, StepFn step, std::uint8_t* buffer) {
     void** lock = reinterpret_cast<void**>(objects + 0x10);
     *timer = const_cast<void**>(g_fakeWaitVtable);
     *lock = const_cast<void**>(g_fakeWaitVtable);
-    *reinterpret_cast<void**>(&thread->wait_set) = const_cast<void**>(g_fakeWaitVtable);
-    thread->timer = reinterpret_cast<framework::CTimer*>(c.timerIsWaitSet ? static_cast<void*>(&thread->wait_set)
+    *reinterpret_cast<void**>(thread->wait_set.get()) = const_cast<void**>(g_fakeWaitVtable);
+    thread->timer = reinterpret_cast<framework::CTimer*>(c.timerIsWaitSet ? static_cast<void*>(thread->wait_set.get())
                                                                           : static_cast<void*>(timer));
     thread->draw_request_event = reinterpret_cast<game::framework::CEvent*>(
-        c.requestIsWaitSet ? static_cast<void*>(&thread->wait_set) : static_cast<void*>(lock));
+        c.requestIsWaitSet ? static_cast<void*>(thread->wait_set.get()) : static_cast<void*>(lock));
     thread->toNet = reinterpret_cast<MessageQueue*>(objects + 0x20);
     for (std::uint32_t p = 0; p < 20; ++p) {
         thread->computer_players[p] =

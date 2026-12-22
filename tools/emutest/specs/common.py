@@ -23,6 +23,13 @@ S3_EXE_PATH = os.path.join(REPO_ROOT, "Settlers3Ultimate", "S3.EXE")
 Generator = Callable[..., int]
 
 
+def no_thread_parts(rng, pool, args, full=0):
+    """Presets for a DirectX::CGameThread at world offset `full` that never
+    ran and has nothing to delete: ~CGameThread and its bases, which run,
+    then only call CWin32Handle::Close (0x60bf20)."""
+    return [(full + 0x10, 0, 4), (full + 0x18, 0, 1), (full + 0x34, 0, 4), (full + 0x38, 0, 4), (full + 0x40, 0, 4)]
+
+
 def anything(rng, pool) -> int:
     """Mostly pool values, sometimes random 32-bit values."""
     if rng.random() < 0.6:

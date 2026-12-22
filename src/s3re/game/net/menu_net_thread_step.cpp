@@ -414,14 +414,18 @@ S3RE_HOOK(0x0045f4c0, MenuCNetThread_Step,decltype(&MenuCNetThread_Step), Origin
 // join or create a session, or leave), wakes the dialogs, refreshes the
 // session lists and keeps the lobby and the joined session alive.
 std::uint32_t __fastcall MenuCNetThread_Step(menus::CNetThread* self, void*) {
-    auto& thread = *self;
+    return self->CNetThread::Step();
+}
+
+std::uint32_t menus::CNetThread::Step() {
+    auto& thread = *this;
     Locals l;
     l.shortcut.ConstructEmpty();
     l.session.ConstructEmpty();
     MakeEmpty(&l.game_name, 0);  // allocator bytes: see the header
     MakeEmpty(&l.player_name, 0);
     MakeEmpty(&l.password, 0);
-    S3RE_CALL_TOOLED(0x00463100, Hooked_CWin32WaitableBag_WaitFor, BagWaitForFn)(&thread.waits, nullptr, kWaitMs, 0);
+    S3RE_CALL_TOOLED(0x00463100, Hooked_CWin32WaitableBag_WaitFor, BagWaitForFn)(thread.waits.get(), nullptr, kWaitMs, 0);
     ReceiveSetupMessages(thread);
     const Snapshot s = TakeSnapshot(thread, l);
     if (s.error_flag == 0 && s.state != static_cast<std::int32_t>(MenuNetState::kConnected)) {

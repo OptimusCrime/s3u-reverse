@@ -42,6 +42,10 @@ struct ExecuteTypesDict : watcom::SkipListDict<ExecuteTypes> {};
 // the derived threads' constructors can declare its constructor).
 #pragma pack(push, 1)
 struct NetThreadBase : framework::CGameThread {
+    NetThreadBase();                             // 0x46a000
+    ~NetThreadBase() noexcept(false) override;   // 0x46a050; the handle part's slot 0: 0x46a020
+    void OnStart() override;                     // slot 4: 0x46a090
+
     NetSession* session;         // +0x44 the net session (CConsoleThread +0x9c)
     s3re::game::MessageQueue* to_net_queue;    // +0x48 logic -> net messages
     s3re::game::MessageQueue* from_net_queue;  // +0x4c net -> logic messages
@@ -55,6 +59,12 @@ static_assert(offsetof(NetThreadBase, game_counter) == 0x50);
 // CNetThreadBase: +0x44 the session, +0x48 logic -> net messages (+0x24
 // the queue's count), +0x4c net -> logic messages, +0x50 the game counter.
 struct NetThread : NetThreadBase {
+    NetThread();                             // 0x46a0d0
+    ~NetThread() noexcept(false) override;   // 0x46a3c0; the handle part's slot 0: 0x46a390
+    void OnStart() override;                 // slot 4: 0x46a710
+    void OnExit() override;                  // slot 6: 0x46ab00
+    std::uint32_t Step() override;           // slot 9: 0x46ab50
+
     std::uint32_t packets_received;  // +0x54 packets accepted from players
     std::uint32_t bytes_received;   // +0x58 their bytes
     std::uint32_t bytes_sent;       // +0x5c
@@ -83,7 +93,7 @@ struct NetThread : NetThreadBase {
                                     //       PostStatus sends 0 / 0 (was status_zero)
     std::uint8_t unk0a5[3];
     std::uint32_t host_index;       // +0xa8 the host's index (-1: none); PostStatus reports it (was status_player)
-    framework::CWaitableBag waits;  // +0xac what Step waits for
+    msvc6::ObjectBytes<framework::CWaitableBag> waits;  // +0xac what Step waits for
     ExecuteTypesDict execute_types;  // +0xc8 the commands per ExecuteStep (last.key at +0x140: the key it is searched
                                      //       with)
     watcom::PointerVector<CRequestType> outgoing;  // +0x160 CRequestType*: requests to send, our announces not seen back yet
@@ -135,14 +145,12 @@ struct NetThread : NetThreadBase {
     void InitCrcTable();
     void MarkPlayerAndUpdate(const std::uint8_t* packet);
     std::uint32_t MinActivePlayerStep();
-    void OnExit();
     void OnMaxExecuteTo(const s3re::game::net::MaxExecuteToMessage* message, std::uint32_t player);
     void OnNetAcknowledge(const std::uint8_t* message, std::uint32_t player);
     void OnNetCurrentStep(const s3re::game::net::CurrentStepMessage* message, std::uint32_t player);
     void OnNetExecuteTo(const s3re::game::net::ExecuteToMessage* message);
     void OnNetNewHost(const s3re::game::net::NewHostMessage* arg2, std::uint32_t player);
     void OnPingTimeReceived(std::uint32_t player, std::uint32_t ping);
-    void OnStart();
     void PassToLogic(const std::uint8_t* packet, std::uint32_t arg3);
     void PlayEventsFromFile();
     void PostStatus(const s3re::game::net::PingInfoMessage* message);
@@ -152,7 +160,6 @@ struct NetThread : NetThreadBase {
     void ReportSilentPlayers();
     void SendStepMessages();
     void SetTimesFromPing();
-    std::uint32_t Step();
     void UpdatePlayerPresence();
     // </generated methods>
 };

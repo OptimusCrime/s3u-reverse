@@ -83,7 +83,7 @@ using DescribeFn = msvc6::String*(__fastcall*)(void* self, void* edx, msvc6::Str
 using DeleteFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t flags);
 
 // The try block (0x42c3ba..0x42c3fa).
-void Start(CDrawThread* self) {
+void StartDrawing(CDrawThread* self) {
     reinterpret_cast<MemberFn>(self->no_drawer != 0 ? kGameThreadOnStart : kGameDrawThreadOnStart)(self, nullptr);
     framework::AppMessagedThread()->Post(kMessageThreadStarted, self->start_wparam, 0);
     self->SignalFrameDone();
@@ -190,11 +190,15 @@ using OnStartFn = void(__fastcall*)(gfx::CDrawThread* self, void* edx);
 // first frame; a lost exclusive mode or an inactive application is logged
 // and tolerated.
 void __fastcall CDrawThread_OnStart(gfx::CDrawThread* self, void* /*edx*/) {
+    self->CDrawThread::OnStart();
+}
+
+void gfx::CDrawThread::OnStart() {
     Catch caught;
     msvc6::SavedException saved;
     saved.saved = false;
     __try {
-        Start(self);
+        StartDrawing(this);
     } __except (StartFilter(GetExceptionInformation(), &caught, &saved)) {
         HandleStartException(caught, &saved);
     }
@@ -359,7 +363,7 @@ bool Compare(test::Context& ctx, OnStartFn ours, int cases) {
 // Wrong: a lost exclusive mode is rethrown like any DirectDraw error.
 void __fastcall WrongOnStart(gfx::CDrawThread* self, void*) {
     __try {
-        Start(static_cast<CDrawThread*>(self));
+        StartDrawing(static_cast<CDrawThread*>(self));
     } __except (EXCEPTION_CONTINUE_SEARCH) {
     }
 }
@@ -384,7 +388,7 @@ void __fastcall WrongOnStartLogFirst(gfx::CDrawThread* self, void*) {
     msvc6::SavedException saved;
     saved.saved = false;
     __try {
-        Start(static_cast<CDrawThread*>(self));
+        StartDrawing(static_cast<CDrawThread*>(self));
     } __except (LogWin32First(GetExceptionInformation(), &caught, &saved)) {
         HandleStartException(caught, &saved);
     }

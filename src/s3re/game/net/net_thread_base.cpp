@@ -35,6 +35,7 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
+#include "game/framework/thread_test_parts.h"
 #include "test/difftest.h"
 
 #include <cstddef>
@@ -54,8 +55,6 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uintptr_t kGameThreadConstruct = 0x005b5f60;  // DirectX::CGameThread::CGameThread (ours)
-constexpr std::uintptr_t kGameThreadDestroy = 0x005b60a0;    // DirectX::CGameThread::~CGameThread (ours; +4 part)
 constexpr std::uintptr_t kGameThreadOnStart = 0x005b6160;    // DirectX::CGameThread::OnStart (ours)
 constexpr std::uintptr_t kSetPriority = 0x0060e9d0;          // Win32::CThread::SetPriority (ours)
 constexpr std::uintptr_t kPostThreadMessage = 0x0060f480;    // Win32::CMessagedThread::PostThreadMessage (ours)
@@ -73,24 +72,34 @@ std::uintptr_t Address(net::NetThreadBase* p) {
 }
 #endif  // S3RE_WITH_TESTS
 
-void SetVtables(NetThreadBase* self) {
-    msvc6::StoreVtableWord(self, vtables::kCNetThreadBase);
-    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(self), vtables::kCNetThreadBase_sub4);
-}
+// CNetThreadBase as its hooked constructor builds it: with the class's own
+// vtable (Step is pure), so this class's isn't stored.
+struct __declspec(novtable) NetThreadBasePart : NetThreadBase {
+    std::uint32_t Step() override { return 0; }
+};
 
 }  // namespace
 
 // Purpose: Builds the common part of the in-game network threads.
 NetThreadBase* __fastcall CNetThreadBase_Construct(NetThreadBase* self, void*) {
-    static_cast<framework::CGameThread*>(self)->Construct();
-    SetVtables(self);
-    return self;
+    return ::new (self) NetThreadBasePart;
+}
+
+net::NetThreadBase::NetThreadBase() {
+    framework::CWin32Handle* const handlePart = this;
+    S3RE_ORIGINAL_VTABLE(this, kCNetThreadBase);
+    S3RE_ORIGINAL_VTABLE(handlePart, kCNetThreadBase_sub4);
 }
 
 // Purpose: Tears down the common part of the in-game network threads.
 void __fastcall CNetThreadBase_Destroy(s3re::game::framework::CWin32Handle* part, void*) {
-    SetVtables(framework::ObjectOfHandle<NetThreadBase>(part));
-    S3RE_CALL(kGameThreadDestroy, DirectX_CGameThread_Destroy)(part, nullptr);
+    framework::ObjectOfHandle<NetThreadBase>(part)->NetThreadBase::~NetThreadBase();
+}
+
+net::NetThreadBase::~NetThreadBase() noexcept(false) {
+    framework::CWin32Handle* const handlePart = this;
+    S3RE_ORIGINAL_VTABLE(this, kCNetThreadBase);
+    S3RE_ORIGINAL_VTABLE(handlePart, kCNetThreadBase_sub4);
 }
 
 // Purpose: Destroys a network thread and frees it if asked to.
@@ -117,9 +126,13 @@ void __fastcall CNetThreadBase_SetConnections(NetThreadBase* self, void*, net::N
 // Purpose: The network thread's start-up: raises its priority and tells the
 // application's message thread that it runs.
 void __fastcall CNetThreadBase_OnStart(NetThreadBase* self, void*) {
-    S3RE_CALL(0x005b6160, DirectX_CGameThread_OnStart)(self, nullptr);
-    self->SetPriority(kNetThreadPriority);
-    framework::AppMessagedThread()->Post(kMessageThreadStarted, self->game_counter, 0);
+    self->NetThreadBase::OnStart();
+}
+
+void net::NetThreadBase::OnStart() {
+    S3RE_CALL(0x005b6160, DirectX_CGameThread_OnStart)(this, nullptr);
+    SetPriority(kNetThreadPriority);
+    framework::AppMessagedThread()->Post(kMessageThreadStarted, game_counter, 0);
     GameDebugLog(texts::kNetThreadInitDone);
 }
 
@@ -175,8 +188,11 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     framework::CApplication* const savedApp = g_app.get();
     {
         kit::Stubs stubs;
-        stubs.This<kGameThreadConstruct, 0>()
-            .This<kGameThreadDestroy, 0>()
+        stubs.This<framework::thread_parts::kEventConstruct, 0>()
+            .This<framework::thread_parts::kEventCreate, 4>()
+            .This<framework::thread_parts::kSectionConstruct, 0>()
+            .This<framework::thread_parts::kHandleClose, 0>()
+            .Cdecl<msvc6::kOperatorNew, 1>()
             .This<kGameThreadOnStart, 0>()
             .This<kSetPriority, 1>()
             .This<kPostThreadMessage, 3>()
@@ -191,9 +207,11 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
                 return static_cast<std::uint32_t>(Address(ours.construct(Thread(base), nullptr)));
             });
         kit::Compare(
-            ctx, "Destroy", cases, NoSetup,
+            ctx, "Destroy", cases,
+            [](test::Rng&, std::uint8_t* b) { framework::thread_parts::MakeEmpty(reinterpret_cast<NetThreadBase*>(b + kThis)); },
             [&](std::uintptr_t base, test::Rng&) { return original.destroy(base + kThis + kHandlePart, nullptr); },
-            [&](std::uintptr_t base, test::Rng&) { return ours.destroy(base + kThis + kHandlePart, nullptr); });
+            [&](std::uintptr_t base, test::Rng&) { return ours.destroy(base + kThis + kHandlePart, nullptr); },
+            0);  // (a destructor has no result)
         kit::Compare(
             ctx, "SetConnections", cases, NoSetup,
             [&](std::uintptr_t base, test::Rng& r) {

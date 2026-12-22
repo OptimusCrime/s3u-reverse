@@ -35,6 +35,7 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/slist_test_stubs.h"
+#include "game/framework/thread_test_parts.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 
@@ -74,7 +75,6 @@ namespace {
 constexpr std::uintptr_t kVectorDestructorIterator = 0x0061f18a;  // CRT `eh vector destructor iterator` (stdcall)
 S3RE_CODE_CONSTANT std::uintptr_t kMessageLineDestroy = S3RE_CODE(0x00409a50, WString_Destroy);
 S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);              // std::string::~string
-constexpr std::uintptr_t kGameThreadDestroy = 0x005b60a0;
 constexpr std::uintptr_t kLogicThreadDestroy = 0x0053c7d0;
 constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;
 
@@ -116,20 +116,21 @@ using DestroyFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 // world, the message lines, the chat input, the list of objects it waits
 // for and the status texts, then the game thread.
 void __fastcall CLogicThread_Destroy(s3re::game::framework::CWin32Handle* self, void*) {
-    auto* const thread = framework::ObjectOfHandle<CLogicThread>(self);
-    msvc6::StoreVtableWord(thread, vtables::kCLogicThread);
-    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(thread), vtables::kCLogicThread_sub4);
-    if (thread->timer != nullptr) {
-        delete thread->timer;
+    framework::ObjectOfHandle<CLogicThread>(self)->CLogicThread::~CLogicThread();
+}
+
+CLogicThread::~CLogicThread() noexcept(false) {
+    framework::CWin32Handle* const handlePart = this;
+    S3RE_ORIGINAL_VTABLE(this, kCLogicThread);
+    S3RE_ORIGINAL_VTABLE(handlePart, kCLogicThread_sub4);
+    delete timer;
+    if (world != nullptr) {
+        framework::DestructorOf(world).DeletingDestructor(1);
     }
-    if (thread->world != nullptr) {
-        framework::DestructorOf(thread->world).DeletingDestructor(1);
-    }
-    DestroyArray(thread->messages, sizeof(MessageLine), kMessageLines, kMessageLineDestroy);
-    DestroyChatText(thread->chat_text);
-    framework::DestroyWaitableBag(&thread->wait_set);
-    DestroyArray(thread->save_slot_captions, sizeof(msvc6::String), kSaveSlotCaptions, kStringDestroy);
-    S3RE_CALL(kGameThreadDestroy, DirectX_CGameThread_Destroy)(thread, nullptr);
+    DestroyArray(messages, sizeof(MessageLine), kMessageLines, kMessageLineDestroy);
+    DestroyChatText(chat_text);
+    framework::DestroyWaitableBag(wait_set.get());
+    DestroyArray(save_slot_captions, sizeof(msvc6::String), kSaveSlotCaptions, kStringDestroy);
 }
 
 // Purpose: The logic thread's deleting destructor (delete through the
@@ -153,8 +154,8 @@ S3RE_HOOK(0x0053c7a0, CLogicThread_DeletingDestroy, DeletingDestroyFn, Original_
 // Tests: random thread images in one static buffer (both runs use the same
 // addresses), with fake objects after the thread: the timer, the world and
 // two waitables have a recording vtable; the vector destructor iterator,
-// operator delete and ~CGameThread (for the deleting destructor:
-// ~CLogicThread) are recording fakes; get(0) is a stub that hands out up
+// operator delete, CWin32Handle::Close and (for the deleting destructor)
+// ~CLogicThread are recording fakes; get(0) is a stub that hands out up
 // to three links in the buffer and then empties the list; the list's slot
 // 1 (WCValListBase::base_destroy_link 0x5b7ff0, reached through the game's
 // vtable) and the other list and object calls are recording stubs.
@@ -259,7 +260,10 @@ Outcome Run(const Case& c, bool deleting, DestroyFn destroy, TestDeletingFn dele
     g_recorder = &recorder;
     test::PatchJump(kOperatorDelete, reinterpret_cast<const void*>(&FakeDelete));
     test::PatchJump(kVectorDestructorIterator, reinterpret_cast<const void*>(&FakeIterator));
-    test::PatchJump(deleting ? kLogicThreadDestroy : kGameThreadDestroy, reinterpret_cast<const void*>(&FakeBase));
+    if (deleting) {
+        test::PatchJump(kLogicThreadDestroy, reinterpret_cast<const void*>(&FakeBase));
+    }
+    framework::thread_parts::MakeEmpty(reinterpret_cast<CLogicThread*>(g_image));
     {
         test::CalleeStubs stubs;
         stubs.SetWorld(nullptr);
@@ -282,12 +286,15 @@ Outcome Run(const Case& c, bool deleting, DestroyFn destroy, TestDeletingFn dele
             return 0u;
         });
         stubs.Install<0, kObjectDestroy>();
+        stubs.Install<0, framework::thread_parts::kHandleClose>();
         stubs.Install<1, 0x005b7ff0>();  // WCValListBase::base_destroy_link (the list's slot 1)
         void* const self = g_image + 4;
-        out.eax = deleting ? deletingDestroy(self, nullptr, c.flags) : destroy(self, nullptr);
+        out.eax = deleting ? deletingDestroy(self, nullptr, c.flags) : (destroy(self, nullptr), 0u);  // (a destructor has no result)
         out.calls = stubs.Take();
     }
-    test::UnpatchJump(deleting ? kLogicThreadDestroy : kGameThreadDestroy);
+    if (deleting) {
+        test::UnpatchJump(kLogicThreadDestroy);
+    }
     test::UnpatchJump(kVectorDestructorIterator);
     test::UnpatchJump(kOperatorDelete);
     out.image.assign(g_image, g_image + kImageBytes);

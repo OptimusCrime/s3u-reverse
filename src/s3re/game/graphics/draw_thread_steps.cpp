@@ -58,6 +58,7 @@
 #include "hooks.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
+#include "game/framework/thread_test_parts.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/fake_win32.h"
@@ -92,7 +93,6 @@ std::uint32_t __fastcall CDrawer_DrawFrame(CDrawer* self, void*, DrawDataView* d
 
 namespace {
 
-constexpr std::uintptr_t kGameDrawThreadConstruct = 0x005b6530;  // DirectX::CGameDrawThread::CGameDrawThread
 constexpr std::uintptr_t kGameDrawThreadOnExit = 0x005b6670;     // DirectX::CGameDrawThread::OnExit
 constexpr std::uintptr_t kDrawDataDestroy = 0x00405a50;          // the draw data's destructor (thiscall, ret)
 constexpr std::uintptr_t kDrawerConstruct = 0x0042c820;          // CDrawer::CDrawer(thread, arg, lobby) ret 0Ch
@@ -101,8 +101,6 @@ constexpr std::uintptr_t kFetchDrawData = 0x0042c780;
 constexpr std::uintptr_t kSignalFrameDone = 0x0042c810;
 constexpr std::uintptr_t kWaitTime = 0x0040d0e0;                 // App::WaitTime (fastcall, ECX = kind)
 
-const std::uint32_t kDrawThreadVtable = vtables::kCDrawThread;
-const std::uint32_t kDrawThreadHandleVtable = vtables::kCDrawThread_sub4;
 constexpr std::uint32_t kDrawerSize = sizeof(CDrawer);  // 0x5f700
 constexpr std::uint32_t kDrawDataWaitKind = 3;      // App::WaitTime's kind for the draw data
 constexpr std::uint32_t kNoDrawerSleep = 60;        // ms per step without a drawer
@@ -190,19 +188,22 @@ S3RE_HOOK(0x0042c780, CDrawThread_FetchDrawData,decltype(&CDrawThread_FetchDrawD
 
 // Purpose: constructor of the in-game draw thread.
 s3re::game::gfx::CDrawThread* __fastcall CDrawThread_Construct(s3re::game::gfx::CDrawThread* self, void* /*edx*/) {
-    self->CGameDrawThread::Construct();
-    msvc6::StoreVtableWord(self, kDrawThreadVtable);
-    self->drawer_arg = nullptr;
-    self->shared_slot = nullptr;
-    self->draw_data = nullptr;
-    self->producer = nullptr;
-    self->frame_done = nullptr;
-    self->no_drawer = 0;
-    self->initialized = 0;
-    self->lobby = 0;
-    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(self), kDrawThreadHandleVtable);
-    self->wait_inactive = 1;
-    return self;
+    return ::new (self) CDrawThread;
+}
+
+gfx::CDrawThread::CDrawThread()
+    : drawer_arg(nullptr),
+      shared_slot(nullptr),
+      draw_data(nullptr),
+      producer(nullptr),
+      frame_done(nullptr),
+      no_drawer(0),
+      initialized(0),
+      lobby(0) {
+    framework::CWin32Handle* const handlePart = this;
+    S3RE_ORIGINAL_VTABLE(this, kCDrawThread);
+    S3RE_ORIGINAL_VTABLE(handlePart, kCDrawThread_sub4);
+    wait_inactive = 1;
 }
 
 // Purpose: hands the draw thread the objects it shares with the logic
@@ -223,42 +224,54 @@ std::uint32_t __fastcall CDrawThread_Setup(gfx::CDrawThread* self, void* /*edx*/
 // Purpose: the draw thread's shutdown: frees its draw data, then the
 // framework part's shutdown (the drawer).
 void __fastcall CDrawThread_OnExit(gfx::CDrawThread* self, void* /*edx*/) {
-    void* const data = self->draw_data;
+    self->CDrawThread::OnExit();
+}
+
+void gfx::CDrawThread::OnExit() {
+    void* const data = draw_data;
     if (data != nullptr) {
         S3RE_CALL(kDrawDataDestroy, DrawData_Destroy)(static_cast<DrawDataView*>(data), nullptr);
         msvc6::GameOperatorDelete(data);
     }
-    self->draw_data = nullptr;
-    S3RE_CALL(0x005b6670, DirectX_CGameDrawThread_OnExit)(self, nullptr);
+    draw_data = nullptr;
+    S3RE_CALL(0x005b6670, DirectX_CGameDrawThread_OnExit)(this, nullptr);
 }
 
 // Purpose: creates the thread's drawer (the in-game CDrawer).
 framework::CGameDrawer* __fastcall CDrawThread_CreateDrawer(gfx::CDrawThread* self, void* /*edx*/) {
+    return self->CDrawThread::CreateDrawer();
+}
+
+framework::CGameDrawer* gfx::CDrawThread::CreateDrawer() {
     void* const block = msvc6::GameOperatorNew(kDrawerSize);
     if (block == nullptr) {
-        self->drawer = nullptr;
+        drawer = nullptr;
         return nullptr;
     }
-    self->drawer = static_cast<framework::CGameDrawer*>(ConstructDrawer(block, self));
-    return self->drawer;
+    drawer = static_cast<framework::CGameDrawer*>(ConstructDrawer(block, this));
+    return drawer;
 }
 
 // Purpose: one frame of the draw thread: takes the newest draw data and
 // draws it (or, without a drawer, only takes it).
 std::uint32_t __fastcall CDrawThread_Draw(gfx::CDrawThread* self, void* /*edx*/, std::uint32_t fullRedraw) {
-    if (self->initialized == 0) {
-        self->OnStart();
+    return self->CDrawThread::Draw(fullRedraw);
+}
+
+std::uint32_t gfx::CDrawThread::Draw(std::uint32_t fullRedraw) {
+    if (initialized == 0) {
+        OnStart();
     }
-    if (self->no_drawer != 0) {
-        self->FetchDrawData();
-        self->SignalFrameDone();
+    if (no_drawer != 0) {
+        FetchDrawData();
+        SignalFrameDone();
         g_importSleep.get()(kNoDrawerSleep);
         return 0;
     }
-    self->FetchDrawData();
-    if (self->draw_data != nullptr) {
-        return static_cast<CDrawer *>(self->drawer)
-            ->DrawFrame(static_cast<DrawDataView*>(self->draw_data), fullRedraw);
+    FetchDrawData();
+    if (draw_data != nullptr) {
+        return static_cast<CDrawer *>(drawer)
+            ->DrawFrame(static_cast<DrawDataView*>(draw_data), fullRedraw);
     }
     LogNoDrawData();
     return 0;
@@ -440,7 +453,10 @@ Outcome Run(const Case& c, Target target, const Functions& f) {
         test::CalleeStubs stubs;
         stubs.SetWorld(reinterpret_cast<CGameData*>(&fx));
         auto value = [&](CGameData*, std::uint32_t, const std::uint32_t*) { return script.rng.Next32(); };
-        stubs.Install<0, kGameDrawThreadConstruct>(value);
+        auto self = [&](CGameData*, std::uint32_t object, const std::uint32_t*) { return object + script.base; };
+        stubs.Install<0, framework::thread_parts::kEventConstruct>(self);
+        stubs.Install<4, framework::thread_parts::kEventCreate>(value);
+        stubs.Install<0, framework::thread_parts::kSectionConstruct>(self);
         stubs.Install<0, kGameDrawThreadOnExit>(value);
         stubs.Install<0, kDrawDataDestroy>(value);
         stubs.Install<3, kDrawerConstruct>([&](CGameData*, std::uint32_t self, const std::uint32_t*) {
@@ -468,6 +484,18 @@ Outcome Run(const Case& c, Target target, const Functions& f) {
     }
     test::UnpatchBytes(g_importInterlockedExchange.address());
     test::UnpatchBytes(g_importSleep.address());
+    if (target == Target::Construct) {  // CGameThread's event and section: heap blocks, other ones each run
+        for (test::StubCall& call : out.calls) {
+            const std::uint32_t object = call.self + script.base;
+            call.self = object == reinterpret_cast<std::uint32_t>(fx.thread->event)     ? 0xe0e0
+                        : object == reinterpret_cast<std::uint32_t>(fx.thread->section) ? 0xc5c5
+                                                                                        : call.self;
+        }
+        msvc6::GameOperatorDelete(fx.thread->event);
+        msvc6::GameOperatorDelete(fx.thread->section);
+        fx.thread->event = nullptr;
+        fx.thread->section = nullptr;
+    }
     for (test::StubCall& call : out.calls) {
         if (call.callee == kDrawerConstruct) {
             call.self = kBlockTag;

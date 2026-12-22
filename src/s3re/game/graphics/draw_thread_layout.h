@@ -14,6 +14,12 @@ namespace s3re::game::gfx {
 
 #pragma pack(push, 1)
 struct CDrawThread : framework::CGameDrawThread {
+    CDrawThread();                                            // 0x42c2d0
+    void OnStart() override;                                  // slot 4: 0x42c390
+    void OnExit() override;                                   // slot 6: 0x42c670
+    framework::CGameDrawer* CreateDrawer() override;          // slot 12: 0x42c6a0
+    std::uint32_t Draw(std::uint32_t fullRedraw) override;    // slot 13: 0x42c710
+
     framework::CDirectDraw* drawer_arg;  // +0x54 a CDirectDraw for the drawer (CDrawer::CDrawer passes it to CGameDrawer)
     volatile std::int32_t* shared_slot;  // +0x58 where the logic thread puts the next draw data
     void* draw_data;                     // +0x5c the draw data being drawn
@@ -27,11 +33,7 @@ struct CDrawThread : framework::CGameDrawThread {
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::gfx::CDrawThread* Construct();
-    s3re::game::framework::CGameDrawer* CreateDrawer();
-    std::uint32_t Draw(std::uint32_t fullRedraw);
     void FetchDrawData();
-    void OnExit();
-    void OnStart();
     std::uint32_t Setup(void* slot, s3re::game::framework::CEvent* producer, s3re::game::framework::CEvent* frameDone, s3re::game::framework::CDirectDraw* drawerArg, std::uint32_t noDrawer, std::uint32_t startWParam, std::uint32_t lobby);
     void SignalFrameDone();
     // </generated methods>

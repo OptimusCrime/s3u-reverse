@@ -541,6 +541,9 @@ NOT_METHODS = {"AI_Army_CheckGroupTargets", "CLogicThread_Destroy", "CNetThread_
                "DirectX_CGameThread_OnActivate", "DirectX_CGameDrawThread_OnStart", "DirectX_CGameDrawThread_OnExit",
                "DirectX_CGameDrawThread_Step", "DirectX_CGameDrawThread_OnActivate",
                "DirectX_CGameDrawThread_StartWithWindow",
+               "CLogicThread_OnStart", "CLogicThread_OnExit", "CNetThread_OnStart", "CNetThread_OnExit", "CNetThread_Step",
+               "MenuCNetThread_OnStart", "MenuCNetThread_OnExit", "MenuCNetThread_Step",
+               "CDrawThread_OnStart", "CDrawThread_OnExit", "CDrawThread_CreateDrawer", "CDrawThread_Draw",
                # and constructors and destructors
                "BLACK_BOARD_NOTE_Construct", "BLACK_BOARD_NOTE_Destroy", "BLACK_BOARD_NOTE_DeletingDestroy"}
 # The controls' and dialogs' functions whose `self` is the place of their

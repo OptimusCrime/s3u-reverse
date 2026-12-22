@@ -2351,7 +2351,8 @@ def dts_fetch_effect(machine, ecx, args, h):
 
 
 SPECS += [
-    Spec("CDrawThread_Construct", 0x0042c2d0, "thiscall", [], callees={0x005b6530: (0, "thiscall", "this")}),
+    Spec("CDrawThread_Construct", 0x0042c2d0, "thiscall", [], new_fails=0.3, new_fails_size=(0x14, 0x18),
+         callees={0x00610960: (1, "thiscall", "throw")}),  # (with CGameThread's constructor)
     Spec("CDrawThread_Setup", 0x0042c350, "thiscall", [anything] * 7),
     Spec("CDrawThread_OnExit", 0x0042c670, "thiscall", [], presets=dts_thread,
          callees={0x00405a50: (0, "thiscall", "probe"), 0x005b6670: (0, "thiscall", "probe")}),

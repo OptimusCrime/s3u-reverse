@@ -46,6 +46,12 @@ static_assert(offsetof(MessageQueue, event) == 0x28);
 static_assert(offsetof(MessageQueue, peak) == 0x30);
 
 struct CLogicThread : framework::CGameThread {
+    CLogicThread();                             // 0x53c5e0
+    ~CLogicThread() noexcept(false) override;   // 0x53c7d0; the handle part's slot 0: 0x53c7a0
+    void OnStart() override;                    // slot 4: 0x53c9e0
+    void OnExit() override;                     // slot 6: 0x53dab0
+    std::uint32_t Step() override;              // slot 9: 0x53db30
+
     std::int32_t mouse_x;              // +0x044 the mouse position (screen pixels), set by ProcessEvents' MouseMove events;
                                        //        Step sets both to 1 once FinishInitialising ran (start_state 1)
     std::int32_t mouse_y;              // +0x048
@@ -113,7 +119,7 @@ struct CLogicThread : framework::CGameThread {
     DrawDataView* draw_data;   // +0x3d0 the draw-data buffer being filled (DrawData, 0xc7720 bytes)
     framework::CEvent* draw_event;          // +0x3d4 event set when new draw data was published
     framework::CEvent* draw_request_event;  // +0x3d8 event the draw thread sets to ask for new draw data
-    framework::CWaitableBag wait_set;  // +0x3dc Step waits on it (timer, draw request)
+    msvc6::ObjectBytes<framework::CWaitableBag> wait_set;  // +0x3dc Step waits on it (timer, draw request)
     msvc6::WString chat_text;          // +0x3f8 the chat input line (message_lines.cpp)
     std::uint8_t chat_open;            // +0x408 1 while the chat input is open (Enter opens and sends it)
     std::uint8_t unk409[3];
@@ -162,8 +168,6 @@ struct CLogicThread : framework::CGameThread {
     std::uint32_t GoodsPriorityPosition(std::uint32_t area, std::uint32_t good);
     bool IsBuildingNear(std::uint32_t x, std::uint32_t y, std::uint32_t radius, std::uint32_t type, std::int32_t player);
     void LoadSaveGame(s3re::game::fileformats::CMapFile* file);
-    void OnExit();
-    void OnStart();
     void PlayNextMusicTrack();
     void PollLobbyChat();
     void PollLobbyStatus();

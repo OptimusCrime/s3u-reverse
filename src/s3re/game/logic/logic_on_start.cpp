@@ -590,8 +590,8 @@ void StartTimers(CLogicThread* self) {
     self->SetPriority(1);
     S3RE_CALL(kTimerCreate, Win32_CTimer_Create)(self->timer, nullptr, 0, 0, 0);
     S3RE_CALL(kTimerStartPeriodic, Win32_CTimer_StartPeriodic)(self->timer, nullptr, kTimerPeriodMs);
-    framework::AppendWaitable(self->wait_set.waitables.get(), self->timer);
-    framework::AppendWaitable(self->wait_set.waitables.get(), self->draw_request_event);
+    framework::AppendWaitable(self->wait_set->waitables.get(), self->timer);
+    framework::AppendWaitable(self->wait_set->waitables.get(), self->draw_request_event);
     framework::AppMessagedThread()->Post(kAppMessageLogicStarted, self->setup_3a8, 0);
     self->caption_format = 0;
     self->caption_text = -1;
@@ -665,35 +665,39 @@ S3RE_HOOK(0x0053c9e0, CLogicThread_OnStart, OnStartFn, Original_CLogicThread_OnS
 // savegame, random map or map chosen in the menus, sets up the players and
 // computer players, starts the 64 ms tick timer and the music.
 void __fastcall CLogicThread_OnStart(CLogicThread* self, void* /*edx*/) {
+    self->CLogicThread::OnStart();
+}
+
+void CLogicThread::OnStart() {
     DirkPlayer setup;
     setup.Construct();
     framework::UndoOnUnwind(  // state 0
         [&] {
-            ResetGameState(self);
+            ResetGameState(this);
             std::uint32_t slotToPlayer[kStartSlots];
             for (std::uint32_t& player : slotToPlayer) {
                 player = kNoSlot;
             }
-            CreateWorld(self);
+            CreateWorld(this);
             fileformats::CMapFile* mapFile = Settings()->GetMapFile();
             if (static_cast<std::uint8_t>(Settings()->IsSavegame()) != 0) {
-                StartFromSavegame(self, &setup);
+                StartFromSavegame(this, &setup);
             } else {
-                StartFromMap(self, &setup, mapFile, slotToPlayer);
+                StartFromMap(this, &setup, mapFile, slotToPlayer);
             }
-            LogGameSetup(self);
-            StartTimers(self);
-            CheckCd(self);
+            LogGameSetup(this);
+            StartTimers(this);
+            CheckCd(this);
             if (static_cast<std::uint8_t>(g_config.get().Byte5F()) != 0) {
-                self->StartMusic(kAllPlaylists);
+                StartMusic(kAllPlaylists);
             } else {
-                CGameData* world = self->world;
-                self->StartMusic(world->players[world->local_player].race);
+                CGameData* world = this->world;
+                StartMusic(world->players[world->local_player].race);
             }
             if (g_worldUpdateDisabled != 0) {
-                RevealWholeMap(self);
+                RevealWholeMap(this);
             }
-            self->SendGameStatusToLobby(1);
+            SendGameStatusToLobby(1);
             GameDebugLog(texts::kLogicInitDone);
         },
         [&] { setup.Destruct(); });
