@@ -552,7 +552,7 @@ void __fastcall CSoundData_Destroy(s3re::game::sound::CSoundData* self, void* /*
     for (std::size_t file = 0; file < sound::kFiles; ++file) {
         framework::CFileMapping* const mapping = sound->mappings[file];
         if (mapping != nullptr) {
-            mapping->Virtual().DeletingDestructor(1);
+            delete mapping;
         }
     }
     DestroyDict(&sound->lastUse, vtables::kSoundUseSkipListBase);
@@ -585,7 +585,7 @@ void __fastcall CSoundData_Close(sound::CSoundData* self, void* /*edx*/) {
             if (sound->views[file] != nullptr) {
                 framework::CFileMapping* const mapping = sound->mappings[file];
                 mapping->UnmapView(sound->views[file]);
-                mapping->Virtual().Close();
+                mapping->Close();
             }
             sound->views[file] = nullptr;
             sound->tables[file] = nullptr;

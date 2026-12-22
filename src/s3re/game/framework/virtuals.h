@@ -46,7 +46,7 @@ struct ThreadVirtuals : WaitableVirtuals {
     virtual std::uint32_t Main() = 0;              // +0x14 its result is the thread's exit code
     virtual void OnExit() = 0;                     // +0x18
     virtual std::uint32_t Execute() = 0;           // +0x1c
-    virtual void HandleUnhandledException(std::uint32_t kind, const void* exception) = 0;  // +0x20
+    virtual void HandleUnhandledException(std::uint32_t kind, void* exception) = 0;  // +0x20
 };
 
 // DirectX::CGameThread.

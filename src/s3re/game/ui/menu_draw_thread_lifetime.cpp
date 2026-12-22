@@ -114,8 +114,8 @@ constexpr std::uint32_t kStateSetup = 3;         // start in the game setup (sta
 // The class's vtables (also the virtual base's through the vbptr at +0x58,
 // with its vtordisp).
 void StoreVtables(CDrawThread* self) {
-    self->vtable = vtables::kMenusCDrawThread;
-    msvc6::StoreVtableWord(&self->handle, vtables::kMenusCDrawThread_handle);
+    msvc6::StoreVtableWord(self, vtables::kMenusCDrawThread);
+    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(self), vtables::kMenusCDrawThread_handle);
     self->screen.vtable = vtables::kMenusCDrawThread_screen;
     ui::CScreenElement* const element = self->screen.Element();
     element->vtable = vtables::kMenusCDrawThread_element;
@@ -176,12 +176,12 @@ void __fastcall MenusDrawThread_Destroy(s3re::game::framework::CWin32Handle* han
     auto* const self = framework::ObjectOfHandle<CDrawThread>(handlePart);
     StoreVtables(self);
     if (framework::CTimer* const timer = self->timer; timer != nullptr) {
-        framework::DestructorOf(&timer->handle).DeletingDestructor(1);
+        delete timer;
     }
     framework::DestroyWaitableBag(&self->waits);
     watcom::DestroyInPlace(self->screen.messages.get());
     self->screen.CScreenGroup::Destroy();
-    S3RE_CALL(kGameDrawThreadDestroy, DirectX_CGameDrawThread_Destroy)(&self->handle, nullptr);
+    S3RE_CALL(kGameDrawThreadDestroy, DirectX_CGameDrawThread_Destroy)(self, nullptr);
 }
 
 using ConstructFn = decltype(&MenusDrawThread_Construct);
@@ -353,7 +353,7 @@ std::uint32_t __fastcall WrongDestroy(std::uintptr_t handlePart, void*) {
     auto* const self = reinterpret_cast<CDrawThread*>(object);
     StoreVtables(self);
     if (framework::CTimer* const owned = self->timer; owned != nullptr) {
-        framework::DestructorOf(&owned->handle).DeletingDestructor(1);
+        delete owned;
     }
     Dword(object + kBagList + 8) = 0;
     framework::DestroyWaitableBag(&self->waits);

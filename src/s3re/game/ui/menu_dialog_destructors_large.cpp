@@ -426,7 +426,7 @@ void ReleaseNetThread(CConnectionDialog* dialog) {
             shared.requested_state <= static_cast<std::int32_t>(MenuNetState::kSessionSelected)) {
             shared.requested_state = static_cast<std::int32_t>(MenuNetState::kIdle);
         }
-        void* const handle = dialog->shared->net_to_event->handle.handle;
+        void* const handle = dialog->shared->net_to_event->handle;
         if (g_importPulseEvent.get()(handle) == 0) {
             ThrowPulseEventError();
         }

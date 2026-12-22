@@ -159,8 +159,8 @@ s3re::game::net::NetThread* __fastcall CNetThread_Construct(net::NetThread* thre
     thread->new_host_time = 0;
     thread->last_overdue = Now();
     thread->last_status = 0;
-    thread->vtable = vtables::kCNetThread;
-    msvc6::StoreVtableWord(&thread->handle, vtables::kCNetThread_sub4);
+    msvc6::StoreVtableWord(thread, vtables::kCNetThread);
+    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(thread), vtables::kCNetThread_sub4);
     thread->execute_types.unk04 = kVectorGrow;
     thread->outgoing.unk04 = kVectorGrow;
     thread->pending.unk04 = kVectorGrow;

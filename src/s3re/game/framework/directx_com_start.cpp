@@ -97,6 +97,7 @@ std::uint32_t InitializeCom(const char* file, std::uint32_t line) {
 
 }  // namespace
 
+void __fastcall Win32_CThread_OnStart(framework::CThread* self, void* edx);  // framework/win32_app_start.cpp
 void __fastcall DirectX_CGameThread_OnStart(framework::CGameThread* self, void* edx);
 void __fastcall DirectX_CApplication_OnStart(framework::ThreadOverrideThis<framework::CDirectXApplication>* self, void* edx);
 std::uint32_t __fastcall DirectX_CApplication_SetActive(s3re::game::framework::CDirectXApplication* self, void* edx, std::uint32_t active);

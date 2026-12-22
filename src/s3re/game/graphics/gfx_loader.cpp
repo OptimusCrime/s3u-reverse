@@ -423,7 +423,7 @@ void __fastcall CGraphicsData_Destroy(s3re::game::gfx::CGraphicsData* self, void
     for (std::size_t group = 0; group < gfx::kGroups; ++group) {
         framework::CFileMapping* const mapping = gfx->mappings[group];
         if (mapping != nullptr) {
-            mapping->Virtual().DeletingDestructor(1);
+            delete mapping;
         }
     }
     msvc6::String_Destroy(&gfx->name, nullptr);

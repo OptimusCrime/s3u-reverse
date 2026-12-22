@@ -251,8 +251,8 @@ s3re::game::net::BounceThread* __fastcall CNetBounceThread_Construct(BounceThrea
     thread->event_serial = 0;
     thread->execute_step = 0;
     thread->count = 0;
-    thread->vtable = vtables::kCNetBounceThread;
-    msvc6::StoreVtableWord(&thread->handle, vtables::kCNetBounceThread_sub4);
+    msvc6::StoreVtableWord(thread, vtables::kCNetBounceThread);
+    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(thread), vtables::kCNetBounceThread_sub4);
     thread->recording = g_optionRecord.get();
     thread->playing = g_optionPlay.get();
     if (thread->recording != 0 || thread->playing != 0) {

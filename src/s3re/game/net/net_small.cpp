@@ -336,7 +336,7 @@ void __fastcall CNetThread_OnExit(net::NetThread* self, void*) {
 // Purpose: The echo thread's shutdown: finishes or closes the event file
 // like CNetThread::OnExit.
 void __fastcall CNetBounceThread_OnExit(s3re::game::net::BounceThread* self, void*) {
-    self->OnExit();
+    self->CGameThread::OnExit();
     const BounceThread* const thread = self;
     FinishEventFile(thread->recording, thread->playing, thread->event_file, thread->execute_step + kBounceHeaderExtra);
 }
@@ -646,7 +646,7 @@ menus::CFTPThread* __fastcall CFTPThread_ScalarDeletingDestructor(framework::Thr
     auto* const object = static_cast<menus::CFTPThreadObject*>(framework::ObjectFromThread(part));
     S3RE_CALL(kFtpThreadDestroy, CFTPThread_Destroy)(part, nullptr);
     S3RE_CALL(0x005befd0, Win32_CObject_Destroy)(&object->message_queue, nullptr);
-    S3RE_CALL(kThreadDestroy, Win32_CThread_Destroy)(&object->thread.handle, nullptr);
+    S3RE_CALL(kThreadDestroy, Win32_CThread_Destroy)(&object->thread, nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(object);
     }

@@ -135,7 +135,7 @@ Win32Handle* CollectHandles(CWaitableBag* bag, const char* file) {
     }
     Win32Handle* out = handles;
     while (iterator.Advance(1) != nullptr) {
-        *out++ = iterator.Current()->handle.GetHandle();
+        *out++ = iterator.Current()->GetHandle();
     }
     return handles;
 }

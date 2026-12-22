@@ -122,7 +122,7 @@ void CleanUpFailedStart(CGameDrawThread* thread) {
     if (thread->drawer != nullptr) {
         thread->drawer->Virtual().DeletingDestructor(1);
     }
-    static_cast<framework::CGameThread*>(thread)->OnExit();
+    thread->CGameThread::OnExit();
 }
 
 // 0x5b6606..0x5b662d, OnStart's try block.
@@ -225,8 +225,8 @@ s3re::game::framework::CGameDrawThread* __fastcall DirectX_CGameDrawThread_Const
     self->drawer = nullptr;
     self->window = nullptr;
     self->frames = 0;
-    self->vtable = kGameDrawThreadVtable;
-    msvc6::StoreVtableWord(&self->handle, kGameDrawThreadHandleVtable);
+    msvc6::StoreVtableWord(self, kGameDrawThreadVtable);
+    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(self), kGameDrawThreadHandleVtable);
     g_drawThread = self;
     return self;
 }
@@ -234,9 +234,9 @@ s3re::game::framework::CGameDrawThread* __fastcall DirectX_CGameDrawThread_Const
 // Purpose: destructor of the draw thread's framework part (ECX is its
 // CWin32Handle part, 4 bytes in).
 void __fastcall DirectX_CGameDrawThread_Destroy(s3re::game::framework::CWin32Handle* handle, void* /*edx*/) {
-    auto* const thread = reinterpret_cast<CGameDrawThread*>(reinterpret_cast<std::uint8_t*>(handle) - offsetof(CGameDrawThread, handle));
-    thread->vtable = kGameDrawThreadVtable;
-    msvc6::StoreVtableWord(&thread->handle, kGameDrawThreadHandleVtable);
+    auto* const thread = framework::ObjectOfHandle<CGameDrawThread>(handle);
+    msvc6::StoreVtableWord(thread, kGameDrawThreadVtable);
+    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(thread), kGameDrawThreadHandleVtable);
     g_drawThread = nullptr;
     S3RE_CALL(kGameThreadDestroy, DirectX_CGameThread_Destroy)(handle, nullptr);
 }
@@ -250,7 +250,7 @@ std::uint32_t __fastcall DirectX_CGameDrawThread_StartWithWindow(framework::CGam
 // Purpose: the draw thread's start-up: creates its drawer and initializes
 // it for the game window (on failure, cleans up and passes the error on).
 void __fastcall DirectX_CGameDrawThread_OnStart(framework::CGameDrawThread* self, void* /*edx*/) {
-    static_cast<framework::CGameThread*>(self)->OnStart();
+    self->CGameThread::OnStart();
     CreateAndInitializeDrawer(self);
 }
 
@@ -264,7 +264,7 @@ void __fastcall DirectX_CGameDrawThread_OnExit(framework::CGameDrawThread* self,
         self->drawer->Virtual().DeletingDestructor(1);
     }
     self->drawer = nullptr;
-    static_cast<framework::CGameThread*>(self)->OnExit();
+    self->CGameThread::OnExit();
 }
 
 // Purpose: one step of the draw thread: draws a frame (completely when a
@@ -409,7 +409,7 @@ std::uint32_t CallTarget(const Guarded* g) {
         case Target::Start: return g->f->start(self, nullptr);
         case Target::GameOnActivate: return g->f->gameOnActivate(self, nullptr, g->argument) & 0xff;
         case Target::Construct: return Rel(g->f->construct(self, nullptr));
-        case Target::Destroy: g->f->destroy(&self->handle, nullptr); return 0u;
+        case Target::Destroy: g->f->destroy(self, nullptr); return 0u;
         case Target::StartWithWindow:
             return g->f->startWithWindow(self, nullptr, reinterpret_cast<void*>(g->argument));
         case Target::OnStart: return (g->f->onStart(self, nullptr), 0u);
@@ -456,7 +456,7 @@ Outcome Run(const Case& c, Target target, const Functions& f) {
     drawerVtable[kDrawerSlotShutdown] = reinterpret_cast<void*>(&FakeSlot0<0x100 + kDrawerSlotShutdown>);
     static void* exceptionVtable[1] = {reinterpret_cast<void*>(&FakeExceptionDelete)};
     if (target != Target::Construct && target != Target::Destroy) {
-        fx.thread->vtable = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(threadVtable));
+        msvc6::StoreVtableWord(fx.thread.get(), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(threadVtable)));
     }
     fx.drawerVtable = drawerVtable;
     fx.exceptionVtable = exceptionVtable;
@@ -503,8 +503,8 @@ Outcome Run(const Case& c, Target target, const Functions& f) {
         }
     };
     unpoint(fx.thread->drawer);
-    if (fx.thread->vtable == static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(threadVtable))) {
-        fx.thread->vtable = 0;
+    if (msvc6::VtableWord(fx.thread.get()) == static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(threadVtable))) {
+        msvc6::StoreVtableWord(fx.thread.get(), 0);
     }
     fx.drawerVtable = nullptr;
     fx.exceptionVtable = nullptr;

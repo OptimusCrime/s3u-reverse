@@ -197,8 +197,8 @@ void* __fastcall CConsoleThread_ConstructBody(s3re::game::ConsoleThreadFields* s
     // The vtables and vtordisps (0x40450e).
     const std::int32_t* const* const vbptr = &self->CApplication::vbtable;
     self->vtable = vtables::kCConsoleThread;
-    framework::VirtualBase<framework::CThread>(vbptr, 1)->vtable = vtables::kCConsoleThread_thread;
-    msvc6::StoreVtableWord(&framework::VirtualBase<framework::CThread>(vbptr, 1)->handle, vtables::kCConsoleThread_handle);
+    msvc6::StoreVtableWord(framework::VirtualBase<framework::CThread>(vbptr, 1), vtables::kCConsoleThread_thread);
+    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(framework::VirtualBase<framework::CThread>(vbptr, 1)), vtables::kCConsoleThread_handle);
     msvc6::StoreVtableWord(framework::VirtualBase<framework::CMessageQueue>(vbptr, 2), vtables::kCConsoleThread_queue);
     framework::Vtordisp(vbptr, 1) = (*vbptr)[1] - kThreadDistance;
     framework::Vtordisp(vbptr, 2) = (*vbptr)[2] - kQueueDistance;

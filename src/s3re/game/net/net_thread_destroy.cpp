@@ -166,8 +166,8 @@ S3RE_HOOK(0x0046a3c0, CNetThread_Destroy, decltype(&CNetThread_Destroy), Origina
 // and records, closes the event file and logs the network statistics.
 void __fastcall CNetThread_Destroy(s3re::game::framework::CWin32Handle* handle, void*) {
     auto* const thread = framework::ObjectOfHandle<NetThread>(handle);
-    thread->vtable = vtables::kCNetThread;
-    msvc6::StoreVtableWord(&thread->handle, vtables::kCNetThread_sub4);
+    msvc6::StoreVtableWord(thread, vtables::kCNetThread);
+    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(thread), vtables::kCNetThread_sub4);
     DeleteExecuteTypes(thread);
     thread->execute_types.Clear();
     for (std::uint32_t i = 0; i < thread->outgoing.length; ++i) {

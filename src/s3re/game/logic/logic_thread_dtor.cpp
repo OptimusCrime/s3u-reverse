@@ -117,10 +117,10 @@ using DestroyFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 // for and the status texts, then the game thread.
 void __fastcall CLogicThread_Destroy(s3re::game::framework::CWin32Handle* self, void*) {
     auto* const thread = framework::ObjectOfHandle<CLogicThread>(self);
-    thread->vtable = vtables::kCLogicThread;
-    msvc6::StoreVtableWord(&thread->handle, vtables::kCLogicThread_sub4);
+    msvc6::StoreVtableWord(thread, vtables::kCLogicThread);
+    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(thread), vtables::kCLogicThread_sub4);
     if (thread->timer != nullptr) {
-        thread->timer->handle.Virtual().DeletingDestructor(1);
+        delete thread->timer;
     }
     if (thread->world != nullptr) {
         framework::DestructorOf(thread->world).DeletingDestructor(1);
@@ -129,7 +129,7 @@ void __fastcall CLogicThread_Destroy(s3re::game::framework::CWin32Handle* self, 
     DestroyChatText(thread->chat_text);
     framework::DestroyWaitableBag(&thread->wait_set);
     DestroyArray(thread->save_slot_captions, sizeof(msvc6::String), kSaveSlotCaptions, kStringDestroy);
-    S3RE_CALL(kGameThreadDestroy, DirectX_CGameThread_Destroy)(&thread->handle, nullptr);
+    S3RE_CALL(kGameThreadDestroy, DirectX_CGameThread_Destroy)(thread, nullptr);
 }
 
 // Purpose: The logic thread's deleting destructor (delete through the

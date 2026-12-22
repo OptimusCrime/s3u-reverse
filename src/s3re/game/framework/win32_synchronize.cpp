@@ -110,7 +110,7 @@ using HandleSetFn = std::uint32_t(__fastcall*)(void* self, void* edx, void* hand
 
 // The handle of a waitable object (its CWin32Handle part at +4).
 void* HandleOf(const framework::CWaitable* self) {
-    return self->handle.handle;
+    return self->handle;
 }
 
 // The window of a CWindowBase.
@@ -144,7 +144,7 @@ std::uint32_t KeepHandle(framework::CWaitable* self, void* handle, const GameTex
     if (handle == nullptr) {
         ThrowLastError(expression.c_str(), texts::kSynchronizeFile.c_str(), line);
     }
-    return self->handle.Set(handle, kOwned);
+    return self->Set(handle, kOwned);
 }
 
 }  // namespace
@@ -246,7 +246,11 @@ S3RE_HOOK(0x0060c060, Win32_CWin32Waitable_Wait, decltype(&Win32_CWin32Waitable_
 // throws CTimeout or returns false.
 std::uint32_t __fastcall Win32_CWin32Waitable_Wait(framework::CWaitable* self, void* /*edx*/, std::uint32_t timeout,
                                                    std::uint32_t throwOnTimeout) {
-    const std::uint32_t result = g_importWaitForSingleObject.get()(HandleOf(self), timeout);
+    return self->CWaitable::Wait(timeout, throwOnTimeout);
+}
+
+std::uint32_t framework::CWaitable::Wait(std::uint32_t timeout, std::uint32_t throwOnTimeout) {
+    const std::uint32_t result = g_importWaitForSingleObject.get()(handle, timeout);
     if (result == kWaitTimeout) {
         if ((throwOnTimeout & 0xFF) == 0) {
             return result & 0xFFFFFF00u;  // AL = false over WAIT_TIMEOUT
@@ -374,7 +378,7 @@ std::uint32_t __fastcall Win32_CThread_Start(framework::CThread* self, void* /*e
     if (handle == nullptr) {
         ThrowLastError(texts::kThreadNotNull.c_str(), texts::kClassesFile.c_str(), kLineThreadStart);
     }
-    thread->handle.Set(handle, kOwned);
+    thread->Set(handle, kOwned);
     return g_importResumeThread.get()(handle);
 }
 

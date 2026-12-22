@@ -151,7 +151,7 @@ constexpr std::uint32_t kStateJoin = 4;             // CMenuSharedData +8 (reque
 constexpr std::uint32_t kStateCreate = 5;
 constexpr std::int32_t kPollIntervalMs = 2500;
 constexpr std::uint32_t kRunningSessionPlainBytes = 0x50;  // CRunningSession: the bytes before its string
-static_assert(sizeof(menus::CFTPThread) + sizeof(std::int32_t) + offsetof(framework::CWaitable, handle) == 0xac,
+static_assert(sizeof(menus::CFTPThread) + sizeof(std::int32_t) + sizeof(framework::CWaitableRoot) == 0xac,
               "~CFTPThread's ECX: the object + 0xac");
 
 #pragma pack(push, 1)
@@ -220,8 +220,8 @@ s3re::game::menus::CNetThread* __fastcall MenuCNetThread_Construct(s3re::game::m
     thread->poll_countdown = -1;
     Now();  // (the original calls timeGetTime twice and keeps the second)
     thread->poll_time = Now();
-    thread->vtable = vtables::kMenuCNetThread;
-    msvc6::StoreVtableWord(&thread->handle, vtables::kMenuCNetThread_sub4);
+    msvc6::StoreVtableWord(thread, vtables::kMenuCNetThread);
+    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(thread), vtables::kMenuCNetThread_sub4);
     framework::CTimer* const block = framework::AllocateObject<framework::CTimer>(kTimerBytes);
     framework::CTimer* const timer =
         block != nullptr ? S3RE_CALL(kTimerConstruct, Win32_CTimer_Construct)(block, nullptr, 0) : nullptr;
@@ -237,10 +237,10 @@ s3re::game::menus::CNetThread* __fastcall MenuCNetThread_Construct(s3re::game::m
 // waits for, then the game thread).
 void __fastcall MenuCNetThread_Destroy(s3re::game::framework::CWin32Handle* self, void*) {
     menus::CNetThread* const thread = framework::ObjectOfHandle<menus::CNetThread>(self);
-    thread->vtable = vtables::kMenuCNetThread;
-    msvc6::StoreVtableWord(&thread->handle, vtables::kMenuCNetThread_sub4);
+    msvc6::StoreVtableWord(thread, vtables::kMenuCNetThread);
+    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(thread), vtables::kMenuCNetThread_sub4);
     if (thread->timer != nullptr) {
-        thread->timer->handle.Virtual().DeletingDestructor(1);
+        delete thread->timer;
     }
     framework::EraseAndFree(&thread->password);
     framework::EraseAndFree(&thread->game_name);
@@ -252,13 +252,13 @@ void __fastcall MenuCNetThread_Destroy(s3re::game::framework::CWin32Handle* self
     while (list->last != nullptr) {
         framework::CWaitable* const waitable = S3RE_CALL(kRemoveWaitable, Menu_RemoveWaitable)(list, nullptr, 0);
         if (waitable != nullptr) {
-            waitable->handle.Virtual().DeletingDestructor(1);
+            delete waitable;
         }
     }
     list->ClearAndDestroy();
     watcom::DestroyInPlace(list);
     bag->Destroy();
-    S3RE_CALL(kGameThreadDestroy, DirectX_CGameThread_Destroy)(&thread->handle, nullptr);
+    S3RE_CALL(kGameThreadDestroy, DirectX_CGameThread_Destroy)(thread, nullptr);
 }
 
 // Purpose: Starts the menu's network thread: a 500 ms timer and the objects

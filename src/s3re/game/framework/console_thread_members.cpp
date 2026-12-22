@@ -220,7 +220,7 @@ void __fastcall CConsoleThread_LeaveState(ConsoleThreadFields* self, void*) {
     }
     self->main_window = 0;
     if (self->console_queue != 0) {
-        self->console_queue->handle.Virtual().DeletingDestructor(1);
+        delete self->console_queue;
     }
     self->console_queue = 0;
     if (self->net_session != 0) {

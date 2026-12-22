@@ -56,6 +56,10 @@ SMALL_OFFSET = 0x100000   # no object is that large
 # type descriptors are the compiler's (see the docstring).
 CPP_CLASSES = {
     "Win32::CObject": ("::s3re::game::framework::CObject", "game/framework/object.h"),
+    "Win32::CThread": ("::s3re::game::framework::CThread", "game/framework/thread_layout.h"),
+    "Win32::CWaitable": ("::s3re::game::framework::CWaitableRoot", "game/framework/thread_layout.h"),
+    "Win32::CWin32Handle": ("::s3re::game::framework::CWin32Handle", "game/framework/thread_layout.h"),
+    "Win32::CWin32Waitable": ("::s3re::game::framework::CWaitable", "game/framework/thread_layout.h"),
     "CAnyBmp": ("::s3re::thirdparty::CAnyBmp", "thirdparty/paintlib_layout.h"),
     "CBmp": ("::s3re::thirdparty::CBmp", "thirdparty/paintlib_layout.h"),
     "CDataSource": ("::s3re::thirdparty::CDataSource", "thirdparty/paintlib_layout.h"),

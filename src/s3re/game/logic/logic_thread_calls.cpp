@@ -108,8 +108,8 @@ S3RE_HOOK(0x0053dab0, CLogicThread_OnExit, decltype(&CLogicThread_OnExit), Origi
 // Purpose: Whether the draw thread asked for new draw data (the request
 // is taken: the event is reset).
 std::uint32_t __fastcall CLogicThread_TakeDrawRequest(CLogicThread* self, void* /*edx*/) {
-    void* event = self->draw_request_event;
-    const auto signalled = static_cast<std::uint8_t>(static_cast<framework::CWaitable*>(event)->Virtual().Wait(0, 0));
+    framework::CEvent* const event = self->draw_request_event;
+    const auto signalled = static_cast<std::uint8_t>(event->Wait(0, 0));
     S3RE_CALL(kEventReset, Win32_CEvent_Reset)(self->draw_request_event, nullptr);
     return signalled;
 }
@@ -307,8 +307,8 @@ void __fastcall WrongOnExit(CLogicThread* self, void* edx) {
 
 // Wrong: the full EAX of the wait.
 std::uint32_t __fastcall WrongTakeDrawRequest(CLogicThread* self, void* edx) {
-    void* event = self->draw_request_event;
-    const std::uint32_t signalled = static_cast<framework::CWaitable*>(event)->Virtual().Wait(0, 0);
+    framework::CEvent* const event = self->draw_request_event;
+    const std::uint32_t signalled = event->Wait(0, 0);
     S3RE_CALL(kEventReset, Win32_CEvent_Reset)(self->draw_request_event, nullptr);
     (void)edx;
     return signalled;

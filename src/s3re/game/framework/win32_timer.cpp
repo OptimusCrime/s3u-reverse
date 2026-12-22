@@ -202,7 +202,7 @@ CTimer* __fastcall Win32_CTimer_Construct(CTimer* self, void*, std::uint32_t res
         ConstructBody(self, resolution);
     } __finally {
         if (AbnormalTermination()) {
-            S3RE_CALL(kWin32WaitableDestroy, Win32_CWin32Waitable_Destroy)(&self->handle, nullptr);
+            S3RE_CALL(kWin32WaitableDestroy, Win32_CWin32Waitable_Destroy)(self, nullptr);
         }
     }
     return self;
@@ -218,8 +218,8 @@ void ConstructBody(CTimer* self, std::uint32_t resolution) {
     self->open_waitable_timer = nullptr;
     self->set_waitable_timer = nullptr;
     self->cancel_waitable_timer = nullptr;
-    self->vtable = kTimerVtable;
-    msvc6::StoreVtableWord(&self->handle, kHandleVtable);
+    msvc6::StoreVtableWord(self, kTimerVtable);
+    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(self), kHandleVtable);
     void* const kernel = g_importGetModuleHandleA.get()(texts::kKernel32.c_str());
     if (kernel == nullptr) {
         ThrowLastError(texts::kVerifyKernelNotNull, kLineKernel);
@@ -272,15 +272,15 @@ void __fastcall Win32_CTimer_Destroy(s3re::game::framework::CWin32Handle* handle
 namespace {
 
 void DestroyBody(framework::CWin32Handle* handlePart) {
-    auto* self = reinterpret_cast<CTimer*>(reinterpret_cast<std::uint8_t*>(handlePart) - offsetof(CTimer, handle));
-    self->vtable = kTimerVtable;
-    msvc6::StoreVtableWord(&self->handle, kHandleVtable);
+    auto* self = framework::ObjectOfHandle<CTimer>(handlePart);
+    msvc6::StoreVtableWord(self, kTimerVtable);
+    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(self), kHandleVtable);
     if (self->create_waitable_timer == nullptr) {
         if (self->timer_id != 0) {
             S3RE_CALL(kTimerStop, Win32_CTimer_Stop)(self, nullptr);
         }
         if (self->event != 0) {
-            self->event->handle.Virtual().DeletingDestructor(1);
+            delete self->event;
         }
         if (self->resolution != 0) {
             const std::uint32_t result = g_importTimeEndPeriod.get()(self->resolution);
@@ -299,7 +299,7 @@ std::uint32_t __fastcall Win32_CTimer_Start(CTimer* self, void*, const std::int6
                                             std::uint32_t resume) {
     if (self->create_waitable_timer != nullptr) {
         const std::uint32_t result =
-            self->set_waitable_timer(self->handle.handle, due, period, nullptr, nullptr, resume);
+            self->set_waitable_timer(self->handle, due, period, nullptr, nullptr, resume);
         if (result == 0) {
             ThrowLastError(texts::kVerifyRes, kLineSetTimer);
         }
@@ -332,7 +332,7 @@ std::uint32_t __fastcall Win32_CTimer_Start(CTimer* self, void*, const std::int6
 std::uint32_t __fastcall Win32_CTimer_Stop(CTimer* self, void*) {
     if (self->create_waitable_timer != nullptr) {
         const std::uint32_t result =
-            self->cancel_waitable_timer(self->handle.handle);
+            self->cancel_waitable_timer(self->handle);
         if (result == 0) {
             ThrowLastError(texts::kVerifyRes, kLineCancelTimer);
         }
@@ -507,7 +507,7 @@ std::uint32_t RunCase(const Case& c, const Functions& f, std::uint8_t* image) {
     case 0:
         return AddressOf(f.construct(timer, nullptr, c.a)) - AddressOf(image);
     case 1:
-        return f.destroy(image + offsetof(CTimer, handle), nullptr);
+        return f.destroy(image + sizeof(framework::CWaitableRoot), nullptr);
     case 2:
         return f.start(timer, nullptr, &c.due, c.period, c.a);
     case 3:

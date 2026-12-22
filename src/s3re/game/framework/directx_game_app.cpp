@@ -345,7 +345,7 @@ bool WaitForThreadGuarded(ThreadIter* iterator, void** caught) {
     __try {
         framework::CGameThread* const thread = iterator->Current();
         const std::uint32_t timeout = S3RE_CALL(kGetTimeout, DirectX_GetTimeout)(kStopTimeoutKind);
-        thread->Virtual().Wait(timeout, 1);
+        thread->Wait(timeout, 1);
         return false;
     } __except (StopThreadsTimeoutFilter(GetExceptionInformation()->ExceptionRecord, caught)) {
         return true;
@@ -386,7 +386,7 @@ std::uint32_t __fastcall DirectX_CGameApp_StopThreads(s3re::game::framework::CGa
             if ((thread->state & kThreadRunning) != 0) {
                 GameDebugLog(texts::kLeavingDanglingThread);
             } else if (thread != nullptr) {
-                thread->handle.Virtual().DeletingDestructor(1);
+                delete thread;
             }
         }
         app->threads.waitables->ClearAndDestroy();

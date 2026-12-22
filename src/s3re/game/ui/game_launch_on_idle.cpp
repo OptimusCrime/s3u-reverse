@@ -350,7 +350,7 @@ void AcknowledgeError(CGameLaunchDialog* self) {
         if (shared.net_state < kStateSetup) {
             self->OnCancel(self->Element());
         }
-        void* const handle = self->shared->net_to_event->handle.handle;
+        void* const handle = self->shared->net_to_event->handle;
         String location{};
         bool built = false;
         if (g_importPulseEvent.get()(handle) == 0) {

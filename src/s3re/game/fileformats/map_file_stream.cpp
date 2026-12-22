@@ -201,7 +201,7 @@ bool GuardedGetSize(FilterState* state, std::uint32_t* size) {
 
 bool GuardedClose(FilterState* state) {
     __try {
-        state->stream->file->Virtual().Close();
+        state->stream->file->Close();
         return true;
     } __except (StreamFilter(GetExceptionInformation(), state)) {
         return false;

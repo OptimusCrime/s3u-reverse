@@ -222,6 +222,7 @@ std::uint32_t __fastcall Win32_CFile_GetSize(s3re::game::framework::CWin32Handle
 s3re::game::framework::CFileMapping* __fastcall Win32_CFileMapping_Construct(s3re::game::framework::CFileMapping* self, void* edx);
 void __fastcall Win32_CFileMapping_Destroy(s3re::game::framework::CFileMapping* self, void* edx);
 framework::CFileMapping* __fastcall Win32_CFileMapping_DeletingDestroy(s3re::game::framework::CFileMapping* self, void* edx, std::uint32_t flags);
+std::uint32_t __fastcall Win32_CWin32Handle_Close(framework::CWin32Handle* self, void* edx);  // framework/framework_helpers.cpp
 std::uint32_t __fastcall Win32_CFileMapping_Close(framework::CFileMapping* self, void* edx);
 std::uint32_t __fastcall Win32_CFileMapping_Create(framework::CFileMapping* self, void* edx, framework::CWin32Handle* file, void* security,
                                                    std::uint32_t protect, std::uint32_t sizeHigh,
@@ -339,7 +340,7 @@ S3RE_HOOK(0x0061a460, Win32_CFileMapping_Destroy, decltype(&Win32_CFileMapping_D
 void __fastcall Win32_CFileMapping_Destroy(s3re::game::framework::CFileMapping* self, void* /*edx*/) {
     CFileMapping* const mapping = self;
     msvc6::StoreVtableWord(mapping, vtables::kCFileMapping);
-    self->Close();
+    self->CFileMapping::Close();
     WCPtrOrderedVector* const views = &mapping->views;
     const std::int32_t filled = views->filled >= 0 ? 0 : views->filled;
     msvc6::GameOperatorDelete(views->data);
@@ -374,7 +375,7 @@ std::uint32_t __fastcall Win32_CFileMapping_Close(framework::CFileMapping* self,
     if (mapping->file == nullptr) {
         return 0;
     }
-    std::uint32_t result = self->CWin32Handle::Close();  // the base class's
+    std::uint32_t result = S3RE_CALL(0x0060bf20, Win32_CWin32Handle_Close)(self, nullptr);  // the base class's
     CWin32Handle* const file = mapping->file;
     if (file != nullptr) {
         result = framework::DestructorOf(file).DeletingDestructor(1);

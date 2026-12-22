@@ -144,8 +144,8 @@ void ConstructGameThreadParts(framework::CGameThread* thread) {
     thread->section = nullptr;
     thread->stop_result = 0;
     thread->com_count = 0;
-    thread->vtable = vtables::kCGameThread;
-    msvc6::StoreVtableWord(&thread->handle, vtables::kCGameThread_sub4);
+    msvc6::StoreVtableWord(thread, vtables::kCGameThread);
+    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(thread), vtables::kCGameThread_sub4);
 
     thread->event = NewObjectFreedOnUnwind<framework::CEvent>(kEventBytes, &ConstructEvent);
     if (thread->event == nullptr) {
@@ -156,7 +156,7 @@ void ConstructGameThreadParts(framework::CGameThread* thread) {
                                   [&] {
                                       // catch (...) 0x5b6053: delete the event, throw;
                                       if (thread->event != nullptr) {
-                                          thread->event->handle.Virtual().DeletingDestructor(1);
+                                          delete thread->event;
                                       }
                                   });
 }
@@ -173,7 +173,7 @@ framework::CGameThread* __fastcall DirectX_CGameThread_Construct(framework::CGam
         ConstructGameThreadParts(thread);
     } __finally {
         if (AbnormalTermination()) {  // EH state 0
-            S3RE_CALL(kThreadPartDestruct, Win32_CThread_Destroy)(&thread->handle, nullptr);
+            S3RE_CALL(kThreadPartDestruct, Win32_CThread_Destroy)(thread, nullptr);
         }
     }
     return self;
@@ -190,8 +190,8 @@ std::uint32_t __fastcall Win32_CMessagedThread_Start(s3re::game::framework::CMes
         framework::VirtualBase<framework::CThread>(&thread->vbtable, 1);
     threadPart->Start(static_cast<framework::CThread*>(parent));
     const std::uint32_t timeout = S3RE_CALL(kGetTimeout, Win32_GetTimeout)(kTimeoutStart);
-    thread->startedEvent->Virtual().Wait(timeout, 1);
-    return thread->startedEvent->handle.Virtual().Close();
+    thread->startedEvent->Wait(timeout, 1);
+    return thread->startedEvent->Close();
 }
 
 // Purpose: copies the game's executable into memory (all of it, or only

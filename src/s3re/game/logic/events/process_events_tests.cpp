@@ -79,7 +79,7 @@ struct SharedQueueObjects {
     msvc6::ObjectBytes<framework::CEvent> event{};  // its handle (+8) is signalled by Push
     SharedQueueObjects() {
         InitializeCriticalSection(&lock);
-        event->handle.handle = CreateEventA(nullptr, FALSE, FALSE, nullptr);
+        event->handle = CreateEventA(nullptr, FALSE, FALSE, nullptr);
     }
 };
 SharedQueueObjects& Shared() {
@@ -97,7 +97,7 @@ MessageQueue* At(CGameData* world, std::size_t offset) {
 void InitQueue(MessageQueue* queue, std::uint32_t* ring, std::uint32_t count) {
     std::memset(queue, 0, sizeof(MessageQueue));
     static void* const kVtable[4] = {nullptr, nullptr, nullptr, nullptr};
-    queue->vtable = reinterpret_cast<std::uint32_t>(kVtable);
+    msvc6::StoreVtableWord(queue, reinterpret_cast<std::uint32_t>(kVtable));
     queue->buffer = ring;
     queue->capacity = static_cast<std::uint32_t>(kRingDwords);
     queue->write = count;

@@ -325,7 +325,7 @@ void StartGameIfCD(CDrawThread* self, std::uint32_t cd) {
 // Purpose: Deletes the menu thread (called through its handle part).
 s3re::game::menus::CDrawThread* __fastcall MenuDrawThread_ScalarDeletingDestructor(s3re::game::framework::CWin32Handle* part, void*, std::uint32_t flags) {
     CDrawThread* const thread = framework::ObjectOfHandle<CDrawThread>(part);
-    S3RE_CALL(kDrawThreadDestroy, MenusDrawThread_Destroy)(&thread->handle, nullptr);
+    S3RE_CALL(kDrawThreadDestroy, MenusDrawThread_Destroy)(thread, nullptr);
     thread->element.Destroy();
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(thread);
@@ -343,7 +343,7 @@ void __fastcall MenuDrawThread_OnExit(menus::CDrawThread* self, void*) {
         DeleteDialog(self->current_screen);
     }
     S3RE_CALL(kDialogShutdown, Dialog_Shutdown)(self->screen.Element(), nullptr);
-    static_cast<framework::CGameDrawThread*>(self)->OnExit();
+    self->CGameDrawThread::OnExit();
     if (self->sound != nullptr) {
         framework::DestructorOf(self->sound).DeletingDestructor(1);
     }

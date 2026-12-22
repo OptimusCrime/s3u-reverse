@@ -156,16 +156,16 @@ void* __fastcall DirectX_CGameMainWindow_Construct(void* self, void* /*edx*/) {
 // Purpose: Constructor of a semaphore wrapper (no Windows object yet).
 s3re::game::framework::CWaitable* __fastcall Win32_CSemaphore_Construct(framework::CWaitable* waitable, void* /*edx*/) {
     S3RE_CALL(kWaitableConstruct, Win32_CWaitable_Construct)(waitable, nullptr, 0, 0);
-    waitable->vtable = vtables::kCSemaphore;
-    msvc6::StoreVtableWord(&waitable->handle, vtables::kCSemaphore_sub4);
+    msvc6::StoreVtableWord(waitable, vtables::kCSemaphore);
+    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(waitable), vtables::kCSemaphore_sub4);
     return waitable;
 }
 
 // Purpose: Constructor of a mutex wrapper (no Windows object yet).
 s3re::game::framework::CWaitable* __fastcall Win32_CMutex_Construct(framework::CWaitable* waitable, void* /*edx*/) {
     S3RE_CALL(kWaitableConstruct, Win32_CWaitable_Construct)(waitable, nullptr, 0, 0);
-    waitable->vtable = vtables::kCMutex;
-    msvc6::StoreVtableWord(&waitable->handle, vtables::kCMutex_sub4);
+    msvc6::StoreVtableWord(waitable, vtables::kCMutex);
+    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(waitable), vtables::kCMutex_sub4);
     return waitable;
 }
 
@@ -192,8 +192,8 @@ void __fastcall Win32_CApplication_Destroy(s3re::game::framework::ThreadThis<s3r
     framework::CApplication* const app = framework::ObjectFromThread(self);
     const std::int32_t* const* const vbptr = &app->vbtable;
     app->vtable = vtables::kCApplication;
-    framework::VirtualBase<framework::CThread>(vbptr, 1)->vtable = vtables::kCApplication_vbase;
-    msvc6::StoreVtableWord(&framework::VirtualBase<framework::CThread>(vbptr, 1)->handle, vtables::kCApplication_vbase4);
+    msvc6::StoreVtableWord(framework::VirtualBase<framework::CThread>(vbptr, 1), vtables::kCApplication_vbase);
+    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(framework::VirtualBase<framework::CThread>(vbptr, 1)), vtables::kCApplication_vbase4);
     const std::int32_t last = (*vbptr)[1];
     framework::Vtordisp(vbptr, 1) = last - 0xc;
     g_app = nullptr;

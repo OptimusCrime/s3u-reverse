@@ -73,8 +73,8 @@ std::uintptr_t Address(net::NetThreadBase* p) {
 #endif  // S3RE_WITH_TESTS
 
 void SetVtables(NetThreadBase* self) {
-    self->vtable = vtables::kCNetThreadBase;
-    msvc6::StoreVtableWord(&self->handle, vtables::kCNetThreadBase_sub4);
+    msvc6::StoreVtableWord(self, vtables::kCNetThreadBase);
+    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(self), vtables::kCNetThreadBase_sub4);
 }
 
 }  // namespace
@@ -116,7 +116,7 @@ void __fastcall CNetThreadBase_SetConnections(NetThreadBase* self, void*, net::N
 // Purpose: The network thread's start-up: raises its priority and tells the
 // application's message thread that it runs.
 void __fastcall CNetThreadBase_OnStart(NetThreadBase* self, void*) {
-    self->OnStart();
+    self->CGameThread::OnStart();
     self->SetPriority(kNetThreadPriority);
     framework::AppMessagedThread()->Post(kMessageThreadStarted, self->game_counter, 0);
     GameDebugLog(texts::kNetThreadInitDone);
@@ -230,9 +230,9 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
 
 // Wrong: the handle part's vtable not stored.
 NetThreadBase* __fastcall WrongConstruct(NetThreadBase* self, void* edx) {
-    const std::uint32_t handle = msvc6::VtableWord(&self->handle);
+    const std::uint32_t handle = msvc6::VtableWord(static_cast<framework::CWin32Handle*>(self));
     CNetThreadBase_Construct(self, edx);
-    msvc6::StoreVtableWord(&self->handle, handle);
+    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(self), handle);
     return self;
 }
 // Wrong: the queues swapped.

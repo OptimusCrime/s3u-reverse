@@ -28,7 +28,6 @@ struct ConsoleThreadFields;
 struct DirkPlayer;
 struct ListColumn;
 struct MessageQueue;
-struct Waitable;
 }  // namespace s3re::game
 
 namespace s3re::game::ai {
@@ -239,8 +238,8 @@ void __fastcall Win32_CMessageQueue_OnIdle(void*, void*);  // 0x60d720 game/fram
 void __cdecl CConsoleThread_DeletingDestructorThunk();  // 0x40a810 game/framework/forwarding_thunks.cpp
 std::uint32_t __fastcall Win32_CWin32Handle_Close(s3re::game::framework::CWin32Handle* self, void*);  // 0x60bf20 game/framework/framework_helpers.cpp
 std::uint32_t __fastcall Win32_CWin32Waitable_Wait(s3re::game::framework::CWaitable* self, void*, std::uint32_t timeout, std::uint32_t throwOnTimeout);  // 0x60c060 game/framework/win32_synchronize.cpp
-std::uint32_t __fastcall Win32_CWin32Waitable_WaitForDispatchingMessages(s3re::game::Waitable* self, void*, std::uint32_t queue, std::uint32_t timeout, std::uint32_t wakeMask);  // 0x60c2c0 game/framework/win32_waitable_wait.cpp
-std::uint32_t __fastcall Win32_CWin32Waitable_MsgWaitFor(s3re::game::Waitable* self, void*, std::uint32_t timeout, std::uint32_t wakeMask);  // 0x60c3e0 game/framework/win32_waitable_wait.cpp
+std::uint32_t __fastcall Win32_CWin32Waitable_WaitForDispatchingMessages(s3re::game::framework::CWaitable* self, void*, std::uint32_t queue, std::uint32_t timeout, std::uint32_t wakeMask);  // 0x60c2c0 game/framework/win32_waitable_wait.cpp
+std::uint32_t __fastcall Win32_CWin32Waitable_MsgWaitFor(s3re::game::framework::CWaitable* self, void*, std::uint32_t timeout, std::uint32_t wakeMask);  // 0x60c3e0 game/framework/win32_waitable_wait.cpp
 void __fastcall Win32_CWindowedApp_Start(void*, void*);  // 0x60f860 game/framework/win32_app_members.cpp
 std::uint32_t __fastcall Win32_CWindowedApp_OnException(s3re::game::framework::CThread*, void*, std::uint32_t kind, std::uint32_t exception);  // 0x60f8b0 game/framework/win32_app_start.cpp
 std::uint32_t __fastcall DirectX_CGameApp_SetActive(s3re::game::framework::CGameAppDraw* self, void*, std::uint32_t active);  // 0x5b5620 game/framework/directx_game_app.cpp

@@ -166,8 +166,8 @@ void SetStatusText(CFTPThread* ftp, std::uint8_t allocator1, std::uint8_t alloca
 // The vtables of the virtual bases, through the vbtable.
 void SetBaseVtables(CFTPThread* ftp) {
     framework::CThread* const thread = ftp->ThreadPart();
-    thread->vtable = vtables::kCFTPThread_thread;
-    msvc6::StoreVtableWord(&thread->handle, vtables::kCFTPThread_waitable);
+    msvc6::StoreVtableWord(thread, vtables::kCFTPThread_thread);
+    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(thread), vtables::kCFTPThread_waitable);
     msvc6::StoreVtableWord(ftp->QueuePart(), vtables::kCFTPThread_queue);
     framework::Vtordisp(&ftp->vbtable, 1) = ftp->vbtable[1] - kThreadBaseOffset;
 }

@@ -543,7 +543,7 @@ void CreateLandscapeSurface(Setup& s) {
 // 0x42f327..0x42f70d: VERIFY(ReleaseSemaphore(lock, 1, NULL)), with the
 // location string built through two shared copies of "".
 void ReleaseGraphicsLock(const void* textAllocation) {
-    void* const handle = g_graphicsDataLock.get()->handle.handle;
+    void* const handle = g_graphicsDataLock.get()->handle;
     if (g_importReleaseSemaphore.get()(handle, 1, nullptr) != 0) {
         return;
     }
@@ -584,7 +584,7 @@ void BuildSurfaces(Setup& s) {
             s.reopen = true;
         }
         if (s.reopen) {
-            g_graphicsDataLock.get()->Virtual().Wait(kLockTimeout, 1);
+            g_graphicsDataLock.get()->Wait(kLockTimeout, 1);
             g_gfxData.get() = nullptr;
             self->graphics->Close();
         }
@@ -602,7 +602,7 @@ void BuildSurfaces(Setup& s) {
     CreateMouseSurface(s);
     g_importPostMessageA.get()(self->window, kMessageSurfacesChanged, 0,
                                self->software_cursor != 0 ? reinterpret_cast<LPARAM>(self->mouse_surface) : 0);
-    g_mouseTypeChanged.get()->Virtual().Wait(kLockTimeout, 1);
+    g_mouseTypeChanged.get()->Wait(kLockTimeout, 1);
     self->SetMouseCursor(kCursorWait);
     self->landscape_view[1] = g_layout7dfd58.get();
     self->landscape_view[0] = g_sidebarWidth.get();

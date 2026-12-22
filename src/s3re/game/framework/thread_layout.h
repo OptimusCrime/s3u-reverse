@@ -27,14 +27,14 @@ using Win32Handle = void*;
 // Win32::CWin32Handle: a Windows handle and whether the object owns it.
 // RTTI base: Win32::CObject (re/classes.json).
 struct CWin32Handle : CObject {
-    // vtable +0x00 (CObject's)
+    CWin32Handle(Win32Handle handle, std::uint32_t owned);  // 0x60be60
+    ~CWin32Handle() noexcept(false) override;               // 0x60beb0; slot 0: 0x60be90
+    virtual std::uint32_t Close();                          // slot 1: 0x60bf20 (EAX: CloseHandle's result, else the handle)
+
     Win32Handle handle;    // +0x04
     std::uint32_t owned;   // +0x08 1: closed by Close (probably "close on destruction")
 
-    HandleVirtuals& Virtual() { return *reinterpret_cast<HandleVirtuals*>(this); }
-
     // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t Close();
     s3re::game::framework::CWin32Handle* Construct(void* handle, std::uint32_t b);
     void Destroy();
     std::uint32_t Set(void* handle, std::uint32_t owned);
@@ -69,30 +69,42 @@ struct CLock {
 };
 static_assert(sizeof(CLock) == 4);
 
-// Win32::CWin32Waitable (an object a thread can wait for): a CWin32Handle
-// sub-object at +4.
-struct CWaitable {
-    std::uint32_t vtable;  // +0x00
-    CWin32Handle handle;   // +0x04 (its vtable is the second vtable of the object)
+// Win32::CWaitable (RTTI name): the root of everything a thread can wait for.
+// (Our CWaitable is RTTI's Win32::CWin32Waitable, below.)
+struct CWaitableRoot {
+    CWaitableRoot();
+    virtual std::uint32_t Wait(std::uint32_t timeout, std::uint32_t throwOnTimeout) = 0;  // slot 0
+};
+static_assert(sizeof(CWaitableRoot) == 4);
+
+// Win32::CWin32Waitable (an object a thread can wait for): a CWaitableRoot
+// and, at +4 with a vtable of its own, the CWin32Handle waited for.
+struct CWaitable : CWaitableRoot, CWin32Handle {
+    S3RE_GAME_HEAP_OPERATORS
+    CWaitable(Win32Handle handle, std::uint32_t owned);  // 0x60bf50
+    ~CWaitable() noexcept(false) override;               // 0x60bfe0; the handle part's slot 0: 0x60bf90
+    std::uint32_t Wait(std::uint32_t timeout, std::uint32_t throwOnTimeout) override;  // slot 0: 0x60c060
+    virtual std::uint32_t WaitForDispatchingMessages(std::uint32_t queue, std::uint32_t timeout,
+                                                     std::uint32_t wakeMask);          // slot 1: 0x60c2c0
+    virtual std::uint32_t MsgWaitFor(std::uint32_t timeout, std::uint32_t wakeMask);   // slot 2: 0x60c3e0
+
     CWaitableBag* bag;     // +0x10 the objects waited for together with it, or null (owned;
                            //       ~CWin32Waitable 0x60bfe0 clears and deletes it)
 
-    WaitableVirtuals& Virtual() { return *reinterpret_cast<WaitableVirtuals*>(this); }
-
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t IsSame(void* other);
-    std::uint32_t Wait(std::uint32_t timeout, std::uint32_t throwOnTimeout);
     // </generated methods>
 };
-static_assert(offsetof(CWaitable, handle) == 0x04);
+static_assert(offsetof(CWaitable, handle) == 0x08);  // (the CWin32Handle part is at +0x04)
 static_assert(offsetof(CWaitable, bag) == 0x10);
+static_assert(sizeof(CWaitable) == 0x14);
 
 // The waitable object (a CWaitable or a class derived from it) whose
 // CWin32Handle part is `handle`: the destructors of these classes get that
 // part (+4) as their `this`.
 template <typename Object>
 Object* ObjectOfHandle(CWin32Handle* handle) {
-    return reinterpret_cast<Object*>(reinterpret_cast<std::uintptr_t>(handle) - offsetof(CWaitable, handle));
+    return &static_cast<Object&>(*handle);
 }
 
 // A Watcom list as plain memory, for a class that isn't converted yet (the
@@ -147,6 +159,15 @@ static_assert(sizeof(CEvent) == 0x14);
 
 // Win32::CThread: a CWaitable plus the thread's start parameters.
 struct CThread : CWaitable {
+    CThread(std::uint32_t a, std::uint32_t b);  // 0x60df70
+    ~CThread() noexcept(false) override;        // 0x60dff0; the handle part's slot 0: 0x60dfc0
+    virtual std::uint32_t IsMessagedThread();   // slot 3: 0x610310
+    virtual void OnStart();                     // slot 4: 0x60e5d0 (a jump to 0x610370)
+    virtual std::uint32_t Main();               // slot 5: 0x610310 (folded: returns 0); its result is the exit code
+    virtual void OnExit();                      // slot 6: 0x428720 (folded: empty)
+    virtual std::uint32_t Execute();            // slot 7: 0x60e2d0
+    virtual void HandleUnhandledException(std::uint32_t kind, void* exception);  // slot 8: 0x60e5e0
+
     std::uint32_t threadId;  // +0x14 (PostThreadMessage 0x60f480 posts to it)
     std::uint32_t state;     // +0x18 1 after construction; Execute 0x60e2d0: 5 while OnStart runs, then
                              //       (state & ~1) | 2 for Main and OnExit, 0x12 when the body has ended
@@ -154,13 +175,9 @@ struct CThread : CWaitable {
     std::uint32_t unk20;   // +0x20 second constructor argument
     CThread* unk24;   // +0x24 the parent thread (CThread::Start's argument; HandleUnhandledException tells it)
 
-    ThreadVirtuals& Virtual() { return *reinterpret_cast<ThreadVirtuals*>(this); }
-
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::framework::CThread* Construct(std::uint32_t a, std::uint32_t b);
     std::uint32_t Equal(const void* other);
-    void HandleUnhandledException(std::uint32_t kind, void* exception);
-    void OnStart();
     std::uint32_t SetPriority(std::uint32_t priority);
     std::uint32_t Start(s3re::game::framework::CThread* parameter);
     // </generated methods>
@@ -307,14 +324,14 @@ static_assert(sizeof(CGameAppDraw) == 0x44);
 struct ThreadVtordisp {
     std::int32_t threadVtordisp;  // what the vtordisp thunks subtract from `this`
 };
+// (The CThread as bytes: a base class with a vtable of its own is moved in
+// front of the bases without one.)
 template <typename Object>
-struct CompleteThreadObject : Object, ThreadVtordisp, CThread {};
+struct CompleteThreadObject : Object, ThreadVtordisp, msvc6::ObjectBytes<CThread> {};
 static_assert(sizeof(CompleteThreadObject<CMessagedThread>) == 0x34);
 static_assert(sizeof(CompleteThreadObject<CGameAppDraw>) == 0x70);
-// The CThread's place (its handle is at +4). Once CThread is a C++ virtual
-// class it must be held as bytes here, as CompleteApp holds the CMessageQueue.
-static_assert(offsetof(CompleteThreadObject<CMessagedThread>, handle) == 0x10);
-static_assert(offsetof(CompleteThreadObject<CGameAppDraw>, handle) == 0x4c);
+static_assert(offsetof(CompleteThreadObject<CMessagedThread>, bytes) == 0x0c);
+static_assert(offsetof(CompleteThreadObject<CGameAppDraw>, bytes) == 0x48);
 
 // MSVC passes these classes' own functions not the object but a place in
 // it, which lies in a complete object of exactly that class at one of its
@@ -334,11 +351,11 @@ struct ThreadOverrideThis : CThread {};
 // The CThread part of a complete object of exactly Object.
 template <typename Object>
 CThread* ThreadPartOf(Object* object) {
-    return &static_cast<CThread&>(static_cast<CompleteThreadObject<Object>&>(*object));
+    return static_cast<msvc6::ObjectBytes<CThread>&>(static_cast<CompleteThreadObject<Object>&>(*object)).get();
 }
 template <typename Object>
 ThreadThis<Object>* ThreadPlace(Object* object) {
-    return &static_cast<ThreadThis<Object>&>(ThreadPartOf(object)->handle);
+    return &static_cast<ThreadThis<Object>&>(static_cast<CWin32Handle&>(*ThreadPartOf(object)));
 }
 template <typename Object>
 ThreadOverrideThis<Object>* ThreadOverridePlace(Object* object) {
@@ -346,11 +363,12 @@ ThreadOverrideThis<Object>* ThreadOverridePlace(Object* object) {
 }
 template <typename Object>
 Object* ObjectFromThread(ThreadOverrideThis<Object>* self) {
-    return &static_cast<Object&>(static_cast<CompleteThreadObject<Object>&>(static_cast<CThread&>(*self)));
+    return &static_cast<Object&>(static_cast<CompleteThreadObject<Object>&>(msvc6::ObjectBytes<CThread>::Of(*self)));
 }
 template <typename Object>
 Object* ObjectFromThread(ThreadThis<Object>* self) {
-    return &static_cast<Object&>(static_cast<CompleteThreadObject<Object>&>(*ObjectOfHandle<CThread>(self)));
+    return &static_cast<Object&>(static_cast<CompleteThreadObject<Object>&>(
+        msvc6::ObjectBytes<CThread>::Of(*ObjectOfHandle<CThread>(self))));
 }
 
 // The virtual-base table at `address` in S3.EXE (vbtables:: holds the

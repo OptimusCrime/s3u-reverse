@@ -910,8 +910,8 @@ namespace {
 void SetGameLocalVtables(CPlayer* self) {
     framework::CGameLocalPlayer* const local = AsLocal(self);
     local->vtable = vtables::kCGameLocalPlayer;
-    local->waitable.vtable = vtables::kCGameLocalPlayer_waitable;
-    msvc6::StoreVtableWord(&local->waitable.handle, vtables::kCGameLocalPlayer_handle);
+    msvc6::StoreVtableWord(&local->waitable, vtables::kCGameLocalPlayer_waitable);
+    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(&local->waitable), vtables::kCGameLocalPlayer_handle);
 }
 
 }  // namespace

@@ -531,6 +531,10 @@ NOT_METHODS = {"AI_Army_CheckGroupTargets", "CLogicThread_Destroy", "CNetThread_
                "CConsoleThread_ScalarDeletingDestructor",
                # virtual functions of real classes, called as such
                "T_ECONOMY_AGENT_Run", "T_ECONOMY_AGENT_vf11", "T_ECONOMY_AGENT_Init",
+               # (Win32's handles, waitables and threads)
+               "Win32_CWin32Handle_Close", "Win32_CWin32Waitable_Wait",
+               "Win32_CWin32Waitable_WaitForDispatchingMessages", "Win32_CWin32Waitable_MsgWaitFor",
+               "Win32_CThread_OnStart", "Win32_CThread_Execute", "Win32_CThread_HandleUnhandledException",
                # and constructors and destructors
                "BLACK_BOARD_NOTE_Construct", "BLACK_BOARD_NOTE_Destroy", "BLACK_BOARD_NOTE_DeletingDestroy"}
 # The controls' and dialogs' functions whose `self` is the place of their

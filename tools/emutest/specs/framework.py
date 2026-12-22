@@ -1899,12 +1899,14 @@ def thread_self(rng, pool):
 
 SPECS += [
     Spec("Win32_CWin32Handle_Destroy", 0x0060beb0, "fastcall", [thread_self, anything], presets=thread_parts,
-         callees={0x0060bf20: (0, "thiscall", "probe"), 0x00610330: (0, "thiscall", "probe")}, eax_mask=0),
+         callees={0x0060bf20: (0, "thiscall", "probe")}, eax_mask=0),
     Spec("Win32_CWin32Waitable_Destroy", 0x0060bfe0, "fastcall", [thread_self, anything], presets=thread_parts,
-         callees={0x0060b560: (0, "thiscall", "probe"), 0x0060beb0: (0, "thiscall", "probe")}, virtuals={0: 1}, eax_mask=0),
+         callees={0x0060b560: (0, "thiscall", "probe"), 0x0060bf20: (0, "thiscall", "probe")}, virtuals={0: 1}, eax_mask=0),
     # EAX: ~CWin32Waitable's in the original, 0 in ours (callers ignore it).
     Spec("Win32_CThread_Destroy", 0x0060dff0, "fastcall", [thread_self, anything], presets=thread_parts,
-         eax_mask=0, callees={0x0060bfe0: (0, "thiscall", "probe"), 0x006119b0: (1, "thiscall", "throw")}),
+         eax_mask=0, virtuals={0: 1},
+         callees={0x0060b560: (0, "thiscall", "probe"), 0x0060bf20: (0, "thiscall", "probe"),
+                  0x006119b0: (1, "thiscall", "throw")}),
     Spec("Win32_CCriticalSection_Destroy", 0x0060d660, "fastcall", [thread_self, anything], eax_mask=0),
     Spec("DirectX_CGameThread_Destroy", 0x005b60a0, "fastcall", [thread_self, anything], presets=thread_parts,
          eax_mask=0, callees={0x0060d660: (0, "thiscall", "probe"), 0x0060dff0: (0, "thiscall", "probe")},

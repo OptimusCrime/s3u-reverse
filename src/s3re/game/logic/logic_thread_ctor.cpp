@@ -161,8 +161,8 @@ void ConstructRest(CLogicThread* self) {
     self->lobby_client = nullptr;
     self->game_status_sent = 0;
     self->desync_detected = 0;
-    self->vtable = vtables::kCLogicThread;
-    msvc6::StoreVtableWord(&self->handle, vtables::kCLogicThread_sub4);
+    msvc6::StoreVtableWord(self, vtables::kCLogicThread);
+    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(self), vtables::kCLogicThread_sub4);
     void* const block = msvc6::GameOperatorNew(kTimerBytes);
     framework::CTimer* timer = nullptr;
     if (block != nullptr) {
@@ -242,7 +242,7 @@ CLogicThread* __fastcall CLogicThread_Construct(CLogicThread* self, void* /*edx*
         }
     } __finally {
         if (AbnormalTermination()) {  // state 0
-            S3RE_CALL(kGameThreadDestroy, DirectX_CGameThread_Destroy)(&self->handle, nullptr);
+            S3RE_CALL(kGameThreadDestroy, DirectX_CGameThread_Destroy)(self, nullptr);
         }
     }
     return self;
@@ -474,7 +474,7 @@ CLogicThread* __fastcall WrongExtraUnwind(CLogicThread* self, void* edx) {
         result = CLogicThread_Construct(self, edx);
     } __finally {
         if (AbnormalTermination()) {
-            S3RE_CALL(kGameThreadDestroy, DirectX_CGameThread_Destroy)(&self->handle, nullptr);
+            S3RE_CALL(kGameThreadDestroy, DirectX_CGameThread_Destroy)(self, nullptr);
         }
     }
     return result;

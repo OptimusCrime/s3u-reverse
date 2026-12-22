@@ -290,7 +290,7 @@ constexpr std::uint32_t kValueFromStateOne = 15;
 
 // Deletes a waitable object (through its handle part, as the compiler does).
 void DeleteWaitable(framework::CWaitable* object) {
-    object->handle.Virtual().DeletingDestructor(1);
+    delete object;
 }
 
 }  // namespace
@@ -372,8 +372,11 @@ void __fastcall CConsoleThread_LeaveGame(ConsoleThreadFields* self, void*) {
         msvc6::GameOperatorDelete(self->object60);
     }
     self->object60 = 0;
-    self->event78.handle.Virtual().Close();
-    self->event64.handle.Virtual().Close();
+    // (through pointers: the original calls both through their vtables)
+    framework::CWaitable* const drawRequest = &self->event78;
+    framework::CWaitable* const draw = &self->event64;
+    drawRequest->Close();
+    draw->Close();
     if ((g_gameSettings->IsMultiplayer() & 0xff) != 0) {
         self->net_session->CloseSession();
     } else {
@@ -628,9 +631,9 @@ void __fastcall Win32_CWindowedApp_HandleUnhandledException(
 // application base).
 void __fastcall CConsoleThread_DestroyMembers(framework::ThreadThis<ConsoleThreadFields>* part, void*) {
     ConsoleThreadFields* const self = framework::ObjectFromThread(part);
-    S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)(&self->mutex_c0.handle, nullptr);
-    S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)(&self->event78.handle, nullptr);
-    S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)(&self->event64.handle, nullptr);
+    S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)(&self->mutex_c0, nullptr);
+    S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)(&self->event78, nullptr);
+    S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)(&self->event64, nullptr);
     S3RE_CALL(kGameAppDrawDestroy, DirectX_CGameAppDraw_Destructor)(framework::ThreadPlace<framework::CGameAppDraw>(self), nullptr);
 }
 

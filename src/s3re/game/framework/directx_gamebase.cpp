@@ -158,7 +158,7 @@ std::uint32_t __fastcall DirectX_CGameThread_Main(framework::CGameThread* self, 
         Leave(self);
         if (self->active == 0 && self->wait_inactive != 0) {
             framework::CEvent* const event = self->event;
-            event->Virtual().Wait(S3RE_CALL(kGetTimeout, DirectX_GetTimeout)(kTimeoutKind), 0);
+            event->Wait(S3RE_CALL(kGetTimeout, DirectX_GetTimeout)(kTimeoutKind), 0);
         } else {
             self->Virtual().Step();
         }

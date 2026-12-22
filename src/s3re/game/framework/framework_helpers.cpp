@@ -289,13 +289,17 @@ S3RE_HOOK(0x0060bf20, Win32_CWin32Handle_Close, decltype(&Win32_CWin32Handle_Clo
 // Purpose: Closes the Windows handle a framework object owns (events,
 // threads, files) and forgets it.
 std::uint32_t __fastcall Win32_CWin32Handle_Close(framework::CWin32Handle* self, void* /*edx*/) {
+    return self->CWin32Handle::Close();
+}
+
+std::uint32_t framework::CWin32Handle::Close() {
     // EAX: the handle itself when nothing is closed, else CloseHandle's result.
-    std::uint32_t result = reinterpret_cast<std::uint32_t>(self->handle);
-    if (self->handle != nullptr && self->owned == 1) {
-        result = static_cast<std::uint32_t>(g_importCloseHandle.get()(self->handle));
+    std::uint32_t result = reinterpret_cast<std::uint32_t>(handle);
+    if (handle != nullptr && owned == 1) {
+        result = static_cast<std::uint32_t>(g_importCloseHandle.get()(handle));
     }
-    self->handle = nullptr;
-    self->owned = 0;
+    handle = nullptr;
+    owned = 0;
     return result;
 }
 
@@ -305,15 +309,14 @@ S3RE_HOOK(0x0060df70, Win32_CThread_Construct, decltype(&Win32_CThread_Construct
 // game's logic, draw and network threads); the thread itself is started
 // later.
 s3re::game::framework::CThread* __fastcall Win32_CThread_Construct(CThread* thread, void* /*edx*/, std::uint32_t a, std::uint32_t b) {
-    Win32_CWaitable_Construct(thread, nullptr, 0, 0);
-    thread->threadId = 0;
-    thread->unk1c = a;
-    thread->state = 1;
-    thread->unk20 = b;
-    thread->unk24 = 0;
-    thread->vtable = vtables::kCThread;
-    msvc6::StoreVtableWord(&thread->handle, vtables::kCThread_sub4);
-    return thread;
+    return ::new (thread) CThread(a, b);
+}
+
+framework::CThread::CThread(std::uint32_t a, std::uint32_t b)
+    : CWaitable(nullptr, 0), threadId(0), state(1), unk1c(a), unk20(b), unk24(0) {
+    CWin32Handle* const handlePart = this;
+    S3RE_ORIGINAL_VTABLE(handlePart, kCThread_sub4);
+    S3RE_ORIGINAL_VTABLE(this, kCThread);
 }
 
 #if S3RE_WITH_TESTS

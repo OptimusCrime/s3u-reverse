@@ -200,8 +200,8 @@ void __fastcall CNetThread_OnNetNewHost(net::NetThread* self, void*, const net::
 // then the shared net thread base).
 void __fastcall CNetBounceThread_Destroy(s3re::game::framework::CWin32Handle* part, void*) {
     auto* const thread = framework::ObjectOfHandle<net::BounceThread>(part);
-    thread->vtable = vtables::kCNetBounceThread;
-    msvc6::StoreVtableWord(&thread->handle, vtables::kCNetBounceThread_sub4);
+    msvc6::StoreVtableWord(thread, vtables::kCNetBounceThread);
+    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(thread), vtables::kCNetBounceThread_sub4);
     if (thread->event_file != nullptr) {
         // Its first virtual function: the deleting destructor.
         framework::DestructorOf(thread->event_file).DeletingDestructor(1);

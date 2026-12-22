@@ -110,7 +110,7 @@ void MakeEmpty(String* s, std::uint8_t allocator) {
 
 // The inlined Win32::CEvent::Set: VERIFY(SetEvent(hHandle)).
 void SetEventVerified(const framework::CEvent* event, std::uint8_t signal) {
-    if (g_importSetEvent.get()(event->handle.handle) != 0) {
+    if (g_importSetEvent.get()(event->handle) != 0) {
         return;
     }
     String location;
@@ -216,7 +216,7 @@ struct QueueSide {
         queue = msvc6::BytesOf(image);
         queue->buffer = ring.data();
         queue->lock = reinterpret_cast<game::framework::CCriticalSection*>(&section);
-        event->handle.handle = handle;
+        event->handle = handle;
         queue->event = event.get();
         ResetEvent(handle);
     }
@@ -280,7 +280,8 @@ void CompareQueues(test::Context& ctx, PopFn pop, PushFn push, int sequences) {
             same &= S3RE_EXPECT_EQ(a.queue->count, b.queue->count);
             same &= S3RE_EXPECT_EQ(a.queue->peak, b.queue->peak);
             same &= S3RE_EXPECT_EQ(a.queue->capacity, b.queue->capacity);
-            same &= S3RE_EXPECT_MEM_EQ(&a.queue->handle, &b.queue->handle, sizeof(a.queue->handle));
+            same &= S3RE_EXPECT_EQ(a.queue->handle, b.queue->handle);
+            same &= S3RE_EXPECT_EQ(a.queue->owned, b.queue->owned);
             same &= S3RE_EXPECT_EQ(a.queue->bag, b.queue->bag);
             same &= S3RE_EXPECT(a.ring == b.ring);
             same &= S3RE_EXPECT_EQ(a.Signalled(), b.Signalled());
@@ -399,7 +400,7 @@ WaitOutcome RunWait(WaitFn fn, const MessageQueue& image, std::uint32_t timeout,
     script.rng = test::Rng(seed);
     g_waitScript = &script;
     out.queue = msvc6::BytesOf(image);
-    out.queue->vtable = reinterpret_cast<std::uint32_t>(vtable);
+    msvc6::StoreVtableWord(out.queue.get(), reinterpret_cast<std::uint32_t>(vtable));
     out.eax = fn(out.queue.get(), nullptr, timeout, flag);
     out.log = std::move(script.log);
     g_waitScript = nullptr;

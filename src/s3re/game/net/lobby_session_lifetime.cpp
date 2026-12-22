@@ -121,7 +121,7 @@ int CatchCHResult(const EXCEPTION_POINTERS* info, void** caught) {
 // The quit message and the wait for the thread's end.
 void QuitAndWait(framework::CMessagedThread* thread) {
     thread->Post(kWmQuit, 0, 0);
-    reinterpret_cast<framework::CThread*>(ThreadBase(thread))->Virtual().Wait(kStopWaitMilliseconds, 1);
+    reinterpret_cast<framework::CThread*>(ThreadBase(thread))->Wait(kStopWaitMilliseconds, 1);
 }
 
 // The members the destructor destroys after 0x5ee520, in its order: the

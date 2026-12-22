@@ -118,8 +118,8 @@ template <>
 struct CompleteApp<CMessagedThread> : CompleteThreadObject<CMessagedThread>, msvc6::ObjectBytes<CMessageQueue> {};
 static_assert(sizeof(CompleteApp<CMessagedThread>) == 0x3c);
 static_assert(sizeof(CompleteApp<CGameAppDraw>) == 0x7c);
-static_assert(offsetof(CompleteApp<CMessagedThread>, bytes) == 0x34);  // the CMessageQueue
-static_assert(offsetof(CompleteApp<CGameAppDraw>, bytes) == 0x74);
+static_assert(offsetof(CompleteApp<CMessagedThread>, msvc6::ObjectBytes<CMessageQueue>::bytes) == 0x34);  // the CMessageQueue
+static_assert(offsetof(CompleteApp<CGameAppDraw>, msvc6::ObjectBytes<CMessageQueue>::bytes) == 0x74);
 
 // The "this" of the overrides of CMessageQueue's virtual functions
 // (OnThreadMessage) in Object: its CMessageQueue part in a complete object
@@ -129,7 +129,7 @@ struct QueueOverrideThis : CMessageQueue {};
 
 template <typename Object>
 CMessageQueue* QueuePartOf(Object* object) {
-    return static_cast<CompleteApp<Object>&>(*object).get();
+    return static_cast<msvc6::ObjectBytes<CMessageQueue>&>(static_cast<CompleteApp<Object>&>(*object)).get();
 }
 template <typename Object>
 QueueOverrideThis<Object>* QueueOverridePlace(Object* object) {

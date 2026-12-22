@@ -357,7 +357,7 @@ void PulseMenus(menus::CNetThread& thread, std::uint8_t allocator) {
     const framework::CEvent* const event = thread.shared->net_from_event;
     bool built = false;
     String location;
-    if (g_importPulseEvent.get()(event->handle.handle) == 0) {
+    if (g_importPulseEvent.get()(event->handle) == 0) {
         MakeEmpty(&location, allocator);
         String text;
         MakeEmpty(&text, allocator);

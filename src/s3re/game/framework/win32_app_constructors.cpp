@@ -121,8 +121,8 @@ template <typename Object>
 void StoreVtables(Object* app, const ClassVtables& shape) {
     const std::int32_t* const* const vbptr = &app->CApplication::vbtable;
     app->vtable = shape.primary;
-    VirtualBase<framework::CThread>(vbptr, 1)->vtable = shape.thread;
-    msvc6::StoreVtableWord(&VirtualBase<framework::CThread>(vbptr, 1)->handle, shape.handle);
+    msvc6::StoreVtableWord(VirtualBase<framework::CThread>(vbptr, 1), shape.thread);
+    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(VirtualBase<framework::CThread>(vbptr, 1)), shape.handle);
     msvc6::StoreVtableWord(VirtualBase<framework::CMessageQueue>(vbptr, 2), shape.queue);
     Vtordisp(vbptr, 1) = (*vbptr)[1] - shape.threadDistance;
     Vtordisp(vbptr, 2) = (*vbptr)[2] - shape.queueDistance;
@@ -182,8 +182,8 @@ s3re::game::framework::CMessagedThread* __fastcall Win32_CMessagedThread_Constru
     }
     self->startedEvent = nullptr;
     const std::int32_t* const* const vbptr = &self->vbtable;
-    VirtualBase<framework::CThread>(vbptr, 1)->vtable = vtables::kCMessagedThread_thread;
-    msvc6::StoreVtableWord(&VirtualBase<framework::CThread>(vbptr, 1)->handle, vtables::kCMessagedThread_handle);
+    msvc6::StoreVtableWord(VirtualBase<framework::CThread>(vbptr, 1), vtables::kCMessagedThread_thread);
+    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(VirtualBase<framework::CThread>(vbptr, 1)), vtables::kCMessagedThread_handle);
     msvc6::StoreVtableWord(VirtualBase<framework::CMessageQueue>(vbptr, 2), vtables::kCMessagedThread_queue);
     Vtordisp(vbptr, 1) = (*vbptr)[1] - 0xc;
     return self;
@@ -200,8 +200,8 @@ s3re::game::framework::CApplication* __fastcall Win32_CApplication_Construct(s3r
     self->instance = reinterpret_cast<void*>(static_cast<std::uintptr_t>(instance));
     const std::int32_t* const* const vbptr = &self->vbtable;
     self->vtable = vtables::kCApplication;
-    VirtualBase<framework::CThread>(vbptr, 1)->vtable = vtables::kCApplication_vbase;
-    msvc6::StoreVtableWord(&VirtualBase<framework::CThread>(vbptr, 1)->handle, vtables::kCApplication_vbase4);
+    msvc6::StoreVtableWord(VirtualBase<framework::CThread>(vbptr, 1), vtables::kCApplication_vbase);
+    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(VirtualBase<framework::CThread>(vbptr, 1)), vtables::kCApplication_vbase4);
     Vtordisp(vbptr, 1) = (*vbptr)[1] - 0xc;
     if (g_app.get() != nullptr) {
         S3RE_CALL(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed)(
@@ -211,7 +211,7 @@ s3re::game::framework::CApplication* __fastcall Win32_CApplication_Construct(s3r
     g_app = self;
 
     void* const handle = g_importGetCurrentThread.get()();
-    VirtualBase<framework::CThread>(vbptr, 1)->handle.Set(handle, 0);
+    VirtualBase<framework::CThread>(vbptr, 1)->Set(handle, 0);
     const std::uint32_t threadId =
         S3RE_CALL_AS(kGetCurrentThreadId, msvc6::ImportThunk_622a41, std::uint32_t(__stdcall*)())();
     VirtualBase<framework::CThread>(vbptr, 1)->threadId = threadId;

@@ -14,6 +14,7 @@
 #define S3RE_CLASS_DATA(address) (reinterpret_cast<std::uintptr_t>(&::s3re::game::g_class_##address[0]))
 
 namespace s3re::game {
+extern const std::type_info* const g_class_0x695bd0;  // .?AVCThread@Win32@@: typeid(::s3re::game::framework::CThread)
 extern const std::type_info* const g_class_0x69a4b0;  // .?AVCTextException@@: typeid(::s3re::thirdparty::CTextException)
 extern const std::uintptr_t g_class_0x65541c[];
 extern const std::uintptr_t g_class_0x655428[];
@@ -2375,10 +2376,7 @@ extern const std::uintptr_t g_class_0x6907a0[];
 extern const std::uintptr_t g_class_0x6907b0[];
 extern std::uintptr_t g_class_0x695af0[];
 extern std::uintptr_t g_class_0x695b18[];
-extern std::uintptr_t g_class_0x695b60[];
 extern std::uintptr_t g_class_0x695b88[];
-extern std::uintptr_t g_class_0x695ba8[];
-extern std::uintptr_t g_class_0x695bd0[];
 extern std::uintptr_t g_class_0x695bf0[];
 extern std::uintptr_t g_class_0x695c18[];
 extern std::uintptr_t g_class_0x695c40[];

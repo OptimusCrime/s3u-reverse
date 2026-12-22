@@ -218,7 +218,7 @@ std::uint32_t WaitTime(std::uint32_t kind) {
 
 // Slot 0 of a Win32 waitable: Wait(timeout, throw on timeout).
 void WaitOn(framework::CWaitable* waitable, std::uint32_t kind) {
-    waitable->Virtual().Wait(WaitTime(kind), kThrowOnTimeout);
+    waitable->Wait(WaitTime(kind), kThrowOnTimeout);
 }
 
 void PrepareDrawData(CLogicThread* self, bool requested) {

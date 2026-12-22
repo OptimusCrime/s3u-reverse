@@ -283,7 +283,7 @@ ai::ComputerPlayer* NewComputerPlayer(CLogicThread* self, std::uint32_t i, std::
 
 // 1. 0x53ca0a..0x53cb2f.
 void ResetGameState(CLogicThread* self) {
-    static_cast<framework::CGameThread*>(self)->OnStart();
+    self->CGameThread::OnStart();
     for (std::uint8_t& flag : self->player_flags) {
         flag = 0;
     }
@@ -316,7 +316,7 @@ void ResetGameState(CLogicThread* self) {
     self->panel_value_count = 0;
     self->published_panel_values = 0;
     const std::uint32_t timeout = S3RE_CALL(kWaitTime, App_WaitTime)(kWaitGraphicsLock);
-    g_graphicsDataLock.get()->Virtual().Wait(timeout, kThrowOnTimeout);
+    g_graphicsDataLock.get()->Wait(timeout, kThrowOnTimeout);
 }
 
 // 2. 0x53cb31..0x53cb7f.
