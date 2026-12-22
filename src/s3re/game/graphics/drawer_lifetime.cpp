@@ -198,12 +198,12 @@ std::uint32_t __stdcall CountedRelease(void*) {
 
 // A vector's block: freed when the drawer still owns it, then only whether
 // there was one.
-template <typename T>
-void ForgetBlock(watcom::ValueVector<T>& vector, bool owned) {
+template <typename Vector>
+void ForgetBlock(Vector& vector, bool owned) {
     if (owned) {
         msvc6::GameOperatorDelete(vector.data);
     }
-    vector.data = reinterpret_cast<void*>(vector.data == nullptr ? 0 : 1);
+    vector.SetElements(test::AnyPointer(vector.data == nullptr ? 0u : 1u));
 }
 
 struct Script {
