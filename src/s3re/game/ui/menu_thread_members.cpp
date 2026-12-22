@@ -116,6 +116,7 @@
 #include "msvc6/game_heap.h"
 #include "game/framework/game_new.h"
 #include "msvc6/string.h"
+#include "msvc6/virtual_class.h"
 #include "test/difftest.h"
 
 #include <windows.h>
@@ -738,7 +739,7 @@ s3re::game::menus::CDrawer* __fastcall MenuDrawer_Construct(s3re::game::menus::C
     drawer->mouse_surface = 0;
     drawer->sound = c;
     drawer->cursor = 0;
-    drawer->vtable = vtables::kMenusCDrawer;
+    msvc6::StoreVtableWord(drawer, vtables::kMenusCDrawer);
     if (static_cast<std::uint8_t>(config->Byte58()) != 0) {
         drawer->width = kMenuWidthFixed;
         drawer->height = kMenuHeightFixed;

@@ -105,16 +105,21 @@ static_assert(sizeof(CMessageQueue) == 8);
 // A complete object of exactly Object, an application class or
 // CMessagedThread, with both its virtual bases (CompleteThreadObject,
 // thread_layout.h): the CMessageQueue follows the CThread, after a vtordisp
-// dword of its own except in a CMessagedThread.
+// dword of its own except in a CMessagedThread. The CMessageQueue is held as
+// bytes: a base class with a vtable of its own is moved in front of the bases
+// without one, to offset 0, whatever the declaration order (and the size
+// stays the same).
 struct QueueVtordisp {
     std::int32_t queueVtordisp;
 };
 template <typename Object>
-struct CompleteApp : CompleteThreadObject<Object>, QueueVtordisp, CMessageQueue {};
+struct CompleteApp : CompleteThreadObject<Object>, QueueVtordisp, msvc6::ObjectBytes<CMessageQueue> {};
 template <>
-struct CompleteApp<CMessagedThread> : CompleteThreadObject<CMessagedThread>, CMessageQueue {};
+struct CompleteApp<CMessagedThread> : CompleteThreadObject<CMessagedThread>, msvc6::ObjectBytes<CMessageQueue> {};
 static_assert(sizeof(CompleteApp<CMessagedThread>) == 0x3c);
 static_assert(sizeof(CompleteApp<CGameAppDraw>) == 0x7c);
+static_assert(offsetof(CompleteApp<CMessagedThread>, bytes) == 0x34);  // the CMessageQueue
+static_assert(offsetof(CompleteApp<CGameAppDraw>, bytes) == 0x74);
 
 // The "this" of the overrides of CMessageQueue's virtual functions
 // (OnThreadMessage) in Object: its CMessageQueue part in a complete object
@@ -124,7 +129,7 @@ struct QueueOverrideThis : CMessageQueue {};
 
 template <typename Object>
 CMessageQueue* QueuePartOf(Object* object) {
-    return &static_cast<CMessageQueue&>(static_cast<CompleteApp<Object>&>(*object));
+    return static_cast<CompleteApp<Object>&>(*object).get();
 }
 template <typename Object>
 QueueOverrideThis<Object>* QueueOverridePlace(Object* object) {
@@ -132,7 +137,7 @@ QueueOverrideThis<Object>* QueueOverridePlace(Object* object) {
 }
 template <typename Object>
 Object* ObjectFromQueue(QueueOverrideThis<Object>* self) {
-    return &static_cast<Object&>(static_cast<CompleteApp<Object>&>(static_cast<CMessageQueue&>(*self)));
+    return &static_cast<Object&>(static_cast<CompleteApp<Object>&>(msvc6::ObjectBytes<CMessageQueue>::Of(*self)));
 }
 
 // Win32::CRegistryKey.

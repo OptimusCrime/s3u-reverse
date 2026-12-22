@@ -151,6 +151,7 @@
 #include "msvc6/host_crt_iostream.h"
 #include "game/net/net_bounce_thread_layout.h"
 #include "msvc6/throw.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstdint>
 #include <cstring>
@@ -778,16 +779,16 @@ int CountEqualsDifferences(test::Context& ctx, EqualsFn candidate, int cases) {
 
 S3RE_TEST(ConsoleThreadSmall_MatchOriginal) {
     for (int i = 0; i < 500; ++i) {
-        ConsoleThreadFields fields;
-        ctx.rng().Fill(&fields, sizeof(fields));
-        fields.game_state = ctx.rng().Below(2);
+        msvc6::ObjectBytes<ConsoleThreadFields> fields;
+        ctx.rng().Fill(fields.get(), sizeof(fields));
+        fields->game_state = ctx.rng().Below(2);
         std::uint8_t outA = 0x5a;
         std::uint8_t outB = 0x5a;
         const auto* const text = reinterpret_cast<const char*>(static_cast<std::uintptr_t>(ctx.rng().Next32()));
-        if (!S3RE_EXPECT_EQ(Original_CConsoleThread_vf06(&fields, nullptr, &outA),
-                            CConsoleThread_vf06(&fields, nullptr, &outB)) ||
+        if (!S3RE_EXPECT_EQ(Original_CConsoleThread_vf06(fields.get(), nullptr, &outA),
+                            CConsoleThread_vf06(fields.get(), nullptr, &outB)) ||
             !S3RE_EXPECT_EQ(outA, outB) ||
-            !S3RE_EXPECT_EQ(Original_CConsoleThread_vf07(&fields, nullptr), CConsoleThread_vf07(&fields, nullptr)) ||
+            !S3RE_EXPECT_EQ(Original_CConsoleThread_vf07(fields.get(), nullptr), CConsoleThread_vf07(fields.get(), nullptr)) ||
             !S3RE_EXPECT_EQ(Original_String_Refcnt(nullptr, nullptr, text), String_Refcnt(nullptr, nullptr, text))) {
             return;
         }

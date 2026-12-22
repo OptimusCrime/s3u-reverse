@@ -12,6 +12,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "game/call.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstdint>
 
@@ -52,7 +53,7 @@ std::uint32_t g_setThis = 0;
 
 int CompareTimeProc(test::Context& ctx, TimeProcFn candidate, int cases) {
     int failures = 0;
-    framework::CTimer timer{};
+    msvc6::ObjectBytes<framework::CTimer> timer{};
     test::CalleeStubs stubs;
     stubs.Install<0, kEventSet>([](CGameData*, std::uint32_t self, const std::uint32_t*) -> std::uint32_t {
         ++g_setCalls;
@@ -60,12 +61,12 @@ int CompareTimeProc(test::Context& ctx, TimeProcFn candidate, int cases) {
         return self * 0x9E3779B9u + 7;
     });
     for (int i = 0; i < cases; ++i) {
-        timer.event = reinterpret_cast<framework::CEvent*>(ctx.rng().Next32());
+        timer->event = reinterpret_cast<framework::CEvent*>(ctx.rng().Next32());
         const std::uint32_t id = ctx.rng().Next32();
         const std::uint32_t message = ctx.rng().Next32();
         const std::uint32_t dw1 = ctx.rng().Next32();
         const std::uint32_t dw2 = ctx.rng().Next32();
-        const auto user = reinterpret_cast<std::uintptr_t>(&timer);
+        const auto user = reinterpret_cast<std::uintptr_t>(timer.get());
         g_setCalls = 0;
         const std::uint32_t expectedEax = Original_Win32_CTimer_TimeProc(id, message, user, dw1, dw2);
         const std::uint32_t expectedCalls = g_setCalls;

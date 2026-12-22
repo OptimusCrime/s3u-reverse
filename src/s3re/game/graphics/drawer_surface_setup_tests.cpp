@@ -383,7 +383,7 @@ Outcome Run(InitSurfacesTestFn f, const Case& c, CDrawer* drawer, const std::vec
 int Compare(test::Context& ctx, InitSurfacesTestFn candidate, int cases) {
     std::unique_ptr<std::uint8_t[]> arena(new std::uint8_t[kArenaBytes]);
     g_arena = arena.get();
-    std::unique_ptr<CDrawer> drawer(new CDrawer);
+    auto drawer = std::make_unique<msvc6::ObjectBytes<CDrawer>>();
     std::vector<std::uint8_t> start(sizeof(CDrawer));
     int failures = 0;
     for (int i = 0; i < cases; ++i) {
@@ -413,8 +413,8 @@ int Compare(test::Context& ctx, InitSurfacesTestFn candidate, int cases) {
         c.language = rng.Below(5);
         static const std::uint32_t kMissions[] = {0, 1, 24, 25, 48, 49, 72, 73};
         c.mission = kMissions[rng.Below(8)];
-        const Outcome expected = Run(Original_CDrawer_InitSurfaces, c, drawer.get(), start);
-        const Outcome actual = Run(candidate, c, drawer.get(), start);
+        const Outcome expected = Run(Original_CDrawer_InitSurfaces, c, drawer->get(), start);
+        const Outcome actual = Run(candidate, c, drawer->get(), start);
         bool same = S3RE_EXPECT_EQ(expected.threw, actual.threw);
         if (!expected.threw) {
             same = S3RE_EXPECT_EQ(expected.eax, actual.eax) && same;

@@ -80,6 +80,7 @@
 #include "game/graphics/gfx_lookup.h"
 #include "game/raw.h"
 #include "game/texts.h"
+#include "msvc6/virtual_class.h"
 #include "hooks.h"
 #include "test/difftest.h"
 
@@ -949,16 +950,16 @@ void CompareImages(test::Context& ctx, bool wrongSoundId, int rounds) {
             void* selfA = nullptr;
             void* selfB = nullptr;
             // SetLanguage writes: one copy of the object per side.
-            static CGraphicsData gfxA;
-            static CGraphicsData gfxB;
+            static msvc6::ObjectBytes<CGraphicsData> gfxA;
+            static msvc6::ObjectBytes<CGraphicsData> gfxB;
             switch (c.self) {
             case Self::Image: selfA = selfB = &image; break;
             case Self::Gfx:
                 if (std::strcmp(c.name, "SetLanguage") == 0) {
-                    std::memcpy(&gfxA, g_data, sizeof(CGraphicsData));
-                    std::memcpy(&gfxB, g_data, sizeof(CGraphicsData));
-                    selfA = &gfxA;
-                    selfB = &gfxB;
+                    std::memcpy(gfxA.get(), g_data, sizeof(CGraphicsData));
+                    std::memcpy(gfxB.get(), g_data, sizeof(CGraphicsData));
+                    selfA = gfxA.get();
+                    selfB = gfxB.get();
                 } else {
                     selfA = selfB = g_data;
                 }
@@ -1000,7 +1001,7 @@ void CompareImages(test::Context& ctx, bool wrongSoundId, int rounds) {
             }
             bool same = S3RE_EXPECT_EQ(ra, rb);
             same &= S3RE_EXPECT_MEM_EQ(g_outA.bytes, g_outB.bytes, sizeof(g_outA.bytes));
-            same &= S3RE_EXPECT_MEM_EQ(&gfxA, &gfxB, sizeof(CGraphicsData));
+            same &= S3RE_EXPECT_MEM_EQ(gfxA.get(), gfxB.get(), sizeof(CGraphicsData));
             same &= S3RE_EXPECT(logsA.size() == logsB.size());
             for (std::size_t k = 0; same && k < logsA.size(); ++k) {
                 same &= S3RE_EXPECT(logsA[k] == logsB[k]);

@@ -48,6 +48,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "msvc6/throw.h"
+#include "msvc6/virtual_class.h"
 
 #include <windows.h>
 
@@ -161,7 +162,7 @@ void ConstructRest(CLogicThread* self) {
     self->game_status_sent = 0;
     self->desync_detected = 0;
     self->vtable = vtables::kCLogicThread;
-    self->handle.vtable = vtables::kCLogicThread_sub4;
+    msvc6::StoreVtableWord(&self->handle, vtables::kCLogicThread_sub4);
     void* const block = msvc6::GameOperatorNew(kTimerBytes);
     framework::CTimer* timer = nullptr;
     if (block != nullptr) {

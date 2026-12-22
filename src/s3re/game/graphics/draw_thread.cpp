@@ -7,6 +7,7 @@
 #include "game/graphics/draw_thread_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
+#include "msvc6/virtual_class.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -66,11 +67,11 @@ SetCall RunSignal(SignalFrameDoneFn fn, CDrawThread* thread) {
 }
 
 void CompareSignal(test::Context& ctx, SignalFrameDoneFn candidate, int cases) {
-    CDrawThread thread{};
+    msvc6::ObjectBytes<CDrawThread> thread{};
     for (int n = 0; n < cases; ++n) {
-        ctx.rng().Fill(&thread, sizeof(thread));
-        const SetCall a = RunSignal(Original_CDrawThread_SignalFrameDone, &thread);
-        const SetCall b = RunSignal(candidate, &thread);
+        ctx.rng().Fill(thread.get(), sizeof(thread));
+        const SetCall a = RunSignal(Original_CDrawThread_SignalFrameDone, thread.get());
+        const SetCall b = RunSignal(candidate, thread.get());
         if (!S3RE_EXPECT_EQ(a.eax, b.eax) || !S3RE_EXPECT(a.calls == b.calls)) {
             ctx.Fail(__FILE__, __LINE__, "  case %d", n);
             break;

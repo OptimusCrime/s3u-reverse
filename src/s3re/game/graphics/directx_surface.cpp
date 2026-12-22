@@ -50,6 +50,7 @@
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "msvc6/throw.h"
+#include "msvc6/virtual_class.h"
 
 #include <windows.h>
 #include <ddraw.h>
@@ -390,9 +391,9 @@ std::int32_t RandomResult(test::Rng& rng, bool allowFailure) {
 // interfaces and owner, the rectangles and the DDBLTFX.
 #pragma pack(push, 1)
 struct SurfaceScene {
-    framework::CSurface self;            // +0x000
+    msvc6::ObjectBytes<framework::CSurface> self;            // +0x000
     std::uint8_t unk04c[0x50 - 0x4c];
-    framework::CSurface source;          // +0x050
+    msvc6::ObjectBytes<framework::CSurface> source;          // +0x050
     std::uint8_t unk09c[0x100 - 0x9c];
     void* const* comVtable;              // +0x100 self's COM interface (vtable at +0)
     std::uint8_t unk104[0x140 - 0x104];
@@ -422,11 +423,11 @@ void CompareSurface(test::Context& ctx, const Functions& candidate, int cases) {
     for (int i = 0; i < cases; ++i) {
         const int op = static_cast<int>(ctx.rng().Below(5));
         ctx.rng().Fill(&scene, sizeof(scene));
-        scene.self.surface = reinterpret_cast<ddraw::Surface*>(&scene.comVtable);  // fake objects: vtable at +0
-        scene.self.owner = reinterpret_cast<game::framework::CDirectDraw*>(&scene.ownerVtable);
+        scene.self->surface = reinterpret_cast<ddraw::Surface*>(&scene.comVtable);  // fake objects: vtable at +0
+        scene.self->owner = reinterpret_cast<game::framework::CDirectDraw*>(&scene.ownerVtable);
         scene.comVtable = g_comVtable;
         scene.ownerVtable = g_ownerVtable;
-        scene.source.surface = reinterpret_cast<ddraw::Surface*>(scene.sourceCom);
+        scene.source->surface = reinterpret_cast<ddraw::Surface*>(scene.sourceCom);
         const bool allowFailure = ctx.rng().Chance(1, 3);
         BltLog logA, logB;
         logA.base = logB.base = reinterpret_cast<std::uint8_t*>(&scene);
@@ -437,11 +438,11 @@ void CompareSurface(test::Context& ctx, const Functions& candidate, int cases) {
         logB.results = logA.results;
         Args args{};
         args.op = op;
-        args.self = &scene.self;
+        args.self = scene.self.get();
         args.hr = RandomResult(ctx.rng(), true);
         args.where = texts::kDDBltName.c_str();
         args.dst = ctx.rng().Chance(1, 4) ? nullptr : &scene.dst;
-        args.src = ctx.rng().Chance(1, 3) && op != 3 ? nullptr : &scene.source;
+        args.src = ctx.rng().Chance(1, 3) && op != 3 ? nullptr : scene.source.get();
         args.srcRect = ctx.rng().Chance(1, 4) ? nullptr : &scene.srcRect;
         args.flags = ctx.rng().Chance(1, 2) ? 0x400 : ctx.rng().Next32();
         args.fx = ctx.rng().Chance(1, 3) ? nullptr : scene.fx;
@@ -632,7 +633,7 @@ S3RE_HOOK(0x005bf240, DirectX_CSurface_Destroy, decltype(&DirectX_CSurface_Destr
 // Purpose: Destructor of a DirectDraw surface wrapper: releases the
 // interface if there is one.
 void __fastcall DirectX_CSurface_Destroy(s3re::game::framework::CSurface* self, void* /*edx*/) {
-    self->vtable = vtables::kCSurface;
+    msvc6::StoreVtableWord(self, vtables::kCSurface);
     if (self->createdInterface != nullptr) {
         DirectX_CSurface_Release(self, nullptr);
     }
@@ -660,7 +661,7 @@ S3RE_HOOK(0x0054be70, CLandscapeSurface_Destroy,decltype(&CLandscapeSurface_Dest
 // surface): frees its four tables, then the surface.
 void __fastcall CLandscapeSurface_Destroy(s3re::game::framework::CLandscapeSurface* self, void* /*edx*/) {
     CLandscapeSurface* const landscape = self;
-    landscape->vtable = vtables::kCLandscapeSurface;
+    msvc6::StoreVtableWord(landscape, vtables::kCLandscapeSurface);
     msvc6::GameOperatorDelete(landscape->table94);
     msvc6::GameOperatorDelete(landscape->table9c);
     msvc6::GameOperatorDelete(landscape->colours);
@@ -711,7 +712,7 @@ constexpr std::size_t kSurfaceObject = 0xb0;
 // A landscape surface with guard bytes after it.
 #pragma pack(push, 1)
 struct GuardedLandscape {
-    CLandscapeSurface surface;
+    msvc6::ObjectBytes<CLandscapeSurface> surface;
     std::uint8_t after[kSurfaceObject - sizeof(CLandscapeSurface)];
 };
 #pragma pack(pop)
@@ -720,7 +721,7 @@ static_assert(sizeof(GuardedLandscape) == kSurfaceObject);
 // Runs op on a surface object at `object` (heap memory when it is deleted).
 // (The deleting destructors' results as their distance from the object.)
 std::uint32_t RunDestroy(const DestroyFunctions& f, int op, GuardedLandscape* object, std::uint32_t flags) {
-    framework::CSurface* const surface = &object->surface;
+    framework::CSurface* const surface = object->surface.get();
     switch (op) {
         case 0: return f.release(surface, nullptr);
         case 1: return f.destroy(surface, nullptr);
@@ -757,7 +758,7 @@ void CompareDestroy(test::Context& ctx, const DestroyFunctions& candidate, int c
             }
             std::memcpy(objects[side], pattern, kSurfaceObject);
             *reinterpret_cast<void**>(iface[side]) = g_releaseVtable;  // fake COM object: vtable at +0
-            CLandscapeSurface* const object = &objects[side]->surface;
+            CLandscapeSurface* const object = objects[side]->surface.get();
             object->createdInterface =
                 reinterpret_cast<ddraw::Surface*>(noInterface ? nullptr : iface[side]);
             for (void** table : {&object->table94, &object->table9c, &object->colours, &object->tableA4}) {
@@ -778,7 +779,7 @@ void CompareDestroy(test::Context& ctx, const DestroyFunctions& candidate, int c
         same &= S3RE_EXPECT(logs[0] == logs[1]);
         if (!deletes) {
             for (int side = 0; side < 2; ++side) {
-                CLandscapeSurface* const object = &objects[side]->surface;
+                CLandscapeSurface* const object = objects[side]->surface.get();
                 object->createdInterface = nullptr;  // interface pointers differ per side
                 for (void** table : {&object->table94, &object->table9c, &object->colours, &object->tableA4}) {
                     *table = nullptr;  // blocks differ per side
@@ -872,7 +873,7 @@ s3re::game::framework::CLandscapeSurface* __fastcall CLandscapeSurface_Construct
     self->unk8c = 0;
     self->graphics = graphics;
     self->table9c = nullptr;
-    self->vtable = vtables::kCLandscapeSurface;
+    msvc6::StoreVtableWord(self, vtables::kCLandscapeSurface);
     static constexpr LandscapeTable kTables[] = {
         {offsetof(CLandscapeSurface, table94), 0x364, texts::kPatternPointer.original(), 31},
         {offsetof(CLandscapeSurface, table9c), 1000000, texts::kPatternData.original(), 33},
@@ -940,7 +941,7 @@ void CompareLandscapeConstruct(test::Context& ctx, LandscapeConstructFn candidat
             g_failMask = failMask;
             g_newCalls = 0;
             const LandscapeConstructFn f = side == 0 ? Original_CLandscapeSurface_Construct : candidate;
-            CLandscapeSurface* const object = &objects[side].surface;
+            CLandscapeSurface* const object = objects[side].surface.get();
             results[side] = static_cast<std::uint32_t>(f(object, nullptr, graphics) - object);
         }
         test::UnpatchJump(kThrowOutOfMemory);

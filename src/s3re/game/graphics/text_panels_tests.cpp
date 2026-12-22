@@ -23,6 +23,7 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "msvc6/virtual_class.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/fake_gdi.h"
@@ -139,7 +140,7 @@ CDrawer* SharedDrawer() {
 // ---------------------------------------------------------------------------
 
 struct SurfaceSide {
-    CTextSurface surface;
+    msvc6::ObjectBytes<CTextSurface> surface;
     std::uint8_t pad[4];
     std::uint8_t bits[kMaxPitch * kRows + 8];
     std::vector<std::uint32_t> log;
@@ -154,8 +155,8 @@ void RunRect(TextRectFn fn, CDrawer* drawer, SurfaceSide& side, std::uint32_t x,
         side.log.insert(side.log.end(), {0x9e, self, a[0], a[1], a[2]});
         return a[1];
     });
-    side.surface.bits = side.bits;
-    drawer->text_surface = &side.surface;
+    side.surface->bits = side.bits;
+    drawer->text_surface = side.surface.get();
     gdi.Install();
     fn(drawer, nullptr, x, y, w, h);
     gdi.Uninstall();
@@ -167,9 +168,9 @@ void CompareRects(test::Context& ctx, TextRectFn original, TextRectFn candidate,
     for (int i = 0; i < cases; ++i) {
         test::Rng& rng = ctx.rng();
         SurfaceSide a{}, b{};
-        rng.Fill(&a.surface, sizeof(a.surface));
+        rng.Fill(a.surface.get(), sizeof(a.surface));
         const std::uint32_t pitch = 1 + rng.Below(kMaxPitch);
-        a.surface.pitch = pitch;
+        a.surface->pitch = pitch;
         rng.Fill(a.bits, sizeof(a.bits));
         if (rng.Chance(1, 3)) {
             for (std::uint8_t& v : a.bits) {
@@ -196,8 +197,8 @@ void CompareRects(test::Context& ctx, TextRectFn original, TextRectFn candidate,
         RunRect(original, drawer, a, x, y, w, h, seed);
         RunRect(candidate, drawer, b, x, y, w, h, seed);
         bool same = S3RE_EXPECT_MEM_EQ(a.bits, b.bits, sizeof(a.bits));
-        b.surface.bits = a.surface.bits;
-        same = S3RE_EXPECT_MEM_EQ(&a.surface, &b.surface, sizeof(a.surface)) && same;
+        b.surface->bits = a.surface->bits;
+        same = S3RE_EXPECT_MEM_EQ(a.surface.get(), b.surface.get(), sizeof(a.surface)) && same;
         same = S3RE_EXPECT(a.log == b.log) && same;
         if (!same) {
             ctx.Fail(__FILE__, __LINE__, "  case %d: x %u, y %u, w %u, h %u, pitch %u", i, x, y, w, h, pitch);

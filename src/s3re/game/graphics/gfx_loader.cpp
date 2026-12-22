@@ -97,6 +97,7 @@
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "msvc6/virtual_class.h"
 
 #include <windows.h>
 
@@ -393,7 +394,7 @@ s3re::game::gfx::CGraphicsData* __fastcall CGraphicsData_Construct(CGraphicsData
     msvc6::detail::Clear(&gfx->name);
     gfx->languageCount = 0;
     gfx->language = 0;
-    gfx->vtable = vtables::kCGraphicsData;
+    msvc6::StoreVtableWord(gfx, vtables::kCGraphicsData);
     for (std::size_t group = 0; group < gfx::kGroups; ++group) {
         auto* const block = static_cast<framework::CFileMapping*>(msvc6::GameOperatorNew(kMappingSize));
         framework::CFileMapping* mapping = nullptr;
@@ -415,7 +416,7 @@ S3RE_HOOK(0x005f68b0, CGraphicsData_Destroy, GfxDestroyFn, Original_CGraphicsDat
 // the mapping objects.
 void __fastcall CGraphicsData_Destroy(s3re::game::gfx::CGraphicsData* self, void* /*edx*/) {
     CGraphicsData* const gfx = self;
-    gfx->vtable = vtables::kCGraphicsData;
+    msvc6::StoreVtableWord(gfx, vtables::kCGraphicsData);
     if (gfx->views[0] != nullptr) {
         self->Close();
     }

@@ -26,6 +26,7 @@
 #include "game/tables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "msvc6/virtual_class.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 
@@ -146,29 +147,29 @@ std::uint32_t FakeViewArea() {
 }
 
 bool CompareOneClose(test::Context& ctx, CloseFn ours) {
-    static CGraphicsData a;
-    static CGraphicsData b;
+    static msvc6::ObjectBytes<CGraphicsData> a;
+    static msvc6::ObjectBytes<CGraphicsData> b;
     static FakeMapping mappings[gfx::kGroups];
     test::Rng& rng = ctx.rng();
-    rng.Fill(&a, sizeof(a));
+    rng.Fill(a.get(), sizeof(a));
     for (std::size_t g = 0; g < gfx::kGroups; ++g) {
         mappings[g] = FakeMapping{};
         mappings[g].vtable = kFakeMappingVtable;
-        a.mappings[g] = reinterpret_cast<framework::CFileMapping*>(&mappings[g]);
+        a->mappings[g] = reinterpret_cast<framework::CFileMapping*>(&mappings[g]);
         const bool mapped = g == 0 ? rng.Chance(3, 4) : rng.Chance(1, 2);
         // Fake views inside private memory, which UnmapViewOfFile rejects
         // (an address inside a real view or image would unmap it).
-        a.views[g] = mapped ? test::AnyPointer(static_cast<std::uintptr_t>(FakeViewArea() + rng.Below(0x1000) + 1)) : test::AnyPointer(nullptr);
+        a->views[g] = mapped ? test::AnyPointer(static_cast<std::uintptr_t>(FakeViewArea() + rng.Below(0x1000) + 1)) : test::AnyPointer(nullptr);
     }
-    std::memcpy(&b, &a, sizeof(a));
+    std::memcpy(b.get(), a.get(), sizeof(a));
     std::vector<std::uint32_t> logA;
     std::vector<std::uint32_t> logB;
     g_closeLog = &logA;
-    Original_CGraphicsData_Close(reinterpret_cast<gfx::CGraphicsData*>(&a), nullptr);
+    Original_CGraphicsData_Close(reinterpret_cast<gfx::CGraphicsData*>(a.get()), nullptr);
     g_closeLog = &logB;
-    ours(&b, nullptr);
+    ours(b.get(), nullptr);
     g_closeLog = nullptr;
-    bool same = S3RE_EXPECT_MEM_EQ(&a, &b, sizeof(a));
+    bool same = S3RE_EXPECT_MEM_EQ(a.get(), b.get(), sizeof(a));
     same &= S3RE_EXPECT(logA == logB);
     return same;
 }

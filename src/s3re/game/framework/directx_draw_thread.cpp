@@ -63,6 +63,7 @@
 #include "game/call.h"
 #include "game/framework/thread_layout.h"
 #include "msvc6/throw.h"
+#include "msvc6/virtual_class.h"
 
 #include <windows.h>
 
@@ -225,7 +226,7 @@ s3re::game::framework::CGameDrawThread* __fastcall DirectX_CGameDrawThread_Const
     self->window = nullptr;
     self->frames = 0;
     self->vtable = kGameDrawThreadVtable;
-    self->handle.vtable = kGameDrawThreadHandleVtable;
+    msvc6::StoreVtableWord(&self->handle, kGameDrawThreadHandleVtable);
     g_drawThread = self;
     return self;
 }
@@ -235,7 +236,7 @@ s3re::game::framework::CGameDrawThread* __fastcall DirectX_CGameDrawThread_Const
 void __fastcall DirectX_CGameDrawThread_Destroy(s3re::game::framework::CWin32Handle* handle, void* /*edx*/) {
     auto* const thread = reinterpret_cast<CGameDrawThread*>(reinterpret_cast<std::uint8_t*>(handle) - offsetof(CGameDrawThread, handle));
     thread->vtable = kGameDrawThreadVtable;
-    thread->handle.vtable = kGameDrawThreadHandleVtable;
+    msvc6::StoreVtableWord(&thread->handle, kGameDrawThreadHandleVtable);
     g_drawThread = nullptr;
     S3RE_CALL(kGameThreadDestroy, DirectX_CGameThread_Destroy)(handle, nullptr);
 }
@@ -354,7 +355,7 @@ std::uint32_t __fastcall FakeSlot1(void* self, void*, std::uint32_t argument) {
 }
 
 struct Fixture {
-    CGameDrawThread thread;
+    msvc6::ObjectBytes<CGameDrawThread> thread;
     std::uint8_t threadRest[0x30];
     const void* drawerVtable;      // the fake drawer object
     std::uint8_t drawerRest[0x40];
@@ -439,7 +440,7 @@ Outcome Run(const Case& c, Target target, const Functions& f) {
     out.fixture = c.fixture;
     Fixture& fx = out.fixture;
     script.base = reinterpret_cast<std::uint32_t>(&fx);
-    script.thread = &fx.thread;
+    script.thread = fx.thread.get();
     script.drawer = &fx.drawerVtable;
     script.thrownObject = &fx.exceptionVtable;
 
@@ -455,11 +456,11 @@ Outcome Run(const Case& c, Target target, const Functions& f) {
     drawerVtable[kDrawerSlotShutdown] = reinterpret_cast<void*>(&FakeSlot0<0x100 + kDrawerSlotShutdown>);
     static void* exceptionVtable[1] = {reinterpret_cast<void*>(&FakeExceptionDelete)};
     if (target != Target::Construct && target != Target::Destroy) {
-        fx.thread.vtable = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(threadVtable));
+        fx.thread->vtable = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(threadVtable));
     }
     fx.drawerVtable = drawerVtable;
     fx.exceptionVtable = exceptionVtable;
-    fx.thread.drawer = c.hasDrawer ? reinterpret_cast<framework::CGameDrawer*>(&fx.drawerVtable) : nullptr;
+    fx.thread->drawer = c.hasDrawer ? reinterpret_cast<framework::CGameDrawer*>(&fx.drawerVtable) : nullptr;
     const std::int32_t* vbtable = fx.appVbtable;
     std::memcpy(fx.app + 4, &vbtable, 4);
 
@@ -482,7 +483,7 @@ Outcome Run(const Case& c, Target target, const Functions& f) {
         if (target == Target::OnActivate) {
             stubs.Install<1, kGameThreadOnActivate>(value);
         }
-        const Guarded g{&f, target, &fx.thread, c.argument};
+        const Guarded g{&f, target, fx.thread.get(), c.argument};
         GuardedCall(&g, &out.eax, &out.caught);
         out.calls = stubs.Take();
     }
@@ -491,7 +492,7 @@ Outcome Run(const Case& c, Target target, const Functions& f) {
             call.args[0] -= script.base;
         }
     }
-    out.drawThread = g_drawThread.get() == &fx.thread ? 1 : reinterpret_cast<std::uint32_t>(g_drawThread.get());
+    out.drawThread = g_drawThread.get() == fx.thread.get() ? 1 : reinterpret_cast<std::uint32_t>(g_drawThread.get());
     g_app = savedApp;
     g_drawThread = savedDrawThread;
     // Pointers back to fixture-independent values.
@@ -501,9 +502,9 @@ Outcome Run(const Case& c, Target target, const Functions& f) {
             p = reinterpret_cast<std::remove_reference_t<decltype(p)>>(0xf1000000u + (value - script.base));
         }
     };
-    unpoint(fx.thread.drawer);
-    if (fx.thread.vtable == static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(threadVtable))) {
-        fx.thread.vtable = 0;
+    unpoint(fx.thread->drawer);
+    if (fx.thread->vtable == static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(threadVtable))) {
+        fx.thread->vtable = 0;
     }
     fx.drawerVtable = nullptr;
     fx.exceptionVtable = nullptr;

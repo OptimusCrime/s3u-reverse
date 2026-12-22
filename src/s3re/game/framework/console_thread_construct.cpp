@@ -48,6 +48,7 @@
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
 #include "game/framework/thread_layout.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -197,8 +198,8 @@ void* __fastcall CConsoleThread_ConstructBody(s3re::game::ConsoleThreadFields* s
     const std::int32_t* const* const vbptr = &self->CApplication::vbtable;
     self->vtable = vtables::kCConsoleThread;
     framework::VirtualBase<framework::CThread>(vbptr, 1)->vtable = vtables::kCConsoleThread_thread;
-    framework::VirtualBase<framework::CThread>(vbptr, 1)->handle.vtable = vtables::kCConsoleThread_handle;
-    framework::VirtualBase<framework::CMessageQueue>(vbptr, 2)->vtable = vtables::kCConsoleThread_queue;
+    msvc6::StoreVtableWord(&framework::VirtualBase<framework::CThread>(vbptr, 1)->handle, vtables::kCConsoleThread_handle);
+    msvc6::StoreVtableWord(framework::VirtualBase<framework::CMessageQueue>(vbptr, 2), vtables::kCConsoleThread_queue);
     framework::Vtordisp(vbptr, 1) = (*vbptr)[1] - kThreadDistance;
     framework::Vtordisp(vbptr, 2) = (*vbptr)[2] - kQueueDistance;
     fields->value_bc = kValueBc;

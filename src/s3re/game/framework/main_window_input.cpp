@@ -97,6 +97,7 @@
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
 #include "msvc6/throw.h"
+#include "msvc6/virtual_class.h"
 
 #include <windows.h>
 
@@ -766,7 +767,7 @@ InputOutcome RunInput(const std::vector<std::uint8_t>& start, std::uint32_t whic
     auto* self = reinterpret_cast<Self*>(out.image.data());
     g_inputVtable[kSlotRestoreCursor] = reinterpret_cast<std::uintptr_t>(&FakeRestoreCursor);
     g_inputVtable[kSlotSoftwareCursor] = reinterpret_cast<std::uintptr_t>(&FakeSoftwareCursorOff);
-    self->vtable = AddressOf(g_inputVtable);
+    msvc6::StoreVtableWord(self, AddressOf(g_inputVtable));
     PatchSlot(g_importGetMessagePos, &FakeMessagePos);
     PatchSlot(g_importShowCursor, &FakeShowCursor);
     PatchSlot(g_importSetCursor, &FakeSetCursor);
@@ -827,7 +828,7 @@ InputOutcome RunInput(const std::vector<std::uint8_t>& start, std::uint32_t whic
                                 g_importGetMessagePos.address()}) {
         test::UnpatchBytes(slot);
     }
-    self->vtable = 0;
+    msvc6::StoreVtableWord(self, 0);
     out.log = std::move(script.log);
     g_input = nullptr;
     return out;

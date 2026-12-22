@@ -4,6 +4,7 @@
 // Close), which reach the catch blocks, and streams that rethrow.
 
 #include "game/fileformats/map_file.h"
+#include "msvc6/virtual_class.h"
 
 #include "msvc6/string.h"
 #include "test/difftest.h"
@@ -156,17 +157,17 @@ bool FileExists(const std::string& path) {
 }
 
 std::uint32_t Position(const CMapFileStream& stream) {
-    return SetFilePointer(stream.file.handle, 0, nullptr,
+    return SetFilePointer(stream.file->handle, 0, nullptr,
                           FILE_CURRENT);
 }
 
 void CompareStreams(test::Context& ctx, const CMapFileStream& a, const CMapFileStream& b) {
     S3RE_EXPECT_EQ(a.rethrow, b.rethrow);
-    S3RE_EXPECT_EQ(a.file.vtable, b.file.vtable);
-    S3RE_EXPECT_EQ(a.file.owned, b.file.owned);
-    S3RE_EXPECT_EQ(a.file.handle != 0, b.file.handle != 0);
+    S3RE_EXPECT_EQ(msvc6::VtableWord(a.file.get()), msvc6::VtableWord(b.file.get()));
+    S3RE_EXPECT_EQ(a.file->owned, b.file->owned);
+    S3RE_EXPECT_EQ(a.file->handle != 0, b.file->handle != 0);
     S3RE_EXPECT_EQ(a.error, b.error);
-    if (a.file.handle != 0 && b.file.handle != 0) {
+    if (a.file->handle != 0 && b.file->handle != 0) {
         S3RE_EXPECT_EQ(Position(a), Position(b));
     }
 }

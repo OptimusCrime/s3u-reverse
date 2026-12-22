@@ -66,6 +66,7 @@
 #include "game/texts.h"
 #include "hooks.h"
 #include "msvc6/catch_match.h"
+#include "msvc6/virtual_class.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/fake_win32.h"
@@ -301,7 +302,7 @@ std::uint32_t __fastcall FakeSlot12(void*, void*, std::uint32_t flag) {
 struct Fixture {
     std::uint8_t images[0x400];
     std::uint8_t pixels[0x40];
-    gfx::CMouseSurface mouse;
+    msvc6::ObjectBytes<gfx::CMouseSurface> mouse;
     std::uint8_t mouseRest[0x100];
     const void* interface;    // the fake IDirectDrawSurface (its vtable pointer)
     const void* textSurface;  // an object with FakeDeletingDestructor in slot 0
@@ -385,13 +386,13 @@ Outcome Run(const Case& c, Target target, const Functions& f) {
     static void* drawerVtable[16] = {};
     drawerVtable[kSlotCreateSurfacesImpl] = reinterpret_cast<void*>(&FakeSlot12);
     fx.interface = unlockVtable;
-    fx.mouse.surface = reinterpret_cast<ddraw::Surface*>(&fx.interface);
+    fx.mouse->surface = reinterpret_cast<ddraw::Surface*>(&fx.interface);
     fx.textSurface = deleteVtable;
     fx.lock = waitVtable;
-    drawer->vtable = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(drawerVtable));
+    msvc6::StoreVtableWord(drawer, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(drawerVtable)));
     // The drawer's pointers that the case leaves non-null point into the fixture.
     if (drawer->mouse_surface != nullptr) {
-        drawer->mouse_surface = &fx.mouse;
+        drawer->mouse_surface = fx.mouse.get();
     }
     if (drawer->text_surface != nullptr) {
         drawer->text_surface = const_cast<CTextSurface*>(reinterpret_cast<const CTextSurface*>(&fx.textSurface));
@@ -494,15 +495,15 @@ Outcome Run(const Case& c, Target target, const Functions& f) {
     g_displayHeight = savedDisplay[1];
     g_displayBitsPerPixel = savedDisplay[2];
     // Pointers back to fixture-independent values, so the drawers compare.
-    if (drawer->mouse_surface == &fx.mouse) {
+    if (drawer->mouse_surface == fx.mouse.get()) {
         drawer->mouse_surface = reinterpret_cast<gfx::CMouseSurface*>(1);
     }
     if (drawer->text_surface == const_cast<CTextSurface*>(reinterpret_cast<const CTextSurface*>(&fx.textSurface))) {
         drawer->text_surface = reinterpret_cast<CTextSurface*>(1);
     }
-    drawer->vtable = 0;
+    msvc6::StoreVtableWord(drawer, 0);
     fx.interface = fx.textSurface = fx.lock = nullptr;
-    fx.mouse.surface = nullptr;
+    fx.mouse->surface = nullptr;
     out.log = script.log;
     g_script = nullptr;
     return out;

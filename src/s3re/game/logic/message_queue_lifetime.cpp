@@ -33,6 +33,7 @@
 #include "test/difftest.h"
 #include "test/fake_win32.h"
 #include "game/framework/thread_layout.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -109,7 +110,7 @@ MessageQueue* __fastcall CEventQueue_Construct(MessageQueue* self, void*, std::u
         self->lock = nullptr;
         self->peak = 0;
         self->vtable = vtables::kCEventQueue;
-        self->handle.vtable = vtables::kCEventQueue_handle;
+        msvc6::StoreVtableWord(&self->handle, vtables::kCEventQueue_handle);
         self->buffer = static_cast<std::uint32_t*>(msvc6::GameOperatorNew(capacity * 4));
         ThrowIfNull(self->buffer, texts::kLpaQueue, kLineBuffer);
         self->event = NewObject(kEventBytes, S3RE_CALL(kEventConstruct, Win32_CEvent_Construct));
@@ -132,7 +133,7 @@ void __fastcall CEventQueue_Destroy(s3re::game::framework::CWin32Handle* part, v
     MessageQueue* const self = framework::ObjectOfHandle<MessageQueue>(part);
     __try {
         self->vtable = vtables::kCEventQueue;
-        part->vtable = vtables::kCEventQueue_handle;
+        msvc6::StoreVtableWord(part, vtables::kCEventQueue_handle);
         GameDebugLog(texts::kQueueMaxQueued, self->peak);
         framework::CCriticalSection* lock = self->lock;
         if (lock != nullptr) {

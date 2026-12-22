@@ -17,6 +17,7 @@
 // the save/load menu (7) and the multiplayer chat.
 
 #include "game/logic/events/process_events.h"
+#include "msvc6/virtual_class.h"
 
 #include "game/debug_log.h"
 #include "game/globals.h"
@@ -75,10 +76,10 @@ const std::pair<std::uintptr_t, std::size_t> kGlobalRegions[] = {
 
 struct SharedQueueObjects {
     CRITICAL_SECTION lock;
-    framework::CEvent event{};  // its handle (+8) is signalled by Push
+    msvc6::ObjectBytes<framework::CEvent> event{};  // its handle (+8) is signalled by Push
     SharedQueueObjects() {
         InitializeCriticalSection(&lock);
-        event.handle.handle = CreateEventA(nullptr, FALSE, FALSE, nullptr);
+        event->handle.handle = CreateEventA(nullptr, FALSE, FALSE, nullptr);
     }
 };
 SharedQueueObjects& Shared() {
@@ -101,7 +102,7 @@ void InitQueue(MessageQueue* queue, std::uint32_t* ring, std::uint32_t count) {
     queue->capacity = static_cast<std::uint32_t>(kRingDwords);
     queue->write = count;
     queue->count = static_cast<std::int32_t>(count);
-    queue->event = &Shared().event;
+    queue->event = Shared().event.get();
     queue->lock = reinterpret_cast<framework::CCriticalSection*>(&Shared().lock);
 }
 

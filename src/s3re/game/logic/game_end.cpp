@@ -45,6 +45,7 @@
 #include "game/replacements.h"
 #include "game/typed_fields.h"
 #include "game/world.h"
+#include "msvc6/virtual_class.h"
 #include "hooks.h"
 #include "test/difftest.h"
 #include "test/world_buffer.h"
@@ -246,11 +247,11 @@ constexpr std::size_t kOutEntries = 256 + 16;
 // Two fake logic threads pointing at the two worlds, and two output buffers.
 struct Fixture {
     explicit Fixture(test::Context& ctx) : worlds(ctx, kTestWorld) {
-        threadA.world = worlds.original();
-        threadB.world = worlds.ours();
+        threadA->world = worlds.original();
+        threadB->world = worlds.ours();
     }
-    CLogicThread* original() { return &threadA; }
-    CLogicThread* ours() { return &threadB; }
+    CLogicThread* original() { return threadA.get(); }
+    CLogicThread* ours() { return threadB.get(); }
     void FillOutputs(test::Context& ctx) {
         ctx.rng().Fill(outA, sizeof(outA));
         std::memcpy(outB, outA, sizeof(outA));
@@ -260,8 +261,8 @@ struct Fixture {
     }
 
     test::WorldPair worlds;
-    CLogicThread threadA = {};
-    CLogicThread threadB = {};
+    msvc6::ObjectBytes<CLogicThread> threadA = {};
+    msvc6::ObjectBytes<CLogicThread> threadB = {};
     std::int32_t outA[kOutEntries] = {};
     std::int32_t outB[kOutEntries] = {};
 };

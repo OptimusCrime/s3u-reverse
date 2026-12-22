@@ -45,6 +45,7 @@
 #include "game/ui/member_test_kit.h"
 #include "game/ui/menus_layout.h"
 #include "game/vtables.h"
+#include "msvc6/virtual_class.h"
 #include "hooks.h"
 #include "watcom/slist_test_stubs.h"
 #include "test/difftest.h"
@@ -114,7 +115,7 @@ constexpr std::uint32_t kStateSetup = 3;         // start in the game setup (sta
 // with its vtordisp).
 void StoreVtables(CDrawThread* self) {
     self->vtable = vtables::kMenusCDrawThread;
-    self->handle.vtable = vtables::kMenusCDrawThread_handle;
+    msvc6::StoreVtableWord(&self->handle, vtables::kMenusCDrawThread_handle);
     self->screen.vtable = vtables::kMenusCDrawThread_screen;
     ui::CScreenElement* const element = self->screen.Element();
     element->vtable = vtables::kMenusCDrawThread_element;

@@ -10,6 +10,7 @@
 #include "game/globals.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "msvc6/virtual_class.h"
 #include "test/difftest.h"
 
 #include <windows.h>
@@ -156,7 +157,7 @@ inline std::uint64_t DescribeResult(const CMapFile* file, std::uint32_t eax) {
 }
 
 inline std::uint32_t FilePosition(const CMapFile* file) {
-    return SetFilePointer(file->stream.file.handle, 0,
+    return SetFilePointer(file->stream.file->handle, 0,
                           nullptr, FILE_CURRENT);
 }
 
@@ -199,11 +200,11 @@ inline void CompareFiles(test::Context& ctx, const CMapFile* a, const CMapFile* 
     S3RE_EXPECT_EQ(a->memory_only, b->memory_only);
     S3RE_EXPECT_EQ(a->open, b->open);
     S3RE_EXPECT_EQ(a->stream.rethrow, b->stream.rethrow);
-    S3RE_EXPECT_EQ(a->stream.file.vtable, b->stream.file.vtable);
-    S3RE_EXPECT_EQ(a->stream.file.owned, b->stream.file.owned);
-    S3RE_EXPECT_EQ(a->stream.file.handle != 0, b->stream.file.handle != 0);
+    S3RE_EXPECT_EQ(msvc6::VtableWord(a->stream.file.get()), msvc6::VtableWord(b->stream.file.get()));
+    S3RE_EXPECT_EQ(a->stream.file->owned, b->stream.file->owned);
+    S3RE_EXPECT_EQ(a->stream.file->handle != 0, b->stream.file->handle != 0);
     S3RE_EXPECT_EQ(a->stream.error, b->stream.error);
-    if (a->stream.file.handle != 0 && b->stream.file.handle != 0) {
+    if (a->stream.file->handle != 0 && b->stream.file->handle != 0) {
         S3RE_EXPECT_EQ(FilePosition(a), FilePosition(b));
     }
     S3RE_EXPECT_EQ(a->mode, b->mode);

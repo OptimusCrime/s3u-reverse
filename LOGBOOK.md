@@ -178,7 +178,7 @@ Procedure: `docs/tools/stage4_batches.md` "Parallel batches"; worktrees
 (builds, changed in-process tests and specs of the main checkout).
 
 **Round 1, merged and pushed** (measure 83.85% -> 91.3% ordinary C++,
-virtual classes 10 -> 127 of 470):
+virtual classes 10 -> 128 of 470):
 
 | Branch | Content | Tests |
 |---|---|---|
@@ -189,6 +189,7 @@ virtual classes 10 -> 127 of 470):
 | s4/framework (58a283d7) | framework, sound and graphics typed | merged tree: 1855/1855, 5 specs, 0 mismatches |
 | s4/wclists, s4/vbase (70de1d5a) | Watcom lists and iterators real; design and pilot for virtual bases | merged tree: 1027/1027, 11 specs, 0 mismatches |
 | s4/ui, s4/roots (6fa3f2eb) | UI 79.5 -> 90.8%, logic 91.9 -> 96.0%; 31 UI callbacks real class templates | 1607/1607, 5 specs, 0 mismatches; CGraphicsData_Open and PrepareDrawData `--full` 0 mismatches |
+| s4/cobject2 | Win32::CObject real, by `tools/typing/cobject_root.py`; CompleteApp's layout trap (plan, "Findings") | 813/813, changed specs 0 mismatches, audit 0 unexpected; `save` passed on the merged main |
 
 **Whole-game checks: all 14 passed on 6fa3f2eb** (17:16-18:29; the direct
 build). `lobby` and `lobbypatch` failed on the first run: the game lost the
@@ -205,12 +206,16 @@ constructors, CCampaignEndDialog_Construct, MenuDrawThread_OnGameEnded,
 CMainMenu_OnCampaignButton, CFunctor1::Invoke, Lobby_ShowMessage90159 (which
 of them a check really calls: not looked up).
 
-**Next:** (1) the CObject script on main (`tools/typing/cobject_root.py`,
-steps in the plan's "The CObject batch"), alone, no other branch open; (2)
-round 2 in worktrees: CObject areas A, C, D, E; the vector and skip-list
-templates (docs/virtual_containers_plan.md, one agent first); vb2 iostreams
-(docs/virtual_bases_plan.md); DirectPlay family, socket addresses and
-small roots (left from s4/roots); leftovers by `idiomatic.py --files`.
+**Round 1 is complete: every branch merged and pushed.**
+
+**Round 2 (started 2026-12-22, evening), one agent per worktree:**
+s5/threads (wt-c1: CObject area A), s5/surfaces (wt-c2: area C, then the
+drawers), s5/containers (wt-c3: vector and skip-list templates, first step
+of `docs/virtual_containers_plan.md`), s5/streams (wt-c4: vb2 iostreams,
+then vb3/vb4 exceptions), s5/controls (wt-c5: split controls.cpp, then vb8
+on), s5/roots (wt-c6: CObject area E, then DirectPlay, socket addresses and
+small roots). After them: area D, vb5-vb7, containers by element type,
+leftovers by `idiomatic.py --files`.
 
 **Pitfalls:** Git Bash rewrites `/MPn` in environment variables to a path (use
 `-p:CL_MPCount`); stopping a build can leave its Tracker/cl tree running, which

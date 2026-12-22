@@ -37,6 +37,7 @@
 #include "test/difftest.h"
 #include "game/call.h"
 #include "game/framework/directx_draw.h"
+#include "msvc6/virtual_class.h"
 #include "watcom/vector_base.h"
 
 #include <windows.h>
@@ -149,7 +150,7 @@ S3RE_HOOK(0x005b6d70, DirectX_CGameDrawer_Destroy_5b6d70, decltype(&DirectX_CGam
 // palette lists and its device and display-mode lists.
 void __fastcall DirectX_CGameDrawer_Destroy_5b6d70(framework::CGameDrawer* self, void* /*edx*/) {
     auto* const drawer = self;
-    drawer->vtable = vtables::kCGameDrawer;
+    msvc6::StoreVtableWord(drawer, vtables::kCGameDrawer);
     ShutdownIfConnected(drawer);
     g_drawer = nullptr;
     DestroyModes(drawer->modes);
@@ -194,19 +195,19 @@ bool RunDestroyGuarded(DestroyFn fn, framework::CGameDrawer* drawer, std::uint32
 DestroyOutcome RunDestroy(DestroyFn fn, const std::uint8_t* start, std::uint64_t seed, bool modesBlock,
                           bool devicesBlock, bool shutdownThrows) {
     DestroyOutcome out;
-    CGameDrawer drawer;
-    std::memcpy(&drawer, start, sizeof(drawer));
-    drawer.modes.SetElements(modesBlock ? static_cast<ddraw::SurfaceDesc*>(msvc6::GameOperatorNew(0x40)) : nullptr);
-    drawer.devices.SetElements(
+    msvc6::ObjectBytes<CGameDrawer> drawer;
+    std::memcpy(drawer.get(), start, sizeof(drawer));
+    drawer->modes.SetElements(modesBlock ? static_cast<ddraw::SurfaceDesc*>(msvc6::GameOperatorNew(0x40)) : nullptr);
+    drawer->devices.SetElements(
                 devicesBlock ? static_cast<framework::DirectDrawDevice*>(msvc6::GameOperatorNew(kDeviceBytes * 4)) : nullptr);
-    void* const modesData = drawer.modes.Elements();
-    void* const devicesData = drawer.devices.Elements();
+    void* const modesData = drawer->modes.Elements();
+    void* const devicesData = drawer->devices.Elements();
     void* const savedDrawer = g_drawer;
     g_drawer = reinterpret_cast<void*>(0x0d7a3d00);
     test::Rng rng(seed);
     {
         test::CalleeStubs stubs;
-        stubs.SetWorld(reinterpret_cast<CGameData*>(&drawer));
+        stubs.SetWorld(reinterpret_cast<CGameData*>(drawer.get()));
         auto value = [&](CGameData*, std::uint32_t, const std::uint32_t*) { return rng.Next32(); };
         stubs.Install<0, kShutdown>([&](CGameData*, std::uint32_t, const std::uint32_t*) -> std::uint32_t {
             if (shutdownThrows) {
@@ -225,12 +226,12 @@ DestroyOutcome RunDestroy(DestroyFn fn, const std::uint8_t* start, std::uint64_t
         stubs.Install<0, kDeviceVectorDestroy>(value);
         stubs.Install<0, kPaletteListDestroy>(value);
         stubs.Install<0, kSurfaceListDestroy>(value);
-        out.threw = RunDestroyGuarded(fn, &drawer, &out.eax);
+        out.threw = RunDestroyGuarded(fn, drawer.get(), &out.eax);
         out.calls = stubs.Take();
     }
     for (test::StubCall& call : out.calls) {  // the entries relative to their block (a new one per run)
         if (call.callee == kDeviceDeletingDestroy) {
-            call.self = call.self + reinterpret_cast<std::uint32_t>(&drawer) - reinterpret_cast<std::uint32_t>(devicesData);
+            call.self = call.self + reinterpret_cast<std::uint32_t>(drawer.get()) - reinterpret_cast<std::uint32_t>(devicesData);
         }
     }
     if (out.threw) {  // the unwind destructors are stubs: free the blocks here
@@ -241,9 +242,9 @@ DestroyOutcome RunDestroy(DestroyFn fn, const std::uint8_t* start, std::uint64_t
             msvc6::GameOperatorDelete(devicesData);
         }
     }
-    drawer.modes.data = reinterpret_cast<void*>(drawer.modes.data == nullptr ? 0 : 1);
-    drawer.devices.data = reinterpret_cast<void*>(drawer.devices.data == nullptr ? 0 : 1);
-    std::memcpy(out.bytes, &drawer, sizeof(drawer));
+    drawer->modes.data = reinterpret_cast<void*>(drawer->modes.data == nullptr ? 0 : 1);
+    drawer->devices.data = reinterpret_cast<void*>(drawer->devices.data == nullptr ? 0 : 1);
+    std::memcpy(out.bytes, drawer.get(), sizeof(drawer));
     out.drawerGlobal = reinterpret_cast<std::uint32_t>(g_drawer.get());
     g_drawer = savedDrawer;
     return out;
@@ -289,7 +290,7 @@ void CompareDestroy(test::Context& ctx, DestroyFn candidate, int cases) {
 // Wrong: the devices' entries are destroyed with flag 1.
 std::uint32_t __fastcall WrongDestroy(void* self, void* /*edx*/) {
     auto* const drawer = static_cast<CGameDrawer*>(self);
-    drawer->vtable = vtables::kCGameDrawer;
+    msvc6::StoreVtableWord(drawer, vtables::kCGameDrawer);
     ShutdownIfConnected(drawer);
     g_drawer = nullptr;
     DestroyModes(drawer->modes);

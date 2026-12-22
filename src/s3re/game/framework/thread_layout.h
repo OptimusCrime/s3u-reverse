@@ -311,6 +311,10 @@ template <typename Object>
 struct CompleteThreadObject : Object, ThreadVtordisp, CThread {};
 static_assert(sizeof(CompleteThreadObject<CMessagedThread>) == 0x34);
 static_assert(sizeof(CompleteThreadObject<CGameAppDraw>) == 0x70);
+// The CThread's place (its handle is at +4). Once CThread is a C++ virtual
+// class it must be held as bytes here, as CompleteApp holds the CMessageQueue.
+static_assert(offsetof(CompleteThreadObject<CMessagedThread>, handle) == 0x10);
+static_assert(offsetof(CompleteThreadObject<CGameAppDraw>, handle) == 0x4c);
 
 // MSVC passes these classes' own functions not the object but a place in
 // it, which lies in a complete object of exactly that class at one of its

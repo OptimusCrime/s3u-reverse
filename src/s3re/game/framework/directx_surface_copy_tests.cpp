@@ -28,6 +28,7 @@
 #include "game/globals.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "msvc6/virtual_class.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/unwind_marker.h"
@@ -217,15 +218,15 @@ std::uint32_t __fastcall FakeRowCopy(std::uint8_t* srcBits, std::int32_t srcPitc
 struct FakeSurfaces {
     void* vtable[0x84 / 4] = {};
     FakeIface ifaces[2];
-    framework::CSimpleSurface surfaces[2] = {};
+    msvc6::ObjectBytes<framework::CSimpleSurface> surfaces[2] = {};
     FakeSurfaces() {
         vtable[0x64 / 4] = reinterpret_cast<void*>(&FakeLock);
         vtable[0x80 / 4] = reinterpret_cast<void*>(&FakeUnlock);
         for (std::uint32_t k = 0; k < 2; ++k) {
             ifaces[k] = {vtable, k};
             void* const iface = &ifaces[k];
-            std::memcpy(&surfaces[k].surface, &iface, 4);
-            surfaces[k].version = 1;
+            std::memcpy(&surfaces[k]->surface, &iface, 4);
+            surfaces[k]->version = 1;
         }
     }
 };
@@ -240,7 +241,7 @@ int CatchGameException(unsigned code) { return code == 0xE06D7363 ? EXCEPTION_EX
 
 bool CallLocked(LockedCopyTestFn f, FakeSurfaces& fakes, std::uint32_t count, std::uint32_t* eax) {
     __try {
-        *eax = f(&fakes.surfaces[0], &fakes.surfaces[1], count, reinterpret_cast<const CopyRect*>(0x5ec00010),
+        *eax = f(fakes.surfaces[0].get(), fakes.surfaces[1].get(), count, reinterpret_cast<const CopyRect*>(0x5ec00010),
                  reinterpret_cast<const CopyRect*>(0x5ec00020), &FakeRowCopy);
         return false;
     } __except (CatchGameException(GetExceptionCode())) {
@@ -507,7 +508,7 @@ RoutineOutcome RunRoutine(CopyRoutineTestFn f, std::uint32_t count, const Rect* 
     std::memcpy(g_pixels, pixels, sizeof(g_pixels));
     g_copyLog = &out.log;
     g_throwInCopy = false;
-    out.eax = f(&fakes.surfaces[0], &fakes.surfaces[1], count, reinterpret_cast<const CopyRect*>(src),
+    out.eax = f(fakes.surfaces[0].get(), fakes.surfaces[1].get(), count, reinterpret_cast<const CopyRect*>(src),
                 reinterpret_cast<const CopyRect*>(dst));
     g_copyLog = nullptr;
     out.pixels.assign(&g_pixels[0][0], &g_pixels[0][0] + sizeof(g_pixels));
@@ -640,7 +641,7 @@ MeasureOutcome RunMeasure(MeasureTimeTestFn f, const MeasureScript& script, Time
     double result = 0.0;
     {
         ImportPatches patches;
-        out.eax = f(&FakeRoutine, &fakes.surfaces[0], &fakes.surfaces[1], &result);
+        out.eax = f(&FakeRoutine, fakes.surfaces[0].get(), fakes.surfaces[1].get(), &result);
     }
     std::memcpy(&out.out, &result, 8);
     g_copyLog = nullptr;
@@ -702,7 +703,7 @@ std::uintptr_t RunSelect(SelectFastestTestFn f, std::vector<test::StubCall>* cal
     });
     const std::uint32_t savedMmx = g_cpuHasMmx.get();
     g_timeIndex = 0;
-    const auto eax = reinterpret_cast<std::uintptr_t>(f(&fakes.surfaces[0], &fakes.surfaces[1]));
+    const auto eax = reinterpret_cast<std::uintptr_t>(f(fakes.surfaces[0].get(), fakes.surfaces[1].get()));
     g_cpuHasMmx.get() = savedMmx;
     *calls = stubs.Take();
     for (test::StubCall& c : *calls) {

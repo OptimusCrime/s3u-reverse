@@ -79,6 +79,7 @@
 #include "watcom/ptr_vector.h"
 #include "game/framework/thread_layout.h"
 #include "msvc6/throw.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstdint>
 
@@ -325,7 +326,7 @@ s3re::game::framework::CFileMapping* __fastcall Win32_CFileMapping_Construct(CFi
     views->length = 0;
     views->grow = kViewGrowth;
     views->vtable = vtables::kMappingViewVector;
-    mapping->vtable = vtables::kCFileMapping;
+    msvc6::StoreVtableWord(mapping, vtables::kCFileMapping);
     views->unk04 = kViewVectorFlags;
     return mapping;
 }
@@ -337,7 +338,7 @@ S3RE_HOOK(0x0061a460, Win32_CFileMapping_Destroy, decltype(&Win32_CFileMapping_D
 // and frees the view list (the views themselves stay mapped).
 void __fastcall Win32_CFileMapping_Destroy(s3re::game::framework::CFileMapping* self, void* /*edx*/) {
     CFileMapping* const mapping = self;
-    mapping->vtable = vtables::kCFileMapping;
+    msvc6::StoreVtableWord(mapping, vtables::kCFileMapping);
     self->Close();
     WCPtrOrderedVector* const views = &mapping->views;
     const std::int32_t filled = views->filled >= 0 ? 0 : views->filled;

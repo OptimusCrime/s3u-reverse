@@ -32,6 +32,7 @@
 #include "test/difftest.h"
 #include "game/call.h"
 #include "game/framework/directx_draw.h"
+#include "msvc6/virtual_class.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
@@ -113,7 +114,7 @@ void* __fastcall DirectX_CGameDrawer_Construct(s3re::game::framework::CGameDrawe
     drawer->modes.vtable = vtables::kWCValOrderedVector_CDisplayMode;
     drawer->primary = nullptr;
     drawer->surfacesMade = 0;
-    drawer->vtable = vtables::kCGameDrawer;
+    msvc6::StoreVtableWord(drawer, vtables::kCGameDrawer);
     drawer->surfaces->exceptions = kAllExceptions;
     drawer->palettes->exceptions = kAllExceptions;
     drawer->devices.unk04 = kAllExceptions;
@@ -183,7 +184,7 @@ std::uint32_t __fastcall FakeDeletePalette(void* self, void*, std::uint32_t flag
 constexpr int kFakeLinks = 6;
 
 struct Fixture {
-    CGameDrawer drawer;
+    msvc6::ObjectBytes<CGameDrawer> drawer;
     std::uint8_t drawerRest[0x20];
     Link links[kFakeLinks];
     const void* palettes[kFakeLinks];  // fake palette objects (their vtable pointers)
@@ -215,9 +216,9 @@ Outcome Run(const Fixture& start, std::uint64_t seed, std::uint32_t links, std::
     listVtable[kListSlotDestroyLink] = reinterpret_cast<void*>(&FakeDestroyLink);
     static void* paletteVtable[1] = {reinterpret_cast<void*>(&FakeDeletePalette)};
     if (target == Target::Shutdown) {
-        fx.drawer.vtable = reinterpret_cast<std::uint32_t>(drawerVtable);
-        msvc6::StoreVtableWord(&fx.drawer.palettes, reinterpret_cast<std::uint32_t>(listVtable));
-        fx.drawer.palettes->last = links != 0 ? &fx.links[0] : nullptr;
+        msvc6::StoreVtableWord(fx.drawer.get(), reinterpret_cast<std::uint32_t>(drawerVtable));
+        msvc6::StoreVtableWord(&fx.drawer->palettes, reinterpret_cast<std::uint32_t>(listVtable));
+        fx.drawer->palettes->last = links != 0 ? &fx.links[0] : nullptr;
         for (int i = 0; i < kFakeLinks; ++i) {
             fx.palettes[i] = paletteVtable;
             fx.links[i].element = script.rng.Chance(1, 5) ? nullptr : &fx.palettes[i];
@@ -240,7 +241,7 @@ Outcome Run(const Fixture& start, std::uint64_t seed, std::uint32_t links, std::
             }
             --script.links;
             if (script.links == 0) {
-                fx.drawer.palettes->last = nullptr;
+                fx.drawer->palettes->last = nullptr;
             }
             if (script.rng.Chance(1, 8)) {
                 return 0;  // (no link this time)
@@ -248,18 +249,18 @@ Outcome Run(const Fixture& start, std::uint64_t seed, std::uint32_t links, std::
             return reinterpret_cast<std::uint32_t>(&fx.links[script.handed++ % kFakeLinks]);
         });
         if (target == Target::Construct) {
-            out.eax = Rel(construct(&fx.drawer, nullptr, test::AnyPointer(arg)));
+            out.eax = Rel(construct(fx.drawer.get(), nullptr, test::AnyPointer(arg)));
         } else {
-            out.eax = shutdown(&fx.drawer, nullptr);
+            out.eax = shutdown(fx.drawer.get(), nullptr);
         }
         out.calls = stubs.Take();
     }
-    out.drawerGlobal = g_drawer.get() == &fx.drawer ? 1 : reinterpret_cast<std::uint32_t>(g_drawer.get());
+    out.drawerGlobal = g_drawer.get() == fx.drawer.get() ? 1 : reinterpret_cast<std::uint32_t>(g_drawer.get());
     g_drawer = savedDrawer;
     if (target == Target::Shutdown) {
-        fx.drawer.vtable = 0;
-        msvc6::StoreVtableWord(&fx.drawer.palettes, 0);
-        fx.drawer.palettes->last = fx.drawer.palettes->last == nullptr ? nullptr : reinterpret_cast<Link*>(1);
+        msvc6::StoreVtableWord(fx.drawer.get(), 0);
+        msvc6::StoreVtableWord(&fx.drawer->palettes, 0);
+        fx.drawer->palettes->last = fx.drawer->palettes->last == nullptr ? nullptr : reinterpret_cast<Link*>(1);
         for (int i = 0; i < kFakeLinks; ++i) {
             fx.palettes[i] = nullptr;
             fx.links[i].element = fx.links[i].element == nullptr ? nullptr : reinterpret_cast<void*>(2);

@@ -238,6 +238,7 @@
 #include "game/framework/running_session.h"
 #include "watcom/value_vectors.h"
 #include "msvc6/throw.h"
+#include "msvc6/virtual_class.h"
 #include "watcom/error_hook.h"
 
 #include <windows.h>
@@ -910,7 +911,7 @@ void SetGameLocalVtables(CPlayer* self) {
     framework::CGameLocalPlayer* const local = AsLocal(self);
     local->vtable = vtables::kCGameLocalPlayer;
     local->waitable.vtable = vtables::kCGameLocalPlayer_waitable;
-    local->waitable.handle.vtable = vtables::kCGameLocalPlayer_handle;
+    msvc6::StoreVtableWord(&local->waitable.handle, vtables::kCGameLocalPlayer_handle);
 }
 
 }  // namespace

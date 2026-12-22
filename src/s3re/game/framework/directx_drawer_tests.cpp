@@ -18,6 +18,7 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/virtual_class.h"
 #include "test/difftest.h"
 #include "test/fake_ddraw.h"
 #include "test/fake_win32.h"
@@ -224,7 +225,7 @@ bool CompareOnce(test::Context& ctx, const std::vector<Op>& ops, const std::vect
         std::memcpy(a, bytes.data(), kArenaBytes);
         g_arenas[side] = a;
         auto* const drawer = reinterpret_cast<framework::CGameDrawer*>(a + kDrawer);
-        drawer->vtable = Address(FakeDDraw::GameVtable());
+        msvc6::StoreVtableWord(drawer, Address(FakeDDraw::GameVtable()));
         drawer->directDraw = reinterpret_cast<ddraw::DirectDraw*>(FakeDDraw::DirectDraw());
         drawer->owns = owns;
         std::memset(g_pools[side], 0xcd, sizeof(g_pools[side]));
@@ -248,7 +249,7 @@ bool CompareOnce(test::Context& ctx, const std::vector<Op>& ops, const std::vect
         std::uint32_t vbtable = vtables::kCPrimarySurface_vbtable;
         std::memcpy(a + kPrimary, &vbtable, 4);
         auto* const base = reinterpret_cast<framework::CSurface*>(a + kPrimary + 4);
-        base->vtable = Address(FakeDDraw::GameVtable());
+        msvc6::StoreVtableWord(base, Address(FakeDDraw::GameVtable()));
         drawer->primary = hasPrimary ? a + kPrimary : nullptr;
         if (modesData) {
             modeBlocks[side] = msvc6::GameOperatorNew(16);

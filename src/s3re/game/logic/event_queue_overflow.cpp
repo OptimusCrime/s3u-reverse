@@ -35,6 +35,7 @@
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "msvc6/virtual_class.h"
 #include "test/difftest.h"
 
 #include <cstdint>
@@ -81,7 +82,7 @@ framework::CException* __fastcall CEventQueueOverflow_Construct(s3re::game::fram
         self->vbase = vbtables::kCEventQueueOverflow;
     }
     Win32_CRunTimeError_Construct(self, nullptr, msg, 0);
-    self->vtable = vtables::kCEventQueueOverflow;
+    msvc6::StoreVtableWord(self, vtables::kCEventQueueOverflow);
     return self;
 }
 

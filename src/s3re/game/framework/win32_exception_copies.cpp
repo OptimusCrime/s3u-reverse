@@ -24,6 +24,7 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "msvc6/virtual_class.h"
 #include "test/difftest.h"
 
 #include <cstddef>
@@ -66,9 +67,9 @@ framework::CException* CopyException(framework::CException* self, const CExcepti
     if (mostDerived != 0) {
         exception->vbase = vbtable;
     }
-    exception->vtable = vtables::kCObject;
+    ::new (static_cast<framework::CObject*>(exception)) framework::CObject(*other);
     CopyString(&exception->message, LowByte(mostDerived), &other->message);
-    exception->vtable = vtable;
+    msvc6::StoreVtableWord(exception, vtable);
     return self;
 }
 

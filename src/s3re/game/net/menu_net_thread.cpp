@@ -85,6 +85,7 @@
 #include "msvc6/string.h"
 #include "test/difftest.h"
 #include "game/framework/running_session.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -205,7 +206,7 @@ s3re::game::menus::CNetThread* __fastcall MenuCNetThread_Construct(s3re::game::m
     thread->local_player = nullptr;
     thread->waits.Construct();
     auto* const list = ::new (thread->waits.waitables.get()) watcom::WCPtrSList<framework::CWaitable>();
-    thread->waits.vtable = vtables::kCWin32WaitableBag;
+    msvc6::StoreVtableWord(&thread->waits, vtables::kCWin32WaitableBag);
     msvc6::StoreVtableWord(list, vtables::kWaitablePtrSList);  // the bag's second vtable
     list->exceptions = kAllExceptions;
     thread->timer = nullptr;
@@ -220,7 +221,7 @@ s3re::game::menus::CNetThread* __fastcall MenuCNetThread_Construct(s3re::game::m
     Now();  // (the original calls timeGetTime twice and keeps the second)
     thread->poll_time = Now();
     thread->vtable = vtables::kMenuCNetThread;
-    thread->handle.vtable = vtables::kMenuCNetThread_sub4;
+    msvc6::StoreVtableWord(&thread->handle, vtables::kMenuCNetThread_sub4);
     framework::CTimer* const block = framework::AllocateObject<framework::CTimer>(kTimerBytes);
     framework::CTimer* const timer =
         block != nullptr ? S3RE_CALL(kTimerConstruct, Win32_CTimer_Construct)(block, nullptr, 0) : nullptr;
@@ -237,7 +238,7 @@ s3re::game::menus::CNetThread* __fastcall MenuCNetThread_Construct(s3re::game::m
 void __fastcall MenuCNetThread_Destroy(s3re::game::framework::CWin32Handle* self, void*) {
     menus::CNetThread* const thread = framework::ObjectOfHandle<menus::CNetThread>(self);
     thread->vtable = vtables::kMenuCNetThread;
-    thread->handle.vtable = vtables::kMenuCNetThread_sub4;
+    msvc6::StoreVtableWord(&thread->handle, vtables::kMenuCNetThread_sub4);
     if (thread->timer != nullptr) {
         thread->timer->handle.Virtual().DeletingDestructor(1);
     }
@@ -246,7 +247,7 @@ void __fastcall MenuCNetThread_Destroy(s3re::game::framework::CWin32Handle* self
     framework::EraseAndFree(&thread->chosen.name);
     framework::CWaitableBag* const bag = &thread->waits;
     watcom::WCPtrSList<framework::CWaitable>* const list = thread->waits.waitables.get();
-    thread->waits.vtable = vtables::kCWin32WaitableBag;
+    msvc6::StoreVtableWord(&thread->waits, vtables::kCWin32WaitableBag);
     msvc6::StoreVtableWord(list, vtables::kWaitablePtrSList);
     while (list->last != nullptr) {
         framework::CWaitable* const waitable = S3RE_CALL(kRemoveWaitable, Menu_RemoveWaitable)(list, nullptr, 0);

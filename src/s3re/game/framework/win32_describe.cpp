@@ -62,6 +62,7 @@
 #include "msvc6/string.h"
 #include "test/difftest.h"
 #include "game/call.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -247,7 +248,7 @@ s3re::game::framework::CFileNotFound* __fastcall Win32_CFileNotFound_Construct(s
         msvc6::String_Tidy(&copy, nullptr, 1);
         msvc6::String_Tidy(&fromName, nullptr, 1);
     }
-    self->vtable = vtables::kCFileNotFound;
+    msvc6::StoreVtableWord(self, vtables::kCFileNotFound);
     String description;  // the leftover of a removed log call
     S3RE_CALL(kFileNotFoundDescribe, Win32_CFileNotFound_Describe)(self, nullptr, &description);
     msvc6::String_Split(&description, nullptr);
@@ -380,7 +381,7 @@ constexpr std::uint32_t kDestroyOp = kDescribeOps + 1;
 #pragma pack(push, 1)
 struct GuardedObject {
     std::uint8_t before[kGuard];
-    CFileNotFound object;
+    msvc6::ObjectBytes<CFileNotFound> object;
     std::uint8_t after[kGuard];
 };
 #pragma pack(pop)
@@ -405,8 +406,8 @@ bool CompareOnce(test::Context& ctx, const Functions& ours) {
     GuardedObject a, b;
     rng.Fill(&a, sizeof(a));
     std::memcpy(&b, &a, sizeof(a));
-    CFileNotFound& objectA = a.object;
-    CFileNotFound& objectB = b.object;
+    CFileNotFound& objectA = *a.object.get();
+    CFileNotFound& objectB = *b.object.get();
     const StringSpec message = RandomString(rng);
     const StringSpec name = RandomString(rng);
     const String msgA = Build(message), msgB = Build(message);

@@ -242,7 +242,7 @@ CMapFile::~CMapFile() noexcept(false) {
     DestroyDict(&references, vtables::kReferenceSkipListBase);
     DestroyDict(&chunks, vtables::kChunkSkipListBase);
     msvc6::String_Destroy(&path, nullptr);
-    stream.file.Destroy();
+    stream.file->Destroy();
 }
 
 }  // namespace fileformats

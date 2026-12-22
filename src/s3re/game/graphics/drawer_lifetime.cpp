@@ -30,6 +30,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/graphics/drawer_layout.h"
 #include "game/graphics/gfx_layout.h"
+#include "msvc6/virtual_class.h"
 
 #include "game/sound/sound_layout.h"
 #include "game/texts.h"
@@ -126,7 +127,7 @@ void ConstructMembers(CDrawer* self, gfx::CDrawThread* thread, std::uint32_t lob
     self->text_surface = nullptr;
     self->flip_callback = nullptr;
     self->landscape_blit = nullptr;
-    self->vtable = vtables::kCDrawer;
+    msvc6::StoreVtableWord(self, vtables::kCDrawer);
     self->graphics = NewConstructed(S3RE_CALL(kGraphicsConstruct, CGraphicsData_Construct));
     if (self->graphics == nullptr) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kGraphicsDataNotNull, texts::kDrawFile,
@@ -191,7 +192,7 @@ void* __fastcall CDrawer_Construct(CDrawer* self, void* /*edx*/, gfx::CDrawThrea
 // Purpose: destructor of the in-game drawer: deletes its sound and
 // graphics data, then the framework part.
 void __fastcall CDrawer_Destroy(CDrawer* self, void* /*edx*/) {
-    self->vtable = vtables::kCDrawer;
+    msvc6::StoreVtableWord(self, vtables::kCDrawer);
     DeleteDataGuarded(self);
     self->CGameDrawer::Destroy_5b6d70();
 }
@@ -403,7 +404,7 @@ void Compare(test::Context& ctx, bool construct, ConstructFn constructFn, Destro
 
 // Wrong: the destructor's unwinding skips ~CGameDrawer.
 void __fastcall WrongDestroy(CDrawer* self, void* /*edx*/) {
-    self->vtable = vtables::kCDrawer;
+    msvc6::StoreVtableWord(self, vtables::kCDrawer);
     if (self->sound != nullptr) {
         void* const object = self->sound;
         reinterpret_cast<Member1Fn>((*static_cast<void* const* const*>(object))[kSlotDelete])(object, nullptr, 1);
