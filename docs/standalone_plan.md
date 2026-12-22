@@ -538,7 +538,7 @@ Watcom vector that knows its elements' class. A virtual call goes through a
 *view*: a struct of pure virtual functions in the order of the vtable, which
 our struct returns from `Virtual()` (`surface->Virtual().RestoreIfLost()`);
 the struct itself keeps its vtable pointer as a field. Views derive from each
-other like the classes do: `framework/virtuals.h`, `ui/element_virtuals.h`,
+other like the classes do: `framework/virtuals.h`,
 `AgentVirtuals` (ai_layout.h), `ListVirtuals`, `SkipListVirtuals`,
 `BmpVirtuals`... An object we only delete: `framework::DestructorOf(object)`.
 Calls by table slot went from 377 places to 13 (COM calls, the message

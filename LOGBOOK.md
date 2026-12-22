@@ -20,8 +20,8 @@ replay, savegame, random map and menus are identical to the original
 are all our own; only the numbers of the tables come from the user's
 game, through `s3re_data.dat`.
 
-**Stage 4 (idiomatic C++) is under way:** 83.83% of the functions are
-ordinary C++ (`tools/idiomatic.py`, `docs/progress.html`). Vectors know their
+**Stage 4 (idiomatic C++) is under way:** 92.09% of the functions are
+ordinary C++, 226 of 472 virtual classes are real (`tools/idiomatic.py`, `docs/progress.html`). Vectors know their
 elements' class, virtual calls go through interfaces, classes have real
 methods. Batches run as subagents by `docs/tools/stage4_batches.md`.
 **Next:** see the last session entry; 64-bit after this stage (user, 2026-12-17). Whole-game
@@ -208,14 +208,40 @@ of them a check really calls: not looked up).
 
 **Round 1 is complete: every branch merged and pushed.**
 
-**Round 2 (started 2026-12-22, evening), one agent per worktree:**
-s5/threads (wt-c1: CObject area A), s5/surfaces (wt-c2: area C, then the
-drawers), s5/containers (wt-c3: vector and skip-list templates, first step
-of `docs/virtual_containers_plan.md`), s5/streams (wt-c4: vb2 iostreams,
-then vb3/vb4 exceptions), s5/controls (wt-c5: split controls.cpp, then vb8
-on), s5/roots (wt-c6: CObject area E, then DirectPlay, socket addresses and
-small roots). After them: area D, vb5-vb7, containers by element type,
-leftovers by `idiomatic.py --files`.
+**Round 2 (2026-12-22, evening) is complete: all six branches merged and
+pushed** (91.3% -> 92.09% ordinary C++, virtual classes 128 -> 226 of 472).
+
+| Branch | Content | Tests of the merged tree |
+|---|---|---|
+| s5/containers (3bc7b500) | Watcom vectors and skip lists as class templates (first step) | 1051/1051 |
+| s5/streams (0c2653be) | iostreams (vb2), the 22 exceptions (vb3, vb4) with virtual bases; `tools/direct_objects.py` | 1568/1568, 1 spec |
+| s5/surfaces, s5/threads (60fd0dac) | surfaces, CDirectDraw, drawers; handles, waitables, files, timers, threads | 1060/1060, 24 specs, CDrawer_Construct `--full` |
+| s5/controls, s5/roots (e5398bb8) | CScreenElement, screens, controls, statics (vb8); CGameData, CComputerPlayer, CGraphicsData, CTextSurface, lobby client and protocol, CEventFile, the DirectPlay family | 1485/1485, 14 specs |
+
+All specs 0 mismatches, `vtable_order --strict` 226 classes 0 FAIL,
+`direct_objects.py` 33 classes 0 failed. `cobject_root.py --audit`: its 18
+"unexpected" errors are the converted classes' own constructors (add those
+files to AUDIT_EXPECTED); no hidden object.
+
+**NEXT, before round 3: the 14 whole-game checks have NOT been run on round
+2** (user: stop after the push). Copy `build/x86-direct/bin/Release/s3re.exe`
+and `.map` of a fresh build of main to `build/x86-directm/bin/Release`, run
+`build/allchkm.sh` (~75 min, PC left alone, no remote desktop) with
+`build/setup/foreground.py` recording the foreground window. `select_checks.py`
+named lobby lobbypatch lobbygame save lan for the last merge, the agents also
+ai, menus, faultmci, faultsound, faulttimer. Last state that passed all 14:
+6fa3f2eb.
+
+**Then round 3:** containers by element type (split table in
+`docs/virtual_containers_plan.md`); vb5 (surfaces with a virtual base; untested
+draft `wt-c2/build/b4.py`); the two waitable bags, then vb6/vb7; CObject area D
+(windows, input, CLocalPlayer, CGameLocalPlayer); vb9 (buttons, edit control),
+vb10-vb12 (dialogs); CRegistryKey, CRegistryValueInfo, CAddress/CSocketAddress;
+rename CWaitableRoot -> CWaitable and our CWaitable -> CWin32Waitable (RTTI);
+`/EHa` (docs/todo/known-differences.md); leftovers by `idiomatic.py --files`.
+With the next full emulator run: `UiGroup_OnParentChanged_429fd0` in
+`RENAMED_FUNCTIONS` of `tools/emutest/run.py` should be
+`CGroupControl_OnParentChanged` (a change there selects all specs).
 
 **Pitfalls:** Git Bash rewrites `/MPn` in environment variables to a path (use
 `-p:CL_MPCount`); stopping a build can leave its Tracker/cl tree running, which
@@ -341,50 +367,3 @@ possible third exception idiom), then the long tail by file
 - `tools/emutest/run.py`'s filter is one substring (a `|` list matches
   nothing); `build/ctp.sh` sometimes prints no result line for wanted tests
   (agents run those by name).
-
-### 2026-12-20 (84): sweeps 5 to 7 by subagents, user away
-
-The user left for ~5 hours ("continue without any input"). Four batches, one
-subagent at a time (`docs/tools/stage4_batches.md`); after each, all 14
-whole-game checks of the direct build with the 11 menu scripts
-(`build/allchkm.sh`, idle machine, `x86-direct` copied to `x86-directm`).
-
-| Commit | Batch | Measure after |
-|---|---|---|
-| 57894cbf | sweep 5, second pass: `Lobby_EqualField4` aliases per class (`LobbyClient_CGroup_IsSame`/`CPlayer_IsSame`), one `msvc6::Msvc6Tm` (`msvc6/crt_tm.h`), `save_time` a time_t and `localtime` results typed, CEventFile's stream fields typed, `Crt_wcslen`/`wcscpy` take `std::uint16_t`. 263/254 tests, 0 failed; no hook-build replacement changed (only the 4 slow specs ran, not counted); direct build 31 changed (9 call the aliases). All 14 checks + 11 menu scripts passed | 82.06% |
-| a7c9ebb1 | sweep 6, first pass: `ai::AiVector<T>` (hunter/catapult vectors), zlib function-pointer fields, most numeric `GameOperatorDelete` callers typed (`NewObject` template in ui_list_parts). 1263/1254 tests, 0 failed; 4 + 44 specs by name, 0 mismatches (`png_zalloc` hit its budget: not counted); `CGameSetupDialog_OnTeamSetupSelected` changed without a spec. All 14 + 11 passed | 82.27% |
-| da3ec027 | sweep 6, second pass: `CSoundData::primary` a `CDirectSoundBuffer*`, `ControlDrawState<Control>` in ui_image_draws, PNG palettes `PngColor*`, zlib state/blocks/hufts typed, `CLogicThread::timer`, PaintLib `CBmp*`. 239/237 tests; 11 specs `--changed` + ~150 by name, 0 mismatches. All 14 + 11 passed | 82.35% |
-| 705a2a04 | sweep 6 third / sweep 7 first pass: **execute_types settled** (below); `DecoderState` merged into `CPicDecoder`; `AsHandle`/`AsStructured` gone (win32_internet, structured exception). 73/72 tests; specs 0 mismatches, `--self-test` 60/60; `CNetThread_OnNetAnnounce` changed without a spec. 13 of 14 checks + 11 menu scripts passed; the lobby feature check stalled once (below), two reruns alone passed | 82.41% |
-| f10cd278 | sweep 7, second pass (user asked to finish within the hour): `CFileNotFound` in `framework_layout.h`, typed everywhere, `AsException`/`AsFileNotFound`/`AsAssertment` gone; `NetPendingPacket` -> `CAnnounceType` (renamed, `AnnounceRecord` gone); `Net_DeletePointee_49d980` -> `CExecuteType::~CExecuteType`; DropRequest typed; bundle_client's and paintlib's duplicate records gone; `declare_callees.py` keeps NoOp_ret4/8. 649/644 tests, 0 failed; 75 specs `--changed` + ~30 by name, 0 mismatches. Not checked by emulator: `MenuDrawThread_OnCampaignSelectResult` (an untraced data offset TeamRow+4 -> +8, probably a moved neighbour symbol: check it). Whole-game: only the LAN multiplayer check (passed), the full set not run | 82.57% |
-
-- **Finding (705a2a04):** `NetThread::execute_types` holds
-  `WCPtrSortedVector<CExecuteType>`; CExecuteType is a 12-byte object
-  {command block, sender, sequence} with **no vtable** (the old `vtable`
-  field at +0 was wrong); 0x5dc820 is the CStatusMessage constructor folded
-  with CExecuteType's; 0x49d980 (`Net_DeletePointee`) is ~CExecuteType folded
-  with ~CAcknowledgeType, 0x46db20 their folded scalar deleting destructor.
-  New `net::OwnedBlock` base in `net_help_layout.h`.
-- **One-off lobby stall (705a2a04):** our run stopped at the lobby script's
-  invite step on an idle machine; two reruns passed. Third one-off host-mode
-  failure in two days (backlog, `docs/todo/known-differences.md`);
-  `build/allchkm.sh` now keeps each check's s3re.log (`build/all-<name>.log`)
-  so the next one can be read.
-- The `std::uintptr_t` overload of `GameOperatorDelete` stays: 3 callers
-  (a skip-list node interior; the connection dialog's slot6c/slot78 whose low
-  byte is the allocator byte: sweep 8).
-- Tooling: `declare_callees.py` regenerating `vtable_callees.h` drops
-  `NoOp_ret4`/`NoOp_ret8` (naked) and breaks the build; edited by hand
-  (todo note).
-- Sweep 6 is nearly exhausted: the remaining `infer2.py --fields` picks are
-  vtable words (sweep 9) or fields of mixed type.
-
-**Testing time (user, 2026-12-20: "too much time running tests"):** proposed,
-awaiting the user's answer: (1) pick each batch's whole-game checks from
-`re/whole_game_calls.csv` and the direct build's `code_diff`, ignoring
-functions whose only change is a moved data address or symbol name; (2) the
-full 14 every ~3 batches and at session end (bisect on failure); (3) the four
-slow emulator specs only when their own code changed and in `--full`. Per
-batch ~80 -> ~30-35 min. Risk: side effects like the heap bug of 2903e33c
-are caught by (2), a few commits later.
-
-**Next time:** see session 85.
