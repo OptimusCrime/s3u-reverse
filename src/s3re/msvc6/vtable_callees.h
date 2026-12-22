@@ -569,12 +569,12 @@ void __fastcall CSoundData_Restore(s3re::game::sound::CSoundData* self, void*); 
 s3re::msvc6::String* __fastcall Lobby_CDataError_Describe(s3re::game::framework::CException* self, void*, s3re::msvc6::String* result);  // 0x600500 game/framework/win32_describe.cpp
 s3re::msvc6::String* __fastcall Lobby_CSyncError_Describe(s3re::game::framework::CException* self, void*, s3re::msvc6::String* result);  // 0x600870 game/framework/win32_describe.cpp
 s3re::msvc6::String* __fastcall Lobby_CReparseError_Describe(s3re::game::framework::CException* self, void*, s3re::msvc6::String* result);  // 0x600be0 game/framework/win32_describe.cpp
-std::uint32_t __fastcall Lobby_CMemoryBlock_ScalarDeletingDestructor(s3re::game::framework::CMemoryBlock* self, void*, std::uint32_t flags);  // 0x600e20 game/net/protocol_index.cpp
+s3re::game::framework::CMemoryBlock* __fastcall Lobby_CMemoryBlock_ScalarDeletingDestructor(s3re::game::framework::CMemoryBlock* self, void*, std::uint32_t flags);  // 0x600e20 game/net/protocol_index.cpp
 s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_ScalarDeletingDestructor(s3re::game::framework::CLMMessageBlock* self, void*, std::uint32_t flags);  // 0x6013e0 game/net/protocol_messages.cpp
 s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMGeneric_ScalarDeletingDestructor(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t flags);  // 0x601e60 game/net/protocol_messages.cpp
-std::uint32_t __fastcall Lobby_CPlayerProtocol_ScalarDeletingDestructor(s3re::game::lobby_protocol::PlayerProtocol* self, void*, std::uint32_t flags);  // 0x603f00 game/net/protocol_index.cpp
+s3re::game::lobby_protocol::PlayerProtocol* __fastcall Lobby_CPlayerProtocol_ScalarDeletingDestructor(s3re::game::lobby_protocol::PlayerProtocol* self, void*, std::uint32_t flags);  // 0x603f00 game/net/protocol_index.cpp
 s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_ScalarDeletingDestructor(s3re::game::lobby_protocol::PlayerIndex* self, void*, std::uint32_t flags);  // 0x606610 game/net/protocol_players.cpp
-std::uint32_t __fastcall Lobby_CLobbyProtocol_ScalarDeletingDestructor(s3re::game::lobby_protocol::LobbyProtocol* self, void*, std::uint32_t flags);  // 0x606ed0 game/net/protocol_index.cpp
+s3re::game::lobby_protocol::LobbyProtocol* __fastcall Lobby_CLobbyProtocol_ScalarDeletingDestructor(s3re::game::lobby_protocol::LobbyProtocol* self, void*, std::uint32_t flags);  // 0x606ed0 game/net/protocol_index.cpp
 s3re::game::framework::CObject* __fastcall Win32_CObject_DeletingDestroy(s3re::game::framework::CObject* self, void*, std::uint32_t flags);  // 0x60bfc0 game/framework/win32_classes.cpp
 s3re::msvc6::String* __fastcall Win32_CStructuredException_Describe(s3re::game::framework::CStructuredException* self, void*, s3re::msvc6::String* result);  // 0x614870 game/framework/win32_structured_exception.cpp
 s3re::msvc6::String* __fastcall Win32_CRunTimeError_Describe(s3re::game::framework::CException* self, void*, s3re::msvc6::String* result);  // 0x614c90 game/framework/win32_describe.cpp
@@ -1460,7 +1460,7 @@ char* __fastcall Host_Istream_DeletingDtor(void* self, void*, std::uint32_t flag
 }  // namespace s3re::msvc6::old_ios
 
 namespace s3re::thirdparty {
-s3re::thirdparty::CTextException* __fastcall CTextException_DeletingDestructor(s3re::thirdparty::CTextException* self, void* edx, std::uint32_t flags);  // 0x5a4290 thirdparty/paintlib.cpp
+s3re::thirdparty::CTextException* __fastcall CTextException_DeletingDestructor(s3re::thirdparty::CTextException* self, void*, std::uint32_t flags);  // 0x5a4290 thirdparty/paintlib.cpp
 s3re::thirdparty::CAnyBmp* __fastcall CAnyBmp_DeletingDestructor(s3re::thirdparty::CAnyBmp* self, void*, std::uint32_t flags);  // 0x5a43c0 thirdparty/paintlib.cpp
 std::uint32_t __fastcall CBmp_Create(s3re::thirdparty::CBmp* self, void*, std::int32_t width, std::int32_t height, std::uint32_t bpp, std::uint32_t alpha);  // 0x5a4d20 thirdparty/paintlib.cpp
 std::uint32_t __fastcall CAnyBmp_GetMemUsed(s3re::thirdparty::CAnyBmp* self, void*);  // 0x5a4460 thirdparty/paintlib.cpp

@@ -55,13 +55,15 @@ std::uint32_t __fastcall WordVectorInsertAt(::s3re::watcom::VectorBase* self, vo
                                             std::uint32_t value);  // watcom/vector_insert.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_DwordVector_RemoveAt_60b1e0(void* self, void*,
+std::uint32_t __fastcall Lobby_DwordVector_RemoveAt_60b1e0(s3re::watcom::VectorBase* self, void*,
                                                            std::uint32_t index);  // game/net/protocol_lists.cpp
 std::uint32_t __fastcall Lobby_CLMMessageBlock_GetSize(framework::CLMMessageBlock* self, void* edx);    // game/net/protocol_lifetime.cpp
-std::uint32_t* __fastcall Lobby_DictFindOrInsert_60a7a0(void* self, void*,
+std::uint32_t* __fastcall Lobby_DictFindOrInsert_60a7a0(lobby_protocol::CountDict* self, void*,
                                                        const std::uint32_t* key);  // game/net/protocol_lists.cpp
-void __fastcall Lobby_RemoveKey_609c10(void* self, void*,
-                                                const std::uint32_t* key);  // game/net/protocol_players.cpp
+void __fastcall Lobby_RemoveKey_609c10(lobby_protocol::CountDict* self, void*,
+                                       const std::uint32_t* key);  // game/net/protocol_players.cpp
+void __fastcall Lobby_MessageBlockDict_RemoveKey(lobby_protocol::BlockDict* self, void*,
+                                                 const std::uint32_t* key);  // game/net/protocol_players.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -72,7 +74,6 @@ using watcom::VectorBase;
 
 #pragma pack(push, 1)
 using lobby_protocol::PlayerProtocol;
-using lobby_protocol::SkipDict;
 #pragma pack(pop)
 
 constexpr std::uintptr_t kRemoveAt = 0x0060b1e0;      // Lobby_DwordVector_RemoveAt_60b1e0
@@ -87,32 +88,19 @@ constexpr std::int32_t kStateAnswered = 2;  // an incoming open answered (protoc
 constexpr std::int32_t kStateOpen = 3;
 constexpr std::uint32_t kOpeningMessageId = 1;
 constexpr std::int32_t kLineContains = 1291;
-constexpr std::uint32_t kBlockBeforeNode = 0x24;      // the CLMMessageBlock value before a +0x20 node
-constexpr std::uint32_t kCountBeforeNode = 4;         // the dword value before a +0xc0 node
 
-
-std::uint32_t Word(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
+std::uint32_t* Find(lobby_protocol::BlockDict* dict, std::uint32_t key) {
+    dict->last.key = key;
+    return dict->BaseFind(&dict->last.key);
 }
 
-void* Ptr(std::uint32_t p) {
-    return reinterpret_cast<void*>(static_cast<std::uintptr_t>(p));
-}
-
-std::uint32_t* Find(SkipDict* dict, std::uint32_t key) {
-    dict->key = key;
-    return watcom::SkipListOf(dict)->BaseFind(&dict->key);
-}
-
-// The dictionary's operator[]: the node of key (inserted when missing; 0
+// The dictionary's operator[]: the value of key (inserted when missing; null
 // when that fails).
-std::uint32_t* FindOrInsertNode(SkipDict* dict, std::uint32_t key) {
-    dict->key = key;
-    return watcom::SkipListOf(dict)->FindOrInsert(&dict->key);
-}
-
-std::uint32_t ValueBefore(const std::uint32_t* node, std::uint32_t offset) {
-    return node != nullptr ? Word(node) - offset : 0;
+template <typename Value>
+Value* FindOrInsertValue(watcom::SkipListDict<Value>* dict, std::uint32_t key) {
+    dict->last.key = key;
+    std::uint32_t* const node = dict->FindOrInsert(&dict->last.key);
+    return node != nullptr ? &lobby_protocol::PairOf<Value>(node)->value : nullptr;
 }
 
 std::uint32_t FindInVector(VectorBase* v, std::uint32_t* value, std::uint32_t mode, std::uint32_t* index) {
@@ -169,12 +157,10 @@ void __fastcall Lobby_CPlayerProtocol_ReceivedAcknowledge(lobby_protocol::Player
     if (Find(&p->sentBlocks, msgid) == nullptr) {
         protocol::CheckFailedFormatted(texts::kNonAckContainsMsgid, kLineContains, texts::kInvalidId, msgid);
     }
-    const std::uint32_t* const sends =
-        static_cast<const std::uint32_t*>(Ptr(ValueBefore(FindOrInsertNode(&p->sends, msgid), kCountBeforeNode)));
-    void* const block = Ptr(ValueBefore(FindOrInsertNode(&p->sentBlocks, msgid), kBlockBeforeNode));
-    p->ackedBytes += S3RE_CALL(kBlockSize, Lobby_CLMMessageBlock_GetSize)(reinterpret_cast<framework::CLMMessageBlock*>(block), nullptr) * *sends;
-    p->ackedSends += *static_cast<const std::uint32_t*>(
-        Ptr(ValueBefore(FindOrInsertNode(&p->sends, msgid), kCountBeforeNode)));
+    const std::uint32_t* const sends = FindOrInsertValue(&p->sends, msgid);
+    framework::CLMMessageBlock* const block = FindOrInsertValue(&p->sentBlocks, msgid);
+    p->ackedBytes += S3RE_CALL(kBlockSize, Lobby_CLMMessageBlock_GetSize)(block, nullptr) * *sends;
+    p->ackedSends += *FindOrInsertValue(&p->sends, msgid);
     p->ackedBlocks += 1;
     const std::uint32_t* most = S3RE_CALL(kFindOrInsert, Lobby_DictFindOrInsert_60a7a0)(&p->sends, nullptr, &msgid);
     if (p->maxSends < static_cast<std::int32_t>(*most)) {
@@ -182,7 +168,7 @@ void __fastcall Lobby_CPlayerProtocol_ReceivedAcknowledge(lobby_protocol::Player
             *S3RE_CALL(kFindOrInsert, Lobby_DictFindOrInsert_60a7a0)(&p->sends, nullptr, &msgid));
     }
     S3RE_CALL(kRemoveKey, Lobby_RemoveKey_609c10)(&p->sends, nullptr, &msgid);
-    S3RE_CALL(kRemoveKey, Lobby_RemoveKey_609c10)(&p->sentBlocks, nullptr, &msgid);
+    S3RE_CALL(kRemoveKey, Lobby_MessageBlockDict_RemoveKey)(&p->sentBlocks, nullptr, &msgid);
 }
 
 S3RE_HOOK(0x006051d0, Lobby_CPlayerProtocol_ReceivedAcknowledge,decltype(&Lobby_CPlayerProtocol_ReceivedAcknowledge),
@@ -203,6 +189,8 @@ S3RE_HOOK(0x006051d0, Lobby_CPlayerProtocol_ReceivedAcknowledge,decltype(&Lobby_
 
 namespace {
 
+constexpr std::size_t kBlockBeforeNode = 0x24;  // the CLMMessageBlock value before a +0x20 node
+
 constexpr std::size_t kPlayer = 0x100;
 constexpr std::size_t kIds = 0x1000;
 constexpr std::size_t kBlock = 0x2000;
@@ -216,11 +204,11 @@ std::uint32_t FindEffect(CGameData*, std::uint32_t self, const std::uint32_t*) {
     if (self == kPlayer + offsetof(PlayerProtocol, sentBlocks)) {
         return test::scene::SceneAt(kBlock + kBlockBeforeNode);
     }
-    return g_sendsFound ? test::scene::SceneAt(kCount + kCountBeforeNode) : 0;
+    return g_sendsFound ? test::scene::SceneAt(kCount + sizeof(std::uint32_t)) : 0;
 }
 
 std::uint32_t InsertEffect(CGameData*, std::uint32_t, const std::uint32_t*) {
-    return test::scene::SceneAt(kInsertedCount + kCountBeforeNode);
+    return test::scene::SceneAt(kInsertedCount + sizeof(std::uint32_t));
 }
 
 std::uint32_t FindOrInsertEffect(CGameData*, std::uint32_t, const std::uint32_t*) {

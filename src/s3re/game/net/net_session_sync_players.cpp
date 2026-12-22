@@ -84,7 +84,7 @@ std::uint32_t __fastcall GameSettings_ApplySlotInfo(GameSettings* self, void*, S
 const s3re::game::net::SyncInfoNode* __fastcall Net_IsvListFirst0c(const s3re::watcom::SkipListIterBase* self, void*);        // game/net/net_small.cpp
 std::uint32_t __fastcall NetSession_SetPair_5bd200(void* self, void*, std::uint32_t a,
                                                    std::uint32_t b);  // game/framework/framework_helpers.cpp
-std::uint32_t __fastcall Lobby_DwordVector_RemoveAt_60b1e0(void* self, void*,
+std::uint32_t __fastcall Lobby_DwordVector_RemoveAt_60b1e0(s3re::watcom::VectorBase* self, void*,
                                                            std::uint32_t index);  // game/net/protocol_lists.cpp
 }  // namespace s3re::game
 

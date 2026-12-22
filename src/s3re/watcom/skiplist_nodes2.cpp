@@ -264,7 +264,7 @@ void __fastcall VectorBaseCopy_4732f0(VectorBase* self, void*, const VectorBase*
 s3re::game::lobby_protocol::BlockDict* __fastcall SkipDictCopy_609a20(s3re::game::lobby_protocol::BlockDict* self, void*, const s3re::game::lobby_protocol::BlockDict* from) {
     self->Construct(from->probability, from->maxLevels, 0);
     self->vtable = vt::kWCSkipListBase_UIntMessageBlock;
-    self->block.Construct(0, 0);
+    self->last.value.Construct(0, 0);
     self->vtable = vt::kWCValSkipListDict_UIntMessageBlock;
     self->BaseAssign(from);
     return self;

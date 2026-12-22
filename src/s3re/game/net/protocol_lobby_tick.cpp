@@ -33,10 +33,10 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_PlayerIndexVector_Resize_60b280(void* self, void*,
+std::uint32_t __fastcall Lobby_PlayerIndexVector_Resize_60b280(s3re::watcom::VectorBase* self, void*,
                                                                std::uint32_t x);  // game/net/protocol_players.cpp
 std::uint32_t __fastcall Lobby_PlayerIndexVector_RemoveAt_60b220(
-    void* self, void*, std::uint32_t index);  // game/net/protocol_lists.cpp
+    s3re::watcom::VectorBase* self, void*, std::uint32_t index);  // game/net/protocol_lists.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t __fastcall LobbyPlayerIndexVector_IndexCheck(::s3re::watcom::VectorBase* self, void*,
