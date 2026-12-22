@@ -319,23 +319,18 @@ What it costs:
 - Calling convention: virtual members are `__thiscall`, as the original's
   slots; a slot that is not thiscall in the original (none known) would
   need a non-virtual helper.
-- **Automatic check (to build with the first CObject batch):** a script
-  `tools/vtable_order.py check` that reads the direct build's
-  `s3re.map` and `s3re.exe`: for each converted class it finds the
-  compiler's vtable (`??_7<class>@...@6B@`), reads its slots, maps each
-  slot address to its symbol (the member's name, or `??_G` for slot 0)
-  and compares count and order with re/classes.json's slots mapped
-  through re/functions.csv (`Class::Method` names). Part of `steps.sh`
-  then. Until it exists the slot comments and the in-process tests (a
-  wrong slot calls the wrong hooked function in the injected build)
-  catch errors. A throwaway prototype of that script on the pilot's
-  direct build printed `??_7CFileSource`: slot 0 `??_E`/`??_G`
-  CFileSource (one address), 1 `CDataSource::Attach`, 2
-  `CFileSource::Close`, 3 `CFileSource::Open`, and `??_7CDataSource`:
-  `??_G` CDataSource, `Attach`, `Close`: the order of re/classes.json
-  (0x65c1a4: 0x5a9bb0, 0x5b04a0, 0x5a9de0, 0x5a9c60; 0x65c608: 0x5b0410,
-  0x5b04a0, 0x5b0500). The script needs the slot count from
-  re/classes.json (the map can't tell where a vtable ends).
+- **Automatic check: `python tools/vtable_order.py check --strict`** (run it
+  after the direct build of every batch that converts a class; `self-test`
+  after a change to the tool). For each real class it reads the compiler's
+  vtables out of `s3re.exe` / `s3re.map` and compares number and order of the
+  slots with re/classes.json, mapped through re/functions.csv: the same
+  function ("same"), the inventory's name of the slot's address ("name"), or a
+  slot comment naming that address at the declaration ("comment"). Slot 0 is
+  `??_E` / `??_G`; `_purecall` must match `_purecall`; classes with several
+  vtables are matched by the complete object locator's offset; a slot it
+  can't decide is reported as undecided (an error with `--strict`), never as
+  right. The self-test gives it wrong tables (a slot more or less, another
+  subobject, another class's destructor, exchanged neighbours): all must fail.
 
 ## 6. 64-bit
 
@@ -361,17 +356,10 @@ Order:
    with Lobby::CLMGeneric, CPrivateChat after its members, see vc6), the AI's BLACK_BOARD_AGENT (11 subclasses), then
    Lobby::CLMGeneric (24 message classes). About 8-10 batches.
 2. **CObject's subtree (85 classes), via an intermediate step** (one
-   batch, mechanical): CObject becomes polymorphic (`virtual ~CObject()
-   noexcept(false)`, its own slots), the `std::uint32_t vtable` fields of
-   its subtree go, and every `self->vtable = vtables::kX` of a class not
-   yet converted becomes `msvc6::StoreVtableWord(self, vtables::kX)`
-   (scripted; the `Virtual()` views keep working, they only depend on the
-   memory). These calls are the explicit "not yet converted" markers
-   (counted, see below). Then the classes convert top-down, one subtree
-   per batch: the Win32 handles and waitables (MI with `_sub4`), threads
-   and the message queue, DirectX surfaces / drawers / sound, CGameData
-   (one slot), the runtime errors (18), ... About 15-20 batches. All 85 at
-   once would be one unreviewable batch.
+   batch, mechanical): CObject becomes polymorphic, its subtree's vtable
+   accesses become `StoreVtableWord` / `VtableWord`, the explicit "not yet
+   converted" markers. Done by a script, `tools/typing/cobject_root.py`; see "The CObject batch" below, which also has the split of the subtree for
+   parallel agents.
 3. **Watcom container templates** (by template base), about 5 batches.
 4. **Virtual bases** (sweep 10: the UI's CScreenElement family, about
    60 classes; CApplication; iostreams; lobby sessions) after a design
@@ -737,6 +725,82 @@ tests no longer stub CDataSource's constructor and destructor (section
   the original's EH states, and specs probe those constructors as callees;
   as a real class C++ would construct the members itself (direct calls, the
   probes see nothing). It needs CGroup first and its own batch.
+
+## The CObject batch (2026-12-22)
+
+`tools/typing/cobject_root.py --write` makes `Win32::CObject` a real C++
+virtual class while the classes below it still store their vtables
+themselves. What MSVC 14.50 does with such half-converted classes (measured
+with small programs, x86, /O2, packed to 1):
+
+| Case | Result | Rule |
+|---|---|---|
+| `sizeof`, `offsetof`, nested `offsetof`, a CObject part at +4, CGameData (0x153A128 bytes) | unchanged; the vptr takes the place of the `vtable` word | the `static_assert`s stay |
+| `T t;` / `T t{}` for a T of the subtree | **runs CObject's constructor and destructor**, with an unwind frame; compiles silently | `msvc6::ObjectBytes<T>` |
+| a struct that holds a T (CWaitable, or a test's struct) | the same, implicitly | ObjectBytes for the member of a struct our code creates; members in the layout headers stay as they are |
+| `T{x, y}` (value list) | error C2440: no longer an aggregate | the compiler finds it |
+| `*a = *b` | would compile and **leave out the vtable word** | CObject's copy assignment is deleted: compile error; `msvc6::BytesOf(*b)` copies the bytes |
+| a union with a T | error C2280 | none exist |
+| `delete p` | calls slot 0 through the object's word, as the `Virtual()` views did | nothing to do |
+
+So the only silent danger is an object that C++ creates by value. The proof
+that none is left is `cobject_root.py --audit`: it compiles every file (with
+and without tests) in a copy of the sources where CObject's constructors are
+deleted; only the four files that construct a CObject on purpose may fail.
+
+- **ObjectBytes is wrong for a type with construction of its own.** A test's
+  struct derived from another test struct with a constructor became
+  ObjectBytes in the first run; four SurfaceCopy tests crashed on the fake
+  vtable that was no longer set. The script now leaves such structs alone
+  (only their game members become ObjectBytes) and prints `LOOK ... no longer
+  runs C++ construction` if a declaration it changes drops a constructor or a
+  member initializer.
+- **CObject must not be named by our code any more** (`vtables::kCObject`):
+  the exceptions' inlined copies of its copy constructor are placement copies
+  (`::new (static_cast<CObject*>(x)) CObject(source)`). Otherwise the direct
+  build has two CObject type descriptors and `idiomatic.py --virtual` doesn't
+  count it as real.
+- `CMapFileStream::file` is ObjectBytes until CFile is real: CMapFile already
+  has C++ constructors, which would build the member themselves.
+- Converting a class X of the subtree: declare its constructor, destructor
+  and slots, remove the `StoreVtableWord(..., kX)` calls, and change
+  `ObjectBytes<X>` back to `X` only where C++'s construction is what the
+  original does there. The classes below X are then in the same half-converted
+  state as X was; `--audit` still works for them.
+
+### Splitting the subtree among agents
+
+First CWaitable (a root of its own, with its own `vtable` field and a
+CWin32Handle at +4) -> CWin32Handle -> CWin32Waitable, CException ->
+CRunTimeError, CSimpleSurface -> CSurface and CDirectDraw: everything else
+derives from these, and three of them are in win32_classes.cpp. One agent
+converts CWin32Handle, CWaitable, CWin32Waitable and CThread as the first
+batch of A before the threads in logic/, net/ and ui/ start, and before D's
+CDirectInputDevice (a CWin32Waitable at +4) and local players (at +0x2c). The areas then
+don't share a `.cpp` file, except as noted:
+
+| | Classes | Files (`game/`) |
+|---|---|---|
+| A handles, waitables, threads | CWin32Handle, CFile, CFileMapping, CWaitable, CWin32Waitable, CEvent, CMutex, CSemaphore, CTimer, the waitable bags, CEventQueue, CThread, CGameThread, CGameDrawThread; then CLogicThread, CNetThreadBase, CNetThread, CNetBounceThread, Menus::CNetThread, CDrawThread | framework/win32_classes.cpp, win32_thread_*.cpp, framework_helpers.cpp, framework_small.cpp, win32_timer.cpp, win32_mapping.cpp, waitable_bag.h, directx_draw_thread.cpp, logic/message_queue_lifetime.cpp, logic_thread_ctor/dtor.cpp, net/net_thread_*.cpp, net_bounce_thread.cpp, net_session_small.cpp, menu_net_thread.cpp, graphics/draw_thread_steps.cpp |
+| B exceptions | CException, CRunTimeError, CProgrammingError and the classes below them | framework/win32_exceptions.cpp, win32_errors.cpp, win32_describe.cpp, win32_throwers.cpp, win32_exception_copies.cpp, win32_structured_exception.cpp, win32_thread_execute.cpp, directx_sound_files.cpp, logic/event_queue_overflow.cpp, net/lobby_socket_error.cpp, lobby_player_records.cpp |
+| C surfaces, drawers | CSimpleSurface, CSurface, COffscreenSurface, COverlaySurface, CLandscapeSurface, CMouseSurface, CDirectDraw, CGameDrawer, CDrawer, Menus::priv::CDrawer | framework/directx_draw.cpp, directx_drawer_*.cpp, graphics/directx_surface.cpp, drawer_lifetime.cpp, mouse_surface.cpp, ui/menu_thread_members.cpp |
+| D windows, input, players | CMessageQueue, CWindowBase ... CSiedlerMainWindow, CDirectInputErrorHandler, CDirectInputDevice, CDIMouse, CLocalPlayer, CGameLocalPlayer | framework/win32_windows.cpp, win32_app_members.cpp, main_window*.cpp, directx_input.cpp, directx_play_players.cpp, directx_netsession_game.cpp |
+| E classes directly below CObject | CGameData, CComputerPlayer, CGraphicsData, CTextSurface, CEventFile, Lobby::CLobbyProtocol, LobbyClient::CLobbyClient | world/game_data_ctor.cpp, world_object.cpp, ai/ai_computer_player*.cpp, graphics/gfx_loader.cpp, text_surface.cpp, net/net_help_types.cpp, protocol_lifetime.cpp, lobby_client_construct.cpp, lobby_client_destroy.cpp |
+
+- Shared `.cpp` files: win32_classes.cpp (A; the surfaces' two functions and
+  the window's and message queue's belong to C and D), win32_app_members.cpp
+  (D; CMutex and CSemaphore belong to A), directx_input.cpp (D; three
+  exception classes belong to B). Cheapest: move those functions to their
+  area's files first, in one commit on main. Shared headers: object.h (nobody
+  edits it), thread_layout.h (A), framework_layout.h (B and C, different
+  structs), vtables.h (nobody).
+- Virtual bases, not in this round (sweep 10): the exceptions have a virtual
+  base too (`vbase` at +4), so **B starts only after the virtual-base
+  experiment**. The same holds for CPrimarySurface, CFlipSurface and
+  CPrimaryFlipSurface (leave them out of C), and for CMessagedThread,
+  CHelperThread, CFTPThread, CApplication ... CConsoleThread and
+  Menus::CDrawThread. Until then four areas can run in parallel; E is the
+  smallest and can start at once.
 
 ## Open questions for the user
 
