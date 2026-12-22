@@ -371,27 +371,27 @@ void ComparePlaceBuilding(test::Context& ctx, PlaceFn candidate, int cases) {
         g_aiPlayerNumber = static_cast<std::uint8_t>(rng.Below(3));
         RandomData(rng, dataA.data());
         dataB = dataA;
-        HouseGroundRequestNote noteA{};
+        msvc6::ObjectBytes<HouseGroundRequestNote> noteA{};
         rng.Fill(&noteA, sizeof(noteA));
-        noteA.building_type = kTypes[rng.Below(12)];
-        noteA.spiral.x = static_cast<std::int16_t>(rng.Below(kTestMap));
-        noteA.spiral.y = static_cast<std::int16_t>(rng.Below(kTestMap));
-        HouseGroundRequestNote noteB = noteA;
+        noteA->building_type = kTypes[rng.Below(12)];
+        noteA->spiral.x = static_cast<std::int16_t>(rng.Below(kTestMap));
+        noteA->spiral.y = static_cast<std::int16_t>(rng.Below(kTestMap));
+        msvc6::ObjectBytes<HouseGroundRequestNote> noteB = noteA;
         std::vector<Message> logA, logB;
         log = &logA;
         g_aiPlayerData = reinterpret_cast<AiPlayerData*>(dataA.data());
-        const std::uint32_t ra = Original_HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding(&noteA, nullptr);
+        const std::uint32_t ra = Original_HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding(noteA.get(), nullptr);
         log = &logB;
         g_aiPlayerData = reinterpret_cast<AiPlayerData*>(dataB.data());
-        const std::uint32_t rb = candidate(&noteB, nullptr);
+        const std::uint32_t rb = candidate(noteB.get(), nullptr);
         placed += (ra & 0xffff) != 0 ? 1 : 0;
         bool same = S3RE_EXPECT_EQ(ra & 0xffff, rb & 0xffff);  // callers use AX
         same &= S3RE_EXPECT(logA == logB);
         same &= S3RE_EXPECT_MEM_EQ(&noteA, &noteB, sizeof(noteA));
         same &= S3RE_EXPECT_MEM_EQ(dataA.data(), dataB.data(), dataA.size());
         if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d, type %u at (%d, %d)", i, noteA.building_type,
-                     noteA.spiral.x, noteA.spiral.y);
+            ctx.Fail(__FILE__, __LINE__, "  case %d, type %u at (%d, %d)", i, noteA->building_type, noteA->spiral.x,
+                     noteA->spiral.y);
         }
         stubs.Take();
     }

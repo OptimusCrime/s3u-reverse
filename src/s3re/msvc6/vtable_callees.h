@@ -34,11 +34,13 @@ struct CentrumCheckAgent;
 struct ComputerPlayer;
 struct ComputerPlayerAgent;
 struct DoBuildHouseAgent;
+struct DoBuildHouseNote;
 struct EconomyAgent;
 struct ExpandEmpireAgent;
 struct HouseGroundRequestAgent;
 struct HouseGroundRequestNote;
 struct HouseRequestAgent;
+struct HouseRequestNote;
 struct LocalWareRequestAgent;
 struct MapWorkerAgent;
 struct RequestNote;
@@ -399,15 +401,15 @@ void __fastcall T_ATTACK_AGENT_Run(s3re::game::ai::AttackAgent* self, void*);  /
 void __fastcall T_MAP_WORKER_AGENT_Run(s3re::game::ai::MapWorkerAgent* self, void*);  // 0x57cde0 game/ai/ai_map_worker_agent.cpp
 void __fastcall COMPUTER_PLAYER_AGENT_Run(s3re::game::ai::ComputerPlayerAgent* self, void*);  // 0x5846a0 game/ai/ai_request_agents.cpp
 std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_GetNoteTypes(s3re::game::ai::DoBuildHouseAgent* self, void*, std::uint16_t* types);  // 0x5654c0 game/ai/ai_agent_slots.cpp
-std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_TakeNote(s3re::game::ai::DoBuildHouseAgent* self, void*, s3re::game::ai::RequestNote* note);  // 0x5654d0 game/ai/ai_request_agents.cpp
-std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_WorkOnNote(s3re::game::ai::DoBuildHouseAgent* self, void*, s3re::game::ai::RequestNote* note);  // 0x5655c0 game/ai/ai_request_agents.cpp
+std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_TakeNote(s3re::game::ai::DoBuildHouseAgent* self, void*, s3re::game::ai::DoBuildHouseNote* note);  // 0x5654d0 game/ai/ai_request_agents.cpp
+std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_WorkOnNote(s3re::game::ai::DoBuildHouseAgent* self, void*, s3re::game::ai::DoBuildHouseNote* note);  // 0x5655c0 game/ai/ai_request_agents.cpp
 void __cdecl NoOp();  // 0x59f200 game/ai/ai_constant_slots.cpp
-void __fastcall T_DO_BUILD_HOUSE_AGENT_NoteReported(s3re::game::ai::DoBuildHouseAgent* self, void*, s3re::game::ai::RequestNote* parent, s3re::game::ai::BlackBoardNote* child, std::uint32_t result, std::uint32_t value);  // 0x5656a0 game/ai/ai_request_agents.cpp
+void __fastcall T_DO_BUILD_HOUSE_AGENT_NoteReported(s3re::game::ai::DoBuildHouseAgent* self, void*, s3re::game::ai::DoBuildHouseNote* parent, s3re::game::ai::BlackBoardNote* child, std::uint32_t result, std::uint32_t value);  // 0x5656a0 game/ai/ai_request_agents.cpp
 std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_Execute(s3re::game::ai::DoBuildHouseAgent* self, void*, s3re::game::ai::BlackBoardNote* note);  // 0x5656e0 game/ai/ai_request_execute.cpp
 void __fastcall GLOBAL_EXPAND_EMPIRE_AGENT_Run(s3re::game::ai::ExpandEmpireAgent* self, void*);  // 0x56cd20 game/ai/ai_expand_empire_agent.cpp
 std::uint32_t __fastcall HOUSE_REQUEST_AGENT_GetNoteTypes(s3re::game::ai::HouseRequestAgent* self, void*, std::uint16_t* types);  // 0x5787b0 game/ai/ai_agent_slots.cpp
-std::uint32_t __fastcall HOUSE_REQUEST_AGENT_TakeNote(s3re::game::ai::HouseRequestAgent* self, void*, s3re::game::ai::RequestNote* note);  // 0x5787c0 game/ai/ai_request_agents.cpp
-void __fastcall HOUSE_REQUEST_AGENT_NoteReported(s3re::game::ai::HouseRequestAgent* self, void*, s3re::game::ai::RequestNote* parent, s3re::game::ai::BlackBoardNote* child, std::uint32_t result, std::uint32_t value);  // 0x578920 game/ai/ai_request_agents.cpp
+std::uint32_t __fastcall HOUSE_REQUEST_AGENT_TakeNote(s3re::game::ai::HouseRequestAgent* self, void*, s3re::game::ai::HouseRequestNote* note);  // 0x5787c0 game/ai/ai_request_agents.cpp
+void __fastcall HOUSE_REQUEST_AGENT_NoteReported(s3re::game::ai::HouseRequestAgent* self, void*, s3re::game::ai::HouseRequestNote* parent, s3re::game::ai::BlackBoardNote* child, std::uint32_t result, std::uint32_t value);  // 0x578920 game/ai/ai_request_agents.cpp
 std::uint32_t __fastcall HOUSE_REQUEST_AGENT_Execute(s3re::game::ai::HouseRequestAgent* self, void*, s3re::game::ai::BlackBoardNote* note);  // 0x5789b0 game/ai/ai_request_execute.cpp
 std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_GetNoteTypes(s3re::game::ai::HouseGroundRequestAgent* self, void*, std::uint16_t* types);  // 0x576500 game/ai/ai_agent_slots.cpp
 std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_TakeNote(s3re::game::ai::BlackBoardAgent* self, void*, s3re::game::ai::BlackBoardNote* note);  // 0x576510 game/ai/ai_agent_slots.cpp

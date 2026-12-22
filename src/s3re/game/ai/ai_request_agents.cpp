@@ -65,8 +65,6 @@ std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(s3re::gam
 std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition(s3re::game::ai::HouseGroundRequestNote* self, void*);  // ai/ai_ground_request.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 void __fastcall CComputerPlayer_DoomNoteOf(ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardNote* record);  // ai/ai_small_helpers.cpp
-void __fastcall HOUSE_REQUEST_NOTE_Init(s3re::game::ai::RequestNote* self, void* edx, std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t value);  // ai/ai_request_notes.cpp
-void __fastcall LOCAL_WARE_REQUEST_NOTE_Init(s3re::game::ai::RequestNote* self, void* edx, std::uint32_t type, std::uint32_t x, std::uint32_t y);  // ai/ai_request_notes.cpp
 
 namespace {
 
@@ -82,7 +80,7 @@ constexpr std::uintptr_t kRecordBestCandidate = 0x0058ec50;  // AI::RecordBestCa
 
 constexpr std::uint16_t kSucceeded = 100;   // the result of a successful request
 constexpr std::uint16_t kNoteFlagReported = 8;
-// T_DO_BUILD_HOUSE_NOTE states (RequestNote::state).
+// T_DO_BUILD_HOUSE_NOTE states (TrackedRequestNote::state).
 constexpr std::uint16_t kBuildPlaced = 2;
 constexpr std::uint16_t kBuildNoSite = 4;
 constexpr std::uint16_t kBuildSiteFound = 8;
@@ -109,12 +107,11 @@ void Report(BlackBoardNote* note, std::uint32_t result, std::uint32_t value) {
     note->ReportToRequester(result, value);
 }
 
-
 }  // namespace
 
-void __fastcall T_DO_BUILD_HOUSE_AGENT_NoteReported(ai::DoBuildHouseAgent* self, void* edx, RequestNote* parent, BlackBoardNote* child,
+void __fastcall T_DO_BUILD_HOUSE_AGENT_NoteReported(ai::DoBuildHouseAgent* self, void* edx, DoBuildHouseNote* parent, BlackBoardNote* child,
                                                     std::uint32_t result, std::uint32_t value);
-void __fastcall HOUSE_REQUEST_AGENT_NoteReported(ai::HouseRequestAgent* self, void* edx, RequestNote* parent, BlackBoardNote* child,
+void __fastcall HOUSE_REQUEST_AGENT_NoteReported(ai::HouseRequestAgent* self, void* edx, HouseRequestNote* parent, BlackBoardNote* child,
                                                  std::uint32_t result, std::uint32_t value);
 std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_WorkOnNote(ai::HouseGroundRequestAgent* self, void* edx, HouseGroundRequestNote* note);
 void __fastcall COMPUTER_PLAYER_AGENT_Run(ComputerPlayerAgent* self, void* edx);
@@ -130,7 +127,7 @@ using RunFn = decltype(&COMPUTER_PLAYER_AGENT_Run);
 S3RE_HOOK(0x005846a0, COMPUTER_PLAYER_AGENT_Run, RunFn, Original_COMPUTER_PLAYER_AGENT_Run, COMPUTER_PLAYER_AGENT_Run);
 
 void DoBuildHouseAgent::NoteReported(BlackBoardNote* parentNote, BlackBoardNote* /*child*/, std::uint32_t result, std::uint32_t value) {
-    auto* const parent = static_cast<RequestNote*>(parentNote);
+    auto* const parent = static_cast<DoBuildHouseNote*>(parentNote);
     ActivateNote(parent);
     if (static_cast<std::uint16_t>(result) == kSucceeded) {
         parent->state = kBuildPlaced;
@@ -142,7 +139,7 @@ void DoBuildHouseAgent::NoteReported(BlackBoardNote* parentNote, BlackBoardNote*
 // Purpose: The build agent hears back from its house request: puts the
 // build order back on the active list with the outcome (placed, site found
 // but not placed, no site).
-void __fastcall T_DO_BUILD_HOUSE_AGENT_NoteReported(ai::DoBuildHouseAgent* self, void* /*edx*/, RequestNote* parent,
+void __fastcall T_DO_BUILD_HOUSE_AGENT_NoteReported(ai::DoBuildHouseAgent* self, void* /*edx*/, DoBuildHouseNote* parent,
                                                     BlackBoardNote* child, std::uint32_t result,
                                                     std::uint32_t value) {
     self->DoBuildHouseAgent::NoteReported(parent, child, result, value);
@@ -180,7 +177,7 @@ void HouseRequestAgent::NoteReported(BlackBoardNote* parentNote, BlackBoardNote*
 // Purpose: The house request agent collects the reports of its ground and
 // ware requests; once both are in, it reports to the build agent (success
 // with the site only if both succeeded).
-void __fastcall HOUSE_REQUEST_AGENT_NoteReported(ai::HouseRequestAgent* self, void* /*edx*/, RequestNote* parent,
+void __fastcall HOUSE_REQUEST_AGENT_NoteReported(ai::HouseRequestAgent* self, void* /*edx*/, HouseRequestNote* parent,
                                                  BlackBoardNote* child, std::uint32_t result, std::uint32_t value) {
     self->HouseRequestAgent::NoteReported(parent, child, result, value);
 }
@@ -370,8 +367,8 @@ void CompareAgents(test::Context& ctx, const AgentFunctions& candidate, int case
         switch (op) {
         case 1:
             childNote->type = static_cast<std::uint16_t>(rng.Chance(1, 8) ? rng.Below(5) : rng.Below(2));
-            reinterpret_cast<RequestNote*>(a)->reports = static_cast<std::uint16_t>(rng.Below(3));
-            reinterpret_cast<RequestNote*>(a)->state = static_cast<std::uint16_t>(rng.Below(4));
+            noteA->reports = static_cast<std::uint16_t>(rng.Below(3));
+            noteA->state = static_cast<std::uint16_t>(rng.Below(4));
             break;
         case 2:
             noteA->spiral.x = static_cast<std::int16_t>(rng.Below(kTestMap + 2));
@@ -395,11 +392,11 @@ void CompareAgents(test::Context& ctx, const AgentFunctions& candidate, int case
         const auto run = [&](const AgentFunctions& f, std::uint8_t* note, std::uint8_t* child) -> std::uint32_t {
             switch (op) {
             case 0:
-                f.build(nullptr, nullptr, reinterpret_cast<RequestNote*>(note), reinterpret_cast<BlackBoardNote*>(child),
+                f.build(nullptr, nullptr, reinterpret_cast<DoBuildHouseNote*>(note), reinterpret_cast<BlackBoardNote*>(child),
                         result, value);
                 return 0;
             case 1:
-                f.house(nullptr, nullptr, reinterpret_cast<RequestNote*>(note), reinterpret_cast<BlackBoardNote*>(child),
+                f.house(nullptr, nullptr, reinterpret_cast<HouseRequestNote*>(note), reinterpret_cast<BlackBoardNote*>(child),
                         result, value);
                 return 0;
             case 2: return f.ground(nullptr, nullptr, reinterpret_cast<HouseGroundRequestNote*>(note)) & 0xffff;
@@ -450,14 +447,13 @@ void CompareAgents(test::Context& ctx, const AgentFunctions& candidate, int case
     g_aiMapSizeY = savedY;
 }
 
-void __fastcall WrongHouseReported(ai::HouseRequestAgent* self, void* edx, RequestNote* parent, BlackBoardNote* child,
+void __fastcall WrongHouseReported(ai::HouseRequestAgent* self, void* edx, HouseRequestNote* parent, BlackBoardNote* child,
                                    std::uint32_t result, std::uint32_t value) {
     // Wrong: the ground request's site only on success.
-    auto* request = static_cast<HouseRequestNote *>(parent);
-    const std::uint32_t site = request->site;
+    const std::uint32_t site = parent->site;
     HOUSE_REQUEST_AGENT_NoteReported(self, edx, parent, child, result, value);
     if (child->type == Value(NoteType::HouseGroundRequest) && static_cast<std::uint16_t>(result) == 0) {
-        request->site = site;
+        parent->site = site;
     }
 }
 
@@ -520,8 +516,8 @@ S3RE_TEST(AiRequestAgents_ComparisonDetectsWrongImplementation) {
 // The SEH frames of the originals only delete the new note when its Init
 // throws (they don't).
 
-std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_TakeNote(ai::DoBuildHouseAgent* self, void* edx, RequestNote* note);
-std::uint32_t __fastcall HOUSE_REQUEST_AGENT_TakeNote(ai::HouseRequestAgent* self, void* edx, RequestNote* note);
+std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_TakeNote(ai::DoBuildHouseAgent* self, void* edx, DoBuildHouseNote* note);
+std::uint32_t __fastcall HOUSE_REQUEST_AGENT_TakeNote(ai::HouseRequestAgent* self, void* edx, HouseRequestNote* note);
 
 S3RE_HOOK(0x005654d0, T_DO_BUILD_HOUSE_AGENT_TakeNote, decltype(&T_DO_BUILD_HOUSE_AGENT_TakeNote), Original_T_DO_BUILD_HOUSE_AGENT_TakeNote,
           T_DO_BUILD_HOUSE_AGENT_TakeNote);
@@ -531,7 +527,6 @@ S3RE_HOOK(0x005787c0, HOUSE_REQUEST_AGENT_TakeNote, TakeNoteFn, Original_HOUSE_R
 
 namespace {
 
-constexpr std::uintptr_t kOperatorNew = 0x0061efb9;
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;      // Win32::ThrowOutOfMemory (never returns)
 constexpr std::uintptr_t kAddNoteUnder = 0x00551230;          // CComputerPlayer::AddNoteUnder (thiscall)
 constexpr std::uintptr_t kHouseRequestInit = 0x00578760;      // HOUSE_REQUEST_NOTE::Init
@@ -543,16 +538,6 @@ constexpr std::uint32_t kNoteFlagTaken = 2;                   // kNoteTaken
 constexpr std::uint32_t kBuildHouseNewLine = 176;
 constexpr std::uint32_t kGroundRequestNewLine = 177;
 constexpr std::uint32_t kWareRequestNewLine = 182;
-// The sizes of the new notes.
-constexpr std::uint32_t kHouseRequestNoteBytes = 0x2c;
-constexpr std::uint32_t kGroundRequestNoteBytes = 0x4c;
-constexpr std::uint32_t kWareRequestNoteBytes = 0x24;  // (RequestNote without +0x24..+0x27)
-static_assert(sizeof(HouseRequestNote) == kHouseRequestNoteBytes);
-static_assert(sizeof(HouseGroundRequestNote) == kGroundRequestNoteBytes);
-
-void* NewNote(std::uint32_t size) {
-    return S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(size);
-}
 
 void ThrowOutOfMemory(const GameText& file, std::uint32_t line) {
     S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kNotePtr.c_str(), file.c_str(),
@@ -571,14 +556,10 @@ void MarkTaken(const BlackBoardAgent* self, RequestNote* note) {
 }  // namespace
 
 std::uint32_t DoBuildHouseAgent::TakeNote(BlackBoardNote* order) {
-    auto* const note = static_cast<RequestNote*>(order);
+    auto* const note = static_cast<DoBuildHouseNote*>(order);
     MarkTaken(this, note);
-    auto* const request = static_cast<RequestNote*>(NewNote(kHouseRequestNoteBytes));
-    if (request != nullptr) {
-        request->vtable = vtables::kHouseRequestNote;
-        S3RE_CALL(kHouseRequestInit, HOUSE_REQUEST_NOTE_Init)(request, nullptr, note->building_type, note->x, note->y,
-                                                              note->value22);
-    } else {
+    auto* const request = new HouseRequestNote(note->building_type, note->x, note->y, note->value22);
+    if (request == nullptr) {
         ThrowOutOfMemory(texts::kBuildHouseSourceFile, kBuildHouseNewLine);
     }
     const std::uint32_t added = AddNoteUnder(request, note, this);
@@ -587,29 +568,20 @@ std::uint32_t DoBuildHouseAgent::TakeNote(BlackBoardNote* order) {
 
 // Purpose: The build agent takes an order to build a house and asks for
 // the house (a HOUSE_REQUEST_NOTE under it).
-std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_TakeNote(ai::DoBuildHouseAgent* self, void* /*edx*/, RequestNote* note) {
+std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_TakeNote(ai::DoBuildHouseAgent* self, void* /*edx*/, DoBuildHouseNote* note) {
     return self->DoBuildHouseAgent::TakeNote(note);
 }
 
 std::uint32_t HouseRequestAgent::TakeNote(BlackBoardNote* houseRequest) {
-    auto* const note = static_cast<RequestNote*>(houseRequest);
+    auto* const note = static_cast<HouseRequestNote*>(houseRequest);
     MarkTaken(this, note);
-    auto* const ground = static_cast<HouseGroundRequestNote*>(NewNote(kGroundRequestNoteBytes));
-    if (ground != nullptr) {
-        ground->vtable = vtables::kBlackBoardNote;  // the base constructor, inlined
-        ground->spiral.Construct();
-        ground->vtable = vtables::kHouseGroundRequestNote;
-        ground->Init(note->building_type, note->x, note->y, note->value22);
-    } else {
+    auto* const ground = new HouseGroundRequestNote(note->building_type, note->x, note->y, note->value22);
+    if (ground == nullptr) {
         ThrowOutOfMemory(texts::kHouseRequestSourceFile, kGroundRequestNewLine);
     }
     AddNoteUnder(ground, note, this);
-    auto* const ware = static_cast<RequestNote*>(NewNote(kWareRequestNoteBytes));
-    if (ware != nullptr) {
-        ware->vtable = vtables::kLocalWareRequestNote;
-        S3RE_CALL(kLocalWareRequestInit, LOCAL_WARE_REQUEST_NOTE_Init)(ware, nullptr, note->building_type, note->x,
-                                                                       note->y);
-    } else {
+    auto* const ware = new LocalWareRequestNote(note->building_type, note->x, note->y);
+    if (ware == nullptr) {
         ThrowOutOfMemory(texts::kHouseRequestSourceFile, kWareRequestNewLine);
     }
     const std::uint32_t added = AddNoteUnder(ware, note, this);
@@ -619,7 +591,7 @@ std::uint32_t HouseRequestAgent::TakeNote(BlackBoardNote* houseRequest) {
 // Purpose: The house request agent takes a house request and asks for the
 // ground (a HOUSE_GROUND_REQUEST_NOTE) and the worker's tool (a
 // LOCAL_WARE_REQUEST_NOTE) under it.
-std::uint32_t __fastcall HOUSE_REQUEST_AGENT_TakeNote(ai::HouseRequestAgent* self, void* /*edx*/, RequestNote* note) {
+std::uint32_t __fastcall HOUSE_REQUEST_AGENT_TakeNote(ai::HouseRequestAgent* self, void* /*edx*/, HouseRequestNote* note) {
     return self->HouseRequestAgent::TakeNote(note);
 }
 
@@ -695,9 +667,9 @@ void CompareTakeNote(test::Context& ctx, TakeNoteFn candidate, TakeNoteFn origin
         auto* const agent = reinterpret_cast<HouseRequestAgent*>(bytes);
         std::vector<TakeCall> logA, logB;
         log = &logA;
-        const std::uint32_t ra = original(agent, nullptr, reinterpret_cast<RequestNote*>(a));
+        const std::uint32_t ra = original(agent, nullptr, reinterpret_cast<HouseRequestNote*>(a));
         log = &logB;
-        const std::uint32_t rb = candidate(agent, nullptr, reinterpret_cast<RequestNote*>(b));
+        const std::uint32_t rb = candidate(agent, nullptr, reinterpret_cast<HouseRequestNote*>(b));
         // Relative note addresses in the logs (args[1] = the parent note).
         for (TakeCall& call : logA) {
             for (std::uint32_t& arg : call.args) {
@@ -726,7 +698,7 @@ void CompareTakeNote(test::Context& ctx, TakeNoteFn candidate, TakeNoteFn origin
     g_aiPlayer = savedPlayer;
 }
 
-std::uint32_t __fastcall WrongHouseTakeNote(ai::HouseRequestAgent* self, void* edx, RequestNote* note) {
+std::uint32_t __fastcall WrongHouseTakeNote(ai::HouseRequestAgent* self, void* edx, HouseRequestNote* note) {
     // Wrong: the radius is the note's y.
     const std::uint16_t value = note->value22;
     note->value22 = note->y;
@@ -774,7 +746,7 @@ S3RE_TEST(AiTakeNote_ComparisonDetectsWrongImplementation) {
 //              into the id is never stored: only the word goes into the
 //              list; ours passes 0.)
 
-std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_WorkOnNote(ai::DoBuildHouseAgent* self, void* edx, RequestNote* note);
+std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_WorkOnNote(ai::DoBuildHouseAgent* self, void* edx, DoBuildHouseNote* note);
 
 using BuildWorkFn = decltype(&T_DO_BUILD_HOUSE_AGENT_WorkOnNote);
 S3RE_HOOK(0x005655c0, T_DO_BUILD_HOUSE_AGENT_WorkOnNote, BuildWorkFn, Original_T_DO_BUILD_HOUSE_AGENT_WorkOnNote,
@@ -784,7 +756,7 @@ namespace {
 
 constexpr std::uintptr_t kDoomNoteOf = 0x00551760;    // CComputerPlayer::DoomNoteOf (thiscall)
 constexpr std::uintptr_t kAreaAlongRow = 0x005996c0;  // AI::AreaAlongRow (fastcall, values)
-constexpr std::uint16_t kMaxTries = 5;                // RequestNote::reports: takes of the note before giving up
+constexpr std::uint16_t kMaxTries = 5;                // TrackedRequestNote::reports: takes of the note before giving up
 
 // 0x565617: the order's building type may be tried again in the area.
 void UnblockTypeInArea(const RequestNote* note) {
@@ -803,7 +775,7 @@ void UnblockTypeInArea(const RequestNote* note) {
 }  // namespace
 
 std::uint32_t DoBuildHouseAgent::WorkOnNote(BlackBoardNote* order) {
-    auto* const note = static_cast<RequestNote*>(order);
+    auto* const note = static_cast<DoBuildHouseNote*>(order);
     S3RE_CALL(kDeactivateNoteOf, CComputerPlayer_DeactivateNoteOf)(g_aiPlayer, nullptr, note);
     bool success = false;
     if ((note->state & kBuildPlaced) != 0 &&
@@ -829,7 +801,7 @@ std::uint32_t DoBuildHouseAgent::WorkOnNote(BlackBoardNote* order) {
 // the house request found and placed a site; else asks again (up to five
 // times) and finally gives the order up, letting the area try that
 // building type again.
-std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_WorkOnNote(ai::DoBuildHouseAgent* self, void* /*edx*/, RequestNote* note) {
+std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_WorkOnNote(ai::DoBuildHouseAgent* self, void* /*edx*/, DoBuildHouseNote* note) {
     return self->DoBuildHouseAgent::WorkOnNote(note);
 }
 
@@ -864,12 +836,12 @@ std::uint32_t Relative(std::uint32_t pointer) {
     return pointer == g_buildWork.note ? 1 : pointer;
 }
 
-std::uint32_t __fastcall RecordTakeAgain(ai::DoBuildHouseAgent*, void*, RequestNote* note) {
+std::uint32_t __fastcall RecordTakeAgain(ai::DoBuildHouseAgent*, void*, DoBuildHouseNote* note) {
     g_buildWork.calls->push_back({agent_slot::kTakeNote, Relative(reinterpret_cast<std::uint32_t>(note)), 0});
     return 0x12340000;
 }
 
-std::uint32_t __fastcall RecordExecute(ai::DoBuildHouseAgent*, void*, RequestNote* note) {
+std::uint32_t __fastcall RecordExecute(ai::DoBuildHouseAgent*, void*, DoBuildHouseNote* note) {
     g_buildWork.calls->push_back({agent_slot::kExecute, Relative(reinterpret_cast<std::uint32_t>(note)), 0});
     return g_buildWork.executeAnswer;
 }
@@ -944,9 +916,9 @@ void CompareBuildWork(test::Context& ctx, BuildWorkFn ours, int cases) {
         }
         const std::uint32_t seed = rng.Next32();
         TestNodes nodes[2] = {TestNodes(player, areas, seed), TestNodes(player, areas, seed)};
-        std::uint8_t start[sizeof(RequestNote)];
+        std::uint8_t start[sizeof(DoBuildHouseNote)];
         rng.Fill(start, sizeof(start));
-        auto* startNote = reinterpret_cast<RequestNote*>(start);
+        auto* startNote = reinterpret_cast<DoBuildHouseNote*>(start);
         startNote->building_type = static_cast<std::uint16_t>(rng.Below(kBuildingTypeCount));
         startNote->state = static_cast<std::uint16_t>(rng.Chance(1, 4) ? rng.Next32() : rng.Below(16));
         startNote->reports = static_cast<std::uint16_t>(rng.Chance(1, 2) ? 3 + rng.Below(3) : rng.Next32());
@@ -955,7 +927,7 @@ void CompareBuildWork(test::Context& ctx, BuildWorkFn ours, int cases) {
                                                        : rng.Next32();
         g_buildWork.area = rng.Chance(1, 8) ? rng.Next32() : (rng.Below(4) | (rng.Chance(1, 4) ? rng.Next32() << 16 : 0));
         const std::uint32_t edx = rng.Next32();
-        std::uint8_t notes[2][sizeof(RequestNote)];
+        std::uint8_t notes[2][sizeof(DoBuildHouseNote)];
         std::vector<BuildWorkCall> calls[2];
         std::uint32_t results[2];
         const BuildWorkFn fns[2] = {Original_T_DO_BUILD_HOUSE_AGENT_WorkOnNote, ours};
@@ -966,7 +938,7 @@ void CompareBuildWork(test::Context& ctx, BuildWorkFn ours, int cases) {
             g_aiLandEvaluation = &nodes[side].land;
             g_buildWork.calls = &calls[side];
             g_buildWork.note = reinterpret_cast<std::uintptr_t>(notes[side]);
-            results[side] = fns[side](agent.get(), reinterpret_cast<void*>(edx), reinterpret_cast<RequestNote*>(notes[side])) &
+            results[side] = fns[side](agent.get(), reinterpret_cast<void*>(edx), reinterpret_cast<DoBuildHouseNote*>(notes[side])) &
                             0xffff;
             stubs.Take();
         }
@@ -976,7 +948,7 @@ void CompareBuildWork(test::Context& ctx, BuildWorkFn ours, int cases) {
             executed += c.callee == kReportToRequester && c.b == 2u * kSucceeded ? 1 : 0;
         }
         bool same = S3RE_EXPECT_EQ(results[0], results[1]);
-        same &= S3RE_EXPECT_MEM_EQ(notes[0], notes[1], sizeof(RequestNote));
+        same &= S3RE_EXPECT_MEM_EQ(notes[0], notes[1], sizeof(DoBuildHouseNote));
         same &= S3RE_EXPECT(calls[0] == calls[1]);
         same &= S3RE_EXPECT(nodes[0].Blocked() == nodes[1].Blocked());
         if (!same) {
@@ -993,7 +965,7 @@ void CompareBuildWork(test::Context& ctx, BuildWorkFn ours, int cases) {
     g_aiLandEvaluation = savedLand;
 }
 
-std::uint32_t __fastcall WrongBuildWork(ai::DoBuildHouseAgent* self, void* edx, RequestNote* note) {
+std::uint32_t __fastcall WrongBuildWork(ai::DoBuildHouseAgent* self, void* edx, DoBuildHouseNote* note) {
     // Wrong: gives up after four takes.
     if ((note->state & (kBuildPlaced | kBuildNoSite)) == 0 && note->reports == kMaxTries - 2) {
         ++note->reports;

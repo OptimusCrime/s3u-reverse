@@ -99,7 +99,13 @@ constexpr std::uint16_t kNoteTaken = 0x0002;       // set by the agent that take
 constexpr std::uint16_t kNoteActive = 0x0004;      // in ComputerPlayer::active_notes (0x5515e0 / 0x551630)
 
 struct BlackBoardNote {
-    std::uint32_t vtable;         // 0x00
+    S3RE_GAME_HEAP_OPERATORS
+    BlackBoardNote();                             // 0x5801b0
+    virtual ~BlackBoardNote() noexcept(false);    // 0x565590; slot 0: 0x5655a0, the derived classes' 0x56f6b0
+    virtual void DeleteThis();                    // slot 1: 0x56faf0
+    virtual void Unknown2(std::uint32_t value);   // slot 2: 0x582530, empty (the derived classes: 0x55ec00, which only calls it)
+    virtual void Unknown3(std::uint32_t value);   // slot 3: the same
+
     std::uint16_t flags;          // 0x04 kNote* bits
     std::uint16_t type;           // 0x06 indexes ComputerPlayer::handlers; FindChildOfType compares it
     std::uint16_t id;             // 0x08 own index in ComputerPlayer::notes (0xffff after the reset)
@@ -113,9 +119,6 @@ struct BlackBoardNote {
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t ClearFlags(std::uint32_t bits);
-    s3re::game::ai::BlackBoardNote* Construct();
-    s3re::game::ai::BlackBoardNote* DeletingDestroy(std::uint32_t flags);
-    void Destroy();
     std::uint32_t ExecuteAtHandler();
     s3re::game::ai::BlackBoardNote* FindChildOfType(std::uint32_t type);
     std::uint32_t HasFlags(std::uint32_t bits);
@@ -218,29 +221,48 @@ static_assert(sizeof(BlackBoardAgent) == 6);
 // (building type, x, y, value) (0x56d510: type 15, small tower, value 32),
 // its HOUSE_REQUEST_NOTE gets the same four (0x56551c), a
 // LOCAL_WARE_REQUEST_NOTE the first three (0x5788aa).
-struct RequestNote : BlackBoardNote {
+struct RequestNote : BlackBoardNote {  // (ours: what the four have in common)
     std::uint16_t unk1a;
     std::uint16_t building_type;  // 0x1c (G)
     std::uint16_t x;              // 0x1e (G)
     std::uint16_t y;              // 0x20 (G)
     std::uint16_t value22;        // 0x22 not in LOCAL_WARE_REQUEST_NOTE's init
-    // 0x24 0 after the init (not LOCAL_WARE_REQUEST_NOTE's). T_DO_BUILD_HOUSE_NOTE:
-    // the request's state (NoteReported 0x5656a0: 2 placed, 8 site found
-    // but not placed, 4 no site); HOUSE_REQUEST_NOTE: bit 0 the ground
-    // request succeeded, bit 1 the ware request (0x578920).
-    std::uint16_t state;
-    std::uint16_t reports;        // 0x26 0 after the init; HOUSE_REQUEST_NOTE: its children's reports (0x578920)
 };
 static_assert(offsetof(RequestNote, building_type) == 0x1c);
 static_assert(offsetof(RequestNote, value22) == 0x22);
-static_assert(offsetof(RequestNote, reports) == 0x26);
+static_assert(sizeof(RequestNote) == 0x24);
+
+struct LocalWareRequestNote : RequestNote {  // type 0, LOCAL_WARE_REQUEST_NOTE 0x65a5ac
+    LocalWareRequestNote(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y);
+};
+static_assert(sizeof(LocalWareRequestNote) == 0x24);
+
+// The three requests that keep track of an answer (ours too).
+struct TrackedRequestNote : RequestNote {
+    // 0x24 0 after the init. T_DO_BUILD_HOUSE_NOTE: the request's state
+    // (NoteReported 0x5656a0: 2 placed, 8 site found but not placed, 4 no
+    // site); HOUSE_REQUEST_NOTE: bit 0 the ground request succeeded, bit 1
+    // the ware request (0x578920).
+    std::uint16_t state;
+    std::uint16_t reports;        // 0x26 0 after the init; HOUSE_REQUEST_NOTE: its children's reports (0x578920)
+};
+static_assert(offsetof(TrackedRequestNote, state) == 0x24);
+static_assert(offsetof(TrackedRequestNote, reports) == 0x26);
+
+struct DoBuildHouseNote : TrackedRequestNote {  // type 4, T_DO_BUILD_HOUSE_NOTE 0x65a584
+    DoBuildHouseNote(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t value);  // 0x5801c0
+};
+static_assert(sizeof(DoBuildHouseNote) == 0x28);
 
 // HOUSE_REQUEST_NOTE: + the site its ground request found (x | y << 16,
 // HOUSE_REQUEST_AGENT::NoteReported 0x578920).
-struct HouseRequestNote : RequestNote {
+struct HouseRequestNote : TrackedRequestNote {  // type 2, HOUSE_REQUEST_NOTE 0x65a558
+    HouseRequestNote(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t value);
+
     std::uint32_t site;   // 0x28
 };
 static_assert(offsetof(HouseRequestNote, site) == 0x28);
+static_assert(sizeof(HouseRequestNote) == 0x2c);
 
 // The agents that answer notes (kinds 0, 1, 2, 4; 8 bytes, no fields of
 // their own).
@@ -960,7 +982,9 @@ static_assert(sizeof(WrappedPos) == 16);
 // ground for a building; its agent searches a spiral around (x, y)
 // (NextSpiralPosition 0x5763a0, CheckSite 0x5760d0). Set up by Init
 // 0x575d60.
-struct HouseGroundRequestNote : RequestNote {
+struct HouseGroundRequestNote : TrackedRequestNote {  // type 1
+    HouseGroundRequestNote(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t radius);
+
     std::uint16_t found;          // 0x28 0 after Init; 1 once WorkOnNote 0x576530 found a site
     std::uint16_t unk2a;
     WrappedPos spiral;            // 0x2c the search position: map-sized, starting at (x, y)

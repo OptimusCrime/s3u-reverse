@@ -1360,7 +1360,7 @@ TreeShape FillTree(test::Rng& rng, std::vector<std::uint8_t>& buffer) {
             continue;
         }
         BlackBoardNote* note = TreeNote(base, id);
-        note->vtable = Address(kFakeVtable);
+        msvc6::StoreVtableWord(note, Address(kFakeVtable));
         note->flags = static_cast<std::uint16_t>(rng.Chance(1, 2) ? rng.Below(16) : rng.Next32());
         note->type = static_cast<std::uint16_t>(rng.Below(6));
         note->id = id;
@@ -1414,7 +1414,7 @@ TreeShape FillTree(test::Rng& rng, std::vector<std::uint8_t>& buffer) {
     // type 0 in the free slots (in no list; WorkOnNextActiveNote may reach
     // it past the active list).
     BlackBoardNote* filler = reinterpret_cast<BlackBoardNote*>(base + kTreeFillerOffset);
-    filler->vtable = Address(kFakeVtable);
+    msvc6::StoreVtableWord(filler, Address(kFakeVtable));
     filler->type = 0;
     shape.full = rng.Chance(1, 16);
     if (shape.full) {
@@ -1424,7 +1424,7 @@ TreeShape FillTree(test::Rng& rng, std::vector<std::uint8_t>& buffer) {
             }
         }
     }
-    reinterpret_cast<BlackBoardNote*>(base + kTreeNewNoteOffset)->vtable = Address(kFakeVtable);
+    msvc6::StoreVtableWord(base + kTreeNewNoteOffset, Address(kFakeVtable));
     // Build priorities: zero, small, the top value, or anything.
     player->data = reinterpret_cast<ai::AiPlayerData*>(static_cast<std::uintptr_t>(Address(base + kTreeDataOffset)));
     auto* data = reinterpret_cast<AiPlayerData*>(base + kTreeDataOffset);

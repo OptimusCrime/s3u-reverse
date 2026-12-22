@@ -93,7 +93,6 @@ std::uint32_t __fastcall AI_AreaInDirection(const std::uint16_t* x, const std::u
 std::uint32_t __stdcall AI_CellCentreOwner(std::uint32_t bx, std::uint32_t by);  // ai/ai_small_helpers.cpp
 s3re::game::ai::AiGridCell* __fastcall AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
 std::uint32_t __fastcall AI_HasSiteNoteNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance);  // ai/ai_site_notes.cpp
-void __fastcall T_DO_BUILD_HOUSE_NOTE_Init(s3re::game::ai::RequestNote* self, void*, std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t value);  // ai/ai_request_notes.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 std::uint32_t __fastcall AI_NextGarrisonedMilitaryBuilding(std::uint32_t startArg, std::uint32_t playerArg);  // ai/ai_site_queries.cpp
 s3re::game::layout::Building* __fastcall AI_BuildingIfUsed_58e1c0(std::uint32_t id);  // ai/ai_small_helpers.cpp
@@ -116,7 +115,6 @@ constexpr std::uintptr_t kFewUnownedTilesNear = 0x0059c2c0;  // fastcall (const 
 constexpr std::uintptr_t kHasForeignCellAround = 0x0059c200;  // fastcall (const u16* x, const u16* y)
 constexpr std::uintptr_t kCellCentreOwner = 0x00554850;      // stdcall (cell x, cell y)
 constexpr std::uintptr_t kHasSiteNoteNear = 0x00571c40;      // fastcall (type, x; y, distance)
-constexpr std::uintptr_t kDoBuildHouseNoteInit = 0x00565470;  // T_DO_BUILD_HOUSE_NOTE::Init (thiscall)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;     // Win32::ThrowOutOfMemory (never returns)
 constexpr std::uintptr_t kAddNote = 0x00551270;              // CComputerPlayer::AddNote (thiscall)
 
@@ -128,10 +126,9 @@ constexpr std::uint32_t kExtraSteps = 5;         // beyond the territory radius
 constexpr std::uint16_t kNoStepping = 0xffff;   // AreaInDirection's direction: no step (above 5)
 constexpr std::uint32_t kTowerNoteDistance = 24;
 constexpr std::uint32_t kTowerNoteValue = 32;
-constexpr std::uint32_t kNoteBytes = 0x28;
 constexpr std::uint32_t kNoteLine = 538;  // CompGExpand.cpp
 constexpr std::uint16_t kRootNote = kNoNote;
-constexpr std::uint32_t kNoRequester = 0;
+constexpr const BlackBoardAgent* kNoRequester = nullptr;
 constexpr std::int32_t kTilesPerCellShift = 3;  // 8 x 8 tiles per grid cell
 constexpr std::int32_t kCellCentre = 4;
 // Resource amounts a cell needs (GridSumAround's sums, AiGridCell).
@@ -366,17 +363,12 @@ void OrderSmallTower(const WrappedPos& pos) {
     if (S3RE_CALL(kHasSiteNoteNear, AI_HasSiteNoteNear)(Value(BuildingType::SmallTower), x, y, kTowerNoteDistance) != 0) {
         return;
     }
-    void* note = msvc6::GameOperatorNew(kNoteBytes);
-    if (note != nullptr) {
-        *static_cast<std::uint32_t*>(note) = vtables::kDoBuildHouseNote;
-        S3RE_CALL(kDoBuildHouseNoteInit, T_DO_BUILD_HOUSE_NOTE_Init)(static_cast<s3re::game::ai::RequestNote*>(note), nullptr, Value(BuildingType::SmallTower), x, y,
-                                                        kTowerNoteValue);
-    } else {
+    auto* const note = new DoBuildHouseNote(Value(BuildingType::SmallTower), x, y, kTowerNoteValue);
+    if (note == nullptr) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kNotePtr.c_str(), texts::kCompGExpandSourceFile.c_str(),
                                                      kNoteLine);
     }
-    g_aiPlayer.get()->AddNote(reinterpret_cast<s3re::game::ai::BlackBoardNote *>(note),
-                              kRootNote, reinterpret_cast<const s3re::game::ai::BlackBoardAgent*>(kNoRequester));
+    g_aiPlayer.get()->AddNote(note, kRootNote, kNoRequester);
 }
 
 }  // namespace
@@ -520,7 +512,7 @@ struct ExpandScene {
     AiLandEvaluation land{};
     std::vector<std::uint8_t> setupBytes = std::vector<std::uint8_t>(sizeof(AiPlayerSetup));
     std::vector<std::uint8_t> playerBytes = std::vector<std::uint8_t>(sizeof(ComputerPlayer));
-    std::vector<RequestNote> notes = std::vector<RequestNote>(kTestNotes);
+    std::vector<msvc6::ObjectBytes<DoBuildHouseNote>> notes = std::vector<msvc6::ObjectBytes<DoBuildHouseNote>>(kTestNotes);
     std::vector<std::uint8_t> dataBytes = std::vector<std::uint8_t>(sizeof(AiAreaNode));
 
     CGameData* world() { return worldBuffer.world(); }
@@ -580,16 +572,15 @@ struct ExpandScene {
         setup()->expand_search_radius =
             static_cast<std::uint16_t>(rng.Chance(1, 20) ? rng.Next32() : rng.Chance(1, 10) ? 0 : rng.Below(4));
         std::memset(playerBytes.data(), 0, playerBytes.size());
-        rng.Fill(notes.data(), notes.size() * sizeof(RequestNote));
-        for (RequestNote& note : notes) {
-            note.type =
-                static_cast<std::uint16_t>(rng.Chance(3, 4) ? Value(NoteType::DoBuildHouse) : rng.Below(5));
-            note.building_type =
+        rng.Fill(notes.data(), notes.size() * sizeof(DoBuildHouseNote));
+        for (msvc6::ObjectBytes<DoBuildHouseNote>& note : notes) {
+            note->type = static_cast<std::uint16_t>(rng.Chance(3, 4) ? Value(NoteType::DoBuildHouse) : rng.Below(5));
+            note->building_type =
                 static_cast<std::uint16_t>(rng.Chance(3, 4) ? Value(BuildingType::SmallTower) : rng.Below(20));
-            note.x = static_cast<std::uint16_t>(rng.Below(kTestMap));
-            note.y = static_cast<std::uint16_t>(rng.Below(kTestMap));
+            note->x = static_cast<std::uint16_t>(rng.Below(kTestMap));
+            note->y = static_cast<std::uint16_t>(rng.Below(kTestMap));
             if (rng.Chance(1, 2)) {
-                player()->notes[rng.Below(kMaxNotes)] = &note;
+                player()->notes[rng.Below(kMaxNotes)] = note.get();
             }
         }
         rng.Fill(world()->random_state, sizeof(world()->random_state));

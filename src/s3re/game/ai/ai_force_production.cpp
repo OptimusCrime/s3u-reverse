@@ -746,10 +746,10 @@ void CompareFunctions(test::Context& ctx, const Functions& candidate, int cases)
         const std::uint8_t flag = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : 1 + rng.Below(255));
         const auto goods = static_cast<std::uint8_t>(rng.Chance(1, 3) ? Value(Good::Coal) : 12 + rng.Below(8));
         const auto playerByte = static_cast<std::uint8_t>(player);
-        RequestNote note{};
-        note.building_type = kTestTypes[rng.Below(sizeof(kTestTypes))];
-        note.x = static_cast<std::uint16_t>(rng.Below(kTestMap));  // (off the map: area 0xffff, past the world)
-        note.y = static_cast<std::uint16_t>(rng.Below(kTestMap));
+        msvc6::ObjectBytes<LocalWareRequestNote> note{};
+        note->building_type = kTestTypes[rng.Below(sizeof(kTestTypes))];
+        note->x = static_cast<std::uint16_t>(rng.Below(kTestMap));  // (off the map: area 0xffff, past the world)
+        note->y = static_cast<std::uint16_t>(rng.Below(kTestMap));
 
         const std::vector<AiPlayerData> startNodes = test.nodes;
         std::vector<Message> logA, logB;
@@ -760,7 +760,7 @@ void CompareFunctions(test::Context& ctx, const Functions& candidate, int cases)
             case 1: f.wood(&player, &area, &flag); return 0;
             case 2: return f.ensure(&goods, &playerByte, &area);
             case 3: f.tools(&player, &area); return 0;
-            case 4: return f.check(nullptr, nullptr, &note);
+            case 4: return f.check(nullptr, nullptr, note.get());
             default: f.stone(&player, &area, &flag); return 0;
             }
         };

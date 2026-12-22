@@ -3933,7 +3933,8 @@ extern const std::uintptr_t g_class_0x664d90[] = {  // complete object locator
     0, 0x0, 0x0, S3RE_CLASS_DATA(0x731408), S3RE_CLASS_DATA(0x664d80),
 };
 extern const std::uintptr_t g_class_0x664da8[] = {  // base class
-    S3RE_CLASS_DATA(0x731b00), 0x0, 0x0, 0xffffffff, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::ai::BlackBoardNote)), 0x0, 0x0, 0xffffffff, 0x0,
+    0x0,
 };
 extern const std::uintptr_t g_class_0x664dc0[] = {  // base class
     S3RE_CLASS_DATA(0x731b20), 0x1, 0x0, 0xffffffff, 0x0, 0x0,
@@ -3954,10 +3955,12 @@ extern const std::uintptr_t g_class_0x664e18[] = {  // class hierarchy
     0, 0, 1, S3RE_CLASS_DATA(0x664e0c),
 };
 extern const std::uintptr_t g_class_0x664e28[] = {  // complete object locator
-    0, 0x0, 0x0, S3RE_CLASS_DATA(0x731b00), S3RE_CLASS_DATA(0x664e18),
+    0, 0x0, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::ai::BlackBoardNote)),
+    S3RE_CLASS_DATA(0x664e18),
 };
 extern const std::uintptr_t g_class_0x664e40[] = {  // base class
-    S3RE_CLASS_DATA(0x731c20), 0x1, 0x0, 0xffffffff, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::ai::DoBuildHouseNote)), 0x1, 0x0, 0xffffffff, 0x0,
+    0x0,
 };
 extern const std::uintptr_t g_class_0x664e58[] = {  // base classes
     S3RE_CLASS_DATA(0x664e40), S3RE_CLASS_DATA(0x664da8),
@@ -3966,10 +3969,12 @@ extern const std::uintptr_t g_class_0x664e68[] = {  // class hierarchy
     0, 0, 2, S3RE_CLASS_DATA(0x664e58),
 };
 extern const std::uintptr_t g_class_0x664e78[] = {  // complete object locator
-    0, 0x0, 0x0, S3RE_CLASS_DATA(0x731c20), S3RE_CLASS_DATA(0x664e68),
+    0, 0x0, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::ai::DoBuildHouseNote)),
+    S3RE_CLASS_DATA(0x664e68),
 };
 extern const std::uintptr_t g_class_0x664e90[] = {  // base class
-    S3RE_CLASS_DATA(0x732048), 0x1, 0x0, 0xffffffff, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::ai::HouseGroundRequestNote)), 0x1, 0x0, 0xffffffff,
+    0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x664ea8[] = {  // base classes
     S3RE_CLASS_DATA(0x664e90), S3RE_CLASS_DATA(0x664da8),
@@ -3978,10 +3983,12 @@ extern const std::uintptr_t g_class_0x664eb8[] = {  // class hierarchy
     0, 0, 2, S3RE_CLASS_DATA(0x664ea8),
 };
 extern const std::uintptr_t g_class_0x664ec8[] = {  // complete object locator
-    0, 0x0, 0x0, S3RE_CLASS_DATA(0x732048), S3RE_CLASS_DATA(0x664eb8),
+    0, 0x0, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::ai::HouseGroundRequestNote)),
+    S3RE_CLASS_DATA(0x664eb8),
 };
 extern const std::uintptr_t g_class_0x664ee0[] = {  // base class
-    S3RE_CLASS_DATA(0x732070), 0x1, 0x0, 0xffffffff, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::ai::LocalWareRequestNote)), 0x1, 0x0, 0xffffffff,
+    0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x664ef8[] = {  // base classes
     S3RE_CLASS_DATA(0x664ee0), S3RE_CLASS_DATA(0x664da8),
@@ -3990,7 +3997,8 @@ extern const std::uintptr_t g_class_0x664f08[] = {  // class hierarchy
     0, 0, 2, S3RE_CLASS_DATA(0x664ef8),
 };
 extern const std::uintptr_t g_class_0x664f18[] = {  // complete object locator
-    0, 0x0, 0x0, S3RE_CLASS_DATA(0x732070), S3RE_CLASS_DATA(0x664f08),
+    0, 0x0, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::ai::LocalWareRequestNote)),
+    S3RE_CLASS_DATA(0x664f08),
 };
 extern const std::uintptr_t g_class_0x664f30[] = {  // base class
     reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::ai::HouseRequestAgent)), 0x1, 0x0, 0xffffffff, 0x0,
@@ -8974,25 +8982,9 @@ std::uintptr_t g_class_0x731428[] = {  // type descriptor .?AVout_of_range@std@@
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x5f74756f, 0x725f666f,
     0x65676e61, 0x64747340, 0x00004040,
 };
-std::uintptr_t g_class_0x731b00[] = {  // type descriptor .?AVBLACK_BOARD_NOTE@@
-    reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x43414c42, 0x4f425f4b,
-    0x5f445241, 0x45544f4e, 0x00004040,
-};
 std::uintptr_t g_class_0x731b20[] = {  // type descriptor .?AVHOUSE_REQUEST_NOTE@@
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x53554f48, 0x45525f45,
     0x53455551, 0x4f4e5f54, 0x40404554, 0x00000000,
-};
-std::uintptr_t g_class_0x731c20[] = {  // type descriptor .?AVT_DO_BUILD_HOUSE_NOTE@@
-    reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x4f445f54, 0x4955425f,
-    0x485f444c, 0x4553554f, 0x544f4e5f, 0x00404045,
-};
-std::uintptr_t g_class_0x732048[] = {  // type descriptor .?AVHOUSE_GROUND_REQUEST_NOTE@@
-    reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x53554f48, 0x52475f45,
-    0x444e554f, 0x5145525f, 0x54534555, 0x544f4e5f, 0x00404045,
-};
-std::uintptr_t g_class_0x732070[] = {  // type descriptor .?AVLOCAL_WARE_REQUEST_NOTE@@
-    reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x41434f4c, 0x41575f4c,
-    0x525f4552, 0x45555145, 0x4e5f5453, 0x4045544f, 0x00000040,
 };
 std::uintptr_t g_class_0x733128[] = {  // type descriptor .?AVException@exceptions@cmy@@
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x65637845, 0x6f697470,

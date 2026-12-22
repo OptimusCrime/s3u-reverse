@@ -78,6 +78,12 @@ CPP_CLASSES = {
     "T_ECONOMY_AGENT": ("::s3re::game::ai::EconomyAgent", "game/ai/ai_layout.h"),
     "T_SAFETY_AGENT": ("::s3re::game::ai::SafetyAgent", "game/ai/ai_layout.h"),
     "CCentrumCheckAgent": ("::s3re::game::ai::CentrumCheckAgent", "game/ai/ai_layout.h"),
+    # and their notes
+    "BLACK_BOARD_NOTE": ("::s3re::game::ai::BlackBoardNote", "game/ai/ai_layout.h"),
+    "LOCAL_WARE_REQUEST_NOTE": ("::s3re::game::ai::LocalWareRequestNote", "game/ai/ai_layout.h"),
+    "HOUSE_GROUND_REQUEST_NOTE": ("::s3re::game::ai::HouseGroundRequestNote", "game/ai/ai_layout.h"),
+    "HOUSE_REQUEST_NOTE": ("::s3re::game::ai::HouseRequestNote", "game/ai/ai_layout.h"),
+    "T_DO_BUILD_HOUSE_NOTE": ("::s3re::game::ai::DoBuildHouseNote", "game/ai/ai_layout.h"),
 }
 
 

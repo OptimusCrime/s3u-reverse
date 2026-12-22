@@ -46,7 +46,9 @@
 //              the farm's type pointer (AiArea::site_tree_of_type[24]) after
 //              checking the area, and do nothing when it is empty; the
 //              marketplace's note runs BLACK_BOARD_NOTE's constructor
-//              0x5801b0 first; type 6 (lookout tower) orders a coal mine
+//              0x5801b0 first (types 35..55 call the note's own, 0x5801c0;
+//              the others have it inlined: the same stores, ours is one
+//              constructor); type 6 (lookout tower) orders a coal mine
 //              (type 7) but refills the list for type 6; type 55 asks
 //              IsAllowedBeforeBasicEconomy about type 45.
 //
@@ -91,8 +93,6 @@ std::uint32_t __fastcall AI_HasSiteNoteInArea(const std::uint16_t* type, const s
 std::uint32_t __fastcall AI_HasSiteNoteNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance);  // ai/ai_site_notes.cpp
 std::uint32_t __fastcall AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_site_queries.cpp
 std::uint32_t __fastcall AI_CEvaLand_HasBuildingTypeNear(ai::AiLandEvaluation* self, void*, std::uint32_t x, std::uint32_t y, std::uint32_t type, std::uint32_t radius);  // below
-void __fastcall T_DO_BUILD_HOUSE_NOTE_Init(s3re::game::ai::RequestNote* self, void*, std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t value);  // ai/ai_request_notes.cpp
-ai::RequestNote* __fastcall T_DO_BUILD_HOUSE_NOTE_Construct(s3re::game::ai::RequestNote* self, void*, std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t value);  // ai/ai_request_notes.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 std::uint32_t __fastcall AI_IsAllowedBeforeBasicEconomy(std::uint32_t type, std::uint32_t edx);  // ai/ai_request_execute.cpp
 std::uint32_t __fastcall AI_NextGarrisonedMilitaryBuilding(std::uint32_t startArg, std::uint32_t playerArg);  // ai/ai_site_queries.cpp
@@ -115,16 +115,13 @@ constexpr std::uintptr_t kHasBuildingNear = 0x00571d90;     // fastcall (type, x
 constexpr std::uintptr_t kHasBuildingTypeNear = 0x00558f00;  // CEvaLand (thiscall cell x, cell y, type, radius)
 constexpr std::uintptr_t kNextGarrisonedMilitaryBuilding = 0x00571ee0;  // fastcall (start, player)
 constexpr std::uintptr_t kBuildingIfUsed = 0x0058e1c0;      // fastcall (id)
-constexpr std::uintptr_t kDoBuildHouseNoteInit = 0x00565470;     // T_DO_BUILD_HOUSE_NOTE::Init
-constexpr std::uintptr_t kDoBuildHouseNoteConstruct = 0x005801c0;  // T_DO_BUILD_HOUSE_NOTE::T_DO_BUILD_HOUSE_NOTE
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;    // Win32::ThrowOutOfMemory (never returns)
 constexpr std::uintptr_t kAddNote = 0x00551270;             // CComputerPlayer::AddNote (thiscall)
 
 constexpr std::uint8_t kRunsPerWork = 14;
 constexpr std::uint16_t kNoPlace = 0xffff;
-constexpr std::uint32_t kNoteBytes = 0x28;
 constexpr std::uint32_t kRootNote = kNoNote;
-constexpr std::uint32_t kNoRequester = 0;
+constexpr const BlackBoardAgent* kNoRequester = nullptr;
 // The residences without a site list of their own use the farm's tree.
 constexpr std::size_t kResidenceSiteTreeType = Value(BuildingType::Farm);
 
@@ -142,13 +139,6 @@ struct SiteCheck {
     std::uint8_t distance;  // tiles (cells for NoTypeInCells)
 };
 
-// How the original makes the note.
-enum class NoteMaking : std::uint8_t {
-    Init,         // vtable 0x65a584, T_DO_BUILD_HOUSE_NOTE::Init
-    Constructor,  // T_DO_BUILD_HOUSE_NOTE::T_DO_BUILD_HOUSE_NOTE (types 35..55)
-    BaseAndInit,  // BLACK_BOARD_NOTE's constructor, then as Init (the marketplace)
-};
-
 enum class Kind : std::uint8_t {
     None,          // nothing (15, 49 and unknown types)
     FromTree,      // a site from the type's site tree (step 2 above)
@@ -163,7 +153,6 @@ struct BuildOrderRule {
     std::uint8_t allowed_type;  // the type asked about before the basic economy (55 asks about 45)
     std::uint8_t tree;          // AiArea::site_trees index (FromTree)
     bool wrappers;              // the tree is used through the library wrappers (types 35..55)
-    NoteMaking making;
     SiteCheck checks[2];
     std::uint8_t value;         // the note's value
     std::uint16_t line;         // the out-of-memory check's source line
@@ -179,13 +168,13 @@ constexpr SiteCheck TypeInCells(std::uint8_t type, std::uint8_t cells) { return 
 
 constexpr BuildOrderRule Tree(std::uint8_t type, std::uint8_t tree, SiteCheck first, SiteCheck second,
                               std::uint8_t value, std::uint16_t line) {
-    return {Kind::FromTree, type, type, tree, false, NoteMaking::Init, {first, second}, value, line};
+    return {Kind::FromTree, type, type, tree, false, {first, second}, value, line};
 }
 constexpr BuildOrderRule Wrapped(std::uint8_t type, std::uint8_t tree, SiteCheck first, SiteCheck second,
                                  std::uint8_t value, std::uint16_t line) {
-    return {Kind::FromTree, type, type, tree, true, NoteMaking::Constructor, {first, second}, value, line};
+    return {Kind::FromTree, type, type, tree, true, {first, second}, value, line};
 }
-constexpr BuildOrderRule kNothing{Kind::None, 0, 0, 0, false, NoteMaking::Init, {kNoCheck, kNoCheck}, 0, 0};
+constexpr BuildOrderRule kNothing{Kind::None, 0, 0, 0, false, {kNoCheck, kNoCheck}, 0, 0};
 
 // Per building type 0..55 (the switch at 0x57ced5; the case addresses in
 // the comments). Site tree indexes: 0 trees (woodcutter), 1 stones, 2 iron,
@@ -199,7 +188,7 @@ constexpr BuildOrderRule kRules[] = {
     Tree(4, 13, InArea(4), kNoCheck, 40, 385),                     //  4 sawmill 0x57d176
     Tree(5, 14, TypeInCells(5, 3), InArea(5), 32, 428),            //  5 forester 0x57d252
     // 6 lookout tower: the coal mine's case (0x57d365; the refill gets type 6)
-    {Kind::FromTree, 7, 7, 3, false, NoteMaking::Init, {InArea(7), BuildingNear(7, 8)}, 6, 508},
+    {Kind::FromTree, 7, 7, 3, false, {InArea(7), BuildingNear(7, 8)}, 6, 508},
     Tree(7, 3, InArea(7), BuildingNear(7, 8), 6, 508),             //  7 coal mine 0x57d365
     Tree(8, 4, InArea(8), BuildingNear(8, 8), 6, 547),             //  8 gold mine 0x57d45f
     Tree(9, 2, InArea(9), BuildingNear(9, 8), 6, 586),             //  9 iron mine 0x57d552
@@ -210,10 +199,10 @@ constexpr BuildOrderRule kRules[] = {
     Tree(14, 24, InArea(14), kNoCheck, 32, 783),                   // 14 vineyard 0x57d9af
     kNothing,                                                      // 15 small tower
     // 16 large tower 0x57da85
-    {Kind::AtPosition, 16, 16, 0, false, NoteMaking::Init, {InArea(16), kNoCheck}, 24, 821},
+    {Kind::AtPosition, 16, 16, 0, false, {InArea(16), kNoCheck}, 24, 821},
     Tree(17, 16, InArea(17), BuildingNear(30, 24), 32, 878),       // 17 mill 0x57dc19 (near waterworks, sic)
     // 18 castle 0x57db41
-    {Kind::AtPosition, 18, 18, 0, false, NoteMaking::Init, {BuildingNear(18, 60), InArea(18)}, 48, 844},
+    {Kind::AtPosition, 18, 18, 0, false, {BuildingNear(18, 60), InArea(18)}, 48, 844},
     Tree(19, 22, InArea(19), kNoCheck, 32, 918),                   // 19 barracks 0x57dd12
     Tree(20, 17, InArea(20), BuildingNear(20, 24), 32, 957),       // 20 bakery 0x57dde8
     Tree(21, 19, InArea(21), BuildingNear(21, 12), 32, 996),       // 21 slaughterhouse 0x57dee1
@@ -222,16 +211,16 @@ constexpr BuildOrderRule kRules[] = {
     Tree(24, 15, InArea(24), kNoCheck, 32, 1115),                  // 24 farm 0x57e1c0
     Tree(25, 7, InArea(25), BuildingNear(25, 24), 32, 1155),       // 25 fishery 0x57e29c
     // 26..28 small, medium, large residence 0x57e38f, 0x57e44b, 0x57e521
-    {Kind::AtMilitary, 26, 26, 0, false, NoteMaking::Init, {InArea(26), kNoCheck}, 16, 1186},
-    {Kind::FromFarmTree, 27, 27, 0, false, NoteMaking::Init, {InArea(27), kNoCheck}, 18, 1219},
-    {Kind::FromFarmTree, 28, 28, 0, false, NoteMaking::Init, {InArea(28), kNoCheck}, 24, 1251},
+    {Kind::AtMilitary, 26, 26, 0, false, {InArea(26), kNoCheck}, 16, 1186},
+    {Kind::FromFarmTree, 27, 27, 0, false, {InArea(27), kNoCheck}, 18, 1219},
+    {Kind::FromFarmTree, 28, 28, 0, false, {InArea(28), kNoCheck}, 24, 1251},
     Tree(29, 5, InArea(29), BuildingNear(29, 8), 6, 1339),         // 29 sulfur mine 0x57e5fe
     Tree(30, 8, InArea(30), BuildingNear(30, 12), 48, 1378),       // 30 waterworks 0x57e6f2
     Tree(31, 35, InArea(31), kNoCheck, 48, 1417),                  // 31 catapult workshop 0x57e7e5
     Tree(32, 25, InArea(32), kNoCheck, 48, 1456),                  // 32 shipyard 0x57e8bb
     Tree(33, 26, InArea(33), kNoCheck, 48, 1495),                  // 33 harbour 0x57e991
     // 34 marketplace 0x57ea67
-    {Kind::FromTree, 34, 34, 27, false, NoteMaking::BaseAndInit, {InArea(34), kNoCheck}, 48, 1534},
+    {Kind::FromTree, 34, 34, 27, false, {InArea(34), kNoCheck}, 48, 1534},
     Wrapped(35, 28, InArea(35), kNoCheck, 24, 1573),               // 35 hospital 0x57eb44
     Wrapped(36, 29, InArea(36), kNoCheck, 32, 1612),               // 36 rice farm 0x57ec4f
     Wrapped(37, 6, InArea(37), BuildingNear(37, 8), 6, 1651),      // 37 gem mine 0x57ed5a
@@ -253,7 +242,7 @@ constexpr BuildOrderRule kRules[] = {
     Wrapped(53, 38, InArea(53), kNoCheck, 32, 2278),               // 53 laboratory 0x57ff77
     Wrapped(54, 33, InArea(54), kNoCheck, 32, 2150),               // 54 Amazon small temple 0x57fb5b
     // 55 Amazon large temple 0x57fa4f (asks about the large pagoda, sic)
-    {Kind::FromTree, 55, 45, 34, true, NoteMaking::Constructor, {InArea(55), kNoCheck}, 32, 2118},
+    {Kind::FromTree, 55, 45, 34, true, {InArea(55), kNoCheck}, 32, 2118},
 };
 constexpr std::size_t kRuleCount = sizeof(kRules) / sizeof(kRules[0]);
 static_assert(kRuleCount == 56);
@@ -340,30 +329,16 @@ void OutputDebugText(const GameText& text) { g_importOutputDebugStringA.get()(te
 // read their position there).
 template <typename SiteFn>
 void OrderBuilding(const BuildOrderRule& rule, std::uint32_t type, SiteFn siteAfterNew) {
-    void* note = msvc6::GameOperatorNew(kNoteBytes);
-    if (note != nullptr) {
+    void* const memory = msvc6::GameOperatorNew(sizeof(DoBuildHouseNote));
+    DoBuildHouseNote* note = nullptr;
+    if (memory != nullptr) {
         const Site site = siteAfterNew();
-        switch (rule.making) {
-        case NoteMaking::BaseAndInit:
-            reinterpret_cast<s3re::game::ai::BlackBoardNote*>(note)->Construct();
-            [[fallthrough]];
-        case NoteMaking::Init:
-            *static_cast<std::uint32_t*>(note) = vtables::kDoBuildHouseNote;
-            S3RE_CALL(kDoBuildHouseNoteInit, T_DO_BUILD_HOUSE_NOTE_Init)(static_cast<s3re::game::ai::RequestNote*>(note), nullptr, type, site.x, site.y, rule.value);
-            break;
-        case NoteMaking::Constructor: {
-            using ConstructFn = void*(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t, std::uint32_t,
-                                                   std::uint32_t);
-            note = S3RE_CALL(kDoBuildHouseNoteConstruct, T_DO_BUILD_HOUSE_NOTE_Construct)(static_cast<ai::RequestNote*>(note), nullptr, type, site.x, site.y, rule.value);
-            break;
-        }
-        }
+        note = ::new (memory) DoBuildHouseNote(type, site.x, site.y, rule.value);
     } else {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kNotePtr.c_str(), texts::kMapWorkerSourceFile.c_str(),
                                                      rule.line);
     }
-    g_aiPlayer.get()->AddNote(reinterpret_cast<s3re::game::ai::BlackBoardNote *>(note),
-                              kRootNote, reinterpret_cast<const s3re::game::ai::BlackBoardAgent*>(kNoRequester));
+    g_aiPlayer.get()->AddNote(note, kRootNote, kNoRequester);
 }
 
 void OrderAt(const BuildOrderRule& rule, Site site) {
@@ -668,7 +643,7 @@ struct WorkerNote {
 struct WorkerScene {
     test::WorldBuffer worldBuffer{sizeof(CGameData)};
     std::vector<std::uint8_t> playerBytes = std::vector<std::uint8_t>(sizeof(ComputerPlayer));
-    std::vector<RequestNote> notes = std::vector<RequestNote>(kWorkerNotes);
+    std::vector<msvc6::ObjectBytes<DoBuildHouseNote>> notes = std::vector<msvc6::ObjectBytes<DoBuildHouseNote>>(kWorkerNotes);
     std::vector<std::uint8_t> dataBytes = std::vector<std::uint8_t>(sizeof(AiAreaNode));
     std::vector<SiteTreeNode> nodes = std::vector<SiteTreeNode>(kFakeNodes);
     SiteTree farmTree{};
@@ -692,15 +667,15 @@ struct WorkerScene {
         player()->unk273 = static_cast<std::uint8_t>(rng.Chance(1, 4) ? rng.Below(256) : 0);
         const std::uint32_t area = 1 + rng.Below(3);
         player()->area = area | (rng.Chance(1, 3) ? rng.Next32() & 0xffff0000u : 0);
-        rng.Fill(notes.data(), notes.size() * sizeof(RequestNote));
-        for (RequestNote& note : notes) {
-            note.type = static_cast<std::uint16_t>(rng.Chance(2, 3) ? Value(NoteType::DoBuildHouse) : rng.Below(5));
-            note.building_type = static_cast<std::uint16_t>(rng.Below(57));
-            note.x = static_cast<std::uint16_t>(rng.Below(kWorkerMap));
-            note.y = static_cast<std::uint16_t>(rng.Below(kWorkerMap));
-            world->tiles[note.x][note.y].area = static_cast<std::uint16_t>(rng.Chance(1, 2) ? area : rng.Below(4));
+        rng.Fill(notes.data(), notes.size() * sizeof(DoBuildHouseNote));
+        for (msvc6::ObjectBytes<DoBuildHouseNote>& note : notes) {
+            note->type = static_cast<std::uint16_t>(rng.Chance(2, 3) ? Value(NoteType::DoBuildHouse) : rng.Below(5));
+            note->building_type = static_cast<std::uint16_t>(rng.Below(57));
+            note->x = static_cast<std::uint16_t>(rng.Below(kWorkerMap));
+            note->y = static_cast<std::uint16_t>(rng.Below(kWorkerMap));
+            world->tiles[note->x][note->y].area = static_cast<std::uint16_t>(rng.Chance(1, 2) ? area : rng.Below(4));
             if (rng.Chance(1, 2)) {
-                player()->notes[rng.Below(kMaxNotes)] = &note;
+                player()->notes[rng.Below(kMaxNotes)] = note.get();
             }
         }
         rng.Fill(dataBytes.data(), dataBytes.size());

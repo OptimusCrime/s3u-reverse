@@ -431,7 +431,7 @@ void CompareSiteQueries(test::Context& ctx, const SiteQueries& candidate, int ca
     g_aiMapSizeY = static_cast<std::uint16_t>(kMap);
     test::WorldPair worlds(ctx, sizeof(CGameData));
     std::vector<std::uint8_t> player(sizeof(ComputerPlayer));
-    std::vector<RequestNote> notes(kMaxNotes);
+    std::vector<msvc6::ObjectBytes<DoBuildHouseNote>> notes(kMaxNotes);
     std::vector<std::uint8_t> a(kArmyBlockBytes + 16), b(a.size());
     std::vector<std::uint8_t> ordersA(kOrdersBlockBytes), perA(4 * kPlayers);
     for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
@@ -444,10 +444,10 @@ void CompareSiteQueries(test::Context& ctx, const SiteQueries& candidate, int ca
         switch (op) {
         case 0: {
             ctx.rng().Fill(player.data(), player.size());
-            ctx.rng().Fill(notes.data(), notes.size() * sizeof(RequestNote));
+            ctx.rng().Fill(notes.data(), notes.size() * sizeof(DoBuildHouseNote));
             auto* computer = reinterpret_cast<ComputerPlayer*>(player.data());
             for (std::size_t n = 0; n < kMaxNotes; ++n) {
-                RequestNote* const note = &notes[n];
+                RequestNote* const note = notes[n].get();
                 computer->notes[n] = ctx.rng().Chance(1, 3) ? nullptr : note;
                 note->type = static_cast<std::uint16_t>(ctx.rng().Below(6));
                 note->building_type = static_cast<std::uint16_t>(ctx.rng().Below(4));
