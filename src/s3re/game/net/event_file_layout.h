@@ -16,9 +16,7 @@ namespace s3re::game::net {
 // CEventFile (Dirk\nethelp.cpp).
 struct CEventFile : framework::CObject {  // RTTI base Win32::CObject (re/classes.json)
     // vtable +0x00 (CObject's)
-    msvc6::old_ios::Istream istream;   // +0x04 the fstream's istream part (vbtable entry 1: the ios offset; gcount: bytes of the last read)
-    msvc6::old_ios::Ostream ostream;   // +0x10 its ostream part
-    msvc6::old_ios::Ios ios;           // +0x18 its ios, the virtual base
+    msvc6::ObjectBytes<msvc6::old_ios::Fstream> stream;  // +0x04 the file (built and destroyed through its hooked functions)
     std::uint32_t mode;                // +0x68 1: writing (-record), 0: reading (-play)
     std::uint32_t header[2];           // +0x6c the file header: a magic number and the last step (SetHeaderValue)
     std::uint8_t* buffer;              // +0x74 the whole file when reading (operator new)
@@ -36,9 +34,7 @@ struct CEventFile : framework::CObject {  // RTTI base Win32::CObject (re/classe
     std::uint32_t GetLastStep() const;
     // </generated methods>
 };
-static_assert(offsetof(CEventFile, istream) == 0x04);
-static_assert(offsetof(CEventFile, ostream) == 0x10);
-static_assert(offsetof(CEventFile, ios) == 0x18);
+static_assert(offsetof(CEventFile, stream) == 0x04);
 static_assert(offsetof(CEventFile, buffer) == 0x74);
 static_assert(offsetof(CEventFile, mode) == 0x68);
 static_assert(offsetof(CEventFile, header) == 0x6c);

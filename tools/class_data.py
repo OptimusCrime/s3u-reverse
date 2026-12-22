@@ -55,6 +55,14 @@ SMALL_OFFSET = 0x100000   # no object is that large
 # Real C++ virtual classes (RTTI name -> our C++ class and its header): their
 # type descriptors are the compiler's (see the docstring).
 CPP_CLASSES = {
+    "fstream": ("::s3re::msvc6::old_ios::Fstream", "msvc6/host_crt_iostream.h"),
+    "ios": ("::s3re::msvc6::old_ios::Ios", "msvc6/host_crt_iostream.h"),
+    "iostream": ("::s3re::msvc6::old_ios::Iostream", "msvc6/host_crt_iostream.h"),
+    "istream": ("::s3re::msvc6::old_ios::Istream", "msvc6/host_crt_iostream.h"),
+    "ofstream": ("::s3re::msvc6::old_ios::Ofstream", "msvc6/host_crt_iostream.h"),
+    "ostream": ("::s3re::msvc6::old_ios::Ostream", "msvc6/host_crt_iostream.h"),
+    "ostream_withassign": ("::s3re::msvc6::old_ios::OstreamWithassign", "msvc6/host_crt_iostream.h"),
+    "ostrstream": ("::s3re::msvc6::old_ios::Ostrstream", "msvc6/host_crt_iostream.h"),
     "Win32::CObject": ("::s3re::game::framework::CObject", "game/framework/object.h"),
     "CAnyBmp": ("::s3re::thirdparty::CAnyBmp", "thirdparty/paintlib_layout.h"),
     "CBmp": ("::s3re::thirdparty::CBmp", "thirdparty/paintlib_layout.h"),

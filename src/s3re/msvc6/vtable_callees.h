@@ -203,7 +203,16 @@ struct String;
 
 namespace s3re::msvc6::old_ios {
 struct Filebuf;
+struct Fstream;
 struct Ios;
+template <typename Stream>
+struct IosPlaceOf;
+struct Iostream;
+struct Istream;
+struct Ofstream;
+struct Ostream;
+struct OstreamWithassign;
+struct Ostrstream;
 struct Streambuf;
 struct Strstreambuf;
 }  // namespace s3re::msvc6::old_ios
@@ -1460,10 +1469,10 @@ void __cdecl HostExceptionDeletingDestructor();  // 0x6215a7 msvc6/host_crt_eh.c
 }  // namespace s3re::msvc6
 
 namespace s3re::msvc6::old_ios {
-char* __fastcall Host_Ostream_DeletingDtor(void* self, void*, std::uint32_t flags);  // 0x61c763 msvc6/host_crt_iostream.cpp
-char* __fastcall Host_OstreamWithassign_DeletingDtor(void* self, void*, std::uint32_t flags);  // 0x61c802 msvc6/host_crt_iostream.cpp
+s3re::msvc6::old_ios::Ostream* __fastcall Host_Ostream_DeletingDtor(s3re::msvc6::old_ios::IosPlaceOf<s3re::msvc6::old_ios::Ostream>* self, void*, std::uint32_t flags);  // 0x61c763 msvc6/host_crt_iostream.cpp
+s3re::msvc6::old_ios::OstreamWithassign* __fastcall Host_OstreamWithassign_DeletingDtor(s3re::msvc6::old_ios::IosPlaceOf<s3re::msvc6::old_ios::OstreamWithassign>* self, void*, std::uint32_t flags);  // 0x61c802 msvc6/host_crt_iostream.cpp
 s3re::msvc6::old_ios::Ios* __fastcall Host_Ios_DeletingDtor(s3re::msvc6::old_ios::Ios* self, void*, std::uint32_t flags);  // 0x61cb82 msvc6/host_crt_iostream.cpp
-char* __fastcall Host_Ofstream_DeletingDtor(void* self, void*, std::uint32_t flags);  // 0x61cd4e msvc6/host_crt_iostream.cpp
+s3re::msvc6::old_ios::Ofstream* __fastcall Host_Ofstream_DeletingDtor(s3re::msvc6::old_ios::IosPlaceOf<s3re::msvc6::old_ios::Ofstream>* self, void*, std::uint32_t flags);  // 0x61cd4e msvc6/host_crt_iostream.cpp
 s3re::msvc6::old_ios::Filebuf* __fastcall Host_Filebuf_DeletingDtor(s3re::msvc6::old_ios::Filebuf* self, void*, std::uint32_t flags);  // 0x61ce16 msvc6/host_crt_streambuf.cpp
 std::int32_t __fastcall Host_Filebuf_Sync(s3re::msvc6::old_ios::Filebuf* self, void*);  // 0x61d060 msvc6/host_crt_streambuf.cpp
 s3re::msvc6::old_ios::Filebuf* __fastcall Host_Filebuf_Setbuf(s3re::msvc6::old_ios::Filebuf* self, void*, char* buffer, std::int32_t length);  // 0x61d13b msvc6/host_crt_streambuf.cpp
@@ -1475,7 +1484,7 @@ std::int32_t __fastcall Host_Filebuf_Overflow(s3re::msvc6::old_ios::Filebuf* sel
 std::int32_t __fastcall Host_Filebuf_Underflow(s3re::msvc6::old_ios::Filebuf* self, void*);  // 0x61cf7c msvc6/host_crt_streambuf.cpp
 std::int32_t __fastcall Host_Streambuf_Pbackfail(s3re::msvc6::old_ios::Streambuf* self, void*, std::int32_t c);  // 0x61e106 msvc6/host_crt_streambuf.cpp
 std::int32_t __fastcall Host_Streambuf_Doallocate(s3re::msvc6::old_ios::Streambuf* self, void*);  // 0x61e091 msvc6/host_crt_streambuf.cpp
-char* __fastcall Host_Fstream_DeletingDtor(void* self, void*, std::uint32_t flags);  // 0x61d261 msvc6/host_crt_iostream.cpp
+s3re::msvc6::old_ios::Fstream* __fastcall Host_Fstream_DeletingDtor(s3re::msvc6::old_ios::IosPlaceOf<s3re::msvc6::old_ios::Fstream>* self, void*, std::uint32_t flags);  // 0x61d261 msvc6/host_crt_iostream.cpp
 s3re::msvc6::old_ios::Strstreambuf* __fastcall Host_Strstreambuf_DeletingDtor(s3re::msvc6::old_ios::Strstreambuf* self, void*, std::uint32_t flags);  // 0x61d6d0 msvc6/host_crt_streambuf.cpp
 std::int32_t __fastcall Host_Strstreambuf_Sync(s3re::msvc6::old_ios::Strstreambuf*, void*);  // 0x61d9b2 msvc6/host_crt_streambuf.cpp
 s3re::msvc6::old_ios::Strstreambuf* __fastcall Host_Strstreambuf_Setbuf(s3re::msvc6::old_ios::Strstreambuf* self, void*, char*, std::int32_t length);  // 0x61d8ee msvc6/host_crt_streambuf.cpp
@@ -1483,13 +1492,13 @@ std::int32_t __fastcall Host_Strstreambuf_Seekoff(s3re::msvc6::old_ios::Strstrea
 std::int32_t __fastcall Host_Strstreambuf_Overflow(s3re::msvc6::old_ios::Strstreambuf* self, void*, std::int32_t c);  // 0x61d8fe msvc6/host_crt_streambuf.cpp
 std::int32_t __fastcall Host_Strstreambuf_Underflow(s3re::msvc6::old_ios::Strstreambuf* self, void*);  // 0x61d975 msvc6/host_crt_streambuf.cpp
 std::int32_t __fastcall Host_Strstreambuf_Doallocate(s3re::msvc6::old_ios::Strstreambuf* self, void*);  // 0x61d7e5 msvc6/host_crt_streambuf.cpp
-char* __fastcall Host_Ostrstream_DeletingDtor(void* self, void*, std::uint32_t flags);  // 0x61da83 msvc6/host_crt_iostream.cpp
+s3re::msvc6::old_ios::Ostrstream* __fastcall Host_Ostrstream_DeletingDtor(s3re::msvc6::old_ios::IosPlaceOf<s3re::msvc6::old_ios::Ostrstream>* self, void*, std::uint32_t flags);  // 0x61da83 msvc6/host_crt_iostream.cpp
 s3re::msvc6::old_ios::Streambuf* __fastcall Host_Streambuf_DeletingDtor(s3re::msvc6::old_ios::Streambuf* self, void*, std::uint32_t flags);  // 0x61deef msvc6/host_crt_streambuf.cpp
 std::int32_t __fastcall Host_Streambuf_Sync(s3re::msvc6::old_ios::Streambuf* self, void*);  // 0x61e05c msvc6/host_crt_streambuf.cpp
 s3re::msvc6::old_ios::Streambuf* __fastcall Host_Streambuf_Setbuf(s3re::msvc6::old_ios::Streambuf* self, void*, char* buffer, std::int32_t length);  // 0x61df3b msvc6/host_crt_streambuf.cpp
 std::int32_t __fastcall Host_Streambuf_Seekoff(s3re::msvc6::old_ios::Streambuf*, void*, std::int32_t, std::int32_t, std::int32_t);  // 0x61e0ee msvc6/host_crt_streambuf.cpp
-char* __fastcall Host_Iostream_DeletingDtor(void* self, void*, std::uint32_t flags);  // 0x61e187 msvc6/host_crt_iostream.cpp
-char* __fastcall Host_Istream_DeletingDtor(void* self, void*, std::uint32_t flags);  // 0x61e2e5 msvc6/host_crt_iostream.cpp
+s3re::msvc6::old_ios::Iostream* __fastcall Host_Iostream_DeletingDtor(s3re::msvc6::old_ios::IosPlaceOf<s3re::msvc6::old_ios::Iostream>* self, void*, std::uint32_t flags);  // 0x61e187 msvc6/host_crt_iostream.cpp
+s3re::msvc6::old_ios::Istream* __fastcall Host_Istream_DeletingDtor(s3re::msvc6::old_ios::IosPlaceOf<s3re::msvc6::old_ios::Istream>* self, void*, std::uint32_t flags);  // 0x61e2e5 msvc6/host_crt_iostream.cpp
 }  // namespace s3re::msvc6::old_ios
 
 namespace s3re::thirdparty {

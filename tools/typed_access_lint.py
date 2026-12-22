@@ -51,6 +51,17 @@ DATA_BEGIN, DATA_END = 0x63A000, 0x7ED000
 HEX = re.compile(r"\b0x([0-9a-fA-F]+)\b")
 CONSTANT = re.compile(r"constexpr\s+([\w:]+)\s+(k\w+)\s*=\s*(0x[0-9a-fA-F]+)")
 
+# The second names of constructors and destructors (msvc6/virtual_base.h) are
+# extern "C", which /EHsc takes for "throws nothing" without noexcept(false).
+PART_DECLARATION = re.compile(
+    r"^(?:extern \"C\" )?[\w:<>]+\s*\*? __fastcall (\w+(?:Construct|Destroy)Part)\([^;{}]*?\)(\s*noexcept\(false\))?\s*;", re.M)
+
+
+def part_findings(relative: str, text: str) -> list[str]:
+    return [f"src/s3re/{relative}:{text.count(chr(10), 0, match.start()) + 1}: {match.group(1)} needs "
+            "noexcept(false) (msvc6/virtual_base.h)"
+            for match in PART_DECLARATION.finditer(text) if match.group(2) is None]
+
 
 def findings() -> list[str]:
     result = []
@@ -61,7 +72,9 @@ def findings() -> list[str]:
         if relative in ALLOWED:
             continue
         declares_globals = relative in GLOBAL_HEADERS
-        for number, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+        text = path.read_text(encoding="utf-8", errors="replace")
+        result += part_findings(relative, text)
+        for number, line in enumerate(text.splitlines(), 1):
             if "raw-ok" in line:
                 continue
             code = line.split("//", 1)[0]

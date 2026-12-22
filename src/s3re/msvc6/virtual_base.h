@@ -15,8 +15,12 @@
 // - S3RE_PART_FUNCTION("@X_ConstructPart@16") inside the body of a
 //   constructor or destructor gives that very function a second name for
 //   the linker, which is declared as an ordinary function:
-//       extern "C" X* __fastcall X_ConstructPart(X* self, void* edx, int argument, std::uint32_t mostDerived);
-//       extern "C" void __fastcall X_DestroyPart(void* self);
+//       extern "C" X* __fastcall X_ConstructPart(X* self, void* edx, int argument, std::uint32_t mostDerived) noexcept(false);
+//       extern "C" void __fastcall X_DestroyPart(void* self) noexcept(false);
+//   `noexcept(false)` is needed: we build with /EHsc, where the compiler takes
+//   an extern "C" function to throw nothing and, with /O2, drops the cleanup
+//   and the catch blocks of everything that calls it (the program dies when a
+//   constructor throws). tools/typed_access_lint.py checks it.
 //   The text is the declared function's decorated name: "@", its name, "@"
 //   and the bytes of its arguments, ECX and EDX included. A wrong one fails
 //   to link, and so does a body inline in the class that nobody calls (it is

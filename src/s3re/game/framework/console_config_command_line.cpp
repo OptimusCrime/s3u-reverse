@@ -53,9 +53,9 @@ namespace s3re::msvc6::old_ios {
 Ostream* __fastcall Host_Ostream_PutText(Ostream* self, void*, const char* text);   // ../msvc6/host_crt_iostream.cpp
 Ostream* __fastcall Host_Ostream_PutInt(Ostream* self, void*, std::int32_t value);  // ../msvc6/host_crt_iostream.cpp
 Ostream* __fastcall Host_Ostream_PutChar(Ostream* self, void*, std::uint32_t c);    // ../msvc6/host_crt_iostream.cpp
-Ostream* __fastcall Host_Ofstream_Ctor(Ostream* self, void*,
+Ofstream* __fastcall Host_Ofstream_Ctor(Ofstream* self, void*,
                                        std::int32_t mostDerived);  // ../msvc6/host_crt_iostream.cpp
-void __fastcall Host_Ofstream_Open(Ostream* self, void*, const char* name, std::int32_t mode,
+void __fastcall Host_Ofstream_Open(Ofstream* self, void*, const char* name, std::int32_t mode,
                                    std::int32_t prot);  // ../msvc6/host_crt_iostream.cpp
 }  // namespace s3re::msvc6::old_ios
 
@@ -90,7 +90,6 @@ constexpr std::uint8_t kAllocator = 0;             // uninitialized stack byte i
 const std::uint8_t kAllocatorByte = kAllocator;
 
 using msvc6::old_ios::Ios;
-using msvc6::old_ios::NullableIosOf;
 using msvc6::old_ios::Ostream;
 
 std::uint32_t Find(const String* line, const GameText& text, std::uint32_t from) {
@@ -139,7 +138,7 @@ Ostream* PutInt(Ostream* stream, std::int32_t value) {
 
 // The inlined "<< hex": setf(ios::hex, ios::basefield) under the lock.
 void SetHex(Ostream* stream) {
-    Ios* ios = NullableIosOf(stream);
+    Ios* ios = stream;
     const std::uint32_t basefield = static_cast<std::uint32_t>(g_iosBasefield.get());
     S3RE_CALL(0x00411490, msvc6::Ios_Lock)(ios);
     ios->flags = (ios->flags & ~basefield) | (basefield & kIosHex);
@@ -148,8 +147,8 @@ void SetHex(Ostream* stream) {
 
 // 0x411250..0x4113e0: the version file, then exit(0).
 void WriteVersionFile(const String* fileName) {
-    msvc6::old_ios::OstreamObject object;  // the ofstream (its constructor builds it)
-    Ostream* const file = &object;
+    msvc6::ObjectBytes<msvc6::old_ios::Ofstream> object;  // (exit doesn't destroy it)
+    msvc6::old_ios::Ofstream* const file = object.get();
     S3RE_CALL(kOfstreamConstruct, msvc6::old_ios::Host_Ofstream_Ctor)(file, nullptr, 1u);
     S3RE_CALL(kOfstreamOpen, msvc6::old_ios::Host_Ofstream_Open)(file, nullptr, msvc6::detail::CStr(fileName), kModeOut, g_filebufOpenprot.get());
     EndLine(PutText(file, texts::kVersionInfosTitle));
@@ -165,7 +164,7 @@ void WriteVersionFile(const String* fileName) {
     stream = PutText(PutInt(stream, static_cast<std::int32_t>(g_buildInfo[0])), texts::kColon);
     SetHex(stream);
     stream = PutInt(stream, static_cast<std::int32_t>(g_buildInfo[1]));
-    S3RE_CALL(0x004114d0, msvc6::Ios_Setf)(NullableIosOf(stream), nullptr, kIosDec, g_iosBasefield.get());
+    S3RE_CALL(0x004114d0, msvc6::Ios_Setf)(stream, nullptr, kIosDec, g_iosBasefield.get());
     EndLine(stream);
     S3RE_CALL(kExit, host::HostExit)(0);
 }

@@ -65,7 +65,10 @@ void __cdecl Host_InitCoutIostreamInit();              // 0x61ca85
 void __cdecl Host_InitCerr();                          // 0x61d626
 void __cdecl Host_InitCerrIostreamInit();              // 0x61d697
 void __fastcall Host_Ios_Dtor(Ios* self, void*);       // 0x61cb9e
-void __fastcall Host_OstreamWithassign_Dtor(void* self, void*);  // 0x61c88b
+struct OstreamWithassign;
+template <typename Stream>
+struct IosPlaceOf;
+void __fastcall Host_OstreamWithassign_Dtor(IosPlaceOf<OstreamWithassign>* self, void*);  // 0x61c88b
 }  // namespace s3re::msvc6::old_ios
 
 namespace s3re::watcom {

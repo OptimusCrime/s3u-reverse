@@ -81,6 +81,7 @@ set(S3RE_SOURCES
     msvc6/exceptions.cpp
     msvc6/host_crt_iostream.cpp
     msvc6/host_crt_iostream_tests.cpp
+    msvc6/host_crt_iostream_parts_tests.cpp
     msvc6/host_crt_streambuf.cpp
     msvc6/host_crt_eh.cpp
     msvc6/host_crt_eh_safeseh.asm
