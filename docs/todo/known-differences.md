@@ -603,3 +603,15 @@ The round converted 8,724 calls by address to `S3RE_CALL` /
   compared, optimizer-dependent EAX?) or document that --test is a Debug
   check.
 
+- **Real classes and Windows exceptions (found 2026-12-22, s5/roots).** MSVC
+  6's frames destroy bases and members on every exception that unwinds
+  through them, access violations included; our `/EHsc` code only on C++
+  exceptions. So where a converted constructor or destructor calls something
+  that faults, the base part isn't destroyed. It only matters after a fault
+  that is caught or compared (the game's threads translate faults to
+  CStructuredException, 0x610380, so they can be caught). Fixed by hand
+  (`msvc6::DestroyingBaseOnFault`) in ~CGameRemotePlayer and
+  ~CGameNetSession; the other real classes (about 50 destructors outside
+  headers) were not checked. To try first: building `src/s3re` with `/EHa`,
+  which would cover all of them at once (measure code size and speed, run
+  the full suites; check what the translator then does in our frames).
