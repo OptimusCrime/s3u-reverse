@@ -12,13 +12,13 @@ namespace s3re::game {
 
 s3re::game::gfx::GfxDword* __fastcall GfxDword_Construct(s3re::game::gfx::GfxDword* self, void* edx, std::uint32_t value);
 s3re::game::gfx::GfxDword* __fastcall GfxDword_Construct_609900(s3re::game::gfx::GfxDword* self, void* edx, std::uint32_t value);
-void __fastcall GfxDword_DrawColorIndexed(s3re::game::gfx::GfxDword* self, void* edx, const s3re::game::ddraw::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const s3re::game::gfx::ClipRect* clip, std::uint32_t palette);
+void __fastcall GfxDword_DrawColorIndexed(s3re::game::gfx::GfxDword* self, void* edx, const s3re::game::ddraw::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const s3re::game::gfx::ClipRect* clip, const std::uint16_t* palette);
 void __fastcall GfxDword_DrawGuiImage(s3re::game::gfx::GfxDword* self, void* edx, const s3re::game::ddraw::SurfaceDesc* desc, s3re::game::gfx::Point16 pos, s3re::game::gfx::ClipRect clip, std::uint32_t brightness);
 void __fastcall GfxDword_DrawShadow(s3re::game::gfx::GfxDword* self, void* edx, const s3re::game::ddraw::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const s3re::game::gfx::ClipRect* clip, std::int32_t shift, std::uint32_t fraction);
 void __fastcall GfxDword_DrawSprite(s3re::game::gfx::GfxDword* self, void* edx, const s3re::game::ddraw::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const s3re::game::gfx::ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);
 std::uint32_t __fastcall GfxDword_GuiExtraBytes(s3re::game::gfx::GfxDword* self, void* edx);
 std::uint32_t __fastcall GfxDword_GuiExtraCount(s3re::game::gfx::GfxDword* self, void* edx);
-std::uint32_t __fastcall GfxDword_GuiRleData(s3re::game::gfx::GfxDword* self, void* edx);
+const std::uint8_t* __fastcall GfxDword_GuiRleData(s3re::game::gfx::GfxDword* self, void* edx);
 std::uint32_t __fastcall GfxDword_IsValid(s3re::game::gfx::GfxDword* self, void* edx);
 s3re::game::gfx::GfxDword* __fastcall GfxDword_ListImage(s3re::game::gfx::GfxDword* self, void* edx, s3re::game::gfx::GfxDword* out, std::uint32_t index);
 s3re::game::gfx::GfxDword* __fastcall GfxDword_ListImageChecked(s3re::game::gfx::GfxDword* self, void* edx, s3re::game::gfx::GfxDword* out, std::uint32_t index);
@@ -27,12 +27,12 @@ s3re::game::gfx::Point16* __fastcall GfxDword_PointAt0(s3re::game::gfx::GfxDword
 s3re::game::gfx::Point16* __fastcall GfxDword_PointAt4(s3re::game::gfx::GfxDword* self, void* edx, s3re::game::gfx::Point16* out);
 std::uint32_t __fastcall GfxDword_SpriteExtraBytes(s3re::game::gfx::GfxDword* self, void* edx);
 std::uint32_t __fastcall GfxDword_SpriteExtraCount(s3re::game::gfx::GfxDword* self, void* edx);
-std::uint32_t __fastcall GfxDword_SpriteRleData(s3re::game::gfx::GfxDword* self, void* edx);
-std::uint32_t __fastcall GfxDword_SpriteRleData16(s3re::game::gfx::GfxDword* self, void* edx);
+const std::uint8_t* __fastcall GfxDword_SpriteRleData(s3re::game::gfx::GfxDword* self, void* edx);
+const std::uint8_t* __fastcall GfxDword_SpriteRleData16(s3re::game::gfx::GfxDword* self, void* edx);
 std::uint32_t __fastcall GfxDword_TextureExtraByte(s3re::game::gfx::GfxDword* self, void* edx, std::uint32_t index);
 std::uint32_t __fastcall GfxDword_TextureExtraBytes(s3re::game::gfx::GfxDword* self, void* edx);
 std::uint32_t __fastcall GfxDword_TextureExtraCount(s3re::game::gfx::GfxDword* self, void* edx);
-std::uint32_t __fastcall GfxDword_TextureRleData(s3re::game::gfx::GfxDword* self, void* edx);
+const std::uint8_t* __fastcall GfxDword_TextureRleData(s3re::game::gfx::GfxDword* self, void* edx);
 
 }  // namespace s3re::game
 
@@ -44,7 +44,7 @@ __forceinline s3re::game::gfx::GfxDword* GfxDword::Construct(std::uint32_t value
 __forceinline s3re::game::gfx::GfxDword* GfxDword::Construct_609900(std::uint32_t value) {
     return S3RE_CALL(0x00609900, s3re::game::GfxDword_Construct_609900)(this, nullptr, value);
 }
-__forceinline void GfxDword::DrawColorIndexed(const s3re::game::ddraw::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const s3re::game::gfx::ClipRect* clip, std::uint32_t palette) {
+__forceinline void GfxDword::DrawColorIndexed(const s3re::game::ddraw::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const s3re::game::gfx::ClipRect* clip, const std::uint16_t* palette) {
     return S3RE_CALL(0x005fc5f0, s3re::game::GfxDword_DrawColorIndexed)(this, nullptr, desc, pos, clip, palette);
 }
 __forceinline void GfxDword::DrawGuiImage(const s3re::game::ddraw::SurfaceDesc* desc, s3re::game::gfx::Point16 pos, s3re::game::gfx::ClipRect clip, std::uint32_t brightness) {
@@ -62,7 +62,7 @@ __forceinline std::uint32_t GfxDword::GuiExtraBytes() {
 __forceinline std::uint32_t GfxDword::GuiExtraCount() {
     return S3RE_CALL(0x005f6490, s3re::game::GfxDword_GuiExtraCount)(this, nullptr);
 }
-__forceinline std::uint32_t GfxDword::GuiRleData() {
+__forceinline const std::uint8_t* GfxDword::GuiRleData() {
     return S3RE_CALL(0x005f64a0, s3re::game::GfxDword_GuiRleData)(this, nullptr);
 }
 __forceinline std::uint32_t GfxDword::IsValid() {
@@ -89,10 +89,10 @@ __forceinline std::uint32_t GfxDword::SpriteExtraBytes() {
 __forceinline std::uint32_t GfxDword::SpriteExtraCount() {
     return S3RE_CALL(0x005fc5e0, s3re::game::GfxDword_SpriteExtraCount)(this, nullptr);
 }
-__forceinline std::uint32_t GfxDword::SpriteRleData() {
+__forceinline const std::uint8_t* GfxDword::SpriteRleData() {
     return S3RE_CALL(0x005fcda0, s3re::game::GfxDword_SpriteRleData)(this, nullptr);
 }
-__forceinline std::uint32_t GfxDword::SpriteRleData16() {
+__forceinline const std::uint8_t* GfxDword::SpriteRleData16() {
     return S3RE_CALL(0x005f6440, s3re::game::GfxDword_SpriteRleData16)(this, nullptr);
 }
 __forceinline std::uint32_t GfxDword::TextureExtraByte(std::uint32_t index) {
@@ -104,7 +104,7 @@ __forceinline std::uint32_t GfxDword::TextureExtraBytes() {
 __forceinline std::uint32_t GfxDword::TextureExtraCount() {
     return S3RE_CALL(0x005fc560, s3re::game::GfxDword_TextureExtraCount)(this, nullptr);
 }
-__forceinline std::uint32_t GfxDword::TextureRleData() {
+__forceinline const std::uint8_t* GfxDword::TextureRleData() {
     return S3RE_CALL(0x005fc580, s3re::game::GfxDword_TextureRleData)(this, nullptr);
 }
 

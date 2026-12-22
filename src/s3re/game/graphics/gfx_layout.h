@@ -123,7 +123,7 @@ struct CGraphicsData : framework::CObject {
     s3re::game::gfx::GfxDword* LandscapeTexturePointer(s3re::game::gfx::GfxDword* out, std::uint32_t id);
     std::uint32_t LanguageCount();
     void Open(const void* format, const s3re::msvc6::String* basePath, std::uint32_t detachMode, std::uint32_t groupSet);
-    std::uint32_t PalettePointer(std::uint32_t id, std::uint32_t brightness);
+    const std::uint16_t* PalettePointer(std::uint32_t id, std::uint32_t brightness);
     std::uint32_t SequenceFrameCount(std::uint32_t id);
     void SetLanguage(std::uint32_t language);
     void SetShadowMethod(std::uint32_t method);

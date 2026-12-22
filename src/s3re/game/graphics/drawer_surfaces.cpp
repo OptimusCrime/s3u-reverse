@@ -111,33 +111,12 @@ constexpr std::uint32_t kMessageSurfacesReleased = 0x803;
 constexpr std::uint32_t kGraphicsLockTimeout = 5000;  // ms, g_graphicsDataLock's Wait
 constexpr std::uint32_t kSlotCreateSurfacesImpl = 12; // CDrawer::InitSurfaces(flag)
 
-#pragma pack(push, 1)
-// A list of images (an "animation" of CGraphicsData::animationTables):
-// the frame count, then per frame the offset of its image from the list.
-struct ImageList {
-    std::uint8_t unk00[7];
-    std::uint8_t count;        // +0x07 (SetMouseCursor reads this byte only)
-    std::uint32_t offsets[1];  // +0x08 variable length
-};
-// The start of an image: its drawing offset at +8 (DrawSprite adds it to
-// the position).
-struct ImageHeader {
-    std::uint8_t unk00[8];
-    gfx::Point16 offset;      // +0x08
-};
-#pragma pack(pop)
-static_assert(offsetof(ImageList, count) == 7);
-static_assert(offsetof(ImageList, offsets) == 8);
-static_assert(offsetof(ImageHeader, offset) == 8);
-
-using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using Member1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t argument);
-using WaitFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t timeout, std::uint32_t flag);
+using MemberFn = std::uint32_t(__fastcall*)(gfx::CGraphicsData* self, void* edx);
 
 // 0x42cc23..0x42cc65, the try block: the image drawn at the negated offset.
 void DrawCursorImage(gfx::CMouseSurface* mouseSurface, gfx::GfxDword* image, const ddraw::SurfaceDesc* desc) {
     const gfx::ClipRect clip{0, 0, kCursorSize, kCursorSize};
-    gfx::Point16 offset = reinterpret_cast<const ImageHeader*>(image->image)->offset;
+    gfx::Point16 offset = gfx::RecordOf<gfx::SpriteStart>(*image)->offset;
     gfx::Point16 negated{};
     msvc6::CatchAllCleanUpRethrow(  // catch (...) { unlock; throw; }
         [&] {
@@ -148,12 +127,8 @@ void DrawCursorImage(gfx::CMouseSurface* mouseSurface, gfx::GfxDword* image, con
 
 // 0x42cbb3..0x42ccbb: the cursor image drawn into the mouse surface.
 std::uint32_t DrawSoftwareCursor(CDrawer* self, std::int32_t id) {
-    std::uint32_t slot = static_cast<std::uint32_t>(id);  // (the original passes the argument's stack slot)
-    const auto* const list = reinterpret_cast<const ImageList*>(static_cast<std::uintptr_t>(
-        self->graphics->AnimationPointer(reinterpret_cast<gfx::GfxDword*>(&slot), kCursorAnimation)->image));
-    const std::uint32_t frameOffset = (id >= 0 && id < list->count) ? list->offsets[id] : list->offsets[0];
-    gfx::GfxDword image{reinterpret_cast<std::uint32_t>(list) + frameOffset};
-    const gfx::Point16 offset = reinterpret_cast<const ImageHeader*>(image.image)->offset;
+    gfx::GfxDword image = gfx::FrameOf(gfx::Animation(self->graphics, kCursorAnimation), id);
+    const gfx::Point16 offset = gfx::RecordOf<gfx::SpriteStart>(image)->offset;
     const auto x = static_cast<std::int16_t>(offset.x);
     const auto y = static_cast<std::int16_t>(offset.y);
     self->mouse_surface->SetHotspot(-x, -y);
@@ -537,7 +512,7 @@ Outcome Run(const Case& c, Target target, const Functions& f) {
 // to an image somewhere in the buffer whose drawing offset (+8) is random.
 void MakeImages(test::Rng& rng, Fixture& fx) {
     rng.Fill(fx.images, sizeof(fx.images));
-    auto* list = reinterpret_cast<ImageList*>(fx.images);
+    auto* list = reinterpret_cast<gfx::ImageList*>(fx.images);
     list->count = static_cast<std::uint8_t>(rng.Chance(1, 8) ? rng.Below(256) : rng.Below(13));
     for (std::uint32_t i = 0; i < 64; ++i) {
         list->offsets[i] = 0x108 + rng.Below((sizeof(fx.images) - 0x108 - 16) / 4) * 4;

@@ -26,13 +26,13 @@ struct GfxDword {
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::gfx::GfxDword* Construct(std::uint32_t value);
     s3re::game::gfx::GfxDword* Construct_609900(std::uint32_t value);
-    void DrawColorIndexed(const s3re::game::ddraw::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const s3re::game::gfx::ClipRect* clip, std::uint32_t palette);
+    void DrawColorIndexed(const s3re::game::ddraw::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const s3re::game::gfx::ClipRect* clip, const std::uint16_t* palette);
     void DrawGuiImage(const s3re::game::ddraw::SurfaceDesc* desc, s3re::game::gfx::Point16 pos, s3re::game::gfx::ClipRect clip, std::uint32_t brightness);
     void DrawShadow(const s3re::game::ddraw::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const s3re::game::gfx::ClipRect* clip, std::int32_t shift, std::uint32_t fraction);
     void DrawSprite(const s3re::game::ddraw::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const s3re::game::gfx::ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);
     std::uint32_t GuiExtraBytes();
     std::uint32_t GuiExtraCount();
-    std::uint32_t GuiRleData();
+    const std::uint8_t* GuiRleData();
     std::uint32_t IsValid();
     s3re::game::gfx::GfxDword* ListImage(s3re::game::gfx::GfxDword* out, std::uint32_t index);
     s3re::game::gfx::GfxDword* ListImageChecked(s3re::game::gfx::GfxDword* out, std::uint32_t index);
@@ -41,12 +41,12 @@ struct GfxDword {
     s3re::game::gfx::Point16* PointAt4(s3re::game::gfx::Point16* out);
     std::uint32_t SpriteExtraBytes();
     std::uint32_t SpriteExtraCount();
-    std::uint32_t SpriteRleData();
-    std::uint32_t SpriteRleData16();
+    const std::uint8_t* SpriteRleData();
+    const std::uint8_t* SpriteRleData16();
     std::uint32_t TextureExtraByte(std::uint32_t index);
     std::uint32_t TextureExtraBytes();
     std::uint32_t TextureExtraCount();
-    std::uint32_t TextureRleData();
+    const std::uint8_t* TextureRleData();
     // </generated methods>
 };
 

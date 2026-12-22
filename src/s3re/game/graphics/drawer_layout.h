@@ -17,6 +17,7 @@
 
 #include "game/framework/framework_layout.h"
 #include "game/framework/virtuals.h"
+#include "game/graphics/gfx_records.h"
 #include "game/graphics/mouse_surface_layout.h"
 #include "game/class_types.h"
 #include <cstddef>
@@ -31,7 +32,7 @@ struct ShadowRecord {
     std::uint32_t next;      // +0x00 next record of the row
     std::int32_t x, y;       // +0x04 screen position (read as words)
     std::uint32_t fraction;  // +0x0c visible-height fraction, 16.16 (0x10000 = all)
-    std::uint32_t sprite;    // +0x10 the GfxDword (image)
+    gfx::GfxDword sprite;    // +0x10
 };
 static_assert(sizeof(ShadowRecord) == 0x14);
 
@@ -42,7 +43,7 @@ struct SpriteRecord {
     std::uint32_t param;         // +0x0c passed to DrawSprite before the fraction (meaning not named yet)
     std::uint32_t fraction;      // +0x10 visible-height fraction, 16.16
     std::uint32_t colour_layer;  // +0x14 its ColourRecord, drawn right after it (0 = none)
-    std::uint32_t sprite;        // +0x18 the GfxDword
+    gfx::GfxDword sprite;        // +0x18
 };
 static_assert(sizeof(SpriteRecord) == 0x1c);
 
@@ -50,8 +51,8 @@ static_assert(sizeof(SpriteRecord) == 0x1c);
 struct ColourRecord {
     std::uint32_t next;    // +0x00
     std::int32_t x, y;     // +0x04
-    std::uint32_t param;   // +0x0c passed to DrawColorIndexed (probably the player's palette)
-    std::uint32_t sprite;  // +0x10
+    const std::uint16_t* palette;  // +0x0c the player's colours (CGraphicsData::PalettePointer 0x5fac10)
+    gfx::GfxDword sprite;  // +0x10
 };
 static_assert(sizeof(ColourRecord) == 0x14);
 
@@ -104,10 +105,9 @@ struct CDrawer : framework::CGameDrawer {
     std::int32_t unk05f668;                           // +0x05f668 set to 0 by InitPanelFonts
     std::int32_t unk05f66c;                           // +0x05f66c set to g_displayWidth by InitPanelFonts
     std::int32_t unk05f670;                           // +0x05f670 set to g_displayHeight by InitPanelFonts
-    std::int32_t number_label_left;                   // +0x05f674 the rect of a settler's number label (catapult
-    std::int32_t number_label_top;                    // +0x05f678  stones; CDrawer::QueueSettler 0x4c85a0 sets
-    std::int32_t number_label_right;                  // +0x05f67c  it, passes it to DrawTextF and re-reads it)
-    std::int32_t number_label_bottom;                 // +0x05f680
+    gfx::ClipRect number_label;                       // +0x05f674 the rect of a settler's number label (catapult
+                                                      //   stones; CDrawer::QueueSettler 0x4c85a0 sets
+                                                      //   it, passes it to DrawTextF and re-reads it)
     std::int32_t panel_text_left;                     // +0x05f684 the rect of the panel text being drawn (left,
     std::int32_t panel_text_top;                      // +0x05f688  top, right, bottom; the text helpers
     std::int32_t panel_text_right;                    // +0x05f68c  0x4d6a30..0x4d78d0 set it, pass it to
@@ -151,7 +151,7 @@ struct CDrawer : framework::CGameDrawer {
     void BlitTextRect(std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height);
     std::uint32_t BuildingAnimationSlot(std::uint32_t type);
     void ClearTextRect(std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height);
-    void* Construct(void* thread, const s3re::game::framework::CDirectDraw* directDraw, std::uint32_t lobby);
+    void* Construct(s3re::game::gfx::CDrawThread* thread, const s3re::game::framework::CDirectDraw* directDraw, std::uint32_t lobby);
     std::uint32_t CreateSurfaces(std::uint32_t flag);
     void Destroy();
     std::uint32_t DoFlip();
@@ -175,8 +175,8 @@ struct CDrawer : framework::CGameDrawer {
     void PanelTextLeftHalf(std::int32_t row, std::int32_t lines, std::uint32_t id);
     void PanelTextRightHalf(std::int32_t row, std::int32_t lines, std::uint32_t id);
     void QueueBuilding(const s3re::game::DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x, std::uint32_t y);
-    void QueueCellObject(const std::uint8_t* data, std::uint32_t column, std::uint32_t row, std::uint32_t x, std::uint32_t y);
-    std::uint32_t QueueColourLayer(std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite, std::uint32_t param);
+    void QueueCellObject(const s3re::game::DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x, std::uint32_t y);
+    std::uint32_t QueueColourLayer(std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite, const std::uint16_t* palette);
     void QueueLandscapeObject(const s3re::game::DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t object);
     void QueueSettler(const s3re::game::DrawDataView* data, std::uint32_t column, std::uint32_t row, std::int32_t x, std::int32_t y);
     void QueueShadow(std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite);
@@ -225,7 +225,7 @@ static_assert(offsetof(CDrawer, ambient_right) == 0x5f5cc);
 static_assert(offsetof(CDrawer, ambient_count) == 0x5f610);
 static_assert(offsetof(CDrawer, graphics) == 0x5f6b8);
 static_assert(offsetof(CDrawer, sound) == 0x5f6bc);
-static_assert(offsetof(CDrawer, number_label_left) == 0x5f674);
+static_assert(offsetof(CDrawer, number_label) == 0x5f674);
 static_assert(offsetof(CDrawer, panel_text_left) == 0x5f684);
 static_assert(offsetof(CDrawer, panel_left) == 0x5f654);
 static_assert(offsetof(CDrawer, unk05f670) == 0x5f670);

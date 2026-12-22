@@ -290,8 +290,8 @@ constinit const GameVariable<std::uint32_t> g_cpuHasMmx{0x7e8c20};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_winsockLoadTried{0x7e8c28};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_winsockLoadFailed{0x7e8c29};  // raw-ok
 constinit const GameVariable<void*[17]> g_winsockEntryPoints{0x7e8c2c};  // raw-ok
-constinit const GameVariable<std::uint32_t> g_maskedSpan{0x7e8c70};  // raw-ok
-constinit const GameVariable<std::uint32_t> g_shadeSpan{0x7e8c74};  // raw-ok
+constinit const GameVariable<MaskedSpanFn> g_maskedSpan{0x7e8c70};  // raw-ok
+constinit const GameVariable<ShadeSpanFn> g_shadeSpan{0x7e8c74};  // raw-ok
 constinit const GameVariable<ShadeMasks> g_shadeMasks{0x7e8dd8};  // raw-ok
 constinit const GameVariable<ShadowSpanState> g_shadowSpan{0x7e8e08};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_skipListRandomBits{0x7e8e24};  // raw-ok

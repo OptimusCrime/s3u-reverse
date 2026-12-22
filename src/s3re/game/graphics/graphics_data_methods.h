@@ -25,7 +25,7 @@ s3re::game::gfx::GfxDword* __fastcall CGraphicsData_GuiImagePointerAt(s3re::game
 s3re::game::gfx::GfxDword* __fastcall CGraphicsData_LandscapeTexturePointer(s3re::game::gfx::CGraphicsData* self, void* edx, s3re::game::gfx::GfxDword* out, std::uint32_t id);
 std::uint32_t __fastcall CGraphicsData_LanguageCount(s3re::game::gfx::CGraphicsData* self, void* edx);
 void __fastcall CGraphicsData_Open(s3re::game::gfx::CGraphicsData* self, void* edx, const void* format, const s3re::msvc6::String* basePath, std::uint32_t detachMode, std::uint32_t groupSet);
-std::uint32_t __fastcall CGraphicsData_PalettePointer(s3re::game::gfx::CGraphicsData* self, void* edx, std::uint32_t id, std::uint32_t brightness);
+const std::uint16_t* __fastcall CGraphicsData_PalettePointer(s3re::game::gfx::CGraphicsData* self, void* edx, std::uint32_t id, std::uint32_t brightness);
 std::uint32_t __fastcall CGraphicsData_SequenceFrameCount(s3re::game::gfx::CGraphicsData* self, void* edx, std::uint32_t id);
 void __fastcall CGraphicsData_SetLanguage(s3re::game::gfx::CGraphicsData* self, void* edx, std::uint32_t language);
 void __fastcall CGraphicsData_SetShadowMethod(void* self, void* edx, std::uint32_t method);
@@ -81,7 +81,7 @@ __forceinline std::uint32_t CGraphicsData::LanguageCount() {
 __forceinline void CGraphicsData::Open(const void* format, const s3re::msvc6::String* basePath, std::uint32_t detachMode, std::uint32_t groupSet) {
     return S3RE_CALL(0x005f6fd0, s3re::game::CGraphicsData_Open)(this, nullptr, format, basePath, detachMode, groupSet);
 }
-__forceinline std::uint32_t CGraphicsData::PalettePointer(std::uint32_t id, std::uint32_t brightness) {
+__forceinline const std::uint16_t* CGraphicsData::PalettePointer(std::uint32_t id, std::uint32_t brightness) {
     return S3RE_CALL(0x005fac10, s3re::game::CGraphicsData_PalettePointer)(this, nullptr, id, brightness);
 }
 __forceinline std::uint32_t CGraphicsData::SequenceFrameCount(std::uint32_t id) {

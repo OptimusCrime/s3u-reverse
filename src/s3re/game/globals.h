@@ -12,6 +12,7 @@
 // settler_groups.h) to use the
 // fields.
 
+#include "game/graphics/span_types.h"
 #include "game/class_types.h"
 #include "game/global_access.h"
 #include "game/ui/game_settings_layout.h"
@@ -317,7 +318,7 @@ struct ShadowSpanState {
     std::uint32_t unk0c;       // +0x0c not written by SetShadowSpan
     std::uint32_t mask18;      // +0x10
     std::uint32_t mask1c;      // +0x14
-    std::uint32_t span;        // +0x18 the span function the shadow blitters call (0x5fd0c0 or 0x5fd080)
+    ShadowSpanFn span;         // +0x18 the span function the shadow blitters call (0x5fd0c0 or 0x5fd080)
 };
 static_assert(sizeof(ShadowSpanState) == 0x1c);
 
@@ -520,8 +521,8 @@ S3RE_GLOBAL(g_shadeMasks, 0x7e8dd8, ShadeMasks);
 S3RE_GLOBAL(g_shadowSpan, 0x7e8e08, ShadowSpanState);
 // The span functions the 16-bit sprite blitters call, picked by brightness
 // (SelectBrightnessSpans 0x5fb4c0 from g_shadeSpans / g_maskedSpans).
-S3RE_GLOBAL(g_maskedSpan, 0x7e8c70, std::uint32_t);
-S3RE_GLOBAL(g_shadeSpan, 0x7e8c74, std::uint32_t);
+S3RE_GLOBAL(g_maskedSpan, 0x7e8c70, MaskedSpanFn);
+S3RE_GLOBAL(g_shadeSpan, 0x7e8c74, ShadeSpanFn);
 // Minimap: width (and height) in pixels, colour mode, what it shows, and
 // which of its 64 slices were recomputed.
 S3RE_GLOBAL(g_minimapWidth, 0x730f28, std::int32_t);

@@ -75,7 +75,9 @@
 #include "game/graphics/gfx_records.h"
 #include "game/call.h"
 #include "game/debug_log.h"
+#include "game/file_view.h"
 #include "game/graphics/gfx_layout.h"
+#include "game/graphics/gfx_lookup.h"
 #include "game/raw.h"
 #include "game/texts.h"
 #include "hooks.h"
@@ -129,12 +131,7 @@ struct TextureHeader {
 };
 static_assert(offsetof(TextureHeader, extraCount) == 0x04);
 
-struct ImageList {
-    std::uint8_t unk00[7];     // dword 0x1402, word 8, byte 0
-    std::uint8_t count;        // +0x07
-    std::uint32_t offsets[1];  // +0x08 relative to the list
-};
-static_assert(offsetof(ImageList, offsets) == 0x08);
+using gfx::ImageList;
 
 // A frame record of a sequence (24 bytes in the file).
 struct SequenceRecord {
@@ -166,6 +163,11 @@ std::uint32_t RoundUpToEven(std::uint32_t address) {
     return (address & 1) ? address + 1 : address;
 }
 
+// An image's run-length rows: they follow its extra bytes, at an even address.
+const std::uint8_t* RleRows(std::uint32_t extraEnd) {
+    return TypedAt<std::uint8_t>(RoundUpToEven(extraEnd));
+}
+
 using Getter0Fn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Getter1Fn = std::uint32_t(__fastcall*)(s3re::game::gfx::GfxDword* self, void* edx, std::uint32_t a);
 using Getter2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
@@ -195,16 +197,16 @@ gfx::Point16 MakePoint16(std::uint32_t x, std::uint32_t y) {
 // ---------------------------------------------------------------------------
 
 s3re::game::gfx::Point16* __fastcall GfxDword_PointAt4(s3re::game::gfx::GfxDword* self, void* edx, s3re::game::gfx::Point16* out);
-std::uint32_t __fastcall GfxDword_SpriteRleData16(s3re::game::gfx::GfxDword* self, void* edx);
+const std::uint8_t* __fastcall GfxDword_SpriteRleData16(s3re::game::gfx::GfxDword* self, void* edx);
 std::uint32_t __fastcall GfxDword_IsValid(s3re::game::gfx::GfxDword* self, void* edx);
 s3re::game::gfx::Point16* __fastcall GfxDword_PointAt0(s3re::game::gfx::GfxDword* self, void* edx, s3re::game::gfx::Point16* out);
 std::uint32_t __fastcall GfxDword_GuiExtraBytes(s3re::game::gfx::GfxDword* self, void* edx);
 std::uint32_t __fastcall GfxDword_GuiExtraCount(s3re::game::gfx::GfxDword* self, void* edx);
-std::uint32_t __fastcall GfxDword_GuiRleData(s3re::game::gfx::GfxDword* self, void* edx);
+const std::uint8_t* __fastcall GfxDword_GuiRleData(s3re::game::gfx::GfxDword* self, void* edx);
 std::uint32_t __fastcall GfxDword_TextureExtraBytes(s3re::game::gfx::GfxDword* self, void* edx);
 std::uint32_t __fastcall GfxDword_TextureExtraCount(s3re::game::gfx::GfxDword* self, void* edx);
 std::uint32_t __fastcall GfxDword_TextureExtraByte(s3re::game::gfx::GfxDword* self, void* edx, std::uint32_t index);
-std::uint32_t __fastcall GfxDword_TextureRleData(s3re::game::gfx::GfxDword* self, void* edx);
+const std::uint8_t* __fastcall GfxDword_TextureRleData(s3re::game::gfx::GfxDword* self, void* edx);
 s3re::game::gfx::GfxDword* __fastcall GfxDword_ListImage(s3re::game::gfx::GfxDword* self, void* edx, s3re::game::gfx::GfxDword* out, std::uint32_t index);
 std::uint32_t __fastcall GfxDword_SpriteExtraBytes(s3re::game::gfx::GfxDword* self, void* edx);
 std::uint32_t __fastcall GfxDword_SpriteExtraCount(s3re::game::gfx::GfxDword* self, void* edx);
@@ -212,7 +214,7 @@ s3re::game::gfx::GfxDword* __fastcall GfxDword_ListImageChecked(s3re::game::gfx:
 s3re::game::gfx::GfxDword* __fastcall GfxDword_ListImageChecked_4b19c0(s3re::game::gfx::GfxDword* self, void* edx, s3re::game::gfx::GfxDword* out,
                                                           std::uint32_t index);
 s3re::game::gfx::GfxDword* __fastcall GfxDword_Construct_609900(s3re::game::gfx::GfxDword* self, void* edx, std::uint32_t value);
-std::uint32_t __fastcall GfxDword_SpriteRleData(s3re::game::gfx::GfxDword* self, void* edx);
+const std::uint8_t* __fastcall GfxDword_SpriteRleData(s3re::game::gfx::GfxDword* self, void* edx);
 
 S3RE_HOOK(0x005f6430, GfxDword_PointAt4, decltype(&GfxDword_PointAt4), Original_GfxDword_PointAt4, GfxDword_PointAt4);
 
@@ -227,9 +229,9 @@ S3RE_HOOK(0x005f6440, GfxDword_SpriteRleData16, decltype(&GfxDword_SpriteRleData
 
 // Purpose: where a 16-bit sprite's RLE rows start (after its header and
 // extra bytes).
-std::uint32_t __fastcall GfxDword_SpriteRleData16(s3re::game::gfx::GfxDword* self, void* /*edx*/) {
+const std::uint8_t* __fastcall GfxDword_SpriteRleData16(s3re::game::gfx::GfxDword* self, void* /*edx*/) {
     const std::uint32_t image = self->image;
-    return RoundUpToEven(image + sizeof(SpriteHeader) + TypedAt<SpriteHeader>(image)->extraCount);
+    return RleRows(image + sizeof(SpriteHeader) + TypedAt<SpriteHeader>(image)->extraCount);
 }
 
 S3RE_HOOK(0x005f6460, GfxDword_IsValid, decltype(&GfxDword_IsValid), Original_GfxDword_IsValid, GfxDword_IsValid);
@@ -264,9 +266,9 @@ std::uint32_t __fastcall GfxDword_GuiExtraCount(s3re::game::gfx::GfxDword* self,
 S3RE_HOOK(0x005f64a0, GfxDword_GuiRleData, decltype(&GfxDword_GuiRleData), Original_GfxDword_GuiRleData, GfxDword_GuiRleData);
 
 // Purpose: where a GUI image's RLE rows start.
-std::uint32_t __fastcall GfxDword_GuiRleData(s3re::game::gfx::GfxDword* self, void* /*edx*/) {
+const std::uint8_t* __fastcall GfxDword_GuiRleData(s3re::game::gfx::GfxDword* self, void* /*edx*/) {
     const std::uint32_t extra = self->GuiExtraBytes();
-    return RoundUpToEven(extra + self->GuiExtraCount());
+    return RleRows(extra + self->GuiExtraCount());
 }
 
 S3RE_HOOK(0x005fc550, GfxDword_TextureExtraBytes, decltype(&GfxDword_TextureExtraBytes), Original_GfxDword_TextureExtraBytes,
@@ -300,9 +302,9 @@ S3RE_HOOK(0x005fc580, GfxDword_TextureRleData, decltype(&GfxDword_TextureRleData
           GfxDword_TextureRleData);
 
 // Purpose: where a landscape texture's RLE rows start.
-std::uint32_t __fastcall GfxDword_TextureRleData(s3re::game::gfx::GfxDword* self, void* /*edx*/) {
+const std::uint8_t* __fastcall GfxDword_TextureRleData(s3re::game::gfx::GfxDword* self, void* /*edx*/) {
     const std::uint32_t extra = self->TextureExtraBytes();
-    return RoundUpToEven(extra + self->TextureExtraCount());
+    return RleRows(extra + self->TextureExtraCount());
 }
 
 S3RE_HOOK(0x005fc5a0, GfxDword_ListImage, decltype(&GfxDword_ListImage), Original_GfxDword_ListImage, GfxDword_ListImage);
@@ -373,9 +375,9 @@ s3re::game::gfx::GfxDword* __fastcall GfxDword_Construct_609900(s3re::game::gfx:
 S3RE_HOOK(0x005fcda0, GfxDword_SpriteRleData, decltype(&GfxDword_SpriteRleData), Original_GfxDword_SpriteRleData, GfxDword_SpriteRleData);
 
 // Purpose: where a colour-indexed or shadow sprite's RLE rows start.
-std::uint32_t __fastcall GfxDword_SpriteRleData(s3re::game::gfx::GfxDword* self, void* /*edx*/) {
+const std::uint8_t* __fastcall GfxDword_SpriteRleData(s3re::game::gfx::GfxDword* self, void* /*edx*/) {
     const std::uint32_t extra = self->SpriteExtraBytes();
-    return RoundUpToEven(extra + self->SpriteExtraCount());
+    return RleRows(extra + self->SpriteExtraCount());
 }
 
 // ---------------------------------------------------------------------------
@@ -389,7 +391,7 @@ s3re::game::gfx::GfxDword* __fastcall CGraphicsData_ColorIndexedAnimationPointer
                                                                     std::uint32_t id);
 s3re::game::gfx::GfxDword* __fastcall CGraphicsData_ShadowAnimationPointer(gfx::CGraphicsData* self, void* edx, s3re::game::gfx::GfxDword* out,
                                                               std::uint32_t id);
-std::uint32_t __fastcall CGraphicsData_PalettePointer(gfx::CGraphicsData* self, void* edx, std::uint32_t id,
+const std::uint16_t* __fastcall CGraphicsData_PalettePointer(gfx::CGraphicsData* self, void* edx, std::uint32_t id,
                                                       std::uint32_t brightness);
 s3re::game::gfx::GfxDword* __fastcall CGraphicsData_GuiImagePointerAt(gfx::CGraphicsData* self, void* edx, s3re::game::gfx::GfxDword* out, std::uint32_t id,
                                                          std::uint32_t add);
@@ -474,7 +476,7 @@ S3RE_HOOK(0x005fac10, CGraphicsData_PalettePointer, decltype(&CGraphicsData_Pale
 
 // Purpose: the 256 colours of a palette at a brightness (for the
 // colour-indexed player-colour layers).
-std::uint32_t __fastcall CGraphicsData_PalettePointer(gfx::CGraphicsData* self, void* /*edx*/, std::uint32_t id,
+const std::uint16_t* __fastcall CGraphicsData_PalettePointer(gfx::CGraphicsData* self, void* /*edx*/, std::uint32_t id,
                                                       std::uint32_t brightness) {
     const CGraphicsData* const gfx = self;
     const std::uint32_t group = GroupOf(id);
@@ -483,7 +485,8 @@ std::uint32_t __fastcall CGraphicsData_PalettePointer(gfx::CGraphicsData* self, 
     if (index >= table->count) {
         index = 0;
     }
-    return gfx::ImageAddress(gfx->views[group], table->offsets[index]) + (brightness >> 5) * kPaletteLevelBytes;
+    return AtFileOffset<std::uint16_t>(gfx->views[group],
+                                       table->offsets[index] + (brightness >> 5) * kPaletteLevelBytes);
 }
 
 S3RE_HOOK(0x005faca0, CGraphicsData_GuiImagePointerAt, decltype(&CGraphicsData_GuiImagePointerAt), Original_CGraphicsData_GuiImagePointerAt,
