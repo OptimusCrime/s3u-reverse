@@ -838,6 +838,21 @@ don't share a `.cpp` file, except as noted:
   template: write the type out in a hooked function's signature.
 - **`dialog->Element()` after Destroy** re-reads the vbtable pointer and
   crashes: keep the element pointer that came in.
+- **Windows exceptions**: our frames skip the base's destructor on an access
+  violation, MSVC 6's don't: `docs/todo/known-differences.md`.
+- **Abstract classes** (round 2): the hooked constructor does `::new (self)
+  XPart`, a `__declspec(novtable)` class overriding the pure slots; X's own
+  vtable stays.
+- **A derived class's first member starts at the base's unpadded size** (with
+  an ObjectBytes member CGameNetSession is 0xf8 bytes, but CNetSession's
+  members start at 0xf5): assert offsets, not only sizes.
+- **Throwing stubs below a destructor**: a second exception while one unwinds
+  ends the process, in the original too. Let such a stub throw only when the
+  run hasn't thrown yet (`MayThrowFirst`, directx_netsession_game.cpp),
+  don't switch its throws off.
+- **No pointers to data members** of a class with a virtual base (the compiler
+  reads the vbtable), and no `return` inside `__try` where the `__finally`
+  asks AbnormalTermination().
 
 ## Open questions for the user
 
