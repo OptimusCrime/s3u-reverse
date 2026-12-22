@@ -59,7 +59,6 @@
 
 #include <cstdint>
 #include <cstring>
-#include <type_traits>
 #include <vector>
 
 namespace s3re::game {
@@ -137,12 +136,7 @@ std::uint32_t BareResize(VectorBase* self, std::uint32_t n, void (*copyElement)(
         }
     }
     for (std::int32_t i = 0; i < self->filled; ++i) {
-        T* const element = ElementAt<T>(self, static_cast<std::uint32_t>(i));
-        if constexpr (std::is_polymorphic_v<T>) {
-            element->~T();
-        } else {
-            game::framework::DestructorOf(element).DeletingDestructor(0);
-        }
+        ElementAt<T>(self, static_cast<std::uint32_t>(i))->~T();
     }
     msvc6::GameOperatorDelete(self->data);
     self->filled = keep;

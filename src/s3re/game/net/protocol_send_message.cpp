@@ -108,18 +108,18 @@ void SendToEntry(LobbyProtocol* self, std::uint32_t index, void* message) {
 
 // The index of the player `key` in the index (-1: none).
 std::int32_t FindPlayer(LobbyProtocol* self, lobby::SocketAddress* key) {
-    PlayerIndex probe;
+    msvc6::ObjectBytes<PlayerIndex> probe;
     std::int32_t found = -1;
-    probe.Construct(key);
+    probe->Construct(key);
     __try {
         std::uint32_t index = 0;
         if (self->players.length != 0) {
-            if (self->players.Find(&probe, kFindMode, &index) != 0) {
+            if (self->players.Find(probe.get(), kFindMode, &index) != 0) {
                 found = static_cast<std::int32_t>(index);
             }
         }
     } __finally {
-        probe.Destroy();
+        probe->Destroy();
     }
     return found;
 }
@@ -236,7 +236,7 @@ void Compare(test::Context& ctx, SendMessageFn ours, int cases) {
                     p->players.grow = 5;
                     for (std::uint32_t i = 0; i < count; ++i) {
                         auto* e = reinterpret_cast<PlayerIndex*>(test::scene::ScenePtr(kEntries + i * 12));
-                        e->vtable = vtables::kCPlayerIndex;
+                        msvc6::StoreVtableWord(e, vtables::kCPlayerIndex);
                         e->key = keys[i];
                         e->protocol = reinterpret_cast<lobby_protocol::PlayerProtocol*>(0x7000 + i);
                     }

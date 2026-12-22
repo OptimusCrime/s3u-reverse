@@ -172,10 +172,13 @@ S3RE_HOOK(0x006065f0, Lobby_CPlayerIndex_Construct, decltype(&Lobby_CPlayerIndex
 // Purpose: Constructor of the online lobby's player index (a player number
 // with one more field).
 s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Construct(s3re::game::lobby_protocol::PlayerIndex* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key) {
-    self->key = key;
-    self->protocol = 0;
-    self->vtable = vtables::kCPlayerIndex;
-    return self;
+    return ::new (self) PlayerIndex(key);
+}
+
+lobby_protocol::PlayerIndex::PlayerIndex(lobby::SocketAddress* key_) {
+    S3RE_ORIGINAL_VTABLE(this, kCPlayerIndex);
+    key = key_;
+    protocol = nullptr;
 }
 
 S3RE_HOOK(0x00600e00, Lobby_CMemoryBlock_Construct, decltype(&Lobby_CMemoryBlock_Construct), Original_Lobby_CMemoryBlock_Construct,

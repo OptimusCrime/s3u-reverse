@@ -190,14 +190,14 @@ PlayerIndex* EntryAt(const PlayerIndexVector* index, std::uint32_t at);
 // The entry of a key as GetPlayer finds it (an unknown key: position -1,
 // checked; an empty index first gets an entry).
 PlayerIndex* FindEntry(PlayerIndexVector* players, lobby::SocketAddress* key) {
-    PlayerIndex probe;
-    probe.Construct(key);
+    msvc6::ObjectBytes<PlayerIndex> probe;
+    probe->Construct(key);
     std::int32_t at = 0;
     std::int32_t position = -1;
-    if (players->length != 0 && FindIndex(players, &probe, 1, &at) != 0) {
+    if (players->length != 0 && FindIndex(players, probe.get(), 1, &at) != 0) {
         position = at;
     }
-    probe.Destroy();
+    probe->Destroy();
     const std::uint32_t checked = watcom::CheckedIndex(
         players, position, [&] { return watcom::LobbyPlayerIndexVector_BareResize(players, nullptr, 1); });
     return EntryAt(players, checked);
@@ -277,11 +277,11 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_ScalarDeletingDestructor(s3re::gam
 // Purpose: Whether the lobby protocol has a player with this key.
 std::uint32_t __fastcall Lobby_CLobbyProtocol_HasPlayer(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key) {
     watcom::VectorBase* const index = &self->players;
-    PlayerIndex probe;
-    probe.Construct(key);
+    msvc6::ObjectBytes<PlayerIndex> probe;
+    probe->Construct(key);
     std::int32_t at = 0;  // (the original reuses the argument's stack slot)
-    const bool found = index->length != 0 && FindIndex(index, &probe, 0, &at) != 0;
-    probe.Destroy();
+    const bool found = index->length != 0 && FindIndex(index, probe.get(), 0, &at) != 0;
+    probe->Destroy();
     return found ? 1 : 0;
 }
 
@@ -308,11 +308,11 @@ namespace {
 PlayerIndex* AddOrFindEntry(lobby_protocol::LobbyProtocol* self, lobby::SocketAddress* key) {
     PlayerIndexVector* const players = &self->players;
     if ((self->HasPlayer(key) & 0xFF) == 0) {
-        PlayerIndex entry;
-        entry.Construct(key);
+        msvc6::ObjectBytes<PlayerIndex> entry;
+        entry->Construct(key);
         S3RE_CALL(kPlayerIndexInsertAt, watcom::LobbyPlayerIndexVector_InsertAt)(
-            players, nullptr, players->length, &entry);
-        entry.Destroy();
+            players, nullptr, players->length, entry.get());
+        entry->Destroy();
     }
     return FindEntry(players, key);
 }
@@ -453,14 +453,14 @@ std::uintptr_t Raw(Fn fn) {
 // acknowledgement keeps the old value when the list empties.
 std::uint32_t __fastcall WrongGetPlayer(LobbyProtocol* self, void* edx, std::uint32_t key) {
     PlayerIndexVector* const players = &self->players;
-    PlayerIndex probe;
-    Call(kPlayerIndexConstruct, Address(&probe), key);
+    msvc6::ObjectBytes<PlayerIndex> probe;
+    Call(kPlayerIndexConstruct, Address(probe.get()), key);
     std::int32_t at = 0;
     std::int32_t position = -1;
-    if (players->length != 0 && FindIndex(players, &probe, 0, &at) != 0) {
+    if (players->length != 0 && FindIndex(players, probe.get(), 0, &at) != 0) {
         position = at;
     }
-    Call(kPlayerIndexDestroy, Address(&probe));
+    Call(kPlayerIndexDestroy, Address(probe.get()));
     static_cast<void>(edx);
     const std::uint32_t checked = watcom::CheckedIndex(
         players, position, [&] { return watcom::LobbyPlayerIndexVector_BareResize(players, nullptr, 1); });

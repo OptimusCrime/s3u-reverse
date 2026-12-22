@@ -49,6 +49,7 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "msvc6/virtual_class.h"
 #include "test/difftest.h"
 
 #include <cstddef>
@@ -149,10 +150,21 @@ void ConstructVector(Vector* vector, std::uint32_t base, std::uint32_t vtable) {
 // client, the groups of each lobby state, the chat messages and the
 // selection lists), empty.
 CLobbyManager* __fastcall CLobbyManager_Construct(CLobbyManager* self, void*, lobby::LobbyClient* client) {
-    self->client = client;
-    self->suspended = 0;
-    self->state = 0;
-    TidyEmpty(&self->player_name);
+    msvc6::ConstructKeepingVtableWordOnThrow(self, [&] { ::new (self) CLobbyManager(client); });
+    return self;
+}
+
+}  // namespace s3re::game::ui
+
+namespace s3re::game {
+using namespace ui;  // (the helpers above)
+
+CLobbyManager::CLobbyManager(lobby::LobbyClient* client_) {
+    S3RE_ORIGINAL_VTABLE(this, kCLobbyManager);  // the original stores it last
+    client = client_;
+    suspended = 0;
+    state = 0;
+    TidyEmpty(&player_name);
 
     // 0x450705..0x450827: two local strings, both "".
     std::uint8_t allocatorE = 0;  // the original's [esp+0xe] and [esp+0xf]: uninitialized frame bytes
@@ -167,42 +179,44 @@ CLobbyManager* __fastcall CLobbyManager_Construct(CLobbyManager* self, void*, lo
     // 0x45082c..0x450859: the lobby group from a default entry.
     lobby::GroupRecord entry;
     const lobby::GroupRecord* const builtEntry = entry.ConstructEntry();
-    self->lobby_group->ConstructFull(ctor::kLobbyGroupId, 0, &second, &first, 0, builtEntry, 0, 0);
+    lobby_group->ConstructFull(ctor::kLobbyGroupId, 0, &second, &first, 0, builtEntry, 0, 0);
     // 0x45085e..0x4508e4: the entry's host string and the locals destroyed.
     DestroyString(&entry.address.host);
     DestroyString(&second);
     DestroyString(&first);
 
     // 0x4508e9..0x4509f1: the groups and the two group vectors.
-    for (lobby::Group* group : {self->group13c.get(), self->group258.get(), self->group374.get(),
-                                self->chat_group.get(), self->group5ac.get()}) {
+    for (lobby::Group* group : {group13c.get(), group258.get(), group374.get(),
+                                chat_group.get(), group5ac.get()}) {
         group->Construct();
     }
-    ConstructVector(&self->zone_groups, ctor::kGroupVectorBase, vtables::kWCValSortedVector_CGroup);
-    self->option_mask = 0;
-    self->game_group->Construct();
-    ConstructVector(&self->game_groups, ctor::kGroupVectorBase, vtables::kWCValSortedVector_CGroup);
-    for (lobby::Group* group : {self->group824.get(), self->group940.get(), self->group_a5c.get(),
-                                self->saved_group_b7c.get(), self->last_chat_group.get()}) {
+    ConstructVector(&zone_groups, ctor::kGroupVectorBase, vtables::kWCValSortedVector_CGroup);
+    option_mask = 0;
+    game_group->Construct();
+    ConstructVector(&game_groups, ctor::kGroupVectorBase, vtables::kWCValSortedVector_CGroup);
+    for (lobby::Group* group : {group824.get(), group940.get(), group_a5c.get(),
+                                saved_group_b7c.get(), last_chat_group.get()}) {
         group->Construct();
     }
 
     // 0x4509f6..0x450aa9: the text, the chat messages, the entry lists.
-    TidyEmpty(&self->last_chat_password);
-    ConstructVector(&self->chat_messages, ctor::kChatVectorBase, vtables::kWCValOrderedVector_CChatMessage);
-    self->language = 0;
-    ConstructVector(&self->entries, ctor::kUIntVectorBase, vtables::kWCValSortedVector_uint);
-    self->selected_index = -1;
-    S3RE_CALL(ctor::kSkipListBase, watcom::SkipListConstructor_458030)(&self->texts, nullptr, static_cast<std::uint32_t>(ctor::kSkipListLevels), static_cast<std::uint32_t>(ctor::kSkipListSecond), 0u);
-    S3RE_CALL(ctor::kStringEmpty, String_EmptyHighByteAllocator)(&self->texts.lookup_value, nullptr);
-    self->texts.vtable = vtables::kWCValSkipListDict_UIntString;
+    TidyEmpty(&last_chat_password);
+    ConstructVector(&chat_messages, ctor::kChatVectorBase, vtables::kWCValOrderedVector_CChatMessage);
+    language = 0;
+    ConstructVector(&entries, ctor::kUIntVectorBase, vtables::kWCValSortedVector_uint);
+    selected_index = -1;
+    S3RE_CALL(ctor::kSkipListBase, watcom::SkipListConstructor_458030)(&texts, nullptr, static_cast<std::uint32_t>(ctor::kSkipListLevels), static_cast<std::uint32_t>(ctor::kSkipListSecond), 0u);
+    S3RE_CALL(ctor::kStringEmpty, String_EmptyHighByteAllocator)(&texts.lookup_value, nullptr);
+    texts.vtable = vtables::kWCValSkipListDict_UIntString;
     S3RE_CALL(ctor::kTextListsConstruct, watcom::SkipDictConstructor_457c10)(
-        &self->text_lists, nullptr, static_cast<std::uint32_t>(ctor::kSkipListLevels),
+        &text_lists, nullptr, static_cast<std::uint32_t>(ctor::kSkipListLevels),
         static_cast<std::uint32_t>(ctor::kSkipListSecond));
-    self->selected_key = -1;
-    self->vtable = vtables::kCLobbyManager;
-    return self;
+    selected_key = -1;
 }
+
+}  // namespace s3re::game
+
+namespace s3re::game::ui {
 
 S3RE_HOOK(0x004506c0, CLobbyManager_Construct, decltype(&CLobbyManager_Construct), Original_CLobbyManager_Construct,
           CLobbyManager_Construct);

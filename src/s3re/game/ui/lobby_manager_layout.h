@@ -32,7 +32,12 @@ using TextListDictionary = watcom::SkipListDict<watcom::VectorBase>;
 static_assert(sizeof(TextListDictionary) == 0x98);
 
 struct CLobbyManager {
-    std::uint32_t vtable;               // 0x000
+    explicit CLobbyManager(lobby::LobbyClient* client);  // 0x4506c0
+    CLobbyManager(const CLobbyManager&) = delete;
+    CLobbyManager& operator=(const CLobbyManager&) = delete;
+    virtual ~CLobbyManager() noexcept(false);            // slot 0 (0x450bf0); 0x450c10
+    S3RE_GAME_HEAP_OPERATORS
+    // (the vptr)                       // 0x000
     lobby::LobbyClient* client;         // 0x004
     std::uint32_t suspended;            // 0x008 nonzero: no state changes
     std::uint32_t state;                // 0x00c 1..6
@@ -121,3 +126,4 @@ static_assert(offsetof(CLobbyManager, selected_key) == 0xf28);
 }  // namespace s3re::game
 
 #include "game/ui/lobby_manager_methods.h"
+#include "msvc6/virtual_class.h"

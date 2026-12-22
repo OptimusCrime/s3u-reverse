@@ -345,14 +345,12 @@ S3RE_HOOK(0x00606950, Lobby_CPlayerIndex_Destroy, decltype(&Lobby_CPlayerIndex_D
 
 // Purpose: Destructor of a player index entry (deletes the object it owns).
 void __fastcall Lobby_CPlayerIndex_Destroy(lobby_protocol::PlayerIndex* self, void* /*edx*/) {
-    PlayerIndex* const entry = self;
-    entry->vtable = vtables::kCPlayerIndex;
-    if (entry->protocol == 0) {
-        return;
-    }
-    void* owned = entry->protocol;
-    const std::uint32_t deleter = **static_cast<std::uint32_t**>(owned);
-    reinterpret_cast<This1Fn>(static_cast<std::uintptr_t>(deleter))(owned, nullptr, kDeleteFlag);
+    self->PlayerIndex::~PlayerIndex();
+}
+
+lobby_protocol::PlayerIndex::~PlayerIndex() noexcept(false) {
+    S3RE_ORIGINAL_VTABLE(this, kCPlayerIndex);
+    delete protocol;
 }
 
 S3RE_HOOK(0x00606610, Lobby_CPlayerIndex_ScalarDeletingDestructor, decltype(&Lobby_CPlayerIndex_ScalarDeletingDestructor),

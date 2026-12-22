@@ -112,6 +112,7 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "msvc6/virtual_class.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -282,7 +283,7 @@ void EnsureProtocol(PlayerIndex* self, framework::MessageHandlerVirtuals* a, std
 // entries' scalar deleting destructors (flags 0), then the block.
 void DestroyEntries(watcom::VectorBase* index) {
     for (std::int32_t i = 0; i < index->filled; ++i) {
-        framework::DestructorOf(static_cast<PlayerIndex*>(index->data) + i).DeletingDestructor(0);
+        static_cast<PlayerIndex*>(index->data)[i].~PlayerIndex();
     }
     msvc6::GameOperatorDelete(index->data);
 }
@@ -295,69 +296,74 @@ s3re::game::lobby_protocol::PlayerProtocol* __fastcall Lobby_CPlayerProtocol_Con
                                                          std::uint32_t arg27c, s3re::game::lobby::SocketAddress* key,
                                                          std::uint32_t arg250) {
     static_cast<void>(edx);
+    msvc6::ConstructKeepingVtableWordOnThrow(p, [&] { ::new (p) PlayerProtocol(connection, arg27c, key, arg250); });
+    return p;
+}
+
+lobby_protocol::PlayerProtocol::PlayerProtocol(framework::MessageHandlerVirtuals* connection_, std::uint32_t arg27c_,
+                                               lobby::SocketAddress* key_, std::uint32_t arg250) {
+    S3RE_ORIGINAL_VTABLE(this, kCPlayerProtocol);  // the original stores it after the containers
     S3RE_CALL(kGenericVectorConstruct, watcom::VectorConstructor_60a070)(
-        &p->sendQueue, nullptr, kListCapacity, kListGrow);
+        &sendQueue, nullptr, kListCapacity, kListGrow);
     std::uint32_t vtable = vtables::kWCValOrderedVector_CLMGeneric;
-    p->sendQueue.vtable = vtable;
+    sendQueue.vtable = vtable;
     S3RE_CALL(kBlockDictConstruct, watcom::SkipListConstructor_609ed0)(
-        &p->sentBlocks, nullptr, kSkipListArgA, kSkipListArgB, 0);
-    p->sentBlocks.block->Construct(0, 0);
+        &sentBlocks, nullptr, kSkipListArgA, kSkipListArgB, 0);
+    sentBlocks.block->Construct(0, 0);
     vtable = vtables::kWCValSkipListDict_UIntMessageBlock;
-    p->sentBlocks.vtable = vtable;
+    sentBlocks.vtable = vtable;
     S3RE_CALL(kReferenceDictConstruct, watcom::SkipListConstructor_609f20)(
-        &p->sends, nullptr, kSkipListArgA, kSkipListArgB, 0);
+        &sends, nullptr, kSkipListArgA, kSkipListArgB, 0);
     vtable = vtables::kReferenceDict;
-    p->sends.vtable = vtable;
+    sends.vtable = vtable;
     vtable = vtables::kWCValSortedVector_uint;
     S3RE_CALL(kSortedVectorConstruct, watcom::VectorConstructor_609f50)(
-        &p->acknowledgedAhead, nullptr, kListCapacity, kListGrow);
-    p->acknowledgedAhead.vtable = vtable;
+        &acknowledgedAhead, nullptr, kListCapacity, kListGrow);
+    acknowledgedAhead.vtable = vtable;
     S3RE_CALL(kSortedVectorConstruct, watcom::VectorConstructor_609f50)(
-        &p->receivedAhead, nullptr, kListCapacity, kListGrow);
-    p->receivedAhead.vtable = vtable;
+        &receivedAhead, nullptr, kListCapacity, kListGrow);
+    receivedAhead.vtable = vtable;
     S3RE_CALL(kSortedVectorConstruct, watcom::VectorConstructor_609f50)(
-        &p->pending, nullptr, kListCapacity, kListGrow);
-    p->pending.vtable = vtable;
-    p->nextReceived = 0;
-    p->acknowledgedInOrder = 0;
-    p->acknowledged = 0;
-    p->closeRequested = 0;
+        &pending, nullptr, kListCapacity, kListGrow);
+    pending.vtable = vtable;
+    nextReceived = 0;
+    acknowledgedInOrder = 0;
+    acknowledged = 0;
+    closeRequested = 0;
     S3RE_CALL(kBlockDictConstruct, watcom::SkipListConstructor_609ed0)(
-        &p->blocks, nullptr, kSkipListArgA, kSkipListArgB, 0);
-    S3RE_CALL(kBlockNodeConstruct, Lobby_MessageBlockNode_Construct)(&p->blocks.key, nullptr);
+        &blocks, nullptr, kSkipListArgA, kSkipListArgB, 0);
+    S3RE_CALL(kBlockNodeConstruct, Lobby_MessageBlockNode_Construct)(&blocks.key, nullptr);
     vtable = vtables::kWCValSkipListDict_UIntMessageBlock;
-    p->blocks.vtable = vtable;
-    p->pendingBlocks = 0;
-    p->sinceStamp = StampTwice();
-    p->unk24c = 0;
-    p->stamp250 = arg250;
-    p->timer = StampTwice();
-    S3RE_CALL(kResetRecord, Lobby_ResetRecord_603ef0)(p->cleared258, nullptr);
-    p->connection = connection;
-    p->unk274 = 0;
-    p->state = 0;
-    p->arg27c = arg27c;
-    p->key = key;
-    p->ackedSends = 0;
-    p->ackedBlocks = 0;
-    p->maxSends = 0;
-    p->ackedBytes = 0;
-    p->sentBytes = 0;
-    p->unk29c = 0;
-    p->unk2a4 = 0;
-    p->timeout = kDefaultTimeout;
-    p->vtable = vtables::kCPlayerProtocol;
+    blocks.vtable = vtable;
+    pendingBlocks = 0;
+    sinceStamp = StampTwice();
+    unk24c = 0;
+    stamp250 = arg250;
+    timer = StampTwice();
+    S3RE_CALL(kResetRecord, Lobby_ResetRecord_603ef0)(cleared258, nullptr);
+    connection = connection_;
+    unk274 = 0;
+    state = 0;
+    arg27c = arg27c_;
+    key = key_;
+    ackedSends = 0;
+    ackedBlocks = 0;
+    maxSends = 0;
+    ackedBytes = 0;
+    sentBytes = 0;
+    unk29c = 0;
+    unk2a4 = 0;
+    timeout = kDefaultTimeout;
     // The +4 field of the first five members.
-    p->sentBlocks.unk04 = kMemberMark;
-    p->pending.unk04 = kMemberMark;
-    p->receivedAhead.unk04 = kMemberMark;
-    p->acknowledgedAhead.unk04 = kMemberMark;
-    p->sendQueue.unk04 = kMemberMark;
-    for (std::uint32_t& field : p->cleared258) {
+    sentBlocks.unk04 = kMemberMark;
+    pending.unk04 = kMemberMark;
+    receivedAhead.unk04 = kMemberMark;
+    acknowledgedAhead.unk04 = kMemberMark;
+    sendQueue.unk04 = kMemberMark;
+    for (std::uint32_t& field : cleared258) {
         field = 0;
     }
-    p->maxReceivedAhead = 0;
-    return p;
+    maxReceivedAhead = 0;
 }
 
 namespace {
@@ -382,29 +388,33 @@ void DestroyBlockDict(lobby_protocol::BlockDict* dict, bool destroyBase) {
 // lists).
 void __fastcall Lobby_CPlayerProtocol_Destroy(PlayerProtocol* p, void* edx) {
     static_cast<void>(edx);
-    p->vtable = vtables::kCPlayerProtocol;
+    p->PlayerProtocol::~PlayerProtocol();
+}
+
+lobby_protocol::PlayerProtocol::~PlayerProtocol() noexcept(false) {
+    S3RE_ORIGINAL_VTABLE(this, kCPlayerProtocol);
     S3RE_CALL(kGenericVectorBareResize, watcom::LobbyMessageVector_BareResize)(
-        &p->sendQueue, nullptr, 0);
-    p->sendQueue.length = 0;
-    watcom::SkipListOf(&p->sentBlocks)->Clear();
-    watcom::SkipListOf(&p->sends)->Clear();
-    for (watcom::IntVector* vector : {&p->acknowledgedAhead, &p->receivedAhead, &p->pending}) {
+        &sendQueue, nullptr, 0);
+    sendQueue.length = 0;
+    watcom::SkipListOf(&sentBlocks)->Clear();
+    watcom::SkipListOf(&sends)->Clear();
+    for (watcom::IntVector* vector : {&acknowledgedAhead, &receivedAhead, &pending}) {
         vector->Resize(0);
         vector->length = 0;
     }
-    DestroyBlockDict(&p->blocks, false);
-    for (watcom::IntVector* vector : {&p->pending, &p->receivedAhead, &p->acknowledgedAhead}) {
+    DestroyBlockDict(&blocks, false);
+    for (watcom::IntVector* vector : {&pending, &receivedAhead, &acknowledgedAhead}) {
         vector->vtable = vtables::kWCVectorBase_uint;
         S3RE_CALL(kUIntVectorDestroy, WCUIntVector_Destroy)(vector, nullptr);
     }
-    p->sends.vtable = vtables::kReferenceSkipListBase;
-    watcom::SkipListOf(&p->sends)->Clear();
+    sends.vtable = vtables::kReferenceSkipListBase;
+    watcom::SkipListOf(&sends)->Clear();
     S3RE_CALL(kSkipListBaseDestroy, watcom::WCSkipNonTempBase_Destroy)(
-        &p->sends.vtable, nullptr);
-    DestroyBlockDict(&p->sentBlocks, true);
-    p->sendQueue.vtable = vtables::kWCVectorBase_CLMGeneric;
+        &sends.vtable, nullptr);
+    DestroyBlockDict(&sentBlocks, true);
+    sendQueue.vtable = vtables::kWCVectorBase_CLMGeneric;
     S3RE_CALL(kGenericVectorDestroy, watcom::ElementVectorDestructor_60a130)(
-        &p->sendQueue, nullptr);
+        &sendQueue, nullptr);
 }
 
 // Purpose: opens the connection to a lobby player, creating the player's
