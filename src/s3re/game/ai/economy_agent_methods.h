@@ -12,12 +12,9 @@ namespace s3re::game {
 
 void __fastcall T_ECONOMY_AGENT_AdjustSoldierShares(s3re::game::ai::EconomyAgent* self, void* edx);
 void __fastcall T_ECONOMY_AGENT_ConsiderBuildings(s3re::game::ai::EconomyAgent* self, void* edx);
-std::uint32_t __fastcall T_ECONOMY_AGENT_Construct(s3re::game::ai::EconomyAgent* self, void* edx);
 void __fastcall T_ECONOMY_AGENT_DemolishSurplusResidence(s3re::game::ai::EconomyAgent* self, void* edx);
 void __fastcall T_ECONOMY_AGENT_PromoteSoldiers(s3re::game::ai::EconomyAgent* self, void* edx);
-void __fastcall T_ECONOMY_AGENT_Run(s3re::game::ai::EconomyAgent* self, void* edx);
 void __fastcall T_ECONOMY_AGENT_UpdateMaterialShortages(s3re::game::ai::EconomyAgent* self, void* edx);
-std::uint32_t __fastcall T_ECONOMY_AGENT_vf11(s3re::game::ai::EconomyAgent* self, void* edx, std::uint32_t arg);
 
 }  // namespace s3re::game
 
@@ -29,23 +26,14 @@ __forceinline void EconomyAgent::AdjustSoldierShares() {
 __forceinline void EconomyAgent::ConsiderBuildings() {
     return S3RE_CALL(0x0056a1a0, s3re::game::T_ECONOMY_AGENT_ConsiderBuildings)(this, nullptr);
 }
-__forceinline std::uint32_t EconomyAgent::Construct() {
-    return S3RE_CALL(0x00567850, s3re::game::T_ECONOMY_AGENT_Construct)(this, nullptr);
-}
 __forceinline void EconomyAgent::DemolishSurplusResidence() {
     return S3RE_CALL(0x0056a000, s3re::game::T_ECONOMY_AGENT_DemolishSurplusResidence)(this, nullptr);
 }
 __forceinline void EconomyAgent::PromoteSoldiers() {
     return S3RE_CALL(0x0056a0f0, s3re::game::T_ECONOMY_AGENT_PromoteSoldiers)(this, nullptr);
 }
-__forceinline void EconomyAgent::Run() {
-    return S3RE_CALL(0x00567890, s3re::game::T_ECONOMY_AGENT_Run)(this, nullptr);
-}
 __forceinline void EconomyAgent::UpdateMaterialShortages() {
     return S3RE_CALL(0x0056aa60, s3re::game::T_ECONOMY_AGENT_UpdateMaterialShortages)(this, nullptr);
-}
-__forceinline std::uint32_t EconomyAgent::vf11(std::uint32_t arg) {
-    return S3RE_CALL(0x00567870, s3re::game::T_ECONOMY_AGENT_vf11)(this, nullptr, arg);
 }
 
 }  // namespace s3re::game::ai

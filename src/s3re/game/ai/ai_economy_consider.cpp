@@ -212,7 +212,7 @@ void CompareConsider(test::Context& ctx, ConsiderBuildingsFn ours, int cases) {
     Stubs stubs;
     std::vector<std::uint8_t> start(sizeof(AiPlayerData)), other(sizeof(AiPlayerData));
     std::vector<std::uint8_t> data[2], others[2];
-    EconomyAgent agent{};
+    msvc6::ObjectBytes<EconomyAgent> agent{};
     int calls = 0;
     for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
         test::Rng& rng = ctx.rng();
@@ -226,7 +226,7 @@ void CompareConsider(test::Context& ctx, ConsiderBuildingsFn ours, int cases) {
                 d->type_blocked[t] = static_cast<std::uint8_t>(rng.Below(8) < busy ? rng.Next32() : 0);
             }
         }
-        agent.race = static_cast<std::int32_t>(rng.Chance(1, 10) ? rng.Next32() : rng.Below(4));
+        agent->race = static_cast<std::int32_t>(rng.Chance(1, 10) ? rng.Next32() : rng.Below(4));
         const std::uint32_t effect = rng.Next32();
         std::vector<std::uintptr_t> considered[2];
         const ConsiderBuildingsFn fns[2] = {Original_T_ECONOMY_AGENT_ConsiderBuildings, ours};
@@ -237,14 +237,14 @@ void CompareConsider(test::Context& ctx, ConsiderBuildingsFn ours, int cases) {
             g_otherData = reinterpret_cast<AiPlayerData*>(others[side].data());
             g_considered = &considered[side];
             g_effect = effect;
-            fns[side](&agent, nullptr);
+            fns[side](agent.get(), nullptr);
         }
         calls += static_cast<int>(considered[0].size());
         bool same = S3RE_EXPECT(considered[0] == considered[1]);
         same &= S3RE_EXPECT(data[0] == data[1]);
         same &= S3RE_EXPECT(others[0] == others[1]);
         if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d, race %d: %u / %u calls", i, agent.race,
+            ctx.Fail(__FILE__, __LINE__, "  case %d, race %d: %u / %u calls", i, agent->race,
                      static_cast<unsigned>(considered[0].size()), static_cast<unsigned>(considered[1].size()));
         }
     }

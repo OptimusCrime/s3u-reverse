@@ -632,7 +632,7 @@ void AttackPart(std::uint32_t player) {
 
 void __fastcall AI_RunMilitary(CGameData* world, std::uint32_t player, s3re::game::MessageQueue* queue,
                                         std::uint32_t reset);
-void __fastcall T_ATTACK_AGENT_Run(void* self, void* edx);
+void __fastcall T_ATTACK_AGENT_Run(ai::AttackAgent* self, void* edx);
 
 using RunMilitaryFn = decltype(&AI_RunMilitary);
 S3RE_HOOK(0x0058f990, AI_RunMilitary, RunMilitaryFn, Original_AI_RunMilitary, AI_RunMilitary);
@@ -686,11 +686,15 @@ void RunMilitaryGuarded(MessageQueue* queue, std::uint32_t reset) {
 
 }  // namespace
 
-// Purpose: The attack agent's turn: runs the military AI for the current
-// computer player.
-void __fastcall T_ATTACK_AGENT_Run(void* /*self*/, void* /*edx*/) {
+void AttackAgent::Run() {
     RunMilitaryGuarded(g_aiPlayer.get()->message_queue, g_aiMilitaryResetRequest);
     g_aiMilitaryResetRequest = 0;
+}
+
+// Purpose: The attack agent's turn: runs the military AI for the current
+// computer player.
+void __fastcall T_ATTACK_AGENT_Run(ai::AttackAgent* self, void* /*edx*/) {
+    self->AttackAgent::Run();
 }
 
 #if S3RE_WITH_TESTS

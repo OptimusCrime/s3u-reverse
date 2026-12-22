@@ -216,16 +216,20 @@ void __fastcall T_SAFETY_AGENT_CheckNextGridCell(SafetyAgent* self, void* /*edx*
     S3RE_CALL(kRecordBestCandidate, AI_RecordBestCandidate)(type, kSafetyPriority, centreX, centreY);
 }
 
+void SafetyAgent::Run() {
+    if (++run_count < g_aiPlayerSetup.get()->safety_interval) {
+        return;
+    }
+    run_count = 0;
+    for (std::uint16_t k = 0; k < g_aiPlayerSetup.get()->safety_cells_per_check; ++k) {
+        S3RE_CALL(kCheckNextGridCell, T_SAFETY_AGENT_CheckNextGridCell)(this, nullptr);
+    }
+}
+
 // Purpose: The safety agent's turn: every few turns it checks a number of
 // land grid cells for unprotected valuable buildings.
 void __fastcall T_SAFETY_AGENT_Run(SafetyAgent* self, void* /*edx*/) {
-    if (++self->run_count < g_aiPlayerSetup.get()->safety_interval) {
-        return;
-    }
-    self->run_count = 0;
-    for (std::uint16_t k = 0; k < g_aiPlayerSetup.get()->safety_cells_per_check; ++k) {
-        S3RE_CALL(kCheckNextGridCell, T_SAFETY_AGENT_CheckNextGridCell)(self, nullptr);
-    }
+    self->SafetyAgent::Run();
 }
 
 #if S3RE_WITH_TESTS
@@ -298,7 +302,7 @@ void SetUpSafety(test::Rng& rng, CGameData* world, SafetyBuffers& b) {
 }
 
 struct SafetyOutcome {
-    SafetyAgent agent;
+    msvc6::ObjectBytes<SafetyAgent> agent;
     std::vector<std::uint8_t> data;
     std::uint16_t random[3];
 };
@@ -329,11 +333,11 @@ void CompareSafety(test::Context& ctx, SafetyFn run, SafetyFn check, int cases) 
             SetUpSafety(rng, world, b);
         }
         g_aiPlayerNumber = static_cast<std::uint8_t>(1 + (rng.Chance(1, 5) ? rng.Below(3) : 0));
-        SafetyAgent start{};
+        msvc6::ObjectBytes<SafetyAgent> start{};
         rng.Fill(&start, sizeof(start));
-        start.cell_x = static_cast<std::uint16_t>(rng.Chance(1, 4) ? b.land.width - 1 : rng.Below(b.land.width));
-        start.cell_y = static_cast<std::uint16_t>(rng.Chance(1, 4) ? b.land.height - 1 : rng.Below(b.land.height));
-        start.run_count = static_cast<std::uint16_t>(rng.Below(6));
+        start->cell_x = static_cast<std::uint16_t>(rng.Chance(1, 4) ? b.land.width - 1 : rng.Below(b.land.width));
+        start->cell_y = static_cast<std::uint16_t>(rng.Chance(1, 4) ? b.land.height - 1 : rng.Below(b.land.height));
+        start->run_count = static_cast<std::uint16_t>(rng.Below(6));
         rng.Fill(world->random_state, sizeof(world->random_state));
         const bool useRun = rng.Chance(1, 3);
         const std::vector<std::uint8_t> data = b.data;
@@ -344,14 +348,14 @@ void CompareSafety(test::Context& ctx, SafetyFn run, SafetyFn check, int cases) 
             std::memcpy(world->random_state, random, sizeof(random));
             SafetyOutcome out{};
             out.agent = start;
-            f(&out.agent, nullptr);
+            f(out.agent.get(), nullptr);
             out.data = b.data;
             std::memcpy(out.random, world->random_state, sizeof(out.random));
             return out;
         };
         const SafetyOutcome a = go(useRun ? Original_T_SAFETY_AGENT_Run : Original_T_SAFETY_AGENT_CheckNextGridCell);
         const SafetyOutcome c = go(useRun ? run : check);
-        bool same = S3RE_EXPECT_MEM_EQ(&a.agent, &c.agent, sizeof(SafetyAgent));
+        bool same = S3RE_EXPECT_MEM_EQ(a.agent.get(), c.agent.get(), sizeof(SafetyAgent));
         same &= S3RE_EXPECT(a.data == c.data);
         same &= S3RE_EXPECT_MEM_EQ(a.random, c.random, sizeof(a.random));
         if (!same) {

@@ -548,15 +548,12 @@ using MapWorkerOrdersFn = decltype(&T_MAP_WORKER_AGENT_MakeBuildOrders);
 S3RE_HOOK(0x0057ce90, T_MAP_WORKER_AGENT_MakeBuildOrders, MapWorkerOrdersFn,
           Original_T_MAP_WORKER_AGENT_MakeBuildOrders, T_MAP_WORKER_AGENT_MakeBuildOrders);
 
-// Purpose: Every 14th run the map worker turns each building type the
-// computer player has taken for building into a build order, and clears
-// the taken candidate.
-void __fastcall T_MAP_WORKER_AGENT_Run(MapWorkerAgent* self, void* /*edx*/) {
-    ++self->run_count;
-    if (self->run_count < kRunsPerWork) {
+void MapWorkerAgent::Run() {
+    ++run_count;
+    if (run_count < kRunsPerWork) {
         return;
     }
-    self->run_count = 0;
+    run_count = 0;
     AiPlayerData* data = g_aiPlayerData;
     for (std::uint32_t type = 0; type < kBuildingTypeCount; ++type) {
         const AiCandidate& taken = data->best[kOrderedCandidates + type];
@@ -565,13 +562,20 @@ void __fastcall T_MAP_WORKER_AGENT_Run(MapWorkerAgent* self, void* /*edx*/) {
         }
         const std::uint16_t x = taken.a;
         const std::uint16_t y = taken.b;
-        S3RE_CALL(kMakeBuildOrders, T_MAP_WORKER_AGENT_MakeBuildOrders)(self, nullptr, type, &x, &y);
+        S3RE_CALL(kMakeBuildOrders, T_MAP_WORKER_AGENT_MakeBuildOrders)(this, nullptr, type, &x, &y);
         // (g_aiPlayerData is read again for each store, 0x57ce40..0x57ce6b)
         g_aiPlayerData.get()->best[kOrderedCandidates + type].score = 0;
         g_aiPlayerData.get()->best[kOrderedCandidates + type].a = kNoPlace;
         g_aiPlayerData.get()->best[kOrderedCandidates + type].b = kNoPlace;
         data = g_aiPlayerData;
     }
+}
+
+// Purpose: Every 14th run the map worker turns each building type the
+// computer player has taken for building into a build order, and clears
+// the taken candidate.
+void __fastcall T_MAP_WORKER_AGENT_Run(MapWorkerAgent* self, void* /*edx*/) {
+    self->MapWorkerAgent::Run();
 }
 
 // Purpose: The map worker's build order for one building type: takes the
@@ -787,19 +791,19 @@ void CompareMakeBuildOrders(test::Context& ctx, MapWorkerOrdersFn candidate, int
         const std::uint32_t type = rng.Chance(1, 30) ? rng.Next32() : (1 + rng.Below(55)) | (rng.Chance(1, 5) ? rng.Next32() & 0xffff0000u : 0);
         const std::uint16_t x = static_cast<std::uint16_t>(rng.Next32());
         const std::uint16_t y = static_cast<std::uint16_t>(rng.Next32());
-        MapWorkerAgent agentA{}, agentB{};
-        rng.Fill(&agentA, sizeof(agentA));
+        msvc6::ObjectBytes<MapWorkerAgent> agentA{}, agentB{};
+        rng.Fill(agentA.get(), sizeof(agentA));
         agentB = agentA;
         std::vector<WorkerNote> notesA, notesB;
         notes = &notesA;
         g_debugTexts = &textsA;
         answerIndex = 0;
-        Original_T_MAP_WORKER_AGENT_MakeBuildOrders(&agentA, nullptr, type, &x, &y);
+        Original_T_MAP_WORKER_AGENT_MakeBuildOrders(agentA.get(), nullptr, type, &x, &y);
         const std::vector<test::StubCall> callsA = normalize(stubs.Take());
         notes = &notesB;
         g_debugTexts = &textsB;
         answerIndex = 0;
-        candidate(&agentB, nullptr, type, &x, &y);
+        candidate(agentB.get(), nullptr, type, &x, &y);
         const std::vector<test::StubCall> callsB = normalize(stubs.Take());
         g_debugTexts = nullptr;
         ordered += notesA.empty() ? 0 : 1;
@@ -815,7 +819,7 @@ void CompareMakeBuildOrders(test::Context& ctx, MapWorkerOrdersFn candidate, int
             same &= S3RE_EXPECT_MEM_EQ(notesA[k].bytes, notesB[k].bytes, kWorkerNoteBytes);
         }
         same &= S3RE_EXPECT(textsA == textsB);
-        same &= S3RE_EXPECT_MEM_EQ(&agentA, &agentB, sizeof(agentA));
+        same &= S3RE_EXPECT_MEM_EQ(agentA.get(), agentB.get(), sizeof(agentA));
         if (!same) {
             ctx.Fail(__FILE__, __LINE__, "  case %d, type %u (%u vs %u calls)", i, type & 0xffff,
                      static_cast<unsigned>(callsA.size()), static_cast<unsigned>(callsB.size()));
@@ -877,20 +881,20 @@ void CompareMapWorkerRun(test::Context& ctx, MapWorkerRunFn candidate, int cases
             }
         }
         dataB = dataA;
-        MapWorkerAgent agentA{}, agentB{};
-        rng.Fill(&agentA, sizeof(agentA));
-        agentA.run_count = static_cast<std::uint8_t>(rng.Chance(3, 4) ? 12 + rng.Below(3) : rng.Below(256));
+        msvc6::ObjectBytes<MapWorkerAgent> agentA{}, agentB{};
+        rng.Fill(agentA.get(), sizeof(agentA));
+        agentA->run_count = static_cast<std::uint8_t>(rng.Chance(3, 4) ? 12 + rng.Below(3) : rng.Below(256));
         agentB = agentA;
         std::vector<OrderCall> ordersA, ordersB;
         orders = &ordersA;
         g_aiPlayerData = reinterpret_cast<AiPlayerData*>(dataA.data());
-        Original_T_MAP_WORKER_AGENT_Run(&agentA, nullptr);
+        Original_T_MAP_WORKER_AGENT_Run(agentA.get(), nullptr);
         orders = &ordersB;
         g_aiPlayerData = reinterpret_cast<AiPlayerData*>(dataB.data());
-        candidate(&agentB, nullptr);
+        candidate(agentB.get(), nullptr);
         stubs.Take();
         bool same = S3RE_EXPECT(ordersA == ordersB);
-        same &= S3RE_EXPECT_MEM_EQ(&agentA, &agentB, sizeof(agentA));
+        same &= S3RE_EXPECT_MEM_EQ(agentA.get(), agentB.get(), sizeof(agentA));
         same &= S3RE_EXPECT_MEM_EQ(dataA.data(), dataB.data(), dataA.size());
         if (!same) {
             ctx.Fail(__FILE__, __LINE__, "  case %d", i);

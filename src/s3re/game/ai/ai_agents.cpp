@@ -4,7 +4,7 @@
 //
 // The factory 0x56f6d0 (fastcall kind 0..10) allocates an agent, stores the
 // subclass vtable and then calls one of these constructors (thiscall, no
-// arguments). Each stores the kind with AI_SetWord4 (0x55ca60, word +4)
+// arguments). Each stores the kind with BLACK_BOARD_AGENT_Init (0x55ca60, word +4)
 // and clears the subclass's fields. EAX: not used (the factory returns the
 // object), so none of them is compared.
 //   0x0056cd00 GLOBAL_EXPAND_EMPIRE_AGENT  kind 3, dword +8 = 0
@@ -31,8 +31,10 @@
 //     0x7e02f0).
 
 #include "game/ai/ai_layout.h"
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/layout.h"
+#include "game/vtables.h"
 #include "hooks.h"
 #include "test/difftest.h"
 #include "test/world_buffer.h"
@@ -45,7 +47,7 @@
 namespace s3re::game {
 
 // ai_helpers.cpp
-void __fastcall AI_SetWord4(s3re::game::ai::BlackBoardAgent* self, void* edx, std::uint32_t value);
+void __fastcall BLACK_BOARD_AGENT_Init(s3re::game::ai::BlackBoardAgent* self, void* edx, std::uint32_t value);
 
 using namespace ai;
 using layout::kPlayers;
@@ -54,9 +56,17 @@ namespace {
 
 // The agent kinds: ai::AgentKind (ai_layout.h).
 
+constexpr std::uintptr_t kExpandEmpireAgentInit = 0x0056cd00;
+constexpr std::uintptr_t kComputerPlayerAgentInit = 0x00584680;
+constexpr std::uintptr_t kMapWorkerAgentInit = 0x0057cda0;
+constexpr std::uintptr_t kAttackAgentInit = 0x0055ebe0;
+constexpr std::uintptr_t kEconomyAgentInit = 0x00567850;
+constexpr std::uintptr_t kSafetyAgentInit = 0x00586830;
+constexpr std::uintptr_t kCentrumCheckAgentInit = 0x00560dd0;
+
 constexpr std::uint16_t kCentrumCheckInitial = 140;  // 0x560dd0: word +8 after the clearing
 
-void SetKind(BlackBoardAgent* self, AgentKind kind) { AI_SetWord4(self, nullptr, static_cast<std::uint16_t>(kind)); }
+void SetKind(BlackBoardAgent* self, AgentKind kind) { BLACK_BOARD_AGENT_Init(self, nullptr, static_cast<std::uint16_t>(kind)); }
 
 // An MSVC6 std::_Tree (map/multimap) object: the build-order tree.
 struct TreeHeader {
@@ -77,46 +87,46 @@ static_assert(offsetof(Pair5, second) == 4);
 
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 
-std::uint32_t __fastcall GLOBAL_EXPAND_EMPIRE_AGENT_Construct(s3re::game::ai::ExpandEmpireAgent* self, void* edx);
-std::uint32_t __fastcall COMPUTER_PLAYER_AGENT_Construct(s3re::game::ai::ComputerPlayerAgent* self, void* edx);
-std::uint32_t __fastcall T_MAP_WORKER_AGENT_Construct(s3re::game::ai::MapWorkerAgent* self, void* edx);
-std::uint32_t __fastcall T_ATTACK_AGENT_Construct(s3re::game::ai::AttackAgent* self, void* edx);
-std::uint32_t __fastcall T_ECONOMY_AGENT_Construct(s3re::game::ai::EconomyAgent* self, void* edx);
-std::uint32_t __fastcall T_SAFETY_AGENT_Construct(s3re::game::ai::SafetyAgent* self, void* edx);
-std::uint32_t __fastcall CCentrumCheckAgent_Construct(s3re::game::ai::CentrumCheckAgent* self, void* edx);
+std::uint32_t __fastcall GLOBAL_EXPAND_EMPIRE_AGENT_Init(s3re::game::ai::ExpandEmpireAgent* self, void* edx);
+std::uint32_t __fastcall COMPUTER_PLAYER_AGENT_Init(s3re::game::ai::ComputerPlayerAgent* self, void* edx);
+std::uint32_t __fastcall T_MAP_WORKER_AGENT_Init(s3re::game::ai::MapWorkerAgent* self, void* edx);
+std::uint32_t __fastcall T_ATTACK_AGENT_Init(s3re::game::ai::AttackAgent* self, void* edx);
+std::uint32_t __fastcall T_ECONOMY_AGENT_Init(s3re::game::ai::EconomyAgent* self, void* edx);
+std::uint32_t __fastcall T_SAFETY_AGENT_Init(s3re::game::ai::SafetyAgent* self, void* edx);
+std::uint32_t __fastcall CCentrumCheckAgent_Init(s3re::game::ai::CentrumCheckAgent* self, void* edx);
 std::uint32_t __fastcall std_multimap_end_580220(const TreeHeader* self, void* edx, std::uint32_t* out);
 std::uint32_t __fastcall std_multimap_empty_580230(const TreeHeader* self, void* edx);
 std::uint32_t __fastcall AI_Pair5_Construct(void* self, void* edx, const std::uint32_t* a, const std::uint8_t* b);
 std::uint32_t __cdecl AI_CountPlayersTakingPart();
 
-// ---------------------------------------------------------------- agent constructors
+// ---------------------------------------------------------------- the agents' Init and constructors
 
-S3RE_HOOK(0x0056cd00, GLOBAL_EXPAND_EMPIRE_AGENT_Construct, decltype(&GLOBAL_EXPAND_EMPIRE_AGENT_Construct), Original_GLOBAL_EXPAND_EMPIRE_AGENT_Construct,
-          GLOBAL_EXPAND_EMPIRE_AGENT_Construct);
+S3RE_HOOK(0x0056cd00, GLOBAL_EXPAND_EMPIRE_AGENT_Init, decltype(&GLOBAL_EXPAND_EMPIRE_AGENT_Init), Original_GLOBAL_EXPAND_EMPIRE_AGENT_Init,
+          GLOBAL_EXPAND_EMPIRE_AGENT_Init);
 
-// Purpose: Constructor of the agent that expands a computer player's land
+// Purpose: Sets up the agent that expands a computer player's land
 // (kind 3).
-std::uint32_t __fastcall GLOBAL_EXPAND_EMPIRE_AGENT_Construct(ExpandEmpireAgent* self, void* /*edx*/) {
+std::uint32_t __fastcall GLOBAL_EXPAND_EMPIRE_AGENT_Init(ExpandEmpireAgent* self, void* /*edx*/) {
     SetKind(self, AgentKind::GlobalExpandEmpire);
     self->military_cursor = 0;
     return 0;
 }
 
-S3RE_HOOK(0x00584680, COMPUTER_PLAYER_AGENT_Construct, decltype(&COMPUTER_PLAYER_AGENT_Construct), Original_COMPUTER_PLAYER_AGENT_Construct,
-          COMPUTER_PLAYER_AGENT_Construct);
+S3RE_HOOK(0x00584680, COMPUTER_PLAYER_AGENT_Init, decltype(&COMPUTER_PLAYER_AGENT_Init), Original_COMPUTER_PLAYER_AGENT_Init,
+          COMPUTER_PLAYER_AGENT_Init);
 
-// Purpose: Constructor of the computer player's general agent (kind 5).
-std::uint32_t __fastcall COMPUTER_PLAYER_AGENT_Construct(ComputerPlayerAgent* self, void* /*edx*/) {
+// Purpose: Sets up the computer player's general agent (kind 5).
+std::uint32_t __fastcall COMPUTER_PLAYER_AGENT_Init(ComputerPlayerAgent* self, void* /*edx*/) {
     SetKind(self, AgentKind::ComputerPlayer);
     self->runs = 0;
     return 0;
 }
 
-S3RE_HOOK(0x0057cda0, T_MAP_WORKER_AGENT_Construct, decltype(&T_MAP_WORKER_AGENT_Construct), Original_T_MAP_WORKER_AGENT_Construct,
-          T_MAP_WORKER_AGENT_Construct);
+S3RE_HOOK(0x0057cda0, T_MAP_WORKER_AGENT_Init, decltype(&T_MAP_WORKER_AGENT_Init), Original_T_MAP_WORKER_AGENT_Init,
+          T_MAP_WORKER_AGENT_Init);
 
-// Purpose: Constructor of the map worker agent (patrols, towers; kind 6).
-std::uint32_t __fastcall T_MAP_WORKER_AGENT_Construct(MapWorkerAgent* agent, void* /*edx*/) {
+// Purpose: Sets up the map worker agent (patrols, towers; kind 6).
+std::uint32_t __fastcall T_MAP_WORKER_AGENT_Init(MapWorkerAgent* agent, void* /*edx*/) {
     SetKind(agent, AgentKind::MapWorker);
     agent->run_count = 0;  // (the original clears +0x08..+0x11 as two dwords and a word)
     std::memset(agent->unk09, 0, sizeof(agent->unk09));
@@ -125,21 +135,21 @@ std::uint32_t __fastcall T_MAP_WORKER_AGENT_Construct(MapWorkerAgent* agent, voi
     return 0;
 }
 
-S3RE_HOOK(0x0055ebe0, T_ATTACK_AGENT_Construct, decltype(&T_ATTACK_AGENT_Construct), Original_T_ATTACK_AGENT_Construct, T_ATTACK_AGENT_Construct);
+S3RE_HOOK(0x0055ebe0, T_ATTACK_AGENT_Init, decltype(&T_ATTACK_AGENT_Init), Original_T_ATTACK_AGENT_Init, T_ATTACK_AGENT_Init);
 
-// Purpose: Constructor of the attack agent (kind 7).
-std::uint32_t __fastcall T_ATTACK_AGENT_Construct(s3re::game::ai::AttackAgent* self, void* /*edx*/) {
+// Purpose: Sets up the attack agent (kind 7).
+std::uint32_t __fastcall T_ATTACK_AGENT_Init(s3re::game::ai::AttackAgent* self, void* /*edx*/) {
     SetKind(self, AgentKind::Attack);
     self->unk08 = 0;
     self->unk0c = 0;
     return 0;
 }
 
-S3RE_HOOK(0x00567850, T_ECONOMY_AGENT_Construct, decltype(&T_ECONOMY_AGENT_Construct), Original_T_ECONOMY_AGENT_Construct,
-          T_ECONOMY_AGENT_Construct);
+S3RE_HOOK(0x00567850, T_ECONOMY_AGENT_Init, decltype(&T_ECONOMY_AGENT_Init), Original_T_ECONOMY_AGENT_Init,
+          T_ECONOMY_AGENT_Init);
 
-// Purpose: Constructor of the economy agent (kind 8).
-std::uint32_t __fastcall T_ECONOMY_AGENT_Construct(EconomyAgent* agent, void* /*edx*/) {
+// Purpose: Sets up the economy agent (kind 8).
+std::uint32_t __fastcall T_ECONOMY_AGENT_Init(EconomyAgent* agent, void* /*edx*/) {
     SetKind(agent, AgentKind::Economy);
     // The seven dwords +0x10..+0x2b (EconomyAgent in ai_layout.h).
     agent->run_count = 0;
@@ -150,10 +160,10 @@ std::uint32_t __fastcall T_ECONOMY_AGENT_Construct(EconomyAgent* agent, void* /*
     return 0;
 }
 
-S3RE_HOOK(0x00586830, T_SAFETY_AGENT_Construct, decltype(&T_SAFETY_AGENT_Construct), Original_T_SAFETY_AGENT_Construct, T_SAFETY_AGENT_Construct);
+S3RE_HOOK(0x00586830, T_SAFETY_AGENT_Init, decltype(&T_SAFETY_AGENT_Init), Original_T_SAFETY_AGENT_Init, T_SAFETY_AGENT_Init);
 
-// Purpose: Constructor of the safety (defence) agent (kind 9).
-std::uint32_t __fastcall T_SAFETY_AGENT_Construct(s3re::game::ai::SafetyAgent* self, void* /*edx*/) {
+// Purpose: Sets up the safety (defence) agent (kind 9).
+std::uint32_t __fastcall T_SAFETY_AGENT_Init(s3re::game::ai::SafetyAgent* self, void* /*edx*/) {
     SetKind(self, AgentKind::Safety);
     // the original clears the five dwords +0x08..+0x1b
     self->run_count = 0;
@@ -163,12 +173,12 @@ std::uint32_t __fastcall T_SAFETY_AGENT_Construct(s3re::game::ai::SafetyAgent* s
     return 0;
 }
 
-S3RE_HOOK(0x00560dd0, CCentrumCheckAgent_Construct, decltype(&CCentrumCheckAgent_Construct), Original_CCentrumCheckAgent_Construct,
-          CCentrumCheckAgent_Construct);
+S3RE_HOOK(0x00560dd0, CCentrumCheckAgent_Init, decltype(&CCentrumCheckAgent_Init), Original_CCentrumCheckAgent_Init,
+          CCentrumCheckAgent_Init);
 
-// Purpose: Constructor of the agent that checks the computer player's
+// Purpose: Sets up the agent that checks the computer player's
 // centre (kind 10; "Centrum", probably its castle).
-std::uint32_t __fastcall CCentrumCheckAgent_Construct(s3re::game::ai::CentrumCheckAgent* self, void* /*edx*/) {
+std::uint32_t __fastcall CCentrumCheckAgent_Init(s3re::game::ai::CentrumCheckAgent* self, void* /*edx*/) {
     SetKind(self, AgentKind::CentrumCheck);
     // the original clears the eight dwords from +8 (rep stos), then sets +8
     self->unk0a = 0;
@@ -181,6 +191,37 @@ std::uint32_t __fastcall CCentrumCheckAgent_Construct(s3re::game::ai::CentrumChe
     }
     self->run_count = kCentrumCheckInitial;
     return 0;
+}
+
+// The agents' constructors, inlined in the factory AI::CreateAgent 0x56f6d0:
+// the vtable (over the base class's), then the agent's Init.
+ExpandEmpireAgent::ExpandEmpireAgent() {
+    S3RE_ORIGINAL_VTABLE(this, kGlobalExpandEmpireAgent);
+    S3RE_CALL(kExpandEmpireAgentInit, GLOBAL_EXPAND_EMPIRE_AGENT_Init)(this, nullptr);
+}
+ComputerPlayerAgent::ComputerPlayerAgent() {
+    S3RE_ORIGINAL_VTABLE(this, kComputerPlayerAgent);
+    S3RE_CALL(kComputerPlayerAgentInit, COMPUTER_PLAYER_AGENT_Init)(this, nullptr);
+}
+MapWorkerAgent::MapWorkerAgent() {
+    S3RE_ORIGINAL_VTABLE(this, kMapWorkerAgent);
+    S3RE_CALL(kMapWorkerAgentInit, T_MAP_WORKER_AGENT_Init)(this, nullptr);
+}
+AttackAgent::AttackAgent() {
+    S3RE_ORIGINAL_VTABLE(this, kAttackAgent);
+    S3RE_CALL(kAttackAgentInit, T_ATTACK_AGENT_Init)(this, nullptr);
+}
+EconomyAgent::EconomyAgent() {
+    S3RE_ORIGINAL_VTABLE(this, kEconomyAgent);
+    S3RE_CALL(kEconomyAgentInit, T_ECONOMY_AGENT_Init)(this, nullptr);
+}
+SafetyAgent::SafetyAgent() {
+    S3RE_ORIGINAL_VTABLE(this, kSafetyAgent);
+    S3RE_CALL(kSafetyAgentInit, T_SAFETY_AGENT_Init)(this, nullptr);
+}
+CentrumCheckAgent::CentrumCheckAgent() {
+    S3RE_ORIGINAL_VTABLE(this, kCentrumCheckAgent);
+    S3RE_CALL(kCentrumCheckAgentInit, CCentrumCheckAgent_Init)(this, nullptr);
 }
 
 // ---------------------------------------------------------------- helpers
@@ -252,10 +293,10 @@ struct AgentFunctions {
 };
 
 AgentFunctions OriginalAgents() {
-    return {{test::AnyFunction(Original_GLOBAL_EXPAND_EMPIRE_AGENT_Construct), test::AnyFunction(Original_COMPUTER_PLAYER_AGENT_Construct),
-             test::AnyFunction(Original_T_MAP_WORKER_AGENT_Construct), test::AnyFunction(Original_T_ATTACK_AGENT_Construct),
-             test::AnyFunction(Original_T_ECONOMY_AGENT_Construct), test::AnyFunction(Original_T_SAFETY_AGENT_Construct),
-             test::AnyFunction(Original_CCentrumCheckAgent_Construct)},
+    return {{test::AnyFunction(Original_GLOBAL_EXPAND_EMPIRE_AGENT_Init), test::AnyFunction(Original_COMPUTER_PLAYER_AGENT_Init),
+             test::AnyFunction(Original_T_MAP_WORKER_AGENT_Init), test::AnyFunction(Original_T_ATTACK_AGENT_Init),
+             test::AnyFunction(Original_T_ECONOMY_AGENT_Init), test::AnyFunction(Original_T_SAFETY_AGENT_Init),
+             test::AnyFunction(Original_CCentrumCheckAgent_Init)},
             Original_std_multimap_end_580220,
             test::AnyFunction(Original_std_multimap_empty_580230),
             Original_AI_Pair5_Construct,
@@ -263,9 +304,9 @@ AgentFunctions OriginalAgents() {
 }
 
 AgentFunctions OurAgents() {
-    return {{test::AnyFunction(&GLOBAL_EXPAND_EMPIRE_AGENT_Construct), test::AnyFunction(&COMPUTER_PLAYER_AGENT_Construct), test::AnyFunction(&T_MAP_WORKER_AGENT_Construct),
-             test::AnyFunction(&T_ATTACK_AGENT_Construct), test::AnyFunction(&T_ECONOMY_AGENT_Construct), test::AnyFunction(&T_SAFETY_AGENT_Construct),
-             test::AnyFunction(&CCentrumCheckAgent_Construct)},
+    return {{test::AnyFunction(&GLOBAL_EXPAND_EMPIRE_AGENT_Init), test::AnyFunction(&COMPUTER_PLAYER_AGENT_Init), test::AnyFunction(&T_MAP_WORKER_AGENT_Init),
+             test::AnyFunction(&T_ATTACK_AGENT_Init), test::AnyFunction(&T_ECONOMY_AGENT_Init), test::AnyFunction(&T_SAFETY_AGENT_Init),
+             test::AnyFunction(&CCentrumCheckAgent_Init)},
             &std_multimap_end_580220,
             test::AnyFunction(&std_multimap_empty_580230),
             &AI_Pair5_Construct,
@@ -327,7 +368,7 @@ void CompareAgents(test::Context& ctx, const AgentFunctions& candidate, int case
 
 std::uint32_t __fastcall WrongCentrumCheck(ai::CentrumCheckAgent* self, void* /*edx*/) {
     // Wrong: the initial value goes into the second word.
-    CCentrumCheckAgent_Construct(self, nullptr);
+    CCentrumCheckAgent_Init(self, nullptr);
     self->run_count = 0;
     self->unk0a = kCentrumCheckInitial;
     return 0;

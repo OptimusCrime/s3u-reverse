@@ -433,7 +433,7 @@ namespace {
 std::uint32_t Address(const void* pointer) { return reinterpret_cast<std::uint32_t>(pointer); }
 #endif  // S3RE_WITH_TESTS
 
-// The scalar deleting destructor of a note or agent, with "free it".
+// The scalar deleting destructor of a note, with "free it".
 std::uint32_t DeleteObject(void* object) {
     return framework::DestructorOf(object).DeletingDestructor(1);
 }
@@ -574,7 +574,7 @@ void __fastcall CComputerPlayer_AddAgent(ai::ComputerPlayer* self, void* /*edx*/
     // Only the first `count` entries are written by the agent (the original
     // would read its own stack beyond 50; real agents return 1 or so).
     std::uint16_t types[kMaxAgentNoteTypes];
-    const auto count = static_cast<std::uint16_t>(agent->Virtual().GetNoteTypes(types));
+    const auto count = static_cast<std::uint16_t>(agent->GetNoteTypes(types));
     for (std::uint16_t k = 0; k < count; ++k) {
         // One handler per type (the original loops over one slot).
         std::uint16_t& handler = player->handlers[types[k]];
@@ -594,9 +594,7 @@ void __fastcall CComputerPlayer_DeleteAgent(ai::ComputerPlayer* self, void* /*ed
     AI_SetCurrentPlayer(self);
     auto* agent = agentAddress;
     player->agents[agent->kind] = nullptr;  // read before the null check, as in the original (0x5514a0)
-    if (agent != nullptr) {
-        DeleteObject(agent);
-    }
+    delete agent;  // (nothing for null)
 }
 
 S3RE_HOOK(0x00551510, CComputerPlayer_DispatchNote, decltype(&CComputerPlayer_DispatchNote), Original_CComputerPlayer_DispatchNote,
@@ -615,7 +613,7 @@ void __fastcall CComputerPlayer_DispatchNote(ai::ComputerPlayer* self, void* /*e
     BLACK_BOARD_NOTE_MarkDispatched(note, nullptr);
     // The original loops over one handler slot per type and stops early on
     // kAgentDone (0x551576), so it is one call.
-    player->agents[handler]->Virtual().TakeNote(note);
+    player->agents[handler]->TakeNote(note);
 }
 
 S3RE_HOOK(0x005514c0, CComputerPlayer_DispatchPendingNotes, decltype(&CComputerPlayer_DispatchPendingNotes),
@@ -640,8 +638,8 @@ S3RE_HOOK(0x00551590, CComputerPlayer_RunAgents, decltype(&CComputerPlayer_RunAg
 // and 8), once per computer-player step.
 void __fastcall CComputerPlayer_RunAgents(ai::ComputerPlayer* self, void* /*edx*/) {
     for (BlackBoardAgent* agent : self->agents) {
-        if (agent != nullptr && agent->Virtual().WantsToRun() != 0) {
-            agent->Virtual().Run();
+        if (agent != nullptr && agent->WantsToRun() != 0) {
+            agent->Run();
         }
     }
 }
@@ -663,8 +661,8 @@ void __fastcall CComputerPlayer_WorkOnNote(ai::ComputerPlayer* self, void* /*edx
         }
         // One handler slot per type, as in DispatchNote.
         BlackBoardAgent* agent = player->agents[handler];
-        if (agent->Virtual().IsBusy() == 0) {
-            agent->Virtual().WorkOnNote(const_cast<BlackBoardNote*>(note));
+        if (agent->IsBusy() == 0) {
+            agent->WorkOnNote(const_cast<BlackBoardNote*>(note));
         }
     }
     CComputerPlayer_DeleteDoomedNotes(self, nullptr);
@@ -832,7 +830,7 @@ void __fastcall BLACK_BOARD_NOTE_ReportToRequester(s3re::game::ai::BlackBoardNot
     BlackBoardAgent* requester = player->agents[note->requester];
     // A root note (parent kNoNote) reads past the notes array, as the original.
     BlackBoardNote* parent = player->notes[note->parent];
-    requester->Virtual().NoteReported(parent, note, result, value);
+    requester->NoteReported(parent, note, result, value);
 }
 
 S3RE_HOOK(0x00582510, BLACK_BOARD_NOTE_ExecuteAtHandler, decltype(&BLACK_BOARD_NOTE_ExecuteAtHandler), Original_BLACK_BOARD_NOTE_ExecuteAtHandler,
@@ -845,7 +843,7 @@ S3RE_HOOK(0x00582510, BLACK_BOARD_NOTE_ExecuteAtHandler, decltype(&BLACK_BOARD_N
 // CancelAtHandler until session 50. There is no check for a note nobody took.
 std::uint32_t __fastcall BLACK_BOARD_NOTE_ExecuteAtHandler(s3re::game::ai::BlackBoardNote* self, void* /*edx*/) {
     ComputerPlayer* player = g_aiPlayer;
-    return player->agents[self->handler]->Virtual().Execute(self);
+    return player->agents[self->handler]->Execute(self);
 }
 
 #if S3RE_WITH_TESTS
@@ -1337,7 +1335,7 @@ TreeShape FillTree(test::Rng& rng, std::vector<std::uint8_t>& buffer) {
     // Agents: every object valid (kind mostly its index), most in agents[].
     for (std::uint16_t k = 0; k < kAgentKinds; ++k) {
         BlackBoardAgent* agent = TreeAgent(base, k);
-        agent->vtable = kFakeVtable;
+        msvc6::StoreVtableWord(agent, Address(kFakeVtable));
         agent->kind = rng.Chance(1, 10) ? static_cast<std::uint16_t>(rng.Below(kAgentKinds)) : k;
         const bool listed = !rng.Chance(1, 8);
         player->agents[k] = listed ? agent : nullptr;

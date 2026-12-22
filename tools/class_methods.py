@@ -517,7 +517,9 @@ NOT_METHODS = {"AI_Army_CheckGroupTargets", "CLogicThread_Destroy", "CNetThread_
                "CFTPThread_Destroy", "CFTPThread_Main", "CFTPThread_ScalarDeletingDestructor",
                "Win32_CMessagedThread_OnStart", "Win32_CMessagedThread_Main", "Win32_CMessagedThread_Destructor",
                "Win32_CMessagedThread_DeletingDestructor",
-               "DirectX_CGameThread_Destroy", "DirectX_CGameDrawThread_Destroy"}
+               "DirectX_CGameThread_Destroy", "DirectX_CGameDrawThread_Destroy",
+               # virtual functions of real classes, called as such
+               "T_ECONOMY_AGENT_Run", "T_ECONOMY_AGENT_vf11", "T_ECONOMY_AGENT_Init"}
 # The controls' and dialogs' functions whose `self` is the place of their
 # CScreenElement, not the object: a ui::ElementThis<Class>* (ui::ElementPlace,
 # screen_element_layout.h).

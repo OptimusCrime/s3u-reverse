@@ -45,7 +45,7 @@ Two hierarchies, both without data in the base class (R; layouts in
 `ComputerPlayer::agents[11]` (+0x730), made by the factory
 `AI::CreateAgent` 0x56f6d0 (fastcall kind; allocates, stores the vtable,
 calls the constructor; V for the constructors). The word at +4 is the
-kind (`AI::SetWord4`). Slot 8 (+0x20) is each agent's "run" (R):
+kind (`BLACK_BOARD_AGENT::Init`). Slot 8 (+0x20) is each agent's "run" (R):
 
 | Kind | Class | vtable | Constructor | Slot 8 (run) | Subtree |
 |---|---|---|---|---|---|

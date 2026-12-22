@@ -128,7 +128,7 @@ std::uint32_t __fastcall AI_RecordBestCandidate(std::uint32_t index, std::uint32
 s3re::game::ai::AiGridCell* __fastcall AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
 void __fastcall AI_CEvaLand_FreeGrid(ai::AiLandEvaluation* self, void* edx);
 void __fastcall AI_CopySixBytes(void* dst, const void* src);
-void __fastcall AI_SetWord4(s3re::game::ai::BlackBoardAgent* self, void* edx, std::uint32_t value);
+void __fastcall BLACK_BOARD_AGENT_Init(s3re::game::ai::BlackBoardAgent* self, void* edx, std::uint32_t value);
 
 S3RE_HOOK(0x00551a30, AI_SetCurrentPlayer, decltype(&AI_SetCurrentPlayer), Original_AI_SetCurrentPlayer, AI_SetCurrentPlayer);
 
@@ -307,11 +307,11 @@ void __fastcall AI_CopySixBytes(void* dst, const void* src) {
     }
 }
 
-S3RE_HOOK(0x0055ca60, AI_SetWord4, decltype(&AI_SetWord4), Original_AI_SetWord4, AI_SetWord4);
+S3RE_HOOK(0x0055ca60, BLACK_BOARD_AGENT_Init, decltype(&BLACK_BOARD_AGENT_Init), Original_BLACK_BOARD_AGENT_Init, BLACK_BOARD_AGENT_Init);
 
 // Purpose: Sets the tag of a computer player's record (probably its kind;
 // called by the records' constructors).
-void __fastcall AI_SetWord4(s3re::game::ai::BlackBoardAgent* self, void* /*edx*/, std::uint32_t value) {
+void __fastcall BLACK_BOARD_AGENT_Init(s3re::game::ai::BlackBoardAgent* self, void* /*edx*/, std::uint32_t value) {
     self->kind = static_cast<std::uint16_t>(value);
 }
 
@@ -637,14 +637,14 @@ AiFunctions OriginalAi() {
     return {test::AnyFunction(Original_AI_SetCurrentPlayer), Original_AI_WordListInsert, Original_AI_WordListRemove,
             Original_AI_IsOnMap,          Original_AI_ClampToMap,     Original_AI_AreaGoodsAmount,
             Original_AI_GetBuilding,      Original_AI_RecordBestCandidate, Original_AI_CEvaLand_GridCell,
-            Original_AI_CEvaLand_FreeGrid,         Original_AI_CopySixBytes,   test::AnyFunction(Original_AI_SetWord4),
+            Original_AI_CEvaLand_FreeGrid,         Original_AI_CopySixBytes,   test::AnyFunction(Original_BLACK_BOARD_AGENT_Init),
             Original_AI_BuildingArea,     Original_AI_FreeTileArea};
 }
 
 AiFunctions OurAi() {
     return {test::AnyFunction(&AI_SetCurrentPlayer), &AI_WordListInsert, &AI_WordListRemove, &AI_IsOnMap,
             &AI_ClampToMap,       &AI_AreaGoodsAmount, &AI_GetBuilding,   &AI_RecordBestCandidate,
-            &AI_CEvaLand_GridCell,         &AI_CEvaLand_FreeGrid,       &AI_CopySixBytes,  test::AnyFunction(&AI_SetWord4),
+            &AI_CEvaLand_GridCell,         &AI_CEvaLand_FreeGrid,       &AI_CopySixBytes,  test::AnyFunction(&BLACK_BOARD_AGENT_Init),
             &AI_BuildingArea,     &AI_FreeTileArea};
 }
 
@@ -909,17 +909,17 @@ void CompareAi(test::Context& ctx, const AiFunctions& candidate, int cases) {
             default: {
 #pragma pack(push, 1)
                 struct GuardedAgent {
-                    std::uint8_t before[2];
-                    s3re::game::ai::BlackBoardAgent agent;
+                    std::uint8_t before[4];
+                    msvc6::ObjectBytes<ai::BlackBoardAgent> agent;  // (and the two bytes after it)
                     std::uint8_t after[4];
                 };
 #pragma pack(pop)
-                static_assert(sizeof(GuardedAgent) == 12);
+                static_assert(sizeof(GuardedAgent) == 16);
                 GuardedAgent oa, ob;
                 ctx.rng().Fill(&oa, sizeof(oa));
                 std::memcpy(&ob, &oa, sizeof(oa));
                 const std::uint32_t value = ctx.rng().Next32();
-                same &= S3RE_EXPECT_EQ(original.setWord4(&oa.agent, nullptr, value), candidate.setWord4(&ob.agent, nullptr, value));
+                same &= S3RE_EXPECT_EQ(original.setWord4(oa.agent.get(), nullptr, value), candidate.setWord4(ob.agent.get(), nullptr, value));
                 same &= S3RE_EXPECT_MEM_EQ(&oa, &ob, sizeof(oa));
                 break;
             }

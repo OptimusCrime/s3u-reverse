@@ -92,9 +92,9 @@ using ExecuteFn = std::uint32_t(__fastcall*)(void* self, void* edx, BlackBoardNo
 
 std::uint32_t __fastcall AI_IsAllowedBeforeBasicEconomy(std::uint32_t type, std::uint32_t edx);
 std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding(HouseGroundRequestNote* self, void* edx);
-std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_Execute(void* self, void* edx, BlackBoardNote* note);
-std::uint32_t __fastcall HOUSE_REQUEST_AGENT_Execute(void* self, void* edx, BlackBoardNote* note);
-std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_Execute(void* self, void* edx, BlackBoardNote* note);
+std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_Execute(ai::HouseGroundRequestAgent* self, void* edx, BlackBoardNote* note);
+std::uint32_t __fastcall HOUSE_REQUEST_AGENT_Execute(ai::HouseRequestAgent* self, void* edx, BlackBoardNote* note);
+std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_Execute(ai::DoBuildHouseAgent* self, void* edx, BlackBoardNote* note);
 
 using IsAllowedFn = decltype(&AI_IsAllowedBeforeBasicEconomy);
 S3RE_HOOK(0x005721a0, AI_IsAllowedBeforeBasicEconomy, IsAllowedFn, Original_AI_IsAllowedBeforeBasicEconomy,
@@ -164,10 +164,14 @@ std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding(HouseGroundRequ
     return S3RE_CALL(kOrderPlaceBuilding, AI_OrderPlaceBuilding)(&x, &y, &typeByte, &g_aiPlayerNumber.get());
 }
 
+std::uint32_t HouseGroundRequestAgent::Execute(BlackBoardNote* note) {
+    return static_cast<HouseGroundRequestNote *>(note)->PlaceBuilding();
+}
+
 // Purpose: The ground request agent's part of carrying out a request:
 // place the building.
-std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_Execute(void* /*self*/, void* /*edx*/, BlackBoardNote* note) {
-    return static_cast<HouseGroundRequestNote *>(note)->PlaceBuilding();
+std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_Execute(ai::HouseGroundRequestAgent* self, void* /*edx*/, BlackBoardNote* note) {
+    return self->HouseGroundRequestAgent::Execute(note);
 }
 
 namespace {
@@ -186,9 +190,7 @@ constexpr std::uint32_t kHouseRequestNote = 2;
 
 }  // namespace
 
-// Purpose: The house request agent's part: passes the request on to its
-// ground request; 100 if the building was placed.
-std::uint32_t __fastcall HOUSE_REQUEST_AGENT_Execute(void* /*self*/, void* /*edx*/, BlackBoardNote* note) {
+std::uint32_t HouseRequestAgent::Execute(BlackBoardNote* note) {
     BlackBoardNote* child = ChildOfType(note, kGroundRequestNote);
     if (child == nullptr) {
         return 0;
@@ -196,15 +198,25 @@ std::uint32_t __fastcall HOUSE_REQUEST_AGENT_Execute(void* /*self*/, void* /*edx
     return static_cast<std::uint16_t>(ExecuteAtHandler(child)) != 0 ? kPlaced : 0;
 }
 
-// Purpose: The build agent's part: passes the request on to its house
-// request (logs "no child note found" if there is none).
-std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_Execute(void* /*self*/, void* /*edx*/, BlackBoardNote* note) {
+// Purpose: The house request agent's part: passes the request on to its
+// ground request; 100 if the building was placed.
+std::uint32_t __fastcall HOUSE_REQUEST_AGENT_Execute(ai::HouseRequestAgent* self, void* /*edx*/, BlackBoardNote* note) {
+    return self->HouseRequestAgent::Execute(note);
+}
+
+std::uint32_t DoBuildHouseAgent::Execute(BlackBoardNote* note) {
     BlackBoardNote* child = ChildOfType(note, kHouseRequestNote);
     if (child == nullptr) {
         g_importOutputDebugStringA.get()(texts::kAiNoChildNote.c_str());
         return 0;  // AX (the upper half is the API's EAX; the caller tests AX)
     }
     return ExecuteAtHandler(child);
+}
+
+// Purpose: The build agent's part: passes the request on to its house
+// request (logs "no child note found" if there is none).
+std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_Execute(ai::DoBuildHouseAgent* self, void* /*edx*/, BlackBoardNote* note) {
+    return self->DoBuildHouseAgent::Execute(note);
 }
 
 #if S3RE_WITH_TESTS
@@ -444,12 +456,13 @@ struct ExecuteCall {
 };
 
 struct Executes {
-    ExecuteFn ground, house, build;
+    test::AnyFunction ground, house, build;
 };
 
 void CompareExecutes(test::Context& ctx, const Executes& candidate, int cases) {
-    const Executes original{Original_HOUSE_GROUND_REQUEST_AGENT_Execute, Original_HOUSE_REQUEST_AGENT_Execute,
-                            Original_T_DO_BUILD_HOUSE_AGENT_Execute};
+    const Executes original{test::AnyFunction(Original_HOUSE_GROUND_REQUEST_AGENT_Execute),
+                            test::AnyFunction(Original_HOUSE_REQUEST_AGENT_Execute),
+                            test::AnyFunction(Original_T_DO_BUILD_HOUSE_AGENT_Execute)};
     std::vector<ExecuteCall>* log = nullptr;
     std::uint32_t placeResult = 0, childResult = 0, handlerResult = 0;
     test::CalleeStubs stubs;
@@ -506,14 +519,16 @@ std::uint32_t __fastcall WrongHouseExecute(void* self, void* edx, BlackBoardNote
 }  // namespace
 
 S3RE_TEST(AiRequestExecute_MatchOriginal) {
-    CompareExecutes(ctx, {&HOUSE_GROUND_REQUEST_AGENT_Execute, &HOUSE_REQUEST_AGENT_Execute,
-                          &T_DO_BUILD_HOUSE_AGENT_Execute},
+    CompareExecutes(ctx, {test::AnyFunction(&HOUSE_GROUND_REQUEST_AGENT_Execute),
+                          test::AnyFunction(&HOUSE_REQUEST_AGENT_Execute),
+                          test::AnyFunction(&T_DO_BUILD_HOUSE_AGENT_Execute)},
                     600);
 }
 
 S3RE_TEST(AiRequestExecute_ComparisonDetectsWrongImplementation) {
     test::Context quiet(ctx.name(), 1, /*quiet=*/true);
-    CompareExecutes(quiet, {&HOUSE_GROUND_REQUEST_AGENT_Execute, &WrongHouseExecute, &T_DO_BUILD_HOUSE_AGENT_Execute},
+    CompareExecutes(quiet, {test::AnyFunction(&HOUSE_GROUND_REQUEST_AGENT_Execute), test::AnyFunction(&WrongHouseExecute),
+                            test::AnyFunction(&T_DO_BUILD_HOUSE_AGENT_Execute)},
                     600);
     S3RE_EXPECT(quiet.failures() > 0);
 }

@@ -8,6 +8,7 @@
 #include "game/class_types.h"
 #include "game/enums/buildings.h"
 #include "game/layout.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -82,7 +83,7 @@ static_assert(sizeof(AiPlayerSetup) == 0x180);
 //   T_ECONOMY_AGENT, 9 T_SAFETY_AGENT, 10 CCentrumCheckAgent; 0
 //   LOCAL_WARE_REQUEST_AGENT; 1, 2, 4 the house request / ground request /
 //   do-build-house agents (to confirm). Their word +4 is the kind
-//   (BlackBoardAgent::kind; AI_SetWord4).
+//   (BlackBoardAgent::kind; BLACK_BOARD_AGENT_Init).
 // - BLACK_BOARD_NOTE (vtable 0x65a56c) and its subclasses HOUSE_REQUEST_NOTE,
 //   HOUSE_GROUND_REQUEST_NOTE, LOCAL_WARE_REQUEST_NOTE, T_DO_BUILD_HOUSE_NOTE
 //   are the notes (requests) on the blackboard: up to 300 per computer
@@ -135,7 +136,7 @@ static_assert(sizeof(BlackBoardNote) == 0x1a);
 
 // ---------------------------------------------------------------- BLACK_BOARD_AGENT
 // An agent as the CComputerPlayer sees it: a vtable and its kind (+4, set
-// by AI_SetWord4; the index in ComputerPlayer::agents). The virtual slots
+// by BLACK_BOARD_AGENT_Init; the index in ComputerPlayer::agents). The virtual slots
 // the CComputerPlayer calls (package A3, ai_computer_player.cpp; all
 // thiscall, callee pops) and what they are for (R from the callers, G where
 // marked):
@@ -155,7 +156,7 @@ constexpr std::size_t kExecute = 10;      // (note) carry out a note it took (0x
 }  // namespace agent_slot
 // The agent kinds (ComputerPlayer::agents index, word +4), from the
 // factory AI::CreateAgent 0x56f6d0 (jump table 0x56fa68; each constructor
-// passes its kind to AI_SetWord4).
+// passes its kind to BLACK_BOARD_AGENT_Init).
 enum class AgentKind : std::uint16_t {
     LocalWareRequest = 0,     // LOCAL_WARE_REQUEST_AGENT, 0x57ab50
     HouseGroundRequest = 1,   // HOUSE_GROUND_REQUEST_AGENT, 0x5764f0
@@ -183,27 +184,34 @@ enum class NoteType : std::uint16_t {
 constexpr std::uint16_t kAgentDone = 100;  // AX of kTakeNote / kWorkOnNote that ends the handler loop (one handler per type anyway)
 constexpr std::uint16_t kNoAgent = 0xffff;
 
-struct AgentVirtuals {
-    virtual std::uint32_t DeletingDestructor(std::uint32_t flags) = 0;     // +0x00
-    virtual std::uint32_t DeleteThis() = 0;                                // +0x04
-    virtual std::uint32_t GetNoteTypes(std::uint16_t* types) = 0;          // +0x08 AX: how many it wrote
-    virtual std::uint32_t TakeNote(BlackBoardNote* note) = 0;              // +0x0c
-    virtual std::uint32_t WorkOnNote(BlackBoardNote* note) = 0;            // +0x10
-    virtual std::uint32_t IsBusy() = 0;                                    // +0x14
-    virtual void Unknown6(std::uint32_t a, std::uint32_t b) = 0;           // +0x18 empty in every class
-    virtual std::uint32_t WantsToRun() = 0;                                // +0x1c
-    virtual void Run() = 0;                                                // +0x20
-    virtual std::uint32_t NoteReported(BlackBoardNote* parent, BlackBoardNote* note, std::uint32_t result,
-                                       std::uint32_t value) = 0;           // +0x24
-    virtual std::uint32_t Execute(BlackBoardNote* note) = 0;               // +0x28 AX: whether it succeeded
-};
+// BLACK_BOARD_AGENT: a real C++ virtual class (docs/virtual_classes_plan.md),
+// slots in the original's order (re/classes.json, vtable 0x65a828). It is
+// abstract: slot 2 is `_purecall`. The derived classes have no destructor of
+// their own in the original (all share the deleting destructor 0x56fad0,
+// which calls this one's). Slots whose original leaves something in the
+// upper half of EAX return it as a dword; the callers use AX.
 struct BlackBoardAgent {
-    const void* const* vtable;  // 0x00
-    std::uint16_t kind;         // 0x04
+    S3RE_GAME_HEAP_OPERATORS
+    BlackBoardAgent();                                              // inlined in AI::CreateAgent 0x56f6d0
+    virtual ~BlackBoardAgent() noexcept(false);                     // 0x56fac0; slot 0: 0x56faa0, the derived classes' 0x56fad0
+    virtual void DeleteThis();                                      // slot 1: 0x56faf0
+    virtual std::uint32_t GetNoteTypes(std::uint16_t* types) = 0;   // slot 2: writes the note types it handles; AX: how many
+    virtual std::uint32_t TakeNote(BlackBoardNote* note);           // slot 3: 0x57cdc0
+    virtual std::uint32_t WorkOnNote(BlackBoardNote* note);         // slot 4: 0x57cdc0
+    virtual std::uint32_t IsBusy();                                 // slot 5: 0x55ca80
+    virtual void Unknown6(std::uint32_t a, std::uint32_t b);        // slot 6: 0x45c380, empty in every class
+    virtual std::uint32_t WantsToRun();                             // slot 7: 0x55ca80 (no)
+    virtual void Run();                                             // slot 8: 0x59f200, empty
+    virtual void NoteReported(BlackBoardNote* parent, BlackBoardNote* note, std::uint32_t result,
+                              std::uint32_t value);                 // slot 9: 0x55ca90, empty
+    virtual std::uint32_t Execute(BlackBoardNote* note);            // slot 10: 0x57cdc0; AX: whether it succeeded
+    virtual void Unknown11(std::uint32_t value);                    // slot 11: 0x582530, empty (some classes: 0x55ec00, which only calls it)
+    virtual void Unknown12(std::uint32_t value);                    // slot 12: the same
 
-    AgentVirtuals& Virtual() { return *reinterpret_cast<AgentVirtuals*>(this); }
+    std::uint16_t kind;                                             // 0x04
 };
 static_assert(offsetof(BlackBoardAgent, kind) == 4);
+static_assert(sizeof(BlackBoardAgent) == 6);
 
 // The request notes' own fields, from their init functions (0x57ab20,
 // 0x578760, 0x565470); meanings G: a T_DO_BUILD_HOUSE_NOTE is made with
@@ -234,12 +242,70 @@ struct HouseRequestNote : RequestNote {
 };
 static_assert(offsetof(HouseRequestNote, site) == 0x28);
 
+// The agents that answer notes (kinds 0, 1, 2, 4; 8 bytes, no fields of
+// their own).
+struct LocalWareRequestAgent : BlackBoardAgent {  // kind 0, LOCAL_WARE_REQUEST_AGENT 0x65a7f0
+    LocalWareRequestAgent();
+    std::uint32_t GetNoteTypes(std::uint16_t* types) override;  // 0x57ab60
+    std::uint32_t TakeNote(BlackBoardNote* note) override;      // 0x576510
+    std::uint32_t WorkOnNote(BlackBoardNote* note) override;    // 0x57ab70
+
+    std::uint16_t unk06;
+};
+static_assert(sizeof(LocalWareRequestAgent) == 8);
+
+struct HouseGroundRequestAgent : BlackBoardAgent {  // kind 1, HOUSE_GROUND_REQUEST_AGENT 0x65a7b8
+    HouseGroundRequestAgent();
+    std::uint32_t GetNoteTypes(std::uint16_t* types) override;  // 0x576500
+    std::uint32_t TakeNote(BlackBoardNote* note) override;      // 0x576510
+    std::uint32_t WorkOnNote(BlackBoardNote* note) override;    // 0x576530
+    std::uint32_t Execute(BlackBoardNote* note) override;       // 0x576610
+
+    std::uint16_t unk06;
+};
+static_assert(sizeof(HouseGroundRequestAgent) == 8);
+
+struct HouseRequestAgent : BlackBoardAgent {  // kind 2, HOUSE_REQUEST_AGENT 0x65a780
+    HouseRequestAgent();
+    std::uint32_t GetNoteTypes(std::uint16_t* types) override;  // 0x5787b0
+    std::uint32_t TakeNote(BlackBoardNote* note) override;      // 0x5787c0
+    void NoteReported(BlackBoardNote* parent, BlackBoardNote* note, std::uint32_t result,
+                      std::uint32_t value) override;            // 0x578920
+    std::uint32_t Execute(BlackBoardNote* note) override;       // 0x5789b0
+
+    std::uint16_t unk06;
+};
+static_assert(sizeof(HouseRequestAgent) == 8);
+
+struct DoBuildHouseAgent : BlackBoardAgent {  // kind 4, T_DO_BUILD_HOUSE_AGENT 0x65a710
+    DoBuildHouseAgent();
+    std::uint32_t GetNoteTypes(std::uint16_t* types) override;  // 0x5654c0
+    std::uint32_t TakeNote(BlackBoardNote* note) override;      // 0x5654d0
+    std::uint32_t WorkOnNote(BlackBoardNote* note) override;    // 0x5655c0
+    void NoteReported(BlackBoardNote* parent, BlackBoardNote* note, std::uint32_t result,
+                      std::uint32_t value) override;            // 0x5656a0
+    std::uint32_t Execute(BlackBoardNote* note) override;       // 0x5656e0
+
+    std::uint16_t unk06;
+};
+static_assert(sizeof(DoBuildHouseAgent) == 8);
+
+// The seven agents that run by themselves handle no note types (slot 2:
+// 0x57cdc0) and always want to run (slot 7: 0x57cdd0).
+
 // COMPUTER_PLAYER_AGENT: + its run counter (0x5846a0).
-struct ComputerPlayerAgent : BlackBoardAgent {  // kind 5
+struct ComputerPlayerAgent : BlackBoardAgent {  // kind 5, vtable 0x65a6d8
+    ComputerPlayerAgent();
+    std::uint32_t GetNoteTypes(std::uint16_t* /*types*/) override { return 0; }
+    std::uint32_t WantsToRun() override { return 1; }
+    void Run() override;   // 0x5846a0
+
     std::uint16_t unk06;
     std::uint16_t runs;    // 0x08 runs since the last small tower request
+    std::uint8_t unk0a[6];
 };
 static_assert(offsetof(ComputerPlayerAgent, runs) == 8);
+static_assert(sizeof(ComputerPlayerAgent) == 16);
 
 // ---------------------------------------------------------------- CComputerPlayer
 // One per computer player (20 pointers at CLogicThread+0x350; constructor
@@ -346,7 +412,12 @@ static_assert(sizeof(ComputerPlayer) == 0x780);
 // ---------------------------------------------------------------- expand / map worker agents
 // GLOBAL_EXPAND_EMPIRE_AGENT (kind 3, 12 bytes; constructor 0x56cd00 clears
 // +8; ai_expand_empire_agent.cpp).
-struct ExpandEmpireAgent : BlackBoardAgent {  // kind 3
+struct ExpandEmpireAgent : BlackBoardAgent {  // kind 3, vtable 0x65a748
+    ExpandEmpireAgent();
+    std::uint32_t GetNoteTypes(std::uint16_t* /*types*/) override { return 0; }
+    std::uint32_t WantsToRun() override { return 1; }
+    void Run() override;  // 0x56cd20
+
     std::uint16_t unk06;
     std::uint32_t military_cursor;  // 0x08 the garrisoned military building it expanded from last (Run 0x56cd20)
 };
@@ -355,7 +426,12 @@ static_assert(sizeof(ExpandEmpireAgent) == 12);
 
 // T_MAP_WORKER_AGENT (kind 6, 20 bytes; constructor 0x57cda0 clears
 // +0x08..+0x11; ai_map_worker_agent.cpp).
-struct MapWorkerAgent : BlackBoardAgent {  // kind 6
+struct MapWorkerAgent : BlackBoardAgent {  // kind 6, vtable 0x65a6a0
+    MapWorkerAgent();
+    std::uint32_t GetNoteTypes(std::uint16_t* /*types*/) override { return 0; }
+    std::uint32_t WantsToRun() override { return 1; }
+    void Run() override;  // 0x57cde0
+
     std::uint16_t unk06;
     std::uint8_t run_count;            // 0x08 Run 0x57cde0 works every 14th run
     std::uint8_t unk09[5];
@@ -447,6 +523,12 @@ constexpr std::size_t kOrderedCandidates = kBuildingTypeCount;
 // ai_economy_conditions.cpp) that asks for the type with a priority
 // through AI::RecordBestCandidate (0x58ec50).
 struct EconomyAgent : BlackBoardAgent {  // kind 8
+    EconomyAgent();
+    std::uint32_t GetNoteTypes(std::uint16_t* /*types*/) override { return 0; }
+    std::uint32_t WantsToRun() override { return 1; }
+    void Run() override;  // 0x567890
+    void Unknown11(std::uint32_t value) override;  // 0x567870
+
     std::uint16_t unk06;
     std::int32_t race;                  // 0x08 Race of g_aiPlayerNumber (Player::race)
     std::uint16_t area;                 // 0x0c the node's key (ComputerPlayer::data_key): an economy area
@@ -513,12 +595,9 @@ struct EconomyAgent : BlackBoardAgent {  // kind 8
     // <generated methods: python tools/class_methods.py gen>
     void AdjustSoldierShares();
     void ConsiderBuildings();
-    std::uint32_t Construct();
     void DemolishSurplusResidence();
     void PromoteSoldiers();
-    void Run();
     void UpdateMaterialShortages();
-    std::uint32_t vf11(std::uint32_t arg);
     // </generated methods>
 };
 static_assert(offsetof(EconomyAgent, race) == 0x08);
@@ -543,6 +622,11 @@ static_assert(sizeof(EconomyAgent) == 0xa0);
 // The safety agent (kind 9; vtable 0x65a5f8, constructor 0x586830 clears the
 // five dwords from +8; ai_safety_agent.cpp).
 struct SafetyAgent : BlackBoardAgent {  // kind 9
+    SafetyAgent();
+    std::uint32_t GetNoteTypes(std::uint16_t* /*types*/) override { return 0; }
+    std::uint32_t WantsToRun() override { return 1; }
+    void Run() override;  // 0x586850
+
     std::uint16_t unk06;
     std::uint16_t run_count;   // 0x08 runs since the last check (Run 0x586850)
     std::uint16_t cell_x;      // 0x0a the grid cell checked last (CheckNextGridCell 0x5868a0)
@@ -918,7 +1002,12 @@ static_assert(sizeof(AiToolAndWorker) == 4);
 // ---------------------------------------------------------------- T_ATTACK_AGENT
 // The attack agent (kind 7, 16 bytes; the constructor 0x55ebe0 clears +8 and
 // +0xc, meanings unknown).
-struct AttackAgent : BlackBoardAgent {  // kind 7
+struct AttackAgent : BlackBoardAgent {  // kind 7, vtable 0x65a668
+    AttackAgent();
+    std::uint32_t GetNoteTypes(std::uint16_t* /*types*/) override { return 0; }
+    std::uint32_t WantsToRun() override { return 1; }
+    void Run() override;  // 0x55ec10
+
     std::uint16_t unk06;
     std::uint32_t unk08;
     std::uint32_t unk0c;
@@ -1058,7 +1147,12 @@ static_assert(sizeof(AiAreaNode) == 0x744);
 // CCentrumCheckAgent's counters (0x28 bytes; the constructor 0x560dd0 sets
 // +8 to 140 and clears the rest).
 #pragma pack(push, 1)
-struct CentrumCheckAgent : BlackBoardAgent {  // kind 10
+struct CentrumCheckAgent : BlackBoardAgent {  // kind 10, vtable 0x65a5c0
+    CentrumCheckAgent();
+    std::uint32_t GetNoteTypes(std::uint16_t* /*types*/) override { return 0; }
+    std::uint32_t WantsToRun() override { return 1; }
+    void Run() override;  // 0x560e00
+
     std::uint16_t unk06;
     std::uint16_t run_count;         // 0x08 checks every 42nd run
     std::uint16_t unk0a;             // 0x0a counts runs, not read here

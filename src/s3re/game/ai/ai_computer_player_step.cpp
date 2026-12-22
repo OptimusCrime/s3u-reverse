@@ -81,7 +81,7 @@ constexpr std::uint32_t kResourceStart = 1;
 constexpr std::uint32_t kEconomyPeriod = 844;    // timer27c: tools, mine food, basic economy
 constexpr std::uint32_t kEconomyStart = 4;
 constexpr std::uint32_t kNoArea = 0xffffffff;    // area before the first step (Init)
-constexpr std::size_t kRunSlot = 8;              // BlackBoardAgent vtable slot 8 (+0x20): run
+constexpr std::size_t kRunSlot = 8;              // BlackBoardAgent vtable slot 8 (+0x20): Run
 
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 AiLandEvaluation* LandOf(const ComputerPlayer* self) {
@@ -156,7 +156,7 @@ void __fastcall CComputerPlayer_Step(ComputerPlayer* self, void* /*edx*/) {
         // 0x55103a: without land a computer player can only fight.
         S3RE_CALL(kSetCurrentPlayer, AI_SetCurrentPlayer)(self);
         BlackBoardAgent* attack = self->agents[Value(AgentKind::Attack)];
-        attack->Virtual().Run();
+        attack->Run();
         return;
     }
     MoveToNextNode(self);
@@ -311,7 +311,9 @@ void CompareStep(test::Context& ctx, StepFn ours, int cases) {
     test::ScopedJump j10(kCheckBasicEconomy, reinterpret_cast<void*>(&RecordBasicEconomy));
     const void* fakeVtable[16] = {};
     fakeVtable[kRunSlot] = reinterpret_cast<const void*>(&RecordAttackRun);
-    BlackBoardAgent attack{fakeVtable, Value(AgentKind::Attack)};
+    msvc6::ObjectBytes<AttackAgent> attack{};
+    msvc6::StoreVtableWord(attack.get(), reinterpret_cast<std::uint32_t>(fakeVtable));
+    attack->kind = Value(AgentKind::Attack);
     int paths[5] = {};  // pending, no land, resources, economy, plain
     for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
         test::Rng& rng = ctx.rng();
@@ -358,7 +360,7 @@ void CompareStep(test::Context& ctx, StepFn ours, int cases) {
             object->timer274 = t274;
             object->timer278 = t278;
             object->timer27c = t27c;
-            object->agents[Value(AgentKind::Attack)] = &attack;
+            object->agents[Value(AgentKind::Attack)] = attack.get();
             auto* node = reinterpret_cast<AiListNode*>(land.lists[index].head->next);
             for (std::uint32_t k = 0; k < current; ++k) {
                 node = reinterpret_cast<AiListNode*>(node->next);

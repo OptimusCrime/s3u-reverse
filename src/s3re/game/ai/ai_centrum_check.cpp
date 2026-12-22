@@ -165,21 +165,17 @@ void __fastcall CCentrumCheckAgent_Run(ai::CentrumCheckAgent* self, void* edx);
 using CentrumRunFn = decltype(&CCentrumCheckAgent_Run);
 S3RE_HOOK(0x00560e00, CCentrumCheckAgent_Run, CentrumRunFn, Original_CCentrumCheckAgent_Run, CCentrumCheckAgent_Run);
 
-// Purpose: Every 42nd run the computer player looks after its resource
-// buildings: woodcutters and stonecutters get new work areas or are torn
-// down when their surroundings are used up, waterworks get new work areas
-// now and then, and mines that hardly find anything are torn down.
-void __fastcall CCentrumCheckAgent_Run(ai::CentrumCheckAgent* self, void* /*edx*/) {
-    ++self->unk0a;
-    ++self->waterworks_steps;
-    ++self->unk0e;
-    ++self->unk10;
-    ++self->forester_steps;
-    ++self->run_count;
-    if (self->run_count < kRunsPerCheck) {
+void CentrumCheckAgent::Run() {
+    ++unk0a;
+    ++waterworks_steps;
+    ++unk0e;
+    ++unk10;
+    ++forester_steps;
+    ++run_count;
+    if (run_count < kRunsPerCheck) {
         return;
     }
-    self->run_count = 0;
+    run_count = 0;
     std::uint32_t error = 0;
     std::uint32_t id = 0;
     // One position for the whole loop, like the original's stack slots: the
@@ -198,15 +194,15 @@ void __fastcall CCentrumCheckAgent_Run(ai::CentrumCheckAgent* self, void* /*edx*
         case Value(B::Woodcutter): CheckCutter(building, id, true, at); break;
         case Value(B::Stonecutter): CheckCutter(building, id, false, at); break;
         case Value(B::Forester):
-            if (++self->forester_steps > kSlowCheckSteps) {
-                self->forester_steps = 0;
+            if (++forester_steps > kSlowCheckSteps) {
+                forester_steps = 0;
             }
             break;
         case Value(B::Waterworks): {
-            if (++self->waterworks_steps <= kSlowCheckSteps) {
+            if (++waterworks_steps <= kSlowCheckSteps) {
                 break;
             }
-            self->waterworks_steps = 0;
+            waterworks_steps = 0;
             if (FindWorkArea(CallAddress(S3RE_CALL(kFindWaterworksWorkArea, AI_FindWaterworksWorkArea)), building, at) == 1) {
                 SendWorkArea(id, at);
             }
@@ -228,6 +224,14 @@ void __fastcall CCentrumCheckAgent_Run(ai::CentrumCheckAgent* self, void* /*edx*
         default: break;
         }
     } while (error == 0);
+}
+
+// Purpose: Every 42nd run the computer player looks after its resource
+// buildings: woodcutters and stonecutters get new work areas or are torn
+// down when their surroundings are used up, waterworks get new work areas
+// now and then, and mines that hardly find anything are torn down.
+void __fastcall CCentrumCheckAgent_Run(ai::CentrumCheckAgent* self, void* /*edx*/) {
+    self->CentrumCheckAgent::Run();
 }
 
 }  // namespace s3re::game
@@ -338,23 +342,24 @@ void CompareCentrum(test::Context& ctx, CentrumRunFn candidate, int cases) {
             record.worker = static_cast<std::uint16_t>(rng.Chance(1, 6) ? 0 : 1 + rng.Below(100));
             record.buildup = static_cast<std::uint8_t>(rng.Chance(5, 6) ? 0 : 1 + rng.Below(200));
         }
-        ai::CentrumCheckAgent agentA{};
-        rng.Fill(&agentA, sizeof(agentA));
-        agentA.run_count = static_cast<std::uint16_t>(rng.Chance(3, 4) ? 41 : rng.Below(0x10000));
-        agentA.waterworks_steps = static_cast<std::uint16_t>(rng.Chance(3, 4) ? 58 + rng.Below(4) : rng.Below(0x10000));
-        agentA.forester_steps = static_cast<std::uint16_t>(rng.Chance(3, 4) ? 58 + rng.Below(4) : rng.Below(0x10000));
-        ai::CentrumCheckAgent agentB = agentA;
+        msvc6::ObjectBytes<CentrumCheckAgent> agentA{};
+        rng.Fill(agentA.get(), sizeof(agentA));
+        agentA->run_count = static_cast<std::uint16_t>(rng.Chance(3, 4) ? 41 : rng.Below(0x10000));
+        agentA->waterworks_steps =
+            static_cast<std::uint16_t>(rng.Chance(3, 4) ? 58 + rng.Below(4) : rng.Below(0x10000));
+        agentA->forester_steps = static_cast<std::uint16_t>(rng.Chance(3, 4) ? 58 + rng.Below(4) : rng.Below(0x10000));
+        msvc6::ObjectBytes<CentrumCheckAgent> agentB = agentA;
         std::vector<CentrumCall> logA, logB;
         log = &logA;
         answerIndex = 0;
-        Original_CCentrumCheckAgent_Run(&agentA, nullptr);
+        Original_CCentrumCheckAgent_Run(agentA.get(), nullptr);
         log = &logB;
         answerIndex = 0;
-        candidate(&agentB, nullptr);
+        candidate(agentB.get(), nullptr);
         stubs.Take();
         checks += logA.empty() ? 0 : 1;
         bool same = S3RE_EXPECT(logA == logB);
-        same &= S3RE_EXPECT_MEM_EQ(&agentA, &agentB, sizeof(agentA));
+        same &= S3RE_EXPECT_MEM_EQ(agentA.get(), agentB.get(), sizeof(agentA));
         if (!same) {
             ctx.Fail(__FILE__, __LINE__, "  case %d (%u vs %u calls)", i, static_cast<unsigned>(logA.size()),
                      static_cast<unsigned>(logB.size()));

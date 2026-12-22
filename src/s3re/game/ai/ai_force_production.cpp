@@ -219,7 +219,7 @@ std::uint32_t __fastcall AI_EnsureGoodsSupply(const std::uint8_t* goods, const s
                                               const std::uint16_t* area);
 void __fastcall AI_OrderMissingTools(const std::uint16_t* player, const std::uint16_t* area);
 std::uint32_t __fastcall LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool(void* self, void* edx, RequestNote* note);
-std::uint32_t __fastcall LOCAL_WARE_REQUEST_AGENT_WorkOnNote(void* self, void* edx, RequestNote* note);
+std::uint32_t __fastcall LOCAL_WARE_REQUEST_AGENT_WorkOnNote(ai::LocalWareRequestAgent* self, void* edx, RequestNote* note);
 
 using ForceProductionFn = decltype(&COMP_ForceProduction);
 S3RE_HOOK(0x00572fc0, COMP_ForceProduction, ForceProductionFn, Original_COMP_ForceProduction, COMP_ForceProduction);
@@ -505,15 +505,20 @@ std::uint32_t __fastcall LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool(void* /*self
     return 0;
 }
 
+std::uint32_t LocalWareRequestAgent::WorkOnNote(BlackBoardNote* wareRequest) {
+    auto* const note = static_cast<RequestNote*>(wareRequest);
+    S3RE_CALL(kDeactivateNoteOf, CComputerPlayer_DeactivateNoteOf)(g_aiPlayer, nullptr, note);
+    note->SetFlags(kNoteFlagWorkedOn);
+    const std::uint32_t found = S3RE_CALL(kCheckWorkerOrTool, LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool)(this, nullptr, note);
+    note->ReportToRequester(found != 0 ? kToolFound : 0, 0);
+    return kWorkOnNoteResult;
+}
+
 // Purpose: The LOCAL_WARE_REQUEST_AGENT's turn on its note: takes the note
 // off the active list and reports to whoever asked whether the building's
 // worker can start (100) or not (0).
-std::uint32_t __fastcall LOCAL_WARE_REQUEST_AGENT_WorkOnNote(void* self, void* /*edx*/, RequestNote* note) {
-    S3RE_CALL(kDeactivateNoteOf, CComputerPlayer_DeactivateNoteOf)(g_aiPlayer, nullptr, note);
-    note->SetFlags(kNoteFlagWorkedOn);
-    const std::uint32_t found = S3RE_CALL(kCheckWorkerOrTool, LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool)(self, nullptr, note);
-    note->ReportToRequester(found != 0 ? kToolFound : 0, 0);
-    return kWorkOnNoteResult;
+std::uint32_t __fastcall LOCAL_WARE_REQUEST_AGENT_WorkOnNote(ai::LocalWareRequestAgent* self, void* /*edx*/, RequestNote* note) {
+    return self->LocalWareRequestAgent::WorkOnNote(note);
 }
 
 #if S3RE_WITH_TESTS
@@ -928,7 +933,7 @@ S3RE_TEST(AiForceProduction_ComparisonDetectsWrongImplementation) {
 
 namespace {
 
-using WorkOnNoteFn = NoteCheckFn;
+using WorkOnNoteFn = decltype(&LOCAL_WARE_REQUEST_AGENT_WorkOnNote);
 
 struct StubCall {
     std::uint32_t callee;
@@ -972,7 +977,7 @@ void CompareWorkOnNote(test::Context& ctx, WorkOnNoteFn candidate, int cases) {
     for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
         test::Rng& rng = ctx.rng();
         g_aiPlayer = reinterpret_cast<ComputerPlayer*>(rng.Next32());
-        auto* self = reinterpret_cast<void*>(rng.Next32());
+        auto* self = reinterpret_cast<ai::LocalWareRequestAgent*>(rng.Next32());
         auto* note = reinterpret_cast<RequestNote*>(rng.Next32());
         checkResult = rng.Chance(1, 2) ? 0 : rng.Chance(1, 2) ? 1 : rng.Next32();
         reportResult = rng.Next32();
@@ -990,7 +995,7 @@ void CompareWorkOnNote(test::Context& ctx, WorkOnNoteFn candidate, int cases) {
     }
 }
 
-std::uint32_t __fastcall WrongWorkOnNote(void* self, void* edx, RequestNote* note) {
+std::uint32_t __fastcall WrongWorkOnNote(ai::LocalWareRequestAgent* self, void* edx, RequestNote* note) {
     // Wrong: reports 1 instead of 100.
     S3RE_CALL(kDeactivateNoteOf, CComputerPlayer_DeactivateNoteOf)(g_aiPlayer, nullptr, note);
     S3RE_CALL(kSetFlags, BLACK_BOARD_NOTE_SetFlags)(reinterpret_cast<s3re::game::ai::BlackBoardNote*>(note), nullptr, kNoteFlagWorkedOn);

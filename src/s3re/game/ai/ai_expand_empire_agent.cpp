@@ -392,10 +392,7 @@ using ExpandOrdersFn = decltype(&GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders);
 S3RE_HOOK(0x0056cd90, GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders, ExpandOrdersFn,
           Original_GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders, GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders);
 
-// Purpose: When the computer player has taken a small tower for building,
-// the expand agent picks its next garrisoned military building and looks
-// for a place to expand beyond that building's territory.
-void __fastcall GLOBAL_EXPAND_EMPIRE_AGENT_Run(ExpandEmpireAgent* self, void* /*edx*/) {
+void ExpandEmpireAgent::Run() {
     AiPlayerData* data = g_aiPlayerData;
     AiCandidate& tower = data->best[kOrderedCandidates + Value(BuildingType::SmallTower)];
     if (tower.score == 0) {
@@ -403,8 +400,8 @@ void __fastcall GLOBAL_EXPAND_EMPIRE_AGENT_Run(ExpandEmpireAgent* self, void* /*
     }
     tower.score = 0;
     const std::uint32_t id =
-        S3RE_CALL(kNextGarrisonedMilitaryBuilding, AI_NextGarrisonedMilitaryBuilding)(self->military_cursor, g_aiPlayerNumber) & 0xffff;
-    self->military_cursor = id;
+        S3RE_CALL(kNextGarrisonedMilitaryBuilding, AI_NextGarrisonedMilitaryBuilding)(military_cursor, g_aiPlayerNumber) & 0xffff;
+    military_cursor = id;
     if (id == kNone) {
         return;
     }
@@ -412,7 +409,15 @@ void __fastcall GLOBAL_EXPAND_EMPIRE_AGENT_Run(ExpandEmpireAgent* self, void* /*
     const layout::Building* building = S3RE_CALL(kBuildingIfUsed, AI_BuildingIfUsed_58e1c0)(id);
     const std::uint16_t type = building->art;
     const std::uint32_t radius = S3RE_CALL(kTerritoryRadius, AI_TerritoryRadius)(&type);
-    S3RE_CALL(kMakeBuildOrders, GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders)(self, nullptr, building->x, building->y, radius);
+    S3RE_CALL(kMakeBuildOrders, GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders)(this, nullptr, building->x, building->y,
+                                                                            radius);
+}
+
+// Purpose: When the computer player has taken a small tower for building,
+// the expand agent picks its next garrisoned military building and looks
+// for a place to expand beyond that building's territory.
+void __fastcall GLOBAL_EXPAND_EMPIRE_AGENT_Run(ExpandEmpireAgent* self, void* /*edx*/) {
+    self->ExpandEmpireAgent::Run();
 }
 
 // Purpose: The expand agent's decision where to put a small tower beyond a
@@ -645,15 +650,15 @@ void CompareMakeBuildOrders(test::Context& ctx, ExpandOrdersFn candidate, int ca
         std::uint16_t randomState[3];
         std::memcpy(randomState, scene.world()->random_state, sizeof(randomState));
         std::vector<NoteRecord> notesA, notesB;
-        ExpandEmpireAgent agent{};
+        msvc6::ObjectBytes<ExpandEmpireAgent> agent{};
         log = &notesA;
-        Original_GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(&agent, nullptr, x, y, radius);
+        Original_GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(agent.get(), nullptr, x, y, radius);
         const std::vector<DebugLogCall> logA = recorder.Take();
         std::uint16_t stateA[3];
         std::memcpy(stateA, scene.world()->random_state, sizeof(stateA));
         std::memcpy(scene.world()->random_state, randomState, sizeof(randomState));
         log = &notesB;
-        candidate(&agent, nullptr, x, y, radius);
+        candidate(agent.get(), nullptr, x, y, radius);
         const std::vector<DebugLogCall> logB = recorder.Take();
         stubs.Take();
         ordered += notesA.empty() ? 0 : 1;
@@ -716,16 +721,16 @@ void CompareRun(test::Context& ctx, ExpandRunFn candidate, int cases) {
         g_aiPlayerNumber = static_cast<std::uint8_t>(rng.Below(20));
         rng.Fill(&building, sizeof(building));
         building.art = static_cast<std::uint8_t>(rng.Chance(3, 4) ? 15 + rng.Below(4) : rng.Below(60));
-        ExpandEmpireAgent agentA{}, agentB{};
-        rng.Fill(&agentA, sizeof(agentA));
+        msvc6::ObjectBytes<ExpandEmpireAgent> agentA{}, agentB{};
+        rng.Fill(agentA.get(), sizeof(agentA));
         agentB = agentA;
         answerIndex = 0;
         g_aiPlayerData = reinterpret_cast<AiPlayerData*>(dataA.data());
-        Original_GLOBAL_EXPAND_EMPIRE_AGENT_Run(&agentA, nullptr);
+        Original_GLOBAL_EXPAND_EMPIRE_AGENT_Run(agentA.get(), nullptr);
         std::vector<test::StubCall> callsA = stubs.Take();
         answerIndex = 0;
         g_aiPlayerData = reinterpret_cast<AiPlayerData*>(dataB.data());
-        candidate(&agentB, nullptr);
+        candidate(agentB.get(), nullptr);
         std::vector<test::StubCall> callsB = stubs.Take();
         // The original passes the ids and coordinates in registers or
         // pushes whose upper halves are leftovers (the callees read words):
@@ -741,9 +746,9 @@ void CompareRun(test::Context& ctx, ExpandRunFn candidate, int cases) {
                 }
             }
         };
-        normalize(callsA, &agentA);
-        normalize(callsB, &agentB);
-        bool same = S3RE_EXPECT_MEM_EQ(&agentA, &agentB, sizeof(agentA));
+        normalize(callsA, agentA.get());
+        normalize(callsB, agentB.get());
+        bool same = S3RE_EXPECT_MEM_EQ(agentA.get(), agentB.get(), sizeof(agentA));
         same &= S3RE_EXPECT_MEM_EQ(dataA.data(), dataB.data(), dataA.size());
         same &= S3RE_EXPECT(callsA == callsB);
         if (!same) {

@@ -136,27 +136,27 @@ void CompareShares(test::Context& ctx, AdjustFn candidate, int cases) {
         auto* data = reinterpret_cast<AiPlayerData*>(dataA.data());
         data->share_stage = static_cast<std::uint8_t>(rng.Chance(1, 4) ? kNoStage : rng.Below(5));
         dataB = dataA;
-        EconomyAgent agentA{};
-        rng.Fill(&agentA, sizeof(agentA));
+        msvc6::ObjectBytes<EconomyAgent> agentA{};
+        rng.Fill(agentA.get(), sizeof(agentA));
         const std::uint16_t thresholds[] = {39, 40, 41, 99, 100, 101, 249, 250, 251};
-        agentA.population = rng.Chance(1, 2) ? thresholds[rng.Below(9)] : static_cast<std::uint16_t>(rng.Below(400));
-        agentA.area = static_cast<std::uint16_t>(rng.Below(4096));
-        for (std::uint8_t& share : g_aiWorld.get()->areas[agentA.area].settings_extra) {
+        agentA->population = rng.Chance(1, 2) ? thresholds[rng.Below(9)] : static_cast<std::uint16_t>(rng.Below(400));
+        agentA->area = static_cast<std::uint16_t>(rng.Below(4096));
+        for (std::uint8_t& share : g_aiWorld.get()->areas[agentA->area].settings_extra) {
             share = static_cast<std::uint8_t>(rng.Chance(1, 3) ? rng.Below(256) : rng.Below(60));
         }
-        EconomyAgent agentB = agentA;
+        msvc6::ObjectBytes<EconomyAgent> agentB = agentA;
         std::vector<ShareCall> logA, logB;
         log = &logA;
         g_aiPlayerData = reinterpret_cast<AiPlayerData*>(dataA.data());
-        Original_T_ECONOMY_AGENT_AdjustSoldierShares(&agentA, nullptr);
+        Original_T_ECONOMY_AGENT_AdjustSoldierShares(agentA.get(), nullptr);
         log = &logB;
         g_aiPlayerData = reinterpret_cast<AiPlayerData*>(dataB.data());
-        candidate(&agentB, nullptr);
+        candidate(agentB.get(), nullptr);
         stubs.Take();
         sent += logA.empty() ? 0 : 1;
         bool same = S3RE_EXPECT(logA == logB);
         same &= S3RE_EXPECT_MEM_EQ(dataA.data(), dataB.data(), dataA.size());
-        same &= S3RE_EXPECT_MEM_EQ(&agentA, &agentB, sizeof(agentA));
+        same &= S3RE_EXPECT_MEM_EQ(agentA.get(), agentB.get(), sizeof(agentA));
         if (!same) {
             ctx.Fail(__FILE__, __LINE__, "  case %d (%u vs %u commands)", i, static_cast<unsigned>(logA.size()),
                      static_cast<unsigned>(logB.size()));

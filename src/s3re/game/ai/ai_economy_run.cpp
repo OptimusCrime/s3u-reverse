@@ -114,24 +114,28 @@ S3RE_HOOK(0x00567890, T_ECONOMY_AGENT_Run, decltype(&T_ECONOMY_AGENT_Run), Origi
 S3RE_HOOK(0x0056aa60, T_ECONOMY_AGENT_UpdateMaterialShortages, decltype(&T_ECONOMY_AGENT_UpdateMaterialShortages),
           Original_T_ECONOMY_AGENT_UpdateMaterialShortages, T_ECONOMY_AGENT_UpdateMaterialShortages);
 
+void EconomyAgent::Run() {
+    area = static_cast<std::uint16_t>(g_aiPlayer.get()->area);
+    race = PlayerRace(g_aiPlayerNumber);
+    S3RE_CALL(kTakeAreaSnapshot, T_ECONOMY_AGENT_TakeAreaSnapshot)(this, nullptr);
+    ConsiderBuildings();
+    ++run_count;
+    if (static_cast<std::int32_t>(run_count) <= static_cast<std::int32_t>(g_aiPlayerNumber + kRunsBetweenActions)) {
+        return;
+    }
+    run_count = 0;
+    DemolishSurplusResidence();
+    PromoteSoldiers();
+    AdjustSoldierShares();
+    UpdateMaterialShortages();
+}
+
 // Purpose: One turn of a computer player's economy agent: takes stock of the
 // current economy area and decides what to build; every few turns also
 // tears down surplus residences, promotes soldiers, adjusts the weapon split
 // and handles wood and stone emergencies.
 void __fastcall T_ECONOMY_AGENT_Run(EconomyAgent* self, void* /*edx*/) {
-    self->area = static_cast<std::uint16_t>(g_aiPlayer.get()->area);
-    self->race = PlayerRace(g_aiPlayerNumber);
-    S3RE_CALL(kTakeAreaSnapshot, T_ECONOMY_AGENT_TakeAreaSnapshot)(self, nullptr);
-    self->ConsiderBuildings();
-    ++self->run_count;
-    if (static_cast<std::int32_t>(self->run_count) <= static_cast<std::int32_t>(g_aiPlayerNumber + kRunsBetweenActions)) {
-        return;
-    }
-    self->run_count = 0;
-    self->DemolishSurplusResidence();
-    self->PromoteSoldiers();
-    self->AdjustSoldierShares();
-    self->UpdateMaterialShortages();
+    self->EconomyAgent::Run();
 }
 
 // Purpose: Starts or ends a computer player's wood and stone emergencies in
@@ -227,30 +231,30 @@ void CompareRun(test::Context& ctx, AgentStepFn run, AgentStepFn shortages, int 
         data->short_of_wood = rng.Chance(1, 2) ? 0 : rng.Next32() | 1;
         data->short_of_stone = rng.Chance(1, 2) ? 0 : rng.Next32() | 1;
         dataB = dataA;
-        EconomyAgent agentA{};
-        rng.Fill(&agentA, sizeof(agentA));
-        agentA.race = static_cast<std::int32_t>(rng.Chance(1, 10) ? rng.Below(40) : rng.Below(4));
-        agentA.run_count = static_cast<std::uint16_t>(rng.Chance(3, 4) ? g_aiPlayerNumber + 13 + rng.Below(4)
-                                                                        : rng.Next32());
-        agentA.boards = static_cast<std::uint16_t>(rng.Chance(3, 4) ? rng.Below(40) : rng.Next32());
-        agentA.stones = static_cast<std::uint16_t>(rng.Chance(3, 4) ? rng.Below(40) : rng.Next32());
-        EconomyAgent agentB = agentA;
+        msvc6::ObjectBytes<EconomyAgent> agentA{};
+        rng.Fill(agentA.get(), sizeof(agentA));
+        agentA->race = static_cast<std::int32_t>(rng.Chance(1, 10) ? rng.Below(40) : rng.Below(4));
+        agentA->run_count =
+            static_cast<std::uint16_t>(rng.Chance(3, 4) ? g_aiPlayerNumber + 13 + rng.Below(4) : rng.Next32());
+        agentA->boards = static_cast<std::uint16_t>(rng.Chance(3, 4) ? rng.Below(40) : rng.Next32());
+        agentA->stones = static_cast<std::uint16_t>(rng.Chance(3, 4) ? rng.Below(40) : rng.Next32());
+        msvc6::ObjectBytes<EconomyAgent> agentB = agentA;
 
         std::vector<RunCall> logA, logB;
         g_runLog = &logA;
-        g_runAgent = &agentA;
+        g_runAgent = agentA.get();
         g_aiPlayerData = reinterpret_cast<AiPlayerData*>(dataA.data());
-        (runCase ? Original_T_ECONOMY_AGENT_Run : Original_T_ECONOMY_AGENT_UpdateMaterialShortages)(&agentA, nullptr);
+        (runCase ? Original_T_ECONOMY_AGENT_Run : Original_T_ECONOMY_AGENT_UpdateMaterialShortages)(agentA.get(), nullptr);
         g_runLog = &logB;
-        g_runAgent = &agentB;
+        g_runAgent = agentB.get();
         g_aiPlayerData = reinterpret_cast<AiPlayerData*>(dataB.data());
-        (runCase ? run : shortages)(&agentB, nullptr);
+        (runCase ? run : shortages)(agentB.get(), nullptr);
         stubs.Take();
         for (const RunCall& call : logA) {
             emergencies += call.callee == kEmergencyWood || call.callee == kEmergencyStone ? 1 : 0;
         }
         bool same = S3RE_EXPECT(logA == logB);
-        same &= S3RE_EXPECT_MEM_EQ(&agentA, &agentB, sizeof(agentA));
+        same &= S3RE_EXPECT_MEM_EQ(agentA.get(), agentB.get(), sizeof(agentA));
         same &= S3RE_EXPECT_MEM_EQ(dataA.data(), dataB.data(), dataA.size());
         if (!same) {
             ctx.Fail(__FILE__, __LINE__, "  case %d (%s), %u vs %u calls", i, runCase ? "run" : "shortages",

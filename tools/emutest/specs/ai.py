@@ -94,7 +94,7 @@ SPECS += [
          presets=lambda rng, pool, args: [(0x158, 0, 4)] if rng.random() < 0.3 else []),
     Spec("AI_CopySixBytes", 0x0055a420, "fastcall", [one_of(0, WORLD_BASE + SCRATCH), scratch(1)],
          eax_mask=0),
-    Spec("AI_SetWord4", 0x0055ca60, "thiscall", [anything], eax_mask=0),
+    Spec("BLACK_BOARD_AGENT_Init", 0x0055ca60, "thiscall", [anything], eax_mask=0),
 ]
 
 # -- final round s3: computer-player and shared empty virtual functions
@@ -106,7 +106,7 @@ AI_CONSTANT_SLOTS = (
     ("BLACK_BOARD_AGENT_IsBusy", 0x0055ca80, 0),
     ("BLACK_BOARD_AGENT_NoteReported", 0x0055ca90, 4),
     ("BLACK_BOARD_AGENT_DefaultNoteSlot", 0x0057cdc0, 1),
-    ("AI_sub_57cdd0", 0x0057cdd0, 0),
+    ("BLACK_BOARD_AGENT_AlwaysWantsToRun", 0x0057cdd0, 0),
     ("NoOp_ret4", 0x00582530, 1),
     ("NoOp", 0x0059f200, 0),
 )
@@ -460,13 +460,13 @@ SPECS += [
     Spec("AI_UninitializedCopyPtrs", 0x0055bff0, "stdcall", [COPY_RANGE.first, COPY_RANGE.last, COPY_RANGE.dest]),
     Spec("AI_CEvaLand_SumAllCells", 0x005546c0, "thiscall", [], presets=grid_world_or_empty, max_cases=500, eax_mask=0),
     # The agent constructors: EAX is not used (the factory 0x56f6d0 returns the object).
-    Spec("GLOBAL_EXPAND_EMPIRE_AGENT_Construct", 0x0056cd00, "thiscall", [], eax_mask=0),
-    Spec("COMPUTER_PLAYER_AGENT_Construct", 0x00584680, "thiscall", [], eax_mask=0),
-    Spec("T_MAP_WORKER_AGENT_Construct", 0x0057cda0, "thiscall", [], eax_mask=0),
-    Spec("T_ATTACK_AGENT_Construct", 0x0055ebe0, "thiscall", [], eax_mask=0),
-    Spec("T_ECONOMY_AGENT_Construct", 0x00567850, "thiscall", [], eax_mask=0),
-    Spec("T_SAFETY_AGENT_Construct", 0x00586830, "thiscall", [], eax_mask=0),
-    Spec("CCentrumCheckAgent_Construct", 0x00560dd0, "thiscall", [], eax_mask=0),
+    Spec("GLOBAL_EXPAND_EMPIRE_AGENT_Init", 0x0056cd00, "thiscall", [], eax_mask=0),
+    Spec("COMPUTER_PLAYER_AGENT_Init", 0x00584680, "thiscall", [], eax_mask=0),
+    Spec("T_MAP_WORKER_AGENT_Init", 0x0057cda0, "thiscall", [], eax_mask=0),
+    Spec("T_ATTACK_AGENT_Init", 0x0055ebe0, "thiscall", [], eax_mask=0),
+    Spec("T_ECONOMY_AGENT_Init", 0x00567850, "thiscall", [], eax_mask=0),
+    Spec("T_SAFETY_AGENT_Init", 0x00586830, "thiscall", [], eax_mask=0),
+    Spec("CCentrumCheckAgent_Init", 0x00560dd0, "thiscall", [], eax_mask=0),
     Spec("std_multimap_end_580220", 0x00580220, "thiscall", [scratch(0)]),
     Spec("std_multimap_empty_580230", 0x00580230, "thiscall", [],
          presets=lambda rng, pool, args: [(0xC, 0, 4)] if rng.random() < 0.4 else []),
@@ -766,10 +766,10 @@ SPECS += [
 # object; its upper half is the caller's). Bit 0 of a deleting destructor's
 # flags frees the object (the emulator's operator delete, compared).
 SPECS += [
-    Spec("LOCAL_WARE_REQUEST_AGENT_Construct", 0x0057ab50, "thiscall", [], eax_mask=0),
-    Spec("HOUSE_GROUND_REQUEST_AGENT_Construct", 0x005764f0, "thiscall", [], eax_mask=0),
-    Spec("HOUSE_REQUEST_AGENT_Construct", 0x005787a0, "thiscall", [], eax_mask=0),
-    Spec("T_DO_BUILD_HOUSE_AGENT_Construct", 0x005654b0, "thiscall", [], eax_mask=0),
+    Spec("LOCAL_WARE_REQUEST_AGENT_Init", 0x0057ab50, "thiscall", [], eax_mask=0),
+    Spec("HOUSE_GROUND_REQUEST_AGENT_Init", 0x005764f0, "thiscall", [], eax_mask=0),
+    Spec("HOUSE_REQUEST_AGENT_Init", 0x005787a0, "thiscall", [], eax_mask=0),
+    Spec("T_DO_BUILD_HOUSE_AGENT_Init", 0x005654b0, "thiscall", [], eax_mask=0),
     Spec("LOCAL_WARE_REQUEST_NOTE_Init", 0x0057ab20, "thiscall", [anything, anything, anything], eax_mask=0),
     Spec("HOUSE_REQUEST_NOTE_Init", 0x00578760, "thiscall", [anything, anything, anything, anything], eax_mask=0),
     Spec("T_DO_BUILD_HOUSE_NOTE_Init", 0x00565470, "thiscall", [anything, anything, anything, anything], eax_mask=0),
