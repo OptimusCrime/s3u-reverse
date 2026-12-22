@@ -92,6 +92,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/ui_dialog_setters.cpp
+std::uint32_t __fastcall CListBox_ScrollTo(ui::CListBox* self, void*, std::uint32_t line);
 // ui/ui_group_members.cpp
 // ui/ui_list_selection.cpp
 // ui/ui_static_text.cpp
@@ -127,11 +128,8 @@ constexpr std::uint32_t kEmptyListLines = 3;  // the drop list's height without 
 constexpr std::size_t kTextBufferSize = 1024;
 
 
-// The items with their growth step.
-watcom::VectorBase& ItemsOf(ui::CListBox* list) { return reinterpret_cast<watcom::VectorBase&>(list->items); }
-
 String* ItemAt(const watcom::VectorBase& items, std::uint32_t index) {
-    return reinterpret_cast<String*>(items.data) + index;
+    return static_cast<String*>(items.data) + index;
 }
 
 // removeAt's index 0 through the inlined clamp: length - 1 when that is
@@ -147,18 +145,15 @@ void UpdateRange(ui::CListBox* self, std::uint32_t position) {
     if (self->fixed_range == 0) {
         self->range = static_cast<std::int32_t>(self->items.length);
     }
-    CallAt<Thiscall3>(kScrollBarSetRange)(reinterpret_cast<std::uintptr_t>(&self->scroll_bar), nullptr, position,
-                                          static_cast<std::uint32_t>(self->range),
-                                          static_cast<std::uint32_t>(self->visible));
+    self->scroll_bar.SetRange(static_cast<std::int32_t>(position), self->range, self->visible);
 }
 
 // The string vector's operator= (WCValOrderedVector<String>, inlined).
 void AssignItems(watcom::VectorBase& vector, const watcom::VectorBase& source) {
-    const auto at = reinterpret_cast<std::uintptr_t>(&vector);
-    if (CallAt(kStringVectorResize)(at, nullptr, 0) != 0 && vector.length > 0) {
+    if (S3RE_CALL(kStringVectorResize, watcom::StringVector_Resize)(&vector, nullptr, 0) != 0 && vector.length > 0) {
         vector.length = 0;
     }
-    CallAt(kStringVectorCopy)(at, nullptr, Address(&source));
+    S3RE_CALL(kStringVectorCopy, watcom::StringVector_BaseCopy)(&vector, nullptr, &source);
     vector.grow = source.grow;
     vector.length = vector.data != 0 ? source.length : 0;
 }
@@ -203,7 +198,7 @@ using Set2Fn = std::uint32_t(__fastcall*)(s3re::game::ui::CProgressBar* self, vo
 // Purpose: Replaces a list box's items (map lists, player lists), dropping
 // the oldest beyond its maximum; clears the selection.
 void __fastcall CListBox_SetItems(ui::CListBox* self, void*, const s3re::watcom::VectorBase* items) {
-    watcom::VectorBase& own = ItemsOf(self);
+    watcom::VectorBase& own = self->items;
     self->selection = static_cast<std::int32_t>(kNoSelection);
     if (&own != items) {
         AssignItems(own, *items);
@@ -211,7 +206,8 @@ void __fastcall CListBox_SetItems(ui::CListBox* self, void*, const s3re::watcom:
     if (self->max_items != kNoMaximum) {
         while (own.length > self->max_items) {
             if (own.length != 0) {
-                CallAt(kStringVectorRemoveAt)(reinterpret_cast<std::uintptr_t>(&own), nullptr, FirstIndex(own.length));
+                S3RE_CALL(kStringVectorRemoveAt, watcom::StringVector_RemoveAt)(
+                    &own, nullptr, static_cast<std::int32_t>(FirstIndex(own.length)));
             }
         }
     }
@@ -227,7 +223,7 @@ void __fastcall CListBox_AddItem(ui::CListBox* self, void*, const s3re::msvc6::S
         &self->items, nullptr, static_cast<std::uint32_t>(index), item);
     const std::uint32_t maximum = self->max_items;
     if (maximum != kNoMaximum && self->items.length > maximum) {
-        RemoveFirstItem(ItemsOf(self));
+        RemoveFirstItem(self->items);
         --index;
     }
     UpdateRange(self, static_cast<std::uint32_t>(self->first_visible));
@@ -239,8 +235,8 @@ void __fastcall CListBox_AddItem(ui::CListBox* self, void*, const s3re::msvc6::S
             const std::int32_t margin = page > kScrollMargin ? kScrollMargin : page;
             const auto target =
                 static_cast<std::int32_t>(static_cast<std::uint32_t>(index) - static_cast<std::uint32_t>(margin));
-            CallAt(kListBoxScrollTo)(reinterpret_cast<std::uintptr_t>(self), nullptr,
-                                     target < 0 ? 0u : static_cast<std::uint32_t>(target));
+            S3RE_CALL(kListBoxScrollTo, CListBox_ScrollTo)(self, nullptr,
+                                                           target < 0 ? 0u : static_cast<std::uint32_t>(target));
         }
     }
     self->UpdateLayout();
@@ -252,7 +248,8 @@ void __fastcall CDropdown_SetSelection(CDropdown* self, void*, std::uint32_t ind
     self->list.SetSelection(index, 1);
     const std::uint32_t selection = self->list.GetSelection();
     auto& items = *self->list.GetItems();
-    const std::uint32_t i = InlineIndex(items, static_cast<std::int32_t>(selection), kStringVectorResize, Resize::kBare);
+    const std::uint32_t i = InlineIndex(items, static_cast<std::int32_t>(selection),
+                                        S3RE_CALL(kStringVectorResize, watcom::StringVector_Resize), Resize::kBare);
     self->edit.SetText(ItemAt(items, i));
 }
 
@@ -267,7 +264,7 @@ void __fastcall CDropdown_SetItems(CDropdown* self, void*, watcom::VectorBase* i
         const std::uint32_t height =
             self->Element()->GetLineHeight(kLineHeightFont);
         self->list_height = static_cast<std::int32_t>(height * count);
-        const std::uint32_t first = InlineIndex(entries, 0, kStringVectorResize, Resize::kBare);
+        const std::uint32_t first = InlineIndex(entries, 0, S3RE_CALL(kStringVectorResize, watcom::StringVector_Resize), Resize::kBare);
         self->edit.SetText(ItemAt(entries, first));
         self->list.SetSelection(0, 1);
         return;

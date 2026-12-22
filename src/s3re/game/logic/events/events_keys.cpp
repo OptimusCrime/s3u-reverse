@@ -32,6 +32,7 @@
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/logic/events/process_events.h"
+#include "game/net/event_file_methods.h"
 
 #include "game/globals.h"
 #include "game/settlers/settler_groups.h"
@@ -45,7 +46,20 @@
 
 #include <cstring>
 
+namespace s3re::replay {
+// tooling/replay/command_log.cpp (the hook on MessageQueue::Push)
+void __fastcall Hooked_MessageQueue_Push(game::MessageQueue* self, void* edx, const void* dwords, std::int32_t count,
+                                         std::int32_t signal);
+}  // namespace s3re::replay
+
 namespace s3re::game {
+// Purpose: Sets the game options' screen layout (F1..F3: the display mode
+// less 1; the code of CEventFile::SetHeaderValue 0x49ded0).
+void __fastcall GameConfig_SetScreenLayout(GameConfig* self, void*, std::uint32_t layout) {
+    self->screen_layout = layout;
+}
+S3RE_FOLDED(0x0049ded0, CEventFile_SetHeaderValue, GameConfig_SetScreenLayout);
+
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __fastcall CLogicThread_ShowMessage(CLogicThread* self, void*, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
 msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
@@ -101,7 +115,7 @@ constexpr std::uint32_t kLineReleaseSemaphore = 299;  // Win32\synchronize.ipp
 constexpr std::uint32_t kWholeString = 0xffffffff;
 
 // Callees by address.
-S3RE_CODE_CONSTANT std::uintptr_t kSetDisplayMode = S3RE_CODE(0x0049ded0, CEventFile_SetHeaderValue);       // Net_sub_49ded0 on g_config (mode - 1) ret 4
+S3RE_CODE_CONSTANT std::uintptr_t kSetDisplayMode = S3RE_CODE(0x0049ded0, GameConfig_SetScreenLayout);       // Net_sub_49ded0 on g_config (mode - 1) ret 4
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;
 constexpr std::uintptr_t kNarrowToWide = 0x0060b840;         // (ECX = out wstring, EDX = text)
 constexpr std::uintptr_t kConcatWcs = 0x00534e50;            // cdecl (out, wstring, wchar text)
@@ -203,7 +217,8 @@ void ChatEnter(Run& run) {
         message[5] = static_cast<std::uint8_t>(chat->len);
         const std::uint16_t* const text = chat->ptr != nullptr ? chat->ptr : g_wstringNullBuffer.get();
         S3RE_CALL(kWcscpy, msvc6::Crt_wcscpy)(reinterpret_cast<std::uint16_t*>(message + 12), text);
-        CallOn<callee::kPushMessage>(thread->toNet, U(message), static_cast<std::uint32_t>(message[2] >> 2), 1);
+        S3RE_CALL(callee::kPushMessage, replay::Hooked_MessageQueue_Push)(thread->toNet, nullptr, message,
+                                                                          message[2] >> 2, 1);
         // 0x5256bd: show it here too.
         WString copy;
         copy.CopyConstruct(chat);
@@ -222,7 +237,7 @@ void SwitchDisplayMode(std::int32_t mode) {
     if (g_logicStartState != 0 || g_displayMode == mode) {
         return;
     }
-    CallOn<kSetDisplayMode>(&g_config.get(), mode - 1);
+    S3RE_CALL(kSetDisplayMode, GameConfig_SetScreenLayout)(&g_config.get(), nullptr, static_cast<std::uint32_t>(mode - 1));
     const auto handle = g_graphicsDataLock.get()->handle.handle;
     if (ReleaseSemaphore(handle, 1, nullptr) == 0) {
         String message;

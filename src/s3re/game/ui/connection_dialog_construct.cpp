@@ -45,6 +45,7 @@
 // Unwinding: funcinfo 0x677950 (89 states, below), conditional on the
 // flags for the element (bit 0) and the texts.
 
+#include "game/ui/connection_dialog_methods.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/dialog_builder.h"
@@ -108,7 +109,7 @@ void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::i
 // graphics/graphics_helpers.cpp
 // net/menu_shared_data.cpp
 // ui/controls.cpp
-std::uintptr_t __fastcall CStaticText_ConstructTextId(s3re::game::ui::CStaticText* self, void*, const RECT* rect,
+ui::CStaticText* __fastcall CStaticText_ConstructTextId(s3re::game::ui::CStaticText* self, void*, const RECT* rect,
                                                       std::uint32_t textId, std::uint32_t font);
 s3re::game::ui::CTextButton* __fastcall CTextButton_Construct(s3re::game::ui::CTextButton* self, void*, const RECT* rect, const msvc6::String* text,
                                                 std::uint32_t toggle, std::uint32_t file, std::uint32_t mostDerived);
@@ -118,7 +119,7 @@ s3re::game::ui::CTextButton* __fastcall CTextButton_Construct(s3re::game::ui::CT
 // ui/ui_edit_setters.cpp
 // ui/ui_group_children.cpp
 // ui/ui_static_text.cpp
-void* __fastcall CStaticText_Construct(s3re::game::ui::CStaticText* self, void*, const RECT* rect, const msvc6::String* text,
+ui::CStaticText* __fastcall CStaticText_Construct(s3re::game::ui::CStaticText* self, void*, const RECT* rect, const msvc6::String* text,
                                        std::uint32_t font);
 // ui/ui_text_control_constructors.cpp
 s3re::game::ui::CEditControl* __fastcall CEditControl_Construct(s3re::game::ui::CEditControl* self, void*, RECT rect, msvc6::String text,
@@ -165,12 +166,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLo
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;    // Win32::ThrowWin32Error
 
 // The functors' members.
-S3RE_CODE_CONSTANT std::uint32_t kOnProviderSelected = S3RE_CODE(0x0047db90, CConnectionDialog_OnProviderSelected);
-S3RE_CODE_CONSTANT std::uint32_t kOnGameSelected = S3RE_CODE(0x0047ecc0, CConnectionDialog_OnGameSelected);
-S3RE_CODE_CONSTANT std::uint32_t kOnIdle = S3RE_CODE(0x0047e270, CConnectionDialog_OnIdle);
-S3RE_CODE_CONSTANT std::uint32_t kOnMember47df70 = S3RE_CODE(0x0047df70, CConnectionDialog_OnSearchGames);
-S3RE_CODE_CONSTANT std::uint32_t kOnMember47efd0 = S3RE_CODE(0x0047efd0, CConnectionDialog_OnNewGame);
-S3RE_CODE_CONSTANT std::uint32_t kOnJoinGame = S3RE_CODE(0x0047f480, CConnectionDialog_OnJoinGame);
 
 constexpr std::size_t kElementVbPtr = 0x04;
 constexpr std::size_t kDialogEnd = offsetof(CConnectionDialog, draw_thread);
@@ -371,9 +366,9 @@ Control* NewTextControl(Context& c, const TextControl& t) {
         c.state = t.state + 4;
         const RECT* rect = c.layout.At(t.x, t.y, t.right, t.bottom);
         if constexpr (kIsButton) {
-            control = reinterpret_cast<Control*>(control->Construct(rect, &c.f.s1c, 0, kButtonStyle, 1));
+            control = control->Construct(rect, &c.f.s1c, 0, kButtonStyle, 1);
         } else {
-            control = reinterpret_cast<Control*>(control->Construct(rect, &c.f.s1c, kFont));
+            control = control->Construct(rect, &c.f.s1c, kFont);
         }
     }
     return control;
@@ -519,12 +514,18 @@ s3re::game::CConnectionDialog* __fastcall CConnectionDialog_Construct(CConnectio
         dialog->game_list = nullptr;
         dialog->player_list = nullptr;
         dialog->status_text = nullptr;
-        dialog->provider_functor.Bind(vtables::kConnectionSelectFunctor, dialog, kOnProviderSelected);
-        dialog->game_functor.Bind(vtables::kConnectionSelectFunctor, dialog, kOnGameSelected);
-        dialog->idle_functor.Bind(vtables::kConnectionElementFunctor, dialog, kOnIdle);
-        dialog->search_functor.Bind(vtables::kConnectionElementFunctor, dialog, kOnMember47df70);
-        dialog->new_game_functor.Bind(vtables::kConnectionElementFunctor, dialog, kOnMember47efd0);
-        dialog->join_functor.Bind(vtables::kConnectionElementFunctor, dialog, kOnJoinGame);
+        ::new (&dialog->provider_functor) ui::CFunctor2<ui::CScreenElement*, std::int32_t, CConnectionDialog>(
+            dialog, S3RE_CALL(0x0047db90, CConnectionDialog_OnProviderSelected));
+        ::new (&dialog->game_functor) ui::CFunctor2<ui::CScreenElement*, std::int32_t, CConnectionDialog>(
+            dialog, S3RE_CALL(0x0047ecc0, CConnectionDialog_OnGameSelected));
+        ::new (&dialog->idle_functor) ui::CFunctor1<ui::CScreenElement*, CConnectionDialog>(
+            dialog, S3RE_CALL(0x0047e270, CConnectionDialog_OnIdle));
+        ::new (&dialog->search_functor) ui::CFunctor1<ui::CScreenElement*, CConnectionDialog>(
+            dialog, S3RE_CALL(0x0047df70, CConnectionDialog_OnSearchGames));
+        ::new (&dialog->new_game_functor) ui::CFunctor1<ui::CScreenElement*, CConnectionDialog>(
+            dialog, S3RE_CALL(0x0047efd0, CConnectionDialog_OnNewGame));
+        ::new (&dialog->join_functor) ui::CFunctor1<ui::CScreenElement*, CConnectionDialog>(
+            dialog, S3RE_CALL(0x0047f480, CConnectionDialog_OnJoinGame));
         S3RE_CALL(kSessionVector, watcom::BareVectorConstructor_499690)(&dialog->sessions, nullptr, kSessionCapacity);
         dialog->sessions.length = 0;
         dialog->sessions.grow = kSessionGrow;
@@ -568,8 +569,7 @@ s3re::game::CConnectionDialog* __fastcall CConnectionDialog_Construct(CConnectio
                 BuildText(c, 0x90010, false, 75, &f.s3c, &f.s2c, true);
                 flags = flags | kBit;
                 state = 79;
-                text = reinterpret_cast<CStaticText*>(
-                    text->Construct(c.layout.At(32, 123, 98, 129), &f.s1c, kFont));
+                text = text->Construct(c.layout.At(32, 123, 98, 129), &f.s1c, kFont);
             }
             dialog->status_text = text;
             state = 4;

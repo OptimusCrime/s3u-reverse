@@ -16,6 +16,8 @@
 
 #include "game/call.h"
 #include "game/logic/logic_thread_layout.h"
+#include "game/logic/message_queue.h"
+#include "game/replacements.h"
 #include "game/world.h"
 
 #include <cstddef>
@@ -73,20 +75,7 @@ struct Run {
 };
 
 // ---------------------------------------------------------------- callees
-// Calls of S3.EXE functions through their addresses (thiscall: ECX = the
-// world or the thread; our verified replacements run behind the hooks, and
-// the tests can stub them).
-template <S3RE_CODE_PARAM Address, typename... Args>
-std::uint32_t Call(CGameData* world, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(CGameData*, void*, decltype(static_cast<std::uint32_t>(args))...);
-    return reinterpret_cast<Fn>(Address)(world, nullptr, static_cast<std::uint32_t>(args)...);
-}
-template <S3RE_CODE_PARAM Address, typename... Args>
-std::uint32_t CallThread(CLogicThread* thread, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(CLogicThread*, void*, decltype(static_cast<std::uint32_t>(args))...);
-    return reinterpret_cast<Fn>(Address)(thread, nullptr, static_cast<std::uint32_t>(args)...);
-}
-
+// The S3.EXE addresses of the callees the tests stub.
 namespace callee {
 inline S3RE_CODE_CONSTANT std::uintptr_t kCheckBuildingSite = S3RE_CODE(0x004d99e0, CGameData_CheckBuildingSite);
 inline S3RE_CODE_CONSTANT std::uintptr_t kNextSearchGeneration = S3RE_CODE(0x004ff3f0, CGameData_NextSearchGeneration);

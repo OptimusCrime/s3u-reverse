@@ -338,6 +338,12 @@ private:
             out.logs = recorder.Take();
         }
         out.calls = stubs.Take();
+        for (test::StubCall& call : out.calls) {
+            if (call.callee == callee::kTileDistance || call.callee == callee::kNeighbourX ||
+                call.callee == callee::kNeighbourY) {
+                call.self = 0;  // (stdcall: they take nothing in ECX; the original happens to leave the world there)
+            }
+        }
         out.waits = state.waits;
         out.deletedTimeouts = state.deletedTimeouts;
         out.deleteFlags = state.deleteFlags;

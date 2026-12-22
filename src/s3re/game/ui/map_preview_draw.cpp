@@ -139,7 +139,7 @@ std::uint32_t __fastcall CMapSelectDialog_Draw(ui::ElementThis<CMapSelectDialog>
     if (tab == kTabNoPreview1 || tab == kTabNoPreview2) {
         return tab;
     }
-    const auto* const chunk = reinterpret_cast<const fileformats::MapPreviewChunk*>(
+    const auto* const chunk = static_cast<const fileformats::MapPreviewChunk*>(
         dialog->map_file->GetChunk(kPreviewChunk, 0));
     if (chunk != nullptr && chunk->width == kPreviewWidth) {
         ddraw::SurfaceDesc desc;
@@ -165,7 +165,7 @@ std::uint32_t __fastcall CBriefingDialog_Draw(ui::ElementThis<CBriefingDialog>* 
     RECT rect = ScaledRect(kBriefingRect);
     dialog->CScreenGroup::Draw(surface, a, b);
     auto* mapFile = g_gameSettings.get().GetMapFile();
-    const auto* const chunk = reinterpret_cast<const fileformats::MapPreviewChunk*>(
+    const auto* const chunk = static_cast<const fileformats::MapPreviewChunk*>(
         (mapFile)->GetChunk(kPreviewChunk, 0));
     ddraw::SurfaceDesc desc;
     surface->Lock(&rect, &desc, 0);

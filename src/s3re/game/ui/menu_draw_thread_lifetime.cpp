@@ -118,8 +118,7 @@ void StoreVtables(CDrawThread* self) {
     self->screen.vtable = vtables::kMenusCDrawThread_screen;
     ui::CScreenElement* const element = self->screen.Element();
     element->vtable = vtables::kMenusCDrawThread_element;
-    reinterpret_cast<std::int32_t*>(element)[-1] =
-        self->screen.vbptr[1] - static_cast<std::int32_t>(kElementPart - kScreenVbPtr);
+    self->vtordisp = self->screen.vbptr[1] - static_cast<std::int32_t>(kElementPart - kScreenVbPtr);
 }
 
 }  // namespace

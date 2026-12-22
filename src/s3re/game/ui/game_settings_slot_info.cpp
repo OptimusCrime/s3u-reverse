@@ -28,6 +28,7 @@
 #include "game/call.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/game_settings_vector_access.h"
+#include "game/ui/game_settings_vectors.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -97,7 +98,9 @@ void JoinTeam(GameSettings* self, std::uint32_t party, std::uint32_t slot) {
         S3RE_CALL(kTeamInsertAt, TeamVector_InsertAt)(teams, nullptr, index, &team);
         S3RE_CALL(kTeamDestroy, CTeam_Destroy)(&team, nullptr);
     }
-    InlinedVectorAtResize<kTeamResize, false>(teams, static_cast<std::int32_t>(party))->AddPlayerId(slot);
+    InlinedVectorAtResize<false>(teams, static_cast<std::int32_t>(party),
+                                 S3RE_CALL(kTeamResize, TeamVector_ResizeClampLength))
+        ->AddPlayerId(slot);
 }
 
 }  // namespace
@@ -116,11 +119,11 @@ std::uint32_t __fastcall GameSettings_ApplySlotInfo(GameSettings* self, void*, S
     if (static_cast<std::int32_t>(setup->Party()) == kNoParty) {
         JoinTeam(self, info.party, slot);
     }
-    DirkPlayer* const forSet = InlinedVectorAtResize<kSetupResize, false>(setups, index);
+    DirkPlayer* const forSet = InlinedVectorAtResize<false>(setups, index, S3RE_CALL(kSetupResize, PlayerVector_ResizeClampLength));
     S3RE_CALL(kSetupSet, DirkPlayer_SetHook)(forSet, nullptr, info.type, 0u, info.party, info.race, Dword09(info), info.a, info.b, info.c, info.colour);
-    auto* forAttach = InlinedVectorAtResize<kSetupResize, false>(setups, index);
+    auto* forAttach = InlinedVectorAtResize<false>(setups, index, S3RE_CALL(kSetupResize, PlayerVector_ResizeClampLength));
     forAttach->AttachNetPlayer(static_cast<std::uint32_t>(info.id), info.netId, netPlayer, isLocal);
-    const DirkPlayer* const forLog = InlinedVectorAtResize<kSetupResizeClamp, true>(setups, index);
+    const DirkPlayer* const forLog = InlinedVectorAtResize<true>(setups, index, S3RE_CALL(kSetupResizeClamp, PlayerVector_Resize));
     const std::uint32_t eax = forLog->LogSlot();
     const auto local = static_cast<std::uint8_t>(isLocal);
     if (local != 0) {

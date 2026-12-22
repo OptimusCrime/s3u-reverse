@@ -102,15 +102,15 @@ struct CMapFile {
     s3re::game::fileformats::CMapFile* Construct(std::uint32_t rethrow);
     void Destruct();
     std::uint32_t GetChecksum();
-    std::uint8_t* GetChunk(std::uint32_t type, std::uint32_t subIndex);
+    s3re::game::fileformats::ChunkHeader* GetChunk(std::uint32_t type, std::uint32_t subIndex);
     std::uint32_t GetError();
     void Open(const s3re::msvc6::String* path, std::uint32_t mode);
     std::uint32_t ReadPartySetup(std::uint32_t subIndex, s3re::watcom::VectorBase* parties, s3re::watcom::VectorBase* computers, std::uint8_t* hasComputer);
     std::uint32_t ReleaseChunk(std::uint32_t type, std::uint32_t subIndex);
     void SetMemoryOnly();
-    void WriteChunk(std::uint32_t type, std::uint32_t subIndex, const std::uint8_t* chunk);
+    void WriteChunk(std::uint32_t type, std::uint32_t subIndex, const s3re::game::fileformats::ChunkHeader* chunk);
     void WriteChunkData(std::uint32_t type, std::uint32_t subIndex, std::uint32_t size, const std::uint8_t* data);
-    void WriteChunkWithTail(std::uint32_t type, std::uint32_t subIndex, const std::uint8_t* chunk, std::uint32_t tailSize, const std::uint8_t* tail);
+    void WriteChunkWithTail(std::uint32_t type, std::uint32_t subIndex, const s3re::game::fileformats::ChunkHeader* chunk, std::uint32_t tailSize, const std::uint8_t* tail);
     // </generated methods>
 };
 static_assert(offsetof(CMapFile, memory_only) == 0x04);
@@ -130,8 +130,7 @@ struct ChunkHeader {
 static_assert(sizeof(ChunkHeader) == 8);
 
 // Chunk 1: what a map is (re/file_formats.md, "Map chunks").
-struct MapInfoChunk {
-    ChunkHeader header;
+struct MapInfoChunk : ChunkHeader {
     std::uint32_t kind;         // +0x08 0 a map file, 1 (unknown), 2 a random map
     std::uint32_t slot_count;   // +0x0c players / start positions
     std::uint32_t start_goods;  // +0x10
@@ -147,22 +146,37 @@ struct MapSlotRecord {
     std::uint8_t unk0c[0x2d - 0x0c];
 };
 static_assert(sizeof(MapSlotRecord) == 0x2d);
-struct MapSlotsChunk {
-    ChunkHeader header;
+struct MapSlotsChunk : ChunkHeader {
     MapSlotRecord slots[1];  // +0x08 variable length
 };
 
+// Chunk 3 (one per sub index): a team setup made with the map.
+struct TeamSetupSlot {
+    std::uint8_t party;  // 0xff: the slot is not used
+    std::uint8_t type;   // 2: a computer player
+};
+struct MapTeamSetupChunk : ChunkHeader {
+    char name[0x21];         // +0x08 zero-terminated
+    TeamSetupSlot slots[1];  // +0x29 one per player slot (chunk 1's slot_count)
+};
+static_assert(offsetof(MapTeamSetupChunk, name) == 0x08);
+static_assert(offsetof(MapTeamSetupChunk, slots) == 0x29);
+
+// Chunks 11 and 12: the texts of a mission's briefing.
+struct MapTextChunk : ChunkHeader {
+    char text[1];  // +0x08 variable length, zero-terminated
+};
+static_assert(offsetof(MapTextChunk, text) == 0x08);
+
 // Chunk 4: the map's preview picture.
-struct MapPreviewChunk {
-    ChunkHeader header;
+struct MapPreviewChunk : ChunkHeader {
     std::uint32_t width;      // +0x08 256
     std::uint16_t pixels[1];  // +0x0c variable length, RGB555
 };
 static_assert(offsetof(MapPreviewChunk, pixels) == 0x0c);
 
 // Chunk 5: what the random map generator starts from.
-struct RandomMapChunk {
-    ChunkHeader header;
+struct RandomMapChunk : ChunkHeader {
     std::uint32_t map_size;  // +0x08
     std::uint32_t field0c;   // +0x0c the map dialog's second dropdown
     std::uint32_t symmetry;  // +0x10

@@ -58,7 +58,7 @@ std::uint32_t __cdecl Crt_strftime(char* buffer, std::uint32_t max, const char* 
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __fastcall CMapFile_WriteChunk(fileformats::CMapFile* self, void*, std::uint32_t type, std::uint32_t, const std::uint8_t* chunk);  // fileformats/map_file_io.cpp
+void __fastcall CMapFile_WriteChunk(fileformats::CMapFile* self, void*, std::uint32_t type, std::uint32_t, const fileformats::ChunkHeader* chunk);  // fileformats/map_file_io.cpp
 
 namespace {
 
@@ -223,7 +223,7 @@ std::uint32_t __fastcall CLogicThread_ReadSaveSlotInfo(CLogicThread* /*self*/, v
 
     // 0x50b8bc..0x50bf25: chunk 0.
     const auto* header =
-        reinterpret_cast<const SaveHeaderChunk*>(file->GetChunk(0, 0));
+        static_cast<const SaveHeaderChunk*>(file->GetChunk(0, 0));
     if (header != nullptr && header->version >= kOldestLoadableVersion && header->version <= g_versionNumber) {
         valid = 1;
         ReadDate(buffer, header, date);
@@ -331,16 +331,15 @@ void WriteWhole(const std::string& path, const std::vector<std::uint8_t>& bytes)
 void WriteHeaderOnly(const std::string& path, std::int32_t version, std::int32_t mission, std::int32_t race,
                      std::int32_t time, const char* mapName) {
     SaveHeaderChunk header{};
-    header.header.key = 0;
-    header.header.size = sizeof(SaveHeaderChunk);
+    header.key = 0;
+    header.size = sizeof(SaveHeaderChunk);
     header.version = version;
     header.mission_minus_one = mission;
     header.local_race = race;
     header.save_time = time;
     std::strncpy(header.map_name, mapName, sizeof(header.map_name) - 1);
     CMapFile* file = mapfile_test::OpenMapFile(path, fileformats::kOpenWrite);
-    using WriteChunkFn = void(__fastcall*)(CMapFile*, void*, std::uint32_t, std::uint32_t, const void*);
-    S3RE_CALL_AS(0x004a6540, CMapFile_WriteChunk, WriteChunkFn)(file, nullptr, 0, 0, &header);
+    file->WriteChunk(0, 0, &header);
     mapfile_test::DeleteMapFile(file);
 }
 

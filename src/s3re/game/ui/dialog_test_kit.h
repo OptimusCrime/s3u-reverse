@@ -38,6 +38,7 @@ namespace s3re::game {
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 }  // namespace s3re::game
 
+#if S3RE_WITH_TESTS
 namespace s3re::game::ui::dialogtest {
 
 namespace scene = test::scene;
@@ -246,3 +247,4 @@ inline scene::Result RunCase(const std::uint8_t* initial, const scene::RunOption
 }
 
 }  // namespace s3re::game::ui::dialogtest
+#endif  // S3RE_WITH_TESTS

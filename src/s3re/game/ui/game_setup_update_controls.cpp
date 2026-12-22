@@ -87,7 +87,7 @@ void NoOp();
 // graphics/graphics_helpers.cpp
 // ui/menu_dialog_members.cpp
 // ui/string_dict_iter_value.cpp
-msvc6::String* __fastcall StringDictIter_Value(std::uintptr_t self, void*, msvc6::String* result);
+msvc6::String* __fastcall StringDictIter_Value(const watcom::SkipListIterBase* self, void*, msvc6::String* result);
 // ui/ui_dialog_setters.cpp
 // ui/ui_dropdown_text.cpp
 // ui/ui_list_items.cpp
@@ -130,9 +130,7 @@ constexpr std::uint32_t kAll = 0xffffffffu;
 constexpr std::uint32_t kListCapacity = 10;
 constexpr std::uint32_t kListGrow = 5;
 
-struct Iter {
-    std::uint32_t words[5];
-};
+using Iter = watcom::SkipListIterBase;
 
 struct Frame {
     watcom::StringVector items;  // esp+0x60
@@ -235,8 +233,8 @@ void FillVariants(CGameSetupDialog* self, Frame& f, volatile int& state) {
             return;
         }
         // 0x488f55: the party setups' names.
-        while (S3RE_CALL(kIterIncrement, watcom::SkipListIter_Increment)(reinterpret_cast<s3re::watcom::SkipListIterBase*>(&f.iter), nullptr) != 0) {
-            const auto* const name = S3RE_CALL(kIterValue, StringDictIter_Value)(reinterpret_cast<std::uint32_t>(&f.iter), nullptr, &f.t2c);
+        while (S3RE_CALL(kIterIncrement, watcom::SkipListIter_Increment)(&f.iter, nullptr) != 0) {
+            const auto* const name = S3RE_CALL(kIterValue, StringDictIter_Value)(&f.iter, nullptr, &f.t2c);
             state = 7;
             f.items.Append(name);
             state = 8;
@@ -364,9 +362,9 @@ std::uint32_t __fastcall CGameSetupDialog_UpdateControls(CGameSetupDialog* self,
         f.items.vtable = vtables::kWCValOrderedVector_String;
         state = 0;
         S3RE_CALL(kIterConstruct, watcom::SkipListIterConstructor_499600)(
-            reinterpret_cast<s3re::watcom::SkipListIterBase*>(&f.iter), nullptr,
+            &f.iter, nullptr,
             &self->team_setups);
-        f.iter.words[0] = vtables::kStringDictIter;
+        f.iter.vtable = vtables::kStringDictIter;
         state = 1;
         self->updating = 1;
         self->goods_dropdown.SetSelection(self->goods_choice);
@@ -422,7 +420,7 @@ std::uint32_t __fastcall CGameSetupDialog_UpdateControls(CGameSetupDialog* self,
         self->updating = 0;
 
         // 0x48a0d0: the iterator and the list destroyed (inline).
-        f.iter.words[0] = vtables::kWCIterExcept;
+        f.iter.vtable = vtables::kWCIterExcept;
         f.items.vtable = vtables::kWCBareVectorBase_String;
         state = 60;
         if (f.items.data != 0) {

@@ -84,7 +84,7 @@ enum class CatchClause { None, FileNotFound, HResult };
 
 struct Caught {
     CatchClause clause = CatchClause::None;
-    void* object = nullptr;  // the caught pointer (adjusted to the clause's type)
+    framework::CException* object = nullptr;  // the caught pointer (adjusted to the clause's type)
 };
 
 // The first clause (in source order) whose type the thrown object has.
@@ -93,13 +93,13 @@ Caught MatchClauses(const EXCEPTION_RECORD* record, bool withFileNotFound) {
         const msvc6::CatchMatch match =
             msvc6::MatchPointerCatch(record, type_descriptor::kCFileNotFoundPointer, kCFileNotFoundPointerName);
         if (match.matched) {
-            return {CatchClause::FileNotFound, match.object};
+            return {CatchClause::FileNotFound, static_cast<framework::CException*>(match.object)};
         }
     }
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(record, type_descriptor::kCHResultPointer, kCHResultPointerName);
     if (match.matched) {
-        return {CatchClause::HResult, match.object};
+        return {CatchClause::HResult, static_cast<framework::CException*>(match.object)};
     }
     return {};
 }
@@ -111,7 +111,7 @@ std::uint32_t HResultCode(framework::CException* exception) {
 
 // The part of the catch block before `throw;` / delete.
 void StoreError(CMapFileStream* stream, const Caught& caught) {
-    stream->error = caught.clause == CatchClause::FileNotFound ? kFileNotFoundError : HResultCode(reinterpret_cast<framework::CException*>(caught.object));
+    stream->error = caught.clause == CatchClause::FileNotFound ? kFileNotFoundError : HResultCode(caught.object);
 }
 
 struct FilterState {
@@ -201,7 +201,7 @@ bool GuardedGetSize(FilterState* state, std::uint32_t* size) {
 
 bool GuardedClose(FilterState* state) {
     __try {
-        reinterpret_cast<framework::HandleVirtuals&>(state->stream->file).Close();
+        state->stream->file.Virtual().Close();
         return true;
     } __except (StreamFilter(GetExceptionInformation(), state)) {
         return false;

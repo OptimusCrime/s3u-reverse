@@ -212,10 +212,10 @@ CallRun RunCall(Which which, const std::vector<std::uint8_t>& image, std::uint32
         return p;
     };
     thread->draw_request_event = reinterpret_cast<framework::CEvent*>(object(0x00, g_waitVtable));
-    thread->lobby = rng.Chance(1, 4) ? nullptr : object(0x10, g_waitVtable);
+    thread->lobby = rng.Chance(1, 4) ? nullptr : reinterpret_cast<lobby::LobbyClient*>(object(0x10, g_waitVtable));
     thread->lobby_client = reinterpret_cast<CLobbyManager*>(object(0x20, g_waitVtable));
     thread->timer = static_cast<framework::CTimer*>(object(0x30, g_waitVtable));
-    thread->draw_data = rng.Chance(1, 4) ? nullptr : object(0x40, g_waitVtable);
+    thread->draw_data = rng.Chance(1, 4) ? nullptr : reinterpret_cast<DrawDataView*>(object(0x40, g_waitVtable));
     for (std::uint32_t p = 0; p < 20; ++p) {
         thread->computer_players[p] =
             rng.Chance(1, 2) ? nullptr : static_cast<ai::ComputerPlayer*>(object(0x100 + 0x10 * p, g_playerVtable));
@@ -261,8 +261,9 @@ CallRun RunCall(Which which, const std::vector<std::uint8_t>& image, std::uint32
     run.events = std::move(log.events);
     // Pointers into the buffer as offsets.
     auto* t = reinterpret_cast<CLogicThread*>(run.thread.data());
-    for (void** p : {reinterpret_cast<void**>(&t->draw_request_event), &t->lobby,
-                     reinterpret_cast<void**>(&t->lobby_client), reinterpret_cast<void**>(&t->timer), &t->draw_data}) {
+    for (void** p : {reinterpret_cast<void**>(&t->draw_request_event), reinterpret_cast<void**>(&t->lobby),
+                     reinterpret_cast<void**>(&t->lobby_client), reinterpret_cast<void**>(&t->timer),
+                     reinterpret_cast<void**>(&t->draw_data)}) {
         if (*p != nullptr) {
             *p = reinterpret_cast<void*>(Rel(*p));
         }
@@ -299,7 +300,7 @@ void CompareCalls(test::Context& ctx, Which which, TakeDrawRequestFn take, Threa
 
 // Wrong: the draw-data pointer is left behind.
 void __fastcall WrongOnExit(CLogicThread* self, void* edx) {
-    void* const data = self->draw_data;
+    DrawDataView* const data = self->draw_data;
     CLogicThread_OnExit(self, edx);
     self->draw_data = data;
 }

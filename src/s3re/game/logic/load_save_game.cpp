@@ -54,7 +54,7 @@ constexpr std::uint8_t kFreeArea = 0xff;
 
 template <typename Chunk>
 const Chunk* GetChunk(CMapFile* file, SaveChunk type, std::uint32_t subIndex = 0) {
-    return reinterpret_cast<const Chunk*>(
+    return static_cast<const Chunk*>(
         file->GetChunk(static_cast<std::uint32_t>(type), subIndex));
 }
 

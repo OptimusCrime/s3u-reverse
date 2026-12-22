@@ -78,11 +78,6 @@ constexpr std::uintptr_t kNoOp = 0x0059f200;                  // the containers'
 constexpr std::uintptr_t kClearAndDestroy = 0x0060b560;       // WCIsvSListBase::clearAndDestroy (ours)
 constexpr std::uintptr_t kIsvListDestroy = 0x0060b5a0;        // WCIsvListBase::~WCIsvListBase (ours)
 
-template <typename F>
-std::uint32_t Call0(F function, std::uintptr_t self) {
-    return reinterpret_cast<Thiscall0>(function)(self, nullptr);
-}
-
 // ~CVScrollBar's body (0x41f02e..0x41f0cc).
 void DestroyScrollBar(CVScrollBar* bar) {
     for (std::size_t k = std::size(bar->buttons); k-- > 0;) {

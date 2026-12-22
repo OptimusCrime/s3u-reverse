@@ -44,6 +44,7 @@
 // action (a DebugLog inside the inlined resize of servers[0], reached only
 // when that resize runs out of memory).
 
+#include "game/ui/download_dialog_methods.h"
 #include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/framework/framework_layout.h"
 #include "game/graphics/gfx_layout.h"
@@ -114,8 +115,6 @@ S3RE_CODE_CONSTANT std::uint32_t kStringDestroy = S3RE_CODE(0x0044e300, ScalarDe
 S3RE_CODE_CONSTANT std::uint32_t kFtpThreadConstruct = S3RE_CODE(0x00464a10, CFTPThread_ConstructFiles);  // CFTPThread::CFTPThread
 constexpr std::uint32_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory (fastcall name, file; line)
 S3RE_CODE_CONSTANT std::uint32_t kThreadStart = S3RE_CODE(0x0060f390, Win32_CMessagedThread_Start);       // Win32::CMessagedThread::Start(parent)
-S3RE_CODE_CONSTANT std::uint32_t kMember43d1e0 = S3RE_CODE(0x0043d1e0, CDownloadDialog_OnPoll);      // functor member (+0xd8)
-S3RE_CODE_CONSTANT std::uint32_t kMember43d1a0 = S3RE_CODE(0x0043d1a0, CDownloadDialog_Cancel);      // functor member (+0xf0)
 constexpr std::uint32_t kBackground = 0x20010;
 constexpr std::int32_t kOutOfMemoryLine = 0x2a0;
 constexpr std::uint32_t kButtonTextId = 0x90073;  // raw-ok: text id
@@ -308,8 +307,10 @@ void ConstructParts(CDownloadDialog* dialog, gfx::CGraphicsData* graphics, menus
     dialog->thread = nullptr;
     dialog->text = nullptr;
     dialog->button = nullptr;
-    dialog->poll_functor.Bind(vtables::kCDownloadDialog_functor, dialog, dld::kMember43d1e0);
-    dialog->cancel_functor.Bind(vtables::kCDownloadDialog_functor, dialog, dld::kMember43d1a0);
+    ::new (&dialog->poll_functor)
+        ui::CFunctor1<ui::CScreenElement*, CDownloadDialog>(dialog, S3RE_CALL(0x0043d1e0, CDownloadDialog_OnPoll));
+    ::new (&dialog->cancel_functor)
+        ui::CFunctor1<ui::CScreenElement*, CDownloadDialog>(dialog, S3RE_CALL(0x0043d1a0, CDownloadDialog_Cancel));
     StoreOwnVtables(dialog, vtables::kCDownloadDialog, vtables::kCDownloadDialog_ScreenGroup,
                         vtables::kCDownloadDialog_ScreenElement);
 

@@ -137,7 +137,7 @@ void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* 
 gfx::CGraphicsData* __cdecl Dialog_GraphicsData();
 // ui/ui_control_members.cpp
 // ui/ui_dialog_init.cpp
-std::uint32_t __fastcall Dialog_Init(ui::CScreenElement*, void*, framework::CSurface* surface, gfx::CGraphicsData* graphicsData);
+void* __fastcall Dialog_Init(ui::CScreenElement*, void*, framework::CSurface* surface, gfx::CGraphicsData* graphicsData);
 // ui/ui_list_view_cells.cpp
 // ui/ui_list_view_lines.cpp
 // ui/ui_list_view_setters.cpp
@@ -171,7 +171,6 @@ constexpr std::uint32_t kNoTextVariant = 0xffffffffu;  // TextAddress's second a
 constexpr std::uint32_t kLinkBytes = 8;         // WCValSList<bool> link: next, value
 
 using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using Thiscall2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
 
 // The message as five words (by value): game/ui/ui_message.h.
 using Message = ui::Message;
@@ -327,7 +326,7 @@ std::uint32_t __fastcall CEditControl_OnFocusChanged(ui::ElementThis<ui::CEditCo
 // ---------------------------------------------------------------------------
 
 // Purpose: Sets up the dialog globals (surface, graphics, fonts) for a screen.
-std::uint32_t __fastcall CScreen_InitDialogs(ui::CScreen* self, void*, s3re::game::framework::CSurface* surface,
+void* __fastcall CScreen_InitDialogs(ui::CScreen* self, void*, s3re::game::framework::CSurface* surface,
                                              gfx::CGraphicsData* graphicsData) {
     return S3RE_CALL(kDialogInit, Dialog_Init)(
         self->Element(), nullptr, surface, graphicsData);
@@ -381,22 +380,21 @@ std::uint32_t __fastcall CDropdown_SetEnabled(CDropdown* self, void*, std::uint3
 // Purpose: Tells an edit field's listener that a typed character was refused
 // (probably to beep).
 void __fastcall CEditControl_NotifyRejectedChar(ui::CEditControl* self, void*) {
-    ui::CFunctor* functor = self->reject_functor;
+    ui::SenderCallback* functor = self->reject_functor;
     if (functor == nullptr) {
         return;
     }
     functor->Invoke(self == nullptr ? nullptr : self->Element());
 }
 
+// The instances of CFunctor2 share this code; one stands for all.
+using ScrollFunctor = ui::CFunctor2<ui::CScreenElement*, std::int32_t, ui::CListView>;
+
 // Purpose: Calls the member function a two-argument UI callback (button
 // click, scroll, selection) is bound to.
-std::uint32_t __fastcall CFunctor2_Invoke(const ui::CFunctor* self, void*, std::uint32_t a, std::uint32_t b) {
-    const auto method = reinterpret_cast<Thiscall2>(self->handler);
-    // The pointer to member's `this`: the owner's virtual base that
-    // base_index picks in its vbtable (counted from the vbptr at +4).
-    const std::int32_t* const* const vbptr = &self->owner->vbptr;
-    const std::int32_t displacement = (*vbptr)[self->base_index / 4];
-    return method(reinterpret_cast<std::uintptr_t>(vbptr) + displacement + self->this_delta, nullptr, a, b);
+std::uint32_t __fastcall CFunctor2_Invoke(ui::CFunctor2<ui::CScreenElement*, std::int32_t, ui::CListView>* self, void*,
+                                          ui::CScreenElement* sender, std::int32_t value) {
+    return self->CFunctor2::Invoke(sender, value);
 }
 
 // Purpose: Recomputes a list view's scroll bar after it was resized.
@@ -436,29 +434,37 @@ ui::CScreenElement* __fastcall CListView_GetCell(ui::CListView* self, void*, std
     return ui::list_view::LookUpCell(self, ui::list_view::CellKey(line, column));
 }
 
-// Purpose: The skip-list dictionaries' insert slot: inserts a link (its
-// key/value 8 bytes in), true on success.
-std::uint32_t __fastcall WCSkipListBase_insert(std::uintptr_t self, void*, std::uint32_t link) {
-    return watcom::SkipListOf(self)->BaseInsert(reinterpret_cast<const void*>(link - 8)) != nullptr ? 1 : 0;
+// Purpose: The skip-list dictionaries' insert slot: inserts an entry (its
+// key two dwords before the address given), true on success.
+std::uint32_t __fastcall WCSkipListBase_insert(watcom::SkipNonTempBase* self, void*, const std::uint32_t* item) {
+    return self->BaseInsert(item - 2) != nullptr ? 1 : 0;
 }
 
-std::uint32_t ResizeAndClamp(std::uintptr_t self, std::uintptr_t bareResize, std::uint32_t size) {
-    auto* const vector = reinterpret_cast<watcom::PtrVector*>(self);
-    const std::uint32_t result = reinterpret_cast<Thiscall1>(bareResize)(self, nullptr, size);
+template <typename BareResize>
+std::uint32_t ResizeAndClamp(watcom::VectorBase* vector, BareResize bareResize, std::uint32_t size) {
+    const std::uint32_t result = bareResize(vector, nullptr, size);
     if (result != 0 && vector->length > size) {
         vector->length = size;
     }
     return result;
 }
 
+// The list box's ScrollTo: the same code as the text view's (the scroll bar
+// lies at the same offset), folded into one function by the linker.
+std::uint32_t __fastcall CListBox_ScrollTo(ui::CListBox* self, void*, std::uint32_t line) {
+    self->scroll_bar.SetPosition(static_cast<std::int32_t>(line));
+    return self->Element()->Virtual().Invalidate();
+}
+S3RE_FOLDED(0x00420d60, CTextView_ScrollTo, CListBox_ScrollTo);
+
 // Purpose: Resizes a list view's column vector.
-std::uint32_t __fastcall WCValOrderedVector_CColumn_resize(std::uintptr_t self, void*, std::uint32_t size) {
-    return ResizeAndClamp(self, kColumnBareResize, size);
+std::uint32_t __fastcall WCValOrderedVector_CColumn_resize(watcom::VectorBase* self, void*, std::uint32_t size) {
+    return ResizeAndClamp(self, S3RE_CALL(kColumnBareResize, WCBareVectorBase_CColumn_resize), size);
 }
 
 // Purpose: Resizes a list view's line vector.
-std::uint32_t __fastcall WCValOrderedVector_CLine_resize(std::uintptr_t self, void*, std::uint32_t size) {
-    return ResizeAndClamp(self, kLineBareResize, size);
+std::uint32_t __fastcall WCValOrderedVector_CLine_resize(watcom::VectorBase* self, void*, std::uint32_t size) {
+    return ResizeAndClamp(self, S3RE_CALL(kLineBareResize, WCBareVectorBase_CLine_resize), size);
 }
 
 // A WCValSList<bool> and its links.
@@ -496,10 +502,9 @@ std::int32_t __fastcall DirectX_CSurface_DDGetDC(framework::CSurface* self, void
 }
 
 // Purpose: Gives a surface's device context back (after drawing text).
-std::int32_t __fastcall CScreenElement_ReleaseDC(std::uintptr_t /*self*/, void*, framework::CSurface* surface,
-                                                 std::uint32_t dc) {
-    return ddraw::ReleaseDCChecked(surface,
-                                   reinterpret_cast<void*>(static_cast<std::uintptr_t>(dc)));
+std::int32_t __fastcall CScreenElement_ReleaseDC(ui::CScreenElement* /*self*/, void*, framework::CSurface* surface,
+                                                 ddraw::DeviceContext dc) {
+    return ddraw::ReleaseDCChecked(surface, dc);
 }
 
 // Purpose: Passes a message up to the element's container (to the screen's queue).
@@ -811,14 +816,14 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
             }
             return static_cast<std::uint32_t>(kit::Current().base + kListBuffer + 0x40);
         });
-    CompareSet1(ctx, "SkipListInsert", Original_WCSkipListBase_insert, &WCSkipListBase_insert, NoSetup, cases);
+    CompareSet1(ctx, "SkipListInsert", test::AnyFunction(Original_WCSkipListBase_insert), test::AnyFunction(&WCSkipListBase_insert), NoSetup, cases);
     auto smallCount = [](test::Rng& r, std::uint8_t* b) {
         kit::Put(b, kThis + off::kVectorEntries, r.Below(6));
     };
-    CompareSet1(ctx, "ColumnResize", Original_WCValOrderedVector_CColumn_resize, &WCValOrderedVector_CColumn_resize,
-                smallCount, cases);
-    CompareSet1(ctx, "LineResize", Original_WCValOrderedVector_CLine_resize, &WCValOrderedVector_CLine_resize,
-                smallCount, cases);
+    CompareSet1(ctx, "ColumnResize", test::AnyFunction(Original_WCValOrderedVector_CColumn_resize),
+                test::AnyFunction(&WCValOrderedVector_CColumn_resize), smallCount, cases);
+    CompareSet1(ctx, "LineResize", test::AnyFunction(Original_WCValOrderedVector_CLine_resize),
+                test::AnyFunction(&WCValOrderedVector_CLine_resize), smallCount, cases);
     // NewLink: the allocator a fake virtual stub (fastcall-compatible: it
     // takes ECX and pops nothing: slot 4, no arguments) or none.
     kit::Compare(
@@ -877,10 +882,10 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     kit::Compare(
         ctx, "ReleaseDC", cases, surface,
         [&](std::uintptr_t base, test::Rng& r) {
-            return static_cast<std::uint32_t>(Original_CScreenElement_ReleaseDC(Arg(r), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(base + kThis), Arg(r)));
+            return static_cast<std::uint32_t>(Original_CScreenElement_ReleaseDC(test::AnyPointer(Arg(r)), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(base + kThis), test::AnyPointer(Arg(r))));
         },
         [&](std::uintptr_t base, test::Rng& r) {
-            return static_cast<std::uint32_t>(ours.releaseDC(Arg(r), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(base + kThis), Arg(r)));
+            return static_cast<std::uint32_t>(ours.releaseDC(test::AnyPointer(Arg(r)), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(base + kThis), test::AnyPointer(Arg(r))));
         },
         0xffffffffu, hresults);
     // PostMessage: no parent, or a parent at 0x2200 whose vbptr (+4) leads
@@ -917,7 +922,8 @@ std::uint32_t __fastcall WrongSetTextId(CButton* self, void* edx, std::uint32_t 
     return 0;
 }
 std::uint32_t __fastcall WrongInvoke(ui::CImageButton* self, void* edx, std::uint32_t a, std::uint32_t b) {
-    return CFunctor2_Invoke(reinterpret_cast<const ui::CFunctor*>(self), edx, b, a);  // arguments swapped
+    return CFunctor2_Invoke(reinterpret_cast<ScrollFunctor*>(self), edx, reinterpret_cast<ui::CScreenElement*>(b),
+                            static_cast<std::int32_t>(a));  // arguments swapped
 }
 std::uint32_t __fastcall WrongClear(ui::CImageButton* self, void* edx) {
     Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), off::kListViewColumnCount) -= 1;  // one column left

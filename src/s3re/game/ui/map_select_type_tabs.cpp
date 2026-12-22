@@ -75,21 +75,17 @@ void __fastcall CMapSelectDialog_UpdateMapTypeTabs(CMapSelectDialog* self, void*
             static_cast<std::uint32_t>(static_cast<std::uint32_t>(self->map_type) == kTypeSavedMulti ? 1 : 0),
             saved);
 
-    std::uint32_t picture = 0;
+    gfx::GfxDword picture{};
     const std::uint32_t type = static_cast<std::uint32_t>(self->map_type);
     if (type == kTypeRandom) {
         // 0x482df7
         auto* name = &self->map_name;
         msvc6::String_AssignSubstr(name, nullptr, &g_randomMapFolder.get(), 0, msvc6::detail::Npos());
-        const std::uint32_t at = reinterpret_cast<std::uint32_t>(
-            self->graphics->GuiImagePointer(reinterpret_cast<gfx::GfxDword*>(&picture), kPictureRandomOrSaved));
-        self->background = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(at));
+        self->background = self->graphics->GuiImagePointer(&picture, kPictureRandomOrSaved)->image;
         return;
     }
     const std::uint32_t id = type == kTypeSavedMulti ? kPictureRandomOrSaved : kPictureMaps;
-    const std::uint32_t at = reinterpret_cast<std::uint32_t>(
-        self->graphics->GuiImagePointer(reinterpret_cast<gfx::GfxDword*>(&picture), static_cast<std::uint32_t>(id)));
-    self->background = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(at));
+    self->background = self->graphics->GuiImagePointer(&picture, id)->image;
 }
 
 #if S3RE_WITH_TESTS

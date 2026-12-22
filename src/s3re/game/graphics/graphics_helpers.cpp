@@ -31,6 +31,7 @@
 // +0x10 = -1; EAX = this. ret. 100 of them are built at +0xc690c of the
 // object constructed by 0x523480.
 
+#include "game/graphics/draw_data_layout.h"
 #include "game/graphics/gfx_records.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/file_view.h"
@@ -59,20 +60,6 @@ T* As(void* self) {
 
 #pragma pack(push, 1)
 
-// The 0x24-byte record of the logic set-up (0x5437b0).
-struct LogicRecord24 {
-    std::uint32_t unk00;  // +0x00
-    std::uint32_t unk04;  // +0x04
-    std::uint32_t unk08;  // +0x08
-    std::uint32_t unk0c;  // +0x0c
-    std::uint32_t unk10;  // +0x10 -1 ("none") after construction
-    std::uint32_t unk14;  // +0x14
-    std::uint32_t unk18;  // +0x18
-    std::uint32_t unk1c;  // +0x1c
-    std::uint32_t unk20;  // +0x20
-};
-static_assert(sizeof(LogicRecord24) == 0x24);
-
 // The drawing object of Render_PutPixel16 / Render_Entry204 (class not
 // identified).
 struct DrawTarget {
@@ -96,7 +83,7 @@ std::uint32_t __stdcall Render_PackColour(std::uint32_t c1, std::uint32_t c2, st
 std::uint32_t __fastcall CGraphicsData_SequenceFrameCount(gfx::CGraphicsData* self, void* edx, std::uint32_t id);
 s3re::game::gfx::GfxDword* __fastcall GfxDword_Construct(s3re::game::gfx::GfxDword* self, void* edx, std::uint32_t value);
 s3re::game::gfx::Point16* __fastcall Point16_Construct(s3re::game::gfx::Point16* self, void* edx, std::uint32_t x, std::uint32_t y);
-void* __fastcall LogicRecord24_Construct(void* self, void* edx);
+DrawExtraSprite* __fastcall LogicRecord24_Construct(DrawExtraSprite* self, void* edx);
 
 using PackColourFn = decltype(&Render_PackColour);
 S3RE_HOOK(0x004c7b00, Render_PackColour, PackColourFn, Original_Render_PackColour, Render_PackColour);
@@ -150,19 +137,18 @@ using Record24Fn = decltype(&LogicRecord24_Construct);
 S3RE_HOOK(0x005437b0, LogicRecord24_Construct, Record24Fn, Original_LogicRecord24_Construct,
           LogicRecord24_Construct);
 
-// Purpose: Constructor of a 0x24-byte record of the logic set-up (meaning
-// unknown; its field +0x10 starts as "none", -1).
-void* __fastcall LogicRecord24_Construct(void* self, void* /*edx*/) {
-    LogicRecord24* const record = As<LogicRecord24>(self);
-    record->unk00 = 0;
-    record->unk04 = 0;
-    record->unk08 = 0;
-    record->unk0c = 0;
-    record->unk10 = 0xffffffffu;
-    record->unk14 = 0;
-    record->unk18 = 0;
-    record->unk1c = 0;
-    record->unk20 = 0;
+// Purpose: Empties a draw record of a map effect (no animation), as the
+// draw data's hundred extra sprites start.
+DrawExtraSprite* __fastcall LogicRecord24_Construct(DrawExtraSprite* self, void* /*edx*/) {
+    self->x = 0;
+    self->y = 0;
+    self->unk08 = 0;
+    self->row = 0;
+    self->animation = 0xffffffffu;
+    self->frame = 0;
+    self->colour = 0;
+    self->param = 0;
+    self->sound = 0;
     return self;
 }
 
@@ -304,8 +290,8 @@ void CompareGraphics(test::Context& ctx, const GraphicsFunctions& candidate, int
                 ra = original.point16(reinterpret_cast<s3re::game::gfx::Point16*>(a + 8), nullptr, x, y);
                 rb = candidate.point16(reinterpret_cast<s3re::game::gfx::Point16*>(b + 8), nullptr, x, y);
             } else {
-                ra = original.record24(a + 8, nullptr);
-                rb = candidate.record24(b + 8, nullptr);
+                ra = original.record24(reinterpret_cast<DrawExtraSprite*>(a + 8), nullptr);
+                rb = candidate.record24(reinterpret_cast<DrawExtraSprite*>(b + 8), nullptr);
             }
             same &= S3RE_EXPECT(ra == a + 8 && rb == b + 8);
             same &= S3RE_EXPECT_MEM_EQ(a, b, sizeof(a));

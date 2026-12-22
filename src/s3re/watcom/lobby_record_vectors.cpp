@@ -83,13 +83,15 @@
 // Equivalence functions (stdcall (a, b) ret 8): 0x0044ca80 *a == *b for
 //   dwords; 0x0044c4c0 CGroup::operator== (0x5db570), 0x0044cc80
 //   CPrivateChat::operator== (0x5dc840), both zero-extended from AL.
-// 0x0044cd00 a CFunctor1 call (arg) ret 4: object = +4, method +8, adjust
+// 0x0044cd00 CFunctor1<Sender, Owner>::Invoke (sender) ret 4 (ui/functors.h),
+//   one code for all instances: object = +4, method +8, adjust
 //   +0xc, vbtable index +0x10: method(object + 4 + vbtable[index] + adjust,
 //   arg). EAX: the method's.
 
 #include "game/call.h"
 #include "game/net/lobby_client_layout.h"
-#include "game/ui/element_virtuals.h"
+#include "game/ui/functors.h"
+#include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "watcom/vector_base.h"
 
@@ -606,17 +608,14 @@ std::uint32_t __stdcall LobbyStatusMessageEquivalent(std::uint32_t a, std::uint3
     return S3RE_CALL(kStatusMessageEquals, game::LobbyClient_CStatusMessage_Equal)(PointerTo<StatusMessage>(a), nullptr, b) & 0xff;
 }
 
+// The instances share this code; one stands for all.
+using LobbyFunctor = game::ui::CFunctor1<game::ui::CScreenElement*, game::CLobbyDialog>;
+
 // Purpose: Calls a member function bound to an object (a one-argument
 // callback of the lobby screens).
-std::uint32_t __fastcall LobbyCFunctor1_Invoke(const game::ui::CFunctor* self, void*, std::uint32_t argument) {
-    // The object's vbtable pointer; the offsets in the table count from it
-    // (base_index is a byte offset here).
-    const std::int32_t* const* const vbptr = &self->owner->vbptr;
-    const auto* const vbtable = reinterpret_cast<const std::uint8_t*>(*vbptr);
-    const std::int32_t baseOffset = *reinterpret_cast<const std::int32_t*>(vbtable + self->base_index);
-    using Handler = std::uint32_t(__fastcall*)(std::uintptr_t object, void* edx, std::uint32_t argument);
-    return reinterpret_cast<Handler>(self->handler)(
-        reinterpret_cast<std::uintptr_t>(vbptr) + baseOffset + self->this_delta, nullptr, argument);
+std::uint32_t __fastcall LobbyCFunctor1_Invoke(
+    game::ui::CFunctor1<game::ui::CScreenElement*, game::CLobbyDialog>* self, void*, game::ui::CScreenElement* sender) {
+    return self->CFunctor1::Invoke(sender);
 }
 
 S3RE_HOOK(0x0044d0d0, LobbyPlayerVector_BareResize, decltype(&LobbyPlayerVector_BareResize), Original_LobbyPlayerVector_BareResize, LobbyPlayerVector_BareResize);
@@ -1131,10 +1130,12 @@ bool CompareAll(test::Context& ctx, const Ours& ours, int cases) {
         ok &= kit::Compare(
             ctx, "FunctorInvoke", cases, functor,
             [&](std::uintptr_t base, test::Rng& r) {
-                return Original_LobbyCFunctor1_Invoke(reinterpret_cast<const game::ui::CFunctor*>(base + kThis), nullptr, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<const s3re::game::lobby::ImageDescription*>(r.Next32()))));
+                return Original_LobbyCFunctor1_Invoke(reinterpret_cast<LobbyFunctor*>(base + kThis), nullptr,
+                                                      reinterpret_cast<game::ui::CScreenElement*>(r.Next32()));
             },
             [&](std::uintptr_t base, test::Rng& r) {
-                return LobbyCFunctor1_Invoke(reinterpret_cast<const game::ui::CFunctor*>(base + kThis), nullptr, r.Next32());
+                return LobbyCFunctor1_Invoke(reinterpret_cast<LobbyFunctor*>(base + kThis), nullptr,
+                                             reinterpret_cast<game::ui::CScreenElement*>(r.Next32()));
             },
             0xffffffffu, &Effect);
     }

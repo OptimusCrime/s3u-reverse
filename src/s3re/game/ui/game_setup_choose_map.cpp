@@ -57,6 +57,7 @@
 #include "test/scene.h"
 #include "watcom/skip_list.h"
 #include "watcom/skip_list_nodes.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 
 #include <cstddef>
@@ -124,7 +125,6 @@ constexpr std::uint32_t kChunkMapInfo = 1;
 constexpr std::uint32_t kChunkPlayers = 2;
 constexpr std::uint32_t kChunkTeamSetup = 3;
 constexpr std::uint32_t kRaceAmazons = 3;
-constexpr std::size_t kTeamSetupName = 0x8;
 constexpr std::uint32_t kAll = 0xffffffffu;
 constexpr std::uint32_t kCommandCancel = 1;
 
@@ -145,11 +145,11 @@ bool IsSavedMultiFolder(CGameSetupDialog* self) {
 
 void ReadPlayers(CGameSetupDialog* self) {
     self->max_players =
-        reinterpret_cast<const fileformats::MapInfoChunk*>(self->map_file->GetChunk(kChunkMapInfo, 0u))->slot_count;
+        static_cast<const fileformats::MapInfoChunk*>(self->map_file->GetChunk(kChunkMapInfo, 0u))->slot_count;
     self->map_file->ReleaseChunk(kChunkMapInfo, 0u);
     self->map_needs_s3 = 0;
     const auto* const players =
-        reinterpret_cast<const fileformats::MapSlotsChunk*>(self->map_file->GetChunk(kChunkPlayers, 0u));
+        static_cast<const fileformats::MapSlotsChunk*>(self->map_file->GetChunk(kChunkPlayers, 0u));
     if (players == nullptr) {
         return;
     }
@@ -214,9 +214,9 @@ void UnwindTeamSetup(TeamSetupLocals& locals, int state) {
 // One team setup chunk into the dictionary (0x487a8b), with the original's
 // EH states: an exception (e.g. from base_insert) frees the strings built
 // so far exactly as its unwind map does.
-void AddTeamSetup(CGameSetupDialog* self, std::uint32_t chunk, std::uint32_t index) {
-    const char* text = reinterpret_cast<const char*>(chunk + kTeamSetupName);
-    const std::uint8_t allocator = static_cast<std::uint8_t>(chunk);
+void AddTeamSetup(CGameSetupDialog* self, const fileformats::MapTeamSetupChunk* chunk, std::uint32_t index) {
+    const char* const text = chunk->name;
+    const std::uint8_t allocator = msvc6::AllocatorByteFrom(chunk);
     TeamSetupLocals locals;
     volatile int state = -1;
     __try {
@@ -257,16 +257,15 @@ void AddTeamSetup(CGameSetupDialog* self, std::uint32_t chunk, std::uint32_t ind
 void ReadTeamSetups(CGameSetupDialog* self) {
     watcom::SkipListOf(&self->team_setups)->Clear();
     std::uint32_t index = 0;
-    std::uint32_t chunk;
+    const fileformats::MapTeamSetupChunk* chunk;
     do {
-        chunk = static_cast<std::uint32_t>(
-            reinterpret_cast<std::uintptr_t>(self->map_file->GetChunk(kChunkTeamSetup, index)));
-        if (chunk != 0) {
+        chunk = static_cast<const fileformats::MapTeamSetupChunk*>(self->map_file->GetChunk(kChunkTeamSetup, index));
+        if (chunk != nullptr) {
             AddTeamSetup(self, chunk, index);
             self->map_file->ReleaseChunk(kChunkTeamSetup, index);
         }
         ++index;
-    } while (chunk != 0);
+    } while (chunk != nullptr);
 }
 
 void ApplyChosenMap(CGameSetupDialog* self) {
@@ -285,7 +284,7 @@ void ApplyChosenMap(CGameSetupDialog* self) {
 }
 
 CMapSelectDialog* NewMapSelectDialog(CGameSetupDialog* self) {
-    CMapSelectDialog* const memory = reinterpret_cast<CMapSelectDialog*>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kMapSelectBytes));
+    CMapSelectDialog* const memory = static_cast<CMapSelectDialog*>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kMapSelectBytes));
     if (memory == 0) {
         return 0;
     }
@@ -507,7 +506,7 @@ void Compare(test::Context& ctx, OnChooseMapFn ours, int cases) {
             scene::Put32(kTestPlayers + kPlayerRace + p * kPlayerBytes, fill.Below(5));
         }
         for (std::size_t k = 0; k < 4; ++k) {
-            scene::PutText(fill, kTestSetups + 0x40 * k + kTeamSetupName);
+            scene::PutText(fill, kTestSetups + 0x40 * k + offsetof(fileformats::MapTeamSetupChunk, name));
         }
         g_testSetupCount = fill.Below(5);
         std::memcpy(initial, s, sizeof(initial));

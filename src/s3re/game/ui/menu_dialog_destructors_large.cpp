@@ -127,7 +127,7 @@ void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::i
                                       const msvc6::String* location);
 // net/menu_shared_data.cpp
 // ui/briefing_audio.cpp
-void __cdecl Menus_StopBriefingAudio();
+void __fastcall Menus_StopBriefingAudio(menus::CDrawThread*, void*);
 // ui/controls.cpp
 // ui/screen_element.cpp
 void __fastcall CScreenElement_Destroy(s3re::game::ui::CScreenElement* self, void*);
@@ -179,10 +179,6 @@ constexpr std::uint32_t kLinePulseEvent = 289;               // Win32\synchroniz
 constexpr std::int32_t kFirstCampaignMissions = 24;  // missions 0..23 and 48..71 have briefing audio
 constexpr std::int32_t kSecondCampaignStart = 48;
 
-template <typename F>
-std::uint32_t Call0(F function, std::uintptr_t self) {
-    return reinterpret_cast<Member0>(function)(self, nullptr);
-}
 void DestroyCampaignMembers(CCampaignDialog* dialog) {
     EraseTextButton(dialog->back_button);
     EraseTextButton(dialog->start_button);
@@ -326,12 +322,10 @@ void __fastcall CCampaignDialog_Destroy(ui::ElementThis<CCampaignDialog>* self, 
     auto* const dialog = ui::ObjectFromElement<CCampaignDialog>(self);
     StoreOwnVtables(dialog, vtables::kCCampaignDialog, vtables::kCCampaignDialog_group, vtables::kCCampaignDialog_element);
     if (dialog->mission >= 0 && dialog->mission < kFirstCampaignMissions) {
-        Call0(S3RE_CALL(kStopBriefingAudio, Menus_StopBriefingAudio),
-              reinterpret_cast<std::uintptr_t>(dialog->draw_thread));
+        S3RE_CALL(kStopBriefingAudio, Menus_StopBriefingAudio)(dialog->draw_thread, nullptr);
     }
     if (dialog->mission >= kSecondCampaignStart && dialog->mission < kSecondCampaignStart + kFirstCampaignMissions) {
-        Call0(S3RE_CALL(kStopBriefingAudio, Menus_StopBriefingAudio),
-              reinterpret_cast<std::uintptr_t>(dialog->draw_thread));
+        S3RE_CALL(kStopBriefingAudio, Menus_StopBriefingAudio)(dialog->draw_thread, nullptr);
     }
     DestroyCampaignMembers(dialog);
     DestroyGroupAndControl(dialog);
@@ -451,7 +445,7 @@ void DestroySessionList(watcom::VectorBase* list) {
     list->vtable = vtables::kWCBareVectorBase_CRunningSession;
     if (list->data != 0) {
         watcom::ErrorHook(list);
-        auto* const sessions = reinterpret_cast<framework::CRunningSession*>(list->data);
+        auto* const sessions = static_cast<framework::CRunningSession*>(list->data);
         for (std::int32_t i = 0; i < static_cast<std::int32_t>(list->filled); ++i) {
             sessions[i].name.Destroy();
         }

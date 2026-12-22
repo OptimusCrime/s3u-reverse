@@ -266,7 +266,7 @@ std::uint32_t __fastcall CConsoleThread_SetDisplayMode(ConsoleThreadFields* self
 // Purpose: Destroys the draw data's texts (the message lines, the line
 // above them and the panel captions) when a game's draw data is freed.
 void __fastcall DrawData_Destroy(DrawDataView* self, void*) {
-    DestroyArray(self->messages, sizeof(DrawMessageLine), kDrawMessageLines, kMessageLineDestroy);
+    DestroyArray(self->messages, sizeof(MessageLine), kDrawMessageLines, kMessageLineDestroy);
     FreeWideText(&self->message_header.text);
     DestroyArray(self->panel_captions, sizeof(msvc6::String), sizeof(self->panel_captions) / sizeof(msvc6::String),
                  kStringDestroy);
@@ -504,7 +504,7 @@ std::uint32_t __fastcall WrongSetDisplayMode(ConsoleThreadFields* self, void* ed
 // --- DrawData::~DrawData ---
 
 constexpr std::uint32_t kDrawDataTextsBegin = offsetof(DrawDataView, panel_captions);
-constexpr std::uint32_t kDrawDataTextsEnd = offsetof(DrawDataView, messages) + sizeof(DrawMessageLine) * 20;
+constexpr std::uint32_t kDrawDataTextsEnd = offsetof(DrawDataView, messages) + sizeof(MessageLine) * 20;
 
 struct TextPlan {
     std::uint32_t at;   // the text's offset in the draw data
@@ -588,7 +588,7 @@ int CompareDrawDataDestroy(test::Context& ctx, DrawDataDestroyFn candidate, int 
 
 // Wrong: leaves the last message line alone.
 void __fastcall WrongDrawDataDestroy(DrawDataView* self, void*) {
-    DestroyArray(self->messages, sizeof(DrawMessageLine), kDrawMessageLines - 1, kMessageLineDestroy);
+    DestroyArray(self->messages, sizeof(MessageLine), kDrawMessageLines - 1, kMessageLineDestroy);
     FreeWideText(&self->message_header.text);
     DestroyArray(self->panel_captions, sizeof(msvc6::String), 16, kStringDestroy);
 }

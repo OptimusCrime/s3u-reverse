@@ -3,6 +3,8 @@
 // Forward declarations of the structs that the methods of our classes take
 // (tools/class_methods.py, TYPES there), for the headers that declare them.
 
+#include <cstdint>
+
 // A window handle (<windows.h> with STRICT: typedef HWND__* HWND).
 struct HWND__;
 // A GDI device context (STRICT: typedef HDC__* HDC; ddraw::DeviceContext).
@@ -31,6 +33,8 @@ struct IsvSList;
 struct IsvSListIter;
 struct SLink;
 struct PtrVector;
+template <typename T>
+struct PointerVector;
 struct SkipNonTempBase;
 struct VectorBase;
 }  // namespace s3re::watcom
@@ -257,7 +261,6 @@ struct CAnimatedButton;
 struct CControl;
 struct CDialog;
 struct CEditControl;
-struct CFunctor;
 struct CGroupControl;
 struct CImageButton;
 struct CListBox;
@@ -274,5 +277,15 @@ struct CTextView;
 // (ui::ElementPlace, screen_element_layout.h).
 template <typename Object>
 struct ElementThis;
+// What the controls notify (ui/functors.h).
+template <typename Sender>
+struct CFunctor1Base;
+template <typename Sender, typename Value>
+struct CFunctor2Base;
+template <typename Sender, typename Line, typename Column>
+struct CFunctor3Base;
+using SenderCallback = CFunctor1Base<CScreenElement*>;                           // (sender): a click, a timer tick
+using IndexCallback = CFunctor2Base<CScreenElement*, std::int32_t>;              // (sender, index or position)
+using CellCallback = CFunctor3Base<CScreenElement*, std::int32_t, std::int32_t>;  // (list view, line, column)
 }  // namespace ui
 }  // namespace s3re::game

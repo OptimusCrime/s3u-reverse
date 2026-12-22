@@ -111,11 +111,8 @@ constexpr int kPenWidth = 2;
 
 game::GameConfig* Config() { return &g_config.get(); }
 
-VectorBase* Fonts() { return reinterpret_cast<VectorBase*>(&g_dialogFontHandles); }
-
-std::uint32_t* FontData(const VectorBase* fonts) {
-    return static_cast<std::uint32_t*>(fonts->data);
-}
+using FontVector = watcom::PointerVector<void>;
+FontVector* Fonts() { return &g_dialogFontHandles; }
 
 void ErrorHook(VectorBase* fonts) { watcom::ErrorHook(fonts); }
 
@@ -125,7 +122,7 @@ void ErrorHook(VectorBase* fonts) { watcom::ErrorHook(fonts); }
 // resize: nothing inserted), then the element written or the tail moved
 // up, length and filled counted up. The original re-reads the fields after
 // every call and in the shifting loop; so does this.
-void AppendInlined(VectorBase* fonts, std::uint32_t font) {
+void AppendInlined(FontVector* fonts, void* font) {
     std::uint32_t length = fonts->length;
     std::int32_t index = static_cast<std::int32_t>(length);
     // (index > length can't happen: they are equal.)
@@ -151,7 +148,7 @@ void AppendInlined(VectorBase* fonts, std::uint32_t font) {
         }
     }
     if (static_cast<std::uint32_t>(index) == length) {
-        std::uint32_t* slot = FontData(fonts) + index;
+        void** slot = fonts->Elements() + index;
         if (slot == nullptr) {
             fonts->length = length + 1;
             fonts->filled += 1;
@@ -159,16 +156,16 @@ void AppendInlined(VectorBase* fonts, std::uint32_t font) {
         }
         *slot = font;
     } else {
-        std::uint32_t* data = FontData(fonts);
-        std::uint32_t* end = data + length;
+        void** data = fonts->Elements();
+        void** end = data + length;
         if (end != nullptr) {
             *end = end[-1];
-            data = FontData(fonts);
+            data = fonts->Elements();
             length = fonts->length;
         }
         for (auto k = static_cast<std::int32_t>(length - 2); k >= index; --k) {
             data[k + 1] = data[k];
-            data = FontData(fonts);
+            data = fonts->Elements();
         }
         data[index] = font;
     }
@@ -179,10 +176,9 @@ void AppendInlined(VectorBase* fonts, std::uint32_t font) {
 // A font, or the default font after a log line when it fails; `append` puts
 // a created font into the font vector.
 template <typename Append>
-std::uint32_t CreateFont(const LOGFONTA* font, std::uint32_t defaultFont, Append append) {
-    auto handle = static_cast<std::uint32_t>(
-        reinterpret_cast<std::uintptr_t>(g_importCreateFontIndirectA.get()(font)));
-    if (handle == 0) {
+void* CreateFont(const LOGFONTA* font, void* defaultFont, Append append) {
+    void* const handle = g_importCreateFontIndirectA.get()(font);
+    if (handle == nullptr) {
         GameDebugLog(texts::kDlgFontFailed);
         return defaultFont;
     }
@@ -190,9 +186,9 @@ std::uint32_t CreateFont(const LOGFONTA* font, std::uint32_t defaultFont, Append
     return handle;
 }
 
-void AppendCalled(std::uint32_t font) {
-    VectorBase* fonts = Fonts();
-    watcom::IntVectorOf(fonts)->InsertAt(fonts->length, &font);
+void AppendCalled(void* font) {
+    FontVector* fonts = Fonts();
+    fonts->InsertAt(fonts->length, &font);
 }
 
 std::int32_t Scaled(std::uint32_t size, std::int32_t scale) {
@@ -204,7 +200,7 @@ std::int32_t Scaled(std::uint32_t size, std::int32_t scale) {
 // Purpose: Sets up the dialog system's drawing resources when the UI
 // starts: the surface the dialogs draw on (and its pixel format), the four
 // dialog fonts, the colour table and the frame pen.
-std::uint32_t __fastcall Dialog_Init(ui::CScreenElement*, void*, s3re::game::framework::CSurface* surface, gfx::CGraphicsData* graphicsData) {
+void* __fastcall Dialog_Init(ui::CScreenElement*, void*, s3re::game::framework::CSurface* surface, gfx::CGraphicsData* graphicsData) {
     g_dialogGraphicsData = graphicsData;
     g_dialogSurface = surface;
     auto* dialogSurface = surface;
@@ -219,9 +215,8 @@ std::uint32_t __fastcall Dialog_Init(ui::CScreenElement*, void*, s3re::game::fra
     g_importGetDeviceCaps.get()(dc, kLogPixelsY);
     SurfaceReleaseDC(dialogSurface, dc);
 
-    const auto defaultFont =
-        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_importGetStockObject.get()(kDefaultGuiFont)));
-    if (defaultFont == 0) {
+    void* const defaultFont = g_importGetStockObject.get()(kDefaultGuiFont);
+    if (defaultFont == nullptr) {
         ThrowVerify(texts::kDefaultFontNotNull, kLineDefaultFont, 0);
     }
 
@@ -252,21 +247,21 @@ std::uint32_t __fastcall Dialog_Init(ui::CScreenElement*, void*, s3re::game::fra
         Config()->Dword28() == kJapanese
             ? kShiftJisCharset
             : kDefaultCharset;
-    const std::uint32_t normal = CreateFont(&font, defaultFont, &AppendCalled);
+    void* const normal = CreateFont(&font, defaultFont, &AppendCalled);
     for (std::size_t i = 0; i < kFontSlots; ++i) {
         g_dialogFonts[i] = normal;
     }
     font.lfWeight = kBold;
-    const std::uint32_t bold = CreateFont(&font, defaultFont, &AppendCalled);
+    void* const bold = CreateFont(&font, defaultFont, &AppendCalled);
     g_dialogFonts[kBoldSlots[0]] = bold;
     g_dialogFonts[kBoldSlots[1]] = bold;
     font.lfHeight = Scaled(Config()->FontSize(), kLargeScale);
-    const std::uint32_t large = CreateFont(&font, defaultFont, &AppendCalled);
+    void* const large = CreateFont(&font, defaultFont, &AppendCalled);
     g_dialogFonts[kLargeSlots[0]] = large;
     g_dialogFonts[kLargeSlots[1]] = large;
     font.lfHeight = Scaled(Config()->FontSize(), kLargestScale);
-    const std::uint32_t largest =
-        CreateFont(&font, defaultFont, [](std::uint32_t handle) { AppendInlined(Fonts(), handle); });
+    void* const largest =
+        CreateFont(&font, defaultFont, [](void* handle) { AppendInlined(Fonts(), handle); });
     g_dialogFonts[kLargestSlot] = largest;
 
     for (std::size_t i = 0; i < kColourSlots; ++i) {
@@ -279,8 +274,7 @@ std::uint32_t __fastcall Dialog_Init(ui::CScreenElement*, void*, s3re::game::fra
     g_dialogColors[10] = kColour10;
     g_dialogColors[12] = kHighlight;
     g_dialogColors[13] = 0;
-    const auto pen = static_cast<std::uint32_t>(
-        reinterpret_cast<std::uintptr_t>(g_importCreatePen.get()(PS_SOLID, kPenWidth, kDefaultColour)));
+    void* const pen = g_importCreatePen.get()(PS_SOLID, kPenWidth, kDefaultColour);
     g_dialogPen = pen;
     return pen;
 }
@@ -484,8 +478,8 @@ void CompareInit(test::Context& ctx, InitFnType ours, int cases) {
 }
 
 // The largest font into the table's slot 10 instead of 9.
-std::uint32_t __fastcall WrongInit(ui::CScreenElement* self, void* edx, s3re::game::framework::CSurface* surface, gfx::CGraphicsData* graphicsData) {
-    const std::uint32_t pen = Dialog_Init(self, edx, surface, graphicsData);
+void* __fastcall WrongInit(ui::CScreenElement* self, void* edx, s3re::game::framework::CSurface* surface, gfx::CGraphicsData* graphicsData) {
+    void* const pen = Dialog_Init(self, edx, surface, graphicsData);
     g_dialogFonts[10] = g_dialogFonts[9];
     return pen;
 }

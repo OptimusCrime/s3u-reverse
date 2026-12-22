@@ -25,9 +25,9 @@ namespace s3re::game {
 
 // CButton: a control that can be clicked.
 struct CButton : ui::CControl {
-    ui::CFunctor* click_functor;    // 0x38 the listener notified on a click
-    ui::CFunctor* press_functor;    // 0x3c called when the button is pressed
-    ui::CFunctor* state_functor;    // 0x40 called when the pressed state ends
+    ui::SenderCallback* click_functor;    // 0x38 the listener notified on a click
+    ui::SenderCallback* press_functor;    // 0x3c called when the button is pressed
+    ui::SenderCallback* state_functor;    // 0x40 called when the pressed state ends
     std::uint32_t command_id;       // 0x44 posted as a type-0x40 message
     std::uint8_t toggle;            // 0x48 a toggle button
     std::uint8_t pressed;           // 0x49
@@ -59,7 +59,7 @@ struct ListColumn {  // CListView::CColumn
     std::uint32_t image;          // 0x0c the cells' font or image
     std::uint32_t tooltip_text;   // 0x10 text id
     std::int32_t x;               // 0x14
-    ui::CFunctor* click_listener; // 0x18
+    ui::CellCallback* click_listener; // 0x18
     s3re::game::ui::CScreenElement* header;         // 0x1c the header CStaticText (owned)
 
     // <generated methods: python tools/class_methods.py gen>

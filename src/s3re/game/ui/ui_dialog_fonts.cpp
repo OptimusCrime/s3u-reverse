@@ -40,7 +40,7 @@ framework::CSurface* DialogSurface() { return S3RE_CALL(kDialogSurface, Dialog_S
 std::int32_t __fastcall CScreenElement_GetLineHeight(ui::CScreenElement*, void*, std::uint32_t) {
     HDC dc = nullptr;
     SurfaceGetDC(DialogSurface(), &dc);
-    if (g_importSelectObject.get()(dc, reinterpret_cast<void*>(Font(kLineHeightFont))) == nullptr) {
+    if (g_importSelectObject.get()(dc, Font(kLineHeightFont)) == nullptr) {
         ThrowVerify(texts::kSelectListBoxFont, kLineSelectListBoxFont, 0);
     }
     TEXTMETRICA metrics;

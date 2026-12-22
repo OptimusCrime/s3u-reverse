@@ -430,8 +430,8 @@ void __fastcall CDrawer_RenderMessageTexts(CDrawer* self, void* /*edx*/, const D
         cell = CellSize();
     }
     for (std::size_t k = 0; k < kDrawMessageLines; ++k) {
-        const DrawMessageLine& message = data->messages[k];
-        if (message.shown == 0) {
+        const MessageLine& message = data->messages[k];
+        if (message.dirty == 0) {
             continue;
         }
         const auto up = static_cast<std::uint32_t>(kMessageLineCells * static_cast<std::int32_t>(k));
@@ -441,7 +441,7 @@ void __fastcall CDrawer_RenderMessageTexts(CDrawer* self, void* /*edx*/, const D
                             static_cast<std::int32_t>((line(3) - up) * cell + static_cast<std::uint32_t>(g_displayHeight.get()))};
         self->ClearTextRect(static_cast<std::uint32_t>(rect.left), static_cast<std::uint32_t>(rect.top),
                             (line(2) - line(0)) * cell, kMessageLineCells * cell);
-        if (message.unk10 != 0) {
+        if (message.lifetime != 0) {
             TextRect drawn;
             S3RE_CALL(kDrawWideText, CTextSurface_DrawWideText)(self->text_surface, nullptr, &drawn, 0, &rect, kOneLine,
                                                                 &message.text);
@@ -513,33 +513,34 @@ void __fastcall CDrawer_BlitMessageTexts(CDrawer* self, void* /*edx*/, const Dra
                        (header(1) + 3) * CellSize() + bottomEdge(), &clip);
     }
     for (std::size_t k = 0; k < kDrawMessageLines; ++k) {
-        const DrawMessageLine& message = data->messages[k];
-        if (message.shown == 0 && message.unk10 == 0) {
+        const MessageLine& message = data->messages[k];
+        if (message.dirty == 0 && message.lifetime == 0) {
             continue;
         }
         const auto up = static_cast<std::uint32_t>(kMessageLineCells * static_cast<std::int32_t>(k));
-        if (message.unk10 != 0) {
-            const auto kind = static_cast<std::int32_t>(message.unk14);
+        if (message.lifetime != 0) {
+            const std::int32_t kind = message.kind;
+            const auto kindBits = static_cast<std::uint32_t>(kind);
             const auto iconX = [&] { return (line(0) - 2) * CellSize(); };
             const auto iconY = [&] { return (line(1) - up + 3) * CellSize() + bottomEdge(); };
             if (kind < kColourIconKinds) {
                 colourList = gfx::ColourAnimation(self->graphics, kLineColourIcons).image;
                 colourImage = gfx::ListImage({colourList}, 0).image;
                 const std::uint16_t* const palette =
-                    self->graphics->PalettePointer(message.unk14 + kIconPalettes, kAnyPalette);
+                    self->graphics->PalettePointer(kindBits + kIconPalettes, kAnyPalette);
                 const std::uint32_t y = iconY();
                 const std::uint32_t x = iconX();
                 const gfx::Point16 position = gfx::MakePoint(x, y);
                 gfx::GfxDword{colourImage}.DrawColorIndexed(&self->surface_descriptor, &position, &clip, palette);
-            } else if (message.unk14 == kKindFd || message.unk14 == kKindFe || message.unk14 == kKindFc) {
-                const std::uint32_t animation = message.unk14 == kKindFd   ? kIconSpriteFd
-                                                : message.unk14 == kKindFe ? kIconSpriteFe
+            } else if (kindBits == kKindFd || kindBits == kKindFe || kindBits == kKindFc) {
+                const std::uint32_t animation = kindBits == kKindFd   ? kIconSpriteFd
+                                                : kindBits == kKindFe ? kIconSpriteFe
                                                                            : kIconSpriteFc;
                 const std::uint32_t list = gfx::Animation(self->graphics, animation).image;
                 gfx::GfxDword image{list + *reinterpret_cast<const std::uint32_t*>(
                                                  static_cast<std::uintptr_t>(list) + kFirstImageOffset)};
                 const std::uint32_t y = iconY();
-                const std::uint32_t x = iconX() + (message.unk14 == kKindFc ? 8u : 0u);
+                const std::uint32_t x = iconX() + (kindBits == kKindFc ? 8u : 0u);
                 const gfx::Point16 position = gfx::MakePoint(x, y);
                 image.DrawSprite(&self->surface_descriptor, &position, &clip, kFullBrightness, kWholeSprite);
             }

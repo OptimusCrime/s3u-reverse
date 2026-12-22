@@ -127,10 +127,9 @@ constexpr std::int32_t kScrollBarSpace = 16;      // right inset with the scroll
 constexpr std::int32_t kResizedMargin = 2;        // OnResized's vertical margin
 
 // The children vector's find (slot 0xc) of `child`; nonzero when found.
-std::uint32_t FindChild(const watcom::PtrVector& children, const CScreenElement* child) {
+std::uint32_t FindChild(watcom::PointerVector<CScreenElement>& children, const CScreenElement* child) {
     std::uint32_t index = 0;
-    auto key = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(child));
-    return watcom::VectorAt(children).Find(&key, 0, &index);
+    return children.Find(&child, 0, &index);
 }
 
 }  // namespace
@@ -148,7 +147,7 @@ void __fastcall CLine_Destroy(s3re::game::ListLine* self, void* edx);
 std::uint32_t __fastcall CImageButton_OnMouseEnter(ui::ElementThis<ui::CImageButton>* self, void* edx, Message message);
 std::uint32_t __fastcall CImageButton_OnMouseLeave(ui::ElementThis<ui::CImageButton>* self, void* edx, Message message);
 std::uint32_t __fastcall CButton_OnMouseLeave(ui::ElementThis<CButton>* self, void*, Message message);  // ui/ui_button_scroll.cpp
-std::uint32_t __fastcall CDialog_SetParent(ui::ElementThis<ui::CDialog>* self, void* edx, std::uint32_t parent);
+std::uint32_t __fastcall CDialog_SetParent(ui::ElementThis<ui::CDialog>* self, void* edx, ui::CScreenGroup* parent);
 
 using Thiscall0Fn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using ShowChildFn = std::uint32_t(__fastcall*)(ui::CScreenGroup* self, void* edx, std::uint32_t show, ui::CScreenElement* child);
@@ -182,9 +181,9 @@ void __fastcall CScreenGroup_Destroy(ui::ElementThis<ui::CScreenGroup>* self, vo
     reinterpret_cast<std::int32_t*>(group->Element())[-1] =
         group->vbptr[1] - static_cast<std::int32_t>(sizeof(CScreenGroup));
 
-    watcom::PtrVector& children = group->children;
+    watcom::PointerVector<CScreenElement>& children = group->children;
     while (children.length != 0) {
-        ui::CScreenElement* const child = reinterpret_cast<game::ui::CScreenElement*>(children.Words()[children.Index(0)]);
+        ui::CScreenElement* const child = children[children.Index(0)];
         group->GroupVirtual().RemoveChild(child);
     }
 
@@ -334,9 +333,9 @@ std::uint32_t __fastcall CImageButton_OnMouseLeave(ui::ElementThis<ui::CImageBut
 
 // Purpose: Attaches a dialog to its parent, then gives the focus to its
 // default control (probably).
-std::uint32_t __fastcall CDialog_SetParent(ui::ElementThis<ui::CDialog>* self, void* /*edx*/, std::uint32_t parent) {
+std::uint32_t __fastcall CDialog_SetParent(ui::ElementThis<ui::CDialog>* self, void* /*edx*/, ui::CScreenGroup* parent) {
     auto* const dialog = ObjectFromElement<CDialog>(self);
-    dialog->Element()->SetParent(reinterpret_cast<game::ui::CScreenGroup*>(parent));
+    dialog->Element()->SetParent(parent);
     return dialog->Element()->Virtual().SetFocus(dialog->focus);
 }
 
@@ -744,7 +743,7 @@ bool CompareAll(test::Context& ctx, const Members& ours, int cases) {
         },
         [&](bool original, std::uintptr_t self, std::uint64_t seed) {
             g_focusVtable[3] = SlotAddress<0x10c>(std::make_index_sequence<1>{});  // SetFocus (a label of its own)
-            const auto parent = static_cast<std::uint32_t>(seed >> 16);
+            ui::CScreenGroup* const parent = test::AnyPointer(static_cast<std::uint32_t>(seed >> 16));
             return original ? Original_CDialog_SetParent(reinterpret_cast<ui::ElementThis<ui::CDialog>*>(self), nullptr, parent) : ours.setParent(reinterpret_cast<ui::ElementThis<ui::CDialog>*>(self), nullptr, parent);
         },
         [](test::CalleeStubs& stubs) {

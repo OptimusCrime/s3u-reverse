@@ -23,6 +23,7 @@
 //   CGraphicsData::Open.
 
 #include "game/call.h"
+#include "game/graphics/draw_data_layout.h"
 #include "hooks.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
@@ -38,51 +39,17 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 msvc6::String* __fastcall String_EmptyHighByteAllocator(msvc6::String* self, void*);  // below
-void* __fastcall LogicRecord24_Construct(void* self, void*);  // graphics/graphics_helpers.cpp
+msvc6::WString* __fastcall WString_EmptyHighByteAllocator(msvc6::WString* self, void*);  // below (the same code)
+DrawExtraSprite* __fastcall LogicRecord24_Construct(DrawExtraSprite* self, void*);  // graphics/graphics_helpers.cpp
 
 namespace {
 
-constexpr std::uint32_t kStatusTexts = 16;
-constexpr std::uint32_t kMessageLines = 20;
-constexpr std::uint32_t kEffectRecords = 100;
-constexpr std::uint32_t kEffectRecordBytes = 0x24;
-
-#pragma pack(push, 1)
-struct DrawMessageLine {             // 0x1c bytes
-    msvc6::String text;              // +0x00
-    std::uint8_t unk010[0x1c - 0x10];
-};
-
-struct DrawData {
-    std::uint8_t unk000[0x2ec];
-    std::uint32_t unk2ec;                             // +0x2ec cleared by the constructor
-    std::uint8_t unk2f0[0xc65c0 - 0x2f0];
-    msvc6::String texts[kStatusTexts];                // +0xc65c0
-    msvc6::String text_c66c0;                         // +0xc66c0
-    std::uint8_t unk_c66d0[0xc66d8 - 0xc66d0];
-    DrawMessageLine lines[kMessageLines];             // +0xc66d8
-    std::uint8_t unk_c6908[0xc690c - 0xc6908];
-    std::uint8_t effect_records[kEffectRecords][kEffectRecordBytes];  // +0xc690c LogicRecord24
-    std::uint8_t unk_c771c[0xc7720 - 0xc771c];
-};
-#pragma pack(pop)
-static_assert(sizeof(DrawMessageLine) == 0x1c);
-static_assert(offsetof(DrawData, unk2ec) == 0x2ec);
-static_assert(offsetof(DrawData, texts) == 0xc65c0);
-static_assert(offsetof(DrawData, text_c66c0) == 0xc66c0);
-static_assert(offsetof(DrawData, lines) == 0xc66d8);
-static_assert(offsetof(DrawData, effect_records) == 0xc690c);
-static_assert(sizeof(DrawData) == 0xc7720);
-
 constexpr std::uintptr_t kRecordConstruct = 0x005437b0;  // LogicRecord24::LogicRecord24 (verified)
 
-void ConstructEmpty(msvc6::String* s) {
-    S3RE_CALL(0x00523540, String_EmptyHighByteAllocator)(s, nullptr);
-}
 
 }  // namespace
 
-DrawData* __fastcall DrawData_Construct(DrawData* self, void* edx);
+DrawDataView* __fastcall DrawData_Construct(DrawDataView* self, void* edx);
 msvc6::String* __fastcall String_EmptyHighByteAllocator(msvc6::String* self, void* edx);
 
 using DrawDataConstructFn = decltype(&DrawData_Construct);
@@ -101,21 +68,35 @@ msvc6::String* __fastcall String_EmptyHighByteAllocator(msvc6::String* self, voi
     return self;
 }
 
+// std::wstring's empty constructor: the same code as std::string's, which
+// the linker folded.
+msvc6::WString* __fastcall WString_EmptyHighByteAllocator(msvc6::WString* self, void* /*edx*/) {
+    self->allocator = msvc6::AllocatorByteFrom(self, msvc6::LeftoverByte::High);
+    self->ptr = nullptr;
+    self->len = 0;
+    self->res = 0;
+    return self;
+}
+S3RE_FOLDED(0x00523540, String_EmptyHighByteAllocator, WString_EmptyHighByteAllocator);
+
 // Purpose: Prepares a new draw-data buffer, which the logic thread fills
 // with what the draw thread shows next (texts, messages, effects).
-DrawData* __fastcall DrawData_Construct(DrawData* self, void* /*edx*/) {
-    for (msvc6::String& text : self->texts) {
-        ConstructEmpty(&text);
+DrawDataView* __fastcall DrawData_Construct(DrawDataView* self, void* /*edx*/) {
+    for (auto& slot : self->panel_captions) {
+        for (msvc6::String& caption : slot) {
+            S3RE_CALL(0x00523540, String_EmptyHighByteAllocator)(&caption, nullptr);
+        }
     }
-    self->text_c66c0.allocator = 0;  // (an uninitialized local in the original)
-    self->text_c66c0.ptr = nullptr;
-    self->text_c66c0.len = 0;
-    self->text_c66c0.res = 0;
-    for (DrawMessageLine& line : self->lines) {
-        ConstructEmpty(&line.text);
+    msvc6::WString& header = self->message_header.text;
+    header.allocator = 0;  // (an uninitialized local in the original)
+    header.ptr = nullptr;
+    header.len = 0;
+    header.res = 0;
+    for (MessageLine& line : self->messages) {
+        S3RE_CALL(0x00523540, WString_EmptyHighByteAllocator)(&line.text, nullptr);
     }
-    for (auto& record : self->effect_records) {
-        S3RE_CALL(kRecordConstruct, LogicRecord24_Construct)(record, nullptr);
+    for (DrawExtraSprite& record : self->extras) {
+        S3RE_CALL(kRecordConstruct, LogicRecord24_Construct)(&record, nullptr);
     }
     self->unk2ec = 0;
     return self;
@@ -124,10 +105,10 @@ DrawData* __fastcall DrawData_Construct(DrawData* self, void* /*edx*/) {
 // For the emulator's self-test (and the wrong-implementation check below):
 // leaves the text pointer of the string at +0xc66c0 alone, next to the
 // allocator byte the comparisons leave out.
-DrawData* __fastcall WrongDrawDataConstruct(DrawData* self, void* edx) {
-    char* const ptr = self->text_c66c0.ptr;
+DrawDataView* __fastcall WrongDrawDataConstruct(DrawDataView* self, void* edx) {
+    std::uint16_t* const ptr = self->message_header.text.ptr;
     DrawData_Construct(self, edx);
-    self->text_c66c0.ptr = ptr;
+    self->message_header.text.ptr = ptr;
     return self;
 }
 
@@ -144,20 +125,21 @@ DrawData* __fastcall WrongDrawDataConstruct(DrawData* self, void* edx) {
 namespace {
 
 void CompareDrawData(test::Context& ctx, DrawDataConstructFn candidate, int cases) {
-    auto* block = static_cast<DrawData*>(msvc6::GameOperatorNew(sizeof(DrawData)));
-    std::vector<std::uint8_t> expected(sizeof(DrawData));
+    auto* block = static_cast<DrawDataView*>(msvc6::GameOperatorNew(sizeof(DrawDataView)));
+    std::vector<std::uint8_t> expected(sizeof(DrawDataView));
     for (int i = 0; i < cases; ++i) {
         const std::uint64_t seed = ctx.rng().Next64();
         test::Rng fill(seed);
-        fill.Fill(block, sizeof(DrawData));
-        const DrawData* ra = Original_DrawData_Construct(block, nullptr);
-        std::memcpy(expected.data(), block, sizeof(DrawData));
+        fill.Fill(block, sizeof(DrawDataView));
+        const DrawDataView* ra = Original_DrawData_Construct(block, nullptr);
+        std::memcpy(expected.data(), block, sizeof(DrawDataView));
         test::Rng refill(seed);
-        refill.Fill(block, sizeof(DrawData));
-        const DrawData* rb = candidate(block, nullptr);
-        expected[offsetof(DrawData, text_c66c0)] = block->text_c66c0.allocator;  // the known difference
+        refill.Fill(block, sizeof(DrawDataView));
+        const DrawDataView* rb = candidate(block, nullptr);
+        expected[offsetof(DrawDataView, message_header)] =
+            block->message_header.text.allocator;  // the known difference
         if (!S3RE_EXPECT(ra == block && rb == block) ||
-            !S3RE_EXPECT_MEM_EQ(expected.data(), reinterpret_cast<const std::uint8_t*>(block), sizeof(DrawData))) {
+            !S3RE_EXPECT_MEM_EQ(expected.data(), reinterpret_cast<const std::uint8_t*>(block), sizeof(DrawDataView))) {
             break;
         }
     }

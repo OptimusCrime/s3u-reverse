@@ -97,6 +97,9 @@ std::uint32_t __cdecl Crt_OperatorDelete(void* block);
 // msvc6/wstring.cpp
 WString* __cdecl WString_Concat(WString* result, const WString* left, const WString* right);
 void __fastcall WString_Tidy(WString* self, void*, std::uint32_t built);
+// msvc6/host_crt_locale.cpp
+std::int32_t __cdecl HostCrt_Iswascii(std::uint32_t wide);
+std::int32_t __cdecl HostCrt_Iswctype(std::uint32_t wide, std::uint32_t mask);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -108,7 +111,7 @@ std::uint32_t __fastcall std_wstring_Eos(s3re::game::framework::WideString* self
 // framework/wide_strings.cpp
 msvc6::String* __fastcall WideToNarrowString(msvc6::String* result, const msvc6::WString* source);
 // ui/screen_element.cpp
-std::uint32_t __cdecl Dialog_Pen();
+void* __cdecl Dialog_Pen();
 framework::CSurface* __cdecl Dialog_Surface();
 // ui/ui_control_members.cpp
 // ui/ui_dialog_setters.cpp
@@ -130,8 +133,6 @@ constexpr std::uint32_t kControlClass = 0x20;  // iswctype: _CONTROL
 constexpr std::uint8_t kBackspace = 8;
 constexpr std::int32_t kSingleByteLocale = 1;  // MB_CUR_MAX
 
-using CtypeFn = std::int32_t(__cdecl*)(std::uint32_t c, std::uint32_t mask);
-using IsAsciiFn = std::int32_t(__cdecl*)(std::uint32_t c);
 
 constexpr std::int32_t kKeyEnd = 0x23;
 constexpr std::int32_t kKeyHome = 0x24;
@@ -330,10 +331,10 @@ void __fastcall CEditControl_ScrollToCursor(ui::CEditControl* self, void*) {
     framework::CSurface* surface = S3RE_CALL(kDialogSurface, Dialog_Surface)();
     while (surface->DDGetDC(&dc) != 0) {
     }
-    if (g_importSelectObject.get()(dc, reinterpret_cast<void*>(Font(kEditFont))) == nullptr) {
+    if (g_importSelectObject.get()(dc, Font(kEditFont)) == nullptr) {
         ThrowVerify(texts::kSelectEditFont, kLineEditFont, 1);
     }
-    auto& first = reinterpret_cast<std::int32_t&>(self->first_visible);
+    std::int32_t& first = self->first_visible;
     const auto cursor = [self] { return static_cast<std::int32_t>(self->cursor); };
     if (first > cursor()) {
         const std::int32_t back = cursor() - kScrollStep;
@@ -381,12 +382,12 @@ void __fastcall CEditControl_Draw(ui::ElementThis<ui::CEditControl>* self, void*
                                            const RECT* b) {
     using namespace ui::gdi;
     auto* const edit = ui::ObjectFromElement<ui::CEditControl>(self);
-    const auto areaByte = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(area));
+    const std::uint8_t areaByte = msvc6::AllocatorByteFrom(area);
     WString visible;
     visible.allocator = areaByte;
     visible.Tidy(0);
     UnwindDestroy<WString> visibleGuard{&visible, &DestroyWide};
-    AssignSubstr(&visible, &edit->text, edit->first_visible, 0xffffffffu);
+    AssignSubstr(&visible, &edit->text, static_cast<std::uint32_t>(edit->first_visible), 0xffffffffu);
     msvc6::String shown;
     shown.allocator = msvc6::AllocatorByteFrom(surface);
     shown.Tidy(0);
@@ -405,9 +406,9 @@ void __fastcall CEditControl_Draw(ui::ElementThis<ui::CEditControl>* self, void*
     source.Tidy(1);
 
     edit->CControl::Draw(surface, area, b);
-    const std::uintptr_t element = reinterpret_cast<std::uintptr_t>(edit->Element());
+    ui::CScreenElement* const element = edit->Element();
     const HDC dc = GetClippedDC(element, surface, *area);
-    if (g_importSelectObject.get()(dc, reinterpret_cast<void*>(Font(kEditFont))) == nullptr) {
+    if (g_importSelectObject.get()(dc, Font(kEditFont)) == nullptr) {
         ThrowVerify(texts::kSelectEditFont, kLineDrawFont, areaByte);
     }
     if (g_importSetTextColor.get()(dc, Color(kEditFont)) == kClrInvalid) {
@@ -432,11 +433,11 @@ void __fastcall CEditControl_Draw(ui::ElementThis<ui::CEditControl>* self, void*
         if (measured == 0) {
             ThrowVerify(texts::kVerifyRetval, kLineCursorExtent, areaByte);
         }
-        const std::uint32_t pen = S3RE_CALL(kDialogPen, Dialog_Pen)();
-        if (pen == 0) {
+        void* const pen = S3RE_CALL(kDialogPen, Dialog_Pen)();
+        if (pen == nullptr) {
             ThrowVerify(texts::kPenNotNull, kLinePen, areaByte);
         }
-        if (g_importSelectObject.get()(dc, reinterpret_cast<void*>(pen)) == nullptr) {
+        if (g_importSelectObject.get()(dc, pen) == nullptr) {
             ThrowVerify(texts::kSelectPen, kLineSelectPen, areaByte);
         }
         const auto x = static_cast<std::int32_t>(static_cast<std::uint32_t>(area->left) +
@@ -448,7 +449,7 @@ void __fastcall CEditControl_Draw(ui::ElementThis<ui::CEditControl>* self, void*
             ThrowVerify(texts::kVerifyRetval, kLineLineTo, kLineToAllocator);
         }
     }
-    ElementReleaseDC(element, surface, dc);
+    element->ReleaseDC(surface, dc);
     DestroyNarrow(&shown);
     shownGuard.armed = false;
     visibleGuard.armed = false;
@@ -518,8 +519,8 @@ std::uint32_t __fastcall CEditControl_OnChar(ui::ElementThis<ui::CEditControl>* 
         std::memcpy(&c, reinterpret_cast<const std::uint8_t*>(&message) + 6, sizeof(c));
         auto& cursor = edit->cursor;
         auto* text = &edit->text;
-        const auto iswctype = reinterpret_cast<CtypeFn>(kIswctype);
-        const auto iswascii = reinterpret_cast<IsAsciiFn>(kIswascii);
+        const auto iswctype = S3RE_CALL(kIswctype, msvc6::HostCrt_Iswctype);
+        const auto iswascii = S3RE_CALL(kIswascii, msvc6::HostCrt_Iswascii);
         std::int32_t last = iswctype(c, kPrintable);
         const bool printable = last != 0 && (last = iswctype(c, kControlClass)) == 0;
         if (printable) {

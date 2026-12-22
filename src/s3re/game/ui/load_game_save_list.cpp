@@ -252,14 +252,14 @@ void ReadSave(CLoadGameDialog* self, fileformats::CMapFile* mapFile, const Strin
         }
     }
     EraseThenTidy(&path);
-    const auto* const chunk = reinterpret_cast<const SaveHeaderChunk*>(
+    const auto* const chunk = static_cast<const SaveHeaderChunk*>(
         mapFile->GetChunk(kHeaderChunk, 0u));
     if (chunk != nullptr) {
         const std::int32_t version = chunk->version;
         if (version >= kMinimumVersion && version <= g_versionNumber.get()) {
             auto* headers = &self->chunks;
             S3RE_CALL(kHeadersInsert, watcom::ChunkDescriptionInsertAt)(
-                reinterpret_cast<s3re::watcom::VectorBase*>(headers), nullptr,
+                headers, nullptr,
                 static_cast<std::int32_t>(headers->length), reinterpret_cast<std::uint32_t>(chunk));
             auto* names = &self->names;
             WithInlineString(fileName, msg::HeldBy::kConstruct, msg::CopyBy::kConstruct, [&](String* name) {

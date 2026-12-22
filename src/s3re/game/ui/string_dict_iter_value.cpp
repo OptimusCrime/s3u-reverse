@@ -17,9 +17,11 @@
 #include "hooks.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
+#include "msvc6/virtual_class.h"
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "watcom/error_hook.h"
+#include "watcom/skip_list.h"
 
 #include <cstdint>
 #include <cstring>
@@ -41,14 +43,10 @@ namespace {
 using msvc6::String;
 
 constexpr std::uint32_t kAll = 0xffffffffu;           // the literal -1 the original pushes as n
-constexpr std::uint32_t kValueBeforeLink = 0x10;      // the node's value lies 0x10 bytes before +0xc's target
 
-#pragma pack(push, 1)
-struct DictIter {
-    std::uint8_t unk00[0xc];
-    std::uint32_t current;  // 0x0c: the current node's link (0: none)
-};
-#pragma pack(pop)
+// The dictionary's nodes: the key, the string, the links.
+using StringNode = watcom::SkipNode<watcom::KeyValue<msvc6::ObjectBytes<String>>>;
+constexpr std::uint32_t kValueBeforeLink = sizeof(String);  // (the node's value lies right before +0xc's target)
 
 void Tidy(String* s, bool built) { s->Tidy(built ? 1 : 0); }
 
@@ -60,18 +58,17 @@ void Assign(String* to, const String* from, std::uint32_t n) {
 
 // Purpose: Returns a copy of the string the dictionary iterator stands on
 // (an empty string when it stands on nothing).
-String* __fastcall StringDictIter_Value(std::uintptr_t self, void*, String* result) {
+String* __fastcall StringDictIter_Value(const watcom::SkipListIterBase* self, void*, String* result) {
     const auto allocator = msvc6::AllocatorByteFrom(result);
-    const auto* iter = reinterpret_cast<const DictIter*>(self);
-    if (iter->current != 0) {
+    if (self->current != nullptr) {
         result->allocator = allocator;
         result->ptr = nullptr;
         result->len = 0;
         result->res = 0;
-        Assign(result, reinterpret_cast<const String*>(iter->current - kValueBeforeLink), kAll);
+        Assign(result, StringNode::Of(self->current)->pair.value.get(), kAll);
         return result;
     }
-    watcom::ErrorHook(iter);
+    watcom::ErrorHook(self);
     String empty;
     empty.allocator = allocator;
     Tidy(&empty, false);
@@ -115,7 +112,7 @@ void Compare(test::Context& ctx, ValueFn ours, int cases) {
         test::scene::PutRandomString(fill, kValue, kValueBuffer);
         test::scene::Put32(kIter + 0xc, fill.Chance(1, 3) ? 0 : test::scene::SceneAt(kValue + kValueBeforeLink));
         std::memcpy(initial, scene, sizeof(initial));
-        const std::uint32_t self = test::scene::SceneAt(kIter);
+        const auto* self = reinterpret_cast<const watcom::SkipListIterBase*>(test::scene::SceneAt(kIter));
         auto* result = reinterpret_cast<String*>(test::scene::SceneAt(kResult));
         test::scene::RunOptions options;
         const test::scene::Result a = test::scene::Run(initial, options, [&] {
@@ -132,7 +129,7 @@ void Compare(test::Context& ctx, ValueFn ours, int cases) {
 }
 
 // Wrong: another allocator byte.
-String* __fastcall WrongValue(std::uintptr_t self, void*, String* result) {
+String* __fastcall WrongValue(const watcom::SkipListIterBase* self, void*, String* result) {
     StringDictIter_Value(self, nullptr, result);
     result->allocator ^= 1;
     return result;

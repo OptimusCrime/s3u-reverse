@@ -10,8 +10,8 @@
 
 namespace s3re::game {
 
-void __fastcall CListView_AddColumn(s3re::game::ui::CListView* self, void* edx, std::uint32_t type, std::uint32_t width, std::uint32_t a, s3re::game::ui::CFunctor* listener);
-void __fastcall CListView_AddColumnWithTextId(s3re::game::ui::CListView* self, void* edx, std::uint32_t textId, std::uint32_t type, std::uint32_t width, std::uint32_t a, s3re::game::ui::CFunctor* listener);
+void __fastcall CListView_AddColumn(s3re::game::ui::CListView* self, void* edx, std::uint32_t type, std::uint32_t width, std::uint32_t a, s3re::game::ui::CellCallback* listener);
+void __fastcall CListView_AddColumnWithTextId(s3re::game::ui::CListView* self, void* edx, std::uint32_t textId, std::uint32_t type, std::uint32_t width, std::uint32_t a, s3re::game::ui::CellCallback* listener);
 void __fastcall CListView_AddLine(s3re::game::ui::CListView* self, void* edx, std::uint32_t height, std::uint32_t flag);
 std::uint32_t __fastcall CListView_Clear(s3re::game::ui::CListView* self, void* edx);
 s3re::game::ui::CListView* __fastcall CListView_Construct(s3re::game::ui::CListView* self, void* edx, const RECT* rect, std::uint32_t flags, std::uint32_t lineHeight, std::uint32_t mostDerived);
@@ -32,7 +32,7 @@ std::uint32_t __fastcall CListView_GetLineCount(s3re::game::ui::CListView* self,
 std::uint32_t __fastcall CListView_LayoutCells(s3re::game::ui::CListView* self, void* edx);
 void __fastcall CListView_LayoutColumns(s3re::game::ui::CListView* self, void* edx);
 std::uint32_t __fastcall CListView_LayoutLines(s3re::game::ui::CListView* self, void* edx);
-void __fastcall CListView_OnCellClicked(s3re::game::ui::CListView* self, void* edx, std::uint32_t cell);
+void __fastcall CListView_OnCellClicked(s3re::game::ui::CListView* self, void* edx, s3re::game::ui::CScreenElement* cell);
 std::uint32_t __fastcall CListView_OnLButtonDown(s3re::game::ui::ElementThis<s3re::game::ui::CListView>* self, void* edx, s3re::game::ui::Message message);
 std::uint32_t __fastcall CListView_OnMessage13(s3re::game::ui::ElementThis<s3re::game::ui::CListView>* self, void* edx, s3re::game::ui::Message message);
 std::uint32_t __fastcall CListView_OnResized(s3re::game::ui::ElementThis<s3re::game::ui::CListView>* self, void* edx, std::uint32_t rect, std::uint32_t delta);
@@ -56,10 +56,10 @@ std::uint32_t __fastcall CListView_UpdateScrollBar(s3re::game::ui::CListView* se
 
 namespace s3re::game::ui {
 
-__forceinline void CListView::AddColumn(std::uint32_t type, std::uint32_t width, std::uint32_t a, s3re::game::ui::CFunctor* listener) {
+__forceinline void CListView::AddColumn(std::uint32_t type, std::uint32_t width, std::uint32_t a, s3re::game::ui::CellCallback* listener) {
     return S3RE_CALL(0x00423ab0, s3re::game::CListView_AddColumn)(this, nullptr, type, width, a, listener);
 }
-__forceinline void CListView::AddColumnWithTextId(std::uint32_t textId, std::uint32_t type, std::uint32_t width, std::uint32_t a, s3re::game::ui::CFunctor* listener) {
+__forceinline void CListView::AddColumnWithTextId(std::uint32_t textId, std::uint32_t type, std::uint32_t width, std::uint32_t a, s3re::game::ui::CellCallback* listener) {
     return S3RE_CALL(0x00423d30, s3re::game::CListView_AddColumnWithTextId)(this, nullptr, textId, type, width, a, listener);
 }
 __forceinline void CListView::AddLine(std::uint32_t height, std::uint32_t flag) {
@@ -122,7 +122,7 @@ __forceinline void CListView::LayoutColumns() {
 __forceinline std::uint32_t CListView::LayoutLines() {
     return S3RE_CALL(0x004252c0, s3re::game::CListView_LayoutLines)(this, nullptr);
 }
-__forceinline void CListView::OnCellClicked(std::uint32_t cell) {
+__forceinline void CListView::OnCellClicked(s3re::game::ui::CScreenElement* cell) {
     return S3RE_CALL(0x00427240, s3re::game::CListView_OnCellClicked)(this, nullptr, cell);
 }
 __forceinline std::uint32_t CListView::OnLButtonDown(s3re::game::ui::Message message) {

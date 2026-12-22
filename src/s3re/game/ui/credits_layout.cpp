@@ -78,6 +78,7 @@
 #include "hooks.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/leftover_register.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -144,7 +145,7 @@ constexpr std::size_t kLeftBuffer = 80;     // <LEFT=n>'s formatter buffer
 constexpr std::size_t kLeftMaxDigits = 77;  // more throws "Sring zu lang"
 constexpr std::int32_t kStartY = 480;
 constexpr std::int32_t kStartFrameLimit = 25;
-constexpr std::uint32_t kHighSpeedSign = 0xBFF00000u;  // -1.0 as the high dword of a double
+constexpr double kSpeed = -1.0;  // pixels per tick (up)
 
 // The source lines of the original's reports.
 constexpr std::uint32_t kLineMergeOverflow = 0x2c;
@@ -304,8 +305,8 @@ std::uint32_t __fastcall Credits_Scanner_NextToken(Scanner* self, void* /*edx*/)
     self->tokenLength = static_cast<std::int32_t>(self->cursor - self->token);
     // AL: not at the end; the upper bytes are the end pointer's (the original
     // builds the flag in ECX and moves only CL into AL).
-    const std::uint32_t atEnd = self->cursor != end ? 1 : 0;
-    return (reinterpret_cast<std::uintptr_t>(end) & ~0xFFu) | atEnd;
+    const std::uint8_t atEnd = self->cursor != end ? 1 : 0;
+    return msvc6::ByteOverLeftover(end, atEnd);
 }
 
 // ---------------------------------------------------------------- layout
@@ -671,7 +672,7 @@ void* __fastcall Credits_TextStueck_Destroy(TextPiece* piece, void* /*edx*/) {
 // Purpose: Frees the credits text's piece chain (the layout's head and
 // everything after it; also the owner of AddToken's new piece).
 void* __fastcall Credits_TextLayout_Destroy(s3re::game::credits::TextLayout* self, void* /*edx*/) {
-    if (TextPiece* const head = *reinterpret_cast<TextPiece**>(self)) {
+    if (TextPiece* const head = self->head) {
         S3RE_CALL(kPieceDestroy, Credits_TextStueck_Destroy)(head, nullptr);
         msvc6::GameOperatorDelete(head);
     }
@@ -742,13 +743,9 @@ void* __fastcall Credits_Scanner_Destroy(Scanner* self, void* /*edx*/) {
 // per tick of its timer.
 Scroller* __fastcall Credits_Scroller_Construct(Scroller* self, void* /*edx*/, TextLayout* layout,
                                                 std::int32_t interval) {
-    std::uint32_t* const offset = reinterpret_cast<std::uint32_t*>(&self->offset);
-    std::uint32_t* const speed = reinterpret_cast<std::uint32_t*>(&self->speed);
-    offset[0] = 0;
-    speed[0] = 0;
+    self->offset = 0.0;
+    self->speed = kSpeed;
     self->vtable = vtables::kCmyTaktbar;
-    offset[1] = 0;
-    speed[1] = kHighSpeedSign;  // speed = -1.0
     S3RE_CALL(kTimerConstruct, cmy_impuls_Timer_Construct)(&self->timer, nullptr, self);
     self->vtable = vtables::kCreditsScroller;
     self->layout = layout;

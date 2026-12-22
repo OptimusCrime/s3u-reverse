@@ -100,7 +100,6 @@ constexpr std::uintptr_t kPromptForCd = 0x00497040;         // Menus::CDrawThrea
 constexpr std::uintptr_t kCompareChars = 0x0040a0e0;        // string::compare(const char*)
 constexpr std::uintptr_t kErase = 0x00407b10;               // string::erase(pos, n)
 constexpr std::uintptr_t kTidy = 0x00402170;                // string::_Tidy(built)
-constexpr std::uintptr_t kTidyUnwind = 0x00401d20;          // string::_Tidy(true) (unwinding)
 constexpr std::uintptr_t kCheckSerialNumber = 0x00476920;   // CMainMenu::CheckSerialNumber
 constexpr std::uintptr_t kOperatorNew = 0x0061efb9;
 constexpr std::uintptr_t kMapFileCtor = 0x004a5a70;         // Dirk::CMapFile::CMapFile
@@ -125,8 +124,6 @@ constexpr std::uint32_t kCommandStartGame = 0x17;  // the command PostCommand se
 constexpr std::uint32_t kNewGameLast = 60;          // NewGame's 13th argument
 static_assert(sizeof(watcom::IntVector) == 0x1c);  // sizeof(WCValOrderedVector<int>)
 
-using TidyFn = void(__fastcall*)(String* self, void* edx, std::uint32_t built);
-
 // The static string "Tutorial\t1.map" (0x7a9648).
 String* TutorialMapName() { return &g_tutorialMapName.get(); }
 
@@ -145,7 +142,7 @@ void EraseAndFree(String* s) {
         s->Erase(0, g_stringNpos.get());
     } __finally {
         if (AbnormalTermination()) {
-            S3RE_CALL_AS(kTidyUnwind, msvc6::String_TidyFree, TidyFn)(s, nullptr, 1);
+            s->TidyFree();
         }
     }
     s->Tidy(1);

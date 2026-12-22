@@ -214,7 +214,7 @@ String* Concat(String* result, const String* left, const String* right) {
 
 template <typename T>
 const T* Chunk(CMapSelectDialog* self, std::uint32_t id) {
-    return reinterpret_cast<const T*>(self->map_file->GetChunk(id, 0u));
+    return static_cast<const T*>(self->map_file->GetChunk(id, 0u));
 }
 void Release(CMapSelectDialog* self, std::uint32_t id) { self->map_file->ReleaseChunk(id, 0u); }
 
@@ -252,7 +252,8 @@ void OpenRandom(CMapSelectDialog* self, Frame& f, volatile int& state) {
     f.second.Append(0);
     f.second.Append(1);
     self->map_info = {{kChunkMapInfo, sizeof(self->map_info)}, kKindRandomMap, kRandomMapSlots, 0, {}};
-    self->random_chunk.header = {kChunkRandomMap, kRandomChunkSize};
+    self->random_chunk.key = kChunkRandomMap;
+    self->random_chunk.size = kRandomChunkSize;
     self->random_chunk.map_size = 0x180;
     self->random_chunk.field0c = 0;
     self->random_chunk.symmetry = 0;

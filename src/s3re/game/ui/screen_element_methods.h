@@ -32,7 +32,7 @@ std::uint32_t __fastcall CScreenElement_OnParentChanged(s3re::game::ui::CScreenE
 std::uint32_t __fastcall CScreenElement_PostCommand(s3re::game::ui::CScreenElement* self, void* edx, std::uint32_t a, std::uint32_t b);
 std::uint32_t __fastcall CScreenElement_PostMessage(s3re::game::ui::CScreenElement* self, void* edx, s3re::game::ui::Message message);
 RECT* __fastcall CScreenElement_Rect(s3re::game::ui::CScreenElement* self, void* edx);
-std::int32_t __fastcall CScreenElement_ReleaseDC(std::uintptr_t self, void* edx, s3re::game::framework::CSurface* surface, std::uint32_t dc);
+std::int32_t __fastcall CScreenElement_ReleaseDC(s3re::game::ui::CScreenElement* self, void* edx, s3re::game::framework::CSurface* surface, s3re::game::ddraw::DeviceContext dc);
 void __fastcall CScreenElement_SetFlag1F(s3re::game::ui::CScreenElement* self, void* edx, std::uint32_t unused);
 std::uint32_t __fastcall CScreenElement_SetFocus(s3re::game::ui::CScreenElement* self, void* edx, s3re::game::ui::CScreenElement* unused);
 s3re::game::ui::CScreenGroup* __fastcall CScreenElement_SetParent(s3re::game::ui::CScreenElement* self, void* edx, s3re::game::ui::CScreenGroup* parent);
@@ -110,8 +110,8 @@ __forceinline std::uint32_t CScreenElement::PostMessage(s3re::game::ui::Message 
 __forceinline RECT* CScreenElement::Rect() {
     return S3RE_CALL(0x004156d0, s3re::game::CScreenElement_Rect)(this, nullptr);
 }
-__forceinline std::int32_t CScreenElement::ReleaseDC(s3re::game::framework::CSurface* surface, std::uint32_t dc) {
-    return S3RE_CALL(0x00416080, s3re::game::CScreenElement_ReleaseDC)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr, surface, dc);
+__forceinline std::int32_t CScreenElement::ReleaseDC(s3re::game::framework::CSurface* surface, s3re::game::ddraw::DeviceContext dc) {
+    return S3RE_CALL(0x00416080, s3re::game::CScreenElement_ReleaseDC)(this, nullptr, surface, dc);
 }
 __forceinline void CScreenElement::SetFlag1F(std::uint32_t unused) {
     return S3RE_CALL(0x00416c60, s3re::game::CScreenElement_SetFlag1F)(this, nullptr, unused);

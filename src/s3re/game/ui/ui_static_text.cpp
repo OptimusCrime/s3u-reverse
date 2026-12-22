@@ -66,15 +66,11 @@ constexpr std::uint32_t kDefaultFontType = 5;
 using msvc6::String;
 using ui::CStaticText;
 
-CStaticText* TextOf(void* self) {
-    return static_cast<CStaticText*>(self);
-}
-
 }  // namespace
 
 using SetFontTypeFn = std::uint32_t(__fastcall*)(ui::CStaticText* self, void* edx, std::uint32_t fontType);
 
-void* __fastcall CStaticText_Construct(s3re::game::ui::CStaticText* self, void* edx, const RECT* rect, const String* text,
+ui::CStaticText* __fastcall CStaticText_Construct(s3re::game::ui::CStaticText* self, void* edx, const RECT* rect, const String* text,
                                        std::uint32_t font);
 void __fastcall CStaticText_SetFontType(ui::CStaticText* self, void* edx, std::uint32_t fontType);
 
@@ -96,10 +92,10 @@ S3RE_HOOK(0x0041c3e0, CStaticText_Construct, StaticTextCtorFn, Original_CStaticT
           CStaticText_Construct);
 
 // Purpose: Constructor of a text label of the menus (also the tooltip's).
-void* __fastcall CStaticText_Construct(s3re::game::ui::CStaticText* self, void* /*edx*/, const RECT* rect, const String* text,
+ui::CStaticText* __fastcall CStaticText_Construct(s3re::game::ui::CStaticText* self, void* /*edx*/, const RECT* rect, const String* text,
                                        std::uint32_t font) {
     CStaticControl_Construct(self, nullptr, rect);
-    CStaticText* label = TextOf(self);
+    CStaticText* label = self;
     label->unk20 = 0;
     const auto allocator = msvc6::AllocatorByteFrom(rect);
     msvc6::String_FromSubstr(&label->text, nullptr, text, 0, msvc6::detail::Npos(), &allocator);
@@ -153,6 +149,9 @@ void __fastcall CStaticText_SetText(ui::CStaticText* self, void* /*edx*/, String
 // byte (its address's low byte) is compared too.
 
 namespace {
+
+// A test buffer as the text element it stands for.
+CStaticText* TextOf(void* buffer) { return static_cast<CStaticText*>(buffer); }
 
 String MakeText(std::uint32_t length, std::uint8_t count, const char* text, bool none) {
     String s{};
@@ -220,7 +219,7 @@ void CompareStaticText(test::Context& ctx, StaticTextCtorFn ctor, SetFontTypeFn 
 
 ui::CStaticText* __fastcall WrongStaticText(ui::CStaticText* self, void* edx, const RECT* rect, const String* text, std::uint32_t font) {
     CStaticText_Construct(self, edx, rect, text, font);
-    TextOf(self)->text.allocator = 0;  // wrong: allocator byte not taken from the rectangle's address
+    self->text.allocator = 0;  // wrong: allocator byte not taken from the rectangle's address
     return self;
 }
 
@@ -412,7 +411,7 @@ void CompareSetText(test::Context& ctx, SetTextFn candidate, int cases) {
 // Wrong: the argument's buffer is forgotten instead of released (a shared
 // argument keeps its count; EAX 0).
 std::uint32_t __fastcall WrongSetText(ui::CStaticText* self, void* /*edx*/, String text) {
-    msvc6::String_AssignSubstr(&TextOf(self)->text, nullptr, &text, 0, msvc6::detail::Npos());
+    msvc6::String_AssignSubstr(&self->text, nullptr, &text, 0, msvc6::detail::Npos());
     Invalidate(self);
     msvc6::String_Tidy(&text, nullptr, 0);
     return 0;

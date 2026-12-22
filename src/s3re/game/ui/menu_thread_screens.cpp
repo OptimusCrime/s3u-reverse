@@ -99,7 +99,7 @@ void __fastcall MenuDrawThread_SetActualScreen(menus::CDrawThread* self, void*, 
                                                         ui::CDialog* screen);
 // ui/prompt_for_cd.cpp
 // ui/ui_dialog_globals.cpp
-std::uint32_t __cdecl Dialog_Shutdown();
+std::uint32_t __fastcall Dialog_Shutdown(ui::CScreenElement* element, void*);
 
 namespace {
 
@@ -166,7 +166,6 @@ constexpr std::uint32_t kOriginConnection = 2;
 // Map file chunks of a briefing.
 constexpr std::uint32_t kChunkBriefing = 11;
 constexpr std::uint32_t kChunkBriefingExtra = 12;
-constexpr std::uint32_t kChunkTextOffset = 8;
 
 // Dialog sizes (operator new).
 
@@ -175,11 +174,6 @@ using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::
 using Member2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
 using Member5 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c, std::uint32_t d, std::uint32_t e);
-
-template <typename F>
-std::uint32_t Call0(F function, std::uintptr_t self) {
-    return reinterpret_cast<Member0>(function)(self, nullptr);
-}
 
 
 CDrawThread* Thread(menus::CDrawThread* self) {
@@ -252,20 +246,18 @@ void AssignChunkText(String* out, const char* text) {
 
 // Result 10 in single player with a briefing chunk: the briefing dialog
 // (0x49567f).
-void ShowBriefing(CDrawThread* self, fileformats::CMapFile* map, std::uint32_t briefingChunk) {
-    const std::uint32_t extraChunk = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(map->GetChunk(kChunkBriefingExtra, 0)));
-    const char* const briefingText =
-        reinterpret_cast<const char*>(static_cast<std::uintptr_t>(briefingChunk + kChunkTextOffset));
+void ShowBriefing(CDrawThread* self, fileformats::CMapFile* map, const fileformats::MapTextChunk* briefingChunk) {
+    const auto* const extraChunk = static_cast<const fileformats::MapTextChunk*>(map->GetChunk(kChunkBriefingExtra, 0));
+    const char* const briefingText = briefingChunk->text;
     String briefing{};
     String extra{};
-    if (extraChunk != 0) {
+    if (extraChunk != nullptr) {
         bool built = false;
         void* const block = msvc6::GameOperatorNew(sizeof(ui::WithElement<CBriefingDialog>));
         CBriefingDialog* dialog = nullptr;
         if (block != nullptr) {
             msvc6::String_Tidy(&extra, nullptr, 0);
-            AssignChunkText(&extra,
-                            reinterpret_cast<const char*>(static_cast<std::uintptr_t>(extraChunk + kChunkTextOffset)));
+            AssignChunkText(&extra, extraChunk->text);
             msvc6::String_Tidy(&briefing, nullptr, 0);
             AssignChunkText(&briefing, briefingText);
             built = true;
@@ -311,10 +303,10 @@ void ShowBriefing(CDrawThread* self, fileformats::CMapFile* map, std::uint32_t b
 
 // Purpose: A dialog of the menus ended: passes its result to the handler of
 // the screen being shown (or of the message box / modal dialog on top).
-std::uint32_t __fastcall MenuDrawThread_OnResultMessage(menus::CDrawThread* element, void*, std::uint32_t m0,
+std::uint32_t __fastcall MenuDrawThread_OnResultMessage(ui::ElementThis<menus::CDrawThread>* element, void*, std::uint32_t m0,
                                                         std::uint32_t m1, std::uint32_t m2, std::uint32_t m3,
                                                         std::uint32_t m4) {
-    CDrawThread* const self = reinterpret_cast<CDrawThread*>(reinterpret_cast<std::uintptr_t>(element) - kElementPart);
+    CDrawThread* const self = ui::ObjectFromElement(element);
     if (self->unk134 != 0) {
         return self->Virtual().OnMessageBoxResult(m0, m1, m2, m3, m4);
     }
@@ -378,8 +370,9 @@ std::uint32_t __fastcall MenuDrawThread_OnGameLaunchResult(menus::CDrawThread* s
         if (static_cast<std::uint8_t>(
                 g_gameSettings.get().IsMultiplayer()) == 0) {
             fileformats::CMapFile* const map = g_gameSettings.get().GetMapFile();
-            const std::uint32_t briefingChunk = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(map->GetChunk(kChunkBriefing, 0)));
-            if (briefingChunk != 0) {
+            const auto* const briefingChunk =
+                static_cast<const fileformats::MapTextChunk*>(map->GetChunk(kChunkBriefing, 0));
+            if (briefingChunk != nullptr) {
                 ShowBriefing(self, map, briefingChunk);
                 return 1;
             }
@@ -477,7 +470,7 @@ void EraseAndRelease(String* s) {
 void PlayAmazonsIntro(CDrawThread* self) {
     self->unk108 = kStateNationSelect;
     self->menuState = kStateVideo;
-    Call0(S3RE_CALL(kDialogShutdown, Dialog_Shutdown), reinterpret_cast<std::uintptr_t>(self->screen.Element()));
+    S3RE_CALL(kDialogShutdown, Dialog_Shutdown)(self->screen.Element(), nullptr);
     String directory{};
     String file{};
     const msvc6::String* const built = g_config.get().GetCDVideoDirectory(&directory, kAmazonsVideos);
@@ -819,11 +812,14 @@ std::uint32_t ScreenEffect(const kit::Call& call, const std::uint32_t* raw) {
     }
 }
 
+using ResultFn = decltype(&MenuDrawThread_OnMainMenuResult);
+static_assert(std::is_same_v<ResultFn, decltype(&MenuDrawThread_OnGameLaunchResult)>);
+
 struct Functions {
     MessageFn onResult = &MenuDrawThread_OnResultMessage;
     Member2 setScreen = static_cast<Member2>(test::AnyFunction(&MenuDrawThread_SetActualScreen));
-    MessageFn gameLaunch = test::AnyFunction(&MenuDrawThread_OnGameLaunchResult);
-    MessageFn mainMenu = test::AnyFunction(&MenuDrawThread_OnMainMenuResult);
+    ResultFn gameLaunch = &MenuDrawThread_OnGameLaunchResult;
+    ResultFn mainMenu = &MenuDrawThread_OnMainMenuResult;
 };
 
 template <typename Fn, typename CallFn>
@@ -834,7 +830,9 @@ void Pair(test::Context& ctx, const char* name, int cases, test::SameType<Fn> or
         [&](std::uintptr_t base, test::Rng& r) { return call(ours, base, r); }, mask, &ScreenEffect);
 }
 
-std::uint32_t CallHandler(MessageFn fn, std::uintptr_t base, test::Rng& r, std::size_t part) {
+template <typename Self>
+std::uint32_t CallHandler(std::uint32_t(__fastcall* fn)(Self*, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t),
+                          std::uintptr_t base, test::Rng& r, std::size_t part) {
     const std::uint32_t codes[] = {0, 1, 1, 10, 10, 10, 13, 13, 2, 11, 3, 4, 5, 5, 6, 7, 8, 8, 22, 23, 24, 25};
     const std::uint32_t code = r.Chance(1, 8) ? r.Next32() : codes[r.Below(22)];
     const std::uint32_t m0 = r.Next32(), m1 = r.Next32(), m2 = r.Next32(), m4 = r.Next32();
@@ -843,7 +841,7 @@ std::uint32_t CallHandler(MessageFn fn, std::uintptr_t base, test::Rng& r, std::
     // differences above): with the stack zeroed it reads 0 there, the
     // fixed value ours uses, and everything else is still compared.
     test::ZeroStackBelow();
-    return fn(reinterpret_cast<menus::CDrawThread*>(base + kThis + part), nullptr, m0, m1, m2, code, m4);
+    return fn(reinterpret_cast<Self*>(base + kThis + part), nullptr, m0, m1, m2, code, m4);
 }
 
 void CompareAll(test::Context& ctx, const Functions& f, int cases) {
@@ -888,14 +886,14 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
         // masking: the original's EAX above AL can be a stack address left
         // by its last string call (code 8), which the kit turns into its
         // stack tag, losing AL.
-        const auto handler = [](MessageFn fn, std::uintptr_t base, test::Rng& r) {
+        const auto handler = [](ResultFn fn, std::uintptr_t base, test::Rng& r) {
             return CallHandler(fn, base, r, 0) & 0xffu;
         };
         Pair(ctx, "OnResultMessage", cases, Original_MenuDrawThread_OnResultMessage, f.onResult, onElement);
-        Pair(ctx, "OnGameLaunchResult", cases, reinterpret_cast<MessageFn>(Original_MenuDrawThread_OnGameLaunchResult), f.gameLaunch, handler,
+        Pair(ctx, "OnGameLaunchResult", cases, Original_MenuDrawThread_OnGameLaunchResult, f.gameLaunch, handler,
              0xff);
         // The intro video's error message is formatted by the real sprintf.
-        Pair(ctx, "OnMainMenuResult", cases, reinterpret_cast<MessageFn>(Original_MenuDrawThread_OnMainMenuResult), f.mainMenu, handler, 0xff);
+        Pair(ctx, "OnMainMenuResult", cases, Original_MenuDrawThread_OnMainMenuResult, f.mainMenu, handler, 0xff);
     }
     // SetActualScreen on its own (not stubbed); only states with a default
     // screen (another state's assertion throws).
@@ -933,7 +931,7 @@ std::uint32_t __fastcall WrongMainMenu(menus::CDrawThread* self, void* edx, std:
     }
     return MenuDrawThread_OnMainMenuResult(self, edx, m0, m1, m2, code, m4);
 }
-std::uint32_t __fastcall WrongOnResult(menus::CDrawThread* element, void* edx, std::uint32_t m0, std::uint32_t m1,
+std::uint32_t __fastcall WrongOnResult(ui::ElementThis<menus::CDrawThread>* element, void* edx, std::uint32_t m0, std::uint32_t m1,
                                        std::uint32_t m2, std::uint32_t m3, std::uint32_t m4) {
     const std::uintptr_t self = reinterpret_cast<std::uintptr_t>(element) - kElementPart;
     if (Thread(reinterpret_cast<game::menus::CDrawThread*>(self))->menuState == 15) {

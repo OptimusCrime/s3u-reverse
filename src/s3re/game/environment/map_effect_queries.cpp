@@ -24,6 +24,7 @@
 //   leaves other bytes of EAX; its caller CollectVisible tests AL).
 
 #include "game/call.h"
+#include "game/graphics/draw_data_layout.h"
 #include "game/layout.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/world.h"
@@ -40,7 +41,7 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-LogicRecord24* __fastcall LogicRecord24_Construct_args(LogicRecord24* self, void*, std::uint32_t a1, std::uint32_t a2,
+DrawExtraSprite* __fastcall LogicRecord24_Construct_args(DrawExtraSprite* self, void*, std::uint32_t a1, std::uint32_t a2,
                                                      std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6,
                                                      std::uint32_t a7, std::uint32_t a8, std::uint32_t a9);  // logic/logic_thread_members.cpp
 // environment/map_effects.cpp
@@ -285,7 +286,7 @@ namespace {
 constexpr std::uintptr_t kDrawRecordConstruct = 0x005437e0;  // LogicRecord24::LogicRecord24 (a1..a9)
 constexpr std::uint32_t kNoGraphic = 0xffffffffu;
 
-using DrawRecord = LogicRecord24;  // game/logic/logic_thread_layout.h
+using DrawRecord = DrawExtraSprite;  // game/graphics/draw_data_layout.h
 
 }  // namespace
 
@@ -538,7 +539,7 @@ std::int32_t __fastcall WrongCollectVisible(MapEffectTable* self, void* edx, CGa
                                             std::int32_t bottom, DrawRecord* out, std::int32_t max) {
     const std::int32_t n = MapEffects_CollectVisible(self, edx, world, tick, left, top, right, bottom, out, max);
     if (n > 0) {
-        out[0].values[7] ^= 1;
+        out[0].param ^= 1;
     }
     return n;
 }

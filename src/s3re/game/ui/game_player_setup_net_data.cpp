@@ -65,10 +65,10 @@ std::uint32_t __fastcall Lobby_ReadMessageDword4(s3re::game::framework::CLMGener
 std::uint32_t __fastcall Lobby_ReadMessageDword8(s3re::game::framework::CLMGeneric* self, void*);
 // net/net_help_types.cpp
 std::uint32_t __fastcall CLMPlayerdata_ClanPack(s3re::game::framework::CLMGeneric* self, void*);
-framework::CLMGeneric* __fastcall CLMPlayerdata_ConstructFromData(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t data,
+framework::CLMGeneric* __fastcall CLMPlayerdata_ConstructFromData(s3re::game::framework::CLMGeneric* self, void*, const void* data,
                                                          std::uint32_t size);
 std::uint32_t __fastcall CLMPlayerdata_IsFlagSet(s3re::game::framework::CLMGeneric* self, void*);
-std::uint32_t __fastcall CLMPlayerdata_Text(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t resultAddress);
+msvc6::String* __fastcall CLMPlayerdata_Text(s3re::game::framework::CLMGeneric* self, void*, msvc6::String* result);
 std::uint32_t __fastcall CLMPlayerdata_Value4(s3re::game::framework::CLMGeneric* self, void*);
 std::uint32_t __fastcall CLMPlayerdata_Value5(s3re::game::framework::CLMGeneric* self, void*);
 // net/net_player_setup_chat.cpp
@@ -88,7 +88,6 @@ constexpr std::uintptr_t kPlayerdataClanPack = 0x0049cc00;
 constexpr std::uintptr_t kPlayerdataText = 0x0049cc20;       // (string* result)
 constexpr std::uint32_t kSlotGetPlayerData = 0x08;           // the network player's slot 2
 constexpr std::uint32_t kDataBytes = 0x400;
-constexpr std::size_t kMessageBytes = 0x18;                  // the CLMPlayerdata local
 
 using Member0 = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
@@ -121,9 +120,7 @@ void CopyFields(DirkPlayer* setup, framework::CLMGeneric* message) {
         setup->version = S3RE_CALL(kPlayerdataValue5, CLMPlayerdata_Value5)(message, nullptr);
         setup->clan = S3RE_CALL(kPlayerdataClanPack, CLMPlayerdata_ClanPack)(message, nullptr);
         String local{};
-        const auto* text = reinterpret_cast<String*>(
-            static_cast<std::uintptr_t>(S3RE_CALL(kPlayerdataText, CLMPlayerdata_Text)(message, nullptr, reinterpret_cast<std::uint32_t>(&local))));
-        AssignText(&setup->textBC, const_cast<String*>(text));
+        AssignText(&setup->textBC, S3RE_CALL(kPlayerdataText, CLMPlayerdata_Text)(message, nullptr, &local));
         // The local destroyed, inlined: _Split, erase(0, npos), _Tidy(true).
         local.Split();
         msvc6::String_Erase(&local, nullptr, 0, msvc6::detail::Npos());
@@ -142,11 +139,10 @@ void ReadInto(DirkPlayer* setup) {
     if (size == 0) {
         return;
     }
-    alignas(4) std::uint8_t message[kMessageBytes];
-    S3RE_CALL(kPlayerdataConstruct, CLMPlayerdata_ConstructFromData)(reinterpret_cast<framework::CLMGeneric*>(message), nullptr,
-                                                                     Ptr(data), size);
-    CopyFields(setup, reinterpret_cast<game::framework::CLMGeneric*>(message));
-    reinterpret_cast<framework::CLMGeneric*>(message)->Destroy();
+    msvc6::ObjectBytes<framework::CLMGeneric> message;  // Dirk::priv::CLMPlayerdata (a Lobby::CLMGeneric)
+    S3RE_CALL(kPlayerdataConstruct, CLMPlayerdata_ConstructFromData)(message.get(), nullptr, data, size);
+    CopyFields(setup, message.get());
+    message->Destroy();
 }
 
 }  // namespace

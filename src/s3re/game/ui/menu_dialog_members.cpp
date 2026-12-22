@@ -133,19 +133,6 @@ static_assert(offsetof(MenuSharedDataFields, lobby_manager) == 0x164);
 
 #pragma pack(pop)
 
-template <typename T>
-T* As(std::uintptr_t self) {
-    return reinterpret_cast<T*>(self);
-}
-
-
-// The virtual base reached through the vbptr at `vbptr` (its vbtable's
-// entry [1] is the displacement).
-std::uintptr_t VirtualBase(std::uintptr_t vbptr) {
-    const auto* vbtable = *As<const std::int32_t* const>(vbptr);
-    return vbptr + vbtable[1];
-}
-
 }  // namespace
 
 // Purpose: Starts the credits music when the credits screen opens (CD track
@@ -168,7 +155,7 @@ std::uint32_t __fastcall CCreditsDialog_Draw(ui::ElementThis<CCreditsDialog>* se
     auto* const dialog = ui::ObjectFromElement<CCreditsDialog>(self);
     dialog->CScreenGroup::Draw(surface, a, b);
     S3RE_CALL(kCreditsViewDraw, game::credits::Credits_CreditsView_Draw)(
-        reinterpret_cast<credits::CreditsView*>(dialog->view), nullptr);
+        &dialog->view, nullptr);
     return dialog->Element()->Virtual().Invalidate();
 }
 
@@ -198,7 +185,7 @@ void __fastcall CGameLaunchDialog_OnWarp(CGameLaunchDialog* self, void*, std::ui
     __try {
         const std::uint32_t kind =
             g_gameSettings.get().TeamLayoutKind();
-        As<MenuSharedDataFields>(reinterpret_cast<std::uintptr_t>(sharedData))->lobby_manager->StartGame(kind);
+        sharedData->lobby_manager->StartGame(kind);
     } __finally {
         lock.Unlock();
     }
@@ -256,6 +243,18 @@ S3RE_HOOK(0x00488ab0, CGameSetupDialog_TeamRow, decltype(&CGameSetupDialog_TeamR
 // ---------------------------------------------------------------------------
 
 namespace {
+
+template <typename T>
+T* As(std::uintptr_t self) {
+    return reinterpret_cast<T*>(self);
+}
+
+// The virtual base reached through the vbptr at `vbptr` (its vbtable's
+// entry [1] is the displacement).
+std::uintptr_t VirtualBase(std::uintptr_t vbptr) {
+    const auto* vbtable = *As<const std::int32_t* const>(vbptr);
+    return vbptr + vbtable[1];
+}
 
 template <typename F>
 std::uint32_t Call3(F function, std::uintptr_t self, std::uint32_t a, std::uint32_t b, std::uint32_t c) {

@@ -87,6 +87,7 @@
 #include "test/scene.h"
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
+#include "game/fileformats/savegame_chunks.h"
 #include "msvc6/throw.h"
 
 #include <cstddef>
@@ -170,24 +171,10 @@ constexpr std::uint32_t kRandomMapSizeBase = 32;
 
 #pragma pack(push, 1)
 // The savegame's chunk 0x1a as RemoteSetup reads it (SaveSetup1AChunk).
-struct GameChunk {
-    fileformats::ChunkHeader header;
-    std::uint32_t local_player_id;  // +0x08
-    std::uint32_t game_guid[4];     // +0x0c
-    std::uint32_t tick;             // +0x1c
-    std::uint16_t seed;             // +0x20
-};
-static_assert(offsetof(GameChunk, tick) == 0x1c);
-static_assert(offsetof(GameChunk, seed) == 0x20);
+using GameChunk = fileformats::SaveSetup1AChunk;
 
 // Chunk 1 of a random map (0x20 bytes, as the map dialog builds it).
-struct MapInfoChunk {
-    fileformats::ChunkHeader header;
-    std::uint32_t kind;             // +0x08 2: random
-    std::uint32_t start_positions;  // +0x0c
-    std::uint32_t unk10[4];         // +0x10 0 (the start goods: the game's setting)
-};
-static_assert(sizeof(MapInfoChunk) == 0x20);
+using fileformats::MapInfoChunk;
 
 
 
@@ -288,7 +275,7 @@ bool OpenSavegame(GameSettings* self) {
     g_importRpcStringFreeA.get()(&guidText);
 
     const auto* chunk =
-        reinterpret_cast<const GameChunk*>(self->map_file->GetChunk(kChunkGame, 0));
+        static_cast<const GameChunk*>(self->map_file->GetChunk(kChunkGame, 0));
     if (chunk == nullptr) {
         static_cast<fileformats::CMapFile*>(self->map_file)->Close();
         return true;
@@ -316,23 +303,23 @@ void MakeRandomMap(GameSettings* self, std::uint32_t mapSize, std::uint32_t fiel
                    std::uint32_t seed) {
     self->map_file->SetMemoryOnly();
     MapInfoChunk info{};
-    info.header.key = kChunkMapInfo;
-    info.header.size = sizeof(MapInfoChunk);
+    info.key = kChunkMapInfo;
+    info.size = sizeof(MapInfoChunk);
     info.kind = kRandomMapKind;
     const std::uint32_t offset = mapSize - kRandomMapSizeBase;
-    info.start_positions = ((offset * offset) >> 14) + 1;  // 32-bit product, as the original
-    if (info.start_positions >= kMaxStartPositions) {
-        info.start_positions = kMaxStartPositions;
+    info.slot_count = ((offset * offset) >> 14) + 1;  // 32-bit product, as the original
+    if (info.slot_count >= kMaxStartPositions) {
+        info.slot_count = kMaxStartPositions;
     }
-    S3RE_CALL(kAddChunk, CMapFile_AddChunk)(self->map_file, nullptr, kChunkMapInfo, 0, &info.header);
+    S3RE_CALL(kAddChunk, CMapFile_AddChunk)(self->map_file, nullptr, kChunkMapInfo, 0, &info);
     fileformats::RandomMapChunk chunk{};
-    chunk.header.key = kChunkRandomMap;
-    chunk.header.size = sizeof(fileformats::RandomMapChunk);
+    chunk.key = kChunkRandomMap;
+    chunk.size = sizeof(fileformats::RandomMapChunk);
     chunk.map_size = mapSize;
     chunk.field0c = field0c;
     chunk.symmetry = symmetry;
     chunk.seed = seed;
-    S3RE_CALL(kAddChunk, CMapFile_AddChunk)(self->map_file, nullptr, kChunkRandomMap, 0, &chunk.header);
+    S3RE_CALL(kAddChunk, CMapFile_AddChunk)(self->map_file, nullptr, kChunkRandomMap, 0, &chunk);
 }
 
 // Step 3, a map file (0x4328e7..0x432a1b). Returns whether it failed.
@@ -370,12 +357,7 @@ bool IsRandomMapName(GameSettings* self) {
     // The inlined _Tidy(1): the buffer's reference count byte (before the
     // text) counted down, the buffer freed at 0 or 255.
     if (random.ptr != nullptr) {
-        auto* count = reinterpret_cast<std::uint8_t*>(random.ptr - 1);
-        if (*count == 0 || *count == 0xff) {
-            msvc6::GameOperatorDelete(count);
-        } else {
-            *count -= 1;
-        }
+        msvc6::detail::Release(random.ptr);
     }
     return equal;
 }
@@ -403,7 +385,7 @@ std::uint8_t __fastcall GameSettings_RemoteSetup(
     std::uint32_t savegame, const std::uint32_t* guid, std::uint32_t counter, std::uint32_t savedSeed,
     std::uint32_t valueC8, std::uint32_t amazons, std::uint32_t goodsObjective, std::uint32_t ngoTimeout) {
     framework::CLock lock{};  // Win32::CLock (one dword)
-    lock.Lock(reinterpret_cast<framework::CCriticalSection *>(self));
+    lock.Lock(&self->lock);
     bool ok = false;
     framework::UndoOnUnwind(  // state 0
         [&] {
@@ -441,7 +423,7 @@ std::uint8_t __fastcall GameSettings_RemoteSetup(
                     if (block != nullptr) {
                         framework::UndoOnUnwind(  // state 2
                             [&] {
-                                file = reinterpret_cast<fileformats::CMapFile*>(block)->Construct(0);
+                                file = static_cast<fileformats::CMapFile*>(block)->Construct(0);
                             },
                             [&] { msvc6::GameOperatorDelete(block); });
                     }
@@ -469,7 +451,7 @@ std::uint8_t __fastcall GameSettings_RemoteSetup(
                         framework::UndoOnUnwind(                                // state 20
                             [&] {
                                 S3RE_CALL(kPlayerInsertAt, PlayerVector_InsertAt)(
-                                    reinterpret_cast<s3re::watcom::VectorBase*>(&self->player_setups), nullptr,
+                                    &self->player_setups, nullptr,
                                     static_cast<std::int32_t>(self->player_setups.length), constructed);
                             },
                             [&] { setup.Destruct(); });

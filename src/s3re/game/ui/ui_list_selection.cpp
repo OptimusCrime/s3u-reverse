@@ -65,6 +65,9 @@ void __fastcall CListBox_SetSelection(ui::CListBox* self, void*, std::uint32_t i
 // ui/ui_list_view_setters.cpp
 void __fastcall CListView_SetSelection(ui::CListView* self, void*, std::uint32_t line);
 
+// ui/ui_dialog_setters.cpp
+std::uint32_t __fastcall CListBox_ScrollTo(ui::CListBox* self, void*, std::uint32_t line);
+
 namespace {
 
 using namespace ui::list_view;  // NOLINT: the list view's access helpers
@@ -143,19 +146,18 @@ void __fastcall CListBox_SetSelection(ui::CListBox* self, void*, std::uint32_t i
     self->selection = index;
     if (static_cast<std::uint8_t>(ensureVisible) != 0) {
         EnsureVisible(self->selection, self->first_visible, self->visible,
-                      [&](std::uint32_t top) { reinterpret_cast<ui::CTextView*>(self)->ScrollTo(top); });
+                      [&](std::uint32_t top) { S3RE_CALL(kListBoxScrollTo, CListBox_ScrollTo)(self, nullptr, top); });
     }
     self->Element()->Virtual().Invalidate();
 }
 
 // Purpose: Selects the list box item with the given text (none if it isn't there).
-void __fastcall CListBox_SelectString(ui::CListBox* self, void*, std::uint32_t text,
+void __fastcall CListBox_SelectString(ui::CListBox* self, void*, const msvc6::String* text,
                                                std::uint32_t ensureVisible) {
     std::uint32_t index = 0;
     std::uint32_t found = 0;
     if (self->items.length != 0) {
-        found = watcom::VectorAt(self->items)
-                    .Find(reinterpret_cast<const void*>(text), 1, &index);
+        found = self->items.Find(text, 1, &index);
     }
     const std::uint32_t selection = found != 0 ? index : static_cast<std::uint32_t>(kNoSelection);
     self->SetSelection(selection, ensureVisible);
@@ -300,7 +302,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
             kit::Put(b, kThis + off::kListBoxItemCount, r.Chance(1, 4) ? 0 : r.Below(5) + 1);
         },
         [](std::uintptr_t base, test::Rng& r) {
-            return Original_CListBox_SelectString(reinterpret_cast<ui::CListBox*>(base + kThis), nullptr, static_cast<std::uint32_t>(base + 0x40),
+            return Original_CListBox_SelectString(reinterpret_cast<ui::CListBox*>(base + kThis), nullptr, test::AnyPointer(static_cast<std::uint32_t>(base + 0x40)),
                                                   Arg(r));
         },
         [&](std::uintptr_t base, test::Rng& r) {

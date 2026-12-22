@@ -113,7 +113,7 @@ using PostCommandFn = std::uint32_t(__fastcall*)(ui::CScreenElement* self, void*
 // Purpose: Adds a child element (control, dialog) to a UI group at the end
 // of its children and redraws the group.
 std::uint32_t __fastcall CScreenGroup_AddChild(ui::CScreenGroup* self, void*, ui::CScreenElement* child) {
-    watcom::PtrVector& children = self->children;
+    watcom::PointerVector<ui::CScreenElement>& children = self->children;
     auto index = static_cast<std::int32_t>(children.length);
     if (index < 0) {
         index = 0;
@@ -121,8 +121,8 @@ std::uint32_t __fastcall CScreenGroup_AddChild(ui::CScreenGroup* self, void*, ui
     bool room = true;
     if (children.length == children.capacity) {
         room = false;
-        if (self->children_grow != 0) {
-            const std::uint32_t capacity = children.capacity + self->children_grow;
+        if (children.grow != 0) {
+            const std::uint32_t capacity = children.capacity + children.grow;
             if (children.Resize(capacity) != 0) {
                 if (children.length > capacity) {
                     children.length = capacity;
@@ -133,21 +133,20 @@ std::uint32_t __fastcall CScreenGroup_AddChild(ui::CScreenGroup* self, void*, ui
     }
     if (room) {
         const auto at = static_cast<std::uint32_t>(index);
-        std::uint32_t* const data = children.Words();
-        const auto value = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(child));
+        ui::CScreenElement** const data = children.Elements();
         if (at == children.length) {
             if (data + at != nullptr) {
-                data[at] = value;
+                data[at] = child;
             }
         } else {
-            std::uint32_t* const end = data + children.length;
+            ui::CScreenElement** const end = data + children.length;
             if (end != nullptr) {
                 end[0] = end[-1];
             }
             for (std::int32_t k = static_cast<std::int32_t>(children.length) - 2; k >= index; --k) {
                 data[k + 1] = data[k];
             }
-            data[at] = value;
+            data[at] = child;
         }
         ++children.length;
         ++children.filled;

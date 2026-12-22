@@ -108,7 +108,6 @@ constexpr std::uintptr_t kPromptForCd = 0x00497040;         // Menus::CDrawThrea
 constexpr std::uintptr_t kCompareChars = 0x0040a0e0;        // string::compare(const char*)
 constexpr std::uintptr_t kErase = 0x00407b10;               // string::erase(pos, n)
 constexpr std::uintptr_t kTidy = 0x00402170;                // string::_Tidy(built)
-constexpr std::uintptr_t kTidyUnwind = 0x00401d20;          // string::_Tidy(true) (unwinding)
 constexpr std::uintptr_t kOperatorNew = 0x0061efb9;
 constexpr std::uintptr_t kMapFileCtor = 0x004a5a70;         // Dirk::CMapFile::CMapFile
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;    // Win32::ThrowOutOfMemory (never returns)
@@ -139,17 +138,14 @@ constexpr std::uint32_t kCommandStartMission = 2;  // PostCommand(2, 0): the mis
 constexpr std::uint32_t kNewGameLast = 60;          // NewGame's 13th argument
 static_assert(sizeof(watcom::IntVector) == 0x1c);  // sizeof(WCValOrderedVector<int>)
 
-using TidyFn = void(__fastcall*)(String* self, void* edx, std::uint32_t built);
-
 void Destroy(String* s) { s->Destroy(); }
-void TidyUnwind(String* s) { S3RE_CALL_AS(kTidyUnwind, msvc6::String_TidyFree, TidyFn)(s, nullptr, 1); }
+void TidyUnwind(String* s) { s->TidyFree(); }
 void Tidy(String* s, std::uint32_t built) { s->Tidy(built); }
 
 void ConstructList(watcom::IntVector* list) {
     list->Construct(kListLength, kListGrow);
     list->vtable = vtables::kWCValOrderedVector_int;
 }
-
 
 // erase(0, npos) (unwinding: _Tidy), then _Tidy(true).
 void EraseAndFree(String* s) {

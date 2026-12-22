@@ -61,6 +61,7 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/game_settings_vector_access.h"
+#include "game/ui/game_settings_vectors.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
@@ -370,7 +371,7 @@ void Resolver::MovePlayers() {
 void Resolver::PlaceWaitingPlayers() {
     for (std::uint32_t i = 0; i < self_->teams.length; ++i) {
         auto team = [this, i] {
-            return InlinedVectorAtResize<kTeamResize, false>(Teams(), static_cast<std::int32_t>(i));
+            return InlinedVectorAtResize<false>(Teams(), static_cast<std::int32_t>(i), S3RE_CALL(kTeamResize, TeamVector_ResizeClampLength));
         };
         team()->PlaceWaitingPlayers();
         for (std::uint32_t m = 0;; ++m) {

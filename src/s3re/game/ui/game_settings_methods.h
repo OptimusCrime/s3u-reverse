@@ -52,7 +52,7 @@ void __fastcall GameSettings_SaveSetup(s3re::game::GameSettings* self, void* edx
 void __fastcall GameSettings_SavedTickAndSeed(s3re::game::GameSettings* self, void* edx, std::uint32_t* tick, std::uint16_t* seed);
 void __fastcall GameSettings_SetPlayerType(s3re::game::GameSettings* self, void* edx, std::int32_t index, std::uint32_t type);
 void __fastcall GameSettings_SetValue80(s3re::game::GameSettings* self, void* edx, s3re::game::net::NetSession* value);
-void __fastcall GameSettings_SetupLocalPlayer(s3re::game::GameSettings* self, void* edx, std::uint32_t netPlayer, std::uint32_t clan);
+void __fastcall GameSettings_SetupLocalPlayer(s3re::game::GameSettings* self, void* edx, s3re::game::framework::CPlayer* netPlayer, std::uint32_t clan);
 s3re::watcom::VectorBase* __fastcall GameSettings_SortedPlayerIdsOfType1(s3re::game::GameSettings* self, void* edx, s3re::watcom::VectorBase* result);
 std::uint32_t __fastcall GameSettings_StartGoods(const s3re::game::GameSettings* self, void* edx);
 s3re::msvc6::String* __fastcall GameSettings_String18(s3re::game::GameSettings* self, void* edx);
@@ -193,7 +193,7 @@ __forceinline void GameSettings::SetPlayerType(std::int32_t index, std::uint32_t
 __forceinline void GameSettings::SetValue80(s3re::game::net::NetSession* value) {
     return S3RE_CALL(0x00435a70, GameSettings_SetValue80)(this, nullptr, value);
 }
-__forceinline void GameSettings::SetupLocalPlayer(std::uint32_t netPlayer, std::uint32_t clan) {
+__forceinline void GameSettings::SetupLocalPlayer(s3re::game::framework::CPlayer* netPlayer, std::uint32_t clan) {
     return S3RE_CALL(0x00433e50, GameSettings_SetupLocalPlayer)(this, nullptr, netPlayer, clan);
 }
 __forceinline s3re::watcom::VectorBase* GameSettings::SortedPlayerIdsOfType1(s3re::watcom::VectorBase* result) {

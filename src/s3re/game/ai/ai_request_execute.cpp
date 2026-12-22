@@ -186,7 +186,7 @@ std::uint32_t ExecuteAtHandler(BlackBoardNote* note) {
 }
 
 constexpr std::uint32_t kGroundRequestNote = 1;  // the child types the agents pass the request on to
-constexpr std::uint32_t kHouseRequestNote = 2;
+constexpr std::uint32_t kHouseRequestType = 2;
 
 }  // namespace
 
@@ -205,7 +205,7 @@ std::uint32_t __fastcall HOUSE_REQUEST_AGENT_Execute(ai::HouseRequestAgent* self
 }
 
 std::uint32_t DoBuildHouseAgent::Execute(BlackBoardNote* note) {
-    BlackBoardNote* child = ChildOfType(note, kHouseRequestNote);
+    BlackBoardNote* child = ChildOfType(note, kHouseRequestType);
     if (child == nullptr) {
         g_importOutputDebugStringA.get()(texts::kAiNoChildNote.c_str());
         return 0;  // AX (the upper half is the API's EAX; the caller tests AX)

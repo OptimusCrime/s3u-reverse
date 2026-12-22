@@ -36,6 +36,7 @@
 // 0x6346c3, states 0..0xc) of a throwing member constructor is not
 // mirrored.
 
+#include "game/ui/create_player_dialog_methods.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/graphics/gfx_layout.h"
@@ -61,7 +62,6 @@ namespace s3re::game::ui {
 namespace {
 
 namespace cpd {
-S3RE_CODE_CONSTANT std::uint32_t kOnConfirm = S3RE_CODE(0x0043c670, CCreatePlayerDialog_OnConfirm);         // CCreatePlayerDialog::OnConfirm (the functor's member)
 constexpr std::uint32_t kTextIds[] = {0x9006d, 0x9006e, 0x9006f};
 constexpr std::uint32_t kBackground = 0x2001b;
 constexpr std::uint32_t kTextFlags = 0x24;
@@ -111,7 +111,8 @@ s3re::game::CCreatePlayerDialog* __fastcall CCreatePlayerDialog_Construct(CCreat
                                           cpd::kButtonStyle, 1);
 
     // 0x43c24c..0x43c2a6: the functor, the vtables, the OK button's action.
-    dialog->ok_functor.Bind(vtables::kCCreatePlayerDialog_okFunctor, dialog, cpd::kOnConfirm);
+    ::new (&dialog->ok_functor)
+        ui::CDefaultFunctor<CCreatePlayerDialog>(dialog, S3RE_CALL(0x0043c670, CCreatePlayerDialog_OnConfirm));
     StoreOwnVtables(dialog, vtables::kCCreatePlayerDialog, vtables::kCCreatePlayerDialog_group,
                         vtables::kCCreatePlayerDialog_element);
     dialog->ok_button.click_functor = &dialog->ok_functor;

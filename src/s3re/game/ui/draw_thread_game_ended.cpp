@@ -102,7 +102,7 @@ namespace s3re::game {
 // ui/menu_thread_screens.cpp
 // ui/prompt_for_cd.cpp
 // ui/ui_dialog_globals.cpp
-std::uint32_t __cdecl Dialog_Shutdown();
+std::uint32_t __fastcall Dialog_Shutdown(ui::CScreenElement* element, void*);
 
 namespace {
 
@@ -147,7 +147,7 @@ struct Frame {
     String temp;      // +0x14
     String temp34;    // +0x34
     String temp70;    // +0x70
-    CLogonDialog* allocation;  // +0x4c the new dialog
+    void* allocation;          // +0x4c the new dialog
     char text[0x800];          // +0x80
 };
 
@@ -242,7 +242,7 @@ struct VideoStrings {
 void PlayCampaignVideo(menus::CDrawThread* self, Frame& frame, volatile int& state, std::uint32_t which,
                        const VideoStrings& strings, String* text, String* built, String* copy) {
     self->menuState = kStateVideo;
-    CallThis(S3RE_CALL(kShutdown, Dialog_Shutdown), self->screen.Element());
+    S3RE_CALL(kShutdown, Dialog_Shutdown)(self->screen.Element(), nullptr);
     const auto* directory = g_config.get().GetCDVideoDirectory(strings.directory, which);
     state = strings.first;
     const String* file = msvc6::Join(strings.file, directory, &frame.video);
@@ -383,13 +383,13 @@ std::uint32_t __fastcall MenuDrawThread_OnGameEnded(menus::CDrawThread* self, vo
                                           .GetLobbyLogin(&frame.login, &frame.password, &extra));
         if (online != 0) {
             // 0x496219: back to the lobby logon.
-            frame.allocation = reinterpret_cast<game::CLogonDialog*>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kLogonDialogBytes));
+            auto* const block = static_cast<CLogonDialog*>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kLogonDialogBytes));
+            frame.allocation = block;
             state = 3;
             CLogonDialog* dialog = nullptr;
-            if (frame.allocation != 0) {
-                dialog = frame.allocation
-                        ->Construct(self->graphics, self, self->shared, 0, static_cast<std::uint32_t>(online),
-                                    &frame.login, &frame.password, static_cast<std::uint32_t>(extra), 1);
+            if (block != nullptr) {
+                dialog = block->Construct(self->graphics, self, self->shared, 0, static_cast<std::uint32_t>(online),
+                                          &frame.login, &frame.password, static_cast<std::uint32_t>(extra), 1);
             }
             state = 2;
             self->SetActualScreen(kStateLogon, dialog);
@@ -400,11 +400,12 @@ std::uint32_t __fastcall MenuDrawThread_OnGameEnded(menus::CDrawThread* self, vo
             if (mission == kNoMission || mission == kMissionSpecialB || mission == kMissionSpecialA) {
                 // 0x496b3e: the main menu.
                 self->unk144 = kNoMission;
-                frame.allocation = reinterpret_cast<game::CLogonDialog*>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kMainMenuBytes));
+                auto* const block = static_cast<CMainMenu*>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kMainMenuBytes));
+                frame.allocation = block;
                 state = 4;
                 CMainMenu* menu = nullptr;
-                if (frame.allocation != 0) {
-                    menu = reinterpret_cast<game::CMainMenu*>(frame.allocation)->Construct(self->graphics, self, 1);
+                if (block != nullptr) {
+                    menu = block->Construct(self->graphics, self, 1);
                 }
                 state = 2;
                 self->SetActualScreen(kStateMainMenu, menu);

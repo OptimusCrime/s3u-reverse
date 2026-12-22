@@ -45,6 +45,7 @@
 // 1 ~CDialog 0x42a0a0 +0xc4, 0 with the base built ~CScreenElement 0x4156b0
 // +0x914. Ours does the same in a __finally.
 
+#include "game/ui/load_game_dialog_methods.h"
 #include "game/ui/ui_control_fields.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/dialog_builder.h"
@@ -75,7 +76,7 @@ s3re::game::gfx::GfxDword* __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphi
 RECT* __stdcall Lobby_ScaleBy4_44c450(RECT* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
 // ui/controls.cpp
-std::uintptr_t __fastcall CStaticText_ConstructTextId(s3re::game::ui::CStaticText* self, void*, const RECT* rect,
+ui::CStaticText* __fastcall CStaticText_ConstructTextId(s3re::game::ui::CStaticText* self, void*, const RECT* rect,
                                                       std::uint32_t textId, std::uint32_t font);
 s3re::game::ui::CTextButton* __fastcall CTextButton_ConstructTextId(s3re::game::ui::CTextButton* self, void*, const RECT* rect,
                                                       std::uint32_t textId, std::uint32_t toggle, std::uint32_t file,
@@ -122,8 +123,6 @@ constexpr std::uintptr_t kSetFormat = 0x0041ca50;           // CStaticText::SetF
 S3RE_CODE_CONSTANT std::uintptr_t kSetChecked = S3RE_CODE(0x0041aa20, CButton_SetChecked);          // CButton::SetChecked
 constexpr std::uintptr_t kGroupAddChild = 0x00416f10;       // CScreenGroup::AddChild
 constexpr std::uintptr_t kFillList = 0x0047a7b0;            // CLoadGameDialog::FillList
-S3RE_CODE_CONSTANT std::uint32_t kOnEntryChosen = S3RE_CODE(0x0047a860, CLoadGameDialog_OnEntryChosen);        // CLoadGameDialog::OnEntryChosen (functor target)
-S3RE_CODE_CONSTANT std::uint32_t kOnTabButton = S3RE_CODE(0x0047a7d0, CLoadGameDialog_OnTabButton);          // CLoadGameDialog::OnTabButton (functor target)
 
 constexpr std::size_t kElementVbPtr = 0x04;
 constexpr std::size_t kDialogEnd = offsetof(CLoadGameDialog, graphics);
@@ -221,8 +220,10 @@ s3re::game::CLoadGameDialog* __fastcall CLoadGameDialog_Construct(CLoadGameDialo
         dialog->campaigns_button.ConstructTextId(layout.At(160, 35, 185, 41), kCampaignsText, 1, kButtonStyle, 1);
         state = 12;
 
-        dialog->select_functor.Bind(vtables::kLoadGameSelectFunctor, dialog, kOnEntryChosen);
-        dialog->tab_functor.Bind(vtables::kLoadGameDefaultFunctor, dialog, kOnTabButton);
+        ::new (&dialog->select_functor)
+            ui::CSelectFunctor<CLoadGameDialog>(dialog, S3RE_CALL(0x0047a860, CLoadGameDialog_OnEntryChosen));
+        ::new (&dialog->tab_functor)
+            ui::CDefaultFunctor<CLoadGameDialog>(dialog, S3RE_CALL(0x0047a7d0, CLoadGameDialog_OnTabButton));
         StoreOwnVtables(dialog, vtables::kCLoadGameDialog, vtables::kCLoadGameDialog_group,
                         vtables::kCLoadGameDialog_element);
         dialog->load_button.command_id = 1;

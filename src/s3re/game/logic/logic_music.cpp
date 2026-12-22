@@ -62,32 +62,21 @@ constexpr std::int32_t kGoldCd1 = 4;
 constexpr std::int32_t kGoldCd2 = 5;
 
 // One CD version's music: its track table, tracks per playlist, row of
-// g_musicListLengths and log text (addresses: a constant table, no static
-// initialization).
+// g_musicListLengths and log text.
 struct MusicCd {
-    std::uintptr_t tracks;
+    const std::int32_t* tracks;
     std::uint32_t stride;
     std::uint32_t lengths_row;
     std::uintptr_t log_text;
 };
 
-const MusicCd kOriginalCd{g_musicTracksOriginal.address(), 3, 0, texts::kPlayOriginalTrack.address()};
-const MusicCd kAmazonsCd{g_musicTracksAmazons.address(), 4, 1, texts::kPlayAmazonTrack.address()};
-const MusicCd kGold1Cd{g_musicTracksGold1.address(), 3, 2, texts::kPlayGold1Track.address()};
-const MusicCd kGold2Cd{g_musicTracksGold2.address(), 3, 3, texts::kPlayGold2Track.address()};
-
-const MusicCd& MusicCdFor(std::int32_t installed) {
+MusicCd MusicCdFor(std::int32_t installed) {
     switch (installed) {
-        case kGoldCd2: return kGold2Cd;
-        case kGoldCd1: return kGold1Cd;
-        case kMissionCd: return kAmazonsCd;
-        default: return kOriginalCd;
+        case kGoldCd2: return {&g_musicTracksGold2.get(), 3, 3, texts::kPlayGold2Track.address()};
+        case kGoldCd1: return {&g_musicTracksGold1.get(), 3, 2, texts::kPlayGold1Track.address()};
+        case kMissionCd: return {&g_musicTracksAmazons.get(), 4, 1, texts::kPlayAmazonTrack.address()};
+        default: return {&g_musicTracksOriginal.get(), 3, 0, texts::kPlayOriginalTrack.address()};
     }
-}
-
-// table[index] by 32-bit address arithmetic (no range check, as in the original).
-std::int32_t ReadAt(std::uintptr_t table, std::uint32_t index) {
-    return *reinterpret_cast<const std::int32_t*>(static_cast<std::uint32_t>(table) + 4 * index);
 }
 
 bool MusicEnabled() {
@@ -114,7 +103,7 @@ using MusicFn = void(__fastcall*)(CLogicThread* self, void* edx);
 // current race's playlist, or the first of the next playlist when it has
 // ended (called when a track has finished).
 void __fastcall CLogicThread_PlayNextMusicTrack(CLogicThread* self, void*) {
-    const MusicCd& cd = MusicCdFor(g_installedCd);
+    const MusicCd cd = MusicCdFor(g_installedCd);
     if (!MusicEnabled() || self->music_stopped != 0) {
         return;
     }
@@ -124,8 +113,8 @@ void __fastcall CLogicThread_PlayNextMusicTrack(CLogicThread* self, void*) {
     const std::int32_t track = self->music_track;
     // (length - 1 in 32-bit arithmetic, compared signed)
     const std::int32_t last = static_cast<std::int32_t>(
-        static_cast<std::uint32_t>(ReadAt(g_musicListLengths.address(), cd.lengths_row * kPlaylists +
-                                                                   static_cast<std::uint32_t>(self->music_playlist))) - 1);
+        static_cast<std::uint32_t>((&g_musicListLengths.get())[static_cast<std::int32_t>(cd.lengths_row * kPlaylists) +
+                                                               self->music_playlist]) - 1);
     if (track >= 0 && track < last) {
         self->music_track = track + 1;
     } else {
@@ -137,8 +126,8 @@ void __fastcall CLogicThread_PlayNextMusicTrack(CLogicThread* self, void*) {
             }
         }
     }
-    const std::int32_t number = ReadAt(cd.tracks, static_cast<std::uint32_t>(self->music_playlist) * cd.stride +
-                                                       static_cast<std::uint32_t>(self->music_track));
+    const std::int32_t number = cd.tracks[static_cast<std::int32_t>(
+        static_cast<std::uint32_t>(self->music_playlist) * cd.stride + static_cast<std::uint32_t>(self->music_track))];
     GameDebugLog(GameText(cd.log_text), number);
     CdPlay(number, number);
 }

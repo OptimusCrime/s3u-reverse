@@ -33,6 +33,7 @@
 #include "game/ui/list_view_access.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/wstring.h"
 #include "test/difftest.h"
@@ -68,10 +69,6 @@ constexpr std::uintptr_t kScrollToCursor = 0x00419630;  // CEditControl::ScrollT
 constexpr std::uint8_t kFrozen = 0xff;
 constexpr std::uint8_t kMaxShared = 0xfe;  // a buffer with this count or more is copied, not shared
 
-std::uint8_t& CountByte(std::uint16_t* ptr) {
-    return reinterpret_cast<std::uint8_t*>(ptr)[-1];
-}
-
 std::uint16_t* CharsOf(const WString& s) {
     return s.ptr != nullptr ? s.ptr : g_wstringNullBuffer.get();
 }
@@ -85,19 +82,19 @@ void DestroyLocal(WString& local) {
     if (local.ptr == nullptr) {
         return;
     }
-    const std::uint8_t count = CountByte(local.ptr);
+    const std::uint8_t count = local.ReferenceCount();
     if (count == 0 || count == kFrozen) {
         msvc6::GameOperatorDelete(local.Block());
     } else {
-        CountByte(local.ptr) = static_cast<std::uint8_t>(count - 1);
+        local.ReferenceCount() = static_cast<std::uint8_t>(count - 1);
     }
 }
 
 // A local wide string as the compiler builds it: the allocator byte from the
 // argument's stack slot, no buffer.
-WString EmptyLocal(std::uint32_t allocatorSlot) {
+WString EmptyLocal(std::uint8_t allocatorByte) {
     WString local{};
-    local.allocator = static_cast<std::uint8_t>(allocatorSlot);
+    local.allocator = allocatorByte;
     return local;
 }
 
@@ -107,12 +104,12 @@ void AssignFromLocal(WString& text, WString& local) {
     if (g_wstringNpos < count) {
         count = g_wstringNpos;
     }
-    if (count > 0 && count == local.len && CountByte(CharsOf(local)) < kMaxShared) {
+    if (count > 0 && count == local.len && local.ReferenceCount() < kMaxShared) {
         text.Tidy(1);
         text.ptr = CharsOf(local);
         text.len = local.len;
         text.res = local.res;
-        ++CountByte(text.ptr);
+        ++text.ReferenceCount();
         return;
     }
     if (text.Grow(count, 1)) {
@@ -135,7 +132,7 @@ std::uint32_t __fastcall CEditControl_SetTextW(ui::CEditControl* self, void*, co
     AssignSubstr(&current, text, 0, g_wstringNpos);
     const std::uint32_t maximum = self->max_length;
     if (current.len > maximum) {
-        WString tail = EmptyLocal(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(text)));
+        WString tail = EmptyLocal(msvc6::AllocatorByteFrom(text));
         AssignSubstr(&tail, &current, current.len - maximum, kWholeRest);
         AssignSubstr(&current, &tail, 0, g_wstringNpos);
         DestroyLocal(tail);

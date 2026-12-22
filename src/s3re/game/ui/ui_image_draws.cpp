@@ -182,7 +182,6 @@ void GuardedBody(ControlDrawState<Control>& state, void (*body)(ControlDrawState
 }
 
 gfx::CGraphicsData& GraphicsData() {
-    using Fn = gfx::CGraphicsData*(__stdcall*)();
     return *S3RE_CALL(kGraphicsData, Dialog_GraphicsData)();
 }
 
@@ -207,18 +206,19 @@ std::uint32_t EndStatic(DrawState& state, ui::CScreenElement* element, const REC
     return element->DrawRect(state.surface, state.clip, b);
 }
 
+// CButton's own Draw: the shared empty function 0x41abd0 (`ret 0Ch`).
+void __fastcall CButton_DrawNothing(ui::ElementThis<CButton>*, void*, framework::CSurface*, const RECT*, const RECT*) {}
+S3RE_FOLDED(0x0041abd0, CMessageQueue_vf02, CButton_DrawNothing);
+
 // The buttons' fallback is an empty function (`ret 0Ch`, called on
 // the CButton part): EAX keeps what the call's setup left in it, the clip
 // rect's address.
-std::uint32_t EndButton(DrawState& state, CButton* button, std::uint32_t b) {
+std::uint32_t EndButton(DrawState& state, CButton* button, const RECT* b) {
     const std::uint32_t result = Unlock(state);
     if (!state.nothingDrawn) {
         return result & 0xffffff00u;
     }
-    using EmptyFn = void(__fastcall*)(decltype(ElementPlace(button)) self, void* edx, std::uint32_t surface, std::uint32_t clip,
-                                      std::uint32_t b);
-    S3RE_CALL_AS(kEmptyFallback, CMessageQueue_vf02, EmptyFn)(
-        ElementPlace(button), nullptr, AddressOf(state.surface), AddressOf(state.clip), b);
+    S3RE_CALL(kEmptyFallback, CButton_DrawNothing)(ElementPlace(button), nullptr, state.surface, state.clip, b);
     return AddressOf(state.clip);
 }
 
@@ -339,7 +339,7 @@ std::uint32_t __fastcall CAnimatedButton_Draw(ui::ElementThis<ui::CAnimatedButto
     BeginDraw(state, button->Element());
     LockSurface(state);
     GuardedBody(state, &AnimatedButtonBody);
-    return EndButton(state, button, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(b)));
+    return EndButton(state, button, b);
 }
 
 // Purpose: Draws an image button: its pressed, hover or normal frame.
@@ -350,7 +350,7 @@ std::uint32_t __fastcall CImageButton_Draw(ui::ElementThis<ui::CImageButton>* se
     BeginDraw(state, button->Element());
     LockSurface(state);
     GuardedBody(state, &ImageButtonBody);
-    return EndButton(state, button, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(b)));
+    return EndButton(state, button, b);
 }
 
 S3RE_HOOK(0x0041d7d0, CStaticImage_Draw, decltype(&CStaticImage_Draw), Original_CStaticImage_Draw, CStaticImage_Draw);

@@ -133,8 +133,7 @@ framework::CLocalPlayer* __fastcall CNetSession_CreateLocalPlayer(net::NetSessio
         &dpname, bytes,
         size);
     if ((g_gameSettings->IsHost() & 0xff) != 0) {
-        g_gameSettings->SetupLocalPlayer(
-            static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->local_player)), clan);
+        g_gameSettings->SetupLocalPlayer(self->local_player, clan);
     }
     framework::CLocalPlayer* const result = self->local_player;
     playerdata->Destroy();

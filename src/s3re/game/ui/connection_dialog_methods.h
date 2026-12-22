@@ -18,7 +18,7 @@ void __fastcall CConnectionDialog_OnJoinGame(s3re::game::CConnectionDialog* self
 void __fastcall CConnectionDialog_OnNewGame(s3re::game::CConnectionDialog* self, void* edx, std::uint32_t arg2);
 void __fastcall CConnectionDialog_OnProviderSelected(s3re::game::CConnectionDialog* self, void* edx, std::uint32_t sender, std::int32_t index);
 void __fastcall CConnectionDialog_OnSearchGames(s3re::game::CConnectionDialog* self, void* edx, std::uint32_t arg2);
-std::uint32_t __fastcall CConnectionDialog_ScalarDeletingDestructor(s3re::game::ui::ElementThis<s3re::game::CConnectionDialog>* self, void* edx, std::uint32_t flags);
+s3re::game::CConnectionDialog* __fastcall CConnectionDialog_ScalarDeletingDestructor(s3re::game::ui::ElementThis<s3re::game::CConnectionDialog>* self, void* edx, std::uint32_t flags);
 
 }  // namespace s3re::game
 
@@ -48,7 +48,7 @@ __forceinline void CConnectionDialog::OnProviderSelected(std::uint32_t sender, s
 __forceinline void CConnectionDialog::OnSearchGames(std::uint32_t arg2) {
     return S3RE_CALL(0x0047df70, CConnectionDialog_OnSearchGames)(this, nullptr, arg2);
 }
-__forceinline std::uint32_t CConnectionDialog::ScalarDeletingDestructor(std::uint32_t flags) {
+__forceinline s3re::game::CConnectionDialog* CConnectionDialog::ScalarDeletingDestructor(std::uint32_t flags) {
     return S3RE_CALL(0x0049b980, CConnectionDialog_ScalarDeletingDestructor)(s3re::game::ui::ElementPlace(this), nullptr, flags);
 }
 

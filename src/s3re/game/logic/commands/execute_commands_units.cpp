@@ -287,7 +287,7 @@ bool FerryTileFree(Run& run, const MoveOrder& order, const ShipTiles& ships, std
         free = false;
     }
     for (std::uint32_t j = 0; j < ships.count; ++j) {
-        if (Call<callee::kTileDistance>(run.world(), x, y, ships.x[j], ships.y[j]) < kShipSpacing) {
+        if (S3RE_CALL(callee::kTileDistance, TileDistance)(x, y, ships.x[j], ships.y[j]) < kShipSpacing) {
             free = false;
         }
     }

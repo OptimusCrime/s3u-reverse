@@ -14,11 +14,13 @@
 
 #include "game/class_types.h"
 #include "game/ui/element_virtuals.h"
+#include "game/ui/functors.h"
 #include "game/ui/ui_message.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/value_slist.h"
+#include "watcom/value_vectors.h"
 
 #include <windows.h>
 
@@ -71,7 +73,7 @@ struct CScreenElement {
     std::uint32_t PostCommand(std::uint32_t a, std::uint32_t b);
     std::uint32_t PostMessage(s3re::game::ui::Message message);
     RECT* Rect();
-    std::int32_t ReleaseDC(s3re::game::framework::CSurface* surface, std::uint32_t dc);
+    std::int32_t ReleaseDC(s3re::game::framework::CSurface* surface, s3re::game::ddraw::DeviceContext dc);
     void SetFlag1F(std::uint32_t unused);
     std::uint32_t SetFocus(s3re::game::ui::CScreenElement* unused);
     s3re::game::ui::CScreenGroup* SetParent(s3re::game::ui::CScreenGroup* parent);
@@ -103,8 +105,8 @@ struct CStaticText : CScreenElement {
     std::uint32_t font_type;
 
     // <generated methods: python tools/class_methods.py gen>
-    void* Construct(const RECT* rect, const s3re::msvc6::String* text, std::uint32_t font);
-    std::uintptr_t ConstructTextId(const RECT* rect, std::uint32_t textId, std::uint32_t font);
+    s3re::game::ui::CStaticText* Construct(const RECT* rect, const s3re::msvc6::String* text, std::uint32_t font);
+    s3re::game::ui::CStaticText* ConstructTextId(const RECT* rect, std::uint32_t textId, std::uint32_t font);
     void Destroy();
     std::int32_t Draw(s3re::game::framework::CSurface* surface, const RECT* clip, std::uint32_t arg4);
     void SetColor(std::uint32_t colour);
@@ -131,8 +133,8 @@ struct CScreenGroup {
     std::uint8_t only_inside;      // 0x08 (this-0x78) 1 after construction; probably "only messages
                                    //      inside"; also picks Draw's clip
     std::uint8_t unk09[3];
-    watcom::PtrVector children;    // 0x0c (this-0x74) length at this-0x60
-    std::uint32_t children_grow;   // 0x24 (this-0x5c) the children vector's growth step (5)
+    watcom::PointerVector<CScreenElement> children;  // 0x0c (this-0x74) length at this-0x60, its growth step (5) at
+                                   //      0x24 (this-0x5c)
     CScreenElement* focus;           // 0x28 (this-0x58) focused child
     std::uint32_t unk2c;           // 0x2c (this-0x54)
     CScreenElement* captured;      // 0x30 (this-0x50) child that captured the input
@@ -191,7 +193,7 @@ struct CScreen : CScreenGroup {
     void Destroy();
     std::uint32_t HandleMessage(s3re::game::ui::Message message);
     std::uint32_t HasQueuedMessages() const;
-    std::uint32_t InitDialogs(s3re::game::framework::CSurface* surface, s3re::game::gfx::CGraphicsData* graphicsData);
+    void* InitDialogs(s3re::game::framework::CSurface* surface, s3re::game::gfx::CGraphicsData* graphicsData);
     std::uint32_t OnMessage(s3re::game::ui::Message message);
     std::uint32_t PostMessage(s3re::game::ui::Message message);
     void ProcessQueuedMessage();
@@ -206,7 +208,7 @@ static_assert(sizeof(CScreen) == 0x94);
 struct CControl {
     std::uint32_t vtable;          // 0x00 (this-0x3c)
     const std::int32_t* vbptr;     // 0x04 (this-0x38) vbtable leading to the CScreenElement virtual base
-    CFunctor* timer_functor;   // 0x08 a functor called on every timer tick (CControl::OnTimer 0x4183c0), 0 = none
+    SenderCallback* timer_functor;   // 0x08 a functor called on every timer tick (CControl::OnTimer 0x4183c0), 0 = none
     std::uint8_t disabled;         // 0x0c = !enabled (CControl::SetEnabled 0x418810)
     std::uint8_t pad0d[3];
     msvc6::String tooltip_text;    // 0x10

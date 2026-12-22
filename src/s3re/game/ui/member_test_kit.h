@@ -27,6 +27,7 @@
 #include <utility>
 #include <vector>
 
+#if S3RE_WITH_TESTS
 namespace s3re::game::ui::kit {
 
 constexpr std::size_t kBytes = 0x4000;
@@ -344,3 +345,4 @@ inline std::uint32_t At(std::uintptr_t base, std::size_t offset) {
 }
 
 }  // namespace s3re::game::ui::kit
+#endif  // S3RE_WITH_TESTS

@@ -53,14 +53,14 @@ constexpr std::int32_t kTwoTeams = 2;
 // The entry address after the real operator[] check (0x428ee0).
 const std::int32_t* EntryChecked(watcom::PtrVector& vector, std::int32_t index) {
     const std::uint32_t i = vector.Index(index);
-    return reinterpret_cast<const std::int32_t*>(vector.data) + i;
+    return static_cast<const std::int32_t*>(vector.data) + i;
 }
 
 // The entry after an inlined check that grows with `resize`.
 std::int32_t EntryInlined(watcom::PtrVector& vector, std::int32_t index, watcom::PtrVectorResizeFn resize) {
     const std::uint32_t i = watcom::CheckedIndex(static_cast<watcom::VectorBase *>(&vector), index,
                                                  [&] { return resize(&vector, nullptr, 1); });
-    return reinterpret_cast<const std::int32_t*>(vector.data)[i];
+    return static_cast<const std::int32_t*>(vector.data)[i];
 }
 
 }  // namespace

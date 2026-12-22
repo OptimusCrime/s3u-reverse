@@ -70,17 +70,18 @@ constexpr std::uint8_t kKeyEscape = 0x1b;
 
 // The child at `index`, the index checked in the "called resize" and the
 // "inlined resize" variant (see the header).
-ui::CScreenElement* ChildCalled(watcom::PtrVector& children, std::uint32_t index) {
-    const std::uint32_t at = InlineIndex(children, static_cast<std::int32_t>(index), kPtrVectorResize, Resize::kBare);
-    return reinterpret_cast<ui::CScreenElement*>(children.Words()[at]);
+ui::CScreenElement* ChildCalled(watcom::PointerVector<ui::CScreenElement>& children, std::uint32_t index) {
+    const std::uint32_t at = InlineIndex(children, static_cast<std::int32_t>(index),
+                                         S3RE_CALL(kPtrVectorResize, watcom::PtrVector_Resize), Resize::kBare);
+    return children[at];
 }
-ui::CScreenElement* ChildInlined(watcom::PtrVector& children, std::uint32_t index) {
+ui::CScreenElement* ChildInlined(watcom::PointerVector<ui::CScreenElement>& children, std::uint32_t index) {
     const std::uint32_t at = InlineIndexNewBlock(children, static_cast<std::int32_t>(index));
-    return reinterpret_cast<ui::CScreenElement*>(children.Words()[at]);
+    return children[at];
 }
 
 ui::CControl* AsControl(ui::CScreenElement* element) {
-    return static_cast<ui::CControl*>(DynamicCast(element, type_descriptor::kCControl));
+    return msvc6::DynamicCast<ui::CControl>(element, type_descriptor::kCScreenElement, type_descriptor::kCControl);
 }
 
 }  // namespace
@@ -103,7 +104,7 @@ namespace {
 // Tab: the focus to the next (or previous) child that takes it
 // (0x427989..0x427b74).
 void MoveFocus(ui::CDialog* self, bool backwards) {
-    watcom::PtrVector& children = self->children;
+    watcom::PointerVector<ui::CScreenElement>& children = self->children;
     if (children.length == 0) {
         return;
     }

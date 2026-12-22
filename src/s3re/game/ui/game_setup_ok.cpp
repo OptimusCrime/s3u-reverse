@@ -55,6 +55,7 @@
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "hooks.h"
+#include "msvc6/leftover_register.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -124,8 +125,6 @@ constexpr std::uint32_t kCommandClose = 2;
 #pragma pack(pop)
 
 constexpr std::size_t kSharedOnline = 0x15c;  // CMenuSharedData::online (menu_shared_layout.h)
-
-std::uint32_t Ptr(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 
 // The original's frame objects (funclet ebp offsets; the strings are reused
 // for different purposes in different branches).
@@ -250,12 +249,12 @@ void StartNewGame(CGameSetupDialog* dialog, std::uint32_t teamValue, OkFrame& fr
     state = 12;
     const msvc6::String* const pathAt = msvc6::Join(&frame.s3c, first, &dialog->map_name);
     state = 13;
-    const auto withLow = [](std::uint32_t upper, std::uint8_t low) { return (upper & 0xffffff00u) | low; };
-    const std::uint32_t multiplayer = withLow(Ptr(&dialog->humans_per_team), dialog->single_player == 0 ? 1 : 0);
-    const std::uint32_t either = withLow(Ptr(&dialog->computers_per_team), dialog->ladder);
-    const std::uint32_t checked1284 = withLow(Ptr(dialog->map_file), dialog->by_clan);
-    const std::uint32_t checked1318 = withLow(dialog->ngo_minutes, dialog->random_amazons);
-    const std::uint32_t checked13ac = withLow(Ptr(pathAt), dialog->goods_objective);
+    const std::uint32_t multiplayer =
+        msvc6::ByteOverLeftover(&dialog->humans_per_team, dialog->single_player == 0 ? 1 : 0);
+    const std::uint32_t either = msvc6::ByteOverLeftover(&dialog->computers_per_team, dialog->ladder);
+    const std::uint32_t checked1284 = msvc6::ByteOverLeftover(dialog->map_file, dialog->by_clan);
+    const std::uint32_t checked1318 = (dialog->ngo_minutes & 0xffffff00u) | dialog->random_amazons;
+    const std::uint32_t checked13ac = msvc6::ByteOverLeftover(pathAt, dialog->goods_objective);
     S3RE_CALL_TOOLED(0x00431ab0, Hooked_GameSettings_NewGame, decltype(&GameSettings_NewGame))(
         &g_gameSettings.get(), nullptr, multiplayer, either, checked1284, &dialog->humans_per_team,
         &dialog->computers_per_team, dialog->map_file, pathAt, static_cast<std::int32_t>(teamValue),

@@ -102,10 +102,7 @@ constexpr std::uint32_t kColumnB = 2;
 #pragma pack(push, 1)
 #pragma pack(pop)
 
-std::uintptr_t Entry(const PtrVector* v, std::int32_t index) {
-    return reinterpret_cast<std::uintptr_t>(v->data) + static_cast<std::uint32_t>(index) * 4u;
-}
-std::uint32_t& Word(std::uintptr_t address) { return *reinterpret_cast<std::uint32_t*>(address); }
+std::uint32_t* Entry(const PtrVector* v, std::int32_t index) { return v->Words() + index; }
 
 // The inlined clear of B (0x488c1d).
 void ClearInline(PtrVector* v) {
@@ -139,19 +136,19 @@ void AppendInline(PtrVector* v, const std::uint32_t& step, std::uint32_t value) 
     }
     const std::int32_t length = static_cast<std::int32_t>(v->length);
     if (at == length) {
-        const std::uintptr_t to = Entry(v, at);
-        if (to != 0) {
-            Word(to) = value;
+        std::uint32_t* const to = Entry(v, at);
+        if (to != nullptr) {
+            *to = value;
         }
     } else {
-        const std::uintptr_t last = Entry(v, length);
-        if (last != 0) {
-            Word(last) = Word(last - 4);
+        std::uint32_t* const last = Entry(v, length);
+        if (last != nullptr) {
+            *last = last[-1];
         }
         for (std::int32_t k = length - 2; k >= at; --k) {
-            Word(Entry(v, k + 1)) = Word(Entry(v, k));
+            *Entry(v, k + 1) = *Entry(v, k);
         }
-        Word(Entry(v, at)) = value;
+        *Entry(v, at) = value;
     }
     v->length += 1;
     v->filled += 1;

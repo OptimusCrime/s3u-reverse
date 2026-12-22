@@ -88,7 +88,7 @@ constexpr std::uint32_t kRandomMapChunk = 5;
 // A field of chunk 5, or 0 without the chunk.
 template <std::uint32_t fileformats::RandomMapChunk::*Field>
 std::uint32_t RandomMapValue(const GameSettings* self) {
-    const auto* chunk = reinterpret_cast<const fileformats::RandomMapChunk*>(
+    const auto* chunk = static_cast<const fileformats::RandomMapChunk*>(
         self->map_file->GetChunk(kRandomMapChunk, 0));
     if (chunk == nullptr) {
         return 0;
@@ -265,10 +265,10 @@ void CompareRandomMap(test::Context& ctx, SettingsGetterFn original, SettingsGet
         const bool otherChunk = rng.Chance(1, 2);
         fileformats::RandomMapChunk chunk{};
         rng.Fill(&chunk, sizeof(chunk));
-        chunk.header.key = kRandomMapChunk;
-        chunk.header.size = sizeof(chunk);
+        chunk.key = kRandomMapChunk;
+        chunk.size = sizeof(chunk);
         fileformats::RandomMapChunk other = chunk;
-        other.header.key = 1;
+        other.key = 1;
         auto build = [&]() {
             fileformats::CMapFile* file = mapfile_test::NewMapFile();
             setMemoryOnly(file, nullptr);

@@ -28,12 +28,18 @@
 #include "game/call.h"
 #include "game/layout.h"
 #include "game/logic/logic_thread_layout.h"
+#include "game/replacements.h"
 #include "game/world.h"
 #include "msvc6/wstring.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+namespace s3re::game {
+// world/player_queries.cpp: 0x4ffd60
+std::uint32_t __stdcall GoodAllowedForRace(std::uint32_t race, std::uint32_t good);
+}  // namespace s3re::game
 
 namespace s3re::game::events {
 
@@ -149,36 +155,7 @@ struct Run {
 };
 
 // ---------------------------------------------------------------- callees
-// Calls of S3.EXE functions through their addresses (thiscall: ECX = the
-// world or the thread; our verified replacements run behind the hooks, and
-// the tests can stub them).
-template <S3RE_CODE_PARAM Address, typename... Args>
-std::uint32_t Call(CGameData* world, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(CGameData*, void*, decltype(static_cast<std::uint32_t>(args))...);
-    return reinterpret_cast<Fn>(Address)(world, nullptr, static_cast<std::uint32_t>(args)...);
-}
-template <S3RE_CODE_PARAM Address, typename... Args>
-std::uint32_t CallThread(CLogicThread* thread, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(CLogicThread*, void*, decltype(static_cast<std::uint32_t>(args))...);
-    return reinterpret_cast<Fn>(Address)(thread, nullptr, static_cast<std::uint32_t>(args)...);
-}
-// A __thiscall on any object (ECX = self).
-template <S3RE_CODE_PARAM Address, typename... Args>
-std::uint32_t CallOn(const void* self, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(const void*, void*, decltype(static_cast<std::uint32_t>(args))...);
-    return reinterpret_cast<Fn>(Address)(self, nullptr, static_cast<std::uint32_t>(args)...);
-}
-template <S3RE_CODE_PARAM Address, typename... Args>
-std::uint32_t CallStd(Args... args) {
-    using Fn = std::uint32_t(__stdcall*)(decltype(static_cast<std::uint32_t>(args))...);
-    return reinterpret_cast<Fn>(Address)(static_cast<std::uint32_t>(args)...);
-}
-// A pointer as the dword the original passes.
-template <typename T>
-std::uint32_t U(T* pointer) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(pointer));
-}
-
+// The S3.EXE addresses of the callees the tests stub.
 namespace callee {
 // CLogicThread members (ECX = the thread)
 inline S3RE_CODE_CONSTANT std::uintptr_t kPushUiFeedback = S3RE_CODE(0x0053f560, CLogicThread_PushUiFeedback);        // (value) ret 4

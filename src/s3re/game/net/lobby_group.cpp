@@ -639,6 +639,13 @@ msvc6::String* __fastcall LobbyClient_CGroup_GetText(lobby::Group* self, void* /
     return CopyString(&self->description, result);
 }
 
+// Purpose: a copy of a game player's name (the same code as GetText, which
+// the linker folded: both strings are at +0x18; DirkPlayer::Name).
+msvc6::String* __fastcall DirkPlayer_GetName(const DirkPlayer* self, void* /*edx*/, msvc6::String* result) {
+    return CopyString(&self->text18, result);
+}
+S3RE_FOLDED(0x005db260, LobbyClient_CGroup_GetText, DirkPlayer_GetName);
+
 namespace {
 
 void AssignString(String* s, const String* from) { s->AssignSubstr(from, 0, msvc6::detail::Npos()); }

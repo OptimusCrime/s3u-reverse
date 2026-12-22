@@ -55,6 +55,7 @@
 // msvc6 helpers with the same effect; state 4 (the edit's by-value string,
 // never stored by the original either) is not entered.
 
+#include "game/ui/game_setup_dialog_methods.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/dialog_builder.h"
 #include "watcom/skip_list.h"
@@ -141,7 +142,7 @@ void __fastcall LobbyClient_CPlayer_Destroy(s3re::game::lobby::Player* self, voi
 s3re::game::ui::CImageButton* __fastcall CImageButton_Construct(s3re::game::ui::CImageButton* self, void*, const RECT* rect, std::uint32_t toggle,
                                                  std::uint32_t file, std::uint32_t normal, std::uint32_t pressed,
                                                  std::uint32_t hover, std::uint32_t mostDerived);
-std::uintptr_t __fastcall CStaticText_ConstructTextId(s3re::game::ui::CStaticText* self, void*, const RECT* rect,
+ui::CStaticText* __fastcall CStaticText_ConstructTextId(s3re::game::ui::CStaticText* self, void*, const RECT* rect,
                                                       std::uint32_t textId, std::uint32_t font);
 s3re::game::ui::CTextButton* __fastcall CTextButton_ConstructTextId(s3re::game::ui::CTextButton* self, void*, const RECT* rect,
                                                       std::uint32_t textId, std::uint32_t toggle, std::uint32_t file,
@@ -164,7 +165,7 @@ void __fastcall CDropdown_SetItems(CDropdown* self, void*, watcom::VectorBase* i
 // ui/ui_list_view_cells.cpp
 // ui/ui_list_view_columns.cpp
 // ui/ui_static_text.cpp
-void* __fastcall CStaticText_Construct(s3re::game::ui::CStaticText* self, void*, const RECT* rect, const msvc6::String* text,
+ui::CStaticText* __fastcall CStaticText_Construct(s3re::game::ui::CStaticText* self, void*, const RECT* rect, const msvc6::String* text,
                                        std::uint32_t font);
 // ui/ui_text_control_constructors.cpp
 s3re::game::CDropdown* __fastcall CDropdown_Construct(s3re::game::CDropdown* self, void*, const RECT* rect, std::uint32_t mostDerived);
@@ -240,14 +241,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_
 S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);         // std::string::_Tidy(true)
 
 // The functors' members.
-S3RE_CODE_CONSTANT std::uint32_t kOnTeamSetupSelected = S3RE_CODE(0x00486ea0, CGameSetupDialog_OnTeamSetupSelected);
-S3RE_CODE_CONSTANT std::uint32_t kOnChooseMap = S3RE_CODE(0x004878b0, CGameSetupDialog_OnChooseMap);
-S3RE_CODE_CONSTANT std::uint32_t kOnTeamCountChanged = S3RE_CODE(0x00487030, CGameSetupDialog_OnTeamCountChanged);
-S3RE_CODE_CONSTANT std::uint32_t kOnTeamListChanged = S3RE_CODE(0x004882b0, CGameSetupDialog_OnTeamListChanged);
-S3RE_CODE_CONSTANT std::uint32_t kOnOk = S3RE_CODE(0x00488300, CGameSetupDialog_OnOk);
-S3RE_CODE_CONSTANT std::uint32_t kOnCancel = S3RE_CODE(0x004882e0, CGameSetupDialog_OnCancel);
-S3RE_CODE_CONSTANT std::uint32_t kOnPlayersPerTeamChanged = S3RE_CODE(0x00487d50, CGameSetupDialog_OnPlayersPerTeamChanged);
-S3RE_CODE_CONSTANT std::uint32_t kOnGameTypeButton = S3RE_CODE(0x004871f0, CGameSetupDialog_OnGameTypeButton);
 
 constexpr std::size_t kElementVbPtr = 0x04;
 constexpr std::size_t kDialogEnd = offsetof(CGameSetupDialog, shared);
@@ -698,14 +691,22 @@ s3re::game::CGameSetupDialog* __fastcall CGameSetupDialog_Construct(CGameSetupDi
         state = 41;
 
         // 0x484e0e: the functors and the fields.
-        dialog->team_setup_functor.Bind(vtables::kGameSetupSelectFunctor, dialog, kOnTeamSetupSelected);
-        dialog->choose_map_functor.Bind(vtables::kGameSetupDefaultFunctor, dialog, kOnChooseMap);
-        dialog->team_count_functor.Bind(vtables::kGameSetupDefaultFunctor, dialog, kOnTeamCountChanged);
-        dialog->team_list_functor.Bind(vtables::kGameSetupListViewFunctor, dialog, kOnTeamListChanged);
-        dialog->ok_functor.Bind(vtables::kGameSetupDefaultFunctor, dialog, kOnOk);
-        dialog->cancel_functor.Bind(vtables::kGameSetupDefaultFunctor, dialog, kOnCancel);
-        dialog->per_team_functor.Bind(vtables::kGameSetupDefaultFunctor, dialog, kOnPlayersPerTeamChanged);
-        dialog->game_type_functor.Bind(vtables::kGameSetupDefaultFunctor, dialog, kOnGameTypeButton);
+        ::new (&dialog->team_setup_functor)
+            ui::CSelectFunctor<CGameSetupDialog>(dialog, S3RE_CALL(0x00486ea0, CGameSetupDialog_OnTeamSetupSelected));
+        ::new (&dialog->choose_map_functor)
+            ui::CDefaultFunctor<CGameSetupDialog>(dialog, S3RE_CALL(0x004878b0, CGameSetupDialog_OnChooseMap));
+        ::new (&dialog->team_count_functor)
+            ui::CDefaultFunctor<CGameSetupDialog>(dialog, S3RE_CALL(0x00487030, CGameSetupDialog_OnTeamCountChanged));
+        ::new (&dialog->team_list_functor)
+            ui::CListViewFunctor<CGameSetupDialog>(dialog, S3RE_CALL(0x004882b0, CGameSetupDialog_OnTeamListChanged));
+        ::new (&dialog->ok_functor)
+            ui::CDefaultFunctor<CGameSetupDialog>(dialog, S3RE_CALL(0x00488300, CGameSetupDialog_OnOk));
+        ::new (&dialog->cancel_functor)
+            ui::CDefaultFunctor<CGameSetupDialog>(dialog, S3RE_CALL(0x004882e0, CGameSetupDialog_OnCancel));
+        ::new (&dialog->per_team_functor) ui::CDefaultFunctor<CGameSetupDialog>(
+            dialog, S3RE_CALL(0x00487d50, CGameSetupDialog_OnPlayersPerTeamChanged));
+        ::new (&dialog->game_type_functor)
+            ui::CDefaultFunctor<CGameSetupDialog>(dialog, S3RE_CALL(0x004871f0, CGameSetupDialog_OnGameTypeButton));
         dialog->map_file = nullptr;
         dialog->teams_locked = 0;
         dialog->humans_locked = 0;

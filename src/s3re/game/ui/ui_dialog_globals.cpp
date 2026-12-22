@@ -1,7 +1,8 @@
 // The dialog globals' teardown (Dirk\dialog.cpp, wip/dialog-r9; the globals
 // in re/ui_classes.md "Dialog globals").
 //
-// Dialog::Shutdown (0x00416760; no arguments): for each index below the
+// Dialog::Shutdown (0x00416760; a member of the screen's element that does
+// not use it): for each index below the
 //   length of the font vector g_dialogFontHandles (a Watcom pointer vector,
 //   length re-read): DeleteObject (GDI32, through the import 0x65505c) of
 //   its element, the index going through the inlined operator[] check
@@ -20,7 +21,7 @@
 #include "msvc6/game_heap.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
-#include "watcom/vector_base.h"
+#include "watcom/value_vectors.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -41,9 +42,8 @@ using watcom::VectorBase;
 constexpr std::uintptr_t kPtrVectorResize = 0x00429a00;  // watcom::PtrVector::resize (ours)
 
 
-VectorBase* Fonts() {
-    return reinterpret_cast<VectorBase*>(&g_dialogFontHandles);
-}
+using FontVector = watcom::PointerVector<void>;
+FontVector* Fonts() { return &g_dialogFontHandles; }
 
 // The inlined operator[] check (see the header).
 std::uint32_t CheckedIndex(VectorBase* fonts, std::int32_t index) {
@@ -67,19 +67,18 @@ std::uint32_t CheckedIndex(VectorBase* fonts, std::int32_t index) {
     return 0;
 }
 
-std::uint32_t DeleteGdiObject(std::uint32_t handle) {
-    return static_cast<std::uint32_t>(
-        g_importDeleteObject.get()(reinterpret_cast<void*>(static_cast<std::uintptr_t>(handle))));
+std::uint32_t DeleteGdiObject(void* handle) {
+    return static_cast<std::uint32_t>(g_importDeleteObject.get()(handle));
 }
 
 }  // namespace
 
 // Purpose: Frees the dialog fonts and the pen when the UI shuts down.
-std::uint32_t __cdecl Dialog_Shutdown() {
-    VectorBase* fonts = Fonts();
+std::uint32_t __fastcall Dialog_Shutdown(ui::CScreenElement* /*element*/, void* /*edx*/) {
+    FontVector* fonts = Fonts();
     for (std::uint32_t i = 0; i < fonts->length; ++i) {
         const std::uint32_t index = CheckedIndex(fonts, static_cast<std::int32_t>(i));
-        DeleteGdiObject(static_cast<const std::uint32_t*>(fonts->data)[index]);
+        DeleteGdiObject((*fonts)[index]);
     }
     const std::int32_t filled = fonts->filled < 0 ? fonts->filled : 0;
     msvc6::GameOperatorDelete(fonts->data);
@@ -115,7 +114,7 @@ std::uint32_t __stdcall DeleteObjectStub(std::uint32_t object) {
 
 struct Snapshot {
     std::uint32_t fonts[7];
-    std::uint32_t pen;
+    void* pen;
 };
 
 Snapshot Save() {
@@ -154,19 +153,19 @@ void CompareShutdown(test::Context& ctx, ShutdownFn ours, int cases) {
             before.fonts[4] = static_cast<std::uint32_t>(fill.Range(-3, 9));
             before.fonts[5] = length;
             before.fonts[6] = fill.Next32();
-            before.pen = fill.Next32();
+            before.pen = test::AnyPointer(fill.Next32());
             Restore(before);
         };
         prepare();
-        const kit::Run a = kit::RunOn(buffer, nullptr, [&](std::uintptr_t) { return Original_Dialog_Shutdown(); });
+        const kit::Run a = kit::RunOn(buffer, nullptr, [&](std::uintptr_t) { return Original_Dialog_Shutdown(nullptr, nullptr); });
         const Snapshot afterA = Save();
         std::memcpy(afterOriginal, buffer, kit::kBytes);
         prepare();
-        const kit::Run b = kit::RunOn(buffer, nullptr, [&](std::uintptr_t) { return ours(); });
+        const kit::Run b = kit::RunOn(buffer, nullptr, [&](std::uintptr_t) { return ours(nullptr, nullptr); });
         const Snapshot afterB = Save();
         if (!S3RE_EXPECT_EQ(a.eax, b.eax) || !S3RE_EXPECT(a.calls == b.calls) ||
             !S3RE_EXPECT_MEM_EQ(afterA.fonts, afterB.fonts, sizeof(afterA.fonts)) ||
-            !S3RE_EXPECT_EQ(afterA.pen, afterB.pen) || !S3RE_EXPECT_MEM_EQ(afterOriginal, buffer, kit::kBytes)) {
+            !S3RE_EXPECT(afterA.pen == afterB.pen) || !S3RE_EXPECT_MEM_EQ(afterOriginal, buffer, kit::kBytes)) {
             ctx.Fail(__FILE__, __LINE__, "  Shutdown case %d", i);
             break;
         }
@@ -175,9 +174,9 @@ void CompareShutdown(test::Context& ctx, ShutdownFn ours, int cases) {
     Restore(saved);
 }
 
-std::uint32_t __cdecl WrongShutdown() {
+std::uint32_t __fastcall WrongShutdown(ui::CScreenElement*, void*) {
     Fonts()->length = Fonts()->length > 0 ? Fonts()->length - 1 : 0;  // the last font is kept
-    return Dialog_Shutdown();
+    return Dialog_Shutdown(nullptr, nullptr);
 }
 
 }  // namespace

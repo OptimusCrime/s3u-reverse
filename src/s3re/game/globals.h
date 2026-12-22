@@ -557,13 +557,13 @@ S3RE_GLOBAL(g_playerColours, 0x7ace90, ColourChannels[20]);
 // screen_element.cpp.
 S3RE_GLOBAL(g_dialogPixelFormat, 0x7a8020, std::uint32_t[8]);  // the GDI surface's DDPIXELFORMAT
 S3RE_GLOBAL(g_dialogColors, 0x7a8064, std::uint32_t[14]);      // colour table
-S3RE_GLOBAL(g_dialogFonts, 0x7a809c, std::uint32_t[14]);         // font table (HFONTs)
+S3RE_GLOBAL(g_dialogFonts, 0x7a809c, void*[14]);                 // font table (HFONTs)
 S3RE_GLOBAL(g_dialogGraphicsData, 0x7a8238, gfx::CGraphicsData*);  // texts, GUI images
 S3RE_GLOBAL(g_dialogSurface, 0x7a823c, framework::CSurface*);         // the DirectDraw surface used for GDI
-S3RE_GLOBAL(g_dialogPen, 0x7a8240, std::uint32_t);             // HPEN (cursor and frames)
+S3RE_GLOBAL(g_dialogPen, 0x7a8240, void*);                     // HPEN (cursor and frames)
 // wip/dialog-r9: the HFONTs Dialog::Init 0x416190 created, a Watcom
-// pointer vector (watcom::VectorBase layout) that Dialog::Shutdown deletes.
-S3RE_GLOBAL(g_dialogFontHandles, 0x7a8048, std::uint32_t[7]);
+// pointer vector that Dialog::Shutdown deletes.
+S3RE_GLOBAL(g_dialogFontHandles, 0x7a8048, watcom::PointerVector<void>);
 }  // namespace s3re::game
 namespace s3re::game::credits {
 struct TextStyle;
@@ -1000,7 +1000,7 @@ S3RE_IMPORT(g_importEnterCriticalSection, 0x6550fc, CriticalSectionImport);  // 
 S3RE_IMPORT(g_importLeaveCriticalSection, 0x655128, CriticalSectionImport);  // KERNEL32.dll
 // wip/ui-gdi batch: the dropdown whose list is open (CDropdown::OnArrowClicked
 // 0x422590 sets it; OnFocusChanged and Draw close other open lists).
-S3RE_GLOBAL(g_openDropdown, 0x7a8244, std::uint32_t);
+S3RE_GLOBAL(g_openDropdown, 0x7a8244, s3re::game::CDropdown*);
 
 // wip/images-r4 batch: the C runtime's stderr (&_iob[2]), where libpng's
 // default error and warning handlers print (png_error 0x5a9e20).

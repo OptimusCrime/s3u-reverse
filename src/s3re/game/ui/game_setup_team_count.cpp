@@ -79,10 +79,7 @@ constexpr std::uintptr_t kVectorError = 0x0059f200;            // NoOp (the libr
 #pragma pack(push, 1)
 #pragma pack(pop)
 
-std::uintptr_t Entry(const PtrVector* v, std::int32_t index) {
-    return reinterpret_cast<std::uintptr_t>(v->data) + static_cast<std::uint32_t>(index) * 4u;
-}
-std::uint32_t& Word(std::uintptr_t address) { return *reinterpret_cast<std::uint32_t*>(address); }
+std::uint32_t* Entry(const PtrVector* v, std::int32_t index) { return v->Words() + index; }
 
 // resize(n) and the length clamped (0x48705a).
 void ResizeA(PtrVector* v, std::uint32_t n) {
@@ -94,23 +91,23 @@ void ResizeA(PtrVector* v, std::uint32_t n) {
 // The inlined resize of B (0x48706e).
 void ResizeInline(PtrVector* v, std::uint32_t n) {
     const std::int32_t keep = v->filled < static_cast<std::int32_t>(n) ? v->filled : static_cast<std::int32_t>(n);
-    std::uintptr_t block = 0;
+    std::uint32_t* block = nullptr;
     if (n != 0) {
-        block = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(n * 4)));
-        if (block == 0) {
+        block = static_cast<std::uint32_t*>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(n * 4));
+        if (block == nullptr) {
             watcom::ErrorHook(v);
             return;
         }
         for (std::int32_t i = 0; i < keep; ++i) {
-            const std::uintptr_t to = block + static_cast<std::uint32_t>(i) * 4u;
-            if (to != 0) {
-                Word(to) = Word(Entry(v, i));
+            std::uint32_t* const to = block + i;
+            if (to != nullptr) {
+                *to = *Entry(v, i);
             }
         }
     }
     msvc6::GameOperatorDelete(v->Words());
     v->filled = keep;
-    v->data = reinterpret_cast<void*>(block);
+    v->data = block;
     v->capacity = n;
     if (v->length > n) {
         v->length = n;
@@ -139,19 +136,19 @@ void AppendInline(PtrVector* v, std::uint32_t step, std::uint32_t value) {
     }
     const std::int32_t length = static_cast<std::int32_t>(v->length);
     if (at == length) {
-        const std::uintptr_t to = Entry(v, at);
-        if (to != 0) {
-            Word(to) = value;
+        std::uint32_t* const to = Entry(v, at);
+        if (to != nullptr) {
+            *to = value;
         }
     } else {
-        const std::uintptr_t last = Entry(v, length);
-        if (last != 0) {
-            Word(last) = Word(last - 4);
+        std::uint32_t* const last = Entry(v, length);
+        if (last != nullptr) {
+            *last = last[-1];
         }
         for (std::int32_t k = length - 2; k >= at; --k) {
-            Word(Entry(v, k + 1)) = Word(Entry(v, k));
+            *Entry(v, k + 1) = *Entry(v, k);
         }
-        Word(Entry(v, at)) = value;
+        *Entry(v, at) = value;
     }
     v->length += 1;
     v->filled += 1;

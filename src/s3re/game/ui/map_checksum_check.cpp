@@ -68,8 +68,7 @@ msvc6::String* ToUpperCopy(const msvc6::String* source, msvc6::String* result) {
 }
 
 std::int32_t Compare(const msvc6::String* self, const msvc6::String* other) {
-    using Fn = std::int32_t(__fastcall*)(const msvc6::String*, void*, const msvc6::String*);
-    return reinterpret_cast<Fn>(callee::kCompare)(self, nullptr, other);
+    return S3RE_CALL(callee::kCompare, msvc6::String_CompareString)(self, nullptr, other);
 }
 
 std::uint32_t FindChars(const msvc6::String* self, const char* s, std::uint32_t pos, std::uint32_t n) {

@@ -39,7 +39,7 @@ Dialog* ConstructScreen(void* block, Args... args) {
     Dialog* dialog = nullptr;
     __try {
         // (the last argument: also construct the virtual base)
-        dialog = reinterpret_cast<Dialog*>(reinterpret_cast<Dialog*>(block)->Construct(args..., 1u));
+        dialog = static_cast<Dialog*>(block)->Construct(args..., 1u);
     } __finally {
         if (AbnormalTermination()) {
             msvc6::GameOperatorDelete(block);

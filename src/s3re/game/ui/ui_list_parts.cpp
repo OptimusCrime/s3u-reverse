@@ -77,7 +77,7 @@ Object* NewObject(std::uint32_t size, Construct construct) {
 }  // namespace
 
 // Purpose: Constructs a list view column and its header text.
-ListColumn* __fastcall CListView_CColumn_CColumn(ListColumn* self, void*, std::uint32_t index, std::uint32_t text,
+ListColumn* __fastcall CListView_CColumn_CColumn(ListColumn* self, void*, std::uint32_t index, const msvc6::String* text,
                                                  std::uint32_t type, std::uint32_t width, std::uint32_t image) {
     self->index = index;
     self->type = type;
@@ -89,8 +89,7 @@ ListColumn* __fastcall CListView_CColumn_CColumn(ListColumn* self, void*, std::u
     self->header = nullptr;
     const RECT rect{0, 0, kHeaderSize, kHeaderSize};
     self->header = NewObject<ui::CStaticText>(kStaticTextBytes, [&](ui::CStaticText* header) {
-        return static_cast<ui::CStaticText*>(
-            header->Construct(&rect, reinterpret_cast<const msvc6::String*>(text), kHeaderFont));
+        return header->Construct(&rect, text, kHeaderFont);
     });
     if (self->header == nullptr) {
         ThrowOutOfMemory(texts::kLpHeading.c_str(), kHeadingLine);
@@ -178,11 +177,11 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t a = r.Next32(), text = r.Next32(), c = r.Next32(), w = r.Next32();
             return AddressOf(Original_CListView_CColumn_CColumn(reinterpret_cast<ListColumn*>(base + kThis), nullptr, a,
-                                                                text, c, w, r.Next32()));
+                                                                test::AnyPointer(text), c, w, r.Next32()));
         },
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t a = r.Next32(), text = r.Next32(), c = r.Next32(), w = r.Next32();
-            return AddressOf(ours.column(reinterpret_cast<ListColumn*>(base + kThis), nullptr, a, text, c, w, r.Next32()));
+            return AddressOf(ours.column(reinterpret_cast<ListColumn*>(base + kThis), nullptr, a, test::AnyPointer(text), c, w, r.Next32()));
         },
         0xffffffffu, &Effect);
     kit::Compare(
@@ -199,7 +198,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         0xffffffffu, &Effect);
 }
 
-ListColumn* __fastcall WrongColumn(ListColumn* self, void* edx, std::uint32_t a, std::uint32_t text, std::uint32_t c,
+ListColumn* __fastcall WrongColumn(ListColumn* self, void* edx, std::uint32_t a, const msvc6::String* text, std::uint32_t c,
                                 std::uint32_t width, std::uint32_t e) {
     return CListView_CColumn_CColumn(self, edx, a, text, width, c, e);  // c and width swapped
 }

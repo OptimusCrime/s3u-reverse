@@ -36,6 +36,7 @@
 //   0x00551220 AI::SaveGlobals(CMapFile*) stdcall: SaveState; EAX its.
 
 #include "game/fileformats/map_file.h"
+#include "game/fileformats/savegame_chunks.h"
 #include "msvc6/leftover_register.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
@@ -79,7 +80,6 @@ constexpr std::uintptr_t kArmyStateReset = 0x00593f50;          // AI::ArmyState
 constexpr std::uintptr_t kResetAgentData = 0x0055b770;          // AI::ResetAgentData (thiscall)
 constexpr std::uintptr_t kLoadState = 0x00596380;
 constexpr std::uintptr_t kSaveState = 0x00596330;
-constexpr std::uint32_t kChunkHeaderBytes = 8;  // the data follows the chunk header
 
 using fileformats::CMapFile;
 
@@ -139,8 +139,8 @@ std::uint32_t __fastcall AI_SaveState(CMapFile* file, void* /*edx*/) {
 namespace {
 
 // Copies a chunk's data into a global and releases the chunk.
-void LoadChunk(CMapFile* file, std::uint32_t type, const std::uint8_t* chunk, void* to, std::uint32_t size) {
-    std::memcpy(to, chunk + kChunkHeaderBytes, size);
+void LoadChunk(CMapFile* file, std::uint32_t type, const fileformats::ChunkHeader* chunk, void* to, std::uint32_t size) {
+    std::memcpy(to, static_cast<const fileformats::SaveDataChunk*>(chunk)->data, size);
     file->ReleaseChunk(type, 0);
 }
 
@@ -167,7 +167,7 @@ S3RE_HOOK(0x00551220, AI_SaveGlobals, decltype(&AI_SaveGlobals), Original_AI_Sav
 // Purpose: Restores the computer players' military orders, census and
 // army state from a savegame, or resets them for a new game.
 std::uint32_t __fastcall AI_LoadState(CMapFile* file, void* /*edx*/) {
-    const std::uint8_t* chunk = file->GetChunk(kChunkGroupOrders, 0);
+    const fileformats::ChunkHeader* const chunk = file->GetChunk(kChunkGroupOrders, 0);
     std::uint32_t eax = 0x100;  // (the loop counter's leftover, see the header)
     if (chunk == nullptr) {
         g_aiSkipMilitaryReset = 0;

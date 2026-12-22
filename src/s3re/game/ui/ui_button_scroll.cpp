@@ -129,7 +129,7 @@ std::uint32_t Release(CButton& button) {
 // 0x42277a..0x4227a5: closes the open list of a dropdown that is not the
 // global open one.
 void CloseIfNotCurrent(CDropdown* dropdown) {
-    if (dropdown->open != 0 && g_openDropdown.get() != reinterpret_cast<std::uintptr_t>(dropdown)) {
+    if (dropdown->open != 0 && g_openDropdown.get() != dropdown) {
         dropdown->OnArrowClicked(dropdown->Element());
     }
 }
@@ -286,7 +286,7 @@ void __fastcall CDropdown_OnArrowClicked(CDropdown* self, void*, ui::CScreenElem
         self->list.Element()->SetRect(&list);
         self->GroupVirtual().AddChild(self->list.Element());
         self->open = 1;
-        g_openDropdown.get() = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
+        g_openDropdown.get() = self;
         return;
     }
     self->GroupVirtual().RemoveChild(self->list.Element());
@@ -533,7 +533,7 @@ bool CompareMember(test::Context& ctx, const char* name, Setup setup, std::uint3
     for (const StubPatch& patch : kStubs) {
         test::PatchJump(patch.address, patch.stub);
     }
-    const std::uint32_t savedOpen = g_openDropdown.get();
+    CDropdown* const savedOpen = g_openDropdown.get();
     bool ok = true;
     for (int i = 0; ok && i < cases; ++i) {
         const std::uint64_t seed = ctx.rng().Next64();
@@ -543,8 +543,8 @@ bool CompareMember(test::Context& ctx, const char* name, Setup setup, std::uint3
             test::Rng fill(seed);
             setup(fill, buffer);
             g_base = reinterpret_cast<std::uintptr_t>(buffer);
-            g_openDropdown.get() = openPick == 0 ? static_cast<std::uint32_t>(g_base + kObject)
-                                                 : (openPick == 1 ? 0u : 0x12345678u);
+            g_openDropdown.get() = test::AnyPointer(openPick == 0 ? static_cast<std::uint32_t>(g_base + kObject)
+                                                                  : (openPick == 1 ? 0u : 0x12345678u));
             Run r{};
             g_log = &r.calls;
             g_stubCounter = 0;
@@ -554,7 +554,7 @@ bool CompareMember(test::Context& ctx, const char* name, Setup setup, std::uint3
             // the "wrong AL" of IsPressed / SetChecked / OnFocusChanged.
             const std::uint32_t eax = call(g_base, argumentSeed);
             r.eax = mask == 0xff ? eax & mask : Normalize(eax) & mask;
-            r.openDropdown = Normalize(g_openDropdown.get());
+            r.openDropdown = Normalize(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_openDropdown.get())));
             g_log = nullptr;
             return r;
         };

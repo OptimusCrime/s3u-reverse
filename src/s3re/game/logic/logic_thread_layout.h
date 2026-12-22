@@ -7,6 +7,7 @@
 #include "game/framework/virtuals.h"
 #include "game/class_types.h"
 #include "game/framework/thread_layout.h"
+#include "game/logic/message_line.h"
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
 #include <cstddef>
@@ -46,18 +47,6 @@ struct MessageQueue : framework::CWaitable {
 };
 static_assert(offsetof(MessageQueue, event) == 0x28);
 static_assert(offsetof(MessageQueue, peak) == 0x30);
-
-// One message line of the logic thread's message ring (0x1c bytes; re/logic_thread.md).
-struct MessageLine {
-    msvc6::WString text;       // +0x00
-    std::int32_t lifetime;     // +0x10 ticks left (AgeMessages counts it down to 0)
-    std::int32_t kind;         // +0x14
-    std::uint8_t dirty;        // +0x18 1 = redraw the line
-    std::uint8_t pad19[3];
-};
-static_assert(sizeof(MessageLine) == 0x1c);
-static_assert(offsetof(MessageLine, lifetime) == 0x10);
-static_assert(offsetof(MessageLine, dirty) == 0x18);
 
 struct CLogicThread : framework::CGameThread {
     std::int32_t mouse_x;              // +0x044 the mouse position (screen pixels), set by ProcessEvents' MouseMove events;
@@ -124,7 +113,7 @@ struct CLogicThread : framework::CGameThread {
     MessageQueue* toNet;       // +0x3c4 logic -> network (0x20 step and 0x21 command messages)
     MessageQueue* fromNet;     // +0x3c8 network -> logic (the replies)
     void* draw_slot;           // +0x3cc the shared draw-data slot (PublishDrawData exchanges into it)
-    void* draw_data;           // +0x3d0 the draw-data buffer being filled (DrawData, 0xc7720 bytes)
+    DrawDataView* draw_data;   // +0x3d0 the draw-data buffer being filled (DrawData, 0xc7720 bytes)
     framework::CEvent* draw_event;          // +0x3d4 event set when new draw data was published
     framework::CEvent* draw_request_event;  // +0x3d8 event the draw thread sets to ask for new draw data
     framework::CWaitableBag wait_set;  // +0x3dc Step waits on it (timer, draw request)
@@ -146,7 +135,7 @@ struct CLogicThread : framework::CGameThread {
     std::int32_t music_playlist;  // +0x660 the playlist playing (one per race)
     std::int32_t volume;          // +0x664 -10000..0 (hundredths of dB, probably the sound volume): keys 0x6b/0x6d, PrepareDrawData copies it
     std::uint32_t unk668;         // +0x668 OnStart sets 0
-    void* lobby;               // +0x66c the lobby object (Setup argument 9)
+    lobby::LobbyClient* lobby;  // +0x66c the lobby object (Setup argument 9)
     CLobbyManager* lobby_client;        // +0x670 the lobby client (Setup argument 10)
     std::uint8_t game_status_sent;  // +0x674 SendGameStatusToLobby: a winner was reported (sent once unless forced); was unk674
     std::uint8_t desync_detected;  // +0x675 set by ExecuteCommands 0xfb when another player's RNG history word (0x7dfb58) differs ("Desync!")
@@ -272,15 +261,6 @@ CLogicThread* LogicThreadOf(T* thread) {
 }
 #endif  // S3RE_WITH_TESTS
 
-#pragma pack(push, 1)
-// The map-effect draw record (DrawData+0xc690c, 100 of them; re/logic_thread.md):
-// built by LogicRecord24::LogicRecord24 (0x5437e0, logic_thread_members.cpp)
-// for MapEffect::MakeDrawRecord (0x544100, map_effect_queries.cpp).
-struct LogicRecord24 {
-    std::uint32_t values[9];
-};
-#pragma pack(pop)
-static_assert(sizeof(LogicRecord24) == 0x24);
 
 }  // namespace s3re::game
 

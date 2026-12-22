@@ -171,10 +171,6 @@ enum MenuState : std::uint32_t {
     kStateStartupMap = 0x14,  // Update 0x493880 starts the `-map` map
 };
 
-using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-
-std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
-
 // operator new + a constructor; the block is freed when the constructor
 // throws (the original's unwind action), 0 when operator new fails.
 template <typename T, typename Construct>
@@ -278,7 +274,7 @@ void AddWaitables(CDrawThread* thread) {
 // creates the first menu screen (main menu, load game, or the statistics
 // after a game), starts the update timer and shows the mouse cursor.
 void __fastcall MenuDrawThread_OnStart(CDrawThread* self, void* /*edx*/) {
-    S3RE_CALL(kSrand, msvc6::Crt_srand)(S3RE_CALL(kTime, msvc6::HostCrt_Time)(reinterpret_cast<std::int32_t*>(0)));
+    S3RE_CALL(kSrand, msvc6::Crt_srand)(S3RE_CALL(kTime, msvc6::HostCrt_Time)(nullptr));
     self->graphics =
         NewObject<gfx::CGraphicsData>(kGraphicsDataBytes, [](gfx::CGraphicsData* block) { return block->Construct(); });
     VerifyNotNull(self->graphics, texts::kGraphicsDataNotNull, kLineGraphicsData);
@@ -287,17 +283,11 @@ void __fastcall MenuDrawThread_OnStart(CDrawThread* self, void* /*edx*/) {
     VerifyNotNull(self->sound, texts::kSoundDataNotNull, kLineSoundData);
     self->CGameDrawThread::OnStart();
     gfx::CGraphicsData* const graphics = self->graphics;
-    framework::CSurface* const surface =
-        reinterpret_cast<game::framework::CSurface*>(static_cast<menus::CDrawer*>(self->drawer)->GetBackSurface());
-    (&self->screen)
-        ->InitDialogs(surface,
-                      graphics);
+    self->screen.InitDialogs(static_cast<menus::CDrawer*>(self->drawer)->GetBackSurface(), graphics);
 
     self->current_screen = FirstScreen(self);
     VerifyNotNull(self->current_screen, texts::kActualScreenPtr, kLineActualScreen);
-    const std::uintptr_t screenPart = Address(&self->screen);
-    const auto* screenVtable = *reinterpret_cast<const std::uintptr_t* const*>(screenPart);
-    reinterpret_cast<Member1>(screenVtable[0])(screenPart, nullptr, Address(ui::ElementOrNull(self->current_screen)));
+    self->screen.GroupVirtual().AddChild(ui::ElementOrNull(self->current_screen));
 
     framework::CTimer* const timer = self->timer;
     S3RE_CALL(kTimerCreate, Win32_CTimer_Create)(timer, nullptr, 0, 0, 0);

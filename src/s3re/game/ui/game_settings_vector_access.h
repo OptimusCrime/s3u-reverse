@@ -21,10 +21,11 @@
 
 namespace s3re::game {
 
-template <S3RE_CODE_PARAM CopyConstruct, S3RE_CODE_PARAM Destruct, typename T>
-T* InlinedVectorAt(watcom::ValueVector<T>* vector, std::int32_t index) {
-    using CopyFn = void*(__fastcall*)(T* self, void* edx, const T* from);
-    using DestroyFn = void(__fastcall*)(T* self, void* edx);
+// `copyConstruct` and `destruct`: the element's members (S3RE_CALL).
+template <typename T>
+T* InlinedVectorAt(watcom::ValueVector<T>* vector, std::int32_t index,
+                   T*(__fastcall* copyConstruct)(T* self, void* edx, const T* from),
+                   void(__fastcall* destruct)(T* self, void* edx)) {
     const std::uint32_t length = vector->length;
     const auto last = static_cast<std::int32_t>(length - 1);
     if (index >= 0 && index <= last) {
@@ -42,11 +43,11 @@ T* InlinedVectorAt(watcom::ValueVector<T>* vector, std::int32_t index) {
         for (std::int32_t i = 0; i < keep; ++i) {
             T* const to = block + i;
             if (to != nullptr) {  // (placement new's check)
-                reinterpret_cast<CopyFn>(CopyConstruct)(to, nullptr, vector->Elements() + i);
+                copyConstruct(to, nullptr, vector->Elements() + i);
             }
         }
         for (std::int32_t i = 0; i < vector->filled; ++i) {
-            reinterpret_cast<DestroyFn>(Destruct)(vector->Elements() + i, nullptr);
+            destruct(vector->Elements() + i, nullptr);
         }
         msvc6::GameOperatorDelete(vector->Elements());
         vector->filled = keep;
@@ -65,9 +66,9 @@ T* InlinedVectorAt(watcom::ValueVector<T>* vector, std::int32_t index) {
 // out-of-line resize(1) (0x437d00 / 0x437820 / 0x4382a0 / 0x438070, by the
 // element type): when that returns 0, element 0 of the old block; with
 // `ClampLength`, a length above 1 afterwards becomes 1 (never: it is 0).
-template <S3RE_CODE_PARAM Resize, bool ClampLength, typename T>
-T* InlinedVectorAtResize(watcom::ValueVector<T>* vector, std::int32_t index) {
-    using ResizeFn = std::uint32_t(__fastcall*)(watcom::VectorBase* self, void* edx, std::uint32_t length);
+template <bool ClampLength, typename T>
+T* InlinedVectorAtResize(watcom::ValueVector<T>* vector, std::int32_t index,
+                         std::uint32_t(__fastcall* resize)(watcom::VectorBase* self, void* edx, std::uint32_t length)) {
     const std::uint32_t length = vector->length;
     const auto last = static_cast<std::int32_t>(length - 1);
     if (index >= 0 && index <= last) {
@@ -77,7 +78,7 @@ T* InlinedVectorAtResize(watcom::ValueVector<T>* vector, std::int32_t index) {
         return vector->Elements() + (index < 0 ? 0 : last);
     }
     if (vector->capacity == 0) {
-        if (reinterpret_cast<ResizeFn>(Resize)(vector, nullptr, 1) == 0) {
+        if (resize(vector, nullptr, 1) == 0) {
             return vector->Elements();
         }
         if (ClampLength && vector->length > 1) {

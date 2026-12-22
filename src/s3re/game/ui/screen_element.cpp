@@ -43,6 +43,7 @@
 #include "game/ui/ui_message.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/leftover_register.h"
 #include "msvc6/game_heap.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -97,13 +98,6 @@ ui::CScreenElement* ParentBase(void* parent) {
     return VirtualBase(static_cast<CScreenGroup*>(parent)->vbptr);
 }
 
-template <typename R, typename... A>
-R CallVirtual(void* self, std::size_t slot, A... args) {
-    using Fn = R(__fastcall*)(void*, void*, A...);
-    auto* vtable = *reinterpret_cast<std::uint8_t**>(self);
-    return (*reinterpret_cast<Fn*>(vtable + slot))(self, nullptr, args...);
-}
-
 }  // namespace
 
 // A 20-byte input message, passed by value (game/ui/ui_message.h).
@@ -153,10 +147,10 @@ ui::CScreenGroup* __fastcall CScreenElement_GetScreen(ui::CScreenElement* self, 
 void __fastcall CScreenElement_SetFlag1F(ui::CScreenElement* self, void* edx, std::uint32_t unused);
 framework::CSurface* __cdecl Dialog_Surface();
 void* __stdcall Dialog_PixelFormat(void* out);
-std::uint32_t __stdcall Dialog_Font(std::uint32_t index);
+void* __stdcall Dialog_Font(std::uint32_t index);
 std::uint32_t __stdcall Dialog_Color(std::uint32_t index);
 gfx::CGraphicsData* __cdecl Dialog_GraphicsData();
-std::uint32_t __cdecl Dialog_Pen();
+void* __cdecl Dialog_Pen();
 std::uint32_t __fastcall UiGroup_WantsMessage(ui::ElementThis<ui::CScreenGroup>* self, void* edx, const Message* message);
 std::uint32_t __fastcall UiGroup_SetFocus(ui::ElementThis<ui::CScreenGroup>* self, void* edx, ui::CScreenElement* child);
 std::uint32_t __fastcall UiGroup_KillFocus(ui::ElementThis<ui::CScreenGroup>* self, void* edx);
@@ -414,8 +408,8 @@ std::uint32_t __fastcall CScreenElement_OnParentChanged(ui::CScreenElement* self
         return ui::AsElement(self)->Virtual().OnShow(0u);
     }
     ui::CScreenGroup* const screen = ui::AsElement(self)->Virtual().GetScreen();
-    if (screen == 0) {
-        return reinterpret_cast<std::uintptr_t>(screen);
+    if (screen == nullptr) {
+        return 0;
     }
     return ui::AsElement(self)->Virtual().OnShow(1u);
 }
@@ -484,24 +478,23 @@ S3RE_HOOK(0x004158d0, CScreenElement_DispatchMessage, decltype(&CScreenElement_D
 // virtual function per type); 0 for types it has no handler for.
 std::uint32_t __fastcall CScreenElement_DispatchMessage(ui::CScreenElement* self, void* /*edx*/, Message message) {
     namespace type = ui::message_type;
-    std::size_t handler = 0;
+    ui::ElementVirtuals& handlers = self->Virtual();
     switch (message.type) {
-        case type::kKeyDown: handler = slot::kOnKeyDown; break;
-        case type::kKeyUp: handler = slot::kOnKeyUp; break;
-        case type::kChar: handler = slot::kOnChar; break;
-        case type::kLButtonDown: handler = slot::kOnLButtonDown; break;
-        case type::kLButtonUp: handler = slot::kOnLButtonUp; break;
-        case type::kType13: handler = slot::kOnMessage13; break;
-        case type::kType15: handler = slot::kOnMessage15; break;
-        case type::kMouseMove: handler = slot::kOnMouseMove; break;
-        case type::kType20: handler = slot::kOnMessage20; break;
-        case type::kTimer: return ui::AsElement(self)->Virtual().OnTimer();
-        case type::kCommand: handler = slot::kOnCommand; break;
+        case type::kKeyDown: return handlers.OnKeyDown(message);
+        case type::kKeyUp: return handlers.OnKeyUp(message);
+        case type::kChar: return handlers.OnChar(message);
+        case type::kLButtonDown: return handlers.OnLButtonDown(message);
+        case type::kLButtonUp: return handlers.OnLButtonUp(message);
+        case type::kType13: return handlers.OnMessage13(message);
+        case type::kType15: return handlers.OnMessage15(message);
+        case type::kMouseMove: return handlers.OnMouseMove(message);
+        case type::kType20: return handlers.OnMessage20(message);
+        case type::kTimer: return handlers.OnTimer();
+        case type::kCommand: return handlers.OnCommand(message);
         default:
             // xor al, al on EAX = this.
-            return reinterpret_cast<std::uint32_t>(self) & ~0xffu;
+            return msvc6::ByteOverLeftover(self, 0);
     }
-    return CallVirtual<std::uint32_t>(self, handler, message);
 }
 
 S3RE_HOOK(0x00415c10, CScreenElement_TrackMouse, decltype(&CScreenElement_TrackMouse), Original_CScreenElement_TrackMouse,
@@ -539,8 +532,7 @@ void __fastcall CScreenElement_DrawClipped(ui::CScreenElement* self, void* /*edx
     IntersectRect(&visible, clip, CScreenElement_Rect(self, nullptr));
     std::uint32_t result = static_cast<std::uint32_t>(IsRectEmpty(&visible));
     if (result == 0) {
-        result = CallVirtual<std::uint32_t>(self, slot::kDraw, surface, static_cast<const void*>(&visible),
-                                            static_cast<const void*>(&visible));
+        result = self->Virtual().Draw(surface, &visible, &visible);
     }
     AsElement(self)->needs_redraw = 0;
 }
@@ -580,11 +572,11 @@ gfx::CGraphicsData* __cdecl Dialog_GraphicsData() {
     return g_dialogGraphicsData;
 }
 
-using GlobalFn = decltype(&Dialog_Pen);
-S3RE_HOOK(0x00416c50, Dialog_Pen, GlobalFn, Original_Dialog_Pen, Dialog_Pen);
+using GlobalFn = std::uint32_t(__cdecl*)();  // (the tests' type for the three getters)
+S3RE_HOOK(0x00416c50, Dialog_Pen, decltype(&Dialog_Pen), Original_Dialog_Pen, Dialog_Pen);
 
 // Purpose: The pen the dialogs draw the cursor and frames with (0x7a8240).
-std::uint32_t __cdecl Dialog_Pen() {
+void* __cdecl Dialog_Pen() {
     return g_dialogPen;
 }
 
@@ -605,7 +597,7 @@ void* __stdcall Dialog_PixelFormat(void* out) {
 S3RE_HOOK(0x004168a0, Dialog_Font, decltype(&Dialog_Font), Original_Dialog_Font, Dialog_Font);
 
 // Purpose: A dialog font by index (font table 0x7a809c).
-std::uint32_t __stdcall Dialog_Font(std::uint32_t index) {
+void* __stdcall Dialog_Font(std::uint32_t index) {
     return g_dialogFonts[index];
 }
 
@@ -715,14 +707,15 @@ ui::CScreenElement* __fastcall CStaticControl_Construct(s3re::game::ui::CScreenE
 // captured the input is at this-0x50 (our reading of 0x417130) and the
 // focused child at this-0x58. Every access to a child goes through the
 // vector's operator[] bounds check, inlined by the compiler; ours use
-// PtrVector_At, which behaves the same (an index can only be out of range
+// PtrVector_Index, which behaves the same (an index can only be out of range
 // when a child's virtual call changed the vector).
 // ---------------------------------------------------------------------------
 
 namespace {
 
 CScreenElement* Child(CScreenGroup* group, std::uint32_t index) {
-    return reinterpret_cast<CScreenElement*>(watcom::PtrVector_At(&group->children, static_cast<std::int32_t>(index)));
+    const std::uint32_t at = watcom::PtrVector_Index(&group->children, nullptr, static_cast<std::int32_t>(index));
+    return group->children[at];
 }
 
 }  // namespace
@@ -913,8 +906,8 @@ std::uint32_t __fastcall CScreen_HandleMessage(ui::ElementThis<ui::CScreen>* sel
 
 namespace {
 
-std::uint32_t BaseHandlerResult(std::uint32_t eax) {
-    return eax & ~0xffu;
+std::uint32_t BaseHandlerResult(const void* eax) {
+    return msvc6::ByteOverLeftover(eax, 0);
 }
 
 // EAX left over in the control's handlers: its vbtable pointer.
@@ -952,7 +945,7 @@ S3RE_HOOK(0x00418380, CControl_OnLButtonDown, decltype(&CControl_OnLButtonDown),
 std::uint32_t __fastcall CControl_OnLButtonDown(ui::ElementThis<ui::CControl>* self, void* /*edx*/, Message /*message*/) {
     CControl* const control = ObjectFromElement<CControl>(self);
     control->Element()->Virtual().SetFocus(nullptr);
-    return BaseHandlerResult(ControlVbptr(control));
+    return BaseHandlerResult(control->vbptr);
 }
 
 S3RE_HOOK(0x00418430, CControl_OnMouseMove, decltype(&CControl_OnMouseMove), Original_CControl_OnMouseMove, CControl_OnMouseMove);
@@ -982,7 +975,7 @@ S3RE_HOOK(0x004184b0, CControl_OnMouseEnter, decltype(&CControl_OnMouseEnter), O
 // Purpose: A control's "mouse entered" handler: nothing beyond the base's
 // (empty) one.
 std::uint32_t __fastcall CControl_OnMouseEnter(ui::ElementThis<ui::CControl>* self, void* /*edx*/, Message /*message*/) {
-    return BaseHandlerResult(reinterpret_cast<std::uintptr_t>(self));  // EAX still holds ECX
+    return BaseHandlerResult(self);  // EAX still holds ECX
 }
 
 S3RE_HOOK(0x004184e0, CControl_OnMouseLeave, decltype(&CControl_OnMouseLeave), Original_CControl_OnMouseLeave, CControl_OnMouseLeave);
@@ -991,7 +984,7 @@ S3RE_HOOK(0x004184e0, CControl_OnMouseLeave, decltype(&CControl_OnMouseLeave), O
 std::uint32_t __fastcall CControl_OnMouseLeave(ui::ElementThis<ui::CControl>* self, void* /*edx*/, Message /*message*/) {
     CControl* const control = ObjectFromElement<CControl>(self);
     CControl_DeleteTooltip(control, nullptr);
-    return BaseHandlerResult(ControlVbptr(control));
+    return BaseHandlerResult(control->vbptr);
 }
 
 // CGroupControl (a control that is also a group; its group part is "this"
@@ -1399,8 +1392,8 @@ Functions OriginalFunctions() {
             reinterpret_cast<MessageFn>(Original_CScreenElement_TrackMouse),    reinterpret_cast<Arg1Fn>(Original_CScreenElement_OnParentChanged),
             reinterpret_cast<NoArgFn>(Original_CScreenElement_GetScreen), Original_CScreenElement_SetFlag1F,
             reinterpret_cast<GlobalFn>(Original_Dialog_Surface),          Original_Dialog_PixelFormat,
-            Original_Dialog_Font,           Original_Dialog_Color,
-            reinterpret_cast<GlobalFn>(Original_Dialog_GraphicsData),          Original_Dialog_Pen,
+            reinterpret_cast<TableFn>(Original_Dialog_Font),           Original_Dialog_Color,
+            reinterpret_cast<GlobalFn>(Original_Dialog_GraphicsData),          reinterpret_cast<GlobalFn>(Original_Dialog_Pen),
             reinterpret_cast<MessagePtrFn>(Original_UiGroup_WantsMessage),         reinterpret_cast<Arg1Fn>(Original_UiGroup_SetFocus),
             reinterpret_cast<NoArgFn>(Original_UiGroup_KillFocus),            reinterpret_cast<Arg1Fn>(Original_UiGroup_SetFocus_429d70),
             reinterpret_cast<MessagePtrFn>(Original_UiGroup_WantsMessage_429df0),  reinterpret_cast<Arg1Fn>(Original_UiGroup_OnParentChanged_429fd0),
@@ -1426,8 +1419,8 @@ Functions OurFunctions() {
             &CScreenElement_DrawRect,      &CScreenElement_IntersectRects, reinterpret_cast<Arg1Fn>(&CScreenElement_SetFocus),
             reinterpret_cast<NoArgFn>(&CScreenElement_KillFocus),     reinterpret_cast<NoArgFn>(&CScreenElement_Invalidate),    reinterpret_cast<MessageFn>(&CScreenElement_TrackMouse),
             reinterpret_cast<Arg1Fn>(&CScreenElement_OnParentChanged),        reinterpret_cast<NoArgFn>(&CScreenElement_GetScreen), &CScreenElement_SetFlag1F,
-            reinterpret_cast<GlobalFn>(&Dialog_Surface),          &Dialog_PixelFormat,     &Dialog_Font,
-            &Dialog_Color,           reinterpret_cast<GlobalFn>(&Dialog_GraphicsData),          &Dialog_Pen,
+            reinterpret_cast<GlobalFn>(&Dialog_Surface),          &Dialog_PixelFormat,     reinterpret_cast<TableFn>(&Dialog_Font),
+            &Dialog_Color,           reinterpret_cast<GlobalFn>(&Dialog_GraphicsData),          reinterpret_cast<GlobalFn>(&Dialog_Pen),
             reinterpret_cast<MessagePtrFn>(&UiGroup_WantsMessage),         reinterpret_cast<Arg1Fn>(&UiGroup_SetFocus),             reinterpret_cast<NoArgFn>(&UiGroup_KillFocus),
             reinterpret_cast<Arg1Fn>(&UiGroup_SetFocus_429d70),      reinterpret_cast<MessagePtrFn>(&UiGroup_WantsMessage_429df0),  reinterpret_cast<Arg1Fn>(&UiGroup_OnParentChanged_429fd0),
             reinterpret_cast<Arg1Fn>(&CScreenGroup_SetFlag1F),       reinterpret_cast<MovedFn>(&CScreenGroup_OnMoved),         reinterpret_cast<Draw3PtrFn>(&CScreenGroup_Draw),
@@ -1688,7 +1681,7 @@ void CompareScreenElement(test::Context& ctx, const Functions& candidate, int ca
 std::uint32_t __fastcall WrongTrackMouse(ui::CScreenElement* self, void* edx, Message message) {
     if (AsElement(self)->mouse_inside == 0) {
         if (CScreenElement_ContainsPoint(self, nullptr, message.x, message.y) == 0) {
-            return CallVirtual<std::uint32_t>(self, 0x60, message);
+            return self->Virtual().OnMouseLeave(message);
         }
     }
     return CScreenElement_TrackMouse(self, edx, message);

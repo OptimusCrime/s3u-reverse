@@ -335,13 +335,12 @@ constexpr std::uint32_t kDestroyOnly = 0;  // the element destructor's flag: don
 // The inlined _Tidy(true) of a wide string: a shared buffer's count
 // decremented, an own or frozen one freed (at ptr - 2), then emptied.
 void FreeWide(WString* wide) {
-    auto* const chars = reinterpret_cast<std::uint8_t*>(wide->ptr);
-    if (chars != nullptr) {
-        const std::uint8_t count = chars[-1];
-        if (count == 0 || count == 0xff) {
-            msvc6::GameOperatorDelete(chars - 2);
+    if (wide->ptr != nullptr) {
+        std::uint8_t& references = wide->ReferenceCount();
+        if (references == 0 || references == 0xff) {
+            msvc6::GameOperatorDelete(wide->Block());
         } else {
-            chars[-1] = static_cast<std::uint8_t>(count - 1);
+            --references;
         }
     }
     wide->ptr = nullptr;
@@ -566,7 +565,7 @@ void SendStatus(Cleanups& c, CLogicThread* self, std::uint8_t force) {
     PlayerStatus record;
     S3RE_CALL(kClearPlayerStatus, Lobby_ZeroSixDwords_5ec1e0)(&record, nullptr);
     if (self->lobby != nullptr &&
-        static_cast<std::uint8_t>(reinterpret_cast<lobby::LobbyClient*>(self->lobby)->IsLoggedIn()) != 0) {
+        static_cast<std::uint8_t>(self->lobby->IsLoggedIn()) != 0) {
         const bool invalid = CollectPlayers(self, &v, &record);
         const std::int32_t winner = FindWinner(self->world);
         std::uint32_t flags = 0;
@@ -681,7 +680,7 @@ void PollStatus(Cleanups& c, CLogicThread* self) {
     lobby::StatusMessage status;
     S3RE_CALL(kClearStatus, Lobby_ZeroThreeDwords_5dc810)(&status, nullptr);
     if (self->lobby == nullptr ||
-        static_cast<std::uint8_t>(reinterpret_cast<lobby::LobbyClient*>(self->lobby)->IsLoggedIn()) == 0) {
+        static_cast<std::uint8_t>(self->lobby->IsLoggedIn()) == 0) {
         return;
     }
     while (static_cast<std::uint8_t>(self->lobby_client->TakeStatusMessage(&status)) != 0) {

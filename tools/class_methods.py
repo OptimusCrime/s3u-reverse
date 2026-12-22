@@ -339,7 +339,7 @@ TYPES = {"menus::CNetThread": "s3re::game::menus::CNetThread", "CGameThread": "s
          "WrappedPos": "s3re::game::ai::WrappedPos", "DirkPlayer": "s3re::game::DirkPlayer", "CSiedlerMainWindowFields": "s3re::game::CSiedlerMainWindowFields",
          "framework::Win32Handle": "s3re::game::framework::Win32Handle", "GameSettings": "s3re::game::GameSettings",
          "ListColumn": "s3re::game::ListColumn", "ListLine": "s3re::game::ListLine",
-         "CEditControl": "s3re::game::ui::CEditControl", "CFunctor": "s3re::game::ui::CFunctor", "CStaticText": "s3re::game::ui::CStaticText",
+         "CEditControl": "s3re::game::ui::CEditControl", "CellCallback": "s3re::game::ui::CellCallback", "CStaticText": "s3re::game::ui::CStaticText",
          "CImageButton": "s3re::game::ui::CImageButton", "CUpDown": "s3re::game::CUpDown",
          "CStaticImage": "s3re::game::ui::CStaticImage", "CStaticFrame": "s3re::game::ui::CStaticFrame",
          "CStaticColorIndexedFrame": "s3re::game::ui::CStaticColorIndexedFrame",
@@ -509,7 +509,7 @@ TYPES = {"menus::CNetThread": "s3re::game::menus::CNetThread", "CGameThread": "s
          "AiGridCell": "s3re::game::ai::AiGridCell",
          "Building": "s3re::game::layout::Building"}
 # Structs our functions take by value.
-BY_VALUE = {"std::uint32_t", "RECT", "s3re::game::framework::Win32Handle", "REFGUID", "HWND", "HKEY", "HANDLE", "DWORD", "s3re::game::gfx::ClipRect", "s3re::game::gfx::Point16", "s3re::game::ui::Message", "Message"}
+BY_VALUE = {"std::uint32_t", "RECT", "s3re::game::ddraw::DeviceContext", "s3re::game::framework::Win32Handle", "REFGUID", "HWND", "HKEY", "HANDLE", "DWORD", "s3re::game::gfx::ClipRect", "s3re::game::gfx::Point16", "s3re::game::ui::Message", "Message"}
 BEGIN = "    // <generated methods: python tools/class_methods.py gen>\n"
 END = "    // </generated methods>\n"
 
@@ -596,7 +596,7 @@ SHARED_GETTERS = {
     "CMemoryBlock": {"GetData": ("CMemoryBlock_GetData", 0x00618250)},
     "CLobbyManager": {"GetState": ("CLobbyManager_GetState", 0x00601270)},
     "CTextSurface": {"GetPitch": ("GetMemberDword8C", 0x00412350)},
-    "menus::CDrawer": {"GetBackSurface": ("GetMemberDword90", 0x00412360)},
+    "menus::CDrawer": {"GetBackSurface": ("MenuDrawer_BackSurface", 0x00412360)},
     "CFTPThread": {"GetError": ("GetMemberDword90", 0x00412360), "IsDone": ("Menu_FtpByte8C", 0x004653c0)},
     "CWindowBase": {"GetHandle": ("CWindowBase_GetHandle", 0x00618250)},
     "CWin32Handle": {"GetHandle": ("CWin32Handle_GetHandle", 0x00618250)},

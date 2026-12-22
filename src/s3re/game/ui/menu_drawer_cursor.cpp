@@ -59,6 +59,8 @@ void __fastcall GfxDword_DrawSprite(s3re::game::gfx::GfxDword* self, void*, cons
 // framework/directx_draw.cpp
 // framework/framework_small.cpp
 s3re::game::gfx::GfxDword* __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);
+// framework/game_config_fields.cpp
+std::uint32_t __fastcall GetMemberDword90(const void* self, void*);
 // graphics/gfx_images.cpp
 s3re::game::gfx::Point16* __fastcall Point16_Negate(s3re::game::gfx::Point16* self, void*, s3re::game::gfx::Point16* out);
 
@@ -118,10 +120,11 @@ std::uint32_t DrawSoftwareCursor(CDrawer* self, std::int32_t cursor) {
     if (self->cursor == kNoCursor) {
         mouse->Show();
     }
-    const auto* const list = reinterpret_cast<const ImageList*>(gfx::Animation(self->graphics, kCursorAnimation).image);
+    const gfx::GfxDword cursors = gfx::Animation(self->graphics, kCursorAnimation);
+    const auto* const list = reinterpret_cast<const ImageList*>(cursors.image);
     const std::uint32_t frameOffset =
         (cursor >= 0 && cursor < list->count) ? list->offsets[cursor] : list->offsets[0];
-    gfx::GfxDword image{reinterpret_cast<std::uint32_t>(list) + frameOffset};
+    gfx::GfxDword image{cursors.image + frameOffset};
     const gfx::Point16 offset = reinterpret_cast<const ImageHeader*>(image.image)->offset;
     const auto x = static_cast<std::int16_t>(offset.x);
     const auto y = static_cast<std::int16_t>(offset.y);
@@ -149,6 +152,12 @@ std::uint32_t PostWindowsCursor(CDrawer* self, std::int32_t cursor) {
 }
 
 }  // namespace
+
+// Purpose: The surface the menus are drawn into.
+framework::CSurface* __fastcall MenuDrawer_BackSurface(const menus::CDrawer* self, void*) {
+    return self->back;
+}
+S3RE_FOLDED(0x00412360, GetMemberDword90, MenuDrawer_BackSurface);
 
 // Purpose: changes the mouse cursor in the menus (hidden while a video
 // plays, the pointer, the wait cursor): drawn into the software cursor's

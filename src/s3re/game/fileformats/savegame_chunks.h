@@ -59,8 +59,7 @@ inline constexpr std::int32_t kVersionObjectiveTimeout = 0x99;
 // Chunk 0 ("desc"). SaveGame copies the map name with strcpy into a heap
 // buffer it doesn't clear: the bytes after the name's terminating zero are
 // whatever the heap block held before.
-struct SaveHeaderChunk {        // chunk 0, 0x120 bytes
-    ChunkHeader header;
+struct SaveHeaderChunk : ChunkHeader {        // chunk 0, 0x120 bytes
     std::int32_t version;       // +0x08 g_versionNumber (0xa0 in the game's own savegames); the only field read
     std::uint32_t build_info[2];  // +0x0c g_buildInfo
     std::int32_t mission_minus_one;  // +0x14 g_campaignMission - 1
@@ -84,8 +83,7 @@ struct SavedPlayerInfo {
 static_assert(offsetof(SavedPlayerInfo, fields) == 0x108);
 static_assert(sizeof(SavedPlayerInfo) == 0x134);
 
-struct SaveGeneralChunk {       // chunk 1
-    ChunkHeader header;
+struct SaveGeneralChunk : ChunkHeader {       // chunk 1
     std::int32_t camera_drawn_x;      // +0x08 not read on load (forced to 10,000,000)
     std::int32_t camera_drawn_y;      // +0x0c not read on load
     std::int32_t camera_x;            // +0x10
@@ -122,8 +120,7 @@ static_assert(sizeof(SaveGeneralChunk) == 0x1860);
 // pending-event ring, only the first 12,000 of the event ring's 16,000
 // bytes).
 inline constexpr std::uint32_t kSavedEventBytes = 3000 * 4;
-struct SaveEventsChunk {
-    ChunkHeader header;
+struct SaveEventsChunk : ChunkHeader {
     std::uint32_t read;               // +0x08
     std::uint32_t write;              // +0x0c
     std::uint8_t records[kSavedEventBytes];  // +0x10
@@ -134,14 +131,12 @@ static_assert(offsetof(SaveEventsChunk, records) == 0x10);
 // row, map_size * 24 bytes), 11 (the minimap), 0x18 (the victory
 // conditions), 0x19 (20 player colour indexes), 0x1c (the production
 // statistics).
-struct SaveDataChunk {
-    ChunkHeader header;
+struct SaveDataChunk : ChunkHeader {
     std::uint8_t data[1];             // +0x08
 };
 static_assert(offsetof(SaveDataChunk, data) == 0x08);
 
-struct SaveSectorsChunk {             // chunk 4
-    ChunkHeader header;
+struct SaveSectorsChunk : ChunkHeader {             // chunk 4
     std::uint32_t walk_region_high_water;  // +0x08
     std::uint32_t area_high_water;         // +0x0c
     std::uint32_t ids4096_high_water;      // +0x10
@@ -156,8 +151,7 @@ static_assert(offsetof(SaveSectorsChunk, ids4096_used) == 0x118);
 static_assert(offsetof(SaveSectorsChunk, wide_region_used) == 0x1118);
 static_assert(offsetof(SaveSectorsChunk, areas) == 0x3118);
 
-struct SavePlayerChunk {              // chunk 6
-    ChunkHeader header;
+struct SavePlayerChunk : ChunkHeader {              // chunk 6
     std::int32_t local_player;        // +0x08
     std::int32_t player_races[20];    // +0x0c
     std::uint8_t players[20 * 0x148];  // +0x5c the Player records
@@ -167,48 +161,41 @@ static_assert(offsetof(SavePlayerChunk, players) == 0x5c);
 
 // Chunks 7, 8, 9, 13, 14: a table's high-water mark, then its records
 // 0..high water (high water + 1 records).
-struct SaveTableChunk {
-    ChunkHeader header;
+struct SaveTableChunk : ChunkHeader {
     std::uint32_t high_water;         // +0x08
     std::uint8_t records[1];          // +0x0c
 };
 static_assert(offsetof(SaveTableChunk, records) == 0x0c);
 
-struct SaveDiggerTabChunk {           // chunk 10
-    ChunkHeader header;
+struct SaveDiggerTabChunk : ChunkHeader {           // chunk 10
     std::uint8_t digger_footprints[2][31 * 31];  // +0x08
     std::uint8_t site_cache[0x8ceb0];            // +0x78a
 };
 static_assert(offsetof(SaveDiggerTabChunk, site_cache) == 0x78a);
 
-struct SaveActiveSettlersChunk {      // chunk 12
-    ChunkHeader header;
+struct SaveActiveSettlersChunk : ChunkHeader {      // chunk 12
     std::uint16_t active_settlers[20][10][100];     // +0x08
     std::int32_t active_settler_counts[20][10];    // +0x9c48
 };
 static_assert(offsetof(SaveActiveSettlersChunk, active_settler_counts) == 0x9c48);
 
-struct SaveMessagesChunk {            // chunk 15
-    ChunkHeader header;
+struct SaveMessagesChunk : ChunkHeader {            // chunk 15
     std::uint8_t notifications[0x12c0];          // +0x08
     std::uint8_t notification_timers[0x13b0];    // +0x12c8
 };
 static_assert(offsetof(SaveMessagesChunk, notification_timers) == 0x12c8);
 
-struct SaveWarMapChunk {              // chunk 16
-    ChunkHeader header;
+struct SaveWarMapChunk : ChunkHeader {              // chunk 16
     std::uint8_t warmap_a[0xb400];  // +0x08
     std::uint8_t warmap_b[0xb400];  // +0xb408
 };
 static_assert(offsetof(SaveWarMapChunk, warmap_b) == 0xb408);
 
-struct SaveObjectiveChunk {           // chunk 0x1d
-    ChunkHeader header;
+struct SaveObjectiveChunk : ChunkHeader {           // chunk 0x1d
     std::uint8_t objectives[8];       // +0x08 objectives_enabled and the 7 objective ids
 };
 
-struct SaveTimeoutChunk {             // chunk 0x1f
-    ChunkHeader header;
+struct SaveTimeoutChunk : ChunkHeader {             // chunk 0x1f
     std::int32_t objective_timeout;   // +0x08
 };
 
@@ -231,15 +218,13 @@ struct SavedPlayerSetup {             // 0x18 bytes, one per DirkPlayer
 };
 static_assert(sizeof(SavedPlayerSetup) == 0x18);
 
-struct SaveSetupPlayersChunk {        // chunk 0x14, 0x1ec bytes
-    ChunkHeader header;
+struct SaveSetupPlayersChunk : ChunkHeader {        // chunk 0x14, 0x1ec bytes
     std::uint32_t count;              // +0x08 the player-setup vector's length
     SavedPlayerSetup players[kSavedPlayerSetups];  // +0x0c records past `count` are unwritten
 };
 static_assert(sizeof(SaveSetupPlayersChunk) == 0x1ec);
 
-struct SaveSetup1AChunk {             // chunk 0x1a, 0x24 bytes
-    ChunkHeader header;
+struct SaveSetup1AChunk : ChunkHeader {             // chunk 0x1a, 0x24 bytes
     std::uint32_t local_player_id;    // +0x08 GameSettings +0x78
     std::uint32_t game_guid[4];       // +0x0c GameSettings +0xb0..+0xbc
     std::uint32_t tick;               // +0x1c the logic thread's tick (SaveSetup's second argument)
@@ -248,15 +233,13 @@ struct SaveSetup1AChunk {             // chunk 0x1a, 0x24 bytes
 };
 static_assert(sizeof(SaveSetup1AChunk) == 0x24);
 
-struct SaveSetup1BChunk {             // chunk 0x1b, 0x10 bytes
-    ChunkHeader header;
+struct SaveSetup1BChunk : ChunkHeader {             // chunk 0x1b, 0x10 bytes
     std::uint32_t valueC8;            // +0x08 GameSettings +0xc8
     std::uint32_t start_goods;        // +0x0c GameSettings +0x74
 };
 static_assert(sizeof(SaveSetup1BChunk) == 0x10);
 
-struct SaveSetup1EChunk {             // chunk 0x1e, 0x0a bytes
-    ChunkHeader header;
+struct SaveSetup1EChunk : ChunkHeader {             // chunk 0x1e, 0x0a bytes
     std::uint8_t random_race_amazons;  // +0x08 GameSettings +0xcc
     std::uint8_t goods_objective;      // +0x09 GameSettings +0xcd
 };

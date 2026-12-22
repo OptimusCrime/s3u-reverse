@@ -117,7 +117,7 @@ std::uint32_t __fastcall CGroupControl_OnMouseLeave(s3re::game::ui::ElementThis<
 std::uint32_t __fastcall UiGroup_OnParentChanged_429fd0(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, void*, std::uint32_t attached);  // 0x429fd0 game/ui/screen_element.cpp
 std::uint32_t __fastcall CGroupControl_OnShow(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, void*, std::uint32_t shown);  // 0x42a000 game/ui/screen_element.cpp
 std::uint32_t __fastcall CScreenGroup_OnMoved_42a030(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, void*, const RECT* rect, const std::int32_t* delta);  // 0x42a030 game/ui/screen_element.cpp
-std::uint32_t __fastcall CDialog_SetParent(s3re::game::ui::ElementThis<s3re::game::ui::CDialog>* self, void*, std::uint32_t parent);  // 0x427d20 game/ui/ui_group_members.cpp
+std::uint32_t __fastcall CDialog_SetParent(s3re::game::ui::ElementThis<s3re::game::ui::CDialog>* self, void*, s3re::game::ui::CScreenGroup* parent);  // 0x427d20 game/ui/ui_group_members.cpp
 std::uint32_t __fastcall CScreenGroup_Draw_42a180(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, void*, s3re::game::framework::CSurface* surface, const RECT* rectA, const RECT* rectB);  // 0x42a180 game/ui/screen_element.cpp
 std::uint32_t __fastcall CDialog_FillBackground(s3re::game::ui::ElementThis<s3re::game::ui::CDialog>* self, void*, s3re::game::framework::CSurface* surface, const RECT* clip);  // 0x427b80 game/ui/ui_surface_draws.cpp
 std::uint32_t __fastcall CDialog_OnKeyDown(s3re::game::ui::ElementThis<s3re::game::ui::CDialog>* self, void*, s3re::game::ui::Message message);  // 0x427940 game/ui/ui_dialog_focus.cpp
@@ -178,19 +178,19 @@ std::uint32_t __fastcall CListView_OnMessage13(s3re::game::ui::ElementThis<s3re:
 std::uint32_t __fastcall CListView_OnResized(s3re::game::ui::ElementThis<s3re::game::ui::CListView>* self, void*, std::uint32_t, std::uint32_t);  // 0x4268c0 game/ui/ui_dialog_setters.cpp
 std::int32_t __fastcall CVScrollBar_Draw(s3re::game::ui::ElementThis<s3re::game::CVScrollBar>* self, void*, s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* rect);  // 0x41e580 game/ui/ui_surface_draws.cpp
 std::uint32_t __fastcall CVScrollBar_OnLButtonDown(s3re::game::ui::ElementThis<s3re::game::CVScrollBar>* self, void*, s3re::game::ui::Message message);  // 0x41e470 game/ui/ui_control_input.cpp
-std::uint32_t __fastcall CVScrollBar_OnMoved(s3re::game::ui::ElementThis<s3re::game::CVScrollBar>* self, void*, const RECT* rect, std::uint32_t delta);  // 0x41e9e0 game/ui/ui_control_members.cpp
+std::uint32_t __fastcall CVScrollBar_OnMoved(s3re::game::ui::ElementThis<s3re::game::CVScrollBar>* self, void*, const RECT* rect, const std::int32_t* delta);  // 0x41e9e0 game/ui/ui_control_members.cpp
 std::uint32_t __fastcall CVScrollBar_OnResized(s3re::game::ui::ElementThis<s3re::game::CVScrollBar>* self, void*, const RECT* rect, std::uint32_t);  // 0x41e940 game/ui/ui_control_members.cpp
 void __fastcall Win32_CMessagedThread_OnStart(void* self, void*);  // 0x60f430 game/framework/win32_app_start.cpp
 std::uint32_t __fastcall CFTPThread_Main(void* threadPart, void*);  // 0x465520 game/net/ftp_thread_main.cpp
 s3re::game::menus::CDrawThread* __fastcall MenuDrawThread_ScalarDeletingDestructor(s3re::game::framework::CWin32Handle* part, void*, std::uint32_t flags);  // 0x493110 game/ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawThread_OnKeyDown(s3re::game::ui::ElementThis<s3re::game::menus::CDrawThread>* element, void*, s3re::game::ui::Message message);  // 0x494210 game/ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawThread_OnMessage10(s3re::game::ui::ElementThis<s3re::game::menus::CDrawThread>* element, void*, s3re::game::ui::Message message);  // 0x4941c0 game/ui/menu_thread_members.cpp
-std::uint32_t __fastcall MenuDrawThread_OnResultMessage(s3re::game::menus::CDrawThread* element, void*, std::uint32_t m0, std::uint32_t m1, std::uint32_t m2, std::uint32_t m3, std::uint32_t m4);  // 0x494260 game/ui/menu_thread_screens.cpp
+std::uint32_t __fastcall MenuDrawThread_OnResultMessage(s3re::game::ui::ElementThis<s3re::game::menus::CDrawThread>* element, void*, std::uint32_t m0, std::uint32_t m1, std::uint32_t m2, std::uint32_t m3, std::uint32_t m4);  // 0x494260 game/ui/menu_thread_screens.cpp
 std::uint32_t __fastcall CCreditsDialog_Draw(s3re::game::ui::ElementThis<s3re::game::CCreditsDialog>* self, void*, s3re::game::framework::CSurface* surface, const RECT* a, const RECT* b);  // 0x492790 game/ui/menu_dialog_members.cpp
 std::uint32_t __fastcall CCreditsDialog_OnMessage20(s3re::game::ui::ElementThis<s3re::game::CCreditsDialog>*, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);  // 0x492750 game/ui/menu_dialog_members.cpp
 std::uint32_t __fastcall CGameSetupDialog_OnParentChanged(s3re::game::ui::ElementThis<s3re::game::CGameSetupDialog>* self, void*, std::uint32_t shown);  // 0x486e60 game/ui/menu_dialog_members.cpp
 std::uint32_t __fastcall CBriefingDialog_Draw(s3re::game::ui::ElementThis<s3re::game::CBriefingDialog>* self, void*, s3re::game::framework::CSurface* surface, const RECT* a, const RECT* b);  // 0x47a0c0 game/ui/map_preview_draw.cpp
-std::uint32_t __fastcall CConnectionDialog_ScalarDeletingDestructor(s3re::game::ui::ElementThis<s3re::game::CConnectionDialog>* element, void*, std::uint32_t flags);  // 0x49b980 game/ui/menu_dialog_destructors.cpp
+s3re::game::CConnectionDialog* __fastcall CConnectionDialog_ScalarDeletingDestructor(s3re::game::ui::ElementThis<s3re::game::CConnectionDialog>* element, void*, std::uint32_t flags);  // 0x49b980 game/ui/menu_dialog_destructors.cpp
 std::uint32_t __fastcall CMapSelectDialog_Draw(s3re::game::ui::ElementThis<s3re::game::CMapSelectDialog>* self, void*, s3re::game::framework::CSurface* surface, const RECT* a, const RECT* b);  // 0x484260 game/ui/map_preview_draw.cpp
 void __fastcall DirectX_CGameApp_OnStart(s3re::game::framework::ThreadOverrideThis<s3re::game::framework::CGameApp>* self, void*);  // 0x5b5510 game/framework/directx_game_app.cpp
 void __fastcall DirectX_CGameApp_OnExit(s3re::game::framework::ThreadOverrideThis<s3re::game::framework::CGameApp>* self, void*);  // 0x5b5530 game/framework/directx_game_app.cpp

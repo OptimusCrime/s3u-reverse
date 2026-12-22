@@ -51,6 +51,7 @@
 // or _Tidy_free 0x401d20 as the map gives them. Ours the same in a
 // __finally.
 
+#include "game/ui/campaign_dialog_methods.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/dialog_builder.h"
@@ -65,6 +66,7 @@
 #include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
 
@@ -145,7 +147,6 @@ constexpr std::uintptr_t kPlayBriefingAudio = 0x004977c0;  // Menus::PlayBriefin
 constexpr std::uintptr_t kSetCampaignId = 0x00413f20;      // GameConfig::SetCampaignId
 S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);      // std::string::~string
 S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);     // std::string::_Tidy(true)
-S3RE_CODE_CONSTANT std::uint32_t kOnStartMission = S3RE_CODE(0x00479a30, CCampaignDialog_OnStartMission);      // CCampaignDialog::OnStartMission (functor target)
 
 constexpr std::size_t kElementVbPtr = 0x04;
 constexpr std::size_t kDialogEnd = offsetof(CCampaignDialog, graphics);
@@ -255,7 +256,7 @@ struct Builder {
     Frame& frame;
     volatile int& state;
     std::uint8_t missionByte;
-    std::uint32_t& graphicsSlot;  // graphicsData's argument slot, reused by the original
+    const void*& graphicsSlot;  // graphicsData's argument slot, reused by the original
 };
 
 // One text view's text: the text into frame.text, SetText, the string
@@ -281,7 +282,7 @@ void FillView(Builder& b, ui::CTextView& view, const char* text, int firstState,
             msvc6::String_AssignSubstr(&frame.copy, nullptr, &frame.chars, 0, kAll);
         } else {
             b.state = firstState + 1;
-            const std::uint8_t slotByte = static_cast<std::uint8_t>(b.graphicsSlot);
+            const std::uint8_t slotByte = msvc6::AllocatorByteFrom(b.graphicsSlot);
             msvc6::String_FromSubstr(&frame.copy, nullptr, &frame.chars, 0, kAll, &slotByte);
         }
         b.state = firstState + 2;
@@ -299,7 +300,7 @@ void FillView(Builder& b, ui::CTextView& view, const char* text, int firstState,
         // _Eos); the length left is stored in graphicsData's slot.
         const std::uint32_t length = frame.text.len;
         if (length != 0) {
-            b.graphicsSlot = 0;  // length - min(length, npos)
+            b.graphicsSlot = nullptr;  // length - min(length, npos)
         }
         msvc6::detail::Erase(&frame.text, 0, msvc6::detail::Npos());
         b.state = 6;
@@ -348,7 +349,7 @@ s3re::game::CCampaignDialog* __fastcall CCampaignDialog_Construct(CCampaignDialo
     Frame frame;
     volatile int state = -1;
     volatile bool builtBase = false;
-    std::uint32_t graphicsSlot = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(graphicsData));
+    const void* graphicsSlot = graphicsData;
     __try {
         if (mostDerived != 0) {
             build::StartMostDerived(dialog, vbtables::kCCampaignDialog, vbtables::kCCampaignDialog_group);
@@ -374,7 +375,8 @@ s3re::game::CCampaignDialog* __fastcall CCampaignDialog_Construct(CCampaignDialo
         state = 5;
         dialog->back_button.ConstructTextId(layout.At(140, 139, 165, 145), kBackText, 0, kButtonStyle, 1);
         state = 6;
-        dialog->start_functor.Bind(vtables::kCampaignDefaultFunctor, dialog, kOnStartMission);
+        ::new (&dialog->start_functor)
+            ui::CDefaultFunctor<CCampaignDialog>(dialog, S3RE_CALL(0x00479a30, CCampaignDialog_OnStartMission));
         StoreOwnVtables(dialog, vtables::kCCampaignDialog, vtables::kCCampaignDialog_group,
                         vtables::kCCampaignDialog_element);
 
@@ -384,7 +386,7 @@ s3re::game::CCampaignDialog* __fastcall CCampaignDialog_Construct(CCampaignDialo
             const bool middle = IsMiddleGroup(dialog->mission);
             const char* const text = MissionText(dialog, (&g_missionBriefingTexts.get()[0])[mission], middle);
             if (middle) {
-                graphicsSlot = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(text));  // the original keeps the text in that slot
+                graphicsSlot = text;  // the original keeps the text in that slot
             }
             FillView(builder, dialog->briefing_view, text, middle ? 7 : 12, middle);
         }

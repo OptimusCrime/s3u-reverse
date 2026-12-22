@@ -74,7 +74,7 @@ std::uint32_t __fastcall GameSettings_LoadSaveGame(GameSettings*, void*, const m
 std::uint32_t __fastcall GameConfig_HasAmazons(const GameConfig*, void*);
 std::uint32_t __fastcall GameSettings_IsHost(GameSettings*, void*);
 std::uint32_t __fastcall GameSettings_IsMultiplayer(GameSettings*, void*);
-void __fastcall GameSettings_SetupLocalPlayer(GameSettings*, void*, std::uint32_t, std::uint32_t);
+void __fastcall GameSettings_SetupLocalPlayer(GameSettings*, void*, framework::CPlayer*, std::uint32_t);
 std::uint32_t __fastcall GameSettings_LowestFreeNetId(GameSettings*, void*);
 std::uint32_t __fastcall GameSettings_FindTeamForClan(GameSettings*, void*, std::uint32_t);
 std::uint32_t __fastcall CTeam_FirstClan(CTeam*, void*);
@@ -655,7 +655,7 @@ void CompareLocalOps(test::Context& ctx, const LocalFns& candidate, int cases) {
 
 // Wrongs, one per operation.
 std::uint32_t __fastcall WrongSetupLocal(GameSettings* self, void* edx, std::uint32_t net, std::uint32_t clan) {
-    GameSettings_SetupLocalPlayer(self, edx, net, clan + 1);
+    GameSettings_SetupLocalPlayer(self, edx, test::AnyPointer(net), clan + 1);
     return 0;
 }
 std::uint32_t __fastcall WrongLowestFree(GameSettings* self, void* edx) {
