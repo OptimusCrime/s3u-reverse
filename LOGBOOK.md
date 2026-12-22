@@ -177,8 +177,8 @@ Procedure: `docs/tools/stage4_batches.md` "Parallel batches"; worktrees
 `build/setup/` (not in git): `brief.md` (common brief), `round.sh NAME BASE`
 (builds, changed in-process tests and specs of the main checkout).
 
-**Round 1, merged and pushed** (measure 83.85% -> 87.0% ordinary C++,
-virtual classes 10 -> 59 of 470):
+**Round 1, merged and pushed** (measure 83.85% -> 91.3% ordinary C++,
+virtual classes 10 -> 127 of 470):
 
 | Branch | Content | Tests |
 |---|---|---|
@@ -186,16 +186,24 @@ virtual classes 10 -> 59 of 470):
 | s4/watcom (6e0732c1) | typed skip-list nodes, vector callbacks, msvc6 RTTI/exception structs, libpng/zlib; test fix (use after free in TextException_ThrowWithCompilerDescriptor) | with net |
 | s4/net (5b054b5c) | net outside the lobby: 74.7 -> 94.4% of its files | merged tree: 529/529 in-process (wanted 518), 2 specs, 0 mismatches; CDrawer_DrawPanel, PrepareDrawData, SaveGame `--full` 0 mismatches |
 | s4/lobby (ae7c4d33) | CGroup, CPrivateChat, CMemoryBlock, CLMGeneric and 24 message classes, CPlayerProtocol, CLobbyManager real; fixes the double construction of CPlayer in AssignOrDefault from f83ee971 | merged tree: 771/771 in-process, 6 specs, 0 mismatches |
+| s4/framework (58a283d7) | framework, sound and graphics typed | merged tree: 1855/1855, 5 specs, 0 mismatches |
+| s4/wclists, s4/vbase (70de1d5a) | Watcom lists and iterators real; design and pilot for virtual bases | merged tree: 1027/1027, 11 specs, 0 mismatches |
+| s4/ui, s4/roots (6fa3f2eb) | UI 79.5 -> 90.8%, logic 91.9 -> 96.0%; 31 UI callbacks real class templates | 1607/1607, 5 specs, 0 mismatches; CGraphicsData_Open and PrepareDrawData `--full` 0 mismatches |
 
-**Whole-game checks: not run yet for any of round 1** (they need an idle
-machine; all 14 after framework and ui are merged). Without a spec, so they
-depend on those checks: CNetThread_OnNetAnnounce, Lobby_CPlayerProtocol_Update,
-CFTPThread::Main, MenuCNetThread::Step, CLobbyManager_Construct, OnGroupMessage.
+**Whole-game checks:** all 14 started 17:16 on 6fa3f2eb, the first for any of
+round 1; result: see the next commit that changes this line. Without a spec,
+so they depend on those checks: CNetThread_OnNetAnnounce,
+Lobby_CPlayerProtocol_Update, CFTPThread::Main, MenuCNetThread::Step,
+CLobbyManager_Construct, OnGroupMessage, 14 dialog constructors,
+CCampaignEndDialog_Construct, MenuDrawThread_OnGameEnded,
+CMainMenu_OnCampaignButton, CFunctor1::Invoke, Lobby_ShowMessage90159.
 
-**Running:** s4/framework (wt-c4) and s4/ui (wt-c5), last part of round 1;
-s4/cobject (wt-c2: script that makes CObject polymorphic, `vtable_order.py`);
-s4/wclists (wt-c3: Watcom lists real); s4/vbase (wt-c6: design for virtual
-bases); s4/roots (wt-c1: UI functors, DirectPlay, socket addresses).
+**Next:** (1) the CObject script on main (`tools/typing/cobject_root.py`,
+steps in the plan's "The CObject batch"), alone, no other branch open; (2)
+round 2 in worktrees: CObject areas A, C, D, E; the vector and skip-list
+templates (docs/virtual_containers_plan.md, one agent first); vb2 iostreams
+(docs/virtual_bases_plan.md); DirectPlay family, socket addresses and
+small roots (left from s4/roots); leftovers by `idiomatic.py --files`.
 
 **Pitfalls:** Git Bash rewrites `/MPn` in environment variables to a path (use
 `-p:CL_MPCount`); stopping a build can leave its Tracker/cl tree running, which
