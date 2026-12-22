@@ -10,6 +10,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/vtables.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/virtual_class.h"
 #include "watcom/value_slist.h"
 #include "watcom/error_hook.h"
 
@@ -36,7 +37,7 @@ namespace s3re::game::framework {
 inline void ConstructWaitableList(CWaitableBag* bag) {
     constexpr std::int32_t kExceptions = 0x7f;  // (every error throws; the error hook is empty here)
     watcom::WCPtrSList<CWaitable>* const list = ::new (bag->waitables.get()) watcom::WCPtrSList<CWaitable>();
-    bag->vtable = vtables::kCWin32WaitableBag;
+    msvc6::StoreVtableWord(bag, vtables::kCWin32WaitableBag);
     msvc6::StoreVtableWord(list, vtables::kWaitablePtrSList);  // the bag's second vtable
     list->exceptions = kExceptions;
 }
@@ -73,7 +74,7 @@ inline void AppendWaitable(watcom::IsvSList* list, CWaitable* waitable) {
 // ~CWin32WaitableBag: deletes the objects the thread waited for.
 inline void DestroyWaitableBag(CWaitableBag* bag) {
     watcom::WCPtrSList<CWaitable>* const list = bag->waitables.get();
-    bag->vtable = vtables::kCWin32WaitableBag;
+    msvc6::StoreVtableWord(bag, vtables::kCWin32WaitableBag);
     msvc6::StoreVtableWord(list, vtables::kWaitablePtrSList);
     while (list->last != nullptr) {
         watcom::SLink* const link = list->Get(0);

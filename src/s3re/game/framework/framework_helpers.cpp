@@ -46,6 +46,7 @@
 #include "game/framework/running_session.h"
 #include "game/call.h"
 #include "game/framework/thread_layout.h"
+#include "msvc6/virtual_class.h"
 #include "watcom/error_hook.h"
 
 #include <windows.h>
@@ -229,7 +230,7 @@ S3RE_HOOK(0x006195c0, Win32_CFile_Construct, decltype(&Win32_CFile_Construct), O
 // wrapper without a file yet).
 s3re::game::framework::CWin32Handle* __fastcall Win32_CFile_Construct(CWin32Handle* self, void* /*edx*/) {
     Win32_CWin32Handle_Construct(self, nullptr, 0, 0);
-    self->vtable = vtables::kCFile;
+    msvc6::StoreVtableWord(self, vtables::kCFile);
     return self;
 }
 
@@ -311,7 +312,7 @@ s3re::game::framework::CThread* __fastcall Win32_CThread_Construct(CThread* thre
     thread->unk20 = b;
     thread->unk24 = 0;
     thread->vtable = vtables::kCThread;
-    thread->handle.vtable = vtables::kCThread_sub4;
+    msvc6::StoreVtableWord(&thread->handle, vtables::kCThread_sub4);
     return thread;
 }
 

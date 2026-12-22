@@ -40,6 +40,7 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/virtual_class.h"
 #include "test/difftest.h"
 
 #include <cstdint>
@@ -82,14 +83,25 @@ s3re::game::framework::CSimpleSurface* __fastcall DirectX_CSimpleSurface_Constru
 s3re::game::framework::CDirectSoundBuffer* __fastcall DirectX_CDirectSoundBuffer_Construct(s3re::game::framework::CDirectSoundBuffer* self, void* edx);
 s3re::game::framework::CSurface* __fastcall DirectX_CSurface_Construct(s3re::game::framework::CSurface* self, void* edx);
 
+framework::CObject::CObject() {
+    S3RE_ORIGINAL_VTABLE(this, kCObject);
+}
+
+framework::CObject::CObject(const CObject& /*other*/) {
+    S3RE_ORIGINAL_VTABLE(this, kCObject);
+}
+
+framework::CObject::~CObject() noexcept(false) {
+    S3RE_ORIGINAL_VTABLE(this, kCObject);
+}
+
 S3RE_HOOK(0x00610320, Win32_CObject_Construct, decltype(&Win32_CObject_Construct), Original_Win32_CObject_Construct,
           Win32_CObject_Construct);
 
 // Purpose: Constructor of the root class of the game's Win32 framework
 // (threads, handles, windows, exceptions and the world object derive from it).
 s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::framework::CObject* self, void* /*edx*/) {
-    self->vtable = vtables::kCObject;
-    return self;
+    return ::new (self) CObject();
 }
 
 S3RE_HOOK(0x00610330, Win32_CObject_Destroy, decltype(&Win32_CObject_Destroy), Original_Win32_CObject_Destroy, Win32_CObject_Destroy);
@@ -97,7 +109,7 @@ S3RE_HOOK(0x00610330, Win32_CObject_Destroy, decltype(&Win32_CObject_Destroy), O
 // Purpose: Destructor of the framework root class; the last step of every
 // framework object's destruction.
 void __fastcall Win32_CObject_Destroy(s3re::game::framework::CObject* self, void* /*edx*/) {
-    self->vtable = vtables::kCObject;
+    self->CObject::~CObject();
 }
 
 using DeletingDtorFn = decltype(&Win32_CObject_DeletingDestroy);
@@ -123,7 +135,7 @@ s3re::game::framework::CWin32Handle* __fastcall Win32_CWin32Handle_Construct(CWi
     Win32_CObject_Construct(object, nullptr);
     object->handle = handle;
     object->owned = b;
-    object->vtable = vtables::kCWin32Handle;
+    msvc6::StoreVtableWord(object, vtables::kCWin32Handle);
     return object;
 }
 
@@ -135,7 +147,7 @@ S3RE_HOOK(0x0060bf50, Win32_CWaitable_Construct, decltype(&Win32_CWaitable_Const
 s3re::game::framework::CWaitable* __fastcall Win32_CWaitable_Construct(CWaitable* object, void* /*edx*/, void* handle, std::uint32_t b) {
     object->vtable = vtables::kCWaitable;
     Win32_CWin32Handle_Construct(&object->handle, nullptr, handle, b);
-    object->handle.vtable = vtables::kCWin32Waitable_sub4;
+    msvc6::StoreVtableWord(&object->handle, vtables::kCWin32Waitable_sub4);
     object->bag = nullptr;
     object->vtable = vtables::kCWin32Waitable;
     return object;
@@ -149,7 +161,7 @@ S3RE_HOOK(0x0060f960, Win32_CWindowBase_Construct, decltype(&Win32_CWindowBase_C
 s3re::game::framework::CWindowBase* __fastcall Win32_CWindowBase_Construct(CWindowBase* self, void* /*edx*/) {
     Win32_CObject_Construct(self, nullptr);
     self->window = 0;
-    self->vtable = vtables::kCWindowBase;
+    msvc6::StoreVtableWord(self, vtables::kCWindowBase);
     return self;
 }
 
@@ -160,7 +172,7 @@ S3RE_HOOK(0x0060d690, Win32_CMessageQueue_Construct, Ctor1Fn, Original_Win32_CMe
 // Purpose: Constructor of a thread's Windows message queue wrapper.
 s3re::game::framework::CMessageQueue* __fastcall Win32_CMessageQueue_Construct(CMessageQueue* self, void* /*edx*/, std::uint32_t window) {
     Win32_CObject_Construct(self, nullptr);
-    self->vtable = vtables::kCMessageQueue;
+    msvc6::StoreVtableWord(self, vtables::kCMessageQueue);
     self->window = window;
     return self;
 }
@@ -172,7 +184,7 @@ S3RE_HOOK(0x005befb0, DirectX_CSimpleSurface_Construct, decltype(&DirectX_CSimpl
 // yet).
 s3re::game::framework::CSimpleSurface* __fastcall DirectX_CSimpleSurface_Construct(CSimpleSurface* object, void* /*edx*/) {
     Win32_CObject_Construct(object, nullptr);
-    object->vtable = vtables::kCSimpleSurface;
+    msvc6::StoreVtableWord(object, vtables::kCSimpleSurface);
     object->createdInterface = nullptr;
     object->surface = nullptr;
     object->owner = nullptr;
@@ -192,7 +204,7 @@ s3re::game::framework::CSimpleSurface* __fastcall DirectX_CSimpleSurface_Constru
     object->surface = AsPointer(c);
     object->version = d;
     object->owner = reinterpret_cast<framework::CDirectDraw*>(AsPointer(reinterpret_cast<ddraw::Surface*>(a)));
-    object->vtable = vtables::kCSimpleSurface;
+    msvc6::StoreVtableWord(object, vtables::kCSimpleSurface);
     return object;
 }
 
@@ -214,7 +226,7 @@ S3RE_HOOK(0x005bf200, DirectX_CSurface_Construct, decltype(&DirectX_CSurface_Con
 // more state (+0x14, +0x18 and +0x48 start at 0; meaning unknown).
 s3re::game::framework::CSurface* __fastcall DirectX_CSurface_Construct(CSurface* object, void* /*edx*/) {
     DirectX_CSimpleSurface_Construct(object, nullptr);
-    object->vtable = vtables::kCSurface;
+    msvc6::StoreVtableWord(object, vtables::kCSurface);
     object->caps = 0;
     object->unk48 = 0;
     object->pixelFormat[0] = 0;

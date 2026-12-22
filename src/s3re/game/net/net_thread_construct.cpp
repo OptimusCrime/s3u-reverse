@@ -31,6 +31,7 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/virtual_class.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "watcom/vector_base.h"
@@ -123,7 +124,7 @@ s3re::game::net::NetThread* __fastcall CNetThread_Construct(net::NetThread* thre
     // The waitable bag.
     thread->waits.Construct();
     auto* const waitables = ::new (thread->waits.waitables.get()) watcom::WCPtrSList<framework::CWaitable>();
-    thread->waits.vtable = vtables::kCWin32WaitableBag;
+    msvc6::StoreVtableWord(&thread->waits, vtables::kCWin32WaitableBag);
     msvc6::StoreVtableWord(waitables, vtables::kWaitablePtrSList);  // the bag's second vtable
     waitables->exceptions = kAllExceptions;
     // The execute-type dictionary and the vectors.
@@ -159,7 +160,7 @@ s3re::game::net::NetThread* __fastcall CNetThread_Construct(net::NetThread* thre
     thread->last_overdue = Now();
     thread->last_status = 0;
     thread->vtable = vtables::kCNetThread;
-    thread->handle.vtable = vtables::kCNetThread_sub4;
+    msvc6::StoreVtableWord(&thread->handle, vtables::kCNetThread_sub4);
     thread->execute_types.unk04 = kVectorGrow;
     thread->outgoing.unk04 = kVectorGrow;
     thread->pending.unk04 = kVectorGrow;

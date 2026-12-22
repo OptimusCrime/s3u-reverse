@@ -42,6 +42,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/framework/game_new.h"
 #include "game/framework/thread_layout.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -144,7 +145,7 @@ void ConstructGameThreadParts(framework::CGameThread* thread) {
     thread->stop_result = 0;
     thread->com_count = 0;
     thread->vtable = vtables::kCGameThread;
-    thread->handle.vtable = vtables::kCGameThread_sub4;
+    msvc6::StoreVtableWord(&thread->handle, vtables::kCGameThread_sub4);
 
     thread->event = NewObjectFreedOnUnwind<framework::CEvent>(kEventBytes, &ConstructEvent);
     if (thread->event == nullptr) {

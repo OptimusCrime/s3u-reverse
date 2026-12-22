@@ -57,6 +57,7 @@
 #include "msvc6/game_heap.h"
 #include "test/difftest.h"
 #include "game/framework/thread_layout.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -290,7 +291,7 @@ S3RE_HOOK(0x0060c510, Win32_CEvent_Construct, decltype(&Win32_CEvent_Construct),
 s3re::game::framework::CEvent* __fastcall Win32_CEvent_Construct(s3re::game::framework::CEvent* self, void* /*edx*/) {
     Win32_CWaitable_Construct(self, nullptr, 0, 0);
     self->vtable = vtables::kCEvent;
-    self->handle.vtable = vtables::kCEvent_sub4;
+    msvc6::StoreVtableWord(&self->handle, vtables::kCEvent_sub4);
     return self;
 }
 

@@ -808,6 +808,18 @@ don't share a `.cpp` file, except as noted:
 - **Numbers that became pointers.** `iterator->current - 0x10` scales once
   `current` is a pointer, again without a conflict. After a merge, search
   for arithmetic on the fields the other branch typed.
+- **Base classes move to offset 0.** MSVC puts the first base class that
+  has a vtable in front of the bases without one, whatever the declaration
+  order. `struct Complete : Plain, Vtordisp, CMessageQueue` changed its
+  layout without a warning when CObject became virtual; its size stayed the
+  same, and the compiler and `cobject_root.py --audit` accepted it (4
+  in-process tests and 14 specs didn't). Before converting a class, search
+  for structs that list it after another base; hold it there as
+  `msvc6::ObjectBytes<X>` and assert its **offset**, not only the size.
+  `CompleteThreadObject` (thread_layout.h) needs this when CThread is
+  converted; its asserts will say so.
+- **Vtable words in templates**: `cobject_root.py` can't see `bag->vtable`
+  on a template parameter; the audit reports it (win32_app_destructors.cpp).
 - **Shared base destructors** that stay out of line (`~WCIsvListBase`
   0x60b5a0) are called from the last level that has an original vtable.
   Test stubs of them must leave what the real function leaves (WCExcept's

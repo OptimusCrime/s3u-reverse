@@ -54,6 +54,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "msvc6/throw.h"
+#include "msvc6/virtual_class.h"
 
 #include <windows.h>
 
@@ -152,7 +153,7 @@ lobby::CSocketError* __fastcall Lobby_CSocketError_Construct(s3re::game::lobby::
     }
     Win32_CRunTimeError_Construct(self, nullptr, message, 0);
     self->code = code;
-    self->vtable = vtables::kCSocketError;
+    msvc6::StoreVtableWord(self, vtables::kCSocketError);
     // The description is made and thrown away (a removed log call).
     String description;
     S3RE_CALL(kDescribe, Lobby_CSocketError_Describe)(self, nullptr, &description);
@@ -292,7 +293,7 @@ bool SameString(test::Context& ctx, const String& a, const String& b, bool alloc
 }
 
 bool SameError(test::Context& ctx, const CSocketError& a, const CSocketError& b) {
-    bool same = S3RE_EXPECT_EQ(a.vtable, b.vtable);
+    bool same = S3RE_EXPECT_EQ(msvc6::VtableWord(&a), msvc6::VtableWord(&b));
     same &= S3RE_EXPECT_EQ(a.vbase, b.vbase);
     same &= S3RE_EXPECT_EQ(a.code, b.code);
     same &= SameString(ctx, a.message, b.message, true);
@@ -302,7 +303,7 @@ bool SameError(test::Context& ctx, const CSocketError& a, const CSocketError& b)
 struct Thrown {
     bool threw = false;
     std::uint32_t info = 0;
-    CSocketError error{};
+    msvc6::ObjectBytes<CSocketError> error{};
     char text[256] = {};
 };
 
@@ -315,11 +316,11 @@ int CaptureThrow(EXCEPTION_POINTERS* info, Thrown* out) {
     out->info = static_cast<std::uint32_t>(record->ExceptionInformation[2]);
     const auto* object = *reinterpret_cast<const CSocketError* const*>(record->ExceptionInformation[1]);
     if (object != nullptr) {
-        out->error = *object;
+        out->error = msvc6::BytesOf(*object);
         if (object->message.ptr != nullptr) {
             std::memcpy(out->text, object->message.ptr, std::min<std::uint32_t>(object->message.len, 255));
         }
-        out->error.message.ptr = nullptr;
+        out->error->message.ptr = nullptr;
     }
     return EXCEPTION_EXECUTE_HANDLER;
 }
@@ -346,12 +347,12 @@ bool SameThrow(test::Context& ctx, const Thrown& a, const Thrown& b) {
     bool same = S3RE_EXPECT_EQ(a.threw, b.threw);
     if (same && a.threw) {
         same &= S3RE_EXPECT_EQ(a.info, b.info);
-        same &= S3RE_EXPECT_EQ(a.error.vtable, b.error.vtable);
-        same &= S3RE_EXPECT_EQ(a.error.vbase, b.error.vbase);
-        same &= S3RE_EXPECT_EQ(a.error.code, b.error.code);
-        same &= S3RE_EXPECT_EQ(a.error.message.len, b.error.message.len);
-        same &= S3RE_EXPECT_EQ(a.error.message.res, b.error.message.res);
-        same &= S3RE_EXPECT_EQ(a.error.message.allocator, b.error.message.allocator);
+        same &= S3RE_EXPECT_EQ(msvc6::VtableWord(a.error.get()), msvc6::VtableWord(b.error.get()));
+        same &= S3RE_EXPECT_EQ(a.error->vbase, b.error->vbase);
+        same &= S3RE_EXPECT_EQ(a.error->code, b.error->code);
+        same &= S3RE_EXPECT_EQ(a.error->message.len, b.error->message.len);
+        same &= S3RE_EXPECT_EQ(a.error->message.res, b.error->message.res);
+        same &= S3RE_EXPECT_EQ(a.error->message.allocator, b.error->message.allocator);
         same &= S3RE_EXPECT_MEM_EQ(a.text, b.text, sizeof(a.text));
     }
     return same;
@@ -385,17 +386,17 @@ int CompareErrors(test::Context& ctx, const Functions& ours, int cases) {
         String message = MakeText(ctx, storage, 40);
         const auto code = static_cast<std::int32_t>(ctx.rng().Chance(1, 3) ? ctx.rng().Next32() : 10000 + ctx.rng().Below(200));
         const std::uint32_t mostDerived = ctx.rng().Below(2);
-        CSocketError a{}, b{};
-        ctx.rng().Fill(&a, sizeof(a));
+        msvc6::ObjectBytes<CSocketError> a{}, b{};
+        ctx.rng().Fill(a.get(), sizeof(a));
         b = a;
-        lobby::CSocketError* ra = originals.construct(&a, nullptr, &message, code, mostDerived);
-        lobby::CSocketError* rb = ours.construct(&b, nullptr, &message, code, mostDerived);
-        bool same = S3RE_EXPECT(ra == &a && rb == &b);
-        same &= SameError(ctx, a, b);
+        lobby::CSocketError* ra = originals.construct(a.get(), nullptr, &message, code, mostDerived);
+        lobby::CSocketError* rb = ours.construct(b.get(), nullptr, &message, code, mostDerived);
+        bool same = S3RE_EXPECT(ra == a.get() && rb == b.get());
+        same &= SameError(ctx, *a.get(), *b.get());
         // Descriptions of the same object.
         String da{}, db{};
-        originals.describe(&a, nullptr, &da);
-        ours.describe(&a, nullptr, &db);
+        originals.describe(a.get(), nullptr, &da);
+        ours.describe(a.get(), nullptr, &db);
         same &= SameString(ctx, da, db, false);
         msvc6::String_Tidy(&da, nullptr, 1);
         msvc6::String_Tidy(&db, nullptr, 1);
@@ -403,15 +404,15 @@ int CompareErrors(test::Context& ctx, const Functions& ours, int cases) {
         if (ctx.rng().Chance(1, 2)) {
             // EAX is ~CObject's (an object count that changes between the
             // two calls), not compared.
-            originals.destroy(&a, nullptr);
-            ours.destroy(&b, nullptr);
-            same &= SameError(ctx, a, b);
+            originals.destroy(a.get(), nullptr);
+            ours.destroy(b.get(), nullptr);
+            same &= SameError(ctx, *a.get(), *b.get());
         } else {
             const std::uint32_t flags = ctx.rng().Below(4);
             void* ha = msvc6::GameOperatorNew(sizeof(CSocketError));
             void* hb = msvc6::GameOperatorNew(sizeof(CSocketError));
-            std::memcpy(ha, &a, sizeof(a));
-            std::memcpy(hb, &b, sizeof(b));
+            std::memcpy(ha, a.get(), sizeof(a));
+            std::memcpy(hb, b.get(), sizeof(b));
             same &= S3RE_EXPECT(originals.deleting(static_cast<CSocketError*>(ha), nullptr, flags) == ha &&
                                 ours.deleting(static_cast<CSocketError*>(hb), nullptr, flags) == hb);
             if ((flags & 1) == 0) {

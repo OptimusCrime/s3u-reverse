@@ -18,6 +18,7 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/virtual_class.h"
 #include "test/difftest.h"
 #include "test/fake_ddraw.h"
 #include "test/fake_win32.h"
@@ -265,7 +266,7 @@ std::uint32_t SetUp(test::Rng& rng, const Op& op, std::uint8_t* arena) {
         case Setup::None: return 0;
         case Setup::DirectDraw: {
             auto* const draw = reinterpret_cast<framework::CDirectDraw*>(object);
-            draw->vtable = Address(FakeDDraw::GameVtable());
+            msvc6::StoreVtableWord(draw, Address(FakeDDraw::GameVtable()));
             const bool owns = rng.Chance(1, 2);
             draw->owns = owns ? 1 : (rng.Chance(1, 2) ? 0 : static_cast<std::uint8_t>(rng.Below(256)));
             const bool nullAllowed = op.deleting || op.ignoreEax || op.original == Fn(Original_DirectX_CDirectDraw_Construct);

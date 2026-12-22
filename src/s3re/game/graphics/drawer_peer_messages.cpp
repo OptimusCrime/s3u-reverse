@@ -49,6 +49,7 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "msvc6/virtual_class.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "watcom/ptr_vector.h"
@@ -275,8 +276,8 @@ PeerRun RunPeer(ShowPeerConnectionMessagesFn fn, std::uint8_t lobby) {
     g_peerLog.clear();
     g_textsShown.clear();
     g_namesHanded = 0;
-    static CDrawer drawer;  // (0x5f6d8 bytes: not on the stack)
-    drawer.lobby = lobby;
+    static msvc6::ObjectBytes<CDrawer> drawer;  // (0x5f6d8 bytes: not on the stack)
+    drawer->lobby = lobby;
     const auto sleep = reinterpret_cast<std::uintptr_t>(&FakeSleep);
     test::PatchBytes(g_importSleep.address(), &sleep, 4);
     {
@@ -333,7 +334,7 @@ PeerRun RunPeer(ShowPeerConnectionMessagesFn fn, std::uint8_t lobby) {
             }
             return 0u;
         });
-        fn(&drawer, nullptr, reinterpret_cast<void*>(0x5fac0000), reinterpret_cast<gfx::CGraphicsData*>(0x0bad0000));  // fake graphics object
+        fn(drawer.get(), nullptr, reinterpret_cast<void*>(0x5fac0000), reinterpret_cast<gfx::CGraphicsData*>(0x0bad0000));  // fake graphics object
         run.calls = stubs.Take();
     }
     test::UnpatchBytes(g_importSleep.address());

@@ -37,6 +37,7 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "msvc6/virtual_class.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/fake_dsound.h"
@@ -234,9 +235,9 @@ void Normalize(CSoundData* s, const CSoundData* original) {
     const auto base = reinterpret_cast<std::uint32_t>(original);
     s->folder.ptr = reinterpret_cast<char*>(s->folder.ptr != nullptr ? 1 : 0);
     s->folder.allocator = 0;  // known difference (constructor)
-    static framework::CFileMapping set;  // stands for "a mapping object"
+    static msvc6::ObjectBytes<framework::CFileMapping> set;  // stands for "a mapping object"
     for (std::size_t i = 0; i < sound::kFiles; ++i) {
-        s->mappings[i] = s->mappings[i] != nullptr ? &set : nullptr;
+        s->mappings[i] = s->mappings[i] != nullptr ? set.get() : nullptr;
     }
     // The node levels are random (the skip list's level generator runs on
     // global state that the two objects' inserts consume differently):

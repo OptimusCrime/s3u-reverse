@@ -34,6 +34,7 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "msvc6/virtual_class.h"
 #include "test/difftest.h"
 #include "test/fake_win32.h"
 
@@ -188,30 +189,30 @@ bool SameMappings(test::Context& ctx, const CGraphicsData* a, const CGraphicsDat
         if (a->mappings[g] == nullptr || b->mappings[g] == nullptr) {
             continue;
         }
-        CFileMapping ma = *a->mappings[g];
-        CFileMapping mb = *b->mappings[g];
-        same &= S3RE_EXPECT_EQ(ma.views.data != 0, mb.views.data != 0);
-        ma.views.data = mb.views.data = 0;
-        same &= S3RE_EXPECT_MEM_EQ(&ma, &mb, sizeof(ma));
+        msvc6::ObjectBytes<CFileMapping> ma = msvc6::BytesOf(*a->mappings[g]);
+        msvc6::ObjectBytes<CFileMapping> mb = msvc6::BytesOf(*b->mappings[g]);
+        same &= S3RE_EXPECT_EQ(ma->views.data != 0, mb->views.data != 0);
+        ma->views.data = mb->views.data = 0;
+        same &= S3RE_EXPECT_MEM_EQ(ma.get(), mb.get(), sizeof(ma));
     }
     return same;
 }
 
 bool SameObject(test::Context& ctx, const CGraphicsData* a, const CGraphicsData* b) {
-    CGraphicsData ca;
-    CGraphicsData cb;
-    std::memcpy(&ca, a, sizeof(ca));
-    std::memcpy(&cb, b, sizeof(cb));
-    reinterpret_cast<std::uint8_t*>(&ca)[kNameAllocator] = 0;  // known difference
-    reinterpret_cast<std::uint8_t*>(&cb)[kNameAllocator] = 0;
+    msvc6::ObjectBytes<CGraphicsData> ca;
+    msvc6::ObjectBytes<CGraphicsData> cb;
+    std::memcpy(ca.get(), a, sizeof(ca));
+    std::memcpy(cb.get(), b, sizeof(cb));
+    reinterpret_cast<std::uint8_t*>(ca.get())[kNameAllocator] = 0;  // known difference
+    reinterpret_cast<std::uint8_t*>(cb.get())[kNameAllocator] = 0;
     bool same = true;
     for (std::size_t g = 0; g < gfx::kGroups; ++g) {
         // Compared as "set or not".
-        same &= S3RE_EXPECT_EQ(ca.mappings[g] != nullptr, cb.mappings[g] != nullptr);
-        ca.mappings[g] = nullptr;
-        cb.mappings[g] = nullptr;
+        same &= S3RE_EXPECT_EQ(ca->mappings[g] != nullptr, cb->mappings[g] != nullptr);
+        ca->mappings[g] = nullptr;
+        cb->mappings[g] = nullptr;
     }
-    return same && S3RE_EXPECT_MEM_EQ(&ca, &cb, sizeof(ca));
+    return same && S3RE_EXPECT_MEM_EQ(ca.get(), cb.get(), sizeof(ca));
 }
 
 bool CompareLifetime(test::Context& ctx, const Functions& ours) {
@@ -359,20 +360,20 @@ bool CompareDetach(test::Context& ctx, const Functions& ours) {
     test::Rng& rng = ctx.rng();
     static void* const area = VirtualAlloc(nullptr, 0x40000, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
     const std::uint32_t low = reinterpret_cast<std::uint32_t>(area);
-    static CGraphicsData a;
-    static CGraphicsData b;
-    rng.Fill(&a, sizeof(a));
+    static msvc6::ObjectBytes<CGraphicsData> a;
+    static msvc6::ObjectBytes<CGraphicsData> b;
+    rng.Fill(a.get(), sizeof(a));
     for (std::size_t g = 0; g < gfx::kGroups; ++g) {
-        a.views[g] = rng.Chance(1, 3) ? static_cast<std::uint8_t*>(area) + rng.Below(0x20000) : nullptr;
-        a.fileSizes[g] = rng.Below(0x18000);
+        a->views[g] = rng.Chance(1, 3) ? static_cast<std::uint8_t*>(area) + rng.Below(0x20000) : nullptr;
+        a->fileSizes[g] = rng.Below(0x18000);
     }
-    std::memcpy(&b, &a, sizeof(a));
+    std::memcpy(b.get(), a.get(), sizeof(a));
     // Each its own name buffer.
     const char* const folder = rng.Chance(1, 2) ? "D:\\Gfx\\" : "C:\\S3\\Gfx\\";
-    msvc6::detail::Clear(&a.name);
-    msvc6::detail::Clear(&b.name);
-    msvc6::String_AssignText(&a.name, nullptr, folder);
-    msvc6::String_AssignText(&b.name, nullptr, folder);
+    msvc6::detail::Clear(&a->name);
+    msvc6::detail::Clear(&b->name);
+    msvc6::String_AssignText(&a->name, nullptr, folder);
+    msvc6::String_AssignText(&b->name, nullptr, folder);
     FakeWin32Config config;
     config.regionLow = low;
     config.regionHigh = low + 0x40000;
@@ -387,9 +388,9 @@ bool CompareDetach(test::Context& ctx, const Functions& ours) {
     FakeWin32 wb(seed, imports, config);
     const Functions originals = Originals();
     const std::uint32_t savedPageSize = g_detachPageSize.get();
-    Call ca{Op::Detach, &a, nullptr, nullptr, nullptr, otherwise, nullptr, nullptr, 0, 0};
+    Call ca{Op::Detach, a.get(), nullptr, nullptr, nullptr, otherwise, nullptr, nullptr, 0, 0};
     Call cb = ca;
-    cb.self = &b;
+    cb.self = b.get();
     std::vector<DebugLogCall> logA;
     std::vector<DebugLogCall> logB;
     g_detachPageSize.get() = 0;
@@ -407,13 +408,13 @@ bool CompareDetach(test::Context& ctx, const Functions& ours) {
     g_detachPageSize.get() = savedPageSize;
     bool same = S3RE_EXPECT(oa.caught == ob.caught);
     // EAX: the check's result or the end of the views array (per object).
-    const std::uint32_t end = reinterpret_cast<std::uint32_t>(&a.views[gfx::kGroups]);
+    const std::uint32_t end = reinterpret_cast<std::uint32_t>(&a->views[gfx::kGroups]);
     same &= S3RE_EXPECT_EQ(oa.eax == end ? 1u : oa.eax,
-                           ob.eax == reinterpret_cast<std::uint32_t>(&b.views[gfx::kGroups]) ? 1u : ob.eax);
+                           ob.eax == reinterpret_cast<std::uint32_t>(&b->views[gfx::kGroups]) ? 1u : ob.eax);
     same &= S3RE_EXPECT(wa.log_ == wb.log_);
     same &= S3RE_EXPECT(logA == logB);
-    msvc6::String_Destroy(&a.name, nullptr);
-    msvc6::String_Destroy(&b.name, nullptr);
+    msvc6::String_Destroy(&a->name, nullptr);
+    msvc6::String_Destroy(&b->name, nullptr);
     return same;
 }
 

@@ -163,7 +163,7 @@ constexpr std::uint32_t kSeekCatchContinuation = 0x004a59a8;
 bool GuardedOpen(FilterState* state, const char* name, std::uint32_t access, std::uint32_t share,
                  std::uint32_t creation) {
     __try {
-        S3RE_CALL(kFileOpen, Win32_CFile_Open)(&state->stream->file, nullptr, name, access, share, nullptr, creation,
+        S3RE_CALL(kFileOpen, Win32_CFile_Open)(state->stream->file.get(), nullptr, name, access, share, nullptr, creation,
                                                FILE_ATTRIBUTE_NORMAL, nullptr);
         return true;
     } __except (StreamFilter(GetExceptionInformation(), state)) {
@@ -174,7 +174,7 @@ bool GuardedOpen(FilterState* state, const char* name, std::uint32_t access, std
 bool GuardedTransfer(FilterState* state, std::uintptr_t function, void* buffer, std::uint32_t size,
                      std::uint32_t* transferred) {
     __try {
-        reinterpret_cast<FileTransferFn>(function)(&state->stream->file, nullptr, buffer, size, transferred, nullptr);
+        reinterpret_cast<FileTransferFn>(function)(state->stream->file.get(), nullptr, buffer, size, transferred, nullptr);
         return true;
     } __except (StreamFilter(GetExceptionInformation(), state)) {
         return false;
@@ -183,7 +183,7 @@ bool GuardedTransfer(FilterState* state, std::uintptr_t function, void* buffer, 
 
 bool GuardedSeek(FilterState* state, std::int32_t offset, std::uint32_t origin, std::uint32_t* position) {
     __try {
-        *position = S3RE_CALL(kFileSeek, Win32_CFile_Seek)(&state->stream->file, nullptr, offset, nullptr, origin);
+        *position = S3RE_CALL(kFileSeek, Win32_CFile_Seek)(state->stream->file.get(), nullptr, offset, nullptr, origin);
         return true;
     } __except (StreamFilter(GetExceptionInformation(), state)) {
         return false;
@@ -192,7 +192,7 @@ bool GuardedSeek(FilterState* state, std::int32_t offset, std::uint32_t origin, 
 
 bool GuardedGetSize(FilterState* state, std::uint32_t* size) {
     __try {
-        *size = S3RE_CALL(kFileGetSize, Win32_CFile_GetSize)(&state->stream->file, nullptr, nullptr);
+        *size = S3RE_CALL(kFileGetSize, Win32_CFile_GetSize)(state->stream->file.get(), nullptr, nullptr);
         return true;
     } __except (StreamFilter(GetExceptionInformation(), state)) {
         return false;
@@ -201,7 +201,7 @@ bool GuardedGetSize(FilterState* state, std::uint32_t* size) {
 
 bool GuardedClose(FilterState* state) {
     __try {
-        state->stream->file.Virtual().Close();
+        state->stream->file->Virtual().Close();
         return true;
     } __except (StreamFilter(GetExceptionInformation(), state)) {
         return false;
@@ -231,7 +231,7 @@ using namespace fileformats;
 // Purpose: sets up the file stream of a map or savegame file object.
 CMapFileStream* __fastcall CMapFileStream_Construct(CMapFileStream* self, void* /*edx*/, std::uint32_t rethrow) {
     self->rethrow = static_cast<std::uint8_t>(rethrow);
-    S3RE_CALL(0x006195c0, Win32_CFile_Construct)(&self->file, nullptr);
+    S3RE_CALL(0x006195c0, Win32_CFile_Construct)(self->file.get(), nullptr);
     self->error = 0;
     return self;
 }

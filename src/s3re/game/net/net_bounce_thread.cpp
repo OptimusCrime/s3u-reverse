@@ -61,6 +61,7 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/virtual_class.h"
 #include "test/difftest.h"
 
 #include <cstddef>
@@ -251,7 +252,7 @@ s3re::game::net::BounceThread* __fastcall CNetBounceThread_Construct(BounceThrea
     thread->execute_step = 0;
     thread->count = 0;
     thread->vtable = vtables::kCNetBounceThread;
-    thread->handle.vtable = vtables::kCNetBounceThread_sub4;
+    msvc6::StoreVtableWord(&thread->handle, vtables::kCNetBounceThread_sub4);
     thread->recording = g_optionRecord.get();
     thread->playing = g_optionPlay.get();
     if (thread->recording != 0 || thread->playing != 0) {

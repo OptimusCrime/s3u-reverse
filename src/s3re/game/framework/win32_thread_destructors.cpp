@@ -42,6 +42,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/replacements.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -102,7 +103,7 @@ using CriticalSectionDestroyFn = std::uint32_t(__fastcall*)(s3re::game::framewor
 // Purpose: Destroys a Windows handle wrapper: closes the handle if the
 // object owns it.
 void __fastcall Win32_CWin32Handle_Destroy(s3re::game::framework::CWin32Handle* self, void*) {
-    self->vtable = vtables::kCWin32Handle;
+    msvc6::StoreVtableWord(self, vtables::kCWin32Handle);
     self->Close();
     self->CObject::Destroy();
 }
@@ -112,7 +113,7 @@ void __fastcall Win32_CWin32Handle_Destroy(s3re::game::framework::CWin32Handle* 
 void __fastcall Win32_CWin32Waitable_Destroy(s3re::game::framework::CWin32Handle* self, void*) {
     framework::CWaitable* const waitable = ObjectOf<framework::CWaitable>(self);
     waitable->vtable = vtables::kCWin32Waitable;
-    waitable->handle.vtable = vtables::kCWin32Waitable_sub4;
+    msvc6::StoreVtableWord(&waitable->handle, vtables::kCWin32Waitable_sub4);
     if (waitable->bag != nullptr) {
         waitable->bag->waitables->ClearAndDestroy();
         if (waitable->bag != nullptr) {
@@ -130,7 +131,7 @@ void __fastcall Win32_CWin32Waitable_Destroy(s3re::game::framework::CWin32Handle
 void __fastcall Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self, void*) {
     framework::CThread* const thread = ObjectOf<framework::CThread>(self);
     thread->vtable = vtables::kCThread;
-    thread->handle.vtable = vtables::kCThread_sub4;
+    msvc6::StoreVtableWord(&thread->handle, vtables::kCThread_sub4);
     const BaseDestructor base{kWaitableDestroy, self};
     if ((thread->state & kThreadRunning) != 0) {
         using ThrowFn = void(__fastcall*)(const char*, const char*, std::uint32_t);
@@ -149,7 +150,7 @@ void __fastcall Win32_CCriticalSection_Destroy(s3re::game::framework::CCriticalS
 void __fastcall DirectX_CGameThread_Destroy(s3re::game::framework::CWin32Handle* self, void*) {
     framework::CGameThread* const thread = ObjectOf<framework::CGameThread>(self);
     thread->vtable = vtables::kCGameThread;
-    thread->handle.vtable = vtables::kCGameThread_sub4;
+    msvc6::StoreVtableWord(&thread->handle, vtables::kCGameThread_sub4);
     const BaseDestructor base{kThreadDestroy, self};
     if (thread->com_count != 0) {
         GameDebugLog(texts::kGameThreadCoInitOpen);

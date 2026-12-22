@@ -98,6 +98,7 @@
 #include "msvc6/host_crt_iostream.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
+#include "msvc6/virtual_class.h"
 #include "test/difftest.h"
 
 #include <cstddef>
@@ -432,7 +433,7 @@ s3re::game::net::CEventFile* __fastcall CEventFile_Construct(s3re::game::net::CE
     S3RE_CALL(kFstreamConstruct, msvc6::old_ios::Host_Fstream_Ctor)(
         &self->istream, nullptr, kConstructVirtualBase);
     self->buffer = 0;
-    self->vtable = vtables::kCEventFile;
+    msvc6::StoreVtableWord(self, vtables::kCEventFile);
     self->header[0] = kEventFileMagic;
     self->header[1] = 0;
     return self;
@@ -440,7 +441,7 @@ s3re::game::net::CEventFile* __fastcall CEventFile_Construct(s3re::game::net::CE
 
 // Purpose: Destructor of the event file (closes the stream).
 void __fastcall CEventFile_Destroy(s3re::game::net::CEventFile* self, void*) {
-    self->vtable = vtables::kCEventFile;
+    msvc6::StoreVtableWord(self, vtables::kCEventFile);
     S3RE_CALL(kFstreamDestroy, msvc6::old_ios::Host_Fstream_Dtor)(&self->ios, nullptr);
     S3RE_CALL(kIosDestroy, msvc6::old_ios::Host_Ios_Dtor)(&self->ios, nullptr);
     self->CObject::Destroy();

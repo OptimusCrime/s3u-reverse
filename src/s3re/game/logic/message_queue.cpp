@@ -40,6 +40,7 @@
 #include "msvc6/string.h"
 #include "test/difftest.h"
 #include "msvc6/throw.h"
+#include "msvc6/virtual_class.h"
 
 #include <windows.h>
 
@@ -193,10 +194,10 @@ void __fastcall MessageQueue_Push(MessageQueue* self, void* /*edx*/, const void*
 namespace {
 
 struct QueueSide {
-    MessageQueue queue{};
+    msvc6::ObjectBytes<MessageQueue> queue{};
     std::vector<std::uint32_t> ring;
     CRITICAL_SECTION section{};
-    game::framework::CEvent event{};  // only its handle (+8) is used
+    msvc6::ObjectBytes<game::framework::CEvent> event{};  // only its handle (+8) is used
     HANDLE handle = nullptr;
 
     QueueSide() {
@@ -212,11 +213,11 @@ struct QueueSide {
 
     void Reset(const MessageQueue& image, const std::vector<std::uint32_t>& contents) {
         ring = contents;
-        queue = image;
-        queue.buffer = ring.data();
-        queue.lock = reinterpret_cast<game::framework::CCriticalSection*>(&section);
-        event.handle.handle = handle;
-        queue.event = &event;
+        queue = msvc6::BytesOf(image);
+        queue->buffer = ring.data();
+        queue->lock = reinterpret_cast<game::framework::CCriticalSection*>(&section);
+        event->handle.handle = handle;
+        queue->event = event.get();
         ResetEvent(handle);
     }
     bool Signalled() const { return WaitForSingleObject(handle, 0) == WAIT_OBJECT_0; }
@@ -237,28 +238,28 @@ void CompareQueues(test::Context& ctx, PopFn pop, PushFn push, int sequences) {
     QueueSide a, b;
     for (int sequence = 0; sequence < sequences; ++sequence) {
         const std::uint32_t capacity = 1u << (2 + ctx.rng().Below(6));
-        MessageQueue image{};
-        ctx.rng().Fill(&image, sizeof(image));
-        image.capacity = capacity;
-        image.read = ctx.rng().Below(capacity);
-        image.count = static_cast<std::int32_t>(ctx.rng().Below(capacity + 1));
-        image.write = (image.read + static_cast<std::uint32_t>(image.count)) & (capacity - 1);
+        msvc6::ObjectBytes<MessageQueue> image{};
+        ctx.rng().Fill(image.get(), sizeof(image));
+        image->capacity = capacity;
+        image->read = ctx.rng().Below(capacity);
+        image->count = static_cast<std::int32_t>(ctx.rng().Below(capacity + 1));
+        image->write = (image->read + static_cast<std::uint32_t>(image->count)) & (capacity - 1);
         if (ctx.rng().Chance(1, 4)) {
-            image.write = ctx.rng().Below(capacity);  // inconsistent indexes are copied all the same
+            image->write = ctx.rng().Below(capacity);  // inconsistent indexes are copied all the same
         }
-        image.peak = ctx.rng().Chance(1, 4) ? -1 - static_cast<std::int32_t>(ctx.rng().Below(4))
+        image->peak = ctx.rng().Chance(1, 4) ? -1 - static_cast<std::int32_t>(ctx.rng().Below(4))
                                             : static_cast<std::int32_t>(ctx.rng().Below(capacity + 4));
         std::vector<std::uint32_t> contents(capacity);
         for (auto& word : contents) {
             word = ctx.rng().Next32();
         }
-        a.Reset(image, contents);
-        b.Reset(image, contents);
+        a.Reset(*image.get(), contents);
+        b.Reset(*image.get(), contents);
         for (int step = 0; step < 30; ++step) {
             std::uint32_t poppedA = 0, poppedB = 0;
             std::uint32_t words[16];
             ctx.rng().Fill(words, sizeof(words));
-            const std::int32_t room = static_cast<std::int32_t>(capacity) - a.queue.count;
+            const std::int32_t room = static_cast<std::int32_t>(capacity) - a.queue->count;
             const bool doPush = ctx.rng().Chance(1, 2) && room >= 0;
             std::int32_t count = 0;
             std::uint32_t signal = 0;
@@ -267,20 +268,20 @@ void CompareQueues(test::Context& ctx, PopFn pop, PushFn push, int sequences) {
                                                : static_cast<std::int32_t>(ctx.rng().Below(
                                                      static_cast<std::uint32_t>(room < 16 ? room : 16) + 1));
                 signal = (ctx.rng().Next32() & 0xFFFFFF00u) | (ctx.rng().Chance(1, 2) ? ctx.rng().Below(256) : 0);
-                originalPush(&a.queue, nullptr, words, count, signal);
-                push(&b.queue, nullptr, words, count, signal);
+                originalPush(a.queue.get(), nullptr, words, count, signal);
+                push(b.queue.get(), nullptr, words, count, signal);
             } else {
-                poppedA = static_cast<std::uint32_t>(Original_MessageQueue_Pop(&a.queue, nullptr) - a.ring.data());
-                poppedB = static_cast<std::uint32_t>(pop(&b.queue, nullptr) - b.ring.data());
+                poppedA = static_cast<std::uint32_t>(Original_MessageQueue_Pop(a.queue.get(), nullptr) - a.ring.data());
+                poppedB = static_cast<std::uint32_t>(pop(b.queue.get(), nullptr) - b.ring.data());
             }
             bool same = S3RE_EXPECT_EQ(poppedA, poppedB);
-            same &= S3RE_EXPECT_EQ(a.queue.read, b.queue.read);
-            same &= S3RE_EXPECT_EQ(a.queue.write, b.queue.write);
-            same &= S3RE_EXPECT_EQ(a.queue.count, b.queue.count);
-            same &= S3RE_EXPECT_EQ(a.queue.peak, b.queue.peak);
-            same &= S3RE_EXPECT_EQ(a.queue.capacity, b.queue.capacity);
-            same &= S3RE_EXPECT_MEM_EQ(&a.queue.handle, &b.queue.handle, sizeof(a.queue.handle));
-            same &= S3RE_EXPECT_EQ(a.queue.bag, b.queue.bag);
+            same &= S3RE_EXPECT_EQ(a.queue->read, b.queue->read);
+            same &= S3RE_EXPECT_EQ(a.queue->write, b.queue->write);
+            same &= S3RE_EXPECT_EQ(a.queue->count, b.queue->count);
+            same &= S3RE_EXPECT_EQ(a.queue->peak, b.queue->peak);
+            same &= S3RE_EXPECT_EQ(a.queue->capacity, b.queue->capacity);
+            same &= S3RE_EXPECT_MEM_EQ(&a.queue->handle, &b.queue->handle, sizeof(a.queue->handle));
+            same &= S3RE_EXPECT_EQ(a.queue->bag, b.queue->bag);
             same &= S3RE_EXPECT(a.ring == b.ring);
             same &= S3RE_EXPECT_EQ(a.Signalled(), b.Signalled());
             if (!same) {
@@ -386,7 +387,7 @@ std::int32_t __fastcall FakeEventWait(MessageQueue* self, void* /*edx*/, std::ui
 
 struct WaitOutcome {
     std::int32_t eax = 0;
-    MessageQueue queue{};
+    msvc6::ObjectBytes<MessageQueue> queue{};
     std::vector<std::uint32_t> log;
 };
 
@@ -397,9 +398,9 @@ WaitOutcome RunWait(WaitFn fn, const MessageQueue& image, std::uint32_t timeout,
     WaitScript script;
     script.rng = test::Rng(seed);
     g_waitScript = &script;
-    out.queue = image;
-    out.queue.vtable = reinterpret_cast<std::uint32_t>(vtable);
-    out.eax = fn(&out.queue, nullptr, timeout, flag);
+    out.queue = msvc6::BytesOf(image);
+    out.queue->vtable = reinterpret_cast<std::uint32_t>(vtable);
+    out.eax = fn(out.queue.get(), nullptr, timeout, flag);
     out.log = std::move(script.log);
     g_waitScript = nullptr;
     return out;
@@ -409,19 +410,19 @@ int CompareWait(test::Context& ctx, WaitFn fn, int cases) {
     int failures = 0;
     for (int i = 0; i < cases; ++i) {
         test::Rng& rng = ctx.rng();
-        MessageQueue image{};
-        rng.Fill(&image, sizeof(image));
-        image.count = rng.Chance(2, 3) ? 0 : static_cast<std::int32_t>(rng.Next32() % 5) - 1;
+        msvc6::ObjectBytes<MessageQueue> image{};
+        rng.Fill(image.get(), sizeof(image));
+        image->count = rng.Chance(2, 3) ? 0 : static_cast<std::int32_t>(rng.Next32() % 5) - 1;
         const std::uint32_t timeout = rng.Next32();
         const std::uint32_t flag = (rng.Next32() & 0xFFFFFF00u) | (rng.Chance(1, 3) ? 0 : rng.Below(256));
         const std::uint64_t seed = rng.Next64();
-        const WaitOutcome expected = RunWait(Original_CEventQueue_Wait, image, timeout, flag, seed);
-        const WaitOutcome actual = RunWait(fn, image, timeout, flag, seed);
+        const WaitOutcome expected = RunWait(Original_CEventQueue_Wait, *image.get(), timeout, flag, seed);
+        const WaitOutcome actual = RunWait(fn, *image.get(), timeout, flag, seed);
         bool same = S3RE_EXPECT_EQ(expected.eax, actual.eax);
         same = S3RE_EXPECT(expected.log == actual.log) && same;
-        same = S3RE_EXPECT_MEM_EQ(&expected.queue, &actual.queue, sizeof(MessageQueue)) && same;
+        same = S3RE_EXPECT_MEM_EQ(expected.queue.get(), actual.queue.get(), sizeof(MessageQueue)) && same;
         if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: count %d flag 0x%x", i, image.count, flag);
+            ctx.Fail(__FILE__, __LINE__, "  case %d: count %d flag 0x%x", i, image->count, flag);
             if (++failures > 3) {
                 return failures;
             }

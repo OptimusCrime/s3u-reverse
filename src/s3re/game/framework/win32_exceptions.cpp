@@ -58,6 +58,7 @@
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "msvc6/throw.h"
+#include "msvc6/virtual_class.h"
 
 #include <windows.h>
 
@@ -121,7 +122,7 @@ s3re::game::framework::CException* __fastcall Win32_CException_Construct(s3re::g
     Win32_CObject_Construct(self, nullptr);
     const auto allocator = static_cast<std::uint8_t>(mostDerived);
     msvc6::String_FromSubstr(&self->message, nullptr, msg, 0, Npos(), &allocator);
-    self->vtable = vtables::kCException;
+    msvc6::StoreVtableWord(self, vtables::kCException);
     return self;
 }
 
@@ -136,7 +137,7 @@ framework::CException* __fastcall Win32_CRunTimeError_Construct(s3re::game::fram
         self->vbase = vbtables::kCRunTimeError;
     }
     Win32_CException_Construct(self, nullptr, msg, 0);
-    self->vtable = vtables::kCRunTimeError;
+    msvc6::StoreVtableWord(self, vtables::kCRunTimeError);
     return self;
 }
 
@@ -150,7 +151,7 @@ framework::CException* __fastcall Lobby_CDataError_Construct(s3re::game::framewo
         self->vbase = vbtables::kCDataError;
     }
     Win32_CRunTimeError_Construct(self, nullptr, msg, 0);
-    self->vtable = vtables::kCDataError;
+    msvc6::StoreVtableWord(self, vtables::kCDataError);
     return self;
 }
 
@@ -164,7 +165,7 @@ framework::CException* __fastcall Lobby_CSyncError_Construct(s3re::game::framewo
         self->vbase = vbtables::kCSyncError;
     }
     Win32_CRunTimeError_Construct(self, nullptr, msg, 0);
-    self->vtable = vtables::kCSyncError;
+    msvc6::StoreVtableWord(self, vtables::kCSyncError);
     return self;
 }
 
@@ -179,7 +180,7 @@ framework::CException* __fastcall Lobby_CReparseError_Construct(s3re::game::fram
         self->vbase = vbtables::kCReparseError;
     }
     Win32_CRunTimeError_Construct(self, nullptr, msg, 0);
-    self->vtable = vtables::kCReparseError;
+    msvc6::StoreVtableWord(self, vtables::kCReparseError);
     return self;
 }
 
@@ -340,7 +341,7 @@ void CompareCtors(test::Context& ctx, const CtorFunctions& candidate, int cases)
 #pragma pack(push, 1)
     struct GuardedObject {
         std::uint8_t before[8];
-        CException object;
+        msvc6::ObjectBytes<CException> object;
         std::uint8_t after[8];
     };
 #pragma pack(pop)
@@ -362,11 +363,11 @@ void CompareCtors(test::Context& ctx, const CtorFunctions& candidate, int cases)
         std::memcpy(&b, &a, sizeof(a));
         ExceptionCtorFn fa = original.ctors[op];
         ExceptionCtorFn fb = candidate.ctors[op];
-        const CException* ra = fa(&a.object, nullptr, &msgA, mostDerived);
-        const CException* rb = fb(&b.object, nullptr, &msgB, mostDerived);
-        bool same = S3RE_EXPECT(ra == &a.object && rb == &b.object);
-        auto& sa = a.object.message;
-        auto& sb = b.object.message;
+        const CException* ra = fa(a.object.get(), nullptr, &msgA, mostDerived);
+        const CException* rb = fb(b.object.get(), nullptr, &msgB, mostDerived);
+        bool same = S3RE_EXPECT(ra == a.object.get() && rb == b.object.get());
+        auto& sa = a.object->message;
+        auto& sb = b.object->message;
         const bool sharedA = sa.ptr != nullptr && sa.ptr == msgA.ptr;
         const bool sharedB = sb.ptr != nullptr && sb.ptr == msgB.ptr;
         same &= S3RE_EXPECT_EQ(sharedA, sharedB);

@@ -91,6 +91,7 @@
 #include "game/framework/win32_api_idioms.h"
 #include "game/framework/surface_access.h"
 #include "game/framework/directx_draw.h"
+#include "msvc6/virtual_class.h"
 
 #include "game/framework/app_not_active.h"
 #include "game/framework/framework_layout.h"
@@ -210,7 +211,7 @@ CSurface* VirtualBase(void* part) {
 }
 
 void SetVirtualBaseVtable(void* part, std::uint32_t vtable) {
-    VirtualBase(part)->vtable = vtable;
+    msvc6::StoreVtableWord(VirtualBase(part), vtable);
 }
 
 // The DDSURFACEDESC the Creates pass to CDirectDraw::DDCreateSurface (the
@@ -249,7 +250,7 @@ s3re::game::framework::CDirectDraw* __fastcall DirectX_CDirectDraw_Construct(s3r
     CDirectDraw* const draw = self;
     draw->directDraw = nullptr;
     draw->owns = other == nullptr ? 1 : 0;
-    draw->vtable = vtables::kCDirectDraw;
+    msvc6::StoreVtableWord(draw, vtables::kCDirectDraw);
     if (other != nullptr) {
         draw->directDraw = other->directDraw;
     }
@@ -263,7 +264,7 @@ S3RE_HOOK(0x005beb30, DirectX_CDirectDraw_Destroy, decltype(&DirectX_CDirectDraw
 // DirectDraw if still connected.
 void __fastcall DirectX_CDirectDraw_Destroy(framework::CDirectDraw* self, void* /*edx*/) {
     CDirectDraw* const draw = AsDirectDraw(self);
-    draw->vtable = vtables::kCDirectDraw;
+    msvc6::StoreVtableWord(draw, vtables::kCDirectDraw);
     if (draw->directDraw != nullptr) {
         self->Disconnect();
     }
@@ -867,7 +868,7 @@ s3re::game::framework::COffscreenSurface* __fastcall DirectX_COffscreenSurface_C
     self->CSurface::Construct();
     auto* const surface = self;
     surface->contentsValid = 0;
-    surface->vtable = vtables::kCOffscreenSurface;
+    msvc6::StoreVtableWord(surface, vtables::kCOffscreenSurface);
     return self;
 }
 
@@ -935,7 +936,7 @@ S3RE_HOOK(0x005bfba0, DirectX_COverlaySurface_Construct, decltype(&DirectX_COver
 // cursor).
 s3re::game::framework::CSurface* __fastcall DirectX_COverlaySurface_Construct(framework::CSurface* self, void* /*edx*/) {
     self->Construct();
-    AsSurface(self)->vtable = vtables::kCOverlaySurface;
+    msvc6::StoreVtableWord(AsSurface(self), vtables::kCOverlaySurface);
     return self;
 }
 

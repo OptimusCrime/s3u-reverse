@@ -69,6 +69,7 @@
 #include "game/call.h"
 #include "msvc6/host_crt_iostream.h"
 #include "msvc6/throw.h"
+#include "msvc6/virtual_class.h"
 
 #include <windows.h>
 
@@ -237,10 +238,10 @@ S3RE_HOOK(0x006103b0, CTrace_CopyConstruct, TrivialCopyFn, Original_CTrace_CopyC
 // exceptions: throws them as a C++ CStructuredException (with the record and
 // the context), which the thread's catch blocks report.
 void __cdecl Win32_TranslateStructuredException(std::uint32_t code, EXCEPTION_POINTERS* pointers) {
-    alignas(4) framework::CStructuredException object;
-    S3RE_CALL(kCStructuredExceptionConstruct, Win32_CStructuredException_Construct)(&object, nullptr, code, pointers, 1);
+    msvc6::ObjectBytes<framework::CStructuredException> object;
+    S3RE_CALL(kCStructuredExceptionConstruct, Win32_CStructuredException_Construct)(object.get(), nullptr, code, pointers, 1);
     using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t throwInfo);
-    msvc6::ThrowObject(&object, throw_info::kCStructuredException);
+    msvc6::ThrowObject(object.get(), throw_info::kCStructuredException);
 }
 
 // Purpose: builds the exception object for a structured exception: message
@@ -261,7 +262,7 @@ framework::CStructuredException* __fastcall Win32_CStructuredException_Construct
     exception->code = code;
     std::memcpy(&exception->record, pointers->ExceptionRecord, sizeof(exception->record));
     std::memcpy(&exception->context, pointers->ContextRecord, sizeof(exception->context));
-    exception->vtable = vtables::kCStructuredException;
+    msvc6::StoreVtableWord(exception, vtables::kCStructuredException);
     S3RE_CALL(kRecordExceptionInfo, thirdparty::Win32_RecordExceptionInfo)(pointers, texts::kStructuredExceptionTitle.c_str());
     String description;  // (a removed log call's leftover; Describe sets its allocator byte)
     S3RE_CALL(kCStructuredExceptionDescribe, Win32_CStructuredException_Describe)(self, nullptr, &description);
@@ -278,16 +279,16 @@ framework::CStructuredException* __fastcall Win32_CStructuredException_CopyConst
     if (mostDerived != 0) {
         exception->vbase = vbtables::kCStructuredException;
     }
-    exception->vtable = vtables::kCObject;
+    ::new (static_cast<framework::CObject*>(exception)) framework::CObject(*source);
     String* const message = &exception->message;
     message->allocator = msvc6::AllocatorByteFrom(other);  // (the original reads the argument's slot)
     msvc6::detail::Clear(message);
     msvc6::String_AssignSubstr(message, nullptr, &source->message, 0, msvc6::detail::Npos());
-    exception->vtable = vtables::kCRunTimeError;
+    msvc6::StoreVtableWord(exception, vtables::kCRunTimeError);
     exception->code = source->code;
     std::memcpy(&exception->record, &source->record, sizeof(exception->record));
     std::memcpy(&exception->context, &source->context, sizeof(exception->context));
-    exception->vtable = vtables::kCStructuredException;
+    msvc6::StoreVtableWord(exception, vtables::kCStructuredException);
     return self;
 }
 
@@ -382,9 +383,8 @@ std::uint32_t __fastcall OstrstreamCompleteDestructor(msvc6::old_ios::OstreamObj
 
 // Purpose: copies the root class part of an exception (its vtable; used
 // when a CStructuredException is caught as a CObject by value).
-void* __fastcall Win32_CObject_CopyConstruct(s3re::game::framework::CObject* self, void* /*edx*/, const void* /*other*/) {
-    self->vtable = vtables::kCObject;
-    return self;
+void* __fastcall Win32_CObject_CopyConstruct(s3re::game::framework::CObject* self, void* /*edx*/, const void* other) {
+    return ::new (self) framework::CObject(*static_cast<const framework::CObject*>(other));
 }
 
 // Purpose: copies the empty CTrace virtual base of the exception classes
@@ -641,9 +641,9 @@ DescribeState RunDescribe(StructuredDescribeFn fn, CStructuredException* object)
 int CompareDescribe(test::Context& ctx, StructuredDescribeFn candidate, int cases) {
     int failures = 0;
     for (int i = 0; i < cases; ++i) {
-        CStructuredException object;
-        ctx.rng().Fill(&object, sizeof(object));
-        CStructuredException* const exception = &object;
+        msvc6::ObjectBytes<CStructuredException> object;
+        ctx.rng().Fill(object.get(), sizeof(object));
+        CStructuredException* const exception = object.get();
         exception->code = RandomCode(ctx.rng());
         if (ctx.rng().Chance(1, 2)) {
             exception->record.ExceptionInformation[0] = ctx.rng().Chance(1, 2) ? 0 : 1;
@@ -651,8 +651,8 @@ int CompareDescribe(test::Context& ctx, StructuredDescribeFn candidate, int case
         if (ctx.rng().Chance(1, 8)) {
             exception->record.ExceptionAddress = nullptr;
         }
-        const DescribeState expected = RunDescribe(Original_Win32_CStructuredException_Describe, &object);
-        const DescribeState actual = RunDescribe(candidate, &object);
+        const DescribeState expected = RunDescribe(Original_Win32_CStructuredException_Describe, object.get());
+        const DescribeState actual = RunDescribe(candidate, object.get());
         if (!S3RE_EXPECT(expected == actual)) {
             ctx.Fail(__FILE__, __LINE__, "  case %d: code 0x%08x", i, static_cast<unsigned>(exception->code));
             if (++failures > 3) {
@@ -772,7 +772,7 @@ int CompareTrivialCopies(test::Context& ctx, TrivialCopyFn objectCopy, TrivialCo
 }
 
 void* __fastcall WrongObjectCopy(void* self, void*, const void*) {
-    static_cast<framework::CObject*>(self)->vtable = vtables::kCRunTimeError;
+    msvc6::StoreVtableWord(static_cast<framework::CObject*>(self), vtables::kCRunTimeError);
     return self;
 }
 

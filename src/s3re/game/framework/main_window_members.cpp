@@ -42,6 +42,7 @@
 #include "test/difftest.h"
 #include "test/fake_win32.h"
 #include "game/call.h"
+#include "msvc6/virtual_class.h"
 #include "watcom/skip_list.h"
 
 #include <windows.h>
@@ -115,7 +116,7 @@ Self* __fastcall CSiedlerMainWindow_Construct(Self* self, void*, s3re::game::Con
     self->cursor_hidden = 0;
     self->cursor_cache.Construct(kCacheProbability, kCacheMaxLevel, 0u);
     self->cursor_cache.vtable = vtables::kWCValSkipListDict_IntHICON;
-    self->vtable = vtables::kCSiedlerMainWindow;
+    msvc6::StoreVtableWord(self, vtables::kCSiedlerMainWindow);
     return self;
 }
 

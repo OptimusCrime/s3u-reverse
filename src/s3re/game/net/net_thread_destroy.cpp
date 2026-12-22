@@ -41,6 +41,7 @@
 #include "watcom/vector_base.h"
 #include "watcom/skip_list.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -166,7 +167,7 @@ S3RE_HOOK(0x0046a3c0, CNetThread_Destroy, decltype(&CNetThread_Destroy), Origina
 void __fastcall CNetThread_Destroy(s3re::game::framework::CWin32Handle* handle, void*) {
     auto* const thread = framework::ObjectOfHandle<NetThread>(handle);
     thread->vtable = vtables::kCNetThread;
-    thread->handle.vtable = vtables::kCNetThread_sub4;
+    msvc6::StoreVtableWord(&thread->handle, vtables::kCNetThread_sub4);
     DeleteExecuteTypes(thread);
     thread->execute_types.Clear();
     for (std::uint32_t i = 0; i < thread->outgoing.length; ++i) {

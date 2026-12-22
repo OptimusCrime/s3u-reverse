@@ -33,6 +33,7 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/virtual_class.h"
 #include "watcom/slist_test_stubs.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -117,7 +118,7 @@ using DestroyFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 void __fastcall CLogicThread_Destroy(s3re::game::framework::CWin32Handle* self, void*) {
     auto* const thread = framework::ObjectOfHandle<CLogicThread>(self);
     thread->vtable = vtables::kCLogicThread;
-    thread->handle.vtable = vtables::kCLogicThread_sub4;
+    msvc6::StoreVtableWord(&thread->handle, vtables::kCLogicThread_sub4);
     if (thread->timer != nullptr) {
         thread->timer->handle.Virtual().DeletingDestructor(1);
     }

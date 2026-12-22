@@ -44,6 +44,7 @@
 #include "test/difftest.h"
 #include "test/world_buffer.h"
 #include "game/ai/ai_area_test_world.h"
+#include "msvc6/virtual_class.h"
 
 #include <algorithm>
 #include <array>
@@ -152,7 +153,7 @@ ComputerPlayer* __fastcall CComputerPlayer_Construct(ComputerPlayer* self, void*
     self->setup_index = 0;
     self->land_evaluation = nullptr;
     self->data = nullptr;
-    self->vtable = vtables::kCComputerPlayer;
+    msvc6::StoreVtableWord(self, vtables::kCComputerPlayer);
     const auto firstByte = static_cast<std::uint8_t>(first);
     if (firstByte != 0) {
         self->InitAiGlobals();

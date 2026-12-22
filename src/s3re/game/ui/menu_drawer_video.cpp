@@ -43,6 +43,7 @@
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "game/ui/dialog_test_kit.h"
+#include "msvc6/virtual_class.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -359,7 +360,7 @@ std::uint32_t __fastcall WrongPlayVideo(CDrawer* self, void* edx, const String* 
     AliasString alias;
     framework::AssignThroughConstructors(&alias.text, texts::kVideoAlias.c_str(), &kAllocator);
     reinterpret_cast<Slot1Fn>(reinterpret_cast<const std::uintptr_t*>(
-        static_cast<std::uintptr_t>(self->vtable))[kSlotReleaseSurfaces])(self, edx, kKeepGraphics);
+        static_cast<std::uintptr_t>(msvc6::VtableWord(self)))[kSlotReleaseSurfaces])(self, edx, kKeepGraphics);
     g_importSendMessageA.get()(WindowOf(self), kMessageVideoStarts, 0, 0);
     S3RE_CALL(kSetCursor, MenuDrawer_SetCursor)(self, nullptr, kHiddenCursor);
     char openCommand[kCommandBytes];

@@ -75,6 +75,7 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "msvc6/virtual_class.h"
 #include "test/difftest.h"
 #include "watcom/error_hook.h"
 
@@ -200,7 +201,7 @@ void __fastcall CNetThread_OnNetNewHost(net::NetThread* self, void*, const net::
 void __fastcall CNetBounceThread_Destroy(s3re::game::framework::CWin32Handle* part, void*) {
     auto* const thread = framework::ObjectOfHandle<net::BounceThread>(part);
     thread->vtable = vtables::kCNetBounceThread;
-    thread->handle.vtable = vtables::kCNetBounceThread_sub4;
+    msvc6::StoreVtableWord(&thread->handle, vtables::kCNetBounceThread_sub4);
     if (thread->event_file != nullptr) {
         // Its first virtual function: the deleting destructor.
         framework::DestructorOf(thread->event_file).DeletingDestructor(1);

@@ -25,6 +25,7 @@
 #include "test/difftest.h"
 #include "test/fake_win32.h"
 #include "game/framework/thread_layout.h"
+#include "msvc6/virtual_class.h"
 
 #include <windows.h>
 
@@ -286,10 +287,10 @@ constexpr std::uint32_t kAllMappingImports = test::kFakeCreateFileMapping | test
 // One scripted CFile operation on two copies of a random CFile.
 bool CompareFileOp(test::Context& ctx, const Functions& ours) {
     test::Rng& rng = ctx.rng();
-    CWin32Handle a{};
-    rng.Fill(&a, sizeof(a));
-    a.vtable = vtables::kCFile;
-    CWin32Handle b = a;
+    msvc6::ObjectBytes<CWin32Handle> a{};
+    rng.Fill(a.get(), sizeof(a));
+    msvc6::StoreVtableWord(a.get(), vtables::kCFile);
+    msvc6::ObjectBytes<CWin32Handle> b = a;
     static const char* const kNames[] = {"C:\\Games\\S3\\Gfx\\siedler3_00.f8007e01f.dat", "x", "", nullptr,
                                          "..\\Snd\\Siedler3_00.dat"};
     std::uint32_t outA[2] = {};
@@ -297,7 +298,7 @@ bool CompareFileOp(test::Context& ctx, const Functions& ours) {
     std::uint32_t outB[2] = {outA[0], outA[1]};
     Call ca{};
     ca.op = static_cast<Op>(rng.Below(5));
-    ca.self = &a;
+    ca.self = a.get();
     ca.name = kNames[rng.Below(5)];
     ca.a = rng.Next32();
     ca.b = rng.Next32();
@@ -306,7 +307,7 @@ bool CompareFileOp(test::Context& ctx, const Functions& ours) {
     ca.p = reinterpret_cast<void*>(rng.Next32());
     const bool withOut = rng.Chance(1, 2);
     Call cb = ca;
-    cb.self = &b;
+    cb.self = b.get();
     ca.q = withOut ? static_cast<void*>(outA) : nullptr;
     cb.q = withOut ? static_cast<void*>(outB) : nullptr;
     if (ca.op == Op::Open) {
@@ -325,7 +326,7 @@ bool CompareFileOp(test::Context& ctx, const Functions& ours) {
     const Outcome ob = Run(&ours, &cb);
     fb.Uninstall();
     bool same = SameOutcome(ctx, oa, ob, fa, fb);
-    same &= S3RE_EXPECT_MEM_EQ(&a, &b, sizeof(a));
+    same &= S3RE_EXPECT_MEM_EQ(a.get(), b.get(), sizeof(a));
     if (!same) {
         ctx.Fail(__FILE__, __LINE__, "  file op %d", static_cast<int>(ca.op));
     }

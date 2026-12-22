@@ -43,6 +43,7 @@
 #include "game/call.h"
 #include "game/replacements.h"
 #include "game/framework/thread_layout.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -156,7 +157,7 @@ void* __fastcall DirectX_CGameMainWindow_Construct(void* self, void* /*edx*/) {
 s3re::game::framework::CWaitable* __fastcall Win32_CSemaphore_Construct(framework::CWaitable* waitable, void* /*edx*/) {
     S3RE_CALL(kWaitableConstruct, Win32_CWaitable_Construct)(waitable, nullptr, 0, 0);
     waitable->vtable = vtables::kCSemaphore;
-    waitable->handle.vtable = vtables::kCSemaphore_sub4;
+    msvc6::StoreVtableWord(&waitable->handle, vtables::kCSemaphore_sub4);
     return waitable;
 }
 
@@ -164,7 +165,7 @@ s3re::game::framework::CWaitable* __fastcall Win32_CSemaphore_Construct(framewor
 s3re::game::framework::CWaitable* __fastcall Win32_CMutex_Construct(framework::CWaitable* waitable, void* /*edx*/) {
     S3RE_CALL(kWaitableConstruct, Win32_CWaitable_Construct)(waitable, nullptr, 0, 0);
     waitable->vtable = vtables::kCMutex;
-    waitable->handle.vtable = vtables::kCMutex_sub4;
+    msvc6::StoreVtableWord(&waitable->handle, vtables::kCMutex_sub4);
     return waitable;
 }
 
@@ -192,7 +193,7 @@ void __fastcall Win32_CApplication_Destroy(s3re::game::framework::ThreadThis<s3r
     const std::int32_t* const* const vbptr = &app->vbtable;
     app->vtable = vtables::kCApplication;
     framework::VirtualBase<framework::CThread>(vbptr, 1)->vtable = vtables::kCApplication_vbase;
-    framework::VirtualBase<framework::CThread>(vbptr, 1)->handle.vtable = vtables::kCApplication_vbase4;
+    msvc6::StoreVtableWord(&framework::VirtualBase<framework::CThread>(vbptr, 1)->handle, vtables::kCApplication_vbase4);
     const std::int32_t last = (*vbptr)[1];
     framework::Vtordisp(vbptr, 1) = last - 0xc;
     g_app = nullptr;

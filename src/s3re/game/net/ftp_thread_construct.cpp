@@ -45,6 +45,7 @@
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "msvc6/virtual_class.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -166,8 +167,8 @@ void SetStatusText(CFTPThread* ftp, std::uint8_t allocator1, std::uint8_t alloca
 void SetBaseVtables(CFTPThread* ftp) {
     framework::CThread* const thread = ftp->ThreadPart();
     thread->vtable = vtables::kCFTPThread_thread;
-    thread->handle.vtable = vtables::kCFTPThread_waitable;
-    ftp->QueuePart()->vtable = vtables::kCFTPThread_queue;
+    msvc6::StoreVtableWord(&thread->handle, vtables::kCFTPThread_waitable);
+    msvc6::StoreVtableWord(ftp->QueuePart(), vtables::kCFTPThread_queue);
     framework::Vtordisp(&ftp->vbtable, 1) = ftp->vbtable[1] - kThreadBaseOffset;
 }
 
