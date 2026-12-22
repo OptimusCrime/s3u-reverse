@@ -3,7 +3,7 @@
 // nop padding, which Detours uses (CLAUDE.md "Detours and tiny functions").
 // All thiscall, the stack arguments popped by `ret N`. A bool result is in
 // AL; the originals leave the rest of EAX as it was, and some callers pass
-// those bits on (CGroupControl::Tick 0x429f10 returns slot 5's EAX, whose
+// those bits on (CGroupControl::OnTimer 0x429f10 returns slot 5's EAX, whose
 // upper bytes are the vbtable address it loaded last). So the bodies are
 // the originals' instructions, written naked (fix wip/l3, 2026-12-09: the
 // C++ bodies of round s3 cleared all of EAX), and the tests compare all of

@@ -442,7 +442,7 @@ void __fastcall CListView_RemoveLine(ui::CListView* self, void*, std::uint32_t l
         self->selection = kNoLine;
     }
     ui::CScreenGroup* const cells = LineBare(self, line).cells;
-    self->GroupVirtual().RemoveChild(cells == nullptr ? nullptr : cells->Element());
+    self->RemoveChild(cells == nullptr ? nullptr : cells->Element());
     RemoveAt<ListLine>(self->lines, static_cast<std::int32_t>(line));
     self->LayoutLines();
     self->LayoutCells();

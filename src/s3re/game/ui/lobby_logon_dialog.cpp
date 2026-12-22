@@ -210,15 +210,15 @@ s3re::game::CLogonDialog* __fastcall CLogonDialog_Construct(CLogonDialog* dialog
     dialog->password_edit.reject_functor = &dialog->edit_functor;
 
     // 0x43927f..0x439387: the children.
-    dialog->AddChild(&dialog->title);
-    dialog->AddChild(&dialog->name_caption);
-    dialog->AddChild(dialog->name_edit.Element());
-    dialog->AddChild(&dialog->password_caption);
-    dialog->AddChild(dialog->password_edit.Element());
-    dialog->AddChild(dialog->button370.Element());
-    dialog->AddChild(dialog->log_on_button.Element());
-    dialog->AddChild(dialog->cancel_button.Element());
-    dialog->AddChild(dialog->remember_box.Element());
+    dialog->CScreenGroup::AddChild(&dialog->title);
+    dialog->CScreenGroup::AddChild(&dialog->name_caption);
+    dialog->CScreenGroup::AddChild(dialog->name_edit.Element());
+    dialog->CScreenGroup::AddChild(&dialog->password_caption);
+    dialog->CScreenGroup::AddChild(dialog->password_edit.Element());
+    dialog->CScreenGroup::AddChild(dialog->button370.Element());
+    dialog->CScreenGroup::AddChild(dialog->log_on_button.Element());
+    dialog->CScreenGroup::AddChild(dialog->cancel_button.Element());
+    dialog->CScreenGroup::AddChild(dialog->remember_box.Element());
 
     // 0x43938c..0x4394fb: the focus, the default and cancel buttons, the
     // serial, the stored login.

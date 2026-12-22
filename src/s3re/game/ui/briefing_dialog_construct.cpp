@@ -99,7 +99,7 @@ constexpr std::size_t kTextView = offsetof(CBriefingDialog, text_view);
 constexpr std::size_t kTitleView = offsetof(CBriefingDialog, title_view);
 constexpr std::size_t kOkButton = offsetof(CBriefingDialog, ok_button);
 constexpr std::size_t kBackButton = offsetof(CBriefingDialog, back_button);
-constexpr std::size_t kElement = sizeof(CBriefingDialog) + 4;  // behind the vtordisp
+constexpr std::size_t kElement = sizeof(CBriefingDialog) - sizeof(ui::CScreenElement);
 constexpr std::size_t kViewVbPtr = 4;     // a control's vbptr, relative to the control
 constexpr std::uint32_t kOkResult = 2;
 constexpr std::uint32_t kBackResult = 1;
@@ -190,10 +190,10 @@ s3re::game::CBriefingDialog* __fastcall CBriefingDialog_Construct(CBriefingDialo
         FillView(dialog->title_view, title);
         dialog->back_button.command_id = kBackResult;
         dialog->ok_button.command_id = kOkResult;
-        dialog->AddChild(dialog->text_view.Element());
-        dialog->AddChild(dialog->title_view.Element());
-        dialog->AddChild(dialog->back_button.Element());
-        dialog->AddChild(dialog->ok_button.Element());
+        dialog->CScreenGroup::AddChild(dialog->text_view.Element());
+        dialog->CScreenGroup::AddChild(dialog->title_view.Element());
+        dialog->CScreenGroup::AddChild(dialog->back_button.Element());
+        dialog->CScreenGroup::AddChild(dialog->ok_button.Element());
         dialog->SetDefaultButton(&dialog->ok_button);
         dialog->SetCancelButton(&dialog->back_button);
     } __finally {

@@ -42,8 +42,8 @@ __forceinline s3re::game::ui::CListBox* CListBox::Construct(RECT rect, std::uint
 __forceinline void CListBox::Destroy() {
     return S3RE_CALL(0x00421fc0, s3re::game::CListBox_Destroy)(s3re::game::ui::ElementPlace(this), nullptr);
 }
-__forceinline std::int32_t CListBox::Draw(s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b) {
-    return S3RE_CALL(0x0041f700, s3re::game::CListBox_Draw)(s3re::game::ui::ElementPlace(this), nullptr, surface, clip, b);
+__forceinline std::uint32_t CListBox::Draw(s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b) {
+    return static_cast<std::uint32_t>(S3RE_CALL(0x0041f700, s3re::game::CListBox_Draw)(s3re::game::ui::ElementPlace(this), nullptr, surface, clip, b));
 }
 __forceinline std::uint32_t CListBox::FillBackground(s3re::game::framework::CSurface* surface, const RECT* rect) {
     return S3RE_CALL(0x00420340, s3re::game::CListBox_FillBackground)(s3re::game::ui::ElementPlace(this), nullptr, surface, rect);

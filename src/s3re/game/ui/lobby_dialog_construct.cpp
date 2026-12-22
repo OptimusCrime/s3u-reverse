@@ -570,31 +570,31 @@ s3re::game::CLobbyDialog* __fastcall CLobbyDialog_Construct(CLobbyDialog* dialog
     dialog->server_list.AddLine(0x10u, 0u);
     dialog->server_list.AddLine(0x10u, 0u);
     FillStatusList(graphics, &dialog->server_list);
-    dialog->status_page.GroupVirtual().AddChild(&dialog->status_image);
-    dialog->status_page.GroupVirtual().AddChild(&dialog->banner);
-    dialog->status_page.GroupVirtual().AddChild(dialog->message_view.Element());
-    dialog->status_page.GroupVirtual().AddChild(dialog->server_list.Element());
+    dialog->status_page.AddChild(&dialog->status_image);
+    dialog->status_page.AddChild(&dialog->banner);
+    dialog->status_page.AddChild(dialog->message_view.Element());
+    dialog->status_page.AddChild(dialog->server_list.Element());
 
     // The side menu (0x4409cf..0x440a89).
-    dialog->menu_page.GroupVirtual().AddChild(&dialog->menu_image);
-    dialog->menu_page.GroupVirtual().AddChild(dialog->zone_buttons[0].Element());
-    dialog->menu_page.GroupVirtual().AddChild(dialog->zone_buttons[1].Element());
-    dialog->menu_page.GroupVirtual().AddChild(dialog->zone_buttons[2].Element());
-    dialog->menu_page.GroupVirtual().AddChild(dialog->zone_buttons[3].Element());
-    dialog->menu_page.GroupVirtual().AddChild(dialog->exit_button.Element());
+    dialog->menu_page.AddChild(&dialog->menu_image);
+    dialog->menu_page.AddChild(dialog->zone_buttons[0].Element());
+    dialog->menu_page.AddChild(dialog->zone_buttons[1].Element());
+    dialog->menu_page.AddChild(dialog->zone_buttons[2].Element());
+    dialog->menu_page.AddChild(dialog->zone_buttons[3].Element());
+    dialog->menu_page.AddChild(dialog->exit_button.Element());
     for (auto& button : dialog->zone_buttons) {
         button.click_functor = &dialog->zone_functor;
     }
     dialog->exit_button.click_functor = &dialog->exit_functor;
 
     // The room page (0x440abd..0x440bfe).
-    dialog->room_page.GroupVirtual().AddChild(&dialog->room_image);
-    dialog->room_page.GroupVirtual().AddChild(dialog->zone_list.Element());
-    dialog->room_page.GroupVirtual().AddChild(dialog->channel_list.Element());
-    dialog->room_page.GroupVirtual().AddChild(dialog->create_group_button.Element());
-    dialog->room_page.GroupVirtual().AddChild(&dialog->zones_caption);
-    dialog->room_page.GroupVirtual().AddChild(&dialog->channels_caption);
-    dialog->room_page.GroupVirtual().AddChild(&dialog->channel_caption2);
+    dialog->room_page.AddChild(&dialog->room_image);
+    dialog->room_page.AddChild(dialog->zone_list.Element());
+    dialog->room_page.AddChild(dialog->channel_list.Element());
+    dialog->room_page.AddChild(dialog->create_group_button.Element());
+    dialog->room_page.AddChild(&dialog->zones_caption);
+    dialog->room_page.AddChild(&dialog->channels_caption);
+    dialog->room_page.AddChild(&dialog->channel_caption2);
     dialog->zone_list.AddColumn(0u, 0xc8u, 0x20u, 0u);
     dialog->zone_list.AddColumn(0u, 0x1ccu, 0x20u, 0u);
     dialog->zone_list.SetTooltipTextId(0x90113u);
@@ -609,16 +609,16 @@ s3re::game::CLobbyDialog* __fastcall CLobbyDialog_Construct(CLobbyDialog* dialog
     dialog->create_group_button.click_functor = &dialog->create_group_functor;
 
     // The chat page (0x440c2b..0x440f87).
-    dialog->chat_page.GroupVirtual().AddChild(&dialog->chat_image);
-    dialog->chat_page.GroupVirtual().AddChild(dialog->room_message_button.Element());
-    dialog->chat_page.GroupVirtual().AddChild(dialog->chat_view.Element());
-    dialog->chat_page.GroupVirtual().AddChild(dialog->chat_edit.Element());
-    dialog->chat_page.GroupVirtual().AddChild(dialog->chat_send_button.Element());
-    dialog->chat_page.GroupVirtual().AddChild(dialog->player_list.Element());
-    dialog->chat_page.GroupVirtual().AddChild(dialog->help_button.Element());
-    dialog->chat_page.GroupVirtual().AddChild(dialog->whisper_button.Element());
-    dialog->chat_page.GroupVirtual().AddChild(dialog->ignore_button.Element());
-    dialog->chat_page.GroupVirtual().AddChild(&dialog->title);
+    dialog->chat_page.AddChild(&dialog->chat_image);
+    dialog->chat_page.AddChild(dialog->room_message_button.Element());
+    dialog->chat_page.AddChild(dialog->chat_view.Element());
+    dialog->chat_page.AddChild(dialog->chat_edit.Element());
+    dialog->chat_page.AddChild(dialog->chat_send_button.Element());
+    dialog->chat_page.AddChild(dialog->player_list.Element());
+    dialog->chat_page.AddChild(dialog->help_button.Element());
+    dialog->chat_page.AddChild(dialog->whisper_button.Element());
+    dialog->chat_page.AddChild(dialog->ignore_button.Element());
+    dialog->chat_page.AddChild(&dialog->title);
     dialog->chat_view.Element()->SetFlag1F(1);
     dialog->chat_edit.Element()->SetFlag1F(1);
     dialog->player_list.Element()->SetFlag1F(1);
@@ -667,14 +667,14 @@ s3re::game::CLobbyDialog* __fastcall CLobbyDialog_Construct(CLobbyDialog* dialog
     for (auto& control : dialog->private_edits) {
         control.change_functor = &dialog->edit_activated_functor;
     }
-    dialog->game_page.GroupVirtual().AddChild(&dialog->game_image);
-    dialog->game_page.GroupVirtual().AddChild(dialog->game_list.Element());
-    dialog->game_page.GroupVirtual().AddChild(dialog->game_message_button.Element());
+    dialog->game_page.AddChild(&dialog->game_image);
+    dialog->game_page.AddChild(dialog->game_list.Element());
+    dialog->game_page.AddChild(dialog->game_message_button.Element());
     for (auto& filter : dialog->filter_buttons) {
-        dialog->game_page.GroupVirtual().AddChild(filter.Element());
+        dialog->game_page.AddChild(filter.Element());
     }
-    dialog->game_page.GroupVirtual().AddChild(dialog->all_button.Element());
-    dialog->game_page.GroupVirtual().AddChild(dialog->none_button.Element());
+    dialog->game_page.AddChild(dialog->all_button.Element());
+    dialog->game_page.AddChild(dialog->none_button.Element());
     // The filters' checked states: bits 0, 0 (sic: the second filter also
     // reads bit 0), 2, 3, .., 8 of the option mask.
     static constexpr std::uint32_t kFilterBits[] = {0, 0, 2, 3, 4, 5, 6, 7, 8};
@@ -712,13 +712,13 @@ s3re::game::CLobbyDialog* __fastcall CLobbyDialog_Construct(CLobbyDialog* dialog
     }
 
     // The private chat page (0x441520..0x44162e).
-    dialog->private_page.GroupVirtual().AddChild(&dialog->private_image);
-    dialog->private_page.GroupVirtual().AddChild(dialog->group_list.Element());
-    dialog->private_page.GroupVirtual().AddChild(dialog->info_view.Element());
-    dialog->private_page.GroupVirtual().AddChild(dialog->previous_button.Element());
-    dialog->private_page.GroupVirtual().AddChild(dialog->next_button.Element());
-    dialog->private_page.GroupVirtual().AddChild(dialog->last_button.Element());
-    dialog->private_page.GroupVirtual().AddChild(&dialog->info_caption);
+    dialog->private_page.AddChild(&dialog->private_image);
+    dialog->private_page.AddChild(dialog->group_list.Element());
+    dialog->private_page.AddChild(dialog->info_view.Element());
+    dialog->private_page.AddChild(dialog->previous_button.Element());
+    dialog->private_page.AddChild(dialog->next_button.Element());
+    dialog->private_page.AddChild(dialog->last_button.Element());
+    dialog->private_page.AddChild(&dialog->info_caption);
     dialog->group_list.Element()->SetFlag1F(1);
     dialog->group_list.SetTooltipTextId(0x9010fu);
     dialog->info_view.Element()->SetFlag1F(1);

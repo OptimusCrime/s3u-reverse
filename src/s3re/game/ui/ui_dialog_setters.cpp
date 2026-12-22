@@ -374,7 +374,7 @@ void __fastcall CStaticText_SetTextId(ui::CStaticText* self, void*, std::uint32_
 // Purpose: Enables or disables a dropdown together with its drop list.
 std::uint32_t __fastcall CDropdown_SetEnabled(CDropdown* self, void*, std::uint32_t enabled) {
     self->ui::CControl::SetEnabled(enabled);
-    return self->list.ControlVirtual().SetEnabled(enabled);
+    return self->list.SetEnabled(enabled);
 }
 
 // Purpose: Tells an edit field's listener that a typed character was refused

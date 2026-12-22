@@ -173,7 +173,7 @@ constexpr std::size_t kDialogEnd = offsetof(CConnectionDialog, draw_thread);
 constexpr std::size_t kBackground = offsetof(CConnectionDialog, background);
 constexpr std::size_t kCaption = offsetof(CConnectionDialog, title);
 constexpr std::size_t kSessions = offsetof(CConnectionDialog, sessions);
-constexpr std::size_t kElement = sizeof(CConnectionDialog) + 4;  // behind the vtordisp
+constexpr std::size_t kElement = sizeof(CConnectionDialog) - sizeof(ui::CScreenElement);
 // Fields of the children and the shared data.
 constexpr std::size_t kSharedEventA = 0x0;  // -> +8 the event handle
 constexpr std::size_t kSharedEventB = 0x4;
@@ -601,20 +601,20 @@ s3re::game::CConnectionDialog* __fastcall CConnectionDialog_Construct(CConnectio
         dialog->join_button->click_functor = &dialog->join_functor;
 
         // 0x47d474: the group's children.
-        dialog->AddChild(&dialog->background);
-        dialog->AddChild(&dialog->title);
-        dialog->AddChild(ElementOf(dialog->provider_list));
-        dialog->AddChild(ElementOf(dialog->search_button));
-        dialog->AddChild(ElementOf(dialog->game_list));
-        dialog->AddChild(ElementOf(dialog->player_list));
-        dialog->AddChild(ElementOf(dialog->new_game_button));
-        dialog->AddChild(ElementOf(dialog->join_button));
-        dialog->AddChild(ElementOf(dialog->cancel_button));
+        dialog->CScreenGroup::AddChild(&dialog->background);
+        dialog->CScreenGroup::AddChild(&dialog->title);
+        dialog->CScreenGroup::AddChild(ElementOf(dialog->provider_list));
+        dialog->CScreenGroup::AddChild(ElementOf(dialog->search_button));
+        dialog->CScreenGroup::AddChild(ElementOf(dialog->game_list));
+        dialog->CScreenGroup::AddChild(ElementOf(dialog->player_list));
+        dialog->CScreenGroup::AddChild(ElementOf(dialog->new_game_button));
+        dialog->CScreenGroup::AddChild(ElementOf(dialog->join_button));
+        dialog->CScreenGroup::AddChild(ElementOf(dialog->cancel_button));
         for (CStaticText* const caption : dialog->captions) {
-            dialog->AddChild(caption);
+            dialog->CScreenGroup::AddChild(caption);
         }
-        dialog->AddChild(dialog->status_text);
-        dialog->AddChild(ElementOf(dialog->name_edit));
+        dialog->CScreenGroup::AddChild(dialog->status_text);
+        dialog->CScreenGroup::AddChild(ElementOf(dialog->name_edit));
 
         PulseEvents(c, sharedData);
     } __finally {

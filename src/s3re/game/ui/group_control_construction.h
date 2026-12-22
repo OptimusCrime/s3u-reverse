@@ -17,10 +17,9 @@ namespace s3re::game::ui {
 // element itself.
 template <typename Control>
 void BuildVirtualBase(Control* control, std::uint32_t vbtable, std::uint32_t groupVbtable) {
-    control->vbptr = reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(vbtable));
-    static_cast<CScreenGroup*>(control)->vbptr =
-        reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(groupVbtable));
-    reinterpret_cast<CScreenElement*>(ElementPlace(control))->Construct();
+    StoreVbptr(control, vbtable);
+    StoreVbptr(static_cast<CScreenGroup*>(control), groupVbtable);
+    CompleteElement(*control).Construct();
 }
 
 // The element's vtable and the displacement correction before it (0 in a
@@ -29,13 +28,13 @@ template <typename Control>
 void StoreElementVtable(Control* control, std::uint32_t element) {
     msvc6::StoreVtableWord(control->Element(), element);
     reinterpret_cast<std::int32_t*>(control->Element())[-1] =
-        control->vbptr[1] - static_cast<std::int32_t>(sizeof(Control));
+        VtordispOf(control);
 }
 
 template <typename Control>
 void StoreVtables(Control* control, std::uint32_t own, std::uint32_t group, std::uint32_t element) {
-    control->vtable = own;
-    static_cast<CScreenGroup*>(control)->vtable = group;
+    msvc6::StoreVtableWord(control, own);
+    msvc6::StoreVtableWord(static_cast<CScreenGroup*>(control), group);
     StoreElementVtable(control, element);
 }
 
@@ -47,7 +46,7 @@ void UnwindGroupControl(Control* control, int state, bool builtBase) {
         control->CGroupControl::Destroy();
     }
     if (state >= 0 && builtBase) {
-        reinterpret_cast<CScreenElement*>(ElementPlace(control))->Destroy();
+        CompleteElement(*control).Destroy();
     }
 }
 

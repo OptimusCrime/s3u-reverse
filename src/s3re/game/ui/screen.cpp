@@ -1,7 +1,7 @@
 // CScreen's construction and its message queue's insert (Dirk\dialog.cpp;
 // layouts in re/ui_classes.md and screen_element_layout.h).
-// All thiscall; the class derives virtually from CScreenElement: how its
-// constructor and destructor get at it is in control_building.h.
+// All thiscall; a real C++ class with the virtual base CScreenElement
+// (msvc6/virtual_base.h).
 //
 // CScreen::CScreen (0x00417d10): (most derived) ret 4: most derived: vbptr
 //   = 0x655c98, CScreenElement() on +0x98. CScreenGroup({0, 0, 800, 600},
@@ -57,19 +57,29 @@ constexpr std::uintptr_t kNewLink = 0x00429900;               // WCValSList<MsgC
 using ui::Message;      // by value: five words (game/ui/ui_message.h)
 using ui::MessageLink;
 
+namespace {
+
+constexpr RECT kWholeScreen{0, 0, kScreenWidth, kScreenHeight};
+
+}  // namespace
+
+// Builds a screen: an 800 x 600 group with an empty message queue.
+ui::CScreen::CScreen()
+    : CScreenElement(S3RE_ORIGINAL_VBTABLE(this, kVbptrOffset, kCScreen)), CScreenGroup(&kWholeScreen) {
+    S3RE_PART_FUNCTION("@CScreen_ConstructPart@12");
+    auto* const queue = ::new (messages.get()) watcom::WCQueue<Message>();
+    S3RE_ORIGINAL_VTABLE(this, kCScreen);
+    S3RE_ORIGINAL_VTABLE(Element(), kCScreen_element);
+    queue->exceptions = kAllExceptions;
+}
+
+extern "C" ui::CScreen* __fastcall CScreen_ConstructPart(ui::CScreen* self, void* edx, std::uint32_t mostDerived) noexcept(false);
+
 // Purpose: Builds a screen (a whole menu page): an 800 x 600 group with an
 // empty message queue.
 s3re::game::ui::CScreen* __fastcall CScreen_Construct(ui::CScreen* screen, void*, std::uint32_t mostDerived) {
-    if (mostDerived != 0) {
-        PlaceElement(screen, vbtables::kCScreen)->Construct();
-    }
-    const RECT whole{0, 0, kScreenWidth, kScreenHeight};
-    framework::UndoOnUnwind([&] { screen->CScreenGroup::Construct(&whole, 0); },
-                            [&] { DestroyBuiltElement(screen, mostDerived); });  // state 0
-    auto* const queue = ::new (screen->messages.get()) watcom::WCQueue<Message>();
-    StoreVtables(screen, vtables::kCScreen, vtables::kCScreen_element);
-    queue->exceptions = kAllExceptions;
-    return screen;
+    return ConstructKeepingGroupWords(screen, mostDerived, KeptWords::kAll,
+                                      [&] { return CScreen_ConstructPart(screen, nullptr, mostDerived); });
 }
 
 // Purpose: Allocates a link of a screen's message queue holding a copy of

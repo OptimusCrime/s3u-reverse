@@ -187,7 +187,7 @@ void __fastcall CScreenGroup_PushModal(ui::CScreenGroup* self, void*, ui::CScree
     if (children.length != 0 && FindChild(self, &element, 0, &index) != 0) {
         added = 0;
     } else {
-        self->GroupVirtual().AddChild(element);
+        self->AddChild(element);
         added = 1;
     }
     Push(*self->saved_added.get(), kBoolListNewLink, &added);

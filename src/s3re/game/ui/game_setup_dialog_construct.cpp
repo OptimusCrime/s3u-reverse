@@ -285,7 +285,7 @@ constexpr std::size_t kMapFolder = offsetof(CGameSetupDialog, map_folder);
 constexpr std::size_t kMapName = offsetof(CGameSetupDialog, map_name);
 constexpr std::size_t kGameName = offsetof(CGameSetupDialog, game_name);
 constexpr std::size_t kTeamSetups = offsetof(CGameSetupDialog, team_setups);
-constexpr std::size_t kElement = sizeof(CGameSetupDialog) + 4;  // behind the vtordisp
+constexpr std::size_t kElement = sizeof(CGameSetupDialog) - sizeof(ui::CScreenElement);
 constexpr std::size_t kSharedOnline = 0x15c;      // CMenuSharedData::online
 // A control's fields.
 // The vectors' fields.
@@ -854,7 +854,7 @@ s3re::game::CGameSetupDialog* __fastcall CGameSetupDialog_Construct(CGameSetupDi
         dialog->goods_objective_button.click_functor = &dialog->game_type_functor;
 
         // 0x4863ca: the group's children.
-        const auto add = [&](ui::CScreenElement* child) { dialog->AddChild(child); };
+        const auto add = [&](ui::CScreenElement* child) { dialog->CScreenGroup::AddChild(child); };
         add(&dialog->title);
         add(&dialog->map_label);
         add(dialog->choose_map_button.Element());

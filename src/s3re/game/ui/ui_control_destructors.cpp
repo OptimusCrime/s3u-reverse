@@ -106,10 +106,17 @@ S3RE_HOOK(0x00429c70, CProgressBar_Destroy, decltype(&CProgressBar_Destroy), Ori
 S3RE_HOOK(0x0042b100, CUpDown_Destroy, decltype(&CUpDown_Destroy), Original_CUpDown_Destroy, CUpDown_Destroy);
 S3RE_HOOK(0x0042a380, CTextView_Destroy, decltype(&CTextView_Destroy), Original_CTextView_Destroy, CTextView_Destroy);
 
+// The group part, then the control part, by their destructors.
+ui::CGroupControl::~CGroupControl() noexcept(false) {
+    S3RE_PART_FUNCTION("@CGroupControl_DestroyPart@4");
+}
+
+extern "C" void __fastcall CGroupControl_DestroyPart(ui::ElementThis<ui::CGroupControl>* self) noexcept(false);
+
 // Purpose: Destructor of a control that contains other elements (buttons
 // of a scroll bar, a list's rows...).
 void __fastcall CGroupControl_Destroy(ui::ElementThis<ui::CGroupControl>* self, void* /*edx*/) {
-    DestroyGroupAndControl(ObjectFromElement<CGroupControl>(self));
+    CGroupControl_DestroyPart(self);
 }
 
 // Purpose: Destructor of a dialog window of the menus.
@@ -117,12 +124,18 @@ void __fastcall CDialog_Destroy(ui::ElementThis<ui::CDialog>* self, void* /*edx*
     DestroyGroupAndControl(ObjectFromElement<CDialog>(self));
 }
 
+// The queued messages; then the container, by its destructor.
+ui::CScreen::~CScreen() noexcept(false) {
+    S3RE_PART_FUNCTION("@CScreen_DestroyPart@4");
+    watcom::DestroyInPlace(messages.get());
+}
+
+extern "C" void __fastcall CScreen_DestroyPart(ui::ElementThis<ui::CScreen>* self) noexcept(false);
+
 // Purpose: Destructor of a whole menu screen: its queued messages, then the
 // container.
 void __fastcall CScreen_Destroy(ui::ElementThis<ui::CScreen>* self, void* /*edx*/) {
-    auto* const screen = ObjectFromElement<CScreen>(self);
-    watcom::DestroyInPlace(screen->messages.get());
-    screen->CScreenGroup::Destroy();
+    CScreen_DestroyPart(self);
 }
 
 // Purpose: Destructor of a scroll bar: its four buttons, then the control.
@@ -153,7 +166,7 @@ void __fastcall CTextView_Destroy(ui::ElementThis<ui::CTextView>* self, void* /*
     auto* const view = ObjectFromElement<CTextView>(self);
     view->text.Destroy();
     DestroyScrollBar(&view->scroll_bar);
-    view->scroll_bar.own_element.Destroy();
+    CompleteElement(view->scroll_bar).Destroy();
     DestroyGroupAndControl(view);
 }
 
@@ -167,7 +180,9 @@ void __fastcall CTextView_Destroy(ui::ElementThis<ui::CTextView>* self, void* /*
 // with an outside string, frozen) are rebuilt before each run. The
 // destructors they call are CalleeStubs (recorded with ECX relative to the
 // buffer, EAX fixed by the call). Compared: EAX, the calls, the buffer and
-// the outside strings' count bytes and texts.
+// the outside strings' count bytes and texts. (~CGroupControl and ~CScreen,
+// C++ destructors that run their bases', are tested with ~CScreenGroup:
+// ui_group_members.cpp.)
 
 namespace {
 
@@ -177,7 +192,7 @@ constexpr std::size_t kThis = 0x600;
 // A string member relative to the "this" of its class's destructor.
 template <typename Control>
 std::ptrdiff_t StringAt(std::size_t offset) {
-    return static_cast<std::ptrdiff_t>(offset) - static_cast<std::ptrdiff_t>(sizeof(Control) + sizeof(std::int32_t));
+    return static_cast<std::ptrdiff_t>(offset) - static_cast<std::ptrdiff_t>(sizeof(Control) - sizeof(CScreenElement));
 }
 
 struct Case {
@@ -268,9 +283,7 @@ bool CompareDestructor(test::Context& ctx, const Case& c, int cases) {
 }
 
 struct Members {
-    DestroyFn groupControl = test::AnyFunction(&CGroupControl_Destroy);
     DestroyFn dialog = test::AnyFunction(&CDialog_Destroy);
-    DestroyFn screen = test::AnyFunction(&CScreen_Destroy);
     DestroyFn scrollBar = test::AnyFunction(&CVScrollBar_Destroy);
     DestroyFn progressBar = test::AnyFunction(&CProgressBar_Destroy);
     DestroyFn upDown = test::AnyFunction(&CUpDown_Destroy);
@@ -279,9 +292,7 @@ struct Members {
 
 void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     const Case all[] = {
-        {"~CGroupControl", test::AnyFunction(Original_CGroupControl_Destroy), ours.groupControl, {0, 0}},
         {"~CDialog", test::AnyFunction(Original_CDialog_Destroy), ours.dialog, {0, 0}},
-        {"~CScreen", test::AnyFunction(Original_CScreen_Destroy), ours.screen, {0, 0}},
         {"~CVScrollBar", test::AnyFunction(Original_CVScrollBar_Destroy), ours.scrollBar, {0, 0}},
         {"~CProgressBar", test::AnyFunction(Original_CProgressBar_Destroy), ours.progressBar, {StringAt<CProgressBar>(offsetof(CProgressBar, text) + offsetof(CStaticText, text)), 0}},
         {"~CUpDown", test::AnyFunction(Original_CUpDown_Destroy), ours.upDown, {StringAt<CUpDown>(offsetof(CUpDown, text) + offsetof(CStaticText, text)), 0}},

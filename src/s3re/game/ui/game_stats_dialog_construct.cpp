@@ -140,7 +140,7 @@ constexpr std::size_t kDialogEnd = offsetof(CGameStatsDialog, title);
 constexpr std::size_t kTitle = offsetof(CGameStatsDialog, title);
 constexpr std::size_t kList = offsetof(CGameStatsDialog, list);
 constexpr std::size_t kButton = offsetof(CGameStatsDialog, close_button);
-constexpr std::size_t kElement = sizeof(CGameStatsDialog) + 4;  // behind the vtordisp
+constexpr std::size_t kElement = sizeof(CGameStatsDialog) - sizeof(ui::CScreenElement);
 
 constexpr std::uint32_t kBackgroundImage = 0x2000f;
 constexpr std::uint32_t kFrameImage = 0x2000d;
@@ -362,9 +362,9 @@ s3re::game::CGameStatsDialog* __fastcall CGameStatsDialog_Construct(CGameStatsDi
 
         dialog->list.Element()->SetFlag1F(1);
         dialog->close_button.command_id = 2;
-        dialog->AddChild(&dialog->title);
-        dialog->AddChild(dialog->list.Element());
-        dialog->AddChild(dialog->close_button.Element());
+        dialog->CScreenGroup::AddChild(&dialog->title);
+        dialog->CScreenGroup::AddChild(dialog->list.Element());
+        dialog->CScreenGroup::AddChild(dialog->close_button.Element());
         dialog->SetDefaultButton(&dialog->close_button);
         dialog->SetCancelButton(&dialog->close_button);
     } __finally {

@@ -319,8 +319,8 @@ s3re::game::ui::CEditControl* __fastcall CEditControl_Construct(ui::CEditControl
     volatile bool builtBase = false;
     __try {
         if (mostDerived != 0) {
-            control->vbptr = reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(vbtables::kCEditControl));
-            reinterpret_cast<ui::CScreenElement*>(ui::ElementPlace(control))->ConstructRect(&rect);
+            ui::StoreVbptr(control, static_cast<std::uint32_t>(vbtables::kCEditControl));
+            ui::CompleteElement(*control).ConstructRect(&rect);
             builtBase = true;
             state = kEditBase;
         }
@@ -339,7 +339,7 @@ s3re::game::ui::CEditControl* __fastcall CEditControl_Construct(ui::CEditControl
         control->first_visible = 0;
         control->cursor = text.len;
         control->max_length = kNone;
-        control->vtable = vtables::kCEditControl;
+        msvc6::StoreVtableWord(control, vtables::kCEditControl);
         ui::StoreElementVtable(control, vtables::kCEditControl_element);
         // The argument's inlined destructor, still in state 3 (a throwing
         // operator delete frees it once more through _Tidy_free).
@@ -542,13 +542,13 @@ s3re::game::CDropdown* __fastcall CDropdown_Construct(CDropdown* control, void*,
         ui::StoreVtables(control, vtables::kCDropdown, vtables::kCDropdown_group, vtables::kCDropdown_element);
         control->only_inside = 0;
         control->Element()->flag1f = 1;
-        control->edit.ControlVirtual().SetEnabled(0);
+        control->edit.SetEnabled(0);
         control->edit.Element()->SetFlag1F(1);
         control->list.listener = &control->list_callback;
         control->list.Element()->SetFlag1F(0);
         control->arrow.click_functor = &control->arrow_callback;
-        control->AddChild(control->edit.Element());
-        control->AddChild(control->arrow.Element());
+        control->CScreenGroup::AddChild(control->edit.Element());
+        control->CScreenGroup::AddChild(control->arrow.Element());
     } __finally {
         if (AbnormalTermination()) {
             const int reached = state;

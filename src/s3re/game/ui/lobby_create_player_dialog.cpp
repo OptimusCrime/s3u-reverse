@@ -130,13 +130,13 @@ s3re::game::CCreatePlayerDialog* __fastcall CCreatePlayerDialog_Construct(CCreat
 
     // 0x43c336..0x43c40c: the children, then the default and cancel buttons.
     for (auto* const edit : edits) {
-        dialog->AddChild(edit->Element());
+        dialog->CScreenGroup::AddChild(edit->Element());
     }
     for (ui::CStaticText* const caption : captions) {
-        dialog->AddChild(caption);
+        dialog->CScreenGroup::AddChild(caption);
     }
-    dialog->AddChild(dialog->ok_button.Element());
-    dialog->AddChild(dialog->cancel_button.Element());
+    dialog->CScreenGroup::AddChild(dialog->ok_button.Element());
+    dialog->CScreenGroup::AddChild(dialog->cancel_button.Element());
     dialog->SetDefaultButton(&dialog->ok_button);
     dialog->SetCancelButton(&dialog->cancel_button);
     return dialog;

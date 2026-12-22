@@ -15,6 +15,7 @@
 
 namespace s3re::game {
 extern const std::type_info* const g_class_0x6976a0;  // .?AVCScreenElement@@: typeid(::s3re::game::ui::CScreenElement)
+extern const std::type_info* const g_class_0x697cb8;  // .?AVCControl@@: typeid(::s3re::game::ui::CControl)
 extern const std::type_info* const g_class_0x697fa8;  // .?AVCStaticText@@: typeid(::s3re::game::ui::CStaticText)
 extern const std::type_info* const g_class_0x698210;  // .?AVCStaticImage@@: typeid(::s3re::game::ui::CStaticImage)
 extern const std::type_info* const g_class_0x698230;  // .?AVCStaticFrame@@: typeid(::s3re::game::ui::CStaticFrame)
@@ -2419,9 +2420,7 @@ extern std::uintptr_t g_class_0x6979b8[];
 extern std::uintptr_t g_class_0x6979f0[];
 extern std::uintptr_t g_class_0x697a28[];
 extern std::uintptr_t g_class_0x697b18[];
-extern std::uintptr_t g_class_0x697b68[];
 extern std::uintptr_t g_class_0x697c40[];
-extern std::uintptr_t g_class_0x697cb8[];
 extern std::uintptr_t g_class_0x697ce0[];
 extern std::uintptr_t g_class_0x697e28[];
 extern std::uintptr_t g_class_0x697e48[];

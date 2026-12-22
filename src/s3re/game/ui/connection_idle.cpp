@@ -277,8 +277,8 @@ void FillConnections(CConnectionDialog* self, Frame& f) {
     if (IsTcpIp(self->shared->shortcut)) {
         // 0x47e524: the address controls, then the first TCP/IP shortcut.
         ui::CEditControl* const edit = self->address_edit;
-        self->GroupVirtual().AddChild(edit == nullptr ? nullptr : edit->Element());
-        self->GroupVirtual().AddChild(self->address_label);
+        self->AddChild(edit == nullptr ? nullptr : edit->Element());
+        self->AddChild(self->address_label);
         self->provider_list->SetSelection(kNone, kSelect);
         for (std::uint32_t j = 0; j < self->shared->shortcuts.length; ++j) {
             if (IsTcpIp(ShortcutAt(self->shared->shortcuts, j))) {

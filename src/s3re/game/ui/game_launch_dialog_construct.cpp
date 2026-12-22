@@ -177,7 +177,7 @@ constexpr std::size_t kCaption = offsetof(CGameLaunchDialog, status_text);
 constexpr std::size_t kTextA = offsetof(CGameLaunchDialog, map_text);
 constexpr std::size_t kTextB = offsetof(CGameLaunchDialog, goods_text);
 constexpr std::size_t kCaption2 = offsetof(CGameLaunchDialog, objective_text);
-constexpr std::size_t kElement = sizeof(CGameLaunchDialog) + 4;  // behind the vtordisp
+constexpr std::size_t kElement = sizeof(CGameLaunchDialog) - sizeof(ui::CScreenElement);
 constexpr std::size_t kSharedLobbyFlag = 0x15c;  // CMenuSharedData's lobby flag
 // A button's functor fields.
 
@@ -440,22 +440,22 @@ CGameLaunchDialog* __fastcall CGameLaunchDialog_Construct(CGameLaunchDialog* dia
         dialog->warp_button.SetTooltipTextId(0x90101);
 
         // 0x48c383: the group's children.
-        dialog->AddChild(dialog->player_list.Element());
-        dialog->AddChild(dialog->cancel_button.Element());
-        dialog->AddChild(&dialog->map_text);
-        dialog->AddChild(&dialog->goods_text);
-        dialog->AddChild(&dialog->status_text);
+        dialog->CScreenGroup::AddChild(dialog->player_list.Element());
+        dialog->CScreenGroup::AddChild(dialog->cancel_button.Element());
+        dialog->CScreenGroup::AddChild(&dialog->map_text);
+        dialog->CScreenGroup::AddChild(&dialog->goods_text);
+        dialog->CScreenGroup::AddChild(&dialog->status_text);
         for (int i = 0; i < 4; ++i) {
-            dialog->AddChild(raceButtons[i]->Element());
+            dialog->CScreenGroup::AddChild(raceButtons[i]->Element());
         }
         ui::CScreenElement* const amazons = raceButtons[4]->Element();
         const std::uint32_t show =
             g_gameSettings.get().RandomRaceAmazons() & 0xff;
         dialog->ShowChild(show, amazons);
-        dialog->AddChild(&dialog->objective_text);
+        dialog->CScreenGroup::AddChild(&dialog->objective_text);
         if (static_cast<std::uint8_t>(g_gameSettings.get().IsHost()) != 0 &&
             dialog->shared->online == 0) {
-            dialog->AddChild(dialog->start_button.Element());
+            dialog->CScreenGroup::AddChild(dialog->start_button.Element());
         }
         dialog->player_list.timer_functor = &dialog->idle_functor;
         dialog->UpdatePlayerList();

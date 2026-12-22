@@ -92,7 +92,7 @@ void __fastcall CGroupControl_SetEnabled(ui::CGroupControl* self, void*, std::ui
     self->CControl::SetEnabled(enabled);
     for (std::uint32_t i = 0; i < self->children.length; ++i) {
         if (AsControl(ChildCalled(self->children, i)) != nullptr) {
-            AsControl(ChildInlined(self->children, i))->ControlVirtual().SetEnabled(enabled);
+            AsControl(ChildInlined(self->children, i))->SetEnabled(enabled);
         }
     }
 }
@@ -338,7 +338,7 @@ void CompareFocus(test::Context& ctx, const FocusFns& ours, int cases) {
 void __fastcall WrongGroupSetEnabled(ui::CGroupControl* self, void*, std::uint32_t enabled) {
     for (std::uint32_t i = 0; i < self->children.length; ++i) {
         if (AsControl(ChildCalled(self->children, i)) != nullptr) {
-            AsControl(ChildInlined(self->children, i))->ControlVirtual().SetEnabled(enabled);
+            AsControl(ChildInlined(self->children, i))->SetEnabled(enabled);
         }
     }
     self->CControl::SetEnabled(enabled);

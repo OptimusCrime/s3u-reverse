@@ -83,7 +83,7 @@ static_assert(offsetof(CMainMenu, credits_button) == 0x690);
 static_assert(offsetof(CMainMenu, quit_button) == 0x724);
 static_assert(offsetof(CMainMenu, load_game_button) == 0x7b8);
 static_assert(offsetof(CMainMenu, version_text) == 0x84c);
-static_assert(sizeof(CMainMenu) == 0x968);
+static_assert(sizeof(CMainMenu) == 0x98c);
 
 // CNationSelectDialog: the choice of a race or of a campaign, as pictures.
 struct CNationSelectDialog : ui::CDialog {
@@ -138,7 +138,7 @@ static_assert(offsetof(CNationSelectDialog, mission_cd_picture2) == 0x8c8);
 static_assert(offsetof(CNationSelectDialog, amazon_text0) == 0x938);
 static_assert(offsetof(CNationSelectDialog, amazon_picture1) == 0xa30);
 static_assert(offsetof(CNationSelectDialog, caption0) == 0xaa0);
-static_assert(sizeof(CNationSelectDialog) == 0xbdc);
+static_assert(sizeof(CNationSelectDialog) == 0xc00);
 
 // CCampaignDialog: a campaign mission's briefing.
 struct CCampaignDialog : ui::CDialog {
@@ -166,7 +166,7 @@ static_assert(offsetof(CCampaignDialog, goals_view) == 0x528);
 static_assert(offsetof(CCampaignDialog, frame) == 0x97c);
 static_assert(offsetof(CCampaignDialog, back_button) == 0xa38);
 static_assert(offsetof(CCampaignDialog, start_functor) == 0xad0);
-static_assert(sizeof(CCampaignDialog) == 0xae8);
+static_assert(sizeof(CCampaignDialog) == 0xb0c);
 
 // CBriefingDialog: the briefing of a map.
 struct CBriefingDialog : ui::CDialog {
@@ -188,7 +188,7 @@ struct CBriefingDialog : ui::CDialog {
 static_assert(offsetof(CBriefingDialog, title_view) == 0x520);
 static_assert(offsetof(CBriefingDialog, ok_button) == 0x974);
 static_assert(offsetof(CBriefingDialog, back_button) == 0xa08);
-static_assert(sizeof(CBriefingDialog) == 0xaa0);
+static_assert(sizeof(CBriefingDialog) == 0xac4);
 
 // CGameStatsDialog: the statistics after a game.
 struct CGameStatsDialog : ui::CDialog {
@@ -204,7 +204,7 @@ struct CGameStatsDialog : ui::CDialog {
     // </generated methods>
 };
 static_assert(offsetof(CGameStatsDialog, close_button) == 0x6c4);
-static_assert(sizeof(CGameStatsDialog) == 0x738);
+static_assert(sizeof(CGameStatsDialog) == 0x75c);
 
 // CCampaignEndDialog: the picture after the last mission.
 struct CCampaignEndDialog : ui::CDialog {
@@ -216,7 +216,7 @@ struct CCampaignEndDialog : ui::CDialog {
     void Destroy();
     // </generated methods>
 };
-static_assert(sizeof(CCampaignEndDialog) == 0x154);
+static_assert(sizeof(CCampaignEndDialog) == 0x178);
 
 // CCreditsDialog: the credits.
 struct CCreditsDialog : ui::CDialog {
@@ -230,7 +230,7 @@ struct CCreditsDialog : ui::CDialog {
     std::uint32_t OnMessage20(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t arg5, std::uint32_t arg6);
     // </generated methods>
 };
-static_assert(sizeof(CCreditsDialog) == 0x1a4);
+static_assert(sizeof(CCreditsDialog) == 0x1c8);
 
 // CMessageBox: a text with OK and Cancel, or an input field.
 struct CMessageBox : ui::CDialog {
@@ -249,7 +249,7 @@ struct CMessageBox : ui::CDialog {
     // </generated methods>
 };
 static_assert(offsetof(CMessageBox, ok_functor) == 0xd8);
-static_assert(sizeof(CMessageBox) == 0xf0);
+static_assert(sizeof(CMessageBox) == 0x114);
 
 #pragma pack(pop)
 

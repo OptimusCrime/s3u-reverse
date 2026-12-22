@@ -122,7 +122,7 @@ S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String
 
 constexpr std::size_t kElementVbPtr = 0x04;
 constexpr std::size_t kDialogEnd = offsetof(CNationSelectDialog, race_picture0);
-constexpr std::size_t kElement = sizeof(CNationSelectDialog) + 4;  // behind the vtordisp
+constexpr std::size_t kElement = sizeof(CNationSelectDialog) - sizeof(ui::CScreenElement);
 
 constexpr std::uint32_t kAll = 0xffffffffu;
 constexpr std::uint32_t kCaptionText = 0x900e7;  // raw-ok: text id
@@ -303,7 +303,7 @@ void SetTextByValue(Context& c, CStaticText& control, const char* text, std::uin
 
 void AddChildren(CNationSelectDialog* dialog, std::initializer_list<CScreenElement*> children) {
     for (CScreenElement* const child : children) {
-        dialog->AddChild(child);
+        dialog->CScreenGroup::AddChild(child);
     }
 }
 

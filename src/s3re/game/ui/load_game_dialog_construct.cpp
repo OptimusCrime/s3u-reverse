@@ -135,7 +135,7 @@ constexpr std::size_t kLoadButton = offsetof(CLoadGameDialog, load_button);
 constexpr std::size_t kTitle = offsetof(CLoadGameDialog, title);
 constexpr std::size_t kSavedGamesButton = offsetof(CLoadGameDialog, saved_games_button);
 constexpr std::size_t kCampaignsButton = offsetof(CLoadGameDialog, campaigns_button);
-constexpr std::size_t kElement = sizeof(CLoadGameDialog) + 4;  // behind the vtordisp
+constexpr std::size_t kElement = sizeof(CLoadGameDialog) - sizeof(ui::CScreenElement);
 
 constexpr std::uint32_t kBackgroundImage = 0x20012;
 constexpr std::uint32_t kButtonStyle = 0x20001;
@@ -242,11 +242,11 @@ s3re::game::CLoadGameDialog* __fastcall CLoadGameDialog_Construct(CLoadGameDialo
         dialog->saved_games_button.SetChecked(static_cast<std::uint32_t>(campaign == 0 ? 1 : 0));
         dialog->campaigns_button.SetChecked(static_cast<std::uint32_t>(dialog->campaign_tab));
 
-        dialog->AddChild(dialog->saved_games_button.Element());
-        dialog->AddChild(dialog->campaigns_button.Element());
-        dialog->AddChild(&dialog->title);
-        dialog->AddChild(dialog->list.Element());
-        dialog->AddChild(dialog->load_button.Element());
+        dialog->CScreenGroup::AddChild(dialog->saved_games_button.Element());
+        dialog->CScreenGroup::AddChild(dialog->campaigns_button.Element());
+        dialog->CScreenGroup::AddChild(&dialog->title);
+        dialog->CScreenGroup::AddChild(dialog->list.Element());
+        dialog->CScreenGroup::AddChild(dialog->load_button.Element());
         dialog->FillList();
     } __finally {
         if (AbnormalTermination()) {

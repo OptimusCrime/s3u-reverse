@@ -18,13 +18,11 @@ namespace s3re::game::ui {
 // element: 0 in a complete object, the difference when it is a base.
 template <typename Object>
 void StoreOwnVtables(Object* object, std::uint32_t vtable, std::uint32_t groupVtable, std::uint32_t elementVtable) {
-    object->vtable = vtable;
-    object->CScreenGroup::vtable = groupVtable;
-    msvc6::StoreVtableWord(object->Element(), elementVtable);
+    msvc6::StoreVtableWord(object, vtable);
+    msvc6::StoreVtableWord(static_cast<CScreenGroup*>(object), groupVtable);
     CScreenElement* const element = object->Element();
-    const auto displacement = static_cast<std::int32_t>(reinterpret_cast<std::uintptr_t>(element) -
-                                                        reinterpret_cast<std::uintptr_t>(&object->vbptr));
-    reinterpret_cast<std::int32_t*>(element)[-1] = displacement - static_cast<std::int32_t>(sizeof(Object));
+    msvc6::StoreVtableWord(element, elementVtable);
+    reinterpret_cast<std::int32_t*>(element)[-1] = VtordispOf(object);
 }
 
 }  // namespace s3re::game::ui

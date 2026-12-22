@@ -38,6 +38,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <initializer_list>
 #include <vector>
 
 namespace s3re::game {
@@ -50,8 +51,8 @@ using DestroyFn = decltype(&CControl_Destroy);
 extern decltype(&CControl_Destroy) Original_CControl_Destroy;
 std::uint32_t __fastcall CControl_OnTimer(ui::ElementThis<ui::CControl>* self, void*);
 extern decltype(&CControl_OnTimer) Original_CControl_OnTimer;
-std::uint32_t __fastcall CGroupControl_Tick(ui::ElementThis<ui::CGroupControl>* self, void*);
-extern decltype(&CGroupControl_Tick) Original_CGroupControl_Tick;
+std::uint32_t __fastcall CGroupControl_OnTimer(ui::ElementThis<ui::CGroupControl>* self, void*);
+extern decltype(&CGroupControl_OnTimer) Original_CGroupControl_OnTimer;
 s3re::game::CButton* __fastcall CButton_Construct(CButton* button, void*, RECT rect, std::uint32_t toggle,
                                             std::uint32_t mostDerived);
 using ButtonConstructFn = decltype(&CButton_Construct);
@@ -307,16 +308,10 @@ void RemoveStubs() {
     }
 }
 
-// The member under test is a callee of others, so its stub is removed
-// while it is compared.
-struct Unstubbed {
-    std::uintptr_t address;
-    explicit Unstubbed(std::uintptr_t a) : address(a) {
-        if (address != 0) {
-            test::UnpatchJump(address);
-        }
-    }
-};
+// The members that run for real while one is compared: the one under test
+// (a callee of others), and for a C++ constructor those of its bases, which
+// the compiler calls.
+using Unstubbed = std::initializer_list<std::uintptr_t>;
 
 void Put32(std::uint8_t* buffer, std::size_t offset, std::uint32_t value) {
     std::memcpy(buffer + offset, &value, 4);
@@ -367,13 +362,15 @@ std::uint32_t CallGuarded(const Call& call, std::uint8_t* buffer, std::uint64_t 
 }
 
 template <typename Setup, typename Call>
-bool Compare(test::Context& ctx, const char* name, std::uintptr_t unstub, int cases, Setup setup, Call callOriginal,
+bool Compare(test::Context& ctx, const char* name, const Unstubbed& unstubbed, int cases, Setup setup, Call callOriginal,
              Call callOurs, std::uint32_t eaxMask = 0xffffffffu) {
     static std::uint8_t buffer[kBytes], afterOriginal[kBytes];
     InstallStubs();
     bool ok = true;
     {
-        const Unstubbed unstubbed(unstub);
+        for (const std::uintptr_t address : unstubbed) {
+            test::UnpatchJump(address);
+        }
         for (int i = 0; ok && i < cases; ++i) {
             const std::uint64_t seed = ctx.rng().Next64();
             const std::uint32_t clock = ctx.rng().Next32();
@@ -426,7 +423,7 @@ struct Members {
     ControlConstructFn controlConstruct = test::AnyFunction(&CControl_Construct);
     DestroyFn controlDestroy = &CControl_Destroy;
     Thiscall0 onTimer = test::AnyFunction(&CControl_OnTimer);
-    Thiscall0 tick = test::AnyFunction(&CGroupControl_Tick);
+    Thiscall0 tick = test::AnyFunction(&CGroupControl_OnTimer);
     ButtonConstructFn buttonConstruct = &CButton_Construct;
     Thiscall0 buttonDestroy = test::AnyFunction(&CButton_Destroy);
     ImageButtonConstructFn imageButtonConstruct = &CImageButton_Construct;
@@ -540,7 +537,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     g_members = &ours;
     // CControl::CControl: this = the object.
     Compare(
-        ctx, "CControl::CControl", kControlConstruct, cases, ConstructorArena<0x3c>,
+        ctx, "CControl::CControl", {kControlConstruct, kElementConstructRect, kElementDestroy}, cases, ConstructorArena<0x3c>,
         CallFn{[](std::uint8_t* b, std::uint64_t s) {
             return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(Original_CControl_Construct(reinterpret_cast<ui::CControl*>(b + kObject),
                                                                           nullptr, ArgRect(s), MostDerived(s))));
@@ -553,7 +550,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     // a fresh copy is set up for each run, and any surviving buffer is
     // compared through the arena (the count byte) and then freed.
     Compare(
-        ctx, "CControl::~CControl", kControlDestroy, cases, ControlStringArena,
+        ctx, "CControl::~CControl", {kControlDestroy}, cases, ControlStringArena,
         CallFn{[](std::uint8_t* b, std::uint64_t) {
             const auto* text = reinterpret_cast<msvc6::String*>(b + kObject + 0x10);
             char* block = text->ptr != nullptr ? text->ptr - 1 : nullptr;
@@ -577,7 +574,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
             return after;
         }});
     Compare(
-        ctx, "CControl::OnTimer", kControlOnTimer, cases, ControlArena,
+        ctx, "CControl::OnTimer", {kControlOnTimer}, cases, ControlArena,
         CallFn{[](std::uint8_t* b, std::uint64_t) {
             return Original_CControl_OnTimer(reinterpret_cast<ui::ElementThis<ui::CControl>*>(b + kObject + 0x3c), nullptr);
         }},
@@ -585,22 +582,22 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
             return g_members->onTimer(reinterpret_cast<std::uintptr_t>(b + kObject + 0x3c), nullptr);
         }},
         0xff);
-    // CGroupControl::Tick: this = kObject + 0x3c + 0x7c; the group's vbptr
+    // CGroupControl::OnTimer: this = kObject + 0x3c + 0x7c; the group's vbptr
     // at this - 0xb4.
     Compare(
-        ctx, "CGroupControl::Tick", 0, cases,
+        ctx, "CGroupControl::OnTimer", {}, cases,
         [](test::Rng& rng, std::uint8_t* buffer) {
             RandomArena(rng, buffer);
             VbTable(rng, buffer, kObject + 0x3c + 0x7c - 0xb4, 0x100, 1);
         },
         CallFn{[](std::uint8_t* b, std::uint64_t) {
-            return Original_CGroupControl_Tick(reinterpret_cast<ui::ElementThis<ui::CGroupControl>*>(b + kObject + 0x3c + 0x7c), nullptr);
+            return Original_CGroupControl_OnTimer(reinterpret_cast<ui::ElementThis<ui::CGroupControl>*>(b + kObject + 0x3c + 0x7c), nullptr);
         }},
         CallFn{[](std::uint8_t* b, std::uint64_t) {
             return g_members->tick(reinterpret_cast<std::uintptr_t>(b + kObject + 0x3c + 0x7c), nullptr);
         }});
     Compare(
-        ctx, "CButton::CButton", kButtonConstruct, cases, ConstructorArena<0x50>,
+        ctx, "CButton::CButton", {kButtonConstruct}, cases, ConstructorArena<0x50>,
         CallFn{[](std::uint8_t* b, std::uint64_t s) {
             return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(Original_CButton_Construct(reinterpret_cast<CButton*>(b + kObject),
                                                                          nullptr, ArgRect(s), Arg(s, 1), MostDerived(s))));
@@ -610,7 +607,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
                 reinterpret_cast<CButton*>(b + kObject), nullptr, ArgRect(s), Arg(s, 1), MostDerived(s))));
         }});
     Compare(
-        ctx, "CButton::~CButton", 0, cases,
+        ctx, "CButton::~CButton", {}, cases,
         [](test::Rng& rng, std::uint8_t* buffer) {
             RandomArena(rng, buffer);
             VbTable(rng, buffer, kObject + 4, 0x4c, 0);
@@ -627,7 +624,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         }});
     // CImageButton: the rect argument points into the arena.
     Compare(
-        ctx, "CImageButton::CImageButton", 0, cases, ConstructorArena<0x60>,
+        ctx, "CImageButton::CImageButton", {}, cases, ConstructorArena<0x60>,
         CallFn{[](std::uint8_t* b, std::uint64_t s) {
             return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(Original_CImageButton_Construct(
                 reinterpret_cast<s3re::game::ui::CImageButton*>(b + kObject), nullptr, reinterpret_cast<const RECT*>(b + 0x100),
@@ -642,7 +639,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     // NewLink: the list's allocator (fake, sometimes failing) or operator
     // new (that link's contents are compared, then freed).
     Compare(
-        ctx, "WCValSList<MsgConsole>::NewLink", kNewLink, cases,
+        ctx, "WCValSList<MsgConsole>::NewLink", {kNewLink}, cases,
         [](test::Rng& rng, std::uint8_t* buffer) {
             RandomArena(rng, buffer);
             Put32(buffer, kObject + 0x10,
@@ -673,7 +670,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
                        : reinterpret_cast<std::uint32_t>(link);
         }});
     Compare(
-        ctx, "CScreen::PostMessage", 0, cases, RandomArena,
+        ctx, "CScreen::PostMessage", {}, cases, RandomArena,
         CallFn{[](std::uint8_t* b, std::uint64_t s) {
             const auto m = std::bit_cast<ui::Message>(std::array<std::uint32_t, 5>{Arg(s, 0), Arg(s, 1), Arg(s, 2), Arg(s, 3), Arg(s, 4)});
             return Original_CScreen_PostMessage(reinterpret_cast<ui::ElementThis<ui::CScreen>*>(b + kObject), nullptr, m);
@@ -686,7 +683,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     // CScreenGroup::CScreenGroup: the rect in the arena; its own stub is
     // removed while it is compared.
     Compare(
-        ctx, "CScreenGroup::CScreenGroup", kGroupConstruct, cases, ConstructorArena<0x80>,
+        ctx, "CScreenGroup::CScreenGroup", {kGroupConstruct, kElementConstructRect, kElementDestroy}, cases, ConstructorArena<0x80>,
         CallFn{[](std::uint8_t* b, std::uint64_t s) {
             return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(Original_CScreenGroup_Construct(
                 reinterpret_cast<s3re::game::ui::CScreenGroup*>(b + kObject), nullptr, reinterpret_cast<const RECT*>(b + 0x100),
@@ -700,7 +697,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     // The CTextButton constructors: the text member's heap buffer (when it
     // got one) captured after the run.
     Compare(
-        ctx, "CTextButton::CTextButton", 0, cases, ConstructorTextArena<0x74>,
+        ctx, "CTextButton::CTextButton", {}, cases, ConstructorTextArena<0x74>,
         CallFn{[](std::uint8_t* b, std::uint64_t s) {
             const auto r = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(Original_CTextButton_Construct(
                 reinterpret_cast<s3re::game::ui::CTextButton*>(b + kObject), nullptr, reinterpret_cast<const RECT*>(b + 0x100),
@@ -717,7 +714,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
             return r;
         }});
     Compare(
-        ctx, "CTextButton::CTextButton(text id)", 0, cases, ConstructorTextArena<0x74>,
+        ctx, "CTextButton::CTextButton(text id)", {}, cases, ConstructorTextArena<0x74>,
         CallFn{[](std::uint8_t* b, std::uint64_t s) {
             const auto r = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(Original_CTextButton_ConstructTextId(
                 reinterpret_cast<s3re::game::ui::CTextButton*>(b + kObject), nullptr, reinterpret_cast<const RECT*>(b + 0x100),
@@ -734,7 +731,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         }});
     Compare(
         // (its bases run for real on both sides: C++ calls them directly)
-        ctx, "CStaticText::CStaticText(text id)", kElementDestroy, cases, ConstructorTextArena<0x20>,
+        ctx, "CStaticText::CStaticText(text id)", {kElementDestroy}, cases, ConstructorTextArena<0x20>,
         CallFn{[](std::uint8_t* b, std::uint64_t s) {
             const auto r = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(Original_CStaticText_ConstructTextId(
                 reinterpret_cast<s3re::game::ui::CStaticText*>(b + kObject), nullptr, reinterpret_cast<const RECT*>(b + 0x100 + (s & 0xc)),
@@ -751,7 +748,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         }});
     // ~CTextButton: a real string at +0x5c (as ~CControl's test).
     Compare(
-        ctx, "CTextButton::~CTextButton", 0, cases,
+        ctx, "CTextButton::~CTextButton", {}, cases,
         [](test::Rng& rng, std::uint8_t* buffer) {
             ControlStringArena(rng, buffer);
             std::memcpy(buffer + kObject + 0x5c, buffer + kObject + 0x10, sizeof(msvc6::String));
@@ -780,10 +777,15 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
             return after;
         }});
     Compare(
-        ctx, "CGroupControl::CGroupControl", 0, cases,
+        ctx, "CGroupControl::CGroupControl",
+        {kElementConstructRect, kControlConstruct, kGroupConstruct, kControlDestroy, kElementDestroy}, cases,
         [](test::Rng& rng, std::uint8_t* buffer) {
             ConstructorArena<0xb8>(rng, buffer);
-            VbTable(rng, buffer, kObject + 0x3c, 0x7c, 1);
+            // Both vbptrs lead to the one element there is.
+            std::uint32_t fromControl = 0;
+            std::memcpy(&fromControl, buffer + kTables + 4, 4);
+            Put32(buffer, kObject + 0x3c, Address(buffer, kTables + 8));
+            Put32(buffer, kTables + 12, fromControl - 0x38);
         },
         CallFn{[](std::uint8_t* b, std::uint64_t s) {
             return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(Original_CGroupControl_Construct(
@@ -795,7 +797,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
                                                  MostDerived(s)));
         }});
     Compare(
-        ctx, "CScreen::CScreen", 0, cases, ConstructorArena<0x98>, CallFn{[](std::uint8_t* b, std::uint64_t s) {
+        ctx, "CScreen::CScreen", {kElementConstruct, kGroupConstruct, kElementDestroy}, cases, ConstructorArena<0x98>, CallFn{[](std::uint8_t* b, std::uint64_t s) {
             return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
                 Original_CScreen_Construct(reinterpret_cast<s3re::game::ui::CScreen*>(b + kObject), nullptr, MostDerived(s))));
         }},
@@ -805,7 +807,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         }});
     // CAnimatedButton: the first sequence sometimes -1.
     Compare(
-        ctx, "CAnimatedButton::CAnimatedButton", 0, cases, ConstructorArena<0x68>,
+        ctx, "CAnimatedButton::CAnimatedButton", {}, cases, ConstructorArena<0x68>,
         CallFn{[](std::uint8_t* b, std::uint64_t s) {
             return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(Original_CAnimatedButton_Construct(
                 reinterpret_cast<s3re::game::ui::CAnimatedButton*>(b + kObject), nullptr, reinterpret_cast<const RECT*>(b + 0x100),

@@ -1,8 +1,8 @@
 // CScreenGroup's construction (Dirk\dialog.cpp; layouts in re/ui_classes.md
 // and screen_element_layout.h). Its members: ui_group_members.cpp,
 // ui_group_children.cpp.
-// All thiscall; the class derives virtually from CScreenElement: how its
-// constructor and destructor get at it is in control_building.h.
+// All thiscall; a real C++ class with the virtual base CScreenElement
+// (msvc6/virtual_base.h).
 //
 // CScreenGroup::CScreenGroup (0x00416c70): (const RECT*, most derived) ret
 //   8: most derived: vbptr = 0x655bac and CScreenElement(rect) on +0x80.
@@ -66,52 +66,52 @@ void ConstructStack(msvc6::ObjectBytes<Stack>& member, std::uintptr_t destroy, R
     });
 }
 
-// The group's stacks, then its vtables and rect.
-void ConstructStacksAndPlace(ui::CScreenGroup* group, const RECT* rect) {
-    ConstructStack(group->saved_captured, kElementStackDestroy, [&] {
-        ConstructStack(group->saved_focus, kElementStackDestroy, [&] {
-            ConstructStack(group->saved_added, kBoolStackDestroy, [&] {
-                StoreVtables(group, vtables::kCScreenGroup, vtables::kCScreenGroup_element);
-                group->Element()->SetRect(rect);
-            });
-        });
-    });
-}
+}  // namespace
 
-// Everything after the virtual base: the children vector (destroyed again
-// when a later part throws, EH state 1), the stacks, vtables and rect.
-void ConstructGroupParts(ui::CScreenGroup* group, const RECT* rect) {
-    group->only_inside = 1;
+// Builds a group: no children yet, room for ten, placed at `place`. Each
+// part is destroyed again when a later one throws (EH states 1..4).
+ui::CScreenGroup::CScreenGroup(const RECT* place)
+    : CScreenElement(S3RE_ORIGINAL_VBTABLE(this, kVbptrOffset, kCScreenGroup), place) {
+    S3RE_PART_FUNCTION("@CScreenGroup_ConstructPart@16");
+    only_inside = 1;
     S3RE_CALL(kChildVectorBase, watcom::BareVectorConstructor_428e70)(
-        static_cast<watcom::VectorBase *>(&group->children), nullptr,
-        kGroupChildCapacity);
-    group->children.length = 0;
-    group->children.grow = kChildrenGrow;
-    group->children.vtable = vtables::kWCValOrderedVector_CScreenElementP;
-    group->focus = 0;
-    group->unk2c = 0;
-    group->captured = nullptr;
+        static_cast<watcom::VectorBase*>(&children), nullptr, kGroupChildCapacity);
+    children.length = 0;
+    children.grow = kChildrenGrow;
+    children.vtable = vtables::kWCValOrderedVector_CScreenElementP;
+    focus = nullptr;
+    unk2c = 0;
+    captured = nullptr;
+    const auto placeGroup = [&] {
+        S3RE_ORIGINAL_VTABLE(this, kCScreenGroup);
+        S3RE_ORIGINAL_VTABLE(Element(), kCScreenGroup_element);
+        SetRect(place);
+    };
     framework::UndoOnUnwind(
-        [&] { ConstructStacksAndPlace(group, rect); },
+        [&] {
+            ConstructStack(saved_captured, kElementStackDestroy, [&] {
+                ConstructStack(saved_focus, kElementStackDestroy, [&] {
+                    ConstructStack(saved_added, kBoolStackDestroy, placeGroup);
+                });
+            });
+        },
         [&] {
             S3RE_CALL(kChildVectorDestroy, watcom::VectorDestructor_427e40)(
-                static_cast<watcom::VectorBase *>(&group->children), nullptr);
+                static_cast<watcom::VectorBase*>(&children), nullptr);
         });
+    children.unk04 = kGroupVectorUnk04;
 }
 
-}  // namespace
+extern "C" ui::CScreenGroup* __fastcall CScreenGroup_ConstructPart(ui::CScreenGroup* self, void* edx, const RECT* place,
+                                                                   std::uint32_t mostDerived) noexcept(false);
 
 // Purpose: Builds a group of UI elements (dialogs, list rows): no children
 // yet, room for ten, placed at `rect`.
 s3re::game::ui::CScreenGroup* __fastcall CScreenGroup_Construct(ui::CScreenGroup* group, void*, const RECT* rect,
                                                  std::uint32_t mostDerived) {
-    if (mostDerived != 0) {
-        PlaceElement(group, vbtables::kCScreenGroup)->ConstructRect(rect);
-    }
-    framework::UndoOnUnwind([&] { ConstructGroupParts(group, rect); },
-                            [&] { DestroyBuiltElement(group, mostDerived); });  // state 0
-    group->children.unk04 = kGroupVectorUnk04;
-    return group;
+    return ConstructKeepingGroupWords(group, mostDerived, KeptWords::kAll, [&] {
+        return CScreenGroup_ConstructPart(group, nullptr, rect, mostDerived);
+    });
 }
 
 using GroupConstructFn = decltype(&CScreenGroup_Construct);

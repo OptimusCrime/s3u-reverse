@@ -210,7 +210,7 @@ static_assert(offsetof(CLobbyDialog, private_chats) == 0x5e18);
 static_assert(offsetof(CLobbyDialog, selection_position) == 0x5e34);
 static_assert(offsetof(CLobbyDialog, option_mask) == 0x5e9c);
 static_assert(offsetof(CLobbyDialog, leaving) == 0x5ea4);
-static_assert(sizeof(CLobbyDialog) == 0x60b8);
+static_assert(sizeof(CLobbyDialog) == 0x60dc);
 
 #pragma pack(pop)
 

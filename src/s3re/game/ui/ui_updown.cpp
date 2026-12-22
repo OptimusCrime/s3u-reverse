@@ -247,9 +247,9 @@ void Prepare(test::Rng& rng) {
     rng.Fill(g_setup.bytes, sizeof(g_setup.bytes));
     CUpDown* self = Object();
     auto* tables = reinterpret_cast<std::int32_t*>(g_setup.bytes + kTables);
-    self->vbptr = tables;
-    self->up.vbptr = tables + 2;
-    self->down.vbptr = tables + 4;
+    ui::StoreVbptr(self, tables);
+    ui::StoreVbptr(&self->up, tables + 2);
+    ui::StoreVbptr(&self->down, tables + 4);
     for (int k = 0; k < 3; ++k) {
         tables[2 * k + 1] = rng.Range(-0x40, 0x200);
     }
@@ -330,7 +330,7 @@ void CompareMembers(test::Context& ctx, const Members& ours, int cases) {
                 }
                 return 0;
             default: {
-                ui::CScreenElement* button = reinterpret_cast<game::ui::CScreenElement*>(ElementThrough(self->vbptr) + 1);  // not a button
+                ui::CScreenElement* button = reinterpret_cast<game::ui::CScreenElement*>(ElementThrough(ui::Vbtable(self)) + 1);  // not a button
                 if (sender < 2) {
                     button = self->up.Element();
                 } else if (sender < 4) {

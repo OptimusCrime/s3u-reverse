@@ -1,7 +1,7 @@
 // CControl's construction, destruction and timer tick (Dirk\dialog.cpp;
 // layouts in re/ui_classes.md and screen_element_layout.h).
-// All thiscall; the class derives virtually from CScreenElement: how its
-// constructor and destructor get at it is in control_building.h.
+// All thiscall; a real C++ class with the virtual base CScreenElement
+// (msvc6/virtual_base.h).
 //
 // CControl::CControl (0x00417fe0): (RECT by value, most derived) ret 0x14:
 //   most derived: vbptr (+4) = 0x655d2c and CScreenElement(rect) 0x415660 on
@@ -28,7 +28,6 @@
 // 0x4156b0) only when this constructor built it (most derived). Here: the
 // tooltip text (~string) around SetRect (FuncInfo 0x66ca60).
 
-#include "game/ui/control_building.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "game/call.h"
@@ -51,43 +50,55 @@ constexpr std::uint32_t kTooltipDelay = 600;  // ms without mouse movement
 
 }  // namespace
 
+// Builds a control: no tooltip yet, enabled, the movement clock started,
+// placed at `place`. The mouse fields stay as they were.
+ui::CControl::CControl(RECT place) : CScreenElement(S3RE_ORIGINAL_VBTABLE(this, kVbptrOffset, kCControl), &place) {
+    S3RE_PART_FUNCTION("@CControl_ConstructPart@28");
+    timer_functor = nullptr;
+    disabled = 0;
+    tooltip_text.allocator = 0;  // (see CControl_Construct)
+    tooltip_text.ptr = nullptr;
+    tooltip_text.len = 0;
+    tooltip_text.res = 0;
+    tooltip = nullptr;
+    g_importTimeGetTime.get()();  // (called twice; the first result is unused)
+    last_move_time = g_importTimeGetTime.get()();
+    S3RE_ORIGINAL_VTABLE(this, kCControl);
+    S3RE_ORIGINAL_VTABLE(Element(), kCControl_element);
+    framework::UndoOnUnwind([&] { SetRect(&place); },
+                            [&] { msvc6::String_Destroy(&tooltip_text, nullptr); });  // state 1
+}
+
+// Closes the tooltip and frees its text.
+ui::CControl::~CControl() noexcept(false) {
+    S3RE_PART_FUNCTION("@CControl_DestroyPart@4");
+    S3RE_ORIGINAL_VTABLE(this, kCControl);
+    S3RE_ORIGINAL_VTABLE(Element(), kCControl_element);
+    if (tooltip != nullptr) {
+        delete tooltip;  // its scalar deleting destructor
+    }
+    msvc6::String_Destroy(&tooltip_text, nullptr);
+}
+
+extern "C" ui::CControl* __fastcall CControl_ConstructPart(ui::CControl* self, void* edx, RECT place,
+                                                           std::uint32_t mostDerived) noexcept(false);
+extern "C" void __fastcall CControl_DestroyPart(ui::ElementThis<ui::CControl>* self) noexcept(false);
+
 // Purpose: Builds a control (the base of buttons, edit fields and dialogs):
 // no tooltip yet, enabled, the movement clock started, placed at `rect`.
 s3re::game::ui::CControl* __fastcall CControl_Construct(ui::CControl* control, void*, RECT rect, std::uint32_t mostDerived) {
-    if (mostDerived != 0) {
-        PlaceElement(control, vbtables::kCControl)->ConstructRect(&rect);
-    }
-    control->timer_functor = 0;
-    control->disabled = 0;
-    control->tooltip_text.allocator = static_cast<std::uint8_t>(mostDerived);  // (the shared stack slot)
-    control->tooltip_text.ptr = nullptr;
-    control->tooltip_text.len = 0;
-    control->tooltip_text.res = 0;
-    control->tooltip = 0;
-    g_importTimeGetTime.get()();  // (called twice; the first result is unused)
-    control->last_move_time = g_importTimeGetTime.get()();
-    StoreVtables(control, vtables::kCControl, vtables::kCControl_element);
-    framework::UndoOnUnwind(
-        [&] {
-            framework::UndoOnUnwind(
-                [&] {
-                    control->Element()->SetRect(&rect);
-                },
-                [&] { msvc6::String_Destroy(&control->tooltip_text, nullptr); });  // state 1
-        },
-        [&] { DestroyBuiltElement(control, mostDerived); });  // state 0
+    // The text's allocator byte (an empty class, never read): the original's
+    // compiler let it share the stack slot of the "most derived" argument.
+    const auto storeAllocator = [&] { control->tooltip_text.allocator = static_cast<std::uint8_t>(mostDerived); };
+    framework::UndoOnUnwind([&] { CControl_ConstructPart(control, nullptr, rect, mostDerived); }, storeAllocator);
+    storeAllocator();
     return control;
 }
 
 // Purpose: Destroys a control: closes its tooltip and frees the tooltip
 // text.
 void __fastcall CControl_Destroy(ui::ElementThis<ui::CControl>* self, void*) {
-    auto* const control = ui::ObjectFromElement<ui::CControl>(self);
-    StoreVtables(control, vtables::kCControl, vtables::kCControl_element);
-    if (control->tooltip != nullptr) {
-        delete control->tooltip;  // its scalar deleting destructor
-    }
-    msvc6::String_Destroy(&control->tooltip_text, nullptr);
+    CControl_DestroyPart(self);
 }
 
 // Purpose: A control's periodic tick: opens the tooltip once the mouse has

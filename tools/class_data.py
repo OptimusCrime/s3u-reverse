@@ -56,6 +56,10 @@ SMALL_OFFSET = 0x100000   # no object is that large
 # type descriptors are the compiler's (see the docstring).
 CPP_CLASSES = {
     "CScreenElement": ("::s3re::game::ui::CScreenElement", "game/ui/screen_element_layout.h"),
+    "CScreenGroup": ("::s3re::game::ui::CScreenGroup", "game/ui/screen_element_layout.h"),
+    "CScreen": ("::s3re::game::ui::CScreen", "game/ui/screen_element_layout.h"),
+    "CControl": ("::s3re::game::ui::CControl", "game/ui/screen_element_layout.h"),
+    "CGroupControl": ("::s3re::game::ui::CGroupControl", "game/ui/screen_element_layout.h"),
     "CStaticControl": ("::s3re::game::ui::CStaticControl", "game/ui/screen_element_layout.h"),
     "CStaticText": ("::s3re::game::ui::CStaticText", "game/ui/screen_element_layout.h"),
     "CStaticImage": ("::s3re::game::ui::CStaticImage", "game/ui/controls_layout.h"),

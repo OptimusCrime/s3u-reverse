@@ -134,7 +134,7 @@ void __fastcall CScreenGroup_PopModal(ui::CScreenGroup* self, void*, s3re::game:
         const auto added = static_cast<std::uint8_t>(link->data);
         DeleteLink(*self->saved_added.get(), link);
         if (added != 0) {
-            self->GroupVirtual().RemoveChild(child);
+            self->RemoveChild(child);
         }
     }
 

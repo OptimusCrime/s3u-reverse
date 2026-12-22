@@ -284,12 +284,12 @@ void __fastcall CDropdown_OnArrowClicked(CDropdown* self, void*, ui::CScreenElem
         const RECT list{field.left - kListLeftOverhang, field.bottom + kListGap, field.right - kListRightInset,
                         self->list_height + field.bottom + kListExtra};
         self->list.Element()->SetRect(&list);
-        self->GroupVirtual().AddChild(self->list.Element());
+        self->AddChild(self->list.Element());
         self->open = 1;
         g_openDropdown.get() = self;
         return;
     }
-    self->GroupVirtual().RemoveChild(self->list.Element());
+    self->RemoveChild(self->list.Element());
     self->open = 0;
 }
 
@@ -355,8 +355,8 @@ S3RE_HOOK(0x004227d0, CDropdown_Draw, ElementDrawFn, Original_CDropdown_Draw, CD
 namespace {
 
 // Where the element lies in a plain button and dropdown.
-constexpr std::size_t kButtonElement = sizeof(CButton) + 4;
-constexpr std::size_t kDropdownElement = sizeof(CDropdown) + 4;
+constexpr std::size_t kButtonElement = sizeof(CButton) - sizeof(ui::CScreenElement);
+constexpr std::size_t kDropdownElement = sizeof(CDropdown) - sizeof(ui::CScreenElement);
 
 constexpr std::size_t kBytes = 0x3000;
 constexpr std::size_t kObject = 0x400;
@@ -512,7 +512,7 @@ void SetUpScrollBar(test::Rng& rng, std::uint8_t* buffer) {
 void SetUpDropdown(test::Rng& rng, std::uint8_t* buffer) {
     SetUpCommon(rng, buffer);
     Virtual(buffer, kObject + 4, 0, kObject + kDropdownElement);  // where the class puts it
-    Link(buffer, kObject + sizeof(ui::CControl), kGroupTable);
+    Link(buffer, kObject + sizeof(ui::OwnPart<ui::CControl>), kGroupTable);
     Virtual(buffer, kObject + offsetof(CDropdown, list) + 4, 0x10, kElements);
     buffer[kObject + offsetof(CDropdown, open)] = SmallByte(rng);
     Put(buffer, kObject + offsetof(CDropdown, list_height), static_cast<std::uint32_t>(rng.Range(-5, 300)));

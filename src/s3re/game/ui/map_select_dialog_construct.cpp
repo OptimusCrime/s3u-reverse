@@ -357,10 +357,10 @@ s3re::game::CMapSelectDialog* __fastcall CMapSelectDialog_Construct(CMapSelectDi
     dialog->map_list.Element()->SetFlag1F(1);
     dialog->random_page.Element()->SetFlag1F(1);
     dialog->seed_edit.Element()->SetFlag1F(1);
-    dialog->random_page.GroupVirtual().AddChild(dialog->symmetry_dropdown.Element());
-    dialog->random_page.GroupVirtual().AddChild(&dialog->symmetry_caption);
-    dialog->random_page.GroupVirtual().AddChild(dialog->size_dropdown.Element());
-    dialog->random_page.GroupVirtual().AddChild(&dialog->size_caption);
+    dialog->random_page.AddChild(dialog->symmetry_dropdown.Element());
+    dialog->random_page.AddChild(&dialog->symmetry_caption);
+    dialog->random_page.AddChild(dialog->size_dropdown.Element());
+    dialog->random_page.AddChild(&dialog->size_caption);
 
     // 0x480a2e..0x480ba3: the random-map defaults and the seed's text.
     char buffer[32];
@@ -380,10 +380,10 @@ s3re::game::CMapSelectDialog* __fastcall CMapSelectDialog_Construct(CMapSelectDi
     // 0x480ba8..0x480c44: the saved-game page.
     dialog->saved_page.Element()->SetFlag1F(1);
     dialog->player_list.Element()->SetFlag1F(1);
-    dialog->saved_page.GroupVirtual().AddChild(dialog->player_list.Element());
+    dialog->saved_page.AddChild(dialog->player_list.Element());
     for (CStaticText* text : {&dialog->saved_caption3, &dialog->saved_text2, &dialog->saved_caption2,
                               &dialog->saved_text1, &dialog->saved_caption1}) {
-        dialog->saved_page.GroupVirtual().AddChild(text);
+        dialog->saved_page.AddChild(text);
     }
 
     // 0x480c46..0x4814db: the combos' entries.
@@ -403,15 +403,15 @@ s3re::game::CMapSelectDialog* __fastcall CMapSelectDialog_Construct(CMapSelectDi
     dialog->size_dropdown.SetItems(&items);
 
     // 0x4814e0..0x481633: the dialog's children, Cancel, the first list.
-    dialog->AddChild(dialog->ok_button.Element());
-    dialog->AddChild(dialog->cancel_button.Element());
-    dialog->AddChild(dialog->map_list.Element());
-    dialog->AddChild(dialog->tab_random.Element());
-    dialog->AddChild(dialog->tab_single.Element());
-    dialog->AddChild(dialog->tab_user.Element());
-    dialog->AddChild(dialog->tab_multi.Element());
+    dialog->CScreenGroup::AddChild(dialog->ok_button.Element());
+    dialog->CScreenGroup::AddChild(dialog->cancel_button.Element());
+    dialog->CScreenGroup::AddChild(dialog->map_list.Element());
+    dialog->CScreenGroup::AddChild(dialog->tab_random.Element());
+    dialog->CScreenGroup::AddChild(dialog->tab_single.Element());
+    dialog->CScreenGroup::AddChild(dialog->tab_user.Element());
+    dialog->CScreenGroup::AddChild(dialog->tab_multi.Element());
     if (static_cast<std::uint8_t>(showSavedTab) != 0) {
-        dialog->AddChild(dialog->tab_saved.Element());
+        dialog->CScreenGroup::AddChild(dialog->tab_saved.Element());
     }
     dialog->SetCancelButton(&dialog->cancel_button);
     dialog->FillMapList();

@@ -82,6 +82,7 @@
 
 #include <windows.h>
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -169,7 +170,7 @@ S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String
 constexpr std::size_t kElementVbPtr = 0x04;
 constexpr std::size_t kDialogEnd = offsetof(CMainMenu, graphics);
 constexpr std::size_t kTextField = offsetof(CMainMenu, version_text);
-constexpr std::size_t kElement = sizeof(CMainMenu) + 4;  // behind the vtordisp
+constexpr std::size_t kElement = sizeof(CMainMenu) - sizeof(ui::CScreenElement);
 
 // The buttons (CTextButton, 0x94 bytes each).
 constexpr std::size_t kTutorialButton = offsetof(CMainMenu, tutorial_button);
@@ -329,21 +330,23 @@ std::uint32_t Config(std::uintptr_t getter) { return CallThis(getter, g_config.a
 bool ConfigFlag(std::uintptr_t getter) { return static_cast<std::uint8_t>(Config(getter)) != 0; }
 
 // Every menu button, in the order the original re-skins them.
-constexpr ui::WithElement<CTextButton> CMainMenu::*kButtons[] = {
-    &CMainMenu::tutorial_button,
-    &CMainMenu::campaign_button,
-    &CMainMenu::mission_cd_button,
-    &CMainMenu::amazon_campaign_button,
-    &CMainMenu::option_button,
-    &CMainMenu::single_player_button,
-    &CMainMenu::lan_button,
-    &CMainMenu::internet_button,
-    &CMainMenu::help_button,
-    &CMainMenu::tips_button,
-    &CMainMenu::credits_button,
-    &CMainMenu::quit_button,
-    &CMainMenu::load_game_button,
-};
+std::array<CTextButton*, 13> Buttons(CMainMenu* dialog) {
+    return {
+        &dialog->tutorial_button,
+        &dialog->campaign_button,
+        &dialog->mission_cd_button,
+        &dialog->amazon_campaign_button,
+        &dialog->option_button,
+        &dialog->single_player_button,
+        &dialog->lan_button,
+        &dialog->internet_button,
+        &dialog->help_button,
+        &dialog->tips_button,
+        &dialog->credits_button,
+        &dialog->quit_button,
+        &dialog->load_game_button,
+    };
+}
 
 // The option button's text (0x474818..0x474a27 and 0x474a2c..0x474c47):
 // TextAddress's text into a local string, SetText, the string destroyed.
@@ -461,19 +464,19 @@ s3re::game::CMainMenu* __fastcall CMainMenu_Construct(CMainMenu* dialog, void*, 
         if (ConfigFlag(kHasAmazons)) {
             dialog->background =
                 build::GuiImage(graphics, Config(kConfigDword28) == 0 ? kAmazonBackground : kAmazonBackground2);
-            for (const auto button : kButtons) {
-                (dialog->*button).SetGfxFile(kAmazonGfx);
+            for (CTextButton* const button : Buttons(dialog)) {
+                button->SetGfxFile(kAmazonGfx);
             }
         }
         if (ConfigFlag(kGfxGroup61)) {
             dialog->background =
                 build::GuiImage(graphics, Config(kConfigDword28) == 0 ? kGroup61Background : kGroup61Background2);
-            for (const auto button : kButtons) {
-                (dialog->*button).SetGfxFile(kGroup61Gfx);
+            for (CTextButton* const button : Buttons(dialog)) {
+                button->SetGfxFile(kGroup61Gfx);
             }
         }
-        for (const auto button : kButtons) {
-                (dialog->*button).SetStyle(kButtonStyle);
+        for (CTextButton* const button : Buttons(dialog)) {
+            button->SetStyle(kButtonStyle);
         }
 
         // 0x474f7a: the buttons' functors and results.
@@ -498,26 +501,26 @@ s3re::game::CMainMenu* __fastcall CMainMenu_Construct(CMainMenu* dialog, void*, 
         }
 
         // 0x475034: the children.
-        dialog->AddChild(dialog->tutorial_button.Element());
-        dialog->AddChild(dialog->campaign_button.Element());
+        dialog->CScreenGroup::AddChild(dialog->tutorial_button.Element());
+        dialog->CScreenGroup::AddChild(dialog->campaign_button.Element());
         ui::CScreenElement* const missionCd = dialog->mission_cd_button.Element();
         const bool showMissionCd = ConfigFlag(kHasMissionCD) || ConfigFlag(kHasAmazons);
         dialog->ShowChild(showMissionCd ? 1u : 0u, missionCd);
         if (ConfigFlag(kHasAmazons)) {
-            dialog->AddChild(dialog->amazon_campaign_button.Element());
+            dialog->CScreenGroup::AddChild(dialog->amazon_campaign_button.Element());
         }
         if (ConfigFlag(kConfigByte15A)) {
-            dialog->AddChild(dialog->tips_button.Element());
+            dialog->CScreenGroup::AddChild(dialog->tips_button.Element());
         }
-        dialog->AddChild(dialog->single_player_button.Element());
-        dialog->AddChild(dialog->lan_button.Element());
-        dialog->AddChild(dialog->internet_button.Element());
-        dialog->AddChild(dialog->load_game_button.Element());
-        dialog->AddChild(dialog->help_button.Element());
-        dialog->AddChild(dialog->credits_button.Element());
-        dialog->AddChild(dialog->quit_button.Element());
-        dialog->AddChild(dialog->option_button.Element());
-        dialog->AddChild(&dialog->version_text);
+        dialog->CScreenGroup::AddChild(dialog->single_player_button.Element());
+        dialog->CScreenGroup::AddChild(dialog->lan_button.Element());
+        dialog->CScreenGroup::AddChild(dialog->internet_button.Element());
+        dialog->CScreenGroup::AddChild(dialog->load_game_button.Element());
+        dialog->CScreenGroup::AddChild(dialog->help_button.Element());
+        dialog->CScreenGroup::AddChild(dialog->credits_button.Element());
+        dialog->CScreenGroup::AddChild(dialog->quit_button.Element());
+        dialog->CScreenGroup::AddChild(dialog->option_button.Element());
+        dialog->CScreenGroup::AddChild(&dialog->version_text);
         dialog->SetCancelButton(&dialog->quit_button);
 
         // 0x47524b: the version text, "Version %i.%2i" (C division).
@@ -592,9 +595,8 @@ void Prepare(test::Rng& fill) {
     }
     scene::Put32(kThis + kElement, scene::ThisVtableAddress());
     std::size_t table = kVbTables + 0x10;
-    for (const auto button : kButtons) {
-        const auto& member = reinterpret_cast<const CMainMenu*>(kThis)->*button;
-        dt::SceneVbPtr(reinterpret_cast<std::uintptr_t>(&member) + 4, table, 0x40 + static_cast<std::int32_t>(table & 0x30));
+    for (CTextButton* const button : Buttons(reinterpret_cast<CMainMenu*>(kThis))) {
+        dt::SceneVbPtr(reinterpret_cast<std::uintptr_t>(button) + 4, table, 0x40 + static_cast<std::int32_t>(table & 0x30));
         table += 0x10;
     }
     scene::PutText(fill, kOptionText);

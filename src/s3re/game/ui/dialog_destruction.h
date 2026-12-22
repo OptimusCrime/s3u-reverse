@@ -61,7 +61,7 @@ inline void EraseText(CStaticText& label) {
 template <typename Button>
 void DestroyButton(WithElement<Button>& button) {
     S3RE_CALL(0x0041a900, CButton_Destroy)(ElementPlace<CButton>(&button), nullptr);
-    button.own_element.Destroy();
+    CompleteElement(button).Destroy();
 }
 inline void DestroyTextButton(WithElement<CTextButton>& button) {
     button.text.Destroy();
@@ -76,7 +76,7 @@ inline void EraseTextButton(WithElement<CTextButton>& button) {
 #define S3RE_DESTROY_CONTROL(Control, address)                                        \
     inline void DestroyControl(WithElement<Control>& control) {                       \
         S3RE_CALL(address, Control##_Destroy)(ElementPlace<Control>(&control), nullptr); \
-        control.own_element.Destroy();                                                \
+        CompleteElement(control).Destroy();                                           \
     }
 S3RE_DESTROY_CONTROL(CScreenGroup, 0x00416da0)
 S3RE_DESTROY_CONTROL(CListBox, 0x00421fc0)
@@ -108,7 +108,7 @@ inline void EraseTextView(WithElement<CTextView>& view) {
     EraseString(view.text);
     DestroyControl(view.scroll_bar);
     S3RE_CALL(0x0041e210, CGroupControl_Destroy)(ElementPlace<CGroupControl>(&view), nullptr);
-    view.own_element.Destroy();
+    CompleteElement(view).Destroy();
 }
 
 // A dialog's own CGroupControl part: ~CGroupControl called, or inlined as

@@ -126,7 +126,7 @@ void FinishColumn(ui::CListView* self, std::uint32_t index, ui::CellCallback* li
     }
     if (self->headers_shown != 0) {
         ui::CScreenElement* const header = ColumnBare(self, index).header;
-        self->header_group.GroupVirtual().AddChild(header);
+        self->header_group.AddChild(header);
     }
     self->LayoutColumns();
     self->LayoutCells();

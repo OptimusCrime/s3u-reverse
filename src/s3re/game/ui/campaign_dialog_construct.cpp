@@ -155,7 +155,7 @@ constexpr std::size_t kSecondView = offsetof(CCampaignDialog, goals_view);
 constexpr std::size_t kFrame = offsetof(CCampaignDialog, frame);
 constexpr std::size_t kStartButton = offsetof(CCampaignDialog, start_button);
 constexpr std::size_t kBackButton = offsetof(CCampaignDialog, back_button);
-constexpr std::size_t kElement = sizeof(CCampaignDialog) + 4;  // behind the vtordisp
+constexpr std::size_t kElement = sizeof(CCampaignDialog) - sizeof(ui::CScreenElement);
 
 constexpr std::uint32_t kBackgroundImage = 0x20008;
 constexpr std::uint32_t kButtonStyle = 0x20001;
@@ -414,11 +414,11 @@ s3re::game::CCampaignDialog* __fastcall CCampaignDialog_Construct(CCampaignDialo
         }
         dialog->back_button.command_id = 1;
         dialog->start_button.click_functor = &dialog->start_functor;
-        dialog->AddChild(dialog->briefing_view.Element());
-        dialog->AddChild(dialog->goals_view.Element());
-        dialog->AddChild(&dialog->frame);
-        dialog->AddChild(dialog->back_button.Element());
-        dialog->AddChild(dialog->start_button.Element());
+        dialog->CScreenGroup::AddChild(dialog->briefing_view.Element());
+        dialog->CScreenGroup::AddChild(dialog->goals_view.Element());
+        dialog->CScreenGroup::AddChild(&dialog->frame);
+        dialog->CScreenGroup::AddChild(dialog->back_button.Element());
+        dialog->CScreenGroup::AddChild(dialog->start_button.Element());
         dialog->SetDefaultButton(&dialog->start_button);
         dialog->SetCancelButton(&dialog->back_button);
 

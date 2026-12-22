@@ -247,7 +247,7 @@ void __fastcall CListView_CreateCell(ui::CListView* self, void*, std::uint32_t l
             ThrowOutOfMemory(texts::kLpEdit.c_str(), kEditLine);
         }
         auto* const control = edit;
-        control->ControlVirtual().SetEnabled(1);
+        control->SetEnabled(1);
         cell = FinishControl(self, control, control->change_functor, column);
         break;
     }
@@ -321,7 +321,7 @@ void __fastcall CListView_CreateCell(ui::CListView* self, void*, std::uint32_t l
     }
 
     *static_cast<ui::CScreenElement* volatile*>(CellSlot(self, CellKey(line, column))) = cell;
-    LineBare(self, line).cells->GroupVirtual().AddChild(cell);
+    LineBare(self, line).cells->AddChild(cell);
 }
 
 using CreateCellFn = void(__fastcall*)(ui::CListView* self, void* edx, std::uint32_t line, std::uint32_t column);

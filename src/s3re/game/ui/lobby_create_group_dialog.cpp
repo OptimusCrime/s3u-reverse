@@ -173,12 +173,12 @@ s3re::game::CCreateGroupDialog* __fastcall CCreateGroupDialog_Construct(CCreateG
     }
 
     // 0x43e1c7..0x43e29c: the children, the default and cancel buttons.
-    dialog->AddChild(dialog->name_edit.Element());
-    dialog->AddChild(dialog->description_edit.Element());
-    dialog->AddChild(&dialog->name_caption);
-    dialog->AddChild(&dialog->description_caption);
+    dialog->CScreenGroup::AddChild(dialog->name_edit.Element());
+    dialog->CScreenGroup::AddChild(dialog->description_edit.Element());
+    dialog->CScreenGroup::AddChild(&dialog->name_caption);
+    dialog->CScreenGroup::AddChild(&dialog->description_caption);
     for (auto* const button : buttons) {
-        dialog->AddChild(button->Element());
+        dialog->CScreenGroup::AddChild(button->Element());
     }
     dialog->SetDefaultButton(&dialog->ok_button);
     dialog->SetCancelButton(&dialog->cancel_button);

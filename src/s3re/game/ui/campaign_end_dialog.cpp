@@ -83,7 +83,7 @@ constexpr std::uintptr_t kGroupAddChild = 0x00416f10;     // CScreenGroup::AddCh
 constexpr std::size_t kElementVbPtr = 0x04;
 constexpr std::size_t kButton = offsetof(CCampaignEndDialog, close_button);
 constexpr std::size_t kButtonVbPtr = kButton + 4;
-constexpr std::size_t kElement = sizeof(CCampaignEndDialog) + 4;  // behind the vtordisp
+constexpr std::size_t kElement = sizeof(CCampaignEndDialog) - sizeof(ui::CScreenElement);
 constexpr std::uint32_t kModeValue = 2;  // probably CDialog's result mode
 constexpr LONG kScreenWidth = 800;
 constexpr LONG kScreenHeight = 600;
@@ -146,8 +146,8 @@ s3re::game::CCampaignEndDialog* __fastcall CCampaignEndDialog_Construct(CCampaig
         dialog->close_button.command_id = kModeValue;
         dialog->SetCancelButton(&dialog->close_button);
         dialog->SetDefaultButton(&dialog->close_button);
-        dialog->AddChild(&dialog->picture);
-        dialog->AddChild(dialog->close_button.Element());
+        dialog->CScreenGroup::AddChild(&dialog->picture);
+        dialog->CScreenGroup::AddChild(dialog->close_button.Element());
     } __finally {
         if (AbnormalTermination()) {
             Unwind(dialog, state, builtBase);

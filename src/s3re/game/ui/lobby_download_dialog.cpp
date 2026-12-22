@@ -284,7 +284,7 @@ s3re::game::CDownloadDialog* __fastcall CDownloadDialog_Construct(CDownloadDialo
                     ui::ElementPlace(static_cast<ui::CDialog*>(dialog)), nullptr);
             }
             if (elementBuilt) {
-                static_cast<ui::WithElement<CDownloadDialog>*>(dialog)->own_element.Destroy();
+                ui::CompleteElement(*dialog).Destroy();
             }
         }
     }
@@ -330,8 +330,8 @@ void ConstructParts(CDownloadDialog* dialog, gfx::CGraphicsData* graphics, menus
     // 0x43d02b..0x43d071: the button's actions; the children.
     dialog->button->timer_functor = &dialog->poll_functor;
     dialog->button->click_functor = &dialog->cancel_functor;
-    dialog->AddChild(build::ElementOf(dialog->button));
-    dialog->AddChild(dialog->text);
+    dialog->CScreenGroup::AddChild(build::ElementOf(dialog->button));
+    dialog->CScreenGroup::AddChild(dialog->text);
 }
 
 }  // namespace

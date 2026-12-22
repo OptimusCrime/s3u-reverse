@@ -292,7 +292,7 @@ s3re::game::ui::CProgressBar* __fastcall CProgressBar_Construct(ui::CProgressBar
     __try {
         control->CScreenGroup::SetFlag1F(1);
         control->text.SetFlag1F(1);
-        control->AddChild(&control->text);
+        control->CScreenGroup::AddChild(&control->text);
     } __finally {
         if (AbnormalTermination()) {
             control->text.Destroy();
@@ -346,9 +346,9 @@ s3re::game::CUpDown* __fastcall CUpDown_Construct(CUpDown* control, void*, const
         ui::StoreVtables(control, vtables::kCUpDown, vtables::kCUpDown_group, vtables::kCUpDown_element);
         control->up.click_functor = &control->button_callback;
         control->down.click_functor = &control->button_callback;
-        control->AddChild(&control->text);
-        control->AddChild(control->up.Element());
-        control->AddChild(control->down.Element());
+        control->CScreenGroup::AddChild(&control->text);
+        control->CScreenGroup::AddChild(control->up.Element());
+        control->CScreenGroup::AddChild(control->down.Element());
         control->UpdateText();
     } __finally {
         if (AbnormalTermination()) {
@@ -434,7 +434,7 @@ s3re::game::ui::CListView* __fastcall CListView_Construct(ui::CListView* control
                               rect->right, rect->bottom};
             control->scroll_bar.Element()->SetRect(&placed);
         }
-        control->AddChild(control->header_group.Element());
+        control->CScreenGroup::AddChild(control->header_group.Element());
         control->scroll_bar.Element()->SetFlag1F(1);
         control->scroll_bar.scroll_functor = &control->scroll_callback;
         control->LayoutLines();
@@ -513,8 +513,8 @@ s3re::game::CVScrollBar* __fastcall CVScrollBar_Construct(CVScrollBar* control, 
     control->buttons[0].button.click_functor = &control->button_callback;
     control->buttons[1].button.click_functor = &control->button_callback;
     __try {
-        control->AddChild(control->buttons[0].button.Element());
-        control->AddChild(control->buttons[1].button.Element());
+        control->CScreenGroup::AddChild(control->buttons[0].button.Element());
+        control->CScreenGroup::AddChild(control->buttons[1].button.Element());
     } __finally {
         if (AbnormalTermination()) {
             for (int k = 3; k >= 0; --k) {

@@ -208,7 +208,7 @@ std::uint32_t __fastcall CTextView_FillBackground(ui::ElementThis<ui::CTextView>
     auto* const view = ui::ObjectFromElement<ui::CTextView>(self);
     if (view->Element()->flag1f != 0) {
         // (EAX left over: mov eax, vbptr; mov al, flag)
-        return msvc6::ByteOverLeftover(view->vbptr, view->Element()->flag1f);
+        return msvc6::ByteOverLeftover(ui::Vbtable(view), view->Element()->flag1f);
     }
     RECT area;
     IntersectRect(&area, rect, &view->client);
@@ -228,7 +228,7 @@ std::uint32_t __fastcall CListBox_FillBackground(ui::ElementThis<ui::CListBox>* 
                          type, nullptr, reinterpret_cast<const void*>(type_descriptor::kCDropdown)) != 0;
     }
     if (!inDropdown && element->flag1f != 0) {
-        return static_cast<std::uint32_t>(list->vbptr[1]);  // (EAX left over)
+        return static_cast<std::uint32_t>(ui::Vbtable(list)[1]);  // (EAX left over)
     }
     RECT area;
     IntersectRect(&area, rect, &list->text_rect);
@@ -337,7 +337,7 @@ void __fastcall CControl_ShowTooltip(ui::CControl* self, void*) {
     }
     self->tooltip->SetFontType(kTooltipStyle);
     auto* const root = self->Element()->GetScreen();
-    root->GroupVirtual().AddChild(self->tooltip);
+    root->AddChild(self->tooltip);
 }
 
 using FillBackgroundFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, framework::CSurface* surface,
@@ -771,7 +771,7 @@ std::uint32_t __fastcall WrongListBoxFill(ui::ElementThis<ui::CListBox>* self, v
                                                           reinterpret_cast<const void*>(type_descriptor::kCDropdown));
     }
     if (element->flag1f != 0) {
-        return static_cast<std::uint32_t>(list->vbptr[1]);
+        return static_cast<std::uint32_t>(ui::Vbtable(list)[1]);
     }
     return CListBox_FillBackground(self, edx, surface, rect);
 }

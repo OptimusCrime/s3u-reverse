@@ -1,7 +1,7 @@
 // CGroupControl's construction and periodic tick (Dirk\dialog.cpp; layouts
 // in re/ui_classes.md and screen_element_layout.h).
-// All thiscall; the class derives virtually from CScreenElement: how its
-// constructor and destructor get at it is in control_building.h.
+// All thiscall; a real C++ class with the virtual base CScreenElement
+// (msvc6/virtual_base.h).
 //
 // CGroupControl::CGroupControl (0x0041a5a0): (RECT by value, most derived)
 //   ret 0x14: most derived: vbptrs +4 = 0x655e70 and +0x3c (the group
@@ -9,7 +9,7 @@
 //   CScreenGroup(&rect, 0) on +0x38; vtables 0x655e64 (+0), 0x655e58
 //   (+0x38), 0x655dd4 (the element), vtordisp vbtable[1] - 0xb4. EAX =
 //   this.
-// CGroupControl::Tick (0x00429f10, this = the group part's element; the
+// CGroupControl::OnTimer (0x00429f10, this = the group part's element; the
 //   control's at this - 0x7c, the group's vbptr at this - 0xb4): OnTimer on
 //   the control, then the group's slot 5 (0x416180, `xor al, al`) on its
 //   virtual base; EAX = the group's vbtable address with AL = 0.
@@ -27,6 +27,7 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/leftover_register.h"
+#include "msvc6/virtual_class.h"
 
 #include <windows.h>
 
@@ -45,42 +46,43 @@ constexpr std::uintptr_t kElementSlot5 = 0x00416180;          // CScreenElement:
 
 }  // namespace
 
+// Builds a control that is also a group.
+ui::CGroupControl::CGroupControl(RECT place)
+    : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), kVbptrOffset, kCGroupControl_group),
+                      S3RE_ORIGINAL_VBTABLE(this, kVbptrOffset, kCGroupControl)),
+                     &place),
+      CControl(place),
+      CScreenGroup(&place) {
+    S3RE_PART_FUNCTION("@CGroupControl_ConstructPart@28");
+    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCGroupControl_group);
+    S3RE_ORIGINAL_VTABLE(static_cast<CControl*>(this), kCGroupControl);
+    S3RE_ORIGINAL_VTABLE(Element(), kCGroupControl_element);
+}
+
+extern "C" ui::CGroupControl* __fastcall CGroupControl_ConstructPart(ui::CGroupControl* self, void* edx, RECT place,
+                                                                     std::uint32_t mostDerived) noexcept(false);
+
 // Purpose: Builds a control that is also a group of elements (list boxes,
 // dropdowns, scroll bars).
 s3re::game::ui::CGroupControl* __fastcall CGroupControl_Construct(ui::CGroupControl* control, void*, RECT rect, std::uint32_t mostDerived) {
-    if (mostDerived != 0) {
-        control->CScreenGroup::vbptr =
-            reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(vbtables::kCGroupControl_group));
-        PlaceElement(control, vbtables::kCGroupControl)->ConstructRect(&rect);
-    }
-    framework::UndoOnUnwind(
-        [&] {
-            control->CControl::Construct(rect, 0);
-            framework::UndoOnUnwind(
-                [&] {
-                    control->CScreenGroup::Construct(&rect, 0);
-                },
-                [&] { control->CControl::Destroy(); });  // state 1
-        },
-        [&] { DestroyBuiltElement(control, mostDerived); });  // state 0
-    control->CScreenGroup::vtable = vtables::kCGroupControl_group;
-    StoreVtables(control, vtables::kCGroupControl, vtables::kCGroupControl_element);
-    return control;
+    return ConstructKeepingGroupWords(control, mostDerived, KeptWords::kGroupVtable, [&] {
+        return CGroupControl_ConstructPart(control, nullptr, rect, mostDerived);
+    });
 }
 
 // Purpose: The periodic tick of a control that is also a group (list boxes,
 // dropdowns, scroll bars): the control's tick, then the group's slot 5.
-std::uint32_t __fastcall CGroupControl_Tick(ui::ElementThis<ui::CGroupControl>* self, void*) {
+std::uint32_t __fastcall CGroupControl_OnTimer(ui::ElementThis<ui::CGroupControl>* self, void*) {
     auto* const control = ui::ObjectFromElement<ui::CGroupControl>(self);
     control->CControl::OnTimer();
     S3RE_CALL(kElementSlot5, CScreenElement_AcceptsFocus)(control->Element(), nullptr);
     // Slot 5 only clears AL; the rest of EAX is the vbtable address the
     // original loaded last.
-    return msvc6::ByteOverLeftover(control->vbptr, 0);
+    return msvc6::ByteOverLeftover(ui::Vbtable(control), 0);
 }
 
 S3RE_HOOK(0x0041a5a0, CGroupControl_Construct, decltype(&CGroupControl_Construct), Original_CGroupControl_Construct,
           CGroupControl_Construct);
-S3RE_HOOK(0x00429f10, CGroupControl_Tick, decltype(&CGroupControl_Tick), Original_CGroupControl_Tick, CGroupControl_Tick);
+S3RE_HOOK(0x00429f10, CGroupControl_OnTimer, decltype(&CGroupControl_OnTimer), Original_CGroupControl_OnTimer, CGroupControl_OnTimer);
 
 }  // namespace s3re::game

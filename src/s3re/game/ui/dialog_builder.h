@@ -42,8 +42,8 @@ inline T* As(std::uintptr_t argument) {
 // and of its group part, then the CScreenElement virtual base.
 template <typename Dialog>
 void StartMostDerived(Dialog* dialog, std::uint32_t vbtable, std::uint32_t groupVbtable) {
-    dialog->vbptr = As<const std::int32_t>(vbtable);
-    dialog->ui::CScreenGroup::vbptr = As<const std::int32_t>(groupVbtable);
+    StoreVbptr(dialog, vbtable);
+    StoreVbptr(static_cast<CScreenGroup*>(dialog), groupVbtable);
     dialog->Element()->Construct();
 }
 

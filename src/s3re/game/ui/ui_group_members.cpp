@@ -169,25 +169,20 @@ S3RE_HOOK(0x0041ad30, CImageButton_OnMouseLeave, decltype(&CImageButton_OnMouseL
 using SetParentFn = decltype(&CDialog_SetParent);
 S3RE_HOOK(0x00427d20, CDialog_SetParent, SetParentFn, Original_CDialog_SetParent, CDialog_SetParent);
 
-// Purpose: Destructor of a container of UI elements (dialogs, screens,
-// grouped controls): takes every child out, then frees its lists.
-void __fastcall CScreenGroup_Destroy(ui::ElementThis<ui::CScreenGroup>* self, void* /*edx*/) {
-    auto* const group = ObjectFromElement<CScreenGroup>(self);
-    group->vtable = vtables::kCScreenGroup;
-    msvc6::StoreVtableWord(group->Element(), vtables::kCScreenGroup_element);
-    // The displacement correction in front of the element.
-    reinterpret_cast<std::int32_t*>(group->Element())[-1] =
-        group->vbptr[1] - static_cast<std::int32_t>(sizeof(CScreenGroup));
+// Takes every child out, then frees the lists.
+ui::CScreenGroup::~CScreenGroup() noexcept(false) {
+    S3RE_PART_FUNCTION("@CScreenGroup_DestroyPart@4");
+    S3RE_ORIGINAL_VTABLE(this, kCScreenGroup);
+    S3RE_ORIGINAL_VTABLE(Element(), kCScreenGroup_element);
 
-    watcom::PointerVector<CScreenElement>& children = group->children;
     while (children.length != 0) {
         ui::CScreenElement* const child = children[children.Index(0)];
-        group->GroupVirtual().RemoveChild(child);
+        RemoveChild(child);
     }
 
-    watcom::DestroyInPlace(group->saved_added.get());
-    watcom::DestroyInPlace(group->saved_focus.get());
-    watcom::DestroyInPlace(group->saved_captured.get());
+    watcom::DestroyInPlace(saved_added.get());
+    watcom::DestroyInPlace(saved_focus.get());
+    watcom::DestroyInPlace(saved_captured.get());
 
     // The children vector (0x416ec3..0x416ef6).
     children.vtable = vtables::kWCBareVectorBase_CScreenElementP;
@@ -196,6 +191,14 @@ void __fastcall CScreenGroup_Destroy(ui::ElementThis<ui::CScreenGroup>* self, vo
         msvc6::GameOperatorDelete(children.Words());
     }
     children.vtable = vtables::kWCExcept;
+}
+
+extern "C" void __fastcall CScreenGroup_DestroyPart(ui::ElementThis<ui::CScreenGroup>* self) noexcept(false);
+
+// Purpose: Destructor of a container of UI elements (dialogs, screens,
+// grouped controls): takes every child out, then frees its lists.
+void __fastcall CScreenGroup_Destroy(ui::ElementThis<ui::CScreenGroup>* self, void* /*edx*/) {
+    CScreenGroup_DestroyPart(self);
 }
 
 // Purpose: Shows or hides an element in a container: adds it as a child
@@ -208,12 +211,12 @@ std::uint32_t __fastcall CScreenGroup_ShowChild(ui::CScreenGroup* self, void* /*
                 return found;
             }
         }
-        return self->GroupVirtual().AddChild(child);
+        return self->AddChild(child);
     }
     if (self->children.length == 0 || FindChild(self->children, child) == 0) {
         return 0;
     }
-    return self->GroupVirtual().RemoveChild(child);
+    return self->RemoveChild(child);
 }
 
 // Purpose: Lays out a list box: the text area inside its frame, with the
@@ -221,7 +224,7 @@ std::uint32_t __fastcall CScreenGroup_ShowChild(ui::CScreenGroup* self, void* /*
 std::uint32_t __fastcall CListBox_UpdateLayout(ui::CListBox* self, void* /*edx*/) {
     CScreenElement* const scrollBar = self->scroll_bar.Element();
     if (self->children.length != 0 && FindChild(self->children, scrollBar) != 0) {
-        self->GroupVirtual().RemoveChild(scrollBar);
+        self->RemoveChild(scrollBar);
     }
     const bool scrollBarShown =
         self->scroll_bar_allowed != 0 && self->items.length > static_cast<std::uint32_t>(self->visible);
@@ -231,9 +234,9 @@ std::uint32_t __fastcall CListBox_UpdateLayout(ui::CListBox* self, void* /*edx*/
     self->text_rect.right = self->Element()->rect.right - (scrollBarShown ? kScrollBarSpace : kTextInset);
     self->text_rect.bottom = self->Element()->rect.bottom - kTextInset;
     if (scrollBarShown) {
-        return self->GroupVirtual().AddChild(scrollBar);
+        return self->AddChild(scrollBar);
     }
-    return static_cast<std::uint32_t>(self->vbptr[1]);
+    return static_cast<std::uint32_t>(Vbtable(self)[1]);
 }
 
 // Purpose: Removes all items of a list box.
@@ -336,6 +339,12 @@ std::uint32_t __fastcall CDialog_SetParent(ui::ElementThis<ui::CDialog>* self, v
 }
 
 #if S3RE_WITH_TESTS
+// ui/ui_control_destructors.cpp, tested here with ~CScreenGroup.
+void __fastcall CScreen_Destroy(ui::ElementThis<ui::CScreen>* self, void* edx);
+extern decltype(&CScreen_Destroy) Original_CScreen_Destroy;
+void __fastcall CGroupControl_Destroy(ui::ElementThis<ui::CGroupControl>* self, void* edx);
+extern decltype(&CGroupControl_Destroy) Original_CGroupControl_Destroy;
+
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -507,6 +516,8 @@ std::uint32_t Fixed(CGameData*, std::uint32_t self, const std::uint32_t* args) {
 // The members (a wrong one replaces ours for the harness check).
 struct Members {
     Thiscall0Fn groupDestroy = test::AnyFunction(&CScreenGroup_Destroy);
+    Thiscall0Fn screenDestroy = test::AnyFunction(&CScreen_Destroy);
+    Thiscall0Fn groupControlDestroy = test::AnyFunction(&CGroupControl_Destroy);
     ShowChildFn showChild = &CScreenGroup_ShowChild;
     Thiscall0Fn updateLayout = reinterpret_cast<Thiscall0Fn>(&CListBox_UpdateLayout);
     Thiscall0Fn listClear = reinterpret_cast<Thiscall0Fn>(&CListBox_Clear);
@@ -530,48 +541,93 @@ Message MessageFrom(std::uint64_t seed) {
 bool CompareAll(test::Context& ctx, const Members& ours, int cases) {
     bool ok = true;
 
-    // ~CScreenGroup: this = kThis, vbptr this-0x7c (element at this, +0..12),
-    // children at this-0x74 with 0..4 entries in the buffer.
+    // The destructors of a group, alone or as a base: the group part's
+    // element place is kThis (vbptr at -0x7c, the element 0..12 bytes behind
+    // the object's end), its children at -0x74 with 0..4 entries in the
+    // buffer.
+    auto groupSetup = [](test::Rng& rng, std::int32_t element) {
+        rng.Fill(g_buffer, kBytes);
+        const std::int32_t displacement = 0x7c + element + 4 * static_cast<std::int32_t>(rng.Below(4));
+        VbPtr(kThis - 0x7c, 0, displacement);
+        const std::size_t children = kThis - 0x74;
+        Link(children + 8, 0x100);
+        Put(children + 0xc, 1 + rng.Below(6));
+        Put(children + 0x10, rng.Below(6));
+        Put(children + 0x14, rng.Below(5));
+        if (rng.Chance(1, 5)) {
+            Put(children + 8, 0);
+            Put(children + 0x14, 0);
+        }
+        for (std::size_t list : {kThis - 0x1c, kThis - 0x34, kThis - 0x4c}) {
+            Put(list + 8, rng.Chance(1, 2) ? 0 : rng.Next32());
+        }
+        return displacement;
+    };
+    auto groupStubs = [](test::CalleeStubs& stubs) {
+        // RemoveChild: takes the last child out (length - 1).
+        stubs.Install<1, kRemoveChild>([](CGameData*, std::uint32_t, const std::uint32_t* args) {
+            std::uint8_t* buffer = g_buffer;  // the stubs' world
+            std::uint32_t length = 0;
+            std::memcpy(&length, buffer + kThis - 0x60, 4);
+            --length;
+            std::memcpy(buffer + kThis - 0x60, &length, 4);
+            return args[0] ^ 0x4e40u;
+        });
+        stubs.Install<0, kClearAndDestroy>();
+        stubs.Install<0, kIsvListDestroy>([](CGameData* world, std::uint32_t self, const std::uint32_t*) {
+            watcom::LeaveDestroyedListBase(world, self);
+            return 0u;
+        });
+        stubs.Install<0, kNoOp>();
+    };
+    // (they return nothing: EAX not compared)
+    auto destroy = [](Thiscall0Fn destructor, std::uintptr_t self) {
+        test::ScopedJump deleteJump(msvc6::kOperatorDelete, reinterpret_cast<const void*>(&DeleteRecorder));
+        destructor(self, nullptr);
+        return 0u;
+    };
     ok &= CompareCases(
-        ctx, "~CScreenGroup", cases,
-        [](test::Rng& rng) {
-            rng.Fill(g_buffer, kBytes);
-            VbPtr(kThis - 0x7c, 0, 0x7c + 4 * static_cast<std::int32_t>(rng.Below(4)));
-            const std::size_t children = kThis - 0x74;
-            Link(children + 8, 0x100);
-            Put(children + 0xc, 1 + rng.Below(6));
-            Put(children + 0x10, rng.Below(6));
-            Put(children + 0x14, rng.Below(5));
-            if (rng.Chance(1, 5)) {
-                Put(children + 8, 0);
-                Put(children + 0x14, 0);
+        ctx, "~CScreenGroup", cases, [&](test::Rng& rng) { groupSetup(rng, 0); },
+        [&](bool original, std::uintptr_t self, std::uint64_t) {
+            return destroy(original ? test::AnyFunction(Original_CScreenGroup_Destroy) : ours.groupDestroy, self);
+        },
+        groupStubs);
+
+    // ~CScreen: its place 0x18 further on, its message queue in between
+    // (0x7c in the object).
+    ok &= CompareCases(
+        ctx, "~CScreen", cases,
+        [&](test::Rng& rng) {
+            groupSetup(rng, 0x18);
+            Put(kThis - 4 + 8, rng.Chance(1, 2) ? 0 : rng.Next32());
+        },
+        [&](bool original, std::uintptr_t self, std::uint64_t) {
+            return destroy(original ? test::AnyFunction(Original_CScreen_Destroy) : ours.screenDestroy, self + 0x18);
+        },
+        groupStubs);
+
+    // ~CGroupControl: the same place as its group part's; the control part
+    // 0xb8 before it, with its own vbptr to the same element, a tooltip (none
+    // or a fake) and no tooltip text.
+    ok &= CompareCases(
+        ctx, "~CGroupControl", cases,
+        [&](test::Rng& rng) {
+            const std::int32_t displacement = groupSetup(rng, 0);
+            constexpr std::size_t kControl = kThis - 0xb8;
+            VbPtr(kControl + 4, 8, displacement + 0x38);
+            for (const std::size_t word : {0x10, 0x14, 0x18, 0x1c}) {
+                Put(kControl + word, 0);
             }
-            for (std::size_t list : {kThis - 0x1c, kThis - 0x34, kThis - 0x4c}) {
-                Put(list + 8, rng.Chance(1, 2) ? 0 : rng.Next32());
+            Put(kControl + 0x20, 0);
+            if (rng.Chance(1, 2)) {
+                Link(kControl + 0x20, 0x200);
+                Put(0x200, FakeVtable());
             }
         },
         [&](bool original, std::uintptr_t self, std::uint64_t) {
-            test::ScopedJump deleteJump(msvc6::kOperatorDelete, reinterpret_cast<const void*>(&DeleteRecorder));
-            original ? Original_CScreenGroup_Destroy(reinterpret_cast<ui::ElementThis<ui::CScreenGroup>*>(self), nullptr) : static_cast<void>(ours.groupDestroy(self, nullptr));
-            return 0u;
+            return destroy(original ? test::AnyFunction(Original_CGroupControl_Destroy) : ours.groupControlDestroy, self);
         },
-        [](test::CalleeStubs& stubs) {
-            // RemoveChild: takes the last child out (length - 1).
-            stubs.Install<1, kRemoveChild>([](CGameData*, std::uint32_t, const std::uint32_t* args) {
-                std::uint8_t* buffer = g_buffer;  // the stubs' world
-                std::uint32_t length = 0;
-                std::memcpy(&length, buffer + kThis - 0x60, 4);
-                --length;
-                std::memcpy(buffer + kThis - 0x60, &length, 4);
-                return args[0] ^ 0x4e40u;
-            });
-            stubs.Install<0, kClearAndDestroy>();
-            stubs.Install<0, kIsvListDestroy>([](CGameData* world, std::uint32_t self, const std::uint32_t*) {
-                watcom::LeaveDestroyedListBase(world, self);
-                return 0u;
-            });
-            stubs.Install<0, kNoOp>();
-        });
+        groupStubs);
 
     // ShowChild: this = kThis (the group's own part), vtable fake, children
     // vector at +0xc (its vtable fake, length 0..2).

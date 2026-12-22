@@ -196,7 +196,7 @@ const char* Text(CGameSetupDialog* self, std::uint32_t id) {
 
 // Slot 0 of a control: enables or disables it.
 void Enable(ui::CControl* control, bool enable) {
-    control->ControlVirtual().SetEnabled(enable ? 1 : 0);
+    control->SetEnabled(enable ? 1 : 0);
 }
 
 // 0x488e83 and the like: the text `id` appended to the list (through

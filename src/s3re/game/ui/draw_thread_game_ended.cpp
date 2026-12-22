@@ -242,7 +242,7 @@ struct VideoStrings {
 void PlayCampaignVideo(menus::CDrawThread* self, Frame& frame, volatile int& state, std::uint32_t which,
                        const VideoStrings& strings, String* text, String* built, String* copy) {
     self->menuState = kStateVideo;
-    S3RE_CALL(kShutdown, Dialog_Shutdown)(self->screen.Element(), nullptr);
+    S3RE_CALL(kShutdown, Dialog_Shutdown)(self->screen->Element(), nullptr);
     const auto* directory = g_config.get().GetCDVideoDirectory(strings.directory, which);
     state = strings.first;
     const String* file = msvc6::Join(strings.file, directory, &frame.video);

@@ -429,7 +429,7 @@ std::uint32_t __fastcall CListView_Draw(ui::ElementThis<ui::CListView>* self, vo
 std::uint32_t __fastcall CListView_FillBackground(ui::ElementThis<ui::CListView>* self, void*, framework::CSurface* surface, const RECT* rect) {
     auto* const view = ObjectFromElement<ui::CListView>(self);
     if (view->Element()->flag1f != 0) {
-        return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(view->vbptr));  // (EAX left over)
+        return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(ui::Vbtable(view)));  // (EAX left over)
     }
     RECT client;
     const RECT area = *view->Element()->IntersectRects(&client, &view->client, rect);

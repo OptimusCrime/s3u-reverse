@@ -37,9 +37,9 @@ S3RE_HOOK_NAKED(0x00422110, AdjustorThunk_422110, ThunkFn, Original_AdjustorThun
 S3RE_THUNK_ADJUST(AdjustorThunk_425140, add, 0x198, CallAddress(S3RE_CALL(0x0041e400, s3re::game::CVScrollBar_GetPosition)));  // raw-ok
 S3RE_HOOK_NAKED(0x00425140, AdjustorThunk_425140, ThunkFn, Original_AdjustorThunk_425140, AdjustorThunk_425140);
 // 0x00429d90: jmp 00417680
-S3RE_THUNK_JUMP(JmpThunk_429d90, CallAddress(S3RE_CALL(0x00417680, s3re::game::UiGroup_KillFocus)));  // raw-ok
+S3RE_THUNK_JUMP(JmpThunk_429d90, CallAddress(S3RE_CALL(0x00417680, s3re::game::CScreenGroup_KillFocus)));  // raw-ok
 S3RE_HOOK_NAKED(0x00429d90, JmpThunk_429d90, ThunkFn, Original_JmpThunk_429d90, JmpThunk_429d90);
-S3RE_FOLDED(0x00429d90, JmpThunk_429d90, s3re::game::UiGroup_KillFocus);
+S3RE_FOLDED(0x00429d90, JmpThunk_429d90, s3re::game::CScreenGroup_KillFocus);
 // 0x00429db0: add ecx,0FFFFFF84h; jmp 00418800
 S3RE_THUNK_ADJUST(AdjustorThunk_429db0, add, 0xffffff84, CallAddress(S3RE_CALL(0x00418800, s3re::game::CControl_AcceptsFocus)));  // raw-ok
 S3RE_HOOK_NAKED(0x00429db0, AdjustorThunk_429db0, ThunkFn, Original_AdjustorThunk_429db0, AdjustorThunk_429db0);
